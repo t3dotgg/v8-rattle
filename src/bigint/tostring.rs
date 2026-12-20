@@ -4,8 +4,9 @@
 //
 // From src/bigint/tostring.cc
 
+use std::ptr;
 use crate::imports::{abort, cerr};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::bigint::vector_arithmetic;
@@ -53,8 +54,8 @@ pub unsafe fn digit_pow(mut base: usize, mut exponent: usize) -> usize {
 pub unsafe fn basecase_fixed_last(mut chunk: usize, mut out: *mut i8) -> *mut i8 {
     while chunk != 0 {
         out = out.sub(1);
-        *out = (b'0' as usize + chunk % 10) as i8;
-        chunk /= 10;
+        *out = (b'0' as usize).wrapping_add(chunk % 10) as i8;
+        chunk = chunk / 10;
     }
     out
 }
@@ -93,8 +94,8 @@ pub unsafe fn divide_by_magic(mut rest: RWDigits, mut input: Digits, mut output:
     // {remainder} is now the current chunk to be written out.
     for _ in 0..chunk_chars {
         output = output.sub(1);
-        *output = (b'0' as usize + remainder % 10) as i8;
-        remainder /= 10;
+        *output = (b'0' as usize).wrapping_add(remainder % 10) as i8;
+        remainder = remainder / 10;
     }
     output
 }
@@ -365,9 +366,9 @@ impl RecursionLevel {
         (*this).leading_zero_shift = 0;
         (*this).char_count = base_char_count;
         (*this).is_toplevel = true;
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).next = ptr::null_mut();
         (*this).divisor = ScratchDigits::new(1, platform);
-        (*this).inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
+        (*this).inverse_storage = unique_ptr::new();
         (*this).inverse = Digits::new();
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut (*this).divisor.base, 0), base_divisor);
     }
@@ -379,7 +380,7 @@ impl RecursionLevel {
         (*this).is_toplevel = true;
         (*this).next = next;
         (*this).divisor = ScratchDigits::new(Digits::len(&raw mut (*next).divisor.base.base).wrapping_mul(2), platform);
-        (*this).inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
+        (*this).inverse_storage = unique_ptr::new();
         (*this).inverse = Digits::new();
         (*next).is_toplevel = false;
         if !((*this).char_count < u32::MAX / 2) {
@@ -402,7 +403,7 @@ impl RecursionLevel {
     }
 }
 
-rt::forward!(RecursionLevel as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RecursionLevel as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl RecursionLevel {
     pub unsafe fn create_levels(
@@ -441,7 +442,7 @@ impl RecursionLevel {
                     Self::destroy(level_);
                     rt::operator_delete(level_ as *mut rt::c_void);
                 }
-                return std::ptr::null_mut::<Self>();
+                return ptr::null_mut();
             }
             Digits::normalize(&raw mut (*level_).divisor.base.base);
             // Left-shifting the divisor must only happen after it's been used to
@@ -489,7 +490,7 @@ impl RecursionLevel {
 
 impl ToStringFormatter {
     pub unsafe fn fast(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecursionLevel, default_delete<RecursionLevel>>, recursion_levels = unique_ptr::<RecursionLevel, default_delete<RecursionLevel>>::with_p(RecursionLevel::create_levels((*this).chunk_divisor, (*this).chunk_chars, bit_length((*this).digits), (*this).processor)));
+        rt::scoped!(unique_ptr<RecursionLevel, default_delete<RecursionLevel>>, recursion_levels = unique_ptr::<RecursionLevel, default_delete<RecursionLevel>>::with_ptr(RecursionLevel::create_levels((*this).chunk_divisor, (*this).chunk_chars, bit_length((*this).digits), (*this).processor)));
         if ProcessorImpl::should_terminate((*this).processor) {
             return;
         }
@@ -640,7 +641,7 @@ impl ToStringFormatter {
                 }
             }
             let inverse = RecursionLevel::get_inverse(level_, Digits::len(&raw mut chunk));
-            ProcessorImpl::divide_barrett_with_i(
+            ProcessorImpl::divide_barrett_with_digits(
                 (*this).processor,
                 left.base,
                 right.base,

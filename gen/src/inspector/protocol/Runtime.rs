@@ -4,6 +4,8 @@
 //
 // From gen/src/inspector/protocol/Runtime.cpp, gen/src/inspector/protocol/Runtime.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::gen_::include::inspector::Runtime;
 use crate::gen_::src::inspector::protocol::Protocol::{
     DictionaryValue, ProtocolTypeTraits, ProtocolTypeTraitsDictionaryValue, ProtocolTypeTraitsValue, Value,
@@ -30,14 +32,14 @@ use crate::third_party::inspector_protocol::crdtp::dispatch::{
     DispatchResponse, Dispatchable, DomainDispatcher, DomainDispatcherCallback, DomainDispatcherCallbackVtable,
     UberDispatcher, WeakPtr, create_notification,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_5;
+use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_4;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
     AppendSerialized, Construct, ContainerSerializer, DeferredMessage, DeserializableProtocolObject,
     DeserializerDescriptor, DeserializerDescriptorField, DeserializerDescriptor_2, DeserializerState, New,
     ObjectSerializer, ProtocolObject, ProtocolTypeTraitsBool, ProtocolTypeTraitsF64, ProtocolTypeTraitsI32,
     ProtocolTypeTraitsOptional, ProtocolTypeTraitsUniquePtr, ProtocolTypeTraitsUniquePtrVectorUniquePtr,
-    ProtocolTypeTraitsVector, v8_crdtp_serialize_field,
+    ProtocolTypeTraitsVector, v8_crdtp_serialize_field, v8_crdtp_serialize_field_2,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{make_span, span_from};
@@ -62,7 +64,7 @@ impl SerializationOptions {
 
     #[inline]
     pub unsafe fn get_max_depth(this: *const Self, mut default_value: i32) -> i32 {
-        optional::<i32>::value_or(&raw const (*this).m_max_depth, &raw mut default_value)
+        optional::value_or(&raw const (*this).m_max_depth, &raw mut default_value)
     }
 
     #[inline]
@@ -85,7 +87,7 @@ pub struct SerializationOptionsVtable {
 pub static SERIALIZATION_OPTIONS_VTABLE: rt::Const<(rt::VTable<SerializationOptionsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SerializationOptionsVtable {
             append_serialized: SerializationOptions::append_serialized,
             destroy: SerializationOptions::destroy,
@@ -115,7 +117,7 @@ pub struct DeepSerializedValueBuilder<const STATE: i32> {
 impl DeepSerializedValueBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>> {
-        unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -123,7 +125,7 @@ impl DeepSerializedValueBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<DeepSerializedValue>()) as *mut DeepSerializedValue,
                 DeepSerializedValue::new(),
             )),
@@ -136,11 +138,7 @@ impl DeepSerializedValueBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -171,7 +169,7 @@ pub struct DeepSerializedValueVtable {
 pub static DEEP_SERIALIZED_VALUE_VTABLE: rt::Const<(rt::VTable<DeepSerializedValueVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeepSerializedValueVtable {
             append_serialized: DeepSerializedValue::append_serialized,
             destroy: DeepSerializedValue::destroy,
@@ -208,7 +206,7 @@ pub struct RemoteObjectBuilder<const STATE: i32> {
 impl RemoteObjectBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<RemoteObject, default_delete<RemoteObject>> {
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 
     /// Defined below
@@ -229,10 +227,7 @@ impl RemoteObjectBuilder<2> {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<Value, default_delete<Value>>) -> *mut Self {
         let _value = rt::guard(&raw mut value);
-        RemoteObject::set_value(
-            (*this).m_result.arrow(),
-            unique_ptr::<Value, default_delete<Value>>::new_move(&raw mut value),
-        );
+        RemoteObject::set_value((*this).m_result.arrow(), unique_ptr::new_move(&raw mut value));
         this
     }
 
@@ -256,16 +251,14 @@ impl RemoteObjectBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<RemoteObject>()) as *mut RemoteObject;
         RemoteObject::construct(p);
-        Self { m_result: unique_ptr::<RemoteObject, default_delete<RemoteObject>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
     pub unsafe fn cast_state(this: *mut Self) -> *mut RemoteObjectBuilder<2> { this as *mut RemoteObjectBuilder<2> }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -332,7 +325,7 @@ pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>, rt::
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RemoteObjectVtable {
                 append_serialized: RemoteObject::append_serialized,
                 destroy: RemoteObject::destroy,
@@ -344,7 +337,7 @@ pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>, rt::
         },
         rt::VTable {
             offset_to_top: -(offset_of!(RemoteObject, base_remote_object) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::RemoteObjectVtable {
                 append_serialized: |p0, p1| unsafe {
                     RemoteObject::append_serialized(
@@ -386,7 +379,7 @@ pub struct CustomPreviewBuilder<const STATE: i32> {
 impl CustomPreviewBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<CustomPreview, default_delete<CustomPreview>> {
-        unique_ptr::<CustomPreview, default_delete<CustomPreview>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -394,7 +387,7 @@ impl CustomPreviewBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<CustomPreview, default_delete<CustomPreview>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<CustomPreview>()) as *mut CustomPreview,
                 CustomPreview::new(),
             )),
@@ -405,9 +398,7 @@ impl CustomPreviewBuilder<0> {
     pub unsafe fn cast_state(this: *mut Self) -> *mut CustomPreviewBuilder<2> { this as *mut CustomPreviewBuilder<2> }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<CustomPreview, default_delete<CustomPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -437,7 +428,7 @@ pub struct CustomPreviewVtable {
 
 pub static CUSTOM_PREVIEW_VTABLE: rt::Const<(rt::VTable<CustomPreviewVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomPreviewVtable {
         append_serialized: CustomPreview::append_serialized,
         destroy: CustomPreview::destroy,
@@ -469,7 +460,7 @@ pub struct ObjectPreviewBuilder<const STATE: i32> {
 impl ObjectPreviewBuilder<14> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<ObjectPreview, default_delete<ObjectPreview>> {
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -478,13 +469,11 @@ impl ObjectPreviewBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<ObjectPreview>()) as *mut ObjectPreview;
         ObjectPreview::construct(p);
-        Self { m_result: unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -534,7 +523,7 @@ pub struct ObjectPreviewVtable {
 
 pub static OBJECT_PREVIEW_VTABLE: rt::Const<(rt::VTable<ObjectPreviewVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectPreviewVtable {
         append_serialized: ObjectPreview::append_serialized,
         destroy: ObjectPreview::destroy,
@@ -565,7 +554,7 @@ pub struct PropertyPreviewBuilder<const STATE: i32> {
 impl PropertyPreviewBuilder<6> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<PropertyPreview, default_delete<PropertyPreview>> {
-        unique_ptr::<PropertyPreview, default_delete<PropertyPreview>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -574,15 +563,11 @@ impl PropertyPreviewBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<PropertyPreview>()) as *mut PropertyPreview;
         PropertyPreview::construct(p);
-        Self { m_result: unique_ptr::<PropertyPreview, default_delete<PropertyPreview>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<PropertyPreview, default_delete<PropertyPreview>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -636,7 +621,7 @@ pub struct PropertyPreviewVtable {
 
 pub static PROPERTY_PREVIEW_VTABLE: rt::Const<(rt::VTable<PropertyPreviewVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PropertyPreviewVtable {
         append_serialized: PropertyPreview::append_serialized,
         destroy: PropertyPreview::destroy,
@@ -664,7 +649,7 @@ pub struct EntryPreviewBuilder<const STATE: i32> {
 impl EntryPreviewBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<EntryPreview, default_delete<EntryPreview>> {
-        unique_ptr::<EntryPreview, default_delete<EntryPreview>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -672,7 +657,7 @@ impl EntryPreviewBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<EntryPreview, default_delete<EntryPreview>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<EntryPreview>()) as *mut EntryPreview,
                 EntryPreview::new(),
             )),
@@ -683,9 +668,7 @@ impl EntryPreviewBuilder<0> {
     pub unsafe fn cast_state(this: *mut Self) -> *mut EntryPreviewBuilder<2> { this as *mut EntryPreviewBuilder<2> }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<EntryPreview, default_delete<EntryPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -694,10 +677,7 @@ impl EntryPreviewBuilder<0> {
         mut value: unique_ptr<ObjectPreview, default_delete<ObjectPreview>>,
     ) -> *mut EntryPreviewBuilder<2> {
         let _value = rt::guard(&raw mut value);
-        EntryPreview::set_value(
-            (*this).m_result.arrow(),
-            unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new_move(&raw mut value),
-        );
+        EntryPreview::set_value((*this).m_result.arrow(), unique_ptr::new_move(&raw mut value));
         Self::cast_state(this)
     }
 }
@@ -722,7 +702,7 @@ pub struct EntryPreviewVtable {
 
 pub static ENTRY_PREVIEW_VTABLE: rt::Const<(rt::VTable<EntryPreviewVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EntryPreviewVtable {
         append_serialized: EntryPreview::append_serialized,
         destroy: EntryPreview::destroy,
@@ -758,7 +738,7 @@ pub struct PropertyDescriptorBuilder<const STATE: i32> {
 impl PropertyDescriptorBuilder<14> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<PropertyDescriptor, default_delete<PropertyDescriptor>> {
-        unique_ptr::<PropertyDescriptor, default_delete<PropertyDescriptor>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 
     /// Defined below
@@ -774,15 +754,11 @@ impl PropertyDescriptorBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<PropertyDescriptor>()) as *mut PropertyDescriptor;
         PropertyDescriptor::construct(p);
-        Self { m_result: unique_ptr::<PropertyDescriptor, default_delete<PropertyDescriptor>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<PropertyDescriptor, default_delete<PropertyDescriptor>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -820,7 +796,7 @@ pub struct PropertyDescriptorVtable {
 pub static PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<PropertyDescriptorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PropertyDescriptorVtable {
             append_serialized: PropertyDescriptor::append_serialized,
             destroy: PropertyDescriptor::destroy,
@@ -850,9 +826,7 @@ impl InternalPropertyDescriptorBuilder<2> {
     pub unsafe fn build(
         this: *mut Self,
     ) -> unique_ptr<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>> {
-        unique_ptr::<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>::new_move(
-            &raw mut (*this).m_result,
-        )
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 
     /// Defined below
@@ -862,10 +836,7 @@ impl InternalPropertyDescriptorBuilder<2> {
         mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>,
     ) -> *mut Self {
         let _value = rt::guard(&raw mut value);
-        InternalPropertyDescriptor::set_value(
-            (*this).m_result.arrow(),
-            unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut value),
-        );
+        InternalPropertyDescriptor::set_value((*this).m_result.arrow(), unique_ptr::new_move(&raw mut value));
         this
     }
 }
@@ -874,12 +845,10 @@ impl InternalPropertyDescriptorBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>::with_p(
-                rt::new_at(
-                    rt::operator_new(size_of::<InternalPropertyDescriptor>()) as *mut InternalPropertyDescriptor,
-                    InternalPropertyDescriptor::new(),
-                ),
-            ),
+            m_result: unique_ptr::with_ptr(rt::new_at(
+                rt::operator_new(size_of::<InternalPropertyDescriptor>()) as *mut InternalPropertyDescriptor,
+                InternalPropertyDescriptor::new(),
+            )),
         }
     }
 
@@ -889,11 +858,7 @@ impl InternalPropertyDescriptorBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<InternalPropertyDescriptor, default_delete<InternalPropertyDescriptor>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -926,7 +891,7 @@ pub struct InternalPropertyDescriptorVtable {
 pub static INTERNAL_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<InternalPropertyDescriptorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InternalPropertyDescriptorVtable {
             append_serialized: InternalPropertyDescriptor::append_serialized,
             destroy: InternalPropertyDescriptor::destroy,
@@ -958,9 +923,7 @@ impl PrivatePropertyDescriptorBuilder<2> {
     pub unsafe fn build(
         this: *mut Self,
     ) -> unique_ptr<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>> {
-        unique_ptr::<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>::new_move(
-            &raw mut (*this).m_result,
-        )
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -968,12 +931,10 @@ impl PrivatePropertyDescriptorBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>::with_p(
-                rt::new_at(
-                    rt::operator_new(size_of::<PrivatePropertyDescriptor>()) as *mut PrivatePropertyDescriptor,
-                    PrivatePropertyDescriptor::new(),
-                ),
-            ),
+            m_result: unique_ptr::with_ptr(rt::new_at(
+                rt::operator_new(size_of::<PrivatePropertyDescriptor>()) as *mut PrivatePropertyDescriptor,
+                PrivatePropertyDescriptor::new(),
+            )),
         }
     }
 
@@ -983,11 +944,7 @@ impl PrivatePropertyDescriptorBuilder<0> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<PrivatePropertyDescriptor, default_delete<PrivatePropertyDescriptor>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1020,7 +977,7 @@ pub struct PrivatePropertyDescriptorVtable {
 pub static PRIVATE_PROPERTY_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<PrivatePropertyDescriptorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PrivatePropertyDescriptorVtable {
             append_serialized: PrivatePropertyDescriptor::append_serialized,
             destroy: PrivatePropertyDescriptor::destroy,
@@ -1078,7 +1035,7 @@ pub struct CallArgumentVtable {
 
 pub static CALL_ARGUMENT_VTABLE: rt::Const<(rt::VTable<CallArgumentVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallArgumentVtable {
         append_serialized: CallArgument::append_serialized,
         destroy: CallArgument::destroy,
@@ -1111,9 +1068,7 @@ impl ExecutionContextDescriptionBuilder<30> {
     pub unsafe fn build(
         this: *mut Self,
     ) -> unique_ptr<ExecutionContextDescription, default_delete<ExecutionContextDescription>> {
-        unique_ptr::<ExecutionContextDescription, default_delete<ExecutionContextDescription>>::new_move(
-            &raw mut (*this).m_result,
-        )
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -1122,17 +1077,11 @@ impl ExecutionContextDescriptionBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<ExecutionContextDescription>()) as *mut ExecutionContextDescription;
         ExecutionContextDescription::construct(p);
-        Self {
-            m_result: unique_ptr::<ExecutionContextDescription, default_delete<ExecutionContextDescription>>::with_p(p),
-        }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<ExecutionContextDescription, default_delete<ExecutionContextDescription>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1172,7 +1121,7 @@ pub struct ExecutionContextDescriptionVtable {
 pub static EXECUTION_CONTEXT_DESCRIPTION_VTABLE: rt::Const<(rt::VTable<ExecutionContextDescriptionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExecutionContextDescriptionVtable {
             append_serialized: ExecutionContextDescription::append_serialized,
             destroy: ExecutionContextDescription::destroy,
@@ -1208,7 +1157,7 @@ pub struct ExceptionDetailsBuilder<const STATE: i32> {
 impl ExceptionDetailsBuilder<30> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>> {
-        unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -1217,15 +1166,11 @@ impl ExceptionDetailsBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<ExceptionDetails>()) as *mut ExceptionDetails;
         ExceptionDetails::construct(p);
-        Self { m_result: unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_result,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1262,7 +1207,7 @@ pub struct ExceptionDetailsVtable {
 
 pub static EXCEPTION_DETAILS_VTABLE: rt::Const<(rt::VTable<ExceptionDetailsVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExceptionDetailsVtable {
         append_serialized: ExceptionDetails::append_serialized,
         destroy: ExceptionDetails::destroy,
@@ -1293,7 +1238,7 @@ pub struct CallFrameBuilder<const STATE: i32> {
 impl CallFrameBuilder<62> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<CallFrame, default_delete<CallFrame>> {
-        unique_ptr::<CallFrame, default_delete<CallFrame>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -1302,13 +1247,11 @@ impl CallFrameBuilder<0> {
     pub unsafe fn new() -> Self {
         let p = rt::operator_new(size_of::<CallFrame>()) as *mut CallFrame;
         CallFrame::construct(p);
-        Self { m_result: unique_ptr::<CallFrame, default_delete<CallFrame>>::with_p(p) }
+        Self { m_result: unique_ptr::with_ptr(p) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<CallFrame, default_delete<CallFrame>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1345,7 +1288,7 @@ pub struct CallFrameVtable {
 
 pub static CALL_FRAME_VTABLE: rt::Const<(rt::VTable<CallFrameVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallFrameVtable {
         append_serialized: CallFrame::append_serialized,
         destroy: CallFrame::destroy,
@@ -1376,7 +1319,7 @@ pub struct StackTraceBuilder<const STATE: i32> {
 impl StackTraceBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<StackTrace, default_delete<StackTrace>> {
-        unique_ptr::<StackTrace, default_delete<StackTrace>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -1384,7 +1327,7 @@ impl StackTraceBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<StackTrace, default_delete<StackTrace>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<StackTrace>()) as *mut StackTrace,
                 StackTrace::new(),
             )),
@@ -1395,9 +1338,7 @@ impl StackTraceBuilder<0> {
     pub unsafe fn cast_state(this: *mut Self) -> *mut StackTraceBuilder<2> { this as *mut StackTraceBuilder<2> }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StackTrace, default_delete<StackTrace>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1406,10 +1347,7 @@ impl StackTraceBuilder<0> {
         mut value: unique_ptr<VectorCallFrame_2, default_delete<VectorCallFrame_2>>,
     ) -> *mut StackTraceBuilder<2> {
         let _value = rt::guard(&raw mut value);
-        StackTrace::set_call_frames(
-            (*this).m_result.arrow(),
-            unique_ptr::<VectorCallFrame_2, default_delete<VectorCallFrame_2>>::new_move(&raw mut value),
-        );
+        StackTrace::set_call_frames((*this).m_result.arrow(), unique_ptr::new_move(&raw mut value));
         Self::cast_state(this)
     }
 }
@@ -1437,7 +1375,7 @@ pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>, rt::VTab
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StackTraceVtable {
                 append_serialized: StackTrace::append_serialized,
                 destroy: StackTrace::destroy,
@@ -1449,7 +1387,7 @@ pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>, rt::VTab
         },
         rt::VTable {
             offset_to_top: -(offset_of!(StackTrace, base_stack_trace) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::StackTraceVtable {
                 append_serialized: |p0, p1| unsafe {
                     StackTrace::append_serialized(
@@ -1490,7 +1428,7 @@ pub struct StackTraceIdBuilder<const STATE: i32> {
 impl StackTraceIdBuilder<2> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr<StackTraceId, default_delete<StackTraceId>> {
-        unique_ptr::<StackTraceId, default_delete<StackTraceId>>::new_move(&raw mut (*this).m_result)
+        unique_ptr::new_move(&raw mut (*this).m_result)
     }
 
     /// Defined below
@@ -1505,7 +1443,7 @@ impl StackTraceIdBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: unique_ptr::<StackTraceId, default_delete<StackTraceId>>::with_p(rt::new_at(
+            m_result: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<StackTraceId>()) as *mut StackTraceId,
                 StackTraceId::new(),
             )),
@@ -1516,9 +1454,7 @@ impl StackTraceIdBuilder<0> {
     pub unsafe fn cast_state(this: *mut Self) -> *mut StackTraceIdBuilder<2> { this as *mut StackTraceIdBuilder<2> }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<StackTraceId, default_delete<StackTraceId>>::destroy::<(), (), ()>(&raw mut (*this).m_result);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_result); }
 
     /// Defined below
     #[inline]
@@ -1564,7 +1500,7 @@ pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>, rt:
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StackTraceIdVtable {
                 append_serialized: StackTraceId::append_serialized,
                 destroy: StackTraceId::destroy,
@@ -1576,7 +1512,7 @@ pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>, rt:
         },
         rt::VTable {
             offset_to_top: -(offset_of!(StackTraceId, base_stack_trace_id) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: Runtime::StackTraceIdVtable {
                 append_serialized: |p0, p1| unsafe {
                     StackTraceId::append_serialized(
@@ -1614,9 +1550,7 @@ impl SerializationOptions {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(SERIALIZATION_OPTIONS_VTABLE);
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_additional_parameters,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_additional_parameters);
         String16::destroy(&raw mut (*this).m_serialization);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
@@ -1632,7 +1566,7 @@ impl SerializationOptions {
             base: ProtocolObject::<Self>::new(),
             m_serialization: String16::new(),
             m_max_depth: optional::<i32>::new_2(),
-            m_additional_parameters: unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new(),
+            m_additional_parameters: unique_ptr::new(),
         };
         this.base.base.vptr = rt::table!(SERIALIZATION_OPTIONS_VTABLE);
         this
@@ -1650,7 +1584,7 @@ impl DeepSerializedValue {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(DEEP_SERIALIZED_VALUE_VTABLE);
         OptionalString16::destroy(&raw mut (*this).m_object_id);
-        unique_ptr::<Value, default_delete<Value>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         String16::destroy(&raw mut (*this).m_type);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
@@ -1669,13 +1603,13 @@ impl DeepSerializedValue {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<Value, default_delete<Value>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<Value, default_delete<Value>>::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_weak_local_object_reference(this: *mut Self, value: i32) {
-        (*this).m_weak_local_object_reference = optional::<i32>::from_v_ref(value);
+        (*this).m_weak_local_object_reference = optional::from_value_ref(value);
     }
 
     /// Defined below
@@ -1684,7 +1618,7 @@ impl DeepSerializedValue {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
             m_type: String16::new(),
-            m_value: unique_ptr::<Value, default_delete<Value>>::new(),
+            m_value: unique_ptr::new(),
             m_object_id: OptionalString16::new(),
             m_weak_local_object_reference: optional::<i32>::new_2(),
         };
@@ -1704,17 +1638,13 @@ impl RemoteObject {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base_protocol_object.base.vptr = rt::table!(REMOTE_OBJECT_VTABLE);
         (*this).base_remote_object.base.vptr = rt::table!(REMOTE_OBJECT_VTABLE, 1);
-        unique_ptr::<CustomPreview, default_delete<CustomPreview>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_custom_preview,
-        );
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_preview);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_custom_preview);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_preview);
         OptionalString16::destroy(&raw mut (*this).m_object_id);
-        unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_deep_serialized_value,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_deep_serialized_value);
         OptionalString16::destroy(&raw mut (*this).m_description);
         OptionalString16::destroy(&raw mut (*this).m_unserializable_value);
-        unique_ptr::<Value, default_delete<Value>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         OptionalString16::destroy(&raw mut (*this).m_class_name);
         OptionalString16::destroy(&raw mut (*this).m_subtype);
         String16::destroy(&raw mut (*this).m_type);
@@ -1735,32 +1665,32 @@ impl RemoteObject {
     /// Defined below
     #[inline]
     pub unsafe fn set_subtype(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_subtype, value);
+        OptionalString16::assign_value(&raw mut (*this).m_subtype, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_class_name(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_class_name, value);
+        OptionalString16::assign_value(&raw mut (*this).m_class_name, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<Value, default_delete<Value>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<Value, default_delete<Value>>::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_unserializable_value(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_unserializable_value, value);
+        OptionalString16::assign_value(&raw mut (*this).m_unserializable_value, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_description(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_description, value);
+        OptionalString16::assign_value(&raw mut (*this).m_description, value);
     }
 
     /// Defined below
@@ -1770,26 +1700,20 @@ impl RemoteObject {
         mut value: unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_deep_serialized_value,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_deep_serialized_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_object_id(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_object_id, value);
+        OptionalString16::assign_value(&raw mut (*this).m_object_id, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_preview(this: *mut Self, mut value: unique_ptr<ObjectPreview, default_delete<ObjectPreview>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_preview,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_preview, &raw mut value);
     }
 
     /// Defined below
@@ -1799,10 +1723,7 @@ impl RemoteObject {
         mut value: unique_ptr<CustomPreview, default_delete<CustomPreview>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<CustomPreview, default_delete<CustomPreview>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_custom_preview,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_custom_preview, &raw mut value);
     }
 
     /// Defined below
@@ -1815,13 +1736,13 @@ impl RemoteObject {
         (*this).m_type = String16::new();
         (*this).m_subtype = OptionalString16::new();
         (*this).m_class_name = OptionalString16::new();
-        (*this).m_value = unique_ptr::<Value, default_delete<Value>>::new();
+        (*this).m_value = unique_ptr::new();
         (*this).m_unserializable_value = OptionalString16::new();
         (*this).m_description = OptionalString16::new();
-        (*this).m_deep_serialized_value = unique_ptr::<DeepSerializedValue, default_delete<DeepSerializedValue>>::new();
+        (*this).m_deep_serialized_value = unique_ptr::new();
         (*this).m_object_id = OptionalString16::new();
-        (*this).m_preview = unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new();
-        (*this).m_custom_preview = unique_ptr::<CustomPreview, default_delete<CustomPreview>>::new();
+        (*this).m_preview = unique_ptr::new();
+        (*this).m_custom_preview = unique_ptr::new();
     }
 }
 
@@ -1853,7 +1774,7 @@ impl CustomPreview {
     /// Defined below
     #[inline]
     pub unsafe fn set_body_getter_id(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_body_getter_id, value);
+        OptionalString16::assign_value(&raw mut (*this).m_body_getter_id, value);
     }
 
     /// Defined below
@@ -1879,10 +1800,8 @@ impl ObjectPreview {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(OBJECT_PREVIEW_VTABLE);
-        unique_ptr::<VectorEntryPreview, default_delete<VectorEntryPreview>>::destroy_4(&raw mut (*this).m_entries);
-        unique_ptr::<VectorPropertyPreview, default_delete<VectorPropertyPreview>>::destroy_4(
-            &raw mut (*this).m_properties,
-        );
+        unique_ptr::destroy_4(&raw mut (*this).m_entries);
+        unique_ptr::destroy_4(&raw mut (*this).m_properties);
         OptionalString16::destroy(&raw mut (*this).m_description);
         OptionalString16::destroy(&raw mut (*this).m_subtype);
         String16::destroy(&raw mut (*this).m_type);
@@ -1902,13 +1821,13 @@ impl ObjectPreview {
     /// Defined below
     #[inline]
     pub unsafe fn set_subtype(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_subtype, value);
+        OptionalString16::assign_value(&raw mut (*this).m_subtype, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_description(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_description, value);
+        OptionalString16::assign_value(&raw mut (*this).m_description, value);
     }
 
     /// Defined below
@@ -1922,10 +1841,7 @@ impl ObjectPreview {
         mut value: unique_ptr<VectorPropertyPreview, default_delete<VectorPropertyPreview>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<VectorPropertyPreview, default_delete<VectorPropertyPreview>>::assign_move_vector(
-            &raw mut (*this).m_properties,
-            &raw mut value,
-        );
+        unique_ptr::assign_move_vector(&raw mut (*this).m_properties, &raw mut value);
     }
 
     /// Defined below
@@ -1935,10 +1851,7 @@ impl ObjectPreview {
         mut value: unique_ptr<VectorEntryPreview, default_delete<VectorEntryPreview>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<VectorEntryPreview, default_delete<VectorEntryPreview>>::assign_move_vector(
-            &raw mut (*this).m_entries,
-            &raw mut value,
-        );
+        unique_ptr::assign_move_vector(&raw mut (*this).m_entries, &raw mut value);
     }
 }
 
@@ -1966,10 +1879,7 @@ impl ObjectPreviewBuilder<6> {
         mut value: unique_ptr<VectorPropertyPreview, default_delete<VectorPropertyPreview>>,
     ) -> *mut ObjectPreviewBuilder<14> {
         let _value = rt::guard(&raw mut value);
-        ObjectPreview::set_properties(
-            (*this).m_result.arrow(),
-            unique_ptr::<VectorPropertyPreview, default_delete<VectorPropertyPreview>>::new_move(&raw mut value),
-        );
+        ObjectPreview::set_properties((*this).m_result.arrow(), unique_ptr::new_move(&raw mut value));
         Self::cast_state::<14>(this)
     }
 }
@@ -1983,8 +1893,8 @@ impl ObjectPreview {
         (*this).m_type = String16::new();
         (*this).m_subtype = OptionalString16::new();
         (*this).m_description = OptionalString16::new();
-        (*this).m_properties = unique_ptr::<VectorPropertyPreview, default_delete<VectorPropertyPreview>>::new();
-        (*this).m_entries = unique_ptr::<VectorEntryPreview, default_delete<VectorEntryPreview>>::new();
+        (*this).m_properties = unique_ptr::new();
+        (*this).m_entries = unique_ptr::new();
         (*this).m_overflow = false;
     }
 }
@@ -2000,9 +1910,7 @@ impl PropertyPreview {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(PROPERTY_PREVIEW_VTABLE);
         OptionalString16::destroy(&raw mut (*this).m_subtype);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_value_preview,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value_preview);
         OptionalString16::destroy(&raw mut (*this).m_value);
         String16::destroy(&raw mut (*this).m_type);
         String16::destroy(&raw mut (*this).m_name);
@@ -2028,7 +1936,7 @@ impl PropertyPreview {
     /// Defined below
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_value, value);
+        OptionalString16::assign_value(&raw mut (*this).m_value, value);
     }
 
     /// Defined below
@@ -2038,16 +1946,13 @@ impl PropertyPreview {
         mut value: unique_ptr<ObjectPreview, default_delete<ObjectPreview>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_value_preview,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value_preview, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_subtype(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_subtype, value);
+        OptionalString16::assign_value(&raw mut (*this).m_subtype, value);
     }
 }
 
@@ -2069,7 +1974,7 @@ impl PropertyPreview {
         (*this).m_name = String16::new();
         (*this).m_type = String16::new();
         (*this).m_value = OptionalString16::new();
-        (*this).m_value_preview = unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new();
+        (*this).m_value_preview = unique_ptr::new();
         (*this).m_subtype = OptionalString16::new();
     }
 }
@@ -2084,8 +1989,8 @@ impl EntryPreview {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(ENTRY_PREVIEW_VTABLE);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::destroy::<(), (), ()>(&raw mut (*this).m_key);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_key);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
 }
@@ -2097,30 +2002,21 @@ impl EntryPreview {
     #[inline]
     pub unsafe fn set_key(this: *mut Self, mut value: unique_ptr<ObjectPreview, default_delete<ObjectPreview>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_key,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_key, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<ObjectPreview, default_delete<ObjectPreview>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_value,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: ProtocolObject::<Self>::new(),
-            m_key: unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new(),
-            m_value: unique_ptr::<ObjectPreview, default_delete<ObjectPreview>>::new(),
-        };
+        let mut this =
+            Self { base: ProtocolObject::<Self>::new(), m_key: unique_ptr::new(), m_value: unique_ptr::new() };
         this.base.base.vptr = rt::table!(ENTRY_PREVIEW_VTABLE);
         this
     }
@@ -2136,10 +2032,10 @@ impl PropertyDescriptor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(PROPERTY_DESCRIPTOR_VTABLE);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_symbol);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_set);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_get);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_symbol);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_set);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_get);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         String16::destroy(&raw mut (*this).m_name);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
@@ -2158,36 +2054,25 @@ impl PropertyDescriptor {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_value,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_writable(this: *mut Self, value: bool) {
-        (*this).m_writable = optional::<bool>::from_v_ref(value);
-    }
+    pub unsafe fn set_writable(this: *mut Self, value: bool) { (*this).m_writable = optional::from_value_ref(value); }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_get(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_get,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_get, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_set(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_set,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_set, &raw mut value);
     }
 
     /// Defined below
@@ -2201,21 +2086,18 @@ impl PropertyDescriptor {
     /// Defined below
     #[inline]
     pub unsafe fn set_was_thrown(this: *mut Self, value: bool) {
-        (*this).m_was_thrown = optional::<bool>::from_v_ref(value);
+        (*this).m_was_thrown = optional::from_value_ref(value);
     }
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_is_own(this: *mut Self, value: bool) { (*this).m_is_own = optional::<bool>::from_v_ref(value); }
+    pub unsafe fn set_is_own(this: *mut Self, value: bool) { (*this).m_is_own = optional::from_value_ref(value); }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_symbol(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_symbol,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_symbol, &raw mut value);
     }
 }
 
@@ -2244,13 +2126,13 @@ impl PropertyDescriptor {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::new();
         (*this).base.base.vptr = rt::table!(PROPERTY_DESCRIPTOR_VTABLE);
         (*this).m_name = String16::new();
-        (*this).m_value = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new();
+        (*this).m_value = unique_ptr::new();
         (*this).m_writable = optional::<bool>::new_bool();
-        (*this).m_get = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new();
-        (*this).m_set = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new();
+        (*this).m_get = unique_ptr::new();
+        (*this).m_set = unique_ptr::new();
         (*this).m_was_thrown = optional::<bool>::new_bool();
         (*this).m_is_own = optional::<bool>::new_bool();
-        (*this).m_symbol = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new();
+        (*this).m_symbol = unique_ptr::new();
         (*this).m_configurable = false;
         (*this).m_enumerable = false;
     }
@@ -2266,7 +2148,7 @@ impl InternalPropertyDescriptor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(INTERNAL_PROPERTY_DESCRIPTOR_VTABLE);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         String16::destroy(&raw mut (*this).m_name);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
@@ -2285,20 +2167,14 @@ impl InternalPropertyDescriptor {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_value,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: ProtocolObject::<Self>::new(),
-            m_name: String16::new(),
-            m_value: unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new(),
-        };
+        let mut this =
+            Self { base: ProtocolObject::<Self>::new(), m_name: String16::new(), m_value: unique_ptr::new() };
         this.base.base.vptr = rt::table!(INTERNAL_PROPERTY_DESCRIPTOR_VTABLE);
         this
     }
@@ -2312,9 +2188,9 @@ impl PrivatePropertyDescriptor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(PRIVATE_PROPERTY_DESCRIPTOR_VTABLE);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_set);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_get);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_set);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_get);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         String16::destroy(&raw mut (*this).m_name);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
@@ -2333,30 +2209,21 @@ impl PrivatePropertyDescriptor {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_value,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_value, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_get(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_get,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_get, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_set(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_set,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_set, &raw mut value);
     }
 
     /// Defined below
@@ -2365,9 +2232,9 @@ impl PrivatePropertyDescriptor {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
             m_name: String16::new(),
-            m_value: unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new(),
-            m_get: unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new(),
-            m_set: unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new(),
+            m_value: unique_ptr::new(),
+            m_get: unique_ptr::new(),
+            m_set: unique_ptr::new(),
         };
         this.base.base.vptr = rt::table!(PRIVATE_PROPERTY_DESCRIPTOR_VTABLE);
         this
@@ -2384,7 +2251,7 @@ impl CallArgument {
         (*this).base.base.vptr = rt::table!(CALL_ARGUMENT_VTABLE);
         OptionalString16::destroy(&raw mut (*this).m_object_id);
         OptionalString16::destroy(&raw mut (*this).m_unserializable_value);
-        unique_ptr::<Value, default_delete<Value>>::destroy::<(), (), ()>(&raw mut (*this).m_value);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_value);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
 }
@@ -2397,7 +2264,7 @@ impl CallArgument {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
-            m_value: unique_ptr::<Value, default_delete<Value>>::new(),
+            m_value: unique_ptr::new(),
             m_unserializable_value: OptionalString16::new(),
             m_object_id: OptionalString16::new(),
         };
@@ -2418,9 +2285,7 @@ impl ExecutionContextDescription {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(EXECUTION_CONTEXT_DESCRIPTION_VTABLE);
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_aux_data,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_aux_data);
         String16::destroy(&raw mut (*this).m_unique_id);
         String16::destroy(&raw mut (*this).m_name);
         String16::destroy(&raw mut (*this).m_origin);
@@ -2460,10 +2325,7 @@ impl ExecutionContextDescription {
         mut value: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_aux_data,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_aux_data, &raw mut value);
     }
 }
 
@@ -2506,7 +2368,7 @@ impl ExecutionContextDescription {
         (*this).m_origin = String16::new();
         (*this).m_name = String16::new();
         (*this).m_unique_id = String16::new();
-        (*this).m_aux_data = unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new();
+        (*this).m_aux_data = unique_ptr::new();
         (*this).m_id = 0;
     }
 }
@@ -2519,11 +2381,9 @@ impl ExceptionDetails {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(EXCEPTION_DETAILS_VTABLE);
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_exception_meta_data,
-        );
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::destroy::<(), (), ()>(&raw mut (*this).m_exception);
-        unique_ptr::<StackTrace, default_delete<StackTrace>>::destroy::<(), (), ()>(&raw mut (*this).m_stack_trace);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_exception_meta_data);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_exception);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_stack_trace);
         OptionalString16::destroy(&raw mut (*this).m_url);
         OptionalString16::destroy(&raw mut (*this).m_script_id);
         String16::destroy(&raw mut (*this).m_text);
@@ -2555,39 +2415,33 @@ impl ExceptionDetails {
     /// Defined below
     #[inline]
     pub unsafe fn set_script_id(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_script_id, value);
+        OptionalString16::assign_value(&raw mut (*this).m_script_id, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_url(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_url, value);
+        OptionalString16::assign_value(&raw mut (*this).m_url, value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_stack_trace(this: *mut Self, mut value: unique_ptr<StackTrace, default_delete<StackTrace>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<StackTrace, default_delete<StackTrace>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_stack_trace,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_stack_trace, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_exception(this: *mut Self, mut value: unique_ptr<RemoteObject, default_delete<RemoteObject>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_exception,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_exception, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_execution_context_id(this: *mut Self, value: i32) {
-        (*this).m_execution_context_id = optional::<i32>::from_v_ref(value);
+        (*this).m_execution_context_id = optional::from_value_ref(value);
     }
 
     /// Defined below
@@ -2597,10 +2451,7 @@ impl ExceptionDetails {
         mut value: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_exception_meta_data,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_exception_meta_data, &raw mut value);
     }
 }
 
@@ -2640,10 +2491,10 @@ impl ExceptionDetails {
         (*this).m_text = String16::new();
         (*this).m_script_id = OptionalString16::new();
         (*this).m_url = OptionalString16::new();
-        (*this).m_stack_trace = unique_ptr::<StackTrace, default_delete<StackTrace>>::new();
-        (*this).m_exception = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new();
+        (*this).m_stack_trace = unique_ptr::new();
+        (*this).m_exception = unique_ptr::new();
         (*this).m_execution_context_id = optional::<i32>::new_2();
-        (*this).m_exception_meta_data = unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new();
+        (*this).m_exception_meta_data = unique_ptr::new();
         (*this).m_exception_id = 0;
         (*this).m_line_number = 0;
         (*this).m_column_number = 0;
@@ -2754,9 +2605,9 @@ impl StackTrace {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base_protocol_object.base.vptr = rt::table!(STACK_TRACE_VTABLE);
         (*this).base_stack_trace.base.vptr = rt::table!(STACK_TRACE_VTABLE, 1);
-        unique_ptr::<StackTraceId, default_delete<StackTraceId>>::destroy::<(), (), ()>(&raw mut (*this).m_parent_id);
-        unique_ptr::<Self, default_delete<Self>>::destroy::<(), (), ()>(&raw mut (*this).m_parent);
-        unique_ptr::<VectorCallFrame_2, default_delete<VectorCallFrame_2>>::destroy_4(&raw mut (*this).m_call_frames);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_parent_id);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_parent);
+        unique_ptr::destroy_4(&raw mut (*this).m_call_frames);
         OptionalString16::destroy(&raw mut (*this).m_description);
         Runtime::StackTrace::destroy(rt::base_after::<ProtocolObject<Self>, _, _>(this));
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
@@ -2769,7 +2620,7 @@ impl StackTrace {
     /// Defined below
     #[inline]
     pub unsafe fn set_description(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_description, value);
+        OptionalString16::assign_value(&raw mut (*this).m_description, value);
     }
 
     /// Defined below
@@ -2779,27 +2630,21 @@ impl StackTrace {
         mut value: unique_ptr<VectorCallFrame_2, default_delete<VectorCallFrame_2>>,
     ) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<VectorCallFrame_2, default_delete<VectorCallFrame_2>>::assign_move_vector(
-            &raw mut (*this).m_call_frames,
-            &raw mut value,
-        );
+        unique_ptr::assign_move_vector(&raw mut (*this).m_call_frames, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_parent(this: *mut Self, mut value: unique_ptr<Self, default_delete<Self>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<Self, default_delete<Self>>::assign_move::<(), (), ()>(&raw mut (*this).m_parent, &raw mut value);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_parent, &raw mut value);
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_parent_id(this: *mut Self, mut value: unique_ptr<StackTraceId, default_delete<StackTraceId>>) {
         let _value = rt::guard(&raw mut value);
-        unique_ptr::<StackTraceId, default_delete<StackTraceId>>::assign_move::<(), (), ()>(
-            &raw mut (*this).m_parent_id,
-            &raw mut value,
-        );
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).m_parent_id, &raw mut value);
     }
 
     /// Defined below
@@ -2809,9 +2654,9 @@ impl StackTrace {
             base_protocol_object: ProtocolObject::<Self>::new(),
             base_stack_trace: Runtime::StackTrace::new(),
             m_description: OptionalString16::new(),
-            m_call_frames: unique_ptr::<VectorCallFrame_2, default_delete<VectorCallFrame_2>>::new(),
-            m_parent: unique_ptr::<Self, default_delete<Self>>::new(),
-            m_parent_id: unique_ptr::<StackTraceId, default_delete<StackTraceId>>::new(),
+            m_call_frames: unique_ptr::new(),
+            m_parent: unique_ptr::new(),
+            m_parent_id: unique_ptr::new(),
         };
         this.base_protocol_object.base.vptr = rt::table!(STACK_TRACE_VTABLE);
         this.base_stack_trace.base.vptr = rt::table!(STACK_TRACE_VTABLE, 1);
@@ -2847,7 +2692,7 @@ impl StackTraceId {
     /// Defined below
     #[inline]
     pub unsafe fn set_debugger_id(this: *mut Self, value: *const String16) {
-        OptionalString16::assign_v(&raw mut (*this).m_debugger_id, value);
+        OptionalString16::assign_value(&raw mut (*this).m_debugger_id, value);
     }
 
     /// Defined below
@@ -3015,7 +2860,7 @@ impl AwaitPromiseCallback {
 pub static AWAIT_PROMISE_CALLBACK_VTABLE: rt::Const<(rt::VTable<AwaitPromiseCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AwaitPromiseCallbackVtable {
             send_success: |p0, p1, p2| rt::pure_virtual(),
             send_failure: |p0, p1| rt::pure_virtual(),
@@ -3036,7 +2881,7 @@ impl CallFunctionOnCallback {
 pub static CALL_FUNCTION_ON_CALLBACK_VTABLE: rt::Const<(rt::VTable<CallFunctionOnCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CallFunctionOnCallbackVtable {
             send_success: |p0, p1, p2| rt::pure_virtual(),
             send_failure: |p0, p1| rt::pure_virtual(),
@@ -3057,7 +2902,7 @@ impl BackendEvaluateCallback {
 pub static BACKEND_EVALUATE_CALLBACK_VTABLE: rt::Const<(rt::VTable<BackendEvaluateCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackendEvaluateCallbackVtable {
             send_success: |p0, p1, p2| rt::pure_virtual(),
             send_failure: |p0, p1| rt::pure_virtual(),
@@ -3078,7 +2923,7 @@ impl RunScriptCallback {
 pub static RUN_SCRIPT_CALLBACK_VTABLE: rt::Const<(rt::VTable<RunScriptCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunScriptCallbackVtable {
             send_success: |p0, p1, p2| rt::pure_virtual(),
             send_failure: |p0, p1| rt::pure_virtual(),
@@ -3099,7 +2944,7 @@ impl TerminateExecutionCallback {
 pub static TERMINATE_EXECUTION_CALLBACK_VTABLE: rt::Const<(rt::VTable<TerminateExecutionCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TerminateExecutionCallbackVtable {
             send_success: |p0| rt::pure_virtual(),
             send_failure: |p0, p1| rt::pure_virtual(),
@@ -3211,7 +3056,7 @@ pub struct BackendVtable {
 
 pub static BACKEND_VTABLE: rt::Const<(rt::VTable<BackendVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackendVtable {
         destroy: Backend::destroy,
         delete: |p0| unsafe {
@@ -3302,21 +3147,17 @@ rt::forward!(SerializationOptions as DeserializerDescriptor_2: deserializer_desc
 
 pub static DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> = rt::Const::new([
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> {
-            __data: c"additionalParameters".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
+        name: span::<i8, *const i8> { __data: c"additionalParameters".as_ptr(), __size: 20, _of: PhantomData },
         is_optional: true,
         deserializer: Some(SerializationOptionsDeserializerDescriptorClosure::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"maxDepth".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"maxDepth".as_ptr(), __size: 8, _of: PhantomData },
         is_optional: true,
         deserializer: Some(SerializationOptionsDeserializerDescriptorClosure_3::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"serialization".as_ptr(), __size: 13, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"serialization".as_ptr(), __size: 13, _of: PhantomData },
         is_optional: false,
         deserializer: Some(SerializationOptionsDeserializerDescriptorClosure_2::__invoke),
     },
@@ -3331,7 +3172,7 @@ pub struct SerializationOptionsDeserializerDescriptorClosure {
 impl SerializationOptionsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3352,7 +3193,7 @@ pub struct SerializationOptionsDeserializerDescriptorClosure_3 {
 impl SerializationOptionsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3373,7 +3214,7 @@ pub struct SerializationOptionsDeserializerDescriptorClosure_2 {
 impl SerializationOptionsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3392,19 +3233,15 @@ pub static S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 impl SerializationOptions {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
+        v8_crdtp_serialize_field!(rt::literal(b"serialization\0"), &raw const (*this).m_serialization, serializer);
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<14>(rt::literal(b"serialization\0")),
-            &raw const (*this).m_serialization,
-        );
-        ContainerSerializer::add_field_optional_2::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<9>(rt::literal(b"maxDepth\0")),
+            make_span(rt::literal(b"maxDepth\0")),
             &raw const (*this).m_max_depth,
         );
         ContainerSerializer::add_field_unique_ptr_dictionary_value(
             serializer,
-            make_span::<21>(rt::literal(b"additionalParameters\0")),
+            make_span(rt::literal(b"additionalParameters\0")),
             (*this).m_additional_parameters,
         );
         ContainerSerializer::encode_stop(serializer);
@@ -3478,26 +3315,22 @@ rt::forward!(DeepSerializedValue as DeserializerDescriptor_2: deserializer_descr
 pub static DEEP_SERIALIZED_VALUE_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(DeepSerializedValueDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(DeepSerializedValueDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(DeepSerializedValueDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"weakLocalObjectReference".as_ptr(),
-                __size: 24,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"weakLocalObjectReference".as_ptr(), __size: 24, _of: PhantomData },
             is_optional: true,
             deserializer: Some(DeepSerializedValueDeserializerDescriptorClosure_4::__invoke),
         },
@@ -3512,7 +3345,7 @@ pub struct DeepSerializedValueDeserializerDescriptorClosure_3 {
 impl DeepSerializedValueDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3533,7 +3366,7 @@ pub struct DeepSerializedValueDeserializerDescriptorClosure {
 impl DeepSerializedValueDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3551,7 +3384,7 @@ pub struct DeepSerializedValueDeserializerDescriptorClosure_2 {
 impl DeepSerializedValueDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3569,7 +3402,7 @@ pub struct DeepSerializedValueDeserializerDescriptorClosure_4 {
 impl DeepSerializedValueDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3589,19 +3422,11 @@ impl DeepSerializedValue {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"type\0"), &raw const (*this).m_type, serializer);
-        ContainerSerializer::add_field_unique_ptr::<Value, ProtocolTypeTraits<Value>>(
+        v8_crdtp_serialize_field!(rt::literal(b"value\0"), (*this).m_value, serializer, ProtocolTypeTraits<Value>);
+        v8_crdtp_serialize_field_2!(rt::literal(b"objectId\0"), &raw const (*this).m_object_id, serializer);
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<6>(rt::literal(b"value\0")),
-            (*this).m_value,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<9>(rt::literal(b"objectId\0")),
-            &raw const (*this).m_object_id,
-        );
-        ContainerSerializer::add_field_optional_2::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<25>(rt::literal(b"weakLocalObjectReference\0")),
+            make_span(rt::literal(b"weakLocalObjectReference\0")),
             &raw const (*this).m_weak_local_object_reference,
         );
         ContainerSerializer::encode_stop(serializer);
@@ -3687,64 +3512,52 @@ rt::forward!(RemoteObject as DeserializerDescriptor_2: deserializer_descriptor()
 pub static REMOTE_OBJECT_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 10]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"className".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"className".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"customPreview".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"customPreview".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"deepSerializedValue".as_ptr(),
-                __size: 19,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"deepSerializedValue".as_ptr(), __size: 19, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"preview".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"preview".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_8::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_9::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"unserializableValue".as_ptr(),
-                __size: 19,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"unserializableValue".as_ptr(), __size: 19, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_10::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RemoteObjectDeserializerDescriptorClosure_2::__invoke),
         },
@@ -3759,7 +3572,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_3 {
 impl RemoteObjectDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3780,15 +3593,12 @@ pub struct RemoteObjectDeserializerDescriptorClosure_4 {
 impl RemoteObjectDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<CustomPreview, default_delete<CustomPreview>>>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut RemoteObject)).m_custom_preview,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize(__state, &raw mut (*(__obj as *mut RemoteObject)).m_custom_preview)
     }
 }
 
@@ -3801,12 +3611,12 @@ pub struct RemoteObjectDeserializerDescriptorClosure_5 {
 impl RemoteObjectDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<DeepSerializedValue, default_delete<DeepSerializedValue>>>::deserialize(
+        ProtocolTypeTraitsUniquePtr::deserialize(
             __state,
             &raw mut (*(__obj as *mut RemoteObject)).m_deep_serialized_value,
         )
@@ -3822,7 +3632,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_6 {
 impl RemoteObjectDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3843,7 +3653,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_7 {
 impl RemoteObjectDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3864,15 +3674,12 @@ pub struct RemoteObjectDeserializerDescriptorClosure_8 {
 impl RemoteObjectDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<ObjectPreview, default_delete<ObjectPreview>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut RemoteObject)).m_preview,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut RemoteObject)).m_preview)
     }
 }
 
@@ -3885,7 +3692,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_9 {
 impl RemoteObjectDeserializerDescriptorClosure_9 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3906,7 +3713,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure {
 impl RemoteObjectDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3924,7 +3731,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_10 {
 impl RemoteObjectDeserializerDescriptorClosure_10 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3945,7 +3752,7 @@ pub struct RemoteObjectDeserializerDescriptorClosure_2 {
 impl RemoteObjectDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -3962,49 +3769,33 @@ impl RemoteObject {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"type\0"), &raw const (*this).m_type, serializer);
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<8>(rt::literal(b"subtype\0")),
-            &raw const (*this).m_subtype,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<10>(rt::literal(b"className\0")),
-            &raw const (*this).m_class_name,
-        );
-        ContainerSerializer::add_field_unique_ptr::<Value, ProtocolTypeTraits<Value>>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
-            (*this).m_value,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<20>(rt::literal(b"unserializableValue\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"subtype\0"), &raw const (*this).m_subtype, serializer);
+        v8_crdtp_serialize_field_2!(rt::literal(b"className\0"), &raw const (*this).m_class_name, serializer);
+        v8_crdtp_serialize_field!(rt::literal(b"value\0"), (*this).m_value, serializer, ProtocolTypeTraits<Value>);
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"unserializableValue\0"),
             &raw const (*this).m_unserializable_value,
+            serializer
         );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
+        v8_crdtp_serialize_field_2!(rt::literal(b"description\0"), &raw const (*this).m_description, serializer);
+        v8_crdtp_serialize_field!(
+            rt::literal(b"deepSerializedValue\0"),
+            (*this).m_deep_serialized_value,
             serializer,
-            make_span::<12>(rt::literal(b"description\0")),
-            &raw const (*this).m_description,
+            protocol_core::ProtocolTypeTraits<DeepSerializedValue>
         );
-        ContainerSerializer::add_field_unique_ptr::<
-            DeepSerializedValue,
-            protocol_core::ProtocolTypeTraits<DeepSerializedValue>,
-        >(serializer, make_span::<20>(rt::literal(b"deepSerializedValue\0")), (*this).m_deep_serialized_value);
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<9>(rt::literal(b"objectId\0")),
-            &raw const (*this).m_object_id,
-        );
-        ContainerSerializer::add_field_unique_ptr::<ObjectPreview, protocol_core::ProtocolTypeTraits<ObjectPreview>>(
-            serializer,
-            make_span::<8>(rt::literal(b"preview\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"objectId\0"), &raw const (*this).m_object_id, serializer);
+        v8_crdtp_serialize_field!(
+            rt::literal(b"preview\0"),
             (*this).m_preview,
-        );
-        ContainerSerializer::add_field_unique_ptr::<CustomPreview, protocol_core::ProtocolTypeTraits<CustomPreview>>(
             serializer,
-            make_span::<14>(rt::literal(b"customPreview\0")),
+            protocol_core::ProtocolTypeTraits<ObjectPreview>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"customPreview\0"),
             (*this).m_custom_preview,
+            serializer,
+            protocol_core::ProtocolTypeTraits<CustomPreview>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -4014,7 +3805,7 @@ rt::forward!(RemoteObject as AppendSerialized: append_serialized(this: *const Se
 
 impl Runtime::RemoteObject {
     pub unsafe fn from_binary(data: *const u8, length: usize) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::from_unique_ptr_2::<RemoteObject, ProtocolObject<RemoteObject>>(
+        unique_ptr::from_unique_ptr_2::<_, ProtocolObject<RemoteObject>>(
             &mut rt::scoped(DeserializableProtocolObject::<RemoteObject>::from_binary_remote_object(data, length)).0,
         )
     }
@@ -4039,12 +3830,12 @@ rt::forward!(CustomPreview as DeserializerDescriptor_2: deserializer_descriptor(
 pub static CUSTOM_PREVIEW_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"bodyGetterId".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"bodyGetterId".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CustomPreviewDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"header".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"header".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: false,
             deserializer: Some(CustomPreviewDeserializerDescriptorClosure::__invoke),
         },
@@ -4059,7 +3850,7 @@ pub struct CustomPreviewDeserializerDescriptorClosure_2 {
 impl CustomPreviewDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4080,7 +3871,7 @@ pub struct CustomPreviewDeserializerDescriptorClosure {
 impl CustomPreviewDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4096,16 +3887,8 @@ pub static CUSTOM_PREVIEW_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard 
 impl CustomPreview {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<7>(rt::literal(b"header\0")),
-            &raw const (*this).m_header,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<13>(rt::literal(b"bodyGetterId\0")),
-            &raw const (*this).m_body_getter_id,
-        );
+        v8_crdtp_serialize_field!(rt::literal(b"header\0"), &raw const (*this).m_header, serializer);
+        v8_crdtp_serialize_field_2!(rt::literal(b"bodyGetterId\0"), &raw const (*this).m_body_getter_id, serializer);
         ContainerSerializer::encode_stop(serializer);
     }
 }
@@ -4191,32 +3974,32 @@ rt::forward!(ObjectPreview as DeserializerDescriptor_2: deserializer_descriptor(
 pub static OBJECT_PREVIEW_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 6]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"entries".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"entries".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"overflow".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"overflow".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"properties".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"properties".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ObjectPreviewDeserializerDescriptorClosure_2::__invoke),
         },
@@ -4231,7 +4014,7 @@ pub struct ObjectPreviewDeserializerDescriptorClosure_3 {
 impl ObjectPreviewDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4252,12 +4035,15 @@ pub struct ObjectPreviewDeserializerDescriptorClosure_4 {
 impl ObjectPreviewDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<unique_ptr<VectorEntryPreview, default_delete<VectorEntryPreview>>>::deserialize(__state, &raw mut (*(__obj as *mut ObjectPreview)).m_entries)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::deserialize(
+            __state,
+            &raw mut (*(__obj as *mut ObjectPreview)).m_entries,
+        )
     }
 }
 
@@ -4270,7 +4056,7 @@ pub struct ObjectPreviewDeserializerDescriptorClosure {
 impl ObjectPreviewDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4288,15 +4074,14 @@ pub struct ObjectPreviewDeserializerDescriptorClosure_5 {
 impl ObjectPreviewDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<
-            unique_ptr<VectorPropertyPreview, default_delete<VectorPropertyPreview>>,
-        >::deserialize_unique_ptr_vector_unique_ptr_ptr(
-            __state, &raw mut (*(__obj as *mut ObjectPreview)).m_properties
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::deserialize_unique_ptr_vector_unique_ptr_ptr(
+            __state,
+            &raw mut (*(__obj as *mut ObjectPreview)).m_properties,
         )
     }
 }
@@ -4310,7 +4095,7 @@ pub struct ObjectPreviewDeserializerDescriptorClosure_6 {
 impl ObjectPreviewDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4331,7 +4116,7 @@ pub struct ObjectPreviewDeserializerDescriptorClosure_2 {
 impl ObjectPreviewDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4348,29 +4133,25 @@ impl ObjectPreview {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"type\0"), &raw const (*this).m_type, serializer);
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<8>(rt::literal(b"subtype\0")),
-            &raw const (*this).m_subtype,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<12>(rt::literal(b"description\0")),
-            &raw const (*this).m_description,
-        );
-        ContainerSerializer::add_field::<bool, ProtocolTypeTraitsBool>(
-            serializer,
-            make_span::<9>(rt::literal(b"overflow\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"subtype\0"), &raw const (*this).m_subtype, serializer);
+        v8_crdtp_serialize_field_2!(rt::literal(b"description\0"), &raw const (*this).m_description, serializer);
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"overflow\0"),
             &raw const (*this).m_overflow,
-        );
-        ContainerSerializer::add_field_unique_ptr::<
-            VectorPropertyPreview,
-            ProtocolTypeTraitsVector<VectorPropertyPreview>,
-        >(serializer, make_span::<11>(rt::literal(b"properties\0")), (*this).m_properties);
-        ContainerSerializer::add_field_unique_ptr::<VectorEntryPreview, ProtocolTypeTraitsVector<VectorEntryPreview>>(
             serializer,
-            make_span::<8>(rt::literal(b"entries\0")),
+            ProtocolTypeTraitsBool
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"properties\0"),
+            (*this).m_properties,
+            serializer,
+            ProtocolTypeTraitsVector<VectorPropertyPreview>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"entries\0"),
             (*this).m_entries,
+            serializer,
+            ProtocolTypeTraitsVector<VectorEntryPreview>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -4459,27 +4240,27 @@ rt::forward!(PropertyPreview as DeserializerDescriptor_2: deserializer_descripto
 pub static PROPERTY_PREVIEW_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 5]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PropertyPreviewDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"subtype".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyPreviewDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"type".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PropertyPreviewDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyPreviewDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"valuePreview".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"valuePreview".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyPreviewDeserializerDescriptorClosure_5::__invoke),
         },
@@ -4494,7 +4275,7 @@ pub struct PropertyPreviewDeserializerDescriptorClosure {
 impl PropertyPreviewDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4512,7 +4293,7 @@ pub struct PropertyPreviewDeserializerDescriptorClosure_3 {
 impl PropertyPreviewDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4533,7 +4314,7 @@ pub struct PropertyPreviewDeserializerDescriptorClosure_2 {
 impl PropertyPreviewDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4551,7 +4332,7 @@ pub struct PropertyPreviewDeserializerDescriptorClosure_4 {
 impl PropertyPreviewDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4572,15 +4353,12 @@ pub struct PropertyPreviewDeserializerDescriptorClosure_5 {
 impl PropertyPreviewDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<ObjectPreview, default_delete<ObjectPreview>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PropertyPreview)).m_value_preview,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PropertyPreview)).m_value_preview)
     }
 }
 
@@ -4593,21 +4371,14 @@ impl PropertyPreview {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
         v8_crdtp_serialize_field!(rt::literal(b"type\0"), &raw const (*this).m_type, serializer);
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
-            &raw const (*this).m_value,
-        );
-        ContainerSerializer::add_field_unique_ptr::<ObjectPreview, protocol_core::ProtocolTypeTraits<ObjectPreview>>(
-            serializer,
-            make_span::<13>(rt::literal(b"valuePreview\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"value\0"), &raw const (*this).m_value, serializer);
+        v8_crdtp_serialize_field!(
+            rt::literal(b"valuePreview\0"),
             (*this).m_value_preview,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<8>(rt::literal(b"subtype\0")),
-            &raw const (*this).m_subtype,
+            protocol_core::ProtocolTypeTraits<ObjectPreview>
         );
+        v8_crdtp_serialize_field_2!(rt::literal(b"subtype\0"), &raw const (*this).m_subtype, serializer);
         ContainerSerializer::encode_stop(serializer);
     }
 }
@@ -4633,12 +4404,12 @@ rt::forward!(EntryPreview as DeserializerDescriptor_2: deserializer_descriptor()
 pub static ENTRY_PREVIEW_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"key".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"key".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EntryPreviewDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: false,
             deserializer: Some(EntryPreviewDeserializerDescriptorClosure_2::__invoke),
         },
@@ -4653,15 +4424,12 @@ pub struct EntryPreviewDeserializerDescriptorClosure {
 impl EntryPreviewDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<ObjectPreview, default_delete<ObjectPreview>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut EntryPreview)).m_key,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut EntryPreview)).m_key)
     }
 }
 
@@ -4674,15 +4442,12 @@ pub struct EntryPreviewDeserializerDescriptorClosure_2 {
 impl EntryPreviewDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<ObjectPreview, default_delete<ObjectPreview>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut EntryPreview)).m_value,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut EntryPreview)).m_value)
     }
 }
 
@@ -4693,15 +4458,17 @@ pub static ENTRY_PREVIEW_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard =
 impl EntryPreview {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_unique_ptr::<ObjectPreview, protocol_core::ProtocolTypeTraits<ObjectPreview>>(
-            serializer,
-            make_span::<4>(rt::literal(b"key\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"key\0"),
             (*this).m_key,
-        );
-        ContainerSerializer::add_field_unique_ptr::<ObjectPreview, protocol_core::ProtocolTypeTraits<ObjectPreview>>(
             serializer,
-            make_span::<6>(rt::literal(b"value\0")),
+            protocol_core::ProtocolTypeTraits<ObjectPreview>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"value\0"),
             (*this).m_value,
+            serializer,
+            protocol_core::ProtocolTypeTraits<ObjectPreview>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -4726,52 +4493,52 @@ impl PropertyDescriptor {
 pub static PROPERTY_DESCRIPTOR_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 10]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"configurable".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"configurable".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"enumerable".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"enumerable".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"get".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"get".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"isOwn".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"isOwn".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"set".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"set".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"symbol".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"symbol".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_8::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"wasThrown".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"wasThrown".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_9::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"writable".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"writable".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PropertyDescriptorDeserializerDescriptorClosure_10::__invoke),
         },
@@ -4786,7 +4553,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure {
 impl PropertyDescriptorDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4804,7 +4571,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_2 {
 impl PropertyDescriptorDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4822,15 +4589,12 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_4 {
 impl PropertyDescriptorDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PropertyDescriptor)).m_get,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PropertyDescriptor)).m_get)
     }
 }
 
@@ -4843,7 +4607,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_5 {
 impl PropertyDescriptorDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4864,7 +4628,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_3 {
 impl PropertyDescriptorDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4882,15 +4646,12 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_6 {
 impl PropertyDescriptorDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PropertyDescriptor)).m_set,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PropertyDescriptor)).m_set)
     }
 }
 
@@ -4903,15 +4664,12 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_7 {
 impl PropertyDescriptorDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PropertyDescriptor)).m_symbol,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PropertyDescriptor)).m_symbol)
     }
 }
 
@@ -4924,15 +4682,12 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_8 {
 impl PropertyDescriptorDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PropertyDescriptor)).m_value,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PropertyDescriptor)).m_value)
     }
 }
 
@@ -4945,7 +4700,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_9 {
 impl PropertyDescriptorDeserializerDescriptorClosure_9 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4966,7 +4721,7 @@ pub struct PropertyDescriptorDeserializerDescriptorClosure_10 {
 impl PropertyDescriptorDeserializerDescriptorClosure_10 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -4986,50 +4741,56 @@ impl PropertyDescriptor {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"value\0"),
             (*this).m_value,
-        );
-        ContainerSerializer::add_field_optional_2::<bool, ProtocolTypeTraitsBool>(
             serializer,
-            make_span::<9>(rt::literal(b"writable\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsBool>(
+            serializer,
+            make_span(rt::literal(b"writable\0")),
             &raw const (*this).m_writable,
         );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
-            serializer,
-            make_span::<4>(rt::literal(b"get\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"get\0"),
             (*this).m_get,
-        );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
             serializer,
-            make_span::<4>(rt::literal(b"set\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"set\0"),
             (*this).m_set,
-        );
-        ContainerSerializer::add_field::<bool, ProtocolTypeTraitsBool>(
             serializer,
-            make_span::<13>(rt::literal(b"configurable\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"configurable\0"),
             &raw const (*this).m_configurable,
-        );
-        ContainerSerializer::add_field::<bool, ProtocolTypeTraitsBool>(
             serializer,
-            make_span::<11>(rt::literal(b"enumerable\0")),
+            ProtocolTypeTraitsBool
+        );
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"enumerable\0"),
             &raw const (*this).m_enumerable,
-        );
-        ContainerSerializer::add_field_optional_2::<bool, ProtocolTypeTraitsBool>(
             serializer,
-            make_span::<10>(rt::literal(b"wasThrown\0")),
+            ProtocolTypeTraitsBool
+        );
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsBool>(
+            serializer,
+            make_span(rt::literal(b"wasThrown\0")),
             &raw const (*this).m_was_thrown,
         );
-        ContainerSerializer::add_field_optional_2::<bool, ProtocolTypeTraitsBool>(
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsBool>(
             serializer,
-            make_span::<6>(rt::literal(b"isOwn\0")),
+            make_span(rt::literal(b"isOwn\0")),
             &raw const (*this).m_is_own,
         );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
-            serializer,
-            make_span::<7>(rt::literal(b"symbol\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"symbol\0"),
             (*this).m_symbol,
+            serializer,
+            protocol_core::ProtocolTypeTraits<RemoteObject>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -5054,12 +4815,12 @@ impl InternalPropertyDescriptor {
 pub static INTERNAL_PROPERTY_DESCRIPTOR_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(InternalPropertyDescriptorDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(InternalPropertyDescriptorDeserializerDescriptorClosure_2::__invoke),
         },
@@ -5074,7 +4835,7 @@ pub struct InternalPropertyDescriptorDeserializerDescriptorClosure {
 impl InternalPropertyDescriptorDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5092,12 +4853,12 @@ pub struct InternalPropertyDescriptorDeserializerDescriptorClosure_2 {
 impl InternalPropertyDescriptorDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
+        ProtocolTypeTraitsUniquePtr::deserialize_2(
             __state,
             &raw mut (*(__obj as *mut InternalPropertyDescriptor)).m_value,
         )
@@ -5113,10 +4874,11 @@ impl InternalPropertyDescriptor {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"value\0"),
             (*this).m_value,
+            serializer,
+            protocol_core::ProtocolTypeTraits<RemoteObject>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -5141,22 +4903,22 @@ impl PrivatePropertyDescriptor {
 pub static PRIVATE_PROPERTY_DESCRIPTOR_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"get".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"get".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PrivatePropertyDescriptorDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(PrivatePropertyDescriptorDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"set".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"set".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PrivatePropertyDescriptorDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(PrivatePropertyDescriptorDeserializerDescriptorClosure_4::__invoke),
         },
@@ -5171,15 +4933,12 @@ pub struct PrivatePropertyDescriptorDeserializerDescriptorClosure_2 {
 impl PrivatePropertyDescriptorDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PrivatePropertyDescriptor)).m_get,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PrivatePropertyDescriptor)).m_get)
     }
 }
 
@@ -5192,7 +4951,7 @@ pub struct PrivatePropertyDescriptorDeserializerDescriptorClosure {
 impl PrivatePropertyDescriptorDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5210,15 +4969,12 @@ pub struct PrivatePropertyDescriptorDeserializerDescriptorClosure_3 {
 impl PrivatePropertyDescriptorDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut PrivatePropertyDescriptor)).m_set,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut PrivatePropertyDescriptor)).m_set)
     }
 }
 
@@ -5231,12 +4987,12 @@ pub struct PrivatePropertyDescriptorDeserializerDescriptorClosure_4 {
 impl PrivatePropertyDescriptorDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
+        ProtocolTypeTraitsUniquePtr::deserialize_2(
             __state,
             &raw mut (*(__obj as *mut PrivatePropertyDescriptor)).m_value,
         )
@@ -5252,20 +5008,23 @@ impl PrivatePropertyDescriptor {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
+        v8_crdtp_serialize_field!(
+            rt::literal(b"value\0"),
             (*this).m_value,
-        );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
             serializer,
-            make_span::<4>(rt::literal(b"get\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"get\0"),
             (*this).m_get,
-        );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
             serializer,
-            make_span::<4>(rt::literal(b"set\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"set\0"),
             (*this).m_set,
+            serializer,
+            protocol_core::ProtocolTypeTraits<RemoteObject>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -5292,21 +5051,17 @@ rt::forward!(CallArgument as DeserializerDescriptor_2: deserializer_descriptor()
 pub static CALL_ARGUMENT_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallArgumentDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"unserializableValue".as_ptr(),
-                __size: 19,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"unserializableValue".as_ptr(), __size: 19, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallArgumentDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"value".as_ptr(), __size: 5, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallArgumentDeserializerDescriptorClosure::__invoke),
         },
@@ -5321,7 +5076,7 @@ pub struct CallArgumentDeserializerDescriptorClosure_2 {
 impl CallArgumentDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5342,7 +5097,7 @@ pub struct CallArgumentDeserializerDescriptorClosure_3 {
 impl CallArgumentDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5363,7 +5118,7 @@ pub struct CallArgumentDeserializerDescriptorClosure {
 impl CallArgumentDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5379,21 +5134,13 @@ pub static CALL_ARGUMENT_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard =
 impl CallArgument {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_unique_ptr::<Value, ProtocolTypeTraits<Value>>(
-            serializer,
-            make_span::<6>(rt::literal(b"value\0")),
-            (*this).m_value,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<20>(rt::literal(b"unserializableValue\0")),
+        v8_crdtp_serialize_field!(rt::literal(b"value\0"), (*this).m_value, serializer, ProtocolTypeTraits<Value>);
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"unserializableValue\0"),
             &raw const (*this).m_unserializable_value,
+            serializer
         );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<9>(rt::literal(b"objectId\0")),
-            &raw const (*this).m_object_id,
-        );
+        v8_crdtp_serialize_field_2!(rt::literal(b"objectId\0"), &raw const (*this).m_object_id, serializer);
         ContainerSerializer::encode_stop(serializer);
     }
 }
@@ -5415,27 +5162,27 @@ impl ExecutionContextDescription {
 pub static EXECUTION_CONTEXT_DESCRIPTION_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 5]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"auxData".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"auxData".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExecutionContextDescriptionDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"id".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"id".as_ptr(), __size: 2, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExecutionContextDescriptionDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExecutionContextDescriptionDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"origin".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"origin".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExecutionContextDescriptionDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"uniqueId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"uniqueId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExecutionContextDescriptionDeserializerDescriptorClosure_5::__invoke),
         },
@@ -5450,7 +5197,7 @@ pub struct ExecutionContextDescriptionDeserializerDescriptorClosure {
 impl ExecutionContextDescriptionDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5471,7 +5218,7 @@ pub struct ExecutionContextDescriptionDeserializerDescriptorClosure_2 {
 impl ExecutionContextDescriptionDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5489,7 +5236,7 @@ pub struct ExecutionContextDescriptionDeserializerDescriptorClosure_3 {
 impl ExecutionContextDescriptionDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5507,7 +5254,7 @@ pub struct ExecutionContextDescriptionDeserializerDescriptorClosure_4 {
 impl ExecutionContextDescriptionDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5528,7 +5275,7 @@ pub struct ExecutionContextDescriptionDeserializerDescriptorClosure_5 {
 impl ExecutionContextDescriptionDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5548,25 +5295,13 @@ pub static EXECUTION_CONTEXT_DESCRIPTION_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: r
 impl ExecutionContextDescription {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<3>(rt::literal(b"id\0")),
-            &raw const (*this).m_id,
-        );
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<7>(rt::literal(b"origin\0")),
-            &raw const (*this).m_origin,
-        );
+        v8_crdtp_serialize_field_2!(rt::literal(b"id\0"), &raw const (*this).m_id, serializer, ProtocolTypeTraitsI32);
+        v8_crdtp_serialize_field!(rt::literal(b"origin\0"), &raw const (*this).m_origin, serializer);
         v8_crdtp_serialize_field!(rt::literal(b"name\0"), &raw const (*this).m_name, serializer);
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<9>(rt::literal(b"uniqueId\0")),
-            &raw const (*this).m_unique_id,
-        );
+        v8_crdtp_serialize_field!(rt::literal(b"uniqueId\0"), &raw const (*this).m_unique_id, serializer);
         ContainerSerializer::add_field_unique_ptr_dictionary_value(
             serializer,
-            make_span::<8>(rt::literal(b"auxData\0")),
+            make_span(rt::literal(b"auxData\0")),
             (*this).m_aux_data,
         );
         ContainerSerializer::encode_stop(serializer);
@@ -5592,60 +5327,52 @@ impl ExceptionDetails {
 pub static EXCEPTION_DETAILS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 10]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"columnNumber".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"columnNumber".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"exception".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"exception".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"exceptionId".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"exceptionId".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"exceptionMetaData".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"exceptionMetaData".as_ptr(), __size: 17, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextId".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"lineNumber".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"lineNumber".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_8::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"stackTrace".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"stackTrace".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_9::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"text".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"text".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"url".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"url".as_ptr(), __size: 3, _of: PhantomData },
             is_optional: true,
             deserializer: Some(ExceptionDetailsDeserializerDescriptorClosure_10::__invoke),
         },
@@ -5660,7 +5387,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure {
 impl ExceptionDetailsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5678,15 +5405,12 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_6 {
 impl ExceptionDetailsDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<RemoteObject, default_delete<RemoteObject>>>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut ExceptionDetails)).m_exception,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize_2(__state, &raw mut (*(__obj as *mut ExceptionDetails)).m_exception)
     }
 }
 
@@ -5699,7 +5423,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_2 {
 impl ExceptionDetailsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5717,7 +5441,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_3 {
 impl ExceptionDetailsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5738,7 +5462,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_7 {
 impl ExceptionDetailsDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5759,7 +5483,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_4 {
 impl ExceptionDetailsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5777,7 +5501,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_8 {
 impl ExceptionDetailsDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5798,15 +5522,12 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_9 {
 impl ExceptionDetailsDeserializerDescriptorClosure_9 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<StackTrace, default_delete<StackTrace>>>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut ExceptionDetails)).m_stack_trace,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize(__state, &raw mut (*(__obj as *mut ExceptionDetails)).m_stack_trace)
     }
 }
 
@@ -5819,7 +5540,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_5 {
 impl ExceptionDetailsDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5837,7 +5558,7 @@ pub struct ExceptionDetailsDeserializerDescriptorClosure_10 {
 impl ExceptionDetailsDeserializerDescriptorClosure_10 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5856,50 +5577,47 @@ pub static EXCEPTION_DETAILS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGua
 impl ExceptionDetails {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<12>(rt::literal(b"exceptionId\0")),
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"exceptionId\0"),
             &raw const (*this).m_exception_id,
+            serializer,
+            ProtocolTypeTraitsI32
         );
         v8_crdtp_serialize_field!(rt::literal(b"text\0"), &raw const (*this).m_text, serializer);
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<11>(rt::literal(b"lineNumber\0")),
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"lineNumber\0"),
             &raw const (*this).m_line_number,
-        );
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<13>(rt::literal(b"columnNumber\0")),
+            ProtocolTypeTraitsI32
+        );
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"columnNumber\0"),
             &raw const (*this).m_column_number,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<9>(rt::literal(b"scriptId\0")),
-            &raw const (*this).m_script_id,
+            ProtocolTypeTraitsI32
         );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<4>(rt::literal(b"url\0")),
-            &raw const (*this).m_url,
-        );
-        ContainerSerializer::add_field_unique_ptr::<StackTrace, protocol_core::ProtocolTypeTraits<StackTrace>>(
-            serializer,
-            make_span::<11>(rt::literal(b"stackTrace\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"scriptId\0"), &raw const (*this).m_script_id, serializer);
+        v8_crdtp_serialize_field_2!(rt::literal(b"url\0"), &raw const (*this).m_url, serializer);
+        v8_crdtp_serialize_field!(
+            rt::literal(b"stackTrace\0"),
             (*this).m_stack_trace,
-        );
-        ContainerSerializer::add_field_unique_ptr::<RemoteObject, protocol_core::ProtocolTypeTraits<RemoteObject>>(
             serializer,
-            make_span::<10>(rt::literal(b"exception\0")),
+            protocol_core::ProtocolTypeTraits<StackTrace>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"exception\0"),
             (*this).m_exception,
-        );
-        ContainerSerializer::add_field_optional_2::<i32, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<19>(rt::literal(b"executionContextId\0")),
+            protocol_core::ProtocolTypeTraits<RemoteObject>
+        );
+        ContainerSerializer::add_field_optional_2::<_, ProtocolTypeTraitsI32>(
+            serializer,
+            make_span(rt::literal(b"executionContextId\0")),
             &raw const (*this).m_execution_context_id,
         );
         ContainerSerializer::add_field_unique_ptr_dictionary_value(
             serializer,
-            make_span::<18>(rt::literal(b"exceptionMetaData\0")),
+            make_span(rt::literal(b"exceptionMetaData\0")),
             (*this).m_exception_meta_data,
         );
         ContainerSerializer::encode_stop(serializer);
@@ -5926,27 +5644,27 @@ rt::forward!(CallFrame as DeserializerDescriptor_2: deserializer_descriptor() ->
 
 pub static CALL_FRAME_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 5]> = rt::Const::new([
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"columnNumber".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"columnNumber".as_ptr(), __size: 12, _of: PhantomData },
         is_optional: false,
         deserializer: Some(CallFrameDeserializerDescriptorClosure::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"functionName".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"functionName".as_ptr(), __size: 12, _of: PhantomData },
         is_optional: false,
         deserializer: Some(CallFrameDeserializerDescriptorClosure_2::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"lineNumber".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"lineNumber".as_ptr(), __size: 10, _of: PhantomData },
         is_optional: false,
         deserializer: Some(CallFrameDeserializerDescriptorClosure_3::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: PhantomData },
         is_optional: false,
         deserializer: Some(CallFrameDeserializerDescriptorClosure_4::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"url".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"url".as_ptr(), __size: 3, _of: PhantomData },
         is_optional: false,
         deserializer: Some(CallFrameDeserializerDescriptorClosure_5::__invoke),
     },
@@ -5961,7 +5679,7 @@ pub struct CallFrameDeserializerDescriptorClosure {
 impl CallFrameDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5979,7 +5697,7 @@ pub struct CallFrameDeserializerDescriptorClosure_2 {
 impl CallFrameDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -5997,7 +5715,7 @@ pub struct CallFrameDeserializerDescriptorClosure_3 {
 impl CallFrameDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6015,7 +5733,7 @@ pub struct CallFrameDeserializerDescriptorClosure_4 {
 impl CallFrameDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6033,7 +5751,7 @@ pub struct CallFrameDeserializerDescriptorClosure_5 {
 impl CallFrameDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6049,30 +5767,20 @@ pub static CALL_FRAME_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt
 impl CallFrame {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<13>(rt::literal(b"functionName\0")),
-            &raw const (*this).m_function_name,
-        );
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<9>(rt::literal(b"scriptId\0")),
-            &raw const (*this).m_script_id,
-        );
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<4>(rt::literal(b"url\0")),
-            &raw const (*this).m_url,
-        );
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
-            serializer,
-            make_span::<11>(rt::literal(b"lineNumber\0")),
+        v8_crdtp_serialize_field!(rt::literal(b"functionName\0"), &raw const (*this).m_function_name, serializer);
+        v8_crdtp_serialize_field!(rt::literal(b"scriptId\0"), &raw const (*this).m_script_id, serializer);
+        v8_crdtp_serialize_field!(rt::literal(b"url\0"), &raw const (*this).m_url, serializer);
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"lineNumber\0"),
             &raw const (*this).m_line_number,
-        );
-        ContainerSerializer::add_field::<i32, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<13>(rt::literal(b"columnNumber\0")),
+            ProtocolTypeTraitsI32
+        );
+        v8_crdtp_serialize_field_2!(
+            rt::literal(b"columnNumber\0"),
             &raw const (*this).m_column_number,
+            serializer,
+            ProtocolTypeTraitsI32
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -6098,22 +5806,22 @@ rt::forward!(StackTrace as DeserializerDescriptor_2: deserializer_descriptor() -
 
 pub static STACK_TRACE_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> = rt::Const::new([
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"callFrames".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"callFrames".as_ptr(), __size: 10, _of: PhantomData },
         is_optional: false,
         deserializer: Some(StackTraceDeserializerDescriptorClosure::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"description".as_ptr(), __size: 11, _of: PhantomData },
         is_optional: true,
         deserializer: Some(StackTraceDeserializerDescriptorClosure_2::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"parent".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"parent".as_ptr(), __size: 6, _of: PhantomData },
         is_optional: true,
         deserializer: Some(StackTraceDeserializerDescriptorClosure_3::__invoke),
     },
     DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"parentId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"parentId".as_ptr(), __size: 8, _of: PhantomData },
         is_optional: true,
         deserializer: Some(StackTraceDeserializerDescriptorClosure_4::__invoke),
     },
@@ -6128,12 +5836,15 @@ pub struct StackTraceDeserializerDescriptorClosure {
 impl StackTraceDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<unique_ptr<VectorCallFrame_2, default_delete<VectorCallFrame_2>>>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut StackTrace)).m_call_frames)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::deserialize_unique_ptr_vector_unique_ptr_ptr(
+            __state,
+            &raw mut (*(__obj as *mut StackTrace)).m_call_frames,
+        )
     }
 }
 
@@ -6146,7 +5857,7 @@ pub struct StackTraceDeserializerDescriptorClosure_2 {
 impl StackTraceDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6167,15 +5878,12 @@ pub struct StackTraceDeserializerDescriptorClosure_3 {
 impl StackTraceDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<StackTrace, default_delete<StackTrace>>>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut StackTrace)).m_parent,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize(__state, &raw mut (*(__obj as *mut StackTrace)).m_parent)
     }
 }
 
@@ -6188,15 +5896,12 @@ pub struct StackTraceDeserializerDescriptorClosure_4 {
 impl StackTraceDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<StackTraceId, default_delete<StackTraceId>>>::deserialize(
-            __state,
-            &raw mut (*(__obj as *mut StackTrace)).m_parent_id,
-        )
+        ProtocolTypeTraitsUniquePtr::deserialize(__state, &raw mut (*(__obj as *mut StackTrace)).m_parent_id)
     }
 }
 
@@ -6207,25 +5912,24 @@ pub static STACK_TRACE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = r
 impl StackTrace {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<12>(rt::literal(b"description\0")),
-            &raw const (*this).m_description,
-        );
-        ContainerSerializer::add_field_unique_ptr::<VectorCallFrame_2, ProtocolTypeTraitsVector<VectorCallFrame_2>>(
-            serializer,
-            make_span::<11>(rt::literal(b"callFrames\0")),
+        v8_crdtp_serialize_field_2!(rt::literal(b"description\0"), &raw const (*this).m_description, serializer);
+        v8_crdtp_serialize_field!(
+            rt::literal(b"callFrames\0"),
             (*this).m_call_frames,
-        );
-        ContainerSerializer::add_field_unique_ptr::<Self, protocol_core::ProtocolTypeTraits<Self>>(
             serializer,
-            make_span::<7>(rt::literal(b"parent\0")),
+            ProtocolTypeTraitsVector<VectorCallFrame_2>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"parent\0"),
             (*this).m_parent,
-        );
-        ContainerSerializer::add_field_unique_ptr::<StackTraceId, protocol_core::ProtocolTypeTraits<StackTraceId>>(
             serializer,
-            make_span::<9>(rt::literal(b"parentId\0")),
+            protocol_core::ProtocolTypeTraits<Self>
+        );
+        v8_crdtp_serialize_field!(
+            rt::literal(b"parentId\0"),
             (*this).m_parent_id,
+            serializer,
+            protocol_core::ProtocolTypeTraits<StackTraceId>
         );
         ContainerSerializer::encode_stop(serializer);
     }
@@ -6235,7 +5939,7 @@ rt::forward!(StackTrace as AppendSerialized: append_serialized(this: *const Self
 
 impl Runtime::StackTrace {
     pub unsafe fn from_binary(data: *const u8, length: usize) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::from_unique_ptr_2::<StackTrace, ProtocolObject<StackTrace>>(
+        unique_ptr::from_unique_ptr_2::<_, ProtocolObject<StackTrace>>(
             &mut rt::scoped(DeserializableProtocolObject::<StackTrace>::from_binary(data, length)).0,
         )
     }
@@ -6260,12 +5964,12 @@ rt::forward!(StackTraceId as DeserializerDescriptor_2: deserializer_descriptor()
 pub static STACK_TRACE_ID_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"debuggerId".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"debuggerId".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: true,
             deserializer: Some(StackTraceIdDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"id".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"id".as_ptr(), __size: 2, _of: PhantomData },
             is_optional: false,
             deserializer: Some(StackTraceIdDeserializerDescriptorClosure::__invoke),
         },
@@ -6280,7 +5984,7 @@ pub struct StackTraceIdDeserializerDescriptorClosure_2 {
 impl StackTraceIdDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6301,7 +6005,7 @@ pub struct StackTraceIdDeserializerDescriptorClosure {
 impl StackTraceIdDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -6317,16 +6021,8 @@ pub static STACK_TRACE_ID_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard 
 impl StackTraceId {
     pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
-        ContainerSerializer::add_field_2::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<3>(rt::literal(b"id\0")),
-            &raw const (*this).m_id,
-        );
-        ContainerSerializer::add_field_optional::<String16, ProtocolTypeTraitsString16>(
-            serializer,
-            make_span::<11>(rt::literal(b"debuggerId\0")),
-            &raw const (*this).m_debugger_id,
-        );
+        v8_crdtp_serialize_field!(rt::literal(b"id\0"), &raw const (*this).m_id, serializer);
+        v8_crdtp_serialize_field_2!(rt::literal(b"debuggerId\0"), &raw const (*this).m_debugger_id, serializer);
         ContainerSerializer::encode_stop(serializer);
     }
 }
@@ -6335,7 +6031,7 @@ rt::forward!(StackTraceId as AppendSerialized: append_serialized(this: *const Se
 
 impl Runtime::StackTraceId {
     pub unsafe fn from_binary(data: *const u8, length: usize) -> unique_ptr<Self, default_delete<Self>> {
-        unique_ptr::from_unique_ptr_2::<StackTraceId, ProtocolObject<StackTraceId>>(
+        unique_ptr::from_unique_ptr_2::<_, ProtocolObject<StackTraceId>>(
             &mut rt::scoped(DeserializableProtocolObject::<StackTraceId>::from_binary(data, length)).0,
         )
     }
@@ -6392,19 +6088,19 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<5>(rt::literal(b"name\0")),
+            make_span(rt::literal(b"name\0")),
             name,
         );
-        ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<8>(rt::literal(b"payload\0")),
+            make_span(rt::literal(b"payload\0")),
             payload,
         );
-        ObjectSerializer::add_field_2::<i32, ProtocolTypeTraitsI32>(
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<19>(rt::literal(b"executionContextId\0")),
+            make_span(rt::literal(b"executionContextId\0")),
             &raw const execution_context_id,
         );
         FrontendChannel::send_protocol_notification(
@@ -6428,34 +6124,34 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<5>(rt::literal(b"type\0")),
+            make_span(rt::literal(b"type\0")),
             type_,
         );
-        ObjectSerializer::add_field::<
-            unique_ptr<VectorRemoteObject, default_delete<VectorRemoteObject>>,
-            VectorRemoteObject,
-            ProtocolTypeTraitsVector<VectorRemoteObject>,
-        >(serializer, make_span::<5>(rt::literal(b"args\0")), args);
-        ObjectSerializer::add_field_2::<i32, ProtocolTypeTraitsI32>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<VectorRemoteObject>>(
             serializer,
-            make_span::<19>(rt::literal(b"executionContextId\0")),
+            make_span(rt::literal(b"args\0")),
+            args,
+        );
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsI32>(
+            serializer,
+            make_span(rt::literal(b"executionContextId\0")),
             &raw const execution_context_id,
         );
-        ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
             serializer,
-            make_span::<10>(rt::literal(b"timestamp\0")),
+            make_span(rt::literal(b"timestamp\0")),
             &raw const timestamp,
         );
-        ObjectSerializer::add_field::<
-            unique_ptr<StackTrace, default_delete<StackTrace>>,
-            StackTrace,
-            protocol_core::ProtocolTypeTraits<StackTrace>,
-        >(serializer, make_span::<11>(rt::literal(b"stackTrace\0")), stack_trace);
-        ObjectSerializer::add_field_optional_2::<String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<StackTrace>>(
             serializer,
-            make_span::<8>(rt::literal(b"context\0")),
+            make_span(rt::literal(b"stackTrace\0")),
+            stack_trace,
+        );
+        ObjectSerializer::add_field_optional_2::<_, ProtocolTypeTraitsString16>(
+            serializer,
+            make_span(rt::literal(b"context\0")),
             context,
         );
         FrontendChannel::send_protocol_notification(
@@ -6469,14 +6165,14 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<7>(rt::literal(b"reason\0")),
+            make_span(rt::literal(b"reason\0")),
             reason,
         );
-        ObjectSerializer::add_field_2::<i32, ProtocolTypeTraitsI32>(
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<12>(rt::literal(b"exceptionId\0")),
+            make_span(rt::literal(b"exceptionId\0")),
             &raw const exception_id,
         );
         FrontendChannel::send_protocol_notification(
@@ -6495,16 +6191,16 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
             serializer,
-            make_span::<10>(rt::literal(b"timestamp\0")),
+            make_span(rt::literal(b"timestamp\0")),
             &raw const timestamp,
         );
-        ObjectSerializer::add_field::<
-            unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-            ExceptionDetails,
-            protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-        >(serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), exception_details);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+            serializer,
+            make_span(rt::literal(b"exceptionDetails\0")),
+            exception_details,
+        );
         FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
             create_notification(c"Runtime.exceptionThrown".as_ptr(), ObjectSerializer::finish(serializer)),
@@ -6520,11 +6216,11 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<ExecutionContextDescription, default_delete<ExecutionContextDescription>>,
-            ExecutionContextDescription,
-            protocol_core::ProtocolTypeTraits<ExecutionContextDescription>,
-        >(serializer, make_span::<8>(rt::literal(b"context\0")), context);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExecutionContextDescription>>(
+            serializer,
+            make_span(rt::literal(b"context\0")),
+            context,
+        );
         FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
             create_notification(c"Runtime.executionContextCreated".as_ptr(), ObjectSerializer::finish(serializer)),
@@ -6540,14 +6236,14 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field_2::<i32, ProtocolTypeTraitsI32>(
+        ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsI32>(
             serializer,
-            make_span::<19>(rt::literal(b"executionContextId\0")),
+            make_span(rt::literal(b"executionContextId\0")),
             &raw const execution_context_id,
         );
-        ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+        ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
             serializer,
-            make_span::<25>(rt::literal(b"executionContextUniqueId\0")),
+            make_span(rt::literal(b"executionContextUniqueId\0")),
             execution_context_unique_id,
         );
         FrontendChannel::send_protocol_notification(
@@ -6564,9 +6260,7 @@ impl Frontend {
             (*this).frontend_channel,
             create_notification(
                 c"Runtime.executionContextsCleared".as_ptr(),
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             ),
         );
     }
@@ -6583,15 +6277,15 @@ impl Frontend {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-            RemoteObject,
-            protocol_core::ProtocolTypeTraits<RemoteObject>,
-        >(serializer, make_span::<7>(rt::literal(b"object\0")), object);
-        ObjectSerializer::add_field_dictionary_value(serializer, make_span::<6>(rt::literal(b"hints\0")), hints);
-        ObjectSerializer::add_field_optional::<i32, ProtocolTypeTraitsI32>(
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
             serializer,
-            make_span::<19>(rt::literal(b"executionContextId\0")),
+            make_span(rt::literal(b"object\0")),
+            object,
+        );
+        ObjectSerializer::add_field_dictionary_value(serializer, make_span(rt::literal(b"hints\0")), hints);
+        ObjectSerializer::add_field_optional::<_, ProtocolTypeTraitsI32>(
+            serializer,
+            make_span(rt::literal(b"executionContextId\0")),
             &raw const execution_context_id,
         );
         FrontendChannel::send_protocol_notification(
@@ -6609,7 +6303,7 @@ impl Frontend {
         let _notification = rt::guard(&raw mut notification);
         FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut notification),
+            unique_ptr::new_move(&raw mut notification),
         );
     }
 }
@@ -6649,7 +6343,7 @@ pub struct DomainDispatcherImplVtable {
 pub static DOMAIN_DISPATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<DomainDispatcherImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherImplVtable {
             destroy: DomainDispatcherImpl::destroy,
             delete: |p0| unsafe {
@@ -6670,7 +6364,7 @@ pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn
     if COMMAND_BY_NAME_COMMANDS_GUARD.begin() {
         let commands = rt::new_at(
             rt::operator_new(size_of::<VectorU8Pair>()) as *mut VectorU8Pair,
-            VectorU8Pair::from_initializer_list_initializer_list_5(InitializerListU8::of(&[
+            VectorU8Pair::from_initializer_list_initializer_list_4(InitializerListU8::of(&[
                 pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
                     span_from(c"addBinding".as_ptr()),
                     &mut rt::MemberFn::new(
@@ -6817,7 +6511,7 @@ pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn
         *COMMAND_BY_NAME_COMMANDS.p() = commands;
         COMMAND_BY_NAME_COMMANDS_GUARD.end();
     }
-    find_by_first_with_default_value_member_5(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
+    find_by_first_with_default_value_member_4(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
 pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8Pair> = rt::Global::zeroed();
@@ -6870,7 +6564,7 @@ impl AwaitPromiseCallbackImpl {
         *(this as *mut AwaitPromiseCallback) = AwaitPromiseCallback::new();
         DomainDispatcherCallback::construct(
             rt::base_after::<AwaitPromiseCallback, _, _>(this),
-            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
+            unique_ptr::new_move(&raw mut backend_impl),
             dispatchable,
         );
         (*this).base_await_promise_callback.vptr = rt::table!(AWAIT_PROMISE_CALLBACK_IMPL_VTABLE);
@@ -6886,16 +6580,16 @@ impl AwaitPromiseCallbackImpl {
         let _result = rt::guard(&raw mut result);
         let _exception_details = rt::guard(&raw mut exception_details);
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-            RemoteObject,
-            protocol_core::ProtocolTypeTraits<RemoteObject>,
-        >(serializer, make_span::<7>(rt::literal(b"result\0")), result);
-        ObjectSerializer::add_field::<
-            unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-            ExceptionDetails,
-            protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-        >(serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), exception_details);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
+            serializer,
+            make_span(rt::literal(b"result\0")),
+            result,
+        );
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+            serializer,
+            make_span(rt::literal(b"exceptionDetails\0")),
+            exception_details,
+        );
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
@@ -6916,11 +6610,10 @@ impl AwaitPromiseCallbackImpl {
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        rt::dcheck!(DispatchResponse::is_error(response));
         DomainDispatcherCallback::send_if_active(
             rt::base_after::<AwaitPromiseCallback, _, _>(this),
-            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             response,
         );
     }
@@ -6942,7 +6635,7 @@ pub static AWAIT_PROMISE_CALLBACK_IMPL_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AwaitPromiseCallbackImplVtable {
             send_success: |p0, p1, p2| unsafe {
                 AwaitPromiseCallbackImpl::send_success(p0, rt::same_bytes(p1), rt::same_bytes(p2))
@@ -6958,7 +6651,7 @@ pub static AWAIT_PROMISE_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(AwaitPromiseCallbackImpl, base_callback) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherCallbackVtable {
             destroy: |p0| unsafe {
                 AwaitPromiseCallbackImpl::destroy(
@@ -7028,29 +6721,17 @@ rt::forward!(AwaitPromiseParams as DeserializerDescriptor_2: deserializer_descri
 pub static AWAIT_PROMISE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"generatePreview".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"generatePreview".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(AwaitPromiseParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"promiseObjectId".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"promiseObjectId".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: false,
             deserializer: Some(AwaitPromiseParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"returnByValue".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"returnByValue".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(AwaitPromiseParamsDeserializerDescriptorClosure_3::__invoke),
         },
@@ -7065,7 +6746,7 @@ pub struct AwaitPromiseParamsDeserializerDescriptorClosure_2 {
 impl AwaitPromiseParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7086,7 +6767,7 @@ pub struct AwaitPromiseParamsDeserializerDescriptorClosure {
 impl AwaitPromiseParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7107,7 +6788,7 @@ pub struct AwaitPromiseParamsDeserializerDescriptorClosure_3 {
 impl AwaitPromiseParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7133,7 +6814,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(AwaitPromiseParams, params = AwaitPromiseParams::new());
-        if !DeserializableProtocolObject::<AwaitPromiseParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -7142,10 +6823,7 @@ impl DomainDispatcherImpl {
             &raw const params.promise_object_id,
             params.return_by_value,
             params.generate_preview,
-            unique_ptr::<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>::from_unique_ptr::<
-                unique_ptr<AwaitPromiseCallbackImpl, default_delete<AwaitPromiseCallbackImpl>>,
-                AwaitPromiseCallbackImpl,
-            >(
+            unique_ptr::<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>::from_unique_ptr(
                 &mut rt::scoped(make_unique_with_args_dispatchable::<AwaitPromiseCallbackImpl>(
                     &mut rt::scoped(DomainDispatcher::weak_ptr(this as *mut DomainDispatcher)).0,
                     dispatchable,
@@ -7189,7 +6867,7 @@ impl CallFunctionOnCallbackImpl {
         *(this as *mut CallFunctionOnCallback) = CallFunctionOnCallback::new();
         DomainDispatcherCallback::construct(
             rt::base_after::<CallFunctionOnCallback, _, _>(this),
-            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
+            unique_ptr::new_move(&raw mut backend_impl),
             dispatchable,
         );
         (*this).base_call_function_on_callback.vptr = rt::table!(CALL_FUNCTION_ON_CALLBACK_IMPL_VTABLE);
@@ -7205,16 +6883,16 @@ impl CallFunctionOnCallbackImpl {
         let _result = rt::guard(&raw mut result);
         let _exception_details = rt::guard(&raw mut exception_details);
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-            RemoteObject,
-            protocol_core::ProtocolTypeTraits<RemoteObject>,
-        >(serializer, make_span::<7>(rt::literal(b"result\0")), result);
-        ObjectSerializer::add_field::<
-            unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-            ExceptionDetails,
-            protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-        >(serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), exception_details);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
+            serializer,
+            make_span(rt::literal(b"result\0")),
+            result,
+        );
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+            serializer,
+            make_span(rt::literal(b"exceptionDetails\0")),
+            exception_details,
+        );
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
@@ -7235,11 +6913,10 @@ impl CallFunctionOnCallbackImpl {
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        rt::dcheck!(DispatchResponse::is_error(response));
         DomainDispatcherCallback::send_if_active(
             rt::base_after::<CallFunctionOnCallback, _, _>(this),
-            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             response,
         );
     }
@@ -7261,7 +6938,7 @@ pub static CALL_FUNCTION_ON_CALLBACK_IMPL_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CallFunctionOnCallbackImplVtable {
             send_success: |p0, p1, p2| unsafe {
                 CallFunctionOnCallbackImpl::send_success(p0, rt::same_bytes(p1), rt::same_bytes(p2))
@@ -7277,7 +6954,7 @@ pub static CALL_FUNCTION_ON_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CallFunctionOnCallbackImpl, base_callback) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherCallbackVtable {
             destroy: |p0| unsafe {
                 CallFunctionOnCallbackImpl::destroy(
@@ -7325,7 +7002,7 @@ impl CallFunctionOnParams {
     pub unsafe fn construct(this: *mut Self) {
         (*this).function_declaration = String16::new();
         (*this).object_id = OptionalString16::new();
-        (*this).arguments = unique_ptr::<VectorCallArgument, default_delete<VectorCallArgument>>::new();
+        (*this).arguments = unique_ptr::new();
         (*this).silent = optional::<bool>::new_bool();
         (*this).return_by_value = optional::<bool>::new_bool();
         (*this).generate_preview = optional::<bool>::new_bool();
@@ -7335,17 +7012,15 @@ impl CallFunctionOnParams {
         (*this).object_group = OptionalString16::new();
         (*this).throw_on_side_effect = optional::<bool>::new_bool();
         (*this).unique_context_id = OptionalString16::new();
-        (*this).serialization_options = unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new();
+        (*this).serialization_options = unique_ptr::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::destroy::<(), (), ()>(
-            &raw mut (*this).serialization_options,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).serialization_options);
         OptionalString16::destroy(&raw mut (*this).unique_context_id);
         OptionalString16::destroy(&raw mut (*this).object_group);
-        unique_ptr::<VectorCallArgument, default_delete<VectorCallArgument>>::destroy_4(&raw mut (*this).arguments);
+        unique_ptr::destroy_4(&raw mut (*this).arguments);
         OptionalString16::destroy(&raw mut (*this).object_id);
         String16::destroy(&raw mut (*this).function_declaration);
     }
@@ -7375,95 +7050,67 @@ rt::forward!(CallFunctionOnParams as DeserializerDescriptor_2: deserializer_desc
 pub static CALL_FUNCTION_ON_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 13]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"arguments".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"arguments".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextId".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"functionDeclaration".as_ptr(),
-                __size: 19,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"functionDeclaration".as_ptr(), __size: 19, _of: PhantomData },
             is_optional: false,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"generatePreview".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"generatePreview".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"returnByValue".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"returnByValue".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_8::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"serializationOptions".as_ptr(),
-                __size: 20,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"serializationOptions".as_ptr(), __size: 20, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_9::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_10::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"throwOnSideEffect".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"throwOnSideEffect".as_ptr(), __size: 17, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_11::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"uniqueContextId".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"uniqueContextId".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_12::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"userGesture".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"userGesture".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CallFunctionOnParamsDeserializerDescriptorClosure_13::__invoke),
         },
@@ -7478,12 +7125,15 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_2 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<unique_ptr<VectorCallArgument, default_delete<VectorCallArgument>>>::deserialize(__state, &raw mut (*(__obj as *mut CallFunctionOnParams)).arguments)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::deserialize(
+            __state,
+            &raw mut (*(__obj as *mut CallFunctionOnParams)).arguments,
+        )
     }
 }
 
@@ -7496,7 +7146,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_3 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7517,7 +7167,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_4 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7538,7 +7188,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure {
 impl CallFunctionOnParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7559,7 +7209,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_5 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7580,7 +7230,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_6 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7601,7 +7251,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_7 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7622,7 +7272,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_8 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7643,12 +7293,15 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_9 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_9 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<SerializationOptions, default_delete<SerializationOptions>>>::deserialize(__state, &raw mut (*(__obj as *mut CallFunctionOnParams)).serialization_options)
+        ProtocolTypeTraitsUniquePtr::deserialize(
+            __state,
+            &raw mut (*(__obj as *mut CallFunctionOnParams)).serialization_options,
+        )
     }
 }
 
@@ -7661,7 +7314,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_10 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_10 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7682,7 +7335,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_11 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_11 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7703,7 +7356,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_12 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_12 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7724,7 +7377,7 @@ pub struct CallFunctionOnParamsDeserializerDescriptorClosure_13 {
 impl CallFunctionOnParamsDeserializerDescriptorClosure_13 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7751,7 +7404,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::object!(params = CallFunctionOnParams::construct());
-        if !DeserializableProtocolObject::<CallFunctionOnParams>::deserialize_with_value(deserializer, params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -7768,9 +7421,7 @@ impl DomainDispatcherImpl {
                     OptionalString16::construct_move(t.p(), &raw mut (*params).object_id);
                     t.live()
                 },
-                unique_ptr::<VectorCallArgument, default_delete<VectorCallArgument>>::new_move(
-                    &raw mut (*params).arguments,
-                ),
+                unique_ptr::new_move(&raw mut (*params).arguments),
                 (*params).silent,
                 (*params).return_by_value,
                 (*params).generate_preview,
@@ -7786,16 +7437,13 @@ impl DomainDispatcherImpl {
                     OptionalString16::construct_move(t_3.p(), &raw mut (*params).unique_context_id);
                     t_3.live()
                 },
-                unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new_move(
-                    &raw mut (*params).serialization_options,
-                ),
+                unique_ptr::new_move(&raw mut (*params).serialization_options),
                 unique_ptr::<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>::from_unique_ptr::<
-                    unique_ptr<CallFunctionOnCallbackImpl, default_delete<CallFunctionOnCallbackImpl>>,
                     CallFunctionOnCallbackImpl,
+                    unique_ptr<CallFunctionOnCallbackImpl, default_delete<CallFunctionOnCallbackImpl>>,
                 >({
                     *t_4.p() = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher);
-                    *t_5.p() =
-                        make_unique_with_args_dispatchable::<CallFunctionOnCallbackImpl>(t_4.live(), dispatchable);
+                    *t_5.p() = make_unique_with_args_dispatchable(t_4.live(), dispatchable);
                     t_5.live()
                 }),
             );
@@ -7854,30 +7502,22 @@ rt::forward!(CompileScriptParams as DeserializerDescriptor_2: deserializer_descr
 pub static COMPILE_SCRIPT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextId".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
             is_optional: true,
             deserializer: Some(CompileScriptParamsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"expression".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"expression".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: false,
             deserializer: Some(CompileScriptParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"persistScript".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"persistScript".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: false,
             deserializer: Some(CompileScriptParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"sourceURL".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"sourceURL".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: false,
             deserializer: Some(CompileScriptParamsDeserializerDescriptorClosure_3::__invoke),
         },
@@ -7892,7 +7532,7 @@ pub struct CompileScriptParamsDeserializerDescriptorClosure_4 {
 impl CompileScriptParamsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7913,7 +7553,7 @@ pub struct CompileScriptParamsDeserializerDescriptorClosure {
 impl CompileScriptParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7931,7 +7571,7 @@ pub struct CompileScriptParamsDeserializerDescriptorClosure_2 {
 impl CompileScriptParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7949,7 +7589,7 @@ pub struct CompileScriptParamsDeserializerDescriptorClosure_3 {
 impl CompileScriptParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -7972,7 +7612,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(CompileScriptParams, params = CompileScriptParams::new());
-        if !DeserializableProtocolObject::<CompileScriptParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -8000,24 +7640,22 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field_optional_2::<String16, ProtocolTypeTraitsString16>(
+                ObjectSerializer::add_field_optional_2::<_, ProtocolTypeTraitsString16>(
                     serializer,
-                    make_span::<9>(rt::literal(b"scriptId\0")),
+                    make_span(rt::literal(b"scriptId\0")),
                     &raw const out_script_id,
                 );
-                ObjectSerializer::add_field::<
-                    unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-                    ExceptionDetails,
-                    protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-                >(
-                    serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), out_exception_details
+                ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+                    serializer,
+                    make_span(rt::literal(b"exceptionDetails\0")),
+                    out_exception_details,
                 );
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -8026,7 +7664,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -8047,9 +7685,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -8070,9 +7706,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -8093,9 +7727,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -8132,7 +7764,7 @@ impl EvaluateCallbackImpl {
         *(this as *mut BackendEvaluateCallback) = BackendEvaluateCallback::new();
         DomainDispatcherCallback::construct(
             rt::base_after::<BackendEvaluateCallback, _, _>(this),
-            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
+            unique_ptr::new_move(&raw mut backend_impl),
             dispatchable,
         );
         (*this).base_evaluate_callback.vptr = rt::table!(EVALUATE_CALLBACK_IMPL_VTABLE);
@@ -8148,16 +7780,16 @@ impl EvaluateCallbackImpl {
         let _result = rt::guard(&raw mut result);
         let _exception_details = rt::guard(&raw mut exception_details);
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-            RemoteObject,
-            protocol_core::ProtocolTypeTraits<RemoteObject>,
-        >(serializer, make_span::<7>(rt::literal(b"result\0")), result);
-        ObjectSerializer::add_field::<
-            unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-            ExceptionDetails,
-            protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-        >(serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), exception_details);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
+            serializer,
+            make_span(rt::literal(b"result\0")),
+            result,
+        );
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+            serializer,
+            make_span(rt::literal(b"exceptionDetails\0")),
+            exception_details,
+        );
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
@@ -8178,11 +7810,10 @@ impl EvaluateCallbackImpl {
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        rt::dcheck!(DispatchResponse::is_error(response));
         DomainDispatcherCallback::send_if_active(
             rt::base_after::<BackendEvaluateCallback, _, _>(this),
-            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             response,
         );
     }
@@ -8205,7 +7836,7 @@ pub static EVALUATE_CALLBACK_IMPL_VTABLE: rt::Const<(
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: EvaluateCallbackImplVtable {
                 send_success: |p0, p1, p2| unsafe {
                     EvaluateCallbackImpl::send_success(p0, rt::same_bytes(p1), rt::same_bytes(p2))
@@ -8221,7 +7852,7 @@ pub static EVALUATE_CALLBACK_IMPL_VTABLE: rt::Const<(
         },
         rt::VTable {
             offset_to_top: -(offset_of!(EvaluateCallbackImpl, base_callback) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: DomainDispatcherCallbackVtable {
                 destroy: |p0| unsafe {
                     EvaluateCallbackImpl::destroy((p0 as *mut u8).sub(offset_of!(EvaluateCallbackImpl, base_callback))
@@ -8281,14 +7912,12 @@ impl EvaluateParams {
         (*this).repl_mode = optional::<bool>::new_bool();
         (*this).allow_unsafe_eval_blocked_by_csp = optional::<bool>::new_bool();
         (*this).unique_context_id = OptionalString16::new();
-        (*this).serialization_options = unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new();
+        (*this).serialization_options = unique_ptr::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::destroy::<(), (), ()>(
-            &raw mut (*this).serialization_options,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).serialization_options);
         OptionalString16::destroy(&raw mut (*this).unique_context_id);
         OptionalString16::destroy(&raw mut (*this).object_group);
         String16::destroy(&raw mut (*this).expression);
@@ -8322,111 +7951,83 @@ pub static EVALUATE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[Deserializ
             name: span::<i8, *const i8> {
                 __data: c"allowUnsafeEvalBlockedByCSP".as_ptr(),
                 __size: 27,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"contextId".as_ptr(), __size: 9, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"contextId".as_ptr(), __size: 9, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"disableBreaks".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"disableBreaks".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"expression".as_ptr(), __size: 10, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"expression".as_ptr(), __size: 10, _of: PhantomData },
             is_optional: false,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"generatePreview".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"generatePreview".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"includeCommandLineAPI".as_ptr(),
-                __size: 21,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"includeCommandLineAPI".as_ptr(), __size: 21, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_8::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"replMode".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"replMode".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_9::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"returnByValue".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"returnByValue".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_10::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"serializationOptions".as_ptr(),
-                __size: 20,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"serializationOptions".as_ptr(), __size: 20, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_11::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_12::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"throwOnSideEffect".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"throwOnSideEffect".as_ptr(), __size: 17, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_13::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"timeout".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"timeout".as_ptr(), __size: 7, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_14::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"uniqueContextId".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"uniqueContextId".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_15::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"userGesture".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"userGesture".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(EvaluateParamsDeserializerDescriptorClosure_16::__invoke),
         },
@@ -8441,7 +8042,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_2 {
 impl EvaluateParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8462,7 +8063,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_3 {
 impl EvaluateParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8483,7 +8084,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_4 {
 impl EvaluateParamsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8504,7 +8105,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_5 {
 impl EvaluateParamsDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8525,7 +8126,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure {
 impl EvaluateParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8543,7 +8144,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_6 {
 impl EvaluateParamsDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8564,7 +8165,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_7 {
 impl EvaluateParamsDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8585,7 +8186,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_8 {
 impl EvaluateParamsDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8606,7 +8207,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_9 {
 impl EvaluateParamsDeserializerDescriptorClosure_9 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8627,7 +8228,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_10 {
 impl EvaluateParamsDeserializerDescriptorClosure_10 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8648,12 +8249,15 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_11 {
 impl EvaluateParamsDeserializerDescriptorClosure_11 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<unique_ptr<SerializationOptions, default_delete<SerializationOptions>>>::deserialize(__state, &raw mut (*(__obj as *mut EvaluateParams)).serialization_options)
+        ProtocolTypeTraitsUniquePtr::deserialize(
+            __state,
+            &raw mut (*(__obj as *mut EvaluateParams)).serialization_options,
+        )
     }
 }
 
@@ -8666,7 +8270,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_12 {
 impl EvaluateParamsDeserializerDescriptorClosure_12 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8687,7 +8291,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_13 {
 impl EvaluateParamsDeserializerDescriptorClosure_13 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8708,7 +8312,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_14 {
 impl EvaluateParamsDeserializerDescriptorClosure_14 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8729,7 +8333,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_15 {
 impl EvaluateParamsDeserializerDescriptorClosure_15 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8750,7 +8354,7 @@ pub struct EvaluateParamsDeserializerDescriptorClosure_16 {
 impl EvaluateParamsDeserializerDescriptorClosure_16 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -8776,7 +8380,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::object!(params = EvaluateParams::construct());
-        if !DeserializableProtocolObject::<EvaluateParams>::deserialize_with_value(deserializer, params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -8808,15 +8412,13 @@ impl DomainDispatcherImpl {
                     OptionalString16::construct_move(t_2.p(), &raw mut (*params).unique_context_id);
                     t_2.live()
                 },
-                unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new_move(
-                    &raw mut (*params).serialization_options,
-                ),
+                unique_ptr::new_move(&raw mut (*params).serialization_options),
                 unique_ptr::<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>::from_unique_ptr::<
-                    unique_ptr<EvaluateCallbackImpl, default_delete<EvaluateCallbackImpl>>,
                     EvaluateCallbackImpl,
+                    unique_ptr<EvaluateCallbackImpl, default_delete<EvaluateCallbackImpl>>,
                 >({
                     *t_3.p() = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher);
-                    *t_4.p() = make_unique_with_args_dispatchable::<EvaluateCallbackImpl>(t_3.live(), dispatchable);
+                    *t_4.p() = make_unique_with_args_dispatchable(t_3.live(), dispatchable);
                     t_4.live()
                 }),
             );
@@ -8839,17 +8441,17 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsString16>(
                     serializer,
-                    make_span::<3>(rt::literal(b"id\0")),
+                    make_span(rt::literal(b"id\0")),
                     &raw const out_id,
                 );
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -8858,7 +8460,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -8889,32 +8491,32 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+                ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
                     serializer,
-                    make_span::<9>(rt::literal(b"usedSize\0")),
+                    make_span(rt::literal(b"usedSize\0")),
                     &raw const out_used_size,
                 );
-                ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+                ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
                     serializer,
-                    make_span::<10>(rt::literal(b"totalSize\0")),
+                    make_span(rt::literal(b"totalSize\0")),
                     &raw const out_total_size,
                 );
-                ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+                ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
                     serializer,
-                    make_span::<21>(rt::literal(b"embedderHeapUsedSize\0")),
+                    make_span(rt::literal(b"embedderHeapUsedSize\0")),
                     &raw const out_embedder_heap_used_size,
                 );
-                ObjectSerializer::add_field_2::<f64, ProtocolTypeTraitsF64>(
+                ObjectSerializer::add_field_2::<_, ProtocolTypeTraitsF64>(
                     serializer,
-                    make_span::<19>(rt::literal(b"backingStorageSize\0")),
+                    make_span(rt::literal(b"backingStorageSize\0")),
                     &raw const out_backing_storage_size,
                 );
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -8923,7 +8525,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -8979,43 +8581,27 @@ rt::forward!(GetPropertiesParams as DeserializerDescriptor_2: deserializer_descr
 pub static GET_PROPERTIES_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 5]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"accessorPropertiesOnly".as_ptr(),
-                __size: 22,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"accessorPropertiesOnly".as_ptr(), __size: 22, _of: PhantomData },
             is_optional: true,
             deserializer: Some(GetPropertiesParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"generatePreview".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"generatePreview".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(GetPropertiesParamsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"nonIndexedPropertiesOnly".as_ptr(),
-                __size: 24,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"nonIndexedPropertiesOnly".as_ptr(), __size: 24, _of: PhantomData },
             is_optional: true,
             deserializer: Some(GetPropertiesParamsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: false,
             deserializer: Some(GetPropertiesParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"ownProperties".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"ownProperties".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(GetPropertiesParamsDeserializerDescriptorClosure_5::__invoke),
         },
@@ -9030,7 +8616,7 @@ pub struct GetPropertiesParamsDeserializerDescriptorClosure_2 {
 impl GetPropertiesParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9051,7 +8637,7 @@ pub struct GetPropertiesParamsDeserializerDescriptorClosure_3 {
 impl GetPropertiesParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9072,7 +8658,7 @@ pub struct GetPropertiesParamsDeserializerDescriptorClosure_4 {
 impl GetPropertiesParamsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9093,7 +8679,7 @@ pub struct GetPropertiesParamsDeserializerDescriptorClosure {
 impl GetPropertiesParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9111,7 +8697,7 @@ pub struct GetPropertiesParamsDeserializerDescriptorClosure_5 {
 impl GetPropertiesParamsDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9137,7 +8723,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(GetPropertiesParams, params = GetPropertiesParams::new());
-        if !DeserializableProtocolObject::<GetPropertiesParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -9170,38 +8756,32 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<
-                    unique_ptr<VectorPropertyDescriptor, default_delete<VectorPropertyDescriptor>>,
-                    VectorPropertyDescriptor,
-                    ProtocolTypeTraitsVector<VectorPropertyDescriptor>,
-                >(serializer, make_span::<7>(rt::literal(b"result\0")), out_result);
-                ObjectSerializer::add_field::<
-                    unique_ptr<VectorInternalPropertyDescriptor, default_delete<VectorInternalPropertyDescriptor>>,
-                    VectorInternalPropertyDescriptor,
-                    ProtocolTypeTraitsVector<VectorInternalPropertyDescriptor>,
-                >(
-                    serializer, make_span::<19>(rt::literal(b"internalProperties\0")), out_internal_properties
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<VectorPropertyDescriptor>>(
+                    serializer,
+                    make_span(rt::literal(b"result\0")),
+                    out_result,
                 );
-                ObjectSerializer::add_field::<
-                    unique_ptr<VectorPrivatePropertyDescriptor, default_delete<VectorPrivatePropertyDescriptor>>,
-                    VectorPrivatePropertyDescriptor,
-                    ProtocolTypeTraitsVector<VectorPrivatePropertyDescriptor>,
-                >(
-                    serializer, make_span::<18>(rt::literal(b"privateProperties\0")), out_private_properties
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<VectorInternalPropertyDescriptor>>(
+                    serializer,
+                    make_span(rt::literal(b"internalProperties\0")),
+                    out_internal_properties,
                 );
-                ObjectSerializer::add_field::<
-                    unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-                    ExceptionDetails,
-                    protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-                >(
-                    serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), out_exception_details
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<VectorPrivatePropertyDescriptor>>(
+                    serializer,
+                    make_span(rt::literal(b"privateProperties\0")),
+                    out_private_properties,
                 );
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+                    serializer,
+                    make_span(rt::literal(b"exceptionDetails\0")),
+                    out_exception_details,
+                );
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -9210,7 +8790,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -9245,7 +8825,7 @@ rt::forward!(GlobalLexicalScopeNamesParams as DeserializerDescriptor_2: deserial
 pub static GLOBAL_LEXICAL_SCOPE_NAMES_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 1],
 > = rt::Const::new([DeserializerDescriptorField {
-    name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: std::marker::PhantomData },
+    name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
     is_optional: true,
     deserializer: Some(GlobalLexicalScopeNamesParamsDeserializerDescriptorClosure::__invoke),
 }]);
@@ -9259,7 +8839,7 @@ pub struct GlobalLexicalScopeNamesParamsDeserializerDescriptorClosure {
 impl GlobalLexicalScopeNamesParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9287,10 +8867,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         let mut params = GlobalLexicalScopeNamesParams::new();
-        if !DeserializableProtocolObject::<GlobalLexicalScopeNamesParams>::deserialize_with_value(
-            deserializer,
-            &raw mut params,
-        ) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -9313,17 +8890,17 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<
-                    UniquePtrString16Vector,
-                    vector<String16, allocator<String16>>,
-                    ProtocolTypeTraitsVector<vector<String16, allocator<String16>>>,
-                >(serializer, make_span::<6>(rt::literal(b"names\0")), out_names);
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                ObjectSerializer::add_field::<_, _, ProtocolTypeTraitsVector<vector<String16, allocator<String16>>>>(
+                    serializer,
+                    make_span(rt::literal(b"names\0")),
+                    out_names,
+                );
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -9332,7 +8909,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -9380,16 +8957,12 @@ rt::forward!(QueryObjectsParams as DeserializerDescriptor_2: deserializer_descri
 pub static QUERY_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 2]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(QueryObjectsParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"prototypeObjectId".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"prototypeObjectId".as_ptr(), __size: 17, _of: PhantomData },
             is_optional: false,
             deserializer: Some(QueryObjectsParamsDeserializerDescriptorClosure::__invoke),
         },
@@ -9404,7 +8977,7 @@ pub struct QueryObjectsParamsDeserializerDescriptorClosure_2 {
 impl QueryObjectsParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9425,7 +8998,7 @@ pub struct QueryObjectsParamsDeserializerDescriptorClosure {
 impl QueryObjectsParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9451,7 +9024,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(QueryObjectsParams, params = QueryObjectsParams::new());
-        if !DeserializableProtocolObject::<QueryObjectsParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -9481,17 +9054,17 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<
-                    unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-                    RemoteObject,
-                    protocol_core::ProtocolTypeTraits<RemoteObject>,
-                >(serializer, make_span::<8>(rt::literal(b"objects\0")), out_objects);
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
+                    serializer,
+                    make_span(rt::literal(b"objects\0")),
+                    out_objects,
+                );
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -9500,7 +9073,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -9543,7 +9116,7 @@ rt::forward!(ReleaseObjectParams as DeserializerDescriptor_2: deserializer_descr
 
 pub static RELEASE_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"objectId".as_ptr(), __size: 8, _of: PhantomData },
         is_optional: false,
         deserializer: Some(ReleaseObjectParamsDeserializerDescriptorClosure::__invoke),
     }]);
@@ -9557,7 +9130,7 @@ pub struct ReleaseObjectParamsDeserializerDescriptorClosure {
 impl ReleaseObjectParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9580,7 +9153,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(ReleaseObjectParams, params = ReleaseObjectParams::new());
-        if !DeserializableProtocolObject::<ReleaseObjectParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -9601,9 +9174,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -9646,7 +9217,7 @@ rt::forward!(ReleaseObjectGroupParams as DeserializerDescriptor_2: deserializer_
 
 pub static RELEASE_OBJECT_GROUP_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: PhantomData },
         is_optional: false,
         deserializer: Some(ReleaseObjectGroupParamsDeserializerDescriptorClosure::__invoke),
     }]);
@@ -9660,7 +9231,7 @@ pub struct ReleaseObjectGroupParamsDeserializerDescriptorClosure {
 impl ReleaseObjectGroupParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -9687,10 +9258,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(ReleaseObjectGroupParams, params = ReleaseObjectGroupParams::new());
-        if !DeserializableProtocolObject::<ReleaseObjectGroupParams>::deserialize_with_value(
-            deserializer,
-            &raw mut params,
-        ) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -9711,9 +9279,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -9734,9 +9300,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -9773,7 +9337,7 @@ impl RunScriptCallbackImpl {
         *(this as *mut RunScriptCallback) = RunScriptCallback::new();
         DomainDispatcherCallback::construct(
             rt::base_after::<RunScriptCallback, _, _>(this),
-            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
+            unique_ptr::new_move(&raw mut backend_impl),
             dispatchable,
         );
         (*this).base_run_script_callback.vptr = rt::table!(RUN_SCRIPT_CALLBACK_IMPL_VTABLE);
@@ -9789,16 +9353,16 @@ impl RunScriptCallbackImpl {
         let _result = rt::guard(&raw mut result);
         let _exception_details = rt::guard(&raw mut exception_details);
         rt::object!(serializer = ObjectSerializer::construct());
-        ObjectSerializer::add_field::<
-            unique_ptr<RemoteObject, default_delete<RemoteObject>>,
-            RemoteObject,
-            protocol_core::ProtocolTypeTraits<RemoteObject>,
-        >(serializer, make_span::<7>(rt::literal(b"result\0")), result);
-        ObjectSerializer::add_field::<
-            unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-            ExceptionDetails,
-            protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-        >(serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), exception_details);
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<RemoteObject>>(
+            serializer,
+            make_span(rt::literal(b"result\0")),
+            result,
+        );
+        ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+            serializer,
+            make_span(rt::literal(b"exceptionDetails\0")),
+            exception_details,
+        );
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
@@ -9819,11 +9383,10 @@ impl RunScriptCallbackImpl {
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        rt::dcheck!(DispatchResponse::is_error(response));
         DomainDispatcherCallback::send_if_active(
             rt::base_after::<RunScriptCallback, _, _>(this),
-            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             response,
         );
     }
@@ -9845,7 +9408,7 @@ pub static RUN_SCRIPT_CALLBACK_IMPL_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunScriptCallbackImplVtable {
             send_success: |p0, p1, p2| unsafe {
                 RunScriptCallbackImpl::send_success(p0, rt::same_bytes(p1), rt::same_bytes(p2))
@@ -9861,7 +9424,7 @@ pub static RUN_SCRIPT_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(RunScriptCallbackImpl, base_callback) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherCallbackVtable {
             destroy: |p0| unsafe {
                 RunScriptCallbackImpl::destroy(
@@ -9943,58 +9506,42 @@ rt::forward!(RunScriptParams as DeserializerDescriptor_2: deserializer_descripto
 pub static RUN_SCRIPT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 8]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"awaitPromise".as_ptr(), __size: 12, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextId".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"generatePreview".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"generatePreview".as_ptr(), __size: 15, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_4::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"includeCommandLineAPI".as_ptr(),
-                __size: 21,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"includeCommandLineAPI".as_ptr(), __size: 21, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_5::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"objectGroup".as_ptr(), __size: 11, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_6::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"returnByValue".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"returnByValue".as_ptr(), __size: 13, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_7::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"scriptId".as_ptr(), __size: 8, _of: PhantomData },
             is_optional: false,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"silent".as_ptr(), __size: 6, _of: PhantomData },
             is_optional: true,
             deserializer: Some(RunScriptParamsDeserializerDescriptorClosure_8::__invoke),
         },
@@ -10009,7 +9556,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_2 {
 impl RunScriptParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10030,7 +9577,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_3 {
 impl RunScriptParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10051,7 +9598,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_4 {
 impl RunScriptParamsDeserializerDescriptorClosure_4 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10072,7 +9619,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_5 {
 impl RunScriptParamsDeserializerDescriptorClosure_5 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10093,7 +9640,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_6 {
 impl RunScriptParamsDeserializerDescriptorClosure_6 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10114,7 +9661,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_7 {
 impl RunScriptParamsDeserializerDescriptorClosure_7 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10135,7 +9682,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure {
 impl RunScriptParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10153,7 +9700,7 @@ pub struct RunScriptParamsDeserializerDescriptorClosure_8 {
 impl RunScriptParamsDeserializerDescriptorClosure_8 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10179,7 +9726,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(RunScriptParams, params = RunScriptParams::new());
-        if !DeserializableProtocolObject::<RunScriptParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10201,11 +9748,11 @@ impl DomainDispatcherImpl {
                 params.generate_preview,
                 params.await_promise,
                 unique_ptr::<RunScriptCallback, default_delete<RunScriptCallback>>::from_unique_ptr::<
-                    unique_ptr<RunScriptCallbackImpl, default_delete<RunScriptCallbackImpl>>,
                     RunScriptCallbackImpl,
+                    unique_ptr<RunScriptCallbackImpl, default_delete<RunScriptCallbackImpl>>,
                 >({
                     *t_2.p() = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher);
-                    *t_3.p() = make_unique_with_args_dispatchable::<RunScriptCallbackImpl>(t_2.live(), dispatchable);
+                    *t_3.p() = make_unique_with_args_dispatchable(t_2.live(), dispatchable);
                     t_3.live()
                 }),
             );
@@ -10239,7 +9786,7 @@ rt::forward!(SetCustomObjectFormatterEnabledParams as DeserializerDescriptor_2: 
 pub static SET_CUSTOM_OBJECT_FORMATTER_ENABLED_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 1],
 > = rt::Const::new([DeserializerDescriptorField {
-    name: span::<i8, *const i8> { __data: c"enabled".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+    name: span::<i8, *const i8> { __data: c"enabled".as_ptr(), __size: 7, _of: PhantomData },
     is_optional: false,
     deserializer: Some(SetCustomObjectFormatterEnabledParamsDeserializerDescriptorClosure::__invoke),
 }]);
@@ -10253,7 +9800,7 @@ pub struct SetCustomObjectFormatterEnabledParamsDeserializerDescriptorClosure {
 impl SetCustomObjectFormatterEnabledParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10281,10 +9828,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         let mut params = rt::room!(SetCustomObjectFormatterEnabledParams);
-        if !DeserializableProtocolObject::<SetCustomObjectFormatterEnabledParams>::deserialize_with_value(
-            deserializer,
-            &raw mut params,
-        ) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10305,9 +9849,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -10339,7 +9881,7 @@ rt::forward!(SetMaxCallStackSizeToCaptureParams as DeserializerDescriptor_2: des
 pub static SET_MAX_CALL_STACK_SIZE_TO_CAPTURE_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 1],
 > = rt::Const::new([DeserializerDescriptorField {
-    name: span::<i8, *const i8> { __data: c"size".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+    name: span::<i8, *const i8> { __data: c"size".as_ptr(), __size: 4, _of: PhantomData },
     is_optional: false,
     deserializer: Some(SetMaxCallStackSizeToCaptureParamsDeserializerDescriptorClosure::__invoke),
 }]);
@@ -10353,7 +9895,7 @@ pub struct SetMaxCallStackSizeToCaptureParamsDeserializerDescriptorClosure {
 impl SetMaxCallStackSizeToCaptureParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10378,10 +9920,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         let mut params = rt::room!(SetMaxCallStackSizeToCaptureParams);
-        if !DeserializableProtocolObject::<SetMaxCallStackSizeToCaptureParams>::deserialize_with_value(
-            deserializer,
-            &raw mut params,
-        ) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10402,9 +9941,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -10443,7 +9980,7 @@ impl TerminateExecutionCallbackImpl {
         *(this as *mut TerminateExecutionCallback) = TerminateExecutionCallback::new();
         DomainDispatcherCallback::construct(
             rt::base_after::<TerminateExecutionCallback, _, _>(this),
-            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
+            unique_ptr::new_move(&raw mut backend_impl),
             dispatchable,
         );
         (*this).base_terminate_execution_callback.vptr = rt::table!(TERMINATE_EXECUTION_CALLBACK_IMPL_VTABLE);
@@ -10473,11 +10010,10 @@ impl TerminateExecutionCallbackImpl {
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        rt::dcheck!(DispatchResponse::is_error(response));
         DomainDispatcherCallback::send_if_active(
             rt::base_after::<TerminateExecutionCallback, _, _>(this),
-            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             response,
         );
     }
@@ -10499,7 +10035,7 @@ pub static TERMINATE_EXECUTION_CALLBACK_IMPL_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TerminateExecutionCallbackImplVtable {
             send_success: TerminateExecutionCallbackImpl::send_success,
             send_failure: TerminateExecutionCallbackImpl::send_failure,
@@ -10513,7 +10049,7 @@ pub static TERMINATE_EXECUTION_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(TerminateExecutionCallbackImpl, base_callback) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DomainDispatcherCallbackVtable {
             destroy: |p0| unsafe {
                 TerminateExecutionCallbackImpl::destroy(
@@ -10542,10 +10078,7 @@ impl DomainDispatcherImpl {
 
         V8RuntimeAgentImpl::terminate_execution(
             (*this).m_backend as *mut V8RuntimeAgentImpl,
-            unique_ptr::<TerminateExecutionCallback, default_delete<TerminateExecutionCallback>>::from_unique_ptr::<
-                unique_ptr<TerminateExecutionCallbackImpl, default_delete<TerminateExecutionCallbackImpl>>,
-                TerminateExecutionCallbackImpl,
-            >(
+            unique_ptr::<TerminateExecutionCallback, default_delete<TerminateExecutionCallback>>::from_unique_ptr(
                 &mut rt::scoped(make_unique_with_args_dispatchable::<TerminateExecutionCallbackImpl>(
                     &mut rt::scoped(DomainDispatcher::weak_ptr(this as *mut DomainDispatcher)).0,
                     dispatchable,
@@ -10605,25 +10138,17 @@ rt::forward!(AddBindingParams as DeserializerDescriptor_2: deserializer_descript
 pub static ADD_BINDING_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextId".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextId".as_ptr(), __size: 18, _of: PhantomData },
             is_optional: true,
             deserializer: Some(AddBindingParamsDeserializerDescriptorClosure_2::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> {
-                __data: c"executionContextName".as_ptr(),
-                __size: 20,
-                _of: std::marker::PhantomData,
-            },
+            name: span::<i8, *const i8> { __data: c"executionContextName".as_ptr(), __size: 20, _of: PhantomData },
             is_optional: true,
             deserializer: Some(AddBindingParamsDeserializerDescriptorClosure_3::__invoke),
         },
         DeserializerDescriptorField {
-            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+            name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
             is_optional: false,
             deserializer: Some(AddBindingParamsDeserializerDescriptorClosure::__invoke),
         },
@@ -10638,7 +10163,7 @@ pub struct AddBindingParamsDeserializerDescriptorClosure_2 {
 impl AddBindingParamsDeserializerDescriptorClosure_2 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10659,7 +10184,7 @@ pub struct AddBindingParamsDeserializerDescriptorClosure_3 {
 impl AddBindingParamsDeserializerDescriptorClosure_3 {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10680,7 +10205,7 @@ pub struct AddBindingParamsDeserializerDescriptorClosure {
 impl AddBindingParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10703,7 +10228,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(AddBindingParams, params = AddBindingParams::new());
-        if !DeserializableProtocolObject::<AddBindingParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10732,9 +10257,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -10777,7 +10300,7 @@ rt::forward!(RemoveBindingParams as DeserializerDescriptor_2: deserializer_descr
 
 pub static REMOVE_BINDING_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"name".as_ptr(), __size: 4, _of: PhantomData },
         is_optional: false,
         deserializer: Some(RemoveBindingParamsDeserializerDescriptorClosure::__invoke),
     }]);
@@ -10791,7 +10314,7 @@ pub struct RemoveBindingParamsDeserializerDescriptorClosure {
 impl RemoveBindingParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10814,7 +10337,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(RemoveBindingParams, params = RemoveBindingParams::new());
-        if !DeserializableProtocolObject::<RemoveBindingParams>::deserialize_with_value(deserializer, &raw mut params) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10835,9 +10358,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
-                    rt::c_void,
-                >()),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             );
         }
     }
@@ -10880,7 +10401,7 @@ rt::forward!(GetExceptionDetailsParams as DeserializerDescriptor_2: deserializer
 
 pub static GET_EXCEPTION_DETAILS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
-        name: span::<i8, *const i8> { __data: c"errorObjectId".as_ptr(), __size: 13, _of: std::marker::PhantomData },
+        name: span::<i8, *const i8> { __data: c"errorObjectId".as_ptr(), __size: 13, _of: PhantomData },
         is_optional: false,
         deserializer: Some(GetExceptionDetailsParamsDeserializerDescriptorClosure::__invoke),
     }]);
@@ -10894,7 +10415,7 @@ pub struct GetExceptionDetailsParamsDeserializerDescriptorClosure {
 impl GetExceptionDetailsParamsDeserializerDescriptorClosure {
     #[inline]
     pub unsafe fn __invoke(__state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        Self::call(std::ptr::null::<Self>(), __state, __obj)
+        Self::call(ptr::null(), __state, __obj)
     }
 
     #[inline]
@@ -10921,10 +10442,7 @@ impl DomainDispatcherImpl {
         );
         let _deserializer = rt::guard(deserializer);
         rt::scoped!(GetExceptionDetailsParams, params = GetExceptionDetailsParams::new());
-        if !DeserializableProtocolObject::<GetExceptionDetailsParams>::deserialize_with_value(
-            deserializer,
-            &raw mut params,
-        ) {
+        if !DeserializableProtocolObject::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
@@ -10947,19 +10465,17 @@ impl DomainDispatcherImpl {
             rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<
-                    unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
-                    ExceptionDetails,
-                    protocol_core::ProtocolTypeTraits<ExceptionDetails>,
-                >(
-                    serializer, make_span::<17>(rt::literal(b"exceptionDetails\0")), out_exception_details
+                ObjectSerializer::add_field::<_, _, protocol_core::ProtocolTypeTraits<ExceptionDetails>>(
+                    serializer,
+                    make_span(rt::literal(b"exceptionDetails\0")),
+                    out_exception_details,
                 );
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
+                unique_ptr::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
@@ -10968,7 +10484,7 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
+                unique_ptr::new_move(&raw mut result),
             );
         }
     }
@@ -10981,12 +10497,10 @@ pub unsafe fn sorted_redirects() -> *const vector<PairU8SpanU8, allocator<PairU8
         let redirects = rt::new_at(
             rt::operator_new(size_of::<vector<PairU8SpanU8, allocator<PairU8SpanU8>>>())
                 as *mut vector<PairU8SpanU8, allocator<PairU8SpanU8>>,
-            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::from_initializer_list_initializer_list_5(
-                initializer_list::of(&[PairU8SpanU8::with_u1(
-                    span_from(c"Runtime.setAsyncCallStackDepth".as_ptr()),
-                    span_from(c"Debugger.setAsyncCallStackDepth".as_ptr()),
-                )]),
-            ),
+            vector::from_initializer_list_initializer_list_4(initializer_list::of(&[PairU8SpanU8::with_u1(
+                span_from(c"Runtime.setAsyncCallStackDepth".as_ptr()),
+                span_from(c"Debugger.setAsyncCallStackDepth".as_ptr()),
+            )])),
         );
         *SORTED_REDIRECTS_REDIRECTS.p() = redirects;
         SORTED_REDIRECTS_REDIRECTS_GUARD.end();
@@ -11001,15 +10515,12 @@ pub static SORTED_REDIRECTS_REDIRECTS_GUARD: rt::StaticGuard = rt::StaticGuard::
 
 impl Dispatcher {
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend));
+        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<DomainDispatcherImpl, _>(UberDispatcher::channel(uber), backend));
         UberDispatcher::wire_backend(
             uber,
             span_from(c"Runtime".as_ptr()),
             sorted_redirects(),
-            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
-                unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>,
-                DomainDispatcherImpl,
-            >(&raw mut dispatcher),
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr(&raw mut dispatcher),
         );
     }
 }

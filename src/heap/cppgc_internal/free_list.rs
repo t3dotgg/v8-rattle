@@ -4,19 +4,20 @@
 //
 // From src/heap/cppgc-internal/free-list.cc, src/heap/cppgc-internal/free-list.h
 
+use std::ptr;
 use crate::include::cppgc::heap_statistics::FreeListStatistics;
-use crate::lib::algorithm::all_of;
 use crate::lib::array::array;
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::type_traits::CallWithOpts;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::copies::base::bits::which_power_of_two_u32;
-use crate::src::copies::lib::algorithm::fill_free_list_entry;
+use crate::src::copies::lib::algorithm::{all_of_free_list_entry, fill_free_list_entry};
 use crate::src::copies::lib::bit::bit_floor;
 use crate::src::heap::cppgc_internal::globals::{AccessMode, FREE_LIST_ENTRY_SIZE, FREE_LIST_GC_INFO_INDEX, PAGE_SIZE_LOG2};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::cppgc_internal::globals::PAGE_SIZE};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -92,13 +93,13 @@ impl FreeListEntry {
     #[inline]
     pub unsafe fn unlink(this: *mut Self, previous_next: *mut *mut Self) {
         *previous_next = (*this).next;
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).next = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, size: usize) {
         HeapObjectHeader::construct(this as *mut HeapObjectHeader, size, FREE_LIST_GC_INFO_INDEX);
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).next = ptr::null_mut();
         const { assert!(size_of::<Self>() == FREE_LIST_ENTRY_SIZE, "Sizes must match") };
     }
 }
@@ -119,6 +120,7 @@ impl FreeList {
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         Self::clear(this);
         Self::append(this, other);
+        rt::dcheck!(Self::is_empty(other));
         this
     }
 
@@ -130,6 +132,8 @@ impl FreeList {
     /// for free list management.
     pub unsafe fn add_returning_unused_bounds(this: *mut Self, block: FreeListBlock) -> pair<*mut u8, *mut u8> {
         let size = block.size;
+        rt::dcheck!(PAGE_SIZE > size);
+        rt::dcheck!(size_of::<HeapObjectHeader>() <= size);
         if size < size_of::<FreeListEntry>() {
             // Create wasted entry. This can happen when an almost emptied linear
             // allocation buffer is returned to the freelist.
@@ -137,40 +141,45 @@ impl FreeList {
             // operating overwrites the memory completely, and we can thus avoid
             // zeroing it out.
             let filler = Filler::create_at(block.address, size);
+            rt::dcheck!(
+                (block.address as *mut u8).add(size) == HeapObjectHeader::object_end(filler as *const HeapObjectHeader)
+            );
+            rt::dcheck!(filler.add(1) as *mut u8 == HeapObjectHeader::object_end(filler as *const HeapObjectHeader));
             return pair::with_u1(filler.add(1) as *mut u8, filler.add(1) as *mut u8);
         }
         let entry = FreeListEntry::create_at(block.address, size);
         let index = bucket_index_for_size(size as u32) as usize;
-        FreeListEntry::link(entry, array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_heads, index));
+        FreeListEntry::link(entry, array::index_mut(&raw mut (*this).free_list_heads, index));
         (*this).biggest_free_list_index = (*this).biggest_free_list_index.max(index);
         if (*entry).next().is_null() {
-            *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_tails, index) = entry;
+            *array::index_mut(&raw mut (*this).free_list_tails, index) = entry;
         }
+        rt::dcheck!(HeapObjectHeader::object_end(entry as *const HeapObjectHeader) == (entry as *mut u8).add(size));
         pair::with_u1(entry.add(1) as *mut u8, (entry as *mut u8).add(size))
     }
 
     /// Append other freelist into this.
     pub unsafe fn append(this: *mut Self, other: *mut Self) {
+        rt::dcheck!(this != other);
         // Newly created entries get added to the head.
         let mut index: usize = 0;
-        while index < array::<*mut FreeListEntry, 17>::size_2(&raw const (*this).free_list_tails) {
-            let other_tail = *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*other).free_list_tails, index);
-            let this_head = array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_heads, index);
+        while index < array::size_2(&raw const (*this).free_list_tails) {
+            let other_tail = *array::index_mut(&raw mut (*other).free_list_tails, index);
+            let this_head = array::index_mut(&raw mut (*this).free_list_heads, index);
             if !other_tail.is_null() {
                 FreeListEntry::set_next(other_tail, *this_head);
                 if (*this_head).is_null() {
-                    *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_tails, index) = other_tail;
+                    *array::index_mut(&raw mut (*this).free_list_tails, index) = other_tail;
                 }
-                *this_head = *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*other).free_list_heads, index);
-                *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*other).free_list_heads, index) =
-                    std::ptr::null_mut::<FreeListEntry>();
-                *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*other).free_list_tails, index) =
-                    std::ptr::null_mut::<FreeListEntry>();
+                *this_head = *array::index_mut(&raw mut (*other).free_list_heads, index);
+                *array::index_mut(&raw mut (*other).free_list_heads, index) = ptr::null_mut();
+                *array::index_mut(&raw mut (*other).free_list_tails, index) = ptr::null_mut();
             }
             index += 1;
         }
         (*this).biggest_free_list_index = (*this).biggest_free_list_index.max((*other).biggest_free_list_index);
         (*other).biggest_free_list_index = 0;
+        rt::dcheck!(Self::is_empty(other));
     }
 
     /// Allocates entries which are at least of the provided size.
@@ -184,7 +193,8 @@ impl FreeList {
         let mut bucket_size: usize = 1usize.wrapping_shl((*this).biggest_free_list_index as u32);
         let mut index = (*this).biggest_free_list_index;
         while index > 0 {
-            let entry = *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_heads, index);
+            rt::dcheck!(Self::is_consistent(this, index));
+            let entry = *array::index_mut(&raw mut (*this).free_list_heads, index);
             if allocation_size > bucket_size {
                 // Final bucket candidate; check initial entry if it is able
                 // to service this allocation. Do not perform a linear scan,
@@ -199,13 +209,10 @@ impl FreeList {
             }
             if !entry.is_null() {
                 if (*entry).next().is_null() {
-                    *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_tails, index) =
-                        std::ptr::null_mut::<FreeListEntry>();
+                    // DCHECK_EQ(entry, free_list_tails[index]);
+                    *array::index_mut(&raw mut (*this).free_list_tails, index) = ptr::null_mut();
                 }
-                FreeListEntry::unlink(
-                    entry,
-                    array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_heads, index),
-                );
+                FreeListEntry::unlink(entry, array::index_mut(&raw mut (*this).free_list_heads, index));
                 (*this).biggest_free_list_index = index;
                 return FreeListBlock {
                     address: entry as *mut rt::c_void,
@@ -218,19 +225,19 @@ impl FreeList {
             bucket_size >>= 1;
         }
         (*this).biggest_free_list_index = index;
-        FreeListBlock { address: std::ptr::null_mut::<rt::c_void>(), size: 0 }
+        FreeListBlock { address: ptr::null_mut(), size: 0 }
     }
 
     pub unsafe fn clear(this: *mut Self) {
         fill_free_list_entry(
-            array::<*mut FreeListEntry, 17>::begin_mut(&raw mut (*this).free_list_heads),
-            array::<*mut FreeListEntry, 17>::end_mut(&raw mut (*this).free_list_heads),
-            &std::ptr::null_mut::<rt::c_void>(),
+            array::begin_mut(&raw mut (*this).free_list_heads),
+            array::end_mut(&raw mut (*this).free_list_heads),
+            &ptr::null_mut::<rt::c_void>(),
         );
         fill_free_list_entry(
-            array::<*mut FreeListEntry, 17>::begin_mut(&raw mut (*this).free_list_tails),
-            array::<*mut FreeListEntry, 17>::end_mut(&raw mut (*this).free_list_tails),
-            &std::ptr::null_mut::<rt::c_void>(),
+            array::begin_mut(&raw mut (*this).free_list_tails),
+            array::end_mut(&raw mut (*this).free_list_tails),
+            &ptr::null_mut::<rt::c_void>(),
         );
         (*this).biggest_free_list_index = 0;
     }
@@ -238,8 +245,8 @@ impl FreeList {
     pub unsafe fn size(this: *const Self) -> usize {
         let mut size: usize = 0;
         for mut entry in rt::values(
-            array::<*mut FreeListEntry, 17>::begin(&raw const (*this).free_list_heads).__i,
-            array::<*mut FreeListEntry, 17>::end(&raw const (*this).free_list_heads).__i,
+            array::begin(&raw const (*this).free_list_heads).__i,
+            array::end(&raw const (*this).free_list_heads).__i,
         ) {
             while !entry.is_null() {
                 size = size.wrapping_add(HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
@@ -252,7 +259,7 @@ impl FreeList {
     }
 
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        all_of::<__wrap_iter<*const *mut FreeListEntry>, FreeListIsEmptyClosure>(
+        all_of_free_list_entry(
             array::<*mut FreeListEntry, 17>::cbegin(&raw const (*this).free_list_heads),
             array::<*mut FreeListEntry, 17>::cend(&raw const (*this).free_list_heads),
             FreeListIsEmptyClosure { _empty: 0 },
@@ -276,8 +283,8 @@ rt::forward!(FreeListIsEmptyClosure as CallWithOpts<FreeListEntry, bool, 0, (), 
 impl FreeList {
     pub unsafe fn contains_for_testing(this: *const Self, block: FreeListBlock) -> bool {
         for list in rt::values(
-            array::<*mut FreeListEntry, 17>::begin(&raw const (*this).free_list_heads).__i,
-            array::<*mut FreeListEntry, 17>::end(&raw const (*this).free_list_heads).__i,
+            array::begin(&raw const (*this).free_list_heads).__i,
+            array::end(&raw const (*this).free_list_heads).__i,
         ) {
             let mut entry = list;
             while !entry.is_null() {
@@ -299,23 +306,24 @@ impl FreeList {
         // Check that freelist head and tail pointers are consistent, i.e.
         // - either both are nulls (no entries in the bucket);
         // - or both are non-nulls and the tail points to the end.
-        ((*array::<*mut FreeListEntry, 17>::index(&raw const (*this).free_list_heads, index)).is_null()
-            && (*array::<*mut FreeListEntry, 17>::index(&raw const (*this).free_list_tails, index)).is_null())
-            || (!(*array::<*mut FreeListEntry, 17>::index(&raw const (*this).free_list_heads, index)).is_null()
-                && !(*array::<*mut FreeListEntry, 17>::index(&raw const (*this).free_list_tails, index)).is_null()
-                && (**array::<*mut FreeListEntry, 17>::index(&raw const (*this).free_list_tails, index))
-                    .next()
-                    .is_null())
+        ((*array::index(&raw const (*this).free_list_heads, index)).is_null()
+            && (*array::index(&raw const (*this).free_list_tails, index)).is_null())
+            || (!(*array::index(&raw const (*this).free_list_heads, index)).is_null()
+                && !(*array::index(&raw const (*this).free_list_tails, index)).is_null()
+                && (**array::index(&raw const (*this).free_list_tails, index)).next().is_null())
     }
 
     pub unsafe fn collect_statistics(this: *mut Self, free_list_stats: *mut FreeListStatistics) {
         let bucket_size = &raw mut (*free_list_stats).bucket_size;
         let free_count = &raw mut (*free_list_stats).free_count;
         let free_size = &raw mut (*free_list_stats).free_size;
+        // DCHECK(bucket_size.empty());
+        // DCHECK(free_count.empty());
+        // DCHECK(free_size.empty());
         for i in 0..PAGE_SIZE_LOG2 {
             let mut entry_count: usize = 0;
             let mut entry_size: usize = 0;
-            let mut entry = *array::<*mut FreeListEntry, 17>::index_mut(&raw mut (*this).free_list_heads, i);
+            let mut entry = *array::index_mut(&raw mut (*this).free_list_heads, i);
             while !entry.is_null() {
                 entry_count = entry_count.wrapping_add(1);
                 entry_size =

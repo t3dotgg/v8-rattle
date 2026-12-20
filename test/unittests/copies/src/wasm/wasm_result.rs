@@ -13,7 +13,7 @@ impl Result<pair<WasmModuleSignatureStorage, *const FunctionSig>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         WasmError::destroy(&raw mut (*this).error);
-        pair::<WasmModuleSignatureStorage, *const FunctionSig>::destroy_2(&raw mut (*this).value);
+        pair::destroy_2(&raw mut (*this).value);
     }
 }
 

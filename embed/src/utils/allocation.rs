@@ -48,13 +48,13 @@ pub unsafe fn allocate_pages(
     access: PageAllocatorPermission,
     mut hint: PageAllocatorAllocationHint,
 ) -> *mut rt::c_void {
-    if hint.address().is_null() && V8_FLAGS.randomize_all_allocations.to_bool() {
+    if hint.address().is_null() && V8_FLAGS.randomize_all_allocations.to_value() {
         hint = hint.with_address(aligned_address(
             ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator),
             alignment,
         ));
     }
-    let mut result: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
+    let mut result: *mut rt::c_void = ptr::null_mut();
     for _ in 0..ALLOCATION_TRIES {
         result = ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_pages_2)(
             page_allocator,
@@ -73,7 +73,7 @@ pub unsafe fn allocate_pages(
 
 pub unsafe fn free_pages(page_allocator: *mut PageAllocator, address: *mut rt::c_void, size: usize) {
     if !((**(page_allocator as *const *const PageAllocatorVtable)).free_pages)(page_allocator, address, size) {
-        V8::fatal_process_out_of_memory(std::ptr::null_mut::<Isolate>(), c"FreePages".as_ptr(), NO_OOM_DETAILS.p());
+        V8::fatal_process_out_of_memory(ptr::null_mut(), c"FreePages".as_ptr(), NO_OOM_DETAILS.p());
     }
 }
 
@@ -109,7 +109,7 @@ pub unsafe fn set_permissions_void(
 }
 
 pub unsafe fn on_critical_memory_pressure() {
-    if V8_FLAGS.memory_pool_release_on_malloc_failures.to_bool() {
+    if V8_FLAGS.memory_pool_release_on_malloc_failures.to_value() {
         MemoryPool::release_all_immediately(IsolateGroup::memory_pool(IsolateGroup::current()));
     }
     let object = V8::get_current_platform();
@@ -221,28 +221,6 @@ impl VirtualMemory {
 }
 
 impl VirtualMemoryCage {
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(VIRTUAL_MEMORY_CAGE_VTABLE);
-        Self::free(this);
-        VirtualMemory::destroy(&raw mut (*this).reservation);
-        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::destroy_bounded_page_allocator(
-            &raw mut (*this).page_allocator,
-        );
-    }
-
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).base = (*other).base;
-        (*this).size = (*other).size;
-        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move_bounded_page_allocator(
-            &raw mut (*this).page_allocator,
-            &raw mut (*other).page_allocator,
-        );
-        VirtualMemory::assign_move(&raw mut (*this).reservation, &raw mut (*other).reservation);
-        (*other).base = NULL_ADDRESS;
-        (*other).size = 0;
-        this
-    }
-
     /// A number of attempts is made to try to reserve a region that satisfies the
     /// constraints in params, but this may fail. The base address may be different
     /// than the one requested.
@@ -313,7 +291,7 @@ impl VirtualMemoryCage {
             (*params).page_size as isize,
         );
         (*this).size = allocatable_base.wrapping_add(allocatable_size).wrapping_sub((*this).base);
-        unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::assign_move_bounded_page_allocator(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).page_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 (*params).page_allocator,
@@ -326,17 +304,5 @@ impl VirtualMemoryCage {
             .0,
         );
         true
-    }
-
-    pub unsafe fn free(this: *mut Self) {
-        if Self::is_reserved(this) {
-            (*this).base = NULL_ADDRESS;
-            (*this).size = 0;
-            unique_ptr::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>::reset_bounded_page_allocator(
-                &raw mut (*this).page_allocator,
-                std::ptr::null_mut::<BoundedPageAllocator>(),
-            );
-            VirtualMemory::free(&raw mut (*this).reservation);
-        }
     }
 }

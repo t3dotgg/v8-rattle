@@ -32,12 +32,10 @@
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::MaybeLocal;
-use crate::include::v8_platform::Task;
-use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::{
     __policy_storage, function, function_3, function_31, function_4, function_5, function_6, function_7, function_9,
 };
-use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::memory::unique_ptr;
 use crate::lib::tuple::{
     TupleTask, get_0, get_0_tuple, get_1, get_1_tuple, get_2, get_2_2, get_2_tuple, get_3_tuple, get_ptr_0_ptr,
     get_ptr_1, tuple, tuple_0, tuple_2, tuple_4,
@@ -74,7 +72,7 @@ pub unsafe fn apply_impl_fn(
     args: *mut TupleFnFunctionRef,
     p3: integer_sequence_1,
 ) -> bool {
-    <function_3<*mut FunctionRef<unsafe fn(usize) -> bool>>>::call_2(f, *get_fn(args))
+    function_3::call_2(f, *get_fn(args))
 }
 
 pub unsafe fn apply_impl_isolate(
@@ -82,11 +80,7 @@ pub unsafe fn apply_impl_isolate(
     args: *mut TupleIsolateU32,
     p3: integer_sequence_2<usize>,
 ) -> MaybeLocal<SharedArrayBuffer> {
-    function_4::<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>::call_2(
-        f,
-        *get_isolate_0(args),
-        *get_isolate_1(args),
-    )
+    function_4::call_2(f, *get_isolate_0(args), *get_isolate_1(args))
 }
 
 pub unsafe fn apply_impl_tuple(f: *const function_6, args: tuple_0, p3: integer_sequence_0<usize>) {
@@ -110,16 +104,7 @@ pub unsafe fn apply_impl_gc_config(
 }
 
 pub unsafe fn apply_impl_task(f: *const function_31, args: *mut TupleTask, p3: integer_sequence<usize>) {
-    function_31::call_task(
-        f,
-        unique_ptr::<Task, default_delete<Task>>::new_move(get_0::<
-            unique_ptr<Task, default_delete<Task>>,
-            f64,
-            *const SourceLocation,
-        >(args)),
-        *get_1::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(args),
-        get_2_2::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(args),
-    );
+    function_31::call_task(f, unique_ptr::new_move(get_0(args)), *get_1(args), get_2_2(args));
 }
 
 pub unsafe fn apply_impl_node_2(
@@ -127,11 +112,7 @@ pub unsafe fn apply_impl_node_2(
     args: *mut tuple_2<*mut Node, *mut Node>,
     p3: integer_sequence_2<usize>,
 ) {
-    function_5::<*const __policy_storage, *mut Node, *mut Node>::call_2(
-        f,
-        *get_ptr_0_ptr::<Node, Node>(args),
-        *get_ptr_1::<Node, Node>(args),
-    );
+    function_5::call_2(f, *get_ptr_0_ptr(args), *get_ptr_1(args));
 }
 
 pub unsafe fn apply_impl_node_3(
@@ -139,12 +120,7 @@ pub unsafe fn apply_impl_node_3(
     args: *mut tuple<*mut Node, *mut Node, u32>,
     p3: integer_sequence<usize>,
 ) {
-    function_7::<*mut Node, *mut Node, u32>::call(
-        f,
-        *get_0::<*mut Node, *mut Node, u32>(args),
-        *get_1::<*mut Node, *mut Node, u32>(args),
-        *get_2::<*mut Node, *mut Node, u32>(args),
-    );
+    function_7::<*mut Node, *mut Node, u32>::call(f, *get_0(args), *get_1(args), *get_2(args));
 }
 
 pub unsafe fn apply_impl_node_4(
@@ -154,10 +130,10 @@ pub unsafe fn apply_impl_node_4(
 ) {
     function_9::<*mut Node, *mut Node, *mut Node, *mut Node>::call(
         f,
-        *get_0_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_1_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_2_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
-        *get_3_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(args),
+        *get_0_tuple(args),
+        *get_1_tuple(args),
+        *get_2_tuple(args),
+        *get_3_tuple(args),
     );
 }
 

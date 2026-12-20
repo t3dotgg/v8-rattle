@@ -93,15 +93,19 @@ pub unsafe fn count_trailing_zeros_u32(value: u32) -> u32 { value.trailing_zeros
 /// behavior is undefined.
 /// See count_trailing_zeros for an alternative version that allows |value| == 0.
 #[inline]
+// DCHECK_NE(0, value);
 pub unsafe fn count_trailing_zeros_non_zero_i8(value: i8) -> u32 { rt::ctz(value as u32) as u32 }
 
 #[inline]
+// DCHECK_NE(0, value);
 pub unsafe fn count_trailing_zeros_non_zero_u32(value: u32) -> u32 { rt::ctz(value) as u32 }
 
 #[inline]
+// DCHECK_NE(0, value);
 pub unsafe fn count_trailing_zeros_non_zero_usize(value: usize) -> u32 { rt::ctzll(value as u64) as u32 }
 
 #[inline]
+// DCHECK_NE(0, value);
 pub unsafe fn count_trailing_zeros_non_zero_u16(value: u16) -> u32 { rt::ctz(value as u32) as u32 }
 
 /// Returns true iff |value| is a power of 2.
@@ -119,16 +123,19 @@ pub unsafe fn is_power_of_two_trusted_pointer_tag(value: TrustedPointerTag) -> b
 /// Identical to {count_trailing_zeros}, but only works for powers of 2.
 #[inline]
 pub unsafe fn which_power_of_two_i32(value: i32) -> i32 {
+    // DCHECK(is_power_of_two(value));
     if size_of::<i32>() == 8 { rt::ctzll(value as u64) } else { rt::ctz(value as u32) }
 }
 
 #[inline]
 pub unsafe fn which_power_of_two_isize(value: isize) -> i32 {
+    // DCHECK(is_power_of_two(value));
     if size_of::<isize>() == 8 { rt::ctzll(value as u64) } else { rt::ctz(value as u32) }
 }
 
 #[inline]
 pub unsafe fn which_power_of_two_u32(value: u32) -> i32 {
+    // DCHECK(is_power_of_two(value));
     if size_of::<u32>() == 8 { rt::ctzll(value as u64) } else { rt::ctz(value) }
 }
 

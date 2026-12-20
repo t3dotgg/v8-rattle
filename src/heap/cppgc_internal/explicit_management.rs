@@ -44,8 +44,8 @@ impl ExplicitManagementImpl {
         let base_page = BasePage::from_payload_mut(object);
         let object_size: usize = {
             let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
-            ObjectView::<{ AccessMode::NonAtomic as u8 }>::construct(&raw mut t, header);
-            ObjectView::<{ AccessMode::NonAtomic as u8 }>::size(&raw mut t)
+            ObjectView::construct(&raw mut t, header);
+            ObjectView::size(&raw mut t)
         };
         let heap_base = HeapBase::from_mut(heap_handle);
         if HeapBase::generational_gc_supported(heap_base) {
@@ -113,6 +113,10 @@ pub unsafe fn grow(
     new_size: usize,
     size_delta: usize,
 ) -> bool {
+    // DCHECK_GE(new_size, header.allocated_size() + ALLOCATION_GRANULARITY);
+    rt::dcheck!(size_delta >= ALLOCATION_GRANULARITY);
+    rt::dcheck!(new_size < LARGE_OBJECT_SIZE_THRESHOLD);
+    rt::dcheck!(!BasePage::is_large(base_page));
     let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
     let lab = NormalPageSpace::linear_allocation_buffer_mut(normal_space);
     if (*lab).start() == HeapObjectHeader::object_end(header) && (*lab).size() >= size_delta {
@@ -140,10 +144,15 @@ pub unsafe fn shrink(
     new_size: usize,
     size_delta: usize,
 ) -> bool {
+    // DCHECK_GE(header.allocated_size(), new_size + ALLOCATION_GRANULARITY);
+    rt::dcheck!(size_delta >= ALLOCATION_GRANULARITY);
+    rt::dcheck!(new_size >= size_of::<HeapObjectHeader>());
+    rt::dcheck!(!BasePage::is_large(base_page));
     let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
     let lab = NormalPageSpace::linear_allocation_buffer_mut(normal_space);
     let free_start = HeapObjectHeader::object_end(header).offset((size_delta as isize).wrapping_neg());
     if (*lab).start() == HeapObjectHeader::object_end(header) {
+        rt::dcheck!(free_start == (*lab).start().offset((size_delta as isize).wrapping_neg()));
         // LABs are considered used memory which means that no allocated size
         // adjustments are needed.
         LinearAllocationBuffer::set(lab, free_start, (*lab).size().wrapping_add(size_delta));
@@ -199,6 +208,7 @@ impl ExplicitManagementImpl {
         let new_size = round_up::<8>(size_of::<HeapObjectHeader>().wrapping_add(new_object_size));
         // Size should not overflow.
         const { assert!(size_of::<HeapObjectHeader>() >= ALLOCATION_GRANULARITY) };
+        rt::dcheck!(new_size > size_of::<HeapObjectHeader>());
         if new_size >= LARGE_OBJECT_SIZE_THRESHOLD {
             return false;
         }

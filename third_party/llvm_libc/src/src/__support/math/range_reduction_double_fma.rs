@@ -27,13 +27,15 @@ impl LargeRangeReduction {
     #[inline]
     pub unsafe fn fast(this: *mut Self, x: f64, u: *mut NumberPair) -> u32 {
         let mut xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-        let x_e_m62 = xbits.base.get_biased_exponent() as i32
-            - (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 62);
+        let x_e_m62 = (xbits.base.get_biased_exponent() as i32)
+            .wrapping_sub(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 62);
         (*this).idx = ((x_e_m62 >> 4) + 3) as u32;
         // Scale x down by 2^(-(16 * (idx - 3))
         FPRepImplIEEE754Binary64::set_biased_exponent(
             &raw mut xbits.base,
-            ((x_e_m62 & 15) + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 62) as usize,
+            (x_e_m62 & 15)
+                .wrapping_add(FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS)
+                .wrapping_add(62) as usize,
         );
         // 2^62 <= |x_reduced| < 2^(62 + 16) = 2^78
         (*this).x_reduced = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const xbits);

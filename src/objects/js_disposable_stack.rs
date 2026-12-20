@@ -4,7 +4,8 @@
 //
 // From src/objects/js-disposable-stack-inl.h, src/objects/js-disposable-stack.cc, src/objects/js-disposable-stack.h
 
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use std::ptr;
+use crate::include::v8_maybe::{Maybe, just};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField, DisposeCallTypeBit,
     DisposeHintBit,
@@ -14,28 +15,24 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::debug::debug::SuppressDebug;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_3, maybe_return, throw_new_error};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::is_js_receiver;
-use crate::src::objects::hole::{Hole, UninitializedHole};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_callable};
-use crate::src::objects::oddball::{True, Undefined};
 use crate::src::objects::oddball_predicates::{
     is_null_or_undefined, is_true_object, is_undefined_object, is_uninitialized_hole_object,
 };
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
@@ -145,7 +142,7 @@ pub mod async_dispose_from_sync_dispose_context_slots {
 
 impl JSDisposableStackBaseStatus {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(JSDisposableStackBaseStatus as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -172,7 +169,7 @@ impl JSDisposableStackBase {
 
     #[inline]
     pub unsafe fn set_stack(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).stack, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).stack, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -192,12 +189,7 @@ impl JSDisposableStackBase {
         value: TaggedUnion<Union<Object, Hole>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Object, Hole>>>::store_heap_object_ptr_2(
-            &raw mut (*this).error,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_2(&raw mut (*this).error, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -211,7 +203,7 @@ impl JSDisposableStackBase {
         value: TaggedUnion<Union<Object, Hole>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<Object, Hole>>>::store_heap_object_ptr_2(
+        TaggedMember::store_heap_object_ptr_2(
             &raw mut (*this).error_message,
             &raw mut (*this).base.base.base,
             value,
@@ -240,7 +232,7 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
@@ -255,7 +247,7 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+                .with::<_, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
@@ -265,7 +257,7 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+                .with::<_, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
@@ -293,12 +285,13 @@ impl JSDisposableStackBase {
         type_: DisposeMethodCallType,
         hint: DisposeMethodHint,
     ) {
+        // DCHECK(!IsUndefined(disposable_stack->stack()));
         let int_length = Self::length(disposable_stack.arrow().arrow().arrow());
+        rt::dcheck!(int_length >= 0);
         let mut length = int_length as u32;
         let stack_type = (DisposeCallTypeBit::encode(type_) | DisposeHintBit::encode(hint)) as i32;
         let stack_type_handle = DirectHandle::<Smi>::with_object_smi(Smi::from_int(stack_type), isolate);
-        let mut array =
-            Handle::<FixedArray>::with_object(Self::stack(disposable_stack.arrow().arrow().arrow()), isolate);
+        let mut array = Handle::with_object(Self::stack(disposable_stack.arrow().arrow().arrow()), isolate);
         array = FixedArray::set_and_grow_handle(isolate, array, length, value);
         length = length.wrapping_add(1);
         array = FixedArray::set_and_grow_handle(isolate, array, length, method);
@@ -307,7 +300,7 @@ impl JSDisposableStackBase {
             isolate,
             array,
             length,
-            DirectHandle::<Object>::from_direct_handle_smi(stack_type_handle),
+            DirectHandle::from_direct_handle_smi(stack_type_handle),
         );
         length = length.wrapping_add(1);
         Self::set_length(disposable_stack.arrow().arrow().arrow(), length as i32);
@@ -334,29 +327,19 @@ impl JSDisposableStackBase {
             //    ii. Set method to undefined.
             // We has already returned from the caller if V is null or undefined, when
             // hint is `SyncDispose`.
+            // DCHECK(!IsNullOrUndefined(*value));
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !is_js_receiver(value.deref_2().base) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ExpectAnObjectWithUsing)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::ExpectAnObjectWithUsing));
             }
             //   ii. Set method to ? GetDisposeMethod(V, hint).
-            assign_return_on_exception!(
+            assign_return_on_exception_3!(
                 &raw mut method,
                 Object::get_property_isolate(
                     isolate,
                     value,
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::dispose_symbol::<Isolate>(
+                    DirectHandle::from_handle_symbol(FactoryBase::dispose_symbol::<Isolate>(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ))
                 )
@@ -364,24 +347,13 @@ impl JSDisposableStackBase {
             //   (get_method)3. If is_callable(func) is false, throw a type_error
             //   exception.
             if !is_callable(method.deref_object()) {
-                Isolate::throw(
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_symbol(
-                            Isolate::factory(isolate),
-                            MessageTemplate::NotCallable,
-                            FactoryBase::<Factory>::dispose_symbol::<Isolate>(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_type_error_with_args_symbol(
+                        MessageTemplate::NotCallable,
+                        FactoryBase::dispose_symbol::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                    )
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             //   iii. If method is undefined, throw a TypeError exception.
             //   It is already checked in step ii.
@@ -391,73 +363,55 @@ impl JSDisposableStackBase {
             //    i. Set V to undefined.
             //    ii. Set method to undefined.
             if is_null_or_undefined(value.deref_2().base) {
-                return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !is_js_receiver(value.deref_2().base) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::ExpectAnObjectWithUsing)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::ExpectAnObjectWithUsing));
             }
             // https://tc39.es/proposal-explicit-resource-management/#sec-getdisposemethod
             // 1. If hint is async-dispose, then
             //   a. Let method be ? GetMethod(V, @@asyncDispose).
-            assign_return_on_exception!(
+            assign_return_on_exception_3!(
                 &raw mut method,
                 Object::get_property_isolate(
                     isolate,
                     value,
-                    DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::async_dispose_symbol::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ))
+                    DirectHandle::from_handle_symbol(FactoryBase::async_dispose_symbol::<Isolate>(Isolate::factory(
+                        isolate
+                    )
+                        as *mut FactoryBase<Factory>))
                 )
             );
             //   b. If method is undefined, then
             if is_null_or_undefined(method.deref_object()) {
                 //    i. Set method to ? GetMethod(V, @@dispose).
-                assign_return_on_exception!(
+                assign_return_on_exception_3!(
                     &raw mut method,
                     Object::get_property_isolate(
                         isolate,
                         value,
-                        DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::dispose_symbol::<Isolate>(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                        ))
+                        DirectHandle::from_handle_symbol(FactoryBase::dispose_symbol::<Isolate>(Isolate::factory(
+                            isolate
+                        )
+                            as *mut FactoryBase<Factory>))
                     )
                 );
                 //   (get_method)3. If is_callable(func) is false, throw a type_error
                 //   exception.
                 if !is_callable(method.deref_object()) {
-                    Isolate::throw(
+                    throw_new_error!(
                         isolate,
-                        TaggedObject::from_tagged_impl(
-                            Factory::new_type_error_with_args_symbol(
-                                Isolate::factory(isolate),
-                                MessageTemplate::NotCallable,
-                                FactoryBase::<Factory>::dispose_symbol::<Isolate>(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                                ),
+                        new_type_error_with_args_symbol(
+                            MessageTemplate::NotCallable,
+                            FactoryBase::dispose_symbol::<Isolate>(
+                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
                             )
-                            .deref()
-                            .base
-                            .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
+                        )
                     );
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 }
                 //    ii. If method is not undefined, then
                 if !is_undefined_object(method.deref_object()) {
@@ -480,7 +434,7 @@ impl JSDisposableStackBase {
                     // enum and remove the following allocation of adapter closure.
                     let async_dispose_from_sync_dispose_context = Factory::new_builtin_context(
                         Isolate::factory(isolate),
-                        DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+                        DirectHandle::from_handle(Isolate::native_context(isolate)),
                         async_dispose_from_sync_dispose_context_slots::LENGTH,
                     );
                     Context::set_no_cell(
@@ -493,9 +447,9 @@ impl JSDisposableStackBase {
                         rt::local!(
                             t = JSFunctionBuilder::construct(
                                 isolate,
-                                DirectHandle::<SharedFunctionInfo>::from_handle(
-                                    Factory::async_dispose_from_sync_dispose_shared_fun(Isolate::factory(isolate))
-                                ),
+                                DirectHandle::from_handle(Factory::async_dispose_from_sync_dispose_shared_fun(
+                                    Isolate::factory(isolate)
+                                )),
                                 async_dispose_from_sync_dispose_context
                             )
                         );
@@ -506,24 +460,15 @@ impl JSDisposableStackBase {
             //   (get_method)3. If is_callable(func) is false, throw a type_error
             //   exception.
             if !is_callable(method.deref_object()) {
-                Isolate::throw(
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_symbol(
-                            Isolate::factory(isolate),
-                            MessageTemplate::NotCallable,
-                            FactoryBase::<Factory>::async_dispose_symbol::<Isolate>(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                            ),
+                    new_type_error_with_args_symbol(
+                        MessageTemplate::NotCallable,
+                        FactoryBase::async_dispose_symbol::<Isolate>(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
                         )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    )
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
         MaybeDirectHandle::from_direct_handle(method)
@@ -536,6 +481,7 @@ impl JSDisposableStackBase {
         current_error: DirectHandle<Object>,
         current_error_message: DirectHandle<Object>,
     ) {
+        rt::dcheck!(Isolate::is_catchable_by_javascript(isolate, current_error.deref_object()));
         let mut maybe_error = DirectHandle::<Object>::with_object_object(
             Self::error(disposable_stack.arrow().arrow().arrow()).base,
             isolate,
@@ -565,12 +511,12 @@ impl JSDisposableStackBase {
         }
         Self::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(maybe_error.deref_object()),
+            TaggedUnion::from_tagged_object(maybe_error.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(current_error_message.deref_object()),
+            TaggedUnion::from_tagged_object(current_error_message.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -578,6 +524,7 @@ impl JSDisposableStackBase {
 
 macro_rules! check_exception_on_disposal {
     ($isolate:expr, $disposable_stack:expr, $return_value:expr) => {
+        // DCHECK(isolate->has_exception());
         let current_error =
             crate::src::handles::handles::DirectHandle::<crate::src::objects::objects::Object>::with_object_object(
                 crate::src::execution::isolate::Isolate::exception($isolate),
@@ -611,8 +558,9 @@ impl JSDisposableStackBase {
         disposable_stack: DirectHandle<Self>,
         resources_type: DisposableStackResourcesType,
     ) -> MaybeDirectHandle<Object> {
-        let stack =
-            DirectHandle::<FixedArray>::with_object(Self::stack(disposable_stack.arrow().arrow().arrow()), isolate);
+        // DCHECK(!IsUndefined(disposable_stack->stack()));
+        // DCHECK_EQ(disposable_stack->state(), DisposableStackState::Disposed);
+        let stack = DirectHandle::with_object(Self::stack(disposable_stack.arrow().arrow().arrow()), isolate);
         // 1. Let needsAwait be false.
         // 2. Let hasAwaited be false.
         // `false` is assigned to both in the initialization of the DisposableStack.
@@ -643,7 +591,7 @@ impl JSDisposableStackBase {
             );
             let value = DirectHandle::<Object>::with_object_object(tagged_value, isolate);
             let mut args: [DirectHandle<Object>; 1] = [value];
-            let stack_type_case = cast::<TaggedObject, TaggedSmi, Smi, Object>(stack_type).value();
+            let stack_type_case = cast::<Smi, Object, _, TaggedSmi>(stack_type).value();
             let call_type = DisposeCallTypeBit::decode(stack_type_case as u32);
             let hint = DisposeHintBit::decode(stack_type_case as u32);
             //  d. If hint is sync-dispose and needsAwait is true and hasAwaited is
@@ -658,34 +606,34 @@ impl JSDisposableStackBase {
                 //  i. Perform ! Await(undefined).
                 //  ii. Set needsAwait to false.
                 Self::set_needs_await(disposable_stack.arrow().arrow().arrow(), false);
-                return MaybeDirectHandle::from_maybe_direct_handle::<JSReceiver>(
-                    Self::resolve_a_promise_with_value_and_return_it(
+                return MaybeDirectHandle::from_maybe_direct_handle(Self::resolve_a_promise_with_value_and_return_it(
+                    isolate,
+                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                         isolate,
-                        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        )),
-                    ),
-                );
+                    )
+                        as *mut FactoryBase<Factory>)),
+                ));
             }
             //  e. If method is not undefined, then
             if !is_undefined_object(method.deref_object()) {
                 //    i. Let result be Completion(Call(method, value)).
 
                 if matches!(call_type, DisposeMethodCallType::ValueIsReceiver) {
-                    result = MaybeDirectHandle::<Object>::from_maybe_handle(Execution::call(
+                    result = MaybeDirectHandle::from_maybe_handle(Execution::call(
                         isolate,
                         method,
                         value,
-                        ConstVector::<DirectHandle<Object>>::new(),
+                        ConstVector::new(),
                     ));
                 } else if matches!(call_type, DisposeMethodCallType::ValueIsArgument) {
-                    result = MaybeDirectHandle::<Object>::from_maybe_handle(Execution::call(
+                    result = MaybeDirectHandle::from_maybe_handle(Execution::call(
                         isolate,
                         method,
-                        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        )),
-                        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+                        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                            isolate,
+                        )
+                            as *mut FactoryBase<Factory>)),
+                        vector_of_array_ref(&raw mut args).to_vector(),
                     ));
                 }
                 let mut result_handle = DirectHandle::<Object>::new();
@@ -694,6 +642,7 @@ impl JSDisposableStackBase {
                 //      2. Set hasAwaited to true.
                 if result.to_handle(&raw mut result_handle) {
                     if matches!(hint, DisposeMethodHint::AsyncDispose) {
+                        rt::dcheck!(!matches!(resources_type, DisposableStackResourcesType::AllSync));
                         Self::set_length(disposable_stack.arrow().arrow().arrow(), length);
                         Self::set_has_awaited(disposable_stack.arrow().arrow().arrow(), true);
                         let resolved_promise = Self::resolve_a_promise_with_value_and_return_it(isolate, result_handle);
@@ -712,7 +661,7 @@ impl JSDisposableStackBase {
                             //        a. Set completion to result.
                             check_exception_on_disposal!(isolate, disposable_stack, MaybeDirectHandle::<Object>::new());
                         } else {
-                            return MaybeDirectHandle::from_maybe_direct_handle::<JSReceiver>(resolved_promise);
+                            return MaybeDirectHandle::from_maybe_direct_handle(resolved_promise);
                         }
                     }
                 } else {
@@ -721,6 +670,7 @@ impl JSDisposableStackBase {
             } else {
                 //  Else,
                 //    i. Assert: hint is async-dispose.
+                rt::dcheck!(matches!(hint, DisposeMethodHint::AsyncDispose));
                 //    ii. Set needsAwait to true.
                 //    iii. NOTE: This can only indicate a case where either null or
                 //    undefined was the initialized value of an await using declaration.
@@ -735,14 +685,12 @@ impl JSDisposableStackBase {
         {
             Self::set_length(disposable_stack.arrow().arrow().arrow(), length);
             Self::set_has_awaited(disposable_stack.arrow().arrow().arrow(), true);
-            return MaybeDirectHandle::from_maybe_direct_handle::<JSReceiver>(
-                Self::resolve_a_promise_with_value_and_return_it(
-                    isolate,
-                    DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    )),
-                ),
-            );
+            return MaybeDirectHandle::from_maybe_direct_handle(Self::resolve_a_promise_with_value_and_return_it(
+                isolate,
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )),
+            ));
         }
         // 5. NOTE: After disposeCapability has been disposed, it will never be used
         // again. The contents of disposeCapability.[[DisposableResourceStack]] can be
@@ -750,7 +698,7 @@ impl JSDisposableStackBase {
         // 6. Set disposeCapability.[[DisposableResourceStack]] to a new empty List.
         Self::set_stack(
             disposable_stack.arrow().arrow().arrow(),
-            <Tagged<FixedArray>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_length(disposable_stack.arrow().arrow().arrow(), 0);
@@ -762,7 +710,7 @@ impl JSDisposableStackBase {
         );
         Self::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
+            TaggedUnion::from_tagged(
                 FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                     .deref(),
             ),
@@ -770,7 +718,7 @@ impl JSDisposableStackBase {
         );
         Self::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
+            TaggedUnion::from_tagged(
                 FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                     .deref(),
             ),
@@ -781,12 +729,7 @@ impl JSDisposableStackBase {
             if Self::suppressed_error_created(disposable_stack.arrow().arrow().arrow()) == true {
                 // Created SuppressedError is intentionally suppressed here for debug.
                 let _while_processing = rt::scoped(SuppressDebug::new(Isolate::debug(isolate)));
-                Isolate::throw(
-                    isolate,
-                    existing_error_handle.deref_object(),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
+                Isolate::throw(isolate, existing_error_handle.deref_object(), ptr::null_mut(), false);
             } else {
                 Isolate::re_throw_with_message(
                     isolate,
@@ -796,7 +739,7 @@ impl JSDisposableStackBase {
             }
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_handle::<True>(FactoryBase::<Factory>::true_value(
+        MaybeDirectHandle::from_handle(FactoryBase::<Factory>::true_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     }
@@ -805,22 +748,19 @@ impl JSDisposableStackBase {
         isolate: *mut Isolate,
         value: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSReceiver> {
-        let promise_function = DirectHandle::<JSFunction>::from_handle(Isolate::promise_function(isolate));
+        let promise_function = DirectHandle::from_handle(Isolate::promise_function(isolate));
         let mut args: [DirectHandle<Object>; 1] = [value];
         let mut result = DirectHandle::<Object>::new();
-        if !Execution::call_builtin(
-            isolate,
-            DirectHandle::<JSFunction>::from_handle(Isolate::promise_resolve(isolate)),
-            DirectHandle::<Object>::from_direct_handle_js_function(promise_function),
-            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
-        )
-        .to_direct_handle(&raw mut result)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
-        MaybeDirectHandle::from_direct_handle(
-            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(result),
-        )
+        assign_return_on_exception_3!(
+            &raw mut result,
+            Execution::call_builtin(
+                isolate,
+                DirectHandle::from_handle(Isolate::promise_resolve(isolate)),
+                DirectHandle::from_direct_handle_js_function(promise_function),
+                vector_of_array_ref(&raw mut args).to_vector()
+            )
+        );
+        MaybeDirectHandle::from_direct_handle(cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(result))
     }
 }
 
@@ -847,7 +787,7 @@ impl JSAsyncDisposableStack {
                 if !is_true_object(result_handle.deref_object()) {
                     let async_disposable_stack_context = Factory::new_builtin_context(
                         Isolate::factory(isolate),
-                        DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+                        DirectHandle::from_handle(Isolate::native_context(isolate)),
                         async_disposable_stack_context_slots::LENGTH,
                     );
                     Context::set_no_cell(
@@ -866,25 +806,25 @@ impl JSAsyncDisposableStack {
                         rt::local!(
                             t = JSFunctionBuilder::construct(
                                 isolate,
-                                DirectHandle::<SharedFunctionInfo>::from_handle(
-                                    Factory::async_disposable_stack_on_fulfilled_shared_fun(Isolate::factory(isolate))
-                                ),
+                                DirectHandle::from_handle(Factory::async_disposable_stack_on_fulfilled_shared_fun(
+                                    Isolate::factory(isolate)
+                                )),
                                 async_disposable_stack_context
                             )
                         );
-                        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+                        DirectHandle::from_handle(JSFunctionBuilder::build(t))
                     };
                     let on_rejected: DirectHandle<JSFunction> = {
                         rt::local!(
                             t = JSFunctionBuilder::construct(
                                 isolate,
-                                DirectHandle::<SharedFunctionInfo>::from_handle(
-                                    Factory::async_disposable_stack_on_rejected_shared_fun(Isolate::factory(isolate))
-                                ),
+                                DirectHandle::from_handle(Factory::async_disposable_stack_on_rejected_shared_fun(
+                                    Isolate::factory(isolate)
+                                )),
                                 async_disposable_stack_context
                             )
                         );
-                        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+                        DirectHandle::from_handle(JSFunctionBuilder::build(t))
                     };
                     let mut args: [DirectHandle<Object>; 2] = [
                         DirectHandle::<Object>::from_direct_handle_js_function(on_fulfilled),
@@ -892,14 +832,9 @@ impl JSAsyncDisposableStack {
                     ];
                     if Execution::call_builtin(
                         isolate,
-                        DirectHandle::<JSFunction>::from_handle(Isolate::perform_promise_then(isolate)),
-                        DirectHandle::<Object>::from_direct_handle_js_promise(cast::<
-                            DirectHandle<Object>,
-                            DirectHandle<JSPromise>,
-                            JSPromise,
-                            Object,
-                        >(result_handle)),
-                        vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector(),
+                        DirectHandle::from_handle(Isolate::perform_promise_then(isolate)),
+                        DirectHandle::from_direct_handle_js_promise(cast::<JSPromise, Object, _, _>(result_handle)),
+                        vector_of_array_ref(&raw mut args).to_vector(),
                     )
                     .base
                     .is_null()
@@ -912,9 +847,10 @@ impl JSAsyncDisposableStack {
                     // »).
                     if JSPromise::resolve(
                         outer_promise,
-                        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        )),
+                        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                            isolate,
+                        )
+                            as *mut FactoryBase<Factory>)),
                     )
                     .base
                     .is_null()
@@ -931,14 +867,12 @@ impl JSAsyncDisposableStack {
                 }
                 Isolate::clear_internal_exception(isolate);
                 Isolate::clear_pending_message(isolate);
-                if JSPromise::reject(outer_promise, exception, true).is_empty() {
-                    return nothing_bool();
-                }
+                maybe_return!(JSPromise::reject(outer_promise, exception, true), nothing_bool());
             }
             if done {
                 break;
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 }

@@ -14,4 +14,4 @@ use crate::lib::bit::countl_zero;
 pub unsafe fn __countl_zero(__t: u128) -> i32 { __t.leading_zeros() as i32 }
 
 #[inline]
-pub unsafe fn countl_one(__t: u8) -> i32 { countl_zero::<u8>(!__t) }
+pub unsafe fn countl_one(__t: u8) -> i32 { countl_zero(!__t) }

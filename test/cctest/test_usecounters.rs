@@ -4,16 +4,16 @@
 //
 // From test/cctest/test-usecounters.cc
 
-use crate::include::v8_context::ExtensionConfiguration;
+use std::ptr;
 use crate::include::v8_isolate::{Isolate, UseCounterFeature};
 use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::src::base::logging::{check_eq, check_gt, check_lt, check_ne};
+use crate::src::base::logging::{check_eq, check_gt, check_lt, check_ne_2};
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::test_::cctest::cctest::{CcTest, LocalContext, compile_run_str};
 
-pub static GLOBAL_USE_COUNTS: rt::Global<*mut i32> = rt::Global::new(std::ptr::null_mut::<i32>());
+pub static GLOBAL_USE_COUNTS: rt::Global<*mut i32> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn mock_use_counter_callback(isolate: *mut Isolate, feature: UseCounterFeature) {
     let p = (*GLOBAL_USE_COUNTS.p()).offset(feature as isize);
@@ -27,13 +27,7 @@ pub unsafe fn mock_use_counter_callback_plain(p0: *mut Isolate, p1: u32) {
 pub unsafe fn test_assigment_expression_lhsis_call() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -85,7 +79,7 @@ pub unsafe fn test_assigment_expression_lhsis_call() {
     );
     // AssignmentExpressions whose LHS is a call increment the sloppy counter.
     compile_run_str(c"function f(){ a() = 0; }".as_ptr());
-    check_ne!(
+    check_ne_2!(
         0,
         use_counts[UseCounterFeature::AssigmentExpressionLHSIsCallInSloppy as usize],
         c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]"
@@ -98,7 +92,7 @@ pub unsafe fn test_assigment_expression_lhsis_call() {
     use_counts[UseCounterFeature::AssigmentExpressionLHSIsCallInSloppy as usize] = 0;
     // UpdateExpressions whose LHS is a call increment the sloppy counter.
     compile_run_str(c"function f(){ ++a(); }".as_ptr());
-    check_ne!(
+    check_ne_2!(
         0,
         use_counts[UseCounterFeature::AssigmentExpressionLHSIsCallInSloppy as usize],
         c"0 != use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInSloppy]"
@@ -109,7 +103,7 @@ pub unsafe fn test_assigment_expression_lhsis_call() {
         c"0 == use_counts[v8::Isolate::kAssigmentExpressionLHSIsCallInStrict]"
     );
     use_counts[UseCounterFeature::AssigmentExpressionLHSIsCallInSloppy as usize] = 0;
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_ASSIGMENT_EXPRESSION_LHSIS_CALL: rt::Global<CcTest> = rt::Global::zeroed();
@@ -122,7 +116,7 @@ pub unsafe fn start_register_test_assigment_expression_lhsis_call() {
         c"AssigmentExpressionLHSIsCall".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ASSIGMENT_EXPRESSION_LHSIS_CALL.p());
@@ -131,13 +125,7 @@ pub unsafe fn start_register_test_assigment_expression_lhsis_call() {
 pub unsafe fn test_regexp_match_is_trueish_on_non_js_regexp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -164,7 +152,7 @@ pub unsafe fn test_regexp_match_is_trueish_on_non_js_regexp() {
         use_counts[UseCounterFeature::RegExpMatchIsFalseishOnJSRegExp as usize],
         c"0 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_REGEXP_MATCH_IS_TRUEISH_ON_NON_JS_REGEXP: rt::Global<CcTest> = rt::Global::zeroed();
@@ -177,7 +165,7 @@ pub unsafe fn start_register_test_regexp_match_is_trueish_on_non_js_regexp() {
         c"RegExpMatchIsTrueishOnNonJSRegExp".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_IS_TRUEISH_ON_NON_JS_REGEXP.p());
@@ -186,13 +174,7 @@ pub unsafe fn start_register_test_regexp_match_is_trueish_on_non_js_regexp() {
 pub unsafe fn test_regexp_match_is_falseish_on_js_regexp() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -219,7 +201,7 @@ pub unsafe fn test_regexp_match_is_falseish_on_js_regexp() {
         use_counts[UseCounterFeature::RegExpMatchIsFalseishOnJSRegExp as usize],
         c"1 == use_counts[v8::Isolate::kRegExpMatchIsFalseishOnJSRegExp]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_REGEXP_MATCH_IS_FALSEISH_ON_JS_REGEXP: rt::Global<CcTest> = rt::Global::zeroed();
@@ -232,7 +214,7 @@ pub unsafe fn start_register_test_regexp_match_is_falseish_on_js_regexp() {
         c"RegExpMatchIsFalseishOnJSRegExp".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_IS_FALSEISH_ON_JS_REGEXP.p());
@@ -241,13 +223,7 @@ pub unsafe fn start_register_test_regexp_match_is_falseish_on_js_regexp() {
 pub unsafe fn test_object_prototype_has_elements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -270,7 +246,7 @@ pub unsafe fn test_object_prototype_has_elements() {
         use_counts[UseCounterFeature::ObjectPrototypeHasElements as usize],
         c"1 == use_counts[v8::Isolate::kObjectPrototypeHasElements]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_OBJECT_PROTOTYPE_HAS_ELEMENTS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -283,7 +259,7 @@ pub unsafe fn start_register_test_object_prototype_has_elements() {
         c"ObjectPrototypeHasElements".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_OBJECT_PROTOTYPE_HAS_ELEMENTS.p());
@@ -292,13 +268,7 @@ pub unsafe fn start_register_test_object_prototype_has_elements() {
 pub unsafe fn test_holey_array_readthrough() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -349,7 +319,7 @@ pub unsafe fn test_holey_array_readthrough() {
         use_counts[UseCounterFeature::HoleyArrayReadthrough as usize],
         c"0 == use_counts[v8::Isolate::kHoleyArrayReadthrough]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_HOLEY_ARRAY_READTHROUGH: rt::Global<CcTest> = rt::Global::zeroed();
@@ -362,7 +332,7 @@ pub unsafe fn start_register_test_holey_array_readthrough() {
         c"HoleyArrayReadthrough".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_HOLEY_ARRAY_READTHROUGH.p());
@@ -371,13 +341,7 @@ pub unsafe fn start_register_test_holey_array_readthrough() {
 pub unsafe fn test_array_prototype_has_elements() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -400,7 +364,7 @@ pub unsafe fn test_array_prototype_has_elements() {
         use_counts[UseCounterFeature::ArrayPrototypeHasElements as usize],
         c"1 == use_counts[v8::Isolate::kArrayPrototypeHasElements]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_ARRAY_PROTOTYPE_HAS_ELEMENTS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -413,7 +377,7 @@ pub unsafe fn start_register_test_array_prototype_has_elements() {
         c"ArrayPrototypeHasElements".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ARRAY_PROTOTYPE_HAS_ELEMENTS.p());
@@ -422,13 +386,7 @@ pub unsafe fn start_register_test_array_prototype_has_elements() {
 pub unsafe fn test_regexp_match_all_use_counters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -507,7 +465,7 @@ pub unsafe fn test_regexp_match_all_use_counters() {
         use_counts[UseCounterFeature::RegExpMatcherFlagsMismatch as usize],
         c"3 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_REGEXP_MATCH_ALL_USE_COUNTERS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -520,7 +478,7 @@ pub unsafe fn start_register_test_regexp_match_all_use_counters() {
         c"RegExpMatchAllUseCounters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_REGEXP_MATCH_ALL_USE_COUNTERS.p());
@@ -529,13 +487,7 @@ pub unsafe fn start_register_test_regexp_match_all_use_counters() {
 pub unsafe fn test_regexp_split_use_counters() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -588,7 +540,7 @@ pub unsafe fn test_regexp_split_use_counters() {
         use_counts[UseCounterFeature::RegExpMatcherFlagsMismatch as usize],
         c"2 == use_counts[v8::Isolate::kRegExpMatcherFlagsMismatch]"
     );
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_REGEXP_SPLIT_USE_COUNTERS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -601,7 +553,7 @@ pub unsafe fn start_register_test_regexp_split_use_counters() {
         c"RegExpSplitUseCounters".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_REGEXP_SPLIT_USE_COUNTERS.p());
@@ -610,13 +562,7 @@ pub unsafe fn start_register_test_regexp_split_use_counters() {
 pub unsafe fn test_bigint() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -641,7 +587,7 @@ pub unsafe fn test_bigint() {
     compile_run_str(c"new BigUint64Array(1);".as_ptr());
     check_eq!(1, use_counts[UseCounterFeature::BigInt as usize], c"1 == use_counts[v8::Isolate::kBigInt]");
     use_counts[UseCounterFeature::BigInt as usize] = 0;
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_BIGINT: rt::Global<CcTest> = rt::Global::zeroed();
@@ -654,7 +600,7 @@ pub unsafe fn start_register_test_bigint() {
         c"BigInt".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BIGINT.p());
@@ -663,13 +609,7 @@ pub unsafe fn start_register_test_bigint() {
 pub unsafe fn test_extending_non_extensible_with_private() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let mut use_counts: [i32; UseCounterFeature::UseCounterFeatureCount as usize] =
         [0; UseCounterFeature::UseCounterFeatureCount as usize];
     *GLOBAL_USE_COUNTS.p() = &raw mut use_counts as *mut i32;
@@ -851,7 +791,7 @@ pub unsafe fn test_extending_non_extensible_with_private() {
         c"use_counts[v8::Isolate::kExtendingNonExtensibleWithPrivateProxyTrap] > 0"
     );
     use_counts[UseCounterFeature::ExtendingNonExtensibleWithPrivateProxyTrap as usize] = 0;
-    *GLOBAL_USE_COUNTS.p() = std::ptr::null_mut::<i32>();
+    *GLOBAL_USE_COUNTS.p() = ptr::null_mut();
 }
 
 pub static REGISTER_TEST_EXTENDING_NON_EXTENSIBLE_WITH_PRIVATE: rt::Global<CcTest> = rt::Global::zeroed();
@@ -864,7 +804,7 @@ pub unsafe fn start_register_test_extending_non_extensible_with_private() {
         c"ExtendingNonExtensibleWithPrivate".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTENDING_NON_EXTENSIBLE_WITH_PRIVATE.p());

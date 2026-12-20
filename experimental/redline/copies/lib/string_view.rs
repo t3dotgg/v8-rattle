@@ -30,7 +30,7 @@ impl string_view {
     #[inline]
     pub unsafe fn find_first_not_of(self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:638: libc++ Hardening assertion __s != nullptr failed: string_view::find_first_not_of(): received nullptr\n".as_ptr()));
-        __str_find_first_not_of::<i8, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
+        __str_find_first_not_of::<_, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
     }
 }
 

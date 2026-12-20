@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/heap-utils.h
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
 use crate::include::v8_local_handle::{HandleScope, Local};
@@ -120,9 +121,7 @@ impl TestWithHeapInternals {
 
     #[inline]
     pub unsafe fn invoke_atomic_major_gc(this: *mut Self) {
-        invoke_atomic_major_gc(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        invoke_atomic_major_gc(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -131,9 +130,7 @@ impl TestWithHeapInternals {
 
     #[inline]
     pub unsafe fn invoke_atomic_minor_gc(this: *mut Self) {
-        invoke_atomic_minor_gc(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        invoke_atomic_minor_gc(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -142,9 +139,7 @@ impl TestWithHeapInternals {
 
     #[inline]
     pub unsafe fn invoke_memory_reducing_major_gcs(this: *mut Self) {
-        invoke_memory_reducing_major_gcs(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        invoke_memory_reducing_major_gcs(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -197,7 +192,7 @@ impl TestWithHeapInternals {
         // If you see this check failing, disable the flag at the start of your
         // test: v8_flags.stress_concurrent_allocation.Set(false); Background
         // thread allocating concurrently interferes with this function.
-        check!(!V8_FLAGS.stress_concurrent_allocation.to_bool(), c"!v8_flags.stress_concurrent_allocation");
+        check!(!V8_FLAGS.stress_concurrent_allocation.to_value(), c"!v8_flags.stress_concurrent_allocation");
         Self::invoke_major_gc(this);
         Self::invoke_major_gc(this);
         Heap::ensure_sweeping_completed(
@@ -386,7 +381,7 @@ pub static WITH_HEAP_INTERNALS_TEST_JS_SHARED_MEMORY_WITH_ISOLATE_VTABLE: rt::Co
     rt::VTable<WithHeapInternalsVtable<TestJSSharedMemoryWithIsolate>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtable::<TestJSSharedMemoryWithIsolate> {
         destroy: WithHeapInternals::<TestJSSharedMemoryWithIsolate>::destroy,
         delete: |p0| unsafe {
@@ -404,7 +399,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPAC
     rt::VTable<WithHeapInternalsVtableWithCppHeapWithCustomSpace>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtableWithCppHeapWithCustomSpace {
         destroy: WithHeapInternalsWithCppHeapWithCustomSpace::destroy,
         delete: |p0| unsafe {
@@ -422,7 +417,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE: rt::Cons
     rt::VTable<TestWithHeapInternalsVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithHeapInternalsVtable {
         destroy: TestWithHeapInternals::destroy,
         delete: |p0| unsafe {
@@ -440,7 +435,7 @@ pub static WITH_HEAP_INTERNALS_TEST_VTABLE: rt::Const<(
     rt::VTable<WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>> {
         destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>::destroy,
         delete: |p0| unsafe {
@@ -458,7 +453,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE:
     rt::VTable<WithHeapInternalsVtable<WithInternalIsolateMixinWithStressCompaction>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtable::<WithInternalIsolateMixinWithStressCompaction> {
         destroy: WithHeapInternals::<WithInternalIsolateMixinWithStressCompaction>::destroy,
         delete: |p0| unsafe {
@@ -476,7 +471,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATF
     rt::VTable<WithHeapInternalsVtable<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtable::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin> {
         destroy: WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::destroy,
         delete: |p0| unsafe {
@@ -494,7 +489,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_
     rt::Const<(rt::VTable<WithHeapInternalsVtableWithCppHeapWithAllocationBeforeConfigureHeap>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithHeapInternalsVtableWithCppHeapWithAllocationBeforeConfigureHeap {
             destroy: WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap::destroy,
             delete: |p0| unsafe {
@@ -512,7 +507,7 @@ pub static WITH_HEAP_INTERNALS_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPAC
     rt::VTable<WithHeapInternalsVtableWithCppHeapWithCustomSpace_2>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithHeapInternalsVtableWithCppHeapWithCustomSpace_2 {
         destroy: WithHeapInternalsWithCppHeapWithCustomSpace_2::destroy,
         delete: |p0| unsafe {
@@ -599,7 +594,7 @@ pub static WITH_CPP_HEAP_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE: 
     rt::VTable<WithCppHeapVtable<TestWithPlatform>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithCppHeapVtable::<TestWithPlatform> {
         destroy: WithCppHeap::<TestWithPlatform>::destroy,
         delete: |p0| unsafe {
@@ -617,7 +612,7 @@ pub static WITH_CPP_HEAP_TEST_VTABLE: rt::Const<(
     rt::VTable<WithCppHeapVtable<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithCppHeapVtable::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>> {
         destroy: WithCppHeap::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>::destroy,
         delete: |p0| unsafe {
@@ -635,7 +630,7 @@ pub static WITH_CPP_HEAP_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE: rt::C
     rt::VTable<WithCppHeapVtable<WithStressCompaction>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithCppHeapVtable::<WithStressCompaction> {
         destroy: WithCppHeap::<WithStressCompaction>::destroy,
         delete: |p0| unsafe {
@@ -653,7 +648,7 @@ pub static WITH_CPP_HEAP_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MI
     rt::VTable<WithCppHeapVtable<WithMemoryReducerMockPlatformMixin>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithCppHeapVtable::<WithMemoryReducerMockPlatformMixin> {
         destroy: WithCppHeap::<WithMemoryReducerMockPlatformMixin>::destroy,
         delete: |p0| unsafe {
@@ -668,10 +663,10 @@ pub static WITH_CPP_HEAP_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MI
 },));
 
 pub unsafe fn in_young_generation(isolate: *mut v8_isolate::Isolate, global: *const Global<Object>) -> bool {
-    check!(!FlagValues::SINGLE_GENERATION.to_bool(), c"!v8_flags.single_generation");
+    check!(!FlagValues::SINGLE_GENERATION.to_value(), c"!v8_flags.single_generation");
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = PersistentBase::<Object>::get(global as *const PersistentBase<Object>, isolate);
+    let tmp = PersistentBase::get(global as *const PersistentBase<Object>, isolate);
     HeapLayout::in_young_generation_heap_object(
-        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const tmp)).deref().base,
+        Utils::open_direct_handle_object(Local::deref(&raw const tmp)).deref().base,
     )
 }

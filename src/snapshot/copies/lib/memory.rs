@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
+use std::ptr;
 use crate::lib::list::{__list_node, __list_node_base};
 use crate::lib::memory::{
     AllocationGuardRootIndex, UniquePtrU32ValueType, allocator, allocator_traits, construct_at, default_delete,
@@ -100,7 +101,7 @@ pub unsafe fn __construct_at_root_index(
     __args: *mut __list_node_base<RootIndex>,
     __args_2: *mut __list_node_base<RootIndex>,
 ) -> *mut __list_node<RootIndex> {
-    construct_at::<__list_node<RootIndex>>(__location, __list_node::<RootIndex>::new_root_index(__args, __args_2))
+    construct_at(__location, __list_node::<RootIndex>::new_root_index(__args, __args_2))
 }
 
 #[inline]
@@ -117,7 +118,7 @@ pub unsafe fn __construct_at_string_pair(
     __location: *mut pair<string, i32>,
     __args: *mut pair<*const i8, i32>,
 ) -> *mut pair<string, i32> {
-    construct_at::<pair<string, i32>>(__location, pair::<string, i32>::from_pair(__args))
+    construct_at(__location, pair::<string, i32>::from_pair(__args))
 }
 
 #[inline]
@@ -139,9 +140,7 @@ pub unsafe fn __destroy_at(__loc: *mut PairU32ConstRootIndex) { PairU32ConstRoot
 
 impl UniquePtrU32ValueType {
     #[inline]
-    pub unsafe fn destroy_root_index(this: *mut Self) {
-        Self::reset_u32(this, std::ptr::null_mut::<__tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>>());
-    }
+    pub unsafe fn destroy_root_index(this: *mut Self) { Self::reset_u32(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_u32(this: *mut Self, __p: *mut __tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>) {
@@ -166,9 +165,7 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -177,11 +174,7 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterBase, default_delete<P
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -190,11 +183,7 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delet
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>::destroy::<
-            (),
-            (),
-            (),
-        >(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -203,9 +192,7 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -214,9 +201,7 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -225,8 +210,6 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>,
     ) {
-        unique_ptr::<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }

@@ -4,18 +4,20 @@
 //
 // From src/sandbox/compactible-external-entity-table-inl.h, src/sandbox/compactible-external-entity-table.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::MB;
 use crate::lib::algorithm::find_usize;
 use crate::lib::atomic::{
-    AtomicBaseTrue, CxxAtomicBaseImplFreelistHead, CxxAtomicCompareExchangeStrong, MEMORY_ORDER_RELAXED, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBaseTrue, AtomicCasWithClearPaddingFreelistHead, CxxAtomicBaseImplFreelistHead, MEMORY_ORDER_RELAXED,
+    __atomic_base, atomic,
 };
 use crate::lib::functional::less;
 use crate::lib::iterator::{eq_wrap_iter_wrap_iter, prev_with_n};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::set::set;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{__tree, __tree_const_iterator, __tree_node_2};
+use crate::lib::tree::{__tree, __tree_const_iterator, __tree_iterator, __tree_node_2, __tree_node_destructor};
+use crate::lib::utility::{TryKeyExtractionImpl, __priority_tag_1, pair};
 use crate::lib::vector::vector;
 use crate::src::base::logging::check;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
@@ -27,7 +29,7 @@ use crate::src::sandbox::cppheap_pointer_table::{
     ExternalEntityTableCompactionTraitsCppHeapPointerTableEntry,
 };
 use crate::src::sandbox::external_entity_table::{
-    ExternalEntityTable, ExternalEntityTableSpace, GetNextFreelistEntryIndex, InitializeFreeList, Insert,
+    ExternalEntityTable, ExternalEntityTableSpace, GetNextFreelistEntryIndex, InitializeFreeList,
 };
 use crate::src::sandbox::external_pointer_table::{
     ExternalEntityTableCompactionTraitsExternalPointerTableEntry, ExternalPointerTableEntry,
@@ -121,7 +123,7 @@ pub enum ExternalEntityTableCompactionOutcome {
 #[derive(Clone, Copy)]
 pub struct CompactibleExternalEntityTable<Entry> {
     pub base: ExternalEntityTable<Entry, 536870912>,
-    pub _of: std::marker::PhantomData<Entry>,
+    pub _of: PhantomData<Entry>,
 }
 
 #[repr(C)]
@@ -184,31 +186,30 @@ pub struct CompactibleExternalEntityTableSpace<Entry> {
     pub invalidated_fields: vector<usize, allocator<usize>>,
     /// Mutex guarding access to the invalidated_fields set.
     pub invalidated_fields_mutex: Mutex,
-    pub _of: std::marker::PhantomData<Entry>,
+    pub _of: PhantomData<Entry>,
 }
 
 impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        ExternalEntityTableSpace::<Entry, 536870912>::construct(
-            this as *mut ExternalEntityTableSpace<Entry, 536870912>,
-        );
-        (*this).start_of_evacuation_area = atomic::<u32, AtomicBaseTrue<u32>>::from_d(NOT_COMPACTING_MARKER);
-        (*this).invalidated_fields = vector::<usize, allocator<usize>>::new();
+        ExternalEntityTableSpace::construct(this as *mut ExternalEntityTableSpace<Entry, 536870912>);
+        (*this).start_of_evacuation_area = atomic::from_value(NOT_COMPACTING_MARKER);
+        (*this).invalidated_fields = vector::new();
         Mutex::construct(&raw mut (*this).invalidated_fields_mutex);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Mutex::destroy(&raw mut (*this).invalidated_fields_mutex);
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).invalidated_fields);
-        ExternalEntityTableSpace::<Entry, 536870912>::destroy(this as *mut ExternalEntityTableSpace<Entry, 536870912>);
+        vector::destroy(&raw mut (*this).invalidated_fields);
+        ExternalEntityTableSpace::destroy(this as *mut ExternalEntityTableSpace<Entry, 536870912>);
     }
 
     /// Routines for compaction. See the comment about table compaction above.
     #[inline]
     pub unsafe fn start_compacting(this: *mut Self, start_of_evacuation_area: u32) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        // DCHECK_EQ(invalidated_fields.size(), 0);
+        __atomic_base::store(
             &raw mut (*this).start_of_evacuation_area.base.base,
             start_of_evacuation_area,
             MEMORY_ORDER_RELAXED,
@@ -217,7 +218,7 @@ impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
 
     #[inline]
     pub unsafe fn stop_compacting(this: *mut Self) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).start_of_evacuation_area.base.base,
             NOT_COMPACTING_MARKER,
             MEMORY_ORDER_RELAXED,
@@ -228,7 +229,8 @@ impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
     pub unsafe fn abort_compacting(this: *mut Self, start_of_evacuation_area: u32) {
         synchronization_point!(string_view::of(c"AbortCompacting"));
         let compaction_aborted_marker = start_of_evacuation_area | COMPACTION_ABORTED_MARKER;
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        // DCHECK_NE(compaction_aborted_marker, NOT_COMPACTING_MARKER);
+        __atomic_base::store(
             &raw mut (*this).start_of_evacuation_area.base.base,
             compaction_aborted_marker,
             MEMORY_ORDER_RELAXED,
@@ -237,37 +239,30 @@ impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
 
     #[inline]
     pub unsafe fn is_compacting(this: *const Self) -> bool {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).start_of_evacuation_area.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) != NOT_COMPACTING_MARKER
+        __atomic_base::load(&raw const (*this).start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED)
+            != NOT_COMPACTING_MARKER
     }
 
     #[inline]
     pub unsafe fn compacting_was_aborted(this: *const Self) -> bool {
-        let value = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).start_of_evacuation_area.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let value = __atomic_base::load(&raw const (*this).start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED);
         (value & COMPACTION_ABORTED_MARKER) == COMPACTION_ABORTED_MARKER
     }
 
     #[inline]
     pub unsafe fn field_was_invalidated(this: *const Self, field_address: usize) -> bool {
-        !eq_wrap_iter_wrap_iter::<usize>(
-            find_usize::<*const usize>(
-                vector::<usize, allocator<usize>>::begin(&raw const (*this).invalidated_fields),
-                vector::<usize, allocator<usize>>::end(&raw const (*this).invalidated_fields),
+        !eq_wrap_iter_wrap_iter(
+            find_usize(
+                vector::begin(&raw const (*this).invalidated_fields),
+                vector::end(&raw const (*this).invalidated_fields),
                 field_address,
             ),
-            vector::<usize, allocator<usize>>::end(&raw const (*this).invalidated_fields),
+            vector::end(&raw const (*this).invalidated_fields),
         )
     }
 
     #[inline]
-    pub unsafe fn clear_invalidated_fields(this: *mut Self) {
-        vector::<usize, allocator<usize>>::clear(&raw mut (*this).invalidated_fields);
-    }
+    pub unsafe fn clear_invalidated_fields(this: *mut Self) { vector::clear(&raw mut (*this).invalidated_fields); }
 
     #[inline]
     pub unsafe fn add_invalidated_field(this: *mut Self, field_address: usize) {
@@ -291,12 +286,10 @@ impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
         // table compaction is necessary. That's fine however since in the worst
         // case, compaction will simply be aborted right away if the freelist became
         // too small.
-        let num_free_entries = ExternalEntityTableSpace::<Entry, 536870912>::freelist_length(
-            this as *const ExternalEntityTableSpace<Entry, 536870912>,
-        );
-        let num_total_entries = ExternalEntityTableSpace::<Entry, 536870912>::capacity::<N>(
-            this as *mut ExternalEntityTableSpace<Entry, 536870912>,
-        );
+        let num_free_entries =
+            ExternalEntityTableSpace::freelist_length(this as *const ExternalEntityTableSpace<Entry, 536870912>);
+        let num_total_entries =
+            ExternalEntityTableSpace::capacity::<N>(this as *mut ExternalEntityTableSpace<Entry, 536870912>);
         // Current (somewhat arbitrary) heuristic: need compacting if the space is
         // more than 1MB in size, is at least 10% empty, and if at least one segment
         // can be freed after successful compaction.
@@ -307,37 +300,17 @@ impl<Entry: Copy> CompactibleExternalEntityTableSpace<Entry> {
         // However, if --stress-compaction is enabled, we compact whenever possible:
         // whenever we have at least two segments, one to evacuate entries into and
         // the other to evacuate entries from.
-        if V8_FLAGS.stress_compaction.to_bool() {
-            should_compact = ExternalEntityTableSpace::<Entry, 536870912>::num_segments(
-                this as *mut ExternalEntityTableSpace<Entry, 536870912>,
-            ) > 1;
+        if V8_FLAGS.stress_compaction.to_value() {
+            should_compact =
+                ExternalEntityTableSpace::num_segments(this as *mut ExternalEntityTableSpace<Entry, 536870912>) > 1;
             num_segments_to_evacuate = num_segments_to_evacuate.max(1);
         }
         if should_compact {
             // If we're compacting, attempt to free up the last N segments so that they
             // can be decommitted afterwards.
-            let first_segment_to_evacuate =
-                *__tree_const_iterator::<
-                    SegmentedTableSegment<Entry, 536870912>,
-                    *mut __tree_node_2<SegmentedTableSegment<Entry, 536870912>>,
-                >::deref::<SegmentedTableSegment<Entry, 536870912>>(&prev_with_n::<
-                    __tree_const_iterator<
-                        SegmentedTableSegment<Entry, 536870912>,
-                        *mut __tree_node_2<SegmentedTableSegment<Entry, 536870912>>,
-                    >,
-                >(
-                    set::<
-                        SegmentedTableSegment<Entry, 536870912>,
-                        less<SegmentedTableSegment<Entry, 536870912>>,
-                        allocator<SegmentedTableSegment<Entry, 536870912>>,
-                        __tree<
-                            SegmentedTableSegment<Entry, 536870912>,
-                            less<SegmentedTableSegment<Entry, 536870912>>,
-                            allocator<SegmentedTableSegment<Entry, 536870912>>,
-                        >,
-                    >::end_mut_2(&raw mut (*this).segments),
-                    num_segments_to_evacuate as isize,
-                ));
+            let first_segment_to_evacuate = *__tree_const_iterator::deref::<SegmentedTableSegment<Entry, 536870912>>(
+                &prev_with_n(set::end_mut_2(&raw mut (*this).segments), num_segments_to_evacuate as isize),
+            );
             let start_of_evacuation_area = first_segment_to_evacuate.first_entry::<K>();
             Self::start_compacting(this, start_of_evacuation_area);
         }
@@ -360,9 +333,7 @@ pub const COMPACTION_ABORTED_MARKER: u32 = 0xf0000000;
 
 impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: ExternalEntityTable::<Entry, 536870912>::new(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { base: ExternalEntityTable::new(), _of: PhantomData } }
 
     // Include the non-inl header before the rest of the headers.
 
@@ -375,20 +346,28 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
         space: *mut CompactibleExternalEntityTableSpace<Entry>,
     ) -> u32
     where
+        unique_ptr_2<
+            __tree_node_2<SegmentedTableSegment<Entry, 536870912>>,
+            __tree_node_destructor<allocator<__tree_node_2<SegmentedTableSegment<Entry, 536870912>>>>,
+        >: rt::Destroy,
         SegmentedTable<Entry, 536870912>: InitializeFreeList<Entry, 536870912>,
-        set<
-            SegmentedTableSegment<Entry, 536870912>,
-            less<SegmentedTableSegment<Entry, 536870912>>,
-            allocator<SegmentedTableSegment<Entry, 536870912>>,
-            __tree<
+        __priority_tag_1: TryKeyExtractionImpl<
                 SegmentedTableSegment<Entry, 536870912>,
-                less<SegmentedTableSegment<Entry, 536870912>>,
-                allocator<SegmentedTableSegment<Entry, 536870912>>,
+                *const SegmentedTableSegment<Entry, 536870912>,
+                SegmentedTableSegment<Entry, 536870912>,
+                __tree_node_2<SegmentedTableSegment<Entry, 536870912>>,
+                SegmentedTableSegment<Entry, 536870912>,
+                pair<
+                    __tree_iterator<
+                        SegmentedTableSegment<Entry, 536870912>,
+                        *mut __tree_node_2<SegmentedTableSegment<Entry, 536870912>>,
+                    >,
+                    bool,
+                >,
+                *const SegmentedTableSegment<Entry, 536870912>,
             >,
-        >: Insert<Entry, 536870912>,
         Entry: GetNextFreelistEntryIndex,
-        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, 536870912>>:
-            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, 536870912>>,
+        *mut FreelistHead<Entry, 536870912>: AtomicCasWithClearPaddingFreelistHead<Entry, 536870912>,
     {
         let index = ExternalEntityTable::<Entry, 536870912>::allocate_entry::<N, M>(
             this as *mut ExternalEntityTable<Entry, 536870912>,
@@ -406,12 +385,10 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
         // make sure that we abort compaction if we extend the space with a new
         // segment and allocate at least one entry in it (if that segment is located
         // after the threshold, otherwise it is unproblematic).
-        let start_of_evacuation_area = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*space).start_of_evacuation_area.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let start_of_evacuation_area =
+            __atomic_base::load(&raw const (*space).start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED);
         if index >= start_of_evacuation_area {
-            CompactibleExternalEntityTableSpace::<Entry>::abort_compacting(space, start_of_evacuation_area);
+            CompactibleExternalEntityTableSpace::abort_compacting(space, start_of_evacuation_area);
         }
         index
     }
@@ -424,26 +401,26 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
         handle_location: usize,
     ) where
         Entry: GetNextFreelistEntryIndex + MakeEvacuationEntry,
-        *mut CxxAtomicBaseImplFreelistHead<FreelistHead<Entry, 536870912>>:
-            CxxAtomicCompareExchangeStrong<FreelistHead<Entry, 536870912>>,
+        *mut FreelistHead<Entry, 536870912>: AtomicCasWithClearPaddingFreelistHead<Entry, 536870912>,
     {
         // Check if the entry should be evacuated for table compaction.
         // The current value of the start of the evacuation area is cached in a local
         // variable here as it otherwise may be changed by another marking thread
         // while this method runs, causing non-optimal behaviour (for example, the
         // allocation of an evacuation entry _after_ the entry that is evacuated).
-        let start_of_evacuation_area = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*space).start_of_evacuation_area.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let start_of_evacuation_area =
+            __atomic_base::load(&raw const (*space).start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED);
         if index >= start_of_evacuation_area {
             synchronization_point_test_only!(string_view::of(c"MaybeCreateEvacuationEntry_InEvacuationArea"));
+            // DCHECK(space->is_compacting());
             let new_index = ExternalEntityTable::<Entry, 536870912>::allocate_entry_below(
                 this as *mut ExternalEntityTable<Entry, 536870912>,
                 space as *mut ExternalEntityTableSpace<Entry, 536870912>,
                 start_of_evacuation_area,
             );
             if new_index != 0 {
+                // DCHECK_LT(new_index, start_of_evacuation_area);
+                // DCHECK(space->Contains(new_index));
                 synchronization_point_test_only!(string_view::of(c"MaybeCreateEvacuationEntry_Allocated"));
                 // Even though the new entry will only be accessed during sweeping, this
                 // still needs to be an atomic write as another thread may attempt (and
@@ -451,10 +428,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
                 // this memory location. Without an atomic store here, TSan would then
                 // complain about a data race.
                 <Entry as MakeEvacuationEntry>::make_evacuation_entry(
-                    SegmentedTable::<Entry, 536870912>::at_mut(
-                        this as *mut SegmentedTable<Entry, 536870912>,
-                        new_index,
-                    ),
+                    SegmentedTable::at_mut(this as *mut SegmentedTable<Entry, 536870912>, new_index),
                     handle_location,
                 );
             } else {
@@ -466,7 +440,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
                 // abort compaction here. Entries that have already been visited will
                 // still be compacted during Sweep, but there is no guarantee that any
                 // blocks at the end of the table will now be completely free.
-                CompactibleExternalEntityTableSpace::<Entry>::abort_compacting(space, start_of_evacuation_area);
+                CompactibleExternalEntityTableSpace::abort_compacting(space, start_of_evacuation_area);
             }
         }
     }
@@ -478,16 +452,16 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
         space: *mut CompactibleExternalEntityTableSpace<ExternalPointerTableEntry>,
         counter: *mut Histogram,
     ) -> CompactionResult {
+        // DCHECK(space->BelongsTo(this));
+        // DCHECK(!space->is_internal_read_only_space());
         // When compacting, we can compute the number of unused segments at the end of
         // the table and deallocate those after sweeping.
-        let mut start_of_evacuation_area = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*space).start_of_evacuation_area.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let mut start_of_evacuation_area =
+            __atomic_base::load(&raw const (*space).start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED);
         let mut evacuation_was_successful = false;
-        if CompactibleExternalEntityTableSpace::<ExternalPointerTableEntry>::is_compacting(space) {
+        if CompactibleExternalEntityTableSpace::is_compacting(space) {
             let mut outcome = ExternalEntityTableCompactionOutcome::Aborted;
-            if CompactibleExternalEntityTableSpace::<ExternalPointerTableEntry>::compacting_was_aborted(space) {
+            if CompactibleExternalEntityTableSpace::compacting_was_aborted(space) {
                 // Compaction was aborted during marking because the freelist grew to
                 // short. In this case, it is not guaranteed that any segments will now be
                 // completely free.  Extract the original start_of_evacuation_area value.
@@ -498,7 +472,8 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
                 evacuation_was_successful = true;
                 outcome = ExternalEntityTableCompactionOutcome::Success;
             }
-            CompactibleExternalEntityTableSpace::<ExternalPointerTableEntry>::stop_compacting(space);
+            // DCHECK(is_aligned(start_of_evacuation_area, ExternalEntityTable<Entry, size>::ENTRIES_PER_SEGMENT));
+            CompactibleExternalEntityTableSpace::stop_compacting(space);
             Histogram::add_sample(counter, outcome as i32);
         }
         CompactionResult { start_of_evacuation_area, success: evacuation_was_successful }
@@ -532,15 +507,12 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
             return false;
         }
         let new_handle = ExternalEntityTableCompactionTraitsExternalPointerTableEntry::index_to_handle(new_index);
-        let new_entry = SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
-            this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>,
-            new_index,
-        );
+        // DCHECK_GE(old_index, start_of_evacuation_area);
+        // DCHECK_LT(new_index, start_of_evacuation_area);
+        let new_entry =
+            SegmentedTable::at_mut(this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>, new_index);
         ExternalPointerTableEntry::evacuate(
-            SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
-                this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>,
-                old_index,
-            ),
+            SegmentedTable::at_mut(this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>, old_index),
             new_entry,
             EvacuateMarkMode::LeaveUnmarked,
         );
@@ -566,10 +538,7 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
         let previous_freelist_length = *current_freelist_length;
         let add_to_freelist = move |entry_index: u32| {
             ExternalPointerTableEntry::make_freelist_entry(
-                SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(
-                    this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>,
-                    entry_index,
-                ),
+                SegmentedTable::at_mut(this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>, entry_index),
                 *current_freelist_head,
             );
             *current_freelist_head = entry_index;
@@ -581,25 +550,26 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
             >= segment.first_entry::<{ SegmentedTable::<ExternalPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>()
         {
             'next: {
-                let payload = ExternalPointerTableEntry::get_raw_payload(SegmentedTable::<
-                    ExternalPointerTableEntry,
-                    536870912,
-                >::at_mut(
+                let payload = ExternalPointerTableEntry::get_raw_payload(SegmentedTable::at_mut(
                     this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>,
                     i,
                 ));
                 if payload.contains_evacuation_entry::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::TAG_SHIFT }, { TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::EVACUATION_ENTRY_TAG }>() {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_EvacuationEntry"));
-                    let handle_location = payload.extract_evacuation_entry_handle_location() as *mut u32;
+    // DCHECK(!segment_will_be_evacuated);
+                    let handle_location = payload.extract_evacuation_entry_handle_location::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::EVACUATION_ENTRY_TAG }>() as *mut u32;
+    // DCHECK_NOT_NULL(handle_location);
                     // Bail out if field was invalidated. This can happen when objects change
                     // their underlying layout.
-                    if CompactibleExternalEntityTableSpace::<ExternalPointerTableEntry>::field_was_invalidated(space, handle_location as usize) {
+                    if CompactibleExternalEntityTableSpace::field_was_invalidated(space, handle_location as usize) {
                         add_to_freelist(i);
                         break 'next;
                     }
                     if !Self::try_resolve_evacuation_entry_during_sweeping(this, i, handle_location, start_of_evacuation_area) {
                         add_to_freelist(i);
                     }
+    // DCHECK(Base::at(i).get_raw_payload().contains_pointer());
+    // DCHECK(!Base::at(i).get_raw_payload().has_mark_bit_set());
                 } else if !payload.has_mark_bit_set::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::MARK_BIT }>() {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_FreeEntry"));
                     ExternalEntityTableCompactionTraitsExternalPointerTableEntry::free_entry(this, i);
@@ -607,9 +577,10 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
                 } else {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_ClearMarkBit"));
                     let mut new_payload = payload;
-                    TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::clear_mark_bit::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::MARK_BIT }>(&raw mut new_payload);
-                    ExternalPointerTableEntry::set_raw_payload(SegmentedTable::<ExternalPointerTableEntry, 536870912>::at_mut(this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>, i), new_payload);
+                    TaggedPayload::clear_mark_bit::<{ TaggedPayload::<ExternalPointerTablePayloadTaggingScheme>::MARK_BIT }>(&raw mut new_payload);
+                    ExternalPointerTableEntry::set_raw_payload(SegmentedTable::at_mut(this as *mut SegmentedTable<ExternalPointerTableEntry, 536870912>, i), new_payload);
                 }
+                // DCHECK(!Base::at(i).HasEvacuationEntry());
             }
             i = i.wrapping_sub(1);
         }
@@ -658,15 +629,12 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
             return false;
         }
         let new_handle = ExternalEntityTableCompactionTraitsCppHeapPointerTableEntry::index_to_handle(new_index);
-        let new_entry = SegmentedTable::<CppHeapPointerTableEntry, 536870912>::at_mut(
-            this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>,
-            new_index,
-        );
+        // DCHECK_GE(old_index, start_of_evacuation_area);
+        // DCHECK_LT(new_index, start_of_evacuation_area);
+        let new_entry =
+            SegmentedTable::at_mut(this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>, new_index);
         CppHeapPointerTableEntry::evacuate(
-            SegmentedTable::<CppHeapPointerTableEntry, 536870912>::at_mut(
-                this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>,
-                old_index,
-            ),
+            SegmentedTable::at_mut(this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>, old_index),
             new_entry,
             EvacuateMarkMode::LeaveUnmarked,
         );
@@ -689,10 +657,7 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
         let previous_freelist_length = *current_freelist_length;
         let add_to_freelist = move |entry_index: u32| {
             CppHeapPointerTableEntry::make_freelist_entry(
-                SegmentedTable::<CppHeapPointerTableEntry, 536870912>::at_mut(
-                    this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>,
-                    entry_index,
-                ),
+                SegmentedTable::at_mut(this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>, entry_index),
                 *current_freelist_head,
             );
             *current_freelist_head = entry_index;
@@ -704,34 +669,36 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
             >= segment.first_entry::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>()
         {
             'next: {
-                let payload = CppHeapPointerTableEntry::get_raw_payload(SegmentedTable::<
-                    CppHeapPointerTableEntry,
-                    536870912,
-                >::at_mut(
+                let payload = CppHeapPointerTableEntry::get_raw_payload(SegmentedTable::at_mut(
                     this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>,
                     i,
                 ));
                 if payload.contains_evacuation_entry::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::EVACUATION_ENTRY_TAG }>() {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_EvacuationEntry"));
-                    let handle_location = payload.extract_evacuation_entry_handle_location() as *mut u32;
+    // DCHECK(!segment_will_be_evacuated);
+                    let handle_location = payload.extract_evacuation_entry_handle_location::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::EVACUATION_ENTRY_TAG }>() as *mut u32;
+    // DCHECK_NOT_NULL(handle_location);
                     // Bail out if field was invalidated. This can happen when objects change
                     // their underlying layout.
-                    if CompactibleExternalEntityTableSpace::<CppHeapPointerTableEntry>::field_was_invalidated(space, handle_location as usize) {
+                    if CompactibleExternalEntityTableSpace::field_was_invalidated(space, handle_location as usize) {
                         add_to_freelist(i);
                         break 'next;
                     }
                     if !Self::try_resolve_evacuation_entry_during_sweeping(this, i, handle_location, start_of_evacuation_area) {
                         add_to_freelist(i);
                     }
+    // DCHECK(Base::at(i).get_raw_payload().contains_pointer());
+    // DCHECK(!Base::at(i).get_raw_payload().has_mark_bit_set());
                 } else if !payload.has_mark_bit_set::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>() {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_FreeEntry"));
                     add_to_freelist(i);
                 } else {
                     synchronization_point_test_only!(string_view::of(c"SweepAndCompactSegment_ClearMarkBit"));
                     let mut new_payload = payload;
-                    TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::clear_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>(&raw mut new_payload);
-                    CppHeapPointerTableEntry::set_raw_payload(SegmentedTable::<CppHeapPointerTableEntry, 536870912>::at_mut(this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>, i), new_payload);
+                    TaggedPayload::clear_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>(&raw mut new_payload);
+                    CppHeapPointerTableEntry::set_raw_payload(SegmentedTable::at_mut(this as *mut SegmentedTable<CppHeapPointerTableEntry, 536870912>, i), new_payload);
                 }
+                // DCHECK(!Base::at(i).HasEvacuationEntry());
             }
             i = i.wrapping_sub(1);
         }

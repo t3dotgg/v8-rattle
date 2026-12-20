@@ -42,6 +42,10 @@ impl DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCo
         {
             return V::new();
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>::reduce_input_graph_goto_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>, ig_index.base, gto))
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_goto_2(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
+            ig_index.base,
+            gto,
+        ))
     }
 }

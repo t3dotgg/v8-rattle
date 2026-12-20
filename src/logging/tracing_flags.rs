@@ -4,7 +4,7 @@
 //
 // From src/logging/tracing-flags.cc, src/logging/tracing-flags.h
 
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 
 // This struct contains a set of flags that can be modified from multiple
 // threads at runtime unlike the normal v8_flags.-like flags which are not
@@ -19,26 +19,17 @@ pub struct TracingFlags {
 impl TracingFlags {
     #[inline]
     pub unsafe fn is_gc_stats_enabled() -> bool {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*GC_STATS.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        ) != 0
+        __atomic_base::load(&raw const (*GC_STATS.p()).base.base, MEMORY_ORDER_RELAXED) != 0
     }
 
     #[inline]
     pub unsafe fn is_ic_stats_enabled() -> bool {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*IC_STATS.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        ) != 0
+        __atomic_base::load(&raw const (*IC_STATS.p()).base.base, MEMORY_ORDER_RELAXED) != 0
     }
 
     #[inline]
     pub unsafe fn is_zone_stats_enabled() -> bool {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*ZONE_STATS.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        ) != 0
+        __atomic_base::load(&raw const (*ZONE_STATS.p()).base.base, MEMORY_ORDER_RELAXED) != 0
     }
 }
 

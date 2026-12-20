@@ -29,8 +29,8 @@ impl ClampedNumeric {
     pub unsafe fn new(value: u32) -> Self {
         Self {
             value: saturated_cast::<
-                u32,
-                u32,
+                _,
+                _,
                 { SATURATE_FAST_OP_IS_SUPPORTED_2 },
                 SaturateFastOp<u32, u32>,
                 DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }>,
@@ -44,11 +44,11 @@ impl ClampedNumeric {
     pub unsafe fn math_op(lhs: i32, rhs: u32) -> Self { Self::new(ClampedMulOp::do_(lhs, rhs)) }
 
     #[inline]
-    pub unsafe fn to_i32(self) -> i32 {
+    pub unsafe fn to_value(self) -> i32 {
         // NOLINT(runtime/explicit)
         saturated_cast::<
-            u32,
-            i32,
+            _,
+            _,
             { SATURATE_FAST_OP_IS_SUPPORTED_2 },
             SaturateFastOp<i32, u32>,
             DstRangeRelationToSrcRangeImplSigned<i32, u32>,

@@ -4,9 +4,10 @@
 //
 // From src/execution/vm-state-inl.h, src/execution/vm-state.h
 
+use std::ptr;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_unwinder::StateTag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::logging::counters::Counters;
@@ -25,7 +26,7 @@ pub struct VMState<const TAG: u16> {
 
 impl<const TAG: u16> rt::Destroy for VMState<TAG> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VMState<TAG>) { VMState::<TAG>::destroy(this) }
+    unsafe fn destroy(this: *mut VMState<TAG>) { VMState::destroy(this) }
 }
 
 #[repr(C)]
@@ -47,7 +48,7 @@ impl ExternalCallbackScope {
     #[inline]
     pub unsafe fn callback_entrypoint_address(this: *mut Self) -> *mut usize {
         if (*this).callback == NULL_ADDRESS {
-            return std::ptr::null_mut::<usize>();
+            return ptr::null_mut();
         }
         &raw mut (*this).callback
     }
@@ -103,9 +104,9 @@ impl<const TAG: u16> NewWithZone<*mut Isolate, (), false, (), (), false> for VMS
     unsafe fn new(isolate: *mut Isolate) -> Self { VMState::<TAG>::new(isolate) }
 }
 
-impl<const TAG: u16> Destroy<(), (), (), 0, 0, 0> for VMState<TAG> {
+impl<const TAG: u16> Dtor<(), (), (), 0, 0, 0> for VMState<TAG> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { VMState::<TAG>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { VMState::<TAG>::destroy(this) }
 }
 
 impl ExternalCallbackScope {
@@ -120,7 +121,7 @@ impl ExternalCallbackScope {
         (*this).callback = callback;
         (*this).callback_info = callback_info;
         (*this).previous_scope = Isolate::external_callback_scope(isolate);
-        (*this).vm_state = VMState::<{ StateTag::EXTERNAL as u16 }>::new(isolate);
+        (*this).vm_state = VMState::new(isolate);
         (*this).exception_context = exception_context;
         (*this).pause_timed_histogram_scope =
             PauseNestedTimedHistogramScope::new(Counters::execute(Isolate::counters(isolate)));
@@ -142,7 +143,7 @@ impl ExternalCallbackScope {
         // from the callback.
         Isolate::clear_topmost_script_having_context((*this).vm_state.isolate);
         PauseNestedTimedHistogramScope::destroy(&raw mut (*this).pause_timed_histogram_scope);
-        VMState::<{ StateTag::EXTERNAL as u16 }>::destroy(&raw mut (*this).vm_state);
+        VMState::destroy(&raw mut (*this).vm_state);
     }
 
     #[inline]

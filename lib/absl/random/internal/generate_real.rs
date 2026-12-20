@@ -49,13 +49,15 @@ pub unsafe fn generate_real_from_bits_generate_negative_tag_f64(mut bits: usize,
     let sign: usize = 1 << ((size_of::<usize>() * 8) as i32 - 1);
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val = sign | ((exp as usize) << GENERATE_REAL_FROM_BITS_EXP_F64) | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
+    let val = sign
+        | (exp as usize).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F64 as u32)
+        | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -70,13 +72,15 @@ pub unsafe fn generate_real_from_bits_generate_positive_tag_f64_no_include_zero(
     let sign: usize = 0;
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val = sign | ((exp as usize) << GENERATE_REAL_FROM_BITS_EXP_F64) | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
+    let val = sign
+        | (exp as usize).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F64 as u32)
+        | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -94,13 +98,15 @@ pub unsafe fn generate_real_from_bits_generate_positive_tag_f64_include_zero(mut
     }
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl(clz as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val = sign | ((exp as usize) << GENERATE_REAL_FROM_BITS_EXP_F64) | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
+    let val = sign
+        | (exp as usize).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F64 as u32)
+        | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -119,13 +125,15 @@ pub unsafe fn generate_real_from_bits_generate_signed_tag(mut bits: usize, exp_b
     exp = exp.wrapping_add(1);
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val = sign | ((exp as usize) << GENERATE_REAL_FROM_BITS_EXP_F64) | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
+    let val = sign
+        | (exp as usize).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F64 as u32)
+        | (bits & GENERATE_REAL_FROM_BITS_MASK_F64);
     // bit_cast to the output-type
     let result: f64 = rt::bit_cast(val);
     result
@@ -140,14 +148,15 @@ pub unsafe fn generate_real_from_bits_generate_negative_tag_f32(mut bits: usize,
     let sign: u32 = 1 << ((size_of::<u32>() * 8) as i32 - 1);
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val =
-        sign | ((exp as u32) << GENERATE_REAL_FROM_BITS_EXP_F32) | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
+    let val = sign
+        | (exp as u32).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F32 as u32)
+        | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result
@@ -162,14 +171,15 @@ pub unsafe fn generate_real_from_bits_generate_positive_tag_f32_no_include_zero(
     let sign: u32 = 0;
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val =
-        sign | ((exp as u32) << GENERATE_REAL_FROM_BITS_EXP_F32) | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
+    let val = sign
+        | (exp as u32).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F32 as u32)
+        | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result
@@ -187,14 +197,15 @@ pub unsafe fn generate_real_from_bits_generate_positive_tag_f32_include_zero(mut
     }
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
-    let clz = countl_zero::<usize>(bits);
+    let clz = countl_zero(bits);
     bits = bits.wrapping_shl(clz as u32); // remove 0-bits.
     exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
-    let val =
-        sign | ((exp as u32) << GENERATE_REAL_FROM_BITS_EXP_F32) | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
+    let val = sign
+        | (exp as u32).wrapping_shl(GENERATE_REAL_FROM_BITS_EXP_F32 as u32)
+        | (bits as u32 & GENERATE_REAL_FROM_BITS_MASK_F32);
     // bit_cast to the output-type
     let result: f32 = rt::bit_cast(val);
     result

@@ -33,13 +33,9 @@ use crate::test_::unittests::copies::lib::algorithm::generate;
 
 pub unsafe fn make_seed_material(ret: *mut vector<u32, allocator<u32>>) {
     rt::local!(gen_ = BitGen::construct());
-    *ret = vector::<u32, allocator<u32>>::with_n(256 / (8 * size_of::<u32>()));
+    *ret = vector::with_n(256 / (8 * size_of::<u32>()));
     let _seed_material = rt::guard(ret);
-    generate(
-        vector::<u32, allocator<u32>>::begin_mut(ret),
-        vector::<u32, allocator<u32>>::end_mut(ret),
-        MakeSeedMaterialClosure { gen_ },
-    );
+    generate(vector::begin_mut(ret), vector::end_mut(ret), MakeSeedMaterialClosure { gen_ });
     core::mem::forget(_seed_material);
 }
 
@@ -60,7 +56,10 @@ pub unsafe fn get_from_env_or_make_seed_material(ret: *mut vector<u32, allocator
         make_seed_material(ret);
         return;
     }
-    rt::object!(OptionalU32Vector, seed_material = decode_seed_material(string_view::from_s(encoded_seed_material)));
+    rt::object!(
+        OptionalU32Vector,
+        seed_material = decode_seed_material(string_view::from_value(encoded_seed_material))
+    );
     {
         rt::temp!(t, LogMessageFatal);
         if !OptionalStorageBaseU32Vector::has_value(&raw const (*seed_material).base.base.base.base.base) {
@@ -71,8 +70,8 @@ pub unsafe fn get_from_env_or_make_seed_material(ret: *mut vector<u32, allocator
                 c"seed_material.has_value()".as_ptr(),
             );
             rt::zeroed!(Voidify).and(shl_string_view(
-                LogMessage::shl_i8::<62>(
-                    LogMessage::shl_i8::<40>(
+                LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -82,7 +81,7 @@ pub unsafe fn get_from_env_or_make_seed_material(ret: *mut vector<u32, allocator
             ));
         }
     }
-    *ret = vector::<u32, allocator<u32>>::new_move(OptionalU32Vector::deref_move(seed_material));
+    *ret = vector::new_move(OptionalU32Vector::deref_move(seed_material));
 }
 
 /// Returns the seed sequence decoded from the value associated with the
@@ -95,15 +94,12 @@ pub unsafe fn get_from_env_or_make_seed_material(ret: *mut vector<u32, allocator
 /// (https://abseil.io/docs/cpp/guides/random#seed-stability).
 pub unsafe fn get_from_env_or_make_seed_seq(ret: *mut seed_seq, out: *mut ostream, env_var: string_view) {
     rt::object!(vector<u32, allocator<u32>>, seed_material = get_from_env_or_make_seed_material(env_var));
-    rt::object!(string, encoded_seed_material = encode_seed_material(<Span<u32>>::from_vector(seed_material)));
+    rt::object!(string, encoded_seed_material = encode_seed_material(<Span<u32>>::from_vector_u32(seed_material)));
     print_i8(
         print_string(print_str(print_string_view(out, env_var), c"=".as_ptr()), encoded_seed_material),
         b'\n' as i8,
     );
-    *ret = seed_seq::new(
-        vector::<u32, allocator<u32>>::begin(seed_material),
-        vector::<u32, allocator<u32>>::end(seed_material),
-    );
+    *ret = seed_seq::new(vector::begin(seed_material), vector::end(seed_material));
 }
 
 /// Returns an encoding of `seed_material` as a displayable string.
@@ -113,7 +109,7 @@ pub unsafe fn get_from_env_or_make_seed_seq(ret: *mut seed_seq, out: *mut ostrea
 pub unsafe fn encode_seed_material(ret: *mut string, seed_material: Span<u32>) {
     web_safe_base64_escape(
         ret,
-        string_view::with_s(seed_material.data() as *const i8, seed_material.size().wrapping_mul(size_of::<u32>())),
+        string_view::with_value(seed_material.data() as *const i8, seed_material.size().wrapping_mul(size_of::<u32>())),
     );
 }
 
@@ -131,11 +127,11 @@ pub unsafe fn decode_seed_material(ret: *mut OptionalU32Vector, seed_material: s
     }
     rt::scoped!(vector<u32, allocator<u32>>, decoded_seed_material = vector::<u32, allocator<u32>>::with_n(string::size(&raw const unescaped).wrapping_add(BLOCK_SIZE).wrapping_sub(1) / BLOCK_SIZE));
     rt::memcpy(
-        vector::<u32, allocator<u32>>::index_mut(&raw mut decoded_seed_material, 0) as *mut rt::c_void,
-        string::data_mut(&raw mut unescaped) as *const rt::c_void,
+        vector::<u32, allocator<u32>>::index_mut_u32(&raw mut decoded_seed_material, 0) as *mut rt::c_void,
+        string::data_mut_i8(&raw mut unescaped) as *const rt::c_void,
         string::size(&raw const unescaped),
     );
-    *ret = OptionalU32Vector::from_v(&raw mut decoded_seed_material);
+    *ret = OptionalU32Vector::from_value(&raw mut decoded_seed_material);
 }
 
 pub const BLOCK_SIZE: usize = size_of::<u32>();

@@ -23,6 +23,7 @@ pub struct BytecodeNode {
 
 impl BytecodeNode {
     #[inline(always)]
+    // DCHECK_EQ(Bytecodes::number_of_operands(bytecode), operand_count());
     pub unsafe fn new(bytecode: Bytecode, source_info: *mut BytecodeSourceInfo) -> Self {
         Self {
             bytecode,
@@ -39,6 +40,7 @@ impl BytecodeNode {
         (*this).operand_count = 1;
         (*this).operand_scale = operand_scale::SINGLE;
         (*this).source_info = *source_info;
+        rt::dcheck!(Bytecodes::number_of_operands(bytecode) == Self::operand_count(this));
         Self::set_operand(this, 0, operand0);
     }
 
@@ -54,6 +56,7 @@ impl BytecodeNode {
         (*this).operand_count = 2;
         (*this).operand_scale = operand_scale::SINGLE;
         (*this).source_info = *source_info;
+        rt::dcheck!(Bytecodes::number_of_operands(bytecode) == Self::operand_count(this));
         Self::set_operand(this, 0, operand0);
         Self::set_operand(this, 1, operand1);
     }
@@ -71,6 +74,7 @@ impl BytecodeNode {
         (*this).operand_count = 3;
         (*this).operand_scale = operand_scale::SINGLE;
         (*this).source_info = *source_info;
+        rt::dcheck!(Bytecodes::number_of_operands(bytecode) == Self::operand_count(this));
         Self::set_operand(this, 0, operand0);
         Self::set_operand(this, 1, operand1);
         Self::set_operand(this, 2, operand2);
@@ -90,6 +94,7 @@ impl BytecodeNode {
         (*this).operand_count = 4;
         (*this).operand_scale = operand_scale::SINGLE;
         (*this).source_info = *source_info;
+        rt::dcheck!(Bytecodes::number_of_operands(bytecode) == Self::operand_count(this));
         Self::set_operand(this, 0, operand0);
         Self::set_operand(this, 1, operand1);
         Self::set_operand(this, 2, operand2);
@@ -98,7 +103,7 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn ldar(source_info: *mut BytecodeSourceInfo, operands: u32) -> Self {
-        Self::create_with_operand0::<{ OperandType::Reg as u8 }, { Bytecode::Ldar as u8 }>(
+        Self::create_with_operand0::<{ Bytecode::Ldar as u8 }, { OperandType::Reg as u8 }>(
             &mut { *source_info },
             operands,
         )
@@ -107,15 +112,15 @@ impl BytecodeNode {
     #[inline(always)]
     pub unsafe fn mov(source_info: *mut BytecodeSourceInfo, operands: u32, operands_2: u32) -> Self {
         Self::create_with_operand0_and_operand1::<
+            { Bytecode::Mov as u8 },
             { OperandType::Reg as u8 },
             { OperandType::RegOut as u8 },
-            { Bytecode::Mov as u8 },
         >(&mut { *source_info }, operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn star(source_info: *mut BytecodeSourceInfo, operands: u32) -> Self {
-        Self::create_with_operand0::<{ OperandType::RegOut as u8 }, { Bytecode::Star as u8 }>(
+        Self::create_with_operand0::<{ Bytecode::Star as u8 }, { OperandType::RegOut as u8 }>(
             &mut { *source_info },
             operands,
         )
@@ -125,6 +130,7 @@ impl BytecodeNode {
     pub unsafe fn bytecode(this: *const Self) -> Bytecode { (*this).bytecode }
 
     #[inline]
+    // DCHECK_LT(i, operand_count());
     pub unsafe fn operand(this: *const Self, i: i32) -> u32 {
         *(&raw const (*this).operands as *const u32).offset(i as isize)
     }
@@ -163,6 +169,7 @@ impl BytecodeNode {
     ) -> Self {
         let mut this =
             Self { bytecode, operands: rt::room!([u32; 5]), operand_count, operand_scale, source_info: *source_info };
+        rt::dcheck!(Bytecodes::number_of_operands(bytecode) == operand_count);
         this.operands[0] = operand0;
         this.operands[1] = operand1;
         this.operands[2] = operand2;
@@ -187,10 +194,11 @@ impl BytecodeNode {
     }
 
     #[inline(always)]
-    pub unsafe fn create_with_operand0<const OPERAND0_TYPE: u8, const BYTECODE: u8>(
+    pub unsafe fn create_with_operand0<const BYTECODE: u8, const OPERAND0_TYPE: u8>(
         source_info: *mut BytecodeSourceInfo,
         operand0: u32,
     ) -> Self {
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 0), operand0_type);
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
         Self::with_operand_count(Bytecode::from_raw(BYTECODE), 1, scale, &mut { *source_info }, operand0, 0, 0, 0, 0)
@@ -198,14 +206,16 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn create_with_operand0_and_operand1<
+        const BYTECODE: u8,
         const OPERAND0_TYPE: u8,
         const OPERAND1_TYPE: u8,
-        const BYTECODE: u8,
     >(
         source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
     ) -> Self {
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 0), operand0_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 1), operand1_type);
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));
@@ -224,16 +234,19 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn create_with_operand0_and_operand1_and_operand2<
+        const BYTECODE: u8,
         const OPERAND0_TYPE: u8,
         const OPERAND1_TYPE: u8,
         const OPERAND2_TYPE: u8,
-        const BYTECODE: u8,
     >(
         source_info: *mut BytecodeSourceInfo,
         operand0: u32,
         operand1: u32,
         operand2: u32,
     ) -> Self {
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 0), operand0_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 1), operand1_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 2), operand2_type);
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));
@@ -253,11 +266,11 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn create_with_operand0_and_operand1_and_operand2_and_operand3<
+        const BYTECODE: u8,
         const OPERAND0_TYPE: u8,
         const OPERAND1_TYPE: u8,
         const OPERAND2_TYPE: u8,
         const OPERAND3_TYPE: u8,
-        const BYTECODE: u8,
     >(
         source_info: *mut BytecodeSourceInfo,
         operand0: u32,
@@ -265,6 +278,10 @@ impl BytecodeNode {
         operand2: u32,
         operand3: u32,
     ) -> Self {
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 0), operand0_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 1), operand1_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 2), operand2_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 3), operand3_type);
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));
@@ -285,9 +302,9 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn create_with_operand0_and_operand1_and_operand2_and_operand3_and_operand4<
+        const BYTECODE: u8,
         const OPERAND1_TYPE: u8,
         const OPERAND2_TYPE: u8,
-        const BYTECODE: u8,
     >(
         source_info: *mut BytecodeSourceInfo,
         operand0: u32,
@@ -296,6 +313,11 @@ impl BytecodeNode {
         operand3: u32,
         operand4: u32,
     ) -> Self {
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 0), operand0_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 1), operand1_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 2), operand2_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 3), operand3_type);
+        // DCHECK_EQ(Bytecodes::get_operand_type(bytecode, 4), operand4_type);
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<{ OperandType::Reg as u8 }>(operand0));
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));

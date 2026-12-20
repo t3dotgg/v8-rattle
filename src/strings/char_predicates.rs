@@ -85,10 +85,10 @@ where
 }
 
 #[inline]
-pub unsafe fn to_ascii_upper(c: u32) -> u32 { c & !((is_ascii_lower::<u32>(c) as u32) << 5) }
+pub unsafe fn to_ascii_upper(c: u32) -> u32 { c & !((is_ascii_lower(c) as u32) << 5) }
 
 #[inline]
-pub unsafe fn to_ascii_lower(c: u32) -> u32 { c | ((is_ascii_upper::<u32>(c) as u32) << 5) }
+pub unsafe fn to_ascii_lower(c: u32) -> u32 { c | ((is_ascii_upper(c) as u32) << 5) }
 
 #[inline]
 pub unsafe fn is_regexp_word(c: u32) -> bool { is_alpha_numeric(c) || c == b'_' as u32 }
@@ -121,6 +121,10 @@ pub unsafe fn is_identifier_start(c: u32) -> bool {
     if !is_in_range_u32_i32(c, 0, 255) {
         return is_identifier_start_slow(c);
     }
+    rt::dcheck!(
+        is_identifier_start_slow(c)
+            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0)
+    );
     (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0
 }
 
@@ -134,6 +138,10 @@ pub unsafe fn is_identifier_part(c: u32) -> bool {
     if !is_in_range_u32_i32(c, 0, 255) {
         return is_identifier_part_slow(c);
     }
+    rt::dcheck!(
+        is_identifier_part_slow(c)
+            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0)
+    );
     (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0
 }
 
@@ -145,6 +153,10 @@ pub unsafe fn is_white_space(c: u32) -> bool {
     if !is_in_range_u32_i32(c, 0, 255) {
         return is_white_space_slow(c);
     }
+    rt::dcheck!(
+        is_white_space_slow(c)
+            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0)
+    );
     (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0
 }
 
@@ -156,6 +168,12 @@ pub unsafe fn is_white_space_or_line_terminator(c: u32) -> bool {
     if !is_in_range_u32_i32(c, 0, 255) {
         return is_white_space_or_line_terminator_slow(c);
     }
+    rt::dcheck!(
+        is_white_space_or_line_terminator_slow(c)
+            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32
+                & IS_WHITE_SPACE_OR_LINE_TERMINATOR as i32)
+                != 0)
+    );
     (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE_OR_LINE_TERMINATOR as i32) != 0
 }
 

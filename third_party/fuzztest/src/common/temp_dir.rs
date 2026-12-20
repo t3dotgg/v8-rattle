@@ -24,7 +24,7 @@ impl TempDir {
     pub unsafe fn construct(this: *mut Self, custom_prefix: string_view) {
         (*this).path = path::new();
         rt::scoped!(path, temp_root = path::new());
-        path::assign_2::<string_view>(&raw mut temp_root, &null_safe_string_view(getenv(c"TEST_TMPDIR".as_ptr())));
+        path::assign_2(&raw mut temp_root, &null_safe_string_view(getenv(c"TEST_TMPDIR".as_ptr())));
         if path::empty(&raw const temp_root) {
             let mut error = error_code::new();
             {
@@ -43,7 +43,7 @@ impl TempDir {
                         c"!error".as_ptr(),
                     );
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<45>(
+                        LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live() as *mut LogMessage),
                             rt::literal(b"Failed to get the root temp directory path: \0"),
                         ),
@@ -80,7 +80,7 @@ impl TempDir {
         {
             rt::temp!(t, string);
             path::string(t.p(), &raw const path_template);
-            path::assign_2::<*mut i8>(&raw mut (*this).path, &mkdtemp(string::data_mut(t.live())));
+            path::assign_2(&raw mut (*this).path, &mkdtemp(string::data_mut_i8(t.live())));
         }
         {
             rt::temp!(t, LogMessageFatal);
@@ -110,9 +110,9 @@ impl TempDir {
                     38,
                 );
                 rt::zeroed!(Voidify).and(shl(
-                    LogMessage::shl_i8::<3>(
-                        LogMessage::shl_v_path(
-                            LogMessage::shl_i8::<34>(
+                    LogMessage::shl_i8(
+                        LogMessage::shl_value_path(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"Unable to clean up temporary dir \0"),
                             ),

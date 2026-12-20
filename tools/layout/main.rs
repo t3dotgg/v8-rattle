@@ -7,6 +7,7 @@
 //!                                      sums of programs that only start and end: what these run lies together
 //! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] OBJECT PROFILE NEW      puts the code into that order
 //! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be
+//! layout unwind PROGRAM                adds tables by which debuggers and reports of crashes find the callers (unwind.rs). The last thing that is done to a program
 //!
 //! Functions with the same code are one before all of this (fold.rs), unless `apply` gets `--no-fold`, and `apply` makes the code that runs
 //! shorter (polish.rs), unless it gets `--no-polish`; with a number the functions from there on stay as they are (tools/layout/find.py).
@@ -23,13 +24,15 @@ mod code;
 mod fold;
 mod frame;
 mod free;
-mod last;
+mod garbage;
 mod lift;
 mod object;
 mod plan;
 mod polish;
+mod unwind;
 
 use code::{COLD, COPY, Counters, DATA, Function, HOT, NUMBER, PARTS, TURNED, UNTESTED, WARM, study};
+use frame::Way;
 use object::{
     Definition, FUNCTION, NEAR, Object, RUNTIME, Relocation, STATIC, SYSTEM_CALL, Symbol, THUNK, block_of, definitions, write_code,
     write_zeros,
@@ -380,7 +383,7 @@ impl Kept {
     }
 }
 
-fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>, are_lifted: bool, are_jumps: bool) {
+fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>, way: fn(lift::Circles) -> Way) {
     let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
     let object = Object::read(&file);
     let mut wanted: HashMap<(u8, u64), usize> = HashMap::new();
@@ -427,7 +430,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         all_blocks = sources_of_blocks.iter().map(|it| definitions(it)).collect();
     }
     let blocks = all_blocks;
-    let circles = (are_lifted || are_jumps).then(|| lift::Circles::new(&blocks, are_lifted, are_jumps));
+    let way = if maps.is_empty() { Way::Smaller } else { way(lift::Circles::new(&blocks)) };
     // The definition for each line, by its block and its number there.
     let mut sources = vec![None; lines.len()];
     for (i, all) in blocks.iter().enumerate() {
@@ -494,7 +497,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         if number < polished {
             polish::polish(&mut function, &bases, &words, &mut sums);
         }
-        frames.shrink(&mut function, maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION), it.name, circles.as_ref(), it.symbol.id);
+        frames.shrink(&mut function, maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION), it.name, &way, it.symbol.id);
         if let Some(thread) = thread {
             match free::free(&mut function, thread) {
                 Some(count) => copies += count,
@@ -580,7 +583,7 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
             for (k, it) in all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0) {
                 if matches!(it.symbol.kind, FUNCTION | THUNK) && is_code(it) {
                     let map = maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION);
-                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name, circles.as_ref(), it.symbol.id)) {
+                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name, &way, it.symbol.id)) {
                         Some(freed) => new[k] = freed,
                         None => kept.add(it),
                     }
@@ -710,15 +713,17 @@ fn main() {
     let thread = words.iter().find_map(|it| it.strip_prefix("--thread=")).map(|it| it.parse().unwrap());
     let frames = words.iter().find_map(|it| it.strip_prefix("--frames="));
     let maps = || frames.map_or_else(HashMap::new, |it| frame::Map::read_all(&String::from_utf8(read(it)).unwrap()));
+    let way: fn(lift::Circles) -> Way = if is_there("--garbage") { Way::Garbage } else if is_there("--no-lift") { |_| Way::Smaller } else { Way::Lifted };
     let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--")).collect();
     match rest[..] {
         ["count", input, profile, output] => count(input, profile, output),
         ["plan", input, profile, counts] => plan(input, profile, counts, None),
         ["plan", input, profile, counts, starts] => plan(input, profile, counts, Some(starts)),
-        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps(), is_there("--lift"), is_there("--jumps")),
+        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps(), way),
         ["check", input, program] => check(input, program),
+        ["unwind", program] => eprintln!("{}", unwind::add(program)),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE [--lift] [--jumps]] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE [--no-lift | --garbage]] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM, layout unwind PROGRAM");
             std::process::exit(2);
         }
     }

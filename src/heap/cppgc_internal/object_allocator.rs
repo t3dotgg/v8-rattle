@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/object-allocator.cc, src/heap/cppgc-internal/object-allocator.h
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
@@ -43,6 +44,11 @@ use crate::src::heap::cppgc_internal::raw_heap::{RawHeap, RegularSpaceType};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::objects::backing_store::Call;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::base::macros::is_aligned, src::heap::cppgc_internal::globals::ALLOCATION_MASK,
+    src::heap::cppgc_internal::globals::FREE_LIST_ENTRY_SIZE,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -88,7 +94,7 @@ impl ObjectAllocator {
 
     #[inline]
     pub unsafe fn get_allocation_timeout_for_testing(this: *const Self) -> i32 {
-        *optional::<i32>::deref(&raw const (*this).allocation_timeout)
+        *optional::deref(&raw const (*this).allocation_timeout)
     }
 
     #[inline]
@@ -100,6 +106,7 @@ impl ObjectAllocator {
     where
         Self: AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>,
     {
+        // DCHECK(!in_disallow_gc_scope());
         Self::trigger_gc_on_allocation_timeout_if_needed(this);
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         let type_ = Self::get_initial_space_index_for_size(allocation_size);
@@ -121,6 +128,7 @@ impl ObjectAllocator {
     where
         Self: AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>,
     {
+        // DCHECK(!in_disallow_gc_scope());
         Self::trigger_gc_on_allocation_timeout_if_needed(this);
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         let type_ = Self::get_initial_space_index_for_size(allocation_size);
@@ -143,6 +151,7 @@ impl ObjectAllocator {
     where
         Self: AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>,
     {
+        // DCHECK(!in_disallow_gc_scope());
         Self::trigger_gc_on_allocation_timeout_if_needed(this);
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         <Self as AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>>::allocate_object_on_space(
@@ -164,6 +173,7 @@ impl ObjectAllocator {
     where
         Self: AllocateObjectOnSpace<MAY_CONTAIN_MIXINS>,
     {
+        // DCHECK(!in_disallow_gc_scope());
         Self::trigger_gc_on_allocation_timeout_if_needed(this);
         let allocation_size = round_up::<8>(size.wrapping_add(size_of::<HeapObjectHeader>()));
         Self::allocate_object_on_space_align_val_t::<MAY_CONTAIN_MIXINS>(
@@ -191,6 +201,7 @@ impl ObjectAllocator {
         // double-world alignment (8 bytes on 32bit and 16 bytes on 64bit
         // architectures). This is enforced on the public API via static_asserts
         // against alignof(T).
+        // DCHECK_EQ(2 * sizeof(HeapObjectHeader), static_cast<size_t>(alignment));
         let alignment_mask: usize = 2 * ALLOCATION_GRANULARITY - 1;
         let padding_size: usize = 2 * ALLOCATION_GRANULARITY - size_of::<HeapObjectHeader>();
         let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
@@ -210,6 +221,8 @@ impl ObjectAllocator {
             return Self::out_of_line_allocate(this, space, size, alignment, gcinfo, MayContainMixins::from_raw(A0));
         }
         let object = <Self as AllocateObjectOnSpace<A0>>::allocate_object_on_space(this, space, size, gcinfo);
+        // DCHECK_NOT_NULL(object);
+        // DCHECK_EQ(0u, reinterpret_cast<uintptr_t>(object) & kAlignmentMask);
         object
     }
 }
@@ -250,7 +263,7 @@ impl ObjectAllocator {
         gcinfo: u16,
         may_contain_mixins: MayContainMixins,
     ) -> *mut rt::c_void {
-        let mut object = std::ptr::null_mut::<rt::c_void>();
+        let mut object = ptr::null_mut::<rt::c_void>();
         Self::out_of_line_allocate_gc_safe_point(
             this,
             space,
@@ -270,6 +283,7 @@ impl ObjectAllocator {
         size: usize,
         gcinfo: u16,
     ) -> *mut rt::c_void {
+        // DCHECK_LT(0u, gcinfo);
         let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
         if (*current_lab).size() < size {
             return Self::out_of_line_allocate(this, space, size, ALLOCATION_GRANULARITY, gcinfo, MayContainMixins::No);
@@ -287,6 +301,7 @@ impl ObjectAllocator {
         size: usize,
         gcinfo: u16,
     ) -> *mut rt::c_void {
+        // DCHECK_LT(0u, gcinfo);
         let current_lab = NormalPageSpace::linear_allocation_buffer_mut(space);
         if (*current_lab).size() < size {
             return Self::out_of_line_allocate(
@@ -318,6 +333,7 @@ rt::forward!(ObjectAllocator as AllocateObjectOnSpace<{ MayContainMixins::No as 
 rt::forward!(ObjectAllocator as AllocateObjectOnSpace<{ MayContainMixins::Yes as i32 }>: allocate_object_on_space(this: *mut Self, space: *mut NormalPageSpace, size: usize, gcinfo: u16) -> *mut rt::c_void = Self::allocate_object_on_space_yes);
 
 pub unsafe fn mark_range_as_young(page: *mut BasePage, begin: *mut u8, end: *mut u8) {
+    rt::dcheck!(begin < end);
     if !HeapBase::generational_gc_supported(BasePage::heap(page)) {
         return;
     }
@@ -360,6 +376,7 @@ pub unsafe fn replace_linear_allocation_buffer(
     }
     LinearAllocationBuffer::set(lab, new_buffer, new_size);
     if new_size != 0 {
+        rt::dcheck!(!new_buffer.is_null());
         StatsCollector::notify_allocation(stats_collector, new_size);
         let page = NormalPage::from_mut(BasePage::from_payload_mut(new_buffer as *mut rt::c_void));
         // Concurrent marking may be running while the LAB is set up next to a live
@@ -414,7 +431,7 @@ pub unsafe fn try_allocate_large_object_impl(
     {
         return page;
     }
-    std::ptr::null_mut::<LargePage>()
+    ptr::null_mut()
 }
 
 pub unsafe fn try_allocate_large_object(
@@ -426,7 +443,7 @@ pub unsafe fn try_allocate_large_object(
 ) -> *mut rt::c_void {
     let page = try_allocate_large_object_impl(page_backend, space, size);
     if page.is_null() {
-        return std::ptr::null_mut::<rt::c_void>();
+        return ptr::null_mut();
     }
     BaseSpace::add_page(space as *mut BaseSpace, page as *mut BasePage);
     let header = LargePage::object_header_mut(page);
@@ -480,7 +497,7 @@ impl ObjectAllocator {
             HeapObjectHeader::mark_non_atomic(HeapObjectHeader::from_object_mut(*object));
             // Resetting the allocation buffer forces all further allocations in pre
             // finalizers to go through this slow path.
-            replace_linear_allocation_buffer(space, (*this).stats_collector, std::ptr::null_mut::<u8>(), 0);
+            replace_linear_allocation_buffer(space, (*this).stats_collector, ptr::null_mut(), 0);
             PreFinalizerHandler::notify_allocation_in_prefinalizer((*this).prefinalizer_handler, size);
         }
     }
@@ -495,6 +512,8 @@ impl ObjectAllocator {
         mut gcinfo: u16,
         may_contain_mixins: MayContainMixins,
     ) -> *mut rt::c_void {
+        rt::dcheck!(0 == (size & ALLOCATION_MASK));
+        rt::dcheck!(FREE_LIST_ENTRY_SIZE <= size);
         // Out-of-line allocation allows for checking this is all situations.
         check!(!Self::in_disallow_gc_scope(this), c"!in_disallow_gc_scope()");
         // If this allocation is big enough, allocate a large object.
@@ -507,15 +526,13 @@ impl ObjectAllocator {
             if result.is_null() {
                 GarbageCollector::retry_allocate(
                     (*this).garbage_collector,
-                    FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure>(
-                        &ObjectAllocatorOutOfLineAllocateImplClosure {
-                            result: &raw mut result,
-                            this_: this,
-                            large_space,
-                            size: &raw mut size,
-                            gcinfo: &raw mut gcinfo,
-                        },
-                    ),
+                    FunctionRef::new(&ObjectAllocatorOutOfLineAllocateImplClosure {
+                        result: &raw mut result,
+                        this_: this,
+                        large_space,
+                        size: &raw mut size,
+                        gcinfo: &raw mut gcinfo,
+                    }),
                 );
             }
             if result.is_null() {
@@ -523,7 +540,7 @@ impl ObjectAllocator {
                     BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
                 rt::scoped!(
                     string,
-                    suffix = string::with_s(
+                    suffix = string::with_value(
                         BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                         rt::zeroed!(allocator<i8>)
                     )
@@ -565,13 +582,11 @@ impl ObjectAllocator {
         if !success {
             success = GarbageCollector::retry_allocate(
                 (*this).garbage_collector,
-                FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure_2>(
-                    &ObjectAllocatorOutOfLineAllocateImplClosure_2 {
-                        this_: this,
-                        space,
-                        request_size: &raw mut request_size,
-                    },
-                ),
+                FunctionRef::new(&ObjectAllocatorOutOfLineAllocateImplClosure_2 {
+                    this_: this,
+                    space,
+                    request_size: &raw mut request_size,
+                }),
             );
         }
         if !success {
@@ -579,7 +594,7 @@ impl ObjectAllocator {
                 BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
             rt::scoped!(
                 string,
-                suffix = string::with_s(
+                suffix = string::with_value(
                     BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                     rt::zeroed!(allocator<i8>)
                 )
@@ -680,6 +695,7 @@ impl ObjectAllocator {
         if !(*this).allocation_sampler.is_null() {
             let sample_interval = round_up::<8>(AllocationSampler::dyn_get_sample_interval((*this).allocation_sampler));
             let target_size = sample_interval.max(requested_size);
+            rt::dcheck!(is_aligned(target_size, ALLOCATION_GRANULARITY));
             if sample_interval > 0 && size > target_size {
                 // Use only the first `target_size` bytes as the LAB payload and return
                 // the remainder to the free list to trigger a sample on the next
@@ -792,7 +808,7 @@ impl ObjectAllocator {
 
     pub unsafe fn reset_linear_allocation_buffers(this: *mut Self) {
         let mut visitor = ResetLinearAllocationBuffersResetter::new((*this).stats_collector);
-        HeapVisitor::<ResetLinearAllocationBuffersResetter>::traverse(
+        HeapVisitor::traverse(
             &raw mut visitor as *mut HeapVisitor<ResetLinearAllocationBuffersResetter>,
             (*this).raw_heap,
         );
@@ -814,7 +830,7 @@ impl ResetLinearAllocationBuffersResetter {
 
     #[inline]
     pub unsafe fn visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool {
-        replace_linear_allocation_buffer(space, (*this).stats_collector, std::ptr::null_mut::<u8>(), 0);
+        replace_linear_allocation_buffer(space, (*this).stats_collector, ptr::null_mut(), 0);
         true
     }
 }
@@ -825,7 +841,7 @@ rt::forward!(ResetLinearAllocationBuffersResetter as VisitNormalPageSpace: visit
 impl ObjectAllocator {
     pub unsafe fn mark_all_pages_as_young(this: *mut Self) {
         let mut visitor = rt::room!(YoungMarker);
-        HeapVisitor::<YoungMarker>::traverse(&raw mut visitor as *mut HeapVisitor<YoungMarker>, (*this).raw_heap);
+        HeapVisitor::traverse(&raw mut visitor as *mut HeapVisitor<YoungMarker>, (*this).raw_heap);
     }
 }
 
@@ -873,7 +889,8 @@ impl ObjectAllocator {
         if !(*this).allocation_timeout.to_bool() {
             return;
         }
-        let p = optional::<i32>::deref_mut(&raw mut (*this).allocation_timeout);
+        // DCHECK_GT(*allocation_timeout, 0);
+        let p = optional::deref_mut(&raw mut (*this).allocation_timeout);
         *p = (*p).wrapping_sub(1);
         if *p == 0 {
             GarbageCollector::collect_garbage(
@@ -888,6 +905,8 @@ impl ObjectAllocator {
                 },
             );
             (*this).allocation_timeout = GarbageCollector::update_allocation_timeout((*this).garbage_collector);
+            // DCHECK(allocation_timeout);
+            // DCHECK_GT(*allocation_timeout, 0);
         }
     }
 }

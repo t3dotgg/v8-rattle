@@ -24,6 +24,8 @@ use crate::src::heap::memory_chunk::{HashMemoryChunk, MemoryChunk};
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::sandbox::sandbox::outside_sandbox};
 
 #[cfg(not(feature = "libv8.so"))]
 /// Base class for all pages of any size or type on the heap.
@@ -69,6 +71,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn is_large_page(this: *const Self) -> bool {
         let large = Self::is_large(this);
+        rt::dcheck!(!large || Self::is_mutable_page(this));
         large
     }
 
@@ -106,21 +109,19 @@ impl BasePage {
     pub unsafe fn area_size(this: *const Self) -> usize { Self::area_end(this).wrapping_sub(Self::area_start(this)) }
 
     #[inline]
+    // DCHECK_NOT_NULL(heap);
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap }
 
     /// Gets the page's owner or null if the page has been detached from relevant
     /// spaces.
     #[inline]
     pub unsafe fn owner(this: *const Self) -> *mut BaseSpace {
-        __atomic_base::<*mut BaseSpace, __cxx_atomic_base_impl<*mut BaseSpace>>::to_base_space_ptr(
-            &raw const (*this).owner.base,
-        )
+        __atomic_base::<*mut BaseSpace, __cxx_atomic_base_impl<*mut BaseSpace>>::to_value(&raw const (*this).owner.base)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_owner(this: *mut Self, space: *mut BaseSpace) {
-        AtomicPtr::<*mut BaseSpace>::assign(&raw mut (*this).owner, space);
+        AtomicPtr::assign(&raw mut (*this).owner, space);
     }
 
     #[inline]
@@ -148,9 +149,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn high_water_mark(this: *const Self) -> usize {
-        Self::chunk_address(this).wrapping_add(__atomic_base::<isize, __cxx_atomic_base_impl<isize>>::to_isize(
-            &raw const (*this).high_water_mark.base.base,
-        ) as usize)
+        Self::chunk_address(this)
+            .wrapping_add(__atomic_base::to_value(&raw const (*this).high_water_mark.base.base) as usize)
     }
 
     #[inline]
@@ -164,11 +164,14 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn increase_allocated_bytes(this: *mut Self, bytes: usize) {
+        rt::dcheck!(bytes <= Self::area_size(this));
         (*this).allocated_bytes = (*this).allocated_bytes.wrapping_add(bytes);
     }
 
     #[inline]
     pub unsafe fn decrease_allocated_bytes(this: *mut Self, bytes: usize) {
+        rt::dcheck!(bytes <= Self::area_size(this));
+        rt::dcheck!(Self::allocated_bytes(this) >= bytes);
         (*this).allocated_bytes = (*this).allocated_bytes.wrapping_sub(bytes);
     }
 
@@ -181,6 +184,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn is_pinned_for_testing(this: *const Self) -> bool {
         let is_pinned = <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>((*this).flags);
+        rt::dcheck!(!is_pinned || !Self::is_forced_evacuation_candidate_for_testing(this));
         is_pinned
     }
 
@@ -195,6 +199,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn set_is_unregistered(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
+        // DCHECK(!is_unregistered());
         (*this).flags = <BitField<bool, 1, 1>>::update::<{ <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>(
             (*this).flags,
             true,
@@ -204,6 +209,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn set_is_pre_freed(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
+        // DCHECK(!is_pre_freed());
         (*this).flags = <BitField<bool, 2, 1>>::update::<{ <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(
             (*this).flags,
             true,
@@ -218,6 +224,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn set_is_large(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
+        rt::dcheck!(!Self::is_large(this));
         (*this).flags = <BitField<bool, 3, 1>>::update::<{ <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(
             (*this).flags,
             true,
@@ -238,6 +245,7 @@ impl BasePage {
     pub unsafe fn set_will_be_promoted(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
+        rt::dcheck!(value == !Self::will_be_promoted(this));
         (*this).flags = <BitField<bool, 5, 1>>::update::<{ <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0>(
             (*this).flags,
             value,
@@ -253,6 +261,7 @@ impl BasePage {
     pub unsafe fn set_is_quarantined(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
+        rt::dcheck!(value == !Self::is_quarantined(this));
         (*this).flags = <BitField<bool, 6, 1>>::update::<{ <BitField<bool, 6, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
             (*this).flags,
             value,
@@ -268,6 +277,11 @@ impl BasePage {
     pub unsafe fn evacuation_was_aborted(this: *const Self) -> bool {
         let value = <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).flags);
         // Aborted pages are either evacuation candidates or new space pages.
+        rt::dcheck!(
+            !value
+                || (Self::is_evacuation_candidate(this)
+                    || matches!(BaseSpace::identity(Self::owner(this)), AllocationSpace::NEW_SPACE))
+        );
         value
     }
 
@@ -275,6 +289,7 @@ impl BasePage {
     pub unsafe fn set_evacuation_was_aborted(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
+        rt::dcheck!(value == !Self::evacuation_was_aborted(this));
         (*this).flags = <BitField<bool, 8, 1>>::update::<{ <BitField<bool, 8, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>(
             (*this).flags,
             value,
@@ -332,6 +347,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn is_black_allocated(this: *const Self) -> bool {
         let black_allocated = <BitField<bool, 16, 1>>::decode::<{ <BitField<bool, 16, 1>>::MASK_BOOL }>((*this).flags);
+        // DCHECK_IMPLIES(black_allocated, v8_flags.black_allocated_pages);
         black_allocated
     }
 
@@ -339,6 +355,7 @@ impl BasePage {
     pub unsafe fn set_is_evacuation_candidate(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
+        rt::dcheck!(value == !Self::is_evacuation_candidate(this));
         (*this).flags = <BitField<bool, 7, 1>>::update::<{ <BitField<bool, 7, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>(
             (*this).flags,
             value,
@@ -355,6 +372,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_sealed_ro_space(this: *mut Self) {
+        // DCHECK(!IsSealedReadOnlySpaceField::decode(flags));
         (*this).flags = <BitField<bool, 14, 1>>::update::<
             { <BitField<bool, 14, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_14 },
@@ -364,6 +382,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_read_only_page(this: *mut Self) {
+        // DCHECK(!IsReadOnlyPageField::decode(flags));
         (*this).flags = <BitField<bool, 15, 1>>::update::<
             { <BitField<bool, 15, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_15 },
@@ -375,6 +394,7 @@ impl BasePage {
     pub unsafe fn set_is_black_allocated(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
+        rt::dcheck!(value == !Self::is_black_allocated(this));
         (*this).flags = <BitField<bool, 16, 1>>::update::<
             { <BitField<bool, 16, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_16 },
@@ -460,12 +480,9 @@ impl BasePage {
         // NormalPage::from_allocation_area_address.
         let chunk = Self::from_address_isolate(Isolate::Current(), mark - 1);
         let new_mark = mark.wrapping_sub(Self::chunk_address(chunk)) as isize;
-        let mut old_mark = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
-            &raw const (*chunk).high_water_mark.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let mut old_mark = __atomic_base::load(&raw const (*chunk).high_water_mark.base.base, MEMORY_ORDER_RELAXED);
         while new_mark > old_mark
-            && !__atomic_base::<isize, __cxx_atomic_base_impl<isize>>::compare_exchange_weak(
+            && !__atomic_base::compare_exchange_weak(
                 &raw mut (*chunk).high_water_mark.base.base,
                 &raw mut old_mark,
                 new_mark,
@@ -490,7 +507,6 @@ impl BasePage {
         BaseSpace::identity(Self::owner(this))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         heap: *mut Heap,
@@ -504,14 +520,14 @@ impl BasePage {
         VirtualMemory::construct_move(&raw mut (*this).reservation, reservation);
         (*this).allocated_bytes = area_end.wrapping_sub(area_start);
         (*this).wasted_memory = 0;
-        (*this).high_water_mark = atomic::<isize, AtomicBaseTrue<isize>>::from_d(
+        (*this).high_water_mark = atomic::from_value(
             area_start.wrapping_sub(MemoryChunk::address(MemoryChunk::from_address(area_start))) as isize,
         );
         (*this).size = chunk_size;
         (*this).area_end = area_end;
         (*this).heap = heap;
         (*this).area_start = area_start;
-        (*this).owner = AtomicPtr::<*mut BaseSpace>::from_d(space);
+        (*this).owner = AtomicPtr::from_value(space);
         (*this).flags = 0;
         (*this).flags = <BitField<bool, 4, 1>>::update::<{ <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
             (*this).flags,
@@ -535,6 +551,7 @@ impl BasePage {
             );
         // "Trusted" chunks should never be located inside the sandbox as they
         // couldn't be trusted in that case.
+        rt::dcheck!(!Self::is_trusted(this) || outside_sandbox(Self::chunk_address(this)));
         (*this).flags = <BitField<bool, 13, 1>>::update::<
             { <BitField<bool, 13, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_13 },

@@ -29,6 +29,7 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-cardinalities.cc
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
@@ -179,7 +180,7 @@ pub struct BetweenCardinalityImplVtable {
 pub static BETWEEN_CARDINALITY_IMPL_VTABLE: rt::Const<(rt::VTable<BetweenCardinalityImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BetweenCardinalityImplVtable {
             destroy: BetweenCardinalityImpl::destroy,
             delete: |p0| unsafe {
@@ -198,9 +199,9 @@ pub static BETWEEN_CARDINALITY_IMPL_VTABLE: rt::Const<(rt::VTable<BetweenCardina
 #[inline]
 pub unsafe fn format_times(ret: *mut string, n: i32) {
     if n == 1 {
-        *ret = string::with_s(c"once".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"once".as_ptr(), rt::zeroed!(allocator<i8>));
     } else if n == 2 {
-        *ret = string::with_s(c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     } else {
         rt::object!(ss = stringstream::construct());

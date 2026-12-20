@@ -26,14 +26,14 @@ impl UnifiedHeapMarkingState {
             // objects are just passed around as Smis.
             return;
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+        let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
         let worklist_target = MarkingHelper::should_mark_object((*this).heap, heap_object);
         if worklist_target.to_bool() {
             MarkingHelper::try_mark_and_push(
                 (*this).heap,
                 (*this).local_marking_worklist,
                 (*this).marking_state,
-                *optional::<WorklistTarget>::value(&raw const worklist_target),
+                *optional::value(&raw const worklist_target),
                 heap_object,
             );
         }

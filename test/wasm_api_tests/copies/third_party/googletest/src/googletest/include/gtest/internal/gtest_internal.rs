@@ -29,6 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::test_::wasm_api_tests::callbacks::{
     WasmCapiCallbacksTestGCTest, WasmCapiCallbacksTestTrapTest, WasmCapiTestDirectCallCapiFunctionTest,
     WasmCapiTestDirectCallCapiFunctionWithManyArgsTest, WasmCapiTestFuncRefCallbackAndReturnTest,
@@ -77,7 +79,7 @@ pub unsafe fn get_type_id_wasm_capi_test() -> *const rt::c_void {
 impl TestFactoryImpl<WasmCapiCallbacksTestGCTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_callbacks_test_gc_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_GC_TEST_VTABLE);
         this
     }
@@ -98,7 +100,7 @@ impl TestFactoryImpl<WasmCapiCallbacksTestGCTest> {
 impl TestFactoryImpl<WasmCapiCallbacksTestTrapTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_callbacks_test_trap_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_TRAP_TEST_VTABLE);
         this
     }
@@ -119,7 +121,7 @@ impl TestFactoryImpl<WasmCapiCallbacksTestTrapTest> {
 impl TestFactoryImpl<WasmCapiTestCapiFunctionLifetimesTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_capi_function_lifetimes_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_CAPI_FUNCTION_LIFETIMES_TEST_VTABLE);
         this
     }
@@ -141,7 +143,7 @@ impl TestFactoryImpl<WasmCapiTestCapiFunctionLifetimesTest> {
 impl TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_direct_call_capi_function_with_many_args_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr =
             rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_VTABLE);
         this
@@ -166,7 +168,7 @@ impl TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest> {
 impl TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_direct_call_capi_function_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_VTABLE);
         this
     }
@@ -188,7 +190,7 @@ impl TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionTest> {
 impl TestFactoryImpl<WasmCapiTestFuncRefCallbackAndReturnTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_func_ref_callback_and_return_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_VTABLE);
         this
     }
@@ -210,7 +212,7 @@ impl TestFactoryImpl<WasmCapiTestFuncRefCallbackAndReturnTest> {
 impl TestFactoryImpl<WasmCapiTestGlobalsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_globals_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_GLOBALS_TEST_VTABLE);
         this
     }
@@ -231,7 +233,7 @@ impl TestFactoryImpl<WasmCapiTestGlobalsTest> {
 impl TestFactoryImpl<WasmCapiTestHostRefTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_host_ref_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_HOST_REF_TEST_VTABLE);
         this
     }
@@ -252,7 +254,7 @@ impl TestFactoryImpl<WasmCapiTestHostRefTest> {
 impl TestFactoryImpl<WasmCapiTestInstanceFinalizationTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_instance_finalization_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_INSTANCE_FINALIZATION_TEST_VTABLE);
         this
     }
@@ -274,7 +276,7 @@ impl TestFactoryImpl<WasmCapiTestInstanceFinalizationTest> {
 impl TestFactoryImpl<WasmCapiTestMemoryTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_memory_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_MEMORY_TEST_VTABLE);
         this
     }
@@ -295,7 +297,7 @@ impl TestFactoryImpl<WasmCapiTestMemoryTest> {
 impl TestFactoryImpl<WasmCapiTestMultiReturnTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_multi_return_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_MULTI_RETURN_TEST_VTABLE);
         this
     }
@@ -316,7 +318,7 @@ impl TestFactoryImpl<WasmCapiTestMultiReturnTest> {
 impl TestFactoryImpl<WasmCapiTestMultiStoresOneThreadTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_multi_stores_one_thread_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_MULTI_STORES_ONE_THREAD_TEST_VTABLE);
         this
     }
@@ -338,7 +340,7 @@ impl TestFactoryImpl<WasmCapiTestMultiStoresOneThreadTest> {
 impl TestFactoryImpl<WasmCapiTestRecursionTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_recursion_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_RECURSION_TEST_VTABLE);
         this
     }
@@ -359,7 +361,7 @@ impl TestFactoryImpl<WasmCapiTestRecursionTest> {
 impl TestFactoryImpl<WasmCapiTestReflectTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_reflect_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_REFLECT_TEST_VTABLE);
         this
     }
@@ -380,7 +382,7 @@ impl TestFactoryImpl<WasmCapiTestReflectTest> {
 impl TestFactoryImpl<WasmCapiTestRegressionsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_regressions_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_REGRESSIONS_TEST_VTABLE);
         this
     }
@@ -401,7 +403,7 @@ impl TestFactoryImpl<WasmCapiTestRegressionsTest> {
 impl TestFactoryImpl<WasmCapiTestSerializeTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_serialize_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_SERIALIZE_TEST_VTABLE);
         this
     }
@@ -422,7 +424,7 @@ impl TestFactoryImpl<WasmCapiTestSerializeTest> {
 impl TestFactoryImpl<WasmCapiTestStartupErrorsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_startup_errors_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE);
         this
     }
@@ -443,7 +445,7 @@ impl TestFactoryImpl<WasmCapiTestStartupErrorsTest> {
 impl TestFactoryImpl<WasmCapiTestTableTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_table_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_TABLE_TEST_VTABLE);
         this
     }
@@ -464,7 +466,7 @@ impl TestFactoryImpl<WasmCapiTestTableTest> {
 impl TestFactoryImpl<WasmCapiTestThreadsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_threads_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_THREADS_TEST_VTABLE);
         this
     }
@@ -485,7 +487,7 @@ impl TestFactoryImpl<WasmCapiTestThreadsTest> {
 impl TestFactoryImpl<WasmCapiTestTrapsTest> {
     #[inline]
     pub unsafe fn new_wasm_capi_test_traps_test() -> Self {
-        let mut this = Self { base: TestFactoryBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: TestFactoryBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(TEST_FACTORY_IMPL_WASM_CAPI_TEST_TRAPS_TEST_VTABLE);
         this
     }
@@ -509,7 +511,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_GC_TEST_VTABLE: rt::Const<
     rt::VTable<TestFactoryImplVtable<WasmCapiCallbacksTestGCTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiCallbacksTestGCTest> {
         destroy: TestFactoryImpl::<WasmCapiCallbacksTestGCTest>::destroy_wasm_capi_callbacks_test_gc_test,
         delete: |p0| unsafe {
@@ -517,7 +519,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_GC_TEST_VTABLE: rt::Const<
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiCallbacksTestGCTest>::create_test_wasm_capi_callbacks_test_gc_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -525,7 +527,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_TRAP_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<WasmCapiCallbacksTestTrapTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiCallbacksTestTrapTest> {
         destroy: TestFactoryImpl::<WasmCapiCallbacksTestTrapTest>::destroy_wasm_capi_callbacks_test_trap_test,
         delete: |p0| unsafe {
@@ -533,43 +535,43 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_CALLBACKS_TEST_TRAP_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiCallbacksTestTrapTest>::create_test_wasm_capi_callbacks_test_trap_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_CAPI_FUNCTION_LIFETIMES_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestCapiFunctionLifetimesTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestCapiFunctionLifetimesTest> { destroy: TestFactoryImpl::<WasmCapiTestCapiFunctionLifetimesTest>::destroy_wasm_capi_test_capi_function_lifetimes_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestCapiFunctionLifetimesTest> { destroy: TestFactoryImpl::<WasmCapiTestCapiFunctionLifetimesTest>::destroy_wasm_capi_test_capi_function_lifetimes_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestCapiFunctionLifetimesTest>::destroy_wasm_capi_test_capi_function_lifetimes_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestCapiFunctionLifetimesTest>::create_test_wasm_capi_test_capi_function_lifetimes_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestCapiFunctionLifetimesTest>::create_test_wasm_capi_test_capi_function_lifetimes_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest> { destroy: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::destroy_wasm_capi_test_direct_call_capi_function_with_many_args_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest> { destroy: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::destroy_wasm_capi_test_direct_call_capi_function_with_many_args_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::destroy_wasm_capi_test_direct_call_capi_function_with_many_args_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::create_test_wasm_capi_test_direct_call_capi_function_with_many_args_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::create_test_wasm_capi_test_direct_call_capi_function_with_many_args_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestDirectCallCapiFunctionTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionTest> { destroy: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::destroy_wasm_capi_test_direct_call_capi_function_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionTest> { destroy: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::destroy_wasm_capi_test_direct_call_capi_function_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::destroy_wasm_capi_test_direct_call_capi_function_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::create_test_wasm_capi_test_direct_call_capi_function_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::create_test_wasm_capi_test_direct_call_capi_function_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestFuncRefCallbackAndReturnTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestFuncRefCallbackAndReturnTest> { destroy: TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::destroy_wasm_capi_test_func_ref_callback_and_return_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestFuncRefCallbackAndReturnTest> { destroy: TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::destroy_wasm_capi_test_func_ref_callback_and_return_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::destroy_wasm_capi_test_func_ref_callback_and_return_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::create_test_wasm_capi_test_func_ref_callback_and_return_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::create_test_wasm_capi_test_func_ref_callback_and_return_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_GLOBALS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestGlobalsTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestGlobalsTest> {
         destroy: TestFactoryImpl::<WasmCapiTestGlobalsTest>::destroy_wasm_capi_test_globals_test,
         delete: |p0| unsafe {
@@ -577,7 +579,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_GLOBALS_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestGlobalsTest>::create_test_wasm_capi_test_globals_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -585,7 +587,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_HOST_REF_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestHostRefTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestHostRefTest> {
         destroy: TestFactoryImpl::<WasmCapiTestHostRefTest>::destroy_wasm_capi_test_host_ref_test,
         delete: |p0| unsafe {
@@ -593,22 +595,22 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_HOST_REF_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestHostRefTest>::create_test_wasm_capi_test_host_ref_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_INSTANCE_FINALIZATION_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestInstanceFinalizationTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestInstanceFinalizationTest> { destroy: TestFactoryImpl::<WasmCapiTestInstanceFinalizationTest>::destroy_wasm_capi_test_instance_finalization_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestInstanceFinalizationTest> { destroy: TestFactoryImpl::<WasmCapiTestInstanceFinalizationTest>::destroy_wasm_capi_test_instance_finalization_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestInstanceFinalizationTest>::destroy_wasm_capi_test_instance_finalization_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestInstanceFinalizationTest>::create_test_wasm_capi_test_instance_finalization_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestInstanceFinalizationTest>::create_test_wasm_capi_test_instance_finalization_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_MEMORY_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestMemoryTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestMemoryTest> {
         destroy: TestFactoryImpl::<WasmCapiTestMemoryTest>::destroy_wasm_capi_test_memory_test,
         delete: |p0| unsafe {
@@ -616,7 +618,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_MEMORY_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestMemoryTest>::create_test_wasm_capi_test_memory_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -624,7 +626,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_MULTI_RETURN_TEST_VTABLE: rt::Const<
     rt::VTable<TestFactoryImplVtable<WasmCapiTestMultiReturnTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestMultiReturnTest> {
         destroy: TestFactoryImpl::<WasmCapiTestMultiReturnTest>::destroy_wasm_capi_test_multi_return_test,
         delete: |p0| unsafe {
@@ -632,22 +634,22 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_MULTI_RETURN_TEST_VTABLE: rt::Const<
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestMultiReturnTest>::create_test_wasm_capi_test_multi_return_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_MULTI_STORES_ONE_THREAD_TEST_VTABLE: rt::Const<(rt::VTable<TestFactoryImplVtable<WasmCapiTestMultiStoresOneThreadTest>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestMultiStoresOneThreadTest> { destroy: TestFactoryImpl::<WasmCapiTestMultiStoresOneThreadTest>::destroy_wasm_capi_test_multi_stores_one_thread_test, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: TestFactoryImplVtable::<WasmCapiTestMultiStoresOneThreadTest> { destroy: TestFactoryImpl::<WasmCapiTestMultiStoresOneThreadTest>::destroy_wasm_capi_test_multi_stores_one_thread_test, delete: |p0| unsafe {
         TestFactoryImpl::<WasmCapiTestMultiStoresOneThreadTest>::destroy_wasm_capi_test_multi_stores_one_thread_test(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, create_test: TestFactoryImpl::<WasmCapiTestMultiStoresOneThreadTest>::create_test_wasm_capi_test_multi_stores_one_thread_test, _of: std::marker::PhantomData } },
+    }, create_test: TestFactoryImpl::<WasmCapiTestMultiStoresOneThreadTest>::create_test_wasm_capi_test_multi_stores_one_thread_test, _of: PhantomData } },
 ));
 
 pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_RECURSION_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestRecursionTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestRecursionTest> {
         destroy: TestFactoryImpl::<WasmCapiTestRecursionTest>::destroy_wasm_capi_test_recursion_test,
         delete: |p0| unsafe {
@@ -655,7 +657,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_RECURSION_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestRecursionTest>::create_test_wasm_capi_test_recursion_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -663,7 +665,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_REFLECT_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestReflectTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestReflectTest> {
         destroy: TestFactoryImpl::<WasmCapiTestReflectTest>::destroy_wasm_capi_test_reflect_test,
         delete: |p0| unsafe {
@@ -671,7 +673,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_REFLECT_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestReflectTest>::create_test_wasm_capi_test_reflect_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -679,7 +681,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_REGRESSIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestRegressionsTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestRegressionsTest> {
         destroy: TestFactoryImpl::<WasmCapiTestRegressionsTest>::destroy_wasm_capi_test_regressions_test,
         delete: |p0| unsafe {
@@ -687,7 +689,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_REGRESSIONS_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestRegressionsTest>::create_test_wasm_capi_test_regressions_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -695,7 +697,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_SERIALIZE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestSerializeTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestSerializeTest> {
         destroy: TestFactoryImpl::<WasmCapiTestSerializeTest>::destroy_wasm_capi_test_serialize_test,
         delete: |p0| unsafe {
@@ -703,7 +705,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_SERIALIZE_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestSerializeTest>::create_test_wasm_capi_test_serialize_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -711,7 +713,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE: rt::Cons
     rt::VTable<TestFactoryImplVtable<WasmCapiTestStartupErrorsTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestStartupErrorsTest> {
         destroy: TestFactoryImpl::<WasmCapiTestStartupErrorsTest>::destroy_wasm_capi_test_startup_errors_test,
         delete: |p0| unsafe {
@@ -719,7 +721,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_STARTUP_ERRORS_TEST_VTABLE: rt::Cons
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestStartupErrorsTest>::create_test_wasm_capi_test_startup_errors_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -727,7 +729,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_TABLE_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestTableTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestTableTest> {
         destroy: TestFactoryImpl::<WasmCapiTestTableTest>::destroy_wasm_capi_test_table_test,
         delete: |p0| unsafe {
@@ -735,7 +737,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_TABLE_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestTableTest>::create_test_wasm_capi_test_table_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -743,7 +745,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_THREADS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestThreadsTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestThreadsTest> {
         destroy: TestFactoryImpl::<WasmCapiTestThreadsTest>::destroy_wasm_capi_test_threads_test,
         delete: |p0| unsafe {
@@ -751,7 +753,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_THREADS_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestThreadsTest>::create_test_wasm_capi_test_threads_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -759,7 +761,7 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_TRAPS_TEST_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImplVtable<WasmCapiTestTrapsTest>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestFactoryImplVtable::<WasmCapiTestTrapsTest> {
         destroy: TestFactoryImpl::<WasmCapiTestTrapsTest>::destroy_wasm_capi_test_traps_test,
         delete: |p0| unsafe {
@@ -767,6 +769,6 @@ pub static TEST_FACTORY_IMPL_WASM_CAPI_TEST_TRAPS_TEST_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         create_test: TestFactoryImpl::<WasmCapiTestTrapsTest>::create_test_wasm_capi_test_traps_test,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

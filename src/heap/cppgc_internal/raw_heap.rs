@@ -10,7 +10,7 @@ use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::vector::{VectorBaseSpace, VectorCustomSpaceBase};
 use crate::src::copies::lib::memory::{make_unique_large_page_space, make_unique_normal_page_space};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
+use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
 
 /// RawHeap is responsible for space management.
 #[repr(C)]
@@ -64,6 +64,7 @@ impl RawHeap {
     #[inline]
     pub unsafe fn space_mut(this: *mut Self, type_: RegularSpaceType) -> *mut BaseSpace {
         let index = type_ as usize;
+        rt::dcheck!(Self::NUMBER_OF_REGULAR_SPACES > index);
         Self::space_usize(this, index)
     }
 
@@ -81,13 +82,16 @@ impl RawHeap {
     pub unsafe fn heap(this: *mut Self) -> *mut HeapBase { (*this).main_heap }
 
     #[inline]
+    // DCHECK_LT(space_index.value, spaces.size() - NUMBER_OF_REGULAR_SPACES);
     pub unsafe fn space_index_for_custom_space(this: *const Self, space_index: CustomSpaceIndex) -> usize {
         Self::NUMBER_OF_REGULAR_SPACES.wrapping_add(space_index.value)
     }
 
     #[inline]
     pub unsafe fn space_usize(this: *mut Self, space_index: usize) -> *mut BaseSpace {
+        // DCHECK_GT(spaces.size(), space_index);
         let space = (*VectorBaseSpace::index_mut(&raw mut (*this).spaces, space_index)).get();
+        rt::dcheck!(!space.is_null());
         space
     }
 
@@ -97,34 +101,28 @@ impl RawHeap {
         (*this).spaces = VectorBaseSpace::new();
         let mut i: usize = 0;
         while i < RegularSpaceType::Large as usize {
-            VectorBaseSpace::push_back(
+            VectorBaseSpace::push_back_move(
                 &raw mut (*this).spaces,
-                &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr::<
-                    unique_ptr<NormalPageSpace, default_delete<NormalPageSpace>>,
-                    NormalPageSpace,
-                >(&mut rt::scoped(make_unique_normal_page_space(this, i, false)).0))
+                &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr(
+                    &mut rt::scoped(make_unique_normal_page_space(this, i, false)).0,
+                ))
                 .0,
             );
             i += 1;
         }
-        VectorBaseSpace::push_back(
+        VectorBaseSpace::push_back_move(
             &raw mut (*this).spaces,
-            &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr::<
-                unique_ptr<LargePageSpace, default_delete<LargePageSpace>>,
-                LargePageSpace,
-            >(
-                &mut rt::scoped(make_unique_large_page_space(this, RegularSpaceType::Large as usize)).0
+            &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr(
+                &mut rt::scoped(make_unique_large_page_space(this, RegularSpaceType::Large as usize)).0,
             ))
             .0,
         );
+        // DCHECK_EQ(NUMBER_OF_REGULAR_SPACES, spaces.size());
         let mut j: usize = 0;
         while j < VectorCustomSpaceBase::size(custom_spaces) {
-            VectorBaseSpace::push_back(
+            VectorBaseSpace::push_back_move(
                 &raw mut (*this).spaces,
-                &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr::<
-                    unique_ptr<NormalPageSpace, default_delete<NormalPageSpace>>,
-                    NormalPageSpace,
-                >(
+                &mut rt::scoped(unique_ptr::<BaseSpace, default_delete<BaseSpace>>::from_unique_ptr(
                     &mut rt::scoped(make_unique_normal_page_space(
                         this,
                         Self::NUMBER_OF_REGULAR_SPACES.wrapping_add(j),

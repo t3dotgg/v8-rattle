@@ -4,6 +4,7 @@
 //
 // From src/objects/union.h
 
+use std::marker::PhantomData;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::bigint::BigInt;
@@ -43,14 +44,14 @@ use crate::src::objects::transitions::TransitionArray;
 #[derive(Clone, Copy)]
 pub struct Union<Ts0, Ts1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+    pub _of: PhantomData<(Ts0, Ts1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Union_2<Ts0, Ts1, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10, Ts11, Ts12, Ts13> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10, Ts11, Ts12, Ts13)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10, Ts11, Ts12, Ts13)>,
 }
 
 pub type UnionBooleanAccessorInfo = Union_2<
@@ -73,7 +74,7 @@ pub type UnionBooleanAccessorInfo = Union_2<
 #[derive(Clone, Copy)]
 pub struct Union10<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9)>,
 }
 
 pub type UnionHeapNumberFixedArray =
@@ -83,7 +84,7 @@ pub type UnionHeapNumberFixedArray =
 #[derive(Clone, Copy)]
 pub struct Union11<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8, Ts9, Ts10)>,
 }
 
 pub type UnionHeapNumberFunctionTemplateInfo = Union11<
@@ -115,7 +116,7 @@ pub type UnionJSReceiverString =
 #[derive(Clone, Copy)]
 pub struct Union8<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7)>,
 }
 
 pub type UnionJSReceiverSymbol = Union8<BigInt, Boolean, HeapNumber, JSReceiver, Null, String, Symbol, Undefined>;
@@ -124,7 +125,7 @@ pub type UnionJSReceiverSymbol = Union8<BigInt, Boolean, HeapNumber, JSReceiver,
 #[derive(Clone, Copy)]
 pub struct Union7<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6)>,
 }
 
 pub type UnionNull = Union7<BigInt, Boolean, JSReceiver, Null, String, Symbol, Undefined>;
@@ -133,7 +134,7 @@ pub type UnionNull = Union7<BigInt, Boolean, JSReceiver, Null, String, Symbol, U
 #[derive(Clone, Copy)]
 pub struct Union4<Ts0, Ts1, Ts2, Ts3> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3)>,
 }
 
 pub type JSAnyNotNumber = Union7<BigInt, String, Symbol, Boolean, Null, Undefined, JSReceiver>;
@@ -142,7 +143,7 @@ pub type JSAnyNotNumber = Union7<BigInt, String, Symbol, Boolean, Null, Undefine
 #[derive(Clone, Copy)]
 pub struct Union3<Ts0, Ts1, Ts2> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2)>,
 }
 
 pub type JSAnyNotSmi = Union8<HeapNumber, BigInt, String, Symbol, Boolean, Null, Undefined, JSReceiver>;
@@ -159,7 +160,7 @@ pub type UnionJSProxyJSGeneratorObject =
 #[derive(Clone, Copy)]
 pub struct Union6<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4, Ts5)>,
 }
 
 pub type UnionJSProxyUndefined = Union6<JSBoundFunction, JSFunction, JSObject, JSProxy, JSWrappedFunction, Undefined>;
@@ -168,7 +169,7 @@ pub type UnionJSProxyUndefined = Union6<JSBoundFunction, JSFunction, JSObject, J
 #[derive(Clone, Copy)]
 pub struct Union5<Ts0, Ts1, Ts2, Ts3, Ts4> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4)>,
+    pub _of: PhantomData<(Ts0, Ts1, Ts2, Ts3, Ts4)>,
 }
 
 pub type JSCallable = Union5<JSBoundFunction, JSFunction, JSObject, JSProxy, JSWrappedFunction>;

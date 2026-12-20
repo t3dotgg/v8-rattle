@@ -30,24 +30,6 @@ pub unsafe fn __libcpp_allocate<_Tp: Copy>(__n: __element_count, __align: usize)
 }
 
 #[inline]
-pub unsafe fn __libcpp_allocate_3<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
-    let size = __n * size_of::<_Tp>();
-    if __is_overaligned_for_new_2(__align) {
-        return rt::operator_new_aligned(size, __align) as *mut _Tp;
-    }
-    rt::operator_new(size) as *mut _Tp
-}
-
-#[inline]
-pub unsafe fn __libcpp_allocate_4<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
-    let size = __n * size_of::<_Tp>();
-    if __is_overaligned_for_new(__align) {
-        return rt::operator_new_aligned(size, __align) as *mut _Tp;
-    }
-    rt::operator_new(size) as *mut _Tp
-}
-
-#[inline]
 pub unsafe fn __libcpp_allocate_2<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
     let size = __n.wrapping_mul(size_of::<_Tp>());
     if __is_overaligned_for_new(__align) {

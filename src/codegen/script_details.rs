@@ -30,10 +30,10 @@ impl ScriptDetails {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle::<Object>::new(),
-            source_map_url: MaybeHandle::<Object>::new(),
-            host_defined_options: MaybeHandle::<Object>::new(),
-            wrapped_arguments: MaybeHandle::<FixedArray>::new(),
+            name_obj: MaybeHandle::new(),
+            source_map_url: MaybeHandle::new(),
+            host_defined_options: MaybeHandle::new(),
+            wrapped_arguments: MaybeHandle::new(),
             repl_mode: REPLMode::No,
             origin_options: ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
         }
@@ -44,10 +44,10 @@ impl ScriptDetails {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle::<Object>::from_handle::<Object>(script_name),
-            source_map_url: MaybeHandle::<Object>::new(),
-            host_defined_options: MaybeHandle::<Object>::new(),
-            wrapped_arguments: MaybeHandle::<FixedArray>::new(),
+            name_obj: MaybeHandle::from_handle(script_name),
+            source_map_url: MaybeHandle::new(),
+            host_defined_options: MaybeHandle::new(),
+            wrapped_arguments: MaybeHandle::new(),
             repl_mode: REPLMode::No,
             origin_options,
         }

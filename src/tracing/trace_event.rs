@@ -9,6 +9,7 @@ use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::atomicops::relaxed_load_i8;
 use crate::src::init::v8::V8;
 use crate::src::tracing::traced_value::TracedValue;
+use std::ptr;
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::src::tracing::trace_event;
 #[cfg(feature = "unittests")]
@@ -60,17 +61,13 @@ pub struct TraceID {
 
 impl TraceID {
     #[inline]
-    pub unsafe fn new(raw_id: usize, flags: *mut u32) -> Self { Self { scope: std::ptr::null::<i8>(), raw_id } }
+    pub unsafe fn new(raw_id: usize, flags: *mut u32) -> Self { Self { scope: ptr::null(), raw_id } }
 
     #[inline]
-    pub unsafe fn new_u32(raw_id: u32, flags: *mut u32) -> Self {
-        Self { scope: std::ptr::null::<i8>(), raw_id: raw_id as usize }
-    }
+    pub unsafe fn new_u32(raw_id: u32, flags: *mut u32) -> Self { Self { scope: ptr::null(), raw_id: raw_id as usize } }
 
     #[inline]
-    pub unsafe fn new_i32(raw_id: i32, flags: *mut u32) -> Self {
-        Self { scope: std::ptr::null::<i8>(), raw_id: raw_id as usize }
-    }
+    pub unsafe fn new_i32(raw_id: i32, flags: *mut u32) -> Self { Self { scope: ptr::null(), raw_id: raw_id as usize } }
 
     #[inline]
     pub unsafe fn raw_id(self) -> usize { self.raw_id }
@@ -127,6 +124,7 @@ pub unsafe fn add_trace_event_impl(
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
     }
+    rt::dcheck!(num_args <= 2);
     let controller = TraceEventHelper::get_tracing_controller();
     TracingController::dyn_add_trace_event(
         controller,
@@ -183,6 +181,7 @@ pub unsafe fn add_trace_event_with_timestamp_impl(
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
     }
+    rt::dcheck!(num_args <= 2);
     let controller = TraceEventHelper::get_tracing_controller();
     TracingController::dyn_add_trace_event_with_timestamp(
         controller,
@@ -283,7 +282,7 @@ pub unsafe fn set_trace_value_unique_ptr<T: Copy>(
 {
     let _ptr = rt::guard(&raw mut ptr);
     set_trace_value_convertable_to_trace_format(
-        unique_ptr::<T, default_delete<T>>::release(&raw mut ptr) as *mut ConvertableToTraceFormat,
+        unique_ptr::release(&raw mut ptr) as *mut ConvertableToTraceFormat,
         type_,
         value,
     );
@@ -313,9 +312,9 @@ pub unsafe fn add_trace_event(
         id,
         bind_id,
         ZERO_NUM_ARGS,
-        std::ptr::null_mut::<*const i8>(),
-        std::ptr::null::<u8>(),
-        std::ptr::null::<usize>(),
+        ptr::null_mut(),
+        ptr::null(),
+        ptr::null(),
         flags,
     )
 }
@@ -415,11 +414,7 @@ pub unsafe fn add_trace_event_with_arg1_name_traced_value(
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    set_trace_value_unique_ptr::<TracedValue>(
-        unique_ptr::<TracedValue, default_delete<TracedValue>>::new_move(arg1_val),
-        &raw mut arg_type,
-        &raw mut arg_value,
-    );
+    set_trace_value_unique_ptr(unique_ptr::new_move(arg1_val), &raw mut arg_type, &raw mut arg_value);
     add_trace_event_impl(
         phase,
         category_group_enabled,
@@ -488,9 +483,9 @@ pub unsafe fn add_trace_event_with_timestamp(
         id,
         bind_id,
         ZERO_NUM_ARGS,
-        std::ptr::null_mut::<*const i8>(),
-        std::ptr::null::<u8>(),
-        std::ptr::null::<usize>(),
+        ptr::null_mut(),
+        ptr::null(),
+        ptr::null(),
         flags,
         timestamp,
     )
@@ -520,9 +515,7 @@ pub struct ScopedTracerData {
 impl ScopedTracer {
     /// Note: members of data intentionally left uninitialized. See Initialize.
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { p_data: std::ptr::null_mut::<ScopedTracerData>(), data: rt::room!(ScopedTracerData) }
-    }
+    pub unsafe fn new() -> Self { Self { p_data: ptr::null_mut(), data: rt::room!(ScopedTracerData) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]

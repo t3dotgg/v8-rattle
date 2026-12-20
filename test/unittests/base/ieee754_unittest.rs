@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/ieee754-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrIeee754AcosTest, UniquePtrIeee754AcoshTest, UniquePtrIeee754AsinTest, UniquePtrIeee754AsinhTest,
     UniquePtrIeee754Atan2Test, UniquePtrIeee754AtanTest, UniquePtrIeee754AtanhTest, UniquePtrIeee754CbrtTest,
@@ -18,7 +19,6 @@ use crate::src::base::ieee754::{
     tanh,
 };
 use crate::src::copies::base::overflowing_math::divide_f64;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::lib::tuple::TupleF64;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_ge_f64, cmp_helper_le_f64,
@@ -28,7 +28,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_match
     PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -66,7 +66,7 @@ impl Ieee754AcosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acos(kInfinity)".as_ptr(),
                 &acos(INFINITY),
             );
@@ -92,7 +92,7 @@ impl Ieee754AcosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acos(-kInfinity)".as_ptr(),
                 &acos(-INFINITY),
             );
@@ -118,7 +118,7 @@ impl Ieee754AcosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acos(kQNaN)".as_ptr(),
                 &acos(Q_NAN),
             );
@@ -144,7 +144,7 @@ impl Ieee754AcosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acos(kSNaN)".as_ptr(),
                 &acos(S_NAN),
             );
@@ -168,7 +168,7 @@ impl Ieee754AcosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"0.0".as_ptr(), c"acos(1.0)".as_ptr(), &0.0, &acos(1.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"acos(1.0)".as_ptr(), &0.0, &acos(1.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -195,12 +195,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Acos".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -218,7 +218,7 @@ pub unsafe fn start_test_info() {
                 30,
             ),
             UniquePtrIeee754AcosTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AcosTest>, UniquePtrIeee754AcosTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AcosTest>(
                     TestFactoryImpl::<Ieee754AcosTest>::new_ieee754_acos_test(),
                 ))
                 .0,
@@ -251,7 +251,7 @@ pub struct Ieee754AcosTestVtable {
 
 pub static IEEE754_ACOS_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AcosTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AcosTestVtable {
         destroy: Ieee754AcosTest::destroy,
         delete: |p0| unsafe {
@@ -276,7 +276,7 @@ impl Ieee754AcoshTest {
         // Tests for acosh for exceptional values
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"acosh(kInfinity)".as_ptr(),
@@ -305,7 +305,7 @@ impl Ieee754AcoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acosh(-kInfinity)".as_ptr(),
                 &acosh(-INFINITY),
             );
@@ -331,7 +331,7 @@ impl Ieee754AcoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acosh(kQNaN)".as_ptr(),
                 &acosh(Q_NAN),
             );
@@ -357,7 +357,7 @@ impl Ieee754AcoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acosh(kSNaN)".as_ptr(),
                 &acosh(S_NAN),
             );
@@ -383,7 +383,7 @@ impl Ieee754AcoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"acosh(0.9)".as_ptr(),
                 &acosh(0.9),
             );
@@ -408,13 +408,7 @@ impl Ieee754AcoshTest {
         // Test basic acosh functionality
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"acosh(1.0)".as_ptr(),
-                &0.0,
-                &acosh(1.0),
-            );
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"acosh(1.0)".as_ptr(), &0.0, &acosh(1.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -436,7 +430,7 @@ impl Ieee754AcoshTest {
         // acosh(1.5) = log((sqrt(5)+3)/2), case 1 < x < 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9624236501192069e0".as_ptr(),
                 c"acosh(1.5)".as_ptr(),
@@ -464,7 +458,7 @@ impl Ieee754AcoshTest {
         // acosh(4) = log(sqrt(15)+4), case 2 < x < 2^28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.0634370688955608e0".as_ptr(),
                 c"acosh(4.0)".as_ptr(),
@@ -492,7 +486,7 @@ impl Ieee754AcoshTest {
         // acosh(2^50), case 2^28 < x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"35.35050620855721e0".as_ptr(),
                 c"acosh(1125899906842624.0)".as_ptr(),
@@ -520,7 +514,7 @@ impl Ieee754AcoshTest {
         // acosh(most-positive-float), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"710.4758600739439e0".as_ptr(),
                 c"acosh(1.7976931348623157e308)".as_ptr(),
@@ -553,12 +547,12 @@ pub static IEEE754_ACOSH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_acosh_test_test_info() {
     *IEEE754_ACOSH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Acosh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -576,7 +570,7 @@ pub unsafe fn start_ieee754_acosh_test_test_info() {
                 39,
             ),
             UniquePtrIeee754AcoshTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AcoshTest>, UniquePtrIeee754AcoshTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AcoshTest>(
                     TestFactoryImpl::<Ieee754AcoshTest>::new_ieee754_acosh_test(),
                 ))
                 .0,
@@ -609,7 +603,7 @@ pub struct Ieee754AcoshTestVtable {
 
 pub static IEEE754_ACOSH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AcoshTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AcoshTestVtable {
         destroy: Ieee754AcoshTest::destroy,
         delete: |p0| unsafe {
@@ -635,7 +629,7 @@ impl Ieee754AsinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(kInfinity)".as_ptr(),
                 &asin(INFINITY),
             );
@@ -661,7 +655,7 @@ impl Ieee754AsinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(-kInfinity)".as_ptr(),
                 &asin(-INFINITY),
             );
@@ -687,7 +681,7 @@ impl Ieee754AsinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(kQNaN)".as_ptr(),
                 &asin(Q_NAN),
             );
@@ -713,7 +707,7 @@ impl Ieee754AsinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(kSNaN)".as_ptr(),
                 &asin(S_NAN),
             );
@@ -740,11 +734,12 @@ impl Ieee754AsinTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(0.0)),
                 c"asin(0.0)".as_ptr(),
                 &asin(0.0),
             );
@@ -771,11 +766,12 @@ impl Ieee754AsinTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(-0.0)),
                 c"asin(-0.0)".as_ptr(),
                 &asin(-0.0),
             );
@@ -805,12 +801,12 @@ pub static IEEE754_ASIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_asin_test_test_info() {
     *IEEE754_ASIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Asin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -828,7 +824,7 @@ pub unsafe fn start_ieee754_asin_test_test_info() {
                 59,
             ),
             UniquePtrIeee754AsinTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AsinTest>, UniquePtrIeee754AsinTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AsinTest>(
                     TestFactoryImpl::<Ieee754AsinTest>::new_ieee754_asin_test(),
                 ))
                 .0,
@@ -861,7 +857,7 @@ pub struct Ieee754AsinTestVtable {
 
 pub static IEEE754_ASIN_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AsinTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AsinTestVtable {
         destroy: Ieee754AsinTest::destroy,
         delete: |p0| unsafe {
@@ -886,7 +882,7 @@ impl Ieee754AsinhTest {
         // Tests for asinh for exceptional values
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"asinh(kInfinity)".as_ptr(),
@@ -913,7 +909,7 @@ impl Ieee754AsinhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"asinh(-kInfinity)".as_ptr(),
@@ -942,7 +938,7 @@ impl Ieee754AsinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(kQNaN)".as_ptr(),
                 &asin(Q_NAN),
             );
@@ -968,7 +964,7 @@ impl Ieee754AsinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"asin(kSNaN)".as_ptr(),
                 &asin(S_NAN),
             );
@@ -996,11 +992,12 @@ impl Ieee754AsinhTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(0.0)),
                 c"asinh(0.0)".as_ptr(),
                 &asinh(0.0),
             );
@@ -1027,11 +1024,12 @@ impl Ieee754AsinhTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(-0.0)),
                 c"asinh(-0.0)".as_ptr(),
                 &asinh(-0.0),
             );
@@ -1056,7 +1054,7 @@ impl Ieee754AsinhTest {
         // asinh(2^-29) = 2^-29, case |x| < 2^-28, where acosh(x) = x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.862645149230957e-9".as_ptr(),
                 c"asinh(1.862645149230957e-9)".as_ptr(),
@@ -1084,7 +1082,7 @@ impl Ieee754AsinhTest {
         // asinh(-2^-29) = -2^-29, case |x| < 2^-28, where acosh(x) = x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-1.862645149230957e-9".as_ptr(),
                 c"asinh(-1.862645149230957e-9)".as_ptr(),
@@ -1112,7 +1110,7 @@ impl Ieee754AsinhTest {
         // asinh(2^-28), case 2 > |x| >= 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.725290298461914e-9".as_ptr(),
                 c"asinh(3.725290298461914e-9)".as_ptr(),
@@ -1140,7 +1138,7 @@ impl Ieee754AsinhTest {
         // asinh(-2^-28), case 2 > |x| >= 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-3.725290298461914e-9".as_ptr(),
                 c"asinh(-3.725290298461914e-9)".as_ptr(),
@@ -1168,7 +1166,7 @@ impl Ieee754AsinhTest {
         // asinh(1), case 2 > |x| > 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.881373587019543e0".as_ptr(),
                 c"asinh(1.0)".as_ptr(),
@@ -1196,7 +1194,7 @@ impl Ieee754AsinhTest {
         // asinh(-1), case 2 > |x| > 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.881373587019543e0".as_ptr(),
                 c"asinh(-1.0)".as_ptr(),
@@ -1224,7 +1222,7 @@ impl Ieee754AsinhTest {
         // asinh(5), case 2^28 > |x| > 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.3124383412727525e0".as_ptr(),
                 c"asinh(5.0)".as_ptr(),
@@ -1252,7 +1250,7 @@ impl Ieee754AsinhTest {
         // asinh(-5), case 2^28 > |x| > 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-2.3124383412727525e0".as_ptr(),
                 c"asinh(-5.0)".as_ptr(),
@@ -1280,7 +1278,7 @@ impl Ieee754AsinhTest {
         // asinh(2^28), case 2^28 > |x|
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"20.101268236238415e0".as_ptr(),
                 c"asinh(268435456.0)".as_ptr(),
@@ -1308,7 +1306,7 @@ impl Ieee754AsinhTest {
         // asinh(-2^28), case 2^28 > |x|
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-20.101268236238415e0".as_ptr(),
                 c"asinh(-268435456.0)".as_ptr(),
@@ -1336,7 +1334,7 @@ impl Ieee754AsinhTest {
         // asinh(<most-positive-float>), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"710.4758600739439e0".as_ptr(),
                 c"asinh(1.7976931348623157e308)".as_ptr(),
@@ -1364,7 +1362,7 @@ impl Ieee754AsinhTest {
         // asinh(-<most-positive-float>), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-710.4758600739439e0".as_ptr(),
                 c"asinh(-1.7976931348623157e308)".as_ptr(),
@@ -1397,12 +1395,12 @@ pub static IEEE754_ASINH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_asinh_test_test_info() {
     *IEEE754_ASINH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Asinh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1420,7 +1418,7 @@ pub unsafe fn start_ieee754_asinh_test_test_info() {
                 69,
             ),
             UniquePtrIeee754AsinhTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AsinhTest>, UniquePtrIeee754AsinhTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AsinhTest>(
                     TestFactoryImpl::<Ieee754AsinhTest>::new_ieee754_asinh_test(),
                 ))
                 .0,
@@ -1453,7 +1451,7 @@ pub struct Ieee754AsinhTestVtable {
 
 pub static IEEE754_ASINH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AsinhTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AsinhTestVtable {
         destroy: Ieee754AsinhTest::destroy,
         delete: |p0| unsafe {
@@ -1479,7 +1477,7 @@ impl Ieee754AtanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan(kQNaN)".as_ptr(),
                 &atan(Q_NAN),
             );
@@ -1505,7 +1503,7 @@ impl Ieee754AtanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan(kSNaN)".as_ptr(),
                 &atan(S_NAN),
             );
@@ -1532,11 +1530,12 @@ impl Ieee754AtanTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(-0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(-0.0)),
                 c"atan(-0.0)".as_ptr(),
                 &atan(-0.0),
             );
@@ -1563,11 +1562,12 @@ impl Ieee754AtanTest {
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64, TupleF64>>::call::<
                 f64,
                 BitEqMatcherP<f64, TupleF64>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<BitEqMatcherP<f64, TupleF64>>(bit_eq::<f64, TupleF64>(0.0)),
+                &make_predicate_formatter_from_matcher_2(bit_eq::<f64, TupleF64>(0.0)),
                 c"atan(0.0)".as_ptr(),
                 &atan(0.0),
             );
@@ -1591,7 +1591,7 @@ impl Ieee754AtanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"1.5707963267948966".as_ptr(),
                 c"atan(kInfinity)".as_ptr(),
@@ -1618,7 +1618,7 @@ impl Ieee754AtanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"-1.5707963267948966".as_ptr(),
                 c"atan(-kInfinity)".as_ptr(),
@@ -1651,12 +1651,12 @@ pub static IEEE754_ATAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_atan_test_test_info() {
     *IEEE754_ATAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1674,7 +1674,7 @@ pub unsafe fn start_ieee754_atan_test_test_info() {
                 105,
             ),
             UniquePtrIeee754AtanTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AtanTest>, UniquePtrIeee754AtanTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AtanTest>(
                     TestFactoryImpl::<Ieee754AtanTest>::new_ieee754_atan_test(),
                 ))
                 .0,
@@ -1707,7 +1707,7 @@ pub struct Ieee754AtanTestVtable {
 
 pub static IEEE754_ATAN_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AtanTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AtanTestVtable {
         destroy: Ieee754AtanTest::destroy,
         delete: |p0| unsafe {
@@ -1733,7 +1733,7 @@ impl Ieee754Atan2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan2(kQNaN, kQNaN)".as_ptr(),
                 &atan2(Q_NAN, Q_NAN),
             );
@@ -1759,7 +1759,7 @@ impl Ieee754Atan2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan2(kQNaN, kSNaN)".as_ptr(),
                 &atan2(Q_NAN, S_NAN),
             );
@@ -1785,7 +1785,7 @@ impl Ieee754Atan2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan2(kSNaN, kQNaN)".as_ptr(),
                 &atan2(S_NAN, Q_NAN),
             );
@@ -1811,7 +1811,7 @@ impl Ieee754Atan2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atan2(kSNaN, kSNaN)".as_ptr(),
                 &atan2(S_NAN, S_NAN),
             );
@@ -1835,7 +1835,7 @@ impl Ieee754Atan2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"0.7853981633974483".as_ptr(),
                 c"atan2(kInfinity, kInfinity)".as_ptr(),
@@ -1862,7 +1862,7 @@ impl Ieee754Atan2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"2.356194490192345".as_ptr(),
                 c"atan2(kInfinity, -kInfinity)".as_ptr(),
@@ -1889,7 +1889,7 @@ impl Ieee754Atan2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"-0.7853981633974483".as_ptr(),
                 c"atan2(-kInfinity, kInfinity)".as_ptr(),
@@ -1916,7 +1916,7 @@ impl Ieee754Atan2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"-2.356194490192345".as_ptr(),
                 c"atan2(-kInfinity, -kInfinity)".as_ptr(),
@@ -1949,12 +1949,12 @@ pub static IEEE754_ATAN2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_atan2_test_test_info() {
     *IEEE754_ATAN2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atan2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1972,7 +1972,7 @@ pub unsafe fn start_ieee754_atan2_test_test_info() {
                 114,
             ),
             UniquePtrIeee754Atan2Test::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Atan2Test>, UniquePtrIeee754Atan2Test>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754Atan2Test>(
                     TestFactoryImpl::<Ieee754Atan2Test>::new_ieee754_atan2_test(),
                 ))
                 .0,
@@ -2005,7 +2005,7 @@ pub struct Ieee754Atan2TestVtable {
 
 pub static IEEE754_ATAN2_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754Atan2TestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754Atan2TestVtable {
         destroy: Ieee754Atan2Test::destroy,
         delete: |p0| unsafe {
@@ -2031,7 +2031,7 @@ impl Ieee754AtanhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atanh(kQNaN)".as_ptr(),
                 &atanh(Q_NAN),
             );
@@ -2057,7 +2057,7 @@ impl Ieee754AtanhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atanh(kSNaN)".as_ptr(),
                 &atanh(S_NAN),
             );
@@ -2083,7 +2083,7 @@ impl Ieee754AtanhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"atanh(kInfinity)".as_ptr(),
                 &atanh(INFINITY),
             );
@@ -2107,7 +2107,7 @@ impl Ieee754AtanhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"atanh(1)".as_ptr(),
@@ -2134,7 +2134,7 @@ impl Ieee754AtanhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"atanh(-1)".as_ptr(),
@@ -2161,7 +2161,7 @@ impl Ieee754AtanhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"0.54930614433405478".as_ptr(),
                 c"atanh(0.5)".as_ptr(),
@@ -2194,12 +2194,12 @@ pub static IEEE754_ATANH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_atanh_test_test_info() {
     *IEEE754_ATANH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Atanh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2217,7 +2217,7 @@ pub unsafe fn start_ieee754_atanh_test_test_info() {
                 125,
             ),
             UniquePtrIeee754AtanhTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754AtanhTest>, UniquePtrIeee754AtanhTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754AtanhTest>(
                     TestFactoryImpl::<Ieee754AtanhTest>::new_ieee754_atanh_test(),
                 ))
                 .0,
@@ -2250,7 +2250,7 @@ pub struct Ieee754AtanhTestVtable {
 
 pub static IEEE754_ATANH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754AtanhTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754AtanhTestVtable {
         destroy: Ieee754AtanhTest::destroy,
         delete: |p0| unsafe {
@@ -2277,7 +2277,7 @@ impl Ieee754CosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cos(kQNaN)".as_ptr(),
                 &cos(Q_NAN),
             );
@@ -2303,7 +2303,7 @@ impl Ieee754CosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cos(kSNaN)".as_ptr(),
                 &cos(S_NAN),
             );
@@ -2329,7 +2329,7 @@ impl Ieee754CosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cos(kInfinity)".as_ptr(),
                 &cos(INFINITY),
             );
@@ -2355,7 +2355,7 @@ impl Ieee754CosTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cos(-kInfinity)".as_ptr(),
                 &cos(-INFINITY),
             );
@@ -2435,7 +2435,7 @@ impl Ieee754CosTest {
         // cos(x) = 1 for |x| < 2^-27
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"cos(2.3283064365386963e-10)".as_ptr(),
@@ -2462,7 +2462,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"cos(-2.3283064365386963e-10)".as_ptr(),
@@ -2491,7 +2491,7 @@ impl Ieee754CosTest {
         // cos(pi/20) = sqrt(sqrt(2)*sqrt(sqrt(5)+5)+4)/2^(3/2)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9876883405951378".as_ptr(),
                 c"cos(0.15707963267948966)".as_ptr(),
@@ -2519,7 +2519,7 @@ impl Ieee754CosTest {
         // Test KERNELCOS for x ~= 0.78125
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7100335477927638".as_ptr(),
                 c"cos(0.7812504768371582)".as_ptr(),
@@ -2546,7 +2546,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7100338835660797".as_ptr(),
                 c"cos(0.78125)".as_ptr(),
@@ -2575,7 +2575,7 @@ impl Ieee754CosTest {
         // cos(pi/8) = sqrt(sqrt(2)+1)/2^(3/4)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9238795325112867".as_ptr(),
                 c"cos(0.39269908169872414)".as_ptr(),
@@ -2603,7 +2603,7 @@ impl Ieee754CosTest {
         // Test KERNELTAN for |x| < 0.67434.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9238795325112867".as_ptr(),
                 c"cos(-0.39269908169872414)".as_ptr(),
@@ -2631,7 +2631,7 @@ impl Ieee754CosTest {
         // Tests for cos.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"cos(3.725290298461914e-9)".as_ptr(),
@@ -2659,7 +2659,7 @@ impl Ieee754CosTest {
         // Cover different code paths in KERNELCOS.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9689124217106447".as_ptr(),
                 c"cos(0.25)".as_ptr(),
@@ -2686,7 +2686,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.8775825618903728".as_ptr(),
                 c"cos(0.5)".as_ptr(),
@@ -2713,7 +2713,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7073882691671998".as_ptr(),
                 c"cos(0.785)".as_ptr(),
@@ -2741,7 +2741,7 @@ impl Ieee754CosTest {
         // Test that cos(Math.PI/2) != 0 since Math.PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"6.123233995736766e-17".as_ptr(),
                 c"cos(1.5707963267948966)".as_ptr(),
@@ -2769,7 +2769,7 @@ impl Ieee754CosTest {
         // Test cos for various phases.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7071067811865474".as_ptr(),
                 c"cos(7.0 / 4 * kPI)".as_ptr(),
@@ -2796,7 +2796,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7071067811865477".as_ptr(),
                 c"cos(9.0 / 4 * kPI)".as_ptr(),
@@ -2823,7 +2823,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.7071067811865467".as_ptr(),
                 c"cos(11.0 / 4 * kPI)".as_ptr(),
@@ -2850,7 +2850,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.7071067811865471".as_ptr(),
                 c"cos(13.0 / 4 * kPI)".as_ptr(),
@@ -2877,7 +2877,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9367521275331447".as_ptr(),
                 c"cos(1000000.0)".as_ptr(),
@@ -2904,7 +2904,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-3.435757038074824e-12".as_ptr(),
                 c"cos(1048575.0 / 2 * kPI)".as_ptr(),
@@ -2932,7 +2932,7 @@ impl Ieee754CosTest {
         // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.9258790228548379e0".as_ptr(),
                 c"cos(kTwo120)".as_ptr(),
@@ -2959,7 +2959,7 @@ impl Ieee754CosTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.9258790228548379e0".as_ptr(),
                 c"cos(-kTwo120)".as_ptr(),
@@ -2992,12 +2992,12 @@ pub static IEEE754_COS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 pub unsafe fn start_ieee754_cos_test_test_info() {
     *IEEE754_COS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cos".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3015,7 +3015,7 @@ pub unsafe fn start_ieee754_cos_test_test_info() {
                 134,
             ),
             UniquePtrIeee754CosTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CosTest>, UniquePtrIeee754CosTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754CosTest>(
                     TestFactoryImpl::<Ieee754CosTest>::new_ieee754_cos_test(),
                 ))
                 .0,
@@ -3048,7 +3048,7 @@ pub struct Ieee754CosTestVtable {
 
 pub static IEEE754_COS_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754CosTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754CosTestVtable {
         destroy: Ieee754CosTest::destroy,
         delete: |p0| unsafe {
@@ -3075,7 +3075,7 @@ impl Ieee754SinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sin(kQNaN)".as_ptr(),
                 &sin(Q_NAN),
             );
@@ -3101,7 +3101,7 @@ impl Ieee754SinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sin(kSNaN)".as_ptr(),
                 &sin(S_NAN),
             );
@@ -3127,7 +3127,7 @@ impl Ieee754SinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sin(kInfinity)".as_ptr(),
                 &sin(INFINITY),
             );
@@ -3153,7 +3153,7 @@ impl Ieee754SinTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sin(-kInfinity)".as_ptr(),
                 &sin(-INFINITY),
             );
@@ -3178,7 +3178,7 @@ impl Ieee754SinTest {
         // Tests for sin for |x| < pi/4
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"Divide(1.0, sin(-0.0))".as_ptr(),
@@ -3205,7 +3205,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"Divide(1.0, sin(0.0))".as_ptr(),
@@ -3233,7 +3233,7 @@ impl Ieee754SinTest {
         // sin(x) = x for x < 2^-27
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.3283064365386963e-10".as_ptr(),
                 c"sin(2.3283064365386963e-10)".as_ptr(),
@@ -3260,7 +3260,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-2.3283064365386963e-10".as_ptr(),
                 c"sin(-2.3283064365386963e-10)".as_ptr(),
@@ -3288,7 +3288,7 @@ impl Ieee754SinTest {
         // sin(pi/8) = sqrt(sqrt(2)-1)/2^(3/4)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.3826834323650898".as_ptr(),
                 c"sin(0.39269908169872414)".as_ptr(),
@@ -3315,7 +3315,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.3826834323650898".as_ptr(),
                 c"sin(-0.39269908169872414)".as_ptr(),
@@ -3343,7 +3343,7 @@ impl Ieee754SinTest {
         // Tests for sin.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.479425538604203".as_ptr(),
                 c"sin(0.5)".as_ptr(),
@@ -3370,7 +3370,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.479425538604203".as_ptr(),
                 c"sin(-0.5)".as_ptr(),
@@ -3397,7 +3397,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"sin(kPI / 2.0)".as_ptr(),
@@ -3424,7 +3424,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"-1".as_ptr(),
                 c"sin(-kPI / 2.0)".as_ptr(),
@@ -3452,7 +3452,7 @@ impl Ieee754SinTest {
         // Test that sin(Math.PI) != 0 since Math.PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.2246467991473532e-16".as_ptr(),
                 c"sin(kPI)".as_ptr(),
@@ -3479,7 +3479,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-7.047032979958965e-14".as_ptr(),
                 c"sin(2200.0 * kPI)".as_ptr(),
@@ -3507,7 +3507,7 @@ impl Ieee754SinTest {
         // Test sin for various phases.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.7071067811865477".as_ptr(),
                 c"sin(7.0 / 4.0 * kPI)".as_ptr(),
@@ -3534,7 +3534,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7071067811865474".as_ptr(),
                 c"sin(9.0 / 4.0 * kPI)".as_ptr(),
@@ -3561,7 +3561,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7071067811865483".as_ptr(),
                 c"sin(11.0 / 4.0 * kPI)".as_ptr(),
@@ -3588,7 +3588,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.7071067811865479".as_ptr(),
                 c"sin(13.0 / 4.0 * kPI)".as_ptr(),
@@ -3615,7 +3615,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-3.2103381051568376e-11".as_ptr(),
                 c"sin(1048576.0 / 4 * kPI)".as_ptr(),
@@ -3643,7 +3643,7 @@ impl Ieee754SinTest {
         // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.377820109360752e0".as_ptr(),
                 c"sin(kTwo120)".as_ptr(),
@@ -3670,7 +3670,7 @@ impl Ieee754SinTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.377820109360752e0".as_ptr(),
                 c"sin(-kTwo120)".as_ptr(),
@@ -3703,12 +3703,12 @@ pub static IEEE754_SIN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 pub unsafe fn start_ieee754_sin_test_test_info() {
     *IEEE754_SIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3726,7 +3726,7 @@ pub unsafe fn start_ieee754_sin_test_test_info() {
                 180,
             ),
             UniquePtrIeee754SinTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754SinTest>, UniquePtrIeee754SinTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754SinTest>(
                     TestFactoryImpl::<Ieee754SinTest>::new_ieee754_sin_test(),
                 ))
                 .0,
@@ -3759,7 +3759,7 @@ pub struct Ieee754SinTestVtable {
 
 pub static IEEE754_SIN_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754SinTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754SinTestVtable {
         destroy: Ieee754SinTest::destroy,
         delete: |p0| unsafe {
@@ -3786,7 +3786,7 @@ impl Ieee754CoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cosh(kQNaN)".as_ptr(),
                 &cosh(Q_NAN),
             );
@@ -3812,7 +3812,7 @@ impl Ieee754CoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cosh(kSNaN)".as_ptr(),
                 &cosh(S_NAN),
             );
@@ -3838,7 +3838,7 @@ impl Ieee754CoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<f64>::call_2::<f64, true>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<f64>(INFINITY),
+                &make_predicate_formatter_from_matcher_2(INFINITY),
                 c"cosh(kInfinity)".as_ptr(),
                 &cosh(INFINITY),
             );
@@ -3864,7 +3864,7 @@ impl Ieee754CoshTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<f64>::call_2::<f64, true>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<f64>(INFINITY),
+                &make_predicate_formatter_from_matcher_2(INFINITY),
                 c"cosh(-kInfinity)".as_ptr(),
                 &cosh(-INFINITY),
             );
@@ -3888,7 +3888,7 @@ impl Ieee754CoshTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(&raw mut gtest_ar, c"1".as_ptr(), c"cosh(0.0)".as_ptr(), &1, &cosh(0.0));
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"cosh(0.0)".as_ptr(), &1, &cosh(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -3909,7 +3909,7 @@ impl Ieee754CoshTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(&raw mut gtest_ar, c"1".as_ptr(), c"cosh(-0.0)".as_ptr(), &1, &cosh(-0.0));
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"cosh(-0.0)".as_ptr(), &1, &cosh(-0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -3936,12 +3936,12 @@ pub static IEEE754_COSH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_cosh_test_test_info() {
     *IEEE754_COSH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cosh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3959,7 +3959,7 @@ pub unsafe fn start_ieee754_cosh_test_test_info() {
                 217,
             ),
             UniquePtrIeee754CoshTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CoshTest>, UniquePtrIeee754CoshTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754CoshTest>(
                     TestFactoryImpl::<Ieee754CoshTest>::new_ieee754_cosh_test(),
                 ))
                 .0,
@@ -3992,7 +3992,7 @@ pub struct Ieee754CoshTestVtable {
 
 pub static IEEE754_COSH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754CoshTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754CoshTestVtable {
         destroy: Ieee754CoshTest::destroy,
         delete: |p0| unsafe {
@@ -4018,7 +4018,7 @@ impl Ieee754ExpTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"exp(kQNaN)".as_ptr(),
                 &exp(Q_NAN),
             );
@@ -4044,7 +4044,7 @@ impl Ieee754ExpTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"exp(kSNaN)".as_ptr(),
                 &exp(S_NAN),
             );
@@ -4068,7 +4068,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.0".as_ptr(),
                 c"exp(-kInfinity)".as_ptr(),
@@ -4095,13 +4095,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"exp(-1000)".as_ptr(),
-                &0.0,
-                &exp(-1e03),
-            );
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"exp(-1000)".as_ptr(), &0.0, &exp(-1e03));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4122,7 +4116,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.0".as_ptr(),
                 c"exp(-745.1332191019412)".as_ptr(),
@@ -4149,7 +4143,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.2250738585072626e-308".as_ptr(),
                 c"exp(-708.39641853226408)".as_ptr(),
@@ -4176,7 +4170,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.307553003638408e-308".as_ptr(),
                 c"exp(-708.0)".as_ptr(),
@@ -4203,7 +4197,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"4.9406564584124654e-324".as_ptr(),
                 c"exp(-7.45133219101941108420e+02)".as_ptr(),
@@ -4230,7 +4224,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.36787944117144233".as_ptr(),
                 c"exp(-1.0)".as_ptr(),
@@ -4257,7 +4251,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"1.0".as_ptr(), c"exp(-0.0)".as_ptr(), &1.0, &exp(-0.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"1.0".as_ptr(), c"exp(-0.0)".as_ptr(), &1.0, &exp(-0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4278,7 +4272,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"1.0".as_ptr(), c"exp(0.0)".as_ptr(), &1.0, &exp(0.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"1.0".as_ptr(), c"exp(0.0)".as_ptr(), &1.0, &exp(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4299,7 +4293,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.0".as_ptr(),
                 c"exp(2.2250738585072014e-308)".as_ptr(),
@@ -4382,7 +4376,7 @@ impl Ieee754ExpTest {
         // Test that we produce the correctly rounded result for 1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kE".as_ptr(),
                 c"exp(1.0)".as_ptr(),
@@ -4409,7 +4403,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"7.38905609893065e0".as_ptr(),
                 c"exp(2.0)".as_ptr(),
@@ -4436,7 +4430,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.7976931348622732e308".as_ptr(),
                 c"exp(7.09782712893383973096e+02)".as_ptr(),
@@ -4463,7 +4457,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.6881171418161356e+43".as_ptr(),
                 c"exp(100.0)".as_ptr(),
@@ -4490,7 +4484,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"8.218407461554972e+307".as_ptr(),
                 c"exp(709.0)".as_ptr(),
@@ -4517,7 +4511,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.7968190737295725e308".as_ptr(),
                 c"exp(709.7822265625e0)".as_ptr(),
@@ -4544,7 +4538,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"exp(709.7827128933841e0)".as_ptr(),
@@ -4571,7 +4565,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"exp(710.0)".as_ptr(),
@@ -4598,7 +4592,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"exp(1000.0)".as_ptr(),
@@ -4625,7 +4619,7 @@ impl Ieee754ExpTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"exp(kInfinity)".as_ptr(),
@@ -4658,12 +4652,12 @@ pub static IEEE754_EXP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 pub unsafe fn start_ieee754_exp_test_test_info() {
     *IEEE754_EXP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Exp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4681,7 +4675,7 @@ pub unsafe fn start_ieee754_exp_test_test_info() {
                 227,
             ),
             UniquePtrIeee754ExpTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754ExpTest>, UniquePtrIeee754ExpTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754ExpTest>(
                     TestFactoryImpl::<Ieee754ExpTest>::new_ieee754_exp_test(),
                 ))
                 .0,
@@ -4714,7 +4708,7 @@ pub struct Ieee754ExpTestVtable {
 
 pub static IEEE754_EXP_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754ExpTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754ExpTestVtable {
         destroy: Ieee754ExpTest::destroy,
         delete: |p0| unsafe {
@@ -4740,7 +4734,7 @@ impl Ieee754Expm1Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"expm1(kQNaN)".as_ptr(),
                 &expm1(Q_NAN),
             );
@@ -4766,7 +4760,7 @@ impl Ieee754Expm1Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"expm1(kSNaN)".as_ptr(),
                 &expm1(S_NAN),
             );
@@ -4790,7 +4784,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-1.0".as_ptr(),
                 c"expm1(-kInfinity)".as_ptr(),
@@ -4817,7 +4811,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"expm1(kInfinity)".as_ptr(),
@@ -4844,7 +4838,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.0".as_ptr(),
                 c"expm1(-0.0)".as_ptr(),
@@ -4871,13 +4865,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"expm1(0.0)".as_ptr(),
-                &0.0,
-                &expm1(0.0),
-            );
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"expm1(0.0)".as_ptr(), &0.0, &expm1(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4898,7 +4886,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.7182818284590453".as_ptr(),
                 c"expm1(1.0)".as_ptr(),
@@ -4925,7 +4913,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.6881171418161356e+43".as_ptr(),
                 c"expm1(100.0)".as_ptr(),
@@ -4952,7 +4940,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"8.218407461554972e+307".as_ptr(),
                 c"expm1(709.0)".as_ptr(),
@@ -4979,7 +4967,7 @@ impl Ieee754Expm1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"expm1(710.0)".as_ptr(),
@@ -5012,12 +5000,12 @@ pub static IEEE754_EXPM1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_expm1_test_test_info() {
     *IEEE754_EXPM1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Expm1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5035,7 +5023,7 @@ pub unsafe fn start_ieee754_expm1_test_test_info() {
                 259,
             ),
             UniquePtrIeee754Expm1Test::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Expm1Test>, UniquePtrIeee754Expm1Test>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754Expm1Test>(
                     TestFactoryImpl::<Ieee754Expm1Test>::new_ieee754_expm1_test(),
                 ))
                 .0,
@@ -5068,7 +5056,7 @@ pub struct Ieee754Expm1TestVtable {
 
 pub static IEEE754_EXPM1_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754Expm1TestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754Expm1TestVtable {
         destroy: Ieee754Expm1Test::destroy,
         delete: |p0| unsafe {
@@ -5094,7 +5082,7 @@ impl Ieee754LogTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log(kQNaN)".as_ptr(),
                 &log(Q_NAN),
             );
@@ -5120,7 +5108,7 @@ impl Ieee754LogTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log(kSNaN)".as_ptr(),
                 &log(S_NAN),
             );
@@ -5146,7 +5134,7 @@ impl Ieee754LogTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log(-kInfinity)".as_ptr(),
                 &log(-INFINITY),
             );
@@ -5172,7 +5160,7 @@ impl Ieee754LogTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log(-1.0)".as_ptr(),
                 &log(-1.0),
             );
@@ -5196,13 +5184,7 @@ impl Ieee754LogTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"-kInfinity".as_ptr(),
-                c"log(-0.0)".as_ptr(),
-                &-INFINITY,
-                &log(-0.0),
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"-kInfinity".as_ptr(), c"log(-0.0)".as_ptr(), &-INFINITY, &log(-0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5223,13 +5205,7 @@ impl Ieee754LogTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"-kInfinity".as_ptr(),
-                c"log(0.0)".as_ptr(),
-                &-INFINITY,
-                &log(0.0),
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"-kInfinity".as_ptr(), c"log(0.0)".as_ptr(), &-INFINITY, &log(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5250,7 +5226,7 @@ impl Ieee754LogTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"0.0".as_ptr(), c"log(1.0)".as_ptr(), &0.0, &log(1.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"log(1.0)".as_ptr(), &0.0, &log(1.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5271,7 +5247,7 @@ impl Ieee754LogTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"log(kInfinity)".as_ptr(),
@@ -5299,7 +5275,7 @@ impl Ieee754LogTest {
         // Test that log(E) produces the correctly rounded result.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"1.0".as_ptr(), c"log(kE)".as_ptr(), &1.0, &log(E));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"1.0".as_ptr(), c"log(kE)".as_ptr(), &1.0, &log(E));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5326,12 +5302,12 @@ pub static IEEE754_LOG_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 pub unsafe fn start_ieee754_log_test_test_info() {
     *IEEE754_LOG_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5349,7 +5325,7 @@ pub unsafe fn start_ieee754_log_test_test_info() {
                 272,
             ),
             UniquePtrIeee754LogTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754LogTest>, UniquePtrIeee754LogTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754LogTest>(
                     TestFactoryImpl::<Ieee754LogTest>::new_ieee754_log_test(),
                 ))
                 .0,
@@ -5382,7 +5358,7 @@ pub struct Ieee754LogTestVtable {
 
 pub static IEEE754_LOG_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754LogTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754LogTestVtable {
         destroy: Ieee754LogTest::destroy,
         delete: |p0| unsafe {
@@ -5408,7 +5384,7 @@ impl Ieee754Log1pTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log1p(kQNaN)".as_ptr(),
                 &log1p(Q_NAN),
             );
@@ -5434,7 +5410,7 @@ impl Ieee754Log1pTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log1p(kSNaN)".as_ptr(),
                 &log1p(S_NAN),
             );
@@ -5460,7 +5436,7 @@ impl Ieee754Log1pTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log1p(-kInfinity)".as_ptr(),
                 &log1p(-INFINITY),
             );
@@ -5484,7 +5460,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"log1p(-1.0)".as_ptr(),
@@ -5511,13 +5487,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"0.0".as_ptr(),
-                c"log1p(0.0)".as_ptr(),
-                &0.0,
-                &log1p(0.0),
-            );
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"log1p(0.0)".as_ptr(), &0.0, &log1p(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5538,7 +5508,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.0".as_ptr(),
                 c"log1p(-0.0)".as_ptr(),
@@ -5565,7 +5535,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"log1p(kInfinity)".as_ptr(),
@@ -5592,7 +5562,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"6.9756137364252422e-03".as_ptr(),
                 c"log1p(0.007)".as_ptr(),
@@ -5619,7 +5589,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"709.782712893384".as_ptr(),
                 c"log1p(1.7976931348623157e308)".as_ptr(),
@@ -5646,7 +5616,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.7755575615628914e-17".as_ptr(),
                 c"log1p(2.7755575615628914e-17)".as_ptr(),
@@ -5673,7 +5643,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"9.313225741817976e-10".as_ptr(),
                 c"log1p(9.313225746154785e-10)".as_ptr(),
@@ -5700,7 +5670,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.2876820724517809".as_ptr(),
                 c"log1p(-0.25)".as_ptr(),
@@ -5727,7 +5697,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.22314355131420976".as_ptr(),
                 c"log1p(0.25)".as_ptr(),
@@ -5754,7 +5724,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.3978952727983707".as_ptr(),
                 c"log1p(10)".as_ptr(),
@@ -5781,7 +5751,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"36.841361487904734".as_ptr(),
                 c"log1p(10e15)".as_ptr(),
@@ -5808,7 +5778,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"37.08337388996168".as_ptr(),
                 c"log1p(12738099905822720)".as_ptr(),
@@ -5835,7 +5805,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"37.08336444902049".as_ptr(),
                 c"log1p(12737979646738432)".as_ptr(),
@@ -5862,7 +5832,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.3862943611198906".as_ptr(),
                 c"log1p(3)".as_ptr(),
@@ -5889,7 +5859,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.3862945995384413".as_ptr(),
                 c"log1p(3 + 9.5367431640625e-7)".as_ptr(),
@@ -5916,7 +5886,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.5596157879354227".as_ptr(),
                 c"log1p(0.75)".as_ptr(),
@@ -5943,7 +5913,7 @@ impl Ieee754Log1pTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.8109302162163288".as_ptr(),
                 c"log1p(1.25)".as_ptr(),
@@ -5976,12 +5946,12 @@ pub static IEEE754_LOG1P_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_log1p_test_test_info() {
     *IEEE754_LOG1P_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log1p".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5999,7 +5969,7 @@ pub unsafe fn start_ieee754_log1p_test_test_info() {
                 286,
             ),
             UniquePtrIeee754Log1pTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log1pTest>, UniquePtrIeee754Log1pTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754Log1pTest>(
                     TestFactoryImpl::<Ieee754Log1pTest>::new_ieee754_log1p_test(),
                 ))
                 .0,
@@ -6032,7 +6002,7 @@ pub struct Ieee754Log1pTestVtable {
 
 pub static IEEE754_LOG1P_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754Log1pTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754Log1pTestVtable {
         destroy: Ieee754Log1pTest::destroy,
         delete: |p0| unsafe {
@@ -6058,7 +6028,7 @@ impl Ieee754Log2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log2(kQNaN)".as_ptr(),
                 &log2(Q_NAN),
             );
@@ -6084,7 +6054,7 @@ impl Ieee754Log2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log2(kSNaN)".as_ptr(),
                 &log2(S_NAN),
             );
@@ -6110,7 +6080,7 @@ impl Ieee754Log2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log2(-kInfinity)".as_ptr(),
                 &log2(-INFINITY),
             );
@@ -6136,7 +6106,7 @@ impl Ieee754Log2Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log2(-1.0)".as_ptr(),
                 &log2(-1.0),
             );
@@ -6160,13 +6130,7 @@ impl Ieee754Log2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"-kInfinity".as_ptr(),
-                c"log2(0.0)".as_ptr(),
-                &-INFINITY,
-                &log2(0.0),
-            );
+            EqHelper::compare(&raw mut gtest_ar, c"-kInfinity".as_ptr(), c"log2(0.0)".as_ptr(), &-INFINITY, &log2(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6187,7 +6151,7 @@ impl Ieee754Log2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"log2(-0.0)".as_ptr(),
@@ -6214,7 +6178,7 @@ impl Ieee754Log2Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"log2(kInfinity)".as_ptr(),
@@ -6247,12 +6211,12 @@ pub static IEEE754_LOG2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_log2_test_test_info() {
     *IEEE754_LOG2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6270,7 +6234,7 @@ pub unsafe fn start_ieee754_log2_test_test_info() {
                 310,
             ),
             UniquePtrIeee754Log2Test::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log2Test>, UniquePtrIeee754Log2Test>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754Log2Test>(
                     TestFactoryImpl::<Ieee754Log2Test>::new_ieee754_log2_test(),
                 ))
                 .0,
@@ -6303,7 +6267,7 @@ pub struct Ieee754Log2TestVtable {
 
 pub static IEEE754_LOG2_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754Log2TestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754Log2TestVtable {
         destroy: Ieee754Log2Test::destroy,
         delete: |p0| unsafe {
@@ -6329,7 +6293,7 @@ impl Ieee754Log10Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log10(kQNaN)".as_ptr(),
                 &log10(Q_NAN),
             );
@@ -6355,7 +6319,7 @@ impl Ieee754Log10Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log10(kSNaN)".as_ptr(),
                 &log10(S_NAN),
             );
@@ -6381,7 +6345,7 @@ impl Ieee754Log10Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log10(-kInfinity)".as_ptr(),
                 &log10(-INFINITY),
             );
@@ -6407,7 +6371,7 @@ impl Ieee754Log10Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"log10(-1.0)".as_ptr(),
                 &log10(-1.0),
             );
@@ -6431,7 +6395,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"log10(0.0)".as_ptr(),
@@ -6458,7 +6422,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"log10(-0.0)".as_ptr(),
@@ -6485,7 +6449,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"log10(kInfinity)".as_ptr(),
@@ -6512,7 +6476,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.0".as_ptr(),
                 c"log10(1000.0)".as_ptr(),
@@ -6539,7 +6503,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"14.0".as_ptr(),
                 c"log10(100000000000000)".as_ptr(),
@@ -6566,7 +6530,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.7389561269540406".as_ptr(),
                 c"log10(5482.2158)".as_ptr(),
@@ -6593,7 +6557,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"14.661551142893833".as_ptr(),
                 c"log10(458723662312872.125782332587)".as_ptr(),
@@ -6620,7 +6584,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.9083828622192334".as_ptr(),
                 c"log10(0.12348583358871)".as_ptr(),
@@ -6647,7 +6611,7 @@ impl Ieee754Log10Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"5.0".as_ptr(),
                 c"log10(100000.0)".as_ptr(),
@@ -6680,12 +6644,12 @@ pub static IEEE754_LOG10_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_ieee754_log10_test_test_info() {
     *IEEE754_LOG10_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Log10".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6703,7 +6667,7 @@ pub unsafe fn start_ieee754_log10_test_test_info() {
                 320,
             ),
             UniquePtrIeee754Log10Test::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754Log10Test>, UniquePtrIeee754Log10Test>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754Log10Test>(
                     TestFactoryImpl::<Ieee754Log10Test>::new_ieee754_log10_test(),
                 ))
                 .0,
@@ -6736,7 +6700,7 @@ pub struct Ieee754Log10TestVtable {
 
 pub static IEEE754_LOG10_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754Log10TestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754Log10TestVtable {
         destroy: Ieee754Log10Test::destroy,
         delete: |p0| unsafe {
@@ -6762,7 +6726,7 @@ impl Ieee754CbrtTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cbrt(kQNaN)".as_ptr(),
                 &cbrt(Q_NAN),
             );
@@ -6788,7 +6752,7 @@ impl Ieee754CbrtTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"cbrt(kSNaN)".as_ptr(),
                 &cbrt(S_NAN),
             );
@@ -6812,7 +6776,7 @@ impl Ieee754CbrtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"cbrt(kInfinity)".as_ptr(),
@@ -6839,7 +6803,7 @@ impl Ieee754CbrtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"cbrt(-kInfinity)".as_ptr(),
@@ -6866,7 +6830,7 @@ impl Ieee754CbrtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.4422495703074083".as_ptr(),
                 c"cbrt(3)".as_ptr(),
@@ -6893,7 +6857,7 @@ impl Ieee754CbrtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"100".as_ptr(),
                 c"cbrt(100 * 100 * 100)".as_ptr(),
@@ -6920,7 +6884,7 @@ impl Ieee754CbrtTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"46.415888336127786".as_ptr(),
                 c"cbrt(100000)".as_ptr(),
@@ -6953,12 +6917,12 @@ pub static IEEE754_CBRT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_cbrt_test_test_info() {
     *IEEE754_CBRT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cbrt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6976,7 +6940,7 @@ pub unsafe fn start_ieee754_cbrt_test_test_info() {
                 336,
             ),
             UniquePtrIeee754CbrtTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754CbrtTest>, UniquePtrIeee754CbrtTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754CbrtTest>(
                     TestFactoryImpl::<Ieee754CbrtTest>::new_ieee754_cbrt_test(),
                 ))
                 .0,
@@ -7009,7 +6973,7 @@ pub struct Ieee754CbrtTestVtable {
 
 pub static IEEE754_CBRT_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754CbrtTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754CbrtTestVtable {
         destroy: Ieee754CbrtTest::destroy,
         delete: |p0| unsafe {
@@ -7036,7 +7000,7 @@ impl Ieee754SinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sinh(kQNaN)".as_ptr(),
                 &sinh(Q_NAN),
             );
@@ -7062,7 +7026,7 @@ impl Ieee754SinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"sinh(kSNaN)".as_ptr(),
                 &sinh(S_NAN),
             );
@@ -7088,7 +7052,7 @@ impl Ieee754SinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<f64>::call_2::<f64, true>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<f64>(INFINITY),
+                &make_predicate_formatter_from_matcher_2(INFINITY),
                 c"sinh(kInfinity)".as_ptr(),
                 &sinh(INFINITY),
             );
@@ -7114,7 +7078,7 @@ impl Ieee754SinhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<f64>::call_2::<f64, true>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<f64>(-INFINITY),
+                &make_predicate_formatter_from_matcher_2(-INFINITY),
                 c"sinh(-kInfinity)".as_ptr(),
                 &sinh(-INFINITY),
             );
@@ -7138,7 +7102,7 @@ impl Ieee754SinhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"0.0".as_ptr(), c"sinh(0.0)".as_ptr(), &0.0, &sinh(0.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"sinh(0.0)".as_ptr(), &0.0, &sinh(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -7159,7 +7123,7 @@ impl Ieee754SinhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.0".as_ptr(),
                 c"sinh(-0.0)".as_ptr(),
@@ -7192,12 +7156,12 @@ pub static IEEE754_SINH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_sinh_test_test_info() {
     *IEEE754_SINH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sinh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7215,7 +7179,7 @@ pub unsafe fn start_ieee754_sinh_test_test_info() {
                 346,
             ),
             UniquePtrIeee754SinhTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754SinhTest>, UniquePtrIeee754SinhTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754SinhTest>(
                     TestFactoryImpl::<Ieee754SinhTest>::new_ieee754_sinh_test(),
                 ))
                 .0,
@@ -7248,7 +7212,7 @@ pub struct Ieee754SinhTestVtable {
 
 pub static IEEE754_SINH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754SinhTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754SinhTestVtable {
         destroy: Ieee754SinhTest::destroy,
         delete: |p0| unsafe {
@@ -7275,7 +7239,7 @@ impl Ieee754TanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tan(kQNaN)".as_ptr(),
                 &tan(Q_NAN),
             );
@@ -7301,7 +7265,7 @@ impl Ieee754TanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tan(kSNaN)".as_ptr(),
                 &tan(S_NAN),
             );
@@ -7327,7 +7291,7 @@ impl Ieee754TanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tan(kInfinity)".as_ptr(),
                 &tan(INFINITY),
             );
@@ -7353,7 +7317,7 @@ impl Ieee754TanTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tan(-kInfinity)".as_ptr(),
                 &tan(-INFINITY),
             );
@@ -7378,7 +7342,7 @@ impl Ieee754TanTest {
         // Tests for tan for |x| < pi/4
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"kInfinity".as_ptr(),
                 c"Divide(1.0, tan(0.0))".as_ptr(),
@@ -7405,7 +7369,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"-kInfinity".as_ptr(),
                 c"Divide(1.0, tan(-0.0))".as_ptr(),
@@ -7433,7 +7397,7 @@ impl Ieee754TanTest {
         // tan(x) = x for |x| < 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.3283064365386963e-10".as_ptr(),
                 c"tan(2.3283064365386963e-10)".as_ptr(),
@@ -7460,7 +7424,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-2.3283064365386963e-10".as_ptr(),
                 c"tan(-2.3283064365386963e-10)".as_ptr(),
@@ -7488,7 +7452,7 @@ impl Ieee754TanTest {
         // Test KERNELTAN for |x| > 0.67434.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.8211418015898941".as_ptr(),
                 c"tan(11.0 / 16.0)".as_ptr(),
@@ -7515,7 +7479,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.8211418015898941".as_ptr(),
                 c"tan(-11.0 / 16.0)".as_ptr(),
@@ -7542,7 +7506,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.41421356237309503".as_ptr(),
                 c"tan(0.39269908169872414)".as_ptr(),
@@ -7570,7 +7534,7 @@ impl Ieee754TanTest {
         // crbug/427468
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.7993357819992383".as_ptr(),
                 c"tan(0.6743358)".as_ptr(),
@@ -7598,7 +7562,7 @@ impl Ieee754TanTest {
         // Tests for tan.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"3.725290298461914e-9".as_ptr(),
                 c"tan(3.725290298461914e-9)".as_ptr(),
@@ -7626,7 +7590,7 @@ impl Ieee754TanTest {
         // Test that tan(PI/2) != Infinity since PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.633123935319537e16".as_ptr(),
                 c"tan(kPI / 2)".as_ptr(),
@@ -7654,7 +7618,7 @@ impl Ieee754TanTest {
         // Cover different code paths in KERNELTAN (tangent and cotangent)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.5463024898437905".as_ptr(),
                 c"tan(0.5)".as_ptr(),
@@ -7681,7 +7645,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.0000000000000027".as_ptr(),
                 c"tan(1.107148717794091)".as_ptr(),
@@ -7708,7 +7672,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-1.0000000000000004".as_ptr(),
                 c"tan(7.0 / 4.0 * kPI)".as_ptr(),
@@ -7735,7 +7699,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.9999999999999994".as_ptr(),
                 c"tan(9.0 / 4.0 * kPI)".as_ptr(),
@@ -7762,7 +7726,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-6.420676210313675e-11".as_ptr(),
                 c"tan(1048576.0 / 2.0 * kPI)".as_ptr(),
@@ -7789,7 +7753,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"2.910566692924059e11".as_ptr(),
                 c"tan(1048575.0 / 2.0 * kPI)".as_ptr(),
@@ -7817,7 +7781,7 @@ impl Ieee754TanTest {
         // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.40806638884180424e0".as_ptr(),
                 c"tan(kTwo120)".as_ptr(),
@@ -7844,7 +7808,7 @@ impl Ieee754TanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.40806638884180424e0".as_ptr(),
                 c"tan(-kTwo120)".as_ptr(),
@@ -7877,12 +7841,12 @@ pub static IEEE754_TAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroe
 pub unsafe fn start_ieee754_tan_test_test_info() {
     *IEEE754_TAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Tan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7900,7 +7864,7 @@ pub unsafe fn start_ieee754_tan_test_test_info() {
                 356,
             ),
             UniquePtrIeee754TanTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754TanTest>, UniquePtrIeee754TanTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754TanTest>(
                     TestFactoryImpl::<Ieee754TanTest>::new_ieee754_tan_test(),
                 ))
                 .0,
@@ -7933,7 +7897,7 @@ pub struct Ieee754TanTestVtable {
 
 pub static IEEE754_TAN_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754TanTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754TanTestVtable {
         destroy: Ieee754TanTest::destroy,
         delete: |p0| unsafe {
@@ -7960,7 +7924,7 @@ impl Ieee754TanhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tanh(kQNaN)".as_ptr(),
                 &tanh(Q_NAN),
             );
@@ -7986,7 +7950,7 @@ impl Ieee754TanhTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::call_2::<f64, false>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<IsNaNMatcher>(is_nan()),
+                &make_predicate_formatter_from_matcher_2(is_nan()),
                 c"tanh(kSNaN)".as_ptr(),
                 &tanh(S_NAN),
             );
@@ -8062,7 +8026,7 @@ impl Ieee754TanhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(&raw mut gtest_ar, c"0.0".as_ptr(), c"tanh(0.0)".as_ptr(), &0.0, &tanh(0.0));
+            EqHelper::compare::<f64, _>(&raw mut gtest_ar, c"0.0".as_ptr(), c"tanh(0.0)".as_ptr(), &0.0, &tanh(0.0));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8083,7 +8047,7 @@ impl Ieee754TanhTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"-0.0".as_ptr(),
                 c"tanh(-0.0)".as_ptr(),
@@ -8116,12 +8080,12 @@ pub static IEEE754_TANH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_ieee754_tanh_test_test_info() {
     *IEEE754_TANH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Tanh".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8139,7 +8103,7 @@ pub unsafe fn start_ieee754_tanh_test_test_info() {
                 393,
             ),
             UniquePtrIeee754TanhTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<Ieee754TanhTest>, UniquePtrIeee754TanhTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrIeee754TanhTest>(
                     TestFactoryImpl::<Ieee754TanhTest>::new_ieee754_tanh_test(),
                 ))
                 .0,
@@ -8172,7 +8136,7 @@ pub struct Ieee754TanhTestVtable {
 
 pub static IEEE754_TANH_TEST_VTABLE: rt::Const<(rt::VTable<Ieee754TanhTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Ieee754TanhTestVtable {
         destroy: Ieee754TanhTest::destroy,
         delete: |p0| unsafe {

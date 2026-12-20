@@ -58,30 +58,24 @@ impl ScopeTestHelper {
                 );
             }
         }
-        let mut baseline_local = <ThreadedListBase<Variable>>::begin_mut(Scope::locals(baseline));
-        let mut scope_local = <ThreadedListBase<Variable>>::begin_mut(Scope::locals(scope));
+        let mut baseline_local = ThreadedListBase::begin_mut(Scope::locals(baseline));
+        let mut scope_local = ThreadedListBase::begin_mut(Scope::locals(scope));
         while !{
-            let a = <ThreadedListBase<Variable>>::end_mut(Scope::locals(baseline));
+            let a = ThreadedListBase::end_mut(Scope::locals(baseline));
             baseline_local.eq(a)
         } {
-            if matches!(
-                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
-                VariableMode::Var
-            ) || matches!(
-                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
-                VariableMode::Let
-            ) || matches!(
-                Variable::mode(<ThreadedListBaseIterator<Variable>>::arrow(&raw mut scope_local)),
-                VariableMode::Const
-            ) {
+            if matches!(Variable::mode(ThreadedListBaseIterator::arrow(&raw mut scope_local)), VariableMode::Var)
+                || matches!(Variable::mode(ThreadedListBaseIterator::arrow(&raw mut scope_local)), VariableMode::Let)
+                || matches!(Variable::mode(ThreadedListBaseIterator::arrow(&raw mut scope_local)), VariableMode::Const)
+            {
                 Self::compare_variables(
-                    *<ThreadedListBaseIterator<Variable>>::deref(&raw mut baseline_local),
-                    *<ThreadedListBaseIterator<Variable>>::deref(&raw mut scope_local),
+                    *ThreadedListBaseIterator::deref(&raw mut baseline_local),
+                    *ThreadedListBaseIterator::deref(&raw mut scope_local),
                     precise_maybe_assigned,
                 );
             }
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut baseline_local);
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut scope_local);
+            ThreadedListBaseIterator::inc(&raw mut baseline_local);
+            ThreadedListBaseIterator::inc(&raw mut scope_local);
         }
         let mut baseline_inner = Scope::inner_scope(baseline);
         let mut scope_inner = Scope::inner_scope(scope);
@@ -138,10 +132,7 @@ impl ScopeTestHelper {
     /// to pick).
     #[inline]
     pub unsafe fn find_scope(mut scope: *mut Scope, location: *const vector<u32, allocator<u32>>) -> *mut Scope {
-        for mut n in rt::values(
-            vector::<u32, allocator<u32>>::begin(location).__i,
-            vector::<u32, allocator<u32>>::end(location).__i,
-        ) {
+        for mut n in rt::values(vector::begin(location).__i, vector::end(location).__i) {
             scope = Scope::inner_scope(scope);
             check_not_null!(scope, c"(scope) != nullptr");
             while {

@@ -4,18 +4,18 @@
 //
 // From src/snapshot/mksnapshot.cc
 
+use std::ptr;
 use crate::imports::{__errno_location, exit, ferror, fseek, ftell, fwrite, remove, rewind, stderr, stdout};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::{CreateParams, Isolate, ResourceConstraints};
-use crate::include::v8_platform::{Platform, TracingController};
+use crate::include::v8_platform::Platform;
 use crate::include::v8_snapshot::{FunctionCodeHandling, SnapshotCreator, StartupData};
 use crate::lib::map::{MapI32String, eq};
 use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
-use crate::lib::string::{add_str, add_str_string, string};
-use crate::lib::tree::TreeNodeI32String;
+use crate::lib::string::{add_str, add_string, string};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::logging::check_2;
@@ -39,7 +39,7 @@ use crate::src::snapshot::snapshot::{
     Snapshot, create_snapshot_data_blob_internal_snapshot_creator, warm_up_snapshot_data_blob_internal,
 };
 use crate::src::snapshot::static_roots_gen::StaticRootsTableGen;
-use crate::src::utils::utils::{print_f, print_f_io_file};
+use crate::src::utils::utils::{printf, printf_io_file};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -50,9 +50,7 @@ pub struct SnapshotFileWriter {
 
 impl SnapshotFileWriter {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { snapshot_cpp_path: std::ptr::null::<i8>(), snapshot_blob_path: std::ptr::null::<i8>() }
-    }
+    pub unsafe fn new() -> Self { Self { snapshot_cpp_path: ptr::null(), snapshot_blob_path: ptr::null() } }
 
     #[inline]
     pub unsafe fn set_snapshot_file(this: *mut Self, snapshot_cpp_file: *const i8) {
@@ -70,7 +68,7 @@ impl SnapshotFileWriter {
         // we end up with a corrupted snapshot file. The build step would succeed,
         // but the build target is unusable. Ideally we would write out temporary
         // files and only move them to the final destination as last step.
-        let blob_vector = ConstVector::<u8>::with_data(blob.data as *const u8, blob.raw_size as usize);
+        let blob_vector = ConstVector::with_data(blob.data as *const u8, blob.raw_size as usize);
         (*this).maybe_write_snapshot_file(blob_vector);
         Self::maybe_write_startup_blob(this, blob_vector);
     }
@@ -84,7 +82,7 @@ impl SnapshotFileWriter {
         let written = fwrite(blob.begin() as *const rt::c_void, 1, blob.length() as usize, fp);
         fclose(fp);
         if written != blob.length() as usize {
-            print_f(c"Writing snapshot file failed.. Aborting.\n".as_ptr(), rt::va!());
+            printf(c"Writing snapshot file failed.. Aborting.\n".as_ptr(), rt::va!());
             remove((*this).snapshot_blob_path);
             exit(1);
         }
@@ -156,7 +154,7 @@ impl SnapshotFileWriter {
     pub unsafe fn get_file_descriptor_or_die(filename: *const i8) -> *mut IOFILE {
         let fp = OS::f_open(filename, c"wb".as_ptr());
         if fp.is_null() {
-            print_f(c"Unable to open file \"%s\" for writing.\n".as_ptr(), rt::va!(filename));
+            printf(c"Unable to open file \"%s\" for writing.\n".as_ptr(), rt::va!(filename));
             exit(1);
         }
         fp
@@ -165,7 +163,7 @@ impl SnapshotFileWriter {
 
 pub unsafe fn get_extra_code(filename: *mut i8, description: *const i8) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     if filename.is_null() || rt::strlen(filename) == 0 {
-        return UniquePtrArray_2::<[i8; 0], *mut i8>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return UniquePtrArray_2::<[i8; 0], *mut i8>::from_mutrtcvoid(ptr::null_mut());
     }
     rt::printf(c"Loading script for %s: %s\n".as_ptr(), rt::va!(description, filename));
     let file = OS::f_open(filename, c"rb".as_ptr());
@@ -207,8 +205,8 @@ pub unsafe fn create_snapshot_data_blob(
         snapshot_creator,
         Snapshot::DEFAULT_SERIALIZER_FLAGS,
     );
-    if V8_FLAGS.profile_deserialization.to_bool() {
-        print_f(
+    if V8_FLAGS.profile_deserialization.to_value() {
+        printf(
             c"[Creating snapshot took %0.3f ms]\n".as_ptr(),
             rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
@@ -221,8 +219,8 @@ pub unsafe fn warm_up_snapshot_data_blob(cold_snapshot_blob: StartupData, warmup
     let mut timer = ElapsedTimer::new();
     ElapsedTimer::start(&raw mut timer);
     let result = warm_up_snapshot_data_blob_internal(cold_snapshot_blob, warmup_source);
-    if V8_FLAGS.profile_deserialization.to_bool() {
-        print_f(
+    if V8_FLAGS.profile_deserialization.to_value() {
+        printf(
             c"Warming up snapshot took %0.3f ms\n".as_ptr(),
             rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer))),
         );
@@ -236,7 +234,7 @@ pub unsafe fn write_embedded_file(writer: *mut EmbeddedFileWriter) {
     EmbeddedFileWriter::write_embedded(writer, &raw const embedded_blob);
 }
 
-pub static COUNTER_MAP: rt::Global<*mut MapI32String> = rt::Global::new(std::ptr::null_mut::<MapI32String>());
+pub static COUNTER_MAP: rt::Global<*mut MapI32String> = rt::Global::new(ptr::null_mut());
 
 pub unsafe fn maybe_set_counter_function(isolate: *mut Isolate) {
     // If --native-code-counters is on then we enable all counters to make
@@ -247,16 +245,16 @@ pub unsafe fn maybe_set_counter_function(isolate: *mut Isolate) {
     // distinguish between them. In theory it should be okay to just return an
     // incremented int value each time this function is called, but we play it
     // safe and return a real distinct memory location tied to every counter name.
-    if V8_FLAGS.native_code_counters.to_bool() {
+    if V8_FLAGS.native_code_counters.to_value() {
         let p = rt::operator_new(size_of::<MapI32String>()) as *mut MapI32String;
         MapI32String::construct(p);
         *COUNTER_MAP.p() = p;
         Isolate::set_counter_function(
             isolate,
             Some(|mut name: *const i8| -> *mut i32 {
-                let map_entry = MapI32String::find_mut_less_str(*COUNTER_MAP.p(), &raw const name);
-                if eq::<string, i32, TreeNodeI32String>(map_entry, MapI32String::end_mut(*COUNTER_MAP.p())) {
-                    MapI32String::emplace_i32(*COUNTER_MAP.p(), &raw mut name, &mut 0);
+                let map_entry = MapI32String::find_mut_less(*COUNTER_MAP.p(), &raw const name);
+                if eq(map_entry, MapI32String::end_mut(*COUNTER_MAP.p())) {
+                    MapI32String::emplace_str(*COUNTER_MAP.p(), &raw mut name, &mut 0);
                 }
                 MapI32String::at(*COUNTER_MAP.p(), &raw mut name)
             }),
@@ -283,26 +281,26 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         rt::temp!(t_3, string);
         rt::temp!(t_2, string);
         rt::temp!(t_8, string);
-        add_str_string(
+        add_string(
             t_8.p(),
             {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
-                        add_str_string(
+                        add_string(
                             t_3.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_4.p(),
                                     {
-                                        add_str_string(
+                                        add_string(
                                             t_5.p(),
                                             {
-                                                add_str_string(
+                                                add_string(
                                                     t_6.p(),
                                                     {
                                                         add_str(t_7.p(), c"Usage: ".as_ptr(), {
-                                                            *t.p() = string::with_s(
+                                                            *t.p() = string::with_value(
                                                                 *argv.add(0),
                                                                 rt::zeroed!(allocator<i8>),
                                                             );
@@ -332,39 +330,39 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
             },
             c" [--target-arch=arch]".as_ptr(),
         );
-        add_str_string(&raw mut usage, t_8.live(), c" [--target-os=os] [extras]\n\n".as_ptr());
+        add_string(&raw mut usage, t_8.live(), c" [--target-os=os] [extras]\n\n".as_ptr());
     }
     let _usage = rt::guard(&raw mut usage);
     let result = FlagList::set_flags_from_command_line(
         &raw mut argc,
         argv,
         true,
-        HelpOptions::new(ExitBehavior::Exit, string::c_str(&raw const usage)),
+        HelpOptions::new(ExitBehavior::Exit, string::c_str_i8(&raw const usage)),
     );
     if result > 0 || argc > 3 {
-        print_f_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const usage)));
+        printf_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(string::c_str_i8(&raw const usage)));
         return result;
     }
     CpuFeatures::probe(true);
-    if !V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()) {
-        print_f_io_file(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
+    if !V8::initialize_icu_default_location(*argv.add(0), ptr::null()) {
+        printf_io_file(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
         return 1;
     }
-    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::initialize();
     {
         *WRITE_STATIC_ROOTS.p() = Some(StaticRootsTableGen::write_rust);
         let mut snapshot_writer = SnapshotFileWriter::new();
-        SnapshotFileWriter::set_snapshot_file(&raw mut snapshot_writer, V8_FLAGS.startup_src.to_str());
-        SnapshotFileWriter::set_startup_blob_file(&raw mut snapshot_writer, V8_FLAGS.startup_blob.to_str());
+        SnapshotFileWriter::set_snapshot_file(&raw mut snapshot_writer, V8_FLAGS.startup_src.to_value());
+        SnapshotFileWriter::set_startup_blob_file(&raw mut snapshot_writer, V8_FLAGS.startup_blob.to_value());
         rt::object!(embedded_writer = EmbeddedFileWriter::construct());
-        EmbeddedFileWriter::set_embedded_file(embedded_writer, V8_FLAGS.embedded_src.to_str());
-        EmbeddedFileWriter::set_embedded_variant(embedded_writer, V8_FLAGS.embedded_variant.to_str());
-        EmbeddedFileWriter::set_target_arch(embedded_writer, V8_FLAGS.target_arch.to_str());
-        EmbeddedFileWriter::set_target_os(embedded_writer, V8_FLAGS.target_os.to_str());
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, embed_script = get_extra_code(if argc >= 2 { *argv.add(1) } else { std::ptr::null_mut::<i8>() }, c"embedding".as_ptr()));
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, warmup_script = get_extra_code(if argc >= 3 { *argv.add(2) } else { std::ptr::null_mut::<i8>() }, c"warm up".as_ptr()));
+        EmbeddedFileWriter::set_embedded_file(embedded_writer, V8_FLAGS.embedded_src.to_value());
+        EmbeddedFileWriter::set_embedded_variant(embedded_writer, V8_FLAGS.embedded_variant.to_value());
+        EmbeddedFileWriter::set_target_arch(embedded_writer, V8_FLAGS.target_arch.to_value());
+        EmbeddedFileWriter::set_target_os(embedded_writer, V8_FLAGS.target_os.to_value());
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, embed_script = get_extra_code(if argc >= 2 { *argv.add(1) } else { ptr::null_mut() }, c"embedding".as_ptr()));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, warmup_script = get_extra_code(if argc >= 3 { *argv.add(2) } else { ptr::null_mut() }, c"warm up".as_ptr()));
         let mut blob: StartupData;
         {
             let isolate = Isolate::allocate();
@@ -376,7 +374,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 i_isolate,
                 embedded_writer as *mut EmbeddedFileWriterInterface,
             );
-            rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
+            rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
             rt::object!(create_params = CreateParams::construct());
             (*create_params).array_buffer_allocator = array_buffer_allocator.get();
             // Set code range such that relative jumps for builtins to
@@ -395,10 +393,11 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                 blob = create_snapshot_data_blob(creator, embed_script.get());
                 write_embedded_file(embedded_writer);
                 StaticRootsTableGen::write_text(i_isolate, c"static-roots.txt".as_ptr());
-                if !V8_FLAGS.builtins_effects_src.to_str().is_null() {
+                if !V8_FLAGS.builtins_effects_src.to_value().is_null() {
+                    rt::dcheck!(!isolate::Isolate::builtins_effects_analyzer(i_isolate).is_null());
                     BuiltinsEffectsAnalyzer::write(
                         isolate::Isolate::builtins_effects_analyzer(i_isolate),
-                        V8_FLAGS.builtins_effects_src.to_str(),
+                        V8_FLAGS.builtins_effects_src.to_value(),
                     );
                 }
                 if !isolate::Isolate::builtins_effects_analyzer(i_isolate).is_null() {

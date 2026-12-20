@@ -21,16 +21,16 @@ impl ApiNatives {
         let func_template = FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             length,
             ConstructorBehavior::Throw,
             side_effect_type,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const func_template))
+        Utils::open_direct_handle_function_template(Local::deref(&raw const func_template))
     }
 }

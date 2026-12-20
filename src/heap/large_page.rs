@@ -47,9 +47,7 @@ impl LargePage {
 
     #[inline]
     pub unsafe fn next_page_mut(this: *mut Self) -> *mut Self {
-        sbx_cast_ptr::<MutablePage, Self, CastTraitsLargePage>(ListNode::<MutablePage>::next_mut(
-            &raw mut (*this).base.list_node,
-        ))
+        sbx_cast_ptr::<Self, MutablePage, CastTraitsLargePage>(ListNode::next_mut(&raw mut (*this).base.list_node))
     }
 
     #[inline]
@@ -77,7 +75,7 @@ impl LargePage {
 
     #[inline(always)]
     pub unsafe fn from_heap_object(i: *mut Isolate, o: TaggedHeapObject) -> *mut Self {
-        sbx_cast_ptr::<BasePage, Self, CastTraitsLargePage>(BasePage::from_heap_object_isolate(i, o))
+        sbx_cast_ptr::<Self, BasePage, CastTraitsLargePage>(BasePage::from_heap_object_isolate(i, o))
     }
 
     pub unsafe fn construct(
@@ -110,9 +108,10 @@ impl LargePage {
         if !matches!(executable, Executability::NOT_EXECUTABLE) && chunk_size > Self::MAX_CODE_PAGE_SIZE as usize {
             fatal!(c"Code page is too large.");
         }
-        ListNode::<MutablePage>::initialize(MutablePage::list_node(this as *mut MutablePage));
+        ListNode::initialize(MutablePage::list_node(this as *mut MutablePage));
         BasePage::set_is_large(this as *mut BasePage);
-        (*this).base.trusted_main_thread_flags = bitor::<MemoryChunkFlag, usize>(
+        rt::dcheck!(BasePage::is_large(this as *const BasePage));
+        (*this).base.trusted_main_thread_flags = bitor(
             MutablePage::compute_initial_flags(this as *const MutablePage, executable),
             MemoryChunkFlag::LARGE_PAGE,
         );
@@ -120,12 +119,24 @@ impl LargePage {
     }
 
     pub unsafe fn clear_out_of_live_range_slots(this: *mut Self, free_start: usize) {
+        // DCHECK_NULL(slot_set<OLD_TO_NEW>());
+        // DCHECK_NULL(typed_slot_set<OLD_TO_NEW>());
+        // DCHECK_NULL(slot_set<OLD_TO_NEW_BACKGROUND>());
+        // DCHECK_NULL(typed_slot_set<OLD_TO_NEW_BACKGROUND>());
+        // DCHECK_NULL(slot_set<OLD_TO_OLD>());
+        // DCHECK_NULL(typed_slot_set<OLD_TO_OLD>());
+        rt::dcheck!(!BasePage::is_trusted(this as *const BasePage));
+        // DCHECK_NULL(slot_set<TRUSTED_TO_TRUSTED>());
+        // DCHECK_NULL(typed_slot_set<TRUSTED_TO_TRUSTED>());
+        // DCHECK_NULL(slot_set<TRUSTED_TO_SHARED_TRUSTED>());
+        // DCHECK_NULL(typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>());
         // area_end() might not be aligned to a full bucket size with large objects.
         // Align it to bucket size such that the following remove_range invocation just
         // drops the whole bucket and the bucket is reset to nullptr.
         let aligned_area_end = BasePage::chunk_address(this as *const BasePage).wrapping_add(
             BasicSlotSet::<4>::offset_for_bucket(MutablePage::buckets_in_slot_set(this as *const MutablePage)),
         );
+        rt::dcheck!(BasePage::area_end(this as *const BasePage) <= aligned_area_end);
         RememberedSet::<{ RememberedSetType::OLD_TO_SHARED as u32 }>::remove_range(
             this as *mut MutablePage,
             free_start,

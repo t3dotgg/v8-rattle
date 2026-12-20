@@ -4,6 +4,7 @@
 //
 // From include/v8-isolate.h
 
+use std::ptr;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_callbacks::{JitCodeEvent, OOMDetails};
 use crate::include::v8_cppgc::CppHeap;
@@ -51,7 +52,7 @@ impl ResourceConstraints {
             initial_old_generation_size: 0,
             initial_young_generation_size: 0,
             physical_memory_size: 0,
-            stack_limit: std::ptr::null_mut::<u32>(),
+            stack_limit: ptr::null_mut(),
         }
     }
 
@@ -253,8 +254,7 @@ impl CreateParams {
         (*this).create_histogram_callback = (*other).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBufferAllocator>>::new_copy((*other).array_buffer_allocator_shared);
+        (*this).array_buffer_allocator_shared = shared_ptr::new_copy((*other).array_buffer_allocator_shared);
         (*this).external_references = (*other).external_references;
         (*this).allow_atomics_wait = (*other).allow_atomics_wait;
         (*this).fatal_error_callback = (*other).fatal_error_callback;
@@ -290,10 +290,7 @@ impl CreateParams {
         (*this).create_histogram_callback = (*other).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        <shared_ptr<ArrayBufferAllocator>>::assign(
-            &raw mut (*this).array_buffer_allocator_shared,
-            (*other).array_buffer_allocator_shared,
-        );
+        shared_ptr::assign(&raw mut (*this).array_buffer_allocator_shared, (*other).array_buffer_allocator_shared);
         (*this).external_references = (*other).external_references;
         (*this).allow_atomics_wait = (*other).allow_atomics_wait;
         (*this).fatal_error_callback = (*other).fatal_error_callback;
@@ -311,7 +308,7 @@ impl CreateParams {
         (*this).create_histogram_callback = (*other).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        <shared_ptr<ArrayBufferAllocator>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).array_buffer_allocator_shared,
             &raw mut (*other).array_buffer_allocator_shared,
         );
@@ -684,13 +681,13 @@ impl Isolate {
     /// See throw_exception for more details. Templatized to provide compile-time
     /// errors in case of too long strings (see v8::String::new_from_utf8_literal).
     #[inline]
-    pub unsafe fn throw_error<const N: usize, const N_2: i32>(
+    pub unsafe fn throw_error<const N_2: i32, const N: usize>(
         this: *mut Self,
         message: *const [i8; N],
     ) -> Local<Value> {
         Self::throw_error_string(
             this,
-            String::new_from_utf8_literal_with_type::<N, N_2>(this, message, NewStringType::Normal),
+            String::new_from_utf8_literal_with_type::<N_2, _>(this, message, NewStringType::Normal),
         )
     }
 

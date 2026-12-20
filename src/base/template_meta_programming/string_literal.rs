@@ -17,7 +17,7 @@ pub struct StringLiteral<const N: usize> {
 
 impl<const N: usize> StringLiteral<N> {
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { array::<i8, N>::data(&raw const (*this).data) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { array::data(&raw const (*this).data) }
 }
 
 pub static STRING_LITERAL_11_VALUE: rt::Const<StringLiteral<11>> =

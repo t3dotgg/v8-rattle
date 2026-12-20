@@ -31,8 +31,9 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
-use crate::include::v8_maybe;
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::lib::absl::functional::function_ref;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::functional::equal_to;
 use crate::lib::memory::{ConstructAt, allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
@@ -44,21 +45,25 @@ use crate::src::base::lazy_instance;
 use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::common::globals::WasmCodePointer;
-use crate::src::handles::handles::Handle;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{New, NewMove};
-use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits;
+use crate::third_party::abseil_cpp::absl::container::internal::{common_policy_traits, container_memory};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{ConstructAllocateOp, Element};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    CallWith2Args, decompose_pair, map_slot_policy, map_slot_type,
+    CallMutablePage, CallWithLhsHeapObjectHeader, EqualElement, HashKey, decompose_pair, decompose_pair_ref_2,
+    map_slot_policy, map_slot_type,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{AssignMove, raw_hash_map};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    CommonFields, CreateDefault, EmplaceDecomposable, POf, RawHashSetHash, Value_2, raw_hash_set_2,
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
+    AssignMove, FindOrPrepareInsert, raw_hash_map,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    CommonFields, CreateDefault, EmplaceDecomposable, EqualToAstRawString, FindOrPrepareInsertSmall, POf,
+    RawHashSetHash, RawHashSetIteratorZoneAllocator, ToSlot, Value_2, raw_hash_set_2, raw_hash_set_iterator,
+};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
+use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
@@ -127,6 +132,8 @@ use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
+#[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
@@ -174,6 +181,10 @@ use crate::src::zone::zone_allocator::{
 };
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    decompose_pair_3, decompose_pair_emplace_decomposable_ref, decompose_pair_isolate,
+};
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEqEq, HashEqHash, StringEq, StringHash,
@@ -286,7 +297,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::Raw
 #[derive(Clone, Copy)]
 pub struct flat_hash_map<K, V, Hash, Eq, Allocator, T> {
     pub base: raw_hash_map<T>,
-    pub _of: std::marker::PhantomData<(K, V, Hash, Eq, Allocator)>,
+    pub _of: PhantomData<(K, V, Hash, Eq, Allocator)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -305,10 +316,7 @@ impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy> flat_hash
     where
         T: NewMove<N, U, W, X, false>,
     {
-        Self {
-            base: raw_hash_map::<T>::new_move::<N, U, W, X>(other as *mut raw_hash_map<T>),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: raw_hash_map::<T>::new_move::<N, U, W, X>(other as *mut raw_hash_map<T>), _of: PhantomData }
     }
 
     #[inline]
@@ -481,9 +489,7 @@ impl<K: Copy, V: Copy>
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_3(
-            this as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<K, V>>>,
-        );
+        raw_hash_map::destroy_3(this as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<K, V>>>);
     }
 
     /// Constructors and Assignment Operators
@@ -539,12 +545,7 @@ impl<K: Copy, V: Copy>
     ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
     ///   absl::flat_hash_map<int, std::string> map8(std::from_range, v);
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self {
-            base: raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<K, V>>>::new::<true>(),
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: raw_hash_map::new::<true>(), _of: PhantomData } }
 }
 
 #[cfg(feature = "unittests")]
@@ -1105,25 +1106,25 @@ where
     }
 }
 
-impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
+impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy> Dtor<(), (), (), 0, 0, 0>
     for flat_hash_map<K, V, Hash, Eq, allocator<pair<K, V>>, raw_hash_set_2<FlatHashMapPolicy<K, V>>>
 where
     raw_hash_set_2<FlatHashMapPolicy<K, V>>: POf,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
+    unsafe fn dtor(this: *mut Self) {
         flat_hash_map::<K, V, Hash, Eq, allocator<pair<K, V>>, raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_2(this)
     }
 }
 
 impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy>
-    v8_maybe::AssignMove<*mut flat_hash_map<K, V, Hash, Eq, Allocator, T>, (), (), ()>
+    OpAssign<*mut flat_hash_map<K, V, Hash, Eq, Allocator, T>, (), (), ()>
     for flat_hash_map<K, V, Hash, Eq, Allocator, T>
 where
     T: AssignMove,
 {
     #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+    unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         flat_hash_map::<K, V, Hash, Eq, Allocator, T>::assign_move(this, other)
     }
 }
@@ -1134,7 +1135,7 @@ impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, T: Copy> flat_hash_map<K, V, Hash, 
     where
         T: New<false>,
     {
-        Self { base: raw_hash_map::<T>::new::<false>(), _of: std::marker::PhantomData }
+        Self { base: raw_hash_map::<T>::new::<false>(), _of: PhantomData }
     }
 }
 
@@ -1149,36 +1150,112 @@ pub struct FlatHashMapPolicyBase {
 
 impl FlatHashMapPolicyBase {
     #[inline]
-    pub unsafe fn apply<T: Copy, U: Copy, V: Copy, W: Copy, F: Copy, Args0: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn apply<F: Copy, Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         f: T,
         args: *mut pair<U, V>,
     ) -> W
     where
-        T: DecomposePair<U, V, W, F, Args0, X, Y>,
+        T: DecomposePair<U, V, W, F, Args0, X>,
     {
-        <T as DecomposePair<U, V, W, F, Args0, X, Y>>::decompose_pair(f, args)
+        <T as DecomposePair<U, V, W, F, Args0, X>>::decompose_pair(f, args)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn apply_isolate<T: Copy>(
+        f: *mut EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>,
+        args: *mut pair<*mut Isolate, vector<T, allocator<T>>>,
+    ) -> bool {
+        decompose_pair_isolate(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_2<F: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(f: *mut F, args: *mut pair<T, U>) -> V
+    pub unsafe fn apply_2<F: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+        f: *mut F,
+        args: *mut pair<T, U>,
+    ) -> V
     where
-        F: CallWith2Args<*const T, *const T, U, V, T, W, X, (), ()>,
+        F: CallWithLhsHeapObjectHeader<*const T, *const T, U, V, T, W, X, Y, ()>,
     {
-        decompose_pair::<F, T, U, V, W, X>(f, args)
+        decompose_pair::<_, _, _, _, W, X, Y>(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_emplace_decomposable<T: Copy, U: Copy, V: Copy, W: Copy, Args0: Copy, Args1: Copy, X: Copy>(
+    pub unsafe fn apply_pair<F: Copy, T: Copy, U: Copy, V: Copy>(f: F, args: *mut pair<T, U>) -> V
+    where
+        F: CallMutablePage<T, U, V, *const T, *mut U>,
+    {
+        decompose_pair_ref_2(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn apply_emplace_decomposable<
+        Args0: Copy,
+        Args1: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+    >(
         f: *mut EmplaceDecomposable<T>,
         args: U,
         args_2: *mut V,
     ) -> pair<W, bool>
     where
-        *mut EmplaceDecomposable<T>: DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X>,
+        *mut EmplaceDecomposable<T>: DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X, Y>,
     {
-        <*mut EmplaceDecomposable<T> as DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X>>::decompose_pair(
+        <*mut EmplaceDecomposable<T> as DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X, Y>>::decompose_pair(
             f, args, args_2,
         )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn apply_ptr<Args1: Copy, T: Copy, U: Copy>(
+        f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*const T, U>>>,
+        args: *mut *const T,
+        args_2: *mut U,
+    ) -> pair<raw_hash_set_iterator<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>, bool>
+    where
+        raw_hash_set_2<FlatHashMapPolicy<*const T, U>>:
+            FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), (), (), (), ()>,
+        *mut pair<*const T, U>:
+            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+    {
+        decompose_pair_emplace_decomposable_ref::<Args1, T, U>(f, args, args_2)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn apply_3<T: Copy, U: Copy>(
+        f: *mut EmplaceDecomposable<
+            raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+        >,
+        args: *mut pair<T, U>,
+    ) -> pair<
+        RawHashSetIteratorZoneAllocator<
+            FlatHashMapPolicy<T, U>,
+            Hash<T>,
+            equal_to<T>,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+        bool,
+    >
+    where
+        raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>:
+            FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
+                + EqualToAstRawString<T, map_slot_type<T, U>, T, ()>
+                + ToSlot<map_slot_type<T, U>>,
+        HashWithSeed: container_memory::Hash<T, T, Hash<T>>,
+        FlatHashMapPolicy<T, U>: Value_2<Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Hash<T>, T, true, 0>, HashKey<Hash<T>, T, true, 0>>,
+        *mut pair<T, U>: ConstructAt<T, *mut U, T, U> + ConstructAt<T, *mut U, T, U>,
+    {
+        decompose_pair_3::<T, U>(f, args)
     }
 
     #[inline]
@@ -1188,22 +1265,22 @@ impl FlatHashMapPolicyBase {
     pub unsafe fn value<K: Copy, V: Copy>(kv: *const pair<K, V>) -> *const V { &raw const (*kv).second }
 }
 
-pub trait DecomposePair<T, U, V, F, Pair, W, X>: Sized {
+pub trait DecomposePair<T, U, V, F, Pair, W>: Sized {
     unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> V;
 }
 
-pub trait DecomposePairEmplaceDecomposable<T, U, V, K, V_2, W>: Sized {
+pub trait DecomposePairEmplaceDecomposable<T, U, V, K, V_2, W, X>: Sized {
     unsafe fn decompose_pair(f: Self, k: T, v: *mut U) -> pair<V, bool>;
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, F: Copy, Args0: Copy, X: Copy, Y: Copy>
-    Apply<T, *mut pair<U, V>, W, F, Args0, X, Y, (), ()> for FlatHashMapPolicyBase
+impl<T: Copy, U: Copy, V: Copy, W: Copy, F: Copy, Args0: Copy, X: Copy>
+    Apply<T, *mut pair<U, V>, W, F, Args0, X, (), (), ()> for FlatHashMapPolicyBase
 where
-    T: DecomposePair<U, V, W, F, Args0, X, Y>,
+    T: DecomposePair<U, V, W, F, Args0, X>,
 {
     #[inline(always)]
     unsafe fn apply(f: T, args: *mut pair<U, V>) -> W {
-        FlatHashMapPolicyBase::apply::<T, U, V, W, F, Args0, X, Y>(f, args)
+        FlatHashMapPolicyBase::apply::<F, Args0, T, U, V, W, X>(f, args)
     }
 }
 
@@ -1211,7 +1288,7 @@ where
 #[derive(Clone, Copy)]
 pub struct FlatHashMapPolicy<K, V> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(K, V)>,
+    pub _of: PhantomData<(K, V)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1239,7 +1316,7 @@ pub type FlatHashMapPolicyPhi = FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVect
 
 impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
     #[inline]
-    pub unsafe fn construct<Allocator: Copy, T: Copy, U: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn construct<Allocator: Copy, Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
         alloc_: *mut Allocator,
         slot: *mut map_slot_type<K, V>,
         args: T,
@@ -1252,7 +1329,6 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct_piecewise_construct_t<Allocator: Copy, Args1: Copy, Args2: Copy, T: Copy>(
         alloc_: *mut Allocator,
@@ -1270,7 +1346,7 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_zone_allocator<Args1: Copy, Args0: Copy>(
+    pub unsafe fn construct_zone_allocator<Args0: Copy, Args1: Copy>(
         alloc_: *mut ZoneAllocator<pair<K, V>>,
         slot: *mut map_slot_type<K, V>,
         args: *mut K,
@@ -1278,7 +1354,7 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
     ) where
         *mut pair<K, V>: ConstructAt<K, *mut Args1, Args0, Args1> + ConstructAt<K, *mut Args1, Args0, Args1>,
     {
-        map_slot_policy::<K, V>::construct_ptr_ptr_zone_allocator_move::<Args1, Args0>(alloc_, slot, args, args_2);
+        map_slot_policy::<K, V>::construct_ptr_ptr_zone_allocator_move::<Args0, Args1>(alloc_, slot, args, args_2);
     }
 
     #[cfg(feature = "v8")]
@@ -1324,7 +1400,7 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
     ) -> false_type {
-        map_slot_policy::<K, V>::transfer_pair_allocator(alloc_, new_slot, old_slot)
+        map_slot_policy::transfer_pair_allocator(alloc_, new_slot, old_slot)
     }
 
     #[inline]
@@ -1339,7 +1415,6 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         <map_slot_policy<K, V> as Transfer<Allocator, K, V, N>>::transfer(alloc_, new_slot, old_slot)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn transfer_zone_allocator(
@@ -1348,12 +1423,11 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         old_slot: *mut map_slot_type<K, V>,
     ) -> false_type
     where
-        V: ConstructMove<*mut V, 0, (), (), (), (), (), (), (), (), (), ()>,
+        V: Ctor<*mut V, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         map_slot_policy::<K, V>::transfer_pair_zone_allocator(alloc_, new_slot, old_slot)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn transfer_allocator_2<const N: usize>(
@@ -1362,7 +1436,7 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         old_slot: *mut map_slot_type<K, V>,
     ) -> false_type
     where
-        V: ConstructMove<*mut V, N, (), (), (), (), (), (), (), (), (), ()> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        V: Ctor<*mut V, N, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         map_slot_policy::<K, V>::transfer::<N>(alloc_, new_slot, old_slot)
     }
@@ -1374,7 +1448,7 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         new_slot: *mut map_slot_type<K, V>,
         old_slot: *mut map_slot_type<K, V>,
     ) -> false_type {
-        map_slot_policy::<K, V>::transfer_pair_zone_allocator_2::<N>(alloc_, new_slot, old_slot)
+        map_slot_policy::transfer_pair_zone_allocator_2::<N>(alloc_, new_slot, old_slot)
     }
 
     #[inline]
@@ -1403,7 +1477,7 @@ impl<T: Copy, V: Copy> FlatHashMapPolicy<*const T, V> {
         new_slot: *mut map_slot_type<*const T, V>,
         old_slot: *mut map_slot_type<*const T, V>,
     ) -> false_type {
-        map_slot_policy::<*const T, V>::transfer_ptr(alloc_, new_slot, old_slot)
+        map_slot_policy::transfer_ptr(alloc_, new_slot, old_slot)
     }
 }
 
@@ -1431,7 +1505,7 @@ impl<V: Copy> FlatHashMapPolicy<string, V> {
         new_slot: *mut map_slot_type<string, V>,
         old_slot: *mut map_slot_type<string, V>,
     ) -> false_type {
-        map_slot_policy::<string, V>::transfer_string_pair(alloc_, new_slot, old_slot)
+        map_slot_policy::transfer_string_pair(alloc_, new_slot, old_slot)
     }
 }
 
@@ -1439,7 +1513,6 @@ pub trait Construct<Allocator, K, V, T, U, Args0, Args1>: Sized {
     unsafe fn construct(alloc_: *mut Allocator, slot: *mut map_slot_type<K, V>, args: T, args_2: *mut U);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>: Sized {
     unsafe fn construct(
         alloc_: *mut Allocator,
@@ -1450,7 +1523,6 @@ pub trait ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>: Sized {
     );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Allocator: Copy, K: Copy, V: Copy, Args1: Copy, Args2: Copy, T: Copy>
     ConstructAllocateOp<
         Allocator,
@@ -1520,9 +1592,3 @@ impl<K: Copy, V: Copy> Element<map_slot_type<K, V>, pair<K, V>> for FlatHashMapP
     #[inline(always)]
     unsafe fn element(slot: *mut map_slot_type<K, V>) -> *mut pair<K, V> { FlatHashMapPolicy::<K, V>::element(slot) }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../embed/third_party/abseil_cpp/absl/container/flat_hash_map.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

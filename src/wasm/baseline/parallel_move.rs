@@ -12,6 +12,8 @@ use crate::src::wasm::baseline::liftoff_register::{
 };
 use crate::src::wasm::baseline::liftoff_varstate::{LiftoffVarState, LiftoffVarStateLocation};
 use crate::src::wasm::value_type::{ValueKind, is_reference};
+#[cfg(feature = "dchecks")]
+use crate::{src::wasm::baseline::liftoff_register::reg_class_for};
 
 /// ParallelMove is a utility class that encodes multiple moves from registers to
 /// registers (`RegisterMove`), constants to registers (`RegisterLoad` with
@@ -114,9 +116,11 @@ impl ParallelMove {
         if !(*this).move_dst_regs.is_empty() {
             Self::execute_moves(this);
         }
+        rt::dcheck!((*this).move_dst_regs.is_empty());
         if !(*this).load_dst_regs.is_empty() {
             Self::execute_loads(this);
         }
+        rt::dcheck!((*this).load_dst_regs.is_empty());
         // Tell the compiler that the ParallelMove is empty after this, so it
         // can eliminate a second {Execute} in the destructor.
         let all_done = (*this).move_dst_regs.is_empty() && (*this).load_dst_regs.is_empty();
@@ -124,24 +128,29 @@ impl ParallelMove {
 
     #[inline(always)]
     pub unsafe fn transfer(this: *mut Self, dst: LiftoffVarState, src: *const LiftoffVarState) {
+        // DCHECK(CompatibleStackSlotTypes(dst.kind(), src.kind()));
         if dst.is_stack() {
             if !((*src).is_stack() && (*src).offset() == dst.offset()) {
                 Self::transfer_to_stack(this, dst.offset(), src);
             }
         } else if dst.is_reg() {
             Self::load_into_register(this, dst.reg(), *src);
+            // DCHECK(dst.is_const());
+            // DCHECK_EQ(dst.i32_const(), src.i32_const());
         }
     }
 
     #[inline(always)]
     pub unsafe fn load_into_register(this: *mut Self, dst: LiftoffRegister, src: LiftoffVarState) {
         if src.is_reg() {
+            // DCHECK_EQ(dst.reg_class(), src.reg_class());
             if !dst.eq(src.reg()) {
                 Self::move_register(this, dst, src.reg(), src.kind());
             }
         } else if src.is_stack() {
             Self::load_stack_slot(this, dst, src.offset(), src.kind());
         } else {
+            rt::dcheck!(src.is_const());
             Self::load_constant(this, dst, src.kind(), src.i32_const());
         }
     }
@@ -156,6 +165,7 @@ impl ParallelMove {
         // Use CHECK such that the remaining code is statically dead if
         // {NEED_I64_REG_PAIR} is false.
         rt::check!(NEED_I64_REG_PAIR, v8_fatal, c"kNeedI64RegPair");
+        rt::dcheck!(matches!((*src).kind(), ValueKind::I64));
         match (*src).loc() {
             LiftoffVarStateLocation::Stack => {
                 Self::load_i64_half_stack_slot(this, dst, (*src).offset(), half);
@@ -180,7 +190,11 @@ impl ParallelMove {
 
     #[inline]
     pub unsafe fn move_register(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, kind: ValueKind) {
+        rt::dcheck!(!dst.eq(src));
+        rt::dcheck!(dst.reg_class() == src.reg_class());
+        rt::dcheck!(reg_class_for(kind) == src.reg_class());
         if src.is_gp_pair() {
+            rt::dcheck!(matches!(kind, ValueKind::I64));
             if !dst.low().eq(src.low()) {
                 Self::move_register(this, dst.low(), src.low(), ValueKind::I32);
             }
@@ -190,6 +204,7 @@ impl ParallelMove {
             return;
         }
         if src.is_fp_pair() {
+            rt::dcheck!(matches!(kind, ValueKind::S128));
             if !dst.low().eq(src.low()) {
                 Self::move_register(this, dst.low(), src.low(), ValueKind::F64);
                 Self::move_register(this, dst.high(), src.high(), ValueKind::F64);
@@ -197,11 +212,21 @@ impl ParallelMove {
             return;
         }
         if (*this).move_dst_regs.has(dst) {
+            rt::dcheck!((*Self::register_move(this, dst)).src.eq(src));
             // Check for compatible value kinds.
             // - references can occur with mixed Ref / RefNull kinds.
             // - FP registers can only occur with f32 / f64 / s128 kinds (mixed kinds
             //   only if they hold the initial zero value).
             // - others must match exactly.
+            rt::dcheck!(is_reference((*Self::register_move(this, dst)).kind) == is_reference(kind));
+            rt::dcheck!(!dst.is_simd128() || matches!((*Self::register_move(this, dst)).kind, ValueKind::S128));
+            rt::dcheck!(
+                dst.is_fp()
+                    == (matches!((*Self::register_move(this, dst)).kind, ValueKind::F32)
+                        || matches!((*Self::register_move(this, dst)).kind, ValueKind::F64)
+                        || (!dst.is_simd128() && matches!((*Self::register_move(this, dst)).kind, ValueKind::S128)))
+            );
+            // DCHECK_EQ(register_move(dst)->kind, kind);
             if !is_reference(kind) && !dst.is_fp() {}
             // Potentially upgrade an existing `F32` move to a `F64` move.
             if matches!(kind, ValueKind::F64) {
@@ -218,8 +243,10 @@ impl ParallelMove {
     /// Note: {constant} will be sign-extended if {kind == I64}.
     #[inline]
     pub unsafe fn load_constant(this: *mut Self, dst: LiftoffRegister, kind: ValueKind, constant: i32) {
+        rt::dcheck!(!(*this).load_dst_regs.has(dst));
         LiftoffRegList::set_liftoff_register(&raw mut (*this).load_dst_regs, dst);
         if dst.is_gp_pair() {
+            rt::dcheck!(matches!(kind, ValueKind::I64));
             *Self::register_load(this, dst.low()) = RegisterLoad::const_(ValueKind::I32, constant);
             // The high word is either 0 or 0xffffffff.
             *Self::register_load(this, dst.high()) = RegisterLoad::const_(ValueKind::I32, constant >> 31);
@@ -243,9 +270,11 @@ impl ParallelMove {
             (*this).last_spill_offset = stack_offset;
         }
         if dst.is_gp_pair() {
+            rt::dcheck!(matches!(kind, ValueKind::I64));
             *Self::register_load(this, dst.low()) = RegisterLoad::half_stack(stack_offset, RegPairHalf::LowWord);
             *Self::register_load(this, dst.high()) = RegisterLoad::half_stack(stack_offset, RegPairHalf::HighWord);
         } else if dst.is_fp_pair() {
+            rt::dcheck!(matches!(kind, ValueKind::S128));
             // Only need register_load for low_gp since we load 128 bits at one go.
             // Both low and high need to be set in load_dst_regs but when iterating
             // over it, both low and high will be cleared, so we won't load twice.
@@ -286,14 +315,17 @@ impl ParallelMove {
     #[inline]
     pub unsafe fn execute_move(this: *mut Self, dst: LiftoffRegister) {
         let move_ = Self::register_move(this, dst);
+        rt::dcheck!(0 == *Self::src_reg_use_count(this, dst));
         LiftoffAssembler::move_liftoff_register((*this).asm, dst, (*move_).src, (*move_).kind);
         Self::clear_executed_move(this, dst);
     }
 
     #[inline]
     pub unsafe fn clear_executed_move(this: *mut Self, dst: LiftoffRegister) {
+        rt::dcheck!((*this).move_dst_regs.has(dst));
         LiftoffRegList::clear(&raw mut (*this).move_dst_regs, dst);
         let move_ = Self::register_move(this, dst);
+        rt::dcheck!(0 < *Self::src_reg_use_count(this, (*move_).src));
         let p = Self::src_reg_use_count(this, (*move_).src);
         *p = (*p).wrapping_sub(1);
         if *p != 0 {

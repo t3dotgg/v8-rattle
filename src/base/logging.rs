@@ -7,9 +7,11 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{fflush, stderr, stdout};
+use crate::lib::algorithm::{CallWithLhs, __equal_to};
 use crate::lib::ctype::isprint;
 use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
 use crate::lib::ios::{IosVtable, dec, hex, ios};
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
 use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, print_string_view};
 use crate::lib::sstream::{OstringstreamVtable, ostringstream, stringbuf};
@@ -18,7 +20,9 @@ use crate::lib::string_view::string_view;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, eq_tree_const_iterator};
 use crate::lib::unordered_map::{__hash_map_const_iterator, eq_hash_const_iterator};
 use crate::lib::utility::pair;
+use crate::lib::vector::{eq_3, vector};
 use crate::opaque::__hash_value_type;
+use crate::src::base::flags;
 use crate::src::base::abort_mode::{
     controlled_crashes_are_harmless, dcheck_failures_are_ignored, fatal_errors_with_no_security_impact_should_exit,
 };
@@ -26,9 +30,10 @@ use crate::src::base::bounded_page_allocator::PageFreeingMode;
 use crate::src::base::macros::arraysize;
 use crate::src::base::platform::platform::OS;
 use rt::offset_of;
+use std::ptr;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::src::base::logging::{
-    cmp_eq_impl_context_id_2, cmp_eq_impl_instance_type, cmp_eq_impl_ir_opcode_value,
+    cmp_eq_impl_context_id, cmp_eq_impl_instance_type, cmp_eq_impl_ir_opcode_value,
 };
 #[cfg(feature = "testing")]
 use crate::test_::common::copies::src::base::logging::{cmp_eq_impl_f32, cmp_eq_impl_f64};
@@ -225,7 +230,7 @@ static CHECK_MESSAGE_STREAM_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstringstreamVtable {
             destroy: check_message_stream_vtt_destroy,
             delete: check_message_stream_vtt_delete,
@@ -234,19 +239,19 @@ static CHECK_MESSAGE_STREAM_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: check_message_stream_vtt_destroy_2, delete: check_message_stream_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: check_message_stream_vtt_destroy_3, delete: check_message_stream_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: check_message_stream_vtt_destroy_4, delete: check_message_stream_vtt_delete_4 },
     },
 ));
@@ -280,7 +285,7 @@ pub static CHECK_MESSAGE_STREAM_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(CheckMessageStream, base) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckMessageStreamVtable {
             destroy: check_message_stream_vtable_destroy,
             delete: check_message_stream_vtable_delete,
@@ -289,7 +294,7 @@ pub static CHECK_MESSAGE_STREAM_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [-(offset_of!(CheckMessageStream, base) as isize)],
         offset_to_top: -(offset_of!(CheckMessageStream, base) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable {
             destroy: check_message_stream_vtable_destroy_2,
             delete: check_message_stream_vtable_delete_2,
@@ -352,7 +357,7 @@ pub(crate) use check_2;
 #[cfg(feature = "v8")]
 macro_rules! check_3 {
     ($condition:expr, $text:literal) => {
-        rt::check!($condition.to_bool(), crate::src::base::logging::v8_fatal, $text);
+        rt::check!($condition.to_value(), crate::src::base::logging::v8_fatal, $text);
     };
 }
 #[cfg(feature = "v8")]
@@ -390,7 +395,7 @@ pub unsafe fn print_check_operand<T: Copy>(ret: *mut string, mut val: T)
 where
     ostream: Shl<T>,
 {
-    print_to_string::<T>(ret, &raw mut val);
+    print_to_string(ret, &raw mut val);
 }
 
 pub unsafe fn print_check_operand_void(ret: *mut string, mut val: *mut rt::c_void) {
@@ -437,12 +442,12 @@ where
             string::assign_move(&raw mut tmp_rhs_str, t.live());
         }
         let lhs_str: string_view = if lhs_is_printable {
-            string::to_string_view(&raw const tmp_lhs_str)
+            string::to_basic_string_view(&raw const tmp_lhs_str)
         } else {
             string_view::of(c"<unprintable>")
         };
         let rhs_str: string_view = if rhs_is_printable {
-            string::to_string_view(&raw const tmp_rhs_str)
+            string::to_basic_string_view(&raw const tmp_rhs_str)
         } else {
             string_view::of(c"<unprintable>")
         };
@@ -496,18 +501,18 @@ pub unsafe fn cmp_eq_impl_i8(lhs: i8, rhs: i32) -> bool { lhs as i32 == rhs }
 pub unsafe fn cmp_eq_impl_u16(lhs: u16, rhs: u32) -> bool { lhs as u32 == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_3<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_6<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_tree_const_iterator<T: Copy>(
     lhs: __tree_const_iterator<T, *mut __tree_node<T, T>>,
     rhs: __tree_const_iterator<T, *mut __tree_node<T, T>>,
 ) -> bool {
-    eq_tree_const_iterator::<T, __tree_node<T, T>>(lhs, rhs)
+    eq_tree_const_iterator(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_11<T: Copy, U: Copy>(lhs: T, rhs: T) -> bool
+pub unsafe fn cmp_eq_impl_15<T: Copy, U: Copy>(lhs: T, rhs: T) -> bool
 where
     T: EqString<U>,
 {
@@ -515,15 +520,15 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_6<T: Copy, U: Copy>(lhs: *const optional<T>, rhs: *const U) -> bool
+pub unsafe fn cmp_eq_impl_9<T: Copy, U: Copy>(lhs: *const optional<T>, rhs: *const U) -> bool
 where
-    *const optional<T>: EqWithX<U>,
+    *const optional<T>: EqWithValue<U>,
 {
-    <*const optional<T> as EqWithX<U>>::eq(lhs, rhs)
+    <*const optional<T> as EqWithValue<U>>::eq(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_5<T: Copy, U: Copy, V: Copy>(lhs: T, rhs: T) -> bool
+pub unsafe fn cmp_eq_impl_8<T: Copy, U: Copy, V: Copy>(lhs: T, rhs: T) -> bool
 where
     T: EqWithLhs<U, V>,
 {
@@ -531,7 +536,18 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_9<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_vector<T: Copy>(
+    lhs: *const vector<T, allocator<T>>,
+    rhs: *const vector<T, allocator<T>>,
+) -> bool
+where
+    __equal_to: CallWithLhs<*const T, *const T, bool, T, T>,
+{
+    eq_3(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_13<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ptr_ptr_3<T: Copy>(lhs: *const T, rhs: *const T) -> bool { lhs == rhs }
@@ -539,7 +555,7 @@ pub unsafe fn cmp_eq_impl_ptr_ptr_3<T: Copy>(lhs: *const T, rhs: *const T) -> bo
 #[cfg(feature = "cctest")]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_global<T: Copy>(lhs: *const Global<T>, rhs: *const Local<T>) -> bool {
-    PersistentBase::<T>::eq_local(lhs as *const PersistentBase<T>, rhs)
+    PersistentBase::eq_local(lhs as *const PersistentBase<T>, rhs)
 }
 
 #[inline(always)]
@@ -548,17 +564,17 @@ pub unsafe fn cmp_eq_impl_ptr_9<T: Copy>(lhs: *const T, rhs: *mut T) -> bool { l
 #[cfg(feature = "tests")]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_local<T: Copy, U: Copy>(lhs: *const Local<T>, rhs: *const Local<U>) -> bool {
-    Local::<T>::eq::<U>(lhs, rhs)
+    Local::eq(lhs, rhs)
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_local_2<T: Copy, U: Copy>(lhs: *const Local<T>, rhs: *const Local<U>) -> bool {
-    Local::<T>::eq::<U>(lhs, rhs)
+    Local::eq(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_4<T: Copy, U: Copy>(lhs: *const T, rhs: U) -> bool
+pub unsafe fn cmp_eq_impl_7<T: Copy, U: Copy>(lhs: *const T, rhs: U) -> bool
 where
     T: Eq<U>,
 {
@@ -568,13 +584,45 @@ where
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ptr_3<T: Copy, U: Copy>(lhs: *const T, rhs: *mut U) -> bool { lhs == rhs as *const T }
 
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_12<T: Copy>(lhs: T, rhs: T) -> bool
+where
+    T: flags::Eq<T>,
+{
+    <T as flags::Eq<T>>::eq(lhs, rhs)
+}
+
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_10<T: Copy, U: Copy>(lhs: StrongAlias<T, U>, rhs: StrongAlias<T, U>) -> bool
+pub unsafe fn cmp_eq_impl_14<T: Copy, U: Copy>(lhs: StrongAlias<T, U>, rhs: StrongAlias<T, U>) -> bool
 where
     StrongAlias<T, U>: EqWithLhs<T, U>,
 {
     <StrongAlias<T, U> as EqWithLhs<T, U>>::eq(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_4<T: Copy, U: Copy>(lhs: T, rhs: U) -> bool
+where
+    T: flags::Eq<U>,
+{
+    <T as flags::Eq<U>>::eq(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_3<T: Copy>(lhs: T, rhs: T) -> bool
+where
+    T: flags::Eq<T>,
+{
+    <T as flags::Eq<T>>::eq(lhs, rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_16<T: Copy>(lhs: T, rhs: T) -> bool
+where
+    T: flags::Eq<T>,
+{
+    <T as flags::Eq<T>>::eq(lhs, rhs)
 }
 
 #[cfg(feature = "unittests")]
@@ -673,7 +721,6 @@ pub unsafe fn cmp_eq_impl_union<T: Copy, U: Copy>(lhs: TaggedUnion<T>, rhs: Tagg
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ptr<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_i32(lhs: i32, rhs: i32) -> bool { lhs == rhs }
 
@@ -687,7 +734,7 @@ pub unsafe fn cmp_eq_impl_ptr_mutrtcvoid<T: Copy>(lhs: *mut T, rhs: *mut rt::c_v
 pub unsafe fn cmp_eq_impl_ptr_2<T: Copy, U: Copy>(lhs: *mut T, rhs: *mut U) -> bool { lhs as *mut U == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_8(lhs: u32, rhs: u32) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_10(lhs: u32, rhs: u32) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ptr_5<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs == rhs }
@@ -696,7 +743,10 @@ pub unsafe fn cmp_eq_impl_ptr_5<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs
 pub unsafe fn cmp_eq_impl_usize(lhs: usize, rhs: usize) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_7(lhs: u16, rhs: u16) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_11(lhs: u16, rhs: u16) -> bool { lhs == rhs }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_2(lhs: u8, rhs: u8) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl(lhs: u32, rhs: u32) -> bool { lhs == rhs }
@@ -705,7 +755,7 @@ pub unsafe fn cmp_eq_impl(lhs: u32, rhs: u32) -> bool { lhs == rhs }
 pub unsafe fn cmp_eq_impl_page_freeing_mode(lhs: PageFreeingMode, rhs: PageFreeingMode) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_2(lhs: u8, rhs: u8) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_5(lhs: u8, rhs: u8) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_ptr_6<T: Copy>(lhs: *mut T, rhs: *const T) -> bool { lhs as *const T == rhs }
@@ -735,8 +785,8 @@ pub trait EqString<_Iter>: Sized {
     unsafe fn eq(p1: Self, p2: Self) -> bool;
 }
 
-pub trait EqWithX<T>: Sized {
-    unsafe fn eq(__x: Self, __v: *const T) -> bool;
+pub trait EqWithValue<T>: Sized {
+    unsafe fn eq(__x: Self, __y: *const T) -> bool;
 }
 
 #[cfg(feature = "unittests")]
@@ -753,7 +803,6 @@ rt::forward!(f64 as wasm_run_utils::CmpEqImpl<i32>: cmp_eq_impl(lhs: Self, rhs: 
 rt::forward!(f64 as wasm_run_utils::CmpEqImpl<u32>: cmp_eq_impl(lhs: Self, rhs: u32) -> bool = cmp_eq_impl_f64_u32);
 #[cfg(feature = "testing")]
 rt::forward!(f32 as CmpEqImpl<f32>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cmp_eq_impl_f32);
-#[cfg(not(feature = "libv8.so"))]
 rt::forward!(i32 as CmpEqImpl<i32>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cmp_eq_impl_i32);
 #[cfg(feature = "v8")]
 rt::forward!(isize as CmpEqImpl<isize>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cmp_eq_impl_isize);
@@ -766,14 +815,14 @@ rt::forward!(u8 as CmpEqImpl<u8>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cm
 
 impl CmpEqImpl<u32> for u32 {
     #[inline(always)]
-    unsafe fn cmp_eq_impl(lhs: Self, rhs: Self) -> bool { cmp_eq_impl_8(lhs, rhs) }
+    unsafe fn cmp_eq_impl(lhs: Self, rhs: Self) -> bool { cmp_eq_impl_10(lhs, rhs) }
 }
 
 rt::forward!(usize as CmpEqImpl<usize>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cmp_eq_impl_usize);
 
 impl CmpEqImpl<u16> for u16 {
     #[inline(always)]
-    unsafe fn cmp_eq_impl(lhs: Self, rhs: Self) -> bool { cmp_eq_impl_7(lhs, rhs) }
+    unsafe fn cmp_eq_impl(lhs: Self, rhs: Self) -> bool { cmp_eq_impl_11(lhs, rhs) }
 }
 
 rt::forward!(*mut rt::c_void as CmpEqImpl<*mut rt::c_void>: cmp_eq_impl(lhs: Self, rhs: Self) -> bool = cmp_eq_impl_void);
@@ -784,9 +833,9 @@ pub unsafe fn cmp_ne_impl_i8(lhs: i8, rhs: i8) -> bool { lhs != rhs }
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_2<T: Copy, U: Copy>(lhs: T, rhs: T) -> bool
 where
-    T: NeWithX<U>,
+    T: NeWithValue<U>,
 {
-    <T as NeWithX<U>>::ne(lhs, rhs)
+    <T as NeWithValue<U>>::ne(lhs, rhs)
 }
 
 #[inline(always)]
@@ -794,11 +843,11 @@ pub unsafe fn cmp_ne_impl_hash_value_type<T: Copy, U: Copy>(
     lhs: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
     rhs: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
 ) -> bool {
-    !eq_hash_const_iterator::<T, U>(lhs, rhs)
+    !eq_hash_const_iterator(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_4<T: Copy, U: Copy>(lhs: T, rhs: T) -> bool
+pub unsafe fn cmp_ne_impl_5<T: Copy, U: Copy>(lhs: T, rhs: T) -> bool
 where
     T: EqString<U>,
 {
@@ -807,9 +856,7 @@ where
 
 #[cfg(feature = "cctest")]
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_local<T: Copy>(lhs: *const Local<T>, rhs: *const Local<T>) -> bool {
-    Local::<T>::ne(lhs, rhs)
-}
+pub unsafe fn cmp_ne_impl_local<T: Copy>(lhs: *const Local<T>, rhs: *const Local<T>) -> bool { Local::ne(lhs, rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl<T: Copy>(lhs: *const T, rhs: *const T) -> bool
@@ -834,7 +881,7 @@ pub unsafe fn cmp_ne_impl_ptr<T: Copy>(lhs: *mut T, rhs: *mut T) -> bool { lhs !
 pub unsafe fn cmp_ne_impl_3(lhs: i32, rhs: i32) -> bool { lhs != rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_5(lhs: u32, rhs: u32) -> bool { lhs != rhs }
+pub unsafe fn cmp_ne_impl_4(lhs: u32, rhs: u32) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_usize(lhs: usize, rhs: usize) -> bool { lhs != rhs }
@@ -852,7 +899,7 @@ pub trait Ne: Sized {
     unsafe fn ne(this: *const Self, other: *const Self) -> bool;
 }
 
-pub trait NeWithX<_NodePtr>: Sized {
+pub trait NeWithValue<_NodePtr>: Sized {
     unsafe fn ne(__x: Self, __y: Self) -> bool;
 }
 
@@ -949,7 +996,7 @@ impl CmpEqImplI32<u32> for i32 {
 #[cfg(feature = "cctest")]
 rt::forward!(i64 as CmpEqImplI32<usize>: cmp_eq_impl(lhs: Self, rhs: usize) -> bool = crate::test_::cctest::copies::src::base::logging::cmp_eq_impl_usize);
 #[cfg(feature = "cctest")]
-rt::forward!(isize as CmpEqImplI32<ContextId>: cmp_eq_impl(lhs: Self, rhs: ContextId) -> bool = cmp_eq_impl_context_id_2);
+rt::forward!(isize as CmpEqImplI32<ContextId>: cmp_eq_impl(lhs: Self, rhs: ContextId) -> bool = cmp_eq_impl_context_id);
 #[cfg(feature = "unittests")]
 rt::forward!(isize as CmpEqImplI8<u8>: cmp_eq_impl(lhs: Self, rhs: u8) -> bool = cmp_eq_impl_u8_isize);
 #[cfg(feature = "unittests")]
@@ -996,7 +1043,6 @@ where
     !<i32 as CmpEqImplI8<Rhs>>::cmp_eq_impl(lhs, rhs)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_i32_usize(lhs: i32, rhs: usize) -> bool { !cmp_eq_impl_i32_usize(lhs, rhs) }
 
@@ -1045,7 +1091,7 @@ pub trait CmpEqImplI32<Rhs>: Sized {
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_12<Lhs: Copy, Rhs: Copy>(lhs: Lhs, rhs: Rhs) -> bool
+pub unsafe fn cmp_eq_impl_17<Lhs: Copy, Rhs: Copy>(lhs: Lhs, rhs: Rhs) -> bool
 where
     Rhs: CmpEqImplI32<Lhs>,
 {
@@ -1053,7 +1099,7 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_13<Lhs: Copy, Rhs: Copy>(lhs: Lhs, rhs: Rhs) -> bool
+pub unsafe fn cmp_eq_impl_18<Lhs: Copy, Rhs: Copy>(lhs: Lhs, rhs: Rhs) -> bool
 where
     Rhs: CmpEqImplI8<Lhs>,
 {
@@ -1068,7 +1114,6 @@ where
     <i32 as CmpEqImpl<Lhs>>::cmp_eq_impl(rhs, lhs)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_usize_i32(lhs: usize, rhs: i32) -> bool { cmp_ne_impl_i32_usize(rhs, lhs) }
 
@@ -1077,7 +1122,7 @@ pub unsafe fn cmp_lt_impl_lhs<Lhs: Copy>(lhs: Lhs, rhs: i32) -> bool
 where
     i32: CmpLeImpl<Lhs>,
 {
-    cmp_gt_impl_rhs::<Lhs>(rhs, lhs)
+    cmp_gt_impl_rhs(rhs, lhs)
 }
 
 #[inline(always)]
@@ -1085,7 +1130,7 @@ pub unsafe fn cmp_le_impl_2<Lhs: Copy, Rhs: Copy>(lhs: Lhs, rhs: Rhs) -> bool
 where
     Rhs: CmpLtImplU8<Lhs>,
 {
-    cmp_ge_impl_lhs::<Rhs, Lhs>(rhs, lhs)
+    cmp_ge_impl_lhs(rhs, lhs)
 }
 
 #[inline(always)]
@@ -1093,7 +1138,7 @@ pub unsafe fn cmp_le_impl_i32_lhs<Lhs: Copy>(lhs: Lhs, rhs: i32) -> bool
 where
     i32: CmpLtImpl<Lhs>,
 {
-    cmp_ge_impl_i32::<Lhs>(rhs, lhs)
+    cmp_ge_impl_i32(rhs, lhs)
 }
 
 #[inline(always)]
@@ -1109,7 +1154,6 @@ rt::forward!(u32 as CmpGtImpl: cmp_gt_impl(lhs: Self, rhs: i32) -> bool = cmp_gt
 #[cfg(feature = "v8")]
 rt::forward!(usize as CmpGtImpl: cmp_gt_impl(lhs: Self, rhs: i32) -> bool = cmp_gt_impl_lhs_i32::<usize>);
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn cmp_ge_impl_i32_usize(lhs: usize, rhs: i32) -> bool { cmp_le_impl_i32_2(rhs, lhs) }
 
@@ -1120,7 +1164,7 @@ where
     *mut string: PrintCheckOperand<Lhs> + PrintCheckOperand<Rhs>,
 {
     let cmp = <Lhs as CmpEqImpl<Rhs>>::cmp_eq_impl(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { make_check_op_string::<Lhs, Rhs>(lhs, rhs, msg) }
+    if cmp { ptr::null_mut() } else { make_check_op_string(lhs, rhs, msg) }
 }
 
 #[inline(always)]
@@ -1130,7 +1174,7 @@ where
     *mut string: PrintCheckOperand<Lhs> + PrintCheckOperand<Rhs>,
 {
     let cmp = <Lhs as CmpLeImpl<Rhs>>::cmp_le_impl(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { make_check_op_string::<Lhs, Rhs>(lhs, rhs, msg) }
+    if cmp { ptr::null_mut() } else { make_check_op_string(lhs, rhs, msg) }
 }
 
 #[inline(always)]
@@ -1140,7 +1184,7 @@ where
     *mut string: PrintCheckOperand<Lhs>,
 {
     let cmp = <Lhs as CmpLtImpl<u32>>::cmp_lt_impl(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { make_check_op_string::<Lhs, u32>(lhs, rhs, msg) }
+    if cmp { ptr::null_mut() } else { make_check_op_string::<Lhs, u32>(lhs, rhs, msg) }
 }
 
 pub trait CmpGtImpl: Sized {
@@ -1154,10 +1198,9 @@ where
     *mut string: PrintCheckOperand<Lhs>,
 {
     let cmp = <Lhs as CmpGtImpl>::cmp_gt_impl(lhs, rhs);
-    if cmp { std::ptr::null_mut::<string>() } else { make_check_op_string::<Lhs, i32>(lhs, rhs, msg) }
+    if cmp { ptr::null_mut() } else { make_check_op_string::<Lhs, i32>(lhs, rhs, msg) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 macro_rules! check_eq {
     ($lhs:expr, $rhs:expr, $text:literal) => {
         let _cmp = crate::src::base::logging::cmp_eq_impl_i32($lhs, $rhs);
@@ -1166,10 +1209,7 @@ macro_rules! check_eq {
     ($t:ident, $lhs:expr, $rhs:expr, $text:literal) => {
         let _cmp: bool = {
             rt::local!($t, crate::src::debug::interface_types::Location);
-            crate::src::base::logging::cmp_eq_impl_4::<
-                crate::include::v8_maybe::Maybe<i32>,
-                *const crate::include::v8_maybe::Maybe<i32>,
-            >(&$lhs, &$rhs)
+            crate::src::base::logging::cmp_eq_impl_7::<_, *const crate::include::v8_maybe::Maybe<i32>>(&$lhs, &$rhs)
         };
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
@@ -1189,14 +1229,12 @@ macro_rules! check_eq {
         );
     };
 }
-#[cfg(not(feature = "libv8.so"))]
 pub(crate) use check_eq;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 macro_rules! check_eq_2 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_8($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_eq_impl_10($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($rhs:expr, $count:expr) => {
@@ -1212,7 +1250,6 @@ macro_rules! check_eq_2 {
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub(crate) use check_eq_2;
 
@@ -1235,7 +1272,7 @@ pub(crate) use check_eq_4;
 #[cfg(feature = "v8")]
 macro_rules! check_ne {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_ne_impl_3($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_ne_impl_tagged($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($lhs:expr, $text:literal) => {
@@ -1256,11 +1293,11 @@ pub(crate) use check_ne;
 #[cfg(feature = "v8")]
 macro_rules! check_ne_2 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::copies::base::logging::cmp_ne_impl_node($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_ne_impl_3($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_ne_impl_5(
+        let _cmp = crate::src::base::logging::cmp_ne_impl_4(
             crate::include::v8_profiler::HeapProfiler::UNKNOWN_OBJECT_ID,
             $rhs,
         );
@@ -1270,19 +1307,19 @@ macro_rules! check_ne_2 {
 #[cfg(feature = "v8")]
 pub(crate) use check_ne_2;
 
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 macro_rules! check_ne_3 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_ne_impl_tagged::<crate::src::objects::map::Map>($lhs, $rhs);
+        let _cmp = crate::src::copies::base::logging::cmp_ne_impl_node($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub(crate) use check_ne_3;
 
 macro_rules! check_ne_4 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_ne_impl_5($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_ne_impl_4($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
@@ -1342,8 +1379,7 @@ macro_rules! check_lt {
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($lhs:expr) => {
-        let _cmp =
-            crate::src::base::logging::cmp_lt_impl_usize($lhs, crate::src::copies::maglev::maglev_kna_map::MAX_DEPTH);
+        let _cmp = crate::src::base::logging::cmp_lt_impl_usize($lhs, crate::src::maglev::maglev_kna_map::MAX_DEPTH);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, c"depth + 1 < kMaxDepth");
     };
 }
@@ -1420,14 +1456,12 @@ macro_rules! check_ge_3 {
 #[cfg(feature = "builtins")]
 pub(crate) use check_ge_3;
 
-#[cfg(not(feature = "libv8.so"))]
 macro_rules! check_ge_4 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
         let _cmp = crate::src::base::logging::cmp_ge_impl_i32_usize($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
-#[cfg(not(feature = "libv8.so"))]
 pub(crate) use check_ge_4;
 
 macro_rules! check_gt {
@@ -1440,7 +1474,7 @@ pub(crate) use check_gt;
 
 macro_rules! check_gt_2 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_gt_impl_lhs_usize($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_gt_impl_lhs_i32($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
@@ -1448,19 +1482,11 @@ pub(crate) use check_gt_2;
 
 macro_rules! check_gt_3 {
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_gt_impl_lhs_i32::<usize>($lhs, $rhs);
+        let _cmp = crate::src::base::logging::cmp_gt_impl_lhs_usize($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
 pub(crate) use check_gt_3;
-
-macro_rules! check_gt_4 {
-    ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_gt_impl_lhs_i32::<u32>($lhs, $rhs);
-        rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
-    };
-}
-pub(crate) use check_gt_4;
 
 macro_rules! check_null {
     ($val:expr, $text:literal) => {
@@ -1597,11 +1623,11 @@ pub unsafe fn print_check_operand_i8(ret: *mut string, cstr: *mut i8) {
 pub unsafe fn print_check_operand_i8_i8(ret: *mut string, ch: i8) { pretty_print_char(ret, ch as i32); }
 
 pub unsafe fn print_check_operand_str(ret: *mut string, cstr: *const i8) {
-    print_check_operand::<*const rt::c_void>(ret, cstr as *const rt::c_void);
+    print_check_operand(ret, cstr as *const rt::c_void);
 }
 
 pub unsafe fn print_check_operand_str_2(ret: *mut string, cstr: *const i8) {
-    print_check_operand::<*const rt::c_void>(ret, cstr as *const rt::c_void);
+    print_check_operand(ret, cstr as *const rt::c_void);
 }
 
 pub unsafe fn print_check_operand_i8_2(ret: *mut string, cstr: *mut i8) {
@@ -1613,7 +1639,7 @@ pub unsafe fn print_check_operand_i8_i8_2(ret: *mut string, ch: i8) { pretty_pri
 rt::forward!(*mut string as PrintCheckOperand<i8>: print_check_operand(ret: Self, ch: i8) = print_check_operand_i8_i8_2);
 
 pub unsafe fn print_check_operand_str_3(ret: *mut string, cstr: *const u8) {
-    print_check_operand::<*const rt::c_void>(ret, cstr as *const rt::c_void);
+    print_check_operand(ret, cstr as *const rt::c_void);
 }
 
 pub unsafe fn print_check_operand_u8(ret: *mut string, cstr: *mut u8) {
@@ -1641,7 +1667,7 @@ impl FailureMessage {
         (*this).start_marker = Self::START_MARKER;
         (*this).end_marker = Self::END_MARKER;
         rt::memset_inline(&raw mut (*this).message as *mut rt::c_void, 0i32, arraysize!((*this).message));
-        OS::vsn_print_f(&raw mut (*this).message[0], arraysize!((*this).message), format, arguments);
+        OS::vsnprintf(&raw mut (*this).message[0], arraysize!((*this).message), format, arguments);
     }
 
     pub const START_MARKER: usize = 0xdecade10;

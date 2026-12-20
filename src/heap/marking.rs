@@ -22,7 +22,7 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::objects::tagged::TaggedHeapObject;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -388,6 +388,7 @@ impl MarkingBitmap {
     /// bit).
     #[inline(always)]
     pub unsafe fn mark_bit_from_address(bitmap: *mut Self, address: usize) -> MarkBit {
+        rt::dcheck!(bitmap == Self::from_address(Isolate::Current(), address));
         let index = Self::address_to_index(address);
         let mask = Self::index_in_cell_mask(index);
         let cell = Self::cells_mut(bitmap).offset(Self::index_to_cell(index) as isize);
@@ -405,6 +406,7 @@ impl MarkingBitmap {
         bitmap: *mut Self,
         address: usize,
     ) -> MarkBit {
+        rt::dcheck!(bitmap == Self::from_address(isolate, address));
         let index = Self::address_to_index(address);
         let mask = Self::index_in_cell_mask(index);
         let cell = Self::cells_mut(bitmap).offset(Self::index_to_cell(index) as isize);
@@ -433,6 +435,7 @@ impl MarkingBitmap {
     /// of a valid object in the page.
     #[inline]
     pub unsafe fn find_previous_valid_object(page: *const NormalPage, maybe_inner_ptr: usize) -> usize {
+        rt::dcheck!(BasePage::contains(page as *const BasePage, maybe_inner_ptr));
         let bitmap = MutablePage::marking_bitmap(page as *const MutablePage);
         let cells = Self::cells(bitmap);
         // The first actual bit of the bitmap, corresponding to page->area_start(),
@@ -448,6 +451,7 @@ impl MarkingBitmap {
         let index = Self::address_to_index(maybe_inner_ptr);
         let mut cell_index = Self::index_to_cell(index);
         let index_in_cell = Self::index_in_cell(index);
+        rt::dcheck!(Self::BITS_PER_CELL > index_in_cell);
         let mut cell = *cells.offset(cell_index as isize);
         // Clear the bits corresponding to higher addresses in the cell.
         cell &= (!0usize).wrapping_shr(Self::BITS_PER_CELL.wrapping_sub(index_in_cell).wrapping_sub(1));
@@ -459,6 +463,7 @@ impl MarkingBitmap {
             cell = *cells.offset(cell_index as isize);
         }
         if cell == 0 {
+            rt::dcheck!(start_cell_index == cell_index);
             // We have reached the start of the page.
             return BasePage::area_start(page as *const BasePage);
         }
@@ -489,12 +494,14 @@ impl MarkingBitmap {
             }
         }
         if !cell == 0 {
+            rt::dcheck!(start_cell_index == cell_index);
             // We have reached the start of the page.
             return BasePage::area_start(page as *const BasePage);
         }
         // We have found such a cell.
         let leading_ones = count_leading_zeros_usize(!cell);
         let index_of_last_leading_one = Self::BITS_PER_CELL.wrapping_sub(leading_ones);
+        rt::dcheck!(0 < index_of_last_leading_one);
         MemoryChunk::address(chunk).wrapping_add(Self::index_to_address_offset(
             cell_index.wrapping_mul(Self::BITS_PER_CELL).wrapping_add(index_of_last_leading_one),
         ))
@@ -517,7 +524,7 @@ impl MarkingHelper {
     pub unsafe fn should_mark_object(heap: *mut Heap, object: TaggedHeapObject) -> optional<WorklistTarget> {
         match Self::get_liveness_mode(heap, object) {
             LivenessMode::AlwaysLive => optional::<WorklistTarget>::new_worklist_target(),
-            LivenessMode::Markbit => optional::<WorklistTarget>::from_v(WorklistTarget::Regular),
+            LivenessMode::Markbit => optional::from_value(WorklistTarget::Regular),
         }
     }
 
@@ -531,8 +538,11 @@ impl MarkingHelper {
         let chunk = MemoryChunk::from_heap_object_heap_object(object) as *const MemoryChunk;
         if (*chunk).is_black_allocated_or_writable_shared() {
             if MemoryChunk::is_black_allocated(chunk) {
+                rt::dcheck!(!(*chunk).in_young_generation());
+                // DCHECK(v8_flags.black_allocated_pages);
                 return LivenessMode::AlwaysLive;
             }
+            rt::dcheck!(MemoryChunk::in_writable_shared_space(chunk));
             // Object in shared writable space. Only mark it if the Isolate is owning
             // the shared space.
             if !Isolate::is_shared_space_isolate(Isolate::from_heap(heap)) {
@@ -596,6 +606,7 @@ impl MarkingHelper {
         target_worklist: WorklistTarget,
         object: TaggedHeapObject,
     ) -> bool {
+        // DCHECK(heap->Contains(object));
         if MarkingStateBase::<MarkingState, { AccessMode::ATOMIC as i32 }>::try_mark(
             marking_state as *mut MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }>,
             object,
@@ -675,11 +686,11 @@ pub unsafe fn print_word(word: usize, himask: usize) {
     let mut mask: usize = 1;
     while mask != 0 {
         if (mask & himask) != 0 {
-            print_f(c"[".as_ptr(), rt::va!());
+            printf(c"[".as_ptr(), rt::va!());
         }
-        print_f(if (mask & word) != 0 { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8, rt::va!());
+        printf(if (mask & word) != 0 { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8, rt::va!());
         if (mask & himask) != 0 {
-            print_f(c"]".as_ptr(), rt::va!());
+            printf(c"]".as_ptr(), rt::va!());
         }
         mask <<= 1;
     }
@@ -710,15 +721,15 @@ impl CellPrinter {
             (*this).seq_type = cell;
             return;
         }
-        print_f(c"%zu: ".as_ptr(), rt::va!(pos));
+        printf(c"%zu: ".as_ptr(), rt::va!(pos));
         print_word(cell, 0);
-        print_f(c"\n".as_ptr(), rt::va!());
+        printf(c"\n".as_ptr(), rt::va!());
     }
 
     #[inline]
     pub unsafe fn flush(this: *mut Self) {
         if (*this).seq_length > 0 {
-            print_f(
+            printf(
                 c"%zu: %dx%zu\n".as_ptr(),
                 rt::va!(
                     (*this).seq_start,
@@ -742,7 +753,7 @@ impl MarkingBitmap {
             CellPrinter::print(&raw mut printer, i, *Self::cells(this).add(i));
         }
         CellPrinter::flush(&raw mut printer);
-        print_f(c"\n".as_ptr(), rt::va!());
+        printf(c"\n".as_ptr(), rt::va!());
     }
 
     /// Returns true if all bits are cleared.

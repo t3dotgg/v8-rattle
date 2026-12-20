@@ -4,10 +4,11 @@
 //
 // From src/diagnostics/objects-printer.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::imports::stdout;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::ios::{dec, hex};
 use crate::lib::math::isnan_f64;
@@ -18,15 +19,13 @@ use crate::lib::span::span;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::lib::vector::{VectorSharedFunctionInfoTagged, vector};
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::unreachable;
 use crate::src::base::numbers::double::double_to_uint64;
-use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::{AllowAllocation, JSDispatchHandle, SafeHeapObjectSize, print_gc_epoch};
+use crate::src::base::strings::snprintf;
+use crate::src::base::strong_alias::{AllowAllocation, JSDispatchHandle, SafeHeapObjectSize, print_safe_heap_object_size};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{
-    ACQUIRE_LOAD, ExtendedMapKind, HeapObjectReferenceType, MAX_SAFE_INTEGER, MIN_SAFE_INTEGER, RELAXED_LOAD,
-    print_extended_map_kind,
+    ACQUIRE_LOAD, ExtendedMapKind, MAX_SAFE_INTEGER, MIN_SAFE_INTEGER, RELAXED_LOAD, print_extended_map_kind,
 };
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::common::scoped_modification::ScopedModification;
@@ -211,7 +210,7 @@ use crate::src::objects::string_set::StringSet;
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumeratorHolder, Struct, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::synthetic_module::SyntheticModule;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::{short_print_ostream, short_print_string_stream};
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{
@@ -235,7 +234,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::strings::string_stream::{HeapStringAllocator, ObjectPrintMode, StringAllocator, StringStream};
 use crate::src::utils::ostreams::{AsHex, StdoutStream, print_as_hex};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::wasm_code_manager::{WasmCode, WasmCodeManager};
 use crate::src::wasm::wasm_engine::get_wasm_code_manager;
 use crate::src::wasm::wasm_objects::{
@@ -296,7 +295,7 @@ impl HeapObject {
             return;
         }
         let _recursion_guard =
-            rt::scoped(ScopedModification::<i32>::new(RECURSION_DEPTH.p(), (*RECURSION_DEPTH.p()).wrapping_add(1)));
+            rt::scoped(ScopedModification::new(RECURSION_DEPTH.p(), (*RECURSION_DEPTH.p()).wrapping_add(1)));
         if is_wasm_null_heap_object(TaggedHeapObject::from_heap_object(this)) {
             print_str(os, c"WasmNull".as_ptr());
             return;
@@ -306,7 +305,7 @@ impl HeapObject {
             let mut accumulator =
                 StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
             String::string_short_print(
-                cast_ptr::<Self, String, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<String, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 &raw mut accumulator,
             );
             print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
@@ -317,7 +316,7 @@ impl HeapObject {
             let mut accumulator =
                 StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
             JSObject::js_object_short_print(
-                cast_ptr::<Self, JSObject, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                cast_ptr::<JSObject, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                 &raw mut accumulator,
             );
             print_str(os, rt::scoped(StringStream::to_c_string(&raw const accumulator)).0.get());
@@ -335,15 +334,13 @@ impl HeapObject {
         }
         match instance_type {
             instance_types::MAP_TYPE => {
-                let map = cast_ptr::<Self, Map, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let map = cast_ptr::<Map, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 if is_meta_map(map) {
                     // This is one of the meta maps, print only relevant fields.
                     print_str(
                         print_brief(
                             print_str(os, c"<MetaMap (".as_ptr()),
-                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                Map::native_context_or_null(map.arrow()).base,
-                            ),
+                            &Brief::new(Map::native_context_or_null(map.arrow()).base),
                         ),
                         c")>".as_ptr(),
                     );
@@ -373,9 +370,9 @@ impl HeapObject {
                 rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
                     StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-                short_print_string_stream::<{ HeapObjectReferenceType::STRONG as i32 }>(
+                short_print_string_stream(
                     Context::extension(
-                        cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                        cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     )
                     .base,
                     &raw mut accumulator,
@@ -388,8 +385,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<BlockContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -400,8 +396,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<CatchContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -412,8 +407,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<DebugEvaluateContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -424,8 +418,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<EvalContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -436,8 +429,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<FunctionContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -448,8 +440,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<ModuleContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -460,8 +451,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<NativeContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -472,8 +462,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<ScriptContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -484,8 +473,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<WithContext[".as_ptr()),
                         Context::length(
-                            cast_ptr::<Self, Context, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow(),
+                            cast_ptr::<Context, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -495,26 +483,24 @@ impl HeapObject {
                 print_str(
                     ostream::shl_u32(
                         print_str(os, c"<ScriptContextTable[".as_ptr()),
-                        *SafeHeapObjectSize::value_move(
-                            &mut TaggedArrayBase::<ScriptContextTable, Context, Self>::capacity(
-                                cast_ptr::<Self, ScriptContextTable, TaggedHeapObject>(
-                                    this,
-                                    SourceLocation::current_if_debug(),
-                                )
-                                .arrow()
-                                    as *const TaggedArrayBase<ScriptContextTable, Context, Self>,
-                            ),
-                        ),
+                        *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
+                            cast_ptr::<ScriptContextTable, _, TaggedHeapObject>(
+                                this,
+                                SourceLocation::current_if_debug(),
+                            )
+                            .arrow()
+                                as *const TaggedArrayBase<ScriptContextTable, Context, Self>,
+                        )),
                     ),
                     c"]>".as_ptr(),
                 );
             }
             instance_types::HASH_TABLE_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<HashTable[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -523,10 +509,10 @@ impl HeapObject {
             }
             instance_types::ORDERED_HASH_MAP_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<OrderedHashMap[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -535,10 +521,10 @@ impl HeapObject {
             }
             instance_types::ORDERED_HASH_SET_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<OrderedHashSet[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -547,10 +533,10 @@ impl HeapObject {
             }
             instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<OrderedNameDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -559,10 +545,10 @@ impl HeapObject {
             }
             instance_types::NAME_DICTIONARY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<NameDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -574,7 +560,7 @@ impl HeapObject {
                     ostream::shl_u32(
                         print_str(os, c"<SwissNameDictionary[".as_ptr()),
                         SwissNameDictionary::capacity(
-                            cast_ptr::<Self, SwissNameDictionary, TaggedHeapObject>(
+                            cast_ptr::<SwissNameDictionary, _, TaggedHeapObject>(
                                 this,
                                 SourceLocation::current_if_debug(),
                             )
@@ -586,10 +572,10 @@ impl HeapObject {
             }
             instance_types::GLOBAL_DICTIONARY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<GlobalDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -598,10 +584,10 @@ impl HeapObject {
             }
             instance_types::NUMBER_DICTIONARY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<NumberDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -610,10 +596,10 @@ impl HeapObject {
             }
             instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<SimpleNumberDictionary[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -622,10 +608,10 @@ impl HeapObject {
             }
             instance_types::FIXED_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<FixedArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -634,10 +620,10 @@ impl HeapObject {
             }
             instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<ObjectBoilerplateDescription[".as_ptr()),
-                        &<TaggedArrayBase<ObjectBoilerplateDescription, Object>>::capacity(
-                            cast_ptr::<Self, ObjectBoilerplateDescription, TaggedHeapObject>(
+                        &TaggedArrayBase::capacity(
+                            cast_ptr::<ObjectBoilerplateDescription, _, TaggedHeapObject>(
                                 this,
                                 SourceLocation::current_if_debug(),
                             )
@@ -650,14 +636,11 @@ impl HeapObject {
             }
             instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<FixedDoubleArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, FixedDoubleArray, TaggedHeapObject>(
-                                this,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .arrow() as *const FixedArrayBase,
+                            cast_ptr::<FixedDoubleArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -665,11 +648,11 @@ impl HeapObject {
             }
             instance_types::BYTE_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<ByteArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, ByteArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                                .arrow() as *const FixedArrayBase,
+                            cast_ptr::<ByteArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                                as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -680,8 +663,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<BytecodeArray[".as_ptr()),
                         BytecodeArray::length(
-                            trusted_cast_ptr::<Self, Tagged<BytecodeArray>, TaggedHeapObject, BytecodeArray>(this)
-                                .arrow(),
+                            trusted_cast_ptr::<BytecodeArray, _, Tagged<BytecodeArray>, TaggedHeapObject>(this).arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -692,11 +674,8 @@ impl HeapObject {
                     ostream::shl_i16(
                         print_str(os, c"<DescriptorArray[".as_ptr()),
                         DescriptorArray::number_of_descriptors(
-                            cast_ptr::<Self, DescriptorArray, TaggedHeapObject>(
-                                this,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .arrow(),
+                            cast_ptr::<DescriptorArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -704,10 +683,10 @@ impl HeapObject {
             }
             instance_types::WEAK_FIXED_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<WeakFixedArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, WeakFixedArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<WeakFixedArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow() as *const FixedArrayBase,
                         ),
                     ),
@@ -716,10 +695,25 @@ impl HeapObject {
             }
             instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<TrustedFixedArray[".as_ptr()),
                         &TrustedFixedArrayBase::length(
-                            trusted_cast_ptr::<Self, Tagged<TrustedFixedArray>, TaggedHeapObject, TrustedFixedArray>(
+                            trusted_cast_ptr::<TrustedFixedArray, _, Tagged<TrustedFixedArray>, TaggedHeapObject>(this)
+                                .arrow() as *const TrustedFixedArrayBase,
+                        ),
+                    ),
+                    c"]>".as_ptr(),
+                );
+            }
+            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
+                print_str(print_safe_heap_object_size(print_str(os, c"<TrustedWeakFixedArray[".as_ptr()), &TrustedFixedArrayBase::length(trusted_cast_ptr::<TrustedWeakFixedArray, _, Tagged<TrustedWeakFixedArray>, TaggedHeapObject>(this).arrow() as *const TrustedFixedArrayBase)), c"]>".as_ptr());
+            }
+            instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
+                print_str(
+                    print_safe_heap_object_size(
+                        print_str(os, c"<ProtectedFixedArray[".as_ptr()),
+                        &TrustedFixedArrayBase::length(
+                            trusted_cast_ptr::<ProtectedFixedArray, _, Tagged<ProtectedFixedArray>, TaggedHeapObject>(
                                 this,
                             )
                             .arrow() as *const TrustedFixedArrayBase,
@@ -728,36 +722,16 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
-                print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
-                        print_str(os, c"<TrustedWeakFixedArray[".as_ptr()),
-                        &TrustedFixedArrayBase::length(
-                            trusted_cast_ptr::<
-                                Self,
-                                Tagged<TrustedWeakFixedArray>,
-                                TaggedHeapObject,
-                                TrustedWeakFixedArray,
-                            >(this)
-                            .arrow() as *const TrustedFixedArrayBase,
-                        ),
-                    ),
-                    c"]>".as_ptr(),
-                );
-            }
-            instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
-                print_str(print_gc_epoch::<HeapObjectSizeTag>(print_str(os, c"<ProtectedFixedArray[".as_ptr()), &TrustedFixedArrayBase::length(trusted_cast_ptr::<Self, Tagged<ProtectedFixedArray>, TaggedHeapObject, ProtectedFixedArray>(this).arrow() as *const TrustedFixedArrayBase)), c"]>".as_ptr());
-            }
             instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<ProtectedWeakFixedArray[".as_ptr()),
                         &TrustedFixedArrayBase::length(
                             trusted_cast_ptr::<
-                                Self,
+                                ProtectedWeakFixedArray,
+                                _,
                                 Tagged<ProtectedWeakFixedArray>,
                                 TaggedHeapObject,
-                                ProtectedWeakFixedArray,
                             >(this)
                             .arrow() as *const TrustedFixedArrayBase,
                         ),
@@ -767,14 +741,11 @@ impl HeapObject {
             }
             instance_types::TRANSITION_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<TransitionArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, TransitionArray, TaggedHeapObject>(
-                                this,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .arrow() as *const FixedArrayBase,
+                            cast_ptr::<TransitionArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow() as *const FixedArrayBase,
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -782,10 +753,10 @@ impl HeapObject {
             }
             instance_types::PROPERTY_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<PropertyArray[".as_ptr()),
                         &PropertyArray::length(
-                            cast_ptr::<Self, PropertyArray, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<PropertyArray, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow(),
                         ),
                     ),
@@ -793,15 +764,13 @@ impl HeapObject {
                 );
             }
             instance_types::CONTEXT_CELL_TYPE => {
-                let cell = cast_ptr::<Self, ContextCell, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let cell = cast_ptr::<ContextCell, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_context_cell_state(print_str(os, c"<ContextCell[".as_ptr()), ContextCell::state(cell.arrow()));
                 match ContextCell::state(cell.arrow()) {
                     ContextCellState::Const | ContextCellState::Smi => {
                         print_brief(
                             print_str(os, c"=".as_ptr()),
-                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                ContextCell::tagged_value(cell.arrow()).base.base,
-                            ),
+                            &Brief::new(ContextCell::tagged_value(cell.arrow()).base.base),
                         );
                     }
                     ContextCellState::Int32 => {
@@ -830,10 +799,10 @@ impl HeapObject {
             }
             instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<ClosureFeedbackCellArray[".as_ptr()),
                         &FixedArrayBase::length(
-                            cast_ptr::<Self, ClosureFeedbackCellArray, TaggedHeapObject>(
+                            cast_ptr::<ClosureFeedbackCellArray, _, TaggedHeapObject>(
                                 this,
                                 SourceLocation::current_if_debug(),
                             )
@@ -845,14 +814,11 @@ impl HeapObject {
             }
             instance_types::FEEDBACK_VECTOR_TYPE => {
                 print_str(
-                    print_gc_epoch::<HeapObjectSizeTag>(
+                    print_safe_heap_object_size(
                         print_str(os, c"<FeedbackVector[".as_ptr()),
                         &FeedbackVector::length(
-                            cast_ptr::<Self, FeedbackVector, TaggedHeapObject>(
-                                this,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .arrow(),
+                            cast_ptr::<FeedbackVector, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -863,7 +829,7 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<FreeSpace[".as_ptr()),
                         FreeSpace::size_with_relaxed_load_tag(
-                            cast_ptr::<Self, FreeSpace, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                            cast_ptr::<FreeSpace, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                 .arrow(),
                             RELAXED_LOAD,
                         ),
@@ -872,7 +838,7 @@ impl HeapObject {
                 );
             }
             instance_types::PREPARSE_DATA_TYPE => {
-                let data = cast_ptr::<Self, PreparseData, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let data = cast_ptr::<PreparseData, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_str(
                     ostream::shl_i32(
                         print_str(
@@ -889,10 +855,10 @@ impl HeapObject {
             }
             instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
                 let data = trusted_cast_ptr::<
-                    Self,
+                    UncompiledDataWithoutPreparseData,
+                    _,
                     Tagged<UncompiledDataWithoutPreparseData>,
                     TaggedHeapObject,
-                    UncompiledDataWithoutPreparseData,
                 >(this);
                 print_str(
                     ostream::shl_i32(
@@ -910,10 +876,10 @@ impl HeapObject {
             }
             instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
                 let data = trusted_cast_ptr::<
-                    Self,
+                    UncompiledDataWithPreparseData,
+                    _,
                     Tagged<UncompiledDataWithPreparseData>,
                     TaggedHeapObject,
-                    UncompiledDataWithPreparseData,
                 >(this);
                 print_str(
                     print_brief(
@@ -930,9 +896,7 @@ impl HeapObject {
                             ),
                             c") preparsed=".as_ptr(),
                         ),
-                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                            UncompiledDataWithPreparseData::preparse_data(data.arrow()).base.base,
-                        ),
+                        &Brief::new(UncompiledDataWithPreparseData::preparse_data(data.arrow()).base.base),
                     ),
                     c">".as_ptr(),
                 );
@@ -942,7 +906,7 @@ impl HeapObject {
             }
             instance_types::SHARED_FUNCTION_INFO_TYPE => {
                 let shared =
-                    cast_ptr::<Self, SharedFunctionInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                    cast_ptr::<SharedFunctionInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, debug_name = SharedFunctionInfo::debug_name_c_str(shared.arrow()));
                 if *debug_name.index(0) != 0 {
                     print_str(
@@ -959,7 +923,7 @@ impl HeapObject {
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
                 print_str(os, c"<PromiseFulfillReactionJobTask".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PromiseFulfillReactionJobTask, TaggedHeapObject>(
+                    cast_ptr::<PromiseFulfillReactionJobTask, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -971,7 +935,7 @@ impl HeapObject {
             instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
                 print_str(os, c"<PromiseRejectReactionJobTask".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PromiseRejectReactionJobTask, TaggedHeapObject>(
+                    cast_ptr::<PromiseRejectReactionJobTask, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -983,8 +947,8 @@ impl HeapObject {
             instance_types::ASYNC_RESUME_TASK_TYPE => {
                 print_str(os, c"<AsyncResumeTask".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, AsyncResumeTask, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<AsyncResumeTask, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -992,7 +956,7 @@ impl HeapObject {
             instance_types::CALLABLE_TASK_TYPE => {
                 print_str(os, c"<CallableTask".as_ptr());
                 CallableTask::brief_print_details(
-                    cast_ptr::<Self, CallableTask, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<CallableTask, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1000,7 +964,7 @@ impl HeapObject {
             instance_types::CALLBACK_TASK_TYPE => {
                 print_str(os, c"<CallbackTask".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, CallbackTask, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<CallbackTask, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1009,7 +973,7 @@ impl HeapObject {
             instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
                 print_str(os, c"<PromiseResolveThenableJobTask".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PromiseResolveThenableJobTask, TaggedHeapObject>(
+                    cast_ptr::<PromiseResolveThenableJobTask, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -1021,8 +985,8 @@ impl HeapObject {
             instance_types::ACCESS_CHECK_INFO_TYPE => {
                 print_str(os, c"<AccessCheckInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, AccessCheckInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<AccessCheckInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1030,7 +994,7 @@ impl HeapObject {
             instance_types::ACCESSOR_PAIR_TYPE => {
                 print_str(os, c"<AccessorPair".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, AccessorPair, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<AccessorPair, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1039,7 +1003,7 @@ impl HeapObject {
             instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
                 print_str(os, c"<AliasedArgumentsEntry".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, AliasedArgumentsEntry, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<AliasedArgumentsEntry, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut Struct,
                     os,
                 );
@@ -1048,7 +1012,7 @@ impl HeapObject {
             instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
                 print_str(os, c"<ArrayBoilerplateDescription".as_ptr());
                 ArrayBoilerplateDescription::brief_print_details(
-                    cast_ptr::<Self, ArrayBoilerplateDescription, TaggedHeapObject>(
+                    cast_ptr::<ArrayBoilerplateDescription, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -1060,7 +1024,7 @@ impl HeapObject {
             instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
                 print_str(os, c"<AsyncGeneratorRequest".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, AsyncGeneratorRequest, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<AsyncGeneratorRequest, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut Struct,
                     os,
                 );
@@ -1069,7 +1033,7 @@ impl HeapObject {
             instance_types::BREAK_POINT_TYPE => {
                 print_str(os, c"<BreakPoint".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, BreakPoint, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<BreakPoint, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1078,7 +1042,7 @@ impl HeapObject {
             instance_types::BREAK_POINT_INFO_TYPE => {
                 print_str(os, c"<BreakPointInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, BreakPointInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<BreakPointInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1087,8 +1051,8 @@ impl HeapObject {
             instance_types::BYTECODE_WRAPPER_TYPE => {
                 print_str(os, c"<BytecodeWrapper".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, BytecodeWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<BytecodeWrapper, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1096,7 +1060,7 @@ impl HeapObject {
             instance_types::CALL_SITE_INFO_TYPE => {
                 print_str(os, c"<CallSiteInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, CallSiteInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<CallSiteInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1105,8 +1069,8 @@ impl HeapObject {
             instance_types::CLASS_BOILERPLATE_TYPE => {
                 print_str(os, c"<ClassBoilerplate".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, ClassBoilerplate, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<ClassBoilerplate, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1114,8 +1078,7 @@ impl HeapObject {
             instance_types::CLASS_POSITIONS_TYPE => {
                 print_str(os, c"<ClassPositions".as_ptr());
                 ClassPositions::brief_print_details(
-                    cast_ptr::<Self, ClassPositions, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow(),
+                    cast_ptr::<ClassPositions, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1123,7 +1086,7 @@ impl HeapObject {
             instance_types::CODE_WRAPPER_TYPE => {
                 print_str(os, c"<CodeWrapper".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, CodeWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<CodeWrapper, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1132,7 +1095,7 @@ impl HeapObject {
             instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
                 print_str(os, c"<DebugScriptScopeInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, DebugScriptScopeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<DebugScriptScopeInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut Struct,
                     os,
                 );
@@ -1141,7 +1104,7 @@ impl HeapObject {
             instance_types::ENUM_CACHE_TYPE => {
                 print_str(os, c"<EnumCache".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, EnumCache, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<EnumCache, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1150,7 +1113,7 @@ impl HeapObject {
             instance_types::ERROR_STACK_DATA_TYPE => {
                 print_str(os, c"<ErrorStackData".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, ErrorStackData, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<ErrorStackData, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1159,7 +1122,7 @@ impl HeapObject {
             instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
                 print_str(os, c"<ForInEnumeratorHolder".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, ForInEnumeratorHolder, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                    cast_ptr::<ForInEnumeratorHolder, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                         .arrow() as *mut Struct,
                     os,
                 );
@@ -1168,11 +1131,8 @@ impl HeapObject {
             instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
                 print_str(os, c"<FunctionTemplateRareData".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, FunctionTemplateRareData, TaggedHeapObject>(
-                        this,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .arrow() as *mut Struct,
+                    cast_ptr::<FunctionTemplateRareData, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1180,7 +1140,7 @@ impl HeapObject {
             instance_types::MODULE_REQUEST_TYPE => {
                 print_str(os, c"<ModuleRequest".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, ModuleRequest, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<ModuleRequest, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1189,8 +1149,8 @@ impl HeapObject {
             instance_types::PROMISE_CAPABILITY_TYPE => {
                 print_str(os, c"<PromiseCapability".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PromiseCapability, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<PromiseCapability, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1198,8 +1158,8 @@ impl HeapObject {
             instance_types::PROMISE_REACTION_TYPE => {
                 print_str(os, c"<PromiseReaction".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PromiseReaction, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<PromiseReaction, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1207,11 +1167,8 @@ impl HeapObject {
             instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
                 print_str(os, c"<PropertyDescriptorObject".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PropertyDescriptorObject, TaggedHeapObject>(
-                        this,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .arrow() as *mut Struct,
+                    cast_ptr::<PropertyDescriptorObject, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1219,7 +1176,7 @@ impl HeapObject {
             instance_types::PROTOTYPE_INFO_TYPE => {
                 print_str(os, c"<PrototypeInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PrototypeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<PrototypeInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1228,7 +1185,7 @@ impl HeapObject {
             instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
                 print_str(os, c"<PrototypeSharedClosureInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, PrototypeSharedClosureInfo, TaggedHeapObject>(
+                    cast_ptr::<PrototypeSharedClosureInfo, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -1240,7 +1197,7 @@ impl HeapObject {
             instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
                 print_str(os, c"<RegExpBoilerplateDescription".as_ptr());
                 RegExpBoilerplateDescription::brief_print_details(
-                    cast_ptr::<Self, RegExpBoilerplateDescription, TaggedHeapObject>(
+                    cast_ptr::<RegExpBoilerplateDescription, _, TaggedHeapObject>(
                         this,
                         SourceLocation::current_if_debug(),
                     )
@@ -1252,8 +1209,8 @@ impl HeapObject {
             instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
                 print_str(os, c"<RegExpDataWrapper".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, RegExpDataWrapper, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<RegExpDataWrapper, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1261,7 +1218,7 @@ impl HeapObject {
             instance_types::SCRIPT_TYPE => {
                 print_str(os, c"<Script".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, Script, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<Script, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1270,7 +1227,7 @@ impl HeapObject {
             instance_types::SCRIPT_OR_MODULE_TYPE => {
                 print_str(os, c"<ScriptOrModule".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, ScriptOrModule, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<ScriptOrModule, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1279,11 +1236,8 @@ impl HeapObject {
             instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
                 print_str(os, c"<SourceTextModuleInfoEntry".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, SourceTextModuleInfoEntry, TaggedHeapObject>(
-                        this,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .arrow() as *mut Struct,
+                    cast_ptr::<SourceTextModuleInfoEntry, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1291,7 +1245,7 @@ impl HeapObject {
             instance_types::STACK_FRAME_INFO_TYPE => {
                 print_str(os, c"<StackFrameInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, StackFrameInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<StackFrameInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1300,7 +1254,7 @@ impl HeapObject {
             instance_types::STACK_TRACE_INFO_TYPE => {
                 print_str(os, c"<StackTraceInfo".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, StackTraceInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<StackTraceInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut Struct,
                     os,
                 );
@@ -1309,11 +1263,8 @@ impl HeapObject {
             instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
                 print_str(os, c"<TemplateObjectDescription".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, TemplateObjectDescription, TaggedHeapObject>(
-                        this,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .arrow() as *mut Struct,
+                    cast_ptr::<TemplateObjectDescription, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                        .arrow() as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1321,7 +1272,7 @@ impl HeapObject {
             instance_types::TUPLE2_TYPE => {
                 print_str(os, c"<Tuple2".as_ptr());
                 Tuple2::brief_print_details(
-                    cast_ptr::<Self, Tuple2, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<Tuple2, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1329,8 +1280,8 @@ impl HeapObject {
             instance_types::WASM_EXCEPTION_TAG_TYPE => {
                 print_str(os, c"<WasmExceptionTag".as_ptr());
                 Struct::brief_print_details(
-                    cast_ptr::<Self, WasmExceptionTag, TaggedHeapObject>(this, SourceLocation::current_if_debug())
-                        .arrow() as *mut Struct,
+                    cast_ptr::<WasmExceptionTag, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                        as *mut Struct,
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1339,7 +1290,7 @@ impl HeapObject {
                 print_str(os, c"<AllocationSite>".as_ptr());
             }
             instance_types::SCOPE_INFO_TYPE => {
-                let scope = cast_ptr::<Self, ScopeInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let scope = cast_ptr::<ScopeInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_str(os, c"<ScopeInfo".as_ptr());
                 if !ScopeInfo::is_empty(scope.arrow()) {
                     print_scope_type(print_str(os, c" ".as_ptr()), ScopeInfo::scope_type(scope.arrow()));
@@ -1347,7 +1298,7 @@ impl HeapObject {
                 print_str(os, c">".as_ptr());
             }
             instance_types::CODE_TYPE => {
-                let code = trusted_cast_ptr::<Self, Tagged<Code>, TaggedHeapObject, Code>(this);
+                let code = trusted_cast_ptr::<Code, _, Tagged<Code>, TaggedHeapObject>(this);
                 print_str(print_str(os, c"<Code ".as_ptr()), code_kind_to_string(Code::kind(code.arrow())));
                 if Code::is_builtin(code.arrow()) {
                     print_str(print_str(os, c" ".as_ptr()), Builtins::name(Code::builtin_id(code.arrow())));
@@ -1411,7 +1362,7 @@ impl HeapObject {
             }
             instance_types::INSTRUCTION_STREAM_TYPE => {
                 let istream =
-                    trusted_cast_ptr::<Self, Tagged<InstructionStream>, TaggedHeapObject, InstructionStream>(this);
+                    trusted_cast_ptr::<InstructionStream, _, Tagged<InstructionStream>, TaggedHeapObject>(this);
                 let code = InstructionStream::code(istream.arrow(), ACQUIRE_LOAD);
                 print_str(
                     print_str(os, c"<InstructionStream ".as_ptr()),
@@ -1437,11 +1388,11 @@ impl HeapObject {
                         os,
                         rt::scoped(String::to_c_string(
                             Oddball::to_string(
-                                cast_ptr::<Self, Oddball, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                cast_ptr::<Oddball, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
                                     .arrow(),
                             )
                             .arrow(),
-                            std::ptr::null_mut::<usize>(),
+                            ptr::null_mut(),
                         ))
                         .0
                         .get(),
@@ -1450,13 +1401,13 @@ impl HeapObject {
                 }
             }
             instance_types::SYMBOL_TYPE => {
-                let symbol = cast_ptr::<Self, Symbol, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let symbol = cast_ptr::<Symbol, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 Symbol::symbol_short_print(symbol.arrow(), os);
             }
             instance_types::HEAP_NUMBER_TYPE => {
                 print_str(os, c"<HeapNumber ".as_ptr());
                 HeapNumber::heap_number_short_print(
-                    cast_ptr::<Self, HeapNumber, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                    cast_ptr::<HeapNumber, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     os,
                 );
                 print_str(os, c">".as_ptr());
@@ -1464,7 +1415,7 @@ impl HeapObject {
             instance_types::BIGINT_TYPE => {
                 print_str(os, c"<BigInt ".as_ptr());
                 BigIntBase::bigint_base_short_print(
-                    cast_ptr::<Self, BigInt, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
+                    cast_ptr::<BigInt, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow()
                         as *mut BigIntBase,
                     os,
                 );
@@ -1481,9 +1432,9 @@ impl HeapObject {
                 rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
                     StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-                short_print_string_stream::<{ HeapObjectReferenceType::WEAK as i32 }>(
+                short_print_string_stream(
                     Cell::maybe_value(
-                        cast_ptr::<Self, Cell, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
+                        cast_ptr::<Cell, _, TaggedHeapObject>(this, SourceLocation::current_if_debug()).arrow(),
                     )
                     .base,
                     &raw mut accumulator,
@@ -1492,12 +1443,9 @@ impl HeapObject {
                 print_i8(os, b'>' as i8);
             }
             instance_types::PROPERTY_CELL_TYPE => {
-                let cell = cast_ptr::<Self, PropertyCell, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let cell = cast_ptr::<PropertyCell, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_str(os, c"<PropertyCell name=".as_ptr());
-                short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                    PropertyCell::name(cell.arrow()).base.base,
-                    os,
-                );
+                short_print_ostream(PropertyCell::name(cell.arrow()).base.base, os);
                 print_str(os, c" value=".as_ptr());
                 rt::scoped!(HeapStringAllocator, allocator = HeapStringAllocator::new());
                 let mut accumulator =
@@ -1510,29 +1458,21 @@ impl HeapObject {
                 print_i8(os, b'>' as i8);
             }
             instance_types::ACCESSOR_INFO_TYPE => {
-                let info = cast_ptr::<Self, AccessorInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                let info = cast_ptr::<AccessorInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_str(os, c"<AccessorInfo ".as_ptr());
-                print_brief(
-                    print_str(os, c"name= ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                        AccessorInfo::name(info.arrow()).base.base,
-                    ),
-                );
-                print_brief(
-                    print_str(os, c", data= ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(AccessorInfo::data(info.arrow()).base),
-                );
+                print_brief(print_str(os, c"name= ".as_ptr()), &Brief::new(AccessorInfo::name(info.arrow()).base.base));
+                print_brief(print_str(os, c", data= ".as_ptr()), &Brief::new(AccessorInfo::data(info.arrow()).base));
                 print_str(os, c">".as_ptr());
             }
             instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
                 let info =
-                    cast_ptr::<Self, FunctionTemplateInfo, TaggedHeapObject>(this, SourceLocation::current_if_debug());
+                    cast_ptr::<FunctionTemplateInfo, _, TaggedHeapObject>(this, SourceLocation::current_if_debug());
                 print_str(os, c"<FunctionTemplateInfo ".as_ptr());
-                let mut isolate = std::ptr::null_mut::<Isolate>();
+                let mut isolate = ptr::null_mut::<Isolate>();
                 if get_isolate_from_heap_object(TaggedHeapObject::from_heap_object(this), &raw mut isolate) {
                     ostream::shl_void(
                         print_str(os, c"callback= ".as_ptr()),
-                        FunctionTemplateInfo::callback(info.arrow(), IsolateForSandbox::new::<Isolate>(isolate))
+                        FunctionTemplateInfo::callback(info.arrow(), IsolateForSandbox::new(isolate))
                             as *mut rt::c_void,
                     );
                 } else {
@@ -1540,9 +1480,7 @@ impl HeapObject {
                 }
                 print_brief(
                     print_str(os, c", data= ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                        FunctionTemplateInfo::callback_data(info.arrow(), ACQUIRE_LOAD).base,
-                    ),
+                    &Brief::new(FunctionTemplateInfo::callback_data(info.arrow(), ACQUIRE_LOAD).base),
                 );
                 print_str(os, c", has_side_effects= ".as_ptr());
                 if FunctionTemplateInfo::has_side_effects(info.arrow()) {
@@ -1557,11 +1495,8 @@ impl HeapObject {
                         print_str(os, c"<WasmCustomMap [canonical type ".as_ptr()),
                         WasmTypeInfo::type_index(
                             Map::wasm_type_info(
-                                cast_ptr::<Self, WasmCustomMap, TaggedHeapObject>(
-                                    this,
-                                    SourceLocation::current_if_debug(),
-                                )
-                                .arrow() as *const Map,
+                                cast_ptr::<WasmCustomMap, _, TaggedHeapObject>(this, SourceLocation::current_if_debug())
+                                    .arrow() as *const Map,
                             )
                             .arrow(),
                         )
@@ -1576,10 +1511,8 @@ impl HeapObject {
                     ostream::shl_i32(
                         print_str(os, c"<WasmDispatchTable[".as_ptr()),
                         WasmDispatchTable::length(
-                            trusted_cast_ptr::<Self, Tagged<WasmDispatchTable>, TaggedHeapObject, WasmDispatchTable>(
-                                this,
-                            )
-                            .arrow(),
+                            trusted_cast_ptr::<WasmDispatchTable, _, Tagged<WasmDispatchTable>, TaggedHeapObject>(this)
+                                .arrow(),
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -1591,10 +1524,10 @@ impl HeapObject {
                         print_str(os, c"<WasmDispatchTableForImports[".as_ptr()),
                         WasmDispatchTableForImports::length(
                             trusted_cast_ptr::<
-                                Self,
+                                WasmDispatchTableForImports,
+                                _,
                                 Tagged<WasmDispatchTableForImports>,
                                 TaggedHeapObject,
-                                WasmDispatchTableForImports,
                             >(this)
                             .arrow(),
                         ),
@@ -1631,34 +1564,30 @@ impl Name {
     /// TODO(cbruni): remove once the new maptracer is in place.
     pub unsafe fn name_short_print(this: *mut Self) {
         if is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base) {
-            print_f(
+            printf(
                 c"%s".as_ptr(),
                 rt::va!(
                     rt::scoped(String::to_c_string(
-                        cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
-                        std::ptr::null_mut::<usize>()
+                        cast_ptr::<String, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                        ptr::null_mut()
                     ))
                     .0
                     .get()
                 ),
             );
         } else {
-            let s = cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug());
+            // DCHECK(Is<Symbol>(this));
+            let s = cast_ptr::<Symbol, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
             if is_undefined(Symbol::description(s.arrow()).base) {
-                print_f(c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())));
+                printf(c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())));
             } else {
-                print_f(
+                printf(
                     c"<%s>".as_ptr(),
                     rt::va!(
                         rt::scoped(String::to_c_string(
-                            cast::<
-                                TaggedUnion<Union<String, Undefined>>,
-                                Tagged<String>,
-                                String,
-                                Union<String, Undefined>,
-                            >(Symbol::description(s.arrow()))
-                            .arrow(),
-                            std::ptr::null_mut::<usize>()
+                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(Symbol::description(s.arrow()))
+                                .arrow(),
+                            ptr::null_mut()
                         ))
                         .0
                         .get()
@@ -1671,36 +1600,32 @@ impl Name {
     /// TODO(cbruni): remove once the new maptracer is in place.
     pub unsafe fn name_short_print_with_str(this: *mut Self, str_: span<i8>) -> i32 {
         if is_heap_object::<String, CastTraitsString>(&raw const (*this).base.base) {
-            sn_print_f(
+            snprintf(
                 str_,
                 c"%s".as_ptr(),
                 rt::va!(
                     rt::scoped(String::to_c_string(
-                        cast_ptr::<Self, String, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
-                        std::ptr::null_mut::<usize>()
+                        cast_ptr::<String, _, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
+                        ptr::null_mut()
                     ))
                     .0
                     .get()
                 ),
             )
         } else {
-            let s = cast_ptr::<Self, Symbol, Tagged<Self>>(this, SourceLocation::current_if_debug());
+            // DCHECK(Is<Symbol>(this));
+            let s = cast_ptr::<Symbol, _, Tagged<Self>>(this, SourceLocation::current_if_debug());
             if is_undefined(Symbol::description(s.arrow()).base) {
-                sn_print_f(str_, c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())))
+                snprintf(str_, c"#<%s>".as_ptr(), rt::va!(Symbol::private_symbol_to_name(s.arrow())))
             } else {
-                sn_print_f(
+                snprintf(
                     str_,
                     c"<%s>".as_ptr(),
                     rt::va!(
                         rt::scoped(String::to_c_string(
-                            cast::<
-                                TaggedUnion<Union<String, Undefined>>,
-                                Tagged<String>,
-                                String,
-                                Union<String, Undefined>,
-                            >(Symbol::description(s.arrow()))
-                            .arrow(),
-                            std::ptr::null_mut::<usize>()
+                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(Symbol::description(s.arrow()))
+                                .arrow(),
+                            ptr::null_mut()
                         ))
                         .0
                         .get()
@@ -1717,9 +1642,7 @@ impl Symbol {
         if !is_undefined(Self::description(this).base) {
             print_str(os, c" ".as_ptr());
             let description_as_string =
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    Self::description(this),
-                );
+                cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::description(this));
             String::print_uc16(
                 description_as_string.arrow(),
                 os,
@@ -1743,7 +1666,7 @@ impl Map {
     pub unsafe fn map_print(this: *mut Self, os: *mut ostream) {
         let is_meta_map = is_meta_map_heap_object_ptr(this as *const HeapObject);
         let is_extended_map = is_heap_object::<ExtendedMap, CastTraitsExtendedMap>(this as *const HeapObject);
-        let is_wasm_map = is_any_wasm_object_map(<Tagged<Self>>::from_ptr(this));
+        let is_wasm_map = is_any_wasm_object_map(Tagged::from_ptr(this));
         let is_custom_map =
             is_wasm_custom_map_heap_object(TaggedHeapObject::from_heap_object(this as *const HeapObject));
         ostream::shl_void(
@@ -1766,7 +1689,7 @@ impl Map {
             // This is one of the meta maps, print only relevant fields.
             print_brief(
                 print_str(os, c"\n - native_context: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::native_context_or_null(this).base),
+                &Brief::new(Self::native_context_or_null(this).base),
             );
             ostream::shl_i32(print_str(os, c"\n - meta map size: ".as_ptr()), Self::allocated_size(this));
             print_str(os, c"\n".as_ptr());
@@ -1778,7 +1701,7 @@ impl Map {
         } else {
             ostream::shl_i32(os, Self::instance_size(this));
         }
-        if is_js_object_map(<Tagged<Self>>::from_ptr(this)) {
+        if is_js_object_map(Tagged::from_ptr(this)) {
             ostream::shl_i32(
                 print_str(os, c"\n - inobject properties: ".as_ptr()),
                 Self::get_in_object_properties(this),
@@ -1831,40 +1754,32 @@ impl Map {
         if !Self::is_extensible(this) {
             print_str(os, c"\n - non-extensible".as_ptr());
         }
-        if is_context_map(<Tagged<Self>>::from_ptr(this)) {
+        if is_context_map(Tagged::from_ptr(this)) {
             print_brief(
                 print_str(os, c"\n - native context: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::native_context(this).base.base),
+                &Brief::new(Self::native_context(this).base.base),
             );
         } else if Self::is_prototype_map(this) {
             print_str(os, c"\n - prototype_map".as_ptr());
             print_brief(
                 print_str(os, c"\n - prototype info: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::prototype_info(this).base.base),
+                &Brief::new(Self::prototype_info(this).base.base),
             );
         } else if is_wasm_map {
             print_brief(
                 print_str(os, c"\n - wasm_type_info: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::wasm_type_info(this).base.base),
+                &Brief::new(Self::wasm_type_info(this).base.base),
             );
             let proto_info = Self::prototype_info(this).base;
             if !HeapObject::is_smi_object(proto_info) {
-                print_brief(
-                    print_str(os, c"\n - prototype info: ".as_ptr()),
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(proto_info.base),
-                );
+                print_brief(print_str(os, c"\n - prototype info: ".as_ptr()), &Brief::new(proto_info.base));
             }
         } else {
-            print_brief(
-                print_str(os, c"\n - back pointer: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::get_back_pointer(this).base),
-            );
+            print_brief(print_str(os, c"\n - back pointer: ".as_ptr()), &Brief::new(Self::get_back_pointer(this).base));
         }
         print_brief(
             print_str(os, c"\n - prototype_validity_cell: ".as_ptr()),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                Self::prototype_validity_cell(this, RELAXED_LOAD).base.base,
-            ),
+            &Brief::new(Self::prototype_validity_cell(this, RELAXED_LOAD).base.base),
         );
         if !is_wasm_map {
             print_brief(
@@ -1881,7 +1796,7 @@ impl Map {
                     ),
                     c": ".as_ptr(),
                 ),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::instance_descriptors(this).base.base),
+                &Brief::new(Self::instance_descriptors(this).base.base),
             );
         }
         // Read-only maps can't have transitions, which is fortunate because we need
@@ -1894,7 +1809,7 @@ impl Map {
             } else {
                 Isolate::Current()
             };
-            let mut transitions = TransitionsAccessor::new(isolate, <Tagged<Self>>::from_ptr(this), false);
+            let mut transitions = TransitionsAccessor::new(isolate, Tagged::from_ptr(this), false);
             let nof_transitions = TransitionsAccessor::number_of_transitions(&raw mut transitions);
             if nof_transitions > 0
                 || TransitionsAccessor::has_prototype_transitions(&raw mut transitions)
@@ -1907,29 +1822,23 @@ impl Map {
                 let mut heap_object = TaggedHeapObject::new();
                 let mut smi = TaggedSmi::new();
                 if Self::raw_transitions(this).base.to_smi_with_value(&raw mut smi) {
-                    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(smi.base));
+                    print_brief(os, &Brief::new(smi.base));
                 } else if Self::raw_transitions(this).base.get_heap_object_with_result_weak(&raw mut heap_object) {
-                    print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(heap_object.base));
+                    print_brief(os, &Brief::new(heap_object.base));
                 }
             }
         }
-        print_brief(
-            print_str(os, c"\n - prototype: ".as_ptr()),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::prototype(this).base.base),
-        );
-        if !is_context_map(<Tagged<Self>>::from_ptr(this)) {
-            print_brief(
-                print_str(os, c"\n - constructor: ".as_ptr()),
-                &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::get_constructor(this).base),
-            );
+        print_brief(print_str(os, c"\n - prototype: ".as_ptr()), &Brief::new(Self::prototype(this).base.base));
+        if !is_context_map(Tagged::from_ptr(this)) {
+            print_brief(print_str(os, c"\n - constructor: ".as_ptr()), &Brief::new(Self::get_constructor(this).base));
         }
         print_brief(
             print_str(os, c"\n - dependent code: ".as_ptr()),
-            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(Self::dependent_code(this).base.base),
+            &Brief::new(Self::dependent_code(this).base.base),
         );
         ostream::shl_i32(print_str(os, c"\n - construction counter: ".as_ptr()), Self::construction_counter(this));
         if is_extended_map {
-            let map_ex = unchecked_cast_ptr::<Self, ExtendedMap, Tagged<Self>>(this);
+            let map_ex = unchecked_cast_ptr::<ExtendedMap, _, Tagged<Self>>(this);
             print_str(os, c"\n -------".as_ptr());
             print_extended_map_kind(
                 print_str(os, c"\n - extended map kind: ".as_ptr()),
@@ -1941,27 +1850,21 @@ impl Map {
             );
             match ExtendedMap::map_kind(map_ex.arrow()) {
                 ExtendedMapKind::JSInterceptorMap => {
-                    let js_interceptor_map = unchecked_cast_2::<ExtendedMap, Tagged<JSInterceptorMap>>(map_ex);
+                    let js_interceptor_map = unchecked_cast_2::<_, Tagged<JSInterceptorMap>>(map_ex);
                     if JSInterceptorMap::supports_fast_iterable_to_list(js_interceptor_map.arrow()) {
                         print_str(os, c"\n - supports_fast_iterable_to_list".as_ptr());
                     }
                     print_brief(
                         print_str(os, c"\n - named_interceptor: ".as_ptr()),
-                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                            JSInterceptorMap::named_interceptor(js_interceptor_map.arrow()).base.base,
-                        ),
+                        &Brief::new(JSInterceptorMap::named_interceptor(js_interceptor_map.arrow()).base.base),
                     );
                     print_brief(
                         print_str(os, c"\n - indexed_interceptor: ".as_ptr()),
-                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                            JSInterceptorMap::indexed_interceptor(js_interceptor_map.arrow()).base.base,
-                        ),
+                        &Brief::new(JSInterceptorMap::indexed_interceptor(js_interceptor_map.arrow()).base.base),
                     );
                     print_brief(
                         print_str(os, c"\n - fast_case_validity_cell: ".as_ptr()),
-                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                            JSInterceptorMap::fast_case_validity_cell(js_interceptor_map.arrow()).base.base,
-                        ),
+                        &Brief::new(JSInterceptorMap::fast_case_validity_cell(js_interceptor_map.arrow()).base.base),
                     );
                 }
             }
@@ -1980,7 +1883,7 @@ impl DescriptorArray {
             let i = InternalIndex::deref(&raw mut begin);
             let key = Self::get_key(this, i);
             print_str(ostream::shl_i32(print_str(os, c"\n  [".as_ptr()), i.as_int()), c"]: ".as_ptr());
-            short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(key.base.base, os);
+            short_print_ostream(key.base.base, os);
             print_str(os, c" ".as_ptr());
             Self::print_descriptor_details(this, os, i, PropertyDetails::PRINT_FULL);
             InternalIndex::inc(&raw mut begin);
@@ -2004,23 +1907,19 @@ impl DescriptorArray {
             }
             PropertyLocation::Descriptor => {
                 let value = Self::get_strong_value(this, descriptor);
-                print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(value.base));
+                print_brief(os, &Brief::new(value.base));
                 if is_accessor_pair(value) {
-                    let pair = cast::<TaggedObject, Tagged<AccessorPair>, AccessorPair, Object>(value);
+                    let pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(value);
                     print_str(
                         print_brief(
                             print_str(
                                 print_brief(
                                     print_str(os, c"(get: ".as_ptr()),
-                                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                        AccessorPair::getter(pair.arrow()).base,
-                                    ),
+                                    &Brief::new(AccessorPair::getter(pair.arrow()).base),
                                 ),
                                 c", set: ".as_ptr(),
                             ),
-                            &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                                AccessorPair::setter(pair.arrow()).base,
-                            ),
+                            &Brief::new(AccessorPair::setter(pair.arrow()).base),
                         ),
                         c")".as_ptr(),
                     );
@@ -2042,7 +1941,7 @@ pub unsafe fn get_object_from_raw(object: *mut rt::c_void) -> TaggedObject {
             object_ptr = V8HeapCompressionScheme::decompress_tagged(object_ptr as u32);
         }
     }
-    TaggedObject::with_o(object_ptr)
+    TaggedObject::with_usize(object_ptr)
 }
 
 ///
@@ -7051,15 +6950,15 @@ pub unsafe fn _v8_internal_print_code(object: *mut rt::c_void) {
     let wasm_code = WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, address);
     if !wasm_code.is_null() {
         rt::object!(os = StdoutStream::construct());
-        WasmCode::disassemble(wasm_code, std::ptr::null::<i8>(), os as *mut ostream, address);
+        WasmCode::disassemble(wasm_code, ptr::null(), os as *mut ostream, address);
         return;
     }
     let mut lookup_result = Heap::try_find_code_for_inner_pointer_for_printing(Isolate::heap_mut(isolate), address);
     if !lookup_result.base.base.base.base.base.has_value() {
-        print_f(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
+        printf(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
         return;
     }
-    tagged_impl::print((*optional::<Tagged<Code>>::value_mut(&raw mut lookup_result)).base.base);
+    tagged_impl::print((*optional::value_mut(&raw mut lookup_result)).base.base);
 }
 
 #[cfg(not(any(
@@ -7094,12 +6993,12 @@ pub unsafe fn _v8_internal_print_only_code(object: *mut rt::c_void, range_limit:
     let address = object as usize;
     let isolate = Isolate::Current();
     if !WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, address).is_null() {
-        print_f(c"Not supported on wasm code".as_ptr(), rt::va!());
+        printf(c"Not supported on wasm code".as_ptr(), rt::va!());
         return;
     }
     let lookup_result = Heap::try_find_code_for_inner_pointer_for_printing(Isolate::heap_mut(isolate), address);
     if !lookup_result.base.base.base.base.base.has_value() {
-        print_f(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
+        printf(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
     }
 }
 
@@ -7153,7 +7052,7 @@ impl StackTraceDebugDetails {
             type_: 0,
             summary: string::new(),
             functions: VectorSharedFunctionInfoTagged::new(),
-            expressions: vector::<TaggedObject, allocator<TaggedObject>>::new(),
+            expressions: vector::new(),
         }
     }
 
@@ -7163,20 +7062,20 @@ impl StackTraceDebugDetails {
             type_: (*other).type_,
             summary: string::new_move(&raw mut (*other).summary),
             functions: VectorSharedFunctionInfoTagged::new_move(&raw mut (*other).functions),
-            expressions: vector::<TaggedObject, allocator<TaggedObject>>::new_move(&raw mut (*other).expressions),
+            expressions: vector::new_move(&raw mut (*other).expressions),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).expressions);
+        vector::destroy(&raw mut (*this).expressions);
         VectorSharedFunctionInfoTagged::destroy(&raw mut (*this).functions);
         string::destroy(&raw mut (*this).summary);
     }
 }
 
 rt::forward!(StackTraceDebugDetails as NewWithZone<*mut StackTraceDebugDetails, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(StackTraceDebugDetails as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StackTraceDebugDetails as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for StackTraceDebugDetails {
     #[inline(always)]
@@ -7188,7 +7087,7 @@ pub unsafe fn _v8_internal_expand_stack_trace(
     ret: *mut vector<StackTraceDebugDetails, allocator<StackTraceDebugDetails>>,
     isolate: *mut Isolate,
 ) {
-    *ret = vector::<StackTraceDebugDetails, allocator<StackTraceDebugDetails>>::new();
+    *ret = vector::new();
     let _stack = rt::guard(ret);
     let mut frame_index: i32 = 0;
     {
@@ -7206,10 +7105,7 @@ pub unsafe fn _v8_internal_expand_stack_trace(
                     if !StackFrame::is_optimized_js(frame as *const StackFrame) {
                         let exprcount = CommonFrame::compute_expressions_count(frame);
                         for i in 0..exprcount {
-                            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
-                                &raw mut details.expressions,
-                                CommonFrame::get_expression(frame, i),
-                            );
+                            vector::push_back(&raw mut details.expressions, CommonFrame::get_expression(frame, i));
                         }
                     }
                 }
@@ -7228,10 +7124,7 @@ pub unsafe fn _v8_internal_expand_stack_trace(
                 frame_index = frame_index.wrapping_add(1);
                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, overview = StringStream::to_c_string(&raw const accumulator));
                 string::assign_str_2(&raw mut details.summary, overview.get());
-                vector::<StackTraceDebugDetails, allocator<StackTraceDebugDetails>>::push_back_move_6(
-                    ret,
-                    &raw mut details,
-                );
+                vector::push_back_move_5(ret, &raw mut details);
             }
             StackFrameIterator::advance(it);
         }

@@ -4,13 +4,14 @@
 //
 // From third_party/re2/src/re2/simplify.cc
 
+use std::ptr;
 use crate::imports::{construct_with_file_and_error_tag, construct_with_file_and_severity, shl};
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
-use crate::lib::algorithm::all_of_2;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
+use crate::test_::unittests::copies::lib::algorithm::all_of;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::regexp::{
     CharClass, CharClassBuilder, ParseFlags, REGEXP_ALTERNATE, REGEXP_ANY_BYTE, REGEXP_ANY_CHAR, REGEXP_BEGIN_LINE,
@@ -64,7 +65,7 @@ impl Regexp {
     /// Assuming the simple flags on the children are accurate,
     /// is this Regexp* simple?
     pub unsafe fn compute_simple(this: *mut Self) -> bool {
-        let mut subs = std::ptr::null_mut::<*mut Self>();
+        let mut subs = ptr::null_mut::<*mut Self>();
         match (*this).op as RegexpOp {
             REGEXP_NO_MATCH
             | REGEXP_EMPTY_MATCH
@@ -123,7 +124,7 @@ impl Regexp {
                 LOG_DEBUG_FATAL,
             );
             rt::zeroed!(Voidify).and(LogMessage::shl(
-                LogMessage::shl_i8::<36>(
+                LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"Case not handled in ComputeSimple: \0"),
                 ),
@@ -179,7 +180,7 @@ impl rt::Destroy for CoalesceWalker {
 
 pub static COALESCE_WALKER_VTABLE: rt::Const<(rt::VTable<CoalesceWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CoalesceWalkerVtable {
         destroy: CoalesceWalker::destroy,
         delete: |p0| unsafe {
@@ -239,7 +240,7 @@ impl rt::Destroy for SimplifyWalker {
 
 pub static SIMPLIFY_WALKER_VTABLE: rt::Const<(rt::VTable<SimplifyWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SimplifyWalkerVtable {
         destroy: SimplifyWalker::destroy,
         delete: |p0| unsafe {
@@ -272,23 +273,23 @@ impl Regexp {
     /// subexpressions the original did, unless formatted with ToString.
     pub unsafe fn simplify(this: *mut Self) -> *mut Self {
         rt::scoped!(CoalesceWalker, cw = CoalesceWalker::new());
-        let cre = RegexpWalker::<*mut Self>::walk(&raw mut cw.base, this, std::ptr::null_mut::<Self>());
+        let cre = RegexpWalker::<*mut Self>::walk(&raw mut cw.base, this, ptr::null_mut());
         if cre.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
-        if RegexpWalker::<*mut Self>::stopped_early(&raw mut cw.base) {
+        if RegexpWalker::stopped_early(&raw mut cw.base) {
             Self::decref(cre);
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         rt::scoped!(SimplifyWalker, sw = SimplifyWalker::new());
-        let sre = RegexpWalker::<*mut Self>::walk(&raw mut sw.base, cre, std::ptr::null_mut::<Self>());
+        let sre = RegexpWalker::<*mut Self>::walk(&raw mut sw.base, cre, ptr::null_mut());
         Self::decref(cre);
         if sre.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
-        if RegexpWalker::<*mut Self>::stopped_early(&raw mut sw.base) {
+        if RegexpWalker::stopped_early(&raw mut sw.base) {
             Self::decref(sre);
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         sre
     }
@@ -329,7 +330,7 @@ impl CoalesceWalker {
                 228,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<34>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live()),
                 rt::literal(b"CoalesceWalker::ShortVisit called\0"),
             ));
@@ -519,8 +520,8 @@ impl CoalesceWalker {
                         378,
                         LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_v(
-                        LogMessage::shl_i8::<32>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_value(
+                        LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live()),
                             rt::literal(b"DoCoalesce failed: r1->op() is \0"),
                         ),
@@ -659,7 +660,7 @@ impl CoalesceWalker {
                         {
                             rt::temp!(t, LogMessage);
                             construct_with_file_and_severity(t.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 439, LOG_DEBUG_FATAL);
-                            rt::zeroed!(Voidify).and(LogMessage::shl_v(LogMessage::shl_i8::<32>(LogMessage::internal_stream(t.live()), rt::literal(b"DoCoalesce failed: r2->op() is \0")), &Regexp::op(r2)));
+                            rt::zeroed!(Voidify).and(LogMessage::shl_value(LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"DoCoalesce failed: r2->op() is \0")), &Regexp::op(r2)));
                         }
                         return;
                     }
@@ -685,7 +686,7 @@ impl SimplifyWalker {
                 454,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<34>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                 LogMessage::internal_stream(t.live()),
                 rt::literal(b"SimplifyWalker::ShortVisit called\0"),
             ));
@@ -698,7 +699,7 @@ impl SimplifyWalker {
             *stop = true;
             return Regexp::incref(re);
         }
-        std::ptr::null_mut::<Regexp>()
+        ptr::null_mut()
     }
 
     pub unsafe fn post_visit(
@@ -807,8 +808,8 @@ impl SimplifyWalker {
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/simplify.cc".as_ptr(), 570);
-            rt::zeroed!(Voidify).and(LogMessage::shl_v(
-                LogMessage::shl_i8::<28>(
+            rt::zeroed!(Voidify).and(LogMessage::shl_value(
+                LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"Simplify case not handled: \0"),
                 ),
@@ -861,11 +862,7 @@ impl SimplifyWalker {
         // ops, cap the repetition count at 1.
         if is_empty_op(re)
             || ((Regexp::op(re) == REGEXP_CONCAT || Regexp::op(re) == REGEXP_ALTERNATE)
-                && all_of_2::<*mut *mut Regexp, Option<unsafe fn(*mut Regexp) -> bool>>(
-                    Regexp::sub(re),
-                    Regexp::sub(re).offset(Regexp::nsub(re) as isize),
-                    Some(is_empty_op),
-                ))
+                && all_of(Regexp::sub(re), Regexp::sub(re).offset(Regexp::nsub(re) as isize), Some(is_empty_op)))
         {
             min = min.min(1);
             max = max.min(1);
@@ -903,7 +900,7 @@ impl SimplifyWalker {
         // so that x{2,5} = xx(x(x(x)?)?)?
 
         // Build leading prefix: xx.  Capturing only on the last one.
-        let mut nre: *mut Regexp = std::ptr::null_mut::<Regexp>();
+        let mut nre: *mut Regexp = ptr::null_mut();
         if min > 0 {
             rt::scoped!(PODArray<*mut Regexp>, nre_subs = PODArray::<*mut Regexp>::with_len(min));
             for i in 0..min {
@@ -936,11 +933,11 @@ impl SimplifyWalker {
                     LOG_DEBUG_FATAL,
                 );
                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                    LogMessage::shl_i8::<6>(
+                    LogMessage::shl_i8(
                         LogMessage::shl_i32(
-                            LogMessage::shl_i8::<6>(
+                            LogMessage::shl_i8(
                                 shl(
-                                    LogMessage::shl_i8::<21>(
+                                    LogMessage::shl_i8(
                                         LogMessage::internal_stream(t.live()),
                                         rt::literal(b"Malformed repeat of \0"),
                                     ),

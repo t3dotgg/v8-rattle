@@ -5,7 +5,6 @@
 // From src/objects/tagged.h
 
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, WEAK_HEAP_OBJECT_TAG};
-use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{
     ReadOnly, Tagged, TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectWeak, TaggedReadOnly,
@@ -16,7 +15,7 @@ impl TaggedHeapObjectWeak {
     /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn from_cleared_weak_value(other: TaggedClearedWeakValue) -> Self {
-        Self { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::with_ptr(other.base.ptr()) }
+        Self { base: TaggedImpl::with_ptr(other.base.ptr()) }
     }
 }
 

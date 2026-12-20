@@ -30,15 +30,13 @@ impl ObjectAllocator {
             if result.is_null() {
                 GarbageCollector::retry_allocate(
                     (*this).garbage_collector,
-                    FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure>(
-                        &ObjectAllocatorOutOfLineAllocateImplClosure {
-                            result: &raw mut result,
-                            this_: this,
-                            large_space,
-                            size: &raw mut size,
-                            gcinfo: &raw mut gcinfo,
-                        },
-                    ),
+                    FunctionRef::new(&ObjectAllocatorOutOfLineAllocateImplClosure {
+                        result: &raw mut result,
+                        this_: this,
+                        large_space,
+                        size: &raw mut size,
+                        gcinfo: &raw mut gcinfo,
+                    }),
                 );
             }
             if result.is_null() {
@@ -46,7 +44,7 @@ impl ObjectAllocator {
                     BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
                 rt::scoped!(
                     string,
-                    suffix = string::with_s(
+                    suffix = string::with_value(
                         BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                         rt::zeroed!(allocator<i8>)
                     )
@@ -92,13 +90,11 @@ impl ObjectAllocator {
         if !success {
             success = GarbageCollector::retry_allocate(
                 (*this).garbage_collector,
-                FunctionRef::<unsafe fn(usize) -> bool>::new::<ObjectAllocatorOutOfLineAllocateImplClosure_2>(
-                    &ObjectAllocatorOutOfLineAllocateImplClosure_2 {
-                        this_: this,
-                        space,
-                        request_size: &raw mut request_size,
-                    },
-                ),
+                FunctionRef::new(&ObjectAllocatorOutOfLineAllocateImplClosure_2 {
+                    this_: this,
+                    space,
+                    request_size: &raw mut request_size,
+                }),
             );
         }
         if !success {
@@ -106,7 +102,7 @@ impl ObjectAllocator {
                 BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::instance()));
             rt::scoped!(
                 string,
-                suffix = string::with_s(
+                suffix = string::with_value(
                     BoundedPageAllocator::allocation_status_to_string(last_alloc_status),
                     rt::zeroed!(allocator<i8>)
                 )

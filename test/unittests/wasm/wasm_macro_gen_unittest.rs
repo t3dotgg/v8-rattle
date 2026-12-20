@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/wasm-macro-gen-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrWasmMacroGenTestBrTableTest, UniquePtrWasmMacroGenTestCallFunctionTest,
     UniquePtrWasmMacroGenTestCallIndirectTest, UniquePtrWasmMacroGenTestConstantsTest,
@@ -86,7 +87,7 @@ pub struct WasmMacroGenTestVtable {
 pub static WASM_MACRO_GEN_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestVtable {
             destroy: WasmMacroGenTest::destroy,
             delete: |p0| unsafe {
@@ -616,10 +617,10 @@ impl WasmMacroGenTestConstantsTest {
         {
             let code: [u8; 5] = [
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&1.0) as u8,
-                (bit_cast::<f32, u32>(&1.0) >> 8) as u8,
-                (bit_cast::<f32, u32>(&1.0) >> 16) as u8,
-                (bit_cast::<f32, u32>(&1.0) >> 24) as u8,
+                bit_cast::<i32, f32>(&1.0) as u8,
+                (bit_cast::<u32, f32>(&1.0) >> 8) as u8,
+                (bit_cast::<u32, f32>(&1.0) >> 16) as u8,
+                (bit_cast::<u32, f32>(&1.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -652,10 +653,10 @@ impl WasmMacroGenTestConstantsTest {
         {
             let code: [u8; 5] = [
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&10000.0) as u8,
-                (bit_cast::<f32, u32>(&10000.0) >> 8) as u8,
-                (bit_cast::<f32, u32>(&10000.0) >> 16) as u8,
-                (bit_cast::<f32, u32>(&10000.0) >> 24) as u8,
+                bit_cast::<i32, f32>(&10000.0) as u8,
+                (bit_cast::<u32, f32>(&10000.0) >> 8) as u8,
+                (bit_cast::<u32, f32>(&10000.0) >> 16) as u8,
+                (bit_cast::<u32, f32>(&10000.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -688,10 +689,10 @@ impl WasmMacroGenTestConstantsTest {
         {
             let code: [u8; 5] = [
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&-9828934.0) as u8,
-                (bit_cast::<f32, u32>(&-9828934.0) >> 8) as u8,
-                (bit_cast::<f32, u32>(&-9828934.0) >> 16) as u8,
-                (bit_cast::<f32, u32>(&-9828934.0) >> 24) as u8,
+                bit_cast::<i32, f32>(&-9828934.0) as u8,
+                (bit_cast::<u32, f32>(&-9828934.0) >> 8) as u8,
+                (bit_cast::<u32, f32>(&-9828934.0) >> 16) as u8,
+                (bit_cast::<u32, f32>(&-9828934.0) >> 24) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -724,14 +725,14 @@ impl WasmMacroGenTestConstantsTest {
         {
             let code: [u8; 9] = [
                 EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&1.5) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 8) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 16) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 24) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 32) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 40) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 48) as u8,
-                (bit_cast::<f64, usize>(&1.5) >> 56) as u8,
+                bit_cast::<usize, f64>(&1.5) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 8) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 16) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 24) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 32) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 40) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 48) as u8,
+                (bit_cast::<usize, f64>(&1.5) >> 56) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -764,14 +765,14 @@ impl WasmMacroGenTestConstantsTest {
         {
             let code: [u8; 9] = [
                 EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&10200.0) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 8) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 16) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 24) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 32) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 40) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 48) as u8,
-                (bit_cast::<f64, usize>(&10200.0) >> 56) as u8,
+                bit_cast::<usize, f64>(&10200.0) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 8) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 16) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 24) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 32) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 40) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 48) as u8,
+                (bit_cast::<usize, f64>(&10200.0) >> 56) as u8,
             ];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -803,14 +804,14 @@ impl WasmMacroGenTestConstantsTest {
         }
         let code: [u8; 9] = [
             EXPR_F64_CONST as u8,
-            bit_cast::<f64, usize>(&-9818934.0) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 8) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 16) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 24) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 32) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 40) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 48) as u8,
-            (bit_cast::<f64, usize>(&-9818934.0) >> 56) as u8,
+            bit_cast::<usize, f64>(&-9818934.0) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 8) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 16) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 24) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 32) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 40) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 48) as u8,
+            (bit_cast::<usize, f64>(&-9818934.0) >> 56) as u8,
         ];
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -847,12 +848,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -870,10 +871,7 @@ pub unsafe fn start_test_info() {
                 22,
             ),
             UniquePtrWasmMacroGenTestConstantsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestConstantsTest>,
-                    UniquePtrWasmMacroGenTestConstantsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestConstantsTest>(
                     TestFactoryImpl::<WasmMacroGenTestConstantsTest>::new_wasm_macro_gen_test_constants_test(),
                 ))
                 .0,
@@ -907,7 +905,7 @@ pub struct WasmMacroGenTestConstantsTestVtable {
 pub static WASM_MACRO_GEN_TEST_CONSTANTS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestConstantsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestConstantsTestVtable {
             destroy: WasmMacroGenTestConstantsTest::destroy,
             delete: |p0| unsafe {
@@ -1635,12 +1633,12 @@ pub static WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_wasm_macro_gen_test_statements_test_test_info() {
     *WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Statements".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1658,10 +1656,7 @@ pub unsafe fn start_wasm_macro_gen_test_statements_test_test_info() {
                 51,
             ),
             UniquePtrWasmMacroGenTestStatementsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestStatementsTest>,
-                    UniquePtrWasmMacroGenTestStatementsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestStatementsTest>(
                     TestFactoryImpl::<WasmMacroGenTestStatementsTest>::new_wasm_macro_gen_test_statements_test(),
                 ))
                 .0,
@@ -1695,7 +1690,7 @@ pub struct WasmMacroGenTestStatementsTestVtable {
 pub static WASM_MACRO_GEN_TEST_STATEMENTS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestStatementsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestStatementsTestVtable {
             destroy: WasmMacroGenTestStatementsTest::destroy,
             delete: |p0| unsafe {
@@ -1856,7 +1851,7 @@ pub static WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_wasm_macro_gen_test_macro_statements_test_test_info() {
     *WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MacroStatements".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), UniquePtrWasmMacroGenTestMacroStatementsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmMacroGenTestMacroStatementsTest>, UniquePtrWasmMacroGenTestMacroStatementsTest>(TestFactoryImpl::<WasmMacroGenTestMacroStatementsTest>::new_wasm_macro_gen_test_macro_statements_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MacroStatements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), UniquePtrWasmMacroGenTestMacroStatementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestMacroStatementsTest>(TestFactoryImpl::<WasmMacroGenTestMacroStatementsTest>::new_wasm_macro_gen_test_macro_statements_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1886,7 +1881,7 @@ pub static WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmMacroGenTestMacroStatementsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestMacroStatementsTestVtable {
         destroy: WasmMacroGenTestMacroStatementsTest::destroy,
         delete: |p0| unsafe {
@@ -1987,12 +1982,12 @@ pub static WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_wasm_macro_gen_test_br_table_test_test_info() {
     *WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BrTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2010,10 +2005,7 @@ pub unsafe fn start_wasm_macro_gen_test_br_table_test_test_info() {
                 96,
             ),
             UniquePtrWasmMacroGenTestBrTableTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestBrTableTest>,
-                    UniquePtrWasmMacroGenTestBrTableTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestBrTableTest>(
                     TestFactoryImpl::<WasmMacroGenTestBrTableTest>::new_wasm_macro_gen_test_br_table_test(),
                 ))
                 .0,
@@ -2047,7 +2039,7 @@ pub struct WasmMacroGenTestBrTableTestVtable {
 pub static WASM_MACRO_GEN_TEST_BR_TABLE_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestBrTableTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestBrTableTestVtable {
             destroy: WasmMacroGenTestBrTableTest::destroy,
             delete: |p0| unsafe {
@@ -2672,12 +2664,12 @@ pub static WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_wasm_macro_gen_test_expressions_test_test_info() {
     *WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Expressions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2695,10 +2687,7 @@ pub unsafe fn start_wasm_macro_gen_test_expressions_test_test_info() {
                 101,
             ),
             UniquePtrWasmMacroGenTestExpressionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestExpressionsTest>,
-                    UniquePtrWasmMacroGenTestExpressionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestExpressionsTest>(
                     TestFactoryImpl::<WasmMacroGenTestExpressionsTest>::new_wasm_macro_gen_test_expressions_test(),
                 ))
                 .0,
@@ -2733,7 +2722,7 @@ pub static WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_VTABLE: rt::Const<
     (rt::VTable<WasmMacroGenTestExpressionsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestExpressionsTestVtable {
         destroy: WasmMacroGenTestExpressionsTest::destroy,
         delete: |p0| unsafe {
@@ -2918,12 +2907,12 @@ pub static WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_wasm_macro_gen_test_call_function_test_test_info() {
     *WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CallFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2941,10 +2930,7 @@ pub unsafe fn start_wasm_macro_gen_test_call_function_test_test_info() {
                 126,
             ),
             UniquePtrWasmMacroGenTestCallFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestCallFunctionTest>,
-                    UniquePtrWasmMacroGenTestCallFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestCallFunctionTest>(
                     TestFactoryImpl::<WasmMacroGenTestCallFunctionTest>::new_wasm_macro_gen_test_call_function_test(),
                 ))
                 .0,
@@ -2979,7 +2965,7 @@ pub static WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmMacroGenTestCallFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestCallFunctionTestVtable {
         destroy: WasmMacroGenTestCallFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -3178,12 +3164,12 @@ pub static WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_wasm_macro_gen_test_call_indirect_test_test_info() {
     *WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CallIndirect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3201,10 +3187,7 @@ pub unsafe fn start_wasm_macro_gen_test_call_indirect_test_test_info() {
                 135,
             ),
             UniquePtrWasmMacroGenTestCallIndirectTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestCallIndirectTest>,
-                    UniquePtrWasmMacroGenTestCallIndirectTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestCallIndirectTest>(
                     TestFactoryImpl::<WasmMacroGenTestCallIndirectTest>::new_wasm_macro_gen_test_call_indirect_test(),
                 ))
                 .0,
@@ -3239,7 +3222,7 @@ pub static WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmMacroGenTestCallIndirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestCallIndirectTestVtable {
         destroy: WasmMacroGenTestCallIndirectTest::destroy,
         delete: |p0| unsafe {
@@ -4251,12 +4234,12 @@ pub static WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_wasm_macro_gen_test_int32_ops_test_test_info() {
     *WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int32Ops".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4274,10 +4257,7 @@ pub unsafe fn start_wasm_macro_gen_test_int32_ops_test_test_info() {
                 144,
             ),
             UniquePtrWasmMacroGenTestInt32OpsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestInt32OpsTest>,
-                    UniquePtrWasmMacroGenTestInt32OpsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestInt32OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestInt32OpsTest>::new_wasm_macro_gen_test_int32_ops_test(),
                 ))
                 .0,
@@ -4311,7 +4291,7 @@ pub struct WasmMacroGenTestInt32OpsTestVtable {
 pub static WASM_MACRO_GEN_TEST_INT32_OPS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestInt32OpsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestInt32OpsTestVtable {
             destroy: WasmMacroGenTestInt32OpsTest::destroy,
             delete: |p0| unsafe {
@@ -5323,12 +5303,12 @@ pub static WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_wasm_macro_gen_test_int64_ops_test_test_info() {
     *WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int64Ops".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5346,10 +5326,7 @@ pub unsafe fn start_wasm_macro_gen_test_int64_ops_test_test_info() {
                 179,
             ),
             UniquePtrWasmMacroGenTestInt64OpsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestInt64OpsTest>,
-                    UniquePtrWasmMacroGenTestInt64OpsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestInt64OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestInt64OpsTest>::new_wasm_macro_gen_test_int64_ops_test(),
                 ))
                 .0,
@@ -5383,7 +5360,7 @@ pub struct WasmMacroGenTestInt64OpsTestVtable {
 pub static WASM_MACRO_GEN_TEST_INT64_OPS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestInt64OpsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestInt64OpsTestVtable {
             destroy: WasmMacroGenTestInt64OpsTest::destroy,
             delete: |p0| unsafe {
@@ -6053,12 +6030,12 @@ pub static WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_wasm_macro_gen_test_float32_ops_test_test_info() {
     *WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Float32Ops".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6076,10 +6053,7 @@ pub unsafe fn start_wasm_macro_gen_test_float32_ops_test_test_info() {
                 214,
             ),
             UniquePtrWasmMacroGenTestFloat32OpsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestFloat32OpsTest>,
-                    UniquePtrWasmMacroGenTestFloat32OpsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestFloat32OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestFloat32OpsTest>::new_wasm_macro_gen_test_float32_ops_test(),
                 ))
                 .0,
@@ -6113,7 +6087,7 @@ pub struct WasmMacroGenTestFloat32OpsTestVtable {
 pub static WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestFloat32OpsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestFloat32OpsTestVtable {
             destroy: WasmMacroGenTestFloat32OpsTest::destroy,
             delete: |p0| unsafe {
@@ -6783,12 +6757,12 @@ pub static WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_wasm_macro_gen_test_float64_ops_test_test_info() {
     *WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Float64Ops".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6806,10 +6780,7 @@ pub unsafe fn start_wasm_macro_gen_test_float64_ops_test_test_info() {
                 238,
             ),
             UniquePtrWasmMacroGenTestFloat64OpsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestFloat64OpsTest>,
-                    UniquePtrWasmMacroGenTestFloat64OpsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestFloat64OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestFloat64OpsTest>::new_wasm_macro_gen_test_float64_ops_test(),
                 ))
                 .0,
@@ -6843,7 +6814,7 @@ pub struct WasmMacroGenTestFloat64OpsTestVtable {
 pub static WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestFloat64OpsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmMacroGenTestFloat64OpsTestVtable {
             destroy: WasmMacroGenTestFloat64OpsTest::destroy,
             delete: |p0| unsafe {
@@ -7561,12 +7532,12 @@ pub static WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_wasm_macro_gen_test_conversions_test_test_info() {
     *WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Conversions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7584,10 +7555,7 @@ pub unsafe fn start_wasm_macro_gen_test_conversions_test_test_info() {
                 262,
             ),
             UniquePtrWasmMacroGenTestConversionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmMacroGenTestConversionsTest>,
-                    UniquePtrWasmMacroGenTestConversionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestConversionsTest>(
                     TestFactoryImpl::<WasmMacroGenTestConversionsTest>::new_wasm_macro_gen_test_conversions_test(),
                 ))
                 .0,
@@ -7622,7 +7590,7 @@ pub static WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_VTABLE: rt::Const<
     (rt::VTable<WasmMacroGenTestConversionsTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestConversionsTestVtable {
         destroy: WasmMacroGenTestConversionsTest::destroy,
         delete: |p0| unsafe {
@@ -7746,7 +7714,7 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_wasm_macro_gen_test_loads_and_stores_test_test_info() {
     *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStores".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), UniquePtrWasmMacroGenTestLoadsAndStoresTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmMacroGenTestLoadsAndStoresTest>, UniquePtrWasmMacroGenTestLoadsAndStoresTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresTest>::new_wasm_macro_gen_test_loads_and_stores_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStores".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), UniquePtrWasmMacroGenTestLoadsAndStoresTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresTest>::new_wasm_macro_gen_test_loads_and_stores_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7776,7 +7744,7 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmMacroGenTestLoadsAndStoresTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestLoadsAndStoresTestVtable {
         destroy: WasmMacroGenTestLoadsAndStoresTest::destroy,
         delete: |p0| unsafe {
@@ -7888,7 +7856,7 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_macro_gen_test_loads_and_stores_with_offset_test_test_info() {
     *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStoresWithOffset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmMacroGenTestLoadsAndStoresWithOffsetTest>, UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresWithOffsetTest>::new_wasm_macro_gen_test_loads_and_stores_with_offset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStoresWithOffset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresWithOffsetTest>::new_wasm_macro_gen_test_loads_and_stores_with_offset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7918,7 +7886,7 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_VTABLE: rt::Con
     rt::VTable<WasmMacroGenTestLoadsAndStoresWithOffsetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmMacroGenTestLoadsAndStoresWithOffsetTestVtable {
         destroy: WasmMacroGenTestLoadsAndStoresWithOffsetTest::destroy,
         delete: |p0| unsafe {

@@ -41,8 +41,10 @@ impl LoopUnrollingPhase {
             // When the CopyingPhase finishes, it calls swap_with_companion, which resets
             // the current graph's LoopUnrollingAnalyzer (since the old input_graph is
             // now somewhat out-dated).
+            // DCHECK(!data->graph().has_loop_unrolling_analyzer());
             // The LoopUnrollingAnalyzer should not be copied to the output_graph during
             // CopyingPhase, since it's refering to the input_graph.
+            // DCHECK(!data->graph().get_or_create_companion().has_loop_unrolling_analyzer());
         }
     }
 }

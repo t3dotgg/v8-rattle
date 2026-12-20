@@ -15,6 +15,7 @@
 //
 // From third_party/highway/src/hwy/ops/x86_128-inl.h
 
+use std::marker::PhantomData;
 use crate::third_party::highway::src::hwy::base::{
     SignedTag, UnsignedTag, bit_cast_scalar, limits_max_u16, limits_max_u8, num0_bits_above_ms1_bit_nonzero32,
     num0_bits_below_ls1_bit_nonzero32, type_tag,
@@ -27,7 +28,7 @@ use crate::third_party::highway::src::hwy::ops::shared::Simd;
 #[derive(Clone, Copy)]
 pub struct Vec128<T, const N: usize> {
     pub raw: rt::x86::__m128i,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
@@ -35,7 +36,7 @@ pub struct Vec128<T, const N: usize> {
 pub struct Mask128<T, const N: usize> {
     // Lanes are either FF..FF or 0.
     pub raw: rt::x86::__m128i,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 // ------------------------------ Zero
@@ -43,7 +44,7 @@ pub struct Mask128<T, const N: usize> {
 /// Use HWY_MAX_LANES_D here because VFromD is defined in terms of Zero.
 #[inline(always)]
 pub unsafe fn zero<T: Copy, const N: usize>(p1: Simd<T, N>) -> Vec128<T, N> {
-    Vec128::<T, N> { raw: rt::x86::_mm_setzero_si128(), _of: std::marker::PhantomData }
+    Vec128::<T, N> { raw: rt::x86::_mm_setzero_si128(), _of: PhantomData }
 }
 
 // ------------------------------ bit_cast
@@ -53,7 +54,7 @@ pub unsafe fn bit_cast_to_integer(v: rt::x86::__m128i) -> rt::x86::__m128i { v }
 
 #[inline(always)]
 pub unsafe fn bit_cast_to_byte<T: Copy, const N: usize>(v: Vec128<T, N>) -> Vec128<u8, 16> {
-    Vec128::<u8, 16> { raw: bit_cast_to_integer(v.raw), _of: std::marker::PhantomData }
+    Vec128::<u8, 16> { raw: bit_cast_to_integer(v.raw), _of: PhantomData }
 }
 
 /// Cannot rely on function overloading because return types differ.
@@ -61,7 +62,7 @@ pub unsafe fn bit_cast_to_byte<T: Copy, const N: usize>(v: Vec128<T, N>) -> Vec1
 #[derive(Clone, Copy)]
 pub struct BitCastFromInteger128<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> BitCastFromInteger128<T> {
@@ -73,16 +74,16 @@ impl<T: Copy> BitCastFromInteger128<T> {
 pub unsafe fn bit_cast_from_byte<T: Copy, const N: usize>(p1: Simd<T, N>, v: Vec128<u8, 16>) -> Vec128<T, N> {
     Vec128::<T, N> {
         raw: BitCastFromInteger128::<T>::call(&mut rt::zeroed::<BitCastFromInteger128<T>>(), v.raw),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     }
 }
 
 #[inline(always)]
-pub unsafe fn bit_cast<T: Copy, const N: usize, FromT: Copy, const M: usize>(
+pub unsafe fn bit_cast<FromT: Copy, T: Copy, const N: usize, const M: usize>(
     d: Simd<T, N>,
     v: Vec128<FromT, M>,
 ) -> Vec128<T, N> {
-    bit_cast_from_byte::<T, N>(d, bit_cast_to_byte::<FromT, M>(v))
+    bit_cast_from_byte(d, bit_cast_to_byte(v))
 }
 
 // ------------------------------ Set
@@ -90,36 +91,36 @@ pub unsafe fn bit_cast<T: Copy, const N: usize, FromT: Copy, const M: usize>(
 #[inline(always)]
 pub unsafe fn set_i8(p1: Simd<i8, 16>, t: i8) -> Vec128<i8, 16> {
     // NOLINT
-    Vec128::<i8, 16> { raw: rt::x86::_mm_set1_epi8(t), _of: std::marker::PhantomData }
+    Vec128::<i8, 16> { raw: rt::x86::_mm_set1_epi8(t), _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn set_u8(p1: Simd<u8, 16>, t: u8) -> Vec128<u8, 16> {
     // NOLINT
-    Vec128::<u8, 16> { raw: rt::x86::_mm_set1_epi8(t as i8), _of: std::marker::PhantomData }
+    Vec128::<u8, 16> { raw: rt::x86::_mm_set1_epi8(t as i8), _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn set_i16(p1: Simd<i16, 8>, t: i16) -> Vec128<i16, 8> {
     // NOLINT
-    Vec128::<i16, 8> { raw: rt::x86::_mm_set1_epi16(t), _of: std::marker::PhantomData }
+    Vec128::<i16, 8> { raw: rt::x86::_mm_set1_epi16(t), _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn set_u16(p1: Simd<u16, 8>, t: u16) -> Vec128<u16, 8> {
     // NOLINT
-    Vec128::<u16, 8> { raw: rt::x86::_mm_set1_epi16(t as i16), _of: std::marker::PhantomData }
+    Vec128::<u16, 8> { raw: rt::x86::_mm_set1_epi16(t as i16), _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn set_u32(p1: Simd<u32, 4>, t: u32) -> Vec128<u32, 4> {
-    Vec128::<u32, 4> { raw: rt::x86::_mm_set1_epi32(t as i32), _of: std::marker::PhantomData }
+    Vec128::<u32, 4> { raw: rt::x86::_mm_set1_epi32(t as i32), _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn get_lane(v: Vec128<u16, 8>) -> u16 {
     let du = rt::room!(Simd<u16, 8>);
-    let bits = (rt::x86::_mm_cvtsi128_si32(bit_cast::<u16, 8, u16, 8>(du, v).raw) & 0xFFFF) as u16;
+    let bits = (rt::x86::_mm_cvtsi128_si32(bit_cast(du, v).raw) & 0xFFFF) as u16;
     bit_cast_scalar(&raw const bits)
 }
 
@@ -142,7 +143,7 @@ pub unsafe fn dup128_vec_from_values(
     t6: i16,
     t7: i16,
 ) -> Vec128<i16, 8> {
-    Vec128::<i16, 8> { raw: rt::x86::_mm_setr_epi16(t0, t1, t2, t3, t4, t5, t6, t7), _of: std::marker::PhantomData }
+    Vec128::<i16, 8> { raw: rt::x86::_mm_setr_epi16(t0, t1, t2, t3, t4, t5, t6, t7), _of: PhantomData }
 }
 
 // ================================================== LOGICAL
@@ -153,12 +154,9 @@ pub unsafe fn dup128_vec_from_values(
 pub unsafe fn and<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
     let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<T, N>>();
-    bit_cast::<T, N, T, N>(
+    bit_cast(
         d,
-        Vec128::<T, N> {
-            raw: rt::x86::_mm_and_si128(bit_cast::<T, N, T, N>(du, a).raw, bit_cast::<T, N, T, N>(du, b).raw),
-            _of: std::marker::PhantomData,
-        },
+        Vec128::<T, N> { raw: rt::x86::_mm_and_si128(bit_cast(du, a).raw, bit_cast(du, b).raw), _of: PhantomData },
     )
 }
 
@@ -168,12 +166,9 @@ pub unsafe fn and<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> 
 pub unsafe fn or<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
     let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<U, N>>();
-    bit_cast::<T, N, U, N>(
+    bit_cast(
         d,
-        Vec128::<U, N> {
-            raw: rt::x86::_mm_or_si128(bit_cast::<U, N, T, N>(du, a).raw, bit_cast::<U, N, T, N>(du, b).raw),
-            _of: std::marker::PhantomData,
-        },
+        Vec128::<U, N> { raw: rt::x86::_mm_or_si128(bit_cast(du, a).raw, bit_cast(du, b).raw), _of: PhantomData },
     )
 }
 
@@ -183,12 +178,9 @@ pub unsafe fn or<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T,
 pub unsafe fn xor<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
     let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<U, N>>();
-    bit_cast::<T, N, U, N>(
+    bit_cast(
         d,
-        Vec128::<U, N> {
-            raw: rt::x86::_mm_xor_si128(bit_cast::<U, N, T, N>(du, a).raw, bit_cast::<U, N, T, N>(du, b).raw),
-            _of: std::marker::PhantomData,
-        },
+        Vec128::<U, N> { raw: rt::x86::_mm_xor_si128(bit_cast(du, a).raw, bit_cast(du, b).raw), _of: PhantomData },
     )
 }
 
@@ -197,7 +189,7 @@ pub unsafe fn xor<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T
 pub unsafe fn not(v: Vec128<i8, 16>) -> Vec128<i8, 16> {
     let d = rt::room!(Simd<i8, 16>);
     let di = rt::room!(Simd<i8, 16>);
-    xor::<i8, 16, u8>(v, bit_cast::<i8, 16, i8, 16>(d, set_i8(di, -1)))
+    xor::<_, _, u8>(v, bit_cast(d, set_i8(di, -1)))
 }
 
 // ------------------------------ Mask
@@ -205,18 +197,18 @@ pub unsafe fn not(v: Vec128<i8, 16>) -> Vec128<i8, 16> {
 /// Mask and Vec are the same (true = FF..FF).
 #[inline(always)]
 pub unsafe fn mask_from_vec<T: Copy, const N: usize>(v: Vec128<T, N>) -> Mask128<T, N> {
-    Mask128::<T, N> { raw: v.raw, _of: std::marker::PhantomData }
+    Mask128::<T, N> { raw: v.raw, _of: PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn vec_from_mask<T: Copy, const N: usize>(v: Mask128<T, N>) -> Vec128<T, N> {
-    Vec128::<T, N> { raw: v.raw, _of: std::marker::PhantomData }
+    Vec128::<T, N> { raw: v.raw, _of: PhantomData }
 }
 
 /// Generic for all vector lengths.
 #[inline(always)]
 pub unsafe fn vec_from_mask_simd<T: Copy, const N: usize>(p1: Simd<T, N>, v: Mask128<T, N>) -> Vec128<T, N> {
-    vec_from_mask::<T, N>(v)
+    vec_from_mask(v)
 }
 
 // ------------------------------ Mask logical
@@ -224,34 +216,34 @@ pub unsafe fn vec_from_mask_simd<T: Copy, const N: usize>(p1: Simd<T, N>, v: Mas
 #[inline(always)]
 pub unsafe fn not_mask128(m: Mask128<i8, 16>) -> Mask128<i8, 16> {
     let d = rt::room!(Simd<i8, 16>);
-    mask_from_vec::<i8, 16>(not(vec_from_mask_simd::<i8, 16>(d, m)))
+    mask_from_vec(not(vec_from_mask_simd(d, m)))
 }
 
 #[inline(always)]
 pub unsafe fn or_mask128<T: Copy, const N: usize>(a: Mask128<T, N>, b: Mask128<T, N>) -> Mask128<T, N> {
     let d = rt::room::<Simd<T, N>>();
-    mask_from_vec::<T, N>(or::<T, N, T>(vec_from_mask_simd::<T, N>(d, a), vec_from_mask_simd::<T, N>(d, b)))
+    mask_from_vec(or::<_, _, T>(vec_from_mask_simd(d, a), vec_from_mask_simd(d, b)))
 }
 
 // ------------------------------ ShiftRight
 
 #[inline(always)]
 pub unsafe fn shift_right(v: Vec128<u16, 8>) -> Vec128<u16, 8> {
-    Vec128::<u16, 8> { raw: rt::x86::_mm_srli_epi16(v.raw, 8i32), _of: std::marker::PhantomData }
+    Vec128::<u16, 8> { raw: rt::x86::_mm_srli_epi16(v.raw, 8i32), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u16, 8> as ShiftRight<8>: shift_right(v: Self) -> Self = shift_right);
 
 #[inline(always)]
 pub unsafe fn shift_right_u32(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
-    Vec128::<u32, 4> { raw: rt::x86::_mm_srli_epi32(v.raw, 16i32), _of: std::marker::PhantomData }
+    Vec128::<u32, 4> { raw: rt::x86::_mm_srli_epi32(v.raw, 16i32), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u32, 4> as ShiftRight<16>: shift_right(v: Self) -> Self = shift_right_u32);
 
 #[inline(always)]
 pub unsafe fn load_u<T: Copy, const N: usize>(p1: Simd<T, N>, p: *const T) -> Vec128<T, N> {
-    Vec128::<T, N> { raw: rt::x86::_mm_loadu_si128(p as *const rt::x86::__m128i), _of: std::marker::PhantomData }
+    Vec128::<T, N> { raw: rt::x86::_mm_loadu_si128(p as *const rt::x86::__m128i), _of: PhantomData }
 }
 
 #[inline(always)]
@@ -267,14 +259,11 @@ pub unsafe fn table_lookup_bytes(bytes: Vec128<u16, 8>, from: Vec128<i16, 8>) ->
     let d = rt::room!(Simd<i16, 8>);
     let du8 = rt::room!(Simd<u8, 16>);
     let du8_bytes = rt::room!(Simd<u8, 16>);
-    bit_cast::<i16, 8, u8, 16>(
+    bit_cast(
         d,
         Vec128::<u8, 16> {
-            raw: rt::x86::_mm_shuffle_epi8(
-                bit_cast::<u8, 16, u16, 8>(du8_bytes, bytes).raw,
-                bit_cast::<u8, 16, i16, 8>(du8, from).raw,
-            ),
-            _of: std::marker::PhantomData,
+            raw: rt::x86::_mm_shuffle_epi8(bit_cast(du8_bytes, bytes).raw, bit_cast(du8, from).raw),
+            _of: PhantomData,
         },
     )
 }
@@ -289,24 +278,24 @@ pub unsafe fn table_lookup_bytes(bytes: Vec128<u16, 8>, from: Vec128<i16, 8>) ->
 /// Swap 32-bit halves in 64-bit halves.
 #[inline(always)]
 pub unsafe fn shuffle2301(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
-    Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0xb1>(v.raw), _of: std::marker::PhantomData }
+    Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0xb1>(v.raw), _of: PhantomData }
 }
 
 /// Reverse
 #[inline(always)]
 pub unsafe fn shuffle0123(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
-    Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0x1b>(v.raw), _of: std::marker::PhantomData }
+    Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0x1b>(v.raw), _of: PhantomData }
 }
 
 // Comparisons fill a lane with 1-bits if the condition is true, else 0.
 
 #[inline(always)]
-pub unsafe fn rebind_mask<T: Copy, const N_FROM: usize, TFrom: Copy>(
+pub unsafe fn rebind_mask<TFrom: Copy, const N_FROM: usize, T: Copy>(
     dto: Simd<T, N_FROM>,
     m: Mask128<TFrom, N_FROM>,
 ) -> Mask128<T, N_FROM> {
     let d = rt::room::<Simd<TFrom, N_FROM>>();
-    mask_from_vec::<T, N_FROM>(bit_cast::<T, N_FROM, TFrom, N_FROM>(dto, vec_from_mask_simd::<TFrom, N_FROM>(d, m)))
+    mask_from_vec(bit_cast(dto, vec_from_mask_simd(d, m)))
 }
 
 // ------------------------------ Equality
@@ -314,14 +303,14 @@ pub unsafe fn rebind_mask<T: Copy, const N_FROM: usize, TFrom: Copy>(
 /// Unsigned
 #[inline(always)]
 pub unsafe fn eq(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> {
-    Mask128::<u8, 16> { raw: rt::x86::_mm_cmpeq_epi8(a.raw, b.raw), _of: std::marker::PhantomData }
+    Mask128::<u8, 16> { raw: rt::x86::_mm_cmpeq_epi8(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u8, 16> as Eq<u8, 16>: eq(a: Self, b: Self) -> Mask128<u8, 16> = eq);
 
 #[inline(always)]
 pub unsafe fn eq_u16(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> {
-    Mask128::<u16, 8> { raw: rt::x86::_mm_cmpeq_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
+    Mask128::<u16, 8> { raw: rt::x86::_mm_cmpeq_epi16(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u16, 8> as Eq<u16, 8>: eq(a: Self, b: Self) -> Mask128<u16, 8> = eq_u16);
@@ -330,14 +319,14 @@ rt::forward!(Vec128<u16, 8> as Eq<u16, 8>: eq(a: Self, b: Self) -> Mask128<u16, 
 
 #[inline(always)]
 pub unsafe fn gt(p1: SignedTag, a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> {
-    Mask128::<i8, 16> { raw: rt::x86::_mm_cmpgt_epi8(a.raw, b.raw), _of: std::marker::PhantomData }
+    Mask128::<i8, 16> { raw: rt::x86::_mm_cmpgt_epi8(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(SignedTag as GtSignedTag<i8, 16>: gt(p1: Self, a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> = gt);
 
 #[inline(always)]
 pub unsafe fn gt_i16(p1: SignedTag, a: Vec128<i16, 8>, b: Vec128<i16, 8>) -> Mask128<i16, 8> {
-    Mask128::<i16, 8> { raw: rt::x86::_mm_cmpgt_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
+    Mask128::<i16, 8> { raw: rt::x86::_mm_cmpgt_epi16(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(SignedTag as GtSignedTag<i16, 8>: gt(p1: Self, a: Vec128<i16, 8>, b: Vec128<i16, 8>) -> Mask128<i16, 8> = gt_i16);
@@ -347,9 +336,9 @@ pub unsafe fn gt_unsigned_tag_u8(p1: UnsignedTag, a: Vec128<u8, 16>, b: Vec128<u
     let du = rt::room!(Simd<u8, 16>);
     let di = rt::room!(Simd<i8, 16>);
     let msb = set_u8(du, ((limits_max_u8() as i32 >> 1) + 1) as u8);
-    let sa = bit_cast::<i8, 16, u8, 16>(di, xor::<u8, 16, u8>(a, msb));
-    let sb = bit_cast::<i8, 16, u8, 16>(di, xor::<u8, 16, u8>(b, msb));
-    rebind_mask::<u8, 16, i8>(du, gt(rt::zeroed!(SignedTag), sa, sb))
+    let sa = bit_cast(di, xor::<_, _, u8>(a, msb));
+    let sb = bit_cast(di, xor::<_, _, u8>(b, msb));
+    rebind_mask(du, gt(rt::zeroed!(SignedTag), sa, sb))
 }
 
 #[inline(always)]
@@ -357,9 +346,9 @@ pub unsafe fn gt_unsigned_tag_u16(p1: UnsignedTag, a: Vec128<u16, 8>, b: Vec128<
     let du = rt::room!(Simd<u16, 8>);
     let di = rt::room!(Simd<i16, 8>);
     let msb = set_u16(du, ((limits_max_u16() as i32 >> 1) + 1) as u16);
-    let sa = bit_cast::<i16, 8, u16, 8>(di, xor::<u16, 8, u16>(a, msb));
-    let sb = bit_cast::<i16, 8, u16, 8>(di, xor::<u16, 8, u16>(b, msb));
-    rebind_mask::<u16, 8, i16>(du, gt_i16(rt::zeroed!(SignedTag), sa, sb))
+    let sa = bit_cast(di, xor::<_, _, u16>(a, msb));
+    let sb = bit_cast(di, xor::<_, _, u16>(b, msb));
+    rebind_mask(du, gt_i16(rt::zeroed!(SignedTag), sa, sb))
 }
 
 rt::forward!(UnsignedTag as Gt<u8, 16>: gt(p1: Self, a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> = gt_unsigned_tag_u8);
@@ -395,7 +384,7 @@ where
 pub unsafe fn ge(tag: SignedTag, a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { not_mask128(gt(tag, b, a)) }
 
 #[inline(always)]
-pub unsafe fn ge_i8(a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { ge(type_tag::<256>(), a, b) }
+pub unsafe fn ge_i8(a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { ge(type_tag(), a, b) }
 
 // ------------------------------ Reversed comparisons
 
@@ -404,7 +393,7 @@ pub unsafe fn lt<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> M
 where
     SignedTag: GtSignedTag<T, N>,
 {
-    gt_vec128_2::<T, N>(b, a)
+    gt_vec128_2(b, a)
 }
 
 #[inline(always)]
@@ -412,7 +401,7 @@ pub unsafe fn lt_2<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) ->
 where
     UnsignedTag: Gt<T, N>,
 {
-    gt_vec128::<T, N>(b, a)
+    gt_vec128(b, a)
 }
 
 // ------------------------------ Iota (Load)
@@ -423,16 +412,13 @@ pub unsafe fn iota0(p1: Simd<i8, 16>) -> Vec128<i8, 16> {
         raw: rt::x86::_mm_set_epi8(
             15i8, 14i8, 13i8, 12i8, 11i8, 10i8, 9i8, 8i8, 7i8, 6i8, 5i8, 4i8, 3i8, 2i8, 1i8, 0i8,
         ),
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     }
 }
 
 #[inline(always)]
 pub unsafe fn iota0_i16(p1: Simd<i16, 8>) -> Vec128<i16, 8> {
-    Vec128::<i16, 8> {
-        raw: rt::x86::_mm_set_epi16(7i16, 6i16, 5i16, 4i16, 3i16, 2i16, 1i16, 0i16),
-        _of: std::marker::PhantomData,
-    }
+    Vec128::<i16, 8> { raw: rt::x86::_mm_set_epi16(7i16, 6i16, 5i16, 4i16, 3i16, 2i16, 1i16, 0i16), _of: PhantomData }
 }
 
 // ------------------------------ first_n (Iota, Lt)
@@ -444,7 +430,7 @@ pub unsafe fn first_n_u8(d: Simd<u8, 16>, mut num: usize) -> Mask128<u8, 16> {
     // at the lower 8 bits; for AVX2 and below, this ensures `num` fits in TI.
     num = if num < n { num } else { n };
     let di = rt::room!(Simd<i8, 16>); // Signed comparisons are cheaper.
-    rebind_mask::<u8, 16, i8>(d, lt::<i8, 16>(iota0(di), set_i8(di, num as i8)))
+    rebind_mask(d, lt(iota0(di), set_i8(di, num as i8)))
 }
 
 #[inline(always)]
@@ -454,19 +440,19 @@ pub unsafe fn first_n_u16(d: Simd<u16, 8>, mut num: usize) -> Mask128<u16, 8> {
     // at the lower 8 bits; for AVX2 and below, this ensures `num` fits in TI.
     num = if num < n { num } else { n };
     let di = rt::room!(Simd<i16, 8>); // Signed comparisons are cheaper.
-    rebind_mask::<u16, 8, i16>(d, lt::<i16, 8>(iota0_i16(di), set_i16(di, num as i16)))
+    rebind_mask(d, lt(iota0_i16(di), set_i16(di, num as i16)))
 }
 
 #[inline(always)]
 pub unsafe fn add(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Vec128<u16, 8> {
-    Vec128::<u16, 8> { raw: rt::x86::_mm_add_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
+    Vec128::<u16, 8> { raw: rt::x86::_mm_add_epi16(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u16, 8> as Add: add(a: Self, b: Self) -> Self = add);
 
 #[inline(always)]
 pub unsafe fn add_u32(a: Vec128<u32, 4>, b: Vec128<u32, 4>) -> Vec128<u32, 4> {
-    Vec128::<u32, 4> { raw: rt::x86::_mm_add_epi32(a.raw, b.raw), _of: std::marker::PhantomData }
+    Vec128::<u32, 4> { raw: rt::x86::_mm_add_epi32(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u32, 4> as Add: add(a: Self, b: Self) -> Self = add_u32);
@@ -476,14 +462,14 @@ rt::forward!(Vec128<u32, 4> as Add: add(a: Self, b: Self) -> Self = add_u32);
 /// Unsigned
 #[inline(always)]
 pub unsafe fn sub(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Vec128<u8, 16> {
-    Vec128::<u8, 16> { raw: rt::x86::_mm_sub_epi8(a.raw, b.raw), _of: std::marker::PhantomData }
+    Vec128::<u8, 16> { raw: rt::x86::_mm_sub_epi8(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u8, 16> as Sub: sub(a: Self, b: Self) -> Self = sub);
 
 #[inline(always)]
 pub unsafe fn sub_u16(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Vec128<u16, 8> {
-    Vec128::<u16, 8> { raw: rt::x86::_mm_sub_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
+    Vec128::<u16, 8> { raw: rt::x86::_mm_sub_epi16(a.raw, b.raw), _of: PhantomData }
 }
 
 rt::forward!(Vec128<u16, 8> as Sub: sub(a: Self, b: Self) -> Self = sub_u16);
@@ -493,7 +479,7 @@ rt::forward!(Vec128<u16, 8> as Sub: sub(a: Self, b: Self) -> Self = sub_u16);
 pub unsafe fn reverse2(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
     let di = rt::room!(Simd<i16, 8>);
     let shuffle = dup128_vec_from_values(di, 0x0302, 0x0100, 0x0706, 0x0504, 0x0B0A, 0x0908, 0x0F0E, 0x0D0C);
-    bit_cast::<u16, 8, i16, 8>(d, table_lookup_bytes(v, shuffle))
+    bit_cast(d, table_lookup_bytes(v, shuffle))
 }
 
 /// Generic for all vector lengths.
@@ -505,18 +491,15 @@ pub unsafe fn reverse2_u32(p1: Simd<u32, 4>, v: Vec128<u32, 4>) -> Vec128<u32, 4
 #[inline(always)]
 pub unsafe fn reverse4(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
     let du = rt::room!(Simd<u16, 8>);
-    let vu = bit_cast::<u16, 8, u16, 8>(du, v); // for float16_t
+    let vu = bit_cast(du, v); // for float16_t
     // 4x 16-bit: a single shufflelo suffices.
     let n: usize = 8;
     if n <= 4 {
-        return bit_cast::<u16, 8, u16, 8>(
-            d,
-            Vec128::<u16, 8> { raw: rt::x86::_mm_shufflelo_epi16::<0x1b>(vu.raw), _of: std::marker::PhantomData },
-        );
+        return bit_cast(d, Vec128::<u16, 8> { raw: rt::x86::_mm_shufflelo_epi16::<0x1b>(vu.raw), _of: PhantomData });
     }
     let di = rt::room!(Simd<i16, 8>);
     let shuffle = dup128_vec_from_values(di, 0x0706, 0x0504, 0x0302, 0x0100, 0x0F0E, 0x0D0C, 0x0B0A, 0x0908);
-    bit_cast::<u16, 8, i16, 8>(d, table_lookup_bytes(v, shuffle))
+    bit_cast(d, table_lookup_bytes(v, shuffle))
 }
 
 /// Generic for all vector lengths.
@@ -529,7 +512,7 @@ pub unsafe fn reverse4_u32(p1: Simd<u32, 4>, v: Vec128<u32, 4>) -> Vec128<u32, 4
 pub unsafe fn reverse8(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
     let di = rt::room!(Simd<i16, 8>);
     let shuffle = dup128_vec_from_values(di, 0x0F0E, 0x0D0C, 0x0B0A, 0x0908, 0x0706, 0x0504, 0x0302, 0x0100);
-    bit_cast::<u16, 8, i16, 8>(d, table_lookup_bytes(v, shuffle))
+    bit_cast(d, table_lookup_bytes(v, shuffle))
 }
 
 /// A bit for each lane of a mask. For lanes of 16 bits C++ packs them first, by an instruction that saturates. Rattle has that one only as a part of this.

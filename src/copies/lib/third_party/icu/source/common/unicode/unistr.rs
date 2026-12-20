@@ -46,7 +46,7 @@ impl UnicodeString {
     /// @stable ICU 76
     #[inline]
     pub unsafe fn eq(this: *const Self, text: *const [u16; 4]) -> bool {
-        let sv = to_u16_string_view(u16string_view::from_s(text as *const u16));
+        let sv = to_u16_string_view(u16string_view::from_value(text as *const u16));
         let mut len: u32 = 0; // unsigned to avoid a compiler warning
         Self::is_bogus(this) == 0
             && {
@@ -85,7 +85,7 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn assign(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
         un_bogus(this);
-        do_replace(this, 0, Self::length(this), to_u16_string_view(u16string_view::from_s(src as *const u16)))
+        do_replace(this, 0, Self::length(this), to_u16_string_view(u16string_view::from_value(src as *const u16)))
     }
 
     /// Constructor from `text`

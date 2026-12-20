@@ -4,6 +4,8 @@
 //
 // From src/heap/conservative-stack-visitor-inl.h, src/heap/conservative-stack-visitor.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase, RELAXED_LOAD};
@@ -57,7 +59,7 @@ pub struct ConservativeStackVisitorBase<ConcreteVisitor> {
     pub trusted_cage_base: PtrComprCageBase,
     pub root_visitor: *mut RootVisitor,
     pub allocator: *mut MemoryAllocator,
-    pub _of: std::marker::PhantomData<ConcreteVisitor>,
+    pub _of: PhantomData<ConcreteVisitor>,
 }
 
 impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
@@ -75,7 +77,7 @@ impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
             trusted_cage_base: PtrComprCageBase::new(Isolate::trusted_cage_base(isolate)),
             root_visitor,
             allocator: Heap::memory_allocator_mut(Isolate::heap_mut(isolate)),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         this.base.vptr = rt::table!(CONSERVATIVE_STACK_VISITOR_BASE_MINOR_MS_CONSERVATIVE_STACK_VISITOR_VTABLE);
         this
@@ -102,7 +104,7 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
             trusted_cage_base: PtrComprCageBase::new(Isolate::trusted_cage_base(isolate)),
             root_visitor,
             allocator: Heap::memory_allocator_mut(Isolate::heap_mut(isolate)),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         this.base.vptr = rt::table!(CONSERVATIVE_STACK_VISITOR_BASE_YOUNG_GENERATION_CONSERVATIVE_STACK_VISITOR_VTABLE);
         this
@@ -120,6 +122,7 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
         maybe_inner_ptr: usize,
         cage_base: PtrComprCageBase,
     ) -> usize {
+        // DCHECK(IsInterestingCage(cage_base));
         // Check if the pointer is contained by a normal or large page owned by this
         // heap. Bail out if it is not.
         // TODO(379788114): Consider introducing a bloom filter for pages.
@@ -130,6 +133,7 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
         // This code can run from the shared heap isolate and the slot may point
         // into a client heap isolate, so ignore the isolate check.
         let chunk_metadata = MemoryChunk::metadata_no_isolate_check(chunk);
+        // DCHECK(chunk_metadata->Contains(maybe_inner_ptr));
         if !YoungGenerationConservativeStackVisitor::filter_page(chunk) {
             return NULL_ADDRESS;
         }
@@ -153,6 +157,7 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
         let mut base_ptr = MarkingBitmap::find_previous_valid_object(page, maybe_inner_ptr);
         // Iterate through the objects in the page forwards, until we find the object
         // containing maybe_inner_ptr.
+        // DCHECK_LE(base_ptr, maybe_inner_ptr);
         let bitmap = MutablePage::marking_bitmap(page as *const MutablePage) as *mut MarkingBitmap;
         loop {
             let obj = HeapObject::from_address(base_ptr);
@@ -164,12 +169,15 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
             // If the following check ever fails, this most probably means that the page
             // is not iterable and that we have missed some `Heap::make_heap_iterable`
             // before invoking CSS.
+            // DCHECK(Is<Map>(map));
             let size = HeapObject::size_from_map(obj.arrow(), map);
+            // DCHECK_LT(0, size);
             if maybe_inner_ptr < base_ptr.wrapping_add(size as usize) {
                 YoungGenerationConservativeStackVisitor::handle_object_found(obj, size as usize, bitmap);
                 return if heap_object::is_free_space_or_filler(obj) { NULL_ADDRESS } else { base_ptr };
             }
             base_ptr = base_ptr.wrapping_add(size as usize);
+            // DCHECK_LT(base_ptr, page->area_end());
         }
     }
 
@@ -194,7 +202,7 @@ impl ConservativeStackVisitorBase<ConservativeStackVisitor> {
             trusted_cage_base: PtrComprCageBase::new(Isolate::trusted_cage_base(isolate)),
             root_visitor,
             allocator: Heap::memory_allocator_mut(Isolate::heap_mut(isolate)),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         this.base.vptr = rt::table!(CONSERVATIVE_STACK_VISITOR_BASE_CONSERVATIVE_STACK_VISITOR_VTABLE);
         this
@@ -220,14 +228,14 @@ pub struct ConservativeStackVisitorBaseVtable<ConcreteVisitor> {
     pub destroy: unsafe fn(*mut ConservativeStackVisitorBase<ConcreteVisitor>),
     pub delete: unsafe fn(*mut ConservativeStackVisitorBase<ConcreteVisitor>),
     pub visit_pointer: unsafe fn(*mut ConservativeStackVisitorBase<ConcreteVisitor>, *const rt::c_void),
-    pub _of: std::marker::PhantomData<ConcreteVisitor>,
+    pub _of: PhantomData<ConcreteVisitor>,
 }
 
 pub static CONSERVATIVE_STACK_VISITOR_BASE_MINOR_MS_CONSERVATIVE_STACK_VISITOR_VTABLE: rt::Const<(
     rt::VTable<ConservativeStackVisitorBaseVtable<MinorMSConservativeStackVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeStackVisitorBaseVtable::<MinorMSConservativeStackVisitor> {
         destroy: ConservativeStackVisitorBase::<MinorMSConservativeStackVisitor>::destroy,
         delete: |p0| unsafe {
@@ -235,7 +243,7 @@ pub static CONSERVATIVE_STACK_VISITOR_BASE_MINOR_MS_CONSERVATIVE_STACK_VISITOR_V
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointer: ConservativeStackVisitorBase::<MinorMSConservativeStackVisitor>::visit_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -243,7 +251,7 @@ pub static CONSERVATIVE_STACK_VISITOR_BASE_YOUNG_GENERATION_CONSERVATIVE_STACK_V
     rt::VTable<ConservativeStackVisitorBaseVtable<YoungGenerationConservativeStackVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeStackVisitorBaseVtable::<YoungGenerationConservativeStackVisitor> {
         destroy: ConservativeStackVisitorBase::<YoungGenerationConservativeStackVisitor>::destroy,
         delete: |p0| unsafe {
@@ -251,7 +259,7 @@ pub static CONSERVATIVE_STACK_VISITOR_BASE_YOUNG_GENERATION_CONSERVATIVE_STACK_V
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointer: ConservativeStackVisitorBase::<YoungGenerationConservativeStackVisitor>::visit_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -259,7 +267,7 @@ pub static CONSERVATIVE_STACK_VISITOR_BASE_CONSERVATIVE_STACK_VISITOR_VTABLE: rt
     rt::VTable<ConservativeStackVisitorBaseVtable<ConservativeStackVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeStackVisitorBaseVtable::<ConservativeStackVisitor> {
         destroy: ConservativeStackVisitorBase::<ConservativeStackVisitor>::destroy,
         delete: |p0| unsafe {
@@ -267,7 +275,7 @@ pub static CONSERVATIVE_STACK_VISITOR_BASE_CONSERVATIVE_STACK_VISITOR_VTABLE: rt
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointer: ConservativeStackVisitorBase::<ConservativeStackVisitor>::visit_pointer,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -292,7 +300,7 @@ impl ConservativeStackVisitor {
 
     #[inline]
     pub unsafe fn filter_page(chunk: *const MemoryChunk) -> bool {
-        FlagValues::STICKY_MARK_BITS.to_bool() || !MemoryChunk::is_from_page(chunk)
+        FlagValues::STICKY_MARK_BITS.to_value() || !MemoryChunk::is_from_page(chunk)
     }
 
     #[inline]
@@ -318,7 +326,7 @@ impl rt::Destroy for ConservativeStackVisitor {
 pub static CONSERVATIVE_STACK_VISITOR_VTABLE: rt::Const<(rt::VTable<ConservativeStackVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConservativeStackVisitorVtable {
             destroy: ConservativeStackVisitor::destroy,
             delete: |p0| unsafe {
@@ -343,6 +351,7 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
     where
         ConcreteVisitor: FilterPage + FilterLargeObject + FilterNormalObject,
     {
+        // DCHECK(IsInterestingCage(cage_base));
         // Check if the pointer is contained by a normal or large page owned by this
         // heap. Bail out if it is not.
         // TODO(379788114): Consider introducing a bloom filter for pages.
@@ -353,6 +362,7 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
         // This code can run from the shared heap isolate and the slot may point
         // into a client heap isolate, so ignore the isolate check.
         let chunk_metadata = MemoryChunk::metadata_no_isolate_check(chunk);
+        // DCHECK(chunk_metadata->Contains(maybe_inner_ptr));
         if !<ConcreteVisitor as FilterPage>::filter_page(chunk) {
             return NULL_ADDRESS;
         }
@@ -376,6 +386,7 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
         let mut base_ptr = MarkingBitmap::find_previous_valid_object(page, maybe_inner_ptr);
         // Iterate through the objects in the page forwards, until we find the object
         // containing maybe_inner_ptr.
+        // DCHECK_LE(base_ptr, maybe_inner_ptr);
         let bitmap = MutablePage::marking_bitmap(page as *const MutablePage) as *mut MarkingBitmap;
         loop {
             let obj = HeapObject::from_address(base_ptr);
@@ -387,11 +398,14 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
             // If the following check ever fails, this most probably means that the page
             // is not iterable and that we have missed some `Heap::make_heap_iterable`
             // before invoking CSS.
+            // DCHECK(Is<Map>(map));
             let size = HeapObject::size_from_map(obj.arrow(), map);
+            // DCHECK_LT(0, size);
             if maybe_inner_ptr < base_ptr.wrapping_add(size as usize) {
                 return if heap_object::is_free_space_or_filler(obj) { NULL_ADDRESS } else { base_ptr };
             }
             base_ptr = base_ptr.wrapping_add(size as usize);
+            // DCHECK_LT(base_ptr, page->area_end());
         }
     }
 
@@ -402,6 +416,7 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
         // Bail out immediately if the pointer is not in the space managed by the
         // allocator.
         if MemoryAllocator::is_outside_allocated_space((*this).allocator, address) {
+            // DCHECK_EQ(nullptr, allocator->lookup_chunk_containing_address_in_safepoint(address));
             return;
         }
         // Proceed with inner-pointer resolution.
@@ -411,15 +426,17 @@ impl<ConcreteVisitor: Copy> ConservativeStackVisitorBase<ConcreteVisitor> {
         }
         let obj = HeapObject::from_address(base_ptr);
         let mut root = TaggedObject::from_tagged_impl(obj.base);
+        // DCHECK_NOT_NULL(root_visitor);
         RootVisitor::dyn_visit_root_pointer(
             (*this).root_visitor,
             Root::StackRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut root as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
         );
         // Check that the root visitor did not modify the root slot.
+        // DCHECK_EQ(root, obj);
     }
 }
 
@@ -437,7 +454,7 @@ pub trait FilterNormalObject: Sized {
 
 rt::forward!(ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> as FindBasePtr: find_base_ptr(this: *const Self, maybe_inner_ptr: usize, cage_base: PtrComprCageBase) -> usize = Self::find_base_ptr);
 rt::forward!(ConservativeStackVisitorBase<ConservativeStackVisitor> as FindBasePtr: find_base_ptr(this: *const Self, maybe_inner_ptr: usize, cage_base: PtrComprCageBase) -> usize = Self::find_base_ptr);
-rt::forward!(ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> as FindBasePtr: find_base_ptr(this: *const Self, maybe_inner_ptr: usize, cage_base: PtrComprCageBase) -> usize = ConservativeStackVisitorBase::<YoungGenerationConservativeStackVisitor>::find_base_ptr_young_generation_conservative_stack_visitor);
+rt::forward!(ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> as FindBasePtr: find_base_ptr(this: *const Self, maybe_inner_ptr: usize, cage_base: PtrComprCageBase) -> usize = Self::find_base_ptr_young_generation_conservative_stack_visitor);
 
 pub trait FindBasePtr: Sized {
     unsafe fn find_base_ptr(this: *const Self, maybe_inner_ptr: usize, cage_base: PtrComprCageBase) -> usize;

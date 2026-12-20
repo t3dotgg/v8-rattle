@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/instruction-scheduler-unittest.cc
 
+use std::ptr;
 use crate::lib::algorithm::find_ptr;
 use crate::lib::memory::{UniquePtrInstructionSchedulerTestDeoptInMiddleOfBasicBlockTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -14,7 +15,7 @@ use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsConditio
 use crate::src::compiler::backend::instruction_scheduler::{InstructionScheduler, ScheduleGraphNode};
 use crate::src::compiler::backend::instruction_selector::FlagsContinuation;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::turboshaft::index::{EagerFrameState, OptionalV};
+use crate::src::compiler::turboshaft::index::OptionalV;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
@@ -106,19 +107,17 @@ impl InstructionSchedulerTester {
         let node = Self::get_node(this, instr);
         let succ_node = Self::get_node(this, successor);
         let successors = ScheduleGraphNode::successors(node);
-        let _cmp = cmp_ne_impl_ptr::<*mut ScheduleGraphNode>(
-            find_ptr::<*mut *mut ScheduleGraphNode, *const *mut ScheduleGraphNode, *mut ScheduleGraphNode>(
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::begin_mut(
+        let _cmp = cmp_ne_impl_ptr(
+            find_ptr(
+                SmallVectorZoneAllocator::begin_mut(
                     successors as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                 ),
-                SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
+                SmallVectorZoneAllocator::end_mut(
                     successors as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
                 ),
                 &raw const succ_node,
             ),
-            SmallVectorZoneAllocator::<*mut ScheduleGraphNode, 8>::end_mut(
-                successors as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>,
-            ),
+            SmallVectorZoneAllocator::end_mut(successors as *mut SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8>),
         );
         rt::check!(_cmp, v8_fatal, c"std::find(successors.begin(), successors.end(), succ_node) != successors.end()");
     }
@@ -126,14 +125,14 @@ impl InstructionSchedulerTester {
     #[inline]
     pub unsafe fn get_node(this: *mut Self, instr: *mut Instruction) -> *mut ScheduleGraphNode {
         for node in rt::values(
-            ZoneVector::<*mut ScheduleGraphNode>::begin_mut(&raw mut (*this).scheduler.graph),
-            ZoneVector::<*mut ScheduleGraphNode>::end_mut(&raw mut (*this).scheduler.graph),
+            ZoneVector::begin_mut(&raw mut (*this).scheduler.graph),
+            ZoneVector::end_mut(&raw mut (*this).scheduler.graph),
         ) {
             if ScheduleGraphNode::instruction(node) == instr {
                 return node;
             }
         }
-        std::ptr::null_mut::<ScheduleGraphNode>()
+        ptr::null_mut()
     }
 }
 
@@ -163,7 +162,7 @@ impl InstructionSchedulerTestDeoptInMiddleOfBasicBlockTest {
             DeoptimizeReason::Unknown,
             0,
             FeedbackSource::new(),
-            OptionalV::<EagerFrameState>::new(),
+            OptionalV::new(),
         );
         jmp_opcode = FlagsContinuation::encode(&raw mut cont, jmp_opcode);
         let jmp_inst = Instruction::make(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), jmp_opcode);
@@ -198,40 +197,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"InstructionSchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptInMiddleOfBasicBlock".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                80,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(),
-                80,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(),
-                80,
-            ),
-            UniquePtrInstructionSchedulerTestDeoptInMiddleOfBasicBlockTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<InstructionSchedulerTestDeoptInMiddleOfBasicBlockTest>,
-                    UniquePtrInstructionSchedulerTestDeoptInMiddleOfBasicBlockTest,
-                >(TestFactoryImpl::<
-                    InstructionSchedulerTestDeoptInMiddleOfBasicBlockTest,
-                >::new_instruction_scheduler_test_deopt_in_middle_of_basic_block_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionSchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptInMiddleOfBasicBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 80)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(), 80), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/instruction-scheduler-unittest.cc".as_ptr(), 80), UniquePtrInstructionSchedulerTestDeoptInMiddleOfBasicBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionSchedulerTestDeoptInMiddleOfBasicBlockTest>(TestFactoryImpl::<InstructionSchedulerTestDeoptInMiddleOfBasicBlockTest>::new_instruction_scheduler_test_deopt_in_middle_of_basic_block_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -263,7 +229,7 @@ pub static INSTRUCTION_SCHEDULER_TEST_DEOPT_IN_MIDDLE_OF_BASIC_BLOCK_TEST_VTABLE
     rt::VTable<InstructionSchedulerTestDeoptInMiddleOfBasicBlockTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: InstructionSchedulerTestDeoptInMiddleOfBasicBlockTestVtable {
         destroy: InstructionSchedulerTestDeoptInMiddleOfBasicBlockTest::destroy,
         delete: |p0| unsafe {

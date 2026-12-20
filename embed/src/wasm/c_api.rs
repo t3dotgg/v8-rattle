@@ -21,7 +21,7 @@
 
 use super::*;
 use crate::include::v8_array_buffer::ArrayBufferAllocatorVtable;
-use crate::lib::memory::make_shared_void;
+use crate::lib::memory::make_shared_managed_data;
 use crate::third_party::wasm_api::wasm::vec;
 
 pub unsafe fn config_destroy_for_cxx(i0: usize) -> usize {
@@ -35,55 +35,9 @@ pub unsafe fn config_make_for_cxx() -> usize {
     w_r[0]
 }
 
-impl EngineImpl {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        V8::dispose();
-        V8::dispose_platform();
-        unique_ptr::<Platform, default_delete<Platform>>::destroy_platform(&raw mut (*this).platform);
-    }
-}
-
 pub unsafe fn engine_destroy_for_cxx(i0: usize) -> usize {
     Engine::destroy(i0 as *mut Engine);
     0
-}
-
-impl Engine {
-    pub unsafe fn make(config: *mut unique_ptr<Config, destroyer>) -> unique_ptr<Self, destroyer> {
-        let engine = rt::operator_new_nothrow(size_of::<EngineImpl>()) as *mut EngineImpl;
-        if !engine.is_null() {
-            *engine = EngineImpl::new();
-        }
-        if engine.is_null() {
-            return unique_ptr::new();
-        }
-        unique_ptr::<Platform, default_delete<Platform>>::assign_move_platform(
-            &raw mut (*engine).platform,
-            &mut rt::scoped(if V8_FLAGS.single_threaded.to_bool() {
-                new_single_threaded_default_platform(
-                    IdleTaskSupport::Disabled,
-                    InProcessStackDumping::Disabled,
-                    unique_ptr::<TracingController, default_delete<TracingController>>::new(),
-                )
-            } else {
-                new_default_platform(
-                    V8_FLAGS.wasm_capi_thread_pool_size.to_i32(),
-                    IdleTaskSupport::Disabled,
-                    InProcessStackDumping::Disabled,
-                    unique_ptr::<TracingController, default_delete<TracingController>>::new(),
-                    PriorityMode::DontApply,
-                )
-            })
-            .0,
-        );
-        V8::initialize_platform((*engine).platform.get());
-        V8::initialize();
-        if V8_FLAGS.prof.to_bool() {
-            print_f(c"--prof is currently unreliable for V8's Wasm-C-API due to fast-c-calls.\n".as_ptr(), rt::va!());
-        }
-        make_own::<Self>(seal_mut::<EngineImpl, Self>(engine))
-    }
 }
 
 pub unsafe fn engine_make_for_cxx(i0: usize) -> usize {
@@ -96,7 +50,7 @@ impl StoreImpl {
     pub unsafe fn destroy(this: *mut Self) {
         {
             let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            Context::exit(Local::<Context>::arrow(&Self::context(this)));
+            Context::exit(Local::arrow(&Self::context(this)));
         }
         Isolate::dispose((*this).isolate);
         if !(*this).create_params.array_buffer_allocator.is_null() {
@@ -138,7 +92,7 @@ impl StoreImpl {
         let wrapper = DirectHandle::<Object>::from_handle_managed_data(CppGCManaged::<ManagedData>::create(
             Self::i_isolate(this),
             estimated_size,
-            make_shared_void(info, finalizer),
+            make_shared_managed_data(info, finalizer),
             AllocationType::Young,
         ));
         let hash = Object::get_or_create_hash(object.deref_object(), Self::i_isolate(this)).value();
@@ -416,7 +370,7 @@ impl RefImpl<Ref, JSReceiver> {
         let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(Self::store(this))));
         StoreImpl::set_host_info(
             Self::store(this),
-            DirectHandle::<Object>::from_direct_handle_js_receiver(Self::v8_object(this)),
+            DirectHandle::from_direct_handle_js_receiver(Self::v8_object(this)),
             info,
             finalizer,
         );
@@ -459,7 +413,7 @@ impl Ref {
         info: *mut rt::c_void,
         finalizer: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     ) {
-        RefImpl::<Self, JSReceiver>::set_host_info(impl_mut::<Self, RefImpl<Self, JSReceiver>>(this), info, finalizer);
+        RefImpl::<Self, JSReceiver>::set_host_info(impl_mut::<_, RefImpl<Self, JSReceiver>>(this), info, finalizer);
     }
 }
 
@@ -586,25 +540,20 @@ impl Module {
     /// If no TurboFan code existed before calling this function, then the call to
     /// {serialize} may take a long time.
     pub unsafe fn serialize(ret: *mut Name, this: *const Self) {
-        let isolate = RefImpl::<Self, WasmModuleObject>::isolate(impl_::<Self, RefImpl<Self, WasmModuleObject>>(this));
+        let isolate = RefImpl::isolate(impl_::<_, RefImpl<Self, WasmModuleObject>>(this));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = WasmModuleObject::native_module(
-                RefImpl::<Self, WasmModuleObject>::v8_object(impl_::<Self, RefImpl<Self, WasmModuleObject>>(this))
-                    .arrow()
-                    .arrow()
-                    .arrow()
+                RefImpl::v8_object(impl_::<_, RefImpl<Self, WasmModuleObject>>(this)).arrow().arrow().arrow()
             )
         );
-        CompilationState::tier_up_all_functions(NativeModule::compilation_state(
-            CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module),
-        ));
-        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        CompilationState::tier_up_all_functions(NativeModule::compilation_state(CppGCManagedPtr::arrow_mut(
+            &raw mut native_module,
+        )));
+        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         let binary_size = wire_bytes.size();
-        rt::object!(
-            serializer = WasmSerializer::construct(CppGCManagedPtr::<NativeModule>::raw(&raw mut native_module))
-        );
+        rt::object!(serializer = WasmSerializer::construct(CppGCManagedPtr::raw(&raw mut native_module)));
         let serial_size = WasmSerializer::get_serialized_native_module_size(serializer);
         let size_size = LEBHelper::sizeof_u64v(binary_size);
         Name::make_uninitialized(ret, size_size.wrapping_add(binary_size).wrapping_add(serial_size));
@@ -613,7 +562,7 @@ impl Module {
         LEBHelper::write_u64v(&raw mut ptr as *mut *mut u8, binary_size);
         rt::memcpy(ptr as *mut rt::c_void, wire_bytes.begin() as *const rt::c_void, binary_size);
         ptr = ptr.add(binary_size);
-        if !WasmSerializer::serialize_native_module(serializer, Vector::<u8>::with_data(ptr as *mut u8, serial_size)) {
+        if !WasmSerializer::serialize_native_module(serializer, Vector::with_data(ptr as *mut u8, serial_size)) {
             // Serialization fails if no TurboFan code is present. This may happen
             // because the module does not have any functions, or because another thread
             // modifies the {NativeModule} concurrently. In this case, the serialized
@@ -767,18 +716,10 @@ impl Func {
     ) -> unique_ptr<Self, destroyer> {
         rt::scoped!(
             shared_ptr<FuncData>,
-            data = make_shared_0::<
-                *mut Store,
-                *const FuncType,
-                FuncDataKind,
-                FuncData,
-                *mut *mut Store,
-                *mut *const FuncType,
-                FuncDataKind,
-            >(store, type_, FuncDataKind::Callback)
+            data = make_shared_with_3_args::<FuncData, _, _, _, _, _, _>(store, type_, FuncDataKind::Callback)
         );
         (*data.arrow()).callback = callback;
-        make_func(store, <shared_ptr<FuncData>>::new_copy(data))
+        make_func(store, shared_ptr::new_copy(data))
     }
 }
 
@@ -804,20 +745,12 @@ impl Func {
     ) -> unique_ptr<Self, destroyer> {
         rt::scoped!(
             shared_ptr<FuncData>,
-            data = make_shared_0::<
-                *mut Store,
-                *const FuncType,
-                FuncDataKind,
-                FuncData,
-                *mut *mut Store,
-                *mut *const FuncType,
-                FuncDataKind,
-            >(store, type_, FuncDataKind::CallbackWithEnv)
+            data = make_shared_with_3_args::<FuncData, _, _, _, _, _, _>(store, type_, FuncDataKind::CallbackWithEnv)
         );
         *(*data.arrow()).callback_with_env() = callback;
         (*data.arrow()).env = env;
         (*data.arrow()).finalizer = finalizer;
-        make_func(store, <shared_ptr<FuncData>>::new_copy(data))
+        make_func(store, shared_ptr::new_copy(data))
     }
 }
 
@@ -844,20 +777,18 @@ pub unsafe fn call_wasm_capi_function(
 ) -> unique_ptr<Trap, destroyer> {
     rt::scoped!(
         CppGCManagedPtr<FuncData>,
-        func_data = CppGCManaged::<FuncData>::ptr::<{ TypeIdForManaged::<FuncData>::VALUE as u32 }>(
-            cast::<Tagged<CppGCManagedBase>, Tagged<CppGCManaged<FuncData>>, CppGCManaged<FuncData>, CppGCManagedBase>(
+        func_data = CppGCManaged::ptr::<{ TypeIdForManaged::<FuncData>::VALUE as u32 }>(
+            cast::<CppGCManaged<FuncData>, CppGCManagedBase, _, Tagged<CppGCManaged<FuncData>>>(
                 WasmCapiFunctionData::embedder_data(data.arrow())
             )
             .arrow()
         )
     );
-    if matches!((*CppGCManagedPtr::<FuncData>::arrow_mut(&raw mut func_data)).kind, FuncDataKind::Callback) {
-        return rt::same_bytes(rt::known((*CppGCManagedPtr::<FuncData>::arrow_mut(&raw mut func_data)).callback)(
-            args, results,
-        ));
+    if matches!((*CppGCManagedPtr::arrow_mut(&raw mut func_data)).kind, FuncDataKind::Callback) {
+        return rt::same_bytes(rt::known((*CppGCManagedPtr::arrow_mut(&raw mut func_data)).callback)(args, results));
     }
-    rt::same_bytes(rt::known(*(*CppGCManagedPtr::<FuncData>::arrow_mut(&raw mut func_data)).callback_with_env())(
-        (*CppGCManagedPtr::<FuncData>::arrow_mut(&raw mut func_data)).env,
+    rt::same_bytes(rt::known(*(*CppGCManagedPtr::arrow_mut(&raw mut func_data)).callback_with_env())(
+        (*CppGCManagedPtr::arrow_mut(&raw mut func_data)).env,
         args,
         results,
     ))
@@ -873,70 +804,68 @@ impl FuncData {
     pub unsafe fn v8_callback(host_data_foreign: usize, argv: usize) -> usize {
         rt::scoped!(
             CppGCManagedPtr<Self>,
-            self_ = CppGCManaged::<Self>::ptr::<{ TypeIdForManaged::<Self>::VALUE as u32 }>(
-                cast::<TaggedObject, Tagged<CppGCManaged<Self>>, CppGCManaged<Self>, Object>(TaggedObject::with_o(
+            self_ = CppGCManaged::ptr::<{ TypeIdForManaged::<Self>::VALUE as u32 }>(
+                cast::<CppGCManaged<Self>, Object, _, Tagged<CppGCManaged<Self>>>(TaggedObject::with_usize(
                     host_data_foreign
                 ))
                 .arrow()
             )
         );
-        let store = impl_mut::<Store, StoreImpl>((*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).store);
+        let store = impl_mut::<_, StoreImpl>((*CppGCManagedPtr::arrow_mut(&raw mut self_)).store);
         let isolate = StoreImpl::i_isolate(store);
         let _isolate_scope = rt::scoped(IsolateScope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
         isolate::Isolate::set_context(
             isolate,
-            <Tagged<contexts::Context>>::from_tagged::<NativeContext>(
-                Utils::open_direct_handle_context(Local::<Context>::deref(&StoreImpl::context(store))).deref(),
-            ),
+            Tagged::from_tagged(Utils::open_direct_handle_context(Local::deref(&StoreImpl::context(store))).deref()),
         );
-        let param_types = FuncType::params((*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).type_.arrow());
-        let result_types = FuncType::results((*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).type_.arrow());
-        let num_param_types = vec::<unique_ptr<ValType, destroyer>>::size(param_types) as i32;
-        let num_result_types = vec::<unique_ptr<ValType, destroyer>>::size(result_types) as i32;
+        let param_types = FuncType::params((*CppGCManagedPtr::arrow_mut(&raw mut self_)).type_.arrow());
+        let result_types = FuncType::results((*CppGCManagedPtr::arrow_mut(&raw mut self_)).type_.arrow());
+        let num_param_types = vec::size(param_types) as i32;
+        let num_result_types = vec::size(result_types) as i32;
         let mut params = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut params, num_param_types as usize);
+        vec::make_uninitialized(&raw mut params, num_param_types as usize);
         let _params = rt::guard(&raw mut params);
         let mut results = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut results, num_result_types as usize);
+        vec::make_uninitialized(&raw mut results, num_result_types as usize);
         let _results = rt::guard(&raw mut results);
         rt::scoped!(DirectHandleVector<Object>, ref_params = DirectHandleVector::<Object>::new(isolate));
         let mut p = argv;
         for i in 0..num_param_types {
-            match ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(param_types, i as usize)).arrow()) {
+            match ValType::kind((*vec::index(param_types, i as usize)).arrow()) {
                 ValKind::I32 => {
                     {
                         rt::temp!(t, Val);
-                        *t.p() = Val::with_i(read_unaligned_value::<i32>(p));
+                        *t.p() = Val::with_i32(read_unaligned_value::<i32>(p));
                         let a = t.live();
-                        Val::assign_move(vec::<Val>::index_mut(&raw mut params, i as usize), a);
+                        Val::assign_move(vec::index_mut(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(4);
                 }
                 ValKind::I64 => {
                     {
                         rt::temp!(t, Val);
-                        *t.p() = Val::with_i_isize(read_unaligned_value::<isize>(p));
+                        *t.p() = Val::with_isize(read_unaligned_value::<isize>(p));
                         let a = t.live();
-                        Val::assign_move(vec::<Val>::index_mut(&raw mut params, i as usize), a);
+                        Val::assign_move(vec::index_mut(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(8);
                 }
                 ValKind::F32 => {
                     {
                         rt::temp!(t, Val);
-                        *t.p() = Val::with_z(read_unaligned_value::<f32>(p));
+                        *t.p() = Val::with_f32(read_unaligned_value::<f32>(p));
                         let a = t.live();
-                        Val::assign_move(vec::<Val>::index_mut(&raw mut params, i as usize), a);
+                        Val::assign_move(vec::index_mut(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(4);
                 }
                 ValKind::F64 => {
                     {
                         rt::temp!(t, Val);
-                        *t.p() = Val::with_z_f64(read_unaligned_value::<f64>(p));
+                        *t.p() = Val::with_f64(read_unaligned_value::<f64>(p));
                         let a = t.live();
-                        Val::assign_move(vec::<Val>::index_mut(&raw mut params, i as usize), a);
+                        Val::assign_move(vec::index_mut(&raw mut params, i as usize), a);
                     }
                     p = p.wrapping_add(8);
                 }
@@ -945,7 +874,7 @@ impl FuncData {
                     p = p.wrapping_add(size_of::<usize>());
                     DirectHandleVector::<Object>::emplace_back::<TaggedObject>(
                         &raw mut ref_params,
-                        TaggedObject::with_o(raw),
+                        TaggedObject::with_usize(raw),
                         isolate,
                     );
                 }
@@ -954,40 +883,38 @@ impl FuncData {
         if !DirectHandleVector::<Object>::empty(&raw const ref_params) {
             let mut ref_index: usize = 0;
             for i in 0..num_param_types {
-                if ValType::is_ref((*vec::<unique_ptr<ValType, destroyer>>::index(param_types, i as usize)).arrow()) {
+                if ValType::is_ref((*vec::index(param_types, i as usize)).arrow()) {
                     {
                         rt::temp!(t, unique_ptr<Ref, destroyer>);
                         rt::temp!(t_2, Val);
-                        *t.p() = v8_ref_value_to_wasm(
-                            store,
-                            *DirectHandleVector::<Object>::index_mut(&raw mut ref_params, ref_index),
-                        );
-                        *t_2.p() = Val::with_r(t.live());
+                        *t.p() =
+                            v8_ref_value_to_wasm(store, *DirectHandleVector::index_mut(&raw mut ref_params, ref_index));
+                        *t_2.p() = Val::with_ref(t.live());
                         let a = t_2.live();
-                        Val::assign_move(vec::<Val>::index_mut(&raw mut params, i as usize), a);
+                        Val::assign_move(vec::index_mut(&raw mut params, i as usize), a);
                     }
                     ref_index = ref_index.wrapping_add(1);
                 }
             }
         }
         rt::scoped!(unique_ptr<Trap, destroyer>, trap = unique_ptr::<Trap, destroyer>::new());
-        if matches!((*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).kind, FuncDataKind::CallbackWithEnv) {
-            unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+        if matches!((*CppGCManagedPtr::arrow_mut(&raw mut self_)).kind, FuncDataKind::CallbackWithEnv) {
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut trap,
                 &mut rt::scoped(rt::same_bytes::<_, unique_ptr<Trap, destroyer>>(rt::known(
-                    *(*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).callback_with_env(),
+                    *(*CppGCManagedPtr::arrow_mut(&raw mut self_)).callback_with_env(),
                 )(
-                    (*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).env,
+                    (*CppGCManagedPtr::arrow_mut(&raw mut self_)).env,
                     &raw const params,
                     &raw mut results,
                 )))
                 .0,
             );
         } else {
-            unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut trap,
                 &mut rt::scoped(rt::same_bytes::<_, unique_ptr<Trap, destroyer>>(rt::known(
-                    (*CppGCManagedPtr::<Self>::arrow_mut(&raw mut self_)).callback,
+                    (*CppGCManagedPtr::arrow_mut(&raw mut self_)).callback,
                 )(
                     &raw const params,
                     &raw mut results,
@@ -999,12 +926,9 @@ impl FuncData {
             isolate::Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    RefImpl::<Trap, JSReceiver>::v8_object(impl_mut::<Trap, RefImpl<Trap, JSReceiver>>(trap.get()))
-                        .deref()
-                        .base
-                        .base,
+                    RefImpl::v8_object(impl_mut::<_, RefImpl<Trap, JSReceiver>>(trap.get())).deref().base.base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             let ex = isolate::Isolate::exception(isolate);
@@ -1013,35 +937,31 @@ impl FuncData {
         }
         let mut p = argv;
         for i in 0..num_result_types {
-            match ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(result_types, i as usize)).arrow()) {
+            match ValType::kind((*vec::index(result_types, i as usize)).arrow()) {
                 ValKind::I32 => {
-                    write_unaligned_value::<i32>(p, Val::i32(vec::<Val>::index_mut(&raw mut results, i as usize)));
+                    write_unaligned_value(p, Val::i32(vec::index_mut(&raw mut results, i as usize)));
                     p = p.wrapping_add(4);
                 }
                 ValKind::I64 => {
-                    write_unaligned_value::<isize>(p, Val::i64(vec::<Val>::index_mut(&raw mut results, i as usize)));
+                    write_unaligned_value(p, Val::i64(vec::index_mut(&raw mut results, i as usize)));
                     p = p.wrapping_add(8);
                 }
                 ValKind::F32 => {
-                    write_unaligned_value::<f32>(p, Val::f32(vec::<Val>::index_mut(&raw mut results, i as usize)));
+                    write_unaligned_value(p, Val::f32(vec::index_mut(&raw mut results, i as usize)));
                     p = p.wrapping_add(4);
                 }
                 ValKind::F64 => {
-                    write_unaligned_value::<f64>(p, Val::f64(vec::<Val>::index_mut(&raw mut results, i as usize)));
+                    write_unaligned_value(p, Val::f64(vec::index_mut(&raw mut results, i as usize)));
                     p = p.wrapping_add(8);
                 }
                 ValKind::EXTERNREF | ValKind::FUNCREF => {
-                    let use_wasm_null = matches!(
-                        ValType::kind(
-                            (*vec::<unique_ptr<ValType, destroyer>>::index(result_types, i as usize)).arrow()
-                        ),
-                        ValKind::FUNCREF
-                    );
-                    write_unaligned_value::<usize>(
+                    let use_wasm_null =
+                        matches!(ValType::kind((*vec::index(result_types, i as usize)).arrow()), ValKind::FUNCREF);
+                    write_unaligned_value(
                         p,
                         wasm_ref_to_wasm_value(
                             isolate,
-                            Val::ref_(vec::<Val>::index_mut(&raw mut results, i as usize)),
+                            Val::ref_(vec::index_mut(&raw mut results, i as usize)),
                             use_wasm_null,
                         )
                         .base
@@ -1120,18 +1040,15 @@ pub unsafe fn table_get_for_cxx(i0: usize, i1: usize) -> usize {
 impl Table {
     /// TODO(14034): Handle types other than funcref and externref if needed.
     pub unsafe fn get(this: *const Self, index: u32) -> unique_ptr<Ref, destroyer> {
-        let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let isolate = RefImpl::isolate(impl_::<_, RefImpl<Self, WasmTableObject>>(this));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
-        let table = RefImpl::<Self, WasmTableObject>::v8_object(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let table = RefImpl::v8_object(impl_::<_, RefImpl<Self, WasmTableObject>>(this));
         if index >= WasmTableObject::current_length(table.arrow().arrow().arrow()) as u32 {
             return unique_ptr::new();
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let result = WasmTableObject::get(isolate, table, index);
-        v8_ref_value_to_wasm(
-            RefImpl::<Self, WasmTableObject>::store(impl_::<Self, RefImpl<Self, WasmTableObject>>(this)),
-            result,
-        )
+        v8_ref_value_to_wasm(RefImpl::store(impl_::<_, RefImpl<Self, WasmTableObject>>(this)), result)
     }
 }
 
@@ -1148,13 +1065,10 @@ pub unsafe fn table_size_for_cxx(i0: usize) -> usize {
 impl Table {
     /// TODO(jkummerow): Having Table::size_t shadowing "std" size_t is ugly.
     pub unsafe fn size(this: *const Self) -> u32 {
-        let isolate = RefImpl::<Self, WasmTableObject>::isolate(impl_::<Self, RefImpl<Self, WasmTableObject>>(this));
+        let isolate = RefImpl::isolate(impl_::<_, RefImpl<Self, WasmTableObject>>(this));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate as *mut Isolate));
         WasmTableObject::current_length(
-            RefImpl::<Self, WasmTableObject>::v8_object(impl_::<Self, RefImpl<Self, WasmTableObject>>(this))
-                .arrow()
-                .arrow()
-                .arrow(),
+            RefImpl::v8_object(impl_::<_, RefImpl<Self, WasmTableObject>>(this)).arrow().arrow().arrow(),
         ) as u32
     }
 }

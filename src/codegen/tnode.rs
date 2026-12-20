@@ -6,7 +6,7 @@
 
 use crate::include::v8_maybe;
 use crate::src::api::api;
-use crate::src::codegen::code_stub_assembler;
+use crate::src::codegen::code_stub_assembler::HasValue;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
@@ -64,14 +64,66 @@ use crate::src::objects::union::{
     HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, JSPrototype, MaybeObject, Number, Numeric,
     Union, Union3, Union4, UnionStringTheHole,
 };
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(feature = "builtins")]
+use crate::src::builtins::copies::src::codegen::tnode::{
+    MACHINE_TYPE_OF_VALUE, MACHINE_TYPE_OF_VALUE_2, MACHINE_TYPE_OF_VALUE_3,
+};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable};
+use crate::src::ic::handler_configuration::LoadHandler;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::bytecode_array::BytecodeWrapper;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::debug_objects::{BreakPoint, CoverageInfo, StackTraceInfo};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::descriptor_array::EnumCache;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::feedback_vector::FeedbackMetadata;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_array::WeakArrayList;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::foreign::Foreign;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable, ObjectHashTable};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::js_list_format::JSListFormat;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+use crate::src::objects::js_regexp::RegExpDataWrapper;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::module::JSModuleNamespace;
+use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::literal_objects::{
+    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::managed::CppGCManagedBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::module::{JSModuleNamespace, Module};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::promise::{PromiseCapability, PromiseReaction};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::script::Script;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::shared_function_info::PreparseData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::source_text_module::SourceTextModule;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::turbofan_types::TurbofanType;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::union::{
+    JSCallable, JSObjectOrUndefined, UnionBooleanAccessorInfo, UnionHeapNumberFixedArray,
+    UnionHeapNumberFunctionTemplateInfo, UnionHeapObject, UnionJSObject, UnionJSProxyUndefined, UnionJSReceiverSmi,
+    UnionJSReceiverSourceTextModule, UnionJSReceiverString, UnionSmi,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::wasm::wasm_objects::{
+    WasmCustomMap, WasmCustomMapWrapper, WasmFuncRef, WasmModuleObject, WasmStackObject, WasmStruct,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -123,7 +175,7 @@ impl SandboxedPtrT {
 #[derive(Clone, Copy)]
 pub struct RawPtr<To> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<To>,
+    pub _of: PhantomData<To>,
 }
 
 #[repr(C)]
@@ -374,7 +426,7 @@ impl BoolT {
 #[derive(Clone, Copy)]
 pub struct PairT<T1, T2> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T1, T2)>,
+    pub _of: PhantomData<(T1, T2)>,
 }
 
 #[repr(C)]
@@ -398,7 +450,7 @@ pub struct I8x16T {
 #[derive(Clone, Copy)]
 pub struct MachineTypeOf<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 impl MachineTypeOf<Float32T> {
@@ -413,6 +465,50 @@ impl MachineTypeOf<RawPtrT> {
     pub const VALUE: MachineType = RawPtrT::MACHINE_TYPE;
 }
 
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<BoolT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<CppHeapPointerHandleT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<CppHeapPointerT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<ExternalPointerHandleT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<ExternalPointerT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Float16RawBitsT> as HasValue: value() -> MachineType = const Self::VALUE);
+rt::forward!(MachineTypeOf<Float32T> as HasValue: value() -> MachineType = const Self::VALUE);
+rt::forward!(MachineTypeOf<Float64T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Int16T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Int32T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Int64T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Int8T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<IntPtrT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<JSDispatchHandleT> as HasValue: value() -> MachineType = const Self::VALUE);
+rt::forward!(MachineTypeOf<RawPtrT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<SandboxedPtrT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Simd128T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<TrustedPointerHandleT> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Uint16T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Uint32T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Uint64T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<Uint8T> as HasValue: value() -> MachineType = const Self::VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf<UintPtrT> as HasValue: value() -> MachineType = const Self::VALUE);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineTypeOfObject {
@@ -423,6 +519,8 @@ impl MachineTypeOfObject {
     pub const VALUE: MachineType =
         MachineType { representation: MachineRepresentation::Tagged, semantic: MachineSemantic::Any };
 }
+
+rt::forward!(MachineTypeOfObject as HasValue: value() -> MachineType = const Self::VALUE);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -435,6 +533,8 @@ impl MachineTypeOfHeapObject {
         MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any };
 }
 
+rt::forward!(MachineTypeOfHeapObject as HasValue: value() -> MachineType = const Self::VALUE);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineTypeOfSmi {
@@ -446,12 +546,115 @@ impl MachineTypeOfSmi {
         MachineType { representation: MachineRepresentation::TaggedSigned, semantic: MachineSemantic::Int32 };
 }
 
+rt::forward!(MachineTypeOfSmi as HasValue: value() -> MachineType = const Self::VALUE);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineTypeOf_2<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
+
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ArrayList> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<AsyncGeneratorRequest> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Boolean> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ByteArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<BytecodeWrapper> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Cell> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ClosureFeedbackCellArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Context> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<CppGCManagedBase> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<DescriptorArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<EnumCache> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<FeedbackCell> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<FixedArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<FixedArrayBase> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Foreign> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<InterceptorInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<InternalizedString> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSArrayBuffer> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSFinalizationRegistry> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSFunction> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSGeneratorObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSGlobalProxy> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSPromise> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<JSReceiver> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Map> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Module> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Name> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<NameToIndexHashTable> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<NativeContext> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ObjectBoilerplateDescription> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ObjectHashTable> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<OrderedHashMap> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<OrderedHashSet> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<PreparseData> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<PromiseCapability> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<RegExpDataWrapper> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<RegExpMatchInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<ScopeInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<Script> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<SharedFunctionInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<StackTraceInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<String> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<TurbofanType> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<WasmCustomMap> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<WasmFuncRef> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<WasmModuleObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<WasmStackObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOf_2<WeakArrayList> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -468,7 +671,7 @@ impl MachineTypeOfExternalReference {
 #[derive(Clone, Copy)]
 pub struct MachineTypeOfUnion<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 pub type MachineTypeOfUnionBigInt = MachineTypeOfUnion<Union4<BigInt, HeapNumber, Smi, Undefined>>;
@@ -480,11 +683,172 @@ pub type MachineTypeOfUnionFixedArrayBase =
 
 pub type MachineTypeOfUnionHeapObject = MachineTypeOfUnion<Union3<HeapObject, Smi, Weak<HeapObject>>>;
 
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<AccessCheckInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionBooleanAccessorInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<ArrayList, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<AsyncGeneratorRequest, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionHeapNumberFixedArray> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionHeapNumberFunctionTemplateInfo> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionJSReceiverSmi> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionJSReceiverSourceTextModule> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionJSReceiverString> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnionBigInt as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<BreakPoint, FixedArray, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<ByteArray, FixedArray>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<ByteArray, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnionCell as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Cell, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Cell, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Code, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<CoverageInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<CppGCManagedBase, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<DescriptorArray, WasmStruct>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<FeedbackMetadata, ScopeInfo, TheHole>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<FixedArray, SharedFunctionInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<FixedArray, Smi, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<FixedArray, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<FixedArray, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnionFixedArrayBase as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<FixedDoubleArray, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<Foreign, Smi, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<FunctionTemplateInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<FunctionTemplateRareData, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<HeapNumber, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnionHeapObject as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<InterceptorInfo, Smi, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<InterceptorInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSArrayBuffer, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionJSObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionJSProxyUndefined> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<JSCallable> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSFinalizationRegistry, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSFunction, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSFunction, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSModuleNamespace, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSObject, TheHole>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<JSObjectOrUndefined> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<JSPromise, PromiseCapability, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSPromise, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSProxy, Null>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<JSPrototype> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<JSReceiver, Symbol, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<JSReceiver, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<LoadHandler, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionSmi> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Map, WeakArrayList>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Name, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Null, WasmCustomMapWrapper>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Null, Weak<HeapObject>>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<ObjectTemplateInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<PromiseReaction, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<PrototypeSharedClosureInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union3<ScopeInfo, Smi, String>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<ScopeInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Script, SharedFunctionInfo>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Script, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<SharedFunctionInfo, Smi>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<SharedFunctionInfo, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<JSAny> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Number> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<MaybeObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<UnionHeapObject> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Smi, TheHole>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Smi, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Smi, WeakArrayList>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_3);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<SourceTextModule, TheHole>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<StackTraceInfo, TheHole>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<String, Undefined>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Undefined, WeakArrayList>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<Undefined, WeakCell>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+#[cfg(feature = "builtins")]
+rt::forward!(MachineTypeOfUnion<Union<WeakArrayList, WeakFixedArray>> as HasValue: value() -> MachineType = const MACHINE_TYPE_OF_VALUE_2);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationOf_2<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 /// If T defines MACHINE_TYPE, then we take the machine representation from
@@ -493,7 +857,7 @@ pub struct MachineRepresentationOf_2<Type> {
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationOf_3<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 pub const MACHINE_REPRESENTATION_OF_VALUE: MachineRepresentation = MachineRepresentation::Word64;
@@ -502,7 +866,7 @@ pub const MACHINE_REPRESENTATION_OF_VALUE: MachineRepresentation = MachineRepres
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationOf<Type> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 pub type MachineRepresentationOfBigInt = MachineRepresentationOf<Union4<BigInt, HeapNumber, Smi, Undefined>>;
@@ -558,7 +922,7 @@ pub const PHI_MACHINE_REPRESENTATION_OF_NUMBER: MachineRepresentation = MACHINE_
 #[derive(Clone, Copy)]
 pub struct TNode<T> {
     pub node: *mut Node,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type TNodeBigInt = TNode<Union4<BigInt, HeapNumber, Smi, Undefined>>;
@@ -578,574 +942,514 @@ pub type TNodeJSReceiverTuple2 = TNode<Union4<JSReceiver, Map, Tuple2, TheHole>>
 impl<T: Copy> TNode<T> {
     #[inline]
     pub unsafe fn from_t_node_read_only(other: TNode<ReadOnly<T>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_false(other: TNode<False>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_false(other: TNode<False>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_false_read_only(other: TNode<ReadOnly<False>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_true_read_only(other: TNode<ReadOnly<True>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_true(other: TNode<True>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_true(other: TNode<True>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_native_context(other: TNode<NativeContext>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_store_handler(other: TNode<StoreHandler>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_regexp_data(other: TNode<RegExpData>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ephemeron_hash_table(other: TNode<EphemeronHashTable>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_global_dictionary(other: TNode<GlobalDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_name_dictionary(other: TNode<NameDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_number_dictionary(other: TNode<NumberDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ordered_hash_map(other: TNode<OrderedHashMap>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ordered_hash_set(other: TNode<OrderedHashSet>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_ordered_name_dictionary(other: TNode<OrderedNameDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_simple_name_dictionary(other: TNode<SimpleNameDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array(other: TNode<FixedArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_double_array(other: TNode<FixedDoubleArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_read_only(other: TNode<ReadOnly<FixedArray>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_allocation_site(other: TNode<AllocationSite>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_array_list(other: TNode<ArrayList>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_async_generator_request(other: TNode<AsyncGeneratorRequest>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_bigint(other: TNode<BigInt>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_bigint(other: TNode<BigInt>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_byte_array(other: TNode<ByteArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_bytecode_array(other: TNode<BytecodeArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_closure_feedback_cell_array(other: TNode<ClosureFeedbackCellArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_code(other: TNode<Code>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_code(other: TNode<Code>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_context(other: TNode<Context>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_context(other: TNode<Context>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_descriptor_array(other: TNode<DescriptorArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_feedback_cell(other: TNode<FeedbackCell>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_feedback_vector(other: TNode<FeedbackVector>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_base(other: TNode<FixedArrayBase>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_for_in_enumerator_holder(other: TNode<ForInEnumeratorHolder>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_number(other: TNode<HeapNumber>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_arguments_object(other: TNode<JSArgumentsObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_array(other: TNode<JSArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_array(other: TNode<JSArray>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_array_buffer(other: TNode<JSArrayBuffer>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_array_iterator(other: TNode<JSArrayIterator>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_async_function_object(other: TNode<JSAsyncFunctionObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_async_generator_object(other: TNode<JSAsyncGeneratorObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_function(other: TNode<JSFunction>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_generator_object(other: TNode<JSGeneratorObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_map(other: TNode<JSMap>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_map(other: TNode<JSMap>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_js_object(other: TNode<JSObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_object(other: TNode<JSObject>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_promise(other: TNode<JSPromise>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_proxy(other: TNode<JSProxy>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_proxy(other: TNode<JSProxy>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_receiver(other: TNode<JSReceiver>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_regexp(other: TNode<JSRegExp>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_regexp(other: TNode<JSRegExp>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_regexp_result(other: TNode<JSRegExpResult>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_typed_array(other: TNode<JSTypedArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_weak_collection(other: TNode<JSWeakCollection>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_map(other: TNode<Map>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_map(other: TNode<Map>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_microtask(other: TNode<Microtask>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_microtask(other: TNode<Microtask>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_name(other: TNode<Name>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_name(other: TNode<Name>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_property_array(other: TNode<PropertyArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_property_cell(other: TNode<PropertyCell>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_name_dictionary_read_only(other: TNode<ReadOnly<NameDictionary>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_null_read_only(other: TNode<ReadOnly<Null>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_undefined_read_only(other: TNode<ReadOnly<Undefined>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_regexp_match_info(other: TNode<RegExpMatchInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_scope_info(other: TNode<ScopeInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_script_context_table(other: TNode<ScriptContextTable>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_shared_function_info(other: TNode<SharedFunctionInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_string(other: TNode<String>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_string(other: TNode<String>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_swiss_name_dictionary(other: TNode<SwissNameDictionary>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_symbol(other: TNode<Symbol>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_symbol(other: TNode<Symbol>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_trusted_fixed_array(other: TNode<TrustedFixedArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_feedback_vector_union(other: TNode<Union<FeedbackVector, Undefined>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_fixed_array_union_fixed_array(other: TNode<Union<FixedArray, PropertyArray>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_any_not_smi(other: TNode<JSAnyNotSmi>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_receiver_union_t_node(other: TNodeJSReceiverTuple2) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_prototype(other: TNode<JSPrototype>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_the_hole_union(other: TNode<Union<TheHole, JSMessageObject>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_weak_fixed_array(other: TNode<WeakFixedArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_the_hole_read_only(other: TNode<ReadOnly<TheHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_int8_t(other: TNode<Int8T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_int8_t(other: TNode<Int8T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_uint16_t(other: TNode<Uint16T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_uint16_t(other: TNode<Uint16T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_uint8_t(other: TNode<Uint8T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_uint8_t(other: TNode<Uint8T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node(other: TNode<BoolT>) -> Self { Self { node: other.node, _of: std::marker::PhantomData } }
+    pub unsafe fn from_t_node(other: TNode<BoolT>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_int32_t(other: TNode<Int32T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_int32_t(other: TNode<Int32T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_int64_t(other: TNode<Int64T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_int64_t(other: TNode<Int64T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_int_ptr_t(other: TNode<IntPtrT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_int_ptr_t(other: TNode<IntPtrT>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_uint32_t(other: TNode<Uint32T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_uint32_t(other: TNode<Uint32T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_uint_ptr_t(other: TNode<UintPtrT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_uint_ptr_t(other: TNode<UintPtrT>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_js_global_proxy(other: TNode<JSGlobalProxy>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_internalized_string_read_only(other: TNode<ReadOnly<InternalizedString>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_symbol_read_only(other: TNode<ReadOnly<Symbol>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_boolean(other: TNode<Boolean>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_boolean(other: TNode<Boolean>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_heap_object(other: TNode<HeapObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_internalized_string(other: TNode<InternalizedString>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_byte_array_read_only(other: TNode<ReadOnly<ByteArray>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_context_cell_read_only(other: TNode<ReadOnly<ContextCell>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_hash_table_hole(other: TNode<ReadOnly<HashTableHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_number_read_only(other: TNode<ReadOnly<HeapNumber>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_map_read_only(other: TNode<ReadOnly<Map>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_stale_register(other: TNode<ReadOnly<StaleRegister>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_tdz_hole(other: TNode<ReadOnly<TdzHole>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi(other: TNode<Smi>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_smi(other: TNode<Smi>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_tagged_index(other: TNode<TaggedIndex>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_transition_array(other: TNode<TransitionArray>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_undefined(other: TNode<Undefined>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_undefined(other: TNode<Undefined>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_null_union_null(other: TNode<Union<Null, JSReceiver>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_js_any_or_shared_function_info(other: TNode<JSAnyOrSharedFunctionInfo>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_union_smi_t_node(other: TNode<UnionStringTheHole>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_any(other: TNode<JSAny>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_js_any(other: TNode<JSAny>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_numeric(other: TNode<Numeric>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_numeric(other: TNode<Numeric>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_number(other: TNode<Number>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_number(other: TNode<Number>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_trusted_pointer_handle_t(other: TNode<TrustedPointerHandleT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_maybe_object(other: TNode<MaybeObject>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_object_weak(other: TNode<Weak<HeapObject>>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_cleared_weak_value(other: TNode<ClearedWeakValue>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_object(other: TNode<Object>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_object(other: TNode<Object>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_heap_object_union_heap_object(other: TNodeHeapObject) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_heap_object_reference(other: TNode<HeapObjectReference>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { node: std::ptr::null_mut::<Node>(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { node: ptr::null_mut(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn to_node_ptr(self) -> *mut Node { self.node }
@@ -1157,67 +1461,53 @@ impl<T: Copy> TNode<T> {
     pub unsafe fn unchecked_cast(node: *mut Node) -> Self { Self::with_node(node) }
 
     #[inline]
-    pub unsafe fn with_node(node: *mut Node) -> Self { Self { node, _of: std::marker::PhantomData } }
+    pub unsafe fn with_node(node: *mut Node) -> Self { Self { node, _of: PhantomData } }
 }
 
 impl TNode<HeapObject> {
     #[inline]
     pub unsafe fn from_t_node_js_array_buffer_view(other: TNode<JSArrayBufferView>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<IntegralT> {
     #[inline]
-    pub unsafe fn from_t_node_word32_t(other: TNode<Word32T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_word32_t(other: TNode<Word32T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_word64_t(other: TNode<Word64T>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_word64_t(other: TNode<Word64T>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_word_t(other: TNode<WordT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_word_t(other: TNode<WordT>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
 impl TNode<Object> {
     #[inline]
-    pub unsafe fn from_t_node_hole(other: TNode<Hole>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_hole(other: TNode<Hole>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node_instruction_stream(other: TNode<InstructionStream>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_null(other: TNode<Null>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_null(other: TNode<Null>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_oddball(other: TNode<Oddball>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_oddball(other: TNode<Oddball>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
 impl TNode<RawPtrT> {
     #[inline]
     pub unsafe fn from_t_node_external_reference(other: TNode<ExternalReference>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
+        Self { node: other.node, _of: PhantomData }
     }
 }
 
 impl TNode<WordT> {
     #[inline]
-    pub unsafe fn from_t_node_raw_ptr_t(other: TNode<RawPtrT>) -> Self {
-        Self { node: other.node, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_t_node_raw_ptr_t(other: TNode<RawPtrT>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
 impl<T: Copy> api::New<TNode<RegExpData>, RegExpData> for TNode<T> {
@@ -1231,7 +1521,7 @@ impl<T: Copy> api::New<TNode<GlobalDictionary>, GlobalDictionary> for TNode<T> {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<FixedArray> as api::New<TNode<HashTableBase>, HashTableBase>: new(other: TNode<HashTableBase>) -> Self = TNode::<FixedArray>::from_t_node_hash_table_base);
+rt::forward!(TNode<FixedArray> as api::New<TNode<HashTableBase>, HashTableBase>: new(other: TNode<HashTableBase>) -> Self = Self::from_t_node_hash_table_base);
 
 impl<T: Copy> api::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
     #[inline(always)]
@@ -1239,7 +1529,7 @@ impl<T: Copy> api::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<FixedArray> as api::New<TNode<NameToIndexHashTable>, NameToIndexHashTable>: new(other: TNode<NameToIndexHashTable>) -> Self = TNode::<FixedArray>::from_t_node_name_to_index_hash_table);
+rt::forward!(TNode<FixedArray> as api::New<TNode<NameToIndexHashTable>, NameToIndexHashTable>: new(other: TNode<NameToIndexHashTable>) -> Self = Self::from_t_node_name_to_index_hash_table);
 
 impl<T: Copy> api::New<TNode<NumberDictionary>, NumberDictionary> for TNode<T> {
     #[inline(always)]
@@ -1288,7 +1578,7 @@ impl<T: Copy> api::New<TNode<BytecodeArray>, BytecodeArray> for TNode<T> {
     unsafe fn new(other: TNode<BytecodeArray>) -> Self { TNode::<T>::from_t_node_bytecode_array(other) }
 }
 
-impl<T: Copy> code_stub_assembler::New<ClosureFeedbackCellArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<ClosureFeedbackCellArray>, ClosureFeedbackCellArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ClosureFeedbackCellArray>) -> Self {
         TNode::<T>::from_t_node_closure_feedback_cell_array(other)
@@ -1405,7 +1695,7 @@ impl<T: Copy> api::New<TNode<ScopeInfo>, ScopeInfo> for TNode<T> {
     unsafe fn new(other: TNode<ScopeInfo>) -> Self { TNode::<T>::from_t_node_scope_info(other) }
 }
 
-impl<T: Copy> code_stub_assembler::New<ScriptContextTable> for TNode<T> {
+impl<T: Copy> api::New<TNode<ScriptContextTable>, ScriptContextTable> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ScriptContextTable>) -> Self { TNode::<T>::from_t_node_script_context_table(other) }
 }
@@ -1433,7 +1723,7 @@ impl<T: Copy> api::New<TNode<Union<FeedbackVector, Undefined>>, Union<FeedbackVe
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<HeapObject> as api::New<TNodeFixedArray, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>: new(other: TNodeFixedArray) -> Self = TNode::<HeapObject>::from_t_node_fixed_array_union_heap_object);
+rt::forward!(TNode<HeapObject> as api::New<TNodeFixedArray, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>: new(other: TNodeFixedArray) -> Self = Self::from_t_node_fixed_array_union_heap_object);
 
 impl<T: Copy> api::New<TNode<JSAnyNotSmi>, JSAnyNotSmi> for TNode<T> {
     #[inline(always)]
@@ -1473,7 +1763,7 @@ impl<T: Copy> api::New<TNode<ReadOnly<InternalizedString>>, ReadOnly<Internalize
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription>: new(other: TNode<ArrayBoilerplateDescription>) -> Self = TNode::<Object>::from_t_node_array_boilerplate_description);
+rt::forward!(TNode<Object> as api::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription>: new(other: TNode<ArrayBoilerplateDescription>) -> Self = Self::from_t_node_array_boilerplate_description);
 
 impl<T: Copy> api::New<TNode<Boolean>, Boolean> for TNode<T> {
     #[inline(always)]
@@ -1491,11 +1781,11 @@ impl<T: Copy> api::New<TNode<InternalizedString>, InternalizedString> for TNode<
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<JSListFormat>, JSListFormat>: new(other: TNode<JSListFormat>) -> Self = TNode::<Object>::from_t_node_js_list_format);
+rt::forward!(TNode<Object> as api::New<TNode<JSListFormat>, JSListFormat>: new(other: TNode<JSListFormat>) -> Self = Self::from_t_node_js_list_format);
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<JSModuleNamespace>, JSModuleNamespace>: new(other: TNode<JSModuleNamespace>) -> Self = TNode::<Object>::from_t_node_js_module_namespace);
+rt::forward!(TNode<Object> as api::New<TNode<JSModuleNamespace>, JSModuleNamespace>: new(other: TNode<JSModuleNamespace>) -> Self = Self::from_t_node_js_module_namespace);
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription>: new(other: TNode<ObjectBoilerplateDescription>) -> Self = TNode::<Object>::from_t_node_object_boilerplate_description);
+rt::forward!(TNode<Object> as api::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription>: new(other: TNode<ObjectBoilerplateDescription>) -> Self = Self::from_t_node_object_boilerplate_description);
 
 impl<T: Copy> api::New<TNode<ReadOnly<ContextCell>>, ReadOnly<ContextCell>> for TNode<T> {
     #[inline(always)]
@@ -1545,17 +1835,15 @@ impl<T: Copy> v8_maybe::New for TNode<T> {
 #[derive(Clone, Copy)]
 pub struct SloppyTNode<T> {
     pub base: TNode<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> SloppyTNode<T> {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
-        Self { base: TNode::<T>::with_node(node), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(node: *mut Node) -> Self { Self { base: TNode::with_node(node), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node(other: TNode<T>) -> Self { Self { base: other, _of: std::marker::PhantomData } }
+    pub unsafe fn from_t_node(other: TNode<T>) -> Self { Self { base: other, _of: PhantomData } }
 }
 
 impl SloppyTNode<Word32T> {
@@ -1564,7 +1852,7 @@ impl SloppyTNode<Word32T> {
     where
         TNode<Word32T>: New<U>,
     {
-        Self { base: <TNode<Word32T> as New<U>>::new(other), _of: std::marker::PhantomData }
+        Self { base: <TNode<Word32T> as New<U>>::new(other), _of: PhantomData }
     }
 }
 

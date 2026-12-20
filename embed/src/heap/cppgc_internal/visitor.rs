@@ -153,7 +153,7 @@ unsafe extern "C" fn visitor_base_vtable_visit_multiple_compressed_member(
 
 pub static VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<VisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VisitorBaseVtable {
         destroy: visitor_base_vtable_destroy,
         delete: visitor_base_vtable_delete,
@@ -219,7 +219,7 @@ unsafe extern "C" fn root_visitor_base_vtable_visit_weak_root(
 
 pub static ROOT_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<RootVisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootVisitorBaseVtable {
         destroy: root_visitor_base_vtable_destroy,
         delete: root_visitor_base_vtable_delete,

@@ -15,30 +15,6 @@ pub struct FastApiData {
     pub signature: AtomicPtr<*const MachineSignature, __cxx_atomic_base_impl<*const MachineSignature>>,
 }
 
-impl FastApiData {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            target: atomic::<usize, AtomicBaseTrue<usize>>::new(),
-            signature: AtomicPtr::<*const MachineSignature, __cxx_atomic_base_impl<*const MachineSignature>>::new(),
-        }
-    }
-}
-
-impl NativeModule {
-    /// Stores the signature of the C++ call target of an imported web API
-    /// function. The signature got copied from the `FunctionTemplateInfo` object
-    /// of the web API function into the `signature_storage` of the `WasmModule` so
-    /// that it stays alive as long as the `WasmModule` exists.
-    #[inline]
-    pub unsafe fn set_fast_api_signature(this: *mut Self, func_index: i32, sig: *const MachineSignature) {
-        AtomicPtr::<*const MachineSignature, __cxx_atomic_base_impl<*const MachineSignature>>::assign(
-            &raw mut (*(*this).fast_api_data.index(func_index as isize)).signature,
-            sig,
-        );
-    }
-}
-
 impl NativeModule {
     pub unsafe fn try_load_source_map(this: *mut Self, isolate: *mut Isolate) {
         let load_wasm_source_map = Isolate::wasm_load_source_map_callback(isolate);
@@ -48,10 +24,8 @@ impl NativeModule {
         if !Self::get_wasm_source_map(this).is_null() {
             return;
         }
-        let symbol = array::<WasmDebugSymbols, 3>::index(
-            &raw const (*(*this).module.arrow()).debug_symbols,
-            WasmDebugSymbolsType::SourceMap as usize,
-        );
+        let symbol =
+            array::index(&raw const (*(*this).module.arrow()).debug_symbols, WasmDebugSymbolsType::SourceMap as usize);
         if !matches!((*symbol).type_, WasmDebugSymbolsType::SourceMap) {
             return;
         }
@@ -63,12 +37,14 @@ impl NativeModule {
         rt::scoped!(
             string,
             external_url_string =
-                string::with_s_and_n(external_url.data(), external_url.size(), rt::zeroed!(allocator<i8>))
+                string::with_value_and_n(external_url.data(), external_url.size(), rt::zeroed!(allocator<i8>))
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let v8_isolate = isolate as *mut v8_isolate::Isolate;
-        let source_map_str: Local<String> =
-            rt::same_bytes(rt::known(load_wasm_source_map)(v8_isolate, string::c_str(&raw const external_url_string)));
+        let source_map_str: Local<String> = rt::same_bytes(rt::known(load_wasm_source_map)(
+            v8_isolate,
+            string::c_str_i8(&raw const external_url_string),
+        ));
         if source_map_str.base.base.is_empty() {
             return;
         }
@@ -79,20 +55,18 @@ impl NativeModule {
 impl WasmCodeManager {
     pub unsafe fn construct(this: *mut Self) {
         (*this).max_committed_code_space =
-            V8_FLAGS.wasm_max_committed_code_mb.to_u32().wrapping_mul(MB as u32) as usize;
-        (*this).total_committed_code_space = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).critical_committed_code_space =
-            atomic::<usize, AtomicBaseTrue<usize>>::from_d((*this).max_committed_code_space / 2);
+            V8_FLAGS.wasm_max_committed_code_mb.to_value().wrapping_mul(MB as u32) as usize;
+        (*this).total_committed_code_space = atomic::from_value(0);
+        (*this).critical_committed_code_space = atomic::from_value((*this).max_committed_code_space / 2);
         Mutex::construct(&raw mut (*this).native_modules_mutex);
         MapUsizePairUsize::construct(&raw mut (*this).lookup_map);
         let object = get_platform_page_allocator();
-        (*this).next_code_space_hint =
-            atomic::<usize, AtomicBaseTrue<usize>>::from_d(
-                ((**(object as *const *const PageAllocatorVtable)).get_random_mmap_addr)(object) as usize
-            );
+        (*this).next_code_space_hint = atomic::from_value(
+            ((**(object as *const *const PageAllocatorVtable)).get_random_mmap_addr)(object) as usize
+        );
         // Check that --wasm-max-code-space-size-mb is not set bigger than the default
         // value. Otherwise we run into DCHECKs or other crashes later.
-        if !(DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB >= V8_FLAGS.wasm_max_code_space_size_mb.to_u32()) {
+        if !(DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB >= V8_FLAGS.wasm_max_code_space_size_mb.to_value()) {
             fatal_no_security_impact(
                 c"kDefaultMaxWasmCodeSpaceSizeMb >= v8_flags.wasm_max_code_space_size_mb".as_ptr(),
                 rt::va!(),
@@ -103,16 +77,16 @@ impl WasmCodeManager {
     pub unsafe fn commit(this: *mut Self, region: AddressRegion) {
         // Reserve the size. Use CAS loop to avoid overflow on
         // {total_committed_code_space}.
-        let mut old_value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        let mut old_value = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).total_committed_code_space.base.base,
             MEMORY_ORDER_SEQ_CST,
         );
         loop {
             if region.size() > (*this).max_committed_code_space.wrapping_sub(old_value) {
-                let oom_detail = FormattedString::<TupleI8ArrayI8Usize_4>::shl::<usize>(
-                    &FormattedString::<TupleI8ArrayUsize_22>::shl::<21>(
-                        &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 18]>>>::shl::<usize>(
-                            &FormattedString::<tuple_0>::shl_i8::<18>(
+                let oom_detail = FormattedString::<TupleI8ArrayI8Usize_4>::shl(
+                    &FormattedString::<TupleI8ArrayUsize_22>::shl(
+                        &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 18]>>>::shl(
+                            &FormattedString::shl_i8(
                                 &FormattedString::<tuple_0>::new(),
                                 rt::literal(b"trying to commit \0"),
                             ),
@@ -123,19 +97,19 @@ impl WasmCodeManager {
                     old_value,
                 );
                 V8::fatal_process_out_of_memory(
-                    std::ptr::null_mut::<Isolate>(),
+                    ptr::null_mut(),
                     c"Exceeding maximum wasm committed code space".as_ptr(),
                     &OOMDetails {
                         is_heap_oom: false,
-                        detail: array::<i8, 78>::data_mut(&mut FormattedString::<
-                            TupleI8ArrayUsizeFormattedStringPartI8Array_2,
-                        >::print_to_array(
-                            &raw const oom_detail
-                        )),
+                        detail: array::data_mut(
+                            &mut FormattedString::<TupleI8ArrayUsizeFormattedStringPartI8Array_2>::print_to_array(
+                                &raw const oom_detail,
+                            ),
+                        ),
                     },
                 );
             }
-            if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::compare_exchange_weak(
+            if __atomic_base::compare_exchange_weak(
                 &raw mut (*this).total_committed_code_space.base.base,
                 &raw mut old_value,
                 old_value.wrapping_add(region.size()),
@@ -144,8 +118,8 @@ impl WasmCodeManager {
                 break;
             }
         }
-        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_bool() {
-            print_f(c"Setting rwx permissions for 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
+        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
+            printf(c"Setting rwx permissions for 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
         }
         let object = get_page_allocator();
         let success: bool = ((**(object as *const *const PageAllocatorVtable)).recommit_pages)(
@@ -155,19 +129,16 @@ impl WasmCodeManager {
             PageAllocatorPermission::ReadWriteExecute as u32,
         );
         if !success {
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl::<usize>(
-                &FormattedString::<tuple_0>::shl_i8::<14>(
-                    &FormattedString::<tuple_0>::new(),
-                    rt::literal(b"region size: \0"),
-                ),
+            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
+                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
                 region.size(),
             );
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"Commit wasm code space".as_ptr(),
                 &OOMDetails {
                     is_heap_oom: false,
-                    detail: array::<i8, 34>::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
+                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
                         &raw const oom_detail,
                     )),
                 },
@@ -177,13 +148,13 @@ impl WasmCodeManager {
 
     pub unsafe fn decommit(this: *mut Self, region: AddressRegion) {
         let allocator = get_page_allocator();
-        AtomicBaseTrue::<usize>::fetch_sub(
+        AtomicBaseTrue::fetch_sub(
             &raw mut (*this).total_committed_code_space.base,
             region.size(),
             MEMORY_ORDER_SEQ_CST,
         );
-        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_bool() {
-            print_f(c"Decommitting system pages 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
+        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
+            printf(c"Decommitting system pages 0x%lx:0x%lx\n".as_ptr(), rt::va!(region.begin(), region.end()));
         }
         if !((**(allocator as *const *const PageAllocatorVtable)).decommit_pages)(
             allocator,
@@ -191,19 +162,16 @@ impl WasmCodeManager {
             region.size(),
         ) {
             // Decommit can fail in near-OOM situations.
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl::<usize>(
-                &FormattedString::<tuple_0>::shl_i8::<14>(
-                    &FormattedString::<tuple_0>::new(),
-                    rt::literal(b"region size: \0"),
-                ),
+            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
+                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
                 region.size(),
             );
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"Decommit Wasm code space".as_ptr(),
                 &OOMDetails {
                     is_heap_oom: false,
-                    detail: array::<i8, 34>::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
+                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
                         &raw const oom_detail,
                     )),
                 },
@@ -216,8 +184,7 @@ impl WasmCodeManager {
         let allocate_page_size: usize =
             ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator);
         size = round_up_usize(size, allocate_page_size as isize);
-        let hint =
-            AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).next_code_space_hint.base, size, MEMORY_ORDER_RELAXED);
+        let hint = AtomicBaseTrue::fetch_add(&raw mut (*this).next_code_space_hint.base, size, MEMORY_ORDER_RELAXED);
         // When we start exposing Wasm in jitless mode, then the jitless flag
         // will have to determine whether we set MapAsJittable or not.
         rt::object!(
@@ -233,7 +200,7 @@ impl WasmCodeManager {
             // Try resetting {next_code_space_hint}, which might fail if another thread
             // bumped it in the meantime.
             let mut bumped_hint = hint.wrapping_add(size);
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::compare_exchange_weak(
+            __atomic_base::compare_exchange_weak(
                 &raw mut (*this).next_code_space_hint.base.base,
                 &raw mut bumped_hint,
                 hint,
@@ -242,8 +209,8 @@ impl WasmCodeManager {
             VirtualMemory::construct(ret);
             return;
         }
-        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_NATIVE_HEAP.to_value() {
+            printf(
                 c"VMem alloc: 0x%lx:0x%lx (%zu)\n".as_ptr(),
                 rt::va!(VirtualMemory::address(mem), VirtualMemory::end(mem), VirtualMemory::size(mem)),
             );
@@ -252,7 +219,7 @@ impl WasmCodeManager {
             // If the hint was ignored, just store the end of the new vmem area
             // unconditionally, potentially racing with other concurrent allocations (it
             // does not really matter which end pointer we keep in that case).
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            __atomic_base::store(
                 &raw mut (*this).next_code_space_hint.base.base,
                 VirtualMemory::end(mem),
                 MEMORY_ORDER_RELAXED,
@@ -282,19 +249,16 @@ impl WasmCodeManager {
             )
         };
         if !success {
-            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl::<usize>(
-                &FormattedString::<tuple_0>::shl_i8::<14>(
-                    &FormattedString::<tuple_0>::new(),
-                    rt::literal(b"region size: \0"),
-                ),
+            let oom_detail = FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 14]>>>::shl(
+                &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"region size: \0")),
                 VirtualMemory::size(mem),
             );
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"Make wasm code space executable".as_ptr(),
                 &OOMDetails {
                     is_heap_oom: false,
-                    detail: array::<i8, 34>::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
+                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayUsize_21>::print_to_array(
                         &raw const oom_detail,
                     )),
                 },
@@ -307,22 +271,5 @@ impl WasmCodeManager {
         );
         ThreadIsolation::register_jit_page(VirtualMemory::address(mem), VirtualMemory::size(mem));
         VirtualMemory::construct_move(ret, mem);
-    }
-}
-
-impl NativeModule {
-    /// Get or create the debug info for this NativeModule.
-    pub unsafe fn get_debug_info(this: *mut Self) -> *mut DebugInfo {
-        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-        if !(*this).debug_info.to_bool() {
-            unique_ptr::<DebugInfo, default_delete<DebugInfo>>::assign_move_unique_ptr(
-                &raw mut (*this).debug_info,
-                &mut rt::scoped(
-                    make_unique_4::<*mut Self, unique_ptr<DebugInfo, default_delete<DebugInfo>>, DebugInfo>(this),
-                )
-                .0,
-            );
-        }
-        (*this).debug_info.get()
     }
 }

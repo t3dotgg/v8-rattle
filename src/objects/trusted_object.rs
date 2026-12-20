@@ -4,8 +4,9 @@
 //
 // From src/objects/trusted-object-inl.h, src/objects/trusted-object.h
 
+use std::ptr;
 use crate::include::v8_internal::CppHeapPointerTagRange;
-use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic, memory_order_};
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, atomic, memory_order_};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::ptr_compr::TrustedSpaceCompressionScheme;
 use crate::src::execution::isolate::Isolate;
@@ -61,7 +62,7 @@ impl TrustedObject {
     /// not on other HeapObjects.
     #[inline]
     pub unsafe fn read_protected_pointer_field<T: Copy>(this: *const Self, offset: i32) -> Tagged<T> {
-        TaggedField::<T, 0, TrustedSpaceCompressionScheme>::load_2::<Tagged<T>>(
+        TaggedField::<T, 0, TrustedSpaceCompressionScheme>::load_2(
             TaggedHeapObject::from_heap_object(this as *const HeapObject),
             offset,
         )
@@ -69,7 +70,7 @@ impl TrustedObject {
 
     #[inline]
     pub unsafe fn write_protected_pointer_field(this: *mut Self, offset: i32, value: Tagged<Self>) {
-        TaggedField::<Self, 0, TrustedSpaceCompressionScheme>::store_i32::<Tagged<Self>>(
+        TaggedField::<Self, 0, TrustedSpaceCompressionScheme>::store_i32(
             TaggedHeapObject::from_heap_object(this as *const HeapObject),
             offset,
             value,
@@ -88,7 +89,7 @@ impl TrustedObject {
 
     #[inline]
     pub unsafe fn clear_protected_pointer_field(this: *mut Self, offset: i32) {
-        TaggedField::<Object, 0, TrustedSpaceCompressionScheme>::store_i32::<TaggedObject>(
+        TaggedField::<Object, 0, TrustedSpaceCompressionScheme>::store_i32(
             TaggedHeapObject::from_heap_object(this as *const HeapObject),
             offset,
             TaggedObject::from_tagged_impl(Smi::zero().base),
@@ -110,7 +111,7 @@ impl ExposedTrustedObject {
     #[inline]
     pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
         TrustedObject::construct(this as *mut TrustedObject, map);
-        (*this).self_trusted_pointer = atomic::<u32, AtomicBaseTrue<u32>>::new();
+        (*this).self_trusted_pointer = atomic::new();
     }
 
     /// Initializes this object by allocating its pointer table entry. This
@@ -123,7 +124,7 @@ impl ExposedTrustedObject {
         Self::init_self_trusted_pointer_field(
             this,
             &raw mut (*this).self_trusted_pointer,
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
             Isolate::trusted_pointer_publishing_scope(isolate),
         );
     }
@@ -139,8 +140,8 @@ impl ExposedTrustedObject {
         Self::init_self_trusted_pointer_field(
             this,
             &raw mut (*this).self_trusted_pointer,
-            IsolateForSandbox::new::<LocalIsolate>(isolate),
-            std::ptr::null_mut::<TrustedPointerPublishingScope>(),
+            IsolateForSandbox::new(isolate),
+            ptr::null_mut(),
         );
     }
 }
@@ -158,7 +159,7 @@ impl ExposedTrustedObject {
     pub unsafe fn init_dont_publish(this: *mut Self, isolate: *mut Isolate) {
         init_self_trusted_pointer_field(
             &raw mut (*this).self_trusted_pointer as usize,
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base),
             UNPUBLISHED_TRUSTED_POINTER_TAG,
             Isolate::trusted_pointer_publishing_scope(isolate),
@@ -173,10 +174,10 @@ impl ExposedTrustedObject {
     pub unsafe fn init_dont_publish_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) {
         init_self_trusted_pointer_field(
             &raw mut (*this).self_trusted_pointer as usize,
-            IsolateForSandbox::new::<LocalIsolate>(isolate),
+            IsolateForSandbox::new(isolate),
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base),
             UNPUBLISHED_TRUSTED_POINTER_TAG,
-            std::ptr::null_mut::<TrustedPointerPublishingScope>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -191,19 +192,18 @@ impl ExposedTrustedObject {
     /// invalid type tag) until this method is called.
     #[inline]
     pub unsafe fn publish(this: *mut Self, isolate: *mut Isolate) {
-        Self::publish_isolate_for_sandbox(this, IsolateForSandbox::new::<Isolate>(isolate));
+        Self::publish_isolate_for_sandbox(this, IsolateForSandbox::new(isolate));
     }
 
     #[inline]
     pub unsafe fn publish_isolate_for_sandbox(this: *mut Self, mut isolate: IsolateForSandbox) {
+        rt::dcheck!(!Self::is_published(this, isolate));
         // Currently only non-shared objects can be unpublished. We could change that
         // in the future, which would probably require a new shared+unpublished tag.
+        rt::dcheck!(!HeapLayout::in_any_shared_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base)));
         let instance_type = Map::instance_type(HeapObject::map(&raw const (*this).base.base).arrow());
         let tag = trusted_pointer_tag_from_instance_type(instance_type, SharedFlag::new(false));
-        let handle = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).self_trusted_pointer.base.base,
-            memory_order_::ACQUIRE,
-        );
+        let handle = __atomic_base::load(&raw const (*this).self_trusted_pointer.base.base, memory_order_::ACQUIRE);
         let table =
             IsolateForSandbox::get_trusted_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
         TrustedPointerTable::publish(table, handle, tag);
@@ -215,14 +215,13 @@ impl ExposedTrustedObject {
     /// backing store of a growable table.
     #[inline]
     pub unsafe fn unpublish(this: *mut Self, mut isolate: IsolateForSandbox) {
+        rt::dcheck!(Self::is_published(this, isolate));
         // Currently only non-shared objects can be unpublished. We could change that
         // in the future, which would probably require a new shared+unpublished tag.
+        rt::dcheck!(!HeapLayout::in_any_shared_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base)));
         let instance_type = Map::instance_type(HeapObject::map(&raw const (*this).base.base).arrow());
         let tag = trusted_pointer_tag_from_instance_type(instance_type, SharedFlag::new(false));
-        let handle = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).self_trusted_pointer.base.base,
-            memory_order_::ACQUIRE,
-        );
+        let handle = __atomic_base::load(&raw const (*this).self_trusted_pointer.base.base, memory_order_::ACQUIRE);
         let table =
             IsolateForSandbox::get_trusted_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
         TrustedPointerTable::unpublish(table, handle);
@@ -248,10 +247,7 @@ impl ExposedTrustedObject {
     /// which this object can be referenced from inside the sandbox.
     #[inline]
     pub unsafe fn self_trusted_pointer_handle(this: *const Self) -> u32 {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).self_trusted_pointer.base.base,
-            memory_order_::RELAXED,
-        )
+        __atomic_base::load(&raw const (*this).self_trusted_pointer.base.base, memory_order_::RELAXED)
     }
 
     #[inline]

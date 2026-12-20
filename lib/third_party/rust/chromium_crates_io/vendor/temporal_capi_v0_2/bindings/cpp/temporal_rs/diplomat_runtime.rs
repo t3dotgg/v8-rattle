@@ -1,6 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/diplomat_runtime.hpp
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::marker::PhantomData;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::{NewWithArg, NewWithIsolate, OperatorDelete, default_delete, unique_ptr};
 use crate::lib::optional::{
     NULLOPT, __optional_destruct_base, __optional_move_base, make_optional, make_optional_2, make_optional_3, optional,
@@ -25,9 +26,9 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::utility::in_place_index_t;
 use crate::lib::variant::{
     CopyAssignmentBool, CopyAssignmentF64, CopyAssignmentI8I8, CopyAssignmentIsize, CopyAssignmentTimeZone,
-    GetAltDuration, UnionAvailable_3, UnionAvailable_4, UnionBool, UnionI8Ok, UnionOk, UnionTimeZone,
-    UnionTriviallyAvailable, UnionTriviallyAvailable_2, ValuelessByException, VariantBool, VariantF64, VariantI8I8,
-    VariantIsize, VariantOk, VariantProvider, VariantTimeZone, __impl, __traits_2, __variant, get_ok_2,
+    GetAltDuration, UnionAvailable_2, UnionAvailable_3, UnionBool, UnionI8Ok, UnionOk, UnionTimeZone,
+    UnionTriviallyAvailable_2, UnionTriviallyAvailable_3, ValuelessByException, VariantBool, VariantF64, VariantI8I8,
+    VariantIsize, VariantOk, VariantProvider, VariantTimeZone, __impl, __traits, __variant, get_ok_2,
     holds_alternative, monostate, variant_2,
 };
 use crate::src::objects::js_temporal_objects;
@@ -157,9 +158,9 @@ impl<T: Copy> Ok<T> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        <T as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
+        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).inner);
     }
 
     /// Move constructor always allowed
@@ -194,12 +195,12 @@ impl<T: Copy> Ok<unique_ptr<T, default_delete<T>>> {
     }
 }
 
-impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for Ok<unique_ptr<T, default_delete<T>>>
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for Ok<unique_ptr<T, default_delete<T>>>
 where
     T: OperatorDelete,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Ok::<unique_ptr<T, default_delete<T>>>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { Ok::<unique_ptr<T, default_delete<T>>>::destroy(this) }
 }
 
 impl Ok<TimeZone> {
@@ -209,96 +210,74 @@ impl Ok<TimeZone> {
 
 impl rt::Destroy for Ok<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<string>) { Ok::<string>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Ok<string>) { Ok::destroy_2(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<Duration, default_delete<Duration>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<Duration, default_delete<Duration>>>) {
-        Ok::<unique_ptr<Duration, default_delete<Duration>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<Duration, default_delete<Duration>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<Instant, default_delete<Instant>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<Instant, default_delete<Instant>>>) {
-        Ok::<unique_ptr<Instant, default_delete<Instant>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<Instant, default_delete<Instant>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>>) {
-        Ok::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<ParsedDate, default_delete<ParsedDate>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>) {
-        Ok::<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Ok<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>) {
-        Ok::<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>::destroy(this)
+        Ok::destroy(this)
     }
 }
 
 impl rt::Destroy for Ok<unique_ptr<PlainDate, default_delete<PlainDate>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainDate, default_delete<PlainDate>>>) {
-        Ok::<unique_ptr<PlainDate, default_delete<PlainDate>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainDate, default_delete<PlainDate>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>) {
-        Ok::<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>) {
-        Ok::<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<PlainTime, default_delete<PlainTime>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainTime, default_delete<PlainTime>>>) {
-        Ok::<unique_ptr<PlainTime, default_delete<PlainTime>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainTime, default_delete<PlainTime>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>) {
-        Ok::<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<Provider, default_delete<Provider>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<Provider, default_delete<Provider>>>) {
-        Ok::<unique_ptr<Provider, default_delete<Provider>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<Provider, default_delete<Provider>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>) {
-        Ok::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut Ok<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>) { Ok::destroy(this) }
 }
 
 impl rt::Destroy for Ok<OwnedRelativeTo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Ok<OwnedRelativeTo>) { Ok::<OwnedRelativeTo>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Ok<OwnedRelativeTo>) { Ok::destroy_2(this) }
 }
 
 impl<T: Copy> NewWithZone<*mut Ok<T>, (), false, (), (), false> for Ok<T>
@@ -323,9 +302,9 @@ impl Err<TemporalError> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct result<T, E, U = VariantOk<Ok<T>, Err<E>, UnionAvailable_3<4, 0, Ok<T>, UnionAvailable_4<1, Err<E>, 2>>>> {
+pub struct result<T, E, U = VariantOk<Ok<T>, Err<E>, UnionAvailable_2<4, 0, Ok<T>, UnionAvailable_3<1, Err<E>, 2>>>> {
     pub val: U,
-    pub _of: std::marker::PhantomData<(T, E)>,
+    pub _of: PhantomData<(T, E)>,
 }
 
 pub type ResultDuration = result<unique_ptr<Duration, default_delete<Duration>>, TemporalError>;
@@ -353,16 +332,13 @@ pub type ResultProvider = result<unique_ptr<Provider, default_delete<Provider>>,
 
 pub type ResultZonedDateTime = result<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, TemporalError>;
 
-impl<T: Copy, U: Copy> result<T, TemporalError, variant_2<__traits_2<Ok<T>, Err<TemporalError>>, U>> {
+impl<T: Copy, U: Copy> result<T, TemporalError, variant_2<__traits<Ok<T>, Err<TemporalError>>, U>> {
     #[inline]
     pub unsafe fn from_ok_move(v: Ok<T>) -> Self
     where
         U: NewWithIsolate<in_place_index_t<0>, Ok<T>, Ok<T>>,
     {
-        Self {
-            val: variant_2::<__traits_2<Ok<T>, Err<TemporalError>>, U>::from_0::<Ok<T>, Ok<T>>(v),
-            _of: std::marker::PhantomData,
-        }
+        Self { val: variant_2::<__traits<Ok<T>, Err<TemporalError>>, U>::from_0::<Ok<T>, Ok<T>>(v), _of: PhantomData }
     }
 }
 
@@ -372,15 +348,15 @@ impl<T: Copy, E: Copy, U: Copy> result<T, E, U> {
     where
         U: NewWithArg<*mut Ok<T>, Ok<T>, Ok<T>, 0>,
     {
-        Self { val: <U as NewWithArg<*mut Ok<T>, Ok<T>, Ok<T>, 0>>::new(v), _of: std::marker::PhantomData }
+        Self { val: <U as NewWithArg<*mut Ok<T>, Ok<T>, Ok<T>, 0>>::new(v), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
     {
-        <U as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).val);
+        <U as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).val);
     }
 
     #[inline]
@@ -388,7 +364,7 @@ impl<T: Copy, E: Copy, U: Copy> result<T, E, U> {
     where
         U: Index,
     {
-        holds_alternative::<*const U, 0>(&raw const (*this).val)
+        holds_alternative::<_, 0>(&raw const (*this).val)
     }
 
     #[inline]
@@ -401,17 +377,17 @@ impl<T: Copy, E: Copy, U: Copy> result<T, E, U> {
         __variant: GetAltDuration<U, 0, Ok<T>, U, V, W, W, ()>,
     {
         if !Self::is_ok(this) {
-            *ret = optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        make_optional_3::<T>(ret, &raw mut (*get_ok_2::<U, Ok<T>, 0, V, W, W, ()>(&raw mut (*this).val)).inner);
+        make_optional_3(ret, &raw mut (*get_ok_2::<Ok<T>, _, 0, V, W, W, ()>(&raw mut (*this).val)).inner);
     }
 }
 
 impl result<TimeZone, TemporalError, VariantTimeZone> {
     #[inline]
     pub unsafe fn from_time_zone(v: *mut Ok<TimeZone>) -> Self {
-        Self { val: VariantTimeZone::from_move(v), _of: std::marker::PhantomData }
+        Self { val: VariantTimeZone::from_move(v), _of: PhantomData }
     }
 
     #[inline]
@@ -419,16 +395,10 @@ impl result<TimeZone, TemporalError, VariantTimeZone> {
         if !Self::is_ok(this) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        make_optional_2::<TimeZone>(
-            &raw mut (*get_ok_2::<
-                VariantTimeZone,
-                Ok<TimeZone>,
-                0,
-                __impl<CopyAssignmentTimeZone>,
-                UnionTimeZone,
-                (),
-                (),
-            >(&raw mut (*this).val))
+        make_optional_2(
+            &raw mut (*get_ok_2::<Ok<TimeZone>, _, 0, __impl<CopyAssignmentTimeZone>, UnionTimeZone, (), _>(
+                &raw mut (*this).val,
+            ))
             .inner,
         )
     }
@@ -439,20 +409,14 @@ impl<T: Copy>
         T,
         TemporalError,
         variant_2<
-            __traits_2<Ok<T>, Err<TemporalError>>,
-            UnionTriviallyAvailable<UnionTriviallyAvailable_2<1, Err<TemporalError>, 2>, 0, Ok<T>>,
+            __traits<Ok<T>, Err<TemporalError>>,
+            UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, Err<TemporalError>, 2>, 0, Ok<T>>,
         >,
     >
 {
     #[inline]
     pub unsafe fn from_err_2(v: *mut Err<TemporalError>) -> Self {
-        Self {
-            val: variant_2::<
-                __traits_2<Ok<T>, Err<TemporalError>>,
-                UnionTriviallyAvailable<UnionTriviallyAvailable_2<1, Err<TemporalError>, 2>, 0, Ok<T>>,
-            >::from_temporal_error(v),
-            _of: std::marker::PhantomData,
-        }
+        Self { val: variant_2::from_temporal_error(v), _of: PhantomData }
     }
 }
 
@@ -464,7 +428,7 @@ impl<T: Copy, U: Copy> result<T, TemporalError, U> {
     {
         Self {
             val: <U as New<*mut Err<TemporalError>, Err<TemporalError>, Err<TemporalError>>>::new(v),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -473,7 +437,7 @@ impl<T: Copy, U: Copy> result<T, TemporalError, U> {
     where
         U: Index,
     {
-        holds_alternative::<*const U, 1>(&raw const (*this).val)
+        holds_alternative::<_, 1>(&raw const (*this).val)
     }
 
     #[inline]
@@ -485,17 +449,13 @@ impl<T: Copy, U: Copy> result<T, TemporalError, U> {
         if !Self::is_err(this) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        make_optional_2::<TemporalError>(
-            &raw mut (*get_ok_2::<U, Err<TemporalError>, 1, V, W, X, Y>(&raw mut (*this).val)).inner,
-        )
+        make_optional_2(&raw mut (*get_ok_2::<Err<TemporalError>, _, 1, V, W, X, Y>(&raw mut (*this).val)).inner)
     }
 }
 
 impl ResultProvider {
     #[inline]
-    pub unsafe fn from_err(v: Err<monostate>) -> Self {
-        Self { val: VariantProvider::new::<Err<monostate>>(v), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn from_err(v: Err<monostate>) -> Self { Self { val: VariantProvider::new(v), _of: PhantomData } }
 }
 
 impl result<bool, TemporalError, VariantBool> {
@@ -504,11 +464,8 @@ impl result<bool, TemporalError, VariantBool> {
         if !Self::is_ok(this) {
             return optional::<bool>::from_nullopt_t_bool(NULLOPT);
         }
-        make_optional::<bool>(
-            (*get_ok_2::<VariantBool, Ok<bool>, 0, __impl<CopyAssignmentBool>, UnionBool, (), ()>(
-                &raw mut (*this).val,
-            ))
-            .inner,
+        make_optional(
+            (*get_ok_2::<Ok<bool>, _, 0, __impl<CopyAssignmentBool>, UnionBool, (), _>(&raw mut (*this).val)).inner,
         )
     }
 }
@@ -519,11 +476,9 @@ impl result<f64, TemporalError, VariantF64> {
         if !Self::is_ok(this) {
             return optional::<f64>::from_nullopt_t_f64(NULLOPT);
         }
-        make_optional::<f64>(
-            (*get_ok_2::<VariantF64, Ok<f64>, 0, __impl<CopyAssignmentF64>, UnionOk<Ok<f64>>, (), ()>(
-                &raw mut (*this).val,
-            ))
-            .inner,
+        make_optional(
+            (*get_ok_2::<Ok<f64>, _, 0, __impl<CopyAssignmentF64>, UnionOk<Ok<f64>>, (), _>(&raw mut (*this).val))
+                .inner,
         )
     }
 }
@@ -534,8 +489,8 @@ impl result<isize, TemporalError, VariantIsize> {
         if !Self::is_ok(this) {
             return optional::<isize>::from_nullopt_t_isize(NULLOPT);
         }
-        make_optional::<isize>(
-            (*get_ok_2::<VariantIsize, Ok<isize>, 0, __impl<CopyAssignmentIsize>, UnionOk<Ok<isize>>, (), ()>(
+        make_optional(
+            (*get_ok_2::<Ok<isize>, _, 0, __impl<CopyAssignmentIsize>, UnionOk<Ok<isize>>, (), _>(
                 &raw mut (*this).val,
             ))
             .inner,
@@ -549,16 +504,15 @@ impl result<i8, TemporalError, VariantI8I8> {
         if !Self::is_ok(this) {
             return optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        make_optional::<i8>(
-            (*get_ok_2::<VariantI8I8, Ok<i8>, 0, __impl<CopyAssignmentI8I8>, UnionI8Ok, (), ()>(&raw mut (*this).val))
-                .inner,
+        make_optional(
+            (*get_ok_2::<Ok<i8>, _, 0, __impl<CopyAssignmentI8I8>, UnionI8Ok, (), _>(&raw mut (*this).val)).inner,
         )
     }
 }
 
 impl<T: Copy, E: Copy, U: Copy> rt::Destroy for result<T, E, U>
 where
-    U: Destroy<(), (), (), 0, 0, 0>,
+    U: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut result<T, E, U>) { result::<T, E, U>::destroy(this) }
@@ -568,7 +522,7 @@ pub trait New<T, _Arg, _Tp>: Sized {
     unsafe fn new(__arg: T) -> Self;
 }
 
-rt::forward!(result<bool, TemporalError, VariantBool> as js_temporal_objects::Ok<bool>: ok(this: *mut Self) -> optional<bool> = result::<bool, TemporalError, VariantBool>::ok_bool);
-rt::forward!(result<f64, TemporalError, VariantF64> as js_temporal_objects::Ok<f64>: ok(this: *mut Self) -> optional<f64> = result::<f64, TemporalError, VariantF64>::ok_f64);
-rt::forward!(result<isize, TemporalError, VariantIsize> as js_temporal_objects::Ok<isize>: ok(this: *mut Self) -> optional<isize> = result::<isize, TemporalError, VariantIsize>::ok_isize);
-rt::forward!(result<i8, TemporalError, VariantI8I8> as js_temporal_objects::Ok<i8>: ok(this: *mut Self) -> optional<i8> = result::<i8, TemporalError, VariantI8I8>::ok_i8);
+rt::forward!(result<bool, TemporalError, VariantBool> as js_temporal_objects::Ok<bool>: ok(this: *mut Self) -> optional<bool> = Self::ok_bool);
+rt::forward!(result<f64, TemporalError, VariantF64> as js_temporal_objects::Ok<f64>: ok(this: *mut Self) -> optional<f64> = Self::ok_f64);
+rt::forward!(result<isize, TemporalError, VariantIsize> as js_temporal_objects::Ok<isize>: ok(this: *mut Self) -> optional<isize> = Self::ok_isize);
+rt::forward!(result<i8, TemporalError, VariantI8I8> as js_temporal_objects::Ok<i8>: ok(this: *mut Self) -> optional<i8> = Self::ok_i8);

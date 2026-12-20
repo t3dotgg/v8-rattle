@@ -4,13 +4,15 @@
 //
 // From src/compiler/verifier.cc, src/compiler/verifier.h
 
+use std::ptr;
+use crate::lib::functional::__hash_impl;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::queue::queue;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::base::logging::{
-    check, check_eq, check_ge, check_ge_2, check_gt, check_le_2, check_lt, check_ne_2, check_not_null, check_null,
+    check, check_eq, check_ge, check_ge_2, check_gt, check_le_2, check_lt, check_ne_3, check_not_null, check_null,
     cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_8, cmp_eq_impl_ptr_9, fatal, unreachable, v8_fatal,
 };
 use crate::src::common::globals::MAX_SAFE_INTEGER;
@@ -101,7 +103,7 @@ impl VerifierVisitor {
     #[inline]
     pub unsafe fn check_not_typed(this: *mut Self, node: *mut Node) {
         // Verification of simplified lowering sets types of many additional nodes.
-        if V8_FLAGS.verify_simplified_lowering.to_bool() {
+        if V8_FLAGS.verify_simplified_lowering.to_value() {
             return;
         }
         if NodeProperties::is_typed(node) {
@@ -122,7 +124,7 @@ impl VerifierVisitor {
             fatal!(
                 t,
                 c"%s".as_ptr(),
-                string::c_str({
+                string::c_str_i8({
                     ostringstream::str(t.p(), str_);
                     t.live()
                 })
@@ -159,7 +161,7 @@ impl VerifierVisitor {
             fatal!(
                 t,
                 c"%s".as_ptr(),
-                string::c_str({
+                string::c_str_i8({
                     ostringstream::str(t.p(), str_);
                     t.live()
                 })
@@ -218,7 +220,7 @@ impl VerifierVisitor {
             fatal!(
                 t,
                 c"%s".as_ptr(),
-                string::c_str({
+                string::c_str_i8({
                     ostringstream::str(t.p(), str_);
                     t.live()
                 })
@@ -261,7 +263,7 @@ impl VerifierVisitor {
             fatal!(
                 t,
                 c"%s".as_ptr(),
-                string::c_str({
+                string::c_str_i8({
                     ostringstream::str(t.p(), str_);
                     t.live()
                 })
@@ -285,7 +287,7 @@ impl VerifierVisitor {
                 IrOpcodeValue::IfValue => {
                     // Check if each value is unique.
                     check!(
-                        UnorderedSetI32EqualTo::emplace::<i32, i32>(
+                        UnorderedSetI32EqualTo::emplace::<i32, __hash_impl<i32>>(
                             &raw mut if_value_parameters,
                             &mut (*if_value_parameters_of(Node::op(use_))).value()
                         )
@@ -384,9 +386,9 @@ impl VerifierVisitor {
             // Verify that nodes that can throw either have both IfSuccess/IfException
             // projections as the only control uses or no projections at all.
             if !Operator::has_property(Node::op(node), OperatorProperty::NoThrow) {
-                let mut discovered_if_exception: *mut Node = std::ptr::null_mut::<Node>();
-                let mut discovered_if_success: *mut Node = std::ptr::null_mut::<Node>();
-                let mut discovered_direct_use: *mut Node = std::ptr::null_mut::<Node>();
+                let mut discovered_if_exception: *mut Node = ptr::null_mut();
+                let mut discovered_if_success: *mut Node = ptr::null_mut();
+                let mut discovered_direct_use: *mut Node = ptr::null_mut();
                 let mut total_number_of_control_uses: i32 = 0;
                 let range = Node::use_edges(node);
                 let mut begin = range.begin();
@@ -471,12 +473,12 @@ impl VerifierVisitor {
                     let use_ = begin.deref();
                     if AllNodes::is_live(all, use_) && matches!(Node::opcode(use_), IrOpcodeValue::Parameter) {
                         let index = parameter_index_of(Node::op(use_));
-                        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
-                            UnorderedSetI32EqualTo::count(&raw const param_indices, &raw const index),
+                        let _cmp = cmp_eq_impl_i32_lhs(
+                            UnorderedSetI32EqualTo::count_2(&raw const param_indices, &raw const index),
                             0,
                         );
                         rt::check!(_cmp, v8_fatal, c"param_indices.count(index) == 0");
-                        UnorderedSetI32EqualTo::insert_copy(&raw mut param_indices, &raw const index);
+                        UnorderedSetI32EqualTo::insert_copy_2(&raw mut param_indices, &raw const index);
                     }
                     UsesConstIterator::inc(&raw mut begin);
                 }
@@ -506,7 +508,7 @@ impl VerifierVisitor {
             }
             IrOpcodeValue::DeadValue => {
                 Self::check_value_input_is(this, node, 0, Type::none());
-                check_ne_2!(
+                check_ne_3!(
                     NodeProperties::get_value_input(node, 0),
                     node,
                     c"NodeProperties::GetValueInput(node, 0) != node"
@@ -2785,34 +2787,29 @@ impl ScheduleVerifier {
         check_ge_2!(count, BasicBlockVector::size(rpo_order), c"count >= rpo_order->size()");
         let mut b = BasicBlockVector::begin_mut(rpo_order);
         while b != BasicBlockVector::end_mut(rpo_order) {
-            let _cmp = cmp_eq_impl_ptr_8::<BasicBlock>(*b, Schedule::get_block_by_id(schedule, BasicBlock::id(*b)));
+            let _cmp = cmp_eq_impl_ptr_8(*b, Schedule::get_block_by_id(schedule, BasicBlock::id(*b)));
             rt::check!(_cmp, v8_fatal, c"(*b) == schedule->GetBlockById((*b)->id())");
             // All predecessors and successors should be in rpo and in this schedule.
             let range = BasicBlock::predecessors_mut(*b);
             for at_1 in rt::each(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
                 let predecessor = *at_1 as *const BasicBlock;
                 check_ge!(BasicBlock::rpo_number(predecessor), 0, c"predecessor->rpo_number() >= 0");
-                let _cmp = cmp_eq_impl_ptr_9::<BasicBlock>(
-                    predecessor,
-                    Schedule::get_block_by_id(schedule, BasicBlock::id(predecessor)),
-                );
+                let _cmp =
+                    cmp_eq_impl_ptr_9(predecessor, Schedule::get_block_by_id(schedule, BasicBlock::id(predecessor)));
                 rt::check!(_cmp, v8_fatal, c"predecessor == schedule->GetBlockById(predecessor->id())");
             }
             let range_2 = BasicBlock::successors_mut(*b);
             for at_2 in rt::each(BasicBlockVector::begin_mut(range_2), BasicBlockVector::end_mut(range_2)) {
                 let successor = *at_2 as *const BasicBlock;
                 check_ge!(BasicBlock::rpo_number(successor), 0, c"successor->rpo_number() >= 0");
-                let _cmp = cmp_eq_impl_ptr_9::<BasicBlock>(
-                    successor,
-                    Schedule::get_block_by_id(schedule, BasicBlock::id(successor)),
-                );
+                let _cmp = cmp_eq_impl_ptr_9(successor, Schedule::get_block_by_id(schedule, BasicBlock::id(successor)));
                 rt::check!(_cmp, v8_fatal, c"successor == schedule->GetBlockById(successor->id())");
             }
             b = b.add(1);
         }
         // Verify RPO numbers of blocks.
         // Start should be first.
-        let _cmp = cmp_eq_impl_ptr_8::<BasicBlock>(start, *BasicBlockVector::at_mut(rpo_order, 0));
+        let _cmp = cmp_eq_impl_ptr_8(start, *BasicBlockVector::at_mut(rpo_order, 0));
         rt::check!(_cmp, v8_fatal, c"start == rpo_order->at(0)");
         for b in 0..BasicBlockVector::size(rpo_order) {
             let block = *BasicBlockVector::at_mut(rpo_order, b);
@@ -2859,7 +2856,7 @@ impl ScheduleVerifier {
             let block = Schedule::get_block_by_id(schedule, BasicBlockId::from_int(i));
             if BitVector::contains(marked, i) {
                 check_ge!(BasicBlock::rpo_number(block), 0, c"block->rpo_number() >= 0");
-                let _cmp = cmp_eq_impl_ptr_8::<BasicBlock>(
+                let _cmp = cmp_eq_impl_ptr_8(
                     block,
                     *BasicBlockVector::at_mut(rpo_order, BasicBlock::rpo_number(block) as usize),
                 );
@@ -2876,22 +2873,17 @@ impl ScheduleVerifier {
         {
             // Verify the dominance relation.
             let mut dominators = ZoneVector::<*mut BitVector>::new(zone);
-            ZoneVector::<*mut BitVector>::resize_with_value(
-                &raw mut dominators,
-                count,
-                &std::ptr::null_mut::<BitVector>(),
-            );
+            ZoneVector::resize_with_value(&raw mut dominators, count, &ptr::null_mut::<BitVector>());
             // Compute a set of all the nodes that dominate a given node by using
             // a forward fixpoint. O(n^2).
             rt::scoped!(ZoneQueue<*mut BasicBlock>, queue = ZoneQueue::<*mut BasicBlock>::new(zone));
             queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(&raw mut queue.base, &raw const start);
-            *ZoneVector::<*mut BitVector>::index_mut(&raw mut dominators, BasicBlock::id(start).to_size()) =
+            *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(start).to_size()) =
                 Zone::make_bit_vector(zone, count as i32, zone);
             while !queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::empty(&raw const queue.base) {
                 let block = *queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::front(&raw mut queue.base);
                 queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::pop::<64>(&raw mut queue.base);
-                let block_doms =
-                    *ZoneVector::<*mut BitVector>::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
+                let block_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
                 let idom = BasicBlock::dominator(block);
                 if !idom.is_null() && !BitVector::contains(block_doms, BasicBlock::id(idom).to_int()) {
                     v8_fatal(
@@ -2902,15 +2894,13 @@ impl ScheduleVerifier {
                 let mut s: usize = 0;
                 while s < BasicBlock::successor_count(block) {
                     let succ = BasicBlock::successor_at(block, s);
-                    let mut succ_doms =
-                        *ZoneVector::<*mut BitVector>::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size());
+                    let mut succ_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size());
                     if succ_doms.is_null() {
                         // First time visiting the node. S.doms = B U B.doms
                         succ_doms = Zone::make_bit_vector(zone, count as i32, zone);
                         BitVector::copy_from(succ_doms, block_doms);
                         BitVector::add(succ_doms, BasicBlock::id(block).to_int());
-                        *ZoneVector::<*mut BitVector>::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size()) =
-                            succ_doms;
+                        *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size()) = succ_doms;
                         queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(
                             &raw mut queue.base,
                             &raw const succ,
@@ -2943,8 +2933,7 @@ impl ScheduleVerifier {
                     if idom.is_null() {
                         break 'next;
                     }
-                    let block_doms =
-                        *ZoneVector::<*mut BitVector>::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
+                    let block_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
                     let mut begin = BitVector::begin(block_doms);
                     let end = BitVector::end(block_doms);
                     while !IteratorBase::eq(&raw const begin.base, &raw const end.base) {
@@ -2952,10 +2941,7 @@ impl ScheduleVerifier {
                         let dom = Schedule::get_block_by_id(schedule, BasicBlockId::from_int(id));
                         if dom != idom
                             && !BitVector::contains(
-                                *ZoneVector::<*mut BitVector>::index_mut(
-                                    &raw mut dominators,
-                                    BasicBlock::id(idom).to_size(),
-                                ),
+                                *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(idom).to_size()),
                                 BasicBlock::id(dom).to_int(),
                             )
                         {
@@ -2989,7 +2975,7 @@ impl ScheduleVerifier {
                                 || matches!(Node::opcode(control), IrOpcodeValue::Loop),
                             c"control->opcode() == IrOpcode::kMerge || control->opcode() == IrOpcode::kLoop"
                         );
-                        let _cmp = cmp_eq_impl_ptr_8::<BasicBlock>(*b, Schedule::block(schedule, control));
+                        let _cmp = cmp_eq_impl_ptr_8(*b, Schedule::block(schedule, control));
                         rt::check!(_cmp, v8_fatal, c"(*b) == schedule->block(control)");
                     }
                 }
@@ -3004,7 +2990,7 @@ impl ScheduleVerifier {
             // Check inputs to control for this block.
             let control = BasicBlock::control_input(block);
             if !control.is_null() {
-                let _cmp = cmp_eq_impl_ptr_8::<BasicBlock>(block, Schedule::block(schedule, control));
+                let _cmp = cmp_eq_impl_ptr_8(block, Schedule::block(schedule, control));
                 rt::check!(_cmp, v8_fatal, c"block == schedule->block(control)");
                 check_inputs_dominate(schedule, block, control, (BasicBlock::node_count(block) as i32).wrapping_sub(1));
             }

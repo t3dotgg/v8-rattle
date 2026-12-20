@@ -19,7 +19,7 @@
 
 use crate::imports::{__libcpp_verbose_abort, __libcpp_verbose_abort_2};
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::{Destroy, NewWithZone, NullMaybeType};
+use crate::include::v8_maybe::{Dtor, NewWithZone, NullMaybeType, OpAssign};
 use crate::include::v8_platform::SharedMemoryHandle;
 use crate::lib::{memory, utility};
 use crate::lib::absl::functional::function_ref;
@@ -32,13 +32,13 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::{DeleteNode, ListElementOfImplCorpusType, __list_imp, list};
 use crate::lib::locale_dir::locale;
 use crate::lib::memory::{
-    ConstructAtSimd128ReplaceLaneOp, ConstructWithIsolate_2, OperatorDelete, __construct_at, __construct_at_5,
-    __construct_at_list, __construct_at_ptr_10, __construct_at_ptr_12, __construct_at_ptr_13, __construct_at_ptr_18,
-    __construct_at_ptr_19, __construct_at_ptr_2, __construct_at_ptr_3, __construct_at_ptr_4, __construct_at_ptr_6,
-    __construct_at_ptr_7, __construct_at_ptr_9, __construct_at_ptr_move, __construct_at_ptr_ptr_move,
-    __construct_at_string_ref_stream, allocator, default_delete, shared_ptr, unique_ptr, weak_ptr,
+    ConstructAtSimd128ReplaceLaneOp, ConstructWithIsolate_2, OperatorDelete, __construct_at_ptr, __construct_at_ptr_2,
+    __construct_at_ptr_3, __construct_at_ptr_ptr_move, __construct_at_string_ref_stream, __construct_at_with_5_args,
+    __construct_at_with_arg, __construct_at_with_arg_10, __construct_at_with_arg_12, __construct_at_with_arg_13,
+    __construct_at_with_arg_2, __construct_at_with_arg_3, __construct_at_with_arg_4, __construct_at_with_arg_6,
+    __construct_at_with_arg_7, __construct_at_with_arg_9, __construct_at_with_arg_list, allocator, default_delete,
+    shared_ptr, unique_ptr, weak_ptr,
 };
-use crate::lib::set::SetI32Allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -50,23 +50,28 @@ use crate::lib::utility::{IN_PLACE, in_place_index_t, in_place_t, pair};
 use crate::lib::vector::{VectorI32Vector, VectorU16Vector, VectorU8Vector, vector};
 use crate::opaque::IsNewGenerationTag;
 use crate::src::base::lazy_instance;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::EqWithX;
+use crate::src::base::flags::{Eq, Flags};
+use crate::src::base::logging::EqWithValue;
 use crate::src::base::platform::mutex::{MutexGuard, RecursiveMutexGuard};
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::handles::handles;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::codegen::compiler;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::torque::declarable;
 use crate::third_party::abseil_cpp::absl::status::status_builder::Stream;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{Deref_2, Emplace, NewWithP};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::NewWithVUCollationResult;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{Emplace, NewWithDynamicImportData};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{Deref_2, ToBool};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::NewWithValueUCollationResult;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithXAtomicMemoryOrder;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    EqWithValueAndValue, EqWithValueAtomicMemoryOrder,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool_2;
 use rt::offset_of;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::test_::common::wasm::fuzzer_common::ExecutionResult;
 #[cfg(feature = "torque_base")]
@@ -124,7 +129,7 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::optional::{eq_fake_h1, eq_fake_h2, eq_u32};
+use crate::test_::unittests::copies::lib::optional::eq_u32;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
     TupleCopyableAny, TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny,
@@ -160,6 +165,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTestFuzzerImplInput;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "v8")]
 use crate::include::v8_microtask_queue;
 #[cfg(feature = "v8")]
@@ -213,6 +220,8 @@ use crate::lib::utility::{
     PairSegmentedTableSegment, PairSegmentedTableSegment_2, PairSegmentedTableSegment_3, PairSegmentedTableSegment_4,
     PairSegmentedTableSegment_5,
 };
+#[cfg(feature = "v8")]
+use crate::lib::variant::Destroy;
 #[cfg(feature = "v8")]
 use crate::lib::vector::VectorFn_3;
 #[cfg(feature = "v8")]
@@ -315,7 +324,7 @@ use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCovera
 #[cfg(feature = "v8")]
 use crate::src::compiler::zone_stats::ZoneStats;
 #[cfg(feature = "v8")]
-use crate::src::copies::lib::optional::{eq_i32, eq_v_isolate_priority};
+use crate::src::copies::lib::optional::eq_value_isolate_priority;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::tuple::TupleValueNode;
 #[cfg(feature = "v8")]
@@ -330,6 +339,8 @@ use crate::src::execution::isolate::{ExceptionScope, SetCurrentIsolateScope};
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[cfg(feature = "v8")]
 use crate::src::execution::vm_state::VMState;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandle, Handle};
 #[cfg(feature = "v8")]
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeObjectHandle};
 #[cfg(feature = "v8")]
@@ -412,6 +423,8 @@ use crate::src::maglev::maglev_range_verification::MaglevRangeVerificationProces
 use crate::src::maglev::maglev_reducer::{PendingSplice, ReduceResult, SubgraphBaseLabel, SubgraphBaseVariable};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_truncation::TruncationProcessor;
+#[cfg(feature = "v8")]
+use crate::src::objects::js_objects;
 #[cfg(feature = "v8")]
 use crate::src::objects::bigint::FreshlyAllocatedBigInt;
 #[cfg(feature = "v8")]
@@ -514,12 +527,12 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{ZoneMapLess, ZoneVector};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
-#[cfg(feature = "v8")]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::types::span::Span;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::NewWithInPlaceIndexTAndArgsI8;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::set::SetI32Allocator;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple::TupleList;
 #[cfg(not(feature = "libv8.so"))]
@@ -527,11 +540,7 @@ use crate::lib::utility::swap_mut;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::VectorConstructTransaction;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::DirectHandleVector;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::NewWithV;
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithV;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::NewWithValue;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_context::{BackupIncumbentScope, ContextScope};
@@ -549,13 +558,13 @@ use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_value_serializer::SharedValueConveyor;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::__construct_at_ptr_5;
+use crate::lib::memory::__construct_at_with_arg_5;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
     CopyConstructorElementOfImplCorpusType, DestroyClosure, TraitsElementOfImplCorpusType,
     UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, VisitAlt, VisitationBase,
-    __copy_constructor, __dtor, __traits_2, variant, variant_2, variant_3,
+    __copy_constructor, __dtor, __traits, variant, variant_2, variant_3,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -571,7 +580,7 @@ use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptim
 use crate::src::copies::lib::tuple::TupleBool;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::HandleScope;
+use crate::src::handles::handles::{DirectHandleVector, HandleScope};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
@@ -605,9 +614,6 @@ use crate::src::wasm::function_compiler::WasmCompilationResult;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::zone::zone_containers;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -649,75 +655,91 @@ pub unsafe fn __throw_bad_optional_access_2() -> ! {
 // [optional.relops] Relational operators
 
 #[inline]
-pub unsafe fn eq(__x: *const optional<i32>, __y: *const optional<i32>) -> bool {
+pub unsafe fn eq_i32(__x: *const optional<i32>, __y: *const optional<i32>) -> bool {
     if (*__x).to_bool() != (*__y).to_bool() {
         return false;
     }
     if !(*__x).to_bool() {
         return true;
     }
-    *optional::<i32>::deref(__x) == *optional::<i32>::deref(__y)
+    *optional::deref(__x) == *optional::deref(__y)
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(*const FakeH1Opt as EqWithX<FakeH1Opt>: eq(__x: Self, __y: Self) -> bool = eq_fake_h1);
-#[cfg(feature = "unittests")]
-rt::forward!(*const FakeH2Opt as EqWithX<FakeH2Opt>: eq(__x: Self, __y: Self) -> bool = eq_fake_h2);
+#[inline]
+pub unsafe fn eq<_Tp: Copy>(__x: *const optional<_Tp>, __y: *const optional<_Tp>) -> bool
+where
+    _Tp: Eq<_Tp>,
+{
+    if (*__x).to_bool() != (*__y).to_bool() {
+        return false;
+    }
+    if !(*__x).to_bool() {
+        return true;
+    }
+    <_Tp as Eq<_Tp>>::eq(*optional::deref(__x), *optional::deref(__y))
+}
+
+impl<_Tp: Copy> EqWithValue<optional<_Tp>> for *const optional<_Tp>
+where
+    _Tp: Eq<_Tp>,
+{
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: Self) -> bool { eq::<_Tp>(__x, __y) }
+}
 
 // [optional.nullops] Comparison with nullopt
 
 #[inline]
-pub unsafe fn eq_x_2<_Tp: Copy>(__x: optional<_Tp>, p2: nullopt_t) -> bool { !__x.to_bool() }
+pub unsafe fn eq_optional_2<_Tp: Copy>(__x: optional<_Tp>, p2: nullopt_t) -> bool { !__x.to_bool() }
 
 #[inline]
-pub unsafe fn eq_x<T: Copy>(__x: *const T, p2: nullopt_t) -> bool
+pub unsafe fn eq_optional<T: Copy>(__x: *const T, p2: nullopt_t) -> bool
 where
-    T: ToBool,
+    T: ToBool_2,
 {
-    !<T as ToBool>::to_bool(__x)
+    !<T as ToBool_2>::to_bool(__x)
 }
 
 // [optional.comp.with.t] Comparison with T
 
 #[inline]
-pub unsafe fn eq_x_v(__x: *const optional<u8>, __v: *const u8) -> bool {
+pub unsafe fn eq_optional_value(__x: *const optional<u8>, __v: *const u8) -> bool {
     if (*__x).base.base.base.base.base.has_value() {
-        return *optional::<u8>::deref(__x) == *__v;
+        return *optional::deref(__x) == *__v;
     }
     false
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn eq_x_v_tagged<T: Copy>(__x: *const optional<Tagged<T>>, __v: *const Tagged<T>) -> bool {
+pub unsafe fn eq_optional_value_tagged<T: Copy>(__x: *const optional<Tagged<T>>, __v: *const Tagged<T>) -> bool {
     if (*__x).base.base.base.base.base.has_value() {
-        return (*optional::<Tagged<T>>::deref(__x)).base.base.eq((*__v).base.base);
+        return (*optional::deref(__x)).base.base.eq((*__v).base.base);
     }
     false
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*const optional<IsolatePriority> as EqWithXAtomicMemoryOrder<IsolatePriority>: eq(__x: Self, __v: *const IsolatePriority) -> bool = eq_v_isolate_priority);
+rt::forward!(*const optional<IsolatePriority> as EqWithValueAtomicMemoryOrder<IsolatePriority>: eq(__x: Self, __v: *const IsolatePriority) -> bool = eq_value_isolate_priority);
 
-impl EqWithXAtomicMemoryOrder<u8> for *const optional<u8> {
+impl EqWithValueAtomicMemoryOrder<u8> for *const optional<u8> {
     #[inline(always)]
-    unsafe fn eq(__x: Self, __v: *const u8) -> bool { eq_x_v(__x, __v) }
+    unsafe fn eq(__x: Self, __v: *const u8) -> bool { eq_optional_value(__x, __v) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> EqWithX<Tagged<T>> for *const optional<Tagged<T>> {
+impl<T: Copy> EqWithValue<Tagged<T>> for *const optional<Tagged<T>> {
     #[inline(always)]
-    unsafe fn eq(__x: Self, __v: *const Tagged<T>) -> bool { eq_x_v_tagged::<T>(__x, __v) }
+    unsafe fn eq(__x: Self, __v: *const Tagged<T>) -> bool { eq_optional_value_tagged::<T>(__x, __v) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(*const i32 as EqWithV<i32>: eq(__v: Self, __x: *const optional<i32>) -> bool = eq_i32);
+rt::forward!(*const i32 as EqWithValueAndValue<i32>: eq(__v: Self, __x: *const optional<i32>) -> bool = crate::src::copies::lib::optional::eq_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(*const u32 as EqWithV<usize>: eq(__v: Self, __x: *const optional<usize>) -> bool = eq_u32);
+rt::forward!(*const u32 as EqWithValueAndValue<usize>: eq(__v: Self, __x: *const optional<usize>) -> bool = eq_u32);
 
 #[inline]
-pub unsafe fn make_optional<_Tp: Copy>(__v: _Tp) -> optional<_Tp> { optional::<_Tp>::from_v(__v) }
+pub unsafe fn make_optional<_Tp: Copy>(__v: _Tp) -> optional<_Tp> { optional::from_value(__v) }
 
 #[inline]
 pub unsafe fn make_optional_3<_Tp: Copy>(
@@ -726,11 +748,11 @@ pub unsafe fn make_optional_3<_Tp: Copy>(
 ) where
     _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
 {
-    *ret = optional_2::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::from_v(__v);
+    *ret = optional_2::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::from_value(__v);
 }
 
 #[inline]
-pub unsafe fn make_optional_2<_Tp: Copy>(__v: *mut _Tp) -> optional<_Tp> { optional::<_Tp>::from_v_4(__v) }
+pub unsafe fn make_optional_2<_Tp: Copy>(__v: *mut _Tp) -> optional<_Tp> { optional::from_value_4(__v) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -767,9 +789,11 @@ pub type OptionalDestructBaseU16 = __optional_destruct_base<DictionaryEntry<vect
 pub type OptionalDestructBaseFnFunction =
     __optional_destruct_base<function<*mut vector<MapValueString, allocator<MapValueString>>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalDestructBaseFnFunction_2 =
     __optional_destruct_base<function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalDestructBaseFnFunction_3 = __optional_destruct_base<function<*mut vector<string, allocator<string>>>>;
 
 #[cfg(feature = "unittests")]
@@ -809,10 +833,10 @@ impl<_Tp: Copy> __optional_destruct_base<_Tp> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         if (*this).__engaged {
-            <_Tp as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).__val);
+            <_Tp as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).__val);
         }
     }
 
@@ -831,24 +855,18 @@ impl<_Tp: Copy> __optional_destruct_base<_Tp> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_ref(this: *mut Self, p1: in_place_t, __args: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <_Tp as ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
-            &raw mut (*this).__val,
-            __args,
-        );
+        <_Tp as Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(&raw mut (*this).__val, __args);
         (*this).__engaged = true;
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t(this: *mut Self, p1: in_place_t, __args: *mut _Tp)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <_Tp as ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
-            &raw mut (*this).__val,
-            __args,
-        );
+        <_Tp as Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(&raw mut (*this).__val, __args);
         (*this).__engaged = true;
     }
 
@@ -871,19 +889,19 @@ impl<_Tp: Copy> __optional_destruct_base<_Tp> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_2<T: Copy>(this: *mut Self, p1: in_place_t, __args: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
-        <_Tp as ConstructWithF<T>>::construct(&raw mut (*this).__val, *__args);
+        <_Tp as ConstructWithGenJitOptimizeClosure<T>>::construct(&raw mut (*this).__val, *__args);
         (*this).__engaged = true;
     }
 
     #[inline]
     pub unsafe fn reset(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         if (*this).__engaged {
-            <_Tp as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).__val);
+            <_Tp as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).__val);
             (*this).__engaged = false;
         }
     }
@@ -929,7 +947,7 @@ impl<T: Copy> __optional_destruct_base<vector<T, allocator<T>>> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
         if (*this).__engaged {
-            vector::<T, allocator<T>>::destroy_3(&raw mut (*this).__val);
+            vector::destroy_3(&raw mut (*this).__val);
         }
     }
 
@@ -939,7 +957,7 @@ impl<T: Copy> __optional_destruct_base<vector<T, allocator<T>>> {
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { __val: vector::<T, allocator<T>>::new_copy(__args), __engaged: true }
+        Self { __val: vector::new_copy(__args), __engaged: true }
     }
 
     #[cfg(feature = "unittests")]
@@ -948,14 +966,14 @@ impl<T: Copy> __optional_destruct_base<vector<T, allocator<T>>> {
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { __val: vector::<T, allocator<T>>::new_copy(__args), __engaged: true }
+        Self { __val: vector::new_copy(__args), __engaged: true }
     }
 }
 
 impl __optional_destruct_base<string> {
     #[inline]
     pub unsafe fn with_in_place_t_i8<const N: usize>(p1: in_place_t, __args: *const [i8; N]) -> Self {
-        Self { __val: string::with_s(__args as *const i8, rt::zeroed!(allocator<i8>)), __engaged: true }
+        Self { __val: string::with_value(__args as *const i8, rt::zeroed!(allocator<i8>)), __engaged: true }
     }
 }
 
@@ -975,7 +993,7 @@ impl __optional_destruct_base<Zone> {
 
 impl rt::Destroy for __optional_destruct_base<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __optional_destruct_base<string>) { __optional_destruct_base::<string>::destroy(this) }
+    unsafe fn destroy(this: *mut __optional_destruct_base<string>) { __optional_destruct_base::destroy(this) }
 }
 
 impl<_Tp: Copy> New_2 for __optional_destruct_base<_Tp> {
@@ -988,13 +1006,13 @@ impl<_Tp: Copy> Construct_2 for __optional_destruct_base<_Tp> {
     unsafe fn construct(this: *mut Self) { __optional_destruct_base::<_Tp>::construct(this) }
 }
 
-pub trait ConstructWithF<_Fp>: Sized {
+pub trait ConstructWithGenJitOptimizeClosure<_Fp>: Sized {
     unsafe fn construct(this: *mut Self, __f: _Fp);
 }
 
 impl<_Tp: Copy> ConstructWithInPlaceT<_Tp, _Tp> for __optional_destruct_base<_Tp>
 where
-    _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+    _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, p1: in_place_t, __args: *mut _Tp) {
@@ -1014,7 +1032,7 @@ where
 
 impl<_Tp: Copy> Reset for __optional_destruct_base<_Tp>
 where
-    _Tp: Destroy<(), (), (), 0, 0, 0>,
+    _Tp: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn reset(this: *mut Self) { __optional_destruct_base::<_Tp>::reset(this) }
@@ -1071,12 +1089,13 @@ impl<_Tp: Copy> OptionalDestructBaseTrue<_Tp> {
         Self { __val: *__args, __engaged: true }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_4<T: Copy>(p1: in_place_t, __args: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
-        Self { __val: <_Tp as NewWithNullMaybeType<T>>::new(__args), __engaged: true }
+        Self { __val: <_Tp as js_objects::New<T>>::new(__args), __engaged: true }
     }
 
     #[cfg(feature = "v8")]
@@ -1110,18 +1129,18 @@ pub type OptionalDestructBaseElementOfImplCorpusTypeTupleTrue =
     OptionalDestructBaseTrue<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalDestructBaseI8 = OptionalDestructBaseTrue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type OptionalDestructBaseI8 = OptionalDestructBaseTrue<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalDestructBaseElementOfImplCorpusTypeVariantI32 =
-    OptionalDestructBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    OptionalDestructBaseTrue<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalDestructBaseElementOfImplCorpusTypeVariantU32 =
-    OptionalDestructBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    OptionalDestructBaseTrue<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalDestructBaseFlag = OptionalDestructBaseTrue<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OptionalDestructBaseFlag = OptionalDestructBaseTrue<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalDestructBaseFnFunctionRef =
@@ -1150,12 +1169,12 @@ impl OptionalDestructBaseTrue<i8> {
 
 impl<T: Copy> OptionalDestructBaseTrue<*const T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { __val: std::ptr::null::<T>(), __engaged: false } }
+    pub unsafe fn new_2() -> Self { Self { __val: ptr::null(), __engaged: false } }
 }
 
 impl<T: Copy> OptionalDestructBaseTrue<*mut T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { __val: std::ptr::null_mut::<T>(), __engaged: false } }
+    pub unsafe fn new_2() -> Self { Self { __val: ptr::null_mut(), __engaged: false } }
 
     #[inline]
     pub unsafe fn with_in_place_t_ptr<U: Copy>(p1: in_place_t, __args: *mut U) -> Self {
@@ -1191,7 +1210,7 @@ impl OptionalDestructBaseTrue<u16> {
 impl OptionalDestructBaseTrue<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_i8<const N: usize>(p1: in_place_t, __args: *const [i8; N]) -> Self {
-        Self { __val: string_view::from_s(__args as *const i8), __engaged: true }
+        Self { __val: string_view::from_value(__args as *const i8), __engaged: true }
     }
 }
 
@@ -1216,14 +1235,14 @@ impl OptionalDestructBaseTrue<MemoryRegion> {
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl OptionalDestructBaseTrue<TNode<JSReceiver>> {
+impl<T: Copy> OptionalDestructBaseTrue<TNode<T>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn with_in_place_t_checked_node<T: Copy>(
+    pub unsafe fn with_in_place_t_checked_node<U: Copy>(
         p1: in_place_t,
-        __args: *mut CodeAssemblerCheckedNode<T, true>,
+        __args: *mut CodeAssemblerCheckedNode<U, true>,
     ) -> Self {
-        Self { __val: <CodeAssemblerCheckedNode<T, true>>::to_js_receiver_t_node(__args), __engaged: true }
+        Self { __val: CodeAssemblerCheckedNode::to_t_node(__args), __engaged: true }
     }
 }
 
@@ -1245,18 +1264,14 @@ impl<_Tp: Copy> Construct_2 for OptionalDestructBaseTrue<_Tp> {
     unsafe fn construct(this: *mut Self) { OptionalDestructBaseTrue::<_Tp>::construct(this) }
 }
 
-pub trait NewWithNullMaybeType<T>: Sized {
-    unsafe fn new(p1: T) -> Self;
-}
-
 impl<_Tp: Copy, T: Copy> NewWithInPlaceTAndArgs<_Tp, T> for OptionalDestructBaseTrue<_Tp> {
     #[inline(always)]
     unsafe fn new(p1: in_place_t, __args: _Tp) -> Self { OptionalDestructBaseTrue::<_Tp>::with_in_place_t(p1, __args) }
 }
 
-rt::forward!(OptionalDestructBaseTrue<MemoryRegion> as ConstructWithInPlaceT<MemoryRegion, MemoryRegion>: construct(this: *mut Self, p1: in_place_t, __args: *mut MemoryRegion) = OptionalDestructBaseTrue::<MemoryRegion>::construct_with_in_place_t);
+rt::forward!(OptionalDestructBaseTrue<MemoryRegion> as ConstructWithInPlaceT<MemoryRegion, MemoryRegion>: construct(this: *mut Self, p1: in_place_t, __args: *mut MemoryRegion) = Self::construct_with_in_place_t);
 #[cfg(feature = "v8")]
-rt::forward!(OptionalDestructBaseTrue<BasicBlockRef> as ConstructWithInPlaceT<BasicBlockRef, *mut *mut BasicBlockRef>: construct(this: *mut Self, p1: in_place_t, __args: *mut BasicBlockRef) = OptionalDestructBaseTrue::<BasicBlockRef>::construct_with_in_place_t);
+rt::forward!(OptionalDestructBaseTrue<BasicBlockRef> as ConstructWithInPlaceT<BasicBlockRef, *mut *mut BasicBlockRef>: construct(this: *mut Self, p1: in_place_t, __args: *mut BasicBlockRef) = Self::construct_with_in_place_t);
 
 impl<_Tp: Copy> Reset for OptionalDestructBaseTrue<_Tp> {
     #[inline(always)]
@@ -1283,7 +1298,7 @@ pub trait NewWithInPlaceTAndArgs<T, _Args0>: Sized {
 #[derive(Clone, Copy)]
 pub struct __optional_storage_base<_Tp, T> {
     pub base: T,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy, T: Copy> __optional_storage_base<_Tp, T> {
@@ -1292,7 +1307,7 @@ impl<_Tp: Copy, T: Copy> __optional_storage_base<_Tp, T> {
     where
         T: NewWithInPlaceTAndArgs<U, V>,
     {
-        Self { base: <T as NewWithInPlaceTAndArgs<U, V>>::new(p1, p2), _of: std::marker::PhantomData }
+        Self { base: <T as NewWithInPlaceTAndArgs<U, V>>::new(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -1300,7 +1315,7 @@ impl<_Tp: Copy, T: Copy> __optional_storage_base<_Tp, T> {
     where
         T: New_2,
     {
-        Self { base: <T as New_2>::new(), _of: std::marker::PhantomData }
+        Self { base: <T as New_2>::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -1322,16 +1337,14 @@ impl<_Tp: Copy, T: Copy> __optional_storage_base<_Tp, T> {
 
 impl __optional_storage_base<i32, OptionalDestructBaseTrue<i32>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<i32>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<i32>::new_2(), _of: PhantomData } }
 }
 
 impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_ref(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __optional_destruct_base::<_Tp>::construct_with_in_place_t_ref(
             this as *mut __optional_destruct_base<_Tp>,
@@ -1343,7 +1356,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::destroy(this as *mut __optional_destruct_base<_Tp>);
     }
@@ -1353,13 +1366,13 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        Self { base: __optional_destruct_base::<_Tp>::with_in_place_t_ref(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_destruct_base::<_Tp>::with_in_place_t_ref(p1, p2), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t_2<T: Copy>(this: *mut Self, p1: in_place_t, p2: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
         __optional_destruct_base::<_Tp>::construct_with_in_place_t_2::<T>(
             this as *mut __optional_destruct_base<_Tp>,
@@ -1370,7 +1383,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
 
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_destruct_base::<_Tp>::destroy_3(this as *mut __optional_destruct_base<_Tp>);
+        __optional_destruct_base::destroy_3(this as *mut __optional_destruct_base<_Tp>);
     }
 
     #[inline]
@@ -1386,8 +1399,11 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     pub unsafe fn __get_move(this: *mut Self) -> *mut _Tp { &raw mut (*this).base.__val }
 
     #[inline]
-    pub unsafe fn __construct_4<T: Copy, U: Copy, _Args0: Copy, _Args1: Copy>(this: *mut Self, __args: T, __args_2: U)
-    where
+    pub unsafe fn __construct_with_2_args<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        __args: T,
+        __args_2: U,
+    ) where
         *mut _Tp: memory::ConstructAt<T, U, _Args0, _Args1>,
     {
         <*mut _Tp as memory::ConstructAt<T, U, _Args0, _Args1>>::__construct_at(
@@ -1399,43 +1415,51 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __construct<T: Copy>(this: *mut Self, __args: T)
+    pub unsafe fn __construct_with_arg<T: Copy>(this: *mut Self, __args: T)
     where
         _Tp: NewWithZone<T, (), false, (), (), false>,
     {
-        __construct_at_ptr_4::<_Tp, T, (), false, (), (), false>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_4::<_, _, (), false, (), (), false>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_move(this: *mut Self, __args: *mut _Tp)
+    pub unsafe fn __construct(this: *mut Self, __args: *mut _Tp)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __construct_at_ptr_6::<_Tp, *mut _Tp, 0>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_6::<_, _, 0>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_6<T: Copy>(this: *mut Self, __args: T)
+    pub unsafe fn __construct_with_arg_2<T: Copy>(this: *mut Self, __args: T)
     where
         _Tp: NewWithZone<T, (), false, (), (), false>,
     {
-        __construct_at_ptr_7::<_Tp, T>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_7(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_8<T: Copy>(this: *mut Self, __args: *mut T)
+    pub unsafe fn __construct_with_arg_4<T: Copy>(this: *mut Self, __args: *mut T)
     where
         _Tp: ConstructWithIsolate_2<T>,
     {
-        __construct_at_ptr_10::<_Tp, T>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_10(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_3<T: Copy, U: Copy, V: Copy, _Args0: Copy, _Args1: Copy, _Args2: Copy, W: Copy>(
+    pub unsafe fn __construct_with_3_args<
+        _Args0: Copy,
+        _Args1: Copy,
+        _Args2: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+    >(
         this: *mut Self,
         __args: T,
         __args_2: U,
@@ -1453,7 +1477,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __construct_5<T: Copy, _Args1: Copy, _Args2: Copy, U: Copy, V: Copy>(
+    pub unsafe fn __construct_ptr<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __args: *mut T,
         __args_2: _Args1,
@@ -1463,7 +1487,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     ) where
         *mut _Tp: ConstructAtSimd128ReplaceLaneOp<*mut T, _Args1, _Args2, U, V, ()>,
     {
-        __construct_at_5::<_Tp, *mut T, _Args1, _Args2, U, V, ()>(
+        __construct_at_with_5_args::<_Tp, *mut T, _Args1, _Args2, U, V, ()>(
             &raw mut (*this).base.__val,
             __args,
             __args_2,
@@ -1479,34 +1503,34 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     where
         _Tp: lazy_instance::Construct,
     {
-        __construct_at_ptr_19::<_Tp>(&raw mut (*this).base.__val);
+        __construct_at_ptr_3(&raw mut (*this).base.__val);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_move_2(this: *mut Self, __args: *mut _Tp)
+    pub unsafe fn __construct_3(this: *mut Self, __args: *mut _Tp)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __construct_at_ptr_move::<_Tp>(&raw mut (*this).base.__val, __args);
+        __construct_at_ptr(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_9<T: Copy>(this: *mut Self, __args: *mut T)
+    pub unsafe fn __construct_with_arg_5<T: Copy>(this: *mut Self, __args: *mut T)
     where
         _Tp: NewWithZone<*const T, (), false, (), (), false>,
     {
-        __construct_at_ptr_13::<_Tp, T>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_13(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_7<T: Copy>(this: *mut Self, __args: T)
+    pub unsafe fn __construct_with_arg_3<T: Copy>(this: *mut Self, __args: T)
     where
-        _Tp: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __construct_at_ptr_9::<_Tp, T>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_9(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
@@ -1515,7 +1539,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        __construct_at_ptr_12::<_Tp>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_12(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
@@ -1527,7 +1551,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct::<*const _Tp>(this, Self::__get(__opt as *const Self));
+            Self::__construct_with_arg::<*const _Tp>(this, Self::__get(__opt as *const Self));
         }
     }
 
@@ -1539,7 +1563,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
@@ -1548,10 +1572,10 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         this: *mut Self,
         __opt: *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
     ) where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct_move(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
@@ -1563,7 +1587,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct_6::<*const _Tp>(this, Self::__get(__opt as *const Self));
+            Self::__construct_with_arg_2::<*const _Tp>(this, Self::__get(__opt as *const Self));
         }
     }
 
@@ -1575,7 +1599,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct_6::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg_2::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
@@ -1584,10 +1608,10 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         this: *mut Self,
         __opt: *const OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
     ) where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct_7::<*const _Tp>(this, Self::__get(__opt as *const Self));
+            Self::__construct_with_arg_3::<*const _Tp>(this, Self::__get(__opt as *const Self));
         }
     }
 
@@ -1596,26 +1620,25 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         this: *mut Self,
         __opt: *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
     ) where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if Self::has_value(__opt as *const Self) {
-            Self::__construct_7::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg_3::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __assign_from_optional_move_assign_base_2(
         this: *mut Self,
-        __opt: *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        __opt: *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
     ) where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: OpAssign<*mut _Tp, (), (), ()>
+            + Dtor<(), (), (), 0, 0, 0>
+            + NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
             if (*this).base.__engaged {
-                <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
+                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(
                     &raw mut (*this).base.__val,
                     Self::__get_move(__opt as *mut Self),
                 );
@@ -1623,22 +1646,22 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         } else if (*this).base.__engaged {
             __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
         } else {
-            Self::__construct::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
     #[inline]
     pub unsafe fn __assign_from(
         this: *mut Self,
-        __opt: *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        __opt: *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
     ) where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + Destroy<(), (), (), 0, 0, 0>
-            + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: OpAssign<*mut _Tp, (), (), ()>
+            + Dtor<(), (), (), 0, 0, 0>
+            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
             if (*this).base.__engaged {
-                <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
+                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(
                     &raw mut (*this).base.__val,
                     Self::__get_move(__opt as *mut Self),
                 );
@@ -1646,23 +1669,22 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         } else if (*this).base.__engaged {
             __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
         } else {
-            Self::__construct_move(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct(this, Self::__get_move(__opt as *mut Self));
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __assign_from_optional_move_assign_base(
         this: *mut Self,
-        __opt: *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        __opt: *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
     ) where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + Destroy<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        _Tp: OpAssign<*mut _Tp, (), (), ()>
+            + NewWithZone<*mut _Tp, (), false, (), (), false>
+            + Dtor<(), (), (), 0, 0, 0>,
     {
         if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
             if (*this).base.__engaged {
-                <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
+                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(
                     &raw mut (*this).base.__val,
                     Self::__get_move(__opt as *mut Self),
                 );
@@ -1670,7 +1692,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
         } else if (*this).base.__engaged {
             __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
         } else {
-            Self::__construct_6::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg_2::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 }
@@ -1681,22 +1703,18 @@ pub type OptionalStorageBaseIRObject =
 
 impl __optional_storage_base<i8, OptionalDestructBaseTrue<i8>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<i8>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<i8>::new_2(), _of: PhantomData } }
 }
 
 impl<T: Copy> __optional_storage_base<*const T, OptionalDestructBaseTrue<*const T>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<*const T>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<*const T>::new_2(), _of: PhantomData } }
 }
 
 impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        OptionalDestructBaseTrue::<_Tp>::assign_move(
+        OptionalDestructBaseTrue::assign_move(
             this as *mut OptionalDestructBaseTrue<_Tp>,
             other as *mut OptionalDestructBaseTrue<_Tp>,
         );
@@ -1705,7 +1723,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        OptionalDestructBaseTrue::<_Tp>::assign(
+        OptionalDestructBaseTrue::assign(
             this as *mut OptionalDestructBaseTrue<_Tp>,
             other as *const OptionalDestructBaseTrue<_Tp>,
         );
@@ -1714,20 +1732,21 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__5(p1: in_place_t, p2: *const _Tp) -> Self {
-        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_5(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_5(p1, p2), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__2(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_2(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_2(p1, p2), _of: PhantomData }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_and__4<T: Copy>(p1: in_place_t, p2: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
-        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_4::<T>(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_4::<T>(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -1736,7 +1755,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
     where
         _Tp: api::New<T, U>,
     {
-        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_3::<T, U>(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalDestructBaseTrue::<_Tp>::with_in_place_t_3::<T, U>(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -1755,35 +1774,38 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
     pub unsafe fn __get_move(this: *mut Self) -> *mut _Tp { &raw mut (*this).base.__val }
 
     #[inline]
-    pub unsafe fn __construct(this: *mut Self, __args: _Tp) {
-        __construct_at::<_Tp>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_with_arg(this: *mut Self, __args: _Tp) {
+        __construct_at_with_arg(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_2(this: *mut Self)
+    pub unsafe fn __construct(this: *mut Self)
     where
         _Tp: v8_maybe::New,
     {
-        __construct_at_ptr_18::<_Tp>(&raw mut (*this).base.__val);
+        __construct_at_ptr_2(&raw mut (*this).base.__val);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_5(this: *mut Self, __args: _Tp) {
-        __construct_at_ptr_3::<_Tp>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_with_arg_3(this: *mut Self, __args: _Tp) {
+        __construct_at_with_arg_3(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_4(this: *mut Self, __args: *mut _Tp) {
-        __construct_at_ptr_2::<_Tp>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_with_arg_2(this: *mut Self, __args: *mut _Tp) {
+        __construct_at_with_arg_2(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_3<T: Copy, U: Copy, _Args0: Copy, _Args1: Copy>(this: *mut Self, __args: T, __args_2: U)
-    where
+    pub unsafe fn __construct_with_2_args<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
+        this: *mut Self,
+        __args: T,
+        __args_2: U,
+    ) where
         *mut _Tp: memory::ConstructAt<T, U, _Args0, _Args1>,
     {
         <*mut _Tp as memory::ConstructAt<T, U, _Args0, _Args1>>::__construct_at(
@@ -1795,7 +1817,7 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __construct_ref<T: Copy, _Args1: Copy, U: Copy, V: Copy>(
+    pub unsafe fn __construct_ptr_ref<_Args1: Copy, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __args: T,
         __args_2: _Args1,
@@ -1814,41 +1836,36 @@ impl<_Tp: Copy> __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>> {
 
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn __construct_move<_Args0: Copy>(this: *mut Self, __args: _Args0)
+    pub unsafe fn __construct_2<_Args0: Copy>(this: *mut Self, __args: _Args0)
     where
         _Tp: api::New<_Args0, String>,
     {
-        __construct_at_ptr_5::<_Tp, _Args0, String>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_5::<_, _, String>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_6<T: Copy>(this: *mut Self, __args: T)
+    pub unsafe fn __construct_with_arg_4<T: Copy>(this: *mut Self, __args: T)
     where
         _Tp: NewWithZone<T, (), false, (), (), false>,
     {
-        __construct_at_ptr_4::<_Tp, T, (), false, (), (), false>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_4::<_, _, (), false, (), (), false>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
 impl<T: Copy> __optional_storage_base<*mut T, OptionalDestructBaseTrue<*mut T>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<*mut T>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<*mut T>::new_2(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__ptr<U: Copy>(p1: in_place_t, p2: *mut U) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<*mut T>::with_in_place_t_ptr::<U>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_ptr(p1, p2), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __construct_ptr_move<U: Copy>(this: *mut Self, __args: *mut U) {
-        __construct_at_ptr_ptr_move::<T, U>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_ptr<U: Copy>(this: *mut Self, __args: *mut U) {
+        __construct_at_ptr_ptr_move(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
@@ -1877,13 +1894,11 @@ pub type OptionalStorageBaseU16DictionaryEntry =
 
 impl __optional_storage_base<usize, OptionalDestructBaseTrue<usize>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<usize>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<usize>::new_2(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__6(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalDestructBaseTrue::<usize>::with_in_place_t_i32(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalDestructBaseTrue::<usize>::with_in_place_t_i32(p1, p2), _of: PhantomData }
     }
 }
 
@@ -1911,11 +1926,13 @@ pub type OptionalStorageBaseFnFunction = __optional_storage_base<
     OptionalDestructBaseFnFunction,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalStorageBaseFnFunction_2 = __optional_storage_base<
     function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>,
     OptionalDestructBaseFnFunction_2,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalStorageBaseFnFunction_3 =
     __optional_storage_base<function<*mut vector<string, allocator<string>>>, OptionalDestructBaseFnFunction_3>;
 
@@ -1925,12 +1942,15 @@ pub type OptionalStorageBaseFnFunction_4 = __optional_storage_base<
     __optional_destruct_base<function<*mut VectorValueVector>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalStorageBaseFnFunction_5 =
     __optional_storage_base<function<*mut VectorI32Vector>, __optional_destruct_base<function<*mut VectorI32Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalStorageBaseFnFunction_6 =
     __optional_storage_base<function<*mut VectorU8Vector>, __optional_destruct_base<function<*mut VectorU8Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalStorageBaseFnFunction_7 =
     __optional_storage_base<function<*mut VectorU16Vector>, __optional_destruct_base<function<*mut VectorU16Vector>>>;
 
@@ -2002,6 +2022,7 @@ pub type OptionalStorageBaseFnFunction_20 = __optional_storage_base<
     __optional_destruct_base<function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type OptionalStorageBaseFnFunction_21 = __optional_storage_base<
     function<*const __policy_storage, *mut Node>,
@@ -2029,7 +2050,7 @@ impl<T: Copy> __optional_storage_base<list<T, allocator<T>>, __optional_destruct
 
     #[inline]
     pub unsafe fn __construct_list(this: *mut Self, __args: *mut list<T, allocator<T>>) {
-        __construct_at_list::<T, *mut list<T, allocator<T>>>(&raw mut (*this).base.__val, __args);
+        __construct_at_with_arg_list::<T, *mut list<T, allocator<T>>>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
@@ -2161,20 +2182,14 @@ pub type OptionalStorageBaseWasmWrapperHandle =
 impl __optional_storage_base<string, __optional_destruct_base<string>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: __optional_destruct_base::<string>::with_in_place_t_i8::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_destruct_base::<string>::with_in_place_t_i8(p1, p2), _of: PhantomData }
     }
 }
 
 impl __optional_storage_base<string_view, OptionalDestructBaseTrue<string_view>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<string_view>::with_in_place_t_i8::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_i8(p1, p2), _of: PhantomData }
     }
 }
 
@@ -2367,7 +2382,7 @@ pub type OptionalStorageBaseZonedDateTime = __optional_storage_base<
 
 #[cfg(feature = "unittests")]
 pub type OptionalStorageBaseI8Variant =
-    __optional_storage_base<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, OptionalDestructBaseI8>;
+    __optional_storage_base<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, OptionalDestructBaseI8>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalStorageBaseCopyableAnyVariant = __optional_storage_base<
@@ -2383,13 +2398,13 @@ pub type OptionalStorageBaseElementOfImplCorpusTypeVariantElementOfImplCorpusTyp
 
 #[cfg(feature = "unittests")]
 pub type OptionalStorageBaseElementOfImplCorpusTypeVariantI32 = __optional_storage_base<
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     OptionalDestructBaseElementOfImplCorpusTypeVariantI32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalStorageBaseElementOfImplCorpusTypeVariantU32 = __optional_storage_base<
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     OptionalDestructBaseElementOfImplCorpusTypeVariantU32,
 >;
 
@@ -2407,7 +2422,7 @@ pub type OptionalStorageBaseElementOfImplCorpusTypeVariantVariant_2 = __optional
 
 #[cfg(feature = "unittests")]
 pub type OptionalStorageBaseFlag =
-    __optional_storage_base<variant_2<__traits_2<Flag, Flag>, UnionFlag>, OptionalDestructBaseFlag>;
+    __optional_storage_base<variant_2<__traits<Flag, Flag>, UnionFlag>, OptionalDestructBaseFlag>;
 
 impl<T: Copy> __optional_storage_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>> {
     #[inline]
@@ -2423,10 +2438,7 @@ impl<T: Copy> __optional_storage_base<vector<T, allocator<T>>, __optional_destru
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self {
-            base: __optional_destruct_base::<vector<T, allocator<T>>>::with_in_place_t_vector_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_destruct_base::with_in_place_t_vector_ref(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "unittests")]
@@ -2435,10 +2447,7 @@ impl<T: Copy> __optional_storage_base<vector<T, allocator<T>>, __optional_destru
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self {
-            base: __optional_destruct_base::<vector<T, allocator<T>>>::with_in_place_t_vector(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_destruct_base::with_in_place_t_vector(p1, p2), _of: PhantomData }
     }
 }
 
@@ -2492,23 +2501,17 @@ pub type OptionalStorageBaseNativeModule =
 
 impl __optional_storage_base<u32, OptionalDestructBaseTrue<u32>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<u32>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<u32>::new_2(), _of: PhantomData } }
 }
 
 impl __optional_storage_base<u8, OptionalDestructBaseTrue<u8>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<u8>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<u8>::new_2(), _of: PhantomData } }
 }
 
 impl __optional_storage_base<u16, OptionalDestructBaseTrue<u16>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: OptionalDestructBaseTrue::<u16>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: OptionalDestructBaseTrue::<u16>::new_2(), _of: PhantomData } }
 }
 
 #[cfg(feature = "v8")]
@@ -2530,7 +2533,7 @@ impl<T: Copy> __optional_storage_base<FunctionRef<T>, OptionalDestructBaseTrue<F
     {
         Self {
             base: OptionalDestructBaseTrue::<FunctionRef<T>>::with_in_place_t_try_reduce_array_map_closure::<U>(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -2637,6 +2640,19 @@ pub type OptionalStorageBaseFreelistHead_4 = __optional_storage_base<
 pub type OptionalStorageBaseAllocationSite =
     __optional_storage_base<TNode<AllocationSite>, OptionalDestructBaseTrue<TNode<AllocationSite>>>;
 
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy> __optional_storage_base<TNode<T>, OptionalDestructBaseTrue<TNode<T>>> {
+    #[cfg(feature = "builtins")]
+    #[inline]
+    pub unsafe fn with_in_place_t_and_checked_node<U: Copy>(
+        p1: in_place_t,
+        p2: *mut CodeAssemblerCheckedNode<U, true>,
+    ) -> Self {
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_checked_node(p1, p2), _of: PhantomData }
+    }
+}
+
 #[cfg(feature = "builtins")]
 pub type OptionalStorageBaseBoolT = __optional_storage_base<TNode<BoolT>, OptionalDestructBaseTrue<TNode<BoolT>>>;
 
@@ -2669,20 +2685,6 @@ pub type OptionalStorageBaseJSDispatchHandleT =
 #[cfg(feature = "builtins")]
 pub type OptionalStorageBaseJSReceiver =
     __optional_storage_base<TNode<JSReceiver>, OptionalDestructBaseTrue<TNode<JSReceiver>>>;
-
-#[cfg(feature = "builtins")]
-impl OptionalStorageBaseJSReceiver {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_checked_node<T: Copy>(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<T, true>,
-    ) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<TNode<JSReceiver>>::with_in_place_t_checked_node::<T>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
 
 #[cfg(feature = "builtins")]
 pub type OptionalStorageBaseMapTNode = __optional_storage_base<TNode<Map>, OptionalDestructBaseTrue<TNode<Map>>>;
@@ -2769,7 +2771,7 @@ impl __optional_storage_base<Zone, __optional_destruct_base<Zone>> {
         p2: *mut AccountingAllocator,
         p3: *const [i8; N],
     ) {
-        __optional_destruct_base::<Zone>::construct_with_in_place_t_accounting_allocator::<N>(
+        __optional_destruct_base::construct_with_in_place_t_accounting_allocator(
             this as *mut __optional_destruct_base<Zone>,
             p1,
             p2,
@@ -3177,30 +3179,27 @@ pub type OptionalStorageBaseTypeSnapshotTableKey = __optional_storage_base<
 impl __optional_storage_base<Type, OptionalDestructBaseTrue<Type>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__move<const N: usize>(p1: in_place_t, p2: *mut WordType<N>) -> Self {
-        Self {
-            base: OptionalDestructBaseTrue::<Type>::with_in_place_t_word_type::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalDestructBaseTrue::with_in_place_t_word_type(p1, p2), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __construct_move_float_type<const N: usize>(this: *mut Self, __args: *mut FloatType<N>) {
-        __construct_at_float_type::<N>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_float_type<const N: usize>(this: *mut Self, __args: *mut FloatType<N>) {
+        __construct_at_float_type(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
-    pub unsafe fn __construct_move_word_type<const N: usize>(this: *mut Self, __args: *mut WordType<N>) {
-        __construct_at_word_type::<N>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_word_type<const N: usize>(this: *mut Self, __args: *mut WordType<N>) {
+        __construct_at_word_type(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 
     #[inline]
     pub unsafe fn __construct_from<const N: usize>(this: *mut Self, __opt: *mut optional<FloatType<N>>) {
-        if __optional_storage_base::<FloatType<N>, OptionalDestructBaseTrue<FloatType<N>>>::has_value_2(
+        if __optional_storage_base::has_value_2(
             __opt as *const __optional_storage_base<FloatType<N>, OptionalDestructBaseTrue<FloatType<N>>>,
         ) {
-            Self::__construct_move_float_type::<N>(
+            Self::__construct_float_type(
                 this,
                 __optional_storage_base::<FloatType<N>, OptionalDestructBaseTrue<FloatType<N>>>::__get_move(
                     __opt as *mut __optional_storage_base<FloatType<N>, OptionalDestructBaseTrue<FloatType<N>>>,
@@ -3211,10 +3210,10 @@ impl __optional_storage_base<Type, OptionalDestructBaseTrue<Type>> {
 
     #[inline]
     pub unsafe fn __construct_from_optional<const N: usize>(this: *mut Self, __opt: *mut optional<WordType<N>>) {
-        if __optional_storage_base::<WordType<N>, OptionalDestructBaseTrue<WordType<N>>>::has_value_2(
+        if __optional_storage_base::has_value_2(
             __opt as *const __optional_storage_base<WordType<N>, OptionalDestructBaseTrue<WordType<N>>>,
         ) {
-            Self::__construct_move_word_type::<N>(
+            Self::__construct_word_type(
                 this,
                 __optional_storage_base::<WordType<N>, OptionalDestructBaseTrue<WordType<N>>>::__get_move(
                     __opt as *mut __optional_storage_base<WordType<N>, OptionalDestructBaseTrue<WordType<N>>>,
@@ -3381,7 +3380,7 @@ pub type OptionalStorageBaseDefinitionLocation =
 
 impl __optional_storage_base<Stream, __optional_destruct_base<Stream>> {
     #[inline]
-    pub unsafe fn __construct_stream(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __construct_string_ref(this: *mut Self, __args: *mut string) {
         __construct_at_string_ref_stream(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
@@ -3390,13 +3389,13 @@ impl __optional_storage_base<Stream, __optional_destruct_base<Stream>> {
 #[cfg(feature = "v8")]
 impl __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> {
     #[inline]
-    pub unsafe fn __construct_ptr<T: Copy>(
+    pub unsafe fn __construct_local_heap_ptr<T: Copy>(
         this: *mut Self,
         __args: *mut LocalHeap,
         __args_2: *mut T,
         __args_3: StrongAlias<IsNewGenerationTag, bool>,
     ) {
-        __construct_at_local_heap::<T>(&raw mut (*this).base.__val, __args, __args_2, __args_3);
+        __construct_at_local_heap(&raw mut (*this).base.__val, __args, __args_2, __args_3);
         (*this).base.__engaged = true;
     }
 }
@@ -3404,8 +3403,8 @@ impl __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocat
 #[cfg(feature = "v8")]
 impl __optional_storage_base<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>> {
     #[inline]
-    pub unsafe fn __construct_i8<const N: usize>(this: *mut Self, __args: *const [i8; N]) {
-        __construct_at_i8::<RwxMemoryWriteScope, N>(&raw mut (*this).base.__val, __args);
+    pub unsafe fn __construct_i8_array<const N: usize>(this: *mut Self, __args: *const [i8; N]) {
+        __construct_at_i8(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
@@ -3414,19 +3413,19 @@ impl<T: Copy, U: Copy> __optional_storage_base<pair<T, U>, OptionalDestructBaseT
     #[inline]
     pub unsafe fn __assign_from(
         this: *mut Self,
-        __opt: *mut __optional_move_assign_base<
+        __opt: *mut OptionalMoveAssignBaseFalse<
             pair<T, U>,
             OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>,
         >,
     ) {
         if (*this).base.__engaged == Self::has_value_2(__opt as *const Self) {
             if (*this).base.__engaged {
-                pair::<T, U>::assign_move(&raw mut (*this).base.__val, Self::__get_move(__opt as *mut Self));
+                pair::assign_move(&raw mut (*this).base.__val, Self::__get_move(__opt as *mut Self));
             }
         } else if (*this).base.__engaged {
-            OptionalDestructBaseTrue::<pair<T, U>>::reset(this as *mut OptionalDestructBaseTrue<pair<T, U>>);
+            OptionalDestructBaseTrue::reset(this as *mut OptionalDestructBaseTrue<pair<T, U>>);
         } else {
-            Self::__construct(this, *Self::__get_move(__opt as *mut Self));
+            Self::__construct_with_arg(this, *Self::__get_move(__opt as *mut Self));
         }
     }
 }
@@ -3434,7 +3433,7 @@ impl<T: Copy, U: Copy> __optional_storage_base<pair<T, U>, OptionalDestructBaseT
 impl rt::Destroy for __optional_storage_base<string, __optional_destruct_base<string>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __optional_storage_base<string, __optional_destruct_base<string>>) {
-        __optional_storage_base::<string, __optional_destruct_base<string>>::destroy(this)
+        __optional_storage_base::destroy(this)
     }
 }
 
@@ -3495,7 +3494,7 @@ where
 {
     #[inline(always)]
     unsafe fn __construct(this: *mut Self, __args: T, __args_2: U) {
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_4::<T, U, _Args0, _Args1>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_2_args::<_Args0, _Args1, T, U>(
             this, __args, __args_2,
         )
     }
@@ -3508,7 +3507,7 @@ where
 {
     #[inline(always)]
     unsafe fn __construct(this: *mut Self, __args: T, __args_2: U) {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_3::<T, U, _Args0, _Args1>(
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_2_args::<_Args0, _Args1, T, U>(
             this, __args, __args_2,
         )
     }
@@ -3532,12 +3531,12 @@ impl<T: Copy>
         __args_2: *mut MicrotaskQueue,
         __args_3: MicrotasksScopeType,
     ) {
-        __optional_storage_base::<MicrotasksScope, __optional_destruct_base<MicrotasksScope>>::__construct_3::<
-            *mut Isolate,
-            *mut MicrotaskQueue,
-            MicrotasksScopeType,
+        __optional_storage_base::<MicrotasksScope, __optional_destruct_base<MicrotasksScope>>::__construct_with_3_args::<
             *mut *mut Isolate,
             *mut T,
+            MicrotasksScopeType,
+            *mut Isolate,
+            *mut MicrotaskQueue,
             MicrotasksScopeType,
             v8_microtask_queue::MicrotaskQueue,
         >(this, __args, __args_2, __args_3)
@@ -3545,7 +3544,7 @@ impl<T: Copy>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<EmbedderStackStateScope, __optional_destruct_base<EmbedderStackStateScope>> as ConstructWith3Args<*mut Heap, EmbedderStackStateOrigin, EmbedderStackState, *mut Heap, EmbedderStackStateOrigin, *mut EmbedderStackState>: __construct(this: *mut Self, __args: *mut Heap, __args_2: EmbedderStackStateOrigin, __args_3: EmbedderStackState) = Self::__construct_3::<*mut Heap, EmbedderStackStateOrigin, EmbedderStackState, *mut Heap, EmbedderStackStateOrigin, *mut EmbedderStackState, ()>);
+rt::forward!(__optional_storage_base<EmbedderStackStateScope, __optional_destruct_base<EmbedderStackStateScope>> as ConstructWith3Args<*mut Heap, EmbedderStackStateOrigin, EmbedderStackState, *mut Heap, EmbedderStackStateOrigin, *mut EmbedderStackState>: __construct(this: *mut Self, __args: *mut Heap, __args_2: EmbedderStackStateOrigin, __args_3: EmbedderStackState) = Self::__construct_with_3_args::<*mut Heap, EmbedderStackStateOrigin, *mut EmbedderStackState, *mut Heap, EmbedderStackStateOrigin, EmbedderStackState, ()>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> ConstructWith3Args<*mut Heap, *mut T, InGCTag, *mut *mut Heap, U, *const InGCTag>
@@ -3553,20 +3552,20 @@ impl<T: Copy, U: Copy> ConstructWith3Args<*mut Heap, *mut T, InGCTag, *mut *mut 
 {
     #[inline(always)]
     unsafe fn __construct(this: *mut Self, __args: *mut Heap, __args_2: *mut T, __args_3: InGCTag) {
-        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_3::<
-            *mut Heap,
-            *mut T,
-            InGCTag,
+        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_with_3_args::<
             *mut *mut Heap,
             U,
             *const InGCTag,
+            *mut Heap,
+            *mut T,
+            InGCTag,
             SpaceWithLinearArea,
         >(this, __args, __args_2, __args_3)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(OptionalStorageBaseU8ZoneVector as ConstructWith3Args<*const u8, *const u8, *mut Zone, *const *const u8, *const u8, *mut *mut Zone>: __construct(this: *mut Self, __args: *const u8, __args_2: *const u8, __args_3: *mut Zone) = Self::__construct_3::<*const u8, *const u8, *mut Zone, *const *const u8, *const u8, *mut *mut Zone, ()>);
+rt::forward!(OptionalStorageBaseU8ZoneVector as ConstructWith3Args<*const u8, *const u8, *mut Zone, *const *const u8, *const u8, *mut *mut Zone>: __construct(this: *mut Self, __args: *const u8, __args_2: *const u8, __args_3: *mut Zone) = Self::__construct_with_3_args::<*const *const u8, *const u8, *mut *mut Zone, *const u8, *const u8, *mut Zone, ()>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
@@ -3586,12 +3585,12 @@ impl<T: Copy>
         __args_2: i32,
         __args_3: initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
     ) {
-        OptionalStorageBaseSubgraphBaseLabel::__construct_3::<
-            *mut MaglevSubGraphBuilder,
-            i32,
-            initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+        OptionalStorageBaseSubgraphBaseLabel::__construct_with_3_args::<
             *mut MaglevSubGraphBuilder,
             T,
+            initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+            *mut MaglevSubGraphBuilder,
+            i32,
             initializer_list<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
             (),
         >(this, __args, __args_2, __args_3)
@@ -3599,7 +3598,7 @@ impl<T: Copy>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<AllocationCounter, __optional_destruct_base<AllocationCounter>> as Construct: __construct(this: *mut Self) = __optional_storage_base::<AllocationCounter, __optional_destruct_base<AllocationCounter>>::__construct_allocation_counter);
+rt::forward!(__optional_storage_base<AllocationCounter, __optional_destruct_base<AllocationCounter>> as Construct: __construct(this: *mut Self) = Self::__construct_allocation_counter);
 #[cfg(feature = "v8")]
 rt::forward!(__optional_storage_base<DisallowJavascriptExecution, __optional_destruct_base<DisallowJavascriptExecution>> as Construct: __construct(this: *mut Self) = Self::__construct_2);
 #[cfg(feature = "v8")]
@@ -3607,7 +3606,7 @@ rt::forward!(__optional_storage_base<StdoutStream, __optional_destruct_base<Stdo
 #[cfg(feature = "unittests")]
 rt::forward!(__optional_storage_base<CodeSpaceWriteScope, __optional_destruct_base<CodeSpaceWriteScope>> as Construct: __construct(this: *mut Self) = Self::__construct_2);
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>> as Construct: __construct(this: *mut Self) = __optional_storage_base::<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>>::__construct_linear_area_original_data);
+rt::forward!(__optional_storage_base<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>> as Construct: __construct(this: *mut Self) = Self::__construct_linear_area_original_data);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
@@ -3627,20 +3626,20 @@ impl<T: Copy>
         __args_2: *mut T,
         __args_3: StrongAlias<IsNewGenerationTag, bool>,
     ) {
-        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_ptr::<T>(
+        __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_local_heap_ptr::<T>(
             this, __args, __args_2, __args_3,
         )
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith4Args<OldSpace, *mut OldSpace>: __construct(this: *mut Self, __args: *mut LocalHeap, __args_2: *mut OldSpace, __args_3: StrongAlias<IsNewGenerationTag, bool>, __args_4: *mut LinearAllocationArea) = __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_old_space);
+rt::forward!(__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith4Args<OldSpace, *mut OldSpace>: __construct(this: *mut Self, __args: *mut LocalHeap, __args_2: *mut OldSpace, __args_3: StrongAlias<IsNewGenerationTag, bool>, __args_4: *mut LinearAllocationArea) = Self::__construct_local_heap_old_space);
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith4Args<SpaceWithLinearArea, *mut SpaceWithLinearArea>: __construct(this: *mut Self, __args: *mut LocalHeap, __args_2: *mut SpaceWithLinearArea, __args_3: StrongAlias<IsNewGenerationTag, bool>, __args_4: *mut LinearAllocationArea) = __optional_storage_base::<MainAllocator, __optional_destruct_base<MainAllocator>>::__construct_space_with_linear_area);
+rt::forward!(__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith4Args<SpaceWithLinearArea, *mut SpaceWithLinearArea>: __construct(this: *mut Self, __args: *mut LocalHeap, __args_2: *mut SpaceWithLinearArea, __args_3: StrongAlias<IsNewGenerationTag, bool>, __args_4: *mut LinearAllocationArea) = Self::__construct_local_heap_space_with_linear_area);
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<counters_scopes::OptionalTimedHistogramScope, __optional_destruct_base<counters_scopes::OptionalTimedHistogramScope>> as ConstructWith3Args<*mut TimedHistogram, *mut isolate::Isolate, OptionalTimedHistogramScopeMode, *mut TimedHistogram, *mut *mut isolate::Isolate, OptionalTimedHistogramScopeMode>: __construct(this: *mut Self, __args: *mut TimedHistogram, __args_2: *mut isolate::Isolate, __args_3: OptionalTimedHistogramScopeMode) = __optional_storage_base::<counters_scopes::OptionalTimedHistogramScope, __optional_destruct_base<counters_scopes::OptionalTimedHistogramScope>>::__construct_isolate);
+rt::forward!(__optional_storage_base<counters_scopes::OptionalTimedHistogramScope, __optional_destruct_base<counters_scopes::OptionalTimedHistogramScope>> as ConstructWith3Args<*mut TimedHistogram, *mut isolate::Isolate, OptionalTimedHistogramScopeMode, *mut TimedHistogram, *mut *mut isolate::Isolate, OptionalTimedHistogramScopeMode>: __construct(this: *mut Self, __args: *mut TimedHistogram, __args_2: *mut isolate::Isolate, __args_3: OptionalTimedHistogramScopeMode) = Self::__construct_timed_histogram);
 #[cfg(feature = "v8")]
-rt::forward!(__optional_storage_base<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>> as ConstructWith3Args<*mut BytecodeGenerator, *mut Scope, bytecode_register::Register, *mut *mut BytecodeGenerator, *mut *mut Scope, *mut bytecode_register::Register>: __construct(this: *mut Self, __args: *mut BytecodeGenerator, __args_2: *mut Scope, __args_3: bytecode_register::Register) = __optional_storage_base::<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>>::__construct_scope);
+rt::forward!(__optional_storage_base<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>> as ConstructWith3Args<*mut BytecodeGenerator, *mut Scope, bytecode_register::Register, *mut *mut BytecodeGenerator, *mut *mut Scope, *mut bytecode_register::Register>: __construct(this: *mut Self, __args: *mut BytecodeGenerator, __args_2: *mut Scope, __args_3: bytecode_register::Register) = Self::__construct_bytecode_generator);
 
 #[cfg(feature = "v8")]
 impl<const N: usize> ConstructFrom<FloatType<N>, optional<FloatType<N>>>
@@ -3671,17 +3670,15 @@ pub struct __optional_copy_base<_Tp> {
 impl<_Tp: Copy> __optional_copy_base<_Tp> {
     #[inline]
     pub unsafe fn with_in_place_t_and_<T: Copy>(p1: in_place_t, p2: _Tp) -> Self {
-        Self {
-            base: __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::with_in_place_t_and_::<_Tp, T>(p1, p2),
-        }
+        Self { base: __optional_storage_base::with_in_place_t_and_::<_, T>(p1, p2) }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::new() } }
+    pub unsafe fn new() -> Self { Self { base: __optional_storage_base::new() } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::assign_move(
+        __optional_storage_base::assign_move(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
             other as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
         );
@@ -3690,14 +3687,12 @@ impl<_Tp: Copy> __optional_copy_base<_Tp> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::construct(
-            this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
-        );
+        __optional_storage_base::construct(this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::assign(
+        __optional_storage_base::assign(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
             other as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
         );
@@ -3706,18 +3701,19 @@ impl<_Tp: Copy> __optional_copy_base<_Tp> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__5(p1: in_place_t, p2: *const _Tp) -> Self {
-        Self { base: __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::with_in_place_t_and__5(p1, p2) }
+        Self { base: __optional_storage_base::with_in_place_t_and__5(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__2(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::with_in_place_t_and__2(p1, p2) }
+        Self { base: __optional_storage_base::with_in_place_t_and__2(p1, p2) }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_and__4<T: Copy>(p1: in_place_t, p2: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
         Self {
             base: __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::with_in_place_t_and__4::<T>(p1, p2),
@@ -3765,11 +3761,7 @@ impl<T: Copy> __optional_copy_base<*mut T> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__ptr<U: Copy>(p1: in_place_t, p2: *mut U) -> Self {
-        Self {
-            base: __optional_storage_base::<*mut T, OptionalDestructBaseTrue<*mut T>>::with_in_place_t_and__ptr::<U>(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::with_in_place_t_and__ptr(p1, p2) }
     }
 }
 
@@ -3781,7 +3773,7 @@ impl __optional_copy_base<usize> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__6(p1: in_place_t, p2: i32) -> Self {
-        Self { base: __optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::with_in_place_t_and__6(p1, p2) }
+        Self { base: __optional_storage_base::with_in_place_t_and__6(p1, p2) }
     }
 }
 
@@ -3800,9 +3792,9 @@ impl __optional_copy_base<string_view> {
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
         Self {
             base:
-                __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::with_in_place_t_and__i8::<
-                    N,
-                >(p1, p2),
+                __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::with_in_place_t_and__i8(
+                    p1, p2,
+                ),
         }
     }
 }
@@ -3811,18 +3803,18 @@ pub type OptionalCopyBaseElementOfImplCorpusTypeTupleU8 =
     __optional_copy_base<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyBaseI8Variant = __optional_copy_base<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type OptionalCopyBaseI8Variant = __optional_copy_base<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyBaseElementOfImplCorpusTypeVariantI32 =
-    __optional_copy_base<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __optional_copy_base<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyBaseElementOfImplCorpusTypeVariantU32 =
-    __optional_copy_base<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __optional_copy_base<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyBaseFlag = __optional_copy_base<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OptionalCopyBaseFlag = __optional_copy_base<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 impl __optional_copy_base<u32> {
     #[inline]
@@ -3863,22 +3855,24 @@ pub type OptionalCopyBaseFnFunctionRef =
 impl __optional_copy_base<MemoryRegion> {
     #[inline]
     pub unsafe fn construct_with_in_place_t(this: *mut Self, p1: in_place_t, p2: *mut MemoryRegion) {
-        __optional_storage_base::<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>::construct_with_in_place_t::<
-            MemoryRegion,
-        >(this as *mut __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>, p1, p2);
+        __optional_storage_base::construct_with_in_place_t::<MemoryRegion>(
+            this as *mut __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>,
+            p1,
+            p2,
+        );
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl __optional_copy_base<TNode<JSReceiver>> {
+impl<T: Copy> __optional_copy_base<TNode<T>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn with_in_place_t_and_checked_node<T: Copy>(
+    pub unsafe fn with_in_place_t_and_checked_node<U: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<T, true>,
+        p2: *mut CodeAssemblerCheckedNode<U, true>,
     ) -> Self {
-        Self { base: OptionalStorageBaseJSReceiver::with_in_place_t_and_checked_node::<T>(p1, p2) }
+        Self { base: __optional_storage_base::with_in_place_t_and_checked_node(p1, p2) }
     }
 }
 
@@ -3886,11 +3880,7 @@ impl __optional_copy_base<TNode<JSReceiver>> {
 impl __optional_copy_base<Type> {
     #[inline]
     pub unsafe fn with_in_place_t_and__move<const N: usize>(p1: in_place_t, p2: *mut WordType<N>) -> Self {
-        Self {
-            base: __optional_storage_base::<Type, OptionalDestructBaseTrue<Type>>::with_in_place_t_and__move::<N>(
-                p1, p2,
-            ),
-        }
+        Self { base: __optional_storage_base::with_in_place_t_and__move(p1, p2) }
     }
 }
 
@@ -3903,14 +3893,14 @@ impl<_Tp: Copy> New_3 for __optional_copy_base<_Tp> {
 #[derive(Clone, Copy)]
 pub struct OptionalCopyBaseFalse<_Tp, T> {
     pub base: __optional_storage_base<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy> OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t_ref(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_ref(
             this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -3922,7 +3912,7 @@ impl<_Tp: Copy> OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::destroy(
             this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -3934,10 +3924,7 @@ impl<_Tp: Copy> OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>> {
     where
         _Tp: NewWithZone<T, (), false, (), (), false>,
     {
-        Self {
-            base: __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::with_in_place_t_and_::<T, U>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_storage_base::with_in_place_t_and_::<_, U>(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -3947,14 +3934,14 @@ impl<_Tp: Copy> OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>> {
     {
         Self {
             base: __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::with_in_place_t_and__ref(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t<T: Copy>(this: *mut Self, p1: in_place_t, p2: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_2::<T>(
             this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -3965,16 +3952,12 @@ impl<_Tp: Copy> OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>> {
 
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::destroy_3(
-            this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        __optional_storage_base::destroy_3(this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::construct(
-            this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        __optional_storage_base::construct(this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
@@ -4034,7 +4017,7 @@ impl<_Tp: Copy, T: Copy> OptionalCopyBaseFalse<_Tp, T> {
     where
         T: New_2,
     {
-        Self { base: __optional_storage_base::<_Tp, T>::new(), _of: std::marker::PhantomData }
+        Self { base: __optional_storage_base::<_Tp, T>::new(), _of: PhantomData }
     }
 }
 
@@ -4066,11 +4049,13 @@ pub type OptionalCopyBaseFnFunction = OptionalCopyBaseFalse<
     OptionalDestructBaseFnFunction,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyBaseFnFunction_2 = OptionalCopyBaseFalse<
     function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>,
     OptionalDestructBaseFnFunction_2,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyBaseFnFunction_3 =
     OptionalCopyBaseFalse<function<*mut vector<string, allocator<string>>>, OptionalDestructBaseFnFunction_3>;
 
@@ -4078,12 +4063,15 @@ pub type OptionalCopyBaseFnFunction_3 =
 pub type OptionalCopyBaseFnFunction_4 =
     OptionalCopyBaseFalse<function<*mut VectorValueVector>, __optional_destruct_base<function<*mut VectorValueVector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyBaseFnFunction_5 =
     OptionalCopyBaseFalse<function<*mut VectorI32Vector>, __optional_destruct_base<function<*mut VectorI32Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyBaseFnFunction_6 =
     OptionalCopyBaseFalse<function<*mut VectorU8Vector>, __optional_destruct_base<function<*mut VectorU8Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyBaseFnFunction_7 =
     OptionalCopyBaseFalse<function<*mut VectorU16Vector>, __optional_destruct_base<function<*mut VectorU16Vector>>>;
 
@@ -4151,6 +4139,7 @@ pub type OptionalCopyBaseFnFunction_20 = OptionalCopyBaseFalse<
     __optional_destruct_base<function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type OptionalCopyBaseFnFunction_21 = OptionalCopyBaseFalse<
     function<*const __policy_storage, *mut Node>,
@@ -4261,10 +4250,8 @@ impl OptionalCopyBaseFalse<string, __optional_destruct_base<string>> {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t_i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
         Self {
-            base: __optional_storage_base::<string, __optional_destruct_base<string>>::with_in_place_t_and__i8::<N>(
-                p1, p2,
-            ),
-            _of: std::marker::PhantomData,
+            base: __optional_storage_base::<string, __optional_destruct_base<string>>::with_in_place_t_and__i8(p1, p2),
+            _of: PhantomData,
         }
     }
 }
@@ -4442,7 +4429,7 @@ impl<T: Copy> OptionalCopyBaseFalse<vector<T, allocator<T>>, __optional_destruct
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: __optional_storage_base::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_and__vector_ref(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_storage_base::with_in_place_t_and__vector_ref(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "unittests")]
@@ -4451,7 +4438,7 @@ impl<T: Copy> OptionalCopyBaseFalse<vector<T, allocator<T>>, __optional_destruct
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: __optional_storage_base::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_and__vector(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_storage_base::with_in_place_t_and__vector(p1, p2), _of: PhantomData }
     }
 }
 
@@ -4549,9 +4536,12 @@ impl OptionalCopyBaseFalse<Zone, __optional_destruct_base<Zone>> {
         p2: *mut AccountingAllocator,
         p3: *const [i8; N],
     ) {
-        __optional_storage_base::<Zone, __optional_destruct_base<Zone>>::construct_with_in_place_t_accounting_allocator::<
-            N,
-        >(this as *mut __optional_storage_base<Zone, __optional_destruct_base<Zone>>, p1, p2, p3);
+        __optional_storage_base::construct_with_in_place_t_accounting_allocator(
+            this as *mut __optional_storage_base<Zone, __optional_destruct_base<Zone>>,
+            p1,
+            p2,
+            p3,
+        );
     }
 }
 
@@ -4918,7 +4908,7 @@ pub type OptionalCopyBaseDefinitionLocation =
 impl rt::Destroy for OptionalCopyBaseFalse<string, __optional_destruct_base<string>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalCopyBaseFalse<string, __optional_destruct_base<string>>) {
-        OptionalCopyBaseFalse::<string, __optional_destruct_base<string>>::destroy(this)
+        OptionalCopyBaseFalse::destroy(this)
     }
 }
 
@@ -4938,18 +4928,18 @@ pub trait New_3: Sized {
 #[derive(Clone, Copy)]
 pub struct OptionalMoveBaseTrue<_Tp, T> {
     pub base: T,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy> OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_<T: Copy>(p1: in_place_t, p2: _Tp) -> Self {
-        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and_::<T>(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::with_in_place_t_and_::<T>(p1, p2), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        __optional_copy_base::<_Tp>::assign_move(
+        __optional_copy_base::assign_move(
             this as *mut __optional_copy_base<_Tp>,
             other as *mut __optional_copy_base<_Tp>,
         );
@@ -4958,34 +4948,32 @@ impl<_Tp: Copy> OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_copy_base::<_Tp>::construct(this as *mut __optional_copy_base<_Tp>);
+        __optional_copy_base::construct(this as *mut __optional_copy_base<_Tp>);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        __optional_copy_base::<_Tp>::assign(
-            this as *mut __optional_copy_base<_Tp>,
-            other as *const __optional_copy_base<_Tp>,
-        );
+        __optional_copy_base::assign(this as *mut __optional_copy_base<_Tp>, other as *const __optional_copy_base<_Tp>);
         this
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__3(p1: in_place_t, p2: *const _Tp) -> Self {
-        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and__5(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::with_in_place_t_and__5(p1, p2), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__2(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and__2(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::with_in_place_t_and__2(p1, p2), _of: PhantomData }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_and__5<T: Copy>(p1: in_place_t, p2: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
-        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and__4::<T>(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and__4::<T>(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -4994,16 +4982,13 @@ impl<_Tp: Copy> OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>> {
     where
         _Tp: api::New<T, U>,
     {
-        Self {
-            base: __optional_copy_base::<_Tp>::with_in_place_t_and__3::<T, U>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_copy_base::<_Tp>::with_in_place_t_and__3::<T, U>(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalMoveBaseTrue<i32, __optional_copy_base<i32>> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<i32>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<i32>::new_2(), _of: PhantomData } }
 }
 
 impl<_Tp: Copy, T: Copy> OptionalMoveBaseTrue<_Tp, T> {
@@ -5012,7 +4997,7 @@ impl<_Tp: Copy, T: Copy> OptionalMoveBaseTrue<_Tp, T> {
     where
         T: New_3,
     {
-        Self { base: <T as New_3>::new(), _of: std::marker::PhantomData }
+        Self { base: <T as New_3>::new(), _of: PhantomData }
     }
 }
 
@@ -5021,40 +5006,31 @@ pub type OptionalMoveBaseIRObject = OptionalMoveBaseTrue<Span<IRObject>, __optio
 
 impl OptionalMoveBaseTrue<i8, __optional_copy_base<i8>> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<i8>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<i8>::new_2(), _of: PhantomData } }
 }
 
 impl<T: Copy> OptionalMoveBaseTrue<*const T, __optional_copy_base<*const T>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: __optional_copy_base::<*const T>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<*const T>::new_2(), _of: PhantomData } }
 }
 
 impl<T: Copy> OptionalMoveBaseTrue<*mut T, __optional_copy_base<*mut T>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: __optional_copy_base::<*mut T>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<*mut T>::new_2(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__ptr<U: Copy>(p1: in_place_t, p2: *mut U) -> Self {
-        Self {
-            base: __optional_copy_base::<*mut T>::with_in_place_t_and__ptr::<U>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_copy_base::with_in_place_t_and__ptr(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalMoveBaseTrue<usize, __optional_copy_base<usize>> {
     #[inline]
-    pub unsafe fn new_2() -> Self {
-        Self { base: __optional_copy_base::<usize>::new_2(), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<usize>::new_2(), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__6(p1: in_place_t, p2: i32) -> Self {
-        Self { base: __optional_copy_base::<usize>::with_in_place_t_and__6(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_copy_base::with_in_place_t_and__6(p1, p2), _of: PhantomData }
     }
 }
 
@@ -5124,10 +5100,7 @@ pub type OptionalMoveBaseModuleTypeIndex =
 impl OptionalMoveBaseTrue<string_view, __optional_copy_base<string_view>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: __optional_copy_base::<string_view>::with_in_place_t_and__i8::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_copy_base::with_in_place_t_and__i8(p1, p2), _of: PhantomData }
     }
 }
 
@@ -5166,7 +5139,7 @@ pub type OptionalMoveBaseWord64 = OptionalMoveBaseTrue<TupleV<V<Word64>>, __opti
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveBaseI8Variant =
-    OptionalMoveBaseTrue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, OptionalCopyBaseI8Variant>;
+    OptionalMoveBaseTrue<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, OptionalCopyBaseI8Variant>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType = OptionalMoveBaseTrue<
@@ -5176,13 +5149,13 @@ pub type OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType =
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveBaseElementOfImplCorpusTypeVariantI32 = OptionalMoveBaseTrue<
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     OptionalCopyBaseElementOfImplCorpusTypeVariantI32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveBaseElementOfImplCorpusTypeVariantU32 = OptionalMoveBaseTrue<
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     OptionalCopyBaseElementOfImplCorpusTypeVariantU32,
 >;
 
@@ -5199,22 +5172,21 @@ pub type OptionalMoveBaseElementOfImplCorpusTypeVariantVariant = OptionalMoveBas
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveBaseFlag =
-    OptionalMoveBaseTrue<variant_2<__traits_2<Flag, Flag>, UnionFlag>, OptionalCopyBaseFlag>;
+pub type OptionalMoveBaseFlag = OptionalMoveBaseTrue<variant_2<__traits<Flag, Flag>, UnionFlag>, OptionalCopyBaseFlag>;
 
 impl OptionalMoveBaseTrue<u32, __optional_copy_base<u32>> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u32>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u32>::new_2(), _of: PhantomData } }
 }
 
 impl OptionalMoveBaseTrue<u8, __optional_copy_base<u8>> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u8>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u8>::new_2(), _of: PhantomData } }
 }
 
 impl OptionalMoveBaseTrue<u16, __optional_copy_base<u16>> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u16>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_base::<u16>::new_2(), _of: PhantomData } }
 }
 
 #[cfg(feature = "v8")]
@@ -5236,7 +5208,7 @@ impl<T: Copy> OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<Function
     {
         Self {
             base: __optional_copy_base::<FunctionRef<T>>::with_in_place_t_and_try_reduce_array_map_closure::<U>(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -5328,6 +5300,19 @@ pub type OptionalMoveBaseFreelistHead_4 = OptionalMoveBaseTrue<
 pub type OptionalMoveBaseAllocationSite =
     OptionalMoveBaseTrue<TNode<AllocationSite>, __optional_copy_base<TNode<AllocationSite>>>;
 
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<T: Copy> OptionalMoveBaseTrue<TNode<T>, __optional_copy_base<TNode<T>>> {
+    #[cfg(feature = "builtins")]
+    #[inline]
+    pub unsafe fn with_in_place_t_and_checked_node<U: Copy>(
+        p1: in_place_t,
+        p2: *mut CodeAssemblerCheckedNode<U, true>,
+    ) -> Self {
+        Self { base: __optional_copy_base::with_in_place_t_and_checked_node(p1, p2), _of: PhantomData }
+    }
+}
+
 #[cfg(feature = "builtins")]
 pub type OptionalMoveBaseBoolT = OptionalMoveBaseTrue<TNode<BoolT>, __optional_copy_base<TNode<BoolT>>>;
 
@@ -5357,20 +5342,6 @@ pub type OptionalMoveBaseJSDispatchHandleT =
 
 #[cfg(feature = "builtins")]
 pub type OptionalMoveBaseJSReceiver = OptionalMoveBaseTrue<TNode<JSReceiver>, __optional_copy_base<TNode<JSReceiver>>>;
-
-#[cfg(feature = "builtins")]
-impl OptionalMoveBaseJSReceiver {
-    #[inline]
-    pub unsafe fn with_in_place_t_and_checked_node<T: Copy>(
-        p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<T, true>,
-    ) -> Self {
-        Self {
-            base: __optional_copy_base::<TNode<JSReceiver>>::with_in_place_t_and_checked_node::<T>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
 
 #[cfg(feature = "builtins")]
 pub type OptionalMoveBaseMapTNode = OptionalMoveBaseTrue<TNode<Map>, __optional_copy_base<TNode<Map>>>;
@@ -5527,10 +5498,7 @@ pub type OptionalMoveBaseTypeSnapshotTableKey =
 impl OptionalMoveBaseTrue<Type, __optional_copy_base<Type>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__move<const N: usize>(p1: in_place_t, p2: *mut WordType<N>) -> Self {
-        Self {
-            base: __optional_copy_base::<Type>::with_in_place_t_and__move::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_copy_base::with_in_place_t_and__move(p1, p2), _of: PhantomData }
     }
 }
 
@@ -5637,14 +5605,14 @@ where
 #[derive(Clone, Copy)]
 pub struct __optional_move_base<_Tp, T> {
     pub base: OptionalCopyBaseFalse<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t_ref(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_in_place_t_ref(
             this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
@@ -5656,7 +5624,7 @@ impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::destroy(
             this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
@@ -5670,7 +5638,7 @@ impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
     {
         Self {
             base: OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::with_in_place_t::<T, U>(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
@@ -5681,14 +5649,14 @@ impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
     {
         Self {
             base: OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::with_in_place_t_in_place_t_ref(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t<T: Copy>(this: *mut Self, p1: in_place_t, p2: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
         OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_in_place_t::<T>(
             this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
@@ -5699,16 +5667,12 @@ impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
 
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::destroy_3(
-            this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        OptionalCopyBaseFalse::destroy_3(this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::construct(
-            this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        OptionalCopyBaseFalse::construct(this as *mut OptionalCopyBaseFalse<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
@@ -5755,7 +5719,7 @@ impl<_Tp: Copy> __optional_move_base<_Tp, __optional_destruct_base<_Tp>> {
     #[inline]
     pub unsafe fn construct_move_optional_move_base_move_2(this: *mut Self, __opt: *mut Self)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         let made = OptionalCopyBaseFalse::<_Tp, __optional_destruct_base<_Tp>>::new();
         rt::copy_bytes(
@@ -5808,7 +5772,7 @@ impl<_Tp: Copy, T: Copy> __optional_move_base<_Tp, T> {
     where
         T: New_2,
     {
-        Self { base: OptionalCopyBaseFalse::<_Tp, T>::new(), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyBaseFalse::<_Tp, T>::new(), _of: PhantomData }
     }
 }
 
@@ -5840,11 +5804,13 @@ pub type OptionalMoveBaseFnFunction = __optional_move_base<
     OptionalDestructBaseFnFunction,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveBaseFnFunction_2 = __optional_move_base<
     function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>,
     OptionalDestructBaseFnFunction_2,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveBaseFnFunction_3 =
     __optional_move_base<function<*mut vector<string, allocator<string>>>, OptionalDestructBaseFnFunction_3>;
 
@@ -5852,12 +5818,15 @@ pub type OptionalMoveBaseFnFunction_3 =
 pub type OptionalMoveBaseFnFunction_4 =
     __optional_move_base<function<*mut VectorValueVector>, __optional_destruct_base<function<*mut VectorValueVector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveBaseFnFunction_5 =
     __optional_move_base<function<*mut VectorI32Vector>, __optional_destruct_base<function<*mut VectorI32Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveBaseFnFunction_6 =
     __optional_move_base<function<*mut VectorU8Vector>, __optional_destruct_base<function<*mut VectorU8Vector>>>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveBaseFnFunction_7 =
     __optional_move_base<function<*mut VectorU16Vector>, __optional_destruct_base<function<*mut VectorU16Vector>>>;
 
@@ -5925,6 +5894,7 @@ pub type OptionalMoveBaseFnFunction_20 = __optional_move_base<
     __optional_destruct_base<function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type OptionalMoveBaseFnFunction_21 = __optional_move_base<
     function<*const __policy_storage, *mut Node>,
@@ -6031,12 +6001,7 @@ pub type OptionalMoveBaseWasmWrapperHandle =
 impl __optional_move_base<string, __optional_destruct_base<string>> {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t_i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: OptionalCopyBaseFalse::<string, __optional_destruct_base<string>>::with_in_place_t_in_place_t_i8::<N>(
-                p1, p2,
-            ),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyBaseFalse::with_in_place_t_in_place_t_i8(p1, p2), _of: PhantomData }
     }
 }
 
@@ -6218,7 +6183,7 @@ impl<T: Copy> __optional_move_base<vector<T, allocator<T>>, __optional_destruct_
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: OptionalCopyBaseFalse::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_in_place_t_vector_ref(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyBaseFalse::with_in_place_t_in_place_t_vector_ref(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "unittests")]
@@ -6227,7 +6192,7 @@ impl<T: Copy> __optional_move_base<vector<T, allocator<T>>, __optional_destruct_
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: OptionalCopyBaseFalse::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_in_place_t_vector(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyBaseFalse::with_in_place_t_in_place_t_vector(p1, p2), _of: PhantomData }
     }
 }
 
@@ -6325,9 +6290,12 @@ impl __optional_move_base<Zone, __optional_destruct_base<Zone>> {
         p2: *mut AccountingAllocator,
         p3: *const [i8; N],
     ) {
-        OptionalCopyBaseFalse::<Zone, __optional_destruct_base<Zone>>::construct_with_in_place_t_accounting_allocator::<
-            N,
-        >(this as *mut OptionalCopyBaseFalse<Zone, __optional_destruct_base<Zone>>, p1, p2, p3);
+        OptionalCopyBaseFalse::construct_with_in_place_t_accounting_allocator(
+            this as *mut OptionalCopyBaseFalse<Zone, __optional_destruct_base<Zone>>,
+            p1,
+            p2,
+            p3,
+        );
     }
 }
 
@@ -6704,7 +6672,7 @@ where
 impl rt::Destroy for __optional_move_base<string, __optional_destruct_base<string>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __optional_move_base<string, __optional_destruct_base<string>>) {
-        __optional_move_base::<string, __optional_destruct_base<string>>::destroy(this)
+        __optional_move_base::destroy(this)
     }
 }
 
@@ -6718,22 +6686,22 @@ where
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OptionalCopyAssignBaseTrue<_Tp> {
+pub struct __optional_copy_assign_base<_Tp> {
     pub base: OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
 }
 
-impl<_Tp: Copy> OptionalCopyAssignBaseTrue<_Tp> {
+impl<_Tp: Copy> __optional_copy_assign_base<_Tp> {
     #[inline]
     pub unsafe fn with_in_place_t_and_<T: Copy>(p1: in_place_t, p2: _Tp) -> Self {
-        Self { base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::with_in_place_t_and_::<T>(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and_::<T>(p1, p2) }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::new() } }
+    pub unsafe fn new() -> Self { Self { base: OptionalMoveBaseTrue::new() } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::assign_move(
+        OptionalMoveBaseTrue::assign_move(
             this as *mut OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
             other as *mut OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
         );
@@ -6742,14 +6710,12 @@ impl<_Tp: Copy> OptionalCopyAssignBaseTrue<_Tp> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::construct(
-            this as *mut OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
-        );
+        OptionalMoveBaseTrue::construct(this as *mut OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::assign(
+        OptionalMoveBaseTrue::assign(
             this as *mut OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
             other as *const OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>,
         );
@@ -6758,20 +6724,21 @@ impl<_Tp: Copy> OptionalCopyAssignBaseTrue<_Tp> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__5(p1: in_place_t, p2: *const _Tp) -> Self {
-        Self { base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::with_in_place_t_and__3(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__3(p1, p2) }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_and__4<T: Copy>(p1: in_place_t, p2: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
         Self { base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::with_in_place_t_and__5::<T>(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__3(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::with_in_place_t_and__2(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__2(p1, p2) }
     }
 
     #[cfg(feature = "v8")]
@@ -6784,24 +6751,24 @@ impl<_Tp: Copy> OptionalCopyAssignBaseTrue<_Tp> {
     }
 }
 
-impl OptionalCopyAssignBaseTrue<i32> {
+impl __optional_copy_assign_base<i32> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<i32, __optional_copy_base<i32>>::new_2() } }
 }
 
-impl OptionalCopyAssignBaseTrue<i8> {
+impl __optional_copy_assign_base<i8> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<i8, __optional_copy_base<i8>>::new_2() } }
 }
 
-impl<T: Copy> OptionalCopyAssignBaseTrue<*const T> {
+impl<T: Copy> __optional_copy_assign_base<*const T> {
     #[inline]
     pub unsafe fn new_2() -> Self {
         Self { base: OptionalMoveBaseTrue::<*const T, __optional_copy_base<*const T>>::new_2() }
     }
 }
 
-impl<T: Copy> OptionalCopyAssignBaseTrue<*mut T> {
+impl<T: Copy> __optional_copy_assign_base<*mut T> {
     #[inline]
     pub unsafe fn new_2() -> Self {
         Self { base: OptionalMoveBaseTrue::<*mut T, __optional_copy_base<*mut T>>::new_2() }
@@ -6809,71 +6776,65 @@ impl<T: Copy> OptionalCopyAssignBaseTrue<*mut T> {
 
     #[inline]
     pub unsafe fn with_in_place_t_and__ptr<U: Copy>(p1: in_place_t, p2: *mut U) -> Self {
-        Self {
-            base: OptionalMoveBaseTrue::<*mut T, __optional_copy_base<*mut T>>::with_in_place_t_and__ptr::<U>(p1, p2),
-        }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__ptr(p1, p2) }
     }
 }
 
-impl OptionalCopyAssignBaseTrue<usize> {
+impl __optional_copy_assign_base<usize> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<usize, __optional_copy_base<usize>>::new_2() } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__6(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalMoveBaseTrue::<usize, __optional_copy_base<usize>>::with_in_place_t_and__6(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__6(p1, p2) }
     }
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseI32Pair = OptionalCopyAssignBaseTrue<allocator<pair<i32, GapMoveTargets<Register>>>>;
+pub type OptionalCopyAssignBaseI32Pair = __optional_copy_assign_base<allocator<pair<i32, GapMoveTargets<Register>>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseI32Pair_2 =
-    OptionalCopyAssignBaseTrue<allocator<pair<i32, GapMoveTargets<XMMRegister>>>>;
+    __optional_copy_assign_base<allocator<pair<i32, GapMoveTargets<XMMRegister>>>>;
 
-impl OptionalCopyAssignBaseTrue<string_view> {
+impl __optional_copy_assign_base<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: OptionalMoveBaseTrue::<string_view, __optional_copy_base<string_view>>::with_in_place_t_and__i8::<N>(
-                p1, p2,
-            ),
-        }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__i8(p1, p2) }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseI8Variant =
-    OptionalCopyAssignBaseTrue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    __optional_copy_assign_base<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantI32 =
-    OptionalCopyAssignBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __optional_copy_assign_base<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantU32 =
-    OptionalCopyAssignBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __optional_copy_assign_base<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseFlag = OptionalCopyAssignBaseTrue<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OptionalCopyAssignBaseFlag = __optional_copy_assign_base<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
-impl OptionalCopyAssignBaseTrue<u32> {
+impl __optional_copy_assign_base<u32> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<u32, __optional_copy_base<u32>>::new_2() } }
 }
 
-impl OptionalCopyAssignBaseTrue<u8> {
+impl __optional_copy_assign_base<u8> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<u8, __optional_copy_base<u8>>::new_2() } }
 }
 
-impl OptionalCopyAssignBaseTrue<u16> {
+impl __optional_copy_assign_base<u16> {
     #[inline]
     pub unsafe fn new_2() -> Self { Self { base: OptionalMoveBaseTrue::<u16, __optional_copy_base<u16>>::new_2() } }
 }
 
-impl OptionalCopyAssignBaseTrue<MemoryRegion> {
+impl __optional_copy_assign_base<MemoryRegion> {
     #[inline]
     pub unsafe fn construct_with_in_place_t(this: *mut Self, p1: in_place_t, p2: *mut MemoryRegion) {
         OptionalMoveBaseTrue::<MemoryRegion, __optional_copy_base<MemoryRegion>>::construct_with_in_place_t(
@@ -6886,22 +6847,22 @@ impl OptionalCopyAssignBaseTrue<MemoryRegion> {
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl OptionalCopyAssignBaseTrue<TNode<JSReceiver>> {
+impl<T: Copy> __optional_copy_assign_base<TNode<T>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn with_in_place_t_and_checked_node<T: Copy>(
+    pub unsafe fn with_in_place_t_and_checked_node<U: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<T, true>,
+        p2: *mut CodeAssemblerCheckedNode<U, true>,
     ) -> Self {
-        Self { base: OptionalMoveBaseJSReceiver::with_in_place_t_and_checked_node::<T>(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and_checked_node(p1, p2) }
     }
 }
 
 #[cfg(feature = "v8")]
-impl OptionalCopyAssignBaseTrue<Type> {
+impl __optional_copy_assign_base<Type> {
     #[inline]
     pub unsafe fn with_in_place_t_and__move<const N: usize>(p1: in_place_t, p2: *mut WordType<N>) -> Self {
-        Self { base: OptionalMoveBaseTrue::<Type, __optional_copy_base<Type>>::with_in_place_t_and__move::<N>(p1, p2) }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__move(p1, p2) }
     }
 }
 
@@ -6911,19 +6872,19 @@ pub trait NewWithInPlaceT<T, U>: Sized {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __optional_copy_assign_base<_Tp, T> {
+pub struct OptionalCopyAssignBaseFalse<_Tp, T> {
     pub base: T,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type OptionalCopyAssignBaseCord =
-    __optional_copy_assign_base<Cord, __optional_move_base<Cord, __optional_destruct_base<Cord>>>;
+    OptionalCopyAssignBaseFalse<Cord, __optional_move_base<Cord, __optional_destruct_base<Cord>>>;
 
-impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
+impl<_Tp: Copy> OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t_ref(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_in_place_t_ref(
             this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -6935,7 +6896,7 @@ impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __opt
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::destroy(
             this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -6949,14 +6910,14 @@ impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __opt
     {
         Self {
             base: __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::with_in_place_t_in_place_t_ref(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t<T: Copy>(this: *mut Self, p1: in_place_t, p2: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
         __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::construct_with_in_place_t_in_place_t::<T>(
             this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -6967,16 +6928,12 @@ impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __opt
 
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::destroy_3(
-            this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        __optional_move_base::destroy_3(this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::construct(
-            this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
-        );
+        __optional_move_base::construct(this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>);
     }
 
     #[inline]
@@ -7016,7 +6973,7 @@ impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __opt
     #[inline]
     pub unsafe fn construct_move_optional_copy_assign_base_move_2(this: *mut Self, other: *mut Self)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __optional_move_base::<_Tp, __optional_destruct_base<_Tp>>::construct_move_optional_move_base_move_2(
             this as *mut __optional_move_base<_Tp, __optional_destruct_base<_Tp>>,
@@ -7038,27 +6995,27 @@ impl<_Tp: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __opt
 }
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringFlatHashMap = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringFlatHashMap = OptionalCopyAssignBaseFalse<
     FlatHashMapString,
     __optional_move_base<FlatHashMapString, __optional_destruct_base<FlatHashMapString>>,
 >;
 
 pub type OptionalCopyAssignBaseStream =
-    __optional_copy_assign_base<Stream, __optional_move_base<Stream, __optional_destruct_base<Stream>>>;
+    OptionalCopyAssignBaseFalse<Stream, __optional_move_base<Stream, __optional_destruct_base<Stream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseStackStartScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStackStartScope = OptionalCopyAssignBaseFalse<
     StackStartScope,
     __optional_move_base<StackStartScope, __optional_destruct_base<StackStartScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSweptPageState = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSweptPageState = OptionalCopyAssignBaseFalse<
     SweptPageState,
     __optional_move_base<SweptPageState, __optional_destruct_base<SweptPageState>>,
 >;
 
-impl<_Tp: Copy, T: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, T>> {
+impl<_Tp: Copy, T: Copy> OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, T>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t<U: Copy>(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
@@ -7073,22 +7030,22 @@ impl<_Tp: Copy, T: Copy> __optional_copy_assign_base<_Tp, __optional_move_base<_
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCheckedAllocationSampler = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCheckedAllocationSampler = OptionalCopyAssignBaseFalse<
     CheckedAllocationSampler,
     __optional_move_base<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseCopyableAny =
-    __optional_copy_assign_base<CopyableAny, __optional_move_base<CopyableAny, __optional_destruct_base<CopyableAny>>>;
+    OptionalCopyAssignBaseFalse<CopyableAny, __optional_move_base<CopyableAny, __optional_destruct_base<CopyableAny>>>;
 
-impl<_Tp: Copy, T: Copy> __optional_copy_assign_base<_Tp, T> {
+impl<_Tp: Copy, T: Copy> OptionalCopyAssignBaseFalse<_Tp, T> {
     #[inline]
     pub unsafe fn with_in_place_t<U: Copy, V: Copy>(p1: in_place_t, p2: U) -> Self
     where
         T: NewWithInPlaceT<U, V>,
     {
-        Self { base: <T as NewWithInPlaceT<U, V>>::new(p1, p2), _of: std::marker::PhantomData }
+        Self { base: <T as NewWithInPlaceT<U, V>>::new(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -7096,72 +7053,74 @@ impl<_Tp: Copy, T: Copy> __optional_copy_assign_base<_Tp, T> {
     where
         T: New,
     {
-        Self { base: <T as New>::new(), _of: std::marker::PhantomData }
+        Self { base: <T as New>::new(), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseI32VectorDictionaryEntry =
-    __optional_copy_assign_base<DictionaryEntry<vector<i32, allocator<i32>>>, OptionalMoveBaseI32DictionaryEntry>;
+    OptionalCopyAssignBaseFalse<DictionaryEntry<vector<i32, allocator<i32>>>, OptionalMoveBaseI32DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseU8DictionaryEntry =
-    __optional_copy_assign_base<DictionaryEntry<vector<u8, allocator<u8>>>, OptionalMoveBaseU8DictionaryEntry>;
+    OptionalCopyAssignBaseFalse<DictionaryEntry<vector<u8, allocator<u8>>>, OptionalMoveBaseU8DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseU16DictionaryEntry =
-    __optional_copy_assign_base<DictionaryEntry<vector<u16, allocator<u16>>>, OptionalMoveBaseU16DictionaryEntry>;
+    OptionalCopyAssignBaseFalse<DictionaryEntry<vector<u16, allocator<u16>>>, OptionalMoveBaseU16DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseFuzzTestFuzzerImplInput = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFuzzTestFuzzerImplInput = OptionalCopyAssignBaseFalse<
     FuzzTestFuzzerImplInput,
     __optional_move_base<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseASTNode =
-    __optional_copy_assign_base<ASTNode, __optional_move_base<ASTNode, __optional_destruct_base<ASTNode>>>;
+    OptionalCopyAssignBaseFalse<ASTNode, __optional_move_base<ASTNode, __optional_destruct_base<ASTNode>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseIRObject =
-    __optional_copy_assign_base<IRObject, __optional_move_base<IRObject, __optional_destruct_base<IRObject>>>;
+    OptionalCopyAssignBaseFalse<IRObject, __optional_move_base<IRObject, __optional_destruct_base<IRObject>>>;
 
-pub type OptionalCopyAssignBaseUnicodeString = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseUnicodeString = OptionalCopyAssignBaseFalse<
     UnicodeString,
     __optional_move_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseFnFunction = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFnFunction = OptionalCopyAssignBaseFalse<
     function<*mut vector<MapValueString, allocator<MapValueString>>>,
     OptionalMoveBaseFnFunction,
 >;
 
-pub type OptionalCopyAssignBaseFnFunction_2 = __optional_copy_assign_base<
+#[cfg(not(feature = "libv8.so"))]
+pub type OptionalCopyAssignBaseFnFunction_2 = OptionalCopyAssignBaseFalse<
     function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>,
     OptionalMoveBaseFnFunction_2,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalCopyAssignBaseFnFunction_3 =
-    __optional_copy_assign_base<function<*mut vector<string, allocator<string>>>, OptionalMoveBaseFnFunction_3>;
+    OptionalCopyAssignBaseFalse<function<*mut vector<string, allocator<string>>>, OptionalMoveBaseFnFunction_3>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseFnFunction_4 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFnFunction_4 = OptionalCopyAssignBaseFalse<
     function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>,
     OptionalMoveBaseFnFunction_20,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseCopyableAnyList =
-    __optional_copy_assign_base<list<CopyableAny, allocator<CopyableAny>>, OptionalMoveBaseCopyableAnyList>;
+    OptionalCopyAssignBaseFalse<list<CopyableAny, allocator<CopyableAny>>, OptionalMoveBaseCopyableAnyList>;
 
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeList = OptionalCopyAssignBaseFalse<
     list<ElementOfImplCorpusType, allocator<usize>>,
     OptionalMoveBaseElementOfImplCorpusTypeList,
 >;
 
 impl<T: Copy>
-    __optional_copy_assign_base<
+    OptionalCopyAssignBaseFalse<
         list<T, allocator<T>>,
         __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
     >
@@ -7175,164 +7134,159 @@ impl<T: Copy>
 }
 
 pub type OptionalCopyAssignBaseI32List =
-    __optional_copy_assign_base<list<i32, allocator<i32>>, OptionalMoveBaseI32List>;
+    OptionalCopyAssignBaseFalse<list<i32, allocator<i32>>, OptionalMoveBaseI32List>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseI8List =
-    __optional_copy_assign_base<list<TupleI8, allocator<TupleI8>>, OptionalMoveBaseI8Tuple>;
+    OptionalCopyAssignBaseFalse<list<TupleI8, allocator<TupleI8>>, OptionalMoveBaseI8Tuple>;
 
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeListElementOfImplCorpusType = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeListElementOfImplCorpusType = OptionalCopyAssignBaseFalse<
     ListElementOfImplCorpusType,
     __optional_move_base<ListElementOfImplCorpusType, __optional_destruct_base<ListElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeListU8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeListU8 = OptionalCopyAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
     OptionalMoveBaseElementOfImplCorpusTypeList_2,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseU8ListTuple =
-    __optional_copy_assign_base<list<TupleU8ListU8, allocator<TupleU8ListU8>>, OptionalMoveBaseU8ListTuple>;
+    OptionalCopyAssignBaseFalse<list<TupleU8ListU8, allocator<TupleU8ListU8>>, OptionalMoveBaseU8ListTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringList = OptionalCopyAssignBaseFalse<
     list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
     OptionalMoveBaseStringList,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseI8TupleList =
-    __optional_copy_assign_base<list<TupleI8Variant, allocator<TupleI8Variant>>, OptionalMoveBaseI8VariantTuple>;
+    OptionalCopyAssignBaseFalse<list<TupleI8Variant, allocator<TupleI8Variant>>, OptionalMoveBaseI8VariantTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant = OptionalCopyAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantList,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseVariantTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseVariantTuple = OptionalCopyAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
     OptionalMoveBaseVariantTuple,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantList = OptionalCopyAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantVariant_2,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseU8List = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseU8List = OptionalCopyAssignBaseFalse<
     list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
     OptionalMoveBaseU8List,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseTupleVariantList =
-    __optional_copy_assign_base<list<VariantVariant, allocator<VariantVariant>>, OptionalMoveBaseTupleList>;
+    OptionalCopyAssignBaseFalse<list<VariantVariant, allocator<VariantVariant>>, OptionalMoveBaseTupleList>;
 
 pub type OptionalCopyAssignBaseLocale =
-    __optional_copy_assign_base<locale, __optional_move_base<locale, __optional_destruct_base<locale>>>;
+    OptionalCopyAssignBaseFalse<locale, __optional_move_base<locale, __optional_destruct_base<locale>>>;
 
 pub type OptionalCopyAssignBaseOfstream =
-    __optional_copy_assign_base<ofstream, __optional_move_base<ofstream, __optional_destruct_base<ofstream>>>;
+    OptionalCopyAssignBaseFalse<ofstream, __optional_move_base<ofstream, __optional_destruct_base<ofstream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead = OptionalCopyAssignBaseFalse<
     PairSegmentedTableSegment,
     OptionalMoveBaseTrue<PairSegmentedTableSegment, __optional_copy_base<PairSegmentedTableSegment>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentCompactionResult = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentCompactionResult = OptionalCopyAssignBaseFalse<
     pair<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>, CompactionResult>,
     OptionalMoveBaseSegmentedTableSegment,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_2 = OptionalCopyAssignBaseFalse<
     PairSegmentedTableSegment_2,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_2, __optional_copy_base<PairSegmentedTableSegment_2>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_3 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_3 = OptionalCopyAssignBaseFalse<
     PairSegmentedTableSegment_3,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_3, __optional_copy_base<PairSegmentedTableSegment_3>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_4 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_4 = OptionalCopyAssignBaseFalse<
     PairSegmentedTableSegment_4,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_4, __optional_copy_base<PairSegmentedTableSegment_4>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_5 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentedTableSegmentFreelistHead_5 = OptionalCopyAssignBaseFalse<
     PairSegmentedTableSegment_5,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_5, __optional_copy_base<PairSegmentedTableSegment_5>>,
 >;
 
 pub type OptionalCopyAssignBaseStringBasicString =
-    __optional_copy_assign_base<string, __optional_move_base<string, __optional_destruct_base<string>>>;
+    OptionalCopyAssignBaseFalse<string, __optional_move_base<string, __optional_destruct_base<string>>>;
 
 impl OptionalCopyAssignBaseStringBasicString {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t_i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: __optional_move_base::<string, __optional_destruct_base<string>>::with_in_place_t_in_place_t_i8::<N>(
-                p1, p2,
-            ),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __optional_move_base::with_in_place_t_in_place_t_i8(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseBool =
-    __optional_copy_assign_base<TupleBool, OptionalMoveBaseTrue<TupleBool, __optional_copy_base<TupleBool>>>;
+    OptionalCopyAssignBaseFalse<TupleBool, OptionalMoveBaseTrue<TupleBool, __optional_copy_base<TupleBool>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseI8Tuple =
-    __optional_copy_assign_base<TupleI8, OptionalMoveBaseTrue<TupleI8, __optional_copy_base<TupleI8>>>;
+    OptionalCopyAssignBaseFalse<TupleI8, OptionalMoveBaseTrue<TupleI8, __optional_copy_base<TupleI8>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseF64Tuple =
-    __optional_copy_assign_base<TupleF64, OptionalMoveBaseTrue<TupleF64, __optional_copy_base<TupleF64>>>;
+    OptionalCopyAssignBaseFalse<TupleF64, OptionalMoveBaseTrue<TupleF64, __optional_copy_base<TupleF64>>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny = OptionalCopyAssignBaseFalse<
     tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
     OptionalMoveBaseCopyableAnyTupleCopyableAny,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2 =
-    __optional_copy_assign_base<tuple<CopyableAny, CopyableAny, CopyableAny>, OptionalMoveBaseCopyableAnyTuple>;
+    OptionalCopyAssignBaseFalse<tuple<CopyableAny, CopyableAny, CopyableAny>, OptionalMoveBaseCopyableAnyTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyTupleCopyableAny = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyTupleCopyableAny = OptionalCopyAssignBaseFalse<
     TupleCopyableAnyCopyableAny,
     __optional_move_base<TupleCopyableAnyCopyableAny, __optional_destruct_base<TupleCopyableAnyCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyTuple = OptionalCopyAssignBaseFalse<
     TupleCopyableAny,
     __optional_move_base<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny = OptionalCopyAssignBaseFalse<
     tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeCopyableAny,
@@ -7341,13 +7295,13 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = __opt
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 = OptionalCopyAssignBaseFalse<
     tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
@@ -7356,7 +7310,7 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusTy
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
     __optional_move_base<
         TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
@@ -7364,33 +7318,30 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = __
     >,
 >;
 
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = OptionalCopyAssignBaseFalse<
     tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType,
 >;
 
-impl<_Tp: Copy> __optional_copy_assign_base<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
+impl<_Tp: Copy> OptionalCopyAssignBaseFalse<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self {
-            base: OptionalMoveBaseTrue::<_Tp, __optional_copy_base<_Tp>>::with_in_place_t_and__2(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalMoveBaseTrue::with_in_place_t_and__2(p1, p2), _of: PhantomData }
     }
 }
 
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8U8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8U8 = OptionalCopyAssignBaseFalse<
     tuple_13<ElementOfImplCorpusType, u8, bool>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8,
 >;
 
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = OptionalCopyAssignBaseFalse<
     tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleU8,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
@@ -7399,90 +7350,90 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool = __optional_cop
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTupleU8 = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeU8,
     OptionalMoveBaseTrue<TupleElementOfImplCorpusTypeU8, __optional_copy_base<TupleElementOfImplCorpusTypeU8>>,
 >;
 
 pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTuple =
-    __optional_copy_assign_base<tuple_1_4, OptionalMoveBaseTrue<tuple_1_4, __optional_copy_base<tuple_1_4>>>;
+    OptionalCopyAssignBaseFalse<tuple_1_4, OptionalMoveBaseTrue<tuple_1_4, __optional_copy_base<tuple_1_4>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseASTNodeTuple =
-    __optional_copy_assign_base<tuple<ASTNode, CopyableAny, CopyableAny>, OptionalMoveBaseASTNode>;
+    OptionalCopyAssignBaseFalse<tuple<ASTNode, CopyableAny, CopyableAny>, OptionalMoveBaseASTNode>;
 
 pub type OptionalCopyAssignBaseI32TupleI32 =
-    __optional_copy_assign_base<tuple<i32, i32, tuple_1_3>, OptionalMoveBaseI32TupleTuple>;
+    OptionalCopyAssignBaseFalse<tuple<i32, i32, tuple_1_3>, OptionalMoveBaseI32TupleTuple>;
 
-pub type OptionalCopyAssignBaseI32TupleBool = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseI32TupleBool = OptionalCopyAssignBaseFalse<
     TupleI32I32U8Allocator,
     __optional_move_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>,
 >;
 
-pub type OptionalCopyAssignBaseI32TupleU8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseI32TupleU8 = OptionalCopyAssignBaseFalse<
     TupleI32I32U8,
     __optional_move_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>,
 >;
 
 pub type OptionalCopyAssignBaseI32Tuple =
-    __optional_copy_assign_base<tuple_1_3, OptionalMoveBaseTrue<tuple_1_3, __optional_copy_base<tuple_1_3>>>;
+    OptionalCopyAssignBaseFalse<tuple_1_3, OptionalMoveBaseTrue<tuple_1_3, __optional_copy_base<tuple_1_3>>>;
 
 pub type OptionalCopyAssignBaseI32Array =
-    __optional_copy_assign_base<TupleArray<array<i32, 4>>, OptionalMoveBaseI32TupleArray>;
+    OptionalCopyAssignBaseFalse<TupleArray<array<i32, 4>>, OptionalMoveBaseI32TupleArray>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyListTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyListTuple = OptionalCopyAssignBaseFalse<
     TupleList<list<CopyableAny, allocator<CopyableAny>>>,
     OptionalMoveBaseCopyableAnyListTuple,
 >;
 
 pub type OptionalCopyAssignBaseI32ListTuple =
-    __optional_copy_assign_base<TupleListList<list<i32, allocator<i32>>>, OptionalMoveBaseI32TupleList>;
+    OptionalCopyAssignBaseFalse<TupleListList<list<i32, allocator<i32>>>, OptionalMoveBaseI32TupleList>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseU8TupleList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseU8TupleList = OptionalCopyAssignBaseFalse<
     TupleU8ListTupleU8,
     __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringTupleList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringTupleList = OptionalCopyAssignBaseFalse<
     TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
     OptionalMoveBaseStringTuple,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_2 = OptionalCopyAssignBaseFalse<
     TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantList_2,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseTupleList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTupleList = OptionalCopyAssignBaseFalse<
     TupleVariant,
     __optional_move_base<TupleVariant, __optional_destruct_base<TupleVariant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseTupleVariantVariant = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTupleVariantVariant = OptionalCopyAssignBaseFalse<
     TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>,
     OptionalMoveBaseTupleVariant,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseU8TupleList_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseU8TupleList_2 = OptionalCopyAssignBaseFalse<
     TupleU8ListU8,
     __optional_move_base<TupleU8ListU8, __optional_destruct_base<TupleU8ListU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseVariantList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseVariantList = OptionalCopyAssignBaseFalse<
     TupleList<list<VariantVariant, allocator<VariantVariant>>>,
     OptionalMoveBaseVariantList,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringTupleCopyableAny = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringTupleCopyableAny = OptionalCopyAssignBaseFalse<
     TupleStringBasicStringCopyableAny,
     __optional_move_base<
         TupleStringBasicStringCopyableAny,
@@ -7491,43 +7442,43 @@ pub type OptionalCopyAssignBaseStringTupleCopyableAny = __optional_copy_assign_b
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringTupleString = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringTupleString = OptionalCopyAssignBaseFalse<
     TupleStringBasicStringString,
     __optional_move_base<TupleStringBasicStringString, __optional_destruct_base<TupleStringBasicStringString>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseStringTupleI8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStringTupleI8 = OptionalCopyAssignBaseFalse<
     TupleStringBasicStringI8,
     __optional_move_base<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyTupleTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyTupleTuple = OptionalCopyAssignBaseFalse<
     TupleCopyableAnyTupleCopyableAny,
     __optional_move_base<TupleCopyableAnyTupleCopyableAny, __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseU8TupleTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseU8TupleTuple = OptionalCopyAssignBaseFalse<
     TupleU8Tuple,
     __optional_move_base<TupleU8Tuple, __optional_destruct_base<TupleU8Tuple>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantTuple = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeTuple,
     OptionalMoveBaseTrue<TupleElementOfImplCorpusTypeTuple, __optional_copy_base<TupleElementOfImplCorpusTypeTuple>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseI8Tuple_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseI8Tuple_2 = OptionalCopyAssignBaseFalse<
     TupleI8Variant,
     OptionalMoveBaseTrue<TupleI8Variant, __optional_copy_base<TupleI8Variant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTuple_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTuple_2 = OptionalCopyAssignBaseFalse<
     crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
     OptionalMoveBaseTrue<
         crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
@@ -7536,7 +7487,7 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeTuple_2 = __optional_copy_
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_3 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_3 = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariant,
     OptionalMoveBaseTrue<
         TupleElementOfImplCorpusTypeVariant,
@@ -7545,7 +7496,7 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_3 = __optional_cop
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseTupleVariantList_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTupleVariantList_2 = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariantList,
     __optional_move_base<
         TupleElementOfImplCorpusTypeVariantList,
@@ -7554,7 +7505,7 @@ pub type OptionalCopyAssignBaseTupleVariantList_2 = __optional_copy_assign_base<
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_4 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_4 = OptionalCopyAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariantVariant,
     OptionalMoveBaseTrue<
         TupleElementOfImplCorpusTypeVariantVariant,
@@ -7563,44 +7514,44 @@ pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariant_4 = __optional_cop
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseFlagTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFlagTuple = OptionalCopyAssignBaseFalse<
     TupleFlagVariant,
     OptionalMoveBaseTrue<TupleFlagVariant, __optional_copy_base<TupleFlagVariant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseI32VectorTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseI32VectorTuple = OptionalCopyAssignBaseFalse<
     TupleI32VectorI32,
     __optional_move_base<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseU8Tuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseU8Tuple = OptionalCopyAssignBaseFalse<
     TupleU8ElementOfImplCorpusType,
     OptionalMoveBaseTrue<TupleU8ElementOfImplCorpusType, __optional_copy_base<TupleU8ElementOfImplCorpusType>>,
 >;
 
 pub type OptionalCopyAssignBaseU32Tuple =
-    __optional_copy_assign_base<tuple_1_5, OptionalMoveBaseTrue<tuple_1_5, __optional_copy_base<tuple_1_5>>>;
+    OptionalCopyAssignBaseFalse<tuple_1_5, OptionalMoveBaseTrue<tuple_1_5, __optional_copy_base<tuple_1_5>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseUsizeTuple = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseUsizeTuple = OptionalCopyAssignBaseFalse<
     TupleUsizeString,
     __optional_move_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseObject = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseObject = OptionalCopyAssignBaseFalse<
     TupleObjectWord32V,
     OptionalMoveBaseTrue<TupleObjectWord32V, __optional_copy_base<TupleObjectWord32V>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseDuration =
-    __optional_copy_assign_base<unique_ptr<Duration, default_delete<Duration>>, OptionalMoveBaseDuration>;
+    OptionalCopyAssignBaseFalse<unique_ptr<Duration, default_delete<Duration>>, OptionalMoveBaseDuration>;
 
 impl<T: Copy>
-    __optional_copy_assign_base<
+    OptionalCopyAssignBaseFalse<
         unique_ptr<T, default_delete<T>>,
         __optional_move_base<
             unique_ptr<T, default_delete<T>>,
@@ -7627,96 +7578,96 @@ impl<T: Copy>
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseInstant =
-    __optional_copy_assign_base<unique_ptr<Instant, default_delete<Instant>>, OptionalMoveBaseInstant>;
+    OptionalCopyAssignBaseFalse<unique_ptr<Instant, default_delete<Instant>>, OptionalMoveBaseInstant>;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseParsedDate =
-    __optional_copy_assign_base<unique_ptr<ParsedDate, default_delete<ParsedDate>>, OptionalMoveBaseParsedDate>;
+    OptionalCopyAssignBaseFalse<unique_ptr<ParsedDate, default_delete<ParsedDate>>, OptionalMoveBaseParsedDate>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseParsedDateTime = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseParsedDateTime = OptionalCopyAssignBaseFalse<
     unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>,
     OptionalMoveBaseParsedDateTime,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseParsedZonedDateTime = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseParsedZonedDateTime = OptionalCopyAssignBaseFalse<
     unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>,
     OptionalMoveBaseParsedZonedDateTime,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBasePlainDate =
-    __optional_copy_assign_base<unique_ptr<PlainDate, default_delete<PlainDate>>, OptionalMoveBasePlainDate>;
+    OptionalCopyAssignBaseFalse<unique_ptr<PlainDate, default_delete<PlainDate>>, OptionalMoveBasePlainDate>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePlainDateTime = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePlainDateTime = OptionalCopyAssignBaseFalse<
     unique_ptr<PlainDateTime, default_delete<PlainDateTime>>,
     OptionalMoveBasePlainDateTime,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePlainMonthDay = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePlainMonthDay = OptionalCopyAssignBaseFalse<
     unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>,
     OptionalMoveBasePlainMonthDay,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBasePlainTime =
-    __optional_copy_assign_base<unique_ptr<PlainTime, default_delete<PlainTime>>, OptionalMoveBasePlainTime>;
+    OptionalCopyAssignBaseFalse<unique_ptr<PlainTime, default_delete<PlainTime>>, OptionalMoveBasePlainTime>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePlainYearMonth = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePlainYearMonth = OptionalCopyAssignBaseFalse<
     unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>,
     OptionalMoveBasePlainYearMonth,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseProvider =
-    __optional_copy_assign_base<unique_ptr<Provider, default_delete<Provider>>, OptionalMoveBaseProvider>;
+    OptionalCopyAssignBaseFalse<unique_ptr<Provider, default_delete<Provider>>, OptionalMoveBaseProvider>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseZonedDateTime = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseZonedDateTime = OptionalCopyAssignBaseFalse<
     unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>,
     OptionalMoveBaseZonedDateTime,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCopyableAnyVariant = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCopyableAnyVariant = OptionalCopyAssignBaseFalse<
     VariantCopyableAny,
     __optional_move_base<VariantCopyableAny, __optional_destruct_base<VariantCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantI8U8 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantI8U8 = OptionalCopyAssignBaseFalse<
     VariantI8TupleU8,
     __optional_move_base<VariantI8TupleU8, __optional_destruct_base<VariantI8TupleU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantI8U16 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantI8U16 = OptionalCopyAssignBaseFalse<
     VariantI8TupleU16,
     __optional_move_base<VariantI8TupleU16, __optional_destruct_base<VariantI8TupleU16>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantVariant = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementOfImplCorpusTypeVariantVariant = OptionalCopyAssignBaseFalse<
     VariantElementOfImplCorpusType,
     __optional_move_base<VariantElementOfImplCorpusType, __optional_destruct_base<VariantElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseList = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseList = OptionalCopyAssignBaseFalse<
     VariantVariant,
     __optional_move_base<VariantVariant, __optional_destruct_base<VariantVariant>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseTypeVector =
-    __optional_copy_assign_base<TypeVector, __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>>>;
+    OptionalCopyAssignBaseFalse<TypeVector, __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>>>;
 
 impl<T: Copy>
-    __optional_copy_assign_base<
+    OptionalCopyAssignBaseFalse<
         vector<T, allocator<T>>,
         __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
     >
@@ -7737,7 +7688,7 @@ impl<T: Copy>
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: __optional_move_base::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_in_place_t_vector_ref(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_move_base::with_in_place_t_in_place_t_vector_ref(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "unittests")]
@@ -7746,112 +7697,112 @@ impl<T: Copy>
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { base: __optional_move_base::<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>::with_in_place_t_in_place_t_vector(p1, p2), _of: std::marker::PhantomData }
+        Self { base: __optional_move_base::with_in_place_t_in_place_t_vector(p1, p2), _of: PhantomData }
     }
 }
 
 pub type OptionalCopyAssignBaseF64Vector =
-    __optional_copy_assign_base<vector<f64, allocator<f64>>, OptionalMoveBaseF64>;
+    OptionalCopyAssignBaseFalse<vector<f64, allocator<f64>>, OptionalMoveBaseF64>;
 
-pub type OptionalCopyAssignBaseF32 = __optional_copy_assign_base<vector<f32, allocator<f32>>, OptionalMoveBaseF32>;
+pub type OptionalCopyAssignBaseF32 = OptionalCopyAssignBaseFalse<vector<f32, allocator<f32>>, OptionalMoveBaseF32>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseRegexpDFAEdge =
-    __optional_copy_assign_base<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, OptionalMoveBaseRegexpDFAEdge>;
+    OptionalCopyAssignBaseFalse<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, OptionalMoveBaseRegexpDFAEdge>;
 
 pub type OptionalCopyAssignBaseI32Vector =
-    __optional_copy_assign_base<vector<i32, allocator<i32>>, OptionalMoveBaseI32Vector>;
+    OptionalCopyAssignBaseFalse<vector<i32, allocator<i32>>, OptionalMoveBaseI32Vector>;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseFnPair =
-    __optional_copy_assign_base<VectorFn_3, __optional_move_base<VectorFn_3, __optional_destruct_base<VectorFn_3>>>;
+    OptionalCopyAssignBaseFalse<VectorFn_3, __optional_move_base<VectorFn_3, __optional_destruct_base<VectorFn_3>>>;
 
 pub type OptionalCopyAssignBaseStringVector =
-    __optional_copy_assign_base<vector<string, allocator<string>>, OptionalMoveBaseStringVector>;
+    OptionalCopyAssignBaseFalse<vector<string, allocator<string>>, OptionalMoveBaseStringVector>;
 
 pub type OptionalCopyAssignBaseU8Vector =
-    __optional_copy_assign_base<vector<u8, allocator<u8>>, OptionalMoveBaseU8Vector>;
+    OptionalCopyAssignBaseFalse<vector<u8, allocator<u8>>, OptionalMoveBaseU8Vector>;
 
 pub type OptionalCopyAssignBaseU32Vector =
-    __optional_copy_assign_base<vector<u32, allocator<u32>>, OptionalMoveBaseU32Vector>;
+    OptionalCopyAssignBaseFalse<vector<u32, allocator<u32>>, OptionalMoveBaseU32Vector>;
 
 pub type OptionalCopyAssignBaseUsizeVector =
-    __optional_copy_assign_base<vector<usize, allocator<usize>>, OptionalMoveBaseUsizeVector_2>;
+    OptionalCopyAssignBaseFalse<vector<usize, allocator<usize>>, OptionalMoveBaseUsizeVector_2>;
 
 pub type OptionalCopyAssignBaseU16 =
-    __optional_copy_assign_base<vector<u16, allocator<u16>>, OptionalMoveBaseU16Vector>;
+    OptionalCopyAssignBaseFalse<vector<u16, allocator<u16>>, OptionalMoveBaseU16Vector>;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseTypeConstraint =
-    __optional_copy_assign_base<vector<TypeConstraint, allocator<TypeConstraint>>, OptionalMoveBaseTypeConstraint>;
+    OptionalCopyAssignBaseFalse<vector<TypeConstraint, allocator<TypeConstraint>>, OptionalMoveBaseTypeConstraint>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseTypeExpression = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTypeExpression = OptionalCopyAssignBaseFalse<
     vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
     OptionalMoveBaseTypeExpression,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseOwnedRelativeTo = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseOwnedRelativeTo = OptionalCopyAssignBaseFalse<
     OwnedRelativeTo,
     __optional_move_base<OwnedRelativeTo, __optional_destruct_base<OwnedRelativeTo>>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type OptionalCopyAssignBaseBackupIncumbentScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseBackupIncumbentScope = OptionalCopyAssignBaseFalse<
     BackupIncumbentScope,
     __optional_move_base<BackupIncumbentScope, __optional_destruct_base<BackupIncumbentScope>>,
 >;
 
 #[cfg(feature = "shell")]
-pub type OptionalCopyAssignBaseContextScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseContextScope = OptionalCopyAssignBaseFalse<
     ContextScope,
     __optional_move_base<ContextScope, __optional_destruct_base<ContextScope>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseIsolateWrapper = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseIsolateWrapper = OptionalCopyAssignBaseFalse<
     IsolateWrapper,
     __optional_move_base<IsolateWrapper, __optional_destruct_base<IsolateWrapper>>,
 >;
 
 #[cfg(feature = "testing")]
 pub type OptionalCopyAssignBaseLocker =
-    __optional_copy_assign_base<Locker, __optional_move_base<Locker, __optional_destruct_base<Locker>>>;
+    OptionalCopyAssignBaseFalse<Locker, __optional_move_base<Locker, __optional_destruct_base<Locker>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMicrotasksScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMicrotasksScope = OptionalCopyAssignBaseFalse<
     MicrotasksScope,
     __optional_move_base<MicrotasksScope, __optional_destruct_base<MicrotasksScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseScriptOrigin =
-    __optional_copy_assign_base<ScriptOrigin, OptionalMoveBaseTrue<ScriptOrigin, __optional_copy_base<ScriptOrigin>>>;
+    OptionalCopyAssignBaseFalse<ScriptOrigin, OptionalMoveBaseTrue<ScriptOrigin, __optional_copy_base<ScriptOrigin>>>;
 
 #[cfg(feature = "shell")]
-pub type OptionalCopyAssignBaseSharedValueConveyor = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSharedValueConveyor = OptionalCopyAssignBaseFalse<
     SharedValueConveyor,
     __optional_move_base<SharedValueConveyor, __optional_destruct_base<SharedValueConveyor>>,
 >;
 
 #[cfg(feature = "shell")]
 pub type OptionalCopyAssignBaseUtf8Value =
-    __optional_copy_assign_base<Utf8Value, __optional_move_base<Utf8Value, __optional_destruct_base<Utf8Value>>>;
+    OptionalCopyAssignBaseFalse<Utf8Value, __optional_move_base<Utf8Value, __optional_destruct_base<Utf8Value>>>;
 
 #[cfg(feature = "cctest")]
 pub type OptionalCopyAssignBaseTryCatch =
-    __optional_copy_assign_base<TryCatch, __optional_move_base<TryCatch, __optional_destruct_base<TryCatch>>>;
+    OptionalCopyAssignBaseFalse<TryCatch, __optional_move_base<TryCatch, __optional_destruct_base<TryCatch>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseFnFunctionRef = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFnFunctionRef = OptionalCopyAssignBaseFalse<
     FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult>,
     OptionalMoveBaseFnFunctionRef,
 >;
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    __optional_copy_assign_base<
+    OptionalCopyAssignBaseFalse<
         FunctionRef<T>,
         OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>,
     >
@@ -7861,32 +7812,32 @@ impl<T: Copy>
     where
         function_ref::FunctionRef<T>: function_ref::New<*const U, *const U>,
     {
-        Self { base: OptionalMoveBaseTrue::<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>::with_in_place_t_and_try_reduce_array_map_closure::<U>(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveBaseTrue::<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>::with_in_place_t_and_try_reduce_array_map_closure::<U>(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseFnFunctionRef_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFnFunctionRef_2 = OptionalCopyAssignBaseFalse<
     FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult>,
     OptionalMoveBaseFnFunctionRef_2,
 >;
 
 pub type OptionalCopyAssignBaseMutexGuard =
-    __optional_copy_assign_base<MutexGuard, __optional_move_base<MutexGuard, __optional_destruct_base<MutexGuard>>>;
+    OptionalCopyAssignBaseFalse<MutexGuard, __optional_move_base<MutexGuard, __optional_destruct_base<MutexGuard>>>;
 
-pub type OptionalCopyAssignBaseRecursiveMutexGuard = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseRecursiveMutexGuard = OptionalCopyAssignBaseFalse<
     RecursiveMutexGuard,
     __optional_move_base<RecursiveMutexGuard, __optional_destruct_base<RecursiveMutexGuard>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSideEffectCheckScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSideEffectCheckScope = OptionalCopyAssignBaseFalse<
     SideEffectCheckScope,
     __optional_move_base<SideEffectCheckScope, __optional_destruct_base<SideEffectCheckScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = OptionalCopyAssignBaseFalse<
     SweepingOnMutatorThreadForGlobalHandlesScope,
     __optional_move_base<
         SweepingOnMutatorThreadForGlobalHandlesScope,
@@ -7895,7 +7846,7 @@ pub type OptionalCopyAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = __
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseWeakProcessingForGlobalHandlesScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseWeakProcessingForGlobalHandlesScope = OptionalCopyAssignBaseFalse<
     WeakProcessingForGlobalHandlesScope,
     __optional_move_base<
         WeakProcessingForGlobalHandlesScope,
@@ -7904,59 +7855,59 @@ pub type OptionalCopyAssignBaseWeakProcessingForGlobalHandlesScope = __optional_
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseAllocationCounter = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseAllocationCounter = OptionalCopyAssignBaseFalse<
     AllocationCounter,
     __optional_move_base<AllocationCounter, __optional_destruct_base<AllocationCounter>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseAllowReindexScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseAllowReindexScope = OptionalCopyAssignBaseFalse<
     AllowReindexScope,
     __optional_move_base<AllowReindexScope, __optional_destruct_base<AllowReindexScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseBitVector =
-    __optional_copy_assign_base<BitVector, __optional_move_base<BitVector, OptionalDestructBaseTrue<BitVector>>>;
+    OptionalCopyAssignBaseFalse<BitVector, __optional_move_base<BitVector, OptionalDestructBaseTrue<BitVector>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCFunctionWithSignature = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCFunctionWithSignature = OptionalCopyAssignBaseFalse<
     CFunctionWithSignature,
     OptionalMoveBaseTrue<CFunctionWithSignature, __optional_copy_base<CFunctionWithSignature>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseHeritageParsingScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseHeritageParsingScope = OptionalCopyAssignBaseFalse<
     HeritageParsingScope,
     __optional_move_base<HeritageParsingScope, __optional_destruct_base<HeritageParsingScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCompactionSpace = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCompactionSpace = OptionalCopyAssignBaseFalse<
     CompactionSpace,
     __optional_move_base<CompactionSpace, __optional_destruct_base<CompactionSpace>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCpuFeatureScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCpuFeatureScope = OptionalCopyAssignBaseFalse<
     CpuFeatureScope,
     __optional_move_base<CpuFeatureScope, __optional_destruct_base<CpuFeatureScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseDisableTemporaryObjectTracking = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseDisableTemporaryObjectTracking = OptionalCopyAssignBaseFalse<
     DisableTemporaryObjectTracking,
     __optional_move_base<DisableTemporaryObjectTracking, __optional_destruct_base<DisableTemporaryObjectTracking>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseDisallowJavascriptExecution = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseDisallowJavascriptExecution = OptionalCopyAssignBaseFalse<
     DisallowJavascriptExecution,
     __optional_move_base<DisallowJavascriptExecution, __optional_destruct_base<DisallowJavascriptExecution>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseDisallowSideEffectsInInterruptHandler = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseDisallowSideEffectsInInterruptHandler = OptionalCopyAssignBaseFalse<
     DisallowSideEffectsInInterruptHandler,
     __optional_move_base<
         DisallowSideEffectsInInterruptHandler,
@@ -7965,91 +7916,91 @@ pub type OptionalCopyAssignBaseDisallowSideEffectsInInterruptHandler = __optiona
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseEmbedderStackStateScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseEmbedderStackStateScope = OptionalCopyAssignBaseFalse<
     EmbedderStackStateScope,
     __optional_move_base<EmbedderStackStateScope, __optional_destruct_base<EmbedderStackStateScope>>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type OptionalCopyAssignBaseEntrySourceLocation = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseEntrySourceLocation = OptionalCopyAssignBaseFalse<
     EntrySourceLocation,
     OptionalMoveBaseTrue<EntrySourceLocation, __optional_copy_base<EntrySourceLocation>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseFeedbackNexus = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseFeedbackNexus = OptionalCopyAssignBaseFalse<
     FeedbackNexus,
     OptionalMoveBaseTrue<FeedbackNexus, __optional_copy_base<FeedbackNexus>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseGlobalSafepointScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseGlobalSafepointScope = OptionalCopyAssignBaseFalse<
     GlobalSafepointScope,
     __optional_move_base<GlobalSafepointScope, __optional_destruct_base<GlobalSafepointScope>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyAssignBaseHandleScope =
-    __optional_copy_assign_base<HandleScope, __optional_move_base<HandleScope, __optional_destruct_base<HandleScope>>>;
+    OptionalCopyAssignBaseFalse<HandleScope, __optional_move_base<HandleScope, __optional_destruct_base<HandleScope>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseHandlerTable =
-    __optional_copy_assign_base<HandlerTable, OptionalMoveBaseTrue<HandlerTable, __optional_copy_base<HandlerTable>>>;
+    OptionalCopyAssignBaseFalse<HandlerTable, OptionalMoveBaseTrue<HandlerTable, __optional_copy_base<HandlerTable>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseIgnoreLocalGCRequests = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseIgnoreLocalGCRequests = OptionalCopyAssignBaseFalse<
     IgnoreLocalGCRequests,
     __optional_move_base<IgnoreLocalGCRequests, __optional_destruct_base<IgnoreLocalGCRequests>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseExceptionScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseExceptionScope = OptionalCopyAssignBaseFalse<
     ExceptionScope,
     __optional_move_base<ExceptionScope, __optional_destruct_base<ExceptionScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseIsolateSafepointScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseIsolateSafepointScope = OptionalCopyAssignBaseFalse<
     IsolateSafepointScope,
     __optional_move_base<IsolateSafepointScope, __optional_destruct_base<IsolateSafepointScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseLinearAreaOriginalData = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseLinearAreaOriginalData = OptionalCopyAssignBaseFalse<
     LinearAreaOriginalData,
     __optional_move_base<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMainAllocator = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMainAllocator = OptionalCopyAssignBaseFalse<
     MainAllocator,
     __optional_move_base<MainAllocator, __optional_destruct_base<MainAllocator>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMarkingWorklistsLocal = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMarkingWorklistsLocal = OptionalCopyAssignBaseFalse<
     MarkingWorklistsLocal,
     __optional_move_base<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMemoryChunkAllocationResult = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMemoryChunkAllocationResult = OptionalCopyAssignBaseFalse<
     MemoryChunkAllocationResult,
     __optional_move_base<MemoryChunkAllocationResult, __optional_destruct_base<MemoryChunkAllocationResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePooledVirtualMemory = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePooledVirtualMemory = OptionalCopyAssignBaseFalse<
     PooledVirtualMemory,
     __optional_move_base<PooledVirtualMemory, __optional_destruct_base<PooledVirtualMemory>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseOFStream =
-    __optional_copy_assign_base<OFStream, __optional_move_base<OFStream, __optional_destruct_base<OFStream>>>;
+    OptionalCopyAssignBaseFalse<OFStream, __optional_move_base<OFStream, __optional_destruct_base<OFStream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseOptionalTimedHistogramScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseOptionalTimedHistogramScope = OptionalCopyAssignBaseFalse<
     counters_scopes::OptionalTimedHistogramScope,
     __optional_move_base<
         counters_scopes::OptionalTimedHistogramScope,
@@ -8058,59 +8009,59 @@ pub type OptionalCopyAssignBaseOptionalTimedHistogramScope = __optional_copy_ass
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseParkedMutexGuard = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseParkedMutexGuard = OptionalCopyAssignBaseFalse<
     ParkedMutexGuard,
     __optional_move_base<ParkedMutexGuard, __optional_destruct_base<ParkedMutexGuard>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBasePersistentHandlesScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePersistentHandlesScope = OptionalCopyAssignBaseFalse<
     PersistentHandlesScope,
     __optional_move_base<PersistentHandlesScope, __optional_destruct_base<PersistentHandlesScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBasePooledPage =
-    __optional_copy_assign_base<PooledPage, __optional_move_base<PooledPage, __optional_destruct_base<PooledPage>>>;
+    OptionalCopyAssignBaseFalse<PooledPage, __optional_move_base<PooledPage, __optional_destruct_base<PooledPage>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseProfilingMigrationObserver = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseProfilingMigrationObserver = OptionalCopyAssignBaseFalse<
     ProfilingMigrationObserver,
     __optional_move_base<ProfilingMigrationObserver, __optional_destruct_base<ProfilingMigrationObserver>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseRwxMemoryWriteScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseRwxMemoryWriteScope = OptionalCopyAssignBaseFalse<
     RwxMemoryWriteScope,
     __optional_move_base<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSafepointScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSafepointScope = OptionalCopyAssignBaseFalse<
     SafepointScope,
     __optional_move_base<SafepointScope, __optional_destruct_base<SafepointScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseScriptDetails = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseScriptDetails = OptionalCopyAssignBaseFalse<
     ScriptDetails,
     OptionalMoveBaseTrue<ScriptDetails, __optional_copy_base<ScriptDetails>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSegmentBase = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSegmentBase = OptionalCopyAssignBaseFalse<
     SegmentedTableBaseSegmentBase,
     OptionalMoveBaseTrue<SegmentedTableBaseSegmentBase, __optional_copy_base<SegmentedTableBaseSegmentBase>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSetCurrentIsolateScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSetCurrentIsolateScope = OptionalCopyAssignBaseFalse<
     SetCurrentIsolateScope,
     __optional_move_base<SetCurrentIsolateScope, __optional_destruct_base<SetCurrentIsolateScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSharedObjectConditionalSafePublishGuard = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSharedObjectConditionalSafePublishGuard = OptionalCopyAssignBaseFalse<
     SharedObjectConditionalSafePublishGuard,
     __optional_move_base<
         SharedObjectConditionalSafePublishGuard,
@@ -8119,48 +8070,48 @@ pub type OptionalCopyAssignBaseSharedObjectConditionalSafePublishGuard = __optio
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseStdoutStream = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseStdoutStream = OptionalCopyAssignBaseFalse<
     StdoutStream,
     __optional_move_base<StdoutStream, __optional_destruct_base<StdoutStream>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseFlatContent =
-    __optional_copy_assign_base<FlatContent, __optional_move_base<FlatContent, __optional_destruct_base<FlatContent>>>;
+    OptionalCopyAssignBaseFalse<FlatContent, __optional_move_base<FlatContent, __optional_destruct_base<FlatContent>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseSuppressDebug = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSuppressDebug = OptionalCopyAssignBaseFalse<
     SuppressDebug,
     __optional_move_base<SuppressDebug, __optional_destruct_base<SuppressDebug>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseJitPageReference = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseJitPageReference = OptionalCopyAssignBaseFalse<
     JitPageReference,
     __optional_move_base<JitPageReference, __optional_destruct_base<JitPageReference>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseTimedHistogramScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTimedHistogramScope = OptionalCopyAssignBaseFalse<
     TimedHistogramScope,
     __optional_move_base<TimedHistogramScope, __optional_destruct_base<TimedHistogramScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseUnparkedScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseUnparkedScope = OptionalCopyAssignBaseFalse<
     UnparkedScope,
     __optional_move_base<UnparkedScope, __optional_destruct_base<UnparkedScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseVirtualMemory = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseVirtualMemory = OptionalCopyAssignBaseFalse<
     VirtualMemory,
     __optional_move_base<VirtualMemory, __optional_destruct_base<VirtualMemory>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseZone =
-    __optional_copy_assign_base<Zone, __optional_move_base<Zone, __optional_destruct_base<Zone>>>;
+    OptionalCopyAssignBaseFalse<Zone, __optional_move_base<Zone, __optional_destruct_base<Zone>>>;
 
 #[cfg(feature = "v8")]
 impl OptionalCopyAssignBaseZone {
@@ -8171,7 +8122,7 @@ impl OptionalCopyAssignBaseZone {
         p2: *mut AccountingAllocator,
         p3: *const [i8; N],
     ) {
-        __optional_move_base::<Zone, __optional_destruct_base<Zone>>::construct_with_in_place_t_accounting_allocator::<N>(
+        __optional_move_base::construct_with_in_place_t_accounting_allocator(
             this as *mut __optional_move_base<Zone, __optional_destruct_base<Zone>>,
             p1,
             p2,
@@ -8182,62 +8133,62 @@ impl OptionalCopyAssignBaseZone {
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseVariable =
-    __optional_copy_assign_base<ZoneVector<pair<Variable, OpIndex>>, OptionalMoveBaseVariable>;
+    OptionalCopyAssignBaseFalse<ZoneVector<pair<Variable, OpIndex>>, OptionalMoveBaseVariable>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseBytecodeOffsetIterator = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseBytecodeOffsetIterator = OptionalCopyAssignBaseFalse<
     BytecodeOffsetIterator,
     __optional_move_base<BytecodeOffsetIterator, __optional_destruct_base<BytecodeOffsetIterator>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseBitfieldCheck = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseBitfieldCheck = OptionalCopyAssignBaseFalse<
     BitfieldCheck,
     OptionalMoveBaseTrue<BitfieldCheck, __optional_copy_base<BitfieldCheck>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseTFDataAndPipeline = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTFDataAndPipeline = OptionalCopyAssignBaseFalse<
     TFDataAndPipeline,
     __optional_move_base<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseElementAccessInfo = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseElementAccessInfo = OptionalCopyAssignBaseFalse<
     ElementAccessInfo,
     __optional_move_base<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseNodeOriginTable = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseNodeOriginTable = OptionalCopyAssignBaseFalse<
     NodeOriginTable,
     __optional_move_base<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePipelineState = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePipelineState = OptionalCopyAssignBaseFalse<
     PipelineState,
     __optional_move_base<PipelineState, __optional_destruct_base<PipelineState>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMemoryAnalyzer = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMemoryAnalyzer = OptionalCopyAssignBaseFalse<
     MemoryAnalyzer,
     __optional_move_base<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBasePipelineData = __optional_copy_assign_base<
+pub type OptionalCopyAssignBasePipelineData = OptionalCopyAssignBaseFalse<
     PipelineData,
     __optional_move_base<PipelineData, __optional_destruct_base<PipelineData>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseUseMap =
-    __optional_copy_assign_base<UseMap, __optional_move_base<UseMap, __optional_destruct_base<UseMap>>>;
+    OptionalCopyAssignBaseFalse<UseMap, __optional_move_base<UseMap, __optional_destruct_base<UseMap>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseBitfieldCheck_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseBitfieldCheck_2 = OptionalCopyAssignBaseFalse<
     machine_optimization_reducer::BitfieldCheck,
     OptionalMoveBaseTrue<
         machine_optimization_reducer::BitfieldCheck,
@@ -8246,188 +8197,188 @@ pub type OptionalCopyAssignBaseBitfieldCheck_2 = __optional_copy_assign_base<
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCodegenComponent = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCodegenComponent = OptionalCopyAssignBaseFalse<
     CodegenComponent,
     __optional_move_base<CodegenComponent, __optional_destruct_base<CodegenComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseGraphComponent = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseGraphComponent = OptionalCopyAssignBaseFalse<
     GraphComponent,
     __optional_move_base<GraphComponent, __optional_destruct_base<GraphComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseInstructionComponent = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseInstructionComponent = OptionalCopyAssignBaseFalse<
     InstructionComponent,
     __optional_move_base<InstructionComponent, __optional_destruct_base<InstructionComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseRegisterComponent = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseRegisterComponent = OptionalCopyAssignBaseFalse<
     RegisterComponent,
     __optional_move_base<RegisterComponent, __optional_destruct_base<RegisterComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseContextScope_2 = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseContextScope_2 = OptionalCopyAssignBaseFalse<
     BytecodeGeneratorContextScope,
     __optional_move_base<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCurrentScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCurrentScope = OptionalCopyAssignBaseFalse<
     BytecodeGeneratorCurrentScope,
     __optional_move_base<BytecodeGeneratorCurrentScope, __optional_destruct_base<BytecodeGeneratorCurrentScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseHoleCheckElisionScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseHoleCheckElisionScope = OptionalCopyAssignBaseFalse<
     HoleCheckElisionScope,
     __optional_move_base<HoleCheckElisionScope, __optional_destruct_base<HoleCheckElisionScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseLoopInvariantPropertyFilter = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseLoopInvariantPropertyFilter = OptionalCopyAssignBaseFalse<
     LoopInvariantPropertyFilter,
     OptionalMoveBaseTrue<LoopInvariantPropertyFilter, __optional_copy_base<LoopInvariantPropertyFilter>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseBasicBlockRef = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseBasicBlockRef = OptionalCopyAssignBaseFalse<
     BasicBlockRef,
     __optional_move_base<BasicBlockRef, OptionalDestructBaseTrue<BasicBlockRef>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseMaglevGraphLabellerScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseMaglevGraphLabellerScope = OptionalCopyAssignBaseFalse<
     MaglevGraphLabellerScope,
     __optional_move_base<MaglevGraphLabellerScope, __optional_destruct_base<MaglevGraphLabellerScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseLoopInfo = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseLoopInfo = OptionalCopyAssignBaseFalse<
     MaglevLoopPeelerLoopInfo,
     __optional_move_base<MaglevLoopPeelerLoopInfo, __optional_destruct_base<MaglevLoopPeelerLoopInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseOpProperties =
-    __optional_copy_assign_base<OpProperties, OptionalMoveBaseTrue<OpProperties, __optional_copy_base<OpProperties>>>;
+    OptionalCopyAssignBaseFalse<OpProperties, OptionalMoveBaseTrue<OpProperties, __optional_copy_base<OpProperties>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseAnnotationParameter = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseAnnotationParameter = OptionalCopyAssignBaseFalse<
     AnnotationParameter,
     __optional_move_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseBitField =
-    __optional_copy_assign_base<BitField, __optional_move_base<BitField, __optional_destruct_base<BitField>>>;
+    OptionalCopyAssignBaseFalse<BitField, __optional_move_base<BitField, __optional_destruct_base<BitField>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseCfgAssembler = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCfgAssembler = OptionalCopyAssignBaseFalse<
     CfgAssembler,
     __optional_move_base<CfgAssembler, __optional_destruct_base<CfgAssembler>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseImplicitParameters = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseImplicitParameters = OptionalCopyAssignBaseFalse<
     ImplicitParameters,
     __optional_move_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseLocationReference = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseLocationReference = OptionalCopyAssignBaseFalse<
     LocationReference,
     __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseNameAndType =
-    __optional_copy_assign_base<NameAndType, __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>>>;
+    OptionalCopyAssignBaseFalse<NameAndType, __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>>>;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseParseResult =
-    __optional_copy_assign_base<ParseResult, __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>>>;
+    OptionalCopyAssignBaseFalse<ParseResult, __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseSourceFileMap = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseSourceFileMap = OptionalCopyAssignBaseFalse<
     SourceFileMap,
     __optional_move_base<SourceFileMap, __optional_destruct_base<SourceFileMap>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseTorqueMessage = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTorqueMessage = OptionalCopyAssignBaseFalse<
     TorqueMessage,
     __optional_move_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalCopyAssignBaseVisitResult =
-    __optional_copy_assign_base<VisitResult, __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>>;
+    OptionalCopyAssignBaseFalse<VisitResult, __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalCopyAssignBaseIncludeGuardScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseIncludeGuardScope = OptionalCopyAssignBaseFalse<
     IncludeGuardScope,
     __optional_move_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCompileLazyTimingScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCompileLazyTimingScope = OptionalCopyAssignBaseFalse<
     CompileLazyTimingScope,
     __optional_move_base<CompileLazyTimingScope, __optional_destruct_base<CompileLazyTimingScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseTraceFunctionExit = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseTraceFunctionExit = OptionalCopyAssignBaseFalse<
     TraceFunctionExit,
     __optional_move_base<TraceFunctionExit, __optional_destruct_base<TraceFunctionExit>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalCopyAssignBaseCodeSpaceWriteScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCodeSpaceWriteScope = OptionalCopyAssignBaseFalse<
     CodeSpaceWriteScope,
     __optional_move_base<CodeSpaceWriteScope, __optional_destruct_base<CodeSpaceWriteScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseCompilationEnv = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseCompilationEnv = OptionalCopyAssignBaseFalse<
     CompilationEnv,
     __optional_move_base<CompilationEnv, __optional_destruct_base<CompilationEnv>>,
 >;
 
 #[cfg(feature = "testing")]
-pub type OptionalCopyAssignBaseWasmCompilationResult = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseWasmCompilationResult = OptionalCopyAssignBaseFalse<
     WasmCompilationResult,
     __optional_move_base<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseGeneratorRecursionScope = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseGeneratorRecursionScope = OptionalCopyAssignBaseFalse<
     GeneratorRecursionScope,
     __optional_move_base<GeneratorRecursionScope, __optional_destruct_base<GeneratorRecursionScope>>,
 >;
 
 #[cfg(feature = "testing")]
-pub type OptionalCopyAssignBaseExecutionResult = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseExecutionResult = OptionalCopyAssignBaseFalse<
     ExecutionResult,
     __optional_move_base<ExecutionResult, __optional_destruct_base<ExecutionResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalCopyAssignBaseWasmModuleDecoded = __optional_copy_assign_base<
+pub type OptionalCopyAssignBaseWasmModuleDecoded = OptionalCopyAssignBaseFalse<
     WasmModuleDecoded,
     OptionalMoveBaseTrue<WasmModuleDecoded, __optional_copy_base<WasmModuleDecoded>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseString16 =
-    __optional_copy_assign_base<String16, __optional_move_base<String16, __optional_destruct_base<String16>>>;
+    OptionalCopyAssignBaseFalse<String16, __optional_move_base<String16, __optional_destruct_base<String16>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalCopyAssignBaseBinary =
-    __optional_copy_assign_base<Binary, __optional_move_base<Binary, __optional_destruct_base<Binary>>>;
+    OptionalCopyAssignBaseFalse<Binary, __optional_move_base<Binary, __optional_destruct_base<Binary>>>;
 
 impl rt::Destroy for OptionalCopyAssignBaseStringBasicString {
     #[inline(always)]
@@ -8441,64 +8392,65 @@ pub trait New: Sized {
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(__optional_copy_assign_base<pair<i32, i32>, OptionalMoveBaseI32Pair> as Assign: assign(this: *mut Self, __opt: *const Self) -> *mut Self = __optional_copy_assign_base::<pair<i32, i32>, OptionalMoveBaseI32Pair>::assign_i32);
+rt::forward!(OptionalCopyAssignBaseFalse<pair<i32, i32>, OptionalMoveBaseI32Pair> as Assign: assign(this: *mut Self, __opt: *const Self) -> *mut Self = Self::assign_i32);
 #[cfg(feature = "unittests")]
 rt::forward!(OptionalCopyAssignBaseStringBasicString as Assign: assign(this: *mut Self, __opt: *const Self) -> *mut Self = Self::assign_string_2);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OptionalMoveAssignBaseTrue<_Tp> {
-    pub base: OptionalCopyAssignBaseTrue<_Tp>,
+pub struct __optional_move_assign_base<_Tp> {
+    pub base: __optional_copy_assign_base<_Tp>,
 }
 
-impl<_Tp: Copy> OptionalMoveAssignBaseTrue<_Tp> {
+impl<_Tp: Copy> __optional_move_assign_base<_Tp> {
     #[inline]
     pub unsafe fn with_in_place_t_and_<T: Copy>(p1: in_place_t, p2: _Tp) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<_Tp>::with_in_place_t_and_::<T>(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and_::<T>(p1, p2) }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalCopyAssignBaseTrue::<_Tp>::new() } }
+    pub unsafe fn new() -> Self { Self { base: __optional_copy_assign_base::new() } }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        OptionalCopyAssignBaseTrue::<_Tp>::assign_move(
-            this as *mut OptionalCopyAssignBaseTrue<_Tp>,
-            other as *mut OptionalCopyAssignBaseTrue<_Tp>,
+        __optional_copy_assign_base::assign_move(
+            this as *mut __optional_copy_assign_base<_Tp>,
+            other as *mut __optional_copy_assign_base<_Tp>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        OptionalCopyAssignBaseTrue::<_Tp>::construct(this as *mut OptionalCopyAssignBaseTrue<_Tp>);
+        __optional_copy_assign_base::construct(this as *mut __optional_copy_assign_base<_Tp>);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        OptionalCopyAssignBaseTrue::<_Tp>::assign(
-            this as *mut OptionalCopyAssignBaseTrue<_Tp>,
-            other as *const OptionalCopyAssignBaseTrue<_Tp>,
+        __optional_copy_assign_base::assign(
+            this as *mut __optional_copy_assign_base<_Tp>,
+            other as *const __optional_copy_assign_base<_Tp>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__5(p1: in_place_t, p2: *const _Tp) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<_Tp>::with_in_place_t_and__5(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__5(p1, p2) }
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_in_place_t_and__2<T: Copy>(p1: in_place_t, p2: T) -> Self
     where
-        _Tp: NewWithNullMaybeType<T>,
+        _Tp: js_objects::New<T>,
     {
-        Self { base: OptionalCopyAssignBaseTrue::<_Tp>::with_in_place_t_and__4::<T>(p1, p2) }
+        Self { base: __optional_copy_assign_base::<_Tp>::with_in_place_t_and__4::<T>(p1, p2) }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__4(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<_Tp>::with_in_place_t_and__3(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__3(p1, p2) }
     }
 
     #[cfg(feature = "v8")]
@@ -8507,94 +8459,94 @@ impl<_Tp: Copy> OptionalMoveAssignBaseTrue<_Tp> {
     where
         _Tp: api::New<T, U>,
     {
-        Self { base: OptionalCopyAssignBaseTrue::<_Tp>::with_in_place_t_and__2::<T, U>(p1, p2) }
+        Self { base: __optional_copy_assign_base::<_Tp>::with_in_place_t_and__2::<T, U>(p1, p2) }
     }
 }
 
-impl OptionalMoveAssignBaseTrue<i32> {
+impl __optional_move_assign_base<i32> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<i32>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<i32>::new_2() } }
 }
 
-impl OptionalMoveAssignBaseTrue<i8> {
+impl __optional_move_assign_base<i8> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<i8>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<i8>::new_2() } }
 }
 
-impl<T: Copy> OptionalMoveAssignBaseTrue<*const T> {
+impl<T: Copy> __optional_move_assign_base<*const T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<*const T>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<*const T>::new_2() } }
 }
 
-impl<T: Copy> OptionalMoveAssignBaseTrue<*mut T> {
+impl<T: Copy> __optional_move_assign_base<*mut T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<*mut T>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<*mut T>::new_2() } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__ptr<U: Copy>(p1: in_place_t, p2: *mut U) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<*mut T>::with_in_place_t_and__ptr::<U>(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__ptr(p1, p2) }
     }
 }
 
-impl OptionalMoveAssignBaseTrue<usize> {
+impl __optional_move_assign_base<usize> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<usize>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<usize>::new_2() } }
 
     #[inline]
     pub unsafe fn with_in_place_t_and__6(p1: in_place_t, p2: i32) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<usize>::with_in_place_t_and__6(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__6(p1, p2) }
     }
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseI32Pair = OptionalMoveAssignBaseTrue<allocator<pair<i32, GapMoveTargets<Register>>>>;
+pub type OptionalMoveAssignBaseI32Pair = __optional_move_assign_base<allocator<pair<i32, GapMoveTargets<Register>>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseI32Pair_2 =
-    OptionalMoveAssignBaseTrue<allocator<pair<i32, GapMoveTargets<XMMRegister>>>>;
+    __optional_move_assign_base<allocator<pair<i32, GapMoveTargets<XMMRegister>>>>;
 
-impl OptionalMoveAssignBaseTrue<string_view> {
+impl __optional_move_assign_base<string_view> {
     #[inline]
     pub unsafe fn with_in_place_t_and__i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<string_view>::with_in_place_t_and__i8::<N>(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__i8(p1, p2) }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseI8Variant =
-    OptionalMoveAssignBaseTrue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    __optional_move_assign_base<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantI32 =
-    OptionalMoveAssignBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __optional_move_assign_base<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantU32 =
-    OptionalMoveAssignBaseTrue<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __optional_move_assign_base<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseFlag = OptionalMoveAssignBaseTrue<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OptionalMoveAssignBaseFlag = __optional_move_assign_base<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
-impl OptionalMoveAssignBaseTrue<u32> {
+impl __optional_move_assign_base<u32> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<u32>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<u32>::new_2() } }
 }
 
-impl OptionalMoveAssignBaseTrue<u8> {
+impl __optional_move_assign_base<u8> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<u8>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<u8>::new_2() } }
 }
 
-impl OptionalMoveAssignBaseTrue<u16> {
+impl __optional_move_assign_base<u16> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalCopyAssignBaseTrue::<u16>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_copy_assign_base::<u16>::new_2() } }
 }
 
-impl OptionalMoveAssignBaseTrue<MemoryRegion> {
+impl __optional_move_assign_base<MemoryRegion> {
     #[inline]
     pub unsafe fn construct_with_in_place_t(this: *mut Self, p1: in_place_t, p2: *mut MemoryRegion) {
-        OptionalCopyAssignBaseTrue::<MemoryRegion>::construct_with_in_place_t(
-            this as *mut OptionalCopyAssignBaseTrue<MemoryRegion>,
+        __optional_copy_assign_base::<MemoryRegion>::construct_with_in_place_t(
+            this as *mut __optional_copy_assign_base<MemoryRegion>,
             p1,
             p2,
         );
@@ -8603,51 +8555,51 @@ impl OptionalMoveAssignBaseTrue<MemoryRegion> {
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl OptionalMoveAssignBaseTrue<TNode<JSReceiver>> {
+impl<T: Copy> __optional_move_assign_base<TNode<T>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn with_in_place_t_and_checked_node<T: Copy>(
+    pub unsafe fn with_in_place_t_and_checked_node<U: Copy>(
         p1: in_place_t,
-        p2: *mut CodeAssemblerCheckedNode<T, true>,
+        p2: *mut CodeAssemblerCheckedNode<U, true>,
     ) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<TNode<JSReceiver>>::with_in_place_t_and_checked_node::<T>(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and_checked_node(p1, p2) }
     }
 }
 
 #[cfg(feature = "v8")]
-impl OptionalMoveAssignBaseTrue<Type> {
+impl __optional_move_assign_base<Type> {
     #[inline]
     pub unsafe fn with_in_place_t_and__move<const N: usize>(p1: in_place_t, p2: *mut WordType<N>) -> Self {
-        Self { base: OptionalCopyAssignBaseTrue::<Type>::with_in_place_t_and__move::<N>(p1, p2) }
+        Self { base: __optional_copy_assign_base::with_in_place_t_and__move(p1, p2) }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __optional_move_assign_base<_Tp, T> {
-    pub base: __optional_copy_assign_base<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+pub struct OptionalMoveAssignBaseFalse<_Tp, T> {
+    pub base: OptionalCopyAssignBaseFalse<_Tp, T>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type OptionalMoveAssignBaseCord =
-    __optional_move_assign_base<Cord, __optional_move_base<Cord, __optional_destruct_base<Cord>>>;
+    OptionalMoveAssignBaseFalse<Cord, __optional_move_base<Cord, __optional_destruct_base<Cord>>>;
 
-impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
+impl<_Tp: Copy> OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t_ref(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t_ref(this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, p1, p2);
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t_ref(this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
@@ -8656,28 +8608,28 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        Self { base: __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t_in_place_t_ref(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t_in_place_t_ref(p1, p2), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn construct_with_in_place_t_in_place_t<T: Copy>(this: *mut Self, p1: in_place_t, p2: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t::<T>(this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, p1, p2);
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t::<T>(this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy_3(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalCopyAssignBaseFalse::destroy_3(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalCopyAssignBaseFalse::construct(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
@@ -8686,9 +8638,9 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-            __opt as *const __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+            __opt as *const OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
@@ -8698,7 +8650,7 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy_optional_copy_assign_base(this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, __opt as *const __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy_optional_copy_assign_base(this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, __opt as *const OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
     #[inline]
@@ -8706,18 +8658,18 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
     where
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-            other as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+            other as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct_move_optional_move_assign_base_move_2(this: *mut Self, other: *mut Self)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_copy_assign_base_move_2(this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_copy_assign_base_move_2(this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
     #[cfg(feature = "torque_base")]
@@ -8726,16 +8678,15 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
     where
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_copy_assign_base_move(this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_copy_assign_base_move(this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: OpAssign<*mut _Tp, (), (), ()>
+            + Dtor<(), (), (), 0, 0, 0>
+            + NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__assign_from_optional_move_assign_base_2(
             &raw mut (*this).base.base.base.base,
@@ -8746,34 +8697,34 @@ impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __opt
 }
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringFlatHashMap = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringFlatHashMap = OptionalMoveAssignBaseFalse<
     FlatHashMapString,
     __optional_move_base<FlatHashMapString, __optional_destruct_base<FlatHashMapString>>,
 >;
 
 pub type OptionalMoveAssignBaseStream =
-    __optional_move_assign_base<Stream, __optional_move_base<Stream, __optional_destruct_base<Stream>>>;
+    OptionalMoveAssignBaseFalse<Stream, __optional_move_base<Stream, __optional_destruct_base<Stream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseStackStartScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStackStartScope = OptionalMoveAssignBaseFalse<
     StackStartScope,
     __optional_move_base<StackStartScope, __optional_destruct_base<StackStartScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSweptPageState = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSweptPageState = OptionalMoveAssignBaseFalse<
     SweptPageState,
     __optional_move_base<SweptPageState, __optional_destruct_base<SweptPageState>>,
 >;
 
-impl<_Tp: Copy, T: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, T>> {
+impl<_Tp: Copy, T: Copy> OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, T>> {
     #[inline]
     pub unsafe fn construct_with_in_place_t<U: Copy>(this: *mut Self, p1: in_place_t, p2: *mut _Tp)
     where
         T: ConstructWithInPlaceT<_Tp, U>,
     {
-        __optional_copy_assign_base::<_Tp, __optional_move_base<_Tp, T>>::construct_with_in_place_t::<U>(
-            this as *mut __optional_copy_assign_base<_Tp, __optional_move_base<_Tp, T>>,
+        OptionalCopyAssignBaseFalse::<_Tp, __optional_move_base<_Tp, T>>::construct_with_in_place_t::<U>(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, __optional_move_base<_Tp, T>>,
             p1,
             p2,
         );
@@ -8781,25 +8732,22 @@ impl<_Tp: Copy, T: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCheckedAllocationSampler = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCheckedAllocationSampler = OptionalMoveAssignBaseFalse<
     CheckedAllocationSampler,
     __optional_move_base<CheckedAllocationSampler, __optional_destruct_base<CheckedAllocationSampler>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseCopyableAny =
-    __optional_move_assign_base<CopyableAny, __optional_move_base<CopyableAny, __optional_destruct_base<CopyableAny>>>;
+    OptionalMoveAssignBaseFalse<CopyableAny, __optional_move_base<CopyableAny, __optional_destruct_base<CopyableAny>>>;
 
-impl<_Tp: Copy, T: Copy> __optional_move_assign_base<_Tp, T> {
+impl<_Tp: Copy, T: Copy> OptionalMoveAssignBaseFalse<_Tp, T> {
     #[inline]
     pub unsafe fn with_in_place_t<U: Copy, V: Copy>(p1: in_place_t, p2: U) -> Self
     where
         T: NewWithInPlaceT<U, V>,
     {
-        Self {
-            base: __optional_copy_assign_base::<_Tp, T>::with_in_place_t::<U, V>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyAssignBaseFalse::<_Tp, T>::with_in_place_t::<U, V>(p1, p2), _of: PhantomData }
     }
 
     #[inline]
@@ -8807,17 +8755,17 @@ impl<_Tp: Copy, T: Copy> __optional_move_assign_base<_Tp, T> {
     where
         T: New,
     {
-        Self { base: __optional_copy_assign_base::<_Tp, T>::new(), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyAssignBaseFalse::<_Tp, T>::new(), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
     where
-        __optional_copy_assign_base<_Tp, T>: Assign,
+        OptionalCopyAssignBaseFalse<_Tp, T>: Assign,
     {
-        <__optional_copy_assign_base<_Tp, T> as Assign>::assign(
-            this as *mut __optional_copy_assign_base<_Tp, T>,
-            other as *const __optional_copy_assign_base<_Tp, T>,
+        <OptionalCopyAssignBaseFalse<_Tp, T> as Assign>::assign(
+            this as *mut OptionalCopyAssignBaseFalse<_Tp, T>,
+            other as *const OptionalCopyAssignBaseFalse<_Tp, T>,
         );
         this
     }
@@ -8825,77 +8773,79 @@ impl<_Tp: Copy, T: Copy> __optional_move_assign_base<_Tp, T> {
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseI32VectorDictionaryEntry =
-    __optional_move_assign_base<DictionaryEntry<vector<i32, allocator<i32>>>, OptionalMoveBaseI32DictionaryEntry>;
+    OptionalMoveAssignBaseFalse<DictionaryEntry<vector<i32, allocator<i32>>>, OptionalMoveBaseI32DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseU8DictionaryEntry =
-    __optional_move_assign_base<DictionaryEntry<vector<u8, allocator<u8>>>, OptionalMoveBaseU8DictionaryEntry>;
+    OptionalMoveAssignBaseFalse<DictionaryEntry<vector<u8, allocator<u8>>>, OptionalMoveBaseU8DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseU16DictionaryEntry =
-    __optional_move_assign_base<DictionaryEntry<vector<u16, allocator<u16>>>, OptionalMoveBaseU16DictionaryEntry>;
+    OptionalMoveAssignBaseFalse<DictionaryEntry<vector<u16, allocator<u16>>>, OptionalMoveBaseU16DictionaryEntry>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseFuzzTestFuzzerImplInput = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFuzzTestFuzzerImplInput = OptionalMoveAssignBaseFalse<
     FuzzTestFuzzerImplInput,
     __optional_move_base<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseASTNode =
-    __optional_move_assign_base<ASTNode, __optional_move_base<ASTNode, __optional_destruct_base<ASTNode>>>;
+    OptionalMoveAssignBaseFalse<ASTNode, __optional_move_base<ASTNode, __optional_destruct_base<ASTNode>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseIRObject =
-    __optional_move_assign_base<IRObject, __optional_move_base<IRObject, __optional_destruct_base<IRObject>>>;
+    OptionalMoveAssignBaseFalse<IRObject, __optional_move_base<IRObject, __optional_destruct_base<IRObject>>>;
 
-pub type OptionalMoveAssignBaseUnicodeString = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseUnicodeString = OptionalMoveAssignBaseFalse<
     UnicodeString,
     __optional_move_base<UnicodeString, __optional_destruct_base<UnicodeString>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseFnFunction = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFnFunction = OptionalMoveAssignBaseFalse<
     function<*mut vector<MapValueString, allocator<MapValueString>>>,
     OptionalMoveBaseFnFunction,
 >;
 
-pub type OptionalMoveAssignBaseFnFunction_2 = __optional_move_assign_base<
+#[cfg(not(feature = "libv8.so"))]
+pub type OptionalMoveAssignBaseFnFunction_2 = OptionalMoveAssignBaseFalse<
     function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>,
     OptionalMoveBaseFnFunction_2,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalMoveAssignBaseFnFunction_3 =
-    __optional_move_assign_base<function<*mut vector<string, allocator<string>>>, OptionalMoveBaseFnFunction_3>;
+    OptionalMoveAssignBaseFalse<function<*mut vector<string, allocator<string>>>, OptionalMoveBaseFnFunction_3>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseFnFunction_4 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFnFunction_4 = OptionalMoveAssignBaseFalse<
     function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>,
     OptionalMoveBaseFnFunction_20,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseCopyableAnyList =
-    __optional_move_assign_base<list<CopyableAny, allocator<CopyableAny>>, OptionalMoveBaseCopyableAnyList>;
+    OptionalMoveAssignBaseFalse<list<CopyableAny, allocator<CopyableAny>>, OptionalMoveBaseCopyableAnyList>;
 
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeList = OptionalMoveAssignBaseFalse<
     list<ElementOfImplCorpusType, allocator<usize>>,
     OptionalMoveBaseElementOfImplCorpusTypeList,
 >;
 
 impl<T: Copy>
-    __optional_move_assign_base<
+    OptionalMoveAssignBaseFalse<
         list<T, allocator<T>>,
         __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
     >
 {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
-        __optional_copy_assign_base::<
+        OptionalCopyAssignBaseFalse::<
             list<T, allocator<T>>,
             __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
         >::destroy_2(
-            this as *mut __optional_copy_assign_base<
+            this as *mut OptionalCopyAssignBaseFalse<
                 list<T, allocator<T>>,
                 __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
             >,
@@ -8904,162 +8854,159 @@ impl<T: Copy>
 }
 
 pub type OptionalMoveAssignBaseI32List =
-    __optional_move_assign_base<list<i32, allocator<i32>>, OptionalMoveBaseI32List>;
+    OptionalMoveAssignBaseFalse<list<i32, allocator<i32>>, OptionalMoveBaseI32List>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseI8List =
-    __optional_move_assign_base<list<TupleI8, allocator<TupleI8>>, OptionalMoveBaseI8Tuple>;
+    OptionalMoveAssignBaseFalse<list<TupleI8, allocator<TupleI8>>, OptionalMoveBaseI8Tuple>;
 
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeListElementOfImplCorpusType = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeListElementOfImplCorpusType = OptionalMoveAssignBaseFalse<
     ListElementOfImplCorpusType,
     __optional_move_base<ListElementOfImplCorpusType, __optional_destruct_base<ListElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeListU8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeListU8 = OptionalMoveAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
     OptionalMoveBaseElementOfImplCorpusTypeList_2,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseU8ListTuple =
-    __optional_move_assign_base<list<TupleU8ListU8, allocator<TupleU8ListU8>>, OptionalMoveBaseU8ListTuple>;
+    OptionalMoveAssignBaseFalse<list<TupleU8ListU8, allocator<TupleU8ListU8>>, OptionalMoveBaseU8ListTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringList = OptionalMoveAssignBaseFalse<
     list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
     OptionalMoveBaseStringList,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseI8TupleList =
-    __optional_move_assign_base<list<TupleI8Variant, allocator<TupleI8Variant>>, OptionalMoveBaseI8VariantTuple>;
+    OptionalMoveAssignBaseFalse<list<TupleI8Variant, allocator<TupleI8Variant>>, OptionalMoveBaseI8VariantTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant = OptionalMoveAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantList,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseVariantTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseVariantTuple = OptionalMoveAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
     OptionalMoveBaseVariantTuple,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantList = OptionalMoveAssignBaseFalse<
     list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantVariant_2,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseU8List = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseU8List = OptionalMoveAssignBaseFalse<
     list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
     OptionalMoveBaseU8List,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseTupleVariantList =
-    __optional_move_assign_base<list<VariantVariant, allocator<VariantVariant>>, OptionalMoveBaseTupleList>;
+    OptionalMoveAssignBaseFalse<list<VariantVariant, allocator<VariantVariant>>, OptionalMoveBaseTupleList>;
 
 pub type OptionalMoveAssignBaseLocale =
-    __optional_move_assign_base<locale, __optional_move_base<locale, __optional_destruct_base<locale>>>;
+    OptionalMoveAssignBaseFalse<locale, __optional_move_base<locale, __optional_destruct_base<locale>>>;
 
 pub type OptionalMoveAssignBaseOfstream =
-    __optional_move_assign_base<ofstream, __optional_move_base<ofstream, __optional_destruct_base<ofstream>>>;
+    OptionalMoveAssignBaseFalse<ofstream, __optional_move_base<ofstream, __optional_destruct_base<ofstream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead = OptionalMoveAssignBaseFalse<
     PairSegmentedTableSegment,
     OptionalMoveBaseTrue<PairSegmentedTableSegment, __optional_copy_base<PairSegmentedTableSegment>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentCompactionResult = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentCompactionResult = OptionalMoveAssignBaseFalse<
     pair<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>, CompactionResult>,
     OptionalMoveBaseSegmentedTableSegment,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_2 = OptionalMoveAssignBaseFalse<
     PairSegmentedTableSegment_2,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_2, __optional_copy_base<PairSegmentedTableSegment_2>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_3 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_3 = OptionalMoveAssignBaseFalse<
     PairSegmentedTableSegment_3,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_3, __optional_copy_base<PairSegmentedTableSegment_3>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_4 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_4 = OptionalMoveAssignBaseFalse<
     PairSegmentedTableSegment_4,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_4, __optional_copy_base<PairSegmentedTableSegment_4>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_5 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentedTableSegmentFreelistHead_5 = OptionalMoveAssignBaseFalse<
     PairSegmentedTableSegment_5,
     OptionalMoveBaseTrue<PairSegmentedTableSegment_5, __optional_copy_base<PairSegmentedTableSegment_5>>,
 >;
 
 pub type OptionalMoveAssignBaseStringBasicString =
-    __optional_move_assign_base<string, __optional_move_base<string, __optional_destruct_base<string>>>;
+    OptionalMoveAssignBaseFalse<string, __optional_move_base<string, __optional_destruct_base<string>>>;
 
 impl OptionalMoveAssignBaseStringBasicString {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t_i8<const N: usize>(p1: in_place_t, p2: *const [i8; N]) -> Self {
-        Self {
-            base: OptionalCopyAssignBaseStringBasicString::with_in_place_t_in_place_t_i8::<N>(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyAssignBaseStringBasicString::with_in_place_t_in_place_t_i8(p1, p2), _of: PhantomData }
     }
 }
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseBool =
-    __optional_move_assign_base<TupleBool, OptionalMoveBaseTrue<TupleBool, __optional_copy_base<TupleBool>>>;
+    OptionalMoveAssignBaseFalse<TupleBool, OptionalMoveBaseTrue<TupleBool, __optional_copy_base<TupleBool>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseI8Tuple =
-    __optional_move_assign_base<TupleI8, OptionalMoveBaseTrue<TupleI8, __optional_copy_base<TupleI8>>>;
+    OptionalMoveAssignBaseFalse<TupleI8, OptionalMoveBaseTrue<TupleI8, __optional_copy_base<TupleI8>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseF64Tuple =
-    __optional_move_assign_base<TupleF64, OptionalMoveBaseTrue<TupleF64, __optional_copy_base<TupleF64>>>;
+    OptionalMoveAssignBaseFalse<TupleF64, OptionalMoveBaseTrue<TupleF64, __optional_copy_base<TupleF64>>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny = OptionalMoveAssignBaseFalse<
     tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
     OptionalMoveBaseCopyableAnyTupleCopyableAny,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2 =
-    __optional_move_assign_base<tuple<CopyableAny, CopyableAny, CopyableAny>, OptionalMoveBaseCopyableAnyTuple>;
+    OptionalMoveAssignBaseFalse<tuple<CopyableAny, CopyableAny, CopyableAny>, OptionalMoveBaseCopyableAnyTuple>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyTupleCopyableAny = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyTupleCopyableAny = OptionalMoveAssignBaseFalse<
     TupleCopyableAnyCopyableAny,
     __optional_move_base<TupleCopyableAnyCopyableAny, __optional_destruct_base<TupleCopyableAnyCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyTuple = OptionalMoveAssignBaseFalse<
     TupleCopyableAny,
     __optional_move_base<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny = OptionalMoveAssignBaseFalse<
     tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeCopyableAny,
@@ -9068,13 +9015,13 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 = __opt
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 = OptionalMoveAssignBaseFalse<
     tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
@@ -9083,7 +9030,7 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusTy
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
     __optional_move_base<
         TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
@@ -9091,30 +9038,30 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAnyTuple = __
     >,
 >;
 
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8ElementOfImplCorpusType = OptionalMoveAssignBaseFalse<
     tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType,
 >;
 
-impl<_Tp: Copy> __optional_move_assign_base<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
+impl<_Tp: Copy> OptionalMoveAssignBaseFalse<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
     #[inline]
     pub unsafe fn with_in_place_t_in_place_t(p1: in_place_t, p2: *mut _Tp) -> Self {
-        Self { base: __optional_copy_assign_base::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::with_in_place_t_in_place_t(p1, p2), _of: std::marker::PhantomData }
+        Self { base: OptionalCopyAssignBaseFalse::with_in_place_t_in_place_t(p1, p2), _of: PhantomData }
     }
 }
 
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8U8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8U8 = OptionalMoveAssignBaseFalse<
     tuple_13<ElementOfImplCorpusType, u8, bool>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleU8U8,
 >;
 
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = OptionalMoveAssignBaseFalse<
     tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
     OptionalMoveBaseElementOfImplCorpusTypeTupleU8,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     __optional_move_base<
         TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
@@ -9123,90 +9070,90 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool = __optional_mov
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTupleU8 = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeU8,
     OptionalMoveBaseTrue<TupleElementOfImplCorpusTypeU8, __optional_copy_base<TupleElementOfImplCorpusTypeU8>>,
 >;
 
 pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTuple =
-    __optional_move_assign_base<tuple_1_4, OptionalMoveBaseTrue<tuple_1_4, __optional_copy_base<tuple_1_4>>>;
+    OptionalMoveAssignBaseFalse<tuple_1_4, OptionalMoveBaseTrue<tuple_1_4, __optional_copy_base<tuple_1_4>>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseASTNodeTuple =
-    __optional_move_assign_base<tuple<ASTNode, CopyableAny, CopyableAny>, OptionalMoveBaseASTNode>;
+    OptionalMoveAssignBaseFalse<tuple<ASTNode, CopyableAny, CopyableAny>, OptionalMoveBaseASTNode>;
 
 pub type OptionalMoveAssignBaseI32TupleI32 =
-    __optional_move_assign_base<tuple<i32, i32, tuple_1_3>, OptionalMoveBaseI32TupleTuple>;
+    OptionalMoveAssignBaseFalse<tuple<i32, i32, tuple_1_3>, OptionalMoveBaseI32TupleTuple>;
 
-pub type OptionalMoveAssignBaseI32TupleBool = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseI32TupleBool = OptionalMoveAssignBaseFalse<
     TupleI32I32U8Allocator,
     __optional_move_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>,
 >;
 
-pub type OptionalMoveAssignBaseI32TupleU8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseI32TupleU8 = OptionalMoveAssignBaseFalse<
     TupleI32I32U8,
     __optional_move_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>,
 >;
 
 pub type OptionalMoveAssignBaseI32Tuple =
-    __optional_move_assign_base<tuple_1_3, OptionalMoveBaseTrue<tuple_1_3, __optional_copy_base<tuple_1_3>>>;
+    OptionalMoveAssignBaseFalse<tuple_1_3, OptionalMoveBaseTrue<tuple_1_3, __optional_copy_base<tuple_1_3>>>;
 
 pub type OptionalMoveAssignBaseI32Array =
-    __optional_move_assign_base<TupleArray<array<i32, 4>>, OptionalMoveBaseI32TupleArray>;
+    OptionalMoveAssignBaseFalse<TupleArray<array<i32, 4>>, OptionalMoveBaseI32TupleArray>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyListTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyListTuple = OptionalMoveAssignBaseFalse<
     TupleList<list<CopyableAny, allocator<CopyableAny>>>,
     OptionalMoveBaseCopyableAnyListTuple,
 >;
 
 pub type OptionalMoveAssignBaseI32ListTuple =
-    __optional_move_assign_base<TupleListList<list<i32, allocator<i32>>>, OptionalMoveBaseI32TupleList>;
+    OptionalMoveAssignBaseFalse<TupleListList<list<i32, allocator<i32>>>, OptionalMoveBaseI32TupleList>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseU8TupleList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseU8TupleList = OptionalMoveAssignBaseFalse<
     TupleU8ListTupleU8,
     __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringTupleList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringTupleList = OptionalMoveAssignBaseFalse<
     TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
     OptionalMoveBaseStringTuple,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_2 = OptionalMoveAssignBaseFalse<
     TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
     OptionalMoveBaseElementOfImplCorpusTypeVariantList_2,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseTupleList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTupleList = OptionalMoveAssignBaseFalse<
     TupleVariant,
     __optional_move_base<TupleVariant, __optional_destruct_base<TupleVariant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseTupleVariantVariant = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTupleVariantVariant = OptionalMoveAssignBaseFalse<
     TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>,
     OptionalMoveBaseTupleVariant,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseU8TupleList_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseU8TupleList_2 = OptionalMoveAssignBaseFalse<
     TupleU8ListU8,
     __optional_move_base<TupleU8ListU8, __optional_destruct_base<TupleU8ListU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseVariantList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseVariantList = OptionalMoveAssignBaseFalse<
     TupleList<list<VariantVariant, allocator<VariantVariant>>>,
     OptionalMoveBaseVariantList,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringTupleCopyableAny = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringTupleCopyableAny = OptionalMoveAssignBaseFalse<
     TupleStringBasicStringCopyableAny,
     __optional_move_base<
         TupleStringBasicStringCopyableAny,
@@ -9215,43 +9162,43 @@ pub type OptionalMoveAssignBaseStringTupleCopyableAny = __optional_move_assign_b
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringTupleString = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringTupleString = OptionalMoveAssignBaseFalse<
     TupleStringBasicStringString,
     __optional_move_base<TupleStringBasicStringString, __optional_destruct_base<TupleStringBasicStringString>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseStringTupleI8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStringTupleI8 = OptionalMoveAssignBaseFalse<
     TupleStringBasicStringI8,
     __optional_move_base<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyTupleTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyTupleTuple = OptionalMoveAssignBaseFalse<
     TupleCopyableAnyTupleCopyableAny,
     __optional_move_base<TupleCopyableAnyTupleCopyableAny, __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseU8TupleTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseU8TupleTuple = OptionalMoveAssignBaseFalse<
     TupleU8Tuple,
     __optional_move_base<TupleU8Tuple, __optional_destruct_base<TupleU8Tuple>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantTuple = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeTuple,
     OptionalMoveBaseTrue<TupleElementOfImplCorpusTypeTuple, __optional_copy_base<TupleElementOfImplCorpusTypeTuple>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseI8Tuple_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseI8Tuple_2 = OptionalMoveAssignBaseFalse<
     TupleI8Variant,
     OptionalMoveBaseTrue<TupleI8Variant, __optional_copy_base<TupleI8Variant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTuple_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTuple_2 = OptionalMoveAssignBaseFalse<
     crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
     OptionalMoveBaseTrue<
         crate::lib::tuple::TupleElementOfImplCorpusTypeVariant,
@@ -9260,7 +9207,7 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeTuple_2 = __optional_move_
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_3 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_3 = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariant,
     OptionalMoveBaseTrue<
         TupleElementOfImplCorpusTypeVariant,
@@ -9269,7 +9216,7 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_3 = __optional_mov
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseTupleVariantList_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTupleVariantList_2 = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariantList,
     __optional_move_base<
         TupleElementOfImplCorpusTypeVariantList,
@@ -9278,7 +9225,7 @@ pub type OptionalMoveAssignBaseTupleVariantList_2 = __optional_move_assign_base<
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_4 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_4 = OptionalMoveAssignBaseFalse<
     TupleElementOfImplCorpusTypeVariantVariant,
     OptionalMoveBaseTrue<
         TupleElementOfImplCorpusTypeVariantVariant,
@@ -9287,44 +9234,44 @@ pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariant_4 = __optional_mov
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseFlagTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFlagTuple = OptionalMoveAssignBaseFalse<
     TupleFlagVariant,
     OptionalMoveBaseTrue<TupleFlagVariant, __optional_copy_base<TupleFlagVariant>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseI32VectorTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseI32VectorTuple = OptionalMoveAssignBaseFalse<
     TupleI32VectorI32,
     __optional_move_base<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseU8Tuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseU8Tuple = OptionalMoveAssignBaseFalse<
     TupleU8ElementOfImplCorpusType,
     OptionalMoveBaseTrue<TupleU8ElementOfImplCorpusType, __optional_copy_base<TupleU8ElementOfImplCorpusType>>,
 >;
 
 pub type OptionalMoveAssignBaseU32Tuple =
-    __optional_move_assign_base<tuple_1_5, OptionalMoveBaseTrue<tuple_1_5, __optional_copy_base<tuple_1_5>>>;
+    OptionalMoveAssignBaseFalse<tuple_1_5, OptionalMoveBaseTrue<tuple_1_5, __optional_copy_base<tuple_1_5>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseUsizeTuple = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseUsizeTuple = OptionalMoveAssignBaseFalse<
     TupleUsizeString,
     __optional_move_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseObject = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseObject = OptionalMoveAssignBaseFalse<
     TupleObjectWord32V,
     OptionalMoveBaseTrue<TupleObjectWord32V, __optional_copy_base<TupleObjectWord32V>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseDuration =
-    __optional_move_assign_base<unique_ptr<Duration, default_delete<Duration>>, OptionalMoveBaseDuration>;
+    OptionalMoveAssignBaseFalse<unique_ptr<Duration, default_delete<Duration>>, OptionalMoveBaseDuration>;
 
 impl<T: Copy>
-    __optional_move_assign_base<
+    OptionalMoveAssignBaseFalse<
         unique_ptr<T, default_delete<T>>,
         __optional_move_base<
             unique_ptr<T, default_delete<T>>,
@@ -9337,14 +9284,14 @@ impl<T: Copy>
     where
         T: OperatorDelete,
     {
-        __optional_copy_assign_base::<
+        OptionalCopyAssignBaseFalse::<
             unique_ptr<T, default_delete<T>>,
             __optional_move_base<
                 unique_ptr<T, default_delete<T>>,
                 __optional_destruct_base<unique_ptr<T, default_delete<T>>>,
             >,
         >::destroy_2(
-            this as *mut __optional_copy_assign_base<
+            this as *mut OptionalCopyAssignBaseFalse<
                 unique_ptr<T, default_delete<T>>,
                 __optional_move_base<
                     unique_ptr<T, default_delete<T>>,
@@ -9357,107 +9304,107 @@ impl<T: Copy>
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseInstant =
-    __optional_move_assign_base<unique_ptr<Instant, default_delete<Instant>>, OptionalMoveBaseInstant>;
+    OptionalMoveAssignBaseFalse<unique_ptr<Instant, default_delete<Instant>>, OptionalMoveBaseInstant>;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseParsedDate =
-    __optional_move_assign_base<unique_ptr<ParsedDate, default_delete<ParsedDate>>, OptionalMoveBaseParsedDate>;
+    OptionalMoveAssignBaseFalse<unique_ptr<ParsedDate, default_delete<ParsedDate>>, OptionalMoveBaseParsedDate>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseParsedDateTime = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseParsedDateTime = OptionalMoveAssignBaseFalse<
     unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>,
     OptionalMoveBaseParsedDateTime,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseParsedZonedDateTime = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseParsedZonedDateTime = OptionalMoveAssignBaseFalse<
     unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>,
     OptionalMoveBaseParsedZonedDateTime,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBasePlainDate =
-    __optional_move_assign_base<unique_ptr<PlainDate, default_delete<PlainDate>>, OptionalMoveBasePlainDate>;
+    OptionalMoveAssignBaseFalse<unique_ptr<PlainDate, default_delete<PlainDate>>, OptionalMoveBasePlainDate>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePlainDateTime = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePlainDateTime = OptionalMoveAssignBaseFalse<
     unique_ptr<PlainDateTime, default_delete<PlainDateTime>>,
     OptionalMoveBasePlainDateTime,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePlainMonthDay = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePlainMonthDay = OptionalMoveAssignBaseFalse<
     unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>,
     OptionalMoveBasePlainMonthDay,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBasePlainTime =
-    __optional_move_assign_base<unique_ptr<PlainTime, default_delete<PlainTime>>, OptionalMoveBasePlainTime>;
+    OptionalMoveAssignBaseFalse<unique_ptr<PlainTime, default_delete<PlainTime>>, OptionalMoveBasePlainTime>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePlainYearMonth = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePlainYearMonth = OptionalMoveAssignBaseFalse<
     unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>,
     OptionalMoveBasePlainYearMonth,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseProvider =
-    __optional_move_assign_base<unique_ptr<Provider, default_delete<Provider>>, OptionalMoveBaseProvider>;
+    OptionalMoveAssignBaseFalse<unique_ptr<Provider, default_delete<Provider>>, OptionalMoveBaseProvider>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseZonedDateTime = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseZonedDateTime = OptionalMoveAssignBaseFalse<
     unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>,
     OptionalMoveBaseZonedDateTime,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCopyableAnyVariant = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCopyableAnyVariant = OptionalMoveAssignBaseFalse<
     VariantCopyableAny,
     __optional_move_base<VariantCopyableAny, __optional_destruct_base<VariantCopyableAny>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantI8U8 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantI8U8 = OptionalMoveAssignBaseFalse<
     VariantI8TupleU8,
     __optional_move_base<VariantI8TupleU8, __optional_destruct_base<VariantI8TupleU8>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantI8U16 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantI8U16 = OptionalMoveAssignBaseFalse<
     VariantI8TupleU16,
     __optional_move_base<VariantI8TupleU16, __optional_destruct_base<VariantI8TupleU16>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantVariant = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementOfImplCorpusTypeVariantVariant = OptionalMoveAssignBaseFalse<
     VariantElementOfImplCorpusType,
     __optional_move_base<VariantElementOfImplCorpusType, __optional_destruct_base<VariantElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseList = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseList = OptionalMoveAssignBaseFalse<
     VariantVariant,
     __optional_move_base<VariantVariant, __optional_destruct_base<VariantVariant>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseTypeVector =
-    __optional_move_assign_base<TypeVector, __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>>>;
+    OptionalMoveAssignBaseFalse<TypeVector, __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>>>;
 
 impl<T: Copy>
-    __optional_move_assign_base<
+    OptionalMoveAssignBaseFalse<
         vector<T, allocator<T>>,
         __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
     >
 {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
-        __optional_copy_assign_base::<
+        OptionalCopyAssignBaseFalse::<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
         >::destroy_2(
-            this as *mut __optional_copy_assign_base<
+            this as *mut OptionalCopyAssignBaseFalse<
                 vector<T, allocator<T>>,
                 __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
             >,
@@ -9470,13 +9417,7 @@ impl<T: Copy>
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self {
-            base: __optional_copy_assign_base::<
-                vector<T, allocator<T>>,
-                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >::with_in_place_t_in_place_t_vector_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyAssignBaseFalse::with_in_place_t_in_place_t_vector_ref(p1, p2), _of: PhantomData }
     }
 
     #[cfg(feature = "unittests")]
@@ -9485,118 +9426,112 @@ impl<T: Copy>
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self {
-            base: __optional_copy_assign_base::<
-                vector<T, allocator<T>>,
-                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >::with_in_place_t_in_place_t_vector(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalCopyAssignBaseFalse::with_in_place_t_in_place_t_vector(p1, p2), _of: PhantomData }
     }
 }
 
 pub type OptionalMoveAssignBaseF64Vector =
-    __optional_move_assign_base<vector<f64, allocator<f64>>, OptionalMoveBaseF64>;
+    OptionalMoveAssignBaseFalse<vector<f64, allocator<f64>>, OptionalMoveBaseF64>;
 
-pub type OptionalMoveAssignBaseF32 = __optional_move_assign_base<vector<f32, allocator<f32>>, OptionalMoveBaseF32>;
+pub type OptionalMoveAssignBaseF32 = OptionalMoveAssignBaseFalse<vector<f32, allocator<f32>>, OptionalMoveBaseF32>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseRegexpDFAEdge =
-    __optional_move_assign_base<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, OptionalMoveBaseRegexpDFAEdge>;
+    OptionalMoveAssignBaseFalse<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, OptionalMoveBaseRegexpDFAEdge>;
 
 pub type OptionalMoveAssignBaseI32Vector =
-    __optional_move_assign_base<vector<i32, allocator<i32>>, OptionalMoveBaseI32Vector>;
+    OptionalMoveAssignBaseFalse<vector<i32, allocator<i32>>, OptionalMoveBaseI32Vector>;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseFnPair =
-    __optional_move_assign_base<VectorFn_3, __optional_move_base<VectorFn_3, __optional_destruct_base<VectorFn_3>>>;
+    OptionalMoveAssignBaseFalse<VectorFn_3, __optional_move_base<VectorFn_3, __optional_destruct_base<VectorFn_3>>>;
 
 pub type OptionalMoveAssignBaseStringVector =
-    __optional_move_assign_base<vector<string, allocator<string>>, OptionalMoveBaseStringVector>;
+    OptionalMoveAssignBaseFalse<vector<string, allocator<string>>, OptionalMoveBaseStringVector>;
 
 pub type OptionalMoveAssignBaseU8Vector =
-    __optional_move_assign_base<vector<u8, allocator<u8>>, OptionalMoveBaseU8Vector>;
+    OptionalMoveAssignBaseFalse<vector<u8, allocator<u8>>, OptionalMoveBaseU8Vector>;
 
 pub type OptionalMoveAssignBaseU32Vector =
-    __optional_move_assign_base<vector<u32, allocator<u32>>, OptionalMoveBaseU32Vector>;
+    OptionalMoveAssignBaseFalse<vector<u32, allocator<u32>>, OptionalMoveBaseU32Vector>;
 
 pub type OptionalMoveAssignBaseUsizeVector =
-    __optional_move_assign_base<vector<usize, allocator<usize>>, OptionalMoveBaseUsizeVector_2>;
+    OptionalMoveAssignBaseFalse<vector<usize, allocator<usize>>, OptionalMoveBaseUsizeVector_2>;
 
 pub type OptionalMoveAssignBaseU16 =
-    __optional_move_assign_base<vector<u16, allocator<u16>>, OptionalMoveBaseU16Vector>;
+    OptionalMoveAssignBaseFalse<vector<u16, allocator<u16>>, OptionalMoveBaseU16Vector>;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseTypeConstraint =
-    __optional_move_assign_base<vector<TypeConstraint, allocator<TypeConstraint>>, OptionalMoveBaseTypeConstraint>;
+    OptionalMoveAssignBaseFalse<vector<TypeConstraint, allocator<TypeConstraint>>, OptionalMoveBaseTypeConstraint>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseTypeExpression = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTypeExpression = OptionalMoveAssignBaseFalse<
     vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
     OptionalMoveBaseTypeExpression,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseOwnedRelativeTo = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseOwnedRelativeTo = OptionalMoveAssignBaseFalse<
     OwnedRelativeTo,
     __optional_move_base<OwnedRelativeTo, __optional_destruct_base<OwnedRelativeTo>>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type OptionalMoveAssignBaseBackupIncumbentScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseBackupIncumbentScope = OptionalMoveAssignBaseFalse<
     BackupIncumbentScope,
     __optional_move_base<BackupIncumbentScope, __optional_destruct_base<BackupIncumbentScope>>,
 >;
 
 #[cfg(feature = "shell")]
-pub type OptionalMoveAssignBaseContextScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseContextScope = OptionalMoveAssignBaseFalse<
     ContextScope,
     __optional_move_base<ContextScope, __optional_destruct_base<ContextScope>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseIsolateWrapper = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseIsolateWrapper = OptionalMoveAssignBaseFalse<
     IsolateWrapper,
     __optional_move_base<IsolateWrapper, __optional_destruct_base<IsolateWrapper>>,
 >;
 
 #[cfg(feature = "testing")]
 pub type OptionalMoveAssignBaseLocker =
-    __optional_move_assign_base<Locker, __optional_move_base<Locker, __optional_destruct_base<Locker>>>;
+    OptionalMoveAssignBaseFalse<Locker, __optional_move_base<Locker, __optional_destruct_base<Locker>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMicrotasksScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMicrotasksScope = OptionalMoveAssignBaseFalse<
     MicrotasksScope,
     __optional_move_base<MicrotasksScope, __optional_destruct_base<MicrotasksScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseScriptOrigin =
-    __optional_move_assign_base<ScriptOrigin, OptionalMoveBaseTrue<ScriptOrigin, __optional_copy_base<ScriptOrigin>>>;
+    OptionalMoveAssignBaseFalse<ScriptOrigin, OptionalMoveBaseTrue<ScriptOrigin, __optional_copy_base<ScriptOrigin>>>;
 
 #[cfg(feature = "shell")]
-pub type OptionalMoveAssignBaseSharedValueConveyor = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSharedValueConveyor = OptionalMoveAssignBaseFalse<
     SharedValueConveyor,
     __optional_move_base<SharedValueConveyor, __optional_destruct_base<SharedValueConveyor>>,
 >;
 
 #[cfg(feature = "shell")]
 pub type OptionalMoveAssignBaseUtf8Value =
-    __optional_move_assign_base<Utf8Value, __optional_move_base<Utf8Value, __optional_destruct_base<Utf8Value>>>;
+    OptionalMoveAssignBaseFalse<Utf8Value, __optional_move_base<Utf8Value, __optional_destruct_base<Utf8Value>>>;
 
 #[cfg(feature = "cctest")]
 pub type OptionalMoveAssignBaseTryCatch =
-    __optional_move_assign_base<TryCatch, __optional_move_base<TryCatch, __optional_destruct_base<TryCatch>>>;
+    OptionalMoveAssignBaseFalse<TryCatch, __optional_move_base<TryCatch, __optional_destruct_base<TryCatch>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseFnFunctionRef = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFnFunctionRef = OptionalMoveAssignBaseFalse<
     FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult>,
     OptionalMoveBaseFnFunctionRef,
 >;
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    __optional_move_assign_base<
+    OptionalMoveAssignBaseFalse<
         FunctionRef<T>,
         OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>,
     >
@@ -9607,37 +9542,37 @@ impl<T: Copy>
         function_ref::FunctionRef<T>: function_ref::New<*const U, *const U>,
     {
         Self {
-            base: __optional_copy_assign_base::<
+            base: OptionalCopyAssignBaseFalse::<
                 FunctionRef<T>,
                 OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>,
             >::with_in_place_t_in_place_t_try_reduce_array_map_closure::<U>(p1, p2),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseFnFunctionRef_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFnFunctionRef_2 = OptionalMoveAssignBaseFalse<
     FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult>,
     OptionalMoveBaseFnFunctionRef_2,
 >;
 
 pub type OptionalMoveAssignBaseMutexGuard =
-    __optional_move_assign_base<MutexGuard, __optional_move_base<MutexGuard, __optional_destruct_base<MutexGuard>>>;
+    OptionalMoveAssignBaseFalse<MutexGuard, __optional_move_base<MutexGuard, __optional_destruct_base<MutexGuard>>>;
 
-pub type OptionalMoveAssignBaseRecursiveMutexGuard = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseRecursiveMutexGuard = OptionalMoveAssignBaseFalse<
     RecursiveMutexGuard,
     __optional_move_base<RecursiveMutexGuard, __optional_destruct_base<RecursiveMutexGuard>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSideEffectCheckScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSideEffectCheckScope = OptionalMoveAssignBaseFalse<
     SideEffectCheckScope,
     __optional_move_base<SideEffectCheckScope, __optional_destruct_base<SideEffectCheckScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = OptionalMoveAssignBaseFalse<
     SweepingOnMutatorThreadForGlobalHandlesScope,
     __optional_move_base<
         SweepingOnMutatorThreadForGlobalHandlesScope,
@@ -9646,7 +9581,7 @@ pub type OptionalMoveAssignBaseSweepingOnMutatorThreadForGlobalHandlesScope = __
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseWeakProcessingForGlobalHandlesScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseWeakProcessingForGlobalHandlesScope = OptionalMoveAssignBaseFalse<
     WeakProcessingForGlobalHandlesScope,
     __optional_move_base<
         WeakProcessingForGlobalHandlesScope,
@@ -9655,59 +9590,59 @@ pub type OptionalMoveAssignBaseWeakProcessingForGlobalHandlesScope = __optional_
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseAllocationCounter = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseAllocationCounter = OptionalMoveAssignBaseFalse<
     AllocationCounter,
     __optional_move_base<AllocationCounter, __optional_destruct_base<AllocationCounter>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseAllowReindexScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseAllowReindexScope = OptionalMoveAssignBaseFalse<
     AllowReindexScope,
     __optional_move_base<AllowReindexScope, __optional_destruct_base<AllowReindexScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseBitVector =
-    __optional_move_assign_base<BitVector, __optional_move_base<BitVector, OptionalDestructBaseTrue<BitVector>>>;
+    OptionalMoveAssignBaseFalse<BitVector, __optional_move_base<BitVector, OptionalDestructBaseTrue<BitVector>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCFunctionWithSignature = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCFunctionWithSignature = OptionalMoveAssignBaseFalse<
     CFunctionWithSignature,
     OptionalMoveBaseTrue<CFunctionWithSignature, __optional_copy_base<CFunctionWithSignature>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseHeritageParsingScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseHeritageParsingScope = OptionalMoveAssignBaseFalse<
     HeritageParsingScope,
     __optional_move_base<HeritageParsingScope, __optional_destruct_base<HeritageParsingScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCompactionSpace = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCompactionSpace = OptionalMoveAssignBaseFalse<
     CompactionSpace,
     __optional_move_base<CompactionSpace, __optional_destruct_base<CompactionSpace>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCpuFeatureScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCpuFeatureScope = OptionalMoveAssignBaseFalse<
     CpuFeatureScope,
     __optional_move_base<CpuFeatureScope, __optional_destruct_base<CpuFeatureScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseDisableTemporaryObjectTracking = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseDisableTemporaryObjectTracking = OptionalMoveAssignBaseFalse<
     DisableTemporaryObjectTracking,
     __optional_move_base<DisableTemporaryObjectTracking, __optional_destruct_base<DisableTemporaryObjectTracking>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseDisallowJavascriptExecution = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseDisallowJavascriptExecution = OptionalMoveAssignBaseFalse<
     DisallowJavascriptExecution,
     __optional_move_base<DisallowJavascriptExecution, __optional_destruct_base<DisallowJavascriptExecution>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseDisallowSideEffectsInInterruptHandler = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseDisallowSideEffectsInInterruptHandler = OptionalMoveAssignBaseFalse<
     DisallowSideEffectsInInterruptHandler,
     __optional_move_base<
         DisallowSideEffectsInInterruptHandler,
@@ -9716,91 +9651,91 @@ pub type OptionalMoveAssignBaseDisallowSideEffectsInInterruptHandler = __optiona
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseEmbedderStackStateScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseEmbedderStackStateScope = OptionalMoveAssignBaseFalse<
     EmbedderStackStateScope,
     __optional_move_base<EmbedderStackStateScope, __optional_destruct_base<EmbedderStackStateScope>>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type OptionalMoveAssignBaseEntrySourceLocation = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseEntrySourceLocation = OptionalMoveAssignBaseFalse<
     EntrySourceLocation,
     OptionalMoveBaseTrue<EntrySourceLocation, __optional_copy_base<EntrySourceLocation>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseFeedbackNexus = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseFeedbackNexus = OptionalMoveAssignBaseFalse<
     FeedbackNexus,
     OptionalMoveBaseTrue<FeedbackNexus, __optional_copy_base<FeedbackNexus>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseGlobalSafepointScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseGlobalSafepointScope = OptionalMoveAssignBaseFalse<
     GlobalSafepointScope,
     __optional_move_base<GlobalSafepointScope, __optional_destruct_base<GlobalSafepointScope>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OptionalMoveAssignBaseHandleScope =
-    __optional_move_assign_base<HandleScope, __optional_move_base<HandleScope, __optional_destruct_base<HandleScope>>>;
+    OptionalMoveAssignBaseFalse<HandleScope, __optional_move_base<HandleScope, __optional_destruct_base<HandleScope>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseHandlerTable =
-    __optional_move_assign_base<HandlerTable, OptionalMoveBaseTrue<HandlerTable, __optional_copy_base<HandlerTable>>>;
+    OptionalMoveAssignBaseFalse<HandlerTable, OptionalMoveBaseTrue<HandlerTable, __optional_copy_base<HandlerTable>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseIgnoreLocalGCRequests = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseIgnoreLocalGCRequests = OptionalMoveAssignBaseFalse<
     IgnoreLocalGCRequests,
     __optional_move_base<IgnoreLocalGCRequests, __optional_destruct_base<IgnoreLocalGCRequests>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseExceptionScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseExceptionScope = OptionalMoveAssignBaseFalse<
     ExceptionScope,
     __optional_move_base<ExceptionScope, __optional_destruct_base<ExceptionScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseIsolateSafepointScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseIsolateSafepointScope = OptionalMoveAssignBaseFalse<
     IsolateSafepointScope,
     __optional_move_base<IsolateSafepointScope, __optional_destruct_base<IsolateSafepointScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseLinearAreaOriginalData = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseLinearAreaOriginalData = OptionalMoveAssignBaseFalse<
     LinearAreaOriginalData,
     __optional_move_base<LinearAreaOriginalData, __optional_destruct_base<LinearAreaOriginalData>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMainAllocator = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMainAllocator = OptionalMoveAssignBaseFalse<
     MainAllocator,
     __optional_move_base<MainAllocator, __optional_destruct_base<MainAllocator>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMarkingWorklistsLocal = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMarkingWorklistsLocal = OptionalMoveAssignBaseFalse<
     MarkingWorklistsLocal,
     __optional_move_base<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMemoryChunkAllocationResult = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMemoryChunkAllocationResult = OptionalMoveAssignBaseFalse<
     MemoryChunkAllocationResult,
     __optional_move_base<MemoryChunkAllocationResult, __optional_destruct_base<MemoryChunkAllocationResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePooledVirtualMemory = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePooledVirtualMemory = OptionalMoveAssignBaseFalse<
     PooledVirtualMemory,
     __optional_move_base<PooledVirtualMemory, __optional_destruct_base<PooledVirtualMemory>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseOFStream =
-    __optional_move_assign_base<OFStream, __optional_move_base<OFStream, __optional_destruct_base<OFStream>>>;
+    OptionalMoveAssignBaseFalse<OFStream, __optional_move_base<OFStream, __optional_destruct_base<OFStream>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseOptionalTimedHistogramScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseOptionalTimedHistogramScope = OptionalMoveAssignBaseFalse<
     counters_scopes::OptionalTimedHistogramScope,
     __optional_move_base<
         counters_scopes::OptionalTimedHistogramScope,
@@ -9809,59 +9744,59 @@ pub type OptionalMoveAssignBaseOptionalTimedHistogramScope = __optional_move_ass
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseParkedMutexGuard = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseParkedMutexGuard = OptionalMoveAssignBaseFalse<
     ParkedMutexGuard,
     __optional_move_base<ParkedMutexGuard, __optional_destruct_base<ParkedMutexGuard>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBasePersistentHandlesScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePersistentHandlesScope = OptionalMoveAssignBaseFalse<
     PersistentHandlesScope,
     __optional_move_base<PersistentHandlesScope, __optional_destruct_base<PersistentHandlesScope>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBasePooledPage =
-    __optional_move_assign_base<PooledPage, __optional_move_base<PooledPage, __optional_destruct_base<PooledPage>>>;
+    OptionalMoveAssignBaseFalse<PooledPage, __optional_move_base<PooledPage, __optional_destruct_base<PooledPage>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseProfilingMigrationObserver = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseProfilingMigrationObserver = OptionalMoveAssignBaseFalse<
     ProfilingMigrationObserver,
     __optional_move_base<ProfilingMigrationObserver, __optional_destruct_base<ProfilingMigrationObserver>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseRwxMemoryWriteScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseRwxMemoryWriteScope = OptionalMoveAssignBaseFalse<
     RwxMemoryWriteScope,
     __optional_move_base<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSafepointScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSafepointScope = OptionalMoveAssignBaseFalse<
     SafepointScope,
     __optional_move_base<SafepointScope, __optional_destruct_base<SafepointScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseScriptDetails = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseScriptDetails = OptionalMoveAssignBaseFalse<
     ScriptDetails,
     OptionalMoveBaseTrue<ScriptDetails, __optional_copy_base<ScriptDetails>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSegmentBase = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSegmentBase = OptionalMoveAssignBaseFalse<
     SegmentedTableBaseSegmentBase,
     OptionalMoveBaseTrue<SegmentedTableBaseSegmentBase, __optional_copy_base<SegmentedTableBaseSegmentBase>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSetCurrentIsolateScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSetCurrentIsolateScope = OptionalMoveAssignBaseFalse<
     SetCurrentIsolateScope,
     __optional_move_base<SetCurrentIsolateScope, __optional_destruct_base<SetCurrentIsolateScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSharedObjectConditionalSafePublishGuard = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSharedObjectConditionalSafePublishGuard = OptionalMoveAssignBaseFalse<
     SharedObjectConditionalSafePublishGuard,
     __optional_move_base<
         SharedObjectConditionalSafePublishGuard,
@@ -9870,48 +9805,48 @@ pub type OptionalMoveAssignBaseSharedObjectConditionalSafePublishGuard = __optio
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseStdoutStream = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseStdoutStream = OptionalMoveAssignBaseFalse<
     StdoutStream,
     __optional_move_base<StdoutStream, __optional_destruct_base<StdoutStream>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseFlatContent =
-    __optional_move_assign_base<FlatContent, __optional_move_base<FlatContent, __optional_destruct_base<FlatContent>>>;
+    OptionalMoveAssignBaseFalse<FlatContent, __optional_move_base<FlatContent, __optional_destruct_base<FlatContent>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseSuppressDebug = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSuppressDebug = OptionalMoveAssignBaseFalse<
     SuppressDebug,
     __optional_move_base<SuppressDebug, __optional_destruct_base<SuppressDebug>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseJitPageReference = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseJitPageReference = OptionalMoveAssignBaseFalse<
     JitPageReference,
     __optional_move_base<JitPageReference, __optional_destruct_base<JitPageReference>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseTimedHistogramScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTimedHistogramScope = OptionalMoveAssignBaseFalse<
     TimedHistogramScope,
     __optional_move_base<TimedHistogramScope, __optional_destruct_base<TimedHistogramScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseUnparkedScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseUnparkedScope = OptionalMoveAssignBaseFalse<
     UnparkedScope,
     __optional_move_base<UnparkedScope, __optional_destruct_base<UnparkedScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseVirtualMemory = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseVirtualMemory = OptionalMoveAssignBaseFalse<
     VirtualMemory,
     __optional_move_base<VirtualMemory, __optional_destruct_base<VirtualMemory>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseZone =
-    __optional_move_assign_base<Zone, __optional_move_base<Zone, __optional_destruct_base<Zone>>>;
+    OptionalMoveAssignBaseFalse<Zone, __optional_move_base<Zone, __optional_destruct_base<Zone>>>;
 
 #[cfg(feature = "v8")]
 impl OptionalMoveAssignBaseZone {
@@ -9922,7 +9857,7 @@ impl OptionalMoveAssignBaseZone {
         p2: *mut AccountingAllocator,
         p3: *const [i8; N],
     ) {
-        OptionalCopyAssignBaseZone::construct_with_in_place_t_accounting_allocator::<N>(
+        OptionalCopyAssignBaseZone::construct_with_in_place_t_accounting_allocator(
             this as *mut OptionalCopyAssignBaseZone,
             p1,
             p2,
@@ -9933,62 +9868,62 @@ impl OptionalMoveAssignBaseZone {
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseVariable =
-    __optional_move_assign_base<ZoneVector<pair<Variable, OpIndex>>, OptionalMoveBaseVariable>;
+    OptionalMoveAssignBaseFalse<ZoneVector<pair<Variable, OpIndex>>, OptionalMoveBaseVariable>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseBytecodeOffsetIterator = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseBytecodeOffsetIterator = OptionalMoveAssignBaseFalse<
     BytecodeOffsetIterator,
     __optional_move_base<BytecodeOffsetIterator, __optional_destruct_base<BytecodeOffsetIterator>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseBitfieldCheck = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseBitfieldCheck = OptionalMoveAssignBaseFalse<
     BitfieldCheck,
     OptionalMoveBaseTrue<BitfieldCheck, __optional_copy_base<BitfieldCheck>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseTFDataAndPipeline = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTFDataAndPipeline = OptionalMoveAssignBaseFalse<
     TFDataAndPipeline,
     __optional_move_base<TFDataAndPipeline, __optional_destruct_base<TFDataAndPipeline>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseElementAccessInfo = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseElementAccessInfo = OptionalMoveAssignBaseFalse<
     ElementAccessInfo,
     __optional_move_base<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseNodeOriginTable = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseNodeOriginTable = OptionalMoveAssignBaseFalse<
     NodeOriginTable,
     __optional_move_base<NodeOriginTable, __optional_destruct_base<NodeOriginTable>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePipelineState = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePipelineState = OptionalMoveAssignBaseFalse<
     PipelineState,
     __optional_move_base<PipelineState, __optional_destruct_base<PipelineState>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMemoryAnalyzer = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMemoryAnalyzer = OptionalMoveAssignBaseFalse<
     MemoryAnalyzer,
     __optional_move_base<MemoryAnalyzer, __optional_destruct_base<MemoryAnalyzer>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBasePipelineData = __optional_move_assign_base<
+pub type OptionalMoveAssignBasePipelineData = OptionalMoveAssignBaseFalse<
     PipelineData,
     __optional_move_base<PipelineData, __optional_destruct_base<PipelineData>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseUseMap =
-    __optional_move_assign_base<UseMap, __optional_move_base<UseMap, __optional_destruct_base<UseMap>>>;
+    OptionalMoveAssignBaseFalse<UseMap, __optional_move_base<UseMap, __optional_destruct_base<UseMap>>>;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseBitfieldCheck_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseBitfieldCheck_2 = OptionalMoveAssignBaseFalse<
     machine_optimization_reducer::BitfieldCheck,
     OptionalMoveBaseTrue<
         machine_optimization_reducer::BitfieldCheck,
@@ -9997,191 +9932,191 @@ pub type OptionalMoveAssignBaseBitfieldCheck_2 = __optional_move_assign_base<
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCodegenComponent = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCodegenComponent = OptionalMoveAssignBaseFalse<
     CodegenComponent,
     __optional_move_base<CodegenComponent, __optional_destruct_base<CodegenComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseGraphComponent = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseGraphComponent = OptionalMoveAssignBaseFalse<
     GraphComponent,
     __optional_move_base<GraphComponent, __optional_destruct_base<GraphComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseInstructionComponent = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseInstructionComponent = OptionalMoveAssignBaseFalse<
     InstructionComponent,
     __optional_move_base<InstructionComponent, __optional_destruct_base<InstructionComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseRegisterComponent = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseRegisterComponent = OptionalMoveAssignBaseFalse<
     RegisterComponent,
     __optional_move_base<RegisterComponent, __optional_destruct_base<RegisterComponent>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseContextScope_2 = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseContextScope_2 = OptionalMoveAssignBaseFalse<
     BytecodeGeneratorContextScope,
     __optional_move_base<BytecodeGeneratorContextScope, __optional_destruct_base<BytecodeGeneratorContextScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCurrentScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCurrentScope = OptionalMoveAssignBaseFalse<
     BytecodeGeneratorCurrentScope,
     __optional_move_base<BytecodeGeneratorCurrentScope, __optional_destruct_base<BytecodeGeneratorCurrentScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseHoleCheckElisionScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseHoleCheckElisionScope = OptionalMoveAssignBaseFalse<
     HoleCheckElisionScope,
     __optional_move_base<HoleCheckElisionScope, __optional_destruct_base<HoleCheckElisionScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseLoopInvariantPropertyFilter = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseLoopInvariantPropertyFilter = OptionalMoveAssignBaseFalse<
     LoopInvariantPropertyFilter,
     OptionalMoveBaseTrue<LoopInvariantPropertyFilter, __optional_copy_base<LoopInvariantPropertyFilter>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseBasicBlockRef = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseBasicBlockRef = OptionalMoveAssignBaseFalse<
     BasicBlockRef,
     __optional_move_base<BasicBlockRef, OptionalDestructBaseTrue<BasicBlockRef>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseMaglevGraphLabellerScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseMaglevGraphLabellerScope = OptionalMoveAssignBaseFalse<
     MaglevGraphLabellerScope,
     __optional_move_base<MaglevGraphLabellerScope, __optional_destruct_base<MaglevGraphLabellerScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseLoopInfo = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseLoopInfo = OptionalMoveAssignBaseFalse<
     MaglevLoopPeelerLoopInfo,
     __optional_move_base<MaglevLoopPeelerLoopInfo, __optional_destruct_base<MaglevLoopPeelerLoopInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseOpProperties =
-    __optional_move_assign_base<OpProperties, OptionalMoveBaseTrue<OpProperties, __optional_copy_base<OpProperties>>>;
+    OptionalMoveAssignBaseFalse<OpProperties, OptionalMoveBaseTrue<OpProperties, __optional_copy_base<OpProperties>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseAnnotationParameter = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseAnnotationParameter = OptionalMoveAssignBaseFalse<
     AnnotationParameter,
     __optional_move_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseBitField =
-    __optional_move_assign_base<BitField, __optional_move_base<BitField, __optional_destruct_base<BitField>>>;
+    OptionalMoveAssignBaseFalse<BitField, __optional_move_base<BitField, __optional_destruct_base<BitField>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseCfgAssembler = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCfgAssembler = OptionalMoveAssignBaseFalse<
     CfgAssembler,
     __optional_move_base<CfgAssembler, __optional_destruct_base<CfgAssembler>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseImplicitParameters = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseImplicitParameters = OptionalMoveAssignBaseFalse<
     ImplicitParameters,
     __optional_move_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseLocationReference = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseLocationReference = OptionalMoveAssignBaseFalse<
     LocationReference,
     __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseNameAndType =
-    __optional_move_assign_base<NameAndType, __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>>>;
+    OptionalMoveAssignBaseFalse<NameAndType, __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>>>;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseParseResult =
-    __optional_move_assign_base<ParseResult, __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>>>;
+    OptionalMoveAssignBaseFalse<ParseResult, __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseSourceFileMap = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseSourceFileMap = OptionalMoveAssignBaseFalse<
     SourceFileMap,
     __optional_move_base<SourceFileMap, __optional_destruct_base<SourceFileMap>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseTorqueMessage = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTorqueMessage = OptionalMoveAssignBaseFalse<
     TorqueMessage,
     __optional_move_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalMoveAssignBaseVisitResult =
-    __optional_move_assign_base<VisitResult, __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>>;
+    OptionalMoveAssignBaseFalse<VisitResult, __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>>;
 
 #[cfg(feature = "torque_base")]
-pub type OptionalMoveAssignBaseIncludeGuardScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseIncludeGuardScope = OptionalMoveAssignBaseFalse<
     IncludeGuardScope,
     __optional_move_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCompileLazyTimingScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCompileLazyTimingScope = OptionalMoveAssignBaseFalse<
     CompileLazyTimingScope,
     __optional_move_base<CompileLazyTimingScope, __optional_destruct_base<CompileLazyTimingScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseTraceFunctionExit = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseTraceFunctionExit = OptionalMoveAssignBaseFalse<
     TraceFunctionExit,
     __optional_move_base<TraceFunctionExit, __optional_destruct_base<TraceFunctionExit>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type OptionalMoveAssignBaseCodeSpaceWriteScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCodeSpaceWriteScope = OptionalMoveAssignBaseFalse<
     CodeSpaceWriteScope,
     __optional_move_base<CodeSpaceWriteScope, __optional_destruct_base<CodeSpaceWriteScope>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseCompilationEnv = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseCompilationEnv = OptionalMoveAssignBaseFalse<
     CompilationEnv,
     __optional_move_base<CompilationEnv, __optional_destruct_base<CompilationEnv>>,
 >;
 
 #[cfg(feature = "testing")]
-pub type OptionalMoveAssignBaseWasmCompilationResult = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseWasmCompilationResult = OptionalMoveAssignBaseFalse<
     WasmCompilationResult,
     __optional_move_base<WasmCompilationResult, __optional_destruct_base<WasmCompilationResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseGeneratorRecursionScope = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseGeneratorRecursionScope = OptionalMoveAssignBaseFalse<
     GeneratorRecursionScope,
     __optional_move_base<GeneratorRecursionScope, __optional_destruct_base<GeneratorRecursionScope>>,
 >;
 
 #[cfg(feature = "testing")]
-pub type OptionalMoveAssignBaseExecutionResult = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseExecutionResult = OptionalMoveAssignBaseFalse<
     ExecutionResult,
     __optional_move_base<ExecutionResult, __optional_destruct_base<ExecutionResult>>,
 >;
 
 #[cfg(feature = "v8")]
-pub type OptionalMoveAssignBaseWasmModuleDecoded = __optional_move_assign_base<
+pub type OptionalMoveAssignBaseWasmModuleDecoded = OptionalMoveAssignBaseFalse<
     WasmModuleDecoded,
     OptionalMoveBaseTrue<WasmModuleDecoded, __optional_copy_base<WasmModuleDecoded>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseString16 =
-    __optional_move_assign_base<String16, __optional_move_base<String16, __optional_destruct_base<String16>>>;
+    OptionalMoveAssignBaseFalse<String16, __optional_move_base<String16, __optional_destruct_base<String16>>>;
 
 #[cfg(feature = "v8")]
 pub type OptionalMoveAssignBaseBinary =
-    __optional_move_assign_base<Binary, __optional_move_base<Binary, __optional_destruct_base<Binary>>>;
+    OptionalMoveAssignBaseFalse<Binary, __optional_move_base<Binary, __optional_destruct_base<Binary>>>;
 
 impl<T: Copy, U: Copy>
-    __optional_move_assign_base<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>
+    OptionalMoveAssignBaseFalse<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>
 {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self {
@@ -10199,18 +10134,16 @@ pub trait Assign: Sized {
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> AssignMove
-    for __optional_move_assign_base<
+    for OptionalMoveAssignBaseFalse<
         DictionaryEntry<T>,
         __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
     >
 where
-    T: v8_maybe::AssignMove<*mut T, (), (), ()>
-        + Destroy<(), (), (), 0, 0, 0>
-        + NewWithZone<*mut T, (), false, (), (), false>,
+    T: OpAssign<*mut T, (), (), ()> + Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut T, (), false, (), (), false>,
 {
     #[inline(always)]
     unsafe fn assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        __optional_move_assign_base::<
+        OptionalMoveAssignBaseFalse::<
             DictionaryEntry<T>,
             __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
         >::assign_move(this, __opt)
@@ -10222,25 +10155,25 @@ rt::forward!(OptionalMoveAssignBaseStringBasicString as AssignMove: assign_move(
 rt::forward!(OptionalMoveAssignBaseASTNode as AssignMove: assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self = Self::assign_move_ast_node);
 
 impl<T: Copy, U: Copy> AssignMove
-    for __optional_move_assign_base<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>
+    for OptionalMoveAssignBaseFalse<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>
 {
     #[inline(always)]
     unsafe fn assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        __optional_move_assign_base::<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>::assign_move(this, __opt)
+        OptionalMoveAssignBaseFalse::<pair<T, U>, OptionalMoveBaseTrue<pair<T, U>, __optional_copy_base<pair<T, U>>>>::assign_move(this, __opt)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct optional<_Tp> {
-    pub base: OptionalMoveAssignBaseTrue<_Tp>,
+    pub base: __optional_move_assign_base<_Tp>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct optional_2<_Tp, T> {
-    pub base: __optional_move_assign_base<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub base: OptionalMoveAssignBaseFalse<_Tp, T>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type OptionalCord = optional_2<Cord, __optional_move_base<Cord, __optional_destruct_base<Cord>>>;
@@ -10249,24 +10182,24 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy_3(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::destroy_3(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::construct(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
@@ -10275,9 +10208,9 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-            other as *const __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+            other as *const OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
@@ -10287,7 +10220,7 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy_optional_move_assign_base(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *const __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_copy_optional_move_assign_base(this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *const OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
     #[inline]
@@ -10295,18 +10228,18 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-            other as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+            other as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct_move_optional_move_2(this: *mut Self, other: *mut Self)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_move_assign_base_move_2(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_move_assign_base_move_2(this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
     #[cfg(feature = "torque_base")]
@@ -10315,68 +10248,72 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_move_assign_base_move(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_move_optional_move_assign_base_move(this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, other as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>);
     }
 
     #[inline]
     pub unsafe fn construct_from_nullopt_t(this: *mut Self, p1: nullopt_t) {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct(
-            this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+        OptionalMoveAssignBaseFalse::construct(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct_from_v_ref(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn construct_from_value_ref(this: *mut Self, __v: *mut _Tp)
     where
-        _Tp: ConstructMove<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t_ref(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, IN_PLACE, __v);
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t_ref(this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, IN_PLACE, __v);
     }
 
     #[inline]
-    pub unsafe fn construct_from_v(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn construct_from_value(this: *mut Self, __v: *mut _Tp)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t::<_Tp>(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, IN_PLACE, __v);
+        OptionalMoveAssignBaseFalse::construct_with_in_place_t::<_Tp>(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
+            IN_PLACE,
+            __v,
+        );
     }
 
     #[inline]
-    pub unsafe fn from_v_ref(__v: *mut _Tp) -> Self
+    pub unsafe fn from_value_ref(__v: *mut _Tp) -> Self
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        Self { base: __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t_in_place_t_ref(IN_PLACE, __v), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t_in_place_t_ref(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_v(__v: *mut _Tp) -> Self
+    pub unsafe fn from_value(__v: *mut _Tp) -> Self
     where
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        Self { base: __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t::<*mut _Tp, _Tp>(IN_PLACE, __v), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t::<_, _Tp>(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn construct_from_v_2<T: Copy>(this: *mut Self, __v: *mut T)
+    pub unsafe fn construct_from_value_2<T: Copy>(this: *mut Self, __v: *mut T)
     where
-        _Tp: ConstructWithF<T>,
+        _Tp: ConstructWithGenJitOptimizeClosure<T>,
     {
-        __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t::<T>(this as *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, IN_PLACE, __v);
+        OptionalMoveAssignBaseFalse::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::construct_with_in_place_t_in_place_t::<T>(this as *mut OptionalMoveAssignBaseFalse<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>, IN_PLACE, __v);
     }
 
     #[inline]
-    pub unsafe fn from_v_3(__v: *const _Tp) -> Self
+    pub unsafe fn from_value_2(__v: *const _Tp) -> Self
     where
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        Self { base: __optional_move_assign_base::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::with_in_place_t::<*const _Tp, *const _Tp>(IN_PLACE, __v), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t::<_, *const _Tp>(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, p1: nullopt_t) -> *mut Self
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
         this
@@ -10385,7 +10322,7 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     #[inline]
     pub unsafe fn assign_2(this: *mut Self, p1: nullopt_t) -> *mut Self
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
         this
@@ -10393,21 +10330,21 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
 
     /// LWG2756
     #[inline]
-    pub unsafe fn assign_v_move(this: *mut Self, __v: *mut _Tp) -> *mut Self
+    pub unsafe fn assign_value<T: Copy>(this: *mut Self, __v: T) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        _Tp: OpAssign<T, (), (), ()> + NewWithZone<T, (), false, (), (), false>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             &raw const (*this).base.base.base.base.base,
         ) {
-            <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
+            <_Tp as OpAssign<T, (), (), ()>>::op_assign(
                 __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
                     &raw mut (*this).base.base.base.base.base,
                 ),
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut _Tp>(
+            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg::<T>(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -10416,21 +10353,21 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn assign_v(this: *mut Self, __v: *const _Tp) -> *mut Self
+    pub unsafe fn assign_value_2<T: Copy>(this: *mut Self, __v: T) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*const _Tp, (), (), ()> + NewWithZone<*const _Tp, (), false, (), (), false>,
+        _Tp: OpAssign<T, (), (), ()> + NewWithZone<T, (), false, (), (), false>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             &raw const (*this).base.base.base.base.base,
         ) {
-            <_Tp as v8_maybe::AssignMove<*const _Tp, (), (), ()>>::assign_move(
+            <_Tp as OpAssign<T, (), (), ()>>::op_assign(
                 __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
                     &raw mut (*this).base.base.base.base.base,
                 ),
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*const _Tp>(
+            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg_2::<T>(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -10439,32 +10376,9 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn assign_v_2<T: Copy>(this: *mut Self, __v: T) -> *mut Self
+    pub unsafe fn assign_value_move_2(this: *mut Self, __v: *mut _Tp) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<T, (), (), ()> + NewWithZone<T, (), false, (), (), false>,
-    {
-        if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
-            &raw const (*this).base.base.base.base.base,
-        ) {
-            <_Tp as v8_maybe::AssignMove<T, (), (), ()>>::assign_move(
-                __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
-                    &raw mut (*this).base.base.base.base.base,
-                ),
-                __v,
-            );
-        } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_6::<T>(
-                &raw mut (*this).base.base.base.base.base,
-                __v,
-            );
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn assign_v_move_3(this: *mut Self, __v: *mut _Tp) -> *mut Self
-    where
-        _Tp: AssignMoveOperationStateLiveness + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: AssignMoveOperationStateLiveness + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             &raw const (*this).base.base.base.base.base,
@@ -10476,7 +10390,7 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_move(
+            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -10485,22 +10399,21 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn assign_v_move_2(this: *mut Self, __v: *mut _Tp) -> *mut Self
+    pub unsafe fn assign_value_move(this: *mut Self, __v: *mut _Tp) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: OpAssign<*mut _Tp, (), (), ()> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             this as *const __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
         ) {
-            <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
+            <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(
                 __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
                     this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
                 ),
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_7::<*mut _Tp>(
+            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg_3::<*mut _Tp>(
                 this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
                 __v,
             );
@@ -10509,21 +10422,21 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn assign_v_ref(this: *mut Self, __v: *mut _Tp) -> *mut Self
+    pub unsafe fn assign_value_ref(this: *mut Self, __v: *mut _Tp) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*const _Tp, (), (), ()> + NewWithZone<*const _Tp, (), false, (), (), false>,
+        _Tp: OpAssign<*const _Tp, (), (), ()> + NewWithZone<*const _Tp, (), false, (), (), false>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             &raw const (*this).base.base.base.base.base,
         ) {
-            <_Tp as v8_maybe::AssignMove<*const _Tp, (), (), ()>>::assign_move(
+            <_Tp as OpAssign<*const _Tp, (), (), ()>>::op_assign(
                 __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
                     &raw mut (*this).base.base.base.base.base,
                 ),
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_9::<_Tp>(
+            __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg_5::<_Tp>(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -10532,14 +10445,14 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn assign_v_ref_2(this: *mut Self, __v: *mut _Tp) -> *mut Self
+    pub unsafe fn assign_value_ref_2(this: *mut Self, __v: *mut _Tp) -> *mut Self
     where
-        _Tp: v8_maybe::AssignMove<*const _Tp, (), (), ()> + NewWithZone<*const _Tp, (), false, (), (), false>,
+        _Tp: OpAssign<*const _Tp, (), (), ()> + NewWithZone<*const _Tp, (), false, (), (), false>,
     {
         if __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::has_value(
             &raw const (*this).base.base.base.base.base,
         ) {
-            <_Tp as v8_maybe::AssignMove<*const _Tp, (), (), ()>>::assign_move(
+            <_Tp as OpAssign<*const _Tp, (), (), ()>>::op_assign(
                 __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
                     &raw mut (*this).base.base.base.base.base,
                 ),
@@ -10555,34 +10468,30 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_0_move<T: Copy, _Args1: Copy>(
-        this: *mut Self,
-        __args: *const T,
-        __args_2: *mut _Args1,
-    ) -> *mut _Tp
+    pub unsafe fn emplace_2<_Args1: Copy, T: Copy>(this: *mut Self, __args: *const T, __args_2: *mut _Args1) -> *mut _Tp
     where
         *mut _Tp: memory::ConstructAt<T, _Args1, *const T, _Args1>,
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_4::<T, _Args1, *const T, _Args1>(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
-        );
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_2_args::<
+            *const T,
+            _Args1,
+            T,
+            _Args1,
+        >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn emplace_move(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut _Tp>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg::<*mut _Tp>(
             &raw mut (*this).base.base.base.base.base,
             __args,
         );
@@ -10592,12 +10501,12 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_move_2(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace_0(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_move(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct(
             &raw mut (*this).base.base.base.base.base,
             __args,
         );
@@ -10607,17 +10516,17 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_0_2<T: Copy, U: Copy, V: Copy, _Args1: Copy>(
+    pub unsafe fn emplace_with_2_args_2<_Args1: Copy, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __args: *mut T,
         __args_2: *mut U,
     ) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
         *mut _Tp: memory::ConstructAt<T, U, *mut V, _Args1>,
     {
         __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_4::<T, U, *mut V, _Args1>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_2_args::<*mut V, _Args1, T, U>(
             this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
             *__args,
             *__args_2,
@@ -10628,12 +10537,12 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_3<T: Copy>(this: *mut Self, __args: *mut *mut T) -> *mut _Tp
+    pub unsafe fn emplace_with_arg_2<T: Copy>(this: *mut Self, __args: *mut *mut T) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + ConstructWithIsolate_2<T>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + ConstructWithIsolate_2<T>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_8::<T>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg_4::<T>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -10643,7 +10552,7 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_2<T: Copy, U: Copy, V: Copy, W: Copy, _Args1: Copy, _Args2: Copy>(
+    pub unsafe fn emplace_with_3_args<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         __args: *mut *mut T,
         __args_2: *mut U,
@@ -10652,7 +10561,7 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>:
             ConstructWith3Args<*mut T, U, V, *mut W, _Args1, _Args2>,
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
         <__optional_storage_base<_Tp, __optional_destruct_base<_Tp>> as ConstructWith3Args<
@@ -10669,12 +10578,12 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace<T: Copy>(this: *mut Self, __args: *mut *mut T) -> *mut _Tp
+    pub unsafe fn emplace_with_arg<T: Copy>(this: *mut Self, __args: *mut *mut T) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + NewWithZone<*mut T, (), false, (), (), false>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut T, (), false, (), (), false>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut T>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg::<*mut T>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -10684,10 +10593,10 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_0_4(this: *mut Self) -> *mut _Tp
+    pub unsafe fn emplace_0_3(this: *mut Self) -> *mut _Tp
     where
         __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>: Construct,
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
         <__optional_storage_base<_Tp, __optional_destruct_base<_Tp>> as Construct>::__construct(
@@ -10699,10 +10608,10 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     }
 
     #[inline]
-    pub unsafe fn emplace_0_3(this: *mut Self) -> *mut _Tp
+    pub unsafe fn emplace_0_2(this: *mut Self) -> *mut _Tp
     where
         __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>: Construct,
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
         <__optional_storage_base<_Tp, __optional_destruct_base<_Tp>> as Construct>::__construct(
@@ -10718,8 +10627,8 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     where
         _Tp: NewWithZone<*mut T, (), false, (), (), false>,
     {
-        __optional_destruct_base::<_Tp>::reset_2(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut T>(
+        __optional_destruct_base::reset_2(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg::<*mut T>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -10731,15 +10640,16 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     #[inline]
     pub unsafe fn emplace_ptr<T: Copy, U: Copy>(this: *mut Self, __args: *mut *mut T, __args_2: *const U) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
         *mut _Tp: memory::ConstructAt<*mut T, U, *mut T, *const U>,
     {
         __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_4::<*mut T, U, *mut T, *const U>(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
-        );
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_2_args::<
+            *mut T,
+            *const U,
+            *mut T,
+            U,
+        >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
         __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -10749,10 +10659,10 @@ impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_ba
     #[inline]
     pub unsafe fn emplace_zone_stats_ref(this: *mut Self, __args: *mut *mut ZoneStats) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + NewWithZone<*mut ZoneStats, (), false, (), (), false>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut ZoneStats, (), false, (), (), false>,
     {
         __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut ZoneStats>(
+        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct_with_arg::<*mut ZoneStats>(
             this as *mut __optional_storage_base<_Tp, __optional_destruct_base<_Tp>>,
             *__args,
         );
@@ -10926,9 +10836,11 @@ pub type OptionalI32Pair_2 = optional<allocator<pair<i32, GapMoveTargets<XMMRegi
 pub type OptionalFnFunction =
     optional_2<function<*mut vector<MapValueString, allocator<MapValueString>>>, OptionalMoveBaseFnFunction>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalFnFunction_2 =
     optional_2<function<*mut vector<SetI32Allocator, allocator<SetI32Allocator>>>, OptionalMoveBaseFnFunction_2>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type OptionalFnFunction_3 =
     optional_2<function<*mut vector<string, allocator<string>>>, OptionalMoveBaseFnFunction_3>;
 
@@ -10953,11 +10865,11 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_move_assign_base::<
+        OptionalMoveAssignBaseFalse::<
             list<T, allocator<T>>,
             __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
         >::destroy_2(
-            this as *mut __optional_move_assign_base<
+            this as *mut OptionalMoveAssignBaseFalse<
                 list<T, allocator<T>>,
                 __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
             >,
@@ -10969,8 +10881,8 @@ impl<T: Copy>
     where
         __list_imp<T, allocator<T>>: DeleteNode<T>,
     {
-        __optional_destruct_base::<list<T, allocator<T>>>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>::__construct_list(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::__construct_list(&raw mut (*this).base.base.base.base.base, __args);
         __optional_storage_base::<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -10978,8 +10890,8 @@ impl<T: Copy>
 
     #[inline]
     pub unsafe fn emplace_list(this: *mut Self, __args: *mut list<T, allocator<T>>) -> *mut list<T, allocator<T>> {
-        __optional_destruct_base::<list<T, allocator<T>>>::reset_3(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>::__construct_list(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_destruct_base::reset_3(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::__construct_list(&raw mut (*this).base.base.base.base.base, __args);
         __optional_storage_base::<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -11359,14 +11271,14 @@ impl<T: Copy>
     where
         T: OperatorDelete,
     {
-        __optional_move_assign_base::<
+        OptionalMoveAssignBaseFalse::<
             unique_ptr<T, default_delete<T>>,
             __optional_move_base<
                 unique_ptr<T, default_delete<T>>,
                 __optional_destruct_base<unique_ptr<T, default_delete<T>>>,
             >,
         >::destroy_2(
-            this as *mut __optional_move_assign_base<
+            this as *mut OptionalMoveAssignBaseFalse<
                 unique_ptr<T, default_delete<T>>,
                 __optional_move_base<
                     unique_ptr<T, default_delete<T>>,
@@ -11420,7 +11332,7 @@ pub type OptionalZonedDateTime =
     optional_2<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>, OptionalMoveBaseZonedDateTime>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalI8Variant = optional<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type OptionalI8Variant = optional<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalCopyableAnyVariant = optional_2<
@@ -11430,7 +11342,7 @@ pub type OptionalCopyableAnyVariant = optional_2<
 
 #[cfg(feature = "unittests")]
 pub type OptionalElementOfImplCorpusTypeVariantI32 =
-    optional<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    optional<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalElementOfImplCorpusTypeVariantI8U8 =
@@ -11442,7 +11354,7 @@ pub type OptionalElementOfImplCorpusTypeVariantI8U16 =
 
 #[cfg(feature = "unittests")]
 pub type OptionalElementOfImplCorpusTypeVariantU32 =
-    optional<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    optional<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
 pub type OptionalElementOfImplCorpusTypeVariantVariant = optional_2<
@@ -11455,7 +11367,7 @@ pub type OptionalList =
     optional_2<VariantVariant, __optional_move_base<VariantVariant, __optional_destruct_base<VariantVariant>>>;
 
 #[cfg(feature = "unittests")]
-pub type OptionalFlag = optional<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type OptionalFlag = optional<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "torque_base")]
 pub type OptionalTypeVector =
@@ -11469,11 +11381,11 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        __optional_move_assign_base::<
+        OptionalMoveAssignBaseFalse::<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
         >::destroy_2(
-            this as *mut __optional_move_assign_base<
+            this as *mut OptionalMoveAssignBaseFalse<
                 vector<T, allocator<T>>,
                 __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
             >,
@@ -11482,32 +11394,23 @@ impl<T: Copy>
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_v_vector_ref(__v: *mut vector<T, allocator<T>>) -> Self
+    pub unsafe fn from_value_vector_ref(__v: *mut vector<T, allocator<T>>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
         Self {
-            base: __optional_move_assign_base::<
-                vector<T, allocator<T>>,
-                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >::with_in_place_t_in_place_t_vector_ref(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
+            base: OptionalMoveAssignBaseFalse::with_in_place_t_in_place_t_vector_ref(IN_PLACE, __v),
+            _of: PhantomData,
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_v_vector(__v: *const vector<T, allocator<T>>) -> Self
+    pub unsafe fn from_value_vector(__v: *const vector<T, allocator<T>>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self {
-            base: __optional_move_assign_base::<
-                vector<T, allocator<T>>,
-                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-            >::with_in_place_t_in_place_t_vector(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t_in_place_t_vector(IN_PLACE, __v), _of: PhantomData }
     }
 }
 
@@ -12069,44 +11972,43 @@ pub type OptionalString16 = optional_2<String16, __optional_move_base<String16, 
 #[cfg(feature = "v8")]
 pub type OptionalBinary = optional_2<Binary, __optional_move_base<Binary, __optional_destruct_base<Binary>>>;
 
-impl<_Tp: Copy> Destroy<(), (), (), 0, 0, 0>
-    for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>
+impl<_Tp: Copy> Dtor<(), (), (), 0, 0, 0> for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>
 where
-    _Tp: Destroy<(), (), (), 0, 0, 0>,
+    _Tp: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
+    unsafe fn dtor(this: *mut Self) {
         optional_2::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::destroy(this)
     }
 }
 
 impl optional<i32> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<i32>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<i32>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<i32>::new_2() }
+        Self { base: __optional_move_assign_base::<i32>::new_2() }
     }
 }
 
 impl optional<i8> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<i8>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<i8>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<i8>::new_2() }
+        Self { base: __optional_move_assign_base::<i8>::new_2() }
     }
 }
 
 impl<T: Copy> optional<*const T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<*const T>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<*const T>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<*const T>::new_2() }
+        Self { base: __optional_move_assign_base::<*const T>::new_2() }
     }
 }
 
@@ -12116,7 +12018,7 @@ impl<_Tp: Copy, T: Copy> optional_2<_Tp, T> {
     where
         T: New,
     {
-        Self { base: __optional_move_assign_base::<_Tp, T>::new(), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveAssignBaseFalse::<_Tp, T>::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -12124,28 +12026,28 @@ impl<_Tp: Copy, T: Copy> optional_2<_Tp, T> {
     where
         T: New,
     {
-        Self { base: __optional_move_assign_base::<_Tp, T>::new(), _of: std::marker::PhantomData }
+        Self { base: OptionalMoveAssignBaseFalse::<_Tp, T>::new(), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_v_2(__v: _Tp) -> Self
+    pub unsafe fn from_value_3(__v: _Tp) -> Self
     where
         T: NewWithInPlaceT<_Tp, *const _Tp>,
     {
         Self {
-            base: __optional_move_assign_base::<_Tp, T>::with_in_place_t::<_Tp, *const _Tp>(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
+            base: OptionalMoveAssignBaseFalse::<_Tp, T>::with_in_place_t::<_Tp, *const _Tp>(IN_PLACE, __v),
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn assign_optional(this: *mut Self, other: *const Self) -> *mut Self
     where
-        __optional_copy_assign_base<_Tp, T>: Assign,
+        OptionalCopyAssignBaseFalse<_Tp, T>: Assign,
     {
-        __optional_move_assign_base::<_Tp, T>::assign(
-            this as *mut __optional_move_assign_base<_Tp, T>,
-            other as *const __optional_move_assign_base<_Tp, T>,
+        OptionalMoveAssignBaseFalse::<_Tp, T>::assign(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, T>,
+            other as *const OptionalMoveAssignBaseFalse<_Tp, T>,
         );
         this
     }
@@ -12153,11 +12055,11 @@ impl<_Tp: Copy, T: Copy> optional_2<_Tp, T> {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self
     where
-        __optional_move_assign_base<_Tp, T>: AssignMove,
+        OptionalMoveAssignBaseFalse<_Tp, T>: AssignMove,
     {
-        <__optional_move_assign_base<_Tp, T> as AssignMove>::assign_move(
-            this as *mut __optional_move_assign_base<_Tp, T>,
-            other as *mut __optional_move_assign_base<_Tp, T>,
+        <OptionalMoveAssignBaseFalse<_Tp, T> as AssignMove>::assign_move(
+            this as *mut OptionalMoveAssignBaseFalse<_Tp, T>,
+            other as *mut OptionalMoveAssignBaseFalse<_Tp, T>,
         );
         this
     }
@@ -12165,85 +12067,86 @@ impl<_Tp: Copy, T: Copy> optional_2<_Tp, T> {
 
 impl<_Tp: Copy> optional<_Tp> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: OptionalMoveAssignBaseTrue::<_Tp>::new() } }
+    pub unsafe fn new() -> Self { Self { base: __optional_move_assign_base::new() } }
 
     #[inline]
-    pub unsafe fn from_nullopt_t(p1: nullopt_t) -> Self { Self { base: OptionalMoveAssignBaseTrue::<_Tp>::new() } }
+    pub unsafe fn from_nullopt_t(p1: nullopt_t) -> Self { Self { base: __optional_move_assign_base::new() } }
 
     #[inline]
-    pub unsafe fn from_v(__v: _Tp) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and_::<_Tp>(IN_PLACE, __v) }
+    pub unsafe fn from_value(__v: _Tp) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and_::<_Tp>(IN_PLACE, __v) }
     }
 
     #[inline]
-    pub unsafe fn from_v_ref(__v: _Tp) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and_::<*mut _Tp>(IN_PLACE, __v) }
+    pub unsafe fn from_value_ref(__v: _Tp) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and_::<*mut _Tp>(IN_PLACE, __v) }
     }
 
     #[inline]
-    pub unsafe fn from_v_2(__v: _Tp) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and_::<*const _Tp>(IN_PLACE, __v) }
+    pub unsafe fn from_value_2(__v: _Tp) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and_::<*const _Tp>(IN_PLACE, __v) }
     }
 
     #[inline]
-    pub unsafe fn from_v_6(__v: *const _Tp) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and__5(IN_PLACE, __v) }
-    }
-
-    #[inline]
-    pub unsafe fn from_v_5(__v: u32) -> Self
-    where
-        _Tp: NewWithNullMaybeType<u32>,
-    {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and__2::<u32>(IN_PLACE, __v) }
-    }
-
-    #[inline]
-    pub unsafe fn from_v_4(__v: *mut _Tp) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and__4(IN_PLACE, __v) }
+    pub unsafe fn from_value_6(__v: *const _Tp) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__5(IN_PLACE, __v) }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_v_3<T: Copy, U: Copy>(__v: T) -> Self
+    pub unsafe fn from_value_5(__v: u32) -> Self
+    where
+        _Tp: js_objects::New<u32>,
+    {
+        Self { base: __optional_move_assign_base::<_Tp>::with_in_place_t_and__2::<u32>(IN_PLACE, __v) }
+    }
+
+    #[inline]
+    pub unsafe fn from_value_4(__v: *mut _Tp) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__4(IN_PLACE, __v) }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn from_value_3<T: Copy, U: Copy>(__v: T) -> Self
     where
         _Tp: api::New<T, U>,
     {
-        Self { base: OptionalMoveAssignBaseTrue::<_Tp>::with_in_place_t_and__3::<T, U>(IN_PLACE, __v) }
+        Self { base: __optional_move_assign_base::<_Tp>::with_in_place_t_and__3::<T, U>(IN_PLACE, __v) }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, p1: nullopt_t) -> *mut Self {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
         this
     }
 
     #[inline]
     pub unsafe fn assign_optional(this: *mut Self, other: *const Self) -> *mut Self {
-        OptionalMoveAssignBaseTrue::<_Tp>::assign(
-            this as *mut OptionalMoveAssignBaseTrue<_Tp>,
-            other as *const OptionalMoveAssignBaseTrue<_Tp>,
+        __optional_move_assign_base::assign(
+            this as *mut __optional_move_assign_base<_Tp>,
+            other as *const __optional_move_assign_base<_Tp>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        OptionalMoveAssignBaseTrue::<_Tp>::assign_move(
-            this as *mut OptionalMoveAssignBaseTrue<_Tp>,
-            other as *mut OptionalMoveAssignBaseTrue<_Tp>,
+        __optional_move_assign_base::assign_move(
+            this as *mut __optional_move_assign_base<_Tp>,
+            other as *mut __optional_move_assign_base<_Tp>,
         );
         this
     }
 
     #[inline]
-    pub unsafe fn assign_v(this: *mut Self, __v: _Tp) -> *mut Self {
+    pub unsafe fn assign_value(this: *mut Self, __v: _Tp) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
             *__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
                 &raw mut (*this).base.base.base.base.base,
             ) = __v;
         } else {
-            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
+            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -12252,15 +12155,13 @@ impl<_Tp: Copy> optional<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn assign_v_3(this: *mut Self, __v: *mut _Tp) -> *mut Self {
-        if __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+    pub unsafe fn assign_value_3(this: *mut Self, __v: *mut _Tp) -> *mut Self {
+        if __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             *__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
                 &raw mut (*this).base.base.base.base.base,
             ) = *__v;
         } else {
-            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_4(
+            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg_2(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -12269,15 +12170,13 @@ impl<_Tp: Copy> optional<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn assign_v_2(this: *mut Self, __v: _Tp) -> *mut Self {
-        if __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+    pub unsafe fn assign_value_2(this: *mut Self, __v: _Tp) -> *mut Self {
+        if __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             *__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
                 &raw mut (*this).base.base.base.base.base,
             ) = __v;
         } else {
-            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
+            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -12287,7 +12186,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn assign_v_move<_Up: Copy>(this: *mut Self, __v: _Up) -> *mut Self
+    pub unsafe fn assign_value_move<_Up: Copy>(this: *mut Self, __v: _Up) -> *mut Self
     where
         _Tp: api::New<_Up, String>,
     {
@@ -12296,7 +12195,7 @@ impl<_Tp: Copy> optional<_Tp> {
                 &raw mut (*this).base.base.base.base.base,
             ) = <_Tp as api::New<_Up, String>>::new(__v);
         } else {
-            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_move::<_Up>(
+            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_2::<_Up>(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -12306,8 +12205,8 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn emplace(this: *mut Self, __args: *mut _Tp) -> *mut _Tp {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -12321,8 +12220,8 @@ impl<_Tp: Copy> optional<_Tp> {
     where
         _Tp: v8_maybe::New,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_2(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
             &raw mut (*this).base.base.base.base.base,
         );
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
@@ -12332,8 +12231,8 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn emplace_0_2(this: *mut Self, __args: *const _Tp) -> *mut _Tp {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -12343,7 +12242,7 @@ impl<_Tp: Copy> optional<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn emplace_2<T: Copy, _Args1: Copy, _Args0: Copy>(
+    pub unsafe fn emplace_2<_Args0: Copy, _Args1: Copy, T: Copy>(
         this: *mut Self,
         __args: *mut T,
         __args_2: *mut _Args1,
@@ -12351,12 +12250,13 @@ impl<_Tp: Copy> optional<_Tp> {
     where
         *mut _Tp: memory::ConstructAt<T, _Args1, _Args0, _Args1>,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_3::<T, _Args1, _Args0, _Args1>(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
-        );
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_2_args::<
+            _Args0,
+            _Args1,
+            T,
+            _Args1,
+        >(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12367,8 +12267,8 @@ impl<_Tp: Copy> optional<_Tp> {
     where
         _Tp: NewWithZone<T, (), false, (), (), false>,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_6::<T>(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg_4::<T>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
@@ -12387,7 +12287,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn deref_2(this: *const Self) -> *const _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get(
             &raw const (*this).base.base.base.base.base,
         )
@@ -12395,7 +12295,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn deref_mut_2(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12419,7 +12319,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn deref_move_2(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12427,7 +12327,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn arrow(this: *const Self) -> *const _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:518: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:518: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get(
             &raw const (*this).base.base.base.base.base,
         )
@@ -12443,7 +12343,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn arrow_mut(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12469,9 +12369,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn value_2(this: *const Self) -> *const _Tp {
-        if !__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+        if !__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             __throw_bad_optional_access_2();
         }
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get(
@@ -12491,9 +12389,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn value_mut_2(this: *mut Self) -> *mut _Tp {
-        if !__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+        if !__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             __throw_bad_optional_access_2();
         }
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
@@ -12513,9 +12409,7 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn value_move_2(this: *mut Self) -> *mut _Tp {
-        if !__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+        if !__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             __throw_bad_optional_access_2();
         }
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
@@ -12528,16 +12422,12 @@ impl<_Tp: Copy> optional<_Tp> {
 
     #[inline]
     pub unsafe fn to_bool_2(this: *const Self) -> bool {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        )
+        __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base)
     }
 
     #[inline]
     pub unsafe fn to_bool_3(this: *const Self) -> bool {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
-        )
+        __optional_storage_base::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>)
     }
 
     #[inline]
@@ -12565,61 +12455,61 @@ impl<_Tp: Copy> optional<_Tp> {
 
 impl optional<usize> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<usize>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<usize>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<usize>::new_2() }
+        Self { base: __optional_move_assign_base::<usize>::new_2() }
     }
 
     #[inline]
-    pub unsafe fn from_v_i32(__v: i32) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<usize>::with_in_place_t_and__6(IN_PLACE, __v) }
+    pub unsafe fn from_value_i32(__v: i32) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__6(IN_PLACE, __v) }
     }
 }
 
 impl optional<u32> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<u32>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<u32>::new_2() } }
 }
 
 impl optional<u8> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<u8>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<u8>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<u8>::new_2() }
+        Self { base: __optional_move_assign_base::<u8>::new_2() }
     }
 }
 
 impl optional<u16> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<u16>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<u16>::new_2() } }
 }
 
 impl<T: Copy> optional<*mut T> {
     #[inline]
-    pub unsafe fn new_2() -> Self { Self { base: OptionalMoveAssignBaseTrue::<*mut T>::new_2() } }
+    pub unsafe fn new_2() -> Self { Self { base: __optional_move_assign_base::<*mut T>::new_2() } }
 
     #[inline]
     pub unsafe fn from_nullopt_t_nullopt_t(p1: nullopt_t) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<*mut T>::new_2() }
+        Self { base: __optional_move_assign_base::<*mut T>::new_2() }
     }
 
     #[inline]
-    pub unsafe fn from_v_ptr<U: Copy>(__v: *mut U) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<*mut T>::with_in_place_t_and__ptr::<U>(IN_PLACE, __v) }
+    pub unsafe fn from_value_ptr<U: Copy>(__v: *mut U) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__ptr(IN_PLACE, __v) }
     }
 
     #[inline]
-    pub unsafe fn assign_v_ptr<U: Copy>(this: *mut Self, __v: *mut U) -> *mut Self {
+    pub unsafe fn assign_value_ptr<U: Copy>(this: *mut Self, __v: *mut U) -> *mut Self {
         if (*this).base.base.base.base.base.has_value() {
             *__optional_storage_base::<*mut T, OptionalDestructBaseTrue<*mut T>>::__get_mut(
                 &raw mut (*this).base.base.base.base.base,
             ) = __v as *mut T;
         } else {
-            __optional_storage_base::<*mut T, OptionalDestructBaseTrue<*mut T>>::__construct_ptr_move::<U>(
+            __optional_storage_base::<*mut T, OptionalDestructBaseTrue<*mut T>>::__construct_ptr(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -12631,13 +12521,13 @@ impl<T: Copy> optional<*mut T> {
 impl optional<MemoryRegion> {
     #[inline]
     pub unsafe fn construct_from_nullopt_t(this: *mut Self, p1: nullopt_t) {
-        OptionalMoveAssignBaseTrue::<MemoryRegion>::construct(this as *mut OptionalMoveAssignBaseTrue<MemoryRegion>);
+        __optional_move_assign_base::construct(this as *mut __optional_move_assign_base<MemoryRegion>);
     }
 
     #[inline]
     pub unsafe fn construct_from_memory_region(this: *mut Self, __v: *mut MemoryRegion) {
-        OptionalMoveAssignBaseTrue::<MemoryRegion>::construct_with_in_place_t(
-            this as *mut OptionalMoveAssignBaseTrue<MemoryRegion>,
+        __optional_move_assign_base::<MemoryRegion>::construct_with_in_place_t(
+            this as *mut __optional_move_assign_base<MemoryRegion>,
             IN_PLACE,
             __v,
         );
@@ -12645,7 +12535,7 @@ impl optional<MemoryRegion> {
 
     #[inline]
     pub unsafe fn deref_mut_memory_region(this: *mut Self) -> *mut MemoryRegion {
-        rt::check!(__optional_storage_base::<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>::has_value_2(this as *const __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(this as *const __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>::__get_mut(
             this as *mut __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>,
         )
@@ -12653,7 +12543,7 @@ impl optional<MemoryRegion> {
 
     #[inline]
     pub unsafe fn arrow_mut_memory_region(this: *mut Self) -> *mut MemoryRegion {
-        rt::check!(__optional_storage_base::<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>::has_value_2(this as *const __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(this as *const __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>::__get_mut(
             this as *mut __optional_storage_base<MemoryRegion, OptionalDestructBaseTrue<MemoryRegion>>,
         )
@@ -12669,7 +12559,7 @@ impl OptionalZone {
         __args: *mut AccountingAllocator,
         __args_2: *const [i8; N],
     ) {
-        OptionalMoveAssignBaseZone::construct_with_in_place_t_accounting_allocator::<N>(
+        OptionalMoveAssignBaseZone::construct_with_in_place_t_accounting_allocator(
             this as *mut OptionalMoveAssignBaseZone,
             IN_PLACE,
             __args,
@@ -12680,22 +12570,22 @@ impl OptionalZone {
 
 impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
     #[inline]
-    pub unsafe fn from_v(__v: _Tp) -> Self {
-        Self { base: __optional_move_assign_base::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::with_in_place_t::<_Tp, _Tp>(IN_PLACE, __v), _of: std::marker::PhantomData }
+    pub unsafe fn from_value(__v: _Tp) -> Self {
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t::<_, _Tp>(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_v_ref(__v: _Tp) -> Self {
-        Self { base: __optional_move_assign_base::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::with_in_place_t::<_Tp, *mut _Tp>(IN_PLACE, __v), _of: std::marker::PhantomData }
+    pub unsafe fn from_value_ref(__v: _Tp) -> Self {
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t::<_, *mut _Tp>(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_v_3(__v: *mut _Tp) -> Self {
-        Self { base: __optional_move_assign_base::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::with_in_place_t_in_place_t(IN_PLACE, __v), _of: std::marker::PhantomData }
+    pub unsafe fn from_value_2(__v: *mut _Tp) -> Self {
+        Self { base: OptionalMoveAssignBaseFalse::with_in_place_t_in_place_t(IN_PLACE, __v), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn assign_v(this: *mut Self, __v: *mut _Tp) -> *mut Self
+    pub unsafe fn assign_value(this: *mut Self, __v: *mut _Tp) -> *mut Self
     where
         _Tp: AssignWithTuple,
     {
@@ -12707,7 +12597,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
                 __v,
             );
         } else {
-            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct(
+            __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg(
                 &raw mut (*this).base.base.base.base.base,
                 *__v,
             );
@@ -12716,16 +12606,12 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     }
 
     #[inline]
-    pub unsafe fn emplace_0_ref<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut U,
-    ) -> *mut _Tp
+    pub unsafe fn emplace_ref<T: Copy, U: Copy, V: Copy>(this: *mut Self, __args: *mut T, __args_2: *mut U) -> *mut _Tp
     where
         *mut _Tp: memory::ConstructAt<T, U, *mut V, *mut U>,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_3::<T, U, *mut V, *mut U>(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_2_args::<*mut V, *mut U, T, U>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
             *__args_2,
@@ -12737,8 +12623,8 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn emplace(this: *mut Self, __args: *mut _Tp) -> *mut _Tp {
-        OptionalDestructBaseTrue::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_4(
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg_2(
             &raw mut (*this).base.base.base.base.base,
             __args,
         );
@@ -12748,9 +12634,9 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     }
 
     #[inline]
-    pub unsafe fn emplace_move(this: *mut Self, __args: *mut _Tp) -> *mut _Tp {
-        OptionalDestructBaseTrue::<_Tp>::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_4(
+    pub unsafe fn emplace_0(this: *mut Self, __args: *mut _Tp) -> *mut _Tp {
+        OptionalDestructBaseTrue::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_arg_2(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
             __args,
         );
@@ -12760,7 +12646,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     }
 
     #[inline]
-    pub unsafe fn emplace_in_place_index_t<const N: usize, _Args1: Copy>(
+    pub unsafe fn emplace_in_place_index_t<_Args1: Copy, const N: usize>(
         this: *mut Self,
         __args: *const in_place_index_t<N>,
         __args_2: *mut _Args1,
@@ -12768,11 +12654,11 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     where
         *mut _Tp: memory::ConstructAt<in_place_index_t<N>, _Args1, *const in_place_index_t<N>, _Args1>,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_3::<
-            in_place_index_t<N>,
-            _Args1,
+        OptionalDestructBaseTrue::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_2_args::<
             *const in_place_index_t<N>,
+            _Args1,
+            in_place_index_t<N>,
             _Args1,
         >(this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>, *__args, *__args_2);
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
@@ -12781,7 +12667,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     }
 
     #[inline]
-    pub unsafe fn emplace_in_place_index_t_tuple<const N: usize, _Args1: Copy>(
+    pub unsafe fn emplace_in_place_index_t_tuple<_Args1: Copy, const N: usize>(
         this: *mut Self,
         __args: *const in_place_index_t<N>,
         __args_2: *mut _Args1,
@@ -12789,12 +12675,12 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
     where
         *mut _Tp: memory::ConstructAt<in_place_index_t<N>, *mut _Args1, *const in_place_index_t<N>, _Args1>,
     {
-        OptionalDestructBaseTrue::<_Tp>::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_3::<
-            in_place_index_t<N>,
-            *mut _Args1,
+        OptionalDestructBaseTrue::reset(this as *mut OptionalDestructBaseTrue<_Tp>);
+        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__construct_with_2_args::<
             *const in_place_index_t<N>,
             _Args1,
+            in_place_index_t<N>,
+            *mut _Args1,
         >(this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>, *__args, __args_2);
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
@@ -12811,7 +12697,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn deref_mut_2(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12819,7 +12705,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn deref_mut_3(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:504: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
         )
@@ -12835,7 +12721,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn deref_move(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12843,7 +12729,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn deref_move_3(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:509: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             this as *mut __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
         )
@@ -12859,7 +12745,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn arrow_mut(this: *mut Self) -> *mut _Tp {
-        rt::check!(__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:523: libc++ Hardening assertion this->has_value() failed: optional operator-> called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -12877,9 +12763,7 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn value_mut(this: *mut Self) -> *mut _Tp {
-        if !__optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
+        if !__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
             __throw_bad_optional_access_2();
         }
         __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::__get_mut(
@@ -12892,55 +12776,51 @@ impl<_Tp: Copy> optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_
 
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        )
+        __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base)
     }
 
     #[inline]
     pub unsafe fn to_bool_3(this: *const Self) -> bool {
-        __optional_storage_base::<_Tp, OptionalDestructBaseTrue<_Tp>>::has_value_2(
-            this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>,
-        )
+        __optional_storage_base::has_value_2(this as *const __optional_storage_base<_Tp, OptionalDestructBaseTrue<_Tp>>)
     }
 }
 
 impl OptionalStringBasicString {
     #[inline]
-    pub unsafe fn from_v_i8<const N: usize>(__v: *const [i8; N]) -> Self {
+    pub unsafe fn from_value_i8<const N: usize>(__v: *const [i8; N]) -> Self {
         Self {
-            base: OptionalMoveAssignBaseStringBasicString::with_in_place_t_in_place_t_i8::<N>(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
+            base: OptionalMoveAssignBaseStringBasicString::with_in_place_t_in_place_t_i8(IN_PLACE, __v),
+            _of: PhantomData,
         }
     }
 }
 
 impl optional<string_view> {
     #[inline]
-    pub unsafe fn from_v_i8<const N: usize>(__v: *const [i8; N]) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<string_view>::with_in_place_t_and__i8::<N>(IN_PLACE, __v) }
+    pub unsafe fn from_value_i8<const N: usize>(__v: *const [i8; N]) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__i8(IN_PLACE, __v) }
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> optional_2<FunctionRef<T>, OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>> {
     #[inline]
-    pub unsafe fn from_v_try_reduce_array_map_closure<U: Copy>(__v: *mut U) -> Self
+    pub unsafe fn from_value_try_reduce_array_map_closure<U: Copy>(__v: *mut U) -> Self
     where
         function_ref::FunctionRef<T>: function_ref::New<*const U, *const U>,
     {
         Self {
-            base: __optional_move_assign_base::<
+            base: OptionalMoveAssignBaseFalse::<
                 FunctionRef<T>,
                 OptionalMoveBaseTrue<FunctionRef<T>, __optional_copy_base<FunctionRef<T>>>,
             >::with_in_place_t_in_place_t_try_reduce_array_map_closure::<U>(IN_PLACE, __v),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn deref(this: *const Self) -> *const FunctionRef<T> {
-        rt::check!(__optional_storage_base::<FunctionRef<T>, OptionalDestructBaseTrue<FunctionRef<T>>>::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
+        rt::check!(__optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
         __optional_storage_base::<FunctionRef<T>, OptionalDestructBaseTrue<FunctionRef<T>>>::__get(
             &raw const (*this).base.base.base.base.base,
         )
@@ -12950,32 +12830,26 @@ impl<T: Copy> optional_2<FunctionRef<T>, OptionalMoveBaseTrue<FunctionRef<T>, __
 #[cfg(feature = "v8")]
 impl<T: Copy> optional<MaybeDirectHandle<T>> {
     #[inline]
-    pub unsafe fn from_v_null_maybe_type(__v: NullMaybeType) -> Self {
-        Self {
-            base: OptionalMoveAssignBaseTrue::<MaybeDirectHandle<T>>::with_in_place_t_and__2::<NullMaybeType>(
-                IN_PLACE, __v,
-            ),
-        }
+    pub unsafe fn from_value_null_maybe_type(__v: NullMaybeType) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__2(IN_PLACE, __v) }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl optional<TNode<JSReceiver>> {
+impl<T: Copy> optional<TNode<T>> {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn from_v_checked_node<T: Copy>(__v: *mut CodeAssemblerCheckedNode<T, true>) -> Self {
-        Self {
-            base: OptionalMoveAssignBaseTrue::<TNode<JSReceiver>>::with_in_place_t_and_checked_node::<T>(IN_PLACE, __v),
-        }
+    pub unsafe fn from_value_checked_node<U: Copy>(__v: *mut CodeAssemblerCheckedNode<U, true>) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and_checked_node(IN_PLACE, __v) }
     }
 }
 
 #[cfg(feature = "v8")]
 impl optional<Type> {
     #[inline]
-    pub unsafe fn from_v_word_type<const N: usize>(__v: *mut WordType<N>) -> Self {
-        Self { base: OptionalMoveAssignBaseTrue::<Type>::with_in_place_t_and__move::<N>(IN_PLACE, __v) }
+    pub unsafe fn from_value_word_type<const N: usize>(__v: *mut WordType<N>) -> Self {
+        Self { base: __optional_move_assign_base::with_in_place_t_and__move(IN_PLACE, __v) }
     }
 
     /// LWG2756: conditionally explicit conversion from optional<_Up>&&
@@ -12984,11 +12858,11 @@ impl optional<Type> {
     where
         __optional_storage_base<Type, OptionalDestructBaseTrue<Type>>: ConstructFrom<_Up, optional<_Up>>,
     {
-        let made = OptionalMoveAssignBaseTrue::<Type>::new();
+        let made = __optional_move_assign_base::<Type>::new();
         rt::copy_bytes(
             this as *mut u8,
             &raw const made as *const u8,
-            offset_of!(OptionalMoveAssignBaseTrue<Type>, base.base.base.base.base.__engaged) + size_of::<bool>(),
+            offset_of!(__optional_move_assign_base<Type>, base.base.base.base.base.__engaged) + size_of::<bool>(),
         );
         <__optional_storage_base<Type, OptionalDestructBaseTrue<Type>> as ConstructFrom<_Up, optional<_Up>>>::__construct_from(&raw mut (*this).base.base.base.base.base, __v);
     }
@@ -12997,13 +12871,11 @@ impl optional<Type> {
 #[cfg(feature = "v8")]
 impl<T: Copy> optional<InterpreterThread<T>> {
     #[inline]
-    pub unsafe fn assign_v_interpreter_thread(this: *mut Self, __v: *mut InterpreterThread<T>) -> *mut Self {
-        if __optional_storage_base::<InterpreterThread<T>, OptionalDestructBaseTrue<InterpreterThread<T>>>::has_value_2(
-            &raw const (*this).base.base.base.base.base,
-        ) {
-            InterpreterThread::<T>::assign(__optional_storage_base::<InterpreterThread<T>, OptionalDestructBaseTrue<InterpreterThread<T>>>::__get_mut(&raw mut (*this).base.base.base.base.base), __v);
+    pub unsafe fn assign_value_interpreter_thread(this: *mut Self, __v: *mut InterpreterThread<T>) -> *mut Self {
+        if __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
+            InterpreterThread::assign(__optional_storage_base::<InterpreterThread<T>, OptionalDestructBaseTrue<InterpreterThread<T>>>::__get_mut(&raw mut (*this).base.base.base.base.base), __v);
         } else {
-            __optional_storage_base::<InterpreterThread<T>, OptionalDestructBaseTrue<InterpreterThread<T>>>::__construct_4(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<InterpreterThread<T>, OptionalDestructBaseTrue<InterpreterThread<T>>>::__construct_with_arg_2(&raw mut (*this).base.base.base.base.base, __v);
         }
         this
     }
@@ -13012,8 +12884,8 @@ impl<T: Copy> optional<InterpreterThread<T>> {
 impl OptionalStream {
     #[inline]
     pub unsafe fn emplace_string(this: *mut Self, __args: *mut string) -> *mut Stream {
-        __optional_destruct_base::<Stream>::reset(this as *mut __optional_destruct_base<Stream>);
-        __optional_storage_base::<Stream, __optional_destruct_base<Stream>>::__construct_stream(
+        __optional_destruct_base::reset(this as *mut __optional_destruct_base<Stream>);
+        __optional_storage_base::<Stream, __optional_destruct_base<Stream>>::__construct_string_ref(
             this as *mut __optional_storage_base<Stream, __optional_destruct_base<Stream>>,
             __args,
         );
@@ -13025,32 +12897,20 @@ impl OptionalStream {
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy> optional<variant_2<__traits_2<T, U>, V>> {
+impl<T: Copy, U: Copy, V: Copy> optional<variant_2<__traits<T, U>, V>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_in_place_index_t<const N: usize, _Args1: Copy>(
+    pub unsafe fn emplace_in_place_index_t<_Args1: Copy, const N: usize>(
         this: *mut Self,
         __args: *const in_place_index_t<N>,
         __args_2: *mut _Args1,
-    ) -> *mut variant_2<__traits_2<T, U>, V>
+    ) -> *mut variant_2<__traits<T, U>, V>
     where
-        variant_2<__traits_2<T, U>, V>: NewWithInPlaceIndexTAndArgsI8<N, _Args1, _Args1>,
+        variant_2<__traits<T, U>, V>: NewWithInPlaceIndexTAndArgsI8<N, _Args1, _Args1>,
     {
-        OptionalDestructBaseTrue::<variant_2<__traits_2<T, U>, V>>::reset(
-            &raw mut (*this).base.base.base.base.base.base,
-        );
-        __optional_storage_base::<
-            variant_2<__traits_2<T, U>, V>,
-            OptionalDestructBaseTrue<variant_2<__traits_2<T, U>, V>>,
-        >::__construct_3::<in_place_index_t<N>, _Args1, *const in_place_index_t<N>, _Args1>(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-            *__args_2,
-        );
-        __optional_storage_base::<
-            variant_2<__traits_2<T, U>, V>,
-            OptionalDestructBaseTrue<variant_2<__traits_2<T, U>, V>>,
-        >::__get_mut(&raw mut (*this).base.base.base.base.base)
+        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<variant_2<__traits<T, U>, V>, OptionalDestructBaseTrue<variant_2<__traits<T, U>, V>>>::__construct_with_2_args::<*const in_place_index_t<N>, _Args1, in_place_index_t<N>, _Args1>(&raw mut (*this).base.base.base.base.base, *__args, *__args_2);
+        __optional_storage_base::<variant_2<__traits<T, U>, V>, OptionalDestructBaseTrue<variant_2<__traits<T, U>, V>>>::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
@@ -13067,7 +12927,7 @@ impl<T: Copy, U: Copy>
 {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_in_place_index_t<const N: usize, _Args1: Copy>(
+    pub unsafe fn emplace_in_place_index_t<_Args1: Copy, const N: usize>(
         this: *mut Self,
         __args: *const in_place_index_t<N>,
         __args_2: *mut _Args1,
@@ -13076,15 +12936,13 @@ impl<T: Copy, U: Copy>
         *mut variant<T, __copy_constructor<T, U>>:
             memory::ConstructAt<in_place_index_t<N>, *mut _Args1, *const in_place_index_t<N>, _Args1>,
         VisitationBase: VisitAlt<T, U, DestroyClosure<T>, *mut __dtor<T, U>>,
-        U: crate::lib::variant::Destroy,
+        U: Destroy,
     {
-        __optional_destruct_base::<variant<T, __copy_constructor<T, U>>>::reset(
-            &raw mut (*this).base.base.base.base.base.base,
-        );
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base::<
             variant<T, __copy_constructor<T, U>>,
             __optional_destruct_base<variant<T, __copy_constructor<T, U>>>,
-        >::__construct_4::<in_place_index_t<N>, *mut _Args1, *const in_place_index_t<N>, _Args1>(
+        >::__construct_with_2_args::<*const in_place_index_t<N>, _Args1, in_place_index_t<N>, *mut _Args1>(
             &raw mut (*this).base.base.base.base.base,
             *__args,
             __args_2,
@@ -13098,7 +12956,7 @@ impl<T: Copy, U: Copy>
 
 impl<_Tp: Copy, T: Copy> optional_2<_Tp, __optional_move_base<_Tp, T>> {
     #[inline]
-    pub unsafe fn emplace_0<U: Copy, V: Copy, _Args0: Copy, _Args1: Copy>(
+    pub unsafe fn emplace_with_2_args<_Args0: Copy, _Args1: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         __args: *mut U,
         __args_2: *mut V,
@@ -13170,7 +13028,7 @@ impl OptionalMainAllocator {
         __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>>:
             ConstructWith3Args<*mut T, *mut U, V, *mut *mut T, *mut U, *const V>,
     {
-        __optional_destruct_base::<MainAllocator>::reset(this as *mut __optional_destruct_base<MainAllocator>);
+        __optional_destruct_base::reset(this as *mut __optional_destruct_base<MainAllocator>);
         <__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith3Args<
             *mut T,
             *mut U,
@@ -13200,7 +13058,7 @@ impl OptionalMainAllocator {
     where
         __optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>>: ConstructWith4Args<T, *mut T>,
     {
-        __optional_destruct_base::<MainAllocator>::reset(this as *mut __optional_destruct_base<MainAllocator>);
+        __optional_destruct_base::reset(this as *mut __optional_destruct_base<MainAllocator>);
         <__optional_storage_base<MainAllocator, __optional_destruct_base<MainAllocator>> as ConstructWith4Args<
             T,
             *mut T,
@@ -13221,10 +13079,8 @@ impl OptionalMainAllocator {
 impl OptionalRwxMemoryWriteScope {
     #[inline]
     pub unsafe fn emplace_i8<const N: usize>(this: *mut Self, __args: *const [i8; N]) -> *mut RwxMemoryWriteScope {
-        __optional_destruct_base::<RwxMemoryWriteScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::__construct_i8::<
-            N,
-        >(&raw mut (*this).base.base.base.base.base, __args);
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::__construct_i8_array(&raw mut (*this).base.base.base.base.base, __args);
         __optional_storage_base::<RwxMemoryWriteScope, __optional_destruct_base<RwxMemoryWriteScope>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -13242,15 +13098,10 @@ impl<T: Copy>
         __args_2: *mut *mut Block,
     ) -> *mut CatchScopeImpl<T>
     where
-        CatchScopeImpl<T>: handles::New<*mut T, *mut Block> + Destroy<(), (), (), 0, 0, 0>,
+        CatchScopeImpl<T>: compiler::New<*mut T, *mut Block> + Dtor<(), (), (), 0, 0, 0>,
     {
         __optional_destruct_base::<CatchScopeImpl<T>>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<CatchScopeImpl<T>, __optional_destruct_base<CatchScopeImpl<T>>>::__construct_4::<
-            *mut T,
-            *mut Block,
-            *mut T,
-            *mut U,
-        >(&raw mut (*this).base.base.base.base.base, __args, *__args_2);
+        __optional_storage_base::<CatchScopeImpl<T>, __optional_destruct_base<CatchScopeImpl<T>>>::__construct_with_2_args::<*mut T, *mut U, *mut T, *mut Block>(&raw mut (*this).base.base.base.base.base, __args, *__args_2);
         __optional_storage_base::<CatchScopeImpl<T>, __optional_destruct_base<CatchScopeImpl<T>>>::__get_mut(
             &raw mut (*this).base.base.base.base.base,
         )
@@ -13274,11 +13125,11 @@ impl<_Up: Copy>
         *mut ZoneVector<_Up>:
             memory::ConstructAt<initializer_list<_Up>, *mut Zone, *mut initializer_list<_Up>, *mut Zone>,
     {
-        __optional_destruct_base::<ZoneVector<_Up>>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<ZoneVector<_Up>, __optional_destruct_base<ZoneVector<_Up>>>::__construct_4::<
-            initializer_list<_Up>,
-            *mut Zone,
+        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_storage_base::<ZoneVector<_Up>, __optional_destruct_base<ZoneVector<_Up>>>::__construct_with_2_args::<
             *mut initializer_list<_Up>,
+            *mut Zone,
+            initializer_list<_Up>,
             *mut Zone,
         >(&raw mut (*this).base.base.base.base.base, __il, *__args);
         __optional_storage_base::<ZoneVector<_Up>, __optional_destruct_base<ZoneVector<_Up>>>::__get_mut(
@@ -13303,21 +13154,11 @@ impl<T: Copy> optional<*mut Binding<T>> {
                 );
             }
         } else if (*this).base.base.base.base.base.has_value() {
-            __optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__construct_5(
-                &raw mut (*__opt).base.base.base.base.base,
-                *__optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__get_mut(
-                    &raw mut (*this).base.base.base.base.base,
-                ),
-            );
-            OptionalDestructBaseTrue::<*mut Binding<T>>::reset(&raw mut (*this).base.base.base.base.base.base);
+            __optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__construct_with_arg_3(&raw mut (*__opt).base.base.base.base.base, *__optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__get_mut(&raw mut (*this).base.base.base.base.base));
+            OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
         } else {
-            __optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__construct_5(
-                &raw mut (*this).base.base.base.base.base,
-                *__optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__get_mut(
-                    &raw mut (*__opt).base.base.base.base.base,
-                ),
-            );
-            OptionalDestructBaseTrue::<*mut Binding<T>>::reset(&raw mut (*__opt).base.base.base.base.base.base);
+            __optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__construct_with_arg_3(&raw mut (*this).base.base.base.base.base, *__optional_storage_base::<*mut Binding<T>, OptionalDestructBaseTrue<*mut Binding<T>>>::__get_mut(&raw mut (*__opt).base.base.base.base.base));
+            OptionalDestructBaseTrue::reset(&raw mut (*__opt).base.base.base.base.base.base);
         }
     }
 }
@@ -13379,7 +13220,7 @@ impl<_Tp: Copy> v8_maybe::New for optional<_Tp> {
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
-    ConstructMove<
+    Ctor<
         *mut optional_2<
             DictionaryEntry<T>,
             __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
@@ -13404,7 +13245,7 @@ where
     T: NewWithZone<*mut T, (), false, (), (), false>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         optional_2::<
             DictionaryEntry<T>,
             __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
@@ -13412,8 +13253,9 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy>
-    ConstructMove<
+    Ctor<
         *mut optional_2<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
@@ -13444,7 +13286,7 @@ where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
@@ -13455,10 +13297,10 @@ where
     }
 }
 
-rt::forward!(OptionalStringBasicString as ConstructMove<*mut OptionalStringBasicString, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OptionalStringBasicString as Ctor<*mut OptionalStringBasicString, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl<T: Copy>
-    ConstructMove<
+    Ctor<
         *mut optional_2<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
@@ -13481,7 +13323,7 @@ impl<T: Copy>
     >
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
         optional_2::<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
@@ -13490,19 +13332,19 @@ impl<T: Copy>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> as ConstructMove<*mut optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule> as Ctor<*mut optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "v8")]
-rt::forward!(OptionalJitPageReference as ConstructMove<*mut OptionalJitPageReference, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OptionalJitPageReference as Ctor<*mut OptionalJitPageReference, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "v8")]
-rt::forward!(OptionalString16 as ConstructMove<*mut OptionalString16, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OptionalString16 as Ctor<*mut OptionalString16, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalASTNode as ConstructMove<*mut OptionalASTNode, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
+rt::forward!(OptionalASTNode as Ctor<*mut OptionalASTNode, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
 #[cfg(feature = "v8")]
-rt::forward!(optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap> as ConstructMove<*mut optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
+rt::forward!(optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap> as Ctor<*mut optional_2<ZoneMapLess<i32, i32>, OptionalMoveBaseI32ZoneMap>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
 #[cfg(feature = "v8")]
-rt::forward!(optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> as ConstructMove<*mut optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
+rt::forward!(optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> as Ctor<*mut optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_optional_move_2);
 #[cfg(feature = "v8")]
-rt::forward!(OptionalVariable as ConstructMove<*mut OptionalVariable, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_variable);
+rt::forward!(OptionalVariable as Ctor<*mut OptionalVariable, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move_variable);
 
 impl<_Tp: Copy, T: Copy> NewWithZone<nullopt_t, (), false, (), (), false> for optional_2<_Tp, T>
 where
@@ -13527,34 +13369,45 @@ impl<T: Copy> declarable::New for optional<*mut T> {
     unsafe fn new(p1: nullopt_t) -> Self { optional::<*mut T>::from_nullopt_t_nullopt_t(p1) }
 }
 
-impl<_Tp: Copy> NewWithVUCollationResult<_Tp, *mut _Tp> for optional<_Tp> {
+impl<_Tp: Copy> NewWithValueUCollationResult<_Tp, *mut _Tp> for optional<_Tp> {
     #[inline(always)]
-    unsafe fn new(__v: _Tp) -> Self { optional::<_Tp>::from_v_ref(__v) }
+    unsafe fn new(__v: _Tp) -> Self { optional::<_Tp>::from_value_ref(__v) }
 }
 
-impl<_Tp: Copy> NewWithVUCollationResult<_Tp, *mut _Tp>
+impl<_Tp: Copy> NewWithValueUCollationResult<_Tp, *mut _Tp>
     for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>
 {
     #[inline(always)]
     unsafe fn new(__v: _Tp) -> Self {
-        optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::from_v_ref(__v)
+        optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::from_value_ref(__v)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalElementOfImplCorpusTypeTupleCopyableAny as NewWithV<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>: new(__v: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>) -> Self = Self::from_v_element_of_impl_corpus_type);
+rt::forward!(OptionalElementOfImplCorpusTypeTupleCopyableAny as NewWithValue<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>: new(__v: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>) -> Self = Self::from_value_element_of_impl_corpus_type);
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalI32TupleU8 as NewWithV<TupleI32I32U8, *mut TupleI32I32U8>: new(__v: *mut TupleI32I32U8) -> Self = Self::from_v_i32_ref);
+rt::forward!(OptionalI32TupleU8 as NewWithValue<TupleI32I32U8, *mut TupleI32I32U8>: new(__v: *mut TupleI32I32U8) -> Self = Self::from_value_i32_ref);
+
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalRegexpDFAEdge as NewWithV<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>: new(__v: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>) -> Self = Self::from_v_vector_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalI32Vector as NewWithV<vector<i32, allocator<i32>>, *mut vector<i32, allocator<i32>>>: new(__v: *mut vector<i32, allocator<i32>>) -> Self = Self::from_v_vector_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalU16 as NewWithV<vector<u16, allocator<u16>>, *mut vector<u16, allocator<u16>>>: new(__v: *mut vector<u16, allocator<u16>>) -> Self = Self::from_v_vector_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalU8Vector as NewWithV<vector<u8, allocator<u8>>, *mut vector<u8, allocator<u8>>>: new(__v: *mut vector<u8, allocator<u8>>) -> Self = Self::from_v_u8_ref);
+impl<T: Copy> NewWithValue<vector<T, allocator<T>>, *mut vector<T, allocator<T>>>
+    for optional_2<
+        vector<T, allocator<T>>,
+        __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+    >
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn new(__v: *mut vector<T, allocator<T>>) -> Self {
+        optional_2::<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >::from_value_vector_ref(__v)
+    }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(optional<u32> as NewWithP<*const optional<Unit>, Unit, (), ()>: new(__v: *const optional<Unit>) -> Self = optional::<u32>::from_optional_copy);
+rt::forward!(optional<u32> as NewWithDynamicImportData<*const optional<Unit>, Unit, (), ()>: new(__v: *const optional<Unit>) -> Self = Self::from_optional_copy);
 
 #[cfg(feature = "v8")]
 pub trait ConstructFrom<T, _That>: Sized {
@@ -13564,9 +13417,9 @@ pub trait ConstructFrom<T, _That>: Sized {
     );
 }
 
-impl<_Tp: Copy> v8_maybe::AssignMove<*const optional<_Tp>, (), (), ()> for optional<_Tp> {
+impl<_Tp: Copy> OpAssign<*const optional<_Tp>, (), (), ()> for optional<_Tp> {
     #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, other: *const Self) -> *mut Self {
+    unsafe fn op_assign(this: *mut Self, other: *const Self) -> *mut Self {
         optional::<_Tp>::assign_optional(this, other)
     }
 }
@@ -13576,7 +13429,7 @@ pub trait AssignMove: Sized {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> as utility::AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = optional_2::<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2>::assign_move_pending_splice);
+rt::forward!(optional_2<PendingSplice<MaglevGraphOptimizer>, OptionalMoveBasePendingSplice_2> as utility::AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move_pending_splice);
 
 pub trait AssignMoveOperationStateLiveness: Sized {
     unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self;
@@ -13585,21 +13438,6 @@ pub trait AssignMoveOperationStateLiveness: Sized {
 pub trait AssignWithTuple: Sized {
     unsafe fn assign(this: *mut Self, __tuple: *const Self) -> *mut Self;
 }
-
-#[cfg(feature = "unittests")]
-rt::forward!(optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry> as table_of_recent_compares::Assign<DictionaryEntry<string>, *const DictionaryEntry<string>>: assign(this: *mut Self, __v: *const DictionaryEntry<string>) -> *mut Self = Self::assign_v);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalI32VectorDictionaryEntry as table_of_recent_compares::Assign<DictionaryEntry<vector<i32, allocator<i32>>>, *const DictionaryEntry<vector<i32, allocator<i32>>>>: assign(this: *mut Self, __v: *const DictionaryEntry<vector<i32, allocator<i32>>>) -> *mut Self = Self::assign_v);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalU16DictionaryEntry as table_of_recent_compares::Assign<DictionaryEntry<vector<u16, allocator<u16>>>, *const DictionaryEntry<vector<u16, allocator<u16>>>>: assign(this: *mut Self, __v: *const DictionaryEntry<vector<u16, allocator<u16>>>) -> *mut Self = Self::assign_v);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalFuzzTestFuzzerImplInput as table_of_recent_compares::Assign<FuzzTestFuzzerImplInput, *const FuzzTestFuzzerImplInput>: assign(this: *mut Self, __v: *const FuzzTestFuzzerImplInput) -> *mut Self = Self::assign_v);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalStringBasicString as table_of_recent_compares::Assign<string, *const string>: assign(this: *mut Self, __v: *const string) -> *mut Self = Self::assign_v);
-#[cfg(feature = "v8")]
-rt::forward!(OptionalString16 as table_of_recent_compares::Assign<String16, *const String16>: assign(this: *mut Self, __v: *const String16) -> *mut Self = Self::assign_v);
-#[cfg(feature = "unittests")]
-rt::forward!(OptionalU8DictionaryEntry as table_of_recent_compares::Assign<DictionaryEntry<vector<u8, allocator<u8>>>, *const DictionaryEntry<vector<u8, allocator<u8>>>>: assign(this: *mut Self, __v: *const DictionaryEntry<vector<u8, allocator<u8>>>) -> *mut Self = Self::assign_v_u8);
 
 pub trait Reset: Sized {
     unsafe fn reset(this: *mut Self);
@@ -13638,12 +13476,12 @@ impl<_Tp: Copy, T: Copy> Emplace<_Tp, T> for optional<_Tp> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalCopyableAny as Emplace<CopyableAny, CopyableAny>: emplace(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny = Self::emplace_move);
-rt::forward!(OptionalStringBasicString as Emplace<string, string>: emplace(this: *mut Self, __args: *mut string) -> *mut string = Self::emplace_move);
+rt::forward!(OptionalCopyableAny as Emplace<CopyableAny, CopyableAny>: emplace(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny = Self::emplace);
+rt::forward!(OptionalStringBasicString as Emplace<string, string>: emplace(this: *mut Self, __args: *mut string) -> *mut string = Self::emplace);
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalCopyableAnyTupleCopyableAny as Emplace<TupleCopyableAnyCopyableAny, TupleCopyableAnyCopyableAny>: emplace(this: *mut Self, __args: *mut TupleCopyableAnyCopyableAny) -> *mut TupleCopyableAnyCopyableAny = Self::emplace_move);
+rt::forward!(OptionalCopyableAnyTupleCopyableAny as Emplace<TupleCopyableAnyCopyableAny, TupleCopyableAnyCopyableAny>: emplace(this: *mut Self, __args: *mut TupleCopyableAnyCopyableAny) -> *mut TupleCopyableAnyCopyableAny = Self::emplace);
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalCopyableAnyTuple as Emplace<TupleCopyableAny, TupleCopyableAny>: emplace(this: *mut Self, __args: *mut TupleCopyableAny) -> *mut TupleCopyableAny = Self::emplace_move);
+rt::forward!(OptionalCopyableAnyTuple as Emplace<TupleCopyableAny, TupleCopyableAny>: emplace(this: *mut Self, __args: *mut TupleCopyableAny) -> *mut TupleCopyableAny = Self::emplace);
 
 impl<T: Copy> Emplace<vector<T, allocator<T>>, vector<T, allocator<T>>>
     for optional_2<
@@ -13656,18 +13494,18 @@ impl<T: Copy> Emplace<vector<T, allocator<T>>, vector<T, allocator<T>>>
         optional_2::<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >::emplace_move(this, __args)
+        >::emplace(this, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr> as Emplace<CppGCManagedPtr<NativeModule>, CppGCManagedPtr<NativeModule>>: emplace(this: *mut Self, __args: *mut CppGCManagedPtr<NativeModule>) -> *mut CppGCManagedPtr<NativeModule> = Self::emplace_move);
+rt::forward!(optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr> as Emplace<CppGCManagedPtr<NativeModule>, CppGCManagedPtr<NativeModule>>: emplace(this: *mut Self, __args: *mut CppGCManagedPtr<NativeModule>) -> *mut CppGCManagedPtr<NativeModule> = Self::emplace);
 #[cfg(feature = "v8")]
-rt::forward!(OptionalCompilationEnv as Emplace<CompilationEnv, CompilationEnv>: emplace(this: *mut Self, __args: *mut CompilationEnv) -> *mut CompilationEnv = Self::emplace_move);
+rt::forward!(OptionalCompilationEnv as Emplace<CompilationEnv, CompilationEnv>: emplace(this: *mut Self, __args: *mut CompilationEnv) -> *mut CompilationEnv = Self::emplace);
 #[cfg(feature = "unittests")]
-rt::forward!(OptionalASTNode as Emplace<ASTNode, ASTNode>: emplace(this: *mut Self, __args: *mut ASTNode) -> *mut ASTNode = Self::emplace_move_2);
+rt::forward!(OptionalASTNode as Emplace<ASTNode, ASTNode>: emplace(this: *mut Self, __args: *mut ASTNode) -> *mut ASTNode = Self::emplace_0);
 #[cfg(feature = "shell")]
-rt::forward!(OptionalSharedValueConveyor as Emplace<SharedValueConveyor, SharedValueConveyor>: emplace(this: *mut Self, __args: *mut SharedValueConveyor) -> *mut SharedValueConveyor = Self::emplace_move_2);
+rt::forward!(OptionalSharedValueConveyor as Emplace<SharedValueConveyor, SharedValueConveyor>: emplace(this: *mut Self, __args: *mut SharedValueConveyor) -> *mut SharedValueConveyor = Self::emplace_0);
 #[cfg(feature = "unittests")]
 rt::forward!(OptionalCopyableAnyList as Emplace<list<CopyableAny, allocator<CopyableAny>>, list<CopyableAny, allocator<CopyableAny>>>: emplace(this: *mut Self, __args: *mut list<CopyableAny, allocator<CopyableAny>>) -> *mut list<CopyableAny, allocator<CopyableAny>> = Self::emplace_list_2);
 #[cfg(feature = "unittests")]
@@ -13687,16 +13525,41 @@ rt::forward!(OptionalElementOfImplCorpusTypeVariant as Emplace<list<TupleElement
 rt::forward!(OptionalElementOfImplCorpusTypeVariantList as Emplace<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>: emplace(this: *mut Self, __args: *mut list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>) -> *mut list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>> = Self::emplace_list);
 #[cfg(feature = "unittests")]
 rt::forward!(OptionalU8List as Emplace<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>: emplace(this: *mut Self, __args: *mut list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>) -> *mut list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>> = Self::emplace_list);
+#[cfg(feature = "unittests")]
+rt::forward!(OptionalCopyableAnyTupleCopyableAnyCopyableAny_2 as Emplace<tuple<CopyableAny, CopyableAny, CopyableAny>, tuple<CopyableAny, CopyableAny, CopyableAny>>: emplace(this: *mut Self, __args: *mut tuple<CopyableAny, CopyableAny, CopyableAny>) -> *mut tuple<CopyableAny, CopyableAny, CopyableAny> = Self::emplace_copyable_any);
 
 impl<_Tp: Copy> Deref_2<_Tp> for optional<_Tp> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut _Tp { optional::<_Tp>::deref_mut(this) }
+}
+
+impl<_Tp: Copy> Deref_2<_Tp> for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut _Tp {
+        optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::deref_mut(this)
+    }
+}
+
+impl<_Tp: Copy> aggregate_of_impl::Deref_2<_Tp> for optional<_Tp> {
     #[inline(always)]
     unsafe fn deref(this: *mut Self) -> *mut _Tp { optional::<_Tp>::deref_move(this) }
 }
 
-impl<_Tp: Copy> Deref_2<_Tp> for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
+impl<_Tp: Copy> aggregate_of_impl::Deref_2<_Tp>
+    for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>
+{
     #[inline(always)]
     unsafe fn deref(this: *mut Self) -> *mut _Tp {
         optional_2::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::deref_move(this)
+    }
+}
+
+impl<_Tp: Copy> aggregate_of_impl::Deref_2<_Tp>
+    for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>
+{
+    #[inline(always)]
+    unsafe fn deref(this: *mut Self) -> *mut _Tp {
+        optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::deref_move_2(this)
     }
 }
 
@@ -13710,10 +13573,15 @@ pub trait Get_2<_Tp>: Sized {
 
 impl<_Tp: Copy> ToBool for optional<_Tp> {
     #[inline(always)]
+    unsafe fn to_bool(this: Self) -> bool { optional::<_Tp>::to_bool(this) }
+}
+
+impl<_Tp: Copy> ToBool_2 for optional<_Tp> {
+    #[inline(always)]
     unsafe fn to_bool(this: *const Self) -> bool { optional::<_Tp>::to_bool_2(this) }
 }
 
-impl<_Tp: Copy> ToBool for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
+impl<_Tp: Copy> ToBool_2 for optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
     #[inline(always)]
     unsafe fn to_bool(this: *const Self) -> bool {
         optional_2::<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>::to_bool(this)
@@ -13721,6 +13589,13 @@ impl<_Tp: Copy> ToBool for optional_2<_Tp, __optional_move_base<_Tp, __optional_
 }
 
 impl<_Tp: Copy> ToBool for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
+    #[inline(always)]
+    unsafe fn to_bool(this: Self) -> bool {
+        optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::to_bool_2(this)
+    }
+}
+
+impl<_Tp: Copy> ToBool_2 for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>> {
     #[inline(always)]
     unsafe fn to_bool(this: *const Self) -> bool {
         optional_2::<_Tp, OptionalMoveBaseTrue<_Tp, __optional_copy_base<_Tp>>>::to_bool(this)
@@ -13730,7 +13605,7 @@ impl<_Tp: Copy> ToBool for optional_2<_Tp, OptionalMoveBaseTrue<_Tp, __optional_
 #[cfg(feature = "torque_base")]
 #[inline]
 pub unsafe fn swap<T: Copy>(__x: *mut optional<*mut Binding<T>>, __y: *mut optional<*mut Binding<T>>) {
-    optional::<*mut Binding<T>>::swap(__x, __y);
+    optional::swap(__x, __y);
 }
 
 #[cfg(feature = "libv8.so")]

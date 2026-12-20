@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/bitset
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::algorithm::{UnwrapIterImplFalse, copy_2, count, fill_n, find_bit_iterator};
+use crate::lib::algorithm::{UnwrapIterImplFalse, copy_3, count, fill_n, find_bit_iterator};
 use crate::lib::bit::__countr_zero;
 use crate::lib::bit_reference::{
     BitIteratorBitset, __bit_const_reference, __bit_iterator, __bit_reference, __specialized_algorithm, eq,
@@ -30,18 +30,12 @@ pub struct __bitset<const N_WORDS: usize, const SIZE: usize> {
 impl<const N_WORDS: usize, const SIZE: usize> __bitset<N_WORDS, SIZE> {
     #[inline]
     pub unsafe fn __make_ref_mut(this: *mut Self, __pos: usize) -> __bit_reference<Self> {
-        __bit_reference::<__bitset<N_WORDS, SIZE>>::new(
-            (&raw mut (*this).__first as *mut usize).add(__pos / 64),
-            1 << (__pos % 64),
-        )
+        __bit_reference::new((&raw mut (*this).__first as *mut usize).add(__pos / 64), 1 << (__pos % 64))
     }
 
     #[inline]
     pub unsafe fn __make_ref(this: *const Self, __pos: usize) -> __bit_const_reference<Self> {
-        __bit_const_reference::<__bitset<N_WORDS, SIZE>>::new(
-            (&raw const (*this).__first as *const usize).add(__pos / 64),
-            1 << (__pos % 64),
-        )
+        __bit_const_reference::new((&raw const (*this).__first as *const usize).add(__pos / 64), 1 << (__pos % 64))
     }
 
     #[inline]
@@ -56,20 +50,14 @@ impl __bitset<2, 128> {
 
     #[inline]
     pub unsafe fn __make_iter(this: *const Self, __pos: usize) -> __bit_iterator<__bitset<2, 128>, true> {
-        <__bit_iterator<__bitset<2, 128>, true>>::new(
-            (&raw const (*this).__first as *const usize).add(__pos / 64),
-            (__pos % 64) as u32,
-        )
+        __bit_iterator::new((&raw const (*this).__first as *const usize).add(__pos / 64), (__pos % 64) as u32)
     }
 
     #[inline]
     pub unsafe fn to_ullong(this: *const Self) -> u64 {
         // Check for overflow if _Size does not fit in unsigned long long
         let e = Self::__make_iter(this, 128);
-        if !eq::<__bitset<2, 128>>(
-            find_bit_iterator::<__bitset<2, 128>>(Self::__make_iter(this, size_of::<u64>() * 8), e, true),
-            e,
-        ) {
+        if !eq(find_bit_iterator(Self::__make_iter(this, size_of::<u64>() * 8), e, true), e) {
             __throw_overflow_error(c"__bitset<_N_words, _Size>::to_ullong overflow error".as_ptr());
         }
         // At this point, the effective bitset size (excluding leading zeros) fits in unsigned long long
@@ -96,7 +84,7 @@ impl __bitset<2, 128> {
     }
 }
 
-rt::forward!(__bitset<2, 128> as New: new() -> Self = __bitset::<2, 128>::new);
+rt::forward!(__bitset<2, 128> as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -158,11 +146,11 @@ impl __bitset_1<64> {
     pub unsafe fn flip(this: *mut Self) { (*this).__first ^= !0 >> (64usize - 64); }
 }
 
-rt::forward!(__bitset_1<64> as New: new() -> Self = __bitset_1::<64>::new);
+rt::forward!(__bitset_1<64> as New: new() -> Self = Self::new);
 
 impl<const SIZE: usize> __bitset_1<SIZE> {
     #[inline]
-    pub unsafe fn with_v(__v: u64) -> Self { Self { __first: __v as usize } }
+    pub unsafe fn with_u64(__v: u64) -> Self { Self { __first: __v as usize } }
 }
 
 #[repr(C)]
@@ -174,7 +162,7 @@ pub struct bitset<const SIZE: usize, T> {
 impl<const SIZE: usize, const N: usize> bitset<SIZE, __bitset<N, SIZE>> {
     /// 23.3.5.1 constructors:
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { __bitset::<N, SIZE>::construct(this as *mut __bitset<N, SIZE>); }
+    pub unsafe fn construct(this: *mut Self) { __bitset::construct(this as *mut __bitset<N, SIZE>); }
 
     // element access:
     // TODO(LLVM 25): Remove the opt-out
@@ -189,7 +177,7 @@ impl<const SIZE: usize, const N: usize> bitset<SIZE, __bitset<N, SIZE>> {
                     .as_ptr()
             )
         );
-        __bitset::<N, SIZE>::__make_ref(this as *const __bitset<N, SIZE>, __p).to_bool()
+        __bitset::__make_ref(this as *const __bitset<N, SIZE>, __p).to_bool()
     }
 
     #[inline]
@@ -202,14 +190,14 @@ impl<const SIZE: usize, const N: usize> bitset<SIZE, __bitset<N, SIZE>> {
                     .as_ptr()
             )
         );
-        __bitset::<N, SIZE>::__make_ref_mut(this as *mut __bitset<N, SIZE>, __p)
+        __bitset::__make_ref_mut(this as *mut __bitset<N, SIZE>, __p)
     }
 
     pub unsafe fn set_with_pos(this: *mut Self, __pos: usize, __val: bool) -> *mut Self {
         if __pos >= SIZE {
             __throw_out_of_range_2(c"bitset set argument out of range".as_ptr());
         }
-        __bit_reference::<__bitset<N, SIZE>>::assign(&mut Self::index_mut(this, __pos), __val);
+        __bit_reference::assign(&mut Self::index_mut(this, __pos), __val);
         this
     }
 
@@ -235,7 +223,7 @@ impl bitset<64, __bitset_1<64>> {
     #[inline]
     pub unsafe fn from_u64(__v: u64) -> Self {
         Self {
-            base: __bitset_1::<64>::with_v(if size_of::<u64>() * 8 <= 64 {
+            base: __bitset_1::with_u64(if size_of::<u64>() * 8 <= 64 {
                 __v
             } else {
                 __v & 1u64.wrapping_shl(64).wrapping_sub(1)
@@ -276,11 +264,11 @@ impl bitset<64, __bitset_1<64>> {
 impl bitset<8, __bitset_1<8>> {
     #[inline]
     pub unsafe fn from_u64(__v: u64) -> Self {
-        Self { base: __bitset_1::<8>::with_v(if size_of::<u64>() * 8 <= 8 { __v } else { __v & ((1 << 8) - 1) }) }
+        Self { base: __bitset_1::with_u64(if size_of::<u64>() * 8 <= 8 { __v } else { __v & ((1 << 8) - 1) }) }
     }
 
     pub unsafe fn to_string(ret: *mut string, this: *const Self, __zero: i8, __one: i8) {
-        let sparse = (count::<__bit_iterator<__bitset_1<8>, true>, bool>(
+        let sparse = (count(
             __bitset_1::<8>::__make_iter(this as *const __bitset_1<8>, 0),
             __bitset_1::<8>::__make_iter(this as *const __bitset_1<8>, 8),
             true,
@@ -317,9 +305,9 @@ impl bitset<128, __bitset<2, 128>> {
 
     pub unsafe fn shr_assign(this: *mut Self, mut __pos: usize) -> *mut Self {
         __pos = __pos.min(128);
-        copy_2::<
-            BitIteratorBitset,
-            BitIteratorBitset,
+        copy_3::<
+            _,
+            _,
             __specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>>,
             UnwrapIterImplFalse<BitIteratorBitset>,
         >(
@@ -327,7 +315,7 @@ impl bitset<128, __bitset<2, 128>> {
             __bitset::<2, 128>::__make_iter_mut(this as *mut __bitset<2, 128>, 128),
             __bitset::<2, 128>::__make_iter_mut(this as *mut __bitset<2, 128>, 0),
         );
-        fill_n::<BitIteratorBitset, usize, bool>(
+        fill_n(
             __bitset::<2, 128>::__make_iter_mut(this as *mut __bitset<2, 128>, 128usize.wrapping_sub(__pos)),
             __pos,
             &false,
@@ -337,11 +325,7 @@ impl bitset<128, __bitset<2, 128>> {
 
     #[inline]
     pub unsafe fn set(this: *mut Self) -> *mut Self {
-        fill_n::<BitIteratorBitset, usize, bool>(
-            __bitset::<2, 128>::__make_iter_mut(this as *mut __bitset<2, 128>, 0),
-            128,
-            &true,
-        );
+        fill_n::<_, usize, _>(__bitset::<2, 128>::__make_iter_mut(this as *mut __bitset<2, 128>, 0), 128, &true);
         this
     }
 
@@ -349,7 +333,7 @@ impl bitset<128, __bitset<2, 128>> {
         if __pos >= 128 {
             __throw_out_of_range_2(c"bitset reset argument out of range".as_ptr());
         }
-        __bit_reference::<__bitset<2, 128>>::assign(&mut Self::index_mut(this, __pos), false);
+        __bit_reference::assign(&mut Self::index_mut(this, __pos), false);
         this
     }
 
@@ -365,8 +349,8 @@ pub trait New: Sized {
     unsafe fn new() -> Self;
 }
 
-rt::forward!(bitset<128, __bitset<2, 128>> as BitandAssign<*const bitset<128, __bitset<2, 128>>>: bitand_assign(this: *mut Self, __rhs: *const Self) -> *mut Self = bitset::<128, __bitset<2, 128>>::bitand_assign);
-rt::forward!(bitset<64, __bitset_1<64>> as BitandAssign<bitset<64, __bitset_1<64>>>: bitand_assign(this: *mut Self, __rhs: Self) -> *mut Self = bitset::<64, __bitset_1<64>>::bitand_assign);
+rt::forward!(bitset<128, __bitset<2, 128>> as BitandAssign<*const bitset<128, __bitset<2, 128>>>: bitand_assign(this: *mut Self, __rhs: *const Self) -> *mut Self = Self::bitand_assign);
+rt::forward!(bitset<64, __bitset_1<64>> as BitandAssign<bitset<64, __bitset_1<64>>>: bitand_assign(this: *mut Self, __rhs: Self) -> *mut Self = Self::bitand_assign);
 
 pub trait BitandAssign<T>: Sized {
     unsafe fn bitand_assign(this: *mut Self, __rhs: T) -> *mut Self;

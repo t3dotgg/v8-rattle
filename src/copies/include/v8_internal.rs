@@ -33,7 +33,7 @@ impl Internals {
     #[inline]
     pub unsafe fn try_integral_to_smi_i32(value: i32) -> optional<usize> {
         if PlatformSmiTagging::is_valid_smi(value) {
-            return optional::from_v(Self::address_to_smi(value as usize));
+            return optional::from_value(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
     }
@@ -41,7 +41,7 @@ impl Internals {
     #[inline]
     pub unsafe fn try_integral_to_smi_isize(value: isize) -> optional<usize> {
         if PlatformSmiTagging::is_valid_smi_isize(value) {
-            return optional::from_v(Self::address_to_smi(value as usize));
+            return optional::from_value(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
     }
@@ -49,7 +49,7 @@ impl Internals {
     #[inline]
     pub unsafe fn try_integral_to_smi_u32(value: u32) -> optional<usize> {
         if PlatformSmiTagging::is_valid_smi_u32(value) {
-            return optional::from_v(Self::address_to_smi(value as usize));
+            return optional::from_value(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
     }

@@ -1,5 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ZonedDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ZonedDateTime.hpp
 
+use std::ptr;
 use crate::opaque;
 use crate::imports::{
     temporal_rs_zoned_date_time_add_with_provider, temporal_rs_zoned_date_time_calendar,
@@ -403,9 +404,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -429,25 +432,19 @@ impl ZonedDateTime {
         let mut result = temporal_rs_zoned_date_time_from_partial_with_provider(
             PartialZonedDateTime::as_ffi(&raw const partial),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
             rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.base.base.base.base.has_value() {
-                DisambiguationOption {
-                    ok: (*optional::<Disambiguation>::value_mut(&raw mut disambiguation)).as_ffi(),
-                    is_ok: true,
-                }
+                DisambiguationOption { ok: (*optional::value_mut(&raw mut disambiguation)).as_ffi(), is_ok: true }
             } else {
                 DisambiguationOption { ok: 0, is_ok: false }
             }),
             rt::same_bytes::<OffsetDisambiguationOption, usize>(
                 if offset_option.base.base.base.base.base.has_value() {
                     OffsetDisambiguationOption {
-                        ok: (*optional::<OffsetDisambiguation>::value_mut(&raw mut offset_option)).as_ffi(),
+                        ok: (*optional::value_mut(&raw mut offset_option)).as_ffi(),
                         is_ok: true,
                     }
                 } else {
@@ -459,9 +456,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -490,9 +489,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -525,7 +526,7 @@ impl ZonedDateTime {
     #[inline]
     pub unsafe fn to_instant(this: *const Self) -> unique_ptr<Instant, default_delete<Instant>> {
         let result = temporal_rs_zoned_date_time_to_instant(Self::as_ffi(this));
-        unique_ptr::with_p(Instant::from_ffi(result))
+        unique_ptr::with_ptr(Instant::from_ffi(result))
     }
 
     #[inline]
@@ -542,17 +543,14 @@ impl ZonedDateTime {
             Self::as_ffi(this),
             PartialZonedDateTime::as_ffi(&raw const partial),
             rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.base.base.base.base.has_value() {
-                DisambiguationOption {
-                    ok: (*optional::<Disambiguation>::value_mut(&raw mut disambiguation)).as_ffi(),
-                    is_ok: true,
-                }
+                DisambiguationOption { ok: (*optional::value_mut(&raw mut disambiguation)).as_ffi(), is_ok: true }
             } else {
                 DisambiguationOption { ok: 0, is_ok: false }
             }),
             rt::same_bytes::<OffsetDisambiguationOption, usize>(
                 if offset_option.base.base.base.base.base.has_value() {
                     OffsetDisambiguationOption {
-                        ok: (*optional::<OffsetDisambiguation>::value_mut(&raw mut offset_option)).as_ffi(),
+                        ok: (*optional::value_mut(&raw mut offset_option)).as_ffi(),
                         is_ok: true,
                     }
                 } else {
@@ -560,10 +558,7 @@ impl ZonedDateTime {
                 },
             ),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -572,9 +567,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -601,9 +598,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -639,7 +638,7 @@ impl ZonedDateTime {
             Provider::as_ffi(p),
         );
         if result.is_ok {
-            result::<bool, TemporalError, VariantBool>::from_ok_move(Ok::<bool>::from_copy(*result.ok()))
+            result::<bool, TemporalError, VariantBool>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<bool, TemporalError, VariantBool>::from_err_2(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(result.err),
@@ -654,9 +653,7 @@ impl ZonedDateTime {
         let result = temporal_rs_zoned_date_time_offset(Self::as_ffi(this), &raw mut write);
         *ret = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(
-                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
-                )
+                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
             } else {
                 result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
                     &mut TemporalError::from_ffi(result.err),
@@ -672,9 +669,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -701,9 +700,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -723,7 +724,7 @@ impl ZonedDateTime {
         let mut result =
             temporal_rs_zoned_date_time_hours_in_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
         if result.is_ok {
-            result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::<f64>::from_copy(*result.ok()))
+            result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<f64, TemporalError, VariantF64>::from_err(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(*result.err()),
@@ -734,19 +735,19 @@ impl ZonedDateTime {
     #[inline]
     pub unsafe fn to_plain_datetime(this: *const Self) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>> {
         let result = temporal_rs_zoned_date_time_to_plain_datetime(Self::as_ffi(this));
-        unique_ptr::with_p(PlainDateTime::from_ffi(result))
+        unique_ptr::with_ptr(PlainDateTime::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_plain_date(this: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
         let result = temporal_rs_zoned_date_time_to_plain_date(Self::as_ffi(this));
-        unique_ptr::with_p(PlainDate::from_ffi(result))
+        unique_ptr::with_ptr(PlainDate::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_plain_time(this: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
         let result = temporal_rs_zoned_date_time_to_plain_time(Self::as_ffi(this));
-        unique_ptr::with_p(PlainTime::from_ffi(result))
+        unique_ptr::with_ptr(PlainTime::from_ffi(result))
     }
 
     #[inline]
@@ -772,9 +773,7 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(
-                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
-                )
+                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
             } else {
                 result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
                     &mut TemporalError::from_ffi(result.err),
@@ -789,7 +788,7 @@ impl ZonedDateTime {
         calendar: AnyCalendarKind,
     ) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_zoned_date_time_with_calendar(Self::as_ffi(this), calendar.as_ffi());
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
@@ -801,15 +800,17 @@ impl ZonedDateTime {
     ) {
         let mut result = temporal_rs_zoned_date_time_with_plain_time_and_provider(
             Self::as_ffi(this),
-            if !time.is_null() { PlainTime::as_ffi(time) } else { std::ptr::null::<opaque::PlainTime>() },
+            if !time.is_null() { PlainTime::as_ffi(time) } else { ptr::null() },
             Provider::as_ffi(p),
         );
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -833,10 +834,7 @@ impl ZonedDateTime {
             Self::as_ffi(this),
             Duration::as_ffi(duration),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -845,9 +843,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -871,10 +871,7 @@ impl ZonedDateTime {
             Self::as_ffi(this),
             Duration::as_ffi(duration),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -883,9 +880,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -914,10 +913,10 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -945,10 +944,10 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -974,9 +973,11 @@ impl ZonedDateTime {
         *ret = {
             if result.is_ok {
                 ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -1114,7 +1115,7 @@ impl ZonedDateTime {
         let result: TemporalRsZonedDateTimeWeekOfYearResult =
             rt::same_bytes(temporal_rs_zoned_date_time_week_of_year(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<u8>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -1125,7 +1126,7 @@ impl ZonedDateTime {
         let result: TemporalRsZonedDateTimeYearOfWeekResult =
             rt::same_bytes(temporal_rs_zoned_date_time_year_of_week(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<i32>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -1175,7 +1176,7 @@ impl ZonedDateTime {
         let result: TemporalRsZonedDateTimeEraYearResult =
             rt::same_bytes(temporal_rs_zoned_date_time_era_year(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<i32>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -1184,7 +1185,7 @@ impl ZonedDateTime {
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_zoned_date_time_clone(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/explicit-management-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
     AdditionalBytes, AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle,
@@ -100,7 +101,7 @@ pub struct ExplicitManagementTestVtable {
 pub static EXPLICIT_MANAGEMENT_TEST_VTABLE: rt::Const<(rt::VTable<ExplicitManagementTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExplicitManagementTestVtable {
             destroy: ExplicitManagementTest::destroy,
             delete: |p0| unsafe {
@@ -142,7 +143,7 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
         // Test checks freeing to LAB.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *mut u8>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"lab.start()".as_ptr(),
                 c"header.ObjectEnd()".as_ptr(),
@@ -171,10 +172,10 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
         let lab_size_before_free = (*lab).size();
         let allocated_size_before =
             ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object::<DynamicallySized>(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *mut u8>(
+            EqHelper::compare::<_, *mut u8>(
                 &raw mut gtest_ar,
                 c"lab.start()".as_ptr(),
                 c"reinterpret_cast<Address>(needle)".as_ptr(),
@@ -201,7 +202,7 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"lab_size_before_free + size".as_ptr(),
                 c"lab.size()".as_ptr(),
@@ -229,7 +230,7 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
         // LAB is included in allocated object size, so no change is expected.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size_before".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -258,7 +259,7 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
+                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
                         NormalPageSpace::free_list(space),
                         FreeListBlock { address: needle as *mut rt::c_void, size }
                     )),
@@ -277,7 +278,7 @@ impl ExplicitManagementTestFreeRegularObjectToLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         66,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -299,7 +300,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeRegularObjectToLAB".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), UniquePtrExplicitManagementTestFreeRegularObjectToLABTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestFreeRegularObjectToLABTest>, UniquePtrExplicitManagementTestFreeRegularObjectToLABTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToLABTest>::new_explicit_management_test_free_regular_object_to_lab_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeRegularObjectToLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), UniquePtrExplicitManagementTestFreeRegularObjectToLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToLABTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToLABTest>::new_explicit_management_test_free_regular_object_to_lab_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -329,7 +330,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_LAB_TEST_VTABLE: rt::
     rt::VTable<ExplicitManagementTestFreeRegularObjectToLABTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestFreeRegularObjectToLABTestVtable {
         destroy: ExplicitManagementTestFreeRegularObjectToLABTest::destroy,
         delete: |p0| unsafe {
@@ -366,12 +367,12 @@ impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
         ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid::<u8>(
+            EqHelper::compare_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"lab.start()".as_ptr(),
                 c"nullptr".as_ptr(),
                 &(*lab).start(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -394,15 +395,15 @@ impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
         }
         let allocated_size_before =
             ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object::<DynamicallySized>(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid::<u8>(
+            EqHelper::compare_ptr_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"lab.start()".as_ptr(),
                 c"nullptr".as_ptr(),
                 &(*lab).start(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -424,7 +425,7 @@ impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size_before - size".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -453,7 +454,7 @@ impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
+                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
                         NormalPageSpace::free_list(space),
                         FreeListBlock { address: needle as *mut rt::c_void, size }
                     )),
@@ -472,7 +473,7 @@ impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -495,40 +496,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_I
 
 pub unsafe fn start_explicit_management_test_free_regular_object_to_free_list_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FreeRegularObjectToFreeList".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                69,
-            ))
-            .0,
-            get_type_id_explicit_management_test(),
-            SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ExplicitManagementTestFreeRegularObjectToFreeListTest>,
-                    UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest,
-                >(TestFactoryImpl::<
-                    ExplicitManagementTestFreeRegularObjectToFreeListTest,
-                >::new_explicit_management_test_free_regular_object_to_free_list_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeRegularObjectToFreeList".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 69), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 69), UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToFreeListTest>::new_explicit_management_test_free_regular_object_to_free_list_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -560,7 +528,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_VTABLE
     rt::VTable<ExplicitManagementTestFreeRegularObjectToFreeListTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestFreeRegularObjectToFreeListTestVtable {
         destroy: ExplicitManagementTestFreeRegularObjectToFreeListTest::destroy,
         delete: |p0| unsafe {
@@ -592,7 +560,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BasePage::is_large(page)),
+                    assertion_result: AssertionResult::from_bool_2(BasePage::is_large(page)),
                     expected_result: true
                 }
             );
@@ -608,7 +576,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -630,7 +598,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_2::<u8>(PageBackend::lookup(
+                    assertion_result: AssertionResult::new_3(PageBackend::lookup(
                         HeapBase::page_backend_mut(heap),
                         needle
                     )),
@@ -649,7 +617,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -666,12 +634,12 @@ impl ExplicitManagementTestFreeLargeObjectTest {
         }
         let allocated_size_before =
             ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object::<DynamicallySized>(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_2::<u8>(PageBackend::lookup(
+                    assertion_result: AssertionResult::new_3(PageBackend::lookup(
                         HeapBase::page_backend_mut(heap),
                         needle
                     )),
@@ -690,7 +658,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -707,7 +675,7 @@ impl ExplicitManagementTestFreeLargeObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size_before - size".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -739,7 +707,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_explicit_management_test_free_large_object_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), UniquePtrExplicitManagementTestFreeLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestFreeLargeObjectTest>, UniquePtrExplicitManagementTestFreeLargeObjectTest>(TestFactoryImpl::<ExplicitManagementTestFreeLargeObjectTest>::new_explicit_management_test_free_large_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeLargeObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), UniquePtrExplicitManagementTestFreeLargeObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeLargeObjectTest>(TestFactoryImpl::<ExplicitManagementTestFreeLargeObjectTest>::new_explicit_management_test_free_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -769,7 +737,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<ExplicitManagementTestFreeLargeObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestFreeLargeObjectTestVtable {
         destroy: ExplicitManagementTestFreeLargeObjectTest::destroy,
         delete: |p0| unsafe {
@@ -801,10 +769,10 @@ impl ExplicitManagementTestFreeBailsOutDuringGCTest {
         HeapBase::set_in_atomic_pause_for_testing(heap, true);
         let allocated_size_before =
             ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object::<DynamicallySized>(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size_before".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -831,10 +799,10 @@ impl ExplicitManagementTestFreeBailsOutDuringGCTest {
         }
         HeapBase::set_in_atomic_pause_for_testing(heap, false);
         ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
-        free_unreferenced_object::<DynamicallySized>(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"snapshot_before".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -867,7 +835,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_explicit_management_test_free_bails_out_during_gc_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeBailsOutDuringGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestFreeBailsOutDuringGCTest>, UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestFreeBailsOutDuringGCTest>::new_explicit_management_test_free_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeBailsOutDuringGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestFreeBailsOutDuringGCTest>::new_explicit_management_test_free_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -897,7 +865,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_VTABLE: rt::Co
     rt::VTable<ExplicitManagementTestFreeBailsOutDuringGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestFreeBailsOutDuringGCTestVtable {
         destroy: ExplicitManagementTestFreeBailsOutDuringGCTest::destroy,
         delete: |p0| unsafe {
@@ -929,7 +897,7 @@ impl ExplicitManagementTestGrowAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!HeapObjectHeader::is_large_object::<
+                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -947,7 +915,7 @@ impl ExplicitManagementTestGrowAtLABTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         122,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -968,10 +936,7 @@ impl ExplicitManagementTestGrowAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(first_delta as u32)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(first_delta as u32))),
                     expected_result: true
                 }
             );
@@ -987,7 +952,7 @@ impl ExplicitManagementTestGrowAtLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         125,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1004,7 +969,7 @@ impl ExplicitManagementTestGrowAtLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1034,7 +999,7 @@ impl ExplicitManagementTestGrowAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
+                    assertion_result: AssertionResult::from_bool_2(resize(
                         o,
                         AdditionalBytes::new(second_delta as u32)
                     )),
@@ -1053,7 +1018,7 @@ impl ExplicitManagementTestGrowAtLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1070,7 +1035,7 @@ impl ExplicitManagementTestGrowAtLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1099,7 +1064,7 @@ impl ExplicitManagementTestGrowAtLABTest {
         // already forced it to be large enough on the first Grow().
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
                 c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
@@ -1129,10 +1094,7 @@ impl ExplicitManagementTestGrowAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(third_delta as u32)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(third_delta as u32))),
                     expected_result: true
                 }
             );
@@ -1148,7 +1110,7 @@ impl ExplicitManagementTestGrowAtLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1165,7 +1127,7 @@ impl ExplicitManagementTestGrowAtLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kThirdDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1197,7 +1159,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_explicit_management_test_grow_at_lab_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowAtLAB".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), UniquePtrExplicitManagementTestGrowAtLABTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestGrowAtLABTest>, UniquePtrExplicitManagementTestGrowAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowAtLABTest>::new_explicit_management_test_grow_at_lab_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowAtLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), UniquePtrExplicitManagementTestGrowAtLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowAtLABTest>::new_explicit_management_test_grow_at_lab_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1227,7 +1189,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_VTABLE: rt::Const<(
     rt::VTable<ExplicitManagementTestGrowAtLABTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestGrowAtLABTestVtable {
         destroy: ExplicitManagementTestGrowAtLABTest::destroy,
         delete: |p0| unsafe {
@@ -1259,7 +1221,7 @@ impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!HeapObjectHeader::is_large_object::<
+                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1277,7 +1239,7 @@ impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1297,7 +1259,7 @@ impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
+                    assertion_result: AssertionResult::from_bool_2(resize(
                         o,
                         AdditionalBytes::new(LARGE_OBJECT_SIZE_THRESHOLD as u32)
                     )),
@@ -1316,7 +1278,7 @@ impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1339,40 +1301,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_I
 
 pub unsafe fn start_explicit_management_test_grow_past_large_object_threshold_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GrowPastLargeObjectThreshold".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                142,
-            ))
-            .0,
-            get_type_id_explicit_management_test(),
-            SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                142,
-            ),
-            SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                142,
-            ),
-            UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ExplicitManagementTestGrowPastLargeObjectThresholdTest>,
-                    UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest,
-                >(TestFactoryImpl::<
-                    ExplicitManagementTestGrowPastLargeObjectThresholdTest,
-                >::new_explicit_management_test_grow_past_large_object_threshold_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowPastLargeObjectThreshold".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 142)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 142), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 142), UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest>(TestFactoryImpl::<ExplicitManagementTestGrowPastLargeObjectThresholdTest>::new_explicit_management_test_grow_past_large_object_threshold_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1404,7 +1333,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_VTABLE
     rt::VTable<ExplicitManagementTestGrowPastLargeObjectThresholdTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestGrowPastLargeObjectThresholdTestVtable {
         destroy: ExplicitManagementTestGrowPastLargeObjectThresholdTest::destroy,
         delete: |p0| unsafe {
@@ -1436,7 +1365,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!HeapObjectHeader::is_large_object::<
+                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1454,7 +1383,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         154,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1476,10 +1405,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(delta as u32)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(delta as u32))),
                     expected_result: true
                 }
             );
@@ -1495,7 +1421,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         157,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1512,7 +1438,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o + kDelta)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1541,10 +1467,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(0)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
                     expected_result: true
                 }
             );
@@ -1560,7 +1483,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1577,7 +1500,7 @@ impl ExplicitManagementTestGrowShrinkAtLABTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1609,7 +1532,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_explicit_management_test_grow_shrink_at_lab_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowShrinkAtLAB".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), UniquePtrExplicitManagementTestGrowShrinkAtLABTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestGrowShrinkAtLABTest>, UniquePtrExplicitManagementTestGrowShrinkAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowShrinkAtLABTest>::new_explicit_management_test_grow_shrink_at_lab_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowShrinkAtLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), UniquePtrExplicitManagementTestGrowShrinkAtLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowShrinkAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowShrinkAtLABTest>::new_explicit_management_test_grow_shrink_at_lab_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1639,7 +1562,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_VTABLE: rt::Const<(
     rt::VTable<ExplicitManagementTestGrowShrinkAtLABTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestGrowShrinkAtLABTestVtable {
         destroy: ExplicitManagementTestGrowShrinkAtLABTest::destroy,
         delete: |p0| unsafe {
@@ -1674,7 +1597,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!HeapObjectHeader::is_large_object::<
+                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1692,7 +1615,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1713,10 +1636,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(0)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
                     expected_result: true
                 }
             );
@@ -1732,7 +1652,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1749,7 +1669,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>(size_of_o)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1778,7 +1698,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
+                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
                         NormalPageSpace::free_list(space),
                         FreeListBlock {
                             address: HeapObjectHeader::object_end(header) as *mut rt::c_void,
@@ -1800,7 +1720,7 @@ impl ExplicitManagementTestShrinkFreeListTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         177,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectEnd(), ObjectAllocator::kSmallestSpaceSize})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1816,7 +1736,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_explicit_management_test_shrink_free_list_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeList".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), UniquePtrExplicitManagementTestShrinkFreeListTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestShrinkFreeListTest>, UniquePtrExplicitManagementTestShrinkFreeListTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListTest>::new_explicit_management_test_shrink_free_list_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeList".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), UniquePtrExplicitManagementTestShrinkFreeListTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListTest>::new_explicit_management_test_shrink_free_list_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1846,7 +1766,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_VTABLE: rt::Const<(
     rt::VTable<ExplicitManagementTestShrinkFreeListTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestShrinkFreeListTestVtable {
         destroy: ExplicitManagementTestShrinkFreeListTest::destroy,
         delete: |p0| unsafe {
@@ -1881,7 +1801,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!HeapObjectHeader::is_large_object::<
+                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1899,7 +1819,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         188,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1920,10 +1840,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(0)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
                     expected_result: true
                 }
             );
@@ -1939,7 +1856,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         190,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1956,7 +1873,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"RoundUp<kAllocationGranularity>( size_of_o + ObjectAllocator::kSmallestSpaceSize - 1)".as_ptr(),
                 c"header.ObjectSize()".as_ptr(),
@@ -1985,7 +1902,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
+                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
                         NormalPageSpace::free_list(space),
                         FreeListBlock {
                             address: HeapObjectHeader::object_start(header).add(round_up::<8>(size_of_o))
@@ -2008,7 +1925,7 @@ impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         196,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectStart() + RoundUp<kAllocationGranularity>(size_of_o), ObjectAllocator::kSmallestSpaceSize - 1})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -2026,7 +1943,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION
 
 pub unsafe fn start_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeListBailoutAvoidFragmentation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>, UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>::new_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeListBailoutAvoidFragmentation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>::new_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2059,7 +1976,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION
     rt::VTable<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTestVtable {
         destroy: ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::destroy,
         delete: |p0| unsafe {
@@ -2094,7 +2011,7 @@ impl ExplicitManagementTestResizeBailsOutDuringGCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
+                    assertion_result: AssertionResult::from_bool_2(resize(
                         o,
                         AdditionalBytes::new(ObjectAllocator::SMALLEST_SPACE_SIZE as u32)
                     )),
@@ -2113,7 +2030,7 @@ impl ExplicitManagementTestResizeBailsOutDuringGCTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         208,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2133,10 +2050,7 @@ impl ExplicitManagementTestResizeBailsOutDuringGCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(resize::<DynamicallySized>(
-                        o,
-                        AdditionalBytes::new(0)
-                    )),
+                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
                     expected_result: false
                 }
             );
@@ -2152,7 +2066,7 @@ impl ExplicitManagementTestResizeBailsOutDuringGCTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
                         210,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2169,7 +2083,7 @@ impl ExplicitManagementTestResizeBailsOutDuringGCTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size_before".as_ptr(),
                 c"AllocatedObjectSize()".as_ptr(),
@@ -2203,7 +2117,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: r
 
 pub unsafe fn start_explicit_management_test_resize_bails_out_during_gc_test_test_info() {
     *EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResizeBailsOutDuringGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ExplicitManagementTestResizeBailsOutDuringGCTest>, UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestResizeBailsOutDuringGCTest>::new_explicit_management_test_resize_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResizeBailsOutDuringGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestResizeBailsOutDuringGCTest>::new_explicit_management_test_resize_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2233,7 +2147,7 @@ pub static EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_VTABLE: rt::
     rt::VTable<ExplicitManagementTestResizeBailsOutDuringGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExplicitManagementTestResizeBailsOutDuringGCTestVtable {
         destroy: ExplicitManagementTestResizeBailsOutDuringGCTest::destroy,
         delete: |p0| unsafe {

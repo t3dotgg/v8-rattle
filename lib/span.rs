@@ -11,13 +11,18 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_maybe::New;
+use crate::lib::iterator;
 use crate::lib::absl::types::internal::span::Data;
 use crate::lib::array::array;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
-use crate::src::base::unique_array::NewWithFirst;
+use crate::src::base::hashing::{Begin, End};
+use crate::src::base::unique_array::{NewWithFirst, Subspan};
+use crate::src::compiler::graph_assembler;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer;
 #[cfg(feature = "unittests")]
@@ -74,13 +79,13 @@ use crate::src::compiler::turboshaft::snapshot_table::{LogEntry, NoKeyData, Snap
 #[derive(Clone, Copy)]
 pub struct span_2<_Tp, const EXTENT: usize, T = *mut _Tp> {
     pub __data: T,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy> span_2<_Tp, 0> {
     #[inline]
     pub unsafe fn with_first(__first: *mut _Tp, __count: usize) -> Self {
-        let this = Self { __data: __first, _of: std::marker::PhantomData };
+        let this = Self { __data: __first, _of: PhantomData };
         rt::check!(0 == __count, __libcpp_verbose_abort(c"%s".as_ptr(), c"span:261: libc++ Hardening assertion _Extent == __count failed: size mismatch in span's constructor (iterator, len)\n".as_ptr()));
         rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:263: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
@@ -89,19 +94,15 @@ impl<_Tp: Copy> span_2<_Tp, 0> {
 
 impl<_Tp: Copy, const EXTENT: usize> span_2<_Tp, EXTENT, *const _Tp> {
     #[inline]
-    pub unsafe fn new(__arr: *const [_Tp; EXTENT]) -> Self {
-        Self { __data: __arr as *const _Tp, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(__arr: *const [_Tp; EXTENT]) -> Self { Self { __data: __arr as *const _Tp, _of: PhantomData } }
 }
 
 impl<_Tp: Copy, const EXTENT: usize> span_2<_Tp, EXTENT> {
     #[inline]
-    pub unsafe fn new(__arr: *mut [_Tp; EXTENT]) -> Self {
-        Self { __data: __arr as *mut _Tp, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(__arr: *mut [_Tp; EXTENT]) -> Self { Self { __data: __arr as *mut _Tp, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*mut _Tp> { __wrap_iter::<*mut _Tp>::with_x(self.data().add(self.size())) }
+    pub unsafe fn end(self) -> __wrap_iter<*mut _Tp> { __wrap_iter::with_value(self.data().add(self.size())) }
 }
 
 impl<_Tp: Copy, const EXTENT: usize, T: Copy> span_2<_Tp, EXTENT, T> {
@@ -113,14 +114,27 @@ impl<_Tp: Copy, const EXTENT: usize, T: Copy> span_2<_Tp, EXTENT, T> {
 
     /// [span.iter], span iterator support
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::<T>::with_x(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::with_value(self.data()) }
 }
 
 impl<_Tp: Copy> span_2<_Tp, 128, *const _Tp> {
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> {
-        __wrap_iter::<*const _Tp>::with_x(self.data().add(self.size()))
-    }
+    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> { __wrap_iter::with_value(self.data().add(self.size())) }
+}
+
+impl<T: Copy, _Tp: Copy, const EXTENT: usize> Begin<__wrap_iter<T>> for span_2<_Tp, EXTENT, T> {
+    #[inline(always)]
+    unsafe fn begin(this: Self) -> __wrap_iter<T> { span_2::<_Tp, EXTENT, T>::begin(this) }
+}
+
+impl<_Tp: Copy> End<__wrap_iter<*const _Tp>> for span_2<_Tp, 128, *const _Tp> {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*const _Tp> { span_2::<_Tp, 128, *const _Tp>::end(this) }
+}
+
+impl<_Tp: Copy, const EXTENT: usize> End<__wrap_iter<*mut _Tp>> for span_2<_Tp, EXTENT> {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*mut _Tp> { <span_2<_Tp, EXTENT>>::end(this) }
 }
 
 #[repr(C)]
@@ -128,7 +142,7 @@ impl<_Tp: Copy> span_2<_Tp, 128, *const _Tp> {
 pub struct span<_Tp, T = *mut _Tp> {
     pub __data: T,
     pub __size: usize,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 #[cfg(feature = "unittests")]
@@ -201,47 +215,41 @@ pub type SpanSmi = span<V<Union3<Smi, HeapNumber, Undefined>>>;
 impl<_Tp: Copy> span<_Tp> {
     /// [span.cons], span constructors, copy, assignment, and destructor
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { __data: std::ptr::null_mut::<_Tp>(), __size: 0, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { __data: ptr::null_mut(), __size: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_first(__first: *mut _Tp, __count: usize) -> Self {
-        let this = Self { __data: __first, __size: __count, _of: std::marker::PhantomData };
+        let this = Self { __data: __first, __size: __count, _of: PhantomData };
         rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 
     #[inline]
     pub unsafe fn from_arr<const SZ: usize>(__arr: *mut [_Tp; SZ]) -> Self {
-        Self { __data: __arr as *mut _Tp, __size: SZ, _of: std::marker::PhantomData }
+        Self { __data: __arr as *mut _Tp, __size: SZ, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_array_mut<T: Copy, const SZ: usize>(__arr: *mut T) -> Self
+    pub unsafe fn from_array_mut<const SZ: usize, T: Copy>(__arr: *mut T) -> Self
     where
         T: Data<*mut T, *mut _Tp>,
     {
-        Self { __data: <T as Data<*mut T, *mut _Tp>>::data(__arr), __size: SZ, _of: std::marker::PhantomData }
+        Self { __data: <T as Data<*mut T, *mut _Tp>>::data(__arr), __size: SZ, _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_r(__r: Vector<_Tp>) -> Self {
-        Self { __data: DATA.call_2::<_Tp>(__r), __size: SIZE.call_t::<_Tp>(__r), _of: std::marker::PhantomData }
+    pub unsafe fn from_value(__r: Vector<_Tp>) -> Self {
+        Self { __data: DATA.call_2::<_, *mut _Tp>(__r), __size: SIZE.call_value(__r), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_r_ref<T: Copy>(__r: *mut T) -> Self
+    pub unsafe fn from_value_ref<T: Copy>(__r: *mut T) -> Self
     where
         T: Data<*mut T, *mut _Tp> + Size,
     {
-        Self {
-            __data: DATA.call::<*mut T, *mut _Tp, T>(__r),
-            __size: SIZE.call_t_ref::<T>(__r),
-            _of: std::marker::PhantomData,
-        }
+        Self { __data: DATA.call::<_, *mut _Tp, T>(__r), __size: SIZE.call_value_ref(__r), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -286,67 +294,67 @@ impl<_Tp: Copy> span<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*mut _Tp> { __wrap_iter::<*mut _Tp>::with_x(self.data().add(self.size())) }
+    pub unsafe fn end(self) -> __wrap_iter<*mut _Tp> { __wrap_iter::with_value(self.data().add(self.size())) }
 }
 
 impl<_Tp: Copy> span<_Tp, *const _Tp> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __data: std::ptr::null::<_Tp>(), __size: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { __data: ptr::null(), __size: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_first(__first: *const _Tp, __count: usize) -> Self {
-        let this = Self { __data: __first, __size: __count, _of: std::marker::PhantomData };
+        let this = Self { __data: __first, __size: __count, _of: PhantomData };
         rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 
     #[inline]
     pub unsafe fn with_first_ptr(__first: *mut _Tp, __count: usize) -> Self {
-        let this = Self { __data: __first, __size: __count, _of: std::marker::PhantomData };
+        let this = Self { __data: __first, __size: __count, _of: PhantomData };
         rt::check!(__count == 0 || !__first.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"span:442: libc++ Hardening assertion __count == 0 || std::to_address(__first) != nullptr failed: passed nullptr with non-zero length in span's constructor (iterator, len)\n".as_ptr()));
         this
     }
 
     #[inline]
     pub unsafe fn from_arr<const SZ: usize>(__arr: *const [_Tp; SZ]) -> Self {
-        Self { __data: __arr as *const _Tp, __size: SZ, _of: std::marker::PhantomData }
+        Self { __data: __arr as *const _Tp, __size: SZ, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_array_mut<const SZ: usize>(__arr: *mut array<_Tp, SZ>) -> Self {
-        Self { __data: array::<_Tp, SZ>::data_mut(__arr), __size: SZ, _of: std::marker::PhantomData }
+        Self { __data: array::data_mut(__arr), __size: SZ, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_array<const SZ: usize>(__arr: *const array<_Tp, SZ>) -> Self {
-        Self { __data: array::<_Tp, SZ>::data(__arr), __size: SZ, _of: std::marker::PhantomData }
+        Self { __data: array::data(__arr), __size: SZ, _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_r_2(__r: ConstVector<_Tp>) -> Self {
-        Self { __data: DATA.call_3::<_Tp>(__r), __size: SIZE.call_t_2::<_Tp>(__r), _of: std::marker::PhantomData }
+    pub unsafe fn from_value_2(__r: ConstVector<_Tp>) -> Self {
+        Self { __data: DATA.call_2(__r), __size: SIZE.call_value(__r), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_r(__r: Vector<_Tp>) -> Self {
-        Self { __data: DATA.call_2::<_Tp>(__r), __size: SIZE.call_t::<_Tp>(__r), _of: std::marker::PhantomData }
+    pub unsafe fn from_value(__r: Vector<_Tp>) -> Self {
+        Self { __data: DATA.call_2::<_, *mut _Tp>(__r), __size: SIZE.call_value(__r), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn from_r_vector(__r: *mut vector<_Tp, allocator<_Tp>>) -> Self {
+    pub unsafe fn from_value_vector(__r: *mut vector<_Tp, allocator<_Tp>>) -> Self {
         Self {
-            __data: DATA.call::<*mut vector<_Tp, allocator<_Tp>>, *mut _Tp, vector<_Tp, allocator<_Tp>>>(__r),
-            __size: SIZE.call_t_ref::<vector<_Tp, allocator<_Tp>>>(__r),
-            _of: std::marker::PhantomData,
+            __data: DATA.call::<_, *mut _Tp, vector<_Tp, allocator<_Tp>>>(__r),
+            __size: SIZE.call_value_ref(__r),
+            _of: PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn from_span(__other: span<_Tp>) -> Self {
-        Self { __data: __other.data(), __size: __other.size(), _of: std::marker::PhantomData }
+        Self { __data: __other.data(), __size: __other.size(), _of: PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -394,15 +402,13 @@ impl<_Tp: Copy> span<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> {
-        __wrap_iter::<*const _Tp>::with_x(self.data().add(self.size()))
-    }
+    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> { __wrap_iter::with_value(self.data().add(self.size())) }
 }
 
 impl<T: Copy> span<i32, T> {
     #[inline]
     pub unsafe fn from_span_3(__other: span_2<i32, 3, T>) -> Self {
-        Self { __data: __other.data(), __size: __other.size(), _of: std::marker::PhantomData }
+        Self { __data: __other.data(), __size: __other.size(), _of: PhantomData }
     }
 }
 
@@ -427,7 +433,7 @@ impl<_Tp: Copy, T: Copy> span<_Tp, T> {
 
     /// [span.iter], span iterator support
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::<T>::with_x(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::with_value(self.data()) }
 }
 
 impl<_Tp: Copy> New for span<_Tp, *const _Tp> {
@@ -443,4 +449,45 @@ impl<_Tp: Copy> NewWithFirst<*mut _Tp> for span<_Tp> {
 impl<_Tp: Copy> NewWithFirst<*const _Tp> for span<_Tp, *const _Tp> {
     #[inline(always)]
     unsafe fn new(__first: *const _Tp, __count: usize) -> Self { span::<_Tp, *const _Tp>::with_first(__first, __count) }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> Subspan for span<_Tp> {
+    #[inline(always)]
+    unsafe fn subspan(this: Self, __offset: usize, __count: usize) -> Self {
+        <span<_Tp>>::subspan(this, __offset, __count)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> Subspan for span<_Tp, *const _Tp> {
+    #[inline(always)]
+    unsafe fn subspan(this: Self, __offset: usize, __count: usize) -> Self {
+        span::<_Tp, *const _Tp>::subspan(this, __offset, __count)
+    }
+}
+
+impl<_Tp: Copy, T: Copy> graph_assembler::Size for span<_Tp, T> {
+    #[inline(always)]
+    unsafe fn size(this: Self) -> usize { span::<_Tp, T>::size(this) }
+}
+
+impl<T: Copy, _Tp: Copy> iterator::Data<T> for span<_Tp, T> {
+    #[inline(always)]
+    unsafe fn data(this: Self) -> T { span::<_Tp, T>::data(this) }
+}
+
+impl<T: Copy, _Tp: Copy> Begin<__wrap_iter<T>> for span<_Tp, T> {
+    #[inline(always)]
+    unsafe fn begin(this: Self) -> __wrap_iter<T> { span::<_Tp, T>::begin(this) }
+}
+
+impl<_Tp: Copy> End<__wrap_iter<*const _Tp>> for span<_Tp, *const _Tp> {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*const _Tp> { span::<_Tp, *const _Tp>::end(this) }
+}
+
+impl<_Tp: Copy> End<__wrap_iter<*mut _Tp>> for span<_Tp> {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*mut _Tp> { <span<_Tp>>::end(this) }
 }

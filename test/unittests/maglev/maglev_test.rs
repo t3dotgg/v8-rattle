@@ -4,6 +4,7 @@
 //
 // From test/unittests/maglev/maglev-test.cc, test/unittests/maglev/maglev-test.h
 
+use std::ptr;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::OptionalPersistentHandlesScope;
 use crate::src::compiler::js_heap_broker::{CurrentHeapBrokerScope, JSHeapBroker, JSHeapBrokerScopeForTesting};
@@ -12,7 +13,6 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::contexts::NativeContext;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 
@@ -44,7 +44,7 @@ pub struct MaglevTestVtable {
 
 pub static MAGLEV_TEST_VTABLE: rt::Const<(rt::VTable<MaglevTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevTestVtable {
         destroy: MaglevTest::destroy,
         delete: |p0| unsafe {
@@ -66,7 +66,7 @@ impl MaglevTest {
             &raw mut (*this).broker,
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            V8_FLAGS.trace_heap_broker.to_bool(),
+            V8_FLAGS.trace_heap_broker.to_value(),
             CodeKind::MAGLEV,
         );
         (*this).broker_scope = JSHeapBrokerScopeForTesting::with_isolate(
@@ -77,14 +77,14 @@ impl MaglevTest {
         (*this).persistent_scope = OptionalPersistentHandlesScope::new();
         _ = CurrentHeapBrokerScope::new(&raw mut (*this).broker);
         if !PersistentHandlesScope::is_active(TestWithNativeContext::isolate(this as *const TestWithNativeContext)) {
-            OptionalPersistentHandlesScope::emplace_3::<Isolate>(
+            OptionalPersistentHandlesScope::emplace_with_arg_2(
                 &raw mut (*this).persistent_scope,
                 &mut TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
         }
         JSHeapBroker::set_target_native_context_ref(
             Self::broker(this),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(TestWithNativeContext::isolate(
+            DirectHandle::from_handle(Isolate::native_context(TestWithNativeContext::isolate(
                 this as *const TestWithNativeContext,
             ))),
         );

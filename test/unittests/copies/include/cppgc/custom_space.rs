@@ -4,6 +4,8 @@
 //
 // From include/cppgc/custom-space.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceBase, CustomSpaceIndex, CustomSpaceVtable};
 use crate::test_::unittests::heap::cppgc::compactor_unittest;
 use crate::test_::unittests::heap::cppgc::allocation_unittest::CompactableCustomSpaceForSampler;
@@ -16,7 +18,7 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::CustomSpaceF
 impl CustomSpace<CompactableCustomSpace> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_VTABLE);
         this
     }
@@ -36,7 +38,7 @@ impl CustomSpace<CompactableCustomSpace> {
 impl CustomSpace<compactor_unittest::CompactableCustomSpace> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_3_VTABLE);
         this
     }
@@ -58,7 +60,7 @@ impl CustomSpace<compactor_unittest::CompactableCustomSpace> {
 impl CustomSpace<unified_heap_snapshot_unittest::CompactableCustomSpace> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_2_VTABLE);
         this
     }
@@ -80,7 +82,7 @@ impl CustomSpace<unified_heap_snapshot_unittest::CompactableCustomSpace> {
 impl CustomSpace<CompactableCustomSpaceForSampler> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_FOR_SAMPLER_VTABLE);
         this
     }
@@ -100,7 +102,7 @@ impl CustomSpace<CompactableCustomSpaceForSampler> {
 impl CustomSpace<CustomSpace1> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_CUSTOM_SPACE1_VTABLE);
         this
     }
@@ -120,7 +122,7 @@ impl CustomSpace<CustomSpace1> {
 impl CustomSpace<CustomSpace2> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_CUSTOM_SPACE2_VTABLE);
         this
     }
@@ -140,7 +142,7 @@ impl CustomSpace<CustomSpace2> {
 impl CustomSpace<CustomSpaceForTest> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_CUSTOM_SPACE_FOR_TEST_VTABLE);
         this
     }
@@ -160,7 +162,7 @@ impl CustomSpace<CustomSpaceForTest> {
 impl CustomSpace<DefaultCompactableCustomSpace> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE);
         this
     }
@@ -180,7 +182,7 @@ impl CustomSpace<DefaultCompactableCustomSpace> {
 impl CustomSpace<NotCompactableCustomSpace> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: CustomSpaceBase::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: CustomSpaceBase::new(), _of: PhantomData };
         this.base.vptr = rt::table!(CUSTOM_SPACE_NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE);
         this
     }
@@ -220,7 +222,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_3_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<compactor_unittest::CompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<compactor_unittest::CompactableCustomSpace> {
         destroy: CustomSpace::<compactor_unittest::CompactableCustomSpace>::destroy,
         delete: |p0| unsafe {
@@ -229,7 +231,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_3_VTABLE: rt::Const<(
         },
         get_custom_space_index: CustomSpace::<compactor_unittest::CompactableCustomSpace>::get_custom_space_index,
         is_compactable: CustomSpace::<compactor_unittest::CompactableCustomSpace>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -237,7 +239,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_2_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<unified_heap_snapshot_unittest::CompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<unified_heap_snapshot_unittest::CompactableCustomSpace> {
         destroy: CustomSpace::<unified_heap_snapshot_unittest::CompactableCustomSpace>::destroy,
         delete: |p0| unsafe {
@@ -247,7 +249,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_2_VTABLE: rt::Const<(
         get_custom_space_index:
             CustomSpace::<unified_heap_snapshot_unittest::CompactableCustomSpace>::get_custom_space_index,
         is_compactable: CustomSpace::<unified_heap_snapshot_unittest::CompactableCustomSpace>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -255,7 +257,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<CompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<CompactableCustomSpace> {
         destroy: CustomSpace::<CompactableCustomSpace>::destroy,
         delete: |p0| unsafe {
@@ -264,7 +266,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
         },
         get_custom_space_index: CustomSpace::<CompactableCustomSpace>::get_custom_space_index,
         is_compactable: CustomSpace::<CompactableCustomSpace>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -272,7 +274,7 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_FOR_SAMPLER_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<CompactableCustomSpaceForSampler>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<CompactableCustomSpaceForSampler> {
         destroy: CustomSpace::<CompactableCustomSpaceForSampler>::destroy,
         delete: |p0| unsafe {
@@ -281,14 +283,14 @@ pub static CUSTOM_SPACE_COMPACTABLE_CUSTOM_SPACE_FOR_SAMPLER_VTABLE: rt::Const<(
         },
         get_custom_space_index: CustomSpace::<CompactableCustomSpaceForSampler>::get_custom_space_index,
         is_compactable: CustomSpace::<CompactableCustomSpaceForSampler>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static CUSTOM_SPACE_CUSTOM_SPACE1_VTABLE: rt::Const<(rt::VTable<CustomSpaceVtable<CustomSpace1>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomSpaceVtable::<CustomSpace1> {
             destroy: CustomSpace::<CustomSpace1>::destroy,
             delete: |p0| unsafe {
@@ -297,14 +299,14 @@ pub static CUSTOM_SPACE_CUSTOM_SPACE1_VTABLE: rt::Const<(rt::VTable<CustomSpaceV
             },
             get_custom_space_index: CustomSpace::<CustomSpace1>::get_custom_space_index,
             is_compactable: CustomSpace::<CustomSpace1>::is_compactable,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CUSTOM_SPACE_CUSTOM_SPACE2_VTABLE: rt::Const<(rt::VTable<CustomSpaceVtable<CustomSpace2>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomSpaceVtable::<CustomSpace2> {
             destroy: CustomSpace::<CustomSpace2>::destroy,
             delete: |p0| unsafe {
@@ -313,14 +315,14 @@ pub static CUSTOM_SPACE_CUSTOM_SPACE2_VTABLE: rt::Const<(rt::VTable<CustomSpaceV
             },
             get_custom_space_index: CustomSpace::<CustomSpace2>::get_custom_space_index,
             is_compactable: CustomSpace::<CustomSpace2>::is_compactable,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static CUSTOM_SPACE_CUSTOM_SPACE_FOR_TEST_VTABLE: rt::Const<(rt::VTable<CustomSpaceVtable<CustomSpaceForTest>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CustomSpaceVtable::<CustomSpaceForTest> {
             destroy: CustomSpace::<CustomSpaceForTest>::destroy,
             delete: |p0| unsafe {
@@ -329,7 +331,7 @@ pub static CUSTOM_SPACE_CUSTOM_SPACE_FOR_TEST_VTABLE: rt::Const<(rt::VTable<Cust
             },
             get_custom_space_index: CustomSpace::<CustomSpaceForTest>::get_custom_space_index,
             is_compactable: CustomSpace::<CustomSpaceForTest>::is_compactable,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -337,7 +339,7 @@ pub static CUSTOM_SPACE_DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<DefaultCompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<DefaultCompactableCustomSpace> {
         destroy: CustomSpace::<DefaultCompactableCustomSpace>::destroy,
         delete: |p0| unsafe {
@@ -346,7 +348,7 @@ pub static CUSTOM_SPACE_DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
         },
         get_custom_space_index: CustomSpace::<DefaultCompactableCustomSpace>::get_custom_space_index,
         is_compactable: CustomSpace::<DefaultCompactableCustomSpace>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -354,7 +356,7 @@ pub static CUSTOM_SPACE_NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
     rt::VTable<CustomSpaceVtable<NotCompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CustomSpaceVtable::<NotCompactableCustomSpace> {
         destroy: CustomSpace::<NotCompactableCustomSpace>::destroy,
         delete: |p0| unsafe {
@@ -363,6 +365,6 @@ pub static CUSTOM_SPACE_NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(
         },
         get_custom_space_index: CustomSpace::<NotCompactableCustomSpace>::get_custom_space_index,
         is_compactable: CustomSpace::<NotCompactableCustomSpace>::is_compactable,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

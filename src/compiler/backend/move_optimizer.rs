@@ -4,10 +4,11 @@
 //
 // From src/compiler/backend/move-optimizer.cc, src/compiler/backend/move-optimizer.h
 
-use crate::lib::algorithm::{Eq, sort_with_comp_2};
+use std::ptr;
+use crate::lib::algorithm::{Eq, sort_with_comp_ptr};
 use crate::lib::functional::Lt;
 use crate::lib::tree::{TreeNodeMigrateMovesDummy, TreeNodeUsizeMoveKey, __tree_iterator};
-use crate::lib::tuple::{tie, tuple_2_2};
+use crate::lib::tuple::{tie_with_2_args, tuple_2_2};
 use crate::lib::utility::{get, pair, swap_mut};
 use crate::opaque::__value_type;
 use crate::src::base::small_map::{
@@ -16,7 +17,7 @@ use crate::src::base::small_map::{
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::backend::instruction::{
     GapPosition, Instruction, InstructionBlock, InstructionOperand, InstructionSequence, LocationOperand, MoveOperands,
-    ParallelMove, RpoNumber,
+    ParallelMove,
 };
 use crate::src::copies::lib::tuple::eq_instruction_operand;
 use crate::src::zone::zone::Zone;
@@ -69,16 +70,14 @@ impl MoveKey {
     #[inline]
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
         eq_instruction_operand(
-            &tie::<
-                *const InstructionOperand,
-                *const InstructionOperand,
-                tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
-            >(&raw const (*this).source, &raw const (*this).destination),
-            &tie::<
-                *const InstructionOperand,
-                *const InstructionOperand,
-                tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
-            >(&raw const (*other).source, &raw const (*other).destination),
+            &tie_with_2_args::<_, _, tuple_2_2<*const InstructionOperand, *const InstructionOperand>>(
+                &raw const (*this).source,
+                &raw const (*this).destination,
+            ),
+            &tie_with_2_args::<_, _, tuple_2_2<*const InstructionOperand, *const InstructionOperand>>(
+                &raw const (*other).source,
+                &raw const (*other).destination,
+            ),
         )
     }
 }
@@ -126,15 +125,15 @@ pub unsafe fn find_first_non_empty_slot(instr: *const Instruction) -> i32 {
                 break 'next;
             }
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 if !MoveOperands::is_redundant(move_) {
                     return i;
                 }
                 MoveOperands::eliminate(move_);
             }
-            ZoneVector::<*mut MoveOperands>::clear(moves as *mut ZoneVector<*mut MoveOperands>); // Clear this redundant move.
+            ZoneVector::clear(moves as *mut ZoneVector<*mut MoveOperands>); // Clear this redundant move.
         }
         i += 1;
     }
@@ -145,7 +144,7 @@ impl MoveOptimizer {
     pub unsafe fn construct(this: *mut Self, local_zone: *mut Zone, code: *mut InstructionSequence) {
         (*this).local_zone = local_zone;
         (*this).code = code;
-        (*this).local_vector = ZoneVector::<*mut MoveOperands>::new(local_zone);
+        (*this).local_vector = ZoneVector::new(local_zone);
         (*this).operand_buffer1 = InstructionOperandVector::new(local_zone);
         (*this).operand_buffer2 = InstructionOperandVector::new(local_zone);
     }
@@ -167,9 +166,7 @@ impl MoveOptimizer {
             if !InstructionBlock::is_deferred(block) {
                 let mut has_only_deferred = true;
                 let range_4 = InstructionBlock::predecessors_mut(block);
-                for pred_id in
-                    rt::each(ZoneVector::<RpoNumber>::begin_mut(range_4), ZoneVector::<RpoNumber>::end_mut(range_4))
-                {
+                for pred_id in rt::each(ZoneVector::begin_mut(range_4), ZoneVector::end_mut(range_4)) {
                     if !InstructionBlock::is_deferred(InstructionSequence::instruction_block_at_mut(
                         Self::code(this),
                         *pred_id,
@@ -202,6 +199,7 @@ impl MoveOptimizer {
         if moves.is_null() {
             return;
         }
+        // DCHECK(instruction->parallel_moves()[1] == nullptr || instruction->parallel_moves()[1]->empty());
         let mut outputs = OperandSet::new(&raw mut (*this).operand_buffer1);
         let mut inputs = OperandSet::new(&raw mut (*this).operand_buffer2);
         // Outputs and temps are treated together as potentially clobbering a
@@ -224,8 +222,8 @@ impl MoveOptimizer {
         }
         // Elide moves made redundant by the instruction.
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if outputs.contains_op_or_alias(MoveOperands::destination_mut(move_))
                 && !inputs.contains_op_or_alias(MoveOperands::destination_mut(move_))
@@ -237,8 +235,8 @@ impl MoveOptimizer {
         // the one for its input.
         if Instruction::is_ret(instruction) || Instruction::is_tail_call(instruction) {
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 if !inputs.contains_op_or_alias(MoveOperands::destination_mut(move_)) {
                     MoveOperands::eliminate(move_);
@@ -255,9 +253,7 @@ impl MoveOptimizer {
             return;
         }
         let from_moves = *Instruction::parallel_moves_mut(from).add(0);
-        if from_moves.is_null()
-            || ZoneVector::<*mut MoveOperands>::empty(from_moves as *const ZoneVector<*mut MoveOperands>)
-        {
+        if from_moves.is_null() || ZoneVector::empty(from_moves as *const ZoneVector<*mut MoveOperands>) {
             return;
         }
         let mut dst_cant_be = OperandSet::new(&raw mut (*this).operand_buffer1);
@@ -286,8 +282,8 @@ impl MoveOptimizer {
             i += 1;
         }
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::is_redundant(move_) {
                 continue;
@@ -306,8 +302,8 @@ impl MoveOptimizer {
         // We start with all the moves that don't have conflicting source or
         // destination operands are eligible for being moved down.
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::is_redundant(move_) {
                 continue;
@@ -339,7 +335,7 @@ impl MoveOptimizer {
                 SmallMapMigrateMovesDummy::end_mut(move_candidates as *mut SmallMapMigrateMovesDummy),
             ) {
                 let mut parts = *SmallMapIteratorMoveKeyMigrateMovesDummy::deref(&raw const iter);
-                let move_ = get::<MoveKey, MigrateMovesDummy>(&raw mut parts);
+                let move_ = get(&raw mut parts);
                 if src_cant_be.contains_op_or_alias(&raw const (*move_).source) {
                     OperandSet::insert_op(&raw mut src_cant_be, &raw const (*move_).destination);
                     iter = SmallMapMigrateMovesDummy::erase(
@@ -357,8 +353,8 @@ impl MoveOptimizer {
         }
         let mut to_move = ParallelMove::new(Self::local_zone(this));
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(from_moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::is_redundant(move_) {
                 continue;
@@ -382,16 +378,14 @@ impl MoveOptimizer {
                 MoveOperands::eliminate(move_);
             }
         }
-        if ZoneVector::<*mut MoveOperands>::empty(&raw const to_move.base) {
+        if ZoneVector::empty(&raw const to_move.base) {
             return;
         }
         let dest = Instruction::get_or_create_parallel_move(to, GapPosition::START, Self::code_zone(this));
         Self::compress_moves(this, &raw mut to_move, dest as *mut ZoneVector<*mut MoveOperands>);
-        for m in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(&raw mut to_move.base),
-            ZoneVector::<*mut MoveOperands>::end_mut(&raw mut to_move.base),
-        ) {
-            ZoneVector::<*mut MoveOperands>::push_back_copy(dest as *mut ZoneVector<*mut MoveOperands>, &raw const m);
+        // DCHECK(dest->empty());
+        for m in rt::values(ZoneVector::begin_mut(&raw mut to_move.base), ZoneVector::end_mut(&raw mut to_move.base)) {
+            ZoneVector::push_back_copy(dest as *mut ZoneVector<*mut MoveOperands>, &raw const m);
         }
     }
 }
@@ -413,49 +407,39 @@ impl MoveOptimizer {
             return;
         }
         let eliminated = Self::local_vector(this);
-        if !ZoneVector::<*mut MoveOperands>::empty(left as *const ZoneVector<*mut MoveOperands>) {
+        // DCHECK(eliminated.empty());
+        if !ZoneVector::empty(left as *const ZoneVector<*mut MoveOperands>) {
             // Modify the right moves in place and collect moves that will be killed by
             // merging the two gaps.
-            for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(right),
-                ZoneVector::<*mut MoveOperands>::end_mut(right),
-            ) {
+            for move_ in rt::values(ZoneVector::begin_mut(right), ZoneVector::end_mut(right)) {
                 if MoveOperands::is_redundant(move_) {
                     continue;
                 }
                 ParallelMove::prepare_insert_after(left, move_, eliminated);
             }
             // Eliminate dead moves.
-            for to_eliminate in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(eliminated),
-                ZoneVector::<*mut MoveOperands>::end_mut(eliminated),
-            ) {
+            for to_eliminate in rt::values(ZoneVector::begin_mut(eliminated), ZoneVector::end_mut(eliminated)) {
                 MoveOperands::eliminate(to_eliminate);
             }
-            ZoneVector::<*mut MoveOperands>::clear(eliminated);
+            ZoneVector::clear(eliminated);
         }
         // Add all possibly modified moves from right side.
-        for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(right),
-            ZoneVector::<*mut MoveOperands>::end_mut(right),
-        ) {
+        for move_ in rt::values(ZoneVector::begin_mut(right), ZoneVector::end_mut(right)) {
             if MoveOperands::is_redundant(move_) {
                 continue;
             }
-            ZoneVector::<*mut MoveOperands>::push_back_copy(
-                left as *mut ZoneVector<*mut MoveOperands>,
-                &raw const move_,
-            );
+            ZoneVector::push_back_copy(left as *mut ZoneVector<*mut MoveOperands>, &raw const move_);
         }
         // Nuke right.
-        ZoneVector::<*mut MoveOperands>::clear(right);
+        ZoneVector::clear(right);
+        // DCHECK(eliminated.empty());
     }
 
     /// Consolidate moves into the first gap.
     pub unsafe fn compress_gaps(this: *mut Self, instruction: *mut Instruction) {
         let i = find_first_non_empty_slot(instruction);
         if i == GapPosition::LAST_GAP_POSITION as i32 {
-            swap_mut::<*mut ParallelMove>(
+            swap_mut(
                 Instruction::parallel_moves_mut(instruction).offset(GapPosition::FIRST_GAP_POSITION as isize),
                 Instruction::parallel_moves_mut(instruction).offset(GapPosition::LAST_GAP_POSITION as isize),
             );
@@ -472,6 +456,7 @@ impl MoveOptimizer {
         // position.
         Instruction::parallel_moves_mut(instruction).offset(GapPosition::FIRST_GAP_POSITION as isize);
         Instruction::parallel_moves_mut(instruction).offset(GapPosition::LAST_GAP_POSITION as isize);
+        // DCHECK(!has_moves || (first != nullptr && (last == nullptr || last->empty())));
     }
 
     /// Attempt to push down to the last instruction those moves that can.
@@ -504,10 +489,11 @@ impl MoveOptimizer {
 
     /// Consolidate common moves appearing across all predecessors of a block.
     pub unsafe fn optimize_merge(this: *mut Self, block: *mut InstructionBlock) {
+        rt::dcheck!(1 < InstructionBlock::predecessor_count(block));
         // Ensure that the last instruction in all incoming blocks don't contain
         // things that would prevent moving gap moves across them.
         let range = InstructionBlock::predecessors_mut(block);
-        for pred_index in rt::each(ZoneVector::<RpoNumber>::begin_mut(range), ZoneVector::<RpoNumber>::end_mut(range)) {
+        for pred_index in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
             let pred =
                 InstructionSequence::instruction_block_at_mut(Self::code(this), *pred_index) as *const InstructionBlock;
             // If the predecessor has more than one successor, we shouldn't attempt to
@@ -544,23 +530,19 @@ impl MoveOptimizer {
         let mut correct_counts: usize = 0;
         // Accumulate set of shared moves.
         let range_2 = InstructionBlock::predecessors_mut(block);
-        for pred_index in
-            rt::each(ZoneVector::<RpoNumber>::begin_mut(range_2), ZoneVector::<RpoNumber>::end_mut(range_2))
-        {
+        for pred_index in rt::each(ZoneVector::begin_mut(range_2), ZoneVector::end_mut(range_2)) {
             let pred =
                 InstructionSequence::instruction_block_at_mut(Self::code(this), *pred_index) as *const InstructionBlock;
             let instr = Self::last_instruction(this, pred);
             if (*Instruction::parallel_moves(instr).add(0)).is_null()
-                || ZoneVector::<*mut MoveOperands>::empty(
-                    *Instruction::parallel_moves(instr).add(0) as *const ZoneVector<*mut MoveOperands>
-                )
+                || ZoneVector::empty(*Instruction::parallel_moves(instr).add(0) as *const ZoneVector<*mut MoveOperands>)
             {
                 return;
             }
             let range_3 = *Instruction::parallel_moves(instr).add(0);
             for at_3 in rt::each(
-                ZoneVector::<*mut MoveOperands>::begin_mut(range_3 as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(range_3 as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(range_3 as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(range_3 as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 let move_ = *at_3 as *const MoveOperands;
                 if MoveOperands::is_redundant(move_) {
@@ -622,6 +604,7 @@ impl MoveOptimizer {
                 >(&raw const iter, SmallMapUsize::end(move_map as *mut SmallMapUsize))
                 {
                     let move_ = (*SmallMapIteratorMoveKeyUsize::deref(&raw const iter)).first;
+                    // DCHECK_EQ(block->predecessor_count(), count);
                     if conflicting_srcs.contains_op_or_alias(&raw const move_.source) {
                         OperandSet::insert_op(&raw mut conflicting_srcs, &raw const move_.destination);
                         iter = SmallMapUsize::erase(move_map as *mut SmallMapUsize, &raw const iter);
@@ -638,32 +621,26 @@ impl MoveOptimizer {
         if SmallMapUsize::empty(move_map as *const SmallMapUsize) {
             return;
         }
+        rt::dcheck!(!instr.is_null());
         let mut gap_initialized = true;
         if !(*Instruction::parallel_moves_mut(instr).add(0)).is_null()
-            && !ZoneVector::<*mut MoveOperands>::empty(
-                *Instruction::parallel_moves_mut(instr).add(0) as *const ZoneVector<*mut MoveOperands>
-            )
+            && !ZoneVector::empty(*Instruction::parallel_moves_mut(instr).add(0) as *const ZoneVector<*mut MoveOperands>)
         {
             // Will compress after insertion.
             gap_initialized = false;
-            swap_mut::<*mut ParallelMove>(
-                Instruction::parallel_moves_mut(instr).add(0),
-                Instruction::parallel_moves_mut(instr).add(1),
-            );
+            swap_mut(Instruction::parallel_moves_mut(instr).add(0), Instruction::parallel_moves_mut(instr).add(1));
         }
         let moves = Instruction::get_or_create_parallel_move(instr, GapPosition::START, Self::code_zone(this));
         // Delete relevant entries in predecessors and move everything to block.
         let mut first_iteration = true;
         let range_3 = InstructionBlock::predecessors_mut(block);
-        for pred_index in
-            rt::each(ZoneVector::<RpoNumber>::begin_mut(range_3), ZoneVector::<RpoNumber>::end_mut(range_3))
-        {
+        for pred_index in rt::each(ZoneVector::begin_mut(range_3), ZoneVector::end_mut(range_3)) {
             let pred =
                 InstructionSequence::instruction_block_at_mut(Self::code(this), *pred_index) as *const InstructionBlock;
             let range_4 = *Instruction::parallel_moves(Self::last_instruction(this, pred)).add(0);
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_mut(range_4 as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(range_4 as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(range_4 as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(range_4 as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 if MoveOperands::is_redundant(move_) {
                     continue;
@@ -760,37 +737,35 @@ impl MoveOptimizer {
     /// slot and keep remaining moves in the first slot.
     pub unsafe fn finalize_moves(this: *mut Self, instr: *mut Instruction) {
         let loads = Self::local_vector(this);
+        // DCHECK(loads.empty());
         let parallel_moves = *Instruction::parallel_moves_mut(instr).add(0);
         if parallel_moves.is_null() {
             return;
         }
         // Find all the loads.
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(parallel_moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(parallel_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(parallel_moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(parallel_moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::is_redundant(move_) {
                 continue;
             }
             if (*MoveOperands::source_mut(move_)).is_constant() || is_slot(MoveOperands::source_mut(move_)) {
-                ZoneVector::<*mut MoveOperands>::push_back_copy(loads, &raw const move_);
+                ZoneVector::push_back_copy(loads, &raw const move_);
             }
         }
-        if ZoneVector::<*mut MoveOperands>::empty(loads) {
+        if ZoneVector::empty(loads) {
             return;
         }
         // Group the loads by source, moving the preferred destination to the
         // beginning of the group.
-        sort_with_comp_2::<*mut MoveOperands, Option<unsafe fn(*const MoveOperands, *const MoveOperands) -> bool>>(
-            ZoneVector::<*mut MoveOperands>::begin_mut(loads),
-            ZoneVector::<*mut MoveOperands>::end_mut(loads),
+        sort_with_comp_ptr::<Option<unsafe fn(*const MoveOperands, *const MoveOperands) -> bool>, _>(
+            ZoneVector::begin_mut(loads),
+            ZoneVector::end_mut(loads),
             Some(load_compare),
         );
-        let mut group_begin: *mut MoveOperands = std::ptr::null_mut::<MoveOperands>();
-        for load in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(loads),
-            ZoneVector::<*mut MoveOperands>::end_mut(loads),
-        ) {
+        let mut group_begin: *mut MoveOperands = ptr::null_mut();
+        for load in rt::values(ZoneVector::begin_mut(loads), ZoneVector::end_mut(loads)) {
             // New group.
             if group_begin.is_null()
                 || !InstructionOperand::equals_canonicalized(
@@ -816,6 +791,6 @@ impl MoveOptimizer {
             );
             MoveOperands::eliminate(load);
         }
-        ZoneVector::<*mut MoveOperands>::clear(loads);
+        ZoneVector::clear(loads);
     }
 }

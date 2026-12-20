@@ -4,6 +4,7 @@
 //
 // From src/base/pointer-with-payload.h
 
+use std::marker::PhantomData;
 use crate::src::ast::ast::{BreakableStatement, Expression};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::ClassScopeRareData;
@@ -32,7 +33,7 @@ use crate::src::zone::zone_compact_set::ZoneCompactSetTag;
 #[derive(Clone, Copy)]
 pub struct PointerWithPayload<PointerType, PayloadType, const NUM_PAYLOAD_BITS: i32> {
     pub pointer_with_payload: usize,
-    pub _of: std::marker::PhantomData<(PointerType, PayloadType)>,
+    pub _of: PhantomData<(PointerType, PayloadType)>,
 }
 
 pub type PointerWithPayloadFunctionState =
@@ -42,15 +43,17 @@ pub type RegisterState = PointerWithPayload<(), RegisterStateFlags, 2>;
 
 impl<PointerType: Copy, PayloadType: Copy> PointerWithPayload<PointerType, PayloadType, 2> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_with_payload: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { pointer_with_payload: 0, _of: PhantomData } }
 }
 
 impl<PointerType: Copy, PayloadType: Copy, const NUM_PAYLOAD_BITS: i32>
     PointerWithPayload<PointerType, PayloadType, NUM_PAYLOAD_BITS>
 {
     #[inline]
+    // DCHECK_EQ(get_pointer(), pointer);
+    // DCHECK_EQ(get_payload(), static_cast<PayloadType>(0));
     pub unsafe fn with_pointer(pointer: *mut PointerType) -> Self {
-        Self { pointer_with_payload: pointer as usize, _of: std::marker::PhantomData }
+        Self { pointer_with_payload: pointer as usize, _of: PhantomData }
     }
 
     #[inline]
@@ -58,7 +61,7 @@ impl<PointerType: Copy, PayloadType: Copy, const NUM_PAYLOAD_BITS: i32>
     where
         Self: Update<T, PayloadType>,
     {
-        let mut this = Self { pointer_with_payload: 0, _of: std::marker::PhantomData };
+        let mut this = Self { pointer_with_payload: 0, _of: PhantomData };
         <Self as Update<T, PayloadType>>::update(&raw mut this, pointer, payload);
         this
     }
@@ -69,12 +72,15 @@ impl<PointerType: Copy, PayloadType: Copy, const NUM_PAYLOAD_BITS: i32>
 
 impl PointerWithPayload<Node, MaybeReduceResultKind, 3> {
     #[inline]
+    // DCHECK_EQ(get_pointer(), nullptr);
+    // DCHECK_EQ(get_payload(), payload);
     pub unsafe fn with_payload(payload: MaybeReduceResultKind) -> Self {
-        Self { pointer_with_payload: payload as usize, _of: std::marker::PhantomData }
+        Self { pointer_with_payload: payload as usize, _of: PhantomData }
     }
 
     /// An optimized version of get_pointer for when we know the payload value.
     #[inline(always)]
+    // DCHECK_EQ(get_payload(), payload);
     pub unsafe fn get_pointer_with_known_payload(self, payload: MaybeReduceResultKind) -> *mut Node {
         self.pointer_with_payload.wrapping_sub(payload as usize) as *mut Node
     }
@@ -89,11 +95,14 @@ impl PointerWithPayload<Node, MaybeReduceResultKind, 3> {
 
 impl PointerWithPayload<(), ZoneCompactSetTag, 2> {
     #[inline]
+    // DCHECK_EQ(get_pointer(), nullptr);
+    // DCHECK_EQ(get_payload(), payload);
     pub unsafe fn with_payload(payload: ZoneCompactSetTag) -> Self {
-        Self { pointer_with_payload: payload as usize, _of: std::marker::PhantomData }
+        Self { pointer_with_payload: payload as usize, _of: PhantomData }
     }
 
     #[inline(always)]
+    // DCHECK_EQ(get_payload(), payload);
     pub unsafe fn get_pointer_with_known_payload(self, payload: ZoneCompactSetTag) -> *mut rt::c_void {
         self.pointer_with_payload.wrapping_sub(payload as usize) as *mut rt::c_void
     }
@@ -101,6 +110,8 @@ impl PointerWithPayload<(), ZoneCompactSetTag, 2> {
     #[inline(always)]
     pub unsafe fn update(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: ZoneCompactSetTag) {
         (*this).pointer_with_payload = new_pointer as usize | new_payload as usize;
+        // DCHECK_EQ(get_payload(), new_payload);
+        // DCHECK_EQ(get_pointer(), new_pointer);
     }
 }
 
@@ -113,6 +124,8 @@ impl PointerWithPayload<AstRawString, NameType, 2> {
     #[inline(always)]
     pub unsafe fn update(this: *mut Self, new_pointer: *const AstRawString, new_payload: NameType) {
         (*this).pointer_with_payload = new_pointer as usize | new_payload as usize;
+        // DCHECK_EQ(get_payload(), new_payload);
+        // DCHECK_EQ(get_pointer(), new_pointer);
     }
 
     #[inline(always)]
@@ -125,6 +138,7 @@ impl PointerWithPayload<AstRawString, NameType, 2> {
 
 impl PointerWithPayload<(), HAMTNodeType, 1> {
     #[inline(always)]
+    // DCHECK_EQ(get_payload(), payload);
     pub unsafe fn get_pointer_with_known_payload(self, payload: HAMTNodeType) -> *mut rt::c_void {
         self.pointer_with_payload.wrapping_sub(payload as usize) as *mut rt::c_void
     }
@@ -132,6 +146,8 @@ impl PointerWithPayload<(), HAMTNodeType, 1> {
     #[inline(always)]
     pub unsafe fn update(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: HAMTNodeType) {
         (*this).pointer_with_payload = new_pointer as usize | new_payload as usize;
+        // DCHECK_EQ(get_payload(), new_payload);
+        // DCHECK_EQ(get_pointer(), new_pointer);
     }
 }
 
@@ -146,6 +162,8 @@ impl<PointerType: Copy> PointerWithPayload<PointerType, bool, 1> {
     #[inline(always)]
     pub unsafe fn update(this: *mut Self, new_pointer: *mut PointerType, new_payload: bool) {
         (*this).pointer_with_payload = new_pointer as usize | new_payload as usize;
+        // DCHECK_EQ(get_payload(), new_payload);
+        // DCHECK_EQ(get_pointer(), new_pointer);
     }
 
     #[inline(always)]
@@ -156,6 +174,8 @@ impl RegisterState {
     #[inline(always)]
     pub unsafe fn update(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: RegisterStateFlags) {
         (*this).pointer_with_payload = new_pointer as usize | new_payload.to_usize();
+        // DCHECK_EQ(get_payload(), new_payload);
+        // DCHECK_EQ(get_pointer(), new_pointer);
     }
 
     #[inline(always)]
@@ -169,13 +189,17 @@ impl RegisterState {
 impl PointerWithPayload<ClassScopeRareData, bool, 1> {
     #[inline(always)]
     pub unsafe fn set_pointer(this: *mut Self, newptr: *mut ClassScopeRareData) {
+        // DCHECK_EQ(reinterpret_cast<uintptr_t>(newptr) & kPayloadMask, 0);
         (*this).pointer_with_payload = newptr as usize | ((*this).pointer_with_payload & PAYLOAD_MASK_1);
+        // DCHECK_EQ(get_pointer(), newptr);
     }
 
     #[inline(always)]
     pub unsafe fn set_payload(this: *mut Self, new_payload: bool) {
         let new_payload_ptr = new_payload as usize;
+        // DCHECK_EQ(new_payload_ptr & kPayloadMask, new_payload_ptr);
         (*this).pointer_with_payload = ((*this).pointer_with_payload & Self::POINTER_MASK) | new_payload_ptr;
+        // DCHECK_EQ(get_payload(), new_payload);
     }
 
     pub const POINTER_MASK: usize = !PAYLOAD_MASK_1;
@@ -220,7 +244,7 @@ pub trait Update<T, PayloadType>: Sized {
     unsafe fn update(this: *mut Self, new_pointer: T, new_payload: PayloadType);
 }
 
-rt::forward!(PointerWithPayload<AstRawString, NameType, 2> as Update<*const AstRawString, NameType>: update(this: *mut Self, new_pointer: *const AstRawString, new_payload: NameType) = PointerWithPayload::<AstRawString, NameType, 2>::update);
+rt::forward!(PointerWithPayload<AstRawString, NameType, 2> as Update<*const AstRawString, NameType>: update(this: *mut Self, new_pointer: *const AstRawString, new_payload: NameType) = Self::update);
 
 impl<PointerType: Copy> Update<*mut PointerType, bool> for PointerWithPayload<PointerType, bool, 1> {
     #[inline(always)]

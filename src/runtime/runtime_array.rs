@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-array.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_maybe::Maybe;
 use crate::lib::math::isfinite_f64;
@@ -35,7 +36,6 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, PropertyKey};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::{EnsureElementsMode, Object, is_special_receiver_map};
 use crate::src::objects::oddball_predicates::is_undefined_object;
@@ -44,12 +44,16 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 pub unsafe fn runtime_transition_elements_kind(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_transition_elements_kind_impl(args, isolate).base.ptr()
 }
@@ -57,8 +61,9 @@ pub unsafe fn runtime_transition_elements_kind(
 #[inline(always)]
 pub unsafe fn runtime_transition_elements_kind_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
-    let to_map = DirectHandle::<Map>::from_handle(args.at::<Map>(1));
+    // DCHECK_EQ(2, args.length());
+    let object = DirectHandle::from_handle(args.at::<JSObject>(0));
+    let to_map = DirectHandle::from_handle(args.at::<Map>(1));
     let to_kind = Map::elements_kind(to_map.arrow().arrow().arrow());
     ElementsAccessor::transition_elements_kind(ElementsAccessor::for_kind(to_kind), isolate, object, to_map);
     TaggedObject::from_tagged_impl(object.deref().base.base)
@@ -69,6 +74,8 @@ pub unsafe fn runtime_transition_elements_kind_with_kind(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_transition_elements_kind_with_kind_impl(args, isolate).base.ptr()
 }
@@ -79,13 +86,16 @@ pub unsafe fn runtime_transition_elements_kind_with_kind_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    // DCHECK_EQ(2, args.length());
+    let object = DirectHandle::from_handle(args.at::<JSObject>(0));
     let to_kind = ElementsKind::from_raw(args.smi_value_at(1) as u8);
     JSObject::transition_elements_kind(isolate, object, to_kind);
     TaggedObject::from_tagged_impl(object.deref().base.base)
 }
 
 pub unsafe fn runtime_new_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_array_impl(args, isolate).base.ptr()
 }
@@ -93,19 +103,17 @@ pub unsafe fn runtime_new_array(args_length: i32, args_object: *mut usize, isola
 #[inline(always)]
 pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_LE(3, args.length());
     let argc = args.length().wrapping_sub(3);
     // argv points to the arguments constructed by the JavaScript call.
     let mut argv = JavaScriptArguments::new(argc, args.address_of_arg_at(0));
-    let constructor = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(argc));
-    let new_target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(argc.wrapping_add(1)));
-    let type_info = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(argc.wrapping_add(2)));
+    let constructor = DirectHandle::from_handle(args.at::<JSFunction>(argc));
+    let new_target = DirectHandle::from_handle(args.at::<JSReceiver>(argc.wrapping_add(1)));
+    let type_info = DirectHandle::from_handle(args.at::<HeapObject>(argc.wrapping_add(2)));
     let site: MaybeDirectHandle<AllocationSite> = if is_allocation_site_heap_object(type_info.deref_heap_object()) {
-        MaybeDirectHandle::<AllocationSite>::from_direct_handle(cast::<
-            DirectHandle<HeapObject>,
-            DirectHandle<AllocationSite>,
-            AllocationSite,
-            HeapObject,
-        >(type_info))
+        MaybeDirectHandle::from_direct_handle(cast::<AllocationSite, HeapObject, _, DirectHandle<AllocationSite>>(
+            type_info,
+        ))
     } else {
         MaybeDirectHandle::<AllocationSite>::new()
     };
@@ -116,6 +124,7 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
     // - the constructor itself.
     // If called through Reflect.construct, it's guaranteed to be a constructor by
     // REFLECT_CONSTRUCT_PREPARE.
+    // DCHECK(IsConstructor(*new_target));
     let mut holey = false;
     let mut can_use_type_feedback = !site.is_null();
     let mut can_inline_array_constructor = true;
@@ -124,7 +133,7 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
     // check various bounds.
     if argv.length() == 1 {
         // Keep in sync with: `array_construct_initialize_elements`.
-        let arg0 = DirectHandle::<Object>::from_handle(argv.at::<Object>(0));
+        let arg0 = DirectHandle::from_handle(argv.at::<Object>(0));
         if is_number(arg0.deref_object()) {
             let mut length: u32 = 0;
             if !Object::to_array_length(arg0.deref_object(), &raw mut length) {
@@ -150,9 +159,9 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
     }
     let mut initial_map = DirectHandle::<Map>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut initial_map,
-        JSFunction::get_derived_map(isolate, constructor, new_target),
-        isolate
+        JSFunction::get_derived_map(isolate, constructor, new_target)
     );
     let initial_kind: ElementsKind = if can_use_type_feedback {
         AllocationSite::get_elements_kind(site.to_handle_checked().arrow().arrow().arrow())
@@ -179,22 +188,21 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
     // We should allocate with an initial map that reflects the allocation site
     // advice. Therefore we use AllocateJSObjectFromMap instead of passing
     // the constructor.
-    initial_map = DirectHandle::<Map>::from_handle(Map::as_elements_kind(isolate, initial_map, to_kind));
+    initial_map = DirectHandle::from_handle(Map::as_elements_kind(isolate, initial_map, to_kind));
     // If we don't care to track arrays of to_kind ElementsKind, then
     // don't pass the allocation site for them.
     let mut allocation_site = MaybeDirectHandle::<AllocationSite>::new();
     if AllocationSite::should_track(to_kind) {
         allocation_site = site;
     }
-    let array = DirectHandle::<JSArray>::from_handle(cast::<Handle<JSObject>, Handle<JSArray>, JSArray, JSObject>(
-        Factory::new_js_object_from_map(
+    let array =
+        DirectHandle::from_handle(cast::<JSArray, JSObject, _, Handle<JSArray>>(Factory::new_js_object_from_map(
             factory,
             initial_map,
             AllocationType::Young,
             allocation_site,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
-        ),
-    ));
+        )));
     Factory::new_js_array_storage_js_array(
         factory,
         array,
@@ -204,6 +212,7 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
     );
     let old_kind = JSObject::get_elements_kind(array.arrow().arrow().arrow() as *const JSObject);
     if array_construct_initialize_elements(isolate, array, &raw mut argv).is_empty() {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     let mut site_handle = DirectHandle::<AllocationSite>::new();
@@ -223,6 +232,8 @@ pub unsafe fn runtime_new_array_impl(args: RuntimeArguments, isolate: *mut Isola
 }
 
 pub unsafe fn runtime_normalize_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_normalize_elements_impl(args, isolate).base.ptr()
 }
@@ -230,7 +241,8 @@ pub unsafe fn runtime_normalize_elements(args_length: i32, args_object: *mut usi
 #[inline(always)]
 pub unsafe fn runtime_normalize_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    // DCHECK_EQ(1, args.length());
+    let array = DirectHandle::from_handle(args.at::<JSObject>(0));
     check!(
         !JSObject::has_typed_array_or_rab_gsab_typed_array_elements(array.arrow().arrow().arrow()),
         c"!array->HasTypedArrayOrRabGsabTypedArrayElements()"
@@ -245,6 +257,8 @@ pub unsafe fn runtime_normalize_elements_impl(args: RuntimeArguments, isolate: *
 pub unsafe fn runtime_grow_array_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // GrowArrayElements grows fast kind elements and returns a sentinel Smi if the
     // object was normalized or if the key is negative.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_grow_array_elements_impl(args, isolate).base.ptr()
 }
@@ -252,7 +266,8 @@ pub unsafe fn runtime_grow_array_elements(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_grow_array_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    // DCHECK_EQ(2, args.length());
+    let object = DirectHandle::from_handle(args.at::<JSObject>(0));
     let kind = JSObject::get_elements_kind(object.arrow().arrow().arrow());
     check!(is_fast_elements_kind(kind), c"IsFastElementsKind(kind)");
     let value = args.smi_value_at(1);
@@ -265,17 +280,16 @@ pub unsafe fn runtime_grow_array_elements_impl(args: RuntimeArguments, isolate: 
     ));
     if index >= capacity {
         let mut has_grown = false;
-        if !Maybe::<bool>::to(
-            &ElementsAccessor::grow_capacity(
+        assign_return_failure_on_exception_4!(
+            isolate,
+            &raw mut has_grown,
+            ElementsAccessor::grow_capacity(
                 JSObject::get_elements_accessor(object.arrow().arrow().arrow()),
                 isolate,
                 object,
-                index,
-            ),
-            &raw mut has_grown,
-        ) {
-            return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-        }
+                index
+            )
+        );
         if !has_grown {
             return TaggedObject::from_tagged_impl(Smi::zero().base);
         }
@@ -286,6 +300,8 @@ pub unsafe fn runtime_grow_array_elements_impl(args: RuntimeArguments, isolate: 
 /// ES6 22.1.2.2 Array.isArray
 pub unsafe fn runtime_array_is_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES6 22.1.2.2 Array.isArray
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_is_array_impl(args, isolate).base.ptr()
 }
@@ -293,24 +309,28 @@ pub unsafe fn runtime_array_is_array(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_array_is_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    // DCHECK_EQ(1, args.length());
+    let object = DirectHandle::from_handle(args.at::<Object>(0));
     let result = Object::is_array(object);
     maybe_return!(
         result,
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate).boolean_value(Maybe::<bool>::from_just(&raw const result)).base.base.base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(Maybe::from_just(&raw const result)).base.base.base,
     )
 }
 
 pub unsafe fn runtime_is_array(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_array_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_array_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    // DCHECK_EQ(1, args.length());
     let obj = args.index(0);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(is_js_array(obj)).base.base.base)
 }
@@ -320,6 +340,8 @@ pub unsafe fn runtime_array_species_constructor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_species_constructor_impl(args, isolate).base.ptr()
 }
@@ -327,13 +349,16 @@ pub unsafe fn runtime_array_species_constructor(
 #[inline(always)]
 pub unsafe fn runtime_array_species_constructor_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let original_array = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
-    return_result_or_failure!(Object::array_species_constructor(isolate, original_array), isolate);
+    // DCHECK_EQ(1, args.length());
+    let original_array = DirectHandle::from_handle(args.at::<JSAny>(0));
+    return_result_or_failure!(isolate, Object::array_species_constructor(isolate, original_array));
 }
 
 /// ES7 22.1.3.11 Array.prototype.includes
 pub unsafe fn runtime_array_includes_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES7 22.1.3.11 Array.prototype.includes
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_includes_slow_impl(args, isolate).base.ptr()
 }
@@ -341,18 +366,19 @@ pub unsafe fn runtime_array_includes_slow(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
-    let search_element = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(3, args.length());
+    let search_element = DirectHandle::from_handle(args.at::<Object>(1));
     let from_index = args.at::<Object>(2);
     // Let O be ? ToObject(this value).
     let mut object = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut object,
         Object::to_object_object_handle(
             isolate,
             Handle::<Object>::with_object_object(args.index(0), isolate),
-            std::ptr::null::<i8>()
-        ),
-        isolate
+            ptr::null()
+        )
     );
     // Let len be ? ToLength(? Get(O, "length")).
     let len: isize = if Map::instance_type(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
@@ -360,25 +386,27 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
     {
         let mut len32: u32 = 0;
         Object::to_array_length(
-            JSArray::length(cast::<Tagged<JSReceiver>, Tagged<JSArray>, JSArray, JSReceiver>(object.deref()).arrow())
-                .base,
+            JSArray::length(cast::<JSArray, JSReceiver, _, Tagged<JSArray>>(object.deref()).arrow()).base,
             &raw mut len32,
         );
+        // DCHECK(success);
         len32 as isize
     } else {
         let mut len_ = DirectHandle::<Object>::new();
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut len_,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            ),
-            isolate
+                DirectHandle::from_direct_handle_js_receiver(object),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<Factory>))
+            )
         );
-        assign_return_failure_on_exception_2!(&raw mut len_, Object::to_length(isolate, len_), isolate);
+        assign_return_failure_on_exception_2!(isolate, &raw mut len_, Object::to_length(isolate, len_));
+        // DCHECK_EQ(len, Object::number_value(*len));
         rt::f64_to_isize(Object::number_value_object(len_.deref_object()))
     };
     if len == 0 {
@@ -390,9 +418,9 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
     if !is_undefined_object(from_index.deref_object()) {
         let mut start_from = 0.0f64;
         assign_return_failure_on_exception_4!(
+            isolate,
             &raw mut start_from,
-            Object::integer_value_handle(isolate, from_index),
-            isolate
+            Object::integer_value_handle(isolate, from_index)
         );
         if start_from >= len as f64 {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
@@ -404,17 +432,15 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
                 index = rt::f64_to_isize(start_from);
             }
         }
+        rt::dcheck!(index >= 0);
     }
     // If the receiver is not a special receiver type, and the length is a valid
     // element index, perform fast operation tailored to specific ElementsKinds.
     if !is_special_receiver_map(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject))
         && len <= JSObject::MAX_ELEMENT_COUNT as isize
-        && JSObject::prototype_has_no_elements(
-            isolate,
-            cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object.deref()),
-        )
+        && JSObject::prototype_has_no_elements(isolate, cast::<JSObject, JSReceiver, _, _>(object.deref()))
     {
-        let obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(object);
+        let obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(object);
         let elements = JSObject::get_elements_accessor(obj.arrow().arrow().arrow());
         let result =
             ElementsAccessor::includes_value(elements, isolate, obj, search_element, index as usize, len as usize);
@@ -423,9 +449,9 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
         );
         return TaggedObject::from_tagged_impl(
-            FactoryBase::<Factory>::to_boolean(
+            FactoryBase::to_boolean(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                Maybe::<bool>::from_just(&raw const result),
+                Maybe::from_just(&raw const result),
             )
             .deref()
             .base
@@ -448,7 +474,7 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
                         LookupIteratorConfiguration::DEFAULT
                     )
                 );
-                assign_return_failure_on_exception_2!(&raw mut element_k, Object::get_property(it, false), isolate);
+                assign_return_failure_on_exception_2!(isolate, &raw mut element_k, Object::get_property(it, false));
             }
             // If same_value_zero(searchElement, elementK) is true, return true.
             if Object::same_value_zero(search_element.deref_object(), element_k.deref_object()) {
@@ -463,6 +489,8 @@ pub unsafe fn runtime_array_includes_slow_impl(args: RuntimeArguments, isolate: 
 }
 
 pub unsafe fn runtime_array_index_of(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_index_of_impl(args, isolate).base.ptr()
 }
@@ -470,38 +498,41 @@ pub unsafe fn runtime_array_index_of(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _hs = rt::scoped(HandleScope::new(isolate));
-    let search_element = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(3, args.length());
+    let search_element = DirectHandle::from_handle(args.at::<Object>(1));
     let from_index = args.at::<Object>(2);
     // Let O be ? ToObject(this value).
     let mut object = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut object,
-        Object::to_object_object_handle(isolate, args.at::<Object>(0), c"Array.prototype.indexOf".as_ptr()),
-        isolate
+        Object::to_object_object_handle(isolate, args.at::<Object>(0), c"Array.prototype.indexOf".as_ptr())
     );
     // Let len be ? ToLength(? Get(O, "length")).
     let len: isize = if is_js_array_heap_object(object.deref().base) {
         let mut len32: u32 = 0;
         Object::to_array_length(
-            JSArray::length(cast::<Tagged<JSReceiver>, Tagged<JSArray>, JSArray, JSReceiver>(object.deref()).arrow())
-                .base,
+            JSArray::length(cast::<JSArray, JSReceiver, _, Tagged<JSArray>>(object.deref()).arrow()).base,
             &raw mut len32,
         );
+        // DCHECK(success);
         len32 as isize
     } else {
         let mut len_ = DirectHandle::<Object>::new();
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut len_,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            ),
-            isolate
+                DirectHandle::from_direct_handle_js_receiver(object),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<Factory>))
+            )
         );
-        assign_return_failure_on_exception_2!(&raw mut len_, Object::to_length(isolate, len_), isolate);
+        assign_return_failure_on_exception_2!(isolate, &raw mut len_, Object::to_length(isolate, len_));
+        // DCHECK_EQ(len, Object::number_value(*len));
         rt::f64_to_isize(Object::number_value_object(len_.deref_object()))
     };
     if len == 0 {
@@ -510,7 +541,7 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
     // Let n be ? ToInteger(fromIndex). (If fromIndex is undefined, this step
     // produces the value 0.)
     let mut fp = 0.0f64;
-    assign_return_failure_on_exception_4!(&raw mut fp, Object::integer_value_handle(isolate, from_index), isolate);
+    assign_return_failure_on_exception_4!(isolate, &raw mut fp, Object::integer_value_handle(isolate, from_index));
     if fp > len as f64 {
         return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
     }
@@ -528,12 +559,9 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
     // uint32_t, perform fast operation tailored to specific ElementsKinds.
     if !is_special_receiver_map(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject))
         && len <= MAX_UINT32 as isize
-        && JSObject::prototype_has_no_elements(
-            isolate,
-            cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object.deref()),
-        )
+        && JSObject::prototype_has_no_elements(isolate, cast::<JSObject, JSReceiver, _, _>(object.deref()))
     {
-        let obj = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(object);
+        let obj = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(object);
         let elements = JSObject::get_elements_accessor(obj.arrow().arrow().arrow());
         let result = ElementsAccessor::index_of_value(
             elements,
@@ -547,18 +575,18 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
             result,
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
         );
-        return FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
+        return FactoryBase::<Factory>::new_number_from_int64::<{ AllocationType::Young as u8 }, Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            Maybe::<isize>::from_just(&raw const result),
+            Maybe::from_just(&raw const result),
         )
         .deref_2()
         .base;
     }
-    if V8_FLAGS.fast_api_indexof.to_bool()
+    if V8_FLAGS.fast_api_indexof.to_value()
         && Map::has_indexed_interceptor(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
         && len <= MAX_UINT32 as isize
     {
-        let interceptor = DirectHandle::<InterceptorInfo>::with_object(
+        let interceptor = DirectHandle::with_object(
             Map::get_indexed_interceptor(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
             isolate,
         );
@@ -568,7 +596,7 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
             rt::object!(
                 arguments = PropertyCallbackArguments::construct(
                     isolate,
-                    cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object.deref())
+                    cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(object.deref())
                 )
             );
             let mut actual_length = len as u32;
@@ -584,7 +612,7 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
             // An exception was thrown in the interceptor. Propagate.
             return_failure_if_exception_detector!(isolate);
             if result != MAX_UINT32 {
-                return FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
+                return FactoryBase::<Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     result,
                 )
@@ -598,10 +626,7 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
                 // The interceptor covers the whole range.
                 return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
             }
-            if JSObject::prototype_has_no_elements(
-                isolate,
-                cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object.deref()),
-            ) {
+            if JSObject::prototype_has_no_elements(isolate, cast::<JSObject, JSReceiver, _, _>(object.deref())) {
                 return TaggedObject::from_tagged_impl(Smi::from_int(-1).base);
             }
             // Keep on searching.
@@ -629,12 +654,12 @@ pub unsafe fn runtime_array_index_of_impl(args: RuntimeArguments, isolate: *mut 
                     present,
                     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
                 );
-                if !Maybe::<bool>::from_just(&raw const present) {
+                if !Maybe::from_just(&raw const present) {
                     break 'next;
                 }
-                assign_return_failure_on_exception_2!(&raw mut element_k, Object::get_property(it, false), isolate);
+                assign_return_failure_on_exception_2!(isolate, &raw mut element_k, Object::get_property(it, false));
                 if Object::strict_equals(search_element.deref_object(), element_k.deref_object()) {
-                    return FactoryBase::<Factory>::new_number_from_int64::<Isolate, { AllocationType::Young as u8 }>(
+                    return FactoryBase::<Factory>::new_number_from_int64::<{ AllocationType::Young as u8 }, Isolate>(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         index,
                     )

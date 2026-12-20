@@ -5,19 +5,20 @@
 //
 // From src/heap/cppgc-js/unified-heap-marking-state-inl.h, src/heap/cppgc-js/unified-heap-marking-state.cc, src/heap/cppgc-js/unified-heap-marking-state.h
 
+use std::ptr;
 use crate::include::v8_traced_handle::TracedReferenceBase;
 use crate::lib::optional::optional;
 use crate::src::handles::traced_handles::{MarkMode, TracedHandles};
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::marking::{MarkingHelper, WorklistTarget};
+use crate::src::heap::marking::MarkingHelper;
 use crate::src::heap::marking_state::MarkingState;
 use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::TaggedHeapObject;
 
 /// `UnifiedHeapMarkingState` is used to handle `TracedReferenceBase` and
 /// friends. It is used when `CppHeap` is attached but also detached. In detached
@@ -70,14 +71,14 @@ impl UnifiedHeapMarkingState {
             // objects are just passed around as Smis.
             return;
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object);
+        let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
         let worklist_target = MarkingHelper::should_mark_object((*this).heap, heap_object);
         if worklist_target.to_bool() {
             MarkingHelper::try_mark_and_push(
                 (*this).heap,
                 (*this).local_marking_worklist,
                 (*this).marking_state,
-                *optional::<WorklistTarget>::value(&raw const worklist_target),
+                *optional::value(&raw const worklist_target),
                 heap_object,
             );
         }
@@ -90,18 +91,17 @@ impl UnifiedHeapMarkingState {
         collection_type: CollectionType,
     ) {
         (*this).heap = heap;
-        (*this).marking_state = if !(*this).heap.is_null() {
-            Heap::marking_state((*this).heap)
-        } else {
-            std::ptr::null_mut::<MarkingState>()
-        };
+        (*this).marking_state =
+            if !(*this).heap.is_null() { Heap::marking_state((*this).heap) } else { ptr::null_mut() };
         (*this).local_marking_worklist = local_marking_worklist;
         (*this).mark_mode =
             if matches!(collection_type, CollectionType::Minor) { MarkMode::OnlyYoung } else { MarkMode::All };
+        rt::dcheck!((*this).heap.is_null() || !(*this).marking_state.is_null());
     }
 
     pub unsafe fn update(this: *mut Self, local_marking_worklist: *mut MarkingWorklistsLocal) {
         (*this).local_marking_worklist = local_marking_worklist;
+        rt::dcheck!(!(*this).heap.is_null());
     }
 }
 

@@ -7,7 +7,7 @@
 
 use crate::lib::span::span;
 use crate::src::base::hashing::Hasher;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::vector::{Vector, one_byte_vector};
 
 #[repr(C)]
@@ -78,8 +78,8 @@ impl Version {
     pub unsafe fn get_string(str_: Vector<i8>) {
         let candidate: *const i8 = if Self::is_candidate() { c" (candidate)".as_ptr() } else { rt::EMPTY.as_ptr() };
         if Self::get_patch() > 0 {
-            sn_print_f(
-                <span<i8>>::from_r(str_),
+            snprintf(
+                <span<i8>>::from_value(str_),
                 c"%d.%d.%d.%d%s%s".as_ptr(),
                 rt::va!(
                     Self::get_major(),
@@ -91,8 +91,8 @@ impl Version {
                 ),
             );
         } else {
-            sn_print_f(
-                <span<i8>>::from_r(str_),
+            snprintf(
+                <span<i8>>::from_value(str_),
                 c"%d.%d.%d%s%s".as_ptr(),
                 rt::va!(Self::get_major(), Self::get_minor(), Self::get_build(), Self::get_embedder(), candidate),
             );
@@ -105,8 +105,8 @@ impl Version {
             // Generate generic SONAME if no specific SONAME is defined.
             let candidate: *const i8 = if Self::is_candidate() { c"-candidate".as_ptr() } else { rt::EMPTY.as_ptr() };
             if Self::get_patch() > 0 {
-                sn_print_f(
-                    <span<i8>>::from_r(str_),
+                snprintf(
+                    <span<i8>>::from_value(str_),
                     c"libv8-%d.%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(
                         Self::get_major(),
@@ -118,15 +118,15 @@ impl Version {
                     ),
                 );
             } else {
-                sn_print_f(
-                    <span<i8>>::from_r(str_),
+                snprintf(
+                    <span<i8>>::from_value(str_),
                     c"libv8-%d.%d.%d%s%s.so".as_ptr(),
                     rt::va!(Self::get_major(), Self::get_minor(), Self::get_build(), Self::get_embedder(), candidate),
                 );
             }
         } else {
             // Use specific SONAME.
-            sn_print_f(<span<i8>>::from_r(str_), c"%s".as_ptr(), rt::va!(*VERSION_SONAME.p()));
+            snprintf(<span<i8>>::from_value(str_), c"%s".as_ptr(), rt::va!(*VERSION_SONAME.p()));
         }
     }
 }

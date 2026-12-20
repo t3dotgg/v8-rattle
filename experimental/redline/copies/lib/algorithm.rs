@@ -1,3 +1,11 @@
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
 // -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
@@ -7,159 +15,40 @@
 //
 //===----------------------------------------------------------------------===//
 //
-//===----------------------------------------------------------------------===//
-//
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
-// See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//===----------------------------------------------------------------------===//
-//
-// From third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/make_heap.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/none_of.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/set_difference.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/set_union.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h
+// From third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove_if.h, third_party/libc++/src/include/__algorithm/set_difference.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/set_union.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h
 
 use crate::experimental::redline::commands::mutate_command::PrintAuditClosure;
-use crate::experimental::redline::commands::selftest_selection::UngeneratedKind;
-use crate::experimental::redline::copies::lib::type_traits::{
-    __invoke_binding, __invoke_builtin_function, __invoke_known_key, __invoke_param_spec, __invoke_statement,
-    __invoke_str, __invoke_target_flag_entry, __invoke_ungenerated_kind, __invoke_variable,
-};
-use crate::experimental::redline::core_::builder::{KnownKey, PrivateName, Variable};
+use crate::experimental::redline::copies::lib::type_traits::__invoke_target_flag_entry;
+use crate::experimental::redline::core_::builder::{PrivateName, Variable};
 use crate::experimental::redline::core_::environment::BuiltinFunction;
-use crate::experimental::redline::core_::selection::ParamSpec;
 use crate::experimental::redline::core_::tunable::Tunable;
-use crate::experimental::redline::corpus::corpus::RarityStateEntry;
 use crate::experimental::redline::engine::fuzzer::TargetFlagEntry;
 use crate::experimental::redline::fast::ast::Statement;
 use crate::experimental::redline::fast::scope::Binding;
 use crate::experimental::redline::minimizer::minimizer::DataflowReducerReduceClosure;
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::algorithm;
 use crate::lib::algorithm::{
     FindGenericClosure, InOutResultU32WrapIter_2, IterOpsClassicAlgPolicy, LessVoid, SetIntersectionResultU32,
-    __copy_back_insert_iterator, __copy_impl, __find_if, __find_if_private_name, __in_out_result,
-    __lower_bound_bisecting, __rewrap_iter, __rewrap_range, __sort_heap_ptr_3, __unwrap_iter, __unwrap_iter_2,
-    __unwrap_iter_impl, __unwrap_range_2, find_if_private_name,
+    __copy_2, __copy_impl, __in_out_result, __lower_bound_bisecting, __make_heap, __make_heap_ref, __partial_sort,
+    __partial_sort_ref_classic_alg_policy_ptr, __rewrap_iter, __rewrap_range, __sort_heap_ptr, __sort_heap_ref_ptr_2,
+    __unwrap_iter, __unwrap_iter_impl, __unwrap_range_2, find_if, find_if_3, find_if_wrap_iter,
 };
-use crate::lib::bit::__bit_log2;
-use crate::lib::functional::{__identity, less};
+use crate::lib::functional::__identity;
 use crate::lib::iterator::{
     __wrap_iter, back_insert_iterator, eq_wrap_iter, eq_wrap_iter_wrap_iter, forward_iterator_tag,
     random_access_iterator_tag,
 };
 use crate::lib::map::{MapConstIteratorUsizeString, ne_tree_const_iterator};
-use crate::lib::memory::{__assume_valid_range, __assume_valid_range_ref, allocator};
+use crate::lib::memory::allocator;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::tree::TreeNodeUsizeString;
-use crate::lib::type_traits::{
-    __invoke_closure_3, __invoke_closure_7, __invoke_identity, __invoke_string_ref, __invoke_u32, __to_unsigned_like,
-};
+use crate::lib::type_traits::{__invoke, __invoke_closure_3, __invoke_with_3_args};
 use crate::lib::utility::{PairUsizeVector, make_pair, pair, swap_mut, swap_mut_3};
 use crate::lib::vector::{swap, vector};
 
-#[inline]
-pub unsafe fn __any_of_str(
-    __first: *const *const i8,
-    __last: *const *const i8,
-    __pred: impl Fn(*const i8) -> bool + Copy,
-    __proj: __identity,
-) -> bool {
-    __find_if_str(__first, __last, __pred, __proj) != __last
-}
-
-#[inline]
-pub unsafe fn __any_of_ungenerated_kind(
-    __first: *const UngeneratedKind,
-    __last: *const UngeneratedKind,
-    __pred: impl Fn(UngeneratedKind) -> bool + Copy,
-    __proj: *mut __identity,
-) -> bool {
-    __find_if_ungenerated_kind(__first, __last, __pred, __proj) != __last
-}
-
-#[inline]
-pub unsafe fn __any_of_param_spec(
-    __first: __wrap_iter<*const ParamSpec>,
-    __last: __wrap_iter<*const ParamSpec>,
-    __pred: impl Fn(*const ParamSpec) -> bool + Copy,
-    __proj: __identity,
-) -> bool {
-    !eq_wrap_iter_wrap_iter::<ParamSpec>(__find_if_param_spec(__first, __last, __pred, __proj), __last)
-}
-
-#[inline]
-pub unsafe fn __any_of_known_key(
-    __first: __wrap_iter<*mut KnownKey>,
-    __last: __wrap_iter<*mut KnownKey>,
-    __pred: impl Fn(*const KnownKey) -> bool + Copy,
-    __proj: __identity,
-) -> bool {
-    !eq_wrap_iter::<KnownKey>(__find_if_known_key(__first, __last, __pred, __proj), __last)
-}
-
-#[inline]
-pub unsafe fn __any_of_private_name(
-    __first: __wrap_iter<*mut PrivateName>,
-    __last: __wrap_iter<*mut PrivateName>,
-    __pred: impl Fn(*const PrivateName) -> bool + Copy,
-    __proj: __identity,
-) -> bool {
-    !eq_wrap_iter::<PrivateName>(__find_if_private_name(__first, __last, __pred, __proj), __last)
-}
-
-#[inline]
-pub unsafe fn __any_of_string(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __pred: impl Fn(*const string) -> bool + Copy,
-    __proj: *mut __identity,
-) -> bool {
-    !eq_wrap_iter::<string>(__find_if(__first, __last, __pred, __proj), __last)
-}
-
-#[inline]
-pub unsafe fn any_of_str(
-    __first: *const *const i8,
-    __last: *const *const i8,
-    __pred: impl Fn(*const i8) -> bool + Copy,
-) -> bool {
-    let proj = rt::room!(__identity);
-    __any_of_str(__first, __last, __pred, proj)
-}
-
-#[inline]
-pub unsafe fn any_of_ungenerated_kind(
-    __first: *const UngeneratedKind,
-    __last: *const UngeneratedKind,
-    __pred: impl Fn(UngeneratedKind) -> bool + Copy,
-) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_ungenerated_kind(__first, __last, __pred, &raw mut proj)
-}
-
-#[inline]
-pub unsafe fn any_of_private_name(
-    __first: __wrap_iter<*mut PrivateName>,
-    __last: __wrap_iter<*mut PrivateName>,
-    __pred: impl Fn(*const PrivateName) -> bool + Copy,
-) -> bool {
-    let proj = rt::room!(__identity);
-    __any_of_private_name(__first, __last, __pred, proj)
-}
-
-#[inline]
-pub unsafe fn any_of_string(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __pred: impl Fn(*const string) -> bool + Copy,
-) -> bool {
-    let mut proj = rt::room!(__identity);
-    __any_of_string(__first, __last, __pred, &raw mut proj)
-}
-
 impl __copy_impl {
     #[inline]
-    pub unsafe fn call_string_ptr_string_view(
+    pub unsafe fn call_string_view(
         self,
         mut __first: *const string_view,
         __last: *const string_view,
@@ -189,23 +78,12 @@ pub unsafe fn __copy_move_unwrap_iters(
     __last: __wrap_iter<*const string_view>,
     __out_first: *mut string,
 ) -> __in_out_result<__wrap_iter<*const string_view>, *mut string> {
-    let range = __unwrap_range_2::<
-        __wrap_iter<*const string_view>,
-        *const string_view,
-        __unwrap_iter_impl<__wrap_iter<*const string_view>>,
-    >(__first, __last);
-    let result = rt::zeroed!(__copy_impl).call_string_ptr_string_view(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut string>(__out_first),
-    );
+    let range =
+        __unwrap_range_2::<_, *const string_view, __unwrap_iter_impl<__wrap_iter<*const string_view>>>(__first, __last);
+    let result = rt::zeroed!(__copy_impl).call_string_view(range.first, range.second, __unwrap_iter(__out_first));
     __in_out_result::<__wrap_iter<*const string_view>, *mut string> {
-        __in: __rewrap_range::<
-            __wrap_iter<*const string_view>,
-            *const string_view,
-            __unwrap_iter_impl<__wrap_iter<*const string_view>>,
-        >(__first, result.__in),
-        __out: __rewrap_iter::<*mut string, *mut string, __unwrap_iter_impl<*mut string>>(__out_first, result.__out),
+        __in: __rewrap_range::<_, _, __unwrap_iter_impl<__wrap_iter<*const string_view>>>(__first, result.__in),
+        __out: __rewrap_iter::<*mut string, _, __unwrap_iter_impl<*mut string>>(__out_first, result.__out),
     }
 }
 
@@ -230,8 +108,8 @@ pub unsafe fn __count_str(
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
-        if *__invoke_identity::<*const i8>(__proj, __first.deref()) == *__value {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
+        if *__invoke::<*const i8, _, _, _>(__proj, __first.deref()) == *__value {
             r = r.wrapping_add(1);
         }
         __wrap_iter::<*const i8>::inc(&raw mut __first);
@@ -247,8 +125,8 @@ pub unsafe fn __count_string(
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !eq_wrap_iter::<string>(__first, __last) {
-        if eq_str(__invoke_identity::<*mut string>(__proj, __first.deref()), __value as *const i8) {
+    while !eq_wrap_iter(__first, __last) {
+        if eq_str(__invoke::<*mut string, _, _, *mut string>(__proj, __first.deref()), __value as *const i8) {
             r = r.wrapping_add(1);
         }
         __wrap_iter::<*mut string>::inc(&raw mut __first);
@@ -264,23 +142,13 @@ pub unsafe fn __count_if(
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
-    while !eq_wrap_iter_wrap_iter::<u32>(__first, __last) {
-        if __invoke_closure_3(__pred, *__invoke_identity::<*const u32>(__proj, __first.deref())) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
+        if __invoke_closure_3(__pred, *__invoke::<*const u32, _, _, _>(__proj, __first.deref())) {
             counter = counter.wrapping_add(1);
         }
         __wrap_iter::<*const u32>::inc(&raw mut __first);
     }
     counter
-}
-
-#[inline]
-pub unsafe fn count_if(
-    __first: __wrap_iter<*const u32>,
-    __last: __wrap_iter<*const u32>,
-    __pred: impl Fn(u32) -> bool + Copy,
-) -> isize {
-    let proj = rt::room!(__identity);
-    __count_if(__first, __last, __pred, proj)
 }
 
 impl FindGenericClosure<*const string, [i8; 21]> {
@@ -291,268 +159,18 @@ impl FindGenericClosure<*const string, [i8; 21]> {
 impl FindGenericClosure<*const string_view, string> {
     #[inline]
     pub unsafe fn call(this: *const Self, __val: string_view) -> bool {
-        eq(__val, string::to_string_view((*this).__value))
+        eq(__val, string::to_basic_string_view((*this).__value))
     }
-}
-
-#[inline]
-pub unsafe fn __find_if_str(
-    mut __first: *const *const i8,
-    mut __last: *const *const i8,
-    __pred: impl Fn(*const i8) -> bool + Copy,
-    __proj: __identity,
-) -> *const *const i8 {
-    __assume_valid_range_ref::<*const *const i8>(&raw mut __first, &raw mut __last);
-    while __first != __last {
-        if __invoke_str(__pred, *__invoke_identity::<*const *const i8>(__proj, __first)) {
-            break;
-        }
-        __first = __first.add(1);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_ungenerated_kind(
-    mut __first: *const UngeneratedKind,
-    mut __last: *const UngeneratedKind,
-    __pred: impl Fn(UngeneratedKind) -> bool + Copy,
-    __proj: *mut __identity,
-) -> *const UngeneratedKind {
-    __assume_valid_range_ref::<*const UngeneratedKind>(&raw mut __first, &raw mut __last);
-    while __first != __last {
-        if __invoke_ungenerated_kind(__pred, *__invoke_identity::<*const UngeneratedKind>(*__proj, __first)) {
-            break;
-        }
-        __first = __first.add(1);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_param_spec(
-    mut __first: __wrap_iter<*const ParamSpec>,
-    mut __last: __wrap_iter<*const ParamSpec>,
-    __pred: impl Fn(*const ParamSpec) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*const ParamSpec> {
-    __assume_valid_range::<*const ParamSpec>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter_wrap_iter::<ParamSpec>(__first, __last) {
-        if __invoke_param_spec(__pred, __invoke_identity::<*const ParamSpec>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*const ParamSpec>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_builtin_function(
-    mut __first: __wrap_iter<*mut BuiltinFunction>,
-    mut __last: __wrap_iter<*mut BuiltinFunction>,
-    __pred: impl Fn(*const BuiltinFunction) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut BuiltinFunction> {
-    __assume_valid_range::<*mut BuiltinFunction>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<BuiltinFunction>(__first, __last) {
-        if __invoke_builtin_function(__pred, __invoke_identity::<*mut BuiltinFunction>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut BuiltinFunction>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_known_key(
-    mut __first: __wrap_iter<*mut KnownKey>,
-    mut __last: __wrap_iter<*mut KnownKey>,
-    __pred: impl Fn(*const KnownKey) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut KnownKey> {
-    __assume_valid_range::<*mut KnownKey>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<KnownKey>(__first, __last) {
-        if __invoke_known_key(__pred, __invoke_identity::<*mut KnownKey>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut KnownKey>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_variable(
-    mut __first: __wrap_iter<*mut Variable>,
-    mut __last: __wrap_iter<*mut Variable>,
-    __pred: impl Fn(*const Variable) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut Variable> {
-    __assume_valid_range::<*mut Variable>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<Variable>(__first, __last) {
-        if __invoke_variable(__pred, __invoke_identity::<*mut Variable>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut Variable>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_binding(
-    mut __first: __wrap_iter<*mut *mut Binding>,
-    mut __last: __wrap_iter<*mut *mut Binding>,
-    __pred: impl Fn(*mut Binding) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut *mut Binding> {
-    __assume_valid_range::<*mut *mut Binding>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<*mut Binding>(__first, __last) {
-        if __invoke_binding(__pred, *__invoke_identity::<*mut *mut Binding>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut *mut Binding>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_statement(
-    mut __first: __wrap_iter<*mut *mut Statement>,
-    mut __last: __wrap_iter<*mut *mut Statement>,
-    __pred: impl Fn(*mut Statement) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut *mut Statement> {
-    __assume_valid_range::<*mut *mut Statement>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<*mut Statement>(__first, __last) {
-        if __invoke_statement(__pred, *__invoke_identity::<*mut *mut Statement>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut *mut Statement>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_string(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
-    __pred: impl Fn(*const string) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut string> {
-    __assume_valid_range::<*mut string>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<string>(__first, __last) {
-        if __invoke_string_ref(__pred, __invoke_identity::<*mut string>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut string>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_u32(
-    mut __first: __wrap_iter<*mut u32>,
-    mut __last: __wrap_iter<*mut u32>,
-    __pred: impl Fn(u32) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut u32> {
-    __assume_valid_range::<*mut u32>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<u32>(__first, __last) {
-        if __invoke_closure_3(__pred, *__invoke_identity::<*mut u32>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut u32>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn __find_if_usize(
-    mut __first: __wrap_iter<*mut usize>,
-    mut __last: __wrap_iter<*mut usize>,
-    __pred: impl Fn(usize) -> bool + Copy,
-    __proj: __identity,
-) -> __wrap_iter<*mut usize> {
-    __assume_valid_range::<*mut usize>(&raw mut __first, &raw mut __last);
-    while !eq_wrap_iter::<usize>(__first, __last) {
-        if __invoke_closure_7(__pred, *__invoke_identity::<*mut usize>(__proj, __first.deref())) {
-            break;
-        }
-        __wrap_iter::<*mut usize>::inc(&raw mut __first);
-    }
-    __first
-}
-
-#[inline]
-pub unsafe fn find_if_builtin_function(
-    __first: __wrap_iter<*mut BuiltinFunction>,
-    __last: __wrap_iter<*mut BuiltinFunction>,
-    __pred: impl Fn(*const BuiltinFunction) -> bool + Copy,
-) -> __wrap_iter<*mut BuiltinFunction> {
-    __find_if_builtin_function(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_variable(
-    __first: __wrap_iter<*mut Variable>,
-    __last: __wrap_iter<*mut Variable>,
-    __pred: impl Fn(*const Variable) -> bool + Copy,
-) -> __wrap_iter<*mut Variable> {
-    __find_if_variable(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_binding(
-    __first: __wrap_iter<*mut *mut Binding>,
-    __last: __wrap_iter<*mut *mut Binding>,
-    __pred: impl Fn(*mut Binding) -> bool + Copy,
-) -> __wrap_iter<*mut *mut Binding> {
-    __find_if_binding(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_statement(
-    __first: __wrap_iter<*mut *mut Statement>,
-    __last: __wrap_iter<*mut *mut Statement>,
-    __pred: impl Fn(*mut Statement) -> bool + Copy,
-) -> __wrap_iter<*mut *mut Statement> {
-    __find_if_statement(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_string(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __pred: impl Fn(*const string) -> bool + Copy,
-) -> __wrap_iter<*mut string> {
-    __find_if_string(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_u32(
-    __first: __wrap_iter<*mut u32>,
-    __last: __wrap_iter<*mut u32>,
-    __pred: impl Fn(u32) -> bool + Copy,
-) -> __wrap_iter<*mut u32> {
-    __find_if_u32(__first, __last, __pred, rt::zeroed!(__identity))
-}
-
-#[inline]
-pub unsafe fn find_if_usize(
-    __first: __wrap_iter<*mut usize>,
-    __last: __wrap_iter<*mut usize>,
-    __pred: impl Fn(usize) -> bool + Copy,
-) -> __wrap_iter<*mut usize> {
-    __find_if_usize(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
 pub unsafe fn iter_swap_variable(__a: __wrap_iter<*mut Variable>, __b: __wrap_iter<*mut Variable>) {
-    swap_mut_3::<Variable>(__a.deref(), __b.deref());
+    swap_mut_3(__a.deref(), __b.deref());
 }
 
 #[inline]
 pub unsafe fn iter_swap_usize(__a: *mut vector<usize, allocator<usize>>, __b: *mut vector<usize, allocator<usize>>) {
-    swap::<usize>(__a, __b);
+    swap(__a, __b);
 }
 
 impl IterOpsClassicAlgPolicy {
@@ -570,7 +188,7 @@ impl IterOpsClassicAlgPolicy {
         __sentinel: __wrap_iter<*mut u32>,
         p4: random_access_iterator_tag,
     ) -> isize {
-        let mut dist = Self::distance::<__wrap_iter<*mut u32>>(*__iter, __sentinel);
+        let mut dist = Self::distance(*__iter, __sentinel);
         rt::check!(__count == 0 || (dist < 0) == (__count < 0), __libcpp_verbose_abort(c"%s".as_ptr(), c"iterator_operations.h:209: libc++ Hardening assertion __count == 0 || (__dist < 0) == (__count < 0) failed: __sentinel must precede __iter when __count < 0\n".as_ptr()));
         if __count < 0 {
             dist = if dist > __count { dist } else { __count };
@@ -599,27 +217,27 @@ pub unsafe fn __lower_bound_onesided(
     __comp: *mut LessVoid,
 ) -> __wrap_iter<*mut u32> {
     // step = 0, ensuring we can always short-circuit when distance is 1 later on
-    if eq_wrap_iter::<u32>(__first, __last) || !__invoke_u32(*__comp, *__first.deref(), *__value) {
+    if eq_wrap_iter(__first, __last) || !__invoke_with_3_args(*__comp, *__first.deref(), *__value) {
         return __first;
     }
     let mut step: isize = 1;
-    while !eq_wrap_iter::<u32>(__first, __last) {
+    while !eq_wrap_iter(__first, __last) {
         let mut it = __first;
-        let dist = step.wrapping_sub(IterOpsClassicAlgPolicy::__advance_to_isize::<
-            __wrap_iter<*mut u32>,
-            __wrap_iter<*mut u32>,
-            random_access_iterator_tag,
-        >(&raw mut it, step, __last));
+        let dist = step.wrapping_sub(IterOpsClassicAlgPolicy::__advance_to_isize::<_, _, random_access_iterator_tag>(
+            &raw mut it,
+            step,
+            __last,
+        ));
         // once we reach the last range where needle can be we must start
         // looking inwards, bisecting that range
-        if eq_wrap_iter::<u32>(it, __last) || !__invoke_u32(*__comp, *it.deref(), *__value) {
+        if eq_wrap_iter(it, __last) || !__invoke_with_3_args(*__comp, *it.deref(), *__value) {
             // we've already checked the previous value and it was less, we can save
             // one comparison by skipping bisection
             if dist == 1 {
                 return it;
             }
             let mut proj = rt::room!(__identity);
-            return __lower_bound_bisecting::<u32>(__first, __value, dist, __comp, &raw mut proj);
+            return __lower_bound_bisecting(__first, __value, dist, __comp, &raw mut proj);
         }
         // range not found, move forward!
         __first = it;
@@ -629,40 +247,14 @@ pub unsafe fn __lower_bound_onesided(
 }
 
 #[inline]
-pub unsafe fn __make_heap(
-    __first: *mut *const Tunable,
-    __last: *mut *const Tunable,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children = false;
-    // While it would be correct to always assume we have both children, in practice we observed this to be a performance
-    // improvement only for arithmetic types.
-    let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
-    if n > 1 {
-        // start from the first parent, there is no need to consider children
-
-        let mut start = sift_down_n.wrapping_sub(2) / 2;
-        while start >= 0 {
-            __sift_down_tunable(__first, __comp_ref, sift_down_n, start);
-            start -= 1;
-        }
-    }
-}
-
-#[inline]
 pub unsafe fn __max_element(
     mut __first: MapConstIteratorUsizeString,
     __last: MapConstIteratorUsizeString,
     __comp: *mut PrintAuditClosure,
 ) -> MapConstIteratorUsizeString {
-    if ne_tree_const_iterator::<string, usize, TreeNodeUsizeString>(__first, __last) {
+    if ne_tree_const_iterator(__first, __last) {
         let mut i = __first;
-        while ne_tree_const_iterator::<string, usize, TreeNodeUsizeString>(
-            *MapConstIteratorUsizeString::inc(&raw mut i),
-            __last,
-        ) {
+        while ne_tree_const_iterator(*MapConstIteratorUsizeString::inc(&raw mut i), __last) {
             if PrintAuditClosure::call(
                 __comp,
                 MapConstIteratorUsizeString::deref(&raw const __first),
@@ -682,15 +274,15 @@ pub unsafe fn __min_element_with_proj(
     __comp: impl Fn(*const TargetFlagEntry, *const TargetFlagEntry) -> bool + Copy,
     __proj: __identity,
 ) -> __wrap_iter<*mut TargetFlagEntry> {
-    if eq_wrap_iter::<TargetFlagEntry>(__first, __last) {
+    if eq_wrap_iter(__first, __last) {
         return __first;
     }
     let mut i = __first;
-    while !eq_wrap_iter::<TargetFlagEntry>(*__wrap_iter::<*mut TargetFlagEntry>::inc(&raw mut i), __last) {
+    while !eq_wrap_iter(*__wrap_iter::<*mut TargetFlagEntry>::inc(&raw mut i), __last) {
         if __invoke_target_flag_entry(
             __comp,
-            __invoke_identity::<*mut TargetFlagEntry>(__proj, i.deref()),
-            __invoke_identity::<*mut TargetFlagEntry>(__proj, __first.deref()),
+            __invoke::<*mut TargetFlagEntry, _, _, _>(__proj, i.deref()),
+            __invoke::<*mut TargetFlagEntry, _, _, _>(__proj, __first.deref()),
         ) {
             __first = i;
         }
@@ -718,26 +310,6 @@ pub unsafe fn min_element(
 }
 
 #[inline]
-pub unsafe fn none_of_param_spec(
-    __first: __wrap_iter<*const ParamSpec>,
-    __last: __wrap_iter<*const ParamSpec>,
-    __pred: impl Fn(*const ParamSpec) -> bool + Copy,
-) -> bool {
-    let proj = rt::room!(__identity);
-    !__any_of_param_spec(__first, __last, __pred, proj)
-}
-
-#[inline]
-pub unsafe fn none_of_known_key(
-    __first: __wrap_iter<*mut KnownKey>,
-    __last: __wrap_iter<*mut KnownKey>,
-    __pred: impl Fn(*const KnownKey) -> bool + Copy,
-) -> bool {
-    let proj = rt::room!(__identity);
-    !__any_of_known_key(__first, __last, __pred, proj)
-}
-
-#[inline]
 pub unsafe fn __partial_sort_impl_tunable(
     __first: *mut *const Tunable,
     __middle: *mut *const Tunable,
@@ -752,12 +324,12 @@ pub unsafe fn __partial_sort_impl_tunable(
     let mut i = __middle;
     while i != __last {
         if __comp(*i, *__first) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(i, __first);
+            IterOpsClassicAlgPolicy::iter_swap(i, __first);
             __sift_down_tunable(__first, __comp, len, 0);
         }
         i = i.add(1);
     }
-    __sort_heap(__first, __middle, __comp);
+    __sort_heap_ptr(__first, __middle, __comp);
     i
 }
 
@@ -771,7 +343,7 @@ pub unsafe fn __partial_sort_impl_reduce_closure(
     if __first == __middle {
         return IterOpsClassicAlgPolicy::next::<*mut vector<usize, allocator<usize>>>(__middle, __last);
     }
-    algorithm::__make_heap::<vector<usize, allocator<usize>>, DataflowReducerReduceClosure>(__first, __middle, __comp);
+    __make_heap_ref(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
     let mut i = __middle;
     while i != __last {
@@ -781,47 +353,8 @@ pub unsafe fn __partial_sort_impl_reduce_closure(
         }
         i = i.add(1);
     }
-    __sort_heap_ptr_3::<vector<usize, allocator<usize>>, DataflowReducerReduceClosure>(__first, __middle, __comp);
+    __sort_heap_ref_ptr_2(__first, __middle, __comp);
     i
-}
-
-#[inline]
-pub unsafe fn __partial_sort(
-    __first: *mut *const Tunable,
-    __middle: *mut *const Tunable,
-    __last: *mut *const Tunable,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) -> *mut *const Tunable {
-    if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut *const Tunable>(__middle, __last);
-    }
-    let last_iter = __partial_sort_impl_tunable(__first, __middle, __last, __comp);
-    last_iter
-}
-
-#[inline]
-pub unsafe fn __pop_heap(
-    __first: *mut *const Tunable,
-    mut __last: *mut *const Tunable,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-    __len: isize,
-) {
-    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
-    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let __comp_ref = __comp;
-    if __len > 1 {
-        let top = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__first); // create a hole at __first
-        let mut hole = __floyd_sift_down_tunable(__first, __comp_ref, __len);
-        __last = __last.sub(1);
-        if hole == __last {
-            *hole = top;
-        } else {
-            *hole = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__last);
-            hole = hole.add(1);
-            *__last = top;
-            __sift_up_tunable(__first, hole, __comp_ref, rt::ptr_diff(hole, __first));
-        }
-    }
 }
 
 #[inline]
@@ -838,9 +371,9 @@ pub unsafe fn __sift_up_tunable(
             __last = __last.sub(1);
             __last
         }) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__last);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(__last);
             loop {
-                *__last = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(ptr);
+                *__last = *IterOpsClassicAlgPolicy::__iter_move(ptr);
                 __last = ptr;
                 if __len == 0 {
                     break;
@@ -870,12 +403,9 @@ pub unsafe fn __sift_up_reduce_closure(
             __last = __last.sub(1);
             __last
         }) {
-            rt::scoped!(vector<usize, allocator<usize>>, t = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(__last)));
+            rt::scoped!(vector<usize, allocator<usize>>, t = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(__last)));
             loop {
-                vector::<usize, allocator<usize>>::assign_move(
-                    __last,
-                    IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(ptr),
-                );
+                vector::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
@@ -886,38 +416,7 @@ pub unsafe fn __sift_up_reduce_closure(
                     break;
                 }
             }
-            vector::<usize, allocator<usize>>::assign_move(__last, &raw mut t);
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __sift_up_rarity_state_entry(
-    __first: __wrap_iter<*mut RarityStateEntry>,
-    mut __last: __wrap_iter<*mut RarityStateEntry>,
-    __comp: *mut less<RarityStateEntry>,
-    mut __len: isize,
-) {
-    if __len > 1 {
-        __len = __len.wrapping_sub(2) / 2;
-        let mut ptr = __first.add(__len);
-        let p = ptr.deref() as *const RarityStateEntry;
-        let p_2 = (*__wrap_iter::<*mut RarityStateEntry>::dec(&raw mut __last)).deref() as *const RarityStateEntry;
-        if (*__comp).call(*p, *p_2) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move_2::<RarityStateEntry>(__last);
-            loop {
-                *__last.deref() = *IterOpsClassicAlgPolicy::__iter_move_2::<RarityStateEntry>(ptr);
-                __last = ptr;
-                if __len == 0 {
-                    break;
-                }
-                __len = __len.wrapping_sub(1) / 2;
-                ptr = __first.add(__len);
-                if !(*__comp).call(*ptr.deref(), t) {
-                    break;
-                }
-            }
-            *__last.deref() = t;
+            vector::assign_move(__last, &raw mut t);
         }
     }
 }
@@ -928,10 +427,10 @@ pub unsafe fn remove_if_builtin_function(
     __last: __wrap_iter<*mut BuiltinFunction>,
     __pred: impl Fn(*const BuiltinFunction) -> bool + Copy,
 ) -> __wrap_iter<*mut BuiltinFunction> {
-    __first = find_if_builtin_function(__first, __last, __pred);
-    if !eq_wrap_iter::<BuiltinFunction>(__first, __last) {
+    __first = find_if_wrap_iter(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<BuiltinFunction>(*__wrap_iter::<*mut BuiltinFunction>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut BuiltinFunction>::inc(&raw mut i), __last) {
             if !__pred(i.deref()) {
                 *__first.deref() = *i.deref();
                 __wrap_iter::<*mut BuiltinFunction>::inc(&raw mut __first);
@@ -947,10 +446,10 @@ pub unsafe fn remove_if_private_name(
     __last: __wrap_iter<*mut PrivateName>,
     __pred: impl Fn(*const PrivateName) -> bool + Copy,
 ) -> __wrap_iter<*mut PrivateName> {
-    __first = find_if_private_name(__first, __last, __pred);
-    if !eq_wrap_iter::<PrivateName>(__first, __last) {
+    __first = find_if_wrap_iter(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<PrivateName>(*__wrap_iter::<*mut PrivateName>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut PrivateName>::inc(&raw mut i), __last) {
             if !__pred(i.deref()) {
                 PrivateName::assign_move(__first.deref(), i.deref());
                 __wrap_iter::<*mut PrivateName>::inc(&raw mut __first);
@@ -966,10 +465,10 @@ pub unsafe fn remove_if_variable(
     __last: __wrap_iter<*mut Variable>,
     __pred: impl Fn(*const Variable) -> bool + Copy,
 ) -> __wrap_iter<*mut Variable> {
-    __first = find_if_variable(__first, __last, __pred);
-    if !eq_wrap_iter::<Variable>(__first, __last) {
+    __first = find_if_wrap_iter(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<Variable>(*__wrap_iter::<*mut Variable>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut Variable>::inc(&raw mut i), __last) {
             if !__pred(i.deref()) {
                 Variable::assign_move(__first.deref(), i.deref());
                 __wrap_iter::<*mut Variable>::inc(&raw mut __first);
@@ -985,10 +484,10 @@ pub unsafe fn remove_if_binding(
     __last: __wrap_iter<*mut *mut Binding>,
     __pred: impl Fn(*mut Binding) -> bool + Copy,
 ) -> __wrap_iter<*mut *mut Binding> {
-    __first = find_if_binding(__first, __last, __pred);
-    if !eq_wrap_iter::<*mut Binding>(__first, __last) {
+    __first = find_if(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<*mut Binding>(*__wrap_iter::<*mut *mut Binding>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut *mut Binding>::inc(&raw mut i), __last) {
             if !__pred(*i.deref()) {
                 *__first.deref() = *i.deref();
                 __wrap_iter::<*mut *mut Binding>::inc(&raw mut __first);
@@ -1004,10 +503,10 @@ pub unsafe fn remove_if_statement(
     __last: __wrap_iter<*mut *mut Statement>,
     __pred: impl Fn(*mut Statement) -> bool + Copy,
 ) -> __wrap_iter<*mut *mut Statement> {
-    __first = find_if_statement(__first, __last, __pred);
-    if !eq_wrap_iter::<*mut Statement>(__first, __last) {
+    __first = find_if(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<*mut Statement>(*__wrap_iter::<*mut *mut Statement>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut *mut Statement>::inc(&raw mut i), __last) {
             if !__pred(*i.deref()) {
                 *__first.deref() = *i.deref();
                 __wrap_iter::<*mut *mut Statement>::inc(&raw mut __first);
@@ -1023,10 +522,10 @@ pub unsafe fn remove_if_string(
     __last: __wrap_iter<*mut string>,
     __pred: impl Fn(*const string) -> bool + Copy,
 ) -> __wrap_iter<*mut string> {
-    __first = find_if_string(__first, __last, __pred);
-    if !eq_wrap_iter::<string>(__first, __last) {
+    __first = find_if_wrap_iter(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<string>(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
             if !__pred(i.deref()) {
                 string::assign_move(__first.deref(), i.deref());
                 __wrap_iter::<*mut string>::inc(&raw mut __first);
@@ -1042,10 +541,10 @@ pub unsafe fn remove_if_string_2(
     __last: __wrap_iter<*mut string>,
     __pred: impl Fn(*const string) -> bool + Copy,
 ) -> __wrap_iter<*mut string> {
-    __first = algorithm::find_if_string(__first, __last, __pred);
-    if !eq_wrap_iter::<string>(__first, __last) {
+    __first = find_if_3(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<string>(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
             if !__pred(i.deref()) {
                 string::assign_move(__first.deref(), i.deref());
                 __wrap_iter::<*mut string>::inc(&raw mut __first);
@@ -1061,10 +560,10 @@ pub unsafe fn remove_if_u32(
     __last: __wrap_iter<*mut u32>,
     __pred: impl Fn(u32) -> bool + Copy,
 ) -> __wrap_iter<*mut u32> {
-    __first = find_if_u32(__first, __last, __pred);
-    if !eq_wrap_iter::<u32>(__first, __last) {
+    __first = find_if(__first, __last, __pred);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<u32>(*__wrap_iter::<*mut u32>::inc(&raw mut i), __last) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut u32>::inc(&raw mut i), __last) {
             if !__pred(*i.deref()) {
                 *__first.deref() = *i.deref();
                 __wrap_iter::<*mut u32>::inc(&raw mut __first);
@@ -1083,10 +582,10 @@ pub unsafe fn __set_difference(
     __result: *mut back_insert_iterator<vector<u32, allocator<u32>>>,
     __comp: *mut LessVoid,
 ) -> InOutResultU32WrapIter_2 {
-    while !eq_wrap_iter::<u32>(*__first1, *__last1) && !eq_wrap_iter::<u32>(*__first2, *__last2) {
+    while !eq_wrap_iter(*__first1, *__last1) && !eq_wrap_iter(*__first2, *__last2) {
         if (*__comp).call_u32_u32(*(*__first1).deref(), *(*__first2).deref()) {
-            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_2(
-                back_insert_iterator::<vector<u32, allocator<u32>>>::deref(__result),
+            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_u32(
+                back_insert_iterator::deref(__result),
                 *(*__first1).deref(),
             );
             __wrap_iter::<*mut u32>::inc(__first1);
@@ -1097,7 +596,7 @@ pub unsafe fn __set_difference(
             __wrap_iter::<*mut u32>::inc(__first2);
         }
     }
-    __copy_back_insert_iterator::<__wrap_iter<*mut u32>, u32>(*__first1, *__last1, *__result)
+    __copy_2(*__first1, *__last1, *__result)
 }
 
 #[inline]
@@ -1132,8 +631,8 @@ pub unsafe fn __set_intersection_add_output_if_equal(
     __prev_may_be_equal: *mut bool,
 ) {
     if __may_be_equal && *__prev_may_be_equal {
-        back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_2(
-            back_insert_iterator::<vector<u32, allocator<u32>>>::deref(__result),
+        back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_u32(
+            back_insert_iterator::deref(__result),
             *(*__first1).deref(),
         );
         __wrap_iter::<*mut u32>::inc(__first1);
@@ -1168,25 +667,25 @@ pub unsafe fn __set_intersection(
     p8: forward_iterator_tag,
 ) -> SetIntersectionResultU32 {
     let mut prev_may_be_equal = false;
-    while !eq_wrap_iter::<u32>(__first2, __last2) {
+    while !eq_wrap_iter(__first2, __last2) {
         let mut first1_next = __lower_bound_onesided(__first1, __last1, __first2.deref(), __comp);
-        swap_mut::<__wrap_iter<*mut u32>>(&raw mut first1_next, &raw mut __first1);
+        swap_mut(&raw mut first1_next, &raw mut __first1);
         // keeping in mind that a==b iff !(a<b) && !(b<a):
         // if we can't advance __first1, that means !(*__first1 < *_first2), therefore __may_be_equal==true
         __set_intersection_add_output_if_equal(
-            eq_wrap_iter::<u32>(__first1, first1_next),
+            eq_wrap_iter(__first1, first1_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
             &raw mut prev_may_be_equal,
         );
-        if eq_wrap_iter::<u32>(__first1, __last1) {
+        if eq_wrap_iter(__first1, __last1) {
             break;
         }
         let mut first2_next = __lower_bound_onesided(__first2, __last2, __first1.deref(), __comp);
-        swap_mut::<__wrap_iter<*mut u32>>(&raw mut first2_next, &raw mut __first2);
+        swap_mut(&raw mut first2_next, &raw mut __first2);
         __set_intersection_add_output_if_equal(
-            eq_wrap_iter::<u32>(__first2, first2_next),
+            eq_wrap_iter(__first2, first2_next),
             &raw mut __first1,
             &raw mut __first2,
             &raw mut __result,
@@ -1194,8 +693,8 @@ pub unsafe fn __set_intersection(
         );
     }
     SetIntersectionResultU32::new(
-        IterOpsClassicAlgPolicy::next::<__wrap_iter<*mut u32>>(__first1, __last1),
-        IterOpsClassicAlgPolicy::next::<__wrap_iter<*mut u32>>(__first2, __last2),
+        IterOpsClassicAlgPolicy::next(__first1, __last1),
+        IterOpsClassicAlgPolicy::next(__first2, __last2),
         __result,
     )
 }
@@ -1229,14 +728,14 @@ pub unsafe fn __set_union(
     mut __result: back_insert_iterator<vector<u32, allocator<u32>>>,
     __comp: *mut LessVoid,
 ) -> __set_union_result {
-    while !eq_wrap_iter::<u32>(__first1, __last1) {
-        if eq_wrap_iter::<u32>(__first2, __last2) {
-            let ret1 = __copy_back_insert_iterator::<__wrap_iter<*mut u32>, u32>(__first1, __last1, __result);
+    while !eq_wrap_iter(__first1, __last1) {
+        if eq_wrap_iter(__first2, __last2) {
+            let ret1 = __copy_2(__first1, __last1, __result);
             return __set_union_result::new(ret1.__in, __first2, ret1.__out);
         }
         if (*__comp).call_u32_u32(*__first2.deref(), *__first1.deref()) {
-            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_2(
-                back_insert_iterator::<vector<u32, allocator<u32>>>::deref(&raw mut __result),
+            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_u32(
+                back_insert_iterator::deref(&raw mut __result),
                 *__first2.deref(),
             );
             __wrap_iter::<*mut u32>::inc(&raw mut __first2);
@@ -1244,14 +743,14 @@ pub unsafe fn __set_union(
             if !(*__comp).call_u32_u32(*__first1.deref(), *__first2.deref()) {
                 __wrap_iter::<*mut u32>::inc(&raw mut __first2);
             }
-            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_2(
-                back_insert_iterator::<vector<u32, allocator<u32>>>::deref(&raw mut __result),
+            back_insert_iterator::<vector<u32, allocator<u32>>>::assign_copy_u32(
+                back_insert_iterator::deref(&raw mut __result),
                 *__first1.deref(),
             );
             __wrap_iter::<*mut u32>::inc(&raw mut __first1);
         }
     }
-    let ret2 = __copy_back_insert_iterator::<__wrap_iter<*mut u32>, u32>(__first2, __last2, __result);
+    let ret2 = __copy_2(__first2, __last2, __result);
     __set_union_result::new(__first1, ret2.__in, ret2.__out)
 }
 
@@ -1301,10 +800,10 @@ pub unsafe fn __sift_down_tunable(
         // we are, __start is larger than its largest child
         return;
     }
-    let top = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__first.offset(__start));
+    let top = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        *__first.offset(__start) = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__first.offset(child));
+        *__first.offset(__start) = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(child));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -1348,13 +847,10 @@ pub unsafe fn __sift_down_reduce_closure(
         // we are, __start is larger than its largest child
         return;
     }
-    rt::scoped!(vector<usize, allocator<usize>>, top = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(__first.offset(__start))));
+    rt::scoped!(vector<usize, allocator<usize>>, top = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start))));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        vector::<usize, allocator<usize>>::assign_move(
-            __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(__first.offset(child)),
-        );
+        vector::assign_move(__first.offset(__start), IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -1372,7 +868,7 @@ pub unsafe fn __sift_down_reduce_closure(
             break;
         }
     }
-    vector::<usize, allocator<usize>>::assign_move(__first.offset(__start), &raw mut top);
+    vector::assign_move(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -1393,7 +889,7 @@ pub unsafe fn __floyd_sift_down_tunable(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(child_i);
+        *hole = *IterOpsClassicAlgPolicy::__iter_move(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1420,37 +916,7 @@ pub unsafe fn __floyd_sift_down_reduce_closure(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        vector::<usize, allocator<usize>>::assign_move(
-            hole,
-            IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(child_i),
-        );
-        hole = child_i;
-        // if __hole is now a leaf, we're done
-        if child > __len.wrapping_sub(2) / 2 {
-            return hole;
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __floyd_sift_down_rarity_state_entry(
-    __first: __wrap_iter<*mut RarityStateEntry>,
-    __comp: *mut less<RarityStateEntry>,
-    __len: isize,
-) -> __wrap_iter<*mut RarityStateEntry> {
-    let mut hole = __first;
-    let mut child_i = __first;
-    let mut child: isize = 0;
-    loop {
-        __wrap_iter::<*mut RarityStateEntry>::add_assign(&raw mut child_i, child.wrapping_add(1));
-        child = 2isize.wrapping_mul(child).wrapping_add(1);
-        if child.wrapping_add(1) < __len && (*__comp).call(*child_i.deref(), *child_i.add(1).deref()) {
-            // right-child exists and is greater than left-child
-            __wrap_iter::<*mut RarityStateEntry>::inc(&raw mut child_i);
-            child = child.wrapping_add(1);
-        }
-        // swap __hole with its largest child
-        *hole.deref() = *IterOpsClassicAlgPolicy::__iter_move_2::<RarityStateEntry>(child_i);
+        vector::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1475,24 +941,24 @@ pub unsafe fn __sort3_tunable(
             // x <= y && y > z
             return false;
         }
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__y, __z); // x <= z && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__y, __z); // x <= z && y < z
         // if x > y
         if __c(*__y, *__x) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x, __y); // x < y && y <= z
+            IterOpsClassicAlgPolicy::iter_swap(__x, __y); // x < y && y <= z
         }
         // x <= y && y < z
         return true;
     }
     // x > y, if y > z
     if __c(*__z, *__y) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x, __z); // x < y && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__x, __z); // x < y && y < z
         return true;
     }
-    IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x, __y); // x > y && y <= z
+    IterOpsClassicAlgPolicy::iter_swap(__x, __y); // x > y && y <= z
     // x < y && x <= z
     // if y > z
     if __c(*__z, *__y) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__y, __z); // x <= y && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1544,11 +1010,11 @@ pub unsafe fn __sort4_tunable(
 ) {
     __sort3_tunable(__x1, __x2, __x3, __c);
     if __c(*__x4, *__x3) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x3, __x4);
+        IterOpsClassicAlgPolicy::iter_swap(__x3, __x4);
         if __c(*__x3, *__x2) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x2, __x3);
+            IterOpsClassicAlgPolicy::iter_swap(__x2, __x3);
             if __c(*__x2, *__x1) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x1, __x2);
+                IterOpsClassicAlgPolicy::iter_swap(__x1, __x2);
             }
         }
     }
@@ -1585,13 +1051,13 @@ pub unsafe fn __sort5_tunable(
 ) {
     __sort4_tunable(__x1, __x2, __x3, __x4, __comp);
     if __comp(*__x5, *__x4) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x4, __x5);
+        IterOpsClassicAlgPolicy::iter_swap(__x4, __x5);
         if __comp(*__x4, *__x3) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x3, __x4);
+            IterOpsClassicAlgPolicy::iter_swap(__x3, __x4);
             if __comp(*__x3, *__x2) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x2, __x3);
+                IterOpsClassicAlgPolicy::iter_swap(__x2, __x3);
                 if __comp(*__x2, *__x1) {
-                    IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__x1, __x2);
+                    IterOpsClassicAlgPolicy::iter_swap(__x1, __x2);
                 }
             }
         }
@@ -1638,11 +1104,11 @@ pub unsafe fn __insertion_sort_tunable(
         let mut j = i;
         j = j.sub(1);
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 if !(j != __first
                     && __comp(t, *{
@@ -1673,14 +1139,11 @@ pub unsafe fn __insertion_sort_reduce_closure(
         let mut j = i;
         j = j.sub(1);
         if DataflowReducerReduceClosure::call(__comp, i, j) {
-            rt::scoped!(vector<usize, allocator<usize>>, t = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(i)));
+            rt::scoped!(vector<usize, allocator<usize>>, t = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                vector::<usize, allocator<usize>>::assign_move(
-                    j,
-                    IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(k),
-                );
+                vector::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && DataflowReducerReduceClosure::call(__comp, &raw const t, {
@@ -1691,7 +1154,7 @@ pub unsafe fn __insertion_sort_reduce_closure(
                     break;
                 }
             }
-            vector::<usize, allocator<usize>>::assign_move(j, &raw mut t);
+            vector::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1715,11 +1178,11 @@ pub unsafe fn __insertion_sort_unguarded_tunable(
     while i != __last {
         let mut j = i.sub(1);
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 if !__comp(t, *{
@@ -1748,14 +1211,11 @@ pub unsafe fn __insertion_sort_unguarded_reduce_closure(
     while i != __last {
         let mut j = i.sub(1);
         if DataflowReducerReduceClosure::call(__comp, i, j) {
-            rt::scoped!(vector<usize, allocator<usize>>, t = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(i)));
+            rt::scoped!(vector<usize, allocator<usize>>, t = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                vector::<usize, allocator<usize>>::assign_move(
-                    j,
-                    IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(k),
-                );
+                vector::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
@@ -1763,7 +1223,7 @@ pub unsafe fn __insertion_sort_unguarded_reduce_closure(
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            vector::<usize, allocator<usize>>::assign_move(j, &raw mut t);
+            vector::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1779,7 +1239,7 @@ pub unsafe fn __insertion_sort_incomplete_tunable(
         2 => {
             __last = __last.sub(1);
             if __comp(*__last, *__first) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap(__first, __last);
             }
             return true;
         }
@@ -1831,11 +1291,11 @@ pub unsafe fn __insertion_sort_incomplete_tunable(
     let mut i = j.add(1);
     while i != __last {
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 if !(j != __first
                     && __comp(t, *{
@@ -1921,14 +1381,11 @@ pub unsafe fn __insertion_sort_incomplete_reduce_closure(
     let mut i = j.add(1);
     while i != __last {
         if DataflowReducerReduceClosure::call(__comp, i, j) {
-            rt::scoped!(vector<usize, allocator<usize>>, t = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(i)));
+            rt::scoped!(vector<usize, allocator<usize>>, t = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                vector::<usize, allocator<usize>>::assign_move(
-                    j,
-                    IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(k),
-                );
+                vector::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && DataflowReducerReduceClosure::call(__comp, &raw const t, {
@@ -1939,7 +1396,7 @@ pub unsafe fn __insertion_sort_incomplete_reduce_closure(
                     break;
                 }
             }
-            vector::<usize, allocator<usize>>::assign_move(j, &raw mut t);
+            vector::assign_move(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1964,7 +1421,7 @@ pub unsafe fn __partition_with_equals_on_right_tunable(
 ) -> pair<*mut *const Tunable, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let pivot = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__first);
+    let pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -2004,7 +1461,7 @@ pub unsafe fn __partition_with_equals_on_right_tunable(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2023,10 +1480,10 @@ pub unsafe fn __partition_with_equals_on_right_tunable(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(pivot_pos);
+        *begin = *IterOpsClassicAlgPolicy::__iter_move(pivot_pos);
     }
     *pivot_pos = pivot;
-    make_pair::<*mut *const Tunable, bool>(pivot_pos, already_partitioned)
+    make_pair(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_usize(
@@ -2036,7 +1493,7 @@ pub unsafe fn __partition_with_equals_on_right_usize(
 ) -> PairUsizeVector {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::scoped!(vector<usize, allocator<usize>>, pivot = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(__first)));
+    rt::scoped!(vector<usize, allocator<usize>>, pivot = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -2096,13 +1553,10 @@ pub unsafe fn __partition_with_equals_on_right_usize(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        vector::<usize, allocator<usize>>::assign_move(
-            begin,
-            IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(pivot_pos),
-        );
+        vector::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    vector::<usize, allocator<usize>>::assign_move(pivot_pos, &raw mut pivot);
-    make_pair::<*mut vector<usize, allocator<usize>>, bool>(pivot_pos, already_partitioned)
+    vector::assign_move(pivot_pos, &raw mut pivot);
+    make_pair(pivot_pos, already_partitioned)
 }
 
 /// Similar to the above function.  Elements equivalent to the pivot are put to
@@ -2114,7 +1568,7 @@ pub unsafe fn __partition_with_equals_on_left_tunable(
 ) -> *mut *const Tunable {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let pivot = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(__first);
+    let pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     if __comp(pivot, *__last.sub(1)) {
         // Guarded.
         loop {
@@ -2144,7 +1598,7 @@ pub unsafe fn __partition_with_equals_on_left_tunable(
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2162,7 +1616,7 @@ pub unsafe fn __partition_with_equals_on_left_tunable(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *IterOpsClassicAlgPolicy::__iter_move::<*const Tunable>(pivot_pos);
+        *begin = *IterOpsClassicAlgPolicy::__iter_move(pivot_pos);
     }
     *pivot_pos = pivot;
     __first
@@ -2175,7 +1629,7 @@ pub unsafe fn __partition_with_equals_on_left_usize(
 ) -> *mut vector<usize, allocator<usize>> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::scoped!(vector<usize, allocator<usize>>, pivot = vector::<usize, allocator<usize>>::new_move(IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(__first)));
+    rt::scoped!(vector<usize, allocator<usize>>, pivot = vector::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
     if DataflowReducerReduceClosure::call(__comp, &raw const pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -2223,12 +1677,9 @@ pub unsafe fn __partition_with_equals_on_left_usize(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        vector::<usize, allocator<usize>>::assign_move(
-            begin,
-            IterOpsClassicAlgPolicy::__iter_move::<vector<usize, allocator<usize>>>(pivot_pos),
-        );
+        vector::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    vector::<usize, allocator<usize>>::assign_move(pivot_pos, &raw mut pivot);
+    vector::assign_move(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -2257,7 +1708,7 @@ pub unsafe fn __introsort_tunable(
             2 => {
                 __last = __last.sub(1);
                 if __comp(*__last, *__first) {
-                    IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap(__first, __last);
                 }
                 return;
             }
@@ -2330,7 +1781,7 @@ pub unsafe fn __introsort_tunable(
                 __first.offset(half_len + 1),
                 __comp,
             );
-            IterOpsClassicAlgPolicy::iter_swap::<*mut *const Tunable>(__first, __first.offset(half_len));
+            IterOpsClassicAlgPolicy::iter_swap(__first, __first.offset(half_len));
         } else {
             __sort3_tunable(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -2447,9 +1898,7 @@ pub unsafe fn __introsort_reduce_closure(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            algorithm::__partial_sort::<vector<usize, allocator<usize>>, DataflowReducerReduceClosure>(
-                __first, __last, __last, __comp,
-            );
+            __partial_sort_ref_classic_alg_policy_ptr(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -2506,67 +1955,5 @@ pub unsafe fn __introsort_reduce_closure(
         __leftmost = false;
         i = i.add(1);
         __first = i;
-    }
-}
-
-#[inline]
-pub unsafe fn __sort_dispatch(
-    __first: *mut *const Tunable,
-    __last: *mut *const Tunable,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) {
-    // log(0) is undefined, so don't try computing the depth
-    if __first == __last {
-        return;
-    }
-    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like(rt::ptr_diff(__last, __first)))) as isize;
-    // Only use bitset partitioning for arithmetic types.  We should also check
-    // that the default comparator is in use so that we are sure that there are no
-    // branches in the comparator.
-    __introsort_tunable(__first, __last, __comp, depth_limit, true);
-}
-
-#[inline]
-pub unsafe fn __sort_impl(
-    __first: __wrap_iter<*mut *const Tunable>,
-    __last: __wrap_iter<*mut *const Tunable>,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) {
-    __sort_dispatch(
-        __unwrap_iter_2::<
-            __wrap_iter<*mut *const Tunable>,
-            *mut *const Tunable,
-            __unwrap_iter_impl<__wrap_iter<*mut *const Tunable>>,
-        >(__first),
-        __unwrap_iter_2::<
-            __wrap_iter<*mut *const Tunable>,
-            *mut *const Tunable,
-            __unwrap_iter_impl<__wrap_iter<*mut *const Tunable>>,
-        >(__last),
-        __comp,
-    );
-}
-
-#[inline]
-pub unsafe fn sort(
-    __first: __wrap_iter<*mut *const Tunable>,
-    __last: __wrap_iter<*mut *const Tunable>,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) {
-    __sort_impl(__first, __last, __comp);
-}
-
-#[inline]
-pub unsafe fn __sort_heap(
-    __first: *mut *const Tunable,
-    mut __last: *mut *const Tunable,
-    __comp: impl Fn(*const Tunable, *const Tunable) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let mut n: isize = rt::ptr_diff(__last, __first);
-    while n > 1 {
-        __pop_heap(__first, __last, __comp_ref, n);
-        __last = __last.sub(1);
-        n -= 1;
     }
 }

@@ -4,6 +4,7 @@
 //
 // From src/heap/live-object-range-inl.h, src/heap/live-object-range.h
 
+use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::bits::count_trailing_zeros;
@@ -52,10 +53,7 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
 
     #[inline]
     pub unsafe fn deref(this: *mut Self) -> pair<TaggedHeapObject, SafeHeapObjectSize> {
-        make_pair::<TaggedHeapObject, SafeHeapObjectSize>(
-            (*this).current_object,
-            SafeHeapObjectSize::from_copy((*this).current_size),
-        )
+        make_pair((*this).current_object, SafeHeapObjectSize::from_copy((*this).current_size))
     }
 
     // Include the non-inl header before the rest of the headers.
@@ -63,13 +61,13 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            page: std::ptr::null::<NormalPage>(),
-            cells: std::ptr::null::<usize>(),
+            page: ptr::null(),
+            cells: ptr::null(),
             cage_base: PtrComprCageBase::new(NULL_ADDRESS),
             current_cell_index: 0,
             current_cell: 0,
             current_object: TaggedHeapObject::new(),
-            current_map: <Tagged<Map>>::new(),
+            current_map: Tagged::new(),
             current_size: 0,
         }
     }
@@ -87,7 +85,7 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
         ));
         (*this).current_cell = *(*this).cells.offset((*this).current_cell_index as isize);
         (*this).current_object = TaggedHeapObject::new();
-        (*this).current_map = <Tagged<Map>>::new();
+        (*this).current_map = Tagged::new();
         (*this).current_size = 0;
         Self::advance_to_next_valid_object(this);
     }
@@ -136,9 +134,12 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
             // Area end may not be exactly aligned to kAlignment. We don't need to bail
             // out for area_end() though as we are guaranteed to have a bit for the
             // whole page.
+            // DCHECK_LE(next_object, page->area_end());
             // Move to the corresponding cell of the end index.
             let next_markbit_index = MarkingBitmap::address_to_index(next_object);
+            // DCHECK_GE(MarkingBitmap::index_to_cell(next_markbit_index), current_cell_index);
             (*this).current_cell_index = MarkingBitmap::index_to_cell(next_markbit_index);
+            // DCHECK_LT(current_cell_index, MarkingBitmap::CELLS_COUNT);
             // Mask out lower addresses in the cell.
             let mask = MarkingBitmap::index_in_cell_mask(next_markbit_index);
             (*this).current_cell = *(*this).cells.offset((*this).current_cell_index as isize) & !mask.wrapping_sub(1);
@@ -190,9 +191,7 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRange<CONCURRENCY_MODE> {
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> LiveObjectRangeIterator<CONCURRENCY_MODE> {
-        LiveObjectRangeIterator::<CONCURRENCY_MODE>::new()
-    }
+    pub unsafe fn end(this: *mut Self) -> LiveObjectRangeIterator<CONCURRENCY_MODE> { LiveObjectRangeIterator::new() }
 }
 
 pub trait ReadMapAndSize: Sized {
@@ -204,6 +203,7 @@ impl LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> {
     pub unsafe fn read_map_and_size_concurrent(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> {
         let mut map = HeapObject::map_with_tag(object.arrow(), ACQUIRE_LOAD);
         loop {
+            // DCHECK(MapWord::is_map_or_forwarded(map));
             if !is_js_object_map(map) {
                 let a = HeapObject::safe_size_from_map(object.arrow(), map);
                 return pair::with_u1(map, a);
@@ -231,10 +231,11 @@ impl LiveObjectRangeIterator<{ ConcurrencyMode::Synchronous as u8 }> {
     #[inline]
     pub unsafe fn read_map_and_size_synchronous(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> {
         let map = HeapObject::map(object.arrow());
+        // DCHECK(MapWord::is_map_or_forwarded(map));
         let a = HeapObject::safe_size_from_map(object.arrow(), map);
         pair::with_u1(map, a)
     }
 }
 
-rt::forward!(LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> as ReadMapAndSize: read_map_and_size(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> = LiveObjectRangeIterator::<{ ConcurrencyMode::Concurrent as u8 }>::read_map_and_size_concurrent);
-rt::forward!(LiveObjectRangeIterator<{ ConcurrencyMode::Synchronous as u8 }> as ReadMapAndSize: read_map_and_size(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> = LiveObjectRangeIterator::<{ ConcurrencyMode::Synchronous as u8 }>::read_map_and_size_synchronous);
+rt::forward!(LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> as ReadMapAndSize: read_map_and_size(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> = Self::read_map_and_size_concurrent);
+rt::forward!(LiveObjectRangeIterator<{ ConcurrencyMode::Synchronous as u8 }> as ReadMapAndSize: read_map_and_size(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> = Self::read_map_and_size_synchronous);

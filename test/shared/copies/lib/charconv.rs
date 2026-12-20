@@ -427,9 +427,9 @@ pub unsafe fn __to_chars_integral_u128(
         return __to_chars_itoa_u128(__first, __last, __value, rt::zeroed!(false_type));
     }
     match __base {
-        2 => return __to_chars_integral::<u128, __integral_2>(__first, __last, __value),
-        8 => return __to_chars_integral::<u128, __integral_8>(__first, __last, __value),
-        16 => return __to_chars_integral::<u128, __integral_16>(__first, __last, __value),
+        2 => return __to_chars_integral::<_, __integral_2>(__first, __last, __value),
+        8 => return __to_chars_integral::<_, __integral_8>(__first, __last, __value),
+        16 => return __to_chars_integral::<_, __integral_16>(__first, __last, __value),
         _ => {}
     }
     let cap: isize = rt::ptr_diff(__last, __first);
@@ -462,9 +462,9 @@ pub unsafe fn __to_chars_integral_u32(
         return __to_chars_itoa_false_type_u32(__first, __last, __value, rt::zeroed!(false_type));
     }
     match __base {
-        2 => return __to_chars_integral::<u32, __integral_2>(__first, __last, __value),
-        8 => return __to_chars_integral::<u32, __integral_8>(__first, __last, __value),
-        16 => return __to_chars_integral::<u32, __integral_16>(__first, __last, __value),
+        2 => return __to_chars_integral::<_, __integral_2>(__first, __last, __value),
+        8 => return __to_chars_integral::<_, __integral_8>(__first, __last, __value),
+        16 => return __to_chars_integral::<_, __integral_16>(__first, __last, __value),
         _ => {}
     }
     let cap: isize = rt::ptr_diff(__last, __first);
@@ -497,9 +497,9 @@ pub unsafe fn __to_chars_integral_usize(
         return __to_chars_itoa_false_type_usize(__first, __last, __value, rt::zeroed!(false_type));
     }
     match __base {
-        2 => return __to_chars_integral::<usize, __integral_2>(__first, __last, __value),
-        8 => return __to_chars_integral::<usize, __integral_8>(__first, __last, __value),
-        16 => return __to_chars_integral::<usize, __integral_16>(__first, __last, __value),
+        2 => return __to_chars_integral::<_, __integral_2>(__first, __last, __value),
+        8 => return __to_chars_integral::<_, __integral_8>(__first, __last, __value),
+        16 => return __to_chars_integral::<_, __integral_16>(__first, __last, __value),
         _ => {}
     }
     let cap: isize = rt::ptr_diff(__last, __first);

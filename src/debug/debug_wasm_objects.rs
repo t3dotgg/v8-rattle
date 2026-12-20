@@ -4,11 +4,11 @@
 //
 // From src/debug/debug-wasm-objects-inl.h, src/debug/debug-wasm-objects.cc, src/debug/debug-wasm-objects.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::include::{v8_isolate, v8_object, v8_primitive};
 use crate::include::v8_container::Array;
-use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{GetIsolate, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
@@ -17,20 +17,20 @@ use crate::include::v8_object::{DONT_DELETE, NONE, READ_ONLY, SideEffectType};
 use crate::include::v8_primitive::{Integer, NewStringType, Number};
 use crate::include::v8_template::{
     ConstructorBehavior, FunctionTemplate, IndexedPropertyHandlerConfiguration, Intercepted,
-    NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template, property_handler_flags,
+    NamedPropertyHandlerConfiguration, ObjectTemplate, Template, property_handler_flags,
 };
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
-use crate::lib::memory::{Delete, allocator, default_delete, make_unique, unique_ptr};
+use crate::lib::memory::{Delete, default_delete, make_unique, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::span::span;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
-use crate::src::api::api::{Holder, Utils};
+use crate::src::api::api::Utils;
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::base::logging::{check_le_3, unreachable};
 use crate::src::base::memory::memory;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, MinimumCapacity, NewJSObjectType, ShouldThrow, StoreOrigin, TAGGED_SIZE,
@@ -41,7 +41,7 @@ use crate::src::debug::debug_interface::{ScopeIterator, ScopeIteratorScopeType, 
 use crate::src::debug::interface_types::Location;
 use crate::src::execution::frame_constants::TypedFrameConstants;
 use crate::src::execution::frames::{StackFrame, WasmFrame};
-use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_3};
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
@@ -62,22 +62,21 @@ use crate::src::objects::heap_object::{
     HeapObject, is_js_function, is_string, is_wasm_array, is_wasm_custom_map, is_wasm_func_ref, is_wasm_struct,
 };
 use crate::src::objects::internal_index::InternalIndex;
-use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::{is_null_object, is_undefined_object, is_wasm_null};
 use crate::src::objects::property::Descriptor;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{FROZEN, PropertyCellType, PropertyDetails, Representation};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::objects::union::{JSAny, JSPrototype};
+use crate::src::objects::union::JSAny;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::module_instantiate::PrecreateExternal;
@@ -88,7 +87,7 @@ use crate::src::wasm::value_type::{CanonicalValueType, ValueKind, generic_kind};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_debug::DebugInfo;
 use crate::src::wasm::wasm_engine::get_canonical_type_names_provider;
-use crate::src::wasm::wasm_module::{WasmFunction, WasmGlobal, WasmModule, get_exports, get_imports};
+use crate::src::wasm::wasm_module::{WasmModule, get_exports, get_imports};
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCustomMap, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmMemoryObject,
     WasmModuleObject, WasmStruct, WasmTableObject, WasmTrustedInstanceData, WasmTypeInfo,
@@ -118,11 +117,13 @@ impl WasmValueObject {
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
+        rt::dcheck!(true);
         <TaggedField<String, 12>>::store::<12>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<String>(
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value_ptr_compressed_maybe_object_slot(
             &raw mut (*this).base.base.base,
             HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::TYPE_OFFSET as i32),
             value,
@@ -136,15 +137,18 @@ impl WasmValueObject {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         );
+        rt::dcheck!(true);
         value
     }
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
+        rt::dcheck!(true);
         <TaggedField<Object, 16>>::store_object::<16>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_value_ptr_compressed_maybe_object_slot_object(
             &raw mut (*this).base.base.base,
             HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::VALUE_OFFSET as i32),
@@ -157,7 +161,7 @@ impl WasmValueObject {
 pub unsafe fn to_internal_string(sb: *mut StringBuilder, isolate: *mut Isolate) -> DirectHandle<String> {
     DirectHandle::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        string_view::with_s(StringBuilder::start(sb), StringBuilder::length(sb)),
+        string_view::with_value(StringBuilder::start(sb), StringBuilder::length(sb)),
     ))
 }
 
@@ -202,12 +206,12 @@ pub const WASM_VALUE_MAP_INDEX: i32 = DebugProxyId::NumProxies as i32;
 pub const NUM_DEBUG_MAPS: i32 = WASM_VALUE_MAP_INDEX + 1;
 
 pub unsafe fn get_or_create_debug_maps(isolate: *mut Isolate) -> DirectHandle<FixedArray> {
-    let mut maps = DirectHandle::<FixedArray>::from_handle(Isolate::wasm_debug_maps(isolate));
+    let mut maps = DirectHandle::from_handle(Isolate::wasm_debug_maps(isolate));
     if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         maps.arrow().arrow().arrow() as *const FixedArrayBase
     )) == 0
     {
-        maps = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
+        maps = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             NUM_DEBUG_MAPS as u32,
             AllocationType::Young,
@@ -238,8 +242,8 @@ pub unsafe fn get_or_create_debug_proxy_map(
         c"static_cast<uint32_t>(kNumProxies) <= maps->ulength().value()"
     );
     if !FixedArray::is_the_hole(maps.arrow().arrow().arrow(), isolate, id as u32) {
-        return direct_handle_tagged::<Tagged<Map>, Map>(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        return direct_handle_tagged::<Map, Tagged<Map>>(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 maps.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 id as u32,
             )),
@@ -249,20 +253,20 @@ pub unsafe fn get_or_create_debug_proxy_map(
     let tmp: Local<FunctionTemplate> = rt::known(create_template_fn)(isolate as *mut v8_isolate::Isolate);
     let fun = ApiNatives::instantiate_function(
         isolate,
-        Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const tmp)),
-        MaybeDirectHandle::<Name>::new(),
+        Utils::open_direct_handle_function_template(Local::deref(&raw const tmp)),
+        MaybeDirectHandle::new(),
     )
     .to_handle_checked();
     let map = JSFunction::get_derived_map(
         isolate,
-        DirectHandle::<JSFunction>::from_handle(fun),
-        DirectHandle::<JSReceiver>::from_handle_js_function(fun),
+        DirectHandle::from_handle(fun),
+        DirectHandle::from_handle_js_function(fun),
     )
     .to_handle_checked();
     Map::set_prototype_isolate(
         isolate,
-        DirectHandle::<Map>::from_handle(map),
-        DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
+        DirectHandle::from_handle(map),
+        DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         true,
@@ -285,7 +289,7 @@ pub unsafe fn get_or_create_debug_proxy_map(
 #[derive(Clone, Copy)]
 pub struct IndexedDebugProxy<T, const ID: u32, Provider> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, Provider)>,
+    pub _of: PhantomData<(T, Provider)>,
 }
 
 pub type IndexedDebugProxyEnum = u32;
@@ -312,7 +316,7 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -329,19 +333,19 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -349,15 +353,11 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -366,7 +366,7 @@ impl IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, 
                 Some(<NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }>>::indexed_enumerator),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -409,7 +409,7 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -426,19 +426,19 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *GLOBALS_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -446,15 +446,11 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -463,7 +459,7 @@ impl IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, Wasm
                 Some(<NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }>>::indexed_enumerator),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -506,7 +502,7 @@ impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedA
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -523,19 +519,19 @@ impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedA
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *LOCALS_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -543,12 +539,10 @@ impl IndexedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedA
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -588,7 +582,7 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -605,19 +599,19 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *MEMORIES_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -625,15 +619,11 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -642,7 +632,7 @@ impl IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, Wa
                 Some(<NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }>>::indexed_enumerator),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -681,7 +671,7 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -698,19 +688,19 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STACK_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -718,15 +708,11 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -735,7 +721,7 @@ impl IndexedDebugProxy<StackProxy, { DebugProxyId::StackProxy as u32 }, FixedArr
                 Some(Self::indexed_enumerator_by_pointer),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -783,7 +769,7 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -800,19 +786,19 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *TABLES_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -820,15 +806,11 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -837,7 +819,7 @@ impl IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmIn
                 Some(<NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }>>::indexed_enumerator),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -880,7 +862,7 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -897,19 +879,19 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *ARRAY_PROXY_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -917,15 +899,11 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
         ObjectTemplate::set_handler_indexed_property_handler_configuration(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::indexed_getter_plain),
                 None,
@@ -934,7 +912,7 @@ impl IndexedDebugProxy<ArrayProxy, { DebugProxyId::ArrayProxy as u32 }, WasmArra
                 Some(Self::indexed_enumerator_by_pointer),
                 None,
                 Some(Self::indexed_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -977,7 +955,7 @@ impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, 
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -994,19 +972,19 @@ impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, 
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -1014,12 +992,10 @@ impl IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, 
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -1065,7 +1041,7 @@ impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmSt
             object_map,
             0,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
         JSObject::set_embedder_field(
@@ -1082,19 +1058,19 @@ impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmSt
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const templ),
-            MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_from_utf8(
+            Local::arrow(&raw const templ),
+            MaybeLocal::to_local_checked(&mut v8_primitive::String::new_from_utf8(
                 isolate,
                 *STRUCT_PROXY_IMPL_CLASS_NAME.p(),
                 NewStringType::Normal,
@@ -1102,12 +1078,10 @@ impl IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmSt
             )),
         );
         ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             FIELD_COUNT as i32,
         );
-        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::<Data>::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
+        ObjectTemplate::set_handler_indexed_property_handler_configuration(Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))), &IndexedPropertyHandlerConfiguration::with_definer_and_descriptor(Some(Self::indexed_getter_plain), None, Some(Self::indexed_query_plain), None, Some(NamedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::indexed_enumerator), None, Some(Self::indexed_descriptor_plain), Local::new(), property_handler_flags::HAS_NO_SIDE_EFFECT));
         templ
     }
 
@@ -1141,15 +1115,17 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     }
 
     #[inline]
-    pub unsafe fn get_holder<V: Copy>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<JSObject>
-    where
-        PropertyCallbackInfo<V>: Holder,
-    {
-        DirectHandle::<JSObject>::from_handle(cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(
-            Utils::open_handle_object(Local::<v8_object::Object>::deref(&<PropertyCallbackInfo<V> as Holder>::holder(
-                info,
-            ))),
-        ))
+    pub unsafe fn get_holder<V: Copy, const N: u32>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(cast::<JSObject, JSReceiver, _, Handle<JSObject>>(Utils::open_handle_object(
+            Local::deref(&PropertyCallbackInfo::holder::<N>(info)),
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn get_holder_value(info: *const PropertyCallbackInfo<Value>) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(cast::<JSObject, JSReceiver, _, Handle<JSObject>>(Utils::open_handle_object(
+            Local::deref(&PropertyCallbackInfo::<Value>::holder_value(info)),
+        )))
     }
 
     #[inline]
@@ -1157,8 +1133,8 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
         holder: DirectHandle<JSObject>,
         isolate: *mut Isolate,
     ) -> DirectHandle<Provider> {
-        direct_handle_tagged::<Tagged<Provider>, Provider>(
-            cast::<TaggedObject, Tagged<Provider>, Provider, Object>(JSObject::get_embedder_field(
+        direct_handle_tagged::<Provider, Tagged<Provider>>(
+            cast::<Provider, Object, _, Tagged<Provider>>(JSObject::get_embedder_field(
                 holder.arrow().arrow().arrow(),
                 PROVIDER_FIELD as i32,
             )),
@@ -1169,9 +1145,10 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     #[inline]
     pub unsafe fn get_provider<V: Copy>(info: *const PropertyCallbackInfo<V>) -> DirectHandle<Provider>
     where
-        PropertyCallbackInfo<V>: Holder + GetIsolate,
+        Self: GetHolder<V>,
+        PropertyCallbackInfo<V>: GetIsolate,
     {
-        Self::get_provider_js_object(Self::get_holder::<V>(info), Self::get_isolate::<V>(info))
+        Self::get_provider_js_object(<Self as GetHolder<V>>::get_holder(info), Self::get_isolate(info))
     }
 
     #[inline]
@@ -1179,11 +1156,11 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     where
         U: Count<Provider> + Get<Provider>,
     {
-        let isolate = Self::get_isolate::<Value>(info);
-        let provider = Self::get_provider::<Value>(info);
+        let isolate = Self::get_isolate(info);
+        let provider = Self::get_provider(info);
         if index < <U as Count<Provider>>::count(isolate, provider) {
             let value = <U as Get<Provider>>::get(isolate, provider, index);
-            ReturnValue::<Value>::set_local::<Value>(
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
                 Utils::to_local_object(value),
             );
@@ -1197,8 +1174,8 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     where
         U: Count<Provider> + Get<Provider>,
     {
-        let isolate = Self::get_isolate::<Value>(info);
-        let provider = Self::get_provider::<Value>(info);
+        let isolate = Self::get_isolate(info);
+        let provider = Self::get_provider(info);
         if index < <U as Count<Provider>>::count(isolate, provider) {
             let mut descriptor = PropertyDescriptor::new();
             PropertyDescriptor::set_configurable(&raw mut descriptor, false);
@@ -1206,11 +1183,9 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
             PropertyDescriptor::set_writable(&raw mut descriptor, false);
             PropertyDescriptor::set_value(
                 &raw mut descriptor,
-                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(<U as Get<Provider>>::get(
-                    isolate, provider, index,
-                )),
+                cast::<JSAny, Object, _, _>(<U as Get<Provider>>::get(isolate, provider, index)),
             );
-            ReturnValue::<Value>::set_local::<v8_object::Object>(
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
                 Utils::to_local_js_object(PropertyDescriptor::to_object(&raw mut descriptor, isolate)),
             );
@@ -1224,10 +1199,8 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     where
         U: Count<Provider>,
     {
-        if index
-            < <U as Count<Provider>>::count(Self::get_isolate::<Integer>(info), Self::get_provider::<Integer>(info))
-        {
-            ReturnValue::<Integer>::set_local::<Integer>(
+        if index < <U as Count<Provider>>::count(Self::get_isolate(info), Self::get_provider(info)) {
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Integer>::get_return_value(info),
                 Integer::make(
                     PropertyCallbackInfo::<Integer>::get_isolate(info),
@@ -1244,8 +1217,8 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     where
         T: Count<Provider>,
     {
-        let isolate = Self::get_isolate::<Array>(info);
-        let count = <T as Count<Provider>>::count(isolate, Self::get_provider::<Array>(info));
+        let isolate = Self::get_isolate(info);
+        let count = <T as Count<Provider>>::count(isolate, Self::get_provider(info));
         let indices = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             count,
@@ -1259,11 +1232,11 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
                 Smi::from_int(index as i32),
             );
         }
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
+            Utils::to_local::<_, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(indices),
+                DirectHandle::from_handle_fixed_array(indices),
                 ElementsKind::PACKED_SMI_ELEMENTS,
                 AllocationType::Young,
             )),
@@ -1271,12 +1244,37 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
     }
 }
 
-rt::forward!(IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::create);
-rt::forward!(IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::create);
-rt::forward!(IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::create);
-rt::forward!(IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::create);
-rt::forward!(IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> as CreateWasmCustomMap<WasmCustomMap>: create(isolate: *mut Isolate, provider: DirectHandle<WasmCustomMap>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create);
-rt::forward!(IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> as CreateWasmCustomMap<WasmStruct>: create(isolate: *mut Isolate, provider: DirectHandle<WasmStruct>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = IndexedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::create);
+rt::forward!(IndexedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+rt::forward!(IndexedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+rt::forward!(IndexedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+rt::forward!(IndexedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject> as Create: create(isolate: *mut Isolate, provider: DirectHandle<WasmInstanceObject>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+rt::forward!(IndexedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> as CreateWasmCustomMap<WasmCustomMap>: create(isolate: *mut Isolate, provider: DirectHandle<WasmCustomMap>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+rt::forward!(IndexedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> as CreateWasmCustomMap<WasmStruct>: create(isolate: *mut Isolate, provider: DirectHandle<WasmStruct>, make_map_non_extensible: bool) -> DirectHandle<JSObject> = Self::create);
+
+impl<T: Copy, const N: u32, U: Copy> GetHolder<Array> for IndexedDebugProxy<T, N, U> {
+    #[inline(always)]
+    unsafe fn get_holder(info: *const PropertyCallbackInfo<Array>) -> DirectHandle<JSObject> {
+        IndexedDebugProxy::<T, N, U>::get_holder::<Array, { PropertyCallbackInfo::<Array>::HOLDER_INDEX }>(info)
+    }
+}
+
+impl<T: Copy, const N: u32, U: Copy> GetHolder<Integer> for IndexedDebugProxy<T, N, U> {
+    #[inline(always)]
+    unsafe fn get_holder(info: *const PropertyCallbackInfo<Integer>) -> DirectHandle<JSObject> {
+        IndexedDebugProxy::<T, N, U>::get_holder::<Integer, { PropertyCallbackInfo::<Integer>::HOLDER_INDEX }>(info)
+    }
+}
+
+impl<T: Copy, const ID: u32, Provider: Copy> GetHolder<Value> for IndexedDebugProxy<T, ID, Provider> {
+    #[inline(always)]
+    unsafe fn get_holder(info: *const PropertyCallbackInfo<Value>) -> DirectHandle<JSObject> {
+        IndexedDebugProxy::<T, ID, Provider>::get_holder_value(info)
+    }
+}
+
+pub trait GetHolder<V>: Sized {
+    unsafe fn get_holder(info: *const PropertyCallbackInfo<V>) -> DirectHandle<JSObject>;
+}
 
 pub trait Count<T>: Sized {
     unsafe fn count(isolate: *mut Isolate, obj: DirectHandle<T>) -> u32;
@@ -1294,18 +1292,16 @@ pub trait Get<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct NamedDebugProxy<T, const ID: u32, Provider = WasmInstanceObject> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, Provider)>,
+    pub _of: PhantomData<(T, Provider)>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1314,7 +1310,7 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1323,38 +1319,40 @@ impl NamedDebugProxy<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }> {
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<FunctionsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<FunctionsProxy>(info)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1363,7 +1361,7 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1372,40 +1370,42 @@ impl NamedDebugProxy<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }> {
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<GlobalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<GlobalsProxy>(info)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::create_template(
             isolate,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1414,7 +1414,7 @@ impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArr
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1423,38 +1423,40 @@ impl NamedDebugProxy<LocalsProxy, { DebugProxyId::LocalsProxy as u32 }, FixedArr
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<LocalsProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<LocalsProxy>(info)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1463,7 +1465,7 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1472,31 +1474,35 @@ impl NamedDebugProxy<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }> {
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<MemoriesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<MemoriesProxy>(info)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ =
@@ -1504,9 +1510,7 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
                 isolate,
             );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1515,7 +1519,7 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1524,38 +1528,40 @@ impl NamedDebugProxy<TablesProxy, { DebugProxyId::TablesProxy as u32 }> {
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<TablesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<TablesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<TablesProxy>(rt::same_bytes(p0), p1) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<TablesProxy>(info)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>::create_template(isolate);
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1564,7 +1570,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1573,12 +1579,13 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
             rt::same_bytes(p0),
@@ -1586,6 +1593,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
             rt::same_bytes(p0),
@@ -1593,6 +1601,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
             rt::same_bytes(p0),
@@ -1600,6 +1609,7 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<StructProxyImpl<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, WasmCustomMap>>(
             info,
@@ -1607,17 +1617,15 @@ impl NamedDebugProxy<CustomMapProxy, { DebugProxyId::CustomMapProxy as u32 }, Wa
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>::create_template(
             isolate,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -1626,7 +1634,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
                 Some(Self::named_enumerator_by_pointer),
                 None,
                 Some(Self::named_descriptor_plain),
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -1635,12 +1643,13 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
 
     #[inline]
     pub unsafe fn indexed_enumerator(info: *const PropertyCallbackInfo<Array>) {
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
             Array::make(PropertyCallbackInfo::<Array>::get_isolate(info), 0),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_getter::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
             rt::same_bytes(p0),
@@ -1648,6 +1657,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_query_plain(p0: usize, p1: *const PropertyCallbackInfo<Integer>) -> u32 {
         Self::named_query::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
             rt::same_bytes(p0),
@@ -1655,6 +1665,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_descriptor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
         Self::named_descriptor::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(
             rt::same_bytes(p0),
@@ -1662,6 +1673,7 @@ impl NamedDebugProxy<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStru
         ) as u32
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn named_enumerator_by_pointer(info: *const PropertyCallbackInfo<Array>) {
         Self::named_enumerator::<StructProxyImpl<StructProxy, { DebugProxyId::StructProxy as u32 }, WasmStruct>>(info)
     }
@@ -1676,26 +1688,23 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
     where
         U: Count<Provider> + GetName<Provider>,
     {
-        let symbol =
-            DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::wasm_debug_proxy_names_symbol::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
-        let table_or_undefined = DirectHandle::<Object>::from_handle(
+        let symbol = DirectHandle::from_handle(FactoryBase::wasm_debug_proxy_names_symbol::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
+        let table_or_undefined = DirectHandle::from_handle(
             JSReceiver::get_property(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_object(holder),
-                DirectHandle::<Name>::from_direct_handle_symbol(symbol),
+                DirectHandle::from_direct_handle_js_object(holder),
+                DirectHandle::from_direct_handle_symbol(symbol),
             )
             .to_handle_checked(),
         );
         if !is_undefined_object(table_or_undefined.deref_object()) {
-            return cast::<DirectHandle<Object>, DirectHandle<NameDictionary>, NameDictionary, Object>(
-                table_or_undefined,
-            );
+            return cast::<NameDictionary, Object, _, _>(table_or_undefined);
         }
         let provider = IndexedDebugProxy::<T, ID, Provider>::get_provider_js_object(holder, isolate);
         let count = <U as Count<Provider>>::count(isolate, provider);
-        let mut table = NameDictionary::make::<Isolate>(
+        let mut table = NameDictionary::make(
             isolate,
             count as i32,
             AllocationType::Young,
@@ -1704,8 +1713,10 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         for index in 0..count {
             let _scope = rt::scoped(HandleScope::new(isolate));
             let key = <U as GetName<Provider>>::get_name(isolate, provider, index);
-            if HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-                DirectHandle<Name>,
+            if HashTable::find_entry::<
+                _,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 BaseNameDictionaryShape,
                 BaseNameDictionaryShape,
@@ -1720,6 +1731,8 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
             }
             let value = DirectHandle::<Smi>::with_object_smi(Smi::from_int(index as i32), isolate);
             table = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add_handle::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 BaseShape<DirectHandle<Name>>,
                 BaseDictionaryShape<DirectHandle<Name>>,
                 NameDictionaryShape,
@@ -1729,18 +1742,18 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
             >(
                 isolate,
                 table,
-                DirectHandle::<Name>::from_direct_handle(key),
-                DirectHandle::<Object>::from_direct_handle_smi(value),
+                DirectHandle::from_direct_handle(key),
+                DirectHandle::from_direct_handle_smi(value),
                 PropertyDetails::empty(PropertyCellType::NO_CELL),
-                std::ptr::null_mut::<InternalIndex>(),
+                ptr::null_mut(),
             )
             .to_handle_checked();
         }
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(holder),
-            DirectHandle::<Name>::from_direct_handle_symbol(symbol),
-            DirectHandle::<Object>::from_handle_name_dictionary(table),
+            DirectHandle::from_direct_handle_js_object(holder),
+            DirectHandle::from_direct_handle_symbol(symbol),
+            DirectHandle::from_handle_name_dictionary(table),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
@@ -1754,20 +1767,24 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         info: *const PropertyCallbackInfo<V>,
     ) -> optional<u32>
     where
-        PropertyCallbackInfo<V>: GetIsolate + Holder,
+        PropertyCallbackInfo<V>: GetIsolate,
         U: Count<Provider> + GetName<Provider>,
+        IndexedDebugProxy<T, ID, Provider>: GetHolder<V>,
     {
-        if !Value::is_string(Local::<v8_primitive::Name>::arrow(&raw const name) as *const Value) {
+        if !Value::is_string(Local::arrow(&raw const name) as *const Value) {
             return optional::<u32>::new_2();
         }
-        let name_str = Utils::open_handle_ptr(Local::<v8_primitive::String>::deref(&name.as_string()));
+        let name_str = Utils::open_handle_ptr(Local::deref(&name.as_string()));
         if String::length(name_str.arrow().arrow()) == 0 || String::get(name_str.arrow().arrow(), 0) != b'$' as u16 {
             return optional::<u32>::new_2();
         }
-        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate::<V>(info);
-        let table = Self::get_name_table::<U>(IndexedDebugProxy::<T, ID, Provider>::get_holder::<V>(info), isolate);
-        let entry = HashTable::<NameDictionary, NameDictionaryShape>::find_entry::<
-            DirectHandle<Name>,
+        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate(info);
+        let table =
+            Self::get_name_table::<U>(<IndexedDebugProxy<T, ID, Provider> as GetHolder<V>>::get_holder(info), isolate);
+        let entry = HashTable::find_entry::<
+            _,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             BaseNameDictionaryShape,
             BaseNameDictionaryShape,
@@ -1777,12 +1794,14 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
             DirectHandle::<Name>::from_handle_string(name_str),
         );
         if entry.is_found() {
-            return optional::<u32>::from_v_i32(Smi::to_int(
-                Dictionary::<NameDictionary, NameDictionaryShape>::value_at::<{ NameDictionary::ENTRY_VALUE_INDEX }>(
-                    table.arrow().arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                    entry,
-                ),
-            ));
+            return optional::<u32>::from_value_i32(Smi::to_int(Dictionary::value_at::<
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                { NameDictionary::ENTRY_VALUE_INDEX },
+            >(
+                table.arrow().arrow().arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
+                entry,
+            )));
         }
         optional::<u32>::new_2()
     }
@@ -1798,7 +1817,7 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         let mut index = Self::find_name::<Value, U>(name, info);
         if index.to_bool() {
             return IndexedDebugProxy::<T, ID, Provider>::indexed_getter::<U>(
-                *optional::<u32>::deref_mut(&raw mut index),
+                *optional::deref_mut(&raw mut index),
                 info,
             );
         }
@@ -1816,7 +1835,7 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         let mut index = Self::find_name::<Integer, U>(name, info);
         if index.to_bool() {
             return IndexedDebugProxy::<T, ID, Provider>::indexed_query::<U>(
-                *optional::<u32>::deref_mut(&raw mut index),
+                *optional::deref_mut(&raw mut index),
                 info,
             );
         }
@@ -1834,7 +1853,7 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
         let mut index = Self::find_name::<Value, U>(name, info);
         if index.to_bool() {
             return IndexedDebugProxy::<T, ID, Provider>::indexed_descriptor::<U>(
-                *optional::<u32>::deref_mut(&raw mut index),
+                *optional::deref_mut(&raw mut index),
                 info,
             );
         }
@@ -1846,9 +1865,16 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
     where
         U: Count<Provider> + GetName<Provider>,
     {
-        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate::<Array>(info);
-        let table = Self::get_name_table::<U>(IndexedDebugProxy::<T, ID, Provider>::get_holder::<Array>(info), isolate);
+        let isolate = IndexedDebugProxy::<T, ID, Provider>::get_isolate(info);
+        let table = Self::get_name_table::<U>(
+            IndexedDebugProxy::<T, ID, Provider>::get_holder::<_, { PropertyCallbackInfo::<Array>::HOLDER_INDEX }>(
+                info,
+            ),
+            isolate,
+        );
         let names = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             BaseShape<DirectHandle<Name>>,
         >(isolate, table);
         let names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
@@ -1866,11 +1892,11 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
                 DEFAULT_MODE,
             );
         }
-        ReturnValue::<Array>::set_local::<Array>(
+        ReturnValue::set_local(
             &mut PropertyCallbackInfo::<Array>::get_return_value(info),
-            Utils::to_local::<JSArray, Array>(Factory::new_js_array_with_elements(
+            Utils::to_local::<_, Array>(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(names),
+                DirectHandle::from_direct_handle_fixed_array(names),
                 ElementsKind::PACKED_ELEMENTS,
                 AllocationType::Young,
             )),
@@ -1894,13 +1920,10 @@ pub static CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Functions".as_ptr
 impl FunctionsProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        vector::<WasmFunction, allocator<WasmFunction>>::size(
+        vector::size(
             &raw const (*WasmTrustedInstanceData::module(
-                WasmInstanceObject::trusted_data(
-                    instance.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                    .arrow(),
             ))
             .functions,
         ) as u32
@@ -1912,11 +1935,8 @@ impl FunctionsProxy {
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        let trusted_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-            WasmInstanceObject::trusted_data(
-                instance.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+        let trusted_data = DirectHandle::with_object(
+            WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             isolate,
         );
         let func_ref = WasmTrustedInstanceData::get_or_create_func_ref(
@@ -1925,8 +1945,8 @@ impl FunctionsProxy {
             index as i32,
             PrecreateExternal::PrecreateExternal,
         );
-        let internal_function = DirectHandle::<WasmInternalFunction>::with_object(
-            WasmFuncRef::internal(func_ref.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+        let internal_function = DirectHandle::with_object(
+            WasmFuncRef::internal(func_ref.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             isolate,
         );
         DirectHandle::from_direct_handle_js_function(WasmInternalFunction::get_or_create_external(internal_function))
@@ -1938,11 +1958,8 @@ impl FunctionsProxy {
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<String> {
-        let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-            WasmInstanceObject::trusted_data(
-                instance.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+        let instance_data = DirectHandle::with_object(
+            WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
             isolate,
         );
         get_wasm_function_debug_name(isolate, instance_data, index)
@@ -1965,13 +1982,10 @@ pub static GLOBALS_PROXY_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Glo
 impl GlobalsProxy {
     #[inline]
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
-        vector::<WasmGlobal, allocator<WasmGlobal>>::size(
+        vector::size(
             &raw const (*WasmTrustedInstanceData::module(
-                WasmInstanceObject::trusted_data(
-                    instance.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                    .arrow(),
             ))
             .globals,
         ) as u32
@@ -1983,16 +1997,14 @@ impl GlobalsProxy {
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        let trusted_instance_data = WasmInstanceObject::trusted_data(
-            instance.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
-        );
+        let trusted_instance_data =
+            WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate));
         DirectHandle::<Object>::from_direct_handle_wasm_value_object(WasmValueObject::make(
             isolate,
             &WasmTrustedInstanceData::get_global_value(
                 trusted_instance_data.arrow(),
                 isolate,
-                vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+                vector::index(
                     &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow())).globals,
                     index as usize,
                 ),
@@ -2012,8 +2024,7 @@ impl GlobalsProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names =
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_global_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
@@ -2038,11 +2049,8 @@ impl MemoriesProxy {
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::memory_objects(
-                WasmInstanceObject::trusted_data(
-                    instance.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                    .arrow(),
             )
             .arrow() as *const FixedArrayBase,
         ))
@@ -2054,16 +2062,13 @@ impl MemoriesProxy {
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        DirectHandle::<Object>::from_direct_handle_wasm_memory_object(direct_handle_tagged::<
-            Tagged<WasmMemoryObject>,
+        DirectHandle::from_direct_handle_wasm_memory_object(direct_handle_tagged::<
             WasmMemoryObject,
+            Tagged<WasmMemoryObject>,
         >(
             WasmTrustedInstanceData::memory_object(
-                WasmInstanceObject::trusted_data(
-                    instance.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                    .arrow(),
                 index as i32,
             ),
             isolate,
@@ -2082,8 +2087,7 @@ impl MemoriesProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names =
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_memory_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
@@ -2108,11 +2112,8 @@ impl TablesProxy {
     pub unsafe fn count(isolate: *mut Isolate, instance: DirectHandle<WasmInstanceObject>) -> u32 {
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             WasmTrustedInstanceData::tables(
-                WasmInstanceObject::trusted_data(
-                    instance.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                    .arrow(),
             )
             .arrow() as *const FixedArrayBase,
         ))
@@ -2124,14 +2125,11 @@ impl TablesProxy {
         instance: DirectHandle<WasmInstanceObject>,
         index: u32,
     ) -> DirectHandle<Object> {
-        direct_handle_tagged::<TaggedObject, Object>(
+        direct_handle_tagged::<Object, TaggedObject>(
             <TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::tables(
-                    WasmInstanceObject::trusted_data(
-                        instance.arrow().arrow().arrow(),
-                        IsolateForSandbox::new::<Isolate>(isolate),
-                    )
-                    .arrow(),
+                    WasmInstanceObject::trusted_data(instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+                        .arrow(),
                 )
                 .arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
@@ -2152,8 +2150,7 @@ impl TablesProxy {
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow()
             )
         );
-        let names =
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_table_name(names, sb, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
@@ -2222,7 +2219,7 @@ impl LocalsProxy {
         );
         IndexedDebugProxy::<Self, { DebugProxyId::LocalsProxy as u32 }, FixedArray>::create(
             isolate,
-            DirectHandle::<FixedArray>::from_handle(values),
+            DirectHandle::from_handle(values),
             true,
         )
     }
@@ -2232,12 +2229,13 @@ impl LocalsProxy {
         let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             values.arrow().arrow().arrow() as *const FixedArrayBase
         ));
+        rt::dcheck!(len >= 2);
         len.wrapping_sub(2)
     }
 
     #[inline]
     pub unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        direct_handle_tagged::<TaggedObject, Object>(
+        direct_handle_tagged::<Object, TaggedObject>(
             <TaggedArrayBase<FixedArray, Object>>::get(
                 values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
@@ -2256,25 +2254,23 @@ impl LocalsProxy {
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = WasmModuleObject::native_module(
-                cast::<TaggedObject, Tagged<WasmModuleObject>, WasmModuleObject, Object>(<TaggedArrayBase<
-                    FixedArray,
-                    Object,
-                >>::get(
-                    values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    count
-                ))
+                cast::<WasmModuleObject, Object, _, Tagged<WasmModuleObject>>(
+                    <TaggedArrayBase<FixedArray, Object>>::get(
+                        values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                        count
+                    )
+                )
                 .arrow()
             )
         );
         let function_index = Smi::to_int(TaggedObject::from_tagged_impl(
-            cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
                 values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 count.wrapping_add(1),
             ))
             .base,
         ));
-        let names =
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let names = NativeModule::get_names_provider(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         rt::object!(sb = StringBuilder::construct());
         NamesProvider::print_local_name(names, sb, function_index as u32, index, IndexAsComment::DontPrintIndex);
         to_internal_string(sb, isolate)
@@ -2329,7 +2325,7 @@ impl StackProxy {
         }
         IndexedDebugProxy::<Self, { DebugProxyId::StackProxy as u32 }, FixedArray>::create(
             isolate,
-            DirectHandle::<FixedArray>::from_handle(values),
+            DirectHandle::from_handle(values),
             true,
         )
     }
@@ -2343,7 +2339,7 @@ impl StackProxy {
 
     #[inline]
     pub unsafe fn get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
-        direct_handle_tagged::<TaggedObject, Object>(
+        direct_handle_tagged::<Object, TaggedObject>(
             <TaggedArrayBase<FixedArray, Object>>::get(
                 values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
@@ -2365,13 +2361,14 @@ pub unsafe fn get_or_create_instance_proxy_cache(
     instance: DirectHandle<WasmInstanceObject>,
 ) -> DirectHandle<FixedArray> {
     let mut cache = DirectHandle::<Object>::new();
-    let symbol = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::wasm_debug_proxy_cache_symbol::<Isolate>(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-    ));
+    let symbol = DirectHandle::from_handle(FactoryBase::wasm_debug_proxy_cache_symbol::<Isolate>(Isolate::factory(
+        isolate,
+    )
+        as *mut FactoryBase<Factory>));
     if !Object::get_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_wasm_instance_object(instance),
-        DirectHandle::<Name>::from_direct_handle_symbol(symbol),
+        DirectHandle::from_direct_handle_wasm_instance_object(instance),
+        DirectHandle::from_direct_handle_symbol(symbol),
     )
     .to_handle_direct_handle(&raw mut cache)
         || is_undefined_object(cache.deref_object())
@@ -2385,15 +2382,15 @@ pub unsafe fn get_or_create_instance_proxy_cache(
         ));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_wasm_instance_object(instance),
-            DirectHandle::<Name>::from_direct_handle_symbol(symbol),
+            DirectHandle::from_direct_handle_wasm_instance_object(instance),
+            DirectHandle::from_direct_handle_symbol(symbol),
             cache,
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
         .check();
     }
-    cast::<DirectHandle<Object>, DirectHandle<FixedArray>, FixedArray, Object>(cache)
+    cast::<FixedArray, Object, _, _>(cache)
 }
 
 pub trait Create: Sized {
@@ -2406,7 +2403,7 @@ pub trait Create: Sized {
 
 /// Creates an instance of the |Proxy| on-demand and caches that on the
 /// |instance|.
-pub unsafe fn get_or_create_instance_proxy<const N: u32, Proxy: Copy, const M: u32>(
+pub unsafe fn get_or_create_instance_proxy<Proxy: Copy, const N: u32, const M: u32>(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
 ) -> DirectHandle<JSObject>
@@ -2415,8 +2412,8 @@ where
 {
     let proxies = get_or_create_instance_proxy_cache(isolate, instance);
     if !FixedArray::is_the_hole(proxies.arrow().arrow().arrow(), isolate, N as u32) {
-        return direct_handle_tagged::<Tagged<JSObject>, JSObject>(
-            cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        return direct_handle_tagged::<JSObject, Tagged<JSObject>>(
+            cast::<JSObject, Object, _, Tagged<JSObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 proxies.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 N as u32,
             )),
@@ -2491,24 +2488,22 @@ impl ContextProxy {
             Isolate::factory(isolate),
             object_map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
             NewJSObjectType::MaybeEmbedderFieldsAndApiWrapper,
         );
-        let instance = DirectHandle::<WasmInstanceObject>::with_object(WasmFrame::dyn_wasm_instance(frame), isolate);
+        let instance = DirectHandle::with_object(WasmFrame::dyn_wasm_instance(frame), isolate);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"instance".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_wasm_instance_object(instance),
+            DirectHandle::from_direct_handle_wasm_instance_object(instance),
             FROZEN,
         );
-        let module_object = DirectHandle::<WasmModuleObject>::with_object(
-            WasmInstanceObject::module_object(instance.arrow().arrow().arrow()),
-            isolate,
-        );
+        let module_object =
+            DirectHandle::with_object(WasmInstanceObject::module_object(instance.arrow().arrow().arrow()), isolate);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"module".as_ptr(),
             DirectHandle::<Object>::from_direct_handle_wasm_module_object(module_object),
             FROZEN,
@@ -2516,71 +2511,71 @@ impl ContextProxy {
         let locals = LocalsProxy::create(frame);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"locals".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(locals),
+            DirectHandle::from_direct_handle_js_object(locals),
             FROZEN,
         );
         let stack = StackProxy::create(frame);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"stack".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(stack),
+            DirectHandle::from_direct_handle_js_object(stack),
             FROZEN,
         );
         let memories = get_or_create_instance_proxy::<
+            MemoriesProxy,
             {
                 IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::ID
                     as u32
             },
-            MemoriesProxy,
             { DebugProxyId::MemoriesProxy as u32 },
         >(isolate, instance);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"memories".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(memories),
+            DirectHandle::from_direct_handle_js_object(memories),
             FROZEN,
         );
         let tables = get_or_create_instance_proxy::<
-            { IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID as u32 },
             TablesProxy,
+            { IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID as u32 },
             { DebugProxyId::TablesProxy as u32 },
         >(isolate, instance);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"tables".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(tables),
+            DirectHandle::from_direct_handle_js_object(tables),
             FROZEN,
         );
         let globals = get_or_create_instance_proxy::<
-            { IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::ID as u32 },
             GlobalsProxy,
+            { IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::ID as u32 },
             { DebugProxyId::GlobalsProxy as u32 },
         >(isolate, instance);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"globals".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(globals),
+            DirectHandle::from_direct_handle_js_object(globals),
             FROZEN,
         );
         let functions = get_or_create_instance_proxy::<
+            FunctionsProxy,
             {
                 IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::ID
                     as u32
             },
-            FunctionsProxy,
             { DebugProxyId::FunctionsProxy as u32 },
         >(isolate, instance);
         JSObject::add_property_str(
             isolate,
-            DirectHandle::<JSObject>::from_handle(object),
+            DirectHandle::from_handle(object),
             c"functions".as_ptr(),
-            DirectHandle::<Object>::from_direct_handle_js_object(functions),
+            DirectHandle::from_direct_handle_js_object(functions),
             FROZEN,
         );
         DirectHandle::from_handle(object)
@@ -2592,20 +2587,18 @@ impl ContextProxy {
         let templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         ObjectTemplate::set_handler(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))),
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))),
             &NamedPropertyHandlerConfiguration::with_definer_and_descriptor(
                 Some(Self::named_getter_plain),
                 None,
@@ -2614,7 +2607,7 @@ impl ContextProxy {
                 None,
                 None,
                 None,
-                Local::<Data>::new(),
+                Local::new(),
                 property_handler_flags::ONLY_INTERCEPT_STRINGS | property_handler_flags::HAS_NO_SIDE_EFFECT,
             ),
         );
@@ -2639,19 +2632,19 @@ impl ContextProxy {
             ];
             for delegate_name in rt::values_in(&raw const delegate_names) {
                 let mut delegate = DirectHandle::<JSAny>::new();
-                assign_return_on_exception!(
+                assign_return_on_exception_3!(
                     &raw mut delegate,
-                    cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(JSReceiver::get_property_str(
+                    cast::<JSAny, Object, _, MaybeHandle<JSAny>>(JSReceiver::get_property_str(
                         isolate,
-                        DirectHandle::<JSReceiver>::from_direct_handle_js_object(receiver),
+                        DirectHandle::from_direct_handle_js_object(receiver),
                         delegate_name
                     ))
                 );
                 if !is_undefined_object(delegate.deref_2().base) {
                     let mut value = DirectHandle::<Object>::new();
-                    assign_return_on_exception!(
+                    assign_return_on_exception_3!(
                         &raw mut value,
-                        Object::get_property_isolate(isolate, delegate, DirectHandle::<Name>::from_direct_handle(name))
+                        Object::get_property_isolate(isolate, delegate, DirectHandle::from_direct_handle(name))
                     );
                     if !is_undefined_object(value.deref_object()) {
                         return MaybeDirectHandle::from_direct_handle(value);
@@ -2668,25 +2661,16 @@ impl ContextProxy {
         info: *const PropertyCallbackInfo<Value>,
     ) -> Intercepted {
         let name_string =
-            cast::<Handle<Name>, Handle<String>, String, Name>(Utils::open_handle_name(
-                Local::<v8_primitive::Name>::deref(&raw const name),
-            ));
+            cast::<String, Name, _, Handle<String>>(Utils::open_handle_name(Local::deref(&raw const name)));
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
-        let holder =
-            cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(Utils::open_handle_object(Local::<
-                v8_object::Object,
-            >::deref(
-                &PropertyCallbackInfo::<Value>::holder(info),
-            )));
+        let holder = cast::<JSObject, JSReceiver, _, Handle<JSObject>>(Utils::open_handle_object(Local::deref(
+            &PropertyCallbackInfo::<Value>::holder_value(info),
+        )));
         let mut value = DirectHandle::<Object>::new();
-        if Self::get_named_property(
-            isolate,
-            DirectHandle::<JSObject>::from_handle(holder),
-            DirectHandle::<String>::from_handle(name_string),
-        )
-        .to_handle(&raw mut value)
+        if Self::get_named_property(isolate, DirectHandle::from_handle(holder), DirectHandle::from_handle(name_string))
+            .to_handle(&raw mut value)
         {
-            ReturnValue::<Value>::set_local::<Value>(
+            ReturnValue::set_local(
                 &mut PropertyCallbackInfo::<Value>::get_return_value(info),
                 Utils::to_local_object(value),
             );
@@ -2738,6 +2722,7 @@ impl DebugWasmScopeIterator {
 
     #[inline]
     pub unsafe fn advance(this: *mut Self) {
+        rt::dcheck!(!Self::done(this));
         match (*this).type_ {
             ScopeIteratorScopeType::ScopeTypeWasmExpressionStack => {
                 (*this).type_ = ScopeIteratorScopeType::ScopeTypeLocal;
@@ -2768,22 +2753,18 @@ impl DebugWasmScopeIterator {
         let isolate = StackFrame::isolate((*this).frame as *const StackFrame);
         match (*this).type_ {
             ScopeIteratorScopeType::ScopeTypeModule => {
-                let instance = DirectHandle::<WasmInstanceObject>::with_object(
-                    WasmFrame::dyn_wasm_instance((*this).frame),
-                    isolate,
-                );
-                let object = DirectHandle::<JSObject>::from_handle(Factory::new_slow_js_object_with_null_proto(
-                    Isolate::factory(isolate),
-                ));
+                let instance = DirectHandle::with_object(WasmFrame::dyn_wasm_instance((*this).frame), isolate);
+                let object =
+                    DirectHandle::from_handle(Factory::new_slow_js_object_with_null_proto(Isolate::factory(isolate)));
                 JSObject::add_property_str(
                     isolate,
                     object,
                     c"instance".as_ptr(),
-                    DirectHandle::<Object>::from_direct_handle_wasm_instance_object(instance),
+                    DirectHandle::from_direct_handle_wasm_instance_object(instance),
                     FROZEN,
                 );
-                let module_object = DirectHandle::<JSObject>::with_object(
-                    <Tagged<JSObject>>::from_tagged::<WasmModuleObject>(WasmInstanceObject::module_object(
+                let module_object = DirectHandle::with_object(
+                    <Tagged<JSObject>>::from_tagged(WasmInstanceObject::module_object(
                         instance.arrow().arrow().arrow(),
                     )),
                     isolate,
@@ -2792,7 +2773,7 @@ impl DebugWasmScopeIterator {
                     isolate,
                     object,
                     c"module".as_ptr(),
-                    DirectHandle::<Object>::from_direct_handle_js_object(module_object),
+                    DirectHandle::from_direct_handle_js_object(module_object),
                     FROZEN,
                 );
                 if FunctionsProxy::count(isolate, instance) != 0 {
@@ -2800,7 +2781,8 @@ impl DebugWasmScopeIterator {
                         isolate,
                         object,
                         c"functions".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                        DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            FunctionsProxy,
                             {
                                 IndexedDebugProxy::<
                                     FunctionsProxy,
@@ -2808,11 +2790,8 @@ impl DebugWasmScopeIterator {
                                     WasmInstanceObject,
                                 >::ID as u32
                             },
-                            FunctionsProxy,
                             { DebugProxyId::FunctionsProxy as u32 },
-                        >(
-                            isolate, instance
-                        )),
+                        >(isolate, instance)),
                         FROZEN,
                     );
                 }
@@ -2821,7 +2800,8 @@ impl DebugWasmScopeIterator {
                         isolate,
                         object,
                         c"globals".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                        DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            GlobalsProxy,
                             {
                                 IndexedDebugProxy::<
                                     GlobalsProxy,
@@ -2829,11 +2809,8 @@ impl DebugWasmScopeIterator {
                                     WasmInstanceObject,
                                 >::ID as u32
                             },
-                            GlobalsProxy,
                             { DebugProxyId::GlobalsProxy as u32 },
-                        >(
-                            isolate, instance
-                        )),
+                        >(isolate, instance)),
                         FROZEN,
                     );
                 }
@@ -2842,7 +2819,8 @@ impl DebugWasmScopeIterator {
                         isolate,
                         object,
                         c"memories".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                        DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            MemoriesProxy,
                             {
                                 IndexedDebugProxy::<
                                     MemoriesProxy,
@@ -2850,11 +2828,8 @@ impl DebugWasmScopeIterator {
                                     WasmInstanceObject,
                                 >::ID as u32
                             },
-                            MemoriesProxy,
                             { DebugProxyId::MemoriesProxy as u32 },
-                        >(
-                            isolate, instance
-                        )),
+                        >(isolate, instance)),
                         FROZEN,
                     );
                 }
@@ -2863,15 +2838,13 @@ impl DebugWasmScopeIterator {
                         isolate,
                         object,
                         c"tables".as_ptr(),
-                        DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                        DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                            TablesProxy,
                             {
                                 IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID as u32
                             },
-                            TablesProxy,
                             { DebugProxyId::TablesProxy as u32 },
-                        >(
-                            isolate, instance
-                        )),
+                        >(isolate, instance)),
                         FROZEN,
                     );
                 }
@@ -2883,12 +2856,12 @@ impl DebugWasmScopeIterator {
                 let stack = StackProxy::create((*this).frame);
                 JSObject::add_property_str(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(object),
+                    DirectHandle::from_handle(object),
                     c"stack".as_ptr(),
-                    DirectHandle::<Object>::from_direct_handle_js_object(stack),
+                    DirectHandle::from_direct_handle_js_object(stack),
                     FROZEN,
                 );
-                Utils::to_local::<JSObject, v8_object::Object>(object)
+                Utils::to_local::<_, v8_object::Object>(object)
             }
             _ => unreachable!(),
         }
@@ -2896,11 +2869,9 @@ impl DebugWasmScopeIterator {
 
     #[inline]
     pub unsafe fn get_function_debug_name(this: *mut Self) -> Local<Value> {
-        Local::<Value>::from_local(Utils::to_local::<InternalizedString, v8_primitive::String>(
-            FactoryBase::<Factory>::empty_string(Isolate::factory(StackFrame::isolate(
-                (*this).frame as *const StackFrame,
-            )) as *mut FactoryBase<Factory>),
-        ))
+        Local::from_local(Utils::to_local::<_, v8_primitive::String>(FactoryBase::<Factory>::empty_string(
+            Isolate::factory(StackFrame::isolate((*this).frame as *const StackFrame)) as *mut FactoryBase<Factory>,
+        )))
     }
 
     #[inline]
@@ -2948,7 +2919,7 @@ pub struct DebugWasmScopeIteratorVtable {
 pub static DEBUG_WASM_SCOPE_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugWasmScopeIteratorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugWasmScopeIteratorVtable {
             destroy: DebugWasmScopeIterator::destroy,
             delete: |p0| unsafe {
@@ -2976,19 +2947,19 @@ pub unsafe fn wasm_simd128_to_string(isolate: *mut Isolate, s128: Simd128) -> Di
     // https://github.com/WebAssembly/simd/blob/master/proposals/simd/TextSIMD.md
     rt::local!(buffer, array<i8, 50>);
     let mut i32x4 = Simd128::to_i32x4(&raw const s128);
-    sn_print_f(
-        <span<i8>>::from_array_mut::<array<i8, 50>, 50>(buffer),
+    snprintf(
+        <span<i8>>::from_array_mut::<50, _>(buffer),
         c"i32x4 0x%08X 0x%08X 0x%08X 0x%08X".as_ptr(),
         rt::va!(
-            *array::<i32, 4>::index_mut(&raw mut i32x4, 0),
-            *array::<i32, 4>::index_mut(&raw mut i32x4, 1),
-            *array::<i32, 4>::index_mut(&raw mut i32x4, 2),
-            *array::<i32, 4>::index_mut(&raw mut i32x4, 3)
+            *array::index_mut(&raw mut i32x4, 0),
+            *array::index_mut(&raw mut i32x4, 1),
+            *array::index_mut(&raw mut i32x4, 2),
+            *array::index_mut(&raw mut i32x4, 3)
         ),
     );
-    DirectHandle::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        array::<i8, 50>::data_mut(buffer),
+        array::data_mut(buffer),
         AllocationType::Young,
     ))
 }
@@ -3007,7 +2978,7 @@ impl WasmValueObject {
     ) -> DirectHandle<Self> {
         let maps = get_or_create_debug_maps(isolate);
         if FixedArray::is_the_hole(maps.arrow().arrow().arrow(), isolate, WASM_VALUE_MAP_INDEX as u32) {
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 Isolate::factory(isolate),
                 instance_types::WASM_VALUE_OBJECT_TYPE,
                 Self::SIZE as i32,
@@ -3024,7 +2995,7 @@ impl WasmValueObject {
             // type
             let mut d = Descriptor::data_field_isolate(
                 isolate,
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     string_view::of(c"type"),
                 )),
@@ -3037,7 +3008,7 @@ impl WasmValueObject {
             // value
             let mut d = Descriptor::data_field_isolate(
                 isolate,
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     string_view::of(c"value"),
                 )),
@@ -3055,18 +3026,19 @@ impl WasmValueObject {
                 DEFAULT_MODE,
             );
         }
-        let value_map = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let value_map = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 maps.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 WASM_VALUE_MAP_INDEX as u32,
             )),
             isolate,
         );
-        let object = cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(Factory::new_js_object_from_map(
+        // DCHECK(Is<JSAny>(*value));
+        let object = cast::<Self, JSObject, _, Handle<Self>>(Factory::new_js_object_from_map(
             Isolate::factory(isolate),
             value_map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         Self::set_type(object.arrow().arrow(), type_.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -3080,7 +3052,7 @@ impl WasmValueObject {
 #[derive(Clone, Copy)]
 pub struct StructProxyImpl<Subclass, const ID: u32, Struct> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Subclass, Struct)>,
+    pub _of: PhantomData<(Subclass, Struct)>,
 }
 
 pub static STRUCT_PROXY_IMPL_CLASS_NAME: rt::Const<*const i8> = rt::Const::new(c"Struct".as_ptr());
@@ -3193,21 +3165,22 @@ impl ArrayProxy {
             IndexedDebugProxy::<Self, { DebugProxyId::ArrayProxy as u32 }, WasmArray>::create(isolate, value, false);
         let length = WasmArray::length(value.arrow().arrow().arrow());
         let length_obj = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
-            Isolate,
             { AllocationType::Young as u8 },
+            Isolate,
         >(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length,
         ));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_object(proxy),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_js_object(proxy),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             length_obj,
             StoreOrigin::Named,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .check();
         proxy
@@ -3217,12 +3190,10 @@ impl ArrayProxy {
     pub unsafe fn create_template(isolate: *mut v8_isolate::Isolate) -> Local<FunctionTemplate> {
         let templ = IndexedDebugProxy::<Self, { DebugProxyId::ArrayProxy as u32 }, WasmArray>::create_template(isolate);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-                &raw const templ,
-            ))) as *mut Template,
+            Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const templ))) as *mut Template,
             isolate,
             c"length".as_ptr(),
-            Local::<Data>::from_local_number(Number::make_i32(isolate, 0)),
+            Local::from_local_number(Number::make_i32(isolate, 0)),
             NONE,
         );
         templ
@@ -3365,10 +3336,8 @@ impl WasmValueObject {
                 }
                 if is_wasm_struct(ref_.deref_object()) {
                     let type_info = Map::wasm_type_info(
-                        HeapObject::map(
-                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
-                        )
-                        .arrow(),
+                        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(ref_.deref_object()).arrow())
+                            .arrow(),
                     );
                     t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
                     v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImpl::<
@@ -3377,14 +3346,12 @@ impl WasmValueObject {
                         WasmStruct,
                     >::create(
                         isolate,
-                        cast::<DirectHandle<Object>, DirectHandle<WasmStruct>, WasmStruct, Object>(ref_),
+                        cast::<WasmStruct, Object, _, DirectHandle<WasmStruct>>(ref_),
                     ));
                 } else if is_wasm_custom_map(ref_.deref_object()) {
                     let type_info = Map::wasm_type_info(
-                        HeapObject::map(
-                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
-                        )
-                        .arrow(),
+                        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(ref_.deref_object()).arrow())
+                            .arrow(),
                     );
                     t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
                     v = DirectHandle::<Object>::from_direct_handle_js_object(StructProxyImpl::<
@@ -3393,25 +3360,23 @@ impl WasmValueObject {
                         WasmCustomMap,
                     >::create(
                         isolate,
-                        cast::<DirectHandle<Object>, DirectHandle<WasmCustomMap>, WasmCustomMap, Object>(ref_),
+                        cast::<WasmCustomMap, Object, _, DirectHandle<WasmCustomMap>>(ref_),
                     ));
                 } else if is_wasm_array(ref_.deref_object()) {
                     let type_info = Map::wasm_type_info(
-                        HeapObject::map(
-                            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow(),
-                        )
-                        .arrow(),
+                        HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(ref_.deref_object()).arrow())
+                            .arrow(),
                     );
                     t = get_ref_type_name(isolate, WasmTypeInfo::type_(type_info.arrow()));
                     v = DirectHandle::<Object>::from_direct_handle_js_object(ArrayProxy::create(
                         isolate,
-                        cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(ref_),
+                        cast::<WasmArray, Object, _, _>(ref_),
                     ));
                 } else if is_wasm_func_ref(ref_.deref_object()) {
-                    let internal_fct = DirectHandle::<WasmInternalFunction>::with_object(
+                    let internal_fct = DirectHandle::with_object(
                         WasmFuncRef::internal(
-                            cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(ref_.deref_object()).arrow(),
-                            IsolateForSandbox::new::<Isolate>(isolate),
+                            cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(ref_.deref_object()).arrow(),
+                            IsolateForSandbox::new(isolate),
                         ),
                         isolate,
                     );
@@ -3432,12 +3397,12 @@ impl WasmValueObject {
                 } else {
                     // Fail gracefully.
                     rt::local!(error, array<i8, 64>);
-                    let len = sn_print_f(
-                        <span<i8>>::from_array_mut::<array<i8, 64>, 64>(error),
+                    let len = snprintf(
+                        <span<i8>>::from_array_mut::<64, _>(error),
                         c"unimplemented object type: %d".as_ptr(),
                         rt::va!(Map::instance_type(
                             HeapObject::map(
-                                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(ref_.deref_object()).arrow()
+                                cast::<HeapObject, Object, _, TaggedHeapObject>(ref_.deref_object()).arrow()
                             )
                             .arrow()
                         ) as i32),
@@ -3446,7 +3411,7 @@ impl WasmValueObject {
                     v = DirectHandle::<Object>::from_handle_internalized_string(
                         FactoryBase::<Factory>::internalize_string(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            string_view::with_s(array::<i8, 64>::data_mut(error), len as usize),
+                            string_view::with_value(array::data_mut(error), len as usize),
                         ),
                     );
                 }
@@ -3464,14 +3429,10 @@ pub unsafe fn get_wasm_debug_proxy(frame: *mut WasmFrame) -> DirectHandle<JSObje
 pub unsafe fn get_wasm_scope_iterator(
     frame: *mut WasmFrame,
 ) -> unique_ptr<ScopeIterator, default_delete<ScopeIterator>> {
-    unique_ptr::<ScopeIterator, default_delete<ScopeIterator>>::from_unique_ptr::<
-        unique_ptr<DebugWasmScopeIterator, default_delete<DebugWasmScopeIterator>>,
-        DebugWasmScopeIterator,
-    >(
-        &mut rt::scoped(make_unique::<
-            DebugWasmScopeIterator,
-            unique_ptr<DebugWasmScopeIterator, default_delete<DebugWasmScopeIterator>>,
-        >(DebugWasmScopeIterator::new(frame)))
+    unique_ptr::<ScopeIterator, default_delete<ScopeIterator>>::from_unique_ptr(
+        &mut rt::scoped(make_unique::<_, unique_ptr<DebugWasmScopeIterator, default_delete<DebugWasmScopeIterator>>>(
+            DebugWasmScopeIterator::new(frame),
+        ))
         .0,
     )
 }
@@ -3497,14 +3458,14 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
     result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"[[Module]]".as_ptr(),
             AllocationType::Young,
         )),
         DirectHandle::<Object>::from_direct_handle_wasm_module_object(direct_handle_tagged::<
-            Tagged<WasmModuleObject>,
             WasmModuleObject,
+            Tagged<WasmModuleObject>,
         >(
             WasmInstanceObject::module_object(instance.arrow().arrow().arrow()),
             isolate,
@@ -3515,17 +3476,17 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
         result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"[[Functions]]".as_ptr(),
                 AllocationType::Young,
             )),
-            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+            DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                FunctionsProxy,
                 {
                     IndexedDebugProxy::<FunctionsProxy, { DebugProxyId::FunctionsProxy as u32 }, WasmInstanceObject>::ID
                         as u32
                 },
-                FunctionsProxy,
                 { DebugProxyId::FunctionsProxy as u32 },
             >(isolate, instance)),
             AllocationType::Young,
@@ -3535,17 +3496,17 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
         result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"[[Globals]]".as_ptr(),
                 AllocationType::Young,
             )),
-            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+            DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                GlobalsProxy,
                 {
                     IndexedDebugProxy::<GlobalsProxy, { DebugProxyId::GlobalsProxy as u32 }, WasmInstanceObject>::ID
                         as u32
                 },
-                GlobalsProxy,
                 { DebugProxyId::GlobalsProxy as u32 },
             >(isolate, instance)),
             AllocationType::Young,
@@ -3555,17 +3516,17 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
         result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"[[Memories]]".as_ptr(),
                 AllocationType::Young,
             )),
-            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+            DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                MemoriesProxy,
                 {
                     IndexedDebugProxy::<MemoriesProxy, { DebugProxyId::MemoriesProxy as u32 }, WasmInstanceObject>::ID
                         as u32
                 },
-                MemoriesProxy,
                 { DebugProxyId::MemoriesProxy as u32 },
             >(isolate, instance)),
             AllocationType::Young,
@@ -3575,17 +3536,17 @@ pub unsafe fn add_wasm_instance_object_internal_properties(
         result = ArrayList::add_object_object(
             isolate,
             result,
-            DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 c"[[Tables]]".as_ptr(),
                 AllocationType::Young,
             )),
-            DirectHandle::<Object>::from_direct_handle_js_object(get_or_create_instance_proxy::<
+            DirectHandle::from_direct_handle_js_object(get_or_create_instance_proxy::<
+                TablesProxy,
                 {
                     IndexedDebugProxy::<TablesProxy, { DebugProxyId::TablesProxy as u32 }, WasmInstanceObject>::ID
                         as u32
                 },
-                TablesProxy,
                 { DebugProxyId::TablesProxy as u32 },
             >(isolate, instance)),
             AllocationType::Young,
@@ -3602,23 +3563,23 @@ pub unsafe fn add_wasm_module_object_internal_properties(
     result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::from_handle_string(Factory::new_string_from_static_chars::<12>(
+        DirectHandle::from_handle_string(Factory::new_string_from_static_chars(
             Isolate::factory(isolate),
             rt::literal(b"[[Exports]]\0"),
             AllocationType::Young,
         )),
-        DirectHandle::<Object>::from_direct_handle_js_array(get_exports(isolate, module_object)),
+        DirectHandle::from_direct_handle_js_array(get_exports(isolate, module_object)),
         AllocationType::Young,
     );
     result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::from_handle_string(Factory::new_string_from_static_chars::<12>(
+        DirectHandle::from_handle_string(Factory::new_string_from_static_chars(
             Isolate::factory(isolate),
             rt::literal(b"[[Imports]]\0"),
             AllocationType::Young,
         )),
-        DirectHandle::<Object>::from_direct_handle_js_array(get_imports(isolate, module_object)),
+        DirectHandle::from_direct_handle_js_array(get_imports(isolate, module_object)),
         AllocationType::Young,
     );
     result
@@ -3630,8 +3591,9 @@ pub unsafe fn add_wasm_table_object_internal_properties(
     table: DirectHandle<WasmTableObject>,
 ) -> DirectHandle<ArrayList> {
     let int_length = WasmTableObject::current_length(table.arrow().arrow().arrow());
+    rt::dcheck!(int_length >= 0);
     let length = int_length as u32;
-    let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let entries = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         length,
         AllocationType::Young,
@@ -3639,14 +3601,10 @@ pub unsafe fn add_wasm_table_object_internal_properties(
     ));
     for i in 0..length {
         let entry = WasmTableObject::get(isolate, table, i);
-        let mut mod_: *const WasmModule = std::ptr::null::<WasmModule>();
+        let mut mod_: *const WasmModule = ptr::null();
         if WasmTableObject::has_trusted_data(table.arrow().arrow().arrow()) {
             mod_ = WasmTrustedInstanceData::module(
-                WasmTableObject::trusted_data(
-                    table.arrow().arrow().arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
-                )
-                .arrow(),
+                WasmTableObject::trusted_data(table.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
             );
         }
         rt::local!(
@@ -3664,24 +3622,24 @@ pub unsafe fn add_wasm_table_object_internal_properties(
             DEFAULT_MODE,
         );
     }
-    let final_entries = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements_u32(
+    let final_entries = DirectHandle::from_handle(Factory::new_js_array_with_elements_u32(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(entries),
+        DirectHandle::from_direct_handle_fixed_array(entries),
         ElementsKind::PACKED_ELEMENTS,
         length,
         AllocationType::Young,
     ));
     JSObject::set_prototype(
         isolate,
-        DirectHandle::<JSObject>::from_direct_handle_js_array(final_entries),
-        DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
+        DirectHandle::from_direct_handle_js_array(final_entries),
+        DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         false,
         ShouldThrow::DontThrow,
     )
     .check();
-    let entries_string = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<12>(
+    let entries_string = DirectHandle::from_handle(Factory::new_string_from_static_chars(
         Isolate::factory(isolate),
         rt::literal(b"[[Entries]]\0"),
         AllocationType::Young,
@@ -3689,8 +3647,8 @@ pub unsafe fn add_wasm_table_object_internal_properties(
     result = ArrayList::add_object_object(
         isolate,
         result,
-        DirectHandle::<Object>::from_direct_handle(entries_string),
-        DirectHandle::<Object>::from_direct_handle_js_array(final_entries),
+        DirectHandle::from_direct_handle(entries_string),
+        DirectHandle::from_direct_handle_js_array(final_entries),
         AllocationType::Young,
     );
     result

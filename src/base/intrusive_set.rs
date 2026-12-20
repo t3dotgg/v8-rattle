@@ -13,24 +13,19 @@ use crate::src::compiler::turboshaft::assembler::{
 };
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
 use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer;
-use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducerMachineOptimizationReducer;
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
-use crate::src::compiler::turboshaft::operations::VariableData;
 use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
-use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableEntry, SnapshotTableKey, SnapshotTableKeyStoreObservability, Variable,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableEntry, SnapshotTableKey, Variable};
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
-    GetActiveKeysIndex, MaybeRedundantStoresKeyData, StoreObservability,
-};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::variable_reducer::GetActiveLoopVariablesIndex;
 use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
 use crate::src::zone::zone_containers::ZoneVector;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
@@ -277,7 +272,7 @@ pub type IntrusiveSetVariable_20 = IntrusiveSet<
 #[derive(Clone, Copy)]
 pub struct IntrusiveSetEndIterator<T, GetIntrusiveSetIndex> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, GetIntrusiveSetIndex)>,
+    pub _of: PhantomData<(T, GetIntrusiveSetIndex)>,
 }
 
 /// This iterator supports insertion (newly inserted elements will be visited
@@ -303,43 +298,34 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     pub unsafe fn new(
         set: *const IntrusiveSet<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>,
     ) -> Self {
-        Self { set, index: 0, last_index_location: std::ptr::null::<usize>() }
+        Self { set, index: 0, last_index_location: ptr::null() }
     }
 
     #[inline]
     pub unsafe fn deref(this: *mut Self) -> SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>
     where
-        IntrusiveSet<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>: Index<T, U>,
+        GetIntrusiveSetIndex: Call<T, U>,
     {
-        let result = *ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::index(
-            &raw const (*(*this).set).elements,
-            (*this).index,
-        );
-        (*this).last_index_location = <IntrusiveSet<
+        let result = *ZoneVector::index(&raw const (*(*this).set).elements, (*this).index);
+        (*this).last_index_location = IntrusiveSet::<
             SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>,
             GetIntrusiveSetIndex,
-        > as Index<T, U>>::index((*this).set, result);
+        >::index((*this).set, result);
         result
     }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self
     where
-        IntrusiveSet<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>: Index<T, U>,
+        GetIntrusiveSetIndex: Call<T, U>,
     {
         // This iterator requires `operator*` being used before `operator++`.
-        if (*this).index
-            < ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::size(&raw const (*(*this).set).elements)
+        // DCHECK_NOT_NULL(last_index_location);
+        if (*this).index < ZoneVector::size(&raw const (*(*this).set).elements)
             && (*this).last_index_location
-                == <IntrusiveSet<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex> as Index<
-                    T,
-                    U,
-                >>::index(
+                == IntrusiveSet::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>::index(
                     (*this).set,
-                    *ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::index(
-                        &raw const (*(*this).set).elements,
-                        (*this).index,
-                    ),
+                    *ZoneVector::index(&raw const (*(*this).set).elements, (*this).index),
                 ) as *const usize
         {
             (*this).index = (*this).index.wrapping_add(1);
@@ -352,8 +338,7 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
         this: *const Self,
         p1: IntrusiveSetEndIterator<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>,
     ) -> bool {
-        (*this).index
-            < ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::size(&raw const (*(*this).set).elements)
+        (*this).index < ZoneVector::size(&raw const (*(*this).set).elements)
     }
 }
 
@@ -366,24 +351,18 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
         container: *mut ZoneVector<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>,
         index_functor: GetIntrusiveSetIndex,
     ) {
-        ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::construct_move(
-            &raw mut (*this).elements,
-            container,
-        );
+        ZoneVector::construct_move(&raw mut (*this).elements, container);
     }
 
     /// Adding elements while iterating is allowed.
     #[inline]
     pub unsafe fn add(this: *mut Self, x: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>)
     where
-        Self: Index<T, U>,
+        GetIntrusiveSetIndex: Call<T, U>,
     {
-        *<Self as Index<T, U>>::index(this, x) =
-            ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::size(&raw const (*this).elements);
-        ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::push_back_copy(
-            &raw mut (*this).elements,
-            &raw const x,
-        );
+        // DCHECK(!Contains(x));
+        *Self::index(this, x) = ZoneVector::size(&raw const (*this).elements);
+        ZoneVector::push_back_copy(&raw mut (*this).elements, &raw const x);
     }
 
     /// Removing while iterating is allowed under very specific circumstances. See
@@ -391,17 +370,15 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     #[inline]
     pub unsafe fn remove(this: *mut Self, x: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>)
     where
-        Self: Index<T, U>,
+        GetIntrusiveSetIndex: Call<T, U>,
     {
-        let index = <Self as Index<T, U>>::index(this, x);
-        *<Self as Index<T, U>>::index(
-            this,
-            *ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::back_mut(&raw mut (*this).elements),
-        ) = *index;
-        *ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::index_mut(&raw mut (*this).elements, *index) =
-            *ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::back_mut(&raw mut (*this).elements);
+        // DCHECK(Contains(x));
+        let index = Self::index(this, x);
+        // DCHECK_EQ(x, elements[index]);
+        *Self::index(this, *ZoneVector::back_mut(&raw mut (*this).elements)) = *index;
+        *ZoneVector::index_mut(&raw mut (*this).elements, *index) = *ZoneVector::back_mut(&raw mut (*this).elements);
         *index = IntrusiveSetIndex::NOT_IN_SET;
-        ZoneVector::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>>::pop_back(&raw mut (*this).elements);
+        ZoneVector::pop_back(&raw mut (*this).elements);
     }
 
     /// These iterators are only intended for range-based for loops.
@@ -409,7 +386,7 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     pub unsafe fn begin(
         this: *const Self,
     ) -> IntrusiveSetIterator<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex> {
-        IntrusiveSetIterator::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>::new(this)
+        IntrusiveSetIterator::new(this)
     }
 
     #[inline]
@@ -418,27 +395,17 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     ) -> IntrusiveSetEndIterator<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex> {
         IntrusiveSetEndIterator::<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex> {
             _empty: 0,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
-}
 
-impl<T: Copy> IntrusiveSet<Variable, GetActiveLoopVariablesIndex<T>> {
     #[inline]
-    pub unsafe fn index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor.call(x)).value
+    pub unsafe fn index(this: *const Self, x: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>) -> *mut usize
+    where
+        GetIntrusiveSetIndex: Call<T, U>,
+    {
+        &raw mut (*<GetIntrusiveSetIndex as Call<T, U>>::call((*this).index_functor, x)).value
     }
-}
-
-impl IntrusiveSet<SnapshotTableKeyStoreObservability, GetActiveKeysIndex> {
-    #[inline]
-    pub unsafe fn index(this: *const Self, x: SnapshotTableKeyStoreObservability) -> *mut usize {
-        &raw mut (*(*this).index_functor.call(x)).value
-    }
-}
-
-pub trait Index<T, U>: Sized {
-    unsafe fn index(this: *const Self, x: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>) -> *mut usize;
 }
 
 #[cfg(feature = "unittests")]
@@ -799,11 +766,6 @@ pub type IntrusiveSetIteratorVariable_20 = IntrusiveSetIterator<
     >,
 >;
 
-impl<T: Copy> Index<OpIndex, VariableData> for IntrusiveSet<Variable, GetActiveLoopVariablesIndex<T>> {
-    #[inline(always)]
-    unsafe fn index(this: *const Self, x: Variable) -> *mut usize {
-        IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<T>>::index(this, x)
-    }
+pub trait Call<T, U>: Sized {
+    unsafe fn call(this: Self, var: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>) -> *mut IntrusiveSetIndex;
 }
-
-rt::forward!(IntrusiveSet<SnapshotTableKeyStoreObservability, GetActiveKeysIndex> as Index<StoreObservability, MaybeRedundantStoresKeyData>: index(this: *const Self, x: SnapshotTableKeyStoreObservability) -> *mut usize = IntrusiveSet::<SnapshotTableKeyStoreObservability, GetActiveKeysIndex>::index);

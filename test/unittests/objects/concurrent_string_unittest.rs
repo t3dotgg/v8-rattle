@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/concurrent-string-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_primitive::{
     ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder,
@@ -79,7 +80,7 @@ impl TestOneByteResource {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_ONE_BYTE_RESOURCE_VTABLE);
-        delete_array_const::<i8>((*this).data);
+        delete_array_const((*this).data);
         ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
 
@@ -109,7 +110,7 @@ pub struct TestOneByteResourceVtable {
 pub static TEST_ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestOneByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestOneByteResourceVtable {
             destroy: TestOneByteResource::destroy,
             delete: |p0| unsafe {
@@ -159,7 +160,7 @@ impl TestTwoByteResource {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(TEST_TWO_BYTE_RESOURCE_VTABLE);
-        delete_array::<u16>((*this).data);
+        delete_array((*this).data);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
 
@@ -189,7 +190,7 @@ pub struct TestTwoByteResourceVtable {
 pub static TEST_TWO_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<TestTwoByteResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestTwoByteResourceVtable {
             destroy: TestTwoByteResource::destroy,
             delete: |p0| unsafe {
@@ -234,7 +235,7 @@ impl ConcurrentStringThread {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).chars);
+        vector::destroy(&raw mut (*this).chars);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).ph);
         Thread::destroy(this as *mut Thread);
     }
@@ -257,10 +258,10 @@ impl ConcurrentStringThread {
         (*this).base.vptr = rt::table!(CONCURRENT_STRING_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).str_ = str_;
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).sema_started = sema_started;
-        (*this).length = vector::<u16, allocator<u16>>::size(chars);
-        (*this).chars = vector::<u16, allocator<u16>>::new_copy(chars);
+        (*this).length = vector::size(chars);
+        (*this).chars = vector::new_copy(chars);
     }
 
     #[inline]
@@ -274,7 +275,7 @@ impl ConcurrentStringThread {
         );
         LocalHeap::attach_persistent_handles(
             LocalIsolate::heap_mut(local_isolate),
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+            unique_ptr::new_move(&raw mut (*this).ph),
         );
         let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(LocalIsolate::heap_mut(local_isolate)));
         Semaphore::signal((*this).sema_started);
@@ -311,12 +312,12 @@ impl ConcurrentStringThread {
         while (i as usize) < (*this).length {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u16, u16>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"str_->Get(i, &local_isolate)".as_ptr(),
                     c"chars_[i]".as_ptr(),
                     &String::get_with_local_isolate((*this).str_.arrow().arrow(), i, local_isolate),
-                    vector::<u16, allocator<u16>>::index_mut(&raw mut (*this).chars, i as usize),
+                    vector::index_mut(&raw mut (*this).chars, i as usize),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -340,13 +341,13 @@ impl ConcurrentStringThread {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"TryStringToDouble(&local_isolate, str_).value()".as_ptr(),
                 c"28.123456789".as_ptr(),
-                optional::<f64>::value_move(&mut try_string_to_double(
+                optional::value_move(&mut try_string_to_double(
                     local_isolate,
-                    DirectHandle::<String>::from_handle((*this).str_),
+                    DirectHandle::from_handle((*this).str_),
                     23,
                 )),
                 &28.123456789,
@@ -385,7 +386,7 @@ pub struct ConcurrentStringThreadVtable {
 pub static CONCURRENT_STRING_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentStringThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentStringThreadVtable {
             destroy: ConcurrentStringThread::destroy,
             delete: |p0| unsafe {
@@ -414,7 +415,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
         let raw_string: *const i8 = c"28.123456789".as_ptr();
         let one_byte_string = Factory::internalize_string_string(
             factory,
-            FactoryBase::<Factory>::new_string_from_ascii_checked(
+            FactoryBase::new_string_from_ascii_checked(
                 factory as *mut FactoryBase<Factory>,
                 raw_string,
                 AllocationType::Young,
@@ -441,31 +442,28 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
             c"../../test/unittests/objects/concurrent-string-unittest.cc",
             c"IsInternalizedString(*one_byte_string)"
         );
-        let persistent_string = PersistentHandles::new_handle_handle::<String>(ph.arrow(), one_byte_string);
+        let persistent_string = PersistentHandles::new_handle_handle(ph.arrow(), one_byte_string);
         rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::new());
         let mut i: u32 = 0;
         while i < String::length(one_byte_string.arrow().arrow()) {
-            vector::<u16, allocator<u16>>::push_back_move(
-                &raw mut chars,
-                String::get(one_byte_string.arrow().arrow(), i),
-            );
+            vector::push_back(&raw mut chars, String::get(one_byte_string.arrow().arrow(), i));
             i += 1;
         }
         rt::object!(sema_started = Semaphore::construct(0));
         rt::scoped!(unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>>, thread = {
             rt::temp!(t, vector<u16, allocator<u16>>);
             let p = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
-            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started, {
-                *t.p() = vector::<u16, allocator<u16>>::new_copy(&raw const chars);
+            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::new_move(&raw mut ph), sema_started, {
+                *t.p() = vector::new_copy(&raw const chars);
                 t.live()
             });
-            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_p(p)
+            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_ptr(p)
         });
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -481,7 +479,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -504,10 +502,10 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         String::make_external_external_one_byte_string_resource(
                             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                            DirectHandle::<String>::from_handle(one_byte_string),
+                            DirectHandle::from_handle(one_byte_string),
                             rt::new_at(
                                 rt::operator_new(size_of::<TestOneByteResource>()) as *mut TestOneByteResource,
                                 TestOneByteResource::new(str_dup(raw_string))
@@ -529,7 +527,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), one_byte_string, new TestOneByteResource(i::StrDup(raw_string)))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -542,7 +540,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_external_one_byte_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_external_one_byte_string_heap_object(
                         one_byte_string.deref().base
                     )),
                     expected_result: true
@@ -560,7 +558,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -579,7 +577,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         one_byte_string.deref().base
                     )),
                     expected_result: true
@@ -597,7 +595,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -620,40 +618,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InspectOneByteExternalizing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                111,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                111,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                111,
-            ),
-            UniquePtrConcurrentStringTestInspectOneByteExternalizingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConcurrentStringTestInspectOneByteExternalizingTest>,
-                    UniquePtrConcurrentStringTestInspectOneByteExternalizingTest,
-                >(TestFactoryImpl::<
-                    ConcurrentStringTestInspectOneByteExternalizingTest,
-                >::new_concurrent_string_test_inspect_one_byte_externalizing_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InspectOneByteExternalizing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 111)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 111), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 111), UniquePtrConcurrentStringTestInspectOneByteExternalizingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentStringTestInspectOneByteExternalizingTest>(TestFactoryImpl::<ConcurrentStringTestInspectOneByteExternalizingTest>::new_concurrent_string_test_inspect_one_byte_externalizing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -688,7 +653,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_ONE_BYTE_EXTERNALIZING_TEST_VTABLE: rt
     rt::VTable<ConcurrentStringTestInspectOneByteExternalizingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentStringTestInspectOneByteExternalizingTestVtable {
         destroy: ConcurrentStringTestInspectOneByteExternalizingTest::destroy,
         delete: |p0| unsafe {
@@ -717,7 +682,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let length: i32 = 13;
-        let raw = FactoryBase::<Factory>::new_raw_two_byte_string(
+        let raw = FactoryBase::new_raw_two_byte_string(
             factory as *mut FactoryBase<Factory>,
             length as u32,
             AllocationType::Young,
@@ -730,13 +695,13 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             TWO_BYTE_ARRAY.p() as *const u16,
             length as usize,
         );
-        let mut two_bytes_string = Handle::<String>::from_handle::<SeqTwoByteString>(raw);
+        let mut two_bytes_string = Handle::<String>::from_handle(raw);
         two_bytes_string = Factory::internalize_string_string(factory, two_bytes_string);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_two_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
                         two_bytes_string.arrow().arrow()
                     )),
                     expected_result: true
@@ -754,7 +719,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -773,7 +738,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         two_bytes_string.deref().base
                     )),
                     expected_result: true
@@ -791,7 +756,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         173,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -810,7 +775,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         two_bytes_string.deref().base
                     )),
                     expected_result: true
@@ -828,7 +793,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -843,31 +808,28 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                 }
             }
         }
-        let persistent_string = PersistentHandles::new_handle_handle::<String>(ph.arrow(), two_bytes_string);
+        let persistent_string = PersistentHandles::new_handle_handle(ph.arrow(), two_bytes_string);
         rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::new());
         let mut i: u32 = 0;
         while i < String::length(two_bytes_string.arrow().arrow()) {
-            vector::<u16, allocator<u16>>::push_back_move(
-                &raw mut chars,
-                String::get(two_bytes_string.arrow().arrow(), i),
-            );
+            vector::push_back(&raw mut chars, String::get(two_bytes_string.arrow().arrow(), i));
             i += 1;
         }
         rt::object!(sema_started = Semaphore::construct(0));
         rt::scoped!(unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>>, thread = {
             rt::temp!(t, vector<u16, allocator<u16>>);
             let p = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
-            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started, {
-                *t.p() = vector::<u16, allocator<u16>>::new_copy(&raw const chars);
+            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::new_move(&raw mut ph), sema_started, {
+                *t.p() = vector::new_copy(&raw const chars);
                 t.live()
             });
-            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_p(p)
+            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_ptr(p)
         });
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -883,7 +845,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -909,9 +871,9 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::make_external(
+                    assertion_result: AssertionResult::from_bool_2(String::make_external(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                        DirectHandle::<String>::from_handle(two_bytes_string),
+                        DirectHandle::from_handle(two_bytes_string),
                         rt::new_at(
                             rt::operator_new(size_of::<TestTwoByteResource>()) as *mut TestTwoByteResource,
                             TestTwoByteResource::new(resource_data)
@@ -932,7 +894,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         196,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), two_bytes_string, new TestTwoByteResource(resource_data))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -945,7 +907,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_external_two_byte_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_external_two_byte_string_heap_object(
                         two_bytes_string.deref().base
                     )),
                     expected_result: true
@@ -963,7 +925,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         197,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -982,7 +944,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         two_bytes_string.deref().base
                     )),
                     expected_result: true
@@ -1000,7 +962,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         198,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1024,40 +986,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_TEST_TEST_INFO:
 
 pub unsafe fn start_concurrent_string_test_inspect_two_byte_externalizing_test_test_info() {
     *CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InspectTwoByteExternalizing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                153,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                153,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                153,
-            ),
-            UniquePtrConcurrentStringTestInspectTwoByteExternalizingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConcurrentStringTestInspectTwoByteExternalizingTest>,
-                    UniquePtrConcurrentStringTestInspectTwoByteExternalizingTest,
-                >(TestFactoryImpl::<
-                    ConcurrentStringTestInspectTwoByteExternalizingTest,
-                >::new_concurrent_string_test_inspect_two_byte_externalizing_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InspectTwoByteExternalizing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 153), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 153), UniquePtrConcurrentStringTestInspectTwoByteExternalizingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentStringTestInspectTwoByteExternalizingTest>(TestFactoryImpl::<ConcurrentStringTestInspectTwoByteExternalizingTest>::new_concurrent_string_test_inspect_two_byte_externalizing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1108,7 +1037,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_TEST_VTABLE: rt
     rt::VTable<ConcurrentStringTestInspectTwoByteExternalizingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentStringTestInspectTwoByteExternalizingTestVtable {
         destroy: ConcurrentStringTestInspectTwoByteExternalizingTest::destroy,
         delete: |p0| unsafe {
@@ -1133,11 +1062,11 @@ pub struct ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
 impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
     pub unsafe fn test_body(this: *mut Self) {
         // We will not create a thin string if single_generation is turned on.
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         // We don't create ThinStrings immediately when using the forwarding table.
-        if FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_bool() {
+        if FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_value() {
             return;
         }
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = isolate::Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
@@ -1145,7 +1074,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
         let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Create a string.
         let raw_string: *const i8 = c"28.123456789".as_ptr();
-        let thin_string = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let thin_string = FactoryBase::new_string_from_ascii_checked(
             factory as *mut FactoryBase<Factory>,
             raw_string,
             AllocationType::Young,
@@ -1154,7 +1083,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -1172,7 +1101,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         218,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1191,7 +1120,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_internalized_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -1209,7 +1138,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         219,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1225,13 +1154,12 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             }
         }
         // Crate an internalized one-byte version of that string string.
-        let internalized_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_string_string(factory, thin_string));
+        let internalized_string = DirectHandle::from_handle(Factory::internalize_string_string(factory, thin_string));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_one_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
                         internalized_string.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -1249,7 +1177,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         224,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1268,7 +1196,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1286,7 +1214,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         225,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1305,7 +1233,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1323,7 +1251,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         226,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1344,7 +1272,9 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_thin_string_heap_object(thin_string.deref().base)),
+                    assertion_result: AssertionResult::from_bool_2(is_thin_string_heap_object(
+                        thin_string.deref().base
+                    )),
                     expected_result: true
                 }
             );
@@ -1360,7 +1290,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         230,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1377,7 +1307,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_tagged::<String>(
+            cmp_helper_ne_tagged(
                 &raw mut gtest_ar,
                 c"*thin_string".as_ptr(),
                 c"*internalized_string".as_ptr(),
@@ -1402,28 +1332,28 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                 }
             }
         }
-        let persistent_string = PersistentHandles::new_handle_handle::<String>(ph.arrow(), thin_string);
+        let persistent_string = PersistentHandles::new_handle_handle(ph.arrow(), thin_string);
         rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::new());
         let mut i: u32 = 0;
         while i < String::length(thin_string.arrow().arrow()) {
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut chars, String::get(thin_string.arrow().arrow(), i));
+            vector::push_back(&raw mut chars, String::get(thin_string.arrow().arrow(), i));
             i += 1;
         }
         rt::object!(sema_started = Semaphore::construct(0));
         rt::scoped!(unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>>, thread = {
             rt::temp!(t, vector<u16, allocator<u16>>);
             let p = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
-            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started, {
-                *t.p() = vector::<u16, allocator<u16>>::new_copy(&raw const chars);
+            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::new_move(&raw mut ph), sema_started, {
+                *t.p() = vector::new_copy(&raw const chars);
                 t.live()
             });
-            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_p(p)
+            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_ptr(p)
         });
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -1439,7 +1369,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         244,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1462,7 +1392,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         String::make_external_external_one_byte_string_resource(
                             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             internalized_string,
@@ -1487,7 +1417,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         253,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), internalized_string, new TestOneByteResource(i::StrDup(raw_string)))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1500,7 +1430,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_external_one_byte_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_external_one_byte_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1518,7 +1448,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         254,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1537,7 +1467,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1555,7 +1485,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         255,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1575,7 +1505,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -1593,7 +1523,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         258,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1612,7 +1542,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_internalized_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -1630,7 +1560,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         259,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1649,7 +1579,9 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_thin_string_heap_object(thin_string.deref().base)),
+                    assertion_result: AssertionResult::from_bool_2(is_thin_string_heap_object(
+                        thin_string.deref().base
+                    )),
                     expected_result: true
                 }
             );
@@ -1665,7 +1597,7 @@ impl ConcurrentStringTestInspectOneByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         260,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1689,42 +1621,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_ONE_BYTE_EXTERNALIZING_THIN_STRING_TES
 
 pub unsafe fn start_concurrent_string_test_inspect_one_byte_externalizing_thin_string_test_test_info() {
     *CONCURRENT_STRING_TEST_INSPECT_ONE_BYTE_EXTERNALIZING_THIN_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InspectOneByteExternalizing_ThinString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                205,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                205,
-            ),
-            UniquePtrConcurrentStringTestInspectOneByteExternalizingThinStringTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentStringTestInspectOneByteExternalizingThinStringTest>,
-                        UniquePtrConcurrentStringTestInspectOneByteExternalizingThinStringTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentStringTestInspectOneByteExternalizingThinStringTest,
-                    >::new_concurrent_string_test_inspect_one_byte_externalizing_thin_string_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InspectOneByteExternalizing_ThinString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 205), UniquePtrConcurrentStringTestInspectOneByteExternalizingThinStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentStringTestInspectOneByteExternalizingThinStringTest>(TestFactoryImpl::<ConcurrentStringTestInspectOneByteExternalizingThinStringTest>::new_concurrent_string_test_inspect_one_byte_externalizing_thin_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1761,7 +1658,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_ONE_BYTE_EXTERNALIZING_THIN_STRING_TES
     rt::VTable<ConcurrentStringTestInspectOneByteExternalizingThinStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentStringTestInspectOneByteExternalizingThinStringTestVtable {
         destroy: ConcurrentStringTestInspectOneByteExternalizingThinStringTest::destroy,
         delete: |p0| unsafe {
@@ -1786,11 +1683,11 @@ pub struct ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
 impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
     pub unsafe fn test_body(this: *mut Self) {
         // We will not create a thin string if single_generation is turned on.
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         // We don't create ThinStrings immediately when using the forwarding table.
-        if FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_bool() {
+        if FlagValues::ALWAYS_USE_STRING_FORWARDING_TABLE.to_value() {
             return;
         }
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = isolate::Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
@@ -1799,7 +1696,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
         // Create an internalized two-byte string. Content includes a non-ASCII
         // char to keep the two-byte representation through internalization.
         let length: i32 = 13;
-        let raw = FactoryBase::<Factory>::new_raw_two_byte_string(
+        let raw = FactoryBase::new_raw_two_byte_string(
             factory as *mut FactoryBase<Factory>,
             length as u32,
             AllocationType::Young,
@@ -1812,14 +1709,13 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             TEST_BODY_TWO_BYTE_ARRAY.p() as *const u16,
             length as usize,
         );
-        let thin_string = Handle::<String>::from_handle::<SeqTwoByteString>(raw);
-        let internalized_string =
-            DirectHandle::<String>::from_handle(Factory::internalize_string_string(factory, thin_string));
+        let thin_string = Handle::<String>::from_handle(raw);
+        let internalized_string = DirectHandle::from_handle(Factory::internalize_string_string(factory, thin_string));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::is_two_byte_representation(
+                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
                         internalized_string.arrow().arrow().arrow()
                     )),
                     expected_result: true
@@ -1837,7 +1733,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         292,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1856,7 +1752,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1874,7 +1770,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         293,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1893,7 +1789,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -1911,7 +1807,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         294,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1926,28 +1822,28 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                 }
             }
         }
-        let persistent_string = PersistentHandles::new_handle_handle::<String>(ph.arrow(), thin_string);
+        let persistent_string = PersistentHandles::new_handle_handle(ph.arrow(), thin_string);
         rt::scoped!(vector<u16, allocator<u16>>, chars = vector::<u16, allocator<u16>>::new());
         let mut i: u32 = 0;
         while i < String::length(thin_string.arrow().arrow()) {
-            vector::<u16, allocator<u16>>::push_back_move(&raw mut chars, String::get(thin_string.arrow().arrow(), i));
+            vector::push_back(&raw mut chars, String::get(thin_string.arrow().arrow(), i));
             i += 1;
         }
         rt::object!(sema_started = Semaphore::construct(0));
         rt::scoped!(unique_ptr<ConcurrentStringThread, default_delete<ConcurrentStringThread>>, thread = {
             rt::temp!(t, vector<u16, allocator<u16>>);
             let p = rt::operator_new(size_of::<ConcurrentStringThread>()) as *mut ConcurrentStringThread;
-            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph), sema_started, {
-                *t.p() = vector::<u16, allocator<u16>>::new_copy(&raw const chars);
+            ConcurrentStringThread::construct(p, TestWithIsolate::i_isolate(this as *const TestWithIsolate), persistent_string, unique_ptr::new_move(&raw mut ph), sema_started, {
+                *t.p() = vector::new_copy(&raw const chars);
                 t.live()
             });
-            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_p(p)
+            unique_ptr::<ConcurrentStringThread, default_delete<ConcurrentStringThread>>::with_ptr(p)
         });
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -1963,7 +1859,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         305,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1989,7 +1885,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(String::make_external(
+                    assertion_result: AssertionResult::from_bool_2(String::make_external(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         internalized_string,
                         rt::new_at(
@@ -2012,7 +1908,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         316,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"String::MakeExternal(i_isolate(), internalized_string, new TestTwoByteResource(resource_data))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2025,7 +1921,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_external_two_byte_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_external_two_byte_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -2043,7 +1939,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         317,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2062,7 +1958,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
                         internalized_string.deref().base
                     )),
                     expected_result: true
@@ -2080,7 +1976,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         318,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2100,7 +1996,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_external_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_external_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -2118,7 +2014,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         321,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2137,7 +2033,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!is_internalized_string_heap_object(
+                    assertion_result: AssertionResult::from_bool_2(!is_internalized_string_heap_object(
                         thin_string.deref().base
                     )),
                     expected_result: true
@@ -2155,7 +2051,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         322,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2174,7 +2070,9 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_thin_string_heap_object(thin_string.deref().base)),
+                    assertion_result: AssertionResult::from_bool_2(is_thin_string_heap_object(
+                        thin_string.deref().base
+                    )),
                     expected_result: true
                 }
             );
@@ -2190,7 +2088,7 @@ impl ConcurrentStringTestInspectTwoByteExternalizingThinStringTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-string-unittest.cc"),
                         323,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2214,42 +2112,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_THIN_STRING_TES
 
 pub unsafe fn start_concurrent_string_test_inspect_two_byte_externalizing_thin_string_test_test_info() {
     *CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_THIN_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InspectTwoByteExternalizing_ThinString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                267,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                267,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(),
-                267,
-            ),
-            UniquePtrConcurrentStringTestInspectTwoByteExternalizingThinStringTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentStringTestInspectTwoByteExternalizingThinStringTest>,
-                        UniquePtrConcurrentStringTestInspectTwoByteExternalizingThinStringTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentStringTestInspectTwoByteExternalizingThinStringTest,
-                    >::new_concurrent_string_test_inspect_two_byte_externalizing_thin_string_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentStringTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InspectTwoByteExternalizing_ThinString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 267), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-string-unittest.cc".as_ptr(), 267), UniquePtrConcurrentStringTestInspectTwoByteExternalizingThinStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentStringTestInspectTwoByteExternalizingThinStringTest>(TestFactoryImpl::<ConcurrentStringTestInspectTwoByteExternalizingThinStringTest>::new_concurrent_string_test_inspect_two_byte_externalizing_thin_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2302,7 +2165,7 @@ pub static CONCURRENT_STRING_TEST_INSPECT_TWO_BYTE_EXTERNALIZING_THIN_STRING_TES
     rt::VTable<ConcurrentStringTestInspectTwoByteExternalizingThinStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentStringTestInspectTwoByteExternalizingThinStringTestVtable {
         destroy: ConcurrentStringTestInspectTwoByteExternalizingThinStringTest::destroy,
         delete: |p0| unsafe {

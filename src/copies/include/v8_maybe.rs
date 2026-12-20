@@ -83,13 +83,13 @@ impl Maybe<Formattable> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy_formattable(this: *mut Self, t: *const Formattable) {
+    pub unsafe fn construct_with_value_formattable(this: *mut Self, t: *const Formattable) {
         (*this).has_value = true;
         construct_copy_formattable(&raw mut (*this).value, t);
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_formattable(this: *mut Self, t: *mut Formattable) {
+    pub unsafe fn construct_with_move_formattable(this: *mut Self, t: *mut Formattable) {
         (*this).has_value = true;
         construct_copy_formattable(&raw mut (*this).value, t);
     }
@@ -116,7 +116,7 @@ impl Maybe<Locale> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy_locale(this: *mut Self, t: *const Locale) {
+    pub unsafe fn construct_with_value_locale(this: *mut Self, t: *const Locale) {
         (*this).has_value = true;
         construct_copy(&raw mut (*this).value, t);
     }
@@ -142,13 +142,13 @@ impl Maybe<UnicodeString> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy_unicode_string(this: *mut Self, t: *const UnicodeString) {
+    pub unsafe fn construct_with_value_unicode_string(this: *mut Self, t: *const UnicodeString) {
         (*this).has_value = true;
         construct_copy_unicode_string(&raw mut (*this).value, t);
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_unicode_string(this: *mut Self, t: *mut UnicodeString) {
+    pub unsafe fn construct_with_move_unicode_string(this: *mut Self, t: *mut UnicodeString) {
         (*this).has_value = true;
         construct_move_unicode_string(&raw mut (*this).value, t);
     }
@@ -169,7 +169,7 @@ impl Maybe<FormattedNumber> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_formatted_number(this: *mut Self, t: *mut FormattedNumber) {
+    pub unsafe fn construct_with_move_formatted_number(this: *mut Self, t: *mut FormattedNumber) {
         (*this).has_value = true;
         construct_move_formatted_number(&raw mut (*this).value, t);
     }
@@ -188,7 +188,7 @@ impl Maybe<FormattedNumberRange> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_formatted_number_range(this: *mut Self, t: *mut FormattedNumberRange) {
+    pub unsafe fn construct_with_move_formatted_number_range(this: *mut Self, t: *mut FormattedNumberRange) {
         (*this).has_value = true;
         construct_move_formatted_number_range(&raw mut (*this).value, t);
     }
@@ -210,7 +210,7 @@ impl Maybe<LocalizedNumberRangeFormatter> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy_localized_number_range_formatter(
+    pub unsafe fn construct_with_value_localized_number_range_formatter(
         this: *mut Self,
         t: *const LocalizedNumberRangeFormatter,
     ) {
@@ -234,7 +234,7 @@ impl Maybe<pair<MeasureUnit, MeasureUnit>> {
     }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy_measure_unit(this: *mut Self, t: *const pair<MeasureUnit, MeasureUnit>) {
+    pub unsafe fn construct_with_value_measure_unit(this: *mut Self, t: *const pair<MeasureUnit, MeasureUnit>) {
         (*this).has_value = true;
         pair::<MeasureUnit, MeasureUnit>::construct_copy(&raw mut (*this).value, t);
     }
@@ -244,6 +244,14 @@ impl Maybe<string> {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self { has_value: (*other).has_value, value: string::new_move(&raw mut (*other).value) }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_just_string_basic_string(ret: *mut string, this: *const Self) {
+        if !Self::is_just_2(this) {
+            from_just_is_nothing();
+        }
+        *ret = string::new_copy(&raw const (*this).value);
     }
 
     #[inline(always)]
@@ -273,21 +281,34 @@ impl Maybe<vector<UnicodeString, allocator<UnicodeString>>> {
     }
 
     #[inline]
-    pub unsafe fn with_t_copy_unicode_string(t: *const vector<UnicodeString, allocator<UnicodeString>>) -> Self {
+    pub unsafe fn with_value_unicode_string(t: *const vector<UnicodeString, allocator<UnicodeString>>) -> Self {
         Self { has_value: true, value: vector::<UnicodeString, allocator<UnicodeString>>::new_copy_unicode_string(t) }
     }
 }
 
 impl Maybe<vector<string, allocator<string>>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<string, allocator<string>>::destroy_2(&raw mut (*this).value); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).value); }
 
     #[inline(always)]
     pub unsafe fn to_string(this: *const Self, out: *mut vector<string, allocator<string>>) -> bool {
         if Self::is_just_2(this) {
-            vector::<string, allocator<string>>::assign_x_vector_2(out, &raw const (*this).value);
+            vector::<string, allocator<string>>::assign_value_string_basic_string(out, &raw const (*this).value);
         }
         Self::is_just_2(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_just_string_vector(ret: *mut vector<string, allocator<string>>, this: *const Self) {
+        if !Self::is_just_2(this) {
+            from_just_is_nothing();
+        }
+        *ret = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*this).value);
+    }
+
+    #[inline]
+    pub unsafe fn with_value_string(t: *const vector<string, allocator<string>>) -> Self {
+        Self { has_value: true, value: vector::<string, allocator<string>>::new_copy_string_basic_string(t) }
     }
 }
 
@@ -336,6 +357,14 @@ impl Maybe<i32> {
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_i32(p1: NullMaybeType) -> Self { Self { has_value: false, value: 0 } }
+
+    #[inline(always)]
+    pub unsafe fn to_i32(this: *const Self, out: *mut i32) -> bool {
+        if (*this).is_just() {
+            *out = (*this).value;
+        }
+        (*this).is_just()
+    }
 }
 
 impl Maybe<isize> {
@@ -634,7 +663,7 @@ impl rt::Destroy for Maybe<pair<MeasureUnit, MeasureUnit>> {
 
 impl rt::Destroy for Maybe<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<string>) { Maybe::<string>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<string>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<Duration, default_delete<Duration>>> {
@@ -730,41 +759,37 @@ impl rt::Destroy for Maybe<vector<string, allocator<string>>> {
 
 impl rt::Destroy for Maybe<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<vector<u8, allocator<u8>>>) {
-        Maybe::<vector<u8, allocator<u8>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Maybe<vector<u8, allocator<u8>>>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<OwnedRelativeTo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<OwnedRelativeTo>) { Maybe::<OwnedRelativeTo>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<OwnedRelativeTo>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<GCOptions> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<GCOptions>) { Maybe::<GCOptions>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<GCOptions>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<CppGCManagedPtr<PlainTime>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<CppGCManagedPtr<PlainTime>>) {
-        Maybe::<CppGCManagedPtr<PlainTime>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut Maybe<CppGCManagedPtr<PlainTime>>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<ResolvedLocale> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<ResolvedLocale>) { Maybe::<ResolvedLocale>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<ResolvedLocale>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<CombinedRecord> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<CombinedRecord>) { Maybe::<CombinedRecord>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<CombinedRecord>) { Maybe::destroy_2(this) }
 }
 
 impl rt::Destroy for Maybe<RelativeTo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<RelativeTo>) { Maybe::<RelativeTo>::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<RelativeTo>) { Maybe::destroy_2(this) }
 }
 
 #[inline]
@@ -901,9 +926,17 @@ pub unsafe fn nothing_js_segmenter_granularity() -> Maybe<JSSegmenterGranularity
 pub unsafe fn nothing_should_throw() -> Maybe<ShouldThrow> { Maybe::<ShouldThrow>::new() }
 
 #[inline]
-pub unsafe fn just(
+pub unsafe fn just_unicode_string(
     ret: *mut Maybe<vector<UnicodeString, allocator<UnicodeString>>>,
     t: *const vector<UnicodeString, allocator<UnicodeString>>,
 ) {
-    *ret = Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::with_t_copy_unicode_string(t);
+    *ret = Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::with_value_unicode_string(t);
+}
+
+#[inline]
+pub unsafe fn just_string(
+    ret: *mut Maybe<vector<string, allocator<string>>>,
+    t: *const vector<string, allocator<string>>,
+) {
+    *ret = Maybe::<vector<string, allocator<string>>>::with_value_string(t);
 }

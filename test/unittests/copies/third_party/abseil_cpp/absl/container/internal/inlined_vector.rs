@@ -14,27 +14,18 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/inlined_vector.h
 
+use std::ptr;
 use crate::lib::absl::types::span::Span;
-use crate::lib::algorithm::move_backward_3;
+use crate::lib::algorithm::move_backward;
 use crate::lib::iterator::{distance, move_iterator};
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::{
     CompressedTupleU8, CompressedTupleUsizeU8,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    Allocation, AllocationTransaction, IteratorValueAdapter, MallocAdapter, Storage, StorageAllocated, StorageInlined,
+    Allocation, AllocationTransaction, IteratorValueAdapter, Storage, StorageAllocated, StorageInlined,
     assign_elements, construct_elements,
 };
-
-impl MallocAdapter<allocator<u8>> {
-    #[inline]
-    pub unsafe fn allocate_u8(allocator: *mut allocator<u8>, requested_capacity: usize) -> Allocation<u8> {
-        Allocation::<u8> {
-            data: allocator_traits::<allocator<u8>>::allocate_allocator_2(allocator, requested_capacity),
-            capacity: requested_capacity,
-        }
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -48,21 +39,11 @@ impl CopyValueAdapter {
 
     #[inline]
     pub unsafe fn construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) {
-        allocator_traits::<allocator<u8>>::construct_ref_3::<allocator<u8>, u8>(allocator, construct_at, *(*this).ptr);
+        allocator_traits::<allocator<u8>>::construct_with_arg_ref(allocator, construct_at, *(*this).ptr);
     }
 
     #[inline]
     pub unsafe fn assign_next(this: *mut Self, assign_at: *mut u8) { *assign_at = *(*this).ptr; }
-}
-
-impl AllocationTransaction<u8> {
-    #[inline]
-    pub unsafe fn allocate_u8(this: *mut Self, requested_capacity: usize) -> *mut u8 {
-        let result = MallocAdapter::<allocator<u8>>::allocate_u8(Self::get_allocator(this), requested_capacity);
-        *Self::get_data(this) = result.data;
-        *Self::get_capacity(this) = result.capacity;
-        result.data
-    }
 }
 
 #[repr(C)]
@@ -76,9 +57,9 @@ impl ConstructionTransaction {
     #[inline]
     pub unsafe fn new(allocator: allocator<u8>) -> Self {
         Self {
-            allocator_data: CompressedTupleU8::new::<*mut *mut rt::c_void, *mut allocator<u8>, *mut rt::c_void>(
+            allocator_data: CompressedTupleU8::new::<*mut allocator<u8>, *mut rt::c_void, *mut *mut rt::c_void>(
                 allocator,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
             size: 0,
         }
@@ -99,7 +80,7 @@ impl ConstructionTransaction {
 
     #[inline]
     pub unsafe fn commit(this: *mut Self) {
-        *Self::get_data(this) = std::ptr::null_mut::<u8>();
+        *Self::get_data(this) = ptr::null_mut();
         *Self::get_size(this) = 0;
     }
 }
@@ -124,7 +105,7 @@ impl Storage<u8, 2048, StorageDataU8> {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).metadata = CompressedTupleUsizeU8::new::<u32, allocator<u8>, u32>(
+        (*this).metadata = CompressedTupleUsizeU8::new::<allocator<u8>, u32, u32>(
             rt::zeroed!(allocator<u8>),
             /* size and is_allocated */ 0,
         );
@@ -188,29 +169,28 @@ impl Storage<u8, 2048, StorageDataU8> {
         if new_size > storage_view.capacity {
             rt::scoped!(
                 AllocationTransaction<u8>,
-                allocation_tx = AllocationTransaction::<u8>::new(*Self::get_allocator_mut(this))
+                allocation_tx = AllocationTransaction::new(*Self::get_allocator_mut(this))
             );
             let mut construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
             let mut move_construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
-            let mut move_values =
-                IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(move_iterator::<*mut u8>::new(
-                    storage_view.data,
-                ));
+            let mut move_values = IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(
+                move_iterator::new(storage_view.data),
+            );
             let requested_capacity = Self::compute_capacity(storage_view.capacity, new_size);
-            let new_data = AllocationTransaction::<u8>::allocate_u8(&raw mut allocation_tx, requested_capacity);
-            ConstructionTransaction::construct::<CopyValueAdapter>(
+            let new_data = AllocationTransaction::allocate(&raw mut allocation_tx, requested_capacity);
+            ConstructionTransaction::construct(
                 &raw mut construction_tx,
                 new_data.add(insert_index),
                 &raw mut values,
                 insert_count,
             );
-            ConstructionTransaction::construct::<IteratorValueAdapter<allocator<u8>, move_iterator<*mut u8>>>(
+            ConstructionTransaction::construct(
                 &raw mut move_construction_tx,
                 new_data,
                 &raw mut move_values,
                 insert_index,
             );
-            construct_elements::<u8, IteratorValueAdapter<allocator<u8>, move_iterator<*mut u8>>>(
+            construct_elements(
                 Self::get_allocator_mut(this),
                 new_data.add(insert_end_index),
                 &raw mut move_values,
@@ -219,14 +199,14 @@ impl Storage<u8, 2048, StorageDataU8> {
             ConstructionTransaction::commit(&raw mut construction_tx);
             ConstructionTransaction::commit(&raw mut move_construction_tx);
             Self::deallocate_if_allocated(this);
-            Self::set_allocation(this, AllocationTransaction::<u8>::release(&raw mut allocation_tx));
+            Self::set_allocation(this, AllocationTransaction::release(&raw mut allocation_tx));
             Self::set_allocated_size(this, new_size);
             new_data.add(insert_index)
         } else {
             let move_construction_destination_index = insert_end_index.max(storage_view.size);
             let mut move_construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
             let mut move_construction_values =
-                IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(move_iterator::<*mut u8>::new(
+                IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(move_iterator::new(
                     storage_view.data.add(move_construction_destination_index.wrapping_sub(insert_count)),
                 ));
             let move_construction = Span::<u8, *mut u8>::with_array(
@@ -243,23 +223,19 @@ impl Storage<u8, 2048, StorageDataU8> {
                 insert_assignment.data().add(insert_assignment.size()),
                 insert_count.wrapping_sub(insert_assignment.size()),
             );
-            ConstructionTransaction::construct::<IteratorValueAdapter<allocator<u8>, move_iterator<*mut u8>>>(
+            ConstructionTransaction::construct(
                 &raw mut move_construction_tx,
                 move_construction.data(),
                 &raw mut move_construction_values,
                 move_construction.size(),
             );
-            move_backward_3::<u8>(
+            move_backward(
                 move_assignment_values,
                 move_assignment_values.add(move_assignment.size()),
                 move_assignment.data().add(move_assignment.size()),
             );
-            assign_elements::<u8, CopyValueAdapter>(
-                insert_assignment.data(),
-                &raw mut values,
-                insert_assignment.size(),
-            );
-            construct_elements::<u8, CopyValueAdapter>(
+            assign_elements(insert_assignment.data(), &raw mut values, insert_assignment.size());
+            construct_elements(
                 Self::get_allocator_mut(this),
                 insert_construction.data(),
                 &raw mut values,

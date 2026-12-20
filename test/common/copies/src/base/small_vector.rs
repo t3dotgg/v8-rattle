@@ -14,5 +14,5 @@ use crate::test_::inspector::task_runner::TaskRunner;
 /// unless we specify alignment here.
 impl rt::Destroy for SmallVector<*mut TaskRunner, 2> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SmallVector<*mut TaskRunner, 2>) { <SmallVector<*mut TaskRunner, 2>>::destroy(this) }
+    unsafe fn destroy(this: *mut SmallVector<*mut TaskRunner, 2>) { SmallVector::destroy(this) }
 }

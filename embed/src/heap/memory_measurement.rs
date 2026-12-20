@@ -7,14 +7,6 @@
 
 use super::*;
 
-impl MemoryMeasurementRequest {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<usize, allocator<usize>>::destroy(&raw mut (*this).sizes);
-        unique_ptr::<v8_statistics::MeasureMemoryDelegate, default_delete<v8_statistics::MeasureMemoryDelegate>>::destroy_measure_memory_delegate(&raw mut (*this).delegate);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegateVtable {
@@ -47,7 +39,7 @@ unsafe extern "C" fn measure_memory_delegate_vtable_measurement_complete(
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MeasureMemoryDelegateVtable {
             destroy: measure_memory_delegate_vtable_destroy,
             delete: measure_memory_delegate_vtable_delete,
@@ -58,17 +50,12 @@ pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDe
 
 impl MemoryMeasurement {
     pub unsafe fn report_results(this: *mut Self) {
-        while !list::<MemoryMeasurementRequest, allocator<MemoryMeasurementRequest>>::empty(&raw const (*this).done)
-            && !Isolate::is_execution_terminating((*this).isolate)
-        {
+        while !list::empty(&raw const (*this).done) && !Isolate::is_execution_terminating((*this).isolate) {
             rt::scoped!(
                 MemoryMeasurementRequest,
-                request = MemoryMeasurementRequest::new_move(list::<
-                    MemoryMeasurementRequest,
-                    allocator<MemoryMeasurementRequest>,
-                >::front_mut(&raw mut (*this).done))
+                request = MemoryMeasurementRequest::new_move(list::front_mut(&raw mut (*this).done))
             );
-            list::<MemoryMeasurementRequest, allocator<MemoryMeasurementRequest>>::pop_front(&raw mut (*this).done);
+            list::pop_front(&raw mut (*this).done);
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
             rt::scoped!(
                 LocalVector<Context>,
@@ -89,21 +76,22 @@ impl MemoryMeasurement {
                 {
                     continue;
                 }
-                let context = Utils::convert::<HeapObject, Context>(
-                    direct_handle_tagged::<TaggedHeapObject, HeapObject>(raw_context, (*this).isolate),
-                );
-                LocalVector::<Context>::push_back(&raw mut contexts, context);
+                let context = Utils::convert::<_, Context>(direct_handle_tagged::<HeapObject, TaggedHeapObject>(
+                    raw_context,
+                    (*this).isolate,
+                ));
+                LocalVector::push_back(&raw mut contexts, context);
                 vector::<usize, allocator<usize>>::push_back_copy_usize_2(
                     &raw mut size_in_bytes,
-                    *vector::<usize, allocator<usize>>::index_mut(&raw mut request.sizes, i as usize),
+                    *vector::index_mut(&raw mut request.sizes, i as usize),
                 );
             }
             let object = request.delegate.arrow();
             ((**(object as *const *const v8_statistics::MeasureMemoryDelegateVtable)).measurement_complete)(
                 object,
                 MeasureMemoryDelegateResult {
-                    contexts: &span::<Local<Context>, *const Local<Context>>::from_r_context(&raw mut contexts),
-                    sizes_in_bytes: &span::<usize, *const usize>::from_r_vector(&raw mut size_in_bytes),
+                    contexts: &span::<Local<Context>, *const Local<Context>>::from_value_context(&raw mut contexts),
+                    sizes_in_bytes: &span::from_value_vector(&raw mut size_in_bytes),
                     unattributed_size_in_bytes: request.shared,
                     wasm_code_size_in_bytes: request.wasm_code,
                     wasm_metadata_size_in_bytes: request.wasm_metadata,

@@ -35,7 +35,7 @@ pub struct ConvertibleToStringView {
 
 impl ConvertibleToStringView {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { value: string_view::from_s(s) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { value: string_view::from_value(s) } }
 
     #[inline]
     pub unsafe fn from_string_view(s: string_view) -> Self { Self { value: s } }
@@ -178,18 +178,18 @@ pub struct ConvertToContainerStringView {
 impl ConvertToContainerStringView {
     #[inline]
     pub unsafe fn call(ret: *mut vector<string_view, allocator<string_view>>, this: Self, splitter: *const Splitter) {
-        *ret = vector::<string_view, allocator<string_view>>::new();
+        *ret = vector::new();
         let _v = rt::guard(ret);
         rt::local!(ar, array<raw_view, 16>);
         let mut it = Splitter::begin(splitter);
         while !SplitIterator::at_end(&raw const it) {
             let mut index: usize = 0;
             loop {
-                (*array::<raw_view, 16>::index_mut(ar, index)).data = (*SplitIterator::arrow(&raw const it)).data();
-                (*array::<raw_view, 16>::index_mut(ar, index)).size = (*SplitIterator::arrow(&raw const it)).size();
+                (*array::index_mut(ar, index)).data = (*SplitIterator::arrow(&raw const it)).data();
+                (*array::index_mut(ar, index)).size = (*SplitIterator::arrow(&raw const it)).size();
                 SplitIterator::inc(&raw mut it);
                 index = index.wrapping_add(1);
-                if !(index != array::<raw_view, 16>::size_2(ar) && !SplitIterator::at_end(&raw const it)) {
+                if !(index != array::size_2(ar) && !SplitIterator::at_end(&raw const it)) {
                     break;
                 }
             }
@@ -197,11 +197,9 @@ impl ConvertToContainerStringView {
             // compiler warnings about signedness.
             vector::<string_view, allocator<string_view>>::insert_copy_with_last_raw_view(
                 ret,
-                __wrap_iter::<*const string_view>::from_ptr(vector::<string_view, allocator<string_view>>::end_mut(
-                    ret,
-                )),
-                array::<raw_view, 16>::begin_mut(ar),
-                array::<raw_view, 16>::begin_mut(ar).add(index as isize),
+                __wrap_iter::from_ptr(vector::end_mut(ret)),
+                array::begin_mut(ar),
+                array::begin_mut(ar).add(index as isize),
             );
         }
         core::mem::forget(_v);
@@ -219,7 +217,7 @@ impl raw_view {
     #[inline]
     pub unsafe fn to_string_view(self) -> string_view {
         // NOLINT(runtime/explicit)
-        string_view::with_s(self.data, self.size)
+        string_view::with_value(self.data, self.size)
     }
 }
 
@@ -239,11 +237,11 @@ impl ConvertToContainerString {
     #[inline]
     pub unsafe fn call(ret: *mut vector<string, allocator<string>>, this: Self, splitter: *const Splitter) {
         let mut v = rt::room!(vector<string_view, allocator<string_view>>);
-        Splitter::to_string_view_vector(&raw mut v, splitter);
+        Splitter::to_value::<_, ConvertToContainerStringView>(&raw mut v, splitter);
         let _v = rt::guard(&raw mut v);
-        *ret = vector::<string, allocator<string>>::with_first_first_5::<__wrap_iter<*const string_view>>(
-            vector::<string_view, allocator<string_view>>::begin(&raw const v),
-            vector::<string_view, allocator<string_view>>::end(&raw const v),
+        *ret = vector::<string, allocator<string>>::with_first_first_4(
+            vector::begin(&raw const v),
+            vector::end(&raw const v),
         );
     }
 }
@@ -279,12 +277,17 @@ impl Splitter {
     }
 
     #[inline]
-    pub unsafe fn to_string_vector(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        ConvertToContainerString::call(ret, rt::zeroed!(ConvertToContainerString), this);
-    }
-
-    #[inline]
-    pub unsafe fn to_string_view_vector(ret: *mut vector<string_view, allocator<string_view>>, this: *const Self) {
-        ConvertToContainerStringView::call(ret, rt::zeroed!(ConvertToContainerStringView), this);
+    pub unsafe fn to_value<T: Copy, U: Copy>(ret: *mut vector<T, allocator<T>>, this: *const Self)
+    where
+        U: Call<T>,
+    {
+        <U as Call<T>>::call(ret, rt::zeroed::<U>(), this);
     }
 }
+
+pub trait Call<ValueType>: Sized {
+    unsafe fn call(ret: *mut vector<ValueType, allocator<ValueType>>, this: Self, splitter: *const Splitter);
+}
+
+rt::forward!(ConvertToContainerStringView as Call<string_view>: call(ret: *mut vector<string_view, allocator<string_view>>, this: Self, splitter: *const Splitter) = Self::call);
+rt::forward!(ConvertToContainerString as Call<string>: call(ret: *mut vector<string, allocator<string>>, this: Self, splitter: *const Splitter) = Self::call);

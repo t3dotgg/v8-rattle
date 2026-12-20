@@ -4,6 +4,7 @@
 //
 // From test/wasm-api-tests/serialize.cc
 
+use std::ptr;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_isolate::{Isolate, IsolateScope};
 use crate::lib::memory::{UniquePtrWasmCapiTestSerializeTest, allocator, make_unique, unique_ptr};
@@ -15,7 +16,6 @@ use crate::src::common::globals::GarbageCollectionReason;
 use crate::src::execution::isolate;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, GCFlag, Heap};
 use crate::src::wasm::c_api::StoreImpl;
-use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_module_builder::{ImportEncoding, WasmModuleBuilder};
 use crate::src::wasm::wasm_opcodes::EXPR_CALL_FUNCTION;
 use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_capi_test;
@@ -42,7 +42,7 @@ pub static G_CALLBACK_CALLED: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn callback(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     *G_CALLBACK_CALLED.p() = true;
-    unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    unique_ptr::from_mutrtcvoid(ptr::null_mut())
 }
 
 #[repr(C)]
@@ -53,7 +53,7 @@ pub struct WasmCapiTestSerializeTest {
 
 impl WasmCapiTestSerializeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut sig = FunctionSig::new(0, 0, std::ptr::null::<ValueType>());
+        let mut sig = FunctionSig::new(0, 0, ptr::null());
         let callback_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
             string_view::of(c"callback"),
@@ -76,7 +76,7 @@ impl WasmCapiTestSerializeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<Name>(serialized),
+                    assertion_result: AssertionResult::new(serialized),
                     expected_result: true
                 }
             );
@@ -92,7 +92,7 @@ impl WasmCapiTestSerializeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/serialize.cc"),
                         33,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -154,12 +154,12 @@ impl WasmCapiTestSerializeTest {
         let mut imports = rt::room!(vec<*mut Extern>);
         vec::<*mut Extern>::make_with_args_func(&raw mut imports, callback.get());
         let _imports = rt::guard(&raw mut imports);
-        rt::scoped!(unique_ptr<Instance, destroyer>, instance = Instance::make(WasmCapiTest::store(this as *mut WasmCapiTest), deserialized.get(), &raw const imports, std::ptr::null_mut::<unique_ptr<Trap, destroyer>>()));
+        rt::scoped!(unique_ptr<Instance, destroyer>, instance = Instance::make(WasmCapiTest::store(this as *mut WasmCapiTest), deserialized.get(), &raw const imports, ptr::null_mut()));
         rt::object!(vec<unique_ptr<Extern, destroyer>>, exports = Instance::exports(instance.arrow()));
-        let run = Extern::func_mut((*vec::<unique_ptr<Extern, destroyer>>::index_mut(exports, 0)).arrow());
+        let run = Extern::func_mut((*vec::index_mut(exports, 0)).arrow());
         *G_CALLBACK_CALLED.p() = false;
         let mut rets = rt::room!(vec<Val>);
-        vec::<Val>::make_uninitialized(&raw mut rets, 0);
+        vec::make_uninitialized(&raw mut rets, 0);
         let _rets = rt::guard(&raw mut rets);
         {
             rt::temp!(t, vec<Val>);
@@ -172,7 +172,7 @@ impl WasmCapiTestSerializeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(*G_CALLBACK_CALLED.p()),
+                    assertion_result: AssertionResult::from_bool_2(*G_CALLBACK_CALLED.p()),
                     expected_result: true
                 }
             );
@@ -188,7 +188,7 @@ impl WasmCapiTestSerializeTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/wasm-api-tests/serialize.cc"),
                         72,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -211,12 +211,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Serialize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/wasm-api-tests/serialize.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -234,11 +234,8 @@ pub unsafe fn start_test_info() {
                 25,
             ),
             UniquePtrWasmCapiTestSerializeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmCapiTestSerializeTest>,
-                    UniquePtrWasmCapiTestSerializeTest,
-                >(
-                    TestFactoryImpl::<WasmCapiTestSerializeTest>::new_wasm_capi_test_serialize_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrWasmCapiTestSerializeTest>(
+                    TestFactoryImpl::<WasmCapiTestSerializeTest>::new_wasm_capi_test_serialize_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -271,7 +268,7 @@ pub struct WasmCapiTestSerializeTestVtable {
 pub static WASM_CAPI_TEST_SERIALIZE_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiTestSerializeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmCapiTestSerializeTestVtable {
             destroy: WasmCapiTestSerializeTest::destroy,
             delete: |p0| unsafe {

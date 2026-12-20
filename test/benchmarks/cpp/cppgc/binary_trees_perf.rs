@@ -4,6 +4,7 @@
 //
 // From test/benchmarks/cpp/cppgc/binary-trees_perf.cc
 
+use std::ptr;
 use crate::imports::cout;
 use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::heap::Heap;
@@ -63,7 +64,7 @@ pub struct BinaryTreesVtable {
 
 pub static BINARY_TREES_VTABLE: rt::Const<(rt::VTable<BinaryTreesVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BinaryTreesVtable {
         destroy: BinaryTrees::destroy,
         delete: |p0| unsafe {
@@ -88,12 +89,7 @@ pub struct TreeNode {
 
 impl TreeNode {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            left: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-            right: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { left: BasicMember::new(), right: BasicMember::new() } }
 }
 
 rt::forward!(TreeNode as New: new() -> Self = Self::new);
@@ -101,14 +97,12 @@ rt::forward!(TreeNode as New: new() -> Self = Self::new);
 impl TreeNode {
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<Self>(visitor, &raw const (*this).left);
-        Visitor::trace::<Self>(visitor, &raw const (*this).right);
+        Visitor::trace(visitor, &raw const (*this).left);
+        Visitor::trace(visitor, &raw const (*this).right);
     }
 
     #[inline]
-    pub unsafe fn left(this: *const Self) -> *const Self {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_tree_node_ptr(&raw const (*this).left)
-    }
+    pub unsafe fn left(this: *const Self) -> *const Self { BasicMember::to_ptr(&raw const (*this).left) }
 
     #[inline]
     pub unsafe fn set_left(this: *mut Self, node: *mut Self) {
@@ -116,9 +110,7 @@ impl TreeNode {
     }
 
     #[inline]
-    pub unsafe fn right(this: *const Self) -> *const Self {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_tree_node_ptr(&raw const (*this).right)
-    }
+    pub unsafe fn right(this: *const Self) -> *const Self { BasicMember::to_ptr(&raw const (*this).right) }
 
     #[inline]
     pub unsafe fn set_right(this: *mut Self, node: *mut Self) {
@@ -192,7 +184,7 @@ pub unsafe fn trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
                 ),
                 c"check: ".as_ptr(),
             ),
-            TreeNode::check(BasicPersistent::<TreeNode, StrongPersistentPolicy>::arrow(long_lived_tree)),
+            TreeNode::check(BasicPersistent::arrow(long_lived_tree)),
         ),
         c"\n".as_ptr(),
     );
@@ -245,10 +237,9 @@ pub static BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK: rt::Late<*const Benchmark
 
 pub unsafe fn start_benchmark_uniq_2_binary_trees_v1_benchmark() {
     *BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
-            unique_ptr<BinaryTreesV1Benchmark, default_delete<BinaryTreesV1Benchmark>>,
-            BinaryTreesV1Benchmark,
-        >(&mut rt::scoped(make_unique_2::<BinaryTreesV1Benchmark>()).0))
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_2::<BinaryTreesV1Benchmark>()).0,
+        ))
     };
 }
 
@@ -262,7 +253,7 @@ impl BinaryTreesV1Benchmark {
         *(this as *mut *const rt::Table) = rt::table!(BINARY_TREES_V1_BENCHMARK_VTABLE);
         Benchmark::set_name(
             this as *mut Benchmark,
-            &rt::scoped(string::with_s(c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 }
@@ -283,7 +274,7 @@ pub struct BinaryTreesV1BenchmarkVtable {
 pub static BINARY_TREES_V1_BENCHMARK_VTABLE: rt::Const<(rt::VTable<BinaryTreesV1BenchmarkVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BinaryTreesV1BenchmarkVtable {
             destroy: BinaryTreesV1Benchmark::destroy,
             delete: |p0| unsafe {

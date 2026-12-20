@@ -131,8 +131,8 @@ impl BitcastElider {
 
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph, is_builtin: bool) {
         (*this).graph = graph;
-        (*this).to_visit = ZoneQueue::<*mut Node>::new(zone);
-        NodeMarker::<bool>::construct(&raw mut (*this).seen, graph, 2);
+        (*this).to_visit = ZoneQueue::new(zone);
+        NodeMarker::construct(&raw mut (*this).seen, graph, 2);
         (*this).is_builtin = is_builtin;
     }
 

@@ -38,9 +38,8 @@ impl DescriptorLookupCache {
             |e_1| *e_1 = DescriptorLookupCacheKey::new(),
         );
         for i in 0..Self::LENGTH {
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).source =
-                <Tagged<Map>>::new();
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).name = <Tagged<Name>>::new();
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).source = Tagged::new();
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).name = Tagged::new();
             *(&raw mut (*this).results as *mut i32).offset(i as isize) = Self::ABSENT;
         }
     }
@@ -50,7 +49,7 @@ impl DescriptorLookupCache {
 
 impl DescriptorLookupCacheKey {
     #[inline]
-    pub unsafe fn new() -> Self { Self { source: <Tagged<Map>>::new(), name: <Tagged<Name>>::new() } }
+    pub unsafe fn new() -> Self { Self { source: Tagged::new(), name: Tagged::new() } }
 }
 
 impl DescriptorLookupCache {
@@ -79,6 +78,7 @@ impl DescriptorLookupCache {
     /// Update an element in the cache.
     #[inline]
     pub unsafe fn update(this: *mut Self, source: Tagged<Map>, name: Tagged<Name>, result: i32) {
+        rt::dcheck!(result != Self::ABSENT);
         let index = Self::hash(source, name);
         let key = (&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize);
         (*key).source = source;
@@ -88,8 +88,7 @@ impl DescriptorLookupCache {
 
     pub unsafe fn clear(this: *mut Self) {
         for index in 0..Self::LENGTH {
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize)).source =
-                <Tagged<Map>>::new();
+            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize)).source = Tagged::new();
         }
     }
 }

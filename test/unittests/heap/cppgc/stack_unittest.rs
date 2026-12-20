@@ -4,11 +4,12 @@
 //
 // From test/unittests/heap/cppgc/stack-unittest.cc
 
+use std::ptr;
 use crate::imports::{
     asm_mov_05cd3ef5, asm_mov_12975e80, asm_mov_2d9b15e6, asm_mov_5f955880, asm_mov_d9bd898f, asm_mov_mov_mov_09ad0832,
     asm_mov_mov_mov_35af0126, asm_mov_mov_mov_4f470f1a, asm_mov_mov_mov_70ffdb17, asm_mov_mov_mov_ea938657,
 };
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{
     Delete, UniquePtrGCStackTestIsOnStackForHeapValueTest, UniquePtrGCStackTestIsOnStackForStackValueTest,
     UniquePtrGCStackTestIteratePointersFindsCalleeSavedRegistersTest,
@@ -66,7 +67,7 @@ impl GCStackTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr = rt::table!(GC_STACK_TEST_VTABLE);
-        (*this).stack = make_unique_3::<Stack>();
+        (*this).stack = make_unique_3();
         Stack::set_stack_start(
             (*this).stack.arrow(),
             platform::Stack::get_stack_start().to_void_ptr(),
@@ -91,7 +92,7 @@ pub struct GCStackTestVtable {
 
 pub static GC_STACK_TEST_VTABLE: rt::Const<(rt::VTable<GCStackTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestVtable {
         destroy: GCStackTest::destroy,
         delete: |p0| unsafe {
@@ -113,12 +114,12 @@ pub struct GCStackTestIsOnStackForStackValueTest {
 
 impl GCStackTestIsOnStackForStackValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut dummy = std::ptr::null_mut::<rt::c_void>();
+        let mut dummy = ptr::null_mut::<rt::c_void>();
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Stack::is_on_stack(
+                    assertion_result: AssertionResult::from_bool_2(Stack::is_on_stack(
                         &raw mut dummy as *const rt::c_void
                     )),
                     expected_result: true
@@ -136,7 +137,7 @@ impl GCStackTestIsOnStackForStackValueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -158,7 +159,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsOnStackForStackValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 41), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 41), UniquePtrGCStackTestIsOnStackForStackValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCStackTestIsOnStackForStackValueTest>, UniquePtrGCStackTestIsOnStackForStackValueTest>(TestFactoryImpl::<GCStackTestIsOnStackForStackValueTest>::new_gc_stack_test_is_on_stack_for_stack_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsOnStackForStackValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 41), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 41), UniquePtrGCStackTestIsOnStackForStackValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIsOnStackForStackValueTest>(TestFactoryImpl::<GCStackTestIsOnStackForStackValueTest>::new_gc_stack_test_is_on_stack_for_stack_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -188,7 +189,7 @@ pub static GC_STACK_TEST_IS_ON_STACK_FOR_STACK_VALUE_TEST_VTABLE: rt::Const<(
     rt::VTable<GCStackTestIsOnStackForStackValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIsOnStackForStackValueTestVtable {
         destroy: GCStackTestIsOnStackForStackValueTest::destroy,
         delete: |p0| unsafe {
@@ -210,12 +211,14 @@ pub struct GCStackTestIsOnStackForHeapValueTest {
 
 impl GCStackTestIsOnStackForHeapValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<i32, default_delete<i32>>, dummy = make_unique::<i32, unique_ptr<i32, default_delete<i32>>>(0));
+        rt::scoped!(unique_ptr<i32, default_delete<i32>>, dummy = make_unique::<_, unique_ptr<i32, default_delete<i32>>>(0));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Stack::is_on_stack(dummy.get() as *const rt::c_void)),
+                    assertion_result: AssertionResult::from_bool_2(
+                        Stack::is_on_stack(dummy.get() as *const rt::c_void)
+                    ),
                     expected_result: false
                 }
             );
@@ -231,7 +234,7 @@ impl GCStackTestIsOnStackForHeapValueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         49,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -253,7 +256,7 @@ pub static GC_STACK_TEST_IS_ON_STACK_FOR_HEAP_VALUE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_gc_stack_test_is_on_stack_for_heap_value_test_test_info() {
     *GC_STACK_TEST_IS_ON_STACK_FOR_HEAP_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsOnStackForHeapValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 47), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 47), UniquePtrGCStackTestIsOnStackForHeapValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCStackTestIsOnStackForHeapValueTest>, UniquePtrGCStackTestIsOnStackForHeapValueTest>(TestFactoryImpl::<GCStackTestIsOnStackForHeapValueTest>::new_gc_stack_test_is_on_stack_for_heap_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsOnStackForHeapValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 47), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 47), UniquePtrGCStackTestIsOnStackForHeapValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIsOnStackForHeapValueTest>(TestFactoryImpl::<GCStackTestIsOnStackForHeapValueTest>::new_gc_stack_test_is_on_stack_for_heap_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -283,7 +286,7 @@ pub static GC_STACK_TEST_IS_ON_STACK_FOR_HEAP_VALUE_TEST_VTABLE: rt::Const<(
     rt::VTable<GCStackTestIsOnStackForHeapValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIsOnStackForHeapValueTestVtable {
         destroy: GCStackTestIsOnStackForHeapValueTest::destroy,
         delete: |p0| unsafe {
@@ -328,9 +331,7 @@ pub struct StackScannerContainer {
 
 impl StackScannerContainer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<i32, default_delete<i32>>::destroy_3(&raw mut (*this).value);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy_3(&raw mut (*this).value); }
 }
 
 impl StackScanner {
@@ -338,16 +339,16 @@ impl StackScanner {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: StackVisitor::new(),
-            container: unique_ptr::<StackScannerContainer, default_delete<StackScannerContainer>>::with_p(rt::new_at(
+            container: unique_ptr::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<StackScannerContainer>()) as *mut StackScannerContainer,
-                StackScannerContainer { value: unique_ptr::<i32, default_delete<i32>>::new() },
+                StackScannerContainer { value: unique_ptr::new() },
             )),
             found: false,
         };
         this.base.vptr = rt::table!(STACK_SCANNER_VTABLE);
-        unique_ptr::<i32, default_delete<i32>>::assign_move_unique_ptr_2(
+        unique_ptr::assign_move_unique_ptr_2(
             &raw mut (*this.container.arrow()).value,
-            &mut rt::scoped(make_unique::<i32, unique_ptr<i32, default_delete<i32>>>(0)).0,
+            &mut rt::scoped(make_unique::<_, unique_ptr<i32, default_delete<i32>>>(0)).0,
         );
         this
     }
@@ -379,7 +380,7 @@ pub struct StackScannerVtable {
 
 pub static STACK_SCANNER_VTABLE: rt::Const<(rt::VTable<StackScannerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackScannerVtable {
         destroy: StackScanner::destroy,
         delete: |p0| unsafe {
@@ -390,7 +391,7 @@ pub static STACK_SCANNER_VTABLE: rt::Const<(rt::VTable<StackScannerVtable>,)> = 
     },
 },));
 
-rt::forward!(StackScannerContainer as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StackScannerContainer as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -400,10 +401,10 @@ pub struct GCStackTestIteratePointersFindsOnStackValueTest {
 
 impl GCStackTestIteratePointersFindsOnStackValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         // No check that the needle is initially not found as on some platforms it
         // may be part of  temporaries after setting it up through StackScanner.
-        let mut tmp: *mut i32 = std::ptr::null_mut::<i32>();
+        let mut tmp: *mut i32 = ptr::null_mut();
         rt::store_volatile(&raw mut tmp, StackScanner::needle(scanner.arrow()));
         Stack::iterate_pointers_for_testing(
             GCStackTest::get_stack(this as *const GCStackTest),
@@ -413,7 +414,7 @@ impl GCStackTestIteratePointersFindsOnStackValueTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -429,7 +430,7 @@ impl GCStackTestIteratePointersFindsOnStackValueTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         88,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -452,7 +453,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_TEST_TEST_INFO: r
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_on_stack_value_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsOnStackValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 79), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 79), UniquePtrGCStackTestIteratePointersFindsOnStackValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCStackTestIteratePointersFindsOnStackValueTest>, UniquePtrGCStackTestIteratePointersFindsOnStackValueTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsOnStackValueTest>::new_gc_stack_test_iterate_pointers_finds_on_stack_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsOnStackValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 79), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 79), UniquePtrGCStackTestIteratePointersFindsOnStackValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsOnStackValueTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsOnStackValueTest>::new_gc_stack_test_iterate_pointers_finds_on_stack_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -482,7 +483,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_TEST_VTABLE: rt::
     rt::VTable<GCStackTestIteratePointersFindsOnStackValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsOnStackValueTestVtable {
         destroy: GCStackTestIteratePointersFindsOnStackValueTest::destroy,
         delete: |p0| unsafe {
@@ -504,10 +505,10 @@ pub struct GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest {
 
 impl GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         // No check that the needle is initially not found as on some platforms it
         // may be part of  temporaries after setting it up through StackScanner.
-        let mut tmp: *mut i32 = std::ptr::null_mut::<i32>();
+        let mut tmp: *mut i32 = ptr::null_mut();
         rt::store_volatile(&raw mut tmp, StackScanner::needle(scanner.arrow()));
         Stack::iterate_pointers_for_testing(
             GCStackTest::get_stack(this as *const GCStackTest),
@@ -517,7 +518,7 @@ impl GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -533,7 +534,7 @@ impl GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -557,7 +558,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_POTENTIALLY_UNALI
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_on_stack_value_potentially_unaligned_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_POTENTIALLY_UNALIGNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsOnStackValuePotentiallyUnaligned".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 92), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 92), UniquePtrGCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest>, UniquePtrGCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest>::new_gc_stack_test_iterate_pointers_finds_on_stack_value_potentially_unaligned_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsOnStackValuePotentiallyUnaligned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 92), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 92), UniquePtrGCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest>::new_gc_stack_test_iterate_pointers_finds_on_stack_value_potentially_unaligned_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -590,7 +591,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_ON_STACK_VALUE_POTENTIALLY_UNALI
     rt::VTable<GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTestVtable {
         destroy: GCStackTestIteratePointersFindsOnStackValuePotentiallyUnalignedTest::destroy,
         delete: |p0| unsafe {
@@ -623,91 +624,91 @@ pub unsafe fn recursively_pass_on_parameter_impl(
 ) -> *mut rt::c_void {
     if !p1.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             p1,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p2.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p2,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p3.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p3,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p4.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p4,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p5.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p5,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p6.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p6,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             stack,
             visitor,
         );
     } else if !p7.is_null() {
         return recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p7,
             stack,
             visitor,
@@ -716,7 +717,7 @@ pub unsafe fn recursively_pass_on_parameter_impl(
         Stack::iterate_pointers_for_testing(stack, visitor);
         return p8;
     }
-    std::ptr::null_mut::<rt::c_void>()
+    ptr::null_mut()
 }
 
 #[inline(never)]
@@ -732,98 +733,98 @@ pub unsafe fn recursively_pass_on_parameter(
             parameter
         }
         1 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
             stack,
             visitor,
         ),
         2 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         3 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         4 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         5 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         6 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         7 => recursively_pass_on_parameter_impl(
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
         8 => recursively_pass_on_parameter_impl(
             parameter,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             stack,
             visitor,
         ),
@@ -839,7 +840,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting0Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting0Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             0,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -848,7 +849,7 @@ impl GCStackTestIteratePointersFindsParameterNesting0Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -877,7 +878,7 @@ impl GCStackTestIteratePointersFindsParameterNesting0Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -893,7 +894,7 @@ impl GCStackTestIteratePointersFindsParameterNesting0Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         205,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -916,40 +917,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING0_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting0_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                200,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                200,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                200,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting0Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting0Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting0Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting0Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting0_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 200)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 200), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 200), UniquePtrGCStackTestIteratePointersFindsParameterNesting0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting0Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting0Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -980,7 +948,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING0_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting0TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting0Test::destroy,
         delete: |p0| unsafe {
@@ -1002,7 +970,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting1Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             1,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1011,7 +979,7 @@ impl GCStackTestIteratePointersFindsParameterNesting1Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1040,7 +1008,7 @@ impl GCStackTestIteratePointersFindsParameterNesting1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1056,7 +1024,7 @@ impl GCStackTestIteratePointersFindsParameterNesting1Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         213,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1079,40 +1047,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING1_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting1_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                208,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                208,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                208,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting1Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting1Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting1Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 208), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 208), UniquePtrGCStackTestIteratePointersFindsParameterNesting1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting1Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting1Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1143,7 +1078,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING1_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting1TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting1Test::destroy,
         delete: |p0| unsafe {
@@ -1165,7 +1100,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting2Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             2,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1174,7 +1109,7 @@ impl GCStackTestIteratePointersFindsParameterNesting2Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1203,7 +1138,7 @@ impl GCStackTestIteratePointersFindsParameterNesting2Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1219,7 +1154,7 @@ impl GCStackTestIteratePointersFindsParameterNesting2Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         221,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1242,40 +1177,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING2_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting2_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                216,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                216,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                216,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting2Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting2Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting2Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting2_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 216)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 216), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 216), UniquePtrGCStackTestIteratePointersFindsParameterNesting2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting2Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting2Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1306,7 +1208,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING2_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting2TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting2Test::destroy,
         delete: |p0| unsafe {
@@ -1328,7 +1230,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting3Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             3,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1337,7 +1239,7 @@ impl GCStackTestIteratePointersFindsParameterNesting3Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1366,7 +1268,7 @@ impl GCStackTestIteratePointersFindsParameterNesting3Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1382,7 +1284,7 @@ impl GCStackTestIteratePointersFindsParameterNesting3Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         229,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1405,40 +1307,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING3_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting3_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                224,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                224,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                224,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting3Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting3Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting3Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting3_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 224), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 224), UniquePtrGCStackTestIteratePointersFindsParameterNesting3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting3Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting3Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1469,7 +1338,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING3_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting3TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting3Test::destroy,
         delete: |p0| unsafe {
@@ -1491,7 +1360,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting4Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting4Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             4,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1500,7 +1369,7 @@ impl GCStackTestIteratePointersFindsParameterNesting4Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1529,7 +1398,7 @@ impl GCStackTestIteratePointersFindsParameterNesting4Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1545,7 +1414,7 @@ impl GCStackTestIteratePointersFindsParameterNesting4Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1568,40 +1437,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING4_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting4_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                232,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                232,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                232,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting4Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting4Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting4Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting4Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting4_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 232)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 232), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 232), UniquePtrGCStackTestIteratePointersFindsParameterNesting4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting4Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting4Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1632,7 +1468,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING4_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting4TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting4Test::destroy,
         delete: |p0| unsafe {
@@ -1654,7 +1490,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting5Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting5Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             5,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1663,7 +1499,7 @@ impl GCStackTestIteratePointersFindsParameterNesting5Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1692,7 +1528,7 @@ impl GCStackTestIteratePointersFindsParameterNesting5Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1708,7 +1544,7 @@ impl GCStackTestIteratePointersFindsParameterNesting5Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         245,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1731,40 +1567,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING5_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting5_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                240,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                240,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                240,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting5Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting5Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting5Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting5Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting5_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 240), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 240), UniquePtrGCStackTestIteratePointersFindsParameterNesting5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting5Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting5Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1795,7 +1598,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING5_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting5TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting5Test::destroy,
         delete: |p0| unsafe {
@@ -1817,7 +1620,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting6Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting6Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             6,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1826,7 +1629,7 @@ impl GCStackTestIteratePointersFindsParameterNesting6Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -1855,7 +1658,7 @@ impl GCStackTestIteratePointersFindsParameterNesting6Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -1871,7 +1674,7 @@ impl GCStackTestIteratePointersFindsParameterNesting6Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         253,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1894,40 +1697,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING6_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting6_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                248,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                248,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                248,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting6Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting6Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting6Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting6Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting6_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 248), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 248), UniquePtrGCStackTestIteratePointersFindsParameterNesting6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting6Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting6Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1958,7 +1728,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING6_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting6TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting6Test::destroy,
         delete: |p0| unsafe {
@@ -1980,7 +1750,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting7Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting7Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             7,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -1989,7 +1759,7 @@ impl GCStackTestIteratePointersFindsParameterNesting7Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -2018,7 +1788,7 @@ impl GCStackTestIteratePointersFindsParameterNesting7Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -2034,7 +1804,7 @@ impl GCStackTestIteratePointersFindsParameterNesting7Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         261,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2057,40 +1827,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING7_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting7_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting7".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                256,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                256,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting7Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting7Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting7Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting7Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting7_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 256), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 256), UniquePtrGCStackTestIteratePointersFindsParameterNesting7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting7Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting7Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2121,7 +1858,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING7_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting7TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting7Test::destroy,
         delete: |p0| unsafe {
@@ -2145,7 +1882,7 @@ pub struct GCStackTestIteratePointersFindsParameterNesting8Test {
 
 impl GCStackTestIteratePointersFindsParameterNesting8Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         let needle = recursively_pass_on_parameter(
             8,
             StackScanner::needle(scanner.arrow()) as *mut rt::c_void,
@@ -2154,7 +1891,7 @@ impl GCStackTestIteratePointersFindsParameterNesting8Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<i32, rt::c_void>(
+            EqHelper::compare_ptr_ptr(
                 &raw mut gtest_ar,
                 c"scanner->needle()".as_ptr(),
                 c"needle".as_ptr(),
@@ -2183,7 +1920,7 @@ impl GCStackTestIteratePointersFindsParameterNesting8Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(scanner.arrow())),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(scanner.arrow())),
                     expected_result: true
                 }
             );
@@ -2199,7 +1936,7 @@ impl GCStackTestIteratePointersFindsParameterNesting8Test {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         271,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2222,40 +1959,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING8_TEST_TEST_INF
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_parameter_nesting8_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratePointersFindsParameterNesting8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                266,
-            ))
-            .0,
-            get_type_id_gc_stack_test(),
-            SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                266,
-            ),
-            SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
-                266,
-            ),
-            UniquePtrGCStackTestIteratePointersFindsParameterNesting8Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestIteratePointersFindsParameterNesting8Test>,
-                    UniquePtrGCStackTestIteratePointersFindsParameterNesting8Test,
-                >(TestFactoryImpl::<
-                    GCStackTestIteratePointersFindsParameterNesting8Test,
-                >::new_gc_stack_test_iterate_pointers_finds_parameter_nesting8_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsParameterNesting8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 266)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 266), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 266), UniquePtrGCStackTestIteratePointersFindsParameterNesting8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsParameterNesting8Test>(TestFactoryImpl::<GCStackTestIteratePointersFindsParameterNesting8Test>::new_gc_stack_test_iterate_pointers_finds_parameter_nesting8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2287,7 +1991,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_PARAMETER_NESTING8_TEST_VTABLE: 
     rt::VTable<GCStackTestIteratePointersFindsParameterNesting8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsParameterNesting8TestVtable {
         destroy: GCStackTestIteratePointersFindsParameterNesting8Test::destroy,
         delete: |p0| unsafe {
@@ -2314,7 +2018,7 @@ pub struct GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
 
 impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<StackScanner, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
+        rt::scoped!(unique_ptr<StackScanner, default_delete<StackScanner>>, scanner = make_unique::<_, unique_ptr<StackScanner, default_delete<StackScanner>>>(StackScanner::new()));
         asm_mov_5f955880();
         asm_mov_2d9b15e6();
         asm_mov_d9bd898f();
@@ -2331,7 +2035,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(local_scanner)),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(local_scanner)),
                     expected_result: true
                 }
             );
@@ -2342,8 +2046,8 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_fn(
-                        Message::shl_i8_array::<4>(
-                            Message::shl_i8_array::<55>(
+                        Message::shl_i8_array(
+                            Message::shl_i8_array(
                                 t.live(),
                                 rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
@@ -2356,7 +2060,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2379,7 +2083,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(local_scanner)),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(local_scanner)),
                     expected_result: true
                 }
             );
@@ -2390,8 +2094,8 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_fn(
-                        Message::shl_i8_array::<4>(
-                            Message::shl_i8_array::<55>(
+                        Message::shl_i8_array(
+                            Message::shl_i8_array(
                                 t.live(),
                                 rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
@@ -2404,7 +2108,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2427,7 +2131,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(local_scanner)),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(local_scanner)),
                     expected_result: true
                 }
             );
@@ -2438,8 +2142,8 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_fn(
-                        Message::shl_i8_array::<4>(
-                            Message::shl_i8_array::<55>(
+                        Message::shl_i8_array(
+                            Message::shl_i8_array(
                                 t.live(),
                                 rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
@@ -2452,7 +2156,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2475,7 +2179,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(local_scanner)),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(local_scanner)),
                     expected_result: true
                 }
             );
@@ -2486,8 +2190,8 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_fn(
-                        Message::shl_i8_array::<4>(
-                            Message::shl_i8_array::<55>(
+                        Message::shl_i8_array(
+                            Message::shl_i8_array(
                                 t.live(),
                                 rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
@@ -2500,7 +2204,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2523,7 +2227,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(StackScanner::found(local_scanner)),
+                    assertion_result: AssertionResult::from_bool_2(StackScanner::found(local_scanner)),
                     expected_result: true
                 }
             );
@@ -2534,8 +2238,8 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = Message::shl_fn(
-                        Message::shl_i8_array::<4>(
-                            Message::shl_i8_array::<55>(
+                        Message::shl_i8_array(
+                            Message::shl_i8_array(
                                 t.live(),
                                 rt::literal(b"pointer in callee-saved register not found. register: \0"),
                             ),
@@ -2548,7 +2252,7 @@ impl GCStackTestIteratePointersFindsCalleeSavedRegistersTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/stack-unittest.cc"),
                         377,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2571,7 +2275,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_CALLEE_SAVED_REGISTERS_TEST_TEST
 
 pub unsafe fn start_gc_stack_test_iterate_pointers_finds_callee_saved_registers_test_test_info() {
     *GC_STACK_TEST_ITERATE_POINTERS_FINDS_CALLEE_SAVED_REGISTERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsCalleeSavedRegisters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 333), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 333), UniquePtrGCStackTestIteratePointersFindsCalleeSavedRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCStackTestIteratePointersFindsCalleeSavedRegistersTest>, UniquePtrGCStackTestIteratePointersFindsCalleeSavedRegistersTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsCalleeSavedRegistersTest>::new_gc_stack_test_iterate_pointers_finds_callee_saved_registers_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratePointersFindsCalleeSavedRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_gc_stack_test(), SuiteApiResolver::<GCStackTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 333), SuiteApiResolver::<GCStackTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(), 333), UniquePtrGCStackTestIteratePointersFindsCalleeSavedRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCStackTestIteratePointersFindsCalleeSavedRegistersTest>(TestFactoryImpl::<GCStackTestIteratePointersFindsCalleeSavedRegistersTest>::new_gc_stack_test_iterate_pointers_finds_callee_saved_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2702,7 +2406,7 @@ pub static GC_STACK_TEST_ITERATE_POINTERS_FINDS_CALLEE_SAVED_REGISTERS_TEST_VTAB
     rt::VTable<GCStackTestIteratePointersFindsCalleeSavedRegistersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCStackTestIteratePointersFindsCalleeSavedRegistersTestVtable {
         destroy: GCStackTestIteratePointersFindsCalleeSavedRegistersTest::destroy,
         delete: |p0| unsafe {
@@ -2761,7 +2465,7 @@ pub struct CheckStackAlignmentVisitorVtable {
 pub static CHECK_STACK_ALIGNMENT_VISITOR_VTABLE: rt::Const<(rt::VTable<CheckStackAlignmentVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CheckStackAlignmentVisitorVtable {
             destroy: CheckStackAlignmentVisitor::destroy,
             delete: |p0| unsafe {
@@ -2780,7 +2484,7 @@ pub struct GCStackTestStackAlignmentTest {
 
 impl GCStackTestStackAlignmentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>, checker = make_unique::<CheckStackAlignmentVisitor, unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>>(CheckStackAlignmentVisitor::new()));
+        rt::scoped!(unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>, checker = make_unique::<_, unique_ptr<CheckStackAlignmentVisitor, default_delete<CheckStackAlignmentVisitor>>>(CheckStackAlignmentVisitor::new()));
         Stack::iterate_pointers_for_testing(
             GCStackTest::get_stack(this as *const GCStackTest),
             checker.get() as *mut StackVisitor,
@@ -2793,12 +2497,12 @@ pub static GC_STACK_TEST_STACK_ALIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_gc_stack_test_stack_alignment_test_test_info() {
     *GC_STACK_TEST_STACK_ALIGNMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StackAlignment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2816,10 +2520,7 @@ pub unsafe fn start_gc_stack_test_stack_alignment_test_test_info() {
                 470,
             ),
             UniquePtrGCStackTestStackAlignmentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCStackTestStackAlignmentTest>,
-                    UniquePtrGCStackTestStackAlignmentTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGCStackTestStackAlignmentTest>(
                     TestFactoryImpl::<GCStackTestStackAlignmentTest>::new_gc_stack_test_stack_alignment_test(),
                 ))
                 .0,
@@ -2853,7 +2554,7 @@ pub struct GCStackTestStackAlignmentTestVtable {
 pub static GC_STACK_TEST_STACK_ALIGNMENT_TEST_VTABLE: rt::Const<(rt::VTable<GCStackTestStackAlignmentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GCStackTestStackAlignmentTestVtable {
             destroy: GCStackTestStackAlignmentTest::destroy,
             delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/heap-page.cc, src/heap/cppgc-internal/heap-page.h
 
+use std::ptr;
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::lib::atomic::{
     AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
@@ -24,6 +25,11 @@ use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::remembered_set::SlotSet;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::heap::cppgc_internal::globals::LARGE_OBJECT_SIZE_THRESHOLD,
+    src::heap::cppgc_internal::globals::PAGE_OFFSET_MASK,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -69,6 +75,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn increment_discarded_memory(this: *mut Self, value: usize) {
+        rt::dcheck!((*this).discarded_memory.wrapping_add(value) >= (*this).discarded_memory);
         (*this).discarded_memory = (*this).discarded_memory.wrapping_add(value);
     }
 
@@ -80,26 +87,24 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn increment_marked_bytes(this: *mut Self, value: usize) {
-        AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_add(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+        // DCHECK_GE(old_marked_bytes + value, old_marked_bytes);
     }
 
     #[inline]
     pub unsafe fn decrement_marked_bytes(this: *mut Self, value: usize) {
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+        // DCHECK_LE(old_marked_bytes - value, old_marked_bytes);
     }
 
     #[inline]
     pub unsafe fn reset_marked_bytes(this: *mut Self, new_value: usize) {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-            &raw mut (*this).marked_bytes.base.base,
-            new_value,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).marked_bytes.base.base, new_value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
     pub unsafe fn marked_bytes(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).marked_bytes.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -137,6 +142,8 @@ impl NormalPageIteratorImpl<*const HeapObjectHeader> {
     #[inline]
     pub unsafe fn new(p: *const HeapObjectHeader, lab_start: *const u8, lab_size: usize) -> Self {
         let mut this = Self { p, lab_start, lab_size };
+        // DCHECK(p);
+        // DCHECK_EQ(0, (lab_size & (sizeof(T) - 1)));
         if this.p as *const u8 == this.lab_start {
             this.p = this.p.add(this.lab_size / size_of::<HeapObjectHeader>());
         }
@@ -149,6 +156,7 @@ impl NormalPageIteratorImpl<*const HeapObjectHeader> {
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
         let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>((*this).p);
+        // DCHECK_EQ(0, (size & (sizeof(T) - 1)));
         (*this).p = (*this).p.add(size / size_of::<HeapObjectHeader>());
         if (*this).p as *const u8 == (*this).lab_start {
             (*this).p = (*this).p.add((*this).lab_size / size_of::<HeapObjectHeader>());
@@ -161,6 +169,8 @@ impl NormalPageIteratorImpl<*mut HeapObjectHeader> {
     #[inline]
     pub unsafe fn new(p: *mut HeapObjectHeader, lab_start: *const u8, lab_size: usize) -> Self {
         let mut this = Self { p, lab_start, lab_size };
+        // DCHECK(p);
+        // DCHECK_EQ(0, (lab_size & (sizeof(T) - 1)));
         if this.p as *const u8 == this.lab_start {
             this.p = this.p.add(this.lab_size / size_of::<HeapObjectHeader>());
         }
@@ -173,6 +183,7 @@ impl NormalPageIteratorImpl<*mut HeapObjectHeader> {
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
         let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>((*this).p);
+        // DCHECK_EQ(0, (size & (sizeof(T) - 1)));
         (*this).p = (*this).p.add(size / size_of::<HeapObjectHeader>());
         if (*this).p as *const u8 == (*this).lab_start {
             (*this).p = (*this).p.add((*this).lab_size / size_of::<HeapObjectHeader>());
@@ -196,6 +207,7 @@ impl<T: Copy> NormalPageIteratorImpl<T> {
 
 impl NormalPage {
     #[inline]
+    // DCHECK(!page->is_large());
     pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
 
     #[inline]
@@ -205,7 +217,7 @@ impl NormalPage {
     pub unsafe fn end_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
         NormalPageIteratorImpl::<*mut HeapObjectHeader>::new(
             Self::payload_end_mut(this) as *mut HeapObjectHeader,
-            std::ptr::null::<u8>(),
+            ptr::null(),
             0,
         )
     }
@@ -214,7 +226,7 @@ impl NormalPage {
     pub unsafe fn end(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
         NormalPageIteratorImpl::<*const HeapObjectHeader>::new(
             Self::payload_end(this) as *const HeapObjectHeader,
-            std::ptr::null::<u8>(),
+            ptr::null(),
             0,
         )
     }
@@ -241,8 +253,8 @@ impl NormalPage {
     pub unsafe fn destroy(this: *mut Self) { BasePage::destroy(this as *mut BasePage); }
 }
 
-rt::forward!(NormalPageIteratorImpl<*const HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = NormalPageIteratorImpl::<*const HeapObjectHeader>::eq);
-rt::forward!(NormalPageIteratorImpl<*mut HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = NormalPageIteratorImpl::<*mut HeapObjectHeader>::eq);
+rt::forward!(NormalPageIteratorImpl<*const HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = Self::eq);
+rt::forward!(NormalPageIteratorImpl<*mut HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = Self::eq);
 
 pub trait Eq: Sized {
     unsafe fn eq(this: *const Self, other: Self) -> bool;
@@ -265,6 +277,7 @@ impl LargePage {
     }
 
     #[inline]
+    // DCHECK(page->is_large());
     pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
 
     #[inline]
@@ -274,6 +287,7 @@ impl LargePage {
     pub unsafe fn payload_size(this: *const Self) -> usize { (*this).payload_size }
 
     #[inline]
+    // DCHECK_GT(payload_size, sizeof(HeapObjectHeader));
     pub unsafe fn object_size(this: *const Self) -> usize {
         (*this).payload_size.wrapping_sub(size_of::<HeapObjectHeader>())
     }
@@ -339,11 +353,12 @@ impl BasePage {
         Self::payload_end(this);
         let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(Self::space(this)))
             as *const LinearAllocationBuffer;
-        let lab_start = if (*lab).size() != 0 { (*lab).start() } else { std::ptr::null_mut::<u8>() } as *const u8;
+        let lab_start = if (*lab).size() != 0 { (*lab).start() } else { ptr::null_mut::<u8>() } as *const u8;
         let lab_size = (*lab).size();
         while object_end as *const rt::c_void <= address {
             // Assuming no past-the-end pointers, object_end may not refer to the
             // payload end.
+            // DCHECK_NE(object_end, page_end);
             if !lab_start.is_null() && object_end == lab_start {
                 // Jump over current lab.
                 object_end = lab_start.add(lab_size);
@@ -353,6 +368,7 @@ impl BasePage {
             header = object_end as *const HeapObjectHeader;
             object_end = object_end.add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header));
         }
+        // DCHECK_LT(address, object_end);
         // Make sure that the pointer is within the object bounds.
         let _cmp = cmp_lt_impl_lhs_str(
             address,
@@ -363,6 +379,7 @@ impl BasePage {
             v8_fatal,
             c"address < reinterpret_cast<ConstAddress>(header) + header->AllocatedSize<AccessMode::kAtomic>()"
         );
+        // DCHECK_NE(FREE_LIST_GC_INFO_INDEX, header->get_gc_info_index<mode>());
         header
     }
 
@@ -386,6 +403,7 @@ impl BasePage {
             v8_fatal,
             c"address < reinterpret_cast<ConstAddress>(header) + header->AllocatedSize<AccessMode::kAtomic>()"
         );
+        // DCHECK_NE(FREE_LIST_GC_INFO_INDEX, header->get_gc_info_index<mode>());
         header
     }
 
@@ -493,15 +511,22 @@ impl BasePage {
     ) -> *const HeapObjectHeader {
         if Self::is_large(this) {
             if !LargePage::payload_contains(LargePage::from(this), address as *const u8) {
-                return std::ptr::null::<HeapObjectHeader>();
+                return ptr::null();
             }
             LargePage::object_header(LargePage::from(this))
         } else {
             let normal_page = NormalPage::from(this);
             if !NormalPage::payload_contains(normal_page, address as *const u8) {
-                return std::ptr::null::<HeapObjectHeader>();
+                return ptr::null();
             }
             // Check that the space has no linear allocation buffer.
+            rt::dcheck!(
+                (*NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(Self::space(
+                    normal_page as *const Self
+                ))))
+                .size()
+                    == 0
+            );
             let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
             let mut header =
                 ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(bitmap, address as *const u8)
@@ -517,12 +542,13 @@ impl BasePage {
                 };
             Self::payload_end(this);
             while object_end as *const rt::c_void <= address {
+                // DCHECK_NE(object_end, page_end);
                 ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(bitmap, object_end);
                 header = object_end as *const HeapObjectHeader;
                 object_end = object_end.add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header));
             }
             if header.is_null() {
-                return std::ptr::null::<HeapObjectHeader>();
+                return ptr::null();
             }
             // Boundary check.
             if address
@@ -530,19 +556,21 @@ impl BasePage {
                     as *const rt::c_void
             {
                 // Found an object below the current address.
-                return std::ptr::null::<HeapObjectHeader>();
+                return ptr::null();
             }
             if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
-                return std::ptr::null::<HeapObjectHeader>();
+                return ptr::null();
             }
+            // DCHECK_NE(FREE_LIST_GC_INFO_INDEX, header->get_gc_info_index());
             header
         }
     }
 
     pub unsafe fn allocate_slot_set(this: *mut Self) {
+        // DCHECK_NULL(slot_set);
         <unique_ptr_2<SlotSet, SlotSetDeleter>>::assign_move(
             &raw mut (*this).slot_set,
-            &mut rt::scoped(<unique_ptr_2<SlotSet, SlotSetDeleter>>::with_p_move(
+            &mut rt::scoped(<unique_ptr_2<SlotSet, SlotSetDeleter>>::with_ptr_move(
                 BasicSlotSet::<4>::allocate(BasicSlotSet::<4>::buckets_for_size(Self::allocated_size(this)))
                     as *mut SlotSet,
                 SlotSetDeleter { page_size: Self::allocated_size(this) },
@@ -554,16 +582,14 @@ impl BasePage {
 
 impl SlotSetDeleter {
     pub unsafe fn call(this: *const Self, slot_set: *mut SlotSet) {
-        BasicSlotSet::<4>::delete(slot_set as *mut BasicSlotSet<4>);
+        rt::dcheck!(!slot_set.is_null());
+        BasicSlotSet::delete(slot_set as *mut BasicSlotSet<4>);
     }
 }
 
 impl BasePage {
     pub unsafe fn reset_slot_set(this: *mut Self) {
-        <unique_ptr_2<SlotSet, SlotSetDeleter>>::reset_slot_set(
-            &raw mut (*this).slot_set,
-            std::ptr::null_mut::<SlotSet>(),
-        );
+        <unique_ptr_2<SlotSet, SlotSetDeleter>>::reset_slot_set(&raw mut (*this).slot_set, ptr::null_mut());
     }
 
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, space: *mut BaseSpace, type_: BasePagePageType) {
@@ -571,15 +597,17 @@ impl BasePage {
         (*this).space = space;
         (*this).type_ = type_;
         (*this).contains_young_objects = false;
-        (*this).slot_set = <unique_ptr_2<SlotSet, SlotSetDeleter>>::with_p_move(
-            std::ptr::null_mut::<SlotSet>(),
-            SlotSetDeleter { page_size: 0 },
-        );
+        (*this).slot_set = unique_ptr_2::with_ptr_move(ptr::null_mut(), SlotSetDeleter { page_size: 0 });
         (*this).discarded_memory = 0;
-        (*this).marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).marked_bytes = atomic::from_value(0);
+        rt::dcheck!(0 == (this as usize & PAGE_OFFSET_MASK));
+        rt::dcheck!(HeapBase::raw_heap_mut(heap) == BaseSpace::raw_heap((*this).space));
     }
 
-    pub unsafe fn change_owner(this: *mut Self, space: *mut BaseSpace) { (*this).space = space; }
+    pub unsafe fn change_owner(this: *mut Self, space: *mut BaseSpace) {
+        rt::dcheck!(BaseSpace::raw_heap((*this).space) == BaseSpace::raw_heap(space));
+        (*this).space = space;
+    }
 }
 
 impl NormalPage {
@@ -587,7 +615,7 @@ impl NormalPage {
     pub unsafe fn try_create(page_backend: *mut PageBackend, space: *mut NormalPageSpace) -> *mut Self {
         let memory = PageBackend::try_allocate_normal_page_memory(page_backend) as *mut rt::c_void;
         if memory.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         let normal_page = memory as *mut Self;
         Self::construct(
@@ -617,7 +645,9 @@ impl NormalPage {
     /// Destroys and frees the page. The page must be detached from the
     /// corresponding space (i.e. be swept when called).
     pub unsafe fn destroy_with_page(page: *mut Self) {
+        rt::dcheck!(!page.is_null());
         let heap = BasePage::heap(page as *const BasePage);
+        // DCHECK_EQ(space.end(), std::find(space.begin(), space.end(), page));
         Self::destroy(page);
         let backend = HeapBase::page_backend_mut(heap);
         StatsCollector::notify_freed_memory(HeapBase::stats_collector(heap), PAGE_SIZE as isize);
@@ -628,6 +658,10 @@ impl NormalPage {
         BasePage::construct(this as *mut BasePage, heap, space, BasePagePageType::Normal);
         (*this).allocated_bytes_at_last_gc = 0;
         ObjectStartBitmap::construct(&raw mut (*this).object_start_bitmap);
+        rt::dcheck!(
+            LARGE_OBJECT_SIZE_THRESHOLD
+                < rt::ptr_diff(Self::payload_end_mut(this), Self::payload_start_mut(this)) as usize
+        );
     }
 
     pub unsafe fn begin_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
@@ -678,11 +712,12 @@ impl LargePage {
     pub unsafe fn try_create(page_backend: *mut PageBackend, space: *mut LargePageSpace, size: usize) -> *mut Self {
         // Ensure that the API-provided alignment guarantees does not violate the
         // internally guaranteed alignment of large page allocations.
+        rt::dcheck!(LARGE_OBJECT_SIZE_THRESHOLD <= size);
         let allocation_size = Self::allocation_size(size);
         let heap = RawHeap::heap(BaseSpace::raw_heap(space as *mut BaseSpace));
         let memory = PageBackend::try_allocate_large_page_memory(page_backend, allocation_size) as *mut rt::c_void;
         if memory.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         let page = memory as *mut Self;
         Self::construct(page, heap, space as *mut BaseSpace, size);
@@ -697,6 +732,7 @@ impl LargePage {
     /// Destroys and frees the page. The page must be detached from the
     /// corresponding space (i.e. be swept when called).
     pub unsafe fn destroy_with_page(page: *mut Self) {
+        rt::dcheck!(!page.is_null());
         let heap = BasePage::heap(page as *const BasePage);
         let payload_size = Self::payload_size(page);
         Self::destroy(page);

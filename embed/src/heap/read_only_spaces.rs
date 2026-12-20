@@ -7,15 +7,15 @@
 
 use super::*;
 use crate::include::v8_platform::PageAllocatorVtable;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 impl ReadOnlyArtifacts {
     pub unsafe fn destroy(this: *mut Self) {
         // SharedReadOnlySpace is aware that it doesn't actually own the pages.
-        SharedReadOnlySpace::tear_down((*this).shared_read_only_space.arrow(), std::ptr::null_mut::<MemoryAllocator>());
-        for metadata in rt::values(
-            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin_mut(&raw mut (*this).pages).__i,
-            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end_mut(&raw mut (*this).pages).__i,
-        ) {
+        SharedReadOnlySpace::tear_down((*this).shared_read_only_space.arrow(), ptr::null_mut());
+        for metadata in
+            rt::values(vector::begin_mut(&raw mut (*this).pages).__i, vector::end_mut(&raw mut (*this).pages).__i)
+        {
             let chunk_address = BasePage::chunk_address(metadata as *const BasePage) as *mut rt::c_void;
             let size = round_up_usize(
                 BasePage::size(metadata as *const BasePage),
@@ -36,17 +36,11 @@ impl ReadOnlyArtifacts {
                 rt::operator_delete(metadata as *mut rt::c_void);
             }
         }
-        vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::destroy(
-            &raw mut (*this).trusted_pointer_registry,
-        );
-        vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::destroy(
-            &raw mut (*this).external_pointer_registry,
-        );
+        vector::destroy(&raw mut (*this).trusted_pointer_registry);
+        vector::destroy(&raw mut (*this).external_pointer_registry);
         unique_ptr::<ReadOnlyHeap, default_delete<ReadOnlyHeap>>::destroy_2::<()>(&raw mut (*this).read_only_heap);
-        unique_ptr::<SharedReadOnlySpace, default_delete<SharedReadOnlySpace>>::destroy::<(), (), ()>(
-            &raw mut (*this).shared_read_only_space,
-        );
-        vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::destroy(&raw mut (*this).pages);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).shared_read_only_space);
+        vector::destroy(&raw mut (*this).pages);
     }
 }
 
@@ -54,10 +48,10 @@ impl ReadOnlyPage {
     /// Clears any pointers in the header that point out of the page that would
     /// otherwise make the header non-relocatable.
     pub unsafe fn make_header_relocatable_and_mark_as_sealed(this: *mut Self) {
-        (*this).base.heap = std::ptr::null_mut::<Heap>();
+        (*this).base.heap = ptr::null_mut();
         AtomicPtr::<*mut BaseSpace, __cxx_atomic_base_impl<*mut BaseSpace>>::assign(
             &raw mut (*this).base.owner,
-            std::ptr::null_mut::<BaseSpace>(),
+            ptr::null_mut(),
         );
         VirtualMemory::reset(&raw mut (*this).base.reservation);
         BasePage::set_is_sealed_ro_space(this as *mut BasePage);

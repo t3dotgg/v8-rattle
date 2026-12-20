@@ -4,6 +4,7 @@
 //
 // From src/compiler/raw-machine-assembler.cc, src/compiler/raw-machine-assembler.h
 
+use std::ptr;
 use crate::include::v8_internal::EXTERNAL_POINTER_NULL_TAG;
 use crate::lib::algorithm::copy;
 use crate::lib::initializer_list::initializer_list;
@@ -62,15 +63,15 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::name::Name;
-use crate::src::objects::oddball::{Null, Undefined};
-use crate::src::objects::string::String;
 use crate::src::sandbox::trusted_pointer_tag::{TRUSTED_POINTER_NULL_TAG, TrustedPointerTag};
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::is_any_compressed, src::codegen::machine_type::is_any_tagged};
 
 /// The RawMachineAssembler produces a low-level IR graph. All nodes are wired
 /// into a graph and also placed into a schedule immediately, hence subsequent
@@ -199,7 +200,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn projection(this: *mut Self, index: i32, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, CommonOperatorBuilder::projection(Self::common(this), index as usize), a)
+        Self::add_node_with_n1_operator(this, CommonOperatorBuilder::projection(Self::common(this), index as usize), a)
     }
 
     /// Memory Operations.
@@ -211,7 +212,7 @@ impl RawMachineAssembler {
     #[inline]
     pub unsafe fn load_with_index(this: *mut Self, type_: MachineType, base: *mut Node, index: *mut Node) -> *mut Node {
         let op = MachineOperatorBuilder::load(Self::machine(this), type_);
-        let load = Self::add_node_with_n1_node(this, op, base, index);
+        let load = Self::add_node_with_n1_with_arg(this, op, base, index);
         load
     }
 
@@ -228,7 +229,7 @@ impl RawMachineAssembler {
         index: *mut Node,
     ) -> *mut Node {
         let op = MachineOperatorBuilder::load_immutable(Self::machine(this), type_);
-        Self::add_node_with_n1_node(this, op, base, index)
+        Self::add_node_with_n1_with_arg(this, op, base, index)
     }
 
     #[inline]
@@ -261,8 +262,9 @@ impl RawMachineAssembler {
         base: *mut Node,
         offset: *mut Node,
     ) -> *mut Node {
+        rt::dcheck!(!false || type_.eq(MachineType::MapInHeader()));
         let access = ObjectAccess::new(type_, WriteBarrierKind::NoWriteBarrier);
-        let load = Self::add_node_with_n1_node(
+        let load = Self::add_node_with_n1_with_arg(
             this,
             SimplifiedOperatorBuilder::load_from_object(Self::simplified(this), &raw const access),
             base,
@@ -306,7 +308,7 @@ impl RawMachineAssembler {
         value: *mut Node,
         write_barrier: WriteBarrierKind,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::store(Self::machine(this), StoreRepresentation::new(rep, write_barrier)),
             base,
@@ -325,7 +327,8 @@ impl RawMachineAssembler {
         write_barrier: WriteBarrierKind,
     ) {
         let access = ObjectAccess::new(MachineType::TypeForRepresentation(rep, true), write_barrier);
-        Self::add_node_with_n1_node_node(
+        // DCHECK(!IsMapOffsetConstantMinusTag(offset));
+        Self::add_node_with_n1_with_2_args(
             this,
             SimplifiedOperatorBuilder::store_to_object(Self::simplified(this), &raw const access),
             object,
@@ -343,9 +346,11 @@ impl RawMachineAssembler {
         value: *mut Node,
         write_barrier: WriteBarrierKind,
     ) {
+        // DCHECK(!IsMapOffsetConstantMinusTag(offset));
+        rt::dcheck!(!matches!(rep, MachineRepresentation::TrustedPointer));
         {
             rt::local!(t, FieldAccess);
-            Self::add_node_with_n1_node(
+            Self::add_node_with_n1_with_arg(
                 this,
                 SimplifiedOperatorBuilder::store_field(
                     Self::simplified(this),
@@ -354,7 +359,7 @@ impl RawMachineAssembler {
                             t,
                             BaseTaggedness::TaggedBase,
                             offset,
-                            MaybeHandle::<Name>::new(),
+                            MaybeHandle::new(),
                             OptionalMapRef::new(),
                             Type::any(),
                             MachineType::TypeForRepresentation(rep, true),
@@ -387,6 +392,11 @@ impl RawMachineAssembler {
         value: *mut Node,
         write_barrier: WriteBarrierKind,
     ) {
+        // DCHECK(!IsMapOffsetConstantMinusTag(offset));
+        rt::dcheck!(matches!(
+            write_barrier,
+            WriteBarrierKind::NoWriteBarrier | WriteBarrierKind::TrustedPointerWriteBarrier
+        ));
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
@@ -406,7 +416,7 @@ impl RawMachineAssembler {
                 SharedFlag::new(false)
             )
         );
-        Self::add_node_with_n1_node(
+        Self::add_node_with_n1_with_arg(
             this,
             SimplifiedOperatorBuilder::store_field(Self::simplified(this), access, true),
             object,
@@ -421,7 +431,7 @@ impl RawMachineAssembler {
         value: *mut Node,
         write_barrier: WriteBarrierKind,
     ) {
-        Self::add_node_with_n1_node(
+        Self::add_node_with_n1_with_arg(
             this,
             SimplifiedOperatorBuilder::store_field(
                 Self::simplified(this),
@@ -435,17 +445,18 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn retain(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, CommonOperatorBuilder::retain(Self::common(this)), value)
+        Self::add_node_with_n1_operator(this, CommonOperatorBuilder::retain(Self::common(this)), value)
     }
 
     #[inline]
     pub unsafe fn unaligned_load(this: *mut Self, type_: MachineType, base: *mut Node, index: *mut Node) -> *mut Node {
         let rep = type_.representation();
         // Tagged or compressed should never be unaligned
+        rt::dcheck!(!(is_any_tagged(rep) || is_any_compressed(rep)));
         if MachineOperatorBuilder::unaligned_load_supported(Self::machine(this), rep) {
-            Self::add_node_with_n1_node(this, MachineOperatorBuilder::load(Self::machine(this), type_), base, index)
+            Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::load(Self::machine(this), type_), base, index)
         } else {
-            Self::add_node_with_n1_node(
+            Self::add_node_with_n1_with_arg(
                 this,
                 MachineOperatorBuilder::unaligned_load(Self::machine(this), type_),
                 base,
@@ -473,8 +484,9 @@ impl RawMachineAssembler {
         value: *mut Node,
     ) -> *mut Node {
         // Tagged or compressed should never be unaligned
+        rt::dcheck!(!(is_any_tagged(rep) || is_any_compressed(rep)));
         if MachineOperatorBuilder::unaligned_store_supported(Self::machine(this), rep) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::store(
                     Self::machine(this),
@@ -485,7 +497,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::unaligned_store(Self::machine(this), rep),
                 base,
@@ -497,13 +509,14 @@ impl RawMachineAssembler {
 
     /// Atomic memory operations.
     #[inline]
+    // DCHECK_NE(rep.representation().representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_load(
         this: *mut Self,
         rep: AtomicLoadParameters,
         base: *mut Node,
         index: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node(
+        Self::add_node_with_n1_with_arg(
             this,
             MachineOperatorBuilder::word32_atomic_load(Self::machine(this), rep),
             base,
@@ -522,14 +535,14 @@ impl RawMachineAssembler {
             // This uses uint64() intentionally: atomic_load is not implemented for
             // int64(), which is fine because the machine instruction only cares
             // about words.
-            Self::add_node_with_n1_node(
+            Self::add_node_with_n1_with_arg(
                 this,
                 MachineOperatorBuilder::word64_atomic_load(Self::machine(this), rep),
                 base,
                 index,
             )
         } else {
-            Self::add_node_with_n1_node(
+            Self::add_node_with_n1_with_arg(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_load(Self::machine(this), rep.order()),
                 base,
@@ -539,6 +552,8 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK(!IsMapOffsetConstantMinusTag(index));
+    // DCHECK_NE(params.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_store(
         this: *mut Self,
         params: AtomicStoreParameters,
@@ -546,7 +561,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_store(Self::machine(this), params),
             base,
@@ -565,7 +580,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_store(Self::machine(this), params),
                 base,
@@ -573,7 +588,12 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            rt::dcheck!(
+                !matches!(params.representation(), MachineRepresentation::TaggedPointer)
+                    && !matches!(params.representation(), MachineRepresentation::TaggedSigned)
+                    && !matches!(params.representation(), MachineRepresentation::Tagged)
+            );
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_store(Self::machine(this), params.order()),
                 base,
@@ -585,6 +605,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_exchange(
         this: *mut Self,
         type_: MachineType,
@@ -592,7 +613,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_exchange(
                 Self::machine(this),
@@ -613,7 +634,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_exchange(
                     Self::machine(this),
@@ -624,7 +645,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_exchange(Self::machine(this)),
                 base,
@@ -636,6 +657,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_add(
         this: *mut Self,
         type_: MachineType,
@@ -643,7 +665,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_add(
                 Self::machine(this),
@@ -664,7 +686,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_add(
                     Self::machine(this),
@@ -675,7 +697,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_add(Self::machine(this)),
                 base,
@@ -687,6 +709,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_sub(
         this: *mut Self,
         type_: MachineType,
@@ -694,7 +717,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_sub(
                 Self::machine(this),
@@ -715,7 +738,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_sub(
                     Self::machine(this),
@@ -726,7 +749,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_sub(Self::machine(this)),
                 base,
@@ -738,6 +761,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_and(
         this: *mut Self,
         type_: MachineType,
@@ -745,7 +769,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_and(
                 Self::machine(this),
@@ -766,7 +790,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_and(
                     Self::machine(this),
@@ -777,7 +801,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_and(Self::machine(this)),
                 base,
@@ -789,6 +813,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_or(
         this: *mut Self,
         type_: MachineType,
@@ -796,7 +821,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_or(
                 Self::machine(this),
@@ -817,7 +842,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_or(
                     Self::machine(this),
@@ -828,7 +853,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_or(Self::machine(this)),
                 base,
@@ -840,6 +865,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
+    // DCHECK_NE(type.representation(), MachineRepresentation::Word64);
     pub unsafe fn atomic_xor(
         this: *mut Self,
         type_: MachineType,
@@ -847,7 +873,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_atomic_xor(
                 Self::machine(this),
@@ -868,7 +894,7 @@ impl RawMachineAssembler {
         value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
-            Self::add_node_with_n1_node_node(
+            Self::add_node_with_n1_with_2_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_xor(
                     Self::machine(this),
@@ -879,7 +905,7 @@ impl RawMachineAssembler {
                 value,
             )
         } else {
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_xor(Self::machine(this)),
                 base,
@@ -899,7 +925,8 @@ impl RawMachineAssembler {
         old_value: *mut Node,
         new_value: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_operator(
+        rt::dcheck!(!matches!(type_.representation(), MachineRepresentation::Word64));
+        Self::add_node_with_n1_with_3_args(
             this,
             MachineOperatorBuilder::word32_atomic_compare_exchange(
                 Self::machine(this),
@@ -923,10 +950,12 @@ impl RawMachineAssembler {
         new_value_high: *mut Node,
     ) -> *mut Node {
         if MachineOperatorBuilder::is64(Self::machine(this)) {
+            rt::dcheck!(old_value_high.is_null());
+            rt::dcheck!(new_value_high.is_null());
             // This uses uint64() intentionally: atomic_compare_exchange is not
             // implemented for int64(), which is fine because the machine instruction
             // only cares about words.
-            Self::add_node_with_n1_operator(
+            Self::add_node_with_n1_with_3_args(
                 this,
                 MachineOperatorBuilder::word64_atomic_compare_exchange(
                     Self::machine(this),
@@ -938,7 +967,7 @@ impl RawMachineAssembler {
                 new_value,
             )
         } else {
-            Self::add_node_with_n1_node_operator(
+            Self::add_node_with_n1_with_5_args(
                 this,
                 MachineOperatorBuilder::word32_atomic_pair_compare_exchange(Self::machine(this)),
                 base,
@@ -959,32 +988,32 @@ impl RawMachineAssembler {
     /// Arithmetic Operations.
     #[inline]
     pub unsafe fn word_and(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_and(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_and(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_or(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_or(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_or(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_xor(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_xor(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_xor(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_shl(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_shl(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_shl(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_shr(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_shr(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_shr(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_sar(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(
+        Self::add_node_with_n1_with_arg(
             this,
             MachineOperatorBuilder::word_sar(Self::machine(this), ShiftKind::Normal),
             a,
@@ -994,17 +1023,22 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn word_sar_shift_out_zeros(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_sar_shift_out_zeros(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::word_sar_shift_out_zeros(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn word_ror(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_ror(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_ror(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word_equal(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1023,52 +1057,57 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn word32_and(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_and(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_and(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_or(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_or(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_or(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_xor(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_xor(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_xor(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_shl(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_shl(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_shl(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_shr(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_shr(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_shr(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_sar(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_sar(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_sar(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_sar_shift_out_zeros(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::word32_sar_shift_out_zeros(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn word32_ror(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_ror(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_ror(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word32_clz(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word32_clz(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word32_clz(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn word32_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word32_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word32_equal(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1088,42 +1127,42 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn word64_and(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_and(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_and(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_or(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_or(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_or(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_xor(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_xor(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_xor(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_shl(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_shl(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_shl(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_shr(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_shr(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_shr(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_sar(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_sar(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_sar(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn word64_clz(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word64_clz(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word64_clz(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn word64_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::word64_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::word64_equal(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1138,82 +1177,107 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn int32_add(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_add(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_add(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_add_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_add_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int32_add_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int32_sub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_sub(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_sub(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_sub_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_sub_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int32_sub_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int32_mul(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_mul(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_mul(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_mul_high(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_mul_high(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_mul_high(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_mul_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_mul_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int32_mul_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int32_div(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_div(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_div(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_mod(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_mod(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_mod(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int32_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int32_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int32_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn uint32_div(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint32_div(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint32_div(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn uint32_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint32_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint32_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn uint32_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::uint32_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn uint32_mod(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint32_mod(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint32_mod(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn uint32_mul_high(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint32_mul_high(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint32_mul_high(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1243,72 +1307,97 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn int64_add(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_add(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_add(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_add_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_add_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int64_add_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int64_sub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_sub(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_sub(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_sub_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_sub_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int64_sub_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int64_mul(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_mul(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_mul(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_mul_high(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_mul_high(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_mul_high(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn uint64_mul_high(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint64_mul_high(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint64_mul_high(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_mul_with_overflow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_mul_with_overflow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int64_mul_with_overflow(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn int64_div(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_div(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_div(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_mod(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_mod(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_mod(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::int64_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn int64_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::int64_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::int64_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn uint64_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint64_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::uint64_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn uint64_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::uint64_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::uint64_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
@@ -1339,7 +1428,7 @@ impl RawMachineAssembler {
         b_low: *mut Node,
         b_high: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_operator(
+        Self::add_node_with_n1_with_3_args(
             this,
             MachineOperatorBuilder::int32_pair_add(Self::machine(this)),
             a_low,
@@ -1357,7 +1446,7 @@ impl RawMachineAssembler {
         b_low: *mut Node,
         b_high: *mut Node,
     ) -> *mut Node {
-        Self::add_node_with_n1_operator(
+        Self::add_node_with_n1_with_3_args(
             this,
             MachineOperatorBuilder::int32_pair_sub(Self::machine(this)),
             a_low,
@@ -1369,27 +1458,27 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn word32_popcnt(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word32_popcnt(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word32_popcnt(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn word64_popcnt(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word64_popcnt(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word64_popcnt(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn word32_ctz(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word32_ctz(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word32_ctz(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn word64_ctz(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::word64_ctz(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::word64_ctz(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn word32_select(this: *mut Self, condition: *mut Node, b: *mut Node, c: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word32_select(Self::machine(this)).op(),
             condition,
@@ -1400,7 +1489,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn word64_select(this: *mut Self, condition: *mut Node, b: *mut Node, c: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::word64_select(Self::machine(this)).op(),
             condition,
@@ -1411,7 +1500,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn stack_pointer_greater_than(this: *mut Self, value: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::stack_pointer_greater_than(Self::machine(this), StackCheckKind::CodeStubAssembler),
             value,
@@ -1556,12 +1645,20 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn int32_abs_with_overflow(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::int32_abs_with_overflow(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::int32_abs_with_overflow(Self::machine(this)).op(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn int64_abs_with_overflow(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::int64_abs_with_overflow(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::int64_abs_with_overflow(Self::machine(this)).op(),
+            a,
+        )
     }
 
     #[inline]
@@ -1575,37 +1672,37 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float32_add(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_add(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_add(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_sub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_sub(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_sub(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_mul(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_mul(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_mul(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_div(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_div(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_div(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_abs(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_abs(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float32_abs(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float32_neg(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_neg(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float32_neg(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float32_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_equal(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1615,12 +1712,17 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float32_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::float32_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
@@ -1635,172 +1737,172 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float32_max(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_max(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_max(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float32_min(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float32_min(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float32_min(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_add(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_add(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_add(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_sub(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_sub(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_sub(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_mul(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_mul(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_mul(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_div(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_div(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_div(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_mod(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_mod(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_mod(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_max(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_max(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_max(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_min(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_min(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_min(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_abs(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_abs(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_abs(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_neg(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_neg(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_neg(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_acos(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_acos(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_acos(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_acosh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_acosh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_acosh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_asin(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_asin(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_asin(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_asinh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_asinh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_asinh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_atan(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_atan(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_atan(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_atanh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_atanh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_atanh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_atan2(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_atan2(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_atan2(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_cbrt(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_cbrt(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_cbrt(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_cos(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_cos(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_cos(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_cosh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_cosh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_cosh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_exp(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_exp(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_exp(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_expm1(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_expm1(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_expm1(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_log(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_log(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_log(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_log1p(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_log1p(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_log1p(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_log10(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_log10(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_log10(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_log2(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_log2(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_log2(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_pow(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_pow(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_pow(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_sin(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_sin(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_sin(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_sinh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_sinh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_sinh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_sqrt(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_sqrt(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_sqrt(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_tan(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_tan(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_tan(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_tanh(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_tanh(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_tanh(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float64_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_equal(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -1810,12 +1912,17 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float64_less_than(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_less_than(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::float64_less_than(Self::machine(this)), a, b)
     }
 
     #[inline]
     pub unsafe fn float64_less_than_or_equal(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_less_than_or_equal(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::float64_less_than_or_equal(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
@@ -1830,7 +1937,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float32_select(this: *mut Self, condition: *mut Node, b: *mut Node, c: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::float32_select(Self::machine(this)).op(),
             condition,
@@ -1841,7 +1948,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float64_select(this: *mut Self, condition: *mut Node, b: *mut Node, c: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             MachineOperatorBuilder::float64_select(Self::machine(this)).op(),
             condition,
@@ -1853,12 +1960,12 @@ impl RawMachineAssembler {
     /// Conversions.
     #[inline]
     pub unsafe fn bitcast_tagged_to_word(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_tagged_to_word(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_tagged_to_word(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_tagged_to_word_for_tag_and_smi_bits(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::bitcast_tagged_to_word_for_tag_and_smi_bits(Self::machine(this)),
             a,
@@ -1867,32 +1974,44 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn bitcast_maybe_object_to_word(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_maybe_object_to_word(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::bitcast_maybe_object_to_word(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn bitcast_word_to_tagged(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_word_to_tagged(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_word_to_tagged(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_word_to_tagged_signed(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_word_to_tagged_signed(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::bitcast_word_to_tagged_signed(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn truncate_float64_to_word32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_float64_to_word32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::truncate_float64_to_word32(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn change_float32_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_float32_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_float32_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_float16_raw_bits_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::change_float16_raw_bits_to_float64(Self::machine(this)).placeholder(),
             a,
@@ -1901,77 +2020,105 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn change_int32_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_int32_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_int32_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_int64_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_int64_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_int64_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_uint32_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_uint32_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_uint32_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_float64_to_int32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_float64_to_int32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_float64_to_int32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_float64_to_int64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_float64_to_int64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_float64_to_int64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_float64_to_uint32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_float64_to_uint32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_float64_to_uint32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn change_float64_to_uint64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_float64_to_uint64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_float64_to_uint64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn truncate_float32_to_int32(this: *mut Self, a: *mut Node, kind: TruncateKind) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_float32_to_int32(Self::machine(this), kind), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::truncate_float32_to_int32(Self::machine(this), kind),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn truncate_float32_to_uint32(this: *mut Self, a: *mut Node, kind: TruncateKind) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_float32_to_uint32(Self::machine(this), kind), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::truncate_float32_to_uint32(Self::machine(this), kind),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn truncate_float64_to_int64(this: *mut Self, a: *mut Node, kind: TruncateKind) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_float64_to_int64(Self::machine(this), kind), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::truncate_float64_to_int64(Self::machine(this), kind),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn try_truncate_float32_to_int64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::try_truncate_float32_to_int64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::try_truncate_float32_to_int64(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn try_truncate_float64_to_int64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::try_truncate_float64_to_int64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::try_truncate_float64_to_int64(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn try_truncate_float32_to_uint64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::try_truncate_float32_to_uint64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::try_truncate_float32_to_uint64(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn try_truncate_float64_to_uint64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::try_truncate_float64_to_uint64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::try_truncate_float64_to_uint64(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn change_int32_to_int64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_int32_to_int64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_int32_to_int64(Self::machine(this)), a)
     }
 
     #[inline]
@@ -1981,17 +2128,21 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn change_uint32_to_uint64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::change_uint32_to_uint64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::change_uint32_to_uint64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn truncate_float64_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_float64_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::truncate_float64_to_float32(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn truncate_float64_to_float16_raw_bits(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::truncate_float64_to_float16_raw_bits(Self::machine(this)).placeholder(),
             a,
@@ -2000,92 +2151,104 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn truncate_int64_to_int32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::truncate_int64_to_int32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_float64_to_int32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_float64_to_int32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_float64_to_int32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_int32_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_int32_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_int32_to_float32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_int64_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_int64_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_int64_to_float32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_int64_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_int64_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_int64_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_uint32_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_uint32_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_uint32_to_float32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_uint64_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_uint64_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_uint64_to_float32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn round_uint64_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::round_uint64_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::round_uint64_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_float32_to_int32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_float32_to_int32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_float32_to_int32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_float64_to_int64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_float64_to_int64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_float64_to_int64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_int32_to_float32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_int32_to_float32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_int32_to_float32(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn bitcast_int64_to_float64(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::bitcast_int64_to_float64(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::bitcast_int64_to_float64(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn float32_round_down(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_round_down(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float32_round_down(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn float64_round_down(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_round_down(Self::machine(this)).placeholder(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float64_round_down(Self::machine(this)).placeholder(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float32_round_up(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_round_up(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float32_round_up(Self::machine(this)).op(), a)
     }
 
     #[inline]
     pub unsafe fn float64_round_up(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_round_up(Self::machine(this)).placeholder(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float64_round_up(Self::machine(this)).placeholder(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float32_round_truncate(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_round_truncate(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float32_round_truncate(Self::machine(this)).op(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_round_truncate(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::float64_round_truncate(Self::machine(this)).placeholder(),
             a,
@@ -2094,17 +2257,25 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn float64_round_ties_away(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_round_ties_away(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float64_round_ties_away(Self::machine(this)).op(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float32_round_ties_even(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float32_round_ties_even(Self::machine(this)).op(), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float32_round_ties_even(Self::machine(this)).op(),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_round_ties_even(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             MachineOperatorBuilder::float64_round_ties_even(Self::machine(this)).placeholder(),
             a,
@@ -2114,27 +2285,45 @@ impl RawMachineAssembler {
     /// Float64 bit operations.
     #[inline]
     pub unsafe fn float64_extract_low_word32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_extract_low_word32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float64_extract_low_word32(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_extract_high_word32(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_extract_high_word32(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(
+            this,
+            MachineOperatorBuilder::float64_extract_high_word32(Self::machine(this)),
+            a,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_insert_low_word32(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_insert_low_word32(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::float64_insert_low_word32(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_insert_high_word32(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::float64_insert_high_word32(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(
+            this,
+            MachineOperatorBuilder::float64_insert_high_word32(Self::machine(this)),
+            a,
+            b,
+        )
     }
 
     #[inline]
     pub unsafe fn float64_silence_nan(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::float64_silence_nan(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::float64_silence_nan(Self::machine(this)), a)
     }
 
     /// Stack operations.
@@ -2151,17 +2340,17 @@ impl RawMachineAssembler {
     /// SIMD operations that are needed outside of Wasm (e.g. in swisstable).
     #[inline]
     pub unsafe fn i8x16_splat(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::i8x16_splat(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::i8x16_splat(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn i8x16_bit_mask(this: *mut Self, a: *mut Node) -> *mut Node {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::i8x16_bit_mask(Self::machine(this)), a)
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::i8x16_bit_mask(Self::machine(this)), a)
     }
 
     #[inline]
     pub unsafe fn i8x16_eq(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node(this, MachineOperatorBuilder::i8x16_eq(Self::machine(this)), a, b)
+        Self::add_node_with_n1_with_arg(this, MachineOperatorBuilder::i8x16_eq(Self::machine(this)), a, b)
     }
 
     #[inline]
@@ -2171,7 +2360,7 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn set_stack_pointer(this: *mut Self, ptr: *mut Node) {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::set_stack_pointer(Self::machine(this)), ptr);
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::set_stack_pointer(Self::machine(this)), ptr);
     }
 
     #[inline]
@@ -2224,9 +2413,9 @@ impl RawMachineAssembler {
     pub unsafe fn string_constant(this: *mut Self, string: *const i8) -> *mut Node {
         Self::heap_constant(
             this,
-            Handle::<HeapObject>::from_handle::<String>(Factory::internalize_utf8_string(
+            Handle::from_handle(Factory::internalize_utf8_string(
                 Isolate::factory(Self::isolate(this)),
-                string_view::from_s(string),
+                string_view::from_value(string),
             )),
         )
     }
@@ -2234,7 +2423,7 @@ impl RawMachineAssembler {
     /// Variables.
     #[inline]
     pub unsafe fn phi(this: *mut Self, rep: MachineRepresentation, n1: *mut Node, n2: *mut Node) -> *mut Node {
-        Self::add_node_with_n1_node_node(
+        Self::add_node_with_n1_with_2_args(
             this,
             CommonOperatorBuilder::phi(Self::common(this), rep, 2),
             n1,
@@ -2245,17 +2434,17 @@ impl RawMachineAssembler {
 
     #[inline]
     pub unsafe fn add_node(this: *mut Self, op: *const Operator) -> *mut Node {
-        Self::add_node_with_input_count(this, op, 0, std::ptr::null::<*mut Node>())
+        Self::add_node_with_input_count(this, op, 0, ptr::null())
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1(this: *mut Self, op: *const Operator, n1: *mut Node) -> *mut Node {
+    pub unsafe fn add_node_with_n1_operator(this: *mut Self, op: *const Operator, n1: *mut Node) -> *mut Node {
         let mut buffer: [*mut Node; 1] = [n1];
         Self::add_node_with_input_count(this, op, 1, &raw mut buffer as *const *mut Node)
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1_node_operator(
+    pub unsafe fn add_node_with_n1_with_5_args(
         this: *mut Self,
         op: *const Operator,
         n1: *mut Node,
@@ -2270,7 +2459,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1_operator(
+    pub unsafe fn add_node_with_n1_with_3_args(
         this: *mut Self,
         op: *const Operator,
         n1: *mut Node,
@@ -2283,7 +2472,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1_node_node(
+    pub unsafe fn add_node_with_n1_with_2_args(
         this: *mut Self,
         op: *const Operator,
         n1: *mut Node,
@@ -2295,7 +2484,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn add_node_with_n1_node(
+    pub unsafe fn add_node_with_n1_with_arg(
         this: *mut Self,
         op: *const Operator,
         n1: *mut Node,
@@ -2333,6 +2522,7 @@ impl RawMachineAssembler {
     pub unsafe fn set_dynamic_js_parameter_count(this: *mut Self, parameter_count: *mut Node) {
         // Must be set at the start of the builtin before any call/GC can sweep an
         // unrooted dispatch table entry.
+        rt::dcheck!(Self::is_at_start(this));
         (*this).dynamic_js_parameter_count = parameter_count;
     }
 
@@ -2360,7 +2550,7 @@ impl RawMachineLabel {
     #[inline]
     pub unsafe fn new(type_: RawMachineLabelType) -> Self {
         Self {
-            block: std::ptr::null_mut::<BasicBlock>(),
+            block: ptr::null_mut(),
             used: false,
             bound: false,
             deferred: matches!(type_, RawMachineLabelType::Deferred),
@@ -2397,8 +2587,8 @@ impl RawMachineAssembler {
         CommonOperatorBuilder::construct(&raw mut (*this).common, Self::zone(this));
         SimplifiedOperatorBuilder::construct(&raw mut (*this).simplified, Self::zone(this));
         (*this).call_descriptor = call_descriptor;
-        (*this).dynamic_js_parameter_count = std::ptr::null_mut::<Node>();
-        (*this).target_parameter = std::ptr::null_mut::<Node>();
+        (*this).dynamic_js_parameter_count = ptr::null_mut();
+        (*this).target_parameter = ptr::null_mut();
         (*this).parameters = NodeVector::with_size_usize_zone(Self::parameter_count(this), Self::zone(this));
         (*this).current_block = Schedule::start(Self::schedule(this));
         let param_count = Self::parameter_count(this) as i32;
@@ -2411,21 +2601,17 @@ impl RawMachineAssembler {
             ),
         );
         if CallDescriptor::is_js_function_call(call_descriptor) {
-            (*this).target_parameter = Self::add_node_with_n1(
+            (*this).target_parameter = Self::add_node_with_n1_operator(
                 this,
-                CommonOperatorBuilder::parameter(
-                    Self::common(this),
-                    Linkage::JS_CALL_CLOSURE_PARAM_INDEX,
-                    std::ptr::null::<i8>(),
-                ),
+                CommonOperatorBuilder::parameter(Self::common(this), Linkage::JS_CALL_CLOSURE_PARAM_INDEX, ptr::null()),
                 TFGraph::start(graph),
             );
         }
         let mut i: usize = 0;
         while i < Self::parameter_count(this) {
-            *NodeVector::index_mut(&raw mut (*this).parameters, i) = Self::add_node_with_n1(
+            *NodeVector::index_mut(&raw mut (*this).parameters, i) = Self::add_node_with_n1_operator(
                 this,
-                CommonOperatorBuilder::parameter(Self::common(this), i as i32, std::ptr::null::<i8>()),
+                CommonOperatorBuilder::parameter(Self::common(this), i as i32, ptr::null()),
                 TFGraph::start(graph),
             );
             i += 1;
@@ -2437,13 +2623,14 @@ impl RawMachineAssembler {
     pub unsafe fn set_current_external_source_position(this: *mut Self, file_and_line: pair<*const i8, i32>) {
         let file_id = Isolate::lookup_or_add_externally_compiled_filename(Self::isolate(this), file_and_line.first);
         let p = SourcePosition::external(file_and_line.second, file_id);
+        rt::dcheck!(p.external_line() == file_and_line.second);
         SourcePositionTable::set_current_position(Self::source_positions(this), p);
     }
 
     pub unsafe fn get_current_external_source_position(this: *const Self) -> pair<*const i8, i32> {
         let p = SourcePositionTable::get_current_position((*this).source_positions);
         if !p.is_known() {
-            return pair::<*const i8, i32>::with_u1_mutrtcvoid_i32(&mut std::ptr::null_mut::<rt::c_void>(), -1);
+            return pair::<*const i8, i32>::with_u1_mutrtcvoid_i32(&mut ptr::null_mut::<rt::c_void>(), -1);
         }
         let file_id = p.external_file_id();
         let file_name = Isolate::get_externally_compiled_filename(Self::isolate(this), file_id);
@@ -2459,20 +2646,18 @@ impl RawMachineAssembler {
     pub unsafe fn null_constant(this: *mut Self) -> *mut Node {
         Self::heap_constant(
             this,
-            Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(Isolate::factory(
-                Self::isolate(this),
-            )
-                as *mut FactoryBase<Factory>)),
+            Handle::from_handle(FactoryBase::<Factory>::null_value(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            )),
         )
     }
 
     pub unsafe fn undefined_constant(this: *mut Self) -> *mut Node {
         Self::heap_constant(
             this,
-            Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                Self::isolate(this),
-            )
-                as *mut FactoryBase<Factory>)),
+            Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>
+            )),
         )
     }
 
@@ -2485,7 +2670,7 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn optimized_allocate(this: *mut Self, size: *mut Node, allocation: AllocationType) -> *mut Node {
-        Self::add_node_with_n1(
+        Self::add_node_with_n1_operator(
             this,
             SimplifiedOperatorBuilder::allocate_raw(Self::simplified(this), Type::any(), allocation),
             size,
@@ -2497,8 +2682,9 @@ impl RawMachineAssembler {
     /// export.
     pub unsafe fn export_for_test(this: *mut Self) -> *mut Schedule {
         // Compute the correct codegen order.
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
+        // DCHECK(schedule->rpo_order()->empty());
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -2509,8 +2695,8 @@ impl RawMachineAssembler {
         Scheduler::compute_special_rpo(Self::zone(this), (*this).schedule);
         Scheduler::generate_dominator_tree_with_schedule((*this).schedule);
         Schedule::propagate_deferred_mark((*this).schedule);
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(c"--- EDGE SPLIT AND PROPAGATED DEFERRED SCHEDULE ------------\n".as_ptr(), rt::va!());
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(c"--- EDGE SPLIT AND PROPAGATED DEFERRED SCHEDULE ------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -2520,7 +2706,7 @@ impl RawMachineAssembler {
         // Invalidate RawMachineAssembler.
         SourcePositionTable::remove_decorator((*this).source_positions);
         let schedule = (*this).schedule;
-        (*this).schedule = std::ptr::null_mut::<Schedule>();
+        (*this).schedule = ptr::null_mut();
         schedule
     }
 
@@ -2529,8 +2715,9 @@ impl RawMachineAssembler {
     /// RawMachineAssembler becomes invalid after export.
     pub unsafe fn export_for_optimization(this: *mut Self) -> *mut TFGraph {
         // Compute the correct codegen order.
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
+        // DCHECK(schedule->rpo_order()->empty());
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -2540,8 +2727,8 @@ impl RawMachineAssembler {
         Schedule::ensure_cfg_well_formedness((*this).schedule);
         Self::optimize_control_flow((*this).schedule, Self::graph(this), Self::common(this));
         Scheduler::compute_special_rpo(Self::zone(this), (*this).schedule);
-        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
-            print_f(c"--- SCHEDULE BEFORE GRAPH CREATION -------------------------\n".as_ptr(), rt::va!());
+        if V8_FLAGS.trace_turbo_scheduler.to_value() {
+            printf(c"--- SCHEDULE BEFORE GRAPH CREATION -------------------------\n".as_ptr(), rt::va!());
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -2550,7 +2737,7 @@ impl RawMachineAssembler {
         }
         Self::make_reschedulable(this);
         // Invalidate RawMachineAssembler.
-        (*this).schedule = std::ptr::null_mut::<Schedule>();
+        (*this).schedule = ptr::null_mut();
         Self::graph(this)
     }
 
@@ -2574,10 +2761,12 @@ impl RawMachineAssembler {
                     // has the same effect, but combining blocks improves the pattern-match on
                     // their structure below.
                     if matches!(BasicBlock::control(block), BasicBlockControl::Goto) {
+                        rt::dcheck!(BasicBlock::successor_count(block) == 1);
                         let successor = BasicBlock::successor_at(block, 0);
                         if BasicBlock::predecessor_count(successor) == 1 {
+                            rt::dcheck!(BasicBlock::predecessor_at(successor, 0) == block);
                             for node in rt::values(BasicBlock::begin_mut(successor), BasicBlock::end_mut(successor)) {
-                                Schedule::set_block_for_node(schedule, std::ptr::null_mut::<BasicBlock>(), node);
+                                Schedule::set_block_for_node(schedule, ptr::null_mut(), node);
                                 Schedule::add_node(schedule, block, node);
                             }
                             BasicBlock::set_control(block, BasicBlock::control(successor));
@@ -2609,15 +2798,26 @@ impl RawMachineAssembler {
                             break 'next;
                         }
                         let branch = BasicBlock::control_input(block);
+                        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
                         if NodeProperties::get_value_input(branch, 0) != phi {
                             break 'next;
                         }
                         if Node::use_count(phi) != 1 {
                             break 'next;
                         }
+                        rt::dcheck!(
+                            Operator::value_input_count(Node::op(phi)) as i128
+                                == BasicBlock::predecessor_count(block) as i128
+                        );
                         // Turn projection blocks into normal blocks.
+                        rt::dcheck!(BasicBlock::successor_count(block) == 2);
                         let true_block = BasicBlock::successor_at(block, 0);
                         let false_block = BasicBlock::successor_at(block, 1);
+                        rt::dcheck!(matches!(Node::opcode(BasicBlock::node_at(true_block, 0)), IrOpcodeValue::IfTrue));
+                        rt::dcheck!(matches!(
+                            Node::opcode(BasicBlock::node_at(false_block, 0)),
+                            IrOpcodeValue::IfFalse
+                        ));
                         Node::kill(*BasicBlock::begin_mut(true_block));
                         BasicBlock::remove_node(true_block, BasicBlock::begin_mut(true_block));
                         Node::kill(*BasicBlock::begin_mut(false_block));
@@ -2642,7 +2842,7 @@ impl RawMachineAssembler {
                             let new_false_block = Schedule::new_basic_block(schedule);
                             BasicBlock::add_node(
                                 new_true_block,
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     graph,
                                     CommonOperatorBuilder::if_true(common),
                                     branch_clone,
@@ -2650,7 +2850,7 @@ impl RawMachineAssembler {
                             );
                             BasicBlock::add_node(
                                 new_false_block,
-                                TFGraph::new_node_operator_node(
+                                TFGraph::new_node_with_node(
                                     graph,
                                     CommonOperatorBuilder::if_false(common),
                                     branch_clone,
@@ -2658,6 +2858,7 @@ impl RawMachineAssembler {
                             );
                             Schedule::add_goto(schedule, new_true_block, true_block);
                             Schedule::add_goto(schedule, new_false_block, false_block);
+                            rt::dcheck!(matches!(BasicBlock::control(predecessor), BasicBlockControl::Goto));
                             BasicBlock::set_control(predecessor, BasicBlockControl::None);
                             Schedule::add_branch(schedule, predecessor, branch_clone, new_true_block, new_false_block);
                         }
@@ -2699,8 +2900,8 @@ impl RawMachineAssembler {
         );
         let range = Schedule::rpo_order_mut((*this).schedule);
         for block in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
-            let mut current_control = std::ptr::null_mut::<Node>();
-            let mut current_effect = std::ptr::null_mut::<Node>();
+            let mut current_control = ptr::null_mut::<Node>();
+            let mut current_effect = ptr::null_mut::<Node>();
             if block == Schedule::start((*this).schedule) {
                 current_effect = TFGraph::start(Self::graph(this));
                 current_control = current_effect;
@@ -2718,75 +2919,66 @@ impl RawMachineAssembler {
                 // The graph()->start() inputs are just placeholders until we computed the
                 // real back-edges and re-structure the control flow so the loop has
                 // exactly two predecessors.
-                current_control = TFGraph::new_node_node_operator_node(
+                current_control = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::loop_(Self::common(this), 2, &FeedbackSource::new()),
                     TFGraph::start(Self::graph(this)),
                     TFGraph::start(Self::graph(this)),
                 );
-                current_effect = TFGraph::new_node_node_node_operator_3(
+                current_effect = TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::effect_phi(Self::common(this), 2),
                     TFGraph::start(Self::graph(this)),
                     TFGraph::start(Self::graph(this)),
                     current_control,
                 );
-                let terminate = TFGraph::new_node_node_operator_node(
+                let terminate = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::terminate(Self::common(this)),
                     current_effect,
                     current_control,
                 );
                 NodeProperties::merge_control_to_end(Self::graph(this), Self::common(this), terminate);
-                vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::push_back_move_4(
+                vector::push_back_move_3(
                     &raw mut loop_headers,
                     &mut MakeReschedulableLoopHeader { block, loop_node: current_control, effect_phi: current_effect },
                 );
             } else if BasicBlock::predecessor_count(block) == 1 {
                 let predecessor = BasicBlock::predecessor_at(block, 0);
-                current_effect = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                    &raw mut block_final_effect,
-                    BasicBlock::id(predecessor).to_size(),
-                );
-                current_control = *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                    &raw mut block_final_control,
-                    BasicBlock::id(predecessor).to_size(),
-                );
+                rt::dcheck!(BasicBlock::rpo_number(predecessor) < BasicBlock::rpo_number(block));
+                current_effect = *vector::index_mut(&raw mut block_final_effect, BasicBlock::id(predecessor).to_size());
+                current_control =
+                    *vector::index_mut(&raw mut block_final_control, BasicBlock::id(predecessor).to_size());
             } else {
                 // Create control merge nodes and effect phis for all predecessor blocks.
-                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut merge_inputs);
-                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut effect_phi_inputs);
+                vector::clear(&raw mut merge_inputs);
+                vector::clear(&raw mut effect_phi_inputs);
                 let predecessor_count = BasicBlock::predecessor_count(block) as i32;
                 for i in 0..predecessor_count {
                     let predecessor = BasicBlock::predecessor_at(block, i as usize);
-                    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
+                    rt::dcheck!(BasicBlock::rpo_number(predecessor) < BasicBlock::rpo_number(block));
+                    vector::push_back_copy(
                         &raw mut merge_inputs,
-                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                            &raw mut block_final_control,
-                            BasicBlock::id(predecessor).to_size(),
-                        ),
+                        *vector::index_mut(&raw mut block_final_control, BasicBlock::id(predecessor).to_size()),
                     );
-                    vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
+                    vector::push_back_copy(
                         &raw mut effect_phi_inputs,
-                        *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                            &raw mut block_final_effect,
-                            BasicBlock::id(predecessor).to_size(),
-                        ),
+                        *vector::index_mut(&raw mut block_final_effect, BasicBlock::id(predecessor).to_size()),
                     );
                 }
                 current_control = TFGraph::new_node_with_input_count(
                     Self::graph(this),
                     CommonOperatorBuilder::merge(Self::common(this), predecessor_count),
-                    vector::<*mut Node, allocator<*mut Node>>::size(&raw const merge_inputs) as i32,
-                    vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut merge_inputs),
+                    vector::size(&raw const merge_inputs) as i32,
+                    vector::data_mut(&raw mut merge_inputs),
                     false,
                 );
-                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut effect_phi_inputs, current_control);
+                vector::push_back_copy(&raw mut effect_phi_inputs, current_control);
                 current_effect = TFGraph::new_node_with_input_count(
                     Self::graph(this),
                     CommonOperatorBuilder::effect_phi(Self::common(this), predecessor_count),
-                    vector::<*mut Node, allocator<*mut Node>>::size(&raw const effect_phi_inputs) as i32,
-                    vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut effect_phi_inputs),
+                    vector::size(&raw const effect_phi_inputs) as i32,
+                    vector::data_mut(&raw mut effect_phi_inputs),
                     false,
                 );
             }
@@ -2797,6 +2989,7 @@ impl RawMachineAssembler {
                     let existing_effect_and_control = IrOpcode::is_if_projection_opcode(Node::opcode(node))
                         || IrOpcode::is_phi_opcode(Node::opcode(node));
                     if Operator::effect_input_count(Node::op(node)) > 0 {
+                        rt::dcheck!(1 == Operator::effect_input_count(Node::op(node)));
                         if existing_effect_and_control {
                             NodeProperties::replace_effect_input(node, *current_effect, 0);
                         } else {
@@ -2804,6 +2997,7 @@ impl RawMachineAssembler {
                         }
                     }
                     if Operator::control_input_count(Node::op(node)) > 0 {
+                        rt::dcheck!(1 == Operator::control_input_count(Node::op(node)));
                         if existing_effect_and_control {
                             NodeProperties::replace_control_input(node, *current_control, 0);
                         } else {
@@ -2811,6 +3005,7 @@ impl RawMachineAssembler {
                         }
                     }
                     if Operator::effect_output_count(Node::op(node)) > 0 {
+                        rt::dcheck!(1 == Operator::effect_output_count(Node::op(node)));
                         *current_effect = node;
                     }
                     if Operator::control_output_count(Node::op(node)) > 0 {
@@ -2828,27 +3023,14 @@ impl RawMachineAssembler {
             if !block_terminator.is_null() {
                 update_current_control_and_effect(block_terminator);
             }
-            *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                &raw mut block_final_effect,
-                BasicBlock::id(block).to_size(),
-            ) = current_effect;
-            *vector::<*mut Node, allocator<*mut Node>>::index_mut(
-                &raw mut block_final_control,
-                BasicBlock::id(block).to_size(),
-            ) = current_control;
+            *vector::index_mut(&raw mut block_final_effect, BasicBlock::id(block).to_size()) = current_effect;
+            *vector::index_mut(&raw mut block_final_control, BasicBlock::id(block).to_size()) = current_control;
         }
         // Fix-up loop backedges and re-structure control flow so that loop nodes have
         // exactly two control predecessors.
-        for loop_header in rt::each(
-            vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::begin_mut(
-                &raw mut loop_headers,
-            )
-            .__i,
-            vector::<MakeReschedulableLoopHeader, allocator<MakeReschedulableLoopHeader>>::end_mut(
-                &raw mut loop_headers,
-            )
-            .__i,
-        ) {
+        for loop_header in
+            rt::each(vector::begin_mut(&raw mut loop_headers).__i, vector::end_mut(&raw mut loop_headers).__i)
+        {
             let block = (*loop_header).block;
             rt::scoped!(
                 vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
@@ -2862,22 +3044,17 @@ impl RawMachineAssembler {
             while i < BasicBlock::predecessor_count(block) {
                 let predecessor = BasicBlock::predecessor_at(block, i);
                 if BasicBlock::loop_contains(block, predecessor) {
-                    vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(
-                        &raw mut loop_backedges,
-                        predecessor,
-                    );
+                    vector::push_back_copy(&raw mut loop_backedges, predecessor);
                 } else {
-                    vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::push_back_copy(
-                        &raw mut loop_entries,
-                        predecessor,
-                    );
+                    // DCHECK(loop_backedges.empty());
+                    vector::push_back_copy(&raw mut loop_entries, predecessor);
                 }
                 i += 1;
             }
-            let entrance_count =
-                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_entries) as i32;
-            let backedge_count =
-                vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_backedges) as i32;
+            // DCHECK(!loop_entries.empty());
+            // DCHECK(!loop_backedges.empty());
+            let entrance_count = vector::size(&raw const loop_entries) as i32;
+            let backedge_count = vector::size(&raw const loop_backedges) as i32;
             let control_loop_entry = Self::create_node_from_predecessors(
                 this,
                 &raw const loop_entries,
@@ -2897,20 +3074,14 @@ impl RawMachineAssembler {
                 &raw const loop_entries,
                 &raw const block_final_effect,
                 CommonOperatorBuilder::effect_phi(Self::common(this), entrance_count),
-                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-                    control_loop_entry,
-                ])))
-                .0,
+                &rt::scoped(vector::from_initializer_list(initializer_list::of(&[control_loop_entry]))).0,
             );
             let effect_backedge = Self::create_node_from_predecessors(
                 this,
                 &raw const loop_backedges,
                 &raw const block_final_effect,
                 CommonOperatorBuilder::effect_phi(Self::common(this), backedge_count),
-                &rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-                    control_backedge,
-                ])))
-                .0,
+                &rt::scoped(vector::from_initializer_list(initializer_list::of(&[control_backedge]))).0,
             );
             Node::replace_input((*loop_header).loop_node, 0, control_loop_entry);
             Node::replace_input((*loop_header).loop_node, 1, control_backedge);
@@ -2921,7 +3092,7 @@ impl RawMachineAssembler {
                     Self::make_phi_binary(
                         this,
                         node,
-                        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(&raw const loop_entries) as i32,
+                        vector::size(&raw const loop_entries) as i32,
                         control_loop_entry,
                         control_backedge,
                     );
@@ -2947,37 +3118,22 @@ impl RawMachineAssembler {
         op: *const Operator,
         additional_inputs: *const vector<*mut Node, allocator<*mut Node>>,
     ) -> *mut Node {
-        if vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(predecessors) == 1 {
-            return *vector::<*mut Node, allocator<*mut Node>>::index(
-                sidetable,
-                BasicBlock::id(*vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::front(predecessors)).to_size(),
-            );
+        if vector::size(predecessors) == 1 {
+            return *vector::index(sidetable, BasicBlock::id(*vector::front(predecessors)).to_size());
         }
         rt::scoped!(vector<*mut Node, allocator<*mut Node>>, inputs = vector::<*mut Node, allocator<*mut Node>>::new());
-        vector::<*mut Node, allocator<*mut Node>>::reserve(
-            &raw mut inputs,
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::size(predecessors),
-        );
-        for predecessor in rt::values(
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::begin(predecessors).__i,
-            vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::end(predecessors).__i,
-        ) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(
-                &raw mut inputs,
-                *vector::<*mut Node, allocator<*mut Node>>::index(sidetable, BasicBlock::id(predecessor).to_size()),
-            );
+        vector::reserve(&raw mut inputs, vector::size(predecessors));
+        for predecessor in rt::values(vector::begin(predecessors).__i, vector::end(predecessors).__i) {
+            vector::push_back_copy(&raw mut inputs, *vector::index(sidetable, BasicBlock::id(predecessor).to_size()));
         }
-        for additional_input in rt::values(
-            vector::<*mut Node, allocator<*mut Node>>::begin(additional_inputs).__i,
-            vector::<*mut Node, allocator<*mut Node>>::end(additional_inputs).__i,
-        ) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, additional_input);
+        for additional_input in rt::values(vector::begin(additional_inputs).__i, vector::end(additional_inputs).__i) {
+            vector::push_back_copy(&raw mut inputs, additional_input);
         }
         TFGraph::new_node_with_input_count(
             Self::graph(this),
             op,
-            vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
-            vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
+            vector::size(&raw const inputs) as i32,
+            vector::data_mut(&raw mut inputs),
             false,
         )
     }
@@ -2993,6 +3149,8 @@ impl RawMachineAssembler {
         if value_count == 2 {
             return;
         }
+        rt::dcheck!(split_point < value_count);
+        rt::dcheck!(split_point > 0);
         let rep = phi_representation_of(Node::op(phi));
         let left_input_count = split_point;
         let right_input_count = value_count.wrapping_sub(split_point);
@@ -3003,19 +3161,16 @@ impl RawMachineAssembler {
                 vector<*mut Node, allocator<*mut Node>>,
                 inputs = vector::<*mut Node, allocator<*mut Node>>::new()
             );
-            vector::<*mut Node, allocator<*mut Node>>::reserve(&raw mut inputs, left_input_count as usize);
+            vector::reserve(&raw mut inputs, left_input_count as usize);
             for i in 0..left_input_count {
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                    &raw mut inputs,
-                    NodeProperties::get_value_input(phi, i),
-                );
+                vector::push_back(&raw mut inputs, NodeProperties::get_value_input(phi, i));
             }
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, left_control);
+            vector::push_back_copy(&raw mut inputs, left_control);
             TFGraph::new_node_with_input_count(
                 Self::graph(this),
                 CommonOperatorBuilder::phi(Self::common(this), rep, left_input_count),
-                vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
-                vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
+                vector::size(&raw const inputs) as i32,
+                vector::data_mut(&raw mut inputs),
                 false,
             )
         };
@@ -3027,17 +3182,14 @@ impl RawMachineAssembler {
                 inputs = vector::<*mut Node, allocator<*mut Node>>::new()
             );
             for i in split_point..value_count {
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
-                    &raw mut inputs,
-                    NodeProperties::get_value_input(phi, i),
-                );
+                vector::push_back(&raw mut inputs, NodeProperties::get_value_input(phi, i));
             }
-            vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut inputs, right_control);
+            vector::push_back_copy(&raw mut inputs, right_control);
             TFGraph::new_node_with_input_count(
                 Self::graph(this),
                 CommonOperatorBuilder::phi(Self::common(this), rep, right_input_count),
-                vector::<*mut Node, allocator<*mut Node>>::size(&raw const inputs) as i32,
-                vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut inputs),
+                vector::size(&raw const inputs) as i32,
+                vector::data_mut(&raw mut inputs),
                 false,
             )
         };
@@ -3051,7 +3203,7 @@ impl RawMachineAssembler {
 
     pub unsafe fn mark_control_deferred(this: *mut Self, mut control_node: *mut Node) {
         let mut new_branch_hint = BranchHint::None;
-        let mut responsible_branch: *mut Node = std::ptr::null_mut::<Node>();
+        let mut responsible_branch: *mut Node = ptr::null_mut();
         while responsible_branch.is_null() {
             match Node::opcode(control_node) {
                 IrOpcodeValue::IfException => {
@@ -3125,6 +3277,7 @@ impl RawMachineAssembler {
                 }
                 IrOpcodeValue::Start => return,
                 _ => {
+                    rt::dcheck!(1 == Operator::control_input_count(Node::op(control_node)));
                     control_node = NodeProperties::get_control_input(control_node, 0);
                 }
             }
@@ -3140,8 +3293,10 @@ impl RawMachineAssembler {
     }
 
     /// Parameters.
+    // DCHECK_NOT_NULL(target_parameter);
     pub unsafe fn target_parameter(this: *mut Self) -> *mut Node { (*this).target_parameter }
 
+    // DCHECK_LT(index, parameter_count());
     pub unsafe fn parameter(this: *mut Self, index: usize) -> *mut Node {
         *NodeVector::index_mut(&raw mut (*this).parameters, index)
     }
@@ -3152,8 +3307,9 @@ impl RawMachineAssembler {
 
     /// Control flow.
     pub unsafe fn goto(this: *mut Self, label: *mut RawMachineLabel) {
+        rt::dcheck!((*this).current_block != Schedule::end(Self::schedule(this)));
         Schedule::add_goto(Self::schedule(this), Self::current_block(this), Self::use_(this, label));
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn branch(
@@ -3163,6 +3319,7 @@ impl RawMachineAssembler {
         false_val: *mut RawMachineLabel,
         branch_hint: BranchHint,
     ) {
+        rt::dcheck!((*this).current_block != Schedule::end(Self::schedule(this)));
         let branch = Self::make_node(
             this,
             CommonOperatorBuilder::branch(Self::common(this), branch_hint, BranchSemantics::Unspecified),
@@ -3182,7 +3339,7 @@ impl RawMachineAssembler {
             Self::make_node(this, CommonOperatorBuilder::if_false(Self::common(this)), 1, &raw const branch),
         );
         Schedule::add_goto(Self::schedule(this), false_block, Self::use_(this, false_val));
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     /// Add success / exception successor blocks and ends the current block ending
@@ -3193,6 +3350,8 @@ impl RawMachineAssembler {
         if_success: *mut RawMachineLabel,
         if_exception: *mut RawMachineLabel,
     ) {
+        rt::dcheck!(!(*this).schedule.is_null());
+        rt::dcheck!(!(*this).current_block.is_null());
         Schedule::add_call(
             Self::schedule(this),
             Self::current_block(this),
@@ -3200,7 +3359,7 @@ impl RawMachineAssembler {
             Self::use_(this, if_success),
             Self::use_(this, if_exception),
         );
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn switch(
@@ -3211,6 +3370,7 @@ impl RawMachineAssembler {
         case_labels: *mut *mut RawMachineLabel,
         case_count: usize,
     ) {
+        rt::dcheck!(Schedule::end(Self::schedule(this)) != (*this).current_block);
         let succ_count = case_count.wrapping_add(1);
         let switch_node =
             Self::make_node(this, CommonOperatorBuilder::switch(Self::common(this), succ_count), 1, &raw const index);
@@ -3218,7 +3378,7 @@ impl RawMachineAssembler {
         for i in 0..case_count {
             let case_value = *case_values.add(i);
             let case_block = Schedule::new_basic_block(Self::schedule(this));
-            let case_node = TFGraph::new_node_operator_node(
+            let case_node = TFGraph::new_node_with_node(
                 Self::graph(this),
                 CommonOperatorBuilder::if_value(Self::common(this), case_value, 0, BranchHint::None),
                 switch_node,
@@ -3228,7 +3388,7 @@ impl RawMachineAssembler {
             *succ_blocks.add(i) = case_block;
         }
         let default_block = Schedule::new_basic_block(Self::schedule(this));
-        let default_node = TFGraph::new_node_operator_node(
+        let default_node = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::if_default(Self::common(this), BranchHint::None),
             switch_node,
@@ -3237,7 +3397,7 @@ impl RawMachineAssembler {
         Schedule::add_goto(Self::schedule(this), default_block, Self::use_(this, default_label));
         *succ_blocks.add(case_count) = default_block;
         Schedule::add_switch(Self::schedule(this), Self::current_block(this), switch_node, succ_blocks, succ_count);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn return_(this: *mut Self, value: *mut Node) {
@@ -3249,7 +3409,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn return_with_v2(this: *mut Self, v1: *mut Node, v2: *mut Node) {
@@ -3261,7 +3421,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn return_with_v2_and_v3(this: *mut Self, v1: *mut Node, v2: *mut Node, v3: *mut Node) {
@@ -3273,7 +3433,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn return_with_v2_and_v3_and_v4(
@@ -3291,7 +3451,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn return_i32(this: *mut Self, count: i32, vs: *mut *mut Node) {
@@ -3308,7 +3468,7 @@ impl RawMachineAssembler {
             values,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
         if !values.is_null() {
             rt::operator_delete_array(values as *mut rt::c_void);
         }
@@ -3329,7 +3489,7 @@ impl RawMachineAssembler {
         //    be dropped in ADDITION to the 'pop' number of arguments).
         // Additionally, in order to simplify assembly code, pop_and_return is also
         // not allowed in builtins with stub linkage and parameters on stack.
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(CallDescriptor::parameter_slot_count(Self::call_descriptor(this)), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(CallDescriptor::parameter_slot_count(Self::call_descriptor(this)), 0);
         rt::check!(_cmp, v8_fatal, c"call_descriptor()->ParameterSlotCount() == 0");
         let mut values: [*mut Node; 2] = [pop, value];
         let ret_ = Self::make_node(
@@ -3339,7 +3499,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn pop_and_return_with_v2(this: *mut Self, pop: *mut Node, v1: *mut Node, v2: *mut Node) {
@@ -3351,7 +3511,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn pop_and_return_with_v2_and_v3(
@@ -3369,7 +3529,7 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn pop_and_return_with_v2_and_v3_and_v4(
@@ -3388,11 +3548,11 @@ impl RawMachineAssembler {
             &raw mut values as *const *mut Node,
         );
         Schedule::add_return(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn abort_csa_dcheck(this: *mut Self, message: *mut Node) {
-        Self::add_node_with_n1(this, MachineOperatorBuilder::abort_csa_dcheck(Self::machine(this)), message);
+        Self::add_node_with_n1_operator(this, MachineOperatorBuilder::abort_csa_dcheck(Self::machine(this)), message);
     }
 
     pub unsafe fn debug_break(this: *mut Self) {
@@ -3400,21 +3560,20 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn unreachable(this: *mut Self) {
-        let ret_ =
-            Self::make_node(this, CommonOperatorBuilder::throw(Self::common(this)), 0, std::ptr::null::<*mut Node>());
+        let ret_ = Self::make_node(this, CommonOperatorBuilder::throw(Self::common(this)), 0, ptr::null());
         Schedule::add_throw(Self::schedule(this), Self::current_block(this), ret_);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 
     pub unsafe fn comment(this: *mut Self, msg: *const string) {
         let length = string::length(msg).wrapping_add(1);
-        let zone_buffer = Zone::allocate_array_2::<i8>(Self::zone(this), length);
-        mem_copy(zone_buffer as *mut rt::c_void, string::c_str(msg) as *const rt::c_void, length);
+        let zone_buffer = Zone::allocate_array::<i8>(Self::zone(this), length);
+        mem_copy(zone_buffer as *mut rt::c_void, string::c_str_i8(msg) as *const rt::c_void, length);
         Self::add_node(this, MachineOperatorBuilder::comment(Self::machine(this), zone_buffer));
     }
 
     pub unsafe fn static_assert(this: *mut Self, value: *mut Node, source: *const i8) {
-        Self::add_node_with_n1(this, CommonOperatorBuilder::static_assert(Self::common(this), source), value);
+        Self::add_node_with_n1_operator(this, CommonOperatorBuilder::static_assert(Self::common(this), source), value);
     }
 
     /// Call a given call descriptor and the given arguments.
@@ -3425,7 +3584,9 @@ impl RawMachineAssembler {
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
+        rt::dcheck!(!CallDescriptor::needs_frame_state(call_descriptor));
         // +1 is for target.
+        rt::dcheck!(input_count as i128 == CallDescriptor::parameter_count(call_descriptor).wrapping_add(1) as i128);
         Self::add_node_with_input_count(
             this,
             CommonOperatorBuilder::call(Self::common(this), call_descriptor),
@@ -3442,7 +3603,9 @@ impl RawMachineAssembler {
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
+        rt::dcheck!(CallDescriptor::needs_frame_state(call_descriptor));
         // +2 is for target and frame state.
+        rt::dcheck!(input_count as i128 == CallDescriptor::parameter_count(call_descriptor).wrapping_add(2) as i128);
         Self::add_node_with_input_count(
             this,
             CommonOperatorBuilder::call(Self::common(this), call_descriptor),
@@ -3460,6 +3623,7 @@ impl RawMachineAssembler {
         inputs: *const *mut Node,
     ) {
         // +1 is for target.
+        rt::dcheck!(input_count as i128 == CallDescriptor::parameter_count(call_descriptor).wrapping_add(1) as i128);
         let tail_call = Self::make_node(
             this,
             CommonOperatorBuilder::tail_call(Self::common(this), call_descriptor),
@@ -3467,7 +3631,7 @@ impl RawMachineAssembler {
             inputs,
         );
         Schedule::add_tail_call(Self::schedule(this), Self::current_block(this), tail_call);
-        (*this).current_block = std::ptr::null_mut::<BasicBlock>();
+        (*this).current_block = ptr::null_mut();
     }
 }
 
@@ -3493,28 +3657,25 @@ pub unsafe fn call_c_function_impl(
         args.size(),
     );
     if return_type.to_bool() {
-        SignatureBuilder::<MachineSignature, MachineType>::add_return(
-            &raw mut builder,
-            *optional::<MachineType>::deref_mut(&raw mut return_type),
-        );
+        SignatureBuilder::add_return(&raw mut builder, *optional::deref_mut(&raw mut return_type));
     }
     for arg in rt::each(args.begin(), args.end()) {
-        SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, (*arg).first);
+        SignatureBuilder::add_param(&raw mut builder, (*arg).first);
     }
     let caller_saved_fp_regs = caller_saved_regs && matches!(mode, SaveFPRegsMode::Save);
     let mut flags = <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags);
     if caller_saved_regs {
-        <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::CallerSavedRegisters);
+        Flags::bitor_assign(&raw mut flags, CallDescriptorFlag::CallerSavedRegisters);
     }
     if caller_saved_fp_regs {
-        <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::CallerSavedFPRegisters);
+        Flags::bitor_assign(&raw mut flags, CallDescriptorFlag::CallerSavedFPRegisters);
     }
     if !matches!(no_function_descriptor, FunctionDescriptorMode::HasFunctionDescriptor) {
-        <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::NoFunctionDescriptor);
+        Flags::bitor_assign(&raw mut flags, CallDescriptorFlag::NoFunctionDescriptor);
     }
     let call_descriptor = Linkage::get_simplified_c_descriptor(
         RawMachineAssembler::zone(rasm),
-        SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder),
+        SignatureBuilder::get(&raw const builder),
         flags,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
     );
@@ -3525,19 +3686,19 @@ pub unsafe fn call_c_function_impl(
             rt::zeroed!(allocator<*mut Node>)
         )
     );
-    *<SmallVector<*mut Node, 10>>::index_mut(nodes, 0) = function;
+    *SmallVector::index_mut(nodes, 0) = function;
     transform_node(
         args.begin(),
         args.end(),
-        next::<*mut *mut Node>(<SmallVector<*mut Node, 10>>::begin_mut(nodes), 1),
+        next(SmallVector::begin_mut(nodes), 1),
         |arg: pair<MachineType, *mut Node>| arg.second,
     );
     let common = RawMachineAssembler::common(rasm);
     RawMachineAssembler::add_node_with_input_count(
         rasm,
         CommonOperatorBuilder::call(common, call_descriptor),
-        <SmallVector<*mut Node, 10>>::size(nodes) as i32,
-        <SmallVector<*mut Node, 10>>::begin_mut(nodes),
+        SmallVector::size(nodes) as i32,
+        SmallVector::begin_mut(nodes),
     )
 }
 
@@ -3568,7 +3729,7 @@ impl RawMachineAssembler {
         call_c_function_impl(
             this,
             function,
-            optional::<MachineType>::from_v_ref(return_type),
+            optional::from_value_ref(return_type),
             args,
             false,
             SaveFPRegsMode::Ignore,
@@ -3586,7 +3747,7 @@ impl RawMachineAssembler {
         call_c_function_impl(
             this,
             function,
-            optional::<MachineType>::from_v_ref(return_type),
+            optional::from_value_ref(return_type),
             args,
             true,
             mode,
@@ -3607,6 +3768,8 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn bind(this: *mut Self, label: *mut RawMachineLabel) {
+        rt::dcheck!((*this).current_block.is_null());
+        rt::dcheck!(!(*label).bound);
         (*label).bound = true;
         (*this).current_block = Self::ensure_block(this, label);
         BasicBlock::set_deferred((*this).current_block, (*label).deferred);
@@ -3630,6 +3793,7 @@ impl RawMachineAssembler {
         true
     }
 
+    // DCHECK(current_block);
     pub unsafe fn current_block(this: *mut Self) -> *mut BasicBlock { (*this).current_block }
 
     pub unsafe fn phi_i32(
@@ -3639,7 +3803,7 @@ impl RawMachineAssembler {
         inputs: *const *mut Node,
     ) -> *mut Node {
         let buffer = Zone::allocate_array::<*mut Node>(Self::zone(this), input_count.wrapping_add(1) as usize);
-        copy::<*const *mut Node, *mut *mut Node, *const *mut Node>(inputs, inputs.offset(input_count as isize), buffer);
+        copy::<_, _, *const *mut Node>(inputs, inputs.offset(input_count as isize), buffer);
         *buffer.offset(input_count as isize) = TFGraph::start(Self::graph(this));
         Self::add_node_with_input_count(
             this,
@@ -3667,6 +3831,8 @@ impl RawMachineAssembler {
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
+        rt::dcheck!(!(*this).schedule.is_null());
+        rt::dcheck!(!(*this).current_block.is_null());
         let node = Self::make_node(this, op, input_count, inputs);
         Schedule::add_node(Self::schedule(this), Self::current_block(this), node);
         node

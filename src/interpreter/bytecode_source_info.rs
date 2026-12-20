@@ -37,6 +37,7 @@ impl BytecodeSourceInfo {
 
     #[inline]
     pub unsafe fn with_source_position(source_position: i32, is_statement: bool, is_breakable: bool) -> Self {
+        rt::dcheck!(source_position >= 0);
         Self {
             position_type: if is_statement {
                 BytecodeSourceInfoPositionType::Statement
@@ -66,6 +67,7 @@ impl BytecodeSourceInfo {
     /// debugging experience.
     #[inline]
     pub unsafe fn make_expression_position(this: *mut Self, source_position: i32) {
+        rt::dcheck!(!Self::is_statement(this));
         (*this).position_type = BytecodeSourceInfoPositionType::Expression;
         (*this).source_position = source_position;
         (*this).is_breakable = true;
@@ -79,6 +81,7 @@ impl BytecodeSourceInfo {
     }
 
     #[inline]
+    // DCHECK(is_valid());
     pub unsafe fn source_position(this: *const Self) -> i32 { (*this).source_position }
 
     #[inline]

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/run-jsobjects-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrRunJSObjectsTestArgumentsMappedTest, UniquePtrRunJSObjectsTestArgumentsRestTest,
     UniquePtrRunJSObjectsTestArgumentsUnmappedTest, allocator, make_unique,
@@ -18,10 +19,9 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{is_js_array, is_js_object};
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::JSAny;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
@@ -49,7 +49,7 @@ impl RunJSObjectsTestArgumentsMappedTest {
                 0
             )
         );
-        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
+        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -65,16 +65,15 @@ impl RunJSObjectsTestArgumentsMappedTest {
         );
         check!(
             JSObject::has_sloppy_arguments_elements(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
-                    .arrow()
+                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
             ),
             c"Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
             Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
         ));
-        let length = DirectHandle::<Object>::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::<Name>::from_direct_handle(l))
+        let length = DirectHandle::from_handle(
+            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
                 .to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_f64(4, Object::number_value_object(length.deref_object()));
@@ -86,7 +85,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsMapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), UniquePtrRunJSObjectsTestArgumentsMappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSObjectsTestArgumentsMappedTest>, UniquePtrRunJSObjectsTestArgumentsMappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsMapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), UniquePtrRunJSObjectsTestArgumentsMappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsMappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -118,7 +117,7 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSObjectsTestArgumentsMappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsMappedTestVtable {
         destroy: RunJSObjectsTestArgumentsMappedTest::destroy,
         delete: |p0| unsafe {
@@ -147,7 +146,7 @@ impl RunJSObjectsTestArgumentsUnmappedTest {
                 0
             )
         );
-        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
+        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -163,16 +162,15 @@ impl RunJSObjectsTestArgumentsUnmappedTest {
         );
         check!(
             !JSObject::has_sloppy_arguments_elements(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
-                    .arrow()
+                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
             ),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
             Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
         ));
-        let length = DirectHandle::<Object>::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::<Name>::from_direct_handle(l))
+        let length = DirectHandle::from_handle(
+            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
                 .to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_f64(4, Object::number_value_object(length.deref_object()));
@@ -184,7 +182,7 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_run_js_objects_test_arguments_unmapped_test_test_info() {
     *RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsUnmapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), UniquePtrRunJSObjectsTestArgumentsUnmappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSObjectsTestArgumentsUnmappedTest>, UniquePtrRunJSObjectsTestArgumentsUnmappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsUnmapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), UniquePtrRunJSObjectsTestArgumentsUnmappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsUnmappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -216,7 +214,7 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSObjectsTestArgumentsUnmappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsUnmappedTestVtable {
         destroy: RunJSObjectsTestArgumentsUnmappedTest::destroy,
         delete: |p0| unsafe {
@@ -245,7 +243,7 @@ impl RunJSObjectsTestArgumentsRestTest {
                 0
             )
         );
-        let arguments = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
+        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
             FunctionTester::call_with_arg1_object_handle(
                 t,
                 FunctionTester::new_number(t, 19.0),
@@ -261,16 +259,15 @@ impl RunJSObjectsTestArgumentsRestTest {
         );
         check!(
             !JSObject::has_sloppy_arguments_elements(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(arguments.deref_2())
-                    .arrow()
+                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
             ),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
         let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
             Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
         ));
-        let length = DirectHandle::<Object>::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::<Name>::from_direct_handle(l))
+        let length = DirectHandle::from_handle(
+            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
                 .to_handle_checked(),
         );
         let _cmp = cmp_eq_impl_f64(3, Object::number_value_object(length.deref_object()));
@@ -283,12 +280,12 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_js_objects_test_arguments_rest_test_test_info() {
     *RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArgumentsRest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -306,10 +303,7 @@ pub unsafe fn start_run_js_objects_test_arguments_rest_test_test_info() {
                 47,
             ),
             UniquePtrRunJSObjectsTestArgumentsRestTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSObjectsTestArgumentsRestTest>,
-                    UniquePtrRunJSObjectsTestArgumentsRestTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsRestTest>(
                     TestFactoryImpl::<RunJSObjectsTestArgumentsRestTest>::new_run_js_objects_test_arguments_rest_test(),
                 ))
                 .0,
@@ -346,7 +340,7 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSObjectsTestArgumentsRestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsRestTestVtable {
         destroy: RunJSObjectsTestArgumentsRestTest::destroy,
         delete: |p0| unsafe {

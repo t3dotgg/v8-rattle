@@ -5,6 +5,7 @@
 //
 // From src/objects/keys.cc, src/objects/keys.h
 
+use std::ptr;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::lib::algorithm::{UnwrapIterImplFalse, sort_with_comp};
 use crate::lib::optional::optional;
@@ -21,10 +22,7 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{
-    Isolate, assign_return_on_exception_2, assign_return_on_exception_3, maybe_return, stack_check,
-};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_4, maybe_return, stack_check};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
@@ -35,11 +33,10 @@ use crate::src::objects::{dictionary, property_details};
 use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo, get_holder_for_api};
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::{
-    DetailsAt, Dictionary, EntryToIndex, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape,
-    IS_ORDERED_DICTIONARY_TYPE, NameDictionary, NameDictionaryShape,
+    DetailsAt, Dictionary, EnumIndexComparator, GlobalDictionary, GlobalDictionaryShape, IS_ORDERED_DICTIONARY_TYPE,
+    NameDictionary, NameDictionaryShape,
 };
 use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::field_index::FieldIndex;
@@ -73,17 +70,17 @@ use crate::src::objects::property_details::{
 };
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
+use crate::src::objects::slots::SLOT_DATA_SIZE_U32;
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionFixedArray, TaggedUnionInterceptorInfo,
-    TaggedUnionPrototypeInfo,
-};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnionFixedArray};
 use crate::src::objects::union::{JSObjectOrUndefined, JSPrototype, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::instance_type::is_js_object_map, src::objects::property_details::PropertyKind};
 
 impl AddKeyConversion {
     // The one with this number. There has to be one.
@@ -188,11 +185,11 @@ impl KeyAccumulator {
     pub unsafe fn new(isolate: *mut Isolate, mode: KeyCollectionMode, filter: PropertyFilter) -> Self {
         Self {
             isolate,
-            keys: Handle::<OrderedHashSet>::new(),
-            first_prototype_map: DirectHandle::<Map>::new(),
-            receiver: DirectHandle::<JSReceiver>::new(),
-            last_non_empty_prototype: DirectHandle::<JSReceiver>::new(),
-            shadowing_keys: Handle::<ObjectHashSet>::new(),
+            keys: Handle::new(),
+            first_prototype_map: DirectHandle::new(),
+            receiver: DirectHandle::new(),
+            last_non_empty_prototype: DirectHandle::new(),
+            shadowing_keys: Handle::new(),
             mode,
             filter,
             is_for_in: false,
@@ -288,9 +285,9 @@ impl FastKeyAccumulator {
     ) {
         (*this).isolate = isolate;
         (*this).receiver = receiver;
-        (*this).first_prototype_map = DirectHandle::<Map>::new();
-        (*this).first_prototype = DirectHandle::<JSReceiver>::new();
-        (*this).last_non_empty_prototype = DirectHandle::<JSReceiver>::new();
+        (*this).first_prototype_map = DirectHandle::new();
+        (*this).first_prototype = DirectHandle::new();
+        (*this).last_non_empty_prototype = DirectHandle::new();
         (*this).mode = mode;
         (*this).filter = filter;
         (*this).is_for_in = is_for_in;
@@ -369,7 +366,7 @@ pub unsafe fn combine_keys(
     if nof_descriptors == 0 && !may_have_elements {
         return prototype_chain_keys;
     }
-    let descs = DirectHandle::<DescriptorArray>::with_object(Map::instance_descriptors(map.arrow()), isolate);
+    let descs = DirectHandle::with_object(Map::instance_descriptors(map.arrow()), isolate);
     let own_keys_length: u32 = if own_keys.base.is_null() {
         0
     } else {
@@ -399,7 +396,7 @@ pub unsafe fn combine_keys(
                 prototype_chain_keys.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
-            DirectHandle::<FixedArray>::from_handle(combined_keys),
+            DirectHandle::from_handle(combined_keys),
             descs,
             nof_descriptors,
             target_keys_length as i32,
@@ -422,13 +419,12 @@ impl KeyAccumulator {
         let mut is_from_enum_cache = false;
         let maybe_keys = FastKeyAccumulator::get_keys(accumulator, keys_conversion, &raw mut is_from_enum_cache);
         let mut keys = Handle::<FixedArray>::new();
-        if !maybe_keys.to(&raw mut keys) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_4!(&raw mut keys, maybe_keys);
         if is_from_enum_cache {
             keys = Factory::copy_fixed_array(Isolate::factory(isolate), keys);
         }
-        MaybeHandle::from_handle::<FixedArray>(keys)
+        MaybeHandle::from_handle(keys)
     }
 
     pub unsafe fn get_keys(this: *mut Self, convert: GetKeysConversion) -> Handle<FixedArray> {
@@ -438,6 +434,7 @@ impl KeyAccumulator {
             );
         }
         let result = OrderedHashSet::convert_to_keys_array(Self::isolate(this), Self::keys(this), convert);
+        // DCHECK(ContainsOnlyValidKeys(result));
         if (*this).try_prototype_info_cache && !(*this).first_prototype_map.is_null() {
             let mut prototype_info = DirectHandle::<PrototypeInfo>::new();
             Map::get_or_create_prototype_chain_validity_cell(
@@ -447,19 +444,20 @@ impl KeyAccumulator {
             );
             PrototypeInfo::set_prototype_chain_enum_cache(
                 prototype_info.arrow().arrow().arrow(),
-                TaggedUnionFixedArray::from_tagged::<FixedArray>(result.deref()),
+                TaggedUnionFixedArray::from_tagged(result.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK(first_prototype_map->is_prototype_validity_cell_valid());
         }
         result
     }
 
     pub unsafe fn keys(this: *mut Self) -> Handle<OrderedHashSet> {
-        cast::<Handle<OrderedHashSet>, Handle<OrderedHashSet>, OrderedHashSet, OrderedHashSet>((*this).keys)
+        cast::<OrderedHashSet, OrderedHashSet, _, _>((*this).keys)
     }
 
     pub unsafe fn add_key(this: *mut Self, key: TaggedObject, convert: AddKeyConversion) -> ExceptionStatus {
-        Self::add_key_direct_handle(this, direct_handle_tagged::<TaggedObject, Object>(key, (*this).isolate), convert)
+        Self::add_key_direct_handle(this, direct_handle_tagged::<Object, TaggedObject>(key, (*this).isolate), convert)
     }
 
     pub unsafe fn add_key_direct_handle(
@@ -471,17 +469,14 @@ impl KeyAccumulator {
             if !is_symbol(key.deref_object()) {
                 return ExceptionStatus::Success;
             }
-            if !Symbol::is_any_private_name(
-                cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(key.deref_object()).arrow(),
-            ) {
+            if !Symbol::is_any_private_name(cast::<Symbol, Object, _, Tagged<Symbol>>(key.deref_object()).arrow()) {
                 return ExceptionStatus::Success;
             }
         } else if is_symbol(key.deref_object()) {
             if ((*this).filter & property_details::SKIP_SYMBOLS) as i32 != 0 {
                 return ExceptionStatus::Success;
             }
-            if Symbol::is_any_private(cast::<TaggedObject, Tagged<Symbol>, Symbol, Object>(key.deref_object()).arrow())
-            {
+            if Symbol::is_any_private(cast::<Symbol, Object, _, Tagged<Symbol>>(key.deref_object()).arrow()) {
                 return ExceptionStatus::Success;
             }
         } else if ((*this).filter & SKIP_STRINGS) as i32 != 0 {
@@ -497,22 +492,24 @@ impl KeyAccumulator {
         if matches!(convert, AddKeyConversion::CONVERT_TO_ARRAY_INDEX)
             && is_string(key.deref_object())
             && String::as_array_index(
-                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(key).arrow().arrow().arrow(),
+                cast::<String, Object, _, DirectHandle<String>>(key).arrow().arrow().arrow(),
                 &raw mut index,
             )
         {
             key = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
-                Isolate,
                 { AllocationType::Young as u8 },
+                Isolate,
             >(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                 index,
             ));
         }
-        let new_set_candidate = OrderedHashSet::add_handle(Self::isolate(this), Self::keys(this), key);
+        let new_set_candidate =
+            OrderedHashSet::add::<_, MaybeHandle<OrderedHashSet>>(Self::isolate(this), Self::keys(this), key);
         let mut new_set = Handle::<OrderedHashSet>::new();
         if !new_set_candidate.to_handle(&raw mut new_set) {
             // Replace generic range_error exception with a more descriptive one.
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
             Isolate::clear_exception((*this).isolate);
             let isolate = (*this).isolate;
             Isolate::throw(
@@ -523,7 +520,7 @@ impl KeyAccumulator {
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return ExceptionStatus::Exception;
@@ -574,7 +571,7 @@ impl KeyAccumulator {
         let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
         ElementsAccessor::add_elements_to_key_accumulator(
             accessor,
-            DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+            DirectHandle::from_direct_handle_js_array(array),
             this,
             convert,
         )
@@ -598,8 +595,8 @@ pub unsafe fn filter_proxy_keys(
         keys.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     for i in 0..keys_len {
-        let key = DirectHandle::<Name>::with_object(
-            cast::<TaggedObject, Tagged<Name>, Name, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let key = DirectHandle::with_object(
+            cast::<Name, Object, _, Tagged<Name>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )),
@@ -620,11 +617,11 @@ pub unsafe fn filter_proxy_keys(
             let mut desc = PropertyDescriptor::new();
             let found = JSProxy::get_own_property_descriptor(isolate, owner, key, &raw mut desc);
             maybe_return!(found, MaybeDirectHandle::<FixedArray>::new());
-            if !Maybe::<bool>::from_just(&raw const found) {
+            if !Maybe::from_just(&raw const found) {
                 continue;
             }
             if !PropertyDescriptor::enumerable(&raw const desc) {
-                KeyAccumulator::add_shadowing_key(accumulator, DirectHandle::<Object>::from_direct_handle_name(key));
+                KeyAccumulator::add_shadowing_key(accumulator, DirectHandle::from_direct_handle_name(key));
                 continue;
             }
         }
@@ -651,17 +648,17 @@ impl KeyAccumulator {
     ) -> Maybe<bool> {
         // Postpone the enumerable check for for-in to the ForInFilter step.
         if !(*this).is_for_in {
-            assign_return_on_exception_3!(
-                &raw mut keys,
-                filter_proxy_keys(this, proxy, keys, (*this).filter, (*this).skip_indices)
-            );
+            if !filter_proxy_keys(this, proxy, keys, (*this).filter, (*this).skip_indices).to(&raw mut keys) {
+                rt::dcheck!(Isolate::has_exception((*this).isolate));
+                return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+            }
         }
         // https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
         // As of 10.5.11.9 says, the keys collected from Proxy should not contain
         // any duplicates. And the order of the keys is preserved by the
         // OrderedHashTable.
         return_nothing_if_not_successful!(Self::add_keys(this, keys, AddKeyConversion::CONVERT_TO_ARRAY_INDEX));
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn collect_keys(
@@ -674,14 +671,10 @@ impl KeyAccumulator {
         // advance_following_proxies.
         if matches!((*this).mode, KeyCollectionMode::OwnOnly) && is_js_proxy_heap_object(object.deref().base) {
             maybe_return!(
-                Self::collect_own_js_proxy_keys(
-                    this,
-                    receiver,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(object)
-                ),
+                Self::collect_own_js_proxy_keys(this, receiver, cast::<JSProxy, JSReceiver, _, _>(object)),
                 nothing_bool()
             );
-            return just::<bool>(true);
+            return just(true);
         }
         let end: WhereToEnd = if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
             WhereToEnd::END_AT_NON_HIDDEN
@@ -699,26 +692,23 @@ impl KeyAccumulator {
                     (*this).skip_shadow_check = false;
                 }
                 let current = PrototypeIterator::get_current_with_iterator::<JSReceiver>(iter);
-                let mut result = just::<bool>(false); // Dummy initialization.
+                let mut result = just(false); // Dummy initialization.
                 if is_js_proxy_heap_object(current.deref().base) {
-                    result = Self::collect_own_js_proxy_keys(
-                        this,
-                        receiver,
-                        cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(current),
-                    );
+                    result =
+                        Self::collect_own_js_proxy_keys(this, receiver, cast::<JSProxy, JSReceiver, _, _>(current));
                 } else if is_wasm_object_heap_object(current.deref().base) {
                     if matches!((*this).mode, KeyCollectionMode::IncludePrototypes) {
                         // No keys to report, also no reason to stop iterating.
-                        result = just::<bool>(true);
+                        result = just(true);
+                        // DCHECK_EQ(KeyCollectionMode::OwnOnly, mode);
+                        // DCHECK_EQ(result, just(false));  // Stop iterating.
                     }
                 } else {
-                    result = Self::collect_own_keys(
-                        this,
-                        cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(current),
-                    );
+                    // DCHECK(is_js_object(*current));
+                    result = Self::collect_own_keys(this, cast::<JSObject, JSReceiver, _, _>(current));
                 }
                 maybe_return!(result, nothing_bool());
-                if !Maybe::<bool>::from_just(&raw const result) {
+                if !Maybe::from_just(&raw const result) {
                     // |false| means "stop iterating".
                     break;
                 }
@@ -734,7 +724,7 @@ impl KeyAccumulator {
                 }
             }
         }
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn has_shadowing_keys(this: *mut Self) -> bool { !(*this).shadowing_keys.base.is_null() }
@@ -752,7 +742,7 @@ impl KeyAccumulator {
         if matches!((*this).mode, KeyCollectionMode::OwnOnly) {
             return;
         }
-        Self::add_shadowing_key(this, direct_handle_tagged::<TaggedObject, Object>(key, (*this).isolate));
+        Self::add_shadowing_key(this, direct_handle_tagged::<Object, TaggedObject>(key, (*this).isolate));
     }
 
     pub unsafe fn add_shadowing_key(this: *mut Self, key: DirectHandle<Object>) {
@@ -773,9 +763,11 @@ impl KeyAccumulator {
 
 pub unsafe fn try_setting_empty_enum_cache(object: Tagged<JSReceiver>) {
     let map = HeapObject::map(object.arrow() as *const HeapObject);
+    // DCHECK_EQ(INVALID_ENUM_CACHE_SENTINEL, map->enum_length());
     if !Map::only_has_simple_properties(map.arrow()) {
         return;
     }
+    rt::dcheck!(is_js_object_map(map)); // Implied by {only_has_simple_properties}.
     if Map::number_of_enumerable_properties(map.arrow()) > 0 {
         return;
     }
@@ -789,9 +781,8 @@ pub unsafe fn check_and_initialize_empty_enum_cache(object: Tagged<JSReceiver>) 
     if Map::enum_length(HeapObject::map(object.arrow() as *const HeapObject).arrow()) != 0 {
         return false;
     }
-    !JSObject::has_enumerable_elements(
-        cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(object).arrow(),
-    )
+    rt::dcheck!(is_js_object_heap_object(object.base));
+    !JSObject::has_enumerable_elements(cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(object).arrow())
 }
 
 impl FastKeyAccumulator {
@@ -819,7 +810,7 @@ impl FastKeyAccumulator {
             );
             while !PrototypeIterator::is_at_end(iter) {
                 'next: {
-                    let current = PrototypeIterator::get_current::<Tagged<JSReceiver>, JSReceiver>(iter);
+                    let current = PrototypeIterator::get_current::<JSReceiver, Tagged<JSReceiver>>(iter);
                     if !(*this).may_have_elements || (*this).only_own_has_simple_elements {
                         if Self::may_have_elements_with_receiver(this, current) {
                             (*this).may_have_elements = true;
@@ -848,7 +839,7 @@ impl FastKeyAccumulator {
                 && !(*this).may_have_elements;
         } else if !last_prototype.base.is_null() {
             (*this).last_non_empty_prototype =
-                direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(last_prototype, (*this).isolate);
+                direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(last_prototype, (*this).isolate);
         }
     }
 }
@@ -861,13 +852,14 @@ pub unsafe fn reduce_fixed_array_to(
 ) -> Handle<FixedArray> {
     let array_len =
         *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(array.arrow().arrow() as *const FixedArrayBase));
+    rt::dcheck!(length <= array_len);
     if array_len == length {
         *used_same_array = true;
         return array;
     }
     Factory::copy_fixed_array_up_to(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArray>::from_handle(array),
+        DirectHandle::from_handle(array),
         length,
         AllocationType::Young,
     )
@@ -881,9 +873,8 @@ pub unsafe fn get_fast_enum_property_keys(
     object: DirectHandle<JSObject>,
     is_from_enum_cache: *mut bool,
 ) -> Handle<FixedArray> {
-    let map =
-        DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
-    let keys = Handle::<FixedArray>::with_object(
+    let map = DirectHandle::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
+    let keys = Handle::with_object(
         EnumCache::keys(
             DescriptorArray::enum_cache(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow()).arrow(),
         ),
@@ -893,6 +884,10 @@ pub unsafe fn get_fast_enum_property_keys(
     // must have a valid enum cache as well.
     let mut enum_length = Map::enum_length(map.arrow().arrow().arrow());
     if enum_length != INVALID_ENUM_CACHE_SENTINEL {
+        // DCHECK(map->only_has_simple_properties());
+        rt::dcheck!(enum_length >= 0);
+        // DCHECK_LE(static_cast<uint32_t>(enum_length), keys->ulength().value());
+        // DCHECK_EQ(enum_length, map->number_of_enumerable_properties());
         StatsCounter::increment(Counters::enum_cache_hits(Isolate::counters(isolate)), 1);
         return reduce_fixed_array_to(isolate, keys, enum_length as u32, is_from_enum_cache);
     }
@@ -900,6 +895,7 @@ pub unsafe fn get_fast_enum_property_keys(
     enum_length = Map::number_of_enumerable_properties(map.arrow().arrow().arrow());
     // Check if there's already a shared enum cache on the {map}s
     // DescriptorArray with sufficient number of entries.
+    rt::dcheck!(enum_length >= 0);
     if enum_length as u32
         <= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(keys.arrow().arrow() as *const FixedArrayBase))
     {
@@ -924,14 +920,14 @@ pub unsafe fn get_own_keys_with_elements_no_fast_properties(
     let keys = KeyAccumulator::get_own_enum_property_keys(isolate, object, is_from_enum_cache);
     let result: MaybeHandle<FixedArray>;
     if skip_indices {
-        result = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(keys);
+        result = MaybeHandle::<FixedArray>::from_handle(keys);
     } else {
         let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
         result = ElementsAccessor::prepend_element_indices(
             accessor,
             isolate,
             object,
-            DirectHandle::<FixedArray>::from_handle(keys),
+            DirectHandle::from_handle(keys),
             convert,
             ONLY_ENUMERABLE,
         );
@@ -939,8 +935,8 @@ pub unsafe fn get_own_keys_with_elements_no_fast_properties(
         *is_from_enum_cache = false;
     }
     let mut result_array = Handle::<FixedArray>::new();
-    if V8_FLAGS.trace_for_in_enumerate.to_bool() && result.to_handle(&raw mut result_array) {
-        print_f(
+    if V8_FLAGS.trace_for_in_enumerate.to_value() && result.to_handle(&raw mut result_array) {
+        printf(
             c"| strings=%d symbols=0 elements=%u || prototypes>=1 ||\n".as_ptr(),
             rt::va!(
                 *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
@@ -968,14 +964,14 @@ pub unsafe fn get_own_keys_with_elements_fast_properties(
     let keys = get_fast_enum_property_keys(isolate, object, is_from_enum_cache);
     let result: MaybeHandle<FixedArray>;
     if skip_indices {
-        result = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(keys);
+        result = MaybeHandle::<FixedArray>::from_handle(keys);
     } else {
         let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
         result = ElementsAccessor::prepend_element_indices(
             accessor,
             isolate,
             object,
-            DirectHandle::<FixedArray>::from_handle(keys),
+            DirectHandle::from_handle(keys),
             convert,
             ONLY_ENUMERABLE,
         );
@@ -983,8 +979,8 @@ pub unsafe fn get_own_keys_with_elements_fast_properties(
         *is_from_enum_cache = false;
     }
     let mut result_array = Handle::<FixedArray>::new();
-    if V8_FLAGS.trace_for_in_enumerate.to_bool() && result.to_handle(&raw mut result_array) {
-        print_f(
+    if V8_FLAGS.trace_for_in_enumerate.to_value() && result.to_handle(&raw mut result_array) {
+        printf(
             c"| strings=%d symbols=0 elements=%u || prototypes>=1 ||\n".as_ptr(),
             rt::va!(
                 *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
@@ -1016,13 +1012,13 @@ impl FastKeyAccumulator {
         if (*this).filter == ENUMERABLE_STRINGS {
             let mut keys = Handle::<FixedArray>::new();
             if Self::get_keys_fast(this, keys_conversion, is_from_enum_cache).to_handle(&raw mut keys) {
-                return MaybeHandle::from_handle::<FixedArray>(keys);
+                return MaybeHandle::from_handle(keys);
             }
             if Isolate::has_exception((*this).isolate) {
                 return MaybeHandle::new();
             }
         } else if (*this).filter == SKIP_STRINGS && !Self::may_have_symbols(this) {
-            return MaybeHandle::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
         }
@@ -1039,6 +1035,7 @@ impl FastKeyAccumulator {
             return true;
         }
         // From this point on we are certain to only collect own keys.
+        // DCHECK(is_js_object(*receiver));
         if Map::is_dictionary_map(map.arrow()) {
             // TODO(olivf): Keep a bit in the dictionary to remember if we have any
             // symbols.
@@ -1069,7 +1066,8 @@ impl FastKeyAccumulator {
             return MaybeHandle::new();
         }
         // From this point on we are certain to only collect own keys.
-        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver);
+        // DCHECK(is_js_object(*receiver));
+        let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>((*this).receiver);
         // Do not try to use the enum-cache for dict-mode objects.
         if Map::is_dictionary_map(map.arrow()) {
             return get_own_keys_with_elements_no_fast_properties(
@@ -1086,8 +1084,8 @@ impl FastKeyAccumulator {
             let mut keys = Handle::<FixedArray>::new();
             // Try initializing the enum cache and return own properties.
             if Self::get_own_keys_with_uninitialized_enum_length(this, is_from_enum_cache).to_handle(&raw mut keys) {
-                if V8_FLAGS.trace_for_in_enumerate.to_bool() {
-                    print_f(
+                if V8_FLAGS.trace_for_in_enumerate.to_value() {
+                    printf(
                         c"| strings=%d symbols=0 elements=0 || prototypes>=1 ||\n".as_ptr(),
                         rt::va!(*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                             keys.arrow().arrow() as *const FixedArrayBase
@@ -1097,7 +1095,7 @@ impl FastKeyAccumulator {
                 (*this).has_initialized_and_usable_enum_cache =
                     Map::enum_length(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow())
                         != INVALID_ENUM_CACHE_SENTINEL;
-                return MaybeHandle::from_handle::<FixedArray>(keys);
+                return MaybeHandle::from_handle(keys);
             }
         }
         // The properties-only case failed because there were probably elements on the
@@ -1126,12 +1124,14 @@ impl FastKeyAccumulator {
         enum_length: i32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
-        let descriptors = DirectHandle::<DescriptorArray>::with_object(
-            Map::instance_descriptors(map.arrow().arrow().arrow()),
-            isolate,
-        );
+        // DCHECK_EQ(INVALID_ENUM_CACHE_SENTINEL, map->enum_length());
+        rt::dcheck!(enum_length > 0);
+        // DCHECK_EQ(enum_length, map->number_of_enumerable_properties());
+        // DCHECK(!map->is_dictionary_map());
+        let descriptors = DirectHandle::with_object(Map::instance_descriptors(map.arrow().arrow().arrow()), isolate);
         // The enum cache should have been a hit if the number of enumerable
         // properties is fewer than what's already in the cache.
+        // DCHECK_LT(descriptors->enum_cache()->keys()->ulength().value(), static_cast<uint32_t>(enum_length));
         StatsCounter::increment(Counters::enum_cache_misses(Isolate::counters(isolate)), 1);
         // Create the keys array.
         let mut index: u32 = 0;
@@ -1171,12 +1171,13 @@ impl FastKeyAccumulator {
             }
             InternalIndex::inc(&raw mut begin);
         }
+        // DCHECK_EQ(index, keys->ulength().value());
         // Optionally also create the indices array.
-        let mut indices = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+        let mut indices = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         if fields_only {
-            indices = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            indices = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 enum_length as u32,
                 allocation,
@@ -1201,6 +1202,8 @@ impl FastKeyAccumulator {
                     if is_symbol(key) {
                         break 'next;
                     }
+                    rt::dcheck!(matches!(details.kind(), PropertyKind::Data));
+                    rt::dcheck!(matches!(details.location(), PropertyLocation::Field));
                     let field_index = FieldIndex::for_details(raw_map, details);
                     <TaggedArrayBase<FixedArray, Object>>::set(
                         raw_indices.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1211,11 +1214,12 @@ impl FastKeyAccumulator {
                 }
                 InternalIndex::inc(&raw mut begin_2);
             }
+            // DCHECK_EQ(index, indices->ulength().value());
         }
         DescriptorArray::initialize_or_change_enum_cache(
             descriptors,
             isolate,
-            DirectHandle::<FixedArray>::from_handle(keys),
+            DirectHandle::from_handle(keys),
             indices,
             allocation,
         );
@@ -1229,7 +1233,7 @@ impl FastKeyAccumulator {
         this: *mut Self,
         is_from_enum_cache: *mut bool,
     ) -> MaybeHandle<FixedArray> {
-        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver);
+        let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>((*this).receiver);
         // Uninitialized enum length
         let map = HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject);
         if (*this).may_have_elements
@@ -1254,13 +1258,13 @@ impl FastKeyAccumulator {
         let number_of_own_descriptors = Map::number_of_own_descriptors(map.arrow());
         if number_of_own_descriptors == 0 {
             Map::set_enum_length(map.arrow(), 0);
-            return MaybeHandle::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
+            return MaybeHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
         }
         // We have no elements but possibly enumerable property keys, hence we can
         // directly initialize the enum cache.
-        MaybeHandle::from_handle::<FixedArray>(get_fast_enum_property_keys((*this).isolate, object, is_from_enum_cache))
+        MaybeHandle::from_handle(get_fast_enum_property_keys((*this).isolate, object, is_from_enum_cache))
     }
 
     pub unsafe fn get_keys_slow(this: *mut Self, keys_conversion: GetKeysConversion) -> MaybeHandle<FixedArray> {
@@ -1275,7 +1279,7 @@ impl FastKeyAccumulator {
             KeyAccumulator::collect_keys(&raw mut accumulator, (*this).receiver, (*this).receiver),
             MaybeHandle::<FixedArray>::new()
         );
-        MaybeHandle::from_handle::<FixedArray>(KeyAccumulator::get_keys(&raw mut accumulator, keys_conversion))
+        MaybeHandle::from_handle(KeyAccumulator::get_keys(&raw mut accumulator, keys_conversion))
     }
 
     pub unsafe fn get_keys_with_prototype_info_cache(
@@ -1291,7 +1295,7 @@ impl FastKeyAccumulator {
             ) {
                 get_own_keys_with_elements_no_fast_properties(
                     (*this).isolate,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
+                    cast::<JSObject, JSReceiver, _, _>((*this).receiver),
                     keys_conversion,
                     (*this).skip_indices,
                     &raw mut own_keys_is_from_enum_cache,
@@ -1299,31 +1303,30 @@ impl FastKeyAccumulator {
             } else {
                 get_own_keys_with_elements_fast_properties(
                     (*this).isolate,
-                    cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
+                    cast::<JSObject, JSReceiver, _, _>((*this).receiver),
                     keys_conversion,
                     (*this).skip_indices,
                     &raw mut own_keys_is_from_enum_cache,
                 )
             };
-            if !maybe_own_keys.to(&raw mut own_keys) {
-                return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            // DCHECK((isolate)->has_exception());
+            assign_return_on_exception_4!(&raw mut own_keys, maybe_own_keys);
         } else {
             own_keys = KeyAccumulator::get_own_enum_property_keys(
                 (*this).isolate,
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>((*this).receiver),
+                cast::<JSObject, JSReceiver, _, _>((*this).receiver),
                 &raw mut own_keys_is_from_enum_cache,
             );
         }
         let prototype_chain_keys: Handle<FixedArray> = if (*this).has_prototype_info_cache {
-            handle::<Tagged<FixedArray>, FixedArray>(
-                cast::<TaggedUnionFixedArray, Tagged<FixedArray>, FixedArray, Union3<Smi, FixedArray, Undefined>>(
+            handle::<FixedArray, Tagged<FixedArray>>(
+                cast::<FixedArray, Union3<Smi, FixedArray, Undefined>, _, Tagged<FixedArray>>(
                     PrototypeInfo::prototype_chain_enum_cache(
                         cast::<
-                            TaggedUnionPrototypeInfo,
-                            Tagged<PrototypeInfo>,
                             PrototypeInfo,
                             Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>,
+                            _,
+                            Tagged<PrototypeInfo>,
                         >(Map::prototype_info(
                             (*this).first_prototype_map.arrow().arrow().arrow(),
                         ))
@@ -1350,7 +1353,7 @@ impl FastKeyAccumulator {
         let result =
             combine_keys((*this).isolate, own_keys, prototype_chain_keys, (*this).receiver, (*this).may_have_elements);
         *is_from_enum_cache = own_keys_is_from_enum_cache && own_keys.base.is_identical_to_handle_base(result.base);
-        MaybeHandle::from_handle::<FixedArray>(result)
+        MaybeHandle::from_handle(result)
     }
 
     pub unsafe fn may_have_elements_with_receiver(this: *mut Self, receiver: Tagged<JSReceiver>) -> bool {
@@ -1360,7 +1363,7 @@ impl FastKeyAccumulator {
             }
             return true;
         }
-        let object = cast::<Tagged<JSReceiver>, Tagged<JSObject>, JSObject, JSReceiver>(receiver);
+        let object = cast::<JSObject, JSReceiver, _, Tagged<JSObject>>(receiver);
         if JSObject::has_enumerable_elements(object.arrow()) {
             return true;
         }
@@ -1377,7 +1380,7 @@ impl FastKeyAccumulator {
         if is_wasm_object_heap_object(receiver.deref().base) {
             return false;
         }
-        let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+        let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(receiver);
         if !JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
             return false;
         }
@@ -1387,7 +1390,7 @@ impl FastKeyAccumulator {
         if is_access_check_needed_heap_object(object.deref().base)
             && !Isolate::may_access(
                 (*this).isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
+                DirectHandle::from_handle(Isolate::native_context((*this).isolate)),
                 object,
             )
         {
@@ -1406,11 +1409,11 @@ impl FastKeyAccumulator {
         if !Map::try_get_prototype_info(maybe_proto_map.arrow(), &raw mut prototype_info) {
             return false;
         }
-        (*this).first_prototype = direct_handle_tagged::<Tagged<JSReceiver>, JSReceiver>(
-            cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(prototype),
+        (*this).first_prototype = direct_handle_tagged::<JSReceiver, Tagged<JSReceiver>>(
+            cast::<JSReceiver, HeapObject, _, Tagged<JSReceiver>>(prototype),
             (*this).isolate,
         );
-        (*this).first_prototype_map = direct_handle_tagged::<Tagged<Map>, Map>(maybe_proto_map, (*this).isolate);
+        (*this).first_prototype_map = direct_handle_tagged::<Map, Tagged<Map>>(maybe_proto_map, (*this).isolate);
         (*this).has_prototype_info_cache = Map::is_prototype_validity_cell_valid(maybe_proto_map.arrow())
             && is_fixed_array(PrototypeInfo::prototype_chain_enum_cache(prototype_info.arrow()).base);
         true
@@ -1428,7 +1431,7 @@ impl KeyAccumulator {
         let accessor = JSObject::get_elements_accessor(result.arrow().arrow().arrow() as *const JSObject);
         let length = ElementsAccessor::get_capacity(
             accessor,
-            <Tagged<JSObject>>::from_tagged::<JSArray>(result.deref()),
+            Tagged::from_tagged(result.deref()),
             JSObject::elements(result.arrow().arrow().arrow() as *const JSObject),
         );
         let mut range = InternalIndexRange::new(length);
@@ -1437,19 +1440,14 @@ impl KeyAccumulator {
         while begin.ne(end) {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
-                if !ElementsAccessor::has_entry(
-                    accessor,
-                    (*this).isolate,
-                    <Tagged<JSObject>>::from_tagged::<JSArray>(result.deref()),
-                    entry,
-                ) {
+                if !ElementsAccessor::has_entry(accessor, (*this).isolate, Tagged::from_tagged(result.deref()), entry) {
                     break 'next;
                 }
                 // Query callbacks are not expected to have side effects.
-                let element = DirectHandle::<Object>::from_handle(ElementsAccessor::get(
+                let element = DirectHandle::from_handle(ElementsAccessor::get(
                     accessor,
                     (*this).isolate,
-                    DirectHandle::<JSObject>::from_direct_handle_js_array(result),
+                    DirectHandle::from_direct_handle_js_array(result),
                     entry,
                 ));
                 let attributes: DirectHandle<Object> = if matches!(type_, IndexedOrNamed::Indexed) {
@@ -1465,7 +1463,7 @@ impl KeyAccumulator {
                         args,
                         (*this).isolate,
                         interceptor,
-                        cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(element),
+                        cast::<Name, Object, _, _>(element),
                     )
                 };
                 // An exception was thrown in the interceptor. Propagate.
@@ -1501,8 +1499,9 @@ impl KeyAccumulator {
         type_: IndexedOrNamed,
     ) -> Maybe<bool> {
         rt::object!(args = PropertyCallbackArguments::construct((*this).isolate, get_holder_for_api(object.deref())));
+        // DCHECK_EQ(interceptor->is_named(), type == Named);
         if !InterceptorInfo::has_enumerator(interceptor.arrow().arrow().arrow()) {
-            return just::<bool>(true);
+            return just(true);
         }
         let maybe_result: DirectHandle<JSObjectOrUndefined> = if matches!(type_, IndexedOrNamed::Indexed) {
             PropertyCallbackArguments::call_indexed_enumerator(args, (*this).isolate, interceptor)
@@ -1515,11 +1514,9 @@ impl KeyAccumulator {
             return nothing_bool();
         }
         if is_undefined(maybe_result.deref_3().base) {
-            return just::<bool>(true);
+            return just(true);
         }
-        let mut result = cast::<DirectHandle<JSObjectOrUndefined>, DirectHandle<JSArray>, JSArray, JSObjectOrUndefined>(
-            maybe_result,
-        );
+        let mut result = cast::<JSArray, JSObjectOrUndefined, _, DirectHandle<JSArray>>(maybe_result);
         // Request was successfully intercepted, so accept potential side effects
         // happened up to this point.
         if ((*this).filter & ONLY_ENUMERABLE) as i32 != 0
@@ -1527,7 +1524,7 @@ impl KeyAccumulator {
         {
             // Create a new handle for the result object, since we are going to reuse
             // |args| object where |result| handle is currently located.
-            result = direct_handle_tagged::<Tagged<JSArray>, JSArray>(result.deref(), (*this).isolate);
+            result = direct_handle_tagged::<JSArray, Tagged<JSArray>>(result.deref(), (*this).isolate);
             return_nothing_if_not_successful!(Self::filter_for_enumerable_properties(
                 this,
                 args,
@@ -1546,7 +1543,7 @@ impl KeyAccumulator {
         )) {
             return nothing_bool();
         }
-        just::<bool>(true)
+        just(true)
     }
 
     pub unsafe fn collect_interceptor_keys(
@@ -1556,10 +1553,10 @@ impl KeyAccumulator {
     ) -> Maybe<bool> {
         if matches!(type_, IndexedOrNamed::Indexed) {
             if !JSObject::has_indexed_interceptor(object.arrow().arrow().arrow()) {
-                return just::<bool>(true);
+                return just(true);
             }
         } else if !JSObject::has_named_interceptor(object.arrow().arrow().arrow()) {
-            return just::<bool>(true);
+            return just(true);
         }
         let interceptor = DirectHandle::<InterceptorInfo>::with_object(
             if matches!(type_, IndexedOrNamed::Indexed) {
@@ -1574,7 +1571,7 @@ impl KeyAccumulator {
 
     pub unsafe fn collect_own_element_indices(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
         if ((*this).filter & SKIP_STRINGS) as i32 != 0 || (*this).skip_indices {
-            return just::<bool>(true);
+            return just(true);
         }
         let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
         return_nothing_if_not_successful!(ElementsAccessor::collect_element_indices(accessor, object, this));
@@ -1638,21 +1635,21 @@ pub unsafe fn collect_own_property_names_internal<const SKIP_SYMBOLS: bool>(
         }
         InternalIndex::inc(&raw mut begin);
     }
-    optional::from_v(first_skipped)
+    optional::from_value(first_skipped)
 }
 
 /// Logic shared between different specializations of copy_enum_keys_to.
-pub unsafe fn common_copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
+pub unsafe fn common_copy_enum_keys_to<Dictionary: Copy, T: Copy, const N: i32, const M: i32, U: Copy>(
     isolate: *mut Isolate,
     dictionary: DirectHandle<Dictionary>,
     storage: DirectHandle<FixedArray>,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
 ) where
-    HashTable<Dictionary, T>: EntryToIndex,
     U: Unwrap,
     dictionary::Dictionary<Dictionary, T>: DetailsAt,
 {
+    // DCHECK_IMPLIES(mode != KeyCollectionMode::OwnOnly, accumulator != nullptr);
     let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         storage.arrow().arrow().arrow() as *const FixedArrayBase
     ));
@@ -1666,7 +1663,7 @@ pub unsafe fn common_copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
         'next: {
             let i = InternalIndex::deref(&raw mut begin);
             let mut key = TaggedObject::new();
-            if !HashTable::<Dictionary, T>::to_key_read_only_roots::<U>(
+            if !HashTable::to_key_read_only_roots::<N, M, U>(
                 dictionary.arrow().arrow().arrow() as *mut HashTable<Dictionary, T>,
                 roots,
                 i,
@@ -1697,7 +1694,7 @@ pub unsafe fn common_copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     storage.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
-                    TaggedObject::from_tagged_impl(cast::<TaggedObject, Tagged<Name>, Name, Object>(key).base.base),
+                    TaggedObject::from_tagged_impl(cast::<Name, Object, _, Tagged<Name>>(key).base.base),
                     DEFAULT_MODE,
                 );
             } else {
@@ -1728,37 +1725,32 @@ pub trait NameAt: Sized {
 /// Copies enumerable keys to preallocated fixed array.
 /// Does not throw for uninitialized exports in module namespace objects, so
 /// this has to be checked separately.
-pub unsafe fn copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
+pub unsafe fn copy_enum_keys_to<Dictionary: Copy, T: Copy, const N: i32, const M: i32, U: Copy>(
     isolate: *mut Isolate,
     dictionary: DirectHandle<Dictionary>,
     storage: DirectHandle<FixedArray>,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
 ) where
-    HashTable<Dictionary, T>: EntryToIndex,
     U: Unwrap,
     dictionary::Dictionary<Dictionary, T>: DetailsAt,
     Dictionary: NameAt,
 {
-    common_copy_enum_keys_to::<Dictionary, T, U>(isolate, dictionary, storage, mode, accumulator);
+    common_copy_enum_keys_to::<_, T, N, M, U>(isolate, dictionary, storage, mode, accumulator);
     let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         storage.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     let raw_dictionary = dictionary.deref();
     let raw_storage = storage.deref();
-    let cmp = EnumIndexComparator::<Dictionary>::new(raw_dictionary);
+    let cmp = EnumIndexComparator::new(raw_dictionary);
     // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
     // store operations that are safe for concurrent marking.
-    let start =
-        AtomicSlot::from_compressed_object_slot(<TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<
-            CompressedObjectSlot,
-            MainCage,
-        >(
-            storage.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>
-        ));
-    sort_with_comp::<AtomicSlot, EnumIndexComparator<Dictionary>, AtomicSlot, T, UnwrapIterImplFalse<AtomicSlot>>(
+    let start = AtomicSlot::from_compressed_object_slot(TaggedArrayBase::raw_field_of_first_element::<_, MainCage>(
+        storage.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+    ));
+    sort_with_comp::<_, _, AtomicSlot, _, T, UnwrapIterImplFalse<AtomicSlot>>(
         start,
-        start.base.add(length),
+        start.base.add::<{ SLOT_DATA_SIZE_U32 }>(length),
         cmp,
     );
     for i in 0..length {
@@ -1775,7 +1767,7 @@ pub unsafe fn copy_enum_keys_to<Dictionary: Copy, T: Copy, U: Copy>(
     }
 }
 
-pub unsafe fn get_own_enum_property_dictionary_keys<T: Copy, U: Copy, V: Copy>(
+pub unsafe fn get_own_enum_property_dictionary_keys<T: Copy, U: Copy, const N: i32, const M: i32, V: Copy>(
     isolate: *mut Isolate,
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
@@ -1783,16 +1775,15 @@ pub unsafe fn get_own_enum_property_dictionary_keys<T: Copy, U: Copy, V: Copy>(
     raw_dictionary: Tagged<T>,
 ) -> Handle<FixedArray>
 where
-    HashTable<T, U>: EntryToIndex,
     V: Unwrap,
     Dictionary<T, U>: DetailsAt,
     T: NameAt,
 {
-    let dictionary = DirectHandle::<T>::with_object(raw_dictionary, isolate);
+    let dictionary = DirectHandle::with_object(raw_dictionary, isolate);
     if HashTableBase::number_of_elements(dictionary.arrow().arrow().arrow() as *const HashTableBase) == 0 {
         return FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
     }
-    let length = Dictionary::<T, U>::number_of_enumerable_properties::<V>(
+    let length = Dictionary::<T, U>::number_of_enumerable_properties::<N, M, V>(
         dictionary.arrow().arrow().arrow() as *mut Dictionary<T, U>
     );
     let storage = FactoryBase::<Factory>::new_fixed_array(
@@ -1801,24 +1792,17 @@ where
         AllocationType::Young,
         AllocationHint::new(),
     );
-    copy_enum_keys_to::<T, U, V>(
-        isolate,
-        dictionary,
-        DirectHandle::<FixedArray>::from_handle(storage),
-        mode,
-        accumulator,
-    );
+    copy_enum_keys_to::<_, U, N, M, V>(isolate, dictionary, DirectHandle::from_handle(storage), mode, accumulator);
     storage
 }
 
 /// Collect the keys from |dictionary| into |keys|, in ascending chronological
 /// order of property creation.
-pub unsafe fn collect_keys_from_dictionary<Dictionary: Copy, T: Copy, U: Copy>(
+pub unsafe fn collect_keys_from_dictionary<Dictionary: Copy, T: Copy, const N: i32, const M: i32, U: Copy>(
     dictionary: DirectHandle<Dictionary>,
     keys: *mut KeyAccumulator,
 ) -> ExceptionStatus
 where
-    HashTable<Dictionary, T>: EntryToIndex,
     U: Unwrap,
     dictionary::Dictionary<Dictionary, T>: DetailsAt,
     Dictionary: NameAt,
@@ -1826,7 +1810,7 @@ where
     let isolate = KeyAccumulator::isolate(keys);
     let roots = ReadOnlyRoots::from_isolate(isolate);
     // TODO(jkummerow): Consider using a std::unique_ptr<InternalIndex[]> instead.
-    let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+    let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         HashTableBase::number_of_elements(dictionary.arrow().arrow().arrow() as *const HashTableBase),
         AllocationType::Young,
@@ -1835,6 +1819,7 @@ where
     let mut array_size: i32 = 0;
     let filter = KeyAccumulator::filter(keys);
     // Handle enumerable strings in copy_enum_keys_to.
+    // DCHECK_NE(keys->filter(), ENUMERABLE_STRINGS);
     let mut range = HashTableBase::iterate_entries(dictionary.arrow().arrow().arrow() as *const HashTableBase);
     let mut begin = InternalIndexRange::begin(&raw mut range);
     let end = InternalIndexRange::end(&raw mut range);
@@ -1843,7 +1828,7 @@ where
             let i = InternalIndex::deref(&raw mut begin);
             let mut key = TaggedObject::new();
             let raw_dictionary = dictionary.deref();
-            if !HashTable::<Dictionary, T>::to_key_read_only_roots::<U>(
+            if !HashTable::to_key_read_only_roots::<N, M, U>(
                 raw_dictionary.arrow() as *mut HashTable<Dictionary, T>,
                 roots,
                 i,
@@ -1879,17 +1864,16 @@ where
         // Sorting only needed if it's an unordered dictionary,
         // otherwise we traversed elements in insertion order
 
-        let cmp = EnumIndexComparator::<Dictionary>::new(dictionary.deref());
+        let cmp = EnumIndexComparator::new(dictionary.deref());
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
-        let start = AtomicSlot::from_compressed_object_slot(
-            <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+        let start =
+            AtomicSlot::from_compressed_object_slot(TaggedArrayBase::raw_field_of_first_element::<_, MainCage>(
                 array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            ),
-        );
-        sort_with_comp::<AtomicSlot, EnumIndexComparator<Dictionary>, AtomicSlot, T, UnwrapIterImplFalse<AtomicSlot>>(
+            ));
+        sort_with_comp::<_, _, AtomicSlot, _, T, UnwrapIterImplFalse<AtomicSlot>>(
             start,
-            start.base.add(array_size as u32),
+            start.base.add::<{ SLOT_DATA_SIZE_U32 }>(array_size as u32),
             cmp,
         );
     }
@@ -1938,7 +1922,7 @@ impl KeyAccumulator {
             let mut is_from_enum_cache = false;
             let enum_keys: DirectHandle<FixedArray>;
             if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
-                enum_keys = DirectHandle::<FixedArray>::from_handle(Self::get_own_enum_property_keys(
+                enum_keys = DirectHandle::from_handle(Self::get_own_enum_property_keys(
                     (*this).isolate,
                     object,
                     &raw mut is_from_enum_cache,
@@ -1958,10 +1942,7 @@ impl KeyAccumulator {
                         .base)
                     {
                         let mut allow_gc = AllowGarbageCollection::new();
-                        let descs = DirectHandle::<DescriptorArray>::with_object(
-                            Map::instance_descriptors(map.arrow()),
-                            (*this).isolate,
-                        );
+                        let descs = DirectHandle::with_object(Map::instance_descriptors(map.arrow()), (*this).isolate);
                         let mut range = InternalIndexRange::new(nof_descriptors as usize);
                         let mut begin = InternalIndexRange::begin(&raw mut range);
                         let end = InternalIndexRange::end(&raw mut range);
@@ -1985,9 +1966,11 @@ impl KeyAccumulator {
                     }
                 }
             } else if is_js_global_object_heap_object(object.deref().base) {
-                enum_keys = DirectHandle::<FixedArray>::from_handle(get_own_enum_property_dictionary_keys::<
-                    GlobalDictionary,
+                enum_keys = DirectHandle::from_handle(get_own_enum_property_dictionary_keys::<
+                    _,
                     GlobalDictionaryShape,
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
                     GlobalDictionaryShape,
                 >(
                     (*this).isolate,
@@ -1995,15 +1978,16 @@ impl KeyAccumulator {
                     this,
                     object,
                     JSGlobalObject::global_dictionary(
-                        cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
-                            .arrow(),
+                        cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object.deref()).arrow(),
                         ACQUIRE_LOAD,
                     ),
                 ));
             } else {
-                enum_keys = DirectHandle::<FixedArray>::from_handle(get_own_enum_property_dictionary_keys::<
-                    NameDictionary,
+                enum_keys = DirectHandle::from_handle(get_own_enum_property_dictionary_keys::<
+                    _,
                     NameDictionaryShape,
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     BaseShape<DirectHandle<Name>>,
                 >(
                     (*this).isolate,
@@ -2020,22 +2004,18 @@ impl KeyAccumulator {
                     enum_keys.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 for i in 0..enum_keys_len {
-                    let key = DirectHandle::<String>::with_object(
-                        cast::<TaggedObject, Tagged<String>, String, Object>(
-                            <TaggedArrayBase<FixedArray, Object>>::get(
-                                enum_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                                i,
-                            ),
-                        ),
+                    let key = DirectHandle::with_object(
+                        cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                            enum_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                            i,
+                        )),
                         (*this).isolate,
                     );
                     if JSModuleNamespace::get_export(
-                        cast::<DirectHandle<JSObject>, DirectHandle<JSModuleNamespace>, JSModuleNamespace, JSObject>(
-                            object,
-                        )
-                        .arrow()
-                        .arrow()
-                        .arrow(),
+                        cast::<JSModuleNamespace, JSObject, _, DirectHandle<JSModuleNamespace>>(object)
+                            .arrow()
+                            .arrow()
+                            .arrow(),
                         Self::isolate(this),
                         key,
                     )
@@ -2052,7 +2032,7 @@ impl KeyAccumulator {
             let limit = Map::number_of_own_descriptors(
                 HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow(),
             );
-            let descs = DirectHandle::<DescriptorArray>::with_object(
+            let descs = DirectHandle::with_object(
                 Map::instance_descriptors(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
                 (*this).isolate,
             );
@@ -2062,12 +2042,12 @@ impl KeyAccumulator {
             if !first_symbol.to_bool() {
                 return nothing_bool();
             }
-            if *optional::<i32>::value_mut(&raw mut first_symbol) != -1 {
+            if *optional::value_mut(&raw mut first_symbol) != -1 {
                 if !collect_own_property_names_internal::<false>(
                     object,
                     this,
                     descs,
-                    *optional::<i32>::value_mut(&raw mut first_symbol),
+                    *optional::value_mut(&raw mut first_symbol),
                     limit,
                 )
                 .to_bool()
@@ -2077,29 +2057,34 @@ impl KeyAccumulator {
             }
         } else if is_js_global_object_heap_object(object.deref().base) {
             return_nothing_if_not_successful!(collect_keys_from_dictionary::<
-                GlobalDictionary,
+                _,
                 GlobalDictionaryShape,
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
                 GlobalDictionaryShape,
             >(
-                direct_handle_tagged::<Tagged<GlobalDictionary>, GlobalDictionary>(
+                direct_handle_tagged::<GlobalDictionary, Tagged<GlobalDictionary>>(
                     JSGlobalObject::global_dictionary(
-                        cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
-                            .arrow(),
+                        cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object.deref()).arrow(),
                         ACQUIRE_LOAD
                     ),
                     (*this).isolate
                 ),
                 this
             ));
-        } else if not(
-            collect_keys_from_dictionary::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
-                direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
-                    JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
-                    (*this).isolate,
-                ),
-                this,
+        } else if not(collect_keys_from_dictionary::<
+            _,
+            NameDictionaryShape,
+            { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+            BaseShape<DirectHandle<Name>>,
+        >(
+            direct_handle_tagged::<NameDictionary, Tagged<NameDictionary>>(
+                JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+                (*this).isolate,
             ),
-        ) {
+            this,
+        )) {
             return nothing_bool();
         }
         // Add the property keys from the interceptor.
@@ -2107,40 +2092,50 @@ impl KeyAccumulator {
     }
 
     pub unsafe fn collect_private_names(this: *mut Self, object: DirectHandle<JSObject>) -> ExceptionStatus {
+        rt::dcheck!(matches!((*this).mode, KeyCollectionMode::OwnOnly));
         if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
             let limit = Map::number_of_own_descriptors(
                 HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow(),
             );
-            let descs = DirectHandle::<DescriptorArray>::with_object(
+            let descs = DirectHandle::with_object(
                 Map::instance_descriptors(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
                 (*this).isolate,
             );
             collect_own_property_names_internal::<false>(object, this, descs, 0, limit);
         } else if is_js_global_object_heap_object(object.deref().base) {
-            let status_enum_result =
-                collect_keys_from_dictionary::<GlobalDictionary, GlobalDictionaryShape, GlobalDictionaryShape>(
-                    direct_handle_tagged::<Tagged<GlobalDictionary>, GlobalDictionary>(
-                        JSGlobalObject::global_dictionary(
-                            cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref())
-                                .arrow(),
-                            ACQUIRE_LOAD,
-                        ),
-                        (*this).isolate,
+            let status_enum_result = collect_keys_from_dictionary::<
+                _,
+                GlobalDictionaryShape,
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                GlobalDictionaryShape,
+            >(
+                direct_handle_tagged::<GlobalDictionary, Tagged<GlobalDictionary>>(
+                    JSGlobalObject::global_dictionary(
+                        cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object.deref()).arrow(),
+                        ACQUIRE_LOAD,
                     ),
-                    this,
-                );
+                    (*this).isolate,
+                ),
+                this,
+            );
             if not(status_enum_result) {
                 return status_enum_result;
             }
         } else {
-            let status_enum_result =
-                collect_keys_from_dictionary::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
-                    direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
-                        JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
-                        (*this).isolate,
-                    ),
-                    this,
-                );
+            let status_enum_result = collect_keys_from_dictionary::<
+                _,
+                NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                BaseShape<DirectHandle<Name>>,
+            >(
+                direct_handle_tagged::<NameDictionary, Tagged<NameDictionary>>(
+                    JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
+                    (*this).isolate,
+                ),
+                this,
+            );
             if not(status_enum_result) {
                 return status_enum_result;
             }
@@ -2157,15 +2152,10 @@ impl KeyAccumulator {
             if Self::collect_interceptor_keys_internal(
                 this,
                 object,
-                direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(
-                    cast::<
-                        TaggedUnionInterceptorInfo,
-                        Tagged<InterceptorInfo>,
-                        InterceptorInfo,
-                        Union3<Smi, InterceptorInfo, Undefined>,
-                    >(AccessCheckInfo::indexed_interceptor(
-                        access_check_info.arrow().arrow().arrow(),
-                    )),
+                direct_handle_tagged::<InterceptorInfo, Tagged<InterceptorInfo>>(
+                    cast::<InterceptorInfo, Union3<Smi, InterceptorInfo, Undefined>, _, Tagged<InterceptorInfo>>(
+                        AccessCheckInfo::indexed_interceptor(access_check_info.arrow().arrow().arrow()),
+                    ),
                     (*this).isolate,
                 ),
                 IndexedOrNamed::Indexed,
@@ -2178,13 +2168,10 @@ impl KeyAccumulator {
         if Self::collect_interceptor_keys_internal(
             this,
             object,
-            direct_handle_tagged::<Tagged<InterceptorInfo>, InterceptorInfo>(
-                cast::<
-                    TaggedUnionInterceptorInfo,
-                    Tagged<InterceptorInfo>,
-                    InterceptorInfo,
-                    Union3<Smi, InterceptorInfo, Undefined>,
-                >(AccessCheckInfo::named_interceptor(access_check_info.arrow().arrow().arrow())),
+            direct_handle_tagged::<InterceptorInfo, Tagged<InterceptorInfo>>(
+                cast::<InterceptorInfo, Union3<Smi, InterceptorInfo, Undefined>, _, Tagged<InterceptorInfo>>(
+                    AccessCheckInfo::named_interceptor(access_check_info.arrow().arrow().arrow()),
+                ),
                 (*this).isolate,
             ),
             IndexedOrNamed::Named,
@@ -2193,7 +2180,7 @@ impl KeyAccumulator {
         {
             return nothing_bool();
         }
-        just::<bool>(true)
+        just(true)
     }
 
     /// Returns |true| on success, |false| if prototype walking should be stopped,
@@ -2203,21 +2190,22 @@ impl KeyAccumulator {
         if is_access_check_needed_heap_object(object.deref().base)
             && !Isolate::may_access(
                 (*this).isolate,
-                DirectHandle::<NativeContext>::from_handle(Isolate::native_context((*this).isolate)),
+                DirectHandle::from_handle(Isolate::native_context((*this).isolate)),
                 object,
             )
         {
             // The cross-origin spec says that [[Enumerate]] shall return an empty
             // iterator when it doesn't have access...
             if matches!((*this).mode, KeyCollectionMode::IncludePrototypes) {
-                return just::<bool>(false);
+                return just(false);
             }
             // ...whereas [[own_property_keys]] shall return allowlisted properties.
+            rt::dcheck!(matches!((*this).mode, KeyCollectionMode::OwnOnly));
             let mut access_check_info = DirectHandle::<AccessCheckInfo>::new();
             let maybe_info = AccessCheckInfo::get((*this).isolate, object);
             if !maybe_info.base.is_null() {
                 access_check_info =
-                    direct_handle_tagged::<Tagged<AccessCheckInfo>, AccessCheckInfo>(maybe_info, (*this).isolate);
+                    direct_handle_tagged::<AccessCheckInfo, Tagged<AccessCheckInfo>>(maybe_info, (*this).isolate);
             }
             // We always have both kinds of interceptors or none.
             if !access_check_info.is_null()
@@ -2231,19 +2219,14 @@ impl KeyAccumulator {
                     nothing_bool()
                 );
             }
-            return just::<bool>(false);
+            return just(false);
         }
         if ((*this).filter & PRIVATE_NAMES_ONLY) as i32 != 0 {
             return_nothing_if_not_successful!(Self::collect_private_names(this, object));
-            return just::<bool>(true);
+            return just(true);
         }
         if is_js_deferred_module_namespace_heap_object(object.deref().base) {
-            let ns = cast::<
-                DirectHandle<JSObject>,
-                DirectHandle<JSDeferredModuleNamespace>,
-                JSDeferredModuleNamespace,
-                JSObject,
-            >(object);
+            let ns = cast::<JSDeferredModuleNamespace, JSObject, _, DirectHandle<JSDeferredModuleNamespace>>(object);
             if !matches!(
                 Module::status(
                     JSModuleNamespace::module(ns.arrow().arrow().arrow() as *const JSModuleNamespace).arrow()
@@ -2261,7 +2244,7 @@ impl KeyAccumulator {
             maybe_return!(Self::collect_own_element_indices(this, object), nothing_bool());
         }
         maybe_return!(Self::collect_own_property_names(this, object), nothing_bool());
-        just::<bool>(true)
+        just(true)
     }
 
     /// Might return directly the object's enum_cache, copy the result before using
@@ -2276,21 +2259,33 @@ impl KeyAccumulator {
         if JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver) {
             get_fast_enum_property_keys(isolate, object, is_from_enum_cache)
         } else if is_js_global_object_heap_object(object.deref().base) {
-            get_own_enum_property_dictionary_keys::<GlobalDictionary, GlobalDictionaryShape, GlobalDictionaryShape>(
+            get_own_enum_property_dictionary_keys::<
+                _,
+                GlobalDictionaryShape,
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
+                GlobalDictionaryShape,
+            >(
                 isolate,
                 KeyCollectionMode::OwnOnly,
-                std::ptr::null_mut::<Self>(),
+                ptr::null_mut(),
                 object,
                 JSGlobalObject::global_dictionary(
-                    cast::<Tagged<JSObject>, Tagged<JSGlobalObject>, JSGlobalObject, JSObject>(object.deref()).arrow(),
+                    cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object.deref()).arrow(),
                     ACQUIRE_LOAD,
                 ),
             )
         } else {
-            get_own_enum_property_dictionary_keys::<NameDictionary, NameDictionaryShape, BaseShape<DirectHandle<Name>>>(
+            get_own_enum_property_dictionary_keys::<
+                _,
+                NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
+                BaseShape<DirectHandle<Name>>,
+            >(
                 isolate,
                 KeyCollectionMode::OwnOnly,
-                std::ptr::null_mut::<Self>(),
+                ptr::null_mut(),
                 object,
                 JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
             )
@@ -2325,17 +2320,19 @@ impl KeyAccumulator {
         stack_check!((*this).isolate, nothing_bool());
         if (*this).filter == PRIVATE_NAMES_ONLY {
             return_nothing_if_not_successful!(collect_keys_from_dictionary::<
-                NameDictionary,
+                _,
                 NameDictionaryShape,
+                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
+                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 BaseShape<DirectHandle<Name>>,
             >(
-                direct_handle_tagged::<Tagged<NameDictionary>, NameDictionary>(
+                direct_handle_tagged::<NameDictionary, Tagged<NameDictionary>>(
                     JSReceiver::property_dictionary(proxy.arrow().arrow().arrow() as *const JSReceiver),
                     (*this).isolate
                 ),
                 this
             ));
-            return just::<bool>(true);
+            return just(true);
         }
         // 1. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::with_object_object(
@@ -2351,7 +2348,7 @@ impl KeyAccumulator {
                     Factory::new_type_error_with_args_internalized_string(
                         Isolate::factory((*this).isolate),
                         MessageTemplate::ProxyRevoked,
-                        FactoryBase::<Factory>::own_keys_string::<Isolate>(
+                        FactoryBase::own_keys_string::<Isolate>(
                             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
                         ),
                     )
@@ -2359,32 +2356,31 @@ impl KeyAccumulator {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
         }
         // 4. Let target be the value of the [[ProxyTarget]] internal slot of O.
-        let target = DirectHandle::<JSReceiver>::with_object(
-            cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(JSProxy::target(
-                proxy.arrow().arrow().arrow(),
-            )),
+        let target = DirectHandle::with_object(
+            cast::<JSReceiver, JSPrototype, _, Tagged<JSReceiver>>(JSProxy::target(proxy.arrow().arrow().arrow())),
             (*this).isolate,
         );
         // 5. Let trap be ? GetMethod(handler, "ownKeys").
         let mut trap = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap,
-            Object::get_method(
+        if !Object::get_method(
+            (*this).isolate,
+            cast::<JSReceiver, Object, _, _>(handler),
+            DirectHandle::from_handle_internalized_string(FactoryBase::own_keys_string::<Isolate>(Isolate::factory(
                 (*this).isolate,
-                cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(handler),
-                DirectHandle::<Name>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::own_keys_string::<Isolate>(
-                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-                    )
-                )
             )
-        );
+                as *mut FactoryBase<Factory>)),
+        )
+        .to(&raw mut trap)
+        {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 6. If trap is undefined, then
         if is_undefined_object(trap.deref_object()) {
             // 6a. Return target.[[OwnPropertyKeys]]().
@@ -2393,22 +2389,21 @@ impl KeyAccumulator {
         // 7. Let trapResultArray be Call(trap, handler, «target»).
         let mut trap_result_array = DirectHandle::<Object>::new();
         let mut args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_js_receiver(target)];
-        assign_return_on_exception_2!(
-            &raw mut trap_result_array,
-            Execution::call(
-                (*this).isolate,
-                trap,
-                handler,
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector()
-            )
-        );
+        if !Execution::call((*this).isolate, trap, handler, vector_of_array_ref(&raw mut args).to_vector())
+            .to_direct_handle(&raw mut trap_result_array)
+        {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 8. Let trapResult be ? CreateListFromArrayLike(trapResultArray,
         //    «String, Symbol»).
         let mut trap_result = DirectHandle::<FixedArray>::new();
-        assign_return_on_exception_3!(
-            &raw mut trap_result,
-            Object::create_list_from_array_like((*this).isolate, trap_result_array, ElementTypes::StringAndSymbol)
-        );
+        if !Object::create_list_from_array_like((*this).isolate, trap_result_array, ElementTypes::StringAndSymbol)
+            .to(&raw mut trap_result)
+        {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 9. If trapResult contains any duplicate entries, throw a TypeError
         // exception. Combine with step 18
         // 18. Let uncheckedResultKeys be a new List which is a copy of trapResult.
@@ -2427,8 +2422,8 @@ impl KeyAccumulator {
             trap_result.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..trap_result_len {
-            let key = Handle::<Name>::with_object(
-                cast::<TaggedObject, Tagged<Name>, Name, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let key = Handle::with_object(
+                cast::<Name, Object, _, Tagged<Name>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     trap_result.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
@@ -2455,7 +2450,7 @@ impl KeyAccumulator {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -2464,10 +2459,13 @@ impl KeyAccumulator {
         // 10. Let extensibleTarget be ? IsExtensible(target).
         let maybe_extensible = JSReceiver::is_extensible((*this).isolate, target);
         maybe_return!(maybe_extensible, nothing_bool());
-        let extensible_target = Maybe::<bool>::from_just(&raw const maybe_extensible);
+        let extensible_target = Maybe::from_just(&raw const maybe_extensible);
         // 11. Let targetKeys be ? target.[[OwnPropertyKeys]]().
         let mut target_keys = DirectHandle::<FixedArray>::new();
-        assign_return_on_exception_3!(&raw mut target_keys, JSReceiver::own_property_keys((*this).isolate, target));
+        if !JSReceiver::own_property_keys((*this).isolate, target).to(&raw mut target_keys) {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         // 12, 13. (Assert)
         // 14. Let targetConfigurableKeys be an empty List.
         // To save memory, we're reusing target_keys and will modify it in-place.
@@ -2476,13 +2474,12 @@ impl KeyAccumulator {
         let target_keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             target_keys.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let target_nonconfigurable_keys =
-            DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                target_keys_len,
-                AllocationType::Young,
-                AllocationHint::new(),
-            ));
+        let target_nonconfigurable_keys = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            target_keys_len,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ));
         let mut nonconfigurable_keys_length: u32 = 0;
         // 16. Repeat, for each element key of targetKeys:
         for i in 0..target_keys_len {
@@ -2491,7 +2488,7 @@ impl KeyAccumulator {
             let found = JSReceiver::get_own_property_descriptor_isolate(
                 (*this).isolate,
                 target,
-                direct_handle_tagged::<TaggedObject, Object>(
+                direct_handle_tagged::<Object, TaggedObject>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         target_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -2502,7 +2499,7 @@ impl KeyAccumulator {
             );
             maybe_return!(found, nothing_bool());
             // 16b. If desc is not undefined and desc.[[Configurable]] is false, then
-            if Maybe::<bool>::from_just(&raw const found) && !PropertyDescriptor::configurable(&raw const desc) {
+            if Maybe::from_just(&raw const found) && !PropertyDescriptor::configurable(&raw const desc) {
                 // 16b i. Append key as an element of targetNonconfigurableKeys.
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
                     target_nonconfigurable_keys.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -2539,8 +2536,7 @@ impl KeyAccumulator {
                 target_nonconfigurable_keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
-            let key =
-                Handle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(raw_key), (*this).isolate);
+            let key = Handle::with_object(cast::<Name, Object, _, Tagged<Name>>(raw_key), (*this).isolate);
             // 19a. If key is not an element of uncheckedResultKeys, throw a
             //      type_error exception.
             let found = TemplateHashMapImplNameComparator::lookup_2(
@@ -2552,7 +2548,7 @@ impl KeyAccumulator {
                 Isolate::throw(
                     (*this).isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_name(
+                        Factory::new_type_error_with_args_name_handle(
                             Isolate::factory((*this).isolate),
                             MessageTemplate::ProxyOwnKeysMissing,
                             key,
@@ -2561,7 +2557,7 @@ impl KeyAccumulator {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -2587,8 +2583,7 @@ impl KeyAccumulator {
                 // Zapped entry, was nonconfigurable.
                 continue;
             }
-            let key =
-                Handle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(raw_key), (*this).isolate);
+            let key = Handle::with_object(cast::<Name, Object, _, Tagged<Name>>(raw_key), (*this).isolate);
             // 21a. If key is not an element of uncheckedResultKeys, throw a
             //      type_error exception.
             let found = TemplateHashMapImplNameComparator::lookup_2(
@@ -2600,7 +2595,7 @@ impl KeyAccumulator {
                 Isolate::throw(
                     (*this).isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_name(
+                        Factory::new_type_error_with_args_name_handle(
                             Isolate::factory((*this).isolate),
                             MessageTemplate::ProxyOwnKeysMissing,
                             key,
@@ -2609,7 +2604,7 @@ impl KeyAccumulator {
                         .base
                         .base,
                     ),
-                    std::ptr::null_mut::<MessageLocation>(),
+                    ptr::null_mut(),
                     false,
                 );
                 return nothing_bool();
@@ -2620,6 +2615,7 @@ impl KeyAccumulator {
         }
         // 22. If uncheckedResultKeys is not empty, throw a TypeError exception.
         if unchecked_result_keys_size != 0 {
+            rt::dcheck!(unchecked_result_keys_size > 0);
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(
@@ -2631,7 +2627,7 @@ impl KeyAccumulator {
                     .base
                     .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return nothing_bool();
@@ -2647,18 +2643,20 @@ impl KeyAccumulator {
     ) -> Maybe<bool> {
         // TODO(cbruni): avoid creating another KeyAccumulator
         let mut keys = DirectHandle::<FixedArray>::new();
-        assign_return_on_exception_2!(
-            &raw mut keys,
-            Self::get_keys_isolate(
-                (*this).isolate,
-                target,
-                KeyCollectionMode::OwnOnly,
-                ALL_PROPERTIES,
-                GetKeysConversion::ConvertToString,
-                (*this).is_for_in,
-                (*this).skip_indices
-            )
-        );
+        if !Self::get_keys_isolate(
+            (*this).isolate,
+            target,
+            KeyCollectionMode::OwnOnly,
+            ALL_PROPERTIES,
+            GetKeysConversion::ConvertToString,
+            (*this).is_for_in,
+            (*this).skip_indices,
+        )
+        .to_direct_handle(&raw mut keys)
+        {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
+            return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
+        }
         let result = Self::add_keys_from_js_proxy(this, proxy, keys);
         result
     }

@@ -123,7 +123,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct(this: *mut Self, x: i32) {
-        (*this).piece = string_view::with_s(
+        (*this).piece = string_view::with_value(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -132,7 +132,7 @@ impl AlphaNum {
 
     #[inline]
     pub unsafe fn construct_from_u32(this: *mut Self, x: u32) {
-        (*this).piece = string_view::with_s(
+        (*this).piece = string_view::with_value(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_u32(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -142,7 +142,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_from_isize(this: *mut Self, x: isize) {
-        (*this).piece = string_view::with_s(
+        (*this).piece = string_view::with_value(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_isize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -152,7 +152,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_from_usize(this: *mut Self, x: usize) {
-        (*this).piece = string_view::with_s(
+        (*this).piece = string_view::with_value(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_usize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -169,7 +169,7 @@ impl AlphaNum {
 
     #[inline]
     pub unsafe fn from_string(str_: *const string) -> Self {
-        Self { piece: string::to_string_view(str_), digits: rt::room!([i8; 32]) }
+        Self { piece: string::to_basic_string_view(str_), digits: rt::room!([i8; 32]) }
     }
 
     #[inline]

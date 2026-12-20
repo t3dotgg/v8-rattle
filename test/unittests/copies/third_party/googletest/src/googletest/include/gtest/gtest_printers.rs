@@ -29,33 +29,30 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-printers.h
 
+use std::ptr;
 use crate::include::cppgc::heap_statistics::DetailLevel;
 use crate::include::cppgc::internal::gc_info::GCInfo;
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::BasicMemberCompactableGCed;
-use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_isolate::{Isolate, UseCounterFeature};
-use crate::include::v8_platform::Task;
+use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::tree;
 use crate::lib::array::array;
 use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
+use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::map::{
     MapConstIteratorI32I32, MapConstIteratorI32UseCounterFeature, MapI32I32Allocator, MapI32UseCounterFeature,
     ne_tree_const_iterator,
 };
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_x_const, shared_ptr, unique_ptr};
-use crate::lib::optional::{NULLOPT, OptionalStringBasicString, nullopt_t};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalStringBasicString};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_u8};
 use crate::lib::set::SetVoid;
 use crate::lib::span::span;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeI32I32ValueType, TreeNodeI32UseCounterFeature, __tree_const_iterator, __tree_node};
+use crate::lib::tree::__tree_const_iterator;
 use crate::lib::tuple::{
     TupleTask, get_copy_0_3, get_copy_0_tuple, get_copy_1_3, get_copy_1_tuple, get_copy_2_2, get_copy_2_4,
     get_copy_2_tuple, get_copy_3_2, get_copy_ptr_1, get_copy_tuple_4, get_copy_tuple_5, tuple, tuple_0, tuple_1,
@@ -73,7 +70,7 @@ use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::x64::assembler_x64::RoundingMode;
 use crate::src::common::globals::{ParseRestriction, VariableLocation};
 use crate::src::compiler::backend::instruction::InstructionOperandKind;
-use crate::src::compiler::node::{InputsConstIterator, Node, NodeInputs, NodeUses, UsesConstIterator};
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::DisplacementMode;
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, print_maybe_register_representation};
@@ -83,7 +80,6 @@ use crate::src::flags::flags::FlagValue;
 use crate::src::heap::memory_reducer::MemoryReducerId;
 use crate::src::objects::objects::print_object;
 use crate::src::objects::scope_info::ScopeInfoFlags;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask, ne};
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::union::Number;
 use crate::src::profiler::heap_snapshot_generator::{HeapEntryType, HeapGraphEdgeType};
@@ -96,18 +92,13 @@ use crate::test_::common::copies::third_party::googletest::src::googletest::incl
 use crate::test_::unittests::test_utils;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
-use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::ParameterType;
 use crate::test_::unittests::copies::lib::tuple::{
     TupleBoolBool, TupleF64, TupleI32TestCaseData, TupleIsolateU32, TupleMachineRepresentationMachineRepresentation,
-    TupleMachineRepresentationWriteBarrierKind, TupleParameterType, get_copy_bool_0_bool, get_copy_bool_1_bool,
-    get_copy_f64_tuple, get_copy_i32_parameter_type_0, get_copy_i32_parameter_type_1,
-    get_copy_machine_representation_tuple_1, get_copy_test_case_data_0, get_copy_test_case_data_1, get_copy_u32_1,
+    TupleParameterType, get_copy_bool_0_bool, get_copy_bool_1_bool, get_copy_f64_tuple, get_copy_i32_parameter_type_0,
+    get_copy_i32_parameter_type_1, get_copy_machine_representation_tuple_1, get_copy_test_case_data_0,
+    get_copy_test_case_data_1, get_copy_u32_1,
 };
-use crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers;
-use crate::test_::unittests::heap::cppgc::allocation_unittest::LargeSampledObject;
 use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
-use crate::test_::unittests::heap::cppgc::workloads_unittest::{SubClass, SuperClass};
-use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseData;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
 use crate::test_::unittests::test_utils::print_to_smi;
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
@@ -116,7 +107,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
     ContainerPrinter, ConvertibleToIntegerPrinter, FormatForComparison, FunctionPointerPrinter, PointerPrinter,
     StreamPrinter, UniversalPrinter, UniversalPrinterNulloptT, UniversalPrinterOptional, UniversalTersePrinter,
     UniversalTersePrinterStr, print_to_i8_ptr, print_to_string_view, print_tuple_to, print_tuple_to_tuple_1,
-    universal_print, universal_print_2, universal_print_3, universal_print_4, universal_print_ptr,
+    universal_print, universal_print_2, universal_print_3, universal_print_4,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_printers::{print_to, print_to_i8, print_to_str};
 use crate::third_party::inspector_protocol::crdtp::status_test_support;
@@ -129,7 +120,7 @@ impl ContainerPrinter {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(array::<i8, 4>::begin(container).__i, array::<i8, 4>::end(container).__i) {
+        for elem in rt::each(array::begin(container).__i, array::end(container).__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -157,7 +148,7 @@ impl ContainerPrinter {
         let mut count: usize = 0;
         let mut begin = MapI32I32Allocator::begin_2(container);
         let end = MapI32I32Allocator::end_3(container);
-        while ne_tree_const_iterator::<i32, i32, TreeNodeI32I32ValueType>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let elem = MapConstIteratorI32I32::deref(&raw const begin);
             if count > 0 {
                 print_i8(os, b',' as i8);
@@ -170,7 +161,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_3::<pair<i32, i32>, i32, i32>(elem, os);
+            universal_print_3(elem, os);
             count = count.wrapping_add(1);
             MapConstIteratorI32I32::inc(&raw mut begin);
         }
@@ -187,7 +178,7 @@ impl ContainerPrinter {
         let mut count: usize = 0;
         let mut begin = MapI32UseCounterFeature::begin_3(container);
         let end = MapI32UseCounterFeature::end_4(container);
-        while ne_tree_const_iterator::<UseCounterFeature, i32, TreeNodeI32UseCounterFeature>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let elem = MapConstIteratorI32UseCounterFeature::deref(&raw const begin);
             if count > 0 {
                 print_i8(os, b',' as i8);
@@ -200,7 +191,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_3::<pair<UseCounterFeature, i32>, UseCounterFeature, i32>(elem, os);
+            universal_print_3(elem, os);
             count = count.wrapping_add(1);
             MapConstIteratorI32UseCounterFeature::inc(&raw mut begin);
         }
@@ -217,12 +208,8 @@ impl ContainerPrinter {
         let mut count: usize = 0;
         let mut begin = SetVoid::begin(container);
         let end = SetVoid::end(container);
-        while tree::ne_tree_const_iterator::<*mut rt::c_void, __tree_node<*mut rt::c_void, *mut rt::c_void>>(begin, end)
-        {
-            let elem =
-                __tree_const_iterator::<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>>::deref::<
-                    *mut rt::c_void,
-                >(&raw const begin);
+        while tree::ne_tree_const_iterator(begin, end) {
+            let elem = __tree_const_iterator::deref::<*mut rt::c_void>(&raw const begin);
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -236,9 +223,7 @@ impl ContainerPrinter {
             // handle `elem` being a native array.
             gtest_printers::universal_print_void(*elem, os);
             count = count.wrapping_add(1);
-            __tree_const_iterator::<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>>::inc(
-                &raw mut begin,
-            );
+            __tree_const_iterator::inc(&raw mut begin);
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -263,7 +248,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<i32>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -289,7 +274,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<i32>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -305,7 +290,7 @@ impl ContainerPrinter {
         let mut count: usize = 0;
         let mut begin = UnorderedSetString::begin(container);
         let end = UnorderedSetString::end(container);
-        while ne_hash_const_iterator::<string, string>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let elem = begin.deref();
             if count > 0 {
                 print_i8(os, b',' as i8);
@@ -320,7 +305,7 @@ impl ContainerPrinter {
             // handle `elem` being a native array.
             universal_print_string(elem, os);
             count = count.wrapping_add(1);
-            __hash_const_iterator::<*mut __hash_node<string, string>>::inc(&raw mut begin);
+            __hash_const_iterator::inc(&raw mut begin);
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -345,7 +330,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_3::<pair<i32, i32>, i32, i32>(elem, os);
+            universal_print_3(elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -359,10 +344,7 @@ impl ContainerPrinter {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(
-            vector::<string, allocator<string>>::begin(container).__i,
-            vector::<string, allocator<string>>::end(container).__i,
-        ) {
+        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -391,10 +373,7 @@ impl ContainerPrinter {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(
-            vector::<SnapshotScopeId, allocator<SnapshotScopeId>>::begin(container).__i,
-            vector::<SnapshotScopeId, allocator<SnapshotScopeId>>::end(container).__i,
-        ) {
+        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -406,7 +385,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_4::<SnapshotScopeId>(elem, os);
+            universal_print_4(elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -423,10 +402,7 @@ impl ContainerPrinter {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(
-            vector::<TaggedObject, allocator<TaggedObject>>::begin(container).__i,
-            vector::<TaggedObject, allocator<TaggedObject>>::end(container).__i,
-        ) {
+        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
@@ -490,7 +466,7 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<i32>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -542,128 +518,8 @@ impl ContainerPrinter {
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print::<i32>(*elem, os);
+            universal_print(*elem, os);
             count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_node_inputs(container: *const NodeInputs, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = (*container).begin();
-        let end = (*container).end();
-        while begin.ne(end) {
-            let elem = begin.deref();
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print_ptr::<*mut Node, Node>(elem, os);
-            count = count.wrapping_add(1);
-            InputsConstIterator::inc(&raw mut begin);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_node_uses(container: *const NodeUses, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = (*container).begin();
-        let end = (*container).end();
-        while begin.ne(end) {
-            let elem = begin.deref();
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print_ptr::<*mut Node, Node>(elem, os);
-            count = count.wrapping_add(1);
-            UsesConstIterator::inc(&raw mut begin);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_u32(container: *const BitMask<u32, 16>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = (*container).begin();
-        let end = (*container).end();
-        while ne(begin, end) {
-            let elem = begin.deref();
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print::<i32>(elem, os);
-            count = count.wrapping_add(1);
-            <BitMask<u32, 16>>::inc(&raw mut begin);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_usize(container: *const BitMask<usize, 8, 3>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = (*container).begin();
-        let end = (*container).end();
-        while swiss_hash_table_helpers::ne(begin, end) {
-            let elem = begin.deref();
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print::<i32>(elem, os);
-            count = count.wrapping_add(1);
-            BitMask::<usize, 8, 3>::inc(&raw mut begin);
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -718,53 +574,6 @@ impl StreamPrinter {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_u8(os, value as u8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_compactable_g_ced(value: *const BasicMemberCompactableGCed, os: *mut ostream) {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        ostream::shl_void(os, BasicMemberCompactableGCed::to_compactable_g_ced_ptr(value) as *const rt::c_void);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_large_sampled_object(
-        value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
-        os: *mut ostream,
-    ) {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        ostream::shl_void(
-            os,
-            BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::to_large_sampled_object_ptr(value)
-                as *const rt::c_void,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn print_value_sub_class(
-        value: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
-        os: *mut ostream,
-    ) {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        ostream::shl_void(
-            os,
-            BasicPersistent::<SubClass, StrongPersistentPolicy>::to_sub_class_ptr(value) as *const rt::c_void,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn print_value_super_class(
-        value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-        os: *mut ostream,
-    ) {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        ostream::shl_void(
-            os,
-            BasicPersistent::<SuperClass, StrongPersistentPolicy>::to_super_class_ptr(value) as *const rt::c_void,
-        );
     }
 
     #[inline]
@@ -825,14 +634,14 @@ impl StreamPrinter {
     pub unsafe fn print_value_operator_property_flags(value: Flags<OperatorProperty, u8>, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        print_u8(os, value.to_u8());
+        print_u8(os, value.to_mask_type());
     }
 
     #[inline]
     pub unsafe fn print_value_u32(value: FlagValue<u32>, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_u32(os, value.to_u32());
+        ostream::shl_u32(os, value.to_value());
     }
 
     #[inline]
@@ -874,7 +683,7 @@ impl StreamPrinter {
     pub unsafe fn print_value_scope_info_flags(value: ScopeInfoFlags, os: *mut ostream) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_u32(os, value.base.to_u32());
+        ostream::shl_u32(os, value.base.to_value());
     }
 
     #[inline]
@@ -990,40 +799,15 @@ pub unsafe fn print_with_fallback_foo(value: *const *mut Foo, os: *mut ostream) 
     PointerPrinter::print_value::<Foo>(rt::load_volatile::<*mut Foo>(value), os);
 }
 
-pub unsafe fn print_with_fallback_compactable_g_ced(value: *const BasicMemberCompactableGCed, os: *mut ostream) {
-    StreamPrinter::print_value_compactable_g_ced(value, os);
-}
-
-pub unsafe fn print_with_fallback_large_sampled_object(
-    value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
-    os: *mut ostream,
-) {
-    StreamPrinter::print_value_large_sampled_object(value, os);
-}
-
-pub unsafe fn print_with_fallback_sub_class(
-    value: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
-    os: *mut ostream,
-) {
-    StreamPrinter::print_value_sub_class(value, os);
-}
-
-pub unsafe fn print_with_fallback_super_class(
-    value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-    os: *mut ostream,
-) {
-    StreamPrinter::print_value_super_class(value, os);
-}
-
 pub unsafe fn print_with_fallback_gc_info(value: *const [GCInfo; 0], os: *mut ostream) {
-    PointerPrinter::print_value_const::<GCInfo>(value as *const GCInfo, os);
+    PointerPrinter::print_value_const(value as *const GCInfo, os);
 }
 
 pub unsafe fn print_with_fallback_i8_array(value: *const array<i8, 4>, os: *mut ostream) {
     ContainerPrinter::print_value_i8_array(value, os);
 }
 
-pub unsafe fn print_with_fallback_usize_atomic(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
+pub unsafe fn print_with_fallback_usize(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
     StreamPrinter::print_value_usize(value, os);
 }
 
@@ -1119,7 +903,7 @@ pub unsafe fn print_with_fallback_i32_vector_2(value: *const Vector<i32>, os: *m
     ContainerPrinter::print_value_i32_vector_2(value, os);
 }
 
-pub unsafe fn print_with_fallback_u32_flag_value(value: FlagValue<u32>, os: *mut ostream) {
+pub unsafe fn print_with_fallback_u32(value: FlagValue<u32>, os: *mut ostream) {
     StreamPrinter::print_value_u32(value, os);
 }
 
@@ -1167,28 +951,12 @@ pub unsafe fn print_with_fallback_instruction_operand_kind(value: InstructionOpe
     StreamPrinter::print_value_instruction_operand_kind(value, os);
 }
 
-pub unsafe fn print_with_fallback_node_inputs(value: *const NodeInputs, os: *mut ostream) {
-    ContainerPrinter::print_value_node_inputs(value, os);
-}
-
-pub unsafe fn print_with_fallback_node_uses(value: *const NodeUses, os: *mut ostream) {
-    ContainerPrinter::print_value_node_uses(value, os);
-}
-
 pub unsafe fn print_with_fallback_operator_property(value: OperatorProperty, os: *mut ostream) {
     StreamPrinter::print_value_operator_property(value, os);
 }
 
 pub unsafe fn print_with_fallback_register_representation(value: RegisterRepresentation, os: *mut ostream) {
     StreamPrinter::print_value_register_representation(value, os);
-}
-
-pub unsafe fn print_with_fallback_u32_bit_mask(value: *const BitMask<u32, 16>, os: *mut ostream) {
-    ContainerPrinter::print_value_u32(value, os);
-}
-
-pub unsafe fn print_with_fallback_usize_bit_mask(value: *const BitMask<usize, 8, 3>, os: *mut ostream) {
-    ContainerPrinter::print_value_usize(value, os);
 }
 
 pub unsafe fn print_with_fallback_canonical_type_index(value: CanonicalTypeIndex, os: *mut ostream) {
@@ -1281,34 +1049,12 @@ pub unsafe fn print_to_detail_level(value: DetailLevel, os: *mut ostream) {
     print_with_fallback_detail_level(value, os);
 }
 
-pub unsafe fn print_to_compactable_g_ced(value: *const BasicMemberCompactableGCed, os: *mut ostream) {
-    print_with_fallback_compactable_g_ced(value, os);
-}
-
-pub unsafe fn print_to_large_sampled_object(
-    value: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
-    os: *mut ostream,
-) {
-    print_with_fallback_large_sampled_object(value, os);
-}
-
-pub unsafe fn print_to_sub_class(value: *const BasicPersistent<SubClass, StrongPersistentPolicy>, os: *mut ostream) {
-    print_with_fallback_sub_class(value, os);
-}
-
-pub unsafe fn print_to_super_class(
-    value: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
-    os: *mut ostream,
-) {
-    print_with_fallback_super_class(value, os);
-}
-
 pub unsafe fn print_to_i8_array(value: *const array<i8, 4>, os: *mut ostream) {
     print_with_fallback_i8_array(value, os);
 }
 
-pub unsafe fn print_to_usize_atomic(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
-    print_with_fallback_usize_atomic(value, os);
+pub unsafe fn print_to_usize(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
+    print_with_fallback_usize(value, os);
 }
 
 pub unsafe fn print_to_i32_map(value: *const MapI32I32Allocator, os: *mut ostream) {
@@ -1388,9 +1134,7 @@ pub unsafe fn print_to_i32_vector_2(value: *const Vector<i32>, os: *mut ostream)
     print_with_fallback_i32_vector_2(value, os);
 }
 
-pub unsafe fn print_to_u32_flag_value(value: FlagValue<u32>, os: *mut ostream) {
-    print_with_fallback_u32_flag_value(value, os);
-}
+pub unsafe fn print_to_u32(value: FlagValue<u32>, os: *mut ostream) { print_with_fallback_u32(value, os); }
 
 pub unsafe fn print_to_heap_entry_type(value: HeapEntryType, os: *mut ostream) {
     print_with_fallback_heap_entry_type(value, os);
@@ -1436,26 +1180,12 @@ pub unsafe fn print_to_instruction_operand_kind(value: InstructionOperandKind, o
     print_with_fallback_instruction_operand_kind(value, os);
 }
 
-pub unsafe fn print_to_node_inputs(value: *const NodeInputs, os: *mut ostream) {
-    print_with_fallback_node_inputs(value, os);
-}
-
-pub unsafe fn print_to_node_uses(value: *const NodeUses, os: *mut ostream) { print_with_fallback_node_uses(value, os); }
-
 pub unsafe fn print_to_operator_property(value: OperatorProperty, os: *mut ostream) {
     print_with_fallback_operator_property(value, os);
 }
 
 pub unsafe fn print_to_register_representation(value: RegisterRepresentation, os: *mut ostream) {
     print_with_fallback_register_representation(value, os);
-}
-
-pub unsafe fn print_to_u32_bit_mask(value: *const BitMask<u32, 16>, os: *mut ostream) {
-    print_with_fallback_u32_bit_mask(value, os);
-}
-
-pub unsafe fn print_to_usize_bit_mask(value: *const BitMask<usize, 8, 3>, os: *mut ostream) {
-    print_with_fallback_usize_bit_mask(value, os);
 }
 
 pub unsafe fn print_to_canonical_type_index(value: CanonicalTypeIndex, os: *mut ostream) {
@@ -1488,11 +1218,11 @@ pub unsafe fn print_to_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: 
 /// Prints the given number of elements in an array, without printing
 /// the curly braces.
 pub unsafe fn print_raw_array_to(a: *const u32, count: usize, os: *mut ostream) {
-    universal_print::<u32>(*a.add(0), os);
+    universal_print(*a.add(0), os);
     let mut i: usize = 1;
     while i != count {
         print_str(os, c", ".as_ptr());
-        universal_print::<u32>(*a.add(i), os);
+        universal_print(*a.add(i), os);
         i = i.wrapping_add(1);
     }
 }
@@ -1502,27 +1232,27 @@ pub unsafe fn print_smart_pointer_wasm_module(
     os: *mut ostream,
     p3: i32,
 ) {
-    if eq_x_const::<WasmModule>(*ptr, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_value(*ptr, ptr::null_mut()) {
         print_str(os, c"(nullptr)".as_ptr());
     } else {
         print_str(
             ostream::shl_void(print_str(os, c"(ptr = ".as_ptr()), (*ptr).get() as *const rt::c_void),
             c", value = ".as_ptr(),
         );
-        UniversalPrinter::print_2::<WasmModule>((*ptr).deref(), os);
+        UniversalPrinter::print_2((*ptr).deref(), os);
         print_str(os, c")".as_ptr());
     }
 }
 
 pub unsafe fn print_smart_pointer_i32(ptr: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream, p3: i32) {
-    if eq_unique_ptr::<i32, default_delete<i32>>(*ptr, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_unique_ptr(*ptr, ptr::null_mut()) {
         print_str(os, c"(nullptr)".as_ptr());
     } else {
         print_str(
             ostream::shl_void(print_str(os, c"(ptr = ".as_ptr()), (*ptr).get() as *const rt::c_void),
             c", value = ".as_ptr(),
         );
-        UniversalPrinter::print::<i32>(*(*ptr).deref(), os);
+        UniversalPrinter::print(*(*ptr).deref(), os);
         print_str(os, c")".as_ptr());
     }
 }
@@ -1550,48 +1280,39 @@ pub unsafe fn print_tuple_to_f64(t: *const TupleF64, p2: integral_constant<usize
 }
 
 pub unsafe fn print_tuple_to_i32_1(t: *const TupleI32TestCaseData, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print::<i32>(*get_copy_test_case_data_0(t), os);
+    UniversalPrinter::print(*get_copy_test_case_data_0(t), os);
 }
 
 pub unsafe fn print_tuple_to_i32_2(t: *const TupleI32TestCaseData, p2: integral_constant<usize>, os: *mut ostream) {
     print_tuple_to_i32_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_2::<TestCaseData>(get_copy_test_case_data_1(t), os);
+    UniversalPrinter::print_2(get_copy_test_case_data_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_task_1(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print_4::<unique_ptr<Task, default_delete<Task>>, Task, default_delete<Task>>(
-        get_copy_0_tuple::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(t),
-        os,
-    );
+    UniversalPrinter::print_4(get_copy_0_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_task_2(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
     print_tuple_to_task_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_f64(
-        *get_copy_1_tuple::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(t),
-        os,
-    );
+    UniversalPrinter::print_f64(*get_copy_1_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_task_3(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
     print_tuple_to_task_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinterRef::print(
-        get_copy_2_4::<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation>(t),
-        os,
-    );
+    UniversalPrinterRef::print(get_copy_2_4(t), os);
 }
 
 pub unsafe fn print_tuple_to_usize(t: *const tuple_1_4, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print::<usize>(*get_copy_tuple_5(t), os);
+    UniversalPrinter::print(*get_copy_tuple_5(t), os);
 }
 
 pub unsafe fn print_tuple_to_isolate(t: *const TupleIsolateU32, p2: integral_constant<usize>, os: *mut ostream) {
-    print_tuple_to::<TupleIsolateU32, Isolate, u32>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print::<u32>(*get_copy_u32_1(t), os);
+    UniversalPrinter::print(*get_copy_u32_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_machine_representation(
@@ -1599,18 +1320,12 @@ pub unsafe fn print_tuple_to_machine_representation(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    print_tuple_to_tuple_1::<
-        TupleMachineRepresentationMachineRepresentation,
-        MachineRepresentation,
-        TupleMachineRepresentationWriteBarrierKind,
-    >(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to_tuple_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_tuple::<
-        TupleMachineRepresentationWriteBarrierKind,
-        2,
-        MachineRepresentation,
-        WriteBarrierKind,
-    >(get_copy_machine_representation_tuple_1(t), os);
+    UniversalPrinter::print_tuple::<_, _, MachineRepresentation, WriteBarrierKind>(
+        get_copy_machine_representation_tuple_1(t),
+        os,
+    );
 }
 
 pub unsafe fn print_tuple_to_parameter_type_1(
@@ -1618,7 +1333,7 @@ pub unsafe fn print_tuple_to_parameter_type_1(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    UniversalPrinter::print_2::<ParameterType>(get_copy_i32_parameter_type_0(t), os);
+    UniversalPrinter::print_2(get_copy_i32_parameter_type_0(t), os);
 }
 
 pub unsafe fn print_tuple_to_parameter_type_2(
@@ -1628,7 +1343,7 @@ pub unsafe fn print_tuple_to_parameter_type_2(
 ) {
     print_tuple_to_parameter_type_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print::<i32>(*get_copy_i32_parameter_type_1(t), os);
+    UniversalPrinter::print(*get_copy_i32_parameter_type_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_1(
@@ -1636,7 +1351,7 @@ pub unsafe fn print_tuple_to_node_1(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_0_tuple::<*mut Node, *mut Node, u32>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_0_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_2(
@@ -1646,7 +1361,7 @@ pub unsafe fn print_tuple_to_node_2(
 ) {
     print_tuple_to_node_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_1_tuple::<*mut Node, *mut Node, u32>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_1_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_3(
@@ -1656,7 +1371,7 @@ pub unsafe fn print_tuple_to_node_3(
 ) {
     print_tuple_to_node_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print::<u32>(*get_copy_2_2::<*mut Node, *mut Node, u32>(t), os);
+    UniversalPrinter::print(*get_copy_2_2(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_1_2(
@@ -1664,7 +1379,7 @@ pub unsafe fn print_tuple_to_node_1_2(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_0_3::<*mut Node, *mut Node, *mut Node, *mut Node>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_0_3(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_2_2(
@@ -1674,7 +1389,7 @@ pub unsafe fn print_tuple_to_node_2_2(
 ) {
     print_tuple_to_node_1_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_1_3::<*mut Node, *mut Node, *mut Node, *mut Node>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_1_3(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_3_2(
@@ -1684,10 +1399,7 @@ pub unsafe fn print_tuple_to_node_3_2(
 ) {
     print_tuple_to_node_2_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr::<*mut Node, Node>(
-        *get_copy_2_tuple::<*mut Node, *mut Node, *mut Node, *mut Node>(t),
-        os,
-    );
+    UniversalPrinter::print_ptr(*get_copy_2_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_4(
@@ -1697,7 +1409,7 @@ pub unsafe fn print_tuple_to_node_4(
 ) {
     print_tuple_to_node_3_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_3_2::<*mut Node, *mut Node, *mut Node, *mut Node>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_3_2(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_2_3(
@@ -1705,9 +1417,9 @@ pub unsafe fn print_tuple_to_node_2_3(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    print_tuple_to::<tuple_2<*mut Node, *mut Node>, Node, *mut Node>(t, rt::zeroed!(integral_constant<usize>), os);
+    print_tuple_to(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr::<*mut Node, Node>(*get_copy_ptr_1::<Node>(t), os);
+    UniversalPrinter::print_ptr(*get_copy_ptr_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_value_type_1(
@@ -1715,7 +1427,7 @@ pub unsafe fn print_tuple_to_value_type_1(
     p2: integral_constant<usize>,
     os: *mut ostream,
 ) {
-    UniversalPrinter::print_3::<ValueType>(*get_copy_0_tuple::<ValueType, bool, SharedFlag>(t), os);
+    UniversalPrinter::print_3(*get_copy_0_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_value_type_2(
@@ -1725,7 +1437,7 @@ pub unsafe fn print_tuple_to_value_type_2(
 ) {
     print_tuple_to_value_type_1(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_bool(*get_copy_1_tuple::<ValueType, bool, SharedFlag>(t), os);
+    UniversalPrinter::print_bool(*get_copy_1_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_value_type_3(
@@ -1735,7 +1447,7 @@ pub unsafe fn print_tuple_to_value_type_3(
 ) {
     print_tuple_to_value_type_2(t, rt::zeroed!(integral_constant<usize>), os);
     print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_3::<SharedFlag>(*get_copy_2_2::<ValueType, bool, SharedFlag>(t), os);
+    UniversalPrinter::print_3(*get_copy_2_2(t), os);
 }
 
 pub unsafe fn print_to_tuple(t: *const tuple_0, os: *mut ostream) {
@@ -1807,11 +1519,11 @@ pub unsafe fn print_to_tuple_shared_flag(t: *const tuple<ValueType, bool, Shared
 }
 
 /// Overload for std::pair.
-pub unsafe fn print_to_u32(value: *const pair<u32, u8>, os: *mut ostream) {
+pub unsafe fn print_to_u32_2(value: *const pair<u32, u8>, os: *mut ostream) {
     print_i8(os, b'(' as i8);
     // We cannot use universal_print(value.first, os) here, as T1 may be
     // a reference type.  The same for printing value.second.
-    UniversalPrinter::print::<u32>((*value).first, os);
+    UniversalPrinter::print((*value).first, os);
     print_str(os, c", ".as_ptr());
     UniversalPrinter::print_u8((*value).second, os);
     print_i8(os, b')' as i8);
@@ -2141,7 +1853,7 @@ impl UniversalPrinterOptional<OptionalStringBasicString> {
     #[inline]
     pub unsafe fn print(value: *const OptionalStringBasicString, os: *mut ostream) {
         if !OptionalStringBasicString::to_bool(value) {
-            universal_print_2::<nullopt_t, UniversalPrinterNulloptT>(NULLOPT, os);
+            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
             universal_print_string(OptionalStringBasicString::deref(value), os);
@@ -2201,7 +1913,7 @@ impl UniversalPrinterRef {
         // as static_cast doesn't compile when T is a function type.
         print_str(ostream::shl_void(print_str(os, c"@".as_ptr()), value as *const rt::c_void), c" ".as_ptr());
         // Then prints the value itself.
-        universal_print_2::<SourceLocation, UniversalPrinter>(*value, os);
+        universal_print_2::<_, UniversalPrinter>(*value, os);
     }
 }
 
@@ -2278,9 +1990,7 @@ pub unsafe fn universal_terse_print_f64(value: f64, os: *mut ostream) { Universa
 
 pub unsafe fn universal_terse_print_f32(value: f32, os: *mut ostream) { UniversalTersePrinter::print_f32(value, os); }
 
-pub unsafe fn universal_terse_print_i32(value: i32, os: *mut ostream) {
-    UniversalTersePrinter::print_2::<i32>(value, os);
-}
+pub unsafe fn universal_terse_print_i32(value: i32, os: *mut ostream) { UniversalTersePrinter::print_2(value, os); }
 
 // Google Test - The Google C++ Testing and Mocking Framework
 //
@@ -2520,13 +2230,13 @@ pub unsafe fn terse_print_prefix_to_strings(
 ) {
     rt::object!(ss = stringstream::construct());
     universal_terse_print_str(
-        *get_copy_tuple_4::<i8>(t),
+        *get_copy_tuple_4(t),
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );
     {
         rt::temp!(t_2, string);
         stringstream::str(t_2.p(), ss);
-        vector::<string, allocator<string>>::push_back(strings, t_2.live());
+        vector::<string, allocator<string>>::push_back_string_basic_string(strings, t_2.live());
     }
 }
 
@@ -2537,7 +2247,7 @@ pub unsafe fn universal_terse_print_tuple_fields_to_strings(
     ret: *mut vector<string, allocator<string>>,
     value: *const tuple_1<*const i8>,
 ) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     terse_print_prefix_to_strings(value, rt::zeroed!(integral_constant<usize>), ret);
     core::mem::forget(_result);
@@ -2662,16 +2372,13 @@ pub unsafe fn print_to_string_u8(ret: *mut string, value: *const u8) {
 
 pub unsafe fn print_to_string_stack_slot(ret: *mut string, value: *const StackSlot) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_4::<StackSlot, StackSlot>(
-        *value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
+    UniversalTersePrinter::print_4(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
     stringstream::str(ret, ss);
 }
 
 pub unsafe fn print_to_string_dwarf_encoding_specifiers(ret: *mut string, value: *const DwarfEncodingSpecifiers) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_3::<DwarfEncodingSpecifiers, CharTraitsI8>(
+    UniversalTersePrinter::print_3::<_, CharTraitsI8>(
         *value,
         (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
     );

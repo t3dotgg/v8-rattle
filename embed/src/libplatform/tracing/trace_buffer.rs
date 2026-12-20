@@ -8,17 +8,6 @@
 use super::*;
 use crate::include::libplatform::v8_tracing::TraceWriterVtable;
 
-impl TraceBufferRingBuffer {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(TRACE_BUFFER_RING_BUFFER_VTABLE);
-        VectorTraceBufferChunk::destroy_5(&raw mut (*this).chunks);
-        unique_ptr::<TraceWriter, default_delete<TraceWriter>>::destroy_trace_writer(&raw mut (*this).trace_writer);
-        Mutex::destroy(&raw mut (*this).mutex);
-        TraceBuffer::destroy(this as *mut TraceBuffer);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceBufferRingBufferVtable {
@@ -59,7 +48,7 @@ unsafe extern "C" fn trace_buffer_ring_buffer_vtable_flush(p0: *mut TraceBufferR
 pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRingBufferVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TraceBufferRingBufferVtable {
             destroy: trace_buffer_ring_buffer_vtable_destroy,
             delete: trace_buffer_ring_buffer_vtable_delete,
@@ -70,23 +59,6 @@ pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRin
     },));
 
 impl TraceBufferRingBuffer {
-    /// Takes ownership of |trace_writer|.
-    pub unsafe fn construct(this: *mut Self, max_chunks: usize, trace_writer: *mut TraceWriter) {
-        *(this as *mut TraceBuffer) = TraceBuffer::new();
-        (*this).base.vptr = rt::table!(TRACE_BUFFER_RING_BUFFER_VTABLE);
-        Mutex::construct(&raw mut (*this).mutex);
-        (*this).max_chunks = max_chunks;
-        (*this).trace_writer = unique_ptr::<TraceWriter, default_delete<TraceWriter>>::new();
-        (*this).chunks = VectorTraceBufferChunk::new();
-        (*this).is_empty = true;
-        (*this).current_chunk_seq = 1;
-        unique_ptr::<TraceWriter, default_delete<TraceWriter>>::reset_trace_writer(
-            &raw mut (*this).trace_writer,
-            trace_writer,
-        );
-        VectorTraceBufferChunk::resize_trace_buffer_chunk(&raw mut (*this).chunks, max_chunks);
-    }
-
     pub unsafe fn flush(this: *mut Self) -> bool {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // This flushes all the traces stored in the buffer.

@@ -1157,7 +1157,7 @@ impl rt::Destroy for SaveFlags {
 
 impl SaveFlags {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).saved_flags = vector::<Flag, allocator<Flag>>::new();
+        (*this).saved_flags = vector::new();
         (*this).saved_efficiency_mode = optional::<bool>::new_bool();
         (*this).saved_battery_saver_mode = optional::<bool>::new_bool();
         (*this).saved_memory_saver_mode = optional::<bool>::new_bool();
@@ -1169,11 +1169,7 @@ impl SaveFlags {
         (*this).saved_enable_armv8 = optional::<bool>::new_bool();
         (*this).saved_testing_maybe_bool_flag = optional::<bool>::new_bool();
         let all_flags = flags();
-        vector::<Flag, allocator<Flag>>::assign_first::<*mut Flag, *mut Flag, ()>(
-            &raw mut (*this).saved_flags,
-            all_flags.begin(),
-            all_flags.end(),
-        );
+        vector::assign_first(&raw mut (*this).saved_flags, all_flags.begin(), all_flags.end());
         for flag in rt::each(all_flags.begin(), all_flags.end()) {
             // Prevent {Flag} from freeing pre-existing owned strings during the scope;
             // ownership is restored in {~SaveFlags}.
@@ -2381,9 +2377,10 @@ impl SaveFlags {
 
     pub unsafe fn destroy(this: *mut Self) {
         let all_flags = flags();
+        // DCHECK_EQ(saved_flags.size(), all_flags.size());
         for i in 0..all_flags.size() {
             Flag::release_dynamic_allocations(all_flags.index(i));
-            *all_flags.index(i) = *vector::<Flag, allocator<Flag>>::index_mut(&raw mut (*this).saved_flags, i);
+            *all_flags.index(i) = *vector::index_mut(&raw mut (*this).saved_flags, i);
         }
         //
         // Flags in all modes.
@@ -7260,6 +7257,6 @@ impl SaveFlags {
                 (*this).saved_run_as_sandbox_security_poc,
             );
         }
-        vector::<Flag, allocator<Flag>>::destroy(&raw mut (*this).saved_flags);
+        vector::destroy(&raw mut (*this).saved_flags);
     }
 }

@@ -21,6 +21,7 @@ use crate::src::heap::cppgc_internal::marking_verifier::{MarkingVerifierBase, Ve
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, VisitorFactory};
 use crate::src::heap::cppgc_js::unified_heap_marking_state::BasicTracedReferenceExtractor;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -68,7 +69,7 @@ pub static UNIFIED_HEAP_MARKING_VERIFIER_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnifiedHeapMarkingVerifierVtable {
             destroy: UnifiedHeapMarkingVerifier::destroy,
             delete: |p0| unsafe {
@@ -92,7 +93,7 @@ pub static UNIFIED_HEAP_MARKING_VERIFIER_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(UnifiedHeapMarkingVerifier, base.base_stack_visitor) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
                 UnifiedHeapMarkingVerifier::destroy(
@@ -252,7 +253,7 @@ pub struct UnifiedHeapVerificationVisitorVtable {
 pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<UnifiedHeapVerificationVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnifiedHeapVerificationVisitorVtable {
             destroy: UnifiedHeapVerificationVisitor::destroy,
             delete: |p0| unsafe {
@@ -294,7 +295,7 @@ impl UnifiedHeapVerificationState {
         // Verification runs after unamrked nodes are freed. The node for this
         // TracedReference should still be marked as in use.
         if !TracedHandles::is_valid_in_use_node(traced_handle_location) {
-            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".as_ptr(), rt::va!(if !(*this).base.parent.is_null() { HeapObjectHeader::get_name_with_heap_object_name((*this).base.parent, HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".as_ptr() }, if !(*this).base.parent.is_null() { HeapObjectHeader::object_start((*this).base.parent) } else { std::ptr::null_mut::<u8>() }, ref_));
+            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".as_ptr(), rt::va!(if !(*this).base.parent.is_null() { HeapObjectHeader::get_name_with_heap_object_name((*this).base.parent, HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".as_ptr() }, if !(*this).base.parent.is_null() { HeapObjectHeader::object_start((*this).base.parent) } else { ptr::null_mut::<u8>() }, ref_));
         }
     }
 }
@@ -310,7 +311,7 @@ impl UnifiedHeapMarkingVerifier {
             &raw mut (*this).state.base,
             unique_ptr::<Visitor, default_delete<Visitor>>::from_unique_ptr_unified_heap_verification_visitor(
                 &mut rt::scoped(make_unique::<
-                    UnifiedHeapVerificationVisitor,
+                    _,
                     unique_ptr<UnifiedHeapVerificationVisitor, default_delete<UnifiedHeapVerificationVisitor>>,
                 >(UnifiedHeapVerificationVisitor::new(&raw mut (*this).state)))
                 .0,

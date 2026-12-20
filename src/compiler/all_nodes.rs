@@ -66,6 +66,7 @@ impl AllNodes {
     }
 
     pub unsafe fn mark(this: *mut Self, local_zone: *mut Zone, end: *mut Node, graph: *const TFGraph) {
+        rt::dcheck!((Node::id(end) as usize) < TFGraph::node_count(graph));
         BitVector::add(&raw mut (*this).is_reachable, Node::id(end) as i32);
         NodeVector::push_back_copy(&raw mut (*this).reachable, &raw const end);
         // Find all nodes reachable from {end}.

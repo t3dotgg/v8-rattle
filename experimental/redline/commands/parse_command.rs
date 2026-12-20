@@ -9,10 +9,10 @@ use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, redline_error, string_printf};
 use crate::experimental::redline::base::time_util::Stopwatch;
 use crate::experimental::redline::commands::command::{Command, EXIT_FAILURE, EXIT_OK, EXIT_USAGE};
-use crate::experimental::redline::fast::ast::{Identifier, Node, count_nodes};
+use crate::experimental::redline::fast::ast::{Node, count_nodes};
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser, compute_line_column};
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
-use crate::experimental::redline::fast::scope::{Binding, RenameScope, Scope, ScopeAnalysis, rename_all_bindings};
+use crate::experimental::redline::fast::scope::{RenameScope, ScopeAnalysis, rename_all_bindings};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::imports::{fputc, fputs, fwrite, stderr, stdout};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
@@ -83,7 +83,7 @@ pub unsafe fn process_one(
     let _outcome = rt::guard(ret);
     rt::scoped!(ParseError, error = ParseError::new());
     let mut stopwatch = Stopwatch::new();
-    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_string_view(source), parse_options, &raw mut error));
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_basic_string_view(source), parse_options, &raw mut error));
     (*ret).parse_ms = Stopwatch::elapsed_us(&raw const stopwatch) as f64 / 1000.0;
     if !tree.to_bool() {
         {
@@ -102,15 +102,13 @@ pub unsafe fn process_one(
         let scope_ms = Stopwatch::elapsed_us(&raw const stopwatch) as f64 / 1000.0;
         if (*scope_flags).dump {
             rt::object!(string, dump = ScopeAnalysis::dump(analysis.arrow()));
-            fwrite(string::data_mut(dump) as *const rt::c_void, 1, string::size(dump), *stdout.p());
+            fwrite(string::data_mut_i8(dump) as *const rt::c_void, 1, string::size(dump), *stdout.p());
             rt::printf(
                 c"%zu scopes, %zu bindings, %zu unresolved, %.2f ms\n".as_ptr(),
                 rt::va!(
-                    vector::<*mut Scope, allocator<*mut Scope>>::size(ScopeAnalysis::scopes(analysis.arrow())),
-                    vector::<*mut Binding, allocator<*mut Binding>>::size(ScopeAnalysis::bindings(analysis.arrow())),
-                    vector::<*mut Identifier, allocator<*mut Identifier>>::size(ScopeAnalysis::unresolved(
-                        analysis.arrow()
-                    )),
+                    vector::size(ScopeAnalysis::scopes(analysis.arrow())),
+                    vector::size(ScopeAnalysis::bindings(analysis.arrow())),
+                    vector::size(ScopeAnalysis::unresolved(analysis.arrow())),
                     scope_ms
                 ),
             );
@@ -122,7 +120,7 @@ pub unsafe fn process_one(
                 LogLevel::Verbose,
                 *LOG.p(),
                 c"%s: renamed %zu bindings".as_ptr(),
-                rt::va!(string::c_str(name), renamed),
+                rt::va!(string::c_str_i8(name), renamed),
             );
         }
     }
@@ -134,7 +132,7 @@ pub unsafe fn process_one(
     rt::object!(string, printed = print(Tree::root(tree.arrow()) as *const Node, print_options));
     (*ret).print_ms = Stopwatch::elapsed_us(&raw const stopwatch) as f64 / 1000.0;
     if do_print {
-        fwrite(string::data_mut(printed) as *const rt::c_void, 1, string::size(printed), *stdout.p());
+        fwrite(string::data_mut_i8(printed) as *const rt::c_void, 1, string::size(printed), *stdout.p());
         if string::empty(printed) || *string::back_mut(printed) as u8 != b'\n' {
             fputc(b'\n' as i32, *stdout.p());
         }
@@ -151,7 +149,7 @@ pub unsafe fn process_one(
         }
         let _first = rt::guard(&raw mut first);
         rt::scoped!(ParseError, reparse_error = ParseError::new());
-        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, second = Parser::parse_script(string::to_string_view(&raw const first), parse_options, &raw mut reparse_error));
+        rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, second = Parser::parse_script(string::to_basic_string_view(&raw const first), parse_options, &raw mut reparse_error));
         if !second.to_bool() {
             (*ret).fixpoint = false;
             {
@@ -177,9 +175,14 @@ pub unsafe fn process_one(
             }
             let mut line: i32 = 0;
             let mut column: i32 = 0;
-            compute_line_column(string::to_string_view(&raw const first), pos as i32, &raw mut line, &raw mut column);
+            compute_line_column(
+                string::to_basic_string_view(&raw const first),
+                pos as i32,
+                &raw mut line,
+                &raw mut column,
+            );
             let mut line_start = string::rfind_2(&raw const first, b'\n' as i8, if pos == 0 { 0 } else { pos - 1 });
-            line_start = if line_start == usize::MAX { 0 } else { line_start + 1 };
+            line_start = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
             let line_end = string::find_2(&raw const first, b'\n' as i8, pos);
             let line_end2 = string::find_2(again, b'\n' as i8, pos);
             {
@@ -192,11 +195,11 @@ pub unsafe fn process_one(
                     rt::va!(
                         line,
                         column,
-                        string::c_str({
+                        string::c_str_i8({
                             string::substr(t.p(), &raw const first, line_start, line_end.wrapping_sub(line_start));
                             t.live()
                         }),
-                        string::c_str({
+                        string::c_str_i8({
                             string::substr(t_2.p(), again, line_start, line_end2.wrapping_sub(line_start));
                             t_2.live()
                         })
@@ -212,7 +215,7 @@ pub unsafe fn process_one(
                 LogLevel::Verbose,
                 *LOG.p(),
                 c"%s: node count changed on reparse: %zu -> %zu".as_ptr(),
-                rt::va!(string::c_str(name), (*ret).nodes, count_nodes(Tree::root(second.arrow()) as *const Node)),
+                rt::va!(string::c_str_i8(name), (*ret).nodes, count_nodes(Tree::root(second.arrow()) as *const Node)),
             );
         }
     }
@@ -239,7 +242,7 @@ pub unsafe fn run_parse(flags: *const Flags) -> i32 {
             which = Flags::get_string(
                 flags,
                 string_view::of(c"rename"),
-                &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+                &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
             )
         );
         scope_flags.rename_scope =
@@ -251,29 +254,26 @@ pub unsafe fn run_parse(flags: *const Flags) -> i32 {
         inline_source = Flags::get_string(
             flags,
             string_view::of(c"source"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     rt::scoped!(VectorStringPairString, inputs = VectorStringPairString::new());
     if Flags::has(flags, string_view::of(c"source")) {
-        VectorStringPairString::emplace_back::<*const [i8; 9], *mut string, *const [i8; 9], *mut string>(
+        VectorStringPairString::emplace_back_with_2_args::<*const [i8; 9], *mut string, *const [i8; 9], *mut string>(
             &raw mut inputs,
             rt::literal(b"<source>\0"),
             inline_source,
         );
     }
     let range = Flags::positional(flags);
-    for path in rt::each(
-        vector::<string, allocator<string>>::begin(range).__i,
-        vector::<string, allocator<string>>::end(range).__i,
-    ) {
+    for path in rt::each(vector::begin(range).__i, vector::end(range).__i) {
         rt::scoped!(string, contents = string::new());
         rt::scoped!(string, error = string::new());
         if !read_file_to_string(path, &raw mut contents, &raw mut error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_FAILURE;
         }
-        VectorStringPairString::emplace_back::<*const string, *mut string, *const string, string>(
+        VectorStringPairString::emplace_back_with_2_args::<*const string, string, *const string, *mut string>(
             &raw mut inputs,
             path,
             &raw mut contents,
@@ -288,7 +288,7 @@ pub unsafe fn run_parse(flags: *const Flags) -> i32 {
     let mut total_parse_ms: f64 = 0.0;
     let mut begin = VectorStringPairString::begin_mut(&raw mut inputs);
     let end = VectorStringPairString::end_mut(&raw mut inputs);
-    while !eq_wrap_iter::<pair<string, string>>(begin, end) {
+    while !eq_wrap_iter(begin, end) {
         'next: {
             let parts = begin.deref() as *const pair<string, string>;
             let name = &raw const (*parts).first;
@@ -311,7 +311,7 @@ pub unsafe fn run_parse(flags: *const Flags) -> i32 {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
+                    rt::va!(string::c_str_i8(name), string::c_str_i8(&raw const (*outcome).message)),
                 );
                 break 'next;
             }
@@ -319,18 +319,18 @@ pub unsafe fn run_parse(flags: *const Flags) -> i32 {
                 failures = failures.wrapping_add(1);
                 rt::printf(
                     c"FAIL %s: %s\n".as_ptr(),
-                    rt::va!(string::c_str(name), string::c_str(&raw const (*outcome).message)),
+                    rt::va!(string::c_str_i8(name), string::c_str_i8(&raw const (*outcome).message)),
                 );
                 break 'next;
             }
             if !quiet && !do_print {
-                rt::printf(c"OK   %s: %zu nodes\n".as_ptr(), rt::va!(string::c_str(name), (*outcome).nodes));
+                rt::printf(c"OK   %s: %zu nodes\n".as_ptr(), rt::va!(string::c_str_i8(name), (*outcome).nodes));
             }
             if stats {
                 rt::printf(
                     c"     %s: parse %.2f ms, print %.2f ms, %.1f MB/s\n".as_ptr(),
                     rt::va!(
-                        string::c_str(name),
+                        string::c_str_i8(name),
                         (*outcome).parse_ms,
                         (*outcome).print_ms,
                         if (*outcome).parse_ms > 0.0 {

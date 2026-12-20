@@ -53,7 +53,7 @@ impl<Value: Copy> SparseOpIndexSnapshotTable<Value> {
         ZoneAbslFlatHashMap::<OpIndex, SnapshotTableKey<Value, NoKeyData>, Hash<OpIndex>, equal_to<OpIndex>>::destroy(
             &raw mut (*this).indices_to_keys,
         );
-        <SnapshotTable<Value>>::destroy::<N, M>(this as *mut SnapshotTable<Value>);
+        SnapshotTable::destroy::<N, M>(this as *mut SnapshotTable<Value>);
     }
 
     #[inline]
@@ -72,7 +72,7 @@ impl<Value: Copy> SparseOpIndexSnapshotTable<Value> {
         FlatHashMapPolicy<OpIndex, SnapshotTableKey<Value, NoKeyData>>:
             Value_2<Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, SnapshotTableKey<Value, NoKeyData>>>>,
     {
-        <SnapshotTable<Value>>::construct(this as *mut SnapshotTable<Value>, zone);
+        SnapshotTable::construct(this as *mut SnapshotTable<Value>, zone);
         ZoneAbslFlatHashMap::<OpIndex, SnapshotTableKey<Value, NoKeyData>, Hash<OpIndex>, equal_to<OpIndex>>::construct(
             &raw mut (*this).indices_to_keys,
             zone,
@@ -95,17 +95,12 @@ impl SparseOpIndexSnapshotTable<bool> {
     #[inline]
     pub unsafe fn get(this: *const Self, idx: OpIndex) -> bool {
         let it = RawHashSetBool::find::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw const (*this).indices_to_keys.base.base.base, &raw const idx);
-        if eq_const_iterator::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-        >(
+        if eq_const_iterator(
             &raw const it,
             &RawHashSetBool::end::<map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>>(
                 &raw const (*this).indices_to_keys.base.base.base,
@@ -115,21 +110,18 @@ impl SparseOpIndexSnapshotTable<bool> {
         }
         *<SnapshotTable<bool>>::get(
             this as *const SnapshotTable<bool>,
-            (*raw_hash_set_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyBool>::arrow::<
-                OpIndex,
-                SnapshotTableKey<bool, NoKeyData>,
-            >(&raw const it))
-            .second,
+            (*raw_hash_set_const_iterator::arrow::<OpIndex, SnapshotTableKey<bool, NoKeyData>>(&raw const it)).second,
         )
     }
 
     #[inline]
     pub unsafe fn has_key_for(this: *const Self, idx: OpIndex) -> bool {
-        ne_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyBool>(
+        ne_const_iterator(
             &RawHashSetBool::find::<
-                OpIndex,
+                _,
                 map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
                 FlatHashMapPolicyBase,
+                (),
             >(&raw const (*this).indices_to_keys.base.base.base, &raw const idx),
             &RawHashSetBool::end::<map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>>(
                 &raw const (*this).indices_to_keys.base.base.base,
@@ -140,22 +132,20 @@ impl SparseOpIndexSnapshotTable<bool> {
     #[inline]
     pub unsafe fn try_get_key_for(this: *const Self, idx: OpIndex) -> optional<SnapshotTableKey<bool, NoKeyData>> {
         let it = RawHashSetBool::find::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw const (*this).indices_to_keys.base.base.base, &raw const idx);
-        if ne_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyBool>(
+        if ne_const_iterator(
             &raw const it,
             &RawHashSetBool::end::<map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>>(
                 &raw const (*this).indices_to_keys.base.base.base,
             ),
         ) {
-            return optional::from_v_2(
-                (*raw_hash_set_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyBool>::arrow::<
-                    OpIndex,
-                    SnapshotTableKey<bool, NoKeyData>,
-                >(&raw const it))
-                .second,
+            return optional::from_value_2(
+                (*raw_hash_set_const_iterator::arrow::<OpIndex, SnapshotTableKey<bool, NoKeyData>>(&raw const it))
+                    .second,
             );
         }
         optional::from_nullopt_t(NULLOPT)
@@ -164,17 +154,12 @@ impl SparseOpIndexSnapshotTable<bool> {
     #[inline]
     pub unsafe fn get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<bool, NoKeyData> {
         let it = RawHashSetBool::find_mut::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).indices_to_keys.base.base.base, &raw const idx);
-        if ne_2::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>,
-        >(
+        if ne_2(
             &raw const it,
             &RawHashSetBool::end_mut::<map_slot_type<OpIndex, SnapshotTableKey<bool, NoKeyData>>>(
                 &raw mut (*this).indices_to_keys.base.base.base,
@@ -182,10 +167,10 @@ impl SparseOpIndexSnapshotTable<bool> {
         ) {
             return (*RawHashSetIteratorOpIndexFlatHashMapPolicyBool::arrow(&raw const it)).second;
         }
-        let key = <SnapshotTable<bool>>::new_key::<42>(this as *mut SnapshotTable<bool>, false);
-        RawHashSetBool::insert_move::<(), ()>(
+        let key = SnapshotTable::new_key::<42>(this as *mut SnapshotTable<bool>, false);
+        RawHashSetBool::insert_move::<()>(
             &raw mut (*this).indices_to_keys.base.base.base,
-            &mut pair::<OpIndex, SnapshotTableKey<bool, NoKeyData>>::with_u1(idx, key),
+            &mut pair::with_u1(idx, key),
         );
         key
     }
@@ -195,17 +180,12 @@ impl SparseOpIndexSnapshotTable<MapMaskAndOr> {
     #[inline]
     pub unsafe fn get(this: *const Self, idx: OpIndex) -> MapMaskAndOr {
         let it = RawHashSetMapMaskAndOr::find::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw const (*this).indices_to_keys.base.base.base, &raw const idx);
-        if eq_const_iterator::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-        >(
+        if eq_const_iterator(
             &raw const it,
             &RawHashSetMapMaskAndOr::end::<map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>>(
                 &raw const (*this).indices_to_keys.base.base.base,
@@ -215,11 +195,8 @@ impl SparseOpIndexSnapshotTable<MapMaskAndOr> {
         }
         *<SnapshotTable<MapMaskAndOr>>::get(
             this as *const SnapshotTable<MapMaskAndOr>,
-            (*raw_hash_set_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyMapMaskAndOr>::arrow::<
-                OpIndex,
-                SnapshotTableKey<MapMaskAndOr, NoKeyData>,
-            >(&raw const it))
-            .second,
+            (*raw_hash_set_const_iterator::arrow::<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>(&raw const it))
+                .second,
         )
     }
 
@@ -240,17 +217,12 @@ impl SparseOpIndexSnapshotTable<MapMaskAndOr> {
     #[inline]
     pub unsafe fn get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<MapMaskAndOr, NoKeyData> {
         let it = RawHashSetMapMaskAndOr::find_mut::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).indices_to_keys.base.base.base, &raw const idx);
-        if ne_2::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>,
-        >(
+        if ne_2(
             &raw const it,
             &RawHashSetMapMaskAndOr::end_mut::<map_slot_type<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>>(
                 &raw mut (*this).indices_to_keys.base.base.base,
@@ -258,13 +230,13 @@ impl SparseOpIndexSnapshotTable<MapMaskAndOr> {
         ) {
             return (*RawHashSetIteratorOpIndexFlatHashMapPolicyMapMaskAndOr::arrow(&raw const it)).second;
         }
-        let key = <SnapshotTable<MapMaskAndOr>>::new_key_2::<21>(
+        let key = SnapshotTable::new_key_2::<21>(
             this as *mut SnapshotTable<MapMaskAndOr>,
             MapMaskAndOr { or: 0, and: u64::MAX as usize },
         );
-        RawHashSetMapMaskAndOr::insert_move::<(), ()>(
+        RawHashSetMapMaskAndOr::insert_move::<()>(
             &raw mut (*this).indices_to_keys.base.base.base,
-            &mut pair::<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>::with_u1(idx, key),
+            &mut pair::with_u1(idx, key),
         );
         key
     }
@@ -274,17 +246,12 @@ impl SparseOpIndexSnapshotTable<ValueType> {
     #[inline]
     pub unsafe fn get(this: *const Self, idx: OpIndex) -> ValueType {
         let it = RawHashSetValueType::find::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw const (*this).indices_to_keys.base.base.base, &raw const idx);
-        if eq_const_iterator::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-        >(
+        if eq_const_iterator(
             &raw const it,
             &RawHashSetValueType::end::<map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>>(
                 &raw const (*this).indices_to_keys.base.base.base,
@@ -294,28 +261,20 @@ impl SparseOpIndexSnapshotTable<ValueType> {
         }
         *<SnapshotTable<ValueType>>::get(
             this as *const SnapshotTable<ValueType>,
-            (*raw_hash_set_const_iterator::<RawHashSetIteratorOpIndexFlatHashMapPolicyValueType>::arrow::<
-                OpIndex,
-                SnapshotTableKey<ValueType, NoKeyData>,
-            >(&raw const it))
-            .second,
+            (*raw_hash_set_const_iterator::arrow::<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>(&raw const it))
+                .second,
         )
     }
 
     #[inline]
     pub unsafe fn get_predecessor_value(this: *mut Self, idx: OpIndex, predecessor_index: i32) -> ValueType {
         let it = RawHashSetValueType::find_mut::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).indices_to_keys.base.base.base, &raw const idx);
-        if eq::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-        >(
+        if eq(
             &raw const it,
             &RawHashSetValueType::end_mut::<map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>>(
                 &raw mut (*this).indices_to_keys.base.base.base,
@@ -333,17 +292,12 @@ impl SparseOpIndexSnapshotTable<ValueType> {
     #[inline]
     pub unsafe fn get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<ValueType, NoKeyData> {
         let it = RawHashSetValueType::find_mut::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
             FlatHashMapPolicyBase,
+            (),
         >(&raw mut (*this).indices_to_keys.base.base.base, &raw const idx);
-        if ne_2::<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            pair<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-            map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>,
-        >(
+        if ne_2(
             &raw const it,
             &RawHashSetValueType::end_mut::<map_slot_type<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>>(
                 &raw mut (*this).indices_to_keys.base.base.base,
@@ -351,13 +305,13 @@ impl SparseOpIndexSnapshotTable<ValueType> {
         ) {
             return (*RawHashSetIteratorOpIndexFlatHashMapPolicyValueType::arrow(&raw const it)).second;
         }
-        let key = <SnapshotTable<ValueType>>::new_key::<42>(
+        let key = SnapshotTable::new_key::<42>(
             this as *mut SnapshotTable<ValueType>,
             ValueType { base: ValueTypeBase::new() },
         );
-        RawHashSetValueType::insert_move::<(), ()>(
+        RawHashSetValueType::insert_move::<()>(
             &raw mut (*this).indices_to_keys.base.base.base,
-            &mut pair::<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>::with_u1(idx, key),
+            &mut pair::with_u1(idx, key),
         );
         key
     }
@@ -371,6 +325,6 @@ pub trait Set<Value>: Sized {
     unsafe fn set(this: *mut Self, key: SnapshotTableKey<Value, NoKeyData>, new_value: Value) -> bool;
 }
 
-rt::forward!(SparseOpIndexSnapshotTable<bool> as GetOrCreateKey<bool>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<bool, NoKeyData> = SparseOpIndexSnapshotTable::<bool>::get_or_create_key);
-rt::forward!(SparseOpIndexSnapshotTable<MapMaskAndOr> as GetOrCreateKey<MapMaskAndOr>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<MapMaskAndOr, NoKeyData> = SparseOpIndexSnapshotTable::<MapMaskAndOr>::get_or_create_key);
-rt::forward!(SparseOpIndexSnapshotTable<ValueType> as GetOrCreateKey<ValueType>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<ValueType, NoKeyData> = SparseOpIndexSnapshotTable::<ValueType>::get_or_create_key);
+rt::forward!(SparseOpIndexSnapshotTable<bool> as GetOrCreateKey<bool>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<bool, NoKeyData> = Self::get_or_create_key);
+rt::forward!(SparseOpIndexSnapshotTable<MapMaskAndOr> as GetOrCreateKey<MapMaskAndOr>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<MapMaskAndOr, NoKeyData> = Self::get_or_create_key);
+rt::forward!(SparseOpIndexSnapshotTable<ValueType> as GetOrCreateKey<ValueType>: get_or_create_key(this: *mut Self, idx: OpIndex) -> SnapshotTableKey<ValueType, NoKeyData> = Self::get_or_create_key);

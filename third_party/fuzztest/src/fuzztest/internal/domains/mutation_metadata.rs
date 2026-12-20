@@ -14,6 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/mutation_metadata.h
 
+use std::ptr;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
 
 /// A struct holding metadata for domain mutation.
@@ -25,5 +26,5 @@ pub struct MutationMetadata {
 
 impl MutationMetadata {
     #[inline]
-    pub unsafe fn new() -> Self { Self { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() } }
+    pub unsafe fn new() -> Self { Self { cmp_tables: ptr::null() } }
 }

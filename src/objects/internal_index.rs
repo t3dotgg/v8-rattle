@@ -4,6 +4,8 @@
 //
 // From src/objects/internal-index.h
 
+use crate::src::base::flags::Eq;
+
 /// Simple wrapper around an entry (which is notably different from "index" for
 /// dictionary backing stores). Most code should treat this as an opaque
 /// wrapper: get it via get_entry_for_index, pass it on to consumers.
@@ -42,9 +44,11 @@ impl InternalIndex {
     pub unsafe fn not_found() -> Self { Self::new(Self::NOT_FOUND) }
 
     #[inline]
+    // DCHECK_GE(entry, subtract);
     pub unsafe fn adjust_down(self, subtract: usize) -> Self { Self::new(self.entry.wrapping_sub(subtract)) }
 
     #[inline]
+    // DCHECK_LT(entry, std::numeric_limits<size_t>::max() - add);
     pub unsafe fn adjust_up(self, add: usize) -> Self { Self::new(self.entry.wrapping_add(add)) }
 
     #[inline]
@@ -57,9 +61,11 @@ impl InternalIndex {
     pub unsafe fn raw_value(self) -> usize { self.entry }
 
     #[inline]
+    // DCHECK_LE(entry, std::numeric_limits<uint32_t>::max());
     pub unsafe fn as_uint32(self) -> u32 { self.entry as u32 }
 
     #[inline]
+    // DCHECK_GE(std::numeric_limits<int>::max(), entry);
     pub unsafe fn as_int(self) -> i32 { self.entry as i32 }
 
     #[inline]
@@ -83,3 +89,5 @@ impl InternalIndex {
 
     pub const NOT_FOUND: usize = usize::MAX;
 }
+
+rt::forward!(InternalIndex as Eq<InternalIndex>: eq(this: Self, other: Self) -> bool = Self::eq);

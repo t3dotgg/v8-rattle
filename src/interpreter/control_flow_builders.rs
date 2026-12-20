@@ -4,6 +4,7 @@
 //
 // From src/interpreter/control-flow-builders.cc, src/interpreter/control-flow-builders.h
 
+use std::ptr;
 use crate::lib::map::MapCaseClause;
 use crate::src::ast::ast::{
     AstNode, BreakableStatement, CaseClause, SwitchStatement, TryCatchStatement, TryFinallyStatement,
@@ -51,7 +52,7 @@ pub struct ControlFlowBuilderVtable {
 pub static CONTROL_FLOW_BUILDER_VTABLE: rt::Const<(rt::VTable<ControlFlowBuilderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlFlowBuilderVtable {
             destroy: ControlFlowBuilder::destroy,
             delete: |p0| unsafe {
@@ -118,7 +119,7 @@ pub struct BreakableControlFlowBuilderVtable {
 pub static BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE: rt::Const<(rt::VTable<BreakableControlFlowBuilderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BreakableControlFlowBuilderVtable {
             destroy: BreakableControlFlowBuilder::destroy,
             delete: |p0| unsafe {
@@ -172,7 +173,7 @@ impl rt::Destroy for BlockBuilder {
 
 pub static BLOCK_BUILDER_VTABLE: rt::Const<(rt::VTable<BlockBuilderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BlockBuilderVtable {
         destroy: BlockBuilder::destroy,
         delete: |p0| unsafe {
@@ -274,7 +275,7 @@ impl rt::Destroy for LoopBuilder {
 
 pub static LOOP_BUILDER_VTABLE: rt::Const<(rt::VTable<LoopBuilderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopBuilderVtable {
         destroy: LoopBuilder::destroy,
         delete: |p0| unsafe {
@@ -313,11 +314,11 @@ impl SwitchBuilder {
             &raw mut (*statement).base.base.base,
         );
         (*this).base.base.vptr = rt::table!(SWITCH_BUILDER_VTABLE);
-        (*this).case_sites = ZoneVector::<BytecodeLabel>::new(BytecodeArrayBuilder::zone(builder));
+        (*this).case_sites = ZoneVector::new(BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).default, BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).fall_through, BytecodeArrayBuilder::zone(builder));
         (*this).jump_table = jump_table;
-        ZoneVector::<BytecodeLabel>::resize_2(&raw mut (*this).case_sites, number_of_cases as usize);
+        ZoneVector::resize(&raw mut (*this).case_sites, number_of_cases as usize);
     }
 
     #[inline]
@@ -346,7 +347,7 @@ impl rt::Destroy for SwitchBuilder {
 
 pub static SWITCH_BUILDER_VTABLE: rt::Const<(rt::VTable<SwitchBuilderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SwitchBuilderVtable {
         destroy: SwitchBuilder::destroy,
         delete: |p0| unsafe {
@@ -403,7 +404,7 @@ impl rt::Destroy for TryCatchBuilder {
 
 pub static TRY_CATCH_BUILDER_VTABLE: rt::Const<(rt::VTable<TryCatchBuilderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TryCatchBuilderVtable {
         destroy: TryCatchBuilder::destroy,
         delete: |p0| unsafe {
@@ -462,7 +463,7 @@ impl rt::Destroy for TryFinallyBuilder {
 pub static TRY_FINALLY_BUILDER_VTABLE: rt::Const<(rt::VTable<TryFinallyBuilderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TryFinallyBuilderVtable {
             destroy: TryFinallyBuilder::destroy,
             delete: |p0| unsafe {
@@ -498,34 +499,25 @@ impl ConditionalChainControlFlowBuilder {
         (*this).base.vptr = rt::table!(CONDITIONAL_CHAIN_CONTROL_FLOW_BUILDER_VTABLE);
         BytecodeLabels::construct(&raw mut (*this).end_labels, BytecodeArrayBuilder::zone(builder));
         (*this).then_count = then_count;
-        (*this).then_labels_list =
-            ZoneList::<*mut BytecodeLabels>::new((*this).then_count as i32, BytecodeArrayBuilder::zone(builder));
-        (*this).else_labels_list =
-            ZoneList::<*mut BytecodeLabels>::new((*this).then_count as i32, BytecodeArrayBuilder::zone(builder));
+        (*this).then_labels_list = ZoneList::new((*this).then_count as i32, BytecodeArrayBuilder::zone(builder));
+        (*this).else_labels_list = ZoneList::new((*this).then_count as i32, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_then_slots =
             IntVector::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_else_slots =
             IntVector::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_builder = block_coverage_builder;
+        rt::dcheck!((*node).is_conditional_chain());
         let zone = BytecodeArrayBuilder::zone(builder);
         let mut i: usize = 0;
         while i < (*this).then_count {
-            ZoneList::<*mut BytecodeLabels>::add_2(
-                &raw mut (*this).then_labels_list,
-                Zone::make_zone::<BytecodeLabels>(zone, zone),
-                zone,
-            );
-            ZoneList::<*mut BytecodeLabels>::add_2(
-                &raw mut (*this).else_labels_list,
-                Zone::make_zone::<BytecodeLabels>(zone, zone),
-                zone,
-            );
+            ZoneList::add_2(&raw mut (*this).then_labels_list, Zone::make_zone::<BytecodeLabels>(zone, zone), zone);
+            ZoneList::add_2(&raw mut (*this).else_labels_list, Zone::make_zone::<BytecodeLabels>(zone, zone), zone);
             i += 1;
         }
         if !block_coverage_builder.is_null() {
             let conditional_chain = AstNode::as_conditional_chain(node);
-            IntVector::resize(&raw mut (*this).block_coverage_then_slots, (*this).then_count);
-            IntVector::resize(&raw mut (*this).block_coverage_else_slots, (*this).then_count);
+            IntVector::resize_i32(&raw mut (*this).block_coverage_then_slots, (*this).then_count);
+            IntVector::resize_i32(&raw mut (*this).block_coverage_else_slots, (*this).then_count);
             let mut i: usize = 0;
             while i < (*this).then_count {
                 *IntVector::index_mut(&raw mut (*this).block_coverage_then_slots, i) =
@@ -548,16 +540,18 @@ impl ConditionalChainControlFlowBuilder {
     }
 
     #[inline]
+    // DCHECK_LT(index, then_count);
     pub unsafe fn then_labels_at(this: *mut Self, index: usize) -> *mut BytecodeLabels {
-        *ZoneList::<*mut BytecodeLabels>::index(&raw const (*this).then_labels_list, index as i32)
+        *ZoneList::index(&raw const (*this).then_labels_list, index as i32)
     }
 
     #[inline]
     pub unsafe fn else_labels_at(this: *mut Self, index: usize) -> *mut BytecodeLabels {
-        *ZoneList::<*mut BytecodeLabels>::index(&raw const (*this).else_labels_list, index as i32)
+        *ZoneList::index(&raw const (*this).else_labels_list, index as i32)
     }
 
     #[inline]
+    // DCHECK_LT(index, then_count);
     pub unsafe fn block_coverage_then_slot_at(this: *const Self, index: usize) -> i32 {
         *IntVector::index(&raw const (*this).block_coverage_then_slots, index)
     }
@@ -586,7 +580,7 @@ pub static CONDITIONAL_CHAIN_CONTROL_FLOW_BUILDER_VTABLE: rt::Const<(
     rt::VTable<ConditionalChainControlFlowBuilderVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConditionalChainControlFlowBuilderVtable {
         destroy: ConditionalChainControlFlowBuilder::destroy,
         delete: |p0| unsafe {
@@ -624,6 +618,7 @@ impl ConditionalControlFlowBuilder {
         BytecodeLabels::construct(&raw mut (*this).else_labels, BytecodeArrayBuilder::zone(builder));
         (*this).node = node;
         (*this).block_coverage_builder = block_coverage_builder;
+        // DCHECK(node->is_if_statement() || node->IsConditional());
         if !block_coverage_builder.is_null() {
             (*this).block_coverage_then_slot = BlockCoverageBuilder::allocate_block_coverage_slot(
                 block_coverage_builder,
@@ -660,7 +655,7 @@ impl rt::Destroy for ConditionalControlFlowBuilder {
 pub static CONDITIONAL_CONTROL_FLOW_BUILDER_VTABLE: rt::Const<(rt::VTable<ConditionalControlFlowBuilderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalControlFlowBuilderVtable {
             destroy: ConditionalControlFlowBuilder::destroy,
             delete: |p0| unsafe {
@@ -674,6 +669,10 @@ impl BreakableControlFlowBuilder {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE);
         Self::bind_break_target(this);
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).break_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).break_labels)
+        );
         if !(*this).block_coverage_builder.is_null() {
             BlockCoverageBuilder::increment_block_counter_zone_object(
                 (*this).block_coverage_builder,
@@ -740,6 +739,14 @@ impl BreakableControlFlowBuilder {
 
 impl LoopBuilder {
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).continue_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).continue_labels)
+        );
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).end_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).end_labels)
+        );
         BytecodeLabels::destroy(&raw mut (*this).end_labels);
         BytecodeLabels::destroy(&raw mut (*this).continue_labels);
         BreakableControlFlowBuilder::destroy(this as *mut BreakableControlFlowBuilder);
@@ -750,6 +757,11 @@ impl LoopBuilder {
         // requirements of bytecode basic blocks. The only entry into a loop
         // must be the loop header. Surely breaks is okay? Not if nested
         // and misplaced between the headers.
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).base.break_labels)
+                && BytecodeLabels::empty(&raw const (*this).continue_labels)
+                && BytecodeLabels::empty(&raw const (*this).end_labels)
+        );
         BytecodeArrayBuilder::bind_bytecode_loop_header(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
             &raw mut (*this).loop_header,
@@ -826,7 +838,7 @@ impl SwitchBuilder {
     pub unsafe fn bind_case_target_for_compare_jump(this: *mut Self, index: i32, clause: *mut CaseClause) {
         BytecodeArrayBuilder::bind(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
-            ZoneVector::<BytecodeLabel>::at_mut(&raw mut (*this).case_sites, index as usize),
+            ZoneVector::at_mut(&raw mut (*this).case_sites, index as usize),
         );
         Self::build_block_coverage(this, clause);
     }
@@ -838,7 +850,7 @@ impl SwitchBuilder {
         BytecodeArrayBuilder::jump_if_true(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
             mode,
-            ZoneVector::<BytecodeLabel>::at_mut(&raw mut (*this).case_sites, index as usize),
+            ZoneVector::at_mut(&raw mut (*this).case_sites, index as usize),
         );
     }
 
@@ -861,7 +873,7 @@ impl SwitchBuilder {
         let mut j = min_case;
         loop {
             if !MapCaseClause::contains(covered_cases, &raw const j) {
-                Self::bind_case_target_for_jump_table(this, j, std::ptr::null_mut::<CaseClause>());
+                Self::bind_case_target_for_jump_table(this, j, ptr::null_mut());
             }
             // Check for the exit condition here rather than the for in case
             // `max_case == INT_MAX` and we can't go above it.
@@ -1039,6 +1051,7 @@ impl ConditionalChainControlFlowBuilder {
     }
 
     pub unsafe fn then_at(this: *mut Self, index: usize) {
+        // DCHECK_LT(index, then_labels_list.length());
         BytecodeLabels::bind(
             Self::then_labels_at(this, index),
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
@@ -1052,6 +1065,7 @@ impl ConditionalChainControlFlowBuilder {
     }
 
     pub unsafe fn else_at(this: *mut Self, index: usize) {
+        // DCHECK_LT(index, else_labels_list.length());
         BytecodeLabels::bind(
             Self::else_labels_at(this, index),
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
@@ -1077,6 +1091,18 @@ impl ConditionalControlFlowBuilder {
             &raw mut (*this).end_labels,
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
         );
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).end_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).end_labels)
+        );
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).then_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).then_labels)
+        );
+        rt::dcheck!(
+            BytecodeLabels::empty(&raw const (*this).else_labels)
+                || BytecodeLabels::is_bound(&raw const (*this).else_labels)
+        );
         // IfStatement requires a continuation counter, Conditional does not (as it
         // can only contain expressions).
         if !(*this).block_coverage_builder.is_null() && (*(*this).node).is_if_statement() {
@@ -1093,6 +1119,7 @@ impl ConditionalControlFlowBuilder {
     }
 
     pub unsafe fn jump_to_end(this: *mut Self) {
+        rt::dcheck!(BytecodeLabels::empty(&raw const (*this).end_labels)); // May only be called once.
         BytecodeArrayBuilder::jump(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
             BytecodeLabels::make(&raw mut (*this).end_labels),

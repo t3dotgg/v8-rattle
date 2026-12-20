@@ -29,7 +29,7 @@ unsafe extern "C" fn json_trace_value_vtable_append_as_trace_format(p0: *const J
 
 pub static JSON_TRACE_VALUE_VTABLE: rt::Const<(rt::VTable<JsonTraceValueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JsonTraceValueVtable {
         destroy: json_trace_value_vtable_destroy,
         delete: json_trace_value_vtable_delete,

@@ -23,6 +23,8 @@ use crate::src::heap::cppgc_internal::marker::{MarkerBase, MarkerBaseWriteBarrie
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 #[cfg(feature = "libv8.so")]
 use crate::imports::WRITE_BARRIER_ENABLED;
+#[cfg(feature = "dchecks")]
+use crate::{include::cppgc::internal::api_constants::CAGED_HEAP_MAX_RESERVATION_SIZE};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,7 +60,7 @@ pub static WRITE_BARRIER_ENABLED: rt::Global<AtomicEntryFlag> = rt::Global::zero
 impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn dijkstra_marking_barrier_slow_with_sentinel_check(value: *const rt::c_void) {
-        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_const() {
+        if value.is_null() || value == SENTINEL_POINTER.to_ptr_const::<rt::c_void>() {
             return;
         }
         Self::dijkstra_marking_barrier_slow(value);
@@ -69,7 +71,10 @@ impl WriteBarrier {
         let page = BasePage::from_payload(value);
         let heap = BasePage::heap(page) as *const HeapBase;
         // get_write_barrier_type() checks marking state.
+        rt::dcheck!(!HeapBase::marker(heap).is_null());
         // No write barriers should be executed from atomic pause marking.
+        rt::dcheck!(!HeapBase::in_atomic_pause(heap));
+        rt::dcheck!(HeapHandle::is_incremental_marking_in_progress(&raw const (*heap).base_heap_handle));
         let header = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(page, value)
             as *mut HeapObjectHeader;
         MarkerBase::write_barrier_for_object::<{ MarkerBaseWriteBarrierType::Dijkstra as i32 }>(
@@ -89,7 +94,9 @@ impl WriteBarrier {
     ) {
         let heap_base = HeapBase::from_mut(heap_handle);
         // get_write_barrier_type() checks marking state.
+        rt::dcheck!(!HeapBase::marker(heap_base).is_null());
         // No write barriers should be executed from atomic pause marking.
+        rt::dcheck!(!HeapBase::in_atomic_pause(heap_base));
         rt::object!(
             disallow_gc_scope = DisallowGarbageCollectionScope::construct(&raw mut (*heap_base).base_heap_handle)
         );
@@ -107,7 +114,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn steele_marking_barrier_slow_with_sentinel_check(value: *const rt::c_void) {
-        if value.is_null() || value == SENTINEL_POINTER.to_void_ptr_const() {
+        if value.is_null() || value == SENTINEL_POINTER.to_ptr_const::<rt::c_void>() {
             return;
         }
         Self::steele_marking_barrier_slow(value);
@@ -118,7 +125,10 @@ impl WriteBarrier {
         let page = BasePage::from_payload(value);
         let heap = BasePage::heap(page) as *const HeapBase;
         // get_write_barrier_type() checks marking state.
+        rt::dcheck!(!HeapBase::marker(heap).is_null());
         // No write barriers should be executed from atomic pause marking.
+        rt::dcheck!(!HeapBase::in_atomic_pause(heap));
+        rt::dcheck!(HeapHandle::is_incremental_marking_in_progress(&raw const (*heap).base_heap_handle));
         let header = BasePage::object_header_from_inner_address::<{ AccessMode::NonAtomic as u8 }>(page, value)
             as *mut HeapObjectHeader;
         MarkerBase::write_barrier_for_object::<{ MarkerBaseWriteBarrierType::Steele as i32 }>(
@@ -135,6 +145,9 @@ impl WriteBarrier {
         value_offset: usize,
         heap_handle: *mut HeapHandle,
     ) {
+        rt::dcheck!(!slot.is_null());
+        rt::dcheck!(!heap_handle.is_null());
+        rt::dcheck!(CAGED_HEAP_MAX_RESERVATION_SIZE > value_offset);
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
@@ -157,6 +170,9 @@ impl WriteBarrier {
         value_offset: usize,
         heap_handle: *mut HeapHandle,
     ) {
+        rt::dcheck!(!slot.is_null());
+        rt::dcheck!(!heap_handle.is_null());
+        rt::dcheck!(CAGED_HEAP_MAX_RESERVATION_SIZE > value_offset);
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
@@ -177,6 +193,8 @@ impl WriteBarrier {
         inner_pointer: *const rt::c_void,
         heap_handle: *mut HeapHandle,
     ) {
+        rt::dcheck!(!inner_pointer.is_null());
+        rt::dcheck!(!heap_handle.is_null());
         let heap = HeapBase::from_mut(heap_handle);
         let object_header = BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(
             BasePage::from_inner_address(heap, inner_pointer),
@@ -219,6 +237,7 @@ impl YoungGenerationEnabler {
     pub unsafe fn disable() {
         let instance = Self::instance();
         let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex));
+        rt::dcheck!(0 < (*instance).is_enabled);
         (*instance).is_enabled = (*instance).is_enabled.wrapping_sub(1);
         if (*instance).is_enabled == 0 {
             FlagUpdater::exit();
@@ -238,6 +257,7 @@ impl WriteBarrier {
     /// as few registers as possible.
     #[inline(never)]
     pub unsafe fn combined_write_barrier_slow_compressed(slot: *const rt::c_void) {
+        // DCHECK_NOT_NULL(slot);
         let value: *const rt::c_void = CompressedPointer::decompress(*(slot as *const u32));
         let mut params = WriteBarrierParams::new();
         let type_ = Self::get_write_barrier_type_void(slot, value, &raw mut params);
@@ -258,6 +278,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn combined_write_barrier_slow_uncompressed(slot: *const rt::c_void) {
+        // DCHECK_NOT_NULL(slot);
         let value = *(slot as *const *const rt::c_void);
         let mut params = WriteBarrierParams::new();
         let type_ = Self::get_write_barrier_type_void(slot, value, &raw mut params);

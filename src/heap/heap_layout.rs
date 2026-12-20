@@ -82,7 +82,7 @@ impl HeapLayout {
         if object.base.is_smi() {
             return false;
         }
-        Self::in_young_generation_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+        Self::in_young_generation_heap_object(cast::<HeapObject, Object, _, _>(object))
     }
 
     #[inline(always)]

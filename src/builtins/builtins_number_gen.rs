@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-number-gen.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -76,7 +77,6 @@ use crate::src::builtins::copies::lib::source_location::{
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_SMI;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, EmbeddedFeedbackTraitsCompareOperationFeedback};
-use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::interface_descriptors::{
     AddStringConstantInternalizeTrampolineDescriptorParameterIndices,
     AddStringConstantInternalizeWithVectorDescriptorParameterIndices,
@@ -87,7 +87,7 @@ use crate::src::codegen::interface_descriptors::{
     CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices, UnaryOpAndTryPatchCodeDescriptorParameterIndices,
     UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices, UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
 };
-use crate::src::codegen::tnode::{BoolT, Int32T, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, UintPtrT, WordT};
+use crate::src::codegen::tnode::{BoolT, Int32T, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, UintPtrT};
 use crate::src::common::globals::{
     BinaryOperationFeedbackTypeIndex, CompareOperationFeedbackType, CompareOperationFeedbackTypeIndex,
 };
@@ -143,7 +143,7 @@ impl AddLhsIsStringConstantInternalizeWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -154,9 +154,7 @@ impl AddLhsIsStringConstantInternalizeWithFeedbackAssembler {
                 rhs,
                 slot,
                 {
-                    function_2::<TNode<HeapObject>>::construct::<
-                        GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
-                    >(
+                    function_2::<TNode<HeapObject>>::construct(
                         t_2.p(),
                         GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2 {
                             feedback_vector: &raw mut feedback_vector,
@@ -192,8 +190,8 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
-rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -228,11 +226,8 @@ impl AddLhsIsStringConstantInternalizeWithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOpWithFeedbackDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -286,7 +281,7 @@ impl AddRhsIsStringConstantInternalizeWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -297,9 +292,7 @@ impl AddRhsIsStringConstantInternalizeWithFeedbackAssembler {
                 rhs,
                 slot,
                 {
-                    function_2::<TNode<HeapObject>>::construct::<
-                        GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2,
-                    >(
+                    function_2::<TNode<HeapObject>>::construct(
                         t_2.p(),
                         GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2 {
                             feedback_vector: &raw mut feedback_vector,
@@ -335,8 +328,8 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
-rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -371,11 +364,8 @@ impl AddRhsIsStringConstantInternalizeWithFeedbackAssembler {
         this: *mut Self,
         index: BinaryOpWithFeedbackDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -419,7 +409,7 @@ impl AddLhsIsStringConstantInternalizeBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure { this_: this },
             );
@@ -430,10 +420,9 @@ impl AddLhsIsStringConstantInternalizeBaselineAssembler {
                 rhs,
                 slot,
                 {
-                    function_2::<TNode<HeapObject>>::construct::<
-                        GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2,
-                    >(
-                        t_2.p(), GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 { this_: this }
+                    function_2::<TNode<HeapObject>>::construct(
+                        t_2.p(),
+                        GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
@@ -465,8 +454,8 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -506,7 +495,7 @@ impl AddLhsIsStringConstantInternalizeBaselineAssembler {
         index: BinaryOpBaselineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -550,7 +539,7 @@ impl AddRhsIsStringConstantInternalizeBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure { this_: this },
             );
@@ -561,10 +550,9 @@ impl AddRhsIsStringConstantInternalizeBaselineAssembler {
                 rhs,
                 slot,
                 {
-                    function_2::<TNode<HeapObject>>::construct::<
-                        GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2,
-                    >(
-                        t_2.p(), GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 { this_: this }
+                    function_2::<TNode<HeapObject>>::construct(
+                        t_2.p(),
+                        GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
@@ -596,8 +584,8 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -637,7 +625,7 @@ impl AddRhsIsStringConstantInternalizeBaselineAssembler {
         index: BinaryOpBaselineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -692,7 +680,7 @@ impl AddWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateAddWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -734,7 +722,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -829,7 +817,7 @@ impl SubtractWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateSubtractWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateSubtractWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -857,7 +845,7 @@ impl SubtractWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateSubtractWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateSubtractWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -952,7 +940,7 @@ impl MultiplyWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateMultiplyWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateMultiplyWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -980,7 +968,7 @@ impl MultiplyWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateMultiplyWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateMultiplyWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1075,7 +1063,7 @@ impl DivideWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateDivideWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateDivideWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1103,7 +1091,7 @@ impl DivideWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateDivideWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateDivideWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1198,7 +1186,7 @@ impl ModulusWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateModulusWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateModulusWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1226,7 +1214,7 @@ impl ModulusWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateModulusWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateModulusWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1321,7 +1309,7 @@ impl ExponentiateWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateExponentiateWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateExponentiateWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1349,7 +1337,7 @@ impl ExponentiateWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateExponentiateWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateExponentiateWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1430,7 +1418,7 @@ impl BitwiseOrWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseOrWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseOrWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1472,7 +1460,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseOrWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseOrWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1553,7 +1541,7 @@ impl BitwiseXorWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseXorWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseXorWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1595,7 +1583,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseXorWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseXorWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1676,7 +1664,7 @@ impl BitwiseAndWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseAndWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseAndWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1718,7 +1706,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseAndWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseAndWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1813,7 +1801,7 @@ impl ShiftLeftWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftLeftWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftLeftWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1841,7 +1829,7 @@ impl ShiftLeftWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftLeftWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftLeftWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1936,7 +1924,7 @@ impl ShiftRightWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -1964,7 +1952,7 @@ impl ShiftRightWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2062,7 +2050,7 @@ impl ShiftRightLogicalWithFeedbackAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalWithFeedbackImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightLogicalWithFeedbackImplClosure { context: &raw mut context },
             );
@@ -2090,7 +2078,7 @@ impl ShiftRightLogicalWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightLogicalWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightLogicalWithFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2165,10 +2153,7 @@ impl AddGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddGenericBaselineImplClosure>(
-                t.p(),
-                GenerateAddGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateAddGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_add_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2207,7 +2192,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2234,7 +2219,7 @@ impl AddGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2293,10 +2278,7 @@ impl SubtractGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateSubtractGenericBaselineImplClosure>(
-                t.p(),
-                GenerateSubtractGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateSubtractGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_subtract_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2321,7 +2303,7 @@ impl SubtractGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateSubtractGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateSubtractGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2343,7 +2325,7 @@ impl SubtractGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2407,10 +2389,7 @@ impl MultiplyGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateMultiplyGenericBaselineImplClosure>(
-                t.p(),
-                GenerateMultiplyGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateMultiplyGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_multiply_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2435,7 +2414,7 @@ impl MultiplyGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateMultiplyGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateMultiplyGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2462,7 +2441,7 @@ impl MultiplyGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2521,10 +2500,7 @@ impl DivideGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateDivideGenericBaselineImplClosure>(
-                t.p(),
-                GenerateDivideGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateDivideGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_divide_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2549,7 +2525,7 @@ impl DivideGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateDivideGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateDivideGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2576,7 +2552,7 @@ impl DivideGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2635,10 +2611,7 @@ impl ModulusGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateModulusGenericBaselineImplClosure>(
-                t.p(),
-                GenerateModulusGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateModulusGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_modulus_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2663,7 +2636,7 @@ impl ModulusGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateModulusGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateModulusGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2690,7 +2663,7 @@ impl ModulusGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2752,7 +2725,7 @@ impl ExponentiateGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateExponentiateGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateExponentiateGenericBaselineImplClosure { this_: this },
             );
@@ -2780,7 +2753,7 @@ impl ExponentiateGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateExponentiateGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateExponentiateGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2807,7 +2780,7 @@ impl ExponentiateGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2854,10 +2827,7 @@ impl BitwiseOrGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseOrGenericBaselineImplClosure>(
-                t.p(),
-                GenerateBitwiseOrGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateBitwiseOrGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_bitwise_or_with_feedback(
                 binop_asm,
                 t.live(),
@@ -2899,7 +2869,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseOrGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseOrGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2926,7 +2896,7 @@ impl BitwiseOrGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -2971,7 +2941,7 @@ impl BitwiseXorGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseXorGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseXorGenericBaselineImplClosure { this_: this },
             );
@@ -3016,7 +2986,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseXorGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseXorGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3043,7 +3013,7 @@ impl BitwiseXorGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3090,7 +3060,7 @@ impl BitwiseAndGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseAndGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseAndGenericBaselineImplClosure { this_: this },
             );
@@ -3135,7 +3105,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseAndGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseAndGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3162,7 +3132,7 @@ impl BitwiseAndGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3226,10 +3196,7 @@ impl ShiftLeftGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftLeftGenericBaselineImplClosure>(
-                t.p(),
-                GenerateShiftLeftGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateShiftLeftGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_shift_left_with_feedback(
                 binop_asm,
                 t.live(),
@@ -3254,7 +3221,7 @@ impl ShiftLeftGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftLeftGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftLeftGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3276,7 +3243,7 @@ impl ShiftLeftGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3343,7 +3310,7 @@ impl ShiftRightGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightGenericBaselineImplClosure { this_: this },
             );
@@ -3371,7 +3338,7 @@ impl ShiftRightGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3393,7 +3360,7 @@ impl ShiftRightGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3462,7 +3429,7 @@ impl ShiftRightLogicalGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightLogicalGenericBaselineImplClosure { this_: this },
             );
@@ -3490,7 +3457,7 @@ impl ShiftRightLogicalGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightLogicalGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightLogicalGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3512,7 +3479,7 @@ impl ShiftRightLogicalGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3564,10 +3531,7 @@ impl AddSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateAddSmiGenericBaselineImplClosure>(
-                t.p(),
-                GenerateAddSmiGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateAddSmiGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_add_with_feedback(
                 binop_asm,
                 t.live(),
@@ -3606,7 +3570,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateAddSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3633,7 +3597,7 @@ impl AddSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3695,7 +3659,7 @@ impl SubtractSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateSubtractSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateSubtractSmiGenericBaselineImplClosure { this_: this },
             );
@@ -3723,7 +3687,7 @@ impl SubtractSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateSubtractSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateSubtractSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3745,7 +3709,7 @@ impl SubtractSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3814,7 +3778,7 @@ impl MultiplySmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateMultiplySmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateMultiplySmiGenericBaselineImplClosure { this_: this },
             );
@@ -3842,7 +3806,7 @@ impl MultiplySmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateMultiplySmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateMultiplySmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3869,7 +3833,7 @@ impl MultiplySmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3933,10 +3897,7 @@ impl DivideSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateDivideSmiGenericBaselineImplClosure>(
-                t.p(),
-                GenerateDivideSmiGenericBaselineImplClosure { this_: this },
-            );
+            function_2::<TNode<Context>>::construct(t.p(), GenerateDivideSmiGenericBaselineImplClosure { this_: this });
             BinaryOpAssembler::generate_divide_with_feedback(
                 binop_asm,
                 t.live(),
@@ -3961,7 +3922,7 @@ impl DivideSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateDivideSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateDivideSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3988,7 +3949,7 @@ impl DivideSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4050,7 +4011,7 @@ impl ModulusSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateModulusSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateModulusSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4078,7 +4039,7 @@ impl ModulusSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateModulusSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateModulusSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4105,7 +4066,7 @@ impl ModulusSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4169,7 +4130,7 @@ impl ExponentiateSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateExponentiateSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateExponentiateSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4197,7 +4158,7 @@ impl ExponentiateSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateExponentiateSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateExponentiateSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4224,7 +4185,7 @@ impl ExponentiateSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4271,7 +4232,7 @@ impl BitwiseOrSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseOrSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseOrSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4316,7 +4277,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseOrSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseOrSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4343,7 +4304,7 @@ impl BitwiseOrSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4390,7 +4351,7 @@ impl BitwiseXorSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseXorSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseXorSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4435,7 +4396,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseXorSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseXorSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4462,7 +4423,7 @@ impl BitwiseXorSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4509,7 +4470,7 @@ impl BitwiseAndSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateBitwiseAndSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateBitwiseAndSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4554,7 +4515,7 @@ impl Generate {
     }
 }
 
-rt::forward!(GenerateBitwiseAndSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateBitwiseAndSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4581,7 +4542,7 @@ impl BitwiseAndSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4645,7 +4606,7 @@ impl ShiftLeftSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftLeftSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftLeftSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4673,7 +4634,7 @@ impl ShiftLeftSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftLeftSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftLeftSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4695,7 +4656,7 @@ impl ShiftLeftSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4764,7 +4725,7 @@ impl ShiftRightSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4792,7 +4753,7 @@ impl ShiftRightSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4814,7 +4775,7 @@ impl ShiftRightSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4883,7 +4844,7 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalSmiGenericBaselineImplClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 GenerateShiftRightLogicalSmiGenericBaselineImplClosure { this_: this },
             );
@@ -4911,7 +4872,7 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateShiftRightLogicalSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateShiftRightLogicalSmiGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4933,7 +4894,7 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5358,7 +5319,7 @@ impl BitwiseNotGenericBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5446,7 +5407,7 @@ impl DecrementGenericBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5532,7 +5493,7 @@ impl IncrementGenericBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5615,7 +5576,7 @@ impl NegateGenericBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5716,23 +5677,23 @@ impl LessThanWithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -5859,23 +5820,23 @@ impl LessThanOrEqualWithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6000,23 +5961,23 @@ impl GreaterThanWithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6143,23 +6104,23 @@ impl GreaterThanOrEqualWithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6264,7 +6225,7 @@ impl LessThanGenericBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateLessThanGenericBaselineImplClosure>(
+                function_2::<TNode<Context>>::construct(
                     t.p(),
                     GenerateLessThanGenericBaselineImplClosure { this_: this },
                 );
@@ -6281,26 +6242,24 @@ impl LessThanGenericBaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6309,7 +6268,7 @@ impl LessThanGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateLessThanGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateLessThanGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6336,7 +6295,7 @@ impl LessThanGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -6420,7 +6379,7 @@ impl LessThanOrEqualGenericBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateLessThanOrEqualGenericBaselineImplClosure>(
+                function_2::<TNode<Context>>::construct(
                     t.p(),
                     GenerateLessThanOrEqualGenericBaselineImplClosure { this_: this },
                 );
@@ -6437,26 +6396,24 @@ impl LessThanOrEqualGenericBaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6465,7 +6422,7 @@ impl LessThanOrEqualGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateLessThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateLessThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6492,7 +6449,7 @@ impl LessThanOrEqualGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -6578,7 +6535,7 @@ impl GreaterThanGenericBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateGreaterThanGenericBaselineImplClosure>(
+                function_2::<TNode<Context>>::construct(
                     t.p(),
                     GenerateGreaterThanGenericBaselineImplClosure { this_: this },
                 );
@@ -6595,26 +6552,24 @@ impl GreaterThanGenericBaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6623,7 +6578,7 @@ impl GreaterThanGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateGreaterThanGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateGreaterThanGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6650,7 +6605,7 @@ impl GreaterThanGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -6736,7 +6691,7 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateGreaterThanOrEqualGenericBaselineImplClosure>(
+                function_2::<TNode<Context>>::construct(
                     t.p(),
                     GenerateGreaterThanOrEqualGenericBaselineImplClosure { this_: this },
                 );
@@ -6753,26 +6708,24 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
         let mut bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
         CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -6781,7 +6734,7 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-rt::forward!(GenerateGreaterThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateGreaterThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6808,7 +6761,7 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -6866,21 +6819,18 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure>(t.p(), AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure { context: &raw mut context });
+            function_2::<TNode<Context>>::construct(t.p(), AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure { context: &raw mut context });
             BinaryOpAssembler::generate_add_lhs_is_string_constant_internalize_with_feedback(
                 binop_asm,
                 t.live(),
-                TNode::<Object>::from_t_node_string(left),
+                TNode::from_t_node_string(left),
                 right,
                 CodeAssembler::unsigned_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
-                        this as *mut CodeStubAssembler,
-                        slot,
-                    )),
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2>(t_2.p(), AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 { vector: &raw mut vector });
+                    function_2::<TNode<HeapObject>>::construct(t_2.p(), AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 { vector: &raw mut vector });
                     t_2.live()
                 },
                 UpdateFeedbackMode::GuaranteedFeedback,
@@ -6965,8 +6915,8 @@ impl rt::Destroy for AddLhsIsStringConstantInternalizeWithVectorAssembler {
     }
 }
 
-rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7002,21 +6952,18 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure>(t.p(), AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure { context: &raw mut context });
+            function_2::<TNode<Context>>::construct(t.p(), AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure { context: &raw mut context });
             BinaryOpAssembler::generate_add_lhs_is_string_constant_internalize_with_feedback(
                 binop_asm,
                 t.live(),
-                TNode::<Object>::from_t_node_string(left),
+                TNode::from_t_node_string(left),
                 right,
                 CodeAssembler::unsigned_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
-                        this as *mut CodeStubAssembler,
-                        slot,
-                    )),
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2>(t_2.p(), AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 { this_: this });
+                    function_2::<TNode<HeapObject>>::construct(t_2.p(), AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 { this_: this });
                     t_2.live()
                 },
                 UpdateFeedbackMode::GuaranteedFeedback,
@@ -7103,8 +7050,8 @@ impl rt::Destroy for AddLhsIsStringConstantInternalizeTrampolineAssembler {
     }
 }
 
-rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7145,21 +7092,18 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure>(t.p(), AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure { context: &raw mut context });
+            function_2::<TNode<Context>>::construct(t.p(), AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure { context: &raw mut context });
             BinaryOpAssembler::generate_add_rhs_is_string_constant_internalize_with_feedback(
                 binop_asm,
                 t.live(),
                 left,
-                TNode::<Object>::from_t_node_string(right),
+                TNode::from_t_node_string(right),
                 CodeAssembler::unsigned_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
-                        this as *mut CodeStubAssembler,
-                        slot,
-                    )),
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2>(t_2.p(), AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 { vector: &raw mut vector });
+                    function_2::<TNode<HeapObject>>::construct(t_2.p(), AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 { vector: &raw mut vector });
                     t_2.live()
                 },
                 UpdateFeedbackMode::GuaranteedFeedback,
@@ -7244,8 +7188,8 @@ impl rt::Destroy for AddRhsIsStringConstantInternalizeWithVectorAssembler {
     }
 }
 
-rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7281,21 +7225,18 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<Context>>::construct::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure>(t.p(), AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure { context: &raw mut context });
+            function_2::<TNode<Context>>::construct(t.p(), AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure { context: &raw mut context });
             BinaryOpAssembler::generate_add_rhs_is_string_constant_internalize_with_feedback(
                 binop_asm,
                 t.live(),
                 left,
-                TNode::<Object>::from_t_node_string(right),
+                TNode::from_t_node_string(right),
                 CodeAssembler::unsigned_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(
-                        this as *mut CodeStubAssembler,
-                        slot,
-                    )),
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, slot)),
                 ),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2>(t_2.p(), AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 { this_: this });
+                    function_2::<TNode<HeapObject>>::construct(t_2.p(), AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 { this_: this });
                     t_2.live()
                 },
                 UpdateFeedbackMode::GuaranteedFeedback,
@@ -7382,8 +7323,8 @@ impl rt::Destroy for AddRhsIsStringConstantInternalizeTrampolineAssembler {
     }
 }
 
-rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl Generate {
     pub unsafe fn Equal_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
@@ -7460,7 +7401,7 @@ impl EqualWithEmbeddedFeedbackAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateEqualWithEmbeddedFeedbackImplClosure>(
+                function_2::<TNode<Context>>::construct(
                     t.p(),
                     GenerateEqualWithEmbeddedFeedbackImplClosure { context: &raw mut context },
                 );
@@ -7469,25 +7410,23 @@ impl EqualWithEmbeddedFeedbackAssembler {
         };
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
-        bind!(this, if_exception);
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -7541,7 +7480,7 @@ impl rt::Destroy for EqualWithEmbeddedFeedbackAssembler {
     }
 }
 
-rt::forward!(GenerateEqualWithEmbeddedFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateEqualWithEmbeddedFeedbackImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn StrictEqual_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
@@ -7594,11 +7533,11 @@ impl StrictEqualWithEmbeddedFeedbackAssembler {
         let result = CodeStubAssembler::strict_equal(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
     }
 
     #[inline]
@@ -7701,36 +7640,31 @@ impl EqualGenericBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateEqualGenericBaselineImplClosure>(
-                    t.p(),
-                    GenerateEqualGenericBaselineImplClosure { this_: this },
-                );
+                function_2::<TNode<Context>>::construct(t.p(), GenerateEqualGenericBaselineImplClosure { this_: this });
                 CodeStubAssembler::equal_fn(this as *mut CodeStubAssembler, lhs, rhs, t.live(), var_type_feedback)
             }
         };
         let mut bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
-        bind!(this, if_exception);
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
         bytecode_array = CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             bytecode_array,
             feedback_offset,
         );
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -7764,7 +7698,7 @@ impl EqualGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -7781,7 +7715,7 @@ impl rt::Destroy for EqualGenericBaselineAssembler {
     unsafe fn destroy(this: *mut EqualGenericBaselineAssembler) { EqualGenericBaselineAssembler::destroy(this) }
 }
 
-rt::forward!(GenerateEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateEqualGenericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn StrictEqual_Generic_Baseline(state: *mut CodeAssemblerState) {
@@ -7831,11 +7765,11 @@ impl StrictEqualGenericBaselineAssembler {
         let result = CodeStubAssembler::strict_equal(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback);
         CodeStubAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value(var_type_feedback),
+            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
             CodeStubAssembler::load_bytecode_array_from_baseline(this as *mut CodeStubAssembler),
             feedback_offset,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
     }
 
     #[inline]
@@ -7847,7 +7781,7 @@ impl StrictEqualGenericBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -7963,12 +7897,10 @@ impl IncrementNoneBaselineAssembler {
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::IncrementAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             value,
             CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -8024,7 +7956,7 @@ impl IncrementAndTryPatchCodeAssembler {
         index: UnaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8048,7 +7980,7 @@ impl IncrementNoneBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8072,7 +8004,7 @@ impl IncrementSignedSmallBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8193,12 +8125,10 @@ impl DecrementNoneBaselineAssembler {
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::DecrementAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             value,
             CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -8254,7 +8184,7 @@ impl DecrementAndTryPatchCodeAssembler {
         index: UnaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8278,7 +8208,7 @@ impl DecrementNoneBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8302,7 +8232,7 @@ impl DecrementSignedSmallBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8423,12 +8353,10 @@ impl NegateNoneBaselineAssembler {
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::NegateAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             value,
             CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -8484,7 +8412,7 @@ impl NegateAndTryPatchCodeAssembler {
         index: UnaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8508,7 +8436,7 @@ impl NegateNoneBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8532,7 +8460,7 @@ impl NegateSignedSmallBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8612,12 +8540,10 @@ impl BitwiseNotNoneBaselineAssembler {
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::BitwiseNotAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             value,
             CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -8714,7 +8640,7 @@ impl BitwiseNotAndTryPatchCodeAssembler {
         index: UnaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8738,7 +8664,7 @@ impl BitwiseNotNoneBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8762,7 +8688,7 @@ impl BitwiseNotSignedSmallBaselineAssembler {
         index: UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8845,7 +8771,7 @@ impl NegateNumberBaselineAssembler {
         loc: SourceLocation,
     ) -> TNode<Object> {
         // Negate-only Number stub.
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -8998,12 +8924,10 @@ impl StrictEqualNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StrictEqualAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -9130,7 +9054,7 @@ impl StrictEqualAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9154,7 +9078,7 @@ impl StrictEqualNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9178,7 +9102,7 @@ impl StrictEqualNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9202,7 +9126,7 @@ impl StrictEqualSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9226,7 +9150,7 @@ impl StrictEqualStringBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9402,12 +9326,10 @@ impl EqualNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::EqualAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -9539,7 +9461,7 @@ impl EqualAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9563,7 +9485,7 @@ impl EqualNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9587,7 +9509,7 @@ impl EqualNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9611,7 +9533,7 @@ impl EqualSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9635,7 +9557,7 @@ impl EqualStringBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9713,9 +9635,10 @@ impl StrictEqualSymbolBaselineAssembler {
         );
         {
             rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
-            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
-                GenerateStrictEqualSymbolBaselineImplClosure,
-            >(t.p(), GenerateStrictEqualSymbolBaselineImplClosure { this_: this });
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2(
+                t.p(),
+                GenerateStrictEqualSymbolBaselineImplClosure { this_: this },
+            );
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -9760,7 +9683,7 @@ impl StrictEqualSymbolBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9825,9 +9748,10 @@ impl StrictEqualReceiverBaselineAssembler {
         );
         {
             rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
-            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
-                GenerateStrictEqualReceiverBaselineImplClosure,
-            >(t.p(), GenerateStrictEqualReceiverBaselineImplClosure { this_: this });
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2(
+                t.p(),
+                GenerateStrictEqualReceiverBaselineImplClosure { this_: this },
+            );
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -9869,7 +9793,7 @@ impl StrictEqualReceiverBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -9936,9 +9860,10 @@ impl StrictEqualInternalizedStringBaselineAssembler {
         );
         {
             rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
-            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
-                GenerateStrictEqualInternalizedStringBaselineImplClosure,
-            >(t.p(), GenerateStrictEqualInternalizedStringBaselineImplClosure { this_: this });
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2(
+                t.p(),
+                GenerateStrictEqualInternalizedStringBaselineImplClosure { this_: this },
+            );
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -9980,7 +9905,7 @@ impl StrictEqualInternalizedStringBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10042,7 +9967,7 @@ impl EqualReceiverBaselineAssembler {
         );
         {
             rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
-            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<GenerateEqualReceiverBaselineImplClosure>(
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2(
                 t.p(),
                 GenerateEqualReceiverBaselineImplClosure { this_: this },
             );
@@ -10092,7 +10017,7 @@ impl EqualReceiverBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10150,9 +10075,10 @@ impl EqualInternalizedStringBaselineAssembler {
         );
         {
             rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
-            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
-                GenerateEqualInternalizedStringBaselineImplClosure,
-            >(t.p(), GenerateEqualInternalizedStringBaselineImplClosure { this_: this });
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2(
+                t.p(),
+                GenerateEqualInternalizedStringBaselineImplClosure { this_: this },
+            );
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -10199,7 +10125,7 @@ impl EqualInternalizedStringBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10250,13 +10176,8 @@ impl StrictEqualAnyBaselineAssembler {
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1899_VALUE.p() }),
         );
-        let result = CodeStubAssembler::strict_equal(
-            this as *mut CodeStubAssembler,
-            lhs,
-            rhs,
-            std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
+        let result = CodeStubAssembler::strict_equal(this as *mut CodeStubAssembler, lhs, rhs, ptr::null_mut());
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
     }
 
     #[inline]
@@ -10268,7 +10189,7 @@ impl StrictEqualAnyBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10336,28 +10257,17 @@ impl EqualAnyBaselineAssembler {
             );
             {
                 rt::temp!(t, function_2<TNode<Context>>);
-                function_2::<TNode<Context>>::construct::<GenerateEqualAnyBaselineImplClosure>(
-                    t.p(),
-                    GenerateEqualAnyBaselineImplClosure { this_: this },
-                );
-                CodeStubAssembler::equal_fn(
-                    this as *mut CodeStubAssembler,
-                    lhs,
-                    rhs,
-                    t.live(),
-                    std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
-                )
+                function_2::<TNode<Context>>::construct(t.p(), GenerateEqualAnyBaselineImplClosure { this_: this });
+                CodeStubAssembler::equal_fn(this as *mut CodeStubAssembler, lhs, rhs, t.live(), ptr::null_mut())
             }
         };
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_boolean(result));
-        bind!(this, if_exception);
-        CodeAssembler::call_runtime_object_function_id_2::<Object>(
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_boolean(result));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
+        CodeAssembler::call_runtime_with_arg::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(var_exception),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
         );
         CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
     }
@@ -10391,7 +10301,7 @@ impl EqualAnyBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -10400,7 +10310,7 @@ impl rt::Destroy for EqualAnyBaselineAssembler {
     unsafe fn destroy(this: *mut EqualAnyBaselineAssembler) { EqualAnyBaselineAssembler::destroy(this) }
 }
 
-rt::forward!(GenerateEqualAnyBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateEqualAnyBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn LessThanAndTryPatchCode(state: *mut CodeAssemblerState) {
@@ -10516,12 +10426,10 @@ impl LessThanNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, IntPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LessThanAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -10620,7 +10528,7 @@ impl LessThanAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10644,7 +10552,7 @@ impl LessThanNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10668,7 +10576,7 @@ impl LessThanNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10692,7 +10600,7 @@ impl LessThanSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10849,12 +10757,10 @@ impl LessThanOrEqualNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, IntPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LessThanOrEqualAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -10953,7 +10859,7 @@ impl LessThanOrEqualAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -10977,7 +10883,7 @@ impl LessThanOrEqualNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11001,7 +10907,7 @@ impl LessThanOrEqualNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11025,7 +10931,7 @@ impl LessThanOrEqualSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11185,12 +11091,10 @@ impl GreaterThanNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, IntPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::GreaterThanAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -11289,7 +11193,7 @@ impl GreaterThanAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11313,7 +11217,7 @@ impl GreaterThanNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11337,7 +11241,7 @@ impl GreaterThanNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11361,7 +11265,7 @@ impl GreaterThanSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11524,12 +11428,10 @@ impl GreaterThanOrEqualNoneBaselineAssembler {
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, IntPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::GreaterThanOrEqualAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -11628,7 +11530,7 @@ impl GreaterThanOrEqualAndTryPatchCodeAssembler {
         index: CompareAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11652,7 +11554,7 @@ impl GreaterThanOrEqualNoneBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11676,7 +11578,7 @@ impl GreaterThanOrEqualNumberBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11700,7 +11602,7 @@ impl GreaterThanOrEqualSignedSmallBaselineAssembler {
         index: CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11802,12 +11704,10 @@ impl AddNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::AddAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -11956,7 +11856,7 @@ impl AddAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -11980,7 +11880,7 @@ impl AddNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12004,7 +11904,7 @@ impl AddNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12028,7 +11928,7 @@ impl AddSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12175,12 +12075,10 @@ impl SubtractNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::SubtractAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -12274,7 +12172,7 @@ impl SubtractAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12298,7 +12196,7 @@ impl SubtractNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12322,7 +12220,7 @@ impl SubtractNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12346,7 +12244,7 @@ impl SubtractSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12500,12 +12398,10 @@ impl MultiplyNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::MultiplyAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -12604,7 +12500,7 @@ impl MultiplyAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12628,7 +12524,7 @@ impl MultiplyNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12652,7 +12548,7 @@ impl MultiplyNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12676,7 +12572,7 @@ impl MultiplySignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12825,12 +12721,10 @@ impl DivideNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::DivideAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -12929,7 +12823,7 @@ impl DivideAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12953,7 +12847,7 @@ impl DivideNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -12977,7 +12871,7 @@ impl DivideNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13001,7 +12895,7 @@ impl DivideSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13150,12 +13044,10 @@ impl ModulusNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ModulusAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -13254,7 +13146,7 @@ impl ModulusAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13278,7 +13170,7 @@ impl ModulusNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13302,7 +13194,7 @@ impl ModulusNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13326,7 +13218,7 @@ impl ModulusSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13415,7 +13307,7 @@ impl AddStringBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13499,7 +13391,7 @@ impl ExponentiateAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13557,12 +13449,10 @@ impl ExponentiateNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ExponentiateAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -13587,7 +13477,7 @@ impl ExponentiateNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13667,7 +13557,7 @@ impl ExponentiateNumberBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13748,12 +13638,10 @@ impl BitwiseOrNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::BitwiseOrAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -13857,7 +13745,7 @@ impl BitwiseOrAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13881,7 +13769,7 @@ impl BitwiseOrNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13905,7 +13793,7 @@ impl BitwiseOrSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -13996,12 +13884,10 @@ impl BitwiseXorNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::BitwiseXorAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -14105,7 +13991,7 @@ impl BitwiseXorAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14129,7 +14015,7 @@ impl BitwiseXorNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14153,7 +14039,7 @@ impl BitwiseXorSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14246,12 +14132,10 @@ impl BitwiseAndNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::BitwiseAndAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -14355,7 +14239,7 @@ impl BitwiseAndAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14379,7 +14263,7 @@ impl BitwiseAndNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14403,7 +14287,7 @@ impl BitwiseAndSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14537,12 +14421,10 @@ impl ShiftLeftNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ShiftLeftAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -14600,7 +14482,7 @@ impl ShiftLeftAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14624,7 +14506,7 @@ impl ShiftLeftNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14648,7 +14530,7 @@ impl ShiftLeftSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14785,12 +14667,10 @@ impl ShiftRightNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ShiftRightAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -14848,7 +14728,7 @@ impl ShiftRightAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14872,7 +14752,7 @@ impl ShiftRightNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -14896,7 +14776,7 @@ impl ShiftRightSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15043,12 +14923,10 @@ impl ShiftRightLogicalNoneBaselineAssembler {
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
-        CodeAssembler::tail_call_builtin::<Object, Object, Int32T, UintPtrT>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ShiftRightLogicalAndTryPatchCode,
-            TNode::<Object>::from_t_node_context(CodeStubAssembler::load_context_from_baseline(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_context(CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler)),
             lhs,
             rhs,
             CodeAssembler::int32_constant(
@@ -15106,7 +14984,7 @@ impl ShiftRightLogicalAndTryPatchCodeAssembler {
         index: BinaryOpAndTryPatchCodeDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15130,7 +15008,7 @@ impl ShiftRightLogicalNoneBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -15154,7 +15032,7 @@ impl ShiftRightLogicalSignedSmallBaselineAssembler {
         index: BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]

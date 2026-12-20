@@ -4,6 +4,7 @@
 //
 // From src/utils/scoped-list.h
 
+use std::marker::PhantomData;
 use crate::lib::absl::memory::memory::Construct;
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
@@ -22,7 +23,7 @@ pub struct ScopedList<T, TBacking = *mut rt::c_void> {
     pub buffer: *mut vector<TBacking, allocator<TBacking>>,
     pub start: usize,
     pub end: usize,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type ScopedListVariableProxy = ScopedList<pair<*mut VariableProxy, i32>, pair<*mut VariableProxy, i32>>;
@@ -30,14 +31,10 @@ pub type ScopedListVariableProxy = ScopedList<pair<*mut VariableProxy, i32>, pai
 impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
     #[inline]
     pub unsafe fn new(buffer: *mut vector<TBacking, allocator<TBacking>>) -> Self {
-        Self {
-            buffer,
-            start: vector::<TBacking, allocator<TBacking>>::size(buffer),
-            end: vector::<TBacking, allocator<TBacking>>::size(buffer),
-            _of: std::marker::PhantomData,
-        }
+        Self { buffer, start: vector::size(buffer), end: vector::size(buffer), _of: PhantomData }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
@@ -49,6 +46,7 @@ impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
         Self::rewind(this, 0);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn rewind(this: *mut Self, length: i32)
     where
@@ -57,14 +55,19 @@ impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
         __split_buffer<TBacking>: rt::Destroy,
         allocator_traits<allocator<TBacking>>: Construct<allocator<TBacking>, TBacking>,
     {
+        // DCHECK_EQ(buffer.size(), end);
+        // DCHECK_LE(0, length);
+        // DCHECK_LE(start + length, end);
         (*this).end = (*this).start.wrapping_add(length as usize);
         vector::<TBacking, allocator<TBacking>>::resize((*this).buffer, (*this).end);
     }
 
     #[inline]
     pub unsafe fn merge_into(this: *mut Self, parent: *mut Self) {
+        // DCHECK_EQ(parent->end, start);
         (*parent).end = (*this).end;
         (*this).start = (*this).end;
+        // DCHECK_EQ(0, length());
     }
 
     #[inline]
@@ -75,23 +78,18 @@ impl ScopedList<*mut Expression> {
     #[inline]
     pub unsafe fn at(this: *const Self, i: i32) -> *const *mut Expression {
         let index = (*this).start.wrapping_add(i as usize);
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::index_mut((*this).buffer, index)
-            as *const *mut Expression
+        // DCHECK_LE(start, index);
+        // DCHECK_LT(index, buffer.size());
+        vector::index_mut((*this).buffer, index) as *const *mut Expression
     }
 
     #[inline]
     pub unsafe fn add_all(this: *mut Self, list: ConstVector<*mut Expression>) {
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::reserve(
-            (*this).buffer,
-            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::size((*this).buffer)
-                .wrapping_add(list.length() as usize),
-        );
+        // DCHECK_EQ(buffer.size(), end);
+        vector::reserve((*this).buffer, vector::size((*this).buffer).wrapping_add(list.length() as usize));
         let mut i: i32 = 0;
         while i < list.length() {
-            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_move(
-                (*this).buffer,
-                *list.at(i as usize) as *mut rt::c_void,
-            );
+            vector::push_back((*this).buffer, *list.at(i as usize) as *mut rt::c_void);
             i += 1;
         }
         (*this).end = (*this).end.wrapping_add(list.length() as usize);
@@ -102,17 +100,22 @@ impl ScopedListVariableProxy {
     #[inline]
     pub unsafe fn at_mut(this: *mut Self, i: i32) -> *mut pair<*mut VariableProxy, i32> {
         let index = (*this).start.wrapping_add(i as usize);
+        // DCHECK_LE(start, index);
+        // DCHECK_LT(index, buffer.size());
         VectorVariableProxy::index_mut((*this).buffer, index)
     }
 
     #[inline]
     pub unsafe fn add(this: *mut Self, value: pair<*mut VariableProxy, i32>) {
+        // DCHECK_EQ(buffer.size(), end);
         VectorVariableProxy::push_back_copy((*this).buffer, value);
         (*this).end = (*this).end.wrapping_add(1);
     }
 
     #[inline]
     pub unsafe fn drop_last(this: *mut Self) {
+        // DCHECK_EQ(buffer.size(), end);
+        // DCHECK_GT(end, start);
         VectorVariableProxy::pop_back((*this).buffer);
         (*this).end = (*this).end.wrapping_sub(1);
     }
@@ -132,24 +135,32 @@ impl<T: Copy> ScopedList<*mut T> {
     #[inline]
     pub unsafe fn at_mut(this: *mut Self, i: i32) -> *mut *mut T {
         let index = (*this).start.wrapping_add(i as usize);
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::index_mut((*this).buffer, index) as *mut *mut T
+        // DCHECK_LE(start, index);
+        // DCHECK_LT(index, buffer.size());
+        vector::index_mut((*this).buffer, index) as *mut *mut T
     }
 
     #[inline]
     pub unsafe fn to_const_vector(this: *const Self) -> ConstVector<*mut T> {
-        let data = vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::data_mut((*this).buffer).add((*this).start)
-            as *mut *mut T;
+        let data = vector::data_mut((*this).buffer).add((*this).start) as *mut *mut T;
         ConstVector::with_data(data, Self::length(this) as usize)
     }
 
     #[inline]
     pub unsafe fn add(this: *mut Self, value: *mut T) {
-        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_move((*this).buffer, value as *mut rt::c_void);
+        // DCHECK_EQ(buffer.size(), end);
+        vector::push_back((*this).buffer, value as *mut rt::c_void);
         (*this).end = (*this).end.wrapping_add(1);
     }
 }
 
 impl<T: Copy> rt::Destroy for ScopedList<*mut T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScopedList<*mut T>) { <ScopedList<*mut T>>::destroy(this) }
+    unsafe fn destroy(this: *mut ScopedList<*mut T>) { ScopedList::destroy(this) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/utils/scoped_list.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,6 +4,8 @@
 //
 // From src/zone/zone-allocator.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_maybe::NewWithZone;
 use crate::lib::forward_list::__forward_list_node;
 use crate::lib::hash_table::__hash_node;
@@ -49,7 +51,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 #[derive(Clone, Copy)]
 pub struct ZoneAllocator<T> {
     pub zone: *mut Zone,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type ZoneBoolAllocator = ZoneAllocator<bool>;
@@ -143,7 +145,7 @@ pub type ZoneAllocatorSourceTextModuleHandle = ZoneAllocator<
 
 impl<T: Copy> ZoneAllocator<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, _of: std::marker::PhantomData } }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_other<U: Copy>(other: ZoneAllocator<U>) -> Self { Self::new(other.zone()) }
@@ -158,13 +160,6 @@ impl<T: Copy> ZoneAllocator<T> {
     pub unsafe fn zone(self) -> *mut Zone { self.zone }
 }
 
-impl ZoneBoolAllocator {
-    #[inline]
-    pub unsafe fn allocate_bool(this: *mut Self, length: usize) -> *mut bool {
-        Zone::allocate_array_2::<bool>((*this).zone, length)
-    }
-}
-
 impl<T: Copy> NewWithZone<*mut Zone, (), false, (), (), false> for ZoneAllocator<T> {
     #[inline(always)]
     unsafe fn new(zone: *mut Zone) -> Self { ZoneAllocator::<T>::new(zone) }
@@ -175,6 +170,7 @@ impl<U: Copy, T: Copy> New<ZoneAllocator<U>, U> for ZoneAllocator<T> {
     unsafe fn new(other: ZoneAllocator<U>) -> Self { ZoneAllocator::<T>::from_other::<U>(other) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> Allocate<T> for ZoneAllocator<T> {
     #[inline(always)]
     unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { ZoneAllocator::<T>::allocate(this, length) }
@@ -189,7 +185,7 @@ impl<T: Copy> Allocate<T> for ZoneAllocator<T> {
 pub struct RecyclingZoneAllocator<T> {
     pub base: ZoneAllocator<T>,
     pub free_list: *mut FreeBlock<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 pub type RecyclingZoneAllocatorPtr = RecyclingZoneAllocator<
@@ -207,26 +203,18 @@ pub type RecyclingZoneAllocator_2 = RecyclingZoneAllocator<
 pub struct FreeBlock<T> {
     pub next: *mut FreeBlock<T>,
     pub size: usize,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> RecyclingZoneAllocator<T> {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self {
-            base: ZoneAllocator::<T>::new(zone),
-            free_list: std::ptr::null_mut::<FreeBlock<T>>(),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: ZoneAllocator::new(zone), free_list: ptr::null_mut(), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_recycling_zone_allocator<U: Copy>(other: RecyclingZoneAllocator<U>) -> Self {
-        Self {
-            base: ZoneAllocator::<T>::from_other::<U>(other.base),
-            free_list: std::ptr::null_mut::<FreeBlock<T>>(),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: ZoneAllocator::from_other(other.base), free_list: ptr::null_mut(), _of: PhantomData }
     }
 
     #[inline]
@@ -238,7 +226,7 @@ impl<T: Copy> RecyclingZoneAllocator<T> {
             (*this).free_list = (*(*this).free_list).next;
             return return_val;
         }
-        ZoneAllocator::<T>::allocate(this as *mut ZoneAllocator<T>, n)
+        ZoneAllocator::allocate(this as *mut ZoneAllocator<T>, n)
     }
 
     #[inline]
@@ -250,6 +238,7 @@ impl<T: Copy> RecyclingZoneAllocator<T> {
         // so that allocation stays O(1) only having to look at the top block.
         if (*this).free_list.is_null() || (*(*this).free_list).size <= n {
             // Store the free-list within the block being deallocated.
+            // DCHECK((sizeof(T) * n >= sizeof(FreeBlock)));
             let new_free_block = p as *mut FreeBlock<T>;
             (*new_free_block).size = n;
             (*new_free_block).next = (*this).free_list;
@@ -270,6 +259,7 @@ impl<U: Copy, T: Copy> New<RecyclingZoneAllocator<U>, U> for RecyclingZoneAlloca
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> Allocate<T> for RecyclingZoneAllocator<T> {
     #[inline(always)]
     unsafe fn allocate(this: *mut Self, n: usize) -> *mut T { RecyclingZoneAllocator::<T>::allocate(this, n) }
@@ -289,3 +279,9 @@ pub type FreeBlockPtr = FreeBlock<
 pub type FreeBlock_2 = FreeBlock<
     Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/zone/zone_allocator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

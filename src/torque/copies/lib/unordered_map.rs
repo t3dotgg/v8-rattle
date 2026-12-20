@@ -11,24 +11,31 @@
 
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{
-    HashNodeIdentifier, HashNodeStringBasicStringString, HashNodeUsizeCallable, HashNodeUsizeUsize,
-    HashTableIdentifierExpression, HashTableSourcePosition, HashTableStringBasicStringString, HashTableUsizeCallable,
-    HashTableUsizeString, HashTableUsizeUsizeHashValueType, __hash_const_iterator, __hash_iterator, __hash_table,
+    HashNodeIdentifier, HashTableBoolString, HashTableCallable, HashTableIdentifierExpression,
+    HashTableInstanceTypeTree, HashTableLocalLabel, HashTableLocalValue, HashTableSourcePosition,
+    HashTableStringBasicStringString, HashTableType, HashTableUsizeString, __hash_const_iterator, __hash_table,
 };
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::allocator;
+use crate::lib::optional::optional;
 use crate::lib::string::{HashBasicString, string};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
 use crate::lib::unordered_map::{
     UnorderedMapBoolString, UnorderedMapCallable, UnorderedMapDeclarable, UnorderedMapEqualI8CharTraitsDeclarable,
     UnorderedMapEqualI8CharTraitsUsize, UnorderedMapHasherI8CharTraitsDeclarable, UnorderedMapHasherI8CharTraitsUsize,
     UnorderedMapIdentifier, UnorderedMapInstanceTypeTree, UnorderedMapLocalLabel, UnorderedMapLocalValue,
     UnorderedMapSourcePosition, UnorderedMapStringBasicStringString, UnorderedMapType, UnorderedMapUsizeCallable,
-    UnorderedMapUsizeDeclarable, UnorderedMapUsizeField, UnorderedMapUsizeString, UnorderedMapUsizeUsize,
-    UnorderedMapUsizeValue, __hash_map_const_iterator, __hash_map_iterator,
+    UnorderedMapUsizeDeclarable, UnorderedMapUsizeField, UnorderedMapUsizeString, UnorderedMapUsizeValue,
+    __hash_map_const_iterator,
 };
-use crate::lib::utility::{PairStringBasicStringDeclarable, pair};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, PairStringBasicStringDeclarable, pair};
+use crate::lib::vector::{TypeVector, vector};
 use crate::opaque::HashValueTypeDeclarable;
-use crate::src::torque::ast::Expression;
-use crate::src::torque::declarable::Callable;
+use crate::src::torque::ast::{Expression, Identifier};
+use crate::src::torque::declarable::{Callable, Declarable};
+use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
+use crate::src::torque::instance_type_generator::InstanceTypeTree;
+use crate::src::torque::types::{ClassType, Type};
 
 impl UnorderedMapSourcePosition {
     #[inline]
@@ -47,29 +54,20 @@ impl UnorderedMapDeclarable {
             PairStringBasicStringDeclarable,
         >::destroy_declarable(&raw mut (*this).__table);
     }
-}
 
-impl UnorderedMapUsizeUsize {
-    #[inline]
-    pub unsafe fn find_mut_usize_usize(
+    pub unsafe fn index_copy_declarable(
         this: *mut Self,
-        __k: *const usize,
-    ) -> __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeUsize>> {
-        __hash_map_iterator::<__hash_iterator<*mut HashNodeUsizeUsize>>::from___hash_value_type(
-            HashTableUsizeUsizeHashValueType::find_mut_usize_hash_value_type(&raw mut (*this).__table, __k),
+        __k: *const string,
+    ) -> *mut vector<*mut Declarable, allocator<*mut Declarable>> {
+        &raw mut (*__hash_table::__emplace_unique_tuple_tuple::<tuple_1<*const string>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+            &mut forward_as_tuple(),
         )
-    }
-}
-
-impl UnorderedMapUsizeCallable {
-    #[inline]
-    pub unsafe fn find_mut_callable(
-        this: *mut Self,
-        __k: *const *mut Callable,
-    ) -> __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeCallable>> {
-        __hash_map_iterator::<__hash_iterator<*mut HashNodeUsizeCallable>>::from___hash_value_type(
-            HashTableUsizeCallable::find_mut_callable(&raw mut (*this).__table, __k),
-        )
+        .first
+        .arrow())
+        .second
     }
 }
 
@@ -79,39 +77,34 @@ impl UnorderedMapIdentifier {
         this: *const Self,
         __k: *const *const Expression,
     ) -> __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeIdentifier>> {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeIdentifier>>::from___hash_value_type(
-            HashTableIdentifierExpression::find_expression(&raw const (*this).__table, __k),
+        __hash_map_const_iterator::from___hash_value_type(HashTableIdentifierExpression::find_expression(
+            &raw const (*this).__table,
+            __k,
+        ))
+    }
+
+    pub unsafe fn index_copy_identifier(this: *mut Self, __k: *const *const Expression) -> *mut *const Identifier {
+        &raw mut (*HashTableIdentifierExpression::__emplace_unique_ptr(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const *const Expression>>(__k),
+            &mut forward_as_tuple(),
         )
+        .first
+        .arrow())
+        .second
     }
-}
 
-impl UnorderedMapStringBasicStringString {
-    #[inline]
-    pub unsafe fn find_string(
-        this: *const Self,
-        __k: *const string,
-    ) -> __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeStringBasicStringString>> {
-        __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeStringBasicStringString>>::from___hash_value_type(
-            HashTableStringBasicStringString::find_string_hash_value_type(&raw const (*this).__table, __k),
+    pub unsafe fn index_expression(this: *mut Self, __k: *mut *const Expression) -> *mut *const Identifier {
+        &raw mut (*HashTableIdentifierExpression::__emplace_unique_tuple_tuple::<tuple_1_2<*mut *const Expression>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_2::<*const Expression, _, tuple_1_2<*mut *const Expression>>(__k),
+            &mut forward_as_tuple(),
         )
-    }
-
-    pub unsafe fn construct(this: *mut Self, __il: initializer_list<pair<string, string>>) {
-        (*this).__table = HashTableStringBasicStringString::new();
-
-        Self::insert_string(this, __il.begin(), __il.end());
-    }
-
-    #[inline]
-    pub unsafe fn insert_string(
-        this: *mut Self,
-        mut __first: *const pair<string, string>,
-        __last: *const pair<string, string>,
-    ) {
-        while __first != __last {
-            HashTableStringBasicStringString::__emplace_unique_string(&raw mut (*this).__table, __first);
-            __first = __first.add(1);
-        }
+        .first
+        .arrow())
+        .second
     }
 }
 
@@ -190,10 +183,138 @@ impl rt::Destroy for UnorderedMapUsizeCallable {
 impl UnorderedMapUsizeString {
     pub unsafe fn construct_with_n(this: *mut Self, __n: usize, __hf: HashBasicString, __eql: equal_to<string>) {
         (*this).__table = HashTableUsizeString::with_hf(
-            &UnorderedMapHasherI8CharTraitsUsize::from_h(__hf),
-            &UnorderedMapEqualI8CharTraitsUsize::from_p(__eql),
+            &UnorderedMapHasherI8CharTraitsUsize::from_value(__hf),
+            &UnorderedMapEqualI8CharTraitsUsize::from_value(__eql),
         );
 
         HashTableUsizeString::__rehash_unique_2(&raw mut (*this).__table, __n);
+    }
+
+    pub unsafe fn index_copy_usize(this: *mut Self, __k: *const string) -> *mut usize {
+        &raw mut (*HashTableUsizeString::__emplace_unique_tuple_tuple::<tuple_1<*const string>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapStringBasicStringString {
+    pub unsafe fn construct(this: *mut Self, __il: initializer_list<pair<string, string>>) {
+        (*this).__table = HashTableStringBasicStringString::new();
+
+        Self::insert_string(this, __il.begin(), __il.end());
+    }
+
+    #[inline]
+    pub unsafe fn insert_string(
+        this: *mut Self,
+        mut __first: *const pair<string, string>,
+        __last: *const pair<string, string>,
+    ) {
+        while __first != __last {
+            HashTableStringBasicStringString::__emplace_unique_string_hash_value_type(
+                &raw mut (*this).__table,
+                __first,
+            );
+            __first = __first.add(1);
+        }
+    }
+}
+
+impl UnorderedMapInstanceTypeTree {
+    pub unsafe fn index_copy_instance_type_tree(
+        this: *mut Self,
+        __k: *const *const ClassType,
+    ) -> *mut *mut InstanceTypeTree {
+        &raw mut (*HashTableInstanceTypeTree::__emplace_unique_ptr(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const *const ClassType>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapLocalLabel {
+    pub unsafe fn index_copy_local_label(
+        this: *mut Self,
+        __k: *const string,
+    ) -> *mut optional<*mut Binding<LocalLabel>> {
+        &raw mut (*HashTableLocalLabel::__emplace_unique_tuple_tuple::<tuple_1<*const string>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapLocalValue {
+    pub unsafe fn index_copy_local_value(
+        this: *mut Self,
+        __k: *const string,
+    ) -> *mut optional<*mut Binding<LocalValue>> {
+        &raw mut (*HashTableLocalValue::__emplace_unique_tuple_tuple::<tuple_1<*const string>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapType {
+    pub unsafe fn index_copy_type(this: *mut Self, __k: *const TypeVector) -> *mut *const Type {
+        &raw mut (*HashTableType::__emplace_unique_tuple_tuple::<tuple_1<*const TypeVector>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const TypeVector>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapCallable {
+    pub unsafe fn index_copy_callable(this: *mut Self, __k: *const TypeVector) -> *mut *mut Callable {
+        &raw mut (*HashTableCallable::__emplace_unique_tuple_tuple::<tuple_1<*const TypeVector>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_with_arg::<_, tuple_1<*const TypeVector>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
+    }
+}
+
+impl UnorderedMapBoolString {
+    pub unsafe fn index_string(this: *mut Self, __k: *mut string) -> *mut bool {
+        &raw mut (*HashTableBoolString::__emplace_unique_tuple_tuple::<tuple_1_2<*mut string>>(
+            &raw mut (*this).__table,
+            PIECEWISE_CONSTRUCT_STATIC.p(),
+            &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(__k),
+            &mut forward_as_tuple(),
+        )
+        .first
+        .arrow())
+        .second
     }
 }

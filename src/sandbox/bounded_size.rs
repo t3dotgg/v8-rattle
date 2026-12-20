@@ -6,6 +6,8 @@
 
 use crate::include::v8_internal::BOUNDED_SIZE_SHIFT;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
+#[cfg(feature = "dchecks")]
+use crate::{include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX};
 
 //
 // BoundedSize accessors.
@@ -26,6 +28,7 @@ pub unsafe fn read_bounded_size_field(field_address: usize) -> usize {
 
 #[inline(always)]
 pub unsafe fn write_bounded_size_field(field_address: usize, value: usize) {
+    rt::dcheck!(value <= MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX);
     let raw_value = value << BOUNDED_SIZE_SHIFT;
-    write_unaligned_value::<usize>(field_address, raw_value);
+    write_unaligned_value(field_address, raw_value);
 }

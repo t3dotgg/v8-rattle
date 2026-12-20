@@ -23,7 +23,7 @@ pub unsafe fn create_data_property(
     let isolate = Isolate::get_current();
     rt::object!(try_catch = TryCatch::construct(isolate));
     rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
-    Object::create_data_property(Local::<Object>::arrow(&raw const object), context, key, value)
+    Object::create_data_property(Local::arrow(&raw const object), context, key, value)
 }
 
 pub unsafe fn create_data_property_array(
@@ -35,10 +35,5 @@ pub unsafe fn create_data_property_array(
     let isolate = Isolate::get_current();
     rt::object!(try_catch = TryCatch::construct(isolate));
     rt::object!(throw_js = DisallowJavascriptExecutionScope::construct(isolate, OnFailure::THROW_ON_FAILURE));
-    Object::create_data_property_u32(
-        Local::<Array>::arrow(&raw const array) as *mut Object,
-        context,
-        index as u32,
-        value,
-    )
+    Object::create_data_property_u32(Local::arrow(&raw const array) as *mut Object, context, index as u32, value)
 }

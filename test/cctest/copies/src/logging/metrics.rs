@@ -4,6 +4,7 @@
 //
 // From src/logging/metrics.h
 
+use std::ptr;
 use crate::include::v8_metrics;
 use crate::include::v8_metrics::{RecorderContextId, WasmModuleDecoded, WasmModulesPerIsolate};
 use crate::lib::memory::shared_ptr;
@@ -19,7 +20,7 @@ impl DelayedEvent<WasmModuleDecoded> {
 
     #[inline]
     pub unsafe fn run(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
-        Recorder::add_main_thread_event::<WasmModuleDecoded>((*recorder).arrow(), &raw const (*this).event, (*this).id);
+        Recorder::add_main_thread_event((*recorder).arrow(), &raw const (*this).event, (*this).id);
     }
 
     #[inline]
@@ -38,7 +39,7 @@ impl Recorder {
 pub static DELAYED_EVENT_VTABLE: rt::Const<(rt::VTable<DelayedEventVtable<WasmModuleDecoded>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DelayedEventVtable::<WasmModuleDecoded> {
             destroy: DelayedEvent::<WasmModuleDecoded>::destroy,
             delete: |p0| unsafe {

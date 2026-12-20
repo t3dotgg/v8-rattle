@@ -17,6 +17,7 @@ use crate::src::heap::cppgc_internal::remembered_set::{CompressedSlotVisitor, Sl
 use crate::src::heap::cppgc_internal::sweeper::PrepareForSweepVisitor;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 use crate::src::heap::cppgc_js::cpp_snapshot::{LiveObjectsIterator, PrePassIterator};
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::workloads_unittest::ObjectSizeCounter;
 #[cfg(not(feature = "libv8.so"))]
@@ -30,7 +31,7 @@ use crate::test_::unittests::heap::cppgc::minor_gc_unittest::RememberedSetExtrac
 #[derive(Clone, Copy)]
 pub struct HeapVisitor<Derived> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 impl<Derived: Copy> HeapVisitor<Derived> {
@@ -134,7 +135,7 @@ impl<Derived: Copy> HeapVisitor<Derived> {
             }
             let mut begin = NormalPage::begin_mut(normal_page);
             let end = NormalPage::end_mut(normal_page);
-            while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
+            while NormalPageIteratorImpl::ne(&raw const begin, end) {
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
         }
@@ -158,7 +159,7 @@ impl<Derived: Copy> HeapVisitor<Derived> {
             }
             let mut begin = NormalPage::begin_mut(normal_page);
             let end = NormalPage::end_mut(normal_page);
-            while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
+            while NormalPageIteratorImpl::ne(&raw const begin, end) {
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
         }
@@ -182,8 +183,8 @@ impl<Derived: Copy> HeapVisitor<Derived> {
             }
             let mut begin = NormalPage::begin_mut(normal_page);
             let end = NormalPage::end_mut(normal_page);
-            while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
-                let header = NormalPageIteratorImpl::<*mut HeapObjectHeader>::deref(&raw mut begin);
+            while NormalPageIteratorImpl::ne(&raw const begin, end) {
+                let header = NormalPageIteratorImpl::deref(&raw mut begin);
                 Self::visit_heap_object_header_impl(this, header);
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
@@ -208,8 +209,8 @@ impl<Derived: Copy> HeapVisitor<Derived> {
             }
             let mut begin = NormalPage::begin_mut(normal_page);
             let end = NormalPage::end_mut(normal_page);
-            while NormalPageIteratorImpl::<*mut HeapObjectHeader>::ne(&raw const begin, end) {
-                let header = NormalPageIteratorImpl::<*mut HeapObjectHeader>::deref(&raw mut begin);
+            while NormalPageIteratorImpl::ne(&raw const begin, end) {
+                let header = NormalPageIteratorImpl::deref(&raw mut begin);
                 Self::visit_heap_object_header_impl(this, header);
                 NormalPageIteratorImpl::<*mut HeapObjectHeader>::inc(&raw mut begin);
             }
@@ -344,7 +345,7 @@ rt::forward!(HeapVisitor<ObjectSizeCounter> as Traverse: traverse(this: *mut Sel
 rt::forward!(HeapVisitor<heap_base::ObjectSizeCounter> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
 rt::forward!(HeapVisitor<LiveObjectsIterator> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
 rt::forward!(HeapVisitor<PrePassIterator> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space);
-rt::forward!(HeapVisitor<HeapStatisticsCollector> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = HeapVisitor::<HeapStatisticsCollector>::traverse_base_space_heap_statistics_collector);
+rt::forward!(HeapVisitor<HeapStatisticsCollector> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_heap_statistics_collector);
 rt::forward!(HeapVisitor<MarkingVerifierBase> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_3);
 rt::forward!(HeapVisitor<SequentialUnmarker> as Traverse: traverse(this: *mut Self, space: *mut BaseSpace) = Self::traverse_base_space_base_space_3);
 

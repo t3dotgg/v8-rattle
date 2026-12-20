@@ -4,12 +4,12 @@
 //
 // From test/unittests/wasm/gc-unittest.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::Message;
 use crate::include::v8_primitive::Utf8Value;
-use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest,
@@ -57,7 +57,8 @@ use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, check_ne, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2, fatal, v8_fatal,
+    check, check_eq, check_eq_2, check_eq_3, check_ne, cmp_eq_impl_4, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2,
+    fatal, v8_fatal,
 };
 use crate::src::base::macros::bit_cast;
 use crate::src::base::strong_alias::SharedFlag;
@@ -80,7 +81,6 @@ use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{HeapObject, is_wasm_array, is_wasm_func_ref, is_wasm_struct};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_wasm_null;
@@ -102,7 +102,7 @@ use crate::src::wasm::wasm_constants::{
     REF_CODE, REF_NULL_CODE, STRUCT_REF_CODE, VOID_CODE, ValueTypeCode,
 };
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module::{AddressType, WasmFunction, WasmModule};
+use crate::src::wasm::wasm_module::{AddressType, WasmModule};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmTrustedInstanceData,
@@ -127,7 +127,6 @@ use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::{to_byte_module_type_index, to_byte_value_type_code};
 use crate::test_::common::wasm::wasm_module_runner::{compile_and_instantiate_for_testing, get_exported_function};
 use crate::test_::common::wasm::wasm_run_utils::{TestExecutionTier, test_execution_tier};
-use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_heap_type;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
 use crate::test_::unittests::wasm::wasm_runner::WasmExecutionTestBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -137,6 +136,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+#[cfg(feature = "dchecks")]
+use crate::{src::wasm::value_type::equivalent_numeric_sig};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -165,43 +166,43 @@ impl WasmGCTester {
         WasmModuleBuilder::destroy(&raw mut (*this).builder);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_wasm_deopt);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_tierup);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_wasm_dynamic_tiering);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_liftoff_only);
-        FlagScope::<bool>::destroy(&raw mut (*this).flag_liftoff);
+        FlagScope::destroy(&raw mut (*this).flag_wasm_deopt);
+        FlagScope::destroy(&raw mut (*this).flag_tierup);
+        FlagScope::destroy(&raw mut (*this).flag_wasm_dynamic_tiering);
+        FlagScope::destroy(&raw mut (*this).flag_liftoff_only);
+        FlagScope::destroy(&raw mut (*this).flag_liftoff);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
-        FlagScope::<bool>::construct(
+        FlagScope::construct(
             &raw mut (*this).flag_liftoff,
             &raw mut (*V8_FLAGS.p()).liftoff,
             execution_tier == test_execution_tier::LIFTOFF,
         );
-        FlagScope::<bool>::construct(
+        FlagScope::construct(
             &raw mut (*this).flag_liftoff_only,
             &raw mut (*V8_FLAGS.p()).liftoff_only,
             execution_tier == test_execution_tier::LIFTOFF,
         );
-        FlagScope::<bool>::construct(
+        FlagScope::construct(
             &raw mut (*this).flag_wasm_dynamic_tiering,
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
-            V8_FLAGS.liftoff_only.to_bool() != true,
+            V8_FLAGS.liftoff_only.to_value() != true,
         );
-        FlagScope::<bool>::construct(&raw mut (*this).flag_tierup, &raw mut (*V8_FLAGS.p()).wasm_tier_up, false);
-        FlagScope::<bool>::construct(
+        FlagScope::construct(&raw mut (*this).flag_tierup, &raw mut (*V8_FLAGS.p()).wasm_tier_up, false);
+        FlagScope::construct(
             &raw mut (*this).flag_wasm_deopt,
             &raw mut (*V8_FLAGS.p()).wasm_deopt,
-            V8_FLAGS.wasm_deopt.to_bool() && V8_FLAGS.liftoff.to_bool(),
+            V8_FLAGS.wasm_deopt.to_value() && V8_FLAGS.liftoff.to_value(),
         );
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WasmGCTester".as_ptr());
         WasmModuleBuilder::construct(&raw mut (*this).builder, &raw mut (*this).zone);
         (*this).isolate = WasmExecutionTestBase::init_isolate_once();
         (*this).scope = HandleScope::new((*this).isolate);
-        (*this).instance_object = DirectHandle::<WasmInstanceObject>::new();
-        (*this).trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::new();
+        (*this).instance_object = DirectHandle::new();
+        (*this).trusted_instance_data = DirectHandle::new();
         (*this).thrower = ErrorThrower::new((*this).isolate, c"Test wasm GC".as_ptr());
     }
 
@@ -244,7 +245,7 @@ impl WasmGCTester {
     ) {
         let fun = WasmModuleBuilder::add_function(&raw mut (*this).builder, sig);
         WasmFunctionBuilder::emit_code(fun, code);
-        WasmModuleBuilder::add_export(&raw mut (*this).builder, string_view::from_s(name), fun);
+        WasmModuleBuilder::add_export(&raw mut (*this).builder, string_view::from_value(name), fun);
     }
 
     #[inline]
@@ -256,8 +257,8 @@ impl WasmGCTester {
         let func = get_exported_function((*this).isolate, (*this).instance_object, name).to_handle_checked();
         MaybeDirectHandle::from_maybe_handle(Execution::call(
             (*this).isolate,
-            DirectHandle::<Object>::from_direct_handle_wasm_exported_function(func),
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+            DirectHandle::from_direct_handle_wasm_exported_function(func),
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                 (*this).isolate,
             )
                 as *mut FactoryBase<Factory>)),
@@ -279,7 +280,7 @@ impl WasmGCTester {
             SharedFlag::new(false),
         );
         for field in rt::values(fields.begin(), fields.end()) {
-            BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut type_builder, field.first, field.second, 0);
+            BuilderImpl::add_field(&raw mut type_builder, field.first, field.second, 0);
         }
         HeapType::index(
             WasmModuleBuilder::add_struct_type(
@@ -308,10 +309,7 @@ impl WasmGCTester {
         HeapType::index(
             WasmModuleBuilder::add_array_type(
                 &raw mut (*this).builder,
-                Zone::make::<ArrayType>(
-                    &raw mut (*this).zone,
-                    ArrayType::new(element_type, mutability, SharedFlag::new(false)),
-                ),
+                Zone::make(&raw mut (*this).zone, ArrayType::new(element_type, mutability, SharedFlag::new(false))),
                 is_final,
                 supertype,
             ),
@@ -354,16 +352,16 @@ impl WasmGCTester {
         let maybe_instance = compile_and_instantiate_for_testing(
             (*this).isolate,
             &raw mut (*this).thrower,
-            vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(&raw mut buffer).to_u8_vector(),
+            vector_of_ref::<_, Vector<u8>, _>(&raw mut buffer).to_vector(),
         );
         if ErrorThrower::error(&raw const (*this).thrower) {
             fatal!(c"%s".as_ptr(), ErrorThrower::error_msg(&raw mut (*this).thrower));
         }
         (*this).instance_object = maybe_instance.to_handle_checked();
-        (*this).trusted_instance_data = direct_handle_tagged::<Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData>(
+        (*this).trusted_instance_data = direct_handle_tagged::<WasmTrustedInstanceData, Tagged<WasmTrustedInstanceData>>(
             WasmInstanceObject::trusted_data(
                 (*this).instance_object.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>((*this).isolate),
+                IsolateForSandbox::new((*this).isolate),
             ),
             (*this).isolate,
         );
@@ -372,6 +370,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn check_result(this: *mut Self, function_index: u32, expected: i32) {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        rt::dcheck!(equivalent_numeric_sig(sig, TestSignatures::i_v()));
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
         Self::check_result_impl(this, function_index, sig, packer, expected);
     }
@@ -379,20 +378,23 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn check_result_with_arg(this: *mut Self, function_index: u32, expected: i32, arg: i32) {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        rt::dcheck!(equivalent_numeric_sig(sig, TestSignatures::i_i()));
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
-        CWasmArgumentsPacker::push::<i32>(packer, arg);
+        CWasmArgumentsPacker::push(packer, arg);
         Self::check_result_impl(this, function_index, sig, packer, expected);
     }
 
     #[inline]
     pub unsafe fn get_result_object(this: *mut Self, function_index: u32) -> MaybeDirectHandle<Object> {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        // DCHECK_EQ(sig->parameter_count(), 0);
+        // DCHECK_EQ(sig->return_count(), 1);
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
         Self::call_function_impl(this, function_index, sig, packer);
         check!(!Isolate::has_exception((*this).isolate), c"!isolate_->has_exception()");
         CWasmArgumentsPacker::reset(packer);
-        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<TaggedObject, Object>(
-            TaggedObject::with_o(CWasmArgumentsPacker::pop::<usize>(packer)),
+        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Object, TaggedObject>(
+            TaggedObject::with_usize(CWasmArgumentsPacker::pop::<usize>(packer)),
             (*this).isolate,
         ))
     }
@@ -404,13 +406,16 @@ impl WasmGCTester {
         arg: i32,
     ) -> MaybeDirectHandle<Object> {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        // DCHECK_EQ(sig->parameter_count(), 1);
+        // DCHECK_EQ(sig->return_count(), 1);
+        // DCHECK(sig->parameters()[0] == WASM_I32);
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
-        CWasmArgumentsPacker::push::<i32>(packer, arg);
+        CWasmArgumentsPacker::push(packer, arg);
         Self::call_function_impl(this, function_index, sig, packer);
         check!(!Isolate::has_exception((*this).isolate), c"!isolate_->has_exception()");
         CWasmArgumentsPacker::reset(packer);
-        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<TaggedObject, Object>(
-            TaggedObject::with_o(CWasmArgumentsPacker::pop::<usize>(packer)),
+        MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Object, TaggedObject>(
+            TaggedObject::with_usize(CWasmArgumentsPacker::pop::<usize>(packer)),
             (*this).isolate,
         ))
     }
@@ -418,6 +423,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn check_has_thrown(this: *mut Self, function_index: u32, expected: *const i8) {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        // DCHECK_EQ(sig->parameter_count(), 0);
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
         Self::check_has_thrown_impl(this, function_index, sig, packer, expected);
     }
@@ -425,8 +431,10 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn check_has_thrown_i32(this: *mut Self, function_index: u32, arg: i32, expected: *const i8) {
         let sig = Self::lookup_canonical_sig_for(this, function_index);
+        // DCHECK_EQ(sig->parameter_count(), 1);
+        // DCHECK(sig->parameters()[0] == WASM_I32);
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size(sig) as usize));
-        CWasmArgumentsPacker::push::<i32>(packer, arg);
+        CWasmArgumentsPacker::push(packer, arg);
         Self::check_has_thrown_impl(this, function_index, sig, packer, expected);
     }
 
@@ -459,17 +467,13 @@ impl WasmGCTester {
         let module = WasmTrustedInstanceData::module(
             WasmInstanceObject::trusted_data(
                 (*this).instance_object.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>((*this).isolate),
+                IsolateForSandbox::new((*this).isolate),
             )
             .arrow(),
         );
         let sig_id = WasmModule::canonical_sig_id(
             module,
-            (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                &raw const (*module).functions,
-                function_index as usize,
-            ))
-            .sig_index,
+            (*vector::index(&raw const (*module).functions, function_index as usize)).sig_index,
         );
         TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id)
     }
@@ -498,17 +502,17 @@ impl WasmGCTester {
     ) {
         Self::call_function_impl(this, function_index, sig, packer);
         if Isolate::has_exception((*this).isolate) {
-            let message = DirectHandle::<String>::from_handle(
+            let message = DirectHandle::from_handle(
                 ErrorUtils::to_string(
                     (*this).isolate,
-                    direct_handle_tagged::<TaggedObject, Object>(Isolate::exception((*this).isolate), (*this).isolate),
+                    direct_handle_tagged::<Object, TaggedObject>(Isolate::exception((*this).isolate), (*this).isolate),
                     ToStringMessageSource::CurrentMessageProperty,
                 )
                 .to_handle_checked(),
             );
             fatal!(
                 c"%s".as_ptr(),
-                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
+                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut())).0.get()
             );
         }
         CWasmArgumentsPacker::reset(packer);
@@ -525,18 +529,18 @@ impl WasmGCTester {
     ) {
         Self::call_function_impl(this, function_index, sig, packer);
         check!(Isolate::has_exception((*this).isolate), c"isolate_->has_exception()");
-        let message = DirectHandle::<String>::from_handle(
+        let message = DirectHandle::from_handle(
             ErrorUtils::to_string(
                 (*this).isolate,
-                direct_handle_tagged::<TaggedObject, Object>(Isolate::exception((*this).isolate), (*this).isolate),
+                direct_handle_tagged::<Object, TaggedObject>(Isolate::exception((*this).isolate), (*this).isolate),
                 ToStringMessageSource::CurrentMessageProperty,
             )
             .to_handle_checked(),
         );
         rt::scoped!(
             string,
-            message_str = string::with_s(
-                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get(),
+            message_str = string::with_value(
+                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut())).0.get(),
                 rt::zeroed!(allocator<i8>)
             )
         );
@@ -555,13 +559,14 @@ impl WasmGCTester {
         packer: *mut CWasmArgumentsPacker,
     ) {
         // The signature must be canonicalized.
+        // DCHECK(get_type_canonicalizer()->Contains(sig));
         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
         let wasm_call_target = WasmTrustedInstanceData::get_call_target(
             (*this).trusted_instance_data.arrow().arrow().arrow(),
             function_index,
         );
         let object_ref = DirectHandle::<Object>::from_direct_handle_wasm_instance_object((*this).instance_object);
-        let c_wasm_entry = DirectHandle::<Code>::from_handle(compile_c_wasm_entry((*this).isolate, sig));
+        let c_wasm_entry = DirectHandle::from_handle(compile_c_wasm_entry((*this).isolate, sig));
         Execution::call_wasm(
             (*this).isolate,
             c_wasm_entry,
@@ -593,8 +598,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
         false,
     );
     let type_index = type_.ref_index();
-    let empty_struct =
-        WasmGCTester::define_struct(tester, initializer_list::<pair<ValueType, bool>>::new(), NO_SUPER_TYPE, false);
+    let empty_struct = WasmGCTester::define_struct(tester, initializer_list::new(), NO_SUPER_TYPE, false);
     let empty_struct_index = empty_struct.ref_index();
     let ref_type = ref_(type_);
     let empty_struct_type = ref_(empty_struct);
@@ -605,7 +609,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let get1 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -633,7 +637,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let get2 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -661,7 +665,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let get_struct = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -684,7 +688,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let get_struct_nominal = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW_DEFAULT as u8,
@@ -712,7 +716,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let get_empty_struct = WasmGCTester::define_function(
         tester,
         &raw mut sig_qe_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
@@ -769,7 +773,7 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let null_dereference = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -817,7 +821,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicStruct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBasicStructTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicStructTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicStruct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicStructTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -836,7 +840,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicStruct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBasicStructTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicStructTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicStruct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicStructTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -877,7 +881,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_STRUCT_TEST_VTABLE: rt::Cons
     rt::VTable<WasmGCTestRunWasmLiftoffWasmBasicStructTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmBasicStructTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmBasicStructTest::destroy,
         delete: |p0| unsafe {
@@ -906,7 +910,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_VTABLE: rt::Con
     rt::VTable<WasmGCTestRunWasmTurbofanWasmBasicStructTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmBasicStructTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmBasicStructTest::destroy,
         delete: |p0| unsafe {
@@ -940,7 +944,7 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null(execution_tier: TestExecutionTier) {
     let non_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -972,7 +976,7 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null(execution_tier: TestExecutionTier) {
     let null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -1011,7 +1015,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1033,7 +1037,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1076,7 +1080,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmRefAsNonNullTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest::destroy,
         delete: |p0| unsafe {
@@ -1105,7 +1109,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_VTABLE: rt::
     rt::VTable<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmRefAsNonNullTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest::destroy,
         delete: |p0| unsafe {
@@ -1138,7 +1142,7 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null_skip_check(execution_tier: TestExecu
     let func = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -1171,7 +1175,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNullSkipCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNullSkipCheck".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1192,7 +1196,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_T
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNullSkipCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNullSkipCheck".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1236,7 +1240,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_VT
     rt::VTable<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest::destroy,
         delete: |p0| unsafe {
@@ -1266,7 +1270,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_V
     rt::VTable<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest::destroy,
         delete: |p0| unsafe {
@@ -1332,7 +1336,7 @@ pub unsafe fn run_wasm_wasm_br_on_null(execution_tier: TestExecutionTier) {
     let not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             I32_CODE,
@@ -1388,7 +1392,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1406,7 +1410,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1447,7 +1451,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_VTABLE: rt::Const<
     rt::VTable<WasmGCTestRunWasmLiftoffWasmBrOnNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmBrOnNullTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmBrOnNullTest::destroy,
         delete: |p0| unsafe {
@@ -1476,7 +1480,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_VTABLE: rt::Const
     rt::VTable<WasmGCTestRunWasmTurbofanWasmBrOnNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmBrOnNullTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmBrOnNullTest::destroy,
         delete: |p0| unsafe {
@@ -1630,7 +1634,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNonNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1649,7 +1653,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNonNull".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1690,7 +1694,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_VTABLE: rt::Co
     rt::VTable<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmBrOnNonNullTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest::destroy,
         delete: |p0| unsafe {
@@ -1719,7 +1723,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmBrOnNonNullTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest::destroy,
         delete: |p0| unsafe {
@@ -1765,32 +1769,20 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
     let mut super_sig = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
         let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
-        FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(subtype1));
-        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
-            &raw mut super_sig,
-            &raw mut t,
-            ValueType::ref_null(supertype),
-        );
+        FixedSizeSignature0::params_with_param_type(&raw mut t, ValueType::ref_null(subtype1));
+        FixedSizeSignature::returns(&raw mut super_sig, &raw mut t, ValueType::ref_null(supertype));
     }
     let mut sub_sig1 = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
         let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
-        FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(supertype));
-        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
-            &raw mut sub_sig1,
-            &raw mut t,
-            ValueType::ref_null(subtype1),
-        );
+        FixedSizeSignature0::params_with_param_type(&raw mut t, ValueType::ref_null(supertype));
+        FixedSizeSignature::returns(&raw mut sub_sig1, &raw mut t, ValueType::ref_null(subtype1));
     }
     let mut sub_sig2 = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
         let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
-        FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(supertype));
-        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
-            &raw mut sub_sig2,
-            &raw mut t,
-            ValueType::ref_null(subtype2),
-        );
+        FixedSizeSignature0::params_with_param_type(&raw mut t, ValueType::ref_null(supertype));
+        FixedSizeSignature::returns(&raw mut sub_sig2, &raw mut t, ValueType::ref_null(subtype2));
     }
     let function_type =
         WasmGCTester::define_signature(tester, &raw mut super_sig as *mut FunctionSig, NO_SUPER_TYPE, false);
@@ -1804,7 +1796,7 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
     let function_index = WasmGCTester::define_function_module_type_index(
         tester,
         function_subtype1_index,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -1813,10 +1805,10 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
             (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
             EXPR_F32_CONST as u8,
-            bit_cast::<f32, i32>(&2e01) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            bit_cast::<i32, f32>(&2e01) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 8) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 16) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 24) as u8,
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
             to_byte_module_type_index(subtype1_index),
@@ -1842,10 +1834,10 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
             (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
             EXPR_F32_CONST as u8,
-            bit_cast::<f32, i32>(&2e01) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            bit_cast::<i32, f32>(&2e01) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 8) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 16) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 24) as u8,
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
             to_byte_module_type_index(subtype1_index),
@@ -1875,10 +1867,10 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
             (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
             EXPR_F32_CONST as u8,
-            bit_cast::<f32, i32>(&2e01) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            bit_cast::<i32, f32>(&2e01) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 8) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 16) as u8,
+            (bit_cast::<u32, f32>(&2e01) >> 24) as u8,
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
             to_byte_module_type_index(subtype1_index),
@@ -1990,7 +1982,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmLiftoffRefCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastTest>, UniquePtrWasmGCTestRunWasmLiftoffRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCast".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmLiftoffRefCastTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2008,7 +2000,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmTurbofanRefCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastTest>, UniquePtrWasmGCTestRunWasmTurbofanRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCast".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmTurbofanRefCastTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2049,7 +2041,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffRefCastTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffRefCastTestVtable {
         destroy: WasmGCTestRunWasmLiftoffRefCastTest::destroy,
         delete: |p0| unsafe {
@@ -2078,7 +2070,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanRefCastTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanRefCastTestVtable {
         destroy: WasmGCTestRunWasmTurbofanRefCastTest::destroy,
         delete: |p0| unsafe {
@@ -2153,7 +2145,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCastNoChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>, UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCastNoChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2172,7 +2164,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCastNoChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>, UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCastNoChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2213,7 +2205,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_VTABLE: rt::Con
     rt::VTable<WasmGCTestRunWasmLiftoffRefCastNoChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffRefCastNoChecksTestVtable {
         destroy: WasmGCTestRunWasmLiftoffRefCastNoChecksTest::destroy,
         delete: |p0| unsafe {
@@ -2242,7 +2234,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_VTABLE: rt::Co
     rt::VTable<WasmGCTestRunWasmTurbofanRefCastNoChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanRefCastNoChecksTestVtable {
         destroy: WasmGCTestRunWasmTurbofanRefCastNoChecksTest::destroy,
         delete: |p0| unsafe {
@@ -2310,40 +2302,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_I
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_RefCastAbstractNoChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                594,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>,
-                    UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest,
-                >(TestFactoryImpl::<
-                    WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest,
-                >::new_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCastAbstractNoChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 594), UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2362,40 +2321,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_RefCastAbstractNoChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                594,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>,
-                    UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest,
-                >(TestFactoryImpl::<
-                    WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest,
-                >::new_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCastAbstractNoChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 594), UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2439,7 +2365,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABLE
     rt::VTable<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTestVtable {
         destroy: WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest::destroy,
         delete: |p0| unsafe {
@@ -2469,7 +2395,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABL
     rt::VTable<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTestVtable {
         destroy: WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest::destroy,
         delete: |p0| unsafe {
@@ -2521,10 +2447,10 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
             EXPR_LOCAL_SET as u8,
             0,
             EXPR_F32_CONST as u8,
-            bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
+            bit_cast::<i32, _>(&(1.0f64 as f32)) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 8) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 16) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 24) as u8,
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
             to_byte_module_type_index(other_type_index),
@@ -2610,10 +2536,10 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
             EXPR_LOCAL_SET as u8,
             0,
             EXPR_F32_CONST as u8,
-            bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
-            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
+            bit_cast::<i32, _>(&(1.0f64 as f32)) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 8) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 16) as u8,
+            (bit_cast::<u32, _>(&(1.0f64 as f32)) >> 24) as u8,
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW as u8,
             to_byte_module_type_index(other_type_index),
@@ -2821,7 +2747,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_br_on_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffBrOnCastTest>, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCast".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2839,7 +2765,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_br_on_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanBrOnCastTest>, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCast".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2880,7 +2806,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffBrOnCastTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffBrOnCastTestVtable {
         destroy: WasmGCTestRunWasmLiftoffBrOnCastTest::destroy,
         delete: |p0| unsafe {
@@ -2909,7 +2835,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanBrOnCastTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanBrOnCastTestVtable {
         destroy: WasmGCTestRunWasmTurbofanBrOnCastTest::destroy,
         delete: |p0| unsafe {
@@ -3268,7 +3194,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCastFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffBrOnCastFailTest>, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastFailTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCastFail".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastFailTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3286,7 +3212,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCastFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanBrOnCastFailTest>, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastFailTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCastFail".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastFailTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3327,7 +3253,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_VTABLE: rt::Const<
     rt::VTable<WasmGCTestRunWasmLiftoffBrOnCastFailTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffBrOnCastFailTestVtable {
         destroy: WasmGCTestRunWasmLiftoffBrOnCastFailTest::destroy,
         delete: |p0| unsafe {
@@ -3356,7 +3282,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_VTABLE: rt::Const
     rt::VTable<WasmGCTestRunWasmTurbofanBrOnCastFailTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanBrOnCastFailTestVtable {
         destroy: WasmGCTestRunWasmTurbofanBrOnCastFailTest::destroy,
         delete: |p0| unsafe {
@@ -3496,7 +3422,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefEq".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefEqTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefEqTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefEq".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefEqTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3514,7 +3440,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefEq".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefEqTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefEqTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefEq".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefEqTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3555,7 +3481,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffWasmRefEqTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmRefEqTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmRefEqTest::destroy,
         delete: |p0| unsafe {
@@ -3584,7 +3510,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanWasmRefEqTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmRefEqTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmRefEqTest::destroy,
         delete: |p0| unsafe {
@@ -3709,7 +3635,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructU".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3728,7 +3654,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructU".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3769,7 +3695,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmLiftoffWasmPackedStructUTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmPackedStructUTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmPackedStructUTest::destroy,
         delete: |p0| unsafe {
@@ -3798,7 +3724,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_VTABLE: rt::
     rt::VTable<WasmGCTestRunWasmTurbofanWasmPackedStructUTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmPackedStructUTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmPackedStructUTest::destroy,
         delete: |p0| unsafe {
@@ -3923,7 +3849,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructS".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3942,7 +3868,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructS".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3983,7 +3909,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmLiftoffWasmPackedStructSTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmPackedStructSTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmPackedStructSTest::destroy,
         delete: |p0| unsafe {
@@ -4012,7 +3938,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_VTABLE: rt::
     rt::VTable<WasmGCTestRunWasmTurbofanWasmPackedStructSTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmPackedStructSTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmPackedStructSTest::destroy,
         delete: |p0| unsafe {
@@ -4095,7 +4021,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let get_length = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -4121,7 +4047,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let allocate = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -4144,7 +4070,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let allocate_static = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -4177,7 +4103,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let init = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -4207,7 +4133,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let immutable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -4241,7 +4167,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let allocate_large = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             ((long_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
@@ -4260,7 +4186,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let allocate_too_large = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             ((too_long & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
@@ -4283,14 +4209,14 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
         initializer_list::of(&[ref_null(fp_type)]),
         initializer_list::of(&[
             EXPR_F64_CONST as u8,
-            bit_cast::<f64, usize>(&10.0) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 8) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 16) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 24) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 32) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 40) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 48) as u8,
-            (bit_cast::<f64, usize>(&10.0) >> 56) as u8,
+            bit_cast::<usize, f64>(&10.0) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 8) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 16) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 24) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 32) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 40) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 48) as u8,
+            (bit_cast::<usize, f64>(&10.0) >> 56) as u8,
             EXPR_I32_CONST as u8,
             (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
             (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4311,14 +4237,14 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
             (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
             ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
             EXPR_F64_CONST as u8,
-            bit_cast::<f64, usize>(&{ result_value }) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 8) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 16) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 24) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 32) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 40) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 48) as u8,
-            (bit_cast::<f64, usize>(&{ result_value }) >> 56) as u8,
+            bit_cast::<usize, f64>(&{ result_value }) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 8) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 16) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 24) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 32) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 40) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 48) as u8,
+            (bit_cast::<usize, f64>(&{ result_value }) >> 56) as u8,
             GC_PREFIX as u8,
             EXPR_ARRAY_SET as u8,
             to_byte_module_type_index(fp_type_index),
@@ -4350,39 +4276,27 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     check!(is_wasm_array(h_result.deref_object()), c"IsWasmArray(*h_result)");
     let _cmp = cmp_eq_impl_i32_2(
         2,
-        WasmArray::length(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(h_result).arrow().arrow().arrow(),
-        ),
+        WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(h_result).arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"2 == Cast<WasmArray>(h_result)->length()");
     h_result = WasmGCTester::get_result_object(tester, allocate_static as u32).to_handle_checked();
     check!(is_wasm_array(h_result.deref_object()), c"IsWasmArray(*h_result)");
     let _cmp = cmp_eq_impl_i32_2(
         2,
-        WasmArray::length(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(h_result).arrow().arrow().arrow(),
-        ),
+        WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(h_result).arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"2 == Cast<WasmArray>(h_result)->length()");
     let init_result = WasmGCTester::get_result_object(tester, init as u32).to_handle_checked();
     check!(is_wasm_array(init_result.deref_object()), c"IsWasmArray(*init_result)");
     let _cmp = cmp_eq_impl_i32_2(
         3,
-        WasmArray::length(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(init_result)
-                .arrow()
-                .arrow()
-                .arrow(),
-        ),
+        WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(init_result).arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"3 == Cast<WasmArray>(init_result)->length()");
     check_eq!(
         10,
         WasmValue::to_i32(&WasmArray::get_element(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(init_result)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(init_result).arrow().arrow().arrow(),
             0
         )),
         c"10 == Cast<WasmArray>(init_result)->GetElement(0).to_i32()"
@@ -4390,10 +4304,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     check_eq!(
         20,
         WasmValue::to_i32(&WasmArray::get_element(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(init_result)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(init_result).arrow().arrow().arrow(),
             1
         )),
         c"20 == Cast<WasmArray>(init_result)->GetElement(1).to_i32()"
@@ -4401,10 +4312,7 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     check_eq!(
         30,
         WasmValue::to_i32(&WasmArray::get_element(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(init_result)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(init_result).arrow().arrow().arrow(),
             2
         )),
         c"30 == Cast<WasmArray>(init_result)->GetElement(2).to_i32()"
@@ -4413,12 +4321,9 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let large_result = maybe_large_result.to_handle_checked();
     check!(is_wasm_array(large_result.deref_object()), c"IsWasmArray(*large_result)");
     check!(
-        HeapObject::size(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(large_result)
-                .arrow()
-                .arrow()
-                .arrow() as *const HeapObject
-        ) > MAX_REGULAR_HEAP_OBJECT_SIZE,
+        HeapObject::size(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(large_result).arrow().arrow().arrow()
+            as *const HeapObject)
+            > MAX_REGULAR_HEAP_OBJECT_SIZE,
         c"Cast<WasmArray>(large_result)->Size() > kMaxRegularHeapObjectSize"
     );
     WasmGCTester::check_has_thrown(tester, allocate_too_large as u32, c"requested new array is too large".as_ptr());
@@ -4438,7 +4343,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4456,7 +4361,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4497,7 +4402,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_VTABLE: rt::Const
     rt::VTable<WasmGCTestRunWasmLiftoffWasmBasicArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmBasicArrayTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmBasicArrayTest::destroy,
         delete: |p0| unsafe {
@@ -4526,7 +4431,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_VTABLE: rt::Cons
     rt::VTable<WasmGCTestRunWasmTurbofanWasmBasicArrayTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmBasicArrayTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmBasicArrayTest::destroy,
         delete: |p0| unsafe {
@@ -4671,7 +4576,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayU".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4690,7 +4595,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayU".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4731,7 +4636,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_VTABLE: rt::Co
     rt::VTable<WasmGCTestRunWasmLiftoffWasmPackedArrayUTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmPackedArrayUTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmPackedArrayUTest::destroy,
         delete: |p0| unsafe {
@@ -4760,7 +4665,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmTurbofanWasmPackedArrayUTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmPackedArrayUTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmPackedArrayUTest::destroy,
         delete: |p0| unsafe {
@@ -4890,7 +4795,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayS".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4909,7 +4814,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayS".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4950,7 +4855,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_VTABLE: rt::Co
     rt::VTable<WasmGCTestRunWasmLiftoffWasmPackedArraySTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmPackedArraySTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmPackedArraySTest::destroy,
         delete: |p0| unsafe {
@@ -4979,7 +4884,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmTurbofanWasmPackedArraySTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmPackedArraySTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmPackedArraySTest::destroy,
         delete: |p0| unsafe {
@@ -5268,7 +5173,7 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
     // Copies reference ranges: local1[0..3] to local2[6..9].
     let copy_ref = WasmGCTester::define_function(
         tester,
-        FunctionSig::build::<Zone>(
+        FunctionSig::build(
             WasmGCTester::zone(tester),
             initializer_list::of(&[ref_null(array32)]),
             initializer_list::of(&[WASM_I32.to_value_type()]),
@@ -5416,7 +5321,7 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
     // Copies overlapping reference ranges: local1[0..3] to local1[2..5].
     let copy_ref_overlapping = WasmGCTester::define_function(
         tester,
-        FunctionSig::build::<Zone>(
+        FunctionSig::build(
             WasmGCTester::zone(tester),
             initializer_list::of(&[ref_null(array32)]),
             initializer_list::of(&[WASM_I32.to_value_type()]),
@@ -5742,9 +5647,7 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
         let res = WasmGCTester::get_result_object_with_arg(tester, copy_ref as u32, i).to_handle_checked();
         check!(is_wasm_array(res.deref_object()), c"IsWasmArray(*res)");
         check_eq_2!(
-            WasmArray::length(
-                cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(res).arrow().arrow().arrow()
-            ),
+            WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(res).arrow().arrow().arrow()),
             i as u32,
             c"Cast<WasmArray>(res)->length() == static_cast<uint32_t>(i)"
         );
@@ -5761,9 +5664,7 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
     let res0 = WasmGCTester::get_result_object_with_arg(tester, copy_ref_overlapping as u32, 0).to_handle_checked();
     check!(is_wasm_array(res0.deref_object()), c"IsWasmArray(*res0)");
     check_eq_2!(
-        WasmArray::length(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(res0).arrow().arrow().arrow()
-        ),
+        WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(res0).arrow().arrow().arrow()),
         2,
         c"Cast<WasmArray>(res0)->length() == static_cast<uint32_t>(2)"
     );
@@ -5772,9 +5673,7 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
         let res = WasmGCTester::get_result_object_with_arg(tester, copy_ref_overlapping as u32, i).to_handle_checked();
         check!(is_wasm_array(res.deref_object()), c"IsWasmArray(*res)");
         check_eq_2!(
-            WasmArray::length(
-                cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(res).arrow().arrow().arrow()
-            ),
+            WasmArray::length(cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(res).arrow().arrow().arrow()),
             i as u32,
             c"Cast<WasmArray>(res)->length() == static_cast<uint32_t>(i)"
         );
@@ -5799,7 +5698,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmArrayCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmArrayCopy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5817,7 +5716,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmArrayCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmArrayCopy".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5858,7 +5757,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_VTABLE: rt::Const<
     rt::VTable<WasmGCTestRunWasmLiftoffWasmArrayCopyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmArrayCopyTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmArrayCopyTest::destroy,
         delete: |p0| unsafe {
@@ -5887,7 +5786,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_VTABLE: rt::Const
     rt::VTable<WasmGCTestRunWasmTurbofanWasmArrayCopyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmArrayCopyTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmArrayCopyTest::destroy,
         delete: |p0| unsafe {
@@ -5912,7 +5811,7 @@ pub unsafe fn run_wasm_new_default(execution_tier: TestExecutionTier) {
         initializer_list::of(&[
             pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
             pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F64, true),
-            pair::<ValueType, bool>::with_u1(
+            pair::with_u1(
                 ValueType::ref_null_module_type_index(
                     ModuleTypeIndex { base: TypeIndex { index: 0 } },
                     SharedFlag::new(false),
@@ -6032,7 +5931,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_new_default_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_NewDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffNewDefaultTest>, UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffNewDefaultTest>::new_wasm_gc_test_run_wasm_liftoff_new_default_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_NewDefault".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffNewDefaultTest>::new_wasm_gc_test_run_wasm_liftoff_new_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6050,7 +5949,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_new_default_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_NewDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanNewDefaultTest>, UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanNewDefaultTest>::new_wasm_gc_test_run_wasm_turbofan_new_default_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_NewDefault".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanNewDefaultTest>::new_wasm_gc_test_run_wasm_turbofan_new_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6091,7 +5990,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffNewDefaultTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffNewDefaultTestVtable {
         destroy: WasmGCTestRunWasmLiftoffNewDefaultTest::destroy,
         delete: |p0| unsafe {
@@ -6120,7 +6019,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanNewDefaultTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanNewDefaultTestVtable {
         destroy: WasmGCTestRunWasmTurbofanNewDefaultTest::destroy,
         delete: |p0| unsafe {
@@ -6166,7 +6065,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_test_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -6180,7 +6079,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_test_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW_DEFAULT as u8,
@@ -6194,7 +6093,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_test_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(subtype_index),
@@ -6225,7 +6124,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_test_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(subtype_index),
@@ -6238,7 +6137,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_test_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW_DEFAULT as u8,
@@ -6252,7 +6151,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -6266,7 +6165,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_cast_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             GC_PREFIX as u8,
             EXPR_STRUCT_NEW_DEFAULT as u8,
@@ -6281,7 +6180,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let ref_cast_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(subtype_index),
@@ -6295,7 +6194,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6332,7 +6231,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6368,7 +6267,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6403,7 +6302,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_fail_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6440,7 +6339,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_fail_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6476,7 +6375,7 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     let br_on_cast_fail_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_BLOCK as u8,
             if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
@@ -6541,7 +6440,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefTrivialCastsStatic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>, UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefTrivialCastsStatic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6560,7 +6459,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INF
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefTrivialCastsStatic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>, UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefTrivialCastsStatic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6603,7 +6502,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE: r
     rt::VTable<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTestVtable {
         destroy: WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest::destroy,
         delete: |p0| unsafe {
@@ -6632,7 +6531,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE: 
     rt::VTable<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTestVtable {
         destroy: WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest::destroy,
         delete: |p0| unsafe {
@@ -6660,7 +6559,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let is_array_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -6673,7 +6572,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let is_array_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -6717,7 +6616,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let is_array_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -6748,7 +6647,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let is_array_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(I31_REF_CODE),
@@ -6761,7 +6660,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let is_array_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -6780,7 +6679,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let as_array_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -6794,7 +6693,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let as_array_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -6840,7 +6739,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let as_array_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_module_type_index(type_index),
@@ -6873,7 +6772,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let as_array_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(I31_REF_CODE),
@@ -6887,7 +6786,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let as_array_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -6936,7 +6835,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TrivialAbstractCasts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>, UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TrivialAbstractCasts".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6955,7 +6854,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TrivialAbstractCasts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>, UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TrivialAbstractCasts".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6997,7 +6896,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE: rt:
     rt::VTable<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffTrivialAbstractCastsTestVtable {
         destroy: WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest::destroy,
         delete: |p0| unsafe {
@@ -7026,7 +6925,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE: rt
     rt::VTable<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanTrivialAbstractCastsTestVtable {
         destroy: WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest::destroy,
         delete: |p0| unsafe {
@@ -7049,7 +6948,7 @@ pub unsafe fn run_wasm_array_new_map(execution_tier: TestExecutionTier) {
     let array_new = WasmGCTester::define_function(
         tester,
         &raw mut sig,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -7072,10 +6971,9 @@ pub unsafe fn run_wasm_array_new_map(execution_tier: TestExecutionTier) {
     WasmGCTester::compile_module(tester);
     let result = WasmGCTester::get_result_object(tester, array_new as u32).to_handle_checked();
     check!(is_wasm_array(result.deref_object()), c"IsWasmArray(*result)");
-    let _cmp = cmp_eq_impl_tagged_object_2::<Map>(
+    let _cmp = cmp_eq_impl_tagged_object_2(
         HeapObject::map(
-            cast::<DirectHandle<Object>, DirectHandle<WasmArray>, WasmArray, Object>(result).arrow().arrow().arrow()
-                as *const HeapObject,
+            cast::<WasmArray, Object, _, DirectHandle<WasmArray>>(result).arrow().arrow().arrow() as *const HeapObject
         ),
         <TaggedArrayBase<FixedArray, Object>>::get(
             WasmTrustedInstanceData::managed_object_maps(
@@ -7102,7 +7000,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_array_new_map_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_ArrayNewMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffArrayNewMapTest>, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffArrayNewMapTest>::new_wasm_gc_test_run_wasm_liftoff_array_new_map_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_ArrayNewMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffArrayNewMapTest>::new_wasm_gc_test_run_wasm_liftoff_array_new_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7120,7 +7018,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_array_new_map_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_ArrayNewMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanArrayNewMapTest>, UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanArrayNewMapTest>::new_wasm_gc_test_run_wasm_turbofan_array_new_map_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_ArrayNewMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanArrayNewMapTest>::new_wasm_gc_test_run_wasm_turbofan_array_new_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7161,7 +7059,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffArrayNewMapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffArrayNewMapTestVtable {
         destroy: WasmGCTestRunWasmLiftoffArrayNewMapTest::destroy,
         delete: |p0| unsafe {
@@ -7190,7 +7088,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanArrayNewMapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanArrayNewMapTestVtable {
         destroy: WasmGCTestRunWasmTurbofanArrayNewMapTest::destroy,
         delete: |p0| unsafe {
@@ -7209,7 +7107,7 @@ pub unsafe fn run_wasm_function_refs(execution_tier: TestExecutionTier) {
     let func_index = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -7248,7 +7146,7 @@ pub unsafe fn run_wasm_function_refs(execution_tier: TestExecutionTier) {
     let cast_reference = WasmGCTester::define_function(
         tester,
         &raw mut sig_func,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[EXPR_REF_FUNC as u8, func_index, EXPR_END as u8]),
     );
     let test = WasmGCTester::define_function(
@@ -7289,28 +7187,25 @@ pub unsafe fn run_wasm_function_refs(execution_tier: TestExecutionTier) {
     let i_isolate = WasmExecutionTestBase::current_i_isolate();
     let result_cast = WasmGCTester::get_result_object(tester, cast as u32).to_handle_checked();
     check!(is_wasm_func_ref(result_cast.deref_object()), c"IsWasmFuncRef(*result_cast)");
-    let result_cast_internal = DirectHandle::<WasmInternalFunction>::with_object(
+    let result_cast_internal = DirectHandle::with_object(
         WasmFuncRef::internal(
-            casting::cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(result_cast.deref_object()).arrow(),
-            IsolateForSandbox::new::<Isolate>(i_isolate),
+            casting::cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(result_cast.deref_object()).arrow(),
+            IsolateForSandbox::new(i_isolate),
         ),
         i_isolate,
     );
     let cast_function = WasmInternalFunction::get_or_create_external(result_cast_internal);
     let result_cast_reference = WasmGCTester::get_result_object(tester, cast_reference as u32).to_handle_checked();
     check!(is_wasm_func_ref(result_cast_reference.deref_object()), c"IsWasmFuncRef(*result_cast_reference)");
-    let result_cast_reference_internal = DirectHandle::<WasmInternalFunction>::with_object(
+    let result_cast_reference_internal = DirectHandle::with_object(
         WasmFuncRef::internal(
-            casting::cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(
-                result_cast_reference.deref_object(),
-            )
-            .arrow(),
-            IsolateForSandbox::new::<Isolate>(i_isolate),
+            casting::cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(result_cast_reference.deref_object()).arrow(),
+            IsolateForSandbox::new(i_isolate),
         ),
         i_isolate,
     );
     let cast_function_reference = WasmInternalFunction::get_or_create_external(result_cast_reference_internal);
-    check_eq_3!(Code::instruction_start(JSFunction::code(cast_function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(i_isolate)).arrow()), Code::instruction_start(JSFunction::code(cast_function_reference.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(i_isolate)).arrow()), c"cast_function->code(i_isolate)->instruction_start() == cast_function_reference->code(i_isolate)->instruction_start()");
+    check_eq_3!(Code::instruction_start(JSFunction::code(cast_function.arrow().arrow().arrow(), IsolateForSandbox::new(i_isolate)).arrow()), Code::instruction_start(JSFunction::code(cast_function_reference.arrow().arrow().arrow(), IsolateForSandbox::new(i_isolate)).arrow()), c"cast_function->code(i_isolate)->instruction_start() == cast_function_reference->code(i_isolate)->instruction_start()");
     WasmGCTester::check_result(tester, test as u32, 1);
     WasmGCTester::check_result(tester, test_fail as u32, 0);
 }
@@ -7329,7 +7224,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_function_refs_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_FunctionRefs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffFunctionRefsTest>, UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffFunctionRefsTest>::new_wasm_gc_test_run_wasm_liftoff_function_refs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_FunctionRefs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffFunctionRefsTest>::new_wasm_gc_test_run_wasm_liftoff_function_refs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7347,7 +7242,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_function_refs_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_FunctionRefs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanFunctionRefsTest>, UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanFunctionRefsTest>::new_wasm_gc_test_run_wasm_turbofan_function_refs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_FunctionRefs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanFunctionRefsTest>::new_wasm_gc_test_run_wasm_turbofan_function_refs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7388,7 +7283,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffFunctionRefsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffFunctionRefsTestVtable {
         destroy: WasmGCTestRunWasmLiftoffFunctionRefsTest::destroy,
         delete: |p0| unsafe {
@@ -7417,7 +7312,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanFunctionRefsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanFunctionRefsTestVtable {
         destroy: WasmGCTestRunWasmTurbofanFunctionRefsTest::destroy,
         delete: |p0| unsafe {
@@ -7438,13 +7333,13 @@ pub unsafe fn run_wasm_call_ref(execution_tier: TestExecutionTier) {
     let callee = WasmGCTester::define_function_module_type_index(
         tester,
         sig_index,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_ADD as u8, EXPR_END as u8]),
     );
     let caller = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -7481,7 +7376,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmLiftoffCallRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallRefTest>, UniquePtrWasmGCTestRunWasmLiftoffCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallRefTest>::new_wasm_gc_test_run_wasm_liftoff_call_ref_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallRef".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmLiftoffCallRefTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallRefTest>::new_wasm_gc_test_run_wasm_liftoff_call_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7499,7 +7394,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmTurbofanCallRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallRefTest>, UniquePtrWasmGCTestRunWasmTurbofanCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallRefTest>::new_wasm_gc_test_run_wasm_turbofan_call_ref_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallRef".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmTurbofanCallRefTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallRefTest>::new_wasm_gc_test_run_wasm_turbofan_call_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7540,7 +7435,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffCallRefTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffCallRefTestVtable {
         destroy: WasmGCTestRunWasmLiftoffCallRefTest::destroy,
         delete: |p0| unsafe {
@@ -7569,7 +7464,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanCallRefTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanCallRefTestVtable {
         destroy: WasmGCTestRunWasmTurbofanCallRefTest::destroy,
         delete: |p0| unsafe {
@@ -7665,28 +7560,28 @@ pub unsafe fn run_wasm_call_abstract_null_type_implicit_conversion(execution_tie
             NO_SUPER_TYPE,
             false,
         );
-        let _cmp = cmp_eq_impl_heap_type(struct_type, struct0);
+        let _cmp = cmp_eq_impl_4(struct_type, struct0);
         rt::check!(_cmp, v8_fatal, c"struct_type == struct0");
         let array_type = WasmGCTester::define_array(tester, WASM_I32.to_value_type(), true, NO_SUPER_TYPE, false);
-        let _cmp = cmp_eq_impl_heap_type(array_type, array1);
+        let _cmp = cmp_eq_impl_4(array_type, array1);
         rt::check!(_cmp, v8_fatal, c"array_type == array1");
         let i32_ = WASM_I32.to_value_type();
         let mut dummy_sig = FunctionSig::new(1, 0, &raw const i32_);
         let sig_type = WasmGCTester::define_signature(tester, &raw mut dummy_sig, NO_SUPER_TYPE, false);
-        let _cmp = cmp_eq_impl_heap_type(sig_type, func2);
+        let _cmp = cmp_eq_impl_4(sig_type, func2);
         rt::check!(_cmp, v8_fatal, c"sig_type == func2");
         let mut ref_sig_types: [ValueType; 2] = [WASM_I32.to_value_type(), super_type];
         let mut sig_ref = FunctionSig::new(1, 1, &raw mut ref_sig_types as *const ValueType);
         let callee = WasmGCTester::define_function(
             tester,
             &raw mut sig_ref,
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
             initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_REF_IS_NULL as u8, EXPR_END as u8]),
         );
         let caller = WasmGCTester::define_function(
             tester,
             TestSignatures::i_v(),
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
             initializer_list::of(&[
                 EXPR_REF_NULL as u8,
                 to_byte_value_type_code(sub_type_code),
@@ -7720,7 +7615,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVER
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallAbstractNullTypeImplicitConversion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>, UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallAbstractNullTypeImplicitConversion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7744,7 +7639,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallAbstractNullTypeImplicitConversion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>, UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallAbstractNullTypeImplicitConversion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7800,7 +7695,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVER
     rt::VTable<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTestVtable {
         destroy: WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest::destroy,
         delete: |p0| unsafe {
@@ -7831,7 +7726,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVE
     rt::VTable<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTestVtable {
         destroy: WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest::destroy,
         delete: |p0| unsafe {
@@ -7850,7 +7745,7 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
     let to_non_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -7862,7 +7757,7 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
     let to_array = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -7876,7 +7771,7 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
     let to_struct = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -7890,7 +7785,7 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
     let to_i31 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -7911,7 +7806,7 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
     let to_struct_idx = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -7945,7 +7840,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastNullRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCastNullRefTest>, UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastNullRefTest>::new_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastNullRef".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastNullRefTest>::new_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7963,7 +7858,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastNullRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCastNullRefTest>, UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastNullRefTest>::new_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastNullRef".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastNullRefTest>::new_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8004,7 +7899,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffCastNullRefTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffCastNullRefTestVtable {
         destroy: WasmGCTestRunWasmLiftoffCastNullRefTest::destroy,
         delete: |p0| unsafe {
@@ -8033,7 +7928,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanCastNullRefTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanCastNullRefTestVtable {
         destroy: WasmGCTestRunWasmTurbofanCastNullRefTest::destroy,
         delete: |p0| unsafe {
@@ -8072,7 +7967,7 @@ pub unsafe fn run_wasm_call_reftype_parameters(execution_tier: TestExecutionTier
     let adder = WasmGCTester::define_function(
         tester,
         &raw mut sig,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_LOCAL_GET as u8,
             0,
@@ -8119,7 +8014,7 @@ pub unsafe fn run_wasm_call_reftype_parameters(execution_tier: TestExecutionTier
     let caller = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -8205,7 +8100,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallReftypeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>, UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallReftypeParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8224,7 +8119,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallReftypeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>, UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallReftypeParameters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8267,7 +8162,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_VTABLE: rt
     rt::VTable<WasmGCTestRunWasmLiftoffCallReftypeParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffCallReftypeParametersTestVtable {
         destroy: WasmGCTestRunWasmLiftoffCallReftypeParametersTest::destroy,
         delete: |p0| unsafe {
@@ -8296,7 +8191,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_VTABLE: r
     rt::VTable<WasmGCTestRunWasmTurbofanCallReftypeParametersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanCallReftypeParametersTestVtable {
         destroy: WasmGCTestRunWasmTurbofanCallReftypeParametersTest::destroy,
         delete: |p0| unsafe {
@@ -8324,7 +8219,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let function_index = WasmGCTester::define_function(
         tester,
         TestSignatures::v_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[EXPR_END as u8]),
     );
     let sig_index = ModuleTypeIndex { base: TypeIndex { index: 2 } };
@@ -8339,7 +8234,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let struct_check_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -8352,7 +8247,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let array_check_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -8365,7 +8260,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let i31_check_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -8378,7 +8273,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let struct_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -8398,7 +8293,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let array_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -8418,7 +8313,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let i31_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(ANY_REF_CODE),
@@ -9252,7 +9147,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AbstractTypeChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>, UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AbstractTypeChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9271,7 +9166,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AbstractTypeChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>, UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AbstractTypeChecks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9312,7 +9207,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_VTABLE: rt::C
     rt::VTable<WasmGCTestRunWasmLiftoffAbstractTypeChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffAbstractTypeChecksTestVtable {
         destroy: WasmGCTestRunWasmLiftoffAbstractTypeChecksTest::destroy,
         delete: |p0| unsafe {
@@ -9341,7 +9236,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_VTABLE: rt::
     rt::VTable<WasmGCTestRunWasmTurbofanAbstractTypeChecksTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanAbstractTypeChecksTestVtable {
         destroy: WasmGCTestRunWasmTurbofanAbstractTypeChecksTest::destroy,
         delete: |p0| unsafe {
@@ -9573,7 +9468,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastsBenchmark".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>, UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastsBenchmark".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9595,7 +9490,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastsBenchmark".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>, UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastsBenchmark".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9640,7 +9535,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_VTABLE: rt::Const<
     rt::VTable<WasmGCTestRunWasmLiftoffCastsBenchmarkTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffCastsBenchmarkTestVtable {
         destroy: WasmGCTestRunWasmLiftoffCastsBenchmarkTest::destroy,
         delete: |p0| unsafe {
@@ -9669,7 +9564,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_VTABLE: rt::Const
     rt::VTable<WasmGCTestRunWasmTurbofanCastsBenchmarkTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanCastsBenchmarkTestVtable {
         destroy: WasmGCTestRunWasmTurbofanCastsBenchmarkTest::destroy,
         delete: |p0| unsafe {
@@ -9690,7 +9585,7 @@ pub unsafe fn run_wasm_global_init_referencing_global(execution_tier: TestExecut
     let func = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[EXPR_GLOBAL_GET as u8, to, EXPR_END as u8]),
     );
     WasmGCTester::compile_module(tester);
@@ -9712,7 +9607,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TES
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GlobalInitReferencingGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>, UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GlobalInitReferencingGlobal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9731,7 +9626,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GlobalInitReferencingGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>, UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GlobalInitReferencingGlobal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9775,7 +9670,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VTA
     rt::VTable<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTestVtable {
         destroy: WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest::destroy,
         delete: |p0| unsafe {
@@ -9805,7 +9700,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VT
     rt::VTable<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTestVtable {
         destroy: WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest::destroy,
         delete: |p0| unsafe {
@@ -9839,14 +9734,14 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         false,
     );
     let sub_struct = sub_struct_type.ref_index();
-    let super_sig = FunctionSig::build::<Zone>(
+    let super_sig = FunctionSig::build(
         WasmGCTester::zone(tester),
         initializer_list::of(&[WASM_I32.to_value_type()]),
         initializer_list::of(&[ref_null(sub_struct_type)]),
     );
     let super_sig_type = WasmGCTester::define_signature(tester, super_sig, NO_SUPER_TYPE, false);
     let super_sig_index = super_sig_type.ref_index();
-    let sub_sig = FunctionSig::build::<Zone>(
+    let sub_sig = FunctionSig::build(
         WasmGCTester::zone(tester),
         initializer_list::of(&[WASM_I32.to_value_type()]),
         initializer_list::of(&[ref_null(super_struct_type)]),
@@ -9860,7 +9755,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let super_func = WasmGCTester::define_function_module_type_index(
         tester,
         super_sig_index,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_LOCAL_GET as u8,
             0,
@@ -9881,7 +9776,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let sub_func = WasmGCTester::define_function_module_type_index(
         tester,
         sub_sig_index,
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_LOCAL_GET as u8,
             0,
@@ -9895,7 +9790,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let setup_func = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -9938,12 +9833,12 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     );
     let super_struct_producer = WasmGCTester::define_function(
         tester,
-        FunctionSig::build::<Zone>(
+        FunctionSig::build(
             WasmGCTester::zone(tester),
             initializer_list::of(&[ref_(super_struct_type)]),
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
         ),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (251 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -9959,12 +9854,12 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     );
     let sub_struct_producer = WasmGCTester::define_function(
         tester,
-        FunctionSig::build::<Zone>(
+        FunctionSig::build(
             WasmGCTester::zone(tester),
             initializer_list::of(&[ref_(sub_struct_type)]),
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
         ),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_I32_CONST as u8,
             (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -9988,7 +9883,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let call_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             sub_struct_producer,
@@ -10009,7 +9904,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let call_same_type = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             sub_struct_producer,
@@ -10030,7 +9925,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let call_subtype = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             super_struct_producer,
@@ -10051,7 +9946,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let call_table_subtype_entry_subtype = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             sub_struct_producer,
@@ -10072,7 +9967,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let call_type_mismatch = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             super_struct_producer,
@@ -10092,7 +9987,7 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     let table_get_and_call_ref = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_CALL_FUNCTION as u8,
             sub_struct_producer,
@@ -10136,7 +10031,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_gc_tables_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GCTables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffGCTablesTest>, UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGCTablesTest>::new_wasm_gc_test_run_wasm_liftoff_gc_tables_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GCTables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGCTablesTest>::new_wasm_gc_test_run_wasm_liftoff_gc_tables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10154,7 +10049,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_gc_tables_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GCTables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanGCTablesTest>, UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGCTablesTest>::new_wasm_gc_test_run_wasm_turbofan_gc_tables_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GCTables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGCTablesTest>::new_wasm_gc_test_run_wasm_turbofan_gc_tables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10195,7 +10090,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffGCTablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffGCTablesTestVtable {
         destroy: WasmGCTestRunWasmLiftoffGCTablesTest::destroy,
         delete: |p0| unsafe {
@@ -10224,7 +10119,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanGCTablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanGCTablesTestVtable {
         destroy: WasmGCTestRunWasmTurbofanGCTablesTest::destroy,
         delete: |p0| unsafe {
@@ -10314,8 +10209,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
         *(&raw mut t as *mut *const i8).add(1) = c"untyped_producer".as_ptr();
         let range = initializer_list::<*const i8>::of(&raw mut t);
         for producer in rt::values(range.begin(), range.end()) {
-            let mut maybe_result =
-                WasmGCTester::call_exported_function(tester, producer, ConstVector::<DirectHandle<Object>>::new());
+            let mut maybe_result = WasmGCTester::call_exported_function(tester, producer, ConstVector::new());
             if maybe_result.is_null() {
                 {
                     let mut t_3 = rt::room!(Local<Message>);
@@ -10328,7 +10222,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                                 Utf8Value::construct(
                                     t_2.p(),
                                     isolate as *mut v8_isolate::Isolate,
-                                    Local::<Value>::from_local(Message::get(Local::<Message>::arrow({
+                                    Local::from_local(Message::get(Local::<Message>::arrow({
                                         t_3 = TryCatch::message(try_catch);
                                         &raw const t_3
                                     }))),
@@ -10344,7 +10238,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                 maybe_result = WasmGCTester::call_exported_function(
                     tester,
                     c"consumer".as_ptr(),
-                    vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+                    vector_of_array_ref(&raw mut args).to_vector(),
                 );
             }
             if maybe_result.is_null() {
@@ -10357,7 +10251,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                             Utf8Value::construct(
                                 t_3.p(),
                                 isolate as *mut v8_isolate::Isolate,
-                                Local::<Value>::from_local(Message::get(Local::<Message>::arrow({
+                                Local::from_local(Message::get(Local::<Message>::arrow({
                                     t_2 = TryCatch::message(try_catch);
                                     &raw const t_2
                                 }))),
@@ -10371,7 +10265,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
             check!(is_smi_object(result.deref_object()), c"IsSmi(*result)");
             check_eq!(
                 42,
-                cast::<TaggedObject, TaggedSmi, Smi, Object>(result.deref_object()).value(),
+                cast::<Smi, Object, _, TaggedSmi>(result.deref_object()).value(),
                 c"42 == Cast<Smi>(*result).value()"
             );
             // Calling {consumer} with any other object (e.g. the Smi we just got as
@@ -10381,7 +10275,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                 maybe_result = WasmGCTester::call_exported_function(
                     tester,
                     c"consumer".as_ptr(),
-                    vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+                    vector_of_array_ref(&raw mut args).to_vector(),
                 );
             }
             check!(maybe_result.is_null(), c"maybe_result.is_null()");
@@ -10406,7 +10300,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_js_access_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_JsAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffJsAccessTest>, UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffJsAccessTest>::new_wasm_gc_test_run_wasm_liftoff_js_access_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_JsAccess".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffJsAccessTest>::new_wasm_gc_test_run_wasm_liftoff_js_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10424,7 +10318,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_js_access_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_JsAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanJsAccessTest>, UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanJsAccessTest>::new_wasm_gc_test_run_wasm_turbofan_js_access_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_JsAccess".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanJsAccessTest>::new_wasm_gc_test_run_wasm_turbofan_js_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10465,7 +10359,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmLiftoffJsAccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffJsAccessTestVtable {
         destroy: WasmGCTestRunWasmLiftoffJsAccessTest::destroy,
         delete: |p0| unsafe {
@@ -10494,7 +10388,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmGCTestRunWasmTurbofanJsAccessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanJsAccessTestVtable {
         destroy: WasmGCTestRunWasmTurbofanJsAccessTest::destroy,
         delete: |p0| unsafe {
@@ -10513,7 +10407,7 @@ pub unsafe fn run_wasm_wasm_any_convert_extern(execution_tier: TestExecutionTier
     let null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NO_EXTERN_CODE),
@@ -10542,7 +10436,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmAnyConvertExtern".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmAnyConvertExtern".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10561,7 +10455,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmAnyConvertExtern".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmAnyConvertExtern".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10604,7 +10498,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE: rt
     rt::VTable<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmAnyConvertExternTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest::destroy,
         delete: |p0| unsafe {
@@ -10633,7 +10527,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE: r
     rt::VTable<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmAnyConvertExternTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest::destroy,
         delete: |p0| unsafe {
@@ -10652,7 +10546,7 @@ pub unsafe fn run_wasm_wasm_extern_convert_any(execution_tier: TestExecutionTier
     let null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType>::new(),
+        initializer_list::new(),
         initializer_list::of(&[
             EXPR_REF_NULL as u8,
             to_byte_value_type_code(NONE_CODE),
@@ -10681,7 +10575,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmExternConvertAny".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmExternConvertAny".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10700,7 +10594,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmExternConvertAny".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmExternConvertAny".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10743,7 +10637,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE: rt
     rt::VTable<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmLiftoffWasmExternConvertAnyTestVtable {
         destroy: WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest::destroy,
         delete: |p0| unsafe {
@@ -10772,7 +10666,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE: r
     rt::VTable<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmGCTestRunWasmTurbofanWasmExternConvertAnyTestVtable {
         destroy: WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest::destroy,
         delete: |p0| unsafe {

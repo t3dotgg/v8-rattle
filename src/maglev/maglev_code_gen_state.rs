@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-code-gen-state-inl.h, src/maglev/maglev-code-gen-state.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::unordered_set::UnorderedSetEqualToHeapObject;
 use crate::lib::utility::exchange_vector;
@@ -27,6 +28,8 @@ use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_ir::{EagerDeoptInfo, Input, LazyDeoptInfo, NodeBase};
 use crate::src::maglev::maglev_regalloc_node_info::ValueLocation;
 use crate::src::objects::heap_object::HeapObject;
+#[cfg(feature = "dchecks")]
+use crate::{src::utils::utils::is_int32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,7 +58,7 @@ pub struct DeferredCodeInfoVtable {
 
 pub static DEFERRED_CODE_INFO_VTABLE: rt::Const<(rt::VTable<DeferredCodeInfoVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DeferredCodeInfoVtable { generate: |p0, p1| rt::pure_virtual() },
 },));
 
@@ -85,13 +88,13 @@ pub struct MaglevCodeGenState {
 impl MaglevCodeGenState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::destroy(&raw mut (*this).real_jump_target);
+        vector::destroy(&raw mut (*this).real_jump_target);
         UnorderedSetEqualToHeapObject::destroy(&raw mut (*this).retained_objects);
-        vector::<*mut NodeBase, allocator<*mut NodeBase>>::destroy(&raw mut (*this).handlers);
-        vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::destroy(&raw mut (*this).lazy_deopts);
-        vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::destroy(&raw mut (*this).eager_deopts);
-        vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::destroy(&raw mut (*this).deferred_code);
-        vector::<MaglevVariableInfo, allocator<MaglevVariableInfo>>::destroy(&raw mut (*this).maglev_variables);
+        vector::destroy(&raw mut (*this).handlers);
+        vector::destroy(&raw mut (*this).lazy_deopts);
+        vector::destroy(&raw mut (*this).eager_deopts);
+        vector::destroy(&raw mut (*this).deferred_code);
+        vector::destroy(&raw mut (*this).maglev_variables);
     }
 
     #[inline]
@@ -105,11 +108,11 @@ impl MaglevCodeGenState {
         (*this).compilation_info = compilation_info;
         (*this).safepoint_table_builder = safepoint_table_builder;
         (*this).source_position_table_builder = source_position_table_builder;
-        (*this).maglev_variables = vector::<MaglevVariableInfo, allocator<MaglevVariableInfo>>::new();
-        (*this).deferred_code = vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::new();
-        (*this).eager_deopts = vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::new();
-        (*this).lazy_deopts = vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::new();
-        (*this).handlers = vector::<*mut NodeBase, allocator<*mut NodeBase>>::new();
+        (*this).maglev_variables = vector::new();
+        (*this).deferred_code = vector::new();
+        (*this).eager_deopts = vector::new();
+        (*this).lazy_deopts = vector::new();
+        (*this).handlers = vector::new();
         (*this).retained_objects = UnorderedSetEqualToHeapObject::new();
         (*this).untagged_slots = 0;
         (*this).tagged_slots = 0;
@@ -117,7 +120,7 @@ impl MaglevCodeGenState {
         (*this).max_call_stack_args = MAX_UINT32;
         (*this).entry_label = Label::new();
         (*this).osr_entry = Label::new();
-        (*this).real_jump_target = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::with_n(max_block_id as usize);
+        (*this).real_jump_target = vector::with_n(max_block_id as usize);
     }
 
     #[inline]
@@ -128,10 +131,7 @@ impl MaglevCodeGenState {
 
     #[inline]
     pub unsafe fn push_deferred_code(this: *mut Self, deferred_code: *mut DeferredCodeInfo) {
-        vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::push_back_copy(
-            &raw mut (*this).deferred_code,
-            deferred_code,
-        );
+        vector::push_back_copy(&raw mut (*this).deferred_code, deferred_code);
     }
 
     #[inline]
@@ -146,7 +146,7 @@ impl MaglevCodeGenState {
         ret: *mut vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>,
         this: *mut Self,
     ) {
-        exchange_vector::<*mut DeferredCodeInfo>(
+        exchange_vector(
             ret,
             &raw mut (*this).deferred_code,
             &mut rt::scoped(vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::new()).0,
@@ -155,15 +155,12 @@ impl MaglevCodeGenState {
 
     #[inline]
     pub unsafe fn push_eager_deopt(this: *mut Self, info: *mut EagerDeoptInfo) {
-        vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::push_back_copy(
-            &raw mut (*this).eager_deopts,
-            info,
-        );
+        vector::push_back_copy(&raw mut (*this).eager_deopts, info);
     }
 
     #[inline]
     pub unsafe fn push_lazy_deopt(this: *mut Self, info: *mut LazyDeoptInfo) {
-        vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::push_back_copy(&raw mut (*this).lazy_deopts, info);
+        vector::push_back_copy(&raw mut (*this).lazy_deopts, info);
     }
 
     #[inline]
@@ -180,7 +177,7 @@ impl MaglevCodeGenState {
 
     #[inline]
     pub unsafe fn push_handler_info(this: *mut Self, node: *mut NodeBase) {
-        vector::<*mut NodeBase, allocator<*mut NodeBase>>::push_back_copy(&raw mut (*this).handlers, node);
+        vector::push_back_copy(&raw mut (*this).handlers, node);
     }
 
     #[inline]
@@ -243,8 +240,10 @@ impl MaglevCodeGenState {
             (*this).compilation_info,
         )) as i32;
         let stack_slots = (*this).tagged_slots.wrapping_add((*this).untagged_slots) as u32;
+        rt::dcheck!(is_int32(stack_slots as isize));
         let optimized_frame_height = (parameter_slots * SYSTEM_POINTER_SIZE + StandardFrameConstants::FIXED_FRAME_SIZE)
             .wrapping_add((stack_slots as i32).wrapping_mul(SYSTEM_POINTER_SIZE));
+        rt::dcheck!(is_int32((*this).max_deopted_stack_size as isize));
         let signed_max_unoptimized_frame_height = (*this).max_deopted_stack_size as i32;
         // The offset is either the delta between the optimized frames and the
         // interpreted frame, or the maximal number of bytes pushed to the stack
@@ -308,20 +307,10 @@ pub unsafe fn to_double_register_input(input: Input) -> XMMRegister { to_double_
 impl MaglevCodeGenState {
     #[inline]
     pub unsafe fn real_jump_target(this: *mut Self, block: *mut BasicBlock) -> *mut BasicBlock {
-        if (*vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
-            &raw mut (*this).real_jump_target,
-            BasicBlock::id(block) as usize,
-        ))
-        .is_null()
-        {
-            *vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
-                &raw mut (*this).real_jump_target,
-                BasicBlock::id(block) as usize,
-            ) = BasicBlock::compute_real_jump_target(block);
+        if (*vector::index_mut(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize)).is_null() {
+            *vector::index_mut(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize) =
+                BasicBlock::compute_real_jump_target(block);
         }
-        *vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
-            &raw mut (*this).real_jump_target,
-            BasicBlock::id(block) as usize,
-        )
+        *vector::index_mut(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize)
     }
 }

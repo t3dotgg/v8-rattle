@@ -9,6 +9,7 @@ use crate::include::v8_internal::{API_SYSTEM_POINTER_SIZE, Internals};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::lib::string_view::string_view;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::{CppHeapPointerTagRange, NULL_ADDRESS, ValueHelper};
 #[cfg(not(feature = "libv8.so"))]
@@ -176,7 +177,7 @@ impl SharedMemoryUsageRecorder {
 pub static SHARED_MEMORY_USAGE_RECORDER_VTABLE: rt::Const<(rt::VTable<SharedMemoryUsageRecorderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedMemoryUsageRecorderVtable { record_shared_memory_usage: |p0, p1, p2| rt::pure_virtual() },
     },));
 
@@ -306,7 +307,7 @@ impl ExternalStringResource {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: std::ptr::null::<u16>() };
+        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: ptr::null() };
         this.base.vptr = rt::table!(EXTERNAL_STRING_RESOURCE_VTABLE);
         this
     }
@@ -385,7 +386,7 @@ impl ExternalOneByteStringResource {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: std::ptr::null::<i8>() };
+        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: ptr::null() };
         this.base.vptr = rt::table!(EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE);
         this
     }
@@ -434,7 +435,7 @@ impl Utf8Value {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 
     #[inline]
-    pub unsafe fn as_view(this: *const Self) -> string_view { string_view::with_s((*this).str_, (*this).length) }
+    pub unsafe fn as_view(this: *const Self) -> string_view { string_view::with_value((*this).str_, (*this).length) }
 }
 
 impl rt::Destroy for Utf8Value {
@@ -530,7 +531,7 @@ impl StringEncoding {
 pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalStringResourceBaseVtable {
             destroy: ExternalStringResourceBase::destroy,
             delete: |p0| unsafe {
@@ -551,7 +552,7 @@ pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalS
 pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalStringResourceVtable {
             destroy: ExternalStringResource::destroy,
             delete: |p0| unsafe {
@@ -582,7 +583,7 @@ pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalString
 pub static EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalOneByteStringResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExternalOneByteStringResourceVtable {
             destroy: ExternalOneByteStringResource::destroy,
             delete: |p0| unsafe {
@@ -621,7 +622,7 @@ impl String {
     /// length of the input array minus 1 (for the final '\0') and not the value
     /// returned by strlen.
     #[inline]
-    pub unsafe fn new_from_utf8_literal_with_type<const N: usize, const N_2: i32>(
+    pub unsafe fn new_from_utf8_literal_with_type<const N_2: i32, const N: usize>(
         isolate: *mut Isolate,
         literal: *const [i8; N],
         type_: NewStringType,
@@ -741,7 +742,7 @@ impl String {
             CppHeapPointerTagRange::new(cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG),
         ) as usize;
         if wrapper == NULL_ADDRESS {
-            return std::ptr::null_mut::<ExternalStringResourceBase>();
+            return ptr::null_mut();
         }
         *((wrapper + Internals::EXTERNAL_STRING_RESOURCE_WRAPPER_RESOURCE_OFFSET as usize)
             as *const *mut ExternalStringResourceBase)
@@ -754,7 +755,7 @@ impl String {
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn get_external_string_resource(this: *const Self) -> *mut ExternalStringResource {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         let result: *mut ExternalStringResource =
             if Internals::is_external_two_byte_string(Internals::get_instance_type(obj)) {
                 let isolate = Internals::get_current_isolate();
@@ -770,7 +771,7 @@ impl String {
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn get_external_one_byte_string_resource(this: *const Self) -> *const ExternalOneByteStringResource {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         let result: *const ExternalOneByteStringResource =
             if Internals::is_external_one_byte_string(Internals::get_instance_type(obj)) {
                 let isolate = Internals::get_current_isolate();
@@ -791,7 +792,7 @@ impl String {
         isolate: *mut Isolate,
         encoding_out: *mut StringEncoding,
     ) -> *mut ExternalStringResourceBase {
-        let obj = ValueHelper::value_as_address::<Self>(this);
+        let obj = ValueHelper::value_as_address(this);
         let type_ = Internals::get_instance_type(obj) & Internals::STRING_REPRESENTATION_AND_ENCODING_MASK;
         *encoding_out = StringEncoding::from_raw((type_ & Internals::STRING_ENCODING_MASK) as u32);
         let resource: *mut ExternalStringResourceBase = if type_ == Internals::EXTERNAL_ONE_BYTE_REPRESENTATION_TAG

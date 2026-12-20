@@ -4,6 +4,7 @@
 //
 // From include/v8-unwinder.h
 
+use std::ptr;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
 use crate::include::v8_unwinder_state::CalleeSavedRegisters;
 use crate::lib::memory::{default_delete, unique_ptr};
@@ -97,7 +98,7 @@ pub struct MemoryRange {
 
 impl MemoryRange {
     #[inline]
-    pub unsafe fn new() -> Self { Self { start: std::ptr::null::<rt::c_void>(), length_in_bytes: 0 } }
+    pub unsafe fn new() -> Self { Self { start: ptr::null(), length_in_bytes: 0 } }
 }
 
 #[repr(C)]

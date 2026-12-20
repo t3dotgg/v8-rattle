@@ -4,6 +4,7 @@
 //
 // From src/strings/owning-external-string-resource.h
 
+use std::marker::PhantomData;
 use crate::include::v8_primitive::ExternalOneByteStringResource;
 use crate::lib::memory::UniquePtrArray_2;
 use crate::lib::string_view::string_view;
@@ -18,7 +19,7 @@ impl OwningExternalOneByteStringResource {
             base: ExternalOneByteStringResource::new(),
             length: source.size(),
             storage: rt::room!(UniquePtrArray_2<[i8; 0], *mut i8>),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
         this.storage = Self::create_uninitialized_storage(this.length);

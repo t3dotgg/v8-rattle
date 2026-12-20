@@ -14,23 +14,8 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/one_of_impl.h
 
-use crate::include::v8_maybe;
-use crate::lib::functional;
-use crate::lib::functional::{NewCopy, NewMove, __policy_func, __policy_storage};
-use crate::lib::memory::allocator;
-use crate::lib::tuple::ConstructMove;
 use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::in_place_index_t;
-use crate::lib::variant::{AccessBase, Destroy, GetAlt, __copy_assignment_2, __impl, __traits_2, get, get_2, variant_2};
-use crate::lib::vector::vector;
-use crate::src::heap::memory_pool;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::GetI32;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplCorpusType,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::type_support::VariantPrinter;
+use crate::lib::variant::get;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 #[cfg(feature = "unittests")]
@@ -78,6 +63,10 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::Fuz
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{RecursionGroup, ValType};
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{
+    ConstructWithDomains, ConstructWithDomainsFlag, ConstructorOfClosureValType,
+};
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::meta;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
@@ -85,7 +74,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplSubType, Mutate, MutateCopyableAny,
+    AggregateOfImplSubType, Init, Mutate, MutateCopyableAny,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
@@ -101,9 +90,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{DomainBaseFlag, FromValueI32, Init};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{DomainBaseFlag, FromValueI32};
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{DomainModel, ParseCorpus_5};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{DomainModel, ParseCorpus_4};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 #[cfg(feature = "unittests")]
@@ -119,7 +108,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::serializatio
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    CallWith2I, CallWith3I, CallWith3I_2, CallWithI_2, Call_10, SwitchClosure, apply_index_4, switch, switch_2,
+    CallWith2Values, CallWith3Values, CallWith3Values_2, Call_10, SwitchClosure, apply_index, switch, switch_2,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::printer::{GetPrinter_2, GetPrinter_3};
@@ -128,55 +117,65 @@ use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObje
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    ContainerDictionary, DictionaryEntry,
+};
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::VariantPrinterI32;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple;
+use crate::include::v8_maybe::Dtor;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::Assign;
+use crate::lib::functional;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{Assign, NewCopy, NewMove, __policy_func, __policy_storage};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::list::list;
 #[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::allocator;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::{__optional_destruct_base, __optional_move_base, __optional_storage_base, optional, optional_2};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::split_buffer::__split_buffer;
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string_view::string_view;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple::{
-    TupleElementOfImplArbitraryImpl, TupleImplUsize_2, TupleInRangeImpl, TupleList, TupleOneOfImpl, TupleVariant,
-    get_copy_0_4, get_copy_1_4, get_copy_2, get_copy_2_3, get_mut_0_tuple_2, get_mut_1_tuple_2, get_mut_tuple_ref,
-    tuple_13, tuple_4,
+    ConstructCopy, ConstructMove, TupleElementOfImplArbitraryImpl, TupleImplUsize_2, TupleInRangeImpl, TupleList,
+    TupleOneOfImpl, TupleVariant, get_copy_0_4, get_copy_1_4, get_copy_2, get_copy_2_3, get_mut_0_tuple_2,
+    get_mut_1_tuple_2, get_mut_tuple_ref, tuple, tuple_13, tuple_4,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::utility::in_place_index_t;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
-    AccessUnion, AssignmentElementOfImplCorpusType, AssignmentFlag, AssignmentI32,
-    AssignmentU32ElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType, DestroyClosure, EmplaceI8,
-    GenericConstructClosure, GetAltDuration, GetAltElementOfImplCorpusType, GetAltUnionMut, GetAltVariant, ImplFlag,
-    New, TraitsElementOfImplCorpusType, UnionAvailable, UnionAvailable_2, UnionElementOfImplCorpusTypeI32,
-    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, UnionTriviallyAvailable, UnionTriviallyAvailable_2,
+    AccessBase, AccessUnion, AssignmentElementOfImplCorpusType, AssignmentFlag, AssignmentI32,
+    AssignmentU32ElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType, Destroy, DestroyClosure, EmplaceI8,
+    GenericConstructClosure, GetAlt, GetAltDuration, GetAltElementOfImplCorpusType, GetAltUnionMut, GetAltVariant,
+    ImplFlag, New, TraitsElementOfImplCorpusType, UnionAvailable, UnionElementOfImplCorpusTypeI32,
+    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, UnionTriviallyAvailable_2, UnionTriviallyAvailable_3,
     ValuelessByException, VisitAlt, VisitAltAt, VisitAltAtCopyConstructor, VisitationBase, __copy_assignment,
-    __copy_constructor, __dtor, __move_constructor, __traits, __traits_4, __union_1, __variant, get_mut,
-    get_mut_variant_0_2, get_mut_variant_1_2, variant, variant_3,
+    __copy_assignment_2, __copy_constructor, __dtor, __impl, __move_constructor, __traits, __traits_3, __traits_4,
+    __union, __union_1, __variant, get_2, get_mut, get_mut_variant_0_2, get_mut_variant_1_2, variant, variant_2,
+    variant_3,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::vector::VectorConstructTransaction;
+use crate::lib::vector::{VectorConstructTransaction, vector};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::template_utils;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
 #[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::memory_pool::Ctor;
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::regexp::regexp_flags::Flag;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    ConstructWithDomains, ConstructWithDomainsFlag, ConstructorOfClosureValType,
-};
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, container_of_impl, domain_base};
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    ConstructBool, ConstructI32ArbitraryImpl, FromValue, FromValueValue, ValidateCorpusValue, ValidateCorpusValueString,
+    ConstructBool, ConstructI32ArbitraryImpl, FromValue, FromValueValue, GetCopyableAny, GetElementOfImpl,
+    ValidateCorpusValue, ValidateCorpusValueString,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
@@ -184,12 +183,18 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    Construct, FromValueWithValue, GetValue, GetValueElementOfImplCorpusType_2, ReportBadSeedAndExit,
+    Construct, DomainBase, GetValue, HasProbabilityToReturnSeed_2, HasProbabilityToReturnSeed_3,
+    HasProbabilityToReturnSeed_4, HasProbabilityToReturnSeed_6, HasProbabilityToReturnSeed_7,
+    HasProbabilityToReturnSeed_9, ReportBadSeedAndExit,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry,
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImplCorpusType,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::VariantPrinter;
+#[cfg(not(feature = "libv8.so"))]
+use std::marker::PhantomData;
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -202,10 +207,10 @@ pub struct OneOfImpl<
     T = Value,
     U = ElementOfImplCorpusType,
     V = list<
-        TupleVariant<variant_2<__traits_2<i8, U>, UnionTriviallyAvailable<UnionTriviallyAvailable_2<1, U, 2>, 0, i8>>>,
+        TupleVariant<variant_2<__traits<i8, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, i8>>>,
         allocator<
             TupleVariant<
-                variant_2<__traits_2<i8, U>, UnionTriviallyAvailable<UnionTriviallyAvailable_2<1, U, 2>, 0, i8>>,
+                variant_2<__traits<i8, U>, UnionTriviallyAvailable_2<UnionTriviallyAvailable_3<1, U, 2>, 0, i8>>,
             >,
         >,
     >,
@@ -219,7 +224,7 @@ pub struct OneOfImpl<
         variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
     >,
     pub domains: tuple_4<Inner0, Inner1, Inner2, Inner3>,
-    pub _of: std::marker::PhantomData<(T, U, V, W, X, Y)>,
+    pub _of: PhantomData<(T, U, V, W, X, Y)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -252,7 +257,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >: rt::Destroy,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: tuple::ConstructCopy,
+        TupleImplUsize_2<Inner0, Inner1, Inner2, Inner3>: ConstructCopy,
         Y: New,
         VisitationBase: VisitAlt<
                 __traits_4<U, V, W, X>,
@@ -362,6 +367,14 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >: rt::Destroy,
         vector<T, allocator<T>>: rt::Destroy,
+        DomainBase<Self, T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>:
+            ReportBadSeedAndExit<T>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_3<
+                T,
+                variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
+            >,
+        Y: New + Destroy,
         VisitationBase: VisitAlt<
                 __traits_4<U, V, W, X>,
                 Y,
@@ -380,11 +393,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Y,
                 GenericConstructClosure<__traits_4<U, V, W, X>, __move_constructor<__traits_4<U, V, W, X>, Y>, Y>,
             >,
-        Y: Destroy + New,
-        DomainBase<Self, T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>:
-            ReportBadSeedAndExit<T>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-        SwitchClosure<4, OneOfImplInitClosure<Self>>: CallWith3I<
+        SwitchClosure<4, OneOfImplInitClosure<Self>>: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
@@ -411,7 +420,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Self,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut Status,
@@ -476,13 +485,9 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
-        switch_2::<
-            variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            OneOfImplInitClosure<OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>>,
-            4,
-        >(
+        switch_2::<4, _, _>(
             ret,
-            uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS_2),
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS_2),
             OneOfImplInitClosure::<OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>> {
                 this_: this,
                 prng: &raw mut prng,
@@ -504,7 +509,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Self,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut OneOfImplMutateClosure_2<
@@ -520,7 +525,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Self,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut OneOfImplMutateClosure<
@@ -534,20 +539,14 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
         // Switch to another domain 1% of the time when not reducing.
         if NUM_DOMAINS_2 > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS_2);
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS_2);
             let mut index =
                 variant::<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>::index(val);
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS_2 {
-                index -= NUM_DOMAINS_2;
+                index = index.wrapping_sub(NUM_DOMAINS_2);
             }
-            switch::<
-                OneOfImplMutateClosure_2<
-                    OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
-                    variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                >,
-                4,
-            >(
+            switch::<4, _>(
                 index,
                 OneOfImplMutateClosure_2::<
                     OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
@@ -559,13 +558,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 },
             );
         } else {
-            switch::<
-                OneOfImplMutateClosure<
-                    OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
-                    variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                >,
-                4,
-            >(
+            switch::<4, _>(
                 variant::<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>::index(val),
                 OneOfImplMutateClosure::<
                     OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
@@ -593,7 +586,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Self,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut T,
@@ -605,14 +598,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >,
     {
-        switch_2::<
-            T,
-            OneOfImplGetValueClosure<
-                OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
-                variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            >,
-            4,
-        >(
+        switch_2::<4, _, _>(
             ret,
             variant::<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>::index(v),
             OneOfImplGetValueClosure::<
@@ -662,15 +648,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >: Call + Call_2 + Call_3 + Call_4,
     {
-        *ret = optional_2::<
-            variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            __optional_move_base<
-                variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                __optional_destruct_base<
-                    variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                >,
-            >,
-        >::new();
+        *ret = optional_2::new();
         let _res = rt::guard(ret);
         let try_one_corpus = OneOfImplFromValueClosure::<
             OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
@@ -689,20 +667,8 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             v,
             res: ret,
         };
-        apply_index_4::<
-            OneOfImplFromValueClosure_2<
-                OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
-                T,
-                optional_2<
-                    variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                    __optional_move_base<
-                        variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                        __optional_destruct_base<
-                            variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-                        >,
-                    >,
-                >,
-            >,
+        apply_index::<
+            _,
             0,
             (),
             (),
@@ -771,7 +737,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
         this: *const Self,
         obj: *const IRObject,
     ) where
-        SwitchClosure<4, ParseWithDomainVariantClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>>>: CallWith3I<
+        SwitchClosure<4, ParseWithDomainVariantClosure<tuple_4<Inner0, Inner1, Inner2, Inner3>>>: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut optional_2<
@@ -788,11 +754,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >,
     {
-        parse_with_domain_variant_2::<
-            variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            tuple_4<Inner0, Inner1, Inner2, Inner3>,
-            4,
-        >(ret, &raw const (*this).domains, obj);
+        parse_with_domain_variant_2::<_, _, 4>(ret, &raw const (*this).domains, obj);
     }
 
     #[inline]
@@ -807,7 +769,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 tuple_4<Inner0, Inner1, Inner2, Inner3>,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut SerializeWithDomainVariantClosure<
@@ -818,11 +780,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >,
     {
-        serialize_with_domain_variant::<
-            tuple_4<Inner0, Inner1, Inner2, Inner3>,
-            variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            4,
-        >(ret, &raw const (*this).domains, v);
+        serialize_with_domain_variant::<_, _, 4>(ret, &raw const (*this).domains, v);
     }
 
     #[inline]
@@ -837,7 +795,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
                 Self,
                 variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
             >,
-        >: CallWith3I<
+        >: CallWith3Values<
             *const Option<
                 unsafe fn(
                     *mut Status,
@@ -849,14 +807,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
             >,
         >,
     {
-        switch_2::<
-            Status,
-            OneOfImplValidateCorpusValueClosure<
-                OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
-                variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-            >,
-            4,
-        >(
+        switch_2::<4, _, _>(
             ret,
             variant::<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>::index(corpus_value),
             OneOfImplValidateCorpusValueClosure::<
@@ -881,11 +832,11 @@ pub struct OneOfImplMapImpl<
     U = CopyableAny,
     V = TupleList<list<U, allocator<U>>>,
     W = TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-    X = __copy_constructor<__traits<U, V, W>, UnionAvailable<UnionAvailable_2<1, V, W, 2, 3>, 0, U>>,
+    X = __copy_constructor<__traits_3<U, V, W>, UnionAvailable<__union<1, V, W, 2, 3>, 0, U>>,
 > {
-    pub base: DomainBase<OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>, T, variant<__traits<U, V, W>, X>>,
-    pub domains: tuple::tuple<Inner0, Inner1, Inner2>,
-    pub _of: std::marker::PhantomData<(T, U, V, W, X)>,
+    pub base: DomainBase<OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>, T, variant<__traits_3<U, V, W>, X>>,
+    pub domains: tuple<Inner0, Inner1, Inner2>,
+    pub _of: PhantomData<(T, U, V, W, X)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -893,49 +844,21 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>
 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
-    where
-        DomainBase<Self, T, variant<__traits<U, V, W>, X>>: aggregate_of_impl::NewCopy,
-        tuple::tuple<Inner0, Inner1, Inner2>: ConstructCopy,
-    {
-        *(this as *mut DomainBase<Self, T, variant<__traits<U, V, W>, X>>) =
-            <DomainBase<Self, T, variant<__traits<U, V, W>, X>> as aggregate_of_impl::NewCopy>::new_copy(
-                other as *const DomainBase<Self, T, variant<__traits<U, V, W>, X>>,
-            );
-        <tuple::tuple<Inner0, Inner1, Inner2> as ConstructCopy>::construct_copy(
-            &raw mut (*this).domains,
-            &raw const (*other).domains,
-        );
-    }
-
-    #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        tuple::tuple<Inner0, Inner1, Inner2>: memory_pool::ConstructMove<
-                *mut tuple::tuple<Inner0, Inner1, Inner2>,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-            >,
+        tuple<Inner0, Inner1, Inner2>:
+            Ctor<*mut tuple<Inner0, Inner1, Inner2>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        *(this as *mut DomainBase<Self, T, variant<__traits<U, V, W>, X>>) = <DomainBase<
+        *(this as *mut DomainBase<Self, T, variant<__traits_3<U, V, W>, X>>) = <DomainBase<
             OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
             T,
-            variant<__traits<U, V, W>, X>,
+            variant<__traits_3<U, V, W>, X>,
         >>::new_move(
-            other as *mut DomainBase<Self, T, variant<__traits<U, V, W>, X>>,
+            other as *mut DomainBase<Self, T, variant<__traits_3<U, V, W>, X>>,
         );
-        <tuple::tuple<Inner0, Inner1, Inner2> as memory_pool::ConstructMove<
-            *mut tuple::tuple<Inner0, Inner1, Inner2>,
+        <tuple<Inner0, Inner1, Inner2> as Ctor<
+            *mut tuple<Inner0, Inner1, Inner2>,
             0,
             (),
             (),
@@ -947,7 +870,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
             (),
             (),
             (),
-        >>::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+        >>::ctor(&raw mut (*this).domains, &raw mut (*other).domains);
     }
 
     #[inline]
@@ -955,14 +878,14 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     where
         DomainModel<Self, T>: rt::Destroy + Construct<Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::New,
-        tuple::tuple<Inner0, Inner1, Inner2>: ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>,
+        tuple<Inner0, Inner1, Inner2>: ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>,
     {
-        *(this as *mut DomainBase<Self, T, variant<__traits<U, V, W>, X>>) = <DomainBase<
+        *(this as *mut DomainBase<Self, T, variant<__traits_3<U, V, W>, X>>) = <DomainBase<
             OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
             T,
-            variant<__traits<U, V, W>, X>,
+            variant<__traits_3<U, V, W>, X>,
         >>::new();
-        <tuple::tuple<Inner0, Inner1, Inner2> as ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>>::construct(
+        <tuple<Inner0, Inner1, Inner2> as ConstructBool<*mut Inner0, *mut Inner1, Inner2, Inner0>>::construct(
             &raw mut (*this).domains,
             domains,
             domains_2,
@@ -973,38 +896,34 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     #[inline]
     pub unsafe fn mutate(
         this: *mut Self,
-        val: *mut variant<__traits<U, V, W>, X>,
+        val: *mut variant<__traits_3<U, V, W>, X>,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         mut only_shrink: bool,
     ) where
-        variant<__traits<U, V, W>, X>: Index,
-        SwitchClosure<3, OneOfImplMutateClosure_2<Self, variant<__traits<U, V, W>, X>>>:
-            CallWith2I<*const Option<unsafe fn(*mut OneOfImplMutateClosure_2<Self, variant<__traits<U, V, W>, X>>)>>,
-        SwitchClosure<3, OneOfImplMutateClosure<Self, variant<__traits<U, V, W>, X>>>:
-            CallWith2I<*const Option<unsafe fn(*mut OneOfImplMutateClosure<Self, variant<__traits<U, V, W>, X>>)>>,
+        variant<__traits_3<U, V, W>, X>: Index,
+        SwitchClosure<3, OneOfImplMutateClosure_2<Self, variant<__traits_3<U, V, W>, X>>>: CallWith2Values<
+            *const Option<unsafe fn(*mut OneOfImplMutateClosure_2<Self, variant<__traits_3<U, V, W>, X>>)>,
+        >,
+        SwitchClosure<3, OneOfImplMutateClosure<Self, variant<__traits_3<U, V, W>, X>>>: CallWith2Values<
+            *const Option<unsafe fn(*mut OneOfImplMutateClosure<Self, variant<__traits_3<U, V, W>, X>>)>,
+        >,
     {
         // Switch to another domain 1% of the time when not reducing.
         if NUM_DOMAINS_MAP_IMPL > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
             // Choose a different index.
             let offset =
-                uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS_MAP_IMPL);
-            let mut index = <variant<__traits<U, V, W>, X> as Index>::index(val);
+                uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS_MAP_IMPL);
+            let mut index = <variant<__traits_3<U, V, W>, X> as Index>::index(val);
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS_MAP_IMPL {
-                index -= NUM_DOMAINS_MAP_IMPL;
+                index = index.wrapping_sub(NUM_DOMAINS_MAP_IMPL);
             }
-            switch::<
-                OneOfImplMutateClosure_2<
-                    OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                    variant<__traits<U, V, W>, X>,
-                >,
-                3,
-            >(
+            switch::<3, _>(
                 index,
                 OneOfImplMutateClosure_2::<
                     OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                    variant<__traits<U, V, W>, X>,
+                    variant<__traits_3<U, V, W>, X>,
                 > {
                     this_: this,
                     val,
@@ -1012,17 +931,11 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
                 },
             );
         } else {
-            switch::<
-                OneOfImplMutateClosure<
-                    OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                    variant<__traits<U, V, W>, X>,
-                >,
-                3,
-            >(
-                <variant<__traits<U, V, W>, X> as Index>::index(val),
+            switch::<3, _>(
+                <variant<__traits_3<U, V, W>, X> as Index>::index(val),
                 OneOfImplMutateClosure::<
                     OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                    variant<__traits<U, V, W>, X>,
+                    variant<__traits_3<U, V, W>, X>,
                 > {
                     this_: this,
                     val,
@@ -1035,61 +948,50 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<tuple::tuple<Inner0, Inner1, Inner2>> {
-        VariantPrinter::<tuple::tuple<Inner0, Inner1, Inner2>> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<tuple<Inner0, Inner1, Inner2>> {
+        VariantPrinter::<tuple<Inner0, Inner1, Inner2>> { inner: &raw const (*this).domains }
     }
 
     #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant<__traits<U, V, W>, X>)
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant<__traits_3<U, V, W>, X>)
     where
-        variant<__traits<U, V, W>, X>: Index,
+        variant<__traits_3<U, V, W>, X>: Index,
         SwitchClosure<
             3,
-            SerializeWithDomainVariantClosure<tuple::tuple<Inner0, Inner1, Inner2>, variant<__traits<U, V, W>, X>>,
-        >: CallWith2I<
+            SerializeWithDomainVariantClosure<tuple<Inner0, Inner1, Inner2>, variant<__traits_3<U, V, W>, X>>,
+        >: CallWith2Values<
             *const Option<
                 unsafe fn(
                     *mut SerializeWithDomainVariantClosure<
-                        tuple::tuple<Inner0, Inner1, Inner2>,
-                        variant<__traits<U, V, W>, X>,
+                        tuple<Inner0, Inner1, Inner2>,
+                        variant<__traits_3<U, V, W>, X>,
                     >,
                 ),
             >,
         >,
     {
-        serialize_with_domain_variant::<tuple::tuple<Inner0, Inner1, Inner2>, variant<__traits<U, V, W>, X>, 3>(
-            ret,
-            &raw const (*this).domains,
-            v,
-        );
+        serialize_with_domain_variant::<_, _, 3>(ret, &raw const (*this).domains, v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const variant<__traits<U, V, W>, X>,
+        corpus_value: *const variant<__traits_3<U, V, W>, X>,
     ) where
-        SwitchClosure<3, OneOfImplValidateCorpusValueClosure<Self, variant<__traits<U, V, W>, X>>>: CallWith2I<
+        SwitchClosure<3, OneOfImplValidateCorpusValueClosure<Self, variant<__traits_3<U, V, W>, X>>>: CallWith2Values<
             *const Option<
-                unsafe fn(*mut Status, *mut OneOfImplValidateCorpusValueClosure<Self, variant<__traits<U, V, W>, X>>),
+                unsafe fn(*mut Status, *mut OneOfImplValidateCorpusValueClosure<Self, variant<__traits_3<U, V, W>, X>>),
             >,
         >,
-        variant<__traits<U, V, W>, X>: Index,
+        variant<__traits_3<U, V, W>, X>: Index,
     {
-        switch_2::<
-            Status,
-            OneOfImplValidateCorpusValueClosure<
-                OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                variant<__traits<U, V, W>, X>,
-            >,
-            3,
-        >(
+        switch_2::<3, _, _>(
             ret,
-            <variant<__traits<U, V, W>, X> as Index>::index(corpus_value),
+            <variant<__traits_3<U, V, W>, X> as Index>::index(corpus_value),
             OneOfImplValidateCorpusValueClosure::<
                 OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-                variant<__traits<U, V, W>, X>,
+                variant<__traits_3<U, V, W>, X>,
             > {
                 this_: this,
                 corpus_value,
@@ -1363,46 +1265,42 @@ pub type OneOfImplExtMulPairwiseTreeClosure = OneOfImplMapImpl<
     CopyConstructorElementOfImplCorpusType,
 >;
 
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
-}
-
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplRecursionGroup as memory_pool::ConstructMove<*const OneOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplRecursionGroup as Ctor<*const OneOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplRecursionGroup as memory_pool::ConstructMove<*mut OneOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplRecursionGroup as Ctor<*mut OneOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplRecursionGroup as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplRecursionGroup as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as memory_pool::ConstructMove<*const OneOfImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplFlag as Ctor<*const OneOfImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as memory_pool::ConstructMove<*mut OneOfImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplFlag as Ctor<*mut OneOfImplFlag, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplFlag as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as memory_pool::ConstructMove<*const OneOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplI32 as Ctor<*const OneOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as memory_pool::ConstructMove<*mut OneOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplI32 as Ctor<*mut OneOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplI32 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as memory_pool::ConstructMove<*const OneOfImplU32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplU32 as Ctor<*const OneOfImplU32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as memory_pool::ConstructMove<*mut OneOfImplU32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplU32 as Ctor<*mut OneOfImplU32, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplU32 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as memory_pool::ConstructMove<*const OneOfImplI8, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplI8 as Ctor<*const OneOfImplI8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as memory_pool::ConstructMove<*mut OneOfImplI8, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplI8 as Ctor<*mut OneOfImplI8, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplI8 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplConstructorOfClosure as memory_pool::ConstructMove<*const OneOfImplConstructorOfClosure, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(OneOfImplConstructorOfClosure as Ctor<*const OneOfImplConstructorOfClosure, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplConstructorOfClosure as memory_pool::ConstructMove<*mut OneOfImplConstructorOfClosure, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(OneOfImplConstructorOfClosure as Ctor<*mut OneOfImplConstructorOfClosure, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplConstructorOfClosure as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OneOfImplConstructorOfClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -1496,73 +1394,12 @@ impl<T: Copy>
                 *const __policy_storage,
             ),
         >: Assign,
+        ElementOfImpl<vector<T, allocator<T>>>: HasProbabilityToReturnSeed_9,
     {
-        *ret = variant::<
-            __traits_4<
-                ElementOfImplCorpusType,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                list<TupleI8, allocator<TupleI8>>,
-                vector<T, allocator<T>>,
-            >,
-            __copy_constructor<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    0,
-                >,
-            >,
-        >::with_in_place_index_t::<ElementOfImplCorpusType, ElementOfImplCorpusType>(
+        *ret = variant::with_in_place_index_t::<ElementOfImplCorpusType, _>(
             IN_PLACE_INDEX_0,
-            <ElementOfImpl<vector<T, allocator<T>>>>::init_2(
-                get_mut_0_tuple_2::<
-                    ElementOfImpl<vector<T, allocator<T>>>,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            OneOfImplI8,
-                            T,
-                            TupleI8Variant,
-                            TupleOneOfImpl<OneOfImplI8>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
-                >(&raw mut (*(*this).this_).domains),
+            <ElementOfImpl<vector<T, allocator<T>>>>::init_bit_gen_ref(
+                get_mut_0_tuple_2(&raw mut (*(*this).this_).domains),
                 *(*this).prng,
             ),
         );
@@ -1622,13 +1459,25 @@ impl<T: Copy>
             TupleI8Variant,
             TupleOneOfImpl<OneOfImplI8>,
             vector<T, allocator<T>>,
-        >: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>,
+        >: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()> + HasProbabilityToReturnSeed_6<T, TupleI8Variant>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
         >: Assign,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >: HasProbabilityToReturnSeed_2<vector<T, allocator<T>>, list<TupleI8Variant, allocator<TupleI8Variant>>>,
         DomainBase<
             MapImpl<
                 ArbitraryBytesClosure<T>,
@@ -1660,46 +1509,7 @@ impl<T: Copy>
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
             >>::init(
                 t.p(),
-                get_mut_1_tuple_2::<
-                    ElementOfImpl<vector<T, allocator<T>>>,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            OneOfImplI8,
-                            T,
-                            TupleI8Variant,
-                            TupleOneOfImpl<OneOfImplI8>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
-                >(&raw mut (*(*this).this_).domains)
+                get_mut_1_tuple_2(&raw mut (*(*this).this_).domains)
                     as *mut SequenceContainerOfImplBase<
                         vector<T, allocator<T>>,
                         MapImpl<
@@ -1714,30 +1524,7 @@ impl<T: Copy>
                     >,
                 *(*this).prng,
             );
-            variant::<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >::construct::<list<TupleI8Variant, allocator<TupleI8Variant>>>(ret, IN_PLACE_INDEX_1, t.live());
+            variant::construct::<list<TupleI8Variant, allocator<TupleI8Variant>>>(ret, IN_PLACE_INDEX_1, t.live());
         }
     }
 
@@ -1795,13 +1582,25 @@ impl<T: Copy>
             TupleI8,
             TupleInRangeImpl<InRangeImpl<i8>>,
             vector<T, allocator<T>>,
-        >: ValidateCorpusValue<TupleI8, (), (), (), (), ()>,
+        >: ValidateCorpusValue<TupleI8, (), (), (), (), ()> + HasProbabilityToReturnSeed_4<T, TupleI8>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
         >: Assign,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >: HasProbabilityToReturnSeed_2<vector<T, allocator<T>>, list<TupleI8, allocator<TupleI8>>>,
         DomainBase<
             MapImpl<
                 ArbitraryBytesClosure<T>,
@@ -1834,57 +1633,23 @@ impl<T: Copy>
             >>::init(
                 t.p(),
                 get_mut_tuple_ref::<
-                    ElementOfImpl<vector<T, allocator<T>>>,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            OneOfImplI8,
-                            T,
-                            TupleI8Variant,
-                            TupleOneOfImpl<OneOfImplI8>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
                     2,
+                    _,
+                    _,
+                    _,
+                    _,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        MapImpl<
+                            ArbitraryBytesClosure<T>,
+                            InRangeImpl<i8>,
+                            T,
+                            TupleI8,
+                            TupleInRangeImpl<InRangeImpl<i8>>,
+                            vector<T, allocator<T>>,
+                        >,
+                        list<TupleI8, allocator<TupleI8>>,
+                    >,
                     568,
                 >(&raw mut (*(*this).this_).domains)
                     as *mut SequenceContainerOfImplBase<
@@ -1901,30 +1666,7 @@ impl<T: Copy>
                     >,
                 *(*this).prng,
             );
-            variant::<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                __copy_constructor<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    UnionAvailable<
-                        __union_1<
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        0,
-                    >,
-                >,
-            >::construct_2::<list<TupleI8, allocator<TupleI8>>>(ret, IN_PLACE_INDEX_2, t.live());
+            variant::construct_2::<list<TupleI8, allocator<TupleI8>>>(ret, IN_PLACE_INDEX_2, t.live());
         }
     }
 
@@ -1957,24 +1699,19 @@ impl<T: Copy>
         this: *const Self,
         i: integral_constant<usize>,
     ) where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+        __split_buffer<T>: rt::Destroy,
+        optional_2<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >: rt::Destroy,
         vector<T, allocator<T>>: rt::Destroy,
-        SequenceContainerOfImplBase<
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >: Init<vector<T, allocator<T>>>,
-    {
-        *ret = {
-            rt::temp!(t, vector<T, allocator<T>>);
-            <SequenceContainerOfImplBase<
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+        ArbitraryImpl<T>: Init<T>,
+        DomainBase<
+            SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 ArbitraryImpl<T>,
                 vector<T, allocator<T>>,
@@ -1986,61 +1723,67 @@ impl<T: Copy>
                         __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                     >,
                 >,
-            > as Init<vector<T, allocator<T>>>>::init(
+            >,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+        __policy_func<
+            unsafe fn(
+                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+                *const __policy_storage,
+            ),
+        >: Assign,
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            ArbitraryImpl<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >: HasProbabilityToReturnSeed_7<vector<T, allocator<T>>, vector<T, allocator<T>>>,
+    {
+        *ret = {
+            rt::temp!(t, vector<T, allocator<T>>);
+            SequenceContainerOfImplBase::<
+                vector<T, allocator<T>>,
+                ArbitraryImpl<T>,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >::init(
                 t.p(),
                 get_mut_tuple_ref::<
-                    ElementOfImpl<vector<T, allocator<T>>>,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            OneOfImplI8,
-                            T,
-                            TupleI8Variant,
-                            TupleOneOfImpl<OneOfImplI8>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        MapImpl<
-                            ArbitraryBytesClosure<T>,
-                            InRangeImpl<i8>,
-                            T,
-                            TupleI8,
-                            TupleInRangeImpl<InRangeImpl<i8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        list<TupleI8, allocator<TupleI8>>,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
-                    SequenceContainerOfImpl<
-                        vector<T, allocator<T>>,
-                        ArbitraryImpl<T>,
-                        vector<T, allocator<T>>,
-                        ContainerDictionary<vector<T, allocator<T>>>,
-                        optional_2<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_move_base<
-                                DictionaryEntry<vector<T, allocator<T>>>,
-                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                            >,
-                        >,
-                    >,
                     3,
+                    _,
+                    _,
+                    _,
+                    _,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        ArbitraryImpl<T>,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >,
                     920,
                 >(&raw mut (*(*this).this_).domains)
                     as *mut SequenceContainerOfImplBase<
@@ -2116,7 +1859,7 @@ impl OneOfImplMutateClosure_2<OneOfImplValue, VariantCopyableAny> {
         {
             rt::temp!(t, CopyableAny);
             VariantCopyableAny::emplace_with_args::<CopyableAny, N>((*this).val, {
-                Domain::<Value>::init(t.p(), domain, *(*this).prng);
+                Domain::init(t.p(), domain, *(*this).prng);
                 t.live()
             });
         }
@@ -2154,7 +1897,7 @@ impl OneOfImplMutateClosureFlag {
         AssignmentFlag: EmplaceI8<Flag, N, Flag, ()>,
     {
         let domain = <*mut TupleFlagBitFlagCombinationOfImpl as GetFlag<N>>::get(&raw mut (*(*this).this_).domains);
-        variant_2::<__traits_2<Flag, Flag>, UnionFlag>::emplace::<Flag, N, ()>(
+        variant_2::<__traits<Flag, Flag>, UnionFlag>::emplace::<N, Flag, ()>(
             (*this).val,
             &mut BitFlagCombinationOfImpl::init(domain, *(*this).prng),
         );
@@ -2167,20 +1910,19 @@ impl OneOfImplMutateClosureI32 {
     pub unsafe fn call<T: Copy, const N: usize, U: Copy>(this: *const Self, i: integral_constant<usize>)
     where
         *mut TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>>:
-            aggregate_of_impl::Get<*mut T, N, ElementOfImpl<i32>, ArbitraryImpl<i32>>,
+            GetCopyableAny<*mut T, N, ElementOfImpl<i32>, ArbitraryImpl<i32>>,
         AssignmentI32: EmplaceI8<U, N, U, ()>,
-        T: aggregate_of_impl::Init<U>,
+        T: Init<U>,
     {
-        let domain =
-            <*mut TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>> as aggregate_of_impl::Get<
-                *mut T,
-                N,
-                ElementOfImpl<i32>,
-                ArbitraryImpl<i32>,
-            >>::get(&raw mut (*(*this).this_).domains);
-        variant_2::<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>::emplace::<U, N, ()>(
+        let domain = <*mut TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>> as GetCopyableAny<
+            *mut T,
+            N,
+            ElementOfImpl<i32>,
+            ArbitraryImpl<i32>,
+        >>::get(&raw mut (*(*this).this_).domains);
+        variant_2::<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>::emplace::<N, U, ()>(
             (*this).val,
-            &mut <T as aggregate_of_impl::Init<U>>::init(domain, *(*this).prng),
+            &mut <T as Init<U>>::init(domain, *(*this).prng),
         );
     }
 }
@@ -2307,47 +2049,9 @@ impl<T: Copy>
                 *const __policy_storage,
             ),
         >: Assign,
+        ElementOfImpl<vector<T, allocator<T>>>: HasProbabilityToReturnSeed_9,
     {
-        let domain = get_mut_0_tuple_2::<
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-        >(&raw mut (*(*this).this_).domains);
+        let domain = get_mut_0_tuple_2(&raw mut (*(*this).this_).domains);
         variant::<
             __traits_4<
                 ElementOfImplCorpusType,
@@ -2373,7 +2077,7 @@ impl<T: Copy>
             >,
         >::emplace_with_args_0(
             (*this).val,
-            &mut <ElementOfImpl<vector<T, allocator<T>>>>::init_2(domain, *(*this).prng),
+            &mut <ElementOfImpl<vector<T, allocator<T>>>>::init_bit_gen_ref(domain, *(*this).prng),
         );
     }
 
@@ -2489,7 +2193,7 @@ impl<T: Copy>
                 >,
             >,
         >: Emplace<V, N>,
-        SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X>: Init<V>,
+        SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X>: domain_base::Init<V>,
     {
         let domain = <*mut tuple_4<
             ElementOfImpl<vector<T, allocator<T>>>,
@@ -2599,7 +2303,7 @@ impl<T: Copy>
                     >,
                 >,
             > as Emplace<V, N>>::emplace((*this).val, {
-                <SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X> as Init<V>>::init(
+                <SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X> as domain_base::Init<V>>::init(
                     t.p(),
                     domain as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X>,
                     *(*this).prng,
@@ -2617,13 +2321,13 @@ impl OneOfImplMutateClosureU32 {
     where
         *mut TupleElementOfImplU32<ElementOfImpl<u32>>: GetU32<T, N>,
         AssignmentU32ElementOfImplCorpusType: EmplaceI8<U, N, U, ()>,
-        T: aggregate_of_impl::Init<U>,
+        T: Init<U>,
     {
         let domain =
             <*mut TupleElementOfImplU32<ElementOfImpl<u32>> as GetU32<T, N>>::get(&raw mut (*(*this).this_).domains);
-        variant_2::<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>::emplace::<U, N, ()>(
+        variant_2::<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>::emplace::<N, U, ()>(
             (*this).val,
-            &mut <T as aggregate_of_impl::Init<U>>::init(domain, *(*this).prng),
+            &mut <T as Init<U>>::init(domain, *(*this).prng),
         );
     }
 }
@@ -2635,12 +2339,12 @@ impl OneOfImplMutateClosureI8 {
     where
         *mut TupleI8InRangeImpl: GetI8<T, N>,
         AssignmentElementOfImplCorpusType: EmplaceI8<U, N, U, V>,
-        T: aggregate_of_impl::Init<U>,
+        T: Init<U>,
     {
         let domain = <*mut TupleI8InRangeImpl as GetI8<T, N>>::get(&raw mut (*(*this).this_).domains);
-        variant_2::<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>::emplace::<U, N, V>(
+        variant_2::<__traits<i8, ElementOfImplCorpusType>, UnionI8>::emplace::<N, U, V>(
             (*this).val,
-            &mut <T as aggregate_of_impl::Init<U>>::init(domain, *(*this).prng),
+            &mut <T as Init<U>>::init(domain, *(*this).prng),
         );
     }
 }
@@ -2652,17 +2356,14 @@ impl OneOfImplMutateClosure_2<OneOfImplConstructorOfClosure, variant_3<8, CopyAs
     where
         *mut TupleConstructorOfClosure: GetConstructorOfClosure<T, U, V, N>,
         variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>: EmplaceElementOfImplCorpusType<U, N>,
-        MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>: aggregate_of_impl::Init<U>,
+        MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>: Init<U>,
     {
         let domain = <*mut TupleConstructorOfClosure as GetConstructorOfClosure<T, U, V, N>>::get(
             &raw mut (*(*this).this_).domains,
         );
         <variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> as EmplaceElementOfImplCorpusType<U, N>>::emplace(
             (*this).val,
-            &mut <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V> as aggregate_of_impl::Init<U>>::init(
-                domain,
-                *(*this).prng,
-            ),
+            &mut <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V> as Init<U>>::init(domain, *(*this).prng),
         );
     }
 }
@@ -2686,7 +2387,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
     >
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call_2(this: *const Self, i: integral_constant<usize>)
     where
         *mut tuple_4<Inner0, Inner1, Inner2, Inner3>:
             template_utils::Get<*mut Inner0, 0, Inner0, Inner1, Inner2, Inner3, 0>,
@@ -2704,7 +2405,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
         >>::get(&raw mut (*(*this).this_).domains);
         <Inner0 as Mutate<U, (), (), (), (), false>>::mutate(
             domain,
-            get_mut_variant_0_2::<__traits_4<U, V, W, X>, Y, U>((*this).val),
+            get_mut_variant_0_2::<U, _, _>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -2715,7 +2416,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
 #[cfg(feature = "unittests")]
 impl OneOfImplMutateClosure<OneOfImplValue, VariantCopyableAny> {
     #[inline]
-    pub unsafe fn call_2<const N: usize>(this: *const Self, i: integral_constant<usize>)
+    pub unsafe fn call<const N: usize>(this: *const Self, i: integral_constant<usize>)
     where
         *mut TupleValueDomainDomain:
             template_utils::Get<*mut Domain<Value>, N, Domain<Value>, Domain<Value>, Domain<Value>, Domain<Value>, 0>,
@@ -2738,9 +2439,9 @@ impl OneOfImplMutateClosure<OneOfImplValue, VariantCopyableAny> {
             Domain<Value>,
             0,
         >>::get(&raw mut (*(*this).this_).domains);
-        Domain::<Value>::mutate(
+        Domain::mutate(
             domain,
-            get_mut::<VariantCopyableAny, CopyableAny, N, *mut __impl<CopyAssignmentCopyableAny>, (), ()>((*this).val),
+            get_mut::<N, _, CopyableAny, *mut __impl<CopyAssignmentCopyableAny>, (), ()>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -2843,49 +2544,12 @@ impl<T: Copy>
             TupleI8Variant,
             TupleOneOfImpl<OneOfImplI8>,
             vector<T, allocator<T>>,
-        >: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()> + Mutate<TupleI8Variant, (), (), (), (), false>,
+        >: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>
+            + HasProbabilityToReturnSeed_6<T, TupleI8Variant>
+            + Mutate<TupleI8Variant, (), (), (), (), false>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
     {
-        let domain = get_mut_1_tuple_2::<
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-        >(&raw mut (*(*this).this_).domains);
+        let domain = get_mut_1_tuple_2(&raw mut (*(*this).this_).domains);
         <ContainerOfImplBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
@@ -2936,21 +2600,9 @@ impl<T: Copy>
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                 >,
             get_mut_variant_1_2::<
-                __traits_4<
-                    ElementOfImplCorpusType,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                    list<TupleI8, allocator<TupleI8>>,
-                    vector<T, allocator<T>>,
-                >,
-                UnionAvailable<
-                    __union_1<
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    0,
-                >,
                 list<TupleI8Variant, allocator<TupleI8Variant>>,
+                _,
+                _,
                 *mut __union_1<
                     list<TupleI8Variant, allocator<TupleI8Variant>>,
                     list<TupleI8, allocator<TupleI8>>,
@@ -2964,7 +2616,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn call_2<
+    pub unsafe fn call<
         U: Copy,
         V: Copy,
         W: Copy,
@@ -3046,49 +2698,9 @@ impl<T: Copy>
                 (),
             >,
     {
-        let domain = get_mut_tuple_ref::<
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-            SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
-            N,
-            M,
-        >(&raw mut (*(*this).this_).domains);
+        let domain = get_mut_tuple_ref::<N, _, _, _, _, SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>, M>(
+            &raw mut (*(*this).this_).domains,
+        );
         <ContainerOfImplBase<
             SequenceContainerOfImpl<vector<T, allocator<T>>, U, V, W, X>,
             vector<T, allocator<T>>,
@@ -3107,32 +2719,9 @@ impl<T: Copy>
                     X,
                 >,
             get_mut::<
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >,
-                V,
                 N,
+                _,
+                V,
                 *mut __impl<
                     __copy_assignment<
                         __traits_4<
@@ -3192,7 +2781,7 @@ impl OneOfImplMutateClosure<OneOfImplConstructorOfClosure, variant_3<8, CopyAssi
         );
         <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V> as Mutate<U, (), (), (), (), false>>::mutate(
             domain,
-            get_mut::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, U, N, (), (), ()>((*this).val),
+            get_mut::<N, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, U, (), (), ()>((*this).val),
             *(*this).prng,
             (*this).metadata,
             *(*this).only_shrink,
@@ -3225,7 +2814,7 @@ impl OneOfImplGetValueClosure<OneOfImplValue, VariantCopyableAny> {
             Domain<Value>,
             0,
         >>::get(&raw const (*(*this).this_).domains);
-        Domain::<Value>::get_value_copyable_any(ret, domain, get::<VariantCopyableAny, CopyableAny, N>((*this).v));
+        Domain::get_value_copyable_any(ret, domain, get::<N, _, CopyableAny>((*this).v));
     }
 }
 
@@ -3251,7 +2840,7 @@ impl OneOfImplGetValueClosure<OneOfImplRecursionGroup, VariantVariant> {
         AggregateOfImplSubType::get_value(
             ret,
             domain,
-            get::<VariantVariant, crate::test_::unittests::copies::lib::tuple::TupleVariant, N>((*this).v),
+            get::<N, _, crate::test_::unittests::copies::lib::tuple::TupleVariant>((*this).v),
         );
     }
 }
@@ -3262,10 +2851,10 @@ impl OneOfImplGetValueClosureFlag {
     pub unsafe fn call<const N: usize>(this: *const Self, i: integral_constant<usize>) -> Flag
     where
         *const TupleFlagBitFlagCombinationOfImpl:
-            GetI32<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
-        AccessBase: GetAlt<__copy_assignment_2<__traits_2<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
+            GetElementOfImpl<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
+        AccessBase: GetAlt<__copy_assignment_2<__traits<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
     {
-        let domain = <*const TupleFlagBitFlagCombinationOfImpl as GetI32<
+        let domain = <*const TupleFlagBitFlagCombinationOfImpl as GetElementOfImpl<
             BitFlagCombinationOfImpl,
             N,
             BitFlagCombinationOfImpl,
@@ -3273,7 +2862,7 @@ impl OneOfImplGetValueClosureFlag {
         >>::get(&raw const (*(*this).this_).domains);
         DomainBaseFlag::get_value(
             domain as *const DomainBaseFlag,
-            *get_2::<__traits_2<Flag, Flag>, UnionFlag, Flag, N>((*this).v),
+            *get_2::<N, __traits<Flag, Flag>, UnionFlag, Flag>((*this).v),
         )
     }
 }
@@ -3351,49 +2940,14 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn call_usize(ret: *mut vector<T, allocator<T>>, this: *const Self, i: integral_constant<usize>)
     where
-        ElementOfImpl<vector<T, allocator<T>>>: GetValueElementOfImplCorpusType_2<vector<T, allocator<T>>>,
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        let domain = get_copy_0_4::<
-            ElementOfImpl<vector<T, allocator<T>>>,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    OneOfImplI8,
-                    T,
-                    TupleI8Variant,
-                    TupleOneOfImpl<OneOfImplI8>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8Variant, allocator<TupleI8Variant>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-        >(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<vector<T, allocator<T>>> as GetValueElementOfImplCorpusType_2<vector<T, allocator<T>>>>::get_value(ret, domain, *get::<variant<__traits_4<ElementOfImplCorpusType, list<TupleI8Variant, allocator<TupleI8Variant>>, list<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>>, __copy_constructor<__traits_4<ElementOfImplCorpusType, list<TupleI8Variant, allocator<TupleI8Variant>>, list<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>>, UnionAvailable<__union_1<list<TupleI8Variant, allocator<TupleI8Variant>>, list<TupleI8, allocator<TupleI8>>, vector<T, allocator<T>>>, 0>>>, ElementOfImplCorpusType, 0>((*this).v));
+        let domain = get_copy_0_4(&raw const (*(*this).this_).domains);
+        ElementOfImpl::get_value_element_of_impl_corpus_type(
+            ret,
+            domain,
+            *get::<0, _, ElementOfImplCorpusType>((*this).v),
+        );
     }
 
     #[inline]
@@ -3647,34 +3201,7 @@ impl<T: Copy>
                     W,
                     X,
                 >,
-            get::<
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >,
-                V,
-                N,
-            >((*this).v),
+            get::<N, _, V>((*this).v),
         );
     }
 }
@@ -3856,96 +3383,16 @@ impl<T: Copy>
                 >,
             >,
     {
-        let mut corpus_value = <ElementOfImpl<vector<T, allocator<T>>>>::from_value_2(
-            get_copy_0_4::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            >(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
+        let mut corpus_value =
+            ElementOfImpl::from_value_2(get_copy_0_4(&raw const (*(*this).this_).domains), (*this).v);
         if !corpus_value.base.base.base.base.base.has_value() {
             return false;
         }
         let mut valid = rt::room!(Status);
-        <ElementOfImpl<vector<T, allocator<T>>>>::validate_corpus_value(
+        ElementOfImpl::validate_corpus_value(
             &raw mut valid,
-            get_copy_0_4::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            >(&raw const (*(*this).this_).domains),
-            *optional::<usize>::deref_mut(&raw mut corpus_value),
+            get_copy_0_4(&raw const (*(*this).this_).domains),
+            *optional::deref_mut(&raw mut corpus_value),
         );
         let _valid = rt::guard(&raw mut valid);
         if !Status::ok(&raw const valid) {
@@ -4028,10 +3475,10 @@ impl<T: Copy>
                     >,
                 >,
             >,
-        >::emplace_0_move::<in_place_index_t<0>, ElementOfImplCorpusType>(
+        >::emplace_2::<ElementOfImplCorpusType, in_place_index_t<0>>(
             (*this).res,
             IN_PLACE_INDEX_0_STATIC.p(),
-            optional::<usize>::deref_move(&raw mut corpus_value),
+            optional::deref_move(&raw mut corpus_value),
         );
         true
     }
@@ -4114,46 +3561,7 @@ impl<T: Copy>
             list<TupleI8Variant, allocator<TupleI8Variant>>,
         >>::from_value(
             &raw mut corpus_value,
-            get_copy_1_4::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            >(&raw const (*(*this).this_).domains)
+            get_copy_1_4(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
                     SequenceContainerOfImpl<
                         vector<T, allocator<T>>,
@@ -4210,46 +3618,7 @@ impl<T: Copy>
             list<TupleI8Variant, allocator<TupleI8Variant>>,
         >>::validate_corpus_value(
             &raw mut valid,
-            get_copy_1_4::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            >(&raw const (*(*this).this_).domains)
+            get_copy_1_4(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
                     SequenceContainerOfImpl<
                         vector<T, allocator<T>>,
@@ -4357,7 +3726,7 @@ impl<T: Copy>
                     >,
                 >,
             >,
-        >::emplace_in_place_index_t::<1, list<TupleI8Variant, allocator<TupleI8Variant>>>(
+        >::emplace_in_place_index_t::<list<TupleI8Variant, allocator<TupleI8Variant>>, 1>(
             (*this).res,
             IN_PLACE_INDEX_1_STATIC.p(),
             OptionalI8TupleList::deref_move(&raw mut corpus_value),
@@ -4418,83 +3787,26 @@ impl<T: Copy>
             >,
     {
         let mut corpus_value = rt::room!(OptionalI8List);
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                MapImpl<
-                    ArbitraryBytesClosure<T>,
-                    InRangeImpl<i8>,
-                    T,
-                    TupleI8,
-                    TupleInRangeImpl<InRangeImpl<i8>>,
-                    vector<T, allocator<T>>,
-                >,
-                list<TupleI8, allocator<TupleI8>>,
-            >,
-            vector<T, allocator<T>>,
-            MapImpl<
-                ArbitraryBytesClosure<T>,
-                InRangeImpl<i8>,
-                T,
-                TupleI8,
-                TupleInRangeImpl<InRangeImpl<i8>>,
-                vector<T, allocator<T>>,
-            >,
-            list<TupleI8, allocator<TupleI8>>,
-        >>::from_value_vector_3(
+        ContainerOfImplBase::from_value_vector_3(
             &raw mut corpus_value,
             get_copy_2::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
                 2,
+                _,
+                _,
+                _,
+                _,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
                 568,
             >(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
@@ -4554,57 +3866,23 @@ impl<T: Copy>
         >>::validate_corpus_value(
             &raw mut valid,
             get_copy_2::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
                 2,
+                _,
+                _,
+                _,
+                _,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    MapImpl<
+                        ArbitraryBytesClosure<T>,
+                        InRangeImpl<i8>,
+                        T,
+                        TupleI8,
+                        TupleInRangeImpl<InRangeImpl<i8>>,
+                        vector<T, allocator<T>>,
+                    >,
+                    list<TupleI8, allocator<TupleI8>>,
+                >,
                 568,
             >(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
@@ -4714,7 +3992,7 @@ impl<T: Copy>
                     >,
                 >,
             >,
-        >::emplace_in_place_index_t::<2, list<TupleI8, allocator<TupleI8>>>(
+        >::emplace_in_place_index_t::<list<TupleI8, allocator<TupleI8>>, 2>(
             (*this).res,
             IN_PLACE_INDEX_2_STATIC.p(),
             OptionalI8List::deref_move(&raw mut corpus_value),
@@ -4725,36 +4003,11 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn call_4(this: *const Self, i: integral_constant<usize>) -> bool
     where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
         optional_2<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
         >: rt::Destroy,
-        ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >: FromValueWithValue<vector<T, allocator<T>>>,
         VisitationBase: VisitAlt<
                 __traits_4<
                     ElementOfImplCorpusType,
@@ -4802,7 +4055,7 @@ impl<T: Copy>
                 __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
             >,
         >();
-        <ContainerOfImplBase<
+        ContainerOfImplBase::<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 ArbitraryImpl<T>,
@@ -4827,61 +4080,27 @@ impl<T: Copy>
                     __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
             >,
-        > as FromValueWithValue<vector<T, allocator<T>>>>::from_value(
+        >::from_value(
             &raw mut corpus_value,
             get_copy_2::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
                 3,
+                _,
+                _,
+                _,
+                _,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
                 920,
             >(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
@@ -4945,58 +4164,24 @@ impl<T: Copy>
         >::validate_corpus_value::<T>(
             &raw mut valid,
             get_copy_2::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
                 3,
+                _,
+                _,
+                _,
+                _,
+                SequenceContainerOfImpl<
+                    vector<T, allocator<T>>,
+                    ArbitraryImpl<T>,
+                    vector<T, allocator<T>>,
+                    ContainerDictionary<vector<T, allocator<T>>>,
+                    optional_2<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_move_base<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                        >,
+                    >,
+                >,
                 920,
             >(&raw const (*(*this).this_).domains)
                 as *const ContainerOfImplBase<
@@ -5111,7 +4296,7 @@ impl<T: Copy>
                     >,
                 >,
             >,
-        >::emplace_in_place_index_t::<3, vector<T, allocator<T>>>(
+        >::emplace_in_place_index_t::<vector<T, allocator<T>>, 3>(
             (*this).res,
             IN_PLACE_INDEX_3_STATIC.p(),
             optional_2::<
@@ -5146,7 +4331,7 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_4_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -5233,11 +4418,11 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     OneOfImplFromValueClosure_2<
         OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
         T,
-        optional_2<variant<__traits<U, V, W>, X>, Y>,
+        optional_2<variant<__traits_3<U, V, W>, X>, Y>,
     >
 {
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_with_3_args(
         this: *const Self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
@@ -5246,35 +4431,34 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
         OneOfImplFromValueClosure<
             OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
             T,
-            optional_2<variant<__traits<U, V, W>, X>, Y>,
+            optional_2<variant<__traits_3<U, V, W>, X>, Y>,
         >: Call_7 + Call_8 + Call_9,
     {
         if !<OneOfImplFromValueClosure<
             OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
             T,
-            optional_2<variant<__traits<U, V, W>, X>, Y>,
+            optional_2<variant<__traits_3<U, V, W>, X>, Y>,
         > as Call_7>::call((*this).try_one_corpus, i)
         {
             if !<OneOfImplFromValueClosure<
                 OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
                 T,
-                optional_2<variant<__traits<U, V, W>, X>, Y>,
+                optional_2<variant<__traits_3<U, V, W>, X>, Y>,
             > as Call_8>::call((*this).try_one_corpus, i_2)
             {
                 <OneOfImplFromValueClosure<
                     OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
                     T,
-                    optional_2<variant<__traits<U, V, W>, X>, Y>,
+                    optional_2<variant<__traits_3<U, V, W>, X>, Y>,
                 > as Call_9>::call((*this).try_one_corpus, i_3);
             }
         }
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy> OneOfImplFromValueClosure_2<T, U, V> {
     #[inline]
-    pub unsafe fn call_2(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>)
+    pub unsafe fn call_with_2_args(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>)
     where
         OneOfImplFromValueClosure<T, U, V>: Call_5 + Call_6,
     {
@@ -5301,7 +4485,7 @@ impl OneOfImplValidateCorpusValueClosure<OneOfImplValue, VariantCopyableAny> {
         AccessBase: GetAlt<CopyAssignmentCopyableAny, N, CopyableAny, *const __impl<CopyAssignmentCopyableAny>>,
     {
         let mut s = rt::room!(Status);
-        Domain::<Value>::validate_corpus_value(
+        Domain::validate_corpus_value(
             &raw mut s,
             <*const TupleValueDomainDomain as template_utils::Get<
                 *const Domain<Value>,
@@ -5312,7 +4496,7 @@ impl OneOfImplValidateCorpusValueClosure<OneOfImplValue, VariantCopyableAny> {
                 Domain<Value>,
                 0,
             >>::get(&raw const (*(*this).this_).domains),
-            get::<VariantCopyableAny, CopyableAny, N>((*this).corpus_value),
+            get::<N, _, CopyableAny>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5323,21 +4507,21 @@ impl OneOfImplValidateCorpusValueClosure<OneOfImplValue, VariantCopyableAny> {
 impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     OneOfImplValidateCorpusValueClosure<
         OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-        variant<__traits<U, V, W>, X>,
+        variant<__traits_3<U, V, W>, X>,
     >
 {
     #[inline]
     pub unsafe fn call<Y: Copy, const N: usize>(ret: *mut Status, this: *const Self, i: integral_constant<usize>)
     where
         Inner2: ValidateCorpusValue<W, Y, (), (), (), ()>,
-        variant<__traits<U, V, W>, X>: Index + ValuelessByException,
-        __variant: GetAltVariant<variant<__traits<U, V, W>, X>, 2, W, *const variant<__traits<U, V, W>, X>>,
+        variant<__traits_3<U, V, W>, X>: Index + ValuelessByException,
+        __variant: GetAltVariant<variant<__traits_3<U, V, W>, X>, 2, W, *const variant<__traits_3<U, V, W>, X>>,
     {
         let mut s = rt::room!(Status);
         <Inner2 as ValidateCorpusValue<W, Y, (), (), (), ()>>::validate_corpus_value(
             &raw mut s,
-            get_copy_2_3::<Inner0, Inner1, Inner2, N>(&raw const (*(*this).this_).domains),
-            get::<variant<__traits<U, V, W>, X>, W, 2>((*this).corpus_value),
+            get_copy_2_3::<_, _, _, N>(&raw const (*(*this).this_).domains),
+            get::<2, _, W>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5366,7 +4550,7 @@ impl OneOfImplValidateCorpusValueClosure<OneOfImplRecursionGroup, VariantVariant
                 AggregateOfImplSubType,
                 AggregateOfImplSubType,
             >>::get(&raw const (*(*this).this_).domains),
-            get::<VariantVariant, crate::test_::unittests::copies::lib::tuple::TupleVariant, N>((*this).corpus_value),
+            get::<N, _, crate::test_::unittests::copies::lib::tuple::TupleVariant>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5379,19 +4563,19 @@ impl OneOfImplValidateCorpusValueClosureFlag {
     pub unsafe fn call<const N: usize>(ret: *mut Status, this: *const Self, i: integral_constant<usize>)
     where
         *const TupleFlagBitFlagCombinationOfImpl:
-            GetI32<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
-        AccessBase: GetAlt<__copy_assignment_2<__traits_2<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
+            GetElementOfImpl<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
+        AccessBase: GetAlt<__copy_assignment_2<__traits<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
     {
         let mut s = rt::room!(Status);
         BitFlagCombinationOfImpl::validate_corpus_value(
             &raw mut s,
-            <*const TupleFlagBitFlagCombinationOfImpl as GetI32<
+            <*const TupleFlagBitFlagCombinationOfImpl as GetElementOfImpl<
                 BitFlagCombinationOfImpl,
                 N,
                 BitFlagCombinationOfImpl,
                 BitFlagCombinationOfImpl,
             >>::get(&raw const (*(*this).this_).domains),
-            *get_2::<__traits_2<Flag, Flag>, UnionFlag, Flag, N>((*this).corpus_value),
+            *get_2::<N, __traits<Flag, Flag>, UnionFlag, Flag>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5471,76 +4655,10 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn call_usize(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
         let mut s = rt::room!(Status);
-        <ElementOfImpl<vector<T, allocator<T>>>>::validate_corpus_value(
+        ElementOfImpl::validate_corpus_value(
             &raw mut s,
-            get_copy_0_4::<
-                ElementOfImpl<vector<T, allocator<T>>>,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        OneOfImplI8,
-                        T,
-                        TupleI8Variant,
-                        TupleOneOfImpl<OneOfImplI8>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8Variant, allocator<TupleI8Variant>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    MapImpl<
-                        ArbitraryBytesClosure<T>,
-                        InRangeImpl<i8>,
-                        T,
-                        TupleI8,
-                        TupleInRangeImpl<InRangeImpl<i8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    list<TupleI8, allocator<TupleI8>>,
-                >,
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    ArbitraryImpl<T>,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-            >(&raw const (*(*this).this_).domains),
-            *get::<
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >,
-                ElementOfImplCorpusType,
-                0,
-            >((*this).corpus_value),
+            get_copy_0_4(&raw const (*(*this).this_).domains),
+            *get::<0, _, ElementOfImplCorpusType>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5797,34 +4915,7 @@ impl<T: Copy>
                     W,
                     X,
                 >,
-            get::<
-                variant<
-                    __traits_4<
-                        ElementOfImplCorpusType,
-                        list<TupleI8Variant, allocator<TupleI8Variant>>,
-                        list<TupleI8, allocator<TupleI8>>,
-                        vector<T, allocator<T>>,
-                    >,
-                    __copy_constructor<
-                        __traits_4<
-                            ElementOfImplCorpusType,
-                            list<TupleI8Variant, allocator<TupleI8Variant>>,
-                            list<TupleI8, allocator<TupleI8>>,
-                            vector<T, allocator<T>>,
-                        >,
-                        UnionAvailable<
-                            __union_1<
-                                list<TupleI8Variant, allocator<TupleI8Variant>>,
-                                list<TupleI8, allocator<TupleI8>>,
-                                vector<T, allocator<T>>,
-                            >,
-                            0,
-                        >,
-                    >,
-                >,
-                V,
-                N,
-            >((*this).corpus_value),
+            get::<N, _, V>((*this).corpus_value),
         );
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
@@ -5855,7 +4946,7 @@ impl
             >,
     {
         let mut s = rt::room!(Status);
-        <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V> as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(&raw mut s, <*const TupleConstructorOfClosure as Get<MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>, N, MapImplNumTypeVariant, MapImplNumType>>::get(&raw const (*(*this).this_).domains), get::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, U, N>((*this).corpus_value));
+        <MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V> as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(&raw mut s, <*const TupleConstructorOfClosure as Get<MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>, N, MapImplNumTypeVariant, MapImplNumType>>::get(&raw const (*(*this).this_).domains), get::<N, _, U>((*this).corpus_value));
         let _s = rt::guard(&raw mut s);
         prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
     }
@@ -5884,6 +4975,12 @@ where
         >,
     >: rt::Destroy,
     vector<T, allocator<T>>: rt::Destroy,
+    DomainBase<Self, T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>:
+        ReportBadSeedAndExit<T>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+    Self:
+        HasProbabilityToReturnSeed_3<T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>,
+    Y: New + Destroy,
     VisitationBase: VisitAlt<
             __traits_4<U, V, W, X>,
             Y,
@@ -5898,11 +4995,7 @@ where
             Y,
             GenericConstructClosure<__traits_4<U, V, W, X>, __move_constructor<__traits_4<U, V, W, X>, Y>, Y>,
         >,
-    Y: Destroy + New,
-    DomainBase<Self, T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>:
-        ReportBadSeedAndExit<T>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-    SwitchClosure<4, OneOfImplInitClosure<Self>>: CallWith3I<
+    SwitchClosure<4, OneOfImplInitClosure<Self>>: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
@@ -5929,7 +5022,7 @@ where
             Self,
             variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
         >,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut Status,
@@ -5952,36 +5045,36 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as container_of_impl::Init<variant<TraitsString, CopyConstructorStringTuple>, (), ()>: init(ret: *mut variant<TraitsString, CopyConstructorStringTuple>, this: *mut Self, prng: BitGenRef) = <OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>::init);
+rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as container_of_impl::Init<variant<TraitsString, CopyConstructorStringTuple>, (), ()>: init(ret: *mut variant<TraitsString, CopyConstructorStringTuple>, this: *mut Self, prng: BitGenRef) = Self::init);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplRecursionGroup as container_of_impl::Init<VariantVariant, (), ()>: init(ret: *mut VariantVariant, this: *mut Self, prng: BitGenRef) = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as aggregate_of_impl::Init<variant_2<__traits_2<Flag, Flag>, UnionFlag>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits_2<Flag, Flag>, UnionFlag> = Self::init);
+rt::forward!(OneOfImplFlag as Init<variant_2<__traits<Flag, Flag>, UnionFlag>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits<Flag, Flag>, UnionFlag> = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as aggregate_of_impl::Init<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = Self::init);
+rt::forward!(OneOfImplI32 as Init<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as aggregate_of_impl::Init<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> = Self::init);
+rt::forward!(OneOfImplU32 as Init<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplExtMulPairwiseTreeClosure as aggregate_of_impl::Init<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: init(this: *mut Self, prng: BitGenRef) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> = Self::init);
+rt::forward!(OneOfImplExtMulPairwiseTreeClosure as Init<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>: init(this: *mut Self, prng: BitGenRef) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as aggregate_of_impl::Init<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> = Self::init);
+rt::forward!(OneOfImplI8 as Init<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>: init(this: *mut Self, prng: BitGenRef) -> variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> = Self::init);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplConstructorOfClosure as aggregate_of_impl::Init<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>: init(this: *mut Self, prng: BitGenRef) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = Self::init);
+rt::forward!(OneOfImplConstructorOfClosure as Init<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>: init(this: *mut Self, prng: BitGenRef) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = Self::init);
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplInitClosureValue =
     OneOfImplInitClosure<OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplValue> as meta::Call_9<VariantCopyableAny, (), (), (), (), 0, 0, ()>: call(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) = OneOfImplInitClosure::<OneOfImplValue>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplValue> as meta::Call_9<VariantCopyableAny, (), (), (), (), 0, 0, ()>: call(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplInitClosureValue as meta::Call_8<variant<TraitsString, CopyConstructorStringTuple>, (), 0, ()>: call(ret: *mut variant<TraitsString, CopyConstructorStringTuple>, this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplRecursionGroup> as meta::Call_5<VariantVariant, 0, (), (), ()>: call(ret: *mut VariantVariant, this: *const Self, i: integral_constant<usize>) = OneOfImplInitClosure::<OneOfImplRecursionGroup>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplRecursionGroup> as meta::Call_5<VariantVariant, 0, (), (), ()>: call(ret: *mut VariantVariant, this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplFlag> as meta::Call_3<variant_2<__traits_2<Flag, Flag>, UnionFlag>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits_2<Flag, Flag>, UnionFlag> = OneOfImplInitClosure::<OneOfImplFlag>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplFlag> as meta::Call_3<variant_2<__traits<Flag, Flag>, UnionFlag>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits<Flag, Flag>, UnionFlag> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplI32> as meta::Call_3<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = OneOfImplInitClosure::<OneOfImplI32>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplI32> as meta::Call_3<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> = Self::call);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy>
@@ -6068,6 +5161,7 @@ where
     __policy_func<
         unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
     >: Assign,
+    ElementOfImpl<vector<T, allocator<T>>>: HasProbabilityToReturnSeed_9,
 {
     #[inline(always)]
     unsafe fn call(
@@ -6145,13 +5239,13 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplU32> as meta::Call_3<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> = OneOfImplInitClosure::<OneOfImplU32>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplU32> as meta::Call_3<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplExtMulPairwiseTreeClosure> as Call_10<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, false>: call(this: *const Self, i: integral_constant<usize>) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> = OneOfImplInitClosure::<OneOfImplExtMulPairwiseTreeClosure>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplExtMulPairwiseTreeClosure> as Call_10<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, false>: call(this: *const Self, i: integral_constant<usize>) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplI8> as meta::Call_3<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> = OneOfImplInitClosure::<OneOfImplI8>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplI8> as meta::Call_3<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplInitClosure<OneOfImplConstructorOfClosure> as meta::Call_3<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = OneOfImplInitClosure::<OneOfImplConstructorOfClosure>::call);
+rt::forward!(OneOfImplInitClosure<OneOfImplConstructorOfClosure> as meta::Call_3<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> = Self::call);
 
 pub trait Index: Sized {
     unsafe fn index(this: *const Self) -> usize;
@@ -6165,7 +5259,7 @@ where
     SwitchClosure<
         4,
         OneOfImplMutateClosure_2<Self, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut OneOfImplMutateClosure_2<
@@ -6178,7 +5272,7 @@ where
     SwitchClosure<
         4,
         OneOfImplMutateClosure<Self, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut OneOfImplMutateClosure<
@@ -6203,19 +5297,19 @@ where
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, V: Copy, W: Copy, X: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy>
-    Mutate<variant<__traits<U, V, W>, X>, (), (), (), (), false>
+    Mutate<variant<__traits_3<U, V, W>, X>, (), (), (), (), false>
     for OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>
 where
-    variant<__traits<U, V, W>, X>: Index,
-    SwitchClosure<3, OneOfImplMutateClosure_2<Self, variant<__traits<U, V, W>, X>>>:
-        CallWith2I<*const Option<unsafe fn(*mut OneOfImplMutateClosure_2<Self, variant<__traits<U, V, W>, X>>)>>,
-    SwitchClosure<3, OneOfImplMutateClosure<Self, variant<__traits<U, V, W>, X>>>:
-        CallWith2I<*const Option<unsafe fn(*mut OneOfImplMutateClosure<Self, variant<__traits<U, V, W>, X>>)>>,
+    variant<__traits_3<U, V, W>, X>: Index,
+    SwitchClosure<3, OneOfImplMutateClosure_2<Self, variant<__traits_3<U, V, W>, X>>>:
+        CallWith2Values<*const Option<unsafe fn(*mut OneOfImplMutateClosure_2<Self, variant<__traits_3<U, V, W>, X>>)>>,
+    SwitchClosure<3, OneOfImplMutateClosure<Self, variant<__traits_3<U, V, W>, X>>>:
+        CallWith2Values<*const Option<unsafe fn(*mut OneOfImplMutateClosure<Self, variant<__traits_3<U, V, W>, X>>)>>,
 {
     #[inline(always)]
     unsafe fn mutate(
         this: *mut Self,
-        val: *mut variant<__traits<U, V, W>, X>,
+        val: *mut variant<__traits_3<U, V, W>, X>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -6227,25 +5321,25 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplRecursionGroup as Mutate<VariantVariant, (), (), (), (), false>: mutate(this: *mut Self, val: *mut VariantVariant, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as Mutate<variant_2<__traits_2<Flag, Flag>, UnionFlag>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits_2<Flag, Flag>, UnionFlag>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(OneOfImplFlag as Mutate<variant_2<__traits<Flag, Flag>, UnionFlag>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits<Flag, Flag>, UnionFlag>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as Mutate<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(OneOfImplI32 as Mutate<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as Mutate<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(OneOfImplU32 as Mutate<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as Mutate<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
+rt::forward!(OneOfImplI8 as Mutate<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplConstructorOfClosure as Mutate<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, (), (), (), (), false>: mutate(this: *mut Self, val: *mut variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureI32 = OneOfImplMutateClosure_2<
     OneOfImplI32,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureFlag =
-    OneOfImplMutateClosure_2<OneOfImplFlag, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+    OneOfImplMutateClosure_2<OneOfImplFlag, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureValue = OneOfImplMutateClosure_2<
@@ -6255,12 +5349,12 @@ pub type OneOfImplMutateClosureValue = OneOfImplMutateClosure_2<
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureI8 =
-    OneOfImplMutateClosure_2<OneOfImplI8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    OneOfImplMutateClosure_2<OneOfImplI8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureU32 = OneOfImplMutateClosure_2<
     OneOfImplU32,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6273,7 +5367,6 @@ pub trait GetFlag<const IP: usize>: Sized {
     unsafe fn get(__t: *mut TupleFlagBitFlagCombinationOfImpl) -> *mut BitFlagCombinationOfImpl;
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait GetU32<T, const IP: usize>: Sized {
     unsafe fn get(__t: Self) -> *mut T;
 }
@@ -6351,9 +5444,9 @@ impl<T: Copy, const N: usize, U: Copy>
     for OneOfImplMutateClosureI32
 where
     *mut TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>>:
-        aggregate_of_impl::Get<*mut T, N, ElementOfImpl<i32>, ArbitraryImpl<i32>>,
+        GetCopyableAny<*mut T, N, ElementOfImpl<i32>, ArbitraryImpl<i32>>,
     AssignmentI32: EmplaceI8<U, N, U, ()>,
-    T: aggregate_of_impl::Init<U>,
+    T: Init<U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) {
@@ -6539,7 +5632,7 @@ where
             >,
         >,
     >: Emplace<V, N>,
-    SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X>: Init<V>,
+    SequenceContainerOfImplBase<vector<T, allocator<T>>, U, V, W, X>: domain_base::Init<V>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) {
@@ -6620,7 +5713,7 @@ impl<T: Copy, const N: usize, U: Copy>
 where
     *mut TupleElementOfImplU32<ElementOfImpl<u32>>: GetU32<T, N>,
     AssignmentU32ElementOfImplCorpusType: EmplaceI8<U, N, U, ()>,
-    T: aggregate_of_impl::Init<U>,
+    T: Init<U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) {
@@ -6629,7 +5722,7 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMutateClosure_2<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as meta::Call_6<(), (), (), (), 0, (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = OneOfImplMutateClosure_2::<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>::call);
+rt::forward!(OneOfImplMutateClosure_2<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as meta::Call_6<(), (), (), (), 0, (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, const N: usize, U: Copy, V: Copy>
@@ -6638,7 +5731,7 @@ impl<T: Copy, const N: usize, U: Copy, V: Copy>
 where
     *mut TupleI8InRangeImpl: GetI8<T, N>,
     AssignmentElementOfImplCorpusType: EmplaceI8<U, N, U, V>,
-    T: aggregate_of_impl::Init<U>,
+    T: Init<U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) {
@@ -6656,7 +5749,7 @@ impl<T: Copy, U: Copy, V: Copy, const N: usize>
 where
     *mut TupleConstructorOfClosure: GetConstructorOfClosure<T, U, V, N>,
     variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>: EmplaceElementOfImplCorpusType<U, N>,
-    MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>: aggregate_of_impl::Init<U>,
+    MapImpl<ConstructorOfClosureValType<T>, T, ValType, U, V>: Init<U>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) {
@@ -6670,12 +5763,12 @@ where
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureI32_2 = OneOfImplMutateClosure<
     OneOfImplI32,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureFlag_2 =
-    OneOfImplMutateClosure<OneOfImplFlag, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+    OneOfImplMutateClosure<OneOfImplFlag, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureValue_2 = OneOfImplMutateClosure<
@@ -6685,12 +5778,12 @@ pub type OneOfImplMutateClosureValue_2 = OneOfImplMutateClosure<
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureI8_2 =
-    OneOfImplMutateClosure<OneOfImplI8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    OneOfImplMutateClosure<OneOfImplI8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplMutateClosureU32_2 = OneOfImplMutateClosure<
     OneOfImplU32,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -6711,14 +5804,14 @@ where
         OneOfImplMutateClosure::<
             OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>,
             variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
-        >::call(this, i)
+        >::call_2(this, i)
     }
 }
 
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplMutateClosureValue_2 as meta::Call_6<(), (), (), (), 0, (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMutateClosure<OneOfImplRecursionGroup, VariantVariant> as meta::Call_4<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = OneOfImplMutateClosure::<OneOfImplRecursionGroup, VariantVariant>::call);
+rt::forward!(OneOfImplMutateClosure<OneOfImplRecursionGroup, VariantVariant> as meta::Call_4<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplMutateClosureFlag_2 as meta::Call_4<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
@@ -6726,7 +5819,7 @@ rt::forward!(OneOfImplMutateClosureI32_2 as meta::Call_4<(), (), (), (), 0, (), 
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplMutateClosureU32_2 as meta::Call_4<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMutateClosure<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as meta::Call_6<(), (), (), (), 0, (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = OneOfImplMutateClosure::<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>::call);
+rt::forward!(OneOfImplMutateClosure<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as meta::Call_6<(), (), (), (), 0, (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplMutateClosureI8_2 as meta::Call_4<(), (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), 0>: call(this: *const Self, i: integral_constant<usize>) = Self::call);
 
@@ -6756,13 +5849,16 @@ where
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy>
-    aggregate_of_impl::GetValue<T, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>, ()>
-    for OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>
+    aggregate_of_impl::GetValue<
+        T,
+        *const variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
+        (),
+    > for OneOfImpl<Inner0, Inner1, Inner2, Inner3, T, U, V, W, X, Y>
 where
     SwitchClosure<
         4,
         OneOfImplGetValueClosure<Self, variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>>,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut T,
@@ -6785,31 +5881,31 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as aggregate_of_impl::GetValue<Value, variant<TraitsString, CopyConstructorStringTuple>, ()>: get_value(ret: *mut Value, this: *const Self, v: *const variant<TraitsString, CopyConstructorStringTuple>) = <OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>::get_value);
+rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as aggregate_of_impl::GetValue<Value, *const variant<TraitsString, CopyConstructorStringTuple>, ()>: get_value(ret: *mut Value, this: *const Self, v: *const variant<TraitsString, CopyConstructorStringTuple>) = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplRecursionGroup as aggregate_of_impl::GetValue<RecursionGroup, VariantVariant, ()>: get_value(ret: *mut RecursionGroup, this: *const Self, v: *const VariantVariant) = Self::get_value);
+rt::forward!(OneOfImplRecursionGroup as aggregate_of_impl::GetValue<RecursionGroup, *const VariantVariant, ()>: get_value(ret: *mut RecursionGroup, this: *const Self, v: *const VariantVariant) = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as container_of_impl::GetValue<variant_2<__traits_2<Flag, Flag>, UnionFlag>, Flag, ()>: get_value(this: *const Self, v: *const variant_2<__traits_2<Flag, Flag>, UnionFlag>) -> Flag = Self::get_value);
+rt::forward!(OneOfImplFlag as container_of_impl::GetValue<variant_2<__traits<Flag, Flag>, UnionFlag>, Flag, ()>: get_value(this: *const Self, v: *const variant_2<__traits<Flag, Flag>, UnionFlag>) -> Flag = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as container_of_impl::GetValue<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, i32, ()>: get_value(this: *const Self, v: *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>) -> i32 = Self::get_value);
+rt::forward!(OneOfImplI32 as container_of_impl::GetValue<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, i32, ()>: get_value(this: *const Self, v: *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>) -> i32 = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as container_of_impl::GetValue<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, u32, ()>: get_value(this: *const Self, v: *const variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>) -> u32 = Self::get_value);
+rt::forward!(OneOfImplU32 as container_of_impl::GetValue<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, u32, ()>: get_value(this: *const Self, v: *const variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>) -> u32 = Self::get_value);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplExtMulPairwiseTreeClosure as container_of_impl::GetValue<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, FuzzExtMulPairwiseTree, ()>: get_value(this: *const Self, v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>) -> FuzzExtMulPairwiseTree = Self::get_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as container_of_impl::GetValue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, i8, ()>: get_value(this: *const Self, v: *const variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>) -> i8 = Self::get_value);
+rt::forward!(OneOfImplI8 as container_of_impl::GetValue<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, i8, ()>: get_value(this: *const Self, v: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>) -> i8 = Self::get_value);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplConstructorOfClosure as container_of_impl::GetValue<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, ValType, ()>: get_value(this: *const Self, v: *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>) -> ValType = Self::get_value);
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplGetValueClosureI32 = OneOfImplGetValueClosure<
     OneOfImplI32,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplGetValueClosureFlag =
-    OneOfImplGetValueClosure<OneOfImplFlag, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+    OneOfImplGetValueClosure<OneOfImplFlag, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplGetValueClosureValue = OneOfImplGetValueClosure<
@@ -6819,15 +5915,14 @@ pub type OneOfImplGetValueClosureValue = OneOfImplGetValueClosure<
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplGetValueClosureI8 =
-    OneOfImplGetValueClosure<OneOfImplI8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    OneOfImplGetValueClosure<OneOfImplI8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplGetValueClosureU32 = OneOfImplGetValueClosure<
     OneOfImplU32,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait Get<T, const IP: usize, _Tp0, _Tp1>: Sized {
     unsafe fn get(__t: Self) -> *const T;
 }
@@ -6871,8 +5966,8 @@ where
 impl<const N: usize> meta::Call_3<Flag, (), (), N> for OneOfImplGetValueClosureFlag
 where
     *const TupleFlagBitFlagCombinationOfImpl:
-        GetI32<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
-    AccessBase: GetAlt<__copy_assignment_2<__traits_2<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
+        GetElementOfImpl<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
+    AccessBase: GetAlt<__copy_assignment_2<__traits<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, i: integral_constant<usize>) -> Flag {
@@ -7174,11 +6269,11 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplGetValueClosureU32 as meta::Call_3<u32, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> u32 = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplGetValueClosure<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as Call_10<FuzzExtMulPairwiseTree, false>: call(this: *const Self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree = OneOfImplGetValueClosure::<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>::call);
+rt::forward!(OneOfImplGetValueClosure<OneOfImplExtMulPairwiseTreeClosure, variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>> as Call_10<FuzzExtMulPairwiseTree, false>: call(this: *const Self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree = Self::call);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplGetValueClosureI8 as meta::Call_3<i8, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> i8 = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplGetValueClosure<OneOfImplConstructorOfClosure, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> as meta::Call_3<ValType, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> ValType = OneOfImplGetValueClosure::<OneOfImplConstructorOfClosure, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>::call);
+rt::forward!(OneOfImplGetValueClosure<OneOfImplConstructorOfClosure, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> as meta::Call_3<ValType, (), (), 0>: call(this: *const Self, i: integral_constant<usize>) -> ValType = Self::call);
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, T: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy>
@@ -7225,7 +6320,7 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as FromValue<variant<TraitsString, CopyConstructorStringTuple>, Value, (), (), (), (), ()>: from_value(ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>, this: *const Self, v: *const Value) = <OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>::from_value);
+rt::forward!(OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> as FromValue<variant<TraitsString, CopyConstructorStringTuple>, Value, (), (), (), (), ()>: from_value(ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>, this: *const Self, v: *const Value) = Self::from_value);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplRecursionGroup as FromValue<VariantVariant, RecursionGroup, (), (), (), (), ()>: from_value(ret: *mut OptionalList, this: *const Self, v: *const RecursionGroup) = Self::from_value);
 #[cfg(feature = "unittests")]
@@ -7275,13 +6370,13 @@ pub type OneOfImplFromValueClosureConstructorOfClosure = OneOfImplFromValueClosu
 >;
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplValue, Value, OptionalCopyableAnyVariant>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_2: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplValue, Value, OptionalCopyableAnyVariant>::call_value);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_2: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_3: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplValue, Value, OptionalCopyableAnyVariant>::call_value_2);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_3: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_value_2);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_4: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplValue, Value, OptionalCopyableAnyVariant>::call_value_3);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> as Call_4: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_value_3);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplFromValueClosureValue as Call_7: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
@@ -7289,17 +6384,17 @@ rt::forward!(OneOfImplFromValueClosureValue as Call_8: call(this: *const Self, i
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplFromValueClosureValue as Call_9: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_fn_2);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplRecursionGroup, RecursionGroup, OptionalList> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplRecursionGroup, RecursionGroup, OptionalList>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplRecursionGroup, RecursionGroup, OptionalList> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplRecursionGroup, RecursionGroup, OptionalList> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplRecursionGroup, RecursionGroup, OptionalList>::call_recursion_group);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplRecursionGroup, RecursionGroup, OptionalList> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_recursion_group);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplFlag, Flag, OptionalFlag>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplFlag, Flag, OptionalFlag>::call_flag);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_flag);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32>::call_i32);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_i32);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> Call
@@ -8321,36 +7416,11 @@ impl<T: Copy> Call_4
         >,
     >
 where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     optional_2<
         vector<T, allocator<T>>,
         __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
     >: rt::Destroy,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >,
-        vector<T, allocator<T>>,
-        ArbitraryImpl<T>,
-        vector<T, allocator<T>>,
-        ContainerDictionary<vector<T, allocator<T>>>,
-        optional_2<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >,
-    >: FromValueWithValue<vector<T, allocator<T>>>,
     VisitationBase: VisitAlt<
             __traits_4<
                 ElementOfImplCorpusType,
@@ -8520,9 +7590,9 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32>::call_u32);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_u32);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplFromValueClosureFuzzExtMulPairwiseTree as Call_7: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
@@ -8530,9 +7600,9 @@ rt::forward!(OneOfImplFromValueClosureFuzzExtMulPairwiseTree as Call_8: call(thi
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplFromValueClosureFuzzExtMulPairwiseTree as Call_9: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_fuzz_ext_mul_pairwise_tree_2);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplI8, i8, OptionalI8Variant>::call);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = OneOfImplFromValueClosure::<OneOfImplI8, i8, OptionalI8Variant>::call_i8);
+rt::forward!(OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> as Call_6: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call_i8);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplFromValueClosureConstructorOfClosure as Call_5: call(this: *const Self, i: integral_constant<usize>) -> bool = Self::call);
 #[cfg(feature = "unittests")]
@@ -8611,7 +7681,7 @@ pub type OneOfImplFromValueClosureValue_2 = OneOfImplFromValueClosure_2<
 
 #[cfg(feature = "unittests")]
 impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    CallWith3I_2<
+    CallWith3Values_2<
         (),
         (),
         (),
@@ -8692,51 +7762,7 @@ where
                     >,
                 >,
             >,
-        >::call(this, i, i_2, i_3, i_4)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy, V: Copy>
-    CallWithI_2<
-        (),
-        (),
-        (),
-        (),
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for OneOfImplFromValueClosure_2<T, U, V>
-where
-    OneOfImplFromValueClosure<T, U, V>: Call_5 + Call_6,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) {
-        OneOfImplFromValueClosure_2::<T, U, V>::call_2(this, i, i_2)
+        >::call_with_4_args(this, i, i_2, i_3, i_4)
     }
 }
 
@@ -8753,11 +7779,11 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy, U: Copy, V
 
 #[cfg(feature = "unittests")]
 impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    GetPrinter_2<VariantPrinter<tuple::tuple<Inner0, Inner1, Inner2>>>
+    GetPrinter_2<VariantPrinter<tuple<Inner0, Inner1, Inner2>>>
     for OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>
 {
     #[inline(always)]
-    unsafe fn get_printer(this: *const Self) -> VariantPrinter<tuple::tuple<Inner0, Inner1, Inner2>> {
+    unsafe fn get_printer(this: *const Self) -> VariantPrinter<tuple<Inner0, Inner1, Inner2>> {
         OneOfImplMapImpl::<Inner0, Inner1, Inner2, T, U, V, W, X>::get_printer(this)
     }
 }
@@ -8775,21 +7801,21 @@ rt::forward!(OneOfImplI8 as GetPrinter_3<TupleI8InRangeImpl>: get_printer(this: 
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplConstructorOfClosure as GetPrinter_2<VariantPrinter<TupleConstructorOfClosure>>: get_printer(this: *const Self) -> VariantPrinter<TupleConstructorOfClosure> = Self::get_printer);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplRecursionGroup as ParseCorpus_2<VariantVariant, (), (), ()>: parse_corpus(ret: *mut OptionalList, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
+rt::forward!(OneOfImplRecursionGroup as ParseCorpus<VariantVariant, (), (), ()>: parse_corpus(ret: *mut OptionalList, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as ParseCorpus<OptionalFlag>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalFlag = Self::parse_corpus);
+rt::forward!(OneOfImplFlag as ParseCorpus_2<OptionalFlag, (), ()>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalFlag = Self::parse_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as ParseCorpus_5: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariantU32 = Self::parse_corpus);
+rt::forward!(OneOfImplU32 as ParseCorpus_4: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariantU32 = Self::parse_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as serialization_helpers::ParseCorpus_2<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI8Variant = Self::parse_corpus);
+rt::forward!(OneOfImplI8 as serialization_helpers::ParseCorpus_2<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>: parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI8Variant = Self::parse_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplConstructorOfClosure as ParseCorpus<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant> = Self::parse_corpus);
+rt::forward!(OneOfImplConstructorOfClosure as ParseCorpus_2<optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant>, (), ()>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional_2<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, OptionalMoveBaseElementOfImplCorpusTypeVariantVariant> = Self::parse_corpus);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplRecursionGroup as SerializeCorpus<VariantVariant>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const VariantVariant) = Self::serialize_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as SerializeCorpus<variant_2<__traits_2<Flag, Flag>, UnionFlag>>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant_2<__traits_2<Flag, Flag>, UnionFlag>) = Self::serialize_corpus);
+rt::forward!(OneOfImplFlag as SerializeCorpus<variant_2<__traits<Flag, Flag>, UnionFlag>>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant_2<__traits<Flag, Flag>, UnionFlag>) = Self::serialize_corpus);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as SerializeCorpus<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>) = Self::serialize_corpus);
+rt::forward!(OneOfImplI8 as SerializeCorpus<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>: serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>) = Self::serialize_corpus);
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, Inner3: Copy, T: Copy>
@@ -8808,7 +7834,7 @@ where
             Self,
             variant<__traits_4<U, V, W, X>, __copy_constructor<__traits_4<U, V, W, X>, Y>>,
         >,
-    >: CallWith3I<
+    >: CallWith3Values<
         *const Option<
             unsafe fn(
                 *mut Status,
@@ -8832,21 +7858,21 @@ where
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, V: Copy, W: Copy, X: Copy, Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy>
-    ValidateCorpusValue<variant<__traits<U, V, W>, X>, (), (), (), (), ()>
+    ValidateCorpusValue<variant<__traits_3<U, V, W>, X>, (), (), (), (), ()>
     for OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>
 where
-    SwitchClosure<3, OneOfImplValidateCorpusValueClosure<Self, variant<__traits<U, V, W>, X>>>: CallWith2I<
+    SwitchClosure<3, OneOfImplValidateCorpusValueClosure<Self, variant<__traits_3<U, V, W>, X>>>: CallWith2Values<
         *const Option<
-            unsafe fn(*mut Status, *mut OneOfImplValidateCorpusValueClosure<Self, variant<__traits<U, V, W>, X>>),
+            unsafe fn(*mut Status, *mut OneOfImplValidateCorpusValueClosure<Self, variant<__traits_3<U, V, W>, X>>),
         >,
     >,
-    variant<__traits<U, V, W>, X>: Index,
+    variant<__traits_3<U, V, W>, X>: Index,
 {
     #[inline(always)]
     unsafe fn validate_corpus_value(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const variant<__traits<U, V, W>, X>,
+        corpus_value: *const variant<__traits_3<U, V, W>, X>,
     ) {
         OneOfImplMapImpl::<Inner0, Inner1, Inner2, T, U, V, W, X>::validate_corpus_value(ret, this, corpus_value)
     }
@@ -8855,25 +7881,23 @@ where
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplRecursionGroup as ValidateCorpusValue<VariantVariant, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const VariantVariant) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplFlag as ValidateCorpusValue<variant_2<__traits_2<Flag, Flag>, UnionFlag>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits_2<Flag, Flag>, UnionFlag>) = Self::validate_corpus_value);
+rt::forward!(OneOfImplFlag as ValidateCorpusValue<variant_2<__traits<Flag, Flag>, UnionFlag>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits<Flag, Flag>, UnionFlag>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI32 as ValidateCorpusValue<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>) = Self::validate_corpus_value);
+rt::forward!(OneOfImplI32 as ValidateCorpusValue<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
-rt::forward!(OneOfImplU32 as ValidateCorpusValue<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>) = Self::validate_corpus_value);
-#[cfg(feature = "unittests")]
-rt::forward!(OneOfImplI8 as ValidateCorpusValue<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>) = Self::validate_corpus_value);
+rt::forward!(OneOfImplI8 as ValidateCorpusValue<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>) = Self::validate_corpus_value);
 #[cfg(feature = "unittests")]
 rt::forward!(OneOfImplConstructorOfClosure as ValidateCorpusValue<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>) = Self::validate_corpus_value);
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplValidateCorpusValueClosureI32 = OneOfImplValidateCorpusValueClosure<
     OneOfImplI32,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplValidateCorpusValueClosureFlag =
-    OneOfImplValidateCorpusValueClosure<OneOfImplFlag, variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+    OneOfImplValidateCorpusValueClosure<OneOfImplFlag, variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplValidateCorpusValueClosureValue = OneOfImplValidateCorpusValueClosure<
@@ -8883,12 +7907,12 @@ pub type OneOfImplValidateCorpusValueClosureValue = OneOfImplValidateCorpusValue
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplValidateCorpusValueClosureI8 =
-    OneOfImplValidateCorpusValueClosure<OneOfImplI8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    OneOfImplValidateCorpusValueClosure<OneOfImplI8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type OneOfImplValidateCorpusValueClosureU32 = OneOfImplValidateCorpusValueClosure<
     OneOfImplU32,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -8910,18 +7934,18 @@ impl<Inner0: Copy, Inner1: Copy, Inner2: Copy, T: Copy, U: Copy, V: Copy, W: Cop
     meta::Call_8<Status, Y, N, ()>
     for OneOfImplValidateCorpusValueClosure<
         OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-        variant<__traits<U, V, W>, X>,
+        variant<__traits_3<U, V, W>, X>,
     >
 where
     Inner2: ValidateCorpusValue<W, Y, (), (), (), ()>,
-    variant<__traits<U, V, W>, X>: Index + ValuelessByException,
-    __variant: GetAltVariant<variant<__traits<U, V, W>, X>, 2, W, *const variant<__traits<U, V, W>, X>>,
+    variant<__traits_3<U, V, W>, X>: Index + ValuelessByException,
+    __variant: GetAltVariant<variant<__traits_3<U, V, W>, X>, 2, W, *const variant<__traits_3<U, V, W>, X>>,
 {
     #[inline(always)]
     unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
         OneOfImplValidateCorpusValueClosure::<
             OneOfImplMapImpl<Inner0, Inner1, Inner2, T, U, V, W, X>,
-            variant<__traits<U, V, W>, X>,
+            variant<__traits_3<U, V, W>, X>,
         >::call::<Y, N>(ret, this, i)
     }
 }
@@ -8948,8 +7972,8 @@ where
 impl<const N: usize> meta::Call_5<Status, N, (), (), ()> for OneOfImplValidateCorpusValueClosureFlag
 where
     *const TupleFlagBitFlagCombinationOfImpl:
-        GetI32<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
-    AccessBase: GetAlt<__copy_assignment_2<__traits_2<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
+        GetElementOfImpl<BitFlagCombinationOfImpl, N, BitFlagCombinationOfImpl, BitFlagCombinationOfImpl>,
+    AccessBase: GetAlt<__copy_assignment_2<__traits<Flag, Flag>, UnionFlag>, N, Flag, *const ImplFlag>,
 {
     #[inline(always)]
     unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
@@ -9278,9 +8302,3 @@ where
         >::call::<T, U, V, N>(ret, this, i)
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../../../embed/third_party/fuzztest/src/fuzztest/internal/domains/one_of_impl.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

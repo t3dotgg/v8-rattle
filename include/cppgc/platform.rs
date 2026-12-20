@@ -4,6 +4,7 @@
 //
 // From include/cppgc/platform.h
 
+use std::ptr;
 use crate::include::v8_platform::{JobHandle, JobTask, PageAllocator, TaskPriority, TaskRunner, TracingController};
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 
@@ -95,7 +96,7 @@ pub struct AllocationSamplerVtable {
 pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocationSamplerVtable {
             destroy: AllocationSampler::destroy,
             delete: |p0| unsafe {
@@ -152,7 +153,7 @@ impl Platform {
         this: *mut Self,
         priority: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        <shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -229,7 +230,7 @@ impl Platform {
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 }
 
@@ -250,7 +251,7 @@ pub struct PlatformVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformVtable {
         destroy: Platform::destroy,
         delete: |p0| unsafe {

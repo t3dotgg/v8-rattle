@@ -18,8 +18,8 @@ pub unsafe fn pow(x: f64, y: f64) -> f64 {
     if !common
         || y_bits == 2.0f64.to_bits()
         || y_bits == 0.5f64.to_bits()
-        || !(*V8_FLAGS.p()).use_std_math_pow.to_bool()
-        || (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_bool()
+        || !(*V8_FLAGS.p()).use_std_math_pow.to_value()
+        || (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_value()
     {
         return rare_pow(x, y);
     }
@@ -416,8 +416,8 @@ unsafe fn rare_pow(mut x: f64, y: f64) -> f64 {
         return (x + 0.0).sqrt();
     }
 
-    if (*V8_FLAGS.p()).use_std_math_pow.to_bool() {
-        if (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_bool() {
+    if (*V8_FLAGS.p()).use_std_math_pow.to_value() {
+        if (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions.to_value() {
             if y == 0.0 {
                 return 1.0;
             }

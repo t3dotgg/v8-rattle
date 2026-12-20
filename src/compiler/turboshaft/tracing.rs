@@ -22,6 +22,7 @@ pub struct Tracing {
 
 impl Tracing {
     #[inline]
+    // DCHECK_NOT_NULL(info);
     pub unsafe fn new(info: *mut OptimizedCompilationInfo) -> Self { Self { info } }
 
     #[inline]
@@ -34,6 +35,7 @@ impl Tracing {
         graph: *const Graph,
         printer: *mut function_8<*mut ostream, *const Graph, *mut OpIndex>,
     ) {
+        // DCHECK(printer);
         if !(*this).is_enabled() {
             return;
         }

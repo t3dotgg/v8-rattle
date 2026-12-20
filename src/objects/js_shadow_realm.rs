@@ -27,11 +27,6 @@ impl JSShadowRealm {
 
     #[inline]
     pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
-        <TaggedMember<NativeContext>>::store(
-            &raw mut (*this).native_context,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).native_context, &raw mut (*this).base.base.base, value, mode);
     }
 }

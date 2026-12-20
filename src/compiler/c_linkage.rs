@@ -4,6 +4,7 @@
 //
 // From src/compiler/c-linkage.cc
 
+use std::marker::PhantomData;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{cmp_ge_impl_i32, v8_fatal};
 use crate::src::base::macros::{arraysize, arraysize_2};
@@ -80,12 +81,14 @@ impl Linkage {
         mut flags: Flags<CallDescriptorFlag, u32>,
         properties: Flags<OperatorProperty, u8>,
     ) -> *mut CallDescriptor {
+        rt::dcheck!(properties.eq_2(OperatorProperty::NoThrow) || properties.eq_2(OperatorProperty::Pure));
+        // DCHECK_LE(msig->parameter_count(), static_cast<size_t>(kMaxCParameters));
         let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
             zone,
             MachineSignature::return_count(msig),
             MachineSignature::parameter_count(msig),
         );
-        let _cmp = cmp_ge_impl_i32::<usize>(2, locations.return_count);
+        let _cmp = cmp_ge_impl_i32(2, locations.return_count);
         rt::check!(_cmp, v8_fatal, c"2 >= locations.return_count_");
         if locations.return_count > 0 {
             let fp_return_register = XMM0;
@@ -103,6 +106,7 @@ impl Linkage {
             );
         }
         if locations.return_count > 1 {
+            // DCHECK(!is_floating_point(msig->get_return(0).representation()));
             SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 LinkageLocation::for_register(
@@ -124,12 +128,12 @@ impl Linkage {
             &raw const param_registers as *const Register,
             &raw mut locations,
         );
-        let callee_save_registers = RegListBase::<Register> { regs: 61448, _of: std::marker::PhantomData };
+        let callee_save_registers = RegListBase::<Register> { regs: 61448, _of: PhantomData };
         let callee_save_fp_registers = RegListBase::<XMMRegister>::new();
         // The target for C calls is always an address (i.e. machine pointer).
         let target_type = MachineType::Pointer();
         let target_loc = LinkageLocation::for_any_register(target_type);
-        <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::NoAllocate);
+        Flags::bitor_assign(&raw mut flags, CallDescriptorFlag::NoAllocate);
         // Use INVALID_ENTRYPOINT_TAG since C call functions are never supposed
         // to be called indirectly through Code objects.
         // --
@@ -148,14 +152,14 @@ impl Linkage {
             INVALID_ENTRYPOINT_TAG,
             target_type,
             target_loc,
-            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
+            SignatureBuilder::get(&raw const locations),
             0,
             properties,
             callee_save_registers,
             callee_save_fp_registers,
             flags,
             c"c-call".as_ptr(),
-            RegListBase::<Register>::new(),
+            RegListBase::new(),
             0,
             INVALID_WASM_SIGNATURE_HASH,
             kDontAdaptArgumentsSentinel,

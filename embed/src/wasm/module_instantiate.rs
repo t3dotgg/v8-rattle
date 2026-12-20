@@ -26,7 +26,7 @@ unsafe extern "C" fn write_out_pgo_task_vtable_run(p0: *mut WriteOutPGOTask) { W
 
 pub static WRITE_OUT_PGO_TASK_VTABLE: rt::Const<(rt::VTable<WriteOutPGOTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WriteOutPGOTaskVtable {
         destroy: write_out_pgo_task_vtable_destroy,
         delete: write_out_pgo_task_vtable_delete,

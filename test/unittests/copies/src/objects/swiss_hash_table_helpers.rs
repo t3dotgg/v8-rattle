@@ -19,15 +19,10 @@ impl BitMask<usize, 8, 3> {
     pub unsafe fn to_bool(self) -> bool { self.mask != 0 }
 
     #[inline]
-    pub unsafe fn deref(self) -> i32 { self.lowest_bit_set() }
-
-    #[inline]
-    pub unsafe fn lowest_bit_set(self) -> i32 { self.trailing_zeros() }
-
-    #[inline]
     pub unsafe fn end(self) -> Self { Self::new(0) }
 
     #[inline]
+    // DCHECK_NE(mask, 0);
     pub unsafe fn trailing_zeros(self) -> i32 { (count_trailing_zeros_non_zero_usize(self.mask) >> 3) as i32 }
 }
 

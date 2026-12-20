@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/sstream
 
+use std::ptr;
 use crate::copies::lib::istream::{iostream, istream};
 use crate::imports::{basic_istringstream_vtt, basic_stringbuf_vtable, basic_stringstream_vtt};
 use crate::lib::ios::{ios, ios_base};
@@ -20,11 +21,11 @@ use rt::offset_of;
 
 impl stringbuf {
     #[inline]
-    pub unsafe fn construct_with_s(this: *mut Self, __s: *mut string, __wch: u32) {
+    pub unsafe fn construct_with_value(this: *mut Self, __s: *mut string, __wch: u32) {
         streambuf::construct(this as *mut streambuf);
         (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
         (*this).__str = string::new_move(__s);
-        (*this).__hm = std::ptr::null_mut::<i8>();
+        (*this).__hm = ptr::null_mut();
         (*this).__mode = __wch;
         Self::__init_buf_ptrs(this);
     }
@@ -33,7 +34,7 @@ impl stringbuf {
     pub unsafe fn str_move(ret: *mut string, this: *mut Self) {
         let view = Self::view(this);
         let pos =
-            if view.empty() { 0isize } else { rt::ptr_diff(view.data(), string::data_mut(&raw mut (*this).__str)) }
+            if view.empty() { 0isize } else { rt::ptr_diff(view.data(), string::data_mut_i8(&raw mut (*this).__str)) }
                 as usize;
         // In C++23, this is just string_type(std::move(__str_), __pos, __view.size(), __str_.get_allocator());
         // But we need something that works in C++20 also.
@@ -85,7 +86,7 @@ impl istringstream {
         istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        stringbuf::construct_with_s_copy(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
+        stringbuf::construct_with_value_copy(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
     }
 }
 
@@ -104,13 +105,18 @@ impl ostringstream {
 
 impl stringstream {
     #[inline]
-    pub unsafe fn construct_with_s(this: *mut Self, __s: *mut string, __wch: u32) {
+    pub unsafe fn construct_with_string(this: *mut Self, __s: *mut string, __wch: u32) {
         ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
-        Self::construct_base_with_s(this, basic_stringstream_vtt.p() as *const *const rt::Table, __s, __wch);
+        Self::construct_base_with_string(this, basic_stringstream_vtt.p() as *const *const rt::Table, __s, __wch);
     }
 
     #[inline]
-    pub unsafe fn construct_base_with_s(this: *mut Self, vtt: *const *const rt::Table, __s: *mut string, __wch: u32) {
+    pub unsafe fn construct_base_with_string(
+        this: *mut Self,
+        vtt: *const *const rt::Table,
+        __s: *mut string,
+        __wch: u32,
+    ) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
         (*this).vptr_16 = *vtt.add(9);
@@ -118,6 +124,6 @@ impl stringstream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
         (*this).vptr_16 = *vtt.add(9);
-        stringbuf::construct_with_s(&raw mut (*this).__sb, __s, __wch);
+        stringbuf::construct_with_value(&raw mut (*this).__sb, __s, __wch);
     }
 }

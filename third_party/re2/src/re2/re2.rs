@@ -4,33 +4,32 @@
 //
 // From third_party/re2/src/re2/re2.cc, third_party/re2/src/re2/re2.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{
     __errno_location, construct_with_file_and_error_tag, shl, shl_string_view, strtod, strtof, strtol, strtoll,
     strtoul, strtoull,
 };
-use crate::lib::absl::base::call_once::once_flag;
+use crate::lib::absl::base::call_once::{call_once, once_flag};
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::ascii::{ascii_isdigit, ascii_isspace};
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate2;
-use crate::lib::absl::strings::str_format::str_format_3;
+use crate::lib::absl::strings::str_format::str_format_with_2_args;
 use crate::lib::atomic::{
     AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl,
 };
 use crate::lib::map::{MapI32String, MapStringBasicStringI32};
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, add_str_string, string, swap};
+use crate::lib::string::{CharTraitsI8, add_string, string, swap};
 use crate::lib::string_view::string_view;
 use crate::lib::tree::TreeNodeStringBasicStringI32;
 use crate::lib::vector::vector;
-use crate::test_::unittests::copies::lib::absl::base::call_once::{
-    call_once_once_flag, call_once_re2, call_once_re2_2, call_once_re2_3,
-};
+use crate::test_::unittests::copies::lib::absl::base::call_once::{call_once_once_flag, call_once_re2, call_once_re2_2};
 use crate::third_party::abseil_cpp::absl::container::fixed_array::FixedArray;
 use crate::third_party::re2::src::re2::prog::{Prog, ProgAnchor, ProgMatchKind, begin_ptr, end_ptr};
 use crate::third_party::re2::src::re2::regexp::{ParseFlags, Regexp, RegexpStatus, RegexpStatusCode};
 use crate::third_party::re2::src::re2::sparse_array::{IndexValue, SparseArray};
-use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::util::rune::{chartorune, fullrune};
 use crate::third_party::re2::src::util::strutil::prefix_successor;
 use crate::third_party::re2::src::util::utf::{RUNEERROR, RUNEMAX};
@@ -354,7 +353,7 @@ impl RE2 {
         sp: string_view,
         re: *const Self,
     ) -> bool {
-        rt::known(f)(sp, re, std::ptr::null::<*const RE2Arg>(), 0)
+        rt::known(f)(sp, re, ptr::null(), 0)
     }
 
     /// Like full_match(), except that "re" is allowed to match a substring
@@ -534,12 +533,12 @@ pub unsafe fn regexp_error_to_re2(code: RegexpStatusCode) -> ErrorCode {
 
 pub unsafe fn trunc(ret: *mut string, pattern: string_view) {
     if pattern.size() < 100 {
-        *ret = string::with_t(pattern, rt::zeroed!(allocator<i8>));
+        *ret = string::with_string_view(pattern, rt::zeroed!(allocator<i8>));
         return;
     }
-    add_str_string(
+    add_string(
         ret,
-        &mut rt::scoped(string::with_t(pattern.substr_i8(0, 100), rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_string_view(pattern.substr_i8(0, 100), rt::zeroed!(allocator<i8>))).0,
         c"...".as_ptr(),
     );
 }
@@ -562,7 +561,7 @@ impl RE2 {
         }
         {
             rt::local!(t, RE2Options);
-            Self::init(this, string_view::from_s(pattern), {
+            Self::init(this, string_view::from_value(pattern), {
                 RE2Options::construct(t, CannedOptions::DefaultOptions);
                 t
             });
@@ -577,7 +576,7 @@ impl RE2 {
         (*this).group_names_once = once_flag::new();
         {
             rt::local!(t, RE2Options);
-            Self::init(this, string::to_string_view(pattern), {
+            Self::init(this, string::to_basic_string_view(pattern), {
                 RE2Options::construct(t, CannedOptions::DefaultOptions);
                 t
             });
@@ -619,8 +618,8 @@ impl RE2Options {
                     {
                         rt::temp!(t, LogMessage);
                         construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 171);
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v(
-                            LogMessage::shl_i8::<18>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"Unknown encoding \0"),
                             ),
@@ -668,11 +667,11 @@ impl RE2 {
         });
         (*this).pattern = rt::new_at(
             rt::operator_new(size_of::<string>()) as *mut string,
-            string::with_t(pattern, rt::zeroed!(allocator<i8>)),
+            string::with_string_view(pattern, rt::zeroed!(allocator<i8>)),
         );
         RE2Options::copy(&raw mut (*this).options, options);
-        (*this).entire_regexp = std::ptr::null_mut::<Regexp>();
-        (*this).suffix_regexp = std::ptr::null_mut::<Regexp>();
+        (*this).entire_regexp = ptr::null_mut();
+        (*this).suffix_regexp = ptr::null_mut();
         (*this).error = empty_string();
         (*this).error_arg = empty_string();
         (*this).num_captures = -1;
@@ -681,13 +680,13 @@ impl RE2 {
         (*this).set_is_one_pass(false);
         (*this).set_prefix_foldcase(false);
         string::clear(&raw mut (*this).prefix);
-        (*this).prog = std::ptr::null_mut::<Prog>();
-        (*this).rprog = std::ptr::null_mut::<Prog>();
-        (*this).named_groups = std::ptr::null::<MapI32String>();
-        (*this).group_names = std::ptr::null::<MapStringBasicStringI32>();
+        (*this).prog = ptr::null_mut();
+        (*this).rprog = ptr::null_mut();
+        (*this).named_groups = ptr::null();
+        (*this).group_names = ptr::null();
         rt::scoped!(RegexpStatus, status = RegexpStatus::new());
         (*this).entire_regexp = Regexp::parse(
-            string::to_string_view((*this).pattern),
+            string::to_basic_string_view((*this).pattern),
             RE2Options::parse_flags(&raw const (*this).options) as ParseFlags,
             &raw mut status,
         );
@@ -699,14 +698,14 @@ impl RE2 {
                     rt::temp!(t_3, string);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 242);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<4>(
+                        LogMessage::shl_i8(
                             shl(
-                                LogMessage::shl_i8::<16>(
+                                LogMessage::shl_i8(
                                     LogMessage::internal_stream(t.live()),
                                     rt::literal(b"Error parsing '\0"),
                                 ),
                                 {
-                                    trunc(t_2.p(), string::to_string_view((*this).pattern));
+                                    trunc(t_2.p(), string::to_basic_string_view((*this).pattern));
                                     t_2.live()
                                 },
                             ),
@@ -725,12 +724,12 @@ impl RE2 {
             (*this).set_error_code(regexp_error_to_re2(RegexpStatus::code(&raw const status)));
             (*this).error_arg = rt::new_at(
                 rt::operator_new(size_of::<string>()) as *mut string,
-                string::with_t(RegexpStatus::error_arg(&raw const status), rt::zeroed!(allocator<i8>)),
+                string::with_string_view(RegexpStatus::error_arg(&raw const status), rt::zeroed!(allocator<i8>)),
             );
             return;
         }
         let mut foldcase = false;
-        let mut suffix = std::ptr::null_mut::<Regexp>();
+        let mut suffix = ptr::null_mut::<Regexp>();
         if Regexp::required_prefix((*this).entire_regexp, &raw mut (*this).prefix, &raw mut foldcase, &raw mut suffix) {
             (*this).set_prefix_foldcase(foldcase);
             (*this).suffix_regexp = suffix;
@@ -750,14 +749,14 @@ impl RE2 {
                     rt::temp!(t, LogMessage);
                     rt::temp!(t_2, string);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 267);
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         shl(
-                            LogMessage::shl_i8::<18>(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"Error compiling '\0"),
                             ),
                             {
-                                trunc(t_2.p(), string::to_string_view((*this).pattern));
+                                trunc(t_2.p(), string::to_basic_string_view((*this).pattern));
                                 t_2.live()
                             },
                         ),
@@ -767,7 +766,7 @@ impl RE2 {
             }
             (*this).error = rt::new_at(
                 rt::operator_new(size_of::<string>()) as *mut string,
-                string::with_s(c"pattern too large - compile failed".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_value(c"pattern too large - compile failed".as_ptr(), rt::zeroed!(allocator<i8>)),
             );
             (*this).set_error_code(ErrorCode::ErrorPatternTooLarge);
             return;
@@ -790,7 +789,7 @@ pub static EMPTY_ONCE: rt::Global<once_flag> = rt::Global::zeroed();
 impl RE2 {
     /// Returns rprog, computing it if needed.
     pub unsafe fn reverse_prog(this: *const Self) -> *mut Prog {
-        call_once_re2(
+        call_once::<*const Self>(
             &raw mut (*(this as *mut Self)).rprog_once,
             |re: *const Self| {
                 (*(re as *mut Self)).rprog = Regexp::compile_to_reverse_prog(
@@ -807,14 +806,14 @@ impl RE2 {
                                 c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                 293,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                 shl(
-                                    LogMessage::shl_i8::<26>(
+                                    LogMessage::shl_i8(
                                         LogMessage::internal_stream(t.live()),
                                         rt::literal(b"Error reverse compiling '\0"),
                                     ),
                                     {
-                                        trunc(t_2.p(), string::to_string_view((*re).pattern));
+                                        trunc(t_2.p(), string::to_basic_string_view((*re).pattern));
                                         t_2.live()
                                     },
                                 ),
@@ -911,13 +910,13 @@ pub unsafe fn fanout(prog: *mut Prog, histogram: *mut vector<i32, allocator<i32>
     Prog::fanout(prog, &raw mut fanout);
     let mut data: [i32; 32] = [0; 32];
     let mut size: i32 = 0;
-    let mut i = SparseArray::<i32>::begin(&raw mut fanout);
-    while i != SparseArray::<i32>::end(&raw mut fanout) {
+    let mut i = SparseArray::begin(&raw mut fanout);
+    while i != SparseArray::end(&raw mut fanout) {
         'next: {
-            if *IndexValue::<i32>::value_mut(i) == 0 {
+            if *IndexValue::value_mut(i) == 0 {
                 break 'next;
             }
-            let value = *IndexValue::<i32>::value_mut(i) as u32;
+            let value = *IndexValue::value_mut(i) as u32;
             let mut bucket = find_msb_set(value);
             bucket = bucket.wrapping_add(if (value & value.wrapping_sub(1)) != 0 { 1 } else { 0 });
             let p = (&raw mut data as *mut i32).offset(bucket as isize);
@@ -927,11 +926,7 @@ pub unsafe fn fanout(prog: *mut Prog, histogram: *mut vector<i32, allocator<i32>
         i = i.add(1);
     }
     if !histogram.is_null() {
-        vector::<i32, allocator<i32>>::assign_first::<*mut i32, *mut i32, ()>(
-            histogram,
-            &raw mut data as *mut i32,
-            (&raw mut data as *mut i32).offset(size as isize),
-        );
+        vector::assign_first(histogram, &raw mut data as *mut i32, (&raw mut data as *mut i32).offset(size as isize));
     }
     size.wrapping_sub(1)
 }
@@ -964,7 +959,7 @@ impl RE2 {
     /// Only valid until the re is deleted.
     /// Returns named_groups, computing it if needed.
     pub unsafe fn named_capturing_groups(this: *const Self) -> *const MapI32String {
-        call_once_re2_2(
+        call_once_re2(
             &raw mut (*(this as *mut Self)).named_groups_once,
             |re: *const Self| {
                 if !(*re).suffix_regexp.is_null() {
@@ -984,7 +979,7 @@ impl RE2 {
     /// Only valid until the re is deleted.
     /// Returns group_names, computing it if needed.
     pub unsafe fn capturing_group_names(this: *const Self) -> *const MapStringBasicStringI32 {
-        call_once_re2_3(
+        call_once_re2_2(
             &raw mut (*(this as *mut Self)).group_names_once,
             |re: *const Self| {
                 if !(*re).suffix_regexp.is_null() {
@@ -1008,11 +1003,11 @@ impl RE2 {
     /// useful to invoke them directly, but the syntax is awkward, so the 'N'-less
     /// versions should be preferred.
     pub unsafe fn full_match_n(text: string_view, re: *const Self, args: *const *const RE2Arg, n: i32) -> bool {
-        Self::do_match(re, text, RE2Anchor::ANCHOR_BOTH, std::ptr::null_mut::<usize>(), args, n)
+        Self::do_match(re, text, RE2Anchor::ANCHOR_BOTH, ptr::null_mut(), args, n)
     }
 
     pub unsafe fn partial_match_n(text: string_view, re: *const Self, args: *const *const RE2Arg, n: i32) -> bool {
-        Self::do_match(re, text, RE2Anchor::UNANCHORED, std::ptr::null_mut::<usize>(), args, n)
+        Self::do_match(re, text, RE2Anchor::UNANCHORED, ptr::null_mut(), args, n)
     }
 
     pub unsafe fn consume_n(input: *mut string_view, re: *const Self, args: *const *const RE2Arg, n: i32) -> bool {
@@ -1065,7 +1060,7 @@ impl RE2 {
         }
         if !Self::match_(
             re,
-            string::to_string_view(str_),
+            string::to_basic_string_view(str_),
             0,
             string::size(str_),
             RE2Anchor::UNANCHORED,
@@ -1080,7 +1075,7 @@ impl RE2 {
         }
         string::replace(
             str_,
-            rt::ptr_diff((*vec)[0].data(), string::data_mut(str_)) as usize,
+            rt::ptr_diff((*vec)[0].data(), string::data_mut_i8(str_)) as usize,
             (*vec)[0].size(),
             &raw const s,
         );
@@ -1110,9 +1105,9 @@ impl RE2 {
         if nvec > rt::len(vec) as i32 {
             return false as i32;
         }
-        let mut p = string::data_mut(str_) as *const i8;
+        let mut p = string::data_mut_i8(str_) as *const i8;
         let ep = p.add(string::size(str_));
-        let mut lastend: *const i8 = std::ptr::null::<i8>();
+        let mut lastend: *const i8 = ptr::null();
         rt::scoped!(string, out = string::new());
         let mut count: i32 = 0;
         while p <= ep {
@@ -1121,8 +1116,8 @@ impl RE2 {
             }
             if !Self::match_(
                 re,
-                string::to_string_view(str_),
-                rt::ptr_diff(p, string::data_mut(str_)) as usize,
+                string::to_basic_string_view(str_),
+                rt::ptr_diff(p, string::data_mut_i8(str_)) as usize,
                 string::size(str_),
                 RE2Anchor::UNANCHORED,
                 vec as *mut string_view,
@@ -1373,10 +1368,7 @@ impl RE2 {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 666);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<14>(
-                            LogMessage::internal_stream(t.live()),
-                            rt::literal(b"Invalid RE2: \0"),
-                        ),
+                        LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Invalid RE2: \0")),
                         (*this).error,
                     ));
                 }
@@ -1388,16 +1380,16 @@ impl RE2 {
                 {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 672);
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<2>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                         LogMessage::shl_usize(
-                            LogMessage::shl_i8::<12>(
-                                LogMessage::shl_i8::<3>(
+                            LogMessage::shl_i8(
+                                LogMessage::shl_i8(
                                     LogMessage::shl_usize(
-                                        LogMessage::shl_i8::<9>(
-                                            LogMessage::shl_i8::<3>(
+                                        LogMessage::shl_i8(
+                                            LogMessage::shl_i8(
                                                 LogMessage::shl_usize(
-                                                    LogMessage::shl_i8::<11>(
-                                                        LogMessage::shl_i8::<38>(
+                                                    LogMessage::shl_i8(
+                                                        LogMessage::shl_i8(
                                                             LogMessage::internal_stream(t.live()),
                                                             rt::literal(b"RE2: invalid startpos, endpos pair. [\0"),
                                                         ),
@@ -1433,7 +1425,7 @@ impl RE2 {
         let mut match_ = string_view::new();
         let mut matchp = &raw mut match_;
         if nsubmatch == 0 {
-            matchp = std::ptr::null_mut::<string_view>();
+            matchp = ptr::null_mut();
         }
         let mut ncap: i32 = 1i32.wrapping_add(Self::number_of_capturing_groups(this));
         if ncap > nsubmatch {
@@ -1510,7 +1502,7 @@ impl RE2 {
                         ProgMatchKind::LongestMatch,
                         matchp,
                         &raw mut dfa_failed,
-                        std::ptr::null_mut::<SparseSet>(),
+                        ptr::null_mut(),
                     ) {
                         if dfa_failed {
                             if RE2Options::log_errors(&raw const (*this).options) {
@@ -1522,17 +1514,17 @@ impl RE2 {
                                         763,
                                     );
                                     rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                                        LogMessage::shl_i8::<15>(
-                                            LogMessage::shl_i8::<3>(
+                                        LogMessage::shl_i8(
+                                            LogMessage::shl_i8(
                                                 LogMessage::shl_i32(
-                                                    LogMessage::shl_i8::<12>(
-                                                        LogMessage::shl_i8::<3>(
+                                                    LogMessage::shl_i8(
+                                                        LogMessage::shl_i8(
                                                             LogMessage::shl_i32(
-                                                                LogMessage::shl_i8::<14>(
-                                                                    LogMessage::shl_i8::<3>(
+                                                                LogMessage::shl_i8(
+                                                                    LogMessage::shl_i8(
                                                                         LogMessage::shl_usize(
-                                                                            LogMessage::shl_i8::<16>(
-                                                                                LogMessage::shl_i8::<20>(
+                                                                            LogMessage::shl_i8(
+                                                                                LogMessage::shl_i8(
                                                                                     LogMessage::internal_stream(
                                                                                         t.live(),
                                                                                     ),
@@ -1584,7 +1576,7 @@ impl RE2 {
                     kind,
                     matchp,
                     &raw mut dfa_failed,
-                    std::ptr::null_mut::<SparseSet>(),
+                    ptr::null_mut(),
                 ) {
                     if dfa_failed {
                         if RE2Options::log_errors(&raw const (*this).options) {
@@ -1596,17 +1588,17 @@ impl RE2 {
                                     783,
                                 );
                                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                                    LogMessage::shl_i8::<15>(
-                                        LogMessage::shl_i8::<3>(
+                                    LogMessage::shl_i8(
+                                        LogMessage::shl_i8(
                                             LogMessage::shl_i32(
-                                                LogMessage::shl_i8::<12>(
-                                                    LogMessage::shl_i8::<3>(
+                                                LogMessage::shl_i8(
+                                                    LogMessage::shl_i8(
                                                         LogMessage::shl_i32(
-                                                            LogMessage::shl_i8::<14>(
-                                                                LogMessage::shl_i8::<3>(
+                                                            LogMessage::shl_i8(
+                                                                LogMessage::shl_i8(
                                                                     LogMessage::shl_usize(
-                                                                        LogMessage::shl_i8::<16>(
-                                                                            LogMessage::shl_i8::<20>(
+                                                                        LogMessage::shl_i8(
+                                                                            LogMessage::shl_i8(
                                                                                 LogMessage::internal_stream(t.live()),
                                                                                 rt::literal(b"DFA out of memory: \0"),
                                                                             ),
@@ -1661,7 +1653,7 @@ impl RE2 {
                     ProgMatchKind::LongestMatch,
                     &raw mut match_,
                     &raw mut dfa_failed,
-                    std::ptr::null_mut::<SparseSet>(),
+                    ptr::null_mut(),
                 ) {
                     if dfa_failed {
                         if RE2Options::log_errors(&raw const (*this).options) {
@@ -1673,17 +1665,17 @@ impl RE2 {
                                     809,
                                 );
                                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                                    LogMessage::shl_i8::<15>(
-                                        LogMessage::shl_i8::<3>(
+                                    LogMessage::shl_i8(
+                                        LogMessage::shl_i8(
                                             LogMessage::shl_i32(
-                                                LogMessage::shl_i8::<12>(
-                                                    LogMessage::shl_i8::<3>(
+                                                LogMessage::shl_i8(
+                                                    LogMessage::shl_i8(
                                                         LogMessage::shl_i32(
-                                                            LogMessage::shl_i8::<14>(
-                                                                LogMessage::shl_i8::<3>(
+                                                            LogMessage::shl_i8(
+                                                                LogMessage::shl_i8(
                                                                     LogMessage::shl_usize(
-                                                                        LogMessage::shl_i8::<16>(
-                                                                            LogMessage::shl_i8::<20>(
+                                                                        LogMessage::shl_i8(
+                                                                            LogMessage::shl_i8(
                                                                                 LogMessage::internal_stream(t.live()),
                                                                                 rt::literal(b"DFA out of memory: \0"),
                                                                             ),
@@ -1723,7 +1715,7 @@ impl RE2 {
                                 c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                 819,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"SearchDFA inconsistency\0"),
                             ));
@@ -1760,7 +1752,7 @@ impl RE2 {
                     kind,
                     &raw mut match_,
                     &raw mut dfa_failed,
-                    std::ptr::null_mut::<SparseSet>(),
+                    ptr::null_mut(),
                 ) {
                     if dfa_failed {
                         if RE2Options::log_errors(&raw const (*this).options) {
@@ -1772,17 +1764,17 @@ impl RE2 {
                                     852,
                                 );
                                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                                    LogMessage::shl_i8::<15>(
-                                        LogMessage::shl_i8::<3>(
+                                    LogMessage::shl_i8(
+                                        LogMessage::shl_i8(
                                             LogMessage::shl_i32(
-                                                LogMessage::shl_i8::<12>(
-                                                    LogMessage::shl_i8::<3>(
+                                                LogMessage::shl_i8(
+                                                    LogMessage::shl_i8(
                                                         LogMessage::shl_i32(
-                                                            LogMessage::shl_i8::<14>(
-                                                                LogMessage::shl_i8::<3>(
+                                                            LogMessage::shl_i8(
+                                                                LogMessage::shl_i8(
                                                                     LogMessage::shl_usize(
-                                                                        LogMessage::shl_i8::<16>(
-                                                                            LogMessage::shl_i8::<20>(
+                                                                        LogMessage::shl_i8(
+                                                                            LogMessage::shl_i8(
                                                                                 LogMessage::internal_stream(t.live()),
                                                                                 rt::literal(b"DFA out of memory: \0"),
                                                                             ),
@@ -1847,7 +1839,7 @@ impl RE2 {
                                 c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                 888,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<28>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"SearchOnePass inconsistency\0"),
                             ));
@@ -1865,7 +1857,7 @@ impl RE2 {
                                 c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                 895,
                             );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8::<29>(
+                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"SearchBitState inconsistency\0"),
                             ));
@@ -1878,7 +1870,7 @@ impl RE2 {
                     {
                         rt::temp!(t, LogMessage);
                         construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 901);
-                        rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live()),
                             rt::literal(b"SearchNFA inconsistency\0"),
                         ));
@@ -1889,7 +1881,7 @@ impl RE2 {
         }
         // Adjust overall match for required prefix that we stripped off.
         if prefixlen > 0 && nsubmatch > 0 {
-            *submatch.add(0) = string_view::with_s(
+            *submatch.add(0) = string_view::with_value(
                 (*submatch.add(0)).data().offset((prefixlen as isize).wrapping_neg()),
                 (*submatch.add(0)).size().wrapping_add(prefixlen),
             );
@@ -1916,10 +1908,7 @@ impl RE2 {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 926);
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<14>(
-                            LogMessage::internal_stream(t.live()),
-                            rt::literal(b"Invalid RE2: \0"),
-                        ),
+                        LogMessage::shl_i8(LogMessage::internal_stream(t.live()), rt::literal(b"Invalid RE2: \0")),
                         (*this).error,
                     ));
                 }
@@ -1933,7 +1922,7 @@ impl RE2 {
         // Count number of capture groups needed.
         let nvec: i32 = if n == 0 && consumed.is_null() { 0 } else { n.wrapping_add(1) };
         rt::object!(FixedArray<string_view, 17>, vec_storage = FixedArray::<string_view, 17>::construct::<{ FixedArray::<string_view, 17>::INLINE_ELEMENTS }, true>(nvec as usize, rt::zeroed!(allocator<string_view>)));
-        let vec = FixedArray::<string_view, 17>::data(vec_storage);
+        let vec = FixedArray::data(vec_storage);
         if !Self::match_(this, text, 0, text.size(), re_anchor, vec, nvec) {
             return false;
         }
@@ -2003,7 +1992,7 @@ impl RE2 {
                 let mut t = rt::room!(FormatSpecTemplate2<655355, 655355>);
                 let mut t_2 = rt::room!(i32);
                 rt::temp!(t_3, string);
-                str_format_3::<655355, 655355, i32, i32>(
+                str_format_with_2_args::<_, i32, 655355, 655355>(
                     t_3.p(),
                     {
                         t = FormatSpecTemplate2::<655355, 655355>::new(c"Rewrite schema requests %d matches, but the regexp only has %d parenthesized subexpressions.".as_ptr());
@@ -2079,11 +2068,11 @@ impl RE2 {
                                     c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                     1046,
                                 );
-                                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<8>(
+                                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                                     LogMessage::shl_i32(
-                                        LogMessage::shl_i8::<7>(
+                                        LogMessage::shl_i8(
                                             LogMessage::shl_i32(
-                                                LogMessage::shl_i8::<23>(
+                                                LogMessage::shl_i8(
                                                     LogMessage::internal_stream(t.live()),
                                                     rt::literal(b"invalid substitution \\\0"),
                                                 ),
@@ -2115,7 +2104,7 @@ impl RE2 {
                                 1058,
                             );
                             rt::zeroed!(Voidify).and(shl_string_view(
-                                LogMessage::shl_i8::<26>(
+                                LogMessage::shl_i8(
                                     LogMessage::internal_stream(t.live()),
                                     rt::literal(b"invalid rewrite pattern: \0"),
                                 ),
@@ -2143,7 +2132,7 @@ pub unsafe fn parse_string(str_: *const i8, n: usize, dest: *mut string) -> bool
     if dest.is_null() {
         return true;
     }
-    string::assign_s::<{ string::MIN_CAP }, CharTraitsI8>(dest, str_, n);
+    string::assign_value::<{ string::MIN_CAP }, CharTraitsI8>(dest, str_, n);
     true
 }
 
@@ -2151,7 +2140,7 @@ pub unsafe fn parse_string_view(str_: *const i8, n: usize, dest: *mut string_vie
     if dest.is_null() {
         return true;
     }
-    *dest = string_view::with_s(str_, n);
+    *dest = string_view::with_value(str_, n);
     true
 }
 
@@ -2259,7 +2248,7 @@ pub unsafe fn parse_f32(mut str_: *const i8, mut n: usize, dest: *mut f32) -> bo
     }
     rt::local!(buf, [i8; (MAX_LENGTH + 1) as usize]);
     str_ = terminate_number(buf as *mut i8, size_of::<[i8; (MAX_LENGTH + 1) as usize]>(), str_, &raw mut n, true);
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtof(str_, &raw mut end);
     if end as *const i8 != str_.add(n) {
@@ -2284,7 +2273,7 @@ pub unsafe fn parse_f64(mut str_: *const i8, mut n: usize, dest: *mut f64) -> bo
     }
     rt::local!(buf, [i8; (PARSE_MAX_LENGTH + 1) as usize]);
     str_ = terminate_number(buf as *mut i8, size_of::<[i8; (PARSE_MAX_LENGTH + 1) as usize]>(), str_, &raw mut n, true);
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtod(str_, &raw mut end);
     if end as *const i8 != str_.add(n) {
@@ -2310,7 +2299,7 @@ pub unsafe fn parse_isize(mut str_: *const i8, mut n: usize, dest: *mut isize, r
     rt::local!(buf, [i8; (MAX_NUMBER_LENGTH + 1) as usize]);
     str_ =
         terminate_number(buf as *mut i8, size_of::<[i8; (MAX_NUMBER_LENGTH + 1) as usize]>(), str_, &raw mut n, false);
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtol(str_, &raw mut end, radix);
     if end as *const i8 != str_.add(n) {
@@ -2339,7 +2328,7 @@ pub unsafe fn parse_usize(mut str_: *const i8, mut n: usize, dest: *mut usize, r
         // them.  This module is more strict and treats them as errors.
         return false;
     }
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtoul(str_, &raw mut end, radix);
     if end as *const i8 != str_.add(n) {
@@ -2431,7 +2420,7 @@ pub unsafe fn parse_i64(mut str_: *const i8, mut n: usize, dest: *mut i64, radix
     rt::local!(buf, [i8; (MAX_NUMBER_LENGTH + 1) as usize]);
     str_ =
         terminate_number(buf as *mut i8, size_of::<[i8; (MAX_NUMBER_LENGTH + 1) as usize]>(), str_, &raw mut n, false);
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtoll(str_, &raw mut end, radix);
     if end as *const i8 != str_.add(n) {
@@ -2460,7 +2449,7 @@ pub unsafe fn parse_u64(mut str_: *const i8, mut n: usize, dest: *mut u64, radix
         // them.  This module is more strict and treats them as errors.
         return false;
     }
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtoull(str_, &raw mut end, radix);
     if end as *const i8 != str_.add(n) {
@@ -2497,10 +2486,7 @@ impl<T: Copy> Hook<T> {
 
     #[inline]
     pub unsafe fn load(this: *const Self) -> Option<unsafe fn(*const T)> {
-        __atomic_base::<Option<unsafe fn(*const T)>, __cxx_atomic_base_impl<Option<unsafe fn(*const T)>>>::load(
-            &raw const (*this).cb.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
+        __atomic_base::load(&raw const (*this).cb.base, MEMORY_ORDER_ACQUIRE)
     }
 }
 
@@ -2532,9 +2518,9 @@ pub static DFA_STATE_CACHE_RESET_HOOK: rt::Global<Hook<DFAStateCacheReset>> =
                     base: __cxx_atomic_base_impl::<Option<unsafe fn(*const DFAStateCacheReset)>> {
                         __a_value: Some(do_nothing_dfa_state_cache_reset),
                     },
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     });
@@ -2560,9 +2546,9 @@ pub static DFA_SEARCH_FAILURE_HOOK: rt::Global<Hook<DFASearchFailure>> = rt::Glo
                 base: __cxx_atomic_base_impl::<Option<unsafe fn(*const DFASearchFailure)>> {
                     __a_value: Some(do_nothing_plain),
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 });

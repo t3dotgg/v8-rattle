@@ -32,7 +32,7 @@ pub static INCREMENTAL_MARKING_JOB_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingJobTaskVtable {
             destroy: IncrementalMarkingJobTask::destroy,
             delete: |p0| unsafe {
@@ -45,7 +45,7 @@ pub static INCREMENTAL_MARKING_JOB_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(IncrementalMarkingJobTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: incremental_marking_job_task_vtable_destroy,
             delete: incremental_marking_job_task_vtable_delete,
@@ -82,7 +82,7 @@ impl IncrementalMarkingJob {
         }
         (*this).pending_task = true;
         (*this).scheduled_time = TimeTicks::now();
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Heap::isolate((*this).heap),
                 c"[IncrementalMarking] Job: Schedule\n".as_ptr(),

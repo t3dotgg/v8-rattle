@@ -19,7 +19,7 @@ pub unsafe fn accumulate(
     __last: __wrap_iter<*const f64>,
     mut __init: f64,
 ) -> f64 {
-    while !eq_wrap_iter_wrap_iter::<f64>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         __init = __init + *__first.deref();
         __wrap_iter::<*const f64>::inc(&raw mut __first);
     }
@@ -33,7 +33,7 @@ pub unsafe fn accumulate_isize(
     mut __init: usize,
     __binary_op: impl Fn(usize, *const vector<isize, allocator<isize>>) -> usize + Copy,
 ) -> usize {
-    while !eq_wrap_iter_wrap_iter::<vector<isize, allocator<isize>>>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         __init = __binary_op(__init, __first.deref());
         __wrap_iter::<*const vector<isize, allocator<isize>>>::inc(&raw mut __first);
     }
@@ -47,7 +47,7 @@ pub unsafe fn inner_product(
     mut __first2: __wrap_iter<*const f64>,
     mut __init: f64,
 ) -> f64 {
-    while !eq_wrap_iter_wrap_iter::<f64>(__first1, __last1) {
+    while !eq_wrap_iter_wrap_iter(__first1, __last1) {
         __init = __init + *__first1.deref() * *__first2.deref();
         __wrap_iter::<*const f64>::inc(&raw mut __first1);
         __wrap_iter::<*const f64>::inc(&raw mut __first2);

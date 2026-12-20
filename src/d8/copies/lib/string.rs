@@ -16,6 +16,6 @@ impl string {
     #[inline]
     pub unsafe fn find_last_of(this: *const Self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1859: libc++ Hardening assertion __s != nullptr failed: string::find_last_of(): received nullptr\n".as_ptr()));
-        Self::find_last_of_s(this, __s, __pos, CharTraitsI8::length_2(__s))
+        Self::find_last_of_value(this, __s, __pos, CharTraitsI8::length_2(__s))
     }
 }

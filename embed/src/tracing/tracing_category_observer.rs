@@ -37,7 +37,7 @@ unsafe extern "C" fn tracing_category_observer_vtable_on_trace_disabled(p0: *mut
 pub static TRACING_CATEGORY_OBSERVER_VTABLE: rt::Const<(rt::VTable<TracingCategoryObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingCategoryObserverVtable {
             destroy: tracing_category_observer_vtable_destroy,
             delete: tracing_category_observer_vtable_delete,
@@ -97,7 +97,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 RUNTIME_STATS.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_TRACING,
                 MEMORY_ORDER_RELAXED,
@@ -127,7 +127,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 RUNTIME_STATS.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_SAMPLING,
                 MEMORY_ORDER_RELAXED,
@@ -156,7 +156,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 TRACING_FLAGS_GC.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_TRACING,
                 MEMORY_ORDER_RELAXED,
@@ -185,7 +185,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 GC_STATS.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_TRACING,
                 MEMORY_ORDER_RELAXED,
@@ -214,7 +214,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 IC_STATS.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_TRACING,
                 MEMORY_ORDER_RELAXED,
@@ -243,7 +243,7 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            AtomicBaseTrue::<u32>::fetch_or(
+            AtomicBaseTrue::fetch_or(
                 ZONE_STATS.p() as *mut AtomicBaseTrue<u32>,
                 Self::ENABLED_BY_TRACING,
                 MEMORY_ORDER_RELAXED,

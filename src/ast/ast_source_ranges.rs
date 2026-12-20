@@ -4,9 +4,9 @@
 //
 // From src/ast/ast-source-ranges.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::map::{MapAstNodeSourceRanges, MapIteratorAstNodeSourceRanges, eq};
-use crate::lib::tree::TreeNodeAstNodeSourceRanges;
 use crate::src::ast::ast::{
     BinaryOperation, Block, CaseClause, Conditional, ConditionalChain, Expression, FunctionLiteral, IfStatement,
     IterationStatement, JumpStatement, NaryOperation, Suspend, SwitchStatement, Throw, TryCatchStatement,
@@ -130,7 +130,7 @@ pub struct AstNodeSourceRangesVtable {
 pub static AST_NODE_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<AstNodeSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AstNodeSourceRangesVtable {
             destroy: AstNodeSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -162,6 +162,7 @@ impl BinaryOperationSourceRanges {
     }
 
     #[inline]
+    // DCHECK(has_range(kind));
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange { (*this).right_range }
 
     #[inline]
@@ -181,7 +182,7 @@ pub struct BinaryOperationSourceRangesVtable {
 pub static BINARY_OPERATION_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<BinaryOperationSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BinaryOperationSourceRangesVtable {
             destroy: BinaryOperationSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -215,6 +216,7 @@ impl ContinuationSourceRanges {
     }
 
     #[inline]
+    // DCHECK(has_range(kind));
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
         SourceRange::open_ended((*this).continuation_position)
     }
@@ -225,7 +227,10 @@ impl ContinuationSourceRanges {
     }
 
     #[inline]
-    pub unsafe fn remove_continuation_range(this: *mut Self) { (*this).continuation_position = NO_SOURCE_POSITION; }
+    pub unsafe fn remove_continuation_range(this: *mut Self) {
+        rt::dcheck!(Self::has_range(this, SourceRangeKind::Continuation));
+        (*this).continuation_position = NO_SOURCE_POSITION;
+    }
 }
 
 #[repr(C)]
@@ -241,7 +246,7 @@ pub struct ContinuationSourceRangesVtable {
 pub static CONTINUATION_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<ContinuationSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContinuationSourceRangesVtable {
             destroy: ContinuationSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -285,7 +290,7 @@ pub struct BlockSourceRangesVtable {
 pub static BLOCK_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<BlockSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BlockSourceRangesVtable {
             destroy: BlockSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -323,6 +328,7 @@ impl CaseClauseSourceRanges {
     }
 
     #[inline]
+    // DCHECK(has_range(kind));
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange { (*this).body_range }
 
     #[inline]
@@ -342,7 +348,7 @@ pub struct CaseClauseSourceRangesVtable {
 pub static CASE_CLAUSE_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<CaseClauseSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CaseClauseSourceRangesVtable {
             destroy: CaseClauseSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -373,8 +379,8 @@ impl ConditionalChainSourceRanges {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         let mut this = Self {
             base: AstNodeSourceRanges::new(),
-            then_ranges: ZoneVector::<SourceRange>::new(zone),
-            else_ranges: ZoneVector::<SourceRange>::new(zone),
+            then_ranges: ZoneVector::new(zone),
+            else_ranges: ZoneVector::new(zone),
         };
         this.base.vptr = rt::table!(CONDITIONAL_CHAIN_SOURCE_RANGES_VTABLE);
         this
@@ -383,19 +389,22 @@ impl ConditionalChainSourceRanges {
     #[inline]
     pub unsafe fn get_range_at_index(this: *mut Self, kind: SourceRangeKind, index: usize) -> SourceRange {
         if matches!(kind, SourceRangeKind::Then) {
-            return *ZoneVector::<SourceRange>::index_mut(&raw mut (*this).then_ranges, index);
+            // DCHECK_LT(index, then_ranges.size());
+            return *ZoneVector::index_mut(&raw mut (*this).then_ranges, index);
         }
-        *ZoneVector::<SourceRange>::index_mut(&raw mut (*this).else_ranges, index)
+        rt::dcheck!(matches!(kind, SourceRangeKind::Else));
+        // DCHECK_LT(index, else_ranges.size());
+        *ZoneVector::index_mut(&raw mut (*this).else_ranges, index)
     }
 
     #[inline]
     pub unsafe fn add_then_ranges(this: *mut Self, range: *const SourceRange) {
-        ZoneVector::<SourceRange>::push_back_copy(&raw mut (*this).then_ranges, range);
+        ZoneVector::push_back_copy(&raw mut (*this).then_ranges, range);
     }
 
     #[inline]
     pub unsafe fn add_else_range(this: *mut Self, else_range: *const SourceRange) {
-        ZoneVector::<SourceRange>::push_back_copy(&raw mut (*this).else_ranges, else_range);
+        ZoneVector::push_back_copy(&raw mut (*this).else_ranges, else_range);
     }
 
     #[inline]
@@ -418,7 +427,7 @@ pub struct ConditionalChainSourceRangesVtable {
 pub static CONDITIONAL_CHAIN_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<ConditionalChainSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalChainSourceRangesVtable {
             destroy: ConditionalChainSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -454,6 +463,7 @@ impl ConditionalSourceRanges {
 
     #[inline]
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
+        rt::dcheck!(Self::has_range(this, kind));
         match kind {
             SourceRangeKind::Then => (*this).then_range,
             SourceRangeKind::Else => (*this).else_range,
@@ -480,7 +490,7 @@ pub struct ConditionalSourceRangesVtable {
 pub static CONDITIONAL_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<ConditionalSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionalSourceRangesVtable {
             destroy: ConditionalSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -513,6 +523,7 @@ impl FunctionLiteralSourceRanges {
     pub unsafe fn destroy(this: *mut Self) { AstNodeSourceRanges::destroy(this as *mut AstNodeSourceRanges); }
 
     #[inline]
+    // DCHECK(has_range(kind));
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
         SourceRange::function_literal_marker_range()
     }
@@ -534,7 +545,7 @@ pub struct FunctionLiteralSourceRangesVtable {
 pub static FUNCTION_LITERAL_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<FunctionLiteralSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FunctionLiteralSourceRangesVtable {
             destroy: FunctionLiteralSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -571,6 +582,7 @@ impl IfStatementSourceRanges {
 
     #[inline]
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
+        rt::dcheck!(Self::has_range(this, kind));
         match kind {
             SourceRangeKind::Else => (*this).else_range,
             SourceRangeKind::Then => (*this).then_range,
@@ -595,7 +607,10 @@ impl IfStatementSourceRanges {
     }
 
     #[inline]
-    pub unsafe fn remove_continuation_range(this: *mut Self) { (*this).has_continuation = false; }
+    pub unsafe fn remove_continuation_range(this: *mut Self) {
+        rt::dcheck!(Self::has_range(this, SourceRangeKind::Continuation));
+        (*this).has_continuation = false;
+    }
 }
 
 #[repr(C)]
@@ -611,7 +626,7 @@ pub struct IfStatementSourceRangesVtable {
 pub static IF_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<IfStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IfStatementSourceRangesVtable {
             destroy: IfStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -645,6 +660,7 @@ impl IterationStatementSourceRanges {
 
     #[inline]
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
+        rt::dcheck!(Self::has_range(this, kind));
         match kind {
             SourceRangeKind::Body => (*this).body_range,
             SourceRangeKind::Continuation => {
@@ -663,7 +679,10 @@ impl IterationStatementSourceRanges {
     }
 
     #[inline]
-    pub unsafe fn remove_continuation_range(this: *mut Self) { (*this).has_continuation = false; }
+    pub unsafe fn remove_continuation_range(this: *mut Self) {
+        rt::dcheck!(Self::has_range(this, SourceRangeKind::Continuation));
+        (*this).has_continuation = false;
+    }
 }
 
 #[repr(C)]
@@ -679,7 +698,7 @@ pub struct IterationStatementSourceRangesVtable {
 pub static ITERATION_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<IterationStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IterationStatementSourceRangesVtable {
             destroy: IterationStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -723,7 +742,7 @@ pub struct JumpStatementSourceRangesVtable {
 pub static JUMP_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<JumpStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: JumpStatementSourceRangesVtable {
             destroy: JumpStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -755,20 +774,21 @@ impl NaryOperationSourceRanges {
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone, range: *const SourceRange) -> Self {
-        let mut this = Self { base: AstNodeSourceRanges::new(), ranges: ZoneVector::<SourceRange>::new(zone) };
+        let mut this = Self { base: AstNodeSourceRanges::new(), ranges: ZoneVector::new(zone) };
         this.base.vptr = rt::table!(NARY_OPERATION_SOURCE_RANGES_VTABLE);
         Self::add_range(&raw mut this, range);
         this
     }
 
     #[inline]
+    // DCHECK(index < ranges.size());
     pub unsafe fn get_range_at_index(this: *mut Self, index: usize) -> SourceRange {
-        *ZoneVector::<SourceRange>::index_mut(&raw mut (*this).ranges, index)
+        *ZoneVector::index_mut(&raw mut (*this).ranges, index)
     }
 
     #[inline]
     pub unsafe fn add_range(this: *mut Self, range: *const SourceRange) {
-        ZoneVector::<SourceRange>::push_back_copy(&raw mut (*this).ranges, range);
+        ZoneVector::push_back_copy(&raw mut (*this).ranges, range);
     }
 
     #[inline]
@@ -791,7 +811,7 @@ pub struct NaryOperationSourceRangesVtable {
 pub static NARY_OPERATION_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<NaryOperationSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NaryOperationSourceRangesVtable {
             destroy: NaryOperationSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -825,6 +845,7 @@ impl ExpressionSourceRanges {
     }
 
     #[inline]
+    // DCHECK(has_range(kind));
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange { (*this).right_range }
 
     #[inline]
@@ -844,7 +865,7 @@ pub struct ExpressionSourceRangesVtable {
 pub static EXPRESSION_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<ExpressionSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExpressionSourceRangesVtable {
             destroy: ExpressionSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -890,7 +911,7 @@ pub struct SuspendSourceRangesVtable {
 pub static SUSPEND_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<SuspendSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SuspendSourceRangesVtable {
             destroy: SuspendSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -940,7 +961,7 @@ pub struct SwitchStatementSourceRangesVtable {
 pub static SWITCH_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<SwitchStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SwitchStatementSourceRangesVtable {
             destroy: SwitchStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -990,7 +1011,7 @@ pub struct ThrowSourceRangesVtable {
 pub static THROW_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<ThrowSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThrowSourceRangesVtable {
             destroy: ThrowSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -1030,6 +1051,7 @@ impl TryCatchStatementSourceRanges {
 
     #[inline]
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
+        rt::dcheck!(Self::has_range(this, kind));
         match kind {
             SourceRangeKind::Catch => (*this).catch_range,
             SourceRangeKind::Continuation => {
@@ -1048,7 +1070,10 @@ impl TryCatchStatementSourceRanges {
     }
 
     #[inline]
-    pub unsafe fn remove_continuation_range(this: *mut Self) { (*this).has_continuation = false; }
+    pub unsafe fn remove_continuation_range(this: *mut Self) {
+        rt::dcheck!(Self::has_range(this, SourceRangeKind::Continuation));
+        (*this).has_continuation = false;
+    }
 }
 
 #[repr(C)]
@@ -1064,7 +1089,7 @@ pub struct TryCatchStatementSourceRangesVtable {
 pub static TRY_CATCH_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<TryCatchStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TryCatchStatementSourceRangesVtable {
             destroy: TryCatchStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -1098,6 +1123,7 @@ impl TryFinallyStatementSourceRanges {
 
     #[inline]
     pub unsafe fn get_range(this: *mut Self, kind: SourceRangeKind) -> SourceRange {
+        rt::dcheck!(Self::has_range(this, kind));
         match kind {
             SourceRangeKind::Finally => (*this).finally_range,
             SourceRangeKind::Continuation => {
@@ -1116,7 +1142,10 @@ impl TryFinallyStatementSourceRanges {
     }
 
     #[inline]
-    pub unsafe fn remove_continuation_range(this: *mut Self) { (*this).has_continuation = false; }
+    pub unsafe fn remove_continuation_range(this: *mut Self) {
+        rt::dcheck!(Self::has_range(this, SourceRangeKind::Continuation));
+        (*this).has_continuation = false;
+    }
 }
 
 #[repr(C)]
@@ -1132,7 +1161,7 @@ pub struct TryFinallyStatementSourceRangesVtable {
 pub static TRY_FINALLY_STATEMENT_SOURCE_RANGES_VTABLE: rt::Const<(rt::VTable<TryFinallyStatementSourceRangesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TryFinallyStatementSourceRangesVtable {
             destroy: TryFinallyStatementSourceRanges::destroy,
             delete: |p0| unsafe {
@@ -1159,18 +1188,13 @@ pub struct SourceRangeMap {
 
 impl SourceRangeMap {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        <ZoneMap<*mut ZoneObject, *mut AstNodeSourceRanges>>::construct(&raw mut (*this).map, zone);
-    }
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) { ZoneMap::construct(&raw mut (*this).map, zone); }
 
     #[inline]
     pub unsafe fn find(this: *mut Self, node: *mut ZoneObject) -> *mut AstNodeSourceRanges {
         let it = MapAstNodeSourceRanges::find_mut(&raw mut (*this).map.base, &raw const node);
-        if eq::<*mut ZoneObject, *mut AstNodeSourceRanges, TreeNodeAstNodeSourceRanges>(
-            it,
-            MapAstNodeSourceRanges::end_mut(&raw mut (*this).map.base),
-        ) {
-            return std::ptr::null_mut::<AstNodeSourceRanges>();
+        if eq(it, MapAstNodeSourceRanges::end_mut(&raw mut (*this).map.base)) {
+            return ptr::null_mut();
         }
         (*MapIteratorAstNodeSourceRanges::arrow(&raw const it)).second
     }
@@ -1181,11 +1205,12 @@ impl SourceRangeMap {
         mut node: *mut IterationStatement,
         mut ranges: *mut IterationStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut IterationStatement,
             *mut *mut IterationStatementSourceRanges,
-            *mut *mut IterationStatement,
-            *mut *mut IterationStatementSourceRanges,
+            *mut IterationStatement,
+            *mut IterationStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1195,11 +1220,12 @@ impl SourceRangeMap {
         mut node: *mut TryFinallyStatement,
         mut ranges: *mut TryFinallyStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut TryFinallyStatement,
             *mut *mut TryFinallyStatementSourceRanges,
-            *mut *mut TryFinallyStatement,
-            *mut *mut TryFinallyStatementSourceRanges,
+            *mut TryFinallyStatement,
+            *mut TryFinallyStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1209,21 +1235,23 @@ impl SourceRangeMap {
         mut node: *mut TryCatchStatement,
         mut ranges: *mut TryCatchStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut TryCatchStatement,
             *mut *mut TryCatchStatementSourceRanges,
-            *mut *mut TryCatchStatement,
-            *mut *mut TryCatchStatementSourceRanges,
+            *mut TryCatchStatement,
+            *mut TryCatchStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
     #[inline]
     pub unsafe fn insert_throw(this: *mut Self, mut node: *mut Throw, mut ranges: *mut ThrowSourceRanges) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut Throw,
             *mut *mut ThrowSourceRanges,
-            *mut *mut Throw,
-            *mut *mut ThrowSourceRanges,
+            *mut Throw,
+            *mut ThrowSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1233,11 +1261,12 @@ impl SourceRangeMap {
         mut node: *mut IfStatement,
         mut ranges: *mut IfStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut IfStatement,
             *mut *mut IfStatementSourceRanges,
-            *mut *mut IfStatement,
-            *mut *mut IfStatementSourceRanges,
+            *mut IfStatement,
+            *mut IfStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1247,11 +1276,12 @@ impl SourceRangeMap {
         mut node: *mut ConditionalChain,
         mut ranges: *mut ConditionalChainSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut ConditionalChain,
             *mut *mut ConditionalChainSourceRanges,
-            *mut *mut ConditionalChain,
-            *mut *mut ConditionalChainSourceRanges,
+            *mut ConditionalChain,
+            *mut ConditionalChainSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1261,11 +1291,12 @@ impl SourceRangeMap {
         mut node: *mut NaryOperation,
         mut ranges: *mut NaryOperationSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut NaryOperation,
             *mut *mut NaryOperationSourceRanges,
-            *mut *mut NaryOperation,
-            *mut *mut NaryOperationSourceRanges,
+            *mut NaryOperation,
+            *mut NaryOperationSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1275,11 +1306,12 @@ impl SourceRangeMap {
         mut node: *mut BinaryOperation,
         mut ranges: *mut BinaryOperationSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut BinaryOperation,
             *mut *mut BinaryOperationSourceRanges,
-            *mut *mut BinaryOperation,
-            *mut *mut BinaryOperationSourceRanges,
+            *mut BinaryOperation,
+            *mut BinaryOperationSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1289,21 +1321,23 @@ impl SourceRangeMap {
         mut node: *mut SwitchStatement,
         mut ranges: *mut SwitchStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut SwitchStatement,
             *mut *mut SwitchStatementSourceRanges,
-            *mut *mut SwitchStatement,
-            *mut *mut SwitchStatementSourceRanges,
+            *mut SwitchStatement,
+            *mut SwitchStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
     #[inline]
     pub unsafe fn insert_suspend(this: *mut Self, mut node: *mut Suspend, mut ranges: *mut SuspendSourceRanges) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut Suspend,
             *mut *mut SuspendSourceRanges,
-            *mut *mut Suspend,
-            *mut *mut SuspendSourceRanges,
+            *mut Suspend,
+            *mut SuspendSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1313,21 +1347,23 @@ impl SourceRangeMap {
         mut node: *mut FunctionLiteral,
         mut ranges: *mut FunctionLiteralSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut FunctionLiteral,
             *mut *mut FunctionLiteralSourceRanges,
-            *mut *mut FunctionLiteral,
-            *mut *mut FunctionLiteralSourceRanges,
+            *mut FunctionLiteral,
+            *mut FunctionLiteralSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, mut node: *mut Block, mut ranges: *mut BlockSourceRanges) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut Block,
             *mut *mut BlockSourceRanges,
-            *mut *mut Block,
-            *mut *mut BlockSourceRanges,
+            *mut Block,
+            *mut BlockSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1337,11 +1373,12 @@ impl SourceRangeMap {
         mut node: *mut Conditional,
         mut ranges: *mut ConditionalSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut Conditional,
             *mut *mut ConditionalSourceRanges,
-            *mut *mut Conditional,
-            *mut *mut ConditionalSourceRanges,
+            *mut Conditional,
+            *mut ConditionalSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1351,11 +1388,12 @@ impl SourceRangeMap {
         mut node: *mut JumpStatement,
         mut ranges: *mut JumpStatementSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut JumpStatement,
             *mut *mut JumpStatementSourceRanges,
-            *mut *mut JumpStatement,
-            *mut *mut JumpStatementSourceRanges,
+            *mut JumpStatement,
+            *mut JumpStatementSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1365,11 +1403,12 @@ impl SourceRangeMap {
         mut node: *mut Expression,
         mut ranges: *mut ExpressionSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut Expression,
             *mut *mut ExpressionSourceRanges,
-            *mut *mut Expression,
-            *mut *mut ExpressionSourceRanges,
+            *mut Expression,
+            *mut ExpressionSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 
@@ -1379,11 +1418,12 @@ impl SourceRangeMap {
         mut node: *mut CaseClause,
         mut ranges: *mut CaseClauseSourceRanges,
     ) {
-        MapAstNodeSourceRanges::emplace::<
+        rt::dcheck!(!node.is_null());
+        MapAstNodeSourceRanges::emplace_2::<
             *mut *mut CaseClause,
             *mut *mut CaseClauseSourceRanges,
-            *mut *mut CaseClause,
-            *mut *mut CaseClauseSourceRanges,
+            *mut CaseClause,
+            *mut CaseClauseSourceRanges,
         >(&raw mut (*this).map.base, &raw mut node, &raw mut ranges);
     }
 }

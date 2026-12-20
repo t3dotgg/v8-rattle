@@ -4,17 +4,18 @@
 //
 // From third_party/re2/src/re2/prog.cc, third_party/re2/src/re2/prog.h
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::base::call_once::once_flag;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate655355_262148_655355_2,
+    FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate655355_917503_2,
 };
-use crate::lib::absl::strings::str_format::{str_format, str_format_3};
-use crate::lib::algorithm::{sort_with_comp_2, sort_wrap_iter, unique};
+use crate::lib::absl::strings::str_format::{str_format_i32, str_format_with_2_args, str_format_with_arg};
+use crate::lib::algorithm::{find_if, sort_with_comp_ptr, sort_wrap_iter, unique};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_ptr};
 use crate::lib::memory::allocator;
@@ -23,8 +24,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorI32PairI32, VectorI32Vector, vector};
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
-use crate::test_::unittests::copies::lib::absl::strings::str_format::str_format_format_spec_template;
-use crate::test_::unittests::copies::lib::algorithm::find_if_i32_pair;
+use crate::test_::unittests::copies::lib::absl::strings::str_format::{str_format, str_format_format_spec_template};
 use crate::third_party::re2::src::re2::bitmap256::Bitmap256;
 use crate::third_party::re2::src::re2::dfa::DFA;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
@@ -453,7 +453,7 @@ impl ProgInst {
     pub unsafe fn dump(ret: *mut string, this: *mut Self) {
         match Self::opcode(this) {
             InstOp::InstAlt => {
-                str_format_3::<655355, 655355, i32, u32>(
+                str_format_with_2_args(
                     ret,
                     &FormatSpecTemplate2::<655355, 655355>::new(c"alt -> %d | %d".as_ptr()),
                     &Self::out(this),
@@ -461,7 +461,7 @@ impl ProgInst {
                 );
             }
             InstOp::InstAltMatch => {
-                str_format_3::<655355, 655355, i32, u32>(
+                str_format_with_2_args(
                     ret,
                     &FormatSpecTemplate2::<655355, 655355>::new(c"altmatch -> %d | %d".as_ptr()),
                     &Self::out(this),
@@ -471,7 +471,7 @@ impl ProgInst {
             InstOp::InstByteRange => {
                 str_format_format_spec_template(
                     ret,
-                    &FormatSpecTemplate655355_262148_655355_2::new(c"byte%s [%02x-%02x] %d -> %d".as_ptr()),
+                    &FormatSpecTemplate655355_917503_2::new(c"byte%s [%02x-%02x] %d -> %d".as_ptr()),
                     if Self::foldcase(this) != 0 { c"/i".as_ptr() } else { rt::EMPTY.as_ptr() },
                     (*this).lo_value(),
                     (*this).hi_value(),
@@ -480,7 +480,7 @@ impl ProgInst {
                 );
             }
             InstOp::InstCapture => {
-                str_format_3::<655355, 655355, i32, i32>(
+                str_format_with_2_args::<i32, _, _, _>(
                     ret,
                     &FormatSpecTemplate2::<655355, 655355>::new(c"capture %d -> %d".as_ptr()),
                     (*this).cap_value(),
@@ -488,7 +488,7 @@ impl ProgInst {
                 );
             }
             InstOp::InstEmptyWidth => {
-                str_format_3::<655355, 655355, i32, i32>(
+                str_format_with_2_args(
                     ret,
                     &FormatSpecTemplate2::<655355, 655355>::new(c"emptywidth %#x -> %d".as_ptr()),
                     &(*(*this).empty_value() as i32),
@@ -496,27 +496,24 @@ impl ProgInst {
                 );
             }
             InstOp::InstMatch => {
-                str_format::<655355, *const i32, i32>(
+                str_format_with_arg::<_, _, *const i32>(
                     ret,
                     &FormatSpecTemplate::<655355>::new(c"match! %d".as_ptr()),
                     &Self::match_id(this),
                 );
             }
             InstOp::InstNop => {
-                str_format::<655355, *const i32, i32>(
+                str_format_with_arg::<_, _, *const i32>(
                     ret,
                     &FormatSpecTemplate::<655355>::new(c"nop -> %d".as_ptr()),
                     &Self::out(this),
                 );
             }
             InstOp::InstFail => {
-                crate::test_::unittests::copies::lib::absl::strings::str_format::str_format(
-                    ret,
-                    &FormatSpecTemplate0::new(c"fail".as_ptr()),
-                );
+                str_format(ret, &FormatSpecTemplate0::new(c"fail".as_ptr()));
             }
             _ => {
-                str_format::<655355, *const i32, i32>(
+                str_format_with_arg::<_, _, *const i32>(
                     ret,
                     &FormatSpecTemplate::<655355>::new(c"opcode %d".as_ptr()),
                     &(Self::opcode(this) as i32),
@@ -540,13 +537,13 @@ impl Prog {
         (*this).prefix_foldcase = false;
         (*this).prefix_size = 0;
         (*this).list_count = 0;
-        (*this).list_heads = PODArray::<u16>::new();
+        (*this).list_heads = PODArray::new();
         (*this).bit_state_text_max_size = 0;
-        (*this).inst = PODArray::<ProgInst>::new();
-        (*this).onepass_nodes = PODArray::<u8>::new();
+        (*this).inst = PODArray::new();
+        (*this).onepass_nodes = PODArray::new();
         (*this).dfa_mem = 0;
-        (*this).dfa_first = std::ptr::null_mut::<DFA>();
-        (*this).dfa_longest = std::ptr::null_mut::<DFA>();
+        (*this).dfa_first = ptr::null_mut();
+        (*this).dfa_longest = ptr::null_mut();
         (*this).dfa_first_once = once_flag::new();
         (*this).dfa_longest_once = once_flag::new();
     }
@@ -559,13 +556,13 @@ impl Prog {
                 rt::operator_delete_array((*this).prefix_dfa as *mut rt::c_void);
             }
         }
-        PODArray::<u8>::destroy(&raw mut (*this).onepass_nodes);
-        PODArray::<ProgInst>::destroy(&raw mut (*this).inst);
-        PODArray::<u16>::destroy(&raw mut (*this).list_heads);
+        PODArray::destroy(&raw mut (*this).onepass_nodes);
+        PODArray::destroy(&raw mut (*this).inst);
+        PODArray::destroy(&raw mut (*this).list_heads);
     }
 }
 
-rt::forward!(Prog as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Prog as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[inline]
 pub unsafe fn add_to_queue(q: *mut SparseSet, id: i32) {
@@ -585,7 +582,7 @@ pub unsafe fn prog_to_string(ret: *mut string, prog: *mut Prog, q: *mut SparseSe
             let mut t = rt::room!(FormatSpecTemplate2<655355, 524292>);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            str_format_3::<655355, 524292, i32, string>(
+            str_format_with_2_args::<_, string, 655355, 524292>(
                 t_3.p(),
                 {
                     t = FormatSpecTemplate2::<655355, 524292>::new(c"%d. %s\n".as_ptr());
@@ -619,7 +616,7 @@ pub unsafe fn flattened_prog_to_string(ret: *mut string, prog: *mut Prog, start:
                 let mut t = rt::room!(FormatSpecTemplate2<655355, 524292>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                str_format_3::<655355, 524292, i32, string>(
+                str_format_with_2_args::<_, string, 655355, 524292>(
                     t_3.p(),
                     {
                         t = FormatSpecTemplate2::<655355, 524292>::new(c"%d. %s\n".as_ptr());
@@ -638,7 +635,7 @@ pub unsafe fn flattened_prog_to_string(ret: *mut string, prog: *mut Prog, start:
                 let mut t = rt::room!(FormatSpecTemplate2<655355, 524292>);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                str_format_3::<655355, 524292, i32, string>(
+                str_format_with_2_args::<_, string, 655355, 524292>(
                     t_3.p(),
                     {
                         t = FormatSpecTemplate2::<655355, 524292>::new(c"%d+ %s\n".as_ptr());
@@ -694,7 +691,7 @@ impl Prog {
             {
                 let mut t = rt::room!(FormatSpecTemplate3<655355, 655355, 655355>);
                 rt::temp!(t_2, string);
-                crate::lib::absl::strings::str_format::str_format_format_spec_template::<i32>(
+                str_format_i32(
                     t_2.p(),
                     {
                         t = FormatSpecTemplate3::<655355, 655355, 655355>::new(c"[%02x-%02x] -> %d\n".as_ptr());
@@ -734,8 +731,8 @@ pub unsafe fn is_match(prog: *mut Prog, mut ip: *mut ProgInst) -> bool {
                         208,
                         LOG_DEBUG_FATAL,
                     );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                        LogMessage::shl_i8::<31>(
+                    rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                        LogMessage::shl_i8(
                             LogMessage::internal_stream(t.live()),
                             rt::literal(b"Unexpected opcode in IsMatch: \0"),
                         ),
@@ -762,7 +759,7 @@ impl Prog {
             let id = *i;
             let ip = Self::inst(this, id);
             let mut j = ProgInst::out(ip);
-            let mut jp = std::ptr::null_mut::<ProgInst>();
+            let mut jp = ptr::null_mut::<ProgInst>();
             while j != 0
                 && matches!(
                     ProgInst::opcode({
@@ -934,13 +931,12 @@ impl ByteMapBuilder {
         if lo == 0 && hi == 255 {
             return;
         }
-        VectorI32PairI32::emplace_back::<i32, i32, *mut i32, *mut i32>(&raw mut (*this).ranges, lo, hi);
+        VectorI32PairI32::emplace_back_with_2_args::<*mut i32, *mut i32, i32, i32>(&raw mut (*this).ranges, lo, hi);
     }
 
     pub unsafe fn merge(this: *mut Self) {
-        let mut it =
-            __wrap_iter::<*const pair<i32, i32>>::from_ptr(VectorI32PairI32::begin_mut(&raw mut (*this).ranges));
-        while !eq_wrap_iter_ptr::<pair<i32, i32>>(it, VectorI32PairI32::end_mut(&raw mut (*this).ranges)) {
+        let mut it = __wrap_iter::from_ptr(VectorI32PairI32::begin_mut(&raw mut (*this).ranges));
+        while !eq_wrap_iter_ptr(it, VectorI32PairI32::end_mut(&raw mut (*this).ranges)) {
             let lo = (*it.arrow()).first.wrapping_sub(1);
             let hi = (*it.arrow()).second;
             if 0 <= lo && !Bitmap256::test(&raw const (*this).splits, lo) {
@@ -991,17 +987,21 @@ impl ByteMapBuilder {
         // colors and there will typically be far fewer than that.
         // Also, we need to consider keys *and* values in order to
         // avoid recoloring a given range more than once per batch.
-        let it = __wrap_iter::<*const pair<i32, i32>>::from_ptr(find_if_i32_pair(
+        let it = __wrap_iter::from_ptr(find_if::<_, pair<i32, i32>, _>(
             VectorI32PairI32::begin_mut(&raw mut (*this).colormap),
             VectorI32PairI32::end_mut(&raw mut (*this).colormap),
             move |kv: pair<i32, i32>| kv.first == oldcolor || kv.second == oldcolor,
         ));
-        if !eq_wrap_iter_ptr::<pair<i32, i32>>(it, VectorI32PairI32::end_mut(&raw mut (*this).colormap)) {
+        if !eq_wrap_iter_ptr(it, VectorI32PairI32::end_mut(&raw mut (*this).colormap)) {
             return (*it.arrow()).second;
         }
         let newcolor = (*this).nextcolor;
         (*this).nextcolor = (*this).nextcolor.wrapping_add(1);
-        VectorI32PairI32::emplace_back::<i32, i32, *mut i32, *mut i32>(&raw mut (*this).colormap, oldcolor, newcolor);
+        VectorI32PairI32::emplace_back_with_2_args::<*mut i32, *mut i32, i32, i32>(
+            &raw mut (*this).colormap,
+            oldcolor,
+            newcolor,
+        );
         newcolor
     }
 }
@@ -1138,7 +1138,7 @@ impl Prog {
         // that we call in loops because they would thrash the heap otherwise.
         rt::scoped!(SparseSet, reachable = SparseSet::new(Self::size(this)));
         rt::scoped!(vector<i32, allocator<i32>>, stk = vector::<i32, allocator<i32>>::new());
-        vector::<i32, allocator<i32>>::reserve(&raw mut stk, Self::size(this) as usize);
+        vector::reserve(&raw mut stk, Self::size(this) as usize);
         // First pass: Marks "successor roots" and predecessors.
         // Builds the mapping from inst-ids to root-ids.
         rt::scoped!(SparseArray<i32>, rootmap = SparseArray::<i32>::with_max_size(Self::size(this)));
@@ -1154,13 +1154,13 @@ impl Prog {
         );
         // Second pass: Marks "dominator roots".
         rt::scoped!(SparseArray<i32>, sorted = SparseArray::<i32>::new_copy(&raw const rootmap));
-        sort_with_comp_2::<IndexValue<i32>, Option<unsafe fn(*const IndexValue<i32>, *const IndexValue<i32>) -> bool>>(
-            SparseArray::<i32>::begin(&raw mut sorted),
-            SparseArray::<i32>::end(&raw mut sorted),
+        sort_with_comp_ptr::<Option<unsafe fn(*const IndexValue<i32>, *const IndexValue<i32>) -> bool>, _>(
+            SparseArray::begin(&raw mut sorted),
+            SparseArray::end(&raw mut sorted),
             Some(SparseArray::<i32>::less_plain),
         );
-        let mut i = SparseArray::<i32>::end(&raw mut sorted).sub(1) as *const IndexValue<i32>;
-        while i != SparseArray::<i32>::begin(&raw mut sorted) as *const IndexValue<i32> {
+        let mut i = SparseArray::end(&raw mut sorted).sub(1) as *const IndexValue<i32>;
+        while i != SparseArray::begin(&raw mut sorted) as *const IndexValue<i32> {
             if (*i).index() != Self::start_unanchored(this) && (*i).index() != Self::start(this) {
                 Self::mark_dominator(
                     this,
@@ -1176,40 +1176,37 @@ impl Prog {
         }
         // Third pass: Emits "lists". Remaps outs to root-ids.
         // Builds the mapping from root-ids to flat-ids.
-        rt::scoped!(vector<i32, allocator<i32>>, flatmap = vector::<i32, allocator<i32>>::with_n(SparseArray::<i32>::size(&raw const rootmap) as usize));
+        rt::scoped!(vector<i32, allocator<i32>>, flatmap = vector::<i32, allocator<i32>>::with_n(SparseArray::size(&raw const rootmap) as usize));
         rt::scoped!(vector<ProgInst, allocator<ProgInst>>, flat = vector::<ProgInst, allocator<ProgInst>>::new());
-        vector::<ProgInst, allocator<ProgInst>>::reserve(&raw mut flat, Self::size(this) as usize);
-        let mut i = SparseArray::<i32>::begin(&raw mut rootmap) as *const IndexValue<i32>;
-        while i != SparseArray::<i32>::end(&raw mut rootmap) as *const IndexValue<i32> {
-            *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, *IndexValue::<i32>::value(i) as usize) =
-                vector::<ProgInst, allocator<ProgInst>>::size(&raw const flat) as i32;
+        vector::reserve(&raw mut flat, Self::size(this) as usize);
+        let mut i = SparseArray::begin(&raw mut rootmap) as *const IndexValue<i32>;
+        while i != SparseArray::end(&raw mut rootmap) as *const IndexValue<i32> {
+            *vector::index_mut(&raw mut flatmap, *IndexValue::<i32>::value(i) as usize) =
+                vector::size(&raw const flat) as i32;
             Self::emit_list(this, (*i).index(), &raw mut rootmap, &raw mut flat, &raw mut reachable, &raw mut stk);
-            ProgInst::set_last(vector::<ProgInst, allocator<ProgInst>>::back_mut(&raw mut flat));
+            ProgInst::set_last(vector::back_mut(&raw mut flat));
             // We have the bounds of the "list", so this is the
             // most convenient point at which to compute hints.
             Self::compute_hints(
                 this,
                 &raw mut flat,
-                *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, *IndexValue::<i32>::value(i) as usize),
-                vector::<ProgInst, allocator<ProgInst>>::size(&raw const flat) as i32,
+                *vector::index_mut(&raw mut flatmap, *IndexValue::<i32>::value(i) as usize),
+                vector::size(&raw const flat) as i32,
             );
             i = i.add(1);
         }
-        (*this).list_count = vector::<i32, allocator<i32>>::size(&raw const flatmap) as i32;
+        (*this).list_count = vector::size(&raw const flatmap) as i32;
         for i in 0..InstOp::NumInst as i32 {
             *(&raw mut (*this).inst_count as *mut i32).offset(i as isize) = 0;
         }
         // Fourth pass: Remaps outs to flat-ids.
         // Counts instructions by opcode.
         let mut id: i32 = 0;
-        while id < vector::<ProgInst, allocator<ProgInst>>::size(&raw const flat) as i32 {
-            let ip = vector::<ProgInst, allocator<ProgInst>>::index_mut(&raw mut flat, id as usize);
+        while id < vector::size(&raw const flat) as i32 {
+            let ip = vector::index_mut(&raw mut flat, id as usize);
             // handled in emit_list()
             if !matches!(ProgInst::opcode(ip), InstOp::InstAltMatch) {
-                ProgInst::set_out(
-                    ip,
-                    *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, ProgInst::out(ip) as usize),
-                );
+                ProgInst::set_out(ip, *vector::index_mut(&raw mut flatmap, ProgInst::out(ip) as usize));
             }
             let p = (&raw mut (*this).inst_count as *mut i32).offset(ProgInst::opcode(ip) as isize);
             *p = (*p).wrapping_add(1);
@@ -1218,28 +1215,25 @@ impl Prog {
         // Remap start_unanchored and start.
         if Self::start_unanchored(this) != 0 {
             if Self::start_unanchored(this) == Self::start(this) {
-                Self::set_start_unanchored(this, *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, 1));
-                Self::set_start(this, *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, 1));
+                Self::set_start_unanchored(this, *vector::index_mut(&raw mut flatmap, 1));
+                Self::set_start(this, *vector::index_mut(&raw mut flatmap, 1));
             } else {
-                Self::set_start_unanchored(this, *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, 1));
-                Self::set_start(this, *vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, 2));
+                Self::set_start_unanchored(this, *vector::index_mut(&raw mut flatmap, 1));
+                Self::set_start(this, *vector::index_mut(&raw mut flatmap, 2));
             }
         }
         // Finally, replace the old instructions with the new instructions.
-        (*this).size = vector::<ProgInst, allocator<ProgInst>>::size(&raw const flat) as i32;
-        PODArray::<ProgInst>::assign_move(
-            &raw mut (*this).inst,
-            &mut rt::scoped(PODArray::<ProgInst>::with_len((*this).size)).0,
-        );
+        (*this).size = vector::size(&raw const flat) as i32;
+        PODArray::assign_move(&raw mut (*this).inst, &mut rt::scoped(PODArray::<ProgInst>::with_len((*this).size)).0);
         rt::memmove(
             (*this).inst.data() as *mut rt::c_void,
-            vector::<ProgInst, allocator<ProgInst>>::data_mut(&raw mut flat) as *const rt::c_void,
+            vector::data_mut(&raw mut flat) as *const rt::c_void,
             ((*this).size as usize).wrapping_mul(size_of::<ProgInst>()),
         );
         // Populate the list heads for BitState.
         // 512 instructions limits the memory footprint to 1KiB.
         if (*this).size <= 512 {
-            PODArray::<u16>::assign_move(
+            PODArray::assign_move(
                 &raw mut (*this).list_heads,
                 &mut rt::scoped(PODArray::<u16>::with_len((*this).size)).0,
             );
@@ -1251,8 +1245,7 @@ impl Prog {
             );
             let mut i: i32 = 0;
             while i < (*this).list_count {
-                *(*this).list_heads.index(*vector::<i32, allocator<i32>>::index_mut(&raw mut flatmap, i as usize)) =
-                    i as u16;
+                *(*this).list_heads.index(*vector::index_mut(&raw mut flatmap, i as usize)) = i as u16;
                 i += 1;
             }
         }
@@ -1275,20 +1268,20 @@ impl Prog {
         stk: *mut vector<i32, allocator<i32>>,
     ) {
         // Mark the InstFail instruction.
-        SparseArray::<i32>::set_new(rootmap, 0, &SparseArray::<i32>::size(rootmap));
+        SparseArray::set_new(rootmap, 0, &SparseArray::size(rootmap));
         // Mark the start_unanchored and start instructions.
-        if !SparseArray::<i32>::has_index(rootmap, Self::start_unanchored(this)) {
-            SparseArray::<i32>::set_new(rootmap, Self::start_unanchored(this), &SparseArray::<i32>::size(rootmap));
+        if !SparseArray::has_index(rootmap, Self::start_unanchored(this)) {
+            SparseArray::set_new(rootmap, Self::start_unanchored(this), &SparseArray::size(rootmap));
         }
-        if !SparseArray::<i32>::has_index(rootmap, Self::start(this)) {
-            SparseArray::<i32>::set_new(rootmap, Self::start(this), &SparseArray::<i32>::size(rootmap));
+        if !SparseArray::has_index(rootmap, Self::start(this)) {
+            SparseArray::set_new(rootmap, Self::start(this), &SparseArray::size(rootmap));
         }
         SparseSet::clear(reachable);
-        vector::<i32, allocator<i32>>::clear(stk);
-        vector::<i32, allocator<i32>>::push_back_move(stk, Self::start_unanchored(this));
-        'outer: while !vector::<i32, allocator<i32>>::empty(stk) {
-            let mut id = *vector::<i32, allocator<i32>>::back_mut(stk);
-            vector::<i32, allocator<i32>>::pop_back(stk);
+        vector::clear(stk);
+        vector::push_back(stk, Self::start_unanchored(this));
+        'outer: while !vector::empty(stk) {
+            let mut id = *vector::back_mut(stk);
+            vector::pop_back(stk);
             loop {
                 if SparseSet::contains(reachable, id) {
                     continue 'outer;
@@ -1304,27 +1297,27 @@ impl Prog {
                             *(&raw mut t as *mut i32).add(1) = ProgInst::out1(ip);
                             let range = initializer_list::<i32>::of(&raw mut t);
                             for out in rt::values(range.begin(), range.end()) {
-                                if !SparseArray::<i32>::has_index(predmap, out) {
-                                    SparseArray::<i32>::set_new(predmap, out, &(VectorI32Vector::size(predvec) as i32));
-                                    VectorI32Vector::emplace_back_2(predvec);
+                                if !SparseArray::has_index(predmap, out) {
+                                    SparseArray::set_new(predmap, out, &(VectorI32Vector::size(predvec) as i32));
+                                    VectorI32Vector::emplace_back(predvec);
                                 }
-                                vector::<i32, allocator<i32>>::emplace_back_13(
+                                vector::emplace_back_with_arg_2(
                                     VectorI32Vector::index_mut(
                                         predvec,
-                                        *SparseArray::<i32>::get_existing(predmap, out) as usize,
+                                        *SparseArray::get_existing(predmap, out) as usize,
                                     ),
                                     id,
                                 );
                             }
                         }
-                        vector::<i32, allocator<i32>>::push_back_move(stk, ProgInst::out1(ip));
+                        vector::push_back(stk, ProgInst::out1(ip));
                         id = ProgInst::out(ip);
                         continue;
                     }
                     InstOp::InstByteRange | InstOp::InstCapture | InstOp::InstEmptyWidth => {
                         // Mark the out of this instruction as a "root".
-                        if !SparseArray::<i32>::has_index(rootmap, ProgInst::out(ip)) {
-                            SparseArray::<i32>::set_new(rootmap, ProgInst::out(ip), &SparseArray::<i32>::size(rootmap));
+                        if !SparseArray::has_index(rootmap, ProgInst::out(ip)) {
+                            SparseArray::set_new(rootmap, ProgInst::out(ip), &SparseArray::size(rootmap));
                         }
                         id = ProgInst::out(ip);
                         continue;
@@ -1342,8 +1335,8 @@ impl Prog {
                             687,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                            LogMessage::shl_i8::<19>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"unhandled opcode: \0"),
                             ),
@@ -1369,24 +1362,24 @@ impl Prog {
         stk: *mut vector<i32, allocator<i32>>,
     ) {
         SparseSet::clear(reachable);
-        vector::<i32, allocator<i32>>::clear(stk);
-        vector::<i32, allocator<i32>>::push_back_copy(stk, root);
-        'outer: while !vector::<i32, allocator<i32>>::empty(stk) {
-            let mut id = *vector::<i32, allocator<i32>>::back_mut(stk);
-            vector::<i32, allocator<i32>>::pop_back(stk);
+        vector::clear(stk);
+        vector::push_back_copy(stk, root);
+        'outer: while !vector::empty(stk) {
+            let mut id = *vector::back_mut(stk);
+            vector::pop_back(stk);
             loop {
                 if SparseSet::contains(reachable, id) {
                     continue 'outer;
                 }
                 SparseSet::insert_new(reachable, id);
-                if id != root && SparseArray::<i32>::has_index(rootmap, id) {
+                if id != root && SparseArray::has_index(rootmap, id) {
                     // We reached another "tree" via epsilon transition.
                     continue 'outer;
                 }
                 let ip = Self::inst(this, id);
                 match ProgInst::opcode(ip) {
                     InstOp::InstAltMatch | InstOp::InstAlt => {
-                        vector::<i32, allocator<i32>>::push_back_move(stk, ProgInst::out1(ip));
+                        vector::push_back(stk, ProgInst::out1(ip));
                         id = ProgInst::out(ip);
                         continue;
                     }
@@ -1404,8 +1397,8 @@ impl Prog {
                             747,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                            LogMessage::shl_i8::<19>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"unhandled opcode: \0"),
                             ),
@@ -1419,18 +1412,14 @@ impl Prog {
         let mut i = SparseSet::begin(reachable) as *const i32;
         while i != SparseSet::end(reachable) as *const i32 {
             let mut id = *i;
-            if SparseArray::<i32>::has_index(predmap, id) {
-                let range =
-                    VectorI32Vector::index_mut(predvec, *SparseArray::<i32>::get_existing(predmap, id) as usize);
-                for pred in rt::values(
-                    vector::<i32, allocator<i32>>::begin_mut(range).__i,
-                    vector::<i32, allocator<i32>>::end_mut(range).__i,
-                ) {
+            if SparseArray::has_index(predmap, id) {
+                let range = VectorI32Vector::index_mut(predvec, *SparseArray::get_existing(predmap, id) as usize);
+                for pred in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                     if !SparseSet::contains(reachable, pred) {
                         // id has a predecessor that cannot be reached from root!
                         // Therefore, id must be a "root" too - mark it as such.
-                        if !SparseArray::<i32>::has_index(rootmap, id) {
-                            SparseArray::<i32>::set_new(rootmap, id, &SparseArray::<i32>::size(rootmap));
+                        if !SparseArray::has_index(rootmap, id) {
+                            SparseArray::set_new(rootmap, id, &SparseArray::size(rootmap));
                         }
                     }
                 }
@@ -1451,25 +1440,22 @@ impl Prog {
         stk: *mut vector<i32, allocator<i32>>,
     ) {
         SparseSet::clear(reachable);
-        vector::<i32, allocator<i32>>::clear(stk);
-        vector::<i32, allocator<i32>>::push_back_copy(stk, root);
-        'outer: while !vector::<i32, allocator<i32>>::empty(stk) {
-            let mut id = *vector::<i32, allocator<i32>>::back_mut(stk);
-            vector::<i32, allocator<i32>>::pop_back(stk);
+        vector::clear(stk);
+        vector::push_back_copy(stk, root);
+        'outer: while !vector::empty(stk) {
+            let mut id = *vector::back_mut(stk);
+            vector::pop_back(stk);
             loop {
                 if SparseSet::contains(reachable, id) {
                     continue 'outer;
                 }
                 SparseSet::insert_new(reachable, id);
-                if id != root && SparseArray::<i32>::has_index(rootmap, id) {
+                if id != root && SparseArray::has_index(rootmap, id) {
                     // We reached another "tree" via epsilon transition. Emit a InstNop
                     // instruction so that the Prog does not become quadratically larger.
-                    vector::<ProgInst, allocator<ProgInst>>::emplace_back_2(flat);
-                    ProgInst::set_opcode(vector::<ProgInst, allocator<ProgInst>>::back_mut(flat), InstOp::InstNop);
-                    ProgInst::set_out(
-                        vector::<ProgInst, allocator<ProgInst>>::back_mut(flat),
-                        *SparseArray::<i32>::get_existing(rootmap, id),
-                    );
+                    vector::emplace_back(flat);
+                    ProgInst::set_opcode(vector::back_mut(flat), InstOp::InstNop);
+                    ProgInst::set_out(vector::back_mut(flat), *SparseArray::get_existing(rootmap, id));
                     continue 'outer;
                 }
                 let ip = Self::inst(this, id);
@@ -1477,32 +1463,25 @@ impl Prog {
                 match on {
                     InstOp::InstAltMatch | InstOp::InstAlt => {
                         if on == InstOp::InstAltMatch {
-                            vector::<ProgInst, allocator<ProgInst>>::emplace_back_2(flat);
-                            ProgInst::set_opcode(
-                                vector::<ProgInst, allocator<ProgInst>>::back_mut(flat),
-                                InstOp::InstAltMatch,
-                            );
-                            ProgInst::set_out(
-                                vector::<ProgInst, allocator<ProgInst>>::back_mut(flat),
-                                vector::<ProgInst, allocator<ProgInst>>::size(flat) as i32,
-                            );
-                            (*vector::<ProgInst, allocator<ProgInst>>::back_mut(flat)).out1 =
-                                (vector::<ProgInst, allocator<ProgInst>>::size(flat) as u32).wrapping_add(1);
+                            vector::emplace_back(flat);
+                            ProgInst::set_opcode(vector::back_mut(flat), InstOp::InstAltMatch);
+                            ProgInst::set_out(vector::back_mut(flat), vector::size(flat) as i32);
+                            (*vector::back_mut(flat)).out1 = (vector::size(flat) as u32).wrapping_add(1);
                         }
-                        vector::<i32, allocator<i32>>::push_back_move(stk, ProgInst::out1(ip));
+                        vector::push_back(stk, ProgInst::out1(ip));
                         id = ProgInst::out(ip);
                         continue;
                     }
                     InstOp::InstByteRange | InstOp::InstCapture | InstOp::InstEmptyWidth => {
-                        vector::<ProgInst, allocator<ProgInst>>::emplace_back_2(flat);
+                        vector::emplace_back(flat);
                         rt::memmove_inline(
-                            vector::<ProgInst, allocator<ProgInst>>::back_mut(flat) as *mut rt::c_void,
+                            vector::back_mut(flat) as *mut rt::c_void,
                             ip as *const rt::c_void,
                             size_of::<ProgInst>(),
                         );
                         ProgInst::set_out(
-                            vector::<ProgInst, allocator<ProgInst>>::back_mut(flat),
-                            *SparseArray::<i32>::get_existing(rootmap, ProgInst::out(ip)),
+                            vector::back_mut(flat),
+                            *SparseArray::get_existing(rootmap, ProgInst::out(ip)),
                         );
                     }
                     InstOp::InstNop => {
@@ -1510,9 +1489,9 @@ impl Prog {
                         continue;
                     }
                     InstOp::InstMatch | InstOp::InstFail => {
-                        vector::<ProgInst, allocator<ProgInst>>::emplace_back_2(flat);
+                        vector::emplace_back(flat);
                         rt::memmove_inline(
-                            vector::<ProgInst, allocator<ProgInst>>::back_mut(flat) as *mut rt::c_void,
+                            vector::back_mut(flat) as *mut rt::c_void,
                             ip as *const rt::c_void,
                             size_of::<ProgInst>(),
                         );
@@ -1525,8 +1504,8 @@ impl Prog {
                             814,
                             LOG_DEBUG_FATAL,
                         );
-                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                            LogMessage::shl_i8::<19>(
+                        rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                            LogMessage::shl_i8(
                                 LogMessage::internal_stream(t.live()),
                                 rt::literal(b"unhandled opcode: \0"),
                             ),
@@ -1560,11 +1539,7 @@ impl Prog {
         let mut id = end;
         while id >= begin {
             'next: {
-                if id == end
-                    || !matches!(
-                        ProgInst::opcode(vector::<ProgInst, allocator<ProgInst>>::index_mut(flat, id as usize)),
-                        InstOp::InstByteRange
-                    )
+                if id == end || !matches!(ProgInst::opcode(vector::index_mut(flat, id as usize)), InstOp::InstByteRange)
                 {
                     if dirty {
                         dirty = false;
@@ -1612,7 +1587,7 @@ impl Prog {
                         }
                     }
                 };
-                let ip = vector::<ProgInst, allocator<ProgInst>>::index_mut(flat, id as usize);
+                let ip = vector::index_mut(flat, id as usize);
                 let mut lo = ProgInst::lo(ip);
                 let hi = ProgInst::hi(ip);
                 recolor(lo, hi);
@@ -1686,14 +1661,11 @@ pub unsafe fn build_shift_dfa(prefix: *mut string) -> *mut usize {
     }
     // Sort and unique the bytes of the prefix to avoid repeating work while we
     // record transitions. This clobbers the prefix, but it's no longer needed.
-    sort_wrap_iter::<i8>(string::begin_mut(prefix), string::end_mut(prefix));
+    sort_wrap_iter(string::begin_mut(prefix), string::end_mut(prefix));
     string::erase_with_last(
         prefix,
-        __wrap_iter::<*const i8>::from_ptr(unique::<__wrap_iter<*mut i8>>(
-            string::begin_mut(prefix),
-            string::end_mut(prefix),
-        )),
-        __wrap_iter::<*const i8>::from_ptr(string::end_mut(prefix)),
+        __wrap_iter::from_ptr(unique(string::begin_mut(prefix), string::end_mut(prefix))),
+        __wrap_iter::from_ptr(string::end_mut(prefix)),
     );
     // Construct the DFA.
     // The table is indexed by input byte; each element is effectively a packed
@@ -1707,7 +1679,7 @@ pub unsafe fn build_shift_dfa(prefix: *mut string) -> *mut usize {
     for dcurr in 0..size {
         let mut begin = string::begin_mut(prefix);
         let end = string::end_mut(prefix);
-        while !eq_wrap_iter::<i8>(begin, end) {
+        while !eq_wrap_iter(begin, end) {
             let mut b = *begin.deref() as u8;
             let ncurr = *(&raw mut states as *mut u16).add(dcurr);
             let nnext = *(&raw mut nfa as *mut u16).offset(b as isize) & ((ncurr << 1) | 1);
@@ -1769,7 +1741,7 @@ impl Prog {
         mut size: usize,
     ) -> *const rt::c_void {
         if size < (*this).prefix_size {
-            return std::ptr::null::<rt::c_void>();
+            return ptr::null();
         }
         let mut curr: usize = 0;
         // At the time of writing, rough benchmarks on a Broadwell machine showed
@@ -1852,7 +1824,7 @@ impl Prog {
                 return p.offset(((*this).prefix_size as isize).wrapping_neg()) as *const rt::c_void;
             }
         }
-        std::ptr::null::<rt::c_void>()
+        ptr::null()
     }
 }
 
@@ -1868,7 +1840,7 @@ impl Prog {
         mut size: usize,
     ) -> *const rt::c_void {
         if size < (*this).prefix_size {
-            return std::ptr::null::<rt::c_void>();
+            return ptr::null();
         }
         // Don't bother searching the last prefix_size-1 bytes for prefix_front.
         // This also means that probing for prefix_back doesn't go out of bounds.

@@ -6,6 +6,7 @@
 
 use crate::lib::memory::{construct_at, uninitialized_move};
 use crate::src::base::logging::check_le;
+use std::ptr;
 #[cfg(feature = "v8")]
 use crate::src::copies::base::growing_circular_queue::INITIAL_CAPACITY;
 #[cfg(not(feature = "libv8.so"))]
@@ -42,12 +43,7 @@ pub struct GrowingCircularQueue<T, Allocator> {
 impl<T: Copy> GrowingCircularQueueAllocator<T> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            buffer: std::ptr::null_mut::<T>(),
-            buffer_end: std::ptr::null_mut::<T>(),
-            head: std::ptr::null_mut::<T>(),
-            tail: std::ptr::null_mut::<T>(),
-        }
+        Self { buffer: ptr::null_mut(), buffer_end: ptr::null_mut(), head: ptr::null_mut(), tail: ptr::null_mut() }
     }
 
     #[inline]
@@ -83,10 +79,10 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
     pub unsafe fn new(allocator: Allocator) -> Self {
         Self {
             allocator,
-            buffer: std::ptr::null_mut::<T>(),
-            buffer_end: std::ptr::null_mut::<T>(),
-            head: std::ptr::null_mut::<T>(),
-            tail: std::ptr::null_mut::<T>(),
+            buffer: ptr::null_mut(),
+            buffer_end: ptr::null_mut(),
+            head: ptr::null_mut(),
+            tail: ptr::null_mut(),
         }
     }
 
@@ -118,23 +114,25 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
 
     #[inline]
     pub unsafe fn dequeue(this: *mut Self) -> T {
+        // DCHECK(!empty());
         let result = *(*this).head;
         (*this).head = (*this).head.add(1);
         if (*this).head == (*this).buffer_end {
             (*this).head = (*this).buffer;
         }
         if (*this).head == (*this).tail {
-            (*this).head = std::ptr::null_mut::<T>();
+            (*this).head = ptr::null_mut();
         }
         result
     }
 
     #[inline(always)]
     pub unsafe fn enqueue_unchecked(this: *mut Self, value: T) {
+        // DCHECK_NE(head, tail);
         if (*this).head.is_null() {
             (*this).head = (*this).tail;
         }
-        construct_at::<T>((*this).tail, value);
+        construct_at((*this).tail, value);
         (*this).tail = (*this).tail.add(1);
         if (*this).tail == (*this).buffer_end {
             (*this).tail = (*this).buffer;
@@ -157,6 +155,7 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
     where
         Allocator: Allocate<T> + Deallocate<T>,
     {
+        // DCHECK_EQ(head, tail);
         if (*this).buffer.is_null() {
             (*this).buffer = <Allocator as Allocate<T>>::allocate(&raw mut (*this).allocator, INITIAL_CAPACITY);
             (*this).buffer_end = (*this).buffer.add(INITIAL_CAPACITY);
@@ -167,8 +166,8 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
         check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
         let new_buffer = <Allocator as Allocate<T>>::allocate(&raw mut (*this).allocator, new_capacity);
-        let mid = uninitialized_move::<*mut T, T>((*this).head, (*this).buffer_end, new_buffer);
-        (*this).tail = uninitialized_move::<*mut T, T>((*this).buffer, (*this).head, mid);
+        let mid = uninitialized_move((*this).head, (*this).buffer_end, new_buffer);
+        (*this).tail = uninitialized_move((*this).buffer, (*this).head, mid);
         <Allocator as Deallocate<T>>::deallocate(&raw mut (*this).allocator, (*this).buffer, old_capacity);
         (*this).buffer = new_buffer;
         (*this).buffer_end = new_buffer.add(new_capacity);
@@ -205,6 +204,6 @@ pub trait Deallocate<T>: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(GrowingCircularQueueAllocator<i32> as FreeStorage: free_storage(this: *mut Self) = GrowingCircularQueueAllocator::<i32>::free_storage);
+rt::forward!(GrowingCircularQueueAllocator<i32> as FreeStorage: free_storage(this: *mut Self) = Self::free_storage);
 #[cfg(feature = "unittests")]
-rt::forward!(GrowingCircularQueueAllocator<unique_ptr<i32, default_delete<i32>>> as FreeStorage: free_storage(this: *mut Self) = GrowingCircularQueueAllocator::<unique_ptr<i32, default_delete<i32>>>::free_storage);
+rt::forward!(GrowingCircularQueueAllocator<unique_ptr<i32, default_delete<i32>>> as FreeStorage: free_storage(this: *mut Self) = Self::free_storage);

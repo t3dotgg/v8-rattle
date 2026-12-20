@@ -10,21 +10,20 @@
 // From third_party/libc++/src/include/__ranges/access.h, third_party/libc++/src/include/__ranges/data.h, third_party/libc++/src/include/__ranges/iota_view.h, third_party/libc++/src/include/__ranges/movable_box.h, third_party/libc++/src/include/__ranges/size.h, third_party/libc++/src/include/__ranges/transform_view.h
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::absl::types::internal::span::Data;
-use crate::lib::functional::invoke_4;
-use crate::lib::initializer_list::initializer_list;
+use crate::lib::absl::types::internal::span;
+use crate::lib::functional::invoke_5;
+use crate::lib::iterator::Data;
 use crate::lib::memory::allocator;
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::utility::{IN_PLACE, in_place_t};
 use crate::lib::vector::vector;
+use crate::src::base::hashing::{Begin, End};
 use crate::src::base::iterator::Dec;
-use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::compiler::bytecode_analysis::LoopInfo;
-use crate::src::maglev::maglev_ir::ValueNode;
-use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
-use crate::src::objects::js_duration_format::FieldStyle;
+use crate::src::compiler::graph_assembler::Size;
+use crate::src::maglev::maglev_known_node_aspects;
 use crate::src::zone::zone_containers::ZoneVector;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,21 +36,20 @@ impl __fn {
     pub unsafe fn call<_Tp: Copy, const NP: usize>(self, __t: *mut [_Tp; NP]) -> *mut _Tp { (__t as *mut _Tp).add(0) }
 
     #[inline]
-    pub unsafe fn call_2<_Tp: Copy, T: Copy, U: Copy>(self, __t: _Tp) -> T
+    pub unsafe fn call_2<T: Copy, U: Copy>(self, __t: T) -> U
     where
-        ZoneVector<U>: Begin<_Tp, T>,
+        T: Begin<U>,
     {
-        <ZoneVector<U> as Begin<_Tp, T>>::begin(__t)
+        <T as Begin<U>>::begin(__t)
     }
 
     #[inline]
-    pub unsafe fn call_loop_info(self, __t: ConstVector<LoopInfo>) -> *const LoopInfo { __t.begin() }
-
-    #[inline]
-    pub unsafe fn call_i32(self, __t: iota_view) -> iota_view_iterator { __t.begin() }
-
-    #[inline]
-    pub unsafe fn call_value_node(self, __t: Vector<*mut ValueNode>) -> *mut *mut ValueNode { __t.begin() }
+    pub unsafe fn call_3<_Tp: Copy, T: Copy, U: Copy>(self, __t: _Tp) -> T
+    where
+        ZoneVector<U>: maglev_known_node_aspects::Begin<_Tp, T>,
+    {
+        <ZoneVector<U> as maglev_known_node_aspects::Begin<_Tp, T>>::begin(__t)
+    }
 }
 
 pub const BEGIN: __fn = __fn { _empty: 0 };
@@ -67,21 +65,20 @@ impl EndFn {
     pub unsafe fn call<_Tp: Copy, const NP: usize>(self, __t: *mut [_Tp; NP]) -> *mut _Tp { (__t as *mut _Tp).add(NP) }
 
     #[inline]
-    pub unsafe fn call_2<_Tp: Copy, T: Copy, U: Copy>(self, __t: _Tp) -> T
+    pub unsafe fn call_2<T: Copy, U: Copy>(self, __t: T) -> U
     where
-        ZoneVector<U>: End<_Tp, T>,
+        T: End<U>,
     {
-        <ZoneVector<U> as End<_Tp, T>>::end(__t)
+        <T as End<U>>::end(__t)
     }
 
     #[inline]
-    pub unsafe fn call_loop_info(self, __t: ConstVector<LoopInfo>) -> *const LoopInfo { __t.end() }
-
-    #[inline]
-    pub unsafe fn call_i32(self, __t: iota_view) -> iota_view_iterator { __t.end() }
-
-    #[inline]
-    pub unsafe fn call_value_node(self, __t: Vector<*mut ValueNode>) -> *mut *mut ValueNode { __t.end() }
+    pub unsafe fn call_3<_Tp: Copy, T: Copy, U: Copy>(self, __t: _Tp) -> T
+    where
+        ZoneVector<U>: maglev_known_node_aspects::End<_Tp, T>,
+    {
+        <ZoneVector<U> as maglev_known_node_aspects::End<_Tp, T>>::end(__t)
+    }
 }
 
 pub const END: EndFn = EndFn { _empty: 0 };
@@ -94,28 +91,27 @@ pub struct DataFn {
 
 impl DataFn {
     #[inline]
-    pub unsafe fn call_field_style(self, __t: initializer_list<FieldStyle>) -> *const FieldStyle { __t.data() }
+    pub unsafe fn call_2<T: Copy, U: Copy>(self, __t: T) -> U
+    where
+        T: Data<U>,
+    {
+        <T as Data<U>>::data(__t)
+    }
 
     #[inline]
     pub unsafe fn call<_Tp: Copy, T: Copy, U: Copy>(self, __t: _Tp) -> T
     where
-        U: Data<_Tp, T>,
+        U: span::Data<_Tp, T>,
     {
-        <U as Data<_Tp, T>>::data(__t)
+        <U as span::Data<_Tp, T>>::data(__t)
     }
-
-    #[inline]
-    pub unsafe fn call_2<T: Copy>(self, __t: Vector<T>) -> *mut T { __t.data() }
-
-    #[inline]
-    pub unsafe fn call_3<T: Copy>(self, __t: ConstVector<T>) -> *const T { __t.data() }
 
     #[inline]
     pub unsafe fn call_ref<T: Copy, U: Copy>(self, __t: *mut T) -> U
     where
-        T: Data<*const T, U>,
+        T: span::Data<*const T, U>,
     {
-        <T as Data<*const T, U>>::data(__t)
+        <T as span::Data<*const T, U>>::data(__t)
     }
 }
 
@@ -184,6 +180,9 @@ impl iota_view {
     pub unsafe fn end(self) -> iota_view_iterator { iota_view_iterator::new(self.__bound_sentinel) }
 }
 
+rt::forward!(iota_view as Begin<iota_view_iterator>: begin(this: Self) -> iota_view_iterator = Self::begin);
+rt::forward!(iota_view as End<iota_view_iterator>: end(this: Self) -> iota_view_iterator = Self::end);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IotaFn {
@@ -219,7 +218,7 @@ pub struct __movable_box<_Tp> {
 impl<_Tp: Copy> __movable_box<_Tp> {
     #[inline]
     pub unsafe fn new(__inplace: in_place_t, __args: *mut _Tp) -> Self {
-        Self { __holder: __movable_box_holder::<_Tp>::new(__inplace, __args) }
+        Self { __holder: __movable_box_holder::new(__inplace, __args) }
     }
 
     #[inline]
@@ -235,26 +234,23 @@ pub struct SizeFn {
 impl SizeFn {
     /// `[range.prim.size]`: `auto(t.size())` is a valid expression.
     #[inline]
-    pub unsafe fn call_t_field_style(self, __t: initializer_list<FieldStyle>) -> usize { __t.size() }
-
-    #[inline]
-    pub unsafe fn call_t_u8_vector(self, __t: *const vector<u8, allocator<u8>>) -> usize {
-        vector::<u8, allocator<u8>>::size(__t)
-    }
-
-    #[inline]
-    pub unsafe fn call_t<T: Copy>(self, __t: Vector<T>) -> usize { __t.size() }
-
-    #[inline]
-    pub unsafe fn call_t_2<T: Copy>(self, __t: ConstVector<T>) -> usize { __t.size() }
-
-    #[inline]
-    pub unsafe fn call_t_ref<T: Copy>(self, __t: *mut T) -> usize
+    pub unsafe fn call_value<T: Copy>(self, __t: T) -> usize
     where
         T: Size,
     {
         <T as Size>::size(__t)
     }
+
+    #[inline]
+    pub unsafe fn call_value_ref<T: Copy>(self, __t: *mut T) -> usize
+    where
+        T: container_mutation_helpers::Size,
+    {
+        <T as container_mutation_helpers::Size>::size(__t)
+    }
+
+    #[inline]
+    pub unsafe fn call_value_u8(self, __t: *const vector<u8, allocator<u8>>) -> usize { vector::size(__t) }
 }
 
 pub const SIZE: SizeFn = SizeFn { _empty: 0 };
@@ -269,17 +265,17 @@ pub struct transform_view<_Fn> {
 impl<_Fn: Copy> transform_view<_Fn> {
     #[inline]
     pub unsafe fn new(__base: iota_view, mut __func: _Fn) -> Self {
-        Self { __func: __movable_box::<_Fn>::new(IN_PLACE, &raw mut __func), __base }
+        Self { __func: __movable_box::new(IN_PLACE, &raw mut __func), __base }
     }
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> transform_view_iterator<_Fn> {
-        transform_view_iterator::<_Fn>::new(this, BEGIN.call_i32((*this).__base))
+        transform_view_iterator::new(this, BEGIN.call_2((*this).__base))
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> transform_view_iterator<_Fn> {
-        transform_view_iterator::<_Fn>::new(this, END.call_i32((*this).__base))
+        transform_view_iterator::new(this, END.call_2((*this).__base))
     }
 }
 
@@ -301,10 +297,7 @@ impl<_Fn: Copy> transform_view_iterator<_Fn> {
     where
         _Fn: CallWithSeed<i32, T, N, 0>,
     {
-        invoke_4::<*mut _Fn, i32, T, *mut _Fn, N>(
-            __movable_box::<_Fn>::deref(&raw mut (*self.__parent).__func),
-            self.__current.deref(),
-        )
+        invoke_5::<_, _, _, _, N>(__movable_box::deref(&raw mut (*self.__parent).__func), self.__current.deref())
     }
 
     #[inline]
@@ -325,6 +318,14 @@ pub unsafe fn eq_iterator<_Fn: Copy>(__x: transform_view_iterator<_Fn>, __y: tra
     eq(__x.__current, __y.__current)
 }
 
+impl<T: Copy, _Fn: Copy, const N: usize> Deref<T, N> for transform_view_iterator<_Fn>
+where
+    _Fn: CallWithSeed<i32, T, N, 0>,
+{
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> T { transform_view_iterator::<_Fn>::deref::<T, N>(this) }
+}
+
 impl<_Fn: Copy> Dec for transform_view_iterator<_Fn> {
     #[inline(always)]
     unsafe fn dec(this: *mut Self) -> *mut Self { transform_view_iterator::<_Fn>::dec(this) }
@@ -339,7 +340,7 @@ pub struct TransformFn {
 impl TransformFn {
     #[inline]
     pub unsafe fn call<_Fn: Copy>(self, __range: iota_view, __f: *mut _Fn) -> transform_view<_Fn> {
-        transform_view::<_Fn>::new(__range, *__f)
+        transform_view::new(__range, *__f)
     }
 }
 

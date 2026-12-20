@@ -42,6 +42,7 @@ impl SnapshotByteSource {
 
     #[inline]
     pub unsafe fn get(this: *mut Self) -> u8 {
+        rt::dcheck!((*this).position < (*this).length);
         *(*this).data.add({
             let v = (*this).position;
             (*this).position = v.wrapping_add(1);
@@ -50,6 +51,7 @@ impl SnapshotByteSource {
     }
 
     #[inline]
+    // DCHECK(position < length);
     pub unsafe fn peek(this: *const Self) -> u8 { *(*this).data.add((*this).position) }
 
     #[inline]
@@ -57,6 +59,7 @@ impl SnapshotByteSource {
 
     #[inline]
     pub unsafe fn copy_raw(this: *mut Self, to: *mut rt::c_void, number_of_bytes: usize) {
+        rt::dcheck!((*this).position.wrapping_add(number_of_bytes) <= (*this).length);
         rt::memcpy(to, (*this).data.add((*this).position) as *const rt::c_void, number_of_bytes);
         (*this).position = (*this).position.wrapping_add(number_of_bytes);
     }
@@ -93,6 +96,7 @@ impl SnapshotByteSource {
     pub unsafe fn get_uint30(this: *mut Self) -> u32 {
         // This way of decoding variable-length encoded integers does not
         // suffer from branch mispredictions.
+        rt::dcheck!((*this).position.wrapping_add(3) < (*this).length);
         let mut answer = *(*this).data.add((*this).position) as u32;
         answer |= (*(*this).data.add((*this).position.wrapping_add(1)) as u32) << 8;
         answer |= (*(*this).data.add((*this).position.wrapping_add(2)) as u32) << 16;
@@ -134,14 +138,14 @@ pub struct SnapshotByteSink {
 
 impl SnapshotByteSink {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: vector::<u8, allocator<u8>>::new() } }
+    pub unsafe fn new() -> Self { Self { data: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn put(this: *mut Self, b: u8, description: *const i8) {
-        vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut (*this).data, b);
+        vector::push_back_copy(&raw mut (*this).data, b);
     }
 
     #[inline]
@@ -150,20 +154,16 @@ impl SnapshotByteSink {
     }
 
     #[inline]
-    pub unsafe fn position(this: *const Self) -> usize { vector::<u8, allocator<u8>>::size(&raw const (*this).data) }
+    pub unsafe fn position(this: *const Self) -> usize { vector::size(&raw const (*this).data) }
 
     #[inline]
     pub unsafe fn data(this: *const Self) -> *const vector<u8, allocator<u8>> { &raw const (*this).data }
 
     #[inline]
-    pub unsafe fn mutable_data(this: *mut Self) -> *mut u8 {
-        vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).data)
-    }
+    pub unsafe fn mutable_data(this: *mut Self) -> *mut u8 { vector::data_mut(&raw mut (*this).data) }
 
     #[inline]
-    pub unsafe fn resize(this: *mut Self, size: usize) {
-        vector::<u8, allocator<u8>>::resize_usize(&raw mut (*this).data, size);
-    }
+    pub unsafe fn resize(this: *mut Self, size: usize) { vector::resize(&raw mut (*this).data, size); }
 }
 
 impl rt::Destroy for SnapshotByteSink {
@@ -175,7 +175,7 @@ impl SnapshotByteSink {
     pub unsafe fn put_n(this: *mut Self, number_of_bytes: usize, v: u8, description: *const i8) {
         vector::<u8, allocator<u8>>::insert_str_usize(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).data)),
             number_of_bytes,
             &raw const v,
         );
@@ -210,20 +210,20 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn put_raw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        vector::<u8, allocator<u8>>::insert_copy_with_last_str_u8_2(
+        vector::insert_copy_with_last_wrap_iter(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).data)),
             data,
             data.add(number_of_bytes),
         );
     }
 
     pub unsafe fn append(this: *mut Self, other: *const Self) {
-        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
+        vector::insert_copy_with_last_2(
             &raw mut (*this).data,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).data)),
-            vector::<u8, allocator<u8>>::begin(&raw const (*other).data),
-            vector::<u8, allocator<u8>>::end(&raw const (*other).data),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).data)),
+            vector::begin(&raw const (*other).data),
+            vector::end(&raw const (*other).data),
         );
     }
 }

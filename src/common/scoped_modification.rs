@@ -27,5 +27,5 @@ impl<T: Copy> ScopedModification<T> {
 
 impl<T: Copy> rt::Destroy for ScopedModification<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScopedModification<T>) { ScopedModification::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut ScopedModification<T>) { ScopedModification::destroy(this) }
 }

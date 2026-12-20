@@ -4,6 +4,7 @@
 //
 // From tools/debug_helper/compiler-types.cc
 
+use std::ptr;
 use crate::src::compiler::turbofan_types::BitsetType;
 
 #[unsafe(export_name = "_v8_debug_helper_BitsetName")]
@@ -14,7 +15,7 @@ pub unsafe fn _v8_debug_helper_bitset_name(payload: usize) -> *const i8 {
     // This line is duplicating the logic from Type::is_bitset.
     let is_bit_set = (payload & 1) != 0;
     if !is_bit_set {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     let bits = payload ^ 1;
     match bits {
@@ -121,6 +122,6 @@ pub unsafe fn _v8_debug_helper_bitset_name(payload: usize) -> *const i8 {
         BitsetType::OTHER_SIGNED32 => c"OtherSigned32".as_ptr(),
         BitsetType::OTHER_NUMBER => c"OtherNumber".as_ptr(),
         BitsetType::OTHER_STRING => c"OtherString".as_ptr(),
-        _ => std::ptr::null::<i8>(),
+        _ => ptr::null(),
     }
 }

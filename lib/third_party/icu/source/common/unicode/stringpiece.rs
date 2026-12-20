@@ -8,6 +8,7 @@
 //
 // From third_party/icu/source/common/unicode/stringpiece.h
 
+use std::ptr;
 use crate::lib::string::string;
 
 /// A string-like object that points to a sized piece of memory.
@@ -35,14 +36,14 @@ impl StringPiece {
     /// Default constructor, creates an empty StringPiece.
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<i8>(), length: 0 } }
+    pub unsafe fn new() -> Self { Self { ptr: ptr::null(), length: 0 } }
 
     /// Constructs an empty StringPiece.
     /// Needed for type disambiguation from multiple other overloads.
     /// @param p nullptr
     /// @stable ICU 67
     #[inline]
-    pub unsafe fn from_mutrtcvoid(p: *mut rt::c_void) -> Self { Self { ptr: std::ptr::null::<i8>(), length: 0 } }
+    pub unsafe fn from_mutrtcvoid(p: *mut rt::c_void) -> Self { Self { ptr: ptr::null(), length: 0 } }
 
     /// Constructs from a std::string.
     /// @stable ICU 4.2

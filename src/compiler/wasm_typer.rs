@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-typer.cc, src/compiler/wasm-typer.h
 
+use std::ptr;
 use crate::lib::string::string;
 use crate::src::base::logging::v8_fatal;
 use crate::src::compiler::common_operator::type_guard_type_of;
@@ -18,7 +19,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::wasm_compiler_definitions::WasmTypeCheckConfig;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::struct_types::StructType;
 use crate::src::wasm::value_type::{
     Nullability, ValueTypeBase, WASM_BOTTOM, WASM_EXTERN_REF, WASM_NULL_REF, WASM_SHARED_NULL_REF, WASM_STRING_REF,
@@ -63,7 +64,7 @@ pub struct WasmTyperVtable {
 
 pub static WASM_TYPER_VTABLE: rt::Const<(rt::VTable<WasmTyperVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmTyperVtable {
         destroy: WasmTyper::destroy,
         delete: |p0| unsafe {
@@ -120,6 +121,7 @@ impl WasmTyper {
                 // Note: The intersection type might be bottom. In this case, we are in a
                 // dead branch: Type this node as bottom and wait for the
                 // WasmGCOperatorReducer to remove it.
+                rt::dcheck!(guarded_wasm_type.module == input_wasm_type.module);
                 computed_type = intersection(guarded_wasm_type.type_, input_wasm_type.type_, input_wasm_type.module);
             }
             IrOpcodeValue::WasmTypeCast | IrOpcodeValue::WasmTypeCastAbstract => {
@@ -158,15 +160,15 @@ impl WasmTyper {
                         return Reducer::no_change();
                     }
                     computed_type = Type::as_wasm(&NodeProperties::get_type(non_recursive_input));
-                    if V8_FLAGS.trace_wasm_typer.to_bool() {
+                    if V8_FLAGS.trace_wasm_typer.to_value() {
                         {
                             rt::temp!(t, string);
-                            print_f(
+                            printf(
                                 c"function: %d, loop phi node: %d, type: %s\n".as_ptr(),
                                 rt::va!(
                                     (*this).function_index,
                                     Node::id(node),
-                                    string::c_str({
+                                    string::c_str_i8({
                                         ValueTypeBase::name(t.p(), &raw const computed_type.type_.base);
                                         t.live()
                                     })
@@ -194,11 +196,12 @@ impl WasmTyper {
                         computed_type = wasm_type;
                     } else if !wasm_type.type_.base.is_bottom() {
                         // We do not want union of types from unreachable branches.
+                        rt::dcheck!(computed_type.module == wasm_type.module);
                         computed_type = union_(computed_type.type_, wasm_type.type_, wasm_type.module);
                     }
                     i += 1;
                 }
-                if V8_FLAGS.trace_wasm_typer.to_bool() {
+                if V8_FLAGS.trace_wasm_typer.to_value() {
                     {
                         let mut t = rt::room!(Type);
                         let mut t_5 = rt::room!(TypeInModule);
@@ -207,14 +210,14 @@ impl WasmTyper {
                         let mut t_7 = rt::room!(TypeInModule);
                         rt::temp!(t_3, string);
                         rt::temp!(t_4, string);
-                        print_f(
+                        printf(
                             c"function: %d, phi node: %d, input#: %d, input0:%d:%s, input1:%d:%s, type: %s\n".as_ptr(),
                             rt::va!(
                                 (*this).function_index,
                                 Node::id(node),
                                 Operator::value_input_count(Node::op(node)),
                                 Node::id(Node::input_at(node, 0)),
-                                string::c_str({
+                                string::c_str_i8({
                                     ValueTypeBase::name(t_2.p(), {
                                         t = NodeProperties::get_type(Node::input_at(node, 0));
                                         t_5 = Type::as_wasm(&raw const t);
@@ -229,11 +232,11 @@ impl WasmTyper {
                                         t_7 = Type::as_wasm(&raw const t_6);
                                         &raw const t_7.type_.base
                                     });
-                                    string::c_str(t_3.live())
+                                    string::c_str_i8(t_3.live())
                                 } else {
                                     c"<control>".as_ptr()
                                 },
-                                string::c_str({
+                                string::c_str_i8({
                                     ValueTypeBase::name(t_4.p(), &raw const computed_type.type_.base);
                                     t_4.live()
                                 })
@@ -259,6 +262,7 @@ impl WasmTyper {
                     break 'switch;
                 }
                 let ref_index = object_type.type_.ref_index();
+                rt::dcheck!(WasmModule::has_array(object_type.module, ref_index));
                 let type_from_object = *(*WasmModule::type_(object_type.module, ref_index)).array_type();
                 computed_type =
                     TypeInModule::with_type((*type_from_object).element_type().unpacked(), object_type.module);
@@ -281,6 +285,7 @@ impl WasmTyper {
                 let info =
                     *op_parameter::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(Node::op(node));
                 let ref_index = object_type.type_.ref_index();
+                rt::dcheck!(WasmModule::has_struct(object_type.module, ref_index));
                 let struct_type_from_object = *(*WasmModule::type_(object_type.module, ref_index)).struct_type();
                 computed_type = TypeInModule::with_type(
                     StructType::field(struct_type_from_object, info.field_index as u32).unpacked(),
@@ -324,11 +329,11 @@ impl WasmTyper {
                             Node::id(node),
                             Operator::mnemonic(Node::op(node)),
                             Node::id(Node::input_at(node, 0)),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t.p(), &raw const current_type.type_.base);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ValueTypeBase::name(t_2.p(), &raw const computed_type.type_.base);
                                 t_2.live()
                             })
@@ -345,13 +350,13 @@ impl WasmTyper {
                 return Reducer::no_change();
             }
         }
-        if V8_FLAGS.trace_wasm_typer.to_bool() {
+        if V8_FLAGS.trace_wasm_typer.to_value() {
             {
                 let mut t = rt::room!(Type);
                 let mut t_2 = rt::room!(TypeInModule);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
-                print_f(
+                printf(
                     c"function: %d, node: %d:%s, from: %s, to: %s\n".as_ptr(),
                     rt::va!(
                         (*this).function_index,
@@ -363,11 +368,11 @@ impl WasmTyper {
                                 t_2 = Type::as_wasm(&raw const t);
                                 &raw const t_2.type_.base
                             });
-                            string::c_str(t_3.live())
+                            string::c_str_i8(t_3.live())
                         } else {
                             c"<untyped>".as_ptr()
                         },
-                        string::c_str({
+                        string::c_str_i8({
                             ValueTypeBase::name(t_4.p(), &raw const computed_type.type_.base);
                             t_4.live()
                         })

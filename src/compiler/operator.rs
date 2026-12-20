@@ -5,16 +5,16 @@
 //
 // From src/compiler/operator.cc, src/compiler/operator.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
-use crate::src::base::flags;
+use crate::src::base::{flags, string_format};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::hashing::hash;
 use crate::src::base::logging::Shl;
-use crate::src::base::string_format::PrintArrayType;
 use crate::src::common::globals::{BranchHint, CreateArgumentsType};
-use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 #[cfg(feature = "v8")]
@@ -67,6 +67,8 @@ use crate::src::compiler::use_info::UseInfo;
 use crate::src::compiler::wasm_compiler_definitions::WasmTypeCheckConfig;
 #[cfg(feature = "v8")]
 use crate::src::copies::compiler::operator::{check_range_u32, check_range_u8};
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::objects::elements_kind::ElementsKind;
 #[cfg(feature = "v8")]
@@ -198,7 +200,7 @@ impl Operator {
     /// Check whether this operator has the given property.
     #[inline]
     pub unsafe fn has_property(this: *const Self, property: OperatorProperty) -> bool {
-        bitand_4::<OperatorProperty, u8>(Self::properties(this), property).eq_2(property)
+        bitand_4(Self::properties(this), property).eq_2(property)
     }
 
     #[inline]
@@ -225,9 +227,7 @@ impl Operator {
 
     #[inline]
     pub unsafe fn zero_if_eliminatable(properties: Flags<OperatorProperty, u8>) -> usize {
-        (if bitand_4::<OperatorProperty, u8>(properties, OperatorProperty::Eliminatable)
-            .eq_2(OperatorProperty::Eliminatable)
-        {
+        (if bitand_4(properties, OperatorProperty::Eliminatable).eq_2(OperatorProperty::Eliminatable) {
             0i32
         } else {
             1i32
@@ -236,20 +236,13 @@ impl Operator {
 
     #[inline]
     pub unsafe fn zero_if_no_throw(properties: Flags<OperatorProperty, u8>) -> usize {
-        (if bitand_4::<OperatorProperty, u8>(properties, OperatorProperty::NoThrow).eq_2(OperatorProperty::NoThrow) {
-            0i32
-        } else {
-            2i32
-        }) as usize
+        (if bitand_4(properties, OperatorProperty::NoThrow).eq_2(OperatorProperty::NoThrow) { 0i32 } else { 2i32 })
+            as usize
     }
 
     #[inline]
     pub unsafe fn zero_if_pure(properties: Flags<OperatorProperty, u8>) -> usize {
-        (if bitand_4::<OperatorProperty, u8>(properties, OperatorProperty::Pure).eq_2(OperatorProperty::Pure) {
-            0i32
-        } else {
-            1i32
-        }) as usize
+        (if bitand_4(properties, OperatorProperty::Pure).eq_2(OperatorProperty::Pure) { 0i32 } else { 1i32 }) as usize
     }
 
     // TODO(titzer): API for input and output types, for typechecking graph.
@@ -283,7 +276,7 @@ pub struct OperatorVtable {
 #[cfg(feature = "v8")]
 pub static OPERATOR_VTABLE: rt::Const<(rt::VTable<OperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OperatorVtable {
         destroy: Operator::destroy,
         delete: |p0| unsafe {
@@ -299,7 +292,7 @@ pub static OPERATOR_VTABLE: rt::Const<(rt::VTable<OperatorVtable>,)> = rt::Const
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn bitor(lhs: OperatorProperty, rhs: OperatorProperty) -> Flags<OperatorProperty, u8> {
-    flags::bitor::<OperatorProperty, u8>(<Flags<OperatorProperty, u8>>::from_flag_operator_property(lhs), rhs)
+    flags::bitor(<Flags<OperatorProperty, u8>>::from_flag_operator_property(lhs), rhs)
 }
 
 /// Default equality function for below Operator1<*> class.
@@ -307,7 +300,7 @@ pub unsafe fn bitor(lhs: OperatorProperty, rhs: OperatorProperty) -> Flags<Opera
 #[derive(Clone, Copy)]
 pub struct OpEqualTo<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// Default hashing function for below Operator1<*> class.
@@ -315,7 +308,7 @@ pub struct OpEqualTo<T> {
 #[derive(Clone, Copy)]
 pub struct OpHash<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// A templatized implementation of Operator that has one static parameter of
@@ -326,7 +319,7 @@ pub struct OpHash<T> {
 pub struct Operator1<T, Pred = OpEqualTo<T>, Hash = OpHash<T>> {
     pub base: Operator,
     pub parameter: T,
-    pub _of: std::marker::PhantomData<(Pred, Hash)>,
+    pub _of: PhantomData<(Pred, Hash)>,
 }
 
 #[cfg(feature = "v8")]
@@ -362,13 +355,10 @@ impl<T: Copy, Pred: Copy, Hash: Copy> Operator1<T, Pred, Hash> {
     #[inline]
     pub unsafe fn print_parameter_ostream_3<U: Copy>(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
         print_str(
-            <*mut ostream as PrintArrayType<T, U>>::print_array_type(
-                print_str(os, c"[".as_ptr()),
-                *Self::parameter(this),
-            ),
+            <*mut ostream as string_format::OpShl<T, U>>::op_shl(print_str(os, c"[".as_ptr()), *Self::parameter(this)),
             c"]".as_ptr(),
         );
     }
@@ -385,7 +375,7 @@ impl<T: Copy, Pred: Copy, Hash: Copy> Operator1<T, Pred, Hash> {
     #[inline]
     pub unsafe fn print_to_impl_ostream_3<U: Copy>(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintArrayType<T, U>,
+        *mut ostream: string_format::OpShl<T, U>,
     {
         print_str(os, Operator::mnemonic(this as *const Operator));
         Self::print_parameter_ostream_3::<U>(this, os, verbose);
@@ -408,10 +398,10 @@ impl<T: Copy> Operator1<T> {
     #[inline]
     pub unsafe fn print_parameter(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: OpShl<T>,
     {
         print_str(
-            <*mut ostream as PrintOpcode<T>>::print_opcode(print_str(os, c"[".as_ptr()), *Self::parameter(this)),
+            <*mut ostream as OpShl<T>>::op_shl(print_str(os, c"[".as_ptr()), *Self::parameter(this)),
             c"]".as_ptr(),
         );
     }
@@ -419,10 +409,10 @@ impl<T: Copy> Operator1<T> {
     #[inline]
     pub unsafe fn print_parameter_ostream(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintOpcode<*const T>,
+        *mut ostream: OpShl<*const T>,
     {
         print_str(
-            <*mut ostream as PrintOpcode<*const T>>::print_opcode(print_str(os, c"[".as_ptr()), Self::parameter(this)),
+            <*mut ostream as OpShl<*const T>>::op_shl(print_str(os, c"[".as_ptr()), Self::parameter(this)),
             c"]".as_ptr(),
         );
     }
@@ -430,7 +420,7 @@ impl<T: Copy> Operator1<T> {
     #[inline]
     pub unsafe fn print_to_impl(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintOpcode<T>,
+        *mut ostream: OpShl<T>,
     {
         print_str(os, Operator::mnemonic(this as *const Operator));
         Self::print_parameter(this, os, verbose);
@@ -439,7 +429,7 @@ impl<T: Copy> Operator1<T> {
     #[inline]
     pub unsafe fn print_to_impl_ostream(this: *const Self, os: *mut ostream, verbose: PrintVerbosity)
     where
-        *mut ostream: PrintOpcode<*const T>,
+        *mut ostream: OpShl<*const T>,
     {
         print_str(os, Operator::mnemonic(this as *const Operator));
         Self::print_parameter_ostream(this, os, verbose);
@@ -456,7 +446,7 @@ pub struct Operator1Vtable<T, Pred = OpEqualTo<T>, Hash = OpHash<T>> {
     pub hash_code: unsafe fn(*const Operator1<T, Pred, Hash>) -> usize,
     pub print_to_impl: unsafe fn(*const Operator1<T, Pred, Hash>, *mut ostream, i32),
     pub print_parameter: unsafe fn(*const Operator1<T, Pred, Hash>, *mut ostream, i32),
-    pub _of: std::marker::PhantomData<(Pred, Hash)>,
+    pub _of: PhantomData<(Pred, Hash)>,
 }
 
 #[cfg(feature = "v8")]
@@ -468,207 +458,207 @@ pub type Operator1VtableHeapObject =
     Operator1Vtable<Handle<HeapObject>, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>;
 
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<*const i8> as ConstructWithOpcode<*const i8>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: *const i8) = <Operator1<*const i8>>::construct_str);
+rt::forward!(Operator1<*const i8> as ConstructWithOpcode<*const i8>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: *const i8) = Self::construct_str);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<*const ArrayType> as ConstructWithOpcode<*const ArrayType>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: *const ArrayType) = <Operator1<*const ArrayType>>::construct_array_type);
+rt::forward!(Operator1<*const ArrayType> as ConstructWithOpcode<*const ArrayType>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: *const ArrayType) = Self::construct_array_type);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<f64, OpEqualToF64, OpHashF64> as ConstructWithOpcode<f64>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: f64) = Operator1::<f64, OpEqualToF64, OpHashF64>::construct_f64);
+rt::forward!(Operator1<f64, OpEqualToF64, OpHashF64> as ConstructWithOpcode<f64>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: f64) = Self::construct_f64);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<f32, OpEqualToF32, OpHashF32> as ConstructWithOpcode<f32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: f32) = Operator1::<f32, OpEqualToF32, OpHashF32>::construct_f32);
+rt::forward!(Operator1<f32, OpEqualToF32, OpHashF32> as ConstructWithOpcode<f32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: f32) = Self::construct_f32);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<i32> as ConstructWithOpcode<i32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: i32) = <Operator1<i32>>::construct_i32);
+rt::forward!(Operator1<i32> as ConstructWithOpcode<i32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: i32) = Self::construct_i32);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<isize> as ConstructWithOpcode<isize>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: isize) = <Operator1<isize>>::construct_isize);
+rt::forward!(Operator1<isize> as ConstructWithOpcode<isize>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: isize) = Self::construct_isize);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<u32> as ConstructWithOpcode<u32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: u32) = <Operator1<u32>>::construct_u32);
+rt::forward!(Operator1<u32> as ConstructWithOpcode<u32>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: u32) = Self::construct_u32);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<usize> as ConstructWithOpcode<usize>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: usize) = <Operator1<usize>>::construct_usize);
+rt::forward!(Operator1<usize> as ConstructWithOpcode<usize>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: usize) = Self::construct_usize);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<AtomicMemoryOrder> as ConstructWithOpcode<AtomicMemoryOrder>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicMemoryOrder) = <Operator1<AtomicMemoryOrder>>::construct_atomic_memory_order);
+rt::forward!(Operator1<AtomicMemoryOrder> as ConstructWithOpcode<AtomicMemoryOrder>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicMemoryOrder) = Self::construct_atomic_memory_order);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<BranchHint> as ConstructWithOpcode<BranchHint>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BranchHint) = <Operator1<BranchHint>>::construct_branch_hint);
+rt::forward!(Operator1<BranchHint> as ConstructWithOpcode<BranchHint>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BranchHint) = Self::construct_branch_hint);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateArgumentsType> as ConstructWithOpcode<CreateArgumentsType>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArgumentsType) = <Operator1<CreateArgumentsType>>::construct_create_arguments_type);
+rt::forward!(Operator1<CreateArgumentsType> as ConstructWithOpcode<CreateArgumentsType>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArgumentsType) = Self::construct_create_arguments_type);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ElementsKind> as ConstructWithOpcode<ElementsKind>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsKind) = <Operator1<ElementsKind>>::construct_elements_kind);
+rt::forward!(Operator1<ElementsKind> as ConstructWithOpcode<ElementsKind>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsKind) = Self::construct_elements_kind);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ExternalReference> as ConstructWithOpcode<ExternalReference>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ExternalReference) = <Operator1<ExternalReference>>::construct_external_reference);
+rt::forward!(Operator1<ExternalReference> as ConstructWithOpcode<ExternalReference>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ExternalReference) = Self::construct_external_reference);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<Float64> as ConstructWithOpcode<Float64>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Float64) = <Operator1<Float64>>::construct_float64);
+rt::forward!(Operator1<Float64> as ConstructWithOpcode<Float64>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Float64) = Self::construct_float64);
 #[cfg(feature = "v8")]
 rt::forward!(Operator1FeedbackCell as ConstructWithOpcode<Handle<FeedbackCell>>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Handle<FeedbackCell>) = Self::construct_feedback_cell);
 #[cfg(feature = "v8")]
 rt::forward!(Operator1HeapObject as ConstructWithOpcode<Handle<HeapObject>>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Handle<HeapObject>) = Self::construct_heap_object);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<MachineRepresentation> as ConstructWithOpcode<MachineRepresentation>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: MachineRepresentation) = <Operator1<MachineRepresentation>>::construct_machine_representation);
+rt::forward!(Operator1<MachineRepresentation> as ConstructWithOpcode<MachineRepresentation>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: MachineRepresentation) = Self::construct_machine_representation);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ZoneCompactSet<MapRef>> as ConstructWithOpcode<ZoneCompactSet<MapRef>>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ZoneCompactSet<MapRef>) = <Operator1<ZoneCompactSet<MapRef>>>::construct_map_ref);
+rt::forward!(Operator1<ZoneCompactSet<MapRef>> as ConstructWithOpcode<ZoneCompactSet<MapRef>>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ZoneCompactSet<MapRef>) = Self::construct_map_ref);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<TransitionAndStoreElementParameters> as ConstructWithOpcode<TransitionAndStoreElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreElementParameters) = <Operator1<TransitionAndStoreElementParameters>>::construct_transition_and_store_element_parameters);
+rt::forward!(Operator1<TransitionAndStoreElementParameters> as ConstructWithOpcode<TransitionAndStoreElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreElementParameters) = Self::construct_transition_and_store_element_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<TransitionAndStoreNonNumberElementParameters> as ConstructWithOpcode<TransitionAndStoreNonNumberElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreNonNumberElementParameters) = <Operator1<TransitionAndStoreNonNumberElementParameters>>::construct_transition_and_store_non_number_element_parameters);
+rt::forward!(Operator1<TransitionAndStoreNonNumberElementParameters> as ConstructWithOpcode<TransitionAndStoreNonNumberElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreNonNumberElementParameters) = Self::construct_transition_and_store_non_number_element_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<TransitionAndStoreNumberElementParameters> as ConstructWithOpcode<TransitionAndStoreNumberElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreNumberElementParameters) = <Operator1<TransitionAndStoreNumberElementParameters>>::construct_transition_and_store_number_element_parameters);
+rt::forward!(Operator1<TransitionAndStoreNumberElementParameters> as ConstructWithOpcode<TransitionAndStoreNumberElementParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TransitionAndStoreNumberElementParameters) = Self::construct_transition_and_store_number_element_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<AllocateParameters> as ConstructWithOpcode<AllocateParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AllocateParameters) = <Operator1<AllocateParameters>>::construct_allocate_parameters);
+rt::forward!(Operator1<AllocateParameters> as ConstructWithOpcode<AllocateParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AllocateParameters) = Self::construct_allocate_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<AssertParameters> as ConstructWithOpcode<AssertParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AssertParameters) = <Operator1<AssertParameters>>::construct_assert_parameters);
+rt::forward!(Operator1<AssertParameters> as ConstructWithOpcode<AssertParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AssertParameters) = Self::construct_assert_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<AtomicLoadParameters> as ConstructWithOpcode<AtomicLoadParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicLoadParameters) = <Operator1<AtomicLoadParameters>>::construct_atomic_load_parameters);
+rt::forward!(Operator1<AtomicLoadParameters> as ConstructWithOpcode<AtomicLoadParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicLoadParameters) = Self::construct_atomic_load_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<AtomicStoreParameters> as ConstructWithOpcode<AtomicStoreParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicStoreParameters) = <Operator1<AtomicStoreParameters>>::construct_atomic_store_parameters);
+rt::forward!(Operator1<AtomicStoreParameters> as ConstructWithOpcode<AtomicStoreParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: AtomicStoreParameters) = Self::construct_atomic_store_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<BigIntOperationHint> as ConstructWithOpcode<BigIntOperationHint>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BigIntOperationHint) = <Operator1<BigIntOperationHint>>::construct_bigint_operation_hint);
+rt::forward!(Operator1<BigIntOperationHint> as ConstructWithOpcode<BigIntOperationHint>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BigIntOperationHint) = Self::construct_bigint_operation_hint);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<BigIntOperationParameters> as ConstructWithOpcode<BigIntOperationParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BigIntOperationParameters) = <Operator1<BigIntOperationParameters>>::construct_bigint_operation_parameters);
+rt::forward!(Operator1<BigIntOperationParameters> as ConstructWithOpcode<BigIntOperationParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: BigIntOperationParameters) = Self::construct_bigint_operation_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CallForwardVarargsParameters> as ConstructWithOpcode<CallForwardVarargsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallForwardVarargsParameters) = <Operator1<CallForwardVarargsParameters>>::construct_call_forward_varargs_parameters);
+rt::forward!(Operator1<CallForwardVarargsParameters> as ConstructWithOpcode<CallForwardVarargsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallForwardVarargsParameters) = Self::construct_call_forward_varargs_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CallParameters> as ConstructWithOpcode<CallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallParameters) = <Operator1<CallParameters>>::construct_call_parameters);
+rt::forward!(Operator1<CallParameters> as ConstructWithOpcode<CallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallParameters) = Self::construct_call_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CallRuntimeParameters> as ConstructWithOpcode<CallRuntimeParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallRuntimeParameters) = <Operator1<CallRuntimeParameters>>::construct_call_runtime_parameters);
+rt::forward!(Operator1<CallRuntimeParameters> as ConstructWithOpcode<CallRuntimeParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CallRuntimeParameters) = Self::construct_call_runtime_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckFloat64HoleParameters> as ConstructWithOpcode<CheckFloat64HoleParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckFloat64HoleParameters) = <Operator1<CheckFloat64HoleParameters>>::construct_check_float64_hole_parameters);
+rt::forward!(Operator1<CheckFloat64HoleParameters> as ConstructWithOpcode<CheckFloat64HoleParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckFloat64HoleParameters) = Self::construct_check_float64_hole_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckHomomorphicParameters> as ConstructWithOpcode<CheckHomomorphicParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckHomomorphicParameters) = <Operator1<CheckHomomorphicParameters>>::construct_check_homomorphic_parameters);
+rt::forward!(Operator1<CheckHomomorphicParameters> as ConstructWithOpcode<CheckHomomorphicParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckHomomorphicParameters) = Self::construct_check_homomorphic_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckIfParameters> as ConstructWithOpcode<CheckIfParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckIfParameters) = <Operator1<CheckIfParameters>>::construct_check_if_parameters);
+rt::forward!(Operator1<CheckIfParameters> as ConstructWithOpcode<CheckIfParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckIfParameters) = Self::construct_check_if_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckMapsParameters> as ConstructWithOpcode<CheckMapsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckMapsParameters) = <Operator1<CheckMapsParameters>>::construct_check_maps_parameters);
+rt::forward!(Operator1<CheckMapsParameters> as ConstructWithOpcode<CheckMapsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckMapsParameters) = Self::construct_check_maps_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckMinusZeroParameters> as ConstructWithOpcode<CheckMinusZeroParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckMinusZeroParameters) = <Operator1<CheckMinusZeroParameters>>::construct_check_minus_zero_parameters);
+rt::forward!(Operator1<CheckMinusZeroParameters> as ConstructWithOpcode<CheckMinusZeroParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckMinusZeroParameters) = Self::construct_check_minus_zero_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckParameters> as ConstructWithOpcode<CheckParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckParameters) = <Operator1<CheckParameters>>::construct_check_parameters);
+rt::forward!(Operator1<CheckParameters> as ConstructWithOpcode<CheckParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckParameters) = Self::construct_check_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CheckTaggedInputParameters> as ConstructWithOpcode<CheckTaggedInputParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckTaggedInputParameters) = <Operator1<CheckTaggedInputParameters>>::construct_check_tagged_input_parameters);
+rt::forward!(Operator1<CheckTaggedInputParameters> as ConstructWithOpcode<CheckTaggedInputParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CheckTaggedInputParameters) = Self::construct_check_tagged_input_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CloneObjectParameters> as ConstructWithOpcode<CloneObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CloneObjectParameters) = <Operator1<CloneObjectParameters>>::construct_clone_object_parameters);
+rt::forward!(Operator1<CloneObjectParameters> as ConstructWithOpcode<CloneObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CloneObjectParameters) = Self::construct_clone_object_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ConstructForwardVarargsParameters> as ConstructWithOpcode<ConstructForwardVarargsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ConstructForwardVarargsParameters) = <Operator1<ConstructForwardVarargsParameters>>::construct_construct_forward_varargs_parameters);
+rt::forward!(Operator1<ConstructForwardVarargsParameters> as ConstructWithOpcode<ConstructForwardVarargsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ConstructForwardVarargsParameters) = Self::construct_construct_forward_varargs_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ConstructParameters> as ConstructWithOpcode<ConstructParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ConstructParameters) = <Operator1<ConstructParameters>>::construct_construct_parameters);
+rt::forward!(Operator1<ConstructParameters> as ConstructWithOpcode<ConstructParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ConstructParameters) = Self::construct_construct_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ContextAccess> as ConstructWithOpcode<ContextAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ContextAccess) = <Operator1<ContextAccess>>::construct_context_access);
+rt::forward!(Operator1<ContextAccess> as ConstructWithOpcode<ContextAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ContextAccess) = Self::construct_context_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateArrayIteratorParameters> as ConstructWithOpcode<CreateArrayIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArrayIteratorParameters) = <Operator1<CreateArrayIteratorParameters>>::construct_create_array_iterator_parameters);
+rt::forward!(Operator1<CreateArrayIteratorParameters> as ConstructWithOpcode<CreateArrayIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArrayIteratorParameters) = Self::construct_create_array_iterator_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateArrayParameters> as ConstructWithOpcode<CreateArrayParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArrayParameters) = <Operator1<CreateArrayParameters>>::construct_create_array_parameters);
+rt::forward!(Operator1<CreateArrayParameters> as ConstructWithOpcode<CreateArrayParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateArrayParameters) = Self::construct_create_array_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateBoundFunctionParameters> as ConstructWithOpcode<CreateBoundFunctionParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateBoundFunctionParameters) = <Operator1<CreateBoundFunctionParameters>>::construct_create_bound_function_parameters);
+rt::forward!(Operator1<CreateBoundFunctionParameters> as ConstructWithOpcode<CreateBoundFunctionParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateBoundFunctionParameters) = Self::construct_create_bound_function_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateCollectionIteratorParameters> as ConstructWithOpcode<CreateCollectionIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateCollectionIteratorParameters) = <Operator1<CreateCollectionIteratorParameters>>::construct_create_collection_iterator_parameters);
+rt::forward!(Operator1<CreateCollectionIteratorParameters> as ConstructWithOpcode<CreateCollectionIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateCollectionIteratorParameters) = Self::construct_create_collection_iterator_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateFunctionContextParameters> as ConstructWithOpcode<CreateFunctionContextParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateFunctionContextParameters) = <Operator1<CreateFunctionContextParameters>>::construct_create_function_context_parameters);
+rt::forward!(Operator1<CreateFunctionContextParameters> as ConstructWithOpcode<CreateFunctionContextParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateFunctionContextParameters) = Self::construct_create_function_context_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateGeneratorObjectParameters> as ConstructWithOpcode<CreateGeneratorObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateGeneratorObjectParameters) = <Operator1<CreateGeneratorObjectParameters>>::construct_create_generator_object_parameters);
+rt::forward!(Operator1<CreateGeneratorObjectParameters> as ConstructWithOpcode<CreateGeneratorObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateGeneratorObjectParameters) = Self::construct_create_generator_object_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<CreateLiteralParameters> as ConstructWithOpcode<CreateLiteralParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateLiteralParameters) = <Operator1<CreateLiteralParameters>>::construct_create_literal_parameters);
+rt::forward!(Operator1<CreateLiteralParameters> as ConstructWithOpcode<CreateLiteralParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: CreateLiteralParameters) = Self::construct_create_literal_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<DefineNamedOwnPropertyParameters> as ConstructWithOpcode<DefineNamedOwnPropertyParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: DefineNamedOwnPropertyParameters) = <Operator1<DefineNamedOwnPropertyParameters>>::construct_define_named_own_property_parameters);
+rt::forward!(Operator1<DefineNamedOwnPropertyParameters> as ConstructWithOpcode<DefineNamedOwnPropertyParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: DefineNamedOwnPropertyParameters) = Self::construct_define_named_own_property_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<DeoptimizeParameters> as ConstructWithOpcode<DeoptimizeParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: DeoptimizeParameters) = <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters);
+rt::forward!(Operator1<DeoptimizeParameters> as ConstructWithOpcode<DeoptimizeParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: DeoptimizeParameters) = Self::construct_deoptimize_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ElementAccess> as ConstructWithOpcode<ElementAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementAccess) = <Operator1<ElementAccess>>::construct_element_access);
+rt::forward!(Operator1<ElementAccess> as ConstructWithOpcode<ElementAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementAccess) = Self::construct_element_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ElementsTransition> as ConstructWithOpcode<ElementsTransition>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsTransition) = <Operator1<ElementsTransition>>::construct_elements_transition);
+rt::forward!(Operator1<ElementsTransition> as ConstructWithOpcode<ElementsTransition>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsTransition) = Self::construct_elements_transition);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ElementsTransitionWithMultipleSources> as ConstructWithOpcode<ElementsTransitionWithMultipleSources>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsTransitionWithMultipleSources) = <Operator1<ElementsTransitionWithMultipleSources>>::construct_elements_transition_with_multiple_sources);
+rt::forward!(Operator1<ElementsTransitionWithMultipleSources> as ConstructWithOpcode<ElementsTransitionWithMultipleSources>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ElementsTransitionWithMultipleSources) = Self::construct_elements_transition_with_multiple_sources);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<EmbeddedHintParameter> as ConstructWithOpcode<EmbeddedHintParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: EmbeddedHintParameter) = <Operator1<EmbeddedHintParameter>>::construct_embedded_hint_parameter);
+rt::forward!(Operator1<EmbeddedHintParameter> as ConstructWithOpcode<EmbeddedHintParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: EmbeddedHintParameter) = Self::construct_embedded_hint_parameter);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ExitMachineGraphParameters> as ConstructWithOpcode<ExitMachineGraphParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ExitMachineGraphParameters) = <Operator1<ExitMachineGraphParameters>>::construct_exit_machine_graph_parameters);
+rt::forward!(Operator1<ExitMachineGraphParameters> as ConstructWithOpcode<ExitMachineGraphParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ExitMachineGraphParameters) = Self::construct_exit_machine_graph_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<FastApiCallParameters> as ConstructWithOpcode<FastApiCallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FastApiCallParameters) = <Operator1<FastApiCallParameters>>::construct_fast_api_call_parameters);
+rt::forward!(Operator1<FastApiCallParameters> as ConstructWithOpcode<FastApiCallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FastApiCallParameters) = Self::construct_fast_api_call_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<FeedbackParameter> as ConstructWithOpcode<FeedbackParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FeedbackParameter) = <Operator1<FeedbackParameter>>::construct_feedback_parameter);
+rt::forward!(Operator1<FeedbackParameter> as ConstructWithOpcode<FeedbackParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FeedbackParameter) = Self::construct_feedback_parameter);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<FeedbackSource> as ConstructWithOpcode<FeedbackSource>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FeedbackSource) = <Operator1<FeedbackSource>>::construct_feedback_source);
+rt::forward!(Operator1<FeedbackSource> as ConstructWithOpcode<FeedbackSource>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FeedbackSource) = Self::construct_feedback_source);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<FieldAccess> as ConstructWithOpcode<FieldAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FieldAccess) = <Operator1<FieldAccess>>::construct_field_access);
+rt::forward!(Operator1<FieldAccess> as ConstructWithOpcode<FieldAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FieldAccess) = Self::construct_field_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ForInParameters> as ConstructWithOpcode<ForInParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ForInParameters) = <Operator1<ForInParameters>>::construct_for_in_parameters);
+rt::forward!(Operator1<ForInParameters> as ConstructWithOpcode<ForInParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ForInParameters) = Self::construct_for_in_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ForOfNextParameters> as ConstructWithOpcode<ForOfNextParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ForOfNextParameters) = <Operator1<ForOfNextParameters>>::construct_for_of_next_parameters);
+rt::forward!(Operator1<ForOfNextParameters> as ConstructWithOpcode<ForOfNextParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ForOfNextParameters) = Self::construct_for_of_next_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<FrameStateInfo> as ConstructWithOpcode<FrameStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FrameStateInfo) = <Operator1<FrameStateInfo>>::construct_frame_state_info);
+rt::forward!(Operator1<FrameStateInfo> as ConstructWithOpcode<FrameStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: FrameStateInfo) = Self::construct_frame_state_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<GetIteratorParameters> as ConstructWithOpcode<GetIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GetIteratorParameters) = <Operator1<GetIteratorParameters>>::construct_get_iterator_parameters);
+rt::forward!(Operator1<GetIteratorParameters> as ConstructWithOpcode<GetIteratorParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GetIteratorParameters) = Self::construct_get_iterator_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<GetTemplateObjectParameters> as ConstructWithOpcode<GetTemplateObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GetTemplateObjectParameters) = <Operator1<GetTemplateObjectParameters>>::construct_get_template_object_parameters);
+rt::forward!(Operator1<GetTemplateObjectParameters> as ConstructWithOpcode<GetTemplateObjectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GetTemplateObjectParameters) = Self::construct_get_template_object_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<GrowFastElementsParameters> as ConstructWithOpcode<GrowFastElementsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GrowFastElementsParameters) = <Operator1<GrowFastElementsParameters>>::construct_grow_fast_elements_parameters);
+rt::forward!(Operator1<GrowFastElementsParameters> as ConstructWithOpcode<GrowFastElementsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: GrowFastElementsParameters) = Self::construct_grow_fast_elements_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<IfValueParameters> as ConstructWithOpcode<IfValueParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: IfValueParameters) = <Operator1<IfValueParameters>>::construct_if_value_parameters);
+rt::forward!(Operator1<IfValueParameters> as ConstructWithOpcode<IfValueParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: IfValueParameters) = Self::construct_if_value_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<JSWasmCallParameters> as ConstructWithOpcode<JSWasmCallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: JSWasmCallParameters) = <Operator1<JSWasmCallParameters>>::construct_js_wasm_call_parameters);
+rt::forward!(Operator1<JSWasmCallParameters> as ConstructWithOpcode<JSWasmCallParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: JSWasmCallParameters) = Self::construct_js_wasm_call_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<LoadDictionaryFieldParameters> as ConstructWithOpcode<LoadDictionaryFieldParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadDictionaryFieldParameters) = <Operator1<LoadDictionaryFieldParameters>>::construct_load_dictionary_field_parameters);
+rt::forward!(Operator1<LoadDictionaryFieldParameters> as ConstructWithOpcode<LoadDictionaryFieldParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadDictionaryFieldParameters) = Self::construct_load_dictionary_field_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<LoadGlobalParameters> as ConstructWithOpcode<LoadGlobalParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadGlobalParameters) = <Operator1<LoadGlobalParameters>>::construct_load_global_parameters);
+rt::forward!(Operator1<LoadGlobalParameters> as ConstructWithOpcode<LoadGlobalParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadGlobalParameters) = Self::construct_load_global_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<LoadLaneParameters> as ConstructWithOpcode<LoadLaneParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadLaneParameters) = <Operator1<LoadLaneParameters>>::construct_load_lane_parameters);
+rt::forward!(Operator1<LoadLaneParameters> as ConstructWithOpcode<LoadLaneParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: LoadLaneParameters) = Self::construct_load_lane_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<NamedAccess> as ConstructWithOpcode<NamedAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NamedAccess) = <Operator1<NamedAccess>>::construct_named_access);
+rt::forward!(Operator1<NamedAccess> as ConstructWithOpcode<NamedAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NamedAccess) = Self::construct_named_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<NewArgumentsElementsParameters> as ConstructWithOpcode<NewArgumentsElementsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NewArgumentsElementsParameters) = <Operator1<NewArgumentsElementsParameters>>::construct_new_arguments_elements_parameters);
+rt::forward!(Operator1<NewArgumentsElementsParameters> as ConstructWithOpcode<NewArgumentsElementsParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NewArgumentsElementsParameters) = Self::construct_new_arguments_elements_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<NumberOperationParameters> as ConstructWithOpcode<NumberOperationParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NumberOperationParameters) = <Operator1<NumberOperationParameters>>::construct_number_operation_parameters);
+rt::forward!(Operator1<NumberOperationParameters> as ConstructWithOpcode<NumberOperationParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: NumberOperationParameters) = Self::construct_number_operation_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ObjectAccess> as ConstructWithOpcode<ObjectAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ObjectAccess) = <Operator1<ObjectAccess>>::construct_object_access);
+rt::forward!(Operator1<ObjectAccess> as ConstructWithOpcode<ObjectAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ObjectAccess) = Self::construct_object_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ObjectStateInfo> as ConstructWithOpcode<ObjectStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ObjectStateInfo) = <Operator1<ObjectStateInfo>>::construct_object_state_info);
+rt::forward!(Operator1<ObjectStateInfo> as ConstructWithOpcode<ObjectStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ObjectStateInfo) = Self::construct_object_state_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ParameterInfo> as ConstructWithOpcode<ParameterInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ParameterInfo) = <Operator1<ParameterInfo>>::construct_parameter_info);
+rt::forward!(Operator1<ParameterInfo> as ConstructWithOpcode<ParameterInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ParameterInfo) = Self::construct_parameter_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<PropertyAccess> as ConstructWithOpcode<PropertyAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: PropertyAccess) = <Operator1<PropertyAccess>>::construct_property_access);
+rt::forward!(Operator1<PropertyAccess> as ConstructWithOpcode<PropertyAccess>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: PropertyAccess) = Self::construct_property_access);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<RelocatablePtrConstantInfo> as ConstructWithOpcode<RelocatablePtrConstantInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: RelocatablePtrConstantInfo) = <Operator1<RelocatablePtrConstantInfo>>::construct_relocatable_ptr_constant_info);
+rt::forward!(Operator1<RelocatablePtrConstantInfo> as ConstructWithOpcode<RelocatablePtrConstantInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: RelocatablePtrConstantInfo) = Self::construct_relocatable_ptr_constant_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SLVerifierHintParameters> as ConstructWithOpcode<SLVerifierHintParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SLVerifierHintParameters) = <Operator1<SLVerifierHintParameters>>::construct_sl_verifier_hint_parameters);
+rt::forward!(Operator1<SLVerifierHintParameters> as ConstructWithOpcode<SLVerifierHintParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SLVerifierHintParameters) = Self::construct_sl_verifier_hint_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<ScopeInfoRef> as ConstructWithOpcode<ScopeInfoRef>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ScopeInfoRef) = <Operator1<ScopeInfoRef>>::construct_scope_info_ref);
+rt::forward!(Operator1<ScopeInfoRef> as ConstructWithOpcode<ScopeInfoRef>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: ScopeInfoRef) = Self::construct_scope_info_ref);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SelectParameters> as ConstructWithOpcode<SelectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SelectParameters) = <Operator1<SelectParameters>>::construct_select_parameters);
+rt::forward!(Operator1<SelectParameters> as ConstructWithOpcode<SelectParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SelectParameters) = Self::construct_select_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SetPrototypePropertiesParameters> as ConstructWithOpcode<SetPrototypePropertiesParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SetPrototypePropertiesParameters) = <Operator1<SetPrototypePropertiesParameters>>::construct_set_prototype_properties_parameters);
+rt::forward!(Operator1<SetPrototypePropertiesParameters> as ConstructWithOpcode<SetPrototypePropertiesParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SetPrototypePropertiesParameters) = Self::construct_set_prototype_properties_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SharedFunctionInfoRef> as ConstructWithOpcode<SharedFunctionInfoRef>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SharedFunctionInfoRef) = <Operator1<SharedFunctionInfoRef>>::construct_shared_function_info_ref);
+rt::forward!(Operator1<SharedFunctionInfoRef> as ConstructWithOpcode<SharedFunctionInfoRef>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SharedFunctionInfoRef) = Self::construct_shared_function_info_ref);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<S128ImmediateParameter> as ConstructWithOpcode<S128ImmediateParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: S128ImmediateParameter) = <Operator1<S128ImmediateParameter>>::construct_s128_immediate_parameter);
+rt::forward!(Operator1<S128ImmediateParameter> as ConstructWithOpcode<S128ImmediateParameter>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: S128ImmediateParameter) = Self::construct_s128_immediate_parameter);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SparseInputMask> as ConstructWithOpcode<SparseInputMask>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SparseInputMask) = <Operator1<SparseInputMask>>::construct_sparse_input_mask);
+rt::forward!(Operator1<SparseInputMask> as ConstructWithOpcode<SparseInputMask>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SparseInputMask) = Self::construct_sparse_input_mask);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<SpeculativeBigIntAsNParameters> as ConstructWithOpcode<SpeculativeBigIntAsNParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SpeculativeBigIntAsNParameters) = <Operator1<SpeculativeBigIntAsNParameters>>::construct_speculative_bigint_as_n_parameters);
+rt::forward!(Operator1<SpeculativeBigIntAsNParameters> as ConstructWithOpcode<SpeculativeBigIntAsNParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: SpeculativeBigIntAsNParameters) = Self::construct_speculative_bigint_as_n_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<StackCheckKind> as ConstructWithOpcode<StackCheckKind>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StackCheckKind) = <Operator1<StackCheckKind>>::construct_stack_check_kind);
+rt::forward!(Operator1<StackCheckKind> as ConstructWithOpcode<StackCheckKind>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StackCheckKind) = Self::construct_stack_check_kind);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<StoreGlobalParameters> as ConstructWithOpcode<StoreGlobalParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StoreGlobalParameters) = <Operator1<StoreGlobalParameters>>::construct_store_global_parameters);
+rt::forward!(Operator1<StoreGlobalParameters> as ConstructWithOpcode<StoreGlobalParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StoreGlobalParameters) = Self::construct_store_global_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<StoreLaneParameters> as ConstructWithOpcode<StoreLaneParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StoreLaneParameters) = <Operator1<StoreLaneParameters>>::construct_store_lane_parameters);
+rt::forward!(Operator1<StoreLaneParameters> as ConstructWithOpcode<StoreLaneParameters>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: StoreLaneParameters) = Self::construct_store_lane_parameters);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<Type> as ConstructWithOpcode<Type>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Type) = <Operator1<Type>>::construct_type);
+rt::forward!(Operator1<Type> as ConstructWithOpcode<Type>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: Type) = Self::construct_type);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<TypedObjectStateInfo> as ConstructWithOpcode<TypedObjectStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TypedObjectStateInfo) = <Operator1<TypedObjectStateInfo>>::construct_typed_object_state_info);
+rt::forward!(Operator1<TypedObjectStateInfo> as ConstructWithOpcode<TypedObjectStateInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TypedObjectStateInfo) = Self::construct_typed_object_state_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<TypedStateValueInfo> as ConstructWithOpcode<TypedStateValueInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TypedStateValueInfo) = <Operator1<TypedStateValueInfo>>::construct_typed_state_value_info);
+rt::forward!(Operator1<TypedStateValueInfo> as ConstructWithOpcode<TypedStateValueInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: TypedStateValueInfo) = Self::construct_typed_state_value_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<UseInfo> as ConstructWithOpcode<UseInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: UseInfo) = <Operator1<UseInfo>>::construct_use_info);
+rt::forward!(Operator1<UseInfo> as ConstructWithOpcode<UseInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: UseInfo) = Self::construct_use_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<WasmElementInfo> as ConstructWithOpcode<WasmElementInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmElementInfo) = <Operator1<WasmElementInfo>>::construct_wasm_element_info);
+rt::forward!(Operator1<WasmElementInfo> as ConstructWithOpcode<WasmElementInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmElementInfo) = Self::construct_wasm_element_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<WasmFieldInfo> as ConstructWithOpcode<WasmFieldInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmFieldInfo) = <Operator1<WasmFieldInfo>>::construct_wasm_field_info);
+rt::forward!(Operator1<WasmFieldInfo> as ConstructWithOpcode<WasmFieldInfo>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmFieldInfo) = Self::construct_wasm_field_info);
 #[cfg(feature = "v8")]
-rt::forward!(Operator1<WasmTypeCheckConfig> as ConstructWithOpcode<WasmTypeCheckConfig>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmTypeCheckConfig) = <Operator1<WasmTypeCheckConfig>>::construct_wasm_type_check_config);
+rt::forward!(Operator1<WasmTypeCheckConfig> as ConstructWithOpcode<WasmTypeCheckConfig>: construct(this: *mut Self, opcode: u16, properties: Flags<OperatorProperty, u8>, mnemonic: *const i8, value_in: usize, effect_in: usize, control_in: usize, value_out: usize, effect_out: usize, control_out: usize, parameter: WasmTypeCheckConfig) = Self::construct_wasm_type_check_config);
 
-pub trait PrintOpcode<T>: Sized {
-    unsafe fn print_opcode(os: *mut ostream, opcode: T) -> *mut ostream;
+pub trait OpShl<T>: Sized {
+    unsafe fn op_shl(os: *mut ostream, opcode: T) -> *mut ostream;
 }
 
 /// Helper to extract parameters from Operator1<*> operator.
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn op_parameter<T: Copy, U: Copy, V: Copy>(op: *const Operator) -> *const T {
-    Operator1::<T, U, V>::parameter(Operator1::<T, U, V>::cast(op))
+    Operator1::parameter(Operator1::<T, U, V>::cast(op))
 }
 
 /// NOTE: We have to be careful to use the right equal/hash functions below, for
@@ -702,14 +692,14 @@ pub struct OpHashF64 {
 #[derive(Clone, Copy)]
 pub struct OpEqualToHandle<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpHashHandle<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "v8")]
@@ -753,7 +743,7 @@ impl Operator {
     }
 
     pub unsafe fn print_props_to(this: *const Self, os: *mut ostream) {
-        rt::scoped!(string, separator = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, separator = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
         if Self::has_property(this, OperatorProperty::Commutative) {
             print_string(os, &raw const separator);
             print_str(os, c"Commutative".as_ptr());

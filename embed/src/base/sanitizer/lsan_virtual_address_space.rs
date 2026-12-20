@@ -10,14 +10,6 @@ use crate::include::v8_platform::VirtualAddressSpaceVtable;
 
 impl LsanVirtualAddressSpace {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<VirtualAddressSpace, default_delete<VirtualAddressSpace>>::destroy_virtual_address_space(
-            &raw mut (*this).vas,
-        );
-        VirtualAddressSpace::destroy(this as *mut VirtualAddressSpace);
-    }
-
-    #[inline]
     pub unsafe fn set_random_seed(this: *mut Self, seed: isize) {
         let object = (*this).vas.arrow();
         ((**(object as *const *const VirtualAddressSpaceVtable)).set_random_seed)(object, seed);
@@ -258,7 +250,7 @@ unsafe extern "C" fn lsan_virtual_address_space_vtable_set_name(
 pub static LSAN_VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<LsanVirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LsanVirtualAddressSpaceVtable {
             destroy: lsan_virtual_address_space_vtable_destroy,
             delete: lsan_virtual_address_space_vtable_delete,

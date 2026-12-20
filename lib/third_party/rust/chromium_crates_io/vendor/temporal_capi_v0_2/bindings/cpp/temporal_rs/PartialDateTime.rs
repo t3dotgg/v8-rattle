@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDateTime.hpp
 
-use crate::include::v8_maybe::{AssignMove, New};
+use crate::include::v8_maybe::{New, OpAssign};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{CapiPartialDate,
 PartialDate};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialTime::{CapiPartialTime,
@@ -33,7 +33,7 @@ impl PartialDateTime {
 }
 
 rt::forward!(PartialDateTime as New: new() -> Self = Self::new);
-rt::forward!(PartialDateTime as AssignMove<*const PartialDateTime, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(PartialDateTime as OpAssign<*const PartialDateTime, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
 
 impl PartialDateTime {
     #[inline]

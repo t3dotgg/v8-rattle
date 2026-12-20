@@ -17,7 +17,7 @@ impl InstructionScheduler {
     pub unsafe fn scheduler_supported() -> bool { true }
 
     pub unsafe fn get_resource_table() -> ResourceAllocation {
-        let units = to_array_6::<*mut [pair<ArchInstResource, i8>; 6], pair<ArchInstResource, i8>>(&mut [
+        let units = to_array_6::<_, *mut [pair<ArchInstResource, i8>; 6]>(&mut [
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Fetch, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntSingle, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntMulti, 1),
@@ -398,6 +398,7 @@ impl InstructionScheduler {
             | ArchOpcode::X64S128Store64Lane => ArchOpcodeFlags::HasSideEffect as i32,
             ArchOpcode::X64Pextrb | ArchOpcode::X64Pextrw | ArchOpcode::X64Movl => {
                 if Instruction::has_output(instr) {
+                    rt::dcheck!(1 <= Instruction::input_count(instr));
                     (if InstructionOperand::is_register(Instruction::input_at(instr, 0)) {
                         ArchOpcodeFlags::NoOpcodeFlags
                     } else {

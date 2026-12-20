@@ -51,7 +51,7 @@ impl value_bits {
 }
 
 #[inline]
-pub unsafe fn bit_cast(from: *const f64) -> usize { bit::bit_cast::<f64, usize>(from) }
+pub unsafe fn bit_cast(from: *const f64) -> usize { bit::bit_cast(from) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -88,7 +88,7 @@ impl ieee754_binary_traits {
     /// on the right. This function does not do bias adjustment.
     #[inline]
     pub unsafe fn extract_exponent_bits(u: usize) -> i32 {
-        (u >> Ieee754Binary64::SIGNIFICAND_BITS) as i32 & ((1 << Ieee754Binary64::EXPONENT_BITS) - 1)
+        u.wrapping_shr(Ieee754Binary64::SIGNIFICAND_BITS as u32) as i32 & ((1 << Ieee754Binary64::EXPONENT_BITS) - 1)
     }
 
     /// Remove the exponent bits and extract significand bits together with the sign bit.
@@ -306,7 +306,7 @@ impl compute_impl_2<{ -1074 }, 971> {
     pub unsafe fn compute<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
         // The sign is irrelevant for the mathematical validity of the formula, but
         // assuming positivity makes the overflow analysis simpler.
-        ((e as isize * N - M) >> K) as i32
+        (e as isize).wrapping_mul(N).wrapping_sub(M).wrapping_shr(K as u32) as i32
     }
 }
 
@@ -315,7 +315,10 @@ impl compute_impl_2<{ -292 }, 326> {
     pub unsafe fn compute(e: i32) -> isize {
         // The sign is irrelevant for the mathematical validity of the formula, but
         // assuming positivity makes the overflow analysis simpler.
-        (e as isize * floor_log2_pow10_info::MULTIPLY - floor_log2_pow10_info::SUBTRACT) >> floor_log2_pow10_info::SHIFT
+        (e as isize)
+            .wrapping_mul(floor_log2_pow10_info::MULTIPLY)
+            .wrapping_sub(floor_log2_pow10_info::SUBTRACT)
+            .wrapping_shr(floor_log2_pow10_info::SHIFT as u32)
     }
 }
 
@@ -326,7 +329,7 @@ impl<const N: isize, const M: isize, const K: usize> Compute<i32, N, M, K, (), 0
     unsafe fn compute(e: i32) -> i32 { compute_impl_2::<{ -1074 }, 971>::compute::<N, M, K>(e) }
 }
 
-rt::forward!(compute_impl_2<{ -292 }, 326> as Compute<isize, 0, 0, 0, (), 0, 0, 0, (), 0, 0, 0>: compute(e: i32) -> isize = compute_impl_2::<{ -292 }, 326>::compute);
+rt::forward!(compute_impl_2<{ -292 }, 326> as Compute<isize, 0, 0, 0, (), 0, 0, 0, (), 0, 0, 0>: compute(e: i32) -> isize = Self::compute);
 
 /// Specialization for the case when the given tier does not cover the requested range of
 /// input. In this case, delegate the computation to the next tier. If the next tier does
@@ -439,7 +442,7 @@ impl floor_log10_pow2_info {
 #[inline]
 pub unsafe fn floor_log10_pow2(e: i32) -> i32 {
     <compute_impl<{ -1074 }, 971>>::compute::<
-        i32,
+        _,
         compute_impl<{ -1074 }, 971, 1>,
         0,
         0,
@@ -471,7 +474,7 @@ impl floor_log2_pow10_info {
 #[inline]
 pub unsafe fn floor_log2_pow10(e: i32) -> isize {
     <compute_impl<{ -292 }, 326>>::compute::<
-        isize,
+        _,
         compute_impl<{ -292 }, 326, 1>,
         0,
         0,
@@ -503,7 +506,7 @@ impl floor_log10_pow2_minus_log10_4_over_3_info {
 #[inline]
 pub unsafe fn floor_log10_pow2_minus_log10_4_over_3(e: i32) -> i32 {
     <compute_impl<{ -1074 }, 971>>::compute::<
-        i32,
+        _,
         compute_impl<{ -1074 }, 971, 1>,
         0,
         0,
@@ -564,7 +567,7 @@ pub unsafe fn check_divisibility_and_divide_by_pow10(n: *mut usize) -> bool {
     let prod = (*n).wrapping_mul(divide_by_pow10_info::MAGIC_NUMBER);
     let mask: usize = (1 << divide_by_pow10_info::SHIFT_AMOUNT) - 1;
     let result = (prod & mask) < divide_by_pow10_info::MAGIC_NUMBER;
-    *n = prod >> divide_by_pow10_info::SHIFT_AMOUNT;
+    *n = prod.wrapping_shr(divide_by_pow10_info::SHIFT_AMOUNT as u32);
     result
 }
 
@@ -1459,18 +1462,24 @@ impl multiplication_traits {
 
     #[inline]
     pub unsafe fn compute_left_endpoint_for_shorter_interval_case(cache: Uint128, beta: i32) -> usize {
-        cache.high().wrapping_sub(cache.high() >> (multiplication_traits_base::SIGNIFICAND_BITS + 2)).wrapping_shr(
-            (multiplication_traits_base::TOTAL_BITS - multiplication_traits_base::SIGNIFICAND_BITS - 1)
-                .wrapping_sub(beta) as u32,
-        )
+        cache
+            .high()
+            .wrapping_sub(cache.high().wrapping_shr((multiplication_traits_base::SIGNIFICAND_BITS + 2) as u32))
+            .wrapping_shr(
+                (multiplication_traits_base::TOTAL_BITS - multiplication_traits_base::SIGNIFICAND_BITS - 1)
+                    .wrapping_sub(beta) as u32,
+            )
     }
 
     #[inline]
     pub unsafe fn compute_right_endpoint_for_shorter_interval_case(cache: Uint128, beta: i32) -> usize {
-        cache.high().wrapping_add(cache.high() >> (multiplication_traits_base::SIGNIFICAND_BITS + 1)).wrapping_shr(
-            (multiplication_traits_base::TOTAL_BITS - multiplication_traits_base::SIGNIFICAND_BITS - 1)
-                .wrapping_sub(beta) as u32,
-        )
+        cache
+            .high()
+            .wrapping_add(cache.high().wrapping_shr((multiplication_traits_base::SIGNIFICAND_BITS + 1) as u32))
+            .wrapping_shr(
+                (multiplication_traits_base::TOTAL_BITS - multiplication_traits_base::SIGNIFICAND_BITS - 1)
+                    .wrapping_sub(beta) as u32,
+            )
     }
 
     #[inline]

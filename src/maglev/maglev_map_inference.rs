@@ -7,10 +7,10 @@
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::base::small_vector::SmallVectorZoneAllocator;
 use crate::src::base::vector::{ConstVector, vector_of_small_zone_vector};
+use crate::src::codegen::compiler::New;
 use crate::src::compiler::heap_refs::MapRef;
 use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::New;
 use crate::src::maglev::maglev_known_node_aspects;
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::PrintNodeLabel;
@@ -57,7 +57,7 @@ impl<ReducerT: Copy> MapInference<ReducerT> {
         Self::with_variant(
             reducer,
             object,
-            if V8_FLAGS.maglev_use_unreliable_maps.to_bool() {
+            if V8_FLAGS.maglev_use_unreliable_maps.to_value() {
                 MapInferenceVariant::All
             } else {
                 MapInferenceVariant::OnlyFresh
@@ -105,7 +105,7 @@ impl<ReducerT: Copy> MapInference<ReducerT> {
         if matches!((*this).variant, MapInferenceVariant::OnlyFresh) && NodeInfo::maps_are_stale((*this).node_info) {
             return optional::new();
         }
-        optional::from_v_2(*NodeInfo::possible_maps((*this).node_info))
+        optional::from_value_2(*NodeInfo::possible_maps((*this).node_info))
     }
 }
 
@@ -113,6 +113,7 @@ impl MapInference<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn insert_map_checks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
         if matches!((*this).variant, MapInferenceVariant::OnlyFresh) {
+            // DCHECK(all_maps_are_fresh());
             return ReduceResult::done();
         }
         if (*this).node_info.is_null() {
@@ -122,6 +123,7 @@ impl MapInference<MaglevGraphBuilder> {
             return ReduceResult::done();
         }
         // maps_are_stale implies the presence of unstable maps.
+        // DCHECK(node_info->any_map_is_unstable());
         // We've recorded stale unstable maps. Insert map checks.
         let maps = NodeInfo::possible_maps((*this).node_info);
         if !(*maps).is_empty() {
@@ -134,8 +136,8 @@ impl MapInference<MaglevGraphBuilder> {
                         t.live()
                     });
                     TraceLogger::shl_2::<*const PrintNodeLabel>(
-                        TraceLogger::shl_i8::<42>(
-                            TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
+                        TraceLogger::shl_i8(
+                            TraceLogger::shl_2(t_2.live(), TraceColor::INFO),
                             rt::literal(b"  * MapInference emitting map checks for \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object).base.base),
@@ -154,16 +156,13 @@ impl MapInference<MaglevGraphBuilder> {
             let end = ZoneCompactSet::<MapRef>::end(maps);
             while begin.ne(end) {
                 let m = begin.deref();
-                SmallVectorZoneAllocator::<MapRef, 8>::push_back(
-                    maps_vector as *mut SmallVectorZoneAllocator<MapRef, 8>,
-                    m,
-                );
+                SmallVectorZoneAllocator::push_back(maps_vector as *mut SmallVectorZoneAllocator<MapRef, 8>, m);
                 ZoneCompactSetConstIterator::inc(&raw mut begin);
             }
             return_if_abort!(MaglevGraphBuilder::build_check_maps(
                 (*this).reducer,
                 (*this).object,
-                vector_of_small_zone_vector::<MapRef, 8>(maps_vector).to_map_ref_vector(),
+                vector_of_small_zone_vector(maps_vector).to_vector(),
                 optional::<*mut ValueNode>::new_2(),
                 false,
                 false
@@ -176,6 +175,7 @@ impl MapInference<MaglevGraphBuilder> {
             MaglevGraphBuilder::known_node_aspects((*this).reducer),
             (*this).object,
         );
+        // DCHECK_NOT_NULL(mutable_info);
         NodeInfo::mark_fresh(mutable_info);
         (*this).node_info = mutable_info;
         // We have unstable maps and must re-enable invalidation tracking.
@@ -197,6 +197,7 @@ impl<T: Copy, U: Copy>
             BuildCheckMaps,
     {
         if matches!((*this).variant, MapInferenceVariant::OnlyFresh) {
+            // DCHECK(all_maps_are_fresh());
             return ReduceResult::done();
         }
         if (*this).node_info.is_null() {
@@ -206,6 +207,7 @@ impl<T: Copy, U: Copy>
             return ReduceResult::done();
         }
         // maps_are_stale implies the presence of unstable maps.
+        // DCHECK(node_info->any_map_is_unstable());
         // We've recorded stale unstable maps. Insert map checks.
         let maps = NodeInfo::possible_maps((*this).node_info);
         if !(*maps).is_empty() {
@@ -214,10 +216,10 @@ impl<T: Copy, U: Copy>
                     rt::temp!(t, Tracer);
                     rt::temp!(t_2, TraceLogger);
                     TraceLogger::construct(t_2.p(), {
-                        MaglevReducer::<T, MaglevReducerLazyDeoptFrameScope<T, U>, MaglevReducerEagerDeoptFrameScope<T, U>, U>::tracer(t.p(), (*this).reducer);
+                        MaglevReducer::tracer(t.p(), (*this).reducer);
                         t.live()
                     });
-                    TraceLogger::shl_2::<*const PrintNodeLabel>(TraceLogger::shl_i8::<42>(TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO), rt::literal(b"  * MapInference emitting map checks for \0")), &PrintNodeLabel::new(&raw const (*(*this).object).base.base));
+                    TraceLogger::shl_2::<*const PrintNodeLabel>(TraceLogger::shl_i8(TraceLogger::shl_2(t_2.live(), TraceColor::INFO), rt::literal(b"  * MapInference emitting map checks for \0")), &PrintNodeLabel::new(&raw const (*(*this).object).base.base));
                 }
             }
             // `maps` uses linear storage, but unfortunately we cannot exploit that
@@ -232,10 +234,7 @@ impl<T: Copy, U: Copy>
             let end = ZoneCompactSet::<MapRef>::end(maps);
             while begin.ne(end) {
                 let m = begin.deref();
-                SmallVectorZoneAllocator::<MapRef, 8>::push_back(
-                    maps_vector as *mut SmallVectorZoneAllocator<MapRef, 8>,
-                    m,
-                );
+                SmallVectorZoneAllocator::push_back(maps_vector as *mut SmallVectorZoneAllocator<MapRef, 8>, m);
                 ZoneCompactSetConstIterator::inc(&raw mut begin);
             }
             return_if_abort!(<MaglevReducer<
@@ -246,7 +245,7 @@ impl<T: Copy, U: Copy>
             > as BuildCheckMaps>::build_check_maps(
                 (*this).reducer,
                 (*this).object,
-                vector_of_small_zone_vector::<MapRef, 8>(maps_vector).to_map_ref_vector(),
+                vector_of_small_zone_vector(maps_vector).to_vector(),
                 optional::<*mut ValueNode>::from_nullopt_t_nullopt_t(NULLOPT),
                 false,
                 false
@@ -256,6 +255,7 @@ impl<T: Copy, U: Copy>
         // the leaf on write and because `BuildCheckMaps` may have cloned or mutated
         // `known_node_aspects()`.
         let mutable_info = maglev_known_node_aspects::KnownNodeAspects::try_get_mutable_info_for(MaglevReducer::<T, MaglevReducerLazyDeoptFrameScope<T, U>, MaglevReducerEagerDeoptFrameScope<T, U>, U>::known_node_aspects((*this).reducer), (*this).object);
+        // DCHECK_NOT_NULL(mutable_info);
         NodeInfo::mark_fresh(mutable_info);
         (*this).node_info = mutable_info;
         // We have unstable maps and must re-enable invalidation tracking.

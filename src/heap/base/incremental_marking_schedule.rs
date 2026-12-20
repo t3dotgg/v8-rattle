@@ -97,7 +97,7 @@ impl IncrementalMarkingSchedule {
     pub unsafe fn create(predictable_schedule: bool) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, 0, predictable_schedule);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     pub unsafe fn create_with_marked_bytes_per_step_for_testing(
@@ -106,23 +106,23 @@ impl IncrementalMarkingSchedule {
     ) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, min_marked_bytes_per_step, predictable_schedule);
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     pub unsafe fn construct(this: *mut Self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
         (*this).incremental_marking_start_time = TimeTicks::new();
         (*this).mutator_thread_marked_bytes = 0;
-        (*this).concurrently_marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).concurrently_marked_bytes = atomic::from_value(0);
         (*this).last_estimated_live_bytes = 0;
         (*this).ephemeron_pairs_flushing_ratio_target = 0.25;
         (*this).current_step = StepInfo::new();
         (*this).min_marked_bytes_per_step = min_marked_bytes_per_step;
         (*this).predictable_schedule = predictable_schedule;
-        (*this).elapsed_time_override = optional::<TimeDelta>::new();
+        (*this).elapsed_time_override = optional::new();
         (*this).last_concurrently_marked_bytes = 0;
         (*this).last_concurrently_marked_bytes_update = TimeTicks::new();
         if (*this).predictable_schedule {
-            optional::<TimeDelta>::emplace_0_2(
+            optional::emplace_0_2(
                 &raw mut (*this).elapsed_time_override,
                 TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC.p(),
             );
@@ -158,11 +158,7 @@ impl IncrementalMarkingSchedule {
     /// to be complete, i.e., it is okay to not report bytes already marked for the
     /// schedule.
     pub unsafe fn add_concurrently_marked_bytes(this: *mut Self, marked_bytes: usize) {
-        AtomicBaseTrue::<usize>::fetch_add(
-            &raw mut (*this).concurrently_marked_bytes.base,
-            marked_bytes,
-            MEMORY_ORDER_RELAXED,
-        );
+        AtomicBaseTrue::fetch_add(&raw mut (*this).concurrently_marked_bytes.base, marked_bytes, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns the reported overall marked bytes including those marked by the
@@ -174,7 +170,7 @@ impl IncrementalMarkingSchedule {
     /// Returns the reported concurrently marked bytes. Only as accurate as
     /// `add_concurrently_marked_bytes()` is.
     pub unsafe fn get_concurrently_marked_bytes(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
             &raw const (*this).concurrently_marked_bytes.base.base,
             MEMORY_ORDER_RELAXED,
         )
@@ -182,16 +178,11 @@ impl IncrementalMarkingSchedule {
 
     pub unsafe fn get_elapsed_time_since_marking_start(this: *mut Self) -> TimeDelta {
         if (*this).elapsed_time_override.base.base.base.base.base.has_value() {
-            let elapsed_time = *optional::<TimeDelta>::deref_mut(&raw mut (*this).elapsed_time_override);
+            let elapsed_time = *optional::deref_mut(&raw mut (*this).elapsed_time_override);
             if (*this).predictable_schedule {
-                optional::<TimeDelta>::assign_v(
-                    &raw mut (*this).elapsed_time_override,
-                    TIME_DELTA_FOR_PREDICTABLE_SCHEDULE,
-                );
+                optional::assign_value(&raw mut (*this).elapsed_time_override, TIME_DELTA_FOR_PREDICTABLE_SCHEDULE);
             } else {
-                OptionalDestructBaseTrue::<TimeDelta>::reset(
-                    &raw mut (*this).elapsed_time_override.base.base.base.base.base.base,
-                );
+                OptionalDestructBaseTrue::reset(&raw mut (*this).elapsed_time_override.base.base.base.base.base.base);
             }
             return elapsed_time;
         }
@@ -207,6 +198,7 @@ impl IncrementalMarkingSchedule {
     /// current `estimated_live_bytes`.
     pub unsafe fn get_next_incremental_step_duration(this: *mut Self, estimated_live_bytes: usize) -> usize {
         (*this).last_estimated_live_bytes = estimated_live_bytes;
+        // DCHECK(!incremental_marking_start_time.IsNull());
         let elapsed_time = Self::get_elapsed_time_since_marking_start(this);
         let last_marked_bytes = StepInfo::marked_bytes(&raw const (*this).current_step);
         let actual_marked_bytes = Self::get_overall_marked_bytes(this);
@@ -276,6 +268,6 @@ impl IncrementalMarkingSchedule {
     /// Sets the elapsed time for testing purposes. Is reset after calling
     /// `get_next_incremental_step_duration()`.
     pub unsafe fn set_elapsed_time_for_testing(this: *mut Self, mut elapsed_time: TimeDelta) {
-        optional::<TimeDelta>::emplace(&raw mut (*this).elapsed_time_override, &raw mut elapsed_time);
+        optional::emplace(&raw mut (*this).elapsed_time_override, &raw mut elapsed_time);
     }
 }

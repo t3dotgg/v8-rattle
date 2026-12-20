@@ -13,6 +13,7 @@ use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle};
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, check_not_null};
 use crate::src::base::platform::platform::{MemoryPermission, OS};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -75,7 +76,7 @@ pub struct PageAllocatorVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorVtable {
         destroy: PageAllocator::destroy,
         delete: |p0| unsafe {
@@ -239,7 +240,7 @@ pub struct SharedMemoryMappingVtable {
 pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappingVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedMemoryMappingVtable {
             destroy: SharedMemoryMapping::destroy,
             delete: |p0| unsafe {
@@ -282,7 +283,7 @@ impl SharedMemory {
         new_address: *mut rt::c_void,
     ) -> unique_ptr<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>> {
         if !PageAllocator::remap_shared((*this).allocator, (*this).ptr, new_address, (*this).size).is_null() {
-            unique_ptr::<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>::from_unique_ptr::<unique_ptr<SharedMemoryMapping, default_delete<SharedMemoryMapping>>, SharedMemoryMapping>(&mut rt::scoped(make_unique::<SharedMemoryMapping, unique_ptr<SharedMemoryMapping, default_delete<SharedMemoryMapping>>>(SharedMemoryMapping::new((*this).allocator, new_address, (*this).size))).0)
+            unique_ptr::<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>::from_unique_ptr(&mut rt::scoped(make_unique::<_, unique_ptr<SharedMemoryMapping, default_delete<SharedMemoryMapping>>>(SharedMemoryMapping::new((*this).allocator, new_address, (*this).size))).0)
         } else {
             unique_ptr::<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>::new()
         }
@@ -320,7 +321,7 @@ pub struct SharedMemoryVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<SharedMemoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedMemoryVtable {
         destroy: SharedMemory::destroy,
         delete: |p0| unsafe {
@@ -349,11 +350,10 @@ impl PageAllocator {
         rt::memcpy(ptr, original_address, size);
         let success = OS::set_permissions(ptr, size, MemoryPermission::ReadWrite);
         check!(success, c"success");
-        rt::scoped!(unique_ptr<SharedMemory, default_delete<SharedMemory>>, shared_memory = make_unique::<SharedMemory, unique_ptr<SharedMemory, default_delete<SharedMemory>>>(SharedMemory::new(this, ptr, size)));
-        unique_ptr::<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>::from_unique_ptr::<
-            unique_ptr<SharedMemory, default_delete<SharedMemory>>,
-            SharedMemory,
-        >(&raw mut shared_memory)
+        rt::scoped!(unique_ptr<SharedMemory, default_delete<SharedMemory>>, shared_memory = make_unique::<_, unique_ptr<SharedMemory, default_delete<SharedMemory>>>(SharedMemory::new(this, ptr, size)));
+        unique_ptr::<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>::from_unique_ptr(
+            &raw mut shared_memory,
+        )
     }
 
     pub unsafe fn remap_shared(
@@ -371,6 +371,7 @@ impl PageAllocator {
     }
 
     pub unsafe fn release_pages(this: *mut Self, address: *mut rt::c_void, size: usize, new_size: usize) -> bool {
+        rt::dcheck!(new_size < size);
         OS::release((address as *mut u8).add(new_size) as *mut rt::c_void, size.wrapping_sub(new_size));
         true
     }

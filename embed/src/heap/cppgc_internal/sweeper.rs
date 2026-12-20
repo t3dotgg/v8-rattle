@@ -51,7 +51,7 @@ impl SweepFinalizer {
             set_memory_inaccessible(header as *mut rt::c_void, size);
         };
         let cage_base = CageBaseGlobal::get();
-        let mut next_unfinalized: *mut HeapObjectHeader = std::ptr::null_mut::<HeapObjectHeader>();
+        let mut next_unfinalized: *mut HeapObjectHeader = ptr::null_mut();
         let mut unfinalized_header = (*page_state).unfinalized_objects_head;
         while !unfinalized_header.is_null() {
             next_unfinalized = (*unfinalized_header).get_next_unfinalized(cage_base);
@@ -89,7 +89,7 @@ impl SweepFinalizer {
                     size: NormalPage::payload_size(),
                 },
             );
-            vector::<FreeListBlock, allocator<FreeListBlock>>::clear(&raw mut (*page_state).unfinalized_free_list);
+            vector::clear(&raw mut (*page_state).unfinalized_free_list);
             (*page_state).largest_new_free_list_entry = NormalPage::payload_size();
         }
         // We either swept a non-empty page for which the space should already match
@@ -98,8 +98,8 @@ impl SweepFinalizer {
         let space_freelist = NormalPageSpace::free_list_mut(NormalPageSpace::from_mut(BasePage::space(page)));
         FreeList::append(space_freelist, &raw mut (*page_state).cached_free_list);
         // Merge freelist with finalizers.
-        if !vector::<FreeListBlock, allocator<FreeListBlock>>::empty(&raw const (*page_state).unfinalized_free_list) {
-            rt::scoped!(unique_ptr<FreeHandlerBase, default_delete<FreeHandlerBase>>, handler = if should_discard_memory((*this).free_memory_handling) { unique_ptr::<FreeHandlerBase, default_delete<FreeHandlerBase>>::with_p(rt::new_at(rt::operator_new(size_of::<DiscardingFreeHandler>()) as *mut DiscardingFreeHandler, DiscardingFreeHandler::new(((**((*this).platform as *const *const PlatformVtable)).get_page_allocator)((*this).platform), space_freelist, page)) as *mut FreeHandlerBase) } else { unique_ptr::<FreeHandlerBase, default_delete<FreeHandlerBase>>::with_p(rt::new_at(rt::operator_new(size_of::<RegularFreeHandler>()) as *mut RegularFreeHandler, RegularFreeHandler::new(((**((*this).platform as *const *const PlatformVtable)).get_page_allocator)((*this).platform), space_freelist, page)) as *mut FreeHandlerBase) });
+        if !vector::empty(&raw const (*page_state).unfinalized_free_list) {
+            rt::scoped!(unique_ptr<FreeHandlerBase, default_delete<FreeHandlerBase>>, handler = if should_discard_memory((*this).free_memory_handling) { unique_ptr::<FreeHandlerBase, default_delete<FreeHandlerBase>>::with_ptr(rt::new_at(rt::operator_new(size_of::<DiscardingFreeHandler>()) as *mut DiscardingFreeHandler, DiscardingFreeHandler::new(((**((*this).platform as *const *const PlatformVtable)).get_page_allocator)((*this).platform), space_freelist, page)) as *mut FreeHandlerBase) } else { unique_ptr::<FreeHandlerBase, default_delete<FreeHandlerBase>>::with_ptr(rt::new_at(rt::operator_new(size_of::<RegularFreeHandler>()) as *mut RegularFreeHandler, RegularFreeHandler::new(((**((*this).platform as *const *const PlatformVtable)).get_page_allocator)((*this).platform), space_freelist, page)) as *mut FreeHandlerBase) });
             FreeHandlerBase::free_free_list(handler.arrow(), &raw mut (*page_state).unfinalized_free_list);
         }
         (*this).largest_consecutive_block =
@@ -179,8 +179,8 @@ impl ConcurrentSweepTask {
             space_states,
             empty_normal_pages,
             empty_large_pages,
-            current_sweeping_state: std::ptr::null_mut::<SweepingState>(),
-            is_completed: AtomicBool::from_d(false),
+            current_sweeping_state: ptr::null_mut(),
+            is_completed: AtomicBool::from_value(false),
             free_memory_handling,
             sticky_bits: HeapBase::sticky_bits(heap),
         };
@@ -197,15 +197,12 @@ impl ConcurrentSweepTask {
             if !page.to_bool() {
                 break;
             }
-            HeapVisitor::<Self>::traverse_base_page(
-                this as *mut HeapVisitor<Self>,
-                *optional::<*mut BasePage>::deref_mut(&raw mut page),
-            );
+            HeapVisitor::traverse_base_page(this as *mut HeapVisitor<Self>, *optional::deref_mut(&raw mut page));
             if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
                 return false;
             }
         }
-        (*this).current_sweeping_state = std::ptr::null_mut::<SweepingState>();
+        (*this).current_sweeping_state = ptr::null_mut();
         true
     }
 }
@@ -242,7 +239,7 @@ unsafe extern "C" fn concurrent_sweep_task_vtable_get_max_concurrency(
 pub static CONCURRENT_SWEEP_TASK_VTABLE: rt::Const<(rt::VTable<ConcurrentSweepTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentSweepTaskVtable {
             destroy: concurrent_sweep_task_vtable_destroy,
             delete: concurrent_sweep_task_vtable_delete,
@@ -261,24 +258,6 @@ pub struct IncrementalSweepTaskVtable {
 
 impl SweeperImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::cancel_all_sweeping_tasks(this);
-        vector::<*mut SweepingOnMutatorThreadObserver, allocator<*mut SweepingOnMutatorThreadObserver>>::destroy(
-            &raw mut (*this).mutator_thread_sweeping_observers,
-        );
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy_job_handle(
-            &raw mut (*this).concurrent_sweeper_handle,
-        );
-        SingleThreadedHandle::destroy(&raw mut (*this).incremental_sweeper_low_priority_handle);
-        SingleThreadedHandle::destroy(&raw mut (*this).incremental_sweeper_handle);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).low_priority_foreground_task_runner);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).foreground_task_runner);
-        SweepingState::destroy(&raw mut (*this).empty_large_pages);
-        SweepingState::destroy(&raw mut (*this).empty_normal_pages);
-        SpaceStates::destroy_2(&raw mut (*this).space_states);
-    }
-
-    #[inline]
     pub unsafe fn start(this: *mut Self, config: SweepingConfig) {
         let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
@@ -290,7 +269,7 @@ impl SweeperImpl {
             // The sweeper is already initialized when the platform may not be able to
             // return a foreground task runner. Lazily initialize the runners on first
             // sweep.
-            <shared_ptr<TaskRunner>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut (*this).foreground_task_runner,
                 &mut rt::scoped(((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner_2)(
                     (*this).platform,
@@ -298,7 +277,7 @@ impl SweeperImpl {
                 ))
                 .0,
             );
-            <shared_ptr<TaskRunner>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut (*this).low_priority_foreground_task_runner,
                 &mut rt::scoped(((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner_2)(
                     (*this).platform,
@@ -327,8 +306,8 @@ impl SweeperImpl {
             if !supports_non_nestable_tasks(&raw const (*this).foreground_task_runner)
                 || !supports_non_nestable_tasks(&raw const (*this).low_priority_foreground_task_runner)
             {
-                <shared_ptr<TaskRunner>>::reset(&raw mut (*this).foreground_task_runner);
-                <shared_ptr<TaskRunner>>::reset(&raw mut (*this).low_priority_foreground_task_runner);
+                shared_ptr::reset(&raw mut (*this).foreground_task_runner);
+                shared_ptr::reset(&raw mut (*this).low_priority_foreground_task_runner);
             }
         }
         if should_discard_memory((*this).config.free_memory_handling) {
@@ -346,10 +325,10 @@ impl SweeperImpl {
             (*this).heap,
         );
         if config.sweeping_type as u8 >= HeapSweepingType::Incremental as u8 {
-            Self::schedule_low_priority_incremental_sweeping(this, optional::<TimeDelta>::new());
+            Self::schedule_low_priority_incremental_sweeping(this, optional::new());
             Self::schedule_incremental_sweeping(
                 this,
-                optional::<TimeDelta>::from_v_2(Self::DELAY_WHILE_LOW_PRIORITY_SWEEPING_MAKES_PROGRESS),
+                optional::from_value_2(Self::DELAY_WHILE_LOW_PRIORITY_SWEEPING_MAKES_PROGRESS),
             );
         }
         if config.sweeping_type as u8 >= HeapSweepingType::IncrementalAndConcurrent as u8 {
@@ -382,7 +361,7 @@ impl SweeperImpl {
                 optional_2::<
                     InternalScope<{ TraceCategory::Enabled as u32 }, { ScopeContext::MutatorThread as u32 }>,
                     OptionalMoveBaseInternalScope,
-                >::emplace_0_move::<*mut StatsCollector, StatsCollectorScopeId>(
+                >::emplace_2::<StatsCollectorScopeId, *mut StatsCollector>(
                     &raw mut stats_scope,
                     &raw const (*this).stats_collector,
                     &mut StatsCollectorScopeId::IncrementalSweep,
@@ -452,19 +431,15 @@ impl SweeperImpl {
         // At this point we know that the concurrent sweeping task has run
         // out-of-work: all pages are swept. The main thread still needs to finalize
         // swept pages.
-        if any_of_sweeping_state(
+        if any_of_4::<_, *const SweepingState>(
             SpaceStates::begin_mut(&raw mut (*this).space_states),
             SpaceStates::end_mut(&raw mut (*this).space_states),
-            |state: *const SweepingState| {
-                !ThreadSafeStack::<SweptPageState>::is_empty(&raw const (*state).swept_unfinalized_pages)
-            },
+            |state: *const SweepingState| !ThreadSafeStack::is_empty(&raw const (*state).swept_unfinalized_pages),
         ) {
             return;
         }
-        if !ThreadSafeStack::<SweptPageState>::is_empty(&raw const (*this).empty_normal_pages.swept_unfinalized_pages)
-            || !ThreadSafeStack::<SweptPageState>::is_empty(
-                &raw const (*this).empty_large_pages.swept_unfinalized_pages,
-            )
+        if !ThreadSafeStack::is_empty(&raw const (*this).empty_normal_pages.swept_unfinalized_pages)
+            || !ThreadSafeStack::is_empty(&raw const (*this).empty_large_pages.swept_unfinalized_pages)
         {
             return;
         }
@@ -506,7 +481,7 @@ unsafe extern "C" fn incremental_sweep_task_vtable_run(p0: *mut IncrementalSweep
 pub static INCREMENTAL_SWEEP_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalSweepTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalSweepTaskVtable {
             destroy: incremental_sweep_task_vtable_destroy,
             delete: incremental_sweep_task_vtable_delete,
@@ -517,18 +492,15 @@ pub static INCREMENTAL_SWEEP_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalSweep
 impl SweeperImpl {
     #[inline]
     pub unsafe fn schedule_concurrent_sweeping(this: *mut Self) {
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move_job_handle(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).concurrent_sweeper_handle,
             &mut rt::scoped(rt::same_bytes::<_, unique_ptr<JobHandle, default_delete<JobHandle>>>(
                 ((**((*this).platform as *const *const PlatformVtable)).post_job)(
                     (*this).platform,
                     BACKGROUND_REGULAR_PRIORITY as u8,
-                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
-                        unique_ptr<ConcurrentSweepTask, default_delete<ConcurrentSweepTask>>,
-                        ConcurrentSweepTask,
-                    >(
+                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
                         &mut rt::scoped(make_unique::<
-                            ConcurrentSweepTask,
+                            _,
                             unique_ptr<ConcurrentSweepTask, default_delete<ConcurrentSweepTask>>,
                         >(ConcurrentSweepTask::new(
                             (*this).platform,

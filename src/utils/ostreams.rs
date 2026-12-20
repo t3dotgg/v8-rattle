@@ -5,32 +5,34 @@
 // From src/utils/ostreams.cc, src/utils/ostreams.h
 
 use crate::imports::{fflush, fputc, fwrite, stderr, stdout};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::ios::{IosVtable, ios, ios_base_seekdir, streampos};
-use crate::lib::iterator::{__wrap_iter, begin_small_zone_vector, end_small_zone_vector};
+use crate::lib::iterator::{__wrap_iter, begin_2, begin_3, begin_small_zone_vector, end_2, end_3, end_small_zone_vector};
 use crate::lib::locale_dir::locale;
+use crate::lib::memory::allocator;
 use crate::lib::ostream::{OstreamVtable, ostream, print_str};
 use crate::lib::streambuf::streambuf;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
+use crate::src::base::hashing::{Begin, End};
 use crate::src::base::lazy_instance::{Construct, LeakyObject};
-use crate::src::base::logging::Shl;
 use crate::src::base::platform::mutex::{RecursiveMutex, RecursiveMutexGuard};
-use crate::src::base::small_vector::{Begin, End};
-use crate::src::base::string_format::PrintArrayType;
 use crate::src::common::globals::SYSTEM_POINTER_HEX_DIGITS;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, print_maybe_register_representation};
 use crate::src::objects::string::String;
-use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::baseline::liftoff_assembler;
 use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::zone::zone_containers::SmallZoneVector;
 use rt::offset_of;
+use std::ptr;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{Print, print_array_type};
+use crate::test_::unittests::copies::src::utils::ostreams::{print_float32, print_i32, print_simd128};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::eq_wrap_iter_wrap_iter;
+use crate::src::base::string_format::OpShl;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::simd128::Simd128;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::utils::boxed_float::Float32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -109,7 +111,7 @@ unsafe extern "C" fn of_stream_base_vtable_overflow(p0: *mut OFStreamBase, p1: i
 }
 pub static OF_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<OFStreamBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OFStreamBaseVtable {
         destroy: of_stream_base_vtable_destroy,
         delete: of_stream_base_vtable_delete,
@@ -201,7 +203,7 @@ unsafe extern "C" fn dbg_stream_buf_vtable_overflow(p0: *mut DbgStreamBuf, p1: i
 }
 pub static DBG_STREAM_BUF_VTABLE: rt::Const<(rt::VTable<DbgStreamBufVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DbgStreamBufVtable {
         destroy: dbg_stream_buf_vtable_destroy,
         delete: dbg_stream_buf_vtable_delete,
@@ -268,7 +270,7 @@ pub static DBG_STDOUT_STREAM_VTABLE: rt::Const<(rt::VTableOf<DbgStdoutStreamVtab
         rt::VTableOf {
             offsets: [offset_of!(DbgStdoutStream, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: DbgStdoutStreamVtable {
                 destroy: dbg_stdout_stream_vtable_destroy,
                 delete: dbg_stdout_stream_vtable_delete,
@@ -277,7 +279,7 @@ pub static DBG_STDOUT_STREAM_VTABLE: rt::Const<(rt::VTableOf<DbgStdoutStreamVtab
         rt::VTableOf {
             offsets: [-(offset_of!(DbgStdoutStream, base) as isize)],
             offset_to_top: -(offset_of!(DbgStdoutStream, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: dbg_stdout_stream_vtable_destroy_2, delete: dbg_stdout_stream_vtable_delete_2 },
         },
     ));
@@ -299,13 +301,13 @@ static DBG_STDOUT_STREAM_VTT_TABLES: rt::Const<(rt::VTableOf<OstreamVtable, 1>, 
         rt::VTableOf {
             offsets: [328],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: OstreamVtable { destroy: dbg_stdout_stream_vtt_destroy, delete: dbg_stdout_stream_vtt_delete },
         },
         rt::VTableOf {
             offsets: [-328],
             offset_to_top: -328,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: dbg_stdout_stream_vtt_destroy_2, delete: dbg_stdout_stream_vtt_delete_2 },
         },
     ));
@@ -370,13 +372,13 @@ pub static OF_STREAM_VTABLE: rt::Const<(rt::VTableOf<OFStreamVtable, 1>, rt::VTa
         rt::VTableOf {
             offsets: [offset_of!(OFStream, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: OFStreamVtable { destroy: of_stream_vtable_destroy, delete: of_stream_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(OFStream, base) as isize)],
             offset_to_top: -(offset_of!(OFStream, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: of_stream_vtable_destroy_2, delete: of_stream_vtable_delete_2 },
         },
     ));
@@ -396,13 +398,13 @@ static OF_STREAM_VTT_TABLES: rt::Const<(rt::VTableOf<OstreamVtable, 1>, rt::VTab
         rt::VTableOf {
             offsets: [80],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: OstreamVtable { destroy: of_stream_vtt_destroy, delete: of_stream_vtt_delete },
         },
         rt::VTableOf {
             offsets: [-80],
             offset_to_top: -80,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: of_stream_vtt_destroy_2, delete: of_stream_vtt_delete_2 },
         },
     ));
@@ -413,7 +415,7 @@ pub static OF_STREAM_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
     rt::table!(OF_STREAM_VTABLE, 1),
 ]);
 
-rt::forward!(OFStream as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OFStream as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -440,7 +442,7 @@ impl StdoutStream {
     }
 }
 
-rt::forward!(StdoutStream as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StdoutStream as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StdoutStream {
     #[inline]
@@ -503,25 +505,25 @@ static STDOUT_STREAM_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OFStreamVtable { destroy: stdout_stream_vtt_destroy, delete: stdout_stream_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: stdout_stream_vtt_destroy_2, delete: stdout_stream_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: stdout_stream_vtt_destroy_3, delete: stdout_stream_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: stdout_stream_vtt_destroy_4, delete: stdout_stream_vtt_delete_4 },
     },
 ));
@@ -551,13 +553,13 @@ pub static STDOUT_STREAM_VTABLE: rt::Const<(rt::VTableOf<StdoutStreamVtable, 1>,
         rt::VTableOf {
             offsets: [offset_of!(StdoutStream, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StdoutStreamVtable { destroy: stdout_stream_vtable_destroy, delete: stdout_stream_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(StdoutStream, base) as isize)],
             offset_to_top: -(offset_of!(StdoutStream, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: stdout_stream_vtable_destroy_2, delete: stdout_stream_vtable_delete_2 },
         },
     ));
@@ -648,25 +650,25 @@ static STDERR_STREAM_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OFStreamVtable { destroy: stderr_stream_vtt_destroy, delete: stderr_stream_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: stderr_stream_vtt_destroy_2, delete: stderr_stream_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: stderr_stream_vtt_destroy_3, delete: stderr_stream_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-88],
         offset_to_top: -88,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: stderr_stream_vtt_destroy_4, delete: stderr_stream_vtt_delete_4 },
     },
 ));
@@ -696,13 +698,13 @@ pub static STDERR_STREAM_VTABLE: rt::Const<(rt::VTableOf<StderrStreamVtable, 1>,
         rt::VTableOf {
             offsets: [offset_of!(StderrStream, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: StderrStreamVtable { destroy: stderr_stream_vtable_destroy, delete: stderr_stream_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(StderrStream, base) as isize)],
             offset_to_top: -(offset_of!(StderrStream, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: stderr_stream_vtable_destroy_2, delete: stderr_stream_vtable_delete_2 },
         },
     ));
@@ -826,24 +828,23 @@ impl<T: Copy> PrintIteratorRange<__wrap_iter<*const T>> {
 /// Print any collection which can be iterated via std::begin and std::end.
 /// {Iterator} is the common type of {std::begin} and {std::end} called on a
 /// {const T&}. This function is only instantiable if that type exists.
-pub unsafe fn print_collection<T: Copy, U: Copy, T_2: Copy>(collection: T) -> PrintIteratorRange<U>
+pub unsafe fn print_collection<T: Copy, U: Copy>(collection: T) -> PrintIteratorRange<U>
 where
-    T: Begin<U, T_2> + End<U, T_2>,
+    T: Begin<U> + End<U>,
 {
-    PrintIteratorRange::new(<T as Begin<U, T_2>>::begin(collection), <T as End<U, T_2>>::end(collection))
+    PrintIteratorRange::new(begin_2::<_, U>(collection), end_2::<_, U>(collection))
+}
+
+pub unsafe fn print_collection_vector<T: Copy>(
+    collection: *const vector<T, allocator<T>>,
+) -> PrintIteratorRange<__wrap_iter<*const T>> {
+    PrintIteratorRange::new(begin_3(collection), end_3(collection))
 }
 
 pub unsafe fn print_collection_liftoff_var_state(
     collection: *const SmallZoneVector<LiftoffVarState, 16>,
 ) -> PrintIteratorRange<*const LiftoffVarState> {
-    PrintIteratorRange::new(
-        begin_small_zone_vector::<LiftoffVarState, 16>(collection),
-        end_small_zone_vector::<LiftoffVarState, 16>(collection),
-    )
-}
-
-pub trait PrintSimd128<T>: Sized {
-    unsafe fn print_simd128(os: *mut ostream, simd: *const T) -> *mut ostream;
+    PrintIteratorRange::new(begin_small_zone_vector(collection), end_small_zone_vector(collection))
 }
 
 pub unsafe fn print_register_representation(
@@ -878,15 +879,12 @@ pub unsafe fn print_liftoff_var_state(
     os
 }
 
-pub unsafe fn print_i32<T: Copy>(os: *mut ostream, range: *const PrintIteratorRange<*mut T>) -> *mut ostream
-where
-    ostream: Shl<T>,
-{
+pub unsafe fn print_usize(os: *mut ostream, range: *const PrintIteratorRange<*mut usize>) -> *mut ostream {
     let mut separator: *const i8 = rt::EMPTY.as_ptr();
     print_str(os, (*range).start_bracket);
     let mut it = (*range).start;
     while it != (*range).end {
-        <ostream as Shl<T>>::shl(print_str(os, separator), *it);
+        ostream::shl_usize(print_str(os, separator), *it);
         it = it.add(1);
         separator = (*range).separator;
     }
@@ -895,46 +893,11 @@ where
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn print_field_type<T: Copy>(
-    os: *mut ostream,
-    range: *const PrintIteratorRange<__wrap_iter<*const T>>,
-) -> *mut ostream
-where
-    T: Print,
-{
-    let mut separator: *const i8 = rt::EMPTY.as_ptr();
-    print_str(os, (*range).start_bracket);
-    let mut it = (*range).start;
-    while !eq_wrap_iter_wrap_iter::<T>(it, (*range).end) {
-        print_array_type::<T>(print_str(os, separator), it.deref());
-        __wrap_iter::<*const T>::inc(&raw mut it);
-        separator = (*range).separator;
-    }
-    print_str(os, (*range).end_bracket);
-    os
-}
-
-pub unsafe fn print_float32<T: Copy>(os: *mut ostream, range: *const PrintIteratorRange<*mut T>) -> *mut ostream
-where
-    *mut ostream: PrintSimd128<T>,
-{
-    let mut separator: *const i8 = rt::EMPTY.as_ptr();
-    print_str(os, (*range).start_bracket);
-    let mut it = (*range).start;
-    while it != (*range).end {
-        <*mut ostream as PrintSimd128<T>>::print_simd128(print_str(os, separator), it);
-        it = it.add(1);
-        separator = (*range).separator;
-    }
-    print_str(os, (*range).end_bracket);
-    os
-}
-
-rt::forward!(*mut ostream as PrintArrayType<*const PrintIteratorRange<*mut i32>, *mut i32>: print_array_type(os: Self, range: *const PrintIteratorRange<*mut i32>) -> Self = print_i32::<i32>);
-rt::forward!(*mut ostream as PrintArrayType<*const PrintIteratorRange<*mut usize>, *mut usize>: print_array_type(os: Self, range: *const PrintIteratorRange<*mut usize>) -> Self = print_i32::<usize>);
-rt::forward!(*mut ostream as PrintArrayType<*const PrintIteratorRange<*mut Float32>, *mut Float32>: print_array_type(os: Self, range: *const PrintIteratorRange<*mut Float32>) -> Self = print_float32::<Float32>);
+rt::forward!(*mut ostream as OpShl<*const PrintIteratorRange<*mut i32>, *mut i32>: op_shl(os: Self, range: *const PrintIteratorRange<*mut i32>) -> Self = print_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut ostream as PrintArrayType<*const PrintIteratorRange<*mut Simd128>, *mut Simd128>: print_array_type(os: Self, range: *const PrintIteratorRange<*mut Simd128>) -> Self = print_float32::<Simd128>);
+rt::forward!(*mut ostream as OpShl<*const PrintIteratorRange<*mut Float32>, *mut Float32>: op_shl(os: Self, range: *const PrintIteratorRange<*mut Float32>) -> Self = print_float32);
+#[cfg(feature = "unittests")]
+rt::forward!(*mut ostream as OpShl<*const PrintIteratorRange<*mut Simd128>, *mut Simd128>: op_shl(os: Self, range: *const PrintIteratorRange<*mut Simd128>) -> Self = print_simd128);
 
 impl DbgStreamBuf {
     pub unsafe fn construct(this: *mut Self) {
@@ -1000,10 +963,11 @@ impl OFStream {
     }
 
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, f: *mut IOFILE) {
-        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), std::ptr::null_mut::<streambuf>());
+        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), ptr::null_mut());
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         OFStreamBase::construct(&raw mut (*this).buf, f);
+        rt::dcheck!(!f.is_null());
         ios::rdbuf_with_sb(rt::virtual_base::<Self, ios>(this, -3), &raw mut (*this).buf as *mut streambuf);
     }
 }
@@ -1095,6 +1059,7 @@ pub unsafe fn print_as_uc32(os: *mut ostream, c: *const AsUC32) -> *mut ostream 
 pub unsafe fn print_as_hex(os: *mut ostream, hex: *const AsHex) -> *mut ostream {
     // Each byte uses up to two characters. Plus two characters for the prefix,
     // plus null terminator.
+    rt::dcheck!(size_of::<usize>() * 2 >= (*hex).min_width as usize);
     rt::local!(buf, [i8; 3 + size_of::<usize>() * 2]);
     rt::snprintf(
         buf as *mut i8,

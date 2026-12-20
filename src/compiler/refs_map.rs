@@ -5,7 +5,7 @@
 // From src/compiler/refs-map.cc, src/compiler/refs-map.h
 
 use crate::src::base::hashing::hash64;
-use crate::src::base::hashmap::TemplateHashMapImplAddressMatcher;
+use crate::src::base::hashmap::{Call, TemplateHashMapImplAddressMatcher};
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::compiler::heap_refs::ObjectData;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
@@ -20,6 +20,8 @@ impl AddressMatcher {
     #[inline]
     pub unsafe fn call(self, hash1: u32, hash2: u32, key1: usize, key2: usize) -> bool { key1 == key2 }
 }
+
+rt::forward!(AddressMatcher as Call<usize>: call(this: Self, hash1: u32, hash2: u32, key1: usize, key2: usize) -> bool = Self::call);
 
 /// This class employs our own implementation of hash map for the purpose of
 /// storing the mapping between canonical Addresses and allocated ObjectData.

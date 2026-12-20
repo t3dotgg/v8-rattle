@@ -7,12 +7,13 @@
 use crate::include::v8_fast_api_calls::{CTypeInfo, c_type_info_type};
 use crate::include::v8_maybe::New;
 use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::flags::Eq;
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{
     BITS_PER_BYTE, INT_SIZE, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2,
 };
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -414,6 +415,7 @@ impl MachineType {
 }
 
 rt::forward!(MachineType as New: new() -> Self = Self::new);
+rt::forward!(MachineType as Eq<MachineType>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 #[inline(always)]
 pub unsafe fn hash_value(rep: MachineRepresentation) -> usize { rep as usize }
@@ -531,7 +533,7 @@ pub unsafe fn print_machine_representation(os: *mut ostream, rep: MachineReprese
     print_str(os, machine_repr_to_string(rep))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<MachineRepresentation>: print_opcode(os: Self, rep: MachineRepresentation) -> Self = print_machine_representation);
+rt::forward!(*mut ostream as OpShl<MachineRepresentation>: op_shl(os: Self, rep: MachineRepresentation) -> Self = print_machine_representation);
 
 pub unsafe fn machine_repr_to_string(rep: MachineRepresentation) -> *const i8 {
     match rep {
@@ -590,4 +592,4 @@ pub unsafe fn print_machine_type(os: *mut ostream, type_: MachineType) -> *mut o
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<MachineType>: print_opcode(os: Self, type_: MachineType) -> Self = print_machine_type);
+rt::forward!(*mut ostream as OpShl<MachineType>: op_shl(os: Self, type_: MachineType) -> Self = print_machine_type);

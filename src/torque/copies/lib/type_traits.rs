@@ -9,7 +9,6 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
-use crate::lib::algorithm::__equal_to;
 use crate::lib::ostream::ostream;
 use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_void_return_wrapper};
 use crate::src::torque::ast::ClassFieldExpression;
@@ -17,7 +16,7 @@ use crate::src::torque::declarable::{Macro, Method};
 use crate::src::torque::implementation_visitor::{GenerateArrayLengthClosure, LocationReference, VisitClosure};
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::torque_parser::MakeClassDeclarationClosure;
-use crate::src::torque::types::{MethodsClosure, Type};
+use crate::src::torque::types::MethodsClosure;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKeyUsizePair;
 
 #[inline]
@@ -52,18 +51,16 @@ pub unsafe fn __invoke_usize(__args: *mut HashKeyUsizePair, __args_2: usize) -> 
 }
 
 #[inline]
-pub unsafe fn __invoke_equal_to(__args: __equal_to, __args_2: *const Type, __args_3: *const Type) -> bool {
-    __args.call_type(__args_2, __args_3)
-}
-
-#[inline]
 pub unsafe fn __invoke_fn(__args: Option<unsafe fn(*mut JsonValue)>, __args_2: *mut JsonValue) {
     rt::known(__args)(&mut rt::scoped(JsonValue::new_move(__args_2)).0);
 }
 
 impl __invoke_void_return_wrapper<LocationReference> {
     #[inline]
-    pub unsafe fn __call_location_reference(ret: *mut LocationReference, __args: *mut GenerateArrayLengthClosure) {
+    pub unsafe fn __call_generate_array_length_closure(
+        ret: *mut LocationReference,
+        __args: *mut GenerateArrayLengthClosure,
+    ) {
         rt::ok!(__invoke_generate_array_length_closure(ret, __args));
     }
 }
@@ -85,7 +82,7 @@ pub unsafe fn __invoke_r_generate_array_length_closure(
     ret: *mut LocationReference,
     __args: *mut GenerateArrayLengthClosure,
 ) {
-    rt::ok!(__invoke_void_return_wrapper::<LocationReference>::__call_location_reference(ret, __args));
+    rt::ok!(__invoke_void_return_wrapper::<LocationReference>::__call_generate_array_length_closure(ret, __args));
 }
 
 #[inline]

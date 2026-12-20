@@ -5,6 +5,7 @@
 //
 // From src/objects/visitors-inl.h, src/objects/visitors.cc, src/objects/visitors.h
 
+use std::ptr;
 use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
@@ -27,7 +28,10 @@ use crate::src::objects::objects_body_descriptors::{
     VisitPointer_2, VisitProtectedPointer, VisitProtectedPointerProtectedMaybeObjectSlot, VisitTrustedPointer,
     VisitTrustedPointerTableEntry,
 };
-use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase, TrustedPointerSlot};
+use crate::src::objects::slots::{
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE, SlotBase,
+    TrustedPointerSlot,
+};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::objects::trusted_object::TrustedObject;
 
@@ -172,7 +176,7 @@ impl RootVisitor {
     /// Handy shorthand for visiting a single pointer.
     #[inline]
     pub unsafe fn visit_root_pointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
-        Self::visit_root_pointers(this, root, description, p, p.base.add(1));
+        Self::visit_root_pointers(this, root, description, p, p.base.add::<{ SLOT_DATA_SIZE_USIZE }>(1));
     }
 
     #[inline(always)]
@@ -242,8 +246,8 @@ impl RootVisitor {
     ) {
         // For most visitors, currently running code is no different than any other
         // on-stack pointer.
-        Self::dyn_visit_root_pointer(this, Root::StackRoots, std::ptr::null::<i8>(), istream_or_smi_zero_slot);
-        Self::dyn_visit_root_pointer(this, Root::StackRoots, std::ptr::null::<i8>(), code_slot);
+        Self::dyn_visit_root_pointer(this, Root::StackRoots, ptr::null(), istream_or_smi_zero_slot);
+        Self::dyn_visit_root_pointer(this, Root::StackRoots, ptr::null(), code_slot);
     }
 
     #[inline(always)]
@@ -286,7 +290,7 @@ pub struct RootVisitorVtable {
 
 pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootVisitorVtable {
         destroy: RootVisitor::destroy,
         delete: |p0| unsafe {
@@ -411,7 +415,7 @@ impl ObjectVisitor {
     /// Handy shorthand for visiting a single pointer.
     #[inline]
     pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        Self::visit_pointers(this, host, p, p.base.add(1));
+        Self::visit_pointers(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline(always)]
@@ -429,7 +433,7 @@ impl ObjectVisitor {
         host: TaggedHeapObject,
         p: CompressedMaybeObjectSlot,
     ) {
-        Self::visit_pointers_compressed_maybe_object_slot(this, host, p, p.base.add(1));
+        Self::visit_pointers_compressed_maybe_object_slot(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline(always)]
@@ -443,7 +447,7 @@ impl ObjectVisitor {
 
     #[inline]
     pub unsafe fn visit_custom_weak_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        Self::dyn_visit_custom_weak_pointers(this, host, p, p.base.add(1));
+        Self::dyn_visit_custom_weak_pointers(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
     }
 
     #[inline(always)]
@@ -655,11 +659,7 @@ impl ObjectVisitor {
         host: Tagged<InstructionStream>,
         handle: JSDispatchHandle,
     ) {
-        Self::dyn_visit_js_dispatch_table_entry(
-            this,
-            cast::<Tagged<InstructionStream>, TaggedHeapObject, HeapObject, InstructionStream>(host),
-            handle,
-        );
+        Self::dyn_visit_js_dispatch_table_entry(this, cast::<HeapObject, InstructionStream, _, _>(host), handle);
     }
 
     #[inline(always)]
@@ -702,7 +702,7 @@ pub struct ObjectVisitorVtable {
 
 pub static OBJECT_VISITOR_VTABLE: rt::Const<(rt::VTable<ObjectVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectVisitorVtable {
         destroy: ObjectVisitor::destroy,
         delete: |p0| unsafe {
@@ -835,7 +835,7 @@ pub struct ObjectVisitorWithCageBasesVtable {
 pub static OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE: rt::Const<(rt::VTable<ObjectVisitorWithCageBasesVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectVisitorWithCageBasesVtable {
             destroy: ObjectVisitorWithCageBases::destroy,
             delete: |p0| unsafe {
@@ -979,7 +979,7 @@ impl ClientRootVisitor {
                 }
                 RootVisitor::dyn_visit_root_pointer((*this).actual_visitor, root, description, p);
             }
-            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut p.base);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p.base);
         }
     }
 
@@ -1004,8 +1004,7 @@ impl ClientRootVisitor {
 
     #[inline(always)]
     pub unsafe fn is_shared_heap_object(object: TaggedObject) -> bool {
-        is_heap_object(object)
-            && HeapLayout::in_writable_shared_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+        is_heap_object(object) && HeapLayout::in_writable_shared_space(cast::<HeapObject, Object, _, _>(object))
     }
 }
 
@@ -1025,7 +1024,7 @@ pub struct ClientRootVisitorVtable {
 pub static CLIENT_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<ClientRootVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ClientRootVisitorVtable {
             destroy: ClientRootVisitor::destroy,
             delete: |p0| unsafe {
@@ -1112,8 +1111,10 @@ impl ClientObjectVisitor {
         let mut p = start;
         while p.base.lt(end.base) {
             // The map slot should be handled in VisitMapPointer.
+            // DCHECK_NE(host->map_slot(), p);
+            // DCHECK(!HasWeakHeapObjectTag(p.load(cage_base())));
             Self::visit_pointer(this, host, p);
-            SlotBase::<CompressedObjectSlot, u32, 4>::inc(&raw mut p.base);
+            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut p.base);
         }
     }
 
@@ -1152,8 +1153,7 @@ impl ClientObjectVisitor {
 
     #[inline(always)]
     pub unsafe fn is_shared_heap_object(object: TaggedObject) -> bool {
-        is_heap_object(object)
-            && HeapLayout::in_writable_shared_space(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object))
+        is_heap_object(object) && HeapLayout::in_writable_shared_space(cast::<HeapObject, Object, _, _>(object))
     }
 }
 
@@ -1189,7 +1189,7 @@ pub struct ClientObjectVisitorVtable {
 pub static CLIENT_OBJECT_VISITOR_VTABLE: rt::Const<(rt::VTable<ClientObjectVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ClientObjectVisitorVtable {
             destroy: ClientObjectVisitor::destroy,
             delete: |p0| unsafe {
@@ -1367,13 +1367,10 @@ impl ObjectVisitor {
     pub unsafe fn visit_reloc_info(this: *mut Self, host: Tagged<InstructionStream>, it: *mut RelocIterator) {
         // RelocInfo iteration is only valid for fully-initialized InstructionStream
         // objects. Callers must ensure this.
-        while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
-            RelocInfo::visit(
-                RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
-                host,
-                this,
-            );
-            RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
+        // DCHECK(host->is_fully_initialized());
+        while !RelocIteratorBase::done(it as *const RelocIteratorBase<RelocInfo>) {
+            RelocInfo::visit(RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<RelocInfo>), host, this);
+            RelocIteratorBase::next(it as *mut RelocIteratorBase<RelocInfo>);
         }
     }
 }

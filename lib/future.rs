@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/future
 
+use std::ptr;
 use crate::imports::{
     __assoc_sub_state_vtable, __execute, __libcpp_verbose_abort_2, __sub_wait, construct_copy_exception_ptr, detach,
     dispose_35, dispose_37, dispose_40, notify_all, rethrow_exception, wait,
@@ -20,7 +21,7 @@ use crate::lib::memory::{CallWithPtr, __shared_count, unique_ptr};
 use crate::lib::mutex::mutex;
 use crate::lib::thread::thread;
 use crate::lib::tuple::{TupleFn, get_mut_0, get_mut_1, get_mut_2_2};
-use crate::lib::type_traits::__invoke_14;
+use crate::lib::type_traits::__invoke_with_3_args_3;
 use crate::lib::utility::{__exception_guard_noexceptions, __make_exception_guard};
 use crate::src::copies::lib::utility::__integer_sequence_3;
 use crate::test_::common::copies::lib::mutex::{lock_guard, unique_lock};
@@ -92,10 +93,7 @@ impl __assoc_sub_state {
     #[inline]
     pub unsafe fn __has_value(this: *const Self) -> bool {
         ((*this).__state & Self::CONSTRUCTED) != 0
-            || ne(
-                &raw const (*this).__exception,
-                &rt::scoped(exception_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
-            )
+            || ne(&raw const (*this).__exception, &rt::scoped(exception_ptr::from_mutrtcvoid(ptr::null_mut())).0)
     }
 
     #[inline]
@@ -167,10 +165,7 @@ impl __assoc_state {
     pub unsafe fn move_(this: *mut Self) -> i32 {
         rt::scoped!(unique_lock, lk = unique_lock::new(&raw mut (*this).__mut));
         __sub_wait(this as *mut __assoc_sub_state, &raw mut lk);
-        if ne(
-            &raw const (*this).__exception,
-            &rt::scoped(exception_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
-        ) {
+        if ne(&raw const (*this).__exception, &rt::scoped(exception_ptr::from_mutrtcvoid(ptr::null_mut())).0) {
             {
                 rt::temp!(t, exception_ptr);
                 construct_copy_exception_ptr(t.p(), &raw const (*this).__exception);
@@ -199,7 +194,7 @@ unsafe extern "C" fn assoc_state_vtable___on_zero_shared(p0: *mut __assoc_state)
 unsafe extern "C" fn assoc_state_vtable___execute(p0: *mut __assoc_state) { __execute(p0 as *mut __assoc_sub_state) }
 pub static ASSOC_STATE_VTABLE: rt::Const<(rt::VTable<AssocStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AssocStateVtable {
         destroy: assoc_state_vtable_destroy,
         delete: assoc_state_vtable_delete,
@@ -257,7 +252,7 @@ unsafe extern "C" fn deferred_assoc_state_vtable___execute(p0: *mut __deferred_a
 pub static DEFERRED_ASSOC_STATE_VTABLE: rt::Const<(rt::VTable<DeferredAssocStateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeferredAssocStateVtable {
             destroy: deferred_assoc_state_vtable_destroy,
             delete: deferred_assoc_state_vtable_delete,
@@ -320,7 +315,7 @@ unsafe extern "C" fn async_assoc_state_vtable___execute(p0: *mut __async_assoc_s
 }
 pub static ASYNC_ASSOC_STATE_VTABLE: rt::Const<(rt::VTable<AsyncAssocStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsyncAssocStateVtable {
         destroy: async_assoc_state_vtable_destroy,
         delete: async_assoc_state_vtable_delete,
@@ -337,7 +332,7 @@ pub struct future {
 
 impl future {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __state: std::ptr::null_mut::<__assoc_state>() } }
+    pub unsafe fn new() -> Self { Self { __state: ptr::null_mut() } }
 
     pub unsafe fn with_state(__state: *mut __assoc_state) -> Self {
         let this = Self { __state };
@@ -353,11 +348,11 @@ impl future {
 
     /// retrieving the value
     pub unsafe fn get(this: *mut Self) -> i32 {
-        let _guard = rt::scoped(unique_ptr::<__shared_count, __release_shared_count>::with_p(
+        let _guard = rt::scoped(unique_ptr::<__shared_count, __release_shared_count>::with_ptr(
             (*this).__state as *mut __shared_count,
         ));
         let s = (*this).__state;
-        (*this).__state = std::ptr::null_mut::<__assoc_state>();
+        (*this).__state = ptr::null_mut();
         __assoc_state::move_(s)
     }
 }
@@ -383,19 +378,16 @@ rt::forward!(__release_shared_count as CallWithPtr<__shared_count>: call(this: *
 pub unsafe fn __make_deferred_assoc_state(ret: *mut future, __f: *mut __async_func) {
     let p = rt::operator_new(size_of::<__deferred_assoc_state>()) as *mut __deferred_assoc_state;
     __deferred_assoc_state::construct(p, __f);
-    rt::scoped!(unique_ptr<__deferred_assoc_state, __release_shared_count>, h = unique_ptr::<__deferred_assoc_state, __release_shared_count>::with_p(p));
+    rt::scoped!(unique_ptr<__deferred_assoc_state, __release_shared_count>, h = unique_ptr::<__deferred_assoc_state, __release_shared_count>::with_ptr(p));
     *ret = future::with_state(h.get() as *mut __assoc_state);
 }
 
 pub unsafe fn __make_async_assoc_state(ret: *mut future, __f: *mut __async_func) {
     let p = rt::operator_new(size_of::<__async_assoc_state>()) as *mut __async_assoc_state;
     __async_assoc_state::construct(p, __f);
-    rt::scoped!(unique_ptr<__async_assoc_state, __release_shared_count>, h = unique_ptr::<__async_assoc_state, __release_shared_count>::with_p(p));
+    rt::scoped!(unique_ptr<__async_assoc_state, __release_shared_count>, h = unique_ptr::<__async_assoc_state, __release_shared_count>::with_ptr(p));
     let mut guard = rt::room!(__exception_guard_noexceptions<MakeAsyncAssocStateClosure>);
-    __make_exception_guard::<__exception_guard_noexceptions<MakeAsyncAssocStateClosure>, MakeAsyncAssocStateClosure>(
-        &raw mut guard,
-        MakeAsyncAssocStateClosure { __h: &raw mut h },
-    );
+    __make_exception_guard(&raw mut guard, MakeAsyncAssocStateClosure { __h: &raw mut h });
     {
         let mut t = rt::room!(rt::MemberFn);
         let mut t_3 = rt::room!(*mut __async_assoc_state);
@@ -413,7 +405,7 @@ pub unsafe fn __make_async_assoc_state(ret: *mut future, __f: *mut __async_func)
         );
         detach(t_2.live());
     }
-    __exception_guard_noexceptions::<MakeAsyncAssocStateClosure>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     *ret = future::with_state(h.get() as *mut __assoc_state);
 }
 
@@ -436,7 +428,7 @@ impl __async_func {
         __bargs: i32,
         __bargs_2: FunctionRef<unsafe fn(usize) -> bool>,
     ) -> Self {
-        Self { __f: TupleFn::with_3_u(__g, __bargs, __bargs_2) }
+        Self { __f: TupleFn::with_3_values_0(__g, __bargs, __bargs_2) }
     }
 
     #[inline]
@@ -457,22 +449,10 @@ pub struct AsyncFuncCallClosure {
 impl AsyncFuncCallClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: __integer_sequence_3) -> i32 {
-        __invoke_14::<i32, FunctionRef<unsafe fn(usize) -> bool>, i32>(
-            *get_mut_0::<
-                Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
-                i32,
-                FunctionRef<unsafe fn(usize) -> bool>,
-            >(&raw mut (*(*this).this_).__f),
-            *get_mut_1::<
-                Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
-                i32,
-                FunctionRef<unsafe fn(usize) -> bool>,
-            >(&raw mut (*(*this).this_).__f),
-            *get_mut_2_2::<
-                Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
-                i32,
-                FunctionRef<unsafe fn(usize) -> bool>,
-            >(&raw mut (*(*this).this_).__f),
+        __invoke_with_3_args_3(
+            *get_mut_0(&raw mut (*(*this).this_).__f),
+            *get_mut_1(&raw mut (*(*this).this_).__f),
+            *get_mut_2_2(&raw mut (*(*this).this_).__f),
         )
     }
 }

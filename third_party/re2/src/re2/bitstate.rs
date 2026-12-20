@@ -4,6 +4,7 @@
 //
 // From third_party/re2/src/re2/bitstate.cc
 
+use std::ptr;
 use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
@@ -69,9 +70,9 @@ pub struct BitState {
 impl BitState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        PODArray::<Job>::destroy(&raw mut (*this).job);
-        PODArray::<*const i8>::destroy(&raw mut (*this).cap);
-        PODArray::<usize>::destroy(&raw mut (*this).visited);
+        PODArray::destroy(&raw mut (*this).job);
+        PODArray::destroy(&raw mut (*this).cap);
+        PODArray::destroy(&raw mut (*this).visited);
     }
 
     /// Search state
@@ -91,11 +92,11 @@ impl BitState {
         (*this).anchored = false;
         (*this).longest = false;
         (*this).endmatch = false;
-        (*this).submatch = std::ptr::null_mut::<string_view>();
+        (*this).submatch = ptr::null_mut();
         (*this).nsubmatch = 0;
-        (*this).visited = PODArray::<usize>::new();
-        (*this).cap = PODArray::<*const i8>::new();
-        (*this).job = PODArray::<Job>::new();
+        (*this).visited = PODArray::new();
+        (*this).cap = PODArray::new();
+        (*this).job = PODArray::new();
         (*this).njob = 0;
     }
 
@@ -122,21 +123,21 @@ impl BitState {
     pub unsafe fn grow_stack(this: *mut Self) {
         rt::scoped!(
             PODArray<Job>,
-            tmp = PODArray::<Job>::with_len(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job)))
+            tmp = PODArray::<Job>::with_len(2i32.wrapping_mul(PODArray::size(&raw const (*this).job)))
         );
         rt::memmove(
             tmp.data() as *mut rt::c_void,
             (*this).job.data() as *const rt::c_void,
             ((*this).njob as usize).wrapping_mul(size_of::<Job>()),
         );
-        PODArray::<Job>::assign_move(&raw mut (*this).job, &raw mut tmp);
+        PODArray::assign_move(&raw mut (*this).job, &raw mut tmp);
     }
 
     /// Push (id, p) onto the stack, growing it if necessary.
     pub unsafe fn push(this: *mut Self, id: i32, p: *const i8) {
-        if (*this).njob >= PODArray::<Job>::size(&raw const (*this).job) {
+        if (*this).njob >= PODArray::size(&raw const (*this).job) {
             Self::grow_stack(this);
-            if (*this).njob >= PODArray::<Job>::size(&raw const (*this).job) {
+            if (*this).njob >= PODArray::size(&raw const (*this).job) {
                 {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_severity(
@@ -146,11 +147,11 @@ impl BitState {
                         LOG_DEBUG_FATAL,
                     );
                     rt::zeroed!(Voidify).and(LogMessage::shl_i32(
-                        LogMessage::shl_i8::<15>(
-                            LogMessage::shl_i8::<3>(
+                        LogMessage::shl_i8(
+                            LogMessage::shl_i8(
                                 LogMessage::shl_i32(
-                                    LogMessage::shl_i8::<9>(
-                                        LogMessage::shl_i8::<21>(
+                                    LogMessage::shl_i8(
+                                        LogMessage::shl_i8(
                                             LogMessage::internal_stream(t.live()),
                                             rt::literal(b"GrowStack() failed: \0"),
                                         ),
@@ -162,7 +163,7 @@ impl BitState {
                             ),
                             rt::literal(b"job_.size() = \0"),
                         ),
-                        PODArray::<Job>::size(&raw const (*this).job),
+                        PODArray::size(&raw const (*this).job),
                     ));
                 }
                 return;
@@ -280,8 +281,8 @@ impl BitState {
                                                             178,
                                                             LOG_DEBUG_FATAL,
                                                         );
-                                                        rt::zeroed!(Voidify).and(LogMessage::shl_v_inst_op(
-                                                            LogMessage::shl_i8::<20>(
+                                                        rt::zeroed!(Voidify).and(LogMessage::shl_value_inst_op(
+                                                            LogMessage::shl_i8(
                                                                 LogMessage::internal_stream(t.live()),
                                                                 rt::literal(b"Unexpected opcode: \0"),
                                                             ),
@@ -327,7 +328,7 @@ impl BitState {
                                         Self::push(this, id.wrapping_add(1), p); // try the next when we're done
                                     }
                                     if 0 <= ProgInst::cap(ip)
-                                        && ProgInst::cap(ip) < PODArray::<*const i8>::size(&raw const (*this).cap)
+                                        && ProgInst::cap(ip) < PODArray::size(&raw const (*this).cap)
                                     {
                                         // Capture p to register, but save old value first.
                                         Self::push(this, id.wrapping_neg(), *(*this).cap.index(ProgInst::cap(ip))); // undo when we're done
@@ -383,7 +384,7 @@ impl BitState {
                         {
                             let mut i: i32 = 0;
                             while i < (*this).nsubmatch {
-                                *(*this).submatch.offset(i as isize) = string_view::with_s(
+                                *(*this).submatch.offset(i as isize) = string_view::with_value(
                                     *(*this).cap.index(2i32.wrapping_mul(i)),
                                     rt::ptr_diff(
                                         *(*this).cap.index(2i32.wrapping_mul(i).wrapping_add(1)),
@@ -453,10 +454,7 @@ impl BitState {
         // Allocate scratch space.
         let mut nvisited = Prog::list_count((*this).prog).wrapping_mul(text.size().wrapping_add(1) as i32);
         nvisited = nvisited.wrapping_add(Self::VISITED_BITS).wrapping_sub(1) / Self::VISITED_BITS;
-        PODArray::<usize>::assign_move(
-            &raw mut (*this).visited,
-            &mut rt::scoped(PODArray::<usize>::with_len(nvisited)).0,
-        );
+        PODArray::assign_move(&raw mut (*this).visited, &mut rt::scoped(PODArray::<usize>::with_len(nvisited)).0);
         rt::memset(
             (*this).visited.data() as *mut rt::c_void,
             0i32,
@@ -466,13 +464,10 @@ impl BitState {
         if ncap < 2 {
             ncap = 2;
         }
-        PODArray::<*const i8>::assign_move(
-            &raw mut (*this).cap,
-            &mut rt::scoped(PODArray::<*const i8>::with_len(ncap)).0,
-        );
+        PODArray::assign_move(&raw mut (*this).cap, &mut rt::scoped(PODArray::<*const i8>::with_len(ncap)).0);
         rt::memset((*this).cap.data() as *mut rt::c_void, 0i32, (ncap as usize).wrapping_mul(size_of::<*const i8>()));
         // When sizeof(Job) == 16, we start with a nice round 1KiB. :)
-        PODArray::<Job>::assign_move(&raw mut (*this).job, &mut rt::scoped(PODArray::<Job>::with_len(64)).0);
+        PODArray::assign_move(&raw mut (*this).job, &mut rt::scoped(PODArray::<Job>::with_len(64)).0);
         // Anchored search must start at text.begin().
         if (*this).anchored {
             *(*this).cap.index(0) = text.data();

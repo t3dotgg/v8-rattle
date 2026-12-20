@@ -4,11 +4,10 @@
 //
 // From test/unittests/objects/concurrent-script-context-table-unittest.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic};
 use crate::lib::memory::{
     ConstructWithIsolateAndHeap, Delete,
     UniquePtrConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest,
@@ -34,7 +33,6 @@ use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{VARIABLE_SIZE_SENTINEL, WriteBarrierMode};
-use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::tagged::Tagged;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
@@ -98,7 +96,7 @@ impl ScriptContextTableAccessUsedThread {
         (*this).base.vptr = rt::table!(SCRIPT_CONTEXT_TABLE_ACCESS_USED_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).sema_started = sema_started;
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).script_context_table = script_context_table;
     }
 
@@ -108,7 +106,7 @@ impl ScriptContextTableAccessUsedThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -125,7 +123,7 @@ impl ScriptContextTableAccessUsedThread {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Context::is_script_context(context.arrow())),
+                        assertion_result: AssertionResult::from_bool_2(Context::is_script_context(context.arrow())),
                         expected_result: true
                     }
                 );
@@ -143,7 +141,7 @@ impl ScriptContextTableAccessUsedThread {
                                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc",
                             ),
                             50,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -176,7 +174,7 @@ pub static SCRIPT_CONTEXT_TABLE_ACCESS_USED_THREAD_VTABLE: rt::Const<(
     rt::VTable<ScriptContextTableAccessUsedThreadVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScriptContextTableAccessUsedThreadVtable {
         destroy: ScriptContextTableAccessUsedThread::destroy,
         delete: |p0| unsafe {
@@ -234,7 +232,7 @@ impl AccessScriptContextTableThread {
         (*this).base.vptr = rt::table!(ACCESS_SCRIPT_CONTEXT_TABLE_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).sema_started = sema_started;
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).native_context = native_context;
     }
 
@@ -244,7 +242,7 @@ impl AccessScriptContextTableThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -255,12 +253,10 @@ impl AccessScriptContextTableThread {
             // Read upper bound with relaxed semantics to not add any ordering
             // constraints.
             while i
-                >= __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
-                    &raw const (*G_INITIALIZED_ENTRIES.p()).base.base,
-                    MEMORY_ORDER_RELAXED,
-                ) as u32
-            {}
-            let script_context_table = Handle::<ScriptContextTable>::with_object_and_local_heap(
+                >= __atomic_base::load(&raw const (*G_INITIALIZED_ENTRIES.p()).base.base, MEMORY_ORDER_RELAXED) as u32
+            {
+            }
+            let script_context_table = Handle::with_object_and_local_heap(
                 NativeContext::synchronized_script_context_table((*this).native_context.arrow().arrow()),
                 local_heap,
             );
@@ -272,7 +268,7 @@ impl AccessScriptContextTableThread {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!context.is_null()),
+                        assertion_result: AssertionResult::from_bool_2(!context.is_null()),
                         expected_result: true
                     }
                 );
@@ -290,7 +286,7 @@ impl AccessScriptContextTableThread {
                                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc",
                             ),
                             90,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -322,7 +318,7 @@ pub struct AccessScriptContextTableThreadVtable {
 pub static ACCESS_SCRIPT_CONTEXT_TABLE_THREAD_VTABLE: rt::Const<(rt::VTable<AccessScriptContextTableThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AccessScriptContextTableThreadVtable {
             destroy: AccessScriptContextTableThread::destroy,
             delete: |p0| unsafe {
@@ -348,7 +344,7 @@ impl ConcurrentScriptContextTableTestScriptContextTableExtendTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let ignore_duplicate_names = true;
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let native_context = DirectHandle::<NativeContext>::from_handle(Factory::new_native_context(factory));
+        let native_context = DirectHandle::from_handle(Factory::new_native_context(factory));
         let script_context_map = Factory::new_contextful_map_native_context(
             factory,
             native_context,
@@ -368,11 +364,9 @@ impl ConcurrentScriptContextTableTestScriptContextTableExtendTest {
             script_context_map.deref(),
         );
         let mut script_context_table = Factory::new_script_context_table(factory);
-        let scope_info =
-            DirectHandle::<ScopeInfo>::from_handle(FactoryBase::<Factory>::global_this_binding_scope_info::<Isolate>(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-            ));
+        let scope_info = DirectHandle::from_handle(FactoryBase::global_this_binding_scope_info::<Isolate>(
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
+        ));
         for _ in 0..10i32 {
             let script_context = Factory::new_script_context(factory, native_context, scope_info);
             script_context_table = ScriptContextTable::add(
@@ -384,14 +378,14 @@ impl ConcurrentScriptContextTableTestScriptContextTableExtendTest {
         }
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let mut persistent_script_context_table =
-            PersistentHandles::new_handle_handle::<ScriptContextTable>(ph.arrow(), script_context_table);
+            PersistentHandles::new_handle_handle(ph.arrow(), script_context_table);
         rt::object!(sema_started = Semaphore::construct(0));
-        rt::scoped!(unique_ptr<ScriptContextTableAccessUsedThread, default_delete<ScriptContextTableAccessUsedThread>>, thread = make_unique_with_args_handle::<ScriptContextTable, ScriptContextTableAccessUsedThread>(TestWithIsolate::i_isolate(this as *const TestWithIsolate), Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), sema_started, &raw mut ph, &raw mut persistent_script_context_table));
+        rt::scoped!(unique_ptr<ScriptContextTableAccessUsedThread, default_delete<ScriptContextTableAccessUsedThread>>, thread = make_unique_with_args_handle::<ScriptContextTableAccessUsedThread, _>(TestWithIsolate::i_isolate(this as *const TestWithIsolate), Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), sema_started, &raw mut ph, &raw mut persistent_script_context_table));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -407,7 +401,7 @@ impl ConcurrentScriptContextTableTestScriptContextTableExtendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"),
                         137,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -440,42 +434,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ScriptContextTable_Extend".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                101,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
-                101,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
-                101,
-            ),
-            UniquePtrConcurrentScriptContextTableTestScriptContextTableExtendTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentScriptContextTableTestScriptContextTableExtendTest>,
-                        UniquePtrConcurrentScriptContextTableTestScriptContextTableExtendTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentScriptContextTableTestScriptContextTableExtendTest,
-                    >::new_concurrent_script_context_table_test_script_context_table_extend_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScriptContextTable_Extend".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 101), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 101), UniquePtrConcurrentScriptContextTableTestScriptContextTableExtendTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentScriptContextTableTestScriptContextTableExtendTest>(TestFactoryImpl::<ConcurrentScriptContextTableTestScriptContextTableExtendTest>::new_concurrent_script_context_table_test_script_context_table_extend_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -510,7 +469,7 @@ pub static CONCURRENT_SCRIPT_CONTEXT_TABLE_TEST_SCRIPT_CONTEXT_TABLE_EXTEND_TEST
     rt::VTable<ConcurrentScriptContextTableTestScriptContextTableExtendTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentScriptContextTableTestScriptContextTableExtendTestVtable {
         destroy: ConcurrentScriptContextTableTestScriptContextTableExtendTest::destroy,
         delete: |p0| unsafe {
@@ -537,7 +496,7 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
         let native_context = Factory::new_native_context(factory);
         let script_context_map = Factory::new_contextful_map_native_context(
             factory,
-            DirectHandle::<NativeContext>::from_handle(native_context),
+            DirectHandle::from_handle(native_context),
             instance_types::SCRIPT_CONTEXT_TYPE,
             VARIABLE_SIZE_SENTINEL,
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
@@ -550,17 +509,11 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Context::set_script_context_map(native_context.arrow().arrow() as *mut Context, script_context_map.deref());
-        let scope_info =
-            DirectHandle::<ScopeInfo>::from_handle(FactoryBase::<Factory>::global_this_binding_scope_info::<Isolate>(
-                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
-                    as *mut FactoryBase<Factory>,
-            ));
+        let scope_info = DirectHandle::from_handle(FactoryBase::global_this_binding_scope_info::<Isolate>(
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
+        ));
         let mut script_context_table = Factory::new_script_context_table(factory);
-        let context = Factory::new_script_context(
-            factory,
-            DirectHandle::<NativeContext>::from_handle(native_context),
-            scope_info,
-        );
+        let context = Factory::new_script_context(factory, DirectHandle::from_handle(native_context), scope_info);
         script_context_table = ScriptContextTable::add(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             script_context_table,
@@ -568,22 +521,21 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
             false,
         );
         let mut initialized_entries: i32 = 1;
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+        __atomic_base::store(
             &raw mut (*G_INITIALIZED_ENTRIES.p()).base.base,
             initialized_entries,
             MEMORY_ORDER_RELEASE,
         );
         Context::set_script_context_table(native_context.arrow().arrow() as *mut Context, script_context_table.deref());
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let mut persistent_native_context =
-            PersistentHandles::new_handle_handle::<NativeContext>(ph.arrow(), native_context);
+        let mut persistent_native_context = PersistentHandles::new_handle_handle(ph.arrow(), native_context);
         rt::object!(sema_started = Semaphore::construct(0));
-        rt::scoped!(unique_ptr<AccessScriptContextTableThread, default_delete<AccessScriptContextTableThread>>, thread = make_unique_with_args_handle::<NativeContext, AccessScriptContextTableThread>(TestWithIsolate::i_isolate(this as *const TestWithIsolate), Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), sema_started, &raw mut ph, &raw mut persistent_native_context));
+        rt::scoped!(unique_ptr<AccessScriptContextTableThread, default_delete<AccessScriptContextTableThread>>, thread = make_unique_with_args_handle::<AccessScriptContextTableThread, _>(TestWithIsolate::i_isolate(this as *const TestWithIsolate), Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)), sema_started, &raw mut ph, &raw mut persistent_native_context));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Thread::start(thread.arrow() as *mut Thread)),
+                    assertion_result: AssertionResult::from_bool_2(Thread::start(thread.arrow() as *mut Thread)),
                     expected_result: true
                 }
             );
@@ -599,7 +551,7 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -617,11 +569,8 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
         Semaphore::wait(sema_started);
         let ignore_duplicate_names = true;
         while initialized_entries < 1000 {
-            let new_context = Factory::new_script_context(
-                factory,
-                DirectHandle::<NativeContext>::from_handle(native_context),
-                scope_info,
-            );
+            let new_context =
+                Factory::new_script_context(factory, DirectHandle::from_handle(native_context), scope_info);
             script_context_table = ScriptContextTable::add(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 script_context_table,
@@ -633,14 +582,14 @@ impl ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableT
                 script_context_table.deref(),
             );
             // Update with relaxed semantics to not introduce ordering constraints.
-            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+            __atomic_base::store(
                 &raw mut (*G_INITIALIZED_ENTRIES.p()).base.base,
                 initialized_entries,
                 MEMORY_ORDER_RELAXED,
             );
             initialized_entries += 1;
         }
-        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+        __atomic_base::store(
             &raw mut (*G_INITIALIZED_ENTRIES.p()).base.base,
             initialized_entries,
             MEMORY_ORDER_RELAXED,
@@ -655,7 +604,7 @@ pub static CONCURRENT_SCRIPT_CONTEXT_TABLE_TEST_SCRIPT_CONTEXT_TABLE_ACCESS_SCRI
 pub unsafe fn start_concurrent_script_context_table_test_script_context_table_access_script_context_table_test_test_info()
  {
     *CONCURRENT_SCRIPT_CONTEXT_TABLE_TEST_SCRIPT_CONTEXT_TABLE_ACCESS_SCRIPT_CONTEXT_TABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScriptContextTable_AccessScriptContextTable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 152), UniquePtrConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest>, UniquePtrConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest>(TestFactoryImpl::<ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest>::new_concurrent_script_context_table_test_script_context_table_access_script_context_table_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScriptContextTable_AccessScriptContextTable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(), 152), UniquePtrConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest>(TestFactoryImpl::<ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest>::new_concurrent_script_context_table_test_script_context_table_access_script_context_table_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -691,7 +640,7 @@ pub static CONCURRENT_SCRIPT_CONTEXT_TABLE_TEST_SCRIPT_CONTEXT_TABLE_ACCESS_SCRI
     rt::Const<(rt::VTable<ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTestVtable {
             destroy: ConcurrentScriptContextTableTestScriptContextTableAccessScriptContextTableTest::destroy,
             delete: |p0| unsafe {

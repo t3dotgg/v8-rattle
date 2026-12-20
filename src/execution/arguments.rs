@@ -63,8 +63,9 @@ impl<const A0: i32> ChangeValueScope<A0> {
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, args: *mut Arguments<A0>, index: i32, value: TaggedObject) -> Self {
-        let mut this = Self { location: (*args).address_of_arg_at(index), old_value: DirectHandle::<Object>::new() };
-        this.old_value = direct_handle_tagged::<TaggedObject, Object>(TaggedObject::with_o(*this.location), isolate);
+        let mut this = Self { location: (*args).address_of_arg_at(index), old_value: DirectHandle::new() };
+        this.old_value =
+            direct_handle_tagged::<Object, TaggedObject>(TaggedObject::with_usize(*this.location), isolate);
         *this.location = value.base.ptr();
         this
     }
@@ -72,15 +73,16 @@ impl<const A0: i32> ChangeValueScope<A0> {
 
 impl<const A0: i32> rt::Destroy for ChangeValueScope<A0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ChangeValueScope<A0>) { ChangeValueScope::<A0>::destroy(this) }
+    unsafe fn destroy(this: *mut ChangeValueScope<A0>) { ChangeValueScope::destroy(this) }
 }
 
 impl<const A0: i32> Arguments<A0> {
     #[inline]
+    // DCHECK_GE(length, 0);
     pub unsafe fn new(length: i32, arguments: *mut usize) -> Self { Self { length: length as isize, arguments } }
 
     #[inline(always)]
-    pub unsafe fn index(self, index: i32) -> TaggedObject { TaggedObject::with_o(*self.address_of_arg_at(index)) }
+    pub unsafe fn index(self, index: i32) -> TaggedObject { TaggedObject::with_usize(*self.address_of_arg_at(index)) }
 
     #[inline(always)]
     pub unsafe fn address_of_arg_at(self, index: i32) -> *mut usize {
@@ -109,7 +111,7 @@ impl<const A0: i32> Arguments<A0> {
     #[inline(always)]
     pub unsafe fn at<S: Copy>(self, index: i32) -> Handle<S> {
         let obj = Handle::<Object>::with_location(self.address_of_arg_at(index));
-        cast::<Handle<Object>, Handle<S>, S, Object>(obj)
+        cast::<S, Object, _, _>(obj)
     }
 }
 
@@ -141,18 +143,20 @@ impl RuntimeArguments {
     pub unsafe fn smi_value_at(self, index: i32) -> i32 {
         let obj = self.index(index);
         let value = Smi::to_int(obj);
+        // DCHECK_IMPLIES(IsTaggedIndex(obj), value == tagged_index_value_at(index));
         value
     }
 
     #[inline(always)]
     pub unsafe fn positive_smi_value_at(self, index: i32) -> u32 {
         let value = self.smi_value_at(index);
+        // DCHECK_LE(0, value);
         value as u32
     }
 
     #[inline(always)]
     pub unsafe fn tagged_index_value_at(self, index: i32) -> i32 {
-        cast::<TaggedObject, TaggedTaggedIndex, TaggedIndex, Object>(self.index(index)).value() as i32
+        cast::<TaggedIndex, Object, _, TaggedTaggedIndex>(self.index(index)).value() as i32
     }
 
     #[inline(always)]
@@ -161,9 +165,9 @@ impl RuntimeArguments {
     #[inline(always)]
     pub unsafe fn at_or_undefined(self, isolate: *mut Isolate, index: i32) -> Handle<Object> {
         if index as isize >= self.length {
-            return cast::<Handle<Undefined>, Handle<Object>, Object, Undefined>(
-                FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-            );
+            return cast::<Object, Undefined, _, _>(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ));
         }
         self.at::<Object>(index)
     }

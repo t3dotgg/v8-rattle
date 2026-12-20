@@ -5,6 +5,7 @@
 //
 // From src/codegen/compilation-cache.cc, src/codegen/compilation-cache.h
 
+use std::ptr;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, LanguageMode, MinimumCapacity};
@@ -16,12 +17,11 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::logging::log::V8FileLogger;
-use crate::src::objects::casting::{cast, try_cast_direct_handle};
+use crate::src::objects::casting::{cast, try_cast_direct_handle_2};
 use crate::src::objects::compilation_cache_table::{
     CompilationCacheScriptLookupResult, CompilationCacheShape, CompilationCacheTable, InfoCellPair,
 };
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::hash_table::{BaseShape, HashTable, HashTableBase, HashTableKey};
 use crate::src::objects::heap_object::{is_native_context_heap_object, is_regexp_data_wrapper};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
@@ -38,6 +38,11 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::NO_SOURCE_POSITION, src::objects::heap_object::is_fixed_array,
+    src::objects::heap_object::is_weak_fixed_array,
+};
 
 /// The compilation cache consists of several sub-caches: one each for evals and
 /// scripts, which use this class as a base class, and a separate generational
@@ -144,7 +149,7 @@ pub struct CompilationCache {
 impl CompilationCache {
     #[inline]
     pub unsafe fn is_enabled_script_and_eval(this: *const Self) -> bool {
-        V8_FLAGS.compilation_cache.to_bool() && (*this).enabled_script_and_eval
+        V8_FLAGS.compilation_cache.to_value() && (*this).enabled_script_and_eval
     }
 
     #[inline]
@@ -183,8 +188,8 @@ impl CompilationCacheEvalOrScript {
                 MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
             );
         }
-        handle::<Tagged<CompilationCacheTable>, CompilationCacheTable>(
-            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).table),
+        handle::<CompilationCacheTable, Tagged<CompilationCacheTable>>(
+            cast::<CompilationCacheTable, Object, _, Tagged<CompilationCacheTable>>((*this).table),
             Self::isolate(this),
         )
     }
@@ -194,12 +199,10 @@ impl CompilationCacheRegExp {
     /// Gets the compilation cache tables for a specific generation. Allocates the
     /// table if it does not yet exist.
     pub unsafe fn get_table(this: *mut Self, generation: i32) -> DirectHandle<CompilationCacheTable> {
+        rt::dcheck!(generation < Self::GENERATIONS);
         let result: DirectHandle<CompilationCacheTable>;
         if is_undefined_object(*(&raw mut (*this).tables as *mut TaggedObject).offset(generation as isize)) {
-            result = DirectHandle::<CompilationCacheTable>::from_handle(HashTable::<
-                CompilationCacheTable,
-                CompilationCacheShape,
-            >::make(
+            result = DirectHandle::from_handle(HashTable::<CompilationCacheTable, CompilationCacheShape>::make(
                 Self::isolate(this),
                 INITIAL_CACHE_SIZE as u32,
                 AllocationType::Young,
@@ -210,10 +213,10 @@ impl CompilationCacheRegExp {
                 result.deref().base.base,
             );
         } else {
-            let table = cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>(
+            let table = cast::<CompilationCacheTable, Object, _, Tagged<CompilationCacheTable>>(
                 *(&raw mut (*this).tables as *mut TaggedObject).offset(generation as isize),
             );
-            result = DirectHandle::<CompilationCacheTable>::with_object(table, Self::isolate(this));
+            result = DirectHandle::with_object(table, Self::isolate(this));
         }
         result
     }
@@ -242,8 +245,7 @@ impl CompilationCacheScript {
         if is_undefined_object((*this).base.table) {
             return;
         }
-        let table =
-            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).base.table);
+        let table = cast::<CompilationCacheTable, Object, _, Tagged<CompilationCacheTable>>((*this).base.table);
         let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
@@ -251,16 +253,19 @@ impl CompilationCacheScript {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
                 let mut key = TaggedObject::new();
-                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::to_key::<BaseShape<*mut HashTableKey>>(
-                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>,
-                    entry,
-                    &raw mut key,
+                if !HashTable::to_key::<
+                    { HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE },
+                    { HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX },
+                    BaseShape<*mut HashTableKey>,
+                >(
+                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>, entry, &raw mut key
                 ) {
                     break 'next;
                 }
+                rt::dcheck!(is_weak_fixed_array(key));
                 let value = CompilationCacheTable::primary_value_at(table.arrow(), entry);
                 if !is_undefined_object(value) {
-                    let info = cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(value);
+                    let info = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(value);
                     // Clear entries after Bytecode was flushed from SFI.
                     if !SharedFunctionInfo::has_bytecode_array(info.arrow()) {
                         CompilationCacheTable::set_primary_value_at(
@@ -290,8 +295,7 @@ impl CompilationCacheEval {
         if is_undefined_object((*this).base.table) {
             return;
         }
-        let table =
-            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).base.table);
+        let table = cast::<CompilationCacheTable, Object, _, Tagged<CompilationCacheTable>>((*this).base.table);
         let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
@@ -299,15 +303,18 @@ impl CompilationCacheEval {
             'next: {
                 let entry = InternalIndex::deref(&raw mut begin);
                 let mut key = TaggedObject::new();
-                if !HashTable::<CompilationCacheTable, CompilationCacheShape>::to_key::<BaseShape<*mut HashTableKey>>(
-                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>,
-                    entry,
-                    &raw mut key,
+                if !HashTable::to_key::<
+                    { HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE },
+                    { HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX },
+                    BaseShape<*mut HashTableKey>,
+                >(
+                    table.arrow() as *mut HashTable<CompilationCacheTable, CompilationCacheShape>, entry, &raw mut key
                 ) {
                     break 'next;
                 }
+                rt::dcheck!(is_fixed_array(key));
                 // The ageing mechanism for eval caches.
-                let info = cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(
+                let info = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(
                     CompilationCacheTable::primary_value_at(table.arrow(), entry),
                 );
                 // Clear entries after Bytecode was flushed from SFI.
@@ -326,7 +333,7 @@ impl CompilationCacheEvalOrScript {
         RootVisitor::dyn_visit_root_pointer(
             v,
             Root::CompilationCache,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut (*this).table as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
@@ -340,7 +347,7 @@ impl CompilationCacheRegExp {
         RootVisitor::visit_root_pointers(
             v,
             Root::CompilationCache,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(
                 &raw mut (*this).tables[0] as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
             ),
@@ -384,7 +391,7 @@ impl CompilationCacheEvalOrScript {
             return;
         }
         CompilationCacheTable::remove(
-            cast::<TaggedObject, Tagged<CompilationCacheTable>, CompilationCacheTable, Object>((*this).table).arrow(),
+            cast::<CompilationCacheTable, Object, _, Tagged<CompilationCacheTable>>((*this).table).arrow(),
             TaggedObject::from_tagged_impl(function_info.deref().base.base),
         );
     }
@@ -396,7 +403,7 @@ impl CompilationCacheScript {
         source: Handle<String>,
         script_details: *const ScriptDetails,
     ) -> CompilationCacheScriptLookupResult {
-        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+        let table = DirectHandle::from_handle(CompilationCacheEvalOrScript::get_table(
             this as *mut CompilationCacheEvalOrScript,
         ));
         let result = CompilationCacheTable::lookup_script(
@@ -416,7 +423,7 @@ impl CompilationCacheScript {
                     ))),
                     1,
                 );
-                if V8_FLAGS.log.to_bool() {
+                if V8_FLAGS.log.to_value() {
                     V8FileLogger::compilation_cache_event(
                         Isolate::v8_file_logger(CompilationCacheEvalOrScript::isolate(
                             this as *const CompilationCacheEvalOrScript,
@@ -452,7 +459,7 @@ impl CompilationCacheScript {
             CompilationCacheTable::put_script(
                 table,
                 source,
-                MaybeHandle::<FixedArray>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 function_info,
                 CompilationCacheEvalOrScript::isolate(this as *const CompilationCacheEvalOrScript),
             )
@@ -472,7 +479,7 @@ impl CompilationCacheEval {
         language_mode: LanguageMode,
         position: i32,
     ) {
-        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+        let table = DirectHandle::from_handle(CompilationCacheEvalOrScript::get_table(
             this as *mut CompilationCacheEvalOrScript,
         ));
         CompilationCacheTable::update_eval(table, source, outer_info, js_function, language_mode, position);
@@ -486,7 +493,7 @@ impl CompilationCacheEval {
         language_mode: LanguageMode,
         position: i32,
     ) -> InfoCellPair {
-        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+        let table = DirectHandle::from_handle(CompilationCacheEvalOrScript::get_table(
             this as *mut CompilationCacheEvalOrScript,
         ));
         let result =
@@ -516,7 +523,7 @@ impl CompilationCacheEval {
         js_function: DirectHandle<JSFunction>,
         position: i32,
     ) {
-        let table = DirectHandle::<CompilationCacheTable>::from_handle(CompilationCacheEvalOrScript::get_table(
+        let table = DirectHandle::from_handle(CompilationCacheEvalOrScript::get_table(
             this as *mut CompilationCacheEvalOrScript,
         ));
         TaggedObject::assign(
@@ -549,21 +556,21 @@ impl CompilationCacheRegExp {
             generation += 1;
         }
         if is_regexp_data_wrapper(result.deref_object()) {
-            let data = Handle::<RegExpData>::with_object(
+            let data = Handle::with_object(
                 RegExpDataWrapper::data(
-                    cast::<DirectHandle<Object>, DirectHandle<RegExpDataWrapper>, RegExpDataWrapper, Object>(result)
+                    cast::<RegExpDataWrapper, Object, _, DirectHandle<RegExpDataWrapper>>(result)
                         .arrow()
                         .arrow()
                         .arrow(),
-                    IsolateForSandbox::new::<Isolate>(Self::isolate(this)),
+                    IsolateForSandbox::new(Self::isolate(this)),
                 ),
                 Self::isolate(this),
             );
             if generation != 0 {
-                Self::put(this, original_source, flags, DirectHandle::<RegExpData>::from_handle(data));
+                Self::put(this, original_source, flags, DirectHandle::from_handle(data));
             }
             StatsCounter::increment(Counters::compilation_cache_hits(Isolate::counters(Self::isolate(this))), 1);
-            MaybeDirectHandle::<RegExpData>::from_handle::<RegExpData>(HandleScope::close_and_escape::<RegExpData>(
+            MaybeDirectHandle::<RegExpData>::from_handle(HandleScope::close_and_escape::<_, Tagged<RegExpData>>(
                 &raw mut scope,
                 data,
             ))
@@ -635,6 +642,7 @@ impl CompilationCache {
                 position,
             );
         } else {
+            rt::dcheck!(position != NO_SOURCE_POSITION);
             CompilationCacheEval::update_eval(
                 &raw mut (*this).eval_contextual,
                 source,
@@ -663,10 +671,7 @@ impl CompilationCache {
         }
         let mut maybe_native_context = DirectHandle::<NativeContext>::new();
         let cache_type: *const i8;
-        if try_cast_direct_handle::<Context, NativeContext, CastTraitsNativeContext>(
-            context,
-            &raw mut maybe_native_context,
-        ) {
+        if try_cast_direct_handle_2::<_, _, CastTraitsNativeContext>(context, &raw mut maybe_native_context) {
             result = CompilationCacheEval::lookup(
                 &raw mut (*this).eval_global,
                 source,
@@ -677,7 +682,8 @@ impl CompilationCache {
             );
             cache_type = c"eval-global".as_ptr();
         } else {
-            let native_context = DirectHandle::<NativeContext>::with_object(
+            rt::dcheck!(position != NO_SOURCE_POSITION);
+            let native_context = DirectHandle::with_object(
                 Context::native_context(context.arrow().arrow().arrow()),
                 Self::isolate(this),
             );
@@ -692,7 +698,7 @@ impl CompilationCache {
             cache_type = c"eval-contextual".as_ptr();
         }
         if InfoCellPair::has_shared(&raw const result) {
-            if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::compilation_cache_event(
                     Isolate::v8_file_logger(Self::isolate(this)),
                     c"hit".as_ptr(),
@@ -725,7 +731,7 @@ impl CompilationCache {
         if !Self::is_enabled_script(this, language_mode) {
             return;
         }
-        if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log.to_value() {
             V8FileLogger::compilation_cache_event(
                 Isolate::v8_file_logger(Self::isolate(this)),
                 c"put".as_ptr(),
@@ -753,10 +759,11 @@ impl CompilationCache {
                 CompilationCacheEval::put(&raw mut (*this).eval_global, source, outer_info, js_function, position);
                 c"eval-global".as_ptr()
             } else {
+                rt::dcheck!(position != NO_SOURCE_POSITION);
                 CompilationCacheEval::put(&raw mut (*this).eval_contextual, source, outer_info, js_function, position);
                 c"eval-contextual".as_ptr()
             };
-        if V8_FLAGS.log.to_bool() {
+        if V8_FLAGS.log.to_value() {
             V8FileLogger::compilation_cache_event(
                 Isolate::v8_file_logger(Self::isolate(this)),
                 c"put".as_ptr(),

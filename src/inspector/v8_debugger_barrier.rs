@@ -5,7 +5,7 @@
 // From src/inspector/v8-debugger-barrier.cc, src/inspector/v8-debugger-barrier.h
 
 use crate::include::v8_inspector::V8InspectorClient;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 
 /// This class is used to synchronize multiple sessions issuing
 /// `Runtime.runIfWaitingForDebbuger` so that the global client
@@ -30,7 +30,7 @@ impl V8DebuggerBarrier {
     }
 }
 
-rt::forward!(V8DebuggerBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(V8DebuggerBarrier as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/src/inspector/v8_debugger_barrier.rs"]

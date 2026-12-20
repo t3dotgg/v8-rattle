@@ -4,6 +4,8 @@
 //
 // From src/ast/source-range-ast-visitor.cc, src/ast/source-range-ast-visitor.h
 
+use std::ptr;
+use crate::lib::functional::__hash_impl;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::ast::ast::{
@@ -38,7 +40,7 @@ impl SourceRangeAstVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedSetI32EqualTo::destroy(&raw mut (*this).continuation_positions);
-        AstTraversalVisitor::<Self>::destroy(this as *mut AstTraversalVisitor<Self>);
+        AstTraversalVisitor::destroy(this as *mut AstTraversalVisitor<Self>);
     }
 }
 
@@ -54,7 +56,7 @@ impl SourceRangeAstVisitor {
         root: *mut Expression,
         source_range_map: *mut SourceRangeMap,
     ) {
-        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::<Self>::new(stack_limit, root as *mut AstNode);
+        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::new(stack_limit, root as *mut AstNode);
         (*this).source_range_map = source_range_map;
         (*this).continuation_positions = UnorderedSetI32EqualTo::new();
     }
@@ -75,9 +77,7 @@ impl SourceRangeAstVisitor {
     pub unsafe fn visit_switch_statement(this: *mut Self, stmt: *mut SwitchStatement) {
         AstTraversalVisitor::<Self>::visit_switch_statement(this as *mut AstTraversalVisitor<Self>, stmt);
         let clauses = SwitchStatement::cases(stmt);
-        for clause in
-            rt::values(ZoneList::<*mut CaseClause>::begin_mut(clauses), ZoneList::<*mut CaseClause>::end_mut(clauses))
-        {
+        for clause in rt::values(ZoneList::begin_mut(clauses), ZoneList::end_mut(clauses)) {
             Self::maybe_remove_last_continuation_range(this, CaseClause::statements(clause));
         }
     }
@@ -111,13 +111,16 @@ impl SourceRangeAstVisitor {
         // outermost range may survive.
 
         let mut continuation = AstNodeSourceRanges::get_range(range, SourceRangeKind::Continuation);
-        if ne_hash_const_iterator::<i32, i32>(
-            UnorderedSetI32EqualTo::find_mut(&raw mut (*this).continuation_positions, &raw const continuation.start),
+        if ne_hash_const_iterator(
+            UnorderedSetI32EqualTo::find_mut_2::<__hash_impl<i32>>(
+                &raw mut (*this).continuation_positions,
+                &raw const continuation.start,
+            ),
             UnorderedSetI32EqualTo::end_mut(&raw mut (*this).continuation_positions),
         ) {
             AstNodeSourceRanges::dyn_remove_continuation_range(range);
         } else {
-            UnorderedSetI32EqualTo::emplace::<*mut i32, i32>(
+            UnorderedSetI32EqualTo::emplace::<*mut i32, __hash_impl<i32>>(
                 &raw mut (*this).continuation_positions,
                 &raw mut continuation.start,
             );
@@ -147,18 +150,18 @@ impl SourceRangeAstVisitor {
     }
 
     pub unsafe fn maybe_remove_last_continuation_range(this: *mut Self, statements: *mut ZoneList<*mut Statement>) {
-        if ZoneList::<*mut Statement>::is_empty(statements) {
+        if ZoneList::is_empty(statements) {
             return;
         }
-        Self::maybe_remove_continuation_range(this, *ZoneList::<*mut Statement>::last(statements));
+        Self::maybe_remove_continuation_range(this, *ZoneList::last(statements));
     }
 }
 
 pub unsafe fn find_last_non_synthetic_statement(statements: *mut ZoneList<*mut Statement>) -> *mut Statement {
-    let mut i = ZoneList::<*mut Statement>::length(statements).wrapping_sub(1);
+    let mut i = ZoneList::length(statements).wrapping_sub(1);
     while i >= 0 {
         'next: {
-            let stmt = *ZoneList::<*mut Statement>::at(statements, i);
+            let stmt = *ZoneList::at(statements, i);
             if (*stmt).base.is_return_statement()
                 && ReturnStatement::is_synthetic_async_return(AstNode::as_return_statement(stmt as *mut AstNode))
             {
@@ -168,7 +171,7 @@ pub unsafe fn find_last_non_synthetic_statement(statements: *mut ZoneList<*mut S
         }
         i -= 1;
     }
-    std::ptr::null_mut::<Statement>()
+    ptr::null_mut()
 }
 
 impl SourceRangeAstVisitor {

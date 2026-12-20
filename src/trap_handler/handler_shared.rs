@@ -4,6 +4,7 @@
 //
 // From src/trap-handler/handler-shared.cc
 
+use std::ptr;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, atomic, atomic_flag};
 use crate::src::trap_handler::trap_handler_internal::{
     CodeProtectionInfoListEntry, CoveredMemoryRecord, CoveredMemoryRecordsLock, MetadataLock, SandboxRecord,
@@ -14,14 +15,11 @@ rt::thread_local! { pub static IS_ACTIVE: bool; }
 
 pub static G_NUM_CODE_OBJECTS: rt::Global<usize> = rt::Global::new(0);
 
-pub static G_CODE_OBJECTS: rt::Global<*mut CodeProtectionInfoListEntry> =
-    rt::Global::new(std::ptr::null_mut::<CodeProtectionInfoListEntry>());
+pub static G_CODE_OBJECTS: rt::Global<*mut CodeProtectionInfoListEntry> = rt::Global::new(ptr::null_mut());
 
-pub static G_SANDBOX_RECORDS_HEAD: rt::Global<*mut SandboxRecord> =
-    rt::Global::new(std::ptr::null_mut::<SandboxRecord>());
+pub static G_SANDBOX_RECORDS_HEAD: rt::Global<*mut SandboxRecord> = rt::Global::new(ptr::null_mut());
 
-pub static G_COVERED_MEMORY_RECORDS_HEAD: rt::Global<*mut CoveredMemoryRecord> =
-    rt::Global::new(std::ptr::null_mut::<CoveredMemoryRecord>());
+pub static G_COVERED_MEMORY_RECORDS_HEAD: rt::Global<*mut CoveredMemoryRecord> = rt::Global::new(ptr::null_mut());
 
 pub static G_RECOVERED_TRAP_COUNT: rt::Global<atomic<usize, AtomicBaseTrue<usize>>> = rt::Global::zeroed();
 

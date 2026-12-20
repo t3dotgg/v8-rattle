@@ -4,6 +4,8 @@
 //
 // From src/baseline/baseline-compiler.cc, src/baseline/baseline-compiler.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::lib::bit::bit_ceil;
 use crate::lib::functional::{ConstructAvailableCollationsClosure, __policy_func, __policy_storage, function_5};
@@ -19,14 +21,13 @@ use crate::src::common::globals::{
     CompareOperationFeedbackTypeIndex, EMBEDDED_FEEDBACK_OPERAND_INDEX, LanguageMode,
     UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX, js_parameter_count,
 };
-use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::interpreter::bytecodes::Bytecode;
 #[cfg(feature = "v8")]
 use crate::instance_types;
 #[cfg(feature = "v8")]
 use crate::builtin_definitions::builtin;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::variant::variant_2;
 #[cfg(feature = "v8")]
 use crate::src::base::bit_field::BitField;
 #[cfg(feature = "v8")]
@@ -103,9 +104,9 @@ use crate::src::common::assert_scope::DisallowGarbageCollection;
 #[cfg(feature = "v8")]
 use crate::src::common::operation::Operation;
 #[cfg(feature = "v8")]
-use crate::src::copies::base::macros::round_up_x_i32;
+use crate::src::copies::base::macros::round_up_value_i32;
 #[cfg(feature = "v8")]
-use crate::src::copies::baseline::baseline_compiler;
+use crate::src::copies::baseline::baseline_compiler::check_setting_doesnt_clobber;
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
@@ -125,6 +126,8 @@ use crate::src::gen_::intl_wasm::interface_descriptors::{
     LoadFromContextCellDescriptor, StoreContextElementBaselineDescriptor, StoreCurrentContextElementBaselineDescriptor,
     ToBooleanDescriptor, ToBooleanForBaselineJumpDescriptor, ToNameDescriptor, ToObjectDescriptor, ToStringDescriptor,
 };
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandle, Handle};
 #[cfg(feature = "v8")]
 use crate::src::handles::maybe_handles::MaybeHandle;
 #[cfg(feature = "v8")]
@@ -176,8 +179,6 @@ use crate::src::objects::tagged::{Tagged, TaggedSmi, TaggedTaggedIndex};
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged_index::TaggedIndex;
 #[cfg(feature = "v8")]
-use crate::src::objects::union::Union;
-#[cfg(feature = "v8")]
 use crate::src::roots::roots::RootIndex;
 #[cfg(feature = "v8")]
 use crate::src::runtime::runtime::FunctionId;
@@ -188,10 +189,11 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 #[cfg(feature = "v8")]
 use crate::src::utils::bit_vector::BitVector;
 #[cfg(feature = "v8")]
-use crate::src::zone::accounting_allocator::AccountingAllocator;
-#[cfg(feature = "v8")]
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
+#[cfg(feature = "v8")]
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::register::are_aliased};
 
 #[cfg(feature = "v8")]
 #[repr(C)]
@@ -204,22 +206,22 @@ pub struct BytecodeOffsetTableBuilder {
 #[cfg(feature = "v8")]
 impl BytecodeOffsetTableBuilder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { previous_pc: 0, bytes: vector::<u8, allocator<u8>>::new() } }
+    pub unsafe fn new() -> Self { Self { previous_pc: 0, bytes: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<u8, allocator<u8>>::destroy(&raw mut (*this).bytes); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).bytes); }
 
     #[inline]
     pub unsafe fn add_position(this: *mut Self, pc_offset: usize) {
         let pc_diff = pc_offset.wrapping_sub((*this).previous_pc);
+        rt::dcheck!(pc_diff >= 0);
+        rt::dcheck!(pc_diff <= u32::MAX as usize);
         vlq_encode_unsigned_u8(&raw mut (*this).bytes, pc_diff as u32);
         (*this).previous_pc = pc_offset;
     }
 
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, size: usize) {
-        vector::<u8, allocator<u8>>::reserve_4(&raw mut (*this).bytes, size);
-    }
+    pub unsafe fn reserve(this: *mut Self, size: usize) { vector::reserve(&raw mut (*this).bytes, size); }
 }
 
 #[cfg(feature = "v8")]
@@ -283,7 +285,7 @@ impl BaselineCompiler {
             BitVector::add(&raw mut (*this).label_tags, offset.wrapping_mul(2));
             rt::new_at(label, Label::new());
         }
-        if *StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::to_bool(&raw const mark) {
+        if *StrongAlias::to_ref(&raw const mark) {
             Self::mark_indirect_jump_target(this, offset);
         }
         label
@@ -381,7 +383,7 @@ pub unsafe fn check_args_register<Args2: Copy, Args3: Copy, Args4: Copy, Args5: 
 pub unsafe fn check_args_2(args: *mut BaselineAssembler) {}
 
 #[cfg(feature = "v8")]
-pub unsafe fn check_setting_doesnt_clobber_register_2<Args0: Copy, Args1: Copy, Args2: Copy>(
+pub unsafe fn check_setting_doesnt_clobber_with_3_args<Args0: Copy, Args1: Copy, Args2: Copy>(
     target: register_x64::Register,
     args: Args0,
     args_2: Args1,
@@ -390,7 +392,7 @@ pub unsafe fn check_setting_doesnt_clobber_register_2<Args0: Copy, Args1: Copy, 
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn check_setting_doesnt_clobber<Args0: Copy, Args1: Copy>(
+pub unsafe fn check_setting_doesnt_clobber_with_2_args<Args0: Copy, Args1: Copy>(
     target: register_x64::Register,
     args: Args0,
     args_2: Args1,
@@ -398,10 +400,16 @@ pub unsafe fn check_setting_doesnt_clobber<Args0: Copy, Args1: Copy>(
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn check_setting_doesnt_clobber_2<Args0: Copy>(target: register_x64::Register, args: Args0) {}
+pub unsafe fn check_setting_doesnt_clobber_with_arg<Args0: Copy>(target: register_x64::Register, args: Args0) {}
 
 #[cfg(feature = "v8")]
-pub unsafe fn check_setting_doesnt_clobber_3<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy>(
+pub unsafe fn check_setting_doesnt_clobber_with_5_args<
+    Args0: Copy,
+    Args1: Copy,
+    Args2: Copy,
+    Args3: Copy,
+    Args4: Copy,
+>(
     target: register_x64::Register,
     args: Args0,
     args_2: Args1,
@@ -412,7 +420,7 @@ pub unsafe fn check_setting_doesnt_clobber_3<Args0: Copy, Args1: Copy, Args2: Co
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn check_setting_doesnt_clobber_register<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy>(
+pub unsafe fn check_setting_doesnt_clobber_with_4_args<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy>(
     target: register_x64::Register,
     args: Args0,
     args_2: Args1,
@@ -425,7 +433,7 @@ pub unsafe fn check_setting_doesnt_clobber_register<Args0: Copy, Args1: Copy, Ar
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelper<Descriptor, const ARG_INDEX: i32, Args0, Args1, Args2> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1, Args2)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1, Args2)>,
 }
 
 #[cfg(feature = "v8")]
@@ -436,14 +444,14 @@ pub type ArgumentSettingHelperArrayDestructureDescriptor =
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelperIsRegister_2<Descriptor, const ARG_INDEX: i32, Args0, Args1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelper_2<Descriptor, const ARG_INDEX: i32, Args0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0)>,
+    pub _of: PhantomData<(Descriptor, Args0)>,
 }
 
 #[repr(C)]
@@ -451,7 +459,7 @@ pub struct ArgumentSettingHelper_2<Descriptor, const ARG_INDEX: i32, Args0> {
 pub struct ArgumentSettingHelperIsRegister_4<Descriptor, const ARG_INDEX: i32, Args0, Args1, Args2, Args3, Args4, Args5>
 {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1, Args2, Args3, Args4, Args5)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1, Args2, Args3, Args4, Args5)>,
 }
 
 #[cfg(feature = "v8")]
@@ -470,7 +478,7 @@ pub type ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor0 = ArgumentSet
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelperIsRegister_3<Descriptor, const ARG_INDEX: i32, Args0, Args1, Args2, Args3, Args4> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1, Args2, Args3, Args4)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1, Args2, Args3, Args4)>,
 }
 
 #[cfg(feature = "v8")]
@@ -488,7 +496,7 @@ pub type ArgumentSettingHelperBaselineOutOfLinePrologueDescriptor1 = ArgumentSet
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelperIsRegister<Descriptor, const ARG_INDEX: i32, Args0, Args1, Args2, Args3> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1, Args2, Args3)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1, Args2, Args3)>,
 }
 
 #[cfg(feature = "v8")]
@@ -1182,7 +1190,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy, Args2: Co
         T: SetI32<Args1, Args2, U, N, V>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber::<Args1, Args2>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         <T as SetI32<Args1, Args2, U, N, V>>::set(masm, args, args_2);
     }
@@ -1199,7 +1207,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy>
         T: Set<Args1, N, U>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_2::<Args1>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         <T as Set<Args1, N, U>>::set(masm, args);
     }
@@ -1212,7 +1220,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy>
         BaselineAssembler: Move<Args0> + Move<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32(ARG_INDEX);
-        check_setting_doesnt_clobber_2::<Args1>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelper_2::<Descriptor, N, Args1>::set_3(masm, args);
     }
@@ -1226,7 +1234,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy> ArgumentSettingHelper_
         BaselineAssembler: Move<Args0>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
     }
 
@@ -1238,7 +1246,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy> ArgumentSettingHelper_
         BaselineAssembler: Move<Args0>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32(ARG_INDEX);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
     }
 }
@@ -1252,7 +1260,7 @@ impl<Descriptor: Copy, Args0: Copy> ArgumentSettingHelper_2<Descriptor, 1, Args0
         BaselineAssembler: Move<Args0>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_3(1);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
     }
 }
@@ -1265,7 +1273,7 @@ impl<Descriptor: Copy> ArgumentSettingHelper<Descriptor, 0, Register, register_x
         Descriptor: Registers<3>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(0);
-        check_setting_doesnt_clobber::<register_x64::Register, u32>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<Descriptor, 1, register_x64::Register, u32>::set_register(
             masm, args, args_2,
@@ -1281,7 +1289,7 @@ impl<Descriptor: Copy> ArgumentSettingHelperIsRegister_2<Descriptor, 1, register
         Descriptor: Registers<3>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(1);
-        check_setting_doesnt_clobber_2::<u32>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelper_2::<Descriptor, 2, u32>::set_u32(masm, args);
     }
@@ -1295,7 +1303,7 @@ impl<Descriptor: Copy> ArgumentSettingHelper_2<Descriptor, 2, u32> {
         Descriptor: Registers<3>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(2);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         BaselineAssembler::move_i32(masm, target, arg as i32);
     }
 }
@@ -1311,7 +1319,7 @@ impl<Descriptor: Copy, Args0: Copy, Args1: Copy, Args2: Copy>
         BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(0);
-        check_setting_doesnt_clobber::<Args1, Args2>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<Descriptor, 1, Args1, Args2>::set_2(masm, args, args_2);
     }
@@ -1326,7 +1334,7 @@ impl<Descriptor: Copy, Args0: Copy, Args1: Copy> ArgumentSettingHelperIsRegister
         BaselineAssembler: Move<Args0> + Move<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(1);
-        check_setting_doesnt_clobber_2::<Args1>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelper_2::<Descriptor, 2, Args1>::set_2(masm, args);
     }
@@ -1341,7 +1349,7 @@ impl<Descriptor: Copy, Args0: Copy> ArgumentSettingHelper_2<Descriptor, 2, Args0
         BaselineAssembler: Move<Args0>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_4(2);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
     }
 }
@@ -1365,7 +1373,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args2: Copy, Args3: Co
             SetWith3Args<Args2, Args3, Args4, Args5, ()>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_3::<u32, Args2, Args3, Args4, Args5>(target, args, args_2, args_3, args_4, args_5);
+        check_setting_doesnt_clobber_with_5_args(target, args, args_2, args_3, args_4, args_5);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_3::<Descriptor, N, u32, Args2, Args3, Args4, Args5>::set::<M>(
             masm, args, args_2, args_3, args_4, args_5,
@@ -1390,7 +1398,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args1: Copy, Args2: Copy, Args3: Co
             SetWith3Args<Args1, Args2, Args3, Args4, T>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_register::<Args1, Args2, Args3, Args4>(target, args, args_2, args_3, args_4);
+        check_setting_doesnt_clobber_with_4_args(target, args, args_2, args_3, args_4);
         BaselineAssembler::move_(masm, target, arg);
         <ArgumentSettingHelperIsRegister<Descriptor, N, Args1, Args2, Args3, Args4> as SetWith3Args<
             Args1,
@@ -1415,7 +1423,7 @@ impl<Args3: Copy> ArgumentSettingHelperIsRegister<CallTrampolineBaselineDescript
         T: Push<Args3> + PushReverse<Args3>,
     {
         let target = StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_register_2::<u32, u32, Args3>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelper::<CallTrampolineBaselineDescriptor, 1, u32, u32, Args3>::set_u32_u32::<T>(
             masm, args, args_2, args_3,
@@ -1440,7 +1448,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args1: Copy, Args2: Copy, Args3: Co
             SetWith3Args<Args1, Args2, Args3, Args4, ()>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_register::<Args1, Args2, Args3, Args4>(target, args, args_2, args_3, args_4);
+        check_setting_doesnt_clobber_with_4_args(target, args, args_2, args_3, args_4);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         <ArgumentSettingHelperIsRegister<Descriptor, N, Args1, Args2, Args3, Args4> as SetWith3Args<
             Args1,
@@ -1464,7 +1472,7 @@ impl<Args2: Copy, Args3: Copy>
         *mut MacroAssembler: PushSingle<Args2>,
     {
         let target = StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::get_register_parameter(1);
-        check_setting_doesnt_clobber_register_2::<u32, Args2, Args3>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelper::<CallTrampolineBaselineDescriptor, 2, u32, Args2, Args3>::set_u32::<
             3,
@@ -1482,7 +1490,7 @@ impl<Args2: Copy> ArgumentSettingHelper<CallTrampolineBaselineDescriptor, 1, u32
         T: Push<Args2> + PushReverse<Args2>,
     {
         let target = StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::get_register_parameter(1);
-        check_setting_doesnt_clobber::<u32, Args2>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperIsRegister_2::<CallTrampolineBaselineDescriptor, 2, u32, Args2>::set_u32::<
             ArgumentSettingHelper_3<CallTrampolineBaselineDescriptor, 3, Args2>,
@@ -1508,7 +1516,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args1: Copy>
         *mut MacroAssembler: PushSingle<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_register_2::<Args1, Register, Register>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperRegister::<Descriptor, N, Args1>::set::<M>(masm, args, args_2, args_3);
     }
@@ -1530,7 +1538,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args1: Copy, Args2: Copy>
         *mut MacroAssembler: PushSingle<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber::<Args1, Args2>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         ArgumentSettingHelperNoIsRegister::<Descriptor, N, Args1, Args2>::set::<M, T>(masm, args, args_2);
     }
@@ -1546,7 +1554,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args1: Copy>
         T: Set<Args1, N, U>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_2::<Args1>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move_i32(masm, target, arg as i32);
         <T as Set<Args1, N, U>>::set(masm, args);
     }
@@ -1570,7 +1578,7 @@ impl<Args2: Copy, Args3: Copy>
     {
         let target =
             StaticCallInterfaceDescriptor::<CallTrampolineBaselineCompactDescriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_register_2::<u32, Args2, Args3>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelper::<CallTrampolineBaselineCompactDescriptor, 1, u32, Args2, Args3>::set_u32::<
             2,
@@ -1595,7 +1603,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args2: Copy>
         T: Set<Args2, M, U>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber::<u32, Args2>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<Descriptor, N, u32, Args2>::set_u32::<T, M, U>(masm, args, args_2);
     }
@@ -1617,7 +1625,7 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy, Args2: Co
         T: SetI32<Args2, Args3, U, M, V>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_register_2::<Args1, Args2, Args3>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelper::<Descriptor, N, Args1, Args2, Args3>::set_2::<T, U, M, V>(masm, args, args_2, args_3);
     }
@@ -1643,9 +1651,7 @@ impl<Descriptor: Copy>
         args_3: TaggedSmi,
     ) {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_register_2::<TaggedTaggedIndex, Handle<ObjectBoilerplateDescription>, TaggedSmi>(
-            target, args, args_2, args_3,
-        );
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_operand(masm, target, arg);
         ArgumentSettingHelper::<Descriptor, 1, TaggedTaggedIndex, Handle<ObjectBoilerplateDescription>, TaggedSmi>::set(
             masm, args, args_2, args_3,
@@ -1665,7 +1671,7 @@ impl<Descriptor: Copy>
         args_2: TaggedSmi,
     ) {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(1);
-        check_setting_doesnt_clobber::<Handle<ObjectBoilerplateDescription>, TaggedSmi>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         BaselineAssembler::move_tagged_index(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<Descriptor, 2, Handle<ObjectBoilerplateDescription>, TaggedSmi>::set_handle::<
             3,
@@ -1673,18 +1679,18 @@ impl<Descriptor: Copy>
     }
 }
 
+#[cfg(feature = "v8")]
 impl<Descriptor: Copy, const ARG_INDEX: i32, T: Copy, Args1: Copy>
     ArgumentSettingHelperIsRegister_2<Descriptor, ARG_INDEX, Handle<T>, Args1>
 {
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn set_handle<const N: i32>(masm: *mut BaselineAssembler, arg: Handle<T>, args: Args1)
     where
         BaselineAssembler: Move<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(ARG_INDEX);
-        check_setting_doesnt_clobber_2::<Args1>(target, args);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<T>(arg));
+        check_setting_doesnt_clobber_with_arg(target, args);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelper_2::<Descriptor, N, Args1>::set(masm, args);
     }
 }
@@ -1706,9 +1712,7 @@ impl<Descriptor: Copy, Args1: Copy, Args2: Copy, Args3: Copy>
         BaselineAssembler: Move<Args1> + Move<Args2> + Move<Args3>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32(0);
-        check_setting_doesnt_clobber_register::<Args1, Args2, Args3, TaggedTaggedIndex>(
-            target, args, args_2, args_3, args_4,
-        );
+        check_setting_doesnt_clobber_with_4_args(target, args, args_2, args_3, args_4);
         BaselineAssembler::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister::<Descriptor, 1, Args1, Args2, Args3, TaggedTaggedIndex>::set_register_register(
             masm, args, args_2, args_3, args_4,
@@ -1732,7 +1736,7 @@ impl<Descriptor: Copy, Args0: Copy, Args1: Copy, Args2: Copy>
         BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32(1);
-        check_setting_doesnt_clobber_register_2::<Args1, Args2, TaggedTaggedIndex>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelper::<Descriptor, 2, Args1, Args2, TaggedTaggedIndex>::set_register(
             masm, args, args_2, args_3,
@@ -1749,7 +1753,7 @@ impl<Descriptor: Copy, Args0: Copy, Args1: Copy> ArgumentSettingHelper<Descripto
         BaselineAssembler: Move<Args0> + Move<Args1>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32(2);
-        check_setting_doesnt_clobber::<Args1, TaggedTaggedIndex>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<Descriptor, 3, Args1, TaggedTaggedIndex>::set_3::<4>(masm, args, args_2);
     }
@@ -1760,8 +1764,8 @@ impl<Descriptor: Copy> ArgumentSettingHelperIsRegister_2<Descriptor, 0, Handle<S
     #[inline]
     pub unsafe fn set_scope_info(masm: *mut BaselineAssembler, arg: Handle<ScopeInfo>, args: u32) {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_2::<u32>(target, args);
-        BaselineAssembler::move_heap_object(masm, target, Handle::<HeapObject>::from_handle::<ScopeInfo>(arg));
+        check_setting_doesnt_clobber_with_arg(target, args);
+        BaselineAssembler::move_heap_object(masm, target, Handle::from_handle(arg));
         ArgumentSettingHelper_2::<Descriptor, 1, u32>::set_u32(masm, args);
     }
 }
@@ -1771,7 +1775,7 @@ impl<Descriptor: Copy> ArgumentSettingHelper_2<Descriptor, 1, u32> {
     #[inline]
     pub unsafe fn set_u32(masm: *mut BaselineAssembler, arg: u32) {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(1);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         BaselineAssembler::move_i32(masm, target, arg as i32);
     }
 }
@@ -1792,7 +1796,7 @@ impl<Descriptor: Copy, Args1: Copy, Args2: Copy>
         ArgumentSettingHelper<Descriptor, 1, Args1, Args2, TaggedTaggedIndex>: SetWith2Args<Args1, Args2>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_2(0);
-        check_setting_doesnt_clobber_register_2::<Args1, Args2, TaggedTaggedIndex>(target, args, args_2, args_3);
+        check_setting_doesnt_clobber_with_3_args(target, args, args_2, args_3);
         BaselineAssembler::move_(masm, target, arg);
         <ArgumentSettingHelper<Descriptor, 1, Args1, Args2, TaggedTaggedIndex> as SetWith2Args<Args1, Args2>>::set(
             masm, args, args_2, args_3,
@@ -1808,7 +1812,7 @@ impl<Descriptor: Copy> ArgumentSettingHelper_2<Descriptor, 3, TaggedTaggedIndex>
         Descriptor: Registers<4>,
     {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_i32_2(3);
-        baseline_compiler::check_setting_doesnt_clobber(target);
+        check_setting_doesnt_clobber(target);
         BaselineAssembler::move_tagged_index(masm, target, arg);
     }
 }
@@ -1821,7 +1825,7 @@ impl<Args0: Copy> ArgumentSettingHelper<StoreBaselineDescriptor, 1, Args0, regis
         BaselineAssembler: Move<Args0>,
     {
         let target = StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::get_register_parameter_i32_2(1);
-        check_setting_doesnt_clobber::<register_x64::Register, TaggedTaggedIndex>(target, args, args_2);
+        check_setting_doesnt_clobber_with_2_args(target, args, args_2);
         <BaselineAssembler as Move<Args0>>::move_(masm, target, arg);
         ArgumentSettingHelperIsRegister_2::<StoreBaselineDescriptor, 2, register_x64::Register, TaggedTaggedIndex>::set_2(masm, args, args_2);
     }
@@ -1832,7 +1836,7 @@ impl<Descriptor: Copy> ArgumentSettingHelperIsRegister_2<Descriptor, 0, register
     #[inline]
     pub unsafe fn set_register(masm: *mut BaselineAssembler, arg: register_x64::Register, args: u32) {
         let target = StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter(0);
-        check_setting_doesnt_clobber_2::<u32>(target, args);
+        check_setting_doesnt_clobber_with_arg(target, args);
         BaselineAssembler::move__2(masm, target, arg);
         ArgumentSettingHelper_2::<Descriptor, 1, u32>::set_u32(masm, args);
     }
@@ -2073,7 +2077,7 @@ rt::forward!(ArgumentSettingHelperStoreBaselineDescriptorTaggedIndex_2 as SetWit
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelper0<Descriptor> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Descriptor>,
+    pub _of: PhantomData<Descriptor>,
 }
 
 impl<Descriptor: Copy> ArgumentSettingHelper0<Descriptor> {
@@ -2083,6 +2087,7 @@ impl<Descriptor: Copy> ArgumentSettingHelper0<Descriptor> {
     where
         StaticCallInterfaceDescriptor<Descriptor>: GetParameterCount,
     {
+        // DCHECK_EQ(ArgIndex + list.register_count(), Descriptor::get_register_parameter_count());
         let mut i: i32 = 0;
         while i < StaticCallInterfaceDescriptor::<Descriptor>::get_register_parameter_count::<
             5,
@@ -2126,21 +2131,21 @@ where
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelperNoIsRegister<Descriptor, const ARG_INDEX: i32, Args0, Args1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0, Args1)>,
+    pub _of: PhantomData<(Descriptor, Args0, Args1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelperRegister<Descriptor, const ARG_INDEX: i32, Args0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0)>,
+    pub _of: PhantomData<(Descriptor, Args0)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgumentSettingHelper_3<Descriptor, const ARG_INDEX: i32, Args0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Descriptor, Args0)>,
+    pub _of: PhantomData<(Descriptor, Args0)>,
 }
 
 impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy>
@@ -2155,9 +2160,9 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy, Args1: Copy>
         *mut MacroAssembler: PushSingle<Args0>,
     {
         if matches!(StackArgumentOrder::from_raw(N), StackArgumentOrder::DEFAULT) {
-            BaselineAssembler::push_3::<Args0, Args1, T>(masm, arg, args);
+            BaselineAssembler::push_3::<_, _, T>(masm, arg, args);
         } else {
-            BaselineAssembler::push_reverse_2::<Args0, Args1, T>(masm, arg, args);
+            BaselineAssembler::push_reverse_2::<_, _, T>(masm, arg, args);
         }
     }
 }
@@ -2171,9 +2176,9 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy> ArgumentSettingHelperR
         *mut MacroAssembler: PushSingle<Args0>,
     {
         if matches!(StackArgumentOrder::from_raw(N), StackArgumentOrder::DEFAULT) {
-            BaselineAssembler::push_register::<Args0>(masm, arg, args, args_2);
+            BaselineAssembler::push_register(masm, arg, args, args_2);
         } else {
-            BaselineAssembler::push_reverse_register::<Args0>(masm, arg, args, args_2);
+            BaselineAssembler::push_reverse_register(masm, arg, args, args_2);
         }
     }
 }
@@ -2186,9 +2191,9 @@ impl<Descriptor: Copy, const ARG_INDEX: i32, Args0: Copy> ArgumentSettingHelper_
         T: Push<Args0> + PushReverse<Args0>,
     {
         if matches!(StackArgumentOrder::from_raw(N), StackArgumentOrder::DEFAULT) {
-            BaselineAssembler::push::<Args0, T>(masm, arg);
+            BaselineAssembler::push::<_, T>(masm, arg);
         } else {
-            BaselineAssembler::push_reverse::<Args0, T>(masm, arg);
+            BaselineAssembler::push_reverse::<_, T>(masm, arg);
         }
     }
 }
@@ -2233,7 +2238,7 @@ pub trait SetWith5Args<Args0, Args1, Args2, Args3, Args4, Args5, const N: i32, c
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register_2<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
+pub unsafe fn move_arguments_for_builtin_2<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
     masm: *mut BaselineAssembler,
     args: Args0,
     args_2: Args1,
@@ -2242,7 +2247,7 @@ pub unsafe fn move_arguments_for_builtin_register_2<Args0: Copy, Args1: Copy, Ar
     T: Registers<3>,
     BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
 {
-    check_args::<Args0, Args1, Args2>(masm, args, args_2, args_3);
+    check_args(masm, args, args_2, args_3);
     ArgumentSettingHelper::<T, 0, Args0, Args1, Args2>::set_register(masm, args, args_2, args_3);
     if StaticCallInterfaceDescriptor::<T>::has_context_parameter::<N>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -2250,7 +2255,7 @@ pub unsafe fn move_arguments_for_builtin_register_2<Args0: Copy, Args1: Copy, Ar
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register_register<T: Copy, const N: bool>(
+pub unsafe fn move_arguments_for_builtin_register_2<T: Copy, const N: bool>(
     masm: *mut BaselineAssembler,
     args: Register,
     args_2: register_x64::Register,
@@ -2258,7 +2263,7 @@ pub unsafe fn move_arguments_for_builtin_register_register<T: Copy, const N: boo
 ) where
     T: Registers<3>,
 {
-    check_args::<Register, register_x64::Register, u32>(masm, args, args_2, args_3);
+    check_args(masm, args, args_2, args_3);
     ArgumentSettingHelper::<T, 0, Register, register_x64::Register, u32>::set(masm, args, args_2, args_3);
     if StaticCallInterfaceDescriptor::<T>::has_context_parameter::<N>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -2266,7 +2271,7 @@ pub unsafe fn move_arguments_for_builtin_register_register<T: Copy, const N: boo
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register_3<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
+pub unsafe fn move_arguments_for_builtin_3<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
     masm: *mut BaselineAssembler,
     args: Args0,
     args_2: Args1,
@@ -2274,7 +2279,7 @@ pub unsafe fn move_arguments_for_builtin_register_3<Args0: Copy, Args1: Copy, Ar
 ) where
     BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
 {
-    check_args::<Args0, Args1, Args2>(masm, args, args_2, args_3);
+    check_args(masm, args, args_2, args_3);
     ArgumentSettingHelper::<T, 0, Args0, Args1, Args2>::set_2::<
         ArgumentSettingHelperIsRegister_2<T, 1, Args1, Args2>,
         ArgumentSettingHelper_2<T, 2, Args2>,
@@ -2287,13 +2292,13 @@ pub unsafe fn move_arguments_for_builtin_register_3<Args0: Copy, Args1: Copy, Ar
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_2<Args0: Copy, T: Copy, const N: i32, U: Copy, const M: bool>(
+pub unsafe fn move_arguments_for_builtin_with_arg<Args0: Copy, T: Copy, const N: i32, U: Copy, const M: bool>(
     masm: *mut BaselineAssembler,
     args: Args0,
 ) where
     T: Set<Args0, N, ()>,
 {
-    check_args_4::<Args0>(masm, args);
+    check_args_4(masm, args);
     <T as Set<Args0, N, ()>>::set(masm, args);
     if StaticCallInterfaceDescriptor::<U>::has_context_parameter::<M>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -2301,7 +2306,7 @@ pub unsafe fn move_arguments_for_builtin_2<Args0: Copy, T: Copy, const N: i32, U
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_3<
+pub unsafe fn move_arguments_for_builtin_with_6_args<
     Args0: Copy,
     Args1: Copy,
     Args2: Copy,
@@ -2324,7 +2329,7 @@ pub unsafe fn move_arguments_for_builtin_3<
     ArgumentSettingHelperIsRegister_4<T, 0, Args0, Args1, Args2, Args3, Args4, Args5>:
         SetWith5Args<Args0, Args1, Args2, Args3, Args4, Args5, N, M>,
 {
-    check_args_3::<Args0, Args1, Args2, Args3, Args4, Args5>(masm, args, args_2, args_3, args_4, args_5, args_6);
+    check_args_3(masm, args, args_2, args_3, args_4, args_5, args_6);
     <ArgumentSettingHelperIsRegister_4<T, 0, Args0, Args1, Args2, Args3, Args4, Args5> as SetWith5Args<
         Args0,
         Args1,
@@ -2341,14 +2346,14 @@ pub unsafe fn move_arguments_for_builtin_3<
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_4<Args0: Copy, Args1: Copy, T: Copy, const N: bool>(
+pub unsafe fn move_arguments_for_builtin_with_2_args<Args0: Copy, Args1: Copy, T: Copy, const N: bool>(
     masm: *mut BaselineAssembler,
     args: Args0,
     args_2: Args1,
 ) where
     BaselineAssembler: Move<Args0> + Move<Args1>,
 {
-    check_args_baseline_assembler_2::<Args0, Args1>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperIsRegister_2::<T, 0, Args0, Args1>::set::<ArgumentSettingHelper_2<T, 1, Args1>, 0, ()>(
         masm, args, args_2,
     );
@@ -2358,7 +2363,7 @@ pub unsafe fn move_arguments_for_builtin_4<Args0: Copy, Args1: Copy, T: Copy, co
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register<
+pub unsafe fn move_arguments_for_builtin_baseline_assembler_u32<
     Args2: Copy,
     Args3: Copy,
     Args4: Copy,
@@ -2375,7 +2380,7 @@ pub unsafe fn move_arguments_for_builtin_register<
 ) where
     ArgumentSettingHelperIsRegister<T, 1, u32, Args2, Args3, Args4>: SetWith3Args<u32, Args2, Args3, Args4, U>,
 {
-    check_args_register::<u32, Args2, Args3, Args4>(masm, args, args_2, args_3, args_4, args_5);
+    check_args_register(masm, args, args_2, args_3, args_4, args_5);
     ArgumentSettingHelperIsRegister_3::<T, 0, Register, u32, Args2, Args3, Args4>::set::<1, U>(
         masm, args, args_2, args_3, args_4, args_5,
     );
@@ -2385,7 +2390,7 @@ pub unsafe fn move_arguments_for_builtin_register<
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin<
+pub unsafe fn move_arguments_for_builtin_with_4_args<
     Args0: Copy,
     Args1: Copy,
     Args2: Copy,
@@ -2402,7 +2407,7 @@ pub unsafe fn move_arguments_for_builtin<
 ) where
     ArgumentSettingHelperIsRegister<T, 0, Args0, Args1, Args2, Args3>: SetWith3Args<Args0, Args1, Args2, Args3, U>,
 {
-    check_args_baseline_assembler::<Args0, Args1, Args2, Args3>(masm, args, args_2, args_3, args_4);
+    check_args_baseline_assembler(masm, args, args_2, args_3, args_4);
     <ArgumentSettingHelperIsRegister<T, 0, Args0, Args1, Args2, Args3> as SetWith3Args<
         Args0,
         Args1,
@@ -2416,7 +2421,7 @@ pub unsafe fn move_arguments_for_builtin<
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register_u32<Args2: Copy, T: Copy>(
+pub unsafe fn move_arguments_for_builtin_u32<Args2: Copy, T: Copy>(
     masm: *mut BaselineAssembler,
     args: Register,
     args_2: u32,
@@ -2424,7 +2429,7 @@ pub unsafe fn move_arguments_for_builtin_register_u32<Args2: Copy, T: Copy>(
 ) where
     T: Push<Args2> + PushReverse<Args2>,
 {
-    check_args::<Register, u32, Args2>(masm, args, args_2, args_3);
+    check_args(masm, args, args_2, args_3);
     ArgumentSettingHelper::<CallTrampolineBaselineCompactDescriptor, 0, Register, u32, Args2>::set::<
         1,
         ArgumentSettingHelper_3<CallTrampolineBaselineCompactDescriptor, 2, Args2>,
@@ -2439,7 +2444,7 @@ pub unsafe fn move_arguments_for_builtin_register_u32<Args2: Copy, T: Copy>(
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_baseline_assembler<T: Copy, const N: bool>(masm: *mut BaselineAssembler) {
+pub unsafe fn move_arguments_for_builtin<T: Copy, const N: bool>(masm: *mut BaselineAssembler) {
     check_args_2(masm);
     if StaticCallInterfaceDescriptor::<T>::has_context_parameter::<N>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -2447,7 +2452,7 @@ pub unsafe fn move_arguments_for_builtin_baseline_assembler<T: Copy, const N: bo
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_tagged_index_register<
+pub unsafe fn move_arguments_for_builtin_baseline_assembler_register<
     Args1: Copy,
     Args2: Copy,
     Args3: Copy,
@@ -2464,7 +2469,7 @@ pub unsafe fn move_arguments_for_builtin_tagged_index_register<
     T: Registers<5>,
     BaselineAssembler: Move<Args1> + Move<Args2> + Move<Args3>,
 {
-    check_args_register::<Args1, Args2, Args3, TaggedTaggedIndex>(masm, args, args_2, args_3, args_4, args_5);
+    check_args_register(masm, args, args_2, args_3, args_4, args_5);
     ArgumentSettingHelperIsRegister_3::<T, 0, Register, Args1, Args2, Args3, TaggedTaggedIndex>::set_register(
         masm, args, args_2, args_3, args_4, args_5,
     );
@@ -2474,45 +2479,14 @@ pub unsafe fn move_arguments_for_builtin_tagged_index_register<
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_u32_scope_info<T: Copy>(
+pub unsafe fn move_arguments_for_builtin_scope_info<T: Copy>(
     masm: *mut BaselineAssembler,
     args: Handle<ScopeInfo>,
     args_2: u32,
 ) {
-    check_args_baseline_assembler_2::<Handle<ScopeInfo>, u32>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperIsRegister_2::<T, 0, Handle<ScopeInfo>, u32>::set_scope_info(masm, args, args_2);
     if StaticCallInterfaceDescriptor::<T>::has_context_parameter::<{ NO_CONTEXT }>() {
-        BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
-    }
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_tagged_index_name(
-    masm: *mut BaselineAssembler,
-    args: Handle<Name>,
-    args_2: TaggedTaggedIndex,
-) {
-    check_args_baseline_assembler_2::<Handle<Name>, TaggedTaggedIndex>(masm, args, args_2);
-    ArgumentSettingHelperLoadGlobalBaselineDescriptor::set_0(masm, args, args_2);
-    if StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::has_context_parameter::<
-        { LoadGlobalBaselineDescriptor::NO_CONTEXT },
-    >() {
-        BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
-    }
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_register_name(
-    masm: *mut BaselineAssembler,
-    args: Register,
-    args_2: Handle<Name>,
-    args_3: TaggedTaggedIndex,
-) {
-    check_args::<Register, Handle<Name>, TaggedTaggedIndex>(masm, args, args_2, args_3);
-    ArgumentSettingHelperLoadBaselineDescriptor0::set(masm, args, args_2, args_3);
-    if StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::has_context_parameter::<
-        { LoadBaselineDescriptor::NO_CONTEXT },
-    >() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
     }
 }
@@ -2522,9 +2496,40 @@ pub unsafe fn move_arguments_for_builtin_name(
     masm: *mut BaselineAssembler,
     args: Handle<Name>,
     args_2: TaggedTaggedIndex,
+) {
+    check_args_baseline_assembler_2(masm, args, args_2);
+    ArgumentSettingHelperLoadGlobalBaselineDescriptor::set_0(masm, args, args_2);
+    if StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::has_context_parameter::<
+        { LoadGlobalBaselineDescriptor::NO_CONTEXT },
+    >() {
+        BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
+    }
+}
+
+#[cfg(feature = "v8")]
+pub unsafe fn move_arguments_for_builtin_name_2(
+    masm: *mut BaselineAssembler,
+    args: Register,
+    args_2: Handle<Name>,
     args_3: TaggedTaggedIndex,
 ) {
-    check_args::<Handle<Name>, TaggedTaggedIndex, TaggedTaggedIndex>(masm, args, args_2, args_3);
+    check_args(masm, args, args_2, args_3);
+    ArgumentSettingHelperLoadBaselineDescriptor0::set(masm, args, args_2, args_3);
+    if StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::has_context_parameter::<
+        { LoadBaselineDescriptor::NO_CONTEXT },
+    >() {
+        BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
+    }
+}
+
+#[cfg(feature = "v8")]
+pub unsafe fn move_arguments_for_builtin_tagged_index(
+    masm: *mut BaselineAssembler,
+    args: Handle<Name>,
+    args_2: TaggedTaggedIndex,
+    args_3: TaggedTaggedIndex,
+) {
+    check_args(masm, args, args_2, args_3);
     ArgumentSettingHelperLookupBaselineDescriptor::set(masm, args, args_2, args_3);
     if StaticCallInterfaceDescriptor::<LookupBaselineDescriptor>::has_context_parameter::<
         { LookupBaselineDescriptor::NO_CONTEXT },
@@ -2534,12 +2539,12 @@ pub unsafe fn move_arguments_for_builtin_name(
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn move_arguments_for_builtin_u32_register<T: Copy, const N: bool>(
+pub unsafe fn move_arguments_for_builtin_register<T: Copy, const N: bool>(
     masm: *mut BaselineAssembler,
     args: register_x64::Register,
     args_2: u32,
 ) {
-    check_args_baseline_assembler_2::<register_x64::Register, u32>(masm, args, args_2);
+    check_args_baseline_assembler_2(masm, args, args_2);
     ArgumentSettingHelperIsRegister_2::<T, 0, register_x64::Register, u32>::set_register(masm, args, args_2);
     if StaticCallInterfaceDescriptor::<T>::has_context_parameter::<N>() {
         BaselineAssembler::load_context(masm, CallInterfaceDescriptor::context_register());
@@ -2570,15 +2575,15 @@ pub unsafe fn allocate_buffer(
         || raw_estimated_size > AssemblerBase::MAXIMAL_BUFFER_SIZE
     {
         V8::fatal_process_out_of_memory(
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             c"BaselineCompiler::AllocateBuffer".as_ptr(),
             NO_OOM_DETAILS.p(),
         );
     }
-    let rounded_size = round_up_x_i32(raw_estimated_size, (4 * KB) as isize);
+    let rounded_size = round_up_value_i32(raw_estimated_size, (4 * KB) as isize);
     if rounded_size > AssemblerBase::MAXIMAL_BUFFER_SIZE {
         V8::fatal_process_out_of_memory(
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
             c"BaselineCompiler::AllocateBuffer".as_ptr(),
             NO_OOM_DETAILS.p(),
         );
@@ -2597,24 +2602,22 @@ impl BaselineCompiler {
         (*this).local_isolate = local_isolate;
         (*this).stats = LocalIsolate::runtime_call_stats(local_isolate);
         (*this).shared_function_info = shared_function_info;
-        (*this).interpreter_data = Handle::<HeapObject>::new();
+        (*this).interpreter_data = Handle::new();
         (*this).bytecode = bytecode;
         Zone::construct(&raw mut (*this).zone, LocalIsolate::allocator(local_isolate), c"BaselineCompiler".as_ptr());
         MacroAssembler::construct_zone_assembler_options(
             &raw mut (*this).masm,
             LocalIsolate::get_main_thread_isolate_unsafe(local_isolate),
-            variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::from_0::<*mut Zone, *mut Zone>(
-                &raw mut (*this).zone,
-            ),
+            variant_2::from_0::<_, *mut Zone>(&raw mut (*this).zone),
             baseline_assembler_options(LocalIsolate::get_main_thread_isolate_unsafe(local_isolate)),
             CodeObjectRequired::new(false),
-            allocate_buffer(DirectHandle::<BytecodeArray>::from_handle(bytecode)),
+            allocate_buffer(DirectHandle::from_handle(bytecode)),
         );
         (*this).basm = BaselineAssembler::new(&raw mut (*this).masm);
         BytecodeArrayIterator::construct(&raw mut (*this).iterator, (*this).bytecode, 0);
         (*this).bytecode_offset_table_builder = BytecodeOffsetTableBuilder::new();
         (*this).allow_sparkplug_plus =
-            V8_FLAGS.sparkplug_plus.to_bool() && LocalIsolate::is_short_builtin_calls_enabled(local_isolate);
+            V8_FLAGS.sparkplug_plus.to_value() && LocalIsolate::is_short_builtin_calls_enabled(local_isolate);
         (*this).labels = Zone::allocate_array::<Label>(
             &raw mut (*this).zone,
             BytecodeArray::length((*this).bytecode.arrow().arrow()) as usize,
@@ -2630,9 +2633,7 @@ impl BaselineCompiler {
         //   16 + (bytecode size) / 4
         BytecodeOffsetTableBuilder::reserve(
             &raw mut (*this).bytecode_offset_table_builder,
-            bit_ceil::<usize>(
-                (16 + HeapObject::size((*this).bytecode.arrow().arrow() as *const HeapObject) / 4) as usize,
-            ),
+            bit_ceil((16 + HeapObject::size((*this).bytecode.arrow().arrow() as *const HeapObject) / 4) as usize),
         );
     }
 
@@ -2653,6 +2654,7 @@ impl BaselineCompiler {
             BytecodeArrayIterator::reset(&raw mut (*this).iterator);
         }
         // No code generated yet.
+        rt::dcheck!((*this).basm.pc_offset() == 0);
         (*this).basm.code_entry();
         Self::prologue(this);
         Self::add_position(this);
@@ -2678,16 +2680,16 @@ impl BaselineCompiler {
         CodeBuilder::set_bytecode_offset_table(code_builder, bytecode_offset_table);
         if SharedFunctionInfo::has_interpreter_data(
             (*this).shared_function_info.arrow().arrow(),
-            IsolateForSandbox::new::<LocalIsolate>((*this).local_isolate),
+            IsolateForSandbox::new((*this).local_isolate),
         ) {
             // The SFI lives inside the sandbox and may have been mutated between the
             // main-thread snapshot of |bytecode| and this background-thread re-read.
             // Refuse to bake a foreign InterpreterData (whose bytecode_array() does
             // not match the snapshot) into the trusted Code object.
-            let interpreter_data = Handle::<InterpreterData>::with_object_local_isolate(
+            let interpreter_data = Handle::with_object_local_isolate(
                 SharedFunctionInfo::interpreter_data(
                     (*this).shared_function_info.arrow().arrow(),
-                    IsolateForSandbox::new::<LocalIsolate>((*this).local_isolate),
+                    IsolateForSandbox::new((*this).local_isolate),
                 ),
                 (*this).local_isolate,
             );
@@ -2696,15 +2698,9 @@ impl BaselineCompiler {
                 (*this).bytecode.deref(),
                 c"interpreter_data->bytecode_array() == *bytecode_"
             );
-            CodeBuilder::set_interpreter_data(
-                code_builder,
-                Handle::<Union<BytecodeArray, InterpreterData>>::from_handle::<InterpreterData>(interpreter_data),
-            );
+            CodeBuilder::set_interpreter_data(code_builder, Handle::from_handle(interpreter_data));
         } else {
-            CodeBuilder::set_interpreter_data(
-                code_builder,
-                Handle::<Union<BytecodeArray, InterpreterData>>::from_handle::<BytecodeArray>((*this).bytecode),
-            );
+            CodeBuilder::set_interpreter_data(code_builder, Handle::from_handle((*this).bytecode));
         }
         CodeBuilder::set_parameter_count(
             code_builder,
@@ -2714,10 +2710,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn estimate_instruction_size(bytecode: Tagged<BytecodeArray>) -> CheckedNumeric<i32> {
-        mul(
-            CheckedNumeric::<i32>::from_value(BytecodeArray::length(bytecode.arrow())),
-            AVERAGE_BYTECODE_TO_INSTRUCTION_RATIO,
-        )
+        mul(CheckedNumeric::from_value(BytecodeArray::length(bytecode.arrow())), AVERAGE_BYTECODE_TO_INSTRUCTION_RATIO)
     }
 
     /// Register operands.
@@ -2747,24 +2740,15 @@ impl BaselineCompiler {
 
     /// Constant pool operands.
     pub unsafe fn constant<Type: Copy>(this: *mut Self, operand_index: i32) -> Handle<Type> {
-        cast::<Handle<Object>, Handle<Type>, Type, Object>(
-            BytecodeArrayIterator::get_constant_for_operand_local_isolate(
-                Self::iterator(this),
-                operand_index,
-                (*this).local_isolate,
-            ),
-        )
+        cast::<Type, Object, _, _>(BytecodeArrayIterator::get_constant_for_operand_local_isolate(
+            Self::iterator(this),
+            operand_index,
+            (*this).local_isolate,
+        ))
     }
 
     /// Call helpers.
-    pub unsafe fn call_builtin_register_2<
-        Args0: Copy,
-        Args1: Copy,
-        Args2: Copy,
-        T: Copy,
-        const N: bool,
-        const BUILTIN: i32,
-    >(
+    pub unsafe fn call_builtin<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
@@ -2773,11 +2757,11 @@ impl BaselineCompiler {
         T: Registers<3>,
         BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
     {
-        move_arguments_for_builtin_register_2::<Args0, Args1, Args2, T, N>(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_2::<_, _, _, T, N>(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_u32_2<T: Copy, const N: bool, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_u32_2<const BUILTIN: i32, T: Copy, const N: bool>(
         this: *mut Self,
         args: Register,
         args_2: register_x64::Register,
@@ -2785,18 +2769,11 @@ impl BaselineCompiler {
     ) where
         T: Registers<3>,
     {
-        move_arguments_for_builtin_register_register::<T, N>(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_register_2::<T, N>(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_register_3<
-        Args0: Copy,
-        Args1: Copy,
-        Args2: Copy,
-        T: Copy,
-        const N: bool,
-        const BUILTIN: i32,
-    >(
+    pub unsafe fn call_builtin_4<const BUILTIN: i32, Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, const N: bool>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
@@ -2804,21 +2781,29 @@ impl BaselineCompiler {
     ) where
         BaselineAssembler: Move<Args0> + Move<Args1> + Move<Args2>,
     {
-        move_arguments_for_builtin_register_3::<Args0, Args1, Args2, T, N>(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_3::<_, _, _, T, N>(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_3<Args0: Copy, T: Copy, const N: i32, U: Copy, const M: bool, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_with_arg<
+        const BUILTIN: i32,
+        Args0: Copy,
+        T: Copy,
+        const N: i32,
+        U: Copy,
+        const M: bool,
+    >(
         this: *mut Self,
         args: Args0,
     ) where
         T: Set<Args0, N, ()>,
     {
-        move_arguments_for_builtin_2::<Args0, T, N, U, M>(&raw mut (*this).basm, args);
+        move_arguments_for_builtin_with_arg::<_, T, N, U, M>(&raw mut (*this).basm, args);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_4<
+    pub unsafe fn call_builtin_with_6_args<
+        const BUILTIN: i32,
         Args0: Copy,
         Args1: Copy,
         Args2: Copy,
@@ -2829,7 +2814,6 @@ impl BaselineCompiler {
         const N: i32,
         const M: i32,
         const K: bool,
-        const BUILTIN: i32,
     >(
         this: *mut Self,
         args: Args0,
@@ -2842,7 +2826,7 @@ impl BaselineCompiler {
         ArgumentSettingHelperIsRegister_4<T, 0, Args0, Args1, Args2, Args3, Args4, Args5>:
             SetWith5Args<Args0, Args1, Args2, Args3, Args4, Args5, N, M>,
     {
-        move_arguments_for_builtin_3::<Args0, Args1, Args2, Args3, Args4, Args5, T, N, M, K>(
+        move_arguments_for_builtin_with_6_args::<_, _, _, _, _, _, T, N, M, K>(
             &raw mut (*this).basm,
             args,
             args_2,
@@ -2854,25 +2838,25 @@ impl BaselineCompiler {
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin<Args0: Copy, Args1: Copy, T: Copy, const N: bool, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_with_2_args<const BUILTIN: i32, Args0: Copy, Args1: Copy, T: Copy, const N: bool>(
         this: *mut Self,
         args: Args0,
         args_2: Args1,
     ) where
         BaselineAssembler: Move<Args0> + Move<Args1>,
     {
-        move_arguments_for_builtin_4::<Args0, Args1, T, N>(&raw mut (*this).basm, args, args_2);
+        move_arguments_for_builtin_with_2_args::<_, _, T, N>(&raw mut (*this).basm, args, args_2);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_register<
+    pub unsafe fn call_builtin_3<
+        const BUILTIN: i32,
         Args2: Copy,
         Args3: Copy,
         Args4: Copy,
         T: Copy,
         U: Copy,
         const N: bool,
-        const BUILTIN: i32,
     >(
         this: *mut Self,
         args: Register,
@@ -2883,7 +2867,7 @@ impl BaselineCompiler {
     ) where
         ArgumentSettingHelperIsRegister<T, 1, u32, Args2, Args3, Args4>: SetWith3Args<u32, Args2, Args3, Args4, U>,
     {
-        move_arguments_for_builtin_register::<Args2, Args3, Args4, T, U, N>(
+        move_arguments_for_builtin_baseline_assembler_u32::<_, _, _, T, U, N>(
             &raw mut (*this).basm,
             args,
             args_2,
@@ -2894,7 +2878,8 @@ impl BaselineCompiler {
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_5<
+    pub unsafe fn call_builtin_with_4_args<
+        const BUILTIN: i32,
         Args0: Copy,
         Args1: Copy,
         Args2: Copy,
@@ -2902,7 +2887,6 @@ impl BaselineCompiler {
         T: Copy,
         U: Copy,
         const N: bool,
-        const BUILTIN: i32,
     >(
         this: *mut Self,
         args: Args0,
@@ -2912,7 +2896,7 @@ impl BaselineCompiler {
     ) where
         ArgumentSettingHelperIsRegister<T, 0, Args0, Args1, Args2, Args3>: SetWith3Args<Args0, Args1, Args2, Args3, U>,
     {
-        move_arguments_for_builtin::<Args0, Args1, Args2, Args3, T, U, N>(
+        move_arguments_for_builtin_with_4_args::<_, _, _, _, T, U, N>(
             &raw mut (*this).basm,
             args,
             args_2,
@@ -2922,7 +2906,7 @@ impl BaselineCompiler {
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_u32<Args2: Copy, T: Copy, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_u32<const BUILTIN: i32, Args2: Copy, T: Copy>(
         this: *mut Self,
         args: Register,
         args_2: u32,
@@ -2930,22 +2914,22 @@ impl BaselineCompiler {
     ) where
         T: Push<Args2> + PushReverse<Args2>,
     {
-        move_arguments_for_builtin_register_u32::<Args2, T>(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_u32::<_, T>(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_2<T: Copy, const N: bool, const BUILTIN: i32>(this: *mut Self) {
-        move_arguments_for_builtin_baseline_assembler::<T, N>(&raw mut (*this).basm);
+    pub unsafe fn call_builtin_2<const BUILTIN: i32, T: Copy, const N: bool>(this: *mut Self) {
+        move_arguments_for_builtin::<T, N>(&raw mut (*this).basm);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_register_4<
+    pub unsafe fn call_builtin_register<
+        const BUILTIN: i32,
         Args1: Copy,
         Args2: Copy,
         Args3: Copy,
         T: Copy,
         const N: bool,
-        const BUILTIN: i32,
     >(
         this: *mut Self,
         args: Register,
@@ -2957,7 +2941,7 @@ impl BaselineCompiler {
         T: Registers<5>,
         BaselineAssembler: Move<Args1> + Move<Args2> + Move<Args3>,
     {
-        move_arguments_for_builtin_tagged_index_register::<Args1, Args2, Args3, T, N>(
+        move_arguments_for_builtin_baseline_assembler_register::<_, _, _, T, N>(
             &raw mut (*this).basm,
             args,
             args_2,
@@ -2968,12 +2952,12 @@ impl BaselineCompiler {
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_scope_info<T: Copy, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_scope_info<const BUILTIN: i32, T: Copy>(
         this: *mut Self,
         args: Handle<ScopeInfo>,
         args_2: u32,
     ) {
-        move_arguments_for_builtin_u32_scope_info::<T>(&raw mut (*this).basm, args, args_2);
+        move_arguments_for_builtin_scope_info::<T>(&raw mut (*this).basm, args, args_2);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
@@ -2982,7 +2966,7 @@ impl BaselineCompiler {
         args: Handle<Name>,
         args_2: TaggedTaggedIndex,
     ) {
-        move_arguments_for_builtin_tagged_index_name(&raw mut (*this).basm, args, args_2);
+        move_arguments_for_builtin_name(&raw mut (*this).basm, args, args_2);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
@@ -2992,7 +2976,7 @@ impl BaselineCompiler {
         args_2: Handle<Name>,
         args_3: TaggedTaggedIndex,
     ) {
-        move_arguments_for_builtin_register_name(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_name_2(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
@@ -3002,16 +2986,16 @@ impl BaselineCompiler {
         args_2: TaggedTaggedIndex,
         args_3: TaggedTaggedIndex,
     ) {
-        move_arguments_for_builtin_name(&raw mut (*this).basm, args, args_2, args_3);
+        move_arguments_for_builtin_tagged_index(&raw mut (*this).basm, args, args_2, args_3);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
-    pub unsafe fn call_builtin_register_u32<T: Copy, const N: bool, const BUILTIN: i32>(
+    pub unsafe fn call_builtin_register_u32<const BUILTIN: i32, T: Copy, const N: bool>(
         this: *mut Self,
         args: register_x64::Register,
         args_2: u32,
     ) {
-        move_arguments_for_builtin_u32_register::<T, N>(&raw mut (*this).basm, args, args_2);
+        move_arguments_for_builtin_register::<T, N>(&raw mut (*this).basm, args, args_2);
         BaselineAssembler::call_builtin(&raw mut (*this).basm, BUILTIN);
     }
 
@@ -3025,7 +3009,7 @@ impl BaselineCompiler {
         PushHelper<Args1>: Push<Args1>,
     {
         BaselineAssembler::load_context(&raw mut (*this).basm, CONTEXT_REGISTER);
-        let nargs = BaselineAssembler::push_3::<Args0, Args1, PushHelper<Args1>>(&raw mut (*this).basm, args, args_2);
+        let nargs = BaselineAssembler::push_3::<_, _, PushHelper<Args1>>(&raw mut (*this).basm, args, args_2);
         BaselineAssembler::call_runtime(&raw mut (*this).basm, function, nargs);
     }
 
@@ -3034,11 +3018,11 @@ impl BaselineCompiler {
         T: Push<Args0>,
     {
         BaselineAssembler::load_context(&raw mut (*this).basm, CONTEXT_REGISTER);
-        let nargs = BaselineAssembler::push::<Args0, T>(&raw mut (*this).basm, args);
+        let nargs = BaselineAssembler::push::<_, T>(&raw mut (*this).basm, args);
         BaselineAssembler::call_runtime(&raw mut (*this).basm, function, nargs);
     }
 
-    pub unsafe fn build_exponentiate<LhsArg: Copy, RhsArg: Copy, const GENERIC_BUILTIN: i32>(
+    pub unsafe fn build_exponentiate<const GENERIC_BUILTIN: i32, LhsArg: Copy, RhsArg: Copy>(
         this: *mut Self,
         lhs: LhsArg,
         rhs: RhsArg,
@@ -3052,37 +3036,37 @@ impl BaselineCompiler {
                 Self::embedded_feedback(this, EMBEDDED_FEEDBACK_OPERAND_INDEX),
             )) {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
+                    Self::call_builtin::<
+                        { builtin::Exponentiate_None_Baseline },
                         LhsArg,
                         RhsArg,
                         i32,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Exponentiate_None_Baseline },
                     >(this, lhs, rhs, feedback_index_offset);
                     return;
                 }
                 BinaryOperationFeedbackType::SignedSmall | BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
+                    Self::call_builtin::<
+                        { builtin::Exponentiate_Number_Baseline },
                         LhsArg,
                         RhsArg,
                         i32,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Exponentiate_Number_Baseline },
                     >(this, lhs, rhs, feedback_index_offset);
                     return;
                 }
                 _ => {}
             }
         }
-        Self::call_builtin_register_2::<
+        Self::call_builtin::<
+            GENERIC_BUILTIN,
             LhsArg,
             RhsArg,
             i32,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
             { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-            GENERIC_BUILTIN,
         >(this, lhs, rhs, feedback_index_offset);
     }
 
@@ -3099,11 +3083,12 @@ impl BaselineCompiler {
         lhs: register_x64::Register,
         rhs: TaggedSmi,
     ) -> bool {
-        if !V8_FLAGS.sparkplug_inline_smi.to_bool()
+        if !V8_FLAGS.sparkplug_inline_smi.to_value()
             || !matches!(feedback_type, BinaryOperationFeedbackType::SignedSmall)
         {
             return false;
         }
+        // DCHECK_EQ(lhs, INTERPRETER_ACCUMULATOR_REGISTER);
         let mut slow = Label::new();
         let mut done = Label::new();
         BaselineAssembler::jump_if_not_smi(&raw mut (*this).basm, lhs, &raw mut slow, LabelDistance::Near);
@@ -3119,22 +3104,22 @@ impl BaselineCompiler {
         BaselineAssembler::jump(&raw mut (*this).basm, &raw mut done, LabelDistance::Near);
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut slow);
         if (*this).allow_sparkplug_plus {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                SMI_BUILTIN,
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                SMI_BUILTIN,
             >(this, lhs, rhs, feedback_index_offset);
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                GENERIC_BUILTIN,
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                GENERIC_BUILTIN,
             >(this, lhs, rhs, feedback_index_offset);
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut done);
@@ -3152,11 +3137,12 @@ impl BaselineCompiler {
         lhs: register_x64::Register,
         rhs: TaggedSmi,
     ) -> bool {
-        if !V8_FLAGS.sparkplug_inline_smi.to_bool()
+        if !V8_FLAGS.sparkplug_inline_smi.to_value()
             || !matches!(feedback_type, BinaryOperationFeedbackType::SignedSmall)
         {
             return false;
         }
+        // DCHECK_EQ(lhs, INTERPRETER_ACCUMULATOR_REGISTER);
         let mut slow = Label::new();
         let mut done = Label::new();
         BaselineAssembler::jump_if_not_smi(&raw mut (*this).basm, lhs, &raw mut slow, LabelDistance::Near);
@@ -3164,22 +3150,22 @@ impl BaselineCompiler {
         BaselineAssembler::jump(&raw mut (*this).basm, &raw mut done, LabelDistance::Near);
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut slow);
         if (*this).allow_sparkplug_plus {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                SMI_BUILTIN,
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                SMI_BUILTIN,
             >(this, lhs, rhs, feedback_index_offset);
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                GENERIC_BUILTIN,
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                GENERIC_BUILTIN,
             >(this, lhs, rhs, feedback_index_offset);
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut done);
@@ -3195,7 +3181,7 @@ impl BaselineCompiler {
         feedback_type: BinaryOperationFeedbackType,
         feedback_index_offset: i32,
     ) -> bool {
-        if !V8_FLAGS.sparkplug_inline_smi.to_bool() {
+        if !V8_FLAGS.sparkplug_inline_smi.to_value() {
             return false;
         }
         if !matches!(feedback_type, BinaryOperationFeedbackType::SignedSmall) {
@@ -3221,20 +3207,20 @@ impl BaselineCompiler {
         BaselineAssembler::jump(&raw mut (*this).basm, &raw mut done, LabelDistance::Far);
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut slow);
         if (*this).allow_sparkplug_plus {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                SMI_BUILTIN,
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                SMI_BUILTIN,
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         } else {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                GENERIC_BUILTIN,
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                GENERIC_BUILTIN,
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut done);
@@ -3251,22 +3237,22 @@ impl BaselineCompiler {
     {
         let mut bitfield: u32 = 0;
         if CallTrampolineBaselineCompactDescriptor::encode_bit_field(arg_count, slot as usize, &raw mut bitfield) {
-            Self::call_builtin_u32::<Args0, T, N>(
+            Self::call_builtin_u32::<N, _, T>(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
                 /* ActualArgumentsCount | kSlot */ bitfield,
                 args,
             ); // Arguments
         } else {
-            Self::call_builtin_5::<
-                Register,
-                u32,
-                u32,
-                Args0,
+            Self::call_builtin_with_4_args::<
+                M,
+                _,
+                _,
+                _,
+                _,
                 CallTrampolineBaselineDescriptor,
                 T,
                 { CallTrampolineBaselineDescriptor::NO_CONTEXT },
-                M,
             >(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
@@ -3290,14 +3276,14 @@ impl BaselineCompiler {
     {
         let mut bitfield: u32 = 0;
         if CallTrampolineBaselineCompactDescriptor::encode_bit_field(arg_count, slot as usize, &raw mut bitfield) {
-            Self::call_builtin_register::<
-                Args0,
-                Register,
-                Register,
-                CallTrampolineBaselineCompactDescriptor,
-                (),
-                { CallTrampolineBaselineCompactDescriptor::NO_CONTEXT },
+            Self::call_builtin_3::<
                 N,
+                _,
+                _,
+                _,
+                CallTrampolineBaselineCompactDescriptor,
+                _,
+                { CallTrampolineBaselineCompactDescriptor::NO_CONTEXT },
             >(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
@@ -3307,18 +3293,18 @@ impl BaselineCompiler {
                 args_3,
             ); // Arguments
         } else {
-            Self::call_builtin_4::<
-                Register,
-                u32,
-                u32,
-                Args0,
-                Register,
-                Register,
+            Self::call_builtin_with_6_args::<
+                M,
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
                 CallTrampolineBaselineDescriptor,
                 1,
                 2,
                 { CallTrampolineBaselineDescriptor::NO_CONTEXT },
-                M,
             >(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
@@ -3344,15 +3330,15 @@ impl BaselineCompiler {
     {
         let mut bitfield: u32 = 0;
         if CallTrampolineBaselineCompactDescriptor::encode_bit_field(arg_count, slot as usize, &raw mut bitfield) {
-            Self::call_builtin_5::<
-                Register,
-                u32,
-                Args0,
-                Args1,
+            Self::call_builtin_with_4_args::<
+                N,
+                _,
+                _,
+                _,
+                _,
                 CallTrampolineBaselineCompactDescriptor,
                 T,
                 { CallTrampolineBaselineCompactDescriptor::NO_CONTEXT },
-                N,
             >(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
@@ -3361,14 +3347,14 @@ impl BaselineCompiler {
                 args_2,
             ); // Arguments
         } else {
-            Self::call_builtin_register::<
-                u32,
-                Args0,
-                Args1,
+            Self::call_builtin_3::<
+                M,
+                _,
+                _,
+                _,
                 CallTrampolineBaselineDescriptor,
                 T,
                 { CallTrampolineBaselineDescriptor::NO_CONTEXT },
-                M,
             >(
                 this,
                 /* kFunction */ Self::register_operand(this, 0),
@@ -3380,6 +3366,7 @@ impl BaselineCompiler {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Emits an inlined Smi compare for |Operation|, followed by a slow-path
     /// call to |kSmiBuiltin|. Returns false without emitting anything when
     /// inlining is disabled or when the compile-time embedded feedback hint is not
@@ -3398,7 +3385,7 @@ impl BaselineCompiler {
             TryEmitInlineSmiCompareClosure_2<OPERATION, SMI_BUILTIN, GENERIC_BUILTIN>,
         >,
     {
-        if !V8_FLAGS.sparkplug_inline_smi.to_bool() {
+        if !V8_FLAGS.sparkplug_inline_smi.to_value() {
             return false;
         }
         if !matches!(feedback_type, CompareOperationFeedbackType::SignedSmall) {
@@ -3421,11 +3408,7 @@ impl BaselineCompiler {
             slow: &raw mut slow,
         };
         if candidate.to_bool() {
-            TryEmitInlineSmiCompareClosure_2::<OPERATION, SMI_BUILTIN, GENERIC_BUILTIN>::call(
-                &raw const jump_if_true,
-                &raw mut if_true,
-                LabelDistance::Near,
-            );
+            TryEmitInlineSmiCompareClosure_2::call(&raw const jump_if_true, &raw mut if_true, LabelDistance::Near);
             BaselineAssembler::load_root(
                 &raw mut (*this).basm,
                 INTERPRETER_ACCUMULATOR_REGISTER,
@@ -3435,8 +3418,8 @@ impl BaselineCompiler {
                 &raw mut (*this).basm,
                 Self::ensure_label(
                     this,
-                    (*optional::<CompareBranchCandidate>::arrow_mut_2(&raw mut candidate)).false_offset,
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
+                    (*optional::arrow_mut_2(&raw mut candidate)).false_offset,
+                    StrongAlias::new(false),
                 ),
                 LabelDistance::Far,
             );
@@ -3446,8 +3429,8 @@ impl BaselineCompiler {
                 &raw mut (*this).basm,
                 Self::ensure_label(
                     this,
-                    (*optional::<CompareBranchCandidate>::arrow_mut_2(&raw mut candidate)).true_offset,
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
+                    (*optional::arrow_mut_2(&raw mut candidate)).true_offset,
+                    StrongAlias::new(false),
                 ),
                 LabelDistance::Far,
             );
@@ -3463,24 +3446,24 @@ impl BaselineCompiler {
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut slow);
         if (*this).allow_sparkplug_plus {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                SMI_BUILTIN,
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                SMI_BUILTIN,
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                GENERIC_BUILTIN,
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                GENERIC_BUILTIN,
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -3489,6 +3472,7 @@ impl BaselineCompiler {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn try_emit_inline_smi_compare<const OPERATION: u8, const SMI_BUILTIN: i32, const GENERIC_BUILTIN: i32>(
         this: *mut Self,
         feedback_type: CompareOperationFeedbackType,
@@ -3500,7 +3484,7 @@ impl BaselineCompiler {
             TryEmitInlineSmiCompareClosure<OPERATION, SMI_BUILTIN, GENERIC_BUILTIN>,
         >,
     {
-        if !V8_FLAGS.sparkplug_inline_smi.to_bool() {
+        if !V8_FLAGS.sparkplug_inline_smi.to_value() {
             return false;
         }
         if !matches!(feedback_type, CompareOperationFeedbackType::SignedSmall) {
@@ -3538,8 +3522,8 @@ impl BaselineCompiler {
                 &raw mut (*this).basm,
                 Self::ensure_label(
                     this,
-                    (*optional::<CompareBranchCandidate>::arrow_mut_2(&raw mut candidate)).false_offset,
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
+                    (*optional::arrow_mut_2(&raw mut candidate)).false_offset,
+                    StrongAlias::new(false),
                 ),
                 LabelDistance::Far,
             );
@@ -3549,8 +3533,8 @@ impl BaselineCompiler {
                 &raw mut (*this).basm,
                 Self::ensure_label(
                     this,
-                    (*optional::<CompareBranchCandidate>::arrow_mut_2(&raw mut candidate)).true_offset,
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
+                    (*optional::arrow_mut_2(&raw mut candidate)).true_offset,
+                    StrongAlias::new(false),
                 ),
                 LabelDistance::Far,
             );
@@ -3566,24 +3550,24 @@ impl BaselineCompiler {
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut slow);
         if (*this).allow_sparkplug_plus {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                SMI_BUILTIN,
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                SMI_BUILTIN,
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                GENERIC_BUILTIN,
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                GENERIC_BUILTIN,
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -3721,6 +3705,7 @@ impl BaselineCompiler {
 
     // Misc. helpers.
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Select the root boolean constant based on the jump in the given
     /// `jump_func` -- the function should jump to the given label if we want to
     /// select "true", otherwise it should fall through.
@@ -3753,7 +3738,7 @@ impl BaselineCompiler {
                 Self::ensure_label(
                     this,
                     BytecodeArrayIterator::get_jump_target_offset(Self::iterator(this)),
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(true),
+                    StrongAlias::new(true),
                 );
             }
             _ => {}
@@ -4427,7 +4412,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn verify_frame(this: *mut Self) {
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             BaselineAssembler::record_comment(&raw mut (*this).basm, c" -- Verify frame size".as_ptr());
             Self::verify_frame_size(this);
             BaselineAssembler::record_comment(&raw mut (*this).basm, c" -- Verify feedback vector".as_ptr());
@@ -4474,7 +4459,8 @@ impl BaselineCompiler {
                 weight,
                 skip_interrupt_label,
             );
-            Self::call_runtime::<Operand, PushHelper<Operand>>(
+            rt::dcheck!(weight < 0);
+            Self::call_runtime::<_, PushHelper<Operand>>(
                 this,
                 if matches!(stack_check_behavior, BaselineCompilerStackCheckBehavior::EnableStackCheck) {
                     FunctionId::BytecodeBudgetInterruptWithStackCheck_Sparkplug
@@ -4511,7 +4497,7 @@ impl BaselineCompiler {
 
     pub unsafe fn build_forward_jump_label(this: *mut Self) -> *mut Label {
         let target_offset = BytecodeArrayIterator::get_jump_target_offset(Self::iterator(this));
-        Self::ensure_label(this, target_offset, StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false))
+        Self::ensure_label(this, target_offset, StrongAlias::new(false))
     }
 
     /// Jumps based on calling ToBoolean on INTERPRETER_ACCUMULATOR_REGISTER.
@@ -4542,13 +4528,13 @@ impl BaselineCompiler {
                 distance,
             );
         }
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ToBooleanForBaselineJump },
+            _,
             ArgumentSettingHelper_2<ToBooleanForBaselineJumpDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             ToBooleanForBaselineJumpDescriptor,
             { ToBooleanForBaselineJumpDescriptor::NO_CONTEXT },
-            { builtin::ToBooleanForBaselineJump },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER);
         // ToBooleanForBaselineJump returns the ToBoolean value into return reg 1, and
         // the original value into INTERPRETER_ACCUMULATOR_REGISTER, so we don't have
@@ -4691,13 +4677,13 @@ impl BaselineCompiler {
             LabelDistance::Near,
         );
         // TODO(victorgomes): inline trivial constant value read from context cell.
-        Self::call_builtin_register_3::<
-            register_x64::Register,
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_4::<
+            { builtin::LoadFromContextCell },
+            _,
+            _,
+            _,
             LoadFromContextCellDescriptor,
             { LoadFromContextCellDescriptor::NO_CONTEXT },
-            { builtin::LoadFromContextCell },
         >(
             this,
             /* heap number */ INTERPRETER_ACCUMULATOR_REGISTER,
@@ -4748,13 +4734,13 @@ impl BaselineCompiler {
             LabelDistance::Near,
         );
         // TODO(victorgomes): inline trivial constant value read from context cell.
-        Self::call_builtin_register_3::<
-            register_x64::Register,
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_4::<
+            { builtin::LoadFromContextCell },
+            _,
+            _,
+            _,
             LoadFromContextCellDescriptor,
             { LoadFromContextCellDescriptor::NO_CONTEXT },
-            { builtin::LoadFromContextCell },
         >(
             this,
             /* heap number */ INTERPRETER_ACCUMULATOR_REGISTER,
@@ -4771,6 +4757,7 @@ impl BaselineCompiler {
     pub unsafe fn visit_sta_context_slot_no_cell(this: *mut Self) {
         let value = WriteBarrierDescriptor::value_register();
         let context = WriteBarrierDescriptor::object_register();
+        rt::dcheck!(!are_aliased(value, context, INTERPRETER_ACCUMULATOR_REGISTER));
         BaselineAssembler::move__2(&raw mut (*this).basm, value, INTERPRETER_ACCUMULATOR_REGISTER);
         Self::load_register(this, context, 0);
         let index = Self::context_slot(this, 1);
@@ -4781,6 +4768,7 @@ impl BaselineCompiler {
     pub unsafe fn visit_sta_current_context_slot_no_cell(this: *mut Self) {
         let value = WriteBarrierDescriptor::value_register();
         let context = WriteBarrierDescriptor::object_register();
+        rt::dcheck!(!are_aliased(value, context, INTERPRETER_ACCUMULATOR_REGISTER));
         BaselineAssembler::move__2(&raw mut (*this).basm, value, INTERPRETER_ACCUMULATOR_REGISTER);
         BaselineAssembler::load_context(&raw mut (*this).basm, context);
         BaselineAssembler::store_tagged_field_with_write_barrier(
@@ -4794,18 +4782,19 @@ impl BaselineCompiler {
     pub unsafe fn visit_sta_context_slot(this: *mut Self) {
         let value = WriteBarrierDescriptor::value_register();
         let context = WriteBarrierDescriptor::object_register();
+        rt::dcheck!(!are_aliased(value, context, INTERPRETER_ACCUMULATOR_REGISTER));
         BaselineAssembler::move__2(&raw mut (*this).basm, value, INTERPRETER_ACCUMULATOR_REGISTER);
         Self::load_register(this, context, 0);
         rt::object!(accumulator_scope = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
-        Self::call_builtin_5::<
-            register_x64::Register,
-            register_x64::Register,
-            TaggedSmi,
-            TaggedTaggedIndex,
-            StoreContextElementBaselineDescriptor,
-            (),
-            { StoreContextElementBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::StoreContextElementBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreContextElementBaselineDescriptor,
+            _,
+            { StoreContextElementBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* context */ context,
@@ -4817,19 +4806,20 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_sta_current_context_slot(this: *mut Self) {
         let value = WriteBarrierDescriptor::value_register();
+        // DCHECK(!are_aliased(value, INTERPRETER_ACCUMULATOR_REGISTER));
         rt::object!(accumulator_scope = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
         BaselineAssembler::move__2(&raw mut (*this).basm, value, INTERPRETER_ACCUMULATOR_REGISTER);
-        Self::call_builtin::<
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_with_2_args::<
+            { builtin::StoreCurrentContextElementBaseline },
+            _,
+            _,
             StoreCurrentContextElementBaselineDescriptor,
             { StoreCurrentContextElementBaselineDescriptor::NO_CONTEXT },
-            { builtin::StoreCurrentContextElementBaseline },
         >(this, /* value */ value, Self::context_slot_as_smi(this, 0)); // slot
     }
 
     pub unsafe fn visit_lda_lookup_slot(this: *mut Self) {
-        Self::call_runtime::<Handle<Name>, PushHelper<Handle<Name>>>(
+        Self::call_runtime::<_, PushHelper<Handle<Name>>>(
             this,
             FunctionId::LoadLookupSlot,
             Self::constant::<Name>(this, 0),
@@ -4864,7 +4854,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_lda_lookup_slot_inside_typeof(this: *mut Self) {
-        Self::call_runtime::<Handle<Name>, PushHelper<Handle<Name>>>(
+        Self::call_runtime::<_, PushHelper<Handle<Name>>>(
             this,
             FunctionId::LoadLookupSlotInsideTypeof,
             Self::constant::<Name>(this, 0),
@@ -4908,7 +4898,7 @@ impl BaselineCompiler {
         } else {
             function_id = FunctionId::StoreLookupSlot_Sloppy;
         }
-        Self::call_runtime_3::<Handle<Name>, register_x64::Register>(
+        Self::call_runtime_3(
             this,
             function_id,
             /* name */ Self::constant::<Name>(this, 0),
@@ -5079,15 +5069,15 @@ impl BaselineCompiler {
             LoadWithReceiverAndVectorDescriptor::lookup_start_object_register(),
             INTERPRETER_ACCUMULATOR_REGISTER,
         );
-        Self::call_builtin_5::<
-            Register,
-            register_x64::Register,
-            Handle<Name>,
-            TaggedTaggedIndex,
-            LoadWithReceiverBaselineDescriptor,
-            (),
-            { LoadWithReceiverBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::LoadSuperICBaseline },
+            _,
+            _,
+            _,
+            _,
+            LoadWithReceiverBaselineDescriptor,
+            _,
+            { LoadWithReceiverBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5098,13 +5088,13 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_get_keyed_property(this: *mut Self) {
-        Self::call_builtin_register_2::<
-            Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
+        Self::call_builtin::<
+            { builtin::KeyedLoadICBaseline },
+            _,
+            _,
+            _,
             KeyedLoadBaselineDescriptor,
             { KeyedLoadBaselineDescriptor::NO_CONTEXT },
-            { builtin::KeyedLoadICBaseline },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5114,13 +5104,14 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_get_enumerated_keyed_property(this: *mut Self) {
-        Self::call_builtin_register_4::<
-            register_x64::Register,
-            Register,
-            Register,
+        // DCHECK(v8_flags.enable_enumerated_keyed_access_bytecode);
+        Self::call_builtin_register::<
+            { builtin::EnumeratedKeyedLoadICBaseline },
+            _,
+            _,
+            _,
             EnumeratedKeyedLoadBaselineDescriptor,
             { EnumeratedKeyedLoadBaselineDescriptor::NO_CONTEXT },
-            { builtin::EnumeratedKeyedLoadICBaseline },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5144,7 +5135,7 @@ impl BaselineCompiler {
         let cell_index = Self::int(this, 0);
         if cell_index < 0 {
             // Not supported (probably never).
-            Self::call_runtime::<TaggedSmi, PushHelper<TaggedSmi>>(
+            Self::call_runtime::<_, PushHelper<TaggedSmi>>(
                 this,
                 FunctionId::Abort,
                 Smi::from_enum_abort_reason(AbortReason::UnsupportedModuleOperation),
@@ -5153,6 +5144,7 @@ impl BaselineCompiler {
         }
         let value = WriteBarrierDescriptor::value_register();
         let scratch = WriteBarrierDescriptor::object_register();
+        rt::dcheck!(!are_aliased(value, scratch, INTERPRETER_ACCUMULATOR_REGISTER));
         BaselineAssembler::move__2(&raw mut (*this).basm, value, INTERPRETER_ACCUMULATOR_REGISTER);
         BaselineAssembler::load_context(&raw mut (*this).basm, scratch);
         let depth = Self::uint(this, 1) as i32;
@@ -5171,13 +5163,13 @@ impl BaselineCompiler {
             CompressionMode::Default,
             INTERPRETER_ACCUMULATOR_REGISTER,
         );
-        Self::call_builtin_register_2::<
-            Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
+        Self::call_builtin::<
+            { builtin::KeyedLoadICBaseline },
+            _,
+            _,
+            _,
             KeyedLoadBaselineDescriptor,
             { KeyedLoadBaselineDescriptor::NO_CONTEXT },
-            { builtin::KeyedLoadICBaseline },
         >(
             this,
             /* object */ Self::register_operand(this, 3),
@@ -5199,15 +5191,15 @@ impl BaselineCompiler {
             CompressionMode::Default,
             reg,
         );
-        Self::call_builtin_5::<
-            Register,
-            register_x64::Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::KeyedStoreICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 3),
@@ -5244,15 +5236,15 @@ impl BaselineCompiler {
         // the paths are controlled by feedback.
         // TODO(v8:12548): refactor SetNamedIC as a subclass of StoreIC, which can be
         // called here.
-        Self::call_builtin_5::<
-            Register,
-            Handle<Name>,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::StoreICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5263,15 +5255,15 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_define_named_own_property(this: *mut Self) {
-        Self::call_builtin_5::<
-            Register,
-            Handle<Name>,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::DefineNamedOwnICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5282,15 +5274,15 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_define_named_own_property_in_literal(this: *mut Self) {
-        Self::call_builtin_5::<
-            Register,
-            Handle<Name>,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::DefineNamedOwnInLiteralICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5306,15 +5298,15 @@ impl BaselineCompiler {
         // the paths are controlled by feedback.
         // TODO(v8:12548): refactor SetKeyedIC as a subclass of KeyedStoreIC, which
         // can be called here.
-        Self::call_builtin_5::<
-            Register,
-            Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::KeyedStoreICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5325,13 +5317,13 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_define_keyed_own_property(this: *mut Self) {
-        Self::call_builtin_register_4::<
-            Register,
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_register::<
+            { builtin::DefineKeyedOwnICBaseline },
+            _,
+            _,
+            _,
             DefineKeyedOwnBaselineDescriptor,
             { DefineKeyedOwnBaselineDescriptor::NO_CONTEXT },
-            { builtin::DefineKeyedOwnICBaseline },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5343,15 +5335,15 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_sta_in_array_literal(this: *mut Self) {
-        Self::call_builtin_5::<
-            Register,
-            Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
-            StoreBaselineDescriptor,
-            (),
-            { StoreBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::StoreInArrayLiteralICBaseline },
+            _,
+            _,
+            _,
+            _,
+            StoreBaselineDescriptor,
+            _,
+            { StoreBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -5398,74 +5390,74 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::String => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_String_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_String_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Add_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Add_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5487,19 +5479,24 @@ impl BaselineCompiler {
     pub unsafe fn visit_add_string_constant_internalize(this: *mut Self) {
         let flags = Self::flag8(this, 2) as u8;
         let as_variant = AddStringConstantAndInternalizeVariant::from_raw(flags);
+        rt::dcheck!(matches!(
+            as_variant,
+            AddStringConstantAndInternalizeVariant::LhsIsStringConstant
+                | AddStringConstantAndInternalizeVariant::RhsIsStringConstant
+        ));
         if matches!(as_variant, AddStringConstantAndInternalizeVariant::LhsIsStringConstant) {
             Self::call_builtin_u32_2::<
+                { builtin::Add_LhsIsStringConstant_Internalize_Baseline },
                 BinaryOpBaselineDescriptor,
                 { BinaryOpBaselineDescriptor::NO_CONTEXT },
-                { builtin::Add_LhsIsStringConstant_Internalize_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot(this, 1)
             );
         } else {
             Self::call_builtin_u32_2::<
+                { builtin::Add_RhsIsStringConstant_Internalize_Baseline },
                 BinaryOpBaselineDescriptor,
                 { BinaryOpBaselineDescriptor::NO_CONTEXT },
-                { builtin::Add_RhsIsStringConstant_Internalize_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot(this, 1)
             );
@@ -5526,62 +5523,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Subtract_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Subtract_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5620,62 +5617,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Multiply_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Multiply_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5714,62 +5711,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Divide_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Divide_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5808,62 +5805,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Modulus_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Modulus_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5883,7 +5880,7 @@ pub struct VisitModClosure {
 #[cfg(feature = "v8")]
 impl BaselineCompiler {
     pub unsafe fn visit_exp(this: *mut Self) {
-        Self::build_exponentiate::<Register, register_x64::Register, { builtin::Exponentiate_Generic_Baseline }>(
+        Self::build_exponentiate::<{ builtin::Exponentiate_Generic_Baseline }, _, _>(
             this,
             Self::register_operand(this, 0),
             INTERPRETER_ACCUMULATOR_REGISTER,
@@ -5910,50 +5907,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOr_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOr_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOr_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOr_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOr_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOr_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseOr_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseOr_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -5992,50 +5989,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXor_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXor_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXor_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXor_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXor_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXor_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseXor_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseXor_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -6074,50 +6071,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAnd_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAnd_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAnd_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAnd_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAnd_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAnd_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseAnd_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseAnd_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -6156,50 +6153,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeft_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeft_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeft_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeft_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeft_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeft_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftLeft_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftLeft_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -6238,50 +6235,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRight_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRight_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRight_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRight_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRight_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRight_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftRight_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftRight_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -6320,50 +6317,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogical_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogical_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogical_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogical_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogical_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogical_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftRightLogical_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftRightLogical_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -6402,74 +6399,74 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_Number_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::String => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Add_String_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Add_String_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::AddSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::AddSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::AddSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::AddSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6506,62 +6503,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Subtract_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Subtract_Number_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::SubtractSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::SubtractSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::SubtractSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::SubtractSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6598,62 +6595,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Multiply_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Multiply_Number_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::MultiplySmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::MultiplySmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::MultiplySmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::MultiplySmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6690,62 +6687,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Divide_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Divide_Number_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::DivideSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::DivideSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::DivideSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::DivideSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6782,62 +6779,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Modulus_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Modulus_Number_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ModulusSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ModulusSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::ModulusSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ModulusSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6855,7 +6852,7 @@ pub struct VisitModSmiClosure {
 #[cfg(feature = "v8")]
 impl BaselineCompiler {
     pub unsafe fn visit_exp_smi(this: *mut Self) {
-        Self::build_exponentiate::<register_x64::Register, TaggedSmi, { builtin::ExponentiateSmi_Generic_Baseline }>(
+        Self::build_exponentiate::<{ builtin::ExponentiateSmi_Generic_Baseline }, _, _>(
             this,
             INTERPRETER_ACCUMULATOR_REGISTER,
             Self::int_as_smi(this, 0),
@@ -6882,50 +6879,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOr_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOr_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOr_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOr_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseOrSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseOrSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseOrSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseOrSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -6962,50 +6959,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXor_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXor_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXor_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXor_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseXorSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseXorSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseXorSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseXorSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -7042,50 +7039,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAnd_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAnd_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAnd_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAnd_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::BitwiseAndSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseAndSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::BitwiseAndSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseAndSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -7122,50 +7119,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeft_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeft_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeft_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeft_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftLeftSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftLeftSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftLeftSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftLeftSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -7202,50 +7199,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRight_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRight_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRight_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRight_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftRightSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftRightSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -7282,50 +7279,50 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogical_None_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogical_None_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogical_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogical_SignedSmall_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        register_x64::Register,
-                        TaggedSmi,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::ShiftRightLogicalSmi_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::ShiftRightLogicalSmi_Generic_Baseline },
                     >(
                         this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                register_x64::Register,
-                TaggedSmi,
-                i32,
+            Self::call_builtin::<
+                { builtin::ShiftRightLogicalSmi_Generic_Baseline },
+                _,
+                _,
+                _,
                 BinaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::ShiftRightLogicalSmi_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::int_as_smi(this, 0), feedback_index_offset);
         }
     }
@@ -7361,40 +7358,40 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Increment_None_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Increment_None_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Increment_SignedSmall_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Increment_SignedSmall_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 _ => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Increment_Generic_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Increment_Generic_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
             }
         } else {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                { builtin::Increment_Generic_Baseline },
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Increment_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         }
     }
@@ -7418,40 +7415,40 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Decrement_None_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Decrement_None_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Decrement_SignedSmall_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Decrement_SignedSmall_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 _ => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Decrement_Generic_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Decrement_Generic_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
             }
         } else {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                { builtin::Decrement_Generic_Baseline },
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Decrement_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         }
     }
@@ -7467,49 +7464,49 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Negate_None_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Negate_None_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Negate_SignedSmall_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Negate_SignedSmall_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 BinaryOperationFeedbackType::Number => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Negate_Number_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Negate_Number_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 _ => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::Negate_Generic_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Negate_Generic_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
             }
         } else {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                { builtin::Negate_Generic_Baseline },
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Negate_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         }
     }
@@ -7525,48 +7522,49 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 BinaryOperationFeedbackType::None => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::BitwiseNot_None_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseNot_None_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 BinaryOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::BitwiseNot_SignedSmall_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseNot_SignedSmall_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
                 _ => {
-                    Self::call_builtin::<
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin_with_2_args::<
+                        { builtin::BitwiseNot_Generic_Baseline },
+                        _,
+                        _,
                         UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                         { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::BitwiseNot_Generic_Baseline },
                     >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
                 }
             }
         } else {
-            Self::call_builtin::<
-                register_x64::Register,
-                i32,
+            Self::call_builtin_with_2_args::<
+                { builtin::BitwiseNot_Generic_Baseline },
+                _,
+                _,
                 UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
                 { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::BitwiseNot_Generic_Baseline },
             >(this, INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset);
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_to_boolean_logical_not(this: *mut Self) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Label, u32>);
-            function_5::<*const __policy_storage, *mut Label, u32>::construct::<VisitToBooleanLogicalNotClosure>(
+            function_5::<*const __policy_storage, *mut Label, u32>::construct(
                 t.p(),
                 VisitToBooleanLogicalNotClosure { this_: this },
             );
@@ -7593,12 +7591,13 @@ impl VisitToBooleanLogicalNotClosure {
 #[cfg(feature = "v8")]
 rt::forward!(VisitToBooleanLogicalNotClosure as Call<*mut Label, LabelDistance>: call(this: *const Self, if_true: *mut Label, distance: LabelDistance) = Self::call);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl BaselineCompiler {
     pub unsafe fn visit_logical_not(this: *mut Self) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Label, u32>);
-            function_5::<*const __policy_storage, *mut Label, u32>::construct::<VisitLogicalNotClosure>(
+            function_5::<*const __policy_storage, *mut Label, u32>::construct(
                 t.p(),
                 VisitLogicalNotClosure { this_: this },
             );
@@ -7635,9 +7634,9 @@ rt::forward!(VisitLogicalNotClosure as Call<*mut Label, LabelDistance>: call(thi
 impl BaselineCompiler {
     pub unsafe fn visit_type_of(this: *mut Self) {
         Self::call_builtin_register_u32::<
+            { builtin::Typeof_Baseline },
             UnaryOpBaselineDescriptor,
             { UnaryOpBaselineDescriptor::NO_CONTEXT },
-            { builtin::Typeof_Baseline },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot(this, 0));
     }
 
@@ -7645,13 +7644,13 @@ impl BaselineCompiler {
         rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
         let scratch = ScratchRegisterScope::acquire_scratch(scratch_scope);
         BaselineAssembler::move__2(&raw mut (*this).basm, scratch, INTERPRETER_ACCUMULATOR_REGISTER);
-        Self::call_builtin_register_3::<
-            Register,
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_4::<
+            { builtin::DeleteProperty },
+            _,
+            _,
+            _,
             DeletePropertyDescriptor,
             { DeletePropertyDescriptor::NO_CONTEXT },
-            { builtin::DeleteProperty },
         >(this, Self::register_operand(this, 0), scratch, Smi::from_enum_language_mode(LanguageMode::Strict));
     }
 
@@ -7659,13 +7658,13 @@ impl BaselineCompiler {
         rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
         let scratch = ScratchRegisterScope::acquire_scratch(scratch_scope);
         BaselineAssembler::move__2(&raw mut (*this).basm, scratch, INTERPRETER_ACCUMULATOR_REGISTER);
-        Self::call_builtin_register_3::<
-            Register,
-            register_x64::Register,
-            TaggedSmi,
+        Self::call_builtin_4::<
+            { builtin::DeleteProperty },
+            _,
+            _,
+            _,
             DeletePropertyDescriptor,
             { DeletePropertyDescriptor::NO_CONTEXT },
-            { builtin::DeleteProperty },
         >(this, Self::register_operand(this, 0), scratch, Smi::from_enum_language_mode(LanguageMode::Sloppy));
     }
 
@@ -7678,12 +7677,12 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_find_non_default_constructor_or_construct(this: *mut Self) {
         rt::object!(accumulator_scope = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
-        Self::call_builtin::<
-            Register,
-            Register,
+        Self::call_builtin_with_2_args::<
+            { builtin::FindNonDefaultConstructorOrConstruct },
+            _,
+            _,
             FindNonDefaultConstructorOrConstructDescriptor,
             { NO_CONTEXT },
-            { builtin::FindNonDefaultConstructorOrConstruct },
         >(this, Self::register_operand(this, 0), Self::register_operand(this, 1));
         Self::store_register_pair(this, 2, RETURN_REGISTER0, RETURN_REGISTER1);
     }
@@ -7692,7 +7691,7 @@ impl BaselineCompiler {
         let args = BytecodeArrayIterator::get_register_list_operand(Self::iterator(this), 1);
         let arg_count = args.register_count() as u32;
         Self::build_call::<
-            RegisterList,
+            _,
             PushHelperRegisterList,
             { builtin::Call_ReceiverIsAny_Baseline_Compact },
             { builtin::Call_ReceiverIsAny_Baseline },
@@ -7703,7 +7702,7 @@ impl BaselineCompiler {
         let args = BytecodeArrayIterator::get_register_list_operand(Self::iterator(this), 1);
         let arg_count = args.register_count() as u32;
         Self::build_call::<
-            RegisterList,
+            _,
             PushHelperRegisterList,
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline },
@@ -7712,7 +7711,7 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_property0(this: *mut Self) {
         Self::build_call::<
-            Register,
+            _,
             PushHelper<Register>,
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline },
@@ -7721,8 +7720,8 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_property1(this: *mut Self) {
         Self::build_call_2::<
-            Register,
-            Register,
+            _,
+            _,
             PushHelper<Register>,
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline },
@@ -7737,7 +7736,7 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_property2(this: *mut Self) {
         Self::build_call_register::<
-            Register,
+            _,
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNotNullOrUndefined_Baseline },
         >(
@@ -7754,8 +7753,8 @@ impl BaselineCompiler {
         let args = BytecodeArrayIterator::get_register_list_operand(Self::iterator(this), 1);
         let arg_count = js_parameter_count(args.register_count()) as u32;
         Self::build_call_2::<
-            RootIndex,
-            RegisterList,
+            _,
+            _,
             PushHelperRegisterList,
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline },
@@ -7764,7 +7763,7 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_undefined_receiver0(this: *mut Self) {
         Self::build_call::<
-            RootIndex,
+            _,
             PushHelper<RootIndex>,
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline },
@@ -7773,8 +7772,8 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_undefined_receiver1(this: *mut Self) {
         Self::build_call_2::<
-            RootIndex,
-            Register,
+            _,
+            _,
             PushHelper<Register>,
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline },
@@ -7789,7 +7788,7 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_call_undefined_receiver2(this: *mut Self) {
         Self::build_call_register::<
-            RootIndex,
+            _,
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline_Compact },
             { builtin::Call_ReceiverIsNullOrUndefined_Baseline },
         >(
@@ -7808,14 +7807,14 @@ impl BaselineCompiler {
         let spread_register = args.last_register();
         args = RegisterList::truncate(&raw mut args, args.register_count().wrapping_sub(1));
         let arg_count = args.register_count() as u32;
-        Self::call_builtin_register::<
-            Register,
-            u32,
-            RegisterList,
-            CallWithSpreadBaselineDescriptor,
-            (),
-            { CallWithSpreadBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_3::<
             { builtin::CallWithSpread_Baseline },
+            _,
+            _,
+            _,
+            CallWithSpreadBaselineDescriptor,
+            _,
+            { CallWithSpreadBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* kFunction */ Self::register_operand(this, 0),
@@ -7827,7 +7826,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_call_runtime(this: *mut Self) {
-        Self::call_runtime::<RegisterList, PushHelperRegisterList>(
+        Self::call_runtime::<_, PushHelperRegisterList>(
             this,
             BytecodeArrayIterator::get_runtime_id_operand(Self::iterator(this), 0),
             BytecodeArrayIterator::get_register_list_operand(Self::iterator(this), 1),
@@ -7845,12 +7844,8 @@ impl BaselineCompiler {
                 rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
                 let out_reg = ScratchRegisterScope::acquire_scratch(scratch_scope);
                 BaselineAssembler::register_frame_address(&raw mut (*this).basm, out.first, out_reg);
-                Self::call_runtime_3::<Register, register_x64::Register>(
-                    this,
-                    FunctionId::LoadLookupSlotForCall_Baseline,
-                    in_.first_register(),
-                    out_reg,
-                );
+                rt::dcheck!(in_.register_count() == 1);
+                Self::call_runtime_3(this, FunctionId::LoadLookupSlotForCall_Baseline, in_.first_register(), out_reg);
             }
             _ => {
                 unreachable!();
@@ -7868,15 +7863,15 @@ impl BaselineCompiler {
             JAVA_SCRIPT_CALL_TARGET_REGISTER,
             BytecodeArrayIterator::get_native_context_index_operand(Self::iterator(this), 0),
         );
-        Self::call_builtin_5::<
-            register_x64::Register,
-            u32,
-            RootIndex,
-            RegisterList,
-            CallTrampolineDescriptor,
-            (),
-            { NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::Call_ReceiverIsNullOrUndefined },
+            _,
+            _,
+            _,
+            _,
+            CallTrampolineDescriptor,
+            _,
+            { NO_CONTEXT },
         >(
             this,
             /* kFunction */ JAVA_SCRIPT_CALL_TARGET_REGISTER,
@@ -7948,13 +7943,13 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_intrinsic_copy_data_properties(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::CopyDataProperties },
+            _,
             ArgumentSettingHelper0<CopyDataPropertiesDescriptor>,
             { CopyDataPropertiesDescriptor::MAX_REGISTER_PARAMS },
             CopyDataPropertiesDescriptor,
             { CopyDataPropertiesDescriptor::NO_CONTEXT },
-            { builtin::CopyDataProperties },
         >(this, args);
     }
 
@@ -7971,46 +7966,46 @@ impl BaselineCompiler {
             Register::new(args.index(0).index().wrapping_add(1)),
             rscratch,
         );
-        Self::call_builtin_register_2::<
-            Register,
-            i32,
-            register_x64::Register,
+        Self::call_builtin::<
+            { builtin::CopyDataPropertiesWithExcludedPropertiesOnStack },
+            _,
+            _,
+            _,
             CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor,
             { NO_CONTEXT },
-            { builtin::CopyDataPropertiesWithExcludedPropertiesOnStack },
         >(this, args.index(0), args.register_count().wrapping_sub(1), rscratch);
     }
 
     pub unsafe fn visit_intrinsic_create_iter_result_object(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::CreateIterResultObject },
+            _,
             ArgumentSettingHelper0<CreateIterResultObjectDescriptor>,
             { CreateIterResultObjectDescriptor::MAX_REGISTER_PARAMS },
             CreateIterResultObjectDescriptor,
             { CreateIterResultObjectDescriptor::NO_CONTEXT },
-            { builtin::CreateIterResultObject },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_create_async_from_sync_iterator(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            Register,
+        Self::call_builtin_with_arg::<
+            { builtin::CreateAsyncFromSyncIteratorBaseline },
+            _,
             ArgumentSettingHelper_2<CreateAsyncFromSyncIteratorBaselineDescriptor, 0, Register>,
-            0,
+            _,
             CreateAsyncFromSyncIteratorBaselineDescriptor,
             { CreateAsyncFromSyncIteratorBaselineDescriptor::NO_CONTEXT },
-            { builtin::CreateAsyncFromSyncIteratorBaseline },
         >(this, args.index(0));
     }
 
     pub unsafe fn visit_intrinsic_create_js_generator_object(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::CreateGeneratorObject },
+            _,
             ArgumentSettingHelper0<CreateGeneratorObjectDescriptor>,
             { CreateGeneratorObjectDescriptor::MAX_REGISTER_PARAMS },
             CreateGeneratorObjectDescriptor,
             { CreateGeneratorObjectDescriptor::NO_CONTEXT },
-            { builtin::CreateGeneratorObject },
         >(this, args);
     }
 
@@ -8041,58 +8036,59 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_intrinsic_get_import_meta_object(this: *mut Self, args: RegisterList) {
         Self::call_builtin_2::<
+            { builtin::GetImportMetaObjectBaseline },
             GetImportMetaObjectBaselineDescriptor,
             { GetImportMetaObjectBaselineDescriptor::NO_CONTEXT },
-            { builtin::GetImportMetaObjectBaseline },
         >(this);
     }
 
     pub unsafe fn visit_intrinsic_async_function_await(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncFunctionAwait },
+            _,
             ArgumentSettingHelper0<AsyncFunctionAwaitDescriptor>,
             { AsyncFunctionAwaitDescriptor::MAX_REGISTER_PARAMS },
             AsyncFunctionAwaitDescriptor,
             { AsyncFunctionAwaitDescriptor::NO_CONTEXT },
-            { builtin::AsyncFunctionAwait },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_function_enter(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncFunctionEnter },
+            _,
             ArgumentSettingHelper0<AsyncFunctionEnterDescriptor>,
             { AsyncFunctionEnterDescriptor::MAX_REGISTER_PARAMS },
             AsyncFunctionEnterDescriptor,
             { AsyncFunctionEnterDescriptor::NO_CONTEXT },
-            { builtin::AsyncFunctionEnter },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_function_reject(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncFunctionReject },
+            _,
             ArgumentSettingHelper0<AsyncFunctionRejectDescriptor>,
             { AsyncFunctionRejectDescriptor::MAX_REGISTER_PARAMS },
             AsyncFunctionRejectDescriptor,
             { AsyncFunctionRejectDescriptor::NO_CONTEXT },
-            { builtin::AsyncFunctionReject },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_function_resolve(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncFunctionResolve },
+            _,
             ArgumentSettingHelper0<AsyncFunctionResolveDescriptor>,
             { AsyncFunctionResolveDescriptor::MAX_REGISTER_PARAMS },
             AsyncFunctionResolveDescriptor,
             { AsyncFunctionResolveDescriptor::NO_CONTEXT },
-            { builtin::AsyncFunctionResolve },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_generator_yield_result(this: *mut Self, args: RegisterList) {
         let generator = WriteBarrierDescriptor::object_register();
+        // DCHECK(!are_aliased(generator, INTERPRETER_ACCUMULATOR_REGISTER));
         let mut allocate = Label::new();
         let mut done = Label::new();
         BaselineAssembler::load_register(&raw mut (*this).basm, generator, args.index(1)); // generator
@@ -8122,75 +8118,75 @@ impl BaselineCompiler {
         BaselineAssembler::load_register(&raw mut (*this).basm, INTERPRETER_ACCUMULATOR_REGISTER, args.index(0)); // value
         BaselineAssembler::jump(&raw mut (*this).basm, &raw mut done, LabelDistance::Far);
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut allocate);
-        Self::call_builtin::<
-            Register,
-            RootIndex,
+        Self::call_builtin_with_2_args::<
+            { builtin::CreateIterResultObject },
+            _,
+            _,
             CreateIterResultObjectDescriptor,
             { CreateIterResultObjectDescriptor::NO_CONTEXT },
-            { builtin::CreateIterResultObject },
         >(this, args.index(0), RootIndex::FalseValue);
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut done);
     }
 
     pub unsafe fn visit_intrinsic_async_generator_await(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncGeneratorAwait },
+            _,
             ArgumentSettingHelper0<AsyncGeneratorAwaitDescriptor>,
             { AsyncGeneratorAwaitDescriptor::MAX_REGISTER_PARAMS },
             AsyncGeneratorAwaitDescriptor,
             { AsyncGeneratorAwaitDescriptor::NO_CONTEXT },
-            { builtin::AsyncGeneratorAwait },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_generator_reject(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncGeneratorReject },
+            _,
             ArgumentSettingHelper0<AsyncGeneratorRejectDescriptor>,
             { AsyncGeneratorRejectDescriptor::MAX_REGISTER_PARAMS },
             AsyncGeneratorRejectDescriptor,
             { AsyncGeneratorRejectDescriptor::NO_CONTEXT },
-            { builtin::AsyncGeneratorReject },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_generator_resolve(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncGeneratorResolve },
+            _,
             ArgumentSettingHelper0<AsyncGeneratorResolveDescriptor>,
             { AsyncGeneratorResolveDescriptor::MAX_REGISTER_PARAMS },
             AsyncGeneratorResolveDescriptor,
             { AsyncGeneratorResolveDescriptor::NO_CONTEXT },
-            { builtin::AsyncGeneratorResolve },
         >(this, args);
     }
 
     pub unsafe fn visit_intrinsic_async_generator_yield_with_await(this: *mut Self, args: RegisterList) {
-        Self::call_builtin_3::<
-            RegisterList,
+        Self::call_builtin_with_arg::<
+            { builtin::AsyncGeneratorYieldWithAwait },
+            _,
             ArgumentSettingHelper0<AsyncGeneratorYieldWithAwaitDescriptor>,
             { AsyncGeneratorYieldWithAwaitDescriptor::MAX_REGISTER_PARAMS },
             AsyncGeneratorYieldWithAwaitDescriptor,
             { AsyncGeneratorYieldWithAwaitDescriptor::NO_CONTEXT },
-            { builtin::AsyncGeneratorYieldWithAwait },
         >(this, args);
     }
 
     pub unsafe fn visit_construct(this: *mut Self) {
         let args = BytecodeArrayIterator::get_register_list_operand(Self::iterator(this), 1);
         let arg_count = js_parameter_count(args.register_count()) as u32;
-        Self::call_builtin_4::<
-            Register,
-            register_x64::Register,
-            u32,
-            u32,
-            RootIndex,
-            RegisterList,
-            ConstructBaselineDescriptor,
-            0,
-            0,
-            { ConstructBaselineDescriptor::NO_CONTEXT },
+        Self::call_builtin_with_6_args::<
             { builtin::Construct_Baseline },
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            ConstructBaselineDescriptor,
+            _,
+            _,
+            { ConstructBaselineDescriptor::NO_CONTEXT },
         >(
             this,
             /* kFunction */ Self::register_operand(this, 0),
@@ -8230,13 +8226,13 @@ impl BaselineCompiler {
                 ConstructForwardAllArgsBaselineDescriptorParameterIndices::NewTarget as i32,
             );
         BaselineAssembler::move__2(&raw mut (*this).basm, new_target, INTERPRETER_ACCUMULATOR_REGISTER);
-        Self::call_builtin_register_3::<
-            Register,
-            register_x64::Register,
-            TaggedTaggedIndex,
+        Self::call_builtin_4::<
+            { builtin::ConstructForwardAllArgs_Baseline },
+            _,
+            _,
+            _,
             ConstructForwardAllArgsBaselineDescriptor,
             { NO_CONTEXT },
-            { builtin::ConstructForwardAllArgs_Baseline },
         >(
             this,
             /* kFunction */ Self::register_operand(this, 0),
@@ -8246,7 +8242,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn get_compare_branch_candidate(this: *mut Self) -> optional<CompareBranchCandidate> {
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             return optional::from_nullopt_t(NULLOPT);
         }
         let no_gc = DisallowGarbageCollection::new();
@@ -8255,18 +8251,14 @@ impl BaselineCompiler {
         let _next_iterator = rt::guard(&raw mut next_iterator);
         BytecodeArrayIterator::advance(&raw mut next_iterator);
         match BytecodeArrayIterator::current_bytecode(&raw const next_iterator) {
-            Bytecode::JumpIfTrue | Bytecode::JumpIfTrueConstant => {
-                optional::<CompareBranchCandidate>::from_v(CompareBranchCandidate {
-                    true_offset: BytecodeArrayIterator::get_jump_target_offset(&raw const next_iterator),
-                    false_offset: BytecodeArrayIterator::next_offset(&raw const next_iterator),
-                })
-            }
-            Bytecode::JumpIfFalse | Bytecode::JumpIfFalseConstant => {
-                optional::<CompareBranchCandidate>::from_v(CompareBranchCandidate {
-                    true_offset: BytecodeArrayIterator::next_offset(&raw const next_iterator),
-                    false_offset: BytecodeArrayIterator::get_jump_target_offset(&raw const next_iterator),
-                })
-            }
+            Bytecode::JumpIfTrue | Bytecode::JumpIfTrueConstant => optional::from_value(CompareBranchCandidate {
+                true_offset: BytecodeArrayIterator::get_jump_target_offset(&raw const next_iterator),
+                false_offset: BytecodeArrayIterator::next_offset(&raw const next_iterator),
+            }),
+            Bytecode::JumpIfFalse | Bytecode::JumpIfFalseConstant => optional::from_value(CompareBranchCandidate {
+                true_offset: BytecodeArrayIterator::next_offset(&raw const next_iterator),
+                false_offset: BytecodeArrayIterator::get_jump_target_offset(&raw const next_iterator),
+            }),
             _ => optional::<CompareBranchCandidate>::from_nullopt_t(NULLOPT),
         }
     }
@@ -8385,110 +8377,110 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::InternalizedString => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_InternalizedString_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_InternalizedString_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::String => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_String_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_String_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Receiver => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_Receiver_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_Receiver_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Any => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_Any_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_Any_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::Equal_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::Equal_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::Equal_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::Equal_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -8512,122 +8504,122 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::InternalizedString => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_InternalizedString_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_InternalizedString_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::String => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_String_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_String_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Receiver => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_Receiver_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_Receiver_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Any => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_Any_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_Any_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Symbol => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_Symbol_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_Symbol_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::StrictEqual_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::StrictEqual_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::StrictEqual_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::StrictEqual_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -8651,62 +8643,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThan_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThan_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThan_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThan_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThan_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThan_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThan_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThan_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::LessThan_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::LessThan_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -8730,62 +8722,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThan_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThan_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThan_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThan_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThan_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThan_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThan_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThan_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::GreaterThan_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::GreaterThan_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -8809,62 +8801,62 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThanOrEqual_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThanOrEqual_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThanOrEqual_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThanOrEqual_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThanOrEqual_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThanOrEqual_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::LessThanOrEqual_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::LessThanOrEqual_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::LessThanOrEqual_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::LessThanOrEqual_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
@@ -8888,72 +8880,73 @@ impl BaselineCompiler {
         if (*this).allow_sparkplug_plus {
             match feedback_type {
                 CompareOperationFeedbackType::None => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThanOrEqual_None_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThanOrEqual_None_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::SignedSmall => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThanOrEqual_SignedSmall_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThanOrEqual_SignedSmall_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 CompareOperationFeedbackType::Number => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThanOrEqual_Number_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThanOrEqual_Number_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
                 _ => {
-                    Self::call_builtin_register_2::<
-                        Register,
-                        register_x64::Register,
-                        i32,
+                    Self::call_builtin::<
+                        { builtin::GreaterThanOrEqual_Generic_Baseline },
+                        _,
+                        _,
+                        _,
                         CompareWithEmbeddedFeedbackOffsetDescriptor,
                         { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                        { builtin::GreaterThanOrEqual_Generic_Baseline },
                     >(
                         this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
                     );
                 }
             }
         } else {
-            Self::call_builtin_register_2::<
-                Register,
-                register_x64::Register,
-                i32,
+            Self::call_builtin::<
+                { builtin::GreaterThanOrEqual_Generic_Baseline },
+                _,
+                _,
+                _,
                 CompareWithEmbeddedFeedbackOffsetDescriptor,
                 { CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
-                { builtin::GreaterThanOrEqual_Generic_Baseline },
             >(
                 this, Self::register_operand(this, 0), INTERPRETER_ACCUMULATOR_REGISTER, feedback_index_offset
             );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_test_reference_equal(this: *mut Self) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Label, u32>);
-            function_5::<*const __policy_storage, *mut Label, u32>::construct::<VisitTestReferenceEqualClosure>(
+            function_5::<*const __policy_storage, *mut Label, u32>::construct(
                 t.p(),
                 VisitTestReferenceEqualClosure { this_: this },
             );
@@ -8995,9 +8988,9 @@ impl BaselineCompiler {
         );
         BaselineAssembler::move__2(&raw mut (*this).basm, callable, INTERPRETER_ACCUMULATOR_REGISTER);
         Self::call_builtin_u32_2::<
+            { builtin::InstanceOf_Baseline },
             CompareBaselineDescriptor,
             { CompareBaselineDescriptor::NO_CONTEXT },
-            { builtin::InstanceOf_Baseline },
         >(
             this,
             /* object */ Self::register_operand(this, 0),
@@ -9007,13 +9000,13 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_test_in(this: *mut Self) {
-        Self::call_builtin_register_2::<
-            register_x64::Register,
-            Register,
-            TaggedTaggedIndex,
+        Self::call_builtin::<
+            { builtin::KeyedHasICBaseline },
+            _,
+            _,
+            _,
             KeyedHasICBaselineDescriptor,
             { KeyedHasICBaselineDescriptor::NO_CONTEXT },
-            { builtin::KeyedHasICBaseline },
         >(
             this,
             /* object */ INTERPRETER_ACCUMULATOR_REGISTER,
@@ -9056,10 +9049,11 @@ impl BaselineCompiler {
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut done);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_test_null(this: *mut Self) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Label, u32>);
-            function_5::<*const __policy_storage, *mut Label, u32>::construct::<VisitTestNullClosure>(
+            function_5::<*const __policy_storage, *mut Label, u32>::construct(
                 t.p(),
                 VisitTestNullClosure { this_: this },
             );
@@ -9092,12 +9086,13 @@ impl VisitTestNullClosure {
 #[cfg(feature = "v8")]
 rt::forward!(VisitTestNullClosure as Call<*mut Label, LabelDistance>: call(this: *const Self, is_true: *mut Label, distance: LabelDistance) = Self::call);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl BaselineCompiler {
     pub unsafe fn visit_test_undefined(this: *mut Self) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Label, u32>);
-            function_5::<*const __policy_storage, *mut Label, u32>::construct::<VisitTestUndefinedClosure>(
+            function_5::<*const __policy_storage, *mut Label, u32>::construct(
                 t.p(),
                 VisitTestUndefinedClosure { this_: this },
             );
@@ -9469,77 +9464,77 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_to_name(this: *mut Self) {
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ToName },
+            _,
             ArgumentSettingHelper_2<ToNameDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             ToNameDescriptor,
             { NO_CONTEXT },
-            { builtin::ToName },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER);
     }
 
     pub unsafe fn visit_to_number(this: *mut Self) {
         Self::call_builtin_register_u32::<
+            { builtin::ToNumber_Baseline },
             TypeConversionBaselineDescriptor,
             { TypeConversionBaselineDescriptor::NO_CONTEXT },
-            { builtin::ToNumber_Baseline },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot(this, 0));
     }
 
     pub unsafe fn visit_to_numeric(this: *mut Self) {
         Self::call_builtin_register_u32::<
+            { builtin::ToNumeric_Baseline },
             TypeConversionBaselineDescriptor,
             { TypeConversionBaselineDescriptor::NO_CONTEXT },
-            { builtin::ToNumeric_Baseline },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot(this, 0));
     }
 
     pub unsafe fn visit_to_object(this: *mut Self) {
         rt::object!(save_accumulator = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ToObject },
+            _,
             ArgumentSettingHelper_2<ToObjectDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             ToObjectDescriptor,
             { NO_CONTEXT },
-            { builtin::ToObject },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER);
         Self::store_register(this, 0, INTERPRETER_ACCUMULATOR_REGISTER);
     }
 
     pub unsafe fn visit_to_string(this: *mut Self) {
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ToString },
+            _,
             ArgumentSettingHelper_2<ToStringDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             ToStringDescriptor,
             { NO_CONTEXT },
-            { builtin::ToString },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER);
     }
 
     pub unsafe fn visit_to_boolean(this: *mut Self) {
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ToBoolean },
+            _,
             ArgumentSettingHelper_2<ToBooleanDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             ToBooleanDescriptor,
             { ToBooleanDescriptor::NO_CONTEXT },
-            { builtin::ToBoolean },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER);
     }
 
     pub unsafe fn visit_create_regexp_literal(this: *mut Self) {
-        Self::call_builtin_5::<
-            Operand,
-            TaggedTaggedIndex,
-            Handle<HeapObject>,
-            TaggedSmi,
-            CreateRegExpLiteralDescriptor,
-            (),
-            { NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::CreateRegExpLiteral },
+            _,
+            _,
+            _,
+            _,
+            CreateRegExpLiteralDescriptor,
+            _,
+            { NO_CONTEXT },
         >(
             this,
             /* feedback vector */ Self::feedback_vector(this),
@@ -9553,15 +9548,15 @@ impl BaselineCompiler {
         let flags = Self::flag8(this, 2);
         let flags_raw = BitField::<i32, 0, 5, u8>::decode(flags as u8);
         if (flags & BitField::<bool, 5, 1, u8>::MASK_BOOL as u32) != 0 {
-            Self::call_builtin_5::<
-                Operand,
-                TaggedTaggedIndex,
-                Handle<HeapObject>,
-                TaggedSmi,
-                CreateShallowArrayLiteralDescriptor,
-                (),
-                { NO_CONTEXT },
+            Self::call_builtin_with_4_args::<
                 { builtin::CreateShallowArrayLiteral },
+                _,
+                _,
+                _,
+                _,
+                CreateShallowArrayLiteralDescriptor,
+                _,
+                { NO_CONTEXT },
             >(
                 this,
                 /* feedback vector */ Self::feedback_vector(this),
@@ -9570,15 +9565,15 @@ impl BaselineCompiler {
                 Smi::from_int(flags_raw),
             ); // flags
         } else {
-            Self::call_builtin_5::<
-                Operand,
-                TaggedTaggedIndex,
-                Handle<HeapObject>,
-                TaggedSmi,
-                CreateArrayFromSlowBoilerplateDescriptor,
-                (),
-                { CreateArrayFromSlowBoilerplateDescriptor::NO_CONTEXT },
+            Self::call_builtin_with_4_args::<
                 { builtin::CreateArrayFromSlowBoilerplate },
+                _,
+                _,
+                _,
+                _,
+                CreateArrayFromSlowBoilerplateDescriptor,
+                _,
+                { CreateArrayFromSlowBoilerplateDescriptor::NO_CONTEXT },
             >(
                 this,
                 /* feedback vector */ Self::feedback_vector(this),
@@ -9590,23 +9585,23 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_create_array_from_iterable(this: *mut Self) {
-        Self::call_builtin_3::<
-            register_x64::Register,
+        Self::call_builtin_with_arg::<
+            { builtin::IterableToListWithSymbolLookup },
+            _,
             ArgumentSettingHelper_2<IterableToListWithSymbolLookupDescriptor, 0, register_x64::Register>,
-            0,
+            _,
             IterableToListWithSymbolLookupDescriptor,
             { IterableToListWithSymbolLookupDescriptor::NO_CONTEXT },
-            { builtin::IterableToListWithSymbolLookup },
         >(this, INTERPRETER_ACCUMULATOR_REGISTER); // iterable
     }
 
     pub unsafe fn visit_create_empty_array_literal(this: *mut Self) {
-        Self::call_builtin::<
-            Operand,
-            TaggedTaggedIndex,
+        Self::call_builtin_with_2_args::<
+            { builtin::CreateEmptyArrayLiteral },
+            _,
+            _,
             CreateEmptyArrayLiteralDescriptor,
             { NO_CONTEXT },
-            { builtin::CreateEmptyArrayLiteral },
         >(this, Self::feedback_vector(this), Self::feedback_slot_as_tagged(this, 0));
     }
 
@@ -9614,15 +9609,15 @@ impl BaselineCompiler {
         let flags = Self::flag8(this, 2);
         let flags_raw = BitField::<i32, 0, 5, u8>::decode(flags as u8);
         if (flags & BitField::<bool, 5, 1, u8>::MASK_BOOL as u32) != 0 {
-            Self::call_builtin_5::<
-                Operand,
-                TaggedTaggedIndex,
-                Handle<ObjectBoilerplateDescription>,
-                TaggedSmi,
-                CreateShallowObjectLiteralDescriptor,
-                (),
-                { NO_CONTEXT },
+            Self::call_builtin_with_4_args::<
                 { builtin::CreateShallowObjectLiteral },
+                _,
+                _,
+                _,
+                _,
+                CreateShallowObjectLiteralDescriptor,
+                _,
+                { NO_CONTEXT },
             >(
                 this,
                 /* feedback vector */ Self::feedback_vector(this),
@@ -9631,15 +9626,15 @@ impl BaselineCompiler {
                 Smi::from_int(flags_raw),
             ); // flags
         } else {
-            Self::call_builtin_5::<
-                Operand,
-                TaggedTaggedIndex,
-                Handle<ObjectBoilerplateDescription>,
-                TaggedSmi,
-                CreateObjectFromSlowBoilerplateDescriptor,
-                (),
-                { CreateObjectFromSlowBoilerplateDescriptor::NO_CONTEXT },
+            Self::call_builtin_with_4_args::<
                 { builtin::CreateObjectFromSlowBoilerplate },
+                _,
+                _,
+                _,
+                _,
+                CreateObjectFromSlowBoilerplateDescriptor,
+                _,
+                { CreateObjectFromSlowBoilerplateDescriptor::NO_CONTEXT },
             >(
                 this,
                 /* feedback vector */ Self::feedback_vector(this),
@@ -9651,7 +9646,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_create_empty_object_literal(this: *mut Self) {
-        Self::call_builtin_2::<CreateEmptyLiteralObjectDescriptor, { NO_CONTEXT }, { builtin::CreateEmptyLiteralObject }>(
+        Self::call_builtin_2::<{ builtin::CreateEmptyLiteralObject }, CreateEmptyLiteralObjectDescriptor, { NO_CONTEXT }>(
             this,
         );
     }
@@ -9659,13 +9654,13 @@ impl BaselineCompiler {
     pub unsafe fn visit_clone_object(this: *mut Self) {
         let flags = Self::flag8(this, 1);
         let raw_flags = BitField::<i32, 0, 5, u8>::decode(flags as u8);
-        Self::call_builtin_register_3::<
-            Register,
-            TaggedSmi,
-            TaggedTaggedIndex,
+        Self::call_builtin_4::<
+            { builtin::CloneObjectICBaseline },
+            _,
+            _,
+            _,
             CloneObjectBaselineDescriptor,
             { CloneObjectBaselineDescriptor::NO_CONTEXT },
-            { builtin::CloneObjectICBaseline },
         >(
             this,
             /* source */ Self::register_operand(this, 0),
@@ -9676,15 +9671,15 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_get_template_object(this: *mut Self) {
         rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
-        Self::call_builtin_5::<
-            Handle<SharedFunctionInfo>,
-            Handle<HeapObject>,
-            u32,
-            Operand,
-            GetTemplateObjectDescriptor,
-            (),
-            { NO_CONTEXT },
+        Self::call_builtin_with_4_args::<
             { builtin::GetTemplateObject },
+            _,
+            _,
+            _,
+            _,
+            GetTemplateObjectDescriptor,
+            _,
+            { NO_CONTEXT },
         >(
             this,
             /* shared function info */ (*this).shared_function_info,
@@ -9709,7 +9704,7 @@ impl BaselineCompiler {
         if BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(flags as u8) {
             Self::call_builtin_shared_function_info(this, Self::constant::<SharedFunctionInfo>(this, 0), feedback_cell);
         } else {
-            Self::call_runtime_3::<Handle<SharedFunctionInfo>, register_x64::Register>(
+            Self::call_runtime_3(
                 this,
                 FunctionId::NewClosure,
                 Self::constant::<SharedFunctionInfo>(this, 0),
@@ -9719,7 +9714,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_create_block_context(this: *mut Self) {
-        Self::call_runtime::<Handle<ScopeInfo>, PushHelper<Handle<ScopeInfo>>>(
+        Self::call_runtime::<_, PushHelper<Handle<ScopeInfo>>>(
             this,
             FunctionId::PushBlockContext,
             Self::constant::<ScopeInfo>(this, 0),
@@ -9727,7 +9722,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_create_catch_context(this: *mut Self) {
-        Self::call_runtime_3::<Register, Handle<ScopeInfo>>(
+        Self::call_runtime_3(
             this,
             FunctionId::PushCatchContext,
             /* exception */ Self::register_operand(this, 0),
@@ -9738,18 +9733,22 @@ impl BaselineCompiler {
     pub unsafe fn visit_create_function_context(this: *mut Self) {
         let info = Self::constant::<ScopeInfo>(this, 0);
         let slot_count = Self::uint(this, 1);
+        rt::dcheck!(slot_count as i128 <= ConstructorBuiltins::maximum_function_context_slots() as i128);
+        // DCHECK_EQ(info->scope_type(), ScopeType::FUNCTION_SCOPE);
         Self::call_builtin_scope_info::<
-            FastNewFunctionContextFunctionDescriptor,
             { builtin::FastNewFunctionContextFunction },
+            FastNewFunctionContextFunctionDescriptor,
         >(this, info, slot_count);
     }
 
     pub unsafe fn visit_create_function_context_with_cells(this: *mut Self) {
         let info = Self::constant::<ScopeInfo>(this, 0);
         let slot_count = Self::uint(this, 1);
+        rt::dcheck!(slot_count as i128 <= ConstructorBuiltins::maximum_function_context_slots() as i128);
+        // DCHECK_EQ(info->scope_type(), ScopeType::FUNCTION_SCOPE);
         Self::call_builtin_scope_info::<
-            FastNewFunctionContextFunctionWithCellsDescriptor,
             { builtin::FastNewFunctionContextFunctionWithCells },
+            FastNewFunctionContextFunctionWithCellsDescriptor,
         >(this, info, slot_count);
     }
 
@@ -9757,12 +9756,13 @@ impl BaselineCompiler {
         let info = Self::constant::<ScopeInfo>(this, 0);
         let slot_count = Self::uint(this, 1);
         if slot_count < ConstructorBuiltins::maximum_function_context_slots() as u32 {
+            // DCHECK_EQ(info->scope_type(), ScopeType::EVAL_SCOPE);
             Self::call_builtin_scope_info::<
-                FastNewFunctionContextEvalDescriptor,
                 { builtin::FastNewFunctionContextEval },
+                FastNewFunctionContextEvalDescriptor,
             >(this, info, slot_count);
         } else {
-            Self::call_runtime::<Handle<ScopeInfo>, PushHelper<Handle<ScopeInfo>>>(
+            Self::call_runtime::<_, PushHelper<Handle<ScopeInfo>>>(
                 this,
                 FunctionId::NewFunctionContext,
                 Self::constant::<ScopeInfo>(this, 0),
@@ -9771,7 +9771,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_create_with_context(this: *mut Self) {
-        Self::call_runtime_3::<Register, Handle<ScopeInfo>>(
+        Self::call_runtime_3(
             this,
             FunctionId::PushWithContext,
             /* object */ Self::register_operand(this, 0),
@@ -9781,42 +9781,42 @@ impl BaselineCompiler {
 
     pub unsafe fn visit_create_mapped_arguments(this: *mut Self) {
         if SharedFunctionInfo::has_duplicate_parameters((*this).shared_function_info.arrow().arrow()) {
-            Self::call_runtime::<Operand, PushHelper<Operand>>(
+            Self::call_runtime::<_, PushHelper<Operand>>(
                 this,
                 FunctionId::NewSloppyArguments,
                 BaselineAssembler::function_operand(&raw mut (*this).basm),
             );
         } else {
-            Self::call_builtin_3::<
-                Operand,
+            Self::call_builtin_with_arg::<
+                { builtin::FastNewSloppyArguments },
+                _,
                 ArgumentSettingHelper_2<FastNewSloppyArgumentsDescriptor, 0, Operand>,
-                0,
+                _,
                 FastNewSloppyArgumentsDescriptor,
                 { NO_CONTEXT },
-                { builtin::FastNewSloppyArguments },
             >(this, BaselineAssembler::function_operand(&raw mut (*this).basm));
         }
     }
 
     pub unsafe fn visit_create_unmapped_arguments(this: *mut Self) {
-        Self::call_builtin_3::<
-            Operand,
+        Self::call_builtin_with_arg::<
+            { builtin::FastNewStrictArguments },
+            _,
             ArgumentSettingHelper_2<FastNewStrictArgumentsDescriptor, 0, Operand>,
-            0,
+            _,
             FastNewStrictArgumentsDescriptor,
             { NO_CONTEXT },
-            { builtin::FastNewStrictArguments },
         >(this, BaselineAssembler::function_operand(&raw mut (*this).basm));
     }
 
     pub unsafe fn visit_create_rest_parameter(this: *mut Self) {
-        Self::call_builtin_3::<
-            Operand,
+        Self::call_builtin_with_arg::<
+            { builtin::FastNewRestArguments },
+            _,
             ArgumentSettingHelper_2<FastNewRestArgumentsDescriptor, 0, Operand>,
-            0,
+            _,
             FastNewRestArgumentsDescriptor,
             { NO_CONTEXT },
-            { builtin::FastNewRestArguments },
         >(this, BaselineAssembler::function_operand(&raw mut (*this).basm));
     }
 
@@ -9852,6 +9852,7 @@ impl BaselineCompiler {
             .wrapping_sub(BytecodeArrayIterator::current_bytecode_size_without_prefix(Self::iterator(this)));
         // We can pass in the same label twice since it's a back edge and thus already
         // bound.
+        rt::dcheck!((*label).is_bound());
         Self::update_interrupt_budget_and_jump_to_label(
             this,
             weight,
@@ -9866,6 +9867,9 @@ impl BaselineCompiler {
             rt::object!(temps = ScratchRegisterScope::construct(&raw mut (*this).basm));
             let scratch0 = ScratchRegisterScope::acquire_scratch(temps);
             let scratch1 = ScratchRegisterScope::acquire_scratch(temps);
+            // DCHECK_EQ(scratch0, feedback_vector);
+            // DCHECK_EQ(scratch1, osr_state);
+            rt::dcheck!(!are_aliased(maybe_target_code, scratch0, scratch1));
             BaselineAssembler::try_load_optimized_osr_code(
                 &raw mut (*this).basm,
                 maybe_target_code,
@@ -9886,16 +9890,13 @@ impl BaselineCompiler {
         }
         BaselineAssembler::bind(&raw mut (*this).basm, &raw mut osr);
         let mut do_osr = Label::new();
-        weight =
-            clamp_mul(BytecodeArray::length((*this).bytecode.arrow().arrow()), V8_FLAGS.osr_to_tierup.value()).to_i32();
-        BaselineAssembler::push::<register_x64::Register, PushHelper<register_x64::Register>>(
-            &raw mut (*this).basm,
-            maybe_target_code,
-        );
+        weight = clamp_mul(BytecodeArray::length((*this).bytecode.arrow().arrow()), V8_FLAGS.osr_to_tierup.value())
+            .to_value();
+        BaselineAssembler::push::<_, PushHelper<register_x64::Register>>(&raw mut (*this).basm, maybe_target_code);
         Self::update_interrupt_budget_and_jump_to_label(
             this,
             weight.wrapping_neg(),
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
             &raw mut do_osr,
             BaselineCompilerStackCheckBehavior::DisableStackCheck,
         );
@@ -9911,7 +9912,7 @@ impl BaselineCompiler {
         BaselineAssembler::add_to_interrupt_budget_and_jump_if_not_exceeded(
             &raw mut (*this).basm,
             weight,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
         BaselineAssembler::jump(&raw mut (*this).basm, &raw mut osr_not_armed, LabelDistance::Near);
     }
@@ -10048,11 +10049,8 @@ impl BaselineCompiler {
         let end = JumpTableTargetOffsets::end(&raw const offsets);
         while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
             let offset = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
-            *labels.index(offset.case_value.wrapping_sub(case_value_base) as usize) = Self::ensure_label(
-                this,
-                offset.target_offset,
-                StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
-            );
+            *labels.index(offset.case_value.wrapping_sub(case_value_base) as usize) =
+                Self::ensure_label(this, offset.target_offset, StrongAlias::new(false));
             JumpTableTargetOffsetsIterator::inc(&raw mut begin);
         }
         let case_value = ScratchRegisterScope::acquire_scratch(scratch_scope);
@@ -10067,27 +10065,23 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_for_in_enumerate(this: *mut Self) {
-        Self::call_builtin_3::<
-            Register,
+        Self::call_builtin_with_arg::<
+            { builtin::ForInEnumerate },
+            _,
             ArgumentSettingHelper_2<ForInEnumerateDescriptor, 0, Register>,
-            0,
+            _,
             ForInEnumerateDescriptor,
             { ForInEnumerateDescriptor::NO_CONTEXT },
-            { builtin::ForInEnumerate },
         >(this, Self::register_operand(this, 0));
     }
 
     pub unsafe fn visit_for_in_prepare(this: *mut Self) {
         Self::store_register(this, 0, INTERPRETER_ACCUMULATOR_REGISTER);
-        Self::call_builtin_register_3::<
-            register_x64::Register,
-            TaggedTaggedIndex,
-            Operand,
-            ForInPrepareDescriptor,
-            { NO_CONTEXT },
-            { builtin::ForInPrepare },
-        >(
-            this, INTERPRETER_ACCUMULATOR_REGISTER, Self::feedback_slot_as_tagged(this, 1), Self::feedback_vector(this)
+        Self::call_builtin_4::<{ builtin::ForInPrepare }, _, _, _, ForInPrepareDescriptor, { NO_CONTEXT }>(
+            this,
+            INTERPRETER_ACCUMULATOR_REGISTER,
+            Self::feedback_slot_as_tagged(this, 1),
+            Self::feedback_vector(this),
         );
         let first = BytecodeArrayIterator::get_register_operand(Self::iterator(this), 0);
         let second = Register::new(first.index().wrapping_add(1));
@@ -10099,18 +10093,18 @@ impl BaselineCompiler {
     pub unsafe fn visit_for_in_next(this: *mut Self) {
         let pair { first: cache_type, second: cache_array } =
             BytecodeArrayIterator::get_register_pair_operand(Self::iterator(this), 2);
-        Self::call_builtin_4::<
-            u32,
-            Register,
-            Register,
-            Register,
-            Register,
-            Operand,
-            ForInNextDescriptor,
-            0,
-            0,
-            { NO_CONTEXT },
+        Self::call_builtin_with_6_args::<
             { builtin::ForInNext },
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            ForInNextDescriptor,
+            _,
+            _,
+            { NO_CONTEXT },
         >(
             this,
             /* vector slot */ Self::feedback_slot(this, 3),
@@ -10154,7 +10148,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_throw(this: *mut Self) {
-        Self::call_runtime::<register_x64::Register, PushHelper<register_x64::Register>>(
+        Self::call_runtime::<_, PushHelper<register_x64::Register>>(
             this,
             FunctionId::Throw,
             INTERPRETER_ACCUMULATOR_REGISTER,
@@ -10163,7 +10157,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_re_throw(this: *mut Self) {
-        Self::call_runtime::<register_x64::Register, PushHelper<register_x64::Register>>(
+        Self::call_runtime::<_, PushHelper<register_x64::Register>>(
             this,
             FunctionId::ReThrow,
             INTERPRETER_ACCUMULATOR_REGISTER,
@@ -10187,7 +10181,7 @@ impl BaselineCompiler {
             &raw mut done,
             LabelDistance::Far,
         );
-        Self::call_runtime::<Handle<Name>, PushHelper<Handle<Name>>>(
+        Self::call_runtime::<_, PushHelper<Handle<Name>>>(
             this,
             FunctionId::ThrowAccessedUninitializedVariable,
             Self::constant::<Name>(this, 0),
@@ -10248,7 +10242,7 @@ impl BaselineCompiler {
             &raw mut done,
             LabelDistance::Near,
         );
-        Self::call_runtime_3::<register_x64::Register, Operand>(
+        Self::call_runtime_3(
             this,
             FunctionId::ThrowNotSuperConstructor,
             reg,
@@ -10292,6 +10286,10 @@ impl BaselineCompiler {
         BaselineAssembler::store_context(&raw mut (*this).basm, context);
         let offsets = BytecodeArrayIterator::get_jump_table_target_offsets(Self::iterator(this));
         if 0 < JumpTableTargetOffsets::size(&raw const offsets) {
+            rt::dcheck!(
+                0 == JumpTableTargetOffsetsIterator::deref(&mut JumpTableTargetOffsets::begin(&raw const offsets))
+                    .case_value
+            );
             rt::scoped!(
                 UniquePtrArray_2<[*mut Label; 0], *mut *mut Label>,
                 labels = make_unique_with_n::<*mut Label>(JumpTableTargetOffsets::size(&raw const offsets) as usize)
@@ -10300,11 +10298,8 @@ impl BaselineCompiler {
             let end = JumpTableTargetOffsets::end(&raw const offsets);
             while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
                 let offset = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
-                *labels.index(offset.case_value as usize) = Self::ensure_label(
-                    this,
-                    offset.target_offset,
-                    StrongAlias::<MarkAsIndirectJumpTargetTag, bool>::new(false),
-                );
+                *labels.index(offset.case_value as usize) =
+                    Self::ensure_label(this, offset.target_offset, StrongAlias::new(false));
                 JumpTableTargetOffsetsIterator::inc(&raw mut begin);
             }
             BaselineAssembler::switch(
@@ -10322,6 +10317,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_suspend_generator(this: *mut Self) {
+        rt::dcheck!(BytecodeArrayIterator::get_register_operand(Self::iterator(this), 1).eq(Register::new(0)));
         rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
         let generator_object = ScratchRegisterScope::acquire_scratch(scratch_scope);
         Self::load_register(this, generator_object, 0);
@@ -10329,15 +10325,15 @@ impl BaselineCompiler {
             rt::object!(accumulator_scope = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
             let bytecode_offset =
                 BytecodeArray::HEADER_SIZE.wrapping_add(BytecodeArrayIterator::current_offset(Self::iterator(this)));
-            Self::call_builtin_5::<
-                register_x64::Register,
-                i32,
-                i32,
-                i32,
-                SuspendGeneratorBaselineDescriptor,
-                (),
-                { SuspendGeneratorBaselineDescriptor::NO_CONTEXT },
+            Self::call_builtin_with_4_args::<
                 { builtin::SuspendGeneratorBaseline },
+                _,
+                _,
+                _,
+                _,
+                SuspendGeneratorBaselineDescriptor,
+                _,
+                { SuspendGeneratorBaselineDescriptor::NO_CONTEXT },
             >(
                 this,
                 generator_object,
@@ -10351,15 +10347,16 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_resume_generator(this: *mut Self) {
+        rt::dcheck!(BytecodeArrayIterator::get_register_operand(Self::iterator(this), 1).eq(Register::new(0)));
         rt::object!(scratch_scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
         let generator_object = ScratchRegisterScope::acquire_scratch(scratch_scope);
         Self::load_register(this, generator_object, 0);
-        Self::call_builtin::<
-            register_x64::Register,
-            i32,
+        Self::call_builtin_with_2_args::<
+            { builtin::ResumeGeneratorBaseline },
+            _,
+            _,
             ResumeGeneratorBaselineDescriptor,
             { ResumeGeneratorBaselineDescriptor::NO_CONTEXT },
-            { builtin::ResumeGeneratorBaseline },
         >(this, generator_object, Self::register_count(this, 2) as i32); // register_count
     }
 
@@ -10369,24 +10366,22 @@ impl BaselineCompiler {
         let next = ScratchRegisterScope::acquire_scratch(scratch_scope);
         BaselineAssembler::load_register(&raw mut (*this).basm, object, Self::register_operand(this, 0));
         BaselineAssembler::load_register(&raw mut (*this).basm, next, Self::register_operand(this, 1));
-        Self::call_builtin_register_3::<
-            register_x64::Register,
-            register_x64::Register,
-            TaggedSmi,
-            ForOfNextBaselineDescriptor,
-            { NO_CONTEXT },
-            { builtin::ForOfNextBaseline },
-        >(this, /* object */ object, /* next */ next, Self::feedback_slot_as_smi(this, 2)); // call_slot
+        Self::call_builtin_4::<{ builtin::ForOfNextBaseline }, _, _, _, ForOfNextBaselineDescriptor, { NO_CONTEXT }>(
+            this,
+            /* object */ object,
+            /* next */ next,
+            Self::feedback_slot_as_smi(this, 2),
+        ); // call_slot
     }
 
     pub unsafe fn visit_get_iterator(this: *mut Self) {
-        Self::call_builtin_register_3::<
-            Register,
-            TaggedTaggedIndex,
-            TaggedTaggedIndex,
+        Self::call_builtin_4::<
+            { builtin::GetIteratorBaseline },
+            _,
+            _,
+            _,
             GetIteratorBaselineDescriptor,
             { GetIteratorBaselineDescriptor::NO_CONTEXT },
-            { builtin::GetIteratorBaseline },
         >(
             this,
             /* receiver */ Self::register_operand(this, 0),
@@ -10400,21 +10395,19 @@ impl BaselineCompiler {
         let count = Self::register_count(this, 1);
         let first_reg_addr = StaticCallInterfaceDescriptor::<ArrayDestructureDescriptor>::get_register_parameter(2);
         BaselineAssembler::register_frame_address(&raw mut (*this).basm, first_reg, first_reg_addr);
-        Self::call_builtin_register_3::<
-            register_x64::Register,
-            i32,
-            register_x64::Register,
-            ArrayDestructureDescriptor,
-            { NO_CONTEXT },
-            { builtin::ArrayDestructure },
-        >(this, INTERPRETER_ACCUMULATOR_REGISTER, count as i32, first_reg_addr);
+        Self::call_builtin_4::<{ builtin::ArrayDestructure }, _, _, _, ArrayDestructureDescriptor, { NO_CONTEXT }>(
+            this,
+            INTERPRETER_ACCUMULATOR_REGISTER,
+            count as i32,
+            first_reg_addr,
+        );
     }
 
     pub unsafe fn visit_debugger(this: *mut Self) { Self::call_runtime_2(this, FunctionId::HandleDebuggerStatement); }
 
     pub unsafe fn visit_inc_block_counter(this: *mut Self) {
         rt::object!(accumulator_scope = SaveAccumulatorScope::construct(this, &raw mut (*this).basm));
-        Self::call_builtin::<Operand, TaggedSmi, IncBlockCounterDescriptor, { NO_CONTEXT }, { builtin::IncBlockCounter }>(
+        Self::call_builtin_with_2_args::<{ builtin::IncBlockCounter }, _, _, IncBlockCounterDescriptor, { NO_CONTEXT }>(
             this,
             BaselineAssembler::function_operand(&raw mut (*this).basm),
             Self::coverage_slot_as_smi(this, 0),
@@ -10422,11 +10415,7 @@ impl BaselineCompiler {
     }
 
     pub unsafe fn visit_abort(this: *mut Self) {
-        Self::call_runtime::<TaggedSmi, PushHelper<TaggedSmi>>(
-            this,
-            FunctionId::Abort,
-            Self::abort_reason_as_smi(this, 0),
-        );
+        Self::call_runtime::<_, PushHelper<TaggedSmi>>(this, FunctionId::Abort, Self::abort_reason_as_smi(this, 0));
         BaselineAssembler::trap(&raw mut (*this).basm);
     }
 
@@ -10468,7 +10457,7 @@ impl BaselineCompiler {
 impl SaveAccumulatorScope {
     pub unsafe fn construct(this: *mut Self, compiler: *mut BaselineCompiler, assembler: *mut BaselineAssembler) {
         (*this).assembler = assembler;
-        BaselineAssembler::push::<register_x64::Register, PushHelper<register_x64::Register>>(
+        BaselineAssembler::push::<_, PushHelper<register_x64::Register>>(
             (*this).assembler,
             INTERPRETER_ACCUMULATOR_REGISTER,
         );
@@ -10478,3 +10467,9 @@ impl SaveAccumulatorScope {
         BaselineAssembler::pop((*this).assembler, INTERPRETER_ACCUMULATOR_REGISTER);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/baseline/baseline_compiler.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

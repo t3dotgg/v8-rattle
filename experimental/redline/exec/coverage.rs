@@ -4,13 +4,14 @@
 //
 // From experimental/redline/exec/coverage.cc, experimental/redline/exec/coverage.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::d8::cov::{
-    HEADER_SIZE, Header, MAGIC, MAX_BUILD_ID_SIZE, MAX_REGIONS, Mode, Region, RegionKind, SHM_SIZE, VERSION,
-    bits_per_edge, max_edges, region_kind,
+    HEADER_SIZE, Header, MAGIC, MAX_BUILD_ID_SIZE, MAX_REGIONS, Region, RegionKind, SHM_SIZE, VERSION, bits_per_edge,
+    max_edges, mode, region_kind,
 };
 use crate::imports::{__errno_location, close, ftruncate, getpid, mmap, munmap, shm_open, shm_unlink, strerror};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::algorithm::{sort_wrap_iter, unique};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
@@ -121,30 +122,30 @@ impl CoverageMap {
 
 impl CoverageMapWatch {
     #[inline]
-    pub unsafe fn new() -> Self { Self { edges: vector::<u32, allocator<u32>>::new(), optimized: true } }
+    pub unsafe fn new() -> Self { Self { edges: vector::new(), optimized: true } }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            edges: vector::<u32, allocator<u32>>::new_copy(&raw const (*other).edges),
+            edges: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).edges),
             optimized: (*other).optimized,
         }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { edges: vector::<u32, allocator<u32>>::new_move(&raw mut (*other).edges), optimized: (*other).optimized }
+        Self { edges: vector::new_move(&raw mut (*other).edges), optimized: (*other).optimized }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<u32, allocator<u32>>::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
+        vector::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
         (*this).optimized = (*other).optimized;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<u32, allocator<u32>>::destroy(&raw mut (*this).edges); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).edges); }
 }
 
 impl CoverageMap {
@@ -222,11 +223,7 @@ impl CoverageMap {
     /// The bitmap that the evaluation methods read.
     #[inline]
     pub unsafe fn bits(this: *const Self) -> *const u8 {
-        if (*this).counters_mode {
-            vector::<u8, allocator<u8>>::data(&raw const (*this).derived)
-        } else {
-            Self::shm_edges(this)
-        }
+        if (*this).counters_mode { vector::data(&raw const (*this).derived) } else { Self::shm_edges(this) }
     }
 }
 
@@ -258,19 +255,19 @@ impl CoverageMap {
     /// process (one per target child).
     pub unsafe fn create(id: i32, error: *mut string) -> unique_ptr<Self, default_delete<Self>> {
         rt::object!(string, name = string_printf(c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id)));
-        shm_unlink(string::c_str(name));
-        let fd = shm_open(string::c_str(name), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
+        shm_unlink(string::c_str_i8(name));
+        let fd = shm_open(string::c_str_i8(name), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
         if fd < 0 {
             {
                 rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"shm_open(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(name), strerror(*__errno_location())),
+                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
                 );
                 string::assign_move(error, t.live());
             }
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         if ftruncate(fd, Self::SHM_SIZE as isize) != 0 {
             {
@@ -278,15 +275,15 @@ impl CoverageMap {
                 string_printf(
                     t.p(),
                     c"ftruncate(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(name), strerror(*__errno_location())),
+                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
                 );
                 string::assign_move(error, t.live());
             }
             close(fd);
-            shm_unlink(string::c_str(name));
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            shm_unlink(string::c_str_i8(name));
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
-        let mapping = mmap(std::ptr::null_mut::<rt::c_void>(), Self::SHM_SIZE, 1 | 2, 1, fd, 0);
+        let mapping = mmap(ptr::null_mut(), Self::SHM_SIZE, 1 | 2, 1, fd, 0);
         close(fd);
         if mapping == usize::MAX as *mut rt::c_void {
             {
@@ -294,12 +291,12 @@ impl CoverageMap {
                 string_printf(
                     t.p(),
                     c"mmap(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str(name), strerror(*__errno_location())),
+                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
                 );
                 string::assign_move(error, t.live());
             }
-            shm_unlink(string::c_str(name));
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            shm_unlink(string::c_str_i8(name));
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         memset(mapping, 0, Self::SHM_SIZE);
         {
@@ -307,7 +304,7 @@ impl CoverageMap {
             let p = rt::operator_new(size_of::<Self>()) as *mut Self;
             *t.p() = string::new_copy(name);
             Self::construct(p, id, t.live(), mapping);
-            unique_ptr::<Self, default_delete<Self>>::with_p(p)
+            unique_ptr::<Self, default_delete<Self>>::with_ptr(p)
         }
     }
 
@@ -339,29 +336,29 @@ impl CoverageMap {
         (*this).bitmap_size = 0;
         (*this).edge_bitmap_size = 0;
         (*this).found_edges = 0;
-        (*this).regions = vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::new();
-        (*this).watched = vector::<u32, allocator<u32>>::new();
-        (*this).watch_runs = vector::<WatchRun, allocator<WatchRun>>::new();
-        (*this).derived = vector::<u8, allocator<u8>>::new();
-        (*this).virgin_bits = vector::<u8, allocator<u8>>::new();
-        (*this).crash_bits = vector::<u8, allocator<u8>>::new();
+        (*this).regions = vector::new();
+        (*this).watched = vector::new();
+        (*this).watch_runs = vector::new();
+        (*this).derived = vector::new();
+        (*this).virgin_bits = vector::new();
+        (*this).crash_bits = vector::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         munmap((*this).shmem as *mut rt::c_void, Self::SHM_SIZE);
-        shm_unlink(string::c_str(&raw const (*this).shm_name));
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).crash_bits);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).virgin_bits);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).derived);
-        vector::<WatchRun, allocator<WatchRun>>::destroy(&raw mut (*this).watch_runs);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).watched);
-        vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::destroy(&raw mut (*this).regions);
+        shm_unlink(string::c_str_i8(&raw const (*this).shm_name));
+        vector::destroy(&raw mut (*this).crash_bits);
+        vector::destroy(&raw mut (*this).virgin_bits);
+        vector::destroy(&raw mut (*this).derived);
+        vector::destroy(&raw mut (*this).watch_runs);
+        vector::destroy(&raw mut (*this).watched);
+        vector::destroy(&raw mut (*this).regions);
         CoverageMapWatch::destroy(&raw mut (*this).watch);
         string::destroy(&raw mut (*this).shm_name);
     }
 }
 
-rt::forward!(CoverageMap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CoverageMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CoverageMap {
     /// AFL's bucket of a non-zero hit count: 1, 2, 3, 4-7, 8-15, 16-31, 32-127,
@@ -387,16 +384,16 @@ impl CoverageMap {
 /// valid, else the reason.
 pub unsafe fn check_header(ret: *mut string, header: *const Header) {
     if (*header).magic != MAGIC {
-        *ret = string::with_s(c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if (*header).version != VERSION {
         string_printf(ret, c"The target writes version %u of the coverage header, but Redline reads version %u; rebuild Redline or the target".as_ptr(), rt::va!((*header).version, VERSION));
         return;
     }
-    let mode = Mode::from_raw((*header).mode);
-    if !matches!(mode, Mode::TracePcGuard | Mode::InlineBoolFlag | Mode::Inline8bitCounters) {
-        *ret = string::with_s(
+    let mode = (*header).mode;
+    if mode != mode::TRACE_PC_GUARD && mode != mode::INLINE_BOOL_FLAG && mode != mode::INLINE8BIT_COUNTERS {
+        *ret = string::with_value(
             c"The target has no coverage instrumentation (sanitizer_coverage_flags)".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
@@ -411,7 +408,7 @@ pub unsafe fn check_header(ret: *mut string, header: *const Header) {
         || (*header).num_regions > MAX_REGIONS
         || (*header).build_id_size > MAX_BUILD_ID_SIZE
     {
-        *ret = string::with_s(c"The target wrote an invalid coverage header".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"The target wrote an invalid coverage header".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // The regions follow each other, from edge 1 to the last edge.
@@ -424,20 +421,21 @@ pub unsafe fn check_header(ret: *mut string, header: *const Header) {
             || (*region).first != next
             || (*region).count > (*header).num_edges.wrapping_sub(next).wrapping_add(1)
         {
-            *ret = string::with_s(c"The target wrote an invalid coverage region".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret =
+                string::with_value(c"The target wrote an invalid coverage region".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         next = next.wrapping_add((*region).count);
         i += 1;
     }
     if next != (*header).num_edges.wrapping_add(1) {
-        *ret = string::with_s(
+        *ret = string::with_value(
             c"The coverage regions of the target do not hold all edges".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         return;
     }
-    *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 impl CoverageMap {
@@ -477,10 +475,10 @@ impl CoverageMap {
         (*this).header = *header;
         let real_edges = (*header).num_edges;
         let counters = (*header).bits_per_edge == 8;
-        vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::clear(&raw mut (*this).regions);
+        vector::clear(&raw mut (*this).regions);
         let mut i: u32 = 0;
         while i < (*header).num_regions {
-            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::push_back_move(
+            vector::push_back(
                 &raw mut (*this).regions,
                 CoverageMapRegion {
                     kind: (*(&raw mut (*header).regions as *mut Region).offset(i as isize)).kind,
@@ -495,29 +493,27 @@ impl CoverageMap {
         (*this).counted_edges = real_edges;
         // The optimized code features do not count for coverage_fraction(), in
         // both layouts. d8 puts them after all other edges.
-        for region in rt::each(
-            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::begin_mut(&raw mut (*this).regions).__i,
-            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::end_mut(&raw mut (*this).regions).__i,
-        ) {
+        for region in
+            rt::each(vector::begin_mut(&raw mut (*this).regions).__i, vector::end_mut(&raw mut (*this).regions).__i)
+        {
             if (*region).kind == region_kind::OPTIMIZED
                 && (*region).first.wrapping_add((*region).count).wrapping_sub(1) == real_edges
             {
                 (*this).counted_edges = (*region).first.wrapping_sub(1);
             }
         }
-        vector::<u32, allocator<u32>>::clear(&raw mut (*this).watched);
+        vector::clear(&raw mut (*this).watched);
         if (*this).counters_mode {
-            for region in rt::each(
-                vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::begin_mut(&raw mut (*this).regions).__i,
-                vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::end_mut(&raw mut (*this).regions).__i,
-            ) {
+            for region in
+                rt::each(vector::begin_mut(&raw mut (*this).regions).__i, vector::end_mut(&raw mut (*this).regions).__i)
+            {
                 if (*region).kind != region_kind::OPTIMIZED {
                     continue;
                 }
                 if (*this).watch.optimized {
                     let mut i: u32 = 0;
                     while i < (*region).count {
-                        vector::<u32, allocator<u32>>::push_back_move(
+                        vector::<u32, allocator<u32>>::push_back_u32(
                             &raw mut (*this).watched,
                             (*region).first.wrapping_add(i),
                         );
@@ -526,45 +522,39 @@ impl CoverageMap {
                 }
             }
             for edge in rt::values(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut (*this).watch.edges).__i,
-                vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).watch.edges).__i,
+                vector::begin_mut(&raw mut (*this).watch.edges).__i,
+                vector::end_mut(&raw mut (*this).watch.edges).__i,
             ) {
                 if edge != 0 && edge <= real_edges {
-                    vector::<u32, allocator<u32>>::push_back_copy(&raw mut (*this).watched, edge);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).watched, edge);
                 }
             }
-            sort_wrap_iter::<u32>(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut (*this).watched),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).watched),
-            );
-            vector::<u32, allocator<u32>>::erase_wrap_iter(
+            sort_wrap_iter(vector::begin_mut(&raw mut (*this).watched), vector::end_mut(&raw mut (*this).watched));
+            vector::erase_wrap_iter(
                 &raw mut (*this).watched,
-                __wrap_iter::<*const u32>::from_ptr(unique::<__wrap_iter<*mut u32>>(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut (*this).watched),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).watched),
+                __wrap_iter::from_ptr(unique(
+                    vector::begin_mut(&raw mut (*this).watched),
+                    vector::end_mut(&raw mut (*this).watched),
                 )),
-                __wrap_iter::<*const u32>::from_ptr(vector::<u32, allocator<u32>>::end_mut(&raw mut (*this).watched)),
+                __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).watched)),
             );
             // Runs of consecutive watched edges, for refresh().
-            vector::<WatchRun, allocator<WatchRun>>::clear(&raw mut (*this).watch_runs);
+            vector::clear(&raw mut (*this).watch_runs);
             let mut j: u32 = 0;
-            while (j as usize) < vector::<u32, allocator<u32>>::size(&raw const (*this).watched) {
-                if !vector::<WatchRun, allocator<WatchRun>>::empty(&raw const (*this).watch_runs)
-                    && (*vector::<WatchRun, allocator<WatchRun>>::back_mut(&raw mut (*this).watch_runs))
+            while (j as usize) < vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched) {
+                if !vector::empty(&raw const (*this).watch_runs)
+                    && (*vector::back_mut(&raw mut (*this).watch_runs))
                         .edge
-                        .wrapping_add(
-                            (*vector::<WatchRun, allocator<WatchRun>>::back_mut(&raw mut (*this).watch_runs)).length,
-                        )
-                        == *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).watched, j as usize)
+                        .wrapping_add((*vector::back_mut(&raw mut (*this).watch_runs)).length)
+                        == *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).watched, j as usize)
                 {
-                    let p = &raw mut (*vector::<WatchRun, allocator<WatchRun>>::back_mut(&raw mut (*this).watch_runs))
-                        .length;
+                    let p = &raw mut (*vector::back_mut(&raw mut (*this).watch_runs)).length;
                     *p = (*p).wrapping_add(1);
                 } else {
-                    vector::<WatchRun, allocator<WatchRun>>::push_back_move(
+                    vector::push_back(
                         &raw mut (*this).watch_runs,
                         WatchRun {
-                            edge: *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).watched, j as usize),
+                            edge: *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).watched, j as usize),
                             index: j,
                             length: 1,
                         },
@@ -572,13 +562,14 @@ impl CoverageMap {
                 }
                 j = j.wrapping_add(1);
             }
-        } else if !vector::<u32, allocator<u32>>::empty(&raw const (*this).watch.edges) {
+        } else if !vector::empty(&raw const (*this).watch.edges) {
             string::assign_str_2(error, c"Watched edges need a d8 with coverage counters (sanitizer_coverage_flags=\"inline-8bit-counters,pc-table\")".as_ptr());
             return false;
         }
         let features =
             (real_edges as usize).wrapping_add(
-                (Self::BUCKETS as usize).wrapping_mul(vector::<u32, allocator<u32>>::size(&raw const (*this).watched)),
+                (Self::BUCKETS as usize)
+                    .wrapping_mul(vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched)),
             );
         if features >= 1 << 31 {
             string::assign_str_2(error, c"Too many watched edges".as_ptr());
@@ -592,13 +583,13 @@ impl CoverageMap {
         };
         (*this).bitmap_size = round_up((*this).num_edges.wrapping_add(1));
         (*this).edge_bitmap_size = round_up((*this).real_edges.wrapping_add(1));
-        vector::<u8, allocator<u8>>::assign_usize(
+        vector::assign_usize(
             &raw mut (*this).derived,
             if (*this).counters_mode { (*this).bitmap_size } else { 0u32 } as usize,
             &0,
         );
-        vector::<u8, allocator<u8>>::assign_usize(&raw mut (*this).virgin_bits, (*this).bitmap_size as usize, &0xff);
-        vector::<u8, allocator<u8>>::assign_usize(&raw mut (*this).crash_bits, (*this).bitmap_size as usize, &0xff);
+        vector::assign_usize(&raw mut (*this).virgin_bits, (*this).bitmap_size as usize, &0xff);
+        vector::assign_usize(&raw mut (*this).crash_bits, (*this).bitmap_size as usize, &0xff);
         Self::reset_state(this);
         true
     }
@@ -606,11 +597,12 @@ impl CoverageMap {
     /// The mode of the coverage instrumentation of the target, for example
     /// "inline-bool-flag".
     pub unsafe fn mode_name(this: *const Self) -> *const i8 {
-        match Mode::from_raw((*this).header.mode) {
-            Mode::TracePcGuard => return c"trace-pc-guard".as_ptr(),
-            Mode::InlineBoolFlag => return c"inline-bool-flag".as_ptr(),
-            Mode::Inline8bitCounters => return c"inline-8bit-counters".as_ptr(),
-            Mode::None => {}
+        match (*this).header.mode {
+            mode::TRACE_PC_GUARD => return c"trace-pc-guard".as_ptr(),
+            mode::INLINE_BOOL_FLAG => return c"inline-bool-flag".as_ptr(),
+            mode::INLINE8BIT_COUNTERS => return c"inline-8bit-counters".as_ptr(),
+            mode::NONE => {}
+            _ => {}
         }
         c"none".as_ptr()
     }
@@ -650,10 +642,9 @@ impl CoverageMap {
         if feature > (*this).real_edges {
             return FeatureKind::Bucket;
         }
-        for region in rt::each(
-            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::begin(&raw const (*this).regions).__i,
-            vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::end(&raw const (*this).regions).__i,
-        ) {
+        for region in
+            rt::each(vector::begin(&raw const (*this).regions).__i, vector::end(&raw const (*this).regions).__i)
+        {
             if feature >= (*region).first && feature.wrapping_sub((*region).first) < (*region).count {
                 match (*region).kind {
                     region_kind::CODE => return FeatureKind::Code,
@@ -672,8 +663,8 @@ impl CoverageMap {
             return feature;
         }
         let j = feature.wrapping_sub(Self::bucket_base(this)) / Self::BUCKETS;
-        if (j as usize) < vector::<u32, allocator<u32>>::size(&raw const (*this).watched) {
-            *vector::<u32, allocator<u32>>::index(&raw const (*this).watched, j as usize)
+        if (j as usize) < vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched) {
+            *vector::<u32, allocator<u32>>::index_u32(&raw const (*this).watched, j as usize)
         } else {
             0
         }
@@ -687,9 +678,9 @@ impl CoverageMap {
         if (*this).counters_mode {
             memset(Self::shm_counters_mut(this) as *mut rt::c_void, 0, (*this).real_edges as usize + 1);
             memset(
-                vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).derived) as *mut rt::c_void,
+                vector::data_mut(&raw mut (*this).derived) as *mut rt::c_void,
                 0,
-                vector::<u8, allocator<u8>>::size(&raw const (*this).derived),
+                vector::size(&raw const (*this).derived),
             );
         } else {
             memset(Self::shm_edges_mut(this) as *mut rt::c_void, 0, (*this).bitmap_size as usize);
@@ -702,7 +693,7 @@ impl CoverageMap {
         if !(*this).counters_mode {
             return;
         }
-        let out = vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).derived);
+        let out = vector::data_mut(&raw mut (*this).derived);
         let counters = Self::shm_counters_mut(this) as *const u8;
         // Hit bits: counter i maps to bit i, so byte k of the bitmap holds the
         // counters 8k to 8k+7. cov::max_edges() leaves room for the last word.
@@ -715,7 +706,7 @@ impl CoverageMap {
         memset(
             out.offset(words as isize) as *mut rt::c_void,
             0,
-            vector::<u8, allocator<u8>>::size(&raw const (*this).derived).wrapping_sub(words as usize),
+            vector::size(&raw const (*this).derived).wrapping_sub(words as usize),
         );
         // Index 0 is never an edge, and bits beyond the last edge are not edges.
         clear_bit(out, 0);
@@ -726,8 +717,8 @@ impl CoverageMap {
         // run of consecutive watched edges is read 8 counters at a time.
         let base = Self::bucket_base(this);
         for run in rt::each(
-            vector::<WatchRun, allocator<WatchRun>>::begin_mut(&raw mut (*this).watch_runs).__i,
-            vector::<WatchRun, allocator<WatchRun>>::end_mut(&raw mut (*this).watch_runs).__i,
+            vector::begin_mut(&raw mut (*this).watch_runs).__i,
+            vector::end_mut(&raw mut (*this).watch_runs).__i,
         ) {
             let run_counters = counters.offset((*run).edge as isize);
             let mut i: u32 = 0;
@@ -786,7 +777,7 @@ impl CoverageMap {
                     let index = offset.wrapping_mul(8).wrapping_add(bit);
                     clear_bit(virgin_bits, index);
                     if !out.is_null() {
-                        vector::<u32, allocator<u32>>::push_back_copy(out, index);
+                        vector::<u32, allocator<u32>>::push_back_copy_u32(out, index);
                     }
                     if index <= (*this).counted_edges {
                         count = count.wrapping_add(1);
@@ -802,18 +793,13 @@ impl CoverageMap {
     /// Returns the features set in the bitmap that have never been seen before
     /// and marks them as seen. Indices are strictly increasing.
     pub unsafe fn evaluate_new_edges(ret: *mut vector<u32, allocator<u32>>, this: *mut Self) {
-        *ret = vector::<u32, allocator<u32>>::new();
+        *ret = vector::new();
         let _new_edges = rt::guard(ret);
         if (*this).bitmap_size == 0 {
             core::mem::forget(_new_edges);
             return;
         }
-        let v = Self::scan_new_edges(
-            this,
-            vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits),
-            (*this).bitmap_size,
-            ret,
-        );
+        let v = Self::scan_new_edges(this, vector::data_mut(&raw mut (*this).virgin_bits), (*this).bitmap_size, ret);
         (*this).found_edges = (*this).found_edges.wrapping_add(v);
         core::mem::forget(_new_edges);
     }
@@ -829,18 +815,16 @@ impl CoverageMap {
         rt::scoped!(vector<u32, allocator<u32>>, fresh = vector::<u32, allocator<u32>>::new());
         Self::scan_new_edges(
             this,
-            vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).crash_bits),
+            vector::data_mut(&raw mut (*this).crash_bits),
             (*this).edge_bitmap_size,
             &raw mut fresh,
         );
-        !vector::<u32, allocator<u32>>::empty(&raw const fresh)
+        !vector::empty(&raw const fresh)
     }
 
     /// Whether every feature in `edges` is set in the current bitmap.
     pub unsafe fn all_edges_set(this: *const Self, edges: *const vector<u32, allocator<u32>>) -> bool {
-        for index in
-            rt::values(vector::<u32, allocator<u32>>::begin(edges).__i, vector::<u32, allocator<u32>>::end(edges).__i)
-        {
+        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
             if index == 0 || index > (*this).num_edges || !get_bit(Self::bits(this), index) {
                 return false;
             }
@@ -854,13 +838,11 @@ impl CoverageMap {
         this: *const Self,
         edges: *const vector<u32, allocator<u32>>,
     ) {
-        *ret = vector::<u32, allocator<u32>>::new();
+        *ret = vector::new();
         let _missing = rt::guard(ret);
-        for index in
-            rt::values(vector::<u32, allocator<u32>>::begin(edges).__i, vector::<u32, allocator<u32>>::end(edges).__i)
-        {
+        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
             if index == 0 || index > (*this).num_edges || !get_bit(Self::bits(this), index) {
-                vector::<u32, allocator<u32>>::push_back_copy(ret, index);
+                vector::<u32, allocator<u32>>::push_back_copy_u32(ret, index);
             }
         }
         core::mem::forget(_missing);
@@ -868,7 +850,7 @@ impl CoverageMap {
 
     /// All features currently set in the bitmap (index 0 excluded).
     pub unsafe fn current_edges(ret: *mut vector<u32, allocator<u32>>, this: *const Self) {
-        *ret = vector::<u32, allocator<u32>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         let edges = Self::bits(this);
         let mut offset: u32 = 0;
@@ -878,7 +860,7 @@ impl CoverageMap {
                 let bit = rt::ctzll(current as u64) as u32;
                 let index = offset.wrapping_mul(8).wrapping_add(bit);
                 if index != 0 && index <= (*this).num_edges {
-                    vector::<u32, allocator<u32>>::push_back_copy(ret, index);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(ret, index);
                 }
                 current &= current.wrapping_sub(1);
             }
@@ -914,14 +896,12 @@ impl CoverageMap {
     /// Marks `edges` as unseen again (used when edges found by a program turn
     /// out to be non-deterministic and the program is discarded).
     pub unsafe fn forget_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        for index in
-            rt::values(vector::<u32, allocator<u32>>::begin(edges).__i, vector::<u32, allocator<u32>>::end(edges).__i)
-        {
+        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
             if index == 0 || index > (*this).num_edges {
                 continue;
             }
-            if !get_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), index) {
-                set_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), index);
+            if !get_bit(vector::data_mut(&raw mut (*this).virgin_bits), index) {
+                set_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
                 if index <= (*this).counted_edges {
                     (*this).found_edges = (*this).found_edges.wrapping_sub(1);
                 }
@@ -931,14 +911,12 @@ impl CoverageMap {
 
     /// Imports a set of edges as already seen (e.g. when loading a state).
     pub unsafe fn mark_seen(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        for index in
-            rt::values(vector::<u32, allocator<u32>>::begin(edges).__i, vector::<u32, allocator<u32>>::end(edges).__i)
-        {
+        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
             if index == 0 || index > (*this).num_edges {
                 continue;
             }
-            if get_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), index) {
-                clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), index);
+            if get_bit(vector::data_mut(&raw mut (*this).virgin_bits), index) {
+                clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
                 if index <= (*this).counted_edges {
                     (*this).found_edges = (*this).found_edges.wrapping_add(1);
                 }
@@ -952,28 +930,28 @@ impl CoverageMap {
             return;
         }
         fill_u8_wrap_iter(
-            vector::<u8, allocator<u8>>::begin_mut(&raw mut (*this).virgin_bits),
-            vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).virgin_bits),
+            vector::begin_mut(&raw mut (*this).virgin_bits),
+            vector::end_mut(&raw mut (*this).virgin_bits),
             &0xff,
         );
         fill_u8_wrap_iter(
-            vector::<u8, allocator<u8>>::begin_mut(&raw mut (*this).crash_bits),
-            vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).crash_bits),
+            vector::begin_mut(&raw mut (*this).crash_bits),
+            vector::end_mut(&raw mut (*this).crash_bits),
             &0xff,
         );
-        clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), 0);
-        clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).crash_bits), 0);
+        clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), 0);
+        clear_bit(vector::data_mut(&raw mut (*this).crash_bits), 0);
         let mut index = (*this).num_edges.wrapping_add(1);
         while index < (*this).bitmap_size.wrapping_mul(8) {
-            clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).virgin_bits), index);
-            clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).crash_bits), index);
+            clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
+            clear_bit(vector::data_mut(&raw mut (*this).crash_bits), index);
             index += 1;
         }
         // Crash deduplication counts only the edges. In the counters layout, the
         // first bucket features are in the last 8 bytes of the edges.
         let mut index = (*this).real_edges.wrapping_add(1);
         while index < (*this).edge_bitmap_size.wrapping_mul(8) {
-            clear_bit(vector::<u8, allocator<u8>>::data_mut(&raw mut (*this).crash_bits), index);
+            clear_bit(vector::data_mut(&raw mut (*this).crash_bits), index);
             index += 1;
         }
         (*this).found_edges = 0;

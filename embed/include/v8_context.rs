@@ -25,7 +25,7 @@ unsafe extern "C" fn deep_freeze_delegate_vtable_freeze_embedder_object_and_get_
 pub static DEEP_FREEZE_DELEGATE_VTABLE: rt::Const<(rt::VTable<DeepFreezeDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeepFreezeDelegateVtable {
             freeze_embedder_object_and_get_children:
                 deep_freeze_delegate_vtable_freeze_embedder_object_and_get_children,

@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-zos.cc, src/snapshot/embedded/platform-embedded-file-writer-zos.h
 
+use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::imports::fwrite;
 use crate::lib::memory::{ConstructWithTargetArch, Delete};
@@ -43,6 +44,7 @@ impl PlatformEmbeddedFileWriterZOS {
         (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
+        rt::dcheck!(matches!((*this).target_os, EmbeddedTargetOs::ZOS));
     }
 }
 
@@ -80,7 +82,7 @@ pub struct PlatformEmbeddedFileWriterZOSVtable {
 pub static PLATFORM_EMBEDDED_FILE_WRITER_ZOS_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterZOSVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlatformEmbeddedFileWriterZOSVtable {
             destroy: PlatformEmbeddedFileWriterZOS::destroy,
             delete: |p0| unsafe {
@@ -276,6 +278,7 @@ impl PlatformEmbeddedFileWriterZOS {
     pub unsafe fn byte_chunk_data_directive(this: *const Self) -> DataDirective { DataDirective::Quad }
 
     pub unsafe fn write_byte_chunk(this: *mut Self, data: *const u8) -> i32 {
+        rt::dcheck!(matches!(Self::byte_chunk_data_directive(this), DataDirective::Quad));
         let quad_ptr = data as *const usize;
         Self::hex_literal(this, *quad_ptr)
     }

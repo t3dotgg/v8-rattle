@@ -27,29 +27,28 @@
 //
 // From samples/shell.cc
 
+use std::ptr;
 use crate::imports::{exit, fclose, ferror, fflush, fopen, fseek, ftell, rewind, stderr, stdin, stdout, strcmp, strncmp};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::{Message, ScriptOrigin};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::{Platform, TracingController};
+use crate::include::v8_platform::Platform;
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
@@ -58,12 +57,12 @@ use crate::src::libplatform::default_platform::{new_default_platform, pump_messa
 pub static RUN_SHELL: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
-    if !V8::initialize_icu_default_location(*argv.add(0), std::ptr::null::<i8>()) {
+    if !V8::initialize_icu_default_location(*argv.add(0), ptr::null()) {
         rt::fprintf(*stderr.p(), c"Failed to initialize ICU\n".as_ptr(), rt::va!());
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
-    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::set_flags_from_command_line(&raw mut argc, argv, true);
     V8::initialize();
@@ -109,21 +108,21 @@ pub unsafe fn to_c_string(value: *const Utf8Value) -> *const i8 {
 pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isolate) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Create a template for the global object.
-    let global = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let global = ObjectTemplate::make(isolate, Local::new());
     // Bind the global 'print' function to the C++ Print callback.
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+        Local::arrow(&raw const global) as *mut Template,
         isolate,
         c"print".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             Some(print),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -132,18 +131,18 @@ pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isol
     );
     // Bind the global 'read' function to the C++ Read callback.
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+        Local::arrow(&raw const global) as *mut Template,
         isolate,
         c"read".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             Some(read),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -152,18 +151,18 @@ pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isol
     );
     // Bind the global 'load' function to the C++ Load callback.
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+        Local::arrow(&raw const global) as *mut Template,
         isolate,
         c"load".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             Some(load),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -172,18 +171,18 @@ pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isol
     );
     // Bind the 'quit' function
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+        Local::arrow(&raw const global) as *mut Template,
         isolate,
         c"quit".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             Some(quit),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -192,18 +191,18 @@ pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isol
     );
     // Bind the 'version' function
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+        Local::arrow(&raw const global) as *mut Template,
         isolate,
         c"version".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             Some(version),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -213,15 +212,15 @@ pub unsafe fn create_shell_context(ret: *mut Global<Context>, isolate: *mut Isol
     // Return the context.
     let context = Context::make(
         isolate,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal::<ObjectTemplate>::from_local(global),
-        MaybeLocal::<Value>::new(),
-        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        std::ptr::null_mut::<MicrotaskQueue>(),
-        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        ptr::null_mut(),
+        MaybeLocal::from_local(global),
+        MaybeLocal::new(),
+        DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+        ptr::null_mut(),
+        DeserializeContextDataCallback::new(None, ptr::null_mut()),
+        DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
     );
-    *ret = Global::<Context>::with_isolate(isolate, context);
+    *ret = Global::with_isolate(isolate, context);
 }
 
 /// The callback that is invoked by v8 whenever the JavaScript 'print'
@@ -258,7 +257,7 @@ pub unsafe fn print(info: *const FunctionCallbackInfo<Value>) {
 /// the argument into a JavaScript string.
 pub unsafe fn read(info: *const FunctionCallbackInfo<Value>) {
     if FunctionCallbackInfo::<Value>::length(info) != 1 {
-        Isolate::throw_error::<15, 15>(
+        Isolate::throw_error::<15, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"Bad parameters\0"),
         );
@@ -271,24 +270,24 @@ pub unsafe fn read(info: *const FunctionCallbackInfo<Value>) {
         )
     );
     if Utf8Value::deref_mut(file).is_null() {
-        Isolate::throw_error::<19, 19>(
+        Isolate::throw_error::<19, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"Error loading file\0"),
         );
         return;
     }
     let mut source = Local::<String>::new();
-    if !MaybeLocal::<String>::to_local(
+    if !MaybeLocal::to_local(
         &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref_mut(file)),
         &raw mut source,
     ) {
-        Isolate::throw_error::<19, 19>(
+        Isolate::throw_error::<19, _>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"Error loading file\0"),
         );
         return;
     }
-    ReturnValue::<Value>::set_local::<String>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), source);
+    ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), source);
 }
 
 /// The callback that is invoked by v8 whenever the JavaScript 'load'
@@ -306,18 +305,18 @@ pub unsafe fn load(info: *const FunctionCallbackInfo<Value>) {
                 )
             );
             if Utf8Value::deref_mut(file).is_null() {
-                Isolate::throw_error::<19, 19>(
+                Isolate::throw_error::<19, _>(
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                     rt::literal(b"Error loading file\0"),
                 );
                 return;
             }
             let mut source = Local::<String>::new();
-            if !MaybeLocal::<String>::to_local(
+            if !MaybeLocal::to_local(
                 &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref_mut(file)),
                 &raw mut source,
             ) {
-                Isolate::throw_error::<19, 19>(
+                Isolate::throw_error::<19, _>(
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                     rt::literal(b"Error loading file\0"),
                 );
@@ -330,7 +329,7 @@ pub unsafe fn load(info: *const FunctionCallbackInfo<Value>) {
                 false,
                 false,
             ) {
-                Isolate::throw_error::<21, 21>(
+                Isolate::throw_error::<21, _>(
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                     rt::literal(b"Error executing file\0"),
                 );
@@ -347,7 +346,7 @@ pub unsafe fn quit(info: *const FunctionCallbackInfo<Value>) {
     // If not arguments are given info[0] will yield undefined which
     // converts to the integer value 0.
     let exit_code = Value::int32_value(
-        Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+        Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
         Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
     )
     .from_maybe(&0);
@@ -359,9 +358,9 @@ pub unsafe fn quit(info: *const FunctionCallbackInfo<Value>) {
 /// The callback that is invoked by v8 whenever the JavaScript 'version'
 /// function is called.  Returns a string containing the current V8 version.
 pub unsafe fn version(info: *const FunctionCallbackInfo<Value>) {
-    ReturnValue::<Value>::set_local::<String>(
+    ReturnValue::set_local(
         &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+        MaybeLocal::to_local_checked(&mut String::new_from_utf8(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             V8::get_version(),
             NewStringType::Normal,
@@ -427,25 +426,25 @@ pub unsafe fn run_main(
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
                     rt::object!(
-                        context_scope = ContextScope::construct(PersistentBase::<Context>::get(
+                        context_scope = ContextScope::construct(PersistentBase::get(
                             context as *const PersistentBase<Context>,
                             isolate
                         ))
                     );
-                    let file_name = String::new_from_utf8_literal_with_type::<8, 8>(
+                    let file_name = String::new_from_utf8_literal_with_type::<8, _>(
                         isolate,
                         rt::literal(b"unnamed\0"),
                         NewStringType::Normal,
                     );
                     let mut source = Local::<String>::new();
                     i += 1;
-                    if !MaybeLocal::<String>::to_local(
+                    if !MaybeLocal::to_local(
                         &String::new_from_utf8(isolate, *argv.offset(i as isize), NewStringType::Normal, -1),
                         &raw mut source,
                     ) {
                         return 1;
                     }
-                    execute_string(isolate, source, Local::<Value>::from_local(file_name), false, true)
+                    execute_string(isolate, source, Local::from_local(file_name), false, true)
                 };
                 // It is important not to pump the message loop when there are v8::Local
                 // handles on the stack, as this may trigger a stackless GC.
@@ -459,23 +458,23 @@ pub unsafe fn run_main(
                     // Enter the execution environment before evaluating any code.
                     let _handle_scope = rt::scoped(HandleScope::new(isolate));
                     rt::object!(
-                        context_scope = ContextScope::construct(PersistentBase::<Context>::get(
+                        context_scope = ContextScope::construct(PersistentBase::get(
                             context as *const PersistentBase<Context>,
                             isolate
                         ))
                     );
-                    let file_name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                    let file_name = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                         isolate,
                         str_,
                         NewStringType::Normal,
                         -1,
                     ));
                     let mut source = Local::<String>::new();
-                    if !MaybeLocal::<String>::to_local(&read_file(isolate, str_), &raw mut source) {
+                    if !MaybeLocal::to_local(&read_file(isolate, str_), &raw mut source) {
                         rt::fprintf(*stderr.p(), c"Error reading '%s'\n".as_ptr(), rt::va!(str_));
                         break 'next;
                     }
-                    execute_string(isolate, source, Local::<Value>::from_local(file_name), false, true)
+                    execute_string(isolate, source, Local::from_local(file_name), false, true)
                 };
                 // It is important not to pump the message loop when there are v8::Local
                 // handles on the stack, as this may trigger a stackless GC.
@@ -504,25 +503,18 @@ pub unsafe fn run_shell(isolate: *mut Isolate, context: *const Global<Context>, 
             // Enter the execution environment before evaluating any code.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             rt::object!(
-                context_scope = ContextScope::construct(PersistentBase::<Context>::get(
-                    context as *const PersistentBase<Context>,
-                    isolate
-                ))
+                context_scope =
+                    ContextScope::construct(PersistentBase::get(context as *const PersistentBase<Context>, isolate))
             );
-            let name = String::new_from_utf8_literal_with_type::<8, 8>(
+            let name = String::new_from_utf8_literal_with_type::<8, _>(
                 isolate,
                 rt::literal(b"(shell)\0"),
                 NewStringType::Normal,
             );
             execute_string(
                 isolate,
-                MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                    isolate,
-                    str_,
-                    NewStringType::Normal,
-                    -1,
-                )),
-                Local::<Value>::from_local(name),
+                MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, str_, NewStringType::Normal, -1)),
+                Local::from_local(name),
                 true,
                 true,
             );
@@ -562,7 +554,7 @@ pub unsafe fn execute_string(
     );
     let context = Isolate::get_current_context(isolate);
     let mut script = Local::<Script>::new();
-    if !MaybeLocal::<Script>::to_local(&Script::compile(context, source, origin), &raw mut script) {
+    if !MaybeLocal::to_local(&Script::compile(context, source, origin), &raw mut script) {
         // Print errors that happened during compilation.
         if report_exceptions {
             report_exception(isolate, try_catch);
@@ -570,17 +562,14 @@ pub unsafe fn execute_string(
         false
     } else {
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Value>::to_local(
-            &Script::run(Local::<Script>::arrow(&raw const script), context),
-            &raw mut result,
-        ) {
+        if !MaybeLocal::to_local(&Script::run(Local::arrow(&raw const script), context), &raw mut result) {
             // Print errors that happened during execution.
             if report_exceptions {
                 report_exception(isolate, try_catch);
             }
             false
         } else {
-            if print_result && !Value::is_undefined(Local::<Value>::arrow(&raw const result)) {
+            if print_result && !Value::is_undefined(Local::arrow(&raw const result)) {
                 // If all went well and the result wasn't undefined then print
                 // the returned value.
                 rt::object!(str_ = Utf8Value::construct(isolate, result));
@@ -606,22 +595,19 @@ pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) 
         rt::object!(
             filename = Utf8Value::construct(
                 isolate,
-                ScriptOrigin::resource_name(&Message::get_script_origin(Local::<Message>::arrow(&raw const message)))
+                ScriptOrigin::resource_name(&Message::get_script_origin(Local::arrow(&raw const message)))
             )
         );
         let context = Isolate::get_current_context(isolate);
         let filename_string = to_c_string(filename);
-        let linenum = Maybe::<i32>::from_just_move(&mut Message::get_line_number(
-            Local::<Message>::arrow(&raw const message),
-            context,
-        ));
+        let linenum = Maybe::from_just_move(&mut Message::get_line_number(Local::arrow(&raw const message), context));
         rt::fprintf(*stderr.p(), c"%s:%i: %s\n".as_ptr(), rt::va!(filename_string, linenum, exception_string));
         // Print line of source code.
         rt::object!(
             sourceline = Utf8Value::construct(
                 isolate,
-                Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut Message::get_source_line(
-                    Local::<Message>::arrow(&raw const message),
+                Local::<Value>::from_local(MaybeLocal::to_local_checked(&mut Message::get_source_line(
+                    Local::arrow(&raw const message),
                     context
                 )))
             )
@@ -629,25 +615,23 @@ pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) 
         let sourceline_string = to_c_string(sourceline);
         rt::fprintf(*stderr.p(), c"%s\n".as_ptr(), rt::va!(sourceline_string));
         // Print wavy underline (GetUnderline is deprecated).
-        let start = Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
-            Local::<Message>::arrow(&raw const message),
+        let start = Maybe::from_just_move(&mut Message::get_start_column_with_context(
+            Local::arrow(&raw const message),
             context,
         ));
         for _ in 0..start {
             rt::fprintf(*stderr.p(), c" ".as_ptr(), rt::va!());
         }
-        let end = Maybe::<i32>::from_just_move(&mut Message::get_end_column_with_context(
-            Local::<Message>::arrow(&raw const message),
-            context,
-        ));
+        let end =
+            Maybe::from_just_move(&mut Message::get_end_column_with_context(Local::arrow(&raw const message), context));
         for _ in start..end {
             rt::fprintf(*stderr.p(), c"^".as_ptr(), rt::va!());
         }
         rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
         let mut stack_trace_string = Local::<Value>::new();
-        if MaybeLocal::<Value>::to_local(&TryCatch::stack_trace(try_catch, context), &raw mut stack_trace_string)
-            && Value::is_string(Local::<Value>::arrow(&raw const stack_trace_string))
-            && String::length(Local::<String>::arrow(&stack_trace_string.as_string())) > 0
+        if MaybeLocal::to_local(&TryCatch::stack_trace(try_catch, context), &raw mut stack_trace_string)
+            && Value::is_string(Local::arrow(&raw const stack_trace_string))
+            && String::length(Local::arrow(&stack_trace_string.as_string())) > 0
         {
             rt::object!(stack_trace = Utf8Value::construct(isolate, stack_trace_string));
             let err = to_c_string(stack_trace);

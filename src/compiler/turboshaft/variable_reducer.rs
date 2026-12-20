@@ -4,33 +4,35 @@
 //
 // From src/compiler/turboshaft/variable-reducer.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::cout;
 use crate::lib::algorithm::reverse;
-use crate::lib::functional::equal_to;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, OptionalVariable, optional};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::utility::pair;
-use crate::src::base::intrusive_set::{IntrusiveSet, IntrusiveSetIndex, IntrusiveSetIterator};
+use crate::src::base::intrusive_set::{Call, IntrusiveSet, IntrusiveSetIndex, IntrusiveSetIterator};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::vector::{ConstVector, vector_of, vector_of_initializer_list, vector_of_op_index};
+use crate::src::base::vector::{ConstVector, vector_of, vector_of_initializer_list, vector_of_ref_2};
 use crate::src::compiler::turboshaft::{index, uniform_reducer_adapter};
 use crate::src::compiler::turboshaft::assembler::{
-    Asm_2, AssemblerData, AssemblerOpInterface, AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer,
+    AssemblerData, AssemblerOpInterface, AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer,
     AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
     AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer,
     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer, CurrentOperationOrigin, EmitProjectionReducer,
     FinalizeBlock, GeneratingUnreachableOperations, GraphEmitter, InputGraph, LoadRootRegister, OutputGraph,
-    PendingLoopPhiOpIndex, PhiOpIndex, ReducerBase, StackBottom, WrapInTupleIfNeeded_2,
+    PendingLoopPhiOpIndex, Phi, ReduceWith2Args, ReducerBase, StackBottom, WrapInTupleIfNeeded,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{
-    BranchEliminationReducer, Construct, Destroy, PhaseZone,
+    BranchEliminationReducer, Construct, Destroy, KnownCondition, PhaseZone,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::Get;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, PredecessorIterator};
 use crate::src::compiler::turboshaft::index::{Any, AnyFrameState, BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducer;
+use crate::src::compiler::turboshaft::layered_hash_map::{HasNeedResizePercentage, LayeredHashMap};
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::{Bind, LoopStackCheckElisionReducer, LoopUnrollingReducer};
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::memory_optimization_reducer::MemoryOptimizationReducer;
@@ -44,21 +46,20 @@ use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, Growing
 use crate::src::compiler::turboshaft::snapshot_table::{
     ChangeTrackingSnapshotTable, OnValueChange, SnapshotTableOpIndexVariableData, SnapshotTableSnapshot, Variable,
 };
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
+    ReduceGotoContinuation, ReduceGotoWithArgs, UniformReducerAdapter,
+};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::copies::base::small_vector::INLINE_SIZE_32;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapVariable, ZoneIntrusiveSet, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetIteratorBlockIndex, RawHashSetVariable, ne_2,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceGotoContinuation, ReduceOperationWith2ArgsBlock};
 
 // When cloning a Block or duplicating an Operation, we end up with some
 // Operations of the old graph mapping to multiple Operations in the new graph.
@@ -133,23 +134,17 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         RequiredOptimizationReducer::<AfterNext>::construct::<U, V, W, X, Y, Z, T2, T2_2, T2_3>(
             this as *mut RequiredOptimizationReducer<AfterNext>,
         );
-        VariableTable::<AfterNext>::construct(
-            &raw mut (*this).table,
+        VariableTable::construct(&raw mut (*this).table, <T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
+        (*this).current_block = ptr::null();
+        (*this).block_to_snapshot_mapping = GrowingBlockSidetable::with_size(
+            Graph::block_count(<T as InputGraph>::input_graph(Self::asm::<T>(this))) as usize,
+            optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::from_nullopt_t(NULLOPT),
             <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
         );
-        (*this).current_block = std::ptr::null::<Block>();
-        (*this).block_to_snapshot_mapping =
-            GrowingBlockSidetable::<optional<SnapshotTableSnapshot<OpIndex, VariableData>>>::with_size(
-                Graph::block_count(<T as InputGraph>::input_graph(Self::asm::<T>(this))) as usize,
-                optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::from_nullopt_t(NULLOPT),
-                <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
-            );
         (*this).is_temporary = false;
         (*this).variable_count = 0;
         (*this).too_many_variables_bailouts_count = 0;
-        (*this).predecessors = ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::new(
-            <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
-        );
+        (*this).predecessors = ZoneVector::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
         ZoneAbslFlatHashMapVariable::construct(
             &raw mut (*this).loop_pending_phis,
             <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
@@ -167,7 +162,7 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
     where
         AfterNext: Destroy,
     {
-        if (*this).too_many_variables_bailouts_count != 0 && V8_FLAGS.trace_turbo_bailouts.to_bool() {
+        if (*this).too_many_variables_bailouts_count != 0 && V8_FLAGS.trace_turbo_bailouts.to_value() {
             print_str(
                 print_str(
                     print_str(
@@ -183,11 +178,10 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             );
         }
         ZoneAbslFlatHashMapVariable::destroy(&raw mut (*this).loop_pending_phis);
-        VariableTable::<AfterNext>::destroy(&raw mut (*this).table);
+        VariableTable::destroy(&raw mut (*this).table);
         RequiredOptimizationReducer::<AfterNext>::destroy(this as *mut RequiredOptimizationReducer<AfterNext>);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn bind_2<
         T: Copy,
@@ -208,15 +202,12 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         T: Bind<W, Z, T2, (), (), (), (), (), (), (), ()>,
         U: OutputGraph + PhaseZone + GeneratingUnreachableOperations,
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>:
-            LoadRootRegister + PhiOpIndex<T2_2, T2_3, T2_4> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
+            LoadRootRegister + Phi<T2_2, T2_3, T2_4> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
     {
         <T as Bind<W, Z, T2, (), (), (), (), (), (), (), ()>>::bind(this as *mut T, new_block);
         Self::seal_and_save_variable_snapshot(this);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::clear(&raw mut (*this).predecessors);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::reserve(
-            &raw mut (*this).predecessors,
-            Block::predecessor_count(new_block) as usize,
-        );
+        ZoneVector::clear(&raw mut (*this).predecessors);
+        ZoneVector::reserve(&raw mut (*this).predecessors, Block::predecessor_count(new_block) as usize);
         let range = Block::predecessors_iterable(new_block);
         let mut begin = range.begin();
         let end = range.end();
@@ -226,15 +217,13 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                 &raw mut (*this).block_to_snapshot_mapping.base,
                 Block::index(pred),
             );
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::push_back_copy(
-                &raw mut (*this).predecessors,
-                optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::value_mut(&raw mut pred_snapshot),
-            );
+            // DCHECK(pred_snapshot.has_value());
+            ZoneVector::push_back_copy(&raw mut (*this).predecessors, optional::value_mut(&raw mut pred_snapshot));
             PredecessorIterator::inc(&raw mut begin);
         }
-        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::begin_mut(&raw mut (*this).predecessors),
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::end_mut(&raw mut (*this).predecessors),
+        reverse(
+            ZoneVector::begin_mut(&raw mut (*this).predecessors),
+            ZoneVector::end_mut(&raw mut (*this).predecessors),
         );
         let merge_variables = move |mut var: Variable, predecessors: ConstVector<OpIndex>| -> OpIndex {
             for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -253,13 +242,9 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             }
             Self::merge_op_indices::<U, V, T2_2, T2_3, T2_4>(this, predecessors, (*Variable::data(&raw mut var)).rep)
         };
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::start_new_snapshot_with_merge_fun(
+        ChangeTrackingSnapshotTable::start_new_snapshot_with_merge_fun(
             &raw mut (*this).table.base,
-            vector_of::<
-                ZoneVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
-                SnapshotTableSnapshot<OpIndex, VariableData>,
-            >(&raw mut (*this).predecessors)
-            .to_snapshot_table_snapshot_vector(),
+            vector_of(&raw mut (*this).predecessors).to_vector(),
             merge_variables,
         );
         (*this).current_block = new_block;
@@ -267,32 +252,17 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             // When starting a loop, we need to create a PendingLoopPhi for each
             // currently active variable (except those that are marked as
             // loop-invariant).
-            let active_loop_variables_begin = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::begin(
-                &raw const (*this).table.active_loop_variables.base,
-            );
-            let active_loop_variables_end = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::end(
-                &raw const (*this).table.active_loop_variables.base,
-            );
-            if IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
+            let active_loop_variables_begin = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIterator::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
                 let mut pending_phis =
                     ZoneVector::<pair<Variable, OpIndex>>::new(<U as PhaseZone>::phase_zone(Self::asm::<U>(this)));
-                let mut begin_2 = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::begin(
-                    &raw const (*this).table.active_loop_variables.base,
-                );
-                let end_2 = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::end(
-                    &raw const (*this).table.active_loop_variables.base,
-                );
-                while IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::ne(
-                    &raw const begin_2,
-                    end_2,
-                ) {
-                    let mut var = IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::deref(
-                        &raw mut begin_2,
-                    );
+                let mut begin_2 = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIterator::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIterator::deref(&raw mut begin_2);
                     let rep = (*Variable::data(&raw mut var)).rep;
+                    // DCHECK_NE(rep, MaybeRegisterRepresentation::None());
                     let pending_loop_phi = index::V::<Any>::from_op_index(<AssemblerOpInterface<
                         ReducerBase<GraphEmitter<StackBottom<U, V>>>,
                     > as PendingLoopPhiOpIndex>::pending_loop_phi(
@@ -301,19 +271,16 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                         RegisterRepresentation::with_rep(rep),
                     ));
                     Self::set_variable::<U>(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair<Variable, OpIndex>>::push_back_2(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::with_u1_any(var, pending_loop_phi),
-                    );
-                    IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::inc(&raw mut begin_2);
+                    ZoneVector::push_back_2(&raw mut pending_phis, &mut pair::with_u1_any(var, pending_loop_phi));
+                    IntrusiveSetIterator::inc(&raw mut begin_2);
                 }
                 OptionalVariable::emplace_variable(
-                    raw_hash_map::<RawHashSetVariable>::index::<
-                        BlockIndex,
+                    raw_hash_map::index_flat_hash_map_policy::<
+                        _,
                         OptionalVariable,
                         BlockIndex,
                         RawHashSetIteratorBlockIndex,
-                        BlockIndex,
+                        (),
                     >(&raw mut (*this).loop_pending_phis.base.base, &mut Block::index(new_block)),
                     &raw mut pending_phis,
                 );
@@ -321,20 +288,16 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn bind<T: Copy, U: Copy>(this: *mut Self, new_block: *mut Block)
     where
         T: OutputGraph + PhaseZone + GeneratingUnreachableOperations,
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
-            LoadRootRegister + PhiOpIndex<(), (), ()> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
+            LoadRootRegister + Phi<(), (), ()> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
     {
         Self::seal_and_save_variable_snapshot(this);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::clear(&raw mut (*this).predecessors);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::reserve(
-            &raw mut (*this).predecessors,
-            Block::predecessor_count(new_block) as usize,
-        );
+        ZoneVector::clear(&raw mut (*this).predecessors);
+        ZoneVector::reserve(&raw mut (*this).predecessors, Block::predecessor_count(new_block) as usize);
         let range = Block::predecessors_iterable(new_block);
         let mut begin = range.begin();
         let end = range.end();
@@ -344,15 +307,13 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                 &raw mut (*this).block_to_snapshot_mapping.base,
                 Block::index(pred),
             );
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::push_back_copy(
-                &raw mut (*this).predecessors,
-                optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::value_mut(&raw mut pred_snapshot),
-            );
+            // DCHECK(pred_snapshot.has_value());
+            ZoneVector::push_back_copy(&raw mut (*this).predecessors, optional::value_mut(&raw mut pred_snapshot));
             PredecessorIterator::inc(&raw mut begin);
         }
-        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::begin_mut(&raw mut (*this).predecessors),
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::end_mut(&raw mut (*this).predecessors),
+        reverse(
+            ZoneVector::begin_mut(&raw mut (*this).predecessors),
+            ZoneVector::end_mut(&raw mut (*this).predecessors),
         );
         let merge_variables = move |mut var: Variable, predecessors: ConstVector<OpIndex>| -> OpIndex {
             for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -371,13 +332,9 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             }
             Self::merge_op_indices::<T, U, (), (), ()>(this, predecessors, (*Variable::data(&raw mut var)).rep)
         };
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::start_new_snapshot_with_merge_fun(
+        ChangeTrackingSnapshotTable::start_new_snapshot_with_merge_fun(
             &raw mut (*this).table.base,
-            vector_of::<
-                ZoneVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
-                SnapshotTableSnapshot<OpIndex, VariableData>,
-            >(&raw mut (*this).predecessors)
-            .to_snapshot_table_snapshot_vector(),
+            vector_of(&raw mut (*this).predecessors).to_vector(),
             merge_variables,
         );
         (*this).current_block = new_block;
@@ -385,32 +342,17 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             // When starting a loop, we need to create a PendingLoopPhi for each
             // currently active variable (except those that are marked as
             // loop-invariant).
-            let active_loop_variables_begin = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::begin(
-                &raw const (*this).table.active_loop_variables.base,
-            );
-            let active_loop_variables_end = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::end(
-                &raw const (*this).table.active_loop_variables.base,
-            );
-            if IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
+            let active_loop_variables_begin = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIterator::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
                 let mut pending_phis =
                     ZoneVector::<pair<Variable, OpIndex>>::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
-                let mut begin_2 = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::begin(
-                    &raw const (*this).table.active_loop_variables.base,
-                );
-                let end_2 = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::end(
-                    &raw const (*this).table.active_loop_variables.base,
-                );
-                while IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::ne(
-                    &raw const begin_2,
-                    end_2,
-                ) {
-                    let mut var = IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::deref(
-                        &raw mut begin_2,
-                    );
+                let mut begin_2 = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIterator::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIterator::deref(&raw mut begin_2);
                     let rep = (*Variable::data(&raw mut var)).rep;
+                    // DCHECK_NE(rep, MaybeRegisterRepresentation::None());
                     let pending_loop_phi = V::<Any>::from_op_index(<AssemblerOpInterface<
                         ReducerBase<GraphEmitter<StackBottom<T, U>>>,
                     > as PendingLoopPhiOpIndex>::pending_loop_phi(
@@ -419,19 +361,16 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                         RegisterRepresentation::with_rep(rep),
                     ));
                     Self::set_variable::<T>(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair<Variable, OpIndex>>::push_back_2(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::with_u1_any(var, pending_loop_phi),
-                    );
-                    IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::inc(&raw mut begin_2);
+                    ZoneVector::push_back_2(&raw mut pending_phis, &mut pair::with_u1_any(var, pending_loop_phi));
+                    IntrusiveSetIterator::inc(&raw mut begin_2);
                 }
                 OptionalVariable::emplace_variable(
-                    raw_hash_map::<RawHashSetVariable>::index::<
-                        BlockIndex,
+                    raw_hash_map::index_flat_hash_map_policy::<
+                        _,
                         OptionalVariable,
                         BlockIndex,
                         RawHashSetIteratorBlockIndex,
-                        BlockIndex,
+                        (),
                     >(&raw mut (*this).loop_pending_phis.base.base, &mut Block::index(new_block)),
                     &raw mut pending_phis,
                 );
@@ -439,18 +378,17 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_goto_2<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn reduce_goto_2<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         destination: *mut Block,
         is_backedge: bool,
     ) -> index::V<None_>
     where
-        V: Get + OutputGraph,
-        W: ReduceOperationWith2ArgsBlock<ReduceGotoContinuation<U>, X, Y>,
+        U: Get + OutputGraph,
+        ReduceGotoContinuation<T>: ReduceWith2Args<*mut Block, bool, OpIndex, V, W, (), (), (), ()>,
     {
-        let result = index::V::<None_>::from_op_index(UniformReducerAdapter::<T>::reduce_goto_2::<U, W, X, Y>(
+        let result = index::V::<None_>::from_op_index(UniformReducerAdapter::<T>::reduce_goto_block_2::<V, W>(
             this as *mut UniformReducerAdapter<T>,
             destination,
             is_backedge,
@@ -460,18 +398,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         }
         // For loops, we have to "fix" the PendingLoopPhis (= replace them with
         // regular loop phis).
-        let it = RawHashSetVariable::find_mut::<
-            BlockIndex,
-            map_slot_type<BlockIndex, OptionalVariable>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).loop_pending_phis.base.base.base, &Block::index(destination));
-        if ne_2::<
-            FlatHashMapPolicy<BlockIndex, OptionalVariable>,
-            Hash<BlockIndex>,
-            equal_to<BlockIndex>,
-            pair<BlockIndex, OptionalVariable>,
-            map_slot_type<BlockIndex, OptionalVariable>,
-        >(
+        // DCHECK(destination->is_loop());
+        // DCHECK_EQ(destination->predecessor_count(), 2);
+        let it =
+            RawHashSetVariable::find_mut::<_, map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase, ()>(
+                &raw mut (*this).loop_pending_phis.base.base.base,
+                &Block::index(destination),
+            );
+        if ne_2(
             &raw const it,
             &RawHashSetVariable::end_mut::<map_slot_type<BlockIndex, OptionalVariable>>(
                 &raw mut (*this).loop_pending_phis.base.base.base,
@@ -479,17 +413,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         ) {
             let range =
                 OptionalVariable::value_mut(&raw mut (*RawHashSetIteratorBlockIndex::arrow(&raw const it)).second);
-            for at_1 in rt::each(
-                ZoneVector::<pair<Variable, OpIndex>>::begin_mut(range),
-                ZoneVector::<pair<Variable, OpIndex>>::end_mut(range),
-            ) {
+            for at_1 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
                 let pair { first: var, second: pending_phi_idx } = *at_1;
                 let pending_phi =
-                    Operation::cast::<PendingLoopPhiOp>(<V as Get>::get(Self::asm::<V>(this), pending_phi_idx));
-                Graph::replace::<RegisterRepresentation>(
-                    <V as OutputGraph>::output_graph(Self::asm::<V>(this)),
+                    Operation::cast::<PendingLoopPhiOp>(<U as Get>::get(Self::asm::<U>(this), pending_phi_idx));
+                Graph::replace(
+                    <U as OutputGraph>::output_graph(Self::asm::<U>(this)),
                     pending_phi_idx,
-                    vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                    vector_of_initializer_list(initializer_list::of(&[
                         PendingLoopPhiOp::first(pending_phi),
                         Self::get_variable(this, var),
                     ])),
@@ -500,39 +431,35 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_goto<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+    pub unsafe fn reduce_goto<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         destination: *mut Block,
         is_backedge: bool,
     ) -> index::V<None_>
     where
+        UniformReducerAdapter<T>: ReduceGotoWithArgs<V, W>,
         U: Get + OutputGraph,
-        V: ReduceOperationWith2ArgsBlock<ReduceGotoContinuation<T>, W, X>,
     {
-        let result = index::V::<None_>::from_op_index(UniformReducerAdapter::<T>::reduce_goto::<V, W, X>(
-            this as *mut UniformReducerAdapter<T>,
-            destination,
-            is_backedge,
-        ));
+        let result =
+            index::V::<None_>::from_op_index(<UniformReducerAdapter<T> as ReduceGotoWithArgs<V, W>>::reduce_goto(
+                this as *mut UniformReducerAdapter<T>,
+                destination,
+                is_backedge,
+            ));
         if !Block::is_bound(destination) {
             return result;
         }
         // For loops, we have to "fix" the PendingLoopPhis (= replace them with
         // regular loop phis).
-        let it = RawHashSetVariable::find_mut::<
-            BlockIndex,
-            map_slot_type<BlockIndex, OptionalVariable>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).loop_pending_phis.base.base.base, &Block::index(destination));
-        if ne_2::<
-            FlatHashMapPolicy<BlockIndex, OptionalVariable>,
-            Hash<BlockIndex>,
-            equal_to<BlockIndex>,
-            pair<BlockIndex, OptionalVariable>,
-            map_slot_type<BlockIndex, OptionalVariable>,
-        >(
+        // DCHECK(destination->is_loop());
+        // DCHECK_EQ(destination->predecessor_count(), 2);
+        let it =
+            RawHashSetVariable::find_mut::<_, map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase, ()>(
+                &raw mut (*this).loop_pending_phis.base.base.base,
+                &Block::index(destination),
+            );
+        if ne_2(
             &raw const it,
             &RawHashSetVariable::end_mut::<map_slot_type<BlockIndex, OptionalVariable>>(
                 &raw mut (*this).loop_pending_phis.base.base.base,
@@ -540,17 +467,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         ) {
             let range =
                 OptionalVariable::value_mut(&raw mut (*RawHashSetIteratorBlockIndex::arrow(&raw const it)).second);
-            for at_1 in rt::each(
-                ZoneVector::<pair<Variable, OpIndex>>::begin_mut(range),
-                ZoneVector::<pair<Variable, OpIndex>>::end_mut(range),
-            ) {
+            for at_1 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
                 let pair { first: var, second: pending_phi_idx } = *at_1;
                 let pending_phi =
                     Operation::cast::<PendingLoopPhiOp>(<U as Get>::get(Self::asm::<U>(this), pending_phi_idx));
-                Graph::replace::<RegisterRepresentation>(
+                Graph::replace(
                     <U as OutputGraph>::output_graph(Self::asm::<U>(this)),
                     pending_phi_idx,
-                    vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                    vector_of_initializer_list(initializer_list::of(&[
                         PendingLoopPhiOp::first(pending_phi),
                         Self::get_variable(this, var),
                     ])),
@@ -581,18 +505,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         }
         // For loops, we have to "fix" the PendingLoopPhis (= replace them with
         // regular loop phis).
-        let it = RawHashSetVariable::find_mut::<
-            BlockIndex,
-            map_slot_type<BlockIndex, OptionalVariable>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).loop_pending_phis.base.base.base, &Block::index(destination));
-        if ne_2::<
-            FlatHashMapPolicy<BlockIndex, OptionalVariable>,
-            Hash<BlockIndex>,
-            equal_to<BlockIndex>,
-            pair<BlockIndex, OptionalVariable>,
-            map_slot_type<BlockIndex, OptionalVariable>,
-        >(
+        // DCHECK(destination->is_loop());
+        // DCHECK_EQ(destination->predecessor_count(), 2);
+        let it =
+            RawHashSetVariable::find_mut::<_, map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase, ()>(
+                &raw mut (*this).loop_pending_phis.base.base.base,
+                &Block::index(destination),
+            );
+        if ne_2(
             &raw const it,
             &RawHashSetVariable::end_mut::<map_slot_type<BlockIndex, OptionalVariable>>(
                 &raw mut (*this).loop_pending_phis.base.base.base,
@@ -600,17 +520,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         ) {
             let range =
                 OptionalVariable::value_mut(&raw mut (*RawHashSetIteratorBlockIndex::arrow(&raw const it)).second);
-            for at_1 in rt::each(
-                ZoneVector::<pair<Variable, OpIndex>>::begin_mut(range),
-                ZoneVector::<pair<Variable, OpIndex>>::end_mut(range),
-            ) {
+            for at_1 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
                 let pair { first: var, second: pending_phi_idx } = *at_1;
                 let pending_phi =
                     Operation::cast::<PendingLoopPhiOp>(<U as Get>::get(Self::asm::<U>(this), pending_phi_idx));
-                Graph::replace::<RegisterRepresentation>(
+                Graph::replace(
                     <U as OutputGraph>::output_graph(Self::asm::<U>(this)),
                     pending_phi_idx,
-                    vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                    vector_of_initializer_list(initializer_list::of(&[
                         PendingLoopPhiOp::first(pending_phi),
                         Self::get_variable(this, var),
                     ])),
@@ -621,18 +538,17 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_goto_3<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn reduce_goto_3<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         destination: *mut Block,
         is_backedge: bool,
     ) -> index::V<None_>
     where
-        T: uniform_reducer_adapter::ReduceGoto<V, W, X, Y, W>,
+        T: uniform_reducer_adapter::ReduceGoto<V, W, W, X>,
         U: Get + OutputGraph,
     {
-        let result = <T as uniform_reducer_adapter::ReduceGoto<V, W, X, Y, W>>::reduce_goto(
+        let result = <T as uniform_reducer_adapter::ReduceGoto<V, W, W, X>>::reduce_goto(
             this as *mut T,
             destination,
             is_backedge,
@@ -642,18 +558,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         }
         // For loops, we have to "fix" the PendingLoopPhis (= replace them with
         // regular loop phis).
-        let it = RawHashSetVariable::find_mut::<
-            BlockIndex,
-            map_slot_type<BlockIndex, OptionalVariable>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).loop_pending_phis.base.base.base, &Block::index(destination));
-        if ne_2::<
-            FlatHashMapPolicy<BlockIndex, OptionalVariable>,
-            Hash<BlockIndex>,
-            equal_to<BlockIndex>,
-            pair<BlockIndex, OptionalVariable>,
-            map_slot_type<BlockIndex, OptionalVariable>,
-        >(
+        // DCHECK(destination->is_loop());
+        // DCHECK_EQ(destination->predecessor_count(), 2);
+        let it =
+            RawHashSetVariable::find_mut::<_, map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase, ()>(
+                &raw mut (*this).loop_pending_phis.base.base.base,
+                &Block::index(destination),
+            );
+        if ne_2(
             &raw const it,
             &RawHashSetVariable::end_mut::<map_slot_type<BlockIndex, OptionalVariable>>(
                 &raw mut (*this).loop_pending_phis.base.base.base,
@@ -661,17 +573,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         ) {
             let range =
                 OptionalVariable::value_mut(&raw mut (*RawHashSetIteratorBlockIndex::arrow(&raw const it)).second);
-            for at_1 in rt::each(
-                ZoneVector::<pair<Variable, OpIndex>>::begin_mut(range),
-                ZoneVector::<pair<Variable, OpIndex>>::end_mut(range),
-            ) {
+            for at_1 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
                 let pair { first: var, second: pending_phi_idx } = *at_1;
                 let pending_phi =
                     Operation::cast::<PendingLoopPhiOp>(<U as Get>::get(Self::asm::<U>(this), pending_phi_idx));
-                Graph::replace::<RegisterRepresentation>(
+                Graph::replace(
                     <U as OutputGraph>::output_graph(Self::asm::<U>(this)),
                     pending_phi_idx,
-                    vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                    vector_of_initializer_list(initializer_list::of(&[
                         PendingLoopPhiOp::first(pending_phi),
                         Self::get_variable(this, var),
                     ])),
@@ -727,20 +636,18 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
     where
         T: GeneratingUnreachableOperations,
     {
+        // DCHECK(!is_temporary);
         if <T as GeneratingUnreachableOperations>::generating_unreachable_operations(Self::asm::<T>(this)) {
             return;
         }
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::set(
-            &raw mut (*this).table.base,
-            var,
-            new_index,
-        );
+        ChangeTrackingSnapshotTable::set(&raw mut (*this).table.base, var, new_index);
     }
 
     #[inline]
     pub unsafe fn new_loop_invariant_variable(this: *mut Self, rep: MaybeRegisterRepresentation) -> Variable {
+        // DCHECK(!is_temporary);
         (*this).variable_count = (*this).variable_count.wrapping_add(1);
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::new_key::<16>(
+        ChangeTrackingSnapshotTable::new_key::<16>(
             &raw mut (*this).table.base,
             VariableData { rep, loop_invariant: true, active_loop_variables_index: IntrusiveSetIndex::new() },
             OpIndex::invalid(),
@@ -749,8 +656,9 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
 
     #[inline]
     pub unsafe fn new_variable(this: *mut Self, rep: MaybeRegisterRepresentation) -> Variable {
+        // DCHECK(!is_temporary);
         (*this).variable_count = (*this).variable_count.wrapping_add(1);
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::new_key::<16>(
+        ChangeTrackingSnapshotTable::new_key::<16>(
             &raw mut (*this).table.base,
             VariableData { rep, loop_invariant: false, active_loop_variables_index: IntrusiveSetIndex::new() },
             OpIndex::invalid(),
@@ -762,17 +670,19 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
     #[inline]
     pub unsafe fn seal_and_save_variable_snapshot(this: *mut Self) {
         if SnapshotTableOpIndexVariableData::is_sealed(&raw mut (*this).table.base.base) {
+            // DCHECK_EQ(current_block, nullptr);
             return;
         }
+        // DCHECK_NOT_NULL(current_block);
         let a = SnapshotTableOpIndexVariableData::seal(&raw mut (*this).table.base.base);
-        optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::assign_v(
+        optional::assign_value(
             GrowingSidetableSnapshotTableSnapshot::index(
                 &raw mut (*this).block_to_snapshot_mapping.base,
                 Block::index((*this).current_block),
             ),
             a,
         );
-        (*this).current_block = std::ptr::null::<Block>();
+        (*this).current_block = ptr::null();
     }
 
     #[inline]
@@ -782,16 +692,15 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         maybe_rep: MaybeRegisterRepresentation,
     ) -> OpIndex
     where
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
-            PhiOpIndex<V, W, X> + FrameState<AnyFrameState>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: Phi<V, W, X> + FrameState<AnyFrameState>,
         T: OutputGraph + PhaseZone,
     {
         if ne(maybe_rep, MaybeRegisterRepresentation::none()) {
             // Every Operation that has a RegisterRepresentation can be merged with a
             // simple Phi.
-            <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as PhiOpIndex<V, W, X>>::phi(
+            <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as Phi<V, W, X>>::phi(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-                vector_of_op_index(inputs),
+                vector_of_ref_2::<_, ConstVector<OpIndex>, _>(inputs),
                 RegisterRepresentation::with_rep(maybe_rep),
             )
         } else if Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get_mut(
@@ -813,14 +722,13 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
     ) -> OpIndex
     where
         T: OutputGraph + PhaseZone,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
-            FrameState<AnyFrameState> + PhiOpIndex<V, W, X>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: FrameState<AnyFrameState> + Phi<V, W, X>,
     {
         rt::object!(
             SmallVector<*const FrameStateOp, 32>,
             frame_states = <SmallVector<*const FrameStateOp, 32>>::construct::<{ INLINE_SIZE_32 }>()
         );
-        <SmallVector<*const FrameStateOp, 32>>::reserve(frame_states, frame_states_indices.size());
+        SmallVector::reserve(frame_states, frame_states_indices.size());
         for idx in rt::values(frame_states_indices.begin(), frame_states_indices.end()) {
             <SmallVector<*const FrameStateOp, 32>>::push_back(
                 frame_states,
@@ -830,17 +738,14 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                 )),
             );
         }
-        let first_frame = *<SmallVector<*const FrameStateOp, 32>>::index_mut(frame_states, 0);
+        let first_frame = *SmallVector::index_mut(frame_states, 0);
         rt::object!(SmallVector<OpIndex, 32>, new_inputs = <SmallVector<OpIndex, 32>>::construct::<{ INLINE_SIZE_32 }>());
         // Merging the parent frame states.
         if (*first_frame).inlined {
             let mut indices_to_merge = ZoneVector::<OpIndex>::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
             let mut all_parent_frame_states_are_the_same = true;
-            for frame_state in rt::values(
-                <SmallVector<*const FrameStateOp, 32>>::begin_mut(frame_states),
-                <SmallVector<*const FrameStateOp, 32>>::end_mut(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::push_back(
+            for frame_state in rt::values(SmallVector::begin_mut(frame_states), SmallVector::end_mut(frame_states)) {
+                ZoneVector::push_back(
                     &raw mut indices_to_merge,
                     &mut FrameStateOp::parent_frame_state(frame_state).base,
                 );
@@ -850,13 +755,11 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
                         .eq(FrameStateOp::parent_frame_state(frame_state).base);
             }
             if all_parent_frame_states_are_the_same {
-                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
+                SmallVector::push_back(new_inputs, FrameStateOp::parent_frame_state(first_frame).base);
             } else {
-                let merged_parent_frame_state = Self::merge_frame_state::<T, U, V, W, X>(
-                    this,
-                    vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(),
-                );
-                <SmallVector<OpIndex, 32>>::push_back(new_inputs, merged_parent_frame_state);
+                let merged_parent_frame_state =
+                    Self::merge_frame_state::<T, U, V, W, X>(this, vector_of(&raw mut indices_to_merge).to_vector());
+                SmallVector::push_back(new_inputs, merged_parent_frame_state);
             }
         }
         // Merging the state values.
@@ -864,11 +767,8 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
         while i < FrameStateOp::state_values_count(first_frame) as i32 {
             let mut indices_to_merge = ZoneVector::<OpIndex>::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
             let mut all_inputs_are_the_same = true;
-            for frame_state in rt::values(
-                <SmallVector<*const FrameStateOp, 32>>::begin_mut(frame_states),
-                <SmallVector<*const FrameStateOp, 32>>::end_mut(frame_states),
-            ) {
-                ZoneVector::<OpIndex>::push_back_copy(
+            for frame_state in rt::values(SmallVector::begin_mut(frame_states), SmallVector::end_mut(frame_states)) {
+                ZoneVector::push_back_copy(
                     &raw mut indices_to_merge,
                     &FrameStateOp::state_value(frame_state, i as usize),
                 );
@@ -879,21 +779,21 @@ impl<AfterNext: Copy> VariableReducer<AfterNext> {
             if all_inputs_are_the_same {
                 // This input does not need to be merged, since its identical for all of
                 // the frame states.
-                <SmallVector<OpIndex, 32>>::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
+                SmallVector::push_back(new_inputs, FrameStateOp::state_value(first_frame, i as usize));
             } else {
                 let rep = FrameStateOp::state_value_rep(first_frame, i as usize);
                 let new_input = Self::merge_op_indices::<T, U, V, W, X>(
                     this,
-                    vector_of::<ZoneVector<OpIndex>, OpIndex>(&raw mut indices_to_merge).to_op_index_vector(),
+                    vector_of(&raw mut indices_to_merge).to_vector(),
                     rep.base,
                 );
-                <SmallVector<OpIndex, 32>>::push_back(new_inputs, new_input);
+                SmallVector::push_back(new_inputs, new_input);
             }
             i += 1;
         }
         <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as FrameState<AnyFrameState>>::frame_state(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-            vector_of::<SmallVector<OpIndex, 32>, OpIndex>(new_inputs).to_op_index_vector(),
+            vector_of::<_, OpIndex>(new_inputs).to_vector(),
             (*first_frame).inlined,
             (*first_frame).data,
         )
@@ -957,7 +857,7 @@ where
 #[derive(Clone, Copy)]
 pub struct GetActiveLoopVariablesIndex<AfterNext> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<AfterNext>,
+    pub _of: PhantomData<AfterNext>,
 }
 
 impl<AfterNext: Copy> GetActiveLoopVariablesIndex<AfterNext> {
@@ -972,20 +872,17 @@ impl<AfterNext: Copy> GetActiveLoopVariablesIndex<AfterNext> {
 pub struct VariableTable<AfterNext> {
     pub base: ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>,
     pub active_loop_variables: ZoneIntrusiveSet<Variable, GetActiveLoopVariablesIndex<AfterNext>>,
-    pub _of: std::marker::PhantomData<AfterNext>,
+    pub _of: PhantomData<AfterNext>,
 }
 
 impl<AfterNext: Copy> VariableTable<AfterNext> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::construct(
-            this as *mut ChangeTrackingSnapshotTable<Self, OpIndex>,
-            zone,
-        );
-        ZoneIntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::construct(
+        ChangeTrackingSnapshotTable::construct(this as *mut ChangeTrackingSnapshotTable<Self, OpIndex>, zone);
+        ZoneIntrusiveSet::construct(
             &raw mut (*this).active_loop_variables,
             zone,
-            GetActiveLoopVariablesIndex::<AfterNext> { _empty: 0, _of: std::marker::PhantomData },
+            GetActiveLoopVariablesIndex::<AfterNext> { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -995,49 +892,37 @@ impl<AfterNext: Copy> VariableTable<AfterNext> {
             return;
         }
         if old_value.valid() && !new_value.valid() {
-            IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::remove(
-                &raw mut (*this).active_loop_variables.base,
-                var,
-            );
+            IntrusiveSet::remove(&raw mut (*this).active_loop_variables.base, var);
         } else if !old_value.valid() && new_value.valid() {
-            IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<AfterNext>>::add(
-                &raw mut (*this).active_loop_variables.base,
-                var,
-            );
+            IntrusiveSet::add(&raw mut (*this).active_loop_variables.base, var);
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <ChangeTrackingSnapshotTable<VariableTable<AfterNext>, OpIndex>>::destroy::<16, 16>(
-            this as *mut ChangeTrackingSnapshotTable<Self, OpIndex>,
-        );
+        ChangeTrackingSnapshotTable::destroy::<16, 16>(this as *mut ChangeTrackingSnapshotTable<Self, OpIndex>);
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> VariableReducer<BranchEliminationReducer<T>> {
     #[inline]
     pub unsafe fn bind_3<U: Copy, V: Copy>(this: *mut Self, new_block: *mut Block)
     where
         U: OutputGraph
             + GeneratingUnreachableOperations
+            + PhaseZone
             + CurrentOperationOrigin
             + InputGraph
-            + FinalizeBlock
-            + PhaseZone,
+            + FinalizeBlock,
+        LayeredHashMap<KnownCondition<T>>: HasNeedResizePercentage,
         EmitProjectionReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>:
-            Asm_2<U> + WrapInTupleIfNeeded_2<LoadRootRegisterOp> + WrapInTupleIfNeeded_2<PendingLoopPhiOp>,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>:
-            PhiOpIndex<(), (), ()> + FrameState<AnyFrameState>,
+            WrapInTupleIfNeeded<LoadRootRegisterOp> + WrapInTupleIfNeeded<PendingLoopPhiOp>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>: Phi<(), (), ()> + FrameState<AnyFrameState>,
     {
         BranchEliminationReducer::<T>::bind_2::<U>(this as *mut BranchEliminationReducer<T>, new_block);
         Self::seal_and_save_variable_snapshot(this);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::clear(&raw mut (*this).predecessors);
-        ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::reserve(
-            &raw mut (*this).predecessors,
-            Block::predecessor_count(new_block) as usize,
-        );
+        ZoneVector::clear(&raw mut (*this).predecessors);
+        ZoneVector::reserve(&raw mut (*this).predecessors, Block::predecessor_count(new_block) as usize);
         let range = Block::predecessors_iterable(new_block);
         let mut begin = range.begin();
         let end = range.end();
@@ -1047,15 +932,13 @@ impl<T: Copy> VariableReducer<BranchEliminationReducer<T>> {
                 &raw mut (*this).block_to_snapshot_mapping.base,
                 Block::index(pred),
             );
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::push_back_copy(
-                &raw mut (*this).predecessors,
-                optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::value_mut(&raw mut pred_snapshot),
-            );
+            // DCHECK(pred_snapshot.has_value());
+            ZoneVector::push_back_copy(&raw mut (*this).predecessors, optional::value_mut(&raw mut pred_snapshot));
             PredecessorIterator::inc(&raw mut begin);
         }
-        reverse::<*mut SnapshotTableSnapshot<OpIndex, VariableData>, 0>(
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::begin_mut(&raw mut (*this).predecessors),
-            ZoneVector::<SnapshotTableSnapshot<OpIndex, VariableData>>::end_mut(&raw mut (*this).predecessors),
+        reverse(
+            ZoneVector::begin_mut(&raw mut (*this).predecessors),
+            ZoneVector::end_mut(&raw mut (*this).predecessors),
         );
         let merge_variables = move |mut var: Variable, predecessors: ConstVector<OpIndex>| -> OpIndex {
             for idx in rt::values(predecessors.begin(), predecessors.end()) {
@@ -1076,45 +959,30 @@ impl<T: Copy> VariableReducer<BranchEliminationReducer<T>> {
             }
             Self::merge_op_indices::<U, V, (), (), ()>(this, predecessors, (*Variable::data(&raw mut var)).rep)
         };
-        <ChangeTrackingSnapshotTable<VariableTable<BranchEliminationReducer<T>>, OpIndex>>::start_new_snapshot_with_merge_fun(&raw mut (*this).table.base, vector_of::<ZoneVector<SnapshotTableSnapshot<OpIndex, VariableData>>, SnapshotTableSnapshot<OpIndex, VariableData>>(&raw mut (*this).predecessors).to_snapshot_table_snapshot_vector(), merge_variables);
+        ChangeTrackingSnapshotTable::start_new_snapshot_with_merge_fun(
+            &raw mut (*this).table.base,
+            vector_of(&raw mut (*this).predecessors).to_vector(),
+            merge_variables,
+        );
         (*this).current_block = new_block;
         if Block::is_loop(new_block) {
             // When starting a loop, we need to create a PendingLoopPhi for each
             // currently active variable (except those that are marked as
             // loop-invariant).
-            let active_loop_variables_begin = IntrusiveSet::<
-                Variable,
-                GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>,
-            >::begin(&raw const (*this).table.active_loop_variables.base);
-            let active_loop_variables_end = IntrusiveSet::<
-                Variable,
-                GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>,
-            >::end(&raw const (*this).table.active_loop_variables.base);
-            if IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>>::ne(
-                &raw const active_loop_variables_begin,
-                active_loop_variables_end,
-            ) {
+            let active_loop_variables_begin = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+            let active_loop_variables_end = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+            if IntrusiveSetIterator::ne(&raw const active_loop_variables_begin, active_loop_variables_end) {
                 let mut pending_phis =
                     ZoneVector::<pair<Variable, OpIndex>>::new(<U as PhaseZone>::phase_zone(Self::asm::<U>(this)));
-                let mut begin_2 =
-                    IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>>::begin(
-                        &raw const (*this).table.active_loop_variables.base,
-                    );
-                let end_2 = IntrusiveSet::<Variable, GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>>::end(
-                    &raw const (*this).table.active_loop_variables.base,
-                );
-                while IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>>::ne(
-                    &raw const begin_2,
-                    end_2,
-                ) {
-                    let mut var = IntrusiveSetIterator::<
-                        Variable,
-                        GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>,
-                    >::deref(&raw mut begin_2);
+                let mut begin_2 = IntrusiveSet::begin(&raw const (*this).table.active_loop_variables.base);
+                let end_2 = IntrusiveSet::end(&raw const (*this).table.active_loop_variables.base);
+                while IntrusiveSetIterator::ne(&raw const begin_2, end_2) {
+                    let mut var = IntrusiveSetIterator::deref(&raw mut begin_2);
                     let rep = (*Variable::data(&raw mut var)).rep;
+                    // DCHECK_NE(rep, MaybeRegisterRepresentation::None());
                     let pending_loop_phi = index::V::<Any>::from_op_index(AssemblerOpInterface::<
                         ReducerBase<GraphEmitter<StackBottom<U, V>>>,
-                    >::pending_loop_phi_op_index_2::<
+                    >::pending_loop_phi_op_index_op_index::<
                         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>,
                     >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<U>(this)),
@@ -1122,21 +990,16 @@ impl<T: Copy> VariableReducer<BranchEliminationReducer<T>> {
                         RegisterRepresentation::with_rep(rep),
                     ));
                     Self::set_variable::<U>(this, var, pending_loop_phi.base);
-                    ZoneVector::<pair<Variable, OpIndex>>::push_back_2(
-                        &raw mut pending_phis,
-                        &mut pair::<Variable, OpIndex>::with_u1_any(var, pending_loop_phi),
-                    );
-                    IntrusiveSetIterator::<Variable, GetActiveLoopVariablesIndex<BranchEliminationReducer<T>>>::inc(
-                        &raw mut begin_2,
-                    );
+                    ZoneVector::push_back_2(&raw mut pending_phis, &mut pair::with_u1_any(var, pending_loop_phi));
+                    IntrusiveSetIterator::inc(&raw mut begin_2);
                 }
                 OptionalVariable::emplace_variable(
-                    raw_hash_map::<RawHashSetVariable>::index::<
-                        BlockIndex,
+                    raw_hash_map::index_flat_hash_map_policy::<
+                        _,
                         OptionalVariable,
                         BlockIndex,
                         RawHashSetIteratorBlockIndex,
-                        BlockIndex,
+                        (),
                     >(&raw mut (*this).loop_pending_phis.base.base, &mut Block::index(new_block)),
                     &raw mut pending_phis,
                 );
@@ -1148,12 +1011,21 @@ impl<T: Copy> VariableReducer<BranchEliminationReducer<T>> {
 impl VariableReducer<LoopStackCheckElisionReducer<LoopUnrollingReducer>> {
     #[inline]
     pub unsafe fn restore_temporary_variable_snapshot_after(this: *mut Self, block: *const Block) {
-        <ChangeTrackingSnapshotTable<VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>, OpIndex>>::start_new_snapshot_snapshot_table_snapshot(&raw mut (*this).table.base, *optional::<SnapshotTableSnapshot<OpIndex, VariableData>>::deref_mut(GrowingSidetableSnapshotTableSnapshot::index(&raw mut (*this).block_to_snapshot_mapping.base, Block::index(block))));
+        // DCHECK(table.is_sealed());
+        // DCHECK(block_to_snapshot_mapping[block->index()].has_value());
+        ChangeTrackingSnapshotTable::start_new_snapshot_snapshot_table_snapshot(
+            &raw mut (*this).table.base,
+            *optional::deref_mut(GrowingSidetableSnapshotTableSnapshot::index(
+                &raw mut (*this).block_to_snapshot_mapping.base,
+                Block::index(block),
+            )),
+        );
         (*this).is_temporary = true;
     }
 
     #[inline]
     pub unsafe fn close_temporary_variable_snapshot(this: *mut Self) {
+        // DCHECK(is_temporary);
         SnapshotTableOpIndexVariableData::seal(&raw mut (*this).table.base.base);
         (*this).is_temporary = false;
     }
@@ -1198,6 +1070,13 @@ pub type GetActiveLoopVariablesIndexMachineOptimizationReducerSelectLoweringRedu
         >,
     >,
 >;
+
+impl<AfterNext: Copy> Call<OpIndex, VariableData> for GetActiveLoopVariablesIndex<AfterNext> {
+    #[inline(always)]
+    unsafe fn call(this: Self, var: Variable) -> *mut IntrusiveSetIndex {
+        GetActiveLoopVariablesIndex::<AfterNext>::call(this, var)
+    }
+}
 
 pub type VariableTableMachineOptimizationReducerLateEscapeAnalysisReducer = VariableTable<
     LateEscapeAnalysisReducer<
@@ -1254,7 +1133,6 @@ where
     unsafe fn destroy(this: *mut Self) { VariableReducer::<AfterNext>::destroy(this) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<
     AfterNext: Copy,
     T: Copy,
@@ -1273,7 +1151,7 @@ where
     T: Bind<W, Z, T2, (), (), (), (), (), (), (), ()>,
     U: OutputGraph + PhaseZone + GeneratingUnreachableOperations,
     AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>:
-        LoadRootRegister + PhiOpIndex<T2_2, T2_3, T2_4> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
+        LoadRootRegister + Phi<T2_2, T2_3, T2_4> + FrameState<AnyFrameState> + PendingLoopPhiOpIndex,
 {
     #[inline(always)]
     unsafe fn bind(this: *mut Self, new_block: *mut Block) {
@@ -1285,16 +1163,15 @@ pub trait ReduceGoto: Sized {
     unsafe fn reduce_goto(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex;
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<AfterNext: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> uniform_reducer_adapter::ReduceGoto<T, U, V, W, X>
+impl<AfterNext: Copy, T: Copy, U: Copy, V: Copy, W: Copy> uniform_reducer_adapter::ReduceGoto<T, U, V, W>
     for VariableReducer<AfterNext>
 where
+    UniformReducerAdapter<T>: ReduceGotoWithArgs<V, W>,
     U: Get + OutputGraph,
-    V: ReduceOperationWith2ArgsBlock<ReduceGotoContinuation<T>, W, X>,
 {
     #[inline(always)]
     unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> index::V<None_> {
-        VariableReducer::<AfterNext>::reduce_goto::<T, U, V, W, X>(this, destination, is_backedge)
+        VariableReducer::<AfterNext>::reduce_goto::<T, U, V, W>(this, destination, is_backedge)
     }
 }
 
@@ -1306,9 +1183,3 @@ pub trait FrameState<FrameStateType>: Sized {
         data: *const FrameStateData,
     ) -> V<FrameStateType>;
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/variable_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

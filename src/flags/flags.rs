@@ -6,6 +6,7 @@
 
 use crate::imports::{__errno_location, cerr, exit, stderr, stdout, strcmp, strtod, strtol, strtoll};
 use crate::include::v8_internal::{Internals, KB};
+use crate::lib::algorithm::{lower_bound_with_comp_2, upper_bound_with_comp};
 use crate::lib::array::array;
 use crate::lib::atomic::{
     AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl,
@@ -17,15 +18,14 @@ use crate::lib::ios::{IosVtable, ios};
 use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{
-    NULLOPT, OptionalCopyAssignBaseTrue, OptionalDestructBaseTrue, OptionalMoveAssignBaseTrue, OptionalMoveBaseTrue,
-    __optional_copy_base, __optional_storage_base, optional,
+    NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseTrue, __optional_copy_assign_base, __optional_copy_base,
+    __optional_move_assign_base, __optional_storage_base, optional,
 };
 use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, shl, shl_3, shl_4};
 use crate::lib::sstream::{OstringstreamVtable, ostringstream, stringbuf};
-use crate::lib::string::{CharTraitsI8, string};
-use crate::lib::tuple::tuple_2;
+use crate::lib::string::string;
 use crate::lib::unordered_map::UnorderedMapFlag;
-use crate::lib::vector::{VectorFlagPtr, vector};
+use crate::lib::vector::vector;
 use crate::src::base::abort_mode::fatal_errors_with_no_security_impact_should_exit;
 use crate::src::base::build_config::MINIMUM_OS_PAGE_SIZE;
 use crate::src::base::logging::{
@@ -36,11 +36,10 @@ use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{Vector, array_vector};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::common::globals::DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::is_power_of_two_u32;
 use crate::src::copies::base::hashing::hash_range;
 use crate::src::copies::base::logging::cmp_ne_impl_set_by;
-use crate::src::copies::lib::algorithm::{lower_bound_flag, upper_bound_i32};
 use crate::src::copies::lib::iomanip::quoted;
 use crate::src::copies::lib::optional::ne_bool;
 use crate::src::copies::lib::ostream::endl;
@@ -537,8 +536,15 @@ use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::allocation::{delete_array_const, new_array, str_dup};
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f_io_file;
+use crate::src::utils::utils::printf_io_file;
+use crate::test_::common::flag_utils::Set;
 use rt::offset_of;
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::tuple::tuple_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::vector::VectorFlagPtr;
 
 // Include the wasm-limits.h header for some default values of Wasm flags.
 // This can be reverted once we can use designated initializations (C++20) for
@@ -552,162 +558,12 @@ pub struct FlagValue<T> {
     pub value: T,
 }
 
-impl FlagValue<bool> {
+impl<T: Copy> FlagValue<T> {
     /// Implicitly convert to a {T}. Not marked {constexpr} so we do not get
     /// compiler warnings about dead code (when checking readonly flags).
     #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.value }
+    pub unsafe fn to_value(self) -> T { self.value }
 
-    /// Overwrite the flag value without updating Flag metadata or checking for
-    /// contradictions. Prefer {Set} unless you specifically need to bypass
-    /// metadata updates (e.g. changing a default before CLI parsing or
-    /// temporarily mutating/restoring a flag at runtime).
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: bool) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: bool) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_bool_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl FlagValue<*const i8> {
-    #[inline]
-    pub unsafe fn to_str(self) -> *const i8 { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: *const i8) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: *const i8) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_string_value(
-            flag,
-            if !new_value.is_null() { str_dup(new_value) } else { std::ptr::null_mut::<i8>() },
-            !new_value.is_null(),
-            SetBy::CommandLine,
-        );
-    }
-}
-
-impl FlagValue<f64> {
-    #[inline]
-    pub unsafe fn to_f64(self) -> f64 { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: f64) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: f64) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_float_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl FlagValue<i32> {
-    #[inline]
-    pub unsafe fn to_i32(self) -> i32 { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: i32) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: i32) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_int_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl FlagValue<optional<bool>> {
-    #[inline]
-    pub unsafe fn to_bool_optional(self) -> optional<bool> { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: optional<bool>) {
-        if ne_bool(&raw const new_value, &raw const (*this).value) {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: optional<bool>) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_maybe_bool_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl FlagValue<u32> {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: u32) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: u32) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_uint_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl FlagValue<usize> {
-    #[inline]
-    pub unsafe fn to_usize(self) -> usize { self.value }
-
-    #[inline]
-    pub unsafe fn overwrite(this: *mut Self, new_value: usize) {
-        if new_value != (*this).value {
-            FlagList::reset_flag_hash();
-            (*this).value = new_value;
-        }
-    }
-
-    pub unsafe fn set(this: *mut Self, new_value: usize) {
-        let flag = find_flag_by_pointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        if matches!(Flag::type_(flag), FlagType::TYPE_SIZE_T) {
-            Flag::set_size_t_variable(flag, new_value, SetBy::CommandLine);
-            return;
-        }
-        Flag::set_uint64_variable(flag, new_value, SetBy::CommandLine);
-    }
-}
-
-impl<T: Copy> FlagValue<T> {
     /// Explicitly convert to a {T} via {value()}. This is {constexpr} so we can
     /// use it for computing other constants.
     #[inline]
@@ -1905,12 +1761,144 @@ impl HelpOptions {
     pub unsafe fn usage(this: *mut Self) -> *const i8 { (*this).usage }
 }
 
-rt::forward!(FlagValue<bool> as Overwrite<bool>: overwrite(this: *mut Self, new_value: bool) = FlagValue::<bool>::overwrite);
-rt::forward!(FlagValue<*const i8> as Overwrite<*const i8>: overwrite(this: *mut Self, new_value: *const i8) = FlagValue::<*const i8>::overwrite);
-rt::forward!(FlagValue<f64> as Overwrite<f64>: overwrite(this: *mut Self, new_value: f64) = FlagValue::<f64>::overwrite);
-rt::forward!(FlagValue<i32> as Overwrite<i32>: overwrite(this: *mut Self, new_value: i32) = FlagValue::<i32>::overwrite);
-rt::forward!(FlagValue<u32> as Overwrite<u32>: overwrite(this: *mut Self, new_value: u32) = FlagValue::<u32>::overwrite);
-rt::forward!(FlagValue<usize> as Overwrite<usize>: overwrite(this: *mut Self, new_value: usize) = FlagValue::<usize>::overwrite);
+impl FlagValue<bool> {
+    /// Overwrite the flag value without updating Flag metadata or checking for
+    /// contradictions. Prefer {Set} unless you specifically need to bypass
+    /// metadata updates (e.g. changing a default before CLI parsing or
+    /// temporarily mutating/restoring a flag at runtime).
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: bool) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: bool) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_bool_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+impl FlagValue<*const i8> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: *const i8) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: *const i8) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_string_value(
+            flag,
+            if !new_value.is_null() { str_dup(new_value) } else { ptr::null_mut() },
+            !new_value.is_null(),
+            SetBy::CommandLine,
+        );
+    }
+}
+
+impl FlagValue<f64> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: f64) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: f64) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_float_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+impl FlagValue<i32> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: i32) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: i32) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_int_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+impl FlagValue<optional<bool>> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: optional<bool>) {
+        if ne_bool(&raw const new_value, &raw const (*this).value) {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: optional<bool>) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_maybe_bool_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+impl FlagValue<u32> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: u32) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: u32) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_uint_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+impl FlagValue<usize> {
+    #[inline]
+    pub unsafe fn overwrite(this: *mut Self, new_value: usize) {
+        if new_value != (*this).value {
+            FlagList::reset_flag_hash();
+            (*this).value = new_value;
+        }
+    }
+
+    pub unsafe fn set(this: *mut Self, new_value: usize) {
+        let flag = find_flag_by_pointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        if matches!(Flag::type_(flag), FlagType::TYPE_SIZE_T) {
+            Flag::set_size_t_variable(flag, new_value, SetBy::CommandLine);
+            return;
+        }
+        Flag::set_uint64_variable(flag, new_value, SetBy::CommandLine);
+    }
+}
+
+rt::forward!(FlagValue<bool> as Overwrite<bool>: overwrite(this: *mut Self, new_value: bool) = Self::overwrite);
+rt::forward!(FlagValue<*const i8> as Overwrite<*const i8>: overwrite(this: *mut Self, new_value: *const i8) = Self::overwrite);
+rt::forward!(FlagValue<f64> as Overwrite<f64>: overwrite(this: *mut Self, new_value: f64) = Self::overwrite);
+rt::forward!(FlagValue<i32> as Overwrite<i32>: overwrite(this: *mut Self, new_value: i32) = Self::overwrite);
+rt::forward!(FlagValue<u32> as Overwrite<u32>: overwrite(this: *mut Self, new_value: u32) = Self::overwrite);
+rt::forward!(FlagValue<usize> as Overwrite<usize>: overwrite(this: *mut Self, new_value: usize) = Self::overwrite);
 
 /// Define {v8_flags}, declared in flags.h.
 pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
@@ -1920,7 +1908,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     disallow_unsafe_flags: FlagValue::<bool> { value: false },
     developer_only_features: FlagValue::<bool> { value: false },
     disallow_developer_only_features: FlagValue::<bool> { value: false },
-    flag_processing_mode: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    flag_processing_mode: FlagValue::<*const i8> { value: ptr::null() },
     use_strict: FlagValue::<bool> { value: false },
     trace_temporal: FlagValue::<bool> { value: false },
     js_postmessage_share_immutable_arraybuffer: FlagValue::<bool> { value: true },
@@ -2048,16 +2036,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     max_opt: FlagValue::<u32> { value: 999 },
     efficiency_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2065,16 +2053,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     battery_saver_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2082,16 +2070,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     memory_saver_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2099,7 +2087,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     efficiency_mode_disable_turbofan: FlagValue::<bool> { value: false },
     efficiency_mode_delay_turbofan_multiply: FlagValue::<i32> { value: 3 },
-    wasm_trace_native: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    wasm_trace_native: FlagValue::<*const i8> { value: ptr::null() },
     jitless: FlagValue::<bool> { value: false },
     disable_optimizing_compilers: FlagValue::<bool> { value: false },
     memory_protection_keys: FlagValue::<bool> { value: true },
@@ -2194,12 +2182,12 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     optimize_maglev_optimizes_to_turbofan: FlagValue::<bool> { value: false },
     turbo_filter: FlagValue::<*const i8> { value: c"*".as_ptr() },
     trace_turbo: FlagValue::<bool> { value: false },
-    trace_turbo_path: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    trace_turbo_path: FlagValue::<*const i8> { value: ptr::null() },
     trace_turbo_filter: FlagValue::<*const i8> { value: c"*".as_ptr() },
     trace_turbo_graph: FlagValue::<bool> { value: false },
     trace_turbo_scheduled: FlagValue::<bool> { value: false },
     trace_turbo_file_prefix: FlagValue::<*const i8> { value: c"turbo".as_ptr() },
-    trace_turbo_cfg_file: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    trace_turbo_cfg_file: FlagValue::<*const i8> { value: ptr::null() },
     trace_turbo_types: FlagValue::<bool> { value: true },
     trace_turbo_scheduler: FlagValue::<bool> { value: false },
     trace_turbo_reduction: FlagValue::<bool> { value: false },
@@ -2207,10 +2195,10 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     trace_turbo_stack_accesses: FlagValue::<bool> { value: false },
     fuzzing_and_concurrent_recompilation: FlagValue::<bool> { value: true },
     turbo_verify: FlagValue::<bool> { value: false },
-    turbo_verify_machine_graph: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    turbo_verify_machine_graph: FlagValue::<*const i8> { value: ptr::null() },
     trace_verify_csa: FlagValue::<bool> { value: false },
-    csa_trap_on_node: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    builtins_effects_src: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    csa_trap_on_node: FlagValue::<*const i8> { value: ptr::null() },
+    builtins_effects_src: FlagValue::<*const i8> { value: ptr::null() },
     turbo_stats: FlagValue::<bool> { value: false },
     turbo_stats_nvp: FlagValue::<bool> { value: false },
     turbo_stats_wasm: FlagValue::<bool> { value: false },
@@ -2246,11 +2234,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     trace_turbo_load_elimination: FlagValue::<bool> { value: false },
     turbo_profiling: FlagValue::<bool> { value: false },
     turbo_profiling_verbose: FlagValue::<bool> { value: false },
-    turbo_profiling_output: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    turbo_profiling_output: FlagValue::<*const i8> { value: ptr::null() },
     reorder_builtins: FlagValue::<bool> { value: false },
     abort_on_bad_builtin_profile_data: FlagValue::<bool> { value: false },
     warn_about_builtin_profile_data: FlagValue::<bool> { value: false },
-    dump_builtins_hashes_to_file: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    dump_builtins_hashes_to_file: FlagValue::<*const i8> { value: ptr::null() },
     turbo_verify_allocation: FlagValue::<bool> { value: false },
     turbo_move_optimization: FlagValue::<bool> { value: true },
     turbo_jt: FlagValue::<bool> { value: true },
@@ -2382,7 +2370,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     wasm_debug_mask_for_testing: FlagValue::<i32> { value: 0 },
     wasm_pgo_to_file: FlagValue::<bool> { value: false },
     wasm_pgo_from_file: FlagValue::<bool> { value: false },
-    dump_wasm_module_path: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    dump_wasm_module_path: FlagValue::<*const i8> { value: ptr::null() },
     wasm_fast_api: FlagValue::<bool> { value: false },
     wasm_assert_types: FlagValue::<bool> { value: false },
     wasm_deopt: FlagValue::<bool> { value: true },
@@ -2611,16 +2599,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     enable_source_at_csa_bind: FlagValue::<bool> { value: false },
     enable_armv7: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2628,16 +2616,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_vfp3: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2645,16 +2633,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_32dregs: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2662,16 +2650,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_neon: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2679,16 +2667,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_sudiv: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2696,16 +2684,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_armv8: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2718,7 +2706,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     merge_background_deserialized_script_with_compilation_cache: FlagValue::<bool> { value: true },
     verify_code_merge: FlagValue::<bool> { value: false },
     expose_gc: FlagValue::<bool> { value: false },
-    expose_gc_as: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    expose_gc_as: FlagValue::<*const i8> { value: ptr::null() },
     expose_externalize_string: FlagValue::<bool> { value: false },
     expose_statistics: FlagValue::<bool> { value: false },
     expose_trigger_failure: FlagValue::<bool> { value: false },
@@ -2727,7 +2715,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     experimental_stack_trace_frames: FlagValue::<bool> { value: false },
     disallow_code_generation_from_strings: FlagValue::<bool> { value: false },
     expose_async_hooks: FlagValue::<bool> { value: false },
-    expose_cputracemark_as: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    expose_cputracemark_as: FlagValue::<*const i8> { value: ptr::null() },
     experimental_report_exceptions_from_callbacks: FlagValue::<bool> { value: true },
     allow_unsafe_function_constructor: FlagValue::<bool> { value: false },
     force_slow_path: FlagValue::<bool> { value: false },
@@ -2775,7 +2763,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     heap_profiler_trace_objects: FlagValue::<bool> { value: false },
     heap_profiler_use_embedder_graph: FlagValue::<bool> { value: true },
     heap_snapshot_on_oom: FlagValue::<bool> { value: false },
-    heap_snapshot_path: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    heap_snapshot_path: FlagValue::<*const i8> { value: ptr::null() },
     heap_snapshot_on_gc: FlagValue::<i32> { value: -1 },
     heap_snapshot_string_limit: FlagValue::<u32> { value: 1024 },
     profile_heap_snapshot: FlagValue::<bool> { value: false },
@@ -2846,16 +2834,16 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     testing_bool_flag: FlagValue::<bool> { value: true },
     testing_maybe_bool_flag: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: OptionalMoveAssignBaseTrue::<bool> {
-                base: OptionalCopyAssignBaseTrue::<bool> {
+            base: __optional_move_assign_base::<bool> {
+                base: __optional_copy_assign_base::<bool> {
                     base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
                             base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
-                                _of: std::marker::PhantomData,
+                                _of: PhantomData,
                             },
                         },
-                        _of: std::marker::PhantomData,
+                        _of: PhantomData,
                     },
                 },
             },
@@ -2879,15 +2867,15 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     verify_bytecode_full: FlagValue::<bool> { value: false },
     sandbox_prohibit_insecure_mode: FlagValue::<bool> { value: false },
     freeze_flags_after_init: FlagValue::<bool> { value: true },
-    embedded_src: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    embedded_variant: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    startup_src: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    startup_blob: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    target_arch: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    target_os: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    embedded_src: FlagValue::<*const i8> { value: ptr::null() },
+    embedded_variant: FlagValue::<*const i8> { value: ptr::null() },
+    startup_src: FlagValue::<*const i8> { value: ptr::null() },
+    startup_blob: FlagValue::<*const i8> { value: ptr::null() },
+    target_arch: FlagValue::<*const i8> { value: ptr::null() },
+    target_os: FlagValue::<*const i8> { value: ptr::null() },
     target_is_simulator: FlagValue::<bool> { value: false },
-    turbo_profiling_input: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
-    turbo_log_builtins_count_input: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    turbo_profiling_input: FlagValue::<*const i8> { value: ptr::null() },
+    turbo_log_builtins_count_input: FlagValue::<*const i8> { value: ptr::null() },
     text_is_readable: FlagValue::<bool> { value: true },
     trace_minor_ms_parallel_marking: FlagValue::<bool> { value: false },
     minor_ms: FlagValue::<bool> { value: false },
@@ -2934,7 +2922,7 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     perf_prof_unwinding_info: FlagValue::<bool> { value: false },
     gc_fake_mmap: FlagValue::<*const i8> { value: c"/tmp/__v8_gc__".as_ptr() },
     redirect_code_traces: FlagValue::<bool> { value: false },
-    redirect_code_traces_to: FlagValue::<*const i8> { value: std::ptr::null::<i8>() },
+    redirect_code_traces_to: FlagValue::<*const i8> { value: ptr::null() },
     print_opt_source: FlagValue::<bool> { value: false },
     vtune_prof_annotate_wasm: FlagValue::<bool> { value: false },
     win64_unwinding_info: FlagValue::<bool> { value: true },
@@ -3005,25 +2993,29 @@ pub unsafe fn print_flag_name(os: *mut ostream, flag_name: FlagName) -> *mut ost
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<FlagName>: print_opcode(os: Self, flag_name: FlagName) -> Self = print_flag_name);
+rt::forward!(*mut ostream as OpShl<FlagName>: op_shl(os: Self, flag_name: FlagName) -> Self = print_flag_name);
 
 impl Flag {
     pub unsafe fn set_string_value(this: *mut Self, new_value: *const i8, owns_new_value: bool, set_by: SetBy) {
+        rt::dcheck!(matches!((*this).type_, FlagType::TYPE_STRING));
+        rt::dcheck!(!owns_new_value || !new_value.is_null());
         let old_value = Self::string_value(this);
+        rt::dcheck!(!(*this).owns_ptr || !old_value.is_null());
         let mut change_flag: bool = if !old_value.is_null() {
             new_value.is_null() || strcmp(old_value, new_value) != 0
         } else {
             !new_value.is_null()
         };
-        change_flag = Self::check_flag_change(this, set_by, change_flag, std::ptr::null::<i8>());
+        change_flag = Self::check_flag_change(this, set_by, change_flag, ptr::null());
         if change_flag {
+            rt::dcheck!(!Self::is_read_only(this));
             if (*this).owns_ptr {
-                delete_array_const::<i8>(old_value);
+                delete_array_const(old_value);
             }
             FlagValue::<*const i8>::overwrite((*this).valptr as *mut FlagValue<*const i8>, new_value);
             (*this).owns_ptr = owns_new_value;
         } else if owns_new_value {
-            delete_array_const::<i8>(new_value);
+            delete_array_const(new_value);
         }
     }
 }
@@ -3033,20 +3025,20 @@ impl FlagList {
         // The default processing mode is "ignore-contradictions" (mostly for
         // historical reasons). However, certain testing tools like d8 and
         // inspector-test explicitly set it to "abort-on-error".
-        if !V8_FLAGS.flag_processing_mode.to_str().is_null() {
-            if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"exit-on-error".as_ptr()) == 0 {
+        if !V8_FLAGS.flag_processing_mode.to_value().is_null() {
+            if strcmp(V8_FLAGS.flag_processing_mode.to_value(), c"exit-on-error".as_ptr()) == 0 {
                 return FlagProcessingMode::ExitOnError;
-            } else if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"abort-on-error".as_ptr()) == 0 {
+            } else if strcmp(V8_FLAGS.flag_processing_mode.to_value(), c"abort-on-error".as_ptr()) == 0 {
                 // Legacy behavior: --fuzzing disables flag contradiction checking in the
                 // default configuration.
                 // TODO(500181840): avoid the need for this workaround by having fuzzers
                 // (that pass random flags) explicitly set the flag processing mode.
-                if V8_FLAGS.fuzzing.to_bool() {
+                if V8_FLAGS.fuzzing.to_value() {
                     return FlagProcessingMode::IgnoreContradictions;
                 } else {
                     return FlagProcessingMode::AbortOnError;
                 }
-            } else if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"ignore-contradictions".as_ptr()) == 0 {
+            } else if strcmp(V8_FLAGS.flag_processing_mode.to_value(), c"ignore-contradictions".as_ptr()) == 0 {
                 return FlagProcessingMode::IgnoreContradictions;
             } else {
                 fatal_no_security_impact(
@@ -3106,7 +3098,7 @@ impl FlagError {
             rt::temp!(t, string);
             OS::print_error(
                 c"Flag processing error: %s.\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::c_str_i8({
                     ostringstream::str(t.p(), this as *const ostringstream);
                     t.live()
                 })),
@@ -3168,25 +3160,25 @@ static FLAG_ERROR_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstringstreamVtable { destroy: flag_error_vtt_destroy, delete: flag_error_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: flag_error_vtt_destroy_2, delete: flag_error_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OstreamVtable { destroy: flag_error_vtt_destroy_3, delete: flag_error_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IosVtable { destroy: flag_error_vtt_destroy_4, delete: flag_error_vtt_delete_4 },
     },
 ));
@@ -3216,13 +3208,13 @@ pub static FLAG_ERROR_VTABLE: rt::Const<(rt::VTableOf<FlagErrorVtable, 1>, rt::V
         rt::VTableOf {
             offsets: [offset_of!(FlagError, base) as isize],
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: FlagErrorVtable { destroy: flag_error_vtable_destroy, delete: flag_error_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(FlagError, base) as isize)],
             offset_to_top: -(offset_of!(FlagError, base) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: IosVtable { destroy: flag_error_vtable_destroy_2, delete: flag_error_vtable_delete_2 },
         },
     ));
@@ -3253,20 +3245,21 @@ impl Flag {
                         rt::temp!(t, FlagError);
                         *t.p() = rt::zeroed!(FlagError);
                         FlagError::construct(t.p());
-                        shl_3::<FlagError, FlagName>(
-                            shl::<FlagError, 39>(t.live(), rt::literal(b"Contradictory value for readonly flag \0")),
+                        shl_3(
+                            shl::<FlagError, _>(t.live(), rt::literal(b"Contradictory value for readonly flag \0")),
                             FlagName::new(Self::name(this)),
                         );
                     }
                 } else {
+                    rt::dcheck!(Self::is_any_implication(this, new_set_by));
                     {
                         rt::temp!(t, FlagError);
                         *t.p() = rt::zeroed!(FlagError);
                         FlagError::construct(t.p());
-                        shl_4::<FlagError, *const i8, CharTraitsI8>(
-                            shl::<FlagError, 13>(
-                                shl_3::<FlagError, FlagName>(
-                                    shl::<FlagError, 39>(
+                        shl_4(
+                            shl(
+                                shl_3(
+                                    shl::<FlagError, _>(
                                         t.live(),
                                         rt::literal(b"Contradictory value for readonly flag \0"),
                                     ),
@@ -3296,12 +3289,12 @@ impl Flag {
                             rt::temp!(t, FlagError);
                             *t.p() = rt::zeroed!(FlagError);
                             FlagError::construct(t.p());
-                            shl_3::<FlagError, FlagName>(
-                                shl::<FlagError, 11>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 6>(
-                                            shl_3::<FlagError, FlagName>(
-                                                shl::<FlagError, 43>(
+                            shl_3(
+                                shl(
+                                    shl_3(
+                                        shl(
+                                            shl_3(
+                                                shl::<FlagError, _>(
                                                     t.live(),
                                                     rt::literal(b"Contradictory weak flag implications from \0"),
                                                 ),
@@ -3324,12 +3317,12 @@ impl Flag {
                             rt::temp!(t, FlagError);
                             *t.p() = rt::zeroed!(FlagError);
                             FlagError::construct(t.p());
-                            shl_3::<FlagError, FlagName>(
-                                shl::<FlagError, 11>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 6>(
-                                            shl_3::<FlagError, FlagName>(
-                                                shl::<FlagError, 38>(
+                            shl_3(
+                                shl(
+                                    shl_3(
+                                        shl(
+                                            shl_3(
+                                                shl::<FlagError, _>(
                                                     t.live(),
                                                     rt::literal(b"Contradictory flag implications from \0"),
                                                 ),
@@ -3353,11 +3346,11 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl::<FlagError, 39>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 20>(
-                                            shl_3::<FlagError, FlagName>(
-                                                shl::<FlagError, 6>(t.live(), rt::literal(b"Flag \0")),
+                                shl(
+                                    shl_3(
+                                        shl(
+                                            shl_3(
+                                                shl::<FlagError, _>(t.live(), rt::literal(b"Flag \0")),
                                                 FlagName::new(Self::name(this)),
                                             ),
                                             rt::literal(b": value implied by \0"),
@@ -3375,9 +3368,9 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl_4::<FlagError, *const i8, CharTraitsI8>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 25>(t.live(), rt::literal(b"Invalid value for flag: \0")),
+                                shl_4(
+                                    shl_3(
+                                        shl::<FlagError, _>(t.live(), rt::literal(b"Invalid value for flag: \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
                                     implied_by.add(rt::strlen(Self::name(this))),
@@ -3388,11 +3381,11 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl::<FlagError, 31>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 16>(
-                                            shl_3::<FlagError, FlagName>(
-                                                shl::<FlagError, 6>(t.live(), rt::literal(b"Flag \0")),
+                                shl(
+                                    shl_3(
+                                        shl(
+                                            shl_3(
+                                                shl::<FlagError, _>(t.live(), rt::literal(b"Flag \0")),
                                                 FlagName::new(Self::name(this)),
                                             ),
                                             rt::literal(b" is implied by \0"),
@@ -3409,9 +3402,9 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl::<FlagError, 34>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 28>(t.live(), rt::literal(b"Command-line provided flag \0")),
+                                shl(
+                                    shl_3(
+                                        shl::<FlagError, _>(t.live(), rt::literal(b"Command-line provided flag \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
                                     rt::literal(b" specified as both true and false\0"),
@@ -3422,9 +3415,9 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl::<FlagError, 26>(
-                                    shl_3::<FlagError, FlagName>(
-                                        shl::<FlagError, 28>(t.live(), rt::literal(b"Command-line provided flag \0")),
+                                shl(
+                                    shl_3(
+                                        shl::<FlagError, _>(t.live(), rt::literal(b"Command-line provided flag \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
                                     rt::literal(b" specified multiple times\0"),
@@ -3441,6 +3434,7 @@ impl Flag {
         }
         (*this).set_by = new_set_by;
         if Self::is_any_implication(this, new_set_by) {
+            rt::dcheck!(!implied_by.is_null());
             (*this).implied_by = implied_by;
         }
         change_flag
@@ -3475,14 +3469,14 @@ impl Flag {
             return;
         }
         if (*this).owns_ptr {
-            delete_array_const::<i8>(Self::string_value(this));
+            delete_array_const(Self::string_value(this));
             (*this).owns_ptr = false;
         }
     }
 
     pub unsafe fn reset(this: *mut Self) {
         (*this).set_by = SetBy::Default;
-        (*this).implied_by = std::ptr::null::<i8>();
+        (*this).implied_by = ptr::null();
         if Self::is_read_only(this) {
             return;
         }
@@ -3530,7 +3524,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3538,7 +3532,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ARRAY_DESTRUCTURE_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3546,7 +3540,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TEST_ONLY_UNSAFE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3554,7 +3548,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISALLOW_UNSAFE_FLAGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3562,7 +3556,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DEVELOPER_ONLY_FEATURES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3570,7 +3564,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISALLOW_DEVELOPER_ONLY_FEATURES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -3578,7 +3572,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FLAG_PROCESSING_MODE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3586,7 +3580,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_STRICT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3594,7 +3588,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TEMPORAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3602,7 +3596,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_POSTMESSAGE_SHARE_IMMUTABLE_ARRAYBUFFER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3610,7 +3604,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BUILTIN_SUBCLASSING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3618,7 +3612,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SHAREDARRAYBUFFER_PER_CONTEXT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3626,7 +3620,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_NONEXTENSIBLE_APPLIES_TO_PRIVATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3634,7 +3628,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FOR_OF_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3642,7 +3636,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_QUEUE_MICROTASK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3650,7 +3644,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ICU_TIMEZONE_DATA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -3658,7 +3652,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ICU_DATETIME_COMPAT_LANG.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3666,7 +3660,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INTL_DATE_TIME_PATTERN_GENERATOR_CACHE_EVICTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3674,7 +3668,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_ICU4X_NORMALIZER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3682,7 +3676,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ECMA402_ICU4X_PLURAL_RULES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3690,7 +3684,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_SNAPSHOT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3698,39 +3692,39 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LITE_MODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_ALLOCATION_FOLDING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DISABLE_WRITE_BARRIERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_UNCONDITIONAL_WRITE_BARRIERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_SINGLE_GENERATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3738,15 +3732,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONSERVATIVE_STACK_SCANNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DIRECT_HANDLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3754,7 +3748,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_CONSERVATIVE_OBJECT_PINNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3762,7 +3756,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_SCAVENGER_CONSERVATIVE_OBJECT_PINNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3770,7 +3764,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_SCAVENGER_CONSERVATIVE_OBJECT_PINNING_RANDOM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3778,7 +3772,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_PRECISE_OBJECT_PINNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3786,7 +3780,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_UPDATES_ALLOCATION_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3794,7 +3788,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRECISE_OBJECT_PINNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3802,7 +3796,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_PROMOTE_QUARANTINED_PAGES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3810,7 +3804,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_CHAOS_MODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -3818,7 +3812,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_CHAOS_MODE_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -3826,7 +3820,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_HIGH_SURVIVAL_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3834,7 +3828,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_HIGH_SURVIVAL_PROMOTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3842,15 +3836,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCAVENGER_FAST_GROWTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_LOCAL_OFF_STACK_CHECK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3858,7 +3852,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FORCE_EMIT_INTERRUPT_BUDGET_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3866,7 +3860,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3874,7 +3868,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_FUTURE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3882,7 +3876,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OPTIMIZE_ON_NEXT_CALL_OPTIMIZES_TO_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3890,7 +3884,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -3898,7 +3892,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_MAX_SMALL_GRAPH_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3906,7 +3900,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_AS_TOP_TIER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3914,7 +3908,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3922,7 +3916,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_DISABLE_BUILTIN_REDUCERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3930,7 +3924,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3938,7 +3932,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_OPTIMISTIC_PEELED_LOOPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -3946,7 +3940,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_LOOP_PEELING_MAX_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -3954,7 +3948,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_LOOP_PEELING_MAX_SIZE_CUMULATIVE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3962,7 +3956,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_DEOPT_DATA_ON_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3970,7 +3964,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_BUILD_CODE_ON_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3978,7 +3972,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_DESTROY_ON_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3986,7 +3980,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_INLINE_API_CALLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -3994,7 +3988,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_CONS_STRING_ELISION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4002,7 +3996,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_POLY_CALLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4010,7 +4004,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_TRUNCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4018,7 +4012,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_TRUNCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4026,7 +4020,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_TRUNCATED_INT32_PHIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4034,7 +4028,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_RANGE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4042,7 +4036,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_RANGE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4050,7 +4044,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_KNA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4058,7 +4052,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_USE_UNRELIABLE_MAPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4066,7 +4060,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_RANGE_VERIFICATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4074,7 +4068,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_VERIFY_DOMINANCE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4082,7 +4076,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MAGLEV_MAX_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4090,7 +4084,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MAGLEV_HIGH_PRIORITY_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4098,7 +4092,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_INLINE_DEPTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4106,7 +4100,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_HARD_INLINE_DEPTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4114,7 +4108,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_INLINED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4122,7 +4116,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_INLINED_BYTECODE_SIZE_CUMULATIVE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4130,7 +4124,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_INLINED_BYTECODE_SIZE_SMALL_TOTAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4138,7 +4132,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_INLINED_BYTECODE_SIZE_SMALL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4148,7 +4142,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -4156,7 +4150,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MIN_MAGLEV_INLINING_FREQUENCY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4164,7 +4158,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_TURBOLEV_INLINE_DEPTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4172,7 +4166,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_REUSE_STACK_SLOTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4180,7 +4174,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_UNTAGGED_PHIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4188,7 +4182,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_UNTAGGED_PHIS_BISECT_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4196,7 +4190,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_UNTAGGED_PHIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4204,7 +4198,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_HOIST_OSR_VALUE_PHI_UNTAGGING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4212,7 +4206,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_SPECULATIVE_HOIST_PHI_UNTAGGING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4220,7 +4214,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_CSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4228,7 +4222,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_NON_EAGER_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4236,7 +4230,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_NON_EAGER_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4244,7 +4238,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_NON_EAGER_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4252,7 +4246,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_EAGER_LOOP_PEELING_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4260,7 +4254,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_TRACE_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -4268,7 +4262,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -4276,7 +4270,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_PRINT_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4284,15 +4278,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_ASSERT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_MAGLEV_ASSERT_STACK_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4300,7 +4294,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_ASSERT_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4308,7 +4302,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_BREAK_ON_ENTRY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4316,7 +4310,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_PRINT_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4324,7 +4318,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_PRINT_FEEDBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4332,7 +4326,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_PRINT_INLINED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4340,7 +4334,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_PRINT_PROVENANCE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4348,7 +4342,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_MAGLEV_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4356,7 +4350,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WITH_COMPILATION_ID_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4364,7 +4358,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_GRAPH_BUILDING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4372,7 +4366,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_GRAPH_OPTIMIZER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4380,7 +4374,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_LOOP_SPEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4388,7 +4382,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4396,7 +4390,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_KNA_PROCESSOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4404,7 +4398,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_SCOPE_INFO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4412,7 +4406,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -4420,7 +4414,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_FILE_PREFIX.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4428,7 +4422,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_MAGLEV_DEOPT_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4436,7 +4430,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_MAGLEV_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4444,7 +4438,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_MAGLEV_GRAPHS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4452,7 +4446,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_PHI_UNTAGGING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4460,7 +4454,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_REGALLOC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4468,7 +4462,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4476,7 +4470,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_STATS_NVP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4484,7 +4478,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_FUNCTION_CONTEXT_SPECIALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4492,7 +4486,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ADDITIVE_SAFE_INT_FEEDBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4500,15 +4494,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_ADDITIVE_SAFE_INT_FEEDBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOFAN_ADDITIVE_SAFE_INT_FEEDBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4516,15 +4510,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_ENUMERATED_KEYED_ACCESS_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DICT_PROPERTY_CONST_TRACKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4532,7 +4526,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCRIPT_CONTEXT_CELLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4540,7 +4534,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUNCTION_CONTEXT_CELLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4548,7 +4542,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUNCTION_CONTEXT_CELLS_MAX_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4556,7 +4550,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EMPTY_CONTEXT_EXTENSION_DEP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4564,7 +4558,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JSON_STRINGIFY_FAST_PATH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4572,7 +4566,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JSON_PARSE_MAX_HEURISTICALLY_INTERNALIZED_STRINGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4580,7 +4574,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_JSON_PARSE_INTERNALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4588,7 +4582,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CACHE_PROPERTY_KEY_STRING_ADDS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4596,7 +4590,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SMI_STRING_CACHE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4604,7 +4598,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DOUBLE_STRING_CACHE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4612,7 +4606,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_NUMBER_STRING_CACHE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4620,7 +4614,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_INLINE_DATE_ACCESSORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4628,7 +4622,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOFAN_INLINE_DATE_ACCESSORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4636,7 +4630,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INLINE_DATE_ACCESSORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4644,7 +4638,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXTENSIBLE_RO_SNAPSHOT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4652,7 +4646,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -4660,7 +4654,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EFFICIENCY_MODE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -4668,7 +4662,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BATTERY_SAVER_MODE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -4676,7 +4670,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_SAVER_MODE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4684,7 +4678,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EFFICIENCY_MODE_DISABLE_TURBOFAN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4692,7 +4686,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EFFICIENCY_MODE_DELAY_TURBOFAN_MULTIPLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -4700,7 +4694,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TRACE_NATIVE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4708,7 +4702,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JITLESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4716,7 +4710,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISABLE_OPTIMIZING_COMPILERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4724,7 +4718,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_PROTECTION_KEYS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4732,7 +4726,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FORCE_MEMORY_PROTECTION_KEYS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4740,7 +4734,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ASSERT_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4748,7 +4742,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_ASSERT_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4756,7 +4750,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_SIMPLIFIED_LOWERING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4764,7 +4758,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_COMPILATION_DEPENDENCIES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4772,15 +4766,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_UNMAP_HOLES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ALLOCATION_SITE_TRACKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4788,7 +4782,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PAGE_PROMOTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4796,7 +4790,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PAGE_PROMOTION_ON_EVACUATION_FAILURE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4804,7 +4798,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PAGE_PROMOTION_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4812,7 +4806,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_PAGE_PROMOTION_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4820,7 +4814,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_PAGE_PROMOTION_MAX_LAB_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4828,7 +4822,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_MAX_PAGE_AGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4836,7 +4830,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_PAGE_PROMOTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4844,7 +4838,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_RESIZE_LARGE_OBJECT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4852,7 +4846,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACK_FIELD_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4860,7 +4854,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_BLOCK_COVERAGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4868,7 +4862,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_PROTECTOR_INVALIDATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4876,7 +4870,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ZERO_UNUSED_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4884,7 +4878,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HIGH_END_ANDROID_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -4892,23 +4886,23 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HIGH_END_ANDROID_PHYSICAL_MEMORY_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_MINOR_MS_SHORTCUT_STRINGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_INTERNALIZE_ON_THE_FLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4916,15 +4910,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_UNBOX_DOUBLE_ARRAYS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_STRING_SLICES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4932,7 +4926,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_FEEDBACK_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4940,7 +4934,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4948,7 +4942,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_MAGLEV_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4956,7 +4950,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OSR_FROM_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -4964,7 +4958,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OSR_FROM_MAGLEV_INTERRUPT_SCALE_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -4972,7 +4966,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALWAYS_OSR_FROM_MAGLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4980,7 +4974,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_TURBOFAN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -4988,7 +4982,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -4998,7 +4992,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -5006,7 +5000,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OSR_TO_TIERUP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5014,7 +5008,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINIMUM_INVOCATIONS_AFTER_IC_UPDATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5022,7 +5016,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINIMUM_INVOCATIONS_BEFORE_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5030,7 +5024,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JIT_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5038,7 +5032,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_STD_MATH_POW_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5046,7 +5040,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5054,7 +5048,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_FEEDBACK_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5062,7 +5056,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5070,7 +5064,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IGNITION_ELIDE_NONEFFECTFUL_BYTECODES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5078,7 +5072,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IGNITION_REO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5086,7 +5080,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IGNITION_FILTER_EXPRESSION_POSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5094,7 +5088,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IGNITION_SHARE_NAMED_PROPERTY_FEEDBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5102,7 +5096,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IGNITION_ELIDE_REDUNDANT_TDZ_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5110,7 +5104,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5118,7 +5112,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_LAZY_SOURCE_POSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5126,7 +5120,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_LAZY_SOURCE_POSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5134,7 +5128,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_LAZY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5142,7 +5136,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_BYTECODE_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5150,7 +5144,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OMIT_DEFAULT_CTORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5158,7 +5152,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_IGNITION_CODEGEN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5166,7 +5160,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TRACK_ALLOCATION_SITES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5174,7 +5168,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MIGRATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5182,7 +5176,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GENERALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5190,7 +5184,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SPARKPLUG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5198,7 +5192,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALWAYS_SPARKPLUG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5206,7 +5200,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BASELINE_BATCH_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5214,7 +5208,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_SPARKPLUG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -5222,7 +5216,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_SPARKPLUG_MAX_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5230,7 +5224,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_SPARKPLUG_HIGH_PRIORITY_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5238,7 +5232,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SPARKPLUG_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5246,7 +5240,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SPARKPLUG_NEEDS_SHORT_BUILTINS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5254,7 +5248,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BASELINE_BATCH_COMPILATION_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5262,7 +5256,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_BASELINE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5270,7 +5264,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_BASELINE_BATCH_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5278,23 +5272,23 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SHARED_STRINGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_SHARED_STRING_TABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ALWAYS_USE_STRING_FORWARDING_TABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -5302,7 +5296,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INITIAL_SHARED_HEAP_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -5310,7 +5304,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_SHARED_HEAP_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5318,7 +5312,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_BUILTIN_GENERATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5326,7 +5320,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_RECOMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5334,7 +5328,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_CONCURRENT_RECOMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5342,7 +5336,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_RECOMPILATION_QUEUE_LENGTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5350,7 +5344,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_RECOMPILATION_DELAY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5358,7 +5352,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_RECOMPILATION_FRONT_RUNNING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -5366,7 +5360,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_TURBOFAN_MAX_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5374,7 +5368,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_CONCURRENT_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5382,7 +5376,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_OVERWRITE_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5390,7 +5384,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_OVERWRITE_OSR_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5398,7 +5392,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_CONCURRENT_INLINING_ATTACH_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5406,7 +5400,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_SERIALIZER_NESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5414,7 +5408,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_HEAP_BROKER_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5422,7 +5416,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_HEAP_BROKER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5430,7 +5424,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_RUNS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5438,7 +5432,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DEOPT_EVERY_N_TIMES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5446,7 +5440,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_DEOPT_STRESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5454,7 +5448,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISABLE_LOOP_STACK_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5462,7 +5456,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOFAN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5470,7 +5464,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_WASM_ADDRESS_REASSOCIATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5478,7 +5472,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_TURBO_TRACING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5486,7 +5480,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OPTIMIZE_MAGLEV_OPTIMIZES_TO_TURBOFAN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5494,7 +5488,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5502,7 +5496,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5510,7 +5504,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_PATH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5518,7 +5512,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5526,7 +5520,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5534,7 +5528,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_SCHEDULED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5542,7 +5536,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_FILE_PREFIX.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5550,7 +5544,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_CFG_FILE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5558,7 +5552,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5566,7 +5560,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_SCHEDULER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5574,7 +5568,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_REDUCTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5582,63 +5576,63 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_BAILOUTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_TRIMMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_JT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_CEQ_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_LOOP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_ALLOC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_ALL_USES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REPRESENTATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5646,7 +5640,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_STACK_ACCESSES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5654,7 +5648,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUZZING_AND_CONCURRENT_RECOMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5662,7 +5656,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_VERIFY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5670,15 +5664,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_VERIFY_MACHINE_GRAPH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VERIFY_CSA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5686,7 +5680,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_VERIFY_CSA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5694,7 +5688,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CSA_TRAP_ON_NODE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -5702,15 +5696,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BUILTINS_EFFECTS_SRC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_FIXED_ARRAY_BOUNDS_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5718,7 +5712,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5726,7 +5720,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_STATS_NVP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5734,15 +5728,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_STATS_WASM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBO_SPLITTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5750,7 +5744,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5758,7 +5752,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FORIN_ENUMERATOR_HOLDER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5766,7 +5760,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_ELIDE_FRAMES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5774,7 +5768,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5782,7 +5776,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_CUMULATIVE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5790,7 +5784,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_ABSOLUTE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5798,7 +5792,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_SMALL_TOTAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -5806,7 +5800,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RESERVE_INLINE_BUDGET_SCALE_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5814,7 +5808,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_SMALL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5822,7 +5816,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_INLINED_BYTECODE_SIZE_SMALL_WITH_HEAPNUM_IN_OUT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5830,7 +5824,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_OPTIMIZED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5838,7 +5832,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_OPTIMIZED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -5846,7 +5840,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MIN_INLINING_FREQUENCY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5854,7 +5848,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_INLINE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5862,7 +5856,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5870,7 +5864,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_INLINE_ARRAY_BUILTINS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5878,7 +5872,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5886,7 +5880,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5894,7 +5888,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_MAGLEV_EAGER_INLINED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5902,7 +5896,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_TURBOLEV_EAGER_INLINED_BYTECODE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5910,7 +5904,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -5918,7 +5912,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_ALLOCATION_FOLDING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5926,7 +5920,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAGLEV_ESCAPE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5934,15 +5928,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MAGLEV_ESCAPE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBO_STRING_BUILDER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5950,7 +5944,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5958,7 +5952,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_OR_TRACE_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5966,7 +5960,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ANALYZE_ENVIRONMENT_LIVENESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5974,7 +5968,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_ENVIRONMENT_LIVENESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5982,7 +5976,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5990,7 +5984,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -5998,7 +5992,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_PROFILING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6006,7 +6000,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_PROFILING_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -6014,7 +6008,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_PROFILING_OUTPUT.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6022,7 +6016,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REORDER_BUILTINS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6030,7 +6024,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ABORT_ON_BAD_BUILTIN_PROFILE_DATA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6038,7 +6032,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WARN_ABOUT_BUILTIN_PROFILE_DATA_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -6046,7 +6040,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DUMP_BUILTINS_HASHES_TO_FILE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6054,7 +6048,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_VERIFY_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6062,7 +6056,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_MOVE_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6070,7 +6064,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_JT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6078,7 +6072,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6086,7 +6080,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_LOOP_VARIABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6094,7 +6088,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_LOOP_ROTATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6102,7 +6096,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_CF_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6110,7 +6104,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_ESCAPE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6118,7 +6112,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_ALLOCATION_FOLDING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6126,7 +6120,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_INSTRUCTION_SCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6134,7 +6128,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_TURBO_INSTRUCTION_SCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6142,7 +6136,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_STRESS_INSTRUCTION_SCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6150,7 +6144,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBO_INSTRUCTION_SCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6158,7 +6152,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_STORE_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6166,15 +6160,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_STORE_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBO_TYPER_HARDENING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6182,7 +6176,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_REWRITE_FAR_JUMPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6190,7 +6184,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_GC_DURING_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6198,7 +6192,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_FAST_API_CALLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6206,7 +6200,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FAST_API_ALLOW_FLOAT_IN_SIM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6214,7 +6208,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_INLINE_JS_WASM_CALLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6222,7 +6216,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_OPTIMIZE_INLINED_JS_WASM_WRAPPERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6230,7 +6224,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_OPTIMIZE_APPLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6238,7 +6232,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_OPTIMIZE_MATH_MINMAX_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6246,7 +6240,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6254,7 +6248,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_ENABLE_DEBUG_FEATURES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6262,7 +6256,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_WASM_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6270,7 +6264,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_IN_JS_INLINING_BODY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6278,7 +6272,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_IN_JS_INLINING_WRAPPER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6286,7 +6280,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_IN_JS_INLINING_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6294,7 +6288,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6302,7 +6296,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_LOOP_UNROLLING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6310,7 +6304,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_LOOP_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6318,7 +6312,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_RANDOM_RESCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6326,7 +6320,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_STRING_CONCAT_ESCAPE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -6334,7 +6328,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_MAX_INLINE_STRING_EQUAL_LENGTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6342,7 +6336,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_TRUSTED_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6350,31 +6344,31 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOSHAFT_TYPED_OPTIMIZATIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_WASM_SIMD_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_FUTURE_WASM_SIMD_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_WASM_DEINTERLEAVE_LOADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6382,7 +6376,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6390,7 +6384,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_TURBOLEV_FRONTEND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -6398,7 +6392,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_PHASE_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6406,7 +6400,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_TURBOLEV_INLINE_FUNCTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6414,7 +6408,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_FUTURE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6422,7 +6416,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBOLEV_ESCAPE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6430,7 +6424,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_TURBOLEV_ESCAPE_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6438,7 +6432,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TYPED_ARRAY_LENGTH_LOADING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6446,63 +6440,63 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DEDUPLICATE_HEAP_NUMBER_REQUESTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_REDUCTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_EMITTED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_INTERMEDIATE_REDUCTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_LOAD_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_STORE_STORE_ELIMINATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TURBOSHAFT_TRACE_IF_ELSE_TO_SWITCH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VERIFY_TURBOSHAFT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6510,7 +6504,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROFILE_GUIDED_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6518,7 +6512,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROFILE_GUIDED_OPTIMIZATION_FOR_EMPTY_FEEDBACK_VECTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -6526,7 +6520,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_EARLY_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -6534,7 +6528,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INVOCATION_COUNT_FOR_MAGLEV_WITH_DELAY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6542,7 +6536,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OPTIMIZE_FOR_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6550,7 +6544,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REOPT_AFTER_LAZY_DEOPTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6558,7 +6552,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_GET_JS_BUILTIN_STATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6566,7 +6560,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6574,7 +6568,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUTURE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6582,7 +6576,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6590,7 +6584,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_STAGING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6598,7 +6592,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_STAGING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6606,7 +6600,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_SHIPPING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6614,7 +6608,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_SHIPPING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6622,7 +6616,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_SHADOW_REALM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6630,7 +6624,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_INTL_BEST_FIT_MATCHER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6638,7 +6632,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_DECORATORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6646,7 +6640,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_SOURCE_PHASE_IMPORTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6654,7 +6648,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SPARKPLUG_INLINE_SMI_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6662,7 +6656,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INSTRUCTION_TRACING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6670,7 +6664,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_SHARED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6678,7 +6672,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_FP16_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6686,7 +6680,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MEMORY_CONTROL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6694,7 +6688,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_WASMFX_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6702,7 +6696,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_COMPILATION_HINTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6710,7 +6704,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_GROWABLE_STACKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6718,7 +6712,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_STRINGREF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6726,7 +6720,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_IMPORTED_STRINGS_UTF8_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6734,7 +6728,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_ACQUIRE_RELEASE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6742,7 +6736,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_COMPACT_IMPORTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6750,7 +6744,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_IMMUTABLE_ARRAYBUFFER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6758,7 +6752,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_IMPORT_BYTES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6766,7 +6760,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_DEFER_IMPORT_EVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6774,7 +6768,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_REGEXP_BUFFER_BOUNDARIES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6782,7 +6776,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALWAYS_SPECIALIZE_FOR_SCRIPT_CONTEXT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6790,7 +6784,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CUSTOM_DESCRIPTORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6798,7 +6792,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_REVECTORIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6806,7 +6800,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_WIDE_ARITHMETIC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6814,7 +6808,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_IMPORT_ATTRIBUTES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6822,7 +6816,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARMONY_TEMPORAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6830,7 +6824,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_ESM_NS_REEXPORT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6838,7 +6832,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_ITERATOR_JOIN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6846,7 +6840,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_ITERATOR_SEQUENCING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6854,7 +6848,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_JOINT_ITERATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6862,7 +6856,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_PR_3883_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6870,7 +6864,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_ITERATOR_INCLUDES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6878,7 +6872,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_JS_IMPORT_TEXT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6886,7 +6880,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_LEGACY_EH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6894,7 +6888,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SPARKPLUG_PLUS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6902,7 +6896,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HOMOMORPHIC_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6910,7 +6904,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CODE_CACHE_SOURCE_HASH_SHA256_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6918,7 +6912,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_GENERIC_WRAPPER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6926,7 +6920,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_UNSAFE_FAST_API_WRAPPER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -6934,15 +6928,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_NUM_COMPILATION_TASKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_NATIVE_HEAP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6950,7 +6944,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_OFFHEAP_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6958,15 +6952,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_WASM_OFFHEAP_MEMORY_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_SERIALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6974,7 +6968,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TEST_STREAMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -6982,7 +6976,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_NATIVE_MODULE_CACHE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -6990,7 +6984,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_MEM_PAGES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -6998,7 +6992,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_TABLE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -7006,7 +7000,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_COMMITTED_CODE_MB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -7014,7 +7008,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_CODE_SPACE_SIZE_MB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7022,7 +7016,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TIER_UP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7030,7 +7024,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_DYNAMIC_TIERING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7038,7 +7032,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_SYNC_TIER_UP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7046,7 +7040,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TIERING_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7054,7 +7048,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_WRAPPER_TIERING_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7062,7 +7056,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_WASM_FUNCTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7070,7 +7064,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CACHING_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7078,7 +7072,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CACHING_HARD_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7086,7 +7080,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CACHING_TIMEOUT_MS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7094,7 +7088,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_COMPILATION_TIMES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7102,7 +7096,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TIER_UP_FILTER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7110,39 +7104,39 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_EAGER_TIER_UP_FUNCTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_DECODER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_COMPILER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_STREAMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_STACK_SWITCHING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7150,7 +7144,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_WASM_STACK_SWITCHING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7158,7 +7152,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_STACK_SWITCHING_STACK_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7166,7 +7160,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_STACK_POOL_CAPACITY_MB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7174,7 +7168,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LIFTOFF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7182,23 +7176,23 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LIFTOFF_ONLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_TESTING_OPCODE_IN_WASM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_LIFTOFF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7206,7 +7200,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7214,7 +7208,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_GLOBALS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7222,7 +7216,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_TIER_MASK_FOR_TESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7230,7 +7224,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_DEBUG_MASK_FOR_TESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7238,7 +7232,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_PGO_TO_FILE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7246,15 +7240,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_PGO_FROM_FILE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DUMP_WASM_MODULE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -7262,7 +7256,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DUMP_WASM_MODULE_PATH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7270,7 +7264,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_FAST_API_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7278,7 +7272,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_ASSERT_TYPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7286,7 +7280,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_DEOPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7294,7 +7288,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_DEOPTS_PER_FUNCTION_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7302,7 +7296,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_ASSUME_REF_CAST_SUCCEEDS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7310,7 +7304,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_REF_CAST_NOP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7318,7 +7312,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_SKIP_NULL_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7326,7 +7320,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_SKIP_BOUNDS_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7334,7 +7328,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_JS_INTEROP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7342,7 +7336,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CUSTOM_DESCRIPTORS_PERMITTED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7350,15 +7344,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MERGED_DESCRIPTORS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_WASM_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7366,7 +7360,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_BOUNDS_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7374,7 +7368,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_STACK_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7382,7 +7376,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_ENFORCE_BOUNDS_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7390,7 +7384,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_PARTIAL_OOB_WRITES_ARE_NOOPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7398,7 +7392,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MATH_INTRINSICS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7406,7 +7400,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7414,7 +7408,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7422,7 +7416,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_MAX_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7430,7 +7424,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7438,7 +7432,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_MIN_BUDGET_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7446,7 +7440,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_IGNORE_CALL_COUNTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7454,7 +7448,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7462,7 +7456,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_TYPER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7470,7 +7464,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_SIMD_SHUFFLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7478,7 +7472,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_INLINING_CALL_INDIRECT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7486,7 +7480,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_BULKMEM_INLINING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7494,7 +7488,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_LOOP_UNROLLING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7502,7 +7496,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_RANDOM_RESCHEDULING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7510,7 +7504,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7518,7 +7512,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_LOOP_PEELING_MAX_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7526,7 +7520,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_LOOP_PEELING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7534,7 +7528,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_FUZZER_GEN_TEST_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7542,7 +7536,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_WASM_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7550,7 +7544,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_WASM_CODE_FUNCTION_INDEX_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7558,7 +7552,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_WASM_STUB_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7566,15 +7560,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_LAZY_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_LAZY_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7582,7 +7576,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CODE_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7590,7 +7584,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_CODE_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7598,7 +7592,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_WASM_CODE_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7606,7 +7600,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_INITIAL_CODE_SPACE_RESERVATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7614,7 +7608,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_WASM_MEMORY_MOVING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7622,7 +7616,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FLUSH_LIFTOFF_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7630,7 +7624,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_BRANCH_HINTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7638,7 +7632,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MAX_MODULE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7646,7 +7640,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_DISASSEMBLY_MAX_MB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7654,7 +7648,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CAPI_THREAD_POOL_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7662,15 +7656,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_WASM_INSTANCES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7678,7 +7672,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_REVECTORIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7686,15 +7680,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_MEMORY64_TRAP_HANDLING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_WASM_JITLESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7702,15 +7696,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_JITLESS_IF_AVAILABLE_FOR_TESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DRUMBRAKE_EXNREF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7718,7 +7712,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_ALLOW_MIXED_EH_FOR_TESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7726,7 +7720,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_CODE_COVERAGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7734,7 +7728,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_COMPILATION_HINTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7742,7 +7736,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WASM_GENERATE_COMPILATION_HINTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7750,7 +7744,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_WASM_GENERATE_COMPILATION_HINTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7758,7 +7752,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_SAMPLING_ALLOCATION_PROFILER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7766,7 +7760,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_NEW_SPACE_SHRINKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7774,7 +7768,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MIN_SEMI_SPACE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7782,7 +7776,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_SEMI_SPACE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7790,7 +7784,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SEMI_SPACE_GROWTH_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7798,7 +7792,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_OLD_SPACE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7806,7 +7800,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_HEAP_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7814,7 +7808,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INITIAL_HEAP_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7822,7 +7816,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INITIAL_OLD_SPACE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -7830,7 +7824,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRECONFIGURED_OLD_SPACE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7838,7 +7832,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_GLOBAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7846,7 +7840,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RANDOM_GC_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7854,7 +7848,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7862,7 +7856,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CPPGC_RANDOM_GC_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7870,7 +7864,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISPATCH_TABLE_GC_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7878,7 +7872,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RETAIN_MAPS_FOR_N_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7886,7 +7880,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7894,7 +7888,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_NVP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7902,7 +7896,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_IGNORE_SCAVENGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7910,7 +7904,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MEMORY_REDUCER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7918,7 +7912,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7926,7 +7920,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_FREELISTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7934,7 +7928,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_FREELISTS_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7942,7 +7936,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_HEAP_LAYOUT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7950,7 +7944,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_HEAP_LAYOUT_IGNORE_MINOR_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7958,7 +7952,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_EVACUATION_CANDIDATES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7966,7 +7960,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_PENDING_ALLOCATIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7974,7 +7968,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_ALLOCATION_STACK_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -7982,7 +7976,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_DUPLICATE_THRESHOLD_KB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7990,7 +7984,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_FRAGMENTATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -7998,7 +7992,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_FRAGMENTATION_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8006,7 +8000,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_TRACE_FRAGMENTATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8014,7 +8008,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_EVACUATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8022,7 +8016,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MUTATOR_UTILIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8030,7 +8024,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8038,7 +8032,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_TASK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8046,7 +8040,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_SOFT_TRIGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8054,7 +8048,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_HARD_TRIGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8062,7 +8056,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_UNIFIED_SCHEDULE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8070,7 +8064,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_UNMAPPER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8078,7 +8072,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_SCAVENGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8086,7 +8080,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_GC_TASK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8094,7 +8088,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_GC_TASK_TRIGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8102,7 +8096,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_GC_TASK_WITH_LOWER_PRIORITY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8110,7 +8104,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_PARALLEL_SCAVENGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8118,7 +8112,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CPPGC_YOUNG_GENERATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8126,7 +8120,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OPTIMIZE_GC_FOR_BATTERY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8134,7 +8128,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8142,7 +8136,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MARKING_MAX_WORKER_NUM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8150,7 +8144,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_ARRAY_BUFFER_SWEEPING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8158,7 +8152,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_CONCURRENT_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8166,7 +8160,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8174,7 +8168,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EPHEMERON_FIXPOINT_ITERATIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8182,7 +8176,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_CONCURRENT_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8190,7 +8184,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_SWEEPING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8198,7 +8192,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_COMPACTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8206,7 +8200,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_POINTER_UPDATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8214,7 +8208,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_GC_CLEARING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8222,7 +8216,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DETECT_INEFFECTIVE_GCS_NEAR_HEAP_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8230,7 +8224,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENFORCE_GLOBAL_HEAP_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8238,7 +8232,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAXIMUM_GLOBAL_HEAP_LIMIT_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8246,7 +8240,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INEFFECTIVE_GC_SIZE_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8254,7 +8248,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INEFFECTIVE_GC_MUTATOR_UTILIZATION_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8262,7 +8256,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_INCREMENTAL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8270,7 +8264,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_GC_CLEARING_DEPENDENCY_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8278,7 +8272,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_STRESS_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8286,7 +8280,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_STRESS_SCAVENGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8294,7 +8288,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACK_GC_OBJECT_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8302,7 +8296,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_OBJECT_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8310,7 +8304,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_ZONE_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -8318,7 +8312,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ZONE_STATS_TOLERANCE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8326,15 +8320,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_ZONE_TYPE_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_BACKING_STORE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8342,7 +8336,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8350,7 +8344,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_GC_OBJECT_STATS_ALL_OBJECTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8358,7 +8352,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACK_DETACHED_CONTEXTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8366,23 +8360,23 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_DETACHED_CONTEXTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VERIFY_HEAP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VERIFY_WRITE_BARRIERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8390,7 +8384,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SAFEPOINT_BUMP_QOS_CLASS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8398,7 +8392,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FREEZE_FORCES_MARKING_FINALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8406,7 +8400,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MOVE_OBJECT_START_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8414,7 +8408,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_REDUCER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8422,7 +8416,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_REDUCER_FOR_SMALL_HEAPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8430,7 +8424,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_REDUCER_GC_COUNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8438,7 +8432,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_REDUCER_DELAY_MS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8446,7 +8440,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_MEMORY_REDUCER_START_DELAY_MS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8454,7 +8448,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_REDUCER_LIMIT_BASED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8462,7 +8456,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXTERNAL_MEMORY_MAX_GROWING_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8470,7 +8464,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXTERNAL_MEMORY_MAX_REASONABLE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8478,7 +8472,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8486,7 +8480,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8494,7 +8488,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_SLOW_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8502,7 +8496,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_MINIMAL_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8510,7 +8504,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_MIN_GROWING_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8518,7 +8512,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SQRT_ALLOCATION_LIMITS_MAX_GROWING_FACTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8526,7 +8520,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_SPEED_USES_COUNTERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8534,7 +8528,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_GROWING_PERCENT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8542,7 +8536,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_V8_OS_PAGE_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8550,7 +8544,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALLOCATION_BUFFER_PARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8558,7 +8552,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8566,7 +8560,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACT_CODE_SPACE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8574,7 +8568,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACT_ON_EVERY_FULL_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8582,7 +8576,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACTION_ON_REGULAR_GCS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8590,7 +8584,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACT_WITH_STACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8598,7 +8592,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACTION_MAX_EVACUATED_BYTES_MB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8606,7 +8600,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACTION_MAX_EVACUATED_BYTES_MB_FOR_REDUCE_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8614,7 +8608,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPACTION_MAX_EVACUATED_BYTES_MB_FOR_OPTIMIZE_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8624,7 +8618,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8634,7 +8628,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8642,7 +8636,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SHORTCUT_STRINGS_WITH_STACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8650,7 +8644,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_COMPACTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8658,7 +8652,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RESIZE_LARGE_OBJECT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8666,7 +8660,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_COMPACTION_RANDOM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8674,7 +8668,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_DESCRIPTOR_ARRAY_TRIMMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8682,7 +8676,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FLUSH_BASELINE_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8690,7 +8684,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FLUSH_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8698,7 +8692,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BYTECODE_OLD_TIME_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8706,7 +8700,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_FLUSH_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8714,7 +8708,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_FLUSH_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8722,7 +8716,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_MARKING_PROGRESS_BAR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -8730,7 +8724,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FIXED_MARGIN_FOR_INPUT_HANDLING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8738,7 +8732,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_OPTIMIZE_FOR_INPUT_HANDLING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8746,7 +8740,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_PER_CONTEXT_MARKING_WORKLIST_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8754,7 +8748,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_INCREMENTAL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8762,7 +8756,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_POOL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8770,7 +8764,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_POOL_SHARE_MEMORY_ON_TEARDOWN_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8778,7 +8772,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_POOL_RELEASE_ON_MALLOC_FAILURES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -8786,7 +8780,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_POOL_TIMEOUT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8794,7 +8788,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LARGE_PAGE_POOL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -8802,7 +8796,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_LARGE_PAGE_POOL_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8810,7 +8804,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MANAGED_ZONE_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8818,7 +8812,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MANAGED_ZONE_MEMORY_FOR_ISOLATE_INDEPENDENT_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8826,7 +8820,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUZZER_GC_ANALYSIS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8834,7 +8828,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -8842,7 +8836,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_SCAVENGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8850,7 +8844,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RECLAIM_UNMODIFIED_WRAPPERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8858,7 +8852,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_RECLAIM_UNMODIFIED_WRAPPERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8866,7 +8860,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MARKING_HIGH_PRIORITY_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8874,7 +8868,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISABLE_ABORTJS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8882,7 +8876,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RANDOMIZE_ALL_ALLOCATIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8890,7 +8884,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MANUAL_EVACUATION_CANDIDATES_SELECTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8898,7 +8892,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CLEAR_FREE_MEMORY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8906,7 +8900,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IDLE_GC_ON_CONTEXT_DISPOSAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8914,7 +8908,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_CONTEXT_DISPOSAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8922,7 +8916,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CPPHEAP_INCREMENTAL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8930,7 +8924,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CPPHEAP_CONCURRENT_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8938,7 +8932,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_BALANCER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -8946,7 +8940,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEMORY_BALANCER_C_VALUE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8954,39 +8948,39 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MEMORY_BALANCER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DEBUG_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRAP_ON_ABORT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_SLOW_DEBUG_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_CODE_COMMENTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -8994,7 +8988,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SSE3_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9002,7 +8996,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SSSE3_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9010,7 +9004,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SSE4_1_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9018,7 +9012,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SSE4_2_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9026,7 +9020,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SAHF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9034,7 +9028,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_AVX_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9042,7 +9036,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_AVX2_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9050,7 +9044,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_AVX_VNNI_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9058,7 +9052,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_AVX_VNNI_INT8_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9066,7 +9060,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_FMA3_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9074,7 +9068,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_F16C_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9082,7 +9076,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_BMI1_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9090,7 +9084,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_BMI2_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9098,7 +9092,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_LZCNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9106,7 +9100,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_POPCNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9114,7 +9108,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ARM_ARCH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9122,7 +9116,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FORCE_LONG_BRANCHES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9130,7 +9124,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MCPU.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9138,7 +9132,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARTIAL_CONSTANT_POOL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9146,7 +9140,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SIM_ARM64_OPTIONAL_FEATURES.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9154,7 +9148,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SIM_ARM64_TBI_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9162,7 +9156,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INTEL_JCC_ERRATUM_MITIGATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9170,7 +9164,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SOURCE_AT_CSA_BIND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9178,7 +9172,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_ARMV7.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9186,7 +9180,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_VFP3.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9194,7 +9188,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_32DREGS.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9202,7 +9196,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_NEON.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9210,7 +9204,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_SUDIV.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -9218,7 +9212,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_ARMV8.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9226,7 +9220,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_REGEXP_UNALIGNED_ACCESSES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9234,7 +9228,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SCRIPT_STREAMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9242,7 +9236,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_BACKGROUND_COMPILE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9250,7 +9244,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_CACHE_DESERIALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9260,7 +9254,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9268,7 +9262,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_CODE_MERGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9276,7 +9270,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9284,7 +9278,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_GC_AS.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9292,7 +9286,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_EXTERNALIZE_STRING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9300,7 +9294,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_STATISTICS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9308,7 +9302,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_TRIGGER_FAILURE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9316,7 +9310,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STACK_TRACE_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9324,7 +9318,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BUILTINS_IN_STACK_TRACES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9332,7 +9326,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_STACK_TRACE_FRAMES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9340,7 +9334,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DISALLOW_CODE_GENERATION_FROM_STRINGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9348,7 +9342,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_ASYNC_HOOKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9356,7 +9350,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_CPUTRACEMARK_AS.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9364,7 +9358,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_REPORT_EXCEPTIONS_FROM_CALLBACKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9372,7 +9366,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALLOW_UNSAFE_FUNCTION_CONSTRUCTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9380,7 +9374,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FORCE_SLOW_PATH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9388,7 +9382,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TEST_SMALL_MAX_FUNCTION_CONTEXT_STUB_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9396,7 +9390,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FAST_API_INDEXOF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9404,7 +9398,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FAST_API_ITERABLE_TO_LIST_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9412,7 +9406,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INLINE_NEW_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9420,7 +9414,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SWITCH_TABLE_SPREAD_THRESHOLD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9428,7 +9422,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SWITCH_TABLE_MIN_CASES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9436,7 +9430,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRESS_LAZY_COMPILATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9444,7 +9438,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9452,7 +9446,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9460,7 +9454,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_EVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9468,7 +9462,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_STREAMING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9476,7 +9470,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_LAZY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9484,7 +9478,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPILE_HINTS_MAGIC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9492,7 +9486,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9500,7 +9494,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_OPT_STATUS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9508,7 +9502,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_OPT_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9516,7 +9510,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_OPT_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9524,7 +9518,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_DEOPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9532,7 +9526,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_DEOPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9540,7 +9534,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_DEOPT_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9548,7 +9542,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_FILE_NAMES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9556,7 +9550,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALWAYS_OSR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9564,7 +9558,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_SERIALIZER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9572,7 +9566,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_COMPILATION_CACHE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9580,7 +9574,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CACHE_PROTOTYPE_TRANSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9588,7 +9582,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_COMPILE_DISPATCHER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9596,7 +9590,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LAZY_COMPILE_DISPATCHER_MAX_THREADS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9604,7 +9598,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_COMPILER_DISPATCHER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9612,7 +9606,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_COMPILE_TASKS_FOR_EAGER_TOPLEVEL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9620,7 +9614,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_COMPILE_TASKS_FOR_LAZY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9628,7 +9622,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CPU_PROFILER_SAMPLING_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9636,7 +9630,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SIMULATOR_DEBUGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9644,7 +9638,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_SIDE_EFFECT_FREE_DEBUG_EVALUATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9652,15 +9646,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HARD_ABORT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_FUZZILLI_ENABLE_OPTIMIZED_CODE_COVERAGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9668,7 +9662,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_COLOUR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9676,7 +9670,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPOSE_INSPECTOR_SCRIPTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9684,7 +9678,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STACK_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9692,7 +9686,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_STACK_TRACE_SOURCE_LENGTH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9700,7 +9694,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CLEAR_EXCEPTIONS_ON_JS_ENTRY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9708,7 +9702,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_ORIGINAL_MESSAGE_FOR_STACK_TRACE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9716,7 +9710,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HISTOGRAM_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9724,7 +9718,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_PROFILER_TRACE_OBJECTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9732,7 +9726,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_PROFILER_USE_EMBEDDER_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9740,7 +9734,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_SNAPSHOT_ON_OOM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -9748,7 +9742,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_SNAPSHOT_PATH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9756,7 +9750,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_SNAPSHOT_ON_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9764,7 +9758,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HEAP_SNAPSHOT_STRING_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9772,7 +9766,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROFILE_HEAP_SNAPSHOT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9780,7 +9774,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SAMPLING_HEAP_PROFILER_SUPPRESS_RANDOMNESS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9788,15 +9782,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_FAST_MAP_UPDATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9804,7 +9798,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAX_VALID_POLYMORPHIC_MAP_COUNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9812,7 +9806,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CLONE_OBJECT_SIDESTEP_TRANSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9820,7 +9814,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FAST_PROPERTIES_SOFT_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9828,7 +9822,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_NATIVE_CODE_COUNTERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9836,7 +9830,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SUPER_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9844,7 +9838,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MEGA_DOM_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -9852,7 +9846,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HOMOMORPHIC_IC_COUNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9860,7 +9854,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_PROTOTYPE_USERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9868,7 +9862,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_FOR_IN_ENUMERATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9876,7 +9870,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_MAPS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9884,7 +9878,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_MAPS_DETAILS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9892,7 +9886,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALLOW_NATIVES_SYNTAX_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9900,7 +9894,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ALLOW_NATIVES_FOR_DIFFERENTIAL_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9908,7 +9902,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARSE_ONLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9916,7 +9910,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ASYNC_STACK_TRACES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9924,7 +9918,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STACK_TRACE_ON_ILLEGAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9932,7 +9926,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ABORT_ON_UNCAUGHT_EXCEPTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9940,7 +9934,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CORRECTNESS_FUZZER_SUPPRESSIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9948,7 +9942,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CORRECTNESS_FUZZER_CROSS_ARCH_SUPPRESSIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9956,7 +9950,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REHASH_SNAPSHOT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT64,
@@ -9964,7 +9958,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HASH_SEED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9972,7 +9966,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RANDOM_SEED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -9980,7 +9974,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUZZER_RANDOM_SEED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9988,7 +9982,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HASHES_COLLIDE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -9996,7 +9990,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_RAIL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10004,7 +9998,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_ALL_EXCEPTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10012,7 +10006,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ADJUST_OS_SCHEDULING_PARAMETERS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10020,7 +10014,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_FLUSH_EMBEDDED_BLOB_ICACHE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10028,7 +10022,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SHORT_BUILTIN_CALLS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10036,7 +10030,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_CODE_RANGE_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10044,7 +10038,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_BETTER_CODE_RANGE_ALLOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10052,7 +10046,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ABORT_ON_FAR_CODE_RANGE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10060,7 +10054,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RUNTIME_CALL_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10068,7 +10062,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RCS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10076,7 +10070,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RCS_CPU_TIME_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10084,7 +10078,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_SNAPSHOT_CHECKSUM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10092,7 +10086,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROFILE_DESERIALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10100,7 +10094,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_DESERIALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10108,7 +10102,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SERIALIZATION_STATISTICS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10116,7 +10110,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10124,7 +10118,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_ATOMIC_LOOP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10132,7 +10126,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_UNROLL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10140,7 +10134,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_MASKED_DISPATCH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10148,7 +10142,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_QUICK_CHECK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10156,7 +10150,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_INTERPRET_ALL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10164,7 +10158,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_TIER_UP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -10172,7 +10166,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_TIER_UP_TICKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10180,7 +10174,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_JIT_ALL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10188,7 +10182,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_PEEPHOLE_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10196,7 +10190,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_RESULTS_CACHE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10204,7 +10198,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_ASSEMBLE_FROM_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10212,95 +10206,95 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_SIMD_IN_RC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_PEEPHOLE_OPTIMIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_BYTECODES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_EXEC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_EXEC_OOL_SUBJECTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_ASSEMBLER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_COMPILER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_GRAPH_BUILDING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_PARSER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_REGEXP_GRAPH_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_REGEXP_TIER_UP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10308,7 +10302,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_ENABLE_EXPERIMENTAL_REGEXP_ENGINE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10316,7 +10310,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DEFAULT_TO_EXPERIMENTAL_REGEXP_ENGINE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10324,7 +10318,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EXPERIMENTAL_REGEXP_ENGINE_CAPTURE_GROUP_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT64,
@@ -10334,7 +10328,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10342,7 +10336,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_EXPERIMENTAL_REGEXP_ENGINE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10352,7 +10346,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -10360,7 +10354,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_BACKTRACKS_BEFORE_FALLBACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10368,7 +10362,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REGEXP_SIMD_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10376,7 +10370,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_READ_ONLY_PROMOTION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10384,7 +10378,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_READ_ONLY_PROMOTION_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10392,7 +10386,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_BOOL_FLAG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_MAYBE_BOOL,
@@ -10400,7 +10394,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_MAYBE_BOOL_FLAG.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -10408,7 +10402,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_INT_FLAG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_FLOAT,
@@ -10416,7 +10410,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_FLOAT_FLAG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10424,7 +10418,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_STRING_FLAG.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -10432,7 +10426,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_PRNG_SEED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10440,7 +10434,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_BOOL_FLAG_A_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10448,7 +10442,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_BOOL_FLAG_B_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10456,7 +10450,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TESTING_BOOL_FLAG_C_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10464,7 +10458,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STRICT_TERMINATION_CHECKS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10472,7 +10466,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10480,7 +10474,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HOLE_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10488,15 +10482,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SANDBOX_TESTING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VALIDATE_GENERATED_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10504,7 +10498,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VALIDATE_GENERATED_CODE_INCLUDE_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10512,15 +10506,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VALIDATE_GENERATED_CODE_NON_FATAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_SANDBOX_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10528,15 +10522,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SANDBOX_TRAP_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_CODE_CACHE_FUZZING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10544,7 +10538,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_BYTECODE_LIGHT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10552,15 +10546,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VERIFY_BYTECODE_FULL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_EXPOSE_MEMORY_CORRUPTION_API_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10568,7 +10562,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SANDBOX_PROHIBIT_INSECURE_MODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10576,15 +10570,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FREEZE_FLAGS_AFTER_INIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_CET_COMPATIBLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10592,7 +10586,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EMBEDDED_SRC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10600,7 +10594,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EMBEDDED_VARIANT.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10608,7 +10602,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STARTUP_SRC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10616,7 +10610,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_STARTUP_BLOB.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10624,7 +10618,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TARGET_ARCH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10632,7 +10626,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TARGET_OS.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10640,7 +10634,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TARGET_IS_SIMULATOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10648,7 +10642,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_PROFILING_INPUT.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10656,7 +10650,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TURBO_LOG_BUILTINS_COUNT_INPUT.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10664,7 +10658,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TEXT_IS_READABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10672,7 +10666,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACE_MINOR_MS_PARALLEL_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10680,7 +10674,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10688,23 +10682,23 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_CONCURRENT_MINOR_MS_MARKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_BLACK_ALLOCATED_PAGES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_STICKY_MARK_BITS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -10714,7 +10708,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
                 as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -10722,7 +10716,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_CONCURRENT_MARKING_TRIGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -10730,7 +10724,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MINOR_MS_MIN_LAB_SIZE_KB_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10738,7 +10732,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HANDLE_WEAK_REF_WEAKLY_IN_MINOR_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10746,7 +10740,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_HELP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10754,7 +10748,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_FLAG_VALUES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10762,7 +10756,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_FEATURE_FLAGS_JSON_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10770,7 +10764,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SLOW_HISTOGRAMS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10778,7 +10772,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_USE_EXTERNAL_STRINGS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10786,7 +10780,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MAP_COUNTERS.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10794,7 +10788,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MOCK_ARRAYBUFFER_ALLOCATOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_SIZE_T,
@@ -10802,7 +10796,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MOCK_ARRAYBUFFER_ALLOCATOR_LIMIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10810,167 +10804,167 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_MULTI_MAPPED_MOCK_ALLOCATOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_GDBJIT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_GDBJIT_FULL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_GDBJIT_DUMP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TORQUE_DWARF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_GDBJIT_DUMP_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_SLOW_ASSERTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_AST_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_SCOPES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_CONTEXTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_CODE_STATS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_HANDLES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_CHECK_HANDLE_COUNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_GLOBAL_HANDLES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_TURBO_ESCAPE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_MODULE_STATUS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_NORMALIZATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_LAZY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_ISOLATES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_REGEXP_POSSESSIVE_QUANTIFIER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_BREAK_LOCATION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -10978,7 +10972,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOGFILE.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10986,7 +10980,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOGFILE_PER_ISOLATE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -10994,7 +10988,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11002,7 +10996,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_ALL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11010,7 +11004,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_INTERNAL_TIMER_EVENTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11018,7 +11012,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_TIMER_EVENTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11026,7 +11020,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_SOURCE_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11034,7 +11028,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_SOURCE_POSITION_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11042,7 +11036,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11050,7 +11044,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_FEEDBACK_VECTOR_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11058,7 +11052,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_CODE_DISASSEMBLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11066,7 +11060,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LOG_FUNCTION_EVENTS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11074,7 +11068,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_DETAILED_LINE_INFO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11082,15 +11076,15 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROF_INCLUDE_IDLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PERFETTO_CODE_LOGGER_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
@@ -11098,7 +11092,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROF_SAMPLING_INTERVAL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11106,7 +11100,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROF_CPP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11114,7 +11108,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROF_BROWSER_MODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11122,7 +11116,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11130,7 +11124,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_LL_PROF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11138,7 +11132,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_BASIC_PROF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -11146,7 +11140,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_BASIC_PROF_PATH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11154,7 +11148,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_BASIC_PROF_ONLY_FUNCTIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11162,7 +11156,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_PROF_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -11170,7 +11164,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_PROF_PATH.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11178,7 +11172,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_PROF_ANNOTATE_WASM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11186,7 +11180,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_PROF_DELETE_FILE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11194,7 +11188,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PERF_PROF_UNWINDING_INFO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -11202,7 +11196,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_GC_FAKE_MMAP.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11210,7 +11204,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REDIRECT_CODE_TRACES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
@@ -11218,7 +11212,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_REDIRECT_CODE_TRACES_TO.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11226,7 +11220,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_OPT_SOURCE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11234,7 +11228,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_VTUNE_PROF_ANNOTATE_WASM_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11242,7 +11236,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_WIN64_UNWINDING_INFO_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11250,31 +11244,31 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INTERPRETED_FRAMES_NATIVE_STACK_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_ETW_STACK_WALKING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ETW_TRACE_DEBUG_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_ENABLE_ETW_BY_CUSTOM_FILTER_ONLY_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11282,87 +11276,87 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRINT_BUILTIN_SIZE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_ELEMENTS_TRANSITIONS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_TRACE_CREATION_ALLOCATION_SITES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_OPT_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_OPT_CODE_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_CODE_VERBOSE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_BUILTIN_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_STRING,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_BUILTIN_CODE_FILTER.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_REGEXP_CODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_PRINT_REGEXP_BYTECODE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11370,7 +11364,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PREDICTABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11378,7 +11372,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PREDICTABLE_GC_SCHEDULE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11386,7 +11380,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SINGLE_THREADED_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11394,7 +11388,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SINGLE_THREADED_GC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11402,7 +11396,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SINGLE_THREADED_GC_IN_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11410,7 +11404,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PARALLEL_PAUSE_FOR_GC_IN_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11418,7 +11412,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_INCREMENTAL_MARKING_FOR_GC_IN_BACKGROUND_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11426,7 +11420,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SHARED_HEAP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11434,7 +11428,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_EMPTY_SHARED_HEAP_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11442,7 +11436,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROTO_ASSIGN_SEQ_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_UINT,
@@ -11450,7 +11444,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROTO_ASSIGN_SEQ_OPT_COUNT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11458,7 +11452,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PROTO_ASSIGN_SEQ_LAZY_FUNC_OPT_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11466,7 +11460,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_PRIVATE_FIELD_BYTECODES_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11474,7 +11468,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_TRACK_ARRAY_BUFFER_VIEWS_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11482,7 +11476,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_SUPERSPREADING_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11490,7 +11484,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_FAST_PROXY_IC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11498,7 +11492,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_IS_STANDALONE_D8_SHELL_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11506,7 +11500,7 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RUN_AS_SECURITY_POC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
@@ -11514,30 +11508,30 @@ pub static FLAGS: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
             defptr: FLAGDEFAULT_RUN_AS_SANDBOX_SECURITY_POC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_BOOL,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_VERIFY_PREDICTABLE_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
         Flag {
             type_: FlagType::TYPE_INT,
-            valptr: std::ptr::null_mut::<rt::c_void>(),
+            valptr: ptr::null_mut(),
             defptr: FLAGDEFAULT_DUMP_ALLOCATIONS_DIGEST_AT_ALLOC_STATIC.p() as *const rt::c_void,
             owns_ptr: false,
             set_by: SetBy::Default,
-            implied_by: std::ptr::null::<i8>(),
+            implied_by: ptr::null(),
         },
     ]
 });
 
 pub const NUM_FLAGS: usize = rt::len(FLAGS.p());
 
-pub unsafe fn flags() -> Vector<Flag> { array_vector::<Flag, 999>(FLAGS.p()) }
+pub unsafe fn flags() -> Vector<Flag> { array_vector::<_, 999>(FLAGS.p()) }
 
 /// Metadata for every flag (including aliases).
 #[repr(C)]
@@ -11796,7 +11790,7 @@ pub static FLAGS_METADATA: rt::Const<array<FlagMetadata, 1000>> = rt::Const::new
     FlagMetadata { name: c"print_deopt_stress".as_ptr(), comment: c"print number of possible deopt points".as_ptr(), flag_index: 239, canonical_index: 239 },
     FlagMetadata { name: c"disable_loop_stack_checks".as_ptr(), comment: c"disable loop stack checks (for testing/fuzzing only)".as_ptr(), flag_index: 240, canonical_index: 240 },
     FlagMetadata { name: c"turbofan".as_ptr(), comment: c"use the Turbofan optimizing compiler for JavaScript code (Wasm uses separate flags)".as_ptr(), flag_index: 241, canonical_index: 241 },
-    FlagMetadata { name: c"opt".as_ptr(), comment: std::ptr::null::<i8>(), flag_index: 241, canonical_index: 241 },
+    FlagMetadata { name: c"opt".as_ptr(), comment: ptr::null(), flag_index: 241, canonical_index: 241 },
     FlagMetadata { name: c"turbo_wasm_address_reassociation".as_ptr(), comment: c"refactor address components for immediate indexing".as_ptr(), flag_index: 242, canonical_index: 243 },
     FlagMetadata { name: c"concurrent_turbo_tracing".as_ptr(), comment: c"allow concurrent compilation to happen in combination with trace-turbo* flags".as_ptr(), flag_index: 243, canonical_index: 244 },
     FlagMetadata { name: c"optimize_maglev_optimizes_to_turbofan".as_ptr(), comment: c"make OptimizeMaglevOnNextCall optimize to turbofan instead of maglev".as_ptr(), flag_index: 244, canonical_index: 245 },
@@ -12662,6 +12656,7 @@ pub static PRIMARY_TO_ALL_INDICES: rt::Const<array<i32, 999>> = rt::Const::new(a
 impl Flag {
     pub unsafe fn name(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, FLAGS.p() as *const Self) as usize;
+        rt::dcheck!(index < NUM_FLAGS);
         (*array::<FlagMetadata, 1000>::index(
             FLAGS_METADATA.p(),
             *array::<i32, 999>::index(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
@@ -12671,6 +12666,7 @@ impl Flag {
 
     pub unsafe fn comment(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, FLAGS.p() as *const Self) as usize;
+        rt::dcheck!(index < NUM_FLAGS);
         (*array::<FlagMetadata, 1000>::index(
             FLAGS_METADATA.p(),
             *array::<i32, 999>::index(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
@@ -12683,7 +12679,7 @@ impl Flag {
 /// flag for a given name, or nullptr if no flag matches. If 'allow_suffix' is
 /// true, it allows for suffixes as used in implications, e.g. "max_opt < 3".
 pub unsafe fn get_flag_by_name(name: *const i8, allow_suffix: bool) -> *mut Flag {
-    let mut it = upper_bound_i32(
+    let mut it = upper_bound_with_comp(
         array::<i32, 1000>::begin(SORTED_FLAG_INDICES.p()),
         array::<i32, 1000>::end(SORTED_FLAG_INDICES.p()),
         &raw const name,
@@ -12694,17 +12690,17 @@ pub unsafe fn get_flag_by_name(name: *const i8, allow_suffix: bool) -> *mut Flag
             ) < 0
         },
     );
-    if eq_wrap_iter_wrap_iter::<i32>(it, array::<i32, 1000>::begin(SORTED_FLAG_INDICES.p())) {
-        return std::ptr::null_mut::<Flag>();
+    if eq_wrap_iter_wrap_iter(it, array::<i32, 1000>::begin(SORTED_FLAG_INDICES.p())) {
+        return ptr::null_mut();
     }
     let idx = *(*__wrap_iter::<*const i32>::dec(&raw mut it)).deref();
     let found_name = (*array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), idx as usize)).name;
     if allow_suffix {
         if !FlagHelpers::equal_name_with_suffix(found_name, name) {
-            return std::ptr::null_mut::<Flag>();
+            return ptr::null_mut();
         }
     } else if !FlagHelpers::equal_names(found_name, name) {
-        return std::ptr::null_mut::<Flag>();
+        return ptr::null_mut();
     }
     (FLAGS.p() as *mut Flag)
         .offset((*array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), idx as usize)).flag_index as isize)
@@ -12726,7 +12722,9 @@ pub unsafe fn find_flag_by_name(name: *const i8) -> *mut Flag { get_flag_by_name
 /// entries in 'flags' are in the exact declaration order of 'FlagValues'
 /// ('v8_flags'), so their 'valptr_' addresses are strictly increasing.
 pub unsafe fn find_flag_by_pointer(ptr: *const rt::c_void) -> *mut Flag {
-    let flag = lower_bound_flag(
+    rt::dcheck!(V8_FLAGS.p() as *const rt::c_void <= ptr);
+    rt::dcheck!(ptr < V8_FLAGS.p().add(1) as *const rt::c_void);
+    let flag = lower_bound_with_comp_2(
         begin::<Flag, 999>(FLAGS.p()),
         end::<Flag, 999>(FLAGS.p()),
         &raw const ptr,
@@ -12744,6 +12742,8 @@ pub unsafe fn find_flag_by_pointer(ptr: *const rt::c_void) -> *mut Flag {
             ((*f).valptr as *const rt::c_void) < ptr
         },
     );
+    // DCHECK_NE(flag, std::end(flags));
+    rt::dcheck!(Flag::points_to(flag, ptr));
     flag
 }
 
@@ -12755,6 +12755,12 @@ impl FlagValue<u64> {
         unreachable!()
     }
 }
+
+rt::forward!(FlagValue<bool> as Set<bool>: set(this: *mut Self, new_value: bool) = Self::set);
+rt::forward!(FlagValue<*const i8> as Set<*const i8>: set(this: *mut Self, new_value: *const i8) = Self::set);
+rt::forward!(FlagValue<i32> as Set<i32>: set(this: *mut Self, new_value: i32) = Self::set);
+rt::forward!(FlagValue<u32> as Set<u32>: set(this: *mut Self, new_value: u32) = Self::set);
+rt::forward!(FlagValue<usize> as Set<usize>: set(this: *mut Self, new_value: usize) = Self::set);
 
 pub unsafe fn type2_string(type_: FlagType) -> *const i8 {
     match type_ {
@@ -12788,7 +12794,7 @@ pub unsafe fn print_print_flag_value(os: *mut ostream, flag_value: PrintFlagValu
                 os,
                 if Flag::maybe_bool_variable(flag).base.base.base.base.base.has_value() {
                     t = Flag::maybe_bool_variable(flag);
-                    if *optional::<bool>::value_move(&raw mut t) { c"true".as_ptr() } else { c"false".as_ptr() }
+                    if *optional::value_move(&raw mut t) { c"true".as_ptr() } else { c"false".as_ptr() }
                 } else {
                     c"unset".as_ptr()
                 },
@@ -12811,7 +12817,7 @@ pub unsafe fn print_print_flag_value(os: *mut ostream, flag_value: PrintFlagValu
         }
         FlagType::TYPE_STRING => {
             let str_ = Flag::string_value(flag);
-            print_i8_quoted_output_proxy::<()>(
+            print_i8_quoted_output_proxy(
                 os,
                 &quoted(if !str_.is_null() { str_ } else { rt::EMPTY.as_ptr() }, b'"' as i8, 92),
             );
@@ -12898,10 +12904,12 @@ pub unsafe fn compute_flag_list_hash() -> u32 {
     ostringstream::str(&raw mut args, modified_args_as_string);
     let _args = rt::guard(&raw mut args);
     // Generate a hash that is not 0.
-    let hash =
-        hash_range(string::c_str(&raw const args), string::c_str(&raw const args).add(string::length(&raw const args)))
-            as u32
-            | 1;
+    let hash = hash_range(
+        string::c_str_i8(&raw const args),
+        string::c_str_i8(&raw const args).add(string::length(&raw const args)),
+    ) as u32
+        | 1;
+    rt::dcheck!(hash != 0);
     hash
 }
 
@@ -12918,8 +12926,8 @@ pub unsafe fn split_argument(
     negated: *mut bool,
 ) {
     let orig_arg = arg;
-    *name = std::ptr::null::<i8>();
-    *value = std::ptr::null::<i8>();
+    *name = ptr::null();
+    *value = ptr::null();
     *negated = false;
     if *arg.add(0) as u8 != b'-' {
         return;
@@ -12928,6 +12936,7 @@ pub unsafe fn split_argument(
     arg = arg.add(1); // remove 1st '-'
     if *arg as u8 == b'-' {
         arg = arg.add(1); // remove 2nd '-'
+        rt::dcheck!(0 != *arg.add(0)); // '--' arguments are handled in the caller.
     }
     if *arg.add(0) as u8 == b'n' && *arg.add(1) as u8 == b'o' {
         arg = arg.add(2); // remove "no"
@@ -12950,10 +12959,7 @@ pub unsafe fn split_argument(
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl_4::<FlagError, *const i8, CharTraitsI8>(
-                    shl::<FlagError, 24>(t.live(), rt::literal(b"Flag name is too long: \0")),
-                    orig_arg,
-                );
+                shl_4(shl::<FlagError, _>(t.live(), rt::literal(b"Flag name is too long: \0")), orig_arg);
             }
         }
         mem_copy(buffer as *mut rt::c_void, *name as *const rt::c_void, n);
@@ -12977,7 +12983,7 @@ pub unsafe fn try_parse_unsigned_u32(
     *__errno_location() = 0;
     let val = strtoll(value, endp, 10) as isize;
     if val < 0 || val as usize > max || *__errno_location() != 0 {
-        print_f_io_file(
+        printf_io_file(
             *stderr.p(),
             c"Error: Value for flag %s of type %s is out of bounds [0-%lu]\n".as_ptr(),
             rt::va!(arg, type2_string(Flag::type_(flag)), max),
@@ -13002,7 +13008,7 @@ pub unsafe fn try_parse_unsigned_usize(
     *__errno_location() = 0;
     let val = strtoll(value, endp, 10) as isize;
     if val < 0 || val as usize > max || *__errno_location() != 0 {
-        print_f_io_file(
+        printf_io_file(
             *stderr.p(),
             c"Error: Value for flag %s of type %s is out of bounds [0-%lu]\n".as_ptr(),
             rt::va!(arg, type2_string(Flag::type_(flag)), max),
@@ -13062,8 +13068,8 @@ impl FlagList {
             }
             // Split arg into flag components.
             rt::local!(buffer, [i8; (1 * KB) as usize]);
-            let mut name = std::ptr::null::<i8>();
-            let mut value = std::ptr::null::<i8>();
+            let mut name = ptr::null::<i8>();
+            let mut value = ptr::null::<i8>();
             let mut negated = false;
             split_argument(
                 arg,
@@ -13086,7 +13092,7 @@ impl FlagList {
                     // sense there.
                     continue;
                 } else {
-                    print_f_io_file(*stderr.p(), c"Error: unrecognized flag %s\n".as_ptr(), rt::va!(arg));
+                    printf_io_file(*stderr.p(), c"Error: unrecognized flag %s\n".as_ptr(), rt::va!(arg));
                     return_code = j;
                     break;
                 }
@@ -13101,7 +13107,7 @@ impl FlagList {
                     i += 1;
                 }
                 if value.is_null() {
-                    print_f_io_file(
+                    printf_io_file(
                         *stderr.p(),
                         c"Error: missing value for flag %s of type %s\n".as_ptr(),
                         rt::va!(arg, type2_string(Flag::type_(flag))),
@@ -13117,7 +13123,7 @@ impl FlagList {
                     Flag::set_bool_variable(flag, !negated, SetBy::CommandLine);
                 }
                 FlagType::TYPE_MAYBE_BOOL => {
-                    Flag::set_maybe_bool_variable(flag, optional::<bool>::from_v(!negated), SetBy::CommandLine);
+                    Flag::set_maybe_bool_variable(flag, optional::from_value(!negated), SetBy::CommandLine);
                 }
                 FlagType::TYPE_INT => {
                     Flag::set_int_variable(flag, strtol(value, &raw mut endp, 10) as i32, SetBy::CommandLine);
@@ -13152,7 +13158,7 @@ impl FlagList {
                 FlagType::TYPE_STRING => {
                     Flag::set_string_value(
                         flag,
-                        if !value.is_null() { str_dup(value) } else { std::ptr::null_mut::<i8>() },
+                        if !value.is_null() { str_dup(value) } else { ptr::null_mut() },
                         true,
                         SetBy::CommandLine,
                     );
@@ -13164,13 +13170,13 @@ impl FlagList {
             if (is_bool_type && !value.is_null()) || (!is_bool_type && negated) || *endp != 0 {
                 // TODO(neis): try_parse_unsigned may return with {*endp == '\0'} even in
                 // an error case.
-                print_f_io_file(
+                printf_io_file(
                     *stderr.p(),
                     c"Error: illegal value for flag %s of type %s\n".as_ptr(),
                     rt::va!(arg, type2_string(Flag::type_(flag))),
                 );
                 if is_bool_type {
-                    print_f_io_file(
+                    printf_io_file(
                         *stderr.p(),
                         c"To set or unset a boolean flag, use --flag or --no-flag.\n".as_ptr(),
                         rt::va!(),
@@ -13184,20 +13190,20 @@ impl FlagList {
                 while j < i {
                     let v = j;
                     j += 1;
-                    *argv.offset(v as isize) = std::ptr::null_mut::<i8>();
+                    *argv.offset(v as isize) = ptr::null_mut();
                 }
             }
         }
-        if V8_FLAGS.help.to_bool() {
+        if V8_FLAGS.help.to_value() {
             if HelpOptions::has_usage(&raw mut help_options) {
-                print_f_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(HelpOptions::usage(&raw mut help_options)));
+                printf_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(HelpOptions::usage(&raw mut help_options)));
             }
             Self::print_help();
             if HelpOptions::should_exit(&raw mut help_options) {
                 exit(0);
             }
         }
-        if V8_FLAGS.print_feature_flags_json.to_bool() {
+        if V8_FLAGS.print_feature_flags_json.to_value() {
             Self::print_feature_flags_json();
             if HelpOptions::should_exit(&raw mut help_options) {
                 exit(0);
@@ -13218,17 +13224,17 @@ impl FlagList {
             *argc = j;
         } else if return_code != 0 {
             if return_code.wrapping_add(1) < *argc {
-                print_f_io_file(*stderr.p(), c"The remaining arguments were ignored:".as_ptr(), rt::va!());
+                printf_io_file(*stderr.p(), c"The remaining arguments were ignored:".as_ptr(), rt::va!());
                 let mut i = return_code.wrapping_add(1);
                 while i < *argc {
-                    print_f_io_file(*stderr.p(), c" %s".as_ptr(), rt::va!(*argv.offset(i as isize)));
+                    printf_io_file(*stderr.p(), c" %s".as_ptr(), rt::va!(*argv.offset(i as isize)));
                     i += 1;
                 }
-                print_f_io_file(*stderr.p(), c"\n".as_ptr(), rt::va!());
+                printf_io_file(*stderr.p(), c"\n".as_ptr(), rt::va!());
             }
         }
         if return_code != 0 {
-            print_f_io_file(*stderr.p(), c"Try --help for options\n".as_ptr(), rt::va!());
+            printf_io_file(*stderr.p(), c"Try --help for options\n".as_ptr(), rt::va!());
         }
         return_code
     }
@@ -13269,13 +13275,13 @@ impl FlagList {
         }
         // Allocate argument array.
         let mut argv = rt::room!(UniqueArray<*mut i8>);
-        <UniqueArray<*mut i8>>::new_for_overwrite(&raw mut argv, argc as usize);
+        UniqueArray::new_for_overwrite(&raw mut argv, argc as usize);
         let _argv = rt::guard(&raw mut argv);
         // Split the flags string into arguments.
         argc = 1; // be compatible with set_flags_from_command_line()
         let mut p = copy;
         while *p != 0 {
-            *<UniqueArray<*mut i8>>::index(&raw const argv, argc as usize) = p;
+            *UniqueArray::index(&raw const argv, argc as usize) = p;
             p = skip_black_space(p);
             if *p != 0 {
                 let v = p;
@@ -13289,14 +13295,14 @@ impl FlagList {
             &raw mut argc,
             <UniqueArray<*mut i8>>::begin(&raw const argv),
             false,
-            HelpOptions::new(ExitBehavior::Exit, std::ptr::null::<i8>()),
+            HelpOptions::new(ExitBehavior::Exit, ptr::null()),
         )
     }
 
     /// Freeze the current flag values (disallow changes via the API).
     pub unsafe fn freeze_flags() {
         // Disallow changes via the API by setting {flags_frozen}.
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+        __atomic_base::store(
             FLAGS_FROZEN.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             true,
             MEMORY_ORDER_RELAXED,
@@ -13311,7 +13317,7 @@ impl FlagList {
 
     /// Returns true if the flags are currently frozen.
     pub unsafe fn is_frozen() -> bool {
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+        __atomic_base::load(
             FLAGS_FROZEN.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
             MEMORY_ORDER_RELAXED,
         )
@@ -13384,15 +13390,12 @@ impl FlagList {
 }
 
 pub unsafe fn print_flags_json_array(os: *mut ostream, flags: *const vector<*const i8, allocator<*const i8>>) {
-    if vector::<*const i8, allocator<*const i8>>::empty(flags) {
+    if vector::empty(flags) {
         print_str(os, c"[]".as_ptr());
     } else {
         print_str(os, c"[\n".as_ptr());
         let mut first = true;
-        for flag in rt::each(
-            vector::<*const i8, allocator<*const i8>>::begin(flags).__i,
-            vector::<*const i8, allocator<*const i8>>::end(flags).__i,
-        ) {
+        for flag in rt::each(vector::begin(flags).__i, vector::end(flags).__i) {
             if !first {
                 print_str(os, c",\n".as_ptr());
             }
@@ -13453,19 +13456,16 @@ impl FlagList {
                 vector<*const i8, allocator<*const i8>>,
                 shipping_harmony_flags = vector::<*const i8, allocator<*const i8>>::new()
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_harmony_flags,
                 c"harmony_shadow_realm".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_harmony_flags,
                 c"harmony_intl_best_fit_matcher".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut inprogress_flags,
-                c"js_decorators".as_ptr(),
-            );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut inprogress_flags, c"js_decorators".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"js_source_phase_imports".as_ptr(),
             );
@@ -13473,11 +13473,11 @@ impl FlagList {
             add_js_staged_flag!(staged_flags, c"js_import_bytes");
             add_js_staged_flag!(staged_flags, c"js_defer_import_eval");
             add_js_staged_flag!(staged_flags, c"js_regexp_buffer_boundaries");
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut shipping_harmony_flags,
                 c"harmony_import_attributes".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut shipping_harmony_flags,
                 c"harmony_temporal".as_ptr(),
             );
@@ -13518,59 +13518,47 @@ impl FlagList {
                 vector<*const i8, allocator<*const i8>>,
                 shipping_flags = vector::<*const i8, allocator<*const i8>>::new()
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_instruction_tracing".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut inprogress_flags,
-                c"wasm_shared".as_ptr(),
-            );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(&raw mut inprogress_flags, c"wasm_fp16".as_ptr());
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut inprogress_flags, c"wasm_shared".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut inprogress_flags, c"wasm_fp16".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_memory_control".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut inprogress_flags,
-                c"wasm_wasmfx".as_ptr(),
-            );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut inprogress_flags, c"wasm_wasmfx".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_compilation_hints".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_growable_stacks".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut inprogress_flags,
-                c"wasm_stringref".as_ptr(),
-            );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut inprogress_flags, c"wasm_stringref".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_imported_strings_utf8".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_acquire_release".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut inprogress_flags,
                 c"wasm_compact_imports".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut staged_flags,
                 c"wasm_custom_descriptors".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
+            vector::<*const i8, allocator<*const i8>>::push_back(
                 &raw mut staged_flags,
                 c"wasm_wide_arithmetic".as_ptr(),
             );
-            vector::<*const i8, allocator<*const i8>>::push_back_move(
-                &raw mut shipping_flags,
-                c"wasm_legacy_eh".as_ptr(),
-            );
+            vector::<*const i8, allocator<*const i8>>::push_back(&raw mut shipping_flags, c"wasm_legacy_eh".as_ptr());
             print_str(os as *mut ostream, c"  \"wasm\": ".as_ptr());
             print_feature_flags_json_object(
                 os as *mut ostream,
@@ -13587,7 +13575,7 @@ impl FlagList {
 
 macro_rules! add_js_staged_flag {
     ($staged_flags:expr, $text:literal) => {
-        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back_move(
+        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back(
             &raw mut $staged_flags,
             $text.as_ptr(),
         );
@@ -13597,7 +13585,7 @@ pub(crate) use add_js_staged_flag;
 
 macro_rules! add_js_shipping_flag {
     ($shipping_flags:expr, $text:literal) => {
-        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back_move(
+        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back(
             &raw mut $shipping_flags,
             $text.as_ptr(),
         );
@@ -14303,7 +14291,7 @@ impl ImplicationProcessor {
         let verify_predictable: *const FlagValue<bool> = VERIFY_PREDICTABLE_STATIC.p();
         changed |= Self::trigger_implication_bool(
             this,
-            (*array_destructure_bytecode).to_bool(),
+            (*array_destructure_bytecode).to_value(),
             c"array_destructure_bytecode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14312,7 +14300,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).test_only_unsafe,
             c"test_only_unsafe".as_ptr(),
@@ -14324,7 +14312,7 @@ impl ImplicationProcessor {
         // inside or outside of the sandbox.
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_sandbox_security_poc).to_bool(),
+            (*run_as_sandbox_security_poc).to_value(),
             c"run_as_sandbox_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).sandbox_testing,
             c"sandbox_testing".as_ptr(),
@@ -14333,7 +14321,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_sandbox_security_poc).to_bool(),
+            (*run_as_sandbox_security_poc).to_value(),
             c"run_as_sandbox_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).run_as_security_poc,
             c"run_as_security_poc".as_ptr(),
@@ -14342,7 +14330,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_security_poc).to_bool(),
+            (*run_as_security_poc).to_value(),
             c"run_as_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).disallow_unsafe_flags,
             c"disallow_unsafe_flags".as_ptr(),
@@ -14352,7 +14340,7 @@ impl ImplicationProcessor {
         // LINT.IfChange(FuzzingImplications)
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*sandbox_trap_fuzzing).to_bool(),
+            (*sandbox_trap_fuzzing).to_value(),
             c"sandbox_trap_fuzzing".as_ptr(),
             SANDBOX_FUZZING_STATIC.p(),
             c"sandbox_fuzzing".as_ptr(),
@@ -14361,7 +14349,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sandbox_fuzzing).to_bool(),
+            (*sandbox_fuzzing).to_value(),
             c"sandbox_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fuzzing,
             c"fuzzing".as_ptr(),
@@ -14370,7 +14358,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*allow_natives_for_differential_fuzzing).to_bool(),
+            (*allow_natives_for_differential_fuzzing).to_value(),
             c"allow_natives_for_differential_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fuzzing,
             c"fuzzing".as_ptr(),
@@ -14379,7 +14367,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).disallow_unsafe_flags,
             c"disallow_unsafe_flags".as_ptr(),
@@ -14388,7 +14376,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_temporal).to_bool(),
+            (*trace_temporal).to_value(),
             c"trace_temporal".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14397,7 +14385,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_temporal,
             c"trace_temporal".as_ptr(),
@@ -14406,7 +14394,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_import_bytes).to_bool(),
+            (*js_import_bytes).to_value(),
             c"js_import_bytes".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_immutable_arraybuffer,
             c"js_immutable_arraybuffer".as_ptr(),
@@ -14415,7 +14403,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*for_of_optimization).to_bool(),
+            (*for_of_optimization).to_value(),
             c"for_of_optimization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14424,7 +14412,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*enable_queue_microtask).to_bool(),
+            (*enable_queue_microtask).to_value(),
             c"enable_queue_microtask".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14440,7 +14428,7 @@ impl ImplicationProcessor {
         // there (that only happens in mksnapshot and in --stress-snapshot mode).
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_snapshot).to_bool(),
+            (*stress_snapshot).to_value(),
             c"stress_snapshot".as_ptr(),
             &raw mut (*V8_FLAGS.p()).incremental_marking,
             c"incremental_marking".as_ptr(),
@@ -14450,7 +14438,7 @@ impl ImplicationProcessor {
         // Lite mode implies other flags to trade-off performance for memory.
         changed |= Self::trigger_implication_bool(
             this,
-            (*lite_mode).to_bool(),
+            (*lite_mode).to_value(),
             c"lite_mode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).jitless,
             c"jitless".as_ptr(),
@@ -14459,7 +14447,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*lite_mode).to_bool(),
+            (*lite_mode).to_value(),
             c"lite_mode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).optimize_for_size,
             c"optimize_for_size".as_ptr(),
@@ -14468,7 +14456,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*enable_allocation_folding).to_bool(),
+            !(*enable_allocation_folding).to_value(),
             c"!enable_allocation_folding".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_allocation_folding,
             c"turbo_allocation_folding".as_ptr(),
@@ -14478,7 +14466,7 @@ impl ImplicationProcessor {
         // Disable incremental marking barriers
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_write_barriers).to_bool(),
+            (*disable_write_barriers).to_value(),
             c"disable_write_barriers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).incremental_marking,
             c"incremental_marking".as_ptr(),
@@ -14487,7 +14475,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_write_barriers).to_bool(),
+            (*disable_write_barriers).to_value(),
             c"disable_write_barriers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_marking,
             c"concurrent_marking".as_ptr(),
@@ -14496,7 +14484,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_write_barriers).to_bool(),
+            (*disable_write_barriers).to_value(),
             c"disable_write_barriers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_incremental_marking,
             c"cppheap_incremental_marking".as_ptr(),
@@ -14505,7 +14493,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_write_barriers).to_bool(),
+            (*disable_write_barriers).to_value(),
             c"disable_write_barriers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_concurrent_marking,
             c"cppheap_concurrent_marking".as_ptr(),
@@ -14514,7 +14502,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*conservative_stack_scanning).to_bool(),
+            (*conservative_stack_scanning).to_value(),
             c"conservative_stack_scanning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14523,7 +14511,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*conservative_stack_scanning).to_bool(),
+            (*conservative_stack_scanning).to_value(),
             c"conservative_stack_scanning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_conservative_object_pinning,
             c"scavenger_conservative_object_pinning".as_ptr(),
@@ -14534,7 +14522,7 @@ impl ImplicationProcessor {
         // break the correctness of the GC.
         changed |= Self::trigger_implication_bool_2(
             this,
-            !(*conservative_stack_scanning).to_bool(),
+            !(*conservative_stack_scanning).to_value(),
             c"!conservative_stack_scanning".as_ptr(),
             DIRECT_HANDLE_STATIC.p(),
             c"direct_handle".as_ptr(),
@@ -14543,7 +14531,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_scavenger_conservative_object_pinning).to_bool(),
+            (*stress_scavenger_conservative_object_pinning).to_value(),
             c"stress_scavenger_conservative_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_conservative_object_pinning,
             c"scavenger_conservative_object_pinning".as_ptr(),
@@ -14552,16 +14540,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_scavenger_conservative_object_pinning).to_bool(),
+            (*stress_scavenger_conservative_object_pinning).to_value(),
             c"stress_scavenger_conservative_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).minor_gc_task,
             c"minor_gc_task".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_scavenger_conservative_object_pinning).to_bool(),
+            (*stress_scavenger_conservative_object_pinning).to_value(),
             c"stress_scavenger_conservative_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_semi_space_size,
             c"max_semi_space_size".as_ptr(),
@@ -14570,7 +14558,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_scavenger_conservative_object_pinning_random).to_bool(),
+            (*stress_scavenger_conservative_object_pinning_random).to_value(),
             c"stress_scavenger_conservative_object_pinning_random".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_scavenger_conservative_object_pinning,
             c"stress_scavenger_conservative_object_pinning".as_ptr(),
@@ -14579,25 +14567,25 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*precise_object_pinning).to_bool(),
+            (*precise_object_pinning).to_value(),
             c"precise_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_precise_object_pinning,
             c"scavenger_precise_object_pinning".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.scavenger_chaos_mode_threshold.to_u32() > 100,
+            V8_FLAGS.scavenger_chaos_mode_threshold.to_value() > 100,
             c"scavenger_chaos_mode_threshold > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_chaos_mode_threshold,
             c"scavenger_chaos_mode_threshold".as_ptr(),
             100,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.scavenger_high_survival_threshold.to_u32() > 100,
+            V8_FLAGS.scavenger_high_survival_threshold.to_value() > 100,
             c"scavenger_high_survival_threshold > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_high_survival_threshold,
             c"scavenger_high_survival_threshold".as_ptr(),
@@ -14608,7 +14596,7 @@ impl ImplicationProcessor {
         // (eg, Android).
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -14617,7 +14605,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_future).to_bool(),
+            (*maglev_future).to_value(),
             c"maglev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14626,7 +14614,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_future).to_bool(),
+            (*maglev_future).to_value(),
             c"maglev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -14635,16 +14623,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_maglev).to_bool(),
+            (*stress_maglev).to_value(),
             c"stress_maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_maglev).to_bool(),
+            (*stress_maglev).to_value(),
             c"stress_maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_maglev,
             c"invocation_count_for_maglev".as_ptr(),
@@ -14653,7 +14641,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -14662,7 +14650,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -14671,7 +14659,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -14680,7 +14668,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev_future,
             c"turbolev_future".as_ptr(),
@@ -14689,7 +14677,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_concurrent_inlining,
             c"stress_concurrent_inlining".as_ptr(),
@@ -14698,7 +14686,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_build_code_on_background).to_bool(),
+            (*maglev_build_code_on_background).to_value(),
             c"maglev_build_code_on_background".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_deopt_data_on_background,
             c"maglev_deopt_data_on_background".as_ptr(),
@@ -14707,7 +14695,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_truncation).to_bool(),
+            (*trace_maglev_truncation).to_value(),
             c"trace_maglev_truncation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14716,7 +14704,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_truncation,
             c"trace_maglev_truncation".as_ptr(),
@@ -14725,7 +14713,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_future).to_bool(),
+            (*maglev_future).to_value(),
             c"maglev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_speculative_hoist_phi_untagging,
             c"maglev_speculative_hoist_phi_untagging".as_ptr(),
@@ -14734,7 +14722,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_future).to_bool(),
+            (*maglev_future).to_value(),
             c"maglev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_inline_api_calls,
             c"maglev_inline_api_calls".as_ptr(),
@@ -14743,7 +14731,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_future).to_bool(),
+            (*maglev_future).to_value(),
             c"maglev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_escape_analysis,
             c"maglev_escape_analysis".as_ptr(),
@@ -14752,7 +14740,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_range_analysis).to_bool(),
+            (*trace_maglev_range_analysis).to_value(),
             c"trace_maglev_range_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14761,7 +14749,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_range_analysis,
             c"trace_maglev_range_analysis".as_ptr(),
@@ -14770,7 +14758,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_kna).to_bool(),
+            (*trace_maglev_kna).to_value(),
             c"trace_maglev_kna".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14779,7 +14767,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_kna,
             c"trace_maglev_kna".as_ptr(),
@@ -14788,7 +14776,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_assert).to_bool(),
+            (*maglev_assert).to_value(),
             c"maglev_assert".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_range_verification,
             c"maglev_range_verification".as_ptr(),
@@ -14797,34 +14785,34 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_assert).to_bool(),
+            (*maglev_assert).to_value(),
             c"maglev_assert".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_verify_dominance,
             c"maglev_verify_dominance".as_ptr(),
             true,
             ImplicationStrength::WeakImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_maglev_inlined_bytecode_size,
             c"max_maglev_inlined_bytecode_size".as_ptr(),
             460,
             ImplicationStrength::WeakImplication,
         );
-        changed |= Self::trigger_implication::<f64>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).min_maglev_inlining_frequency,
             c"min_maglev_inlining_frequency".as_ptr(),
             0.10,
             ImplicationStrength::WeakImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_as_top_tier).to_bool(),
+            (*maglev_as_top_tier).to_value(),
             c"maglev_as_top_tier".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_maglev_inlined_bytecode_size_small_total,
             c"max_maglev_inlined_bytecode_size_small_total".as_ptr(),
@@ -14833,7 +14821,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_speculative_hoist_phi_untagging).to_bool(),
+            (*maglev_speculative_hoist_phi_untagging).to_value(),
             c"maglev_speculative_hoist_phi_untagging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14842,7 +14830,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbolev_trace_loop_peeling).to_bool(),
+            (*turbolev_trace_loop_peeling).to_value(),
             c"turbolev_trace_loop_peeling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14851,7 +14839,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev_trace_loop_peeling,
             c"turbolev_trace_loop_peeling".as_ptr(),
@@ -14860,7 +14848,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_assert_types).to_bool(),
+            (*maglev_assert_types).to_value(),
             c"maglev_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -14869,7 +14857,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_assert_types).to_bool(),
+            (*maglev_assert_types).to_value(),
             c"maglev_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turboshaft_enable_debug_features,
             c"turboshaft_enable_debug_features".as_ptr(),
@@ -14878,7 +14866,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_code).to_bool(),
+            (*print_maglev_code).to_value(),
             c"print_maglev_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14887,7 +14875,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_code,
             c"print_maglev_code".as_ptr(),
@@ -14896,7 +14884,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_code).to_bool(),
+            (*print_maglev_code).to_value(),
             c"print_maglev_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_print_bytecode,
             c"maglev_print_bytecode".as_ptr(),
@@ -14905,7 +14893,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_graph_building).to_bool(),
+            (*trace_maglev_graph_building).to_value(),
             c"trace_maglev_graph_building".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14914,7 +14902,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_graph_building,
             c"trace_maglev_graph_building".as_ptr(),
@@ -14923,7 +14911,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_graph_optimizer).to_bool(),
+            (*trace_maglev_graph_optimizer).to_value(),
             c"trace_maglev_graph_optimizer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14932,7 +14920,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_graph_optimizer,
             c"trace_maglev_graph_optimizer".as_ptr(),
@@ -14941,7 +14929,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_loop_speeling).to_bool(),
+            (*trace_maglev_loop_speeling).to_value(),
             c"trace_maglev_loop_speeling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14950,7 +14938,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_loop_speeling,
             c"trace_maglev_loop_speeling".as_ptr(),
@@ -14959,7 +14947,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_graph_building).to_bool(),
+            (*trace_maglev_graph_building).to_value(),
             c"trace_maglev_graph_building".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_loop_speeling,
             c"trace_maglev_loop_speeling".as_ptr(),
@@ -14968,7 +14956,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_inlining).to_bool(),
+            (*trace_maglev_inlining).to_value(),
             c"trace_maglev_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14977,7 +14965,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_inlining,
             c"trace_maglev_inlining".as_ptr(),
@@ -14986,7 +14974,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_kna_processor).to_bool(),
+            (*trace_maglev_kna_processor).to_value(),
             c"trace_maglev_kna_processor".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -14995,7 +14983,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_kna_processor,
             c"trace_maglev_kna_processor".as_ptr(),
@@ -15004,7 +14992,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_scope_info).to_bool(),
+            (*trace_maglev_scope_info).to_value(),
             c"trace_maglev_scope_info".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15013,7 +15001,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_scope_info,
             c"trace_maglev_scope_info".as_ptr(),
@@ -15022,7 +15010,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev).to_bool(),
+            (*trace_maglev).to_value(),
             c"trace_maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15031,7 +15019,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev,
             c"trace_maglev".as_ptr(),
@@ -15040,7 +15028,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_deopt_verbose).to_bool(),
+            (*print_maglev_deopt_verbose).to_value(),
             c"print_maglev_deopt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15049,7 +15037,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_deopt_verbose,
             c"print_maglev_deopt_verbose".as_ptr(),
@@ -15058,7 +15046,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_deopt_verbose).to_bool(),
+            (*trace_deopt_verbose).to_value(),
             c"trace_deopt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_deopt_verbose,
             c"print_maglev_deopt_verbose".as_ptr(),
@@ -15067,7 +15055,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_graph).to_bool(),
+            (*print_maglev_graph).to_value(),
             c"print_maglev_graph".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15076,7 +15064,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_graph,
             c"print_maglev_graph".as_ptr(),
@@ -15085,7 +15073,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_graphs).to_bool(),
+            (*print_maglev_graphs).to_value(),
             c"print_maglev_graphs".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15094,7 +15082,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_graphs,
             c"print_maglev_graphs".as_ptr(),
@@ -15103,7 +15091,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_graph).to_bool(),
+            (*print_maglev_graph).to_value(),
             c"print_maglev_graph".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_print_bytecode,
             c"maglev_print_bytecode".as_ptr(),
@@ -15112,7 +15100,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_maglev_graphs).to_bool(),
+            (*print_maglev_graphs).to_value(),
             c"print_maglev_graphs".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_maglev_graph,
             c"print_maglev_graph".as_ptr(),
@@ -15121,7 +15109,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_phi_untagging).to_bool(),
+            (*trace_maglev_phi_untagging).to_value(),
             c"trace_maglev_phi_untagging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15130,7 +15118,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_phi_untagging,
             c"trace_maglev_phi_untagging".as_ptr(),
@@ -15139,7 +15127,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_phi_untagging).to_bool(),
+            (*trace_maglev_phi_untagging).to_value(),
             c"trace_maglev_phi_untagging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_print_bytecode,
             c"maglev_print_bytecode".as_ptr(),
@@ -15148,7 +15136,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_regalloc).to_bool(),
+            (*trace_maglev_regalloc).to_value(),
             c"trace_maglev_regalloc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15157,7 +15145,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_regalloc,
             c"trace_maglev_regalloc".as_ptr(),
@@ -15166,7 +15154,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_regalloc).to_bool(),
+            (*trace_maglev_regalloc).to_value(),
             c"trace_maglev_regalloc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_print_bytecode,
             c"maglev_print_bytecode".as_ptr(),
@@ -15175,7 +15163,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_stats).to_bool(),
+            (*maglev_stats).to_value(),
             c"maglev_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15184,7 +15172,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_stats,
             c"maglev_stats".as_ptr(),
@@ -15193,7 +15181,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_stats_nvp).to_bool(),
+            (*maglev_stats_nvp).to_value(),
             c"maglev_stats_nvp".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15202,7 +15190,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_stats_nvp,
             c"maglev_stats_nvp".as_ptr(),
@@ -15211,7 +15199,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).flush_baseline_code,
             c"flush_baseline_code".as_ptr(),
@@ -15221,7 +15209,7 @@ impl ImplicationProcessor {
         // Additive safe ints are only used by TurboFan or Turbolev.
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).additive_safe_int_feedback,
             c"additive_safe_int_feedback".as_ptr(),
@@ -15230,7 +15218,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).additive_safe_int_feedback,
             c"additive_safe_int_feedback".as_ptr(),
@@ -15239,7 +15227,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_json_parse_internalization).to_bool(),
+            (*trace_json_parse_internalization).to_value(),
             c"trace_json_parse_internalization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15248,7 +15236,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_json_parse_internalization,
             c"trace_json_parse_internalization".as_ptr(),
@@ -15257,7 +15245,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_number_string_cache).to_bool(),
+            (*trace_number_string_cache).to_value(),
             c"trace_number_string_cache".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15266,7 +15254,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_number_string_cache,
             c"trace_number_string_cache".as_ptr(),
@@ -15275,7 +15263,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_number_string_cache).to_bool(),
+            (*trace_number_string_cache).to_value(),
             c"trace_number_string_cache".as_ptr(),
             &raw mut (*V8_FLAGS.p()).native_code_counters,
             c"native_code_counters".as_ptr(),
@@ -15284,7 +15272,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*inline_date_accessors).to_bool(),
+            (*inline_date_accessors).to_value(),
             c"inline_date_accessors".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_inline_date_accessors,
             c"maglev_inline_date_accessors".as_ptr(),
@@ -15293,7 +15281,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*inline_date_accessors).to_bool(),
+            (*inline_date_accessors).to_value(),
             c"inline_date_accessors".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan_inline_date_accessors,
             c"turbofan_inline_date_accessors".as_ptr(),
@@ -15302,7 +15290,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*max_opt).to_u32() < 3,
+            (*max_opt).to_value() < 3,
             c"max_opt < 3".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -15311,7 +15299,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*max_opt).to_u32() < 2,
+            (*max_opt).to_value() < 2,
             c"max_opt < 2".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -15320,7 +15308,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*max_opt).to_u32() < 1,
+            (*max_opt).to_value() < 1,
             c"max_opt < 1".as_ptr(),
             &raw mut (*V8_FLAGS.p()).sparkplug,
             c"sparkplug".as_ptr(),
@@ -15331,7 +15319,7 @@ impl ImplicationProcessor {
         // Field type tracking is only used by TurboFan.
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).track_field_types,
             c"track_field_types".as_ptr(),
@@ -15340,7 +15328,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).script_context_cells,
             c"script_context_cells".as_ptr(),
@@ -15349,7 +15337,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).function_context_cells,
             c"function_context_cells".as_ptr(),
@@ -15359,7 +15347,7 @@ impl ImplicationProcessor {
         // No code generation at runtime.
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_interpret_all,
             c"regexp_interpret_all".as_ptr(),
@@ -15368,7 +15356,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -15377,7 +15365,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turboshaft,
             c"turboshaft".as_ptr(),
@@ -15386,7 +15374,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).sparkplug,
             c"sparkplug".as_ptr(),
@@ -15395,7 +15383,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).always_sparkplug,
             c"always_sparkplug".as_ptr(),
@@ -15404,7 +15392,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -15413,7 +15401,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_as_top_tier,
             c"maglev_as_top_tier".as_ptr(),
@@ -15422,7 +15410,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_future,
             c"maglev_future".as_ptr(),
@@ -15431,7 +15419,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_maglev,
             c"stress_maglev".as_ptr(),
@@ -15440,7 +15428,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -15449,7 +15437,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev_future,
             c"turbolev_future".as_ptr(),
@@ -15458,7 +15446,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_in_js_inlining_body,
             c"wasm_in_js_inlining_body".as_ptr(),
@@ -15467,7 +15455,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper,
             c"wasm_in_js_inlining_wrapper".as_ptr(),
@@ -15477,7 +15465,7 @@ impl ImplicationProcessor {
         // Doesn't work without an executable code space.
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).interpreted_frames_native_stack,
             c"interpreted_frames_native_stack".as_ptr(),
@@ -15488,7 +15476,7 @@ impl ImplicationProcessor {
         // JavaScript code can execute either in Ignition or Sparkplug.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -15497,7 +15485,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turboshaft,
             c"turboshaft".as_ptr(),
@@ -15506,7 +15494,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev,
             c"maglev".as_ptr(),
@@ -15515,7 +15503,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_as_top_tier,
             c"maglev_as_top_tier".as_ptr(),
@@ -15524,7 +15512,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_future,
             c"maglev_future".as_ptr(),
@@ -15533,7 +15521,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_maglev,
             c"stress_maglev".as_ptr(),
@@ -15542,7 +15530,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -15551,7 +15539,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev_future,
             c"turbolev_future".as_ptr(),
@@ -15560,7 +15548,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_in_js_inlining_body,
             c"wasm_in_js_inlining_body".as_ptr(),
@@ -15569,7 +15557,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper,
             c"wasm_in_js_inlining_wrapper".as_ptr(),
@@ -15579,7 +15567,7 @@ impl ImplicationProcessor {
         // Disable optimizing Wasm compilers. Wasm code must execute with Liftoff.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).liftoff,
             c"liftoff".as_ptr(),
@@ -15588,7 +15576,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_tier_up,
             c"wasm_tier_up".as_ptr(),
@@ -15597,7 +15585,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
             c"wasm_dynamic_tiering".as_ptr(),
@@ -15607,7 +15595,7 @@ impl ImplicationProcessor {
         // Field type tracking is only used by TurboFan, so can be disabled.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).track_field_types,
             c"track_field_types".as_ptr(),
@@ -15616,7 +15604,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).script_context_cells,
             c"script_context_cells".as_ptr(),
@@ -15625,7 +15613,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disable_optimizing_compilers).to_bool(),
+            (*disable_optimizing_compilers).to_value(),
             c"disable_optimizing_compilers".as_ptr(),
             &raw mut (*V8_FLAGS.p()).function_context_cells,
             c"function_context_cells".as_ptr(),
@@ -15634,7 +15622,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*force_memory_protection_keys).to_bool(),
+            (*force_memory_protection_keys).to_value(),
             c"force_memory_protection_keys".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_protection_keys,
             c"memory_protection_keys".as_ptr(),
@@ -15644,7 +15632,7 @@ impl ImplicationProcessor {
         // TODO(tebbi): Support allocating types from background thread.
         changed |= Self::trigger_implication_bool(
             this,
-            (*assert_types).to_bool(),
+            (*assert_types).to_value(),
             c"assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_recompilation,
             c"concurrent_recompilation".as_ptr(),
@@ -15653,7 +15641,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*assert_types).to_bool(),
+            (*assert_types).to_value(),
             c"assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -15662,7 +15650,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_assert_types).to_bool(),
+            (*turboshaft_assert_types).to_value(),
             c"turboshaft_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -15671,7 +15659,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_assert_types).to_bool(),
+            (*turboshaft_assert_types).to_value(),
             c"turboshaft_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_recompilation,
             c"concurrent_recompilation".as_ptr(),
@@ -15680,7 +15668,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_assert_types).to_bool(),
+            (*turboshaft_assert_types).to_value(),
             c"turboshaft_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -15689,7 +15677,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_compilation_dependencies).to_bool(),
+            (*trace_compilation_dependencies).to_value(),
             c"trace_compilation_dependencies".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15698,7 +15686,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_compilation_dependencies,
             c"trace_compilation_dependencies".as_ptr(),
@@ -15708,7 +15696,7 @@ impl ImplicationProcessor {
         // Depend on --trace-deopt-verbose for reporting dependency invalidations.
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_compilation_dependencies).to_bool(),
+            (*trace_compilation_dependencies).to_value(),
             c"trace_compilation_dependencies".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_deopt_verbose,
             c"trace_deopt_verbose".as_ptr(),
@@ -15717,7 +15705,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_page_promotions).to_bool(),
+            (*trace_page_promotions).to_value(),
             c"trace_page_promotions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15726,7 +15714,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_page_promotions,
             c"trace_page_promotions".as_ptr(),
@@ -15735,7 +15723,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_resize_large_object).to_bool(),
+            (*trace_resize_large_object).to_value(),
             c"trace_resize_large_object".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15744,7 +15732,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_resize_large_object,
             c"trace_resize_large_object".as_ptr(),
@@ -15753,7 +15741,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_block_coverage).to_bool(),
+            (*trace_block_coverage).to_value(),
             c"trace_block_coverage".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15762,7 +15750,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_block_coverage,
             c"trace_block_coverage".as_ptr(),
@@ -15771,7 +15759,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_protector_invalidation).to_bool(),
+            (*trace_protector_invalidation).to_value(),
             c"trace_protector_invalidation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15780,16 +15768,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_protector_invalidation,
             c"trace_protector_invalidation".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*always_osr_from_maglev).to_bool(),
+            (*always_osr_from_maglev).to_value(),
             c"always_osr_from_maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).osr_from_maglev,
             c"osr_from_maglev".as_ptr(),
@@ -15797,9 +15785,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Tier up to Maglev should happen soon afterwards.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_maglev,
             c"invocation_count_for_maglev".as_ptr(),
@@ -15807,9 +15795,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // And tier up to Turbofan should happen after a couple dozen or so executions.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_turbofan,
             c"invocation_count_for_turbofan".as_ptr(),
@@ -15817,27 +15805,27 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Additionally, some other JIT-related thresholds should also be lowered.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_osr,
             c"invocation_count_for_osr".as_ptr(),
             5,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_maglev_osr,
             c"invocation_count_for_maglev_osr".as_ptr(),
             1,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).minimum_invocations_after_ic_update,
             c"minimum_invocations_after_ic_update".as_ptr(),
@@ -15845,18 +15833,18 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Wasm tiering thresholds.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wrapper_tiering_budget,
             c"wasm_wrapper_tiering_budget".as_ptr(),
             1,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_tiering_budget,
             c"wasm_tiering_budget".as_ptr(),
@@ -15865,7 +15853,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining_ignore_call_counts,
             c"wasm_inlining_ignore_call_counts".as_ptr(),
@@ -15874,7 +15862,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_bytecode).to_bool(),
+            (*print_bytecode).to_value(),
             c"print_bytecode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15883,7 +15871,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_bytecode,
             c"print_bytecode".as_ptr(),
@@ -15892,7 +15880,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_ignition_codegen).to_bool(),
+            (*trace_ignition_codegen).to_value(),
             c"trace_ignition_codegen".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15901,7 +15889,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_ignition_codegen,
             c"trace_ignition_codegen".as_ptr(),
@@ -15910,7 +15898,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_track_allocation_sites).to_bool(),
+            (*trace_track_allocation_sites).to_value(),
             c"trace_track_allocation_sites".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15919,7 +15907,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_track_allocation_sites,
             c"trace_track_allocation_sites".as_ptr(),
@@ -15928,7 +15916,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_migration).to_bool(),
+            (*trace_migration).to_value(),
             c"trace_migration".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15937,7 +15925,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_migration,
             c"trace_migration".as_ptr(),
@@ -15946,7 +15934,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_generalization).to_bool(),
+            (*trace_generalization).to_value(),
             c"trace_generalization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -15955,7 +15943,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_generalization,
             c"trace_generalization".as_ptr(),
@@ -15964,7 +15952,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*always_sparkplug).to_bool(),
+            (*always_sparkplug).to_value(),
             c"always_sparkplug".as_ptr(),
             &raw mut (*V8_FLAGS.p()).sparkplug,
             c"sparkplug".as_ptr(),
@@ -15973,7 +15961,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_sparkplug,
             c"concurrent_sparkplug".as_ptr(),
@@ -15982,7 +15970,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_sparkplug,
             c"concurrent_sparkplug".as_ptr(),
@@ -15991,7 +15979,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_sparkplug,
             c"concurrent_sparkplug".as_ptr(),
@@ -16000,7 +15988,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_sparkplug,
             c"concurrent_sparkplug".as_ptr(),
@@ -16009,7 +15997,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_baseline).to_bool(),
+            (*trace_baseline).to_value(),
             c"trace_baseline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16018,7 +16006,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_baseline,
             c"trace_baseline".as_ptr(),
@@ -16027,7 +16015,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_baseline_batch_compilation).to_bool(),
+            (*trace_baseline_batch_compilation).to_value(),
             c"trace_baseline_batch_compilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16036,7 +16024,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_baseline_batch_compilation,
             c"trace_baseline_batch_compilation".as_ptr(),
@@ -16045,7 +16033,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_baseline).to_bool(),
+            (*trace_baseline).to_value(),
             c"trace_baseline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_baseline_batch_compilation,
             c"trace_baseline_batch_compilation".as_ptr(),
@@ -16054,7 +16042,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*shared_strings).to_bool(),
+            (*shared_strings).to_value(),
             c"shared_strings".as_ptr(),
             &raw mut (*V8_FLAGS.p()).shared_heap,
             c"shared_heap".as_ptr(),
@@ -16063,7 +16051,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_concurrent_recompilation).to_bool(),
+            (*trace_concurrent_recompilation).to_value(),
             c"trace_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16072,7 +16060,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_concurrent_recompilation,
             c"trace_concurrent_recompilation".as_ptr(),
@@ -16081,7 +16069,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_recompilation,
             c"concurrent_recompilation".as_ptr(),
@@ -16090,7 +16078,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -16099,16 +16087,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy_feedback_allocation,
             c"lazy_feedback_allocation".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_turbofan,
             c"invocation_count_for_turbofan".as_ptr(),
@@ -16117,7 +16105,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev).to_bool(),
+            (*maglev).to_value(),
             c"maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_overwrite_budget,
             c"maglev_overwrite_budget".as_ptr(),
@@ -16126,16 +16114,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_overwrite_budget,
             c"maglev_overwrite_budget".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_overwrite_budget).to_bool(),
+            (*maglev_overwrite_budget).to_value(),
             c"maglev_overwrite_budget".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_turbofan,
             c"invocation_count_for_turbofan".as_ptr(),
@@ -16144,7 +16132,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*maglev_osr).to_bool(),
+            (*maglev_osr).to_value(),
             c"maglev_osr".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_overwrite_osr_budget,
             c"maglev_overwrite_osr_budget".as_ptr(),
@@ -16153,16 +16141,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining).to_bool(),
+            (*stress_concurrent_inlining).to_value(),
             c"stress_concurrent_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_overwrite_osr_budget,
             c"maglev_overwrite_osr_budget".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_overwrite_osr_budget).to_bool(),
+            (*maglev_overwrite_osr_budget).to_value(),
             c"maglev_overwrite_osr_budget".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_osr,
             c"invocation_count_for_osr".as_ptr(),
@@ -16171,7 +16159,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_concurrent_inlining_attach_code).to_bool(),
+            (*stress_concurrent_inlining_attach_code).to_value(),
             c"stress_concurrent_inlining_attach_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_concurrent_inlining,
             c"stress_concurrent_inlining".as_ptr(),
@@ -16180,7 +16168,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_heap_broker_verbose).to_bool(),
+            (*trace_heap_broker_verbose).to_value(),
             c"trace_heap_broker_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16189,7 +16177,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_heap_broker_verbose,
             c"trace_heap_broker_verbose".as_ptr(),
@@ -16198,7 +16186,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_heap_broker).to_bool(),
+            (*trace_heap_broker).to_value(),
             c"trace_heap_broker".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16207,7 +16195,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_heap_broker,
             c"trace_heap_broker".as_ptr(),
@@ -16216,7 +16204,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_heap_broker_verbose).to_bool(),
+            (*trace_heap_broker_verbose).to_value(),
             c"trace_heap_broker_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_heap_broker,
             c"trace_heap_broker".as_ptr(),
@@ -16225,7 +16213,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_heap_broker).to_bool(),
+            (*trace_heap_broker).to_value(),
             c"trace_heap_broker".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_pending_allocations,
             c"trace_pending_allocations".as_ptr(),
@@ -16234,7 +16222,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo).to_bool(),
+            (*trace_turbo).to_value(),
             c"trace_turbo".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16243,7 +16231,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo,
             c"trace_turbo".as_ptr(),
@@ -16252,7 +16240,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo).to_bool(),
+            (*trace_turbo).to_value(),
             c"trace_turbo".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -16261,7 +16249,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo).to_bool(),
+            (*trace_turbo).to_value(),
             c"trace_turbo".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_turbo_tracing,
             c"concurrent_turbo_tracing".as_ptr(),
@@ -16270,7 +16258,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_graph).to_bool(),
+            (*trace_turbo_graph).to_value(),
             c"trace_turbo_graph".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16279,7 +16267,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_graph,
             c"trace_turbo_graph".as_ptr(),
@@ -16288,7 +16276,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_graph).to_bool(),
+            (*trace_turbo_graph).to_value(),
             c"trace_turbo_graph".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -16297,7 +16285,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_scheduled).to_bool(),
+            (*trace_turbo_scheduled).to_value(),
             c"trace_turbo_scheduled".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16306,7 +16294,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_scheduled,
             c"trace_turbo_scheduled".as_ptr(),
@@ -16315,7 +16303,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_scheduled).to_bool(),
+            (*trace_turbo_scheduled).to_value(),
             c"trace_turbo_scheduled".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_graph,
             c"trace_turbo_graph".as_ptr(),
@@ -16324,7 +16312,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*fuzzing).to_bool(),
+            !(*fuzzing).to_value(),
             c"!fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fuzzing_and_concurrent_recompilation,
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
@@ -16333,15 +16321,15 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*concurrent_recompilation).to_bool(),
+            !(*concurrent_recompilation).to_value(),
             c"!concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fuzzing_and_concurrent_recompilation,
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*fuzzing_and_concurrent_recompilation).to_bool() && (*trace_turbo).to_bool() {
-            print_f_io_file(
+        if (*fuzzing_and_concurrent_recompilation).to_value() && (*trace_turbo).to_value() {
+            printf_io_file(
                 *stderr.p(),
                 c"Warning: disabling flag --trace_turbo due to conflicting flags\n".as_ptr(),
                 rt::va!(),
@@ -16349,15 +16337,15 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing_and_concurrent_recompilation).to_bool(),
+            (*fuzzing_and_concurrent_recompilation).to_value(),
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo,
             c"trace_turbo".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*fuzzing_and_concurrent_recompilation).to_bool() && (*trace_turbo_graph).to_bool() {
-            print_f_io_file(
+        if (*fuzzing_and_concurrent_recompilation).to_value() && (*trace_turbo_graph).to_value() {
+            printf_io_file(
                 *stderr.p(),
                 c"Warning: disabling flag --trace_turbo_graph due to conflicting flags\n".as_ptr(),
                 rt::va!(),
@@ -16365,15 +16353,15 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing_and_concurrent_recompilation).to_bool(),
+            (*fuzzing_and_concurrent_recompilation).to_value(),
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_graph,
             c"trace_turbo_graph".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*fuzzing_and_concurrent_recompilation).to_bool() && (*trace_turbo_scheduled).to_bool() {
-            print_f_io_file(
+        if (*fuzzing_and_concurrent_recompilation).to_value() && (*trace_turbo_scheduled).to_value() {
+            printf_io_file(
                 *stderr.p(),
                 c"Warning: disabling flag --trace_turbo_scheduled due to conflicting flags\n".as_ptr(),
                 rt::va!(),
@@ -16381,15 +16369,15 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing_and_concurrent_recompilation).to_bool(),
+            (*fuzzing_and_concurrent_recompilation).to_value(),
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_scheduled,
             c"trace_turbo_scheduled".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*fuzzing_and_concurrent_recompilation).to_bool() && (*trace_turbo_reduction).to_bool() {
-            print_f_io_file(
+        if (*fuzzing_and_concurrent_recompilation).to_value() && (*trace_turbo_reduction).to_value() {
+            printf_io_file(
                 *stderr.p(),
                 c"Warning: disabling flag --trace_turbo_reduction due to conflicting flags\n".as_ptr(),
                 rt::va!(),
@@ -16397,15 +16385,15 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing_and_concurrent_recompilation).to_bool(),
+            (*fuzzing_and_concurrent_recompilation).to_value(),
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_reduction,
             c"trace_turbo_reduction".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*fuzzing_and_concurrent_recompilation).to_bool() && (*trace_turbo_stack_accesses).to_bool() {
-            print_f_io_file(
+        if (*fuzzing_and_concurrent_recompilation).to_value() && (*trace_turbo_stack_accesses).to_value() {
+            printf_io_file(
                 *stderr.p(),
                 c"Warning: disabling flag --trace_turbo_stack_accesses due to conflicting flags\n".as_ptr(),
                 rt::va!(),
@@ -16413,7 +16401,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing_and_concurrent_recompilation).to_bool(),
+            (*fuzzing_and_concurrent_recompilation).to_value(),
             c"fuzzing_and_concurrent_recompilation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_stack_accesses,
             c"trace_turbo_stack_accesses".as_ptr(),
@@ -16422,7 +16410,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_verify_csa).to_bool(),
+            (*trace_verify_csa).to_value(),
             c"trace_verify_csa".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16431,52 +16419,52 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_verify_csa,
             c"trace_verify_csa".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<f64>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev).to_bool(),
+            (*maglev).to_value(),
             c"maglev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).min_inlining_frequency,
             c"min_inlining_frequency".as_ptr(),
             0.05,
             ImplicationStrength::WeakImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_inline).to_bool(),
+            (*stress_inline).to_value(),
             c"stress_inline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size,
             c"max_inlined_bytecode_size".as_ptr(),
             999999,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_inline).to_bool(),
+            (*stress_inline).to_value(),
             c"stress_inline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_cumulative,
             c"max_inlined_bytecode_size_cumulative".as_ptr(),
             999999,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_inline).to_bool(),
+            (*stress_inline).to_value(),
             c"stress_inline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_absolute,
             c"max_inlined_bytecode_size_absolute".as_ptr(),
             999999,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<f64>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_inline).to_bool(),
+            (*stress_inline).to_value(),
             c"stress_inline".as_ptr(),
             &raw mut (*V8_FLAGS.p()).min_inlining_frequency,
             c"min_inlining_frequency".as_ptr(),
@@ -16485,7 +16473,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_inlining).to_bool(),
+            (*trace_turbo_inlining).to_value(),
             c"trace_turbo_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16494,7 +16482,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_inlining,
             c"trace_turbo_inlining".as_ptr(),
@@ -16502,9 +16490,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // When using maglev as OSR target allow us to tier up further
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*maglev_osr).to_bool(),
+            (*maglev_osr).to_value(),
             c"maglev_osr".as_ptr(),
             &raw mut (*V8_FLAGS.p()).osr_from_maglev,
             c"osr_from_maglev".as_ptr(),
@@ -16513,16 +16501,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*use_osr).to_bool(),
+            !(*use_osr).to_value(),
             c"!use_osr".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_osr,
             c"maglev_osr".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            !(*turbofan).to_bool(),
+            !(*turbofan).to_value(),
             c"!turbofan".as_ptr(),
             &raw mut (*V8_FLAGS.p()).osr_from_maglev,
             c"osr_from_maglev".as_ptr(),
@@ -16531,7 +16519,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*turbofan).to_bool(),
+            !(*turbofan).to_value(),
             c"!turbofan".as_ptr(),
             &raw mut (*V8_FLAGS.p()).always_osr_from_maglev,
             c"always_osr_from_maglev".as_ptr(),
@@ -16540,7 +16528,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_escape_analysis).to_bool(),
+            (*trace_maglev_escape_analysis).to_value(),
             c"trace_maglev_escape_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16549,7 +16537,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_maglev_escape_analysis,
             c"trace_maglev_escape_analysis".as_ptr(),
@@ -16558,7 +16546,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_maglev_graph_building).to_bool(),
+            (*trace_maglev_graph_building).to_value(),
             c"trace_maglev_graph_building".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_print_bytecode,
             c"maglev_print_bytecode".as_ptr(),
@@ -16567,7 +16555,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_osr).to_bool(),
+            (*trace_osr).to_value(),
             c"trace_osr".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16576,7 +16564,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_osr,
             c"trace_osr".as_ptr(),
@@ -16585,7 +16573,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_osr).to_bool(),
+            (*trace_osr).to_value(),
             c"trace_osr".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_or_trace_osr,
             c"log_or_trace_osr".as_ptr(),
@@ -16594,7 +16582,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_function_events).to_bool(),
+            (*log_function_events).to_value(),
             c"log_function_events".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_or_trace_osr,
             c"log_or_trace_osr".as_ptr(),
@@ -16603,7 +16591,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_environment_liveness).to_bool(),
+            (*trace_environment_liveness).to_value(),
             c"trace_environment_liveness".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16612,7 +16600,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_environment_liveness,
             c"trace_environment_liveness".as_ptr(),
@@ -16621,7 +16609,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_load_elimination).to_bool(),
+            (*trace_turbo_load_elimination).to_value(),
             c"trace_turbo_load_elimination".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16630,7 +16618,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_load_elimination,
             c"trace_turbo_load_elimination".as_ptr(),
@@ -16639,7 +16627,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbo_profiling).to_bool(),
+            (*turbo_profiling).to_value(),
             c"turbo_profiling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -16648,7 +16636,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbo_profiling_verbose).to_bool(),
+            (*turbo_profiling_verbose).to_value(),
             c"turbo_profiling_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_profiling,
             c"turbo_profiling".as_ptr(),
@@ -16657,7 +16645,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*reorder_builtins).to_bool(),
+            (*reorder_builtins).to_value(),
             c"reorder_builtins".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -16666,7 +16654,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_turbo_instruction_scheduling).to_bool(),
+            (*experimental_turbo_instruction_scheduling).to_value(),
             c"experimental_turbo_instruction_scheduling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_instruction_scheduling,
             c"turbo_instruction_scheduling".as_ptr(),
@@ -16675,7 +16663,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbo_stress_instruction_scheduling).to_bool(),
+            (*turbo_stress_instruction_scheduling).to_value(),
             c"turbo_stress_instruction_scheduling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental_turbo_instruction_scheduling,
             c"experimental_turbo_instruction_scheduling".as_ptr(),
@@ -16684,7 +16672,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_store_elimination).to_bool(),
+            (*trace_store_elimination).to_value(),
             c"trace_store_elimination".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16693,7 +16681,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_store_elimination,
             c"trace_store_elimination".as_ptr(),
@@ -16706,7 +16694,7 @@ impl ImplicationProcessor {
         // for other tests, which would just lead to errors or crashes.
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fast_api_allow_float_in_sim,
             c"fast_api_allow_float_in_sim".as_ptr(),
@@ -16715,7 +16703,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*turbo_inline_js_wasm_calls).to_bool(),
+            !(*turbo_inline_js_wasm_calls).to_value(),
             c"!turbo_inline_js_wasm_calls".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_optimize_inlined_js_wasm_wrappers,
             c"turbo_optimize_inlined_js_wasm_wrappers".as_ptr(),
@@ -16724,7 +16712,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_optimize_inlined_js_wasm_wrappers,
             c"turbo_optimize_inlined_js_wasm_wrappers".as_ptr(),
@@ -16734,7 +16722,7 @@ impl ImplicationProcessor {
         // Can't use Turbofan without Turboshaft.
         changed |= Self::trigger_implication_bool(
             this,
-            !(*turboshaft).to_bool(),
+            !(*turboshaft).to_value(),
             c"!turboshaft".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbofan,
             c"turbofan".as_ptr(),
@@ -16745,7 +16733,7 @@ impl ImplicationProcessor {
         // inlining. Thus both require Turbolev and don't do anything without that.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_in_js_inlining_body).to_bool(),
+            (*wasm_in_js_inlining_body).to_value(),
             c"wasm_in_js_inlining_body".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper,
             c"wasm_in_js_inlining_wrapper".as_ptr(),
@@ -16754,7 +16742,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_loop_optimization).to_bool(),
+            (*turboshaft_loop_optimization).to_value(),
             c"turboshaft_loop_optimization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16763,7 +16751,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_random_rescheduling).to_bool(),
+            (*turboshaft_random_rescheduling).to_value(),
             c"turboshaft_random_rescheduling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16772,7 +16760,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_trusted_load_elimination).to_bool(),
+            (*turboshaft_trusted_load_elimination).to_value(),
             c"turboshaft_trusted_load_elimination".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turboshaft_load_elimination,
             c"turboshaft_load_elimination".as_ptr(),
@@ -16781,7 +16769,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turboshaft_typed_optimizations).to_bool(),
+            (*turboshaft_typed_optimizations).to_value(),
             c"turboshaft_typed_optimizations".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16791,7 +16779,7 @@ impl ImplicationProcessor {
         // array_destructure bytecode is only supported in Turbolev, not Turbofan.
         changed |= Self::trigger_implication_bool(
             this,
-            (*array_destructure_bytecode).to_bool(),
+            (*array_destructure_bytecode).to_value(),
             c"array_destructure_bytecode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -16800,7 +16788,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbofan).to_bool() && !(*turbolev).to_bool(),
+            (*turbofan).to_value() && !(*turbolev).to_value(),
             c"turbofan && !turbolev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).array_destructure_bytecode,
             c"array_destructure_bytecode".as_ptr(),
@@ -16809,7 +16797,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_turbolev_frontend).to_bool(),
+            (*print_turbolev_frontend).to_value(),
             c"print_turbolev_frontend".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16818,7 +16806,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_turbolev_frontend,
             c"print_turbolev_frontend".as_ptr(),
@@ -16827,7 +16815,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_turbolev_inline_functions).to_bool(),
+            (*print_turbolev_inline_functions).to_value(),
             c"print_turbolev_inline_functions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16836,7 +16824,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_turbolev_inline_functions,
             c"print_turbolev_inline_functions".as_ptr(),
@@ -16845,7 +16833,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbolev_future).to_bool(),
+            (*turbolev_future).to_value(),
             c"turbolev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16854,7 +16842,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbolev_future).to_bool(),
+            (*turbolev_future).to_value(),
             c"turbolev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -16863,7 +16851,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbofan).to_bool() && !(*turbolev).to_bool(),
+            (*turbofan).to_value() && !(*turbolev).to_value(),
             c"turbofan && !turbolev".as_ptr(),
             &raw mut (*V8_FLAGS.p()).forin_enumerator_holder,
             c"forin_enumerator_holder".as_ptr(),
@@ -16872,7 +16860,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbolev_escape_analysis).to_bool(),
+            (*turbolev_escape_analysis).to_value(),
             c"turbolev_escape_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16881,7 +16869,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*turbolev_future).to_bool(),
+            (*turbolev_future).to_value(),
             c"turbolev_future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev_escape_analysis,
             c"turbolev_escape_analysis".as_ptr(),
@@ -16890,7 +16878,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbolev_escape_analysis).to_bool(),
+            (*trace_turbolev_escape_analysis).to_value(),
             c"trace_turbolev_escape_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -16899,7 +16887,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbolev_escape_analysis,
             c"trace_turbolev_escape_analysis".as_ptr(),
@@ -16908,7 +16896,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).typed_array_length_loading,
             c"typed_array_length_loading".as_ptr(),
@@ -16917,7 +16905,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_shared).to_bool(),
+            (*wasm_shared).to_value(),
             c"wasm_shared".as_ptr(),
             &raw mut (*V8_FLAGS.p()).shared_heap,
             c"shared_heap".as_ptr(),
@@ -16926,25 +16914,25 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_shared).to_bool(),
+            (*wasm_shared).to_value(),
             c"wasm_shared".as_ptr(),
             &raw mut (*V8_FLAGS.p()).shared_strings,
             c"shared_strings".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.invocation_count_for_early_optimization.to_i32() > 254,
+            V8_FLAGS.invocation_count_for_early_optimization.to_value() > 254,
             c"invocation_count_for_early_optimization > 254".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_early_optimization,
             c"invocation_count_for_early_optimization".as_ptr(),
             254,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*optimize_for_size).to_bool(),
+            (*optimize_for_size).to_value(),
             c"optimize_for_size".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_semi_space_size,
             c"max_semi_space_size".as_ptr(),
@@ -16953,7 +16941,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*enable_slow_asserts).to_bool(),
+            (*enable_slow_asserts).to_value(),
             c"enable_slow_asserts".as_ptr(),
             &raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state,
             c"verify_get_js_builtin_state".as_ptr(),
@@ -16968,7 +16956,7 @@ impl ImplicationProcessor {
         // for staging.
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16977,7 +16965,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony_shadow_realm).to_bool(),
+            (*harmony_shadow_realm).to_value(),
             c"harmony_shadow_realm".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16986,7 +16974,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony_intl_best_fit_matcher).to_bool(),
+            (*harmony_intl_best_fit_matcher).to_value(),
             c"harmony_intl_best_fit_matcher".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -16995,7 +16983,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_decorators).to_bool(),
+            (*js_decorators).to_value(),
             c"js_decorators".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17004,7 +16992,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_source_phase_imports).to_bool(),
+            (*js_source_phase_imports).to_value(),
             c"js_source_phase_imports".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17013,7 +17001,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sparkplug_inline_smi).to_bool(),
+            (*sparkplug_inline_smi).to_value(),
             c"sparkplug_inline_smi".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17022,7 +17010,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_instruction_tracing).to_bool(),
+            (*wasm_instruction_tracing).to_value(),
             c"wasm_instruction_tracing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17031,7 +17019,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_shared).to_bool(),
+            (*wasm_shared).to_value(),
             c"wasm_shared".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17040,7 +17028,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_fp).to_bool(),
+            (*wasm_fp).to_value(),
             c"wasm_fp16".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17049,7 +17037,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_memory_control).to_bool(),
+            (*wasm_memory_control).to_value(),
             c"wasm_memory_control".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17058,7 +17046,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_wasmfx).to_bool(),
+            (*wasm_wasmfx).to_value(),
             c"wasm_wasmfx".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17067,7 +17055,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_compilation_hints).to_bool(),
+            (*wasm_compilation_hints).to_value(),
             c"wasm_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17076,7 +17064,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_growable_stacks).to_bool(),
+            (*wasm_growable_stacks).to_value(),
             c"wasm_growable_stacks".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17085,7 +17073,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_stringref).to_bool(),
+            (*wasm_stringref).to_value(),
             c"wasm_stringref".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17094,7 +17082,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_stringref,
             c"wasm_stringref".as_ptr(),
@@ -17103,7 +17091,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_imported_strings_utf).to_bool(),
+            (*wasm_imported_strings_utf).to_value(),
             c"wasm_imported_strings_utf8".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17112,7 +17100,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_imported_strings_utf8,
             c"wasm_imported_strings_utf8".as_ptr(),
@@ -17121,7 +17109,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_acquire_release).to_bool(),
+            (*wasm_acquire_release).to_value(),
             c"wasm_acquire_release".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17130,7 +17118,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_acquire_release,
             c"wasm_acquire_release".as_ptr(),
@@ -17139,7 +17127,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_compact_imports).to_bool(),
+            (*wasm_compact_imports).to_value(),
             c"wasm_compact_imports".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17148,7 +17136,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_compact_imports,
             c"wasm_compact_imports".as_ptr(),
@@ -17157,7 +17145,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_staging).to_bool(),
+            (*js_staging).to_value(),
             c"js_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_immutable_arraybuffer,
             c"js_immutable_arraybuffer".as_ptr(),
@@ -17166,7 +17154,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony).to_bool(),
+            (*harmony).to_value(),
             c"harmony".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_immutable_arraybuffer,
             c"js_immutable_arraybuffer".as_ptr(),
@@ -17175,7 +17163,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_staging).to_bool(),
+            (*js_staging).to_value(),
             c"js_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_import_bytes,
             c"js_import_bytes".as_ptr(),
@@ -17184,7 +17172,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony).to_bool(),
+            (*harmony).to_value(),
             c"harmony".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_import_bytes,
             c"js_import_bytes".as_ptr(),
@@ -17193,7 +17181,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_staging).to_bool(),
+            (*js_staging).to_value(),
             c"js_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_defer_import_eval,
             c"js_defer_import_eval".as_ptr(),
@@ -17202,7 +17190,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony).to_bool(),
+            (*harmony).to_value(),
             c"harmony".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_defer_import_eval,
             c"js_defer_import_eval".as_ptr(),
@@ -17211,7 +17199,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*js_staging).to_bool(),
+            (*js_staging).to_value(),
             c"js_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_regexp_buffer_boundaries,
             c"js_regexp_buffer_boundaries".as_ptr(),
@@ -17220,7 +17208,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony).to_bool(),
+            (*harmony).to_value(),
             c"harmony".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_regexp_buffer_boundaries,
             c"js_regexp_buffer_boundaries".as_ptr(),
@@ -17229,7 +17217,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).always_specialize_for_script_context,
             c"always_specialize_for_script_context".as_ptr(),
@@ -17238,7 +17226,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_staging).to_bool(),
+            (*wasm_staging).to_value(),
             c"wasm_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_custom_descriptors,
             c"wasm_custom_descriptors".as_ptr(),
@@ -17247,7 +17235,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_revectorize,
             c"wasm_revectorize".as_ptr(),
@@ -17256,7 +17244,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_staging).to_bool(),
+            (*wasm_staging).to_value(),
             c"wasm_staging".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wide_arithmetic,
             c"wasm_wide_arithmetic".as_ptr(),
@@ -17265,7 +17253,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*harmony).to_bool(),
+            (*harmony).to_value(),
             c"harmony".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_staging,
             c"js_staging".as_ptr(),
@@ -17274,7 +17262,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).harmony_import_attributes,
             c"harmony_import_attributes".as_ptr(),
@@ -17283,7 +17271,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).harmony_import_attributes,
             c"harmony_import_attributes".as_ptr(),
@@ -17292,7 +17280,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).harmony_temporal,
             c"harmony_temporal".as_ptr(),
@@ -17301,7 +17289,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).harmony_temporal,
             c"harmony_temporal".as_ptr(),
@@ -17310,7 +17298,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_esm_ns_reexport,
             c"js_esm_ns_reexport".as_ptr(),
@@ -17319,7 +17307,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_esm_ns_reexport,
             c"js_esm_ns_reexport".as_ptr(),
@@ -17328,7 +17316,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_join,
             c"js_iterator_join".as_ptr(),
@@ -17337,7 +17325,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_join,
             c"js_iterator_join".as_ptr(),
@@ -17346,7 +17334,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_sequencing,
             c"js_iterator_sequencing".as_ptr(),
@@ -17355,7 +17343,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_sequencing,
             c"js_iterator_sequencing".as_ptr(),
@@ -17364,7 +17352,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_joint_iteration,
             c"js_joint_iteration".as_ptr(),
@@ -17373,7 +17361,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_joint_iteration,
             c"js_joint_iteration".as_ptr(),
@@ -17382,7 +17370,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_pr_3883,
             c"js_pr_3883".as_ptr(),
@@ -17391,7 +17379,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_pr_3883,
             c"js_pr_3883".as_ptr(),
@@ -17400,7 +17388,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_includes,
             c"js_iterator_includes".as_ptr(),
@@ -17409,7 +17397,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_iterator_includes,
             c"js_iterator_includes".as_ptr(),
@@ -17418,7 +17406,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*js_shipping).to_bool(),
+            !(*js_shipping).to_value(),
             c"!js_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_import_text,
             c"js_import_text".as_ptr(),
@@ -17427,7 +17415,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_import_text,
             c"js_import_text".as_ptr(),
@@ -17436,7 +17424,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*harmony_shipping).to_bool(),
+            !(*harmony_shipping).to_value(),
             c"!harmony_shipping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).js_shipping,
             c"js_shipping".as_ptr(),
@@ -17445,7 +17433,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_unsafe_fast_api_wrapper,
             c"wasm_unsafe_fast_api_wrapper".as_ptr(),
@@ -17468,9 +17456,9 @@ impl ImplicationProcessor {
             true,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_num_compilation_tasks,
             c"wasm_num_compilation_tasks".as_ptr(),
@@ -17479,7 +17467,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_offheap_memory).to_bool(),
+            (*trace_wasm_offheap_memory).to_value(),
             c"trace_wasm_offheap_memory".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17488,16 +17476,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_offheap_memory,
             c"trace_wasm_offheap_memory".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.wasm_max_code_space_size_mb.to_u32() > DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB,
+            V8_FLAGS.wasm_max_code_space_size_mb.to_value() > DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB,
             c"wasm_max_code_space_size_mb > kDefaultMaxWasmCodeSpaceSizeMb".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_max_code_space_size_mb,
             c"wasm_max_code_space_size_mb".as_ptr(),
@@ -17506,28 +17494,28 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*liftoff).to_bool(),
+            !(*liftoff).to_value(),
             c"!liftoff".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
             c"wasm_dynamic_tiering".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if !Internals::is_valid_smi::<i32>((*wasm_wrapper_tiering_budget).value()) {
+        if !Internals::is_valid_smi((*wasm_wrapper_tiering_budget).value()) {
             {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 59>(
+                shl::<FlagError, _>(
                     t.live(),
                     rt::literal(b"Internals::IsValidSmi(wasm_wrapper_tiering_budget.value())\0"),
                 );
             }
             rt::fatal!(v8_fatal, c"unreachable code");
         }
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.wasm_wrapper_tiering_budget.to_i32() < 1,
+            V8_FLAGS.wasm_wrapper_tiering_budget.to_value() < 1,
             c"wasm_wrapper_tiering_budget < 1".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wrapper_tiering_budget,
             c"wasm_wrapper_tiering_budget".as_ptr(),
@@ -17536,7 +17524,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_compilation_times).to_bool(),
+            (*trace_wasm_compilation_times).to_value(),
             c"trace_wasm_compilation_times".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17545,7 +17533,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_compilation_times,
             c"trace_wasm_compilation_times".as_ptr(),
@@ -17554,9 +17542,9 @@ impl ImplicationProcessor {
         );
         // 1 will be rounded up to the smallest possible initial stack size, which
         // depends on the stack limit margin and the platform's page size.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*wasm_growable_stacks).to_bool(),
+            (*wasm_growable_stacks).to_value(),
             c"wasm_growable_stacks".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_stack_switching_stack_size,
             c"wasm_stack_switching_stack_size".as_ptr(),
@@ -17565,7 +17553,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*liftoff_only).to_bool(),
+            (*liftoff_only).to_value(),
             c"liftoff_only".as_ptr(),
             &raw mut (*V8_FLAGS.p()).liftoff,
             c"liftoff".as_ptr(),
@@ -17574,7 +17562,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*liftoff_only).to_bool(),
+            (*liftoff_only).to_value(),
             c"liftoff_only".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_tier_up,
             c"wasm_tier_up".as_ptr(),
@@ -17583,7 +17571,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*liftoff_only).to_bool(),
+            (*liftoff_only).to_value(),
             c"liftoff_only".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
             c"wasm_dynamic_tiering".as_ptr(),
@@ -17592,7 +17580,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*liftoff_only).to_bool(),
+            (*liftoff_only).to_value(),
             c"liftoff_only".as_ptr(),
             ENABLE_TESTING_OPCODE_IN_WASM_STATIC.p(),
             c"enable_testing_opcode_in_wasm".as_ptr(),
@@ -17603,7 +17591,7 @@ impl ImplicationProcessor {
         // and predictable mode.
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_sync_tier_up,
             c"wasm_sync_tier_up".as_ptr(),
@@ -17612,7 +17600,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_sync_tier_up,
             c"wasm_sync_tier_up".as_ptr(),
@@ -17621,7 +17609,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_memory).to_bool(),
+            (*trace_wasm_memory).to_value(),
             c"trace_wasm_memory".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17630,7 +17618,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_memory,
             c"trace_wasm_memory".as_ptr(),
@@ -17639,7 +17627,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_globals).to_bool(),
+            (*trace_wasm_globals).to_value(),
             c"trace_wasm_globals".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17648,7 +17636,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_globals,
             c"trace_wasm_globals".as_ptr(),
@@ -17657,7 +17645,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_pgo_to_file,
             c"wasm_pgo_to_file".as_ptr(),
@@ -17679,7 +17667,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_pgo_to_file).to_bool(),
+            (*wasm_pgo_to_file).to_value(),
             c"wasm_pgo_to_file".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded,
             c"single_threaded".as_ptr(),
@@ -17688,7 +17676,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_pgo_from_file,
             c"wasm_pgo_from_file".as_ptr(),
@@ -17710,7 +17698,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_fast_api).to_bool(),
+            (*wasm_fast_api).to_value(),
             c"wasm_fast_api".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17719,7 +17707,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_assert_types).to_bool(),
+            (*wasm_assert_types).to_value(),
             c"wasm_assert_types".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17729,7 +17717,7 @@ impl ImplicationProcessor {
         // Deopt only works in combination with feedback.
         changed |= Self::trigger_implication_bool(
             this,
-            !(*liftoff).to_bool(),
+            !(*liftoff).to_value(),
             c"!liftoff".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_deopt,
             c"wasm_deopt".as_ptr(),
@@ -17739,7 +17727,7 @@ impl ImplicationProcessor {
         // Unsafe additions to the GC proposal for performance experiments.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_assume_ref_cast_succeeds,
             c"wasm_assume_ref_cast_succeeds".as_ptr(),
@@ -17764,7 +17752,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_ref_cast_nop,
             c"wasm_ref_cast_nop".as_ptr(),
@@ -17786,7 +17774,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_skip_null_checks,
             c"wasm_skip_null_checks".as_ptr(),
@@ -17808,7 +17796,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_skip_bounds_checks,
             c"wasm_skip_bounds_checks".as_ptr(),
@@ -17831,7 +17819,7 @@ impl ImplicationProcessor {
         // Experimental variants of the Custom Descriptors prototype implementation.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_js_interop).to_bool(),
+            (*wasm_js_interop).to_value(),
             c"wasm_js_interop".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17840,7 +17828,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_js_interop).to_bool(),
+            (*wasm_js_interop).to_value(),
             c"wasm_js_interop".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_custom_descriptors,
             c"wasm_custom_descriptors".as_ptr(),
@@ -17849,7 +17837,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_merged_descriptors).to_bool(),
+            (*wasm_merged_descriptors).to_value(),
             c"wasm_merged_descriptors".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17858,7 +17846,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_bounds_checks,
             c"wasm_bounds_checks".as_ptr(),
@@ -17880,7 +17868,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_stack_checks,
             c"wasm_stack_checks".as_ptr(),
@@ -17903,7 +17891,7 @@ impl ImplicationProcessor {
         // "no bounds checks" implies "no enforced bounds checks".
         changed |= Self::trigger_implication_bool(
             this,
-            !(*wasm_bounds_checks).to_bool(),
+            !(*wasm_bounds_checks).to_value(),
             c"!wasm_bounds_checks".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_enforce_bounds_checks,
             c"wasm_enforce_bounds_checks".as_ptr(),
@@ -17912,7 +17900,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_inlining).to_bool(),
+            (*trace_wasm_inlining).to_value(),
             c"trace_wasm_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17921,7 +17909,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_inlining,
             c"trace_wasm_inlining".as_ptr(),
@@ -17930,7 +17918,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_typer).to_bool(),
+            (*trace_wasm_typer).to_value(),
             c"trace_wasm_typer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17939,7 +17927,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_typer,
             c"trace_wasm_typer".as_ptr(),
@@ -17948,7 +17936,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_simd_shuffle).to_bool(),
+            (*trace_wasm_simd_shuffle).to_value(),
             c"trace_wasm_simd_shuffle".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17957,7 +17945,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_simd_shuffle,
             c"trace_wasm_simd_shuffle".as_ptr(),
@@ -17969,7 +17957,7 @@ impl ImplicationProcessor {
         // disabled altogether.
         changed |= Self::trigger_implication_bool(
             this,
-            !(*wasm_inlining).to_bool(),
+            !(*wasm_inlining).to_value(),
             c"!wasm_inlining".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining_call_indirect,
             c"wasm_inlining_call_indirect".as_ptr(),
@@ -17978,7 +17966,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_random_rescheduling).to_bool(),
+            (*wasm_random_rescheduling).to_value(),
             c"wasm_random_rescheduling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -17987,7 +17975,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_loop_peeling).to_bool(),
+            (*trace_wasm_loop_peeling).to_value(),
             c"trace_wasm_loop_peeling".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -17996,7 +17984,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_loop_peeling,
             c"trace_wasm_loop_peeling".as_ptr(),
@@ -18005,7 +17993,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_fuzzer_gen_test).to_bool(),
+            (*wasm_fuzzer_gen_test).to_value(),
             c"wasm_fuzzer_gen_test".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded,
             c"single_threaded".as_ptr(),
@@ -18014,7 +18002,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_wasm_code).to_bool(),
+            (*print_wasm_code).to_value(),
             c"print_wasm_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18023,7 +18011,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_wasm_code,
             c"print_wasm_code".as_ptr(),
@@ -18032,7 +18020,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_wasm_stub_code).to_bool(),
+            (*print_wasm_stub_code).to_value(),
             c"print_wasm_stub_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18041,7 +18029,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_wasm_stub_code,
             c"print_wasm_stub_code".as_ptr(),
@@ -18050,7 +18038,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_code_gc).to_bool(),
+            (*trace_wasm_code_gc).to_value(),
             c"trace_wasm_code_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18059,7 +18047,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_code_gc,
             c"trace_wasm_code_gc".as_ptr(),
@@ -18068,7 +18056,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm).to_bool(),
+            (*trace_wasm).to_value(),
             c"trace_wasm".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18077,7 +18065,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm,
             c"trace_wasm".as_ptr(),
@@ -18089,7 +18077,7 @@ impl ImplicationProcessor {
         // enabled by default, one cannot trace the production configuration anymore.
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm).to_bool(),
+            (*trace_wasm).to_value(),
             c"trace_wasm".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining,
             c"wasm_inlining".as_ptr(),
@@ -18100,7 +18088,7 @@ impl ImplicationProcessor {
 
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_revectorize).to_bool(),
+            (*trace_wasm_revectorize).to_value(),
             c"trace_wasm_revectorize".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18109,7 +18097,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_revectorize,
             c"trace_wasm_revectorize".as_ptr(),
@@ -18118,7 +18106,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_jitless_if_available_for_testing).to_bool(),
+            (*wasm_jitless_if_available_for_testing).to_value(),
             c"wasm_jitless_if_available_for_testing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbolev,
             c"turbolev".as_ptr(),
@@ -18130,7 +18118,7 @@ impl ImplicationProcessor {
         // So always allow mixing old and new EH for fuzzing.
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_allow_mixed_eh_for_testing,
             c"wasm_allow_mixed_eh_for_testing".as_ptr(),
@@ -18139,7 +18127,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_code_coverage).to_bool(),
+            (*wasm_code_coverage).to_value(),
             c"wasm_code_coverage".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_loop_unrolling,
             c"wasm_loop_unrolling".as_ptr(),
@@ -18148,7 +18136,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_code_coverage).to_bool(),
+            (*wasm_code_coverage).to_value(),
             c"wasm_code_coverage".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining,
             c"wasm_inlining".as_ptr(),
@@ -18158,7 +18146,7 @@ impl ImplicationProcessor {
         // Wasm code coverage is not supported by the Wasm interpreter.
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*wasm_code_coverage).to_bool(),
+            (*wasm_code_coverage).to_value(),
             c"wasm_code_coverage".as_ptr(),
             WASM_JITLESS_STATIC.p(),
             c"wasm_jitless".as_ptr(),
@@ -18170,7 +18158,7 @@ impl ImplicationProcessor {
         // it introduces.
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*wasm_code_coverage).to_bool(),
+            (*wasm_code_coverage).to_value(),
             c"wasm_code_coverage".as_ptr(),
             WASM_OPT_STATIC.p(),
             c"wasm_opt".as_ptr(),
@@ -18179,7 +18167,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_compilation_hints).to_bool(),
+            (*trace_wasm_compilation_hints).to_value(),
             c"trace_wasm_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18188,7 +18176,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_compilation_hints,
             c"trace_wasm_compilation_hints".as_ptr(),
@@ -18197,7 +18185,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_generate_compilation_hints,
             c"wasm_generate_compilation_hints".as_ptr(),
@@ -18222,7 +18210,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_wasm_generate_compilation_hints,
             c"trace_wasm_generate_compilation_hints".as_ptr(),
@@ -18248,7 +18236,7 @@ impl ImplicationProcessor {
         // Feedback collection is guarded by the --wasm-inlining flag.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining,
             c"wasm_inlining".as_ptr(),
@@ -18257,7 +18245,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_inlining,
             c"wasm_inlining".as_ptr(),
@@ -18267,7 +18255,7 @@ impl ImplicationProcessor {
         // --wasm-code-coverage implies --no-wasm-inlining.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_code_coverage,
             c"wasm_code_coverage".as_ptr(),
@@ -18276,7 +18264,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_code_coverage,
             c"wasm_code_coverage".as_ptr(),
@@ -18286,7 +18274,7 @@ impl ImplicationProcessor {
         // We need liftoff to generate feedback when generating compilation hints.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).liftoff,
             c"liftoff".as_ptr(),
@@ -18295,7 +18283,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).liftoff,
             c"liftoff".as_ptr(),
@@ -18307,7 +18295,7 @@ impl ImplicationProcessor {
         // section.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_tier_up,
             c"wasm_tier_up".as_ptr(),
@@ -18316,7 +18304,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_tier_up,
             c"wasm_tier_up".as_ptr(),
@@ -18324,18 +18312,18 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Compilation hints generation is incompatible with eager tier-up.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_eager_tier_up_function,
             c"wasm_eager_tier_up_function".as_ptr(),
             FLAGDEFAULT_WASM_EAGER_TIER_UP_FUNCTION,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_eager_tier_up_function,
             c"wasm_eager_tier_up_function".as_ptr(),
@@ -18346,7 +18334,7 @@ impl ImplicationProcessor {
         // --no-wasm-dynamic-tiering or --no-wasm-lazy-compilation.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
             c"wasm_dynamic_tiering".as_ptr(),
@@ -18355,7 +18343,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
             c"wasm_dynamic_tiering".as_ptr(),
@@ -18364,7 +18352,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_lazy_compilation,
             c"wasm_lazy_compilation".as_ptr(),
@@ -18373,7 +18361,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_lazy_compilation,
             c"wasm_lazy_compilation".as_ptr(),
@@ -18383,7 +18371,7 @@ impl ImplicationProcessor {
         // --single-threaded implies --no-wasm-tier-up.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded,
             c"single_threaded".as_ptr(),
@@ -18392,7 +18380,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded,
             c"single_threaded".as_ptr(),
@@ -18403,7 +18391,7 @@ impl ImplicationProcessor {
         // implemented in liftoff yet.
         changed |= Self::trigger_implication_bool(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wasmfx,
             c"wasm_wasmfx".as_ptr(),
@@ -18412,7 +18400,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wasmfx,
             c"wasm_wasmfx".as_ptr(),
@@ -18423,7 +18411,7 @@ impl ImplicationProcessor {
         // that bails out liftoff.
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*wasm_generate_compilation_hints).to_bool(),
+            (*wasm_generate_compilation_hints).to_value(),
             c"wasm_generate_compilation_hints".as_ptr(),
             ENABLE_TESTING_OPCODE_IN_WASM_STATIC.p(),
             c"enable_testing_opcode_in_wasm".as_ptr(),
@@ -18432,7 +18420,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*trace_wasm_generate_compilation_hints).to_bool(),
+            (*trace_wasm_generate_compilation_hints).to_value(),
             c"trace_wasm_generate_compilation_hints".as_ptr(),
             ENABLE_TESTING_OPCODE_IN_WASM_STATIC.p(),
             c"enable_testing_opcode_in_wasm".as_ptr(),
@@ -18440,45 +18428,45 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Set minimum semi space growth factor
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.semi_space_growth_factor.to_i32() < 2,
+            V8_FLAGS.semi_space_growth_factor.to_value() < 2,
             c"semi_space_growth_factor < 2".as_ptr(),
             &raw mut (*V8_FLAGS.p()).semi_space_growth_factor,
             c"semi_space_growth_factor".as_ptr(),
             2,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).preconfigured_old_space_size,
             c"preconfigured_old_space_size".as_ptr(),
             32,
             ImplicationStrength::WeakImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.cppgc_random_gc_interval.to_i32() < 0,
+            V8_FLAGS.cppgc_random_gc_interval.to_value() < 0,
             c"cppgc_random_gc_interval < 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppgc_random_gc_interval,
             c"cppgc_random_gc_interval".as_ptr(),
             0,
             ImplicationStrength::StrongImplication,
         );
-        if !Internals::is_valid_smi::<i32>((*retain_maps_for_n_gc).value()) {
+        if !Internals::is_valid_smi((*retain_maps_for_n_gc).value()) {
             {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 52>(t.live(), rt::literal(b"Internals::IsValidSmi(retain_maps_for_n_gc.value())\0"));
+                shl::<FlagError, _>(t.live(), rt::literal(b"Internals::IsValidSmi(retain_maps_for_n_gc.value())\0"));
             }
             rt::fatal!(v8_fatal, c"unreachable code");
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc).to_bool(),
+            (*trace_gc).to_value(),
             c"trace_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18487,7 +18475,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc,
             c"trace_gc".as_ptr(),
@@ -18496,7 +18484,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_nvp).to_bool(),
+            (*trace_gc_nvp).to_value(),
             c"trace_gc_nvp".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18505,7 +18493,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_nvp,
             c"trace_gc_nvp".as_ptr(),
@@ -18514,7 +18502,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_ignore_scavenger).to_bool(),
+            (*trace_gc_ignore_scavenger).to_value(),
             c"trace_gc_ignore_scavenger".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18523,7 +18511,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_ignore_scavenger,
             c"trace_gc_ignore_scavenger".as_ptr(),
@@ -18532,7 +18520,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_memory_reducer).to_bool(),
+            (*trace_memory_reducer).to_value(),
             c"trace_memory_reducer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18541,7 +18529,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_memory_reducer,
             c"trace_memory_reducer".as_ptr(),
@@ -18550,7 +18538,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_verbose).to_bool(),
+            (*trace_gc_verbose).to_value(),
             c"trace_gc_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18559,7 +18547,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_verbose,
             c"trace_gc_verbose".as_ptr(),
@@ -18568,7 +18556,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_verbose).to_bool(),
+            (*trace_gc_verbose).to_value(),
             c"trace_gc_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc,
             c"trace_gc".as_ptr(),
@@ -18577,7 +18565,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_freelists).to_bool(),
+            (*trace_gc_freelists).to_value(),
             c"trace_gc_freelists".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18586,7 +18574,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_freelists,
             c"trace_gc_freelists".as_ptr(),
@@ -18595,7 +18583,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_freelists_verbose).to_bool(),
+            (*trace_gc_freelists_verbose).to_value(),
             c"trace_gc_freelists_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18604,7 +18592,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_freelists_verbose,
             c"trace_gc_freelists_verbose".as_ptr(),
@@ -18613,7 +18601,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_freelists_verbose).to_bool(),
+            (*trace_gc_freelists_verbose).to_value(),
             c"trace_gc_freelists_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_freelists,
             c"trace_gc_freelists".as_ptr(),
@@ -18622,7 +18610,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_heap_layout).to_bool(),
+            (*trace_gc_heap_layout).to_value(),
             c"trace_gc_heap_layout".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18631,7 +18619,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_heap_layout,
             c"trace_gc_heap_layout".as_ptr(),
@@ -18640,7 +18628,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_evacuation_candidates).to_bool(),
+            (*trace_evacuation_candidates).to_value(),
             c"trace_evacuation_candidates".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18649,7 +18637,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_evacuation_candidates,
             c"trace_evacuation_candidates".as_ptr(),
@@ -18658,7 +18646,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_pending_allocations).to_bool(),
+            (*trace_pending_allocations).to_value(),
             c"trace_pending_allocations".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18667,7 +18655,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_pending_allocations,
             c"trace_pending_allocations".as_ptr(),
@@ -18676,7 +18664,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_fragmentation).to_bool(),
+            (*trace_fragmentation).to_value(),
             c"trace_fragmentation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18685,7 +18673,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_fragmentation,
             c"trace_fragmentation".as_ptr(),
@@ -18694,7 +18682,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_fragmentation_verbose).to_bool(),
+            (*trace_fragmentation_verbose).to_value(),
             c"trace_fragmentation_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18703,7 +18691,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_fragmentation_verbose,
             c"trace_fragmentation_verbose".as_ptr(),
@@ -18712,7 +18700,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*minor_ms_trace_fragmentation).to_bool(),
+            (*minor_ms_trace_fragmentation).to_value(),
             c"minor_ms_trace_fragmentation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18721,7 +18709,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).minor_ms_trace_fragmentation,
             c"minor_ms_trace_fragmentation".as_ptr(),
@@ -18730,7 +18718,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_evacuation).to_bool(),
+            (*trace_evacuation).to_value(),
             c"trace_evacuation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18739,7 +18727,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_evacuation,
             c"trace_evacuation".as_ptr(),
@@ -18748,7 +18736,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_mutator_utilization).to_bool(),
+            (*trace_mutator_utilization).to_value(),
             c"trace_mutator_utilization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18757,7 +18745,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_mutator_utilization,
             c"trace_mutator_utilization".as_ptr(),
@@ -18766,7 +18754,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_unmapper).to_bool(),
+            (*trace_unmapper).to_value(),
             c"trace_unmapper".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18775,7 +18763,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_unmapper,
             c"trace_unmapper".as_ptr(),
@@ -18784,7 +18772,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_parallel_scavenge).to_bool(),
+            (*trace_parallel_scavenge).to_value(),
             c"trace_parallel_scavenge".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18793,7 +18781,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_parallel_scavenge,
             c"trace_parallel_scavenge".as_ptr(),
@@ -18802,7 +18790,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*cppgc_young_generation).to_bool(),
+            (*cppgc_young_generation).to_value(),
             c"cppgc_young_generation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -18812,7 +18800,7 @@ impl ImplicationProcessor {
         // CppGC young generation (enables unified young heap) is based on Minor MS.
         changed |= Self::trigger_implication_bool(
             this,
-            (*cppgc_young_generation).to_bool(),
+            (*cppgc_young_generation).to_value(),
             c"cppgc_young_generation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).minor_ms,
             c"minor_ms".as_ptr(),
@@ -18823,7 +18811,7 @@ impl ImplicationProcessor {
         // optimization.
         changed |= Self::trigger_implication_bool(
             this,
-            (*cppgc_young_generation).to_bool(),
+            (*cppgc_young_generation).to_value(),
             c"cppgc_young_generation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).reclaim_unmodified_wrappers,
             c"reclaim_unmodified_wrappers".as_ptr(),
@@ -18832,7 +18820,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_concurrent_marking).to_bool(),
+            (*trace_concurrent_marking).to_value(),
             c"trace_concurrent_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18841,7 +18829,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_concurrent_marking,
             c"trace_concurrent_marking".as_ptr(),
@@ -18850,7 +18838,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*concurrent_sweeping).to_bool(),
+            !(*concurrent_sweeping).to_value(),
             c"!concurrent_sweeping".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping,
             c"concurrent_array_buffer_sweeping".as_ptr(),
@@ -18859,7 +18847,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_incremental_marking).to_bool(),
+            (*trace_incremental_marking).to_value(),
             c"trace_incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18868,7 +18856,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_incremental_marking,
             c"trace_incremental_marking".as_ptr(),
@@ -18877,7 +18865,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_gc_clearing_dependency_graph).to_bool(),
+            (*print_gc_clearing_dependency_graph).to_value(),
             c"print_gc_clearing_dependency_graph".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18886,7 +18874,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_gc_clearing_dependency_graph,
             c"print_gc_clearing_dependency_graph".as_ptr(),
@@ -18895,7 +18883,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_stress_marking).to_bool(),
+            (*trace_stress_marking).to_value(),
             c"trace_stress_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18904,7 +18892,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_stress_marking,
             c"trace_stress_marking".as_ptr(),
@@ -18913,7 +18901,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_stress_scavenge).to_bool(),
+            (*trace_stress_scavenge).to_value(),
             c"trace_stress_scavenge".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18922,7 +18910,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_stress_scavenge,
             c"trace_stress_scavenge".as_ptr(),
@@ -18931,7 +18919,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*track_gc_object_stats).to_bool(),
+            (*track_gc_object_stats).to_value(),
             c"track_gc_object_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18940,7 +18928,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).track_gc_object_stats,
             c"track_gc_object_stats".as_ptr(),
@@ -18949,7 +18937,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_object_stats).to_bool(),
+            (*trace_gc_object_stats).to_value(),
             c"trace_gc_object_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18958,7 +18946,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_object_stats,
             c"trace_gc_object_stats".as_ptr(),
@@ -18967,7 +18955,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_zone_stats).to_bool(),
+            (*trace_zone_stats).to_value(),
             c"trace_zone_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -18976,15 +18964,15 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_zone_stats,
             c"trace_zone_stats".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*trace_zone_stats).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*trace_zone_stats).to_value() {
+            __atomic_base::store(
                 &raw mut (*ZONE_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -18992,7 +18980,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_zone_type_stats).to_bool(),
+            (*trace_zone_type_stats).to_value(),
             c"trace_zone_type_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19001,15 +18989,15 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_zone_type_stats,
             c"trace_zone_type_stats".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*trace_zone_type_stats).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*trace_zone_type_stats).to_value() {
+            __atomic_base::store(
                 &raw mut (*ZONE_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19017,22 +19005,22 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_object_stats).to_bool(),
+            (*trace_gc_object_stats).to_value(),
             c"trace_gc_object_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).track_gc_object_stats,
             c"track_gc_object_stats".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        if (*track_gc_object_stats).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*track_gc_object_stats).to_value() {
+            __atomic_base::store(
                 &raw mut (*GC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
             );
         }
-        if (*trace_gc_object_stats).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*trace_gc_object_stats).to_value() {
+            __atomic_base::store(
                 &raw mut (*GC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19040,7 +19028,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_object_stats_all_objects).to_bool(),
+            (*trace_gc_object_stats_all_objects).to_value(),
             c"trace_gc_object_stats_all_objects".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19049,7 +19037,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_object_stats_all_objects,
             c"trace_gc_object_stats_all_objects".as_ptr(),
@@ -19058,7 +19046,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_object_stats_all_objects).to_bool(),
+            (*trace_gc_object_stats_all_objects).to_value(),
             c"trace_gc_object_stats_all_objects".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_gc_object_stats,
             c"trace_gc_object_stats".as_ptr(),
@@ -19067,7 +19055,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_gc_object_stats).to_bool(),
+            (*trace_gc_object_stats).to_value(),
             c"trace_gc_object_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).incremental_marking,
             c"incremental_marking".as_ptr(),
@@ -19076,7 +19064,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*incremental_marking).to_bool(),
+            !(*incremental_marking).to_value(),
             c"!incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_marking,
             c"concurrent_marking".as_ptr(),
@@ -19085,7 +19073,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*parallel_marking).to_bool(),
+            !(*parallel_marking).to_value(),
             c"!parallel_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_marking,
             c"concurrent_marking".as_ptr(),
@@ -19094,7 +19082,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*concurrent_marking).to_bool(),
+            (*concurrent_marking).to_value(),
             c"concurrent_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).incremental_marking,
             c"incremental_marking".as_ptr(),
@@ -19103,7 +19091,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_detached_contexts).to_bool(),
+            (*trace_detached_contexts).to_value(),
             c"trace_detached_contexts".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19112,7 +19100,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_detached_contexts,
             c"trace_detached_contexts".as_ptr(),
@@ -19121,34 +19109,34 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_detached_contexts).to_bool(),
+            (*trace_detached_contexts).to_value(),
             c"trace_detached_contexts".as_ptr(),
             &raw mut (*V8_FLAGS.p()).track_detached_contexts,
             c"track_detached_contexts".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.memory_reducer_gc_count.to_u32() < 1,
+            V8_FLAGS.memory_reducer_gc_count.to_value() < 1,
             c"memory_reducer_gc_count < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer_gc_count,
             c"memory_reducer_gc_count".as_ptr(),
             1,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.memory_reducer_delay_ms.to_u32() < 1,
+            V8_FLAGS.memory_reducer_delay_ms.to_value() < 1,
             c"memory_reducer_delay_ms < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms,
             c"memory_reducer_delay_ms".as_ptr(),
             1,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.gc_memory_reducer_start_delay_ms.to_u32() < 1,
+            V8_FLAGS.gc_memory_reducer_start_delay_ms.to_value() < 1,
             c"gc_memory_reducer_start_delay_ms < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).gc_memory_reducer_start_delay_ms,
             c"gc_memory_reducer_start_delay_ms".as_ptr(),
@@ -19157,7 +19145,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_compaction).to_bool(),
+            (*stress_compaction).to_value(),
             c"stress_compaction".as_ptr(),
             &raw mut (*V8_FLAGS.p()).gc_global,
             c"gc_global".as_ptr(),
@@ -19166,16 +19154,16 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_compaction).to_bool(),
+            (*stress_compaction).to_value(),
             c"stress_compaction".as_ptr(),
             &raw mut (*V8_FLAGS.p()).resize_large_object,
             c"resize_large_object".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*stress_compaction).to_bool(),
+            (*stress_compaction).to_value(),
             c"stress_compaction".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_semi_space_size,
             c"max_semi_space_size".as_ptr(),
@@ -19184,7 +19172,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*stress_flush_code).to_bool(),
+            (*stress_flush_code).to_value(),
             c"stress_flush_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).flush_baseline_code,
             c"flush_baseline_code".as_ptr(),
@@ -19193,7 +19181,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_flush_code).to_bool(),
+            (*trace_flush_code).to_value(),
             c"trace_flush_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19202,7 +19190,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_flush_code,
             c"trace_flush_code".as_ptr(),
@@ -19211,7 +19199,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).managed_zone_memory,
             c"managed_zone_memory".as_ptr(),
@@ -19220,43 +19208,43 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*memory_pool).to_bool(),
+            !(*memory_pool).to_value(),
             c"!memory_pool".as_ptr(),
             &raw mut (*V8_FLAGS.p()).managed_zone_memory,
             c"managed_zone_memory".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.stress_marking.to_u32() > 100,
+            V8_FLAGS.stress_marking.to_value() > 100,
             c"stress_marking > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_marking,
             c"stress_marking".as_ptr(),
             100,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.stress_scavenge.to_u32() > 100,
+            V8_FLAGS.stress_scavenge.to_value() > 100,
             c"stress_scavenge > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_scavenge,
             c"stress_scavenge".as_ptr(),
             100,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            (*fuzzer_gc_analysis).to_bool(),
+            (*fuzzer_gc_analysis).to_value(),
             c"fuzzer_gc_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_marking,
             c"stress_marking".as_ptr(),
             99,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            (*fuzzer_gc_analysis).to_bool(),
+            (*fuzzer_gc_analysis).to_value(),
             c"fuzzer_gc_analysis".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_scavenge,
             c"stress_scavenge".as_ptr(),
@@ -19265,7 +19253,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_context_disposal).to_bool(),
+            (*trace_context_disposal).to_value(),
             c"trace_context_disposal".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19274,7 +19262,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_context_disposal,
             c"trace_context_disposal".as_ptr(),
@@ -19283,7 +19271,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*incremental_marking).to_bool(),
+            !(*incremental_marking).to_value(),
             c"!incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_incremental_marking,
             c"cppheap_incremental_marking".as_ptr(),
@@ -19292,7 +19280,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*incremental_marking).to_bool(),
+            !(*incremental_marking).to_value(),
             c"!incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer,
             c"memory_reducer".as_ptr(),
@@ -19301,7 +19289,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*incremental_marking).to_bool(),
+            (*incremental_marking).to_value(),
             c"incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_incremental_marking,
             c"cppheap_incremental_marking".as_ptr(),
@@ -19310,7 +19298,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*cppheap_incremental_marking).to_bool(),
+            !(*cppheap_incremental_marking).to_value(),
             c"!cppheap_incremental_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_concurrent_marking,
             c"cppheap_concurrent_marking".as_ptr(),
@@ -19319,7 +19307,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*concurrent_marking).to_bool(),
+            !(*concurrent_marking).to_value(),
             c"!concurrent_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_concurrent_marking,
             c"cppheap_concurrent_marking".as_ptr(),
@@ -19328,7 +19316,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*concurrent_marking).to_bool(),
+            (*concurrent_marking).to_value(),
             c"concurrent_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_concurrent_marking,
             c"cppheap_concurrent_marking".as_ptr(),
@@ -19337,7 +19325,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*memory_balancer).to_bool(),
+            (*memory_balancer).to_value(),
             c"memory_balancer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer,
             c"memory_reducer".as_ptr(),
@@ -19346,7 +19334,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_memory_balancer).to_bool(),
+            (*trace_memory_balancer).to_value(),
             c"trace_memory_balancer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19355,7 +19343,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_memory_balancer,
             c"trace_memory_balancer".as_ptr(),
@@ -19364,34 +19352,34 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*expose_gc_as).to_str().is_null(),
+            !(*expose_gc_as).to_value().is_null(),
             c"expose_gc_as".as_ptr(),
             &raw mut (*V8_FLAGS.p()).expose_gc,
             c"expose_gc".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        if !Internals::is_valid_smi::<i32>((*stack_trace_limit).value()) {
+        if !Internals::is_valid_smi((*stack_trace_limit).value()) {
             {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 49>(t.live(), rt::literal(b"Internals::IsValidSmi(stack_trace_limit.value())\0"));
+                shl::<FlagError, _>(t.live(), rt::literal(b"Internals::IsValidSmi(stack_trace_limit.value())\0"));
             }
             rt::fatal!(v8_fatal, c"unreachable code");
         }
         changed |= Self::trigger_implication_bool(
             this,
-            !(*inline_new).to_bool(),
+            !(*inline_new).to_value(),
             c"!inline_new".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_allocation_folding,
             c"turbo_allocation_folding".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.switch_table_min_cases.to_u32() < 1,
+            V8_FLAGS.switch_table_min_cases.to_value() < 1,
             c"switch_table_min_cases < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).switch_table_min_cases,
             c"switch_table_min_cases".as_ptr(),
@@ -19399,9 +19387,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Correctness fuzzing treats stack overflows as crashes.
-        changed |= Self::trigger_implication::<u32>(
+        changed |= Self::trigger_implication(
             this,
-            (*correctness_fuzzer_suppressions).to_bool(),
+            (*correctness_fuzzer_suppressions).to_value(),
             c"correctness_fuzzer_suppressions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_lazy_compilation,
             c"stress_lazy_compilation".as_ptr(),
@@ -19410,7 +19398,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*max_lazy).to_bool(),
+            (*max_lazy).to_value(),
             c"max_lazy".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy,
             c"lazy".as_ptr(),
@@ -19419,7 +19407,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_opt).to_bool(),
+            (*trace_opt).to_value(),
             c"trace_opt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19428,7 +19416,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_opt,
             c"trace_opt".as_ptr(),
@@ -19437,7 +19425,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_opt_status).to_bool(),
+            (*trace_opt_status).to_value(),
             c"trace_opt_status".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19446,7 +19434,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_opt_status,
             c"trace_opt_status".as_ptr(),
@@ -19455,7 +19443,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_opt_verbose).to_bool(),
+            (*trace_opt_verbose).to_value(),
             c"trace_opt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19464,7 +19452,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_opt_verbose,
             c"trace_opt_verbose".as_ptr(),
@@ -19473,7 +19461,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_opt_verbose).to_bool(),
+            (*trace_opt_verbose).to_value(),
             c"trace_opt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_opt,
             c"trace_opt".as_ptr(),
@@ -19482,7 +19470,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_opt_stats).to_bool(),
+            (*trace_opt_stats).to_value(),
             c"trace_opt_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19491,7 +19479,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_opt_stats,
             c"trace_opt_stats".as_ptr(),
@@ -19500,7 +19488,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_deopt).to_bool(),
+            (*trace_deopt).to_value(),
             c"trace_deopt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19509,7 +19497,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_deopt,
             c"trace_deopt".as_ptr(),
@@ -19518,7 +19506,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_deopt).to_bool(),
+            (*log_deopt).to_value(),
             c"log_deopt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19527,7 +19515,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_deopt,
             c"log_deopt".as_ptr(),
@@ -19536,7 +19524,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_deopt_verbose).to_bool(),
+            (*trace_deopt_verbose).to_value(),
             c"trace_deopt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19545,7 +19533,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_deopt_verbose,
             c"trace_deopt_verbose".as_ptr(),
@@ -19554,7 +19542,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_deopt_verbose).to_bool(),
+            (*trace_deopt_verbose).to_value(),
             c"trace_deopt_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_deopt,
             c"trace_deopt".as_ptr(),
@@ -19563,7 +19551,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_file_names).to_bool(),
+            (*trace_file_names).to_value(),
             c"trace_file_names".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19572,7 +19560,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_file_names,
             c"trace_file_names".as_ptr(),
@@ -19581,7 +19569,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_serializer).to_bool(),
+            (*trace_serializer).to_value(),
             c"trace_serializer".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19590,7 +19578,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_serializer,
             c"trace_serializer".as_ptr(),
@@ -19600,7 +19588,7 @@ impl ImplicationProcessor {
         // lazy-compile-dispatcher.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*lazy_compile_dispatcher).to_bool(),
+            (*lazy_compile_dispatcher).to_value(),
             c"lazy_compile_dispatcher".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -19609,7 +19597,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_compiler_dispatcher).to_bool(),
+            (*trace_compiler_dispatcher).to_value(),
             c"trace_compiler_dispatcher".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19618,7 +19606,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_compiler_dispatcher,
             c"trace_compiler_dispatcher".as_ptr(),
@@ -19627,7 +19615,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*parallel_compile_tasks_for_eager_toplevel).to_bool(),
+            (*parallel_compile_tasks_for_eager_toplevel).to_value(),
             c"parallel_compile_tasks_for_eager_toplevel".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -19636,7 +19624,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*parallel_compile_tasks_for_eager_toplevel).to_bool(),
+            (*parallel_compile_tasks_for_eager_toplevel).to_value(),
             c"parallel_compile_tasks_for_eager_toplevel".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy_compile_dispatcher,
             c"lazy_compile_dispatcher".as_ptr(),
@@ -19645,7 +19633,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*parallel_compile_tasks_for_lazy).to_bool(),
+            (*parallel_compile_tasks_for_lazy).to_value(),
             c"parallel_compile_tasks_for_lazy".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -19654,7 +19642,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*parallel_compile_tasks_for_lazy).to_bool(),
+            (*parallel_compile_tasks_for_lazy).to_value(),
             c"parallel_compile_tasks_for_lazy".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy_compile_dispatcher,
             c"lazy_compile_dispatcher".as_ptr(),
@@ -19663,7 +19651,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).simulator_debugger,
             c"simulator_debugger".as_ptr(),
@@ -19672,7 +19660,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jit_fuzzing).to_bool(),
+            (*jit_fuzzing).to_value(),
             c"jit_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).simulator_debugger,
             c"simulator_debugger".as_ptr(),
@@ -19681,7 +19669,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*hole_fuzzing).to_bool(),
+            (*hole_fuzzing).to_value(),
             c"hole_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).simulator_debugger,
             c"simulator_debugger".as_ptr(),
@@ -19690,7 +19678,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sandbox_fuzzing).to_bool(),
+            (*sandbox_fuzzing).to_value(),
             c"sandbox_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).simulator_debugger,
             c"simulator_debugger".as_ptr(),
@@ -19699,7 +19687,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).hard_abort,
             c"hard_abort".as_ptr(),
@@ -19708,7 +19696,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*hole_fuzzing).to_bool(),
+            (*hole_fuzzing).to_value(),
             c"hole_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).hard_abort,
             c"hard_abort".as_ptr(),
@@ -19717,7 +19705,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sandbox_fuzzing).to_bool(),
+            (*sandbox_fuzzing).to_value(),
             c"sandbox_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).hard_abort,
             c"hard_abort".as_ptr(),
@@ -19727,24 +19715,24 @@ impl ImplicationProcessor {
         // Fuzzing should not set a potentially invalid path.
         changed |= Self::trigger_implication_str(
             this,
-            (*fuzzing).to_bool(),
+            (*fuzzing).to_value(),
             c"fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).heap_snapshot_path,
             c"heap_snapshot_path".as_ptr(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
             ImplicationStrength::StrongImplication,
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_ic).to_bool(),
+            (*log_ic).to_value(),
             c"log_ic".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code,
             c"log_code".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        if (*log_ic).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*log_ic).to_value() {
+            __atomic_base::store(
                 &raw mut (*IC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19752,7 +19740,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).clone_object_sidestep_transitions,
             c"clone_object_sidestep_transitions".as_ptr(),
@@ -19761,7 +19749,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sparkplug_plus).to_bool(),
+            (*sparkplug_plus).to_value(),
             c"sparkplug_plus".as_ptr(),
             &raw mut (*V8_FLAGS.p()).short_builtin_calls,
             c"short_builtin_calls".as_ptr(),
@@ -19770,7 +19758,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*mega_dom_ic).to_bool(),
+            (*mega_dom_ic).to_value(),
             c"mega_dom_ic".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -19782,17 +19770,14 @@ impl ImplicationProcessor {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 55>(
-                    t.live(),
-                    rt::literal(b"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())\0"),
-                );
+                shl::<FlagError, _>(t.live(), rt::literal(b"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())\0"));
             }
             rt::fatal!(v8_fatal, c"unreachable code");
         }
         // objects.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_prototype_users).to_bool(),
+            (*trace_prototype_users).to_value(),
             c"trace_prototype_users".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19801,7 +19786,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_prototype_users,
             c"trace_prototype_users".as_ptr(),
@@ -19810,7 +19795,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_for_in_enumerate).to_bool(),
+            (*trace_for_in_enumerate).to_value(),
             c"trace_for_in_enumerate".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19819,7 +19804,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_for_in_enumerate,
             c"trace_for_in_enumerate".as_ptr(),
@@ -19828,7 +19813,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_maps).to_bool(),
+            (*log_maps).to_value(),
             c"log_maps".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code,
             c"log_code".as_ptr(),
@@ -19837,7 +19822,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*allow_natives_for_differential_fuzzing).to_bool(),
+            (*allow_natives_for_differential_fuzzing).to_value(),
             c"allow_natives_for_differential_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).allow_natives_syntax,
             c"allow_natives_syntax".as_ptr(),
@@ -19846,7 +19831,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*correctness_fuzzer_suppressions).to_bool(),
+            (*correctness_fuzzer_suppressions).to_value(),
             c"correctness_fuzzer_suppressions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19855,7 +19840,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).correctness_fuzzer_suppressions,
             c"correctness_fuzzer_suppressions".as_ptr(),
@@ -19864,7 +19849,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*correctness_fuzzer_cross_arch_suppressions).to_bool(),
+            (*correctness_fuzzer_cross_arch_suppressions).to_value(),
             c"correctness_fuzzer_cross_arch_suppressions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19873,7 +19858,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).correctness_fuzzer_cross_arch_suppressions,
             c"correctness_fuzzer_cross_arch_suppressions".as_ptr(),
@@ -19882,7 +19867,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_rail).to_bool(),
+            (*trace_rail).to_value(),
             c"trace_rail".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19891,7 +19876,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_rail,
             c"trace_rail".as_ptr(),
@@ -19900,7 +19885,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_all_exceptions).to_bool(),
+            (*print_all_exceptions).to_value(),
             c"print_all_exceptions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19909,7 +19894,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_all_exceptions,
             c"print_all_exceptions".as_ptr(),
@@ -19918,7 +19903,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_code_range_allocation).to_bool(),
+            (*trace_code_range_allocation).to_value(),
             c"trace_code_range_allocation".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19927,15 +19912,15 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_code_range_allocation,
             c"trace_code_range_allocation".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if (*runtime_call_stats).to_bool() {
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        if (*runtime_call_stats).to_value() {
+            __atomic_base::store(
                 &raw mut (*RUNTIME_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19943,7 +19928,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*rcs).to_bool(),
+            (*rcs).to_value(),
             c"rcs".as_ptr(),
             &raw mut (*V8_FLAGS.p()).runtime_call_stats,
             c"runtime_call_stats".as_ptr(),
@@ -19952,7 +19937,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*rcs_cpu_time).to_bool(),
+            (*rcs_cpu_time).to_value(),
             c"rcs_cpu_time".as_ptr(),
             &raw mut (*V8_FLAGS.p()).rcs,
             c"rcs".as_ptr(),
@@ -19961,7 +19946,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*profile_deserialization).to_bool(),
+            (*profile_deserialization).to_value(),
             c"profile_deserialization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19970,7 +19955,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).profile_deserialization,
             c"profile_deserialization".as_ptr(),
@@ -19979,7 +19964,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_deserialization).to_bool(),
+            (*trace_deserialization).to_value(),
             c"trace_deserialization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -19988,7 +19973,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_deserialization,
             c"trace_deserialization".as_ptr(),
@@ -19997,7 +19982,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*serialization_statistics).to_bool(),
+            (*serialization_statistics).to_value(),
             c"serialization_statistics".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20006,7 +19991,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).serialization_statistics,
             c"serialization_statistics".as_ptr(),
@@ -20015,25 +20000,25 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*regexp_interpret_all).to_bool(),
+            (*regexp_interpret_all).to_value(),
             c"regexp_interpret_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_tier_up,
             c"regexp_tier_up".as_ptr(),
             false,
             ImplicationStrength::StrongImplication,
         );
-        if !Internals::is_valid_smi::<i32>((*regexp_tier_up_ticks).value()) {
+        if !Internals::is_valid_smi((*regexp_tier_up_ticks).value()) {
             {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 52>(t.live(), rt::literal(b"Internals::IsValidSmi(regexp_tier_up_ticks.value())\0"));
+                shl::<FlagError, _>(t.live(), rt::literal(b"Internals::IsValidSmi(regexp_tier_up_ticks.value())\0"));
             }
             rt::fatal!(v8_fatal, c"unreachable code");
         }
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            V8_FLAGS.regexp_tier_up_ticks.to_i32() < 0,
+            V8_FLAGS.regexp_tier_up_ticks.to_value() < 0,
             c"regexp_tier_up_ticks < 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_tier_up_ticks,
             c"regexp_tier_up_ticks".as_ptr(),
@@ -20042,7 +20027,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*jitless).to_bool(),
+            (*jitless).to_value(),
             c"jitless".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_jit_all,
             c"regexp_jit_all".as_ptr(),
@@ -20051,7 +20036,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*regexp_jit_all).to_bool(),
+            (*regexp_jit_all).to_value(),
             c"regexp_jit_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_tier_up,
             c"regexp_tier_up".as_ptr(),
@@ -20059,9 +20044,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // clang-format off
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*regexp_jit_all).to_bool(),
+            (*regexp_jit_all).to_value(),
             c"regexp_jit_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_tier_up_ticks,
             c"regexp_tier_up_ticks".as_ptr(),
@@ -20070,7 +20055,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*regexp_tier_up).to_bool(),
+            !(*regexp_tier_up).to_value(),
             c"!regexp_tier_up".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_assemble_from_bytecode,
             c"regexp_assemble_from_bytecode".as_ptr(),
@@ -20079,7 +20064,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*enable_experimental_regexp_engine).to_bool(),
+            (*enable_experimental_regexp_engine).to_value(),
             c"enable_experimental_regexp_engine".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -20088,7 +20073,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*default_to_experimental_regexp_engine).to_bool(),
+            (*default_to_experimental_regexp_engine).to_value(),
             c"default_to_experimental_regexp_engine".as_ptr(),
             &raw mut (*V8_FLAGS.p()).enable_experimental_regexp_engine,
             c"enable_experimental_regexp_engine".as_ptr(),
@@ -20097,7 +20082,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_regexp_engine_capture_group_opt).to_bool(),
+            (*experimental_regexp_engine_capture_group_opt).to_value(),
             c"experimental_regexp_engine_capture_group_opt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).enable_experimental_regexp_engine,
             c"enable_experimental_regexp_engine".as_ptr(),
@@ -20106,7 +20091,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_experimental_regexp_engine).to_bool(),
+            (*trace_experimental_regexp_engine).to_value(),
             c"trace_experimental_regexp_engine".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20115,7 +20100,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_experimental_regexp_engine,
             c"trace_experimental_regexp_engine".as_ptr(),
@@ -20124,19 +20109,19 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*enable_experimental_regexp_engine_on_excessive_backtracks).to_bool(),
+            (*enable_experimental_regexp_engine_on_excessive_backtracks).to_value(),
             c"enable_experimental_regexp_engine_on_excessive_backtracks".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
             true,
             ImplicationStrength::StrongImplication,
         );
-        if !Internals::is_valid_smi::<u32>((*regexp_backtracks_before_fallback).value()) {
+        if !Internals::is_valid_smi((*regexp_backtracks_before_fallback).value()) {
             {
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl::<FlagError, 65>(
+                shl::<FlagError, _>(
                     t.live(),
                     rt::literal(b"Internals::IsValidSmi(regexp_backtracks_before_fallback.value())\0"),
                 );
@@ -20145,7 +20130,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_read_only_promotion).to_bool(),
+            (*trace_read_only_promotion).to_value(),
             c"trace_read_only_promotion".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20154,7 +20139,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_read_only_promotion,
             c"trace_read_only_promotion".as_ptr(),
@@ -20163,7 +20148,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_read_only_promotion_verbose).to_bool(),
+            (*trace_read_only_promotion_verbose).to_value(),
             c"trace_read_only_promotion_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20172,7 +20157,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_read_only_promotion_verbose,
             c"trace_read_only_promotion_verbose".as_ptr(),
@@ -20181,7 +20166,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_read_only_promotion_verbose).to_bool(),
+            (*trace_read_only_promotion_verbose).to_value(),
             c"trace_read_only_promotion_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_read_only_promotion,
             c"trace_read_only_promotion".as_ptr(),
@@ -20190,7 +20175,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*testing_bool_flag_b).to_bool(),
+            (*testing_bool_flag_b).to_value(),
             c"testing_bool_flag_B".as_ptr(),
             &raw mut (*V8_FLAGS.p()).testing_bool_flag_a,
             c"testing_bool_flag_A".as_ptr(),
@@ -20199,7 +20184,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*testing_bool_flag_c).to_bool(),
+            (*testing_bool_flag_c).to_value(),
             c"testing_bool_flag_C".as_ptr(),
             &raw mut (*V8_FLAGS.p()).testing_bool_flag_b,
             c"testing_bool_flag_B".as_ptr(),
@@ -20208,7 +20193,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*strict_termination_checks).to_bool(),
+            (*strict_termination_checks).to_value(),
             c"strict_termination_checks".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -20217,7 +20202,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*validate_generated_code_include_code).to_bool(),
+            (*validate_generated_code_include_code).to_value(),
             c"validate_generated_code_include_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20226,7 +20211,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).validate_generated_code_include_code,
             c"validate_generated_code_include_code".as_ptr(),
@@ -20235,7 +20220,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*validate_generated_code_non_fatal).to_bool(),
+            (*validate_generated_code_non_fatal).to_value(),
             c"validate_generated_code_non_fatal".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20244,7 +20229,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).validate_generated_code_non_fatal,
             c"validate_generated_code_non_fatal".as_ptr(),
@@ -20254,7 +20239,7 @@ impl ImplicationProcessor {
         // Only one of these can be enabled.
         changed |= Self::trigger_implication_bool(
             this,
-            (*sandbox_fuzzing).to_bool(),
+            (*sandbox_fuzzing).to_value(),
             c"sandbox_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).sandbox_testing,
             c"sandbox_testing".as_ptr(),
@@ -20263,7 +20248,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*sandbox_testing).to_bool(),
+            (*sandbox_testing).to_value(),
             c"sandbox_testing".as_ptr(),
             SANDBOX_FUZZING_STATIC.p(),
             c"sandbox_fuzzing".as_ptr(),
@@ -20274,7 +20259,7 @@ impl ImplicationProcessor {
         // light verification).
         changed |= Self::trigger_implication_bool(
             this,
-            (*verify_bytecode_full).to_bool(),
+            (*verify_bytecode_full).to_value(),
             c"verify_bytecode_full".as_ptr(),
             &raw mut (*V8_FLAGS.p()).verify_bytecode_light,
             c"verify_bytecode_light".as_ptr(),
@@ -20283,7 +20268,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*verify_bytecode_light).to_bool(),
+            (*verify_bytecode_light).to_value(),
             c"verify_bytecode_light".as_ptr(),
             &raw mut (*V8_FLAGS.p()).verify_bytecode_full,
             c"verify_bytecode_full".as_ptr(),
@@ -20292,7 +20277,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*text_is_readable).to_bool(),
+            !(*text_is_readable).to_value(),
             c"!text_is_readable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).partial_constant_pool,
             c"partial_constant_pool".as_ptr(),
@@ -20304,7 +20289,7 @@ impl ImplicationProcessor {
         //
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_minor_ms_parallel_marking).to_bool(),
+            (*trace_minor_ms_parallel_marking).to_value(),
             c"trace_minor_ms_parallel_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20313,7 +20298,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_minor_ms_parallel_marking,
             c"trace_minor_ms_parallel_marking".as_ptr(),
@@ -20322,7 +20307,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*minor_ms).to_bool(),
+            (*minor_ms).to_value(),
             c"minor_ms".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -20331,7 +20316,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*minor_ms).to_bool(),
+            (*minor_ms).to_value(),
             c"minor_ms".as_ptr(),
             &raw mut (*V8_FLAGS.p()).page_promotion,
             c"page_promotion".as_ptr(),
@@ -20340,7 +20325,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !(*concurrent_marking).to_bool(),
+            !(*concurrent_marking).to_value(),
             c"!concurrent_marking".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_minor_ms_marking,
             c"concurrent_minor_ms_marking".as_ptr(),
@@ -20349,7 +20334,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*sticky_mark_bits).to_bool(),
+            (*sticky_mark_bits).to_value(),
             c"sticky_mark_bits".as_ptr(),
             &raw mut (*V8_FLAGS.p()).minor_ms,
             c"minor_ms".as_ptr(),
@@ -20359,7 +20344,7 @@ impl ImplicationProcessor {
         // TODO(333906585): Copy mark bits and live bytes on compaction.
         changed |= Self::trigger_implication_bool(
             this,
-            (*sticky_mark_bits).to_bool(),
+            (*sticky_mark_bits).to_value(),
             c"sticky_mark_bits".as_ptr(),
             &raw mut (*V8_FLAGS.p()).compact,
             c"compact".as_ptr(),
@@ -20368,7 +20353,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*minor_ms).to_bool(),
+            (*minor_ms).to_value(),
             c"minor_ms".as_ptr(),
             &raw mut (*V8_FLAGS.p()).handle_weak_ref_weakly_in_minor_gc,
             c"handle_weak_ref_weakly_in_minor_gc".as_ptr(),
@@ -20377,7 +20362,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*scavenger_precise_object_pinning).to_bool(),
+            (*scavenger_precise_object_pinning).to_value(),
             c"scavenger_precise_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).handle_weak_ref_weakly_in_minor_gc,
             c"handle_weak_ref_weakly_in_minor_gc".as_ptr(),
@@ -20386,7 +20371,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*scavenger_conservative_object_pinning).to_bool(),
+            (*scavenger_conservative_object_pinning).to_value(),
             c"scavenger_conservative_object_pinning".as_ptr(),
             &raw mut (*V8_FLAGS.p()).handle_weak_ref_weakly_in_minor_gc,
             c"handle_weak_ref_weakly_in_minor_gc".as_ptr(),
@@ -20395,7 +20380,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).mock_arraybuffer_allocator,
             c"mock_arraybuffer_allocator".as_ptr(),
@@ -20420,7 +20405,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).multi_mapped_mock_allocator,
             c"multi_mapped_mock_allocator".as_ptr(),
@@ -20445,7 +20430,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*gdbjit).to_bool(),
+            (*gdbjit).to_value(),
             c"gdbjit".as_ptr(),
             &raw mut (*V8_FLAGS.p()).compact_code_space,
             c"compact_code_space".as_ptr(),
@@ -20455,7 +20440,7 @@ impl ImplicationProcessor {
         // codegen-ia32.cc / codegen-arm.cc / macro-assembler-*.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_ast).to_bool(),
+            (*print_ast).to_value(),
             c"print_ast".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20464,7 +20449,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_AST_STATIC.p(),
             c"print_ast".as_ptr(),
@@ -20474,7 +20459,7 @@ impl ImplicationProcessor {
         // compiler.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_scopes).to_bool(),
+            (*print_scopes).to_value(),
             c"print_scopes".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20483,7 +20468,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_SCOPES_STATIC.p(),
             c"print_scopes".as_ptr(),
@@ -20493,7 +20478,7 @@ impl ImplicationProcessor {
         // contexts.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_contexts).to_bool(),
+            (*trace_contexts).to_value(),
             c"trace_contexts".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20502,7 +20487,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_CONTEXTS_STATIC.p(),
             c"trace_contexts".as_ptr(),
@@ -20512,7 +20497,7 @@ impl ImplicationProcessor {
         // heap.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*code_stats).to_bool(),
+            (*code_stats).to_value(),
             c"code_stats".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20521,7 +20506,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             CODE_STATS_STATIC.p(),
             c"code_stats".as_ptr(),
@@ -20530,7 +20515,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_handles).to_bool(),
+            (*print_handles).to_value(),
             c"print_handles".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20539,7 +20524,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_HANDLES_STATIC.p(),
             c"print_handles".as_ptr(),
@@ -20548,7 +20533,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_global_handles).to_bool(),
+            (*print_global_handles).to_value(),
             c"print_global_handles".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20557,7 +20542,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_GLOBAL_HANDLES_STATIC.p(),
             c"print_global_handles".as_ptr(),
@@ -20567,7 +20552,7 @@ impl ImplicationProcessor {
         // TurboFan debug-only flags.
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_turbo_escape).to_bool(),
+            (*trace_turbo_escape).to_value(),
             c"trace_turbo_escape".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20576,7 +20561,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_TURBO_ESCAPE_STATIC.p(),
             c"trace_turbo_escape".as_ptr(),
@@ -20586,7 +20571,7 @@ impl ImplicationProcessor {
         // objects.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_module_status).to_bool(),
+            (*trace_module_status).to_value(),
             c"trace_module_status".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20595,7 +20580,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_MODULE_STATUS_STATIC.p(),
             c"trace_module_status".as_ptr(),
@@ -20604,7 +20589,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_normalization).to_bool(),
+            (*trace_normalization).to_value(),
             c"trace_normalization".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20613,7 +20598,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_NORMALIZATION_STATIC.p(),
             c"trace_normalization".as_ptr(),
@@ -20623,7 +20608,7 @@ impl ImplicationProcessor {
         // runtime.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_lazy).to_bool(),
+            (*trace_lazy).to_value(),
             c"trace_lazy".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20632,7 +20617,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_LAZY_STATIC.p(),
             c"trace_lazy".as_ptr(),
@@ -20642,7 +20627,7 @@ impl ImplicationProcessor {
         // spaces.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_isolates).to_bool(),
+            (*trace_isolates).to_value(),
             c"trace_isolates".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20651,7 +20636,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_ISOLATES_STATIC.p(),
             c"trace_isolates".as_ptr(),
@@ -20661,7 +20646,7 @@ impl ImplicationProcessor {
         // Debugger
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_break_location).to_bool(),
+            (*print_break_location).to_value(),
             c"print_break_location".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20670,7 +20655,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_BREAK_LOCATION_STATIC.p(),
             c"print_break_location".as_ptr(),
@@ -20679,7 +20664,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_code).to_bool(),
+            (*log_code).to_value(),
             c"log_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_source_code,
             c"log_source_code".as_ptr(),
@@ -20688,7 +20673,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_code).to_bool(),
+            (*log_code).to_value(),
             c"log_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_source_position,
             c"log_source_position".as_ptr(),
@@ -20697,7 +20682,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_code_disassemble).to_bool(),
+            (*log_code_disassemble).to_value(),
             c"log_code_disassemble".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code,
             c"log_code".as_ptr(),
@@ -20706,7 +20691,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*prof).to_bool(),
+            (*prof).to_value(),
             c"prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).prof_cpp,
             c"prof_cpp".as_ptr(),
@@ -20715,7 +20700,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*prof).to_bool(),
+            (*prof).to_value(),
             c"prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code,
             c"log_code".as_ptr(),
@@ -20728,7 +20713,7 @@ impl ImplicationProcessor {
         // profilers (like Linux perf) with V8's heap relocations via fake mmaps.
         changed |= Self::trigger_implication_bool(
             this,
-            (*ll_prof).to_bool(),
+            (*ll_prof).to_value(),
             c"ll_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20737,7 +20722,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).ll_prof,
             c"ll_prof".as_ptr(),
@@ -20746,7 +20731,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_basic_prof).to_bool(),
+            (*perf_basic_prof).to_value(),
             c"perf_basic_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20755,7 +20740,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_basic_prof,
             c"perf_basic_prof".as_ptr(),
@@ -20764,7 +20749,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_basic_prof).to_bool(),
+            (*perf_basic_prof).to_value(),
             c"perf_basic_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).compact_code_space,
             c"compact_code_space".as_ptr(),
@@ -20773,7 +20758,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_basic_prof_only_functions).to_bool(),
+            (*perf_basic_prof_only_functions).to_value(),
             c"perf_basic_prof_only_functions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20782,7 +20767,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_basic_prof_only_functions,
             c"perf_basic_prof_only_functions".as_ptr(),
@@ -20791,7 +20776,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_basic_prof_only_functions).to_bool(),
+            (*perf_basic_prof_only_functions).to_value(),
             c"perf_basic_prof_only_functions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_basic_prof,
             c"perf_basic_prof".as_ptr(),
@@ -20800,7 +20785,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof).to_bool(),
+            (*perf_prof).to_value(),
             c"perf_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20809,7 +20794,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof,
             c"perf_prof".as_ptr(),
@@ -20818,7 +20803,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof_annotate_wasm).to_bool(),
+            (*perf_prof_annotate_wasm).to_value(),
             c"perf_prof_annotate_wasm".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20827,7 +20812,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof_annotate_wasm,
             c"perf_prof_annotate_wasm".as_ptr(),
@@ -20836,7 +20821,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof_delete_file).to_bool(),
+            (*perf_prof_delete_file).to_value(),
             c"perf_prof_delete_file".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20845,7 +20830,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof_delete_file,
             c"perf_prof_delete_file".as_ptr(),
@@ -20854,7 +20839,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof).to_bool(),
+            (*perf_prof).to_value(),
             c"perf_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).compact_code_space,
             c"compact_code_space".as_ptr(),
@@ -20863,7 +20848,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof_unwinding_info).to_bool(),
+            (*perf_prof_unwinding_info).to_value(),
             c"perf_prof_unwinding_info".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20872,7 +20857,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof_unwinding_info,
             c"perf_prof_unwinding_info".as_ptr(),
@@ -20881,7 +20866,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof).to_bool(),
+            (*perf_prof).to_value(),
             c"perf_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof_unwinding_info,
             c"perf_prof_unwinding_info".as_ptr(),
@@ -20890,7 +20875,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_opt_source).to_bool(),
+            (*print_opt_source).to_value(),
             c"print_opt_source".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20899,7 +20884,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).print_opt_source,
             c"print_opt_source".as_ptr(),
@@ -20908,7 +20893,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*vtune_prof_annotate_wasm).to_bool(),
+            (*vtune_prof_annotate_wasm).to_value(),
             c"vtune_prof_annotate_wasm".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20917,7 +20902,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             &raw mut (*V8_FLAGS.p()).vtune_prof_annotate_wasm,
             c"vtune_prof_annotate_wasm".as_ptr(),
@@ -20931,7 +20916,7 @@ impl ImplicationProcessor {
         // elements.cc
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_elements_transitions).to_bool(),
+            (*trace_elements_transitions).to_value(),
             c"trace_elements_transitions".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20940,7 +20925,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_ELEMENTS_TRANSITIONS_STATIC.p(),
             c"trace_elements_transitions".as_ptr(),
@@ -20949,7 +20934,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*trace_creation_allocation_sites).to_bool(),
+            (*trace_creation_allocation_sites).to_value(),
             c"trace_creation_allocation_sites".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20958,7 +20943,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             TRACE_CREATION_ALLOCATION_SITES_STATIC.p(),
             c"trace_creation_allocation_sites".as_ptr(),
@@ -20967,7 +20952,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_code).to_bool(),
+            (*print_code).to_value(),
             c"print_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20976,7 +20961,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_CODE_STATIC.p(),
             c"print_code".as_ptr(),
@@ -20985,7 +20970,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_opt_code).to_bool(),
+            (*print_opt_code).to_value(),
             c"print_opt_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -20994,7 +20979,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_OPT_CODE_STATIC.p(),
             c"print_opt_code".as_ptr(),
@@ -21003,7 +20988,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_code_verbose).to_bool(),
+            (*print_code_verbose).to_value(),
             c"print_code_verbose".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -21012,7 +20997,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_CODE_VERBOSE_STATIC.p(),
             c"print_code_verbose".as_ptr(),
@@ -21021,7 +21006,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_builtin_code).to_bool(),
+            (*print_builtin_code).to_value(),
             c"print_builtin_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -21030,7 +21015,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_BUILTIN_CODE_STATIC.p(),
             c"print_builtin_code".as_ptr(),
@@ -21039,7 +21024,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_regexp_code).to_bool(),
+            (*print_regexp_code).to_value(),
             c"print_regexp_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -21048,7 +21033,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_REGEXP_CODE_STATIC.p(),
             c"print_regexp_code".as_ptr(),
@@ -21057,7 +21042,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*print_regexp_bytecode).to_bool(),
+            (*print_regexp_bytecode).to_value(),
             c"print_regexp_bytecode".as_ptr(),
             &raw mut (*V8_FLAGS.p()).developer_only_features,
             c"developer_only_features".as_ptr(),
@@ -21066,7 +21051,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*disallow_developer_only_features).to_bool(),
+            (*disallow_developer_only_features).to_value(),
             c"disallow_developer_only_features".as_ptr(),
             PRINT_REGEXP_BYTECODE_STATIC.p(),
             c"print_regexp_bytecode".as_ptr(),
@@ -21075,7 +21060,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer,
             c"memory_reducer".as_ptr(),
@@ -21086,7 +21071,7 @@ impl ImplicationProcessor {
         // before. Audit them, and remove any unneeded implications.
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded_gc,
             c"single_threaded_gc".as_ptr(),
@@ -21095,7 +21080,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_recompilation,
             c"concurrent_recompilation".as_ptr(),
@@ -21104,7 +21089,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_concurrent_inlining,
             c"stress_concurrent_inlining".as_ptr(),
@@ -21113,7 +21098,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy_compile_dispatcher,
             c"lazy_compile_dispatcher".as_ptr(),
@@ -21122,7 +21107,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_compile_tasks_for_eager_toplevel,
             c"parallel_compile_tasks_for_eager_toplevel".as_ptr(),
@@ -21131,7 +21116,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_compile_tasks_for_lazy,
             c"parallel_compile_tasks_for_lazy".as_ptr(),
@@ -21140,7 +21125,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_deopt_data_on_background,
             c"maglev_deopt_data_on_background".as_ptr(),
@@ -21149,7 +21134,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_build_code_on_background,
             c"maglev_build_code_on_background".as_ptr(),
@@ -21158,7 +21143,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_destroy_on_background,
             c"maglev_destroy_on_background".as_ptr(),
@@ -21167,7 +21152,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_cache_deserialization,
             c"concurrent_cache_deserialization".as_ptr(),
@@ -21176,7 +21161,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable).to_bool(),
+            (*predictable).to_value(),
             c"predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_test_streaming,
             c"wasm_test_streaming".as_ptr(),
@@ -21184,36 +21169,36 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Avoid random seeds in predictable mode.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*predictable).to_bool() && (*random_seed).to_i32() == 0,
+            (*predictable).to_value() && (*random_seed).to_value() == 0,
             c"predictable && random_seed == 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).random_seed,
             c"random_seed".as_ptr(),
             12347,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*predictable_gc_schedule).to_bool(),
+            (*predictable_gc_schedule).to_value(),
             c"predictable_gc_schedule".as_ptr(),
             &raw mut (*V8_FLAGS.p()).min_semi_space_size,
             c"min_semi_space_size".as_ptr(),
             4,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<usize>(
+        changed |= Self::trigger_implication(
             this,
-            (*predictable_gc_schedule).to_bool(),
+            (*predictable_gc_schedule).to_value(),
             c"predictable_gc_schedule".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_semi_space_size,
             c"max_semi_space_size".as_ptr(),
             4,
             ImplicationStrength::StrongImplication,
         );
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*predictable_gc_schedule).to_bool(),
+            (*predictable_gc_schedule).to_value(),
             c"predictable_gc_schedule".as_ptr(),
             &raw mut (*V8_FLAGS.p()).heap_growing_percent,
             c"heap_growing_percent".as_ptr(),
@@ -21222,7 +21207,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*predictable_gc_schedule).to_bool(),
+            (*predictable_gc_schedule).to_value(),
             c"predictable_gc_schedule".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer,
             c"memory_reducer".as_ptr(),
@@ -21231,7 +21216,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).single_threaded_gc,
             c"single_threaded_gc".as_ptr(),
@@ -21240,7 +21225,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_recompilation,
             c"concurrent_recompilation".as_ptr(),
@@ -21249,7 +21234,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_builtin_generation,
             c"concurrent_builtin_generation".as_ptr(),
@@ -21258,7 +21243,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_concurrent_inlining,
             c"stress_concurrent_inlining".as_ptr(),
@@ -21267,7 +21252,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).lazy_compile_dispatcher,
             c"lazy_compile_dispatcher".as_ptr(),
@@ -21276,7 +21261,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_compile_tasks_for_eager_toplevel,
             c"parallel_compile_tasks_for_eager_toplevel".as_ptr(),
@@ -21285,7 +21270,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_compile_tasks_for_lazy,
             c"parallel_compile_tasks_for_lazy".as_ptr(),
@@ -21294,7 +21279,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_deopt_data_on_background,
             c"maglev_deopt_data_on_background".as_ptr(),
@@ -21303,7 +21288,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded).to_bool(),
+            (*single_threaded).to_value(),
             c"single_threaded".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_build_code_on_background,
             c"maglev_build_code_on_background".as_ptr(),
@@ -21312,7 +21297,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_marking,
             c"concurrent_marking".as_ptr(),
@@ -21321,7 +21306,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_sweeping,
             c"concurrent_sweeping".as_ptr(),
@@ -21330,7 +21315,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_compaction,
             c"parallel_compaction".as_ptr(),
@@ -21339,7 +21324,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_marking,
             c"parallel_marking".as_ptr(),
@@ -21348,7 +21333,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_pointer_update,
             c"parallel_pointer_update".as_ptr(),
@@ -21357,7 +21342,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_gc_clearing,
             c"parallel_gc_clearing".as_ptr(),
@@ -21366,7 +21351,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).parallel_scavenge,
             c"parallel_scavenge".as_ptr(),
@@ -21375,7 +21360,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).concurrent_array_buffer_sweeping,
             c"concurrent_array_buffer_sweeping".as_ptr(),
@@ -21384,7 +21369,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_concurrent_allocation,
             c"stress_concurrent_allocation".as_ptr(),
@@ -21393,7 +21378,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*single_threaded_gc).to_bool(),
+            (*single_threaded_gc).to_value(),
             c"single_threaded_gc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppheap_concurrent_marking,
             c"cppheap_concurrent_marking".as_ptr(),
@@ -21402,7 +21387,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*shared_heap).to_bool(),
+            (*shared_heap).to_value(),
             c"shared_heap".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -21411,7 +21396,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*empty_shared_heap).to_bool(),
+            (*empty_shared_heap).to_value(),
             c"empty_shared_heap".as_ptr(),
             &raw mut (*V8_FLAGS.p()).shared_heap,
             c"shared_heap".as_ptr(),
@@ -21420,7 +21405,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool_2(
             this,
-            (*empty_shared_heap).to_bool(),
+            (*empty_shared_heap).to_value(),
             c"empty_shared_heap".as_ptr(),
             SHARED_STRING_TABLE_STATIC.p(),
             c"shared_string_table".as_ptr(),
@@ -21429,7 +21414,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*future).to_bool(),
+            (*future).to_value(),
             c"future".as_ptr(),
             &raw mut (*V8_FLAGS.p()).proto_assign_seq_opt,
             c"proto_assign_seq_opt".as_ptr(),
@@ -21438,7 +21423,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*proto_assign_seq_opt_count).to_u32() == 0,
+            (*proto_assign_seq_opt_count).to_value() == 0,
             c"proto_assign_seq_opt_count == 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).proto_assign_seq_opt,
             c"proto_assign_seq_opt".as_ptr(),
@@ -21447,7 +21432,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*proto_assign_seq_lazy_func_opt).to_bool(),
+            (*proto_assign_seq_lazy_func_opt).to_value(),
             c"proto_assign_seq_lazy_func_opt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -21456,7 +21441,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*experimental_fuzzing).to_bool(),
+            (*experimental_fuzzing).to_value(),
             c"experimental_fuzzing".as_ptr(),
             &raw mut (*V8_FLAGS.p()).proto_assign_seq_lazy_func_opt,
             c"proto_assign_seq_lazy_func_opt".as_ptr(),
@@ -21465,7 +21450,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*proto_assign_seq_lazy_func_opt).to_bool(),
+            (*proto_assign_seq_lazy_func_opt).to_value(),
             c"proto_assign_seq_lazy_func_opt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).proto_assign_seq_opt,
             c"proto_assign_seq_opt".as_ptr(),
@@ -21474,7 +21459,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*private_field_bytecodes).to_bool(),
+            (*private_field_bytecodes).to_value(),
             c"private_field_bytecodes".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -21483,7 +21468,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*superspreading).to_bool(),
+            (*superspreading).to_value(),
             c"superspreading".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -21492,7 +21477,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*is_standalone_d8_shell).to_bool(),
+            (*is_standalone_d8_shell).to_value(),
             c"is_standalone_d8_shell".as_ptr(),
             &raw mut (*V8_FLAGS.p()).logfile_per_isolate,
             c"logfile_per_isolate".as_ptr(),
@@ -21501,7 +21486,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_str(
             this,
-            (*is_standalone_d8_shell).to_bool(),
+            (*is_standalone_d8_shell).to_value(),
             c"is_standalone_d8_shell".as_ptr(),
             &raw mut (*V8_FLAGS.p()).trace_turbo_cfg_file,
             c"trace_turbo_cfg_file".as_ptr(),
@@ -21510,7 +21495,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_str(
             this,
-            (*is_standalone_d8_shell).to_bool(),
+            (*is_standalone_d8_shell).to_value(),
             c"is_standalone_d8_shell".as_ptr(),
             &raw mut (*V8_FLAGS.p()).redirect_code_traces_to,
             c"redirect_code_traces_to".as_ptr(),
@@ -21523,7 +21508,7 @@ impl ImplicationProcessor {
         // Profiling flags.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_profiling,
             c"turbo_profiling".as_ptr(),
@@ -21545,7 +21530,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turbo_profiling_verbose,
             c"turbo_profiling_verbose".as_ptr(),
@@ -21567,7 +21552,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof,
             c"perf_prof".as_ptr(),
@@ -21585,7 +21570,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).perf_prof_annotate_wasm,
             c"perf_prof_annotate_wasm".as_ptr(),
@@ -21607,7 +21592,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).vtune_prof_annotate_wasm,
             c"vtune_prof_annotate_wasm".as_ptr(),
@@ -21630,7 +21615,7 @@ impl ImplicationProcessor {
         // Known-broken features/configuration.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).array_destructure_bytecode,
             c"array_destructure_bytecode".as_ptr(),
@@ -21655,7 +21640,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).turboshaft_random_rescheduling,
             c"turboshaft_random_rescheduling".as_ptr(),
@@ -21681,7 +21666,7 @@ impl ImplicationProcessor {
         // Disabled-by-default misc. "unsafe" flags that should not be enabled.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).abort_on_bad_builtin_profile_data,
             c"abort_on_bad_builtin_profile_data".as_ptr(),
@@ -21706,7 +21691,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).abort_on_uncaught_exception,
             c"abort_on_uncaught_exception".as_ptr(),
@@ -21731,7 +21716,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).abort_on_far_code_range,
             c"abort_on_far_code_range".as_ptr(),
@@ -21753,7 +21738,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).force_memory_protection_keys,
             c"force_memory_protection_keys".as_ptr(),
@@ -21778,7 +21763,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).expose_trigger_failure,
             c"expose_trigger_failure".as_ptr(),
@@ -21800,7 +21785,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).redirect_code_traces,
             c"redirect_code_traces".as_ptr(),
@@ -21821,9 +21806,9 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         // Flags that are unsafe if given unexpected invalid values.
-        changed |= Self::trigger_implication::<i32>(
+        changed |= Self::trigger_implication(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).max_wasm_functions,
             c"max_wasm_functions".as_ptr(),
@@ -21833,7 +21818,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_i32(V8_FLAGS.max_wasm_functions.value(), FLAGDEFAULT_MAX_WASM_FUNCTIONS),
-            neg_value_premise_name::<i32>(
+            neg_value_premise_name(
                 FLAGDEFAULT_MAX_WASM_FUNCTIONS,
                 c"max_wasm_functions".as_ptr(),
                 c"!max_wasm_functions".as_ptr(),
@@ -21846,7 +21831,7 @@ impl ImplicationProcessor {
         // Features we don't currently want to fuzz.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppgc_young_generation,
             c"cppgc_young_generation".as_ptr(),
@@ -21868,10 +21853,10 @@ impl ImplicationProcessor {
         );
         // The memory corruption API is only allowed in sandbox testing/fuzzing mode.
         // LINT.IfChange(MemoryCorruptionApiImplications)
-        if !(*sandbox_testing).to_bool() && !(*sandbox_fuzzing).to_bool() {
+        if !(*sandbox_testing).to_value() && !(*sandbox_fuzzing).to_value() {
             changed |= Self::trigger_implication_bool_2(
                 this,
-                (*disallow_unsafe_flags).to_bool(),
+                (*disallow_unsafe_flags).to_value(),
                 c"disallow_unsafe_flags".as_ptr(),
                 EXPOSE_MEMORY_CORRUPTION_API_STATIC.p(),
                 c"expose_memory_corruption_api".as_ptr(),
@@ -21900,7 +21885,7 @@ impl ImplicationProcessor {
         // Flags which trigger a breakpoint on purpose.
         changed |= Self::trigger_implication_bool(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).maglev_break_on_entry,
             c"maglev_break_on_entry".as_ptr(),
@@ -21922,7 +21907,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_str(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).csa_trap_on_node,
             c"csa_trap_on_node".as_ptr(),
@@ -21932,7 +21917,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_str(V8_FLAGS.csa_trap_on_node.value(), *FLAGDEFAULT_CSA_TRAP_ON_NODE.p()),
-            neg_value_premise_name::<*const i8>(
+            neg_value_premise_name(
                 *FLAGDEFAULT_CSA_TRAP_ON_NODE.p(),
                 c"csa_trap_on_node".as_ptr(),
                 c"!csa_trap_on_node".as_ptr(),
@@ -21944,7 +21929,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_str(
             this,
-            (*disallow_unsafe_flags).to_bool(),
+            (*disallow_unsafe_flags).to_value(),
             c"disallow_unsafe_flags".as_ptr(),
             &raw mut (*V8_FLAGS.p()).gc_fake_mmap,
             c"gc_fake_mmap".as_ptr(),
@@ -21954,11 +21939,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_str(V8_FLAGS.gc_fake_mmap.value(), *FLAGDEFAULT_GC_FAKE_MMAP.p()),
-            neg_value_premise_name::<*const i8>(
-                *FLAGDEFAULT_GC_FAKE_MMAP.p(),
-                c"gc_fake_mmap".as_ptr(),
-                c"!gc_fake_mmap".as_ptr(),
-            ),
+            neg_value_premise_name(*FLAGDEFAULT_GC_FAKE_MMAP.p(), c"gc_fake_mmap".as_ptr(), c"!gc_fake_mmap".as_ptr()),
             &raw mut (*V8_FLAGS.p()).test_only_unsafe,
             c"test_only_unsafe".as_ptr(),
             true,
@@ -21967,10 +21948,10 @@ impl ImplicationProcessor {
         // Non-standard stack sizes can lead to stack overflows (signaled as segfaults)
         // and produce spurious bug reports. V8 should handle stack overflows gracefully
         // in default configurations.
-        if (*stack_size).to_i32() < 54 || (*stack_size).to_i32() > 984 {
-            changed |= Self::trigger_implication::<i32>(
+        if (*stack_size).to_value() < 54 || (*stack_size).to_value() > 984 {
+            changed |= Self::trigger_implication(
                 this,
-                (*disallow_unsafe_flags).to_bool(),
+                (*disallow_unsafe_flags).to_value(),
                 c"disallow_unsafe_flags".as_ptr(),
                 &raw mut (*V8_FLAGS.p()).stack_size,
                 c"stack_size".as_ptr(),
@@ -21980,7 +21961,7 @@ impl ImplicationProcessor {
             changed |= Self::trigger_implication_bool(
                 this,
                 !flag_value_equals_i32(V8_FLAGS.stack_size.value(), FLAGDEFAULT_STACK_SIZE),
-                neg_value_premise_name::<i32>(FLAGDEFAULT_STACK_SIZE, c"stack_size".as_ptr(), c"!stack_size".as_ptr()),
+                neg_value_premise_name(FLAGDEFAULT_STACK_SIZE, c"stack_size".as_ptr(), c"!stack_size".as_ptr()),
                 &raw mut (*V8_FLAGS.p()).test_only_unsafe,
                 c"test_only_unsafe".as_ptr(),
                 true,
@@ -21991,7 +21972,7 @@ impl ImplicationProcessor {
         // but breakage is not generally a security issue.
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_security_poc).to_bool(),
+            (*run_as_security_poc).to_value(),
             c"run_as_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).disallow_developer_only_features,
             c"disallow_developer_only_features".as_ptr(),
@@ -22002,7 +21983,7 @@ impl ImplicationProcessor {
         // stress modes.
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_security_poc).to_bool(),
+            (*run_as_security_poc).to_value(),
             c"run_as_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).fuzzing,
             c"fuzzing".as_ptr(),
@@ -22013,7 +21994,7 @@ impl ImplicationProcessor {
         // are not considered security issues.
         changed |= Self::trigger_implication_bool(
             this,
-            (*run_as_security_poc).to_bool(),
+            (*run_as_security_poc).to_value(),
             c"run_as_security_poc".as_ptr(),
             &raw mut (*V8_FLAGS.p()).experimental,
             c"experimental".as_ptr(),
@@ -22022,7 +22003,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*verify_predictable).to_bool(),
+            (*verify_predictable).to_value(),
             c"verify_predictable".as_ptr(),
             &raw mut (*V8_FLAGS.p()).predictable,
             c"predictable".as_ptr(),
@@ -22031,7 +22012,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code,
             c"log_code".as_ptr(),
@@ -22040,7 +22021,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_code).to_bool(),
+            (*log_code).to_value(),
             c"log_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22049,7 +22030,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_code_disassemble,
             c"log_code_disassemble".as_ptr(),
@@ -22058,7 +22039,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_code_disassemble).to_bool(),
+            (*log_code_disassemble).to_value(),
             c"log_code_disassemble".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22067,7 +22048,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_deopt,
             c"log_deopt".as_ptr(),
@@ -22076,7 +22057,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_deopt).to_bool(),
+            (*log_deopt).to_value(),
             c"log_deopt".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22085,7 +22066,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_feedback_vector,
             c"log_feedback_vector".as_ptr(),
@@ -22094,7 +22075,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_feedback_vector).to_bool(),
+            (*log_feedback_vector).to_value(),
             c"log_feedback_vector".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22103,7 +22084,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_function_events,
             c"log_function_events".as_ptr(),
@@ -22112,7 +22093,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_function_events).to_bool(),
+            (*log_function_events).to_value(),
             c"log_function_events".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22121,7 +22102,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_ic,
             c"log_ic".as_ptr(),
@@ -22130,7 +22111,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_ic).to_bool(),
+            (*log_ic).to_value(),
             c"log_ic".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22139,7 +22120,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_maps,
             c"log_maps".as_ptr(),
@@ -22148,7 +22129,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_maps).to_bool(),
+            (*log_maps).to_value(),
             c"log_maps".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22157,7 +22138,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_source_code,
             c"log_source_code".as_ptr(),
@@ -22166,7 +22147,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_source_code).to_bool(),
+            (*log_source_code).to_value(),
             c"log_source_code".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22175,7 +22156,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_source_position,
             c"log_source_position".as_ptr(),
@@ -22184,7 +22165,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_source_position).to_bool(),
+            (*log_source_position).to_value(),
             c"log_source_position".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22193,7 +22174,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log_timer_events,
             c"log_timer_events".as_ptr(),
@@ -22202,7 +22183,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_timer_events).to_bool(),
+            (*log_timer_events).to_value(),
             c"log_timer_events".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22211,7 +22192,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).prof,
             c"prof".as_ptr(),
@@ -22220,7 +22201,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*prof).to_bool(),
+            (*prof).to_value(),
             c"prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22229,7 +22210,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).prof_cpp,
             c"prof_cpp".as_ptr(),
@@ -22238,7 +22219,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*prof_cpp).to_bool(),
+            (*prof_cpp).to_value(),
             c"prof_cpp".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22247,7 +22228,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*log_all).to_bool(),
+            (*log_all).to_value(),
             c"log_all".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22256,7 +22237,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_prof).to_bool(),
+            (*perf_prof).to_value(),
             c"perf_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22265,7 +22246,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*perf_basic_prof).to_bool(),
+            (*perf_basic_prof).to_value(),
             c"perf_basic_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22274,7 +22255,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*ll_prof).to_bool(),
+            (*ll_prof).to_value(),
             c"ll_prof".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22283,7 +22264,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            (*gdbjit).to_bool(),
+            (*gdbjit).to_value(),
             c"gdbjit".as_ptr(),
             &raw mut (*V8_FLAGS.p()).log,
             c"log".as_ptr(),
@@ -22299,21 +22280,18 @@ impl ImplicationProcessor {
         let implier_flag_name = FlagName::new(Flag::name(implier_flag)).name;
         let range = UnorderedMapFlag::index_move(
             &raw mut (*this).implied_by_map,
-            &mut rt::scoped(string::with_s(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
         );
-        for flag in rt::values(
-            vector::<*mut Flag, allocator<*mut Flag>>::begin_mut(range).__i,
-            vector::<*mut Flag, allocator<*mut Flag>>::end_mut(range).__i,
-        ) {
+        for flag in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             if Flag::is_default(flag) {
                 continue;
             }
             Flag::reset(flag);
             Self::reset_flags_implied_by(this, flag);
         }
-        UnorderedMapFlag::erase_k(
+        UnorderedMapFlag::erase_value_3(
             &raw mut (*this).implied_by_map,
-            &rt::scoped(string::with_s(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -22365,10 +22343,10 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+            vector::push_back_copy(
                 UnorderedMapFlag::index_move(
                     &raw mut (*this).implied_by_map,
-                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
                 ),
                 conclusion_flag,
             );
@@ -22421,7 +22399,7 @@ impl ImplicationProcessor {
         }
         if is_conclusion_value_change {
             if (*conclusion_flag).owns_ptr {
-                delete_array_const::<i8>((*conclusion_value).value());
+                delete_array_const((*conclusion_value).value());
                 (*conclusion_flag).owns_ptr = false;
             }
             FlagValue::<*const i8>::overwrite(conclusion_value, value);
@@ -22430,10 +22408,10 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+            vector::push_back_copy(
                 UnorderedMapFlag::index_move(
                     &raw mut (*this).implied_by_map,
-                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
                 ),
                 conclusion_flag,
             );
@@ -22496,10 +22474,10 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+            vector::push_back_copy(
                 UnorderedMapFlag::index_move(
                     &raw mut (*this).implied_by_map,
-                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
                 ),
                 conclusion_flag,
             );
@@ -22525,6 +22503,7 @@ impl ImplicationProcessor {
         }
         let conclusion_flag = find_implication_flag_by_name(conclusion_name);
         // Because this is the `const FlagValue*` overload:
+        // DCHECK(conclusion_flag->is_read_only());
         if !Flag::check_flag_change(
             conclusion_flag,
             if matches!(strength, ImplicationStrength::WeakImplication) {
@@ -22539,6 +22518,7 @@ impl ImplicationProcessor {
         }
         // Must equal the default value, otherwise check_flag_change should've
         // returned false.
+        // DCHECK(FlagValueEquals(value, conclusion_flag->get_default_value<T>()));
         true
     }
 
@@ -22552,18 +22532,21 @@ impl ImplicationProcessor {
         }
         if (*this).num_iterations == Self::MAX_NUM_ITERATIONS {
             // Start cycle detection.
+            // DCHECK(cycle.str().empty());
             (*this).cycle_start_hash = compute_flag_list_hash();
             return;
         }
+        rt::dcheck!(0 != (*this).cycle_start_hash);
         // We accept spurious but highly unlikely hash collisions here. This is
         // only a debug output anyway.
         if compute_flag_list_hash() == (*this).cycle_start_hash {
+            // DCHECK(!cycle.str().empty());
             // {cycle} starts with a newline.
             {
                 rt::temp!(t, string);
                 fatal_no_security_impact(
                     c"Cycle in flag implications:%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::c_str_i8({
                         ostringstream::str(t.p(), &raw const (*this).cycle);
                         t.live()
                     })),
@@ -22571,6 +22554,7 @@ impl ImplicationProcessor {
             }
         }
         // We must have found a cycle within another {MAX_NUM_ITERATIONS}.
+        rt::dcheck!(2 * Self::MAX_NUM_ITERATIONS >= (*this).num_iterations);
     }
 
     pub const MAX_NUM_ITERATIONS: usize = NUM_FLAGS;
@@ -22590,428 +22574,432 @@ pub trait Overwrite<T>: Sized {
 }
 
 impl FlagList {
+    #[cfg(not(feature = "libv8.so"))]
     /// Reset some contradictory flags provided on the command line during
     /// fuzzing.
     pub unsafe fn resolve_contradictions_when_fuzzing() {
-        if !V8_FLAGS.fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_value() {
             return;
         }
         rt::scoped!(VectorFlagPtr, contradictions = VectorFlagPtr::new());
         // List of flags that lead to known contradictory cycles when both
         // deviate from their defaults. One of them will be reset with precedence
         // left to right.
-        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.disable_optimizing_compilers.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_value() || V8_FLAGS.disable_optimizing_compilers.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[148],
             );
         }
-        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.jitless.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_value() || V8_FLAGS.jitless.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[147],
             );
         }
-        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.lite_mode.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_value() || V8_FLAGS.lite_mode.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[21],
             );
         }
-        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.turbofan.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_value() || V8_FLAGS.turbofan.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[241],
             );
         }
-        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.turboshaft.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_value() || V8_FLAGS.turboshaft.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[339],
             );
         }
-        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.disable_optimizing_compilers.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_value() != 0 || V8_FLAGS.disable_optimizing_compilers.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[148],
             );
         }
-        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.jitless.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_value() != 0 || V8_FLAGS.jitless.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[147],
             );
         }
-        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.lite_mode.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_value() != 0 || V8_FLAGS.lite_mode.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[21],
             );
         }
-        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.turbofan.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_value() != 0 || V8_FLAGS.turbofan.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[241],
             );
         }
-        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.turboshaft.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_value() != 0 || V8_FLAGS.turboshaft.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[339],
             );
         }
-        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.maglev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.maglev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool()
+        if V8_FLAGS.disable_optimizing_compilers.to_value()
+            || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value()
         {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.stress_maglev.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.wasm_in_js_inlining_body.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.turbolev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_value() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if V8_FLAGS.empty_shared_heap.to_bool() || V8_FLAGS.shared_strings.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_value() || V8_FLAGS.shared_strings.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[218],
             );
         }
-        if V8_FLAGS.empty_shared_heap.to_bool() || FlagValues::SHARED_STRING_TABLE.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_value() || FlagValues::SHARED_STRING_TABLE.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[219],
             );
         }
-        if V8_FLAGS.empty_shared_heap.to_bool() || V8_FLAGS.wasm_shared.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_value() || V8_FLAGS.wasm_shared.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[392],
             );
         }
-        if V8_FLAGS.jit_fuzzing.to_bool() || V8_FLAGS.max_lazy.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jit_fuzzing.to_value() || V8_FLAGS.max_lazy.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[187],
                 &raw mut (*FLAGS.p())[742],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.maglev_as_top_tier.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.maglev_as_top_tier.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[47],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.maglev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.maglev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.stress_maglev.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.turbolev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || V8_FLAGS.wasm_in_js_inlining_body.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if V8_FLAGS.jitless.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_value() || FlagValues::VERIFY_TURBOSHAFT.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[371],
             );
         }
-        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.turbolev.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_value() || V8_FLAGS.turbolev.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[356],
             );
         }
-        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_value() || V8_FLAGS.turbolev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_value() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_value()
+        {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.maglev_as_top_tier.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.maglev_as_top_tier.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[47],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.maglev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.maglev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.predictable_gc_schedule.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.stress_maglev.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.turbolev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.wasm_in_js_inlining_body.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if V8_FLAGS.lite_mode.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_value() || FlagValues::VERIFY_TURBOSHAFT.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[371],
             );
         }
-        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_value() || V8_FLAGS.turbolev_future.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if V8_FLAGS.optimize_for_size.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.optimize_for_size.to_value() || V8_FLAGS.predictable_gc_schedule.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[376],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if V8_FLAGS.predictable.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.predictable.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[978],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.predictable_gc_schedule.to_bool() || V8_FLAGS.stress_compaction.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.predictable_gc_schedule.to_value() || V8_FLAGS.stress_compaction.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[979],
                 &raw mut (*FLAGS.p())[639],
             );
         }
-        if V8_FLAGS.stress_scavenger_conservative_object_pinning.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool()
+        if V8_FLAGS.stress_scavenger_conservative_object_pinning.to_value()
+            || V8_FLAGS.predictable_gc_schedule.to_value()
         {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[29],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if V8_FLAGS.stress_scavenger_conservative_object_pinning_random.to_bool()
-            || V8_FLAGS.predictable_gc_schedule.to_bool()
+        if V8_FLAGS.stress_scavenger_conservative_object_pinning_random.to_value()
+            || V8_FLAGS.predictable_gc_schedule.to_value()
         {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[30],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if V8_FLAGS.single_threaded.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.single_threaded.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[980],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.wasm_test_streaming.to_bool() || V8_FLAGS.predictable.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_test_streaming.to_value() || V8_FLAGS.predictable.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[430],
                 &raw mut (*FLAGS.p())[978],
             );
         }
-        if V8_FLAGS.stress_concurrent_inlining.to_bool() || V8_FLAGS.turboshaft_assert_types.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_concurrent_inlining.to_value() || V8_FLAGS.turboshaft_assert_types.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[230],
                 &raw mut (*FLAGS.p())[152],
             );
         }
-        if V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() || V8_FLAGS.turboshaft_assert_types.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() || V8_FLAGS.turboshaft_assert_types.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[233],
                 &raw mut (*FLAGS.p())[152],
             );
         }
-        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_value() || V8_FLAGS.stress_concurrent_inlining.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_value() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if V8_FLAGS.minor_ms.to_bool() || V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.minor_ms.to_value() || V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[892],
                 &raw mut (*FLAGS.p())[899],
@@ -23020,29 +23008,29 @@ impl FlagList {
         // These stresses enable additional CHECKs that are classified as
         // non-issues by the sandbox fuzzer crash filters, and hence may result in
         // masking real issues from the fuzzer.
-        if V8_FLAGS.stress_lazy_source_positions.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_source_positions.to_value() || FlagValues::SANDBOX_FUZZING.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[199],
                 &raw mut (*FLAGS.p())[872],
             );
         }
-        if V8_FLAGS.stress_lazy_source_positions.to_bool() || V8_FLAGS.sandbox_testing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_source_positions.to_value() || V8_FLAGS.sandbox_testing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[199],
                 &raw mut (*FLAGS.p())[868],
             );
         }
-        if V8_FLAGS.stress_lazy.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy.to_value() || FlagValues::SANDBOX_FUZZING.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[200],
                 &raw mut (*FLAGS.p())[872],
             );
         }
-        if V8_FLAGS.stress_lazy.to_bool() || V8_FLAGS.sandbox_testing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy.to_value() || V8_FLAGS.sandbox_testing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[200],
                 &raw mut (*FLAGS.p())[868],
@@ -23053,56 +23041,57 @@ impl FlagList {
         // to their defaults.
 
         // https://crbug.com/419424082
-        if V8_FLAGS.default_to_experimental_regexp_engine.to_bool()
-            || V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
+        if V8_FLAGS.default_to_experimental_regexp_engine.to_value()
+            || V8_FLAGS.correctness_fuzzer_suppressions.to_value()
         {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[847],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.enable_experimental_regexp_engine.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.enable_experimental_regexp_engine.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value()
+        {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[846],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool()
-            || V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_value()
+            || V8_FLAGS.correctness_fuzzer_suppressions.to_value()
         {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[848],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/369652671
-        if V8_FLAGS.stress_lazy_compilation.to_u32() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_compilation.to_value() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[737],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/380327159
-        if V8_FLAGS.turbo_stats.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[273],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.turbo_stats_nvp.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats_nvp.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[274],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.turbo_stats_wasm.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats_wasm.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[275],
                 &raw mut (*FLAGS.p())[800],
@@ -23111,83 +23100,83 @@ impl FlagList {
         // Don't use any asserting modes with differential fuzzing as it ignores
         // crashes anyways and sometimes can't digest the output from these
         // flags.
-        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.maglev_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_assert_types.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[96],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.turboshaft_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft_assert_types.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[152],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.verify_bytecode_full.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.verify_bytecode_full.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[876],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.verify_bytecode_light.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.verify_bytecode_light.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[875],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if V8_FLAGS.wasm_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_assert_types.to_value() || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[468],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // Not useful for differential fuzzing: https://crbug.com/496356383
-        if V8_FLAGS.heap_snapshot_on_gc.to_i32() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.heap_snapshot_on_gc.to_value() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[777],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/369974230
-        if V8_FLAGS.expose_async_hooks.to_bool() || V8_FLAGS.fuzzing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.expose_async_hooks.to_value() || V8_FLAGS.fuzzing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[726],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/371061101
-        if V8_FLAGS.parallel_compile_tasks_for_lazy.to_bool() || V8_FLAGS.fuzzing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.parallel_compile_tasks_for_lazy.to_value() || V8_FLAGS.fuzzing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[760],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/366671002
-        if V8_FLAGS.stress_snapshot.to_bool() || V8_FLAGS.fuzzing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_snapshot.to_value() || V8_FLAGS.fuzzing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[20],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/393401455
-        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.fuzzing.to_bool() {
-            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_value() || V8_FLAGS.fuzzing.to_value() {
+            VectorFlagPtr::emplace_back_with_2_args::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[866],
@@ -23195,7 +23184,7 @@ impl FlagList {
         }
         let mut begin = VectorFlagPtr::begin_mut(&raw mut contradictions);
         let end = VectorFlagPtr::end_mut(&raw mut contradictions);
-        while !eq_wrap_iter::<tuple_2<*mut Flag, *mut Flag>>(begin, end) {
+        while !eq_wrap_iter(begin, end) {
             'next: {
                 let (flag1, flag2) = (*begin.deref()).parts();
                 if flag1.is_null() || flag2.is_null() {
@@ -23254,8 +23243,8 @@ impl FlagList {
             print_str(cerr.p(), c"Warning: resetting flag --homomorphic-ic-count due to invalid value\n".as_ptr());
             Flag::reset(&raw mut (*FLAGS.p())[789]);
         }
-        if (V8_FLAGS.trace_turbo.to_bool() || V8_FLAGS.trace_turbo_graph.to_bool())
-            && V8_FLAGS.fuzzing_and_concurrent_recompilation.to_bool()
+        if (V8_FLAGS.trace_turbo.to_value() || V8_FLAGS.trace_turbo_graph.to_value())
+            && V8_FLAGS.fuzzing_and_concurrent_recompilation.to_value()
         {
             print_str(cerr.p(), c"Use --nofuzzing-and-concurrent-recompilation to force enable --trace-turbo, and friends. This is not thread-safe.\n".as_ptr());
         }
@@ -23275,19 +23264,12 @@ impl FlagList {
     /// Hash of flags (to quickly determine mismatching flag expectations).
     /// This hash is calculated during V8::Initialize and cached.
     pub unsafe fn hash() -> u32 {
-        let hash = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*FLAG_HASH.p()).base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let hash = __atomic_base::load(&raw const (*FLAG_HASH.p()).base.base, MEMORY_ORDER_RELAXED);
         if hash != 0 {
             return hash;
         }
         let hash = compute_flag_list_hash();
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-            &raw mut (*FLAG_HASH.p()).base.base,
-            hash,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*FLAG_HASH.p()).base.base, hash, MEMORY_ORDER_RELAXED);
         hash
     }
 
@@ -23301,3 +23283,9 @@ impl FlagList {
         atomic::<u32, AtomicBaseTrue<u32>>::assign(FLAG_HASH.p(), 0);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/flags/flags.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

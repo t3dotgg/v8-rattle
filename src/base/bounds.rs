@@ -24,78 +24,91 @@ use crate::src::strings::char_predicates::IsInRange;
 /// branch.
 #[inline]
 pub unsafe fn is_in_range_i8(value: i8, lower_limit: i8, higher_limit: i8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
 
 #[inline]
 pub unsafe fn is_in_range_i32_i8(value: i32, lower_limit: i8, higher_limit: i8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit as u32) <= (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_range(value: i32, lower_limit: i32, higher_limit: i32) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit as u32) <= (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_range_i32_enum(value: i32, lower_limit: Enum, higher_limit: Enum) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
 
 #[inline]
 pub unsafe fn is_in_range_isize(value: isize, lower_limit: isize, higher_limit: isize) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as usize).wrapping_sub(lower_limit as usize) <= (higher_limit as usize).wrapping_sub(lower_limit as usize)
 }
 
 #[inline]
 pub unsafe fn is_in_range_u8_i8(value: u8, lower_limit: i8, higher_limit: i8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
 
 #[inline]
 pub unsafe fn is_in_range_u8_u8(value: u8, lower_limit: u8, higher_limit: u8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
 
 #[inline]
 pub unsafe fn is_in_range_u32_i8(value: u32, lower_limit: i8, higher_limit: i8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit as u32) <= (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_range_u32_i32(value: u32, lower_limit: i32, higher_limit: i32) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit as u32) <= (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_range_3(value: u32, lower_limit: u32, higher_limit: u32) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
 
 #[inline]
 pub unsafe fn is_in_range_usize(value: usize, lower_limit: usize, higher_limit: usize) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
 
 #[inline]
 pub unsafe fn is_in_range_u16(value: u16, lower_limit: i8, higher_limit: i8) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit as u16) <= (higher_limit as u16).wrapping_sub(lower_limit as u16)
 }
 
 #[inline]
 pub unsafe fn is_in_range_2(value: u16, lower_limit: u16, higher_limit: u16) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
@@ -106,12 +119,14 @@ pub unsafe fn is_in_range_node_type(
     lower_limit: AstNodeNodeType,
     higher_limit: AstNodeNodeType,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
 
 #[inline]
 pub unsafe fn is_in_range_code_kind(value: CodeKind, lower_limit: CodeKind, higher_limit: CodeKind) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -122,6 +137,7 @@ pub unsafe fn is_in_range_elements_kind(
     lower_limit: ElementsKind,
     higher_limit: ElementsKind,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -132,6 +148,7 @@ pub unsafe fn is_in_range_scope_type(
     lower_limit: ExpressionScopeScopeType,
     higher_limit: ExpressionScopeScopeType,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -142,6 +159,7 @@ pub unsafe fn is_in_range_function_kind(
     lower_limit: FunctionKind,
     higher_limit: FunctionKind,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -152,6 +170,7 @@ pub unsafe fn is_in_range_parse_property_kind(
     lower_limit: ParsePropertyKind,
     higher_limit: ParsePropertyKind,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -162,6 +181,7 @@ pub unsafe fn is_in_range_pre_parser_identifier_type(
     lower_limit: PreParserIdentifierType,
     higher_limit: PreParserIdentifierType,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -172,24 +192,28 @@ pub unsafe fn is_in_range_reloc_info_mode(
     lower_limit: RelocInfoMode,
     higher_limit: RelocInfoMode,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
 
 #[inline]
 pub unsafe fn is_in_range_root_index(value: RootIndex, lower_limit: RootIndex, higher_limit: RootIndex) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u16).wrapping_sub(lower_limit as u16) <= (higher_limit as u16).wrapping_sub(lower_limit as u16)
 }
 
 #[inline]
 pub unsafe fn is_in_range_number_kind(value: NumberKind, lower_limit: NumberKind, higher_limit: NumberKind) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit as u32) <= (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_range_token_value(value: TokenValue, lower_limit: TokenValue, higher_limit: TokenValue) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -200,6 +224,7 @@ pub unsafe fn is_in_range_simd128_binop_op_kind(
     lower_limit: Simd128BinopOpKind,
     higher_limit: Simd128BinopOpKind,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -210,6 +235,7 @@ pub unsafe fn is_in_range_simd128_unary_op_kind(
     lower_limit: Simd128UnaryOpKind,
     higher_limit: Simd128UnaryOpKind,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -220,6 +246,7 @@ pub unsafe fn is_in_range_operand_type(
     lower_limit: OperandType,
     higher_limit: OperandType,
 ) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u8).wrapping_sub(lower_limit as u8) <= (higher_limit as u8).wrapping_sub(lower_limit as u8)
 }
@@ -232,6 +259,7 @@ rt::forward!(u16 as IsInRange: is_in_range(value: Self, lower_limit: i8, higher_
 /// Overload IsInRange for pointers. This can't be constexpr because of
 /// reinterpret_cast.
 #[inline]
+// DCHECK_LE(lower_limit, higher_limit);
 pub unsafe fn is_in_range_void(
     value: *mut rt::c_void,
     lower_limit: *mut rt::c_void,
@@ -243,18 +271,21 @@ pub unsafe fn is_in_range_void(
 /// Like IsInRange but for the half-open range [lower_limit, higher_limit).
 #[inline]
 pub unsafe fn is_in_half_open_range_i32(value: i32, lower_limit: i32, higher_limit: i32) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit as u32) < (higher_limit as u32).wrapping_sub(lower_limit as u32)
 }
 
 #[inline]
 pub unsafe fn is_in_half_open_range_u32(value: i32, lower_limit: u32, higher_limit: u32) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     (value as u32).wrapping_sub(lower_limit) < higher_limit.wrapping_sub(lower_limit)
 }
 
 #[inline]
 pub unsafe fn is_in_half_open_range_usize(value: usize, lower_limit: usize, higher_limit: usize) -> bool {
+    // DCHECK_LE(lower_limit, higher_limit);
     // Use static_cast to support enum classes.
     value.wrapping_sub(lower_limit) < higher_limit.wrapping_sub(lower_limit)
 }

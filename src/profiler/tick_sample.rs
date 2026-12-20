@@ -4,7 +4,8 @@
 //
 // From src/profiler/tick-sample.cc, src/profiler/tick-sample.h
 
-use crate::include::v8_embedder_state_scope::EmbedderStateTag;
+use std::ptr;
+use crate::include::v8_embedder_state_scope::{EmbedderStateTag, embedder_state_tag};
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, Internals, NULL_ADDRESS};
 use crate::include::v8_unwinder::{RegisterState, SampleInfo, StateTag, is_external};
 use crate::lib::optional::optional;
@@ -21,7 +22,7 @@ use crate::src::execution::vm_state::{ExternalCallbackScope, to_string};
 use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::Context;
 use crate::src::profiler::profiler_stats::{ProfilerStats, ProfilerStatsReason};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::stacks::StackMemory;
 
 /// TickSample captures the information collected for each sample.
@@ -74,19 +75,19 @@ pub enum RecordCEntryFrame {
 impl TickSample {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).pc = std::ptr::null_mut::<rt::c_void>();
-        *(*this).external_callback_entry() = std::ptr::null_mut::<rt::c_void>();
-        (*this).context = std::ptr::null_mut::<rt::c_void>();
-        (*this).embedder_context = std::ptr::null_mut::<rt::c_void>();
+        (*this).pc = ptr::null_mut();
+        *(*this).external_callback_entry() = ptr::null_mut();
+        (*this).context = ptr::null_mut();
+        (*this).embedder_context = ptr::null_mut();
         (*this).timestamp = TimeTicks::new();
         (*this).sampling_interval = TimeDelta::new();
         (*this).state = StateTag::OTHER;
-        (*this).embedder_state = EmbedderStateTag::EMPTY;
+        (*this).embedder_state = embedder_state_tag::EMPTY;
         (*this).frames_count = 0;
         (*this).has_external_callback = false;
         (*this).update_stats = true;
         (*this).trace_id = optional::<usize>::new_2();
-        (*this).sample_context = std::ptr::null_mut::<rt::c_void>();
+        (*this).sample_context = ptr::null_mut();
     }
 
     pub const MAX_FRAMES_COUNT_LOG2: u32 = 8;
@@ -191,7 +192,7 @@ impl TickSample {
         ) {
             // It is executing JS but failed to collect a stack trace.
             // Mark the sample as spoiled.
-            (*this).pc = std::ptr::null_mut::<rt::c_void>();
+            (*this).pc = ptr::null_mut();
             return;
         }
         if !is_external((*this).state) {
@@ -215,9 +216,9 @@ impl TickSample {
             // Either fix this mechanism for frameless stubs or remove it.
             // tos =
             // i::ReadUnalignedValue<void*>(reinterpret_cast<i::address>(regs.sp));
-            (*this).tos = std::ptr::null_mut::<rt::c_void>();
+            (*this).tos = ptr::null_mut();
         } else {
-            (*this).tos = std::ptr::null_mut::<rt::c_void>();
+            (*this).tos = ptr::null_mut();
         }
         (*this).sampling_interval = sampling_interval;
         (*this).trace_id = trace_id;
@@ -267,10 +268,10 @@ impl TickSample {
         let isolate = v8_isolate;
         (*sample_info).frames_count = 0;
         (*sample_info).vm_state = Isolate::current_vm_state(isolate);
-        (*sample_info).external_callback_entry = std::ptr::null_mut::<rt::c_void>();
-        (*sample_info).embedder_state = EmbedderStateTag::EMPTY;
-        (*sample_info).embedder_context = std::ptr::null_mut::<rt::c_void>();
-        (*sample_info).context = std::ptr::null_mut::<rt::c_void>();
+        (*sample_info).external_callback_entry = ptr::null_mut();
+        (*sample_info).embedder_state = embedder_state_tag::EMPTY;
+        (*sample_info).embedder_context = ptr::null_mut();
+        (*sample_info).context = ptr::null_mut();
         if matches!((*sample_info).vm_state, StateTag::GC) || Heap::is_in_gc(Isolate::heap_mut(v8_isolate)) {
             // GC can happen any time, not directly caused by its caller. Don't collect
             // stacks for it. We check for both GC VMState and is_in_gc, since we can
@@ -303,6 +304,7 @@ impl TickSample {
         if !stack.is_null() && !(*StackMemory::jmpbuf(stack)).parent.is_null() {
             js_entry_sp = StackMemory::base(stack);
         }
+        rt::dcheck!(!(*regs).sp.is_null());
         // Check whether we interrupted setup/teardown of a stack frame in JS code.
         // Avoid this check for C++ code, as that would trigger false positives.
         // TODO(petermarshall): Code range is always null on ia32 so this check for
@@ -323,7 +325,7 @@ impl TickSample {
         if !scope.is_null() && ExternalCallbackScope::js_stack_comparable_address(scope) < handler {
             let external_callback_entry_ptr = ExternalCallbackScope::callback_entrypoint_address(scope);
             (*sample_info).external_callback_entry = if external_callback_entry_ptr.is_null() {
-                std::ptr::null_mut::<rt::c_void>()
+                ptr::null_mut()
             } else {
                 *external_callback_entry_ptr as *mut rt::c_void
             };
@@ -411,31 +413,31 @@ impl TickSample {
     }
 
     pub unsafe fn print(this: *const Self) {
-        print_f(c"TickSample: at %p\n".as_ptr(), rt::va!(this));
-        print_f(c" - state: %s\n".as_ptr(), rt::va!(to_string((*this).state)));
-        print_f(c" - pc: %p\n".as_ptr(), rt::va!((*this).pc));
-        print_f(c" - stack: (%u frames)\n".as_ptr(), rt::va!((*this).frames_count as i32));
+        printf(c"TickSample: at %p\n".as_ptr(), rt::va!(this));
+        printf(c" - state: %s\n".as_ptr(), rt::va!(to_string((*this).state)));
+        printf(c" - pc: %p\n".as_ptr(), rt::va!((*this).pc));
+        printf(c" - stack: (%u frames)\n".as_ptr(), rt::va!((*this).frames_count as i32));
         let mut i: u32 = 0;
         while i < (*this).frames_count as u32 {
-            print_f(
+            printf(
                 c"    %p\n".as_ptr(),
                 rt::va!(*(&raw const (*this).stack as *const *mut rt::c_void).offset(i as isize)),
             );
             i += 1;
         }
-        print_f(c" - has_external_callback: %d\n".as_ptr(), rt::va!((*this).has_external_callback as i32));
-        print_f(
+        printf(c" - has_external_callback: %d\n".as_ptr(), rt::va!((*this).has_external_callback as i32));
+        printf(
             c" - %s: %p\n".as_ptr(),
             rt::va!(
                 if (*this).has_external_callback { c"external_callback_entry".as_ptr() } else { c"tos".as_ptr() },
                 (*this).tos
             ),
         );
-        print_f(c" - update_stats: %d\n".as_ptr(), rt::va!((*this).update_stats as i32));
-        print_f(
+        printf(c" - update_stats: %d\n".as_ptr(), rt::va!((*this).update_stats as i32));
+        printf(
             c" - sampling_interval: %ld\n".as_ptr(),
             rt::va!(TimeDelta::in_microseconds(&raw const (*this).sampling_interval)),
         );
-        print_f(c"\n".as_ptr(), rt::va!());
+        printf(c"\n".as_ptr(), rt::va!());
     }
 }

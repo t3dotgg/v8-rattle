@@ -19,7 +19,7 @@ use crate::src::torque::copies::lib::algorithm::transform_type_optional;
 use crate::src::torque::declarable::{GenericType, QualifiedName};
 use crate::src::torque::declarations::Declarations;
 use crate::src::torque::types::Type;
-use crate::src::torque::utils::{MessageBuilder, error};
+use crate::src::torque::utils::{MessageBuilder, error_with_arg};
 
 /// Type argument inference computes a potential instantiation of a generic
 /// callable given some concrete argument types. As an example, consider the
@@ -90,7 +90,7 @@ impl TypeArgumentInference {
     pub unsafe fn fail(this: *mut Self, reason: *mut string) {
         OptionalStringBasicString::assign_move_string_basic_string(
             &raw mut (*this).failure_reason,
-            &mut rt::scoped(OptionalStringBasicString::from_v_ref(reason)).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_ref(reason)).0,
         );
     }
 }
@@ -123,7 +123,7 @@ impl TypeArgumentInference {
         if (*this).num_explicit > GenericParameters::size(type_parameters) {
             Self::fail(
                 this,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"more explicit type arguments than expected".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -131,18 +131,20 @@ impl TypeArgumentInference {
             );
             return;
         }
-        if VectorTypePtr::size(term_argument_types)
-            > vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(term_parameters)
-        {
+        if VectorTypePtr::size(term_argument_types) > vector::size(term_parameters) {
             Self::fail(
                 this,
-                &mut rt::scoped(string::with_s(c"more arguments than expected".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(
+                    c"more arguments than expected".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             );
             return;
         }
         let mut i: usize = 0;
         while i < GenericParameters::size(type_parameters) {
-            *UnorderedMapUsizeString::index_copy_3(
+            *UnorderedMapUsizeString::index_copy_usize(
                 &raw mut (*this).type_parameter_from_name,
                 &raw const (*(*GenericParameters::index(type_parameters, i)).name).value,
             ) = i;
@@ -152,7 +154,7 @@ impl TypeArgumentInference {
         while i < (*this).num_explicit {
             optional::<*const Type>::assign_move(
                 VectorTypePtr::index_mut(&raw mut (*this).inferred, i),
-                &mut optional::<*const Type>::from_v_2(*TypeVector::index(explicit_type_arguments, i)),
+                &mut optional::from_value_2(*TypeVector::index(explicit_type_arguments, i)),
             );
             i += 1;
         }
@@ -161,7 +163,7 @@ impl TypeArgumentInference {
             if (*VectorTypePtr::index(term_argument_types, i)).to_bool() {
                 rt::ok!(Self::match_(
                     this,
-                    *vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index(term_parameters, i),
+                    *vector::index(term_parameters, i),
                     *optional::<*const Type>::deref(VectorTypePtr::index(term_argument_types, i))
                 ));
             }
@@ -175,7 +177,7 @@ impl TypeArgumentInference {
             if !(*VectorTypePtr::index_mut(&raw mut (*this).inferred, i)).to_bool() {
                 Self::fail(
                     this,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"failed to infer arguments for all type parameters".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -210,7 +212,7 @@ pub struct GetResultClosure {
 impl GetResultClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, mut maybe_type: optional<*const Type>) -> *const Type {
-        *optional::<*const Type>::deref_mut(&raw mut maybe_type)
+        *optional::deref_mut(&raw mut maybe_type)
     }
 }
 
@@ -219,30 +221,23 @@ impl TypeArgumentInference {
         let basic: *mut BasicTypeExpression = BasicTypeExpression::dynamic_cast(parameter as *mut AstNode);
         if !basic.is_null() {
             // If the parameter is referring to one of the type parameters, substitute
-            if vector::<string, allocator<string>>::empty(&raw const (*basic).namespace_qualification)
-                && !(*basic).is_constexpr
-            {
+            if vector::empty(&raw const (*basic).namespace_qualification) && !(*basic).is_constexpr {
                 let result: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeString>> =
                     UnorderedMapUsizeString::find_mut_string(
                         &raw mut (*this).type_parameter_from_name,
                         &raw const (*(*basic).name).value,
                     );
-                if !eq::<string, usize>(
-                    result,
-                    UnorderedMapUsizeString::end_mut(&raw mut (*this).type_parameter_from_name),
-                ) {
+                if !eq(result, UnorderedMapUsizeString::end_mut(&raw mut (*this).type_parameter_from_name)) {
                     let type_parameter_index = (*result.arrow()).second;
                     if type_parameter_index < (*this).num_explicit {
                         return;
                     }
                     let maybe_inferred: *mut optional<*const Type> =
                         VectorTypePtr::index_mut(&raw mut (*this).inferred, type_parameter_index);
-                    if (*maybe_inferred).to_bool()
-                        && *optional::<*const Type>::deref_mut(maybe_inferred) != argument_type
-                    {
+                    if (*maybe_inferred).to_bool() && *optional::deref_mut(maybe_inferred) != argument_type {
                         Self::fail(
                             this,
-                            &mut rt::scoped(string::with_s(
+                            &mut rt::scoped(string::with_value(
                                 c"found conflicting types for generic parameter".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             ))
@@ -251,16 +246,14 @@ impl TypeArgumentInference {
                     } else {
                         optional::<*const Type>::assign_move(
                             VectorTypePtr::index_mut(&raw mut (*this).inferred, type_parameter_index),
-                            &mut optional::<*const Type>::from_v_ref(argument_type),
+                            &mut optional::from_value_ref(argument_type),
                         );
                     }
                     return;
                 }
             }
             // Try to recurse in case of generic types
-            if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
-                &raw const (*basic).generic_arguments,
-            ) {
+            if !vector::empty(&raw const (*basic).generic_arguments) {
                 rt::ok!(Self::match_generic(this, basic, argument_type));
             }
             // NOTE: We could also check whether ground parameter types match the
@@ -275,10 +268,7 @@ impl TypeArgumentInference {
         rt::scoped!(
             QualifiedName,
             qualified_name = QualifiedName::with_namespace_qualification(
-                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
-                    &raw const (*parameter).namespace_qualification
-                ))
-                .0,
+                &mut rt::scoped(vector::new_copy_3(&raw const (*parameter).namespace_qualification)).0,
                 &mut rt::scoped(string::new_copy(&raw const (*(*parameter).name).value)).0
             )
         );
@@ -290,7 +280,7 @@ impl TypeArgumentInference {
         {
             Self::fail(
                 this,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"found conflicting generic type constructors".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -300,15 +290,13 @@ impl TypeArgumentInference {
         }
         let parameters = &raw mut (*parameter).generic_arguments;
         let argument_types = &raw const (*MaybeSpecializationKey::arrow(specialized_from)).specialized_types;
-        if vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(parameters)
-            != TypeVector::size(argument_types)
-        {
+        if vector::size(parameters) != TypeVector::size(argument_types) {
             {
                 rt::temp!(t, MessageBuilder);
                 {
                     MessageBuilder::throw(MessageBuilder::position(
                         {
-                            error::<*const [i8; 93], *const [i8; 93]>(t.p(), rt::literal(b"cannot infer types from generic-struct-typed parameter with incompatible number of arguments\0"));
+                            error_with_arg::<*const [i8; 93], _>(t.p(), rt::literal(b"cannot infer types from generic-struct-typed parameter with incompatible number of arguments\0"));
                             t.live()
                         },
                         (*parameter).base.base.pos,
@@ -318,12 +306,8 @@ impl TypeArgumentInference {
             }
         }
         let mut i: usize = 0;
-        while i < vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(parameters) {
-            rt::ok!(Self::match_(
-                this,
-                *vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index_mut(parameters, i),
-                *TypeVector::index(argument_types, i)
-            ));
+        while i < vector::size(parameters) {
+            rt::ok!(Self::match_(this, *vector::index_mut(parameters, i), *TypeVector::index(argument_types, i)));
             if Self::has_failed(this) {
                 return;
             }

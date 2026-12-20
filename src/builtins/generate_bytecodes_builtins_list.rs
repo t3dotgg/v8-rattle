@@ -29,6 +29,7 @@ pub unsafe fn write_bytecode(
     table_index: i32,
     has_tsa_version: bool,
 ) {
+    rt::dcheck!(!count.is_null());
     if Bytecodes::bytecode_has_handler(bytecode, operand_scale) {
         rt::object!(
             string,
@@ -37,6 +38,7 @@ pub unsafe fn write_bytecode(
         // The handler for Star0 is used for all short star codes. Rename it to
         // something more generic.
         if matches!(bytecode, Bytecode::Star0) {
+            rt::dcheck!(operand_scale == operand_scale::SINGLE);
             string::assign_str_2(name, c"ShortStar".as_ptr());
         }
         if has_tsa_version {
@@ -68,7 +70,7 @@ pub unsafe fn write_bytecode(
 }
 
 pub unsafe fn write_header(header_filename: *const i8) {
-    rt::object!(out = ofstream::construct_with_s(header_filename, ios_base::OUT));
+    rt::object!(out = ofstream::construct_with_c_str(header_filename, ios_base::OUT));
     print_str(
         print_str(
             print_str(
@@ -4050,7 +4052,7 @@ pub unsafe fn write_header(header_filename: *const i8) {
 /// The same list for Rust, for port/modules/builtin_definitions.rs: a handler's
 /// name, the scale of its operands and its bytecode.
 pub unsafe fn write_rust(filename: *const i8) {
-    rt::object!(out = ofstream::construct_with_s(filename, ios_base::OUT));
+    rt::object!(out = ofstream::construct_with_c_str(filename, ios_base::OUT));
     print_str(out as *mut ostream, c"//! The bytecode handlers. Written by bytecode_builtins_list_generator.\n\nmacro_rules! handler_list {\n    ([$($next:tt)+] $($before:tt)*) => { $($next)+! { $($before)*\n".as_ptr());
     {
         let mut t = rt::room!([OperandScale; 3]);
@@ -4067,7 +4069,7 @@ pub unsafe fn write_rust(filename: *const i8) {
                 // The handler for Star0 is used for all short star codes.
                 let mut name = rt::room!(string);
                 if matches!(bytecode, Bytecode::Star0) {
-                    name = string::with_s(c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
+                    name = string::with_value(c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     Bytecodes::to_string_with_operand_scale(&raw mut name, bytecode, scale, rt::EMPTY.as_ptr());
                 }
@@ -4102,7 +4104,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output filename>\n".as_ptr());
         exit(1);
     }
-    if string_view::from_s(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
+    if string_view::from_value(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
         write_rust(*argv.add(1));
     } else {
         write_header(*argv.add(1));

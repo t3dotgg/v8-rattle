@@ -6,6 +6,7 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -41,7 +42,7 @@ pub struct ExportedVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static EXPORTED_VTABLE: rt::Const<(rt::VTable<ExportedVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExportedVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: Exported::destroy,
@@ -93,7 +94,7 @@ pub struct RemoteObjectVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RemoteObjectVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: RemoteObject::destroy,
@@ -134,7 +135,7 @@ pub struct StackTraceVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackTraceVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: StackTrace::destroy,
@@ -175,7 +176,7 @@ pub struct StackTraceIdVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StackTraceIdVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
         destroy: StackTraceId::destroy,

@@ -140,7 +140,7 @@ unsafe extern "C" fn recorder_task_vtable_run(p0: *mut RecorderTask) { RecorderT
 
 pub static RECORDER_TASK_VTABLE: rt::Const<(rt::VTable<RecorderTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RecorderTaskVtable {
         destroy: recorder_task_vtable_destroy,
         delete: recorder_task_vtable_delete,

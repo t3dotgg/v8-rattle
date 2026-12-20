@@ -69,8 +69,9 @@ impl ContextualVariableScope<GlobalContext, GlobalContext> {
 impl ContextualVariableScope<SourceFileMap, SourceFileMap> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, args: *const [i8; 1]) {
-        (*this).value =
-            { SourceFileMap::new(&mut rt::scoped(string::with_s(args as *const i8, rt::zeroed!(allocator<i8>))).0) };
+        (*this).value = {
+            SourceFileMap::new(&mut rt::scoped(string::with_value(args as *const i8, rt::zeroed!(allocator<i8>))).0)
+        };
 
         (*this).previous = *ContextualVariable::<SourceFileMap, SourceFileMap>::top();
         *ContextualVariable::<SourceFileMap, SourceFileMap>::top() = this;
@@ -106,8 +107,9 @@ impl ContextualVariableScopeDiagnosticsFiles {
     #[inline]
     pub unsafe fn destroy_diagnostics_files(this: *mut Self) {
         // Ensure stack discipline.
+        // DCHECK_EQ(this, Top());
         *ContextualVariableDiagnosticsFiles::top() = (*this).previous;
-        vector::<SourceId, allocator<SourceId>>::destroy_3(&raw mut (*this).value);
+        vector::destroy_3(&raw mut (*this).value);
     }
 }
 
@@ -119,42 +121,40 @@ impl ContextualVariableScopeDiagnosticsFiles {
 impl rt::Destroy for ContextualVariableScope<BuildFlags, BuildFlags> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<BuildFlags, BuildFlags>) {
-        ContextualVariableScope::<BuildFlags, BuildFlags>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentAst, Ast> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<CurrentAst, Ast>) {
-        ContextualVariableScope::<CurrentAst, Ast>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut ContextualVariableScope<CurrentAst, Ast>) { ContextualVariableScope::destroy(this) }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentCompilerOptions, TorqueCompilerOptions> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentCompilerOptions, TorqueCompilerOptions>) {
-        ContextualVariableScope::<CurrentCompilerOptions, TorqueCompilerOptions>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentScope, *mut Scope> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentScope, *mut Scope>) {
-        ContextualVariableScope::<CurrentScope, *mut Scope>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentSourceFile, SourceId> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentSourceFile, SourceId>) {
-        ContextualVariableScope::<CurrentSourceFile, SourceId>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentSourcePosition, SourcePosition> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentSourcePosition, SourcePosition>) {
-        ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
@@ -168,84 +168,82 @@ impl rt::Destroy for ContextualVariableScopeDiagnosticsFiles {
 impl rt::Destroy for ContextualVariableScope<GlobalContext, GlobalContext> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<GlobalContext, GlobalContext>) {
-        ContextualVariableScope::<GlobalContext, GlobalContext>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentCallable, *mut Callable> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentCallable, *mut Callable>) {
-        ContextualVariableScope::<CurrentCallable, *mut Callable>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams>) {
-        ContextualVariableScope::<CurrentFileStreams, *mut PerFileStreams>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<CurrentReturnValue, OptionalVisitResult> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<CurrentReturnValue, OptionalVisitResult>) {
-        ContextualVariableScope::<CurrentReturnValue, OptionalVisitResult>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>>) {
-        ContextualVariableScope::<LabelBindingsManager, BindingsManager<LocalLabel>>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>>) {
-        ContextualVariableScope::<ValueBindingsManager, BindingsManager<LocalValue>>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<KytheData, KytheData> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<KytheData, KytheData>) {
-        ContextualVariableScope::<KytheData, KytheData>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<LanguageServerData, LanguageServerData> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<LanguageServerData, LanguageServerData>) {
-        ContextualVariableScope::<LanguageServerData, LanguageServerData>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<Logger, Logger> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<Logger, Logger>) {
-        ContextualVariableScope::<Logger, Logger>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut ContextualVariableScope<Logger, Logger>) { ContextualVariableScope::destroy(this) }
 }
 
 impl rt::Destroy for ContextualVariableScope<RustBorder, RustBorder> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<RustBorder, RustBorder>) {
-        ContextualVariableScope::<RustBorder, RustBorder>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<SourceFileMap, SourceFileMap> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<SourceFileMap, SourceFileMap>) {
-        ContextualVariableScope::<SourceFileMap, SourceFileMap>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 
 impl rt::Destroy for ContextualVariableScope<TargetArchitecture, TargetArchitecture> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<TargetArchitecture, TargetArchitecture>) {
-        ContextualVariableScope::<TargetArchitecture, TargetArchitecture>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 
@@ -266,7 +264,7 @@ impl rt::Destroy for ContextualVariableScopeTorqueMessages {
 impl rt::Destroy for ContextualVariableScope<TypeOracle, TypeOracle> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<TypeOracle, TypeOracle>) {
-        ContextualVariableScope::<TypeOracle, TypeOracle>::destroy(this)
+        ContextualVariableScope::destroy(this)
     }
 }
 

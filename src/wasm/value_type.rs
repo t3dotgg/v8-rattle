@@ -6,7 +6,7 @@
 // From src/wasm/value-type.cc, src/wasm/value-type.h
 
 use crate::include::v8_maybe::New;
-use crate::lib::algorithm::count;
+use crate::lib::algorithm::{Cmp, count};
 use crate::lib::array::array;
 use crate::lib::compare::strong_ordering;
 use crate::lib::ios::{dec, hex};
@@ -19,13 +19,14 @@ use crate::src::base::bit_field::{
     BIT_FIELD_MASK_30, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_9, BitField,
     IsExactField, IsNullableField, RefTypeKindField, TypeKindField,
 };
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::signature;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::codegen::signature::{FunctionSig, Signature, SignatureBuilder};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, TAGGED_SIZE, TAGGED_SIZE_LOG2, UINT32_SIZE};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::wasm::signature_hashing::SignatureHasher;
 use crate::src::wasm::wasm_constants::{
     ANY_REF_CODE, ARRAY_REF_CODE, CONT_REF_CODE, EQ_REF_CODE, EXN_REF_CODE, EXTERN_REF_CODE, F16_CODE, F32_CODE,
@@ -78,7 +79,11 @@ impl ModuleTypeIndex {
             strong_ordering::EQUAL
         }
     }
+}
 
+rt::forward!(ModuleTypeIndex as Eq<ModuleTypeIndex>: eq(this: Self, other: Self) -> bool = Self::eq);
+
+impl ModuleTypeIndex {
     #[inline]
     pub unsafe fn invalid() -> Self { Self { base: TypeIndex { index: TypeIndex::INVALID } } }
 }
@@ -108,7 +113,12 @@ impl CanonicalTypeIndex {
             strong_ordering::EQUAL
         }
     }
+}
 
+rt::forward!(CanonicalTypeIndex as Eq<CanonicalTypeIndex>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(CanonicalTypeIndex as Cmp: cmp(this: Self, other: Self) -> strong_ordering = Self::cmp);
+
+impl CanonicalTypeIndex {
     #[inline]
     pub unsafe fn invalid() -> Self { Self { base: TypeIndex { index: TypeIndex::INVALID } } }
 }
@@ -356,6 +366,7 @@ pub unsafe fn to_zero_based_index(kind: NumericKind) -> u32 {
     const { assert!(StandardType::I32 as u32 >= NUMBER_OF_GENERIC_KINDS) };
     let raw =
         BitField::<u32, 9, 21, u32>::decode::<{ BitField::<u32, 9, 21, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_9 }>(kind);
+    rt::dcheck!(raw >= NUMBER_OF_GENERIC_KINDS);
     // TODO(manoskouk): We should consider adding bounds checks at use sites.
     raw.wrapping_sub(NUMBER_OF_GENERIC_KINDS)
 }
@@ -439,6 +450,7 @@ impl ValueTypeBase {
     }
 
     #[inline]
+    // DCHECK(is_ref());
     pub unsafe fn nullability(self) -> Nullability { IsNullableField::decode(self.bit_field) }
 
     #[inline]
@@ -469,6 +481,7 @@ impl ValueTypeBase {
     pub unsafe fn ref_type_kind(self) -> RefTypeKind { RefTypeKindField::decode(self.bit_field) }
 
     #[inline]
+    // DCHECK(!has_index());
     pub unsafe fn standard_type(self) -> StandardType {
         StandardType::from_raw(BitField::<u32, 9, 21, u32>::decode::<
             { BitField::<u32, 9, 21, u32>::MASK_U32 },
@@ -477,10 +490,12 @@ impl ValueTypeBase {
     }
 
     #[inline]
+    // DCHECK(is_numeric());
     pub unsafe fn numeric_kind(self) -> NumericKind { self.bit_field & NUMERIC_KIND_MASK }
 
     #[inline]
     pub unsafe fn generic_kind(self) -> GenericKind {
+        // DCHECK(is_generic());
         let mut mask = GENERIC_KIND_MASK;
         if matches!(self.standard_type(), StandardType::None) {
             mask |= <BitField<bool, 4, 1>>::MASK_BOOL;
@@ -550,6 +565,7 @@ impl ValueTypeBase {
 
     #[inline]
     pub unsafe fn use_wasm_null(self) -> bool {
+        rt::dcheck!(self.is_ref());
         // TODO(jkummerow): Consider calling {wasm::IsSubtypeOf}.
         if self.has_index() {
             return true;
@@ -569,6 +585,7 @@ impl ValueTypeBase {
 
     #[inline]
     pub unsafe fn is_none_type(self) -> bool {
+        rt::dcheck!(!self.is_numeric());
         if !self.is_abstract_ref() {
             return false;
         }
@@ -577,6 +594,7 @@ impl ValueTypeBase {
 
     #[inline]
     pub unsafe fn value_kind_size_log2(self) -> u8 {
+        rt::dcheck!(!self.is_sentinel()); // Caller's responsibility.
         if self.is_ref() {
             return TAGGED_SIZE_LOG2 as u8;
         }
@@ -590,6 +608,7 @@ pub static VALUE_KIND_SIZE_LOG2: rt::Const<[u8; 8]> = rt::Const::new([2, 3, 2, 3
 impl ValueTypeBase {
     #[inline]
     pub unsafe fn value_kind_size(self) -> u8 {
+        rt::dcheck!(!self.is_sentinel()); // Caller's responsibility.
         if self.is_ref() {
             return TAGGED_SIZE as u8;
         }
@@ -652,6 +671,7 @@ impl ValueTypeBase {
         if (*this).is_ref() && (*this).encoding_needs_heap_type() {
             return if (*this).is_nullable() { REF_NULL_CODE } else { REF_CODE };
         }
+        rt::dcheck!(!(*this).has_index()); // Handled by {encoding_needs_heap_type()}.
         Self::value_type_code_generic(this)
     }
 
@@ -665,12 +685,12 @@ impl ValueTypeBase {
         if !self.is_abstract_ref() {
             return false;
         }
-        !self.is_nullable() || *SharedFlag::to_bool(&self.is_shared())
+        !self.is_nullable() || *SharedFlag::to_ref(&self.is_shared())
     }
 
     #[inline]
     pub unsafe fn encoding_needs_shared(self) -> bool {
-        self.is_abstract_ref() && *SharedFlag::to_bool(&self.is_shared())
+        self.is_abstract_ref() && *SharedFlag::to_ref(&self.is_shared())
     }
 
     #[inline]
@@ -791,12 +811,15 @@ impl ValueTypeBase {
     }
 
     #[inline]
+    // DCHECK(is_valid());
     pub unsafe fn with_bit_field(bit_field: u32) -> Self { Self { bit_field } }
 
     #[inline]
+    // DCHECK(is_numeric());
     pub unsafe fn with_kind(kind: NumericKind) -> Self { Self { bit_field: kind } }
 
     #[inline]
+    // DCHECK(is_generic());
     pub unsafe fn with_kind_generic_kind(kind: GenericKind, nullable: Nullability, is_shared: SharedFlag) -> Self {
         Self {
             bit_field: kind
@@ -837,6 +860,7 @@ impl ValueTypeBase {
 
     #[inline]
     pub unsafe fn raw_index(self) -> TypeIndex {
+        rt::dcheck!(self.has_index());
         let mut v = rt::room!(TypeIndex);
         v.index = BitField::<u32, 9, 21, u32>::decode::<{ BitField::<u32, 9, 21, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_9 }>(
             self.bit_field,
@@ -868,6 +892,7 @@ impl HeapType {
     #[inline]
     pub unsafe fn from_bits(bits: u32) -> Self {
         let type_ = Self { base: ValueTypeBase::with_bit_field(bits) };
+        rt::dcheck!(!type_.base.is_numeric());
         type_
     }
 
@@ -919,6 +944,7 @@ pub static LOOKUP_TABLE: rt::Const<array<GenericKind, 27>> = rt::Const::new(arra
 
 impl HeapType {
     #[inline]
+    // DCHECK(exact == Exactness::AnySubtype || has_index());
     pub unsafe fn as_exact(self, exact: Exactness) -> Self {
         Self { base: ValueTypeBase::with_bit_field(IsExactField::update_3(self.base.raw_bit_field(), exact)) }
     }
@@ -976,6 +1002,8 @@ impl HeapType {
         ValueTypeBase::generic_heaptype_name(ret, this as *const ValueTypeBase);
     }
 }
+
+rt::forward!(HeapType as Eq<HeapType>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 /// Uses module-specific type indices.
 #[repr(C)]
@@ -1044,11 +1072,13 @@ impl ValueType {
     pub unsafe fn as_non_null(self) -> Self { self.as_nullable(Nullability::NonNullable) }
 
     #[inline]
+    // DCHECK(!is_numeric());
     pub unsafe fn as_nullable(self, nullable: Nullability) -> Self {
         Self { base: ValueTypeBase::with_bit_field(IsNullableField::update_2(self.base.raw_bit_field(), nullable)) }
     }
 
     #[inline]
+    // DCHECK(exact == Exactness::AnySubtype || has_index());
     pub unsafe fn as_exact(self, exact: Exactness) -> Self {
         Self { base: ValueTypeBase::with_bit_field(IsExactField::update_3(self.base.raw_bit_field(), exact)) }
     }
@@ -1072,6 +1102,7 @@ impl ValueType {
     }
 
     #[inline]
+    // DCHECK(!is_numeric());
     pub unsafe fn as_can_be_i31(self, can_be_i31: bool) -> Self {
         Self {
             base: ValueTypeBase::with_bit_field(<BitField<bool, 4, 1>>::update::<
@@ -1135,11 +1166,14 @@ impl ValueType {
     pub unsafe fn eq(self, other: Self) -> bool { self.base.bit_field == other.base.bit_field }
 
     #[inline]
+    // DCHECK(!is_numeric());
     pub unsafe fn heap_type(self) -> HeapType { HeapType { base: self.base } }
 
     #[inline]
     pub unsafe fn ref_index(self) -> ModuleTypeIndex { ModuleTypeIndex { base: self.base.raw_index() } }
 }
+
+rt::forward!(ValueType as Eq<ValueType>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 /// Uses canonicalized type indices.
 #[repr(C)]
@@ -1167,6 +1201,7 @@ impl CanonicalValueType {
     pub unsafe fn from_raw_bit_field(bits: u32) -> Self { Self { base: ValueTypeBase::with_bit_field(bits) } }
 
     #[inline]
+    // DCHECK(exact == Exactness::AnySubtype || has_index());
     pub unsafe fn as_exact(self, exact: Exactness) -> Self {
         Self { base: ValueTypeBase::with_bit_field(IsExactField::update_3(self.base.raw_bit_field(), exact)) }
     }
@@ -1201,8 +1236,11 @@ impl CanonicalValueType {
     pub unsafe fn is_function_type(self) -> bool { matches!(self.base.ref_type_kind(), RefTypeKind::Function) }
 }
 
+rt::forward!(CanonicalValueType as Eq<CanonicalValueType>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 impl ValueType {
     #[inline]
+    // DCHECK(has_index());
     pub unsafe fn canonicalize(self, index: CanonicalTypeIndex) -> CanonicalValueType {
         CanonicalValueType {
             base: ValueTypeBase::with_bit_field(BitField::<u32, 9, 21, u32>::update_u32::<
@@ -1248,6 +1286,8 @@ impl IndependentValueType {
         Self { base: ValueTypeBase::with_kind_generic_kind(kind, nullable, shared) }
     }
 }
+
+rt::forward!(IndependentValueType as Eq<ValueType>: eq(this: Self, b: ValueType) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1296,6 +1336,7 @@ pub unsafe fn is_reference(kind: ValueKind) -> bool { matches!(kind, ValueKind::
 #[inline]
 pub unsafe fn value_kind_size_log2(kind: ValueKind) -> i32 {
     let size_log_2 = *(VALUE_KIND_SIZE_LOG2_VALUE_KIND_SIZE_LOG2.p() as *const i8).offset(kind as isize) as i32;
+    rt::dcheck!(0 <= size_log_2);
     size_log_2
 }
 
@@ -1305,6 +1346,7 @@ pub static VALUE_KIND_SIZE_LOG2_VALUE_KIND_SIZE_LOG2: rt::Const<[i8; 13]> =
 #[inline]
 pub unsafe fn value_kind_size(kind: ValueKind) -> i32 {
     let size = *(ELEMENT_SIZE.p() as *const i8).offset(kind as isize) as i32;
+    rt::dcheck!(0 < size);
     size
 }
 
@@ -1366,7 +1408,7 @@ pub unsafe fn print_value_type(oss: *mut ostream, type_: ValueType) -> *mut ostr
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<ValueType>: print_opcode(oss: Self, type_: ValueType) -> Self = print_value_type);
+rt::forward!(*mut ostream as OpShl<ValueType>: op_shl(oss: Self, type_: ValueType) -> Self = print_value_type);
 
 /// Precomputed primitive types.
 pub const WASM_I32: IndependentValueType = IndependentValueType { base: ValueTypeBase { bit_field: 11808 } };
@@ -1570,7 +1612,7 @@ pub struct CanonicalSigBuilder {
 impl CanonicalSigBuilder {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, return_count: usize, parameter_count: usize) -> Self {
-        Self { base: SignatureBuilder::<CanonicalSig, CanonicalValueType>::new(zone, return_count, parameter_count) }
+        Self { base: SignatureBuilder::new(zone, return_count, parameter_count) }
     }
 }
 
@@ -1578,7 +1620,7 @@ impl CanonicalSig {
     #[inline]
     pub unsafe fn new(return_count: usize, parameter_count: usize, reps: *const CanonicalValueType) -> Self {
         Self {
-            base: Signature::<CanonicalValueType>::new(return_count, parameter_count, reps),
+            base: Signature::new(return_count, parameter_count, reps),
             signature_hash: 0,
             index: rt::room!(CanonicalTypeIndex),
         }
@@ -1915,8 +1957,9 @@ impl ValueTypeBase {
     }
 
     pub unsafe fn generic_heaptype_name(ret: *mut string, this: *const Self) {
+        // DCHECK(is_generic());
         rt::object!(buf = ostringstream::construct());
-        if *SharedFlag::to_bool(&(*this).is_shared()) {
+        if *SharedFlag::to_ref(&(*this).is_shared()) {
             print_str(buf as *mut ostream, c"shared ".as_ptr());
         }
         match (*this).generic_kind() {
@@ -2049,35 +2092,35 @@ impl ValueTypeBase {
         if (*this).is_numeric() {
             match (*this).numeric_kind() {
                 numeric_kind::I32 => {
-                    *ret = string::with_s(c"i32".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"i32".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::I64 => {
-                    *ret = string::with_s(c"i64".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"i64".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::F32 => {
-                    *ret = string::with_s(c"f32".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"f32".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::F64 => {
-                    *ret = string::with_s(c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::S128 => {
-                    *ret = string::with_s(c"v128".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"v128".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::I8 => {
-                    *ret = string::with_s(c"i8".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"i8".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::I16 => {
-                    *ret = string::with_s(c"i16".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"i16".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::F16 => {
-                    *ret = string::with_s(c"f16".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *ret = string::with_value(c"f16".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 _ => {}
@@ -2098,13 +2141,14 @@ impl ValueTypeBase {
                 print_str(buf as *mut ostream, c"|i31".as_ptr());
             }
         } else {
+            // DCHECK(is_generic());
             let kind = (*this).generic_kind();
             if (*this).is_nullable() {
                 if kind == generic_kind::NONE {
                     // The code below would produce "noneref", and we need to keep it
                     // that way for "(ref none)", so we need this special case.
-                    *ret = string::with_s(
-                        if *SharedFlag::to_bool(&(*this).is_shared()) {
+                    *ret = string::with_value(
+                        if *SharedFlag::to_ref(&(*this).is_shared()) {
                             c"(shared nullref)".as_ptr()
                         } else {
                             c"nullref".as_ptr()
@@ -2113,8 +2157,8 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::NO_EXN {
-                    *ret = string::with_s(
-                        if *SharedFlag::to_bool(&(*this).is_shared()) {
+                    *ret = string::with_value(
+                        if *SharedFlag::to_ref(&(*this).is_shared()) {
                             c"(shared nullexnref)".as_ptr()
                         } else {
                             c"nullexnref".as_ptr()
@@ -2123,8 +2167,8 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::NO_EXTERN {
-                    *ret = string::with_s(
-                        if *SharedFlag::to_bool(&(*this).is_shared()) {
+                    *ret = string::with_value(
+                        if *SharedFlag::to_ref(&(*this).is_shared()) {
                             c"(shared nullexternref)".as_ptr()
                         } else {
                             c"nullexternref".as_ptr()
@@ -2133,8 +2177,8 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::NO_FUNC {
-                    *ret = string::with_s(
-                        if *SharedFlag::to_bool(&(*this).is_shared()) {
+                    *ret = string::with_value(
+                        if *SharedFlag::to_ref(&(*this).is_shared()) {
                             c"(shared nullfuncref)".as_ptr()
                         } else {
                             c"nullfuncref".as_ptr()
@@ -2143,8 +2187,8 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::NO_CONT {
-                    *ret = string::with_s(
-                        if *SharedFlag::to_bool(&(*this).is_shared()) {
+                    *ret = string::with_value(
+                        if *SharedFlag::to_ref(&(*this).is_shared()) {
                             c"(shared nullcontref)".as_ptr()
                         } else {
                             c"nullcontref".as_ptr()
@@ -2184,26 +2228,24 @@ impl ValueTypeBase {
 }
 
 pub unsafe fn wasm_return_type_from_signature(wasm_signature: *const CanonicalSig) -> optional<ValueKind> {
-    if Signature::<CanonicalValueType>::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 0 {
+    if Signature::return_count(wasm_signature as *const Signature<CanonicalValueType>) == 0 {
         return optional::<ValueKind>::new_value_kind();
     }
-    let return_type =
-        Signature::<CanonicalValueType>::get_return(wasm_signature as *const Signature<CanonicalValueType>, 0);
-    optional::from_v(return_type.base.kind())
+    // DCHECK_EQ(wasm_signature->return_count(), 1);
+    let return_type = Signature::get_return(wasm_signature as *const Signature<CanonicalValueType>, 0);
+    optional::from_value(return_type.base.kind())
 }
 
 pub unsafe fn equivalent_numeric_sig(a: *const CanonicalSig, b: *const FunctionSig) -> bool {
-    if Signature::<CanonicalValueType>::parameter_count(a as *const Signature<CanonicalValueType>)
-        != FunctionSig::parameter_count(b)
+    if Signature::parameter_count(a as *const Signature<CanonicalValueType>)
+        != FunctionSig::parameter_count_value_type(b)
     {
         return false;
     }
-    if Signature::<CanonicalValueType>::return_count(a as *const Signature<CanonicalValueType>)
-        != FunctionSig::return_count(b)
-    {
+    if Signature::return_count(a as *const Signature<CanonicalValueType>) != FunctionSig::return_count(b) {
         return false;
     }
-    let a_types = Signature::<CanonicalValueType>::all(a as *const Signature<CanonicalValueType>);
+    let a_types = Signature::all(a as *const Signature<CanonicalValueType>);
     let b_types = FunctionSig::all(b);
     for i in 0..a_types.size() {
         if !(*a_types.index(i)).base.is_numeric() {
@@ -2223,45 +2265,40 @@ pub unsafe fn replace_type_in_sig(
     to: ValueType,
     num_replacements: usize,
 ) -> *const FunctionSig {
-    let param_occurences = count::<*const ValueType, *const ValueType>(
-        FunctionSig::parameters(sig).begin(),
-        FunctionSig::parameters(sig).end(),
-        &raw const from,
-    ) as usize;
-    let return_occurences = count::<*const ValueType, *const ValueType>(
-        FunctionSig::returns(sig).begin(),
-        FunctionSig::returns(sig).end(),
-        &raw const from,
-    ) as usize;
+    let param_occurences =
+        count(FunctionSig::parameters(sig).begin(), FunctionSig::parameters(sig).end(), &raw const from) as usize;
+    let return_occurences =
+        count(FunctionSig::returns(sig).begin(), FunctionSig::returns(sig).end(), &raw const from) as usize;
     if param_occurences == 0 && return_occurences == 0 {
         return sig;
     }
     let mut builder = SignatureBuilder::<FunctionSig, ValueType>::new(
         zone,
         FunctionSig::return_count(sig).wrapping_add(return_occurences.wrapping_mul(num_replacements.wrapping_sub(1))),
-        FunctionSig::parameter_count(sig).wrapping_add(param_occurences.wrapping_mul(num_replacements.wrapping_sub(1))),
+        FunctionSig::parameter_count_value_type(sig)
+            .wrapping_add(param_occurences.wrapping_mul(num_replacements.wrapping_sub(1))),
     );
     let range = FunctionSig::returns(sig);
     for ret_ in rt::values(range.begin(), range.end()) {
         if ret_.eq(from) {
             for _ in 0..num_replacements {
-                SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, to);
+                SignatureBuilder::add_return(&raw mut builder, to);
             }
         } else {
-            SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, ret_);
+            SignatureBuilder::add_return(&raw mut builder, ret_);
         }
     }
     let range_2 = FunctionSig::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         if param.eq(from) {
             for _ in 0..num_replacements {
-                SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, to);
+                SignatureBuilder::add_param(&raw mut builder, to);
             }
         } else {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, param);
+            SignatureBuilder::add_param(&raw mut builder, param);
         }
     }
-    SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder)
+    SignatureBuilder::get(&raw const builder)
 }
 
 pub unsafe fn get_i32_sig(zone: *mut Zone, sig: *const FunctionSig) -> *const FunctionSig {
@@ -2277,19 +2314,16 @@ impl CanonicalSig {
         reps: *const CanonicalValueType,
         index: CanonicalTypeIndex,
     ) {
-        *(this as *mut Signature<CanonicalValueType>) =
-            Signature::<CanonicalValueType>::new(return_count, parameter_count, reps);
-        (*this).signature_hash = SignatureHasher::hash::<Self>(this);
+        *(this as *mut Signature<CanonicalValueType>) = Signature::new(return_count, parameter_count, reps);
+        (*this).signature_hash = SignatureHasher::hash(this);
         (*this).index = index;
     }
 }
 
 impl CanonicalSigBuilder {
     pub unsafe fn get(this: *const Self, index: CanonicalTypeIndex) -> *const CanonicalSig {
-        let sig = SignatureBuilder::<CanonicalSig, CanonicalValueType>::get(
-            this as *const SignatureBuilder<CanonicalSig, CanonicalValueType>,
-        );
-        (*sig).signature_hash = SignatureHasher::hash::<CanonicalSig>(sig);
+        let sig = SignatureBuilder::get(this as *const SignatureBuilder<CanonicalSig, CanonicalValueType>);
+        (*sig).signature_hash = SignatureHasher::hash(sig);
         (*sig).index = index;
         sig
     }

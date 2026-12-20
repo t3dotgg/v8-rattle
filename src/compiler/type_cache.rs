@@ -265,6 +265,8 @@ impl TypeCache {
     pub unsafe fn create_range_i16(this: *mut Self) -> Type {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
+        // DCHECK_EQ(min, static_cast<T>(static_cast<double>(min)));
+        // DCHECK_EQ(max, static_cast<T>(static_cast<double>(max)));
         Self::create_range_with_min(this, min as f64, max as f64)
     }
 
@@ -272,6 +274,8 @@ impl TypeCache {
     pub unsafe fn create_range_i8(this: *mut Self) -> Type {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
+        // DCHECK_EQ(min, static_cast<T>(static_cast<double>(min)));
+        // DCHECK_EQ(max, static_cast<T>(static_cast<double>(max)));
         Self::create_range_with_min(this, min as f64, max as f64)
     }
 
@@ -279,6 +283,8 @@ impl TypeCache {
     pub unsafe fn create_range_u8(this: *mut Self) -> Type {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
+        // DCHECK_EQ(min, static_cast<T>(static_cast<double>(min)));
+        // DCHECK_EQ(max, static_cast<T>(static_cast<double>(max)));
         Self::create_range_with_min(this, min as f64, max as f64)
     }
 
@@ -286,6 +292,8 @@ impl TypeCache {
     pub unsafe fn create_range_u16(this: *mut Self) -> Type {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
+        // DCHECK_EQ(min, static_cast<T>(static_cast<double>(min)));
+        // DCHECK_EQ(max, static_cast<T>(static_cast<double>(max)));
         Self::create_range_with_min(this, min as f64, max as f64)
     }
 

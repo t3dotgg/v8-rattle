@@ -10,7 +10,8 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerMaglevAssertTypesReducer,
     AssemblerOpInterface, AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
     AssemblerOpInterfaceMaglevAssertTypesReducer, CurrentBlock, EmitProjectionReducer, GraphEmitter, InputGraph,
-    ReduceIfReachableComparison, ReduceIfReachableShift, ReduceIfReachableWordBinop, ReducerBase, Resolve, StackBottom,
+    ReduceIfReachableComparison, ReduceIfReachableShift, ReduceIfReachableWordBinop, ReducerBase, StackBottom,
+    Word32Constant,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
@@ -127,7 +128,6 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn maybe_duplicate_cond<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -141,7 +141,7 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>: ReduceIfReachableComparison<OpIndex, RegisterRepresentation>
             + ReduceIfReachableWordBinop<Word, index::V<Word>>
             + ReduceIfReachableShift<Word, index::V<Word>>
-            + Resolve<Word32, u32>,
+            + Word32Constant,
     {
         let comp = Operation::try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(cond);
         if !comp.is_null() {
@@ -159,14 +159,14 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
                     Self::maybe_duplicate_comparison::<U, T, V>(this, Operation::cast::<ComparisonOp>(cond), input_idx);
             }
             Opcode::WordBinop => {
-                *new_cond = index::V::<Word32>::from_op_index(Self::maybe_duplicate_word_binop::<U, T, V>(
+                *new_cond = index::V::from_op_index(Self::maybe_duplicate_word_binop::<U, T, V>(
                     this,
                     Operation::cast::<WordBinopOp>(cond),
                     input_idx,
                 ));
             }
             Opcode::Shift => {
-                *new_cond = index::V::<Word32>::from_op_index(Self::maybe_duplicate_shift::<U, T, V>(
+                *new_cond = index::V::from_op_index(Self::maybe_duplicate_shift::<U, T, V>(
                     this,
                     Operation::cast::<ShiftOp>(cond),
                     input_idx,
@@ -241,13 +241,13 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         let _disable_gvn = rt::scoped(<DisableValueNumbering as New<Next, Self>>::new(this));
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<U, V>>>>::comparison(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<U>(this)),
-            GraphVisitor::<T>::map_to_new_graph_v::<Any, false, U>(
+            GraphVisitor::<T>::map_to_new_graph_v::<false, _, U>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<U>(this)),
                 ComparisonOp::left::<Any>(comp),
                 -1,
             )
             .base,
-            GraphVisitor::<T>::map_to_new_graph_v::<Any, false, U>(
+            GraphVisitor::<T>::map_to_new_graph_v::<false, _, U>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<U>(this)),
                 ComparisonOp::right::<Any>(comp),
                 -1,
@@ -323,12 +323,12 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         let _disable_gvn = rt::scoped(<DisableValueNumbering as New<Next, Self>>::new(this));
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, V>>>>::word_binop(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-            GraphVisitor::<U>::map_to_new_graph_v::<Word, false, T>(
+            GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 WordBinopOp::left(binop),
                 -1,
             ),
-            GraphVisitor::<U>::map_to_new_graph_v::<Word, false, T>(
+            GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 WordBinopOp::right(binop),
                 -1,
@@ -362,13 +362,13 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         let _disable_gvn = rt::scoped(<DisableValueNumbering as New<Next, Self>>::new(this));
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, V>>>>::comparison(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-            GraphVisitor::<U>::map_to_new_graph_v::<Any, false, T>(
+            GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 ComparisonOp::left::<Any>(comp),
                 -1,
             )
             .base,
-            GraphVisitor::<U>::map_to_new_graph_v::<Any, false, T>(
+            GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 ComparisonOp::right::<Any>(comp),
                 -1,
@@ -379,7 +379,6 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn maybe_duplicate_shift<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -390,7 +389,7 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         T: InputGraph + Get,
         DisableValueNumbering: New<Next, Self>,
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, V>>>>:
-            ReduceIfReachableShift<Word, index::V<Word>> + Resolve<Word32, u32>,
+            ReduceIfReachableShift<Word, index::V<Word>> + Word32Constant,
     {
         if !Self::maybe_can_duplicate_generic_binop::<T, U>(
             this,
@@ -403,12 +402,12 @@ impl<Next: Copy> DuplicationOptimizationReducer<Next> {
         let _disable_gvn = rt::scoped(<DisableValueNumbering as New<Next, Self>>::new(this));
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, V>>>>::shift(
             rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-            GraphVisitor::<U>::map_to_new_graph_v::<Word, false, T>(
+            GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 ShiftOp::left::<Word>(shift),
                 -1,
             ),
-            ConstOrV::<Word32, u32>::from_v(GraphVisitor::<U>::map_to_new_graph_v::<Word32, false, T>(
+            ConstOrV::<Word32, u32>::from_v(GraphVisitor::<U>::map_to_new_graph_v::<false, _, T>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                 ShiftOp::right(shift),
                 -1,
@@ -436,7 +435,6 @@ where
     unsafe fn destroy(this: *mut Self) { DuplicationOptimizationReducer::<Next>::destroy(this) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl
     DuplicationOptimizationReducer<
         InstructionSelectionNormalizationReducer<
@@ -467,7 +465,32 @@ impl
             {
                 break 'no_change;
             }
-            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::branch_word32_4::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), new_cond, GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph((Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>, (*branch).if_true), GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph((Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>, (*branch).if_false), (*branch).hint);
+            // DCHECK(new_cond.valid());
+            AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::branch_word32_4::<
+                GrowableStacksReducer,
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                >(this)),
+                new_cond,
+                GraphVisitor::map_to_new_graph(
+                    (Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this) as *const u8)
+                        .add(size_of::<AssemblerData>())
+                        as *const GraphVisitor<
+                            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+                        >,
+                    (*branch).if_true,
+                ),
+                GraphVisitor::map_to_new_graph(
+                    (Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this) as *const u8)
+                        .add(size_of::<AssemblerData>())
+                        as *const GraphVisitor<
+                            DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
+                        >,
+                    (*branch).if_false,
+                ),
+                (*branch).hint,
+            );
             return V::invalid();
         }
         V::from_op_index(UniformReducerAdapter::<
@@ -477,12 +500,8 @@ impl
             List1GraphVisitor,
             DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
             StackCheckLoweringReducer<GrowableStacksReducer>,
-            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            >,
-            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
             AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            List1GraphVisitor,
         >(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
@@ -513,7 +532,8 @@ impl
             {
                 break 'no_change;
             }
-            return AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::select_any::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(new_cond), GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph_v::<Any, false, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), SelectOp::vtrue(select), -1), GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph_v::<Any, false, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), SelectOp::vfalse(select), -1), (*select).rep, (*select).hint, (*select).implem);
+            // DCHECK(new_cond.valid());
+            return AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::select_any::<GrowableStacksReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(new_cond), GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph_v::<false, _, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), SelectOp::vtrue(select), -1), GraphVisitor::<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>::map_to_new_graph_v::<false, _, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)), SelectOp::vfalse(select), -1), (*select).rep, (*select).hint, (*select).implem);
         }
         V::from_op_index(UniformReducerAdapter::<
             ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
@@ -522,23 +542,8 @@ impl
             List1GraphVisitor,
             DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>,
             StackCheckLoweringReducer<GrowableStacksReducer>,
-            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            >,
             AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
-            ReducerBase<
-                GraphEmitter<
-                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
-                >,
-            >,
-            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
-            ReducerBase<
-                GraphEmitter<
-                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
-                >,
-            >,
+            List1GraphVisitor,
         >(
             this as *mut UniformReducerAdapter<
                 ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
@@ -549,7 +554,6 @@ impl
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl
     DuplicationOptimizationReducer<
         InstructionSelectionNormalizationReducer<
@@ -576,17 +580,18 @@ impl
             {
                 break 'no_change;
             }
+            // DCHECK(new_cond.valid());
             AssemblerOpInterfaceMaglevAssertTypesReducer::branch_word32_4::<
                 StoreStoreEliminationReducer<WasmJSLoweringReducer>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
                 new_cond,
-                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph(
+                GraphVisitor::map_to_new_graph(
                     (Self::asm::<AssemblerMaglevAssertTypesReducer>(this) as *const u8).add(size_of::<AssemblerData>())
                         as *const GraphVisitor<MaglevAssertTypesReducer>,
                     (*branch).if_true,
                 ),
-                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph(
+                GraphVisitor::map_to_new_graph(
                     (Self::asm::<AssemblerMaglevAssertTypesReducer>(this) as *const u8).add(size_of::<AssemblerData>())
                         as *const GraphVisitor<MaglevAssertTypesReducer>,
                     (*branch).if_false,
@@ -595,7 +600,7 @@ impl
             );
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_branch_op_index_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index.base, branch))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_branch_op_index_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index.base, branch))
     }
 
     #[inline]
@@ -617,14 +622,15 @@ impl
             {
                 break 'no_change;
             }
+            // DCHECK(new_cond.valid());
             return AssemblerOpInterfaceMaglevAssertTypesReducer::select_any::<
                 StoreStoreEliminationReducer<WasmJSLoweringReducer>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
                 ConstOrV::<Word32, u32>::from_v(new_cond),
                 GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v::<
-                    Any,
                     false,
+                    _,
                     AssemblerMaglevAssertTypesReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
@@ -632,8 +638,8 @@ impl
                     -1,
                 ),
                 GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_v::<
-                    Any,
                     false,
+                    _,
                     AssemblerMaglevAssertTypesReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
@@ -645,12 +651,12 @@ impl
                 (*select).implem,
             );
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_select_op_index_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, AssemblerMaglevAssertTypesReducer, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index.base, select))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_select_op_index_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index.base, select))
     }
 }
 
-rt::forward!(DuplicationOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>>>> as ReduceInputGraphSelect: reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> = DuplicationOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>>>>::reduce_input_graph_select);
-rt::forward!(DuplicationOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>>> as ReduceInputGraphSelect: reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> = DuplicationOptimizationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>>>::reduce_input_graph_select);
+rt::forward!(DuplicationOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>>>> as ReduceInputGraphSelect: reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> = Self::reduce_input_graph_select);
+rt::forward!(DuplicationOptimizationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>>> as ReduceInputGraphSelect: reduce_input_graph_select(this: *mut Self, ig_index: V<Any>, select: *const SelectOp) -> V<Any> = Self::reduce_input_graph_select);
 
 pub trait Get: Sized {
     unsafe fn get(this: *const Self, op_idx: OpIndex) -> *const Operation;
@@ -659,9 +665,3 @@ pub trait Get: Sized {
 pub trait New<T, Reducer>: Sized {
     unsafe fn new(reducer: *mut Reducer) -> DisableValueNumbering;
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/duplication_optimization_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

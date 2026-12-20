@@ -29,10 +29,11 @@
 //
 // From test/cctest/test-profile-generator.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_profiler;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
-use crate::include::v8_embedder_state_scope::EmbedderStateTag;
+use crate::include::v8_context::{Context, ContextScope};
+use crate::include::v8_embedder_state_scope::embedder_state_tag;
 use crate::include::v8_function::Function;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_isolate::Isolate;
@@ -63,12 +64,12 @@ use crate::lib::span::span;
 use crate::lib::vector::{ProfileStackTrace, VectorTask, vector};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    check, check_2, check_eq, check_eq_2, check_eq_3, check_gt_4, cmp_eq_impl_8, cmp_eq_impl_i32_usize,
+    check, check_2, check_eq, check_eq_2, check_eq_3, check_gt_2, cmp_eq_impl_10, cmp_eq_impl_i32_usize,
     cmp_eq_impl_mutrtcvoid, cmp_eq_impl_ptr_ptr, cmp_ne_impl_6, fatal, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::execution::isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles;
@@ -82,7 +83,7 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::profiler::cpu_profiler::{CpuProfiler, ProfilerEventsProcessor};
 use crate::src::profiler::profile_generator::{
     CodeEntry, CodeEntryAndPosition, CodeEntryCodeType, CodeEntryStorage, CpuProfile, CpuProfilesCollection,
-    EMPTY_RESOURCE_NAME, InstructionStreamMap, LineAndColumn, ProfileNode, ProfileTree, SourcePositionTable,
+    EMPTY_RESOURCE_NAME, InstructionStreamMap, LineAndColumn, ProfileNode, ProfileTree,
 };
 use crate::src::profiler::symbolizer::{SymbolizedSample, Symbolizer};
 use crate::src::profiler::tick_sample::TickSample;
@@ -96,7 +97,7 @@ use crate::test_::cctest::profiler_extension::{LAST_PROFILE, ProfilerExtension};
 
 pub unsafe fn test_profile_node_find_or_add_child() {
     CcTest::initialize_vm();
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let node = ProfileTree::root(tree);
     rt::scoped!(
         CodeEntry,
@@ -105,9 +106,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
             c"aaa".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -118,7 +117,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child_node1, c"childNode1");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -134,9 +133,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
             c"bbb".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -147,9 +144,9 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child_node2, c"childNode2");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(child_node1, child_node2);
+    let _cmp = cmp_ne_impl_6(child_node1, child_node2);
     rt::check!(_cmp, v8_fatal, c"childNode1 != childNode2");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -158,7 +155,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         ),
     );
     rt::check!(_cmp, v8_fatal, c"childNode1 == node->FindOrAddChild(&entry1, LineAndColumn{})");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node2,
         ProfileNode::find_or_add_child(
             node,
@@ -174,9 +171,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
             c"ccc".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -187,11 +182,11 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child_node3, c"childNode3");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(child_node1, child_node3);
+    let _cmp = cmp_ne_impl_6(child_node1, child_node3);
     rt::check!(_cmp, v8_fatal, c"childNode1 != childNode3");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(child_node2, child_node3);
+    let _cmp = cmp_ne_impl_6(child_node2, child_node3);
     rt::check!(_cmp, v8_fatal, c"childNode2 != childNode3");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -200,7 +195,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         ),
     );
     rt::check!(_cmp, v8_fatal, c"childNode1 == node->FindOrAddChild(&entry1, LineAndColumn{})");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node2,
         ProfileNode::find_or_add_child(
             node,
@@ -209,7 +204,7 @@ pub unsafe fn test_profile_node_find_or_add_child() {
         ),
     );
     rt::check!(_cmp, v8_fatal, c"childNode2 == node->FindOrAddChild(&entry2, LineAndColumn{})");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node3,
         ProfileNode::find_or_add_child(
             node,
@@ -230,7 +225,7 @@ pub unsafe fn start_register_test_profile_node_find_or_add_child() {
         c"ProfileNodeFindOrAddChild".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_NODE_FIND_OR_ADD_CHILD.p());
@@ -238,7 +233,7 @@ pub unsafe fn start_register_test_profile_node_find_or_add_child() {
 
 pub unsafe fn test_profile_node_find_or_add_child_with_line_number() {
     CcTest::initialize_vm();
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let root = ProfileTree::root(tree);
     rt::scoped!(
         CodeEntry,
@@ -247,9 +242,7 @@ pub unsafe fn test_profile_node_find_or_add_child_with_line_number() {
             c"a".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -269,9 +262,7 @@ pub unsafe fn test_profile_node_find_or_add_child_with_line_number() {
             c"child1".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -282,7 +273,7 @@ pub unsafe fn test_profile_node_find_or_add_child_with_line_number() {
         LineAndColumn { line: 22, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child1_node, c"child1_node");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child1_node,
         ProfileNode::find_or_add_child(
             a_node,
@@ -297,7 +288,7 @@ pub unsafe fn test_profile_node_find_or_add_child_with_line_number() {
         LineAndColumn { line: 23, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child2_node, c"child2_node");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(child1_node, child2_node);
+    let _cmp = cmp_ne_impl_6(child1_node, child2_node);
     rt::check!(_cmp, v8_fatal, c"child1_node != child2_node");
 }
 
@@ -311,7 +302,7 @@ pub unsafe fn start_register_test_profile_node_find_or_add_child_with_line_numbe
         c"ProfileNodeFindOrAddChildWithLineNumber".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_NODE_FIND_OR_ADD_CHILD_WITH_LINE_NUMBER.p());
@@ -320,7 +311,7 @@ pub unsafe fn start_register_test_profile_node_find_or_add_child_with_line_numbe
 pub unsafe fn test_profile_node_find_or_add_child_for_same_function() {
     CcTest::initialize_vm();
     let aaa: *const i8 = c"aaa".as_ptr();
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let node = ProfileTree::root(tree);
     rt::scoped!(
         CodeEntry,
@@ -329,9 +320,7 @@ pub unsafe fn test_profile_node_find_or_add_child_for_same_function() {
             aaa,
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -342,7 +331,7 @@ pub unsafe fn test_profile_node_find_or_add_child_for_same_function() {
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
     );
     check_2!(child_node1, c"childNode1");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -359,14 +348,12 @@ pub unsafe fn test_profile_node_find_or_add_child_for_same_function() {
             aaa,
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -383,14 +370,12 @@ pub unsafe fn test_profile_node_find_or_add_child_for_same_function() {
             aaa,
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         child_node1,
         ProfileNode::find_or_add_child(
             node,
@@ -411,7 +396,7 @@ pub unsafe fn start_register_test_profile_node_find_or_add_child_for_same_functi
         c"ProfileNodeFindOrAddChildForSameFunction".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_NODE_FIND_OR_ADD_CHILD_FOR_SAME_FUNCTION.p());
@@ -441,7 +426,7 @@ impl ProfileTreeTestHelper {
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         );
         if node.is_null() {
-            return std::ptr::null_mut::<ProfileNode>();
+            return ptr::null_mut();
         }
         if !entry2.is_null() {
             node = ProfileNode::find_child(
@@ -453,7 +438,7 @@ impl ProfileTreeTestHelper {
                 },
             );
             if node.is_null() {
-                return std::ptr::null_mut::<ProfileNode>();
+                return ptr::null_mut();
             }
         }
         if !entry3.is_null() {
@@ -479,9 +464,7 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
             c"aaa".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -493,9 +476,7 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
             c"bbb".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -507,62 +488,40 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
             c"ccc".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let mut helper = ProfileTreeTestHelper::new(tree);
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry1)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry2,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry2, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry2)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry3,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry3, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry3)"
     );
     let mut path: [*mut CodeEntry; 8] = [
-        std::ptr::null_mut::<CodeEntry>(),
+        ptr::null_mut(),
         &raw mut entry3,
-        std::ptr::null_mut::<CodeEntry>(),
+        ptr::null_mut(),
         &raw mut entry2,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
+        ptr::null_mut(),
+        ptr::null_mut(),
         &raw mut entry1,
-        std::ptr::null_mut::<CodeEntry>(),
+        ptr::null_mut(),
     ];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
-            &raw mut path as *mut *mut CodeEntry, (&raw mut path as *mut *mut CodeEntry).add(arraysize!(path))
+        path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
+            &raw mut path as *mut *mut CodeEntry,
+            (&raw mut path as *mut *mut CodeEntry).add(arraysize!(path))
         )
     );
     ProfileTree::add_path_from_end(
@@ -572,61 +531,27 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
         true,
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry2,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry2, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry2)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry3,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry3, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry3)"
     );
-    let node1 = ProfileTreeTestHelper::walk(
-        &raw mut helper,
-        &raw mut entry1,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let node1 = ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut());
     check_2!(node1, c"node1");
     check_eq_2!(0, ProfileNode::self_ticks(node1), c"0u == node1->self_ticks()");
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry1,
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry1, ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry1, &entry1)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry3,
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry3, ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry1, &entry3)"
     );
-    let node2 = ProfileTreeTestHelper::walk(
-        &raw mut helper,
-        &raw mut entry1,
-        &raw mut entry2,
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let node2 = ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, ptr::null_mut());
     check_2!(node2, c"node2");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(node1, node2);
+    let _cmp = cmp_ne_impl_6(node1, node2);
     rt::check!(_cmp, v8_fatal, c"node1 != node2");
     check_eq_2!(0, ProfileNode::self_ticks(node2), c"0u == node2->self_ticks()");
     check!(
@@ -639,9 +564,9 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
     );
     let node3 = ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, &raw mut entry3);
     check_2!(node3, c"node3");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(node1, node3);
+    let _cmp = cmp_ne_impl_6(node1, node3);
     rt::check!(_cmp, v8_fatal, c"node1 != node3");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(node2, node3);
+    let _cmp = cmp_ne_impl_6(node2, node3);
     rt::check!(_cmp, v8_fatal, c"node2 != node3");
     check_eq_2!(1, ProfileNode::self_ticks(node3), c"1u == node3->self_ticks()");
     ProfileTree::add_path_from_end(
@@ -650,27 +575,17 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node1,
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>(),
-        ),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"node1 == helper.Walk(&entry1)");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node2,
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry2,
-            std::ptr::null_mut::<CodeEntry>(),
-        ),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"node2 == helper.Walk(&entry1, &entry2)");
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node3,
         ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, &raw mut entry3),
     );
@@ -681,10 +596,7 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
     let mut path2: [*mut CodeEntry; 3] = [&raw mut entry2, &raw mut entry2, &raw mut entry1];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        path2_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
+        path2_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
             &raw mut path2 as *mut *mut CodeEntry,
             (&raw mut path2 as *mut *mut CodeEntry).add(arraysize!(path2))
         )
@@ -696,70 +608,36 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
         true,
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry2,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry2, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry2)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry3,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry3, ptr::null_mut(), ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry3)"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node1,
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            std::ptr::null_mut::<CodeEntry>(),
-            std::ptr::null_mut::<CodeEntry>(),
-        ),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"node1 == helper.Walk(&entry1)");
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry1,
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry1, ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry1, &entry1)"
     );
     check!(
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry3,
-            std::ptr::null_mut::<CodeEntry>()
-        )
-        .is_null(),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry3, ptr::null_mut()).is_null(),
         c"!helper.Walk(&entry1, &entry3)"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node2,
-        ProfileTreeTestHelper::walk(
-            &raw mut helper,
-            &raw mut entry1,
-            &raw mut entry2,
-            std::ptr::null_mut::<CodeEntry>(),
-        ),
+        ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"node2 == helper.Walk(&entry1, &entry2)");
     check!(
         ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, &raw mut entry1).is_null(),
         c"!helper.Walk(&entry1, &entry2, &entry1)"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<ProfileNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         node3,
         ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, &raw mut entry3),
     );
@@ -767,7 +645,7 @@ pub unsafe fn test_profile_tree_add_path_from_end() {
     check_eq_2!(2, ProfileNode::self_ticks(node3), c"2u == node3->self_ticks()");
     let node4 = ProfileTreeTestHelper::walk(&raw mut helper, &raw mut entry1, &raw mut entry2, &raw mut entry2);
     check_2!(node4, c"node4");
-    let _cmp = cmp_ne_impl_6::<ProfileNode>(node3, node4);
+    let _cmp = cmp_ne_impl_6(node3, node4);
     rt::check!(_cmp, v8_fatal, c"node3 != node4");
     check_eq_2!(1, ProfileNode::self_ticks(node4), c"1u == node4->self_ticks()");
 }
@@ -782,7 +660,7 @@ pub unsafe fn start_register_test_profile_tree_add_path_from_end() {
         c"ProfileTreeAddPathFromEnd".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_TREE_ADD_PATH_FROM_END.p());
@@ -797,9 +675,7 @@ pub unsafe fn test_profile_tree_add_path_from_end_with_line_numbers() {
             c"a".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -811,9 +687,7 @@ pub unsafe fn test_profile_tree_add_path_from_end_with_line_numbers() {
             c"b".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -825,14 +699,12 @@ pub unsafe fn test_profile_tree_add_path_from_end_with_line_numbers() {
             c"c".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     rt::scoped!(
         ProfileStackTrace,
         path = ProfileStackTrace::from_initializer_list(initializer_list::of(&[
@@ -888,7 +760,7 @@ pub unsafe fn start_register_test_profile_tree_add_path_from_end_with_line_numbe
         c"ProfileTreeAddPathFromEndWithLineNumbers".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_TREE_ADD_PATH_FROM_END_WITH_LINE_NUMBERS.p());
@@ -896,7 +768,7 @@ pub unsafe fn start_register_test_profile_tree_add_path_from_end_with_line_numbe
 
 pub unsafe fn test_profile_tree_calculate_total_ticks() {
     CcTest::initialize_vm();
-    rt::object!(empty_tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(empty_tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     check_eq_2!(0, ProfileNode::self_ticks(ProfileTree::root(empty_tree)), c"0u == empty_tree.root()->self_ticks()");
     ProfileNode::increment_self_ticks(ProfileTree::root(empty_tree));
     check_eq_2!(1, ProfileNode::self_ticks(ProfileTree::root(empty_tree)), c"1u == empty_tree.root()->self_ticks()");
@@ -907,9 +779,7 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
             c"aaa".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -917,17 +787,12 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     let mut e1_path: [*mut CodeEntry; 1] = [&raw mut entry1];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        e1_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
+        e1_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
             &raw mut e1_path as *mut *mut CodeEntry,
             (&raw mut e1_path as *mut *mut CodeEntry).add(arraysize!(e1_path))
         )
     );
-    rt::object!(
-        single_child_tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>())
-    );
+    rt::object!(single_child_tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     ProfileTree::add_path_from_end(
         single_child_tree,
         &raw const e1_path_vec,
@@ -941,12 +806,8 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
         c"1u == single_child_tree.root()->self_ticks()"
     );
     let mut single_child_helper = ProfileTreeTestHelper::new(single_child_tree);
-    let mut node1 = ProfileTreeTestHelper::walk(
-        &raw mut single_child_helper,
-        &raw mut entry1,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let mut node1 =
+        ProfileTreeTestHelper::walk(&raw mut single_child_helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut());
     check_2!(node1, c"node1");
     check_eq_2!(
         1,
@@ -961,9 +822,7 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
             c"bbb".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -971,15 +830,12 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     let mut e2_e1_path: [*mut CodeEntry; 2] = [&raw mut entry2, &raw mut entry1];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        e2_e1_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
+        e2_e1_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
             &raw mut e2_e1_path as *mut *mut CodeEntry,
             (&raw mut e2_e1_path as *mut *mut CodeEntry).add(arraysize!(e2_e1_path))
         )
     );
-    rt::object!(flat_tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(flat_tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let mut flat_helper = ProfileTreeTestHelper::new(flat_tree);
     ProfileTree::add_path_from_end(
         flat_tree,
@@ -1013,20 +869,11 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     );
     // Results in {root,0,0} -> {entry1,0,2} -> {entry2,0,3}
     check_eq_2!(0, ProfileNode::self_ticks(ProfileTree::root(flat_tree)), c"0u == flat_tree.root()->self_ticks()");
-    node1 = ProfileTreeTestHelper::walk(
-        &raw mut flat_helper,
-        &raw mut entry1,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    node1 = ProfileTreeTestHelper::walk(&raw mut flat_helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut());
     check_2!(node1, c"node1");
     check_eq_2!(2, ProfileNode::self_ticks(node1), c"2u == node1->self_ticks()");
-    let mut node2 = ProfileTreeTestHelper::walk(
-        &raw mut flat_helper,
-        &raw mut entry1,
-        &raw mut entry2,
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let mut node2 =
+        ProfileTreeTestHelper::walk(&raw mut flat_helper, &raw mut entry1, &raw mut entry2, ptr::null_mut());
     check_2!(node2, c"node2");
     check_eq_2!(3, ProfileNode::self_ticks(node2), c"3u == node2->self_ticks()");
     // Must calculate {root,5,0} -> {entry1,5,2} -> {entry2,3,3}
@@ -1035,10 +882,7 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     let mut e2_path: [*mut CodeEntry; 1] = [&raw mut entry2];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        e2_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
+        e2_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
             &raw mut e2_path as *mut *mut CodeEntry,
             (&raw mut e2_path as *mut *mut CodeEntry).add(arraysize!(e2_path))
         )
@@ -1050,9 +894,7 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
             c"ccc".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
@@ -1060,15 +902,12 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     let mut e3_path: [*mut CodeEntry; 1] = [&raw mut entry3];
     rt::scoped!(
         vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
-        e3_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first::<
-            *mut *mut CodeEntry,
-            *mut *mut CodeEntry,
-        >(
+        e3_path_vec = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::with_first_first(
             &raw mut e3_path as *mut *mut CodeEntry,
             (&raw mut e3_path as *mut *mut CodeEntry).add(arraysize!(e3_path))
         )
     );
-    rt::object!(wide_tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(wide_tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     let mut wide_helper = ProfileTreeTestHelper::new(wide_tree);
     ProfileTree::add_path_from_end(
         wide_tree,
@@ -1134,36 +973,16 @@ pub unsafe fn test_profile_tree_calculate_total_ticks() {
     //            {root,0,0} -> {entry2,0,3}
     //                       -> {entry3,0,4}
     check_eq_2!(0, ProfileNode::self_ticks(ProfileTree::root(wide_tree)), c"0u == wide_tree.root()->self_ticks()");
-    node1 = ProfileTreeTestHelper::walk(
-        &raw mut wide_helper,
-        &raw mut entry1,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    node1 = ProfileTreeTestHelper::walk(&raw mut wide_helper, &raw mut entry1, ptr::null_mut(), ptr::null_mut());
     check_2!(node1, c"node1");
     check_eq_2!(2, ProfileNode::self_ticks(node1), c"2u == node1->self_ticks()");
-    let node1_2 = ProfileTreeTestHelper::walk(
-        &raw mut wide_helper,
-        &raw mut entry1,
-        &raw mut entry2,
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let node1_2 = ProfileTreeTestHelper::walk(&raw mut wide_helper, &raw mut entry1, &raw mut entry2, ptr::null_mut());
     check_2!(node1_2, c"node1_2");
     check_eq_2!(1, ProfileNode::self_ticks(node1_2), c"1u == node1_2->self_ticks()");
-    node2 = ProfileTreeTestHelper::walk(
-        &raw mut wide_helper,
-        &raw mut entry2,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    node2 = ProfileTreeTestHelper::walk(&raw mut wide_helper, &raw mut entry2, ptr::null_mut(), ptr::null_mut());
     check_2!(node2, c"node2");
     check_eq_2!(3, ProfileNode::self_ticks(node2), c"3u == node2->self_ticks()");
-    let node3 = ProfileTreeTestHelper::walk(
-        &raw mut wide_helper,
-        &raw mut entry3,
-        std::ptr::null_mut::<CodeEntry>(),
-        std::ptr::null_mut::<CodeEntry>(),
-    );
+    let node3 = ProfileTreeTestHelper::walk(&raw mut wide_helper, &raw mut entry3, ptr::null_mut(), ptr::null_mut());
     check_2!(node3, c"node3");
     check_eq_2!(4, ProfileNode::self_ticks(node3), c"4u == node3->self_ticks()");
     // Calculates             -> {entry1,3,2} -> {entry2,1,1}
@@ -1186,7 +1005,7 @@ pub unsafe fn start_register_test_profile_tree_calculate_total_ticks() {
         c"ProfileTreeCalculateTotalTicks".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_TREE_CALCULATE_TOTAL_TICKS.p());
@@ -1201,128 +1020,91 @@ pub unsafe fn to_pointer(n: i32) -> *mut rt::c_void { n as usize as *mut rt::c_v
 pub unsafe fn test_code_map_add_code() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
-    let entry3 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"ccc\0"));
-    let entry4 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"ddd\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"ccc\0"));
+    let entry4 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"ddd\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1500), entry1, 0x200);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1700), entry2, 0x100);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1900), entry3, 0x50);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1950), entry4, 0x10);
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, 0, std::ptr::null_mut::<usize>()).is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, 0, ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(0)"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500 - 1), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500 - 1), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1500 - 1))"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry1,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry1 == instruction_stream_map.FindEntry(ToAddress(0x1500))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry1,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1500 + 0x100),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500 + 0x100), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry1 == instruction_stream_map.FindEntry(ToAddress(0x1500 + 0x100))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry1,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1500 + 0x200 - 1),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500 + 0x200 - 1), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry1 == instruction_stream_map.FindEntry(ToAddress(0x1500 + 0x200 - 1))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry2,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry2 == instruction_stream_map.FindEntry(ToAddress(0x1700))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry2,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1700 + 0x50),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700 + 0x50), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry2 == instruction_stream_map.FindEntry(ToAddress(0x1700 + 0x50))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry2,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1700 + 0x100 - 1),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700 + 0x100 - 1), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry2 == instruction_stream_map.FindEntry(ToAddress(0x1700 + 0x100 - 1))");
     check!(
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1700 + 0x100),
-            std::ptr::null_mut::<usize>()
-        )
-        .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700 + 0x100), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1700 + 0x100))"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1900 - 1), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1900 - 1), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1900 - 1))"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry3,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1900), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1900), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry3 == instruction_stream_map.FindEntry(ToAddress(0x1900))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry3,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1900 + 0x28),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1900 + 0x28), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry3 == instruction_stream_map.FindEntry(ToAddress(0x1900 + 0x28))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry4,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry4 == instruction_stream_map.FindEntry(ToAddress(0x1950))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry4,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950 + 7), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950 + 7), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry4 == instruction_stream_map.FindEntry(ToAddress(0x1950 + 0x7))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry4,
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1950 + 0x10 - 1),
-            std::ptr::null_mut::<usize>(),
-        ),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950 + 0x10 - 1), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry4 == instruction_stream_map.FindEntry(ToAddress(0x1950 + 0x10 - 1))");
     check!(
-        InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            to_address(0x1950 + 0x10),
-            std::ptr::null_mut::<usize>()
-        )
-        .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1950 + 0x10), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1950 + 0x10))"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(-1), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(-1), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0xFFFFFFFF))"
     );
 }
@@ -1337,7 +1119,7 @@ pub unsafe fn start_register_test_code_map_add_code() {
         c"CodeMapAddCode".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CODE_MAP_ADD_CODE.p());
@@ -1346,29 +1128,28 @@ pub unsafe fn start_register_test_code_map_add_code() {
 pub unsafe fn test_code_map_move_and_delete_code() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1500), entry1, 0x200);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1700), entry2, 0x100);
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry1,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry1 == instruction_stream_map.FindEntry(ToAddress(0x1500))");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry2,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry2 == instruction_stream_map.FindEntry(ToAddress(0x1700))");
     InstructionStreamMap::move_code(instruction_stream_map, to_address(0x1500), to_address(0x1700)); // Deprecate bbb.
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1500))"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
+    let _cmp = cmp_eq_impl_ptr_ptr(
         entry1,
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), ptr::null_mut()),
     );
     rt::check!(_cmp, v8_fatal, c"entry1 == instruction_stream_map.FindEntry(ToAddress(0x1700))");
 }
@@ -1383,7 +1164,7 @@ pub unsafe fn start_register_test_code_map_move_and_delete_code() {
         c"CodeMapMoveAndDeleteCode".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CODE_MAP_MOVE_AND_DELETE_CODE.p());
@@ -1392,19 +1173,17 @@ pub unsafe fn start_register_test_code_map_move_and_delete_code() {
 pub unsafe fn test_code_map_clear() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1500), entry1, 0x200);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1700), entry2, 0x100);
     InstructionStreamMap::clear(instruction_stream_map);
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1500), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1500))"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1700), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1700))"
     );
     // Check that Clear() doesn't cause issues if called twice.
@@ -1421,7 +1200,7 @@ pub unsafe fn start_register_test_code_map_clear() {
         c"CodeMapClear".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CODE_MAP_CLEAR.p());
@@ -1436,7 +1215,7 @@ pub struct TestSetup {
 impl TestSetup {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { old_flag_prof_browser_mode: V8_FLAGS.prof_browser_mode.to_bool() };
+        let this = Self { old_flag_prof_browser_mode: V8_FLAGS.prof_browser_mode.to_value() };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).prof_browser_mode, false);
         this
     }
@@ -1457,9 +1236,9 @@ pub unsafe fn test_symbolize_tick_sample() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
     rt::local!(symbolizer = Symbolizer::construct(instruction_stream_map));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
-    let entry3 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"ccc\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"ccc\0"));
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1500), entry1, 0x200);
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1700), entry2, 0x100);
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1900), entry3, 0x50);
@@ -1476,9 +1255,9 @@ pub unsafe fn test_symbolize_tick_sample() {
     let stack_trace = &raw mut (*symbolized).stack_trace;
     let _cmp = cmp_eq_impl_i32_usize(2, ProfileStackTrace::size(stack_trace));
     rt::check!(_cmp, v8_fatal, c"2 == stack_trace.size()");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry1, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry1, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry1 == stack_trace[0].code_entry");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry1, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry1, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry1 == stack_trace[1].code_entry");
     rt::local!(sample2 = TickSample::construct());
     (*sample2).pc = to_pointer(0x1925);
@@ -1492,19 +1271,16 @@ pub unsafe fn test_symbolize_tick_sample() {
         Symbolizer::symbolize_tick_sample(t.p(), symbolizer, sample2);
         SymbolizedSample::assign_move(symbolized, t.live());
     }
-    ProfileStackTrace::assign_x(stack_trace, &raw const (*symbolized).stack_trace);
+    ProfileStackTrace::assign_value(stack_trace, &raw const (*symbolized).stack_trace);
     let _cmp = cmp_eq_impl_i32_usize(4, ProfileStackTrace::size(stack_trace));
     rt::check!(_cmp, v8_fatal, c"4 == stack_trace.size()");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry3, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry3, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry3 == stack_trace[0].code_entry");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry2, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry2, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry2 == stack_trace[1].code_entry");
-    let _cmp = cmp_eq_impl_mutrtcvoid::<CodeEntry>(
-        std::ptr::null_mut::<rt::c_void>(),
-        (*ProfileStackTrace::index_mut(stack_trace, 2)).code_entry,
-    );
+    let _cmp = cmp_eq_impl_mutrtcvoid(ptr::null_mut(), (*ProfileStackTrace::index_mut(stack_trace, 2)).code_entry);
     rt::check!(_cmp, v8_fatal, c"nullptr == stack_trace[2].code_entry");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry1, (*ProfileStackTrace::index_mut(stack_trace, 3)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry1, (*ProfileStackTrace::index_mut(stack_trace, 3)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry1 == stack_trace[3].code_entry");
     rt::local!(sample3 = TickSample::construct());
     (*sample3).pc = to_pointer(0x1510);
@@ -1517,14 +1293,14 @@ pub unsafe fn test_symbolize_tick_sample() {
         Symbolizer::symbolize_tick_sample(t.p(), symbolizer, sample3);
         SymbolizedSample::assign_move(symbolized, t.live());
     }
-    ProfileStackTrace::assign_x(stack_trace, &raw const (*symbolized).stack_trace);
+    ProfileStackTrace::assign_value(stack_trace, &raw const (*symbolized).stack_trace);
     let _cmp = cmp_eq_impl_i32_usize(3, ProfileStackTrace::size(stack_trace));
     rt::check!(_cmp, v8_fatal, c"3 == stack_trace.size()");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry1, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry1, (*ProfileStackTrace::index_mut(stack_trace, 0)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry1 == stack_trace[0].code_entry");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry3, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry3, (*ProfileStackTrace::index_mut(stack_trace, 1)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry3 == stack_trace[1].code_entry");
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(entry1, (*ProfileStackTrace::index_mut(stack_trace, 2)).code_entry);
+    let _cmp = cmp_eq_impl_ptr_ptr(entry1, (*ProfileStackTrace::index_mut(stack_trace, 2)).code_entry);
     rt::check!(_cmp, v8_fatal, c"entry1 == stack_trace[2].code_entry");
 }
 
@@ -1538,7 +1314,7 @@ pub unsafe fn start_register_test_symbolize_tick_sample() {
         c"SymbolizeTickSample".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SYMBOLIZE_TICK_SAMPLE.p());
@@ -1547,12 +1323,12 @@ pub unsafe fn start_register_test_symbolize_tick_sample() {
 pub unsafe fn check_node_ids(node: *const ProfileNode, expected_id: *mut u32) {
     let v = *expected_id;
     *expected_id = v.wrapping_add(1);
-    let _cmp = cmp_eq_impl_8(v, ProfileNode::id(node));
+    let _cmp = cmp_eq_impl_10(v, ProfileNode::id(node));
     rt::check!(_cmp, v8_fatal, c"(*expectedId)++ == node->id()");
     let range = ProfileNode::children(node);
-    let mut begin = vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::begin(range);
-    let end = vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::end(range);
-    while !eq_wrap_iter_wrap_iter::<*mut ProfileNode>(begin, end) {
+    let mut begin = vector::begin(range);
+    let end = vector::end(range);
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let child = *begin.deref() as *const ProfileNode;
         check_node_ids(child, expected_id);
         __wrap_iter::<*const *mut ProfileNode>::inc(&raw mut begin);
@@ -1579,23 +1355,21 @@ pub unsafe fn test_sample_ids() {
                     CpuProfilingMode::LeafNodeLineNumbers,
                     CpuProfilingOptions::NO_SAMPLE_LIMIT,
                     0,
-                    MaybeLocal::<Context>::new(),
+                    MaybeLocal::new(),
                     CpuProfileSource::Unspecified,
                 );
                 t.live()
             },
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         )
         .id
     };
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
     rt::local!(symbolizer = Symbolizer::construct(instruction_stream_map));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
-    let entry3 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"ccc\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
+    let entry3 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"ccc\0"));
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1500), entry1, 0x200);
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1700), entry2, 0x100);
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1900), entry3, 0x50);
@@ -1617,11 +1391,11 @@ pub unsafe fn test_sample_ids() {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
-        optional::<usize>::from_v_i32(1),
-        std::ptr::null_mut::<rt::c_void>(),
+        optional::<usize>::from_value_i32(1),
+        ptr::null_mut(),
     );
     rt::local!(sample2 = TickSample::construct());
     (*sample2).timestamp = TimeTicks::now();
@@ -1643,11 +1417,11 @@ pub unsafe fn test_sample_ids() {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
-        optional::<usize>::from_v_i32(2),
-        std::ptr::null_mut::<rt::c_void>(),
+        optional::<usize>::from_value_i32(2),
+        ptr::null_mut(),
     );
     rt::local!(sample3 = TickSample::construct());
     (*sample3).timestamp = TimeTicks::now();
@@ -1668,11 +1442,11 @@ pub unsafe fn test_sample_ids() {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
-        optional::<usize>::from_v_i32(3),
-        std::ptr::null_mut::<rt::c_void>(),
+        optional::<usize>::from_value_i32(3),
+        ptr::null_mut(),
     );
     let profile = CpuProfilesCollection::stop_profiling(profiles, id);
     let mut node_id: u32 = 1;
@@ -1704,7 +1478,7 @@ pub unsafe fn start_register_test_sample_ids() {
         c"SampleIds".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SAMPLE_IDS.p());
@@ -1732,20 +1506,18 @@ pub unsafe fn test_sample_ids_stop_profiling_by_profiler_id() {
                     CpuProfilingMode::LeafNodeLineNumbers,
                     CpuProfilingOptions::NO_SAMPLE_LIMIT,
                     0,
-                    MaybeLocal::<Context>::new(),
+                    MaybeLocal::new(),
                     CpuProfileSource::Unspecified,
                 );
                 t.live()
             },
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(result.status, CpuProfilingStatus::Started);
     rt::check!(_cmp, v8_fatal, c"result.status == CpuProfilingStatus::kStarted");
     let profile = CpuProfilesCollection::stop_profiling(profiles, result.id);
-    let _cmp = cmp_ne_impl_lhs_cpu_profile(profile, std::ptr::null_mut::<rt::c_void>());
+    let _cmp = cmp_ne_impl_lhs_cpu_profile(profile, ptr::null_mut());
     rt::check!(_cmp, v8_fatal, c"profile != nullptr");
 }
 
@@ -1759,7 +1531,7 @@ pub unsafe fn start_register_test_sample_ids_stop_profiling_by_profiler_id() {
         c"SampleIds_StopProfilingByProfilerId".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SAMPLE_IDS_STOP_PROFILING_BY_PROFILER_ID.p());
@@ -1782,16 +1554,14 @@ pub unsafe fn test_cpu_profiles_collection_duplicate_id() {
             CpuProfilingMode::LeafNodeLineNumbers,
             CpuProfilingOptions::NO_SAMPLE_LIMIT,
             0,
-            MaybeLocal::<Context>::new(),
+            MaybeLocal::new(),
             CpuProfileSource::Unspecified,
         );
         CpuProfilesCollection::start_profiling(
             collection,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             t.live(),
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(CpuProfilingStatus::Started, profile_result.status);
@@ -1818,7 +1588,7 @@ pub unsafe fn start_register_test_cpu_profiles_collection_duplicate_id() {
         c"CpuProfilesCollectionDuplicateId".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CPU_PROFILES_COLLECTION_DUPLICATE_ID.p());
@@ -1845,14 +1615,12 @@ pub unsafe fn test_cpu_profiles_collection_duplicate_title() {
                     CpuProfilingMode::LeafNodeLineNumbers,
                     CpuProfilingOptions::NO_SAMPLE_LIMIT,
                     0,
-                    MaybeLocal::<Context>::new(),
+                    MaybeLocal::new(),
                     CpuProfileSource::Unspecified,
                 );
                 t.live()
             },
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(CpuProfilingStatus::Started, profile_result.status);
@@ -1870,14 +1638,12 @@ pub unsafe fn test_cpu_profiles_collection_duplicate_title() {
                         CpuProfilingMode::LeafNodeLineNumbers,
                         CpuProfilingOptions::NO_SAMPLE_LIMIT,
                         0,
-                        MaybeLocal::<Context>::new(),
+                        MaybeLocal::new(),
                         CpuProfileSource::Unspecified,
                     );
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             )
             .status,
         )
@@ -1900,7 +1666,7 @@ pub unsafe fn start_register_test_cpu_profiles_collection_duplicate_title() {
         c"CpuProfilesCollectionDuplicateTitle".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CPU_PROFILES_COLLECTION_DUPLICATE_TITLE.p());
@@ -1941,7 +1707,7 @@ impl DiscardedSamplesDelegateImpl {
 
     #[inline]
     pub unsafe fn notify(this: *mut Self) {
-        check_gt_4!(DiscardedSamplesDelegate::get_id(this as *const DiscardedSamplesDelegate), 0, c"GetId() > 0");
+        check_gt_2!(DiscardedSamplesDelegate::get_id(this as *const DiscardedSamplesDelegate), 0, c"GetId() > 0");
     }
 }
 
@@ -1961,7 +1727,7 @@ impl rt::Destroy for DiscardedSamplesDelegateImpl {
 pub static DISCARDED_SAMPLES_DELEGATE_IMPL_VTABLE: rt::Const<(rt::VTable<DiscardedSamplesDelegateImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DiscardedSamplesDelegateImplVtable {
             destroy: DiscardedSamplesDelegateImpl::destroy,
             delete: |p0| unsafe {
@@ -1985,7 +1751,7 @@ impl MockPlatform {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<MockPlatformMockTaskRunner>>::destroy(&raw mut (*this).mock_task_runner);
+        shared_ptr::destroy(&raw mut (*this).mock_task_runner);
         TestPlatform::destroy(this as *mut TestPlatform);
     }
 }
@@ -2010,7 +1776,7 @@ impl MockPlatformMockTaskRunner {
         p2: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        VectorTask::push_back(&raw mut (*this).tasks, &raw mut task);
+        VectorTask::push_back_move(&raw mut (*this).tasks, &raw mut task);
         (*this).posted_count = (*this).posted_count.wrapping_add(1);
     }
 
@@ -2022,7 +1788,7 @@ impl MockPlatformMockTaskRunner {
         p3: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        unique_ptr::<Task, default_delete<Task>>::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
         (*this).delay = delay_in_seconds;
     }
 
@@ -2053,10 +1819,7 @@ impl MockPlatformMockTaskRunner {
     #[inline]
     pub unsafe fn clear_tasks(this: *mut Self) {
         VectorTask::clear_2(&raw mut (*this).tasks);
-        unique_ptr::<Task, default_delete<Task>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).task,
-            std::ptr::null_mut::<Task>(),
-        );
+        unique_ptr::<Task, default_delete<Task>>::reset_ptr::<(), (), ()>(&raw mut (*this).task, ptr::null_mut());
     }
 }
 
@@ -2081,9 +1844,9 @@ impl MockPlatform {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: TestPlatform::new(),
-            mock_task_runner: <shared_ptr<MockPlatformMockTaskRunner>>::with_p::<
-                unique_ptr<MockPlatformMockTaskRunner, default_delete<MockPlatformMockTaskRunner>>,
+            mock_task_runner: shared_ptr::with_ptr::<
                 MockPlatformMockTaskRunner,
+                unique_ptr<MockPlatformMockTaskRunner, default_delete<MockPlatformMockTaskRunner>>,
                 shared_ptr_shared_ptr_default_delete<MockPlatformMockTaskRunner, MockPlatformMockTaskRunner>,
             >(rt::new_at(
                 rt::operator_new(size_of::<MockPlatformMockTaskRunner>()) as *mut MockPlatformMockTaskRunner,
@@ -2100,7 +1863,7 @@ impl MockPlatform {
         p1: *mut Isolate,
         priority: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr_copy::<MockPlatformMockTaskRunner>((*this).mock_task_runner)
+        <shared_ptr<TaskRunner>>::from_shared_ptr_copy((*this).mock_task_runner)
     }
 
     #[inline]
@@ -2121,7 +1884,7 @@ impl MockPlatformMockTaskRunner {
             base: TaskRunner::new(),
             posted_count: 0,
             delay: -1.0,
-            task: unique_ptr::<Task, default_delete<Task>>::new(),
+            task: unique_ptr::new(),
             tasks: VectorTask::new(),
         };
         this.base.vptr = rt::table!(MOCK_PLATFORM_MOCK_TASK_RUNNER_VTABLE);
@@ -2137,7 +1900,7 @@ impl MockPlatformMockTaskRunner {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(MOCK_PLATFORM_MOCK_TASK_RUNNER_VTABLE);
         VectorTask::destroy_2(&raw mut (*this).tasks);
-        unique_ptr::<Task, default_delete<Task>>::destroy::<(), (), ()>(&raw mut (*this).task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task);
         TaskRunner::destroy(this as *mut TaskRunner);
     }
 }
@@ -2145,7 +1908,7 @@ impl MockPlatformMockTaskRunner {
 pub static MOCK_PLATFORM_MOCK_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockPlatformMockTaskRunnerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockPlatformMockTaskRunnerVtable {
             idle_tasks_enabled: MockPlatformMockTaskRunner::idle_tasks_enabled,
             non_nestable_tasks_enabled: MockPlatformMockTaskRunner::non_nestable_tasks_enabled,
@@ -2209,7 +1972,7 @@ pub struct MockPlatformVtable {
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockPlatformVtable {
         destroy: MockPlatform::destroy,
         delete: |p0| unsafe {
@@ -2278,9 +2041,7 @@ pub struct Closure {
 
 impl Closure {
     #[inline]
-    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        Self::call(std::ptr::null::<Self>())
-    }
+    pub unsafe fn __invoke() -> unique_ptr<TestPlatform, default_delete<TestPlatform>> { Self::call(ptr::null()) }
 
     #[inline]
     pub unsafe fn to_fn(
@@ -2291,11 +2052,8 @@ impl Closure {
 
     #[inline]
     pub unsafe fn call(this: *const Self) -> unique_ptr<TestPlatform, default_delete<TestPlatform>> {
-        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr::<
-            unique_ptr<MockPlatform, default_delete<MockPlatform>>,
-            MockPlatform,
-        >(
-            &mut rt::scoped(make_unique::<MockPlatform, unique_ptr<MockPlatform, default_delete<MockPlatform>>>(
+        unique_ptr::<TestPlatform, default_delete<TestPlatform>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<MockPlatform, default_delete<MockPlatform>>>(
                 MockPlatform::new(),
             ))
             .0,
@@ -2311,7 +2069,7 @@ pub unsafe fn test_max_samples_callback(platform: *mut MockPlatform) {
             CpuProfiler::construct(isolate, CpuProfilingNamingMode::DebugNaming, CpuProfilingLoggingMode::LazyLogging)
     );
     CpuProfilesCollection::set_cpu_profiler(profiles, profiler);
-    rt::scoped!(unique_ptr<DiscardedSamplesDelegateImpl, default_delete<DiscardedSamplesDelegateImpl>>, impl_ = make_unique::<DiscardedSamplesDelegateImpl, unique_ptr<DiscardedSamplesDelegateImpl, default_delete<DiscardedSamplesDelegateImpl>>>(DiscardedSamplesDelegateImpl::new_move(&mut rt::scoped(DiscardedSamplesDelegateImpl::new()).0)));
+    rt::scoped!(unique_ptr<DiscardedSamplesDelegateImpl, default_delete<DiscardedSamplesDelegateImpl>>, impl_ = make_unique::<_, unique_ptr<DiscardedSamplesDelegateImpl, default_delete<DiscardedSamplesDelegateImpl>>>(DiscardedSamplesDelegateImpl::new_move(&mut rt::scoped(DiscardedSamplesDelegateImpl::new()).0)));
     let id: u32 = {
         rt::temp!(t, CpuProfilingOptions);
         CpuProfilesCollection::start_profiling(
@@ -2323,15 +2081,14 @@ pub unsafe fn test_max_samples_callback(platform: *mut MockPlatform) {
                     CpuProfilingMode::LeafNodeLineNumbers,
                     1,
                     1,
-                    MaybeLocal::<Context>::new(),
+                    MaybeLocal::new(),
                     CpuProfileSource::Unspecified,
                 );
                 t.live()
             },
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_unique_ptr::<
-                unique_ptr<DiscardedSamplesDelegateImpl, default_delete<DiscardedSamplesDelegateImpl>>,
-                DiscardedSamplesDelegateImpl,
-            >(&raw mut impl_),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_unique_ptr(
+                &raw mut impl_,
+            ),
         )
         .id
     };
@@ -2352,11 +2109,11 @@ pub unsafe fn test_max_samples_callback(platform: *mut MockPlatform) {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
         optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     check_eq!(0, MockPlatform::posted_count(platform), c"0 == platform.posted_count()");
     rt::local!(sample2 = TickSample::construct());
@@ -2378,11 +2135,11 @@ pub unsafe fn test_max_samples_callback(platform: *mut MockPlatform) {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
         optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     check_eq!(1, MockPlatform::posted_count(platform), c"1 == platform.posted_count()");
     rt::local!(sample3 = TickSample::construct());
@@ -2405,11 +2162,11 @@ pub unsafe fn test_max_samples_callback(platform: *mut MockPlatform) {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
         optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     check_eq!(1, MockPlatform::posted_count(platform), c"1 == platform.posted_count()");
     // Teardown
@@ -2431,7 +2188,7 @@ pub unsafe fn start_register_test_max_samples_callback() {
         c"MaxSamplesCallback".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         Closure::to_fn(&Closure { _empty: 0 }),
     );
     rt::at_exit!(REGISTER_TEST_MAX_SAMPLES_CALLBACK.p());
@@ -2453,23 +2210,21 @@ pub unsafe fn test_no_samples() {
             CpuProfilingMode::LeafNodeLineNumbers,
             CpuProfilingOptions::NO_SAMPLE_LIMIT,
             0,
-            MaybeLocal::<Context>::new(),
+            MaybeLocal::new(),
             CpuProfileSource::Unspecified,
         );
         CpuProfilesCollection::start_profiling(
             profiles,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             t.live(),
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         )
         .id
     };
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
     rt::local!(symbolizer = Symbolizer::construct(instruction_stream_map));
-    let entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
     InstructionStreamMap::add_code(Symbolizer::instruction_stream_map(symbolizer), to_address(0x1500), entry1, 0x200);
     // We are building the following calls tree:
     // (root)#1 -> aaa #2 -> aaa #3 - sample1
@@ -2486,11 +2241,11 @@ pub unsafe fn test_no_samples() {
         true,
         TimeDelta::new(),
         StateTag::JS,
-        EmbedderStateTag::EMPTY,
+        embedder_state_tag::EMPTY,
         NULL_ADDRESS,
         NULL_ADDRESS,
         optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     let profile = CpuProfilesCollection::stop_profiling(profiles, id);
     let mut node_id: u32 = 1;
@@ -2509,7 +2264,7 @@ pub unsafe fn start_register_test_no_samples() {
         c"NoSamples".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NO_SAMPLES.p());
@@ -2517,16 +2272,16 @@ pub unsafe fn start_register_test_no_samples() {
 
 pub unsafe fn pick_child(parent: *const ProfileNode, name: *const i8) -> *const ProfileNode {
     let range = ProfileNode::children(parent);
-    let mut begin = vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::begin(range);
-    let end = vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::end(range);
-    while !eq_wrap_iter_wrap_iter::<*mut ProfileNode>(begin, end) {
+    let mut begin = vector::begin(range);
+    let end = vector::end(range);
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let child = *begin.deref() as *const ProfileNode;
         if strcmp(CodeEntry::name(ProfileNode::entry(child)), name) == 0 {
             return child;
         }
         __wrap_iter::<*const *mut ProfileNode>::inc(&raw mut begin);
     }
-    std::ptr::null::<ProfileNode>()
+    ptr::null()
 }
 
 pub unsafe fn test_record_stack_trace_at_start_profiling() {
@@ -2546,7 +2301,7 @@ pub unsafe fn test_record_stack_trace_at_start_profiling() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_p(p));
+    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_ptr(p));
     ProfilerExtension::set_profiler_2(iprofiler.get());
     compile_run_str(
         c"function c() { startProfiling(); }\nfunction b() { c(); }\nfunction a() { b(); }\na();\nstopProfiling();"
@@ -2575,16 +2330,12 @@ pub unsafe fn test_record_stack_trace_at_start_profiling() {
     current = pick_child(current, c"c".as_ptr());
     check_2!(current as *mut ProfileNode, c"const_cast<ProfileNode*>(current)");
     check!(
-        vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::empty(ProfileNode::children(current))
-            || vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(ProfileNode::children(current)) == 1,
+        vector::empty(ProfileNode::children(current)) || vector::size(ProfileNode::children(current)) == 1,
         c"current->children()->empty() || current->children()->size() == 1"
     );
-    if vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(ProfileNode::children(current)) == 1 {
+    if vector::size(ProfileNode::children(current)) == 1 {
         current = pick_child(current, c"startProfiling".as_ptr());
-        check!(
-            vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::empty(ProfileNode::children(current)),
-            c"current->children()->empty()"
-        );
+        check!(vector::empty(ProfileNode::children(current)), c"current->children()->empty()");
     }
 }
 
@@ -2598,7 +2349,7 @@ pub unsafe fn start_register_test_record_stack_trace_at_start_profiling() {
         c"RecordStackTraceAtStartProfiling".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_RECORD_STACK_TRACE_AT_START_PROFILING.p());
@@ -2616,32 +2367,26 @@ pub unsafe fn test_issue51919() {
     CpuProfilesCollection::set_cpu_profiler(collection, profiler);
     rt::local!(titles, array<array<i8, 16>, 100>);
     for i in 0..CpuProfilesCollection::MAX_SIMULTANEOUS_PROFILES {
-        sn_print_f(
-            <span<i8>>::from_array_mut::<array<i8, 16>, 16>(array::<array<i8, 16>, 100>::index_mut(titles, i as usize)),
-            c"%d".as_ptr(),
-            rt::va!(i),
-        );
+        snprintf(<span<i8>>::from_array_mut::<16, _>(array::index_mut(titles, i as usize)), c"%d".as_ptr(), rt::va!(i));
         let _cmp: bool = {
             rt::temp!(t, CpuProfilingOptions);
             cmp_eq_impl_cpu_profiling_status(
                 CpuProfilingStatus::Started,
                 CpuProfilesCollection::start_profiling(
                     collection,
-                    array::<i8, 16>::data_mut(array::<array<i8, 16>, 100>::index_mut(titles, i as usize)),
+                    array::data_mut(array::index_mut(titles, i as usize)),
                     {
                         CpuProfilingOptions::construct(
                             t.p(),
                             CpuProfilingMode::LeafNodeLineNumbers,
                             CpuProfilingOptions::NO_SAMPLE_LIMIT,
                             0,
-                            MaybeLocal::<Context>::new(),
+                            MaybeLocal::new(),
                             CpuProfileSource::Unspecified,
                         );
                         t.live()
                     },
-                    unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                        std::ptr::null_mut::<rt::c_void>(),
-                    ),
+                    unique_ptr::from_mutrtcvoid(ptr::null_mut()),
                 )
                 .status,
             )
@@ -2665,14 +2410,12 @@ pub unsafe fn test_issue51919() {
                         CpuProfilingMode::LeafNodeLineNumbers,
                         CpuProfilingOptions::NO_SAMPLE_LIMIT,
                         0,
-                        MaybeLocal::<Context>::new(),
+                        MaybeLocal::new(),
                         CpuProfileSource::Unspecified,
                     );
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             )
             .status,
         )
@@ -2694,7 +2437,7 @@ pub unsafe fn start_register_test_issue51919() {
         c"Issue51919".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ISSUE51919.p());
@@ -2717,7 +2460,7 @@ pub unsafe fn pick_child_cpu_profile_node(parent: *const CpuProfileNode, name: *
         }
         i += 1;
     }
-    std::ptr::null::<CpuProfileNode>()
+    ptr::null()
 }
 
 pub unsafe fn test_profile_node_script_id() {
@@ -2737,12 +2480,12 @@ pub unsafe fn test_profile_node_script_id() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_p(p));
+    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_ptr(p));
     ProfilerExtension::set_profiler_2(iprofiler.get());
     let script_a = v8_compile(v8_str(c"function a() { startProfiling(); }\n".as_ptr()));
-    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script_a), env));
+    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script_a), env));
     let script_b = v8_compile(v8_str(c"function b() { a(); }\nb();\nstopProfiling();\n".as_ptr()));
-    MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script_b), env));
+    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script_b), env));
     check_eq!(1, CpuProfiler::get_profiles_count(iprofiler.arrow()), c"1 == iprofiler->GetProfilesCount()");
     let profile = *LAST_PROFILE.p() as *const v8_profiler::CpuProfile;
     let mut current = v8_profiler::CpuProfile::get_top_down_root(profile);
@@ -2760,14 +2503,14 @@ pub unsafe fn test_profile_node_script_id() {
     current = pick_child_cpu_profile_node(current, c"b".as_ptr());
     check_2!(current as *mut CpuProfileNode, c"const_cast<v8::CpuProfileNode*>(current)");
     check_eq!(
-        Script::script_id(Local::<Script>::arrow(&raw const script_b)),
+        Script::script_id(Local::arrow(&raw const script_b)),
         CpuProfileNode::get_script_id(current),
         c"script_b->ScriptId() == current->GetScriptId()"
     );
     current = pick_child_cpu_profile_node(current, c"a".as_ptr());
     check_2!(current as *mut CpuProfileNode, c"const_cast<v8::CpuProfileNode*>(current)");
     check_eq!(
-        Script::script_id(Local::<Script>::arrow(&raw const script_a)),
+        Script::script_id(Local::arrow(&raw const script_a)),
         CpuProfileNode::get_script_id(current),
         c"script_a->ScriptId() == current->GetScriptId()"
     );
@@ -2783,7 +2526,7 @@ pub unsafe fn start_register_test_profile_node_script_id() {
         c"ProfileNodeScriptId".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_PROFILE_NODE_SCRIPT_ID.p());
@@ -2803,19 +2546,17 @@ pub unsafe fn get_function_line_number(
     name: *const i8,
 ) -> i32 {
     let instruction_stream_map = Symbolizer::instruction_stream_map(CpuProfiler::symbolizer(profiler));
-    let func = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(
-            MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
-                LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(name)),
-            )),
-        ))),
-    );
+    let func = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
+            LocalContext::local(env),
+            Local::from_local(v8_str(name)),
+        )))),
+    ));
     let func_entry = InstructionStreamMap::find_entry(
         instruction_stream_map,
         AbstractCode::instruction_start(JSFunction::abstract_code(func.arrow().arrow().arrow(), isolate).arrow()),
-        std::ptr::null_mut::<usize>(),
+        ptr::null_mut(),
     );
     if func_entry.is_null() {
         fatal!(c"%s".as_ptr(), name);
@@ -2825,13 +2566,7 @@ pub unsafe fn get_function_line_number(
 
 pub unsafe fn test_line_number() {
     CcTest::initialize_vm();
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = CcTest::i_isolate();
     let _test_setup = rt::scoped(TestSetup::new());
     let _scope = rt::scoped(handles::HandleScope::new(isolate));
@@ -2851,19 +2586,17 @@ pub unsafe fn test_line_number() {
                     CpuProfilingMode::LeafNodeLineNumbers,
                     CpuProfilingOptions::NO_SAMPLE_LIMIT,
                     0,
-                    MaybeLocal::<Context>::new(),
+                    MaybeLocal::new(),
                     CpuProfileSource::Unspecified,
                 );
                 t.live()
             },
-            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
         );
     }
     compile_run_str(*LINE_NUMBER_TEST_SOURCE_PROFILE_TIME_FUNCTIONS.p());
     ProfilerEventsProcessor::stop_synchronously(CpuProfiler::processor(profiler));
-    let is_lazy = V8_FLAGS.lazy.to_bool();
+    let is_lazy = V8_FLAGS.lazy.to_value();
     check_eq!(
         1,
         get_function_line_number(profiler, env, isolate, c"foo_at_the_first_line".as_ptr()),
@@ -2897,7 +2630,7 @@ pub unsafe fn start_register_test_line_number() {
         c"LineNumber".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LINE_NUMBER.p());
@@ -2919,7 +2652,7 @@ pub unsafe fn test_bailout_reason() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_p(p));
+    rt::scoped!(unique_ptr<CpuProfiler, default_delete<CpuProfiler>>, iprofiler = unique_ptr::<CpuProfiler, default_delete<CpuProfiler>>::with_ptr(p));
     ProfilerExtension::set_profiler_2(iprofiler.get());
     check_eq!(0, CpuProfiler::get_profiles_count(iprofiler.arrow()), c"0 == iprofiler->GetProfilesCount()");
     compile_run_str(c"function Debugger() {\n  startProfiling();\n}Debugger".as_ptr()).as_function();
@@ -2953,14 +2686,14 @@ pub unsafe fn start_register_test_bailout_reason() {
         c"BailoutReason".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_BAILOUT_REASON.p());
 }
 
 pub unsafe fn test_node_source_types() {
-    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), std::ptr::null_mut::<CodeEntryStorage>()));
+    rt::object!(tree = ProfileTree::construct(CcTest::i_isolate(), ptr::null_mut()));
     rt::scoped!(
         CodeEntry,
         function_entry = CodeEntry::new(
@@ -2968,19 +2701,14 @@ pub unsafe fn test_node_source_types() {
             c"function".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[&raw mut function_entry],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[&raw mut function_entry]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
@@ -2991,19 +2719,14 @@ pub unsafe fn test_node_source_types() {
             c"builtin".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[&raw mut builtin_entry],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[&raw mut builtin_entry]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
@@ -3014,19 +2737,14 @@ pub unsafe fn test_node_source_types() {
             c"callback".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[&raw mut callback_entry],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[&raw mut callback_entry]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
@@ -3037,19 +2755,14 @@ pub unsafe fn test_node_source_types() {
             c"regex".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[&raw mut regex_entry],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[&raw mut regex_entry]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
@@ -3060,55 +2773,38 @@ pub unsafe fn test_node_source_types() {
             c"stub".as_ptr(),
             *EMPTY_RESOURCE_NAME.p(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
-            unique_ptr::<SourcePositionTable, default_delete<SourcePositionTable>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
             false,
             CodeEntryCodeType::JS
         )
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[&raw mut stub_entry],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[&raw mut stub_entry]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[CodeEntry::gc_entry()],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeEntry::gc_entry()]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[CodeEntry::idle_entry()],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeEntry::idle_entry()]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[CodeEntry::program_entry()],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeEntry::program_entry()]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
     ProfileTree::add_path_from_end(
         tree,
-        &rt::scoped(vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::from_initializer_list(initializer_list::of(
-            &[CodeEntry::unresolved_entry()],
-        )))
-        .0,
+        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeEntry::unresolved_entry()]))).0,
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         true,
     );
@@ -3164,7 +2860,7 @@ pub unsafe fn start_register_test_node_source_types() {
         c"NodeSourceTypes".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_NODE_SOURCE_TYPES.p());
@@ -3173,29 +2869,28 @@ pub unsafe fn start_register_test_node_source_types() {
 pub unsafe fn test_code_map_remove_code() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
-    let entry = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
+    let entry = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1000), entry, 0x100);
     check!(
         InstructionStreamMap::remove_code(instruction_stream_map, entry),
         c"instruction_stream_map.RemoveCode(entry)"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1000))"
     );
     // Test that when two entries share the same address, we remove only the
     // entry that we desired to.
-    let colliding_entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let colliding_entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
+    let colliding_entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let colliding_entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1000), colliding_entry1, 0x100);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1000), colliding_entry2, 0x100);
     check!(
         InstructionStreamMap::remove_code(instruction_stream_map, colliding_entry1),
         c"instruction_stream_map.RemoveCode(colliding_entry1)"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), std::ptr::null_mut::<usize>()),
+    let _cmp = cmp_eq_impl_ptr_ptr(
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), ptr::null_mut()),
         colliding_entry2,
     );
     rt::check!(_cmp, v8_fatal, c"instruction_stream_map.FindEntry(ToAddress(0x1000)) == colliding_entry2");
@@ -3204,8 +2899,7 @@ pub unsafe fn test_code_map_remove_code() {
         c"instruction_stream_map.RemoveCode(colliding_entry2)"
     );
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1000), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1000))"
     );
 }
@@ -3220,7 +2914,7 @@ pub unsafe fn start_register_test_code_map_remove_code() {
         c"CodeMapRemoveCode".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CODE_MAP_REMOVE_CODE.p());
@@ -3229,9 +2923,9 @@ pub unsafe fn start_register_test_code_map_remove_code() {
 pub unsafe fn test_code_map_move_overlapping_code() {
     rt::object!(storage = CodeEntryStorage::construct());
     rt::object!(instruction_stream_map = InstructionStreamMap::construct(storage));
-    let colliding_entry1 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"aaa\0"));
-    let colliding_entry2 = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"bbb\0"));
-    let after_entry = CodeEntryStorage::create::<4>(CodeTag::Function, rt::literal(b"ccc\0"));
+    let colliding_entry1 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"aaa\0"));
+    let colliding_entry2 = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"bbb\0"));
+    let after_entry = CodeEntryStorage::create(CodeTag::Function, rt::literal(b"ccc\0"));
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1400), colliding_entry1, 0x200);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1400), colliding_entry2, 0x200);
     InstructionStreamMap::add_code(instruction_stream_map, to_address(0x1800), after_entry, 0x200);
@@ -3251,26 +2945,25 @@ pub unsafe fn test_code_map_move_overlapping_code() {
         c"after_entry->instruction_start() == ToAddress(0x1800)"
     );
     check_2!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1400), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1400), ptr::null_mut()),
         c"instruction_stream_map.FindEntry(ToAddress(0x1400))"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1800), std::ptr::null_mut::<usize>()),
+    let _cmp = cmp_eq_impl_ptr_ptr(
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1800), ptr::null_mut()),
         after_entry,
     );
     rt::check!(_cmp, v8_fatal, c"instruction_stream_map.FindEntry(ToAddress(0x1800)) == after_entry");
     InstructionStreamMap::move_code(instruction_stream_map, to_address(0x1400), to_address(0x1600));
     check!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1400), std::ptr::null_mut::<usize>())
-            .is_null(),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1400), ptr::null_mut()).is_null(),
         c"!instruction_stream_map.FindEntry(ToAddress(0x1400))"
     );
     check_2!(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1600), std::ptr::null_mut::<usize>()),
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1600), ptr::null_mut()),
         c"instruction_stream_map.FindEntry(ToAddress(0x1600))"
     );
-    let _cmp = cmp_eq_impl_ptr_ptr::<CodeEntry>(
-        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1800), std::ptr::null_mut::<usize>()),
+    let _cmp = cmp_eq_impl_ptr_ptr(
+        InstructionStreamMap::find_entry(instruction_stream_map, to_address(0x1800), ptr::null_mut()),
         after_entry,
     );
     rt::check!(_cmp, v8_fatal, c"instruction_stream_map.FindEntry(ToAddress(0x1800)) == after_entry");
@@ -3301,7 +2994,7 @@ pub unsafe fn start_register_test_code_map_move_overlapping_code() {
         c"CodeMapMoveOverlappingCode".as_ptr(),
         true,
         true,
-        std::ptr::null::<i8>(),
+        ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_CODE_MAP_MOVE_OVERLAPPING_CODE.p());

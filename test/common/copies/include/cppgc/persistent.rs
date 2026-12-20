@@ -32,6 +32,6 @@ impl BasicPersistent<DevToolsSession, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_dev_tools_session(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<DevToolsSession>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }

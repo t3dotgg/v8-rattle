@@ -21,6 +21,7 @@
 //
 // From third_party/abseil-cpp/absl/log/internal/check_op.h
 
+use std::ptr;
 use crate::imports::{construct_with_exprtext, for_var2, new_string};
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::ostringstream;
@@ -72,8 +73,8 @@ where
     ostream: Shl<T1> + Shl<T2>,
 {
     rt::object!(CheckOpMessageBuilder, comb = construct_with_exprtext(exprtext));
-    make_check_op_value_string::<T1>(CheckOpMessageBuilder::for_var1(comb), v1);
-    make_check_op_value_string::<T2>(for_var2(comb), v2);
+    make_check_op_value_string(CheckOpMessageBuilder::for_var1(comb), v1);
+    make_check_op_value_string(for_var2(comb), v2);
     new_string(comb)
 }
 
@@ -84,30 +85,22 @@ pub unsafe fn check_eq_impl(v1: i32, v2: i32, exprtext: *const i8) -> *const i8 
 
 #[inline(always)]
 pub unsafe fn check_eq_impl_v1_i32(v1: *const i32, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 {
-        std::ptr::null::<i8>()
-    } else {
-        make_check_op_string::<isize, isize>(*v1 as isize, *v2 as isize, exprtext)
-    }
+    if *v1 == *v2 { ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
 }
 
 #[inline(always)]
 pub unsafe fn check_eq_impl_v1_usize(v1: *const usize, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 as usize {
-        std::ptr::null::<i8>()
-    } else {
-        make_check_op_string::<usize, isize>(*v1, *v2 as isize, exprtext)
-    }
+    if *v1 == *v2 as usize { ptr::null() } else { make_check_op_string(*v1, *v2 as isize, exprtext) }
 }
 
 #[inline(always)]
 pub unsafe fn check_eq_impl_usize(v1: *const usize, v2: *const usize, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 { std::ptr::null::<i8>() } else { make_check_op_string::<usize, usize>(*v1, *v2, exprtext) }
+    if *v1 == *v2 { ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
 }
 
 #[inline(always)]
 pub unsafe fn check_ge_impl(v1: *const usize, v2: *const usize, exprtext: *const i8) -> *const i8 {
-    if *v1 >= *v2 { std::ptr::null::<i8>() } else { make_check_op_string::<usize, usize>(*v1, *v2, exprtext) }
+    if *v1 >= *v2 { ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
 }
 
 #[inline(always)]
@@ -117,9 +110,5 @@ pub unsafe fn check_gt_impl(v1: i32, v2: i32, exprtext: *const i8) -> *const i8 
 
 #[inline(always)]
 pub unsafe fn check_gt_impl_i32(v1: *const i32, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 > *v2 {
-        std::ptr::null::<i8>()
-    } else {
-        make_check_op_string::<isize, isize>(*v1 as isize, *v2 as isize, exprtext)
-    }
+    if *v1 > *v2 { ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
 }

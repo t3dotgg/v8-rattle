@@ -4,10 +4,11 @@
 //
 // From test/unittests/wasm/basic-block-calculator-unittest.cc
 
+use std::ptr;
 use crate::include::v8_metrics::RecorderContextId;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest, allocator, eq_x, make_unique, shared_ptr,
+    UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest, allocator, eq_value, make_unique, shared_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::string::string;
@@ -16,9 +17,10 @@ use crate::lib::vector::vector;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::unique_array::{UniqueArray, unique_copy_of, unique_copy_of_2};
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_2};
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
+use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::wasm::basic_block_calculator::BasicBlockCalculator;
 use crate::src::wasm::compilation_environment::{CompilationEnv, WireBytesStorage};
@@ -31,7 +33,7 @@ use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_constants::{CATCH, I32_CODE, VOID_CODE};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmFunction, WasmModule, WireBytesRef};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_opcodes::{
     EXPR_BLOCK, EXPR_BR, EXPR_BR_IF, EXPR_BR_ON_NULL, EXPR_BR_TABLE, EXPR_CATCH, EXPR_CATCH_ALL, EXPR_DROP, EXPR_ELSE,
@@ -71,7 +73,7 @@ pub struct TestWireBytesStorage {
 impl TestWireBytesStorage {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniqueArray::<u8, *const u8>::destroy(&raw mut (*this).wire_bytes);
+        UniqueArray::destroy(&raw mut (*this).wire_bytes);
         WireBytesStorage::destroy(this as *mut WireBytesStorage);
     }
 
@@ -81,14 +83,14 @@ impl TestWireBytesStorage {
         (*this).base.vptr = rt::table!(TEST_WIRE_BYTES_STORAGE_VTABLE);
         {
             rt::temp!(t, UniqueArray<u8>);
-            unique_copy_of::<u8, *const UniqueArray<u8, *const u8>, UniqueArray<u8, *const u8>>(t.p(), wire_bytes);
-            UniqueArray::<u8, *const u8>::construct_2(&raw mut (*this).wire_bytes, t.live());
+            unique_copy_of_2(t.p(), wire_bytes);
+            UniqueArray::construct_2(&raw mut (*this).wire_bytes, t.live());
         }
     }
 
     #[inline]
     pub unsafe fn get_code(this: *const Self, ref_: WireBytesRef) -> ConstVector<u8> {
-        ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::subspan(
+        ConstVector::from_span(UniqueArray::subspan(
             &raw const (*this).wire_bytes,
             ref_.offset() as usize,
             ref_.length() as usize,
@@ -97,7 +99,7 @@ impl TestWireBytesStorage {
 
     #[inline]
     pub unsafe fn get_module_bytes(this: *const Self) -> optional<ModuleWireBytes> {
-        optional::<ModuleWireBytes>::with_v(UniqueArray::<u8, *const u8>::as_span(&raw const (*this).wire_bytes))
+        optional::<ModuleWireBytes>::with_u8(UniqueArray::as_span(&raw const (*this).wire_bytes))
     }
 }
 
@@ -118,7 +120,7 @@ impl rt::Destroy for TestWireBytesStorage {
 pub static TEST_WIRE_BYTES_STORAGE_VTABLE: rt::Const<(rt::VTable<TestWireBytesStorageVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestWireBytesStorageVtable {
             destroy: TestWireBytesStorage::destroy,
             delete: |p0| unsafe {
@@ -165,12 +167,12 @@ impl WasmBasicBlockCalculatorTest {
             Result<shared_ptr<WasmModule>>,
             result = decode_wasm_module(
                 WasmEnabledFeatures::all(),
-                ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(module_bytes)),
+                ConstVector::from_span(UniqueArray::as_span(module_bytes)),
                 false,
                 detected_features
             )
         );
-        check!(Result::<shared_ptr<WasmModule>>::ok(result), c"result.ok()");
+        check!(Result::ok(result), c"result.ok()");
         rt::scoped!(
             ErrorThrower,
             thrower = ErrorThrower::new(
@@ -179,7 +181,7 @@ impl WasmBasicBlockCalculatorTest {
             )
         );
         let no_compilation_id: i32 = 0;
-        let no_profile_information: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
+        let no_profile_information: *mut ProfileInformation = ptr::null_mut();
         let mut native_module: shared_ptr<NativeModule> = {
             rt::temp!(t, CompileTimeImports);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
@@ -192,11 +194,9 @@ impl WasmBasicBlockCalculatorTest {
                     t.live()
                 },
                 &raw mut thrower,
-                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(
-                    Result::<shared_ptr<WasmModule>>::value_move(result),
-                ),
+                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(Result::value_move(result)),
                 {
-                    UniqueArray::<u8, *const u8>::construct(t_2.p(), module_bytes);
+                    UniqueArray::construct(t_2.p(), module_bytes);
                     t_2.live()
                 },
                 no_compilation_id,
@@ -206,11 +206,7 @@ impl WasmBasicBlockCalculatorTest {
         };
         let _native_module = rt::guard(&raw mut native_module);
         check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
-        rt::check!(
-            !eq_x::<NativeModule>(native_module, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(native_module) != nullptr"
-        );
+        rt::check!(!eq_value(native_module, ptr::null_mut()), v8_fatal, c"(native_module) != nullptr");
         core::mem::forget(_native_module);
         native_module
     }
@@ -221,14 +217,12 @@ impl WasmBasicBlockCalculatorTest {
         result: ConstVector<WasmCodeRange>,
         expectation: *const vector<WasmCodeRange, allocator<WasmCodeRange>>,
     ) -> bool {
-        if result.size() != vector::<WasmCodeRange, allocator<WasmCodeRange>>::size(expectation) {
+        if result.size() != vector::size(expectation) {
             return false;
         }
         for i in 0..result.size() {
-            if (*result.index(i)).start
-                != (*vector::<WasmCodeRange, allocator<WasmCodeRange>>::index(expectation, i)).start
-                || (*result.index(i)).end
-                    != (*vector::<WasmCodeRange, allocator<WasmCodeRange>>::index(expectation, i)).end
+            if (*result.index(i)).start != (*vector::index(expectation, i)).start
+                || (*result.index(i)).end != (*vector::index(expectation, i)).end
             {
                 return false;
             }
@@ -246,17 +240,10 @@ impl WasmBasicBlockCalculatorTest {
     ) {
         let func_index = WasmModuleBuilder::num_declared_functions(&raw mut (*this).builder);
         let func_builder = WasmModuleBuilder::add_function(&raw mut (*this).builder, sig);
-        for local_type in rt::values(
-            vector::<ValueType, allocator<ValueType>>::begin(locals).__i,
-            vector::<ValueType, allocator<ValueType>>::end(locals).__i,
-        ) {
+        for local_type in rt::values(vector::begin(locals).__i, vector::end(locals).__i) {
             WasmFunctionBuilder::add_local(func_builder, local_type);
         }
-        WasmFunctionBuilder::emit_code_str(
-            func_builder,
-            vector::<u8, allocator<u8>>::data(code_bytes),
-            vector::<u8, allocator<u8>>::size(code_bytes) as u32,
-        );
+        WasmFunctionBuilder::emit_code_str(func_builder, vector::data(code_bytes), vector::size(code_bytes) as u32);
         WasmFunctionBuilder::emit(func_builder, EXPR_END);
         let mut buffer = ZoneBuffer::new(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
@@ -266,8 +253,8 @@ impl WasmBasicBlockCalculatorTest {
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
             rt::temp!(t, UniqueArray<u8>);
-            unique_copy_of_2::<u8, *const ZoneBuffer, ZoneBuffer>(t.p(), &raw const buffer);
-            UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
+            unique_copy_of_zone_buffer(t.p(), &raw const buffer);
+            UniqueArray::construct_2(bytes, t.live());
         }
         let _bytes = rt::guard(bytes);
         rt::object!(wire_bytes_storage = TestWireBytesStorage::construct(bytes));
@@ -277,10 +264,7 @@ impl WasmBasicBlockCalculatorTest {
             native_module = Self::compile_native_module(this, bytes, &raw mut detected_features)
         );
         rt::scoped!(CompilationEnv, env = CompilationEnv::for_module(native_module.get()));
-        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*env.module).functions,
-            func_index as usize,
-        );
+        let func = vector::index(&raw const (*env.module).functions, func_index as usize);
         let code = TestWireBytesStorage::get_code(wire_bytes_storage, (*func).code);
         let mut basic_block_calculator =
             BasicBlockCalculator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), code);
@@ -290,7 +274,7 @@ impl WasmBasicBlockCalculatorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Self::do_coverage_results_match_expectations(
+                    assertion_result: AssertionResult::from_bool_2(Self::do_coverage_results_match_expectations(
                         this,
                         code_ranges,
                         expectations
@@ -310,7 +294,7 @@ impl WasmBasicBlockCalculatorTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc"),
                         110,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -342,7 +326,7 @@ pub struct WasmBasicBlockCalculatorTestVtable {
 pub static WASM_BASIC_BLOCK_CALCULATOR_TEST_VTABLE: rt::Const<(rt::VTable<WasmBasicBlockCalculatorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmBasicBlockCalculatorTestVtable {
             destroy: WasmBasicBlockCalculatorTest::destroy,
             delete: |p0| unsafe {
@@ -377,7 +361,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_v(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_I32_CONST as u8,
                 42 & (1u8 << 7).wrapping_sub(1),
                 EXPR_I32_CONST as u8,
@@ -385,10 +369,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_I32_ADD as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[WasmCodeRange::with_start(0, 6)]),
-            ))
-            .0,
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[WasmCodeRange::with_start(0, 6)]))).0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
         // Test with unreachable code.
@@ -404,7 +385,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_v(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_UNREACHABLE as u8,
                 EXPR_I32_CONST as u8,
                 42 & (1u8 << 7).wrapping_sub(1),
@@ -413,9 +394,10 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_I32_ADD as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[WasmCodeRange::with_start(0, 1), WasmCodeRange::with_start(2, 7)]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 1),
+                WasmCodeRange::with_start(2, 7),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -437,7 +419,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_LOCAL_GET as u8,
@@ -452,14 +434,12 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 0 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 6),
-                    WasmCodeRange::with_start(7, 9),
-                    WasmCodeRange::with_start(10, 10),
-                    WasmCodeRange::with_start(11, 13),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 6),
+                WasmCodeRange::with_start(7, 9),
+                WasmCodeRange::with_start(10, 10),
+                WasmCodeRange::with_start(11, 13),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -480,7 +460,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 EXPR_IF as u8,
@@ -493,14 +473,12 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 1 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 4),
-                    WasmCodeRange::with_start(5, 7),
-                    WasmCodeRange::with_start(8, 8),
-                    WasmCodeRange::with_start(9, 11),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 4),
+                WasmCodeRange::with_start(5, 7),
+                WasmCodeRange::with_start(8, 8),
+                WasmCodeRange::with_start(9, 11),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -526,7 +504,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 EXPR_IF as u8,
@@ -547,16 +525,14 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 ((-1i32 >> 28) & ((1 << 7) - 1)) as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 4),
-                    WasmCodeRange::with_start(5, 7),
-                    WasmCodeRange::with_start(8, 8),
-                    WasmCodeRange::with_start(9, 11),
-                    WasmCodeRange::with_start(12, 12),
-                    WasmCodeRange::with_start(13, 19),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 4),
+                WasmCodeRange::with_start(5, 7),
+                WasmCodeRange::with_start(8, 8),
+                WasmCodeRange::with_start(9, 11),
+                WasmCodeRange::with_start(12, 12),
+                WasmCodeRange::with_start(13, 19),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -581,7 +557,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 EXPR_IF as u8,
@@ -597,16 +573,14 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 0 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 4),
-                    WasmCodeRange::with_start(5, 6),
-                    WasmCodeRange::with_start(7, 7),
-                    WasmCodeRange::with_start(8, 10),
-                    WasmCodeRange::with_start(11, 11),
-                    WasmCodeRange::with_start(12, 14),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 4),
+                WasmCodeRange::with_start(5, 6),
+                WasmCodeRange::with_start(7, 7),
+                WasmCodeRange::with_start(8, 10),
+                WasmCodeRange::with_start(11, 11),
+                WasmCodeRange::with_start(12, 14),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -627,7 +601,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 EXPR_IF as u8,
@@ -640,14 +614,12 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_END as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 4),
-                    WasmCodeRange::with_start(5, 7),
-                    WasmCodeRange::with_start(8, 10),
-                    WasmCodeRange::with_start(11, 11),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 4),
+                WasmCodeRange::with_start(5, 7),
+                WasmCodeRange::with_start(8, 10),
+                WasmCodeRange::with_start(11, 11),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -698,8 +670,8 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         if D_IDD_SIG_GUARD.begin() {
             {
                 let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-                FixedSizeSignature0::<ValueType>::returns_0_independent_value_type(&raw mut t, WASM_F64);
-                FixedSizeSignature::<ValueType, 1, 0, 1>::params_independent_value_type(
+                FixedSizeSignature0::<ValueType>::returns_with_return_type(&raw mut t, WASM_F64);
+                FixedSizeSignature::<ValueType, 1, 0, 1>::params_with_3_param_types(
                     D_IDD_SIG.p(),
                     &raw mut t,
                     WASM_I32,
@@ -712,7 +684,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             D_IDD_SIG.p() as *const FunctionSig,
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_BLOCK as u8,
@@ -762,31 +734,29 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_RETURN as u8,
                 EXPR_END as u8,
                 EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&0.0) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 8) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 16) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 24) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 32) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 40) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 48) as u8,
-                (bit_cast::<f64, usize>(&0.0) >> 56) as u8,
+                bit_cast::<usize, f64>(&0.0) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 8) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 16) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 24) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 32) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 40) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 48) as u8,
+                (bit_cast::<usize, f64>(&0.0) >> 56) as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 19),
-                    WasmCodeRange::with_start(20, 20),
-                    WasmCodeRange::with_start(21, 26),
-                    WasmCodeRange::with_start(27, 27),
-                    WasmCodeRange::with_start(28, 33),
-                    WasmCodeRange::with_start(34, 34),
-                    WasmCodeRange::with_start(35, 40),
-                    WasmCodeRange::with_start(41, 41),
-                    WasmCodeRange::with_start(42, 47),
-                    WasmCodeRange::with_start(48, 48),
-                    WasmCodeRange::with_start(49, 58),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 19),
+                WasmCodeRange::with_start(20, 20),
+                WasmCodeRange::with_start(21, 26),
+                WasmCodeRange::with_start(27, 27),
+                WasmCodeRange::with_start(28, 33),
+                WasmCodeRange::with_start(34, 34),
+                WasmCodeRange::with_start(35, 40),
+                WasmCodeRange::with_start(41, 41),
+                WasmCodeRange::with_start(42, 47),
+                WasmCodeRange::with_start(48, 48),
+                WasmCodeRange::with_start(49, 58),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -823,7 +793,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_I32_CONST as u8,
                 1 & (1u8 << 7).wrapping_sub(1),
                 EXPR_LOCAL_SET as u8,
@@ -861,21 +831,16 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 1,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 8),
-                    WasmCodeRange::with_start(9, 17),
-                    WasmCodeRange::with_start(18, 33),
-                    WasmCodeRange::with_start(34, 34),
-                    WasmCodeRange::with_start(35, 35),
-                    WasmCodeRange::with_start(36, 38),
-                ]),
-            ))
-            .0,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
-                WASM_I32.to_value_type(),
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 8),
+                WasmCodeRange::with_start(9, 17),
+                WasmCodeRange::with_start(18, 33),
+                WasmCodeRange::with_start(34, 34),
+                WasmCodeRange::with_start(35, 35),
+                WasmCodeRange::with_start(36, 38),
             ])))
             .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[WASM_I32.to_value_type()]))).0,
         );
         // Test with br.
         // ------------------------------------
@@ -900,7 +865,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_BLOCK as u8,
@@ -923,16 +888,14 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 ((-1i32 >> 28) & ((1 << 7) - 1)) as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 6),
-                    WasmCodeRange::with_start(7, 9),
-                    WasmCodeRange::with_start(10, 10),
-                    WasmCodeRange::with_start(11, 13),
-                    WasmCodeRange::with_start(14, 14),
-                    WasmCodeRange::with_start(15, 21),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 6),
+                WasmCodeRange::with_start(7, 9),
+                WasmCodeRange::with_start(10, 10),
+                WasmCodeRange::with_start(11, 13),
+                WasmCodeRange::with_start(14, 14),
+                WasmCodeRange::with_start(15, 21),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -955,7 +918,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         // is_final
         let array_type_index = WasmModuleBuilder::add_array_type(
             &raw mut (*this).base.builder,
-            Zone::make::<ArrayType>(
+            Zone::make(
                 TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 ArrayType::new(WASM_I32.to_value_type(), false, SharedFlag::new(false)),
             ),
@@ -965,7 +928,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_v(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_REF_NULL as u8,
@@ -980,14 +943,12 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 0 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 6),
-                    WasmCodeRange::with_start(7, 9),
-                    WasmCodeRange::with_start(10, 10),
-                    WasmCodeRange::with_start(11, 13),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 6),
+                WasmCodeRange::with_start(7, 9),
+                WasmCodeRange::with_start(10, 10),
+                WasmCodeRange::with_start(11, 13),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -1024,19 +985,19 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_v(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_TRY as u8,
                 I32_CODE,
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(3.14f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 24) as u8,
+                bit_cast::<i32, _>(&(3.14f64 as f32)) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 8) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 16) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 24) as u8,
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(3.14f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 24) as u8,
+                bit_cast::<i32, _>(&(3.14f64 as f32)) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 8) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 16) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 24) as u8,
                 EXPR_TRY as u8,
                 I32_CODE,
                 EXPR_I32_CONST as u8,
@@ -1063,22 +1024,17 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_END as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 20),
-                    WasmCodeRange::with_start(21, 22),
-                    WasmCodeRange::with_start(23, 27),
-                    WasmCodeRange::with_start(28, 28),
-                    WasmCodeRange::with_start(29, 31),
-                    WasmCodeRange::with_start(32, 38),
-                    WasmCodeRange::with_start(39, 39),
-                ]),
-            ))
-            .0,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
-                WASM_I32.to_value_type(),
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 20),
+                WasmCodeRange::with_start(21, 22),
+                WasmCodeRange::with_start(23, 27),
+                WasmCodeRange::with_start(28, 28),
+                WasmCodeRange::with_start(29, 31),
+                WasmCodeRange::with_start(32, 38),
+                WasmCodeRange::with_start(39, 39),
             ])))
             .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[WASM_I32.to_value_type()]))).0,
         );
         // Test with nested legacy try/catch with no throw.
         // -----------------------------------------
@@ -1108,19 +1064,19 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_v(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_TRY as u8,
                 I32_CODE,
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(3.14f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 24) as u8,
+                bit_cast::<i32, _>(&(3.14f64 as f32)) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 8) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 16) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 24) as u8,
                 EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(3.14f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(3.14f64 as f32)) >> 24) as u8,
+                bit_cast::<i32, _>(&(3.14f64 as f32)) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 8) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 16) as u8,
+                (bit_cast::<u32, _>(&(3.14f64 as f32)) >> 24) as u8,
                 EXPR_TRY as u8,
                 I32_CODE,
                 EXPR_I32_CONST as u8,
@@ -1141,16 +1097,14 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_END as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 18),
-                    WasmCodeRange::with_start(19, 23),
-                    WasmCodeRange::with_start(24, 24),
-                    WasmCodeRange::with_start(25, 27),
-                    WasmCodeRange::with_start(28, 30),
-                    WasmCodeRange::with_start(31, 31),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 18),
+                WasmCodeRange::with_start(19, 23),
+                WasmCodeRange::with_start(24, 24),
+                WasmCodeRange::with_start(25, 27),
+                WasmCodeRange::with_start(28, 30),
+                WasmCodeRange::with_start(31, 31),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -1182,7 +1136,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_TRY_TABLE as u8,
@@ -1210,17 +1164,15 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 23 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 13),
-                    WasmCodeRange::with_start(14, 17),
-                    WasmCodeRange::with_start(18, 18),
-                    WasmCodeRange::with_start(19, 21),
-                    WasmCodeRange::with_start(22, 22),
-                    WasmCodeRange::with_start(23, 23),
-                    WasmCodeRange::with_start(24, 26),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 13),
+                WasmCodeRange::with_start(14, 17),
+                WasmCodeRange::with_start(18, 18),
+                WasmCodeRange::with_start(19, 21),
+                WasmCodeRange::with_start(22, 22),
+                WasmCodeRange::with_start(23, 23),
+                WasmCodeRange::with_start(24, 26),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -1250,7 +1202,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::i_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_BLOCK as u8,
                 VOID_CODE,
                 EXPR_TRY_TABLE as u8,
@@ -1277,17 +1229,15 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 23 & (1u8 << 7).wrapping_sub(1),
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 13),
-                    WasmCodeRange::with_start(14, 15),
-                    WasmCodeRange::with_start(16, 16),
-                    WasmCodeRange::with_start(17, 19),
-                    WasmCodeRange::with_start(20, 21),
-                    WasmCodeRange::with_start(22, 22),
-                    WasmCodeRange::with_start(23, 25),
-                ]),
-            ))
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 13),
+                WasmCodeRange::with_start(14, 15),
+                WasmCodeRange::with_start(16, 16),
+                WasmCodeRange::with_start(17, 19),
+                WasmCodeRange::with_start(20, 21),
+                WasmCodeRange::with_start(22, 22),
+                WasmCodeRange::with_start(23, 25),
+            ])))
             .0,
             &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::new()).0,
         );
@@ -1350,7 +1300,7 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
         WasmBasicBlockCalculatorTest::test_function(
             this as *mut WasmBasicBlockCalculatorTest,
             TestSignatures::v_i(),
-            &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 EXPR_IF as u8,
@@ -1418,28 +1368,23 @@ impl WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest {
                 EXPR_END as u8,
             ])))
             .0,
-            &rt::scoped(vector::<WasmCodeRange, allocator<WasmCodeRange>>::from_initializer_list(
-                initializer_list::of(&[
-                    WasmCodeRange::with_start(0, 6),
-                    WasmCodeRange::with_start(7, 14),
-                    WasmCodeRange::with_start(15, 22),
-                    WasmCodeRange::with_start(23, 27),
-                    WasmCodeRange::with_start(28, 28),
-                    WasmCodeRange::with_start(29, 32),
-                    WasmCodeRange::with_start(33, 36),
-                    WasmCodeRange::with_start(37, 48),
-                    WasmCodeRange::with_start(49, 52),
-                    WasmCodeRange::with_start(53, 56),
-                    WasmCodeRange::with_start(57, 60),
-                    WasmCodeRange::with_start(61, 67),
-                    WasmCodeRange::with_start(68, 68),
-                ]),
-            ))
-            .0,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
-                WASM_I32.to_value_type(),
+            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                WasmCodeRange::with_start(0, 6),
+                WasmCodeRange::with_start(7, 14),
+                WasmCodeRange::with_start(15, 22),
+                WasmCodeRange::with_start(23, 27),
+                WasmCodeRange::with_start(28, 28),
+                WasmCodeRange::with_start(29, 32),
+                WasmCodeRange::with_start(33, 36),
+                WasmCodeRange::with_start(37, 48),
+                WasmCodeRange::with_start(49, 52),
+                WasmCodeRange::with_start(53, 56),
+                WasmCodeRange::with_start(57, 60),
+                WasmCodeRange::with_start(61, 67),
+                WasmCodeRange::with_start(68, 68),
             ])))
             .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[WASM_I32.to_value_type()]))).0,
         );
     }
 }
@@ -1448,7 +1393,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestBasicBlockCalculator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_wasm_basic_block_calculator_test(), SuiteApiResolver::<WasmBasicBlockCalculatorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), 116), SuiteApiResolver::<WasmBasicBlockCalculatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), 116), UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest>, UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest>(TestFactoryImpl::<WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest>::new_wasm_basic_block_calculator_test_test_basic_block_calculator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestBasicBlockCalculator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 116)).0, get_type_id_wasm_basic_block_calculator_test(), SuiteApiResolver::<WasmBasicBlockCalculatorTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), 116), SuiteApiResolver::<WasmBasicBlockCalculatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(), 116), UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest>(TestFactoryImpl::<WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest>::new_wasm_basic_block_calculator_test_test_basic_block_calculator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1530,7 +1475,7 @@ pub static WASM_BASIC_BLOCK_CALCULATOR_TEST_TEST_BASIC_BLOCK_CALCULATOR_TEST_VTA
     rt::VTable<WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTestVtable {
         destroy: WasmBasicBlockCalculatorTestTestBasicBlockCalculatorTest::destroy,
         delete: |p0| unsafe {

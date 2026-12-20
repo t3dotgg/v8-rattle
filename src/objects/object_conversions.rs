@@ -20,26 +20,21 @@ impl Object {
     #[inline]
     pub unsafe fn number_value(obj: TaggedUnion<Number, TaggedObject>) -> f64 {
         if is_smi_object(obj.base) {
-            return unchecked_cast_union_2::<Number, TaggedSmi>(obj).value() as f64;
+            return unchecked_cast_union_2::<_, TaggedSmi>(obj).value() as f64;
         }
-        HeapNumber::value(unchecked_cast_union_2::<Number, Tagged<HeapNumber>>(obj).arrow())
+        rt::dcheck!(is_heap_number(obj.base));
+        HeapNumber::value(unchecked_cast_union_2::<_, Tagged<HeapNumber>>(obj).arrow())
     }
 
     /// TODO(leszeks): Remove in favour of Tagged<Number>
     #[inline]
-    pub unsafe fn number_value_object(obj: TaggedObject) -> f64 {
-        Self::number_value(unchecked_cast::<TaggedUnion<Number, TaggedObject>>(obj))
-    }
+    pub unsafe fn number_value_object(obj: TaggedObject) -> f64 { Self::number_value(unchecked_cast(obj)) }
 
     #[inline]
-    pub unsafe fn number_value_heap_number(obj: Tagged<HeapNumber>) -> f64 {
-        Self::number_value(unchecked_cast_2::<HeapNumber, TaggedUnion<Number, TaggedObject>>(obj))
-    }
+    pub unsafe fn number_value_heap_number(obj: Tagged<HeapNumber>) -> f64 { Self::number_value(unchecked_cast_2(obj)) }
 
     #[inline]
-    pub unsafe fn number_value_smi(obj: TaggedSmi) -> f64 {
-        Self::number_value(unchecked_cast_smi::<TaggedUnion<Number, TaggedObject>>(obj))
-    }
+    pub unsafe fn number_value_smi(obj: TaggedSmi) -> f64 { Self::number_value(unchecked_cast_smi(obj)) }
 
     #[inline]
     pub unsafe fn to_uint32(obj: TaggedObject, value: *mut u32) -> bool {
@@ -52,7 +47,7 @@ impl Object {
             return true;
         }
         if is_heap_number(obj) {
-            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow());
+            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow());
             return double_to_uint32_if_equal_to_self(num, value);
         }
         false
@@ -84,7 +79,7 @@ impl Object {
             return true;
         }
         if is_heap_number(obj) {
-            let num = HeapNumber::value(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Self>(obj).arrow());
+            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow());
             if !(num >= 0.0) {
                 // Negation to catch NaNs.
                 return false;

@@ -4,16 +4,15 @@
 //
 // From src/wasm/inlining-tree.h
 
-use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
+use std::ptr;
+use crate::lib::atomic::__atomic_base;
 use crate::lib::compare::{CmpUnspecifiedParam, lt};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::map::{
     MapBoolU32, MapConstIteratorU32PairCallTargetVector, MapConstIteratorU32PairU8, MapInliningTree,
     MapU32PairCallTargetVector, MapU32PairU8, __map_iterator, eq_tree_const_iterator, ne, ne_tree_const_iterator,
 };
-use crate::lib::memory::allocator;
 use crate::lib::queue::PriorityQueueInliningTree;
-use crate::lib::tree::{TreeIteratorInliningTree, TreeNodeInliningTree, TreeNodeU32PairCallTargetVector, TreeNodeU32PairU8};
 use crate::lib::unordered_map::{UnorderedMapFunctionTypeFeedback, eq};
 use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::{VectorU32PairCallTargetVector, VectorU32PairU8, vector};
@@ -22,13 +21,13 @@ use crate::src::base::small_vector::CallTargetVector;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::Vector;
 use crate::src::copies::base::small_vector::INLINE_SIZE_4;
-use crate::src::copies::lib::math::pow_x_i32;
+use crate::src::copies::lib::math::pow_value_i32;
 use crate::src::copies::lib::utility::cmp_f64;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::compilation_environment::WireBytesStorage;
 use crate::src::wasm::decoder::Decoder;
-use crate::src::wasm::wasm_module::{CallSiteFeedback, FunctionTypeFeedback, WasmFunction, WasmModule};
+use crate::src::wasm::wasm_module::{CallSiteFeedback, WasmModule};
 use crate::src::wasm::wasm_opcodes::{
     EXPR_CALL_FUNCTION, EXPR_CALL_INDIRECT, EXPR_CALL_REF, EXPR_RETURN_CALL, EXPR_RETURN_CALL_INDIRECT,
     EXPR_RETURN_CALL_REF, WasmOpcode,
@@ -105,7 +104,7 @@ impl InliningTreeData {
         // TODO(jkummerow): When TF is gone, remove this adjustment by folding
         // it into the flag's default value.
         let turboshaft_adjustment: i32 = 2;
-        let high_growth = (V8_FLAGS.wasm_inlining_factor.to_usize() as i32).wrapping_add(turboshaft_adjustment);
+        let high_growth = (V8_FLAGS.wasm_inlining_factor.to_value() as i32).wrapping_add(turboshaft_adjustment);
         // A value of 1 would be equivalent to disabling inlining entirely.
         let lowest_useful_value: i32 = 2;
         let low_growth = lowest_useful_value.max(high_growth.wrapping_sub(3));
@@ -118,7 +117,7 @@ impl InliningTreeData {
         // TODO(jkummerow): When TF is gone, remove this factor by folding it
         // into the flag's default value.
         let turboshaft_correction_factor: f64 = 1.2;
-        let high_cap = V8_FLAGS.wasm_inlining_budget.to_usize() as f64 * turboshaft_correction_factor;
+        let high_cap = V8_FLAGS.wasm_inlining_budget.to_value() as f64 * turboshaft_correction_factor;
         let low_cap = high_cap / 1e01;
         this.budget_cap = rt::f64_to_usize(low_cap * (1.0 - scaled) + high_cap * scaled);
         this
@@ -140,7 +139,7 @@ impl InliningTree {
         // Inlining depth.
         let tree = Zone::make_inlining_tree(
             zone,
-            Zone::make::<InliningTreeData>(zone, InliningTreeData::new(zone, module, wire_bytes, function_index)),
+            Zone::make(zone, InliningTreeData::new(zone, module, wire_bytes, function_index)),
             function_index,
             1.0,
             0,
@@ -158,27 +157,25 @@ impl InliningTree {
     /// regular behavior accurately anyway, it may be a very coarse approximation.
     #[inline]
     pub unsafe fn no_liftoff_budget(module: *const WasmModule, func_index: u32) -> i32 {
-        let wirebytes = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*module).functions,
-            func_index as usize,
-        ))
-        .code
-        .length() as usize;
+        let wirebytes = (*vector::index(&raw const (*module).functions, func_index as usize)).code.length() as usize;
         let scaled = Self::budget_scale_factor(module);
         // TODO(jkummerow): When TF is gone, remove this adjustment by folding
         // it into the flag's default value.
         let turboshaft_adjustment: i32 = 2;
-        let high_growth = (V8_FLAGS.wasm_inlining_factor.to_usize() as i32).wrapping_add(turboshaft_adjustment);
+        let high_growth = (V8_FLAGS.wasm_inlining_factor.to_value() as i32).wrapping_add(turboshaft_adjustment);
         let lowest_useful_value: i32 = 2;
         let low_growth = lowest_useful_value.max(high_growth.wrapping_sub(3));
         let max_growth_factor = low_growth as f64 * (1.0 - scaled) + high_growth as f64 * scaled;
-        (V8_FLAGS.wasm_inlining_min_budget.to_usize() as i32).max(rt::f64_to_i32(max_growth_factor * wirebytes as f64))
+        (V8_FLAGS.wasm_inlining_min_budget.to_value() as i32).max(rt::f64_to_i32(max_growth_factor * wirebytes as f64))
     }
 
     #[inline]
     pub unsafe fn score(this: *const Self) -> f64 {
         // '0' can only happen for imported functions. Every valid declared
         // function has to have size at least 2 (locals count, EXPR_END).
+        rt::dcheck!(
+            !((*this).wire_byte_size == 0) || (*this).function_index < (*(*(*this).data).module).num_imported_functions
+        );
         if (*this).wire_byte_size == 0 { 0.0 } else { (*this).relative_call_count / (*this).wire_byte_size as f64 }
     }
 
@@ -233,11 +230,9 @@ impl InliningTree {
         //   sfp <= 25%: use "low" budget
         //   sfp >= 50%: use "high" budget
         //   25% < sfp < 50%: interpolate linearly between both budgets.
-        let small_function_percentage = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
-            &raw const (*module).num_small_functions.base.base,
-        ) as f64
-            * 100.0
-            / (*module).num_declared_functions as f64;
+        let small_function_percentage =
+            __atomic_base::to_value(&raw const (*module).num_small_functions.base.base) as f64 * 100.0
+                / (*module).num_declared_functions as f64;
         if small_function_percentage <= 25.0 {
             0.0
         } else if small_function_percentage >= 5e01 {
@@ -266,10 +261,10 @@ impl InliningTree {
         (*this).wire_byte_size = wire_byte_size;
         (*this).is_inlined = false;
         (*this).feedback_found = false;
-        (*this).function_calls = Vector::<Vector<*mut Self>>::new();
-        <ZoneMap<u32, Vector<*mut Self>>>::construct(&raw mut (*this).function_calls_map, (*shared).zone);
-        (*this).has_non_inlineable_targets = Vector::<bool>::new();
-        ZoneMapLess::<u32, bool>::construct(&raw mut (*this).has_non_inlineable_targets_map, (*shared).zone);
+        (*this).function_calls = Vector::new();
+        ZoneMap::construct(&raw mut (*this).function_calls_map, (*shared).zone);
+        (*this).has_non_inlineable_targets = Vector::new();
+        ZoneMapLess::construct(&raw mut (*this).has_non_inlineable_targets_map, (*shared).zone);
         (*this).depth = depth;
         (*this).caller_index = caller_index;
         (*this).feedback_slot = feedback_slot;
@@ -281,21 +276,19 @@ impl InliningTree {
     pub unsafe fn inline(this: *mut Self) {
         (*this).is_inlined = true;
         let feedback_map = &raw mut (*((*(*this).data).module as *mut WasmModule)).type_feedback.feedback_for_function;
-        let feedback_it =
-            UnorderedMapFunctionTypeFeedback::find_mut_u32(feedback_map, &raw const (*this).function_index);
-        if !eq::<u32, FunctionTypeFeedback>(feedback_it, UnorderedMapFunctionTypeFeedback::end_mut(feedback_map)) {
+        let feedback_it = UnorderedMapFunctionTypeFeedback::find_mut_3(feedback_map, &raw const (*this).function_index);
+        if !eq(feedback_it, UnorderedMapFunctionTypeFeedback::end_mut(feedback_map)) {
             // Feedback found. Populate the `function_calls` vector with child nodes.
             let feedback = &raw const (*feedback_it.arrow()).second;
-            let type_feedback = Vector::<CallSiteFeedback>::from_span(<UniqueArray<CallSiteFeedback>>::as_span(
-                &raw const (*feedback).feedback_vector,
-            ));
+            let type_feedback = Vector::from_span(UniqueArray::as_span(&raw const (*feedback).feedback_vector));
             if !type_feedback.empty() {
+                // DCHECK_EQ(type_feedback.size(), feedback.call_targets.size());
                 (*this).feedback_found = true;
                 (*this).mode = InliningTreeMode::Vector;
                 (*this).function_calls =
                     Zone::allocate_vector::<Vector<*mut Self>>((*(*this).data).zone, type_feedback.size());
                 (*this).has_non_inlineable_targets =
-                    Zone::allocate_vector_2::<bool>((*(*this).data).zone, type_feedback.size());
+                    Zone::allocate_vector::<bool>((*(*this).data).zone, type_feedback.size());
                 for i in 0..type_feedback.size() {
                     *(*this).function_calls.index(i) = Zone::allocate_vector::<*mut Self>(
                         (*(*this).data).zone,
@@ -318,12 +311,9 @@ impl InliningTree {
                             (*this).data,
                             callee_index,
                             relative_call_count * (*this).relative_call_count,
-                            (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                                &raw const (*(*(*this).data).module).functions,
-                                callee_index as usize,
-                            ))
-                            .code
-                            .length() as i32,
+                            (*vector::index(&raw const (*(*(*this).data).module).functions, callee_index as usize))
+                                .code
+                                .length() as i32,
                             (*this).function_index,
                             i as i32,
                             the_case,
@@ -337,12 +327,12 @@ impl InliningTree {
         }
         // No feedback found. If the feature is enabled, populate
         // `function_calls_map` based on compilation hints.
-        if V8_FLAGS.wasm_compilation_hints.to_bool() {
+        if V8_FLAGS.wasm_compilation_hints.to_value() {
             let instruction_frequencies_it = MapU32PairU8::find(
                 &raw const (*(*(*this).data).module).instruction_frequencies,
                 &raw const (*this).function_index,
             );
-            if eq_tree_const_iterator::<u32, VectorU32PairU8, TreeNodeU32PairU8>(
+            if eq_tree_const_iterator(
                 instruction_frequencies_it,
                 MapU32PairU8::end(&raw const (*(*(*this).data).module).instruction_frequencies),
             ) {
@@ -350,13 +340,12 @@ impl InliningTree {
             }
             let instruction_frequencies =
                 &raw const (*MapConstIteratorU32PairU8::arrow(&raw const instruction_frequencies_it)).second;
-            let mut call_targets: *const VectorU32PairCallTargetVector =
-                std::ptr::null::<VectorU32PairCallTargetVector>();
+            let mut call_targets: *const VectorU32PairCallTargetVector = ptr::null();
             let call_targets_it = MapU32PairCallTargetVector::find(
                 &raw const (*(*(*this).data).module).call_targets,
                 &raw const (*this).function_index,
             );
-            if ne_tree_const_iterator::<u32, VectorU32PairCallTargetVector, TreeNodeU32PairCallTargetVector>(
+            if ne_tree_const_iterator(
                 call_targets_it,
                 MapU32PairCallTargetVector::end(&raw const (*(*(*this).data).module).call_targets),
             ) {
@@ -367,18 +356,14 @@ impl InliningTree {
             (*this).mode = InliningTreeMode::Map;
             let wire_bytes = WireBytesStorage::get_code(
                 (*(*this).data).wire_bytes,
-                (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                    &raw const (*(*(*this).data).module).functions,
-                    (*this).function_index as usize,
-                ))
-                .code,
+                (*vector::index(&raw const (*(*(*this).data).module).functions, (*this).function_index as usize)).code,
             );
             rt::scoped!(Decoder, decoder = Decoder::new(wire_bytes, 0));
             let mut call_targets_index: usize = 0;
             let mut instruction_frequencies_index: i32 = -1;
             let mut begin = VectorU32PairU8::begin(instruction_frequencies);
             let end = VectorU32PairU8::end(instruction_frequencies);
-            'outer: while !eq_wrap_iter_wrap_iter::<pair<u32, u8>>(begin, end) {
+            'outer: while !eq_wrap_iter_wrap_iter(begin, end) {
                 'next: {
                     let pair { first: mut offset, second: frequency } = *begin.deref();
                     instruction_frequencies_index = instruction_frequencies_index.wrapping_add(1);
@@ -397,8 +382,8 @@ impl InliningTree {
                     );
                     // Break if {offset} points past the end of the function.
                     if !Decoder::more(&raw const decoder) {
-                        if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                            print_f(
+                        if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                            printf(
                                 c"(function %d: instruction-hint offset %d OOB, ignoring the rest)\n".as_ptr(),
                                 rt::va!((*this).function_index, offset),
                             );
@@ -411,8 +396,8 @@ impl InliningTree {
                             let mut function_index =
                                 Decoder::consume_u32v(&raw mut decoder, c"function index".as_ptr());
                             if Decoder::failed(&raw const decoder) {
-                                if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                    print_f(
+                                if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                    printf(
                                         c"(function %d: reached end of function, ignoring the rest of the hints)"
                                             .as_ptr(),
                                         rt::va!((*this).function_index),
@@ -420,13 +405,13 @@ impl InliningTree {
                                 }
                                 break 'switch;
                             }
-                            if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                print_f(
+                            if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                printf(
                                     c"(function %d: found direct call to %d at offset %d)\n".as_ptr(),
                                     rt::va!((*this).function_index, function_index, offset),
                                 );
                             }
-                            CallTargetVector::emplace_back_3::<*mut u32, u32, u32>(
+                            CallTargetVector::emplace_back_3::<_, u32, u32>(
                                 call_targets_for_call_site,
                                 &raw mut function_index,
                                 &mut 100,
@@ -437,8 +422,8 @@ impl InliningTree {
                         | EXPR_CALL_REF
                         | EXPR_RETURN_CALL_REF => 'switch: {
                             if call_targets.is_null() {
-                                if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                    print_f(
+                                if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                    printf(
                                         c"(function %d: no call targets, skipping instruction frequencies)\n".as_ptr(),
                                         rt::va!((*this).function_index),
                                     );
@@ -453,8 +438,8 @@ impl InliningTree {
                                 && (*VectorU32PairCallTargetVector::index(call_targets, call_targets_index)).first
                                     < offset
                             {
-                                if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                    print_f(c"(function %d: no instruction frequencies or direct call at offset %d, skipping call targets)\n".as_ptr(), rt::va!((*this).function_index, offset));
+                                if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                    printf(c"(function %d: no instruction frequencies or direct call at offset %d, skipping call targets)\n".as_ptr(), rt::va!((*this).function_index, offset));
                                 }
                                 call_targets_index += 1;
                             }
@@ -463,13 +448,13 @@ impl InliningTree {
                                 || (*VectorU32PairCallTargetVector::index(call_targets, call_targets_index)).first
                                     != offset
                             {
-                                if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                    print_f(c"(function %d: no call targets at offset %d, skipping instruction frequencies)\n".as_ptr(), rt::va!((*this).function_index, offset));
+                                if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                    printf(c"(function %d: no call targets at offset %d, skipping instruction frequencies)\n".as_ptr(), rt::va!((*this).function_index, offset));
                                 }
                                 break 'switch;
                             }
-                            if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                print_f(
+                            if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                printf(
                                     c"(function %d: found indirect call at offset %d)\n".as_ptr(),
                                     rt::va!((*this).function_index, offset),
                                 );
@@ -481,8 +466,8 @@ impl InliningTree {
                             );
                         }
                         _ => {
-                            if V8_FLAGS.trace_wasm_compilation_hints.to_bool() {
-                                print_f(
+                            if V8_FLAGS.trace_wasm_compilation_hints.to_value() {
+                                printf(
                                     c"(function %d: hint at offset %d does not map to a call instruction, ignoring)\n"
                                         .as_ptr(),
                                     rt::va!((*this).function_index, offset),
@@ -508,7 +493,7 @@ impl InliningTree {
                     // f = log_2(n/N) + 32, where (n/N) is the relative call count for this
                     // function offset. Therefore (n/N) = 2^(f - 32).
                     let relative_call_count_for_offset: f64 =
-                        if frequency == 127 { f64::INFINITY } else { pow_x_i32(2, frequency as i32 - 32) };
+                        if frequency == 127 { f64::INFINITY } else { pow_value_i32(2, frequency as i32 - 32) };
                     let mut i: usize = 0;
                     while i < function_calls.size() {
                         'next2: {
@@ -520,32 +505,21 @@ impl InliningTree {
                             let callee_index =
                                 (*CallTargetVector::index_mut(call_targets_for_call_site, i)).function_index;
                             if callee_index < (*(*(*this).data).module).num_imported_functions
-                                || callee_index as usize
-                                    >= vector::<WasmFunction, allocator<WasmFunction>>::size(
-                                        &raw const (*(*(*this).data).module).functions,
-                                    )
+                                || callee_index as usize >= vector::size(&raw const (*(*(*this).data).module).functions)
                             {
                                 has_non_inlineable_targets = true;
                             }
-                            if callee_index as usize
-                                >= vector::<WasmFunction, allocator<WasmFunction>>::size(
-                                    &raw const (*(*(*this).data).module).functions,
-                                )
-                            {
+                            if callee_index as usize >= vector::size(&raw const (*(*(*this).data).module).functions) {
                                 // The hint is out-of-bounds.
-                                *function_calls.index(i) = std::ptr::null_mut::<Self>();
+                                *function_calls.index(i) = ptr::null_mut();
                                 break 'next2;
                             }
                             let code_length: u32 = if (callee_index as usize)
-                                < vector::<WasmFunction, allocator<WasmFunction>>::size(
-                                    &raw const (*(*(*this).data).module).functions,
-                                ) {
-                                (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                                    &raw const (*(*(*this).data).module).functions,
-                                    callee_index as usize,
-                                ))
-                                .code
-                                .length()
+                                < vector::size(&raw const (*(*(*this).data).module).functions)
+                            {
+                                (*vector::index(&raw const (*(*(*this).data).module).functions, callee_index as usize))
+                                    .code
+                                    .length()
                             } else {
                                 0
                             };
@@ -566,12 +540,17 @@ impl InliningTree {
                         }
                         i += 1;
                     }
-                    MapInliningTree::emplace::<*mut u32, *mut Vector<*mut Self>, *mut u32, *mut Vector<*mut Self>>(
-                        &raw mut (*this).function_calls_map.base,
-                        &raw mut offset,
-                        &raw mut function_calls,
+                    MapInliningTree::emplace::<
+                        *mut u32,
+                        *mut Vector<*mut Self>,
+                        *mut u32,
+                        *mut Vector<*mut Self>,
+                        (),
+                        (),
+                    >(
+                        &raw mut (*this).function_calls_map.base, &raw mut offset, &raw mut function_calls
                     );
-                    MapBoolU32::emplace::<*mut u32, *mut bool, *mut u32, *mut bool>(
+                    MapBoolU32::emplace::<*mut u32, *mut bool, *mut u32, *mut bool, (), ()>(
                         &raw mut (*this).has_non_inlineable_targets_map.base,
                         &raw mut offset,
                         &raw mut has_non_inlineable_targets,
@@ -596,8 +575,8 @@ impl TreeNodeOrdering {
         // those with a lower function index (to make the queue ordering strict).
         lt(
             cmp_f64(
-                make_pair::<f64, u32>(InliningTree::score(t1), InliningTree::function_index(t2)),
-                make_pair::<f64, u32>(InliningTree::score(t2), InliningTree::function_index(t1)),
+                make_pair(InliningTree::score(t1), InliningTree::function_index(t2)),
+                make_pair(InliningTree::score(t2), InliningTree::function_index(t1)),
             ),
             CmpUnspecifiedParam { _empty: 0 },
         )
@@ -610,12 +589,11 @@ impl InliningTree {
     /// `MAX_INLINED_COUNT` nodes are expanded or `budget` (in wire-bytes size) is
     /// depleted.
     pub unsafe fn fully_expand(this: *mut Self) {
-        let initial_wire_byte_size = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*(*(*this).data).module).functions,
-            (*this).function_index as usize,
-        ))
-        .code
-        .length() as usize;
+        rt::dcheck!((*this).function_index == (*(*this).data).topmost_caller_index);
+        let initial_wire_byte_size =
+            (*vector::index(&raw const (*(*(*this).data).module).functions, (*this).function_index as usize))
+                .code
+                .length() as usize;
         let mut inlined_wire_byte_count: usize = 0;
         rt::scoped!(PriorityQueueInliningTree, queue = PriorityQueueInliningTree::new());
         PriorityQueueInliningTree::push_move(&raw mut queue, this);
@@ -624,42 +602,44 @@ impl InliningTree {
             rt::scoped(MutexGuard::new(&raw mut (*((*(*this).data).module as *mut WasmModule)).type_feedback.mutex));
         while !PriorityQueueInliningTree::empty(&raw const queue) && inlined_count < Self::MAX_INLINED_COUNT {
             let top = *PriorityQueueInliningTree::top(&raw const queue);
-            if V8_FLAGS.trace_wasm_inlining.to_bool() {
+            if V8_FLAGS.trace_wasm_inlining.to_value() {
                 if top != this {
-                    print_f(c"[function %d: in function %d, considering call #%d, case #%d, to function %d (relative_call_count=%lf, size=%d, score=%lf)... ".as_ptr(), rt::va!((*(*this).data).topmost_caller_index, (*top).caller_index, (*top).feedback_slot, (*top).case, (*top).function_index as i32, (*top).relative_call_count, (*top).wire_byte_size, Self::score(top)));
+                    printf(c"[function %d: in function %d, considering call #%d, case #%d, to function %d (relative_call_count=%lf, size=%d, score=%lf)... ".as_ptr(), rt::va!((*(*this).data).topmost_caller_index, (*top).caller_index, (*top).feedback_slot, (*top).case, (*top).function_index as i32, (*top).relative_call_count, (*top).wire_byte_size, Self::score(top)));
                 } else {
-                    print_f(
+                    printf(
                         c"[function %d: expanding topmost caller... ".as_ptr(),
                         rt::va!((*(*this).data).topmost_caller_index),
                     );
                 }
             }
             PriorityQueueInliningTree::pop::<__wrap_iter<*mut *mut Self>>(&raw mut queue);
+            // DCHECK_LT(top->function_index, data->module->functions.size());
             if (*top).function_index < (*(*(*this).data).module).num_imported_functions {
-                if V8_FLAGS.trace_wasm_inlining.to_bool() && top != this {
-                    print_f(c"imported function]\n".as_ptr(), rt::va!());
+                if V8_FLAGS.trace_wasm_inlining.to_value() && top != this {
+                    printf(c"imported function]\n".as_ptr(), rt::va!());
                 }
                 continue;
             }
             // Key idea: inlining hot calls is good, inlining big functions is bad,
             // so inline when a candidate is "hotter than it is big". Exception:
             // tiny candidates can get inlined regardless of their call count.
-            if (*top).wire_byte_size >= 12 && !V8_FLAGS.wasm_inlining_ignore_call_counts.to_bool() {
+            if (*top).wire_byte_size >= 12 && !V8_FLAGS.wasm_inlining_ignore_call_counts.to_value() {
+                rt::dcheck!(top != this);
                 if Self::score(top) < 0.0001 {
-                    if V8_FLAGS.trace_wasm_inlining.to_bool() {
-                        print_f(c"not called often enough]\n".as_ptr(), rt::va!());
+                    if V8_FLAGS.trace_wasm_inlining.to_value() {
+                        printf(c"not called often enough]\n".as_ptr(), rt::va!());
                     }
                     continue;
                 }
             }
             if top != this && !Self::small_enough_to_inline(top, initial_wire_byte_size, inlined_wire_byte_count) {
-                if V8_FLAGS.trace_wasm_inlining.to_bool() {
-                    print_f(c"not enough inlining budget]\n".as_ptr(), rt::va!());
+                if V8_FLAGS.trace_wasm_inlining.to_value() {
+                    printf(c"not enough inlining budget]\n".as_ptr(), rt::va!());
                 }
                 continue;
             }
-            if V8_FLAGS.trace_wasm_inlining.to_bool() && top != this {
-                print_f(c"decided to inline! ".as_ptr(), rt::va!());
+            if V8_FLAGS.trace_wasm_inlining.to_value() && top != this {
+                printf(c"decided to inline! ".as_ptr(), rt::va!());
             }
             Self::inline(top);
             inlined_count += 1;
@@ -671,12 +651,12 @@ impl InliningTree {
             inlined_wire_byte_count =
                 inlined_wire_byte_count.wrapping_add((*top).wire_byte_size.wrapping_sub(one_less_call).max(0) as usize);
             if !Self::feedback_found(top) {
-                if V8_FLAGS.trace_wasm_inlining.to_bool() {
-                    print_f(c"no feedback yet or no callees]\n".as_ptr(), rt::va!());
+                if V8_FLAGS.trace_wasm_inlining.to_value() {
+                    printf(c"no feedback yet or no callees]\n".as_ptr(), rt::va!());
                 }
             } else if (*top).depth < Self::MAX_INLINING_NESTING_DEPTH {
-                if V8_FLAGS.trace_wasm_inlining.to_bool() {
-                    print_f(
+                if V8_FLAGS.trace_wasm_inlining.to_value() {
+                    printf(
                         c"queueing %zu callee(s)]\n".as_ptr(),
                         rt::va!(if matches!(Self::mode(top), InliningTreeMode::Vector) {
                             (*top).function_calls.size()
@@ -694,24 +674,25 @@ impl InliningTree {
                         }
                     }
                 } else {
+                    rt::dcheck!(matches!(Self::mode(top), InliningTreeMode::Map));
                     let mut begin = MapInliningTree::begin_mut(&raw mut (*top).function_calls_map.base);
                     let end = MapInliningTree::end_mut(&raw mut (*top).function_calls_map.base);
-                    while ne::<u32, Vector<*mut Self>, TreeNodeInliningTree>(begin, end) {
-                        let cases = (*__map_iterator::<TreeIteratorInliningTree>::deref(&raw const begin)).second;
+                    while ne(begin, end) {
+                        let cases = (*__map_iterator::deref(&raw const begin)).second;
                         for call in rt::values(cases.begin(), cases.end()) {
                             if !call.is_null() {
                                 PriorityQueueInliningTree::push(&raw mut queue, call);
                             }
                         }
-                        __map_iterator::<TreeIteratorInliningTree>::inc(&raw mut begin);
+                        __map_iterator::inc(&raw mut begin);
                     }
                 }
-            } else if V8_FLAGS.trace_wasm_inlining.to_bool() {
-                print_f(c"max inlining depth reached]\n".as_ptr(), rt::va!());
+            } else if V8_FLAGS.trace_wasm_inlining.to_value() {
+                printf(c"max inlining depth reached]\n".as_ptr(), rt::va!());
             }
         }
-        if V8_FLAGS.trace_wasm_inlining.to_bool() && !PriorityQueueInliningTree::empty(&raw const queue) {
-            print_f(
+        if V8_FLAGS.trace_wasm_inlining.to_value() && !PriorityQueueInliningTree::empty(&raw const queue) {
+            printf(
                 c"[function %d: too many inlining candidates, stopping...]\n".as_ptr(),
                 rt::va!((*(*this).data).topmost_caller_index),
             );
@@ -725,7 +706,7 @@ impl InliningTree {
         initial_wire_byte_size: usize,
         mut inlined_wire_byte_count: usize,
     ) -> bool {
-        if (*this).wire_byte_size > V8_FLAGS.wasm_inlining_max_size.to_usize() as i32 {
+        if (*this).wire_byte_size > V8_FLAGS.wasm_inlining_max_size.to_value() as i32 {
             return false;
         }
         // For tiny functions, let's be a bit more generous.
@@ -748,7 +729,7 @@ impl InliningTree {
         // inlining.
         let budget_small_function = V8_FLAGS
             .wasm_inlining_min_budget
-            .to_usize()
+            .to_value()
             .max(rt::f64_to_usize((*(*this).data).max_growth_factor * initial_wire_byte_size as f64));
         // For large functions, growing by the same factor would add too much
         // compilation effort, so we also apply a fixed cap. However, independent
@@ -764,8 +745,8 @@ impl InliningTree {
             (*(*this).data).budget_cap.max(rt::f64_to_usize(initial_wire_byte_size as f64 * 1.1));
         let total_size =
             initial_wire_byte_size.wrapping_add(inlined_wire_byte_count).wrapping_add((*this).wire_byte_size as usize);
-        if V8_FLAGS.trace_wasm_inlining.to_bool() {
-            print_f(
+        if V8_FLAGS.trace_wasm_inlining.to_value() {
+            printf(
                 c"budget=min(%zu, %zu), size %zu->%zu ".as_ptr(),
                 rt::va!(
                     budget_small_function,

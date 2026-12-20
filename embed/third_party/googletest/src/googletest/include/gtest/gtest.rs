@@ -32,18 +32,6 @@
 
 use super::*;
 
-impl TestProperty {
-    /// Sets a new value, overriding the one supplied in the constructor.
-    #[inline]
-    pub unsafe fn set_value(this: *mut Self, new_value: string_view) {
-        string::assign_2(&raw mut (*this).value, new_value);
-    }
-}
-
-pub trait EqWithP1<T2, WeaknessPolicy2>: Sized {
-    unsafe fn eq(p1: Self, p2: *const BasicPersistent<T2, WeaknessPolicy2>) -> bool;
-}
-
-pub trait EqWithX<T, _Tp, _Up>: Sized {
-    unsafe fn eq(__x: Self, __v: *const T) -> bool;
+pub trait FormatForComparisonFailureMessage<T, U, T1, T2, V>: Sized {
+    unsafe fn format_for_comparison_failure_message(ret: *mut string, value: T, p2: U);
 }

@@ -44,8 +44,8 @@ impl V8DebuggerScript {
         client: *mut V8InspectorClient,
     ) {
         let mut v8_name = Local::<String>::new();
-        if MaybeLocal::<String>::to_local(&Script::name(Local::<Script>::arrow(&raw const script)), &raw mut v8_name)
-            && String::length(Local::<String>::arrow(&raw const v8_name)) > 0
+        if MaybeLocal::to_local(&Script::name(Local::arrow(&raw const script)), &raw mut v8_name)
+            && String::length(Local::arrow(&raw const v8_name)) > 0
         {
             rt::object!(String16, name = to_protocol_string(isolate, v8_name));
             rt::scoped!(unique_ptr<StringBuffer, default_delete<StringBuffer>>, url = rt::same_bytes(((**(client as *const *const V8InspectorClientVtable)).resource_name_to_url)(client, &to_string_view(name))));
@@ -65,7 +65,7 @@ impl V8DebuggerScript {
             &raw mut (*this).m_script.base,
             this,
             Some(|data: *const WeakCallbackInfo<Self>| {
-                Self::weak_callback(WeakCallbackInfo::<Self>::get_parameter(data));
+                Self::weak_callback(WeakCallbackInfo::get_parameter(data));
             }),
             WeakCallbackType::Parameter,
         );

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/sloppy-equality-unittest.cc
 
+use std::ptr;
 use crate::lib::algorithm::CallWithContext;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrSloppyEqualityTestSloppyEqualityTestTest, allocator, make_unique};
@@ -47,13 +48,11 @@ impl TestCase {
     pub unsafe fn destroy(this: *mut Self) { VectorStrPairStr::destroy(&raw mut (*this).warmup); }
 
     #[inline]
+    // DCHECK_NOT_NULL(observer);
     pub unsafe fn new(l: *const i8, r: *const i8, observer: *mut NodeObserver) -> Self {
         Self {
-            warmup: VectorStrPairStr::from_initializer_list_initializer_list_4(initializer_list::of(&[make_pair::<
-                *const i8,
-                *const i8,
-            >(
-                l, r
+            warmup: VectorStrPairStr::from_initializer_list_initializer_list_3(initializer_list::of(&[make_pair(
+                l, r,
             )])),
             observer,
         }
@@ -77,10 +76,8 @@ impl TestSloppyEqualityFactory {
 
     #[inline]
     pub unsafe fn speculative_number_equal(this: *mut Self, hint: NumberOperationHint) -> *mut NodeObserver {
-        Zone::make_with_args_creation_observer::<SpeculativeNumberEqualClosure>(
-            (*this).zone,
-            &mut SpeculativeNumberEqualClosure { hint },
-        ) as *mut NodeObserver
+        Zone::make_with_args_creation_observer((*this).zone, &mut SpeculativeNumberEqualClosure { hint })
+            as *mut NodeObserver
     }
 }
 
@@ -95,7 +92,7 @@ impl SpeculativeNumberEqualClosure {
     pub unsafe fn call(this: *const Self, node: *const Node) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"IrOpcode::kSpeculativeNumberEqual".as_ptr(),
                 c"node->opcode()".as_ptr(),
@@ -122,7 +119,7 @@ impl SpeculativeNumberEqualClosure {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<NumberOperationHint, NumberOperationHint>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"hint".as_ptr(),
                 c"NumberOperationHintOf(node->op())".as_ptr(),
@@ -153,8 +150,7 @@ impl SpeculativeNumberEqualClosure {
 impl TestSloppyEqualityFactory {
     #[inline]
     pub unsafe fn js_equal(this: *mut Self, p1: CompareOperationHint) -> *mut NodeObserver {
-        Zone::make_with_args_creation_observer::<JSEqualClosure>((*this).zone, &mut JSEqualClosure { _empty: 0 })
-            as *mut NodeObserver
+        Zone::make_with_args_creation_observer((*this).zone, &mut JSEqualClosure { _empty: 0 }) as *mut NodeObserver
     }
 }
 
@@ -169,7 +165,7 @@ impl JSEqualClosure {
     pub unsafe fn call(this: *const Self, node: *const Node) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"IrOpcode::kJSEqual".as_ptr(),
                 c"node->opcode()".as_ptr(),
@@ -224,7 +220,7 @@ impl TestSloppyEqualityFactoryOperatorChangeClosure {
     pub unsafe fn call(this: *const Self, node: *const Node) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"created_op".as_ptr(),
                 c"node->opcode()".as_ptr(),
@@ -268,7 +264,7 @@ impl TestSloppyEqualityFactoryOperatorChangeClosure_2 {
         if ObservableNodeState::opcode(old_state) as i32 != Node::opcode(node) as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<IrOpcodeValue, IrOpcodeValue>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"modified_op".as_ptr(),
                     c"node->opcode()".as_ptr(),
@@ -499,7 +495,7 @@ impl SloppyEqualityTestSloppyEqualityTestTest {
                 {
                     rt::temp!(t, string);
                     ostringstream::str(t.p(), src);
-                    TestWithIsolate::try_run_js(this as *mut TestWithIsolate, string::c_str(t.live()));
+                    TestWithIsolate::try_run_js(this as *mut TestWithIsolate, string::c_str_i8(t.live()));
                 }
             }
         }
@@ -510,7 +506,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SloppyEqualityTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SloppyEqualityTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_test_with_context_and_zone(), SuiteApiResolver::<TestWithContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), 63), SuiteApiResolver::<TestWithContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), 63), UniquePtrSloppyEqualityTestSloppyEqualityTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SloppyEqualityTestSloppyEqualityTestTest>, UniquePtrSloppyEqualityTestSloppyEqualityTestTest>(TestFactoryImpl::<SloppyEqualityTestSloppyEqualityTestTest>::new_sloppy_equality_test_sloppy_equality_test_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SloppyEqualityTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SloppyEqualityTest".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_type_id_test_with_context_and_zone(), SuiteApiResolver::<TestWithContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), 63), SuiteApiResolver::<TestWithContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/sloppy-equality-unittest.cc".as_ptr(), 63), UniquePtrSloppyEqualityTestSloppyEqualityTestTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSloppyEqualityTestSloppyEqualityTestTest>(TestFactoryImpl::<SloppyEqualityTestSloppyEqualityTestTest>::new_sloppy_equality_test_sloppy_equality_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -540,7 +536,7 @@ pub static SLOPPY_EQUALITY_TEST_SLOPPY_EQUALITY_TEST_TEST_VTABLE: rt::Const<(
     rt::VTable<SloppyEqualityTestSloppyEqualityTestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SloppyEqualityTestSloppyEqualityTestTestVtable {
         destroy: SloppyEqualityTestSloppyEqualityTestTest::destroy,
         delete: |p0| unsafe {

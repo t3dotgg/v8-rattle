@@ -19,7 +19,7 @@ use crate::include::v8_inspector::V8Inspector;
 use crate::include::v8_internal::Internals;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, Maybe, New, just, just_5, just_copy};
+use crate::include::v8_maybe::{Dtor, Maybe, New, just, just_5, just_copy};
 use crate::include::v8_message::{Message, ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::Platform;
@@ -76,7 +76,6 @@ use crate::src::debug::interface_types::{
 use crate::src::execution::interrupts_scope;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
@@ -86,7 +85,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope};
 use crate::src::init::v8::V8;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::{contexts, name, objects, script, string, struct_};
+use crate::src::objects::{contexts, objects, script, string, struct_};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{CastTraitsImpl, cast, is};
 use crate::src::objects::contexts::{NativeContext, ScriptContextTable};
@@ -106,7 +105,6 @@ use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::{JSDate, JSMessageObject, JSReceiver};
 use crate::src::objects::keys::{GetKeysConversion, KeyAccumulator, KeyCollectionMode};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Symbol;
 use crate::src::objects::object_predicates::{is_heap_object, is_smi_object};
 use crate::src::objects::objects::CastTraitsCppGCManagedBase;
@@ -118,10 +116,9 @@ use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, 
 use crate::src::objects::script::{OffsetFlag, ScriptCompilationState, ScriptIterator, ScriptPositionInfo, ScriptType};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoScriptIterator};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::{JSAny, Union};
+use crate::src::objects::union::Union;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::code_serializer::AlignedCachedData;
@@ -131,14 +128,18 @@ use crate::src::wasm::{wasm_disassembler, wasm_objects};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::disassemble_wasm_module;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
-use crate::src::wasm::wasm_module::{
-    ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, WasmFunction, get_containing_wasm_function,
-};
-use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, get_containing_wasm_function};
+use crate::src::wasm::wasm_objects::WasmExportedFunctionData;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::api::api::LINE_OFFSET_NOT_FOUND;
 #[cfg(feature = "libv8.so")]
 use crate::imports::LINE_OFFSET_NOT_FOUND;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::MAX_INT, src::objects::heap_object::is_context, src::objects::heap_object::is_js_function,
+    src::objects::heap_object::is_js_receiver,
+};
 
 pub type PrivateMemberFilter = i32;
 pub mod private_member_filter {
@@ -250,7 +251,7 @@ pub struct DisassemblyCollectorVtable {
 pub static DISASSEMBLY_COLLECTOR_VTABLE: rt::Const<(rt::VTable<DisassemblyCollectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DisassemblyCollectorVtable {
             reserve_line_count: |p0, p1| rt::pure_virtual(),
             add_line: |p0, p1, p2, p3| rt::pure_virtual(),
@@ -532,7 +533,7 @@ pub struct DebugDelegateVtable {
 
 pub static DEBUG_DELEGATE_VTABLE: rt::Const<(rt::VTable<DebugDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugDelegateVtable {
         destroy: DebugDelegate::destroy,
         delete: |p0| unsafe {
@@ -611,7 +612,7 @@ pub struct AsyncEventDelegateVtable {
 pub static ASYNC_EVENT_DELEGATE_VTABLE: rt::Const<(rt::VTable<AsyncEventDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AsyncEventDelegateVtable {
             destroy: AsyncEventDelegate::destroy,
             delete: |p0| unsafe {
@@ -644,9 +645,7 @@ pub struct Coverage {
 
 impl Coverage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<debug_coverage::Coverage>>::destroy(&raw mut (*this).coverage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).coverage); }
 }
 
 #[repr(C)]
@@ -681,7 +680,7 @@ impl CoverageFunctionData {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).function = (*other).function;
-        <shared_ptr<debug_coverage::Coverage>>::assign_move(&raw mut (*this).coverage, &raw mut (*other).coverage);
+        shared_ptr::assign_move(&raw mut (*this).coverage, &raw mut (*other).coverage);
         this
     }
 
@@ -711,23 +710,17 @@ impl rt::Destroy for CoverageScriptData {
 
 impl CoverageBlockData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<debug_coverage::Coverage>>::destroy(&raw mut (*this).coverage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).coverage); }
 }
 
 impl CoverageFunctionData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<debug_coverage::Coverage>>::destroy(&raw mut (*this).coverage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).coverage); }
 }
 
 impl CoverageScriptData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<debug_coverage::Coverage>>::destroy(&raw mut (*this).coverage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).coverage); }
 }
 
 impl Coverage {
@@ -887,7 +880,7 @@ pub struct ScopeIteratorVtable {
 
 pub static SCOPE_ITERATOR_VTABLE: rt::Const<(rt::VTable<ScopeIteratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScopeIteratorVtable {
         destroy: ScopeIterator::destroy,
         delete: |p0| unsafe {
@@ -951,7 +944,7 @@ pub struct StackTraceIteratorVtable {
 pub static STACK_TRACE_ITERATOR_VTABLE: rt::Const<(rt::VTable<StackTraceIteratorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StackTraceIteratorVtable {
             destroy: StackTraceIterator::destroy,
             delete: |p0| unsafe {
@@ -1106,9 +1099,7 @@ impl PropertyDescriptor {
 
 impl PropertyDescriptor {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { bits: 0, value: Local::<Value>::new(), get: Local::<Value>::new(), set: Local::<Value>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { bits: 0, value: Local::new(), get: Local::new(), set: Local::new() } }
 }
 
 rt::forward!(PropertyDescriptor as New: new() -> Self = Self::new);
@@ -1149,7 +1140,7 @@ pub struct PropertyIteratorVtable {
 
 pub static PROPERTY_ITERATOR_VTABLE: rt::Const<(rt::VTable<PropertyIteratorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PropertyIteratorVtable {
         destroy: PropertyIterator::destroy,
         delete: |p0| unsafe {
@@ -1178,7 +1169,7 @@ pub struct WasmValueObject {
 }
 
 pub unsafe fn set_context_id(context: Local<Context>, id: i32) {
-    let v8_context = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context));
+    let v8_context = Utils::open_direct_handle_context(Local::deref(&raw const context));
     let i_isolate = Isolate::Current();
     Utils::api_check(
         !Isolate::serializer_enabled(i_isolate),
@@ -1187,12 +1178,12 @@ pub unsafe fn set_context_id(context: Local<Context>, id: i32) {
     );
     contexts::Context::set_debug_context_id(
         v8_context.arrow().arrow().arrow() as *mut contexts::Context,
-        TaggedUnion::<Union<Smi, Undefined>, TaggedObject>::from_tagged_smi(Smi::from_int(id)),
+        TaggedUnion::from_tagged_smi(Smi::from_int(id)),
     );
 }
 
 pub unsafe fn get_context_id(context: Local<Context>) -> i32 {
-    let v8_context = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context));
+    let v8_context = Utils::open_direct_handle_context(Local::deref(&raw const context));
     let value =
         contexts::Context::debug_context_id(v8_context.arrow().arrow().arrow() as *const contexts::Context).base;
     if is_smi_object(value) { Smi::to_int(value) } else { 0 }
@@ -1204,7 +1195,7 @@ pub unsafe fn set_inspector(isolate: *mut v8_isolate::Isolate, inspector: *mut V
     // (e.g. Blink's v8_context_snapshot_generator creates MainThreadDebugger).
     // It does not allocate global/eternal handles or activate Debug.
     if inspector.is_null() {
-        Isolate::set_inspector(i_isolate, std::ptr::null_mut::<V8Inspector>());
+        Isolate::set_inspector(i_isolate, ptr::null_mut());
     } else {
         Isolate::set_inspector(i_isolate, inspector);
     }
@@ -1243,8 +1234,8 @@ pub unsafe fn get_bigint_string_presentation_handle(
             // interrupt_requested() and therefore cannot be interrupted.
             radix = 16;
             if !BigInt::to_string(i_isolate, i_bigint, radix, ShouldThrow::DontThrow).to_handle(&raw mut string_value) {
-                return Handle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                    Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+                return Handle::from_handle(FactoryBase::<Factory>::empty_string(
+                    Isolate::factory(i_isolate) as *mut FactoryBase<Factory>
                 ));
             }
         }
@@ -1253,14 +1244,14 @@ pub unsafe fn get_bigint_string_presentation_handle(
         if BigInt::is_negative(i_bigint.arrow().arrow().arrow()) {
             string_value = FactoryBase::<Factory>::new_cons_string_left_handle(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                FactoryBase::new_string_from_ascii_checked(
                     Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                     c"-0x".as_ptr(),
                     AllocationType::Young,
                 ),
                 Factory::new_proper_sub_string(
                     Isolate::factory(i_isolate),
-                    DirectHandle::<string::String>::from_handle(string_value),
+                    DirectHandle::from_handle(string_value),
                     1,
                     string::String::length(string_value.arrow().arrow()),
                 ),
@@ -1270,7 +1261,7 @@ pub unsafe fn get_bigint_string_presentation_handle(
         } else {
             string_value = FactoryBase::<Factory>::new_cons_string_left_handle(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                FactoryBase::<Factory>::new_string_from_ascii_checked(
+                FactoryBase::new_string_from_ascii_checked(
                     Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                     c"0x".as_ptr(),
                     AllocationType::Young,
@@ -1290,9 +1281,8 @@ pub unsafe fn get_bigint_string_value(
 ) -> Local<String> {
     let i_isolate = isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-    let i_bigint = Utils::open_direct_handle_bigint(Local::<v8_primitive::BigInt>::deref(&raw const bigint));
-    let string_value =
-        DirectHandle::<string::String>::from_handle(get_bigint_string_presentation_handle(i_isolate, i_bigint));
+    let i_bigint = Utils::open_direct_handle_bigint(Local::deref(&raw const bigint));
+    let string_value = DirectHandle::from_handle(get_bigint_string_presentation_handle(i_isolate, i_bigint));
     Utils::to_local_string(string_value)
 }
 
@@ -1302,13 +1292,13 @@ pub unsafe fn get_bigint_description(
 ) -> Local<String> {
     let i_isolate = isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-    let i_bigint = Utils::open_direct_handle_bigint(Local::<v8_primitive::BigInt>::deref(&raw const bigint));
+    let i_bigint = Utils::open_direct_handle_bigint(Local::deref(&raw const bigint));
     let string_value = get_bigint_string_presentation_handle(i_isolate, i_bigint);
-    let description = DirectHandle::<string::String>::from_handle(
+    let description = DirectHandle::from_handle(
         FactoryBase::<Factory>::new_cons_string_string(
             Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             string_value,
-            FactoryBase::<Factory>::n_string_2::<Isolate>(Isolate::factory(i_isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::n_string_2::<Isolate>(Isolate::factory(i_isolate) as *mut FactoryBase<Factory>),
             AllocationType::Young,
         )
         .to_handle_checked(),
@@ -1318,15 +1308,15 @@ pub unsafe fn get_bigint_description(
 
 /// Returns a debug string representation of the date.
 pub unsafe fn get_date_description(date: Local<Date>) -> Local<String> {
-    let receiver = Utils::open_direct_handle_object(Local::<Date>::deref(&raw const date) as *const Object);
-    let jsdate = cast::<DirectHandle<JSReceiver>, DirectHandle<JSDate>, JSDate, JSReceiver>(receiver);
+    let receiver = Utils::open_direct_handle_object(Local::deref(&raw const date) as *const Object);
+    let jsdate = cast::<JSDate, JSReceiver, _, DirectHandle<JSDate>>(receiver);
     let i_isolate = Isolate::Current();
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
     rt::object!(SmallVector<i8, 128>, buffer = to_date_string(JSDate::value(jsdate.arrow().arrow().arrow()), Isolate::date_cache(i_isolate), ToDateStringMode::LocalDateAndTime));
-    Utils::to_local::<string::String, String>(
+    Utils::to_local::<_, String>(
         Factory::new_string_from_utf8(
             Isolate::factory(i_isolate),
-            string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
+            string_view::with_value(SmallVector::data_mut(buffer), SmallVector::size(buffer)),
             AllocationType::Young,
         )
         .to_handle_checked(),
@@ -1334,62 +1324,50 @@ pub unsafe fn get_date_description(date: Local<Date>) -> Local<String> {
 }
 
 pub unsafe fn get_function_description(function: Local<Function>) -> Local<String> {
-    let receiver = Utils::open_handle_function(Local::<Function>::deref(&raw const function));
+    let receiver = Utils::open_handle_function(Local::deref(&raw const function));
     let i_isolate = Isolate::Current();
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
     if is_js_bound_function_heap_object(receiver.deref().base) {
         return Utils::to_local_string(JSBoundFunction::to_string(
             i_isolate,
-            DirectHandle::<JSBoundFunction>::from_handle(cast::<
-                Handle<JSReceiver>,
-                Handle<JSBoundFunction>,
-                JSBoundFunction,
-                JSReceiver,
-            >(receiver)),
+            DirectHandle::from_handle(cast::<JSBoundFunction, JSReceiver, _, Handle<JSBoundFunction>>(receiver)),
         ));
     }
     if is_js_function_heap_object(receiver.deref().base) {
-        let js_function = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(receiver);
+        let js_function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(receiver);
         if SharedFunctionInfo::has_wasm_exported_function_data(
             JSFunction::shared(js_function.arrow().arrow()).arrow(),
-            IsolateForSandbox::new::<Isolate>(i_isolate),
+            IsolateForSandbox::new(i_isolate),
         ) {
-            let function_data = DirectHandle::<WasmExportedFunctionData>::with_object(
+            let function_data = DirectHandle::with_object(
                 SharedFunctionInfo::wasm_exported_function_data(
                     JSFunction::shared(js_function.arrow().arrow()).arrow(),
                 ),
                 i_isolate,
             );
             let func_index = WasmExportedFunctionData::function_index(function_data.arrow().arrow().arrow());
-            let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
+            let instance_data = DirectHandle::with_object(
                 WasmExportedFunctionData::instance_data(function_data.arrow().arrow().arrow()),
                 i_isolate,
             );
             let debug_name = get_wasm_function_debug_name(i_isolate, instance_data, func_index as u32);
             rt::local!(builder = IncrementalStringBuilder::construct(i_isolate));
-            IncrementalStringBuilder::append_c_string_literal::<10, 10>(builder, rt::literal(b"function \0"));
+            IncrementalStringBuilder::append_c_string_literal::<10, _>(builder, rt::literal(b"function \0"));
             IncrementalStringBuilder::append_string_string(builder, debug_name);
-            IncrementalStringBuilder::append_c_string_literal::<21, 21>(
-                builder,
-                rt::literal(b"() { [native code] }\0"),
-            );
+            IncrementalStringBuilder::append_c_string_literal::<21, _>(builder, rt::literal(b"() { [native code] }\0"));
             return Utils::to_local_string(
                 IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to_handle_checked(),
             );
         }
         let mut fun_str = DirectHandle::<string::String>::new();
-        if JSFunction::to_string(
-            i_isolate,
-            DirectHandle::<JSFunction>::from_handle(js_function),
-            ShouldThrow::DontThrow,
-        )
-        .to_handle(&raw mut fun_str)
+        if JSFunction::to_string(i_isolate, DirectHandle::from_handle(js_function), ShouldThrow::DontThrow)
+            .to_handle(&raw mut fun_str)
         {
             return Utils::to_local_string(fun_str);
         }
     }
-    Utils::to_local::<InternalizedString, String>(FactoryBase::<Factory>::function_native_code_string::<Isolate>(
-        Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+    Utils::to_local::<_, String>(FactoryBase::function_native_code_string::<Isolate>(
+        Isolate::factory(i_isolate) as *mut FactoryBase<Factory>
     ))
 }
 
@@ -1409,7 +1387,7 @@ pub unsafe fn clear_break_on_next_function_call(isolate: *mut v8_isolate::Isolat
 pub unsafe fn get_internal_properties(v8_isolate: *mut v8_isolate::Isolate, value: Local<Value>) -> MaybeLocal<Array> {
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(isolate));
-    let val = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
+    let val = Utils::open_direct_handle_data(Local::deref(&raw const value) as *const Data);
     let mut result = DirectHandle::<JSArray>::new();
     if !Runtime::get_internal_properties(isolate, val).to_handle_direct_handle(&raw mut result) {
         return MaybeLocal::new();
@@ -1424,41 +1402,35 @@ pub unsafe fn for_each_context_local(
     flag_filter: *const function_3<u8>,
     context_local_it: *const function_41,
 ) {
-    let scope_info =
-        DirectHandle::<ScopeInfo>::with_object(contexts::Context::scope_info(context.arrow().arrow().arrow()), isolate);
+    let scope_info = DirectHandle::with_object(contexts::Context::scope_info(context.arrow().arrow().arrow()), isolate);
     let range = ScopeInfo::iterate_local_names(scope_info);
-    let mut begin = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range);
-    let end = LocalNamesRange::<DirectHandle<ScopeInfo>>::end(&raw const range);
-    while ne::<DirectHandle<ScopeInfo>>(begin, end) {
+    let mut begin = LocalNamesRange::begin(&raw const range);
+    let end = LocalNamesRange::end(&raw const range);
+    while ne(begin, end) {
         'next: {
-            let it = LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::deref(&raw const begin);
-            let name = Handle::<string::String>::with_object(
-                LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it),
-                isolate,
-            );
-            let mode = ScopeInfo::context_local_mode(
-                scope_info.arrow().arrow().arrow(),
-                LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(it),
-            );
+            let it = LocalNamesRangeIterator::deref(&raw const begin);
+            let name = Handle::with_object(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it), isolate);
+            let mode =
+                ScopeInfo::context_local_mode(scope_info.arrow().arrow().arrow(), LocalNamesRangeIterator::index(it));
             if !function::call(var_mode_filter, mode) {
                 break 'next;
             }
             let flag = ScopeInfo::context_local_is_static_flag(
                 scope_info.arrow().arrow().arrow(),
-                LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(it),
+                LocalNamesRangeIterator::index(it),
             );
             if !<function_3<u8>>::call_fn(flag_filter, flag) {
                 break 'next;
             }
             let context_index = ScopeInfo::context_header_length(scope_info.arrow().arrow().arrow())
-                .wrapping_add(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::index(it));
+                .wrapping_add(LocalNamesRangeIterator::index(it));
             let slot_value = Handle::<objects::Object>::with_object_object(
                 contexts::Context::get_no_cell(context.arrow().arrow().arrow(), context_index),
                 isolate,
             );
             function_41::call(context_local_it, mode, name, slot_value);
         }
-        LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin);
+        LocalNamesRangeIterator::inc(&raw mut begin);
     }
 }
 
@@ -1486,7 +1458,7 @@ pub unsafe fn get_private_members(
     };
     let instance_filter = GetPrivateMembersClosure { _empty: 0 };
     let static_filter = GetPrivateMembersClosure_2 { _empty: 0 };
-    let receiver = Utils::open_direct_handle_object(Local::<Object>::deref(&raw const object));
+    let receiver = Utils::open_direct_handle_object(Local::deref(&raw const object));
     let key_filter = PRIVATE_NAMES_ONLY;
     let mut keys = DirectHandle::<FixedArray>::new();
     if !KeyAccumulator::get_keys_isolate(
@@ -1510,13 +1482,11 @@ pub unsafe fn get_private_members(
     ));
     for i in 0..keys_len {
         // Exclude the private brand symbols.
-        let key = DirectHandle::<Symbol>::with_object(
-            cast::<TaggedObject, Tagged<Symbol>, Symbol, objects::Object>(
-                <TaggedArrayBase<FixedArray, objects::Object>>::get(
-                    keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, objects::Object>,
-                    i,
-                ),
-            ),
+        let key = DirectHandle::with_object(
+            cast::<Symbol, objects::Object, _, Tagged<Symbol>>(<TaggedArrayBase<FixedArray, objects::Object>>::get(
+                keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, objects::Object>,
+                i,
+            )),
             isolate,
         );
         if Symbol::is_private_brand(key.arrow().arrow().arrow()) {
@@ -1524,17 +1494,15 @@ pub unsafe fn get_private_members(
                 let mut value = DirectHandle::<objects::Object>::new();
                 if !objects::Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-                    DirectHandle::<name::Name>::from_direct_handle_symbol(key),
+                    DirectHandle::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::from_direct_handle_symbol(key),
                 )
                 .to_direct_handle(&raw mut value)
                 {
                     return false;
                 }
-                let value_context = DirectHandle::<contexts::Context>::with_object(
-                    cast::<TaggedObject, Tagged<contexts::Context>, contexts::Context, objects::Object>(
-                        value.deref_object(),
-                    ),
+                let value_context = DirectHandle::with_object(
+                    cast::<contexts::Context, objects::Object, _, Tagged<contexts::Context>>(value.deref_object()),
                     isolate,
                 );
                 {
@@ -1547,11 +1515,11 @@ pub unsafe fn get_private_members(
                         value_context,
                         t.live(),
                         {
-                            <function_3<u8>>::construct_2::<GetPrivateMembersClosure>(t_2.p(), instance_filter);
+                            <function_3<u8>>::construct_2(t_2.p(), instance_filter);
                             t_2.live()
                         },
                         {
-                            function_41::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
+                            function_41::construct(t_3.p(), count_private_entry);
                             t_3.live()
                         },
                     );
@@ -1565,22 +1533,17 @@ pub unsafe fn get_private_members(
     let mut has_static_private_methods_or_accessors = false;
     if include_methods_or_accessors {
         if is_js_function_heap_object(receiver.deref().base) {
-            let func = DirectHandle::<JSFunction>::with_object(
-                cast::<Tagged<JSReceiver>, Tagged<JSFunction>, JSFunction, JSReceiver>(receiver.deref()),
+            let func = DirectHandle::with_object(
+                cast::<JSFunction, JSReceiver, _, Tagged<JSFunction>>(receiver.deref()),
                 isolate,
             );
-            let shared = DirectHandle::<SharedFunctionInfo>::with_object(
-                JSFunction::shared(func.arrow().arrow().arrow()),
-                isolate,
-            );
+            let shared = DirectHandle::with_object(JSFunction::shared(func.arrow().arrow().arrow()), isolate);
             if SharedFunctionInfo::is_class_constructor(shared.arrow().arrow().arrow())
                 && SharedFunctionInfo::has_static_private_methods_or_accessors(shared.arrow().arrow().arrow())
             {
                 has_static_private_methods_or_accessors = true;
-                let func_context = DirectHandle::<contexts::Context>::with_object(
-                    JSFunction::context(func.arrow().arrow().arrow()),
-                    isolate,
-                );
+                let func_context =
+                    DirectHandle::with_object(JSFunction::context(func.arrow().arrow().arrow()), isolate);
                 {
                     rt::temp!(t, function);
                     rt::temp!(t_2, function_3<u8>);
@@ -1591,11 +1554,11 @@ pub unsafe fn get_private_members(
                         func_context,
                         t.live(),
                         {
-                            <function_3<u8>>::construct_2::<GetPrivateMembersClosure_2>(t_2.p(), static_filter);
+                            <function_3<u8>>::construct_2(t_2.p(), static_filter);
                             t_2.live()
                         },
                         {
-                            function_41::construct::<GetPrivateMembersClosure_3>(t_3.p(), count_private_entry);
+                            function_41::construct(t_3.p(), count_private_entry);
                             t_3.live()
                         },
                     );
@@ -1603,15 +1566,15 @@ pub unsafe fn get_private_members(
             }
         }
     }
-    LocalVector::<Value>::reserve(names_out, private_entries_count as usize);
-    LocalVector::<Value>::reserve(values_out, private_entries_count as usize);
+    rt::dcheck!(LocalVector::<Value>::empty(names_out));
+    LocalVector::reserve(names_out, private_entries_count as usize);
+    rt::dcheck!(LocalVector::<Value>::empty(values_out));
+    LocalVector::reserve(values_out, private_entries_count as usize);
     let add_private_entry =
         GetPrivateMembersClosure_4 { names_out: &raw mut names_out, values_out: &raw mut values_out };
     if has_static_private_methods_or_accessors {
-        let receiver_context = DirectHandle::<contexts::Context>::with_object(
-            JSFunction::context(
-                cast::<Tagged<JSReceiver>, Tagged<JSFunction>, JSFunction, JSReceiver>(receiver.deref()).arrow(),
-            ),
+        let receiver_context = DirectHandle::with_object(
+            JSFunction::context(cast::<JSFunction, JSReceiver, _, Tagged<JSFunction>>(receiver.deref()).arrow()),
             isolate,
         );
         {
@@ -1624,11 +1587,11 @@ pub unsafe fn get_private_members(
                 receiver_context,
                 t.live(),
                 {
-                    <function_3<u8>>::construct_2::<GetPrivateMembersClosure_2>(t_2.p(), static_filter);
+                    <function_3<u8>>::construct_2(t_2.p(), static_filter);
                     t_2.live()
                 },
                 {
-                    function_41::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
+                    function_41::construct(t_3.p(), add_private_entry);
                     t_3.live()
                 },
             );
@@ -1642,16 +1605,16 @@ pub unsafe fn get_private_members(
             ),
             isolate,
         );
-        let key = DirectHandle::<Symbol>::with_object(
-            cast::<TaggedObject, Tagged<Symbol>, Symbol, objects::Object>(obj_key.deref_object()),
+        let key = DirectHandle::with_object(
+            cast::<Symbol, objects::Object, _, Tagged<Symbol>>(obj_key.deref_object()),
             isolate,
         );
         check!(Symbol::is_any_private_name(key.arrow().arrow().arrow()), c"key->is_any_private_name()");
         let mut value = DirectHandle::<objects::Object>::new();
         if !objects::Object::get_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-            DirectHandle::<name::Name>::from_direct_handle_symbol(key),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_symbol(key),
         )
         .to_direct_handle(&raw mut value)
         {
@@ -1659,10 +1622,9 @@ pub unsafe fn get_private_members(
         }
         if Symbol::is_private_brand(key.arrow().arrow().arrow()) {
             if include_methods_or_accessors {
-                let value_context = DirectHandle::<contexts::Context>::with_object(
-                    cast::<TaggedObject, Tagged<contexts::Context>, contexts::Context, objects::Object>(
-                        value.deref_object(),
-                    ),
+                rt::dcheck!(is_context(value.deref_object()));
+                let value_context = DirectHandle::with_object(
+                    cast::<contexts::Context, objects::Object, _, Tagged<contexts::Context>>(value.deref_object()),
                     isolate,
                 );
                 {
@@ -1675,11 +1637,11 @@ pub unsafe fn get_private_members(
                         value_context,
                         t.live(),
                         {
-                            <function_3<u8>>::construct_2::<GetPrivateMembersClosure>(t_2.p(), instance_filter);
+                            <function_3<u8>>::construct_2(t_2.p(), instance_filter);
                             t_2.live()
                         },
                         {
-                            function_41::construct::<GetPrivateMembersClosure_4>(t_3.p(), add_private_entry);
+                            function_41::construct(t_3.p(), add_private_entry);
                             t_3.live()
                         },
                     );
@@ -1687,21 +1649,18 @@ pub unsafe fn get_private_members(
             }
         } else if include_fields {
             // Private fields
-            let name = DirectHandle::<string::String>::with_object(
-                cast::<
-                    TaggedUnion<Union<string::String, Undefined>>,
-                    Tagged<string::String>,
-                    string::String,
-                    Union<string::String, Undefined>,
-                >(Symbol::description(
-                    cast::<Tagged<Symbol>, Tagged<Symbol>, Symbol, Symbol>(key.deref()).arrow(),
-                )),
+            let name = DirectHandle::with_object(
+                cast::<string::String, Union<string::String, Undefined>, _, Tagged<string::String>>(
+                    Symbol::description(cast::<Symbol, Symbol, _, Tagged<Symbol>>(key.deref()).arrow()),
+                ),
                 isolate,
             );
-            LocalVector::<Value>::push_back(names_out, Local::<Value>::from_local(Utils::to_local_string(name)));
-            LocalVector::<Value>::push_back(values_out, Utils::to_local_object(value));
+            LocalVector::push_back(names_out, Local::<Value>::from_local(Utils::to_local_string(name)));
+            LocalVector::push_back(values_out, Utils::to_local_object(value));
         }
     }
+    // DCHECK_EQ(names_out->size(), values_out->size());
+    // DCHECK_LE(names_out->size(), private_entries_count);
     true
 }
 
@@ -1760,8 +1719,10 @@ impl GetPrivateMembersClosure_4 {
         name: DirectHandle<string::String>,
         value: DirectHandle<objects::Object>,
     ) {
-        LocalVector::<Value>::push_back(*(*this).names_out, Local::<Value>::from_local(Utils::to_local_string(name)));
-        LocalVector::<Value>::push_back(*(*this).values_out, Utils::to_local_object(value));
+        rt::dcheck!(!matches!(mode, VariableMode::PrivateMethod) || is_js_function(value.deref_object()));
+        rt::dcheck!(!!matches!(mode, VariableMode::PrivateMethod) || is_accessor_pair(value.deref_object()));
+        LocalVector::push_back(*(*this).names_out, Local::<Value>::from_local(Utils::to_local_string(name)));
+        LocalVector::push_back(*(*this).values_out, Utils::to_local_object(value));
     }
 }
 
@@ -1773,12 +1734,10 @@ rt::forward!(GetPrivateMembersClosure_4 as CallWithMode: call(this: *const Self,
 /// Forwards to v8::Object::CreationContext, but with special handling for
 /// JSGlobalProxy objects.
 pub unsafe fn get_creation_context(value: Local<Object>) -> MaybeLocal<Context> {
-    if is_js_global_proxy_heap_object(
-        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const value)).deref().base,
-    ) {
+    if is_js_global_proxy_heap_object(Utils::open_direct_handle_object(Local::deref(&raw const value)).deref().base) {
         return MaybeLocal::new();
     }
-    Object::get_creation_context(Local::<Object>::arrow(&raw const value))
+    Object::get_creation_context(Local::arrow(&raw const value))
 }
 
 /// Defines if VM will pause on exceptions or not.
@@ -1872,10 +1831,7 @@ impl ScriptSource {
         let source = Utils::open_direct_handle_script_source(this);
         if is_string_heap_object(source.deref_heap_object()) {
             return string::String::length(
-                cast::<DirectHandle<HeapObject>, DirectHandle<string::String>, string::String, HeapObject>(source)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<string::String, HeapObject, _, DirectHandle<string::String>>(source).arrow().arrow().arrow(),
             ) as usize;
         }
         Self::size(this)
@@ -1885,34 +1841,29 @@ impl ScriptSource {
     pub unsafe fn size(this: *const Self) -> usize {
         let source = Utils::open_direct_handle_script_source(this);
         if is::<
-            TaggedHeapObject,
-            CastTraitsImpl<CppGCManaged<NativeModule>>,
             HeapObject,
+            _,
+            CastTraitsImpl<CppGCManaged<NativeModule>>,
             CastTraitsCppGCManagedBase,
             (),
             false,
             (),
             CastTraitsCppGCManagedBase,
             (),
-            false,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(source.deref_heap_object())
         {
-            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
-                &mut rt::scoped(
-                    CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
-                        cast::<
-                            TaggedHeapObject,
-                            Tagged<CppGCManaged<NativeModule>>,
-                            CppGCManaged<NativeModule>,
-                            HeapObject,
-                        >(source.deref_heap_object())
-                        .arrow(),
-                    ),
-                )
+            return NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(
+                &mut rt::scoped(CppGCManaged::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
+                    cast::<CppGCManaged<NativeModule>, HeapObject, _, Tagged<CppGCManaged<NativeModule>>>(
+                        source.deref_heap_object(),
+                    )
+                    .arrow(),
+                ))
                 .0,
             ))
             .size();
@@ -1920,7 +1871,7 @@ impl ScriptSource {
         if !is_string_heap_object(source.deref_heap_object()) {
             return 0;
         }
-        let string = cast::<DirectHandle<HeapObject>, DirectHandle<string::String>, string::String, HeapObject>(source);
+        let string = cast::<string::String, HeapObject, _, DirectHandle<string::String>>(source);
         string::String::length(string.arrow().arrow().arrow()).wrapping_mul(
             if string::String::is_two_byte_representation(string.arrow().arrow().arrow()) { 2i32 } else { 1i32 } as u32,
         ) as usize
@@ -1931,58 +1882,49 @@ impl ScriptSource {
         if !is_string_heap_object(source.deref_heap_object()) {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(Utils::to_local_string(cast::<
-            DirectHandle<HeapObject>,
-            DirectHandle<string::String>,
-            string::String,
-            HeapObject,
-        >(source)))
+        MaybeLocal::from_local(Utils::to_local_string(cast::<string::String, HeapObject, _, _>(source)))
     }
 
     /// When the size is exceeded, returns `just` of an empty vector.
     pub unsafe fn get_wasm_bytecode(ret: *mut Maybe<vector<u8, allocator<u8>>>, this: *const Self, max_size: usize) {
         let source = Utils::open_direct_handle_script_source(this);
         if !is::<
-            TaggedHeapObject,
-            CastTraitsImpl<CppGCManaged<NativeModule>>,
             HeapObject,
+            _,
+            CastTraitsImpl<CppGCManaged<NativeModule>>,
             CastTraitsCppGCManagedBase,
             (),
             false,
             (),
             CastTraitsCppGCManagedBase,
             (),
-            false,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(source.deref_heap_object())
         {
-            *ret = Maybe::<vector<u8, allocator<u8>>>::new_2();
+            *ret = Maybe::new_2();
             return;
         }
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
-            ptr = CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
-                cast::<TaggedHeapObject, Tagged<CppGCManaged<NativeModule>>, CppGCManaged<NativeModule>, HeapObject>(
+            ptr = CppGCManaged::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
+                cast::<CppGCManaged<NativeModule>, HeapObject, _, Tagged<CppGCManaged<NativeModule>>>(
                     source.deref_heap_object()
                 )
                 .arrow()
             )
         );
-        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut ptr));
+        let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut ptr));
         if wire_bytes.size() > max_size {
-            just_5::<vector<u8, allocator<u8>>>(ret, &mut rt::scoped(vector::<u8, allocator<u8>>::new()).0);
+            just_5(ret, &mut rt::scoped(vector::<u8, allocator<u8>>::new()).0);
             return;
         }
-        just_5::<vector<u8, allocator<u8>>>(
+        just_5(
             ret,
-            &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(
-                wire_bytes.begin(),
-                wire_bytes.end(),
-            ))
-            .0,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first(wire_bytes.begin(), wire_bytes.end())).0,
         );
     }
 }
@@ -2031,12 +1973,9 @@ impl Script {
         script::Script::get_position_info_script(
             script,
             string::String::length(
-                cast::<
-                    TaggedUnion<Union<string::String, Undefined>>,
-                    Tagged<string::String>,
-                    string::String,
-                    Union<string::String, Undefined>,
-                >(script::Script::source(script.arrow().arrow().arrow()))
+                cast::<string::String, Union<string::String, Undefined>, _, Tagged<string::String>>(
+                    script::Script::source(script.arrow().arrow().arrow()),
+                )
                 .arrow(),
             ) as i32,
             &raw mut info,
@@ -2048,7 +1987,7 @@ impl Script {
     pub unsafe fn end_column(this: *const Self) -> i32 {
         let script = Utils::open_direct_handle_script_2(this);
         if matches!(script::Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm) {
-            return NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
+            return NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(
                 &mut rt::scoped(script::Script::wasm_native_module(script.arrow().arrow().arrow())).0,
             ))
             .length();
@@ -2062,12 +2001,9 @@ impl Script {
         script::Script::get_position_info_script(
             script,
             string::String::length(
-                cast::<
-                    TaggedUnion<Union<string::String, Undefined>>,
-                    Tagged<string::String>,
-                    string::String,
-                    Union<string::String, Undefined>,
-                >(script::Script::source(script.arrow().arrow().arrow()))
+                cast::<string::String, Union<string::String, Undefined>, _, Tagged<string::String>>(
+                    script::Script::source(script.arrow().arrow().arrow()),
+                )
                 .arrow(),
             ) as i32,
             &raw mut info,
@@ -2086,32 +2022,22 @@ impl Script {
         if !is_string(value.deref_object()) {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(Utils::to_local_string(cast::<
-            DirectHandle<objects::Object>,
-            DirectHandle<string::String>,
-            string::String,
-            objects::Object,
-        >(value)))
+        MaybeLocal::from_local(Utils::to_local_string(cast::<string::String, objects::Object, _, _>(value)))
     }
 
     pub unsafe fn source_url(this: *const Self) -> MaybeLocal<String> {
         let script = Utils::open_direct_handle_script_2(this);
         let isolate = Isolate::Current();
-        let value = DirectHandle::<PrimitiveHeapObject>::with_object(
-            <Tagged<PrimitiveHeapObject>>::from_tagged_union::<Union<string::String, Undefined>>(
-                script::Script::source_url(script.arrow().arrow().arrow()),
-            ),
+        let value = DirectHandle::with_object(
+            <Tagged<PrimitiveHeapObject>>::from_tagged_union(script::Script::source_url(
+                script.arrow().arrow().arrow(),
+            )),
             isolate,
         );
         if !is_string_heap_object(value.deref().base) {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(Utils::to_local_string(cast::<
-            DirectHandle<PrimitiveHeapObject>,
-            DirectHandle<string::String>,
-            string::String,
-            PrimitiveHeapObject,
-        >(value)))
+        MaybeLocal::from_local(Utils::to_local_string(cast::<string::String, PrimitiveHeapObject, _, _>(value)))
     }
 
     pub unsafe fn source_mapping_url(this: *const Self) -> MaybeLocal<String> {
@@ -2124,12 +2050,7 @@ impl Script {
         if !is_string(value.deref_object()) {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(Utils::to_local_string(cast::<
-            DirectHandle<objects::Object>,
-            DirectHandle<string::String>,
-            string::String,
-            objects::Object,
-        >(value)))
+        MaybeLocal::from_local(Utils::to_local_string(cast::<string::String, objects::Object, _, _>(value)))
     }
 
     pub unsafe fn debug_id(this: *const Self) -> MaybeLocal<String> {
@@ -2142,12 +2063,7 @@ impl Script {
         if !is_string(value.deref_object()) {
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(Utils::to_local_string(cast::<
-            DirectHandle<objects::Object>,
-            DirectHandle<string::String>,
-            string::String,
-            objects::Object,
-        >(value)))
+        MaybeLocal::from_local(Utils::to_local_string(cast::<string::String, objects::Object, _, _>(value)))
     }
 
     pub unsafe fn get_sha256_hash(this: *const Self) -> MaybeLocal<String> {
@@ -2165,15 +2081,13 @@ impl Script {
                 script::Script::wasm_managed_native_module(script.arrow().arrow().arrow()),
                 isolate,
             );
-            return Utils::convert::<objects::Object, ScriptSource>(wasm_native_module);
+            return Utils::convert::<_, ScriptSource>(wasm_native_module);
         }
-        let source = DirectHandle::<PrimitiveHeapObject>::with_object(
-            <Tagged<PrimitiveHeapObject>>::from_tagged_union::<Union<string::String, Undefined>>(
-                script::Script::source(script.arrow().arrow().arrow()),
-            ),
+        let source = DirectHandle::with_object(
+            <Tagged<PrimitiveHeapObject>>::from_tagged_union(script::Script::source(script.arrow().arrow().arrow())),
             isolate,
         );
-        Utils::convert::<PrimitiveHeapObject, ScriptSource>(source)
+        Utils::convert::<_, ScriptSource>(source)
     }
 
     pub unsafe fn is_wasm(this: *const Self) -> bool {
@@ -2215,7 +2129,7 @@ impl Script {
                 native_module = script::Script::wasm_native_module(script.arrow().arrow())
             );
             return wasm_objects::WasmScript::get_possible_breakpoints(
-                CppGCManagedPtr::<NativeModule>::raw(&raw mut native_module),
+                CppGCManagedPtr::raw(&raw mut native_module),
                 start,
                 end,
                 locations,
@@ -2224,12 +2138,15 @@ impl Script {
         let isolate = Isolate::Current();
         let mut start_offset: i32 = 0;
         let mut end_offset: i32 = 0;
-        if !Maybe::<i32>::to(&Self::get_source_offset(this, start, GetSourceOffsetMode::Clamp), &raw mut start_offset) {
+        if !Maybe::<i32>::to_i32(
+            &Self::get_source_offset(this, start, GetSourceOffsetMode::Clamp),
+            &raw mut start_offset,
+        ) {
             return false;
         }
         if Location::is_empty(end) {
             end_offset = i32::MAX;
-        } else if !Maybe::<i32>::to(
+        } else if !Maybe::<i32>::to_i32(
             &Self::get_source_offset(this, end, GetSourceOffsetMode::Clamp),
             &raw mut end_offset,
         ) {
@@ -2250,29 +2167,22 @@ impl Script {
             return false;
         }
         sort_with_comp::<
-            __wrap_iter<*mut BreakLocation>,
+            _,
             Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
             *mut BreakLocation,
-            (),
+            _,
+            _,
             __unwrap_iter_impl<__wrap_iter<*mut BreakLocation>>,
         >(
-            vector::<BreakLocation, allocator<BreakLocation>>::begin_mut(&raw mut v8_locations),
-            vector::<BreakLocation, allocator<BreakLocation>>::end_mut(&raw mut v8_locations),
+            vector::begin_mut(&raw mut v8_locations),
+            vector::end_mut(&raw mut v8_locations),
             Some(compare_break_location),
         );
-        for v8_location in rt::each(
-            vector::<BreakLocation, allocator<BreakLocation>>::begin_mut(&raw mut v8_locations).__i,
-            vector::<BreakLocation, allocator<BreakLocation>>::end_mut(&raw mut v8_locations).__i,
-        ) {
+        for v8_location in
+            rt::each(vector::begin_mut(&raw mut v8_locations).__i, vector::end_mut(&raw mut v8_locations).__i)
+        {
             let location = Self::get_source_location(this, BreakLocation::position(v8_location));
-            vector::<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>::emplace_back_6::<
-                i32,
-                i32,
-                BreakLocationType,
-                i32,
-                i32,
-                BreakLocationType,
-            >(
+            vector::emplace_back_with_3_args_2::<i32, i32, BreakLocationType, _, _, _>(
                 locations,
                 Location::get_line_number(&raw const location),
                 Location::get_column_number(&raw const location),
@@ -2290,7 +2200,7 @@ impl Script {
         let script = Utils::open_direct_handle_script_2(this);
         if matches!(script::Script::type_(script.arrow().arrow().arrow()), ScriptType::Wasm) {
             return if Location::get_line_number(location) == 0 {
-                just::<i32>(Location::get_column_number(location))
+                just(Location::get_column_number(location))
             } else {
                 nothing_i32()
             };
@@ -2310,15 +2220,16 @@ impl Script {
         let isolate = Isolate::Current();
         script::Script::init_line_ends(isolate, script);
         let line_ends =
-            cast::<DirectHandle<Union<Smi, FixedArray>>, DirectHandle<FixedArray>, FixedArray, Union<Smi, FixedArray>>(
-                direct_handle_tagged::<TaggedUnion<Union<Smi, FixedArray>, TaggedObject>, Union<Smi, FixedArray>>(
-                    script::Script::line_ends(script.arrow().arrow().arrow()),
-                    isolate,
-                ),
-            );
+            cast::<FixedArray, Union<Smi, FixedArray>, _, DirectHandle<FixedArray>>(direct_handle_tagged::<
+                Union<Smi, FixedArray>,
+                TaggedUnion<Union<Smi, FixedArray>, TaggedObject>,
+            >(
+                script::Script::line_ends(script.arrow().arrow().arrow()),
+                isolate,
+            ));
         if line < 0 {
             if matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just::<i32>(0);
+                return just(0);
             }
             return Maybe::<i32>::new();
         }
@@ -2327,7 +2238,8 @@ impl Script {
         ));
         if line as u32 >= lines_end_len {
             if matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just::<i32>(get_smi_value(line_ends, lines_end_len.wrapping_sub(1) as i32));
+                rt::dcheck!(lines_end_len > 0);
+                return just(get_smi_value(line_ends, lines_end_len.wrapping_sub(1) as i32));
             }
             return Maybe::<i32>::new();
         }
@@ -2347,12 +2259,13 @@ impl Script {
             // Be permissive with columns that don't exist,
             // as long as they are clearly within the range
             // of the script.
+            rt::dcheck!(lines_end_len > 0);
             if (line as u32) < lines_end_len - 1 || matches!(mode, GetSourceOffsetMode::Clamp) {
-                return just_copy::<i32>(line_end_offset);
+                return just_copy(line_end_offset);
             }
             return Maybe::<i32>::new();
         }
-        just_copy::<i32>(offset)
+        just_copy(offset)
     }
 
     pub unsafe fn get_source_location(this: *const Self, offset: i32) -> Location {
@@ -2384,13 +2297,14 @@ impl Script {
         let script = Utils::open_handle_script_2(this);
         let isolate = Isolate::Current();
         let mut offset: i32 = 0;
-        if !Maybe::<i32>::to(&Self::get_source_offset(this, location, GetSourceOffsetMode::Strict), &raw mut offset) {
+        if !Maybe::<i32>::to_i32(&Self::get_source_offset(this, location, GetSourceOffsetMode::Strict), &raw mut offset)
+        {
             return false;
         }
         if !Debug::set_break_point_for_script(
             Isolate::debug(isolate),
             script,
-            Utils::open_direct_handle_string(Local::<String>::deref(&raw const condition)),
+            Utils::open_direct_handle_string(Local::deref(&raw const condition)),
             &raw mut offset,
             id,
         ) {
@@ -2423,10 +2337,10 @@ impl Script {
             } {
                 return Debug::set_breakpoint_for_function(
                     Isolate::debug(isolate),
-                    handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(sfi, isolate),
-                    DirectHandle::<string::String>::from_handle_internalized_string(
-                        FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-                    ),
+                    handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(sfi, isolate),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    )),
                     id,
                     BreakPointKind::Instrumentation,
                 );
@@ -2471,9 +2385,9 @@ impl WasmScript {
 
 pub unsafe fn get_debug_symbol_type(type_: WasmDebugSymbolsType) -> Maybe<DebugSymbolsType> {
     match type_ {
-        WasmDebugSymbolsType::EmbeddedDWARF => just::<DebugSymbolsType>(DebugSymbolsType::EmbeddedDWARF),
-        WasmDebugSymbolsType::ExternalDWARF => just::<DebugSymbolsType>(DebugSymbolsType::ExternalDWARF),
-        WasmDebugSymbolsType::SourceMap => just::<DebugSymbolsType>(DebugSymbolsType::SourceMap),
+        WasmDebugSymbolsType::EmbeddedDWARF => just(DebugSymbolsType::EmbeddedDWARF),
+        WasmDebugSymbolsType::ExternalDWARF => just(DebugSymbolsType::ExternalDWARF),
+        WasmDebugSymbolsType::SourceMap => just(DebugSymbolsType::SourceMap),
         WasmDebugSymbolsType::None_ => Maybe::<DebugSymbolsType>::new(),
     }
 }
@@ -2484,31 +2398,30 @@ impl WasmScript {
         this: *const Self,
     ) {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
-        *ret = vector::<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>::new();
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
+        *ret = vector::new();
         let _debug_symbols = rt::guard(ret);
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let mut symbols =
-            (*NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module))).debug_symbols;
+        let mut symbols = (*NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module))).debug_symbols;
         let mut i: usize = 0;
-        while i < array::<WasmDebugSymbols, 3>::size_2(&raw const symbols) {
+        while i < array::size_2(&raw const symbols) {
             'next: {
-                let symbol = array::<WasmDebugSymbols, 3>::index_mut(&raw mut symbols, i) as *const WasmDebugSymbols;
+                let symbol = array::index_mut(&raw mut symbols, i) as *const WasmDebugSymbols;
                 let type_ = get_debug_symbol_type((*symbol).type_);
                 if type_.is_nothing() {
                     break 'next;
                 }
-                let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(
-                    CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module),
-                ));
+                let wire_bytes =
+                    ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)));
                 let external_url = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, (*symbol).external_url);
-                vector::<WasmScriptDebugSymbols, allocator<WasmScriptDebugSymbols>>::push_back_move_4(
+                vector::push_back_move_3(
                     ret,
                     &mut WasmScriptDebugSymbols {
-                        type_: Maybe::<DebugSymbolsType>::from_just(&raw const type_),
-                        external_url: span::<i8, *const i8>::from_r_2(external_url),
+                        type_: Maybe::from_just(&raw const type_),
+                        external_url: span::from_value_2(external_url),
                     },
                 );
             }
@@ -2519,45 +2432,53 @@ impl WasmScript {
 
     pub unsafe fn num_functions(this: *const Self) -> i32 {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
-        vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions) as i32
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        // DCHECK_GE(i::MAX_INT, module->functions.size());
+        vector::size(&raw const (*module).functions) as i32
     }
 
     pub unsafe fn num_imported_functions(this: *const Self) -> i32 {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        rt::dcheck!(MAX_INT as u32 >= (*module).num_imported_functions);
         (*module).num_imported_functions as i32
     }
 
     pub unsafe fn get_function_range(this: *const Self, function_index: i32) -> pair<i32, i32> {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
-        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*module).functions,
-            function_index as usize,
-        );
-        make_pair::<i32, i32>((*func).code.offset() as i32, (*func).code.end_offset() as i32)
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        rt::dcheck!(0 <= function_index);
+        // DCHECK_GT(module->functions.size(), function_index);
+        let func = vector::index(&raw const (*module).functions, function_index as usize);
+        rt::dcheck!(MAX_INT as u32 >= (*func).code.offset());
+        rt::dcheck!(MAX_INT as u32 >= (*func).code.end_offset());
+        make_pair((*func).code.offset() as i32, (*func).code.end_offset() as i32)
     }
 
     pub unsafe fn get_containing_function(this: *const Self, byte_offset: i32) -> i32 {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        rt::dcheck!(0 <= byte_offset);
         get_containing_wasm_function(module, byte_offset as u32)
     }
 
@@ -2567,18 +2488,18 @@ impl WasmScript {
         function_body_offsets: *mut vector<i32, allocator<i32>>,
     ) {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
-            &raw mut native_module,
-        )));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        let wire_bytes =
+            ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)));
         disassemble_wasm_module(
             module,
             wire_bytes,
-            NativeModule::get_names_provider(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
+            NativeModule::get_names_provider(CppGCManagedPtr::arrow_mut(&raw mut native_module)),
             collector,
             function_body_offsets,
         );
@@ -2598,41 +2519,41 @@ pub unsafe fn disassemble(
 impl WasmScript {
     pub unsafe fn get_function_hash(this: *mut Self, function_index: i32) -> u32 {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
-        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*module).functions,
-            function_index as usize,
-        );
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
-            &raw mut native_module,
-        )));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        rt::dcheck!(0 <= function_index);
+        // DCHECK_GT(module->functions.size(), function_index);
+        let func = vector::index(&raw const (*module).functions, function_index as usize);
+        let wire_bytes =
+            ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)));
         let function_bytes = wire_bytes.get_function_bytes(func);
         // TODO(herhut): Maybe also take module, name and signature into account.
-        StringHasher::hash_sequential_string::<u8>(
+        StringHasher::hash_sequential_string(
             function_bytes.begin(),
             function_bytes.length() as u32,
             HashSeed::default(),
-            std::ptr::null_mut::<optional<bool>>(),
+            ptr::null_mut(),
         )
     }
 
     pub unsafe fn get_module_build_id(this: *const Self) -> Maybe<span<u8, *const u8>> {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let wasm_module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let wasm_module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         let build_id = &raw const (*wasm_module).build_id;
         if (*build_id).is_empty() {
-            return Maybe::<span<u8, *const u8>>::new_2();
+            return Maybe::new_2();
         }
-        just::<span<u8, *const u8>>(span::<u8, *const u8>::with_first(
-            NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module))
+        just(span::<u8, *const u8>::with_first(
+            NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module))
                 .begin()
                 .offset((*build_id).offset() as isize),
             (*build_id).length() as usize,
@@ -2641,13 +2562,15 @@ impl WasmScript {
 
     pub unsafe fn code_offset(this: *const Self) -> i32 {
         let script = Utils::open_direct_handle_script_2(this as *const Script);
+        // DCHECK_EQ(i::Script::Type::Wasm, script->type());
         rt::scoped!(
             CppGCManagedPtr<NativeModule>,
             native_module = script::Script::wasm_native_module(script.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         // If the module contains at least one function, the code offset must have
         // been initialized, and it cannot be zero.
+        rt::dcheck!(!((*module).num_declared_functions > 0) || (*module).code.offset() != 0);
         (*module).code.offset() as i32
     }
 }
@@ -2666,8 +2589,10 @@ impl Location {
         (*this).is_empty = true;
     }
 
+    // DCHECK(!IsEmpty());
     pub unsafe fn get_line_number(this: *const Self) -> i32 { (*this).line_number }
 
+    // DCHECK(!IsEmpty());
     pub unsafe fn get_column_number(this: *const Self) -> i32 { (*this).column_number }
 
     pub unsafe fn is_empty(this: *const Self) -> bool { (*this).is_empty }
@@ -2690,18 +2615,16 @@ pub unsafe fn get_loaded_scripts(mut v8_isolate: *mut v8_isolate::Isolate, scrip
                     break 'next;
                 }
                 let _handle_scope = rt::scoped(HandleScope::new(isolate));
-                let script_handle = DirectHandle::<script::Script>::with_object(script, isolate);
-                VectorScriptGlobal::emplace_back_7::<
-                    *mut v8_isolate::Isolate,
+                let script_handle = DirectHandle::with_object(script, isolate);
+                VectorScriptGlobal::emplace_back_with_2_args_2::<
+                    *mut *mut v8_isolate::Isolate,
                     Local<Script>,
                     *mut v8_isolate::Isolate,
                     Local<Script>,
                 >(
                     scripts,
                     &raw mut v8_isolate,
-                    &mut to_api_handle::<Script>(DirectHandle::<objects::Object>::from_direct_handle_script(
-                        script_handle,
-                    )),
+                    &mut to_api_handle::<Script>(DirectHandle::from_direct_handle_script(script_handle)),
                 );
             }
             script = ScriptIterator::next(iterator);
@@ -2751,7 +2674,7 @@ pub unsafe fn get_script_origin(v8_isolate: *mut v8_isolate::Isolate, script_id:
                         Local::<Data>::from_local_value(Utils::to_local_object(host_defined_options))
                     )
                 );
-                return OptionalScriptOrigin::from_v_3(origin);
+                return OptionalScriptOrigin::from_value_2(origin);
             }
             script = ScriptIterator::next(iterator);
         }
@@ -2764,11 +2687,11 @@ pub unsafe fn compile_inspector_script(
     source: Local<String>,
 ) -> MaybeLocal<UnboundScript> {
     let isolate = v8_isolate as *mut Isolate;
-    let context = Utils::to_local::<NativeContext, Context>(Isolate::native_context(isolate));
+    let context = Utils::to_local::<_, Context>(Isolate::native_context(isolate));
     rt::object!(api_scope = PrepareForDebugInterfaceExecutionScope::construct(isolate, context));
-    let str_ = Utils::open_handle_ptr(Local::<String>::deref(&raw const source));
+    let str_ = Utils::open_handle_ptr(Local::deref(&raw const source));
     let mut result = DirectHandle::<SharedFunctionInfo>::new();
-    let cached_data: *mut AlignedCachedData = std::ptr::null_mut::<AlignedCachedData>();
+    let cached_data: *mut AlignedCachedData = ptr::null_mut();
     let mut compilation_details = CompilationDetails::new();
     let maybe_function_info = Compiler::get_shared_function_info_for_script_with_cached_data(
         isolate,
@@ -2777,7 +2700,7 @@ pub unsafe fn compile_inspector_script(
         cached_data,
         ScriptCompiler::NO_COMPILE_OPTIONS,
         NoCacheReason::NoCacheBecauseInspector,
-        if V8_FLAGS.expose_inspector_scripts.to_bool() {
+        if V8_FLAGS.expose_inspector_scripts.to_value() {
             NativesFlag::NOT_NATIVES_CODE
         } else {
             NativesFlag::INSPECTOR_CODE
@@ -2790,9 +2713,7 @@ pub unsafe fn compile_inspector_script(
     }
     MaybeLocal::from_local(PrepareForDebugInterfaceExecutionScope::escape(
         api_scope,
-        to_api_handle::<UnboundScript>(DirectHandle::<objects::Object>::from_direct_handle_shared_function_info(
-            result,
-        )),
+        to_api_handle(DirectHandle::from_direct_handle_shared_function_info(result)),
     ))
 }
 
@@ -2828,17 +2749,14 @@ pub unsafe fn reset_blackboxed_state_cache(v8_isolate: *mut v8_isolate::Isolate,
     rt::local!(
         iter = SharedFunctionInfoScriptIterator::construct_with_isolate(
             isolate,
-            Utils::open_direct_handle_script_2(Local::<Script>::deref(&raw const script)).deref()
+            Utils::open_direct_handle_script_2(Local::deref(&raw const script)).deref()
         )
     );
     let mut info = SharedFunctionInfoScriptIterator::next(iter);
     while !info.base.is_null() {
         let mut debug_info = Debug::try_get_debug_info(Isolate::debug(isolate), info);
         if debug_info.to_bool() {
-            DebugInfo::set_computed_debug_is_blackboxed(
-                (*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow(),
-                false,
-            );
+            DebugInfo::set_computed_debug_is_blackboxed((*optional::value_mut(&raw mut debug_info)).arrow(), false);
         }
         info = SharedFunctionInfoScriptIterator::next(iter);
     }
@@ -2847,16 +2765,13 @@ pub unsafe fn reset_blackboxed_state_cache(v8_isolate: *mut v8_isolate::Isolate,
 pub unsafe fn estimated_value_size(v8_isolate: *mut v8_isolate::Isolate, value: Local<Value>) -> i32 {
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(isolate));
-    let object = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
+    let object = Utils::open_direct_handle_data(Local::deref(&raw const value) as *const Data);
     if is_smi_object(object.deref_object()) {
         return TAGGED_SIZE;
     }
     check!(is_heap_object(object.deref_object()), c"IsHeapObject(*object)");
     HeapObject::size(
-        cast::<DirectHandle<objects::Object>, DirectHandle<HeapObject>, HeapObject, objects::Object>(object)
-            .arrow()
-            .arrow_heap_object()
-            .arrow(),
+        cast::<HeapObject, objects::Object, _, DirectHandle<HeapObject>>(object).arrow().arrow_heap_object().arrow(),
     )
 }
 
@@ -2882,19 +2797,19 @@ impl WasmValueObject {
     }
 
     pub unsafe fn is_wasm_value_object(that: Local<Value>) -> bool {
-        let obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const that) as *const Data);
+        let obj = Utils::open_direct_handle_data(Local::deref(&raw const that) as *const Data);
         is_wasm_value_object(obj.deref_object())
     }
 
     pub unsafe fn type_(this: *const Self) -> Local<String> {
         let object = cast::<
-            DirectHandle<JSReceiver>,
-            DirectHandle<debug_wasm_objects::WasmValueObject>,
             debug_wasm_objects::WasmValueObject,
             JSReceiver,
+            _,
+            DirectHandle<debug_wasm_objects::WasmValueObject>,
         >(Utils::open_direct_handle_object(this as *const Object));
         let isolate = Isolate::Current();
-        let type_ = DirectHandle::<string::String>::with_object(
+        let type_ = DirectHandle::with_object(
             debug_wasm_objects::WasmValueObject::type_(object.arrow().arrow().arrow()),
             isolate,
         );
@@ -2913,10 +2828,10 @@ pub unsafe fn get_builtin(v8_isolate: *mut v8_isolate::Isolate, requested_builti
     let name = DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
-    let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
-    let info = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
+    let context = DirectHandle::from_handle(Isolate::native_context(isolate));
+    let info = DirectHandle::from_handle(Factory::new_shared_function_info_for_builtin(
         factory,
-        MaybeDirectHandle::<string::String>::from_direct_handle(name),
+        MaybeDirectHandle::from_direct_handle(name),
         builtin,
         0,
         ADAPT,
@@ -2933,16 +2848,16 @@ pub unsafe fn get_builtin(v8_isolate: *mut v8_isolate::Isolate, requested_builti
         );
         JSFunctionBuilder::build(JSFunctionBuilder::set_map(
             t,
-            DirectHandle::<Map>::from_handle(Isolate::function_without_prototype_map(isolate)),
+            DirectHandle::from_handle(Isolate::function_without_prototype_map(isolate)),
         ))
     };
-    Utils::to_local::<JSFunction, Function>(HandleScope::close_and_escape::<JSFunction>(&raw mut handle_scope, fun))
+    Utils::to_local::<_, Function>(HandleScope::close_and_escape::<_, Tagged<JSFunction>>(&raw mut handle_scope, fun))
 }
 
 pub unsafe fn set_console_delegate(v8_isolate: *mut v8_isolate::Isolate, delegate: *mut ConsoleDelegate) {
     let isolate = v8_isolate as *mut Isolate;
     if delegate.is_null() {
-        Isolate::set_console_delegate(isolate, std::ptr::null_mut::<ConsoleDelegate>());
+        Isolate::set_console_delegate(isolate, ptr::null_mut());
     } else {
         Isolate::set_console_delegate(isolate, delegate);
     }
@@ -2957,8 +2872,7 @@ impl ConsoleCallArguments {
 
     pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate, args: *const BuiltinArguments) {
         (*this).isolate = isolate as *mut v8_isolate::Isolate;
-        (*this).values =
-            if (*args).length() > 1 { (*args).address_of_first_argument() } else { std::ptr::null_mut::<usize>() };
+        (*this).values = if (*args).length() > 1 { (*args).address_of_first_argument() } else { ptr::null_mut() };
         (*this).length = (*args).length().wrapping_sub(1);
     }
 }
@@ -2967,11 +2881,11 @@ pub unsafe fn create_message_from_exception(
     v8_isolate: *mut v8_isolate::Isolate,
     v8_error: Local<Value>,
 ) -> Local<Message> {
-    let obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v8_error) as *const Data);
+    let obj = Utils::open_direct_handle_data(Local::deref(&raw const v8_error) as *const Data);
     let isolate = v8_isolate as *mut Isolate;
     let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(isolate));
     rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
-    Utils::message_to_local(HandleScope::close_and_escape::<JSMessageObject>(
+    Utils::message_to_local(HandleScope::close_and_escape::<_, Tagged<JSMessageObject>>(
         &raw mut scope,
         Isolate::create_message_from_exception(isolate, obj),
     ))
@@ -2990,18 +2904,16 @@ impl GeneratorObject {
             return MaybeLocal::new();
         }
         let isolate = Isolate::Current();
-        let script = DirectHandle::<script::Script>::with_object(
-            cast::<TaggedObject, Tagged<script::Script>, script::Script, objects::Object>(maybe_script),
+        let script = DirectHandle::with_object(
+            cast::<script::Script, objects::Object, _, Tagged<script::Script>>(maybe_script),
             isolate,
         );
-        MaybeLocal::from_local(to_api_handle::<Script>(DirectHandle::<objects::Object>::from_direct_handle_script(
-            script,
-        )))
+        MaybeLocal::from_local(to_api_handle::<Script>(DirectHandle::from_direct_handle_script(script)))
     }
 
     pub unsafe fn function(this: *mut Self) -> Local<Function> {
         let obj = Utils::open_direct_handle_generator_object(this);
-        Utils::to_local_js_function(direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+        Utils::to_local_js_function(direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
             JSGeneratorObject::function(obj.arrow().arrow().arrow()),
             Isolate::Current(),
         ))
@@ -3023,14 +2935,14 @@ impl GeneratorObject {
             };
         }
         let isolate = Isolate::Current();
-        let script = DirectHandle::<script::Script>::with_object(
-            cast::<TaggedObject, Tagged<script::Script>, script::Script, objects::Object>(maybe_script),
+        let script = DirectHandle::with_object(
+            cast::<script::Script, objects::Object, _, Tagged<script::Script>>(maybe_script),
             isolate,
         );
         let mut info = ScriptPositionInfo::new();
         SharedFunctionInfo::ensure_source_positions_available(
             isolate,
-            direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+            direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
                 JSFunction::shared(JSGeneratorObject::function(obj.arrow().arrow().arrow()).arrow()),
                 isolate,
             ),
@@ -3052,8 +2964,8 @@ impl GeneratorObject {
     }
 
     pub unsafe fn cast(value: Local<Value>) -> Local<Self> {
-        check!(Value::is_generator_object(Local::<Value>::arrow(&raw const value)), c"value->IsGeneratorObject()");
-        to_api_handle::<Self>(Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data))
+        check!(Value::is_generator_object(Local::arrow(&raw const value)), c"value->IsGeneratorObject()");
+        to_api_handle(Utils::open_direct_handle_data(Local::deref(&raw const value) as *const Data))
     }
 }
 
@@ -3066,19 +2978,19 @@ pub unsafe fn call_function_on(
 ) -> MaybeLocal<Value> {
     let isolate = Isolate::Current();
     rt::object!(api_scope = PrepareForDebugInterfaceExecutionScope::construct(isolate, context));
-    let self_ = Utils::open_handle_function(Local::<Function>::deref(&raw const function));
-    let recv_obj = Utils::open_handle_data(Local::<Value>::deref(&raw const recv) as *const Data);
+    let self_ = Utils::open_handle_function(Local::deref(&raw const function));
+    let recv_obj = Utils::open_handle_data(Local::deref(&raw const recv) as *const Data);
     let arguments = args.data() as *mut DirectHandle<objects::Object>;
     // Disable breaks in side-effect free mode.
     let _disable_break_scope = rt::scoped(DisableBreak::new(Isolate::debug(isolate), throw_on_side_effect));
     if throw_on_side_effect {
         Debug::start_side_effect_check_mode(Isolate::debug(isolate));
     }
-    let result = Utils::to_maybe_local::<objects::Object, Value>(Execution::call(
+    let result = Utils::to_maybe_local::<_, Value>(Execution::call(
         isolate,
-        DirectHandle::<objects::Object>::from_handle_js_receiver(self_),
-        DirectHandle::<objects::Object>::from_handle(recv_obj),
-        ConstVector::<DirectHandle<objects::Object>>::with_data(arguments, args.size()),
+        DirectHandle::from_handle_js_receiver(self_),
+        DirectHandle::from_handle(recv_obj),
+        ConstVector::with_data(arguments, args.size()),
     ));
     if throw_on_side_effect {
         Debug::stop_side_effect_check_mode(Isolate::debug(isolate));
@@ -3098,7 +3010,7 @@ pub unsafe fn throw_side_effect_error(context: Local<Context>) {
                 .base
                 .base,
         ),
-        std::ptr::null_mut::<MessageLocation>(),
+        ptr::null_mut(),
         false,
     );
 }
@@ -3110,12 +3022,12 @@ pub unsafe fn evaluate_global(
     repl: bool,
 ) -> MaybeLocal<Value> {
     let i_isolate = isolate as *mut Isolate;
-    let context = Utils::to_local::<NativeContext, Context>(Isolate::native_context(i_isolate));
+    let context = Utils::to_local::<_, Context>(Isolate::native_context(i_isolate));
     rt::object!(api_scope = PrepareForDebugInterfaceExecutionScope::construct(i_isolate, context));
     let repl_mode: REPLMode = if repl { REPLMode::Yes } else { REPLMode::No };
-    let result = Utils::to_maybe_local_maybe_direct_handle::<objects::Object, Value>(DebugEvaluate::global(
+    let result = Utils::to_maybe_local_maybe_direct_handle::<_, Value>(DebugEvaluate::global(
         i_isolate,
-        Utils::open_handle_ptr(Local::<String>::deref(&raw const source)),
+        Utils::open_handle_ptr(Local::deref(&raw const source)),
         mode,
         repl_mode,
     ));
@@ -3123,14 +3035,14 @@ pub unsafe fn evaluate_global(
 }
 
 pub unsafe fn is_api_function_with_side_effects(value: Local<Value>) -> bool {
-    if !Value::is_function(Local::<Value>::arrow(&raw const value)) {
+    if !Value::is_function(Local::arrow(&raw const value)) {
         return false;
     }
-    let function = Utils::open_direct_handle_function(Local::<Function>::deref(&value.as_function()));
+    let function = Utils::open_direct_handle_function(Local::deref(&value.as_function()));
     if !is_js_function_heap_object(function.deref().base) {
         return false;
     }
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(function);
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function);
     if !SharedFunctionInfo::is_api_function(JSFunction::shared(js_function.arrow().arrow().arrow()).arrow()) {
         return false;
     }
@@ -3142,11 +3054,11 @@ pub unsafe fn is_builtin_or_api_function(function: Local<Function>) -> bool {
     if function.base.base.is_empty() {
         return false;
     }
-    let self_ = Utils::open_direct_handle_function(Local::<Function>::deref(&raw const function));
+    let self_ = Utils::open_direct_handle_function(Local::deref(&raw const function));
     if !is_js_function_heap_object(self_.deref().base) {
         return false;
     }
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(self_);
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(self_);
     let shared = JSFunction::shared(js_function.arrow().arrow().arrow());
     (SharedFunctionInfo::has_builtin_id(shared.arrow())
         && SharedFunctionInfo::builtin_id(shared.arrow()) != builtin::CompileLazy)
@@ -3154,16 +3066,16 @@ pub unsafe fn is_builtin_or_api_function(function: Local<Function>) -> bool {
 }
 
 pub unsafe fn is_builtin_or_api_function_value(value: Local<Value>) -> bool {
-    if value.base.base.is_empty() || !Value::is_function(Local::<Value>::arrow(&raw const value)) {
+    if value.base.base.is_empty() || !Value::is_function(Local::arrow(&raw const value)) {
         return false;
     }
     is_builtin_or_api_function(value.as_function())
 }
 
 pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut VectorStringGlobal) {
-    let context = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const v8_context));
+    let context = Utils::open_direct_handle_context(Local::deref(&raw const v8_context));
     let isolate = Isolate::Current();
-    let table = DirectHandle::<ScriptContextTable>::with_object(
+    let table = DirectHandle::with_object(
         contexts::Context::script_context_table(
             contexts::Context::native_context(context.arrow().arrow().arrow() as *const contexts::Context).arrow()
                 as *const contexts::Context,
@@ -3173,38 +3085,35 @@ pub unsafe fn global_lexical_scope_names(v8_context: Local<Context>, names: *mut
     let len =
         *SafeHeapObjectSize::value_move(&mut ScriptContextTable::length(table.arrow().arrow().arrow(), ACQUIRE_LOAD));
     for i in 0..len {
-        let script_context = DirectHandle::<contexts::Context>::with_object(
-            ScriptContextTable::get(table.arrow().arrow().arrow(), i),
-            isolate,
-        );
-        let scope_info = DirectHandle::<ScopeInfo>::with_object(
-            contexts::Context::scope_info(script_context.arrow().arrow().arrow()),
-            isolate,
-        );
+        let script_context =
+            DirectHandle::with_object(ScriptContextTable::get(table.arrow().arrow().arrow(), i), isolate);
+        // DCHECK(script_context->is_script_context());
+        let scope_info =
+            DirectHandle::with_object(contexts::Context::scope_info(script_context.arrow().arrow().arrow()), isolate);
         let range = ScopeInfo::iterate_local_names(scope_info);
-        let mut begin = LocalNamesRange::<DirectHandle<ScopeInfo>>::begin(&raw const range);
-        let end = LocalNamesRange::<DirectHandle<ScopeInfo>>::end(&raw const range);
-        while ne::<DirectHandle<ScopeInfo>>(begin, end) {
+        let mut begin = LocalNamesRange::begin(&raw const range);
+        let end = LocalNamesRange::end(&raw const range);
+        while ne(begin, end) {
             'next: {
-                let it = LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::deref(&raw const begin);
+                let it = LocalNamesRangeIterator::deref(&raw const begin);
                 if ScopeInfo::variable_is_synthetic(LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it)) {
                     break 'next;
                 }
-                VectorStringGlobal::emplace_back_7::<
+                VectorStringGlobal::emplace_back_with_2_args_2::<
                     *mut v8_isolate::Isolate,
                     Local<String>,
-                    v8_isolate::Isolate,
+                    *mut v8_isolate::Isolate,
                     Local<String>,
                 >(
                     names,
                     &mut (isolate as *mut v8_isolate::Isolate),
-                    &mut Utils::to_local_string(direct_handle_tagged::<Tagged<string::String>, string::String>(
+                    &mut Utils::to_local_string(direct_handle_tagged::<string::String, Tagged<string::String>>(
                         LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::name(it),
                         isolate,
                     )),
                 );
             }
-            LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::inc(&raw mut begin);
+            LocalNamesRangeIterator::inc(&raw mut begin);
         }
     }
 }
@@ -3213,7 +3122,7 @@ pub unsafe fn set_return_value(v8_isolate: *mut v8_isolate::Isolate, value: Loca
     let isolate = v8_isolate as *mut Isolate;
     Debug::set_return_value(
         Isolate::debug(isolate),
-        Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data).deref_object(),
+        Utils::open_direct_handle_data(Local::deref(&raw const value) as *const Data).deref_object(),
     );
 }
 
@@ -3222,32 +3131,33 @@ pub unsafe fn get_next_random_int64(v8_isolate: *mut v8_isolate::Isolate) -> isi
 }
 
 pub unsafe fn get_debugging_id(function: Local<Function>) -> i32 {
-    let callable = Utils::open_direct_handle_function(Local::<Function>::deref(&raw const function));
+    let callable = Utils::open_direct_handle_function(Local::deref(&raw const function));
     if !is_js_function_heap_object(callable.deref().base) {
         return DebugInfo::NO_DEBUGGING_ID;
     }
-    let func = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(callable);
+    let func = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(callable);
     let id = Debug::get_function_debugging_id(Isolate::debug(Isolate::Current()), func);
+    rt::dcheck!(DebugInfo::NO_DEBUGGING_ID != id);
     id
 }
 
 pub unsafe fn set_function_breakpoint(function: Local<Function>, condition: Local<String>, id: *mut i32) -> bool {
-    let callable = Utils::open_direct_handle_function(Local::<Function>::deref(&raw const function));
+    let callable = Utils::open_direct_handle_function(Local::deref(&raw const function));
     if !is_js_function_heap_object(callable.deref().base) {
         return false;
     }
-    let jsfunction = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(callable);
+    let jsfunction = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(callable);
     let isolate = Isolate::Current();
     let condition_string: DirectHandle<string::String> = if condition.base.base.is_empty() {
         DirectHandle::<string::String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ))
     } else {
-        Utils::open_direct_handle_string(Local::<String>::deref(&raw const condition))
+        Utils::open_direct_handle_string(Local::deref(&raw const condition))
     };
     Debug::set_breakpoint_for_function(
         Isolate::debug(isolate),
-        handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             JSFunction::shared(jsfunction.arrow().arrow().arrow()),
             isolate,
         ),
@@ -3262,10 +3172,7 @@ impl PostponeInterruptsScope {
         let p = rt::operator_new(size_of::<interrupts_scope::PostponeInterruptsScope>())
             as *mut interrupts_scope::PostponeInterruptsScope;
         interrupts_scope::PostponeInterruptsScope::construct(p, isolate as *mut Isolate, StackGuard::API_INTERRUPT);
-        (*this).scope = unique_ptr::<
-            interrupts_scope::PostponeInterruptsScope,
-            default_delete<interrupts_scope::PostponeInterruptsScope>,
-        >::with_p(p);
+        (*this).scope = unique_ptr::with_ptr(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -3292,9 +3199,7 @@ impl DisallowGarbageCollectionScope {
 
 impl DisableBreakScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
-        (*this).scope = make_unique::<DisableBreak, unique_ptr<DisableBreak, default_delete<DisableBreak>>>(
-            DisableBreak::new(Isolate::debug(isolate as *const Isolate), true),
-        );
+        (*this).scope = make_unique(DisableBreak::new(Isolate::debug(isolate as *const Isolate), true));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -3305,9 +3210,7 @@ impl DisableBreakScope {
 impl SideEffectCheckScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
         (*this).isolate = isolate as *mut Isolate;
-        (*this).disable_break_scope = make_unique::<DisableBreak, unique_ptr<DisableBreak, default_delete<DisableBreak>>>(
-            DisableBreak::new(Isolate::debug((*this).isolate), true),
-        );
+        (*this).disable_break_scope = make_unique(DisableBreak::new(Isolate::debug((*this).isolate), true));
         Debug::start_side_effect_check_mode(Isolate::debug((*this).isolate));
     }
 }
@@ -3321,7 +3224,7 @@ impl SideEffectCheckScope {
     }
 }
 
-rt::forward!(SideEffectCheckScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SideEffectCheckScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SideEffectCheckScope {
     pub unsafe fn is_active(isolate: *mut v8_isolate::Isolate) -> bool {
@@ -3345,62 +3248,50 @@ impl CoverageFunctionData {
     pub unsafe fn count(this: *const Self) -> u32 { (*(*this).function).count }
 
     pub unsafe fn name(this: *const Self) -> MaybeLocal<String> {
-        MaybeLocal::from_local(to_api_handle::<String>(DirectHandle::<objects::Object>::from_handle_string(
-            (*(*this).function).name,
-        )))
+        MaybeLocal::from_local(to_api_handle::<String>(DirectHandle::from_handle_string((*(*this).function).name)))
     }
 
-    pub unsafe fn block_count(this: *const Self) -> usize {
-        vector::<CoverageBlock, allocator<CoverageBlock>>::size(&raw const (*(*this).function).blocks)
-    }
+    pub unsafe fn block_count(this: *const Self) -> usize { vector::size(&raw const (*(*this).function).blocks) }
 
     pub unsafe fn has_block_coverage(this: *const Self) -> bool { (*(*this).function).has_block_coverage }
 
     pub unsafe fn get_block_data(this: *const Self, i: usize) -> CoverageBlockData {
         CoverageBlockData::new(
-            vector::<CoverageBlock, allocator<CoverageBlock>>::at_mut(&raw mut (*(*this).function).blocks, i),
-            <shared_ptr<debug_coverage::Coverage>>::new_copy((*this).coverage),
+            vector::at_mut(&raw mut (*(*this).function).blocks, i),
+            shared_ptr::new_copy((*this).coverage),
         )
     }
 }
 
 impl CoverageScriptData {
     pub unsafe fn get_script(this: *const Self) -> Local<Script> {
-        to_api_handle::<Script>(DirectHandle::<objects::Object>::from_handle_script((*(*this).script).script))
+        to_api_handle(DirectHandle::from_handle_script((*(*this).script).script))
     }
 
-    pub unsafe fn function_count(this: *const Self) -> usize {
-        vector::<CoverageFunction, allocator<CoverageFunction>>::size(&raw const (*(*this).script).functions)
-    }
+    pub unsafe fn function_count(this: *const Self) -> usize { vector::size(&raw const (*(*this).script).functions) }
 
     pub unsafe fn get_function_data(this: *const Self, i: usize) -> CoverageFunctionData {
         CoverageFunctionData::new(
-            vector::<CoverageFunction, allocator<CoverageFunction>>::at_mut(&raw mut (*(*this).script).functions, i),
-            <shared_ptr<debug_coverage::Coverage>>::new_copy((*this).coverage),
+            vector::at_mut(&raw mut (*(*this).script).functions, i),
+            shared_ptr::new_copy((*this).coverage),
         )
     }
 
     pub unsafe fn construct(this: *mut Self, index: usize, mut coverage: shared_ptr<debug_coverage::Coverage>) {
         let _coverage = rt::guard(&raw mut coverage);
-        (*this).script = vector::<CoverageScript, allocator<CoverageScript>>::at_mut(
-            coverage.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>,
-            index,
-        );
+        (*this).script =
+            vector::at_mut(coverage.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>, index);
         (*this).coverage = <shared_ptr<debug_coverage::Coverage>>::new_move(&raw mut coverage);
     }
 }
 
 impl Coverage {
     pub unsafe fn script_count(this: *const Self) -> usize {
-        vector::<CoverageScript, allocator<CoverageScript>>::size(
-            (*this).coverage.arrow() as *const vector<CoverageScript, allocator<CoverageScript>>
-        )
+        vector::size((*this).coverage.arrow() as *const vector<CoverageScript, allocator<CoverageScript>>)
     }
 
     pub unsafe fn get_script_data(this: *const Self, i: usize) -> CoverageScriptData {
-        rt::local!(
-            v = CoverageScriptData::construct(i, <shared_ptr<debug_coverage::Coverage>>::new_copy((*this).coverage))
-        );
+        rt::local!(v = CoverageScriptData::construct(i, shared_ptr::new_copy((*this).coverage)));
         *v
     }
 
@@ -3430,15 +3321,13 @@ impl Coverage {
 impl EphemeronTable {
     pub unsafe fn get(this: *mut Self, isolate: *mut v8_isolate::Isolate, key: Local<Value>) -> MaybeLocal<Value> {
         let i_isolate = isolate as *mut Isolate;
-        let self_ = cast::<
-            DirectHandle<EphemeronHashTable>,
-            DirectHandle<EphemeronHashTable>,
-            EphemeronHashTable,
-            EphemeronHashTable,
-        >(Utils::open_direct_handle_ephemeron_table(this));
-        let internal_key = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const key) as *const Data);
+        let self_ = cast::<EphemeronHashTable, EphemeronHashTable, _, DirectHandle<EphemeronHashTable>>(
+            Utils::open_direct_handle_ephemeron_table(this),
+        );
+        let internal_key = Utils::open_direct_handle_data(Local::deref(&raw const key) as *const Data);
+        rt::dcheck!(is_js_receiver(internal_key.deref_object()));
         let value = DirectHandle::<objects::Object>::with_object_object(
-            ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 self_.arrow().arrow().arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
                 internal_key,
             ),
@@ -3456,37 +3345,32 @@ impl EphemeronTable {
         key: Local<Value>,
         value: Local<Value>,
     ) -> Local<Self> {
-        let self_ =
-            cast::<Handle<EphemeronHashTable>, Handle<EphemeronHashTable>, EphemeronHashTable, EphemeronHashTable>(
-                Utils::open_handle_ephemeron_table(this),
-            );
-        let internal_key = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const key) as *const Data);
-        let internal_value = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
-        let result = DirectHandle::<EphemeronHashTable>::from_handle(ObjectHashTableBase::<
-            EphemeronHashTable,
-            EphemeronHashTableShape,
-        >::put(
-            isolate as *mut Isolate,
-            self_,
-            internal_key,
-            internal_value,
-        ));
-        to_api_handle::<Self>(DirectHandle::<objects::Object>::from_direct_handle_ephemeron_hash_table(result))
+        let self_ = cast::<EphemeronHashTable, EphemeronHashTable, _, Handle<EphemeronHashTable>>(
+            Utils::open_handle_ephemeron_table(this),
+        );
+        let internal_key = Utils::open_direct_handle_data(Local::deref(&raw const key) as *const Data);
+        let internal_value = Utils::open_direct_handle_data(Local::deref(&raw const value) as *const Data);
+        rt::dcheck!(is_js_receiver(internal_key.deref_object()));
+        let result =
+            DirectHandle::from_handle(ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::put(
+                isolate as *mut Isolate,
+                self_,
+                internal_key,
+                internal_value,
+            ));
+        to_api_handle(DirectHandle::<objects::Object>::from_direct_handle_ephemeron_hash_table(result))
     }
 
     pub unsafe fn make(isolate: *mut v8_isolate::Isolate) -> Local<Self> {
         let i_isolate = isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let table = DirectHandle::<EphemeronHashTable>::from_handle(HashTable::<
-            EphemeronHashTable,
-            EphemeronHashTableShape,
-        >::make(
+        let table = DirectHandle::from_handle(HashTable::<EphemeronHashTable, EphemeronHashTableShape>::make(
             i_isolate,
             0,
             AllocationType::Young,
             MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
         ));
-        to_api_handle::<Self>(DirectHandle::<objects::Object>::from_direct_handle_ephemeron_hash_table(table))
+        to_api_handle(DirectHandle::<objects::Object>::from_direct_handle_ephemeron_hash_table(table))
     }
 }
 
@@ -3512,22 +3396,20 @@ impl AccessorPair {
     }
 
     pub unsafe fn is_accessor_pair(that: Local<Value>) -> bool {
-        is_accessor_pair(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&raw const that) as *const Data).deref_object(),
-        )
+        is_accessor_pair(Utils::open_direct_handle_data(Local::deref(&raw const that) as *const Data).deref_object())
     }
 }
 
 pub unsafe fn get_message_from_promise(p: Local<Promise>) -> MaybeLocal<Message> {
-    let promise = Utils::open_direct_handle_promise(Local::<Promise>::deref(&raw const p));
+    let promise = Utils::open_direct_handle_promise(Local::deref(&raw const p));
     let isolate = Isolate::Current();
-    let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::promise_debug_message_symbol::<Isolate>(
+    let key = DirectHandle::from_handle(FactoryBase::promise_debug_message_symbol::<Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
-    let maybe_message = DirectHandle::<objects::Object>::from_handle(JSReceiver::get_data_property_isolate(
+    let maybe_message = DirectHandle::from_handle(JSReceiver::get_data_property_isolate(
         isolate,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_promise(promise),
-        DirectHandle::<name::Name>::from_direct_handle_symbol(key),
+        DirectHandle::from_direct_handle_js_promise(promise),
+        DirectHandle::from_direct_handle_symbol(key),
         AllowAllocation::new(true),
     ));
     if !is_js_message_object(maybe_message.deref_object()) {
@@ -3535,10 +3417,10 @@ pub unsafe fn get_message_from_promise(p: Local<Promise>) -> MaybeLocal<Message>
     }
     MaybeLocal::from_local(to_api_handle::<Message>(
         DirectHandle::<objects::Object>::from_direct_handle_js_message_object(cast::<
-            DirectHandle<objects::Object>,
-            DirectHandle<JSMessageObject>,
             JSMessageObject,
             objects::Object,
+            _,
+            _,
         >(maybe_message)),
     ))
 }
@@ -3568,16 +3450,13 @@ impl PropertyIterator {
     ) -> unique_ptr<Self, default_delete<Self>> {
         let isolate = Isolate::Current();
         if Isolate::is_execution_terminating(isolate) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         rt::object!(call_depth_scope = CallDepthScope::<false>::construct_with_context(isolate, context));
-        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
-            unique_ptr<DebugPropertyIterator, default_delete<DebugPropertyIterator>>,
-            DebugPropertyIterator,
-        >(
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr(
             &mut rt::scoped(DebugPropertyIterator::create(
                 isolate,
-                Utils::open_direct_handle_object(Local::<Object>::deref(&raw const object)),
+                Utils::open_direct_handle_object(Local::deref(&raw const object)),
                 skip_indices,
             ))
             .0,
@@ -3590,14 +3469,15 @@ impl DebugPropertyIterator {
         if Isolate::is_execution_terminating((*this).isolate) {
             return Maybe::<bool>::new();
         }
-        let context = Utils::to_local_native_context(direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+        let context = Utils::to_local_native_context(direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
             contexts::Context::native_context(Isolate::context((*this).isolate).arrow()),
             (*this).isolate,
         ));
         rt::object!(call_depth_scope = CallDepthScope::<false>::construct_with_context((*this).isolate, context));
         if !Self::advance_internal(this) {
+            rt::dcheck!(Isolate::has_exception((*this).isolate));
             return Maybe::<bool>::new();
         }
-        just::<bool>(true)
+        just(true)
     }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/libplatform/task-queue-unittest.cc
 
+use std::ptr;
 use crate::include::v8_platform::Task;
 use crate::lib::functional::function_6;
 use crate::lib::memory::{
@@ -76,7 +77,7 @@ pub struct MockTaskVtable {
 
 pub static MOCK_TASK_VTABLE: rt::Const<(rt::VTable<MockTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockTaskVtable {
         destroy: MockTask::destroy,
         delete: |p0| unsafe {
@@ -112,11 +113,12 @@ impl TaskQueueThread {
             PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
                 unique_ptr<Task, default_delete<Task>>,
                 PolymorphicMatcher<IsNullMatcher>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<IsNullMatcher>>(is_null()),
+                &make_predicate_formatter_from_matcher_2(is_null()),
                 c"queue_->GetNext()".as_ptr(),
                 &rt::scoped(TaskQueue::get_next((*this).queue)).0,
             );
@@ -158,7 +160,7 @@ impl rt::Destroy for TaskQueueThread {
 
 pub static TASK_QUEUE_THREAD_VTABLE: rt::Const<(rt::VTable<TaskQueueThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskQueueThreadVtable {
         destroy: TaskQueueThread::destroy,
         delete: |p0| unsafe {
@@ -183,12 +185,12 @@ impl TaskQueueTestBasicTest {
         let p = rt::operator_new(size_of::<MockTask>()) as *mut MockTask;
         *p = rt::zeroed!(MockTask);
         MockTask::construct(p);
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_p(p as *mut Task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_ptr(p as *mut Task));
         let ptr = task.get();
-        TaskQueue::append(queue, unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task));
+        TaskQueue::append(queue, unique_ptr::new_move(&raw mut task));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Task, *mut Task>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"ptr".as_ptr(),
                 c"queue.GetNext().get()".as_ptr(),
@@ -219,11 +221,12 @@ impl TaskQueueTestBasicTest {
             PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
                 unique_ptr<Task, default_delete<Task>>,
                 PolymorphicMatcher<IsNullMatcher>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<IsNullMatcher>>(is_null()),
+                &make_predicate_formatter_from_matcher_2(is_null()),
                 c"queue.GetNext()".as_ptr(),
                 &rt::scoped(TaskQueue::get_next(queue)).0,
             );
@@ -253,12 +256,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Basic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -276,11 +279,10 @@ pub unsafe fn start_test_info() {
                 39,
             ),
             UniquePtrTaskQueueTestBasicTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<TaskQueueTestBasicTest>, UniquePtrTaskQueueTestBasicTest>(
-                        TestFactoryImpl::<TaskQueueTestBasicTest>::new_task_queue_test_basic_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrTaskQueueTestBasicTest>(TestFactoryImpl::<
+                    TaskQueueTestBasicTest,
+                >::new_task_queue_test_basic_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -312,7 +314,7 @@ pub struct TaskQueueTestBasicTestVtable {
 pub static TASK_QUEUE_TEST_BASIC_TEST_VTABLE: rt::Const<(rt::VTable<TaskQueueTestBasicTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskQueueTestBasicTestVtable {
             destroy: TaskQueueTestBasicTest::destroy,
             delete: |p0| unsafe {
@@ -349,7 +351,7 @@ pub static TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_task_queue_test_terminate_multiple_readers_test_test_info() {
     *TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateMultipleReaders".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), UniquePtrTaskQueueTestTerminateMultipleReadersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TaskQueueTestTerminateMultipleReadersTest>, UniquePtrTaskQueueTestTerminateMultipleReadersTest>(TestFactoryImpl::<TaskQueueTestTerminateMultipleReadersTest>::new_task_queue_test_terminate_multiple_readers_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateMultipleReaders".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), UniquePtrTaskQueueTestTerminateMultipleReadersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTaskQueueTestTerminateMultipleReadersTest>(TestFactoryImpl::<TaskQueueTestTerminateMultipleReadersTest>::new_task_queue_test_terminate_multiple_readers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -379,7 +381,7 @@ pub static TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_VTABLE: rt::Const<(
     rt::VTable<TaskQueueTestTerminateMultipleReadersTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskQueueTestTerminateMultipleReadersTestVtable {
         destroy: TaskQueueTestTerminateMultipleReadersTest::destroy,
         delete: |p0| unsafe {

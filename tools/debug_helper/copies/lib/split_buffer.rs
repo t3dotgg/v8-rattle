@@ -113,19 +113,15 @@ impl rt::Destroy for __split_buffer<unique_ptr<StructProperty, default_delete<St
 
 impl rt::Destroy for __split_buffer<*mut debug_helper::ObjectProperty> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::ObjectProperty>) {
-        __split_buffer::<*mut debug_helper::ObjectProperty>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::ObjectProperty>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut debug_helper::StructProperty> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::StructProperty>) {
-        __split_buffer::<*mut debug_helper::StructProperty>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::StructProperty>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<TypedObject> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TypedObject>) { __split_buffer::<TypedObject>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TypedObject>) { __split_buffer::destroy_2::<()>(this) }
 }

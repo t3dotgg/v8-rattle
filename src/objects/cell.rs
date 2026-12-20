@@ -8,7 +8,6 @@ use crate::src::common::globals::{HeapObjectReferenceType, RELAXED_LOAD, Relaxed
 use crate::src::heap::factory_base::{Construct, ConstructWithIndex};
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
@@ -31,8 +30,8 @@ impl Cell {
     #[inline]
     pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
         HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        <TaggedMember<MaybeObject>>::construct_from_read_only::<
-            Undefined,
+        TaggedMember::construct_from_read_only::<
+            _,
             TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         >(&raw mut (*this).maybe_value, AllocationWitness::roots(witness).undefined_value());
     }
@@ -44,7 +43,7 @@ impl Cell {
     #[inline]
     pub unsafe fn construct_with_value(this: *mut Self, witness: *const AllocationWitness, value: TaggedSmi) {
         HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
-        <TaggedMember<MaybeObject>>::construct::<TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>(
+        TaggedMember::construct::<TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>(
             &raw mut (*this).maybe_value,
             value,
         );
@@ -78,9 +77,7 @@ impl Cell {
         this: *const Self,
         p1: RelaxedLoadTag,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        <TaggedMember<MaybeObject>>::relaxed_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(&raw const (*this).maybe_value)
+        TaggedMember::relaxed_load(&raw const (*this).maybe_value)
     }
 
     #[inline]
@@ -89,12 +86,7 @@ impl Cell {
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<MaybeObject>>::store_heap_object_ptr_3(
-            &raw mut (*this).maybe_value,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_3(&raw mut (*this).maybe_value, this as *mut HeapObject, value, mode);
     }
 
     /// These strong accessors are for the cases when a Cell is known to contain
@@ -102,23 +94,19 @@ impl Cell {
     #[inline]
     pub unsafe fn value(this: *const Self) -> TaggedObject {
         let v = Self::maybe_value(this);
-        v.base.get_heap_object_or_smi_weak()
+        // DCHECK(v.is_object());
+        v.base.get_heap_object_or_smi()
     }
 
     #[inline]
     pub unsafe fn value_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedObject {
         let v = Self::maybe_value_with_relaxed_load_tag(this, RELAXED_LOAD);
-        v.base.get_heap_object_or_smi_weak()
+        // DCHECK(v.is_object());
+        v.base.get_heap_object_or_smi()
     }
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        Self::set_maybe_value(
-            this,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                value,
-            ),
-            mode,
-        );
+        Self::set_maybe_value(this, TaggedUnion::from_tagged_object(value), mode);
     }
 }

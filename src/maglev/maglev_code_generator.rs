@@ -4,15 +4,17 @@
 //
 // From src/maglev/maglev-code-generator.cc, src/maglev/maglev-code-generator.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::JitCodeEventCodeType;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::array::array;
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{HashConstIteratorHeapObject, ne_hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, ne, reverse_iterator};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, ne_2, reverse_iterator};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::ranges::{eq_iterator, transform_view, transform_view_iterator};
@@ -35,7 +37,7 @@ use crate::lib::vector::{VectorI32PairValueNode, vector};
 use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::base::iterator::reversed;
 use crate::src::base::lazy_instance::Construct;
-use crate::src::base::logging::{check, cmp_eq_impl_9, cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
+use crate::src::base::logging::{check, cmp_eq_impl_13, cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
 use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::base::small_vector::{SmallVector, SmallVectorZoneAllocator};
 use crate::src::base::strong_alias::JSDispatchHandle;
@@ -51,7 +53,7 @@ use crate::src::codegen::label::{Label, LabelDistance};
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::maglev_safepoint_table::MaglevSafepointTableBuilder;
 use crate::src::codegen::optimized_compilation_info::InlinedFunctionHolder;
-use crate::src::codegen::register_base::{New, RegisterBase, print_register};
+use crate::src::codegen::register_base::{New, RegisterBase, print_register, print_xmm_register};
 use crate::src::codegen::reglist_base::{Clear, RegListBase, RegListBaseIterator};
 use crate::src::codegen::safepoint_table_base::SafepointTableBuilderBase;
 use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::STACK_SAVED_SAVED_FP_SIZE;
@@ -80,7 +82,7 @@ use crate::src::heap::factory::CodeBuilder;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::interpreter::bytecode_register;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::maglev::maglev_assembler;
@@ -109,29 +111,24 @@ use crate::src::maglev::maglev_ir::{
     BuiltinContinuationDeoptFrame, ConstructInvokeStubDeoptFrame, DeoptFrame, DeoptInfo, EagerDeoptInfo,
     ExceptionHandlerInfo, Field, Float64Constant, ForEachSlotIterationMode, FrameType, HoleyFloat64Constant,
     InlinedAllocation, InlinedArgumentsDeoptFrame, Input, InterpretedDeoptFrame, LazyDeoptInfo, Node, NodeBase,
-    NodeBaseInputsClosure, ObjectType, Opcode, Phi, StoreFixedDoubleArrayElementT, Switch, UnconditionalControlNode,
-    ValueNode, ValueRepresentation, VirtualObject, VirtualObjectAncestors, VirtualObjectList, is_constant_node,
-    is_zero_extended_representation,
+    ObjectType, Opcode, Phi, StoreFixedDoubleArrayElementT, Switch, UnconditionalControlNode, ValueNode,
+    ValueRepresentation, VirtualObject, VirtualObjectList, is_constant_node, is_zero_extended_representation,
 };
 use crate::src::maglev::maglev_regalloc_data::{RegisterMerge, load_merge_state_value_node};
 use crate::src::maglev::maglev_regalloc_node_info::{InputLocation, RegallocNodeInfo, RegallocValueNodeInfo, ValueLocation};
 use crate::src::maglev::x64::maglev_assembler_x64::TemporaryRegisterScope;
-use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::deoptimization_data::{DeoptimizationData, DeoptimizationLiteralArray, FrameCount};
-use crate::src::objects::fixed_array::{DEFAULT_MODE, ProtectedFixedArray, TaggedArrayBaseProtectedFixedArray};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBaseProtectedFixedArray};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::pod_array::{PodArrayBase, TrustedPodArray};
-use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoWrapper};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::identity_map::IdentityMap;
 use crate::src::zone::zone::Zone;
@@ -148,6 +145,11 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::codegen::compiler::is_maglev_enabled, src::codegen::compiler::is_maglev_osr_enabled,
+    src::utils::identity_map::IdentityMapBase,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -177,7 +179,7 @@ pub struct MaglevCodeGenerator {
 impl MaglevCodeGenerator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <SmallVector<Handle<Map>, 8>>::destroy(&raw mut (*this).retained_maps);
+        SmallVector::destroy(&raw mut (*this).retained_maps);
         IdentityMap::<i32, DefaultAllocationPolicy>::destroy(&raw mut (*this).deopt_literals);
         IdentityMap::<i32, DefaultAllocationPolicy>::destroy(&raw mut (*this).protected_deopt_literals);
         MaglevAssembler::destroy(&raw mut (*this).masm);
@@ -185,17 +187,12 @@ impl MaglevCodeGenerator {
     }
 }
 
-rt::forward!(MaglevCodeGenerator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MaglevCodeGenerator as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MaglevCodeGenerator {
     #[inline]
     pub unsafe fn retained_maps(this: *const Self) -> ConstVector<Handle<Map>> {
-        vector_of_2::<
-            *const SmallVector<Handle<Map>, 8>,
-            ConstVector<Handle<Map>>,
-            *const Handle<Map>,
-            SmallVector<Handle<Map>, 8>,
-        >(&raw const (*this).retained_maps)
+        vector_of_2(&raw const (*this).retained_maps)
     }
 
     #[inline]
@@ -227,8 +224,7 @@ pub struct RegisterTHelperRegister {
 }
 
 impl RegisterTHelperRegister {
-    pub const ALLOCATABLE_REGISTERS: RegListBase<Register> =
-        RegListBase::<Register> { regs: 39887, _of: std::marker::PhantomData };
+    pub const ALLOCATABLE_REGISTERS: RegListBase<Register> = RegListBase::<Register> { regs: 39887, _of: PhantomData };
 }
 
 #[repr(C)]
@@ -239,7 +235,7 @@ pub struct RegisterTHelperXMMRegister {
 
 impl RegisterTHelperXMMRegister {
     pub const ALLOCATABLE_REGISTERS: RegListBase<XMMRegister> =
-        RegListBase::<XMMRegister> { regs: 32767, _of: std::marker::PhantomData };
+        RegListBase::<XMMRegister> { regs: 32767, _of: PhantomData };
 }
 
 #[repr(u32)]
@@ -327,7 +323,7 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
             allocator<pair<i32, T>>,
             raw_hash_set_2<FlatHashMapPolicy<i32, T>>,
         >::destroy_2(&raw mut (*this).moves_from_stack_slot);
-        array::<T, 16>::destroy(&raw mut (*this).moves_from_register);
+        array::destroy(&raw mut (*this).moves_from_register);
     }
 
     #[inline]
@@ -343,16 +339,8 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
             rt::len(&raw const (*this).moves_from_register.__elems),
             |e_1| <T as Construct>::construct(e_1),
         );
-        (*this).moves_from_stack_slot = flat_hash_map::<
-            i32,
-            T,
-            Hash<i32>,
-            equal_to<i32>,
-            allocator<pair<i32, T>>,
-            raw_hash_set_2<FlatHashMapPolicy<i32, T>>,
-        >::new();
-        (*this).materializing_register_moves =
-            array::<*mut ValueNode, 16> { __elems: [std::ptr::null_mut::<ValueNode>(); 16] };
+        (*this).moves_from_stack_slot = flat_hash_map::new();
+        (*this).materializing_register_moves = array::<*mut ValueNode, 16> { __elems: [ptr::null_mut(); 16] };
         (*this).materializing_stack_slot_moves = VectorI32PairValueNode::new();
         (*this).scratch_has_cycle_start = false;
     }
@@ -391,7 +379,7 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
     pub unsafe fn pop_targets_i32(ret: *mut T, this: *mut Self, source_slot: i32)
     where
         node_handle<T>: rt::Destroy,
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0> + Construct,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0> + Construct,
     {
         let mut handle = rt::room::<node_handle<T>>();
         raw_hash_set_2::<FlatHashMapPolicy<i32, T>>::extract_i32(
@@ -400,13 +388,14 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
             &raw const source_slot,
         );
         let _handle = rt::guard(&raw mut handle);
-        if node_handle_base::<T>::empty(&raw const handle.base) {
+        if node_handle_base::empty(&raw const handle.base) {
             <T as Construct>::construct(ret);
             return;
         }
-        <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
+        // DCHECK(!handle.mapped().is_empty());
+        <T as Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::ctor(
             ret,
-            node_handle::<T>::mapped(&raw const handle),
+            node_handle::mapped(&raw const handle),
         );
     }
 
@@ -426,6 +415,7 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
         RegisterT: StartEmitMoveChainValue<DECOMPRESS_IF_NEEDED, SourceT>
             + StartEmitMoveChainValue_2<DECOMPRESS_IF_NEEDED, SourceT>,
     {
+        // DCHECK(!scratch_has_cycle_start);
         let mut targets = rt::room::<T>();
         <Self as PopTargets<T, SourceT>>::pop_targets(&raw mut targets, this, source);
         let _targets = rt::guard(&raw mut targets);
@@ -479,8 +469,8 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
     where
         node_handle<T>: rt::Destroy,
         T: rt::Destroy
-            + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Destroy<(), (), (), 0, 0, 0>
+            + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>
+            + Dtor<(), (), (), 0, 0, 0>
             + Construct
             + IsEmpty,
         RegisterT:
@@ -498,6 +488,7 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
                     __ptr: <RegisterT as ContinueEmitMoveChainValue_3<DECOMPRESS_IF_NEEDED>>::value().p(),
                 }),
             );
+            // DCHECK(!scratch_has_cycle_start);
             <MaglevAssembler as Move<RegisterT>>::move_(
                 Self::masm(this),
                 (*this).scratch,
@@ -574,13 +565,13 @@ impl<RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool, T: Copy>
 #[derive(Clone, Copy)]
 pub struct DummyNeedsDecompression<RegisterT> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<RegisterT>,
+    pub _of: PhantomData<RegisterT>,
 }
 
 impl<RegisterT: Copy> DummyNeedsDecompression<RegisterT> {
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn new(p1: NeedsDecompression) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
+    pub unsafe fn new(p1: NeedsDecompression) -> Self { Self { _empty: 0, _of: PhantomData } }
 }
 
 /// The targets of moves from a source, i.e. the set of outgoing edges for
@@ -590,7 +581,7 @@ impl<RegisterT: Copy> DummyNeedsDecompression<RegisterT> {
 pub struct GapMoveTargets<RegisterT> {
     pub stack_slots: SmallVector<i32, 1>,
     pub registers: RegListBase<RegisterT>,
-    pub _of: std::marker::PhantomData<RegisterT>,
+    pub _of: PhantomData<RegisterT>,
 }
 
 #[repr(C)]
@@ -607,14 +598,14 @@ impl<RegisterT: Copy> GapMoveTargets<RegisterT> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).stack_slots = rt::zeroed!(SmallVector<i32, 1>);
-        <SmallVector<i32, 1>>::construct::<{ INLINE_SIZE_1 }>(&raw mut (*this).stack_slots);
-        (*this).registers = RegListBase::<RegisterT>::new();
+        SmallVector::construct::<{ INLINE_SIZE_1 }>(&raw mut (*this).stack_slots);
+        (*this).registers = RegListBase::new();
         _ = DummyNeedsDecompression::<RegisterT>::new(NeedsDecompression::DoesNotNeedDecompression);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        <SmallVector<i32, 1>>::construct_move::<{ INLINE_SIZE_1 }, 4>(
+        SmallVector::construct_move::<{ INLINE_SIZE_1 }, 4>(
             &raw mut (*this).stack_slots,
             &raw mut (*other).stack_slots,
         );
@@ -633,25 +624,25 @@ impl<RegisterT: Copy> GapMoveTargets<RegisterT> {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        (*this).registers.is_empty() && <SmallVector<i32, 1>>::empty(&raw const (*this).stack_slots)
+        (*this).registers.is_empty() && SmallVector::empty(&raw const (*this).stack_slots)
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<i32, 1>>::destroy(&raw mut (*this).stack_slots); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).stack_slots); }
 }
 
 impl GapMoveTargetsRegister {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).stack_slots = rt::zeroed!(SmallVector<i32, 1>);
-        <SmallVector<i32, 1>>::construct::<{ INLINE_SIZE_1 }>(&raw mut (*this).stack_slots);
-        (*this).registers = RegListBase::<Register>::new();
+        SmallVector::construct::<{ INLINE_SIZE_1 }>(&raw mut (*this).stack_slots);
+        (*this).registers = RegListBase::new();
         (*this).needs_decompression = NeedsDecompression::DoesNotNeedDecompression;
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        <SmallVector<i32, 1>>::construct_move::<{ INLINE_SIZE_1 }, 4>(
+        SmallVector::construct_move::<{ INLINE_SIZE_1 }, 4>(
             &raw mut (*this).stack_slots,
             &raw mut (*other).stack_slots,
         );
@@ -672,16 +663,16 @@ impl GapMoveTargetsRegister {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        (*this).registers.is_empty() && <SmallVector<i32, 1>>::empty(&raw const (*this).stack_slots)
+        (*this).registers.is_empty() && SmallVector::empty(&raw const (*this).stack_slots)
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <SmallVector<i32, 1>>::destroy(&raw mut (*this).stack_slots); }
+    pub unsafe fn destroy(this: *mut Self) { SmallVector::destroy(&raw mut (*this).stack_slots); }
 }
 
 impl<RegisterT: Copy> rt::Destroy for GapMoveTargets<RegisterT> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GapMoveTargets<RegisterT>) { GapMoveTargets::<RegisterT>::destroy(this) }
+    unsafe fn destroy(this: *mut GapMoveTargets<RegisterT>) { GapMoveTargets::destroy(this) }
 }
 
 impl rt::Destroy for GapMoveTargetsRegister {
@@ -699,32 +690,27 @@ impl ParallelMoveResolver<XMMRegister, false> {
 
     #[inline]
     pub unsafe fn emit_moves(this: *mut Self, scratch: XMMRegister) {
+        // DCHECK(!scratch.is_valid());
         (*this).scratch = scratch;
         let mut begin = (*ALLOCATABLE_REGISTERS_T_XMM_REGISTER_STATIC.p()).begin();
         let end = (*ALLOCATABLE_REGISTERS_T_XMM_REGISTER_STATIC.p()).end();
-        while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin);
-            Self::start_emit_move_chain::<XMMRegister>(this, reg);
-            let materializing_register_move = *array::<*mut ValueNode, 16>::index_mut(
-                &raw mut (*this).materializing_register_moves,
-                reg.base.code() as usize,
-            );
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
+            Self::start_emit_move_chain(this, reg);
+            let materializing_register_move =
+                *array::index_mut(&raw mut (*this).materializing_register_moves, reg.base.code() as usize);
             if !materializing_register_move.is_null() {
                 ValueNode::load_to_register_xmm_register(materializing_register_move, (*this).masm, reg);
             }
-            RegListBaseIterator::<XMMRegister>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
         // Emit stack moves until the move set is empty -- each EmitMoveChain will
         // pop entries off the moves_from_stack_slot map so we can't use a simple
         // iteration here.
-        while !raw_hash_set_2::<FlatHashMapPolicy<i32, GapMoveTargets<XMMRegister>>>::empty(
-            &raw const (*this).moves_from_stack_slot.base.base,
-        ) {
-            Self::start_emit_move_chain::<i32>(
+        while !raw_hash_set_2::empty(&raw const (*this).moves_from_stack_slot.base.base) {
+            Self::start_emit_move_chain(
                 this,
-                (*RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_3::arrow(&raw_hash_set_2::<
-                    FlatHashMapPolicy<i32, GapMoveTargets<XMMRegister>>,
-                >::begin_mut::<
+                (*RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_3::arrow(&raw_hash_set_2::begin_mut::<
                     map_slot_type<i32, GapMoveTargets<XMMRegister>>,
                 >(
                     &raw mut (*this).moves_from_stack_slot.base.base,
@@ -734,7 +720,7 @@ impl ParallelMoveResolver<XMMRegister, false> {
         }
         let mut begin_2 = VectorI32PairValueNode::begin_mut(&raw mut (*this).materializing_stack_slot_moves);
         let end_2 = VectorI32PairValueNode::end_mut(&raw mut (*this).materializing_stack_slot_moves);
-        while !eq_wrap_iter::<pair<i32, *mut ValueNode>>(begin_2, end_2) {
+        while !eq_wrap_iter(begin_2, end_2) {
             let pair { first: stack_slot, second: node } = *begin_2.deref();
             ValueNode::load_to_register_xmm_register(node, (*this).masm, (*this).scratch);
             MaglevAssembler::move_xmm_register(Self::masm(this), StackSlot { index: stack_slot }, (*this).scratch);
@@ -751,34 +737,32 @@ impl ParallelMoveResolver<XMMRegister, false> {
         target_needs_to_be_decompressed: bool,
     ) {
         // There shouldn't have been another move to this register already.
+        // DCHECK_IMPLIES(target_needs_to_be_decompressed, node->decompresses_tagged_result());
         let targets: *mut GapMoveTargets<XMMRegister> = if InstructionOperand::is_any_register(&raw const source) {
             let source_reg = to_register_t_xmm_register(&raw const source);
             if target_reg.base.eq(source_reg.base) {
                 // We should never have a register aliasing case that needs
                 // decompression, since this path is only used by exception phis and
                 // they have no reg->reg moves.
+                // DCHECK_EQ(needs_decompression, DoesNotNeedDecompression);
                 return;
             }
-            array::<GapMoveTargets<XMMRegister>, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
                 AllocatedOperand::cast_instruction_operand(&raw const source),
             );
-            RawHashMapI32_2::index_flat_hash_map_policy::<
-                i32,
+            RawHashMapI32_2::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargets<XMMRegister>,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_3,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
-            *array::<*mut ValueNode, 16>::index_mut(
-                &raw mut (*this).materializing_register_moves,
-                target_reg.base.code() as usize,
-            ) = node;
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
+            *array::index_mut(&raw mut (*this).materializing_register_moves, target_reg.base.code() as usize) = node;
             return;
         };
         RegListBase::<XMMRegister>::set(&raw mut (*targets).registers, target_reg);
@@ -794,12 +778,10 @@ impl ParallelMoveResolver<XMMRegister, false> {
     ) {
         // There shouldn't have been another move to this stack slot already.
         let needs_decompression = NeedsDecompression::DoesNotNeedDecompression;
+        // DCHECK_IMPLIES(target_needs_to_be_decompressed, node->decompresses_tagged_result());
         let targets: *mut GapMoveTargets<XMMRegister> = if InstructionOperand::is_any_register(&raw const source) {
             let source_reg = to_register_t_xmm_register(&raw const source);
-            array::<GapMoveTargets<XMMRegister>, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
@@ -809,21 +791,23 @@ impl ParallelMoveResolver<XMMRegister, false> {
             {
                 return;
             }
-            RawHashMapI32_2::index_flat_hash_map_policy::<
-                i32,
+            RawHashMapI32_2::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargets<XMMRegister>,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_3,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
-            VectorI32PairValueNode::emplace_back::<i32, *mut ValueNode, *mut i32, *mut *mut ValueNode>(
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
+            VectorI32PairValueNode::emplace_back_with_2_args::<*mut i32, *mut *mut ValueNode, i32, *mut ValueNode>(
                 &raw mut (*this).materializing_stack_slot_moves,
                 target_slot,
                 node,
             );
             return;
         };
-        <SmallVector<i32, 1>>::push_back(&raw mut (*targets).stack_slots, target_slot);
+        SmallVector::push_back(&raw mut (*targets).stack_slots, target_slot);
     }
 
     /// Finds and clears the targets for a given source. In terms of move graph,
@@ -832,12 +816,9 @@ impl ParallelMoveResolver<XMMRegister, false> {
     pub unsafe fn pop_targets(ret: *mut GapMoveTargets<XMMRegister>, this: *mut Self, source_reg: XMMRegister) {
         {
             rt::temp!(t, GapMoveTargets<XMMRegister>);
-            exchange_move::<GapMoveTargets<XMMRegister>>(
+            exchange_move(
                 ret,
-                array::<GapMoveTargets<XMMRegister>, 16>::index_mut(
-                    &raw mut (*this).moves_from_register,
-                    source_reg.base.code() as usize,
-                ),
+                array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize),
                 {
                     GapMoveTargets::<XMMRegister>::construct(t.p());
                     t.live()
@@ -860,18 +841,15 @@ impl ParallelMoveResolver<XMMRegister, false> {
                 string_view::of(c"--   * Cycle"),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_512_VALUE.p() }),
             );
-            MaglevAssembler::move_xmm_register_xmm_register_xmm_register(
-                Self::masm(this),
-                (*this).scratch,
-                chain_start,
-            );
+            // DCHECK(!scratch_has_cycle_start);
+            MaglevAssembler::move_2_xmm_registers(Self::masm(this), (*this).scratch, chain_start);
             (*this).scratch_has_cycle_start = true;
             return true;
         }
         let mut targets = rt::room!(GapMoveTargets<XMMRegister>);
         Self::pop_targets(&raw mut targets, this, source);
         let _targets = rt::guard(&raw mut targets);
-        if GapMoveTargets::<XMMRegister>::is_empty(&raw const targets) {
+        if GapMoveTargets::is_empty(&raw const targets) {
             AssemblerBase::record_comment(
                 Self::masm(this) as *mut AssemblerBase,
                 string_view::of(c"--   * End of chain"),
@@ -879,7 +857,7 @@ impl ParallelMoveResolver<XMMRegister, false> {
             );
             return false;
         }
-        let has_cycle = Self::recursively_emit_move_chain_targets::<XMMRegister>(this, chain_start, &raw mut targets);
+        let has_cycle = Self::recursively_emit_move_chain_targets(this, chain_start, &raw mut targets);
         Self::emit_moves_from_source(this, source, &raw mut targets);
         has_cycle
     }
@@ -888,7 +866,7 @@ impl ParallelMoveResolver<XMMRegister, false> {
     pub unsafe fn push_xmm_register(this: *mut Self, reg: XMMRegister) {
         MacroAssembler::push_all_xmm_register(
             Self::masm(this) as *mut MacroAssembler,
-            RegListBase::<XMMRegister>::from_initializer_list(initializer_list::of(&[reg])),
+            RegListBase::from_initializer_list(initializer_list::of(&[reg])),
             STACK_SAVED_SAVED_FP_SIZE,
         );
     }
@@ -897,7 +875,7 @@ impl ParallelMoveResolver<XMMRegister, false> {
     pub unsafe fn pop_xmm_register(this: *mut Self, reg: XMMRegister) {
         MacroAssembler::pop_all_xmm_register(
             Self::masm(this) as *mut MacroAssembler,
-            RegListBase::<XMMRegister>::from_initializer_list(initializer_list::of(&[reg])),
+            RegListBase::from_initializer_list(initializer_list::of(&[reg])),
             STACK_SAVED_SAVED_FP_SIZE,
         );
     }
@@ -943,7 +921,7 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
         let mut has_cycle = false;
         let mut begin = (*targets).registers.begin();
         let end = (*targets).registers.end();
-        while RegListBaseIterator::<RegisterT>::ne(&raw mut begin, end) {
+        while RegListBaseIterator::ne(&raw mut begin, end) {
             let target = RegListBaseIterator::<RegisterT>::deref(&raw mut begin);
             has_cycle |= <Self as ContinueEmitMoveChain<ChainStartT, RegisterT>>::continue_emit_move_chain(
                 this,
@@ -953,8 +931,8 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
             RegListBaseIterator::<RegisterT>::inc(&raw mut begin);
         }
         for target_slot in rt::values(
-            <SmallVector<i32, 1>>::begin_mut(&raw mut (*targets).stack_slots),
-            <SmallVector<i32, 1>>::end_mut(&raw mut (*targets).stack_slots),
+            SmallVector::begin_mut(&raw mut (*targets).stack_slots),
+            SmallVector::end_mut(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= <Self as ContinueEmitMoveChain<ChainStartT, i32>>::continue_emit_move_chain(
                 this,
@@ -975,10 +953,12 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
         MaglevAssembler: maglev_assembler::Move<RegisterT, RegisterT> + MoveStackSlot<RegisterT>,
         RegListBase<RegisterT>: Clear<RegisterT>,
     {
+        // DCHECK(moves_from_register[source_reg.code()].is_empty());
         let mut begin = (*targets).registers.begin();
         let end = (*targets).registers.end();
-        while RegListBaseIterator::<RegisterT>::ne(&raw mut begin, end) {
+        while RegListBaseIterator::ne(&raw mut begin, end) {
             let target_reg = RegListBaseIterator::<RegisterT>::deref(&raw mut begin);
+            // DCHECK(moves_from_register[target_reg.code()].is_empty());
             <MaglevAssembler as maglev_assembler::Move<RegisterT, RegisterT>>::move_(
                 Self::masm(this),
                 target_reg,
@@ -987,9 +967,10 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
             RegListBaseIterator::<RegisterT>::inc(&raw mut begin);
         }
         for target_slot in rt::values(
-            <SmallVector<i32, 1>>::begin_mut(&raw mut (*targets).stack_slots),
-            <SmallVector<i32, 1>>::end_mut(&raw mut (*targets).stack_slots),
+            SmallVector::begin_mut(&raw mut (*targets).stack_slots),
+            SmallVector::end_mut(&raw mut (*targets).stack_slots),
         ) {
+            // DCHECK_EQ(moves_from_stack_slot.find(target_slot), moves_from_stack_slot.end());
             <MaglevAssembler as MoveStackSlot<RegisterT>>::move_(
                 Self::masm(this),
                 StackSlot { index: target_slot },
@@ -1006,12 +987,14 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
         Self: Push<RegisterT>,
         MaglevAssembler: Move<RegisterT> + maglev_assembler::Move<RegisterT, RegisterT> + MoveStackSlot<RegisterT>,
     {
+        // DCHECK_EQ(moves_from_stack_slot.find(source_slot), moves_from_stack_slot.end());
         // Cache the slot value on a register.
         let register_with_slot_value: RegisterT = if !(*targets).registers.is_empty() {
             // If one of the targets is a register, we can move our value into it and
             // optimize the moves from this stack slot to always be via that register.
             RegListBase::<RegisterT>::pop_first(&raw mut (*targets).registers)
         } else {
+            // DCHECK(!targets.stack_slots.empty());
             // Otherwise, cache the slot value on the scratch register, clobbering it
             // if necessary.
             if (*this).scratch_has_cycle_start {
@@ -1021,6 +1004,8 @@ impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
             (*this).scratch
         };
         // Now emit moves from that cached register instead of from the stack slot.
+        // DCHECK(register_with_slot_value.is_valid());
+        // DCHECK(moves_from_register[register_with_slot_value.code()].is_empty());
         <MaglevAssembler as Move<RegisterT>>::move_(
             Self::masm(this),
             register_with_slot_value,
@@ -1037,11 +1022,11 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
     pub unsafe fn emit_moves(this: *mut Self, scratch: Register)
     where
         T: rt::Destroy
-            + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>
+            + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>
             + AssignMove
             + Construct
             + IsEmpty
-            + Destroy<(), (), (), 0, 0, 0>,
+            + Dtor<(), (), (), 0, 0, 0>,
         node_handle<T>: rt::Destroy,
         Self: AllocatableRegistersT
             + RecursivelyEmitMoveChainTargets<Register, T>
@@ -1053,32 +1038,27 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
             + StartEmitMoveChainValue<DECOMPRESS_IF_NEEDED, i32>
             + StartEmitMoveChainValue_2<DECOMPRESS_IF_NEEDED, i32>,
     {
+        // DCHECK(!scratch.is_valid());
         (*this).scratch = scratch;
         let mut begin = (*<Self as AllocatableRegistersT>::value().p()).begin();
         let end = (*<Self as AllocatableRegistersT>::value().p()).end();
-        while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseIterator::deref(&raw mut begin);
             Self::start_emit_move_chain::<Register>(this, reg);
-            let materializing_register_move = *array::<*mut ValueNode, 16>::index_mut(
-                &raw mut (*this).materializing_register_moves,
-                reg.base.code() as usize,
-            );
+            let materializing_register_move =
+                *array::index_mut(&raw mut (*this).materializing_register_moves, reg.base.code() as usize);
             if !materializing_register_move.is_null() {
                 ValueNode::load_to_register(materializing_register_move, (*this).masm, reg);
             }
-            RegListBaseIterator::<Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
         // Emit stack moves until the move set is empty -- each EmitMoveChain will
         // pop entries off the moves_from_stack_slot map so we can't use a simple
         // iteration here.
-        while !raw_hash_set_2::<FlatHashMapPolicy<i32, T>>::empty(&raw const (*this).moves_from_stack_slot.base.base) {
+        while !raw_hash_set_2::empty(&raw const (*this).moves_from_stack_slot.base.base) {
             Self::start_emit_move_chain::<i32>(
                 this,
-                (*raw_hash_set_iterator::<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>>::arrow(&raw_hash_set_2::<
-                    FlatHashMapPolicy<i32, T>,
-                >::begin_mut::<
-                    map_slot_type<i32, T>,
-                >(
+                (*raw_hash_set_iterator::arrow(&raw_hash_set_2::begin_mut::<map_slot_type<i32, T>>(
                     &raw mut (*this).moves_from_stack_slot.base.base,
                 )))
                 .first,
@@ -1086,7 +1066,7 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
         }
         let mut begin_2 = VectorI32PairValueNode::begin_mut(&raw mut (*this).materializing_stack_slot_moves);
         let end_2 = VectorI32PairValueNode::end_mut(&raw mut (*this).materializing_stack_slot_moves);
-        while !eq_wrap_iter::<pair<i32, *mut ValueNode>>(begin_2, end_2) {
+        while !eq_wrap_iter(begin_2, end_2) {
             let pair { first: stack_slot, second: node } = *begin_2.deref();
             ValueNode::load_to_register(node, (*this).masm, (*this).scratch);
             MaglevAssembler::move_(Self::masm(this), StackSlot { index: stack_slot }, (*this).scratch);
@@ -1097,13 +1077,13 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
     #[inline]
     pub unsafe fn pop_targets(ret: *mut T, this: *mut Self, source_reg: Register)
     where
-        T: rt::Destroy + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + AssignMove + Construct,
+        T: rt::Destroy + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + AssignMove + Construct,
     {
         {
             rt::temp!(t, T);
-            exchange_move::<T>(
+            exchange_move(
                 ret,
-                array::<T, 16>::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize),
+                array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize),
                 {
                     <T as Construct>::construct(t.p());
                     t.live()
@@ -1115,11 +1095,7 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
     #[inline]
     pub unsafe fn continue_emit_move_chain_register(this: *mut Self, chain_start: Register, source: Register) -> bool
     where
-        T: rt::Destroy
-            + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + AssignMove
-            + Construct
-            + IsEmpty,
+        T: rt::Destroy + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + AssignMove + Construct + IsEmpty,
         Register:
             ContinueEmitMoveChainValue_4<DECOMPRESS_IF_NEEDED> + ContinueEmitMoveChainValue_5<DECOMPRESS_IF_NEEDED>,
         Self: RecursivelyEmitMoveChainTargets<Register, T> + EmitMovesFromSource<Register, T>,
@@ -1134,7 +1110,8 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
                     __ptr: <Register as ContinueEmitMoveChainValue_4<DECOMPRESS_IF_NEEDED>>::value().p(),
                 }),
             );
-            MaglevAssembler::move_register_register(Self::masm(this), (*this).scratch, chain_start);
+            // DCHECK(!scratch_has_cycle_start);
+            MaglevAssembler::move_2_registers(Self::masm(this), (*this).scratch, chain_start);
             (*this).scratch_has_cycle_start = true;
             return true;
         }
@@ -1161,7 +1138,7 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> ParallelMoveResolver<Register, D
     }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, reg: Register) { MaglevAssembler::push::<Register>(Self::masm(this), reg); }
+    pub unsafe fn push(this: *mut Self, reg: Register) { MaglevAssembler::push(Self::masm(this), reg); }
 
     #[inline]
     pub unsafe fn pop(this: *mut Self, reg: Register) { MaglevAssembler::pop(Self::masm(this), reg); }
@@ -1177,34 +1154,32 @@ impl ParallelMoveResolver<Register, false> {
         target_needs_to_be_decompressed: bool,
     ) {
         // There shouldn't have been another move to this register already.
+        // DCHECK_IMPLIES(target_needs_to_be_decompressed, node->decompresses_tagged_result());
         let targets: *mut GapMoveTargets<Register> = if InstructionOperand::is_any_register(&raw const source) {
             let source_reg = to_register_t_register(&raw const source);
             if target_reg.base.eq(source_reg.base) {
                 // We should never have a register aliasing case that needs
                 // decompression, since this path is only used by exception phis and
                 // they have no reg->reg moves.
+                // DCHECK_EQ(needs_decompression, DoesNotNeedDecompression);
                 return;
             }
-            array::<GapMoveTargets<Register>, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
                 AllocatedOperand::cast_instruction_operand(&raw const source),
             );
-            RawHashMapI32::index_flat_hash_map_policy::<
-                i32,
+            RawHashMapI32::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargets<Register>,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
-            *array::<*mut ValueNode, 16>::index_mut(
-                &raw mut (*this).materializing_register_moves,
-                target_reg.base.code() as usize,
-            ) = node;
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
+            *array::index_mut(&raw mut (*this).materializing_register_moves, target_reg.base.code() as usize) = node;
             return;
         };
         RegListBase::<Register>::set(&raw mut (*targets).registers, target_reg);
@@ -1220,12 +1195,10 @@ impl ParallelMoveResolver<Register, false> {
     ) {
         // There shouldn't have been another move to this stack slot already.
         let needs_decompression = NeedsDecompression::DoesNotNeedDecompression;
+        // DCHECK_IMPLIES(target_needs_to_be_decompressed, node->decompresses_tagged_result());
         let targets: *mut GapMoveTargets<Register> = if InstructionOperand::is_any_register(&raw const source) {
             let source_reg = to_register_t_register(&raw const source);
-            array::<GapMoveTargets<Register>, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
@@ -1235,21 +1208,23 @@ impl ParallelMoveResolver<Register, false> {
             {
                 return;
             }
-            RawHashMapI32::index_flat_hash_map_policy::<
-                i32,
+            RawHashMapI32::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargets<Register>,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
-            VectorI32PairValueNode::emplace_back::<i32, *mut ValueNode, *mut i32, *mut *mut ValueNode>(
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
+            VectorI32PairValueNode::emplace_back_with_2_args::<*mut i32, *mut *mut ValueNode, i32, *mut ValueNode>(
                 &raw mut (*this).materializing_stack_slot_moves,
                 target_slot,
                 node,
             );
             return;
         };
-        <SmallVector<i32, 1>>::push_back(&raw mut (*targets).stack_slots, target_slot);
+        SmallVector::push_back(&raw mut (*targets).stack_slots, target_slot);
     }
 }
 
@@ -1273,31 +1248,28 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
                 // We should never have a register aliasing case that needs
                 // decompression, since this path is only used by exception phis and
                 // they have no reg->reg moves.
+                // DCHECK_EQ(needs_decompression, DoesNotNeedDecompression);
                 return;
             }
-            array::<GapMoveTargetsRegister, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
                 AllocatedOperand::cast_instruction_operand(&raw const source),
             );
-            raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>>::index_flat_hash_map_policy::<
-                i32,
+            raw_hash_map::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargetsRegister,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_2,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
             if matches!(needs_decompression, NeedsDecompression::NeedsDecompression) {
                 ValueNode::set_tagged_result_needs_decompress(node);
             }
-            *array::<*mut ValueNode, 16>::index_mut(
-                &raw mut (*this).materializing_register_moves,
-                target_reg.base.code() as usize,
-            ) = node;
+            *array::index_mut(&raw mut (*this).materializing_register_moves, target_reg.base.code() as usize) = node;
             return;
         };
         RegListBase::<Register>::set(&raw mut (*targets).registers, target_reg);
@@ -1321,10 +1293,7 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
         }
         let targets: *mut GapMoveTargetsRegister = if InstructionOperand::is_any_register(&raw const source) {
             let source_reg = to_register_t_register(&raw const source);
-            array::<GapMoveTargetsRegister, 16>::index_mut(
-                &raw mut (*this).moves_from_register,
-                source_reg.base.code() as usize,
-            )
+            array::index_mut(&raw mut (*this).moves_from_register, source_reg.base.code() as usize)
         } else if InstructionOperand::is_any_stack_slot(&raw const source) {
             let source_slot = MaglevAssembler::get_frame_pointer_offset_for_stack_slot(
                 (*this).masm,
@@ -1334,24 +1303,26 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
             {
                 return;
             }
-            raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>>::index_flat_hash_map_policy::<
-                i32,
+            raw_hash_map::index_flat_hash_map_policy_2::<
+                _,
                 GapMoveTargetsRegister,
                 RawHashSetIteratorI32FlatHashMapPolicyGapMoveTargets_2,
                 (),
             >(&raw mut (*this).moves_from_stack_slot.base, &raw const source_slot)
         } else {
+            // DCHECK(source.is_constant());
+            // DCHECK(is_constant_node(node->opcode()));
             if matches!(needs_decompression, NeedsDecompression::NeedsDecompression) {
                 ValueNode::set_tagged_result_needs_decompress(node);
             }
-            VectorI32PairValueNode::emplace_back::<i32, *mut ValueNode, *mut i32, *mut *mut ValueNode>(
+            VectorI32PairValueNode::emplace_back_with_2_args::<*mut i32, *mut *mut ValueNode, i32, *mut ValueNode>(
                 &raw mut (*this).materializing_stack_slot_moves,
                 target_slot,
                 node,
             );
             return;
         };
-        <SmallVector<i32, 1>>::push_back(&raw mut (*targets).stack_slots, target_slot);
+        SmallVector::push_back(&raw mut (*targets).stack_slots, target_slot);
         if matches!(needs_decompression, NeedsDecompression::NeedsDecompression) {
             (*targets).needs_decompression = NeedsDecompression::NeedsDecompression;
         }
@@ -1359,6 +1330,7 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
 
     #[inline]
     pub unsafe fn emit_moves_from_source(this: *mut Self, source_reg: Register, targets: *mut GapMoveTargetsRegister) {
+        // DCHECK(moves_from_register[source_reg.code()].is_empty());
         // The decompress_if_needed clause is redundant with the if-constexpr above,
         // but otherwise this code cannot be compiled by compilers not yet
         // implementing CWG2518.
@@ -1367,27 +1339,31 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
         }
         let mut begin = (*targets).registers.begin();
         let end = (*targets).registers.end();
-        while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-            let target_reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
-            MaglevAssembler::move_register_register(Self::masm(this), target_reg, source_reg);
-            RegListBaseIterator::<Register>::inc(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let target_reg = RegListBaseIterator::deref(&raw mut begin);
+            // DCHECK(moves_from_register[target_reg.code()].is_empty());
+            MaglevAssembler::move_2_registers(Self::masm(this), target_reg, source_reg);
+            RegListBaseIterator::inc(&raw mut begin);
         }
         for target_slot in rt::values(
-            <SmallVector<i32, 1>>::begin_mut(&raw mut (*targets).stack_slots),
-            <SmallVector<i32, 1>>::end_mut(&raw mut (*targets).stack_slots),
+            SmallVector::begin_mut(&raw mut (*targets).stack_slots),
+            SmallVector::end_mut(&raw mut (*targets).stack_slots),
         ) {
+            // DCHECK_EQ(moves_from_stack_slot.find(target_slot), moves_from_stack_slot.end());
             MaglevAssembler::move_(Self::masm(this), StackSlot { index: target_slot }, source_reg);
         }
     }
 
     #[inline]
     pub unsafe fn emit_moves_from_source_i32(this: *mut Self, source_slot: i32, targets: *mut GapMoveTargetsRegister) {
+        // DCHECK_EQ(moves_from_stack_slot.find(source_slot), moves_from_stack_slot.end());
         // Cache the slot value on a register.
         let register_with_slot_value: Register = if !(*targets).registers.is_empty() {
             // If one of the targets is a register, we can move our value into it and
             // optimize the moves from this stack slot to always be via that register.
-            RegListBase::<Register>::pop_first(&raw mut (*targets).registers)
+            RegListBase::pop_first(&raw mut (*targets).registers)
         } else {
+            // DCHECK(!targets.stack_slots.empty());
             // Otherwise, cache the slot value on the scratch register, clobbering it
             // if necessary.
             if (*this).scratch_has_cycle_start {
@@ -1397,6 +1373,8 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
             (*this).scratch
         };
         // Now emit moves from that cached register instead of from the stack slot.
+        // DCHECK(register_with_slot_value.is_valid());
+        // DCHECK(moves_from_register[register_with_slot_value.code()].is_empty());
         MaglevAssembler::move_register(Self::masm(this), register_with_slot_value, StackSlot { index: source_slot });
         // Decompress after the first move, subsequent moves reuse this register so
         // they're guaranteed to be decompressed.
@@ -1426,18 +1404,18 @@ impl ParallelMoveResolver<Register, true, GapMoveTargetsRegister> {
         let mut has_cycle = false;
         let mut begin = (*targets).registers.begin();
         let end = (*targets).registers.end();
-        while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-            let target = RegListBaseIterator::<Register>::deref(&raw mut begin);
+        while RegListBaseIterator::ne(&raw mut begin, end) {
+            let target = RegListBaseIterator::deref(&raw mut begin);
             has_cycle |= <Self as ContinueEmitMoveChain<ChainStartT, Register>>::continue_emit_move_chain(
                 this,
                 chain_start,
                 target,
             );
-            RegListBaseIterator::<Register>::inc(&raw mut begin);
+            RegListBaseIterator::inc(&raw mut begin);
         }
         for target_slot in rt::values(
-            <SmallVector<i32, 1>>::begin_mut(&raw mut (*targets).stack_slots),
-            <SmallVector<i32, 1>>::end_mut(&raw mut (*targets).stack_slots),
+            SmallVector::begin_mut(&raw mut (*targets).stack_slots),
+            SmallVector::end_mut(&raw mut (*targets).stack_slots),
         ) {
             has_cycle |= <Self as ContinueEmitMoveChain<ChainStartT, i32>>::continue_emit_move_chain(
                 this,
@@ -1492,12 +1470,12 @@ pub trait AllocatableRegistersT: Sized {
     unsafe fn value() -> &'static rt::Const<RegListBase<Register>>;
 }
 
-impl<RegisterT: Copy> Destroy<(), (), (), 0, 0, 0> for GapMoveTargets<RegisterT> {
+impl<RegisterT: Copy> Dtor<(), (), (), 0, 0, 0> for GapMoveTargets<RegisterT> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GapMoveTargets::<RegisterT>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { GapMoveTargets::<RegisterT>::destroy(this) }
 }
 
-rt::forward!(GapMoveTargetsRegister as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GapMoveTargetsRegister as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl<RegisterT: Copy> Construct for GapMoveTargets<RegisterT> {
     #[inline(always)]
@@ -1506,16 +1484,14 @@ impl<RegisterT: Copy> Construct for GapMoveTargets<RegisterT> {
 
 rt::forward!(GapMoveTargetsRegister as Construct: construct(this: *mut Self) = Self::construct);
 
-impl<RegisterT: Copy> ConstructMove<*mut GapMoveTargets<RegisterT>, 0, (), (), (), (), (), (), (), (), (), ()>
+impl<RegisterT: Copy> Ctor<*mut GapMoveTargets<RegisterT>, 0, (), (), (), (), (), (), (), (), (), ()>
     for GapMoveTargets<RegisterT>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        GapMoveTargets::<RegisterT>::construct_move(this, other)
-    }
+    unsafe fn ctor(this: *mut Self, other: *mut Self) { GapMoveTargets::<RegisterT>::construct_move(this, other) }
 }
 
-rt::forward!(GapMoveTargetsRegister as ConstructMove<*mut GapMoveTargetsRegister, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(GapMoveTargetsRegister as Ctor<*mut GapMoveTargetsRegister, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl<RegisterT: Copy> AssignMove for GapMoveTargets<RegisterT> {
     #[inline(always)]
@@ -1532,17 +1508,17 @@ impl<RegisterT: Copy> IsEmpty for GapMoveTargets<RegisterT> {
 }
 
 rt::forward!(GapMoveTargetsRegister as IsEmpty: is_empty(this: *const Self) -> bool = Self::is_empty);
-rt::forward!(ParallelMoveResolver<Register, false> as RecordMoveToRegister<Register>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: Register, target_needs_to_be_decompressed: bool) = <ParallelMoveResolver<Register, false>>::record_move_to_register);
-rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as RecordMoveToRegister<Register>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: Register, target_needs_to_be_decompressed: bool) = ParallelMoveResolver::<Register, true, GapMoveTargetsRegister>::record_move_to_register);
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as RecordMoveToRegister<XMMRegister>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: XMMRegister, target_needs_to_be_decompressed: bool) = <ParallelMoveResolver<XMMRegister, false>>::record_move_to_register);
-rt::forward!(ParallelMoveResolver<Register, false> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = <ParallelMoveResolver<Register, false>>::record_move_to_stack_slot);
-rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = ParallelMoveResolver::<Register, true, GapMoveTargetsRegister>::record_move_to_stack_slot);
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = <ParallelMoveResolver<XMMRegister, false>>::record_move_to_stack_slot);
+rt::forward!(ParallelMoveResolver<Register, false> as RecordMoveToRegister<Register>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: Register, target_needs_to_be_decompressed: bool) = Self::record_move_to_register);
+rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as RecordMoveToRegister<Register>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: Register, target_needs_to_be_decompressed: bool) = Self::record_move_to_register);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as RecordMoveToRegister<XMMRegister>: record_move_to_register(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_reg: XMMRegister, target_needs_to_be_decompressed: bool) = Self::record_move_to_register);
+rt::forward!(ParallelMoveResolver<Register, false> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = Self::record_move_to_stack_slot);
+rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = Self::record_move_to_stack_slot);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as RecordMoveToStackSlot: record_move_to_stack_slot(this: *mut Self, node: *mut ValueNode, source: InstructionOperand, target_slot: i32, target_needs_to_be_decompressed: bool) = Self::record_move_to_stack_slot);
 
 impl<T: Copy, const DECOMPRESS_IF_NEEDED: bool> PopTargets<T, Register>
     for ParallelMoveResolver<Register, DECOMPRESS_IF_NEEDED, T>
 where
-    T: rt::Destroy + ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + AssignMove + Construct,
+    T: rt::Destroy + Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + AssignMove + Construct,
 {
     #[inline(always)]
     unsafe fn pop_targets(ret: *mut T, this: *mut Self, source_reg: Register) {
@@ -1550,13 +1526,13 @@ where
     }
 }
 
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as PopTargets<GapMoveTargets<XMMRegister>, XMMRegister>: pop_targets(ret: *mut GapMoveTargets<XMMRegister>, this: *mut Self, source_reg: XMMRegister) = <ParallelMoveResolver<XMMRegister, false>>::pop_targets);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as PopTargets<GapMoveTargets<XMMRegister>, XMMRegister>: pop_targets(ret: *mut GapMoveTargets<XMMRegister>, this: *mut Self, source_reg: XMMRegister) = Self::pop_targets);
 
 impl<T: Copy, RegisterT: Copy, const DECOMPRESS_IF_NEEDED: bool> PopTargets<T, i32>
     for ParallelMoveResolver<RegisterT, DECOMPRESS_IF_NEEDED, T>
 where
     node_handle<T>: rt::Destroy,
-    T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0> + Construct,
+    T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0> + Construct,
 {
     #[inline(always)]
     unsafe fn pop_targets(ret: *mut T, this: *mut Self, source_slot: i32) {
@@ -1627,7 +1603,7 @@ rt::forward!(ParallelMoveResolver<XMMRegister, false> as ContinueEmitMoveChain<i
 rt::forward!(ParallelMoveResolver<XMMRegister, false> as ContinueEmitMoveChain<XMMRegister, i32>: continue_emit_move_chain(this: *mut Self, chain_start: XMMRegister, source: i32) -> bool = <ParallelMoveResolver<XMMRegister, false>>::continue_emit_move_chain::<XMMRegister, i32>);
 rt::forward!(ParallelMoveResolver<Register, false> as ContinueEmitMoveChain<Register, Register>: continue_emit_move_chain(this: *mut Self, chain_start: Register, source: Register) -> bool = <ParallelMoveResolver<Register, false>>::continue_emit_move_chain_register);
 rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as ContinueEmitMoveChain<Register, Register>: continue_emit_move_chain(this: *mut Self, chain_start: Register, source: Register) -> bool = Self::continue_emit_move_chain_register);
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as ContinueEmitMoveChain<XMMRegister, XMMRegister>: continue_emit_move_chain(this: *mut Self, chain_start: XMMRegister, source: XMMRegister) -> bool = <ParallelMoveResolver<XMMRegister, false>>::continue_emit_move_chain_xmm_register);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as ContinueEmitMoveChain<XMMRegister, XMMRegister>: continue_emit_move_chain(this: *mut Self, chain_start: XMMRegister, source: XMMRegister) -> bool = Self::continue_emit_move_chain_xmm_register);
 
 pub trait ContinueEmitMoveChain<ChainStartT, SourceT>: Sized {
     unsafe fn continue_emit_move_chain(this: *mut Self, chain_start: ChainStartT, source: SourceT) -> bool;
@@ -1679,7 +1655,7 @@ pub trait MoveStackSlot<T>: Sized {
 
 rt::forward!(ParallelMoveResolver<Register, false> as EmitMovesFromSource<Register, GapMoveTargets<Register>>: emit_moves_from_source(this: *mut Self, source_reg: Register, targets: *mut GapMoveTargets<Register>) = <ParallelMoveResolver<Register, false>>::emit_moves_from_source);
 rt::forward!(ParallelMoveResolver<XMMRegister, false> as EmitMovesFromSource<XMMRegister, GapMoveTargets<XMMRegister>>: emit_moves_from_source(this: *mut Self, source_reg: XMMRegister, targets: *mut GapMoveTargets<XMMRegister>) = <ParallelMoveResolver<XMMRegister, false>>::emit_moves_from_source);
-rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as EmitMovesFromSource<Register, GapMoveTargetsRegister>: emit_moves_from_source(this: *mut Self, source_reg: Register, targets: *mut GapMoveTargetsRegister) = ParallelMoveResolver::<Register, true, GapMoveTargetsRegister>::emit_moves_from_source);
+rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as EmitMovesFromSource<Register, GapMoveTargetsRegister>: emit_moves_from_source(this: *mut Self, source_reg: Register, targets: *mut GapMoveTargetsRegister) = Self::emit_moves_from_source);
 
 pub trait Push<RegisterT>: Sized {
     unsafe fn push(this: *mut Self, reg: RegisterT);
@@ -1687,7 +1663,7 @@ pub trait Push<RegisterT>: Sized {
 
 rt::forward!(ParallelMoveResolver<Register, false> as EmitMovesFromSource<i32, GapMoveTargets<Register>>: emit_moves_from_source(this: *mut Self, source_slot: i32, targets: *mut GapMoveTargets<Register>) = <ParallelMoveResolver<Register, false>>::emit_moves_from_source_i32);
 rt::forward!(ParallelMoveResolver<XMMRegister, false> as EmitMovesFromSource<i32, GapMoveTargets<XMMRegister>>: emit_moves_from_source(this: *mut Self, source_slot: i32, targets: *mut GapMoveTargets<XMMRegister>) = <ParallelMoveResolver<XMMRegister, false>>::emit_moves_from_source_i32);
-rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as EmitMovesFromSource<i32, GapMoveTargetsRegister>: emit_moves_from_source(this: *mut Self, source_slot: i32, targets: *mut GapMoveTargetsRegister) = ParallelMoveResolver::<Register, true, GapMoveTargetsRegister>::emit_moves_from_source_i32);
+rt::forward!(ParallelMoveResolver<Register, true, GapMoveTargetsRegister> as EmitMovesFromSource<i32, GapMoveTargetsRegister>: emit_moves_from_source(this: *mut Self, source_slot: i32, targets: *mut GapMoveTargetsRegister) = Self::emit_moves_from_source_i32);
 
 impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> Push<Register>
     for ParallelMoveResolver<Register, DECOMPRESS_IF_NEEDED, T>
@@ -1698,7 +1674,7 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> Push<Register>
     }
 }
 
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as Push<XMMRegister>: push(this: *mut Self, reg: XMMRegister) = <ParallelMoveResolver<XMMRegister, false>>::push_xmm_register);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as Push<XMMRegister>: push(this: *mut Self, reg: XMMRegister) = Self::push_xmm_register);
 
 impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> Pop<Register>
     for ParallelMoveResolver<Register, DECOMPRESS_IF_NEEDED, T>
@@ -1709,7 +1685,7 @@ impl<const DECOMPRESS_IF_NEEDED: bool, T: Copy> Pop<Register>
     }
 }
 
-rt::forward!(ParallelMoveResolver<XMMRegister, false> as Pop<XMMRegister>: pop(this: *mut Self, reg: XMMRegister) = <ParallelMoveResolver<XMMRegister, false>>::pop_xmm_register);
+rt::forward!(ParallelMoveResolver<XMMRegister, false> as Pop<XMMRegister>: pop(this: *mut Self, reg: XMMRegister) = Self::pop_xmm_register);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1741,10 +1717,12 @@ impl ExceptionHandlerTrampolineBuilder {
 
     #[inline]
     pub unsafe fn emit_trampoline_for(this: *mut Self, node: *mut NodeBase) {
+        rt::dcheck!(NodeBase::properties(node).can_throw());
         let handler_info = NodeBase::exception_handler_info_mut(node);
         if ExceptionHandlerInfo::should_lazy_deopt(handler_info) {
             return;
         }
+        rt::dcheck!(ExceptionHandlerInfo::has_exception_handler(handler_info));
         let catch_block = ExceptionHandlerInfo::catch_block(handler_info);
         let deopt_info = NodeBase::lazy_deopt_info_mut(node);
         // The exception handler trampoline resolves moves for exception phis and
@@ -1823,11 +1801,12 @@ impl ExceptionHandlerTrampolineBuilder {
             return;
         }
         let range = BasicBlock::phis(catch_block);
-        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
-        let end = <ThreadedListBase<Phi>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
             'next: {
-                let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
+                rt::dcheck!(Phi::is_exception_phi(phi));
                 if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
                     break 'next;
                 }
@@ -1838,23 +1817,30 @@ impl ExceptionHandlerTrampolineBuilder {
                     // already in the right spot, but we do have to ensure it isn't
                     // clobbered by calls to the NewHeapNumber builtin during
                     // materialisation.
+                    // DCHECK_EQ(target.assigned_general_register(), RETURN_REGISTER0);
                     *save_accumulator = true;
                     break 'next;
                 }
                 let mut source = CompactInterpreterFrameState::get_value_of(register_frame, Phi::owner(phi), unit);
+                rt::dcheck!(!source.is_null());
                 let vobj = NodeBase::try_cast_mut::<VirtualObject, { NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(
                     &raw mut (*source).base.base,
                 );
                 if !vobj.is_null() {
+                    rt::dcheck!(InlinedAllocation::has_escaped(VirtualObject::allocation(vobj)));
                     source = &raw mut (*VirtualObject::allocation(vobj)).base.base.base.base;
                 }
                 // All registers must have been spilled due to the call.
                 // TODO(jgruber): Which call? Because any throw requires at least a call
                 // to Runtime::kThrowFoo?
+                rt::dcheck!(!InstructionOperand::is_register(&RegallocValueNodeInfo::allocation(
+                    ValueNode::regalloc_info(source)
+                )));
                 // The DeoptInfoVisitor should unwrap identity nodes in frame states.
+                // DCHECK(!source->Is<Identity>());
                 match NodeBase::properties(&raw const (*source).base.base).value_representation() {
                     ValueRepresentation::Tagged => {
-                        ParallelMoveResolver::<Register, true, GapMoveTargetsRegister>::record_move(
+                        ParallelMoveResolver::record_move(
                             direct_moves,
                             source,
                             RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(source)),
@@ -1873,25 +1859,25 @@ impl ExceptionHandlerTrampolineBuilder {
                     | ValueRepresentation::Uint32
                     | ValueRepresentation::IntPtr
                     | ValueRepresentation::RawPtr => {
-                        <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::emplace_back_3::<
-                            *const ValueLocation,
-                            *mut ValueNode,
-                            *mut *mut ValueNode,
-                        >(materialising_moves, target, &raw mut source);
+                        SmallVector::emplace_back_3::<_, *mut *mut ValueNode, _>(
+                            materialising_moves,
+                            target,
+                            &raw mut source,
+                        );
                     }
                     ValueRepresentation::Float64 | ValueRepresentation::HoleyFloat64 => {
-                        <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::emplace_back_3::<
-                            *const ValueLocation,
-                            *mut ValueNode,
-                            *mut *mut ValueNode,
-                        >(materialising_moves, target, &raw mut source);
+                        SmallVector::emplace_back_3::<_, *mut *mut ValueNode, _>(
+                            materialising_moves,
+                            target,
+                            &raw mut source,
+                        );
                     }
                     ValueRepresentation::None => {
                         unreachable!();
                     }
                 }
             }
-            <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
     }
 
@@ -1901,7 +1887,7 @@ impl ExceptionHandlerTrampolineBuilder {
         moves: *const SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>,
         save_accumulator: bool,
     ) {
-        if <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::empty(moves) {
+        if SmallVector::empty(moves) {
             return;
         }
         // It's possible to optimize this further, at the cost of additional
@@ -1923,19 +1909,16 @@ impl ExceptionHandlerTrampolineBuilder {
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_444_VALUE.p() }),
         );
         if save_accumulator {
-            MaglevAssembler::push::<Register>((*this).masm(), RETURN_REGISTER0);
+            MaglevAssembler::push((*this).masm(), RETURN_REGISTER0);
         }
-        for move_ in rt::each(
-            <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::begin(moves),
-            <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::end(moves),
-        ) {
+        for move_ in rt::each(SmallVector::begin(moves), SmallVector::end(moves)) {
             // We consider constants after all other operations, since constants
             // don't need to call NewHeapNumber.
             if is_constant_node(NodeBase::opcode(&raw const (*(*move_).source).base.base)) {
                 continue;
             }
             MaglevAssembler::materialise_value_node((*this).masm(), RETURN_REGISTER0, (*move_).source);
-            MaglevAssembler::push::<Register>((*this).masm(), RETURN_REGISTER0);
+            MaglevAssembler::push((*this).masm(), RETURN_REGISTER0);
         }
     }
 
@@ -1946,7 +1929,7 @@ impl ExceptionHandlerTrampolineBuilder {
         save_accumulator: bool,
         scratch: Register,
     ) {
-        if <SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>>::empty(moves) {
+        if SmallVector::empty(moves) {
             return;
         }
         AssemblerBase::record_comment(
@@ -1954,14 +1937,10 @@ impl ExceptionHandlerTrampolineBuilder {
             string_view::of(c"EmitPopMaterialisedResults"),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_561_VALUE.p() }),
         );
-        let range = reversed::<
-            *const SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>,
-            reverse_iterator<*mut ExceptionHandlerTrampolineBuilderMove>,
-            SmallVector<ExceptionHandlerTrampolineBuilderMove, 16>,
-        >(moves);
+        let range = reversed::<_, *mut ExceptionHandlerTrampolineBuilderMove, _>(moves);
         let mut begin = range.begin();
         let end = range.end();
-        while ne::<ExceptionHandlerTrampolineBuilderMove>(begin, end) {
+        while ne_2(begin, end) {
             let move_ = begin.deref() as *const ExceptionHandlerTrampolineBuilderMove;
             let target = (*move_).target;
             let target_reg: Register = if InstructionOperand::is_any_register(ValueLocation::operand(target)) {
@@ -1981,7 +1960,7 @@ impl ExceptionHandlerTrampolineBuilder {
                     scratch,
                 );
             }
-            reverse_iterator::<*mut ExceptionHandlerTrampolineBuilderMove>::inc(&raw mut begin);
+            reverse_iterator::<*mut ExceptionHandlerTrampolineBuilderMove>::inc_2(&raw mut begin);
         }
         if save_accumulator {
             MaglevAssembler::pop((*this).masm(), RETURN_REGISTER0);
@@ -1999,6 +1978,7 @@ pub struct MaglevCodeGeneratingNodeProcessor {
 
 impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
+    // DCHECK_IMPLIES(collect_source_positions, graph_labeller() != nullptr);
     pub unsafe fn new(masm: *mut MaglevAssembler, zone: *mut Zone) -> Self {
         Self {
             masm,
@@ -2020,7 +2000,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             Graph::max_deopted_stack_size(graph),
         );
         MaglevCodeGenState::set_max_call_stack_args_(Self::code_gen_state(this), Graph::max_call_stack_args(graph));
-        if V8_FLAGS.maglev_break_on_entry.to_bool() {
+        if V8_FLAGS.maglev_break_on_entry.to_value() {
             MacroAssembler::debug_break(Self::masm(this) as *mut MacroAssembler);
         }
         if Graph::is_osr(graph) {
@@ -2039,8 +2019,8 @@ impl MaglevCodeGeneratingNodeProcessor {
         // paths, the non-exception code paths might be untaken, and thus contain
         // unconditional deopts, so we end up deferring all non-exception code
         // paths, including the first block.
-        if BasicBlock::is_deferred(*ZoneVector::<*mut BasicBlock>::index_mut(Graph::blocks(graph), 0)) {
-            BasicBlock::set_deferred(*ZoneVector::<*mut BasicBlock>::index_mut(Graph::blocks(graph), 0), false);
+        if BasicBlock::is_deferred(*ZoneVector::index_mut(Graph::blocks(graph), 0)) {
+            BasicBlock::set_deferred(*ZoneVector::index_mut(Graph::blocks(graph), 0), false);
             deferred_count = deferred_count.wrapping_sub(1);
         }
         // Reorder the blocks so that dererred blocks are at the end.
@@ -2052,20 +2032,21 @@ impl MaglevCodeGeneratingNodeProcessor {
         let mut block_it = Graph::begin(graph);
         while block_it != Graph::end(graph) {
             let block = *block_it;
+            rt::dcheck!(!BasicBlock::is_dead(block));
             if BasicBlock::is_deferred(block) {
                 let v = ix_deferred;
                 ix_deferred = v.wrapping_add(1);
-                *ZoneVector::<*mut BasicBlock>::index_mut(&raw mut new_blocks, v) = block;
+                *ZoneVector::index_mut(&raw mut new_blocks, v) = block;
             } else {
                 let v = ix_non_deferred;
                 ix_non_deferred = v.wrapping_add(1);
-                *ZoneVector::<*mut BasicBlock>::index_mut(&raw mut new_blocks, v) = block;
+                *ZoneVector::index_mut(&raw mut new_blocks, v) = block;
             }
             block_it = block_it.add(1);
         }
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ix_deferred, Graph::num_blocks(graph));
+        let _cmp = cmp_eq_impl_i32_lhs(ix_deferred, Graph::num_blocks(graph));
         rt::check!(_cmp, v8_fatal, c"ix_deferred == graph->num_blocks()");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ix_non_deferred, non_deferred_count);
+        let _cmp = cmp_eq_impl_i32_lhs(ix_non_deferred, non_deferred_count);
         rt::check!(_cmp, v8_fatal, c"ix_non_deferred == non_deferred_count");
         {
             rt::local!(t = ZoneVector::<*mut BasicBlock>::construct_copy(&raw const new_blocks));
@@ -2075,17 +2056,17 @@ impl MaglevCodeGeneratingNodeProcessor {
         let blocks = Graph::blocks(graph);
         let mut current_ix: usize = 0;
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut BasicBlock>::size(blocks) {
-            let block = *ZoneVector::<*mut BasicBlock>::index_mut(blocks, i);
+        while i < ZoneVector::<*mut BasicBlock>::size_basic_block(blocks) {
+            let block = *ZoneVector::index_mut(blocks, i);
             if MaglevCodeGenState::real_jump_target(Self::code_gen_state(this), block) == block {
                 // This block cannot be replaced.
                 let v = current_ix;
                 current_ix = v.wrapping_add(1);
-                *ZoneVector::<*mut BasicBlock>::index_mut(blocks, v) = block;
+                *ZoneVector::index_mut(blocks, v) = block;
             }
             i += 1;
         }
-        ZoneVector::<*mut BasicBlock>::resize(blocks, current_ix);
+        ZoneVector::<*mut BasicBlock>::resize_basic_block(blocks, current_ix);
     }
 
     #[inline]
@@ -2098,7 +2079,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         if BasicBlock::is_loop(block) {
             Assembler::loop_header_align(Self::masm(this) as *mut Assembler);
         }
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             ostream::shl_u32(
                 print_str(
@@ -2111,7 +2092,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2132,7 +2113,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     where
         NodeT: ProcessValue_3 + GenerateCode_2,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2151,7 +2132,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2175,20 +2156,20 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
         // Emit Phi moves before visiting the control node.
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             // Check that all int32/uint32 inputs are zero extended.
             // Note that we don't do this for Phis, since they are virtual operations
             // whose inputs aren't actual inputs but are injected on incoming
             // branches. There's thus nothing to verify for the inputs we see for the
             // phi.
             let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
-            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+            let mut begin = transform_view::begin(&raw mut range);
+            let end = transform_view::end(&raw mut range);
+            while !eq_iterator(begin, end) {
                 let input = begin.deref::<Input, 0>();
                 let rep = NodeBase::properties(&raw const (*input.node()).base.base).value_representation();
                 if is_zero_extended_representation(rep) {
@@ -2202,7 +2183,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         );
                     }
                 }
-                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+                transform_view_iterator::inc(&raw mut begin);
             }
         }
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(Self::masm(this)));
@@ -2227,7 +2208,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     where
         NodeT: ProcessValue + GenerateCode + ProcessValue_2,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2246,7 +2227,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2270,20 +2251,20 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
         // Emit Phi moves before visiting the control node.
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             // Check that all int32/uint32 inputs are zero extended.
             // Note that we don't do this for Phis, since they are virtual operations
             // whose inputs aren't actual inputs but are injected on incoming
             // branches. There's thus nothing to verify for the inputs we see for the
             // phi.
             let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
-            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+            let mut begin = transform_view::begin(&raw mut range);
+            let end = transform_view::end(&raw mut range);
+            while !eq_iterator(begin, end) {
                 let input = begin.deref::<Input, 0>();
                 let rep = NodeBase::properties(&raw const (*input.node()).base.base).value_representation();
                 if is_zero_extended_representation(rep) {
@@ -2297,7 +2278,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         );
                     }
                 }
-                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+                transform_view_iterator::inc(&raw mut begin);
             }
         }
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(Self::masm(this)));
@@ -2326,7 +2307,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             ));
             // We shouldn't spill nodes which already output to the stack.
             if !InstructionOperand::is_any_stack_slot(&raw const source.base.base) {
-                if FlagValues::CODE_COMMENTS.to_bool() {
+                if FlagValues::CODE_COMMENTS.to_value() {
                     AssemblerBase::record_comment(
                         Self::masm(this) as *mut AssemblerBase,
                         string_view::of(c"--   Spill:"),
@@ -2349,6 +2330,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             } else {
                 // Otherwise, the result source stack slot should be equal to the
                 // spill slot.
+                // DCHECK_EQ(source.index(), node_info->spill_slot().index());
             }
         }
         ProcessResult::Continue
@@ -2364,7 +2346,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         NodeT: ProcessValue_4 + GenerateCode_3,
         Self: PatchJumps<NodeT>,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2383,7 +2365,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2407,21 +2389,21 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
         <Self as PatchJumps<NodeT>>::patch_jumps(this, node);
         // Emit Phi moves before visiting the control node.
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             // Check that all int32/uint32 inputs are zero extended.
             // Note that we don't do this for Phis, since they are virtual operations
             // whose inputs aren't actual inputs but are injected on incoming
             // branches. There's thus nothing to verify for the inputs we see for the
             // phi.
             let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
-            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+            let mut begin = transform_view::begin(&raw mut range);
+            let end = transform_view::end(&raw mut range);
+            while !eq_iterator(begin, end) {
                 let input = begin.deref::<Input, 0>();
                 let rep = NodeBase::properties(&raw const (*input.node()).base.base).value_representation();
                 if is_zero_extended_representation(rep) {
@@ -2435,7 +2417,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         );
                     }
                 }
-                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+                transform_view_iterator::inc(&raw mut begin);
             }
         }
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(Self::masm(this)));
@@ -2460,7 +2442,7 @@ impl MaglevCodeGeneratingNodeProcessor {
     where
         NodeT: ProcessValue_5 + GenerateCode_4,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2479,7 +2461,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2503,26 +2485,26 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
-        Self::patch_jumps_2::<NodeT>(this, node);
+        Self::patch_jumps_2(this, node);
         // Emit Phi moves before visiting the control node.
         Self::emit_block_end_gap_moves(
             this,
             NodeBase::cast_mut::<UnconditionalControlNode>(node as *mut NodeBase),
             state,
         );
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             // Check that all int32/uint32 inputs are zero extended.
             // Note that we don't do this for Phis, since they are virtual operations
             // whose inputs aren't actual inputs but are injected on incoming
             // branches. There's thus nothing to verify for the inputs we see for the
             // phi.
             let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
-            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+            let mut begin = transform_view::begin(&raw mut range);
+            let end = transform_view::end(&raw mut range);
+            while !eq_iterator(begin, end) {
                 let input = begin.deref::<Input, 0>();
                 let rep = NodeBase::properties(&raw const (*input.node()).base.base).value_representation();
                 if is_zero_extended_representation(rep) {
@@ -2536,7 +2518,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         );
                     }
                 }
-                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+                transform_view_iterator::inc(&raw mut begin);
             }
         }
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(Self::masm(this)));
@@ -2562,7 +2544,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         NodeT: ProcessValue_6,
         StoreFixedDoubleArrayElementT<NodeT, N>: GenerateCode_5,
     {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2581,7 +2563,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2605,20 +2587,20 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
         // Emit Phi moves before visiting the control node.
-        if FlagValues::SLOW_DEBUG_CODE.to_bool() {
+        if FlagValues::SLOW_DEBUG_CODE.to_value() {
             // Check that all int32/uint32 inputs are zero extended.
             // Note that we don't do this for Phis, since they are virtual operations
             // whose inputs aren't actual inputs but are injected on incoming
             // branches. There's thus nothing to verify for the inputs we see for the
             // phi.
             let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
-            let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-            let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-            while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+            let mut begin = transform_view::begin(&raw mut range);
+            let end = transform_view::end(&raw mut range);
+            while !eq_iterator(begin, end) {
                 let input = begin.deref::<Input, 0>();
                 let rep = NodeBase::properties(&raw const (*input.node()).base.base).value_representation();
                 if is_zero_extended_representation(rep) {
@@ -2632,7 +2614,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         );
                     }
                 }
-                transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+                transform_view_iterator::inc(&raw mut begin);
             }
         }
         rt::object!(scratch_scope = TemporaryRegisterScope::construct(Self::masm(this)));
@@ -2681,7 +2663,7 @@ impl MaglevCodeGeneratingNodeProcessor {
 
     #[inline]
     pub unsafe fn process_phi(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
-        if FlagValues::CODE_COMMENTS.to_bool() {
+        if FlagValues::CODE_COMMENTS.to_value() {
             rt::object!(ss = stringstream::construct());
             print_print_node(
                 print_str(
@@ -2700,7 +2682,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 rt::temp!(t, string);
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         stringstream::str(t.p(), ss);
                         t.live()
                     }),
@@ -2724,7 +2706,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 );
             }
         }
-        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_bool() {
+        if FlagValues::MAGLEV_ASSERT_STACK_SIZE.to_value() {
             MaglevAssembler::assert_stack_size_correct(Self::masm(this));
         }
         // Emit Phi moves before visiting the control node.
@@ -2754,7 +2736,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             ));
             // We shouldn't spill nodes which already output to the stack.
             if !InstructionOperand::is_any_stack_slot(&raw const source.base.base) {
-                if FlagValues::CODE_COMMENTS.to_bool() {
+                if FlagValues::CODE_COMMENTS.to_value() {
                     AssemblerBase::record_comment(
                         Self::masm(this) as *mut AssemblerBase,
                         string_view::of(c"--   Spill:"),
@@ -2777,6 +2759,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             } else {
                 // Otherwise, the result source stack slot should be equal to the
                 // spill slot.
+                // DCHECK_EQ(source.index(), node_info->spill_slot().index());
             }
         }
         ProcessResult::Continue
@@ -2816,16 +2799,16 @@ impl MaglevCodeGeneratingNodeProcessor {
         );
         if BasicBlock::has_phi(target) {
             let phis = BasicBlock::phis(target);
-            let mut begin = <ThreadedListBase<Phi>>::begin_mut(phis);
-            let end = <ThreadedListBase<Phi>>::end_mut(phis);
+            let mut begin = ThreadedListBase::begin_mut(phis);
+            let end = ThreadedListBase::end_mut(phis);
             while !begin.eq(end) {
                 'next: {
-                    let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
+                    let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
                     // Ignore dead phis.
                     // TODO(leszeks): We should remove dead phis entirely and turn this into
                     // a DCHECK.
                     if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
-                        if FlagValues::CODE_COMMENTS.to_bool() {
+                        if FlagValues::CODE_COMMENTS.to_value() {
                             rt::object!(ss = stringstream::construct());
                             print_str(
                                 ostream::shl_i32(
@@ -2861,7 +2844,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 rt::temp!(t, string);
                                 AssemblerBase::record_comment(
                                     Self::masm(this) as *mut AssemblerBase,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         stringstream::str(t.p(), ss);
                                         t.live()
                                     }),
@@ -2882,7 +2865,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                     let target_operand = AllocatedOperand::cast_instruction_operand(ValueLocation::operand_mut(
                         Node::result(phi as *mut Node),
                     ));
-                    if FlagValues::CODE_COMMENTS.to_bool() {
+                    if FlagValues::CODE_COMMENTS.to_value() {
                         rt::object!(ss = stringstream::construct());
                         print_str(
                             ostream::shl_i32(
@@ -2911,7 +2894,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                             rt::temp!(t, string);
                             AssemblerBase::record_comment(
                                 Self::masm(this) as *mut AssemblerBase,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     stringstream::str(t.p(), ss);
                                     t.live()
                                 }),
@@ -2920,7 +2903,8 @@ impl MaglevCodeGeneratingNodeProcessor {
                         }
                     }
                     if ValueNode::use_double_register(phi as *const ValueNode) {
-                        <ParallelMoveResolver<XMMRegister, false>>::record_move(
+                        rt::dcheck!(!ValueNode::decompresses_tagged_result(phi as *const ValueNode));
+                        ParallelMoveResolver::record_move(
                             double_register_moves,
                             input_node,
                             source,
@@ -2928,7 +2912,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                             false,
                         );
                     } else {
-                        <ParallelMoveResolver<Register, false>>::record_move(
+                        ParallelMoveResolver::record_move(
                             register_moves,
                             input_node,
                             source,
@@ -2951,7 +2935,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         }
                     }
                 }
-                <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         }
         MergePointRegisterState::for_each_general_register(
@@ -2963,13 +2947,13 @@ impl MaglevCodeGeneratingNodeProcessor {
                     if (*registers_set_by_phis).has(reg) {
                         return;
                     }
-                    let mut node = std::ptr::null_mut::<ValueNode>();
-                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    let mut node = ptr::null_mut::<ValueNode>();
+                    let mut merge = ptr::null_mut::<RegisterMerge>();
                     if load_merge_state_value_node(*state, &raw mut node, &raw mut merge) {
                         let source = *RegisterMerge::operand(merge, predecessor_id as usize);
-                        if FlagValues::CODE_COMMENTS.to_bool() {
+                        if FlagValues::CODE_COMMENTS.to_value() {
                             rt::object!(ss = stringstream::construct());
-                            print_register::<Register>(
+                            print_register(
                                 print_str(
                                     print_instruction_operand(
                                         print_str(
@@ -2986,7 +2970,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 rt::temp!(t, string);
                                 AssemblerBase::record_comment(
                                     Self::masm(this) as *mut AssemblerBase,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         stringstream::str(t.p(), ss);
                                         t.live()
                                     }),
@@ -2996,7 +2980,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 );
                             }
                         }
-                        <ParallelMoveResolver<Register, false>>::record_move_target_reg(
+                        ParallelMoveResolver::record_move_target_reg(
                             register_moves,
                             node,
                             source,
@@ -3022,13 +3006,13 @@ impl MaglevCodeGeneratingNodeProcessor {
                     if (*double_registers_set_by_phis).has(reg) {
                         return;
                     }
-                    let mut node = std::ptr::null_mut::<ValueNode>();
-                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    let mut node = ptr::null_mut::<ValueNode>();
+                    let mut merge = ptr::null_mut::<RegisterMerge>();
                     if load_merge_state_value_node(*state, &raw mut node, &raw mut merge) {
                         let source = *RegisterMerge::operand(merge, predecessor_id as usize);
-                        if FlagValues::CODE_COMMENTS.to_bool() {
+                        if FlagValues::CODE_COMMENTS.to_value() {
                             rt::object!(ss = stringstream::construct());
-                            print_register::<XMMRegister>(
+                            print_xmm_register(
                                 print_str(
                                     print_instruction_operand(
                                         print_str(
@@ -3045,7 +3029,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 rt::temp!(t, string);
                                 AssemblerBase::record_comment(
                                     Self::masm(this) as *mut AssemblerBase,
-                                    string::to_string_view({
+                                    string::to_basic_string_view({
                                         stringstream::str(t.p(), ss);
                                         t.live()
                                     }),
@@ -3055,7 +3039,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 );
                             }
                         }
-                        <ParallelMoveResolver<XMMRegister, false>>::record_move_target_reg(
+                        ParallelMoveResolver::record_move_target_reg(
                             double_register_moves,
                             node,
                             source,
@@ -3124,7 +3108,7 @@ impl MaglevCodeGeneratingNodeProcessor {
             let mut block = *block_it;
             if BasicBlock::is_deferred(block) {
                 deferred_count = deferred_count.wrapping_add(1);
-                SmallVectorZoneAllocator::<*mut BasicBlock, 32>::emplace_back(
+                SmallVectorZoneAllocator::emplace_back(
                     work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>,
                     &raw mut block,
                 );
@@ -3135,16 +3119,11 @@ impl MaglevCodeGeneratingNodeProcessor {
         // predecessors / successors. We check whether we should defer a block at
         // most e times. When doing the check, we check each predecessor / successor
         // once.
-        while !SmallVectorZoneAllocator::<*mut BasicBlock, 32>::empty(
-            work_queue as *const SmallVectorZoneAllocator<*mut BasicBlock, 32>,
-        ) {
-            let mut block = *SmallVectorZoneAllocator::<*mut BasicBlock, 32>::back_mut(
-                work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>,
-            );
-            SmallVectorZoneAllocator::<*mut BasicBlock, 32>::pop_back(
-                work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>,
-                1,
-            );
+        while !SmallVectorZoneAllocator::empty(work_queue as *const SmallVectorZoneAllocator<*mut BasicBlock, 32>) {
+            let mut block =
+                *SmallVectorZoneAllocator::back_mut(work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>);
+            SmallVectorZoneAllocator::pop_back(work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>, 1);
+            rt::dcheck!(BasicBlock::is_deferred(block));
             // Check if we should defer any successor.
             BasicBlock::for_each_successor(block, {
                 let deferred_count = &raw mut deferred_count;
@@ -3163,7 +3142,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                     });
                     if should_defer {
                         *deferred_count = (*deferred_count).wrapping_add(1);
-                        SmallVectorZoneAllocator::<*mut BasicBlock, 32>::emplace_back(
+                        SmallVectorZoneAllocator::emplace_back(
                             work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>,
                             &raw mut successor,
                         );
@@ -3189,7 +3168,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                     });
                     if should_defer {
                         *deferred_count = (*deferred_count).wrapping_add(1);
-                        SmallVectorZoneAllocator::<*mut BasicBlock, 32>::emplace_back(
+                        SmallVectorZoneAllocator::emplace_back(
                             work_queue as *mut SmallVectorZoneAllocator<*mut BasicBlock, 32>,
                             &raw mut predecessor,
                         );
@@ -3311,7 +3290,7 @@ pub struct MaglevFrameTranslationBuilder {
 
 impl MaglevFrameTranslationBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<isize, allocator<isize>>::destroy(&raw mut (*this).object_ids); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).object_ids); }
 
     #[inline]
     pub unsafe fn new(
@@ -3331,7 +3310,7 @@ impl MaglevFrameTranslationBuilder {
             deopt_literals,
             protected_deopt_literals_vector,
             deopt_literals_vector,
-            object_ids: vector::<isize, allocator<isize>>::with_n(10),
+            object_ids: vector::with_n(10),
         }
     }
 
@@ -3347,10 +3326,8 @@ impl MaglevFrameTranslationBuilder {
             &raw mut current_input_location,
             &raw const virtual_objects,
         );
-        let _cmp = cmp_eq_impl_9::<InputLocation>(
-            current_input_location,
-            DeoptInfo::input_locations_end(deopt_info as *const DeoptInfo),
-        );
+        let _cmp =
+            cmp_eq_impl_13(current_input_location, DeoptInfo::input_locations_end(deopt_info as *const DeoptInfo));
         rt::check!(_cmp, v8_fatal, c"current_input_location == deopt_info->input_locations_end()");
     }
 
@@ -3420,7 +3397,7 @@ impl MaglevFrameTranslationBuilder {
 
     #[inline]
     pub unsafe fn build_begin_deopt(this: *mut Self, deopt_info: *mut DeoptInfo) {
-        vector::<isize, allocator<isize>>::clear(&raw mut (*this).object_ids);
+        vector::clear(&raw mut (*this).object_ids);
         let FrameCount { total_frame_count: frame_count, js_frame_count: jsframe_count } =
             get_frame_count(DeoptInfo::top_frame_mut(deopt_info));
         DeoptInfo::set_translation_index(
@@ -3513,7 +3490,7 @@ impl MaglevFrameTranslationBuilder {
             ),
             Self::get_protected_deopt_literal(
                 this,
-                <Tagged<TrustedObject>>::from_tagged::<BytecodeArray>(
+                Tagged::from_tagged(
                     BytecodeArrayRef::object(&DeoptFrame::get_bytecode_array(frame as *const DeoptFrame)).deref(),
                 ),
             ),
@@ -3552,7 +3529,7 @@ impl MaglevFrameTranslationBuilder {
             ),
             Self::get_protected_deopt_literal(
                 this,
-                <Tagged<TrustedObject>>::from_tagged::<BytecodeArray>(
+                Tagged::from_tagged(
                     BytecodeArrayRef::object(&DeoptFrame::get_bytecode_array(frame as *const DeoptFrame)).deref(),
                 ),
             ),
@@ -3684,6 +3661,11 @@ impl MaglevFrameTranslationBuilder {
         }
         if BuiltinContinuationDeoptFrame::is_javascript(frame) {
             // Fixed register parameters for JS frames.
+            rt::dcheck!(
+                Builtins::CallInterfaceDescriptorFor(*BuiltinContinuationDeoptFrame::builtin_id(frame))
+                    .get_register_parameter_count()
+                    == 4
+            );
             // JAVA_SCRIPT_CALL_TARGET_REGISTER
             FrameTranslationBuilder::store_literal(
                 (*this).translation_array_builder,
@@ -3811,23 +3793,23 @@ impl MaglevFrameTranslationBuilder {
     #[inline]
     pub unsafe fn get_duplicated_id(this: *mut Self, id: isize) -> i32 {
         let mut idx: i32 = 0;
-        while idx < vector::<isize, allocator<isize>>::size(&raw const (*this).object_ids) as i32 {
-            if *vector::<isize, allocator<isize>>::index_mut(&raw mut (*this).object_ids, idx as usize) == id {
+        while idx < vector::size(&raw const (*this).object_ids) as i32 {
+            if *vector::index_mut(&raw mut (*this).object_ids, idx as usize) == id {
                 // Although this is not technically necessary, the translated state
                 // machinery assign ids to duplicates, so we need to push something to
                 // get fresh ids.
-                vector::<isize, allocator<isize>>::push_back_copy(&raw mut (*this).object_ids, id);
+                vector::push_back_copy(&raw mut (*this).object_ids, id);
                 return idx;
             }
             idx += 1;
         }
-        vector::<isize, allocator<isize>>::push_back_copy(&raw mut (*this).object_ids, id);
+        vector::push_back_copy(&raw mut (*this).object_ids, id);
         Self::NOT_DUPLICATED
     }
 
     #[inline]
     pub unsafe fn create_unduplicatable_id(this: *mut Self) -> i32 {
-        vector::<isize, allocator<isize>>::push_back_move(&raw mut (*this).object_ids, Self::NOT_DUPLICATED as isize);
+        vector::push_back(&raw mut (*this).object_ids, Self::NOT_DUPLICATED as isize);
         Self::NOT_DUPLICATED
     }
 
@@ -3841,6 +3823,7 @@ impl MaglevFrameTranslationBuilder {
         let opcode = NodeBase::opcode(&raw const (*value).base.base);
         // Identity nodes must have been unwrapped earlier using
         // VirtualObject::unwrap_identities.
+        rt::dcheck!(!matches!(opcode, Opcode::Identity));
         if is_constant_node(opcode) {
             if matches!(opcode, Opcode::Float64Constant) {
                 FrameTranslationBuilder::store_double_literal(
@@ -3874,7 +3857,7 @@ impl MaglevFrameTranslationBuilder {
                 // We simulate the deoptimizer deduplication machinery, which will give
                 // a fresh id to the ArgumentsElements. For that, we need to push
                 // something object_ids We push -1, since no object should have id -1.
-                vector::<isize, allocator<isize>>::push_back_move(&raw mut (*this).object_ids, -1);
+                vector::push_back(&raw mut (*this).object_ids, -1);
             }
             Opcode::ArgumentsLength => {
                 FrameTranslationBuilder::arguments_length((*this).translation_array_builder);
@@ -3899,6 +3882,7 @@ impl MaglevFrameTranslationBuilder {
         virtual_objects: *const VirtualObjectList,
     ) {
         let object_type = VirtualObject::object_type(object);
+        rt::dcheck!(!VirtualObject::allocation(object).is_null());
         // HeapNumbers may be mutable object fields; each materialization must
         // create a fresh box, so they are never deduplicated.
         // TODO(victorgomes): Constrain which objects may contain mutable
@@ -3918,7 +3902,7 @@ impl MaglevFrameTranslationBuilder {
                     *input_location = (*input_location).add(1);
                 },
                 ForEachSlotIterationMode::ForDeopt,
-                std::ptr::null::<VirtualObjectAncestors>(),
+                ptr::null(),
             );
             return;
         }
@@ -3943,12 +3927,14 @@ impl MaglevFrameTranslationBuilder {
         virtual_objects: *const VirtualObjectList,
     ) {
         value = ValueNode::unwrap_identities(value);
+        // DCHECK(!value->Is<VirtualObject>());
         let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw const (*value).base.base,
         );
         if !alloc_.is_null() {
             let vobject = VirtualObjectList::find_allocated_with(virtual_objects, alloc_);
             if !vobject.is_null() && InlinedAllocation::has_been_elided(alloc_) {
+                rt::dcheck!(InlinedAllocation::has_been_analysed(alloc_));
                 Self::build_virtual_object(this, vobject, input_location, virtual_objects);
                 return;
             }
@@ -4007,6 +3993,7 @@ impl MaglevFrameTranslationBuilder {
             checkpoint_state,
             compilation_unit,
             move |value: *mut ValueNode, reg: bytecode_register::Register| {
+                rt::dcheck!(reg.to_parameter_index() == *i);
                 Self::build_deopt_frame_single_value(this, value, input_location, virtual_objects);
                 *i = (*i).wrapping_add(1);
             },
@@ -4019,10 +4006,12 @@ impl MaglevFrameTranslationBuilder {
         CompactInterpreterFrameState::for_each_local(checkpoint_state, compilation_unit, {
             let i = &raw mut i;
             move |value: *mut ValueNode, reg: bytecode_register::Register| {
+                rt::dcheck!(*i <= reg.index());
                 while *i < reg.index() {
                     FrameTranslationBuilder::store_optimized_out((*this).translation_array_builder);
                     *i = (*i).wrapping_add(1);
                 }
+                rt::dcheck!(*i == reg.index());
                 Self::build_deopt_frame_single_value(this, value, input_location, virtual_objects);
                 *i = (*i).wrapping_add(1);
             }
@@ -4042,55 +4031,54 @@ impl MaglevFrameTranslationBuilder {
 
     #[inline]
     pub unsafe fn get_protected_deopt_literal(this: *mut Self, obj: Tagged<TrustedObject>) -> i32 {
-        let res = IdentityMap::<i32, DefaultAllocationPolicy>::find_or_insert_tagged(
+        let res = IdentityMap::find_or_insert_tagged(
             (*this).protected_deopt_literals,
             TaggedObject::from_tagged_impl(obj.base.base),
         );
         if !res.already_exists {
-            let canonical = JSHeapBroker::canonical_persistent_handle::<TrustedObject>(
+            rt::dcheck!(0 == *res.entry);
+            let canonical = JSHeapBroker::canonical_persistent_handle(
                 MaglevCompilationInfo::broker(MaglevCodeGenState::compilation_info(MaglevAssembler::code_gen_state(
                     (*this).masm,
                 ))),
                 obj,
             );
-            ZoneVector::<Handle<TrustedObject>>::push_back_copy(
-                (*this).protected_deopt_literals_vector,
-                &raw const canonical,
-            );
-            *res.entry = ZoneVector::<Handle<TrustedObject>>::size((*this).protected_deopt_literals_vector)
-                .wrapping_sub(1) as i32;
+            ZoneVector::push_back_copy((*this).protected_deopt_literals_vector, &raw const canonical);
+            *res.entry = ZoneVector::size((*this).protected_deopt_literals_vector).wrapping_sub(1) as i32;
         }
         *res.entry
     }
 
     #[inline]
     pub unsafe fn get_deopt_literal(this: *mut Self, obj: TaggedObject) -> i32 {
-        let res = IdentityMap::<i32, DefaultAllocationPolicy>::find_or_insert_tagged((*this).deopt_literals, obj);
+        let res = IdentityMap::find_or_insert_tagged((*this).deopt_literals, obj);
         if !res.already_exists {
+            rt::dcheck!(0 == *res.entry);
             let canonical = JSHeapBroker::canonical_persistent_handle_object(
                 MaglevCompilationInfo::broker(MaglevCodeGenState::compilation_info(MaglevAssembler::code_gen_state(
                     (*this).masm,
                 ))),
                 obj,
             );
-            ZoneVector::<Handle<Object>>::push_back_copy((*this).deopt_literals_vector, &raw const canonical);
-            *res.entry = ZoneVector::<Handle<Object>>::size((*this).deopt_literals_vector).wrapping_sub(1) as i32;
+            ZoneVector::push_back_copy((*this).deopt_literals_vector, &raw const canonical);
+            *res.entry = ZoneVector::size((*this).deopt_literals_vector).wrapping_sub(1) as i32;
         }
         *res.entry
     }
 
     #[inline]
     pub unsafe fn get_deopt_literal_heap_object_ref(this: *mut Self, ref_: HeapObjectRef) -> i32 {
-        let res = IdentityMap::<i32, DefaultAllocationPolicy>::find_or_insert_tagged(
+        let res = IdentityMap::find_or_insert_tagged(
             (*this).deopt_literals,
             TaggedObject::from_tagged_impl(HeapObjectRef::object(&raw const ref_).deref_heap_object().base),
         );
         if !res.already_exists {
-            ZoneVector::<Handle<Object>>::push_back(
+            rt::dcheck!(0 == *res.entry);
+            ZoneVector::push_back(
                 (*this).deopt_literals_vector,
-                &mut Handle::<Object>::from_handle::<HeapObject>(HeapObjectRef::object(&raw const ref_)),
+                &mut Handle::<Object>::from_handle(HeapObjectRef::object(&raw const ref_)),
             );
-            *res.entry = ZoneVector::<Handle<Object>>::size((*this).deopt_literals_vector).wrapping_sub(1) as i32;
+            *res.entry = ZoneVector::size((*this).deopt_literals_vector).wrapping_sub(1) as i32;
         }
         *res.entry
     }
@@ -4143,19 +4131,19 @@ impl MaglevCodeGenerator {
             LocalHeap::heap(LocalIsolate::heap_mut(isolate)),
             rt::zeroed!(DefaultAllocationPolicy),
         );
-        (*this).protected_deopt_literals_vector =
-            ZoneVector::<Handle<TrustedObject>>::new(MaglevCompilationInfo::zone(compilation_info));
-        (*this).deopt_literals_vector =
-            ZoneVector::<Handle<Object>>::new(MaglevCompilationInfo::zone(compilation_info));
+        (*this).protected_deopt_literals_vector = ZoneVector::new(MaglevCompilationInfo::zone(compilation_info));
+        (*this).deopt_literals_vector = ZoneVector::new(MaglevCompilationInfo::zone(compilation_info));
         (*this).deopt_exit_start_offset = -1;
         (*this).handler_table_offset = 0;
         (*this).inlined_function_count = 0;
         (*this).code_gen_succeeded = false;
-        (*this).deopt_data = Handle::<DeoptimizationData>::new();
-        (*this).code = MaybeHandle::<Code>::new();
-        <SmallVector<Handle<Map>, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).retained_maps);
+        (*this).deopt_data = Handle::new();
+        (*this).code = MaybeHandle::new();
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).retained_maps);
         (*this).is_context_specialized = MaglevCompilationInfo::specialize_to_function_context(compilation_info);
         (*this).zone = MaglevCompilationInfo::zone(compilation_info);
+        rt::dcheck!(is_maglev_enabled());
+        rt::dcheck!(!MaglevCompilationInfo::toplevel_is_osr(compilation_info) || is_maglev_osr_enabled());
     }
 
     pub unsafe fn assemble(this: *mut Self) -> bool {
@@ -4163,8 +4151,8 @@ impl MaglevCodeGenerator {
             return false;
         }
         Self::emit_metadata(this);
-        if V8_FLAGS.maglev_build_code_on_background.to_bool() {
-            (*this).code = LocalHeap::new_persistent_maybe_handle::<Code>(
+        if V8_FLAGS.maglev_build_code_on_background.to_value() {
+            (*this).code = LocalHeap::new_persistent_maybe_handle::<Code, _>(
                 LocalIsolate::heap_mut((*this).local_isolate),
                 Self::build_code_object(this, (*this).local_isolate),
             );
@@ -4174,21 +4162,21 @@ impl MaglevCodeGenerator {
                     rt::temp!(t, SmallVector<Handle<Map>, 8>);
                     OptimizedCompilationJob::collect_retained_maps(
                         t.p(),
-                        DirectHandle::<Code>::from_handle(code),
+                        DirectHandle::from_handle(code),
                         MaglevCompilationInfo::detach_canonical_handles(MaglevCodeGenState::compilation_info(
                             &raw const (*this).code_gen_state,
                         )),
                     );
-                    <SmallVector<Handle<Map>, 8>>::assign_move_small_vector_move::<{ INLINE_SIZE_8 }>(
+                    SmallVector::assign_move_small_vector_move::<{ INLINE_SIZE_8 }>(
                         &raw mut (*this).retained_maps,
                         t.live(),
                     );
                 }
             }
-        } else if V8_FLAGS.maglev_deopt_data_on_background.to_bool() {
+        } else if V8_FLAGS.maglev_deopt_data_on_background.to_value() {
             // Only do this if not --maglev-build-code-on-background, since that will do
             // it itself.
-            (*this).deopt_data = LocalHeap::new_persistent_handle_object::<DeoptimizationData>(
+            (*this).deopt_data = LocalHeap::new_persistent_handle_object::<DeoptimizationData, _>(
                 LocalIsolate::heap_mut((*this).local_isolate),
                 Self::generate_deoptimization_data(this, (*this).local_isolate),
             );
@@ -4197,10 +4185,10 @@ impl MaglevCodeGenerator {
     }
 
     pub unsafe fn generate(this: *mut Self, isolate: *mut Isolate) -> MaybeHandle<Code> {
-        if V8_FLAGS.maglev_build_code_on_background.to_bool() {
+        if V8_FLAGS.maglev_build_code_on_background.to_value() {
             let mut code = Handle::<Code>::new();
             if (*this).code.to_handle(&raw mut code) {
-                return MaybeHandle::from_handle::<Code>(handle::<Tagged<Code>, Code>(code.deref(), isolate));
+                return MaybeHandle::from_handle(handle::<Code, Tagged<Code>>(code.deref(), isolate));
             }
             return MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE);
         }
@@ -4229,8 +4217,8 @@ impl MaglevCodeGenerator {
         );
         Self::emit_deferred_code(this);
         let deopts_emitted = Self::emit_deopts(this);
-        IdentityMap::<i32, DefaultAllocationPolicy>::clear(&raw mut (*this).protected_deopt_literals);
-        IdentityMap::<i32, DefaultAllocationPolicy>::clear(&raw mut (*this).deopt_literals);
+        IdentityMap::clear(&raw mut (*this).protected_deopt_literals);
+        IdentityMap::clear(&raw mut (*this).deopt_literals);
         if !deopts_emitted {
             return false;
         }
@@ -4242,43 +4230,38 @@ impl MaglevCodeGenerator {
 
     pub unsafe fn record_inlined_functions(this: *mut Self) {
         // The inlined functions should be the first literals.
+        rt::dcheck!(0 == IdentityMapBase::size(&raw mut (*this).deopt_literals as *const IdentityMapBase));
+        // DCHECK_EQ(0u, deopt_literals_vector.size());
         let range = Graph::inlined_functions((*this).graph);
-        for inlined in rt::each(
-            ZoneVector::<InlinedFunctionHolder>::begin_mut(range),
-            ZoneVector::<InlinedFunctionHolder>::end_mut(range),
-        ) {
-            let res = IdentityMap::<i32, DefaultAllocationPolicy>::find_or_insert(
+        for inlined in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
+            let res = IdentityMap::find_or_insert(
                 &raw mut (*this).deopt_literals,
                 DirectHandle::<Object>::from_handle_shared_function_info((*inlined).shared_info),
             );
             if !res.already_exists {
-                ZoneVector::<Handle<Object>>::push_back(
+                rt::dcheck!(0 == *res.entry);
+                ZoneVector::push_back(
                     &raw mut (*this).deopt_literals_vector,
-                    &mut Handle::<Object>::from_handle::<SharedFunctionInfo>((*inlined).shared_info),
+                    &mut Handle::<Object>::from_handle((*inlined).shared_info),
                 );
-                *res.entry =
-                    ZoneVector::<Handle<Object>>::size(&raw const (*this).deopt_literals_vector).wrapping_sub(1) as i32;
+                *res.entry = ZoneVector::size(&raw const (*this).deopt_literals_vector).wrapping_sub(1) as i32;
             }
             InlinedFunctionHolder::register_inlined_function_id(inlined, *res.entry as usize);
         }
-        (*this).inlined_function_count =
-            ZoneVector::<Handle<Object>>::size(&raw const (*this).deopt_literals_vector) as i32;
+        (*this).inlined_function_count = ZoneVector::size(&raw const (*this).deopt_literals_vector) as i32;
     }
 
     pub unsafe fn emit_deferred_code(this: *mut Self) {
         // Loop over deferred_code() multiple times, clearing the vector on each
         // outer loop, so that deferred code can itself emit deferred code.
-        while !vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::empty(
-            MaglevCodeGenState::deferred_code(&raw const (*this).code_gen_state),
-        ) {
+        while !vector::empty(MaglevCodeGenState::deferred_code(&raw const (*this).code_gen_state)) {
             {
                 let mut range = rt::room!(vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>);
                 MaglevCodeGenState::take_deferred_code(&raw mut range, &raw mut (*this).code_gen_state);
                 let _range = rt::guard(&raw mut range);
-                for deferred_code in rt::values(
-                    vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::begin_mut(&raw mut range).__i,
-                    vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::end_mut(&raw mut range).__i,
-                ) {
+                for deferred_code in
+                    rt::values(vector::begin_mut(&raw mut range).__i, vector::end_mut(&raw mut range).__i)
+                {
                     AssemblerBase::record_comment(
                         Self::masm(this) as *mut AssemblerBase,
                         string_view::of(c"-- Deferred block"),
@@ -4293,12 +4276,8 @@ impl MaglevCodeGenerator {
     }
 
     pub unsafe fn emit_deopts(this: *mut Self) -> bool {
-        let num_deopts = vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::size(
-            MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state),
-        )
-        .wrapping_add(vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::size(
-            MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state),
-        ));
+        let num_deopts = vector::size(MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state))
+            .wrapping_add(vector::size(MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state)));
         if num_deopts > Deoptimizer::MAX_NUMBER_OF_ENTRIES as usize {
             return false;
         }
@@ -4324,13 +4303,9 @@ impl MaglevCodeGenerator {
         let mut lazy_deopt_entry = Label::new();
         MaglevAssembler::maybe_emit_deopt_builtins_call(
             Self::masm(this),
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::size(MaglevCodeGenState::eager_deopts(
-                &raw const (*this).code_gen_state,
-            )),
+            vector::size(MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state)),
             &raw mut eager_deopt_entry,
-            vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::size(MaglevCodeGenState::lazy_deopts(
-                &raw const (*this).code_gen_state,
-            )),
+            vector::size(MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state)),
             &raw mut lazy_deopt_entry,
         );
         (*this).deopt_exit_start_offset = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
@@ -4341,10 +4316,7 @@ impl MaglevCodeGenerator {
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_46_VALUE.p() }),
         );
         let range = MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state);
-        for deopt_info in rt::values(
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::begin(range).__i,
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::end(range).__i,
-        ) {
+        for deopt_info in rt::values(vector::begin(range).__i, vector::end(range).__i) {
             LocalHeap::safepoint(LocalIsolate::heap_mut((*this).local_isolate));
             MaglevFrameTranslationBuilder::build_eager_deopt(&raw mut translation_builder, deopt_info);
             Assembler::bind(
@@ -4357,7 +4329,7 @@ impl MaglevCodeGenerator {
                 deopt_index,
                 DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo),
                 DeoptimizeKind::Eager,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
                 &raw mut eager_deopt_entry,
             );
             // record_deopt_reason has to be right after the call so that the deopt is
@@ -4389,10 +4361,7 @@ impl MaglevCodeGenerator {
         );
         let mut last_updated_safepoint: i32 = 0;
         let range_2 = MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state);
-        for deopt_info in rt::values(
-            vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::begin(range_2).__i,
-            vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::end(range_2).__i,
-        ) {
+        for deopt_info in rt::values(vector::begin(range_2).__i, vector::end(range_2).__i) {
             LocalHeap::safepoint(LocalIsolate::heap_mut((*this).local_isolate));
             MaglevFrameTranslationBuilder::build_lazy_deopt(&raw mut translation_builder, deopt_info);
             MacroAssembler::bind_exception_handler(
@@ -4405,7 +4374,7 @@ impl MaglevCodeGenerator {
                 deopt_index,
                 DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo),
                 DeoptimizeKind::Lazy,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
                 &raw mut lazy_deopt_entry,
             );
             // record_deopt_reason has to be right after the call so that the deopt is
@@ -4434,9 +4403,7 @@ impl MaglevCodeGenerator {
     }
 
     pub unsafe fn emit_exception_handler_trampolines(this: *mut Self) {
-        if vector::<*mut NodeBase, allocator<*mut NodeBase>>::empty(MaglevCodeGenState::handlers(
-            &raw const (*this).code_gen_state,
-        )) {
+        if vector::empty(MaglevCodeGenState::handlers(&raw const (*this).code_gen_state)) {
             return;
         }
         AssemblerBase::record_comment(
@@ -4445,12 +4412,11 @@ impl MaglevCodeGenerator {
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_578_VALUE.p() }),
         );
         let range = MaglevCodeGenState::handlers(&raw const (*this).code_gen_state);
-        for node in rt::values(
-            vector::<*mut NodeBase, allocator<*mut NodeBase>>::begin(range).__i,
-            vector::<*mut NodeBase, allocator<*mut NodeBase>>::end(range).__i,
-        ) {
+        for node in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+            rt::dcheck!(NodeBase::properties(node).can_throw());
             // Materializations of Phi inputs in the trampoline could allocate
             // HeapNumbers.
+            rt::dcheck!(NodeBase::properties(node).can_allocate());
             ExceptionHandlerTrampolineBuilder::build(Self::masm(this), node);
         }
     }
@@ -4473,7 +4439,7 @@ impl MaglevCodeGenerator {
         let range = MaglevCodeGenState::retained_objects(&raw const (*this).code_gen_state);
         let mut begin = UnorderedSetEqualToHeapObject::begin(range);
         let end = UnorderedSetEqualToHeapObject::end(range);
-        while ne_hash_const_iterator::<Handle<HeapObject>, Handle<HeapObject>>(begin, end) {
+        while ne_hash_const_iterator(begin, end) {
             let heap_object = *begin.deref();
             MaglevAssembler::move_register_heap_object(Self::masm(this), scratch, heap_object);
             HashConstIteratorHeapObject::inc(&raw mut begin);
@@ -4491,11 +4457,12 @@ impl MaglevCodeGenerator {
         // Exception handler table.
         (*this).handler_table_offset = HandlerTable::emit_return_table_start(Self::masm(this) as *mut Assembler);
         let range = MaglevCodeGenState::handlers(&raw const (*this).code_gen_state);
-        for node in rt::values(
-            vector::<*mut NodeBase, allocator<*mut NodeBase>>::begin(range).__i,
-            vector::<*mut NodeBase, allocator<*mut NodeBase>>::end(range).__i,
-        ) {
+        for node in rt::values(vector::begin(range).__i, vector::end(range).__i) {
             let info = NodeBase::exception_handler_info_mut(node);
+            rt::dcheck!(
+                !ExceptionHandlerInfo::should_lazy_deopt(info)
+                    || !(*ExceptionHandlerInfo::trampoline_entry(info)).is_bound()
+            );
             let pos: i32 = if ExceptionHandlerInfo::should_lazy_deopt(info) {
                 HandlerTable::LAZY_DEOPT
             } else {
@@ -4518,8 +4485,8 @@ impl MaglevCodeGenerator {
             &raw mut (*this).source_position_table_builder,
             local_isolate,
         );
-        let deopt_data: Handle<DeoptimizationData> = if V8_FLAGS.maglev_deopt_data_on_background.to_bool()
-            && !V8_FLAGS.maglev_build_code_on_background.to_bool()
+        let deopt_data: Handle<DeoptimizationData> = if V8_FLAGS.maglev_deopt_data_on_background.to_value()
+            && !V8_FLAGS.maglev_build_code_on_background.to_value()
         {
             (*this).deopt_data
         } else {
@@ -4581,12 +4548,9 @@ impl MaglevCodeGenerator {
         this: *mut Self,
         local_isolate: *mut LocalIsolate,
     ) -> Handle<DeoptimizationData> {
-        let eager_deopt_count = vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::size(
-            MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state),
-        ) as i32;
-        let lazy_deopt_count = vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::size(
-            MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state),
-        ) as i32;
+        let eager_deopt_count =
+            vector::size(MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state)) as i32;
+        let lazy_deopt_count = vector::size(MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state)) as i32;
         let deopt_count = lazy_deopt_count.wrapping_add(eager_deopt_count);
         if deopt_count == 0 && !Graph::is_osr((*this).graph) {
             return DeoptimizationData::empty_local_isolate(local_isolate);
@@ -4598,11 +4562,11 @@ impl MaglevCodeGenerator {
         );
         let sfi_wrapper = FactoryBase::<LocalFactory>::new_shared_function_info_wrapper::<LocalIsolate>(
             LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
-            DirectHandle::<SharedFunctionInfo>::from_handle(SharedFunctionInfoRef::object(
-                &MaglevCompilationUnit::shared_function_info(MaglevCompilationInfo::toplevel_compilation_unit(
-                    MaglevCodeGenState::compilation_info(&raw const (*this).code_gen_state),
+            DirectHandle::from_handle(SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(
+                MaglevCompilationInfo::toplevel_compilation_unit(MaglevCodeGenState::compilation_info(
+                    &raw const (*this).code_gen_state,
                 )),
-            )),
+            ))),
         );
         let raw_data = data.deref();
         DeoptimizationData::set_frame_translation(raw_data.arrow(), translations.deref());
@@ -4613,43 +4577,36 @@ impl MaglevCodeGenerator {
                 &raw const (*this).code_gen_state,
             ))),
         );
+        rt::dcheck!((*this).deopt_exit_start_offset != -1);
         DeoptimizationData::set_deopt_exit_start(raw_data.arrow(), Smi::from_int((*this).deopt_exit_start_offset));
         DeoptimizationData::set_eager_deopt_count(raw_data.arrow(), Smi::from_int(eager_deopt_count));
         DeoptimizationData::set_lazy_deopt_count(raw_data.arrow(), Smi::from_int(lazy_deopt_count));
         DeoptimizationData::set_wrapped_shared_function_info(
             raw_data.arrow(),
-            TaggedUnion::<Union<Smi, SharedFunctionInfoWrapper>, TaggedObject>::from_tagged::<SharedFunctionInfoWrapper>(
-                sfi_wrapper.deref(),
-            ),
+            TaggedUnion::from_tagged(sfi_wrapper.deref()),
         );
-        let inlined_functions_size =
-            ZoneVector::<InlinedFunctionHolder>::size(Graph::inlined_functions((*this).graph)) as u32;
-        let protected_literals =
-            DirectHandle::<ProtectedFixedArray>::from_handle(FactoryBase::<LocalFactory>::new_protected_fixed_array::<
-                LocalIsolate,
-                LocalHeap,
-            >(
-                LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
-                ZoneVector::<Handle<TrustedObject>>::size(&raw const (*this).protected_deopt_literals_vector) as u32,
-            ));
+        let inlined_functions_size = ZoneVector::size(Graph::inlined_functions((*this).graph)) as u32;
+        let protected_literals = DirectHandle::from_handle(FactoryBase::<LocalFactory>::new_protected_fixed_array::<
+            LocalIsolate,
+            LocalHeap,
+        >(
+            LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
+            ZoneVector::size(&raw const (*this).protected_deopt_literals_vector) as u32,
+        ));
         let literals = FactoryBase::<LocalFactory>::new_deoptimization_literal_array::<LocalIsolate, LocalHeap>(
             LocalIsolate::factory(local_isolate) as *mut FactoryBase<LocalFactory>,
-            ZoneVector::<Handle<Object>>::size(&raw const (*this).deopt_literals_vector) as u32,
+            ZoneVector::size(&raw const (*this).deopt_literals_vector) as u32,
         );
         let inlining_positions =
             TrustedPodArray::<InliningPosition>::make_local_isolate(local_isolate, inlined_functions_size);
         let raw_protected_literals = protected_literals.deref();
         let mut i: usize = 0;
-        while i < ZoneVector::<Handle<TrustedObject>>::size(&raw const (*this).protected_deopt_literals_vector) {
+        while i < ZoneVector::size(&raw const (*this).protected_deopt_literals_vector) {
             TaggedArrayBaseProtectedFixedArray::set_value(
                 raw_protected_literals.arrow() as *mut TaggedArrayBaseProtectedFixedArray,
                 i as u32,
-                TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<TrustedObject>(
-                    (*ZoneVector::<Handle<TrustedObject>>::index_mut(
-                        &raw mut (*this).protected_deopt_literals_vector,
-                        i,
-                    ))
-                    .deref(),
+                TaggedUnion::from_tagged(
+                    (*ZoneVector::index_mut(&raw mut (*this).protected_deopt_literals_vector, i)).deref(),
                 ),
                 DEFAULT_MODE,
             );
@@ -4657,18 +4614,17 @@ impl MaglevCodeGenerator {
         }
         let raw_literals = literals.deref();
         let mut i: usize = 0;
-        while i < ZoneVector::<Handle<Object>>::size(&raw const (*this).deopt_literals_vector) {
+        while i < ZoneVector::size(&raw const (*this).deopt_literals_vector) {
             DeoptimizationLiteralArray::set(
                 raw_literals.arrow(),
                 i as i32,
-                (*ZoneVector::<Handle<Object>>::index_mut(&raw mut (*this).deopt_literals_vector, i)).deref_object(),
+                (*ZoneVector::index_mut(&raw mut (*this).deopt_literals_vector, i)).deref_object(),
             );
             i += 1;
         }
         for i in 0..inlined_functions_size {
-            let inlined_function_info =
-                *ZoneVector::<InlinedFunctionHolder>::index_mut(Graph::inlined_functions((*this).graph), i as usize);
-            PodArrayBase::<InliningPosition, TrustedByteArray>::set(
+            let inlined_function_info = *ZoneVector::index_mut(Graph::inlined_functions((*this).graph), i as usize);
+            PodArrayBase::set(
                 inlining_positions.arrow().arrow().arrow() as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
                 i,
                 &raw const inlined_function_info.position,
@@ -4694,10 +4650,8 @@ impl MaglevCodeGenerator {
         // Populate deoptimization entries.
         let mut i: i32 = 0;
         let range = MaglevCodeGenState::eager_deopts(&raw const (*this).code_gen_state);
-        for deopt_info in rt::values(
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::begin(range).__i,
-            vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::end(range).__i,
-        ) {
+        for deopt_info in rt::values(vector::begin(range).__i, vector::end(range).__i) {
+            rt::dcheck!(DeoptInfo::translation_index(deopt_info as *const DeoptInfo) != -1);
             DeoptimizationData::set_bytecode_offset(
                 raw_data.arrow(),
                 i,
@@ -4716,10 +4670,8 @@ impl MaglevCodeGenerator {
             i = i.wrapping_add(1);
         }
         let range_2 = MaglevCodeGenState::lazy_deopts(&raw const (*this).code_gen_state);
-        for deopt_info in rt::values(
-            vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::begin(range_2).__i,
-            vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::end(range_2).__i,
-        ) {
+        for deopt_info in rt::values(vector::begin(range_2).__i, vector::end(range_2).__i) {
+            rt::dcheck!(DeoptInfo::translation_index(deopt_info as *const DeoptInfo) != -1);
             DeoptimizationData::set_bytecode_offset(
                 raw_data.arrow(),
                 i,

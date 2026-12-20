@@ -515,4 +515,5 @@ impl MessageTemplate {
 }
 
 #[inline]
+// DCHECK_LT(static_cast<unsigned>(message_id), static_cast<unsigned>(MessageTemplate::MessageCount));
 pub unsafe fn message_template_from_int(message_id: i32) -> MessageTemplate { MessageTemplate::from_raw(message_id) }

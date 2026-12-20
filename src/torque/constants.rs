@@ -204,12 +204,12 @@ pub static ANNOTATION_SUPPORTS_TSA: rt::Const<*const i8> = rt::Const::new(c"@sup
 
 #[inline]
 pub unsafe fn is_constexpr_name(name: string_view) -> bool {
-    eq(name.substr(0, 10), string_view::from_s_i8(*CONSTEXPR_TYPE_PREFIX.p()))
+    eq(name.substr(0, 10), string_view::from_value_i8(*CONSTEXPR_TYPE_PREFIX.p()))
 }
 
 #[inline]
 pub unsafe fn get_non_constexpr_name(ret: *mut string, name: *const string) {
-    if !is_constexpr_name(string::to_string_view(name)) {
+    if !is_constexpr_name(string::to_basic_string_view(name)) {
         *ret = string::new_copy(name);
         return;
     }
@@ -218,7 +218,7 @@ pub unsafe fn get_non_constexpr_name(ret: *mut string, name: *const string) {
 
 #[inline]
 pub unsafe fn get_constexpr_name(ret: *mut string, name: *const string) {
-    if is_constexpr_name(string::to_string_view(name)) {
+    if is_constexpr_name(string::to_basic_string_view(name)) {
         *ret = string::new_copy(name);
         return;
     }

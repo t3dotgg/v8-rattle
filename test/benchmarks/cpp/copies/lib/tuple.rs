@@ -23,7 +23,7 @@ impl __tuple_leaf<1, function<*const __policy_storage, i32>> {
     }
 
     #[inline]
-    pub unsafe fn with_t_fn(__t: *const function<*const __policy_storage, i32>) -> Self {
+    pub unsafe fn with_value_fn(__t: *const function<*const __policy_storage, i32>) -> Self {
         Self { __value: function::<*const __policy_storage, i32>::new_copy_fn(__t) }
     }
 }
@@ -45,11 +45,9 @@ impl TupleImplFnFunction {
         __args_3: *mut i32,
     ) -> Self {
         Self {
-            base___tuple_leaf: TupleLeafThreadStruct::with_t_2::<
-                *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-            >(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, function<*const __policy_storage, i32>>::with_t_fn(__args_2),
-            base___tuple_leaf__: __tuple_leaf::<2, i32>::with_t(*__args_3),
+            base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::<1, function<*const __policy_storage, i32>>::with_value_fn(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(*__args_3),
         }
     }
 }
@@ -61,7 +59,7 @@ impl TupleThreadStructFnFunction {
     }
 
     #[inline]
-    pub unsafe fn with_3_u_fn(
+    pub unsafe fn with_3_values_0_fn(
         __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
         __u_2: *const function<*const __policy_storage, i32>,
         __u_3: *mut i32,

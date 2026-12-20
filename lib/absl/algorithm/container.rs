@@ -39,9 +39,10 @@
 //
 // From third_party/abseil-cpp/absl/algorithm/container.h
 
-use crate::lib::algorithm::copy_3;
-use crate::lib::iterator::__wrap_iter;
-use crate::src::base::small_vector::{Begin, End};
+use crate::lib::algorithm::copy;
+use crate::lib::iterator::{__wrap_iter, begin_2, begin_3, end_2, end_3};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 // container_algorithm_internal::c_begin and
 // container_algorithm_internal::c_end are abbreviations for proper ADL
@@ -55,19 +56,29 @@ use crate::src::base::small_vector::{Begin, End};
 // These are meant for internal use only.
 
 #[inline]
-pub unsafe fn c_begin<T: Copy, C: Copy>(c: T) -> __wrap_iter<*const i8>
-where
-    T: Begin<__wrap_iter<*const i8>, C>,
-{
-    <T as Begin<__wrap_iter<*const i8>, C>>::begin(c)
-}
+pub unsafe fn c_begin_string(c: *const string) -> __wrap_iter<*const i8> { begin_3(c) }
 
 #[inline]
-pub unsafe fn c_end<T: Copy, C: Copy>(c: T) -> __wrap_iter<*const i8>
-where
-    T: End<__wrap_iter<*const i8>, C>,
-{
-    <T as End<__wrap_iter<*const i8>, C>>::end(c)
+pub unsafe fn c_begin_string_view(c: string_view) -> __wrap_iter<*const i8> { begin_2(c) }
+
+rt::forward!(*const string as CBegin<string>: c_begin(c: Self) -> __wrap_iter<*const i8> = c_begin_string);
+rt::forward!(string_view as CBegin<string_view>: c_begin(c: Self) -> __wrap_iter<*const i8> = c_begin_string_view);
+
+#[inline]
+pub unsafe fn c_end_string(c: *const string) -> __wrap_iter<*const i8> { end_3(c) }
+
+#[inline]
+pub unsafe fn c_end_string_view(c: string_view) -> __wrap_iter<*const i8> { end_2(c) }
+
+rt::forward!(*const string as CEnd<string>: c_end(c: Self) -> __wrap_iter<*const i8> = c_end_string);
+rt::forward!(string_view as CEnd<string_view>: c_end(c: Self) -> __wrap_iter<*const i8> = c_end_string_view);
+
+pub trait CBegin<C>: Sized {
+    unsafe fn c_begin(c: Self) -> __wrap_iter<*const i8>;
+}
+
+pub trait CEnd<C>: Sized {
+    unsafe fn c_end(c: Self) -> __wrap_iter<*const i8>;
 }
 
 // ------------------------------------------------------------------------------
@@ -79,9 +90,13 @@ where
 /// Container-based version of the <algorithm> `std::copy()` function to copy a
 /// container's elements into an iterator.
 #[inline]
-pub unsafe fn c_copy<T: Copy, InputSequence: Copy>(input: T, output: *mut i8) -> *mut i8
+pub unsafe fn c_copy<InputSequence: Copy, T: Copy>(input: T, output: *mut i8) -> *mut i8
 where
-    T: Begin<__wrap_iter<*const i8>, InputSequence> + End<__wrap_iter<*const i8>, InputSequence>,
+    T: CBegin<InputSequence> + CEnd<InputSequence>,
 {
-    copy_3::<__wrap_iter<*const i8>, i8>(c_begin::<T, InputSequence>(input), c_end::<T, InputSequence>(input), output)
+    copy::<_, *mut i8, *const i8>(
+        <T as CBegin<InputSequence>>::c_begin(input),
+        <T as CEnd<InputSequence>>::c_end(input),
+        output,
+    )
 }

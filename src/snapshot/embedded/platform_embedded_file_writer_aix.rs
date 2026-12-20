@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-aix.cc, src/snapshot/embedded/platform-embedded-file-writer-aix.h
 
+use std::ptr;
 use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::CODE_ALIGNMENT_BITS;
@@ -42,6 +43,7 @@ impl PlatformEmbeddedFileWriterAIX {
         (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
+        rt::dcheck!(matches!((*this).target_os, EmbeddedTargetOs::AIX));
     }
 }
 
@@ -79,7 +81,7 @@ pub struct PlatformEmbeddedFileWriterAIXVtable {
 pub static PLATFORM_EMBEDDED_FILE_WRITER_AIX_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterAIXVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlatformEmbeddedFileWriterAIXVtable {
             destroy: PlatformEmbeddedFileWriterAIX::destroy,
             delete: |p0| unsafe {

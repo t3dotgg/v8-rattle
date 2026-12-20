@@ -4,14 +4,15 @@
 //
 // From experimental/redline/base/json_parser.cc, experimental/redline/base/json_parser.h
 
+use std::ptr;
 use crate::experimental::redline::base::json::json_quote;
 use crate::experimental::redline::base::log::string_printf;
 use crate::imports::strtod;
-use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_copy_copy_str, string};
+use crate::lib::string::{add_string_copy, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairJsonValue, vector};
@@ -37,8 +38,8 @@ impl JsonValue {
             bool_: (*other).bool_,
             number: (*other).number,
             string: string::new_copy(&raw const (*other).string),
-            array: vector::<Self, allocator<Self>>::new_copy_vector_2(&raw const (*other).array),
-            object: VectorStringPairJsonValue::new_copy_string(&raw const (*other).object),
+            array: vector::new_copy_vector(&raw const (*other).array),
+            object: VectorStringPairJsonValue::new_copy_string_pair(&raw const (*other).object),
         }
     }
 
@@ -49,7 +50,7 @@ impl JsonValue {
             bool_: (*other).bool_,
             number: (*other).number,
             string: string::new_move(&raw mut (*other).string),
-            array: vector::<Self, allocator<Self>>::new_move(&raw mut (*other).array),
+            array: vector::new_move(&raw mut (*other).array),
             object: VectorStringPairJsonValue::new_move(&raw mut (*other).object),
         }
     }
@@ -60,8 +61,8 @@ impl JsonValue {
         (*this).bool_ = (*other).bool_;
         (*this).number = (*other).number;
         string::assign_str_str_2(&raw mut (*this).string, &raw const (*other).string);
-        vector::<Self, allocator<Self>>::assign_x_vector_2(&raw mut (*this).array, &raw const (*other).array);
-        VectorStringPairJsonValue::assign_x_string(&raw mut (*this).object, &raw const (*other).object);
+        vector::<Self, allocator<Self>>::assign_value_json_value(&raw mut (*this).array, &raw const (*other).array);
+        VectorStringPairJsonValue::assign_value_string_pair(&raw mut (*this).object, &raw const (*other).object);
         this
     }
 
@@ -71,7 +72,7 @@ impl JsonValue {
         (*this).bool_ = (*other).bool_;
         (*this).number = (*other).number;
         string::assign_move(&raw mut (*this).string, &raw mut (*other).string);
-        vector::<Self, allocator<Self>>::assign_move_move(&raw mut (*this).array, &raw mut (*other).array);
+        vector::assign_move_move(&raw mut (*this).array, &raw mut (*other).array);
         VectorStringPairJsonValue::assign_move_string(&raw mut (*this).object, &raw mut (*other).object);
         this
     }
@@ -79,15 +80,15 @@ impl JsonValue {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         VectorStringPairJsonValue::destroy_6(&raw mut (*this).object);
-        vector::<Self, allocator<Self>>::destroy_2(&raw mut (*this).array);
+        vector::destroy_2(&raw mut (*this).array);
         string::destroy(&raw mut (*this).string);
     }
 }
 
 rt::forward!(JsonValue as NewWithZone<*const JsonValue, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(JsonValue as NewWithZone<*mut JsonValue, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(JsonValue as AssignMove<*const JsonValue, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(JsonValue as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(JsonValue as OpAssign<*const JsonValue, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(JsonValue as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -108,7 +109,7 @@ impl JsonValue {
             bool_: false,
             number: 0.0,
             string: string::new(),
-            array: vector::<Self, allocator<Self>>::new(),
+            array: vector::new(),
             object: VectorStringPairJsonValue::new(),
         }
     }
@@ -175,11 +176,11 @@ impl JsonValue {
     pub unsafe fn get(this: *const Self, key: string_view) -> *const Self {
         let mut begin = VectorStringPairJsonValue::begin(&raw const (*this).object);
         let end = VectorStringPairJsonValue::end(&raw const (*this).object);
-        while !eq_wrap_iter_wrap_iter::<pair<string, Self>>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let parts = begin.deref();
             let k = &raw const (*parts).first;
             let v = &raw const (*parts).second;
-            if eq(key, string::to_string_view(k)) {
+            if eq(key, string::to_basic_string_view(k)) {
                 return v;
             }
             __wrap_iter::<*const pair<string, Self>>::inc(&raw mut begin);
@@ -190,10 +191,10 @@ impl JsonValue {
     pub unsafe fn has(this: *const Self, key: string_view) -> bool {
         let mut begin = VectorStringPairJsonValue::begin(&raw const (*this).object);
         let end = VectorStringPairJsonValue::end(&raw const (*this).object);
-        while !eq_wrap_iter_wrap_iter::<pair<string, Self>>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let parts = begin.deref();
             let k = &raw const (*parts).first;
-            if eq(key, string::to_string_view(k)) {
+            if eq(key, string::to_basic_string_view(k)) {
                 return true;
             }
             __wrap_iter::<*const pair<string, Self>>::inc(&raw mut begin);
@@ -222,7 +223,7 @@ impl JsonValue {
         *ret = if Self::is_string(v) {
             string::new_copy(Self::as_string(v))
         } else {
-            string::with_t(fallback, rt::zeroed!(allocator<i8>))
+            string::with_string_view(fallback, rt::zeroed!(allocator<i8>))
         };
     }
 }
@@ -252,7 +253,7 @@ impl JsonParser {
                 string_printf(
                     t.p(),
                     c"%d:%d: %s".as_ptr(),
-                    rt::va!((*this).line, Self::column(this), string::c_str(&raw const (*this).error)),
+                    rt::va!((*this).line, Self::column(this), string::c_str_i8(&raw const (*this).error)),
                 );
                 string::assign_move(error, t.live());
             }
@@ -276,7 +277,7 @@ impl JsonParser {
     pub unsafe fn column(this: *const Self) -> i32 {
         let line_start =
             (*this).text.rfind_i8(b'\n' as i8, if (*this).pos == 0 { 0 } else { (*this).pos.wrapping_sub(1) });
-        let start: usize = if line_start == usize::MAX { 0 } else { line_start + 1 };
+        let start: usize = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
         ((*this).pos.wrapping_sub(start) as i32).wrapping_add(1)
     }
 
@@ -391,13 +392,13 @@ impl JsonParser {
         }
         rt::scoped!(
             string,
-            literal = string::with_t(
+            literal = string::with_string_view(
                 (*this).text.substr_i8(start, (*this).pos.wrapping_sub(start)),
                 rt::zeroed!(allocator<i8>)
             )
         );
         (*out).type_ = JsonValueType::Number;
-        (*out).number = strtod(string::c_str(&raw const literal), std::ptr::null_mut::<*mut i8>());
+        (*out).number = strtod(string::c_str_i8(&raw const literal), ptr::null_mut());
         true
     }
 
@@ -539,12 +540,8 @@ impl JsonParser {
         }
         loop {
             Self::skip_whitespace(this);
-            vector::<JsonValue, allocator<JsonValue>>::emplace_back_3(&raw mut (*out).array);
-            if !Self::parse_value(
-                this,
-                vector::<JsonValue, allocator<JsonValue>>::back_mut(&raw mut (*out).array),
-                depth.wrapping_add(1),
-            ) {
+            vector::emplace_back_2(&raw mut (*out).array);
+            if !Self::parse_value(this, vector::back_mut(&raw mut (*out).array), depth.wrapping_add(1)) {
                 return false;
             }
             Self::skip_whitespace(this);
@@ -587,7 +584,7 @@ impl JsonParser {
             }
             (*this).pos = (*this).pos.wrapping_add(1);
             Self::skip_whitespace(this);
-            VectorStringPairJsonValue::emplace_back_string_basic_string(
+            VectorStringPairJsonValue::emplace_back_string_basic_string_json_value(
                 &raw mut (*out).object,
                 &raw mut key,
                 &mut rt::scoped(JsonValue::new()).0,
@@ -633,10 +630,10 @@ impl JsonValue {
     pub unsafe fn to_string(ret: *mut string, this: *const Self) {
         match (*this).type_ {
             JsonValueType::Null => {
-                *ret = string::with_s(c"null".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret = string::with_value(c"null".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             JsonValueType::Bool => {
-                *ret = string::with_s(
+                *ret = string::with_value(
                     if (*this).bool_ { c"true".as_ptr() } else { c"false".as_ptr() },
                     rt::zeroed!(allocator<i8>),
                 );
@@ -652,26 +649,26 @@ impl JsonValue {
                 string_printf(ret, c"%.17g".as_ptr(), rt::va!((*this).number));
             }
             JsonValueType::String => {
-                json_quote(ret, string::to_string_view(&raw const (*this).string));
+                json_quote(ret, string::to_basic_string_view(&raw const (*this).string));
             }
             JsonValueType::Array => {
-                rt::scoped!(string, out = string::with_s(c"[".as_ptr(), rt::zeroed!(allocator<i8>)));
+                rt::scoped!(string, out = string::with_value(c"[".as_ptr(), rt::zeroed!(allocator<i8>)));
                 let mut i: usize = 0;
-                while i < vector::<Self, allocator<Self>>::size(&raw const (*this).array) {
+                while i < vector::size(&raw const (*this).array) {
                     if i != 0 {
                         string::add_assign_i8(&raw mut out, b',' as i8);
                     }
                     {
                         rt::temp!(t, string);
-                        Self::to_string(t.p(), vector::<Self, allocator<Self>>::index(&raw const (*this).array, i));
+                        Self::to_string(t.p(), vector::index(&raw const (*this).array, i));
                         string::add_assign(&raw mut out, t.live());
                     }
                     i += 1;
                 }
-                add_copy_copy_str(ret, &raw const out, c"]".as_ptr());
+                add_string_copy(ret, &raw const out, c"]".as_ptr());
             }
             JsonValueType::Object => {
-                rt::scoped!(string, out = string::with_s(c"{".as_ptr(), rt::zeroed!(allocator<i8>)));
+                rt::scoped!(string, out = string::with_value(c"{".as_ptr(), rt::zeroed!(allocator<i8>)));
                 let mut i: usize = 0;
                 while i < VectorStringPairJsonValue::size(&raw const (*this).object) {
                     if i != 0 {
@@ -681,7 +678,7 @@ impl JsonValue {
                         rt::temp!(t, string);
                         json_quote(
                             t.p(),
-                            string::to_string_view(
+                            string::to_basic_string_view(
                                 &raw const (*VectorStringPairJsonValue::index(&raw const (*this).object, i)).first,
                             ),
                         );
@@ -698,7 +695,7 @@ impl JsonValue {
                     }
                     i += 1;
                 }
-                add_copy_copy_str(ret, &raw const out, c"}".as_ptr());
+                add_string_copy(ret, &raw const out, c"}".as_ptr());
             }
         }
     }

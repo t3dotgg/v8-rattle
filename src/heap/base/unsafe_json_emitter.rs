@@ -58,7 +58,7 @@ impl UnsafeJsonEmitter {
             );
         }
         Self::emit_property_name(this, name);
-        Self::emit_value_value::<T>(this, value);
+        Self::emit_value_value(this, value);
         (*this).first = false;
         this
     }

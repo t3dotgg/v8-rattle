@@ -4,28 +4,23 @@
 //
 // From src/compiler/turboshaft/assembler.h
 
-use crate::include::v8_internal::CppHeapPointerTagRange;
+use std::ptr;
+use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_MASK, SMI_TAG_SIZE};
 use crate::lib::algorithm::find_if;
-use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
-use crate::src::base::flags::CheckMapsFlags;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::template_meta_programming::list::{List1GraphEmitter, List1ReducerBase, List1_3};
 use crate::src::base::vector::{ConstVector, Vector, vector_of_initializer_list};
-use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
-use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::common::globals::{
-    AllocationAlignment, AllocationType, BranchHint, ConvertReceiverMode, CreateArgumentsType, ExternalArrayType,
-};
+use crate::src::common::globals::BranchHint;
+use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
-use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
-use crate::src::compiler::simplified_operator::{
-    ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
-};
+use crate::src::compiler::globals::CheckForMinusZeroMode;
+use crate::src::compiler::heap_refs::MapRef;
+use crate::src::compiler::simplified_operator::ElementAccess;
+use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
@@ -39,9 +34,13 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceSelectLoweringReducer, AssemblerOpInterfaceStoreStoreEliminationReducer,
     AssemblerOpInterfaceValueNumberingReducer, AssemblerOpInterfaceVariableReducer,
     AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor, CatchScopeImpl, ConditionWithHint,
-    EmitProjectionReducer, GraphEmitter, ScopedVar, StackBottom, make_shadowy, make_shadowy_v,
+    EmitProjectionReducer, GraphEmitter, ScopedVar, StackBottom, Uninitialized, make_shadowy, make_shadowy_v,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+use crate::src::compiler::turboshaft::builtin_call_descriptors::{
+    BuiltinStringEqual, BuiltinStringSubstring, BuiltinToObject, StringEqualArguments, StringSubstringArguments,
+    ToObjectArguments,
+};
 use crate::src::compiler::turboshaft::copying_phase::{
     GraphVisitor, OutputGraphAssemblerStackBottomDeadCodeEliminationReducer,
     OutputGraphAssemblerStackBottomEmitProjectionReducer,
@@ -55,8 +54,8 @@ use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, BlockKind, Graph};
 use crate::src::compiler::turboshaft::index::{
-    Any, AnyFrameState, AnyOrNone, CallTarget, ConstOrV, EagerFrameState, Float, Float64, LazyFrameState, OpIndex,
-    OptionalOpIndex, OptionalV, ShadowyOpIndex, Simd128, Simd256, Tuple, Untagged, V, Word, Word32, Word64, Word64Pair,
+    Any, AnyFrameState, AnyOrNone, ConstOrV, EagerFrameState, Float, Float64, LazyFrameState, OpIndex, OptionalOpIndex,
+    OptionalV, Simd128, Simd256, Tuple, Untagged, V, Word, Word32, Word32Pair, Word64, Word64Pair,
 };
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
@@ -64,59 +63,47 @@ use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadSto
 use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArgumentsLengthOpKind, ArrayAtomicRMWOp,
-    ArrayGetOp, ArrayLengthOp, ArraySetOp, ArraySetOpKind, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicRMWOpBinOp,
-    AtomicWord32PairOp, AtomicWord32PairOpKind, BigIntBinopOp, BigIntBinopOpKind, BigIntComparisonOp,
-    BigIntComparisonOpKind, BigIntUnaryOp, BigIntUnaryOpKind, BitcastWord32PairToFloat64Op, BranchOp, CallOp,
+    AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp,
+    ArraySetOp, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicWord32PairOp, AtomicWord32PairOpKind, BigIntBinopOp,
+    BigIntComparisonOp, BigIntComparisonOpKind, BigIntUnaryOp, BitcastWord32PairToFloat64Op, BranchOp, CallOp,
     CatchBlockBeginOp, ChangeOp, ChangeOpAssumption, ChangeOpKind, ChangeOrDeoptOp, ChangeOrDeoptOpKind,
     CheckEqualsInternalizedStringOp, CheckExceptionOp, CheckHomomorphicOp, CheckMaglevTypeOp, CheckMapsOp,
     CheckTurboshaftTypeOfOp, CheckedClosureOp, CommentOp, CompareMapsOp, ComparisonOp, ComparisonOpKind, ConstantOp,
     ConstantOpKind, ConstantOpStorage, ConvertJSPrimitiveToObjectOp, ConvertJSPrimitiveToUntaggedOp,
     ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-    ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, ConvertOp, ConvertOpKind, ConvertUntaggedToJSPrimitiveOp,
+    ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertOp, ConvertOpKind, ConvertUntaggedToJSPrimitiveOp,
     ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-    ConvertWordToSmiOrDeoptOp, ConvertWordToSmiOrDeoptOpInputInterpretation, DeadOp, DebugBreakOp, DebugPrintOp,
-    DeoptimizeIfOp, DeoptimizeOp, DidntThrowOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOpKind, EffectHandler,
-    EnsureWritableFastElementsOp, ExternConvertAnyOp, FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp,
+    ConvertWordToSmiOrDeoptOp, DeadOp, DebugBreakOp, DebugPrintOp, DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp,
+    EffectHandler, EnsureWritableFastElementsOp, ExternConvertAnyOp, FastApiCallOp, FindOrderedHashEntryOp,
     FindOrderedHashEntryOpKind, Float64SameValueOp, FloatBinopOp, FloatBinopOpKind, FloatIsOp, FloatUnaryOp,
-    FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GenericBinopOp, GenericBinopOpKind,
-    GenericUnopOp, GenericUnopOpKind, GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, GotoOp,
-    IsNullOp, IsRootConstantOp, JSStackCheckOp, JSStackCheckOpKind, LaneKind, LoadDataViewElementOp,
-    LoadDictionaryFieldOp, LoadExternalPointerOp, LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOpKind,
-    LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp,
-    MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp, MemoryCopyOp, MemoryFillOp,
-    NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NewConsStringOp, NullOp, NumericKind, ObjectIsNumericValueOp,
-    ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, Opcode, Operation, OperationT, OsrValueOp,
-    OverflowCheckedBinopOp, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind,
-    ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp,
-    ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOpMode, SelectOp,
-    SelectOpImplementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOpKind,
+    FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GenericBinopOp, GenericUnopOp,
+    GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, GotoOp, IsNullOp, IsRootConstantOp,
+    JSStackCheckOp, JSStackCheckOpKind, LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp,
+    LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOpKind, LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp,
+    LoadTrustedPointerOp, LoadTypedElementOp, MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp,
+    MemoryBarrierOp, MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp, NewConsStringOp, NullOp,
+    NumericKind, ObjectIsNumericValueOp, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, Opcode, Operation,
+    OperationT, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOp, PauseOp,
+    PrepareForLoopOp, ProcessWasmArgumentOp, RetainOp, ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp,
+    SameValueOp, SelectOp, SelectOpImplementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp,
     Simd128BinopOp, Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind,
-    Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp, Simd128LoadPairDeinterleaveOpKind,
-    Simd128LoadTransformOp, Simd128LoadTransformOpTransformKind, Simd128MoveLaneOp, Simd128ReduceOp,
-    Simd128ReduceOpKind, Simd128ReplaceLaneOp, Simd128ReplaceLaneOpKind, Simd128ShiftOp, Simd128ShiftOpKind,
-    Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind,
-    Simd128TestOp, Simd128TestOpKind, Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind,
-    Simd256ConstantOp, Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256LoadTransformOpTransformKind,
-    Simd256ShiftOp, Simd256ShiftOpKind, Simd256ShufdOp, Simd256ShufpsOp, Simd256SplatOp, Simd256SplatOpKind,
-    Simd256TernaryOp, Simd256TernaryOpKind, Simd256UnaryOp, Simd256UnaryOpKind, Simd256UnpackOp, Simd256UnpackOpKind,
-    SimdPack128To256Op, StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp,
-    StoreOp, StoreTypedElementOp, StringAsWtf16Op, StringAtOp, StringAtOpKind, StringComparisonOp,
-    StringComparisonOpKind, StringConcatOp, StringFromCodePointAtOp, StringIndexOfOp, StringLengthOp,
-    StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp, StringPrepareForGetCodeUnitOp, StringSliceOp,
-    StringSubstringOp, StringToCaseIntlOp, StringToCaseIntlOpKind, StructAtomicRMWOp, StructGetOp, StructSetOp,
-    StructSetOpKind, SupportedOperations, SwitchOp, SwitchOpCase, TSCallDescriptor, TaggedBitcastOp,
-    TaggedBitcastOpKind, TailCallOp, ToNumberOrNumericOp, TransitionAndStoreArrayElementOp,
-    TransitionAndStoreArrayElementOpKind, TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp,
-    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOpKind,
-    TypedArrayLengthOp, UnreachableOp, WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp,
-    WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp,
-    WasmTypeCheckOp, WeakCollectionGetOp, Word32PairBinopOp, Word32PairBinopOpKind, Word64Add3Op,
+    Simd128LaneMemoryOp, Simd128LoadPairDeinterleaveOp, Simd128LoadTransformOp, Simd128LoadTransformOpTransformKind,
+    Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShuffleOp, Simd128SplatOp,
+    Simd128TernaryOp, Simd128TernaryOpKind, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp, Simd256BinopOpKind,
+    Simd256ConstantOp, Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256ShiftOp, Simd256ShufdOp,
+    Simd256ShufpsOp, Simd256SplatOp, Simd256TernaryOp, Simd256UnaryOp, Simd256UnpackOp, SimdPack128To256Op,
+    StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp, StoreOp,
+    StoreTypedElementOp, StringAsWtf16Op, StringAtOp, StringAtOpKind, StringComparisonOp, StringConcatOp,
+    StringFromCodePointAtOp, StringIndexOfOp, StringLengthOp, StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp,
+    StringPrepareForGetCodeUnitOp, StringSliceOp, StringSubstringOp, StringToCaseIntlOp, StructAtomicRMWOp,
+    StructGetOp, StructSetOp, StructSetOpKind, SupportedOperations, SwitchOp, SwitchOpCase, TaggedBitcastOp,
+    TaggedBitcastOpKind, TailCallOp, ToNumberOrNumericOp, TransitionAndStoreArrayElementOp, TransitionElementsKindOp,
+    TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
+    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TypedArrayLengthOp, UnreachableOp, WasmAllocateArrayOp,
+    WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp,
+    WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp, Word32PairBinopOp, Word64Add3Op,
     Word64AddSub128BinopOp, Word64AddSub128BinopOpKind, Word64MulWideOp, Word64MulWideOpKind,
-    WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOpKind, WordBinopOp, WordBinopOpKind, WordUnaryOp,
-    WordUnaryOpKind,
+    WordBinopDeoptOnOverflowOp, WordBinopOp, WordBinopOpKind, WordUnaryOp, WordUnaryOpKind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{
@@ -124,76 +111,7 @@ use crate::src::compiler::turboshaft::representations::{
 };
 use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
-use crate::src::compiler::turboshaft::types::Type;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    ReduceAbortCSADcheckContinuation_2, ReduceAllocateContinuation_2, ReduceAnyConvertExternContinuation_2,
-    ReduceArgumentsLengthContinuation_2, ReduceArrayAtomicRMWContinuation_2, ReduceArrayGetContinuation_2,
-    ReduceArrayLengthContinuation_2, ReduceArraySetContinuation_2, ReduceAssertNotNullContinuation_2,
-    ReduceAssumeMapContinuation_2, ReduceAtomicRMWContinuation_2, ReduceAtomicWord32PairContinuation_2,
-    ReduceBigIntBinopContinuation_2, ReduceBigIntComparisonContinuation_2, ReduceBigIntUnaryContinuation_2,
-    ReduceBitcastWord32PairToFloat64Continuation_2, ReduceBranchContinuation_2, ReduceCallContinuation_2,
-    ReduceChangeContinuation_2, ReduceChangeOrDeoptContinuation_2, ReduceCheckEqualsInternalizedStringContinuation_2,
-    ReduceCheckHomomorphicContinuation_2, ReduceCheckMaglevTypeContinuation_2, ReduceCheckMapsContinuation_2,
-    ReduceCheckTurboshaftTypeOfContinuation_2, ReduceCheckedClosureContinuation_2, ReduceCommentContinuation_2,
-    ReduceCompareMapsContinuation_2, ReduceComparisonContinuation_2, ReduceConstantContinuation_2,
-    ReduceConvertContinuation_2, ReduceConvertJSPrimitiveToObjectContinuation_2,
-    ReduceConvertJSPrimitiveToUntaggedContinuation_2, ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_2,
-    ReduceConvertUntaggedToJSPrimitiveContinuation_2, ReduceConvertWordToSmiOrDeoptContinuation_2,
-    ReduceDeadContinuation_2, ReduceDebugBreakContinuation_2, ReduceDebugPrintContinuation_2,
-    ReduceDeoptimizeContinuation_2, ReduceDeoptimizeIfContinuation_2, ReduceDoubleArrayMinMaxContinuation_2,
-    ReduceEnsureWritableFastElementsContinuation_2, ReduceExternConvertAnyContinuation_2,
-    ReduceFastApiCallContinuation_2, ReduceFindOrderedHashEntryContinuation_2, ReduceFloat64SameValueContinuation_2,
-    ReduceFloatBinopContinuation_2, ReduceFloatIsContinuation_2, ReduceFloatUnaryContinuation_2,
-    ReduceFrameConstantContinuation_2, ReduceGenericBinopContinuation_2, ReduceGenericUnopContinuation_2,
-    ReduceGetContinuationPreservedEmbedderDataContinuation_2, ReduceGlobalGetContinuation_2,
-    ReduceGlobalSetContinuation_2, ReduceGotoContinuation_2, ReduceIsNullContinuation_2,
-    ReduceIsRootConstantContinuation_2, ReduceJSStackCheckContinuation_2, ReduceLoadContinuation_2,
-    ReduceLoadDataViewElementContinuation_2, ReduceLoadDictionaryFieldContinuation_2,
-    ReduceLoadExternalPointerContinuation_2, ReduceLoadFieldByIndexContinuation_2, ReduceLoadMessageContinuation_2,
-    ReduceLoadRootRegisterContinuation_2, ReduceLoadStackArgumentContinuation_2, ReduceLoadStackPointerContinuation_2,
-    ReduceLoadTrustedPointerContinuation_2, ReduceLoadTypedElementContinuation_2,
-    ReduceMajorGCForCompilerTestingContinuation_2, ReduceMaybeGrowFastElementsContinuation_2,
-    ReduceMemoryBarrierContinuation_2, ReduceMemoryCopyContinuation_2, ReduceMemoryFillContinuation_2,
-    ReduceNewArgumentsElementsContinuation_2, ReduceNewArrayContinuation_2, ReduceNewConsStringContinuation_2,
-    ReduceNullContinuation_2, ReduceObjectIsContinuation_2, ReduceObjectIsNumericValueContinuation_2,
-    ReduceOsrValueContinuation_2, ReduceOverflowCheckedBinopContinuation_2, ReduceOverflowCheckedUnaryContinuation_2,
-    ReduceParameterContinuation_2, ReducePauseContinuation_2, ReducePendingLoopPhiContinuation_2,
-    ReducePhiContinuation_2, ReducePrepareForLoopContinuation_2, ReduceProcessWasmArgumentContinuation_2,
-    ReduceProjectionContinuation_2, ReduceRetainContinuation_2, ReduceReturnContinuation_2,
-    ReduceRootConstantContinuation_2, ReduceRuntimeAbortContinuation_2, ReduceSameValueContinuation_2,
-    ReduceSelectContinuation_2, ReduceSetContinuationPreservedEmbedderDataContinuation_2,
-    ReduceSetStackPointerContinuation_2, ReduceShiftContinuation_2, ReduceSimd128BinopContinuation_2,
-    ReduceSimd128ConstantContinuation_2, ReduceSimd128ExtractLaneContinuation_2, ReduceSimd128LaneMemoryContinuation_2,
-    ReduceSimd128LoadPairDeinterleaveContinuation_2, ReduceSimd128LoadTransformContinuation_2,
-    ReduceSimd128MoveLaneContinuation_2, ReduceSimd128ReduceContinuation_2, ReduceSimd128ReplaceLaneContinuation_2,
-    ReduceSimd128ShiftContinuation_2, ReduceSimd128ShuffleContinuation_2, ReduceSimd128SplatContinuation_2,
-    ReduceSimd128TernaryContinuation_2, ReduceSimd128TestContinuation_2, ReduceSimd128UnaryContinuation_2,
-    ReduceSimd256BinopContinuation_2, ReduceSimd256ConstantContinuation_2, ReduceSimd256Extract128LaneContinuation_2,
-    ReduceSimd256LoadTransformContinuation_2, ReduceSimd256ShiftContinuation_2, ReduceSimd256ShufdContinuation_2,
-    ReduceSimd256ShufpsContinuation_2, ReduceSimd256SplatContinuation_2, ReduceSimd256TernaryContinuation_2,
-    ReduceSimd256UnaryContinuation_2, ReduceSimd256UnpackContinuation_2, ReduceSimdPack128To256Continuation_2,
-    ReduceStackPointerGreaterThanContinuation_2, ReduceStackSlotContinuation_2, ReduceStaticAssertContinuation_2,
-    ReduceStoreContinuation_2, ReduceStoreDataViewElementContinuation_2, ReduceStoreMessageContinuation_2,
-    ReduceStoreTypedElementContinuation_2, ReduceStringAsWtf16Continuation_2, ReduceStringAtContinuation_2,
-    ReduceStringComparisonContinuation_2, ReduceStringConcatContinuation_2, ReduceStringFromCodePointAtContinuation_2,
-    ReduceStringIndexOfContinuation_2, ReduceStringLengthContinuation_2, ReduceStringLocaleCompareIntlContinuation_2,
-    ReduceStringOrOddballStrictEqualContinuation_2, ReduceStringPrepareForGetCodeUnitContinuation_2,
-    ReduceStringSliceContinuation_2, ReduceStringSubstringContinuation_2, ReduceStringToCaseIntlContinuation_2,
-    ReduceStructAtomicRMWContinuation_2, ReduceStructGetContinuation_2, ReduceStructSetContinuation_2,
-    ReduceSwitchContinuation_2, ReduceTaggedBitcastContinuation_2, ReduceTailCallContinuation_2,
-    ReduceToNumberOrNumericContinuation_2, ReduceTransitionAndStoreArrayElementContinuation_2,
-    ReduceTransitionElementsKindContinuation_2, ReduceTransitionElementsKindOrCheckMapContinuation_2,
-    ReduceTrapIfContinuation_2, ReduceTruncateJSPrimitiveToUntaggedContinuation_2,
-    ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_2, ReduceTryChangeContinuation_2,
-    ReduceTypedArrayLengthContinuation_2, ReduceUnreachableContinuation_2, ReduceWasmAllocateArrayContinuation_2,
-    ReduceWasmAllocateStructContinuation_2, ReduceWasmFXArgBufferContinuation_2,
-    ReduceWasmIncCoverageCounterContinuation_2, ReduceWasmRefFuncContinuation_2, ReduceWasmStackCheckContinuation_2,
-    ReduceWasmTrapContinuation_2, ReduceWasmTypeAnnotationContinuation_2, ReduceWasmTypeCastContinuation_2,
-    ReduceWasmTypeCheckContinuation_2, ReduceWeakCollectionGetContinuation_2, ReduceWord32PairBinopContinuation_2,
-    ReduceWord64Add3Continuation_2, ReduceWord64AddSub128BinopContinuation_2, ReduceWord64MulWideContinuation_2,
-    ReduceWordBinopContinuation_2, ReduceWordBinopDeoptOnOverflowContinuation_2, ReduceWordUnaryContinuation_2,
-    UniformReducerAdapter,
-};
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceStructSetContinuation_2, UniformReducerAdapter};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
@@ -201,23 +119,27 @@ use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeChec
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::handles::handles::Handle;
-use crate::src::handles::maybe_handles::MaybeHandle;
-use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::TheHole;
+use crate::src::objects::hole::{HashTableHole, TheHole};
+use crate::src::objects::instance_type_checker::STRING_MAP_UPPER_BOUND;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{Object, ObjectConversion};
-use crate::src::objects::oddball::Boolean;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
-use crate::src::objects::union::{JSPrimitive, MaybeObject, Union3};
+use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::tagged::TaggedSmi;
+use crate::src::objects::union::{JSPrimitive, MaybeObject, Union, Union3};
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
-use crate::src::wasm::struct_types::{ArrayType, StructType};
+use crate::src::utils::boxed_float;
+use crate::src::wasm::struct_types::StructType;
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_module::WasmGlobal;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData};
@@ -228,648 +150,74 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_red
 impl rt::Destroy for ScopedVar<HeapObject, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<HeapObject, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<HeapObject, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<Map, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Map, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<Map, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<Object, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Object, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<Object, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<String, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<String, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<String, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<Float64, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Float64, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<Float64, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<Word32, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Word32, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<Word32, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for ScopedVar<Word32, AssemblerVariableReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Word32, AssemblerVariableReducer>) {
-        ScopedVar::<Word32, AssemblerVariableReducer>::destroy::<
-            EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
-        >(this)
+        ScopedVar::destroy::<EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>>(this)
     }
 }
 
 impl rt::Destroy for ScopedVar<Word64, AssemblerMachineLoweringReducer> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ScopedVar<Word64, AssemblerMachineLoweringReducer>) {
-        ScopedVar::<Word64, AssemblerMachineLoweringReducer>::destroy::<
-            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
-        >(this)
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBranchEliminationReducerMachineOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerBranchEliminationReducerMachineOptimizationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBranchEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerBranchEliminationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerDeadCodeEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerDeadCodeEliminationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerDuplicationOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerDuplicationOptimizationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerInstructionSelectionNormalizationReducerGraphVisitor
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLateLoadEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLateLoadEliminationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoadStoreSimplificationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoadStoreSimplificationReducer
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_atomic_word32_pair_assembler(
-        this: *mut Self,
-        args: V<Word64>,
-        args_2: OptionalV<Word64>,
-        args_3: OptionalV<Word32>,
-        args_4: OptionalV<Word32>,
-        args_5: OptionalV<Word32>,
-        args_6: OptionalV<Word32>,
-        args_7: AtomicWord32PairOpKind,
-        args_8: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceAtomicWord32PairContinuation_2::<
-            AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor,
-        >::new(this as *mut AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor)
-        .reduce_word64(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op = Graph::get_mut(AssemblerLoadStoreSimplificationReducer::output_graph(Self::asm(this)), new_idx)
-            as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AtomicWord32PairOp, AssemblerLoadStoreSimplificationReducer, List1GraphEmitter>(
+        ScopedVar::destroy::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>(
             this,
-            Operation::cast::<AtomicWord32PairOp>(op),
-            V::<Any>::from_op_index(new_idx),
         )
-        .base
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoopPeelingReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoopPeelingReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineLoweringReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMachineLoweringReducer
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_assume_map_assembler(
-        this: *mut Self,
-        args: V<HeapObject>,
-        args_2: ZoneCompactSet<MapRef>,
-    ) -> OpIndex {
-        let new_idx = ReduceAssumeMapContinuation_2::<AssemblerOpInterfaceMachineLoweringReducer>::new(
-            this as *mut AssemblerOpInterfaceMachineLoweringReducer,
-        )
-        .reduce_heap_object(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerMachineLoweringReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AssumeMapOp, AssemblerMachineLoweringReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AssumeMapOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_retain_assembler(this: *mut Self, args: V<Object>) -> OpIndex {
-        let new_idx = ReduceRetainContinuation_2::<AssemblerOpInterfaceMachineLoweringReducer>::new(
-            this as *mut AssemblerOpInterfaceMachineLoweringReducer,
-        )
-        .reduce_object(args);
-        let op =
-            Graph::get_mut(AssemblerMachineLoweringReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<RetainOp, AssemblerMachineLoweringReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<RetainOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerMachineOptimizationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerMachineOptimizationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerSelectLoweringReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerSelectLoweringReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerStoreStoreEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerStoreStoreEliminationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoadEliminationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerWasmLoadEliminationReducer
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer> {
-    #[inline]
-    pub unsafe fn asm(
-        this: *mut Self,
-    ) -> *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_load_transform_assembler(
-        this: *mut Self,
-        args: V<Word64>,
-        args_2: V<Word64>,
-        args_3: LoadOpKind,
-        args_4: Simd128LoadTransformOpTransformKind,
-        args_5: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128LoadTransformContinuation_2::<
-            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::new(
-            this as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        )
-        .reduce_word64(args, args_2, args_3, args_4, args_5);
-        let op = Graph::get_mut(
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(Self::asm(
-                this,
-            )),
-            new_idx,
-        ) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            Simd128LoadTransformOp,
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<Simd128LoadTransformOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_ternary_assembler(
-        this: *mut Self,
-        args: V<Simd128>,
-        args_2: V<Simd128>,
-        args_3: V<Simd128>,
-        args_4: Simd128TernaryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128TernaryContinuation_2::<
-            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::new(
-            this as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        )
-        .reduce_simd128(args, args_2, args_3, args_4);
-        let op = Graph::get_mut(
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(Self::asm(
-                this,
-            )),
-            new_idx,
-        ) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            Simd128TernaryOp,
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<Simd128TernaryOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word64_mul_wide_assembler(
-        this: *mut Self,
-        args: V<Word64>,
-        args_2: V<Word64>,
-        args_3: Word64MulWideOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceWord64MulWideContinuation_2::<
-            AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::new(
-            this as *mut AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        )
-        .reduce_word64(args, args_2, args_3);
-        let op = Graph::get_mut(
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::output_graph(Self::asm(
-                this,
-            )),
-            new_idx,
-        ) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            Word64MulWideOp,
-            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<Word64MulWideOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerLoadStoreSimplificationReducer_2 {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerLoadStoreSimplificationReducer_2
-    }
-}
-
-impl EmitProjectionReducer<AssemblerOpInterfaceVariableReducer> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerVariableReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerVariableReducer
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_assert_not_null_assembler(
-        this: *mut Self,
-        args: V<Object>,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: ValueType,
-        args_4: TrapId,
-    ) -> OpIndex {
-        let new_idx = ReduceAssertNotNullContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_object(args, args_2, args_3, args_4);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AssertNotNullOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<AssertNotNullOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_bigint_comparison_assembler(
-        this: *mut Self,
-        args: V<BigInt>,
-        args_2: V<BigInt>,
-        args_3: BigIntComparisonOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceBigIntComparisonContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_bigint(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BigIntComparisonOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<BigIntComparisonOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_js_primitive_to_untagged_assembler(
-        this: *mut Self,
-        args: V<JSPrimitive>,
-        args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-        args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertJSPrimitiveToUntaggedContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_js_primitive(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertJSPrimitiveToUntaggedOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<ConvertJSPrimitiveToUntaggedOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_find_ordered_hash_entry_assembler(
-        this: *mut Self,
-        args: V<Object>,
-        args_2: OpIndex,
-        args_3: FindOrderedHashEntryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceFindOrderedHashEntryContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_object(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FindOrderedHashEntryOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<FindOrderedHashEntryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_global_set_assembler(
-        this: *mut Self,
-        args: V<WasmTrustedInstanceData>,
-        args_2: V<Any>,
-        args_3: *const WasmGlobal,
-    ) -> OpIndex {
-        let new_idx = ReduceGlobalSetContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_wasm_trusted_instance_data(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<GlobalSetOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<GlobalSetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_is_null_assembler(this: *mut Self, args: V<Object>, args_2: ValueType) -> OpIndex {
-        let new_idx = ReduceIsNullContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_object(args, args_2);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<IsNullOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<IsNullOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_js_stack_check_assembler(
-        this: *mut Self,
-        args: V<Context>,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: JSStackCheckOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceJSStackCheckContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_context(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<JSStackCheckOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<JSStackCheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_extract_lane_assembler(
-        this: *mut Self,
-        args: V<Simd128>,
-        args_2: Simd128ExtractLaneOpKind,
-        args_3: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ExtractLaneContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_simd128(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ExtractLaneOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<Simd128ExtractLaneOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_binop_assembler(
-        this: *mut Self,
-        args: V<Simd256>,
-        args_2: V<Simd256>,
-        args_3: Simd256BinopOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256BinopContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_simd256(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256BinopOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<Simd256BinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_length_assembler(this: *mut Self, args: V<String>) -> OpIndex {
-        let new_idx = ReduceStringLengthContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_string(args);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringLengthOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<StringLengthOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_struct_get_assembler(
-        this: *mut Self,
-        args: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: *const StructType,
-        args_4: ModuleTypeIndex,
-        args_5: i32,
-        args_6: bool,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-    ) -> OpIndex {
-        let new_idx = ReduceStructGetContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_wasm_struct(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StructGetOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<StructGetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_struct_set_assembler(
-        this: *mut Self,
-        args: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>,
-        args_2: V<Any>,
-        args_3: OptionalV<EagerFrameState>,
-        args_4: *const StructType,
-        args_5: ModuleTypeIndex,
-        args_6: i32,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-        args_9: WriteBarrierKind,
-        args_10: StructSetOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceStructSetContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_wasm_struct(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StructSetOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<StructSetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_allocate_struct_assembler(
-        this: *mut Self,
-        args: V<Map>,
-        args_2: *const StructType,
-        args_3: ModuleTypeIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmAllocateStructContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_map(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmAllocateStructOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<WasmAllocateStructOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_type_cast_assembler(
-        this: *mut Self,
-        args: V<Object>,
-        args_2: OptionalV<Map>,
-        args_3: OptionalV<EagerFrameState>,
-        args_4: WasmTypeCheckConfig,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmTypeCastContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_object(args, args_2, args_3, args_4);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTypeCastOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<WasmTypeCastOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_type_check_assembler(
-        this: *mut Self,
-        args: V<Object>,
-        args_2: OptionalV<Map>,
-        args_3: WasmTypeCheckConfig,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmTypeCheckContinuation_2::<AssemblerOpInterfaceVariableReducer>::new(
-            this as *mut AssemblerOpInterfaceVariableReducer,
-        )
-        .reduce_object(args, args_2, args_3);
-        let op = Graph::get_mut(AssemblerVariableReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTypeCheckOp, AssemblerVariableReducer, List1_3>(
-            this,
-            Operation::cast::<WasmTypeCheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
     }
 }
 
 impl EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>> {
-    #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerValueNumberingReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerValueNumberingReducer
-    }
-
     #[inline]
     pub unsafe fn reduce_catch_block_begin_assembler_value_numbering_reducer(this: *mut Self) -> V<Object> {
         // catch_block_begin have a single output, so they never have projections,
@@ -885,3166 +233,7 @@ impl EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumber
     }
 
     #[inline]
-    pub unsafe fn reduce_operation_abort_csa_dcheck_assembler(this: *mut Self, args: OpIndex) -> OpIndex {
-        let new_idx = ReduceAbortCSADcheckContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AbortCSADcheckOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AbortCSADcheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_allocate_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: AllocationType,
-        args_3: AllocationAlignment,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceAllocateContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AllocateOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AllocateOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_any_convert_extern_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: SharedFlag,
-        args_3: bool,
-    ) -> OpIndex {
-        let new_idx = ReduceAnyConvertExternContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AnyConvertExternOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AnyConvertExternOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_arguments_length_assembler(
-        this: *mut Self,
-        args: ArgumentsLengthOpKind,
-        args_2: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceArgumentsLengthContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ArgumentsLengthOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ArgumentsLengthOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_array_atomic_rmw_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OptionalOpIndex,
-        args_5: AtomicRMWOpBinOp,
-        args_6: ValueType,
-        args_7: SharedFlag,
-        args_8: AtomicMemoryOrder,
-    ) -> OpIndex {
-        let new_idx = ReduceArrayAtomicRMWContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ArrayAtomicRMWOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ArrayAtomicRMWOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_array_get_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: *const ArrayType,
-        args_4: bool,
-        args_5: optional<u8>,
-        args_6: SharedFlag,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceArrayGetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ArrayGetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ArrayGetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_array_length_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: CheckForNull,
-        args_4: SharedFlag,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceArrayLengthContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ArrayLengthOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ArrayLengthOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_array_set_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: ValueType,
-        args_5: SharedFlag,
-        args_6: optional<u8>,
-        args_7: WriteBarrierKind,
-        args_8: ArraySetOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceArraySetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ArraySetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ArraySetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_assert_not_null_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: ValueType,
-        args_4: TrapId,
-    ) -> OpIndex {
-        let new_idx = ReduceAssertNotNullContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AssertNotNullOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AssertNotNullOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_assume_map_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ZoneCompactSet<MapRef>,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceAssumeMapContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AssumeMapOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AssumeMapOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_atomic_rmw_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OptionalOpIndex,
-        args_5: AtomicRMWOpBinOp,
-        args_6: RegisterRepresentation,
-        args_7: MemoryRepresentation,
-        args_8: MemoryAccessKind,
-        args_9: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceAtomicRMWContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AtomicRMWOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AtomicRMWOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_atomic_word32_pair_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: OptionalOpIndex,
-        args_5: OptionalOpIndex,
-        args_6: OptionalOpIndex,
-        args_7: AtomicWord32PairOpKind,
-        args_8: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceAtomicWord32PairContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<AtomicWord32PairOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<AtomicWord32PairOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_bigint_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: BigIntBinopOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceBigIntBinopContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BigIntBinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<BigIntBinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_bigint_comparison_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: BigIntComparisonOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceBigIntComparisonContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BigIntComparisonOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<BigIntComparisonOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_bigint_unary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: BigIntUnaryOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceBigIntUnaryContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BigIntUnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<BigIntUnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_bitcast_word32_pair_to_float64_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceBitcastWord32PairToFloat64Continuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BitcastWord32PairToFloat64Op, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<BitcastWord32PairToFloat64Op>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_branch_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: V<Word32>,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceBranchContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<BranchOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<BranchOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_call_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: V<CallTarget>,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: Vector<OpIndex>,
-        args_4: *const TSCallDescriptor,
-        args_5: OpEffects,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceCallContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_change_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ChangeOpKind,
-        args_3: ChangeOpAssumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceChangeContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ChangeOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ChangeOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_change_or_deopt_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ChangeOrDeoptOpKind,
-        args_4: CheckForMinusZeroMode,
-        args_5: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceChangeOrDeoptContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ChangeOrDeoptOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ChangeOrDeoptOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_check_equals_internalized_string_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceCheckEqualsInternalizedStringContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            CheckEqualsInternalizedStringOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<CheckEqualsInternalizedStringOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_check_homomorphic_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: NameRef,
-        args_4: WeakHomomorphicFixedArrayRef,
-        args_5: i32,
-        args_6: bool,
-        args_7: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceCheckHomomorphicContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CheckHomomorphicOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CheckHomomorphicOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_check_maglev_type_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: NodeType,
-    ) -> OpIndex {
-        let new_idx = ReduceCheckMaglevTypeContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CheckMaglevTypeOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CheckMaglevTypeOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_check_maps_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OptionalOpIndex,
-        args_4: ZoneCompactSet<MapRef>,
-        args_5: CheckMapsFlags,
-        args_6: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceCheckMapsContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CheckMapsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CheckMapsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_check_turboshaft_type_of_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-        args_3: Type,
-        args_4: bool,
-    ) -> OpIndex {
-        let new_idx = ReduceCheckTurboshaftTypeOfContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CheckTurboshaftTypeOfOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CheckTurboshaftTypeOfOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_checked_closure_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Handle<FeedbackCell>,
-    ) -> OpIndex {
-        let new_idx = ReduceCheckedClosureContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CheckedClosureOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CheckedClosureOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_comment_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: *const i8,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceCommentContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CommentOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CommentOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_compare_maps_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: ZoneCompactSet<MapRef>,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceCompareMapsContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<CompareMapsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<CompareMapsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_comparison_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ComparisonOpKind,
-        args_4: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceComparisonContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ComparisonOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ComparisonOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_constant_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: ConstantOpKind,
-        args_2: ConstantOpStorage,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceConstantContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ConvertOpKind,
-        args_3: ConvertOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceConvertContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ConvertOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_js_primitive_to_object_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: ConvertReceiverMode,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertJSPrimitiveToObjectContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertJSPrimitiveToObjectOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<ConvertJSPrimitiveToObjectOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_js_primitive_to_untagged_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-        args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertJSPrimitiveToUntaggedContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertJSPrimitiveToUntaggedOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<ConvertJSPrimitiveToUntaggedOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_js_primitive_to_untagged_or_deopt_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        args_4: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
-        args_5: CheckForMinusZeroMode,
-        args_6: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            ConvertJSPrimitiveToUntaggedOrDeoptOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_untagged_to_js_primitive_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-        args_3: RegisterRepresentation,
-        args_4: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
-        args_5: CheckForMinusZeroMode,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertUntaggedToJSPrimitiveContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertUntaggedToJSPrimitiveOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<ConvertUntaggedToJSPrimitiveOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_convert_word_to_smi_or_deopt_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: RegisterRepresentation,
-        args_4: ConvertWordToSmiOrDeoptOpInputInterpretation,
-        args_5: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceConvertWordToSmiOrDeoptContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ConvertWordToSmiOrDeoptOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ConvertWordToSmiOrDeoptOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_dead_assembler(this: *mut Self) -> OpIndex {
-        let new_idx =
-            ReduceDeadContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DeadOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DeadOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_debug_break_assembler(this: *mut Self) -> OpIndex {
-        let new_idx =
-            ReduceDebugBreakContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DebugBreakOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DebugBreakOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_debug_print_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceDebugPrintContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DebugPrintOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DebugPrintOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_deoptimize_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: *const DeoptimizeParameters,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceDeoptimizeContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DeoptimizeOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DeoptimizeOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_deoptimize_if_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: bool,
-        args_4: *const DeoptimizeParameters,
-    ) -> OpIndex {
-        let new_idx = ReduceDeoptimizeIfContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DeoptimizeIfOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DeoptimizeIfOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_double_array_min_max_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: DoubleArrayMinMaxOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceDoubleArrayMinMaxContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<DoubleArrayMinMaxOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DoubleArrayMinMaxOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_ensure_writable_fast_elements_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceEnsureWritableFastElementsContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<EnsureWritableFastElementsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<EnsureWritableFastElementsOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_extern_convert_any_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: bool,
-    ) -> OpIndex {
-        let new_idx = ReduceExternConvertAnyContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ExternConvertAnyOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ExternConvertAnyOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_fast_api_call_assembler(
-        this: *mut Self,
-        args: V<LazyFrameState>,
-        args_2: OpIndex,
-        args_3: V<Context>,
-        args_4: Vector<OpIndex>,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceFastApiCallContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_find_ordered_hash_entry_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: FindOrderedHashEntryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceFindOrderedHashEntryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FindOrderedHashEntryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<FindOrderedHashEntryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_float64_same_value_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceFloat64SameValueContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Float64SameValueOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Float64SameValueOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_float_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: FloatBinopOpKind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceFloatBinopContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FloatBinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<FloatBinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_float_is_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: NumericKind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceFloatIsContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FloatIsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<FloatIsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_float_unary_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: FloatUnaryOpKind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceFloatUnaryContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FloatUnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<FloatUnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_frame_constant_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: FrameConstantOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceFrameConstantContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<FrameConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<FrameConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_generic_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: GenericBinopOpKind,
-        args_6: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx = ReduceGenericBinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_generic_unop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: GenericUnopOpKind,
-        args_5: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceGenericUnopContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_get_continuation_preserved_embedder_data_assembler(this: *mut Self) -> OpIndex {
-        let new_idx = ReduceGetContinuationPreservedEmbedderDataContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            GetContinuationPreservedEmbedderDataOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<GetContinuationPreservedEmbedderDataOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_global_get_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: *const WasmGlobal,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceGlobalGetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<GlobalGetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<GlobalGetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_global_set_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: *const WasmGlobal,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceGlobalSetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<GlobalSetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<GlobalSetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_goto_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: *mut Block,
-        args_2: bool,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceGotoContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<GotoOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<GotoOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_is_null_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ValueType,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceIsNullContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<IsNullOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<IsNullOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_is_root_constant_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RootIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceIsRootConstantContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<IsRootConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<IsRootConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_js_stack_check_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: JSStackCheckOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceJSStackCheckContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<JSStackCheckOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<JSStackCheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: LoadOpKind,
-        args_4: MemoryRepresentation,
-        args_5: RegisterRepresentation,
-        args_6: i32,
-        args_7: u8,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceLoadContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_data_view_element_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: ExternalArrayType,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadDataViewElementContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadDataViewElementOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadDataViewElementOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_dictionary_field_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: usize,
-        args_6: NameRef,
-        args_7: FeedbackSource,
-        args_8: bool,
-        args_9: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadDictionaryFieldContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_external_pointer_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: CppHeapPointerTagRange,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadExternalPointerContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadExternalPointerOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadExternalPointerOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_field_by_index_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadFieldByIndexContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadFieldByIndexOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadFieldByIndexOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_message_assembler(this: *mut Self, args: OpIndex) -> OpIndex {
-        let new_idx =
-            ReduceLoadMessageContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadMessageOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadMessageOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_root_register_assembler_value_numbering_reducer(this: *mut Self) -> OpIndex {
-        let new_idx = ReduceLoadRootRegisterContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadRootRegisterOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadRootRegisterOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_stack_argument_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadStackArgumentContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadStackArgumentOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadStackArgumentOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_stack_pointer_assembler(this: *mut Self) -> OpIndex {
-        let new_idx = ReduceLoadStackPointerContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadStackPointerOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadStackPointerOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_trusted_pointer_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: LoadOpKind,
-        args_4: CppHeapPointerTagRange,
-        args_5: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadTrustedPointerContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadTrustedPointerOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadTrustedPointerOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_load_typed_element_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: ExternalArrayType,
-    ) -> OpIndex {
-        let new_idx = ReduceLoadTypedElementContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<LoadTypedElementOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<LoadTypedElementOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_major_gc_for_compiler_testing_assembler(this: *mut Self) -> OpIndex {
-        let new_idx = ReduceMajorGCForCompilerTestingContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<MajorGCForCompilerTestingOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<MajorGCForCompilerTestingOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_maybe_grow_fast_elements_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: OpIndex,
-        args_6: GrowFastElementsMode,
-        args_7: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceMaybeGrowFastElementsContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<MaybeGrowFastElementsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<MaybeGrowFastElementsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_memory_barrier_assembler(this: *mut Self, args: AtomicMemoryOrder) -> OpIndex {
-        let new_idx = ReduceMemoryBarrierContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<MemoryBarrierOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<MemoryBarrierOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_memory_copy_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceMemoryCopyContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<MemoryCopyOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<MemoryCopyOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_memory_fill_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceMemoryFillContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<MemoryFillOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<MemoryFillOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_new_arguments_elements_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: CreateArgumentsType,
-        args_3: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceNewArgumentsElementsContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<NewArgumentsElementsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<NewArgumentsElementsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_new_array_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: NewArrayOpKind,
-        args_3: AllocationType,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceNewArrayContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<NewArrayOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<NewArrayOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_new_cons_string_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceNewConsStringContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<NewConsStringOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<NewConsStringOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_null_assembler(this: *mut Self, args: ValueType) -> OpIndex {
-        let new_idx =
-            ReduceNullContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<NullOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<NullOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_object_is_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ObjectIsOpKind,
-        args_3: ObjectIsOpInputAssumptions,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceObjectIsContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ObjectIsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ObjectIsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_object_is_numeric_value_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: NumericKind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        let new_idx = ReduceObjectIsNumericValueContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ObjectIsNumericValueOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ObjectIsNumericValueOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_osr_value_assembler(this: *mut Self, args: i32) -> OpIndex {
-        let new_idx =
-            ReduceOsrValueContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<OsrValueOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<OsrValueOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_overflow_checked_binop_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OverflowCheckedBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx = ReduceOverflowCheckedBinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<OverflowCheckedBinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<OverflowCheckedBinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_overflow_checked_unary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OverflowCheckedUnaryOpKind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx = ReduceOverflowCheckedUnaryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<OverflowCheckedUnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<OverflowCheckedUnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_parameter_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: i32,
-        args_2: RegisterRepresentation,
-        args_3: *const i8,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceParameterContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce_emit_projection_reducer(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ParameterOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ParameterOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_pause_assembler(this: *mut Self) -> OpIndex {
-        let new_idx =
-            ReducePauseContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<PauseOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<PauseOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_pending_loop_phi_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx = ReducePendingLoopPhiContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<PendingLoopPhiOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<PendingLoopPhiOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_phi_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: ConstVector<OpIndex>,
-        args_2: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx = ReducePhiContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-            this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        )
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<PhiOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<PhiOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_prepare_for_loop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReducePrepareForLoopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<PrepareForLoopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<PrepareForLoopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_process_wasm_argument_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceProcessWasmArgumentContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ProcessWasmArgumentOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ProcessWasmArgumentOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_projection_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: V<Any>,
-        args_2: u16,
-        args_3: RegisterRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceProjectionContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce_emit_projection_reducer(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ProjectionOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ProjectionOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_retain_assembler_value_numbering_reducer(this: *mut Self, args: OpIndex) -> OpIndex {
-        let new_idx =
-            ReduceRetainContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<RetainOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<RetainOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_return_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Vector<OpIndex>,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceReturnContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ReturnOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ReturnOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_root_constant_assembler(this: *mut Self, args: RootIndex) -> OpIndex {
-        let new_idx = ReduceRootConstantContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<RootConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<RootConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_runtime_abort_assembler(this: *mut Self, args: AbortReason) -> OpIndex {
-        let new_idx = ReduceRuntimeAbortContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<RuntimeAbortOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<RuntimeAbortOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_same_value_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: SameValueOpMode,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceSameValueContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<SameValueOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<SameValueOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_select_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOpImplementation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceSelectContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<SelectOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<SelectOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_set_continuation_preserved_embedder_data_assembler(
-        this: *mut Self,
-        args: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceSetContinuationPreservedEmbedderDataContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            SetContinuationPreservedEmbedderDataOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<SetContinuationPreservedEmbedderDataOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_set_stack_pointer_assembler(this: *mut Self, args: OpIndex) -> OpIndex {
-        let new_idx = ReduceSetStackPointerContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<SetStackPointerOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<SetStackPointerOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_shift_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ShiftOpKind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceShiftContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<ShiftOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<ShiftOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128BinopOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128BinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128BinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128BinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_constant_u8(this: *mut Self, args: array<u8, 16>) -> OpIndex {
-        let new_idx = ReduceSimd128ConstantContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_extract_lane_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128ExtractLaneOpKind,
-        args_3: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ExtractLaneContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ExtractLaneOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ExtractLaneOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_lane_memory_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: Simd128LaneMemoryOpMode,
-        args_5: LoadOpKind,
-        args_6: LaneKind,
-        args_7: u8,
-        args_8: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128LaneMemoryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128LaneMemoryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128LaneMemoryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_load_pair_deinterleave_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: LoadOpKind,
-        args_4: Simd128LoadPairDeinterleaveOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128LoadPairDeinterleaveContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128LoadPairDeinterleaveOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<Simd128LoadPairDeinterleaveOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_load_transform_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: LoadOpKind,
-        args_4: Simd128LoadTransformOpTransformKind,
-        args_5: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128LoadTransformContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128LoadTransformOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128LoadTransformOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_move_lane_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128ReplaceLaneOpKind,
-        args_4: u8,
-        args_5: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128MoveLaneContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128MoveLaneOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128MoveLaneOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_reduce_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128ReduceOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ReduceContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ReduceOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ReduceOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_replace_lane_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128ReplaceLaneOpKind,
-        args_4: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ReplaceLaneContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ReplaceLaneOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ReplaceLaneOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_shift_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128ShiftOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ShiftContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ShiftOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ShiftOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_shuffle_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd128ShuffleOpKind,
-        args_4: array<u8, 16>,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128ShuffleContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128ShuffleOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128ShuffleOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_splat_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128SplatOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128SplatContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128SplatOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128SplatOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_ternary_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: Simd128TernaryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128TernaryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128TernaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128TernaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_test_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128TestOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceSimd128TestContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128TestOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128TestOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd128_unary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd128UnaryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd128UnaryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd128UnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd128UnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_binop_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd256BinopOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256BinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256BinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256BinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_constant_assembler(this: *mut Self, args: array<u8, 32>) -> OpIndex {
-        let new_idx = ReduceSimd256ConstantContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256ConstantOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256ConstantOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_extract128_lane_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256Extract128LaneContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256Extract128LaneOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256Extract128LaneOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_load_transform_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: LoadOpKind,
-        args_4: Simd256LoadTransformOpTransformKind,
-        args_5: i32,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256LoadTransformContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256LoadTransformOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256LoadTransformOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_shift_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd256ShiftOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256ShiftContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256ShiftOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256ShiftOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_shufd_assembler(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
-        let new_idx = ReduceSimd256ShufdContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256ShufdOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256ShufdOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_shufps_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: u8,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256ShufpsContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256ShufpsOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256ShufpsOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_splat_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd256SplatOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256SplatContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256SplatOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256SplatOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_ternary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: Simd256TernaryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256TernaryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256TernaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256TernaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_unary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Simd256UnaryOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256UnaryContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256UnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256UnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd256_unpack_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Simd256UnpackOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceSimd256UnpackContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Simd256UnpackOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Simd256UnpackOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_simd_pack128_to256_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceSimdPack128To256Continuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<SimdPack128To256Op, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<SimdPack128To256Op>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_stack_pointer_greater_than_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: StackCheckKind,
-    ) -> OpIndex {
-        let new_idx = ReduceStackPointerGreaterThanContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StackPointerGreaterThanOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StackPointerGreaterThanOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_stack_slot_assembler(
-        this: *mut Self,
-        args: i32,
-        args_2: i32,
-        args_3: bool,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceStackSlotContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StackSlotOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StackSlotOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_static_assert_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: *const i8,
-    ) -> OpIndex {
-        let new_idx = ReduceStaticAssertContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StaticAssertOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StaticAssertOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_store_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: OpIndex,
-        args_4: LoadOpKind,
-        args_5: MemoryRepresentation,
-        args_6: WriteBarrierKind,
-        args_7: optional<u8>,
-        args_8: i32,
-        args_9: u8,
-        args_10: bool,
-        args_11: TrustedPointerTag,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceStoreContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StoreOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StoreOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_store_data_view_element_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: OpIndex,
-        args_6: ExternalArrayType,
-    ) -> OpIndex {
-        let new_idx = ReduceStoreDataViewElementContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StoreDataViewElementOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StoreDataViewElementOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_store_message_assembler(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        let new_idx = ReduceStoreMessageContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StoreMessageOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StoreMessageOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_store_typed_element_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: OpIndex,
-        args_6: ExternalArrayType,
-    ) -> OpIndex {
-        let new_idx = ReduceStoreTypedElementContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StoreTypedElementOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StoreTypedElementOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_as_wtf16_assembler(this: *mut Self, args: OpIndex) -> OpIndex {
-        let new_idx = ReduceStringAsWtf16Continuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringAsWtf16Op, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringAsWtf16Op>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_at_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: StringAtOpKind,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceStringAtContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringAtOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringAtOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_comparison_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: StringComparisonOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceStringComparisonContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringComparisonOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringComparisonOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_concat_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringConcatContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringConcatOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringConcatOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_from_code_point_at_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringFromCodePointAtContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringFromCodePointAtOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringFromCodePointAtOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_index_of_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringIndexOfContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringIndexOfOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringIndexOfOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_length_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringLengthContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringLengthOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringLengthOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_locale_compare_intl_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: OpIndex,
-        args_6: OpIndex,
-        args_7: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx = ReduceStringLocaleCompareIntlContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_or_oddball_strict_equal_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringOrOddballStrictEqualContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringOrOddballStrictEqualOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<StringOrOddballStrictEqualOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_prepare_for_get_code_unit_assembler(
-        this: *mut Self,
-        args: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringPrepareForGetCodeUnitContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringPrepareForGetCodeUnitOp, AssemblerValueNumberingReducer, List1GraphEmitter>(this, Operation::cast::<StringPrepareForGetCodeUnitOp>(op), V::<Any>::from_op_index(new_idx)).base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_slice_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceStringSliceContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringSliceOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringSliceOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_substring_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceStringSubstringContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StringSubstringOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StringSubstringOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_string_to_case_intl_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: StringToCaseIntlOpKind,
-        args_5: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx = ReduceStringToCaseIntlContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_struct_atomic_rmw_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OptionalOpIndex,
-        args_4: AtomicRMWOpBinOp,
-        args_5: *const StructType,
-        args_6: ModuleTypeIndex,
-        args_7: i32,
-        args_8: CheckForNull,
-        args_9: AtomicMemoryOrder,
-    ) -> OpIndex {
-        let new_idx = ReduceStructAtomicRMWContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StructAtomicRMWOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StructAtomicRMWOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_struct_get_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: *const StructType,
-        args_4: ModuleTypeIndex,
-        args_5: i32,
-        args_6: bool,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceStructGetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StructGetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<StructGetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_struct_set_assembler_value_numbering_reducer(
+    pub unsafe fn reduce_operation_struct_set_op_index(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -4057,671 +246,18 @@ impl EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumber
         args_9: WriteBarrierKind,
         args_10: StructSetOpKind,
     ) -> OpIndex {
-        let new_idx =
-            ReduceStructSetContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<StructSetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
+        let new_idx = ReduceStructSetContinuation_2::new(
+            this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
+        )
+        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
+        let op = Graph::get_mut(
+            AssemblerValueNumberingReducer::output_graph(Self::asm::<AssemblerValueNumberingReducer>(this)),
+            new_idx,
+        ) as *const Operation;
+        Self::wrap_in_tuple_if_needed_2::<StructSetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
             this,
             Operation::cast::<StructSetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_switch_assembler(
-        this: *mut Self,
-        args: V<Word32>,
-        args_2: Vector<SwitchOpCase>,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceSwitchContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<SwitchOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<SwitchOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_tagged_bitcast_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: RegisterRepresentation,
-        args_3: RegisterRepresentation,
-        args_4: TaggedBitcastOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceTaggedBitcastContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TaggedBitcastOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TaggedBitcastOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_tail_call_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: Vector<OpIndex>,
-        args_3: *const TSCallDescriptor,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceTailCallContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TailCallOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TailCallOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_to_number_or_numeric_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: ObjectConversion,
-        args_5: LazyDeoptOnThrow,
-    ) -> OpIndex {
-        let new_idx = ReduceToNumberOrNumericContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        // Operations that can throw are lowered to an Op+DidntThrow, and what we
-        // get from Next::reduce is the DidntThrow.
-        Self::wrap_in_tuple_if_needed::<DidntThrowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<DidntThrowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_transition_and_store_array_element_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: TransitionAndStoreArrayElementOpKind,
-        args_5: MaybeHandle<Map>,
-        args_6: MaybeHandle<Map>,
-    ) -> OpIndex {
-        let new_idx = ReduceTransitionAndStoreArrayElementContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            TransitionAndStoreArrayElementOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<TransitionAndStoreArrayElementOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_transition_elements_kind_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ElementsTransition,
-    ) -> OpIndex {
-        let new_idx = ReduceTransitionElementsKindContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TransitionElementsKindOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TransitionElementsKindOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_transition_elements_kind_or_check_map_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: ElementsTransitionWithMultipleSources,
-    ) -> OpIndex {
-        let new_idx = ReduceTransitionElementsKindOrCheckMapContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            TransitionElementsKindOrCheckMapOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<TransitionElementsKindOrCheckMapOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_trap_if_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: bool,
-        args_4: TrapId,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceTrapIfContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TrapIfOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TrapIfOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_truncate_js_primitive_to_untagged_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-        args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> OpIndex {
-        let new_idx = ReduceTruncateJSPrimitiveToUntaggedContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            TruncateJSPrimitiveToUntaggedOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<TruncateJSPrimitiveToUntaggedOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_truncate_js_primitive_to_word32_or_deopt_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        args_4: FeedbackSource,
-    ) -> OpIndex {
-        let new_idx = ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            AssemblerValueNumberingReducer,
-            List1GraphEmitter,
-        >(this, Operation::cast::<TruncateJSPrimitiveToWord32OrDeoptOp>(op), V::<Any>::from_op_index(new_idx))
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_try_change_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: TryChangeOpKind,
-        args_3: FloatRepresentation,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceTryChangeContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TryChangeOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TryChangeOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_typed_array_length_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ElementsKind,
-    ) -> OpIndex {
-        let new_idx = ReduceTypedArrayLengthContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<TypedArrayLengthOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<TypedArrayLengthOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_unreachable_assembler_value_numbering_reducer(this: *mut Self) -> OpIndex {
-        let new_idx =
-            ReduceUnreachableContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<UnreachableOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<UnreachableOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_allocate_array_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: *const ArrayType,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmAllocateArrayContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmAllocateArrayOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmAllocateArrayOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_allocate_struct_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: *const StructType,
-        args_3: ModuleTypeIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmAllocateStructContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmAllocateStructOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmAllocateStructOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_fx_arg_buffer_assembler(this: *mut Self) -> OpIndex {
-        let new_idx = ReduceWasmFXArgBufferContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce();
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmFXArgBufferOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmFXArgBufferOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_inc_coverage_counter_assembler(this: *mut Self, args: usize) -> OpIndex {
-        let new_idx = ReduceWasmIncCoverageCounterContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmIncCoverageCounterOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmIncCoverageCounterOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_ref_func_assembler(this: *mut Self, args: OpIndex, args_2: u32) -> OpIndex {
-        let new_idx =
-            ReduceWasmRefFuncContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmRefFuncOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmRefFuncOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_stack_check_assembler(this: *mut Self, args: JSStackCheckOpKind) -> OpIndex {
-        let new_idx = ReduceWasmStackCheckContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmStackCheckOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmStackCheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_trap_optional_op_index(
-        this: *mut Self,
-        args: OptionalOpIndex,
-        args_2: TrapId,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceWasmTrapContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTrapOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmTrapOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_type_annotation_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: ValueType,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmTypeAnnotationContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTypeAnnotationOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmTypeAnnotationOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_type_cast_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: WasmTypeCheckConfig,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmTypeCastContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTypeCastOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmTypeCastOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_wasm_type_check_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OptionalOpIndex,
-        args_3: WasmTypeCheckConfig,
-    ) -> OpIndex {
-        let new_idx = ReduceWasmTypeCheckContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WasmTypeCheckOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WasmTypeCheckOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_weak_collection_get_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-    ) -> OpIndex {
-        let new_idx = ReduceWeakCollectionGetContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WeakCollectionGetOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WeakCollectionGetOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word32_pair_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: Word32PairBinopOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceWord32PairBinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Word32PairBinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Word32PairBinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word64_add3_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceWord64Add3Continuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Word64Add3Op, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Word64Add3Op>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word64_add_sub128_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: OpIndex,
-        args_5: Word64AddSub128BinopOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceWord64AddSub128BinopContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Word64AddSub128BinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Word64AddSub128BinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word64_mul_wide_assembler_value_numbering_reducer(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: Word64MulWideOpKind,
-    ) -> OpIndex {
-        let new_idx = ReduceWord64MulWideContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<Word64MulWideOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<Word64MulWideOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word_binop_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: WordBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceWordBinopContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3, args_4);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WordBinopOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WordBinopOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word_binop_deopt_on_overflow_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: WordBinopDeoptOnOverflowOpKind,
-        args_5: WordRepresentation,
-        args_6: FeedbackSource,
-        args_7: CheckForMinusZeroMode,
-    ) -> OpIndex {
-        let new_idx = ReduceWordBinopDeoptOnOverflowContinuation_2::<
-            ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-        >::new(this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>)
-        .reduce(args, args_2, args_3, args_4, args_5, args_6, args_7);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WordBinopDeoptOnOverflowOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WordBinopDeoptOnOverflowOp>(op),
-            V::<Any>::from_op_index(new_idx),
-        )
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn reduce_operation_word_unary_assembler(
-        this: *mut Self,
-        args: OpIndex,
-        args_2: WordUnaryOpKind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        let new_idx =
-            ReduceWordUnaryContinuation_2::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::new(
-                this as *mut ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
-            )
-            .reduce(args, args_2, args_3);
-        let op =
-            Graph::get_mut(AssemblerValueNumberingReducer::output_graph(Self::asm(this)), new_idx) as *const Operation;
-        Self::wrap_in_tuple_if_needed::<WordUnaryOp, AssemblerValueNumberingReducer, List1GraphEmitter>(
-            this,
-            Operation::cast::<WordUnaryOp>(op),
-            V::<Any>::from_op_index(new_idx),
+            V::from_op_index(new_idx),
         )
         .base
     }
@@ -4931,16 +467,26 @@ impl GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducer, List1GraphEmi
             DeadCodeEliminationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
             >,
-        >::assemble_output_graph_branch_assembler(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+        >::assemble_output_graph_branch_assembler_emit_projection_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            op,
+        )
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_call_assembler(this: *mut Self, ig_index: OpIndex, op: *const CallOp) -> OpIndex {
+    pub unsafe fn reduce_input_graph_call_dead_code_elimination_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const CallOp,
+    ) -> OpIndex {
         GraphVisitor::<
             DeadCodeEliminationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
             >,
-        >::assemble_output_graph_call_assembler(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+        >::assemble_output_graph_call_assembler_emit_projection_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            op,
+        )
     }
 
     #[inline]
@@ -5303,27 +849,21 @@ impl GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducer, List1GraphEmi
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_generic_binop_assembler(
+    pub unsafe fn reduce_input_graph_generic_binop_dead_code_elimination_reducer(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const GenericBinopOp,
     ) -> OpIndex {
-        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_generic_binop_stack_bottom(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            op,
-        )
+        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_generic_binop_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_generic_unop_assembler(
+    pub unsafe fn reduce_input_graph_generic_unop_dead_code_elimination_reducer(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const GenericUnopOp,
     ) -> OpIndex {
-        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_generic_unop_stack_bottom(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            op,
-        )
+        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_generic_unop_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
     }
 
     #[inline]
@@ -6312,7 +1852,7 @@ impl GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducer, List1GraphEmi
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_switch_assembler(
+    pub unsafe fn reduce_input_graph_switch_dead_code_elimination_reducer(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const SwitchOp,
@@ -6321,7 +1861,10 @@ impl GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducer, List1GraphEmi
             DeadCodeEliminationReducer<
                 EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
             >,
-        >::assemble_output_graph_switch_assembler(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+        >::assemble_output_graph_switch_assembler_emit_projection_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            op,
+        )
     }
 
     #[inline]
@@ -6349,12 +1892,12 @@ impl GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducer, List1GraphEmi
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_to_number_or_numeric_assembler(
+    pub unsafe fn reduce_input_graph_to_number_or_numeric_dead_code_elimination_reducer(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const ToNumberOrNumericOp,
     ) -> OpIndex {
-        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_to_number_or_numeric_stack_bottom(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+        OutputGraphAssemblerStackBottomDeadCodeEliminationReducer::assemble_output_graph_to_number_or_numeric_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
     }
 
     #[inline]
@@ -6675,18 +2218,19 @@ impl GraphEmitter<StackBottom<AssemblerLoadStoreSimplificationReducer, List1Grap
         args_7: AtomicWord32PairOpKind,
         args_8: i32,
     ) -> OpIndex {
-        Self::emit_3::<
-            OptionalV<Word64>,
-            OptionalV<Word32>,
-            OptionalV<Word32>,
-            OptionalV<Word32>,
-            OptionalV<Word32>,
-            AtomicWord32PairOpKind,
-            i32,
+        Self::emit_shadowy_op_index_2::<
             AtomicWord32PairOp,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            Word64,
             GraphEmitter<StackBottom<AssemblerLoadStoreSimplificationReducer, List1GraphEmitter>>,
             { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Word64>(args), args_2, args_3, args_4, args_5, args_6, args_7, args_8)
+        >(this, make_shadowy_v(args), args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
@@ -6715,14 +2259,14 @@ impl GraphEmitter<StackBottom<AssemblerMachineLoweringReducer, List1GraphEmitter
         args: V<HeapObject>,
         args_2: ZoneCompactSet<MapRef>,
     ) -> OpIndex {
-        Self::emit::<
-            ShadowyOpIndex,
-            ZoneCompactSet<MapRef>,
+        Self::emit_with_2_args::<
             AssumeMapOp,
-            1,
+            _,
+            _,
+            HeapObject,
             GraphEmitter<StackBottom<AssemblerMachineLoweringReducer, List1GraphEmitter>>,
             { OperationT::<AssumeMapOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<HeapObject>(args), args_2)
+        >(this, make_shadowy_v(args), args_2)
     }
 
     #[inline]
@@ -7270,12 +2814,12 @@ impl GraphEmitter<StackBottom<AssemblerMachineLoweringReducer, List1GraphEmitter
 
     #[inline]
     pub unsafe fn reduce_retain_object_2(this: *mut Self, args: V<Object>) -> OpIndex {
-        Self::emit_6::<
-            ShadowyOpIndex,
+        Self::emit_shadowy_op_index::<
             RetainOp,
+            _,
             GraphEmitter<StackBottom<AssemblerMachineLoweringReducer, List1GraphEmitter>>,
             { OperationT::<RetainOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args))
+        >(this, make_shadowy_v(args))
     }
 }
 
@@ -7292,7 +2836,7 @@ impl GraphEmitter<StackBottom<AssemblerMachineOptimizationReducer, List1GraphEmi
             >,
         >::assemble_output_graph_branch::<
             EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
-            (),
+            _,
             AssemblerMachineOptimizationReducer,
         >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
     }
@@ -7327,12 +2871,96 @@ impl GraphEmitter<StackBottom<AssemblerMachineOptimizationReducer, List1GraphEmi
 
 impl GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>> {
     #[inline]
+    pub unsafe fn reduce_input_graph_branch_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const BranchOp,
+    ) -> OpIndex {
+        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::assemble_output_graph_branch_assembler_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_call_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const CallOp,
+    ) -> OpIndex {
+        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::assemble_output_graph_call_assembler_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
     pub unsafe fn reduce_input_graph_catch_block_begin_value_numbering_reducer(
         this: *mut Self,
         ig_index: OpIndex,
         op: *const CatchBlockBeginOp,
     ) -> OpIndex {
         OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_catch_block_begin_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_generic_binop_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const GenericBinopOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_generic_binop_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_generic_unop_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const GenericUnopOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_generic_unop_value_numbering_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            op,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_load_dictionary_field_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const LoadDictionaryFieldOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_load_dictionary_field_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_string_locale_compare_intl_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const StringLocaleCompareIntlOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_string_locale_compare_intl_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_string_to_case_intl_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const StringToCaseIntlOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_string_to_case_intl_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_switch_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const SwitchOp,
+    ) -> OpIndex {
+        GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::assemble_output_graph_switch_assembler_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_to_number_or_numeric_value_numbering_reducer(
+        this: *mut Self,
+        ig_index: OpIndex,
+        op: *const ToNumberOrNumericOp,
+    ) -> OpIndex {
+        OutputGraphAssemblerStackBottomEmitProjectionReducer::assemble_output_graph_to_number_or_numeric_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), op)
     }
 }
 
@@ -7350,13 +2978,14 @@ impl
         args_4: Simd128LoadTransformOpTransformKind,
         args_5: i32,
     ) -> OpIndex {
-        Self::emit_4::<
-            ShadowyOpIndex,
-            LoadOpKind,
-            Simd128LoadTransformOpTransformKind,
-            i32,
+        Self::emit_5::<
             Simd128LoadTransformOp,
-            2,
+            _,
+            _,
+            _,
+            _,
+            Word64,
+            _,
             GraphEmitter<
                 StackBottom<
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -7364,7 +2993,7 @@ impl
                 >,
             >,
             { OperationT::<Simd128LoadTransformOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Word64>(args), make_shadowy_v::<Word64>(args_2), args_3, args_4, args_5)
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), args_3, args_4, args_5)
     }
 
     #[inline]
@@ -7375,12 +3004,13 @@ impl
         args_3: V<Simd128>,
         args_4: Simd128TernaryOpKind,
     ) -> OpIndex {
-        Self::emit_shadowy_op_index_2::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            Simd128TernaryOpKind,
+        Self::emit_2::<
             Simd128TernaryOp,
-            3,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<
                 StackBottom<
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -7388,13 +3018,7 @@ impl
                 >,
             >,
             { OperationT::<Simd128TernaryOp>::OPCODE as u8 },
-        >(
-            this,
-            make_shadowy_v::<Simd128>(args),
-            make_shadowy_v::<Simd128>(args_2),
-            make_shadowy_v::<Simd128>(args_3),
-            args_4,
-        )
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), make_shadowy_v(args_3), args_4)
     }
 
     #[inline]
@@ -7404,12 +3028,13 @@ impl
         args_2: V<Word64>,
         args_3: Word64MulWideOpKind,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            Word64MulWideOpKind,
+        Self::emit_with_3_args::<
             Word64MulWideOp,
-            2,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<
                 StackBottom<
                     AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
@@ -7417,7 +3042,7 @@ impl
                 >,
             >,
             { OperationT::<Word64MulWideOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Word64>(args), make_shadowy_v::<Word64>(args_2), args_3)
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), args_3)
     }
 }
 
@@ -7430,15 +3055,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_3: ValueType,
         args_4: TrapId,
     ) -> OpIndex {
-        Self::emit_shadowy_op_index_2::<
-            OptionalV<EagerFrameState>,
-            ValueType,
-            TrapId,
+        Self::emit_2::<
             AssertNotNullOp,
-            0,
+            _,
+            _,
+            _,
+            _,
+            Object,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<AssertNotNullOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args), args_2, args_3, args_4)
+        >(this, make_shadowy_v(args), args_2, args_3, args_4)
     }
 
     #[inline]
@@ -7448,15 +3074,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: V<BigInt>,
         args_3: BigIntComparisonOpKind,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            BigIntComparisonOpKind,
+        Self::emit_with_3_args::<
             BigIntComparisonOp,
-            2,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<BigIntComparisonOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<BigInt>(args), make_shadowy_v::<BigInt>(args_2), args_3)
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), args_3)
     }
 
     #[inline]
@@ -7466,15 +3093,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
         args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-            ConvertJSPrimitiveToUntaggedOpInputAssumptions,
+        Self::emit_with_3_args::<
             ConvertJSPrimitiveToUntaggedOp,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<ConvertJSPrimitiveToUntaggedOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<JSPrimitive>(args), args_2, args_3)
+        >(this, make_shadowy_v(args), args_2, args_3)
     }
 
     #[inline]
@@ -7484,15 +3112,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: OpIndex,
         args_3: FindOrderedHashEntryOpKind,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            FindOrderedHashEntryOpKind,
+        Self::emit_with_3_args::<
             FindOrderedHashEntryOp,
-            2,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<FindOrderedHashEntryOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args), make_shadowy(args_2), args_3)
+        >(this, make_shadowy_v(args), make_shadowy(args_2), args_3)
     }
 
     #[inline]
@@ -7502,27 +3131,28 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: V<Any>,
         args_3: *const WasmGlobal,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            *const WasmGlobal,
+        Self::emit_with_3_args::<
             GlobalSetOp,
-            2,
+            _,
+            _,
+            _,
+            WasmTrustedInstanceData,
+            Any,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<GlobalSetOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<WasmTrustedInstanceData>(args), make_shadowy_v::<Any>(args_2), args_3)
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), args_3)
     }
 
     #[inline]
     pub unsafe fn reduce_is_null_object_2(this: *mut Self, args: V<Object>, args_2: ValueType) -> OpIndex {
-        Self::emit::<
-            ShadowyOpIndex,
-            ValueType,
+        Self::emit_with_2_args::<
             IsNullOp,
-            1,
+            _,
+            _,
+            Object,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<IsNullOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args), args_2)
+        >(this, make_shadowy_v(args), args_2)
     }
 
     #[inline]
@@ -7532,15 +3162,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: OptionalV<LazyFrameState>,
         args_3: JSStackCheckOpKind,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            OptionalV<LazyFrameState>,
-            JSStackCheckOpKind,
+        Self::emit_with_3_args::<
             JSStackCheckOp,
-            0,
+            _,
+            _,
+            _,
+            Context,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<JSStackCheckOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Context>(args), args_2, args_3)
+        >(this, make_shadowy_v(args), args_2, args_3)
     }
 
     #[inline]
@@ -7550,15 +3181,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: Simd128ExtractLaneOpKind,
         args_3: u8,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            Simd128ExtractLaneOpKind,
-            u8,
+        Self::emit_with_3_args::<
             Simd128ExtractLaneOp,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<Simd128ExtractLaneOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Simd128>(args), args_2, args_3)
+        >(this, make_shadowy_v(args), args_2, args_3)
     }
 
     #[inline]
@@ -7568,25 +3200,36 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: V<Simd256>,
         args_3: Simd256BinopOpKind,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            Simd256BinopOpKind,
+        Self::emit_with_3_args::<
             Simd256BinopOp,
-            2,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<Simd256BinopOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Simd256>(args), make_shadowy_v::<Simd256>(args_2), args_3)
+        >(this, make_shadowy_v(args), make_shadowy_v(args_2), args_3)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_simd256_constant_str(this: *mut Self, args: *const u8) -> OpIndex {
+        Self::emit_with_arg::<
+            Simd256ConstantOp,
+            _,
+            GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
+            { OperationT::<Simd256ConstantOp>::OPCODE as u8 },
+        >(this, args)
     }
 
     #[inline]
     pub unsafe fn reduce_string_length_string_2(this: *mut Self, args: V<String>) -> OpIndex {
-        Self::emit_6::<
-            ShadowyOpIndex,
+        Self::emit_shadowy_op_index::<
             StringLengthOp,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<StringLengthOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<String>(args))
+        >(this, make_shadowy_v(args))
     }
 
     #[inline]
@@ -7601,28 +3244,19 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_7: CheckForNull,
         args_8: optional<u8>,
     ) -> OpIndex {
-        Self::emit_3::<
-            OptionalV<EagerFrameState>,
-            *const StructType,
-            ModuleTypeIndex,
-            i32,
-            bool,
-            CheckForNull,
-            optional<u8>,
+        Self::emit_shadowy_op_index_2::<
             StructGetOp,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            Union3<WasmStruct, WasmCustomMap, WasmNull>,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<StructGetOp>::OPCODE as u8 },
-        >(
-            this,
-            make_shadowy_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(args),
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        )
+        >(this, make_shadowy_v(args), args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 
     #[inline]
@@ -7639,13 +3273,10 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_9: WriteBarrierKind,
         args_10: StructSetOpKind,
     ) -> OpIndex {
-        Self::emit_shadowy_op_index_check_for_null::<
-            OptionalV<EagerFrameState>,
-            GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
-        >(
+        Self::emit_struct_type::<_, GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>>(
             this,
-            make_shadowy_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(args),
-            make_shadowy_v::<Any>(args_2),
+            make_shadowy_v(args),
+            make_shadowy_v(args_2),
             args_3,
             args_4,
             args_5,
@@ -7664,15 +3295,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: *const StructType,
         args_3: ModuleTypeIndex,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            *const StructType,
-            ModuleTypeIndex,
+        Self::emit_with_3_args::<
             WasmAllocateStructOp,
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<WasmAllocateStructOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Map>(args), args_2, args_3)
+        >(this, make_shadowy_v(args), args_2, args_3)
     }
 
     #[inline]
@@ -7683,15 +3315,16 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_3: OptionalV<EagerFrameState>,
         args_4: WasmTypeCheckConfig,
     ) -> OpIndex {
-        Self::emit_shadowy_op_index_2::<
-            OptionalV<Map>,
-            OptionalV<EagerFrameState>,
-            WasmTypeCheckConfig,
+        Self::emit_2::<
             WasmTypeCastOp,
-            0,
+            _,
+            _,
+            _,
+            _,
+            Object,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<WasmTypeCastOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args), args_2, args_3, args_4)
+        >(this, make_shadowy_v(args), args_2, args_3, args_4)
     }
 
     #[inline]
@@ -7701,19 +3334,35 @@ impl GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>> {
         args_2: OptionalV<Map>,
         args_3: WasmTypeCheckConfig,
     ) -> OpIndex {
-        Self::emit_5::<
-            ShadowyOpIndex,
-            OptionalV<Map>,
-            WasmTypeCheckConfig,
+        Self::emit_with_3_args::<
             WasmTypeCheckOp,
-            0,
+            _,
+            _,
+            _,
+            Object,
+            _,
             GraphEmitter<StackBottom<AssemblerVariableReducer, List1_3>>,
             { OperationT::<WasmTypeCheckOp>::OPCODE as u8 },
-        >(this, make_shadowy_v::<Object>(args), args_2, args_3)
+        >(this, make_shadowy_v(args), args_2, args_3)
     }
 }
 
 impl AssemblerOpInterfaceVariableReducer {
+    #[inline]
+    pub unsafe fn word32_add_variable_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            WordBinopOpKind::Add,
+            V::<Word32>::REP,
+        ))
+    }
+
     #[inline]
     pub unsafe fn overflow_checked_binop(
         this: *mut Self,
@@ -7722,14 +3371,45 @@ impl AssemblerOpInterfaceVariableReducer {
         kind: OverflowCheckedBinopOpKind,
         rep: WordRepresentation,
     ) -> V<Tuple<Word, Word32>> {
-        V::<Tuple<Word, Word32>>::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2::<Word>(
-            this, left, right, kind, rep,
+        V::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2(this, left, right, kind, rep))
+    }
+
+    #[inline]
+    pub unsafe fn smi_equal(
+        this: *mut Self,
+        left: ConstOrV<Smi, TaggedSmi>,
+        right: ConstOrV<Smi, TaggedSmi>,
+    ) -> V<Word32> {
+        Self::tagged_equal(
+            this,
+            V::from_v(Self::resolve_smi(this, &raw const left)),
+            V::from_v(Self::resolve_smi(this, &raw const right)),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn word32_equal_assembler_op_interface(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::Equal,
+            V::<Word32>::REP,
         ))
     }
 
     #[inline]
+    pub unsafe fn bitcast_word32_to_smi_variable_reducer(this: *mut Self, input: V<Word32>) -> V<Smi> {
+        Self::bitcast_word_ptr_to_smi_4(this, Self::change_uint32_to_uint_ptr(this, input))
+    }
+
+    #[inline]
     pub unsafe fn bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(this: *mut Self, input: V<Object>) -> V<Word64> {
-        V::<Word64>::from_op_index(Self::tagged_bitcast_op_index_2(
+        V::from_op_index(Self::tagged_bitcast_op_index(
             this,
             input.base,
             RegisterRepresentation::tagged(),
@@ -7745,7 +3425,7 @@ impl AssemblerOpInterfaceVariableReducer {
         kind: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
         input_assumptions: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> V<Untagged> {
-        V::<Untagged>::from_op_index(Self::reduce_if_reachable_convert_js_primitive_to_untagged_2(
+        V::from_op_index(Self::reduce_if_reachable_convert_js_primitive_to_untagged_2(
             this,
             primitive,
             kind,
@@ -7755,12 +3435,71 @@ impl AssemblerOpInterfaceVariableReducer {
 
     #[inline]
     pub unsafe fn convert_boolean_to_word32(this: *mut Self, boolean: V<Boolean>) -> V<Word32> {
-        V::<Word32>::cast::<Untagged>(Self::convert_js_primitive_to_untagged(
+        V::cast(Self::convert_js_primitive_to_untagged(
             this,
-            V::<JSPrimitive>::from_v::<Boolean>(boolean),
+            V::from_v(boolean),
             ConvertJSPrimitiveToUntaggedOpUntaggedKind::Bit,
             ConvertJSPrimitiveToUntaggedOpInputAssumptions::Boolean,
         ))
+    }
+
+    #[inline]
+    pub unsafe fn word32_constant_i32_emit_projection_reducer(this: *mut Self, value: i32) -> V<Word32> {
+        Self::word32_constant(this, value as u32)
+    }
+
+    #[inline]
+    pub unsafe fn is_smi(this: *mut Self, object: V<Object>) -> V<Word32> {
+        Self::word32_equal_assembler_op_interface(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::word32_bitwise_and(
+                this,
+                ConstOrV::<Word32, u32>::from_v(V::cast(object)),
+                ConstOrV::new(SMI_TAG_MASK as u32),
+            )),
+            ConstOrV::new(SMI_TAG as u32),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn tag_smi_assembler_op_interface(this: *mut Self, input: ConstOrV<Word32, u32>) -> V<Smi> {
+        let smi_shift_bits = SMI_SHIFT_SIZE + SMI_TAG_SIZE;
+        // Do shift on 32bit values if Smis are stored in the lower word.
+        let shifted = Self::word32_shift_left(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const input)),
+            ConstOrV::new(smi_shift_bits as u32),
+        );
+        Self::bitcast_word32_to_smi_variable_reducer(this, shifted)
+    }
+
+    #[inline]
+    pub unsafe fn untag_smi_variable_reducer(this: *mut Self, input: V<Smi>) -> V<Word32> {
+        let smi_shift_bits = SMI_SHIFT_SIZE + SMI_TAG_SIZE;
+        Self::word32_shift_right_arithmetic_shift_out_zeros(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::bitcast_smi_to_word32_5(this, input)),
+            ConstOrV::new(smi_shift_bits as u32),
+        )
+    }
+
+    /// Note that we don't provide this helper when STATIC_ROOTS is false, because
+    /// it requires loading the InstanceType of {obj}, which requires knowing that
+    /// it's actually a Map (which we don't always know from the callsite of this
+    /// helper).
+    #[inline]
+    pub unsafe fn is_string_map(this: *mut Self, obj: V<HeapObject>) -> V<Word32> {
+        Self::uint32_less_than_or_equal(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ConstOrV::<Word32, u32>::from_v(Self::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::from_v(Self::bitcast_heap_object_to_word_ptr_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    obj,
+                )),
+            )),
+            ConstOrV::new(STRING_MAP_UPPER_BOUND),
+        )
     }
 
     #[inline]
@@ -7771,9 +3510,9 @@ impl AssemblerOpInterfaceVariableReducer {
         vfalse: V<Object>,
         hint: BranchHint,
     ) -> V<Object> {
-        Self::select_2::<Object>(
+        Self::select_2(
             this,
-            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32_word32(this, &raw const cond)),
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const cond)),
             vtrue,
             vfalse,
             V::<Object>::REP,
@@ -7790,9 +3529,9 @@ impl AssemblerOpInterfaceVariableReducer {
         vfalse: V<Word32>,
         hint: BranchHint,
     ) -> V<Word32> {
-        Self::select_2::<Word32>(
+        Self::select_2(
             this,
-            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32_word32(this, &raw const cond)),
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const cond)),
             vtrue,
             vfalse,
             V::<Word32>::REP.base,
@@ -7809,9 +3548,9 @@ impl AssemblerOpInterfaceVariableReducer {
         vfalse: V<Word64>,
         hint: BranchHint,
     ) -> V<Word64> {
-        Self::select_2::<Word64>(
+        Self::select_2(
             this,
-            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32_word32(this, &raw const cond)),
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const cond)),
             vtrue,
             vfalse,
             V::<Word64>::REP.base,
@@ -7835,9 +3574,9 @@ impl AssemblerOpInterfaceVariableReducer {
     /// V<>ified.
     #[inline]
     pub unsafe fn make_tuple_op_index_assembler(this: *mut Self, left: OpIndex, right: OpIndex) -> V<Tuple<Any, Any>> {
-        V::<Tuple<Any, Any>>::cast::<Any>(Self::make_tuple_2::<Self>(
+        V::cast(Self::make_tuple_2::<Self>(
             this,
-            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[
+            vector_of_initializer_list(initializer_list::of(&[
                 V::<Any>::cast_op_index(left),
                 V::<Any>::cast_op_index(right),
             ])),
@@ -7851,7 +3590,7 @@ impl AssemblerOpInterfaceVariableReducer {
         right: V<BigInt>,
         kind: BigIntComparisonOpKind,
     ) -> V<Boolean> {
-        V::<Boolean>::from_op_index(Self::reduce_if_reachable_bigint_comparison_2(this, left, right, kind))
+        V::from_op_index(Self::reduce_if_reachable_bigint_comparison_2(this, left, right, kind))
     }
 
     #[inline]
@@ -7872,7 +3611,7 @@ impl AssemblerOpInterfaceVariableReducer {
 
     #[inline]
     pub unsafe fn string_length_variable_reducer(this: *mut Self, string: V<String>) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_string_length_2(this, string))
+        V::from_op_index(Self::reduce_if_reachable_string_length_2(this, string))
     }
 
     #[inline]
@@ -7897,18 +3636,12 @@ impl AssemblerOpInterfaceVariableReducer {
 
     #[inline]
     pub unsafe fn is_null(this: *mut Self, input: V<Object>, type_: ValueType) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_is_null_3(this, input, type_))
+        V::from_op_index(Self::reduce_if_reachable_is_null_3(this, input, type_))
     }
 
     #[inline]
     pub unsafe fn assert_not_null(this: *mut Self, object: V<Object>, type_: ValueType, trap_id: TrapId) -> V<Object> {
-        V::<Object>::from_op_index(Self::reduce_if_reachable_assert_not_null_2(
-            this,
-            object,
-            OptionalV::<EagerFrameState>::new(),
-            type_,
-            trap_id,
-        ))
+        V::from_op_index(Self::reduce_if_reachable_assert_not_null_2(this, object, OptionalV::new(), type_, trap_id))
     }
 
     /// wasm_type_cast in Wasm code does not pass a frame state.
@@ -7919,11 +3652,12 @@ impl AssemblerOpInterfaceVariableReducer {
         rtt: OptionalV<Map>,
         config: WasmTypeCheckConfig,
     ) -> V<Object> {
-        Self::wasm_type_cast_eager_frame_state_assembler(this, object, rtt, OptionalV::<EagerFrameState>::new(), config)
+        Self::wasm_type_cast_eager_frame_state_assembler(this, object, rtt, OptionalV::new(), config)
     }
 
     /// wasm_type_cast from Wasm inlined into JS needs a frame state.
     #[inline]
+    // DCHECK(__ generating_unreachable_operations() || rtt.valid() != config.to.is_abstract_ref());
     pub unsafe fn wasm_type_cast_eager_frame_state_assembler(
         this: *mut Self,
         object: V<Object>,
@@ -7931,7 +3665,7 @@ impl AssemblerOpInterfaceVariableReducer {
         frame_state: OptionalV<EagerFrameState>,
         config: WasmTypeCheckConfig,
     ) -> V<Object> {
-        V::<Object>::from_op_index(Self::reduce_if_reachable_wasm_type_cast_2(this, object, rtt, frame_state, config))
+        V::from_op_index(Self::reduce_if_reachable_wasm_type_cast_2(this, object, rtt, frame_state, config))
     }
 
     #[inline]
@@ -7948,7 +3682,7 @@ impl AssemblerOpInterfaceVariableReducer {
         V::from_op_index(Self::reduce_if_reachable_struct_get_2(
             this,
             object,
-            OptionalV::<EagerFrameState>::new(),
+            OptionalV::new(),
             type_,
             type_index,
             field_index,
@@ -7975,7 +3709,7 @@ impl AssemblerOpInterfaceVariableReducer {
             this,
             object,
             value,
-            OptionalV::<EagerFrameState>::new(),
+            OptionalV::new(),
             type_,
             type_index,
             field_index,
@@ -7993,17 +3727,17 @@ impl AssemblerOpInterfaceVariableReducer {
         right: V<Simd128>,
         kind: Simd128BinopOpKind,
     ) -> V<Simd128> {
-        V::<Simd128>::from_op_index(Self::reduce_if_reachable_simd128_binop_2(this, left, right, kind))
+        V::from_op_index(Self::reduce_if_reachable_simd128_binop_2(this, left, right, kind))
     }
 
     #[inline]
-    pub unsafe fn simd128_extract_lane(
+    pub unsafe fn simd128_extract_lane_assembler(
         this: *mut Self,
         input: V<Simd128>,
         kind: Simd128ExtractLaneOpKind,
         lane: u8,
     ) -> V<Any> {
-        V::<Any>::from_op_index(Self::reduce_if_reachable_simd128_extract_lane_2(this, input, kind, lane))
+        V::from_op_index(Self::reduce_if_reachable_simd128_extract_lane(this, input, kind, lane))
     }
 
     #[inline(always)]
@@ -8017,13 +3751,11 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_assert_not_null_2::<V<Object>, OptionalV<EagerFrameState>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
+        UniformReducerAdapter::<Self>::reduce_assert_not_null_2::<
+            V<Object>,
+            OptionalV<EagerFrameState>,
+            AssemblerVariableReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3, args_4)
     }
 
     #[inline(always)]
@@ -8036,7 +3768,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_bigint_comparison_2::<V<BigInt>>(
+        UniformReducerAdapter::<Self>::reduce_bigint_comparison_2::<V<BigInt>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8054,12 +3786,10 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_convert_js_primitive_to_untagged_2::<V<JSPrimitive>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-        )
+        UniformReducerAdapter::<Self>::reduce_convert_js_primitive_to_untagged_2::<
+            V<JSPrimitive>,
+            AssemblerVariableReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3)
     }
 
     #[inline(always)]
@@ -8072,7 +3802,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_find_ordered_hash_entry_2::<V<Object>>(
+        UniformReducerAdapter::<Self>::reduce_find_ordered_hash_entry_2::<V<Object>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8090,7 +3820,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_global_set_2::<V<WasmTrustedInstanceData>, V<Any>>(
+        UniformReducerAdapter::<Self>::reduce_global_set_2::<V<WasmTrustedInstanceData>, V<Any>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8103,7 +3833,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_is_null_2::<V<Object>>(
+        UniformReducerAdapter::<Self>::reduce_is_null_2::<V<Object>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8120,12 +3850,11 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_js_stack_check_2::<V<Context>, OptionalV<LazyFrameState>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-        )
+        UniformReducerAdapter::<Self>::reduce_js_stack_check_2::<
+            V<Context>,
+            OptionalV<LazyFrameState>,
+            AssemblerVariableReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3)
     }
 
     #[inline(always)]
@@ -8138,7 +3867,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd128_binop_2::<V<Simd128>>(
+        UniformReducerAdapter::<Self>::reduce_simd128_binop_2::<V<Simd128>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8147,7 +3876,7 @@ impl AssemblerOpInterfaceVariableReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn reduce_if_reachable_simd128_extract_lane_2(
+    pub unsafe fn reduce_if_reachable_simd128_extract_lane(
         this: *mut Self,
         args: V<Simd128>,
         args_2: Simd128ExtractLaneOpKind,
@@ -8156,7 +3885,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd128_extract_lane_2::<V<Simd128>>(
+        UniformReducerAdapter::<Self>::reduce_simd128_extract_lane_2::<V<Simd128>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8174,7 +3903,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd256_binop_3::<V<Simd256>>(
+        UniformReducerAdapter::<Self>::reduce_simd256_binop_3::<V<Simd256>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8187,7 +3916,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd256_constant_3::<*const u8>(
+        UniformReducerAdapter::<Self>::reduce_simd256_constant_3::<*const u8, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
         )
@@ -8202,7 +3931,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd256_extract128_lane_3::<V<Simd256>>(
+        UniformReducerAdapter::<Self>::reduce_simd256_extract128_lane_3::<V<Simd256>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8214,7 +3943,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_string_length_2::<V<String>>(
+        UniformReducerAdapter::<Self>::reduce_string_length_2::<V<String>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
         )
@@ -8238,6 +3967,7 @@ impl AssemblerOpInterfaceVariableReducer {
         UniformReducerAdapter::<Self>::reduce_struct_get_2::<
             V<Union3<WasmStruct, WasmCustomMap, WasmNull>>,
             OptionalV<EagerFrameState>,
+            AssemblerVariableReducer,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
@@ -8268,11 +3998,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_struct_set_2::<
-            V<Union3<WasmStruct, WasmCustomMap, WasmNull>>,
-            V<Any>,
-            OptionalV<EagerFrameState>,
-        >(
+        UniformReducerAdapter::<Self>::reduce_struct_set_2(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8298,7 +4024,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_switch_word32_2(
+        UniformReducerAdapter::<Self>::reduce_switch_word32_3(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8317,7 +4043,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_wasm_allocate_struct_2::<V<Map>>(
+        UniformReducerAdapter::<Self>::reduce_wasm_allocate_struct_2::<V<Map>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8330,7 +4056,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_wasm_stack_check_3(
+        UniformReducerAdapter::<Self>::reduce_wasm_stack_check_3::<AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
         )
@@ -8347,13 +4073,12 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_wasm_type_cast_2::<V<Object>, OptionalV<Map>, OptionalV<EagerFrameState>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
+        UniformReducerAdapter::<Self>::reduce_wasm_type_cast_2::<
+            V<Object>,
+            OptionalV<Map>,
+            OptionalV<EagerFrameState>,
+            AssemblerVariableReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3, args_4)
     }
 
     #[inline(always)]
@@ -8366,7 +4091,7 @@ impl AssemblerOpInterfaceVariableReducer {
         if AssemblerVariableReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_wasm_type_check_2::<V<Object>, OptionalV<Map>>(
+        UniformReducerAdapter::<Self>::reduce_wasm_type_check_2::<V<Object>, OptionalV<Map>, AssemblerVariableReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8377,13 +4102,88 @@ impl AssemblerOpInterfaceVariableReducer {
 
 impl AssemblerOpInterfaceMachineLoweringReducer {
     #[inline]
+    pub unsafe fn word32_bitwise_and_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            WordBinopOpKind::BitwiseAnd,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn word32_sub_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            WordBinopOpKind::Sub,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn word64_sub_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word64> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
+            WordBinopOpKind::Sub,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn int32_div_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            WordBinopOpKind::SignedDiv,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn uint32_mod_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_word_binop_3(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            WordBinopOpKind::UnsignedMod,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
     pub unsafe fn int_add_check_overflow_assembler(
         this: *mut Self,
         left: V<Word>,
         right: V<Word>,
         rep: WordRepresentation,
     ) -> V<Tuple<Word, Word32>> {
-        V::<Tuple<Word, Word32>>::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2::<Word>(
+        V::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2(
             this,
             left,
             right,
@@ -8399,7 +4199,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         right: V<Word>,
         rep: WordRepresentation,
     ) -> V<Tuple<Word, Word32>> {
-        V::<Tuple<Word, Word32>>::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2::<Word>(
+        V::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2(
             this,
             left,
             right,
@@ -8409,15 +4209,271 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
     }
 
     #[inline]
+    pub unsafe fn float64_add_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Float64, f64>,
+        right: ConstOrV<Float64, f64>,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_float_binop_3(
+            this,
+            Self::resolve_float64(this, &raw const left),
+            Self::resolve_float64(this, &raw const right),
+            FloatBinopOpKind::Add,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_sub_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Float64, f64>,
+        right: ConstOrV<Float64, f64>,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_float_binop_3(
+            this,
+            Self::resolve_float64(this, &raw const left),
+            Self::resolve_float64(this, &raw const right),
+            FloatBinopOpKind::Sub,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn tagged_equal_assembler_op_interface(
+        this: *mut Self,
+        left: V<MaybeObject>,
+        right: V<MaybeObject>,
+    ) -> V<Word32> {
+        Self::equal(this, V::from_v(left), V::from_v(right), RegisterRepresentation::tagged())
+    }
+
+    #[inline]
+    pub unsafe fn word32_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::Equal,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn word64_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word64>, WordRepresentation>(
+            this,
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
+            ComparisonOpKind::Equal,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn word_ptr_equal_graph_visitor(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word64>, WordRepresentation>(
+            this,
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
+            ComparisonOpKind::Equal,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Float64, f64>,
+        right: ConstOrV<Float64, f64>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Float64>, FloatRepresentation>(
+            this,
+            Self::resolve_float64(this, &raw const left),
+            Self::resolve_float64(this, &raw const right),
+            ComparisonOpKind::Equal,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn int32_less_than_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::SignedLessThan,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn int_ptr_less_than(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word64>, WordRepresentation>(
+            this,
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
+            ComparisonOpKind::SignedLessThan,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn uint32_less_than_graph_visitor(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::UnsignedLessThan,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn uint_ptr_less_than_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word64>, WordRepresentation>(
+            this,
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
+            ComparisonOpKind::UnsignedLessThan,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_less_than_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Float64, f64>,
+        right: ConstOrV<Float64, f64>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Float64>, FloatRepresentation>(
+            this,
+            Self::resolve_float64(this, &raw const left),
+            Self::resolve_float64(this, &raw const right),
+            ComparisonOpKind::SignedLessThan,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn int32_less_than_or_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::SignedLessThanOrEqual,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn uint32_less_than_or_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Word32, u32>,
+        right: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Word32>, WordRepresentation>(
+            this,
+            Self::resolve_word32(this, &raw const left),
+            Self::resolve_word32(this, &raw const right),
+            ComparisonOpKind::UnsignedLessThanOrEqual,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_less_than_or_equal_machine_lowering_reducer(
+        this: *mut Self,
+        left: ConstOrV<Float64, f64>,
+        right: ConstOrV<Float64, f64>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_comparison_5::<V<Float64>, FloatRepresentation>(
+            this,
+            Self::resolve_float64(this, &raw const left),
+            Self::resolve_float64(this, &raw const right),
+            ComparisonOpKind::SignedLessThanOrEqual,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_abs_machine_lowering_reducer(this: *mut Self, input: ConstOrV<Float64, f64>) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_float_unary_args_float64_2(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            FloatUnaryOpKind::Abs,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn bitcast_heap_object_to_word_ptr_assembler(this: *mut Self, input: V<HeapObject>) -> V<Word64> {
+        V::from_op_index(Self::tagged_bitcast_op_index(
+            this,
+            input.base,
+            V::<HeapObject>::REP,
+            V::<Word64>::REP.base,
+            TaggedBitcastOpKind::HeapObject,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn bitcast_word32_to_smi_machine_lowering_reducer(this: *mut Self, input: V<Word32>) -> V<Smi> {
+        Self::bitcast_word_ptr_to_smi_4(this, Self::change_uint32_to_uint_ptr(this, input))
+    }
+
+    #[inline]
     pub unsafe fn bitcast_word_ptr_to_tagged_object_assembler(
         this: *mut Self,
         input: ConstOrV<Word64, usize>,
     ) -> V<Object> {
-        V::<Object>::from_op_index(Self::tagged_bitcast_op_index_2(
+        V::from_op_index(Self::tagged_bitcast_op_index(
             this,
-            Self::resolve_word64_word64(this, &raw const input).base,
+            Self::resolve_word64_2(this, &raw const input).base,
             V::<Word64>::REP.base,
             V::<Object>::REP,
+            TaggedBitcastOpKind::Any,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn bitcast_tagged_to_word_ptr_machine_lowering_reducer(this: *mut Self, input: V<Object>) -> V<Word64> {
+        V::from_op_index(Self::tagged_bitcast_op_index(
+            this,
+            input.base,
+            V::<Object>::REP,
+            V::<Word64>::REP.base,
             TaggedBitcastOpKind::Any,
         ))
     }
@@ -8429,11 +4485,11 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         kind: ObjectIsOpKind,
         input_assumptions: ObjectIsOpInputAssumptions,
     ) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_object_is_2(this, input, kind, input_assumptions))
+        V::from_op_index(Self::reduce_if_reachable_object_is_2(this, input, kind, input_assumptions))
     }
 
     #[inline]
-    pub unsafe fn object_is_smi_2(this: *mut Self, object: V<Object>) -> V<Word32> {
+    pub unsafe fn object_is_smi(this: *mut Self, object: V<Object>) -> V<Word32> {
         Self::object_is(this, object, ObjectIsOpKind::Smi, ObjectIsOpInputAssumptions::None)
     }
 
@@ -8444,11 +4500,49 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         kind: NumericKind,
         rep: FloatRepresentation,
     ) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_float_is(this, input, kind, rep))
+        V::from_op_index(Self::reduce_if_reachable_float_is(this, input, kind, rep))
     }
 
     #[inline]
-    pub unsafe fn smi_zero_constant_assembler(this: *mut Self) -> V<Smi> { Self::smi_constant_3(this, Smi::zero()) }
+    pub unsafe fn float64_is_machine_lowering_reducer(
+        this: *mut Self,
+        input: V<Float64>,
+        kind: NumericKind,
+    ) -> V<Word32> {
+        Self::float_is_machine_lowering_reducer(this, V::from_v(input), kind, FloatRepresentation::float64())
+    }
+
+    #[inline]
+    pub unsafe fn float64_is_nan(this: *mut Self, input: V<Float64>) -> V<Word32> {
+        Self::float64_is_machine_lowering_reducer(this, input, NumericKind::NaN)
+    }
+
+    #[inline]
+    pub unsafe fn word32_constant_machine_lowering_reducer(this: *mut Self, value: u32) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<usize>(this, ConstantOpKind::Word32, value as usize))
+    }
+
+    #[inline]
+    pub unsafe fn word32_constant_i32_graph_visitor(this: *mut Self, value: i32) -> V<Word32> {
+        Self::word32_constant_machine_lowering_reducer(this, value as u32)
+    }
+
+    #[inline]
+    pub unsafe fn smi_constant_emit_projection_reducer(this: *mut Self, value: TaggedSmi) -> V<Smi> {
+        V::cast_op_index(Self::reduce_if_reachable_constant_4::<TaggedSmi>(this, ConstantOpKind::Smi, value))
+    }
+
+    #[inline]
+    pub unsafe fn float64_constant_machine_lowering_reducer(
+        this: *mut Self,
+        value: boxed_float::Float64,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<boxed_float::Float64>(
+            this,
+            ConstantOpKind::Float64,
+            value,
+        ))
+    }
 
     #[inline]
     pub unsafe fn tagged_index_constant_assembler(this: *mut Self, value: i32) -> OpIndex {
@@ -8458,7 +4552,37 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
     /// TODO(nicohartmann): Maybe we should replace all uses of `HeapConstant` with
     /// `HeapConstant[No|Maybe]?Hole` version.
     #[inline]
-    pub unsafe fn heap_constant_assembler(this: *mut Self, value: Handle<HeapObject>) -> V<HeapObject> {
+    pub unsafe fn heap_constant_false(this: *mut Self, value: Handle<False>) -> V<False> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_fixed_array(this: *mut Self, value: Handle<FixedArray>) -> V<FixedArray> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_hash_table_hole(this: *mut Self, value: Handle<HashTableHole>) -> V<HashTableHole> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_heap_object_2(this: *mut Self, value: Handle<HeapObject>) -> V<HeapObject> {
         Self::canonicalize_embedded_builtins_constant_if_needed(this, value);
         V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
             this,
@@ -8468,13 +4592,217 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
     }
 
     #[inline]
+    pub unsafe fn heap_constant_internalized_string(
+        this: *mut Self,
+        value: Handle<InternalizedString>,
+    ) -> V<InternalizedString> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_map(this: *mut Self, value: Handle<Map>) -> V<Map> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_name(this: *mut Self, value: Handle<Name>) -> V<Name> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_null(this: *mut Self, value: Handle<Null>) -> V<Null> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_the_hole(this: *mut Self, value: Handle<TheHole>) -> V<TheHole> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_true(this: *mut Self, value: Handle<True>) -> V<True> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn heap_constant_undefined(this: *mut Self, value: Handle<Undefined>) -> V<Undefined> {
+        Self::canonicalize_embedded_builtins_constant_if_needed(this, Handle::from_handle(value));
+        V::from_op_index(Self::reduce_if_reachable_constant_4::<ConstantOpStorage>(
+            this,
+            ConstantOpKind::HeapObject,
+            ConstantOpStorage::from_heap_object(Handle::from_handle(value)),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_uint32_to_uint64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word32, u32>,
+    ) -> V<Word64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word32(this, &raw const input),
+            ChangeOpKind::ZeroExtend,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word32>::REP,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_int32_to_int64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word32, u32>,
+    ) -> V<Word64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word32(this, &raw const input),
+            ChangeOpKind::SignExtend,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word32>::REP,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_int32_to_float64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word32, u32>,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word32(this, &raw const input),
+            ChangeOpKind::SignedToFloat,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word32>::REP,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_int64_to_float64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word64, usize>,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word64_2(this, &raw const input),
+            ChangeOpKind::SignedToFloat,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word64>::REP,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_uint32_to_float64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word32, u32>,
+    ) -> V<Float64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word32(this, &raw const input),
+            ChangeOpKind::UnsignedToFloat,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word32>::REP,
+            V::<Float64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn js_truncate_float64_to_word32_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Float64, f64>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            ChangeOpKind::JSFloatTruncate,
+            ChangeOpAssumption::NoAssumption,
+            V::<Float64>::REP,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn truncate_word64_to_word32_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_word64_2(this, &raw const input),
+            ChangeOpKind::Truncate,
+            ChangeOpAssumption::NoAssumption,
+            V::<Word64>::REP,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn truncate_word_ptr_to_word32_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Word64, usize>,
+    ) -> V<Word32> {
+        Self::truncate_word64_to_word32_machine_lowering_reducer(this, input)
+    }
+
+    #[inline]
+    pub unsafe fn change_int32_to_int_ptr_graph_visitor(this: *mut Self, input: ConstOrV<Word32, u32>) -> V<Word64> {
+        Self::change_int32_to_int64_machine_lowering_reducer(this, input)
+    }
+
+    #[inline]
+    pub unsafe fn is_smi(this: *mut Self, object: V<Object>) -> V<Word32> {
+        Self::word32_equal_machine_lowering_reducer(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::word32_bitwise_and_machine_lowering_reducer(
+                this,
+                ConstOrV::<Word32, u32>::from_v(V::cast(object)),
+                ConstOrV::new(SMI_TAG_MASK as u32),
+            )),
+            ConstOrV::new(SMI_TAG as u32),
+        )
+    }
+
+    #[inline]
     pub unsafe fn truncate_float64_to_int32_overflow_undefined(
         this: *mut Self,
         input: ConstOrV<Float64, f64>,
     ) -> V<Word32> {
-        V::from_op_index(Self::reduce_if_reachable_change_4::<Float64, FloatRepresentation, WordRepresentation>(
+        V::from_op_index(Self::reduce_if_reachable_change_3(
             this,
-            Self::resolve_float64_float64(this, &raw const input),
+            Self::resolve_float64(this, &raw const input),
             ChangeOpKind::SignedFloatTruncateOverflowToMin,
             ChangeOpAssumption::NoOverflow,
             V::<Float64>::REP,
@@ -8487,9 +4815,9 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         this: *mut Self,
         input: ConstOrV<Float64, f64>,
     ) -> V<Word64> {
-        V::from_op_index(Self::reduce_if_reachable_change_4::<Float64, FloatRepresentation, WordRepresentation>(
+        V::from_op_index(Self::reduce_if_reachable_change_3(
             this,
-            Self::resolve_float64_float64(this, &raw const input),
+            Self::resolve_float64(this, &raw const input),
             ChangeOpKind::UnsignedFloatTruncateOverflowToMin,
             ChangeOpAssumption::NoAssumption,
             V::<Float64>::REP,
@@ -8502,14 +4830,243 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         this: *mut Self,
         input: ConstOrV<Float64, f64>,
     ) -> V<Word32> {
-        V::from_op_index(Self::reduce_if_reachable_change_4::<Float64, FloatRepresentation, WordRepresentation>(
+        V::from_op_index(Self::reduce_if_reachable_change_3(
             this,
-            Self::resolve_float64_float64(this, &raw const input),
+            Self::resolve_float64(this, &raw const input),
             ChangeOpKind::UnsignedFloatTruncateOverflowToMin,
             ChangeOpAssumption::NoOverflow,
             V::<Float64>::REP,
             V::<Word32>::REP,
         ))
+    }
+
+    #[inline]
+    pub unsafe fn reversible_float64_to_int32(this: *mut Self, input: ConstOrV<Float64, f64>) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            ChangeOpKind::SignedFloatTruncateOverflowToMin,
+            ChangeOpAssumption::Reversible,
+            V::<Float64>::REP,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reversible_float64_to_uint32(this: *mut Self, input: ConstOrV<Float64, f64>) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            ChangeOpKind::UnsignedFloatTruncateOverflowToMin,
+            ChangeOpAssumption::Reversible,
+            V::<Float64>::REP,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reversible_float64_to_int64_machine_lowering_reducer(
+        this: *mut Self,
+        input: ConstOrV<Float64, f64>,
+    ) -> V<Word64> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            ChangeOpKind::SignedFloatTruncateOverflowToMin,
+            ChangeOpAssumption::Reversible,
+            V::<Float64>::REP,
+            V::<Word64>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn float64_extract_high_word32(this: *mut Self, input: ConstOrV<Float64, f64>) -> V<Word32> {
+        V::from_op_index(Self::reduce_if_reachable_change_3(
+            this,
+            Self::resolve_float64(this, &raw const input),
+            ChangeOpKind::ExtractHighHalf,
+            ChangeOpAssumption::NoAssumption,
+            V::<Float64>::REP,
+            V::<Word32>::REP,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_float64_to_int32_or_deopt(
+        this: *mut Self,
+        input: V<Float64>,
+        frame_state: V<EagerFrameState>,
+        minus_zero_mode: CheckForMinusZeroMode,
+        feedback: FeedbackSource,
+    ) -> V<Word32> {
+        V::cast(Self::change_or_deopt(
+            this,
+            V::from_v(input),
+            frame_state,
+            ChangeOrDeoptOpKind::Float64ToInt32,
+            minus_zero_mode,
+            feedback,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_float64_to_additive_safe_integer_or_deopt(
+        this: *mut Self,
+        input: V<Float64>,
+        frame_state: V<EagerFrameState>,
+        minus_zero_mode: CheckForMinusZeroMode,
+        feedback: FeedbackSource,
+    ) -> V<Word64> {
+        V::cast(Self::change_or_deopt(
+            this,
+            V::from_v(input),
+            frame_state,
+            ChangeOrDeoptOpKind::Float64ToAdditiveSafeInteger,
+            minus_zero_mode,
+            feedback,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_float64_to_int64_or_deopt(
+        this: *mut Self,
+        input: V<Float64>,
+        frame_state: V<EagerFrameState>,
+        minus_zero_mode: CheckForMinusZeroMode,
+        feedback: FeedbackSource,
+    ) -> V<Word64> {
+        V::cast(Self::change_or_deopt(
+            this,
+            V::from_v(input),
+            frame_state,
+            ChangeOrDeoptOpKind::Float64ToInt64,
+            minus_zero_mode,
+            feedback,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn change_float64_to_uint64_or_deopt(
+        this: *mut Self,
+        input: V<Float64>,
+        frame_state: V<EagerFrameState>,
+        minus_zero_mode: CheckForMinusZeroMode,
+        feedback: FeedbackSource,
+    ) -> V<Word64> {
+        V::cast(Self::change_or_deopt(
+            this,
+            V::from_v(input),
+            frame_state,
+            ChangeOrDeoptOpKind::Float64ToUint64,
+            minus_zero_mode,
+            feedback,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn tag_smi_machine_lowering_reducer(this: *mut Self, input: ConstOrV<Word32, u32>) -> V<Smi> {
+        let smi_shift_bits = SMI_SHIFT_SIZE + SMI_TAG_SIZE;
+        // Do shift on 32bit values if Smis are stored in the lower word.
+        let shifted = Self::word32_shift_left(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const input)),
+            ConstOrV::new(smi_shift_bits as u32),
+        );
+        Self::bitcast_word32_to_smi_machine_lowering_reducer(this, shifted)
+    }
+
+    #[inline]
+    pub unsafe fn untag_smi_machine_lowering_reducer(this: *mut Self, input: V<Smi>) -> V<Word32> {
+        let smi_shift_bits = SMI_SHIFT_SIZE + SMI_TAG_SIZE;
+        Self::word32_shift_right_arithmetic_shift_out_zeros(
+            this,
+            ConstOrV::<Word32, u32>::from_v(Self::bitcast_smi_to_word32_5(this, input)),
+            ConstOrV::new(smi_shift_bits as u32),
+        )
+    }
+
+    /// Helpers to read the most common fields.
+    /// TODO(nicohartmann@): Strengthen this to `V<HeapObject>`.
+    #[inline]
+    pub unsafe fn load_map_field_machine_lowering_reducer(
+        this: *mut Self,
+        object: V<Object>,
+        shared_base: SharedFlag,
+    ) -> V<Map> {
+        Self::load_field::<Map, (), (), (), (), (), (), (), ()>(
+            this,
+            object,
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, shared_base),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn load_heap_number_value_machine_lowering_reducer(
+        this: *mut Self,
+        heap_number: V<HeapNumber>,
+    ) -> V<Float64> {
+        Self::load_field_object::<_, _, (), (), (), (), (), (), (), ()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            heap_number,
+            &AccessBuilderTS::for_heap_number_value(),
+        )
+    }
+
+    /// TODO(nicohartmann): Remove `LoadNonArrayBufferElement` once fully
+    /// transitioned to `ElementAccess`.
+    #[inline]
+    pub unsafe fn load_non_array_buffer_element_machine_lowering_reducer(
+        this: *mut Self,
+        object: V<Object>,
+        access: *const ElementAccess,
+        index: V<Word64>,
+    ) -> V<Word32> {
+        Self::load_element_object::<Word32, _>(this, object, access, index, false)
+    }
+
+    #[inline]
+    pub unsafe fn is_string_map(this: *mut Self, obj: V<HeapObject>) -> V<Word32> {
+        Self::uint32_less_than_or_equal_machine_lowering_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ConstOrV::<Word32, u32>::from_v(Self::truncate_word_ptr_to_word32_machine_lowering_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::from_v(Self::bitcast_heap_object_to_word_ptr_assembler(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    obj,
+                )),
+            )),
+            ConstOrV::new(STRING_MAP_UPPER_BOUND),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn finish_initialization_seq_one_byte_string(
+        this: *mut Self,
+        uninitialized: *mut Uninitialized<SeqOneByteString>,
+    ) -> V<SeqOneByteString> {
+        // DCHECK(in_object_initialization);
+        (*this).in_object_initialization = false;
+        Uninitialized::release_object(uninitialized)
+    }
+
+    #[inline]
+    pub unsafe fn finish_initialization_seq_two_byte_string(
+        this: *mut Self,
+        uninitialized: *mut Uninitialized<SeqTwoByteString>,
+    ) -> V<SeqTwoByteString> {
+        // DCHECK(in_object_initialization);
+        (*this).in_object_initialization = false;
+        Uninitialized::release_object(uninitialized)
+    }
+
+    #[inline]
+    pub unsafe fn finish_initialization_fixed_array(
+        this: *mut Self,
+        uninitialized: *mut Uninitialized<Union<FixedArray, FixedDoubleArray>>,
+    ) -> V<Union<FixedArray, FixedDoubleArray>> {
+        // DCHECK(in_object_initialization);
+        (*this).in_object_initialization = false;
+        Uninitialized::release_object(uninitialized)
     }
 
     #[inline]
@@ -8519,7 +5076,46 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn frame_pointer_assembler(this: *mut Self) -> V<Word64> {
-        V::<Word64>::from_op_index(Self::reduce_if_reachable_frame_constant(this, FrameConstantOpKind::FramePointer))
+        V::from_op_index(Self::reduce_if_reachable_frame_constant(this, FrameConstantOpKind::FramePointer))
+    }
+
+    pub unsafe fn call_builtin_by_pointer(this: *mut Self, args: *const StringEqualArguments) -> V<Boolean> {
+        Self::call_builtin::<
+            BuiltinStringEqual,
+            *const StringEqualArguments,
+            Boolean,
+            StringEqualArguments,
+            { BuiltinStringEqual::FUNCTION },
+            { BuiltinStringEqual::CAN_TRIGGER_LAZY_DEOPT },
+        >(this, args)
+    }
+
+    pub unsafe fn call_builtin_by_pointer_string_substring_arguments(
+        this: *mut Self,
+        args: *const StringSubstringArguments,
+    ) -> V<String> {
+        Self::call_builtin::<
+            BuiltinStringSubstring,
+            *const StringSubstringArguments,
+            String,
+            StringSubstringArguments,
+            { BuiltinStringSubstring::FUNCTION },
+            { BuiltinStringSubstring::CAN_TRIGGER_LAZY_DEOPT },
+        >(this, args)
+    }
+
+    pub unsafe fn call_builtin_by_pointer_context(
+        this: *mut Self,
+        context: V<Context>,
+        args: *const ToObjectArguments,
+    ) -> V<JSReceiver> {
+        Self::call_builtin_context::<
+            BuiltinToObject,
+            ToObjectArguments,
+            JSReceiver,
+            { BuiltinToObject::FUNCTION },
+            { BuiltinToObject::CAN_TRIGGER_LAZY_DEOPT },
+        >(this, context, args)
     }
 
     #[inline]
@@ -8533,9 +5129,13 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
             return;
         }
         let zone = Graph::graph_zone(AssemblerMachineLoweringReducer::output_graph(Self::asm(this)));
-        let params = Zone::make::<DeoptimizeParameters>(zone, DeoptimizeParameters::new(reason, *feedback))
-            as *const DeoptimizeParameters;
+        let params = Zone::make(zone, DeoptimizeParameters::new(reason, *feedback)) as *const DeoptimizeParameters;
         Self::deoptimize_2(this, frame_state, params);
+    }
+
+    #[inline]
+    pub unsafe fn projection_machine_lowering_reducer(this: *mut Self, tuple: V<Word32Pair>) -> V<Word32> {
+        V::cast_if_needed(Self::projection_any_any(this, V::from_v(tuple), 0, V::<Word32>::REP.base))
     }
 
     #[inline]
@@ -8545,7 +5145,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         position: V<Word64>,
         kind: StringAtOpKind,
     ) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_string_at_2(this, string, position, kind))
+        V::from_op_index(Self::reduce_if_reachable_string_at_2(this, string, position, kind))
     }
 
     #[inline]
@@ -8559,7 +5159,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn string_length_machine_lowering_reducer(this: *mut Self, string: V<String>) -> V<Word32> {
-        V::<Word32>::from_op_index(Self::reduce_if_reachable_string_length_2(this, string))
+        V::from_op_index(Self::reduce_if_reachable_string_length_2(this, string))
     }
 
     #[inline]
@@ -8569,26 +5169,22 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn seq_one_byte_string_map_constant(this: *mut Self) -> V<Map> {
-        Self::load_root::<Map, { RootIndex::SeqOneByteStringMap as u16 }>(this)
+        Self::load_root::<{ RootIndex::SeqOneByteStringMap as u16 }, Map>(this)
     }
 
     #[inline]
     pub unsafe fn seq_two_byte_string_map_constant(this: *mut Self) -> V<Map> {
-        Self::load_root::<Map, { RootIndex::SeqTwoByteStringMap as u16 }>(this)
+        Self::load_root::<{ RootIndex::SeqTwoByteStringMap as u16 }, Map>(this)
     }
 
     #[inline]
     pub unsafe fn the_hole_constant(this: *mut Self) -> V<TheHole> {
-        Self::load_root::<TheHole, { RootIndex::TheHoleValue as u16 }>(this)
+        Self::load_root::<{ RootIndex::TheHoleValue as u16 }, TheHole>(this)
     }
 
     #[inline]
     pub unsafe fn is_the_hole(this: *mut Self, value: V<Object>) -> V<Word32> {
-        Self::tagged_equal(
-            this,
-            V::<MaybeObject>::from_v::<Object>(value),
-            V::<MaybeObject>::from_v::<TheHole>(Self::the_hole_constant(this)),
-        )
+        Self::tagged_equal_assembler_op_interface(this, V::from_v(value), V::from_v(Self::the_hole_constant(this)))
     }
 
     #[inline(always)]
@@ -8600,7 +5196,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         if AssemblerMachineLoweringReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_assume_map_2::<V<HeapObject>>(
+        UniformReducerAdapter::<Self>::reduce_assume_map_2::<V<HeapObject>, AssemblerMachineLoweringReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
@@ -8635,7 +5231,10 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         if AssemblerMachineLoweringReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_comment_3(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args)
+        UniformReducerAdapter::<Self>::reduce_comment_3::<AssemblerMachineLoweringReducer>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            args,
+        )
     }
 
     #[inline(always)]
@@ -8751,7 +5350,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         }
         MachineLoweringReducer::<EmitProjectionReducer<Self>>::reduce_float_unary(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<Float>::from_v::<Float64>(args),
+            V::from_v(args),
             args_2,
             args_3,
         )
@@ -8763,7 +5362,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         if AssemblerMachineLoweringReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_frame_constant_3(
+        UniformReducerAdapter::<Self>::reduce_frame_constant_3::<AssemblerMachineLoweringReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
         )
@@ -8793,7 +5392,7 @@ impl AssemblerOpInterfaceMachineLoweringReducer {
         if AssemblerMachineLoweringReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_retain_2::<V<Object>>(
+        UniformReducerAdapter::<Self>::reduce_retain_2::<V<Object>, AssemblerMachineLoweringReducer>(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
         )
@@ -8838,10 +5437,10 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         left: ConstOrV<Word64, usize>,
         right: ConstOrV<Word64, usize>,
     ) -> V<Tuple<Word64, Word32>> {
-        V::<Tuple<Word64, Word32>>::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2::<Word64>(
+        V::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2(
             this,
-            Self::resolve_word64_word64(this, &raw const left),
-            Self::resolve_word64_word64(this, &raw const right),
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
             OverflowCheckedBinopOpKind::SignedAdd,
             V::<Word64>::REP,
         ))
@@ -8853,10 +5452,10 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         left: ConstOrV<Word64, usize>,
         right: ConstOrV<Word64, usize>,
     ) -> V<Tuple<Word64, Word32>> {
-        V::<Tuple<Word64, Word32>>::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2::<Word64>(
+        V::from_op_index(Self::reduce_if_reachable_overflow_checked_binop_args_2(
             this,
-            Self::resolve_word64_word64(this, &raw const left),
-            Self::resolve_word64_word64(this, &raw const right),
+            Self::resolve_word64_2(this, &raw const left),
+            Self::resolve_word64_2(this, &raw const right),
             OverflowCheckedBinopOpKind::SignedSub,
             V::<Word64>::REP,
         ))
@@ -8869,11 +5468,12 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         vtrue: ConstOrV<Word32, u32>,
         vfalse: ConstOrV<Word32, u32>,
     ) -> V<Word32> {
-        Self::select_2::<Word32>(
+        // DCHECK(SupportedOperations::rep##_select());
+        Self::select_2(
             this,
-            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32_word32(this, &raw const cond)),
-            Self::resolve_word32_word32(this, &raw const vtrue),
-            Self::resolve_word32_word32(this, &raw const vfalse),
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const cond)),
+            Self::resolve_word32(this, &raw const vtrue),
+            Self::resolve_word32(this, &raw const vfalse),
             RegisterRepresentation::word32(),
             BranchHint::None,
             SelectOpImplementation::ForceCMove,
@@ -8887,11 +5487,12 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         vtrue: ConstOrV<Word64, usize>,
         vfalse: ConstOrV<Word64, usize>,
     ) -> V<Word64> {
-        Self::select_2::<Word64>(
+        // DCHECK(SupportedOperations::rep##_select());
+        Self::select_2(
             this,
-            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32_word32(this, &raw const cond)),
-            Self::resolve_word64_word64(this, &raw const vtrue),
-            Self::resolve_word64_word64(this, &raw const vfalse),
+            ConstOrV::<Word32, u32>::from_v(Self::resolve_word32(this, &raw const cond)),
+            Self::resolve_word64_2(this, &raw const vtrue),
+            Self::resolve_word64_2(this, &raw const vfalse),
             RegisterRepresentation::word64(),
             BranchHint::None,
             SelectOpImplementation::ForceCMove,
@@ -8905,7 +5506,7 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         right: V<Simd128>,
         kind: Simd128BinopOpKind,
     ) -> V<Simd128> {
-        V::<Simd128>::from_op_index(Self::reduce_if_reachable_simd128_binop_2(this, left, right, kind))
+        V::from_op_index(Self::reduce_if_reachable_simd128_binop_2(this, left, right, kind))
     }
 
     #[inline]
@@ -8916,7 +5517,7 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         third: V<Simd128>,
         kind: Simd128TernaryOpKind,
     ) -> V<Simd128> {
-        V::<Simd128>::from_op_index(Self::reduce_if_reachable_simd128_ternary_2(this, first, second, third, kind))
+        V::from_op_index(Self::reduce_if_reachable_simd128_ternary_2(this, first, second, third, kind))
     }
 
     #[inline(always)]
@@ -8950,14 +5551,10 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         if AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd128_load_transform_2::<V<Word64>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
+        UniformReducerAdapter::<Self>::reduce_simd128_load_transform_2::<
+            V<Word64>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3, args_4, args_5)
     }
 
     #[inline(always)]
@@ -8971,13 +5568,10 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         if AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_simd128_ternary_2::<V<Simd128>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
+        UniformReducerAdapter::<Self>::reduce_simd128_ternary_2::<
+            V<Simd128>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3, args_4)
     }
 
     #[inline(always)]
@@ -8990,12 +5584,10 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         if AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_word64_mul_wide_2::<V<Word64>>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-        )
+        UniformReducerAdapter::<Self>::reduce_word64_mul_wide_2::<
+            V<Word64>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3)
     }
 
     #[inline(always)]
@@ -9008,12 +5600,181 @@ impl AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimpli
         if AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::generating_unreachable_operations(Self::asm(this)) {
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<Self>::reduce_word_unary_2::<V<Word32>>(
+        UniformReducerAdapter::<Self>::reduce_word_unary_2::<
+            V<Word32>,
+            AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2, args_3)
+    }
+}
+
+impl AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer {
+    #[inline]
+    pub unsafe fn float_less_than_or_equal(
+        this: *mut Self,
+        left: OpIndex,
+        right: OpIndex,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
+        Self::reduce_if_reachable_comparison_register_representation_2(
+            this,
+            left,
+            right,
+            ComparisonOpKind::SignedLessThanOrEqual,
+            rep,
+        )
+    }
+
+    pub unsafe fn float_constant_by_pointer(this: *mut Self, value: f64, rep: FloatRepresentation) -> OpIndex {
+        Self::float_constant_2(this, value, rep)
+    }
+
+    #[inline]
+    pub unsafe fn goto_machine_optimization_reducer(this: *mut Self, destination: *mut Block) {
+        let is_backedge = Block::is_bound(destination);
+        Self::goto_with_is_backedge_machine_optimization_reducer(this, destination, is_backedge);
+    }
+
+    #[inline]
+    pub unsafe fn goto_with_is_backedge_machine_optimization_reducer(
+        this: *mut Self,
+        destination: *mut Block,
+        is_backedge: bool,
+    ) {
+        Self::reduce_if_reachable_goto_machine_optimization_reducer(this, destination, is_backedge);
+    }
+
+    #[inline]
+    pub unsafe fn branch_word32_branch_elimination_reducer(
+        this: *mut Self,
+        condition: V<Word32>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) {
+        Self::reduce_if_reachable_branch_branch_elimination_reducer(this, condition, if_true, if_false, hint);
+    }
+
+    #[inline]
+    pub unsafe fn branch_branch_elimination_reducer(
+        this: *mut Self,
+        condition: ConditionWithHint,
+        if_true: *mut Block,
+        if_false: *mut Block,
+    ) {
+        Self::branch_word32_branch_elimination_reducer(
+            this,
+            condition.condition(),
+            if_true,
+            if_false,
+            condition.hint(),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn reduce_if_reachable_branch_branch_elimination_reducer(
+        this: *mut Self,
+        args: V<Word32>,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        if AssemblerBranchEliminationReducerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(
+            this,
+        )) {
+            return OpIndex::invalid();
+        }
+        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<Self>>>::reduce_branch(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
             args_3,
+            args_4,
         )
+        .base
+    }
+
+    #[inline(always)]
+    pub unsafe fn reduce_if_reachable_goto_machine_optimization_reducer(
+        this: *mut Self,
+        args: *mut Block,
+        args_2: bool,
+    ) -> OpIndex {
+        if AssemblerBranchEliminationReducerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(
+            this,
+        )) {
+            return OpIndex::invalid();
+        }
+        VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<Self>>>>::reduce_goto_stack_bottom(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2).base
+    }
+}
+
+impl AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor {
+    #[inline]
+    pub unsafe fn float_less_than_or_equal(
+        this: *mut Self,
+        left: OpIndex,
+        right: OpIndex,
+        rep: RegisterRepresentation,
+    ) -> OpIndex {
+        Self::reduce_if_reachable_comparison_register_representation_2(
+            this,
+            left,
+            right,
+            ComparisonOpKind::SignedLessThanOrEqual,
+            rep,
+        )
+    }
+
+    pub unsafe fn float_constant_by_pointer(this: *mut Self, value: f64, rep: FloatRepresentation) -> OpIndex {
+        Self::float_constant_2(this, value, rep)
+    }
+
+    #[inline]
+    pub unsafe fn branch_word32_machine_optimization_reducer(
+        this: *mut Self,
+        condition: V<Word32>,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) {
+        Self::reduce_if_reachable_branch_machine_optimization_reducer(this, condition, if_true, if_false, hint);
+    }
+
+    #[inline]
+    pub unsafe fn branch_machine_optimization_reducer(
+        this: *mut Self,
+        condition: ConditionWithHint,
+        if_true: *mut Block,
+        if_false: *mut Block,
+    ) {
+        Self::branch_word32_machine_optimization_reducer(
+            this,
+            condition.condition(),
+            if_true,
+            if_false,
+            condition.hint(),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn reduce_if_reachable_branch_machine_optimization_reducer(
+        this: *mut Self,
+        args: V<Word32>,
+        args_2: *mut Block,
+        args_3: *mut Block,
+        args_4: BranchHint,
+    ) -> OpIndex {
+        if AssemblerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(this)) {
+            return OpIndex::invalid();
+        }
+        MachineOptimizationReducer::<EmitProjectionReducer<Self>>::reduce_branch_3(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            args.base,
+            args_2,
+            args_3,
+            args_4,
+        )
+        .base
     }
 }
 
@@ -9057,16 +5818,8 @@ impl AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer {
         hint: BranchHint,
         implem: SelectOpImplementation,
     ) -> OpIndex {
-        Self::select_2::<Any>(
-            this,
-            cond,
-            V::<Any>::cast_op_index(vtrue),
-            V::<Any>::cast_op_index(vfalse),
-            rep,
-            hint,
-            implem,
-        )
-        .base
+        Self::select_2(this, cond, V::<Any>::cast_op_index(vtrue), V::<Any>::cast_op_index(vfalse), rep, hint, implem)
+            .base
     }
 }
 
@@ -9083,12 +5836,12 @@ impl AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor {
         inlined: bool,
         data: *const FrameStateData,
     ) -> V<AnyFrameState> {
-        V::<AnyFrameState>::cast_op_index(Self::reduce_if_reachable_frame_state_assembler(this, inputs, inlined, data))
+        V::cast_op_index(Self::reduce_if_reachable_frame_state_assembler(this, inputs, inlined, data))
     }
 
     #[inline]
     pub unsafe fn make_tuple_graph_visitor(this: *mut Self, indices: ConstVector<V<Any>>) -> V<Any> {
-        V::<Any>::from_op_index(Self::reduce_if_reachable_make_tuple_assembler(this, indices))
+        V::from_op_index(Self::reduce_if_reachable_make_tuple_assembler(this, indices))
     }
 
     /// catch_block_begin should always be the 1st operation of a catch handler, and
@@ -9175,7 +5928,7 @@ impl AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor {
     /// `catch_if_in_catch_scope`).
     #[inline]
     pub unsafe fn catch_block_begin_dead_code_elimination_reducer(this: *mut Self) -> V<Object> {
-        V::<Object>::from_op_index(Self::reduce_if_reachable_catch_block_begin_dead_code_elimination_reducer(this))
+        V::from_op_index(Self::reduce_if_reachable_catch_block_begin_dead_code_elimination_reducer(this))
     }
 
     #[inline(always)]
@@ -9234,7 +5987,7 @@ impl AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor {
 impl AssemblerOpInterfaceValueNumberingReducer {
     #[inline]
     pub unsafe fn catch_block_begin_value_numbering_reducer(this: *mut Self) -> V<Object> {
-        V::<Object>::from_op_index(Self::reduce_if_reachable_catch_block_begin_value_numbering_reducer(this))
+        V::from_op_index(Self::reduce_if_reachable_catch_block_begin_value_numbering_reducer(this))
     }
 
     #[inline(always)]
@@ -9243,87 +5996,6 @@ impl AssemblerOpInterfaceValueNumberingReducer {
             return OpIndex::invalid();
         }
         EmitProjectionReducer::<ValueNumberingReducer<Self>>::reduce_catch_block_begin_assembler_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this))).base
-    }
-}
-
-impl AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer {
-    #[inline]
-    pub unsafe fn goto_machine_optimization_reducer(this: *mut Self, destination: *mut Block) {
-        let is_backedge = Block::is_bound(destination);
-        Self::goto_with_is_backedge_machine_optimization_reducer(this, destination, is_backedge);
-    }
-
-    #[inline]
-    pub unsafe fn goto_with_is_backedge_machine_optimization_reducer(
-        this: *mut Self,
-        destination: *mut Block,
-        is_backedge: bool,
-    ) {
-        Self::reduce_if_reachable_goto_machine_optimization_reducer(this, destination, is_backedge);
-    }
-
-    #[inline]
-    pub unsafe fn branch_word32_branch_elimination_reducer(
-        this: *mut Self,
-        condition: V<Word32>,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) {
-        Self::reduce_if_reachable_branch_branch_elimination_reducer(this, condition, if_true, if_false, hint);
-    }
-
-    #[inline]
-    pub unsafe fn branch_branch_elimination_reducer(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        if_true: *mut Block,
-        if_false: *mut Block,
-    ) {
-        Self::branch_word32_branch_elimination_reducer(
-            this,
-            condition.condition(),
-            if_true,
-            if_false,
-            condition.hint(),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn reduce_if_reachable_branch_branch_elimination_reducer(
-        this: *mut Self,
-        args: V<Word32>,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        if AssemblerBranchEliminationReducerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(
-            this,
-        )) {
-            return OpIndex::invalid();
-        }
-        BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<Self>>>::reduce_branch(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-        .base
-    }
-
-    #[inline(always)]
-    pub unsafe fn reduce_if_reachable_goto_machine_optimization_reducer(
-        this: *mut Self,
-        args: *mut Block,
-        args_2: bool,
-    ) -> OpIndex {
-        if AssemblerBranchEliminationReducerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(
-            this,
-        )) {
-            return OpIndex::invalid();
-        }
-        VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<Self>>>>::reduce_goto_stack_bottom(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), args, args_2).base
     }
 }
 
@@ -9348,56 +6020,6 @@ impl AssemblerOpInterfaceBranchEliminationReducerGraphVisitor {
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             args,
             args_2,
-        )
-        .base
-    }
-}
-
-impl AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor {
-    #[inline]
-    pub unsafe fn branch_word32_machine_optimization_reducer(
-        this: *mut Self,
-        condition: V<Word32>,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) {
-        Self::reduce_if_reachable_branch_machine_optimization_reducer(this, condition, if_true, if_false, hint);
-    }
-
-    #[inline]
-    pub unsafe fn branch_machine_optimization_reducer(
-        this: *mut Self,
-        condition: ConditionWithHint,
-        if_true: *mut Block,
-        if_false: *mut Block,
-    ) {
-        Self::branch_word32_machine_optimization_reducer(
-            this,
-            condition.condition(),
-            if_true,
-            if_false,
-            condition.hint(),
-        );
-    }
-
-    #[inline(always)]
-    pub unsafe fn reduce_if_reachable_branch_machine_optimization_reducer(
-        this: *mut Self,
-        args: V<Word32>,
-        args_2: *mut Block,
-        args_3: *mut Block,
-        args_4: BranchHint,
-    ) -> OpIndex {
-        if AssemblerMachineOptimizationReducer::generating_unreachable_operations(Self::asm(this)) {
-            return OpIndex::invalid();
-        }
-        MachineOptimizationReducer::<EmitProjectionReducer<Self>>::reduce_branch_3(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            args.base,
-            args_2,
-            args_3,
-            args_4,
         )
         .base
     }
@@ -9504,11 +6126,11 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
         >::construct::<Self, Self, (), Self, Self, List1ReducerBase, List1ReducerBase, Self, (), ()>(
             rt::base_after::<AssemblerData, _, _>(this),
         );
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -9533,9 +6155,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     // This condition is true for any compiler except GCC.
 
@@ -9549,11 +6169,10 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1ReducerBase>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1ReducerBase>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1ReducerBase>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -9561,6 +6180,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             BranchEliminationReducer<
@@ -9574,7 +6194,10 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
 
     /// TODO(nicohartmann@): Remove this.
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     /// Every loop should be finalized once, after it is certain that no backedge
     /// can be added anymore.
@@ -9587,7 +6210,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -9618,9 +6241,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     /// ReduceProjection eliminates projections to tuples and returns the
     /// corresponding tuple input instead. We do this at the top of the stack to
@@ -9642,27 +6263,27 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, tuple, index, rep))
     }
 
     /// Adds {source} to the predecessors of {destination}.
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -9671,6 +6292,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -9688,7 +6310,10 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -9716,11 +6341,14 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -9754,6 +6382,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
     /// the split-edge form.
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -9777,7 +6406,9 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -9788,6 +6419,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -9804,6 +6436,7 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -9822,11 +6455,14 @@ impl AssemblerBranchEliminationReducerMachineOptimizationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -9937,11 +6573,11 @@ impl AssemblerBranchEliminationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -9964,9 +6600,7 @@ impl AssemblerBranchEliminationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -9978,11 +6612,10 @@ impl AssemblerBranchEliminationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -9990,6 +6623,7 @@ impl AssemblerBranchEliminationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>,
@@ -9998,7 +6632,10 @@ impl AssemblerBranchEliminationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -10009,7 +6646,7 @@ impl AssemblerBranchEliminationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -10040,9 +6677,7 @@ impl AssemblerBranchEliminationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -10055,15 +6690,14 @@ impl AssemblerBranchEliminationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_projection_any_2(
+            UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>::reduce_projection_any_2::<
+                Self,
+            >(
                 rt::base_after::<
                     AssemblerData,
                     _,
@@ -10083,14 +6717,17 @@ impl AssemblerBranchEliminationReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -10099,6 +6736,7 @@ impl AssemblerBranchEliminationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -10116,7 +6754,10 @@ impl AssemblerBranchEliminationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -10144,11 +6785,14 @@ impl AssemblerBranchEliminationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -10180,6 +6824,7 @@ impl AssemblerBranchEliminationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -10203,7 +6848,9 @@ impl AssemblerBranchEliminationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -10214,6 +6861,7 @@ impl AssemblerBranchEliminationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -10237,6 +6885,7 @@ impl AssemblerBranchEliminationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -10262,11 +6911,14 @@ impl AssemblerBranchEliminationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -10381,11 +7033,11 @@ impl AssemblerDeadCodeEliminationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -10408,9 +7060,7 @@ impl AssemblerDeadCodeEliminationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -10422,11 +7072,10 @@ impl AssemblerDeadCodeEliminationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -10434,6 +7083,7 @@ impl AssemblerDeadCodeEliminationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             DeadCodeEliminationReducer<
@@ -10444,7 +7094,10 @@ impl AssemblerDeadCodeEliminationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -10455,7 +7108,7 @@ impl AssemblerDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -10486,9 +7139,7 @@ impl AssemblerDeadCodeEliminationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -10501,12 +7152,9 @@ impl AssemblerDeadCodeEliminationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(UniformReducerAdapter::<
             EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>,
@@ -10531,14 +7179,17 @@ impl AssemblerDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -10547,6 +7198,7 @@ impl AssemblerDeadCodeEliminationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -10564,7 +7216,10 @@ impl AssemblerDeadCodeEliminationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -10592,11 +7247,14 @@ impl AssemblerDeadCodeEliminationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -10628,6 +7286,7 @@ impl AssemblerDeadCodeEliminationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -10651,7 +7310,9 @@ impl AssemblerDeadCodeEliminationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -10662,6 +7323,7 @@ impl AssemblerDeadCodeEliminationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -10681,6 +7343,7 @@ impl AssemblerDeadCodeEliminationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -10702,11 +7365,14 @@ impl AssemblerDeadCodeEliminationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -10817,11 +7483,11 @@ impl AssemblerDuplicationOptimizationReducer {
         GraphVisitor::<
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
         >::construct::<Self, (), (), (), (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -10844,9 +7510,7 @@ impl AssemblerDuplicationOptimizationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -10858,11 +7522,10 @@ impl AssemblerDuplicationOptimizationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -10870,6 +7533,7 @@ impl AssemblerDuplicationOptimizationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
@@ -10878,7 +7542,10 @@ impl AssemblerDuplicationOptimizationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -10889,7 +7556,7 @@ impl AssemblerDuplicationOptimizationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -10920,9 +7587,7 @@ impl AssemblerDuplicationOptimizationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -10935,15 +7600,12 @@ impl AssemblerDuplicationOptimizationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceDuplicationOptimizationReducer,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_projection_any_2(
+            UniformReducerAdapter::<AssemblerOpInterfaceDuplicationOptimizationReducer>::reduce_projection_any_2::<Self>(
                 rt::base_after::<
                     AssemblerData,
                     _,
@@ -10963,14 +7625,17 @@ impl AssemblerDuplicationOptimizationReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -10979,6 +7644,7 @@ impl AssemblerDuplicationOptimizationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -10996,7 +7662,10 @@ impl AssemblerDuplicationOptimizationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -11024,11 +7693,14 @@ impl AssemblerDuplicationOptimizationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -11060,6 +7732,7 @@ impl AssemblerDuplicationOptimizationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -11083,7 +7756,9 @@ impl AssemblerDuplicationOptimizationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -11094,6 +7769,7 @@ impl AssemblerDuplicationOptimizationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -11117,6 +7793,7 @@ impl AssemblerDuplicationOptimizationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -11142,11 +7819,14 @@ impl AssemblerDuplicationOptimizationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -11261,11 +7941,11 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                 EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
             >,
         >::construct::<Self, (), (), (), (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -11288,9 +7968,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -11302,11 +7980,10 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -11314,6 +7991,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             InstructionSelectionNormalizationReducer<
@@ -11324,7 +8002,10 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -11335,7 +8016,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -11366,9 +8047,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -11381,16 +8060,13 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
-        >::reduce_projection_any_2(
+        >::reduce_projection_any_2::<Self>(
             rt::base_after::<
                 AssemblerData,
                 _,
@@ -11409,14 +8085,17 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -11425,6 +8104,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -11442,7 +8122,10 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -11470,11 +8153,14 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -11506,6 +8192,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -11529,7 +8216,9 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -11540,6 +8229,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -11563,6 +8253,7 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -11588,11 +8279,14 @@ impl AssemblerInstructionSelectionNormalizationReducerGraphVisitor {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -11709,11 +8403,11 @@ impl AssemblerLateLoadEliminationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -11736,9 +8430,7 @@ impl AssemblerLateLoadEliminationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -11750,11 +8442,10 @@ impl AssemblerLateLoadEliminationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -11762,6 +8453,7 @@ impl AssemblerLateLoadEliminationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             LateLoadEliminationReducer<
@@ -11772,7 +8464,10 @@ impl AssemblerLateLoadEliminationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -11783,7 +8478,7 @@ impl AssemblerLateLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -11814,9 +8509,7 @@ impl AssemblerLateLoadEliminationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -11829,26 +8522,26 @@ impl AssemblerLateLoadEliminationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<LateLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<LateLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -11857,6 +8550,7 @@ impl AssemblerLateLoadEliminationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -11874,7 +8568,10 @@ impl AssemblerLateLoadEliminationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -11902,11 +8599,14 @@ impl AssemblerLateLoadEliminationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -11938,6 +8638,7 @@ impl AssemblerLateLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -11961,7 +8662,9 @@ impl AssemblerLateLoadEliminationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -11972,6 +8675,7 @@ impl AssemblerLateLoadEliminationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -11997,6 +8701,7 @@ impl AssemblerLateLoadEliminationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -12024,11 +8729,14 @@ impl AssemblerLateLoadEliminationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -12147,11 +8855,11 @@ impl AssemblerLoadStoreSimplificationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -12174,9 +8882,7 @@ impl AssemblerLoadStoreSimplificationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -12188,11 +8894,10 @@ impl AssemblerLoadStoreSimplificationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -12200,6 +8905,7 @@ impl AssemblerLoadStoreSimplificationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             LoadStoreSimplificationReducer<
@@ -12210,7 +8916,10 @@ impl AssemblerLoadStoreSimplificationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -12221,7 +8930,7 @@ impl AssemblerLoadStoreSimplificationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -12252,9 +8961,7 @@ impl AssemblerLoadStoreSimplificationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -12267,26 +8974,26 @@ impl AssemblerLoadStoreSimplificationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -12295,6 +9002,7 @@ impl AssemblerLoadStoreSimplificationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -12312,7 +9020,10 @@ impl AssemblerLoadStoreSimplificationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -12340,11 +9051,14 @@ impl AssemblerLoadStoreSimplificationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -12376,6 +9090,7 @@ impl AssemblerLoadStoreSimplificationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -12399,7 +9114,9 @@ impl AssemblerLoadStoreSimplificationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -12410,6 +9127,7 @@ impl AssemblerLoadStoreSimplificationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -12431,6 +9149,7 @@ impl AssemblerLoadStoreSimplificationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -12454,11 +9173,14 @@ impl AssemblerLoadStoreSimplificationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -12565,11 +9287,11 @@ impl AssemblerLoopPeelingReducer {
         GraphVisitor::<LoopPeelingReducerAssembler>::construct::<Self, (), (), (), (), (), (), (), (), ()>(
             rt::base_after::<AssemblerData, _, _>(this),
         );
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -12592,9 +9314,7 @@ impl AssemblerLoopPeelingReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -12606,11 +9326,10 @@ impl AssemblerLoopPeelingReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -12618,6 +9337,7 @@ impl AssemblerLoopPeelingReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<LoopPeelingReducerAssembler>::bind_2::<Self, List1GraphEmitter>(
             rt::base_after::<AssemblerData, _, _>(this),
@@ -12627,7 +9347,10 @@ impl AssemblerLoopPeelingReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -12638,7 +9361,7 @@ impl AssemblerLoopPeelingReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -12669,9 +9392,7 @@ impl AssemblerLoopPeelingReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -12681,15 +9402,12 @@ impl AssemblerLoopPeelingReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceLoopPeelingReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_projection_any_2(
+            UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_projection_any_2::<Self>(
                 rt::base_after::<AssemblerData, _, GraphVisitor<LoopPeelingReducerAssembler>>(this)
                     as *mut UniformReducerAdapter<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>,
                 tuple,
@@ -12701,14 +9419,17 @@ impl AssemblerLoopPeelingReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -12717,6 +9438,7 @@ impl AssemblerLoopPeelingReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -12734,7 +9456,10 @@ impl AssemblerLoopPeelingReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -12762,11 +9487,14 @@ impl AssemblerLoopPeelingReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -12798,6 +9526,7 @@ impl AssemblerLoopPeelingReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -12821,7 +9550,9 @@ impl AssemblerLoopPeelingReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -12832,6 +9563,7 @@ impl AssemblerLoopPeelingReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -12853,6 +9585,7 @@ impl AssemblerLoopPeelingReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -12876,11 +9609,14 @@ impl AssemblerLoopPeelingReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -12984,11 +9720,11 @@ impl AssemblerMachineLoweringReducer {
     ) {
         *(this as *mut AssemblerData) = AssemblerData::new(data, input_graph, output_graph, phase_zone);
         GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -13012,13 +9748,11 @@ impl AssemblerMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn new_loop_header(this: *mut Self) -> *mut Block {
-        Graph::new_loop_header(Self::output_graph(this), std::ptr::null::<Block>())
+        Graph::new_loop_header(Self::output_graph(this), ptr::null())
     }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -13030,11 +9764,10 @@ impl AssemblerMachineLoweringReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -13042,13 +9775,17 @@ impl AssemblerMachineLoweringReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::bind_2::<Self, List1GraphEmitter>(rt::base_after::<AssemblerData, _, _>(this), block);
         true
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -13059,7 +9796,7 @@ impl AssemblerMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -13090,41 +9827,43 @@ impl AssemblerMachineLoweringReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
-        let tuple_op = (*AssemblerOpInterfaceMachineLoweringReducer::matcher((GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceMachineLoweringReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        let tuple_op = (*AssemblerOpInterfaceMachineLoweringReducer::matcher((GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceMachineLoweringReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_projection_any_2(
-            rt::base_after::<
-                AssemblerData,
-                _,
-                GraphVisitor<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>,
-            >(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineLoweringReducer>,
-            tuple,
-            index,
-            rep,
-        ))
+        V::from_op_index(
+            UniformReducerAdapter::<AssemblerOpInterfaceMachineLoweringReducer>::reduce_projection_any_2::<Self>(
+                rt::base_after::<
+                    AssemblerData,
+                    _,
+                    GraphVisitor<
+                        MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
+                    >,
+                >(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineLoweringReducer>,
+                tuple,
+                index,
+                rep,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -13133,6 +9872,7 @@ impl AssemblerMachineLoweringReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -13150,7 +9890,10 @@ impl AssemblerMachineLoweringReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -13178,11 +9921,14 @@ impl AssemblerMachineLoweringReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -13214,6 +9960,7 @@ impl AssemblerMachineLoweringReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -13237,7 +9984,9 @@ impl AssemblerMachineLoweringReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -13248,6 +9997,7 @@ impl AssemblerMachineLoweringReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -13269,6 +10019,7 @@ impl AssemblerMachineLoweringReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -13292,11 +10043,14 @@ impl AssemblerMachineLoweringReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -13411,11 +10165,11 @@ impl AssemblerMachineOptimizationReducer {
         >::construct::<Self, Self, List1GraphEmitter, Self, List1GraphEmitter, (), (), (), (), ()>(
             rt::base_after::<AssemblerData, _, _>(this),
         );
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -13438,9 +10192,7 @@ impl AssemblerMachineOptimizationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -13452,11 +10204,10 @@ impl AssemblerMachineOptimizationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -13464,6 +10215,7 @@ impl AssemblerMachineOptimizationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             MachineOptimizationReducer<
@@ -13474,7 +10226,10 @@ impl AssemblerMachineOptimizationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -13485,7 +10240,7 @@ impl AssemblerMachineOptimizationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -13516,9 +10271,7 @@ impl AssemblerMachineOptimizationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -13531,26 +10284,26 @@ impl AssemblerMachineOptimizationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -13559,6 +10312,7 @@ impl AssemblerMachineOptimizationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -13576,7 +10330,10 @@ impl AssemblerMachineOptimizationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -13604,11 +10361,14 @@ impl AssemblerMachineOptimizationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -13640,6 +10400,7 @@ impl AssemblerMachineOptimizationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -13663,7 +10424,9 @@ impl AssemblerMachineOptimizationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -13674,6 +10437,7 @@ impl AssemblerMachineOptimizationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -13699,6 +10463,7 @@ impl AssemblerMachineOptimizationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -13726,11 +10491,14 @@ impl AssemblerMachineOptimizationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -13836,11 +10604,11 @@ impl AssemblerSelectLoweringReducer {
     ) {
         *(this as *mut AssemblerData) = AssemblerData::new(data, input_graph, output_graph, phase_zone);
         GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::construct::<Self, (), (), (), (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -13863,9 +10631,7 @@ impl AssemblerSelectLoweringReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -13877,11 +10643,10 @@ impl AssemblerSelectLoweringReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -13889,6 +10654,7 @@ impl AssemblerSelectLoweringReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::bind_2::<
             Self,
@@ -13898,7 +10664,10 @@ impl AssemblerSelectLoweringReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -13909,7 +10678,7 @@ impl AssemblerSelectLoweringReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -13940,20 +10709,17 @@ impl AssemblerSelectLoweringReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
-        let tuple_op = (*AssemblerOpInterfaceSelectLoweringReducer::matcher((GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceSelectLoweringReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        let tuple_op = (*AssemblerOpInterfaceSelectLoweringReducer::matcher((GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceSelectLoweringReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_projection_any_2(
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceSelectLoweringReducer>::reduce_projection_any_2::<
+            Self,
+        >(
             rt::base_after::<
                 AssemblerData,
                 _,
@@ -13967,14 +10733,17 @@ impl AssemblerSelectLoweringReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -13983,6 +10752,7 @@ impl AssemblerSelectLoweringReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -14000,7 +10770,10 @@ impl AssemblerSelectLoweringReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -14028,11 +10801,14 @@ impl AssemblerSelectLoweringReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -14064,6 +10840,7 @@ impl AssemblerSelectLoweringReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -14087,7 +10864,9 @@ impl AssemblerSelectLoweringReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -14098,6 +10877,7 @@ impl AssemblerSelectLoweringReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -14117,6 +10897,7 @@ impl AssemblerSelectLoweringReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -14138,11 +10919,14 @@ impl AssemblerSelectLoweringReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -14253,11 +11037,11 @@ impl AssemblerStoreStoreEliminationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -14280,9 +11064,7 @@ impl AssemblerStoreStoreEliminationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -14294,11 +11076,10 @@ impl AssemblerStoreStoreEliminationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -14306,6 +11087,7 @@ impl AssemblerStoreStoreEliminationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
@@ -14314,7 +11096,10 @@ impl AssemblerStoreStoreEliminationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -14325,7 +11110,7 @@ impl AssemblerStoreStoreEliminationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -14356,9 +11141,7 @@ impl AssemblerStoreStoreEliminationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -14368,15 +11151,12 @@ impl AssemblerStoreStoreEliminationReducer {
             >::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8)
                 .add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceStoreStoreEliminationReducer,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_projection_any_2(
+            UniformReducerAdapter::<AssemblerOpInterfaceStoreStoreEliminationReducer>::reduce_projection_any_2::<Self>(
                 rt::base_after::<
                     AssemblerData,
                     _,
@@ -14395,14 +11175,17 @@ impl AssemblerStoreStoreEliminationReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -14411,6 +11194,7 @@ impl AssemblerStoreStoreEliminationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -14428,7 +11212,10 @@ impl AssemblerStoreStoreEliminationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -14456,11 +11243,14 @@ impl AssemblerStoreStoreEliminationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -14492,6 +11282,7 @@ impl AssemblerStoreStoreEliminationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -14515,7 +11306,9 @@ impl AssemblerStoreStoreEliminationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -14526,6 +11319,7 @@ impl AssemblerStoreStoreEliminationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -14549,6 +11343,7 @@ impl AssemblerStoreStoreEliminationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -14574,11 +11369,14 @@ impl AssemblerStoreStoreEliminationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -14682,11 +11480,11 @@ impl AssemblerValueNumberingReducer {
     ) {
         *(this as *mut AssemblerData) = AssemblerData::new(data, input_graph, output_graph, phase_zone);
         GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::construct::<Self, (), (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -14709,9 +11507,7 @@ impl AssemblerValueNumberingReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -14723,11 +11519,10 @@ impl AssemblerValueNumberingReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -14735,25 +11530,29 @@ impl AssemblerValueNumberingReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::bind::<
             ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>,
             Self,
             List1GraphEmitter,
+            _,
             (),
             (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(rt::base_after::<AssemblerData, _, _>(this), block);
         true
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -14764,7 +11563,7 @@ impl AssemblerValueNumberingReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -14795,32 +11594,30 @@ impl AssemblerValueNumberingReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
-        let tuple_op = (*AssemblerOpInterfaceValueNumberingReducer::matcher((GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceValueNumberingReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        let tuple_op = (*AssemblerOpInterfaceValueNumberingReducer::matcher((GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceValueNumberingReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>>(this) as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>>(this) as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -14829,6 +11626,7 @@ impl AssemblerValueNumberingReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -14846,7 +11644,10 @@ impl AssemblerValueNumberingReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -14874,11 +11675,14 @@ impl AssemblerValueNumberingReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -14910,6 +11714,7 @@ impl AssemblerValueNumberingReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -14933,7 +11738,9 @@ impl AssemblerValueNumberingReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -14944,6 +11751,7 @@ impl AssemblerValueNumberingReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -14963,6 +11771,7 @@ impl AssemblerValueNumberingReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -14984,11 +11793,14 @@ impl AssemblerValueNumberingReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -15103,11 +11915,11 @@ impl AssemblerWasmLoadEliminationReducer {
         >::construct::<Self, Self, (), Self, (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(
             this,
         ));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -15130,9 +11942,7 @@ impl AssemblerWasmLoadEliminationReducer {
     pub unsafe fn modifiable_input_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.input_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -15144,11 +11954,10 @@ impl AssemblerWasmLoadEliminationReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -15156,6 +11965,7 @@ impl AssemblerWasmLoadEliminationReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         GraphVisitor::<
             WasmLoadEliminationReducer<
@@ -15166,7 +11976,10 @@ impl AssemblerWasmLoadEliminationReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -15177,7 +11990,7 @@ impl AssemblerWasmLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn set_current_origin(this: *mut Self, operation_origin: OpIndex) {
-        (*this).current_operation_origin = V::<AnyOrNone>::from_op_index(operation_origin);
+        (*this).current_operation_origin = V::from_op_index(operation_origin);
     }
 
     #[inline]
@@ -15208,9 +12021,7 @@ impl AssemblerWasmLoadEliminationReducer {
     }
 
     #[inline]
-    pub unsafe fn clear_effect_handlers(this: *mut Self) {
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
-    }
+    pub unsafe fn clear_effect_handlers(this: *mut Self) { (*this).effect_handlers_for_next_call = Vector::new(); }
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
@@ -15223,26 +12034,26 @@ impl AssemblerWasmLoadEliminationReducer {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -15251,6 +12062,7 @@ impl AssemblerWasmLoadEliminationReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -15268,7 +12080,10 @@ impl AssemblerWasmLoadEliminationReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -15296,11 +12111,14 @@ impl AssemblerWasmLoadEliminationReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -15332,6 +12150,7 @@ impl AssemblerWasmLoadEliminationReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -15355,7 +12174,9 @@ impl AssemblerWasmLoadEliminationReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -15366,6 +12187,7 @@ impl AssemblerWasmLoadEliminationReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -15391,6 +12213,7 @@ impl AssemblerWasmLoadEliminationReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -15418,11 +12241,14 @@ impl AssemblerWasmLoadEliminationReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -15564,11 +12390,11 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
                 >,
             >,
         >::construct::<Self, (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -15580,13 +12406,11 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
 
     #[inline]
     pub unsafe fn new_loop_header(this: *mut Self) -> *mut Block {
-        Graph::new_loop_header(Self::output_graph(this), std::ptr::null::<Block>())
+        Graph::new_loop_header(Self::output_graph(this), ptr::null())
     }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -15598,11 +12422,10 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1GraphEmitter>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1GraphEmitter>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -15610,12 +12433,16 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         true
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn current_block(this: *const Self) -> *mut Block { (*this).current_block }
@@ -15633,16 +12460,13 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
 
     #[inline]
     pub unsafe fn reduce_projection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
-        let tuple_op = (*AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::matcher((LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        let tuple_op = (*AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer::matcher((LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>::asm::<Self>(rt::base_after::<AssemblerData, _, _>(this)) as *const u8).add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer)).try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
         V::from_op_index(UniformReducerAdapter::<
             AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-        >::reduce_projection_any_2(
+        >::reduce_projection_any_2::<Self>(
             rt::base_after::<
                 AssemblerData,
                 _,
@@ -15665,14 +12489,17 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -15681,6 +12508,7 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -15698,7 +12526,10 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -15726,11 +12557,14 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -15762,6 +12596,7 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -15785,7 +12620,9 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -15796,6 +12633,7 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -15813,6 +12651,7 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -15832,11 +12671,14 @@ impl AssemblerInstructionSelectionNormalizationReducerLoadStoreSimplificationRed
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -15956,11 +12798,11 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
         LoadStoreSimplificationReducer::<
             EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>,
         >::construct::<Self, (), ()>(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -15971,9 +12813,7 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
     pub unsafe fn output_graph(this: *const Self) -> *mut Graph { (*this).base_assembler_data.output_graph }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -15985,11 +12825,10 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1_3>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1_3>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1_3>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -15997,12 +12836,16 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         true
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn current_block(this: *const Self) -> *mut Block { (*this).current_block }
@@ -16027,26 +12870,26 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
                 .add(size_of::<AssemblerData>())
                 as *const AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>::reduce_projection_any_2(rt::base_after::<AssemblerData, _, LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>, tuple, index, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>::reduce_projection_any_2::<Self>(rt::base_after::<AssemblerData, _, LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>>>(this) as *mut UniformReducerAdapter<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>, tuple, index, rep))
     }
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -16055,6 +12898,7 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -16072,7 +12916,10 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -16100,11 +12947,14 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -16136,6 +12986,7 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -16159,7 +13010,9 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -16170,6 +13023,7 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -16189,6 +13043,7 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -16210,11 +13065,14 @@ impl AssemblerLoadStoreSimplificationReducer_2 {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -16337,11 +13195,11 @@ impl AssemblerVariableReducer {
             (),
             (),
         >(rt::base_after::<AssemblerData, _, _>(this));
-        (*this).current_block = std::ptr::null_mut::<Block>();
-        (*this).current_catch_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
+        (*this).current_catch_block = ptr::null_mut();
         (*this).conceptually_in_a_block = false;
-        (*this).current_operation_origin = V::<AnyOrNone>::invalid();
-        (*this).effect_handlers_for_next_call = Vector::<EffectHandler>::new();
+        (*this).current_operation_origin = V::invalid();
+        (*this).effect_handlers_for_next_call = Vector::new();
         SupportedOperations::initialize();
     }
 
@@ -16359,13 +13217,11 @@ impl AssemblerVariableReducer {
 
     #[inline]
     pub unsafe fn new_loop_header(this: *mut Self) -> *mut Block {
-        Graph::new_loop_header(Self::output_graph(this), std::ptr::null::<Block>())
+        Graph::new_loop_header(Self::output_graph(this), ptr::null())
     }
 
     #[inline]
-    pub unsafe fn new_block(this: *mut Self) -> *mut Block {
-        Graph::new_block(Self::output_graph(this), std::ptr::null::<Block>())
-    }
+    pub unsafe fn new_block(this: *mut Self) -> *mut Block { Graph::new_block(Self::output_graph(this), ptr::null()) }
 
     #[inline(always)]
     pub unsafe fn bind(this: *mut Self, block: *mut Block) -> bool {
@@ -16377,11 +13233,10 @@ impl AssemblerVariableReducer {
             // We need to go through a raw Emit because calling this->Goto would go
             // through AddPredecessor and split_edge, which would wrongly try to
             // prevent adding more predecessors to the loop header.
-            GraphEmitter::<StackBottom<Self, List1_3>>::emit::<
-                *mut Block,
-                bool,
+            GraphEmitter::<StackBottom<Self, List1_3>>::emit_with_2_args_2::<
                 GotoOp,
-                0,
+                _,
+                _,
                 GraphEmitter<StackBottom<Self, List1_3>>,
                 { OperationT::<GotoOp>::OPCODE as u8 },
             >(rt::base_after::<AssemblerData, _, _>(this), block, /* is_backedge */ false);
@@ -16389,6 +13244,7 @@ impl AssemblerVariableReducer {
         if !Graph::add_with_block(Self::output_graph(this), block) {
             return false;
         }
+        // DCHECK_NULL(current_block);
         (*this).current_block = block;
         VariableReducer::<EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>>::bind::<Self, List1_3>(
             rt::base_after::<AssemblerData, _, _>(this),
@@ -16398,7 +13254,10 @@ impl AssemblerVariableReducer {
     }
 
     #[inline(always)]
-    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) { Self::bind(this, block); }
+    pub unsafe fn bind_reachable(this: *mut Self, block: *mut Block) {
+        Self::bind(this, block);
+        // DCHECK(bound);
+    }
 
     #[inline]
     pub unsafe fn finalize_loop(this: *mut Self, loop_header: *mut Block) {
@@ -16437,14 +13296,11 @@ impl AssemblerVariableReducer {
             ) as *const u8)
                 .add(size_of::<AssemblerData>()) as *const AssemblerOpInterfaceVariableReducer,
         ))
-        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(tuple));
+        .try_cast::<MakeTupleOp, { OperationT::<MakeTupleOp>::OPCODE as u8 }>(V::from_v(tuple));
         if !tuple_op.is_null() {
-            return OperationT::<MakeTupleOp>::input_usize_4(
-                tuple_op as *const OperationT<MakeTupleOp>,
-                index as usize,
-            );
+            return OperationT::input_usize_4(tuple_op as *const OperationT<MakeTupleOp>, index as usize);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceVariableReducer>::reduce_projection_any_2(
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceVariableReducer>::reduce_projection_any_2::<Self>(
             rt::base_after::<
                 AssemblerData,
                 _,
@@ -16458,14 +13314,17 @@ impl AssemblerVariableReducer {
 
     #[inline]
     pub unsafe fn add_predecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
+        // DCHECK_IMPLIES(branch, source->EndsWithBranchingOp(this->output_graph()));
         if Block::last_predecessor(destination).is_null() {
             // {destination} has currently no predecessors.
+            // DCHECK(destination->IsLoopOrMerge());
             if branch && Block::is_loop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::split_edge(this, source, destination);
             } else {
                 Block::add_predecessor(destination, source);
                 if branch {
+                    // DCHECK(!destination->is_loop());
                     Block::set_kind(destination, BlockKind::BranchTarget);
                 }
             }
@@ -16474,6 +13333,7 @@ impl AssemblerVariableReducer {
             // {destination} used to be a BranchTarget, but branch targets can only
             // have one predecessor. We'll thus split its (single) incoming edge, and
             // change its type to Merge.
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             let pred = Block::last_predecessor(destination);
             Block::reset_last_predecessor(destination);
             Block::set_kind(destination, BlockKind::Merge);
@@ -16491,7 +13351,10 @@ impl AssemblerVariableReducer {
             }
             return;
         }
+        // DCHECK(destination->IsLoopOrMerge());
         if Block::is_loop(destination) && !Block::is_bound(destination) {
+            // DCHECK(!branch);
+            // DCHECK_EQ(destination->predecessor_count(), 1);
             // We are trying to add an additional forward edge to this loop, which is
             // not allowed (all loops in Turboshaft should have exactly one incoming
             // forward edge). Instead, we'll create a new predecessor for the loop,
@@ -16519,11 +13382,14 @@ impl AssemblerVariableReducer {
     #[inline]
     pub unsafe fn finalize_block(this: *mut Self) {
         Graph::finalize(Self::output_graph(this), (*this).current_block);
-        (*this).current_block = std::ptr::null_mut::<Block>();
+        (*this).current_block = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn create_single_predecessor_for_loop(this: *mut Self, loop_header: *mut Block) -> *mut Block {
+        // DCHECK(loop_header->is_loop());
+        // DCHECK(!loop_header->is_bound());
+        // DCHECK_EQ(loop_header->predecessor_count(), 1);
         let old_predecessor = Block::last_predecessor(loop_header);
         // Because we always split edges going to loop headers, we know that
         // {predecessor} ends with a Goto.
@@ -16555,6 +13421,7 @@ impl AssemblerVariableReducer {
 
     #[inline]
     pub unsafe fn split_edge(this: *mut Self, source: *mut Block, destination: *mut Block) {
+        // DCHECK(source->EndsWithBranchingOp(this->output_graph()));
         // Creating the new intermediate block
         let intermediate_block = Self::new_block(this);
         Block::set_kind(intermediate_block, BlockKind::BranchTarget);
@@ -16578,7 +13445,9 @@ impl AssemblerVariableReducer {
                     (*branch).if_true = intermediate_block;
                     // We enforce that Branches if_false and if_true can never be the same
                     // (there is a DCHECK in Assembler::Branch enforcing that).
+                    // DCHECK_NE(branch.if_false, destination);
                 } else {
+                    // DCHECK_EQ(branch.if_false, destination);
                     (*branch).if_false = intermediate_block;
                 }
             }
@@ -16589,6 +13458,7 @@ impl AssemblerVariableReducer {
                     // We assume that CheckException's successor and catch_block
                     // can never be the same (there is a DCHECK in
                     // CheckExceptionOp::Validate enforcing that).
+                    // DCHECK_NE(catch_exception_op.catch_block, destination);
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.
@@ -16608,6 +13478,7 @@ impl AssemblerVariableReducer {
                         (*catch_exception_op).effect_handlers.end(),
                         move |handler: *const EffectHandler| (*handler).block == destination,
                     );
+                    // DCHECK_NE(handler, catch_exception_op.effect_handlers.end());
                     (*handler).block = intermediate_block;
                     Self::bind_reachable(this, intermediate_block);
                     Block::set_origin(intermediate_block, Block::origin_for_block_end(source));
@@ -16629,11 +13500,14 @@ impl AssemblerVariableReducer {
                 for case_block in rt::each((*switch_op).cases.begin(), (*switch_op).cases.end()) {
                     if (*case_block).destination == destination {
                         (*case_block).destination = intermediate_block;
+                        // DCHECK(!found);
                         found = true;
                         break;
                     }
                 }
+                // DCHECK_IMPLIES(found, switch_op.default_case != destination);
                 if !found {
+                    // DCHECK_EQ(switch_op.default_case, destination);
                     (*switch_op).default_case = intermediate_block;
                 }
             }
@@ -16755,7 +13629,10 @@ impl CatchScopeImpl<AssemblerBranchEliminationReducerMachineOptimizationReducer>
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerBranchEliminationReducer> {
@@ -16767,7 +13644,10 @@ impl CatchScopeImpl<AssemblerBranchEliminationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerDeadCodeEliminationReducer> {
@@ -16779,7 +13659,10 @@ impl CatchScopeImpl<AssemblerDeadCodeEliminationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerDuplicationOptimizationReducer> {
@@ -16791,7 +13674,10 @@ impl CatchScopeImpl<AssemblerDuplicationOptimizationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerInstructionSelectionNormalizationReducerGraphVisitor> {
@@ -16806,7 +13692,10 @@ impl CatchScopeImpl<AssemblerInstructionSelectionNormalizationReducerGraphVisito
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerLateLoadEliminationReducer> {
@@ -16818,7 +13707,10 @@ impl CatchScopeImpl<AssemblerLateLoadEliminationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerLoadStoreSimplificationReducer> {
@@ -16830,7 +13722,10 @@ impl CatchScopeImpl<AssemblerLoadStoreSimplificationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerLoopPeelingReducer> {
@@ -16842,7 +13737,10 @@ impl CatchScopeImpl<AssemblerLoopPeelingReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerMachineLoweringReducer> {
@@ -16854,7 +13752,10 @@ impl CatchScopeImpl<AssemblerMachineLoweringReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerMachineOptimizationReducer> {
@@ -16866,7 +13767,10 @@ impl CatchScopeImpl<AssemblerMachineOptimizationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerSelectLoweringReducer> {
@@ -16878,7 +13782,10 @@ impl CatchScopeImpl<AssemblerSelectLoweringReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerStoreStoreEliminationReducer> {
@@ -16890,7 +13797,10 @@ impl CatchScopeImpl<AssemblerStoreStoreEliminationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerValueNumberingReducer> {
@@ -16902,7 +13812,10 @@ impl CatchScopeImpl<AssemblerValueNumberingReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }
 
 impl CatchScopeImpl<AssemblerWasmLoadEliminationReducer> {
@@ -16914,5 +13827,8 @@ impl CatchScopeImpl<AssemblerWasmLoadEliminationReducer> {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).assembler).current_catch_block = (*this).previous_catch_block; }
+    pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK_EQ(assembler.current_catch_block, catch_block);
+        (*(*this).assembler).current_catch_block = (*this).previous_catch_block;
+    }
 }

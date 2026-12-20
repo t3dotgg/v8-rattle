@@ -15,6 +15,7 @@ use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::property_details::FieldStorageLocation;
+use crate::src::objects::slots::SLOT_DATA_SIZE_U32;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_field::TaggedMember;
@@ -101,15 +102,16 @@ impl PropertyArray {
     }
 
     #[inline]
+    // DCHECK_LT(static_cast<uint32_t>(index), this->length(ACQUIRE_LOAD).value());
     pub unsafe fn get(this: *const Self, index: i32) -> TaggedObject {
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
-            (Self::objects(this) as *const TaggedMember<Object>).offset(index as isize),
-        )
+        TaggedMember::relaxed_load((Self::objects(this) as *const TaggedMember<Object>).offset(index as isize))
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject) {
-        <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
+        // DCHECK(Is<PropertyArray>(this));
+        // DCHECK_LT(static_cast<uint32_t>(index), this->length(ACQUIRE_LOAD).value());
+        TaggedMember::relaxed_store(
             (Self::objects_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
@@ -139,19 +141,24 @@ impl PropertyArray {
         let len = <BitField<i32, 0, 10>>::decode::<{ <BitField<i32, 0, 10>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
             Self::length_and_hash(this) as u32,
         );
+        rt::dcheck!(len >= 0);
         SafeHeapObjectSize::new(len as u32)
     }
 
     /// This is only used on a newly allocated PropertyArray which
     /// doesn't have an existing hash.
     #[inline]
-    pub unsafe fn initialize_length(this: *mut Self, len: u32) { Self::set_length_and_hash(this, len as i32); }
+    pub unsafe fn initialize_length(this: *mut Self, len: u32) {
+        // DCHECK(LengthField::is_valid(len));
+        Self::set_length_and_hash(this, len as i32);
+    }
 
     #[inline]
     pub unsafe fn length_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> SafeHeapObjectSize {
         let len = <BitField<i32, 0, 10>>::decode::<{ <BitField<i32, 0, 10>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
             Self::length_and_hash_with_acquire_load_tag(this, ACQUIRE_LOAD) as u32,
         );
+        rt::dcheck!(len >= 0);
         SafeHeapObjectSize::new(len as u32)
     }
 
@@ -187,8 +194,8 @@ impl PropertyArray {
         if len == 0 {
             return;
         }
-        let dst_slot = Self::data_start(dst.arrow()).base.add(dst_index as u32);
-        let src_slot = Self::data_start(src.arrow()).base.add(src_index as u32);
+        let dst_slot = Self::data_start(dst.arrow()).base.add::<{ SLOT_DATA_SIZE_U32 }>(dst_index as u32);
+        let src_slot = Self::data_start(src.arrow()).base.add::<{ SLOT_DATA_SIZE_U32 }>(src_index as u32);
         Heap::copy_range_compressed_object_slot(
             Isolate::heap_mut(isolate),
             dst.base,

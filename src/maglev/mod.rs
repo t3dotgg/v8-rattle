@@ -42,6 +42,7 @@ pub mod maglev_inlining;
 pub mod maglev_interpreter_frame_state;
 #[cfg(feature = "v8")]
 pub mod maglev_ir;
+#[cfg(feature = "v8")]
 pub mod maglev_kna_map;
 #[cfg(feature = "v8")]
 pub mod maglev_kna_processor;

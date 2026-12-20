@@ -4,8 +4,9 @@
 //
 // From src/diagnostics/unwinder.cc
 
+use std::ptr;
 use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwinder};
-use crate::src::copies::lib::algorithm::upper_bound_memory_range;
+use crate::lib::algorithm::upper_bound_with_comp;
 use crate::src::diagnostics::x64::unwinder_x64::get_callee_saved_registers_from_entry_frame;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 
@@ -30,13 +31,16 @@ pub unsafe fn pcis_in_code_pages(
     code_pages: *const MemoryRange,
     pc: *mut rt::c_void,
 ) -> bool {
+    // DCHECK(std::is_sorted(code_pages, code_pages + code_pages_length, [](const MemoryRange& a, const
+    //     MemoryRange& b) { return a.start < b.start; }));
     let fake_range = MemoryRange { start: pc, length_in_bytes: 1 };
-    let mut it = upper_bound_memory_range(
+    let mut it = upper_bound_with_comp::<_, _, MemoryRange>(
         code_pages,
         code_pages.add(code_pages_length),
         &raw const fake_range,
         |a: MemoryRange, b: MemoryRange| a.start < b.start,
     );
+    rt::dcheck!(!(it != code_pages.add(code_pages_length)) || (pc as *const rt::c_void) < (*it).start);
     if it == code_pages {
         return false;
     }
@@ -158,7 +162,7 @@ impl Unwinder {
             (*register_state).fp = final_fp;
             (*register_state).pc = next_pc;
             // Link register no longer valid after unwinding.
-            (*register_state).lr = std::ptr::null_mut::<rt::c_void>();
+            (*register_state).lr = ptr::null_mut();
             if is_in_js_entry_range(entry_stubs, pc) {
                 get_callee_saved_registers_from_entry_frame(current_fp, register_state);
             }

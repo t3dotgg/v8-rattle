@@ -39,7 +39,7 @@ pub unsafe fn hash(ret: *mut string, span: Span<u8>) {
         *(sha1_hex_text as *mut i8).add(i * 2 + 1) =
             *(HASH_HEX.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 % 16) as isize);
     }
-    *ret = string::with_first_i8::<*mut i8, CharTraitsI8>(
+    *ret = string::with_first_i8::<_, CharTraitsI8>(
         sha1_hex_text as *mut i8,
         (sha1_hex_text as *mut i8).add(HASH_LEN),
         rt::zeroed!(allocator<i8>),

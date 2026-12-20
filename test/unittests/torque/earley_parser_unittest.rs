@@ -4,6 +4,7 @@
 //
 // From test/unittests/torque/earley-parser-unittest.cc
 
+use std::ptr;
 use crate::lib::ctype::{isdigit, isspace};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrEarleyParserSimpleArithmeticTest, allocator, make_unique};
@@ -31,23 +32,17 @@ pub unsafe fn make_binop_minus(ret: *mut OptionalParseResult, child_results: *mu
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
     let mut a = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut a, child_results);
+    ParseResultIterator::next_as_2(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
     let mut b = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut b, child_results);
+    ParseResultIterator::next_as_2(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
         rt::temp!(t, string);
         rt::temp!(t_2, ParseResult);
-        to_string(
-            t.p(),
-            minus(
-                stoi(&raw const a, std::ptr::null_mut::<usize>(), 10),
-                stoi(&raw const b, std::ptr::null_mut::<usize>(), 10),
-            ),
-        );
+        to_string(t.p(), minus(stoi(&raw const a, ptr::null_mut(), 10), stoi(&raw const b, ptr::null_mut(), 10)));
         *t_2.p() = ParseResult::new::<string>(t.live());
-        OptionalParseResult::from_v(t_2.live())
+        OptionalParseResult::from_value(t_2.live())
     };
 }
 
@@ -57,23 +52,17 @@ pub unsafe fn make_binop_mul(ret: *mut OptionalParseResult, child_results: *mut 
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
     let mut a = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut a, child_results);
+    ParseResultIterator::next_as_2(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
     let mut b = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut b, child_results);
+    ParseResultIterator::next_as_2(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
         rt::temp!(t, string);
         rt::temp!(t_2, ParseResult);
-        to_string(
-            t.p(),
-            mul(
-                stoi(&raw const a, std::ptr::null_mut::<usize>(), 10),
-                stoi(&raw const b, std::ptr::null_mut::<usize>(), 10),
-            ),
-        );
+        to_string(t.p(), mul(stoi(&raw const a, ptr::null_mut(), 10), stoi(&raw const b, ptr::null_mut(), 10)));
         *t_2.p() = ParseResult::new::<string>(t.live());
-        OptionalParseResult::from_v(t_2.live())
+        OptionalParseResult::from_value(t_2.live())
     };
 }
 
@@ -83,23 +72,17 @@ pub unsafe fn make_binop_plus(ret: *mut OptionalParseResult, child_results: *mut
     // supported ParseResult types in torque-parser.cc. To avoid changing that
     // code, we use std::string here, which is already used in the Torque parser.
     let mut a = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut a, child_results);
+    ParseResultIterator::next_as_2(&raw mut a, child_results);
     let _a = rt::guard(&raw mut a);
     let mut b = rt::room!(string);
-    ParseResultIterator::next_as_2::<string>(&raw mut b, child_results);
+    ParseResultIterator::next_as_2(&raw mut b, child_results);
     let _b = rt::guard(&raw mut b);
     *ret = {
         rt::temp!(t, string);
         rt::temp!(t_2, ParseResult);
-        to_string(
-            t.p(),
-            plus(
-                stoi(&raw const a, std::ptr::null_mut::<usize>(), 10),
-                stoi(&raw const b, std::ptr::null_mut::<usize>(), 10),
-            ),
-        );
+        to_string(t.p(), plus(stoi(&raw const a, ptr::null_mut(), 10), stoi(&raw const b, ptr::null_mut(), 10)));
         *t_2.p() = ParseResult::new::<string>(t.live());
-        OptionalParseResult::from_v(t_2.live())
+        OptionalParseResult::from_value(t_2.live())
     };
 }
 
@@ -154,9 +137,10 @@ impl SimpleArithmeticGrammar {
             &raw mut (*this).integer,
             initializer_list::<Rule>::of(
                 &rt::scoped([Rule::new(
-                    &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                        initializer_list::of(&[Grammar::pattern(this as *mut Grammar, Some(Self::match_integer))]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Grammar::pattern(
+                        this as *mut Grammar,
+                        Some(Self::match_integer),
+                    )])))
                     .0,
                     Some(Grammar::yield_matched_input),
                 )])
@@ -168,26 +152,24 @@ impl SimpleArithmeticGrammar {
             initializer_list::<Rule>::of(
                 &rt::scoped([
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[&raw mut (*this).integer]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).integer
+                        ])))
                         .0,
                         Some(default_action),
                     ),
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[
-                                Grammar::token(
-                                    this as *mut Grammar,
-                                    &rt::scoped(string::with_s(c"(".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                                ),
-                                &raw mut (*this).sum_expression,
-                                Grammar::token(
-                                    this as *mut Grammar,
-                                    &rt::scoped(string::with_s(c")".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                                ),
-                            ]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            Grammar::token(
+                                this as *mut Grammar,
+                                &rt::scoped(string::with_value(c"(".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ),
+                            &raw mut (*this).sum_expression,
+                            Grammar::token(
+                                this as *mut Grammar,
+                                &rt::scoped(string::with_value(c")".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ),
+                        ])))
                         .0,
                         Some(default_action),
                     ),
@@ -200,23 +182,21 @@ impl SimpleArithmeticGrammar {
             initializer_list::<Rule>::of(
                 &rt::scoped([
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[&raw mut (*this).atomic_expression]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).atomic_expression
+                        ])))
                         .0,
                         Some(default_action),
                     ),
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[
-                                &raw mut (*this).mul_expression,
-                                Grammar::token(
-                                    this as *mut Grammar,
-                                    &rt::scoped(string::with_s(c"*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                                ),
-                                &raw mut (*this).atomic_expression,
-                            ]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).mul_expression,
+                            Grammar::token(
+                                this as *mut Grammar,
+                                &rt::scoped(string::with_value(c"*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ),
+                            &raw mut (*this).atomic_expression,
+                        ])))
                         .0,
                         Some(make_binop_mul),
                     ),
@@ -229,37 +209,33 @@ impl SimpleArithmeticGrammar {
             initializer_list::<Rule>::of(
                 &rt::scoped([
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[&raw mut (*this).mul_expression]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).mul_expression
+                        ])))
                         .0,
                         Some(default_action),
                     ),
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[
-                                &raw mut (*this).sum_expression,
-                                Grammar::token(
-                                    this as *mut Grammar,
-                                    &rt::scoped(string::with_s(c"+".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                                ),
-                                &raw mut (*this).mul_expression,
-                            ]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).sum_expression,
+                            Grammar::token(
+                                this as *mut Grammar,
+                                &rt::scoped(string::with_value(c"+".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ),
+                            &raw mut (*this).mul_expression,
+                        ])))
                         .0,
                         Some(make_binop_plus),
                     ),
                     Rule::new(
-                        &mut rt::scoped(vector::<*mut Symbol, allocator<*mut Symbol>>::from_initializer_list(
-                            initializer_list::of(&[
-                                &raw mut (*this).sum_expression,
-                                Grammar::token(
-                                    this as *mut Grammar,
-                                    &rt::scoped(string::with_s(c"-".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                                ),
-                                &raw mut (*this).mul_expression,
-                            ]),
-                        ))
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                            &raw mut (*this).sum_expression,
+                            Grammar::token(
+                                this as *mut Grammar,
+                                &rt::scoped(string::with_value(c"-".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ),
+                            &raw mut (*this).mul_expression,
+                        ])))
                         .0,
                         Some(make_binop_minus),
                     ),
@@ -293,7 +269,7 @@ impl EarleyParserSimpleArithmeticTest {
         rt::object!(
             current_source_file =
                 ContextualVariableScope::<CurrentSourceFile, SourceId>::construct_5(SourceFileMap::add_source(
-                    &mut rt::scoped(string::with_s(c"dummy_filename".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                    &mut rt::scoped(string::with_value(c"dummy_filename".as_ptr(), rt::zeroed!(allocator<i8>))).0
                 ))
         );
         rt::scoped!(
@@ -302,7 +278,7 @@ impl EarleyParserSimpleArithmeticTest {
                 rt::temp!(t, string);
                 rt::temp!(t_2, OptionalParseResult);
                 Grammar::parse(t_2.p(), grammar as *mut Grammar, {
-                    *t.p() = string::with_s(c"-5 - 5 + (3 + 5) * 2".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"-5 - 5 + (3 + 5) * 2".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 string::new_copy(ParseResult::cast::<string>(OptionalParseResult::arrow_mut_2(t_2.live())))
@@ -310,7 +286,7 @@ impl EarleyParserSimpleArithmeticTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 2], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"6\"".as_ptr(),
                 c"result1".as_ptr(),
@@ -342,8 +318,10 @@ impl EarleyParserSimpleArithmeticTest {
                 rt::temp!(t, string);
                 rt::temp!(t_2, OptionalParseResult);
                 Grammar::parse(t_2.p(), grammar as *mut Grammar, {
-                    *t.p() =
-                        string::with_s(c"((-1 + (1) * 2 + 3 - 4 * 5 + -6 * 7))".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(
+                        c"((-1 + (1) * 2 + 3 - 4 * 5 + -6 * 7))".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t.live()
                 });
                 string::new_copy(ParseResult::cast::<string>(OptionalParseResult::arrow_mut_2(t_2.live())))
@@ -351,7 +329,7 @@ impl EarleyParserSimpleArithmeticTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 4], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"-58\"".as_ptr(),
                 c"result2".as_ptr(),
@@ -385,12 +363,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"EarleyParser".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"EarleyParser".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleArithmetic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/torque/earley-parser-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -408,10 +386,7 @@ pub unsafe fn start_test_info() {
                 72,
             ),
             UniquePtrEarleyParserSimpleArithmeticTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<EarleyParserSimpleArithmeticTest>,
-                    UniquePtrEarleyParserSimpleArithmeticTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrEarleyParserSimpleArithmeticTest>(
                     TestFactoryImpl::<EarleyParserSimpleArithmeticTest>::new_earley_parser_simple_arithmetic_test(),
                 ))
                 .0,
@@ -446,7 +421,7 @@ pub static EARLEY_PARSER_SIMPLE_ARITHMETIC_TEST_VTABLE: rt::Const<(
     rt::VTable<EarleyParserSimpleArithmeticTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EarleyParserSimpleArithmeticTestVtable {
         destroy: EarleyParserSimpleArithmeticTest::destroy,
         delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From test/unittests/zone/zone-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrZoneTest8ByteAlignmentTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -51,7 +52,7 @@ pub struct ZoneTestVtable {
 
 pub static ZONE_TEST_VTABLE: rt::Const<(rt::VTable<ZoneTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ZoneTestVtable {
         destroy: ZoneTest::destroy,
         delete: |p0| unsafe {
@@ -78,7 +79,7 @@ impl ZoneTest8ByteAlignmentTest {
         for i in 0..16usize {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<isize, i32>(
+                EqHelper::compare::<_, i32>(
                     &raw mut gtest_ar,
                     c"reinterpret_cast<intptr_t>(zone.Allocate<ZoneTestTag>(i)) % 8".as_ptr(),
                     c"0".as_ptr(),
@@ -113,12 +114,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"8ByteAlignment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -136,11 +137,8 @@ pub unsafe fn start_test_info() {
                 19,
             ),
             UniquePtrZoneTest8ByteAlignmentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ZoneTest8ByteAlignmentTest>,
-                    UniquePtrZoneTest8ByteAlignmentTest,
-                >(
-                    TestFactoryImpl::<ZoneTest8ByteAlignmentTest>::new_zone_test_8_byte_alignment_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrZoneTest8ByteAlignmentTest>(
+                    TestFactoryImpl::<ZoneTest8ByteAlignmentTest>::new_zone_test_8_byte_alignment_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -173,7 +171,7 @@ pub struct ZoneTest8ByteAlignmentTestVtable {
 pub static ZONE_TEST8_BYTE_ALIGNMENT_TEST_VTABLE: rt::Const<(rt::VTable<ZoneTest8ByteAlignmentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ZoneTest8ByteAlignmentTestVtable {
             destroy: ZoneTest8ByteAlignmentTest::destroy,
             delete: |p0| unsafe {

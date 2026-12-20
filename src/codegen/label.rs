@@ -85,14 +85,19 @@ impl Label {
     pub unsafe fn near_link_pos(self) -> i32 { self.near_link_pos.wrapping_sub(1) }
 
     #[inline]
-    pub unsafe fn bind_to(this: *mut Self, pos: i32) { (*this).pos = pos.wrapping_neg().wrapping_sub(1); }
+    pub unsafe fn bind_to(this: *mut Self, pos: i32) {
+        (*this).pos = pos.wrapping_neg().wrapping_sub(1);
+        rt::dcheck!((*this).is_bound());
+    }
 
     #[inline]
     pub unsafe fn link_to(this: *mut Self, pos: i32, distance: LabelDistance) {
         if matches!(distance, LabelDistance::Near) {
             (*this).near_link_pos = pos.wrapping_add(1);
+            rt::dcheck!((*this).is_near_linked());
         } else {
             (*this).pos = pos.wrapping_add(1);
+            rt::dcheck!((*this).is_linked());
         }
     }
 }

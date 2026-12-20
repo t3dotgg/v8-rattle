@@ -10,7 +10,7 @@
 
 use crate::imports;
 use crate::imports::{dispose_39, id, id_3, id_ostreambuf_iterator, use_facet};
-use crate::lib::algorithm::{__unwrap_iter_impl, copy, copy_2};
+use crate::lib::algorithm::{__unwrap_iter_impl, copy, copy_3};
 use crate::lib::ctype::{I_SALPHA, I_SDIGIT, I_SSPACE};
 use crate::lib::ios::ios_base;
 use crate::lib::iterator::{SpecializedAlgorithmStr, ostreambuf_iterator};
@@ -22,6 +22,7 @@ use crate::lib::string::string;
 use crate::lib::utility::__private_constructor_tag;
 use crate::lib::x86_64_linux_gnu::bits::types::mbstate_t::__mbstate_t;
 use crate::opaque::locale_imp;
+use std::ptr;
 #[cfg(feature = "testing")]
 use crate::lib::istream::Get;
 #[cfg(feature = "testing")]
@@ -383,15 +384,15 @@ pub unsafe fn __pad_and_output(
     } else {
         ns = 0;
     }
-    __s = copy::<*const i8, ostreambuf_iterator, ()>(__ob, __op, __s);
+    __s = copy(__ob, __op, __s);
     if ns > 0 {
         rt::scoped!(string, sp = rt::ok!(string::with_n(ns as usize, __fl, rt::zeroed!(allocator<i8>))));
-        if streambuf::sputn(__s.__sbuf, string::data_mut(&raw mut sp), ns) != ns {
-            __s.__sbuf = std::ptr::null_mut::<streambuf>();
+        if streambuf::sputn(__s.__sbuf, string::data_mut_i8(&raw mut sp), ns) != ns {
+            __s.__sbuf = ptr::null_mut();
             return __s;
         }
     }
-    __s = copy::<*const i8, ostreambuf_iterator, ()>(__op, __oe, __s);
+    __s = copy(__op, __oe, __s);
     ios_base::width_with_wide(__iob, 0);
     __s
 }
@@ -414,19 +415,15 @@ pub unsafe fn __pad_and_output_2(
     } else {
         ns = 0;
     }
-    __s = copy_2::<*const i8, ostreambuf_iterator, SpecializedAlgorithmStr, __unwrap_iter_impl<*const i8>>(
-        __ob, __op, __s,
-    );
+    __s = copy_3::<_, _, SpecializedAlgorithmStr, __unwrap_iter_impl<*const i8>>(__ob, __op, __s);
     if ns > 0 {
         rt::scoped!(string, sp = string::with_n(ns as usize, __fl, rt::zeroed!(allocator<i8>)));
-        if streambuf::sputn(__s.__sbuf, string::data_mut(&raw mut sp), ns) != ns {
-            __s.__sbuf = std::ptr::null_mut::<streambuf>();
+        if streambuf::sputn(__s.__sbuf, string::data_mut_i8(&raw mut sp), ns) != ns {
+            __s.__sbuf = ptr::null_mut();
             return __s;
         }
     }
-    __s = copy_2::<*const i8, ostreambuf_iterator, SpecializedAlgorithmStr, __unwrap_iter_impl<*const i8>>(
-        __op, __oe, __s,
-    );
+    __s = copy_3::<_, _, SpecializedAlgorithmStr, __unwrap_iter_impl<*const i8>>(__op, __oe, __s);
     ios_base::width_with_wide(__iob, 0);
     __s
 }

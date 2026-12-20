@@ -55,7 +55,9 @@ impl FilePath {
     pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).pathname); }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { pathname: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)) } }
+    pub unsafe fn new() -> Self {
+        Self { pathname: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)) }
+    }
 
     #[inline]
     pub unsafe fn new_copy(rhs: *const Self) -> Self { Self { pathname: string::new_copy(&raw const (*rhs).pathname) } }
@@ -81,7 +83,7 @@ impl FilePath {
     pub unsafe fn string(this: *const Self) -> *const string { &raw const (*this).pathname }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).pathname) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).pathname) }
 
     /// Returns true if and only if the path is "".
     #[inline]

@@ -12,6 +12,19 @@
 
 use super::*;
 use crate::lib::utility::PairFn_3;
+use crate::src::base::growing_circular_queue::Allocate;
+
+impl<T: Copy> back_insert_iterator<vector<T, allocator<T>>> {
+    #[inline]
+    pub unsafe fn assign_copy_2(this: *mut Self, __value: T) -> *mut Self
+    where
+        __split_buffer<T>: rt::Destroy,
+        allocator<T>: Allocate<T>,
+    {
+        vector::<T, allocator<T>>::push_back_copy((*this).container, __value);
+        this
+    }
+}
 
 pub type WrapIterFn = __wrap_iter<
     *const PairFn_3<Option<unsafe extern "C" fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
@@ -54,7 +67,7 @@ impl WrapIterFnPtr<*mut Option<unsafe extern "C" fn(*mut Isolate)>> {
 
 impl<_Iter: Copy> WrapIterFnPtr<_Iter> {
     #[inline]
-    pub unsafe fn with_x(__x: _Iter) -> Self { Self { __i: __x } }
+    pub unsafe fn with_value(__x: _Iter) -> Self { Self { __i: __x } }
 }
 
 #[inline]

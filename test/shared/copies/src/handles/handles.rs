@@ -4,6 +4,7 @@
 //
 // From src/handles/handles.h
 
+use std::marker::PhantomData;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
@@ -11,6 +12,6 @@ use crate::src::objects::objects::Object;
 impl DirectHandle<Object> {
     #[inline(always)]
     pub unsafe fn from_handle_map(handle: Handle<Map>) -> Self {
-        Self { handle: Handle::<Object>::from_handle::<Map>(handle), _of: std::marker::PhantomData }
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 }

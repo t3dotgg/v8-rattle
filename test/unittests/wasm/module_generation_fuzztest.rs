@@ -4,6 +4,8 @@
 //
 // From test/unittests/wasm/module-generation-fuzztest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::Isolate;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
@@ -18,11 +20,11 @@ use crate::lib::vector::vector;
 use crate::src::base::enum_set::CpuFeatureSet;
 use crate::src::base::lazy_instance::Construct;
 use crate::src::base::platform::platform::Stack;
-use crate::src::base::vector::{ConstVector, vector_of_2};
+use crate::src::base::vector::vector_of_2;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::wasm::fuzzing::random_module_generation::{
-    ExportData, WasmModuleGenerationOption, WasmModuleGenerationOptions, generate_random_wasm_module,
+    WasmModuleGenerationOption, WasmModuleGenerationOptions, generate_random_wasm_module,
     generate_wasm_module_for_revec,
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -31,10 +33,9 @@ use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::fuzzer_common::{
     enable_experimental_wasm_features, sync_compile_and_execute_against_reference,
 };
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::arbitrary_bool;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::fuzztest::src::fuzztest::domain_core;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::arbitrary;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::{arbitrary, arbitrary_bool};
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
 };
@@ -142,7 +143,7 @@ pub static MODULE_GENERATION_TEST_VTABLE: rt::Const<(
     rt::VTableOf {
         offsets: [offset_of!(ModuleGenerationTest, base_instantiation_type) as isize],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ModuleGenerationTestVtable {
             destroy: ModuleGenerationTest::destroy,
             delete: |p0| unsafe {
@@ -174,7 +175,7 @@ pub static MODULE_GENERATION_TEST_VTABLE: rt::Const<(
             -(offset_of!(ModuleGenerationTest, base_instantiation_type) as isize),
         ],
         offset_to_top: -(offset_of!(ModuleGenerationTest, base_instantiation_type) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 ModuleGenerationTest::destroy(
@@ -212,7 +213,7 @@ static MODULE_GENERATION_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [184],
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
             destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
             delete: |p0| unsafe {
@@ -228,7 +229,7 @@ static MODULE_GENERATION_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf {
         offsets: [-184, -184, -184],
         offset_to_top: -184,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
                 GoogleTestFixtureAdapter::<TestWithContext>::destroy(
@@ -308,13 +309,7 @@ impl ModuleGenerationTest {
         if !CpuFeatures::supports_simd128() {
             return;
         }
-        let wire_bytes = generate_wasm_module_for_revec(
-            &raw mut (*this).zone,
-            vector_of_2::<*const vector<u8, allocator<u8>>, ConstVector<u8>, *const u8, vector<u8, allocator<u8>>>(
-                input,
-            ),
-        )
-        .to_u8_vector();
+        let wire_bytes = generate_wasm_module_for_revec(&raw mut (*this).zone, vector_of_2(input)).to_vector();
         let require_valid = true;
         sync_compile_and_execute_against_reference(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
@@ -337,7 +332,7 @@ impl ModuleGenerationTest {
     ) {
         let disable_avx = !allow_avx && CpuFeatures::is_supported(CpuFeature::AVX);
         // !AVX implies !AVX2 and !FMA3.
-        let avx_features = CpuFeatureSet { bits: 608, _of: std::marker::PhantomData };
+        let avx_features = CpuFeatureSet { bits: 608, _of: PhantomData };
         if disable_avx {
             CpuFeatures::set_unsupported_cpu_feature_set(avx_features);
         }
@@ -360,13 +355,11 @@ impl ModuleGenerationTest {
         let wire_bytes = generate_random_wasm_module(
             &raw mut (*this).zone,
             options,
-            vector_of_2::<*const vector<u8, allocator<u8>>, ConstVector<u8>, *const u8, vector<u8, allocator<u8>>>(
-                input,
-            ),
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
-            std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+            vector_of_2(input),
+            ptr::null_mut(),
+            ptr::null_mut(),
         )
-        .to_u8_vector();
+        .to_vector();
         let require_valid = true;
         sync_compile_and_execute_against_reference(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
@@ -380,10 +373,10 @@ impl ModuleGenerationTest {
 }
 
 #[inline]
-pub unsafe fn tier_mask_domain(ret: *mut ArbitraryImpl<i32>) { arbitrary::<i32>(ret); }
+pub unsafe fn tier_mask_domain(ret: *mut ArbitraryImpl<i32>) { arbitrary(ret); }
 
 #[inline]
-pub unsafe fn debug_mask_domain(ret: *mut ArbitraryImpl<i32>) { arbitrary::<i32>(ret); }
+pub unsafe fn debug_mask_domain(ret: *mut ArbitraryImpl<i32>) { arbitrary(ret); }
 
 #[inline]
 pub unsafe fn wire_bytes_domain(ret: *mut SequenceContainerOfImplU8) {
@@ -391,8 +384,8 @@ pub unsafe fn wire_bytes_domain(ret: *mut SequenceContainerOfImplU8) {
         rt::temp!(t, ArbitraryImpl<u8>);
         rt::temp!(t_2, SequenceContainerOfImplU8);
         domain_core::vector_of_2::<
-            u8,
             ArbitraryImpl<u8>,
+            u8,
             vector<u8, allocator<u8>>,
             ContainerDictionary<vector<u8, allocator<u8>>>,
             OptionalU8DictionaryEntry,
@@ -419,15 +412,13 @@ pub unsafe fn simd_seeds(ret: *mut vector<TupleI32I32U8Allocator, allocator<Tupl
         regress_469286969 = {
             rt::temp!(t, vector<u8, allocator<u8>>);
             SimdSeedsClosure::call(t.p(), &raw const vector_from_cstr, rt::literal(b"F\xa8\xa8\xa8\xa8\xa8\xa8\xa8\xe8\xa8\xe1\xa8\x1f\x1f\x1f\xe7\x83\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xe7\xa8N\x1f\x1fu\x1f\x1f\xa8\xa8\xbe\xbe\xbe\xbe\xa8\0"));
-            TupleI32I32U8Allocator::with_4_u_i32(1, 0, t.live(), &mut false)
+            TupleI32I32U8Allocator::with_4_values_0_i32(1, 0, t.live(), &mut false)
         }
     );
     *ret = {
-        vector::<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>::from_initializer_list_initializer_list_2(
-            initializer_list::<TupleI32I32U8Allocator>::of(
-                &rt::scoped([TupleI32I32U8Allocator::new_copy(&raw const regress_469286969)]).0,
-            ),
-        )
+        vector::from_initializer_list_initializer_list(initializer_list::<TupleI32I32U8Allocator>::of(
+            &rt::scoped([TupleI32I32U8Allocator::new_copy(&raw const regress_469286969)]).0,
+        ))
     };
 }
 
@@ -440,10 +431,7 @@ pub struct SimdSeedsClosure {
 impl SimdSeedsClosure {
     #[inline]
     pub unsafe fn call(ret: *mut vector<u8, allocator<u8>>, this: *const Self, str_: *const [i8; 44]) {
-        *ret = vector::<u8, allocator<u8>>::with_first_first_5::<*const i8>(
-            begin_const::<i8, 44>(str_),
-            end_const::<i8, 44>(str_).sub(1),
-        );
+        *ret = vector::<u8, allocator<u8>>::with_first_first_4(begin_const(str_), end_const(str_).sub(1));
     }
 }
 
@@ -460,8 +448,8 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_all() {
         rt::temp!(t_5, SequenceContainerOfImplU8);
         rt::temp!(t_8, Registration<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>);
         *RegistrationToken::assign::<
-            ModuleGenerationTest,
             RegistrationWithDomainsBase<TupleI32I32U8>,
+            ModuleGenerationTest,
             TupleI32I32U8,
             unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
             unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
@@ -476,13 +464,13 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_all() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<ModuleGenerationTest, rt::MemberFn, DefaultRegistrationBaseU8Allocator>::with_domains_move_i32(t_8.p(), {
                 get_registration_with_fixture::<ModuleGenerationTest, DefaultRegistrationBaseU8Allocator>(t_2.p(), {
-                    *t.p() = string::with_s(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"TestAll".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"TestAll".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 157, rt::MemberFn::new(ModuleGenerationTest::test_all as unsafe fn(*mut ModuleGenerationTest, i32, i32, *const vector<u8, allocator<u8>>)));
                 t_2.live()
@@ -517,8 +505,8 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_simd() {
         rt::temp!(t_8, vector<TupleI32I32U8Allocator, allocator<TupleI32I32U8Allocator>>);
         rt::temp!(t_11, RegistrationI32RegistrationWithDomainsBase);
         *RegistrationToken::assign::<
-            ModuleGenerationTest,
             RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>,
+            ModuleGenerationTest,
             TupleI32I32U8Allocator,
             unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
             unsafe fn(
@@ -538,13 +526,13 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_simd() {
             Registration::<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8Allocator>>::with_seeds::<unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef), unsafe fn(*mut TupleI32I32U8Allocator, *const TypedDomainConcept<TupleI32I32U8Allocator>, *const CopyableAny), ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool, i32, i32, vector<u8, allocator<u8>>, bool, AggregateOfImplU8SequenceContainerOfImplBool, 0>(t_11.p(), {
                 RegistrationDefaultRegistrationBase::<ModuleGenerationTest, rt::MemberFn, DefaultRegistrationBaseU8>::with_domains_move(t_2.p(), {
                     get_registration_with_fixture::<ModuleGenerationTest, DefaultRegistrationBaseU8>(t_3.p(), {
-                        *t.p() = string::with_s(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     }, {
-                        *t_9.p() = string::with_s(c"TestSimd".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_9.p() = string::with_value(c"TestSimd".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     }, {
-                        *t_10.p() = string::with_s(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_10.p() = string::with_value(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_10.live()
                     }, 160, rt::MemberFn::new(ModuleGenerationTest::test_simd as unsafe fn(*mut ModuleGenerationTest, i32, i32, *const vector<u8, allocator<u8>>, bool)));
                     t_3.live()
@@ -584,8 +572,8 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_gc() {
         rt::temp!(t_5, SequenceContainerOfImplU8);
         rt::temp!(t_8, Registration<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>);
         *RegistrationToken::assign::<
-            ModuleGenerationTest,
             RegistrationWithDomainsBase<TupleI32I32U8>,
+            ModuleGenerationTest,
             TupleI32I32U8,
             unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
             unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
@@ -600,13 +588,13 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_gc() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<ModuleGenerationTest, rt::MemberFn, DefaultRegistrationBaseU8Allocator>::with_domains_move_i32(t_8.p(), {
                 get_registration_with_fixture::<ModuleGenerationTest, DefaultRegistrationBaseU8Allocator>(t_2.p(), {
-                    *t.p() = string::with_s(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"TestGC".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"TestGC".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 165, rt::MemberFn::new(ModuleGenerationTest::test_gc as unsafe fn(*mut ModuleGenerationTest, i32, i32, *const vector<u8, allocator<u8>>)));
                 t_2.live()
@@ -638,8 +626,8 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_mvp() {
         rt::temp!(t_5, SequenceContainerOfImplU8);
         rt::temp!(t_8, Registration<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>);
         *RegistrationToken::assign::<
-            ModuleGenerationTest,
             RegistrationWithDomainsBase<TupleI32I32U8>,
+            ModuleGenerationTest,
             TupleI32I32U8,
             unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
             unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
@@ -654,13 +642,13 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_mvp() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<ModuleGenerationTest, rt::MemberFn, DefaultRegistrationBaseU8Allocator>::with_domains_move_i32(t_8.p(), {
                 get_registration_with_fixture::<ModuleGenerationTest, DefaultRegistrationBaseU8Allocator>(t_2.p(), {
-                    *t.p() = string::with_s(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"TestMVP".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"TestMVP".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 168, rt::MemberFn::new(ModuleGenerationTest::test_mvp as unsafe fn(*mut ModuleGenerationTest, i32, i32, *const vector<u8, allocator<u8>>)));
                 t_2.live()
@@ -692,8 +680,8 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_revec() {
         rt::temp!(t_5, SequenceContainerOfImplU8);
         rt::temp!(t_8, Registration<ModuleGenerationTest, rt::MemberFn, RegistrationWithDomainsBase<TupleI32I32U8>>);
         *RegistrationToken::assign::<
-            ModuleGenerationTest,
             RegistrationWithDomainsBase<TupleI32I32U8>,
+            ModuleGenerationTest,
             TupleI32I32U8,
             unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
             unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
@@ -708,13 +696,13 @@ pub unsafe fn start_fuzztest_reg_module_generation_test_test_revec() {
         >(&mut RegistrationToken { _empty: 0 }, {
             RegistrationDefaultRegistrationBase::<ModuleGenerationTest, rt::MemberFn, DefaultRegistrationBaseU8Allocator>::with_domains_move_i32(t_8.p(), {
                 get_registration_with_fixture::<ModuleGenerationTest, DefaultRegistrationBaseU8Allocator>(t_2.p(), {
-                    *t.p() = string::with_s(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }, {
-                    *t_6.p() = string::with_s(c"TestRevec".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_6.p() = string::with_value(c"TestRevec".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, {
-                    *t_7.p() = string::with_s(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_7.p() = string::with_value(c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 }, 171, rt::MemberFn::new(ModuleGenerationTest::test_revec as unsafe fn(*mut ModuleGenerationTest, i32, i32, *const vector<u8, allocator<u8>>)));
                 t_2.live()

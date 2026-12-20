@@ -4,6 +4,7 @@
 //
 // From src/compiler/pipeline-statistics.cc, src/compiler/pipeline-statistics.h
 
+use std::ptr;
 use crate::lib::memory::{Destroy, allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::string::string;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
@@ -46,7 +47,7 @@ impl CommonStats {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            scope: unique_ptr::<StatsScope, default_delete<StatsScope>>::new(),
+            scope: unique_ptr::new(),
             timer: ElapsedTimer::new(),
             outer_zone_initial_size: 0,
             allocated_bytes_at_start: 0,
@@ -148,6 +149,7 @@ impl rt::Destroy for PhaseScopeKind {
 
 impl CommonStats {
     pub unsafe fn begin(this: *mut Self, pipeline_stats: *mut PipelineStatisticsBase) {
+        // DCHECK(!scope);
         let p = rt::operator_new(size_of::<StatsScope>()) as *mut StatsScope;
         StatsScope::construct(p, (*pipeline_stats).zone_stats);
         unique_ptr::<StatsScope, default_delete<StatsScope>>::reset::<()>(&raw mut (*this).scope, p);
@@ -169,6 +171,7 @@ impl CommonStats {
     }
 
     pub unsafe fn end(this: *mut Self, pipeline_stats: *mut PipelineStatisticsBase, diff: *mut BasicStats) {
+        // DCHECK(scope);
         string::assign_str_str_2(&raw mut (*diff).function_name, &raw const (*pipeline_stats).function_name);
         (*diff).delta = ElapsedTimer::elapsed(&raw const (*this).timer);
         let outer_zone_diff =
@@ -188,10 +191,7 @@ impl CommonStats {
         //   diff->output_graph_size =
         //       turboshaft::PipelineData::Get().graph().number_of_operations();
         // }
-        unique_ptr::<StatsScope, default_delete<StatsScope>>::reset::<()>(
-            &raw mut (*this).scope,
-            std::ptr::null_mut::<StatsScope>(),
-        );
+        unique_ptr::<StatsScope, default_delete<StatsScope>>::reset::<()>(&raw mut (*this).scope, ptr::null_mut());
         ElapsedTimer::stop(&raw mut (*this).timer);
     }
 }
@@ -207,13 +207,13 @@ impl PipelineStatisticsBase {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
         (*this).outer_zone = outer_zone;
         (*this).zone_stats = zone_stats;
-        (*this).compilation_stats = <shared_ptr<CompilationStatistics>>::new_copy(compilation_stats);
+        (*this).compilation_stats = shared_ptr::new_copy(compilation_stats);
         (*this).code_kind = code_kind;
         (*this).function_name = string::new();
         (*this).total_stats = CommonStats::new();
-        (*this).phase_kind_name = std::ptr::null::<i8>();
+        (*this).phase_kind_name = ptr::null();
         (*this).phase_kind_stats = CommonStats::new();
-        (*this).phase_name = std::ptr::null::<i8>();
+        (*this).phase_name = ptr::null();
         (*this).phase_stats = CommonStats::new();
         CommonStats::begin(&raw mut (*this).total_stats, this);
     }
@@ -228,15 +228,17 @@ impl PipelineStatisticsBase {
         CommonStats::destroy(&raw mut (*this).phase_kind_stats);
         CommonStats::destroy(&raw mut (*this).total_stats);
         string::destroy(&raw mut (*this).function_name);
-        <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).compilation_stats);
+        shared_ptr::destroy(&raw mut (*this).compilation_stats);
     }
 
     pub unsafe fn begin_phase_kind(this: *mut Self, phase_kind_name: *const i8) {
+        // DCHECK(!InPhase());
         (*this).phase_kind_name = phase_kind_name;
         CommonStats::begin(&raw mut (*this).phase_kind_stats, this);
     }
 
     pub unsafe fn end_phase_kind(this: *mut Self, diff: *mut BasicStats) {
+        // DCHECK(!InPhase());
         CommonStats::end(&raw mut (*this).phase_kind_stats, this, diff);
         CompilationStatistics::record_phase_kind_stats(
             (*this).compilation_stats.arrow(),
@@ -246,11 +248,13 @@ impl PipelineStatisticsBase {
     }
 
     pub unsafe fn begin_phase(this: *mut Self, phase_name: *const i8) {
+        rt::dcheck!(Self::in_phase_kind(this));
         (*this).phase_name = phase_name;
         CommonStats::begin(&raw mut (*this).phase_stats, this);
     }
 
     pub unsafe fn end_phase(this: *mut Self, diff: *mut BasicStats) {
+        rt::dcheck!(Self::in_phase_kind(this));
         CommonStats::end(&raw mut (*this).phase_stats, this, diff);
         CompilationStatistics::record_phase_stats(
             (*this).compilation_stats.arrow(),
@@ -273,13 +277,13 @@ impl TurbofanPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             OptimizedCompilationInfo::zone(info),
             zone_stats,
-            <shared_ptr<CompilationStatistics>>::new_copy(compilation_stats),
+            shared_ptr::new_copy(compilation_stats),
             OptimizedCompilationInfo::code_kind(info),
         );
         if OptimizedCompilationInfo::has_shared_info(info) {
             PipelineStatisticsBase::set_function_name(
                 this as *mut PipelineStatisticsBase,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     rt::scoped(SharedFunctionInfo::debug_name_c_str(
                         OptimizedCompilationInfo::shared_info(info).arrow().arrow(),
                     ))

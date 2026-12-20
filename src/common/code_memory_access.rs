@@ -4,37 +4,35 @@
 //
 // From src/common/code-memory-access-inl.h, src/common/code-memory-access.cc, src/common/code-memory-access.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_platform::{PageAllocatorPermission, PagePermissions, ThreadIsolatedAllocator};
 use crate::lib::map;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::functional::less;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::map::{
     MapConstIteratorJitAllocation, MapConstIteratorJitPage, MapIteratorJitAllocation, MapIteratorJitPage,
     MapJitAllocation, MapJitPage, __map_const_iterator, eq_tree_const_iterator, ne,
 };
-use crate::lib::memory::allocator;
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::optional::{
     OptionalJitPageReference, OptionalMoveBaseJitPageReference, OptionalMutexGuard, OptionalRwxMemoryWriteScope,
     __optional_destruct_base, __optional_storage_base, optional, optional_2,
 };
-use crate::lib::tree::{TreeNodeJitAllocation, TreeNodeJitPage, __tree_const_iterator, __tree_node};
+use crate::lib::tree::{TreeNodeJitAllocation, TreeNodeJitPage, __tree_const_iterator, __tree_node, __tree_node_destructor};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::opaque::__value_type;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::growing_circular_queue::{Allocate, Deallocate};
 use crate::src::base::logging::{
-    check, check_eq_3, check_ge_2, check_gt_2, check_le, check_not_null, cmp_eq_impl_11, cmp_eq_impl_i32_lhs,
+    check, check_eq_3, check_ge_2, check_gt_3, check_le, check_not_null, cmp_eq_impl_15, cmp_eq_impl_i32_lhs,
     cmp_ge_impl_i32, unreachable, v8_fatal,
 };
 use crate::src::base::memory::{memory, write_unaligned_value};
 use crate::src::base::platform::memory_protection_key::{MemoryProtectionKey, MemoryProtectionKeyPermission};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::common::globals::{
-    CLEARED_FREE_MEMORY_VALUE, HeapObjectReferenceType, RelaxedStoreTag, ReleaseStoreTag, WasmCodePointer,
-};
+use crate::src::common::globals::{CLEARED_FREE_MEMORY_VALUE, RelaxedStoreTag, ReleaseStoreTag, WasmCodePointer};
 use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, write_maybe_unaligned_value};
 use crate::src::copies::base::logging::{cmp_eq_impl_jit_allocation_type, cmp_ne_impl_usize};
 use crate::src::flags::flags::V8_FLAGS;
@@ -49,13 +47,13 @@ use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::sandbox::segmented_table;
 use crate::src::utils::allocation::get_platform_page_allocator;
 use crate::src::utils::memcopy::copy_bytes;
 use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_process_wide_wasm_code_pointer_table};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::New;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PageAllocator;
 #[cfg(not(feature = "libv8.so"))]
@@ -128,14 +126,12 @@ pub enum JitAllocationType {
 #[derive(Clone, Copy)]
 pub struct StlAllocator<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl StlAllocator<pair<usize, JitAllocation>> {
     #[inline]
-    pub unsafe fn new(p1: StlAllocator<TreeNodeJitAllocation>) -> Self {
-        Self { _empty: 0, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(p1: StlAllocator<TreeNodeJitAllocation>) -> Self { Self { _empty: 0, _of: PhantomData } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -279,13 +275,13 @@ impl ThreadIsolation {
 impl TrustedData {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).allocator = std::ptr::null_mut::<ThreadIsolatedAllocator>();
+        (*this).allocator = ptr::null_mut();
         (*this).pkey = -1;
         (*this).initialized = false;
     }
 }
 
-rt::forward!(StlAllocator<pair<usize, JitAllocation>> as New<StlAllocator<TreeNodeJitAllocation>, TreeNodeJitAllocation>: new(p1: StlAllocator<TreeNodeJitAllocation>) -> Self = StlAllocator::<pair<usize, JitAllocation>>::new);
+rt::forward!(StlAllocator<pair<usize, JitAllocation>> as New<StlAllocator<TreeNodeJitAllocation>, TreeNodeJitAllocation>: new(p1: StlAllocator<TreeNodeJitAllocation>) -> Self = Self::new);
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> Allocate<__tree_node<__value_type<usize, T>, pair<usize, T>>>
@@ -307,7 +303,7 @@ impl<T: Copy> Deallocate<__tree_node<__value_type<usize, T>, pair<usize, T>>>
     }
 }
 
-rt::forward!(JitPageReference as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(JitPageReference as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(JitPageReference as NewWithZone<*mut JitPageReference, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 
 /// A scope class that temporarily makes the JitAllocation writable. All writes
@@ -460,7 +456,7 @@ impl RwxMemoryWriteScope {
     #[inline(always)]
     pub unsafe fn new(comment: *const i8) -> Self {
         let this = Self { _empty: 0 };
-        if !V8_FLAGS.jitless.to_bool() || V8_FLAGS.force_memory_protection_keys.to_bool() {
+        if !V8_FLAGS.jitless.to_value() || V8_FLAGS.force_memory_protection_keys.to_value() {
             Self::set_writable();
         }
         this
@@ -472,13 +468,13 @@ rt::forward!(RwxMemoryWriteScope as segmented_table::New: new(comment: *const i8
 impl RwxMemoryWriteScope {
     #[inline(always)]
     pub unsafe fn destroy(this: *mut Self) {
-        if !V8_FLAGS.jitless.to_bool() || V8_FLAGS.force_memory_protection_keys.to_bool() {
+        if !V8_FLAGS.jitless.to_value() || V8_FLAGS.force_memory_protection_keys.to_value() {
             Self::set_executable();
         }
     }
 }
 
-rt::forward!(RwxMemoryWriteScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RwxMemoryWriteScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl WritableJitAllocation {
     #[inline(always)]
@@ -497,11 +493,11 @@ impl WritableJitAllocation {
         enforce_write_api: bool,
     ) {
         (*this).address = addr;
-        (*this).write_scope = OptionalRwxMemoryWriteScope::with_v(rt::literal(b"WritableJitAllocation\0"));
+        (*this).write_scope = OptionalRwxMemoryWriteScope::with_value(rt::literal(b"WritableJitAllocation\0"));
         (*this).page_ref = {
             rt::temp!(t, JitPageReference);
             ThreadIsolation::lookup_jit_page(t.p(), addr, size);
-            OptionalJitPageReference::from_v(t.live())
+            OptionalJitPageReference::from_value(t.live())
         };
         (*this).allocation = *if matches!(source, JitAllocationSource::Register) {
             JitPageReference::register_allocation(
@@ -548,7 +544,7 @@ impl WritableJitAllocation {
     pub unsafe fn new(addr: usize, size: usize) -> Self {
         Self {
             address: addr,
-            write_scope: OptionalRwxMemoryWriteScope::with_v(rt::literal(b"WritableJitAllocation\0")),
+            write_scope: OptionalRwxMemoryWriteScope::with_value(rt::literal(b"WritableJitAllocation\0")),
             page_ref: OptionalJitPageReference::new(),
             allocation: JitAllocation::new(size, JitAllocationType::InstructionStream),
             enforce_write_api: false,
@@ -598,7 +594,7 @@ impl WritableJumpTablePair {
                 jump_table_address,
                 jump_table_size,
             );
-            optional_2::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::from_v_jit_page_reference(t.live())
+            optional_2::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::from_value_jit_page_reference(t.live())
         };
         check!(JitPageReference::contains(&raw const (*optional_2::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::value_mut(&raw mut (*this).jump_table_pages)).second, jump_table_address, jump_table_size, JitAllocationType::WasmJumpTable), c"jump_table_pages_.value().second.Contains( jump_table_address, jump_table_size, ThreadIsolation::JitAllocationType::kWasmJumpTable)");
         check!(JitPageReference::contains(&raw const (*optional_2::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::value_mut(&raw mut (*this).jump_table_pages)).first, far_jump_table_address, far_jump_table_size, JitAllocationType::WasmFarJumpTable), c"jump_table_pages_.value().first.Contains( far_jump_table_address, far_jump_table_size, ThreadIsolation::JitAllocationType::kWasmFarJumpTable)");
@@ -618,7 +614,7 @@ impl WritableJitAllocation {
         let _write_scope = rt::guard(&raw mut write_scope);
         // This assert is no strict requirement, it just guards against
         // non-implemented functionality.
-        write_maybe_unaligned_value::<u32>((*this).address.wrapping_add(12), value);
+        write_maybe_unaligned_value((*this).address.wrapping_add(12), value);
     }
 
     #[inline(always)]
@@ -650,7 +646,7 @@ impl WritableJitAllocation {
     }
 
     #[inline(always)]
-    pub unsafe fn write_protected_pointer_header_slot<T: Copy, T_2: Copy, const N: i32, const OFFSET: usize>(
+    pub unsafe fn write_protected_pointer_header_slot<T_2: Copy, const OFFSET: usize, T: Copy, const N: i32>(
         this: *mut Self,
         value: T,
         p2: RelaxedStoreTag,
@@ -671,7 +667,9 @@ impl WritableJitAllocation {
         let mut write_scope = rt::room!(OptionalRwxMemoryWriteScope);
         Self::write_scope_for_api_enforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        write_unaligned_value::<T>(address, value);
+        // DCHECK_GE(address, address);
+        // DCHECK_LT(address - address, size());
+        write_unaligned_value(address, value);
     }
 
     #[inline(always)]
@@ -679,6 +677,8 @@ impl WritableJitAllocation {
         let mut write_scope = rt::room!(OptionalRwxMemoryWriteScope);
         Self::write_scope_for_api_enforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
+        // DCHECK_GE(address, address);
+        // DCHECK_LT(address - address, size());
         *memory::<T>(address) = value;
     }
 }
@@ -706,10 +706,10 @@ impl WritableJitAllocation {
         let offset = address.wrapping_sub((*this).address);
         match offset {
             4 /* kCodeOffset */ => {
-                Self::write_protected_pointer_header_slot::<TaggedObject, Object, 4, 4>(this, value, tag);
+                Self::write_protected_pointer_header_slot::<Object, 4, _, 4>(this, value, tag);
             }
             8 /* kRelocationInfoOffset */ => {
-                Self::write_protected_pointer_header_slot::<TaggedObject, Object, 8, 8>(this, value, tag);
+                Self::write_protected_pointer_header_slot::<Object, 8, _, 8>(this, value, tag);
             }
             _ => {
                 unreachable!();
@@ -722,7 +722,9 @@ impl WritableJitAllocation {
         let mut write_scope = rt::room!(OptionalRwxMemoryWriteScope);
         Self::write_scope_for_api_enforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        // DCHECK_GE(address, address);
+        // DCHECK_LT(address - address, size());
+        __atomic_base::store(
             &raw mut (*(address as *mut atomic<usize, AtomicBaseTrue<usize>>)).base.base,
             value,
             MEMORY_ORDER_RELAXED,
@@ -736,7 +738,7 @@ impl WritableJitAllocation {
         let mut write_scope = rt::room!(OptionalRwxMemoryWriteScope);
         Self::write_scope_for_api_enforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        copy_bytes::<u8>((*this).address.wrapping_add(dst_offset) as *mut u8, src, num_bytes);
+        copy_bytes((*this).address.wrapping_add(dst_offset) as *mut u8, src, num_bytes);
     }
 
     #[inline(always)]
@@ -744,7 +746,7 @@ impl WritableJitAllocation {
         let mut write_scope = rt::room!(OptionalRwxMemoryWriteScope);
         Self::write_scope_for_api_enforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        copy_bytes::<u8>((*this).address.wrapping_add(dst_offset) as *mut u8, src, num_bytes);
+        copy_bytes((*this).address.wrapping_add(dst_offset) as *mut u8, src, num_bytes);
     }
 
     #[inline(always)]
@@ -805,7 +807,7 @@ impl WritableFreeSpace {
     }
 
     #[inline(always)]
-    pub unsafe fn write_header_slot<const N: i32, const OFFSET: usize>(
+    pub unsafe fn write_header_slot<const OFFSET: usize, const N: i32>(
         this: *const Self,
         value: TaggedSmi,
         p2: RelaxedStoreTag,
@@ -818,11 +820,9 @@ impl WritableFreeSpace {
     pub unsafe fn clear_tagged<const OFFSET: usize>(this: *const Self, count: usize) {
         let start = (*this).address.wrapping_add(OFFSET);
         // TODO(v8:13355): add validation before the write.
-        memset_tagged_slot_base::<CompressedObjectSlot>(
+        memset_tagged_slot_base(
             CompressedObjectSlot::new(start).base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                TaggedObject::with_o(CLEARED_FREE_MEMORY_VALUE),
-            ),
+            TaggedUnion::from_tagged_object(TaggedObject::with_usize(CLEARED_FREE_MEMORY_VALUE)),
             count,
         );
     }
@@ -834,6 +834,7 @@ impl RwxMemoryWriteScope {
     #[inline(always)]
     pub unsafe fn is_supported() -> bool {
         const { assert!(MemoryProtectionKey::NO_MEMORY_PROTECTION_KEY == -1) };
+        rt::dcheck!(ThreadIsolation::initialized());
         ThreadIsolation::pkey_is_available()
     }
 
@@ -842,9 +843,14 @@ impl RwxMemoryWriteScope {
     /// scope classes that affect executable pages permissions.
     #[inline(always)]
     pub unsafe fn set_writable() {
+        rt::dcheck!(ThreadIsolation::initialized());
         if !Self::is_supported() {
             return;
         }
+        rt::dcheck!(!matches!(
+            MemoryProtectionKey::get_key_permission(ThreadIsolation::pkey()),
+            MemoryProtectionKeyPermission::NoRestrictions
+        ));
         MemoryProtectionKey::set_permissions_for_key(
             ThreadIsolation::pkey(),
             MemoryProtectionKeyPermission::NoRestrictions,
@@ -853,9 +859,14 @@ impl RwxMemoryWriteScope {
 
     #[inline(always)]
     pub unsafe fn set_executable() {
+        rt::dcheck!(ThreadIsolation::initialized());
         if !Self::is_supported() {
             return;
         }
+        rt::dcheck!(matches!(
+            MemoryProtectionKey::get_key_permission(ThreadIsolation::pkey()),
+            MemoryProtectionKeyPermission::NoRestrictions
+        ));
         MemoryProtectionKey::set_permissions_for_key(
             ThreadIsolation::pkey(),
             MemoryProtectionKeyPermission::DisableWrite,
@@ -870,6 +881,7 @@ pub unsafe fn start_trusted_data() { TrustedData::construct(TRUSTED_DATA.p()); }
 impl RwxMemoryWriteScope {
     pub unsafe fn memory_protection_key() -> i32 { ThreadIsolation::pkey() }
 
+    // DCHECK(ThreadIsolation::initialized());
     pub unsafe fn is_pku_writable() -> bool {
         matches!(
             MemoryProtectionKey::get_key_permission(ThreadIsolation::pkey()),
@@ -913,16 +925,16 @@ impl ThreadIsolation {
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn delete<T: Copy>(ptr: *mut T)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         if Self::enabled() {
-            <T as Destroy<(), (), (), 0, 0, 0>>::destroy(ptr);
+            <T as Dtor<(), (), (), 0, 0, 0>>::dtor(ptr);
             DefaultThreadIsolatedAllocator::free(
                 TRUSTED_DATA.allocator as *mut DefaultThreadIsolatedAllocator,
                 ptr as *mut rt::c_void,
             );
         } else if !ptr.is_null() {
-            <T as Destroy<(), (), (), 0, 0, 0>>::destroy(ptr);
+            <T as Dtor<(), (), (), 0, 0, 0>>::dtor(ptr);
             rt::operator_delete(ptr as *mut rt::c_void);
         }
     }
@@ -963,10 +975,14 @@ impl ThreadIsolation {
     pub unsafe fn initialize(thread_isolated_allocator: *mut ThreadIsolatedAllocator) {
         (*TRUSTED_DATA.p()).initialized = true;
         let mut enable = !thread_isolated_allocator.is_null();
-        if V8_FLAGS.jitless.to_bool() {
-            enable = V8_FLAGS.force_memory_protection_keys.to_bool();
+        if V8_FLAGS.jitless.to_value() {
+            enable = V8_FLAGS.force_memory_protection_keys.to_value();
         }
-        if !V8_FLAGS.memory_protection_keys.to_bool() || !MemoryProtectionKey::has_memory_protection_key_apis() {
+        // DCHECK_IMPLIES(v8_flags.force_memory_protection_keys, thread_isolated_allocator != nullptr);
+        if !V8_FLAGS.memory_protection_keys.to_value() || !MemoryProtectionKey::has_memory_protection_key_apis() {
+            // DCHECK_IMPLIES(v8_flags.force_memory_protection_keys, v8_flags.memory_protection_keys);
+            // DCHECK_IMPLIES(v8_flags.force_memory_protection_keys,
+            //     base::MemoryProtectionKey::has_memory_protection_key_apis());
             enable = false;
         }
         if enable {
@@ -982,11 +998,11 @@ impl ThreadIsolation {
             // We need to allocate the memory for jit page tracking even if we don't
             // enable the ThreadIsolation protections.
             let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize thread isolation.".as_ptr()));
-            Self::construct_new::<Mutex>(&raw mut (*TRUSTED_DATA.p()).jit_pages_mutex);
-            Self::construct_new::<MapJitPage>(&raw mut (*TRUSTED_DATA.p()).jit_pages);
+            Self::construct_new(&raw mut (*TRUSTED_DATA.p()).jit_pages_mutex);
+            Self::construct_new(&raw mut (*TRUSTED_DATA.p()).jit_pages);
         }
         rt::check!(
-            !V8_FLAGS.force_memory_protection_keys.to_bool() || enable,
+            !V8_FLAGS.force_memory_protection_keys.to_value() || enable,
             v8_fatal,
             c"v8_flags.force_memory_protection_keys implies enable"
         );
@@ -995,7 +1011,7 @@ impl ThreadIsolation {
         }
         // Check that our compile time assumed page size that we use for padding was
         // large enough.
-        let _cmp = cmp_ge_impl_i32::<usize>(0x1000, PageAllocator::commit_page_size(get_platform_page_allocator()));
+        let _cmp = cmp_ge_impl_i32(0x1000, PageAllocator::commit_page_size(get_platform_page_allocator()));
         rt::check!(_cmp, v8_fatal, c"0x1000 >= GetPlatformPageAllocator()->CommitPageSize()");
         // TODO(sroettger): make this immutable once there's OS support.
         let success = MemoryProtectionKey::set_permissions_and_key(
@@ -1004,13 +1020,12 @@ impl ThreadIsolation {
             MemoryProtectionKey::DEFAULT_PROTECTION_KEY,
         );
         rt::check!(
-            !V8_FLAGS.force_memory_protection_keys.to_bool() || success,
+            !V8_FLAGS.force_memory_protection_keys.to_value() || success,
             v8_fatal,
             c"v8_flags.force_memory_protection_keys implies success"
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn tear_down() {
         check!(Self::initialized(), c"initialized()");
         if Self::enabled() {
@@ -1020,7 +1035,7 @@ impl ThreadIsolation {
         check!(MapJitPage::empty(TRUSTED_DATA.jit_pages), c"trusted_data_.jit_pages_->empty()");
         Self::delete_usize(TRUSTED_DATA.jit_pages);
         check_not_null!(TRUSTED_DATA.jit_pages_mutex, c"(trusted_data_.jit_pages_mutex_) != nullptr");
-        Self::delete::<Mutex>(TRUSTED_DATA.jit_pages_mutex);
+        Self::delete(TRUSTED_DATA.jit_pages_mutex);
     }
 
     pub unsafe fn lookup_jit_page_locked(ret: *mut JitPageReference, addr: usize, size: usize) {
@@ -1070,7 +1085,7 @@ impl ThreadIsolation {
         // upper_bound gives us an iterator to the position after address.
         let mut it = MapJitPage::upper_bound_mut_usize_2(TRUSTED_DATA.jit_pages, &raw const addr);
         // The previous page should be the one we're looking for.
-        if map::eq::<usize, *mut JitPage, TreeNodeJitPage>(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
+        if map::eq(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
             *ret = OptionalJitPageReference::new();
             return;
         }
@@ -1098,11 +1113,11 @@ impl ThreadIsolation {
     /// The caller needs to hold a lock of the jit_pages_mutex
     pub unsafe fn try_lookup_jit_page_locked(ret: *mut OptionalJitPageReference, addr: usize, size: usize) {
         let end = addr.wrapping_add(size);
-        check_gt_2!(end, addr, c"end > addr");
+        check_gt_3!(end, addr, c"end > addr");
         // upper_bound gives us an iterator to the position after address.
         let mut it = MapJitPage::upper_bound_mut_usize_2(TRUSTED_DATA.jit_pages, &raw const addr);
         // The previous page should be the one we're looking for.
-        if map::eq::<usize, *mut JitPage, TreeNodeJitPage>(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
+        if map::eq(it, MapJitPage::begin_mut(TRUSTED_DATA.jit_pages)) {
             *ret = OptionalJitPageReference::new();
             return;
         }
@@ -1119,14 +1134,12 @@ impl ThreadIsolation {
             return;
         }
         if JitPageReference::end(jit_page) >= end {
-            *ret = OptionalJitPageReference::from_v(jit_page);
+            *ret = OptionalJitPageReference::from_value(jit_page);
             return;
         }
         // It's possible that the allocation spans multiple pages, merge them.
         let to_delete_start = *MapIteratorJitPage::inc(&raw mut it);
-        while JitPageReference::end(jit_page) < end
-            && ne::<usize, *mut JitPage, TreeNodeJitPage>(it, MapJitPage::end_mut(TRUSTED_DATA.jit_pages))
-        {
+        while JitPageReference::end(jit_page) < end && ne(it, MapJitPage::end_mut(TRUSTED_DATA.jit_pages)) {
             {
                 rt::object!(
                     next_page = JitPageReference::construct(
@@ -1141,10 +1154,10 @@ impl ThreadIsolation {
                 );
                 JitPageReference::merge(jit_page, next_page);
             }
-            Self::delete::<JitPage>((*MapIteratorJitPage::arrow(&raw const it)).second);
+            Self::delete((*MapIteratorJitPage::arrow(&raw const it)).second);
             MapIteratorJitPage::post_inc(&raw mut it, 0);
         }
-        MapJitPage::erase_with_l::<StlAllocator<TreeNodeJitPage>>(
+        MapJitPage::erase_with_usize::<StlAllocator<TreeNodeJitPage>>(
             TRUSTED_DATA.jit_pages,
             MapConstIteratorJitPage::from___value_type_tree_iterator(to_delete_start),
             MapConstIteratorJitPage::from___value_type_tree_iterator(it),
@@ -1153,7 +1166,7 @@ impl ThreadIsolation {
             *ret = OptionalJitPageReference::new();
             return;
         }
-        *ret = OptionalJitPageReference::from_v(jit_page);
+        *ret = OptionalJitPageReference::from_value(jit_page);
     }
 }
 
@@ -1192,36 +1205,20 @@ pub unsafe fn check_for_region_overlap<T: Copy>(
         __tree_node<__value_type<usize, T>, pair<usize, T>>,
         (),
     >>::upper_bound(map, &raw const addr);
-    let is_begin = eq_tree_const_iterator::<usize, T, __tree_node<__value_type<usize, T>, pair<usize, T>>>(
-        it,
-        map::map::<usize, T, less<usize>, StlAllocator<pair<usize, T>>>::begin(map),
-    );
-    let is_end = eq_tree_const_iterator::<usize, T, __tree_node<__value_type<usize, T>, pair<usize, T>>>(
-        it,
-        map::map::<usize, T, less<usize>, StlAllocator<pair<usize, T>>>::end(map),
-    );
+    let is_begin =
+        eq_tree_const_iterator(it, map::map::<usize, T, less<usize>, StlAllocator<pair<usize, T>>>::begin(map));
+    let is_end = eq_tree_const_iterator(it, map::map::end(map));
     // Check for overlap with the next entry
     if !is_end {
-        let next_addr = (*__map_const_iterator::<
-            __tree_const_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>,
-        >::arrow(&raw const it))
-        .first;
+        let next_addr = (*__map_const_iterator::arrow(&raw const it)).first;
         let offset = next_addr.wrapping_sub(addr);
         check_le!(size, offset, c"size <= offset");
     }
     // Check the previous entry for overlap
     if !is_begin {
-        __map_const_iterator::<
-            __tree_const_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>,
-        >::post_dec(&raw mut it, 0);
-        let prev_addr = (*__map_const_iterator::<
-            __tree_const_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>,
-        >::arrow(&raw const it))
-        .first;
-        let prev_entry = &raw const (*__map_const_iterator::<
-            __tree_const_iterator<__value_type<usize, T>, *mut __tree_node<__value_type<usize, T>, pair<usize, T>>>,
-        >::arrow(&raw const it))
-        .second;
+        __map_const_iterator::post_dec(&raw mut it, 0);
+        let prev_addr = (*__map_const_iterator::arrow(&raw const it)).first;
+        let prev_entry = &raw const (*__map_const_iterator::arrow(&raw const it)).second;
         let offset = addr.wrapping_sub(prev_addr);
         check_le!(<T as GetSize>::get_size(*prev_entry), offset, c"GetSize(prev_entry) <= offset");
     }
@@ -1279,7 +1276,7 @@ impl JitPageReference {
         *ret = {
             rt::temp!(t, Self);
             Self::construct_with_page_lock(t.p(), OptionalMutexGuard::deref_mut(&raw mut page_lock), jit_page, address);
-            OptionalJitPageReference::from_v(t.live())
+            OptionalJitPageReference::from_value(t.live())
         };
     }
 }
@@ -1292,7 +1289,7 @@ impl JitPage {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(JitPage as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(JitPage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl JitPageReference {
     pub unsafe fn size(this: *const Self) -> usize { (*(*this).jit_page).size }
@@ -1301,12 +1298,12 @@ impl JitPageReference {
         (*(*this).jit_page).size = (*(*this).jit_page).size.wrapping_sub((*tail).size);
         // Move all allocations that are out of bounds.
         let it = MapJitAllocation::lower_bound::<(), ()>(&raw mut (*(*this).jit_page).allocations, &Self::end(this));
-        MapJitAllocation::insert_first::<MapIteratorJitAllocation>(
+        MapJitAllocation::insert_first(
             &raw mut (*tail).allocations,
             it,
             MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations),
         );
-        MapJitAllocation::erase_with_l::<StlAllocator<TreeNodeJitAllocation>>(
+        MapJitAllocation::erase_with_usize::<StlAllocator<TreeNodeJitAllocation>>(
             &raw mut (*(*this).jit_page).allocations,
             MapConstIteratorJitAllocation::from___value_type_tree_iterator(it),
             MapConstIteratorJitAllocation::from___value_type_tree_iterator(MapJitAllocation::end_mut(
@@ -1320,9 +1317,11 @@ impl JitPageReference {
     }
 
     pub unsafe fn merge(this: *mut Self, next: *mut Self) {
+        rt::dcheck!(Self::end(this) == Self::address(next));
         (*(*this).jit_page).size = (*(*this).jit_page).size.wrapping_add((*(*next).jit_page).size);
         (*(*next).jit_page).size = 0;
         MapJitAllocation::merge(&raw mut (*(*this).jit_page).allocations, &raw mut (*(*next).jit_page).allocations);
+        // DCHECK(next.jit_page->allocations.empty());
     }
 
     pub unsafe fn register_allocation(
@@ -1336,17 +1335,20 @@ impl JitPageReference {
         check_ge_2!(addr, (*this).address, c"addr >= address_");
         let offset = addr.wrapping_sub((*this).address);
         let end_offset = offset.wrapping_add(size);
-        check_gt_2!(end_offset, offset, c"end_offset > offset");
-        check_gt_2!((*(*this).jit_page).size, offset, c"jit_page_->size_ > offset");
+        check_gt_3!(end_offset, offset, c"end_offset > offset");
+        check_gt_3!((*(*this).jit_page).size, offset, c"jit_page_->size_ > offset");
         check_ge_2!((*(*this).jit_page).size, end_offset, c"jit_page_->size_ >= end_offset");
         check_for_region_overlap::<JitAllocation>(&raw const (*(*this).jit_page).allocations, addr, size);
         &raw mut (*MapIteratorJitAllocation::arrow(
             &MapJitAllocation::emplace::<
                 *mut usize,
+                JitAllocation,
+                _,
                 *mut JitAllocation,
                 TreeNodeJitAllocation,
-                *mut usize,
-                JitAllocation,
+                (),
+                (),
+                unique_ptr_2<TreeNodeJitAllocation, __tree_node_destructor<StlAllocator<TreeNodeJitAllocation>>>,
                 (),
             >(
                 &raw mut (*(*this).jit_page).allocations, &raw mut addr, &mut JitAllocation::new(size, type_)
@@ -1362,7 +1364,7 @@ impl JitPageReference {
         size: usize,
         type_: JitAllocationType,
     ) -> *mut JitAllocation {
-        let it = MapJitAllocation::find_mut_3(&raw mut (*(*this).jit_page).allocations, &raw const addr);
+        let it = MapJitAllocation::find_mut(&raw mut (*(*this).jit_page).allocations, &raw const addr);
         let _cmp = cmp_ne_impl_usize(it, MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations));
         rt::check!(_cmp, v8_fatal, c"it != jit_page_->allocations_.end()");
         check_eq_3!(
@@ -1377,18 +1379,16 @@ impl JitPageReference {
     }
 
     pub unsafe fn contains(this: *const Self, addr: usize, size: usize, type_: JitAllocationType) -> bool {
-        let it = MapJitAllocation::find_mut_3(&raw mut (*(*this).jit_page).allocations, &raw const addr);
-        ne::<usize, JitAllocation, TreeNodeJitAllocation>(
-            it,
-            MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations),
-        ) && (*MapIteratorJitAllocation::arrow(&raw const it)).second.size() == size
+        let it = MapJitAllocation::find_mut(&raw mut (*(*this).jit_page).allocations, &raw const addr);
+        ne(it, MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations))
+            && (*MapIteratorJitAllocation::arrow(&raw const it)).second.size() == size
             && (*MapIteratorJitAllocation::arrow(&raw const it)).second.type_() == type_
     }
 
     pub unsafe fn unregister_allocation(this: *mut Self, addr: usize) {
         // TODO(sroettger): check that the memory is not in use (scan shadow stacks).
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
-            MapJitAllocation::erase_k::<StlAllocator<TreeNodeJitAllocation>>(
+        let _cmp = cmp_eq_impl_i32_lhs(
+            MapJitAllocation::erase_value::<TreeNodeJitAllocation, StlAllocator<TreeNodeJitAllocation>>(
                 &raw mut (*(*this).jit_page).allocations,
                 &raw const addr,
             ),
@@ -1400,15 +1400,13 @@ impl JitPageReference {
     pub unsafe fn unregister_range(this: *mut Self, start: usize, size: usize) {
         let begin = MapJitAllocation::lower_bound::<(), ()>(&raw mut (*(*this).jit_page).allocations, &raw const start);
         let mut end = begin;
-        while ne::<usize, JitAllocation, TreeNodeJitAllocation>(
-            end,
-            MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations),
-        ) && !allocation_is_behind_range(start, size, &raw const end)
+        while ne(end, MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations))
+            && !allocation_is_behind_range(start, size, &raw const end)
         {
             MapIteratorJitAllocation::post_inc(&raw mut end, 0);
         }
         // TODO(sroettger): check that the memory is not in use (scan shadow stacks).
-        MapJitAllocation::erase_with_l::<StlAllocator<TreeNodeJitAllocation>>(
+        MapJitAllocation::erase_with_usize::<StlAllocator<TreeNodeJitAllocation>>(
             &raw mut (*(*this).jit_page).allocations,
             MapConstIteratorJitAllocation::from___value_type_tree_iterator(begin),
             MapConstIteratorJitAllocation::from___value_type_tree_iterator(end),
@@ -1430,26 +1428,28 @@ impl JitPageReference {
             &start.wrapping_add(size),
         );
         // keep all allocations before the start address.
-        if ne::<usize, JitAllocation, TreeNodeJitAllocation>(
-            keep_before,
-            MapJitAllocation::begin_mut(&raw mut (*(*this).jit_page).allocations),
-        ) {
+        if ne(keep_before, MapJitAllocation::begin_mut(&raw mut (*(*this).jit_page).allocations)) {
             MapIteratorJitAllocation::post_dec(&raw mut keep_before, 0);
-            MapJitAllocation::insert_first::<MapIteratorJitAllocation>(
+            MapJitAllocation::insert_first(
                 keep_allocations,
                 MapJitAllocation::begin_mut(&raw mut (*(*this).jit_page).allocations),
                 keep_before,
             );
         }
         // from the start address, keep only allocations passed in the vector
-        let mut keep_iterator = vector::<usize, allocator<usize>>::begin(keep);
+        let mut keep_iterator = vector::begin(keep);
         let mut it = keep_before;
-        while ne::<usize, JitAllocation, TreeNodeJitAllocation>(it, keep_after) {
-            if eq_wrap_iter_wrap_iter::<usize>(keep_iterator, vector::<usize, allocator<usize>>::end(keep)) {
+        while ne(it, keep_after) {
+            if eq_wrap_iter_wrap_iter(keep_iterator, vector::end(keep)) {
                 break;
             }
             if (*MapIteratorJitAllocation::arrow(&raw const it)).first == *keep_iterator.deref() {
-                MapJitAllocation::emplace_hint::<*const usize, *const usize, *mut JitAllocation>(
+                MapJitAllocation::emplace_hint::<
+                    *const usize,
+                    *mut JitAllocation,
+                    *const usize,
+                    StlAllocator<TreeNodeJitAllocation>,
+                >(
                     keep_allocations,
                     MapConstIteratorJitAllocation::from___value_type_tree_iterator(MapJitAllocation::end_mut(
                         keep_allocations,
@@ -1457,17 +1457,14 @@ impl JitPageReference {
                     &raw const (*MapIteratorJitAllocation::arrow(&raw const it)).first,
                     &raw mut (*MapIteratorJitAllocation::arrow(&raw const it)).second,
                 );
-                __wrap_iter::<*const usize>::post_inc(&raw mut keep_iterator, 0);
+                __wrap_iter::post_inc(&raw mut keep_iterator, 0);
             }
             MapIteratorJitAllocation::post_inc(&raw mut it, 0);
         }
-        let _cmp = cmp_eq_impl_11::<__wrap_iter<*const usize>, *const usize>(
-            keep_iterator,
-            vector::<usize, allocator<usize>>::end(keep),
-        );
+        let _cmp = cmp_eq_impl_15(keep_iterator, vector::end(keep));
         rt::check!(_cmp, v8_fatal, c"keep_iterator == keep.end()");
         // keep all allocations after the region
-        MapJitAllocation::insert_first::<MapIteratorJitAllocation>(
+        MapJitAllocation::insert_first(
             keep_allocations,
             keep_after,
             MapJitAllocation::end_mut(&raw mut (*(*this).jit_page).allocations),
@@ -1482,10 +1479,7 @@ impl JitPageReference {
     ) -> optional<usize> {
         let mut it =
             MapJitAllocation::upper_bound_mut_usize(&raw mut (*(*this).jit_page).allocations, &raw const inner_pointer);
-        if map::eq::<usize, JitAllocation, TreeNodeJitAllocation>(
-            it,
-            MapJitAllocation::begin_mut(&raw mut (*(*this).jit_page).allocations),
-        ) {
+        if map::eq(it, MapJitAllocation::begin_mut(&raw mut (*(*this).jit_page).allocations)) {
             return optional::<usize>::new_2();
         }
         MapIteratorJitAllocation::post_dec(&raw mut it, 0);
@@ -1495,7 +1489,7 @@ impl JitPageReference {
         {
             return optional::<usize>::new_2();
         }
-        optional::from_v_2((*MapIteratorJitAllocation::arrow(&raw const it)).first)
+        optional::from_value_2((*MapIteratorJitAllocation::arrow(&raw const it)).first)
     }
 
     pub unsafe fn allocation_containing(this: *mut Self, inner_pointer: usize) -> pair<usize, *mut JitAllocation> {
@@ -1505,7 +1499,7 @@ impl JitPageReference {
         rt::check!(_cmp, v8_fatal, c"it != jit_page_->allocations_.begin()");
         MapIteratorJitAllocation::post_dec(&raw mut it, 0);
         let offset = inner_pointer.wrapping_sub((*MapIteratorJitAllocation::arrow(&raw const it)).first);
-        check_gt_2!(
+        check_gt_3!(
             (*MapIteratorJitAllocation::arrow(&raw const it)).second.size(),
             offset,
             c"it->second.Size() > offset"
@@ -1533,13 +1527,19 @@ impl ThreadIsolation {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Adding new executable memory.".as_ptr()));
         let _guard = rt::scoped(MutexGuard::new(TRUSTED_DATA.jit_pages_mutex));
         check_for_region_overlap::<*mut JitPage>(TRUSTED_DATA.jit_pages, address, size);
-        let mut jit_page = std::ptr::null_mut::<JitPage>();
+        let mut jit_page = ptr::null_mut::<JitPage>();
         Self::construct_new_jit_page(&raw mut jit_page, &raw mut size);
-        MapJitPage::emplace::<*mut usize, *mut *mut JitPage, TreeNodeJitPage, *mut usize, *mut *mut JitPage, ()>(
-            TRUSTED_DATA.jit_pages,
-            &raw mut address,
-            &raw mut jit_page,
-        );
+        MapJitPage::emplace::<
+            *mut usize,
+            *mut *mut JitPage,
+            _,
+            _,
+            TreeNodeJitPage,
+            (),
+            (),
+            unique_ptr_2<TreeNodeJitPage, __tree_node_destructor<StlAllocator<TreeNodeJitPage>>>,
+            (),
+        >(TRUSTED_DATA.jit_pages, &raw mut address, &raw mut jit_page);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -1560,33 +1560,47 @@ impl ThreadIsolation {
                 // There's a tail after the page that we release. Shrink the page and
                 // add the tail to the map.
                 let mut tail_size = jit_page_end.wrapping_sub(to_free_end);
-                let mut tail = std::ptr::null_mut::<JitPage>();
+                let mut tail = ptr::null_mut::<JitPage>();
                 Self::construct_new_jit_page(&raw mut tail, &raw mut tail_size);
                 JitPageReference::shrink(jit_page, tail);
-                MapJitPage::emplace::<*mut usize, *mut *mut JitPage, TreeNodeJitPage, *mut usize, *mut *mut JitPage, ()>(
-                    TRUSTED_DATA.jit_pages,
-                    &raw mut to_free_end,
-                    &raw mut tail,
-                );
+                MapJitPage::emplace::<
+                    *mut usize,
+                    *mut *mut JitPage,
+                    _,
+                    _,
+                    TreeNodeJitPage,
+                    (),
+                    (),
+                    unique_ptr_2<TreeNodeJitPage, __tree_node_destructor<StlAllocator<TreeNodeJitPage>>>,
+                    (),
+                >(TRUSTED_DATA.jit_pages, &raw mut to_free_end, &raw mut tail);
             }
+            rt::dcheck!(
+                to_free_end == JitPageReference::address(jit_page).wrapping_add(JitPageReference::size(jit_page))
+            );
             if address == JitPageReference::address(jit_page) {
                 // We remove the start of the region, just remove it from the map.
                 to_delete = JitPageReference::jit_page(jit_page);
-                MapJitPage::erase_k_2::<StlAllocator<TreeNodeJitPage>>(TRUSTED_DATA.jit_pages, &raw const address);
+                MapJitPage::erase_value::<TreeNodeJitPage, StlAllocator<TreeNodeJitPage>>(
+                    TRUSTED_DATA.jit_pages,
+                    &raw const address,
+                );
             } else {
                 // Otherwise, we need to shrink the region.
-                let mut tail = std::ptr::null_mut::<JitPage>();
+                rt::dcheck!(address > JitPageReference::address(jit_page));
+                let mut tail = ptr::null_mut::<JitPage>();
                 Self::construct_new_jit_page(&raw mut tail, &raw mut size);
                 JitPageReference::shrink(jit_page, tail);
                 to_delete = tail;
             }
         }
-        Self::delete::<JitPage>(to_delete);
+        Self::delete(to_delete);
     }
 
     /// Make a page executable. Needs to be registered first. Should only be called
     /// if enabled() is true.
     pub unsafe fn make_executable(address: usize, size: usize) -> bool {
+        rt::dcheck!(Self::enabled());
         // TODO(sroettger): ensure that this can only happen at prcoess startup.
 
         MemoryProtectionKey::set_permissions_and_key(
@@ -1643,10 +1657,7 @@ impl ThreadIsolation {
     ) {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Register bulk allocations.".as_ptr()));
         let mut total_size: usize = 0;
-        for size in rt::values(
-            vector::<usize, allocator<usize>>::begin(sizes).__i,
-            vector::<usize, allocator<usize>>::end(sizes).__i,
-        ) {
+        for size in rt::values(vector::begin(sizes).__i, vector::end(sizes).__i) {
             total_size = total_size.wrapping_add(size);
         }
         let split_threshold: usize = 0x40000;
@@ -1657,10 +1668,7 @@ impl ThreadIsolation {
             Self::lookup_jit_page(&raw mut page_ref, start, total_size);
         }
         let _page_ref = rt::guard(&raw mut page_ref);
-        for size in rt::values(
-            vector::<usize, allocator<usize>>::begin(sizes).__i,
-            vector::<usize, allocator<usize>>::end(sizes).__i,
-        ) {
+        for size in rt::values(vector::begin(sizes).__i, vector::end(sizes).__i) {
             JitPageReference::register_allocation(&raw mut page_ref, start, size, type_);
             start = start.wrapping_add(size);
         }
@@ -1702,17 +1710,23 @@ impl ThreadIsolation {
         let head_size = addr.wrapping_sub(JitPageReference::address(jit_page));
         let mut tail_size = JitPageReference::size(jit_page).wrapping_sub(size).wrapping_sub(head_size);
         if tail_size > 0 {
-            let mut tail = std::ptr::null_mut::<JitPage>();
+            let mut tail = ptr::null_mut::<JitPage>();
             Self::construct_new_jit_page(&raw mut tail, &raw mut tail_size);
             JitPageReference::shrink(jit_page, tail);
-            MapJitPage::emplace::<*mut usize, *mut *mut JitPage, TreeNodeJitPage, usize, *mut *mut JitPage, ()>(
-                TRUSTED_DATA.jit_pages,
-                &mut addr.wrapping_add(size),
-                &raw mut tail,
-            );
+            MapJitPage::emplace::<
+                usize,
+                *mut *mut JitPage,
+                *mut usize,
+                _,
+                TreeNodeJitPage,
+                (),
+                (),
+                unique_ptr_2<TreeNodeJitPage, __tree_node_destructor<StlAllocator<TreeNodeJitPage>>>,
+                (),
+            >(TRUSTED_DATA.jit_pages, &mut addr.wrapping_add(size), &raw mut tail);
         }
         if head_size > 0 {
-            let mut mid = std::ptr::null_mut::<JitPage>();
+            let mut mid = ptr::null_mut::<JitPage>();
             Self::construct_new_jit_page(&raw mut mid, &raw mut size);
             JitPageReference::shrink(jit_page, mid);
             // Defense in depth: the cut should not be in the middle of a code object.
@@ -1720,11 +1734,17 @@ impl ThreadIsolation {
                 JitPageReference::end_of_last_allocation(jit_page) <= JitPageReference::end(jit_page),
                 c"jit_page.EndOfLastAllocation() <= jit_page.End()"
             );
-            MapJitPage::emplace::<*mut usize, *mut *mut JitPage, TreeNodeJitPage, *mut usize, *mut *mut JitPage, ()>(
-                TRUSTED_DATA.jit_pages,
-                &raw mut addr,
-                &raw mut mid,
-            );
+            MapJitPage::emplace::<
+                *mut usize,
+                *mut *mut JitPage,
+                _,
+                _,
+                TreeNodeJitPage,
+                (),
+                (),
+                unique_ptr_2<TreeNodeJitPage, __tree_node_destructor<StlAllocator<TreeNodeJitPage>>>,
+                (),
+            >(TRUSTED_DATA.jit_pages, &raw mut addr, &raw mut mid);
             JitPageReference::construct(ret, mid, addr);
             return;
         }
@@ -1740,10 +1760,7 @@ impl ThreadIsolation {
     ) {
         if addr1 > addr2 {
             rt::object!(pair<JitPageReference, JitPageReference>, reversed_pair = Self::split_jit_pages(addr2, size2, addr1, size1));
-            *ret = pair::<JitPageReference, JitPageReference>::with_u1_move_3::<*mut JitPageReference>(
-                &raw mut (*reversed_pair).second,
-                &raw mut (*reversed_pair).first,
-            );
+            *ret = pair::with_u1_move_3(&raw mut (*reversed_pair).second, &raw mut (*reversed_pair).first);
             return;
         }
         // Make sure there's no overlap. split_jit_page_locked will do additional checks
@@ -1872,8 +1889,7 @@ impl WritableJumpTablePair {
             JitAllocationType::WasmFarJumpTable,
         );
         _ = RwxMemoryWriteScope::new(c"for testing".as_ptr());
-        (*this).jump_table_pages =
-            optional_2::<pair<JitPageReference, JitPageReference>, OptionalMoveBaseJitPageReference>::new();
+        (*this).jump_table_pages = optional_2::new();
     }
 
     pub unsafe fn for_testing(

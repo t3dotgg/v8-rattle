@@ -31,9 +31,10 @@
 //
 // From test/cctest/test-api.cc, test/cctest/test-api.h
 
+use std::ptr;
 use crate::include::{v8_object, v8_primitive};
 use crate::include::v8_container::Array;
-use crate::include::v8_context::{Context, ExtensionConfiguration};
+use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
@@ -54,15 +55,14 @@ use crate::include::v8_fast_api_calls::{
     CFunctionBuilderWithFunctionVoidU32, CFunctionBuilderWithFunctionVoidUsize, CFunctionBuilderWithFunctionVoidValue,
     FastApiCallbackOptions, FastOneByteString, Int64Representation, c_type_info_type,
 };
-use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::{Maybe, nothing_2, nothing_6};
 use crate::include::v8_object::{DONT_ENUM, NONE, READ_ONLY, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
-use crate::include::v8_primitive::{BigInt, Boolean, Integer, Name, Number, String};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_primitive::{BigInt, Boolean, Integer, Number, String};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_unwinder::is_external;
 use crate::include::v8_util::{
     GlobalValueMap, PersistentContainerCallbackType, PersistentValueMapBase, PersistentValueReference,
@@ -77,7 +77,9 @@ use crate::lib::span::span;
 use crate::lib::sstream::ostringstream;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::flags::ApiCheckerResultFlags;
-use crate::src::base::logging::{check, check_2, check_eq, check_eq_3, cmp_eq_impl_ptr_ptr, cmp_eq_impl_void, v8_fatal};
+use crate::src::base::logging::{
+    check, check_2, check_eq, check_eq_3, cmp_eq_impl_2, cmp_eq_impl_ptr_ptr, cmp_eq_impl_void, v8_fatal,
+};
 use crate::src::base::macros::{Use, use_};
 use crate::src::copies::base::logging::{cmp_eq_impl_object_null, cmp_eq_impl_object_object, cmp_eq_impl_object_smi};
 use crate::src::copies::include::v8_maybe::{nothing_bool, nothing_f64, nothing_i32, nothing_isize};
@@ -104,7 +106,7 @@ use crate::test_::cctest::cctest::{
 };
 use crate::test_::cctest::copies::include::v8_maybe::nothing;
 use crate::test_::cctest::copies::include::v8_util::{DefaultGlobalMapTraits, StdGlobalValueMap};
-use crate::test_::cctest::copies::src::base::logging::{cmp_eq_impl_c_type_info_type, cmp_eq_impl_object_true};
+use crate::test_::cctest::copies::src::base::logging::cmp_eq_impl_object_true;
 use crate::test_::cctest::heap::heap_utils::invoke_atomic_major_gc;
 use crate::test_::cctest::test_api::{
     AllocationChecker, ApiNumberChecker, ApiObjectChecker, BasicApiChecker, Behavior, ConvertJSValueBool,
@@ -121,9 +123,9 @@ pub unsafe fn check_return_value_impl_array(
     return_value: ReturnValue<Array>,
     callback: usize,
 ) {
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(CcTest::isolate(), v8_isolate);
+    let _cmp = cmp_eq_impl_ptr_ptr(CcTest::isolate(), v8_isolate);
     rt::check!(_cmp, v8_fatal, c"CcTest::isolate() == v8_isolate");
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(v8_isolate, return_value.get_isolate());
+    let _cmp = cmp_eq_impl_ptr_ptr(v8_isolate, return_value.get_isolate());
     rt::check!(_cmp, v8_fatal, c"v8_isolate == return_value.GetIsolate()");
     let isolate = v8_isolate as *mut isolate::Isolate;
     let mut default_value = TaggedObject::new();
@@ -131,13 +133,13 @@ pub unsafe fn check_return_value_impl_array(
     // undefined even though it's supposed to return v8::Array.
     TaggedObject::assign(&raw mut default_value, ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     let check_value_map = move |return_value: ReturnValue<Array>| -> bool {
-        let obj = get::<Array>(return_value);
+        let obj = get(return_value);
         // TODO(ishell): enumerator callback's return value is initialized with
         // undefined even though it's supposed to return v8::Array.
         is_undefined_object(obj) || is_js_object(obj)
     };
     // Default state.
-    let a = get::<Array>(return_value);
+    let a = get(return_value);
     let _cmp = cmp_eq_impl_object_object(default_value, a);
     rt::check!(_cmp, v8_fatal, c"default_value == Get(return_value)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
@@ -162,24 +164,24 @@ pub unsafe fn check_return_value_impl_boolean(
     mut return_value: ReturnValue<Boolean>,
     callback: usize,
 ) {
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(CcTest::isolate(), v8_isolate);
+    let _cmp = cmp_eq_impl_ptr_ptr(CcTest::isolate(), v8_isolate);
     rt::check!(_cmp, v8_fatal, c"CcTest::isolate() == v8_isolate");
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(v8_isolate, return_value.get_isolate());
+    let _cmp = cmp_eq_impl_ptr_ptr(v8_isolate, return_value.get_isolate());
     rt::check!(_cmp, v8_fatal, c"v8_isolate == return_value.GetIsolate()");
     let isolate = v8_isolate as *mut isolate::Isolate;
     let mut default_value = TaggedObject::new();
     TaggedObject::assign(&raw mut default_value, ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base);
     let check_value_map = move |return_value: ReturnValue<Boolean>| -> bool {
-        let obj = get::<Boolean>(return_value);
+        let obj = get(return_value);
         is_boolean(obj)
     };
     // Default state.
-    let a = get::<Boolean>(return_value);
+    let a = get(return_value);
     let _cmp = cmp_eq_impl_object_object(default_value, a);
     rt::check!(_cmp, v8_fatal, c"default_value == Get(return_value)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Boolean>::set_bool(&raw mut return_value, true);
-    let _cmp = cmp_eq_impl_object_true(get::<Boolean>(return_value), ReadOnlyRoots::from_isolate(isolate).true_value());
+    ReturnValue::set_bool(&raw mut return_value, true);
+    let _cmp = cmp_eq_impl_object_true(get(return_value), ReadOnlyRoots::from_isolate(isolate).true_value());
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::ReadOnlyRoots(isolate).true_value()");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
     // If CPU profiler is active check that when API callback is invoked
@@ -203,28 +205,28 @@ pub unsafe fn check_return_value_impl_integer(
     mut return_value: ReturnValue<Integer>,
     callback: usize,
 ) {
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(CcTest::isolate(), v8_isolate);
+    let _cmp = cmp_eq_impl_ptr_ptr(CcTest::isolate(), v8_isolate);
     rt::check!(_cmp, v8_fatal, c"CcTest::isolate() == v8_isolate");
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(v8_isolate, return_value.get_isolate());
+    let _cmp = cmp_eq_impl_ptr_ptr(v8_isolate, return_value.get_isolate());
     rt::check!(_cmp, v8_fatal, c"v8_isolate == return_value.GetIsolate()");
     let isolate = v8_isolate as *mut isolate::Isolate;
     let mut default_value = TaggedObject::new();
     TaggedObject::assign(&raw mut default_value, Smi::zero().base);
     let check_value_map = move |return_value: ReturnValue<Integer>| -> bool {
-        let obj = get::<Integer>(return_value);
+        let obj = get(return_value);
         is_number(obj)
     };
     // Default state.
-    let a = get::<Integer>(return_value);
+    let a = get(return_value);
     let _cmp = cmp_eq_impl_object_object(default_value, a);
     rt::check!(_cmp, v8_fatal, c"default_value == Get(return_value)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Integer>::set_i32(&raw mut return_value, 42);
-    let _cmp = cmp_eq_impl_object_smi(get::<Integer>(return_value), Smi::from_int(42));
+    ReturnValue::set_i32(&raw mut return_value, 42);
+    let _cmp = cmp_eq_impl_object_smi(get(return_value), Smi::from_int(42));
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::Smi::FromInt(42)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Integer>::set_i32(&raw mut return_value, -153);
-    let _cmp = cmp_eq_impl_object_smi(get::<Integer>(return_value), Smi::from_int(-153));
+    ReturnValue::set_i32(&raw mut return_value, -153);
+    let _cmp = cmp_eq_impl_object_smi(get(return_value), Smi::from_int(-153));
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::Smi::FromInt(-153)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
     // If CPU profiler is active check that when API callback is invoked
@@ -248,52 +250,50 @@ pub unsafe fn check_return_value_impl_value(
     mut return_value: ReturnValue<Value>,
     callback: usize,
 ) {
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(CcTest::isolate(), v8_isolate);
+    let _cmp = cmp_eq_impl_ptr_ptr(CcTest::isolate(), v8_isolate);
     rt::check!(_cmp, v8_fatal, c"CcTest::isolate() == v8_isolate");
-    let _cmp = cmp_eq_impl_ptr_ptr::<Isolate>(v8_isolate, return_value.get_isolate());
+    let _cmp = cmp_eq_impl_ptr_ptr(v8_isolate, return_value.get_isolate());
     rt::check!(_cmp, v8_fatal, c"v8_isolate == return_value.GetIsolate()");
     let isolate = v8_isolate as *mut isolate::Isolate;
     let mut default_value = TaggedObject::new();
     TaggedObject::assign(&raw mut default_value, ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     let check_value_map = move |return_value: ReturnValue<Value>| -> bool {
-        let obj = get::<Value>(return_value);
+        let obj = get(return_value);
         // TODO(ishell): just `return IsJSAny(obj);` when available.
         // Similar to v8::Data::is_value().
         if is_smi_object(obj) {
             return true;
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj);
+        let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(obj);
         if is_symbol_heap_object(heap_object) {
-            return !Symbol::is_any_private(
-                cast::<TaggedHeapObject, Tagged<Symbol>, Symbol, HeapObject>(heap_object).arrow(),
-            );
+            return !Symbol::is_any_private(cast::<Symbol, HeapObject, _, Tagged<Symbol>>(heap_object).arrow());
         }
         is_primitive_heap_object(heap_object) || is_js_receiver_heap_object(heap_object)
     };
     // Default state.
-    let a = get::<Value>(return_value);
+    let a = get(return_value);
     let _cmp = cmp_eq_impl_object_object(default_value, a);
     rt::check!(_cmp, v8_fatal, c"default_value == Get(return_value)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Value>::set_bool(&raw mut return_value, true);
-    let _cmp = cmp_eq_impl_object_true(get::<Value>(return_value), ReadOnlyRoots::from_isolate(isolate).true_value());
+    ReturnValue::set_bool(&raw mut return_value, true);
+    let _cmp = cmp_eq_impl_object_true(get(return_value), ReadOnlyRoots::from_isolate(isolate).true_value());
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::ReadOnlyRoots(isolate).true_value()");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Value>::set_i32(&raw mut return_value, 42);
-    let _cmp = cmp_eq_impl_object_smi(get::<Value>(return_value), Smi::from_int(42));
+    ReturnValue::set_i32(&raw mut return_value, 42);
+    let _cmp = cmp_eq_impl_object_smi(get(return_value), Smi::from_int(42));
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::Smi::FromInt(42)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
-    ReturnValue::<Value>::set_i32(&raw mut return_value, -153);
-    let _cmp = cmp_eq_impl_object_smi(get::<Value>(return_value), Smi::from_int(-153));
+    ReturnValue::set_i32(&raw mut return_value, -153);
+    let _cmp = cmp_eq_impl_object_smi(get(return_value), Smi::from_int(-153));
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::Smi::FromInt(-153)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
     ReturnValue::<Value>::set_null(&raw mut return_value);
-    let _cmp = cmp_eq_impl_object_null(get::<Value>(return_value), ReadOnlyRoots::from_isolate(isolate).null_value());
+    let _cmp = cmp_eq_impl_object_null(get(return_value), ReadOnlyRoots::from_isolate(isolate).null_value());
     rt::check!(_cmp, v8_fatal, c"Get(return_value) == i::ReadOnlyRoots(isolate).null_value()");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
     // Reset to default state.
-    ReturnValue::<Value>::set_local::<v8_object::Object>(&raw mut return_value, Local::<v8_object::Object>::new());
-    let a_2 = get::<Value>(return_value);
+    ReturnValue::set_local(&raw mut return_value, Local::<v8_object::Object>::new());
+    let a_2 = get(return_value);
     let _cmp = cmp_eq_impl_object_object(default_value, a_2);
     rt::check!(_cmp, v8_fatal, c"default_value == Get(return_value)");
     check!(check_value_map(return_value), c"CheckValueMap(return_value)");
@@ -314,7 +314,7 @@ pub unsafe fn check_return_value_impl_value(
 }
 
 pub unsafe fn get_data(data: Local<Data>) -> *mut i32 {
-    External::value(External::cast(Local::<Data>::deref(&raw const data)), TEST_CONFIG_TAG) as *mut i32
+    External::value(External::cast(Local::deref(&raw const data)), TEST_CONFIG_TAG) as *mut i32
 }
 
 pub unsafe fn test_function_template_initializer(
@@ -324,37 +324,33 @@ pub unsafe fn test_function_template_initializer(
     // Test constructor calls.
     {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let fun_templ = FunctionTemplate::make(
             isolate,
             handler,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const fun_templ),
+        let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const fun_templ),
             LocalContext::local(env),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"obj".as_ptr())),
-                Local::<Value>::from_local_function(fun)
+                Local::from_local(v8_str(c"obj".as_ptr())),
+                Local::from_local_function(fun)
             )),
             c"env->Global()->Set(env.local(), v8_str(\"obj\"), fun).FromJust()"
         );
@@ -367,44 +363,40 @@ pub unsafe fn test_function_template_initializer(
     // the previous one.
     {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let fun_templ = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         FunctionTemplate::set_call_handler(
-            Local::<FunctionTemplate>::arrow(&raw const fun_templ),
+            Local::arrow(&raw const fun_templ),
             handler_2,
-            Local::<Data>::new(),
+            Local::new(),
             SideEffectType::HasSideEffect,
             &span::<CFunction, *const CFunction>::new(),
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const fun_templ),
+        let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const fun_templ),
             LocalContext::local(env),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"obj".as_ptr())),
-                Local::<Value>::from_local_function(fun)
+                Local::from_local(v8_str(c"obj".as_ptr())),
+                Local::from_local_function(fun)
             )),
             c"env->Global()->Set(env.local(), v8_str(\"obj\"), fun).FromJust()"
         );
@@ -419,65 +411,55 @@ pub unsafe fn test_function_template_accessor(
     constructor: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
     accessor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)>,
 ) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let fun_templ = FunctionTemplate::make(
         isolate,
         constructor,
-        Local::<Data>::new(),
-        Local::<Signature>::new(),
+        Local::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
     Template::set(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(
-            &raw const fun_templ,
-        ))) as *mut Template,
-        Local::<Name>::from_local_symbol(v8_primitive::Symbol::get_to_string_tag(isolate)),
-        Local::<Data>::from_local(v8_str(c"funky".as_ptr())),
+        Local::arrow(&FunctionTemplate::prototype_template(Local::arrow(&raw const fun_templ))) as *mut Template,
+        Local::from_local_symbol(v8_primitive::Symbol::get_to_string_tag(isolate)),
+        Local::from_local(v8_str(c"funky".as_ptr())),
         READ_ONLY | DONT_ENUM,
     );
     Template::set_native_data_property(
-        Local::<ObjectTemplate>::arrow(&FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(
-            &raw const fun_templ,
-        ))) as *mut Template,
-        Local::<Name>::from_local(v8_str(c"m".as_ptr())),
+        Local::arrow(&FunctionTemplate::instance_template(Local::arrow(&raw const fun_templ))) as *mut Template,
+        Local::from_local(v8_str(c"m".as_ptr())),
         accessor,
         None,
-        Local::<Data>::new(),
+        Local::new(),
         NONE,
         SideEffectType::HasSideEffect,
         SideEffectType::HasSideEffect,
     );
-    let fun = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-        Local::<FunctionTemplate>::arrow(&raw const fun_templ),
+    let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+        Local::arrow(&raw const fun_templ),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"obj".as_ptr())),
-            Local::<Value>::from_local_function(fun)
+            Local::from_local(v8_str(c"obj".as_ptr())),
+            Local::from_local_function(fun)
         )),
         c"env->Global()->Set(env.local(), v8_str(\"obj\"), fun).FromJust()"
     );
     let result = compile_run_str(c"(new obj()).toString()".as_ptr());
     check!(
-        Maybe::<bool>::from_just_move(&mut Value::equals(
-            Local::<String>::arrow(&v8_str(c"[object funky]".as_ptr())) as *const Value,
+        Maybe::from_just_move(&mut Value::equals(
+            Local::arrow(&v8_str(c"[object funky]".as_ptr())) as *const Value,
             LocalContext::local(env),
             result
         )),
@@ -495,45 +477,39 @@ pub unsafe fn test_function_template_accessor(
 }
 
 pub unsafe fn test_simple_callback(callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
@@ -548,297 +524,259 @@ pub unsafe fn test_simple_callback(callback: Option<unsafe fn(*const FunctionCal
 }
 
 pub unsafe fn test_fast_return_values_bool() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback_bool);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
 pub unsafe fn test_fast_return_values_f64() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback_f64);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
 pub unsafe fn test_fast_return_values_i32() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
 pub unsafe fn test_fast_return_values_u32() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback_u32);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
 pub unsafe fn test_fast_return_values_object() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback_object);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
 pub unsafe fn test_fast_return_values_void() -> Local<Value> {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::object!(scope = EscapableHandleScope::construct(isolate));
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let object_template = ObjectTemplate::make(isolate, Local::new());
     let callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)> = Some(fast_return_value_callback_void);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"callback".as_ptr(),
         Local::<Data>::from_local_function_template(FunctionTemplate::make(
             isolate,
             callback,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         )),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::deref(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"callback_object".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"callback_object".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env.local(), v8_str(\"callback_object\"), object) .FromJust()"
     );
-    EscapableHandleScope::escape::<Value>(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
+    EscapableHandleScope::escape(scope, compile_run_str(c"callback_object.callback()".as_ptr()))
 }
 
-pub unsafe fn pass_unique(ret: *mut Global<String>, unique: *mut Global<String>) {
-    Global::<String>::pass(ret, unique);
-}
+pub unsafe fn pass_unique(ret: *mut Global<String>, unique: *mut Global<String>) { Global::pass(ret, unique); }
 
 pub unsafe fn return_unique(ret: *mut Global<String>, isolate: *mut Isolate, global: *const Persistent<String>) {
     rt::scoped!(
         Global<String>,
-        unique = Global::<String>::with_isolate_persistent_base(isolate, global as *const PersistentBase<String>)
+        unique = Global::with_isolate_persistent_base(isolate, global as *const PersistentBase<String>)
     );
-    Global::<String>::pass(ret, &raw mut unique);
+    Global::pass(ret, &raw mut unique);
 }
 
 #[repr(C)]
@@ -873,12 +811,12 @@ impl PhantomStdMapTraits {
     pub unsafe fn map_from_weak_callback_info(
         data: *const WeakCallbackInfo<WeakCallbackDataType>,
     ) -> *mut GlobalValueMap<Self> {
-        (*<WeakCallbackInfo<WeakCallbackDataType>>::get_parameter(data)).map
+        (*WeakCallbackInfo::get_parameter(data)).map
     }
 
     #[inline]
     pub unsafe fn key_from_weak_callback_info(data: *const WeakCallbackInfo<WeakCallbackDataType>) -> i32 {
-        (*<WeakCallbackInfo<WeakCallbackDataType>>::get_parameter(data)).key
+        (*WeakCallbackInfo::get_parameter(data)).key
     }
 
     #[inline]
@@ -908,44 +846,34 @@ impl PhantomStdMapTraits {
     #[inline]
     pub unsafe fn dispose_weak(info: *const WeakCallbackInfo<WeakCallbackDataType>) {
         let key = Self::key_from_weak_callback_info(info);
-        let _cmp = cmp_eq_impl_void(
-            int_key_to_void_pointer(key),
-            <WeakCallbackInfo<WeakCallbackDataType>>::get_internal_field(info, 0),
-        );
+        let _cmp = cmp_eq_impl_void(int_key_to_void_pointer(key), WeakCallbackInfo::get_internal_field(info, 0));
         rt::check!(_cmp, v8_fatal, c"IntKeyToVoidPointer(key) == info.GetInternalField(0)");
-        Self::dispose_callback_data(<WeakCallbackInfo<WeakCallbackDataType>>::get_parameter(info));
+        Self::dispose_callback_data(WeakCallbackInfo::get_parameter(info));
     }
 }
 
 pub unsafe fn test_global_value_map_global_value_map() {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::scoped!(Global<ObjectTemplate>, templ = Global::<ObjectTemplate>::new());
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let t = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const t), 1);
-        PersistentBase::<ObjectTemplate>::reset_with_isolate(&raw mut templ.base, isolate, &raw const t);
+        let t = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const t), 1);
+        PersistentBase::reset_with_isolate(&raw mut templ.base, isolate, &raw const t);
     }
     rt::object!(map = GlobalValueMap::<PhantomStdMapTraits>::construct(isolate));
     let global_handles = isolate::Isolate::global_handles(isolate as *const isolate::Isolate);
     let initial_handle_count = GlobalHandles::handles_count(global_handles);
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut obj = PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::get(
+        let mut obj = PersistentValueMapBase::get(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>,
             7,
         );
@@ -954,37 +882,37 @@ pub unsafe fn test_global_value_map_global_value_map() {
         {
             let t: i32 = 7;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<PhantomStdMapTraits>::set(t_2.p(), map, &raw const t, expected);
+            GlobalValueMap::set(t_2.p(), map, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
         );
-        obj = PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::get(
+        obj = PersistentValueMapBase::get(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>,
             7,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local_object(obj)
             )),
             c"expected->Equals(env.local(), obj).FromJust()"
         );
-        let mut ref_ = PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::get_reference(
+        let mut ref_ = PersistentValueMapBase::get_reference(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>,
             7,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(ref_.new_local(isolate))
+                Local::from_local_object(ref_.new_local(isolate))
             )),
             c"expected->Equals(env.local(), ref.NewLocal(isolate)).FromJust()"
         );
@@ -992,39 +920,36 @@ pub unsafe fn test_global_value_map_global_value_map() {
         PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::remove::<
             { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
             WeakCallbackDataType,
-            WeakCallbackDataType,
+            _,
         >(&raw mut removed, map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>, 7);
         let _removed = rt::guard(&raw mut removed);
         check_eq!(
             0,
-            PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
             ) as i32,
             c"0 == static_cast<int>(map.Size())"
         );
-        check!(
-            Local::<v8_object::Object>::eq_persistent_base(&raw const expected, &raw const removed.base),
-            c"expected == removed"
-        );
+        check!(Local::eq_persistent_base(&raw const expected, &raw const removed.base), c"expected == removed");
         {
             rt::temp!(t, Global<v8_object::Object>);
             PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::remove::<
                 { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
                 WeakCallbackDataType,
-                WeakCallbackDataType,
+                _,
             >(t.p(), map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>, 7);
-            Global::<v8_object::Object>::assign(&raw mut removed, t.live());
+            Global::assign(&raw mut removed, t.live());
         }
         check!(removed.base.base.is_empty(), c"removed.IsEmpty()");
         {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<PhantomStdMapTraits>::set(t_2.p(), map, &raw const t, expected);
+            GlobalValueMap::set(t_2.p(), map, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
@@ -1032,12 +957,12 @@ pub unsafe fn test_global_value_map_global_value_map() {
         {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<PhantomStdMapTraits>::set(t_2.p(), map, &raw const t, expected);
+            GlobalValueMap::set(t_2.p(), map, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
@@ -1048,34 +973,31 @@ pub unsafe fn test_global_value_map_global_value_map() {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
             rt::temp!(t_3, Global<v8_object::Object>);
-            GlobalValueMap::<PhantomStdMapTraits>::set_global(
+            GlobalValueMap::set_global(
                 t_3.p(),
                 map,
                 &raw const t,
                 {
-                    *t_2.p() = Global::<v8_object::Object>::with_isolate(isolate, expected2);
+                    *t_2.p() = Global::with_isolate(isolate, expected2);
                     t_2.live()
                 },
                 &raw mut ref_,
             );
-            Global::<v8_object::Object>::assign(&raw mut removed, t_3.live());
+            Global::assign(&raw mut removed, t_3.live());
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
         );
+        check!(Local::eq_persistent_base(&raw const expected, &raw const removed.base), c"expected == removed");
         check!(
-            Local::<v8_object::Object>::eq_persistent_base(&raw const expected, &raw const removed.base),
-            c"expected == removed"
-        );
-        check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected2) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected2) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(ref_.new_local(isolate))
+                Local::from_local_object(ref_.new_local(isolate))
             )),
             c"expected2->Equals(env.local(), ref.NewLocal(isolate)).FromJust()"
         );
@@ -1085,10 +1007,9 @@ pub unsafe fn test_global_value_map_global_value_map() {
         GlobalHandles::handles_count(global_handles),
         c"initial_handle_count + 1 == global_handles->handles_count()"
     );
-    if PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::is_weak::<
-        { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
-    >(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>)
-    {
+    if PersistentValueMapBase::is_weak::<{ PhantomStdMapTraits::CALLBACK_TYPE as u32 }>(
+        map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>,
+    ) {
         // We need to invoke GC without stack, otherwise the weak reference may not
         // be cleared because of conservative stack scanning.
         rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(CcTest::heap()));
@@ -1097,14 +1018,13 @@ pub unsafe fn test_global_value_map_global_value_map() {
         PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::clear::<
             { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
             WeakCallbackDataType,
-            WeakCallbackDataType,
+            _,
         >(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>);
     }
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     check_eq_3!(
@@ -1118,20 +1038,19 @@ pub unsafe fn test_global_value_map_global_value_map() {
         {
             let t: i32 = 9;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<PhantomStdMapTraits>::set(t_2.p(), map, &raw const t, value);
+            GlobalValueMap::set(t_2.p(), map, &raw const t, value);
             t_2.live();
         }
         PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::clear::<
             { PhantomStdMapTraits::CALLBACK_TYPE as u32 },
             WeakCallbackDataType,
-            WeakCallbackDataType,
+            _,
         >(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>);
     }
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, PhantomStdMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, PhantomStdMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     check_eq_3!(
@@ -1142,34 +1061,27 @@ pub unsafe fn test_global_value_map_global_value_map() {
 }
 
 pub unsafe fn test_global_value_map_std_global_value_map() {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     rt::scoped!(Global<ObjectTemplate>, templ = Global::<ObjectTemplate>::new());
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let t = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(Local::<ObjectTemplate>::arrow(&raw const t), 1);
-        PersistentBase::<ObjectTemplate>::reset_with_isolate(&raw mut templ.base, isolate, &raw const t);
+        let t = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const t), 1);
+        PersistentBase::reset_with_isolate(&raw mut templ.base, isolate, &raw const t);
     }
     rt::object!(map = StdGlobalValueMap::construct(isolate));
     let global_handles = isolate::Isolate::global_handles(isolate as *const isolate::Isolate);
     let initial_handle_count = GlobalHandles::handles_count(global_handles);
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut obj = PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::get(
+        let mut obj = PersistentValueMapBase::get(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>,
             7,
         );
@@ -1178,42 +1090,37 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         {
             let t: i32 = 7;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<DefaultGlobalMapTraits>::set(
-                t_2.p(),
-                map as *mut GlobalValueMap<DefaultGlobalMapTraits>,
-                &raw const t,
-                expected,
-            );
+            GlobalValueMap::set(t_2.p(), map as *mut GlobalValueMap<DefaultGlobalMapTraits>, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
         );
-        obj = PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::get(
+        obj = PersistentValueMapBase::get(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>,
             7,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(obj)
+                Local::from_local_object(obj)
             )),
             c"expected->Equals(env.local(), obj).FromJust()"
         );
-        let mut ref_ = PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::get_reference(
+        let mut ref_ = PersistentValueMapBase::get_reference(
             map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>,
             7,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(ref_.new_local(isolate))
+                Local::from_local_object(ref_.new_local(isolate))
             )),
             c"expected->Equals(env.local(), ref.NewLocal(isolate)).FromJust()"
         );
@@ -1221,46 +1128,38 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::remove::<
             { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
             rt::c_void,
-            (),
+            _,
         >(
             &raw mut removed, map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>, 7
         );
         let _removed = rt::guard(&raw mut removed);
         check_eq!(
             0,
-            PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
             ) as i32,
             c"0 == static_cast<int>(map.Size())"
         );
-        check!(
-            Local::<v8_object::Object>::eq_persistent_base(&raw const expected, &raw const removed.base),
-            c"expected == removed"
-        );
+        check!(Local::eq_persistent_base(&raw const expected, &raw const removed.base), c"expected == removed");
         {
             rt::temp!(t, Global<v8_object::Object>);
             PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::remove::<
                 { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
                 rt::c_void,
-                (),
+                _,
             >(t.p(), map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>, 7);
-            Global::<v8_object::Object>::assign(&raw mut removed, t.live());
+            Global::assign(&raw mut removed, t.live());
         }
         check!(removed.base.base.is_empty(), c"removed.IsEmpty()");
         {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<DefaultGlobalMapTraits>::set(
-                t_2.p(),
-                map as *mut GlobalValueMap<DefaultGlobalMapTraits>,
-                &raw const t,
-                expected,
-            );
+            GlobalValueMap::set(t_2.p(), map as *mut GlobalValueMap<DefaultGlobalMapTraits>, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
@@ -1268,17 +1167,12 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<DefaultGlobalMapTraits>::set(
-                t_2.p(),
-                map as *mut GlobalValueMap<DefaultGlobalMapTraits>,
-                &raw const t,
-                expected,
-            );
+            GlobalValueMap::set(t_2.p(), map as *mut GlobalValueMap<DefaultGlobalMapTraits>, &raw const t, expected);
             t_2.live();
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
@@ -1289,34 +1183,31 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
             let t: i32 = 8;
             rt::temp!(t_2, Global<v8_object::Object>);
             rt::temp!(t_3, Global<v8_object::Object>);
-            GlobalValueMap::<DefaultGlobalMapTraits>::set_global(
+            GlobalValueMap::set_global(
                 t_3.p(),
                 map as *mut GlobalValueMap<DefaultGlobalMapTraits>,
                 &raw const t,
                 {
-                    *t_2.p() = Global::<v8_object::Object>::with_isolate(isolate, expected2);
+                    *t_2.p() = Global::with_isolate(isolate, expected2);
                     t_2.live()
                 },
                 &raw mut ref_,
             );
-            Global::<v8_object::Object>::assign(&raw mut removed, t_3.live());
+            Global::assign(&raw mut removed, t_3.live());
         }
         check_eq!(
             1,
-            PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
+            PersistentValueMapBase::size(
                 map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
             ) as i32,
             c"1 == static_cast<int>(map.Size())"
         );
+        check!(Local::eq_persistent_base(&raw const expected, &raw const removed.base), c"expected == removed");
         check!(
-            Local::<v8_object::Object>::eq_persistent_base(&raw const expected, &raw const removed.base),
-            c"expected == removed"
-        );
-        check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_object::Object>::arrow(&raw const expected2) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&raw const expected2) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(ref_.new_local(isolate))
+                Local::from_local_object(ref_.new_local(isolate))
             )),
             c"expected2->Equals(env.local(), ref.NewLocal(isolate)).FromJust()"
         );
@@ -1326,10 +1217,9 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         GlobalHandles::handles_count(global_handles),
         c"initial_handle_count + 1 == global_handles->handles_count()"
     );
-    if PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::is_weak::<
-        { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
-    >(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>)
-    {
+    if PersistentValueMapBase::is_weak::<{ DefaultGlobalMapTraits::CALLBACK_TYPE as u32 }>(
+        map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>,
+    ) {
         // We need to invoke GC without stack, otherwise the weak reference may not
         // be cleared because of conservative stack scanning.
         rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(CcTest::heap()));
@@ -1338,14 +1228,13 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::clear::<
             { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
             rt::c_void,
-            (),
+            _,
         >(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>);
     }
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     check_eq_3!(
@@ -1359,25 +1248,19 @@ pub unsafe fn test_global_value_map_std_global_value_map() {
         {
             let t: i32 = 9;
             rt::temp!(t_2, Global<v8_object::Object>);
-            GlobalValueMap::<DefaultGlobalMapTraits>::set(
-                t_2.p(),
-                map as *mut GlobalValueMap<DefaultGlobalMapTraits>,
-                &raw const t,
-                value,
-            );
+            GlobalValueMap::set(t_2.p(), map as *mut GlobalValueMap<DefaultGlobalMapTraits>, &raw const t, value);
             t_2.live();
         }
         PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::clear::<
             { DefaultGlobalMapTraits::CALLBACK_TYPE as u32 },
             rt::c_void,
-            (),
+            _,
         >(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>);
     }
     check_eq!(
         0,
-        PersistentValueMapBase::<i32, v8_object::Object, DefaultGlobalMapTraits>::size(
-            map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>
-        ) as i32,
+        PersistentValueMapBase::size(map as *mut PersistentValueMapBase<i32, v8_object::Object, DefaultGlobalMapTraits>)
+            as i32,
         c"0 == static_cast<int>(map.Size())"
     );
     check_eq_3!(
@@ -1396,53 +1279,47 @@ pub struct WeakCallCounterAndPersistent {
 
 impl WeakCallCounterAndPersistent {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Persistent::<Value>::destroy(&raw mut (*this).handle); }
+    pub unsafe fn destroy(this: *mut Self) { Persistent::destroy(&raw mut (*this).handle); }
 
     #[inline]
-    pub unsafe fn new(counter: *mut WeakCallCounter) -> Self { Self { counter, handle: Persistent::<Value>::new() } }
+    pub unsafe fn new(counter: *mut WeakCallCounter) -> Self { Self { counter, handle: Persistent::new() } }
 }
 
 pub unsafe fn weak_pointer_callback(data: *const WeakCallbackInfo<WeakCallCounterAndPersistent>) {
     check_eq!(
         1234,
-        WeakCallCounter::id((*<WeakCallbackInfo<WeakCallCounterAndPersistent>>::get_parameter(data)).counter),
+        WeakCallCounter::id((*WeakCallbackInfo::get_parameter(data)).counter),
         c"1234 == data.GetParameter()->counter->id()"
     );
-    WeakCallCounter::increment((*<WeakCallbackInfo<WeakCallCounterAndPersistent>>::get_parameter(data)).counter);
-    PersistentBase::<Value>::reset(
-        &raw mut (*<WeakCallbackInfo<WeakCallCounterAndPersistent>>::get_parameter(data)).handle.base,
-    );
+    WeakCallCounter::increment((*WeakCallbackInfo::get_parameter(data)).counter);
+    PersistentBase::reset(&raw mut (*WeakCallbackInfo::get_parameter(data)).handle.base);
 }
 
 pub unsafe fn load_ic_fast_api_direct_call_gc_move_stub(
     accessor: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)>,
 ) {
     rt::object!(
-        context = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
+        context = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
     );
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+    let obj = ObjectTemplate::make(isolate, Local::new());
     Template::set_native_data_property(
-        Local::<ObjectTemplate>::arrow(&raw const obj) as *mut Template,
-        Local::<Name>::from_local(v8_str(c"p1".as_ptr())),
+        Local::arrow(&raw const obj) as *mut Template,
+        Local::from_local(v8_str(c"p1".as_ptr())),
         accessor,
         None,
-        Local::<Data>::new(),
+        Local::new(),
         NONE,
         SideEffectType::HasSideEffect,
         SideEffectType::HasSideEffect,
     );
-    check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(context))), LocalContext::local(context), Local::<Value>::from_local(v8_str(c"o1".as_ptr())), Local::<Value>::from_local_object(MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(Local::<ObjectTemplate>::arrow(&raw const obj), LocalContext::local(context)))))), c"context->Global() ->Set(context.local(), v8_str(\"o1\"), obj->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
+    check!(Maybe::from_just_move(&mut v8_object::Object::set(Local::arrow(&Context::global(LocalContext::arrow(context))), LocalContext::local(context), Local::from_local(v8_str(c"o1".as_ptr())), Local::from_local_object(MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(Local::arrow(&raw const obj), LocalContext::local(context)))))), c"context->Global() ->Set(context.local(), v8_str(\"o1\"), obj->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
     *P_GETTER_COUNT_3.p() = 0;
     let result = compile_run_str(c"function f() {  for (var i = 0; i < 30; i++) o1.p1;  return o1.p1}f();".as_ptr());
     check!(
-        Maybe::<bool>::from_just_move(&mut Value::equals(
-            Local::<String>::arrow(&v8_str(c"Direct Getter Result".as_ptr())) as *const Value,
+        Maybe::from_just_move(&mut Value::equals(
+            Local::arrow(&v8_str(c"Direct Getter Result".as_ptr())) as *const Value,
             LocalContext::local(context),
             result
         )),
@@ -1727,7 +1604,7 @@ impl ApiNumberChecker<bool> {
     #[inline]
     pub unsafe fn new(value: bool, raise_exception: Behavior, args_count: i32) -> Self {
         Self {
-            base: BasicApiChecker::<bool, ApiNumberChecker<bool>, ()>::new(),
+            base: BasicApiChecker::new(),
             fast_value: false,
             slow_value: nothing_bool(),
             raise_exception,
@@ -1743,78 +1620,42 @@ impl ApiNumberChecker<bool> {
 impl ApiNumberChecker<f64> {
     #[inline]
     pub unsafe fn new(value: f64, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<f64, ApiNumberChecker<f64>, ()>::new(),
-            fast_value: 0.0,
-            slow_value: nothing_f64(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0.0, slow_value: nothing_f64(), raise_exception, args_count }
     }
 }
 
 impl ApiNumberChecker<f32> {
     #[inline]
     pub unsafe fn new(value: f32, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<f32, ApiNumberChecker<f32>, ()>::new(),
-            fast_value: 0.0,
-            slow_value: nothing(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0.0, slow_value: nothing(), raise_exception, args_count }
     }
 }
 
 impl ApiNumberChecker<i32> {
     #[inline]
     pub unsafe fn new(value: i32, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<i32, ApiNumberChecker<i32>, ()>::new(),
-            fast_value: 0,
-            slow_value: nothing_i32(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0, slow_value: nothing_i32(), raise_exception, args_count }
     }
 }
 
 impl ApiNumberChecker<isize> {
     #[inline]
     pub unsafe fn new(value: isize, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<isize, ApiNumberChecker<isize>, ()>::new(),
-            fast_value: 0,
-            slow_value: nothing_isize(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0, slow_value: nothing_isize(), raise_exception, args_count }
     }
 }
 
 impl ApiNumberChecker<u32> {
     #[inline]
     pub unsafe fn new(value: u32, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<u32, ApiNumberChecker<u32>, ()>::new(),
-            fast_value: 0,
-            slow_value: nothing_2(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0, slow_value: nothing_2(), raise_exception, args_count }
     }
 }
 
 impl ApiNumberChecker<usize> {
     #[inline]
     pub unsafe fn new(value: usize, raise_exception: Behavior, args_count: i32) -> Self {
-        Self {
-            base: BasicApiChecker::<usize, ApiNumberChecker<usize>, ()>::new(),
-            fast_value: 0,
-            slow_value: nothing_6(),
-            raise_exception,
-            args_count,
-        }
+        Self { base: BasicApiChecker::new(), fast_value: 0, slow_value: nothing_6(), raise_exception, args_count }
     }
 }
 
@@ -1830,7 +1671,7 @@ pub unsafe fn setup_test_bool_api_number_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_BOOL_API_NUMBER_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_BOOL_API_NUMBER_CHECKER.p() = CFunction::make::<
@@ -1855,13 +1696,13 @@ pub unsafe fn setup_test_bool_api_number_checker(
     } else {
         C_FUNC_NO_OPTIONS_BOOL_API_NUMBER_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<bool, ApiNumberChecker<bool>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -1871,49 +1712,46 @@ pub unsafe fn setup_test_bool_api_number_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -1929,7 +1767,7 @@ pub unsafe fn setup_test_bool_return_value_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_BOOL_RETURN_VALUE_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_BOOL_RETURN_VALUE_CHECKER.p() = CFunction::make::<
@@ -1954,13 +1792,13 @@ pub unsafe fn setup_test_bool_return_value_checker(
     } else {
         C_FUNC_NO_OPTIONS_BOOL_RETURN_VALUE_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<bool, ReturnValueChecker<bool>, bool>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -1970,49 +1808,46 @@ pub unsafe fn setup_test_bool_return_value_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2028,7 +1863,7 @@ pub unsafe fn setup_test_f64_api_number_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_F64_API_NUMBER_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_F64_API_NUMBER_CHECKER.p() =
@@ -2050,13 +1885,13 @@ pub unsafe fn setup_test_f64_api_number_checker(
     } else {
         C_FUNC_NO_OPTIONS_F64_API_NUMBER_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<f64, ApiNumberChecker<f64>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2066,49 +1901,46 @@ pub unsafe fn setup_test_f64_api_number_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2124,7 +1956,7 @@ pub unsafe fn setup_test_f64_return_value_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_F64_RETURN_VALUE_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_F64_RETURN_VALUE_CHECKER.p() =
@@ -2147,13 +1979,13 @@ pub unsafe fn setup_test_f64_return_value_checker(
     } else {
         C_FUNC_NO_OPTIONS_F64_RETURN_VALUE_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<f64, ReturnValueChecker<f64>, f64>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2163,49 +1995,46 @@ pub unsafe fn setup_test_f64_return_value_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2221,7 +2050,7 @@ pub unsafe fn setup_test_f32_api_number_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_F32_API_NUMBER_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_F32_API_NUMBER_CHECKER.p() =
@@ -2243,13 +2072,13 @@ pub unsafe fn setup_test_f32_api_number_checker(
     } else {
         C_FUNC_NO_OPTIONS_F32_API_NUMBER_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<f32, ApiNumberChecker<f32>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2259,49 +2088,46 @@ pub unsafe fn setup_test_f32_api_number_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2317,7 +2143,7 @@ pub unsafe fn setup_test_f32_return_value_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_F32_RETURN_VALUE_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_F32_RETURN_VALUE_CHECKER.p() =
@@ -2340,13 +2166,13 @@ pub unsafe fn setup_test_f32_return_value_checker(
     } else {
         C_FUNC_NO_OPTIONS_F32_RETURN_VALUE_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<f32, ReturnValueChecker<f32>, f32>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2356,49 +2182,46 @@ pub unsafe fn setup_test_f32_return_value_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2414,7 +2237,7 @@ pub unsafe fn setup_test_recursive_reentrant_js_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_RECURSIVE_REENTRANT_JS_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_RECURSIVE_REENTRANT_JS_CHECKER.p() = CFunction::make::<
@@ -2439,13 +2262,13 @@ pub unsafe fn setup_test_recursive_reentrant_js_checker(
     } else {
         C_FUNC_NO_OPTIONS_RECURSIVE_REENTRANT_JS_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<i32, RecursiveReentrantJSChecker, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2455,49 +2278,46 @@ pub unsafe fn setup_test_recursive_reentrant_js_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2513,7 +2333,7 @@ pub unsafe fn setup_test_allocation_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_ALLOCATION_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_ALLOCATION_CHECKER.p() = CFunction::make::<
@@ -2535,13 +2355,13 @@ pub unsafe fn setup_test_allocation_checker(
     }
     let c_func_ptr: *mut CFunction =
         if has_options { C_FUNC_OPTIONS_ALLOCATION_CHECKER.p() } else { C_FUNC_NO_OPTIONS_ALLOCATION_CHECKER.p() };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<i32, AllocationChecker, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2551,49 +2371,46 @@ pub unsafe fn setup_test_allocation_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2609,7 +2426,7 @@ pub unsafe fn setup_test_i32_api_number_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_I32_API_NUMBER_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_I32_API_NUMBER_CHECKER.p() = CFunction::make::<
@@ -2634,13 +2451,13 @@ pub unsafe fn setup_test_i32_api_number_checker(
     } else {
         C_FUNC_NO_OPTIONS_I32_API_NUMBER_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<i32, ApiNumberChecker<i32>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2650,49 +2467,46 @@ pub unsafe fn setup_test_i32_api_number_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2708,7 +2522,7 @@ pub unsafe fn setup_test_i32_return_value_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_I32_RETURN_VALUE_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_I32_RETURN_VALUE_CHECKER.p() = CFunction::make::<
@@ -2733,13 +2547,13 @@ pub unsafe fn setup_test_i32_return_value_checker(
     } else {
         C_FUNC_NO_OPTIONS_I32_RETURN_VALUE_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<i32, ReturnValueChecker<i32>, i32>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2749,49 +2563,46 @@ pub unsafe fn setup_test_i32_return_value_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2807,7 +2618,7 @@ pub unsafe fn setup_test_throw_in_reentrant_js_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_THROW_IN_REENTRANT_JS_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_THROW_IN_REENTRANT_JS_CHECKER.p() = CFunction::make::<
@@ -2832,13 +2643,13 @@ pub unsafe fn setup_test_throw_in_reentrant_js_checker(
     } else {
         C_FUNC_NO_OPTIONS_THROW_IN_REENTRANT_JS_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<i32, ThrowInReentrantJSChecker, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2848,49 +2659,46 @@ pub unsafe fn setup_test_throw_in_reentrant_js_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -2906,7 +2714,7 @@ pub unsafe fn setup_test_isize(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_ISIZE_GUARD.begin() {
         *C_FUNC_OPTIONS_ISIZE.p() = CFunction::make::<
@@ -2926,13 +2734,13 @@ pub unsafe fn setup_test_isize(
         C_FUNC_NO_OPTIONS_ISIZE_GUARD.end();
     }
     let c_func_ptr: *mut CFunction = if has_options { C_FUNC_OPTIONS_ISIZE.p() } else { C_FUNC_NO_OPTIONS_ISIZE.p() };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<isize, ApiNumberChecker<isize>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -2942,49 +2750,46 @@ pub unsafe fn setup_test_isize(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3000,7 +2805,7 @@ pub unsafe fn setup_test_u32_api_number_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_U32_API_NUMBER_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_U32_API_NUMBER_CHECKER.p() = CFunction::make::<
@@ -3025,13 +2830,13 @@ pub unsafe fn setup_test_u32_api_number_checker(
     } else {
         C_FUNC_NO_OPTIONS_U32_API_NUMBER_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<u32, ApiNumberChecker<u32>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -3041,49 +2846,46 @@ pub unsafe fn setup_test_u32_api_number_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3099,7 +2901,7 @@ pub unsafe fn setup_test_u32_return_value_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_U32_RETURN_VALUE_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_U32_RETURN_VALUE_CHECKER.p() = CFunction::make::<
@@ -3124,13 +2926,13 @@ pub unsafe fn setup_test_u32_return_value_checker(
     } else {
         C_FUNC_NO_OPTIONS_U32_RETURN_VALUE_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<u32, ReturnValueChecker<u32>, u32>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -3140,49 +2942,46 @@ pub unsafe fn setup_test_u32_return_value_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3198,7 +2997,7 @@ pub unsafe fn setup_test_usize(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_USIZE_GUARD.begin() {
         *C_FUNC_OPTIONS_USIZE.p() = CFunction::make::<
@@ -3218,13 +3017,13 @@ pub unsafe fn setup_test_usize(
         C_FUNC_NO_OPTIONS_USIZE_GUARD.end();
     }
     let c_func_ptr: *mut CFunction = if has_options { C_FUNC_OPTIONS_USIZE.p() } else { C_FUNC_NO_OPTIONS_USIZE.p() };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<usize, ApiNumberChecker<usize>, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -3234,49 +3033,46 @@ pub unsafe fn setup_test_usize(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3292,7 +3088,7 @@ pub unsafe fn setup_test_api_object_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_API_OBJECT_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_API_OBJECT_CHECKER.p() = CFunction::make::<
@@ -3314,13 +3110,13 @@ pub unsafe fn setup_test_api_object_checker(
     }
     let c_func_ptr: *mut CFunction =
         if has_options { C_FUNC_OPTIONS_API_OBJECT_CHECKER.p() } else { C_FUNC_NO_OPTIONS_API_OBJECT_CHECKER.p() };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<Local<Value>, ApiObjectChecker, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -3330,49 +3126,46 @@ pub unsafe fn setup_test_api_object_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3388,7 +3181,7 @@ pub unsafe fn setup_test_unexpected_object_checker(
     let mut isolate = CcTest::isolate();
     rt::scoped!(OptionalTryCatch, try_catch = OptionalTryCatch::new());
     if setup_try_catch {
-        OptionalTryCatch::emplace_3::<Isolate>(&raw mut try_catch, &raw mut isolate);
+        OptionalTryCatch::emplace_with_arg_2(&raw mut try_catch, &raw mut isolate);
     }
     if C_FUNC_OPTIONS_UNEXPECTED_OBJECT_CHECKER_GUARD.begin() {
         *C_FUNC_OPTIONS_UNEXPECTED_OBJECT_CHECKER.p() = CFunction::make::<
@@ -3413,13 +3206,13 @@ pub unsafe fn setup_test_unexpected_object_checker(
     } else {
         C_FUNC_NO_OPTIONS_UNEXPECTED_OBJECT_CHECKER.p()
     };
-    let _cmp = cmp_eq_impl_c_type_info_type((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
+    let _cmp = cmp_eq_impl_2((*(*c_func_ptr).argument_info(0)).get_type(), c_type_info_type::V8_VALUE);
     rt::check!(_cmp, v8_fatal, c"c_func_ptr->ArgumentInfo(0).GetType() == v8::CTypeInfo::Type::kV8Value");
     let checker_templ = FunctionTemplate::make(
         isolate,
         Some(BasicApiChecker::<Local<Value>, UnexpectedObjectChecker, ()>::slow_callback),
-        Local::<Data>::from_local_number(Number::make_f64(isolate, 42.5)),
-        Local::<Signature>::new(),
+        Local::from_local_number(Number::make_f64(isolate, 42.5)),
+        Local::new(),
         1,
         ConstructorBehavior::Throw,
         SideEffectType::HasSideEffect,
@@ -3429,49 +3222,46 @@ pub unsafe fn setup_test_unexpected_object_checker(
         0,
     );
     if !accept_any_receiver {
-        FunctionTemplate::set_accept_any_receiver(Local::<FunctionTemplate>::arrow(&raw const checker_templ), false);
+        FunctionTemplate::set_accept_any_receiver(Local::arrow(&raw const checker_templ), false);
     }
-    let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::set_internal_field_count(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
-        V8_WRAPPER_OBJECT_INDEX + 1,
-    );
+    let object_template = ObjectTemplate::make(isolate, Local::new());
+    ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
     Template::set_isolate(
-        Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+        Local::arrow(&raw const object_template) as *mut Template,
         isolate,
         c"api_func".as_ptr(),
         Local::<Data>::from_local_function_template(checker_templ),
         NONE,
     );
-    let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const object_template),
+    let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const object_template),
         LocalContext::local(env),
     ));
     v8_object::Object::set_aligned_pointer_in_internal_field(
-        Local::<v8_object::Object>::arrow(&raw const object),
+        Local::arrow(&raw const object),
         V8_WRAPPER_OBJECT_INDEX,
         checker as *mut rt::c_void,
         TEST_TYPE_TAG_A,
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-            Local::<Value>::from_local_object(object)
+            Local::from_local(v8_str(c"receiver".as_ptr())),
+            Local::from_local_object(object)
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"receiver\"), object) .FromJust()"
     );
     check!(
-        Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-            Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::from_just_move(&mut v8_object::Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"value".as_ptr())),
+            Local::from_local(v8_str(c"value".as_ptr())),
             initial_value
         )),
         c"(*env) ->Global() ->Set(env->local(), v8_str(\"value\"), initial_value) .FromJust()"
     );
-    use_!(Use::new::<Local<Value>>(&mut compile_run_str(source_code)));
+    use_!(Use::new(&mut compile_run_str(source_code)));
     if setup_try_catch { TryCatch::has_caught(OptionalTryCatch::arrow_mut_2(&raw mut try_catch)) } else { false }
 }
 
@@ -3779,11 +3569,7 @@ impl SeqOneByteStringChecker<bool, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_bool(f: *mut function_2<bool>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_BOOL_GUARD.begin() {
@@ -3796,8 +3582,8 @@ impl SeqOneByteStringChecker<bool, { Int64Representation::Number as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_bool),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -3806,35 +3592,32 @@ impl SeqOneByteStringChecker<bool, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<bool>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -3865,17 +3648,14 @@ impl SeqOneByteStringChecker<bool, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_bool(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<bool, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_bool(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_bool(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<bool>::call(&raw const (*receiver_ptr).func),
+            function_2::call(&raw const (*receiver_ptr).func),
         );
     }
 }
@@ -3884,11 +3664,7 @@ impl SeqOneByteStringChecker<f64, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_f64(f: *mut function_2<f64>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_F64_GUARD.begin() {
@@ -3896,15 +3672,15 @@ impl SeqOneByteStringChecker<f64, { Int64Representation::Number as u8 }> {
                 unsafe fn(usize, *const FastOneByteString) -> f64,
                 f64,
                 *const FastOneByteString,
-                false,
+                _,
             >(Some(Self::fast_callback_plain_f64), Int64Representation::Number);
             C_FUNCTION_F64_GUARD.end();
         }
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_f64),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -3913,35 +3689,32 @@ impl SeqOneByteStringChecker<f64, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<f64>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -3972,17 +3745,14 @@ impl SeqOneByteStringChecker<f64, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_f64(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<f64, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
         ReturnValue::<Value>::set_f64(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<f64>::call(&raw const (*receiver_ptr).func),
+            function_2::call(&raw const (*receiver_ptr).func),
         );
     }
 }
@@ -3991,11 +3761,7 @@ impl SeqOneByteStringChecker<f32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_f32(f: *mut function_2<f32>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_F32_GUARD.begin() {
@@ -4003,15 +3769,15 @@ impl SeqOneByteStringChecker<f32, { Int64Representation::Number as u8 }> {
                 unsafe fn(usize, *const FastOneByteString) -> f32,
                 f32,
                 *const FastOneByteString,
-                false,
+                _,
             >(Some(Self::fast_callback_plain_f32), Int64Representation::Number);
             C_FUNCTION_F32_GUARD.end();
         }
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_f32),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4020,35 +3786,32 @@ impl SeqOneByteStringChecker<f32, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<f32>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4079,17 +3842,14 @@ impl SeqOneByteStringChecker<f32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_f32(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<f32, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
         ReturnValue::<Value>::set_f64(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<f32>::call(&raw const (*receiver_ptr).func) as f64,
+            function_2::call(&raw const (*receiver_ptr).func) as f64,
         );
     }
 }
@@ -4098,11 +3858,7 @@ impl SeqOneByteStringChecker<i32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_i32(f: *mut function_2<i32>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_I32_GUARD.begin() {
@@ -4115,8 +3871,8 @@ impl SeqOneByteStringChecker<i32, { Int64Representation::Number as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_i32),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4125,35 +3881,32 @@ impl SeqOneByteStringChecker<i32, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<i32>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4184,17 +3937,14 @@ impl SeqOneByteStringChecker<i32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_i32(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<i32, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_i32(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_i32(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<i32>::call(&raw const (*receiver_ptr).func),
+            function_2::call(&raw const (*receiver_ptr).func),
         );
     }
 }
@@ -4203,11 +3953,7 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::BigInt as u8 }> {
     #[inline]
     pub unsafe fn test_isize_bigint(f: *mut function_2<isize>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_ISIZE_BIGINT_GUARD.begin() {
@@ -4222,8 +3968,8 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::BigInt as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_isize_bigint),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4232,35 +3978,32 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::BigInt as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<isize>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4291,19 +4034,16 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::BigInt as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_isize_bigint(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<isize, { Int64Representation::BigInt as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_local::<BigInt>(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             BigInt::make(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
-                function_2::<isize>::call(&raw const (*receiver_ptr).func),
+                function_2::call(&raw const (*receiver_ptr).func),
             ),
         );
     }
@@ -4313,11 +4053,7 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_isize_number(f: *mut function_2<isize>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_ISIZE_NUMBER_GUARD.begin() {
@@ -4332,8 +4068,8 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::Number as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_isize_number),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4342,35 +4078,32 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<isize>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4401,17 +4134,14 @@ impl SeqOneByteStringChecker<isize, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_isize_number(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<isize, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
         ReturnValue::<Value>::set_isize(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<isize>::call(&raw const (*receiver_ptr).func),
+            function_2::call(&raw const (*receiver_ptr).func),
         );
     }
 }
@@ -4420,11 +4150,7 @@ impl SeqOneByteStringChecker<u32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_u32(f: *mut function_2<u32>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_U32_GUARD.begin() {
@@ -4437,8 +4163,8 @@ impl SeqOneByteStringChecker<u32, { Int64Representation::Number as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_u32),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4447,35 +4173,32 @@ impl SeqOneByteStringChecker<u32, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<u32>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4506,17 +4229,14 @@ impl SeqOneByteStringChecker<u32, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_u32(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<u32, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
         ReturnValue::<Value>::set_u32(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            function_2::<u32>::call(&raw const (*receiver_ptr).func),
+            function_2::call(&raw const (*receiver_ptr).func),
         );
     }
 }
@@ -4525,11 +4245,7 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::BigInt as u8 }> {
     #[inline]
     pub unsafe fn test_usize_bigint(f: *mut function_2<usize>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_USIZE_BIGINT_GUARD.begin() {
@@ -4544,8 +4260,8 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::BigInt as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_usize_bigint),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4554,35 +4270,32 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::BigInt as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<usize>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4613,19 +4326,16 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::BigInt as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_usize_bigint(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<usize, { Int64Representation::BigInt as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_local::<BigInt>(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             BigInt::new_from_unsigned(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
-                function_2::<usize>::call(&raw const (*receiver_ptr).func),
+                function_2::call(&raw const (*receiver_ptr).func),
             ),
         );
     }
@@ -4635,11 +4345,7 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn test_usize_number(f: *mut function_2<usize>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_USIZE_NUMBER_GUARD.begin() {
@@ -4654,8 +4360,8 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::Number as u8 }> {
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_usize_number),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4664,35 +4370,32 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::Number as u8 }> {
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<usize>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4723,19 +4426,16 @@ impl SeqOneByteStringChecker<usize, { Int64Representation::Number as u8 }> {
     #[inline]
     pub unsafe fn slow_callback_usize_number(info: *const FunctionCallbackInfo<Value>) {
         let receiver_ptr = get_internal_field::<SeqOneByteStringChecker<usize, { Int64Representation::Number as u8 }>>(
-            Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
+            Local::deref(&FunctionCallbackInfo::<Value>::this_(info)),
             TEST_TYPE_TAG_A,
         );
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_local::<Number>(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             Number::make_f64(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
-                function_2::<usize>::call(&raw const (*receiver_ptr).func) as f64,
+                function_2::call(&raw const (*receiver_ptr).func) as f64,
             ),
         );
     }
@@ -4745,11 +4445,7 @@ impl SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u
     #[inline]
     pub unsafe fn test_void_ptr(f: *mut function_2<*mut rt::c_void>) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_VOID_PTR_GUARD.begin() {
@@ -4763,8 +4459,8 @@ impl SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_void_ptr),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4773,35 +4469,32 @@ impl SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
-        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::<*mut rt::c_void>::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_2::new_copy(f)).0));
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4831,17 +4524,12 @@ impl SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u
 
     #[inline]
     pub unsafe fn slow_callback_void_ptr(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr =
-            get_internal_field::<SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u8 }>>(
-                Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
-                TEST_TYPE_TAG_A,
-            );
+        let receiver_ptr = get_internal_field::<
+            SeqOneByteStringChecker<*mut rt::c_void, { Int64Representation::Number as u8 }>,
+        >(Local::deref(&FunctionCallbackInfo::<Value>::this_(info)), TEST_TYPE_TAG_A);
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
-        ReturnValue::<Value>::set_local::<External>(
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             External::make(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
@@ -4856,11 +4544,7 @@ impl SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function
     #[inline]
     pub unsafe fn test_void(f: *mut function_6) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = CcTest::isolate();
         if C_FUNCTION_VOID_GUARD.begin() {
@@ -4873,8 +4557,8 @@ impl SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function
         let checker_templ = FunctionTemplate::make(
             isolate,
             Some(Self::slow_callback_void),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             1,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
@@ -4883,35 +4567,32 @@ impl SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function
             0,
             0,
         );
-        let object_template = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
-        ObjectTemplate::set_internal_field_count(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
-            V8_WRAPPER_OBJECT_INDEX + 1,
-        );
+        let object_template = ObjectTemplate::make(isolate, Local::new());
+        ObjectTemplate::set_internal_field_count(Local::arrow(&raw const object_template), V8_WRAPPER_OBJECT_INDEX + 1);
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const object_template) as *mut Template,
+            Local::arrow(&raw const object_template) as *mut Template,
             isolate,
             c"api_func".as_ptr(),
             Local::<Data>::from_local_function_template(checker_templ),
             NONE,
         );
         rt::scoped!(Self, checker = Self::new(&mut rt::scoped(function_6::new_copy(f)).0));
-        let object = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             LocalContext::local(env),
         ));
         v8_object::Object::set_aligned_pointer_in_internal_field(
-            Local::<v8_object::Object>::arrow(&raw const object),
+            Local::arrow(&raw const object),
             V8_WRAPPER_OBJECT_INDEX,
             &raw mut checker as *mut rt::c_void,
             TEST_TYPE_TAG_A,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
-                Local::<v8_object::Object>::arrow(&Context::global(LocalContext::deref(env))),
+            Maybe::from_just_move(&mut v8_object::Object::set(
+                Local::arrow(&Context::global(LocalContext::deref(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"receiver".as_ptr())),
-                Local::<Value>::from_local_object(object)
+                Local::from_local(v8_str(c"receiver".as_ptr())),
+                Local::from_local_object(object)
             )),
             c"(*env) ->Global() ->Set(env.local(), v8_str(\"receiver\"), object) .FromJust()"
         );
@@ -4939,7 +4620,7 @@ impl SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function
     pub unsafe fn fast_callback(receiver: Local<v8_object::Object>, string: *const FastOneByteString) {
         let receiver_ptr = get_internal_field::<
             SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function_6>,
-        >(Local::<v8_object::Object>::deref(&raw const receiver), TEST_TYPE_TAG_A);
+        >(Local::deref(&raw const receiver), TEST_TYPE_TAG_A);
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::FastCalled);
         function_6::call(&raw const (*receiver_ptr).func);
     }
@@ -4950,16 +4631,11 @@ impl SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function
 
     #[inline]
     pub unsafe fn slow_callback_void(info: *const FunctionCallbackInfo<Value>) {
-        let receiver_ptr =
-            get_internal_field::<SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function_6>>(
-                Local::<v8_object::Object>::deref(&FunctionCallbackInfo::<Value>::this_(info)),
-                TEST_TYPE_TAG_A,
-            );
+        let receiver_ptr = get_internal_field::<
+            SeqOneByteStringChecker<(), { Int64Representation::Number as u8 }, function_6>,
+        >(Local::deref(&FunctionCallbackInfo::<Value>::this_(info)), TEST_TYPE_TAG_A);
         ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver_ptr).result, ApiCheckerResult::SlowCalled);
-        check!(
-            Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))),
-            c"info[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))), c"info[0]->IsString()");
         // do nothing
     }
 }

@@ -4,6 +4,8 @@
 //
 // From src/wasm/struct-types.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType, StructTypeBase};
 use crate::src::wasm::value_type::ValueType;
@@ -23,19 +25,20 @@ impl BuilderImpl<StructType, ValueType, WasmModuleSignatureStorage> {
             is_descriptor,
             is_shared,
             cursor: 0,
-            field_offsets: std::ptr::null_mut::<u32>(),
-            buffer: std::ptr::null_mut::<ValueType>(),
-            mutabilities: std::ptr::null_mut::<bool>(),
-            _of: std::marker::PhantomData,
+            field_offsets: ptr::null_mut(),
+            buffer: ptr::null_mut(),
+            mutabilities: ptr::null_mut(),
+            _of: PhantomData,
         };
         this.field_offsets = WasmModuleSignatureStorage::allocate_array::<u32>(storage, this.field_count as usize);
         this.buffer = WasmModuleSignatureStorage::allocate_array::<ValueType>(storage, field_count as i32 as usize);
-        this.mutabilities = WasmModuleSignatureStorage::allocate_array_bool(storage, field_count as i32 as usize);
+        this.mutabilities = WasmModuleSignatureStorage::allocate_array::<bool>(storage, field_count as i32 as usize);
         this
     }
 
     #[inline]
     pub unsafe fn build(this: *mut Self, compute_offsets: ComputeOffsets) -> *mut StructType {
+        // DCHECK_EQ(cursor, field_count);
         let result = WasmModuleSignatureStorage::make_u32(
             (*this).storage,
             &raw const (*this).field_count,

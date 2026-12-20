@@ -96,5 +96,5 @@ use crate::lib::variant::VariantI8I32;
 ///    };
 impl rt::Destroy for __split_buffer<VariantI8I32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VariantI8I32>) { __split_buffer::<VariantI8I32>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<VariantI8I32>) { __split_buffer::destroy_2::<()>(this) }
 }

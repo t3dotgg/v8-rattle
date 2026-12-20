@@ -82,7 +82,7 @@ impl CommonNodeCache {
     #[inline]
     pub unsafe fn find_float32_constant(this: *mut Self, value: f32) -> *mut *mut Node {
         // We canonicalize float constants at the bit representation level.
-        Int32NodeCache::find(&raw mut (*this).float32_constants, bit_cast::<f32, i32>(&raw const value))
+        Int32NodeCache::find(&raw mut (*this).float32_constants, bit_cast::<i32, _>(&raw const value))
     }
 
     #[inline]
@@ -99,25 +99,25 @@ impl CommonNodeCache {
     #[inline]
     pub unsafe fn find_number_constant(this: *mut Self, value: f64) -> *mut *mut Node {
         // We canonicalize double constants at the bit representation level.
-        Int64NodeCache::find(&raw mut (*this).number_constants, bit_cast::<f64, isize>(&raw const value))
+        Int64NodeCache::find(&raw mut (*this).number_constants, bit_cast::<isize, _>(&raw const value))
     }
 
     #[inline]
     pub unsafe fn find_relocatable_int32_constant(this: *mut Self, value: i32, rmode: i8) -> *mut *mut Node {
-        RelocInt32NodeCache::find(&raw mut (*this).relocatable_int32_constants, make_pair::<i32, i8>(value, rmode))
+        RelocInt32NodeCache::find_i32(&raw mut (*this).relocatable_int32_constants, make_pair(value, rmode))
     }
 
     #[inline]
     pub unsafe fn find_relocatable_int64_constant(this: *mut Self, value: isize, rmode: i8) -> *mut *mut Node {
-        RelocInt64NodeCache::find(&raw mut (*this).relocatable_int64_constants, make_pair::<isize, i8>(value, rmode))
+        RelocInt64NodeCache::find_isize(&raw mut (*this).relocatable_int64_constants, make_pair(value, rmode))
     }
 
     pub unsafe fn find_external_constant(this: *mut Self, value: ExternalReference) -> *mut *mut Node {
-        Int64NodeCache::find(&raw mut (*this).external_constants, bit_cast::<usize, isize>(&value.raw()))
+        Int64NodeCache::find(&raw mut (*this).external_constants, bit_cast::<isize, _>(&value.raw()))
     }
 
     pub unsafe fn find_heap_constant(this: *mut Self, value: Handle<HeapObject>) -> *mut *mut Node {
-        Int64NodeCache::find(&raw mut (*this).heap_constants, bit_cast::<usize, isize>(&value.base.address()))
+        Int64NodeCache::find(&raw mut (*this).heap_constants, bit_cast::<isize, _>(&value.base.address()))
     }
 
     /// Return all nodes from the cache.

@@ -4,6 +4,8 @@
 //
 // From include/cppgc/garbage-collected.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::visitor::Visitor;
 
 /// Base class for managed objects. Only descendent types of `GarbageCollected`
@@ -43,7 +45,7 @@ use crate::include::cppgc::visitor::Visitor;
 #[derive(Clone, Copy)]
 pub struct GarbageCollected<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> GarbageCollected<T> {
@@ -102,7 +104,7 @@ pub struct GarbageCollectedMixinVtable {
 pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GarbageCollectedMixinVtable { trace: GarbageCollectedMixin::trace },
     },));
 

@@ -9,22 +9,30 @@
 //
 // From third_party/libc++/src/include/__chrono/duration.h, third_party/libc++/src/include/__chrono/file_clock.h, third_party/libc++/src/include/__chrono/steady_clock.h, third_party/libc++/src/include/__chrono/system_clock.h, third_party/libc++/src/include/__chrono/time_point.h
 
+use std::marker::PhantomData;
 use crate::lib::compare::{partial_ordering, strong_ordering};
 use crate::lib::ratio::{kilo, mega, micro, milli, nano, ratio};
-#[cfg(feature = "benchmarks")]
-use crate::test_::benchmarks::cpp::copies::lib::chrono;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DurationCastRatio_2<_FromDuration, _ToDuration> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_FromDuration, _ToDuration)>,
+    pub _of: PhantomData<(_FromDuration, _ToDuration)>,
 }
 
 impl<const N: isize> DurationCastRatio_2<duration<i64, ratio<1, N>>, duration<rt::f80, ratio<1, N>>> {
     #[inline]
     pub unsafe fn call(self, __fd: duration<i64, ratio<1, N>>) -> duration<rt::f80, ratio<1, N>> {
-        duration::<rt::f80, ratio<1, N>>::from_rtf80(&rt::f80_from_i64(__fd.count()))
+        duration::from_rtf80(&rt::f80_from_i64(__fd.count()))
+    }
+}
+
+impl<const N: isize> Call<i64, N, rt::f80, N, 0>
+    for DurationCastRatio_2<duration<i64, ratio<1, N>>, duration<rt::f80, ratio<1, N>>>
+{
+    #[inline(always)]
+    unsafe fn call(this: Self, __fd: duration<i64, ratio<1, N>>) -> duration<rt::f80, ratio<1, N>> {
+        DurationCastRatio_2::<duration<i64, ratio<1, N>>, duration<rt::f80, ratio<1, N>>>::call(this, __fd)
     }
 }
 
@@ -32,7 +40,7 @@ impl<const N: isize> DurationCastRatio_2<duration<i64, ratio<1, N>>, duration<rt
 #[derive(Clone, Copy)]
 pub struct DurationCastRatio<_FromDuration, _ToDuration, _Period = ratio<1, 1000000000>> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_FromDuration, _ToDuration, _Period)>,
+    pub _of: PhantomData<(_FromDuration, _ToDuration, _Period)>,
 }
 
 pub type DurationCastNano = DurationCastRatio<nanoseconds, duration<f64, ratio<1>>>;
@@ -44,11 +52,23 @@ impl<const N: isize, const M: isize> DurationCastRatio<duration<i64, ratio<1, N>
     }
 }
 
+#[cfg(feature = "benchmarks")]
+rt::forward!(DurationCastNano as Call<i64, 1000000000, f64, 1, 0>: call(this: Self, __fd: nanoseconds) -> duration<f64, ratio<1>> = Self::call);
+
+impl<const N: isize, const M: isize, const K: i64> Call<i64, N, i64, 1000, K>
+    for DurationCastRatio<duration<i64, ratio<1, N>>, milliseconds, ratio<1, M>>
+{
+    #[inline(always)]
+    unsafe fn call(this: Self, __fd: duration<i64, ratio<1, N>>) -> milliseconds {
+        DurationCastRatio::<duration<i64, ratio<1, N>>, milliseconds, ratio<1, M>>::call::<K>(this, __fd)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __duration_cast<_FromDuration, _ToDuration, _Period> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_FromDuration, _ToDuration, _Period)>,
+    pub _of: PhantomData<(_FromDuration, _ToDuration, _Period)>,
 }
 
 pub type DurationCastMega = __duration_cast<duration<rt::f80, ratio<1>>, duration<rt::f80, micro>, mega>;
@@ -58,7 +78,7 @@ pub type DurationCastKilo = __duration_cast<duration<rt::f80, ratio<1>>, duratio
 impl<const N: isize> __duration_cast<duration<rt::f80, ratio<1>>, duration<rt::f80, ratio<1, N>>, ratio<N>> {
     #[inline]
     pub unsafe fn call<const M: i64>(self, __fd: duration<rt::f80, ratio<1>>) -> duration<rt::f80, ratio<1, N>> {
-        duration::<rt::f80, ratio<1, N>>::from_rtf80(&rt::f80_mul(__fd.count(), rt::f80_from_i64(M)))
+        duration::from_rtf80(&rt::f80_mul(__fd.count(), rt::f80_from_i64(M)))
     }
 }
 
@@ -69,55 +89,36 @@ impl<const N: isize, const M: isize> __duration_cast<duration<i64, ratio<1, N>>,
     }
 }
 
-#[inline]
-pub unsafe fn duration_cast_rtf80_rtf80<const N: isize, const M: i64>(
-    __fd: duration<rt::f80, ratio<1>>,
-) -> duration<rt::f80, ratio<1, N>> {
-    rt::zeroed::<__duration_cast<duration<rt::f80, ratio<1>>, duration<rt::f80, ratio<1, N>>, ratio<N>>>()
-        .call::<M>(__fd)
-}
-
-#[inline]
-pub unsafe fn duration_cast_rtf80_i64<const N: isize>(
-    __fd: duration<i64, ratio<1, N>>,
-) -> duration<rt::f80, ratio<1, N>> {
-    rt::zeroed::<DurationCastRatio_2<duration<i64, ratio<1, N>>, duration<rt::f80, ratio<1, N>>>>().call(__fd)
-}
-
-#[inline]
-pub unsafe fn duration_cast<const N: isize, const M: isize, const K: i64>(
-    __fd: duration<i64, ratio<1, N>>,
-) -> nanoseconds {
-    rt::zeroed::<__duration_cast<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>>>().call::<K>(__fd)
-}
-
-#[inline]
-pub unsafe fn duration_cast_milliseconds<const N: isize, const M: isize, const K: i64>(
-    __fd: duration<i64, ratio<1, N>>,
-) -> milliseconds {
-    rt::zeroed::<DurationCastRatio<duration<i64, ratio<1, N>>, milliseconds, ratio<1, M>>>().call::<K>(__fd)
-}
-
-#[cfg(feature = "benchmarks")]
-rt::forward!(nanoseconds as DurationCast<f64, 1, duration<f64, ratio<1>>, 0, 0>: duration_cast(__fd: Self) -> duration<f64, ratio<1>> = chrono::duration_cast);
-
-impl<const N: isize, const M: i64> DurationCast<rt::f80, N, duration<rt::f80, ratio<1, N>>, 0, M>
-    for duration<rt::f80, ratio<1>>
+impl<const N: isize, const M: i64> Call<rt::f80, 1, rt::f80, N, M>
+    for __duration_cast<duration<rt::f80, ratio<1>>, duration<rt::f80, ratio<1, N>>, ratio<N>>
 {
     #[inline(always)]
-    unsafe fn duration_cast(__fd: Self) -> duration<rt::f80, ratio<1, N>> { duration_cast_rtf80_rtf80::<N, M>(__fd) }
+    unsafe fn call(this: Self, __fd: duration<rt::f80, ratio<1>>) -> duration<rt::f80, ratio<1, N>> {
+        __duration_cast::<duration<rt::f80, ratio<1>>, duration<rt::f80, ratio<1, N>>, ratio<N>>::call::<M>(this, __fd)
+    }
 }
 
-impl<const N: isize> DurationCast<rt::f80, N, duration<rt::f80, ratio<1, N>>, 0, 0> for duration<i64, ratio<1, N>> {
-    #[inline(always)]
-    unsafe fn duration_cast(__fd: Self) -> duration<rt::f80, ratio<1, N>> { duration_cast_rtf80_i64::<N>(__fd) }
-}
-
-impl<const N: isize, const M: isize, const K: i64> DurationCast<i64, 1000000000, nanoseconds, M, K>
-    for duration<i64, ratio<1, N>>
+impl<const N: isize, const M: isize, const K: i64> Call<i64, N, i64, 1000000000, K>
+    for __duration_cast<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>>
 {
     #[inline(always)]
-    unsafe fn duration_cast(__fd: Self) -> nanoseconds { duration_cast::<N, M, K>(__fd) }
+    unsafe fn call(this: Self, __fd: duration<i64, ratio<1, N>>) -> nanoseconds {
+        __duration_cast::<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>>::call::<K>(this, __fd)
+    }
+}
+
+pub trait Call<T, const N: isize, U, const M: isize, const K: i64>: Sized {
+    unsafe fn call(this: Self, __fd: duration<T, ratio<1, N>>) -> duration<U, ratio<1, M>>;
+}
+
+#[inline]
+pub unsafe fn duration_cast<_Rep: Copy, const N: isize, T: Copy, const M: isize, U: Copy, const K: i64>(
+    __fd: duration<_Rep, ratio<1, N>>,
+) -> duration<T, ratio<1, M>>
+where
+    U: Call<_Rep, N, T, M, K>,
+{
+    <U as Call<_Rep, N, T, M, K>>::call(rt::zeroed::<U>(), __fd)
 }
 
 #[repr(C)]
@@ -140,7 +141,7 @@ impl duration_values {
 #[derive(Clone, Copy)]
 pub struct duration<_Rep, _Period> {
     pub __rep: _Rep,
-    pub _of: std::marker::PhantomData<_Period>,
+    pub _of: PhantomData<_Period>,
 }
 
 pub type nanoseconds = duration<i64, nano>;
@@ -153,20 +154,15 @@ pub type seconds = duration<i64, ratio<1>>;
 
 impl<_Rep: Copy, const N: isize> duration<_Rep, ratio<1, N>> {
     #[inline]
-    pub unsafe fn new(__r: _Rep) -> Self { Self { __rep: __r, _of: std::marker::PhantomData } }
+    pub unsafe fn new(__r: _Rep) -> Self { Self { __rep: __r, _of: PhantomData } }
 
     /// conversions
     #[inline]
-    pub unsafe fn from_0<_Rep2: Copy, const M: isize, const K: isize, const L: i64>(
-        __d: duration<_Rep2, ratio<1, M>>,
-    ) -> Self
+    pub unsafe fn from_0<_Rep2: Copy, const M: isize, T: Copy, const K: i64>(__d: duration<_Rep2, ratio<1, M>>) -> Self
     where
-        duration<_Rep2, ratio<1, M>>: DurationCast<_Rep, N, Self, K, L>,
+        T: Call<_Rep2, M, _Rep, N, K>,
     {
-        Self {
-            __rep: <duration<_Rep2, ratio<1, M>> as DurationCast<_Rep, N, Self, K, L>>::duration_cast(__d).count(),
-            _of: std::marker::PhantomData,
-        }
+        Self { __rep: duration_cast::<_, _, _Rep, N, T, K>(__d).count(), _of: PhantomData }
     }
 
     // observer
@@ -177,12 +173,12 @@ impl<_Rep: Copy, const N: isize> duration<_Rep, ratio<1, N>> {
 
 impl<const N: isize> duration<rt::f80, ratio<1, N>> {
     #[inline]
-    pub unsafe fn from_rtf80(__r: *const rt::f80) -> Self { Self { __rep: *__r, _of: std::marker::PhantomData } }
+    pub unsafe fn from_rtf80(__r: *const rt::f80) -> Self { Self { __rep: *__r, _of: PhantomData } }
 }
 
 impl<const N: isize> duration<i64, ratio<1, N>> {
     #[inline]
-    pub unsafe fn from_i32(__r: i32) -> Self { Self { __rep: __r as i64, _of: std::marker::PhantomData } }
+    pub unsafe fn from_i32(__r: i32) -> Self { Self { __rep: __r as i64, _of: PhantomData } }
 
     // special values
 
@@ -199,10 +195,6 @@ impl nanoseconds {
 
     #[inline]
     pub unsafe fn max() -> Self { Self::new(duration_values::max()) }
-}
-
-pub trait DurationCast<T, const N: isize, _ToDuration, const M: isize, const K: i64>: Sized {
-    unsafe fn duration_cast(__fd: Self) -> _ToDuration;
 }
 
 #[inline]
@@ -227,7 +219,8 @@ pub unsafe fn cmp_nano<const N: isize, const M: isize, const K: i64>(
     __rhs: duration<i64, ratio<1, N>>,
 ) -> strong_ordering {
     let l = __lhs.count();
-    let r = nanoseconds::from_0::<i64, N, M, K>(__rhs).count();
+    let r = nanoseconds::from_0::<_, _, __duration_cast<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>>, K>(__rhs)
+        .count();
     if l < r {
         strong_ordering::LESS
     } else if l > r {
@@ -242,8 +235,20 @@ pub unsafe fn cmp_ratio<const N: isize, const M: i64>(
     __lhs: duration<i64, ratio<1, N>>,
     __rhs: duration<rt::f80, ratio<1>>,
 ) -> partial_ordering {
-    let l = duration::<rt::f80, ratio<1, N>>::from_0::<i64, N, 0, 0>(__lhs).count();
-    let r = duration::<rt::f80, ratio<1, N>>::from_0::<rt::f80, 1, 0, M>(__rhs).count();
+    let l = duration::<rt::f80, ratio<1, N>>::from_0::<
+        _,
+        _,
+        DurationCastRatio_2<duration<i64, ratio<1, N>>, duration<rt::f80, ratio<1, N>>>,
+        0,
+    >(__lhs)
+    .count();
+    let r = duration::<rt::f80, ratio<1, N>>::from_0::<
+        _,
+        _,
+        __duration_cast<duration<rt::f80, ratio<1>>, duration<rt::f80, ratio<1, N>>, ratio<N>>,
+        M,
+    >(__rhs)
+    .count();
     if rt::f80_lt(l, r) {
         partial_ordering::LESS
     } else if rt::f80_lt(r, l) {
@@ -262,7 +267,7 @@ pub unsafe fn sub<const N: isize>(
     __lhs: duration<i64, ratio<1, N>>,
     __rhs: duration<i64, ratio<1, N>>,
 ) -> duration<i64, ratio<1, N>> {
-    duration::<i64, ratio<1, N>>::new(__lhs.count().wrapping_sub(__rhs.count()))
+    duration::new(__lhs.count().wrapping_sub(__rhs.count()))
 }
 
 #[repr(C)]
@@ -287,7 +292,7 @@ pub struct system_clock {
 #[derive(Clone, Copy)]
 pub struct time_point<_Clock, _Duration> {
     pub __d: _Duration,
-    pub _of: std::marker::PhantomData<_Clock>,
+    pub _of: PhantomData<_Clock>,
 }
 
 impl<_Clock: Copy, const N: isize> time_point<_Clock, duration<i64, ratio<1, N>>> {
@@ -304,5 +309,5 @@ pub unsafe fn sub_time_point<_Clock: Copy, const N: isize>(
     __lhs: time_point<_Clock, duration<i64, ratio<1, N>>>,
     __rhs: time_point<_Clock, duration<i64, ratio<1, N>>>,
 ) -> duration<i64, ratio<1, N>> {
-    sub::<N>(__lhs.time_since_epoch(), __rhs.time_since_epoch())
+    sub(__lhs.time_since_epoch(), __rhs.time_since_epoch())
 }

@@ -51,14 +51,9 @@ impl Zone {
             rt::temp!(t, function<*const __policy_storage, *const Node>);
             rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
             let p = memory as *mut ModificationObserver;
-            function::<*const __policy_storage, *const Node>::construct::<TestSloppyEqualityFactoryOperatorChangeClosure>(
-                t.p(),
-                *args,
-            );
+            function::<*const __policy_storage, *const Node>::construct(t.p(), *args);
             ModificationObserver::construct(p, t.live(), {
-                function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
-                    TestSloppyEqualityFactoryOperatorChangeClosure_2,
-                >(t_2.p(), *args_2);
+                function_4::<*const Node, *const ObservableNodeState, i32>::construct(t_2.p(), *args_2);
                 t_2.live()
             });
             p

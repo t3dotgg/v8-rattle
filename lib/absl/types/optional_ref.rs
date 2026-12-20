@@ -58,6 +58,7 @@
 //
 // From third_party/abseil-cpp/absl/types/optional_ref.h
 
+use std::ptr;
 use crate::lib::optional::nullopt_t;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -70,7 +71,7 @@ pub struct optional_ref {
 
 impl optional_ref {
     #[inline]
-    pub unsafe fn new(p1: nullopt_t) -> Self { Self { ptr: std::ptr::null_mut::<string_view>() } }
+    pub unsafe fn new(p1: nullopt_t) -> Self { Self { ptr: ptr::null_mut() } }
 
     /// Constructor given a concrete value.
     #[inline]
@@ -85,6 +86,6 @@ impl optional_ref {
     #[inline]
     pub unsafe fn value_or(self, default_value: *const string) -> string_view {
         // Instantiate std::optional<T>::value_or(U) to trigger its static_asserts.
-        if !self.ptr.is_null() { *self.ptr } else { string::to_string_view(default_value) }
+        if !self.ptr.is_null() { *self.ptr } else { string::to_basic_string_view(default_value) }
     }
 }

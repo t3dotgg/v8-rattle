@@ -4,11 +4,12 @@
 //
 // From src/objects/js-plural-rules-inl.h, src/objects/js-plural-rules.cc, src/objects/js-plural-rules.h
 
+use std::ptr;
 use crate::imports::get_available_locales_u_error_code;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::lib::algorithm::replace;
 use crate::lib::array::{array, to_array_2, to_array_4};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, shared_ptr, unique_ptr};
+use crate::lib::memory::{UniquePtrStringTreeNode, allocator, default_delete, eq_unique_ptr, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
 use crate::lib::span::span;
@@ -16,35 +17,33 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::strenum::{StringEnumeration, StringEnumerationVtable};
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_success};
+use crate::lib::tree::__tree_node;
 use crate::lib::vector::vector;
 use crate::src::base::lazy_instance::{Construct, DefaultConstructTrait, LazyInstanceImpl};
 use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::isolate::{Isolate, maybe_return};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_on_exception, assign_return_on_exception_2, maybe_return, maybe_return_2, throw_new_error,
+};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
-use crate::src::objects::intl_objects::{
-    CompactDisplay, Intl, IntlNotation, MatcherOption, NumberFormatDigitOptions, ResolvedLocale,
-};
-use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::intl_objects::{CompactDisplay, Intl, IntlNotation, ResolvedLocale};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_plural_rules_internal::{ICU4CPluralRulesBackend, PluralRulesInternal};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::option_utils::{
     coerce_options_to_object, get_string_option_string_view_compact_display,
     get_string_option_string_view_intl_notation, get_string_option_string_view_js_plural_rules_type,
 };
-use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 
 #[repr(C)]
@@ -91,7 +90,7 @@ impl JSPluralRulesType {
 
 impl JSPluralRulesFlags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 rt::forward!(JSPluralRulesFlags as New<u32>: new(p1: u32) -> Self = Self::new);
@@ -108,7 +107,7 @@ impl JSPluralRules {
 
     #[inline]
     pub unsafe fn set_locale(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -121,12 +120,7 @@ impl JSPluralRules {
 
     #[inline]
     pub unsafe fn internal(this: *const Self) -> Tagged<CppGCManaged<PluralRulesInternal>> {
-        cast::<
-            Tagged<CppGCManaged<PluralRulesInternal>>,
-            Tagged<CppGCManaged<PluralRulesInternal>>,
-            CppGCManaged<PluralRulesInternal>,
-            CppGCManaged<PluralRulesInternal>,
-        >((*this).internal.load())
+        cast::<CppGCManaged<PluralRulesInternal>, CppGCManaged<PluralRulesInternal>, _, _>((*this).internal.load())
     }
 
     #[inline]
@@ -135,16 +129,12 @@ impl JSPluralRules {
         value: Tagged<CppGCManaged<PluralRulesInternal>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<CppGCManaged<PluralRulesInternal>>>::store(
-            &raw mut (*this).internal,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).internal, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, type_: JSPluralRulesType) {
+        // DCHECK(Flags::TypeBit::is_valid(type));
         Self::set_flags(this, Self::flags(this).with_type(type_));
     }
 
@@ -153,16 +143,12 @@ impl JSPluralRules {
 
     pub unsafe fn type_as_string(this: *const Self, isolate: *mut Isolate) -> Handle<String> {
         match Self::type_(this) {
-            JSPluralRulesType::CARDINAL => {
-                Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::cardinal_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
-            }
-            JSPluralRulesType::ORDINAL => {
-                Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::ordinal_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
-            }
+            JSPluralRulesType::CARDINAL => Handle::<String>::from_handle(FactoryBase::cardinal_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
+            JSPluralRulesType::ORDINAL => Handle::<String>::from_handle(FactoryBase::ordinal_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            )),
         }
     }
 
@@ -178,106 +164,90 @@ impl JSPluralRules {
             Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
-            return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
-        }
+        maybe_return_2!(MaybeDirectHandle::from_direct_handle(DirectHandle::<Self>::new()), maybe_requested_locales);
         let mut requested_locales = rt::room!(vector<string, allocator<string>>);
-        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        Maybe::<vector<string, allocator<string>>>::from_just_string_vector(
+            &raw mut requested_locales,
+            maybe_requested_locales,
+        );
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle::<JSReceiver>::new();
-        if !coerce_options_to_object(isolate, options_obj, service).to(&raw mut options) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut options, coerce_options_to_object(isolate, options_obj, service));
         // 5. Let matcher be ? GetOption(options, "localeMatcher", "string",
         // « "lookup", "best fit" », "best fit").
         // 6. Set opt.[[localeMatcher]] to matcher.
         let maybe_locale_matcher = Intl::get_locale_matcher(isolate, options, service);
         maybe_return!(maybe_locale_matcher, MaybeDirectHandle::<Self>::new());
-        let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
+        let matcher = Maybe::from_just(&raw const maybe_locale_matcher);
         // 7. Let t be ? GetOption(options, "type", "string", « "cardinal",
         // "ordinal" », "cardinal").
         let maybe_type = get_string_option_string_view_js_plural_rules_type(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::type_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::type_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"cardinal"),
-                    string_view::of(c"ordinal"),
-                ]),
-            ),
-            span::<JSPluralRulesType, *const JSPluralRulesType>::from_array::<2>(&array::<JSPluralRulesType, 2> {
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"cardinal"),
+                string_view::of(c"ordinal"),
+            ])),
+            span::from_array(&array::<JSPluralRulesType, 2> {
                 __elems: [JSPluralRulesType::CARDINAL, JSPluralRulesType::ORDINAL],
             }),
-            optional::<JSPluralRulesType>::from_v(JSPluralRulesType::CARDINAL),
+            optional::from_value(JSPluralRulesType::CARDINAL),
         );
         maybe_return!(maybe_type, MaybeDirectHandle::<Self>::new());
-        let type_ = Maybe::<JSPluralRulesType>::from_just(&raw const maybe_type);
+        let type_ = Maybe::from_just(&raw const maybe_type);
         let mut notation = IntlNotation::STANDARD;
         // 9. Let notation be ? GetOption(options, "notation", "string", «
         // "standard", "scientific",  "engineering", "compact" », "standard").
-        if !Maybe::<IntlNotation>::to(
-            &get_string_option_string_view_intl_notation(
+        assign_return_on_exception_2!(
+            &raw mut notation,
+            get_string_option_string_view_intl_notation(
                 isolate,
                 options,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::notation_string::<
-                    Isolate,
-                >(
+                DirectHandle::from_handle_internalized_string(FactoryBase::notation_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 service,
-                span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<
-                    *const [string_view; 4],
-                    string_view,
-                >(&[
+                span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
                     string_view::of(c"standard"),
                     string_view::of(c"scientific"),
                     string_view::of(c"engineering"),
-                    string_view::of(c"compact"),
+                    string_view::of(c"compact")
                 ])),
-                span::<IntlNotation, *const IntlNotation>::from_array::<4>(&array::<IntlNotation, 4> {
+                span::from_array(&array::<IntlNotation, 4> {
                     __elems: [
                         IntlNotation::STANDARD,
                         IntlNotation::SCIENTIFIC,
                         IntlNotation::ENGINEERING,
-                        IntlNotation::COMPACT,
-                    ],
+                        IntlNotation::COMPACT
+                    ]
                 }),
-                optional::<IntlNotation>::from_v(IntlNotation::STANDARD),
-            ),
-            &raw mut notation,
-        ) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+                optional::from_value(IntlNotation::STANDARD)
+            )
+        );
         // 10. Set pluralRules.[[Notation]] to notation.
         // 28. Let compactDisplay be ? GetOption(options, "compactDisplay",
         // "string", « "short", "long" »,  "short").
         let maybe_compact_display = get_string_option_string_view_compact_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::compact_display_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::compact_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"short"),
-                    string_view::of(c"long"),
-                ]),
-            ),
-            span::<CompactDisplay, *const CompactDisplay>::from_array::<2>(&array::<CompactDisplay, 2> {
-                __elems: [CompactDisplay::SHORT, CompactDisplay::LONG],
-            }),
-            optional::<CompactDisplay>::from_v(CompactDisplay::SHORT),
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"short"),
+                string_view::of(c"long"),
+            ])),
+            span::from_array(&array::<CompactDisplay, 2> { __elems: [CompactDisplay::SHORT, CompactDisplay::LONG] }),
+            optional::from_value(CompactDisplay::SHORT),
         );
         maybe_return!(maybe_compact_display, MaybeDirectHandle::<Self>::new());
-        let compact_display = Maybe::<CompactDisplay>::from_just(&raw const maybe_compact_display);
+        let compact_display = Maybe::from_just(&raw const maybe_compact_display);
         // Note: The spec says we should do resolve_locale after performing
         // set_number_format_digit_options but we need the locale to create all
         // the ICU data structures.
@@ -302,21 +272,13 @@ impl JSPluralRules {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
+            !Maybe::to_ptr_2(t_2.live(), r)
         } {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
-        let locale_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let locale_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::c_str(&raw const (*r).locale),
+            string::c_str_i8(&raw const (*r).locale),
             AllocationType::Young,
         ));
         // 11. Perform ? SetNumberFormatDigitOptions(pluralRules, options, 0, 3,
@@ -329,35 +291,22 @@ impl JSPluralRules {
             matches!(notation, IntlNotation::COMPACT),
             service,
         );
-        if Maybe::<NumberFormatDigitOptions>::is_empty_2(&raw const maybe_digit_options) {
+        if Maybe::is_empty_2(&raw const maybe_digit_options) {
             return MaybeDirectHandle::<Self>::new();
         }
-        let digit_options = Maybe::<NumberFormatDigitOptions>::from_just_3(&raw const maybe_digit_options);
+        let digit_options = Maybe::from_just_2(&raw const maybe_digit_options);
         rt::scoped!(unique_ptr<PluralRulesInternal, default_delete<PluralRulesInternal>>, internal = PluralRulesInternal::create(isolate, r, type_, notation, compact_display, &raw const digit_options));
-        if eq_unique_ptr::<PluralRulesInternal, default_delete<PluralRulesInternal>>(
-            internal,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        if eq_unique_ptr(internal, ptr::null_mut()) {
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
-        let managed_internal = DirectHandle::<CppGCManaged<PluralRulesInternal>>::from_handle(CppGCManaged::<
-            PluralRulesInternal,
-        >::create(
+        let managed_internal = DirectHandle::from_handle(CppGCManaged::<PluralRulesInternal>::create(
             isolate,
             0,
             <shared_ptr<PluralRulesInternal>>::from_unique_ptr(&raw mut internal),
             AllocationType::Young,
         ));
         // Now all properties are ready, so we can allocate the result object.
-        let plural_rules = DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
+        let plural_rules = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
             Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
         ));
         Self::set_flags(plural_rules.arrow().arrow().arrow(), JSPluralRulesFlags::new(0));
@@ -389,12 +338,13 @@ impl JSPluralRules {
     ) -> MaybeDirectHandle<String> {
         rt::scoped!(
             CppGCManagedPtr<PluralRulesInternal>,
-            internal = CppGCManaged::<PluralRulesInternal>::ptr::<
-                { TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 },
-            >(Self::internal(plural_rules.arrow().arrow().arrow()).arrow())
+            internal = CppGCManaged::ptr::<{ TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 }>(
+                Self::internal(plural_rules.arrow().arrow().arrow()).arrow()
+            )
         );
+        // DCHECK_NOT_NULL(internal.raw());
         ICU4CPluralRulesBackend::select(
-            CppGCManagedPtr::<PluralRulesInternal>::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
+            CppGCManagedPtr::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
             isolate,
             number,
         )
@@ -408,12 +358,13 @@ impl JSPluralRules {
     ) -> MaybeDirectHandle<String> {
         rt::scoped!(
             CppGCManagedPtr<PluralRulesInternal>,
-            internal = CppGCManaged::<PluralRulesInternal>::ptr::<
-                { TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 },
-            >(Self::internal(plural_rules.arrow().arrow().arrow()).arrow())
+            internal = CppGCManaged::ptr::<{ TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 }>(
+                Self::internal(plural_rules.arrow().arrow().arrow()).arrow()
+            )
         );
+        // DCHECK_NOT_NULL(internal.raw());
         ICU4CPluralRulesBackend::select_range(
-            CppGCManagedPtr::<PluralRulesInternal>::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
+            CppGCManagedPtr::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
             isolate,
             Self::locale(plural_rules.arrow().arrow().arrow()),
             x,
@@ -428,7 +379,7 @@ pub unsafe fn create_data_property_for_options(
     value: DirectHandle<Object>,
     key: *const i8,
 ) {
-    let key_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let key_str = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         key,
         AllocationType::Young,
@@ -437,46 +388,44 @@ pub unsafe fn create_data_property_for_options(
     // key so this shouldn't fail.
     JSReceiver::create_data_property(
         isolate,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
-        DirectHandle::<Name>::from_direct_handle(key_str),
+        DirectHandle::from_direct_handle_js_object(options),
+        DirectHandle::from_direct_handle(key_str),
         value,
-        just::<ShouldThrow>(ShouldThrow::DontThrow),
+        just(ShouldThrow::DontThrow),
     );
+    // DCHECK(maybe.from_just());
 }
 
 impl JSPluralRules {
     pub unsafe fn resolved_options(isolate: *mut Isolate, plural_rules: DirectHandle<Self>) -> DirectHandle<JSObject> {
-        let options = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let options = DirectHandle::from_handle(Factory::new_js_object(
             Isolate::factory(isolate),
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let locale_value =
-            DirectHandle::<String>::with_object(Self::locale(plural_rules.arrow().arrow().arrow()), isolate);
+        let locale_value = DirectHandle::with_object(Self::locale(plural_rules.arrow().arrow().arrow()), isolate);
         create_data_property_for_options(
             isolate,
             options,
-            DirectHandle::<Object>::from_direct_handle(locale_value),
+            DirectHandle::from_direct_handle(locale_value),
             c"locale".as_ptr(),
         );
         create_data_property_for_options(
             isolate,
             options,
-            DirectHandle::<Object>::from_handle_string(Self::type_as_string(
-                plural_rules.arrow().arrow().arrow(),
-                isolate,
-            )),
+            DirectHandle::from_handle_string(Self::type_as_string(plural_rules.arrow().arrow().arrow(), isolate)),
             c"type".as_ptr(),
         );
         rt::scoped!(
             CppGCManagedPtr<PluralRulesInternal>,
-            internal = CppGCManaged::<PluralRulesInternal>::ptr::<
-                { TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 },
-            >(Self::internal(plural_rules.arrow().arrow().arrow()).arrow())
+            internal = CppGCManaged::ptr::<{ TypeIdForManaged::<PluralRulesInternal>::VALUE as u32 }>(
+                Self::internal(plural_rules.arrow().arrow().arrow()).arrow()
+            )
         );
+        // DCHECK_NOT_NULL(internal.raw());
         ICU4CPluralRulesBackend::populate_resolved_options(
-            CppGCManagedPtr::<PluralRulesInternal>::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
+            CppGCManagedPtr::arrow_mut(&raw mut internal) as *const ICU4CPluralRulesBackend,
             isolate,
             options,
         );
@@ -495,9 +444,10 @@ impl PluralRulesAvailableLocales {
     pub unsafe fn construct(this: *mut Self) {
         SetStringString::construct(&raw mut (*this).set);
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, locales = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_available_locales_u_error_code(&raw mut status)));
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, locales = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_ptr(get_available_locales_u_error_code(&raw mut status)));
+        rt::dcheck!(u_success(status) != 0);
         let mut len: i32 = 0;
-        let mut locale: *const i8 = std::ptr::null::<i8>();
+        let mut locale: *const i8 = ptr::null();
         while !({
             let object = locales.arrow();
             locale =
@@ -507,11 +457,14 @@ impl PluralRulesAvailableLocales {
         .is_null()
             && u_success(status) != 0
         {
-            rt::scoped!(string, str_ = string::with_s(locale, rt::zeroed!(allocator<i8>)));
+            rt::scoped!(string, str_ = string::with_value(locale, rt::zeroed!(allocator<i8>)));
             if len > 3 {
                 replace(string::begin_mut(&raw mut str_), string::end_mut(&raw mut str_), &(b'_' as i8), &(b'-' as i8));
             }
-            SetStringString::insert_string(&raw mut (*this).set, &raw mut str_);
+            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
+                &raw mut (*this).set,
+                &raw mut str_,
+            );
         }
     }
 

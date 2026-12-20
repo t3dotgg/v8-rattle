@@ -52,7 +52,7 @@
 
 use crate::imports::{dispose_36, internal_log_function, str_cat};
 use crate::include::v8_maybe::NewWithZone;
-use crate::lib::absl::base::call_once::{call_once, once_flag};
+use crate::lib::absl::base::call_once::{call_once_once_flag, once_flag};
 use crate::lib::absl::base::internal::atomic_hook::AtomicHook;
 use crate::lib::absl::base::log_severity::{LogSeverity, log_severity};
 use crate::lib::absl::strings::str_cat::AlphaNum;
@@ -69,6 +69,8 @@ use crate::third_party::abseil_cpp::absl::status::status::{Status, internal_erro
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::Ok;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::lib::variant::VariantVariant;
 #[cfg(feature = "unittests")]
@@ -82,7 +84,7 @@ use crate::lib::tuple::TupleList;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
-    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits_2, variant_2,
+    UnionElementOfImplCorpusTypeI32, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits, variant_2,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -142,7 +144,7 @@ unsafe extern "C" fn bad_status_or_access_vtable_what(p0: *const BadStatusOrAcce
 pub static BAD_STATUS_OR_ACCESS_VTABLE: rt::Const<(rt::VTable<BadStatusOrAccessVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BadStatusOrAccessVtable {
             destroy: bad_status_or_access_vtable_destroy,
             delete: bad_status_or_access_vtable_delete,
@@ -163,8 +165,8 @@ pub trait Destroy: Sized {
 /// value of a function which may fail.
 ///
 /// An `absl::StatusOr<T>` can never hold an "OK" status (an
-/// `absl::StatusCode::Ok` value); instead, the presence of an object of type
-/// `T` indicates success. Instead of checking for a `Ok` value, use the
+/// `absl::StatusCode::OK` value); instead, the presence of an object of type
+/// `T` indicates success. Instead of checking for a `kOk` value, use the
 /// `absl::StatusOr<T>::ok()` member function. (It is for this reason, and code
 /// readability, that using the `ok()` function is preferred for `absl::Status`
 /// as well.)
@@ -218,7 +220,7 @@ pub trait Destroy: Sized {
 ///
 ///  StatusOr<Foo> FooFactory::MakeFoo(int arg) {
 ///    if (arg <= 0) {
-///      return absl::Status(absl::StatusCode::InvalidArgument,
+///      return absl::Status(absl::StatusCode::INVALID_ARGUMENT,
 ///                          "Arg must be positive");
 ///    }
 ///    return Foo(arg);
@@ -227,12 +229,12 @@ pub trait Destroy: Sized {
 #[derive(Clone, Copy)]
 pub struct StatusOr<T, U = StatusOrData<T>> {
     pub base: U,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> StatusOr<T> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { StatusOrData::<T>::destroy(this as *mut StatusOrData<T>); }
+    pub unsafe fn destroy_2(this: *mut Self) { StatusOrData::destroy(this as *mut StatusOrData<T>); }
 
     #[inline]
     pub unsafe fn construct<U: Copy>(this: *mut Self, other: *mut StatusOr<U>)
@@ -253,10 +255,10 @@ impl<T: Copy> StatusOr<T> {
     /// ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
     /// `J` is convertible to `T`.
     #[inline]
-    pub unsafe fn construct_from_u_3(this: *mut Self, u: T) { Self::construct_in_place_t_3(this, IN_PLACE, u); }
+    pub unsafe fn construct_from_value_3(this: *mut Self, u: T) { Self::construct_in_place_t_3(this, IN_PLACE, u); }
 
     #[inline]
-    pub unsafe fn construct_from_u(this: *mut Self, u: *mut T)
+    pub unsafe fn construct_from_value(this: *mut Self, u: *mut T)
     where
         T: NewWithZone<*mut T, (), false, (), (), false>,
     {
@@ -264,7 +266,7 @@ impl<T: Copy> StatusOr<T> {
     }
 
     #[inline]
-    pub unsafe fn construct_from_u_move(this: *mut Self, u: *mut T) {
+    pub unsafe fn construct_from_value_move(this: *mut Self, u: *mut T) {
         Self::construct_in_place_t_move(this, IN_PLACE, u);
     }
 
@@ -288,7 +290,7 @@ impl<T: Copy> StatusOr<T> {
     /// Constructs the inner value `T` in-place using the provided args, using the
     /// `T(args...)` constructor.
     pub unsafe fn construct_in_place_t_3(this: *mut Self, p1: in_place_t, args: T) {
-        StatusOrData::<T>::construct_in_place_t_2(this as *mut StatusOrData<T>, IN_PLACE, args);
+        StatusOrData::construct_in_place_t_2(this as *mut StatusOrData<T>, IN_PLACE, args);
     }
 
     pub unsafe fn construct_in_place_t<U: Copy>(this: *mut Self, p1: in_place_t, args: U)
@@ -299,7 +301,7 @@ impl<T: Copy> StatusOr<T> {
     }
 
     pub unsafe fn construct_in_place_t_move(this: *mut Self, p1: in_place_t, args: *mut T) {
-        StatusOrData::<T>::construct_in_place_t_move(this as *mut StatusOrData<T>, IN_PLACE, args);
+        StatusOrData::construct_in_place_t_move(this as *mut StatusOrData<T>, IN_PLACE, args);
     }
 
     pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).base.status }
@@ -332,7 +334,7 @@ impl<T: Copy, U: Copy> StatusOr<T, U> {
     ///
     /// REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
     /// In optimized builds, passing absl::ok_status() here will have the effect
-    /// of passing absl::StatusCode::kInternal as a fallback.
+    /// of passing absl::StatusCode::INTERNAL as a fallback.
     #[inline]
     pub unsafe fn construct_from_status(this: *mut Self, v: *mut Status)
     where
@@ -350,14 +352,14 @@ impl<T: Copy, U: Copy> StatusOr<T, U> {
     }
 
     #[inline]
-    pub unsafe fn construct_from_u_2<V: Copy, U_2: Copy>(this: *mut Self, u: V)
+    pub unsafe fn construct_from_value_2<U_2: Copy, V: Copy>(this: *mut Self, u: V)
     where
         U: ConstructInPlaceT<V, U_2>,
     {
-        Self::construct_in_place_t_2::<V, U_2>(this, IN_PLACE, u);
+        Self::construct_in_place_t_2::<U_2, V>(this, IN_PLACE, u);
     }
 
-    pub unsafe fn construct_in_place_t_2<V: Copy, Args0: Copy>(this: *mut Self, p1: in_place_t, args: V)
+    pub unsafe fn construct_in_place_t_2<Args0: Copy, V: Copy>(this: *mut Self, p1: in_place_t, args: V)
     where
         U: ConstructInPlaceT<V, Args0>,
     {
@@ -368,7 +370,7 @@ impl<T: Copy, U: Copy> StatusOr<T, U> {
 impl<T: Copy> StatusOr<list<T, allocator<T>>> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
-        StatusOrData::<list<T, allocator<T>>>::destroy_3(this as *mut StatusOrData<list<T, allocator<T>>>);
+        StatusOrData::destroy_3(this as *mut StatusOrData<list<T, allocator<T>>>);
     }
 }
 
@@ -404,18 +406,18 @@ pub type StatusOrTuple = StatusOr<
 pub type StatusOrVariant = StatusOr<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrI8 = StatusOr<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type StatusOrI8 = StatusOr<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrElementOfImplCorpusTypeVariantI32 =
-    StatusOr<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    StatusOr<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrElementOfImplCorpusTypeVariantU32 =
-    StatusOr<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    StatusOr<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type StatusOrFlag = StatusOr<variant_2<__traits_2<Flag, Flag>, UnionFlag>>;
+pub type StatusOrFlag = StatusOr<variant_2<__traits<Flag, Flag>, UnionFlag>>;
 
 impl<T: Copy> StatusOr<T, StatusOrData_2<T>> {
     #[inline]
@@ -515,7 +517,7 @@ impl BadStatusOrAccess {
     /// function is invoked on the exception object.
     pub unsafe fn what(this: *const Self) -> *const i8 {
         Self::init_what(this);
-        string::c_str(&raw const (*(this as *mut Self)).what)
+        string::c_str_i8(&raw const (*(this as *mut Self)).what)
     }
 
     /// BadStatusOrAccess::status()
@@ -525,7 +527,7 @@ impl BadStatusOrAccess {
     pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).status }
 
     pub unsafe fn init_what(this: *const Self) {
-        call_once(&raw mut (*(this as *mut Self)).init_what, move || {
+        call_once_once_flag(&raw mut (*(this as *mut Self)).init_what, move || {
             let mut t = rt::room!(AlphaNum);
             rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
@@ -565,7 +567,7 @@ impl Helper {
             rt::temp!(t, Status);
             internal_error(
                 t.p(),
-                string_view::from_s(message),
+                string_view::from_value(message),
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
                     82,
@@ -584,7 +586,7 @@ impl Helper {
             rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
             rt::temp!(t_4, string);
-            AtomicHook::<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>::call(
+            AtomicHook::call(
                 internal_log_function.p(),
                 &mut log_severity::FATAL,
                 &raw const absl_raw_log_internal_filename,
@@ -617,7 +619,7 @@ pub unsafe fn throw_bad_status_or_access(status: *mut Status) -> ! {
         rt::temp!(t_2, string);
         let mut t_3 = rt::room!(AlphaNum);
         rt::temp!(t_4, string);
-        AtomicHook::<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>::call(
+        AtomicHook::call(
             internal_log_function.p(),
             &mut log_severity::FATAL,
             &raw const absl_raw_log_internal_filename,

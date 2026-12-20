@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/common-operator-reducer-unittest.cc
 
+use std::ptr;
 use crate::lib::functional::{__policy_storage, function, function_5};
 use crate::lib::memory::{
     UniquePtrCommonOperatorReducerTestBranchWithBooleanNotTest,
@@ -168,7 +169,7 @@ pub struct CommonOperatorReducerTestVtable {
 pub static COMMON_OPERATOR_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<CommonOperatorReducerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CommonOperatorReducerTestVtable {
             destroy: CommonOperatorReducerTest::destroy,
             delete: |p0| unsafe {
@@ -235,9 +236,9 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             79,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -254,7 +255,7 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                            let branch = TFGraph::new_node_node_operator_node(
+                            let branch = TFGraph::new_node_with_2_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::branch(
                                     GraphTest::common(this as *mut GraphTest),
@@ -264,12 +265,12 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                 GraphTest::int32_constant(this as *mut GraphTest, 0),
                                 control,
                             );
-                            let if_true = TFGraph::new_node_operator_node(
+                            let if_true = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            let if_false = TFGraph::new_node_operator_node(
+                            let if_false = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                                 branch,
@@ -295,11 +296,7 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_2.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     86,
                                     c"editor".as_ptr(),
@@ -326,11 +323,7 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_3.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     87,
                                     c"editor".as_ptr(),
@@ -348,7 +341,7 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -366,7 +359,7 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                             ),
                                             89,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -394,8 +387,9 @@ impl CommonOperatorReducerTestBranchWithInt32ZeroConstantTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -432,7 +426,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithInt32ZeroConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 78), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 78), UniquePtrCommonOperatorReducerTestBranchWithInt32ZeroConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestBranchWithInt32ZeroConstantTest>, UniquePtrCommonOperatorReducerTestBranchWithInt32ZeroConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithInt32ZeroConstantTest>::new_common_operator_reducer_test_branch_with_int32_zero_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithInt32ZeroConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 78), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 78), UniquePtrCommonOperatorReducerTestBranchWithInt32ZeroConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithInt32ZeroConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithInt32ZeroConstantTest>::new_common_operator_reducer_test_branch_with_int32_zero_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -468,7 +462,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_INT32_ZERO_CONSTANT_TEST_VTA
     rt::VTable<CommonOperatorReducerTestBranchWithInt32ZeroConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithInt32ZeroConstantTestVtable {
         destroy: CommonOperatorReducerTestBranchWithInt32ZeroConstantTest::destroy,
         delete: |p0| unsafe {
@@ -501,9 +495,9 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             96,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -520,7 +514,7 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                            let branch = TFGraph::new_node_node_operator_node(
+                            let branch = TFGraph::new_node_with_2_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::branch(
                                     GraphTest::common(this as *mut GraphTest),
@@ -530,12 +524,12 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                 GraphTest::int32_constant(this as *mut GraphTest, 1),
                                 control,
                             );
-                            let if_true = TFGraph::new_node_operator_node(
+                            let if_true = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            let if_false = TFGraph::new_node_operator_node(
+                            let if_false = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                                 branch,
@@ -561,11 +555,7 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_2.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     103,
                                     c"editor".as_ptr(),
@@ -592,11 +582,7 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_3.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     104,
                                     c"editor".as_ptr(),
@@ -614,7 +600,7 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -632,7 +618,7 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                             ),
                                             106,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -660,8 +646,9 @@ impl CommonOperatorReducerTestBranchWithInt32OneConstantTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -699,7 +686,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_INT32_ONE_CONSTANT_TEST_TEST
 
 pub unsafe fn start_common_operator_reducer_test_branch_with_int32_one_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_INT32_ONE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithInt32OneConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 95), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 95), UniquePtrCommonOperatorReducerTestBranchWithInt32OneConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestBranchWithInt32OneConstantTest>, UniquePtrCommonOperatorReducerTestBranchWithInt32OneConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithInt32OneConstantTest>::new_common_operator_reducer_test_branch_with_int32_one_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithInt32OneConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 95), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 95), UniquePtrCommonOperatorReducerTestBranchWithInt32OneConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithInt32OneConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithInt32OneConstantTest>::new_common_operator_reducer_test_branch_with_int32_one_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -733,7 +720,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_INT32_ONE_CONSTANT_TEST_VTAB
     rt::VTable<CommonOperatorReducerTestBranchWithInt32OneConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithInt32OneConstantTestVtable {
         destroy: CommonOperatorReducerTestBranchWithInt32OneConstantTest::destroy,
         delete: |p0| unsafe {
@@ -766,9 +753,9 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             113,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -785,7 +772,7 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                            let branch = TFGraph::new_node_node_operator_node(
+                            let branch = TFGraph::new_node_with_2_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::branch(
                                     GraphTest::common(this as *mut GraphTest),
@@ -795,12 +782,12 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                 GraphTest::false_constant(this as *mut GraphTest),
                                 control,
                             );
-                            let if_true = TFGraph::new_node_operator_node(
+                            let if_true = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            let if_false = TFGraph::new_node_operator_node(
+                            let if_false = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                                 branch,
@@ -826,11 +813,7 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_2.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     120,
                                     c"editor".as_ptr(),
@@ -857,11 +840,7 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_3.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     121,
                                     c"editor".as_ptr(),
@@ -879,7 +858,7 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -897,7 +876,7 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                             ),
                                             123,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -925,8 +904,9 @@ impl CommonOperatorReducerTestBranchWithFalseConstantTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -964,40 +944,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_FALSE_CONSTANT_TEST_TEST_INF
 
 pub unsafe fn start_common_operator_reducer_test_branch_with_false_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_FALSE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchWithFalseConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                112,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                112,
-            ),
-            UniquePtrCommonOperatorReducerTestBranchWithFalseConstantTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorReducerTestBranchWithFalseConstantTest>,
-                    UniquePtrCommonOperatorReducerTestBranchWithFalseConstantTest,
-                >(TestFactoryImpl::<
-                    CommonOperatorReducerTestBranchWithFalseConstantTest,
-                >::new_common_operator_reducer_test_branch_with_false_constant_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithFalseConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 112), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 112), UniquePtrCommonOperatorReducerTestBranchWithFalseConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithFalseConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithFalseConstantTest>::new_common_operator_reducer_test_branch_with_false_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1031,7 +978,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_FALSE_CONSTANT_TEST_VTABLE: 
     rt::VTable<CommonOperatorReducerTestBranchWithFalseConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithFalseConstantTestVtable {
         destroy: CommonOperatorReducerTestBranchWithFalseConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1064,9 +1011,9 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             130,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1083,7 +1030,7 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                     while !hint_done {
                         {
                             let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                            let branch = TFGraph::new_node_node_operator_node(
+                            let branch = TFGraph::new_node_with_2_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::branch(
                                     GraphTest::common(this as *mut GraphTest),
@@ -1093,12 +1040,12 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                 GraphTest::true_constant(this as *mut GraphTest),
                                 control,
                             );
-                            let if_true = TFGraph::new_node_operator_node(
+                            let if_true = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                                 branch,
                             );
-                            let if_false = TFGraph::new_node_operator_node(
+                            let if_false = TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                                 branch,
@@ -1124,11 +1071,7 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_2.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     137,
                                     c"editor".as_ptr(),
@@ -1155,11 +1098,7 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                     tuple_2<*mut Node, *mut Node>,
                                     function_5<*const __policy_storage, *mut Node, *mut Node>,
                                 >(
-                                    MockSpec_3::call(
-                                        t_3.live(),
-                                        WithoutMatchers::get(),
-                                        std::ptr::null_mut::<rt::c_void>(),
-                                    ),
+                                    MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                     138,
                                     c"editor".as_ptr(),
@@ -1177,7 +1116,7 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                 rt::scoped!(
                                     AssertionResultExpectation,
                                     gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool(r.changed()),
+                                        assertion_result: AssertionResult::from_bool_2(r.changed()),
                                         expected_result: true
                                     }
                                 );
@@ -1195,7 +1134,7 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                             ),
                                             140,
-                                            string::to_string_view({
+                                            string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -1223,8 +1162,9 @@ impl CommonOperatorReducerTestBranchWithTrueConstantTest {
                                     PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                         *mut Node,
                                         *mut Node,
-                                        0,
                                         MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                        0,
+                                        (),
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement()
                                     );
@@ -1262,40 +1202,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_TRUE_CONSTANT_TEST_TEST_INFO
 
 pub unsafe fn start_common_operator_reducer_test_branch_with_true_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_TRUE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BranchWithTrueConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                129,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                129,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                129,
-            ),
-            UniquePtrCommonOperatorReducerTestBranchWithTrueConstantTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorReducerTestBranchWithTrueConstantTest>,
-                    UniquePtrCommonOperatorReducerTestBranchWithTrueConstantTest,
-                >(TestFactoryImpl::<
-                    CommonOperatorReducerTestBranchWithTrueConstantTest,
-                >::new_common_operator_reducer_test_branch_with_true_constant_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithTrueConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 129), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 129), UniquePtrCommonOperatorReducerTestBranchWithTrueConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithTrueConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithTrueConstantTest>::new_common_operator_reducer_test_branch_with_true_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1329,7 +1236,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_TRUE_CONSTANT_TEST_VTABLE: r
     rt::VTable<CommonOperatorReducerTestBranchWithTrueConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithTrueConstantTestVtable {
         destroy: CommonOperatorReducerTestBranchWithTrueConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1363,9 +1270,9 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             148,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1381,14 +1288,14 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                     let _gtest_trace = rt::guard(gtest_trace);
                     while !hint_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                        let branch = TFGraph::new_node_node_operator_node(
+                        let branch = TFGraph::new_node_with_2_nodes(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::branch(
                                 GraphTest::common(this as *mut GraphTest),
                                 hint,
                                 BranchSemantics::Unspecified,
                             ),
-                            TFGraph::new_node_operator_node(
+                            TFGraph::new_node_with_node(
                                 GraphTest::graph(this as *mut GraphTest),
                                 SimplifiedOperatorBuilder::boolean_not(CommonOperatorReducerTest::simplified(
                                     this as *mut CommonOperatorReducerTest,
@@ -1397,12 +1304,12 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                             ),
                             control,
                         );
-                        let if_true = TFGraph::new_node_operator_node(
+                        let if_true = TFGraph::new_node_with_node(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                             branch,
                         );
-                        let if_false = TFGraph::new_node_operator_node(
+                        let if_false = TFGraph::new_node_with_node(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                             branch,
@@ -1417,7 +1324,7 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -1435,7 +1342,7 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                         ),
                                         156,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1453,7 +1360,7 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<*mut Node, *mut Node>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"branch".as_ptr(),
                                 c"r.replacement()".as_ptr(),
@@ -1502,8 +1409,9 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_4.live(), c"branch".as_ptr(), &raw const branch
                                 );
@@ -1542,8 +1450,9 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_3.live(), c"if_false".as_ptr(), &raw const if_false
                                 );
@@ -1582,8 +1491,9 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_3.live(), c"if_true".as_ptr(), &raw const if_true
                                 );
@@ -1608,7 +1518,7 @@ impl CommonOperatorReducerTestBranchWithBooleanNotTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<BranchHint, BranchHint>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"NegateBranchHint(hint)".as_ptr(),
                                 c"BranchHintOf(branch->op())".as_ptr(),
@@ -1646,7 +1556,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_BOOLEAN_NOT_TEST_TEST_INFO: 
 
 pub unsafe fn start_common_operator_reducer_test_branch_with_boolean_not_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_BOOLEAN_NOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithBooleanNot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 146), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 146), UniquePtrCommonOperatorReducerTestBranchWithBooleanNotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestBranchWithBooleanNotTest>, UniquePtrCommonOperatorReducerTestBranchWithBooleanNotTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithBooleanNotTest>::new_common_operator_reducer_test_branch_with_boolean_not_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithBooleanNot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 146)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 146), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 146), UniquePtrCommonOperatorReducerTestBranchWithBooleanNotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithBooleanNotTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithBooleanNotTest>::new_common_operator_reducer_test_branch_with_boolean_not_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1678,7 +1588,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_BOOLEAN_NOT_TEST_VTABLE: rt:
     rt::VTable<CommonOperatorReducerTestBranchWithBooleanNotTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithBooleanNotTestVtable {
         destroy: CommonOperatorReducerTestBranchWithBooleanNotTest::destroy,
         delete: |p0| unsafe {
@@ -1712,9 +1622,9 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             167,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -1730,14 +1640,14 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                     let _gtest_trace = rt::guard(gtest_trace);
                     while !hint_done {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-                        let branch = TFGraph::new_node_node_operator_node(
+                        let branch = TFGraph::new_node_with_2_nodes(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::branch(
                                 GraphTest::common(this as *mut GraphTest),
                                 hint,
                                 BranchSemantics::Unspecified,
                             ),
-                            TFGraph::new_node_node_node_operator_3(
+                            TFGraph::new_node_with_3_nodes(
                                 GraphTest::graph(this as *mut GraphTest),
                                 CommonOperatorBuilder::select(
                                     GraphTest::common(this as *mut GraphTest),
@@ -1751,12 +1661,12 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                             ),
                             control,
                         );
-                        let if_true = TFGraph::new_node_operator_node(
+                        let if_true = TFGraph::new_node_with_node(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
                             branch,
                         );
-                        let if_false = TFGraph::new_node_operator_node(
+                        let if_false = TFGraph::new_node_with_node(
                             GraphTest::graph(this as *mut GraphTest),
                             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
                             branch,
@@ -1771,7 +1681,7 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                             rt::scoped!(
                                 AssertionResultExpectation,
                                 gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                     expected_result: true
                                 }
                             );
@@ -1789,7 +1699,7 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc",
                                         ),
                                         177,
-                                        string::to_string_view({
+                                        string::to_basic_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1807,7 +1717,7 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<*mut Node, *mut Node>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"branch".as_ptr(),
                                 c"r.replacement()".as_ptr(),
@@ -1856,8 +1766,9 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_4.live(), c"branch".as_ptr(), &raw const branch
                                 );
@@ -1896,8 +1807,9 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_3.live(), c"if_false".as_ptr(), &raw const if_false
                                 );
@@ -1936,8 +1848,9 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                                     *mut Node,
                                     *mut Node,
-                                    0,
                                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                                    0,
+                                    (),
                                 >(
                                     &raw mut gtest_ar, t_3.live(), c"if_true".as_ptr(), &raw const if_true
                                 );
@@ -1962,7 +1875,7 @@ impl CommonOperatorReducerTestBranchWithSelectTest {
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<BranchHint, BranchHint>(
+                            EqHelper::compare(
                                 &raw mut gtest_ar,
                                 c"NegateBranchHint(hint)".as_ptr(),
                                 c"BranchHintOf(branch->op())".as_ptr(),
@@ -1999,7 +1912,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_SELECT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_common_operator_reducer_test_branch_with_select_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_SELECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithSelect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 165), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 165), UniquePtrCommonOperatorReducerTestBranchWithSelectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestBranchWithSelectTest>, UniquePtrCommonOperatorReducerTestBranchWithSelectTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithSelectTest>::new_common_operator_reducer_test_branch_with_select_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchWithSelect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 165), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 165), UniquePtrCommonOperatorReducerTestBranchWithSelectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestBranchWithSelectTest>(TestFactoryImpl::<CommonOperatorReducerTestBranchWithSelectTest>::new_common_operator_reducer_test_branch_with_select_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2031,7 +1944,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_BRANCH_WITH_SELECT_TEST_VTABLE: rt::Cons
     rt::VTable<CommonOperatorReducerTestBranchWithSelectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestBranchWithSelectTestVtable {
         destroy: CommonOperatorReducerTestBranchWithSelectTest::destroy,
         delete: |p0| unsafe {
@@ -2058,7 +1971,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
     pub unsafe fn test_body(this: *mut Self) {
         let value = GraphTest::parameter(this as *mut GraphTest, 0);
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -2068,19 +1981,19 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
             value,
             control,
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let r = CommonOperatorReducerTest::reduce(
             this as *mut CommonOperatorReducerTest,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
                 if_true,
@@ -2093,7 +2006,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2109,7 +2022,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         199,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2127,7 +2040,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"control".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -2164,8 +2077,9 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond0Test {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"branch".as_ptr(), &raw const branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2194,7 +2108,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND0_TEST_TEST_INFO:
 
 pub unsafe fn start_common_operator_reducer_test_merge_of_unused_diamond0_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeOfUnusedDiamond0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 190), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 190), UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestMergeOfUnusedDiamond0Test>, UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond0Test>(TestFactoryImpl::<CommonOperatorReducerTestMergeOfUnusedDiamond0Test>::new_common_operator_reducer_test_merge_of_unused_diamond0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeOfUnusedDiamond0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 190), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 190), UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond0Test>(TestFactoryImpl::<CommonOperatorReducerTestMergeOfUnusedDiamond0Test>::new_common_operator_reducer_test_merge_of_unused_diamond0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2229,7 +2143,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND0_TEST_VTABLE: rt
     rt::VTable<CommonOperatorReducerTestMergeOfUnusedDiamond0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestMergeOfUnusedDiamond0TestVtable {
         destroy: CommonOperatorReducerTestMergeOfUnusedDiamond0Test::destroy,
         delete: |p0| unsafe {
@@ -2253,7 +2167,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
     pub unsafe fn test_body(this: *mut Self) {
         let value = GraphTest::parameter(this as *mut GraphTest, 0);
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -2263,19 +2177,19 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
             value,
             control,
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let r = CommonOperatorReducerTest::reduce(
             this as *mut CommonOperatorReducerTest,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
                 if_false,
@@ -2288,7 +2202,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2304,7 +2218,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         214,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2322,7 +2236,7 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"control".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -2359,8 +2273,9 @@ impl CommonOperatorReducerTestMergeOfUnusedDiamond1Test {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"branch".as_ptr(), &raw const branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2389,7 +2304,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND1_TEST_TEST_INFO:
 
 pub unsafe fn start_common_operator_reducer_test_merge_of_unused_diamond1_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeOfUnusedDiamond1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 205), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 205), UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestMergeOfUnusedDiamond1Test>, UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond1Test>(TestFactoryImpl::<CommonOperatorReducerTestMergeOfUnusedDiamond1Test>::new_common_operator_reducer_test_merge_of_unused_diamond1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeOfUnusedDiamond1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 205), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 205), UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestMergeOfUnusedDiamond1Test>(TestFactoryImpl::<CommonOperatorReducerTestMergeOfUnusedDiamond1Test>::new_common_operator_reducer_test_merge_of_unused_diamond1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2422,7 +2337,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MERGE_OF_UNUSED_DIAMOND1_TEST_VTABLE: rt
     rt::VTable<CommonOperatorReducerTestMergeOfUnusedDiamond1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestMergeOfUnusedDiamond1TestVtable {
         destroy: CommonOperatorReducerTestMergeOfUnusedDiamond1Test::destroy,
         delete: |p0| unsafe {
@@ -2464,9 +2379,9 @@ impl CommonOperatorReducerTestEffectPhiWithMergeTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                 228,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -2513,14 +2428,14 @@ impl CommonOperatorReducerTestEffectPhiWithMergeTest {
                                             t.live()
                                         },
                                     );
-                                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
+                                    MockSpec::internal_expected_at::<
                                         tuple_1_2<*mut Node>,
                                         function<*const __policy_storage, *mut Node>,
                                     >(
                                         MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
                                             t_2.live(),
                                             WithoutMatchers::get(),
-                                            std::ptr::null_mut::<rt::c_void>(),
+                                            ptr::null_mut(),
                                         ),
                                         c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                         240,
@@ -2548,7 +2463,7 @@ impl CommonOperatorReducerTestEffectPhiWithMergeTest {
                                     rt::scoped!(
                                         AssertionResultExpectation,
                                         gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool(r.changed()),
+                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
                                             expected_result: true
                                         }
                                     );
@@ -2559,7 +2474,7 @@ impl CommonOperatorReducerTestEffectPhiWithMergeTest {
                                             rt::temp!(t_3, AssertHelper);
                                             Message::construct(t.p());
                                             let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 246, string::to_string_view({
+                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 246, string::to_basic_string_view({
                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_2.live()
                                             }));
@@ -2570,7 +2485,7 @@ impl CommonOperatorReducerTestEffectPhiWithMergeTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut Node, *mut Node>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"input".as_ptr(),
                                         c"r.replacement()".as_ptr(),
@@ -2612,7 +2527,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_MERGE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_common_operator_reducer_test_effect_phi_with_merge_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 224), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 224), UniquePtrCommonOperatorReducerTestEffectPhiWithMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestEffectPhiWithMergeTest>, UniquePtrCommonOperatorReducerTestEffectPhiWithMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestEffectPhiWithMergeTest>::new_common_operator_reducer_test_effect_phi_with_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 224), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 224), UniquePtrCommonOperatorReducerTestEffectPhiWithMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestEffectPhiWithMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestEffectPhiWithMergeTest>::new_common_operator_reducer_test_effect_phi_with_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2646,7 +2561,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_MERGE_TEST_VTABLE: rt::C
     rt::VTable<CommonOperatorReducerTestEffectPhiWithMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestEffectPhiWithMergeTestVtable {
         destroy: CommonOperatorReducerTestEffectPhiWithMergeTest::destroy,
         delete: |p0| unsafe {
@@ -2669,14 +2584,14 @@ pub struct CommonOperatorReducerTestEffectPhiWithLoopTest {
 impl CommonOperatorReducerTestEffectPhiWithLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         let e0 = TFGraph::new_node_2(GraphTest::graph(this as *mut GraphTest), OP0.p());
-        let loop_ = TFGraph::new_node_node_operator_node(
+        let loop_ = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
         Node::replace_input(loop_, 1, loop_);
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
             e0,
@@ -2692,15 +2607,8 @@ impl CommonOperatorReducerTestEffectPhiWithLoopTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), loop_);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 260,
                 c"editor".as_ptr(),
@@ -2718,7 +2626,7 @@ impl CommonOperatorReducerTestEffectPhiWithLoopTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -2734,7 +2642,7 @@ impl CommonOperatorReducerTestEffectPhiWithLoopTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         262,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2752,7 +2660,7 @@ impl CommonOperatorReducerTestEffectPhiWithLoopTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"e0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -2785,7 +2693,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_LOOP_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_common_operator_reducer_test_effect_phi_with_loop_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 252), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 252), UniquePtrCommonOperatorReducerTestEffectPhiWithLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestEffectPhiWithLoopTest>, UniquePtrCommonOperatorReducerTestEffectPhiWithLoopTest>(TestFactoryImpl::<CommonOperatorReducerTestEffectPhiWithLoopTest>::new_common_operator_reducer_test_effect_phi_with_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EffectPhiWithLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 252), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 252), UniquePtrCommonOperatorReducerTestEffectPhiWithLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestEffectPhiWithLoopTest>(TestFactoryImpl::<CommonOperatorReducerTestEffectPhiWithLoopTest>::new_common_operator_reducer_test_effect_phi_with_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2817,7 +2725,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_EFFECT_PHI_WITH_LOOP_TEST_VTABLE: rt::Co
     rt::VTable<CommonOperatorReducerTestEffectPhiWithLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestEffectPhiWithLoopTestVtable {
         destroy: CommonOperatorReducerTestEffectPhiWithLoopTest::destroy,
         delete: |p0| unsafe {
@@ -2859,9 +2767,9 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                 gtest_trace,
                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                                 275,
-                                Message::shl::<i32>(
-                                    Message::shl_i8_array::<4>(
-                                        Message::shl_i8_array::<12>(
+                                Message::shl(
+                                    Message::shl_i8_array(
+                                        Message::shl_i8_array(
                                             {
                                                 Message::construct(t.p());
                                                 t.live()
@@ -2889,9 +2797,9 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"
                                                     .as_ptr(),
                                                 277,
-                                                Message::shl_2::<MachineRepresentation>(
-                                                    Message::shl_i8_array::<4>(
-                                                        Message::shl_i8_array::<4>(
+                                                Message::shl_2(
+                                                    Message::shl_i8_array(
+                                                        Message::shl_i8_array(
                                                             {
                                                                 Message::construct(t.p());
                                                                 t.live()
@@ -2939,7 +2847,7 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                                             t.live()
                                                         },
                                                     );
-                                                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()), c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 288, c"editor".as_ptr(), c"Revisit(merge)".as_ptr());
+                                                    MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()), c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 288, c"editor".as_ptr(), c"Revisit(merge)".as_ptr());
                                                 }
                                                 let r = CommonOperatorReducerTest::reduce_advanced_reducer_editor(
                                                     this as *mut CommonOperatorReducerTest,
@@ -2962,7 +2870,7 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                                     rt::scoped!(
                                                         AssertionResultExpectation,
                                                         gtest_are_ = AssertionResultExpectation {
-                                                            assertion_result: AssertionResult::from_bool(r.changed()),
+                                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                             expected_result: true
                                                         }
                                                     );
@@ -2973,7 +2881,7 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                                             rt::temp!(t_3, AssertHelper);
                                                             Message::construct(t.p());
                                                             let a = t.live() as *const Message;
-                                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 294, string::to_string_view({
+                                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 294, string::to_basic_string_view({
                                                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                 t_2.live()
                                                             }));
@@ -2984,7 +2892,7 @@ impl CommonOperatorReducerTestPhiWithMergeTest {
                                                 }
                                                 {
                                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<*mut Node, *mut Node>(
+                                                    EqHelper::compare(
                                                         &raw mut gtest_ar,
                                                         c"input".as_ptr(),
                                                         c"r.replacement()".as_ptr(),
@@ -3023,7 +2931,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_MERGE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_common_operator_reducer_test_phi_with_merge_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 271), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 271), UniquePtrCommonOperatorReducerTestPhiWithMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestPhiWithMergeTest>, UniquePtrCommonOperatorReducerTestPhiWithMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiWithMergeTest>::new_common_operator_reducer_test_phi_with_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 271), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 271), UniquePtrCommonOperatorReducerTestPhiWithMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestPhiWithMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiWithMergeTest>::new_common_operator_reducer_test_phi_with_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3057,7 +2965,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_MERGE_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorReducerTestPhiWithMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestPhiWithMergeTestVtable {
         destroy: CommonOperatorReducerTestPhiWithMergeTest::destroy,
         delete: |p0| unsafe {
@@ -3080,14 +2988,14 @@ pub struct CommonOperatorReducerTestPhiWithLoopTest {
 impl CommonOperatorReducerTestPhiWithLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_node_operator_node(
+        let loop_ = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
         Node::replace_input(loop_, 1, loop_);
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             p0,
@@ -3103,15 +3011,8 @@ impl CommonOperatorReducerTestPhiWithLoopTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), loop_);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 310,
                 c"editor".as_ptr(),
@@ -3129,7 +3030,7 @@ impl CommonOperatorReducerTestPhiWithLoopTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -3145,7 +3046,7 @@ impl CommonOperatorReducerTestPhiWithLoopTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         312,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3163,7 +3064,7 @@ impl CommonOperatorReducerTestPhiWithLoopTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"p0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -3195,7 +3096,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_LOOP_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_common_operator_reducer_test_phi_with_loop_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 301)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 301), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 301), UniquePtrCommonOperatorReducerTestPhiWithLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestPhiWithLoopTest>, UniquePtrCommonOperatorReducerTestPhiWithLoopTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiWithLoopTest>::new_common_operator_reducer_test_phi_with_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiWithLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 301)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 301), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 301), UniquePtrCommonOperatorReducerTestPhiWithLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestPhiWithLoopTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiWithLoopTest>::new_common_operator_reducer_test_phi_with_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3227,7 +3128,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_WITH_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonOperatorReducerTestPhiWithLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestPhiWithLoopTestVtable {
         destroy: CommonOperatorReducerTestPhiWithLoopTest::destroy,
         delete: |p0| unsafe {
@@ -3251,7 +3152,7 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let c0 = GraphTest::float32_constant(this as *mut GraphTest, 0.0f64 as f32);
-        let check = TFGraph::new_node_node_operator_node(
+        let check = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float32_less_than(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -3259,7 +3160,7 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
             c0,
             p0,
         );
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -3269,18 +3170,18 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
             check,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let vtrue = p0;
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        let vfalse = TFGraph::new_node_node_operator_node(
+        let vfalse = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float32_sub(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -3288,13 +3189,13 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
             c0,
             p0,
         );
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
             if_true,
             if_false,
         );
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Float32, 2),
             vtrue,
@@ -3309,15 +3210,8 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), merge);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 330,
                 c"editor".as_ptr(),
@@ -3335,7 +3229,7 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -3351,7 +3245,7 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         332,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3383,8 +3277,9 @@ impl CommonOperatorReducerTestPhiToFloat32AbsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3412,7 +3307,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT32_ABS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_common_operator_reducer_test_phi_to_float32_abs_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT32_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiToFloat32Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 317), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 317), UniquePtrCommonOperatorReducerTestPhiToFloat32AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestPhiToFloat32AbsTest>, UniquePtrCommonOperatorReducerTestPhiToFloat32AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiToFloat32AbsTest>::new_common_operator_reducer_test_phi_to_float32_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiToFloat32Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 317), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 317), UniquePtrCommonOperatorReducerTestPhiToFloat32AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestPhiToFloat32AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiToFloat32AbsTest>::new_common_operator_reducer_test_phi_to_float32_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3444,7 +3339,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT32_ABS_TEST_VTABLE: rt::Cons
     rt::VTable<CommonOperatorReducerTestPhiToFloat32AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestPhiToFloat32AbsTestVtable {
         destroy: CommonOperatorReducerTestPhiToFloat32AbsTest::destroy,
         delete: |p0| unsafe {
@@ -3468,7 +3363,7 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let c0 = GraphTest::float64_constant(this as *mut GraphTest, 0.0);
-        let check = TFGraph::new_node_node_operator_node(
+        let check = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float64_less_than(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -3476,7 +3371,7 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
             c0,
             p0,
         );
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -3486,18 +3381,18 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
             check,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let vtrue = p0;
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
-        let vfalse = TFGraph::new_node_node_operator_node(
+        let vfalse = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float64_sub(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -3505,13 +3400,13 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
             c0,
             p0,
         );
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
             if_true,
             if_false,
         );
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Float64, 2),
             vtrue,
@@ -3526,15 +3421,8 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
                 <Matcher<*mut Node>>::construct_from_value(t.p(), merge);
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                tuple_1_2<*mut Node>,
-                function<*const __policy_storage, *mut Node>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
+                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 350,
                 c"editor".as_ptr(),
@@ -3552,7 +3440,7 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -3568,7 +3456,7 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         352,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3600,8 +3488,9 @@ impl CommonOperatorReducerTestPhiToFloat64AbsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3629,7 +3518,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT64_ABS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_common_operator_reducer_test_phi_to_float64_abs_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT64_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiToFloat64Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 337), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 337), UniquePtrCommonOperatorReducerTestPhiToFloat64AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestPhiToFloat64AbsTest>, UniquePtrCommonOperatorReducerTestPhiToFloat64AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiToFloat64AbsTest>::new_common_operator_reducer_test_phi_to_float64_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhiToFloat64Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 337), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 337), UniquePtrCommonOperatorReducerTestPhiToFloat64AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestPhiToFloat64AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestPhiToFloat64AbsTest>::new_common_operator_reducer_test_phi_to_float64_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3661,7 +3550,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_PHI_TO_FLOAT64_ABS_TEST_VTABLE: rt::Cons
     rt::VTable<CommonOperatorReducerTestPhiToFloat64AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestPhiToFloat64AbsTestVtable {
         destroy: CommonOperatorReducerTestPhiToFloat64AbsTest::destroy,
         delete: |p0| unsafe {
@@ -3687,7 +3576,7 @@ pub struct CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
 impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let cond = GraphTest::parameter(this as *mut GraphTest, 2);
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -3697,34 +3586,34 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
             cond,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let etrue = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let vtrue = GraphTest::parameter(this as *mut GraphTest, 0);
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
         );
         let efalse = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let vfalse = GraphTest::parameter(this as *mut GraphTest, 1);
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
             if_true,
             if_false,
         );
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
             etrue,
             efalse,
             merge,
         );
-        let phi = TFGraph::new_node_node_node_operator_3(
+        let phi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             vtrue,
@@ -3735,7 +3624,7 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
         );
-        let ret_ = TFGraph::new_node_node_node_node_16(
+        let ret_ = TFGraph::new_node_with_4_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
             zero,
@@ -3745,7 +3634,7 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
         );
         TFGraph::set_end(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
                 ret_,
@@ -3772,7 +3661,7 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 379,
                 c"editor".as_ptr(),
@@ -3790,14 +3679,11 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
                 t.live()
             });
             TypedExpectation_17::times_i32(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::internal_expected_at::<
-                    tuple_1_2<*mut Node>,
-                    function<*const __policy_storage, *mut Node>,
-                >(
+                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
                     MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
                         t_2.live(),
                         WithoutMatchers::get(),
-                        std::ptr::null_mut::<rt::c_void>(),
+                        ptr::null_mut(),
                     ),
                     c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                     380,
@@ -3818,7 +3704,7 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -3834,7 +3720,7 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         382,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3862,8 +3748,9 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3947,8 +3834,9 @@ impl CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(
                     &raw mut gtest_ar,
                     t_11.live(),
@@ -3983,7 +3871,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_RETURN_WITH_PHI_AND_EFFECT_PHI_AND_MERGE
 
 pub unsafe fn start_common_operator_reducer_test_return_with_phi_and_effect_phi_and_merge_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_RETURN_WITH_PHI_AND_EFFECT_PHI_AND_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnWithPhiAndEffectPhiAndMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 361), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 361), UniquePtrCommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest>, UniquePtrCommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest>::new_common_operator_reducer_test_return_with_phi_and_effect_phi_and_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnWithPhiAndEffectPhiAndMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 361), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 361), UniquePtrCommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest>::new_common_operator_reducer_test_return_with_phi_and_effect_phi_and_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4020,7 +3908,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_RETURN_WITH_PHI_AND_EFFECT_PHI_AND_MERGE
     rt::VTable<CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTestVtable {
         destroy: CommonOperatorReducerTestReturnWithPhiAndEffectPhiAndMergeTest::destroy,
         delete: |p0| unsafe {
@@ -4043,7 +3931,7 @@ pub struct CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
 impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let cond = GraphTest::parameter(this as *mut GraphTest, 2);
-        let branch = TFGraph::new_node_node_operator_node(
+        let branch = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::branch(
                 GraphTest::common(this as *mut GraphTest),
@@ -4053,7 +3941,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
             cond,
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let if_true = TFGraph::new_node_operator_node(
+        let if_true = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
             branch,
@@ -4061,7 +3949,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
         let etrue = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let vtrue1 = GraphTest::parameter(this as *mut GraphTest, 0);
         let vtrue2 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let if_false = TFGraph::new_node_operator_node(
+        let if_false = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
             branch,
@@ -4069,27 +3957,27 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
         let efalse = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let vfalse1 = GraphTest::parameter(this as *mut GraphTest, 1);
         let vfalse2 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let merge = TFGraph::new_node_node_operator_node(
+        let merge = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
             if_true,
             if_false,
         );
-        let ephi = TFGraph::new_node_node_node_operator_3(
+        let ephi = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
             etrue,
             efalse,
             merge,
         );
-        let phi1 = TFGraph::new_node_node_node_operator_3(
+        let phi1 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             vtrue1,
             vfalse1,
             merge,
         );
-        let phi2 = TFGraph::new_node_node_node_operator_3(
+        let phi2 = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
             vtrue2,
@@ -4100,7 +3988,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
         );
-        let ret_ = TFGraph::new_node_node_node_node_15(
+        let ret_ = TFGraph::new_node_with_5_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 2),
             zero,
@@ -4111,7 +3999,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
         );
         TFGraph::set_end(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
                 ret_,
@@ -4130,7 +4018,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(!r.changed()),
                     expected_result: true
                 }
             );
@@ -4146,7 +4034,7 @@ impl CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         413,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4171,7 +4059,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MULTI_RETURN_WITH_PHI_AND_EFFECT_PHI_AND
 
 pub unsafe fn start_common_operator_reducer_test_multi_return_with_phi_and_effect_phi_and_merge_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_MULTI_RETURN_WITH_PHI_AND_EFFECT_PHI_AND_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultiReturnWithPhiAndEffectPhiAndMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 388)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 388), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 388), UniquePtrCommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest>, UniquePtrCommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest>::new_common_operator_reducer_test_multi_return_with_phi_and_effect_phi_and_merge_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultiReturnWithPhiAndEffectPhiAndMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 388)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 388), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 388), UniquePtrCommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest>(TestFactoryImpl::<CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest>::new_common_operator_reducer_test_multi_return_with_phi_and_effect_phi_and_merge_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4206,7 +4094,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_MULTI_RETURN_WITH_PHI_AND_EFFECT_PHI_AND
     rt::VTable<CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTestVtable {
         destroy: CommonOperatorReducerTestMultiReturnWithPhiAndEffectPhiAndMergeTest::destroy,
         delete: |p0| unsafe {
@@ -4243,9 +4131,9 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                             422,
-                            Message::shl_2::<BranchHint>(
-                                Message::shl_i8_array::<4>(
-                                    Message::shl_i8_array::<5>(
+                            Message::shl_2(
+                                Message::shl_i8_array(
+                                    Message::shl_i8_array(
                                         {
                                             Message::construct(t.p());
                                             t.live()
@@ -4272,9 +4160,9 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                                             c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"
                                                 .as_ptr(),
                                             423,
-                                            Message::shl_2::<MachineRepresentation>(
-                                                Message::shl_i8_array::<4>(
-                                                    Message::shl_i8_array::<4>(
+                                            Message::shl_2(
+                                                Message::shl_i8_array(
+                                                    Message::shl_i8_array(
                                                         {
                                                             Message::construct(t.p());
                                                             t.live()
@@ -4291,7 +4179,7 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                                     while !rep_done {
                                         let r = CommonOperatorReducerTest::reduce(
                                             this as *mut CommonOperatorReducerTest,
-                                            TFGraph::new_node_node_node_operator_3(
+                                            TFGraph::new_node_with_3_nodes(
                                                 GraphTest::graph(this as *mut GraphTest),
                                                 CommonOperatorBuilder::select(
                                                     GraphTest::common(this as *mut GraphTest),
@@ -4310,7 +4198,7 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                                             rt::scoped!(
                                                 AssertionResultExpectation,
                                                 gtest_are_ = AssertionResultExpectation {
-                                                    assertion_result: AssertionResult::from_bool(r.changed()),
+                                                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                                                     expected_result: true
                                                 }
                                             );
@@ -4321,7 +4209,7 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                                                     rt::temp!(t_3, AssertHelper);
                                                     Message::construct(t.p());
                                                     let a = t.live() as *const Message;
-                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 427, string::to_string_view({
+                                                    AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"), 427, string::to_basic_string_view({
                                                         get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_2.live()
                                                     }));
@@ -4332,7 +4220,7 @@ impl CommonOperatorReducerTestSelectWithSameThenAndElseTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare::<*mut Node, *mut Node>(
+                                            EqHelper::compare(
                                                 &raw mut gtest_ar,
                                                 c"input".as_ptr(),
                                                 c"r.replacement()".as_ptr(),
@@ -4369,7 +4257,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_SAME_THEN_AND_ELSE_TEST_TEST
 
 pub unsafe fn start_common_operator_reducer_test_select_with_same_then_and_else_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_SAME_THEN_AND_ELSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithSameThenAndElse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 420), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 420), UniquePtrCommonOperatorReducerTestSelectWithSameThenAndElseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSelectWithSameThenAndElseTest>, UniquePtrCommonOperatorReducerTestSelectWithSameThenAndElseTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithSameThenAndElseTest>::new_common_operator_reducer_test_select_with_same_then_and_else_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithSameThenAndElse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 420), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 420), UniquePtrCommonOperatorReducerTestSelectWithSameThenAndElseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectWithSameThenAndElseTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithSameThenAndElseTest>::new_common_operator_reducer_test_select_with_same_then_and_else_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4405,7 +4293,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_SAME_THEN_AND_ELSE_TEST_VTAB
     rt::VTable<CommonOperatorReducerTestSelectWithSameThenAndElseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectWithSameThenAndElseTestVtable {
         destroy: CommonOperatorReducerTestSelectWithSameThenAndElseTest::destroy,
         delete: |p0| unsafe {
@@ -4429,7 +4317,7 @@ impl CommonOperatorReducerTestSelectWithInt32ZeroConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let p1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -4451,7 +4339,7 @@ impl CommonOperatorReducerTestSelectWithInt32ZeroConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -4467,7 +4355,7 @@ impl CommonOperatorReducerTestSelectWithInt32ZeroConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         441,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4485,7 +4373,7 @@ impl CommonOperatorReducerTestSelectWithInt32ZeroConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -4518,7 +4406,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ZERO_CONSTANT_TEST_TES
 
 pub unsafe fn start_common_operator_reducer_test_select_with_int32_zero_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ZERO_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithInt32ZeroConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 434), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 434), UniquePtrCommonOperatorReducerTestSelectWithInt32ZeroConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSelectWithInt32ZeroConstantTest>, UniquePtrCommonOperatorReducerTestSelectWithInt32ZeroConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithInt32ZeroConstantTest>::new_common_operator_reducer_test_select_with_int32_zero_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithInt32ZeroConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 434)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 434), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 434), UniquePtrCommonOperatorReducerTestSelectWithInt32ZeroConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectWithInt32ZeroConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithInt32ZeroConstantTest>::new_common_operator_reducer_test_select_with_int32_zero_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4552,7 +4440,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ZERO_CONSTANT_TEST_VTA
     rt::VTable<CommonOperatorReducerTestSelectWithInt32ZeroConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectWithInt32ZeroConstantTestVtable {
         destroy: CommonOperatorReducerTestSelectWithInt32ZeroConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4576,7 +4464,7 @@ impl CommonOperatorReducerTestSelectWithInt32OneConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let p1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -4598,7 +4486,7 @@ impl CommonOperatorReducerTestSelectWithInt32OneConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -4614,7 +4502,7 @@ impl CommonOperatorReducerTestSelectWithInt32OneConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         453,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4632,7 +4520,7 @@ impl CommonOperatorReducerTestSelectWithInt32OneConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"p0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -4665,7 +4553,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ONE_CONSTANT_TEST_TEST
 
 pub unsafe fn start_common_operator_reducer_test_select_with_int32_one_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ONE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithInt32OneConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 446)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 446), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 446), UniquePtrCommonOperatorReducerTestSelectWithInt32OneConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSelectWithInt32OneConstantTest>, UniquePtrCommonOperatorReducerTestSelectWithInt32OneConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithInt32OneConstantTest>::new_common_operator_reducer_test_select_with_int32_one_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithInt32OneConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 446)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 446), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 446), UniquePtrCommonOperatorReducerTestSelectWithInt32OneConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectWithInt32OneConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithInt32OneConstantTest>::new_common_operator_reducer_test_select_with_int32_one_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4699,7 +4587,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_INT32_ONE_CONSTANT_TEST_VTAB
     rt::VTable<CommonOperatorReducerTestSelectWithInt32OneConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectWithInt32OneConstantTestVtable {
         destroy: CommonOperatorReducerTestSelectWithInt32OneConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4723,7 +4611,7 @@ impl CommonOperatorReducerTestSelectWithFalseConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let p1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -4745,7 +4633,7 @@ impl CommonOperatorReducerTestSelectWithFalseConstantTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -4761,7 +4649,7 @@ impl CommonOperatorReducerTestSelectWithFalseConstantTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         465,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4779,7 +4667,7 @@ impl CommonOperatorReducerTestSelectWithFalseConstantTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -4812,40 +4700,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_FALSE_CONSTANT_TEST_TEST_INF
 
 pub unsafe fn start_common_operator_reducer_test_select_with_false_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_FALSE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SelectWithFalseConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                458,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                458,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                458,
-            ),
-            UniquePtrCommonOperatorReducerTestSelectWithFalseConstantTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorReducerTestSelectWithFalseConstantTest>,
-                    UniquePtrCommonOperatorReducerTestSelectWithFalseConstantTest,
-                >(TestFactoryImpl::<
-                    CommonOperatorReducerTestSelectWithFalseConstantTest,
-                >::new_common_operator_reducer_test_select_with_false_constant_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithFalseConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 458), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 458), UniquePtrCommonOperatorReducerTestSelectWithFalseConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectWithFalseConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithFalseConstantTest>::new_common_operator_reducer_test_select_with_false_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4879,7 +4734,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_FALSE_CONSTANT_TEST_VTABLE: 
     rt::VTable<CommonOperatorReducerTestSelectWithFalseConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectWithFalseConstantTestVtable {
         destroy: CommonOperatorReducerTestSelectWithFalseConstantTest::destroy,
         delete: |p0| unsafe {
@@ -4903,7 +4758,7 @@ impl CommonOperatorReducerTestSelectWithTrueConstantTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let p1 = GraphTest::parameter(this as *mut GraphTest, 1);
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -4928,7 +4783,7 @@ impl CommonOperatorReducerTestSelectWithTrueConstantTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"p0".as_ptr(),
                 c"r.replacement()".as_ptr(),
@@ -4961,40 +4816,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_TRUE_CONSTANT_TEST_TEST_INFO
 
 pub unsafe fn start_common_operator_reducer_test_select_with_true_constant_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_TRUE_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SelectWithTrueConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                470,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                470,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                470,
-            ),
-            UniquePtrCommonOperatorReducerTestSelectWithTrueConstantTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CommonOperatorReducerTestSelectWithTrueConstantTest>,
-                    UniquePtrCommonOperatorReducerTestSelectWithTrueConstantTest,
-                >(TestFactoryImpl::<
-                    CommonOperatorReducerTestSelectWithTrueConstantTest,
-                >::new_common_operator_reducer_test_select_with_true_constant_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectWithTrueConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 470)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 470), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 470), UniquePtrCommonOperatorReducerTestSelectWithTrueConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectWithTrueConstantTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectWithTrueConstantTest>::new_common_operator_reducer_test_select_with_true_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5028,7 +4850,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_WITH_TRUE_CONSTANT_TEST_VTABLE: r
     rt::VTable<CommonOperatorReducerTestSelectWithTrueConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectWithTrueConstantTestVtable {
         destroy: CommonOperatorReducerTestSelectWithTrueConstantTest::destroy,
         delete: |p0| unsafe {
@@ -5052,7 +4874,7 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let c0 = GraphTest::float32_constant(this as *mut GraphTest, 0.0f64 as f32);
-        let check = TFGraph::new_node_node_operator_node(
+        let check = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float32_less_than(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -5060,7 +4882,7 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
             c0,
             p0,
         );
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -5070,7 +4892,7 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
             ),
             check,
             p0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 MachineOperatorBuilder::float32_sub(CommonOperatorReducerTest::machine(
                     this as *mut CommonOperatorReducerTest,
@@ -5089,7 +4911,7 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -5105,7 +4927,7 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         489,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5137,8 +4959,9 @@ impl CommonOperatorReducerTestSelectToFloat32AbsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5167,7 +4990,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT32_ABS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_common_operator_reducer_test_select_to_float32_abs_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT32_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectToFloat32Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 481)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 481), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 481), UniquePtrCommonOperatorReducerTestSelectToFloat32AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSelectToFloat32AbsTest>, UniquePtrCommonOperatorReducerTestSelectToFloat32AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectToFloat32AbsTest>::new_common_operator_reducer_test_select_to_float32_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectToFloat32Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 481)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 481), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 481), UniquePtrCommonOperatorReducerTestSelectToFloat32AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectToFloat32AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectToFloat32AbsTest>::new_common_operator_reducer_test_select_to_float32_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5199,7 +5022,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT32_ABS_TEST_VTABLE: rt::C
     rt::VTable<CommonOperatorReducerTestSelectToFloat32AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectToFloat32AbsTestVtable {
         destroy: CommonOperatorReducerTestSelectToFloat32AbsTest::destroy,
         delete: |p0| unsafe {
@@ -5223,7 +5046,7 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
         let c0 = GraphTest::float64_constant(this as *mut GraphTest, 0.0);
-        let check = TFGraph::new_node_node_operator_node(
+        let check = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             MachineOperatorBuilder::float64_less_than(CommonOperatorReducerTest::machine(
                 this as *mut CommonOperatorReducerTest,
@@ -5231,7 +5054,7 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
             c0,
             p0,
         );
-        let select = TFGraph::new_node_node_node_operator_3(
+        let select = TFGraph::new_node_with_3_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::select(
                 GraphTest::common(this as *mut GraphTest),
@@ -5241,7 +5064,7 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
             ),
             check,
             p0,
-            TFGraph::new_node_node_operator_node(
+            TFGraph::new_node_with_2_nodes(
                 GraphTest::graph(this as *mut GraphTest),
                 MachineOperatorBuilder::float64_sub(CommonOperatorReducerTest::machine(
                     this as *mut CommonOperatorReducerTest,
@@ -5260,7 +5083,7 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -5276,7 +5099,7 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         502,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5308,8 +5131,9 @@ impl CommonOperatorReducerTestSelectToFloat64AbsTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5338,7 +5162,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT64_ABS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_common_operator_reducer_test_select_to_float64_abs_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT64_ABS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectToFloat64Abs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 494)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 494), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 494), UniquePtrCommonOperatorReducerTestSelectToFloat64AbsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSelectToFloat64AbsTest>, UniquePtrCommonOperatorReducerTestSelectToFloat64AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectToFloat64AbsTest>::new_common_operator_reducer_test_select_to_float64_abs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectToFloat64Abs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 494)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 494), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 494), UniquePtrCommonOperatorReducerTestSelectToFloat64AbsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSelectToFloat64AbsTest>(TestFactoryImpl::<CommonOperatorReducerTestSelectToFloat64AbsTest>::new_common_operator_reducer_test_select_to_float64_abs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5370,7 +5194,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SELECT_TO_FLOAT64_ABS_TEST_VTABLE: rt::C
     rt::VTable<CommonOperatorReducerTestSelectToFloat64AbsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSelectToFloat64AbsTestVtable {
         destroy: CommonOperatorReducerTestSelectToFloat64AbsTest::destroy,
         delete: |p0| unsafe {
@@ -5396,18 +5220,18 @@ pub struct CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
 impl CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
     pub unsafe fn test_body(this: *mut Self) {
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let sw = TFGraph::new_node_node_operator_node(
+        let sw = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::switch(GraphTest::common(this as *mut GraphTest), 2),
             GraphTest::int32_constant(this as *mut GraphTest, 1),
             control,
         );
-        let if_1 = TFGraph::new_node_operator_node(
+        let if_1 = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_value(GraphTest::common(this as *mut GraphTest), 1, 0, BranchHint::None),
             sw,
         );
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_default(GraphTest::common(this as *mut GraphTest), BranchHint::None),
             sw,
@@ -5433,7 +5257,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 517,
                 c"editor".as_ptr(),
@@ -5451,7 +5275,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -5467,7 +5291,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         519,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5495,8 +5319,9 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5525,42 +5350,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_WITH_DEFAULT_T
 
 pub unsafe fn start_common_operator_reducer_test_switch_input_matches_case_with_default_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_WITH_DEFAULT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SwitchInputMatchesCaseWithDefault".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                509,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                509,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                509,
-            ),
-            UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest>,
-                        UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest,
-                    >(TestFactoryImpl::<
-                        CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest,
-                    >::new_common_operator_reducer_test_switch_input_matches_case_with_default_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchInputMatchesCaseWithDefault".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 509)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 509), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 509), UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest>(TestFactoryImpl::<CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest>::new_common_operator_reducer_test_switch_input_matches_case_with_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5597,7 +5387,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_WITH_DEFAULT_T
     rt::VTable<CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTestVtable {
         destroy: CommonOperatorReducerTestSwitchInputMatchesCaseWithDefaultTest::destroy,
         delete: |p0| unsafe {
@@ -5620,18 +5410,18 @@ pub struct CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
 impl CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
     pub unsafe fn test_body(this: *mut Self) {
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let sw = TFGraph::new_node_node_operator_node(
+        let sw = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::switch(GraphTest::common(this as *mut GraphTest), 2),
             GraphTest::int32_constant(this as *mut GraphTest, 0),
             control,
         );
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_value(GraphTest::common(this as *mut GraphTest), 1, 0, BranchHint::None),
             sw,
         );
-        let if_default = TFGraph::new_node_operator_node(
+        let if_default = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_default(GraphTest::common(this as *mut GraphTest), BranchHint::None),
             sw,
@@ -5657,7 +5447,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 531,
                 c"editor".as_ptr(),
@@ -5675,7 +5465,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -5691,7 +5481,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         533,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5719,8 +5509,9 @@ impl CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5749,42 +5540,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_DEFAULT_WITH_CASE_T
 
 pub unsafe fn start_common_operator_reducer_test_switch_input_matches_default_with_case_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_DEFAULT_WITH_CASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SwitchInputMatchesDefaultWithCase".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                523,
-            ))
-            .0,
-            get_type_id_common_operator_reducer_test(),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                523,
-            ),
-            SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
-                523,
-            ),
-            UniquePtrCommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest>,
-                        UniquePtrCommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest,
-                    >(TestFactoryImpl::<
-                        CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest,
-                    >::new_common_operator_reducer_test_switch_input_matches_default_with_case_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchInputMatchesDefaultWithCase".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 523)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 523), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 523), UniquePtrCommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest>(TestFactoryImpl::<CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest>::new_common_operator_reducer_test_switch_input_matches_default_with_case_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5819,7 +5575,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_DEFAULT_WITH_CASE_T
     rt::VTable<CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTestVtable {
         destroy: CommonOperatorReducerTestSwitchInputMatchesDefaultWithCaseTest::destroy,
         delete: |p0| unsafe {
@@ -5842,23 +5598,23 @@ pub struct CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTe
 impl CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest {
     pub unsafe fn test_body(this: *mut Self) {
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let sw = TFGraph::new_node_node_operator_node(
+        let sw = TFGraph::new_node_with_2_nodes(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::switch(GraphTest::common(this as *mut GraphTest), 3),
             GraphTest::int32_constant(this as *mut GraphTest, 0),
             control,
         );
-        let if_0 = TFGraph::new_node_operator_node(
+        let if_0 = TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_value(GraphTest::common(this as *mut GraphTest), 0, 0, BranchHint::None),
             sw,
         );
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_value(GraphTest::common(this as *mut GraphTest), 1, 0, BranchHint::None),
             sw,
         );
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::if_default(GraphTest::common(this as *mut GraphTest), BranchHint::None),
             sw,
@@ -5884,7 +5640,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest {
                 tuple_2<*mut Node, *mut Node>,
                 function_5<*const __policy_storage, *mut Node, *mut Node>,
             >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), std::ptr::null_mut::<rt::c_void>()),
+                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(),
                 546,
                 c"editor".as_ptr(),
@@ -5902,7 +5658,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
+                    assertion_result: AssertionResult::from_bool_2(r.changed()),
                     expected_result: true
                 }
             );
@@ -5918,7 +5674,7 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc"),
                         548,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5946,8 +5702,9 @@ impl CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest {
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
-                    0,
                     MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                    0,
+                    (),
                 >(&raw mut gtest_ar, t_2.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5977,7 +5734,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_EXTRA_CASE_WIT
 
 pub unsafe fn start_common_operator_reducer_test_switch_input_matches_case_extra_case_with_default_test_test_info() {
     *COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_EXTRA_CASE_WITH_DEFAULT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchInputMatchesCaseExtraCaseWithDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 537), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 537), UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest>, UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest>(TestFactoryImpl::<CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest>::new_common_operator_reducer_test_switch_input_matches_case_extra_case_with_default_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CommonOperatorReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SwitchInputMatchesCaseExtraCaseWithDefault".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_common_operator_reducer_test(), SuiteApiResolver::<CommonOperatorReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 537), SuiteApiResolver::<CommonOperatorReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-reducer-unittest.cc".as_ptr(), 537), UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest>(TestFactoryImpl::<CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest>::new_common_operator_reducer_test_switch_input_matches_case_extra_case_with_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6012,7 +5769,7 @@ pub static COMMON_OPERATOR_REDUCER_TEST_SWITCH_INPUT_MATCHES_CASE_EXTRA_CASE_WIT
     rt::VTable<CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTestVtable {
         destroy: CommonOperatorReducerTestSwitchInputMatchesCaseExtraCaseWithDefaultTest::destroy,
         delete: |p0| unsafe {

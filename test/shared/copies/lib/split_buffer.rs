@@ -121,31 +121,25 @@ impl rt::Destroy for __split_buffer<unique_ptr<WasmFunctionCompiler, default_del
 
 impl rt::Destroy for __split_buffer<vector<i32, allocator<i32>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<vector<i32, allocator<i32>>>) {
-        __split_buffer::<vector<i32, allocator<i32>>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<vector<i32, allocator<i32>>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<CollectorChunk<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<CollectorChunk<i8>>) {
-        __split_buffer::<CollectorChunk<i8>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<CollectorChunk<i8>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<DirectHandleUnchecked<JSFunction>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<DirectHandleUnchecked<JSFunction>>) {
-        __split_buffer::<DirectHandleUnchecked<JSFunction>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<DirectHandleUnchecked<JSFunction>>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<Handle<Name>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Handle<Name>>) { __split_buffer::<Handle<Name>>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Handle<Name>>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut HeapEntry> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut HeapEntry>) { __split_buffer::<*mut HeapEntry>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<*mut HeapEntry>) { __split_buffer::destroy(this) }
 }

@@ -4,6 +4,7 @@
 //
 // From src/ic/accessor-assembler.cc, src/ic/accessor-assembler.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
@@ -13,12 +14,11 @@ use crate::include::v8_internal::{
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::{__policy_storage, function, function_2, function_35, function_36};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, eq_x_2, optional};
+use crate::lib::optional::{NULLOPT, eq_optional_2, optional};
 use crate::lib::source_location::source_location;
-use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::tuple::{tie_with_2_args, tuple_2};
 use crate::lib::type_traits::{Call, CallWithArgs, CallWithKey};
 use crate::lib::utility::make_pair;
-use crate::opaque::DestroySourceTag;
 use crate::src::api::api::New;
 use crate::src::ast::ast::ObjectLiteral;
 use crate::src::base::bit_field::{
@@ -184,7 +184,6 @@ use crate::src::builtins::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_977_VALUE, SOURCE_LOCATION_IMPL_97_VALUE, SOURCE_LOCATION_IMPL_987_VALUE,
     SOURCE_LOCATION_IMPL_990_VALUE, SOURCE_LOCATION_IMPL_993_VALUE, SOURCE_LOCATION_IMPL_998_VALUE,
 };
-use crate::src::builtins::copies::lib::tuple::TupleJSAnyMap;
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T, PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT,
     PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T, PHI_MACHINE_REPRESENTATION_OF_MAP,
@@ -194,7 +193,7 @@ use crate::src::codegen::code_stub_assembler::{
     AllocationFlag, CodeStubAssembler, ExpectedReceiverMode, GetOwnPropertyMode, HasPropertyLookupMode, LookupMode,
     SlackTrackingMode,
 };
-use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_4};
+use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
     CallInterfaceDescriptor, CloneObjectBaselineDescriptorParameterIndices,
@@ -217,9 +216,10 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
-    BoolT, Float64T, Int32T, IntPtrT, IntegralT, MachineRepresentationOf, MachineRepresentationOf_3,
+    BoolT, Float16RawBitsT, Float32T, Float64T, Int16T, Int32T, Int8T, IntPtrT, MachineRepresentationOf,
+    MachineRepresentationOf_3, MachineTypeOf, MachineTypeOfObject, MachineTypeOfUnion, MachineTypeOf_2,
     PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_OBJECT, PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T,
-    RawPtrT, TNode, Uint32T, Word32T, Word64T, WordT,
+    RawPtrT, TNode, Uint16T, Uint32T, Uint8T, Word32T,
 };
 use crate::src::common::globals::{
     BranchHint, ContextMode, ConvertReceiverMode, DefineKeyedOwnPropertyFlag, GotoHint, PropertiesEnumerationMode,
@@ -227,7 +227,7 @@ use crate::src::common::globals::{
 };
 use crate::src::compiler::code_assembler::{
     CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
-    CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation, TypedCodeAssemblerVariable, cast_2,
+    CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
@@ -235,6 +235,7 @@ use crate::src::ic::handler_configuration::{LoadHandler, LoadHandlerKind, StoreH
 use crate::src::ic::stub_cache::{StubCache, StubCacheEntry, StubCacheTable};
 use crate::src::logging::counters::Counters;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, ContextField, NativeContext, ScriptContextTable};
 use crate::src::objects::data_handler::DataHandler;
@@ -243,38 +244,45 @@ use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape, Numbe
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_vector::{FeedbackSlotKind, FeedbackVector};
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, WeakFixedArray};
+use crate::src::objects::fixed_array::{FixedArray, WeakFixedArray, WeakHomomorphicFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::HashTable;
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
+use crate::src::objects::hash_table::{ENTRY_KEY_INDEX, HashTable, ObjectHashTable};
+use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::InternalIndex;
-use crate::src::objects::js_array_buffer::JSArrayBufferView;
-use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSTypedArray};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::map::Map;
 use crate::src::objects::megadom_handler::MegaDomHandler;
 use crate::src::objects::module::{JSModuleNamespace, Module};
-use crate::src::objects::name::Name;
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::{Object, OnNonExistent, WriteBarrierMode};
-use crate::src::objects::oddball::Null;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_details::{
     PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind, PropertyLocation, Representation,
     RepresentationKind,
 };
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::ReadOnly;
+use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::union::{HeapObjectReference, JSAny, JSAnyNotSmi, MaybeObject, UnionHeapObject};
+use crate::src::objects::union::{
+    HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, MaybeObject, Number, Union, UnionHeapObject,
+};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::machine_type::MachineRepresentation, src::objects::property_details::MAX_NUMBER_OF_DESCRIPTORS};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -353,8 +361,8 @@ impl LoadICParameters {
             vector: (*p).vector,
             lookup_start_object: (*p).lookup_start_object,
             lookup_start_object_map: (*p).lookup_start_object_map,
-            enum_index: optional::<TNode<Smi>>::new(),
-            cache_type: optional::<TNode<Object>>::new(),
+            enum_index: optional::new(),
+            cache_type: optional::new(),
         }
     }
 
@@ -380,22 +388,20 @@ impl LoadICParameters {
     pub unsafe fn lookup_start_object_map(this: *const Self) -> TNode<Map> { (*this).lookup_start_object_map }
 
     #[inline]
-    pub unsafe fn enum_index(this: *const Self) -> TNode<Smi> {
-        *optional::<TNode<Smi>>::deref(&raw const (*this).enum_index)
-    }
+    pub unsafe fn enum_index(this: *const Self) -> TNode<Smi> { *optional::deref(&raw const (*this).enum_index) }
 
     #[inline]
-    pub unsafe fn cache_type(this: *const Self) -> TNode<Object> {
-        *optional::<TNode<Object>>::deref(&raw const (*this).cache_type)
-    }
+    pub unsafe fn cache_type(this: *const Self) -> TNode<Object> { *optional::deref(&raw const (*this).cache_type) }
 
     /// Usable in cases where the receiver and the lookup start object are
     /// expected to be the same, i.e., when "receiver != lookup_start_object"
     /// case is not supported or not expected by the surrounding code.
     #[inline]
+    // DCHECK_EQ(receiver, lookup_start_object);
     pub unsafe fn receiver_and_lookup_start_object(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 
     #[inline]
+    // DCHECK_EQ(receiver, lookup_start_object);
     pub unsafe fn receiver_and_lookup_start_object_map(this: *const Self) -> TNode<Map> {
         (*this).lookup_start_object_map
     }
@@ -409,9 +415,7 @@ impl LoadICParameters {
     }
 
     #[inline]
-    pub unsafe fn is_enumerated_keyed_load(this: *const Self) -> bool {
-        !eq_x_2::<TNode<Smi>>((*this).enum_index, NULLOPT)
-    }
+    pub unsafe fn is_enumerated_keyed_load(this: *const Self) -> bool { !eq_optional_2((*this).enum_index, NULLOPT) }
 }
 
 #[repr(C)]
@@ -439,10 +443,10 @@ impl LazyLoadICParameters {
         lookup_start_object: optional<TNode<JSAny>>,
         lookup_start_object_map: optional<TNode<Map>>,
     ) {
-        (*this).context = function_2::<TNode<Context>>::new_copy(context);
+        (*this).context = function_2::new_copy(context);
         (*this).receiver = receiver;
-        (*this).name = function_2::<TNode<Object>>::new_copy(name);
-        (*this).slot = function_2::<TNode<TaggedIndex>>::new_copy(slot);
+        (*this).name = function_2::new_copy(name);
+        (*this).slot = function_2::new_copy(slot);
         (*this).vector = vector;
         (*this).lookup_start_object = lookup_start_object;
         (*this).lookup_start_object_map = lookup_start_object_map;
@@ -450,25 +454,16 @@ impl LazyLoadICParameters {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, p: *const LoadICParameters) {
-        (*this).context = function_2::<TNode<Context>>::new();
+        (*this).context = function_2::new();
         (*this).receiver = LoadICParameters::receiver(p);
-        (*this).name = function_2::<TNode<Object>>::new();
-        (*this).slot = function_2::<TNode<TaggedIndex>>::new();
+        (*this).name = function_2::new();
+        (*this).slot = function_2::new();
         (*this).vector = LoadICParameters::vector(p);
-        (*this).lookup_start_object = optional::<TNode<JSAny>>::from_v(LoadICParameters::lookup_start_object(p));
-        (*this).lookup_start_object_map = optional::<TNode<Map>>::from_v(LoadICParameters::lookup_start_object_map(p));
-        function_2::<TNode<TaggedIndex>>::assign_move_::<AccessorAssemblerLazyLoadICParametersClosure>(
-            &raw mut (*this).slot,
-            &mut AccessorAssemblerLazyLoadICParametersClosure { p },
-        );
-        function_2::<TNode<Context>>::assign_move_::<AccessorAssemblerLazyLoadICParametersClosure_2>(
-            &raw mut (*this).context,
-            &mut AccessorAssemblerLazyLoadICParametersClosure_2 { p },
-        );
-        function_2::<TNode<Object>>::assign_move_::<AccessorAssemblerLazyLoadICParametersClosure_3>(
-            &raw mut (*this).name,
-            &mut AccessorAssemblerLazyLoadICParametersClosure_3 { p },
-        );
+        (*this).lookup_start_object = optional::from_value(LoadICParameters::lookup_start_object(p));
+        (*this).lookup_start_object_map = optional::from_value(LoadICParameters::lookup_start_object_map(p));
+        function_2::assign_move_(&raw mut (*this).slot, &mut AccessorAssemblerLazyLoadICParametersClosure { p });
+        function_2::assign_move_(&raw mut (*this).context, &mut AccessorAssemblerLazyLoadICParametersClosure_2 { p });
+        function_2::assign_move_(&raw mut (*this).name, &mut AccessorAssemblerLazyLoadICParametersClosure_3 { p });
     }
 }
 
@@ -507,40 +502,36 @@ impl AccessorAssemblerLazyLoadICParametersClosure_3 {
 
 impl LazyLoadICParameters {
     #[inline]
-    pub unsafe fn context(this: *const Self) -> TNode<Context> {
-        function_2::<TNode<Context>>::call(&raw const (*this).context)
-    }
+    pub unsafe fn context(this: *const Self) -> TNode<Context> { function_2::call(&raw const (*this).context) }
 
     #[inline]
     pub unsafe fn receiver(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> TNode<Object> {
-        function_2::<TNode<Object>>::call(&raw const (*this).name)
-    }
+    pub unsafe fn name(this: *const Self) -> TNode<Object> { function_2::call(&raw const (*this).name) }
 
     #[inline]
-    pub unsafe fn slot(this: *const Self) -> TNode<TaggedIndex> {
-        function_2::<TNode<TaggedIndex>>::call(&raw const (*this).slot)
-    }
+    pub unsafe fn slot(this: *const Self) -> TNode<TaggedIndex> { function_2::call(&raw const (*this).slot) }
 
     #[inline]
     pub unsafe fn vector(this: *const Self) -> TNode<HeapObject> { (*this).vector }
 
     #[inline]
     pub unsafe fn lookup_start_object(this: *const Self) -> TNode<JSAny> {
-        *optional::<TNode<JSAny>>::value(&raw const (*this).lookup_start_object)
+        *optional::value(&raw const (*this).lookup_start_object)
     }
 
     /// Usable in cases where the receiver and the lookup start object are
     /// expected to be the same, i.e., when "receiver != lookup_start_object"
     /// case is not supported or not expected by the surrounding code.
     #[inline]
+    // DCHECK_EQ(receiver, lookup_start_object);
     pub unsafe fn receiver_and_lookup_start_object(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 
     #[inline]
+    // DCHECK_EQ(receiver, lookup_start_object);
     pub unsafe fn receiver_and_lookup_start_object_map(this: *const Self) -> TNode<Map> {
-        *optional::<TNode<Map>>::value(&raw const (*this).lookup_start_object_map)
+        *optional::value(&raw const (*this).lookup_start_object_map)
     }
 
     /// This is useful for figuring out whether we know anything about receiver
@@ -602,9 +593,11 @@ impl StoreICParameters {
     pub unsafe fn context(this: *const Self) -> TNode<Context> { (*this).context }
 
     #[inline]
+    // DCHECK(receiver);
     pub unsafe fn receiver(this: *const Self) -> TNode<JSAny> { (*this).receiver }
 
     #[inline]
+    // DCHECK(receiver_map);
     pub unsafe fn receiver_map(this: *const Self) -> TNode<Map> { (*this).receiver_map }
 
     #[inline]
@@ -614,7 +607,7 @@ impl StoreICParameters {
     pub unsafe fn value(this: *const Self) -> TNode<Object> { (*this).value }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> TNode<Smi> { *optional::<TNode<Smi>>::value(&raw const (*this).flags) }
+    pub unsafe fn flags(this: *const Self) -> TNode<Smi> { *optional::value(&raw const (*this).flags) }
 
     #[inline]
     pub unsafe fn slot(this: *const Self) -> TNode<TaggedIndex> { (*this).slot }
@@ -625,7 +618,7 @@ impl StoreICParameters {
     /// These two are for the CSA code shared between LoadIC and StoreIC.
     #[inline]
     pub unsafe fn lookup_start_object(this: *const Self) -> TNode<Object> {
-        TNode::<Object>::from_t_node_js_any(Self::receiver(this))
+        TNode::from_t_node_js_any(Self::receiver(this))
     }
 
     #[inline]
@@ -744,9 +737,9 @@ impl AccessorAssembler {
 impl LazyLoadICParameters {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        function_2::<TNode<TaggedIndex>>::destroy(&raw mut (*this).slot);
-        function_2::<TNode<Object>>::destroy(&raw mut (*this).name);
-        function_2::<TNode<Context>>::destroy(&raw mut (*this).context);
+        function_2::destroy(&raw mut (*this).slot);
+        function_2::destroy(&raw mut (*this).name);
+        function_2::destroy(&raw mut (*this).context);
     }
 }
 
@@ -768,14 +761,13 @@ impl AccessorAssembler {
         let mut lookup_start_object_map = TNode::<Map>::new();
         if maybe_lookup_start_object.to_bool() {
             // Don't pass maybe_lookup_start_object in such a case.
+            // DCHECK_NE(receiver, maybe_lookup_start_object.value());
             let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(*optional::<TNode<JSAny>>::value_mut(
-                    &raw mut maybe_lookup_start_object,
-                )),
+                TNode::from_t_node_js_any(*optional::value_mut(&raw mut maybe_lookup_start_object)),
             );
-            tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-                &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+            tuple_2::assign(
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                     &raw mut lookup_start_object,
                     &raw mut lookup_start_object_map,
                 ),
@@ -785,10 +777,10 @@ impl AccessorAssembler {
             // "Lookup start object is receiver" case.
             let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(receiver),
+                TNode::from_t_node_js_any(receiver),
             );
-            tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-                &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+            tuple_2::assign(
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                     &raw mut lookup_start_object,
                     &raw mut lookup_start_object_map,
                 ),
@@ -825,14 +817,13 @@ impl AccessorAssembler {
         let mut lookup_start_object_map = TNode::<Map>::new();
         if maybe_lookup_start_object.to_bool() {
             // Don't pass maybe_lookup_start_object in such a case.
+            // DCHECK_NE(receiver, maybe_lookup_start_object.value());
             let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(*optional::<TNode<JSAny>>::value_mut(
-                    &raw mut maybe_lookup_start_object,
-                )),
+                TNode::from_t_node_js_any(*optional::value_mut(&raw mut maybe_lookup_start_object)),
             );
-            tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-                &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+            tuple_2::assign(
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                     &raw mut lookup_start_object,
                     &raw mut lookup_start_object_map,
                 ),
@@ -842,10 +833,10 @@ impl AccessorAssembler {
             // "Lookup start object is receiver" case.
             let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(receiver),
+                TNode::from_t_node_js_any(receiver),
             );
-            tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-                &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+            tuple_2::assign(
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                     &raw mut lookup_start_object,
                     &raw mut lookup_start_object_map,
                 ),
@@ -855,13 +846,13 @@ impl AccessorAssembler {
         }
         LazyLoadICParameters::construct_with_context(
             ret,
-            &mut rt::scoped(function_2::<TNode<Context>>::new_copy(context)).0,
+            &mut rt::scoped(function_2::new_copy(context)).0,
             receiver,
-            &mut rt::scoped(function_2::<TNode<Object>>::new_copy(name)).0,
-            &mut rt::scoped(function_2::<TNode<TaggedIndex>>::new_copy(slot)).0,
+            &mut rt::scoped(function_2::new_copy(name)).0,
+            &mut rt::scoped(function_2::new_copy(slot)).0,
             vector,
-            optional::<TNode<JSAny>>::from_v_ref(lookup_start_object),
-            optional::<TNode<Map>>::from_v_ref(lookup_start_object_map),
+            optional::from_value_ref(lookup_start_object),
+            optional::from_value_ref(lookup_start_object_map),
         );
     }
 
@@ -883,10 +874,10 @@ impl AccessorAssembler {
         if maybe_receiver.to_bool() {
             let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_js_any(*optional::<TNode<JSAny>>::value_mut(&raw mut maybe_receiver)),
+                TNode::from_t_node_js_any(*optional::value_mut(&raw mut maybe_receiver)),
             );
-            tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-                &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+            tuple_2::assign(
+                &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                     &raw mut receiver,
                     &raw mut receiver_map,
                 ),
@@ -913,7 +904,7 @@ impl AccessorAssembler {
     ) -> StoreICParameters {
         StoreICParameters::new(
             context,
-            TNode::<JSAny>::from_t_node_js_any_not_smi(receiver),
+            TNode::from_t_node_js_any_not_smi(receiver),
             receiver_map,
             name,
             value,
@@ -941,9 +932,9 @@ impl rt::Destroy for AccessorAssembler {
     unsafe fn destroy(this: *mut AccessorAssembler) { AccessorAssembler::destroy(this) }
 }
 
-rt::forward!(AccessorAssemblerLazyLoadICParametersClosure as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(AccessorAssemblerLazyLoadICParametersClosure_2 as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AccessorAssemblerLazyLoadICParametersClosure_3 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerLazyLoadICParametersClosure as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerLazyLoadICParametersClosure_2 as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AccessorAssemblerLazyLoadICParametersClosure_3 as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
 
 /// Abstraction over direct and indirect exit points. Direct exits correspond to
 /// tailcalls and Return, while indirect exits store the result in a variable
@@ -957,18 +948,14 @@ pub struct ExitPoint {
 
 impl ExitPoint {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function::<*const __policy_storage, *mut TNode<Object>>::destroy(&raw mut (*this).indirect_return_handler);
-    }
+    pub unsafe fn destroy(this: *mut Self) { function::destroy(&raw mut (*this).indirect_return_handler); }
 
     #[inline]
     pub unsafe fn new(assembler: *mut CodeStubAssembler) -> Self {
         Self::with_indirect_return_handler(
             assembler,
-            &mut rt::scoped(function::<*const __policy_storage, *mut TNode<Object>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            ))
-            .0,
+            &mut rt::scoped(function::<*const __policy_storage, *mut TNode<Object>>::from_mutrtcvoid(ptr::null_mut()))
+                .0,
         )
     }
 
@@ -977,12 +964,7 @@ impl ExitPoint {
         assembler: *mut CodeStubAssembler,
         indirect_return_handler: *const function<*const __policy_storage, *mut TNode<Object>>,
     ) -> Self {
-        Self {
-            asm: assembler,
-            indirect_return_handler: function::<*const __policy_storage, *mut TNode<Object>>::new_copy(
-                indirect_return_handler,
-            ),
-        }
+        Self { asm: assembler, indirect_return_handler: function::new_copy(indirect_return_handler) }
     }
 
     #[inline]
@@ -991,8 +973,9 @@ impl ExitPoint {
         out: *mut CodeAssemblerLabel,
         var_result: *mut TypedCodeAssemblerVariable<Object>,
     ) -> Self {
+        rt::dcheck!(!out.is_null() == !var_result.is_null());
         rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
-        function::<*const __policy_storage, *mut TNode<Object>>::construct::<ExitPointClosure>(
+        function::<*const __policy_storage, *mut TNode<Object>>::construct(
             t.p(),
             ExitPointClosure { var_result, assembler, out },
         );
@@ -1011,7 +994,7 @@ pub struct ExitPointClosure {
 impl ExitPointClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, result: TNode<Object>) {
-        TypedCodeAssemblerVariable::<Object>::assign((*this).var_result, result);
+        TypedCodeAssemblerVariable::assign((*this).var_result, result);
         CodeAssembler::goto((*this).assembler as *mut CodeAssembler, (*this).out);
     }
 }
@@ -1028,10 +1011,10 @@ impl ExitPoint {
         args_4: TNode<Smi>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_t_node_t_node_t_node::<Name, TaggedIndex, HeapObject, Smi>(
+            CodeAssembler::tail_call_runtime_with_4_args_2(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1040,10 +1023,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_t_node::<Name, TaggedIndex, HeapObject, Smi, Object>(
+                CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1064,10 +1047,10 @@ impl ExitPoint {
         args_4: TNode<Smi>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_smi_2(
+            CodeAssembler::tail_call_runtime_js_any_object(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1076,10 +1059,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_t_node_object_2::<JSAny, Smi>(
+                CodeAssembler::call_runtime_t_node_object(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1179,10 +1162,10 @@ impl ExitPoint {
         TNode<Object>: New<TNode<T>, T>,
     {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSAny, TaggedIndex, T>(
+            CodeAssembler::tail_call_runtime::<JSAny, TaggedIndex, T>(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1191,10 +1174,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_tagged_index_js_any::<T>(
+                CodeAssembler::call_runtime_t_node_js_any(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1205,7 +1188,7 @@ impl ExitPoint {
     }
 
     #[inline]
-    pub unsafe fn return_call_builtin_context<T: Copy, U: Copy>(
+    pub unsafe fn return_call_builtin_with_2_args<T: Copy, U: Copy>(
         this: *mut Self,
         builtin: Builtin,
         context: TNode<Context>,
@@ -1213,20 +1196,20 @@ impl ExitPoint {
         args_2: TNode<U>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_builtin_builtin::<T, U>(
+            CodeAssembler::tail_call_builtin_with_2_args(
                 (*this).asm as *mut CodeAssembler,
                 builtin,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
             );
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_builtin::<T, U, Object>(
+                CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
                     (*this).asm as *mut CodeAssembler,
                     builtin,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                 ),
@@ -1235,7 +1218,7 @@ impl ExitPoint {
     }
 
     #[inline]
-    pub unsafe fn return_call_builtin_builtin<T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn return_call_builtin_with_3_args<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         builtin: Builtin,
         context: TNode<Context>,
@@ -1244,10 +1227,10 @@ impl ExitPoint {
         args_3: TNode<V>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_builtin_t_node_t_node::<T, U, V>(
+            CodeAssembler::tail_call_builtin_with_3_args(
                 (*this).asm as *mut CodeAssembler,
                 builtin,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1255,10 +1238,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_builtin_t_node_object::<T, U, V, Object>(
+                CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                     (*this).asm as *mut CodeAssembler,
                     builtin,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1268,7 +1251,7 @@ impl ExitPoint {
     }
 
     #[inline]
-    pub unsafe fn return_call_builtin<T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn return_call_builtin_with_4_args<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         builtin: Builtin,
         context: TNode<Context>,
@@ -1278,10 +1261,10 @@ impl ExitPoint {
         args_4: TNode<W>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_builtin::<T, U, V, W>(
+            CodeAssembler::tail_call_builtin_with_4_args(
                 (*this).asm as *mut CodeAssembler,
                 builtin,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1290,10 +1273,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_builtin_t_node_builtin::<T, U, V, W, Object>(
+                CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
                     (*this).asm as *mut CodeAssembler,
                     builtin,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1316,10 +1299,10 @@ impl ExitPoint {
         args_6: TNode<HeapObject>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_js_any_object(
+            CodeAssembler::tail_call_runtime_object_interceptor_info_js_any(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1330,10 +1313,10 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_object_tagged_index(
+                CodeAssembler::call_runtime_interceptor_info(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1353,19 +1336,19 @@ impl ExitPoint {
         args: TNode<Object>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_object_function_id_2(
+            CodeAssembler::tail_call_runtime_with_arg(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
             );
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_object_function_id_2::<Object>(
+                CodeAssembler::call_runtime_with_arg::<Object>(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                 ),
             );
@@ -1381,20 +1364,20 @@ impl ExitPoint {
         args_2: TNode<Object>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_runtime_function_id_t_node::<JSAny>(
+            CodeAssembler::tail_call_runtime_function_id(
                 (*this).asm as *mut CodeAssembler,
                 function,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
             );
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_runtime_function_id_2::<JSAny, Object>(
+                CodeAssembler::call_runtime_object_t_node::<Object, _>(
                     (*this).asm as *mut CodeAssembler,
                     function,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                 ),
@@ -1414,11 +1397,11 @@ impl ExitPoint {
         args_4: TNode<HeapObject>,
     ) {
         if Self::is_direct(this) {
-            CodeAssembler::tail_call_stub_t_node_t_node::<JSAny, Object, TaggedIndex, HeapObject>(
+            CodeAssembler::tail_call_stub_with_4_args(
                 (*this).asm as *mut CodeAssembler,
                 descriptor,
                 target,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 args,
                 args_2,
                 args_3,
@@ -1427,11 +1410,11 @@ impl ExitPoint {
         } else {
             function::<*const __policy_storage, *mut TNode<Object>>::call(
                 &raw const (*this).indirect_return_handler,
-                CodeAssembler::call_stub::<JSAny, Object, TaggedIndex, HeapObject, Object>(
+                CodeAssembler::call_stub_with_4_args::<Object, _, _, _, _>(
                     (*this).asm as *mut CodeAssembler,
                     descriptor,
                     target,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     args,
                     args_2,
                     args_3,
@@ -1455,7 +1438,7 @@ impl ExitPoint {
 
     #[inline]
     pub unsafe fn is_direct(this: *const Self) -> bool {
-        !function::<*const __policy_storage, *mut TNode<Object>>::to_bool(&raw const (*this).indirect_return_handler)
+        !function::to_bool(&raw const (*this).indirect_return_handler)
     }
 }
 
@@ -1552,6 +1535,10 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1869_VALUE.p() }),
             ),
         );
+        rt::dcheck!(matches!(
+            CodeAssemblerVariable::rep(var_handler as *const CodeAssemblerVariable),
+            MachineRepresentation::Tagged
+        ));
         // TODO(ishell): add helper class that hides offset computations for a series
         // of loads.
         let header_size = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET - HEAP_OBJECT_TAG;
@@ -1564,32 +1551,27 @@ impl AccessorAssembler {
             ElementsKind::HOLEY_ELEMENTS,
             0,
         );
-        let feedback = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_reference_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
+        let feedback = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_with_offset::<MaybeObject, MachineTypeOfUnion<MaybeObject>>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::load_with_offset::<MaybeObject>(
+                vector.to_node_ptr(),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
-                    vector.to_node_ptr(),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base_code_assembler,
-                        offset,
-                        CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            header_size as isize,
-                        ),
-                    )),
-                ),
-                rt::EMPTY.as_ptr(),
+                    offset,
+                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, header_size as isize)
+                ))
             ),
+            HeapObjectReference
         );
         // Try to quickly handle the monomorphic case without knowing for sure
         // if we have a weak reference in feedback.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object_reference(feedback),
-                TNode::<UnionHeapObject>::from_t_node_heap_object_reference(weak_lookup_start_object_map),
+                TNode::from_t_node_heap_object_reference(feedback),
+                TNode::from_t_node_heap_object_reference(weak_lookup_start_object_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_156_VALUE.p() }),
             )),
             if_miss,
@@ -1612,7 +1594,7 @@ impl AccessorAssembler {
                 .to_node_ptr(),
             ),
         );
-        TypedCodeAssemblerVariable::<MaybeObject>::assign(var_handler, handler);
+        TypedCodeAssemblerVariable::assign(var_handler, handler);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_handler);
         feedback
     }
@@ -1632,12 +1614,16 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_383_VALUE.p() }),
             ),
         );
+        rt::dcheck!(matches!(
+            CodeAssemblerVariable::rep(var_handler as *const CodeAssemblerVariable),
+            MachineRepresentation::Tagged
+        ));
         // Iterate {feedback} array.
         let entry_size: i32 = 2;
         // Load the {feedback} array length.
         let length = CodeAssembler::signed(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_weak_fixed_array_length_as_uint32(
+            TNode::from_t_node_uint32_t(CodeStubAssembler::load_weak_fixed_array_length_as_uint32(
                 this as *mut CodeStubAssembler,
                 feedback,
             )),
@@ -1672,19 +1658,19 @@ impl AccessorAssembler {
             )
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-        bind!(this, loop_);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_);
         let index = CodeStubAssembler::change_positive_int32_to_int_ptr(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Int32T>::value(var_index),
+            TypedCodeAssemblerVariable::value(var_index),
         );
         let maybe_cached_map =
             CodeStubAssembler::load_weak_fixed_array_element(this as *mut CodeStubAssembler, feedback, index, 0);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(maybe_cached_map),
-                TNode::<UnionHeapObject>::from_t_node_heap_object_reference(weak_lookup_start_object_map),
+                TNode::from_t_node_maybe_object(maybe_cached_map),
+                TNode::from_t_node_heap_object_reference(weak_lookup_start_object_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_502_VALUE.p() }),
             )),
             loop_next,
@@ -1697,26 +1683,23 @@ impl AccessorAssembler {
             index,
             TAGGED_SIZE,
         );
-        TypedCodeAssemblerVariable::<MaybeObject>::assign(var_handler, handler);
+        TypedCodeAssemblerVariable::assign(var_handler, handler);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_handler);
-        bind!(this, loop_next);
-        TypedCodeAssemblerVariable::<Int32T>::assign(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_next);
+        TypedCodeAssemblerVariable::assign(
             var_index,
             CodeAssembler::int32_sub(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Int32T>::value(var_index),
+                TypedCodeAssemblerVariable::value(var_index),
                 CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, entry_size),
             ),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int32_greater_than_or_equal(
+            TNode::from_t_node(CodeAssembler::int32_greater_than_or_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(var_index)),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    0,
-                )),
+                TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_index)),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0)),
             )),
             loop_,
             if_miss,
@@ -1735,45 +1718,25 @@ impl AccessorAssembler {
         exit_point: *mut ExitPoint,
     ) {
         // Check if feedback is WeakHomomorphicFixedArray.
-        let feedback = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+        let feedback = CodeStubAssembler::load_feedback_vector_slot(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                vector,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, vector, FeedbackVector),
             slot,
             0,
         );
         // We assume the caller (load_ic_noninlined) has checked that feedback is a
         // WeakHomomorphicFixedArray.
-        let array = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_weak_homomorphic_fixed_array_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                &raw mut (*this).base.base_code_assembler,
-                feedback,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
-        let handler = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
-            MaybeObject,
-        >(
+        let array = cast!(&raw mut (*this).base.base_code_assembler, feedback, WeakHomomorphicFixedArray);
+        let handler = cast!(
             &raw mut (*this).base.base_code_assembler,
-            CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+            CodeStubAssembler::load_feedback_vector_slot(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    vector,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, vector, FeedbackVector),
                 slot,
-                TAGGED_SIZE,
+                TAGGED_SIZE
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Smi
+        );
         rt::object!(
             execute_handler = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base_code_assembler,
@@ -1793,16 +1756,16 @@ impl AccessorAssembler {
         // We assume length is power of 2.
         let map_intptr = CodeAssembler::bitcast_tagged_to_word(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_map(lookup_start_object_map),
+            TNode::from_t_node_map(lookup_start_object_map),
         );
         let hash = CodeAssembler::unsigned(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
+            TNode::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::word_sar(
                     &raw mut (*this).base.base_code_assembler,
                     map_intptr,
-                    TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         TAGGED_SIZE_LOG2 as isize,
                     )),
@@ -1811,21 +1774,18 @@ impl AccessorAssembler {
         );
         // TODO(leszeks): Could avoid this subtraction by fixing the length at build
         // time.
-        let cache_index = CodeAssembler::word32_and_word32_t_word32_t(
+        let cache_index = CodeAssembler::word32_and_2_word32_ts(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint32_t(hash),
+            TNode::from_t_node_uint32_t(hash),
             CodeAssembler::int32_sub_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(length),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    1,
-                )),
+                TNode::from_t_node_uint32_t(length),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 1)),
             ),
         );
         let cache_index_intptr = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+            TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                 &raw mut (*this).base.base_code_assembler,
                 cache_index,
             )),
@@ -1843,12 +1803,12 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(element),
-                TNode::<UnionHeapObject>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
+                TNode::from_t_node_maybe_object(element),
+                TNode::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                    TNode::from_t_node_map(lookup_start_object_map),
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_932_VALUE.p() }),
             )),
@@ -1857,11 +1817,10 @@ impl AccessorAssembler {
         );
         let handler_value = CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, handler);
         // Decode handler info needed for execution/checks.
-        let descriptor_index =
-            CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_19 }, { BitField::<u32, 19, 11, u32>::MASK_U32 }>(
-                this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(handler_value),
-            );
+        let descriptor_index = CodeStubAssembler::decode_word32::<
+            { BIT_FIELD_SHIFT_19 },
+            { BitField::<u32, 19, 11, u32>::MASK_U32 },
+        >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_value));
         // Special handling for special descriptor index values.
         // TODO(leszeks): Make this a single check or a different IC type.
         rt::object!(
@@ -1878,7 +1837,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_equal_in_word32::<
+            TNode::from_t_node(CodeStubAssembler::is_equal_in_word32::<
                 { BitField::<u32, 19, 11, u32>::MASK_U32 },
                 19,
                 11,
@@ -1886,7 +1845,7 @@ impl AccessorAssembler {
                 { BIT_FIELD_SHIFT_19 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(handler_value),
+                TNode::from_t_node_int32_t(handler_value),
                 LoadHandler::ARRAY_LENGTH_FIELD_DESCRIPTOR_INDEX,
             )),
             if_array_len,
@@ -1900,10 +1859,10 @@ impl AccessorAssembler {
         // dictionary maps.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_less_than(
+            TNode::from_t_node(CodeAssembler::uint32_less_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(descriptor_index),
-                TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::load_number_of_own_descriptors(
+                TNode::from_t_node_uint32_t(descriptor_index),
+                TNode::from_t_node_int32_t(CodeStubAssembler::load_number_of_own_descriptors(
                     this as *mut CodeStubAssembler,
                     lookup_start_object_map,
                 )),
@@ -1915,7 +1874,7 @@ impl AccessorAssembler {
         // special receiver.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_special_receiver_map(
+            TNode::from_t_node(CodeStubAssembler::is_special_receiver_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -1928,20 +1887,20 @@ impl AccessorAssembler {
             CodeStubAssembler::load_map_descriptors(this as *mut CodeStubAssembler, lookup_start_object_map);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_name(CodeStubAssembler::load_key_by_descriptor_entry(
+                TNode::from_t_node_name(CodeStubAssembler::load_key_by_descriptor_entry(
                     this as *mut CodeStubAssembler,
                     descriptors,
                     CodeAssembler::signed_word_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                        TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<Word32T>::from_t_node_uint32_t(descriptor_index),
+                            TNode::from_t_node_uint32_t(descriptor_index),
                         )),
                     ),
                 )),
-                TNode::<UnionHeapObject>::from_t_node_name(name),
+                TNode::from_t_node_name(name),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_8_VALUE.p() }),
             )),
             miss,
@@ -1953,18 +1912,18 @@ impl AccessorAssembler {
             descriptors,
             CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(descriptor_index),
+                    TNode::from_t_node_uint32_t(descriptor_index),
                 )),
             ),
         );
         // Check that this is indeed a data field.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::are_equal_in_word32(
+            TNode::from_t_node(CodeStubAssembler::are_equal_in_word32(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(entry),
+                TNode::from_t_node_uint32_t(entry),
                 PropertyKind::Data,
                 PropertyLocation::Field,
             )),
@@ -1974,25 +1933,24 @@ impl AccessorAssembler {
         // Check is_double flag.
         let is_double = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 18, 1>>::MASK_BOOL }>(
             this as *mut CodeStubAssembler,
-            TNode::<Word32T>::from_t_node_int32_t(handler_value),
+            TNode::from_t_node_int32_t(handler_value),
         );
-        let repr_is_double = CodeStubAssembler::is_equal_in_word32::<
-            { BitField::<u32, 6, 3, u32>::MASK_U32 },
-            6,
-            3,
-            { BitField::<u32, 6, 3, u32>::MAX },
-            { BIT_FIELD_SHIFT_6 },
-        >(
-            this as *mut CodeStubAssembler,
-            TNode::<Word32T>::from_t_node_uint32_t(entry),
-            RepresentationKind::Double as u32,
-        );
+        let repr_is_double =
+            CodeStubAssembler::is_equal_in_word32::<
+                { BitField::<u32, 6, 3, u32>::MASK_U32 },
+                6,
+                3,
+                { BitField::<u32, 6, 3, u32>::MAX },
+                { BIT_FIELD_SHIFT_6 },
+            >(
+                this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(entry), RepresentationKind::Double as u32
+            );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+            TNode::from_t_node(CodeAssembler::word32_not_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node(repr_is_double),
-                TNode::<Word32T>::from_t_node(is_double),
+                TNode::from_t_node(repr_is_double),
+                TNode::from_t_node(is_double),
             )),
             miss,
             GotoHint::None,
@@ -2009,20 +1967,20 @@ impl AccessorAssembler {
         // shift directions.
         let inobject_and_offset = TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32_with_shift(
             this as *mut CodeStubAssembler,
-            TNode::<Word32T>::from_t_node_int32_t(handler_value),
+            TNode::from_t_node_int32_t(handler_value),
             load_handler_shift as u32,
             load_handler_mask as u32,
         ));
         let details_inobject_and_offset =
             TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32_with_shift(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(entry),
+                TNode::from_t_node_uint32_t(entry),
                 details_shift as u32,
                 details_mask as u32,
             ));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+            TNode::from_t_node(CodeAssembler::word32_not_equal(
                 &raw mut (*this).base.base_code_assembler,
                 details_inobject_and_offset,
                 inobject_and_offset,
@@ -2038,15 +1996,15 @@ impl AccessorAssembler {
                 array.to_node_ptr(),
             ),
             cache_index_intptr,
-            TNode::<MaybeObject>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
+            TNode::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_map(lookup_start_object_map),
             )),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, execute_handler);
         // 3. Execute.
-        bind!(this, execute_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, execute_handler);
         {
             rt::object!(
                 TypedCodeAssemblerVariable<Float64T>,
@@ -2062,32 +2020,26 @@ impl AccessorAssembler {
             );
             Self::handle_load_field(
                 this,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        lookup_start_object,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
-                TNode::<Word32T>::from_t_node_int32_t(handler_value),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSObject),
+                TNode::from_t_node_int32_t(handler_value),
                 var_double_value,
                 rebox_double,
                 miss,
                 exit_point,
             );
-            bind!(this, rebox_double);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, rebox_double);
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
+                TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<Float64T>::value(var_double_value),
+                    TypedCodeAssemblerVariable::value(var_double_value),
                 )),
             );
         }
-        bind!(this, if_array_len);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_array_len);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_array_map(
+            TNode::from_t_node(CodeStubAssembler::is_js_array_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -2096,15 +2048,9 @@ impl AccessorAssembler {
         );
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_number(TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
+            TNode::from_t_node_number(TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        lookup_start_object,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSArray),
             )),
         );
     }
@@ -2123,7 +2069,7 @@ impl AccessorAssembler {
         // Check if the receiver is a JS_API_OBJECT
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_api_object_map(
+            TNode::from_t_node(CodeStubAssembler::is_js_api_object_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -2133,11 +2079,9 @@ impl AccessorAssembler {
         // Check if receiver requires access check
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_2::<
-                { BitField::<bool, 3, 1, u8>::MASK_BOOL },
-            >(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<{ BitField::<bool, 3, 1, u8>::MASK_BOOL }>(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::load_map_bit_field(
+                TNode::from_t_node_int32_t(CodeStubAssembler::load_map_bit_field(
                     this as *mut CodeStubAssembler,
                     lookup_start_object_map,
                 )),
@@ -2148,40 +2092,24 @@ impl AccessorAssembler {
         // In some cases, we load the
         let handler: TNode<MegaDomHandler> =
             if CodeAssemblerVariable::is_bound(var_handler as *const CodeAssemblerVariable) {
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_mega_dom_handler_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                        rt::EMPTY.as_ptr(),
-                    ),
+                cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    TypedCodeAssemblerVariable::value(var_handler),
+                    MegaDomHandler
                 )
             } else {
-                let maybe_handler = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+                let maybe_handler = CodeStubAssembler::load_feedback_vector_slot(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_feedback_vector_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            vector,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, vector, FeedbackVector),
                     slot,
                     TAGGED_SIZE,
                 );
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_mega_dom_handler_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        maybe_handler,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                )
+                cast!(&raw mut (*this).base.base_code_assembler, maybe_handler, MegaDomHandler)
             };
         // Check if dom protector cell is still valid
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_mega_dom_protector_cell_invalid(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_mega_dom_protector_cell_invalid(this as *mut CodeStubAssembler)),
             miss,
             GotoHint::None,
         );
@@ -2192,16 +2120,14 @@ impl AccessorAssembler {
                 handler,
             ),
         );
-        let getter = <CodeAssemblerCheckedNode<HeapObject, true>>::to_function_template_info_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                    this as *mut CodeStubAssembler,
-                    maybe_getter,
-                    miss,
-                ),
-                rt::EMPTY.as_ptr(),
+        let getter = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                this as *mut CodeStubAssembler,
+                maybe_getter,
+                miss
             ),
+            FunctionTemplateInfo
         );
         // Load the accessor context
         let maybe_context = TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(
@@ -2210,26 +2136,23 @@ impl AccessorAssembler {
                 handler,
             ),
         );
-        let context =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_context_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                    this as *mut CodeStubAssembler,
-                    maybe_context,
-                    miss,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let context = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                this as *mut CodeStubAssembler,
+                maybe_context,
+                miss
+            ),
+            Context
+        );
         // TODO(gsathya): This builtin throws an exception on interface check fail but
         // we should miss to the runtime.
         ExitPoint::return_(
             exit_point,
-            CodeAssembler::call_builtin_t_node_builtin::<FunctionTemplateInfo, Int32T, Context, Object, Object>(
+            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::CallFunctionTemplate_Generic,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 getter,
                 CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 1),
                 caller_context,
@@ -2256,10 +2179,10 @@ impl AccessorAssembler {
         // |p->cache_type()| comes from the outer loop's for_in state.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(LoadICParameters::cache_type(p)),
-                TNode::<UnionHeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_object(LoadICParameters::cache_type(p)),
+                TNode::from_t_node_map(lookup_start_object_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_50_VALUE.p() }),
             )),
             no_enum_cache,
@@ -2268,18 +2191,18 @@ impl AccessorAssembler {
         // Use field index in EnumCache.
         let descriptors =
             CodeStubAssembler::load_map_descriptors(this as *mut CodeStubAssembler, lookup_start_object_map);
-        let enum_cache = CodeStubAssembler::load_object_field_as_enum_cache(
+        let enum_cache = CodeStubAssembler::load_object_field_as::<EnumCache, MachineTypeOf_2<EnumCache>>(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_descriptor_array(descriptors),
+            TNode::from_t_node_descriptor_array(descriptors),
             offset_of!(DescriptorArray, enum_cache) as i32,
         );
-        let enum_keys = CodeStubAssembler::load_object_field_as_fixed_array(
+        let enum_keys = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_enum_cache(enum_cache),
             offset_of!(EnumCache, keys) as i32,
         );
         // |p->enum_index()| comes from the outer loop's for_in state.
-        let key = CodeStubAssembler::load_fixed_array_element_t_node::<Smi>(
+        let key = CodeStubAssembler::load_fixed_array_element_t_node(
             this as *mut CodeStubAssembler,
             enum_keys,
             LoadICParameters::enum_index(p),
@@ -2291,16 +2214,16 @@ impl AccessorAssembler {
         // other bytecodes.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(key),
-                TNode::<UnionHeapObject>::from_t_node_object(LoadICParameters::name(p)),
+                TNode::from_t_node_object(key),
+                TNode::from_t_node_object(LoadICParameters::name(p)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1991_VALUE.p() }),
             )),
             no_enum_cache,
             GotoHint::None,
         );
-        let enum_indices = CodeStubAssembler::load_object_field_as_fixed_array(
+        let enum_indices = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_enum_cache(enum_cache),
             offset_of!(EnumCache, indices) as i32,
@@ -2308,9 +2231,9 @@ impl AccessorAssembler {
         // Check if we have enum indices available.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_fixed_array(
+            TNode::from_t_node(CodeStubAssembler::is_empty_fixed_array(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_fixed_array(enum_indices),
+                TNode::from_t_node_fixed_array(enum_indices),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1265_VALUE.p() }),
             )),
             no_enum_cache,
@@ -2318,17 +2241,17 @@ impl AccessorAssembler {
         );
         let mut field_index = CodeStubAssembler::smi_to_int32(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            cast!(
                 &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::load_fixed_array_element_t_node::<Smi>(
+                CodeStubAssembler::load_fixed_array_element_t_node(
                     this as *mut CodeStubAssembler,
                     enum_indices,
                     LoadICParameters::enum_index(p),
                     0,
-                    CheckBounds::Always,
+                    CheckBounds::Always
                 ),
-                rt::EMPTY.as_ptr(),
-            )),
+                Smi
+            ),
         );
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
@@ -2353,9 +2276,9 @@ impl AccessorAssembler {
         let is_mutable_double_field_mask: u32 = 1;
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(field_index),
+                TNode::from_t_node_int32_t(field_index),
                 is_mutable_double_field_mask,
             )),
             if_double,
@@ -2372,10 +2295,10 @@ impl AccessorAssembler {
             // Check if field is in-object or out-of-object.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+                TNode::from_t_node(CodeAssembler::int32_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(field_index),
-                    TNode::<Word32T>::from_t_node_int32_t(zero),
+                    TNode::from_t_node_int32_t(field_index),
+                    TNode::from_t_node_int32_t(zero),
                 )),
                 if_outofobject,
                 GotoHint::None,
@@ -2383,9 +2306,9 @@ impl AccessorAssembler {
             // The field is located in the {object} itself.
             let offset = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_add(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_add(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssembler::word32_shl(
                             &raw mut (*this).base.base_code_assembler,
@@ -2399,46 +2322,40 @@ impl AccessorAssembler {
                     )),
                 )),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 result,
                 CodeStubAssembler::load_object_field_int_ptr_t(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base_code_assembler,
                         LoadICParameters::receiver_and_lookup_start_object(p),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        HeapObject
+                    ),
                     offset,
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
             // The field is located in the properties backing store of {object}.
             // The {index} is equal to the negated out of property index plus 1.
-            bind!(this, if_outofobject);
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_fast_properties(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base_code_assembler,
-                                LoadICParameters::receiver_and_lookup_start_object(p),
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                        true,
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_outofobject);
+            let properties = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_fast_properties(
+                    this as *mut CodeStubAssembler,
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        LoadICParameters::receiver_and_lookup_start_object(p),
+                        JSReceiver
                     ),
-                    rt::EMPTY.as_ptr(),
+                    true
                 ),
+                PropertyArray
             );
             let offset = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_add(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_add(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssembler::word32_shl(
                             &raw mut (*this).base.base_code_assembler,
@@ -2455,11 +2372,11 @@ impl AccessorAssembler {
                     )),
                 )),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 result,
                 CodeStubAssembler::load_object_field_int_ptr_t(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_property_array(properties),
+                    TNode::from_t_node_property_array(properties),
                     offset,
                 ),
             );
@@ -2467,7 +2384,7 @@ impl AccessorAssembler {
         }
         // The field is a Double field, either unboxed in the object on 64-bit
         // architectures, or a mutable HeapNumber.
-        bind!(this, if_double);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_double);
         {
             rt::object!(
                 TypedCodeAssemblerVariable<Object>,
@@ -2496,10 +2413,10 @@ impl AccessorAssembler {
             // Check if field is in-object or out-of-object.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+                TNode::from_t_node(CodeAssembler::int32_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(field_index),
-                    TNode::<Word32T>::from_t_node_int32_t(zero),
+                    TNode::from_t_node_int32_t(field_index),
+                    TNode::from_t_node_int32_t(zero),
                 )),
                 if_outofobject,
                 GotoHint::None,
@@ -2507,9 +2424,9 @@ impl AccessorAssembler {
             // The field is located in the {object} itself.
             let offset = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_add(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_add(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssembler::word32_shl(
                             &raw mut (*this).base.base_code_assembler,
@@ -2520,44 +2437,38 @@ impl AccessorAssembler {
                     )),
                 )),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 field,
                 CodeStubAssembler::load_object_field_int_ptr_t(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
+                    cast!(
                         &raw mut (*this).base.base_code_assembler,
                         LoadICParameters::receiver_and_lookup_start_object(p),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                        HeapObject
+                    ),
                     offset,
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loaded_field);
-            bind!(this, if_outofobject);
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_fast_properties(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<JSAny, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAny>(
-                                &raw mut (*this).base.base_code_assembler,
-                                LoadICParameters::receiver_and_lookup_start_object(p),
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                        true,
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_outofobject);
+            let properties = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_fast_properties(
+                    this as *mut CodeStubAssembler,
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        LoadICParameters::receiver_and_lookup_start_object(p),
+                        JSReceiver
                     ),
-                    rt::EMPTY.as_ptr(),
+                    true
                 ),
+                PropertyArray
             );
             let offset = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_add(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_add(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssembler::word32_shl(
                             &raw mut (*this).base.base_code_assembler,
@@ -2571,16 +2482,16 @@ impl AccessorAssembler {
                     )),
                 )),
             );
-            TypedCodeAssemblerVariable::<Object>::assign(
+            TypedCodeAssemblerVariable::assign(
                 field,
                 CodeStubAssembler::load_object_field_int_ptr_t(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_property_array(properties),
+                    TNode::from_t_node_property_array(properties),
                     offset,
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loaded_field);
-            bind!(this, loaded_field);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, loaded_field);
             {
                 // We may have transitioned in-place away from double, so check that
                 // this is a HeapNumber -- otherwise the load is fine and we don't need
@@ -2593,30 +2504,34 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                    TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(field)),
+                        TNode::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value_object(field)),
                     )),
                     if_not_double,
                     GotoHint::None,
                 );
-                let double_field = cast_2!(this, TypedCodeAssemblerVariable::<Object>::value(field));
+                let double_field = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    TypedCodeAssemblerVariable::<Object>::value_object(field),
+                    HeapObject
+                );
                 let field_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, double_field);
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_map(field_map),
-                        TNode::<UnionHeapObject>::from_t_node_map_read_only(
-                            CodeStubAssembler::heap_number_map_constant(this as *mut CodeStubAssembler),
-                        ),
+                        TNode::from_t_node_map(field_map),
+                        TNode::from_t_node_map_read_only(CodeStubAssembler::heap_number_map_constant(
+                            this as *mut CodeStubAssembler,
+                        )),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1256_VALUE.p() }),
                     )),
                     if_not_double,
                     GotoHint::None,
                 );
                 let value = CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, double_field);
-                TypedCodeAssemblerVariable::<Object>::assign(
+                TypedCodeAssemblerVariable::assign(
                     result,
                     TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                         this as *mut CodeStubAssembler,
@@ -2624,17 +2539,14 @@ impl AccessorAssembler {
                     )),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-                bind!(this, if_not_double);
-                TypedCodeAssemblerVariable::<Object>::assign(
-                    result,
-                    TypedCodeAssemblerVariable::<Object>::value(field),
-                );
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_double);
+                TypedCodeAssemblerVariable::assign(result, TypedCodeAssemblerVariable::<Object>::value_object(field));
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
             }
         }
-        bind!(this, done);
-        ExitPoint::return_(exit_point, TypedCodeAssemblerVariable::<Object>::value(result));
-        bind!(this, no_enum_cache);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+        ExitPoint::return_(exit_point, TypedCodeAssemblerVariable::<Object>::value_object(result));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_enum_cache);
     }
 
     /// LoadIC implementation.
@@ -2701,32 +2613,23 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, handler)),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, handler)),
             if_smi_handler,
             try_proto_handler,
             BranchHint::None,
         );
-        bind!(this, try_proto_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_proto_handler);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_or_cleared(
-                this as *mut CodeStubAssembler,
-                handler,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_weak_or_cleared(this as *mut CodeStubAssembler, handler)),
             call_getter,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_code(
+            TNode::from_t_node(CodeStubAssembler::is_code(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        handler,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, handler, HeapObject),
             )),
             call_code_handler,
             GotoHint::None,
@@ -2734,13 +2637,7 @@ impl AccessorAssembler {
         Self::handle_load_ic_proto_handler(
             this,
             p,
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_data_handler_t_node(&mut CodeAssembler::cast_t_node::<
-                MaybeObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                handler,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, handler, DataHandler),
             var_holder,
             var_smi_handler,
             if_smi_handler,
@@ -2751,18 +2648,12 @@ impl AccessorAssembler {
         );
         // |handler| is a Smi, encoding what to do. See SmiHandler methods
         // for the encoding format.
-        bind!(this, if_smi_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_handler);
         Self::handle_load_ic_smi_handler_case(
             this,
             p,
-            TypedCodeAssemblerVariable::<Object>::value(var_holder),
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_smi_handler),
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_holder),
+            cast!(&raw mut (*this).base.base_code_assembler, TypedCodeAssemblerVariable::value(var_smi_handler), Smi),
             handler,
             miss,
             exit_point,
@@ -2771,13 +2662,11 @@ impl AccessorAssembler {
             support_elements,
             access_mode,
         );
-        bind!(this, call_getter);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_getter);
         if matches!(access_mode, LoadAccessMode::Has) {
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
             );
         } else {
             let strong_handler = CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
@@ -2785,23 +2674,14 @@ impl AccessorAssembler {
                 handler,
                 miss,
             );
-            let getter =
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_accessor_pair_getter(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<HeapObject, true>>::to_accessor_pair_t_node(
-                            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                &raw mut (*this).base.base_code_assembler,
-                                strong_handler,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
+            let getter = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_accessor_pair_getter(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, strong_handler, AccessorPair)
+                ),
+                JSFunction
+            );
             // LoadIC case: the receiver is definitely not null or undefined.
             // LoadSuperIC case: the receiver might be anything.
             let mode: ConvertReceiverMode = if LazyLoadICParameters::lookup_start_object(p).to_node_ptr()
@@ -2813,7 +2693,7 @@ impl AccessorAssembler {
             };
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_function_context(
+                TNode::from_t_node_js_any(CodeStubAssembler::call_function_context(
                     this as *mut CodeStubAssembler,
                     LazyLoadICParameters::context(p),
                     getter,
@@ -2822,7 +2702,7 @@ impl AccessorAssembler {
                 )),
             );
         }
-        bind!(this, call_code_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_code_handler);
         let code_handler = Self::cast_to_code(this, handler);
         ExitPoint::return_call_stub(
             exit_point,
@@ -2837,7 +2717,7 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn cast_to_code(this: *mut Self, code_candidate: TNode<MaybeObject>) -> TNode<Code> {
-        let mut code = CodeAssembler::trusted_cast::<MaybeObject>(
+        let mut code = CodeAssembler::trusted_cast::<Code, _>(
             &raw mut (*this).base.base_code_assembler,
             code_candidate,
             c"Type check below".as_ptr(),
@@ -2854,7 +2734,7 @@ impl AccessorAssembler {
         // object here.
         code = CodeStubAssembler::load_code_pointer_from_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_code(code),
+            TNode::from_t_node_code(code),
             offset_of!(ExposedTrustedObject, self_trusted_pointer) as i32,
         );
         code
@@ -2876,7 +2756,7 @@ impl AccessorAssembler {
         );
         let descriptor = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                 u32,
                 6,
                 10,
@@ -2885,21 +2765,16 @@ impl AccessorAssembler {
                 { BitField::<u32, 6, 10, u32>::MASK_U32 },
             >(this as *mut CodeStubAssembler, handler_word)),
         );
-        let accessor_info = <CodeAssemblerCheckedNode<Object, true>>::to_accessor_info_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                Self::load_descriptor_value(
-                    this,
-                    CodeStubAssembler::load_map(
-                        this as *mut CodeStubAssembler,
-                        TNode::<HeapObject>::from_t_node_js_object(holder),
-                    ),
-                    descriptor,
-                ),
-                rt::EMPTY.as_ptr(),
+        let accessor_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            Self::load_descriptor_value(
+                this,
+                CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_object(holder)),
+                descriptor
             ),
+            AccessorInfo
         );
-        ExitPoint::return_call_builtin_builtin::<Object, AccessorInfo, JSObject>(
+        ExitPoint::return_call_builtin_with_3_args(
             exit_point,
             builtin::CallApiGetter,
             LazyLoadICParameters::context(p),
@@ -2930,22 +2805,19 @@ impl AccessorAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::is_not_cleared(this as *mut CodeStubAssembler, maybe_context),
         );
-        let context =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_native_context_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, maybe_context),
-                rt::EMPTY.as_ptr(),
-            ));
+        let context = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, maybe_context),
+            NativeContext
+        );
         let argc = CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0);
         let caller_context = LazyLoadICParameters::context(p);
         ExitPoint::return_(
             exit_point,
-            CodeAssembler::call_builtin_t_node_builtin::<Int32T, Context, FunctionTemplateInfo, JSAny, Object>(
+            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::CallApiCallbackGeneric,
-                TNode::<Object>::from_t_node_native_context(context),
+                TNode::from_t_node_native_context(context),
                 argc,
                 caller_context,
                 function_template_info,
@@ -2972,7 +2844,7 @@ impl AccessorAssembler {
         );
         let offset_in_words = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                 u32,
                 6,
                 11,
@@ -2993,7 +2865,7 @@ impl AccessorAssembler {
         let property_storage: TNode<HeapObject> = {
             rt::temp!(t, function_2<TNode<HeapObject>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerHandleLoadFieldClosure_2>(
+            function_2::<TNode<HeapObject>>::construct(
                 t.p(),
                 AccessorAssemblerHandleLoadFieldClosure_2 { holder: &raw mut holder },
             );
@@ -3002,7 +2874,7 @@ impl AccessorAssembler {
                 is_inobject,
                 t.live(),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerHandleLoadFieldClosure>(
+                    function_2::<TNode<HeapObject>>::construct(
                         t_2.p(),
                         AccessorAssemblerHandleLoadFieldClosure { this_: this, holder: &raw mut holder },
                     );
@@ -3021,41 +2893,42 @@ impl AccessorAssembler {
             CodeStubAssembler::load_object_field_int_ptr_t(this as *mut CodeStubAssembler, property_storage, offset);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                CodeStubAssembler::is_set_word32::<{ <BitField<bool, 18, 1>>::MASK_BOOL }>(
-                    this as *mut CodeStubAssembler,
-                    handler_word,
-                ),
-            ),
+            TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 18, 1>>::MASK_BOOL }>(
+                this as *mut CodeStubAssembler,
+                handler_word,
+            )),
             is_double,
             GotoHint::None,
         );
         ExitPoint::return_(exit_point, value);
-        bind!(this, is_double);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_double);
         // This is not an "old" Smi value from before a Smi->Double transition.
         // Rather, it's possible that since the last update of this IC, the Double
         // field transitioned to a Tagged field, and was then assigned a Smi.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                cast_2!(this, value),
+                cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
             )),
             miss,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::<Float64T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_double_value,
-            CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, cast_2!(this, value)),
+            CodeStubAssembler::load_heap_number_value(
+                this as *mut CodeStubAssembler,
+                cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
+            ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
     }
@@ -3084,14 +2957,14 @@ impl AccessorAssemblerHandleLoadFieldClosure {
     pub unsafe fn call(this: *const Self) -> TNode<HeapObject> {
         CodeStubAssembler::load_fast_properties(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<JSReceiver>::from_t_node_js_object(*(*this).holder),
+            TNode::from_t_node_js_object(*(*this).holder),
             true,
         )
     }
 }
 
-rt::forward!(AccessorAssemblerHandleLoadFieldClosure_2 as Call<TNode<JSObject>, 0, (), ()>: call(this: *const Self) -> TNode<JSObject> = Self::call);
-rt::forward!(AccessorAssemblerHandleLoadFieldClosure as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(AccessorAssemblerHandleLoadFieldClosure_2 as Call<TNode<JSObject>, 0>: call(this: *const Self) -> TNode<JSObject> = Self::call);
+rt::forward!(AccessorAssemblerHandleLoadFieldClosure as Call<TNode<HeapObject>, 0>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn load_descriptor_value(
@@ -3099,11 +2972,11 @@ impl AccessorAssembler {
         map: TNode<Map>,
         descriptor_entry: TNode<IntPtrT>,
     ) -> TNode<Object> {
-        <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<MaybeObject>(
+        cast!(
             &raw mut (*this).base.base_code_assembler,
             Self::load_descriptor_value_or_field_type(this, map, descriptor_entry),
-            rt::EMPTY.as_ptr(),
-        ))
+            Object
+        )
     }
 
     pub unsafe fn load_descriptor_value_or_field_type(
@@ -3146,11 +3019,10 @@ impl AccessorAssembler {
             )
         );
         let handler_word = CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, smi_handler);
-        let handler_kind =
-            CodeStubAssembler::decode_word32::<
-                { BIT_FIELD_SHIFT_0 },
-                { <BitField<LoadHandlerKind, 0, 4>>::MASK_LOAD_HANDLER_KIND },
-            >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_int32_t(handler_word));
+        let handler_kind = CodeStubAssembler::decode_word32::<
+            { BIT_FIELD_SHIFT_0 },
+            { <BitField<LoadHandlerKind, 0, 4>>::MASK_LOAD_HANDLER_KIND },
+        >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_word));
         if matches!(support_elements, ElementSupport::SupportElements) {
             rt::object!(
                 if_element = CodeAssemblerLabel::construct(
@@ -3214,9 +3086,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         LoadHandlerKind::Element as i32,
@@ -3227,9 +3099,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         LoadHandlerKind::ElementWithTransition as i32,
@@ -3243,9 +3115,9 @@ impl AccessorAssembler {
             } else {
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                        TNode::from_t_node_uint32_t(handler_kind),
                         TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             LoadHandlerKind::IndexedString as i32,
@@ -3256,7 +3128,7 @@ impl AccessorAssembler {
                     BranchHint::None,
                 );
             }
-            bind!(this, if_element);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_element);
             {
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
@@ -3277,14 +3149,14 @@ impl AccessorAssembler {
                     try_string_to_array_index,
                     var_instance_type,
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(var_intptr_index, intptr_index);
+                TypedCodeAssemblerVariable::assign(var_intptr_index, intptr_index);
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, emit_element_load);
-                bind!(this, try_string_to_array_index);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_string_to_array_index);
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+                    TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable::<Int32T>::value(var_instance_type),
+                        TypedCodeAssemblerVariable::value(var_instance_type),
                     )),
                     miss,
                     GotoHint::None,
@@ -3295,54 +3167,49 @@ impl AccessorAssembler {
                 );
                 let result = CodeAssembler::unchecked_cast::<Int32T>(
                     &raw mut (*this).base.base_code_assembler,
-                    CodeAssembler::call_c_function_machine_type_optional::<Object>(
+                    CodeAssembler::call_c_function_with_carg(
                         &raw mut (*this).base.base_code_assembler,
                         function.to_node_ptr(),
-                        optional::<MachineType>::from_v(MachineType::Int32()),
-                        make_pair::<MachineType, TNode<Object>>(
-                            MachineType::AnyTagged(),
-                            LazyLoadICParameters::name(p),
-                        ),
+                        optional::from_value(MachineType::Int32()),
+                        make_pair(MachineType::AnyTagged(), LazyLoadICParameters::name(p)),
                     ),
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             -1,
                         )),
-                        TNode::<Word32T>::from_t_node_int32_t(result),
+                        TNode::from_t_node_int32_t(result),
                     )),
                     miss,
                     GotoHint::None,
                 );
-                TypedCodeAssemblerVariable::<IntPtrT>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_intptr_index,
                     CodeAssembler::change_int32_to_int_ptr(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(result),
+                        TNode::from_t_node_int32_t(result),
                     ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, emit_element_load);
-                bind!(this, emit_element_load);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, emit_element_load);
                 let is_jsarray_condition = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    TNode::from_t_node_int32_t(handler_word),
                 );
-                let elements_kind = CodeStubAssembler::decode_word32::<
-                    { BIT_FIELD_SHIFT_9 },
-                    { <BitField<ElementsKind, 9, 8>>::MASK_ELEMENTS_KIND },
-                >(
-                    this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
-                );
+                let elements_kind =
+                    CodeStubAssembler::decode_word32::<
+                        { BIT_FIELD_SHIFT_9 },
+                        { <BitField<ElementsKind, 9, 8>>::MASK_ELEMENTS_KIND },
+                    >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_word));
                 Self::emit_element_load(
                     this,
-                    cast_2!(this, holder),
-                    TNode::<Word32T>::from_t_node_uint32_t(elements_kind),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_intptr_index),
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
+                    TNode::from_t_node_uint32_t(elements_kind),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_intptr_index),
                     is_jsarray_condition,
                     if_hole,
                     rebox_double,
@@ -3354,26 +3221,25 @@ impl AccessorAssembler {
                     access_mode,
                 );
             }
-            bind!(this, if_transition);
-            let elements_kind =
-                CodeStubAssembler::decode_word32::<
-                    { BIT_FIELD_SHIFT_9 },
-                    { <BitField<ElementsKind, 9, 8>>::MASK_ELEMENTS_KIND },
-                >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_int32_t(handler_word));
-            CodeAssembler::call_runtime_function_id::<JSAny, Smi, Object>(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_transition);
+            let elements_kind = CodeStubAssembler::decode_word32::<
+                { BIT_FIELD_SHIFT_9 },
+                { <BitField<ElementsKind, 9, 8>>::MASK_ELEMENTS_KIND },
+            >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_word));
+            CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::TransitionElementsKindWithKind,
-                TNode::<Object>::from_t_node_context(LazyLoadICParameters::context(p)),
+                TNode::from_t_node_context(LazyLoadICParameters::context(p)),
                 LazyLoadICParameters::receiver(p),
                 CodeStubAssembler::smi_from_uint32(this as *mut CodeStubAssembler, elements_kind),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_element);
-            bind!(this, unimplemented_elements_kind);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, unimplemented_elements_kind);
             // Smi handlers should only be installed for supported elements kinds.
             // Crash if we get here.
             CodeAssembler::debug_break(&raw mut (*this).base.base_code_assembler);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, miss);
-            bind!(this, if_oob);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_oob);
             {
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
@@ -3391,11 +3257,11 @@ impl AccessorAssembler {
                 // Check if we're allowed to handle OOB accesses.
                 let allow_out_of_bounds = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    TNode::from_t_node_int32_t(handler_word),
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(allow_out_of_bounds),
+                    TNode::from_t_node(allow_out_of_bounds),
                     miss,
                     GotoHint::None,
                 );
@@ -3406,9 +3272,9 @@ impl AccessorAssembler {
                 // aren't looked up in the prototype chain.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_typed_array(
+                    TNode::from_t_node(CodeStubAssembler::is_js_typed_array(
                         this as *mut CodeStubAssembler,
-                        cast_2!(this, holder),
+                        cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
                     )),
                     return_undefined,
                     GotoHint::None,
@@ -3416,12 +3282,12 @@ impl AccessorAssembler {
                 if CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
                     CodeAssembler::goto_if_not(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
+                        TNode::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                            TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                                 var_intptr_index,
                             )),
-                            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 JSObject::MAX_ELEMENT_INDEX as isize,
                             )),
@@ -3432,12 +3298,12 @@ impl AccessorAssembler {
                 } else {
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                        TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                            TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                                 var_intptr_index,
                             )),
-                            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 0,
                             )),
@@ -3450,11 +3316,14 @@ impl AccessorAssembler {
                 // doesn't contain any elements.
                 Self::branch_if_prototypes_have_no_elements(
                     this,
-                    CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, holder)),
+                    CodeStubAssembler::load_map(
+                        this as *mut CodeStubAssembler,
+                        cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
+                    ),
                     return_undefined,
                     miss,
                 );
-                bind!(this, return_undefined);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_undefined);
                 ExitPoint::return_(
                     exit_point,
                     if matches!(access_mode, LoadAccessMode::Has) {
@@ -3468,7 +3337,7 @@ impl AccessorAssembler {
                     },
                 );
             }
-            bind!(this, if_hole);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_hole);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -3478,18 +3347,16 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<
-                    { <BitField<bool, 8, 1>>::MASK_BOOL },
-                >(
+                TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    TNode::from_t_node_int32_t(handler_word),
                 )),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_no_elements_protector_cell_invalid(
+                TNode::from_t_node(CodeStubAssembler::is_no_elements_protector_cell_invalid(
                     this as *mut CodeStubAssembler,
                 )),
                 miss,
@@ -3508,7 +3375,7 @@ impl AccessorAssembler {
                 },
             );
             if !matches!(access_mode, LoadAccessMode::Has) {
-                bind!(this, if_indexed_string);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_indexed_string);
                 {
                     rt::object!(
                         if_oob_string = CodeAssemblerLabel::construct(
@@ -3523,33 +3390,26 @@ impl AccessorAssembler {
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_952_VALUE.p() }),
                         ),
                     );
-                    let string_holder =
-                        <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                            Object,
-                        >(
-                            &raw mut (*this).base.base_code_assembler,
-                            holder,
-                            rt::EMPTY.as_ptr(),
-                        ));
+                    let string_holder = cast!(&raw mut (*this).base.base_code_assembler, holder, String);
                     let index = CodeStubAssembler::try_to_intptr(
                         this as *mut CodeStubAssembler,
                         LazyLoadICParameters::name(p),
                         miss,
-                        std::ptr::null_mut::<TypedCodeAssemblerVariable<Int32T>>(),
+                        ptr::null_mut(),
                     );
                     let length = CodeAssembler::unsigned_word_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::load_string_length_as_word(
+                        TNode::from_t_node_int_ptr_t(CodeStubAssembler::load_string_length_as_word(
                             this as *mut CodeStubAssembler,
                             string_holder,
                         )),
                     );
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_greater_than_or_equal(
+                        TNode::from_t_node(CodeAssembler::uint_ptr_greater_than_or_equal(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(index),
-                            TNode::<WordT>::from_t_node_uint_ptr_t(length),
+                            TNode::from_t_node_int_ptr_t(index),
+                            TNode::from_t_node_uint_ptr_t(length),
                         )),
                         if_oob_string,
                         GotoHint::None,
@@ -3559,25 +3419,25 @@ impl AccessorAssembler {
                         string_holder,
                         CodeAssembler::unsigned_word_t(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(index),
+                            TNode::from_t_node_int_ptr_t(index),
                         ),
                     );
                     let result =
                         CodeStubAssembler::string_from_single_char_code_uint16_t(this as *mut CodeStubAssembler, code);
                     CodeAssembler::return_(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Object>::from_t_node_string(result),
+                        TNode::from_t_node_string(result),
                     );
-                    bind!(this, if_oob_string);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_oob_string);
                     if CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
                         // Indices >= 4294967295 are stored as named properties; handle them
                         // in the runtime.
                         CodeAssembler::goto_if_not(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
+                            TNode::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
                                 &raw mut (*this).base.base_code_assembler,
-                                TNode::<WordT>::from_t_node_int_ptr_t(index),
-                                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                                TNode::from_t_node_int_ptr_t(index),
+                                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                                     &raw mut (*this).base.base_code_assembler,
                                     JSObject::MAX_ELEMENT_INDEX as isize,
                                 )),
@@ -3588,10 +3448,10 @@ impl AccessorAssembler {
                     } else {
                         CodeAssembler::goto_if(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                            TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                                 &raw mut (*this).base.base_code_assembler,
-                                TNode::<WordT>::from_t_node_int_ptr_t(index),
-                                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                                TNode::from_t_node_int_ptr_t(index),
+                                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                                     &raw mut (*this).base.base_code_assembler,
                                     0,
                                 )),
@@ -3602,17 +3462,17 @@ impl AccessorAssembler {
                     }
                     let allow_out_of_bounds = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(
                         this as *mut CodeStubAssembler,
-                        TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                        TNode::from_t_node_int32_t(handler_word),
                     );
                     CodeAssembler::goto_if_not(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(allow_out_of_bounds),
+                        TNode::from_t_node(allow_out_of_bounds),
                         miss,
                         GotoHint::None,
                     );
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_no_elements_protector_cell_invalid(
+                        TNode::from_t_node(CodeStubAssembler::is_no_elements_protector_cell_invalid(
                             this as *mut CodeStubAssembler,
                         )),
                         miss,
@@ -3620,13 +3480,13 @@ impl AccessorAssembler {
                     );
                     CodeAssembler::return_(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                             this as *mut CodeStubAssembler,
                         )),
                     );
                 }
             }
-            bind!(this, if_property);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_property);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -3643,7 +3503,7 @@ impl AccessorAssembler {
                 p,
                 holder,
                 handler_kind,
-                TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                TNode::from_t_node_int32_t(handler_word),
                 rebox_double,
                 var_double_value,
                 handler,
@@ -3751,9 +3611,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Field as i32,
@@ -3764,9 +3624,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::ConstantFromPrototype as i32,
@@ -3777,9 +3637,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::NonExistent as i32,
@@ -3790,9 +3650,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Normal as i32,
@@ -3803,9 +3663,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::AccessorFromPrototype as i32,
@@ -3816,9 +3676,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::NativeDataProperty as i32,
@@ -3829,9 +3689,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::ApiGetter as i32,
@@ -3842,9 +3702,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Global as i32,
@@ -3855,9 +3715,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Slow as i32,
@@ -3868,9 +3728,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Proxy as i32,
@@ -3881,9 +3741,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::ModuleExport as i32,
@@ -3894,9 +3754,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Interceptor as i32,
@@ -3906,21 +3766,17 @@ impl AccessorAssembler {
             generic,
             BranchHint::None,
         );
-        bind!(this, field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, field);
         Self::handle_load_field(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                holder,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, holder, JSObject),
             handler_word,
             var_double_value,
             rebox_double,
             miss,
             exit_point,
         );
-        bind!(this, nonexistent);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, nonexistent);
         // This is a handler for a load of a non-existent value.
         if matches!(on_nonexistent, OnNonExistent::ThrowReferenceError) {
             ExitPoint::return_call_runtime_context(
@@ -3930,14 +3786,15 @@ impl AccessorAssembler {
                 LazyLoadICParameters::name(p),
             );
         } else {
+            rt::dcheck!(matches!(on_nonexistent, OnNonExistent::ReturnUndefined));
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                     this as *mut CodeStubAssembler,
                 )),
             );
         }
-        bind!(this, constant);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, constant);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -3946,7 +3803,7 @@ impl AccessorAssembler {
             ),
         );
         ExitPoint::return_(exit_point, holder);
-        bind!(this, normal);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, normal);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -3957,13 +3814,7 @@ impl AccessorAssembler {
             );
             let properties = CodeStubAssembler::load_slow_properties(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    holder,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, JSReceiver),
             );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
@@ -3993,10 +3844,10 @@ impl AccessorAssembler {
                 CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, encoding);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
                     handler_word,
-                    TNode::<Word32T>::from_t_node_uint32_t(max_normal_handler),
+                    TNode::from_t_node_uint32_t(max_normal_handler),
                 )),
                 lookup,
                 GotoHint::None,
@@ -4007,9 +3858,9 @@ impl AccessorAssembler {
             >(this as *mut CodeStubAssembler, handler_word);
             let index_ptr = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(index),
+                    TNode::from_t_node_uint32_t(index),
                 )),
             );
             let element_index = CodeStubAssembler::entry_to_index::<
@@ -4018,76 +3869,55 @@ impl AccessorAssembler {
             >(this as *mut CodeStubAssembler, index_ptr);
             let properties_length = CodeStubAssembler::load_fixed_array_base_length(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_fixed_array_base_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        properties,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, properties, FixedArrayBase),
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_greater_than_or_equal(
+                TNode::from_t_node(CodeAssembler::uint_ptr_greater_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(element_index),
-                    TNode::<WordT>::from_t_node_int_ptr_t(properties_length),
+                    TNode::from_t_node_int_ptr_t(element_index),
+                    TNode::from_t_node_int_ptr_t(properties_length),
                 )),
                 lookup,
                 GotoHint::None,
             );
-            let key = CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+            const { assert!(ENTRY_KEY_INDEX == 0) };
+            let key = CodeStubAssembler::load_fixed_array_element_t_node(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    properties,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, properties, FixedArray),
                 element_index,
                 0,
                 CheckBounds::Always,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(key),
-                    TNode::<UnionHeapObject>::from_t_node_object(LazyLoadICParameters::name(p)),
+                    TNode::from_t_node_object(key),
+                    TNode::from_t_node_object(LazyLoadICParameters::name(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_820_VALUE.p() }),
                 )),
                 lookup,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(var_name_index, element_index);
+            TypedCodeAssemblerVariable::assign(var_name_index, element_index);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, found);
-            bind!(this, lookup);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, lookup);
             CodeStubAssembler::name_dictionary_lookup::<
-                NameDictionary,
+                _,
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             >(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        properties,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
-                <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LazyLoadICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, properties, NameDictionary),
+                cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::name(p), Name),
                 found,
                 var_name_index,
                 miss,
                 LookupMode::FindExisting,
             );
-            bind!(this, found);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, found);
             {
                 rt::object!(
                     TypedCodeAssemblerVariable<Uint32T>,
@@ -4103,14 +3933,8 @@ impl AccessorAssembler {
                 );
                 CodeStubAssembler::load_property_from_dictionary_name_dictionary(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            properties,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                    cast!(&raw mut (*this).base.base_code_assembler, properties, NameDictionary),
+                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                     var_details,
                     var_value,
                 );
@@ -4121,15 +3945,13 @@ impl AccessorAssembler {
                 };
                 let value = CodeStubAssembler::call_getter_if_accessor_and_bailout_on_lazy_closures(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<Object>::value(var_value),
-                    optional::<TNode<JSReceiver>>::from_v_checked_node::<Object>(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
+                    TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+                    optional::<TNode<JSReceiver>>::from_value_checked_node(&mut CodeAssembler::cast_t_node(
                         &raw mut (*this).base.base_code_assembler,
                         holder,
                         rt::EMPTY.as_ptr(),
                     )),
-                    TypedCodeAssemblerVariable::<Uint32T>::value(var_details),
+                    TypedCodeAssemblerVariable::value(var_details),
                     LazyLoadICParameters::context(p),
                     LazyLoadICParameters::receiver(p),
                     expected_receiver_mode,
@@ -4140,7 +3962,7 @@ impl AccessorAssembler {
                 ExitPoint::return_(exit_point, value);
             }
         }
-        bind!(this, accessor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, accessor);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -4150,29 +3972,25 @@ impl AccessorAssembler {
         );
         // The "holder" slot (data1) in the from-prototype LoadHandler is instead
         // directly the getter function.
-        let getter = cast_2!(this, holder);
+        let getter = cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject);
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_2::<HeapObject>(
+            TNode::from_t_node_js_any(CodeStubAssembler::call_js_any_2(
                 this as *mut CodeStubAssembler,
                 LazyLoadICParameters::context(p),
                 getter,
                 LazyLoadICParameters::receiver(p),
             )),
         );
-        bind!(this, native_data_property);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, native_data_property);
         Self::handle_load_callback_property(
             this,
             p,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                holder,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, holder, JSObject),
             handler_word,
             exit_point,
         );
-        bind!(this, api_getter);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, api_getter);
         if LazyLoadICParameters::receiver(p).to_node_ptr() != LazyLoadICParameters::lookup_start_object(p).to_node_ptr()
         {
             // Force super ICs using API getters into the slow path, so that we get
@@ -4182,26 +4000,14 @@ impl AccessorAssembler {
             Self::handle_load_accessor(
                 this,
                 p,
-                <CodeAssemblerCheckedNode<Object, true>>::to_function_template_info_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        holder,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, FunctionTemplateInfo),
                 handler_word,
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_data_handler_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        handler,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, handler, DataHandler),
                 handler_kind,
                 exit_point,
             );
         }
-        bind!(this, proxy);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, proxy);
         {
             // TODO(mythria): LoadGlobals don't use this path. LoadGlobals need special
             // handling with proxies which is currently not supported by builtins. So
@@ -4215,29 +4021,17 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    handler,
-                )),
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, handler)),
                 slow_proxy,
                 GotoHint::None,
             );
-            let handler_object = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    handler,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            let handler_object = cast!(&raw mut (*this).base.base_code_assembler, handler, HeapObject);
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_map(CodeStubAssembler::load_map(
-                        this as *mut CodeStubAssembler,
-                        handler_object,
-                    )),
-                    TNode::<UnionHeapObject>::from_t_node_map_read_only(CodeStubAssembler::load_handler5_map_constant(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, handler_object)),
+                    TNode::from_t_node_map_read_only(CodeStubAssembler::load_handler5_map_constant(
                         this as *mut CodeStubAssembler,
                     )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1687_VALUE.p() }),
@@ -4245,23 +4039,13 @@ impl AccessorAssembler {
                 slow_proxy,
                 GotoHint::None,
             );
-            let data_handler = <CodeAssemblerCheckedNode<HeapObject, true>>::to_data_handler_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    handler_object,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            let data_handler = cast!(&raw mut (*this).base.base_code_assembler, handler_object, DataHandler);
             let proxy_obj =
-                <CodeAssemblerCheckedNode<JSAny, true>>::to_js_proxy_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LazyLoadICParameters::lookup_start_object(p),
-                    rt::EMPTY.as_ptr(),
-                ));
-            let result = CodeAssembler::call_builtin_t_node_builtin::<JSProxy, Object, JSAny, DataHandler, Object>(
+                cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::lookup_start_object(p), JSProxy);
+            let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ProxyGetPropertyFastPath,
-                TNode::<Object>::from_t_node_context(LazyLoadICParameters::context(p)),
+                TNode::from_t_node_context(LazyLoadICParameters::context(p)),
                 proxy_obj,
                 LazyLoadICParameters::name(p),
                 LazyLoadICParameters::receiver(p),
@@ -4269,10 +4053,10 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(result),
-                    TNode::<UnionHeapObject>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+                    TNode::from_t_node_object(result),
+                    TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
                         this as *mut CodeStubAssembler,
                     )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1178_VALUE.p() }),
@@ -4281,7 +4065,7 @@ impl AccessorAssembler {
                 GotoHint::None,
             );
             ExitPoint::return_(exit_point, result);
-            bind!(this, slow_proxy);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_proxy);
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
                 var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
@@ -4313,6 +4097,7 @@ impl AccessorAssembler {
                 )
             );
             if matches!(support_elements, ElementSupport::SupportElements) {
+                rt::dcheck!(!matches!(on_nonexistent, OnNonExistent::ThrowReferenceError));
                 CodeStubAssembler::try_to_name(
                     this as *mut CodeStubAssembler,
                     LazyLoadICParameters::name(p),
@@ -4321,26 +4106,26 @@ impl AccessorAssembler {
                     if_unique_name,
                     var_unique,
                     to_name_failed,
-                    std::ptr::null_mut::<CodeAssemblerLabel>(),
+                    ptr::null_mut(),
                 );
-                bind!(this, if_unique_name);
-                ExitPoint::return_call_builtin::<Object, Name, JSAny, Smi>(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_unique_name);
+                ExitPoint::return_call_builtin_with_4_args(
                     exit_point,
                     builtin::ProxyGetProperty,
                     LazyLoadICParameters::context(p),
                     holder,
-                    TypedCodeAssemblerVariable::<Name>::value(var_unique),
+                    TypedCodeAssemblerVariable::value(var_unique),
                     LazyLoadICParameters::receiver(p),
                     CodeAssembler::smi_constant_on_non_existent(
                         &raw mut (*this).base.base_code_assembler,
                         on_nonexistent,
                     ),
                 );
-                bind!(this, if_index);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_index);
                 // TODO(mslekova): introduce try_to_name that doesn't try to compute
                 // the intptr index value
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, to_name_failed);
-                bind!(this, to_name_failed);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, to_name_failed);
                 // TODO(duongn): use GetPropertyWithReceiver builtin once
                 // |lookup_element_in_holder| supports elements.
                 ExitPoint::return_call_runtime_js_any(
@@ -4356,7 +4141,7 @@ impl AccessorAssembler {
                     ),
                 );
             } else {
-                ExitPoint::return_call_builtin::<Object, Object, JSAny, Smi>(
+                ExitPoint::return_call_builtin_with_4_args(
                     exit_point,
                     builtin::ProxyGetProperty,
                     LazyLoadICParameters::context(p),
@@ -4370,21 +4155,15 @@ impl AccessorAssembler {
                 );
             }
         }
-        bind!(this, global);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, global);
         // Ensure the property cell doesn't contain the hole.
         let value = TorqueGeneratedExportedMacrosAssembler::LoadPropertyCellValue(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_property_cell_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    holder,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, holder, PropertyCell),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_property_cell_hole(
+            TNode::from_t_node(CodeStubAssembler::is_property_cell_hole(
                 this as *mut CodeStubAssembler,
                 value,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1057_VALUE.p() }),
@@ -4394,9 +4173,9 @@ impl AccessorAssembler {
         );
         let details = CodeAssembler::unsigned(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
+            TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, holder),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
                 offset_of!(PropertyCell, property_details_raw) as i32,
             )),
         );
@@ -4410,7 +4189,7 @@ impl AccessorAssembler {
             CodeStubAssembler::call_getter_if_accessor_and_bailout_on_lazy_closures(
                 this as *mut CodeStubAssembler,
                 value,
-                optional::<TNode<JSReceiver>>::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
                 details,
                 LazyLoadICParameters::context(p),
                 LazyLoadICParameters::receiver(p),
@@ -4420,7 +4199,7 @@ impl AccessorAssembler {
                 GetOwnPropertyMode::CallJSGetterDontUseCachedName,
             ),
         );
-        bind!(this, interceptor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, interceptor);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -4435,22 +4214,14 @@ impl AccessorAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let interceptor_info = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_interceptor_info_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    Self::load_handler_data_field(
-                        this,
-                        <CodeAssemblerCheckedNode<MaybeObject, true>>::to_data_handler_t_node(
-                            &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                                &raw mut (*this).base.base_code_assembler,
-                                handler,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                        2,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let interceptor_info = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                Self::load_handler_data_field(
+                    this,
+                    cast!(&raw mut (*this).base.base_code_assembler, handler, DataHandler),
+                    2
                 ),
+                InterceptorInfo
             );
             // Handlers for interceptors are always complex even when holder is a
             // lookup start object because we are interested in caching interceptor
@@ -4466,9 +4237,7 @@ impl AccessorAssembler {
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_763_VALUE.p() }),
                     ),
                     {
-                        function_2::<TNode<Object>>::construct::<
-                            AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure,
-                        >(
+                        function_2::<TNode<Object>>::construct(
                             t.p(),
                             AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure {
                                 ic_mode: &raw mut ic_mode,
@@ -4478,9 +4247,7 @@ impl AccessorAssembler {
                         t.live()
                     },
                     {
-                        function_2::<TNode<Object>>::construct::<
-                            AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2,
-                        >(
+                        function_2::<TNode<Object>>::construct(
                             t_2.p(),
                             AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2 { holder: &raw mut holder },
                         );
@@ -4489,17 +4256,17 @@ impl AccessorAssembler {
                     BranchHint::None,
                 )
             };
-            let result = CodeAssembler::call_builtin_t_node_object::<Object, InterceptorInfo, Object, Object>(
+            let result = CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::CallNamedInterceptorGetter,
-                TNode::<Object>::from_t_node_context(LazyLoadICParameters::context(p)),
+                TNode::from_t_node_context(LazyLoadICParameters::context(p)),
                 LazyLoadICParameters::name(p),
                 interceptor_info,
                 the_holder,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_intercepted_sentinel(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_not_intercepted_sentinel(
                     this as *mut CodeStubAssembler,
                     result,
                 )),
@@ -4507,7 +4274,7 @@ impl AccessorAssembler {
                 GotoHint::None,
             );
             ExitPoint::return_(exit_point, result);
-            bind!(this, if_not_intercepted);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_intercepted);
             {
                 rt::object!(
                     if_masking = CodeAssemblerLabel::construct(
@@ -4527,12 +4294,12 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(non_masking),
+                    TNode::from_t_node(non_masking),
                     if_non_masking,
                     if_masking,
                     BranchHint::None,
                 );
-                bind!(this, if_non_masking);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_non_masking);
                 // The lookup is over, property was not found.
                 if matches!(on_nonexistent, OnNonExistent::ThrowReferenceError) {
                     ExitPoint::return_call_runtime_context(
@@ -4542,14 +4309,15 @@ impl AccessorAssembler {
                         LazyLoadICParameters::name(p),
                     );
                 } else {
+                    rt::dcheck!(matches!(on_nonexistent, OnNonExistent::ReturnUndefined));
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                             this as *mut CodeStubAssembler,
                         )),
                     );
                 }
-                bind!(this, if_masking);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_masking);
                 // Proceed lookup past interceptor.
                 ExitPoint::return_call_runtime_object(
                     exit_point,
@@ -4564,7 +4332,7 @@ impl AccessorAssembler {
                 );
             }
         }
-        bind!(this, slow);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -4573,7 +4341,7 @@ impl AccessorAssembler {
             ),
         );
         if matches!(ic_mode, ICMode::GlobalIC) {
-            ExitPoint::return_call_runtime_t_node_function_id::<Object, TaggedIndex, HeapObject>(
+            ExitPoint::return_call_runtime_t_node_function_id(
                 exit_point,
                 FunctionId::LoadGlobalIC_Slow,
                 LazyLoadICParameters::context(p),
@@ -4582,7 +4350,7 @@ impl AccessorAssembler {
                 LazyLoadICParameters::vector(p),
             );
         } else {
-            ExitPoint::return_call_runtime_t_node_function_id::<JSAny, Object, JSAny>(
+            ExitPoint::return_call_runtime_t_node_function_id(
                 exit_point,
                 FunctionId::GetProperty,
                 LazyLoadICParameters::context(p),
@@ -4591,7 +4359,7 @@ impl AccessorAssembler {
                 LazyLoadICParameters::receiver(p),
             );
         }
-        bind!(this, generic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, generic);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -4599,7 +4367,7 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1184_VALUE.p() }),
             ),
         );
-        ExitPoint::return_call_builtin::<JSAny, Object, TaggedIndex, HeapObject>(
+        ExitPoint::return_call_builtin_with_4_args(
             exit_point,
             builtin::KeyedLoadIC_Megamorphic,
             LazyLoadICParameters::context(p),
@@ -4608,7 +4376,7 @@ impl AccessorAssembler {
             LazyLoadICParameters::slot(p),
             LazyLoadICParameters::vector(p),
         );
-        bind!(this, module_export);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, module_export);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -4625,28 +4393,27 @@ impl AccessorAssembler {
                 { BIT_FIELD_SHIFT_6 },
                 { BitField::<u32, 6, 25, u32>::MASK_U32 },
             >(this as *mut CodeStubAssembler, handler_word);
-            let module = CodeStubAssembler::load_object_field_as_module(
+            let module = CodeStubAssembler::load_object_field_as::<Module, MachineTypeOf_2<Module>>(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, holder),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
                 offset_of!(JSModuleNamespace, module) as i32,
             );
-            let exports = CodeStubAssembler::load_object_field_as_object_hash_table(
+            let exports = CodeStubAssembler::load_object_field_as::<ObjectHashTable, MachineTypeOf_2<ObjectHashTable>>(
                 this as *mut CodeStubAssembler,
                 TNode::<HeapObject>::from_t_node_module(module),
                 offset_of!(Module, exports) as i32,
             );
-            let cell =
-                <CodeAssemblerCheckedNode<Object, true>>::to_cell_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_fixed_array_element_t_node_uint_ptr_t(
-                        this as *mut CodeStubAssembler,
-                        TNode::<FixedArray>::from_t_node_object_hash_table(exports),
-                        index,
-                        0,
-                        CheckBounds::Always,
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
+            let cell = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_fixed_array_element_t_node_uint_ptr_t(
+                    this as *mut CodeStubAssembler,
+                    TNode::<FixedArray>::from_t_node_object_hash_table(exports),
+                    index,
+                    0,
+                    CheckBounds::Always
+                ),
+                Cell
+            );
             // The handler is only installed for exports that exist.
             let value = CodeStubAssembler::load_cell_value(this as *mut CodeStubAssembler, cell);
             rt::object!(
@@ -4657,7 +4424,7 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_tdz_hole(
+                TNode::from_t_node(CodeStubAssembler::is_tdz_hole(
                     this as *mut CodeStubAssembler,
                     value,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1830_VALUE.p() }),
@@ -4666,7 +4433,7 @@ impl AccessorAssembler {
                 GotoHint::None,
             );
             ExitPoint::return_(exit_point, value);
-            bind!(this, is_the_hole);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_the_hole);
             ExitPoint::return_call_runtime_context(
                 exit_point,
                 FunctionId::ThrowReferenceError,
@@ -4674,12 +4441,12 @@ impl AccessorAssembler {
                 LazyLoadICParameters::name(p),
             );
         }
-        bind!(this, rebox_double);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, rebox_double);
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
+            TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Float64T>::value(var_double_value),
+                TypedCodeAssemblerVariable::value(var_double_value),
             )),
         );
     }
@@ -4717,8 +4484,8 @@ impl AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2 {
     pub unsafe fn call(this: *const Self) -> TNode<Object> { *(*this).holder }
 }
 
-rt::forward!(AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerHandleLoadICSmiHandlerLoadNamedCaseClosure_2 as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn handle_load_ic_smi_handler_has_named_case(
@@ -4768,9 +4535,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Field as i32,
@@ -4781,9 +4548,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::ConstantFromPrototype as i32,
@@ -4794,9 +4561,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::NonExistent as i32,
@@ -4807,9 +4574,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Normal as i32,
@@ -4820,9 +4587,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::AccessorFromPrototype as i32,
@@ -4833,9 +4600,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::NativeDataProperty as i32,
@@ -4846,9 +4613,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::ApiGetter as i32,
@@ -4859,9 +4626,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Slow as i32,
@@ -4872,9 +4639,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                TNode::from_t_node_uint32_t(handler_kind),
                 TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     LoadHandlerKind::Global as i32,
@@ -4884,29 +4651,25 @@ impl AccessorAssembler {
             return_lookup,
             BranchHint::None,
         );
-        bind!(this, return_true);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_true);
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
-        bind!(this, return_false);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_false);
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
         );
-        bind!(this, return_lookup);
-        ExitPoint::return_call_builtin_context::<JSAny, Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_lookup);
+        ExitPoint::return_call_builtin_with_2_args(
             exit_point,
             builtin::HasProperty,
             LazyLoadICParameters::context(p),
             LazyLoadICParameters::receiver(p),
             LazyLoadICParameters::name(p),
         );
-        bind!(this, normal);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, normal);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -4915,21 +4678,13 @@ impl AccessorAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1957_VALUE.p() }),
                 ),
             );
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_slow_properties(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<Object>(
-                                &raw mut (*this).base.base_code_assembler,
-                                holder,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let properties = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_slow_properties(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, JSReceiver)
                 ),
+                NameDictionary
             );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
@@ -4944,41 +4699,35 @@ impl AccessorAssembler {
                 )
             );
             CodeStubAssembler::name_dictionary_lookup::<
-                NameDictionary,
+                _,
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
             >(
                 this as *mut CodeStubAssembler,
                 properties,
-                <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LazyLoadICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::name(p), Name),
                 found,
                 var_name_index,
                 miss,
                 LookupMode::FindExisting,
             );
-            bind!(this, found);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, found);
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
             );
         }
-        bind!(this, global);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, global);
         // Ensure the property cell doesn't contain the hole.
         let value = CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            cast_2!(this, holder),
+            cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
             offset_of!(PropertyCell, value) as i32,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_property_cell_hole(
+            TNode::from_t_node(CodeStubAssembler::is_property_cell_hole(
                 this as *mut CodeStubAssembler,
                 value,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_240_VALUE.p() }),
@@ -4988,11 +4737,9 @@ impl AccessorAssembler {
         );
         ExitPoint::return_(
             exit_point,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
-        bind!(this, slow);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -5001,7 +4748,7 @@ impl AccessorAssembler {
             ),
         );
         if matches!(ic_mode, ICMode::GlobalIC) {
-            ExitPoint::return_call_runtime_t_node_function_id::<Object, TaggedIndex, HeapObject>(
+            ExitPoint::return_call_runtime_t_node_function_id(
                 exit_point,
                 FunctionId::LoadGlobalIC_Slow,
                 LazyLoadICParameters::context(p),
@@ -5067,7 +4814,7 @@ impl AccessorAssembler {
             TNode::<HeapObject>::from_t_node_data_handler(handler),
             offset_of!(LoadHandler, base.smi_handler) as i32,
         );
-        if function::<*const __policy_storage, *mut TNode<Code>>::to_bool(on_code_handler) {
+        if function::to_bool(on_code_handler) {
             rt::object!(
                 if_smi_handler = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -5076,24 +4823,20 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(smi_or_code_handler),
+                    TNode::from_t_node_object(smi_or_code_handler),
                 )),
                 if_smi_handler,
                 GotoHint::None,
             );
-            let code = Self::cast_to_code(this, TNode::<MaybeObject>::from_t_node_object(smi_or_code_handler));
+            let code = Self::cast_to_code(this, TNode::from_t_node_object(smi_or_code_handler));
             function::<*const __policy_storage, *mut TNode<Code>>::call(on_code_handler, code);
-            bind!(this, if_smi_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_handler);
         }
         let handler_flags = CodeStubAssembler::smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                smi_or_code_handler,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, smi_or_code_handler, Smi),
         );
         // Lookup on receiver and access checks are not necessary for global ICs
         // because in the former case the validity cell check guards modifications
@@ -5101,6 +4844,7 @@ impl AccessorAssembler {
         // object.
         let mask = (<BitField<bool, 5, 1>>::MASK_BOOL | <BitField<bool, 4, 1>>::MASK_BOOL) as i32;
         if !matches!(ic_mode, ICMode::GlobalIC) {
+            // DCHECK_EQ(ICMode::NonGlobalIC, ic_mode);
             rt::object!(
                 done = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -5121,9 +4865,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_clear_word(
+                TNode::from_t_node(CodeStubAssembler::is_clear_word(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(handler_flags),
+                    TNode::from_t_node_int_ptr_t(handler_flags),
                     mask as u32,
                 )),
                 done,
@@ -5132,55 +4876,49 @@ impl AccessorAssembler {
             // Only one of the bits can be set at a time.
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word(
+                TNode::from_t_node(CodeStubAssembler::is_set_word(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(handler_flags),
+                    TNode::from_t_node_int_ptr_t(handler_flags),
                 )),
                 if_do_access_check,
                 if_lookup_on_lookup_start_object,
                 BranchHint::None,
             );
-            bind!(this, if_do_access_check);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_do_access_check);
             // The expected native context is stored as a weak reference in
             // the validity cell and validity cell check guarantees that it's not
             // cleared.
-            let expected_native_context = <CodeAssemblerCheckedNode<HeapObject, true>>::to_native_context_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, validity_cell_value),
-                    rt::EMPTY.as_ptr(),
-                ),
+            let expected_native_context = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, validity_cell_value),
+                NativeContext
             );
             Self::emit_access_check(
                 this,
                 expected_native_context,
                 LazyLoadICParameters::context(p),
-                TNode::<Object>::from_t_node_js_any(LazyLoadICParameters::lookup_start_object(p)),
+                TNode::from_t_node_js_any(LazyLoadICParameters::lookup_start_object(p)),
                 done,
                 miss,
             );
-            bind!(this, if_lookup_on_lookup_start_object);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_lookup_on_lookup_start_object);
             {
                 // Dictionary lookup on lookup start object is not necessary for
                 // Load/StoreGlobalIC (which is the only case when the
                 // lookup_start_object can be a JSGlobalObject) because prototype
                 // validity cell check already guards modifications of the global
                 // object.
-                let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::load_slow_properties(
-                            this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_receiver_t_node(
-                                &mut CodeAssembler::cast_t_node::<JSAny>(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    LazyLoadICParameters::lookup_start_object(p),
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
-                        ),
-                        rt::EMPTY.as_ptr(),
+                let properties = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeStubAssembler::load_slow_properties(
+                        this as *mut CodeStubAssembler,
+                        cast!(
+                            &raw mut (*this).base.base_code_assembler,
+                            LazyLoadICParameters::lookup_start_object(p),
+                            JSReceiver
+                        )
                     ),
+                    NameDictionary
                 );
                 rt::object!(
                     TypedCodeAssemblerVariable<IntPtrT>,
@@ -5196,37 +4934,31 @@ impl AccessorAssembler {
                     )
                 );
                 CodeStubAssembler::name_dictionary_lookup::<
-                    NameDictionary,
+                    _,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                     { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 >(
                     this as *mut CodeStubAssembler,
                     properties,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            LazyLoadICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::name(p), Name),
                     found,
                     var_name_index,
                     done,
                     LookupMode::FindExisting,
                 );
-                bind!(this, found);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, found);
                 if function_36::to_bool(on_found_on_lookup_start_object) {
                     function_36::call(
                         on_found_on_lookup_start_object,
                         properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                     );
                 } else {
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, miss);
                 }
             }
-            bind!(this, done);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
         }
         smi_or_code_handler
     }
@@ -5259,7 +4991,7 @@ impl AccessorAssembler {
             TNode::<HeapObject>::from_t_node_data_handler(handler),
             offset_of!(StoreHandler, base.smi_handler) as i32,
         );
-        if function::<*const __policy_storage, *mut TNode<Code>>::to_bool(on_code_handler) {
+        if function::to_bool(on_code_handler) {
             rt::object!(
                 if_smi_handler = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -5268,24 +5000,20 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(smi_or_code_handler),
+                    TNode::from_t_node_object(smi_or_code_handler),
                 )),
                 if_smi_handler,
                 GotoHint::None,
             );
-            let code = Self::cast_to_code(this, TNode::<MaybeObject>::from_t_node_object(smi_or_code_handler));
+            let code = Self::cast_to_code(this, TNode::from_t_node_object(smi_or_code_handler));
             function::<*const __policy_storage, *mut TNode<Code>>::call(on_code_handler, code);
-            bind!(this, if_smi_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_handler);
         }
         let handler_flags = CodeStubAssembler::smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                smi_or_code_handler,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, smi_or_code_handler, Smi),
         );
         // Lookup on receiver and access checks are not necessary for global ICs
         // because in the former case the validity cell check guards modifications
@@ -5293,6 +5021,7 @@ impl AccessorAssembler {
         // object.
         let mask = (<BitField<bool, 5, 1>>::MASK_BOOL | <BitField<bool, 4, 1>>::MASK_BOOL) as i32;
         if !matches!(ic_mode, ICMode::GlobalIC) {
+            // DCHECK_EQ(ICMode::NonGlobalIC, ic_mode);
             rt::object!(
                 done = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -5313,9 +5042,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_clear_word(
+                TNode::from_t_node(CodeStubAssembler::is_clear_word(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(handler_flags),
+                    TNode::from_t_node_int_ptr_t(handler_flags),
                     mask as u32,
                 )),
                 done,
@@ -5324,24 +5053,22 @@ impl AccessorAssembler {
             // Only one of the bits can be set at a time.
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word(
+                TNode::from_t_node(CodeStubAssembler::is_set_word(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(handler_flags),
+                    TNode::from_t_node_int_ptr_t(handler_flags),
                 )),
                 if_do_access_check,
                 if_lookup_on_lookup_start_object,
                 BranchHint::None,
             );
-            bind!(this, if_do_access_check);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_do_access_check);
             // The expected native context is stored as a weak reference in
             // the validity cell and validity cell check guarantees that it's not
             // cleared.
-            let expected_native_context = <CodeAssemblerCheckedNode<HeapObject, true>>::to_native_context_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, validity_cell_value),
-                    rt::EMPTY.as_ptr(),
-                ),
+            let expected_native_context = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, validity_cell_value),
+                NativeContext
             );
             Self::emit_access_check(
                 this,
@@ -5351,28 +5078,24 @@ impl AccessorAssembler {
                 done,
                 miss,
             );
-            bind!(this, if_lookup_on_lookup_start_object);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_lookup_on_lookup_start_object);
             {
                 // Dictionary lookup on lookup start object is not necessary for
                 // Load/StoreGlobalIC (which is the only case when the
                 // lookup_start_object can be a JSGlobalObject) because prototype
                 // validity cell check already guards modifications of the global
                 // object.
-                let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::load_slow_properties(
-                            this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(
-                                &mut CodeAssembler::cast_t_node::<Object>(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    StoreICParameters::lookup_start_object(p),
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
-                        ),
-                        rt::EMPTY.as_ptr(),
+                let properties = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeStubAssembler::load_slow_properties(
+                        this as *mut CodeStubAssembler,
+                        cast!(
+                            &raw mut (*this).base.base_code_assembler,
+                            StoreICParameters::lookup_start_object(p),
+                            JSReceiver
+                        )
                     ),
+                    NameDictionary
                 );
                 rt::object!(
                     TypedCodeAssemblerVariable<IntPtrT>,
@@ -5388,37 +5111,31 @@ impl AccessorAssembler {
                     )
                 );
                 CodeStubAssembler::name_dictionary_lookup::<
-                    NameDictionary,
+                    _,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                     { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 >(
                     this as *mut CodeStubAssembler,
                     properties,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
                     found,
                     var_name_index,
                     done,
                     LookupMode::FindExisting,
                 );
-                bind!(this, found);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, found);
                 if function_36::to_bool(on_found_on_lookup_start_object) {
                     function_36::call(
                         on_found_on_lookup_start_object,
                         properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                     );
                 } else {
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, miss);
                 }
             }
-            bind!(this, done);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
         }
         smi_or_code_handler
     }
@@ -5440,10 +5157,8 @@ impl AccessorAssembler {
         let smi_handler: TNode<Smi> = {
             rt::temp!(t, function<*const __policy_storage, *mut TNode<Code>>);
             rt::temp!(t_2, function_36);
-            *t.p() = function::<*const __policy_storage, *mut TNode<Code>>::from_mutrtcvoid(std::ptr::null_mut::<
-                rt::c_void,
-            >());
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            *t.p() = function::<*const __policy_storage, *mut TNode<Code>>::from_mutrtcvoid(ptr::null_mut());
+            CodeAssemblerCheckedNode::to_t_node::<Smi>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*this).base.base_code_assembler,
                 Self::handle_proto_handler_load_handler(
                     this,
@@ -5451,7 +5166,7 @@ impl AccessorAssembler {
                     handler,
                     t.live(),
                     {
-                        function_36::construct::<HandleLoadICProtoHandlerClosure>(
+                        function_36::construct(
                             t_2.p(),
                             HandleLoadICProtoHandlerClosure {
                                 this_: this,
@@ -5491,7 +5206,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
                 maybe_holder_or_constant,
             )),
@@ -5500,41 +5215,31 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(maybe_holder_or_constant),
-                TNode::<UnionHeapObject>::from_t_node_null_read_only(CodeStubAssembler::null_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_maybe_object(maybe_holder_or_constant),
+                TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2004_VALUE.p() }),
             )),
             done,
             load_from_cached_holder,
             BranchHint::None,
         );
-        bind!(this, is_smi);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_smi);
         // If the "maybe_holder_or_constant" in the handler is a smi, then it's
         // guaranteed that it's not a holder object, but a constant value.
         if matches!(access_mode, LoadAccessMode::Has) {
             ExitPoint::return_(
                 exit_point,
-                TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
             );
         } else {
             ExitPoint::return_(
                 exit_point,
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    MaybeObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    maybe_holder_or_constant,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, maybe_holder_or_constant, Object),
             );
         }
-        bind!(this, load_from_cached_holder);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, load_from_cached_holder);
         // For regular holders, having passed the receiver map check and
         // the validity cell check implies that |holder| is
         // alive. However, for global object receivers, |maybe_holder| may
@@ -5544,13 +5249,10 @@ impl AccessorAssembler {
             maybe_holder_or_constant,
             miss,
         );
-        TypedCodeAssemblerVariable::<Object>::assign(var_holder, TNode::<Object>::from_t_node_heap_object(holder));
+        TypedCodeAssemblerVariable::assign(var_holder, TNode::<Object>::from_t_node_heap_object(holder));
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
-        TypedCodeAssemblerVariable::<MaybeObject>::assign(
-            var_smi_handler,
-            TNode::<MaybeObject>::from_t_node_smi(smi_handler),
-        );
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+        TypedCodeAssemblerVariable::assign(var_smi_handler, TNode::<MaybeObject>::from_t_node_smi(smi_handler));
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_smi_handler);
     }
 }
@@ -5572,7 +5274,7 @@ impl HandleLoadICProtoHandlerClosure {
         if matches!((*this).access_mode, LoadAccessMode::Has) {
             ExitPoint::return_(
                 (*this).exit_point,
-                TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
+                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(
                     (*this).this_ as *mut CodeStubAssembler,
                 )),
             );
@@ -5603,15 +5305,13 @@ impl HandleLoadICProtoHandlerClosure {
             };
             let value = CodeStubAssembler::call_getter_if_accessor_and_bailout_on_lazy_closures(
                 (*this).this_ as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Object>::value(var_value),
-                optional::<TNode<JSReceiver>>::from_v_checked_node::<Object>(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*(*this).this_).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<Object>::value((*this).var_holder),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
-                TypedCodeAssemblerVariable::<Uint32T>::value(var_details),
+                TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+                optional::<TNode<JSReceiver>>::from_value_checked_node(&mut CodeAssembler::cast_t_node(
+                    &raw mut (*(*this).this_).base.base_code_assembler,
+                    TypedCodeAssemblerVariable::<Object>::value_object((*this).var_holder),
+                    rt::EMPTY.as_ptr(),
+                )),
+                TypedCodeAssemblerVariable::value(var_details),
                 LazyLoadICParameters::context((*this).p),
                 LazyLoadICParameters::receiver((*this).p),
                 expected_receiver_mode,
@@ -5638,10 +5338,10 @@ impl AccessorAssembler {
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_native_context(expected_native_context),
-                TNode::<UnionHeapObject>::from_t_node_native_context(native_context),
+                TNode::from_t_node_native_context(expected_native_context),
+                TNode::from_t_node_native_context(native_context),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1594_VALUE.p() }),
             )),
             can_access,
@@ -5655,18 +5355,18 @@ impl AccessorAssembler {
         // TODO(ishell): consider jumping to |slow| case instead of |miss|.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(lookup_start_object),
+                TNode::from_t_node_object(lookup_start_object),
             )),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::js_any_is_primitive(
+            TNode::from_t_node(CodeStubAssembler::js_any_is_primitive(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, lookup_start_object),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
             )),
             miss,
             GotoHint::None,
@@ -5675,20 +5375,20 @@ impl AccessorAssembler {
         // with comparing security tokens of current and expected native contexts.
         let expected_token = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(expected_native_context),
+            TNode::from_t_node_native_context(expected_native_context),
             ContextField::SECURITY_TOKEN_INDEX as i32,
         );
         let current_token = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
             &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            TNode::<Context>::from_t_node_native_context(native_context),
+            TNode::from_t_node_native_context(native_context),
             ContextField::SECURITY_TOKEN_INDEX as i32,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(expected_token),
-                TNode::<UnionHeapObject>::from_t_node_object(current_token),
+                TNode::from_t_node_object(expected_token),
+                TNode::from_t_node_object(current_token),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_145_VALUE.p() }),
             )),
             can_access,
@@ -5707,9 +5407,9 @@ impl AccessorAssembler {
             // Accessor properties never have the READ_ONLY attribute set.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(details),
+                    TNode::from_t_node_uint32_t(details),
                     PropertyDetails::ATTRIBUTES_READ_ONLY_MASK as u32,
                 )),
                 readonly,
@@ -5719,13 +5419,13 @@ impl AccessorAssembler {
         let kind = CodeStubAssembler::decode_word32::<
             { BIT_FIELD_SHIFT_0 },
             { <BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND },
-        >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_uint32_t(details));
+        >(this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(details));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(kind),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint32_t(kind),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     PropertyKind::Data as i32,
                 )),
@@ -5751,7 +5451,7 @@ impl AccessorAssembler {
         );
         let descriptor = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                 u32,
                 6,
                 10,
@@ -5760,21 +5460,19 @@ impl AccessorAssembler {
                 { BitField::<u32, 6, 10, u32>::MASK_U32 },
             >(this as *mut CodeStubAssembler, handler_word)),
         );
-        let accessor_info = <CodeAssemblerCheckedNode<Object, true>>::to_accessor_info_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                Self::load_descriptor_value(
-                    this,
-                    CodeStubAssembler::load_map(this as *mut CodeStubAssembler, holder),
-                    descriptor,
-                ),
-                rt::EMPTY.as_ptr(),
+        let accessor_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            Self::load_descriptor_value(
+                this,
+                CodeStubAssembler::load_map(this as *mut CodeStubAssembler, holder),
+                descriptor
             ),
+            AccessorInfo
         );
         CodeAssembler::tail_call_runtime_accessor_info(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::StoreCallbackProperty,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::receiver(p),
             holder,
             accessor_info,
@@ -5823,7 +5521,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, handler)),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, handler)),
             if_smi_handler,
             if_nonsmi_handler,
             BranchHint::None,
@@ -5842,18 +5540,12 @@ impl AccessorAssembler {
         );
         // |handler| is a Smi, encoding what to do. See SmiHandler methods
         // for the encoding format.
-        bind!(this, if_smi_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_handler);
         {
             let holder = TNode::<Object>::from_t_node_js_any(StoreICParameters::receiver(p));
             let handler_word = CodeStubAssembler::smi_to_int32(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                    MaybeObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    handler,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, handler, Smi),
             );
             rt::object!(
                 if_fast_smi = CodeAssemblerLabel::construct(
@@ -5873,16 +5565,15 @@ impl AccessorAssembler {
             const { assert!(StoreHandlerKind::Slow as isize + 1 == StoreHandlerKind::Proxy as isize) };
             const { assert!(StoreHandlerKind::Proxy as isize + 1 == StoreHandlerKind::Generic as isize) };
             const { assert!(StoreHandlerKind::Generic as isize + 1 == StoreHandlerKind::KindsNumber as isize) };
-            let handler_kind =
-                CodeStubAssembler::decode_word32::<
-                    { BIT_FIELD_SHIFT_0 },
-                    { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
-                >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_int32_t(handler_word));
+            let handler_kind = CodeStubAssembler::decode_word32::<
+                { BIT_FIELD_SHIFT_0 },
+                { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
+            >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_word));
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+                TNode::from_t_node(CodeAssembler::int32_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::GlobalProxy as i32,
@@ -5893,9 +5584,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Proxy as i32,
@@ -5906,9 +5597,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Slow as i32,
@@ -5919,9 +5610,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Generic as i32,
@@ -5930,21 +5621,13 @@ impl AccessorAssembler {
                 if_generic,
                 GotoHint::None,
             );
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_slow_properties(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<Object>(
-                                &raw mut (*this).base.base_code_assembler,
-                                holder,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let properties = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_slow_properties(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, JSReceiver)
                 ),
+                NameDictionary
             );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
@@ -5961,41 +5644,29 @@ impl AccessorAssembler {
             );
             if StoreICParameters::is_any_define_own(p) {
                 CodeStubAssembler::name_dictionary_lookup::<
-                    NameDictionary,
+                    _,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                     { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 >(
                     this as *mut CodeStubAssembler,
                     properties,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
                     if_slow,
-                    std::ptr::null_mut::<TypedCodeAssemblerVariable<IntPtrT>>(),
+                    ptr::null_mut(),
                     miss,
                     LookupMode::FindExisting,
                 );
             } else {
                 CodeStubAssembler::name_dictionary_lookup::<
-                    NameDictionary,
+                    _,
                     { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                     { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                     { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
                 >(
                     this as *mut CodeStubAssembler,
                     properties,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
                     dictionary_found,
                     var_name_index,
                     miss,
@@ -6005,7 +5676,7 @@ impl AccessorAssembler {
             // When dealing with class fields defined with define_keyed_own_ic or
             // define_named_own_ic, use the slow path to check the existing property.
             if !StoreICParameters::is_any_define_own(p) {
-                bind!(this, dictionary_found);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, dictionary_found);
                 {
                     rt::object!(
                         if_constant = CodeAssemblerLabel::construct(
@@ -6020,12 +5691,12 @@ impl AccessorAssembler {
                         )
                     );
                     let details = CodeStubAssembler::load_details_by_key_index_container::<
-                        NameDictionary,
+                        _,
                         { NameDictionary::ENTRY_DETAILS_INDEX },
                     >(
                         this as *mut CodeStubAssembler,
                         properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                     );
                     // Check that the property is a writable data property (no accessor).
                     let type_and_read_only_mask = <BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND as i32
@@ -6033,9 +5704,9 @@ impl AccessorAssembler {
                     const { assert!(PropertyKind::Data as i32 == 0) };
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                        TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                             this as *mut CodeStubAssembler,
-                            TNode::<Word32T>::from_t_node_uint32_t(details),
+                            TNode::from_t_node_uint32_t(details),
                             type_and_read_only_mask as u32,
                         )),
                         miss,
@@ -6044,14 +5715,14 @@ impl AccessorAssembler {
                     CodeStubAssembler::store_value_by_key_index(
                         this as *mut CodeStubAssembler,
                         properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                         StoreICParameters::value(p),
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
                     CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, StoreICParameters::value(p));
                 }
             }
-            bind!(this, if_fast_smi);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_smi);
             {
                 rt::object!(
                     data = CodeAssemblerLabel::construct(
@@ -6067,9 +5738,9 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                        TNode::from_t_node_uint32_t(handler_kind),
                         TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             StoreHandlerKind::NativeDataProperty as i32,
@@ -6079,45 +5750,33 @@ impl AccessorAssembler {
                     data,
                     BranchHint::None,
                 );
-                bind!(this, native_data_property);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, native_data_property);
                 Self::handle_store_ic_native_data_property(
                     this,
                     p,
-                    cast_2!(this, holder),
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, HeapObject),
+                    TNode::from_t_node_int32_t(handler_word),
                 );
-                bind!(this, data);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, data);
                 // Handle non-transitioning field stores.
                 Self::handle_store_ic_smi_handler_case(
                     this,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        holder,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    TNode::from_t_node_int32_t(handler_word),
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, JSObject),
                     StoreICParameters::value(p),
                     StoreICParameters::mode(p),
                     miss,
                 );
             }
-            bind!(this, if_proxy);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_proxy);
             Self::handle_store_to_proxy(
                 this,
                 p,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_proxy_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        holder,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, JSProxy),
                 miss,
                 support_elements,
             );
-            bind!(this, if_slow);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_slow);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -6129,10 +5788,10 @@ impl AccessorAssembler {
             // causing an IC miss that would otherwise cause a transition to the
             // generic stub.
             if matches!(ic_mode, ICMode::GlobalIC) {
-                CodeAssembler::tail_call_runtime_t_node_object_2::<TaggedIndex, HeapObject, JSAny>(
+                CodeAssembler::tail_call_runtime_t_node_function_id(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StoreGlobalIC_Slow,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::value(p),
                     StoreICParameters::slot(p),
                     StoreICParameters::vector(p),
@@ -6148,16 +5807,16 @@ impl AccessorAssembler {
                 } else {
                     id = FunctionId::KeyedStoreIC_Slow;
                 }
-                CodeAssembler::tail_call_runtime_object_js_any(
+                CodeAssembler::tail_call_runtime_object_function_id_object(
                     &raw mut (*this).base.base_code_assembler,
                     id,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::value(p),
                     StoreICParameters::receiver(p),
                     StoreICParameters::name(p),
                 );
             }
-            bind!(this, if_generic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_generic);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -6165,10 +5824,10 @@ impl AccessorAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1790_VALUE.p() }),
                 ),
             );
-            CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, HeapObject>(
+            CodeAssembler::tail_call_builtin_with_5_args(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::KeyedStoreIC_Megamorphic,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 StoreICParameters::receiver(p),
                 StoreICParameters::name(p),
                 StoreICParameters::value(p),
@@ -6176,44 +5835,31 @@ impl AccessorAssembler {
                 StoreICParameters::vector(p),
             );
         }
-        bind!(this, if_nonsmi_handler);
-        let ref_handler = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_reference_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                &raw mut (*this).base.base_code_assembler,
-                handler,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_nonsmi_handler);
+        let ref_handler = cast!(&raw mut (*this).base.base_code_assembler, handler, HeapObjectReference);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_or_cleared_heap_object_reference(
+            TNode::from_t_node(CodeStubAssembler::is_weak_or_cleared_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 ref_handler,
             )),
             store_transition_or_accessor,
             GotoHint::None,
         );
-        let strong_handler =
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                MaybeObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                handler,
-                rt::EMPTY.as_ptr(),
-            ));
+        let strong_handler = cast!(&raw mut (*this).base.base_code_assembler, handler, HeapObject);
         let handler_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_handler);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_code_map(
+            TNode::from_t_node(CodeStubAssembler::is_code_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(handler_map),
+                TNode::from_t_node_map(handler_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_720_VALUE.p() }),
             )),
             call_handler,
             if_proto_handler,
             BranchHint::None,
         );
-        bind!(this, if_proto_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_proto_handler);
         // Note, although DefineOwnICs don't reqiure checking for prototype
         // chain modifications the proto handlers shape is still used for
         // StoreHandler::store_element_transition in order to store both Code
@@ -6221,33 +5867,27 @@ impl AccessorAssembler {
         Self::handle_store_ic_proto_handler(
             this,
             p,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_store_handler_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                strong_handler,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, strong_handler, StoreHandler),
             if_slow,
             miss,
             ic_mode,
             support_elements,
         );
         // |handler| is a heap object. Must be code, call it.
-        bind!(this, call_handler);
-        let code_handler = Self::cast_to_code(this, TNode::<MaybeObject>::from_t_node_heap_object(strong_handler));
-        CodeAssembler::tail_call_stub::<JSAny, Object, Object, TaggedIndex, HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_handler);
+        let code_handler = Self::cast_to_code(this, TNode::from_t_node_heap_object(strong_handler));
+        CodeAssembler::tail_call_stub_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             &StoreWithVectorDescriptor::new().base.base,
             code_handler,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::receiver(p),
             StoreICParameters::name(p),
             StoreICParameters::value(p),
             StoreICParameters::slot(p),
             StoreICParameters::vector(p),
         );
-        bind!(this, store_transition_or_accessor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, store_transition_or_accessor);
         {
             // Load value or miss if the {handler} weak cell is cleared.
             let strong_handler = CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
@@ -6270,37 +5910,28 @@ impl AccessorAssembler {
             let strong_handler_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_handler);
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_accessor_pair_map(
+                TNode::from_t_node(CodeStubAssembler::is_accessor_pair_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(strong_handler_map),
+                    TNode::from_t_node_map(strong_handler_map),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1585_VALUE.p() }),
                 )),
                 store_accessor,
                 store_transition,
                 BranchHint::None,
             );
-            bind!(this, store_accessor);
-            let pair = <CodeAssemblerCheckedNode<HeapObject, true>>::to_accessor_pair_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    strong_handler,
-                    rt::EMPTY.as_ptr(),
-                ),
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, store_accessor);
+            let pair = cast!(&raw mut (*this).base.base_code_assembler, strong_handler, AccessorPair);
+            let setter = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_accessor_pair_setter(this as *mut CodeStubAssembler, pair),
+                JSFunction
             );
-            let setter =
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_accessor_pair_setter(this as *mut CodeStubAssembler, pair),
-                    rt::EMPTY.as_ptr(),
-                ));
             // As long as this code path is not used for StoreSuperIC the receiver
             // is known to be neither undefined nor null.
             let mode = ConvertReceiverMode::NotNullOrUndefined;
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_function_object(
+                TNode::from_t_node_js_any(CodeStubAssembler::call_function_object(
                     this as *mut CodeStubAssembler,
                     StoreICParameters::context(p),
                     setter,
@@ -6309,14 +5940,8 @@ impl AccessorAssembler {
                     StoreICParameters::value(p),
                 )),
             );
-            bind!(this, store_transition);
-            let map = <CodeAssemblerCheckedNode<HeapObject, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                strong_handler,
-                rt::EMPTY.as_ptr(),
-            ));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, store_transition);
+            let map = cast!(&raw mut (*this).base.base_code_assembler, strong_handler, Map);
             Self::handle_store_ic_transition_map_handler_case(
                 this,
                 p,
@@ -6339,10 +5964,11 @@ impl AccessorAssembler {
         miss: *mut CodeAssemblerLabel,
         flags: StoreTransitionMapFlags,
     ) {
+        rt::dcheck!(0 == (flags as i32 & !(StoreTransitionMapFlags::StoreTransitionMapFlagsMask as i32)));
         if (flags as i32 & StoreTransitionMapFlags::CheckPrototypeValidity as i32) != 0 {
             let maybe_validity_cell = CodeStubAssembler::load_object_field(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(transition_map),
+                TNode::from_t_node_map(transition_map),
                 offset_of!(Map, prototype_validity_cell) as i32,
             );
             Self::check_prototype_validity_cell(this, maybe_validity_cell, miss);
@@ -6350,12 +5976,10 @@ impl AccessorAssembler {
         let bitfield3 = CodeStubAssembler::load_map_bit_field3(this as *mut CodeStubAssembler, transition_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                CodeStubAssembler::is_set_word32::<{ <BitField<bool, 24, 1>>::MASK_BOOL }>(
-                    this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(bitfield3),
-                ),
-            ),
+            TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 24, 1>>::MASK_BOOL }>(
+                this as *mut CodeStubAssembler,
+                TNode::from_t_node_uint32_t(bitfield3),
+            )),
             miss,
             GotoHint::None,
         );
@@ -6367,24 +5991,24 @@ impl AccessorAssembler {
             u32,
             { BIT_FIELD_SHIFT_10 },
             { <BitField<i32, 10, 10>>::MASK_I32 },
-        >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_uint32_t(bitfield3));
+        >(this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(bitfield3));
         let descriptors = CodeStubAssembler::load_map_descriptors(this as *mut CodeStubAssembler, transition_map);
         let factor = CodeAssembler::int_ptr_constant(
             &raw mut (*this).base.base_code_assembler,
             DescriptorArray::ENTRY_SIZE as isize,
         );
-        let last_key_index = CodeAssembler::unchecked_cast_t_node::<WordT, IntPtrT>(
+        let last_key_index = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::int_ptr_add_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     DescriptorArray::to_key_index(-1) as isize,
                 )),
                 CodeAssembler::int_ptr_mul_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_uint_ptr_t(nof),
-                    TNode::<WordT>::from_t_node_int_ptr_t(factor),
+                    TNode::from_t_node_uint_ptr_t(nof),
+                    TNode::from_t_node_int_ptr_t(factor),
                 ),
             ),
         );
@@ -6393,10 +6017,10 @@ impl AccessorAssembler {
                 CodeStubAssembler::load_key_by_key_index(this as *mut CodeStubAssembler, descriptors, last_key_index);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_name(key),
-                    TNode::<UnionHeapObject>::from_t_node_object(StoreICParameters::name(p)),
+                    TNode::from_t_node_name(key),
+                    TNode::from_t_node_object(StoreICParameters::name(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_381_VALUE.p() }),
                 )),
                 miss,
@@ -6424,9 +6048,9 @@ impl AccessorAssembler {
             // a Data property.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(details),
+                    TNode::from_t_node_uint32_t(details),
                     kind_and_attributes_dont_delete_read_only_mask as u32,
                 )),
                 miss,
@@ -6435,31 +6059,27 @@ impl AccessorAssembler {
             // DontEnum attribute is allowed only for private symbols and vice versa.
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                    TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                         this as *mut CodeStubAssembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(details),
+                        TNode::from_t_node_uint32_t(details),
                         PropertyDetails::ATTRIBUTES_DONT_ENUM_MASK as u32,
                     )),
-                    TNode::<Word32T>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                         &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        cast_2!(this, StoreICParameters::name(p)),
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), HeapObject),
                     )),
                 )),
                 attributes_ok,
                 miss,
                 BranchHint::None,
             );
-            bind!(this, attributes_ok);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, attributes_ok);
         }
         Self::overwrite_existing_fast_data_property(
             this,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                StoreICParameters::receiver(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::receiver(p), HeapObject),
             transition_map,
             descriptors,
             last_key_index,
@@ -6491,10 +6111,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_interesting_property(
-                this as *mut CodeStubAssembler,
-                name,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_interesting_property(this as *mut CodeStubAssembler, name)),
             done,
             GotoHint::None,
         );
@@ -6509,7 +6126,7 @@ impl AccessorAssembler {
         );
         CodeStubAssembler::set_name_dictionary_flags(this as *mut CodeStubAssembler, dict, flags);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     pub unsafe fn check_field_type(
@@ -6546,10 +6163,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
                 representation,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RepresentationKind::Smi as i32,
                 )),
@@ -6559,10 +6176,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
                 representation,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RepresentationKind::Double as i32,
                 )),
@@ -6572,10 +6189,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
                 representation,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RepresentationKind::HeapObject as i32,
                 )),
@@ -6585,10 +6202,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
                 representation,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     RepresentationKind::None as i32,
                 )),
@@ -6597,43 +6214,43 @@ impl AccessorAssembler {
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, all_fine);
-        bind!(this, r_smi);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, r_smi);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             all_fine,
             bailout,
             BranchHint::None,
         );
-        bind!(this, r_double);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, r_double);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             all_fine,
             GotoHint::None,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                cast_2!(this, value),
+                cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
             )),
             all_fine,
             bailout,
             BranchHint::None,
         );
-        bind!(this, r_heapobject);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, r_heapobject);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             bailout,
             GotoHint::None,
@@ -6644,12 +6261,12 @@ impl AccessorAssembler {
         // FieldType::Any can hold any value.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(field_type),
-                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::bitcast_word_to_tagged(
+                TNode::from_t_node_maybe_object(field_type),
+                TNode::from_t_node_object(CodeAssembler::bitcast_word_to_tagged(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         any_type as isize,
                     )),
@@ -6661,36 +6278,35 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
+                TNode::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
-                        cast_2!(this, value),
+                        cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
                     )),
                 )),
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(field_type),
+                TNode::from_t_node_maybe_object(field_type),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1825_VALUE.p() }),
             )),
             all_fine,
             bailout,
             BranchHint::None,
         );
-        bind!(this, all_fine);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, all_fine);
     }
 
     pub unsafe fn is_property_details_const(this: *mut Self, details: TNode<Uint32T>) -> TNode<BoolT> {
         CodeAssembler::word32_equal_word32_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
+            TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
                 { BIT_FIELD_SHIFT_1 },
                 { <BitField<PropertyConstness, 1, 1>>::MASK_PROPERTY_CONSTNESS },
             >(
-                this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(details),
+                this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(details)
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
                 PropertyConstness::Const as i32,
             )),
@@ -6728,16 +6344,15 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
+                TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
                     { BIT_FIELD_SHIFT_5 },
                     { <BitField<PropertyLocation, 5, 1>>::MASK_PROPERTY_LOCATION },
                 >(
-                    this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(details),
+                    this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(details)
                 )),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     PropertyLocation::Field as i32,
                 )),
@@ -6746,33 +6361,31 @@ impl AccessorAssembler {
             if_descriptor,
             BranchHint::None,
         );
-        bind!(this, if_field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_field);
         {
-            let representation =
-                CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_6 }, { BitField::<u32, 6, 3, u32>::MASK_U32 }>(
-                    this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(details),
-                );
+            let representation = CodeStubAssembler::decode_word32::<
+                { BIT_FIELD_SHIFT_6 },
+                { BitField::<u32, 6, 3, u32>::MASK_U32 },
+            >(this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(details));
             Self::check_field_type(
                 this,
                 descriptors,
                 descriptor_name_index,
-                TNode::<Word32T>::from_t_node_uint32_t(representation),
+                TNode::from_t_node_uint32_t(representation),
                 value,
                 slow,
             );
-            let field_word_offset =
-                CodeStubAssembler::decode_word_from_word32::<
-                    u16,
-                    19,
-                    11,
-                    u32,
-                    { BIT_FIELD_SHIFT_19 },
-                    { <BitField<u16, 19, 11>>::MASK_U16 },
-                >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_uint32_t(details));
+            let field_word_offset = CodeStubAssembler::decode_word_from_word32::<
+                u16,
+                19,
+                11,
+                u32,
+                { BIT_FIELD_SHIFT_19 },
+                { <BitField<u16, 19, 11>>::MASK_U16 },
+            >(this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(details));
             let is_in_object = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 30, 1>>::MASK_BOOL }>(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(details),
+                TNode::from_t_node_uint32_t(details),
             );
             rt::object!(
                 inobject = CodeAssemblerLabel::construct(
@@ -6788,16 +6401,16 @@ impl AccessorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(is_in_object),
+                TNode::from_t_node(is_in_object),
                 inobject,
                 backing_store,
                 BranchHint::None,
             );
-            bind!(this, inobject);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, inobject);
             {
                 let field_offset = CodeAssembler::signed_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::times_tagged_size_uint_ptr_t(
+                    TNode::from_t_node_uint_ptr_t(CodeStubAssembler::times_tagged_size_uint_ptr_t(
                         this as *mut CodeStubAssembler,
                         field_word_offset,
                     )),
@@ -6816,10 +6429,10 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(representation),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_uint32_t(representation),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             RepresentationKind::Double as i32,
                         )),
@@ -6828,16 +6441,10 @@ impl AccessorAssembler {
                     tagged_rep,
                     BranchHint::None,
                 );
-                bind!(this, double_rep);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, double_rep);
                 let double_value = CodeStubAssembler::change_number_to_float64(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_number_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, value, Number),
                 );
                 if do_transitioning_store {
                     let heap_number = CodeStubAssembler::allocate_heap_number_with_value(
@@ -6849,26 +6456,16 @@ impl AccessorAssembler {
                         this as *mut CodeStubAssembler,
                         object,
                         field_offset,
-                        TNode::<Object>::from_t_node_heap_number(heap_number),
+                        TNode::from_t_node_heap_number(heap_number),
                     );
                 } else {
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(Self::is_property_details_const(this, details)),
+                        TNode::from_t_node(Self::is_property_details_const(this, details)),
                         slow,
                         GotoHint::None,
                     );
-                    let heap_number = <CodeAssemblerCheckedNode<Object, true>>::to_heap_number_union_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            CodeStubAssembler::load_object_field_int_ptr_t(
-                                this as *mut CodeStubAssembler,
-                                object,
-                                field_offset,
-                            ),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    );
+                    let heap_number = cast!(&raw mut (*this).base.base_code_assembler, CodeStubAssembler::load_object_field_int_ptr_t(this as *mut CodeStubAssembler, object, field_offset), Union<HeapNumber, UninitializedHeapNumber>);
                     CodeStubAssembler::store_heap_number_value(
                         this as *mut CodeStubAssembler,
                         heap_number,
@@ -6882,13 +6479,13 @@ impl AccessorAssembler {
                     );
                 }
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-                bind!(this, tagged_rep);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, tagged_rep);
                 if do_transitioning_store {
                     CodeStubAssembler::store_map(this as *mut CodeStubAssembler, object, object_map);
                 } else {
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(Self::is_property_details_const(this, details)),
+                        TNode::from_t_node(Self::is_property_details_const(this, details)),
                         slow,
                         GotoHint::None,
                     );
@@ -6901,7 +6498,7 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
             }
-            bind!(this, backing_store);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, backing_store);
             // TODO(leszeks): The field_word_offset already represents the offset
             // inside the property array, we could do a direct (scaled) access to the
             // property array.
@@ -6909,8 +6506,8 @@ impl AccessorAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::int_ptr_sub_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_uint_ptr_t(field_word_offset),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_uint_ptr_t(field_word_offset),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         (PropertyArray::offset_of_data_start() / TAGGED_SIZE) as isize,
                     )),
@@ -6935,10 +6532,10 @@ impl AccessorAssembler {
                     );
                     CodeAssembler::goto_if(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                        TNode::from_t_node(CodeAssembler::word32_not_equal(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<Word32T>::from_t_node_uint32_t(representation),
-                            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                            TNode::from_t_node_uint32_t(representation),
+                            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 RepresentationKind::Double as i32,
                             )),
@@ -6948,15 +6545,9 @@ impl AccessorAssembler {
                     );
                     let double_value = CodeStubAssembler::change_number_to_float64(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_number_t_node(&mut CodeAssembler::cast_t_node::<
-                            Object,
-                        >(
-                            &raw mut (*this).base.base_code_assembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        cast!(&raw mut (*this).base.base_code_assembler, value, Number),
                     );
-                    TypedCodeAssemblerVariable::<Object>::assign(
+                    TypedCodeAssemblerVariable::assign(
                         var_value,
                         TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                             this as *mut CodeStubAssembler,
@@ -6964,14 +6555,14 @@ impl AccessorAssembler {
                         )),
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, cont);
-                    bind!(this, cont);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, cont);
                 }
                 let properties = Self::extend_properties_backing_store(this, object, backing_store_index);
                 CodeStubAssembler::store_property_array_element(
                     this as *mut CodeStubAssembler,
                     properties,
                     backing_store_index,
-                    TypedCodeAssemblerVariable::<Object>::value(var_value),
+                    TypedCodeAssemblerVariable::<Object>::value_object(var_value),
                 );
                 CodeStubAssembler::store_map(this as *mut CodeStubAssembler, object, object_map);
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
@@ -6988,29 +6579,21 @@ impl AccessorAssembler {
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::load_fast_properties(
-                            this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_receiver_t_node(
-                                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    object,
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
-                            true,
-                        ),
-                        rt::EMPTY.as_ptr(),
+                let properties = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeStubAssembler::load_fast_properties(
+                        this as *mut CodeStubAssembler,
+                        cast!(&raw mut (*this).base.base_code_assembler, object, JSReceiver),
+                        true
                     ),
+                    PropertyArray
                 );
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(representation),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_uint32_t(representation),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             RepresentationKind::Double as i32,
                         )),
@@ -7019,33 +6602,17 @@ impl AccessorAssembler {
                     tagged_rep,
                     BranchHint::None,
                 );
-                bind!(this, double_rep);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, double_rep);
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(Self::is_property_details_const(this, details)),
+                    TNode::from_t_node(Self::is_property_details_const(this, details)),
                     slow,
                     GotoHint::None,
                 );
-                let heap_number = <CodeAssemblerCheckedNode<Object, true>>::to_heap_number_union_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::load_property_array_element(
-                            this as *mut CodeStubAssembler,
-                            properties,
-                            backing_store_index,
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                );
+                let heap_number = cast!(&raw mut (*this).base.base_code_assembler, CodeStubAssembler::load_property_array_element(this as *mut CodeStubAssembler, properties, backing_store_index), Union<HeapNumber, UninitializedHeapNumber>);
                 let double_value = CodeStubAssembler::change_number_to_float64(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_number_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            value,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, value, Number),
                 );
                 CodeStubAssembler::store_heap_number_value(this as *mut CodeStubAssembler, heap_number, double_value);
                 // Migrate UninitializedHeapNumber to mutable HeapNumber.
@@ -7055,10 +6622,10 @@ impl AccessorAssembler {
                     RootIndex::HeapNumberMap,
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-                bind!(this, tagged_rep);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, tagged_rep);
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(Self::is_property_details_const(this, details)),
+                    TNode::from_t_node(Self::is_property_details_const(this, details)),
                     slow,
                     GotoHint::None,
                 );
@@ -7071,7 +6638,7 @@ impl AccessorAssembler {
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
             }
         }
-        bind!(this, if_descriptor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_descriptor);
         // Check that constant matches value.
         let constant = CodeStubAssembler::load_value_by_key_index(
             this as *mut CodeStubAssembler,
@@ -7080,10 +6647,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(value),
-                TNode::<UnionHeapObject>::from_t_node_object(constant),
+                TNode::from_t_node_object(value),
+                TNode::from_t_node_object(constant),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_548_VALUE.p() }),
             )),
             slow,
@@ -7093,7 +6660,7 @@ impl AccessorAssembler {
             CodeStubAssembler::store_map(this as *mut CodeStubAssembler, object, object_map);
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     pub unsafe fn check_prototype_validity_cell(
@@ -7121,10 +6688,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(maybe_validity_cell),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::from_t_node_object(maybe_validity_cell),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     &raw mut (*this).base.base_code_assembler,
                     Map::NO_VALIDITY_CELL_SENTINEL,
                 )),
@@ -7136,30 +6703,26 @@ impl AccessorAssembler {
         let cell_value = TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(
             TorqueGeneratedExportedMacrosAssembler::LoadCellMaybeValue(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_cell_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    maybe_validity_cell,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, maybe_validity_cell, Cell),
             ),
         );
-        TypedCodeAssemblerVariable::<MaybeObject>::assign(var_cell_value, cell_value);
+        TypedCodeAssemblerVariable::assign(var_cell_value, cell_value);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(cell_value),
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(
-                    CodeStubAssembler::prototype_chain_invalid_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_maybe_object(cell_value),
+                TNode::from_t_node_maybe_object(CodeStubAssembler::prototype_chain_invalid_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1024_VALUE.p() }),
             )),
             miss,
             done,
             BranchHint::None,
         );
-        bind!(this, done);
-        TypedCodeAssemblerVariable::<MaybeObject>::value(var_cell_value)
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+        TypedCodeAssemblerVariable::value(var_cell_value)
     }
 
     // StoreIC implementation.
@@ -7186,9 +6749,7 @@ impl AccessorAssembler {
         );
         if matches!(support_elements, ElementSupport::SupportElements) {
             // Code sub-handlers are expected only in KeyedStoreICs.
-            function::<*const __policy_storage, *mut TNode<Code>>::assign_move_::<
-                AccessorAssemblerHandleStoreICProtoHandlerClosure,
-            >(
+            function::assign_move_(
                 &raw mut on_code_handler,
                 &mut AccessorAssemblerHandleStoreICProtoHandlerClosure { this_: this, handler, p, miss },
             );
@@ -7199,10 +6760,10 @@ impl AccessorAssembler {
             Self::handle_proto_handler_store_handler(
                 this,
                 p,
-                TNode::<DataHandler>::from_t_node_store_handler(handler),
+                TNode::from_t_node_store_handler(handler),
                 &raw const on_code_handler,
                 {
-                    function_36::construct::<AccessorAssemblerHandleStoreICProtoHandlerClosure_2>(
+                    function_36::construct(
                         t.p(),
                         AccessorAssemblerHandleStoreICProtoHandlerClosure_2 { this_: this, miss, p },
                     );
@@ -7251,22 +6812,17 @@ impl AccessorAssembler {
             );
             let handler_word = CodeStubAssembler::smi_to_int32(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    smi_handler,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, smi_handler, Smi),
             );
-            let handler_kind =
-                CodeStubAssembler::decode_word32::<
-                    { BIT_FIELD_SHIFT_0 },
-                    { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
-                >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_int32_t(handler_word));
+            let handler_kind = CodeStubAssembler::decode_word32::<
+                { BIT_FIELD_SHIFT_0 },
+                { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
+            >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(handler_word));
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Normal as i32,
@@ -7277,9 +6833,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Slow as i32,
@@ -7288,8 +6844,7 @@ impl AccessorAssembler {
                 slow,
                 GotoHint::None,
             );
-            let maybe_holder =
-                Self::load_handler_data_field(this, TNode::<DataHandler>::from_t_node_store_handler(handler), 1);
+            let maybe_holder = Self::load_handler_data_field(this, TNode::from_t_node_store_handler(handler), 1);
             let holder = CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
                 this as *mut CodeStubAssembler,
                 maybe_holder,
@@ -7297,9 +6852,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::GlobalProxy as i32,
@@ -7310,9 +6865,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::AccessorFromPrototype as i32,
@@ -7323,9 +6878,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::NativeDataProperty as i32,
@@ -7336,9 +6891,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::ApiSetter as i32,
@@ -7349,9 +6904,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(handler_kind),
+                    TNode::from_t_node_uint32_t(handler_kind),
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         StoreHandlerKind::Interceptor as i32,
@@ -7363,17 +6918,11 @@ impl AccessorAssembler {
             Self::handle_store_to_proxy(
                 this,
                 p,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_proxy_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    holder,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, holder, JSProxy),
                 miss,
                 support_elements,
             );
-            bind!(this, if_interceptor);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_interceptor);
             {
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
@@ -7389,38 +6938,19 @@ impl AccessorAssembler {
                     )
                 );
                 let receiver =
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::receiver(p),
-                        rt::EMPTY.as_ptr(),
-                    ));
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::receiver(p), JSObject);
                 // Handlers for interceptors are always complex even when holder is a
                 // lookup start object because we are interested in caching interceptor
                 // info in the data handler.
-                let interceptor_info = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_interceptor_info_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        Self::load_handler_data_field(
-                            this,
-                            TNode::<DataHandler>::from_t_node_store_handler(handler),
-                            2,
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ),
+                let interceptor_info = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    Self::load_handler_data_field(this, TNode::from_t_node_store_handler(handler), 2),
+                    InterceptorInfo
                 );
-                let result = CodeAssembler::call_builtin_t_node_t_node::<
-                    Object,
-                    InterceptorInfo,
-                    JSObject,
-                    Smi,
-                    Object,
-                    Object,
-                >(
+                let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
                     builtin::CallNamedInterceptorSetter,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::name(p),
                     interceptor_info,
                     receiver,
@@ -7432,7 +6962,7 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_intercepted_sentinel(
+                    TNode::from_t_node(CodeStubAssembler::tagged_is_not_intercepted_sentinel(
                         this as *mut CodeStubAssembler,
                         result,
                     )),
@@ -7440,18 +6970,18 @@ impl AccessorAssembler {
                     GotoHint::None,
                 );
                 CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, result);
-                bind!(this, if_not_intercepted);
-                CodeAssembler::tail_call_runtime_interceptor_info(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_intercepted);
+                CodeAssembler::tail_call_runtime_object_interceptor_info_js_object(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StorePropertyPastInterceptor,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::value(p),
                     receiver,
                     StoreICParameters::name(p),
                     interceptor_info,
                 );
             }
-            bind!(this, if_add_normal);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_add_normal);
             {
                 // This is a case of "transitioning store" to a dictionary mode object
                 // when the property does not exist. The "existing property" case is
@@ -7465,63 +6995,39 @@ impl AccessorAssembler {
                 );
                 let receiver_map = CodeStubAssembler::load_map(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSAny,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::receiver(p),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::receiver(p), HeapObject),
                 );
-                Self::invalidate_validity_cell_if_prototype(
-                    this,
-                    receiver_map,
-                    optional::<TNode<Uint32T>>::from_nullopt_t(NULLOPT),
-                );
-                let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::load_slow_properties(
-                            this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_receiver_t_node(
-                                &mut CodeAssembler::cast_t_node::<JSAny>(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    StoreICParameters::receiver(p),
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                );
-                let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
+                Self::invalidate_validity_cell_if_prototype(this, receiver_map, optional::from_nullopt_t(NULLOPT));
+                let properties = cast!(
                     &raw mut (*this).base.base_code_assembler,
-                    StoreICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                ));
+                    CodeStubAssembler::load_slow_properties(
+                        this as *mut CodeStubAssembler,
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::receiver(p), JSReceiver)
+                    ),
+                    NameDictionary
+                );
+                let name = cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name);
                 CodeStubAssembler::add_to_dictionary(
                     this as *mut CodeStubAssembler,
                     properties,
                     name,
                     StoreICParameters::value(p),
                     slow_runtime_call,
-                    optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
+                    optional::from_nullopt_t(NULLOPT),
                 );
                 Self::update_may_have_interesting_property(this, properties, name);
                 CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, StoreICParameters::value(p));
-                bind!(this, slow_runtime_call);
-                CodeAssembler::tail_call_runtime_object_object::<JSAny>(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_runtime_call);
+                CodeAssembler::tail_call_runtime_object_function_id_t_node(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::AddDictionaryProperty,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::receiver(p),
                     StoreICParameters::name(p),
                     StoreICParameters::value(p),
                 );
             }
-            bind!(this, if_accessor);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_accessor);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -7531,20 +7037,13 @@ impl AccessorAssembler {
             );
             // The "holder" slot (data1) in the from-prototype StoreHandler is
             // instead directly the setter function.
-            let setter =
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    holder,
-                    rt::EMPTY.as_ptr(),
-                ));
+            let setter = cast!(&raw mut (*this).base.base_code_assembler, holder, JSFunction);
             // As long as this code path is not used for StoreSuperIC the receiver
             // is known to be neither undefined nor null.
             let mode = ConvertReceiverMode::NotNullOrUndefined;
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_function_object(
+                TNode::from_t_node_js_any(CodeStubAssembler::call_function_object(
                     this as *mut CodeStubAssembler,
                     StoreICParameters::context(p),
                     setter,
@@ -7553,14 +7052,9 @@ impl AccessorAssembler {
                     StoreICParameters::value(p),
                 )),
             );
-            bind!(this, if_native_data_property);
-            Self::handle_store_ic_native_data_property(
-                this,
-                p,
-                holder,
-                TNode::<Word32T>::from_t_node_int32_t(handler_word),
-            );
-            bind!(this, if_api_setter);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_native_data_property);
+            Self::handle_store_ic_native_data_property(this, p, holder, TNode::from_t_node_int32_t(handler_word));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_api_setter);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -7568,34 +7062,25 @@ impl AccessorAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_658_VALUE.p() }),
                 ),
             );
-            let function_template_info = <CodeAssemblerCheckedNode<HeapObject, true>>::to_function_template_info_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    holder,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
-            let maybe_context =
-                Self::load_handler_data_field(this, TNode::<DataHandler>::from_t_node_store_handler(handler), 2);
+            let function_template_info = cast!(&raw mut (*this).base.base_code_assembler, holder, FunctionTemplateInfo);
+            let maybe_context = Self::load_handler_data_field(this, TNode::from_t_node_store_handler(handler), 2);
             CodeStubAssembler::fast_check(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::is_not_cleared(this as *mut CodeStubAssembler, maybe_context),
             );
-            let context = <CodeAssemblerCheckedNode<HeapObject, true>>::to_native_context_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, maybe_context),
-                    rt::EMPTY.as_ptr(),
-                ),
+            let context = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::get_heap_object_assume_weak(this as *mut CodeStubAssembler, maybe_context),
+                NativeContext
             );
             let argc = CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 1);
             let caller_context = StoreICParameters::context(p);
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_builtin_t_node_t_node::<Int32T, Context, FunctionTemplateInfo, JSAny, Object, Object>(
+                CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
                     builtin::CallApiCallbackGeneric,
-                    TNode::<Object>::from_t_node_native_context(context),
+                    TNode::from_t_node_native_context(context),
                     argc,
                     caller_context,
                     function_template_info,
@@ -7603,20 +7088,14 @@ impl AccessorAssembler {
                     StoreICParameters::value(p),
                 ),
             );
-            bind!(this, if_store_global_proxy);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_store_global_proxy);
             {
                 rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(this as *mut CodeStubAssembler));
                 // store_global_ic_property_cell_case doesn't properly handle private names
                 // but they are not expected here anyway.
                 Self::store_global_ic_property_cell_case(
                     this,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_cell_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            holder,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, holder, PropertyCell),
                     StoreICParameters::value(p),
                     &raw mut direct_exit,
                     miss,
@@ -7653,11 +7132,11 @@ impl AccessorAssemblerHandleStoreICProtoHandlerClosure {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_store_handler0_map(
+            TNode::from_t_node(CodeStubAssembler::is_store_handler0_map(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                TNode::from_t_node_map(CodeStubAssembler::load_map(
                     (*this).this_ as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_store_handler((*this).handler),
+                    TNode::from_t_node_store_handler((*this).handler),
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_814_VALUE.p() }),
             )),
@@ -7665,48 +7144,47 @@ impl AccessorAssemblerHandleStoreICProtoHandlerClosure {
             if_transitioning_element_store,
             BranchHint::None,
         );
-        bind_4!(this, if_element_store);
-        CodeAssembler::tail_call_stub::<JSAny, Object, Object, TaggedIndex, HeapObject>(
+        bind!(this, if_element_store);
+        CodeAssembler::tail_call_stub_with_5_args(
             &raw mut (*(*this).this_).base.base_code_assembler,
             &StoreWithVectorDescriptor::new().base.base,
             code_handler,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context((*this).p)),
+            TNode::from_t_node_context(StoreICParameters::context((*this).p)),
             StoreICParameters::receiver((*this).p),
             StoreICParameters::name((*this).p),
             StoreICParameters::value((*this).p),
             StoreICParameters::slot((*this).p),
             StoreICParameters::vector((*this).p),
         );
-        bind_4!(this, if_transitioning_element_store);
+        bind!(this, if_transitioning_element_store);
         let maybe_transition_map = AccessorAssembler::load_handler_data_field(
             (*this).this_,
-            TNode::<DataHandler>::from_t_node_store_handler((*this).handler),
+            TNode::from_t_node_store_handler((*this).handler),
             1,
         );
-        let transition_map =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                    (*this).this_ as *mut CodeStubAssembler,
-                    maybe_transition_map,
-                    (*this).miss,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let transition_map = CodeAssemblerCheckedNode::to_t_node::<Map>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                (*this).this_ as *mut CodeStubAssembler,
+                maybe_transition_map,
+                (*this).miss,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                 (*this).this_ as *mut CodeStubAssembler,
                 transition_map,
             )),
             (*this).miss,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_stub_t_node_object::<JSAny, Map, Object, TaggedIndex, HeapObject>(
+        CodeAssembler::tail_call_stub(
             &raw mut (*(*this).this_).base.base_code_assembler,
             &StoreTransitionDescriptor::new().base.base,
             code_handler,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context((*this).p)),
+            TNode::from_t_node_context(StoreICParameters::context((*this).p)),
             StoreICParameters::receiver((*this).p),
             StoreICParameters::name((*this).p),
             transition_map,
@@ -7729,7 +7207,7 @@ impl AccessorAssemblerHandleStoreICProtoHandlerClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, properties: TNode<NameDictionary>, name_index: TNode<IntPtrT>) {
         let details = CodeStubAssembler::load_details_by_key_index_container::<
-            NameDictionary,
+            _,
             { NameDictionary::ENTRY_DETAILS_INDEX },
         >((*this).this_ as *mut CodeStubAssembler, properties, name_index);
         // Check that the property is a writable data property (no accessor).
@@ -7738,9 +7216,9 @@ impl AccessorAssemblerHandleStoreICProtoHandlerClosure_2 {
         const { assert!(PropertyKind::Data as i32 == 0) };
         CodeAssembler::goto_if(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(details),
+                TNode::from_t_node_uint32_t(details),
                 type_and_read_only_mask as u32,
             )),
             (*this).miss,
@@ -7807,45 +7285,45 @@ impl AccessorAssembler {
                 if_unique_name,
                 var_unique,
                 to_name_failed,
-                std::ptr::null_mut::<CodeAssemblerLabel>(),
+                ptr::null_mut(),
             );
-            bind!(this, if_unique_name);
-            CodeAssembler::call_builtin_t_node_builtin::<JSProxy, Name, Object, JSAny, Object>(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_unique_name);
+            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ProxySetProperty,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 proxy,
-                TypedCodeAssemblerVariable::<Name>::value(var_unique),
+                TypedCodeAssemblerVariable::value(var_unique),
                 StoreICParameters::value(p),
                 StoreICParameters::receiver(p),
             );
             CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, StoreICParameters::value(p));
             // The index case is handled earlier by the runtime.
-            bind!(this, if_index);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_index);
             // TODO(mslekova): introduce try_to_name that doesn't try to compute
             // the intptr index value
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, to_name_failed);
-            bind!(this, to_name_failed);
-            CodeAssembler::tail_call_runtime_js_any_js_proxy(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, to_name_failed);
+            CodeAssembler::tail_call_runtime_object_js_any(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::SetPropertyWithReceiver,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 proxy,
                 StoreICParameters::name(p),
                 StoreICParameters::value(p),
                 StoreICParameters::receiver(p),
             );
         } else {
-            let name = CodeAssembler::call_builtin_object::<Object>(
+            let name = CodeAssembler::call_builtin_with_arg(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ToName,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 StoreICParameters::name(p),
             );
-            CodeAssembler::tail_call_builtin::<JSProxy, Object, Object, JSAny>(
+            CodeAssembler::tail_call_builtin_with_4_args(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ProxySetProperty,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 proxy,
                 name,
                 StoreICParameters::value(p),
@@ -7908,7 +7386,7 @@ impl AccessorAssembler {
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
             3,
         );
-        bind!(this, if_tagged_field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_tagged_field);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -7921,12 +7399,12 @@ impl AccessorAssembler {
             handler_word,
             holder,
             value,
-            optional::<TNode<Float64T>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             Representation::tagged(),
             mode,
             miss,
         );
-        bind!(this, if_heap_object_field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_heap_object_field);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -7947,12 +7425,12 @@ impl AccessorAssembler {
             handler_word,
             holder,
             value,
-            optional::<TNode<Float64T>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             Representation::heap_object(),
             mode,
             miss,
         );
-        bind!(this, if_smi_field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_field);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -7962,9 +7440,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             miss,
             GotoHint::None,
@@ -7981,12 +7459,12 @@ impl AccessorAssembler {
             handler_word,
             holder,
             value,
-            optional::<TNode<Float64T>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             Representation::smi(),
             mode,
             miss,
         );
-        bind!(this, if_double_field);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_double_field);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -7995,12 +7473,8 @@ impl AccessorAssembler {
             ),
         );
         // V8_ENABLE_UNDEFINED_DOUBLE
-        let double_value = CodeStubAssembler::try_tagged_to_float64(
-            this as *mut CodeStubAssembler,
-            value,
-            std::ptr::null_mut::<CodeAssemblerLabel>(),
-            miss,
-        );
+        let double_value =
+            CodeStubAssembler::try_tagged_to_float64(this as *mut CodeStubAssembler, value, ptr::null_mut(), miss);
         Self::check_descriptor_considers_numbers_mutable(this, handler_word, holder, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
@@ -8014,7 +7488,7 @@ impl AccessorAssembler {
             handler_word,
             holder,
             value,
-            optional::<TNode<Float64T>>::from_v_ref(double_value),
+            optional::from_value_ref(double_value),
             Representation::double(),
             mode,
             miss,
@@ -8031,9 +7505,9 @@ impl AccessorAssembler {
     ) {
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             bailout,
             GotoHint::None,
@@ -8050,9 +7524,9 @@ impl AccessorAssembler {
                 // to constant field.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
+                        TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
                             { BIT_FIELD_SHIFT_0 },
                             { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
                         >(
@@ -8071,7 +7545,7 @@ impl AccessorAssembler {
         }
         let descriptor = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                 u32,
                 6,
                 10,
@@ -8082,21 +7556,18 @@ impl AccessorAssembler {
         );
         let field_type = Self::load_descriptor_value_or_field_type(
             this,
-            CodeStubAssembler::load_map(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_object(holder),
-            ),
+            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_object(holder)),
             descriptor,
         );
         let any_type = FieldType::any().base.base.ptr();
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(field_type),
-                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::bitcast_word_to_tagged(
+                TNode::from_t_node_maybe_object(field_type),
+                TNode::from_t_node_object(CodeAssembler::bitcast_word_to_tagged(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         any_type as isize,
                     )),
@@ -8109,23 +7580,23 @@ impl AccessorAssembler {
         // Check that value type matches the field type.
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
+                TNode::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
-                        cast_2!(this, value),
+                        cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
                     )),
                 )),
-                TNode::<UnionHeapObject>::from_t_node_maybe_object(field_type),
+                TNode::from_t_node_maybe_object(field_type),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1135_VALUE.p() }),
             )),
             done,
             bailout,
             BranchHint::None,
         );
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
     }
 
     /// Double fields store double values in a mutable box, where stores are
@@ -8147,7 +7618,7 @@ impl AccessorAssembler {
         // representation changed and the value is no longer a HeapNumber.
         let descriptor_entry = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                 u32,
                 6,
                 10,
@@ -8158,10 +7629,7 @@ impl AccessorAssembler {
         );
         let descriptors = CodeStubAssembler::load_map_descriptors(
             this as *mut CodeStubAssembler,
-            CodeStubAssembler::load_map(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_object(holder),
-            ),
+            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_object(holder)),
         );
         let details = CodeStubAssembler::load_details_by_descriptor_entry(
             this as *mut CodeStubAssembler,
@@ -8170,7 +7638,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_equal_in_word32::<
+            TNode::from_t_node(CodeStubAssembler::is_equal_in_word32::<
                 { BitField::<u32, 6, 3, u32>::MASK_U32 },
                 6,
                 3,
@@ -8178,7 +7646,7 @@ impl AccessorAssembler {
                 { BIT_FIELD_SHIFT_6 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(details),
+                TNode::from_t_node_uint32_t(details),
                 RepresentationKind::Double as u32,
             )),
             bailout,
@@ -8200,13 +7668,13 @@ impl AccessorAssembler {
             // (every redundant constant double store hits this).
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word64_equal(
+                TNode::from_t_node(CodeAssembler::word64_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word64T>::from_t_node_int64_t(CodeAssembler::bitcast_float64_to_int64(
+                    TNode::from_t_node_int64_t(CodeAssembler::bitcast_float64_to_int64(
                         &raw mut (*this).base.base_code_assembler,
                         left,
                     )),
-                    TNode::<Word64T>::from_t_node_int64_t(CodeAssembler::bitcast_float64_to_int64(
+                    TNode::from_t_node_int64_t(CodeAssembler::bitcast_float64_to_int64(
                         &raw mut (*this).base.base_code_assembler,
                         right,
                     )),
@@ -8219,10 +7687,10 @@ impl AccessorAssembler {
             let rhs_hi = CodeAssembler::float64_extract_high_word32(&raw mut (*this).base.base_code_assembler, right);
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_hi),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_hi),
+                    TNode::from_t_node_uint32_t(lhs_hi),
+                    TNode::from_t_node_uint32_t(rhs_hi),
                 )),
                 miss,
                 GotoHint::None,
@@ -8231,10 +7699,10 @@ impl AccessorAssembler {
             let rhs_lo = CodeAssembler::float64_extract_low_word32(&raw mut (*this).base.base_code_assembler, right);
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(lhs_lo),
-                    TNode::<Word32T>::from_t_node_uint32_t(rhs_lo),
+                    TNode::from_t_node_uint32_t(lhs_lo),
+                    TNode::from_t_node_uint32_t(rhs_lo),
                 )),
                 miss,
                 GotoHint::None,
@@ -8264,7 +7732,7 @@ impl AccessorAssembler {
         let mut property_storage: TNode<HeapObject> = {
             rt::temp!(t, function_2<TNode<HeapObject>>);
             rt::temp!(t_2, function_2<TNode<HeapObject>>);
-            function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerHandleStoreFieldAndReturnClosure_2>(
+            function_2::<TNode<HeapObject>>::construct(
                 t.p(),
                 AccessorAssemblerHandleStoreFieldAndReturnClosure_2 { holder: &raw mut holder },
             );
@@ -8273,7 +7741,7 @@ impl AccessorAssembler {
                 is_inobject,
                 t.live(),
                 {
-                    function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerHandleStoreFieldAndReturnClosure>(
+                    function_2::<TNode<HeapObject>>::construct(
                         t_2.p(),
                         AccessorAssemblerHandleStoreFieldAndReturnClosure { this_: this, holder: &raw mut holder },
                     );
@@ -8292,7 +7760,7 @@ impl AccessorAssembler {
         >(this as *mut CodeStubAssembler, handler_word);
         let mut offset = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::times_tagged_size_uint_ptr_t(
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::times_tagged_size_uint_ptr_t(
                 this as *mut CodeStubAssembler,
                 offset_in_words,
             )),
@@ -8324,8 +7792,11 @@ impl AccessorAssembler {
                 property_storage,
                 offset,
             );
-            TypedCodeAssemblerVariable::<HeapObject>::assign(actual_property_storage, cast_2!(this, field));
-            TypedCodeAssemblerVariable::<IntPtrT>::assign(
+            TypedCodeAssemblerVariable::assign(
+                actual_property_storage,
+                cast!(&raw mut (*this).base.base_code_assembler, field, HeapObject),
+            );
+            TypedCodeAssemblerVariable::assign(
                 actual_offset,
                 CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
@@ -8333,9 +7804,9 @@ impl AccessorAssembler {
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, property_and_offset_ready);
-            bind!(this, property_and_offset_ready);
-            property_storage = TypedCodeAssemblerVariable::<HeapObject>::value(actual_property_storage);
-            offset = TypedCodeAssemblerVariable::<IntPtrT>::value(actual_offset);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, property_and_offset_ready);
+            property_storage = TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(actual_property_storage);
+            offset = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(actual_offset);
         }
         // Do constant value check if necessary. In
         // StoreICMode::DefineNamedOwnInLiteral, we can store to const fields without
@@ -8354,9 +7825,9 @@ impl AccessorAssembler {
             StoreICMode::Default | StoreICMode::DefineNamedOwn | StoreICMode::DefineKeyedOwn => {
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
+                        TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
                             { BIT_FIELD_SHIFT_0 },
                             { <BitField<StoreHandlerKind, 0, 4>>::MASK_STORE_HANDLER_KIND },
                         >(
@@ -8371,7 +7842,7 @@ impl AccessorAssembler {
                     GotoHint::None,
                 );
                 if store_value_as_double {
-                    let current_value = CodeStubAssembler::load_object_field_int_ptr_t_as_float64_t(
+                    let current_value = CodeStubAssembler::load_object_field_int_ptr_t_as::<Float64T>(
                         this as *mut CodeStubAssembler,
                         property_storage,
                         offset,
@@ -8379,7 +7850,7 @@ impl AccessorAssembler {
                     Self::goto_if_not_same_number_bit_pattern(
                         this,
                         current_value,
-                        *optional::<TNode<Float64T>>::deref_mut(&raw mut double_value),
+                        *optional::deref_mut(&raw mut double_value),
                         miss,
                     );
                     CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, value);
@@ -8391,10 +7862,10 @@ impl AccessorAssembler {
                     );
                     CodeAssembler::goto_if_not(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                        TNode::from_t_node(CodeStubAssembler::tagged_equal(
                             this as *mut CodeStubAssembler,
-                            TNode::<UnionHeapObject>::from_t_node_object(current_value),
-                            TNode::<UnionHeapObject>::from_t_node_object(value),
+                            TNode::from_t_node_object(current_value),
+                            TNode::from_t_node_object(value),
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_600_VALUE.p() }),
                         )),
                         miss,
@@ -8404,17 +7875,14 @@ impl AccessorAssembler {
                 }
             }
         }
-        bind!(this, do_store);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, do_store);
         // Do the store.
         if store_value_as_double {
             CodeStubAssembler::store_object_field_no_write_barrier::<
-                Float64T,
+                _,
                 { MachineRepresentationOf_3::<Float64T>::VALUE as u8 },
             >(
-                this as *mut CodeStubAssembler,
-                property_storage,
-                offset,
-                *optional::<TNode<Float64T>>::deref_mut(&raw mut double_value),
+                this as *mut CodeStubAssembler, property_storage, offset, *optional::deref_mut(&raw mut double_value)
             );
             if maybe_initializing_store {
                 // Migrate UninitializedHeapNumber to mutable HeapNumber.
@@ -8425,16 +7893,13 @@ impl AccessorAssembler {
                 );
             }
         } else if representation.is_smi() {
-            let value_smi =
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    value,
-                    rt::EMPTY.as_ptr(),
-                ));
-            CodeStubAssembler::store_object_field_no_write_barrier::<
-                Smi,
-                { MachineRepresentationOf::<Smi>::VALUE as u8 },
-            >(this as *mut CodeStubAssembler, property_storage, offset, value_smi);
+            let value_smi = cast!(&raw mut (*this).base.base_code_assembler, value, Smi);
+            CodeStubAssembler::store_object_field_no_write_barrier::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
+                this as *mut CodeStubAssembler,
+                property_storage,
+                offset,
+                value_smi,
+            );
         } else {
             CodeStubAssembler::store_object_field_int_ptr_t_object(
                 this as *mut CodeStubAssembler,
@@ -8470,14 +7935,14 @@ impl AccessorAssemblerHandleStoreFieldAndReturnClosure {
     pub unsafe fn call(this: *const Self) -> TNode<HeapObject> {
         CodeStubAssembler::load_fast_properties(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<JSReceiver>::from_t_node_js_object(*(*this).holder),
+            TNode::from_t_node_js_object(*(*this).holder),
             true,
         )
     }
 }
 
-rt::forward!(AccessorAssemblerHandleStoreFieldAndReturnClosure_2 as Call<TNode<JSObject>, 0, (), ()>: call(this: *const Self) -> TNode<JSObject> = Self::call);
-rt::forward!(AccessorAssemblerHandleStoreFieldAndReturnClosure as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(AccessorAssemblerHandleStoreFieldAndReturnClosure_2 as Call<TNode<JSObject>, 0>: call(this: *const Self) -> TNode<JSObject> = Self::call);
+rt::forward!(AccessorAssemblerHandleStoreFieldAndReturnClosure as Call<TNode<HeapObject>, 0>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 impl AccessorAssembler {
     /// Extends properties backing store by JSObject::FIELDS_ADDED elements,
@@ -8537,48 +8002,47 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(properties),
+                TNode::from_t_node_object(properties),
             )),
             if_smi_hash,
             if_property_array,
             BranchHint::None,
         );
-        bind!(this, if_smi_hash);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_hash);
         let hash = CodeStubAssembler::smi_to_int32(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                properties,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, properties, Smi),
         );
         let encoded_hash = CodeAssembler::word32_shl(
             &raw mut (*this).base.base_code_assembler,
             hash,
             CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, BIT_FIELD_SHIFT_10),
         );
-        TypedCodeAssemblerVariable::<Int32T>::assign(var_encoded_hash, encoded_hash);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(var_encoded_hash, encoded_hash);
+        TypedCodeAssemblerVariable::assign(
             var_length,
             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
         );
-        TypedCodeAssemblerVariable::<HeapObject>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_properties,
             TNode::<HeapObject>::from_t_node_fixed_array_read_only(CodeStubAssembler::empty_fixed_array_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, extend_store);
-        bind!(this, if_property_array);
-        TypedCodeAssemblerVariable::<HeapObject>::assign(var_properties, cast_2!(this, properties));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_property_array);
+        TypedCodeAssemblerVariable::assign(
+            var_properties,
+            cast!(&raw mut (*this).base.base_code_assembler, properties, HeapObject),
+        );
         let length_and_hash_int32 = CodeStubAssembler::load_and_untag_to_word32_object_field(
             this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<HeapObject>::value(var_properties),
+            TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_properties),
             offset_of!(PropertyArray, length_and_hash) as i32,
         );
-        TypedCodeAssemblerVariable::<Int32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_encoded_hash,
             CodeAssembler::word32_and(
                 &raw mut (*this).base.base_code_assembler,
@@ -8589,11 +8053,11 @@ impl AccessorAssembler {
                 ),
             ),
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_length,
             CodeAssembler::change_int32_to_int_ptr(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
+                TNode::from_t_node_int32_t(CodeAssembler::word32_and(
                     &raw mut (*this).base.base_code_assembler,
                     length_and_hash_int32,
                     CodeAssembler::int32_constant(
@@ -8604,14 +8068,14 @@ impl AccessorAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, extend_store);
-        bind!(this, extend_store);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, extend_store);
         {
             rt::object!(
                 TypedCodeAssemblerVariable<HeapObject>,
                 var_new_properties = TypedCodeAssemblerVariable::<HeapObject>::construct_with_initial_value::<
                     { PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT as u8 },
                 >(
-                    TypedCodeAssemblerVariable::<HeapObject>::value(var_properties),
+                    TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_properties),
                     &raw mut (*this).base.base_code_assembler
                 )
             );
@@ -8626,12 +8090,12 @@ impl AccessorAssembler {
             // Perform a bounds check to see if we actually have to grow the array.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(index),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::parameter_to_int_ptr_int_ptr_t(
+                    TNode::from_t_node_int_ptr_t(index),
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::parameter_to_int_ptr_int_ptr_t(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value(var_length),
+                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_length),
                     )),
                 )),
                 done,
@@ -8643,44 +8107,48 @@ impl AccessorAssembler {
             );
             let new_capacity = CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_length),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_length),
                 delta,
             );
             // Grow properties array.
+            rt::dcheck!(
+                MAX_NUMBER_OF_DESCRIPTORS + JSObject::FIELDS_ADDED
+                    < FixedArrayBase::get_max_length_for_new_space_allocation(ElementsKind::PACKED_ELEMENTS)
+            );
             // The size of a new properties backing store is guaranteed to be small
             // enough that the new backing store will be allocated in new space.
             let new_properties =
                 CodeStubAssembler::allocate_property_array(this as *mut CodeStubAssembler, new_capacity);
-            TypedCodeAssemblerVariable::<HeapObject>::assign(
+            TypedCodeAssemblerVariable::assign(
                 var_new_properties,
                 TNode::<HeapObject>::from_t_node_property_array(new_properties),
             );
             CodeStubAssembler::fill_property_array_with_undefined(
                 this as *mut CodeStubAssembler,
                 new_properties,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_length),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_length),
                 new_capacity,
             );
             // |new_properties| is guaranteed to be in new space, so we can skip
             // the write barrier.
             CodeStubAssembler::copy_property_array_values(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<HeapObject>::value(var_properties),
+                TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_properties),
                 new_properties,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_length),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_length),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
-                StrongAlias::<DestroySourceTag, bool>::new(true),
+                StrongAlias::new(true),
             );
             let new_capacity_int32 =
                 CodeStubAssembler::truncate_int_ptr_to_int32(this as *mut CodeStubAssembler, new_capacity);
             let new_length_and_hash_int32 = CodeAssembler::word32_or(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Int32T>::value(var_encoded_hash),
+                TypedCodeAssemblerVariable::value(var_encoded_hash),
                 new_capacity_int32,
             );
             CodeStubAssembler::store_object_field(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_property_array(new_properties),
+                TNode::from_t_node_property_array(new_properties),
                 offset_of!(PropertyArray, length_and_hash) as i32,
                 CodeStubAssembler::smi_from_int32(this as *mut CodeStubAssembler, new_length_and_hash_int32),
             );
@@ -8688,7 +8156,7 @@ impl AccessorAssembler {
                 this as *mut CodeStubAssembler,
                 object,
                 offset_of!(JSObject, base.properties_or_hash) as i32,
-                TNode::<Object>::from_t_node_property_array(new_properties),
+                TNode::from_t_node_property_array(new_properties),
             );
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -8698,14 +8166,12 @@ impl AccessorAssembler {
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            bind!(this, done);
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_array_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+            cast!(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<HeapObject>::value(var_new_properties),
-                rt::EMPTY.as_ptr(),
-            ))
+                TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_new_properties),
+                PropertyArray
+            )
         }
     }
 
@@ -8745,40 +8211,34 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(is_jsarray_condition),
+            TNode::from_t_node(is_jsarray_condition),
             if_array,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             var_length,
             CodeStubAssembler::load_fixed_array_base_length(this as *mut CodeStubAssembler, elements),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, length_loaded);
-        bind!(this, if_array);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_array);
+        TypedCodeAssemblerVariable::assign(
             var_length,
             CodeStubAssembler::positive_smi_untag(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::load_fast_js_array_length(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<JSObject, true>>::to_js_array_t_node(&mut CodeAssembler::cast_t_node::<
-                        JSObject,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        object,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, object, JSArray),
                 ),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, length_loaded);
-        bind!(this, length_loaded);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, length_loaded);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(var_length)),
+                TNode::from_t_node_int_ptr_t(intptr_index),
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_length)),
             )),
             miss,
             GotoHint::None,
@@ -8856,10 +8316,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int32_greater_than(
+            TNode::from_t_node(CodeAssembler::int32_greater_than(
                 &raw mut (*this).base.base_code_assembler,
                 elements_kind,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     ElementsKind::LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND as i32,
                 )),
@@ -8868,27 +8328,15 @@ impl AccessorAssembler {
             if_fast,
             BranchHint::None,
         );
-        bind!(this, if_fast);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
         {
             let elements = TorqueGeneratedExportedMacrosAssembler::LoadJSObjectElements(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, object, JSObject),
             );
             Self::emit_fast_elements_bounds_check(
                 this,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, object, JSObject),
                 elements,
                 intptr_index,
                 is_jsarray_condition,
@@ -8938,7 +8386,7 @@ impl AccessorAssembler {
                 &raw mut labels as *mut *mut CodeAssemblerLabel,
                 arraysize!(kinds),
             );
-            bind!(this, if_fast_packed);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_packed);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -8955,21 +8403,21 @@ impl AccessorAssembler {
                             this as *mut CodeStubAssembler,
                         ))
                     } else {
-                        t = CodeAssembler::cast_t_node::<FixedArrayBase>(
+                        t = CodeAssembler::cast_t_node(
                             &raw mut (*this).base.base_code_assembler,
                             elements,
                             rt::EMPTY.as_ptr(),
                         );
                         CodeStubAssembler::unsafe_load_fixed_array_element(
                             this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&raw mut t),
+                            CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&raw mut t),
                             intptr_index,
                             0,
                         )
                     },
                 );
             }
-            bind!(this, if_fast_holey);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_holey);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -8979,22 +8427,16 @@ impl AccessorAssembler {
             );
             let element = CodeStubAssembler::unsafe_load_fixed_array_element(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                        &raw mut (*this).base.base_code_assembler,
-                        elements,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, elements, FixedArray),
                 intptr_index,
                 0,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(element),
-                    TNode::<UnionHeapObject>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
+                    TNode::from_t_node_object(element),
+                    TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
                         this as *mut CodeStubAssembler,
                     )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_186_VALUE.p() }),
@@ -9012,7 +8454,7 @@ impl AccessorAssembler {
                     element
                 },
             );
-            bind!(this, if_fast_double);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_double);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -9023,31 +8465,23 @@ impl AccessorAssembler {
             if matches!(access_mode, LoadAccessMode::Has) {
                 ExitPoint::return_(
                     exit_point,
-                    TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                        this as *mut CodeStubAssembler,
-                    )),
+                    TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
                 );
             } else {
-                TypedCodeAssemblerVariable::<Float64T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_double_value,
                     CodeStubAssembler::load_fixed_double_array_element(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_double_array_t_node(
-                            &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                                &raw mut (*this).base.base_code_assembler,
-                                elements,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base_code_assembler, elements, FixedDoubleArray),
                         intptr_index,
-                        std::ptr::null_mut::<CodeAssemblerLabel>(),
-                        std::ptr::null_mut::<CodeAssemblerLabel>(),
+                        ptr::null_mut(),
+                        ptr::null_mut(),
                         MachineType::Float64(),
                     ),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
             }
-            bind!(this, if_fast_holey_double);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_holey_double);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -9058,36 +8492,22 @@ impl AccessorAssembler {
             if matches!(access_mode, LoadAccessMode::Has) {
                 CodeStubAssembler::load_fixed_double_array_element(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_double_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                            &raw mut (*this).base.base_code_assembler,
-                            elements,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, elements, FixedDoubleArray),
                     intptr_index,
-                    std::ptr::null_mut::<CodeAssemblerLabel>(),
+                    ptr::null_mut(),
                     if_hole,
                     MachineType::None_(),
                 );
                 ExitPoint::return_(
                     exit_point,
-                    TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                        this as *mut CodeStubAssembler,
-                    )),
+                    TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
                 );
             } else {
-                TypedCodeAssemblerVariable::<Float64T>::assign(
+                TypedCodeAssemblerVariable::assign(
                     var_double_value,
                     CodeStubAssembler::load_fixed_double_array_element(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_double_array_t_node(
-                            &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                                &raw mut (*this).base.base_code_assembler,
-                                elements,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base_code_assembler, elements, FixedDoubleArray),
                         intptr_index,
                         if_hole,
                         if_hole,
@@ -9097,7 +8517,7 @@ impl AccessorAssembler {
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
             }
         }
-        bind!(this, if_nonfast);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_nonfast);
         {
             rt::object!(
                 uint8_elements = CodeAssemblerLabel::construct(
@@ -9173,10 +8593,10 @@ impl AccessorAssembler {
             };
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_greater_than_or_equal(
+                TNode::from_t_node(CodeAssembler::int32_greater_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
                     elements_kind,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         ElementsKind::FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
                     )),
@@ -9186,10 +8606,10 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_greater_than_or_equal(
+                TNode::from_t_node(CodeAssembler::int32_greater_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
                     elements_kind,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
                     )),
@@ -9199,10 +8619,10 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
                     elements_kind,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         ElementsKind::DICTIONARY_ELEMENTS as i32,
                     )),
@@ -9211,7 +8631,7 @@ impl AccessorAssembler {
                 GotoHint::None,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, unimplemented_elements_kind);
-            bind!(this, if_dictionary);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_dictionary);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -9222,13 +8642,13 @@ impl AccessorAssembler {
             if CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+                    TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             JSObject::MAX_ELEMENT_INDEX as isize,
                         )),
-                        TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
+                        TNode::from_t_node_int_ptr_t(intptr_index),
                     )),
                     out_of_bounds,
                     GotoHint::None,
@@ -9236,10 +8656,10 @@ impl AccessorAssembler {
             } else {
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                    TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(intptr_index),
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             0,
                         )),
@@ -9250,23 +8670,11 @@ impl AccessorAssembler {
             }
             let elements = TorqueGeneratedExportedMacrosAssembler::LoadJSObjectElements(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, object, JSObject),
             );
             let value = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::basic_load_number_dictionary_element(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_number_dictionary_t_node(
-                    &mut CodeAssembler::cast_t_node::<FixedArrayBase>(
-                        &raw mut (*this).base.base_code_assembler,
-                        elements,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, elements, NumberDictionary),
                 intptr_index,
                 miss,
                 if_hole,
@@ -9288,7 +8696,7 @@ impl AccessorAssembler {
                         { PHI_MACHINE_REPRESENTATION_OF_RAW_PTR_T as u8 },
                     >(&raw mut (*this).base.base_code_assembler)
                 );
-                bind!(this, if_rab_gsab_typed_array);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rab_gsab_typed_array);
                 {
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
@@ -9315,16 +8723,10 @@ impl AccessorAssembler {
                             CodeAssemblerLabelType::NonDeferred
                         )
                     );
-                    let array = <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_typed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    );
+                    let array = cast!(&raw mut (*this).base.base_code_assembler, object, JSTypedArray);
                     let buffer = CodeStubAssembler::load_js_array_buffer_view_buffer(
                         this as *mut CodeStubAssembler,
-                        TNode::<JSArrayBufferView>::from_t_node_js_typed_array(array),
+                        TNode::from_t_node_js_typed_array(array),
                     );
                     // Bounds check (incl. detachedness check).
                     let length = CodeStubAssembler::load_variable_length_js_typed_array_length(
@@ -9333,29 +8735,29 @@ impl AccessorAssembler {
                         buffer,
                         TypedArrayAccessMode::Read,
                         miss,
-                        optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                        optional::from_nullopt_t(NULLOPT),
                     );
                     CodeAssembler::branch_integral_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+                        TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                            TNode::<WordT>::from_t_node_uint_ptr_t(length),
+                            TNode::from_t_node_int_ptr_t(intptr_index),
+                            TNode::from_t_node_uint_ptr_t(length),
                         )),
                         length_check_ok,
                         out_of_bounds,
                         BranchHint::None,
                     );
-                    bind!(this, length_check_ok);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, length_check_ok);
                     if matches!(access_mode, LoadAccessMode::Has) {
                         ExitPoint::return_(
                             exit_point,
-                            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
+                            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(
                                 this as *mut CodeStubAssembler,
                             )),
                         );
                     } else {
-                        TypedCodeAssemblerVariable::<RawPtrT>::assign(
+                        TypedCodeAssemblerVariable::assign(
                             data_ptr,
                             CodeStubAssembler::load_js_typed_array_data_ptr(this as *mut CodeStubAssembler, array),
                         );
@@ -9391,6 +8793,8 @@ impl AccessorAssembler {
                             as i32
                             - ElementsKind::FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
                             + 1) as usize;
+                        rt::dcheck!(typed_elements_kind_count == rt::len(&raw const elements_kinds));
+                        rt::dcheck!(typed_elements_kind_count == rt::len(&raw const elements_kind_labels));
                         CodeAssembler::switch_i32(
                             &raw mut (*this).base.base_code_assembler,
                             elements_kind.to_node_ptr(),
@@ -9401,7 +8805,7 @@ impl AccessorAssembler {
                         );
                     }
                 }
-                bind!(this, if_typed_array);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_typed_array);
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
                     MessageWithSourceLocation::new(
@@ -9412,17 +8816,11 @@ impl AccessorAssembler {
                 // Check if buffer has been detached.
                 let buffer = CodeStubAssembler::load_js_array_buffer_view_buffer(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_array_buffer_view_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, object, JSArrayBufferView),
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsDetachedBuffer(
+                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsDetachedBuffer(
                         &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
                         buffer,
                     )),
@@ -9432,21 +8830,15 @@ impl AccessorAssembler {
                 // Bounds check.
                 let length = CodeStubAssembler::load_js_typed_array_length(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_typed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
+                    cast!(&raw mut (*this).base.base_code_assembler, object, JSTypedArray),
+                    optional::from_nullopt_t(NULLOPT),
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+                    TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                        TNode::<WordT>::from_t_node_uint_ptr_t(length),
+                        TNode::from_t_node_int_ptr_t(intptr_index),
+                        TNode::from_t_node_uint_ptr_t(length),
                     )),
                     out_of_bounds,
                     GotoHint::None,
@@ -9454,22 +8846,16 @@ impl AccessorAssembler {
                 if matches!(access_mode, LoadAccessMode::Has) {
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
+                        TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(
                             this as *mut CodeStubAssembler,
                         )),
                     );
                 } else {
-                    TypedCodeAssemblerVariable::<RawPtrT>::assign(
+                    TypedCodeAssemblerVariable::assign(
                         data_ptr,
                         CodeStubAssembler::load_js_typed_array_data_ptr(
                             this as *mut CodeStubAssembler,
-                            <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_typed_array_t_node(
-                                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    object,
-                                    rt::EMPTY.as_ptr(),
-                                ),
-                            ),
+                            cast!(&raw mut (*this).base.base_code_assembler, object, JSTypedArray),
                         ),
                     );
                     let mut elements_kind_labels: [*mut CodeAssemblerLabel; 12] = [
@@ -9503,6 +8889,8 @@ impl AccessorAssembler {
                     let typed_elements_kind_count = (ElementsKind::LAST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
                         - ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
                         + 1) as usize;
+                    rt::dcheck!(typed_elements_kind_count == rt::len(&raw const elements_kinds));
+                    rt::dcheck!(typed_elements_kind_count == rt::len(&raw const elements_kind_labels));
                     CodeAssembler::switch_i32(
                         &raw mut (*this).base.base_code_assembler,
                         elements_kind.to_node_ptr(),
@@ -9513,7 +8901,7 @@ impl AccessorAssembler {
                     );
                 }
                 if !matches!(access_mode, LoadAccessMode::Has) {
-                    bind!(this, uint8_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, uint8_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9521,19 +8909,22 @@ impl AccessorAssembler {
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_192_VALUE.p() }),
                         ),
                     ); // Handles UINT8_CLAMPED_ELEMENTS too.
-                    let element = TNode::<Int32T>::from_t_node_uint8_t(CodeAssembler::load_with_offset_uint8_t(
+                    let element = TNode::<Int32T>::from_t_node_uint8_t(CodeAssembler::load_with_offset::<
+                        Uint8T,
+                        MachineTypeOf<Uint8T>,
+                    >(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(intptr_index),
                     ));
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, int8_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, int8_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9541,19 +8932,22 @@ impl AccessorAssembler {
                             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_236_VALUE.p() }),
                         ),
                     );
-                    let element = TNode::<Int32T>::from_t_node_int8_t(CodeAssembler::load_with_offset_int8_t(
+                    let element = TNode::<Int32T>::from_t_node_int8_t(CodeAssembler::load_with_offset::<
+                        Int8T,
+                        MachineTypeOf<Int8T>,
+                    >(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(intptr_index),
                     ));
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, uint16_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, uint16_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9564,24 +8958,27 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
                     );
-                    let element = TNode::<Int32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset_uint16_t(
+                    let element = TNode::<Int32T>::from_t_node_uint16_t(CodeAssembler::load_with_offset::<
+                        Uint16T,
+                        MachineTypeOf<Uint16T>,
+                    >(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     ));
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, int16_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, int16_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9592,24 +8989,27 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
                     );
-                    let element = TNode::<Int32T>::from_t_node_int16_t(CodeAssembler::load_with_offset_int16_t(
+                    let element = TNode::<Int32T>::from_t_node_int16_t(CodeAssembler::load_with_offset::<
+                        Int16T,
+                        MachineTypeOf<Int16T>,
+                    >(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     ));
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_smi(CodeStubAssembler::smi_from_int32(
+                        TNode::from_t_node_smi(CodeStubAssembler::smi_from_int32(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, uint32_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, uint32_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9620,24 +9020,24 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             2,
                         )),
                     );
-                    let element = CodeAssembler::load_with_offset_uint32_t(
+                    let element = CodeAssembler::load_with_offset::<Uint32T, MachineTypeOf<Uint32T>>(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     );
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_number(CodeStubAssembler::change_uint32_to_tagged(
+                        TNode::from_t_node_number(CodeStubAssembler::change_uint32_to_tagged(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, int32_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, int32_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9648,24 +9048,24 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             2,
                         )),
                     );
-                    let element = CodeAssembler::load_with_offset_int32_t(
+                    let element = CodeAssembler::load_with_offset::<Int32T, MachineTypeOf<Int32T>>(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     );
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_number(CodeStubAssembler::change_int32_to_tagged(
+                        TNode::from_t_node_number(CodeStubAssembler::change_int32_to_tagged(
                             this as *mut CodeStubAssembler,
                             element,
                         )),
                     );
-                    bind!(this, float16_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, float16_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9676,22 +9076,22 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             1,
                         )),
                     );
-                    let raw_element = CodeAssembler::load_with_offset_float16_raw_bits_t(
+                    let raw_element = CodeAssembler::load_with_offset::<Float16RawBitsT, MachineTypeOf<Float16RawBitsT>>(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     );
-                    TypedCodeAssemblerVariable::<Float64T>::assign(
+                    TypedCodeAssemblerVariable::assign(
                         var_double_value,
                         CodeStubAssembler::change_float16_to_float64(this as *mut CodeStubAssembler, raw_element),
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
-                    bind!(this, float32_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, float32_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9702,22 +9102,22 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             2,
                         )),
                     );
-                    let element = CodeAssembler::load_with_offset_float32_t(
+                    let element = CodeAssembler::load_with_offset::<Float32T, MachineTypeOf<Float32T>>(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     );
-                    TypedCodeAssemblerVariable::<Float64T>::assign(
+                    TypedCodeAssemblerVariable::assign(
                         var_double_value,
                         CodeAssembler::change_float32_to_float64(&raw mut (*this).base.base_code_assembler, element),
                     );
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
-                    bind!(this, float64_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, float64_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9728,19 +9128,19 @@ impl AccessorAssembler {
                     let index = CodeAssembler::word_shl(
                         &raw mut (*this).base.base_code_assembler,
                         intptr_index,
-                        TNode::<IntegralT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             3,
                         )),
                     );
-                    let element = CodeAssembler::load_with_offset_float64_t(
+                    let element = CodeAssembler::load_with_offset::<Float64T, MachineTypeOf<Float64T>>(
                         &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_node_ptr(),
-                        TNode::<WordT>::from_t_node_int_ptr_t(index),
+                        TypedCodeAssemblerVariable::value(data_ptr).to_node_ptr(),
+                        TNode::from_t_node_int_ptr_t(index),
                     );
-                    TypedCodeAssemblerVariable::<Float64T>::assign(var_double_value, element);
+                    TypedCodeAssemblerVariable::assign(var_double_value, element);
                     CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, rebox_double);
-                    bind!(this, bigint64_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, bigint64_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9750,19 +9150,17 @@ impl AccessorAssembler {
                     );
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_numeric(
-                            CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
-                                this as *mut CodeStubAssembler,
-                                TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr),
-                                CodeAssembler::unsigned_word_t(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                                ),
-                                ElementsKind::BIGINT64_ELEMENTS,
+                        TNode::from_t_node_numeric(CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
+                            this as *mut CodeStubAssembler,
+                            TypedCodeAssemblerVariable::value(data_ptr),
+                            CodeAssembler::unsigned_word_t(
+                                &raw mut (*this).base.base_code_assembler,
+                                TNode::from_t_node_int_ptr_t(intptr_index),
                             ),
-                        ),
+                            ElementsKind::BIGINT64_ELEMENTS,
+                        )),
                     );
-                    bind!(this, biguint64_elements);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, biguint64_elements);
                     CodeAssembler::comment_message_with_source_location(
                         &raw mut (*this).base.base_code_assembler,
                         MessageWithSourceLocation::new(
@@ -9772,17 +9170,15 @@ impl AccessorAssembler {
                     );
                     ExitPoint::return_(
                         exit_point,
-                        TNode::<Object>::from_t_node_numeric(
-                            CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
-                                this as *mut CodeStubAssembler,
-                                TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr),
-                                CodeAssembler::unsigned_word_t(
-                                    &raw mut (*this).base.base_code_assembler,
-                                    TNode::<WordT>::from_t_node_int_ptr_t(intptr_index),
-                                ),
-                                ElementsKind::BIGUINT64_ELEMENTS,
+                        TNode::from_t_node_numeric(CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
+                            this as *mut CodeStubAssembler,
+                            TypedCodeAssemblerVariable::value(data_ptr),
+                            CodeAssembler::unsigned_word_t(
+                                &raw mut (*this).base.base_code_assembler,
+                                TNode::from_t_node_int_ptr_t(intptr_index),
                             ),
-                        ),
+                            ElementsKind::BIGUINT64_ELEMENTS,
+                        )),
                     );
                 }
             }
@@ -9807,33 +9203,33 @@ impl AccessorAssembler {
             )
         );
         let bitfield3: TNode<Uint32T> = if maybe_bitfield3.to_bool() {
-            *optional::<TNode<Uint32T>>::value_mut(&raw mut maybe_bitfield3)
+            *optional::value_mut(&raw mut maybe_bitfield3)
         } else {
             CodeStubAssembler::load_map_bit_field3(this as *mut CodeStubAssembler, map)
         };
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint32_t(bitfield3),
+                TNode::from_t_node_uint32_t(bitfield3),
                 <BitField<bool, 20, 1>>::MASK_BOOL,
             )),
             is_prototype,
             cont,
             BranchHint::None,
         );
-        bind!(this, is_prototype);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_prototype);
         let maybe_prototype_info = CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_map(map),
+            TNode::from_t_node_map(map),
             offset_of!(Map, transitions_or_prototype_info) as i32,
         );
         // If there's no prototype info then there's nothing to invalidate.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(maybe_prototype_info),
+                TNode::from_t_node_object(maybe_prototype_info),
             )),
             cont,
             GotoHint::None,
@@ -9842,14 +9238,14 @@ impl AccessorAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::invalidate_prototype_chains_function(),
         );
-        CodeAssembler::call_c_function_machine_type_optional::<Map>(
+        CodeAssembler::call_c_function_with_carg(
             &raw mut (*this).base.base_code_assembler,
             function.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<Map>>(MachineType::AnyTagged(), map),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), map),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, cont);
-        bind!(this, cont);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, cont);
     }
 
     // KeyedLoadIC_Generic implementation.
@@ -9898,7 +9294,7 @@ impl AccessorAssembler {
         // checks, strings and string wrappers, proxies) are handled in the runtime.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_instance_type,
             )),
@@ -9928,8 +9324,8 @@ impl AccessorAssembler {
         let unimplemented_elements_kind = slow;
         Self::emit_element_load(
             this,
-            TNode::<HeapObject>::from_t_node_js_any_not_smi(lookup_start_object),
-            TNode::<Word32T>::from_t_node_int32_t(elements_kind),
+            TNode::from_t_node_js_any_not_smi(lookup_start_object),
+            TNode::from_t_node_int32_t(elements_kind),
             index,
             is_jsarray_condition,
             if_element_hole,
@@ -9941,15 +9337,15 @@ impl AccessorAssembler {
             &raw mut direct_exit,
             LoadAccessMode::Load,
         );
-        bind!(this, rebox_double);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, rebox_double);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
+            TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Float64T>::value(var_double_value),
+                TypedCodeAssemblerVariable::value(var_double_value),
             )),
         );
-        bind!(this, if_oob);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_oob);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -9961,7 +9357,7 @@ impl AccessorAssembler {
         // without ever checking the prototype chain.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_instance_type,
             )),
@@ -9973,10 +9369,10 @@ impl AccessorAssembler {
         if CodeAssembler::is64(&raw const (*this).base.base_code_assembler) {
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
+                TNode::from_t_node(CodeAssembler::uint_ptr_less_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(index),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(index),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         JSObject::MAX_ELEMENT_INDEX as isize,
                     )),
@@ -9988,10 +9384,10 @@ impl AccessorAssembler {
         } else {
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_less_than(
+                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(index),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                    TNode::from_t_node_int_ptr_t(index),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -10001,7 +9397,7 @@ impl AccessorAssembler {
                 BranchHint::None,
             );
         }
-        bind!(this, if_element_hole);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_element_hole);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -10010,7 +9406,7 @@ impl AccessorAssembler {
             ),
         );
         Self::branch_if_prototypes_have_no_elements(this, lookup_start_object_map, return_undefined, slow);
-        bind!(this, if_custom);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_custom);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -10020,7 +9416,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_instance_type,
             )),
@@ -10036,35 +9432,29 @@ impl AccessorAssembler {
         );
         let length = CodeStubAssembler::load_string_length_as_word(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                JSAnyNotSmi,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                lookup_start_object,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, String),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint_ptr_less_than(
+            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(index),
-                TNode::<WordT>::from_t_node_int_ptr_t(length),
+                TNode::from_t_node_int_ptr_t(index),
+                TNode::from_t_node_int_ptr_t(length),
             )),
             slow,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_builtin_builtin::<JSAnyNotSmi, IntPtrT>(
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StringCharAt,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             lookup_start_object,
             index,
         );
-        bind!(this, return_undefined);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_undefined);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
@@ -10079,6 +9469,7 @@ impl AccessorAssembler {
         slow: *mut CodeAssemblerLabel,
         use_stub_cache: AccessorAssemblerUseStubCache,
     ) {
+        // DCHECK_EQ(lookup_start_object, p->lookup_start_object());
         rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(this as *mut CodeStubAssembler));
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
@@ -10123,16 +9514,12 @@ impl AccessorAssembler {
                 &raw mut (*this).base.base_code_assembler
             )
         );
-        let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-            &raw mut (*this).base.base_code_assembler,
-            LoadICParameters::name(p),
-            rt::EMPTY.as_ptr(),
-        ));
+        let name = cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), Name);
         // Receivers requiring non-standard accesses (interceptors, access
         // checks, strings and string wrappers) are handled in the runtime.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_special_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_special_receiver_instance_type(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_instance_type,
             )),
@@ -10143,12 +9530,10 @@ impl AccessorAssembler {
         let bitfield3 = CodeStubAssembler::load_map_bit_field3(this as *mut CodeStubAssembler, lookup_start_object_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(
-                CodeStubAssembler::is_set_word32::<{ <BitField<bool, 21, 1>>::MASK_BOOL }>(
-                    this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(bitfield3),
-                ),
-            ),
+            TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 21, 1>>::MASK_BOOL }>(
+                this as *mut CodeStubAssembler,
+                TNode::from_t_node_uint32_t(bitfield3),
+            )),
             if_property_dictionary,
             GotoHint::None,
         );
@@ -10190,31 +9575,32 @@ impl AccessorAssembler {
                 var_name_index,
                 notfound,
             );
-            bind!(this, if_descriptor_found);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_descriptor_found);
             CodeStubAssembler::load_property_from_fast_object(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_any_not_smi(lookup_start_object),
+                TNode::from_t_node_js_any_not_smi(lookup_start_object),
                 lookup_start_object_map,
                 descriptors,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                 var_details,
                 var_value,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_found_on_lookup_start_object);
             if matches!(use_stub_cache, AccessorAssemblerUseStubCache::UseStubCache) {
+                // DCHECK_EQ(lookup_start_object, p->receiver_and_lookup_start_object());
                 rt::object!(
                     stub_cache = CodeAssemblerLabel::construct(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                bind!(this, try_stub_cache);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_stub_cache);
                 // When there is no feedback vector don't use stub cache.
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                    TNode::from_t_node(CodeStubAssembler::is_undefined(
                         this as *mut CodeStubAssembler,
-                        TNode::<Object>::from_t_node_heap_object(LoadICParameters::vector(p)),
+                        TNode::from_t_node_heap_object(LoadICParameters::vector(p)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1527_VALUE.p() }),
                     )),
                     stub_cache,
@@ -10223,15 +9609,15 @@ impl AccessorAssembler {
                 // Fall back to the slow path for private symbols.
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                         &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        TNode::<HeapObject>::from_t_node_name(name),
+                        TNode::from_t_node_name(name),
                     )),
                     slow,
                     lookup_prototype_chain,
                     BranchHint::None,
                 );
-                bind!(this, stub_cache);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, stub_cache);
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
                     MessageWithSourceLocation::new(
@@ -10261,20 +9647,20 @@ impl AccessorAssembler {
                 Self::try_probe_stub_cache(
                     this,
                     Isolate::load_stub_cache(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
-                    TNode::<JSAny>::from_t_node_js_any_not_smi(lookup_start_object),
+                    TNode::from_t_node_js_any_not_smi(lookup_start_object),
                     lookup_start_object_map,
                     name,
                     found_handler,
                     var_handler,
                     stub_cache_miss,
                 );
-                bind!(this, found_handler);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, found_handler);
                 {
                     rt::object!(lazy_p = LazyLoadICParameters::construct(p));
                     Self::handle_load_ic_handler_case(
                         this,
                         lazy_p,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                        TypedCodeAssemblerVariable::value(var_handler),
                         stub_cache_miss,
                         &raw mut direct_exit,
                         ICMode::NonGlobalIC,
@@ -10283,7 +9669,7 @@ impl AccessorAssembler {
                         LoadAccessMode::Load,
                     );
                 }
-                bind!(this, stub_cache_miss);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, stub_cache_miss);
                 // TODO(jkummerow): Check if the property exists on the prototype
                 // chain. If it doesn't, then there's no point in missing.
                 CodeAssembler::comment_message_with_source_location(
@@ -10293,10 +9679,10 @@ impl AccessorAssembler {
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1897_VALUE.p() }),
                     ),
                 );
-                CodeAssembler::tail_call_runtime_t_node_t_node_t_node::<JSAny, Name, TaggedIndex, HeapObject>(
+                CodeAssembler::tail_call_runtime_with_4_args_2(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::KeyedLoadIC_Miss,
-                    TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+                    TNode::from_t_node_context(LoadICParameters::context(p)),
                     LoadICParameters::receiver_and_lookup_start_object(p),
                     name,
                     LoadICParameters::slot(p),
@@ -10304,7 +9690,7 @@ impl AccessorAssembler {
                 );
             }
         }
-        bind!(this, if_property_dictionary);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_property_dictionary);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -10329,24 +9715,16 @@ impl AccessorAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_slow_properties(
-                        this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<JSAnyNotSmi>(
-                                &raw mut (*this).base.base_code_assembler,
-                                lookup_start_object,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let properties = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_slow_properties(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSReceiver)
                 ),
+                NameDictionary
             );
             CodeStubAssembler::name_dictionary_lookup::<
-                NameDictionary,
+                _,
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
@@ -10359,52 +9737,48 @@ impl AccessorAssembler {
                 lookup_prototype_chain,
                 LookupMode::FindExisting,
             );
-            bind!(this, dictionary_found);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, dictionary_found);
             CodeStubAssembler::load_property_from_dictionary_name_dictionary(
                 this as *mut CodeStubAssembler,
                 properties,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
                 var_details,
                 var_value,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_found_on_lookup_start_object);
         }
-        bind!(this, if_found_on_lookup_start_object);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_found_on_lookup_start_object);
         let expected_receiver_mode: ExpectedReceiverMode = if LoadICParameters::is_load_super_ic(p) {
             ExpectedReceiverMode::ExpectingAnyReceiver
         } else {
             ExpectedReceiverMode::ExpectingJSReceiver
         };
-        let value = <CodeAssemblerCheckedNode<Object, true>>::to_js_any_or_shared_function_info_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::call_getter_if_accessor_and_bailout_on_lazy_closures(
-                    this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<Object>::value(var_value),
-                    optional::<TNode<JSReceiver>>::from_v_checked_node::<JSAnyNotSmi>(
-                        &mut CodeAssembler::cast_t_node::<JSAnyNotSmi>(
-                            &raw mut (*this).base.base_code_assembler,
-                            lookup_start_object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
-                    TypedCodeAssemblerVariable::<Uint32T>::value(var_details),
-                    LoadICParameters::context(p),
-                    LoadICParameters::receiver(p),
-                    expected_receiver_mode,
-                    LoadICParameters::name(p),
-                    slow,
-                    GetOwnPropertyMode::CallJSGetterDontUseCachedName,
-                ),
-                rt::EMPTY.as_ptr(),
+        let value = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::call_getter_if_accessor_and_bailout_on_lazy_closures(
+                this as *mut CodeStubAssembler,
+                TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+                optional::<TNode<JSReceiver>>::from_value_checked_node(&mut CodeAssembler::cast_t_node(
+                    &raw mut (*this).base.base_code_assembler,
+                    lookup_start_object,
+                    rt::EMPTY.as_ptr()
+                )),
+                TypedCodeAssemblerVariable::value(var_details),
+                LoadICParameters::context(p),
+                LoadICParameters::receiver(p),
+                expected_receiver_mode,
+                LoadICParameters::name(p),
+                slow,
+                GetOwnPropertyMode::CallJSGetterDontUseCachedName
             ),
+            JSAnyOrSharedFunctionInfo
         );
         CodeStubAssembler::goto_if_lazy_closure(this as *mut CodeStubAssembler, value, slow);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any_or_shared_function_info(value),
+            TNode::from_t_node_js_any_or_shared_function_info(value),
         );
-        bind!(this, lookup_prototype_chain);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, lookup_prototype_chain);
         {
             rt::object!(
                 TypedCodeAssemblerVariable<Map>,
@@ -10440,40 +9814,40 @@ impl AccessorAssembler {
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            TypedCodeAssemblerVariable::<Map>::assign(var_holder_map, lookup_start_object_map);
-            TypedCodeAssemblerVariable::<Int32T>::assign(var_holder_instance_type, lookup_start_object_instance_type);
+            TypedCodeAssemblerVariable::assign(var_holder_map, lookup_start_object_map);
+            TypedCodeAssemblerVariable::assign(var_holder_instance_type, lookup_start_object_instance_type);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+                TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                     &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<HeapObject>::from_t_node_name(name),
+                    TNode::from_t_node_name(name),
                 )),
                 is_private_symbol,
                 GotoHint::None,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-            bind!(this, loop_);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_);
             {
                 // Bailout if it can be an integer indexed exotic case.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type(
+                    TNode::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable::<Int32T>::value(var_holder_instance_type),
+                        TypedCodeAssemblerVariable::value(var_holder_instance_type),
                     )),
                     slow,
                     GotoHint::None,
                 );
                 let proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<Map>::value(var_holder_map),
+                    TypedCodeAssemblerVariable::value(var_holder_map),
                 ));
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_heap_object(proto),
-                        TNode::<UnionHeapObject>::from_t_node_null_read_only(CodeStubAssembler::null_constant(
+                        TNode::from_t_node_heap_object(proto),
+                        TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(
                             this as *mut CodeStubAssembler,
                         )),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1472_VALUE.p() }),
@@ -10484,8 +9858,8 @@ impl AccessorAssembler {
                 let proto_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, proto);
                 let proto_instance_type =
                     CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, proto_map);
-                TypedCodeAssemblerVariable::<Map>::assign(var_holder_map, proto_map);
-                TypedCodeAssemblerVariable::<Int32T>::assign(
+                TypedCodeAssemblerVariable::assign(var_holder_map, proto_map);
+                TypedCodeAssemblerVariable::assign(
                     var_holder_instance_type,
                     TNode::<Int32T>::from_t_node_uint16_t(proto_instance_type),
                 );
@@ -10512,15 +9886,9 @@ impl AccessorAssembler {
                     this as *mut CodeStubAssembler,
                     LoadICParameters::context(p),
                     LoadICParameters::receiver(p),
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_receiver_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            proto,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, proto, JSReceiver),
                     proto_map,
-                    TNode::<Int32T>::from_t_node_uint16_t(proto_instance_type),
+                    TNode::from_t_node_uint16_t(proto_instance_type),
                     name,
                     return_value,
                     var_value,
@@ -10530,59 +9898,53 @@ impl AccessorAssembler {
                 );
                 // This trampoline and the next are required to appease Turbofan's
                 // variable merging.
-                bind!(this, next_proto);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, next_proto);
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-                bind!(this, goto_slow);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, goto_slow);
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, slow);
-                bind!(this, return_value);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_value);
                 CodeStubAssembler::goto_if_lazy_closure(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_any_or_shared_function_info_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            TypedCodeAssemblerVariable::<Object>::value(var_value),
-                            rt::EMPTY.as_ptr(),
-                        ),
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        TypedCodeAssemblerVariable::<Object>::value_object(var_value),
+                        JSAnyOrSharedFunctionInfo
                     ),
                     slow,
                 );
                 CodeAssembler::return_(
                     &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<Object>::value(var_value),
+                    TypedCodeAssemblerVariable::<Object>::value_object(var_value),
                 );
             }
-            bind!(this, is_private_symbol);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_private_symbol);
             // For private names that don't exist on the receiver, we bail
             // to the runtime to throw. For private symbols, we just return
             // undefined.
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_any_private_name(
+                TNode::from_t_node(CodeStubAssembler::is_any_private_name(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Name, true>>::to_symbol_t_node(&mut CodeAssembler::cast_t_node::<Name>(
-                        &raw mut (*this).base.base_code_assembler,
-                        name,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, name, Symbol),
                 )),
                 slow,
                 return_undefined,
                 BranchHint::None,
             );
-            bind!(this, return_undefined);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_undefined);
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                     this as *mut CodeStubAssembler,
                 )),
             );
         }
-        bind!(this, special_receiver);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, special_receiver);
         // TODO(ishell): Consider supporting WasmObjects.
         // TODO(jkummerow): Consider supporting JSModuleNamespace.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_instance_type,
                 instance_types::JS_PROXY_TYPE as i32,
@@ -10593,14 +9955,14 @@ impl AccessorAssembler {
         // Private field/symbol lookup is not supported.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                TNode::<HeapObject>::from_t_node_name(name),
+                TNode::from_t_node_name(name),
             )),
             slow,
             GotoHint::None,
         );
-        ExitPoint::return_call_builtin::<JSAnyNotSmi, Name, JSAny, Smi>(
+        ExitPoint::return_call_builtin_with_4_args(
             &raw mut direct_exit,
             builtin::ProxyGetProperty,
             LoadICParameters::context(p),
@@ -10636,16 +9998,16 @@ impl AccessorAssembler {
         // 4Gb (and not at all if it isn't).
         let map_word = CodeAssembler::bitcast_tagged_to_word(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_map(map),
+            TNode::from_t_node_map(map),
         );
         let map32 = CodeStubAssembler::truncate_int_ptr_to_int32(
             this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<WordT, IntPtrT>(
+            CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::word_xor(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(map_word),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::word_shr_int_ptr_t(
+                    TNode::from_t_node_int_ptr_t(map_word),
+                    TNode::from_t_node_int_ptr_t(CodeAssembler::word_shr_int_ptr_t(
                         &raw mut (*this).base.base_code_assembler,
                         map_word,
                         StubCache::PRIMARY_TABLE_BITS,
@@ -10656,25 +10018,22 @@ impl AccessorAssembler {
         // Base the offset on a simple combination of name and map.
         let hash = CodeAssembler::int32_add_word32_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint32_t(raw_hash_field),
-            TNode::<Word32T>::from_t_node_int32_t(map32),
+            TNode::from_t_node_uint32_t(raw_hash_field),
+            TNode::from_t_node_int32_t(map32),
         );
         let mask = ((StubCache::PRIMARY_TABLE_SIZE - 1) << StubCache::CACHE_INDEX_SHIFT) as u32;
         let result = CodeAssembler::change_uint32_to_word(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::word32_and_word32_t_word32_t(
+            CodeAssembler::word32_and_2_word32_ts(
                 &raw mut (*this).base.base_code_assembler,
                 hash,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     mask as i32,
                 )),
             ),
         );
-        CodeAssembler::signed_word_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(result),
-        )
+        CodeAssembler::signed_word_t(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_uint_ptr_t(result))
     }
 
     pub unsafe fn stub_cache_secondary_offset(this: *mut Self, name: TNode<Name>, map: TNode<Map>) -> TNode<IntPtrT> {
@@ -10685,14 +10044,14 @@ impl AccessorAssembler {
             this as *mut CodeStubAssembler,
             CodeAssembler::bitcast_tagged_to_word(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_name(name),
+                TNode::from_t_node_name(name),
             ),
         );
         let map32 = CodeStubAssembler::truncate_int_ptr_to_int32(
             this as *mut CodeStubAssembler,
             CodeAssembler::bitcast_tagged_to_word(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_map(map),
+                TNode::from_t_node_map(map),
             ),
         );
         // Base the offset on a simple combination of name and map.
@@ -10710,19 +10069,16 @@ impl AccessorAssembler {
         let mask = (StubCache::SECONDARY_TABLE_SIZE - 1) << StubCache::CACHE_INDEX_SHIFT;
         let result = CodeAssembler::change_uint32_to_word(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::word32_and_word32_t_word32_t(
+            CodeAssembler::word32_and_2_word32_ts(
                 &raw mut (*this).base.base_code_assembler,
                 hash,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     mask,
                 )),
             ),
         );
-        CodeAssembler::signed_word_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(result),
-        )
+        CodeAssembler::signed_word_t(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_uint_ptr_t(result))
     }
 
     pub unsafe fn try_probe_stub_cache_table(
@@ -10752,27 +10108,27 @@ impl AccessorAssembler {
         // Check that the key in the entry matches the name. The key of an empty
         // entry is Smi zero, which never equals a name.
         const { assert!(0 == offset_of!(StubCacheEntry, key)) };
-        let cached_key = CodeAssembler::load_with_offset_object(
+        let cached_key = CodeAssembler::load_with_offset::<Object, MachineTypeOfObject>(
             &raw mut (*this).base.base_code_assembler,
             key_base.to_node_ptr(),
-            TNode::<WordT>::from_t_node_int_ptr_t(entry_offset),
+            TNode::from_t_node_int_ptr_t(entry_offset),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(name),
-                TNode::<UnionHeapObject>::from_t_node_object(cached_key),
+                TNode::from_t_node_object(name),
+                TNode::from_t_node_object(cached_key),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1018_VALUE.p() }),
             )),
             if_miss,
             GotoHint::None,
         );
         // Check that the map in the entry matches.
-        let cached_map = CodeAssembler::load_with_offset_object(
+        let cached_map = CodeAssembler::load_with_offset::<Object, MachineTypeOfObject>(
             &raw mut (*this).base.base_code_assembler,
             key_base.to_node_ptr(),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base_code_assembler,
                 entry_offset,
                 CodeAssembler::int_ptr_constant(
@@ -10783,10 +10139,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_map(map),
-                TNode::<UnionHeapObject>::from_t_node_object(cached_map),
+                TNode::from_t_node_map(map),
+                TNode::from_t_node_object(cached_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_647_VALUE.p() }),
             )),
             if_miss,
@@ -10810,7 +10166,7 @@ impl AccessorAssembler {
             ),
         );
         // We found the handler.
-        TypedCodeAssemblerVariable::<MaybeObject>::assign(var_handler, handler);
+        TypedCodeAssemblerVariable::assign(var_handler, handler);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_handler);
     }
 
@@ -10849,13 +10205,13 @@ impl AccessorAssembler {
             stub_cache,
             AccessorAssemblerStubCacheTable::Primary,
             primary_offset,
-            TNode::<Object>::from_t_node_name(name),
+            TNode::from_t_node_name(name),
             lookup_start_object_map,
             if_handler,
             var_handler,
             try_secondary,
         );
-        bind!(this, try_secondary);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_secondary);
         // Probe the secondary table.
         let secondary_offset = Self::stub_cache_secondary_offset(this, name, lookup_start_object_map);
         Self::try_probe_stub_cache_table(
@@ -10863,13 +10219,13 @@ impl AccessorAssembler {
             stub_cache,
             AccessorAssemblerStubCacheTable::Secondary,
             secondary_offset,
-            TNode::<Object>::from_t_node_name(name),
+            TNode::from_t_node_name(name),
             lookup_start_object_map,
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeStubAssembler::increment_counter(
             this as *mut CodeStubAssembler,
             Counters::megamorphic_stub_cache_misses(counters),
@@ -10916,9 +10272,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(LazyLoadICParameters::vector(p)),
+                TNode::from_t_node_heap_object(LazyLoadICParameters::vector(p)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1150_VALUE.p() }),
             )),
             no_feedback,
@@ -10956,28 +10312,22 @@ impl AccessorAssembler {
             let weak_lookup_start_object_map =
                 TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                    TNode::from_t_node_map(lookup_start_object_map),
                 ));
             let feedback = Self::try_monomorphic_case(
                 this,
                 LazyLoadICParameters::slot(p),
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        LazyLoadICParameters::vector(p),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::vector(p), FeedbackVector),
                 weak_lookup_start_object_map,
                 if_handler,
                 var_handler,
                 try_polymorphic,
             );
-            bind!(this, if_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
             Self::handle_load_ic_handler_case(
                 this,
                 p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 exit_point,
                 ICMode::NonGlobalIC,
@@ -10985,7 +10335,7 @@ impl AccessorAssembler {
                 ElementSupport::OnlyProperties,
                 LoadAccessMode::Load,
             );
-            bind!(this, try_polymorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
             let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 feedback,
@@ -10993,9 +10343,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
                         strong_feedback,
                     )),
@@ -11007,19 +10357,13 @@ impl AccessorAssembler {
             Self::handle_polymorphic_case(
                 this,
                 weak_lookup_start_object_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        strong_feedback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
                 if_handler,
                 var_handler,
                 miss,
             );
         }
-        bind!(this, stub_call);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, stub_call);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -11028,7 +10372,7 @@ impl AccessorAssembler {
             ),
         );
         // Call into the stub that implements the non-inlined parts of LoadIC.
-        ExitPoint::return_call_builtin::<JSAny, Object, TaggedIndex, HeapObject>(
+        ExitPoint::return_call_builtin_with_4_args(
             exit_point,
             builtin::LoadIC_Noninlined,
             LazyLoadICParameters::context(p),
@@ -11037,7 +10381,7 @@ impl AccessorAssembler {
             LazyLoadICParameters::slot(p),
             LazyLoadICParameters::vector(p),
         );
-        bind!(this, no_feedback);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -11046,7 +10390,7 @@ impl AccessorAssembler {
             ),
         );
         // Call into the stub that implements the non-inlined parts of LoadIC.
-        ExitPoint::return_call_builtin_builtin::<JSAny, Object, Smi>(
+        ExitPoint::return_call_builtin_with_3_args(
             exit_point,
             builtin::LoadIC_NoFeedback,
             LazyLoadICParameters::context(p),
@@ -11057,7 +10401,7 @@ impl AccessorAssembler {
                 FeedbackSlotKind::LoadProperty,
             ),
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -11065,7 +10409,7 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1887_VALUE.p() }),
             ),
         );
-        ExitPoint::return_call_runtime::<HeapObject>(
+        ExitPoint::return_call_runtime(
             exit_point,
             FunctionId::LoadIC_Miss,
             LazyLoadICParameters::context(p),
@@ -11120,30 +10464,24 @@ impl AccessorAssembler {
         let weak_lookup_start_object_map =
             TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_map(lookup_start_object_map),
             ));
         let feedback = Self::try_monomorphic_case(
             this,
             LoadICParameters::slot(p),
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                LoadICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::vector(p), FeedbackVector),
             weak_lookup_start_object_map,
             if_handler,
             var_handler,
             try_polymorphic,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             rt::object!(lazy_p = LazyLoadICParameters::construct(p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -11152,7 +10490,7 @@ impl AccessorAssembler {
                 LoadAccessMode::Load,
             );
         }
-        bind!(this, try_polymorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
         let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
             this as *mut CodeStubAssembler,
             feedback,
@@ -11168,12 +10506,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+            TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    strong_feedback,
-                )),
+                TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_feedback)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_369_VALUE.p() }),
             )),
             non_inlined,
@@ -11182,18 +10517,12 @@ impl AccessorAssembler {
         Self::handle_polymorphic_case(
             this,
             weak_lookup_start_object_map,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    strong_feedback,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, non_inlined);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, non_inlined);
         Self::load_ic_noninlined(
             this,
             p,
@@ -11204,8 +10533,8 @@ impl AccessorAssembler {
             miss,
             &raw mut direct_exit,
         );
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss,
             LoadICParameters::context(p),
@@ -11257,9 +10586,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(LoadICParameters::vector(p)),
+                TNode::from_t_node_heap_object(LoadICParameters::vector(p)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_155_VALUE.p() }),
             )),
             no_feedback,
@@ -11269,15 +10598,11 @@ impl AccessorAssembler {
         // prototype, and it's not possible to set SMIs as prototypes.
         let lookup_start_object_map = CodeStubAssembler::load_map(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                LoadICParameters::lookup_start_object(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::lookup_start_object(p), HeapObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -11287,30 +10612,24 @@ impl AccessorAssembler {
         let weak_lookup_start_object_map =
             TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_map(lookup_start_object_map),
             ));
         let feedback = Self::try_monomorphic_case(
             this,
             LoadICParameters::slot(p),
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                LoadICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::vector(p), FeedbackVector),
             weak_lookup_start_object_map,
             if_handler,
             var_handler,
             try_polymorphic,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             rt::object!(lazy_p = LazyLoadICParameters::construct(p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -11319,9 +10638,9 @@ impl AccessorAssembler {
                 LoadAccessMode::Load,
             );
         }
-        bind!(this, no_feedback);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
         Self::load_super_ic_no_feedback(this, p);
-        bind!(this, try_polymorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
         let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
             this as *mut CodeStubAssembler,
             feedback,
@@ -11336,12 +10655,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+            TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    strong_feedback,
-                )),
+                TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_feedback)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1039_VALUE.p() }),
             )),
             non_inlined,
@@ -11350,18 +10666,12 @@ impl AccessorAssembler {
         Self::handle_polymorphic_case(
             this,
             weak_lookup_start_object_map,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    strong_feedback,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, non_inlined);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, non_inlined);
         // load_ic_noninlined can be used here, since it handles the
         // lookup_start_object != receiver case gracefully.
         Self::load_ic_noninlined(
@@ -11374,8 +10684,8 @@ impl AccessorAssembler {
             miss,
             &raw mut direct_exit,
         );
-        bind!(this, miss);
-        ExitPoint::return_call_runtime_t_node_t_node::<JSAny, JSAny, Object, TaggedIndex, HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime_t_node_t_node(
             &raw mut direct_exit,
             FunctionId::LoadWithReceiverIC_Miss,
             LoadICParameters::context(p),
@@ -11416,46 +10726,40 @@ impl AccessorAssembler {
         let mut receiver = TNode::<Object>::from_t_node_js_any(LazyLoadICParameters::receiver(p));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(receiver),
+                TNode::from_t_node_object(receiver),
             )),
             miss,
             GotoHint::None,
         );
         let map = CodeStubAssembler::load_map(
             this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Object, HeapObject>(
-                &raw mut (*this).base.base_code_assembler,
-                receiver,
-            ),
+            CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(&raw mut (*this).base.base_code_assembler, receiver),
         );
         let weak_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_map(map),
+            TNode::from_t_node_map(map),
         ));
         Self::try_monomorphic_case(
             this,
             LazyLoadICParameters::slot(p),
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                LazyLoadICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, LazyLoadICParameters::vector(p), FeedbackVector),
             weak_map,
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         let offset: TNode<IntPtrT>;
         let holder: TNode<HeapObject>;
         if field_index != Self::NOT_SPECIFIED_FIELD_INDEX {
             // Specified field index.
+            rt::dcheck!(field_index >= 0);
             // Currently we only support handlers for loading non-double fields with
             // specified location and index.
+            rt::dcheck!(matches!(field_kind, FieldKind::NonDouble));
+            rt::dcheck!(!matches!(field_location, FieldLocation::NotSpecified));
             let field_offset: i32 = if matches!(field_location, FieldLocation::InObject) {
                 JSObject::HEADER_SIZE.wrapping_add(field_index.wrapping_mul(TAGGED_SIZE))
             } else {
@@ -11482,24 +10786,22 @@ impl AccessorAssembler {
                     this as *mut CodeStubAssembler,
                     CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<UnionHeapObject>::from_t_node_maybe_object(
-                            TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                        ),
+                        TNode::from_t_node_maybe_object(TypedCodeAssemblerVariable::value(var_handler)),
                     ),
                 ));
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::word32_and_word32_t_word32_t(
+                        CodeAssembler::word32_and_2_word32_ts(
                             &raw mut (*this).base.base_code_assembler,
                             handler_word,
-                            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                                 &raw mut (*this).base.base_code_assembler,
                                 mask as i32,
                             )),
                         ),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             (target_handler.base.ptr() & mask) as i32,
                         )),
@@ -11510,21 +10812,17 @@ impl AccessorAssembler {
             } else {
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+                    TNode::from_t_node(CodeAssembler::word_equal(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::word_and(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::word_and(
                             &raw mut (*this).base.base_code_assembler,
                             CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                                 &raw mut (*this).base.base_code_assembler,
-                                TNode::<UnionHeapObject>::from_t_node_maybe_object(TypedCodeAssemblerVariable::<
-                                    MaybeObject,
-                                >::value(
-                                    var_handler
-                                )),
+                                TNode::from_t_node_maybe_object(TypedCodeAssemblerVariable::value(var_handler)),
                             ),
                             CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, mask as isize),
                         )),
-                        TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                             &raw mut (*this).base.base_code_assembler,
                             (target_handler.base.ptr() & mask) as isize,
                         )),
@@ -11535,17 +10833,11 @@ impl AccessorAssembler {
             }
             offset = CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, field_offset as isize);
             holder = if matches!(field_location, FieldLocation::InObject) {
-                cast_2!(this, receiver)
+                cast!(&raw mut (*this).base.base_code_assembler, receiver, HeapObject)
             } else {
                 CodeStubAssembler::load_fast_properties(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, receiver, JSReceiver),
                     true,
                 )
             };
@@ -11553,21 +10845,15 @@ impl AccessorAssembler {
             // Not specified field index.
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                    TypedCodeAssemblerVariable::value(var_handler),
                 )),
                 miss,
                 GotoHint::None,
             );
             let smi_handler =
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                    MaybeObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                    rt::EMPTY.as_ptr(),
-                ));
+                cast!(&raw mut (*this).base.base_code_assembler, TypedCodeAssemblerVariable::value(var_handler), Smi);
             let handler_word = CodeStubAssembler::smi_to_int32(this as *mut CodeStubAssembler, smi_handler);
             let mut mask =
                 (<BitField<LoadHandlerKind, 0, 4>>::MASK_LOAD_HANDLER_KIND | <BitField<bool, 18, 1>>::MASK_BOOL) as i32;
@@ -11575,6 +10861,7 @@ impl AccessorAssembler {
             if !matches!(field_location, FieldLocation::NotSpecified) {
                 // For non-double field, the field location must be specified since we
                 // have handlers to deal with these situations.
+                rt::dcheck!(matches!(field_kind, FieldKind::NonDouble));
                 mask |= <BitField<bool, 17, 1>>::MASK_BOOL as i32;
             }
             // Compute target_handler.
@@ -11586,14 +10873,14 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
+                    TNode::from_t_node_int32_t(CodeAssembler::word32_and(
                         &raw mut (*this).base.base_code_assembler,
                         handler_word,
                         CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, mask),
                     )),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         target_handler.value(),
                     )),
@@ -11603,7 +10890,7 @@ impl AccessorAssembler {
             );
             let offset_in_words = CodeAssembler::signed_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
+                TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word_from_word32::<
                     u32,
                     6,
                     11,
@@ -11612,33 +10899,27 @@ impl AccessorAssembler {
                     { BitField::<u32, 6, 11, u32>::MASK_U32 },
                 >(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    TNode::from_t_node_int32_t(handler_word),
                 )),
             );
             offset = CodeStubAssembler::times_tagged_size(this as *mut CodeStubAssembler, offset_in_words);
             if matches!(field_location, FieldLocation::InObject) {
-                holder = cast_2!(this, receiver);
+                holder = cast!(&raw mut (*this).base.base_code_assembler, receiver, HeapObject);
             } else if matches!(field_location, FieldLocation::OutOfObject) {
                 holder = CodeStubAssembler::load_fast_properties(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, receiver, JSReceiver),
                     true,
                 );
             } else {
                 let is_inobject = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 17, 1>>::MASK_BOOL }>(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(handler_word),
+                    TNode::from_t_node_int32_t(handler_word),
                 );
                 {
                     rt::temp!(t, function_2<TNode<HeapObject>>);
                     rt::temp!(t_2, function_2<TNode<HeapObject>>);
-                    function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerLoadICFieldClosure_2>(
+                    function_2::<TNode<HeapObject>>::construct(
                         t.p(),
                         AccessorAssemblerLoadICFieldClosure_2 { this_: this, receiver: &raw mut receiver },
                     );
@@ -11647,7 +10928,7 @@ impl AccessorAssembler {
                         is_inobject,
                         t.live(),
                         {
-                            function_2::<TNode<HeapObject>>::construct::<AccessorAssemblerLoadICFieldClosure>(
+                            function_2::<TNode<HeapObject>>::construct(
                                 t_2.p(),
                                 AccessorAssemblerLoadICFieldClosure { this_: this, receiver: &raw mut receiver },
                             );
@@ -11668,18 +10949,18 @@ impl AccessorAssembler {
             // field transitioned to a Tagged field, and was then assigned a Smi.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(value),
+                    TNode::from_t_node_object(value),
                 )),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
+                TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
                     &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    cast_2!(this, value),
+                    cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
                 )),
                 miss,
                 GotoHint::None,
@@ -11687,14 +10968,17 @@ impl AccessorAssembler {
             // Rebox double.
             ExitPoint::return_(
                 &raw mut direct_exit,
-                TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
+                TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                     this as *mut CodeStubAssembler,
-                    CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, cast_2!(this, value)),
+                    CodeStubAssembler::load_heap_number_value(
+                        this as *mut CodeStubAssembler,
+                        cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
+                    ),
                 )),
             );
         }
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss_FromBaseline,
             LazyLoadICParameters::context(p),
@@ -11716,7 +11000,7 @@ pub struct AccessorAssemblerLoadICFieldClosure_2 {
 impl AccessorAssemblerLoadICFieldClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> CodeAssemblerCheckedNode<Object, true> {
-        CodeAssembler::cast_t_node::<Object>(
+        CodeAssembler::cast_t_node(
             &raw mut (*(*this).this_).base.base_code_assembler,
             *(*this).receiver,
             rt::EMPTY.as_ptr(),
@@ -11736,7 +11020,7 @@ impl AccessorAssemblerLoadICFieldClosure {
     pub unsafe fn call(this: *const Self) -> TNode<HeapObject> {
         CodeStubAssembler::load_fast_properties(
             (*this).this_ as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+            CodeAssemblerCheckedNode::to_t_node::<JSReceiver>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 *(*this).receiver,
                 rt::EMPTY.as_ptr(),
@@ -11746,8 +11030,8 @@ impl AccessorAssemblerLoadICFieldClosure {
     }
 }
 
-rt::forward!(AccessorAssemblerLoadICFieldClosure_2 as Call<CodeAssemblerCheckedNode<Object, true>, 0, (), ()>: call(this: *const Self) -> CodeAssemblerCheckedNode<Object, true> = Self::call);
-rt::forward!(AccessorAssemblerLoadICFieldClosure as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
+rt::forward!(AccessorAssemblerLoadICFieldClosure_2 as Call<CodeAssemblerCheckedNode<Object, true>, 0>: call(this: *const Self) -> CodeAssemblerCheckedNode<Object, true> = Self::call);
+rt::forward!(AccessorAssemblerLoadICFieldClosure as Call<TNode<HeapObject>, 0>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 impl AccessorAssembler {
     /// Can be used in the receiver != lookup_start_object case.
@@ -11762,6 +11046,10 @@ impl AccessorAssembler {
         exit_point: *mut ExitPoint,
     ) {
         // Not monomorphic -- this cases is handled in the bytecode handler.
+        rt::dcheck!(matches!(
+            CodeAssemblerVariable::rep(var_handler as *const CodeAssemblerVariable),
+            MachineRepresentation::Tagged
+        ));
         {
             rt::object!(
                 try_megamorphic = CodeAssemblerLabel::construct(
@@ -11783,12 +11071,12 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::megamorphic_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_977_VALUE.p() }),
                 )),
                 try_megamorphic,
@@ -11796,12 +11084,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_homomorphic_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_homomorphic_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
-                        this as *mut CodeStubAssembler,
-                        feedback,
-                    )),
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, feedback)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_320_VALUE.p() }),
                 )),
                 try_homomorphic,
@@ -11809,56 +11094,48 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::mega_dom_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::mega_dom_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_990_VALUE.p() }),
                 )),
                 try_megadom,
                 GotoHint::None,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, miss);
-            bind!(this, try_megamorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
             Self::try_probe_stub_cache(
                 this,
                 Isolate::load_stub_cache(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
                 LoadICParameters::lookup_start_object(p),
                 lookup_start_object_map,
-                <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LoadICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), Name),
                 if_handler,
                 var_handler,
                 miss,
             );
-            bind!(this, try_homomorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_homomorphic);
             Self::try_homomorphic_case(
                 this,
-                TNode::<Object>::from_t_node_js_any(LoadICParameters::lookup_start_object(p)),
+                TNode::from_t_node_js_any(LoadICParameters::lookup_start_object(p)),
                 lookup_start_object_map,
-                <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LoadICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                )),
-                TNode::<Object>::from_t_node_heap_object(LoadICParameters::vector(p)),
+                cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), Name),
+                TNode::from_t_node_heap_object(LoadICParameters::vector(p)),
                 LoadICParameters::slot(p),
                 miss,
                 exit_point,
             );
-            bind!(this, try_megadom);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megadom);
             Self::try_mega_dom_case(
                 this,
                 LoadICParameters::context(p),
-                TNode::<Object>::from_t_node_js_any(LoadICParameters::lookup_start_object(p)),
+                TNode::from_t_node_js_any(LoadICParameters::lookup_start_object(p)),
                 lookup_start_object_map,
                 var_handler,
-                TNode::<Object>::from_t_node_heap_object(LoadICParameters::vector(p)),
+                TNode::from_t_node_heap_object(LoadICParameters::vector(p)),
                 LoadICParameters::slot(p),
                 miss,
                 exit_point,
@@ -11877,18 +11154,20 @@ impl AccessorAssembler {
             TNode::<Object>::from_t_node_js_any(LoadICParameters::receiver_and_lookup_start_object(p));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(lookup_start_object),
+                TNode::from_t_node_object(lookup_start_object),
             )),
             miss,
             GotoHint::None,
         );
-        let lookup_start_object_map =
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, lookup_start_object));
+        let lookup_start_object_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -11906,7 +11185,7 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_prototype_string(
+                TNode::from_t_node(CodeStubAssembler::is_prototype_string(
                     this as *mut CodeStubAssembler,
                     LoadICParameters::name(p),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_537_VALUE.p() }),
@@ -11916,50 +11195,38 @@ impl AccessorAssembler {
             );
             CodeStubAssembler::goto_if_prototype_requires_runtime_lookup(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, lookup_start_object),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
                 lookup_start_object_map,
                 not_function_prototype,
             );
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_js_any(CodeStubAssembler::load_js_function_prototype(
+                TNode::from_t_node_js_any(CodeStubAssembler::load_js_function_prototype(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        lookup_start_object,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSFunction),
                     miss,
-                    std::ptr::null_mut::<CodeAssemblerLabel>(),
-                    std::ptr::null_mut::<TypedCodeAssemblerVariable<JSAny>>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 )),
             );
-            bind!(this, not_function_prototype);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_function_prototype);
         }
         let instance_type =
             CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, lookup_start_object_map);
         Self::generic_property_load(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_not_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    lookup_start_object,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSAnyNotSmi),
             lookup_start_object_map,
-            TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+            TNode::from_t_node_uint16_t(instance_type),
             p,
             miss,
             AccessorAssemblerUseStubCache::DontUseStubCache,
         );
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_t_node_js_any::<Smi>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_t_node_js_any(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::LoadNoFeedbackIC_Miss,
-            TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+            TNode::from_t_node_context(LoadICParameters::context(p)),
             LoadICParameters::receiver(p),
             LoadICParameters::name(p),
             ic_kind,
@@ -11976,11 +11243,13 @@ impl AccessorAssembler {
         let lookup_start_object = TNode::<Object>::from_t_node_js_any(LoadICParameters::lookup_start_object(p));
         // The lookup start object cannot be a SMI, since it's the home object's
         // prototype, and it's not possible to set SMIs as prototypes.
-        let lookup_start_object_map =
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, lookup_start_object));
+        let lookup_start_object_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -11991,24 +11260,18 @@ impl AccessorAssembler {
             CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, lookup_start_object_map);
         Self::generic_property_load(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_not_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    lookup_start_object,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSAnyNotSmi),
             lookup_start_object_map,
-            TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+            TNode::from_t_node_uint16_t(instance_type),
             p,
             miss,
             AccessorAssemblerUseStubCache::DontUseStubCache,
         );
-        bind!(this, miss);
-        CodeAssembler::tail_call_runtime_object_t_node::<JSAny>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        CodeAssembler::tail_call_runtime_object_function_id_js_any(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::LoadWithReceiverNoFeedbackIC_Miss,
-            TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+            TNode::from_t_node_context(LoadICParameters::context(p)),
             LoadICParameters::receiver(p),
             LoadICParameters::lookup_start_object(p),
             LoadICParameters::name(p),
@@ -12044,25 +11307,18 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(maybe_feedback_vector),
+                TNode::from_t_node_heap_object(maybe_feedback_vector),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1942_VALUE.p() }),
             )),
             no_feedback,
             GotoHint::None,
         );
-        let slot = function_2::<TNode<TaggedIndex>>::call(lazy_slot);
-        let vector =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                maybe_feedback_vector,
-                rt::EMPTY.as_ptr(),
-            ));
+        let slot = function_2::call(lazy_slot);
+        let vector = cast!(&raw mut (*this).base.base_code_assembler, maybe_feedback_vector, FeedbackVector);
         Self::load_global_ic_try_property_cell_case(this, vector, slot, lazy_context, exit_point, try_handler, miss);
-        bind!(this, try_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_handler);
         Self::load_global_ic_try_handler_case(
             this,
             vector,
@@ -12073,7 +11329,7 @@ impl AccessorAssembler {
             exit_point,
             miss,
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -12081,8 +11337,8 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_465_VALUE.p() }),
             ),
         );
-        let context = function_2::<TNode<Context>>::call(lazy_context);
-        let name = function_2::<TNode<Name>>::call(lazy_name);
+        let context = function_2::call(lazy_context);
+        let name = function_2::call(lazy_name);
         ExitPoint::return_call_runtime_heap_object(
             exit_point,
             FunctionId::LoadGlobalIC_Miss,
@@ -12092,17 +11348,17 @@ impl AccessorAssembler {
             maybe_feedback_vector,
             CodeAssembler::smi_constant_typeof_mode(&raw mut (*this).base.base_code_assembler, typeof_mode),
         );
-        bind!(this, no_feedback);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
         let ic_kind = if matches!(typeof_mode, TypeofMode::Inside) {
             FeedbackSlotKind::LoadGlobalInsideTypeof
         } else {
             FeedbackSlotKind::LoadGlobalNotInsideTypeof
         } as i32;
-        ExitPoint::return_call_builtin_context::<Name, Smi>(
+        ExitPoint::return_call_builtin_with_2_args(
             exit_point,
             builtin::LoadGlobalIC_NoFeedback,
-            function_2::<TNode<Context>>::call(lazy_context),
-            function_2::<TNode<Name>>::call(lazy_name),
+            function_2::call(lazy_context),
+            function_2::call(lazy_name),
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, ic_kind),
         );
     }
@@ -12137,48 +11393,38 @@ impl AccessorAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let maybe_weak_ref = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
-            this as *mut CodeStubAssembler,
-            vector,
-            slot,
-            0,
-        );
+        let maybe_weak_ref =
+            CodeStubAssembler::load_feedback_vector_slot(this as *mut CodeStubAssembler, vector, slot, 0);
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                maybe_weak_ref,
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, maybe_weak_ref)),
             if_lexical_var,
             if_property_cell,
             BranchHint::None,
         );
-        bind!(this, if_property_cell);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_property_cell);
         // This branch also handles the "handler mode": the weak reference is
         // cleared, the feedback extra is the handler. In that case we jump to
         // try_handler. (See FeedbackNexus::configure_handler_mode.)
-        let property_cell =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_cell_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                    this as *mut CodeStubAssembler,
-                    maybe_weak_ref,
-                    try_handler,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let property_cell = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                this as *mut CodeStubAssembler,
+                maybe_weak_ref,
+                try_handler
+            ),
+            PropertyCell
+        );
         let value = CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_property_cell(property_cell),
+            TNode::from_t_node_property_cell(property_cell),
             offset_of!(PropertyCell, value) as i32,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
                 TNode::<UnionHeapObject>::from_t_node_property_cell_hole(
                     CodeStubAssembler::property_cell_hole_constant(this as *mut CodeStubAssembler),
                 ),
@@ -12188,7 +11434,7 @@ impl AccessorAssembler {
             GotoHint::None,
         );
         ExitPoint::return_(exit_point, value);
-        bind!(this, if_lexical_var);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_lexical_var);
         // This branch handles the "lexical variable mode": the feedback is a SMI
         // encoding the variable location. (See
         // FeedbackNexus::configure_lexical_var_mode.)
@@ -12201,35 +11447,29 @@ impl AccessorAssembler {
         );
         let lexical_handler = CodeStubAssembler::smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    maybe_weak_ref,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, maybe_weak_ref, Smi),
         );
         let context_index = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
                 { BIT_FIELD_SHIFT_0 },
                 { BitField::<u32, 0, 12, u32>::MASK_U32 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lexical_handler),
+                TNode::from_t_node_int_ptr_t(lexical_handler),
             )),
         );
         let slot_index = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
                 { BIT_FIELD_SHIFT_12 },
                 { BitField::<u32, 12, 18, u32>::MASK_U32 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lexical_handler),
+                TNode::from_t_node_int_ptr_t(lexical_handler),
             )),
         );
-        let context = function_2::<TNode<Context>>::call(lazy_context);
+        let context = function_2::call(lazy_context);
         let script_context =
             CodeStubAssembler::load_script_context(this as *mut CodeStubAssembler, context, context_index);
         let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElement(
@@ -12269,28 +11509,17 @@ impl AccessorAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let feedback_element = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
-            this as *mut CodeStubAssembler,
-            vector,
-            slot,
-            TAGGED_SIZE,
-        );
-        let handler =
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                MaybeObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                feedback_element,
-                rt::EMPTY.as_ptr(),
-            ));
+        let feedback_element =
+            CodeStubAssembler::load_feedback_vector_slot(this as *mut CodeStubAssembler, vector, slot, TAGGED_SIZE);
+        let handler = cast!(&raw mut (*this).base.base_code_assembler, feedback_element, Object);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(handler),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                    CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_object(handler),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::uninitialized_symbol_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_415_VALUE.p() }),
             )),
             miss,
@@ -12301,37 +11530,33 @@ impl AccessorAssembler {
         } else {
             OnNonExistent::ReturnUndefined
         };
-        let context = function_2::<TNode<Context>>::call(lazy_context);
+        let context = function_2::call(lazy_context);
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
-        let receiver =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_global_proxy_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::GLOBAL_PROXY_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        let global =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_any_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let receiver = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::GLOBAL_PROXY_INDEX as i32
+            ),
+            JSGlobalProxy
+        );
+        let global = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::EXTENSION_INDEX as i32
+            ),
+            JSAny
+        );
         rt::local!(lazy_p, LazyLoadICParameters);
         {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_4, function_2<TNode<Name>>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             rt::temp!(t_3, function_2<TNode<TaggedIndex>>);
-            function_2::<TNode<Context>>::construct::<AccessorAssemblerLoadGlobalICTryHandlerCaseClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 AccessorAssemblerLoadGlobalICTryHandlerCaseClosure { context },
             );
@@ -12339,33 +11564,33 @@ impl AccessorAssembler {
                 lazy_p,
                 this,
                 t.live(),
-                TNode::<JSAny>::from_t_node_js_global_proxy(receiver),
+                TNode::from_t_node_js_global_proxy(receiver),
                 {
-                    function_2::<TNode<Object>>::construct_2::<*mut function_2<TNode<Name>>, function_2<TNode<Name>>>(
+                    function_2::<TNode<Object>>::construct_2::<function_2<TNode<Name>>, *mut function_2<TNode<Name>>>(
                         t_2.p(),
                         {
-                            *t_4.p() = function_2::<TNode<Name>>::new_copy(lazy_name);
+                            *t_4.p() = function_2::new_copy(lazy_name);
                             t_4.live()
                         },
                     );
                     t_2.live()
                 },
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2>(
+                    function_2::<TNode<TaggedIndex>>::construct(
                         t_3.p(),
                         AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2 { slot },
                     );
                     t_3.live()
                 },
-                TNode::<HeapObject>::from_t_node_feedback_vector(vector),
-                optional::<TNode<JSAny>>::from_v_ref(global),
+                TNode::from_t_node_feedback_vector(vector),
+                optional::from_value_ref(global),
             );
         }
         let _lazy_p = rt::guard(lazy_p);
         Self::handle_load_ic_handler_case(
             this,
             lazy_p,
-            TNode::<MaybeObject>::from_t_node_object(handler),
+            TNode::from_t_node_object(handler),
             miss,
             exit_point,
             ICMode::GlobalIC,
@@ -12398,8 +11623,8 @@ impl AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2 {
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> { (*this).slot }
 }
 
-rt::forward!(AccessorAssemblerLoadGlobalICTryHandlerCaseClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerLoadGlobalICTryHandlerCaseClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AccessorAssemblerLoadGlobalICTryHandlerCaseClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
 
 impl AccessorAssembler {
     /// This is a copy of ScriptContextTable::lookup. They should be kept in sync.
@@ -12410,16 +11635,14 @@ impl AccessorAssembler {
         found_hole: *mut CodeAssemblerLabel,
         not_found: *mut CodeAssemblerLabel,
     ) {
-        let script_context_table = <CodeAssemblerCheckedNode<Object, true>>::to_script_context_table_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::SCRIPT_CONTEXT_TABLE_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
+        let script_context_table = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::SCRIPT_CONTEXT_TABLE_INDEX as i32
             ),
+            ScriptContextTable
         );
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
@@ -12439,51 +11662,50 @@ impl AccessorAssembler {
         );
         let num_script_contexts = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+            TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::load_object_field_as_uint32_t(
+                TNode::from_t_node_uint32_t(CodeStubAssembler::load_object_field_as_2::<Uint32T>(
                     this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_script_context_table(script_context_table),
+                    TNode::from_t_node_script_context_table(script_context_table),
                     offset_of!(ScriptContextTable, length) as i32,
                 )),
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
-        bind!(this, loop_);
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_);
+        TypedCodeAssemblerVariable::assign(
             context_index,
             CodeAssembler::int_ptr_add(
                 &raw mut (*this).base.base_code_assembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value(context_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(context_index),
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
             ),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(context_index)),
-                TNode::<WordT>::from_t_node_int_ptr_t(num_script_contexts),
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(context_index)),
+                TNode::from_t_node_int_ptr_t(num_script_contexts),
             )),
             not_found,
             GotoHint::None,
         );
-        let script_context = CodeStubAssembler::load_array_element::<ScriptContextTable, IntPtrT, Context>(
+        let script_context = CodeStubAssembler::load_array_element::<_, _, Context, MachineTypeOf_2<Context>>(
             this as *mut CodeStubAssembler,
             script_context_table,
-            TypedCodeAssemblerVariable::<IntPtrT>::value(context_index),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(context_index),
             0,
         );
-        let scope_info =
-            <CodeAssemblerCheckedNode<Object, true>>::to_scope_info_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    script_context,
-                    ContextField::SCOPE_INFO_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let scope_info = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                script_context,
+                ContextField::SCOPE_INFO_INDEX as i32
+            ),
+            ScopeInfo
+        );
         let context_local_index =
             CodeStubAssembler::index_of_local_name(this as *mut CodeStubAssembler, scope_info, name, loop_);
         let var_index = CodeAssembler::int_ptr_add(
@@ -12501,7 +11723,7 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_tdz_hole(
+            TNode::from_t_node(CodeStubAssembler::is_tdz_hole(
                 this as *mut CodeStubAssembler,
                 result,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1577_VALUE.p() }),
@@ -12533,51 +11755,44 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string(
+            TNode::from_t_node(CodeStubAssembler::is_string(
                 this as *mut CodeStubAssembler,
-                cast_2!(this, name),
+                cast!(&raw mut (*this).base.base_code_assembler, name, HeapObject),
             )),
             regular_load,
             GotoHint::None,
         );
         Self::script_context_table_lookup(
             this,
-            <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                name,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, name, Name),
             native_context,
             throw_reference_error,
             regular_load,
         );
-        bind!(this, throw_reference_error);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_reference_error);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_runtime_object_function_id_2::<Object>(
+            CodeAssembler::call_runtime_with_arg::<Object>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::ThrowReferenceError,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 name,
             ),
         );
-        bind!(this, regular_load);
-        let global_object =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_global_object_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::EXTENSION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        CodeAssembler::tail_call_builtin_t_node_t_node::<JSGlobalObject, Object, Smi>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, regular_load);
+        let global_object = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::EXTENSION_INDEX as i32
+            ),
+            JSGlobalObject
+        );
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LoadIC_NoFeedback,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             global_object,
             name,
             smi_typeof_mode,
@@ -12638,7 +11853,7 @@ impl AccessorAssembler {
         let lookup_start_object_map = LoadICParameters::receiver_and_lookup_start_object_map(p);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                 this as *mut CodeStubAssembler,
                 lookup_start_object_map,
             )),
@@ -12648,9 +11863,9 @@ impl AccessorAssembler {
         Self::try_enumerated_keyed_load(this, p, lookup_start_object_map, &raw mut direct_exit);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(LoadICParameters::vector(p)),
+                TNode::from_t_node_heap_object(LoadICParameters::vector(p)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_612_VALUE.p() }),
             )),
             generic,
@@ -12660,30 +11875,24 @@ impl AccessorAssembler {
         let weak_lookup_start_object_map =
             TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_map(lookup_start_object_map),
             ));
         let feedback = Self::try_monomorphic_case(
             this,
             LoadICParameters::slot(p),
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                LoadICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::vector(p), FeedbackVector),
             weak_lookup_start_object_map,
             if_handler,
             var_handler,
             try_polymorphic,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             rt::object!(lazy_p = LazyLoadICParameters::construct(p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -12692,7 +11901,7 @@ impl AccessorAssembler {
                 access_mode,
             );
         }
-        bind!(this, try_polymorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
         let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
             this as *mut CodeStubAssembler,
             feedback,
@@ -12708,12 +11917,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+            TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    strong_feedback,
-                )),
+                TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_feedback)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_723_VALUE.p() }),
             )),
             try_megamorphic,
@@ -12722,18 +11928,12 @@ impl AccessorAssembler {
         Self::handle_polymorphic_case(
             this,
             weak_lookup_start_object_map,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    strong_feedback,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, try_megamorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
         // Check megamorphic case.
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
@@ -12744,10 +11944,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                TNode::from_t_node_heap_object(strong_feedback),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
                     this as *mut CodeStubAssembler,
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_410_VALUE.p() }),
@@ -12756,22 +11956,22 @@ impl AccessorAssembler {
             try_uninitialized,
             BranchHint::None,
         );
-        bind!(this, generic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, generic);
         // TODO(jkummerow): Inline this? Or some of it?
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, HeapObject>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             if matches!(access_mode, LoadAccessMode::Load) {
                 builtin::KeyedLoadIC_Megamorphic
             } else {
                 builtin::KeyedHasIC_Megamorphic
             },
-            TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+            TNode::from_t_node_context(LoadICParameters::context(p)),
             LoadICParameters::receiver(p),
             LoadICParameters::name(p),
             LoadICParameters::slot(p),
             LoadICParameters::vector(p),
         );
-        bind!(this, try_uninitialized);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_uninitialized);
         // Check uninitialized case.
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
@@ -12782,19 +11982,19 @@ impl AccessorAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                    CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_heap_object(strong_feedback),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::uninitialized_symbol_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_241_VALUE.p() }),
             )),
             miss,
             try_polymorphic_name,
             BranchHint::None,
         );
-        bind!(this, try_polymorphic_name);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic_name);
         {
             // We might have a name in feedback, and a weak fixed array in the next
             // slot.
@@ -12838,10 +12038,10 @@ impl AccessorAssembler {
             // Fast-case: The recorded {feedback} matches the {name}.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_object(LoadICParameters::name(p)),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_object(LoadICParameters::name(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_510_VALUE.p() }),
                 )),
                 feedback_matches,
@@ -12866,21 +12066,21 @@ impl AccessorAssembler {
                     if_notinternalized,
                 );
             }
-            bind!(this, if_internalized);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_internalized);
             // The {var_name} now contains a unique name.
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_name)),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_name)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_370_VALUE.p() }),
                 )),
                 if_polymorphic_name,
                 miss,
                 BranchHint::None,
             );
-            bind!(this, if_notinternalized);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notinternalized);
             {
                 rt::object!(
                     TypedCodeAssemblerVariable<IntPtrT>,
@@ -12890,13 +12090,7 @@ impl AccessorAssembler {
                 );
                 CodeStubAssembler::try_internalize_string(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            LoadICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), String),
                     miss,
                     var_index,
                     if_internalized,
@@ -12905,34 +12099,30 @@ impl AccessorAssembler {
                     miss,
                 );
             }
-            bind!(this, feedback_matches);
-            TypedCodeAssemblerVariable::<Name>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, feedback_matches);
+            TypedCodeAssemblerVariable::assign(
                 var_name,
-                <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    LoadICParameters::name(p),
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), Name),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_polymorphic_name);
-            bind!(this, if_polymorphic_name);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_polymorphic_name);
             // If the name comparison succeeded, we know we have a weak fixed array
             // with at least one map/handler pair.
-            CodeAssembler::tail_call_builtin::<JSAny, Name, TaggedIndex, HeapObject>(
+            CodeAssembler::tail_call_builtin_with_4_args(
                 &raw mut (*this).base.base_code_assembler,
                 if matches!(access_mode, LoadAccessMode::Load) {
                     builtin::KeyedLoadIC_PolymorphicName
                 } else {
                     builtin::KeyedHasIC_PolymorphicName
                 },
-                TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+                TNode::from_t_node_context(LoadICParameters::context(p)),
                 LoadICParameters::receiver(p),
-                TypedCodeAssemblerVariable::<Name>::value(var_name),
+                TypedCodeAssemblerVariable::value(var_name),
                 LoadICParameters::slot(p),
                 LoadICParameters::vector(p),
             );
         }
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -12940,14 +12130,14 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1345_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSAny, TaggedIndex, HeapObject>(
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base_code_assembler,
             if matches!(access_mode, LoadAccessMode::Load) {
                 FunctionId::KeyedLoadIC_Miss
             } else {
                 FunctionId::KeyedHasIC_Miss
             },
-            TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+            TNode::from_t_node_context(LoadICParameters::context(p)),
             LoadICParameters::receiver(p),
             LoadICParameters::name(p),
             LoadICParameters::slot(p),
@@ -12971,16 +12161,16 @@ impl AccessorAssembler {
         let lookup_start_object = TNode::<Object>::from_t_node_js_any(LoadICParameters::lookup_start_object(p));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(lookup_start_object),
+                TNode::from_t_node_object(lookup_start_object),
             )),
             if_runtime,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null_or_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_null_or_undefined(
                 this as *mut CodeStubAssembler,
                 lookup_start_object,
             )),
@@ -13027,7 +12217,7 @@ impl AccessorAssembler {
             );
             CodeStubAssembler::try_to_name(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Object>::value(var_name),
+                TypedCodeAssemblerVariable::<Object>::value_object(var_name),
                 if_index,
                 var_index,
                 if_unique_name,
@@ -13035,24 +12225,17 @@ impl AccessorAssembler {
                 if_other,
                 if_notunique,
             );
-            bind!(this, if_unique_name);
-            let pp = LoadICParameters::new(
-                p,
-                TNode::<Object>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_unique_name);
+            let pp = LoadICParameters::new(p, TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_unique)));
+            let lookup_start_object_map = CodeStubAssembler::load_map(
+                this as *mut CodeStubAssembler,
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
             );
-            let lookup_start_object_map =
-                CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, lookup_start_object));
             Self::generic_property_load(
                 this,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_any_not_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    lookup_start_object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSAnyNotSmi),
                 lookup_start_object_map,
-                TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
+                TNode::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
                     this as *mut CodeStubAssembler,
                     lookup_start_object_map,
                 )),
@@ -13060,19 +12243,19 @@ impl AccessorAssembler {
                 if_runtime,
                 AccessorAssemblerUseStubCache::UseStubCache,
             );
-            bind!(this, if_other);
-            TypedCodeAssemblerVariable::<Object>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_other);
+            TypedCodeAssemblerVariable::assign(
                 var_name,
-                CodeAssembler::call_builtin_object::<Object>(
+                CodeAssembler::call_builtin_with_arg(
                     &raw mut (*this).base.base_code_assembler,
                     builtin::ToName,
-                    TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
-                    TypedCodeAssemblerVariable::<Object>::value(var_name),
+                    TNode::from_t_node_context(LoadICParameters::context(p)),
+                    TypedCodeAssemblerVariable::<Object>::value_object(var_name),
                 ),
             );
             CodeStubAssembler::try_to_name(
                 this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Object>::value(var_name),
+                TypedCodeAssemblerVariable::<Object>::value_object(var_name),
                 if_index,
                 var_index,
                 if_unique_name,
@@ -13080,8 +12263,8 @@ impl AccessorAssembler {
                 if_runtime,
                 if_notunique,
             );
-            bind!(this, if_notunique);
-            if FlagValues::INTERNALIZE_ON_THE_FLY.to_bool() {
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notunique);
+            if FlagValues::INTERNALIZE_ON_THE_FLY.to_value() {
                 // Ideally we could return undefined directly here if the name is not
                 // found in the string table, i.e. it was never internalized, but that
                 // invariant doesn't hold with named property interceptors (at this
@@ -13094,12 +12277,10 @@ impl AccessorAssembler {
                 );
                 CodeStubAssembler::try_internalize_string(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            TypedCodeAssemblerVariable::<Object>::value(var_name),
-                            rt::EMPTY.as_ptr(),
-                        ),
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        TypedCodeAssemblerVariable::<Object>::value_object(var_name),
+                        String
                     ),
                     if_index,
                     var_index,
@@ -13108,29 +12289,23 @@ impl AccessorAssembler {
                     if_runtime,
                     if_runtime,
                 );
-                bind!(this, if_in_string_table);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_in_string_table);
                 // TODO(bmeurer): We currently use a version of generic_property_load
                 // here, where we don't try to probe the megamorphic stub cache
                 // after successfully internalizing the incoming string. Past
                 // experiments with this have shown that it causes too much traffic
                 // on the stub cache. We may want to re-evaluate that in the future.
-                let pp = LoadICParameters::new(
-                    p,
-                    TNode::<Object>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
+                let pp =
+                    LoadICParameters::new(p, TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_unique)));
+                let lookup_start_object_map = CodeStubAssembler::load_map(
+                    this as *mut CodeStubAssembler,
+                    cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
                 );
-                let lookup_start_object_map =
-                    CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, lookup_start_object));
                 Self::generic_property_load(
                     this,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_any_not_smi_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            lookup_start_object,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSAnyNotSmi),
                     lookup_start_object_map,
-                    TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
+                    TNode::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
                         this as *mut CodeStubAssembler,
                         lookup_start_object_map,
                     )),
@@ -13141,28 +12316,24 @@ impl AccessorAssembler {
             } else {
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_runtime);
             }
-            bind!(this, if_index);
-            let lookup_start_object_map =
-                CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, lookup_start_object));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_index);
+            let lookup_start_object_map = CodeStubAssembler::load_map(
+                this as *mut CodeStubAssembler,
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, HeapObject),
+            );
             Self::generic_element_load(
                 this,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_any_not_smi_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    lookup_start_object,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, lookup_start_object, JSAnyNotSmi),
                 lookup_start_object_map,
-                TNode::<Int32T>::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
+                TNode::from_t_node_uint16_t(CodeStubAssembler::load_map_instance_type(
                     this as *mut CodeStubAssembler,
                     lookup_start_object_map,
                 )),
-                TypedCodeAssemblerVariable::<IntPtrT>::value(var_index),
+                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
                 if_runtime,
             );
         }
-        bind!(this, if_runtime);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_runtime);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -13171,12 +12342,12 @@ impl AccessorAssembler {
             ),
         );
         // TODO(jkummerow): Should we use the GetProperty TF stub instead?
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSAny>(
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GetProperty,
-            TNode::<Object>::from_t_node_context(LoadICParameters::context(p)),
+            TNode::from_t_node_context(LoadICParameters::context(p)),
             LoadICParameters::receiver_and_lookup_start_object(p),
-            TypedCodeAssemblerVariable::<Object>::value(var_name),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_name),
         );
     }
 
@@ -13205,57 +12376,36 @@ impl AccessorAssembler {
             )
         );
         let lookup_start_object_map = LoadICParameters::lookup_start_object_map(p);
-        let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-            &raw mut (*this).base.base_code_assembler,
-            LoadICParameters::name(p),
-            rt::EMPTY.as_ptr(),
-        ));
-        let vector =
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                LoadICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            ));
+        let name = cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::name(p), Name);
+        let vector = cast!(&raw mut (*this).base.base_code_assembler, LoadICParameters::vector(p), FeedbackVector);
         let slot = LoadICParameters::slot(p);
         let context = LoadICParameters::context(p);
         // When we get here, we know that the {name} matches the recorded
         // feedback name in the {vector} and can safely be used for the
         // LoadIC handler logic below.
         // Check if we have a matching handler for the {lookup_start_object_map}.
-        let feedback_element = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
-            this as *mut CodeStubAssembler,
-            vector,
-            slot,
-            TAGGED_SIZE,
-        );
-        let array = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_weak_fixed_array_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                &raw mut (*this).base.base_code_assembler,
-                feedback_element,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let feedback_element =
+            CodeStubAssembler::load_feedback_vector_slot(this as *mut CodeStubAssembler, vector, slot, TAGGED_SIZE);
+        let array = cast!(&raw mut (*this).base.base_code_assembler, feedback_element, WeakFixedArray);
         Self::handle_polymorphic_case(
             this,
-            TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
+            TNode::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(lookup_start_object_map),
+                TNode::from_t_node_map(lookup_start_object_map),
             )),
             array,
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(this as *mut CodeStubAssembler));
             rt::object!(lazy_p = LazyLoadICParameters::construct(p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -13264,7 +12414,7 @@ impl AccessorAssembler {
                 access_mode,
             );
         }
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -13272,14 +12422,14 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_349_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_t_node::<JSAny, Name, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_runtime_with_4_args_2(
             &raw mut (*this).base.base_code_assembler,
             if matches!(access_mode, LoadAccessMode::Load) {
                 FunctionId::KeyedLoadIC_Miss
             } else {
                 FunctionId::KeyedHasIC_Miss
             },
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             LoadICParameters::receiver_and_lookup_start_object(p),
             name,
             slot,
@@ -13341,45 +12491,34 @@ impl AccessorAssembler {
         let receiver_map = StoreICParameters::receiver_map(p);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                this as *mut CodeStubAssembler,
-                receiver_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, receiver_map)),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(StoreICParameters::vector(p)),
+                TNode::from_t_node_heap_object(StoreICParameters::vector(p)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1299_VALUE.p() }),
             )),
             no_feedback,
             GotoHint::None,
         );
         // Check monomorphic case.
-        let weak_receiver_map =
-            TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_map(receiver_map),
-            ));
+        let weak_receiver_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(
+            CodeStubAssembler::make_weak(this as *mut CodeStubAssembler, TNode::from_t_node_map(receiver_map)),
+        );
         let feedback = Self::try_monomorphic_case(
             this,
             StoreICParameters::slot(p),
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                StoreICParameters::vector(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
             weak_receiver_map,
             if_handler,
             var_handler,
             try_polymorphic,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -13390,12 +12529,12 @@ impl AccessorAssembler {
         Self::handle_store_ic_handler_case(
             this,
             p,
-            TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+            TypedCodeAssemblerVariable::value(var_handler),
             miss,
             ICMode::NonGlobalIC,
             ElementSupport::OnlyProperties,
         );
-        bind!(this, try_polymorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
         let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
             this as *mut CodeStubAssembler,
             feedback,
@@ -13411,12 +12550,9 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+            TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    strong_feedback,
-                )),
+                TNode::from_t_node_map(CodeStubAssembler::load_map(this as *mut CodeStubAssembler, strong_feedback)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1030_VALUE.p() }),
             )),
             try_megamorphic,
@@ -13425,25 +12561,19 @@ impl AccessorAssembler {
         Self::handle_polymorphic_case(
             this,
             weak_receiver_map,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    strong_feedback,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, try_megamorphic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
         // Check megamorphic case.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                TNode::from_t_node_heap_object(strong_feedback),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
                     this as *mut CodeStubAssembler,
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1302_VALUE.p() }),
@@ -13456,16 +12586,12 @@ impl AccessorAssembler {
             StoreICParameters::stub_cache(p, CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
             StoreICParameters::receiver(p),
             receiver_map,
-            <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                StoreICParameters::name(p),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, no_feedback);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
         // TODO(v8:12548): refactor SetNamedIC as a subclass of StoreIC, which can
         // be called here and below when !p->is_define_named_own().
         let builtin: Builtin = if StoreICParameters::is_any_define_named_own(p) {
@@ -13473,24 +12599,24 @@ impl AccessorAssembler {
         } else {
             builtin::StoreIC_NoFeedback
         };
-        CodeAssembler::tail_call_builtin_t_node_t_node::<JSAny, Object, Object>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::receiver(p),
             StoreICParameters::name(p),
             StoreICParameters::value(p),
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         let runtime: FunctionId = if StoreICParameters::is_any_define_named_own(p) {
             FunctionId::DefineNamedOwnIC_Miss
         } else {
             FunctionId::StoreIC_Miss
         };
-        CodeAssembler::tail_call_runtime_t_node_object_2::<TaggedIndex, HeapObject, JSAny>(
+        CodeAssembler::tail_call_runtime_t_node_function_id(
             &raw mut (*this).base.base_code_assembler,
             runtime,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::value(p),
             StoreICParameters::slot(p),
             StoreICParameters::vector(p),
@@ -13520,37 +12646,28 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(StoreICParameters::vector(pp)),
+                TNode::from_t_node_heap_object(StoreICParameters::vector(pp)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1471_VALUE.p() }),
             )),
             no_feedback,
             GotoHint::None,
         );
-        let maybe_weak_ref = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+        let maybe_weak_ref = CodeStubAssembler::load_feedback_vector_slot(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(&mut CodeAssembler::cast_t_node::<
-                HeapObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                StoreICParameters::vector(pp),
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(pp), FeedbackVector),
             StoreICParameters::slot(pp),
             0,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                maybe_weak_ref,
-            )),
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, maybe_weak_ref)),
             if_lexical_var,
             if_heapobject,
             BranchHint::None,
         );
-        bind!(this, if_heapobject);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_heapobject);
         {
             rt::object!(
                 try_handler = CodeAssemblerLabel::construct(
@@ -13567,16 +12684,14 @@ impl AccessorAssembler {
             // This branch also handles the "handler mode": the weak reference is
             // cleared, the feedback extra is the handler. In that case we jump to
             // try_handler. (See FeedbackNexus::configure_handler_mode.)
-            let property_cell = <CodeAssemblerCheckedNode<HeapObject, true>>::to_property_cell_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                        this as *mut CodeStubAssembler,
-                        maybe_weak_ref,
-                        try_handler,
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let property_cell = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                    this as *mut CodeStubAssembler,
+                    maybe_weak_ref,
+                    try_handler
                 ),
+                PropertyCell
             );
             rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(this as *mut CodeStubAssembler));
             Self::store_global_ic_property_cell_case(
@@ -13586,7 +12701,7 @@ impl AccessorAssembler {
                 &raw mut direct_exit,
                 miss,
             );
-            bind!(this, try_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_handler);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -13594,52 +12709,45 @@ impl AccessorAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1444_VALUE.p() }),
                 ),
             );
-            let handler = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+            let handler = CodeStubAssembler::load_feedback_vector_slot(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::vector(pp),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(pp), FeedbackVector),
                 StoreICParameters::slot(pp),
                 TAGGED_SIZE,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_maybe_object(handler),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_maybe_object(handler),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::uninitialized_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1420_VALUE.p() }),
                 )),
                 miss,
                 GotoHint::None,
             );
+            // DCHECK(pp->receiver_is_null());
+            // DCHECK(pp->flags_is_null());
             let native_context =
                 CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, StoreICParameters::context(pp));
-            let receiver =
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        TNode::<Context>::from_t_node_native_context(native_context),
-                        ContextField::GLOBAL_PROXY_INDEX as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
+            let receiver = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                    TNode::from_t_node_native_context(native_context),
+                    ContextField::GLOBAL_PROXY_INDEX as i32
+                ),
+                JSReceiver
+            );
             let p = Self::make_store_ic_parameters(
                 this,
                 StoreICParameters::context(pp),
-                optional::<TNode<JSAny>>::from_v_3::<TNode<JSReceiver>, JSReceiver>(receiver),
+                optional::from_value_3::<_, JSReceiver>(receiver),
                 StoreICParameters::name(pp),
                 StoreICParameters::value(pp),
-                optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
                 StoreICParameters::slot(pp),
                 StoreICParameters::vector(pp),
                 StoreICMode::Default,
@@ -13652,18 +12760,18 @@ impl AccessorAssembler {
                 ICMode::GlobalIC,
                 ElementSupport::OnlyProperties,
             );
-            bind!(this, miss);
-            CodeAssembler::tail_call_runtime_object_heap_object(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+            CodeAssembler::tail_call_runtime_heap_object_object(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::StoreGlobalIC_Miss,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(pp)),
+                TNode::from_t_node_context(StoreICParameters::context(pp)),
                 StoreICParameters::value(pp),
                 StoreICParameters::slot(pp),
                 StoreICParameters::vector(pp),
                 StoreICParameters::name(pp),
             );
         }
-        bind!(this, if_lexical_var);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_lexical_var);
         // This branch handles the "lexical variable mode": the feedback is a SMI
         // encoding the variable location. (See
         // FeedbackNexus::configure_lexical_var_mode.)
@@ -13676,32 +12784,26 @@ impl AccessorAssembler {
         );
         let lexical_handler = CodeStubAssembler::smi_untag(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_smi_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    maybe_weak_ref,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            cast!(&raw mut (*this).base.base_code_assembler, maybe_weak_ref, Smi),
         );
         let context_index = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
                 { BIT_FIELD_SHIFT_0 },
                 { BitField::<u32, 0, 12, u32>::MASK_U32 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lexical_handler),
+                TNode::from_t_node_int_ptr_t(lexical_handler),
             )),
         );
         let slot_index = CodeAssembler::signed_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
+            TNode::from_t_node_uint_ptr_t(CodeStubAssembler::decode_word::<
                 { BIT_FIELD_SHIFT_12 },
                 { BitField::<u32, 12, 18, u32>::MASK_U32 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(lexical_handler),
+                TNode::from_t_node_int_ptr_t(lexical_handler),
             )),
         );
         let script_context = CodeStubAssembler::load_script_context(
@@ -13716,11 +12818,11 @@ impl AccessorAssembler {
             StoreICParameters::value(pp),
         );
         CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, StoreICParameters::value(pp));
-        bind!(this, no_feedback);
-        CodeAssembler::tail_call_runtime_function_id_object(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
+        CodeAssembler::tail_call_runtime_with_2_args(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::StoreGlobalICNoFeedback_Miss,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(pp)),
+            TNode::from_t_node_context(StoreICParameters::context(pp)),
             StoreICParameters::value(pp),
             StoreICParameters::name(pp),
         );
@@ -13745,19 +12847,19 @@ impl AccessorAssembler {
         // runtime.
         let cell_contents = CodeStubAssembler::load_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_property_cell(property_cell),
+            TNode::from_t_node_property_cell(property_cell),
             offset_of!(PropertyCell, value) as i32,
         );
         let details = CodeStubAssembler::load_and_untag_to_word32_object_field(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_property_cell(property_cell),
+            TNode::from_t_node_property_cell(property_cell),
             offset_of!(PropertyCell, property_details_raw) as i32,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_int32_t(details),
+                TNode::from_t_node_int32_t(details),
                 PropertyDetails::ATTRIBUTES_READ_ONLY_MASK as u32,
             )),
             miss,
@@ -13766,7 +12868,7 @@ impl AccessorAssembler {
         let type_ = CodeStubAssembler::decode_word32::<
             { BIT_FIELD_SHIFT_5 },
             { <BitField<PropertyCellType, 5, 3>>::MASK_PROPERTY_CELL_TYPE },
-        >(this as *mut CodeStubAssembler, TNode::<Word32T>::from_t_node_int32_t(details));
+        >(this as *mut CodeStubAssembler, TNode::from_t_node_int32_t(details));
         rt::object!(
             constant = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base_code_assembler,
@@ -13787,10 +12889,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(type_),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint32_t(type_),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     PropertyCellType::Constant as i32,
                 )),
@@ -13800,10 +12902,10 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(type_),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint32_t(type_),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     PropertyCellType::Mutable as i32,
                 )),
@@ -13813,64 +12915,70 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(cell_contents),
+                TNode::from_t_node_object(cell_contents),
             )),
             not_smi,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, store);
-        bind!(this, not_smi);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_smi);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(value),
+                TNode::from_t_node_object(value),
             )),
             miss,
             GotoHint::None,
         );
-        let expected_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, cell_contents));
-        let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, value));
+        let expected_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, cell_contents, HeapObject),
+        );
+        let map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, value, HeapObject),
+        );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_map(expected_map),
-                TNode::<UnionHeapObject>::from_t_node_map(map),
+                TNode::from_t_node_map(expected_map),
+                TNode::from_t_node_map(map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_885_VALUE.p() }),
             )),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, store);
-        bind!(this, store);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, store);
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_property_cell(property_cell),
+            TNode::from_t_node_property_cell(property_cell),
             offset_of!(PropertyCell, value) as i32,
             value,
         );
         ExitPoint::return_(exit_point, value);
-        bind!(this, constant);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, constant);
         // Since |value| is never the hole, the equality check below also handles an
         // invalidated property cell correctly.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(cell_contents),
-                TNode::<UnionHeapObject>::from_t_node_object(value),
+                TNode::from_t_node_object(cell_contents),
+                TNode::from_t_node_object(value),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1840_VALUE.p() }),
             )),
             miss,
@@ -13927,45 +13035,34 @@ impl AccessorAssembler {
             let receiver_map = StoreICParameters::receiver_map(p);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                    this as *mut CodeStubAssembler,
-                    receiver_map,
-                )),
+                TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, receiver_map)),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_heap_object(StoreICParameters::vector(p)),
+                    TNode::from_t_node_heap_object(StoreICParameters::vector(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_407_VALUE.p() }),
                 )),
                 no_feedback,
                 GotoHint::None,
             );
             // Check monomorphic case.
-            let weak_receiver_map =
-                TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
-                    this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(receiver_map),
-                ));
+            let weak_receiver_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(
+                CodeStubAssembler::make_weak(this as *mut CodeStubAssembler, TNode::from_t_node_map(receiver_map)),
+            );
             let feedback = Self::try_monomorphic_case(
                 this,
                 StoreICParameters::slot(p),
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::vector(p),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
                 weak_receiver_map,
                 if_handler,
                 var_handler,
                 try_polymorphic,
             );
-            bind!(this, if_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -13976,12 +13073,12 @@ impl AccessorAssembler {
             Self::handle_store_ic_handler_case(
                 this,
                 p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 ICMode::NonGlobalIC,
                 ElementSupport::SupportElements,
             );
-            bind!(this, try_polymorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
             let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 feedback,
@@ -13997,9 +13094,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
                         strong_feedback,
                     )),
@@ -14011,18 +13108,12 @@ impl AccessorAssembler {
             Self::handle_polymorphic_case(
                 this,
                 weak_receiver_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        strong_feedback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
                 if_handler,
                 var_handler,
                 miss,
             );
-            bind!(this, try_megamorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
             // Check megamorphic case.
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -14033,30 +13124,30 @@ impl AccessorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::megamorphic_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1085_VALUE.p() }),
                 )),
                 no_feedback,
                 try_polymorphic_name,
                 BranchHint::None,
             );
-            bind!(this, no_feedback);
-            CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, HeapObject>(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
+            CodeAssembler::tail_call_builtin_with_5_args(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::KeyedStoreIC_Megamorphic,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 StoreICParameters::receiver(p),
                 StoreICParameters::name(p),
                 StoreICParameters::value(p),
                 StoreICParameters::slot(p),
                 StoreICParameters::vector(p),
             );
-            bind!(this, try_polymorphic_name);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic_name);
             {
                 // We might have a name in feedback, and a fixed array in the next slot.
                 CodeAssembler::comment_message_with_source_location(
@@ -14099,10 +13190,10 @@ impl AccessorAssembler {
                 // Fast-case: The recorded {feedback} matches the {name}.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                        TNode::<UnionHeapObject>::from_t_node_object(StoreICParameters::name(p)),
+                        TNode::from_t_node_heap_object(strong_feedback),
+                        TNode::from_t_node_object(StoreICParameters::name(p)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_827_VALUE.p() }),
                     )),
                     feedback_matches,
@@ -14127,21 +13218,21 @@ impl AccessorAssembler {
                         if_notinternalized,
                     );
                 }
-                bind!(this, if_internalized);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_internalized);
                 // The {var_name} now contains a unique name.
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                        TNode::<UnionHeapObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_name)),
+                        TNode::from_t_node_heap_object(strong_feedback),
+                        TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_name)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_256_VALUE.p() }),
                     )),
                     if_polymorphic_name,
                     miss,
                     BranchHint::None,
                 );
-                bind!(this, if_notinternalized);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notinternalized);
                 {
                     rt::object!(
                         TypedCodeAssemblerVariable<IntPtrT>,
@@ -14151,13 +13242,7 @@ impl AccessorAssembler {
                     );
                     CodeStubAssembler::try_internalize_string(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                            Object,
-                        >(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), String),
                         miss,
                         var_index,
                         if_internalized,
@@ -14166,41 +13251,23 @@ impl AccessorAssembler {
                         miss,
                     );
                 }
-                bind!(this, feedback_matches);
-                TypedCodeAssemblerVariable::<Name>::assign(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, feedback_matches);
+                TypedCodeAssemblerVariable::assign(
                     var_name,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_polymorphic_name);
-                bind!(this, if_polymorphic_name);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_polymorphic_name);
                 {
                     // If the name comparison succeeded, we know we have a feedback vector
                     // with at least one map/handler pair.
-                    let feedback_element = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+                    let feedback_element = CodeStubAssembler::load_feedback_vector_slot(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                &raw mut (*this).base.base_code_assembler,
-                                StoreICParameters::vector(p),
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
                         StoreICParameters::slot(p),
                         TAGGED_SIZE,
                     );
-                    let array = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_weak_fixed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            feedback_element,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    );
+                    let array = cast!(&raw mut (*this).base.base_code_assembler, feedback_element, WeakFixedArray);
                     rt::object!(
                         TypedCodeAssemblerVariable<MaybeObject>,
                         var_polymorphic_handler = TypedCodeAssemblerVariable::<MaybeObject>::construct::<
@@ -14222,15 +13289,15 @@ impl AccessorAssembler {
                         var_polymorphic_handler,
                         miss,
                     );
-                    bind!(this, if_polymorphic_handler);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_polymorphic_handler);
                     let name_p = StoreICParameters::with_name(
                         p,
-                        TNode::<Object>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_name)),
+                        TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_name)),
                     );
                     Self::handle_store_ic_handler_case(
                         this,
                         &raw const name_p,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_polymorphic_handler),
+                        TypedCodeAssemblerVariable::value(var_polymorphic_handler),
                         miss,
                         ICMode::NonGlobalIC,
                         ElementSupport::SupportElements,
@@ -14238,7 +13305,7 @@ impl AccessorAssembler {
                 }
             }
         }
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -14246,10 +13313,10 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_651_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_object_2::<TaggedIndex, HeapObject, JSAny>(
+        CodeAssembler::tail_call_runtime_t_node_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedStoreIC_Miss,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::value(p),
             StoreICParameters::slot(p),
             StoreICParameters::vector(p),
@@ -14287,7 +13354,7 @@ impl AccessorAssembler {
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node_int32_t(needs_set_function_name),
+                    TNode::from_t_node_int32_t(needs_set_function_name),
                     did_set_function_name_if_needed,
                     GotoHint::None,
                 );
@@ -14298,15 +13365,15 @@ impl AccessorAssembler {
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1938_VALUE.p() }),
                     ),
                 );
-                CodeAssembler::call_runtime_function_id_3::<Object>(
+                CodeAssembler::call_runtime_with_2_args::<Object>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::SetFunctionName,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::value(p),
                     StoreICParameters::name(p),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, did_set_function_name_if_needed);
-                bind!(this, did_set_function_name_if_needed);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, did_set_function_name_if_needed);
             }
             rt::object!(
                 TypedCodeAssemblerVariable<MaybeObject>,
@@ -14348,45 +13415,34 @@ impl AccessorAssembler {
             let receiver_map = StoreICParameters::receiver_map(p);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                    this as *mut CodeStubAssembler,
-                    receiver_map,
-                )),
+                TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, receiver_map)),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_heap_object(StoreICParameters::vector(p)),
+                    TNode::from_t_node_heap_object(StoreICParameters::vector(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_162_VALUE.p() }),
                 )),
                 no_feedback,
                 GotoHint::None,
             );
             // Check monomorphic case.
-            let weak_receiver_map =
-                TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
-                    this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(receiver_map),
-                ));
+            let weak_receiver_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(
+                CodeStubAssembler::make_weak(this as *mut CodeStubAssembler, TNode::from_t_node_map(receiver_map)),
+            );
             let feedback = Self::try_monomorphic_case(
                 this,
                 StoreICParameters::slot(p),
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::vector(p),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
                 weak_receiver_map,
                 if_handler,
                 var_handler,
                 try_polymorphic,
             );
-            bind!(this, if_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -14397,12 +13453,12 @@ impl AccessorAssembler {
             Self::handle_store_ic_handler_case(
                 this,
                 p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 ICMode::NonGlobalIC,
                 ElementSupport::SupportElements,
             );
-            bind!(this, try_polymorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
             let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 feedback,
@@ -14418,9 +13474,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
                         strong_feedback,
                     )),
@@ -14432,18 +13488,12 @@ impl AccessorAssembler {
             Self::handle_polymorphic_case(
                 this,
                 weak_receiver_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        strong_feedback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
                 if_handler,
                 var_handler,
                 miss,
             );
-            bind!(this, try_megamorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
             // Check megamorphic case.
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -14454,28 +13504,28 @@ impl AccessorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::megamorphic_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_773_VALUE.p() }),
                 )),
                 no_feedback,
                 try_polymorphic_name,
                 BranchHint::None,
             );
-            bind!(this, no_feedback);
-            CodeAssembler::tail_call_builtin_t_node_t_node::<JSAny, Object, Object>(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
+            CodeAssembler::tail_call_builtin_with_3_args(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::DefineKeyedOwnIC_Megamorphic,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 StoreICParameters::receiver(p),
                 StoreICParameters::name(p),
                 StoreICParameters::value(p),
             );
-            bind!(this, try_polymorphic_name);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic_name);
             {
                 // We might have a name in feedback, and a fixed array in the next slot.
                 CodeAssembler::comment_message_with_source_location(
@@ -14518,10 +13568,10 @@ impl AccessorAssembler {
                 // Fast-case: The recorded {feedback} matches the {name}.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                        TNode::<UnionHeapObject>::from_t_node_object(StoreICParameters::name(p)),
+                        TNode::from_t_node_heap_object(strong_feedback),
+                        TNode::from_t_node_object(StoreICParameters::name(p)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_22_VALUE.p() }),
                     )),
                     feedback_matches,
@@ -14546,21 +13596,21 @@ impl AccessorAssembler {
                         if_notinternalized,
                     );
                 }
-                bind!(this, if_internalized);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_internalized);
                 // The {var_name} now contains a unique name.
                 CodeAssembler::branch_integral_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                        TNode::<UnionHeapObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_name)),
+                        TNode::from_t_node_heap_object(strong_feedback),
+                        TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_name)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_463_VALUE.p() }),
                     )),
                     if_polymorphic_name,
                     miss,
                     BranchHint::None,
                 );
-                bind!(this, if_notinternalized);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notinternalized);
                 {
                     rt::object!(
                         TypedCodeAssemblerVariable<IntPtrT>,
@@ -14570,13 +13620,7 @@ impl AccessorAssembler {
                     );
                     CodeStubAssembler::try_internalize_string(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<
-                            Object,
-                        >(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), String),
                         miss,
                         var_index,
                         if_internalized,
@@ -14585,41 +13629,23 @@ impl AccessorAssembler {
                         miss,
                     );
                 }
-                bind!(this, feedback_matches);
-                TypedCodeAssemblerVariable::<Name>::assign(
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, feedback_matches);
+                TypedCodeAssemblerVariable::assign(
                     var_name,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            &raw mut (*this).base.base_code_assembler,
-                            StoreICParameters::name(p),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::name(p), Name),
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_polymorphic_name);
-                bind!(this, if_polymorphic_name);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_polymorphic_name);
                 {
                     // If the name comparison succeeded, we know we have a feedback vector
                     // with at least one map/handler pair.
-                    let feedback_element = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
+                    let feedback_element = CodeStubAssembler::load_feedback_vector_slot(
                         this as *mut CodeStubAssembler,
-                        <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                                &raw mut (*this).base.base_code_assembler,
-                                StoreICParameters::vector(p),
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
+                        cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
                         StoreICParameters::slot(p),
                         TAGGED_SIZE,
                     );
-                    let array = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_weak_fixed_array_t_node(
-                        &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            feedback_element,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    );
+                    let array = cast!(&raw mut (*this).base.base_code_assembler, feedback_element, WeakFixedArray);
                     rt::object!(
                         TypedCodeAssemblerVariable<MaybeObject>,
                         var_polymorphic_handler = TypedCodeAssemblerVariable::<MaybeObject>::construct::<
@@ -14641,15 +13667,15 @@ impl AccessorAssembler {
                         var_polymorphic_handler,
                         miss,
                     );
-                    bind!(this, if_polymorphic_handler);
+                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_polymorphic_handler);
                     let name_p = StoreICParameters::with_name(
                         p,
-                        TNode::<Object>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_name)),
+                        TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_name)),
                     );
                     Self::handle_store_ic_handler_case(
                         this,
                         &raw const name_p,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_polymorphic_handler),
+                        TypedCodeAssemblerVariable::value(var_polymorphic_handler),
                         miss,
                         ICMode::NonGlobalIC,
                         ElementSupport::SupportElements,
@@ -14657,7 +13683,7 @@ impl AccessorAssembler {
                 }
             }
         }
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -14665,10 +13691,10 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1000_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_object_2::<TaggedIndex, HeapObject, JSAny>(
+        CodeAssembler::tail_call_runtime_t_node_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::DefineKeyedOwnIC_Miss,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::value(p),
             StoreICParameters::slot(p),
             StoreICParameters::vector(p),
@@ -14719,44 +13745,33 @@ impl AccessorAssembler {
             let array_map = StoreICParameters::receiver_map(p);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                    this as *mut CodeStubAssembler,
-                    array_map,
-                )),
+                TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, array_map)),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_heap_object(StoreICParameters::vector(p)),
+                    TNode::from_t_node_heap_object(StoreICParameters::vector(p)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_663_VALUE.p() }),
                 )),
                 no_feedback,
                 GotoHint::None,
             );
-            let weak_array_map =
-                TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
-                    this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_map(array_map),
-                ));
+            let weak_array_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(
+                CodeStubAssembler::make_weak(this as *mut CodeStubAssembler, TNode::from_t_node_map(array_map)),
+            );
             let feedback = Self::try_monomorphic_case(
                 this,
                 StoreICParameters::slot(p),
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        StoreICParameters::vector(p),
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, StoreICParameters::vector(p), FeedbackVector),
                 weak_array_map,
                 if_handler,
                 var_handler,
                 try_polymorphic,
             );
-            bind!(this, if_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
             {
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
@@ -14782,68 +13797,54 @@ impl AccessorAssembler {
                 // Currently only the Slow case uses a Smi handler.
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                    TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                        TypedCodeAssemblerVariable::value(var_handler),
                     )),
                     if_smi_handler,
                     GotoHint::None,
                 );
-                let handler = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                        rt::EMPTY.as_ptr(),
-                    ),
+                let handler = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    TypedCodeAssemblerVariable::value(var_handler),
+                    HeapObject
                 );
                 CodeAssembler::goto_if_not(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_code(
-                        this as *mut CodeStubAssembler,
-                        handler,
-                    )),
+                    TNode::from_t_node(CodeStubAssembler::is_code(this as *mut CodeStubAssembler, handler)),
                     if_transitioning_element_store,
                     GotoHint::None,
                 );
-                let code_handler = Self::cast_to_code(this, TNode::<MaybeObject>::from_t_node_heap_object(handler));
-                CodeAssembler::tail_call_stub::<JSAny, Object, Object, TaggedIndex, HeapObject>(
+                let code_handler = Self::cast_to_code(this, TNode::from_t_node_heap_object(handler));
+                CodeAssembler::tail_call_stub_with_5_args(
                     &raw mut (*this).base.base_code_assembler,
                     &StoreWithVectorDescriptor::new().base.base,
                     code_handler,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::receiver(p),
                     StoreICParameters::name(p),
                     StoreICParameters::value(p),
                     StoreICParameters::slot(p),
                     StoreICParameters::vector(p),
                 );
-                bind!(this, if_transitioning_element_store);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_transitioning_element_store);
                 let maybe_transition_map = Self::load_handler_data_field(
                     this,
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_data_handler_t_node(
-                        &mut CodeAssembler::cast_t_node::<HeapObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            handler,
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    cast!(&raw mut (*this).base.base_code_assembler, handler, DataHandler),
                     1,
                 );
-                let transition_map =
-                    <CodeAssemblerCheckedNode<HeapObject, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                        HeapObject,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
-                            this as *mut CodeStubAssembler,
-                            maybe_transition_map,
-                            miss,
-                        ),
-                        rt::EMPTY.as_ptr(),
-                    ));
+                let transition_map = cast!(
+                    &raw mut (*this).base.base_code_assembler,
+                    CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
+                        this as *mut CodeStubAssembler,
+                        maybe_transition_map,
+                        miss
+                    ),
+                    Map
+                );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+                    TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                         this as *mut CodeStubAssembler,
                         transition_map,
                     )),
@@ -14852,17 +13853,17 @@ impl AccessorAssembler {
                 );
                 let code = Self::cast_to_code(
                     this,
-                    TNode::<MaybeObject>::from_t_node_object(CodeStubAssembler::load_object_field(
+                    TNode::from_t_node_object(CodeStubAssembler::load_object_field(
                         this as *mut CodeStubAssembler,
                         handler,
                         offset_of!(StoreHandler, base.smi_handler) as i32,
                     )),
                 );
-                CodeAssembler::tail_call_stub_t_node_object::<JSAny, Map, Object, TaggedIndex, HeapObject>(
+                CodeAssembler::tail_call_stub(
                     &raw mut (*this).base.base_code_assembler,
                     &StoreTransitionDescriptor::new().base.base,
                     code,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::receiver(p),
                     StoreICParameters::name(p),
                     transition_map,
@@ -14870,7 +13871,7 @@ impl AccessorAssembler {
                     StoreICParameters::slot(p),
                     StoreICParameters::vector(p),
                 );
-                bind!(this, if_smi_handler);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi_handler);
                 CodeAssembler::comment_message_with_source_location(
                     &raw mut (*this).base.base_code_assembler,
                     MessageWithSourceLocation::new(
@@ -14878,16 +13879,16 @@ impl AccessorAssembler {
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_48_VALUE.p() }),
                     ),
                 );
-                CodeAssembler::tail_call_runtime_object_js_any(
+                CodeAssembler::tail_call_runtime_object_function_id_object(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StoreInArrayLiteralIC_Slow,
-                    TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                    TNode::from_t_node_context(StoreICParameters::context(p)),
                     StoreICParameters::value(p),
                     StoreICParameters::receiver(p),
                     StoreICParameters::name(p),
                 );
             }
-            bind!(this, try_polymorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
             let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 feedback,
@@ -14902,9 +13903,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
                         strong_feedback,
                     )),
@@ -14916,18 +13917,12 @@ impl AccessorAssembler {
             Self::handle_polymorphic_case(
                 this,
                 weak_array_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        strong_feedback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
                 if_handler,
                 var_handler,
                 miss,
             );
-            bind!(this, try_megamorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -14937,27 +13932,27 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::megamorphic_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1753_VALUE.p() }),
                 )),
                 miss,
                 GotoHint::None,
             );
-            CodeAssembler::tail_call_runtime_object_js_any(
+            CodeAssembler::tail_call_runtime_object_function_id_object(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::StoreInArrayLiteralIC_Slow,
-                TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+                TNode::from_t_node_context(StoreICParameters::context(p)),
                 StoreICParameters::value(p),
                 StoreICParameters::receiver(p),
                 StoreICParameters::name(p),
             );
         }
-        bind!(this, no_feedback);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -14965,15 +13960,15 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_569_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<JSAny, Object, Object>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::CreateDataProperty,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::receiver(p),
             StoreICParameters::name(p),
             StoreICParameters::value(p),
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -14981,10 +13976,10 @@ impl AccessorAssembler {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_519_VALUE.p() }),
             ),
         );
-        CodeAssembler::tail_call_runtime_t_node_object_2::<TaggedIndex, HeapObject, JSAny>(
+        CodeAssembler::tail_call_runtime_t_node_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::StoreInArrayLiteralIC_Miss,
-            TNode::<Object>::from_t_node_context(StoreICParameters::context(p)),
+            TNode::from_t_node_context(StoreICParameters::context(p)),
             StoreICParameters::value(p),
             StoreICParameters::slot(p),
             StoreICParameters::vector(p),
@@ -14996,27 +13991,27 @@ impl AccessorAssembler {
     // Public methods.
 
     pub unsafe fn generate_load_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2007_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_620_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1793_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_987_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_309_VALUE.p() }),
@@ -15028,35 +14023,35 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::load_ic(this, &raw const p);
     }
 
     pub unsafe fn generate_load_ic_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_644_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_390_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1454_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1218_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1158_VALUE.p() }),
@@ -15088,30 +14083,26 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::try_probe_stub_cache(
             this,
             Isolate::load_stub_cache(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
             LoadICParameters::receiver_and_lookup_start_object(&raw const p),
             LoadICParameters::receiver_and_lookup_start_object_map(&raw const p),
-            <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                name,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, name, Name),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         rt::object!(lazy_p = LazyLoadICParameters::construct(&raw const p));
         Self::handle_load_ic_handler_case(
             this,
             lazy_p,
-            TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+            TypedCodeAssemblerVariable::value(var_handler),
             miss,
             &raw mut direct_exit,
             ICMode::NonGlobalIC,
@@ -15119,8 +14110,8 @@ impl AccessorAssembler {
             ElementSupport::OnlyProperties,
             LoadAccessMode::Load,
         );
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<HeapObject>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss,
             context,
@@ -15132,27 +14123,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_noninlined(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1819_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_740_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2039_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_feedback_vector(
+        let vector = CodeAssembler::parameter::<FeedbackVector>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_704_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1721_VALUE.p() }),
@@ -15177,30 +14168,19 @@ impl AccessorAssembler {
                 CodeAssemblerLabelType::Deferred
             )
         );
-        let feedback_element = CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
-            this as *mut CodeStubAssembler,
-            vector,
-            slot,
-            0,
-        );
-        let feedback =
-            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<
-                MaybeObject,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                feedback_element,
-                rt::EMPTY.as_ptr(),
-            ));
+        let feedback_element =
+            CodeStubAssembler::load_feedback_vector_slot(this as *mut CodeStubAssembler, vector, slot, 0);
+        let feedback = cast!(&raw mut (*this).base.base_code_assembler, feedback_element, HeapObject);
         let p = Self::make_load_ic_parameters(
             this,
             context,
             receiver,
             name,
             slot,
-            TNode::<HeapObject>::from_t_node_feedback_vector(vector),
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            TNode::from_t_node_feedback_vector(vector),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         let lookup_start_object_map = LoadICParameters::lookup_start_object_map(&raw const p);
         Self::load_ic_noninlined(
@@ -15213,13 +14193,13 @@ impl AccessorAssembler {
             miss,
             &raw mut direct_exit,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             rt::object!(lazy_p = LazyLoadICParameters::construct(&raw const p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -15228,8 +14208,8 @@ impl AccessorAssembler {
                 LoadAccessMode::Load,
             );
         }
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss,
             context,
@@ -15241,22 +14221,22 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_no_feedback(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadNoFeedbackDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_274_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadNoFeedbackDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2030_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadNoFeedbackDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_331_VALUE.p() }),
         );
-        let ic_kind = CodeAssembler::parameter::<Smi>(
+        let ic_kind = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             LoadNoFeedbackDescriptorParameterIndices::ICKind as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1633_VALUE.p() }),
@@ -15270,42 +14250,42 @@ impl AccessorAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 FeedbackSlot::invalid().to_int() as isize,
             ),
-            TNode::<HeapObject>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 this as *mut CodeStubAssembler,
             )),
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::load_ic_no_feedback(this, &raw const p, ic_kind);
     }
 
     pub unsafe fn generate_load_ic_trampoline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1249_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_33_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_754_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1311_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LoadIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -15314,17 +14294,17 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_uninitialized_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1413_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1224_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_909_VALUE.p() }),
@@ -15348,23 +14328,18 @@ impl AccessorAssembler {
             ElementsKind::HOLEY_ELEMENTS,
             0,
         );
-        let feedback = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_reference_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
+        let feedback = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_with_offset::<MaybeObject, MachineTypeOfUnion<MaybeObject>>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::load_with_offset::<MaybeObject>(
+                vector.to_node_ptr(),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
-                    vector.to_node_ptr(),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base_code_assembler,
-                        offset,
-                        CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            header_size as isize,
-                        ),
-                    )),
-                ),
-                rt::EMPTY.as_ptr(),
+                    offset,
+                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, header_size as isize)
+                ))
             ),
+            HeapObjectReference
         );
         // We always patch LoadICUninitializedBaseline to another handler. If the
         // feedback slot is set but the stub is still LoadICUninitializedBaseline,
@@ -15374,31 +14349,31 @@ impl AccessorAssembler {
         // according to the existing feedback.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object_reference(feedback),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                    CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_heap_object_reference(feedback),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::uninitialized_symbol_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2035_VALUE.p() }),
             )),
             uninitialized,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSAny, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::PatchLoadICUninitializedBaseline,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
             vector,
         );
-        bind!(this, uninitialized);
-        CodeAssembler::tail_call_runtime_t_node_t_node_object::<JSAny, TaggedIndex, FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, uninitialized);
+        CodeAssembler::tail_call_runtime(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::LoadIC_Miss_FromBaseline,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -15407,17 +14382,17 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_generic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_471_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1584_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_914_VALUE.p() }),
@@ -15430,10 +14405,10 @@ impl AccessorAssembler {
             receiver,
             name,
             slot,
-            TNode::<HeapObject>::from_t_node_feedback_vector(vector),
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            TNode::from_t_node_feedback_vector(vector),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::load_ic(this, &raw const p);
     }
@@ -15444,17 +14419,17 @@ impl AccessorAssembler {
         field_kind: FieldKind,
         field_index: i32,
     ) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1545_VALUE.p() }),
         );
-        let mut name = CodeAssembler::parameter_object(
+        let mut name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_40_VALUE.p() }),
         );
-        let mut slot = CodeAssembler::parameter_tagged_index(
+        let mut slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_442_VALUE.p() }),
@@ -15468,7 +14443,7 @@ impl AccessorAssembler {
             rt::temp!(t, function_2<TNode<Context>>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             rt::temp!(t_3, function_2<TNode<TaggedIndex>>);
-            function_2::<TNode<Context>>::construct::<AccessorAssemblerGenerateLoadICFieldBaselineClosure>(
+            function_2::<TNode<Context>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLoadICFieldBaselineClosure { this_: this },
             );
@@ -15477,22 +14452,22 @@ impl AccessorAssembler {
                 t.live(),
                 receiver,
                 {
-                    function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLoadICFieldBaselineClosure_2>(
+                    function_2::<TNode<Object>>::construct(
                         t_2.p(),
                         AccessorAssemblerGenerateLoadICFieldBaselineClosure_2 { name: &raw mut name },
                     );
                     t_2.live()
                 },
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<AccessorAssemblerGenerateLoadICFieldBaselineClosure_3>(
+                    function_2::<TNode<TaggedIndex>>::construct(
                         t_3.p(),
                         AccessorAssemblerGenerateLoadICFieldBaselineClosure_3 { slot: &raw mut slot },
                     );
                     t_3.live()
                 },
-                TNode::<HeapObject>::from_t_node_feedback_vector(vector),
-                optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-                optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
+                TNode::from_t_node_feedback_vector(vector),
+                optional::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
             );
         }
         let _lazy_p = rt::guard(lazy_p);
@@ -15535,23 +14510,23 @@ impl AccessorAssemblerGenerateLoadICFieldBaselineClosure_3 {
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> { *(*this).slot }
 }
 
-rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure_2 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure_3 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure_2 as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadICFieldBaselineClosure_3 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_load_ic_constant_from_prototype_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_635_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_656_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1356_VALUE.p() }),
@@ -15579,57 +14554,50 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_js_any(receiver),
+                TNode::from_t_node_js_any(receiver),
             )),
             miss,
             GotoHint::None,
         );
         let map = CodeStubAssembler::load_map(
             this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<JSAny, HeapObject>(
-                &raw mut (*this).base.base_code_assembler,
-                receiver,
-            ),
+            CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(&raw mut (*this).base.base_code_assembler, receiver),
         );
         let weak_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_map(map),
+            TNode::from_t_node_map(map),
         ));
         Self::try_monomorphic_case(this, slot, vector, weak_map, if_handler, var_handler, miss);
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_strong(
+                TNode::from_t_node(CodeStubAssembler::is_strong(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                    TypedCodeAssemblerVariable::value(var_handler),
                 )),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_code(
+                TNode::from_t_node(CodeStubAssembler::is_code(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_t_node(
-                        &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                            &raw mut (*this).base.base_code_assembler,
-                            TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                            rt::EMPTY.as_ptr(),
-                        ),
+                    cast!(
+                        &raw mut (*this).base.base_code_assembler,
+                        TypedCodeAssemblerVariable::value(var_handler),
+                        HeapObject
                     ),
                 )),
                 miss,
                 GotoHint::None,
             );
-            let handler = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_data_handler_t_node(
-                &mut CodeAssembler::cast_t_node::<MaybeObject>(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                    rt::EMPTY.as_ptr(),
-                ),
+            let handler = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                TypedCodeAssemblerVariable::value(var_handler),
+                DataHandler
             );
             // Check prototype validity cell.
             let maybe_validity_cell = CodeStubAssembler::load_object_field(
@@ -15641,19 +14609,18 @@ impl AccessorAssembler {
             // check_prototype_validity_cell guarantees that the returned value is not
             // a cleared weak reference value.
             // Check handler's kind.
-            let smi_handler =
-                <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeStubAssembler::load_object_field(
-                        this as *mut CodeStubAssembler,
-                        TNode::<HeapObject>::from_t_node_data_handler(handler),
-                        offset_of!(LoadHandler, base.smi_handler) as i32,
-                    ),
-                    rt::EMPTY.as_ptr(),
-                ));
+            let smi_handler = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeStubAssembler::load_object_field(
+                    this as *mut CodeStubAssembler,
+                    TNode::<HeapObject>::from_t_node_data_handler(handler),
+                    offset_of!(LoadHandler, base.smi_handler) as i32
+                ),
+                Smi
+            );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_equal(
                     this as *mut CodeStubAssembler,
                     smi_handler,
                     CodeAssembler::smi_constant_i32(
@@ -15680,25 +14647,15 @@ impl AccessorAssembler {
             let constant = Self::load_handler_data_field(this, handler, 1);
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    constant,
-                )),
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, constant)),
                 is_smi,
                 is_not_smi,
                 BranchHint::None,
             );
-            bind!(this, is_smi);
-            let result =
-                <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    MaybeObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    constant,
-                    rt::EMPTY.as_ptr(),
-                ));
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_smi);
+            let result = cast!(&raw mut (*this).base.base_code_assembler, constant, Object);
             ExitPoint::return_(&raw mut direct_exit, result);
-            bind!(this, is_not_smi);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_not_smi);
             let result = TNode::<Object>::from_t_node_heap_object(
                 CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
                     this as *mut CodeStubAssembler,
@@ -15708,8 +14665,8 @@ impl AccessorAssembler {
             );
             ExitPoint::return_(&raw mut direct_exit, result);
         }
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss_FromBaseline,
             context,
@@ -15721,17 +14678,17 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_string_length_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1567_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_92_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2025_VALUE.p() }),
@@ -15759,18 +14716,18 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_js_any(receiver),
+                TNode::from_t_node_js_any(receiver),
             )),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string(
+            TNode::from_t_node(CodeStubAssembler::is_string(
                 this as *mut CodeStubAssembler,
-                CodeAssembler::unchecked_cast_t_node::<JSAny, HeapObject>(
+                CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
                     &raw mut (*this).base.base_code_assembler,
                     receiver,
                 ),
@@ -15780,7 +14737,7 @@ impl AccessorAssembler {
         );
         let result = CodeStubAssembler::load_string_length_as_smi(
             this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<JSAny, String>(&raw mut (*this).base.base_code_assembler, receiver),
+            CodeAssembler::unchecked_cast_t_node::<String, _>(&raw mut (*this).base.base_code_assembler, receiver),
         );
         // Check if feedback slot is uninitialized.
         // TODO(chromium:429351411): Consider removing this check when we have a
@@ -15795,49 +14752,44 @@ impl AccessorAssembler {
             ElementsKind::HOLEY_ELEMENTS,
             0,
         );
-        let feedback = <CodeAssemblerCheckedNode<MaybeObject, true>>::to_heap_object_reference_t_node(
-            &mut CodeAssembler::cast_t_node::<MaybeObject>(
+        let feedback = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::load_with_offset::<MaybeObject, MachineTypeOfUnion<MaybeObject>>(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::load_with_offset::<MaybeObject>(
+                vector.to_node_ptr(),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
                     &raw mut (*this).base.base_code_assembler,
-                    vector.to_node_ptr(),
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base_code_assembler,
-                        offset,
-                        CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            header_size as isize,
-                        ),
-                    )),
-                ),
-                rt::EMPTY.as_ptr(),
+                    offset,
+                    CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, header_size as isize)
+                ))
             ),
+            HeapObjectReference
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_heap_object_reference(feedback),
-                TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                    CodeStubAssembler::uninitialized_symbol_constant(this as *mut CodeStubAssembler),
-                ),
+                TNode::from_t_node_heap_object_reference(feedback),
+                TNode::from_t_node_symbol_read_only(CodeStubAssembler::uninitialized_symbol_constant(
+                    this as *mut CodeStubAssembler,
+                )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_272_VALUE.p() }),
             )),
             update_feedback,
             GotoHint::None,
         );
-        ExitPoint::return_(&raw mut direct_exit, TNode::<Object>::from_t_node_smi(result));
-        bind!(this, update_feedback);
-        CodeAssembler::tail_call_runtime_t_node_t_node::<JSAny, TaggedIndex, FeedbackVector>(
+        ExitPoint::return_(&raw mut direct_exit, TNode::from_t_node_smi(result));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, update_feedback);
+        CodeAssembler::tail_call_runtime_with_3_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GetStringLengthAndUpdateFeedback,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             slot,
             vector,
         );
-        bind!(this, miss);
-        ExitPoint::return_call_runtime::<FeedbackVector>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime(
             &raw mut direct_exit,
             FunctionId::LoadIC_Miss_FromBaseline,
             context,
@@ -15849,31 +14801,31 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_ic_trampoline_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1185_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1623_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_281_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1901_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LoadIC_Megamorphic,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -15882,32 +14834,32 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_super_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_187_VALUE.p() }),
         );
-        let lookup_start_object = CodeAssembler::parameter_js_any(
+        let lookup_start_object = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::LookupStartObject as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_445_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1968_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_604_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_687_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverAndVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1803_VALUE.p() }),
@@ -15919,40 +14871,40 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_v_ref(lookup_start_object),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_value_ref(lookup_start_object),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::load_super_ic(this, &raw const p);
     }
 
     pub unsafe fn generate_load_super_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_998_VALUE.p() }),
         );
-        let lookup_start_object = CodeAssembler::parameter_object(
+        let lookup_start_object = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverBaselineDescriptorParameterIndices::LookupStartObject as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_133_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_478_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithReceiverBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1937_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::LoadSuperIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             lookup_start_object,
             name,
@@ -15962,17 +14914,17 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_global_ic_no_feedback(this: *mut Self) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalNoFeedbackDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_303_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalNoFeedbackDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1198_VALUE.p() }),
         );
-        let ic_kind = CodeAssembler::parameter::<Smi>(
+        let ic_kind = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalNoFeedbackDescriptorParameterIndices::ICKind as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1105_VALUE.p() }),
@@ -15981,22 +14933,22 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_global_ic(this: *mut Self, typeof_mode: TypeofMode) {
-        let name = CodeAssembler::parameter_name(
+        let name = CodeAssembler::parameter::<Name>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1140_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_770_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_523_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_613_VALUE.p() }),
@@ -16009,23 +14961,20 @@ impl AccessorAssembler {
             rt::temp!(t, function_2<TNode<TaggedIndex>>);
             rt::temp!(t_2, function_2<TNode<Context>>);
             rt::temp!(t_3, function_2<TNode<Name>>);
-            function_2::<TNode<TaggedIndex>>::construct::<AccessorAssemblerGenerateLoadGlobalICClosure>(
-                t.p(),
-                AccessorAssemblerGenerateLoadGlobalICClosure { slot },
-            );
+            function_2::<TNode<TaggedIndex>>::construct(t.p(), AccessorAssemblerGenerateLoadGlobalICClosure { slot });
             Self::load_global_ic(
                 this,
                 vector,
                 t.live(),
                 {
-                    function_2::<TNode<Context>>::construct::<AccessorAssemblerGenerateLoadGlobalICClosure_2>(
+                    function_2::<TNode<Context>>::construct(
                         t_2.p(),
                         AccessorAssemblerGenerateLoadGlobalICClosure_2 { context },
                     );
                     t_2.live()
                 },
                 {
-                    function_2::<TNode<Name>>::construct::<AccessorAssemblerGenerateLoadGlobalICClosure_3>(
+                    function_2::<TNode<Name>>::construct(
                         t_3.p(),
                         AccessorAssemblerGenerateLoadGlobalICClosure_3 { name },
                     );
@@ -16071,32 +15020,32 @@ impl AccessorAssemblerGenerateLoadGlobalICClosure_3 {
     pub unsafe fn call(this: *const Self) -> TNode<Name> { (*this).name }
 }
 
-rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure_2 as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure_3 as Call<TNode<Name>, 0, (), ()>: call(this: *const Self) -> TNode<Name> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure_2 as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLoadGlobalICClosure_3 as Call<TNode<Name>, 0>: call(this: *const Self) -> TNode<Name> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_load_global_ic_trampoline(this: *mut Self, typeof_mode: TypeofMode) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_248_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_460_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1154_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             Builtins::LoadGlobalICInOptimizedCode(typeof_mode),
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             name,
             slot,
             vector,
@@ -16104,22 +15053,22 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_load_global_ic_baseline(this: *mut Self, typeof_mode: TypeofMode) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_59_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadGlobalBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1010_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             Builtins::LoadGlobalICInOptimizedCode(typeof_mode),
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             name,
             slot,
             vector,
@@ -16147,9 +15096,9 @@ impl AccessorAssembler {
             context,
             CodeAssembler::unsigned(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_word_to_int32(
+                TNode::from_t_node_int32_t(CodeStubAssembler::truncate_word_to_int32(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
                         this as *mut CodeStubAssembler,
                         depth,
                     )),
@@ -16158,7 +15107,7 @@ impl AccessorAssembler {
             slowpath,
         );
         // Fast path does a normal load context.
-        let slot = function_2::<TNode<TaggedIndex>>::call(lazy_slot);
+        let slot = function_2::call(lazy_slot);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
             if matches!(context_mode, ContextMode::HasContextCells) {
@@ -16176,17 +15125,17 @@ impl AccessorAssembler {
             },
         );
         // Slow path when we have to call out to the runtime.
-        bind!(this, slowpath);
-        let name = function_2::<TNode<Object>>::call(lazy_name);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slowpath);
+        let name = function_2::call(lazy_name);
         let function_id: FunctionId = if matches!(typeof_mode, TypeofMode::Inside) {
             FunctionId::LoadLookupSlotInsideTypeof
         } else {
             FunctionId::LoadLookupSlot
         };
-        CodeAssembler::tail_call_runtime_object_function_id_2(
+        CodeAssembler::tail_call_runtime_with_arg(
             &raw mut (*this).base.base_code_assembler,
             function_id,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             name,
         );
     }
@@ -16199,27 +15148,26 @@ impl AccessorAssembler {
         {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<TaggedIndex>>);
-            function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLookupContextTrampolineClosure>(
+            function_2::<TNode<Object>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLookupContextTrampolineClosure { this_: this },
             );
             Self::lookup_context(
                 this,
                 t.live(),
-                CodeAssembler::parameter_tagged_index(
+                CodeAssembler::parameter::<TaggedIndex>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupTrampolineDescriptorParameterIndices::Depth as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1994_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<
-                        AccessorAssemblerGenerateLookupContextTrampolineClosure_2,
-                    >(
-                        t_2.p(), AccessorAssemblerGenerateLookupContextTrampolineClosure_2 { this_: this }
+                    function_2::<TNode<TaggedIndex>>::construct(
+                        t_2.p(),
+                        AccessorAssemblerGenerateLookupContextTrampolineClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
-                CodeAssembler::parameter_context(
+                CodeAssembler::parameter::<Context>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupTrampolineDescriptorParameterIndices::CONTEXT as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1418_VALUE.p() }),
@@ -16240,7 +15188,7 @@ pub struct AccessorAssemblerGenerateLookupContextTrampolineClosure {
 impl AccessorAssemblerGenerateLookupContextTrampolineClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupTrampolineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_835_VALUE.p() }),
@@ -16257,7 +15205,7 @@ pub struct AccessorAssemblerGenerateLookupContextTrampolineClosure_2 {
 impl AccessorAssemblerGenerateLookupContextTrampolineClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(
+        CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupTrampolineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1751_VALUE.p() }),
@@ -16265,8 +15213,8 @@ impl AccessorAssemblerGenerateLookupContextTrampolineClosure_2 {
     }
 }
 
-rt::forward!(AccessorAssemblerGenerateLookupContextTrampolineClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupContextTrampolineClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupContextTrampolineClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupContextTrampolineClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_lookup_context_baseline(
@@ -16277,23 +15225,22 @@ impl AccessorAssembler {
         {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<TaggedIndex>>);
-            function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLookupContextBaselineClosure>(
+            function_2::<TNode<Object>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLookupContextBaselineClosure { this_: this },
             );
             Self::lookup_context(
                 this,
                 t.live(),
-                CodeAssembler::parameter_tagged_index(
+                CodeAssembler::parameter::<TaggedIndex>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupBaselineDescriptorParameterIndices::Depth as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_713_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<
-                        AccessorAssemblerGenerateLookupContextBaselineClosure_2,
-                    >(
-                        t_2.p(), AccessorAssemblerGenerateLookupContextBaselineClosure_2 { this_: this }
+                    function_2::<TNode<TaggedIndex>>::construct(
+                        t_2.p(),
+                        AccessorAssemblerGenerateLookupContextBaselineClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
@@ -16314,7 +15261,7 @@ pub struct AccessorAssemblerGenerateLookupContextBaselineClosure {
 impl AccessorAssemblerGenerateLookupContextBaselineClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_621_VALUE.p() }),
@@ -16331,7 +15278,7 @@ pub struct AccessorAssemblerGenerateLookupContextBaselineClosure_2 {
 impl AccessorAssemblerGenerateLookupContextBaselineClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(
+        CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1214_VALUE.p() }),
@@ -16339,8 +15286,8 @@ impl AccessorAssemblerGenerateLookupContextBaselineClosure_2 {
     }
 }
 
-rt::forward!(AccessorAssemblerGenerateLookupContextBaselineClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupContextBaselineClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupContextBaselineClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupContextBaselineClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn lookup_global_ic(
@@ -16364,9 +15311,9 @@ impl AccessorAssembler {
             context,
             CodeAssembler::unsigned(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_word_to_int32(
+                TNode::from_t_node_int32_t(CodeStubAssembler::truncate_word_to_int32(
                     this as *mut CodeStubAssembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
+                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
                         this as *mut CodeStubAssembler,
                         depth,
                     )),
@@ -16375,26 +15322,26 @@ impl AccessorAssembler {
             slowpath,
         );
         // Fast path does a normal load global
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base_code_assembler,
             Builtins::LoadGlobalICInOptimizedCode(typeof_mode),
-            TNode::<Object>::from_t_node_context(context),
-            function_2::<TNode<Object>>::call(lazy_name),
-            function_2::<TNode<TaggedIndex>>::call(lazy_slot),
-            function_2::<TNode<FeedbackVector>>::call(lazy_feedback_vector),
+            TNode::from_t_node_context(context),
+            function_2::call(lazy_name),
+            function_2::call(lazy_slot),
+            function_2::call(lazy_feedback_vector),
         );
         // Slow path when we have to call out to the runtime
-        bind!(this, slowpath);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slowpath);
         let function_id: FunctionId = if matches!(typeof_mode, TypeofMode::Inside) {
             FunctionId::LoadLookupSlotInsideTypeof
         } else {
             FunctionId::LoadLookupSlot
         };
-        CodeAssembler::tail_call_runtime_object_function_id_2(
+        CodeAssembler::tail_call_runtime_with_arg(
             &raw mut (*this).base.base_code_assembler,
             function_id,
-            TNode::<Object>::from_t_node_context(context),
-            function_2::<TNode<Object>>::call(lazy_name),
+            TNode::from_t_node_context(context),
+            function_2::call(lazy_name),
         );
     }
 
@@ -16403,32 +15350,32 @@ impl AccessorAssembler {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<TaggedIndex>>);
             rt::temp!(t_3, function_2<TNode<FeedbackVector>>);
-            function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLookupGlobalICClosure>(
+            function_2::<TNode<Object>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLookupGlobalICClosure { this_: this },
             );
             Self::lookup_global_ic(
                 this,
                 t.live(),
-                CodeAssembler::parameter_tagged_index(
+                CodeAssembler::parameter::<TaggedIndex>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupWithVectorDescriptorParameterIndices::Depth as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_268_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<AccessorAssemblerGenerateLookupGlobalICClosure_2>(
+                    function_2::<TNode<TaggedIndex>>::construct(
                         t_2.p(),
                         AccessorAssemblerGenerateLookupGlobalICClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
-                CodeAssembler::parameter_context(
+                CodeAssembler::parameter::<Context>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupWithVectorDescriptorParameterIndices::CONTEXT as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_717_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<FeedbackVector>>::construct::<AccessorAssemblerGenerateLookupGlobalICClosure_3>(
+                    function_2::<TNode<FeedbackVector>>::construct(
                         t_3.p(),
                         AccessorAssemblerGenerateLookupGlobalICClosure_3 { this_: this },
                     );
@@ -16449,7 +15396,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICClosure {
 impl AccessorAssemblerGenerateLookupGlobalICClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1684_VALUE.p() }),
@@ -16466,7 +15413,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICClosure_2 {
 impl AccessorAssemblerGenerateLookupGlobalICClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(
+        CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1679_VALUE.p() }),
@@ -16483,7 +15430,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICClosure_3 {
 impl AccessorAssemblerGenerateLookupGlobalICClosure_3 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        CodeAssembler::parameter_feedback_vector(
+        CodeAssembler::parameter::<FeedbackVector>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1563_VALUE.p() }),
@@ -16491,9 +15438,9 @@ impl AccessorAssemblerGenerateLookupGlobalICClosure_3 {
     }
 }
 
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure_3 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICClosure_3 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_lookup_global_ic_trampoline(this: *mut Self, typeof_mode: TypeofMode) {
@@ -16501,36 +15448,34 @@ impl AccessorAssembler {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<TaggedIndex>>);
             rt::temp!(t_3, function_2<TNode<FeedbackVector>>);
-            function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLookupGlobalICTrampolineClosure>(
+            function_2::<TNode<Object>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLookupGlobalICTrampolineClosure { this_: this },
             );
             Self::lookup_global_ic(
                 this,
                 t.live(),
-                CodeAssembler::parameter_tagged_index(
+                CodeAssembler::parameter::<TaggedIndex>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupTrampolineDescriptorParameterIndices::Depth as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_24_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<
-                        AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2,
-                    >(
-                        t_2.p(), AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 { this_: this }
+                    function_2::<TNode<TaggedIndex>>::construct(
+                        t_2.p(),
+                        AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
-                CodeAssembler::parameter_context(
+                CodeAssembler::parameter::<Context>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupTrampolineDescriptorParameterIndices::CONTEXT as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_307_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<FeedbackVector>>::construct::<
-                        AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3,
-                    >(
-                        t_3.p(), AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3 { this_: this }
+                    function_2::<TNode<FeedbackVector>>::construct(
+                        t_3.p(),
+                        AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3 { this_: this },
                     );
                     t_3.live()
                 },
@@ -16549,7 +15494,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICTrampolineClosure {
 impl AccessorAssemblerGenerateLookupGlobalICTrampolineClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupTrampolineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_665_VALUE.p() }),
@@ -16566,7 +15511,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 {
 impl AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(
+        CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupTrampolineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_541_VALUE.p() }),
@@ -16587,9 +15532,9 @@ impl AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3 {
     }
 }
 
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICTrampolineClosure_3 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_lookup_global_ic_baseline(this: *mut Self, typeof_mode: TypeofMode) {
@@ -16597,32 +15542,30 @@ impl AccessorAssembler {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<TaggedIndex>>);
             rt::temp!(t_3, function_2<TNode<FeedbackVector>>);
-            function_2::<TNode<Object>>::construct::<AccessorAssemblerGenerateLookupGlobalICBaselineClosure>(
+            function_2::<TNode<Object>>::construct(
                 t.p(),
                 AccessorAssemblerGenerateLookupGlobalICBaselineClosure { this_: this },
             );
             Self::lookup_global_ic(
                 this,
                 t.live(),
-                CodeAssembler::parameter_tagged_index(
+                CodeAssembler::parameter::<TaggedIndex>(
                     &raw mut (*this).base.base_code_assembler,
                     LookupBaselineDescriptorParameterIndices::Depth as i32,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_166_VALUE.p() }),
                 ),
                 {
-                    function_2::<TNode<TaggedIndex>>::construct::<
-                        AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2,
-                    >(
-                        t_2.p(), AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 { this_: this }
+                    function_2::<TNode<TaggedIndex>>::construct(
+                        t_2.p(),
+                        AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 { this_: this },
                     );
                     t_2.live()
                 },
                 CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler),
                 {
-                    function_2::<TNode<FeedbackVector>>::construct::<
-                        AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3,
-                    >(
-                        t_3.p(), AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3 { this_: this }
+                    function_2::<TNode<FeedbackVector>>::construct(
+                        t_3.p(),
+                        AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3 { this_: this },
                     );
                     t_3.live()
                 },
@@ -16641,7 +15584,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICBaselineClosure {
 impl AccessorAssemblerGenerateLookupGlobalICBaselineClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1720_VALUE.p() }),
@@ -16658,7 +15601,7 @@ pub struct AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 {
 impl AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        CodeAssembler::parameter_tagged_index(
+        CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             LookupBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1034_VALUE.p() }),
@@ -16679,33 +15622,33 @@ impl AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3 {
     }
 }
 
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 as Call<TNode<TaggedIndex>, 0, (), ()>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure_2 as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
+rt::forward!(AccessorAssemblerGenerateLookupGlobalICBaselineClosure_3 as Call<TNode<FeedbackVector>, 0>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl AccessorAssembler {
     pub unsafe fn generate_keyed_load_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_664_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1226_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_224_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_668_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_788_VALUE.p() }),
@@ -16717,45 +15660,45 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::keyed_load_ic(this, &raw const p, LoadAccessMode::Load);
     }
 
     pub unsafe fn generate_enumerated_keyed_load_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1408_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_167_VALUE.p() }),
         );
-        let enum_index = CodeAssembler::parameter::<Smi>(
+        let enum_index = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::EnumIndex as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1519_VALUE.p() }),
         );
-        let cache_type = CodeAssembler::parameter_object(
+        let cache_type = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::CacheType as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_935_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_993_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1710_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_568_VALUE.p() }),
@@ -16768,35 +15711,35 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(lookup_start_object),
-            optional::<TNode<Smi>>::from_v_ref(enum_index),
-            optional::<TNode<Object>>::from_v_ref(cache_type),
+            optional::from_nullopt_t(lookup_start_object),
+            optional::from_value_ref(enum_index),
+            optional::from_value_ref(cache_type),
         );
         Self::keyed_load_ic(this, &raw const p, LoadAccessMode::Load);
     }
 
     pub unsafe fn generate_keyed_load_ic_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_111_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_408_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_79_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1521_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_917_VALUE.p() }),
@@ -16808,39 +15751,39 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::keyed_load_ic_generic(this, &raw const p);
     }
 
     pub unsafe fn generate_keyed_load_ic_trampoline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1252_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_261_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_559_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_962_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedLoadIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -16849,27 +15792,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_load_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_725_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_13_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1648_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedLoadIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -16878,37 +15821,37 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_enumerated_keyed_load_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1358_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_105_VALUE.p() }),
         );
-        let enum_index = CodeAssembler::parameter::<Smi>(
+        let enum_index = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadBaselineDescriptorParameterIndices::EnumIndex as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_922_VALUE.p() }),
         );
-        let cache_type = CodeAssembler::parameter_object(
+        let cache_type = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadBaselineDescriptorParameterIndices::CacheType as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1503_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             EnumeratedKeyedLoadBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1383_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_builtin::<JSAny, Smi, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin(
             &raw mut (*this).base.base_code_assembler,
             builtin::EnumeratedKeyedLoadIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             enum_index,
@@ -16919,31 +15862,31 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_load_ic_trampoline_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_486_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1982_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_65_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedLoadDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1209_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedLoadIC_Megamorphic,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -16952,27 +15895,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_load_ic_polymorphic_name(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_485_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1119_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_891_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_feedback_vector(
+        let vector = CodeAssembler::parameter::<FeedbackVector>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_603_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1372_VALUE.p() }),
@@ -16983,37 +15926,37 @@ impl AccessorAssembler {
             receiver,
             name,
             slot,
-            TNode::<HeapObject>::from_t_node_feedback_vector(vector),
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            TNode::from_t_node_feedback_vector(vector),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::keyed_load_ic_polymorphic_name(this, &raw const p, LoadAccessMode::Load);
     }
 
     pub unsafe fn generate_store_global_ic(this: *mut Self) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_75_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1770_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1524_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_497_VALUE.p() }),
@@ -17021,10 +15964,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             name,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             StoreICMode::Default,
@@ -17033,31 +15976,31 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_global_ic_trampoline(this: *mut Self) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_578_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1643_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1848_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1727_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreGlobalIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             name,
             value,
             slot,
@@ -17066,27 +16009,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_global_ic_baseline(this: *mut Self) {
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_143_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalBaselineDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1537_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreGlobalBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_297_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreGlobalIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             name,
             value,
             slot,
@@ -17095,33 +16038,33 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1613_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_912_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_453_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1125_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1943_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_615_VALUE.p() }),
@@ -17129,10 +16072,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(receiver),
+            optional::from_value_ref(receiver),
             name,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             StoreICMode::Default,
@@ -17141,33 +16084,33 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_ic_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_265_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_925_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1041_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1220_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_340_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1945_VALUE.p() }),
@@ -17195,10 +16138,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(receiver),
+            optional::from_value_ref(receiver),
             name,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             StoreICMode::Default,
@@ -17208,26 +16151,22 @@ impl AccessorAssembler {
             Isolate::store_stub_cache(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
             StoreICParameters::receiver(&raw const p),
             StoreICParameters::receiver_map(&raw const p),
-            <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                name,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, name, Name),
             if_handler,
             var_handler,
             miss,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         Self::handle_store_ic_handler_case(
             this,
             &raw const p,
-            TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+            TypedCodeAssemblerVariable::value(var_handler),
             miss,
             ICMode::NonGlobalIC,
             ElementSupport::OnlyProperties,
         );
-        bind!(this, miss);
-        ExitPoint::return_call_runtime_t_node_t_node::<Object, TaggedIndex, HeapObject, JSAny, Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
+        ExitPoint::return_call_runtime_t_node_t_node(
             &raw mut direct_exit,
             FunctionId::StoreIC_Miss,
             context,
@@ -17240,36 +16179,36 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_ic_trampoline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1159_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_795_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_244_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_179_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_419_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17279,36 +16218,36 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_ic_trampoline_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1895_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1649_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1659_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_948_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1595_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreIC_Megamorphic,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17318,32 +16257,32 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1862_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_648_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1236_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_400_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17353,33 +16292,33 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_named_own_ic(this: *mut Self, in_literal: bool) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1017_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1230_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_344_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1903_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1741_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1382_VALUE.p() }),
@@ -17387,10 +16326,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(receiver),
+            optional::from_value_ref(receiver),
             name,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             if in_literal { StoreICMode::DefineNamedOwnInLiteral } else { StoreICMode::DefineNamedOwn },
@@ -17401,37 +16340,37 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_named_own_ic_trampoline(this: *mut Self, in_literal: bool) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_640_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_132_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_834_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1404_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1827_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
         let builtin: Builtin = if in_literal { builtin::DefineNamedOwnInLiteralIC } else { builtin::DefineNamedOwnIC };
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17441,22 +16380,22 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_named_own_ic_baseline(this: *mut Self, in_literal: bool) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1874_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_131_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1176_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1531_VALUE.p() }),
@@ -17464,10 +16403,10 @@ impl AccessorAssembler {
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
         let builtin: Builtin = if in_literal { builtin::DefineNamedOwnInLiteralIC } else { builtin::DefineNamedOwnIC };
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17477,33 +16416,33 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_store_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_653_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_5_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1245_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1291_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1597_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_494_VALUE.p() }),
@@ -17511,10 +16450,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(receiver),
+            optional::from_value_ref(receiver),
             name,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             StoreICMode::Default,
@@ -17523,36 +16462,36 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_store_ic_trampoline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_418_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1134_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1776_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1190_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_253_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedStoreIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17562,36 +16501,36 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_store_ic_trampoline_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_750_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_235_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1194_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1724_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_832_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedStoreIC_Megamorphic,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17601,32 +16540,32 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_store_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_744_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1300_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1427_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_493_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedStoreIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17636,37 +16575,37 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_keyed_own_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1980_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1568_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1074_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_626_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_397_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_355_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_662_VALUE.p() }),
@@ -17674,10 +16613,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(receiver),
+            optional::from_value_ref(receiver),
             name,
             value,
-            optional::<TNode<Smi>>::from_v_ref(flags),
+            optional::from_value_ref(flags),
             slot,
             vector,
             StoreICMode::DefineKeyedOwn,
@@ -17686,41 +16625,41 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_keyed_own_ic_trampoline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1259_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1005_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1930_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_7_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_80_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_456_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_for_stub(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_builtin::<JSAny, Object, Smi, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin(
             &raw mut (*this).base.base_code_assembler,
             builtin::DefineKeyedOwnIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17731,37 +16670,37 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_define_keyed_own_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1488_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1430_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnBaselineDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_184_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnBaselineDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1327_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             DefineKeyedOwnBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1205_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_builtin::<JSAny, Object, Smi, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin(
             &raw mut (*this).base.base_code_assembler,
             builtin::DefineKeyedOwnIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             value,
@@ -17772,33 +16711,33 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_in_array_literal_ic(this: *mut Self) {
-        let array = CodeAssembler::parameter_js_any(
+        let array = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1500_VALUE.p() }),
         );
-        let index = CodeAssembler::parameter_object(
+        let index = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1867_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1988_VALUE.p() }),
         );
         let flags = NULLOPT;
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_939_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1876_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1559_VALUE.p() }),
@@ -17806,10 +16745,10 @@ impl AccessorAssembler {
         let p = Self::make_store_ic_parameters(
             this,
             context,
-            optional::<TNode<JSAny>>::from_v_ref(array),
+            optional::from_value_ref(array),
             index,
             value,
-            optional::<TNode<Smi>>::from_nullopt_t(flags),
+            optional::from_nullopt_t(flags),
             slot,
             vector,
             StoreICMode::Default,
@@ -17818,32 +16757,32 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_store_in_array_literal_ic_baseline(this: *mut Self) {
-        let array = CodeAssembler::parameter_js_any(
+        let array = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_630_VALUE.p() }),
         );
-        let index = CodeAssembler::parameter_object(
+        let index = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_863_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter_object(
+        let value = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Value as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1935_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             StoreBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2024_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin_t_node_object::<JSAny, Object, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::StoreInArrayLiteralIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             array,
             index,
             value,
@@ -17853,17 +16792,17 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_clone_object_ic_slow(this: *mut Self) {
-        let source = CodeAssembler::parameter_object(
+        let source = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Source as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_233_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1045_VALUE.p() }),
@@ -17897,23 +16836,23 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(source),
+                TNode::from_t_node_object(source),
             )),
             try_fast_case,
             GotoHint::None,
         );
-        let source_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, source));
+        let source_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, source, HeapObject),
+        );
         // We still want to stay in the semi-fast case for oddballs, strings,
         // proxies and such. Therefore we continue here, but using 0 in object
         // properties.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_object_map(
-                this as *mut CodeStubAssembler,
-                source_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_js_object_map(this as *mut CodeStubAssembler, source_map)),
             try_fast_case,
             GotoHint::None,
         );
@@ -17922,18 +16861,18 @@ impl AccessorAssembler {
         // non simple properties the latter will bail to `runtime_copy`. For code
         // compactness we don't check it here, assuming that the number of in-object
         // properties is set to 0 (or a reasonable value).
-        TypedCodeAssemblerVariable::<IntPtrT>::assign(
+        TypedCodeAssemblerVariable::assign(
             number_of_properties,
             CodeStubAssembler::map_used_in_object_properties(this as *mut CodeStubAssembler, source_map),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
+            TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value(
+                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(
                     number_of_properties,
                 )),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     JSObject::MAP_CACHE_SIZE as isize,
                 )),
@@ -17942,19 +16881,19 @@ impl AccessorAssembler {
             GotoHint::None,
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, try_fast_case);
-        bind!(this, try_fast_case);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_fast_case);
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
         let initial_map = CodeStubAssembler::load_cached_map(
             this as *mut CodeStubAssembler,
             native_context,
-            TypedCodeAssemblerVariable::<IntPtrT>::value(number_of_properties),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(number_of_properties),
             call_runtime,
         );
         let result = CodeStubAssembler::allocate_js_object_from_map(
             this as *mut CodeStubAssembler,
             initial_map,
-            optional::<TNode<HeapObject>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             SlackTrackingMode::NoSlackTracking,
         );
@@ -17980,33 +16919,30 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(is_null_proto),
+                TNode::from_t_node(is_null_proto),
                 did_set_proto_if_needed,
                 GotoHint::None,
             );
-            CodeAssembler::call_runtime_function_id::<JSObject, ReadOnly<Null>, Object>(
+            CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::InternalSetPrototype,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 result,
                 CodeStubAssembler::null_constant(this as *mut CodeStubAssembler),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, did_set_proto_if_needed);
-            bind!(this, did_set_proto_if_needed);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, did_set_proto_if_needed);
         }
         // Early return for when we know there are no properties.
         CodeAssembler::return_if(
             &raw mut (*this).base.base_code_assembler,
-            CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(source),
-            ),
-            TNode::<Object>::from_t_node_js_object(result),
+            CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, TNode::from_t_node_object(source)),
+            TNode::from_t_node_js_object(result),
         );
         CodeAssembler::return_if(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::is_null_or_undefined(this as *mut CodeStubAssembler, source),
-            TNode::<Object>::from_t_node_js_object(result),
+            TNode::from_t_node_js_object(result),
         );
         rt::object!(
             runtime_copy = CodeAssemblerLabel::construct(
@@ -18014,30 +16950,24 @@ impl AccessorAssembler {
                 CodeAssemblerLabelType::Deferred
             )
         );
-        let source_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, source));
+        let source_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, source, HeapObject),
+        );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_object_map(
-                this as *mut CodeStubAssembler,
-                source_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_js_object_map(this as *mut CodeStubAssembler, source_map)),
             runtime_copy,
             GotoHint::None,
         );
         // Takes care of objects with elements.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_fixed_array(
+            TNode::from_t_node(CodeStubAssembler::is_empty_fixed_array(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_fixed_array_base(CodeStubAssembler::load_elements(
+                TNode::from_t_node_fixed_array_base(CodeStubAssembler::load_elements(
                     this as *mut CodeStubAssembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        source,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, source, JSObject),
                 )),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1011_VALUE.p() }),
             )),
@@ -18053,50 +16983,35 @@ impl AccessorAssembler {
                 this as *mut CodeStubAssembler,
                 context,
                 source_map,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(
-                    &mut CodeAssembler::cast_t_node::<Object>(
-                        &raw mut (*this).base.base_code_assembler,
-                        source,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, source, JSObject),
                 PropertiesEnumerationMode::PropertyAdditionOrder,
                 {
-                    function_35::construct::<GenerateCloneObjectICSlowClosure>(
-                        t.p(),
-                        GenerateCloneObjectICSlowClosure { this_: this, context, result },
-                    );
+                    function_35::construct(t.p(), GenerateCloneObjectICSlowClosure { this_: this, context, result });
                     t.live()
                 },
                 runtime_copy,
             );
         }
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
-        );
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_object(result));
         // This is the fall-back case for the above fastcase, where we allocated an
         // object, but failed to copy the properties in CSA.
-        bind!(this, runtime_copy);
-        CodeAssembler::call_runtime_function_id_2::<JSObject, Object>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime_copy);
+        CodeAssembler::call_runtime_object_t_node::<Object, _>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::CopyDataProperties,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             result,
             source,
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(result),
-        );
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_object(result));
         // Final fallback is to call into the runtime version.
-        bind!(this, call_runtime);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_runtime_function_id_object::<Smi>(
+            CodeAssembler::call_runtime_object_object_t_node(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::CloneObjectIC_Slow,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 source,
                 flags,
             ),
@@ -18119,8 +17034,8 @@ impl GenerateCloneObjectICSlowClosure {
             (*this).this_ as *mut CodeStubAssembler,
             (*this).context,
             (*this).result,
-            TNode::<Object>::from_t_node_name(key),
-            function_2::<TNode<Object>>::call(value),
+            TNode::from_t_node_name(key),
+            function_2::call(value),
         );
     }
 }
@@ -18129,27 +17044,27 @@ rt::forward!(GenerateCloneObjectICSlowClosure as CallWithKey: call(this: *const 
 
 impl AccessorAssembler {
     pub unsafe fn generate_clone_object_ic_baseline(this: *mut Self) {
-        let source = CodeAssembler::parameter_object(
+        let source = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectBaselineDescriptorParameterIndices::Source as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_296_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectBaselineDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_58_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2027_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<Object, Smi, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::CloneObjectIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             source,
             flags,
             slot,
@@ -18158,27 +17073,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_clone_object_ic(this: *mut Self) {
-        let mut source = CodeAssembler::parameter_js_any(
+        let mut source = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Source as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_66_VALUE.p() }),
         );
-        let flags = CodeAssembler::parameter::<Smi>(
+        let flags = CodeAssembler::parameter_2::<Smi>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Flags as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_188_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_821_VALUE.p() }),
         );
-        let maybe_vector = CodeAssembler::parameter_heap_object(
+        let maybe_vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1257_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             CloneObjectWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_312_VALUE.p() }),
@@ -18229,10 +17144,10 @@ impl AccessorAssembler {
         let mut source_map = TNode::<Map>::new();
         let mut t = CodeStubAssembler::sanitize_receiver_and_load_receiver_map(
             this as *mut CodeStubAssembler,
-            TNode::<Object>::from_t_node_js_any(source),
+            TNode::from_t_node_js_any(source),
         );
-        tuple_2::<*mut TNode<JSAny>, *mut TNode<Map>>::assign::<TupleJSAnyMap>(
-            &mut tie::<*mut TNode<JSAny>, *mut TNode<Map>, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
+        tuple_2::assign(
+            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<JSAny>, *mut TNode<Map>>>(
                 &raw mut source,
                 &raw mut source_map,
             ),
@@ -18240,18 +17155,15 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                this as *mut CodeStubAssembler,
-                source_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, source_map)),
             miss,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(maybe_vector),
+                TNode::from_t_node_heap_object(maybe_vector),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1604_VALUE.p() }),
             )),
             miss,
@@ -18259,7 +17171,7 @@ impl AccessorAssembler {
         );
         let weak_source_map = TNode::<HeapObjectReference>::from_t_node_heap_object_weak(CodeStubAssembler::make_weak(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_map(source_map),
+            TNode::from_t_node_map(source_map),
         ));
         // Decide if monomorphic or polymorphic, then dispatch based on the handler.
         let feedback: TNode<HeapObjectReference>;
@@ -18280,19 +17192,13 @@ impl AccessorAssembler {
             feedback = Self::try_monomorphic_case(
                 this,
                 slot,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_feedback_vector_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        maybe_vector,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, maybe_vector, FeedbackVector),
                 weak_source_map,
                 if_handler,
                 var_handler,
                 try_polymorphic,
             );
-            bind!(this, try_polymorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_polymorphic);
             let strong_feedback = CodeStubAssembler::get_heap_object_if_strong_heap_object_reference(
                 this as *mut CodeStubAssembler,
                 feedback,
@@ -18307,9 +17213,9 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
+                TNode::from_t_node(CodeStubAssembler::is_weak_fixed_array_map(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_map(CodeStubAssembler::load_map(
+                    TNode::from_t_node_map(CodeStubAssembler::load_map(
                         this as *mut CodeStubAssembler,
                         strong_feedback,
                     )),
@@ -18321,18 +17227,12 @@ impl AccessorAssembler {
             Self::handle_polymorphic_case(
                 this,
                 weak_source_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_weak_fixed_array_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        strong_feedback,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, strong_feedback, WeakFixedArray),
                 if_handler,
                 var_handler,
                 miss,
             );
-            bind!(this, try_megamorphic);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, try_megamorphic);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -18342,19 +17242,19 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_heap_object(strong_feedback),
-                    TNode::<UnionHeapObject>::from_t_node_symbol_read_only(
-                        CodeStubAssembler::megamorphic_symbol_constant(this as *mut CodeStubAssembler),
-                    ),
+                    TNode::from_t_node_heap_object(strong_feedback),
+                    TNode::from_t_node_symbol_read_only(CodeStubAssembler::megamorphic_symbol_constant(
+                        this as *mut CodeStubAssembler,
+                    )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1883_VALUE.p() }),
                 )),
                 miss,
                 GotoHint::None,
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, slow);
-            bind!(this, if_handler);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
                 MessageWithSourceLocation::new(
@@ -18366,34 +17266,32 @@ impl AccessorAssembler {
             // a Smi into the feedback.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                    TypedCodeAssemblerVariable::value(var_handler),
                 )),
                 if_empty_object,
                 GotoHint::None,
             );
             // Handlers for the CloneObjectIC stub are weak references to the Map of
             // a result object.
-            TypedCodeAssemblerVariable::<Map>::assign(
+            TypedCodeAssemblerVariable::assign(
                 result_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
+                cast!(
                     &raw mut (*this).base.base_code_assembler,
                     CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
                         this as *mut CodeStubAssembler,
-                        TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
-                        miss,
+                        TypedCodeAssemblerVariable::value(var_handler),
+                        miss
                     ),
-                    rt::EMPTY.as_ptr(),
-                )),
+                    Map
+                ),
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
+                TNode::from_t_node(CodeStubAssembler::is_deprecated_map(
                     this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<Map>::value(result_map),
+                    TypedCodeAssemblerVariable::value(result_map),
                 )),
                 miss,
                 GotoHint::None,
@@ -18401,7 +17299,7 @@ impl AccessorAssembler {
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_result_map);
         }
         // Cloning with a concrete result_map.
-        bind!(this, if_result_map);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_result_map);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -18412,21 +17310,17 @@ impl AccessorAssembler {
         // target_is_new
         let object = CodeStubAssembler::fast_clone_js_object_2(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                source,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, source, HeapObject),
             source_map,
-            TypedCodeAssemblerVariable::<Map>::value(result_map),
+            TypedCodeAssemblerVariable::value(result_map),
             move |map: TNode<Map>, properties: TNode<HeapObject>, elements: TNode<FixedArray>| {
-                CodeAssembler::unchecked_cast_t_node::<JSObject, JSObject>(
+                CodeAssembler::unchecked_cast_t_node::<JSObject, _>(
                     &raw mut (*this).base.base_code_assembler,
                     CodeStubAssembler::allocate_js_object_from_map(
                         this as *mut CodeStubAssembler,
                         map,
-                        optional::<TNode<HeapObject>>::from_v_ref(properties),
-                        optional::<TNode<FixedArray>>::from_v_ref(elements),
+                        optional::from_value_ref(properties),
+                        optional::from_value_ref(elements),
                         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
                         SlackTrackingMode::DontInitializeInObjectProperties,
                     ),
@@ -18437,7 +17331,7 @@ impl AccessorAssembler {
         CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, object);
         // Case for when the result is the empty object literal. Can't be shared with
         // the above since we must initialize the in-object properties.
-        bind!(this, if_empty_object);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_empty_object);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -18448,32 +17342,29 @@ impl AccessorAssembler {
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
         let initial_map =
             CodeStubAssembler::load_object_function_initial_map(this as *mut CodeStubAssembler, native_context);
-        let object = CodeAssembler::unchecked_cast_t_node::<JSObject, JSObject>(
+        let object = CodeAssembler::unchecked_cast_t_node::<JSObject, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::allocate_js_object_from_map(
                 this as *mut CodeStubAssembler,
                 initial_map,
-                optional::<TNode<HeapObject>>::new(),
-                optional::<TNode<FixedArray>>::new(),
+                optional::new(),
+                optional::new(),
                 <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
                 SlackTrackingMode::NoSlackTracking,
             ),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_object(object),
-        );
-        bind!(this, slow);
-        CodeAssembler::tail_call_builtin::<JSAny, Smi, TaggedIndex, HeapObject>(
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_object(object));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow);
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::CloneObjectIC_Slow,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             source,
             flags,
             slot,
             maybe_vector,
         );
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base_code_assembler,
@@ -18482,17 +17373,18 @@ impl AccessorAssembler {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1627_VALUE.p() }),
                 ),
             );
-            let map_or_result = cast_2!(
-                this,
-                CodeAssembler::call_runtime_t_node::<JSAny, Smi, TaggedIndex, HeapObject, Object>(
+            let map_or_result = cast!(
+                &raw mut (*this).base.base_code_assembler,
+                CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::CloneObjectIC_Miss,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     source,
                     flags,
                     slot,
                     maybe_vector
-                )
+                ),
+                HeapObject
             );
             rt::object!(
                 restart = CodeAssemblerLabel::construct(
@@ -18502,54 +17394,45 @@ impl AccessorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_map(
-                    this as *mut CodeStubAssembler,
-                    map_or_result,
-                )),
+                TNode::from_t_node(CodeStubAssembler::is_map(this as *mut CodeStubAssembler, map_or_result)),
                 restart,
                 GotoHint::None,
             );
             CodeAssembler::return_(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_heap_object(map_or_result),
+                TNode::from_t_node_heap_object(map_or_result),
             );
-            bind!(this, restart);
-            TypedCodeAssemblerVariable::<Map>::assign(
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, restart);
+            TypedCodeAssemblerVariable::assign(
                 result_map,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    map_or_result,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, map_or_result, Map),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_result_map);
         }
     }
 
     pub unsafe fn generate_keyed_has_ic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_522_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1211_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1541_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1123_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1107_VALUE.p() }),
@@ -18561,35 +17444,35 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::keyed_load_ic(this, &raw const p, LoadAccessMode::Has);
     }
 
     pub unsafe fn generate_keyed_has_ic_baseline(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICBaselineDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2005_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICBaselineDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_109_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICBaselineDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_44_VALUE.p() }),
         );
         let vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
         let context = CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::tail_call_builtin::<JSAny, Object, TaggedIndex, FeedbackVector>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::KeyedHasIC,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             slot,
@@ -18598,27 +17481,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_has_ic_megamorphic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1630_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_614_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1805_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_217_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             KeyedHasICWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_275_VALUE.p() }),
@@ -18651,57 +17534,41 @@ impl AccessorAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_js_any(receiver),
+                TNode::from_t_node_js_any(receiver),
             )),
             generic,
             GotoHint::None,
         );
         let receiver_map = CodeStubAssembler::load_map(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
-                &raw mut (*this).base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, receiver, HeapObject),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver_map(
-                this as *mut CodeStubAssembler,
-                receiver_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver_map(this as *mut CodeStubAssembler, receiver_map)),
             generic,
             GotoHint::None,
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(name),
+                TNode::from_t_node_object(name),
             )),
             generic,
             GotoHint::None,
         );
-        let key = cast_2!(this, name);
+        let key = cast!(&raw mut (*this).base.base_code_assembler, name, HeapObject);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_unique_name_no_index(
-                this as *mut CodeStubAssembler,
-                key,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_unique_name_no_index(this as *mut CodeStubAssembler, key)),
             generic,
             GotoHint::None,
         );
         // The stub cache is keyed by (JSReceiver map, unique non-index name).
-        let unique_name = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_t_node(
-            &mut CodeAssembler::cast_t_node::<HeapObject>(
-                &raw mut (*this).base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let unique_name = cast!(&raw mut (*this).base.base_code_assembler, key, Name);
         Self::try_probe_stub_cache(
             this,
             Isolate::has_stub_cache(CodeAssembler::isolate(&raw const (*this).base.base_code_assembler)),
@@ -18712,24 +17579,24 @@ impl AccessorAssembler {
             var_handler,
             miss,
         );
-        bind!(this, if_handler);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_handler);
         {
             let p = LoadICParameters::with_context(
                 context,
                 receiver,
-                TNode::<Object>::from_t_node_name(unique_name),
+                TNode::from_t_node_name(unique_name),
                 slot,
                 vector,
                 receiver,
                 receiver_map,
-                optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-                optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
             );
             rt::object!(lazy_p = LazyLoadICParameters::construct(&raw const p));
             Self::handle_load_ic_handler_case(
                 this,
                 lazy_p,
-                TypedCodeAssemblerVariable::<MaybeObject>::value(var_handler),
+                TypedCodeAssemblerVariable::value(var_handler),
                 miss,
                 &raw mut direct_exit,
                 ICMode::NonGlobalIC,
@@ -18738,32 +17605,32 @@ impl AccessorAssembler {
                 LoadAccessMode::Has,
             );
         }
-        bind!(this, miss);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, miss);
         // Without a feedback vector the miss handler won't fill the cache, so
         // don't pay for the runtime call.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+            TNode::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_heap_object(vector),
+                TNode::from_t_node_heap_object(vector),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_772_VALUE.p() }),
             )),
             generic,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_runtime_t_node_t_node_t_node::<JSAny, Name, TaggedIndex, HeapObject>(
+        CodeAssembler::tail_call_runtime_with_4_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::KeyedHasIC_Miss,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             unique_name,
             slot,
             vector,
         );
-        bind!(this, generic);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, generic);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_boolean(CodeStubAssembler::has_property(
+            TNode::from_t_node_boolean(CodeStubAssembler::has_property(
                 this as *mut CodeStubAssembler,
                 context,
                 receiver,
@@ -18774,27 +17641,27 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn generate_keyed_has_ic_polymorphic_name(this: *mut Self) {
-        let receiver = CodeAssembler::parameter_js_any(
+        let receiver = CodeAssembler::parameter::<JSAny>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Receiver as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1886_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter_object(
+        let name = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Name as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_238_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter_tagged_index(
+        let slot = CodeAssembler::parameter::<TaggedIndex>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Slot as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_232_VALUE.p() }),
         );
-        let vector = CodeAssembler::parameter_heap_object(
+        let vector = CodeAssembler::parameter::<HeapObject>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1722_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             LoadWithVectorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_345_VALUE.p() }),
@@ -18806,9 +17673,9 @@ impl AccessorAssembler {
             name,
             slot,
             vector,
-            optional::<TNode<JSAny>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Smi>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
         Self::keyed_load_ic_polymorphic_name(this, &raw const p, LoadAccessMode::Has);
     }
@@ -18832,25 +17699,24 @@ impl AccessorAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let empty_fixed_array = TNode::<FixedArray>::from_t_node_read_only(
-            CodeStubAssembler::empty_fixed_array_constant(this as *mut CodeStubAssembler),
-        );
-        let empty_slow_element_dictionary = TNode::<NumberDictionary>::from_t_node_read_only(
+        let empty_fixed_array =
+            TNode::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(this as *mut CodeStubAssembler));
+        let empty_slow_element_dictionary = TNode::from_t_node_read_only(
             CodeStubAssembler::empty_slow_element_dictionary_constant(this as *mut CodeStubAssembler),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_body);
-        bind!(this, loop_body);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, loop_body);
         {
-            let map = TypedCodeAssemblerVariable::<Map>::value(var_map);
+            let map = TypedCodeAssemblerVariable::value(var_map);
             let prototype = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
                 this as *mut CodeStubAssembler,
                 map,
             ));
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null(
+                TNode::from_t_node(CodeStubAssembler::is_null(
                     this as *mut CodeStubAssembler,
-                    TNode::<Object>::from_t_node_heap_object(prototype),
+                    TNode::from_t_node_heap_object(prototype),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1199_VALUE.p() }),
                 )),
                 definitely_no_elements,
@@ -18877,22 +17743,22 @@ impl AccessorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
+                TNode::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
                     this as *mut CodeStubAssembler,
-                    TNode::<Int32T>::from_t_node_uint16_t(prototype_instance_type),
+                    TNode::from_t_node_uint16_t(prototype_instance_type),
                 )),
                 if_custom,
                 if_notcustom,
                 BranchHint::None,
             );
-            bind!(this, if_custom);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_custom);
             // For string JSPrimitiveWrapper wrappers we still support the checks as
             // long as they wrap the empty string.
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+                TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<Int32T>::from_t_node_uint16_t(prototype_instance_type),
+                    TNode::from_t_node_uint16_t(prototype_instance_type),
                     instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32,
                 )),
                 possibly_elements,
@@ -18900,17 +17766,11 @@ impl AccessorAssembler {
             );
             let prototype_value = CodeStubAssembler::load_js_primitive_wrapper_value(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_primitive_wrapper_t_node(
-                    &mut CodeAssembler::cast_t_node::<HeapObject>(
-                        &raw mut (*this).base.base_code_assembler,
-                        prototype,
-                        rt::EMPTY.as_ptr(),
-                    ),
-                ),
+                cast!(&raw mut (*this).base.base_code_assembler, prototype, JSPrimitiveWrapper),
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_string(
+                TNode::from_t_node(CodeStubAssembler::is_empty_string(
                     this as *mut CodeStubAssembler,
                     prototype_value,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1823_VALUE.p() }),
@@ -18919,24 +17779,18 @@ impl AccessorAssembler {
                 possibly_elements,
                 BranchHint::None,
             );
-            bind!(this, if_notcustom);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notcustom);
             let prototype_elements = CodeStubAssembler::load_elements(
                 this as *mut CodeStubAssembler,
-                <CodeAssemblerCheckedNode<HeapObject, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                    HeapObject,
-                >(
-                    &raw mut (*this).base.base_code_assembler,
-                    prototype,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base_code_assembler, prototype, JSObject),
             );
-            TypedCodeAssemblerVariable::<Map>::assign(var_map, prototype_map);
+            TypedCodeAssemblerVariable::assign(var_map, prototype_map);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_fixed_array_base(prototype_elements),
-                    TNode::<UnionHeapObject>::from_t_node_fixed_array(empty_fixed_array),
+                    TNode::from_t_node_fixed_array_base(prototype_elements),
+                    TNode::from_t_node_fixed_array(empty_fixed_array),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1800_VALUE.p() }),
                 )),
                 loop_body,
@@ -18944,10 +17798,10 @@ impl AccessorAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_fixed_array_base(prototype_elements),
-                    TNode::<UnionHeapObject>::from_t_node_number_dictionary(empty_slow_element_dictionary),
+                    TNode::from_t_node_fixed_array_base(prototype_elements),
+                    TNode::from_t_node_number_dictionary(empty_slow_element_dictionary),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1976_VALUE.p() }),
                 )),
                 loop_body,

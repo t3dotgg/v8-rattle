@@ -4,8 +4,9 @@
 //
 // From src/bigint/bigint-internal.cc, src/bigint/bigint-internal.h
 
+use std::ptr;
 use crate::imports::{abort, cerr};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::UniquePtrArray;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::utility::swap_mut_3;
@@ -56,21 +57,16 @@ pub struct Storage {
 
 impl Storage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).ptr);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray::destroy_3(&raw mut (*this).ptr); }
 }
 
-rt::forward!(Storage as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Storage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Storage {
     #[inline]
     pub unsafe fn new(count: u32, platform: *mut Platform) -> Self {
         Self {
-            ptr: UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
-                Platform::allocate(platform, count as usize),
-                PlatformDeleter::new(platform),
-            ),
+            ptr: UniquePtrArray::with_ptr(Platform::allocate(platform, count as usize), PlatformDeleter::new(platform)),
         }
     }
 
@@ -97,8 +93,7 @@ impl ScratchDigits {
 
     #[inline]
     pub unsafe fn new(len: u32, platform: *mut Platform) -> Self {
-        let mut this =
-            Self { base: RWDigits::new(std::ptr::null_mut::<usize>(), len), storage: Storage::new(len, platform) };
+        let mut this = Self { base: RWDigits::new(ptr::null_mut(), len), storage: Storage::new(len, platform) };
         this.base.base.digits = Storage::get(&raw mut this.storage);
         this
     }
@@ -136,7 +131,7 @@ impl ProcessorImpl {
             return;
         }
         if Digits::len(&raw mut x) < Digits::len(&raw mut y) {
-            swap_mut_3::<Digits>(&raw mut x, &raw mut y);
+            swap_mut_3(&raw mut x, &raw mut y);
         }
         if Digits::len(&raw mut y) == 1 {
             multiply_single(z, x, Digits::index(&raw mut y, 0));
@@ -186,7 +181,7 @@ impl Processor {
     /// Q := A / B
     pub unsafe fn divide_large(this: *mut Self, q: *mut RWDigits, a: *mut Digits, b: *mut Digits) -> Status {
         let impl_ = this as *mut ProcessorImpl;
-        let mut r0 = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+        let mut r0 = RWDigits::new(ptr::null_mut(), 0);
         if Digits::len(b) < BURNIKEL_THRESHOLD {
             ProcessorImpl::divide_schoolbook(impl_, q, &raw mut r0, a, b);
             return ProcessorImpl::get_and_clear_status(impl_);
@@ -215,7 +210,7 @@ impl Processor {
     pub unsafe fn modulo_large(this: *mut Self, r: *mut RWDigits, a: *mut Digits, b: *mut Digits) -> Status {
         let impl_ = this as *mut ProcessorImpl;
         if Digits::len(b) < BURNIKEL_THRESHOLD {
-            let mut q = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+            let mut q = RWDigits::new(ptr::null_mut(), 0);
             ProcessorImpl::divide_schoolbook(impl_, &raw mut q, r, a, b);
             return ProcessorImpl::get_and_clear_status(impl_);
         }
@@ -245,7 +240,7 @@ impl Processor {
         let inverse_len = divisor_len.wrapping_add(1);
         let len = divisor_len.wrapping_add(inverse_len);
         if len > (*this).cached_inverse_allocated_length {
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
+            UniquePtrArray::reset_with_ptr_ptr(
                 &raw mut (*this).cached_inverse_storage,
                 Platform::allocate((*this).platform.arrow(), len as usize),
             );
@@ -346,7 +341,7 @@ impl ProcessorImpl {
             );
             i += 1;
         }
-        let mut r = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+        let mut r = RWDigits::new(ptr::null_mut(), 0);
         Self::divide_schoolbook(this, inv, &raw mut r, &raw mut a.base, cached_b);
         add(RWDigits::add(inv, n), 1);
         // If we add 1 here, we increase our chances of getting lucky in the

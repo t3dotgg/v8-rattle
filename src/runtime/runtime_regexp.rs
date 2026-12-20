@@ -4,23 +4,22 @@
 //
 // From src/runtime/runtime-regexp.cc
 
+use std::ptr;
 use crate::include::v8_internal::{KB, WrappedIterator};
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::lib::array::array;
 use crate::lib::memory::{UniquePtrArray_2, allocator};
-use crate::lib::optional::{eq_x_v_tagged, optional};
+use crate::lib::optional::{eq_optional_value_tagged, optional};
 use crate::lib::string::memchr;
 use crate::lib::vector::vector;
-use crate::src::base::flags::{bitand_3, bitand_4};
+use crate::src::base::flags::{bitand_2, bitand_4};
 use crate::src::base::logging::{check, check_le_2, check_lt, unreachable, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{ConstVector, Vector, one_byte_vector, vector_of, vector_of_array_ref_2};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::common::globals::{
-    AllocationHint, AllocationType, HeapObjectReferenceType, INT_SIZE, MAX_INT, MAX_UINT32, ShouldThrow, StoreOrigin,
-};
+use crate::src::common::globals::{AllocationHint, AllocationType, INT_SIZE, MAX_INT, MAX_UINT32, ShouldThrow, StoreOrigin};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::base::logging::{cmp_ge_impl_u32_2, cmp_lt_impl_i32_u32};
@@ -29,10 +28,10 @@ use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2,
-    assign_return_failure_on_exception_3, assign_return_on_exception_4, return_result_or_failure_2,
+    assign_return_failure_on_exception_3, assign_return_on_exception, assign_return_on_exception_3,
+    return_on_exception, return_result_or_failure, throw_new_error_return_failure,
 };
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{
     DirectHandle, DirectHandleSmallVector, DirectHandleUnchecked, DirectHandleVector, Handle, HandleScope,
@@ -56,14 +55,12 @@ use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBas
 use crate::src::objects::heap_object::{HeapObject, is_fixed_array, is_js_array, is_js_regexp_heap_object};
 use crate::src::objects::hole::ExceptionHole;
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, JSRegExp, JSRegExpFlag, JSRegExpResultIndices, RegExpData, RegExpDataType,
     RegExpDataWrapper, bitor,
 };
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration};
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
     CastTraitsAtomRegExpData, CastTraitsIrRegExpData, CastTraitsRegExpData, EnforceDefineSemantics, Object,
@@ -73,16 +70,15 @@ use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{is_exception_hole_tagged, is_null_object, is_undefined_object};
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
-use crate::src::objects::slots::memset_tagged_slot_base;
+use crate::src::objects::slots::{SLOT_DATA_SIZE_U32, memset_tagged_slot_base};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    Call, CaptureState, EqualityType, FlatContent, InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString,
-    String, StringMatch, StringWriteToFlatClosure,
+    Call, CaptureState, ConsString, EqualityType, FlatContent, SeqOneByteString, SeqString, SeqTwoByteString, String,
+    StringMatch, StringWriteToFlatClosure,
 };
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{JSAny, MaybeObject, Union, Union3};
+use crate::src::objects::union::{JSAny, Number, Union, Union3};
 use crate::src::regexp::regexp::{
     GlobalExecRunner, New, RegExp, ResultsCache, ResultsCacheMatchGlobalAtom, ResultsCacheType,
 };
@@ -91,13 +87,15 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::strings::string_builder::{FixedArrayBuilder, IncrementalStringBuilder, ReplacementStringBuilder};
 use crate::src::strings::string_search::StringSearch;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::third_party::highway::src::hwy::ops::generic_ops::{eq, reduce_sum, sub, sums_of2};
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{
     Mask128, all_false, find_known_last_true, first_n_u16, first_n_u8, load_u, set_u16, set_u8, vec_from_mask_simd,
     zero,
 };
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object, src::objects::heap_object::is_js_receiver};
 
 /// Returns -1 for failure.
 pub unsafe fn get_argc_for_replace_callable(num_captures: u32, has_named_captures: bool) -> u32 {
@@ -125,6 +123,7 @@ pub unsafe fn lookup_named_capture(
     index_in_out: *mut i32,
 ) -> i32 {
     let index_in_val = *index_in_out;
+    // DCHECK_GE(index_in_val, 0);
     // TODO(jgruber): Sort capture_name_map and do binary search via
     // internalized strings.
 
@@ -132,12 +131,13 @@ pub unsafe fn lookup_named_capture(
     let named_capture_count = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         capture_name_map.arrow() as *const TrustedFixedArrayBase,
     )) >> 1;
+    // DCHECK_LE(static_cast<uint32_t>(index_in_val), named_capture_count);
     for j in index_in_val as u32..named_capture_count {
         // The format of {capture_name_map} is documented at
         // JSRegExp::kIrregexpCaptureNameMapIndex.
         let name_ix = j * 2;
         let index_ix = j * 2 + 1;
-        let capture_name = cast::<TaggedObject, Tagged<String>, String, Object>(TaggedArrayBase::<
+        let capture_name = cast::<String, Object, _, Tagged<String>>(TaggedArrayBase::<
             TrustedFixedArray,
             Object,
             TrustedFixedArrayBase,
@@ -168,8 +168,8 @@ pub struct CompiledReplacement {
 impl CompiledReplacement {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        DirectHandleSmallVector::<String, 8>::destroy(&raw mut (*this).replacement_substrings);
-        <SmallVector<ReplacementPart, 8>>::destroy(&raw mut (*this).parts);
+        DirectHandleSmallVector::destroy(&raw mut (*this).replacement_substrings);
+        SmallVector::destroy(&raw mut (*this).parts);
     }
 }
 
@@ -226,6 +226,8 @@ impl ReplacementPart {
     pub unsafe fn empty_replacement() -> Self { Self::new(CompiledReplacement::EMPTY_REPLACEMENT as i32, 0) }
 
     #[inline]
+    // DCHECK_LE(0, from);
+    // DCHECK_GT(to, from);
     pub unsafe fn replacement_sub_string(from: i32, to: i32) -> Self { Self::new(from.wrapping_neg(), to) }
 
     /// If tag <= 0 then it is the negation of a start index of a substring of
@@ -233,6 +235,7 @@ impl ReplacementPart {
     #[inline]
     pub unsafe fn new(tag: i32, data: i32) -> Self {
         // Must be non-positive or a PartType value.
+        rt::dcheck!(tag < CompiledReplacement::NUMBER_OF_PART_TYPES as i32);
         Self { tag, data }
     }
 }
@@ -240,18 +243,13 @@ impl ReplacementPart {
 impl CompiledReplacement {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        <SmallVector<ReplacementPart, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).parts);
-        DirectHandleSmallVector::<String, 8>::construct::<Isolate, { INLINE_SIZE_8 }>(
-            &raw mut (*this).replacement_substrings,
-            isolate,
-        );
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).parts);
+        DirectHandleSmallVector::construct::<_, { INLINE_SIZE_8 }>(&raw mut (*this).replacement_substrings, isolate);
     }
 
     /// Number of distinct parts of the replacement pattern.
     #[inline]
-    pub unsafe fn parts(this: *mut Self) -> u32 {
-        <SmallVector<ReplacementPart, 8>>::size(&raw const (*this).parts) as u32
-    }
+    pub unsafe fn parts(this: *mut Self) -> u32 { SmallVector::size(&raw const (*this).parts) as u32 }
 
     #[inline]
     pub unsafe fn parse_replacement_pattern_u8(
@@ -281,7 +279,7 @@ impl CompiledReplacement {
                         b'$' => {
                             if i > last {
                                 // There is a substring before. Include the first "$".
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::replacement_sub_string(last, next_index),
                                 );
@@ -294,26 +292,23 @@ impl CompiledReplacement {
                         }
                         b'`' => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::replacement_sub_string(last, i),
                                 );
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(
-                                &raw mut (*this).parts,
-                                &mut ReplacementPart::subject_prefix(),
-                            );
+                            SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_prefix());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         b'\'' => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::replacement_sub_string(last, i),
                                 );
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(
+                            SmallVector::emplace_back(
                                 &raw mut (*this).parts,
                                 &mut ReplacementPart::subject_suffix(subject_length),
                             );
@@ -322,15 +317,12 @@ impl CompiledReplacement {
                         }
                         b'&' => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::replacement_sub_string(last, i),
                                 );
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(
-                                &raw mut (*this).parts,
-                                &mut ReplacementPart::subject_match(),
-                            );
+                            SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_match());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
@@ -356,12 +348,13 @@ impl CompiledReplacement {
                             }
                             if capture_ref > 0 {
                                 if i > last {
-                                    <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                    SmallVector::emplace_back(
                                         &raw mut (*this).parts,
                                         &mut ReplacementPart::replacement_sub_string(last, i),
                                     );
                                 }
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                // DCHECK(capture_ref <= capture_count);
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::subject_capture(capture_ref),
                                 );
@@ -392,7 +385,7 @@ impl CompiledReplacement {
                                 break 'switch;
                             }
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut ReplacementPart::replacement_sub_string(last, i),
                                 );
@@ -413,7 +406,7 @@ impl CompiledReplacement {
                             while capture_index != -1 {
                                 capture_index = lookup_named_capture(
                                     move |capture_name: Tagged<String>| {
-                                        String::is_equal_to::<u8, { EqualityType::WholeString as i32 }>(
+                                        String::is_equal_to::<{ EqualityType::WholeString as i32 }, _>(
                                             capture_name.arrow(),
                                             requested_name,
                                         )
@@ -421,7 +414,8 @@ impl CompiledReplacement {
                                     capture_name_map,
                                     &raw mut capture_name_map_index,
                                 );
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                                // DCHECK(capture_index == -1 || (1 <= capture_index && capture_index <= capture_count));
+                                SmallVector::emplace_back(
                                     &raw mut (*this).parts,
                                     &mut if capture_index == -1 {
                                         ReplacementPart::empty_replacement()
@@ -446,7 +440,7 @@ impl CompiledReplacement {
                 // Replacement is simple.  Do not use Apply to do the replacement.
                 return true;
             } else {
-                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                SmallVector::emplace_back(
                     &raw mut (*this).parts,
                     &mut ReplacementPart::replacement_sub_string(last, length),
                 );
@@ -483,7 +477,7 @@ impl CompiledReplacement {
                         36 /* '$' */ => {
                             if i > last {
                                 // There is a substring before. Include the first "$".
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, next_index));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, next_index));
                                 last = next_index.wrapping_add(1);  // Continue after the second "$".
                             } else {
                                 // Let the next substring start with the second "$".
@@ -493,25 +487,25 @@ impl CompiledReplacement {
                         }
                         96 /* '`' */ => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_prefix());
+                            SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_prefix());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         39 /* '\'' */ => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_suffix(subject_length));
+                            SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_suffix(subject_length));
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
                         38 /* '&' */ => {
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
                             }
-                            <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_match());
+                            SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_match());
                             i = next_index;
                             last = i.wrapping_add(1);
                         }
@@ -536,9 +530,10 @@ impl CompiledReplacement {
                             }
                             if capture_ref > 0 {
                                 if i > last {
-                                    <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
+                                    SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
                                 }
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_capture(capture_ref));
+    // DCHECK(capture_ref <= capture_count);
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::subject_capture(capture_ref));
                                 last = next_index.wrapping_add(1);
                             }
                             i = next_index;
@@ -566,7 +561,7 @@ impl CompiledReplacement {
                                 break 'switch;
                             }
                             if i > last {
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut ReplacementPart::replacement_sub_string(last, i));
                             }
                             let requested_name = characters.sub_vector(name_start_index as usize, closing_bracket_index as usize);
                             // If capture is undefined or does not exist, replace the text
@@ -581,8 +576,9 @@ impl CompiledReplacement {
                             let mut capture_index: i32 = 0;
                             let mut capture_name_map_index: i32 = 0;
                             while capture_index != -1 {
-                                capture_index = lookup_named_capture(move |capture_name: Tagged<String>| String::is_equal_to::<u16, { EqualityType::WholeString as i32 }>(capture_name.arrow(), requested_name), capture_name_map, &raw mut capture_name_map_index);
-                                <SmallVector<ReplacementPart, 8>>::emplace_back(&raw mut (*this).parts, &mut if capture_index == -1 { ReplacementPart::empty_replacement() } else { ReplacementPart::subject_capture(capture_index) });
+                                capture_index = lookup_named_capture(move |capture_name: Tagged<String>| String::is_equal_to::<{ EqualityType::WholeString as i32 }, _>(capture_name.arrow(), requested_name), capture_name_map, &raw mut capture_name_map_index);
+    // DCHECK(capture_index == -1 || (1 <= capture_index && capture_index <= capture_count));
+                                SmallVector::emplace_back(&raw mut (*this).parts, &mut if capture_index == -1 { ReplacementPart::empty_replacement() } else { ReplacementPart::subject_capture(capture_index) });
                             }
                             last = closing_bracket_index.wrapping_add(1);
                             i = closing_bracket_index;
@@ -600,7 +596,7 @@ impl CompiledReplacement {
                 // Replacement is simple.  Do not use Apply to do the replacement.
                 return true;
             } else {
-                <SmallVector<ReplacementPart, 8>>::emplace_back(
+                SmallVector::emplace_back(
                     &raw mut (*this).parts,
                     &mut ReplacementPart::replacement_sub_string(last, length),
                 );
@@ -630,13 +626,12 @@ impl CompiledReplacement {
             let no_gc = DisallowGarbageCollection::new();
             let mut content = rt::room!(FlatContent);
             String::get_flat_content(&raw mut content, replacement.arrow().arrow().arrow(), &raw const no_gc);
+            // DCHECK(content.is_flat());
             let mut capture_name_map = <Tagged<TrustedFixedArray>>::new();
             if capture_count > 0 {
                 // capture_count > 0 implies IrRegExpData. Since capture_count is in
                 // trusted space, this is not a SBXCHECK.
-                let re_data = trusted_cast::<Tagged<RegExpData>, Tagged<IrRegExpData>, IrRegExpData, RegExpData>(
-                    regexp_data.deref(),
-                );
+                let re_data = trusted_cast::<IrRegExpData, RegExpData, _, Tagged<IrRegExpData>>(regexp_data.deref());
                 if IrRegExpData::has_capture_name_map(re_data.arrow()) {
                     capture_name_map = IrRegExpData::capture_name_map(re_data.arrow());
                 }
@@ -663,21 +658,17 @@ impl CompiledReplacement {
             }
         }
         // Find substrings of replacement string and create them as String objects.
-        DirectHandleSmallVector::<String, 8>::reserve(
-            &raw mut (*this).replacement_substrings,
-            Self::parts(this) as usize,
-        );
+        DirectHandleSmallVector::reserve(&raw mut (*this).replacement_substrings, Self::parts(this) as usize);
         let mut substring_index: i32 = 0;
-        for part in rt::each(
-            <SmallVector<ReplacementPart, 8>>::begin_mut(&raw mut (*this).parts),
-            <SmallVector<ReplacementPart, 8>>::end_mut(&raw mut (*this).parts),
-        ) {
+        for part in
+            rt::each(SmallVector::begin_mut(&raw mut (*this).parts), SmallVector::end_mut(&raw mut (*this).parts))
+        {
             let tag = (*part).tag;
             if tag <= 0 {
                 // A replacement string slice.
                 let from = tag.wrapping_neg();
                 let to = (*part).data;
-                DirectHandleSmallVector::<String, 8>::emplace_back::<DirectHandle<String>>(
+                DirectHandleSmallVector::emplace_back::<DirectHandle<String>>(
                     &raw mut (*this).replacement_substrings,
                     &mut Factory::new_sub_string_direct_handle(
                         Isolate::factory(isolate),
@@ -690,7 +681,7 @@ impl CompiledReplacement {
                 (*part).data = substring_index;
                 substring_index = substring_index.wrapping_add(1);
             } else if tag == Self::REPLACEMENT_STRING as i32 {
-                DirectHandleSmallVector::<String, 8>::emplace_back::<*mut DirectHandle<String>>(
+                DirectHandleSmallVector::emplace_back::<*mut DirectHandle<String>>(
                     &raw mut (*this).replacement_substrings,
                     &raw mut replacement,
                 );
@@ -709,10 +700,10 @@ impl CompiledReplacement {
         match_to: i32,
         match_: *mut i32,
     ) {
-        for part in rt::each(
-            <SmallVector<ReplacementPart, 8>>::begin_mut(&raw mut (*this).parts),
-            <SmallVector<ReplacementPart, 8>>::end_mut(&raw mut (*this).parts),
-        ) {
+        // DCHECK_LT(0, parts.size());
+        for part in
+            rt::each(SmallVector::begin_mut(&raw mut (*this).parts), SmallVector::end_mut(&raw mut (*this).parts))
+        {
             match (*part).tag as CompiledReplacementPartType {
                 Self::SUBJECT_PREFIX => {
                     if match_from > 0 {
@@ -736,7 +727,7 @@ impl CompiledReplacement {
                 Self::REPLACEMENT_SUBSTRING | Self::REPLACEMENT_STRING => {
                     ReplacementStringBuilder::add_string(
                         builder,
-                        *DirectHandleSmallVector::<String, 8>::index_mut(
+                        *DirectHandleSmallVector::index_mut(
                             &raw mut (*this).replacement_substrings,
                             (*part).data as usize,
                         ),
@@ -758,6 +749,7 @@ pub unsafe fn find_one_byte_string_indices(
     mut limit: u32,
     start_index: i32,
 ) {
+    rt::dcheck!(0 < limit);
     // Collect indices of pattern in subject using memchr.
     // Stop after finding at most limit values.
     let subject_start = subject.begin();
@@ -768,7 +760,7 @@ pub unsafe fn find_one_byte_string_indices(
         if pos.is_null() {
             return;
         }
-        vector::<i32, allocator<i32>>::push_back_move(indices, rt::ptr_diff(pos, subject_start) as i32);
+        vector::push_back(indices, rt::ptr_diff(pos, subject_start) as i32);
         pos = pos.add(1);
         limit -= 1;
     }
@@ -781,12 +773,13 @@ pub unsafe fn find_two_byte_string_indices(
     mut limit: u32,
     start_index: i32,
 ) {
+    rt::dcheck!(0 < limit);
     let subject_start = subject.begin();
     let subject_end = subject_start.offset(subject.length() as isize);
     let mut pos = subject_start.offset(start_index as isize);
     while pos < subject_end && limit > 0 {
         if *pos == pattern {
-            vector::<i32, allocator<i32>>::push_back_move(indices, rt::ptr_diff(pos, subject_start) as i32);
+            vector::push_back(indices, rt::ptr_diff(pos, subject_start) as i32);
             limit -= 1;
         }
         pos = pos.add(1);
@@ -803,17 +796,18 @@ pub unsafe fn find_string_indices<SubjectChar: Copy, PatternChar: Copy>(
 ) where
     StringSearch<PatternChar, SubjectChar>: New<PatternChar>,
 {
+    // DCHECK_LT(0, limit);
     // Collect indices of pattern in subject.
     // Stop after finding at most limit values.
     let pattern_length = pattern.length();
     let mut index = start_index;
     let mut search = <StringSearch<PatternChar, SubjectChar> as New<PatternChar>>::new(isolate, pattern);
     while limit > 0 {
-        index = StringSearch::<PatternChar, SubjectChar>::search(&raw mut search, subject, index);
+        index = StringSearch::search(&raw mut search, subject, index);
         if index < 0 {
             return;
         }
-        vector::<i32, allocator<i32>>::push_back_copy(indices, index);
+        vector::push_back_copy(indices, index);
         index = index.wrapping_add(pattern_length);
         limit -= 1;
     }
@@ -829,7 +823,7 @@ pub unsafe fn find_string_indices_dispatch(
 ) {
     let mut start_index: i32 = 0;
     if first_index >= 0 {
-        vector::<i32, allocator<i32>>::push_back_copy(indices, first_index);
+        vector::push_back_copy(indices, first_index);
         limit = limit.wrapping_sub(1);
         if limit == 0 {
             return;
@@ -842,6 +836,8 @@ pub unsafe fn find_string_indices_dispatch(
         String::get_flat_content(&raw mut subject_content, subject.arrow(), &raw const no_gc);
         let mut pattern_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut pattern_content, pattern.arrow(), &raw const no_gc);
+        // DCHECK(subject_content.is_flat());
+        // DCHECK(pattern_content.is_flat());
         if FlatContent::is_one_byte(&raw const subject_content) {
             let subject_vector = FlatContent::to_one_byte_vector(&raw const subject_content);
             if FlatContent::is_one_byte(&raw const pattern_content) {
@@ -849,10 +845,10 @@ pub unsafe fn find_string_indices_dispatch(
                 if pattern_vector.length() == 1 {
                     find_one_byte_string_indices(subject_vector, *pattern_vector.index(0), indices, limit, start_index);
                 } else {
-                    find_string_indices::<u8, u8>(isolate, subject_vector, pattern_vector, indices, limit, start_index);
+                    find_string_indices(isolate, subject_vector, pattern_vector, indices, limit, start_index);
                 }
             } else {
-                find_string_indices::<u8, u16>(
+                find_string_indices(
                     isolate,
                     subject_vector,
                     FlatContent::to_uc16_vector(&raw const pattern_content),
@@ -874,28 +870,14 @@ pub unsafe fn find_string_indices_dispatch(
                         start_index,
                     );
                 } else {
-                    find_string_indices::<u16, u8>(
-                        isolate,
-                        subject_vector,
-                        pattern_vector,
-                        indices,
-                        limit,
-                        start_index,
-                    );
+                    find_string_indices(isolate, subject_vector, pattern_vector, indices, limit, start_index);
                 }
             } else {
                 let pattern_vector = FlatContent::to_uc16_vector(&raw const pattern_content);
                 if pattern_vector.length() == 1 {
                     find_two_byte_string_indices(subject_vector, *pattern_vector.index(0), indices, limit, start_index);
                 } else {
-                    find_string_indices::<u16, u16>(
-                        isolate,
-                        subject_vector,
-                        pattern_vector,
-                        indices,
-                        limit,
-                        start_index,
-                    );
+                    find_string_indices(isolate, subject_vector, pattern_vector, indices, limit, start_index);
                 }
             }
         }
@@ -904,7 +886,7 @@ pub unsafe fn find_string_indices_dispatch(
 
 pub unsafe fn get_rewound_regexp_indices_list(isolate: *mut Isolate) -> *mut vector<i32, allocator<i32>> {
     let list = Isolate::regexp_indices(isolate);
-    vector::<i32, allocator<i32>>::clear(list);
+    vector::clear(list);
     list
 }
 
@@ -915,10 +897,10 @@ pub unsafe fn truncate_regexp_indices_list(isolate: *mut Isolate) {
     // simply allocating a new list each time. It feels like we're needlessly
     // optimizing an edge case.
     let indices = Isolate::regexp_indices(isolate);
-    if vector::<i32, allocator<i32>>::capacity(indices) > MAX_REGEXP_INDICES_LIST_CAPACITY as usize {
+    if vector::capacity(indices) > MAX_REGEXP_INDICES_LIST_CAPACITY as usize {
         // Throw away backing storage.
-        vector::<i32, allocator<i32>>::clear(indices);
-        vector::<i32, allocator<i32>>::shrink_to_fit(indices);
+        vector::clear(indices);
+        vector::shrink_to_fit(indices);
     }
 }
 
@@ -929,7 +911,7 @@ pub unsafe fn truncate_regexp_indices_list(isolate: *mut Isolate) {
 /// optimizing an edge case.
 pub const MAX_REGEXP_INDICES_LIST_CAPACITY: i32 = 8 * KB / INT_SIZE;
 
-pub unsafe fn string_replace_global_atom_regexp_with_string<const N: bool, ResultSeqString: Copy, T: Copy>(
+pub unsafe fn string_replace_global_atom_regexp_with_string<ResultSeqString: Copy, const N: bool, T: Copy>(
     isolate: *mut Isolate,
     subject: DirectHandle<String>,
     pattern_regexp: DirectHandle<JSRegExp>,
@@ -942,62 +924,53 @@ where
     StringWriteToFlatClosure<T>: Call,
     ResultSeqString: GetChars<T>,
 {
+    // DCHECK(subject->is_flat());
+    // DCHECK(replacement->is_flat());
     let indices = get_rewound_regexp_indices_list(isolate);
     let pattern = AtomRegExpData::pattern(regexp_data.arrow().arrow().arrow());
     let subject_len = String::length(subject.arrow().arrow().arrow()) as i32;
     let pattern_len = String::length(pattern.arrow()) as i32;
     let replacement_len = String::length(replacement.arrow().arrow().arrow()) as i32;
     find_string_indices_dispatch(isolate, subject.deref(), pattern, indices, 0xFFFFFFFF, -1);
-    if vector::<i32, allocator<i32>>::empty(indices) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<String>(subject.deref());
+    if vector::empty(indices) {
+        return TaggedUnion::from_tagged(subject.deref());
     }
     // Detect integer overflow.
     let result_len_64 = (replacement_len as isize - pattern_len as isize)
-        .wrapping_mul(vector::<i32, allocator<i32>>::size(indices) as isize)
+        .wrapping_mul(vector::size(indices) as isize)
         .wrapping_add(subject_len as isize);
     let result_len: i32 = if result_len_64 > String::MAX_LENGTH as isize { MAX_INT } else { result_len_64 as i32 };
     if result_len == 0 {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<InternalizedString>(
-            ReadOnlyRoots::from_isolate(isolate).empty_string(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_string());
     }
     let mut subject_pos: i32 = 0;
     let mut result_pos: i32 = 0;
     let maybe_res: MaybeDirectHandle<SeqString> = if N {
-        MaybeDirectHandle::<SeqString>::from_maybe_handle_2::<SeqOneByteString>(
-            FactoryBase::<Factory>::new_raw_one_byte_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                result_len as u32,
-                AllocationType::Young,
-                AllocationHint::new(),
-            ),
-        )
+        MaybeDirectHandle::<SeqString>::from_maybe_handle_2(FactoryBase::new_raw_one_byte_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            result_len as u32,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ))
     } else {
-        MaybeDirectHandle::<SeqString>::from_maybe_handle_2::<SeqTwoByteString>(
-            FactoryBase::<Factory>::new_raw_two_byte_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                result_len as u32,
-                AllocationType::Young,
-                AllocationHint::new(),
-            ),
-        )
+        MaybeDirectHandle::<SeqString>::from_maybe_handle_2(FactoryBase::new_raw_two_byte_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            result_len as u32,
+            AllocationType::Young,
+            AllocationHint::new(),
+        ))
     };
     let mut untyped_res = DirectHandle::<SeqString>::new();
     if !maybe_res.to(&raw mut untyped_res) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        // DCHECK((isolate)->has_exception());
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
-    let result =
-        cast::<DirectHandle<SeqString>, DirectHandle<ResultSeqString>, ResultSeqString, SeqString>(untyped_res);
+    let result = cast::<ResultSeqString, SeqString, _, DirectHandle<ResultSeqString>>(untyped_res);
     let no_gc = DisallowGarbageCollection::new();
-    for index in rt::values(
-        vector::<i32, allocator<i32>>::begin_mut(indices).__i,
-        vector::<i32, allocator<i32>>::end_mut(indices).__i,
-    ) {
+    for index in rt::values(vector::begin_mut(indices).__i, vector::end_mut(indices).__i) {
         // Copy non-matched subject content.
         if subject_pos < index {
-            String::write_to_flat::<T>(
+            String::write_to_flat(
                 subject.deref(),
                 <ResultSeqString as GetChars<T>>::get_chars(result.arrow().arrow().arrow(), no_gc)
                     .offset(result_pos as isize),
@@ -1008,7 +981,7 @@ where
         }
         // Replace match.
         if replacement_len > 0 {
-            String::write_to_flat::<T>(
+            String::write_to_flat(
                 replacement.deref(),
                 <ResultSeqString as GetChars<T>>::get_chars(result.arrow().arrow().arrow(), no_gc)
                     .offset(result_pos as isize),
@@ -1021,7 +994,7 @@ where
     }
     // Add remaining subject content at the end.
     if subject_pos < subject_len {
-        String::write_to_flat::<T>(
+        String::write_to_flat(
             subject.deref(),
             <ResultSeqString as GetChars<T>>::get_chars(result.arrow().arrow().arrow(), no_gc)
                 .offset(result_pos as isize),
@@ -1029,13 +1002,11 @@ where
             subject_len.wrapping_sub(subject_pos) as u32,
         );
     }
-    let mut match_indices: [i32; 2] = [
-        *vector::<i32, allocator<i32>>::back_mut(indices),
-        (*vector::<i32, allocator<i32>>::back_mut(indices)).wrapping_add(pattern_len),
-    ];
+    let mut match_indices: [i32; 2] =
+        [*vector::back_mut(indices), (*vector::back_mut(indices)).wrapping_add(pattern_len)];
     RegExp::set_last_match_info(isolate, last_match_info, subject, 0, &raw mut match_indices as *mut i32);
     truncate_regexp_indices_list(isolate);
-    <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<ResultSeqString>(result.deref())
+    TaggedUnion::from_tagged(result.deref())
 }
 
 pub unsafe fn string_replace_global_regexp_with_string(
@@ -1046,13 +1017,13 @@ pub unsafe fn string_replace_global_regexp_with_string(
     replacement: DirectHandle<String>,
     last_match_info: DirectHandle<RegExpMatchInfo>,
 ) -> TaggedUnion<Union<ExceptionHole, String>> {
+    // DCHECK(subject->is_flat());
+    // DCHECK(replacement->is_flat());
     let capture_count = RegExpData::capture_count(regexp_data.arrow().arrow().arrow());
     let subject_length = String::length(subject.arrow().arrow().arrow()) as i32;
     // Ensure the RegExp is compiled so we can access the capture-name map.
     if !RegExp::ensure_fully_compiled(isolate, regexp_data, subject) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     rt::object!(compiled_replacement = CompiledReplacement::construct(isolate));
     let simple_replace = CompiledReplacement::compile(
@@ -1070,56 +1041,48 @@ pub unsafe fn string_replace_global_regexp_with_string(
             && String::is_one_byte_representation(replacement.arrow().arrow().arrow())
         {
             return string_replace_global_atom_regexp_with_string::<
-                { SeqOneByteString::HAS_ONE_BYTE_ENCODING },
                 SeqOneByteString,
-                u8,
+                { SeqOneByteString::HAS_ONE_BYTE_ENCODING },
+                _,
             >(
                 isolate,
                 subject,
                 regexp,
                 replacement,
                 last_match_info,
-                trusted_cast::<DirectHandle<RegExpData>, DirectHandle<AtomRegExpData>, AtomRegExpData, RegExpData>(
-                    regexp_data,
-                ),
+                trusted_cast::<AtomRegExpData, RegExpData, _, _>(regexp_data),
             );
         } else {
             return string_replace_global_atom_regexp_with_string::<
-                { SeqTwoByteString::HAS_ONE_BYTE_ENCODING },
                 SeqTwoByteString,
-                u16,
+                { SeqTwoByteString::HAS_ONE_BYTE_ENCODING },
+                _,
             >(
                 isolate,
                 subject,
                 regexp,
                 replacement,
                 last_match_info,
-                trusted_cast::<DirectHandle<RegExpData>, DirectHandle<AtomRegExpData>, AtomRegExpData, RegExpData>(
-                    regexp_data,
-                ),
+                trusted_cast::<AtomRegExpData, RegExpData, _, _>(regexp_data),
             );
         }
     }
     rt::object!(
         runner = GlobalExecRunner::construct(
-            direct_handle_tagged::<Tagged<RegExpData>, RegExpData>(regexp_data.deref(), isolate),
+            direct_handle_tagged::<RegExpData, Tagged<RegExpData>>(regexp_data.deref(), isolate),
             subject,
             isolate
         )
     );
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     let mut current_match = GlobalExecRunner::fetch_next(runner);
     if current_match.is_null() {
         if GlobalExecRunner::has_exception(runner) {
-            return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-                ReadOnlyRoots::from_isolate(isolate).exception(),
-            );
+            return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
         }
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<String>(subject.deref());
+        return TaggedUnion::from_tagged(subject.deref());
     }
     // Guessing the number of parts that the final result string is built
     // from. Global regexps can match any number of times, so we guess
@@ -1148,9 +1111,7 @@ pub unsafe fn string_replace_global_regexp_with_string(
         }
     }
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     if prev < subject_length {
         ReplacementStringBuilder::add_subject_slice(builder, prev, subject_length);
@@ -1164,11 +1125,11 @@ pub unsafe fn string_replace_global_regexp_with_string(
     );
     let mut result = DirectHandle::<String>::new();
     if !ReplacementStringBuilder::to_string(builder).to(&raw mut result) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        rt::dcheck!(Isolate::has_exception(isolate));
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
-    return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<String>(result.deref());
+    rt::dcheck!(!Isolate::has_exception(isolate));
+    return TaggedUnion::from_tagged(result.deref());
 }
 
 pub unsafe fn string_replace_global_regexp_with_empty_string<ResultSeqString: Copy, const N: bool, T: Copy>(
@@ -1183,6 +1144,7 @@ where
     StringWriteToFlatClosure<T>: Call,
     ResultSeqString: GetChars<T>,
 {
+    // DCHECK(subject->is_flat());
     // Shortcut for simple non-regexp global replacements.
     if matches!(RegExpData::type_tag(regexp_data.arrow().arrow().arrow()), RegExpDataType::ATOM) {
         let empty_string = DirectHandle::<String>::from_handle_internalized_string(
@@ -1190,8 +1152,8 @@ where
         );
         if String::is_one_byte_representation(subject.arrow().arrow().arrow()) {
             return string_replace_global_atom_regexp_with_string::<
-                { SeqOneByteString::HAS_ONE_BYTE_ENCODING },
                 SeqOneByteString,
+                { SeqOneByteString::HAS_ONE_BYTE_ENCODING },
                 u8,
             >(
                 isolate,
@@ -1199,14 +1161,12 @@ where
                 regexp,
                 empty_string,
                 last_match_info,
-                trusted_cast::<DirectHandle<RegExpData>, DirectHandle<AtomRegExpData>, AtomRegExpData, RegExpData>(
-                    regexp_data,
-                ),
+                trusted_cast::<AtomRegExpData, RegExpData, _, _>(regexp_data),
             );
         } else {
             return string_replace_global_atom_regexp_with_string::<
-                { SeqTwoByteString::HAS_ONE_BYTE_ENCODING },
                 SeqTwoByteString,
+                { SeqTwoByteString::HAS_ONE_BYTE_ENCODING },
                 u16,
             >(
                 isolate,
@@ -1214,32 +1174,26 @@ where
                 regexp,
                 empty_string,
                 last_match_info,
-                trusted_cast::<DirectHandle<RegExpData>, DirectHandle<AtomRegExpData>, AtomRegExpData, RegExpData>(
-                    regexp_data,
-                ),
+                trusted_cast::<AtomRegExpData, RegExpData, _, _>(regexp_data),
             );
         }
     }
     rt::object!(
         runner = GlobalExecRunner::construct(
-            direct_handle_tagged::<Tagged<RegExpData>, RegExpData>(regexp_data.deref(), isolate),
+            direct_handle_tagged::<RegExpData, Tagged<RegExpData>>(regexp_data.deref(), isolate),
             subject,
             isolate
         )
     );
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     let mut current_match = GlobalExecRunner::fetch_next(runner);
     if current_match.is_null() {
         if GlobalExecRunner::has_exception(runner) {
-            return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-                ReadOnlyRoots::from_isolate(isolate).exception(),
-            );
+            return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
         }
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<String>(subject.deref());
+        return TaggedUnion::from_tagged(subject.deref());
     }
     let mut start = *current_match.add(0);
     let mut end = *current_match.add(1);
@@ -1247,18 +1201,11 @@ where
     let subject_length = String::length(subject.arrow().arrow().arrow()) as i32;
     let new_length = subject_length.wrapping_sub(end.wrapping_sub(start));
     if new_length == 0 {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<InternalizedString>(
-            ReadOnlyRoots::from_isolate(isolate).empty_string(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_string());
     }
     let answer: DirectHandle<ResultSeqString> = if N {
-        DirectHandle::<ResultSeqString>::from_handle(cast::<
-            Handle<SeqOneByteString>,
-            Handle<ResultSeqString>,
-            ResultSeqString,
-            SeqOneByteString,
-        >(
-            FactoryBase::<Factory>::new_raw_one_byte_string(
+        DirectHandle::from_handle(cast::<ResultSeqString, SeqOneByteString, _, Handle<ResultSeqString>>(
+            FactoryBase::new_raw_one_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 new_length as u32,
                 AllocationType::Young,
@@ -1267,13 +1214,8 @@ where
             .to_handle_checked(),
         ))
     } else {
-        DirectHandle::<ResultSeqString>::from_handle(cast::<
-            Handle<SeqTwoByteString>,
-            Handle<ResultSeqString>,
-            ResultSeqString,
-            SeqTwoByteString,
-        >(
-            FactoryBase::<Factory>::new_raw_two_byte_string(
+        DirectHandle::from_handle(cast::<ResultSeqString, SeqTwoByteString, _, Handle<ResultSeqString>>(
+            FactoryBase::new_raw_two_byte_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 new_length as u32,
                 AllocationType::Young,
@@ -1290,7 +1232,7 @@ where
         if prev < start {
             // Add substring subject[prev;start] to answer string.
             let no_gc = DisallowGarbageCollection::new();
-            String::write_to_flat::<T>(
+            String::write_to_flat(
                 subject.deref(),
                 <ResultSeqString as GetChars<T>>::get_chars(answer.arrow().arrow().arrow(), no_gc)
                     .offset(position as isize),
@@ -1306,9 +1248,7 @@ where
         }
     }
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     RegExp::set_last_match_info(
         isolate,
@@ -1320,7 +1260,7 @@ where
     if prev < subject_length {
         // Add substring subject[prev;length] to answer string.
         let no_gc = DisallowGarbageCollection::new();
-        String::write_to_flat::<T>(
+        String::write_to_flat(
             subject.deref(),
             <ResultSeqString as GetChars<T>>::get_chars(answer.arrow().arrow().arrow(), no_gc)
                 .offset(position as isize),
@@ -1329,12 +1269,10 @@ where
         );
         position = position.wrapping_add(subject_length.wrapping_sub(prev));
     }
-    <TaggedUnion<Union<ExceptionHole, String>>>::from_tagged::<String>(
+    TaggedUnion::from_tagged(
         SeqString::truncate(
             isolate,
-            Handle::<SeqString>::from_handle::<ResultSeqString>(indirect_handle_with_isolate::<ResultSeqString>(
-                answer, isolate,
-            )),
+            Handle::from_handle(indirect_handle_with_isolate(answer, isolate)),
             position as u32,
         )
         .deref(),
@@ -1342,6 +1280,8 @@ where
 }
 
 pub unsafe fn runtime_string_split(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_split_impl(args, isolate).base.ptr()
 }
@@ -1349,8 +1289,9 @@ pub unsafe fn runtime_string_split(args_length: i32, args_object: *mut usize, is
 #[inline(always)]
 pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    let mut pattern = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    // DCHECK_EQ(4, args.length());
+    let mut subject = DirectHandle::from_handle(args.at::<String>(0));
+    let mut pattern = DirectHandle::from_handle(args.at::<String>(1));
     let limit = number_to_uint32(args.index(2));
     let first_index = number_to_int32(args.index(3));
     let _cmp = cmp_lt_impl_i32_u32(0, limit);
@@ -1372,14 +1313,9 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
         );
         if cached_answer.deref_object().base.ne(Smi::zero().base) {
             // The cache FixedArray is a COW-array and can therefore be reused.
-            let result = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements(
+            let result = DirectHandle::from_handle(Factory::new_js_array_with_elements(
                 Isolate::factory(isolate),
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(cast::<
-                    DirectHandle<Object>,
-                    DirectHandle<FixedArray>,
-                    FixedArray,
-                    Object,
-                >(cached_answer)),
+                DirectHandle::from_direct_handle_fixed_array(cast::<FixedArray, Object, _, _>(cached_answer)),
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 AllocationType::Young,
             ));
@@ -1390,18 +1326,18 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
     // isn't empty, we can never create more parts than ~half the length
     // of the subject.
 
-    subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
-    pattern = String::flatten_isolate_string_direct_handle(isolate, pattern, AllocationType::Young);
+    subject = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young);
+    pattern = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, pattern, AllocationType::Young);
     let indices = get_rewound_regexp_indices_list(isolate);
     find_string_indices_dispatch(isolate, subject.deref(), pattern.deref(), indices, limit, first_index);
-    if (vector::<i32, allocator<i32>>::size(indices) as u32) < limit {
-        vector::<i32, allocator<i32>>::push_back_copy(indices, subject_length);
+    if (vector::size(indices) as u32) < limit {
+        vector::push_back_copy(indices, subject_length);
     }
     // The list indices now contains the end of each part to create.
 
     // Create JSArray of substrings separated by separator.
-    let part_count = vector::<i32, allocator<i32>>::size(indices) as i32;
-    let result = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_elements_kind(
+    let part_count = vector::size(indices) as i32;
+    let result = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
         Isolate::factory(isolate),
         ElementsKind::PACKED_ELEMENTS,
         part_count as u32,
@@ -1409,13 +1345,14 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
         ArrayStorageAllocationMode::INITIALIZE_ARRAY_ELEMENTS_WITH_HOLE,
         AllocationType::Young,
     ));
-    let elements = DirectHandle::<FixedArray>::with_object(
-        cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(JSObject::elements(
-            result.arrow().arrow().arrow() as *const JSObject,
+    // DCHECK(result->has_object_elements());
+    let elements = DirectHandle::with_object(
+        cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+            result.arrow().arrow().arrow() as *const JSObject
         )),
         isolate,
     );
-    if part_count == 1 && *vector::<i32, allocator<i32>>::at_mut(indices, 0) == subject_length {
+    if part_count == 1 && *vector::at_mut(indices, 0) == subject_length {
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
@@ -1439,8 +1376,8 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
                         false
                     })
                 {
-                    let part_end = *vector::<i32, allocator<i32>>::at_mut(indices, i as usize);
-                    let substring = DirectHandle::<String>::from_handle(Factory::new_proper_sub_string(
+                    let part_end = *vector::at_mut(indices, i as usize);
+                    let substring = DirectHandle::from_handle(Factory::new_proper_sub_string(
                         Isolate::factory(isolate),
                         subject,
                         part_start as u32,
@@ -1464,12 +1401,11 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
             ResultsCache::enter(
                 isolate,
                 subject,
-                DirectHandle::<Object>::from_direct_handle(pattern),
+                DirectHandle::from_direct_handle(pattern),
                 elements,
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase<Factory>)),
+                DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                )),
                 ResultsCacheType::STRING_SPLIT_SUBSTRINGS,
             );
         }
@@ -1478,7 +1414,6 @@ pub unsafe fn runtime_string_split_impl(args: RuntimeArguments, isolate: *mut Is
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn regexp_exec(
     isolate: *mut Isolate,
     regexp_data: DirectHandle<RegExpData>,
@@ -1496,7 +1431,6 @@ pub unsafe fn regexp_exec(
     RegExp::exec_(isolate, regexp_data, subject, index, result_offsets_vector, result_offsets_vector_length)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn experimental_oneshot_exec(
     isolate: *mut Isolate,
     regexp_data: DirectHandle<RegExpData>,
@@ -1531,6 +1465,8 @@ pub unsafe fn experimental_oneshot_exec(
 }
 
 pub unsafe fn runtime_regexp_exec(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_exec_impl(args, isolate).base.ptr()
 }
@@ -1538,11 +1474,17 @@ pub unsafe fn runtime_regexp_exec(args_length: i32, args_object: *mut usize, iso
 #[inline(always)]
 pub unsafe fn runtime_regexp_exec_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     let regexp_data =
-        DirectHandle::<RegExpData>::from_handle(sbx_cast_trusted_object::<RegExpData, CastTraitsRegExpData>(
-            trusted_cast::<Handle<Object>, Handle<TrustedObject>, TrustedObject, Object>(args.at::<Object>(0)),
-        ));
-    let subject = DirectHandle::<String>::from_handle(args.at::<String>(1));
+        DirectHandle::from_handle(sbx_cast_trusted_object::<RegExpData, CastTraitsRegExpData>(trusted_cast::<
+            TrustedObject,
+            Object,
+            _,
+            _,
+        >(
+            args.at::<Object>(0)
+        )));
+    let subject = DirectHandle::from_handle(args.at::<String>(1));
     let mut index: i32 = 0;
     check!(Object::to_int32_object(args.index(2), &raw mut index), c"Object::ToInt32(args[2], &index)");
     let mut result_offsets_vector_length: u32 = 0;
@@ -1553,12 +1495,14 @@ pub unsafe fn runtime_regexp_exec_impl(args: RuntimeArguments, isolate: *mut Iso
     // This untagged arg must be passed as an implicit arg.
     let result_offsets_vector =
         IsolateData::regexp_exec_vector_argument(Isolate::isolate_data_mut(isolate)) as *mut i32;
+    rt::dcheck!(!result_offsets_vector.is_null());
     let mut result =
         regexp_exec(isolate, regexp_data, subject, index, result_offsets_vector, result_offsets_vector_length);
+    // DCHECK_EQ(!result, isolate->has_exception());
     if !result.to_bool() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    TaggedObject::from_tagged_impl(Smi::from_int(*optional::<i32>::value_mut(&raw mut result)).base)
+    TaggedObject::from_tagged_impl(Smi::from_int(*optional::value_mut(&raw mut result)).base)
 }
 
 pub unsafe fn runtime_regexp_grow_regexp_match_info(
@@ -1566,6 +1510,8 @@ pub unsafe fn runtime_regexp_grow_regexp_match_info(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_grow_regexp_match_info_impl(args, isolate).base.ptr()
 }
@@ -1576,13 +1522,15 @@ pub unsafe fn runtime_regexp_grow_regexp_match_info_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let match_info = DirectHandle::<RegExpMatchInfo>::from_handle(args.at::<RegExpMatchInfo>(0));
+    // DCHECK_EQ(2, args.length());
+    let match_info = DirectHandle::from_handle(args.at::<RegExpMatchInfo>(0));
     let mut register_count: i32 = 0;
     check!(
         Object::to_int32_object(args.index(1), &raw mut register_count),
         c"Object::ToInt32(args[1], &register_count)"
     );
     // We never pass anything besides the global last_match_info.
+    // DCHECK_EQ(*match_info, *isolate->regexp_last_match_info());
     let result =
         RegExpMatchInfo::reserve_captures(isolate, match_info, JSRegExp::capture_count_for_registers(register_count));
     if result.deref().base.base.ne(match_info.deref().base.base) {
@@ -1599,6 +1547,8 @@ pub unsafe fn runtime_regexp_experimental_oneshot_exec(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_experimental_oneshot_exec_impl(args, isolate).base.ptr()
 }
@@ -1609,11 +1559,17 @@ pub unsafe fn runtime_regexp_experimental_oneshot_exec_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(4, args.length());
     let regexp_data =
-        DirectHandle::<RegExpData>::from_handle(sbx_cast_trusted_object::<RegExpData, CastTraitsRegExpData>(
-            trusted_cast::<Handle<Object>, Handle<TrustedObject>, TrustedObject, Object>(args.at::<Object>(0)),
-        ));
-    let subject = DirectHandle::<String>::from_handle(args.at::<String>(1));
+        DirectHandle::from_handle(sbx_cast_trusted_object::<RegExpData, CastTraitsRegExpData>(trusted_cast::<
+            TrustedObject,
+            Object,
+            _,
+            _,
+        >(
+            args.at::<Object>(0)
+        )));
+    let subject = DirectHandle::from_handle(args.at::<String>(1));
     let mut index: i32 = 0;
     check!(Object::to_int32_object(args.index(2), &raw mut index), c"Object::ToInt32(args[2], &index)");
     let mut result_offsets_vector_length: u32 = 0;
@@ -1624,6 +1580,7 @@ pub unsafe fn runtime_regexp_experimental_oneshot_exec_impl(
     // This untagged arg must be passed as an implicit arg.
     let result_offsets_vector =
         IsolateData::regexp_exec_vector_argument(Isolate::isolate_data_mut(isolate)) as *mut i32;
+    rt::dcheck!(!result_offsets_vector.is_null());
     let mut result = experimental_oneshot_exec(
         isolate,
         regexp_data,
@@ -1632,13 +1589,16 @@ pub unsafe fn runtime_regexp_experimental_oneshot_exec_impl(
         result_offsets_vector,
         result_offsets_vector_length,
     );
+    // DCHECK_EQ(!result, isolate->has_exception());
     if !result.to_bool() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    TaggedObject::from_tagged_impl(Smi::from_int(*optional::<i32>::value_mut(&raw mut result)).base)
+    TaggedObject::from_tagged_impl(Smi::from_int(*optional::value_mut(&raw mut result)).base)
 }
 
 pub unsafe fn runtime_regexp_build_indices(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_build_indices_impl(args, isolate).base.ptr()
 }
@@ -1646,14 +1606,15 @@ pub unsafe fn runtime_regexp_build_indices(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_regexp_build_indices_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
-    let match_info = DirectHandle::<RegExpMatchInfo>::from_handle(args.at::<RegExpMatchInfo>(1));
+    // DCHECK_EQ(2, args.length());
+    let regexp = DirectHandle::from_handle(args.at::<JSRegExp>(0));
+    let match_info = DirectHandle::from_handle(args.at::<RegExpMatchInfo>(1));
     TaggedObject::from_tagged_impl(
         JSRegExpResultIndices::build_indices(
             isolate,
             match_info,
-            direct_handle_tagged::<Tagged<RegExpData>, RegExpData>(
-                JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+            direct_handle_tagged::<RegExpData, Tagged<RegExpData>>(
+                JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
                 isolate,
             ),
         )
@@ -1689,20 +1650,19 @@ impl MatchInfoBackedMatch {
         let mut this = Self {
             base: StringMatch::new(),
             isolate,
-            subject: DirectHandle::<String>::new(),
+            subject: DirectHandle::new(),
             match_info,
             has_named_captures: false,
-            capture_name_map: DirectHandle::<TrustedFixedArray>::new(),
+            capture_name_map: DirectHandle::new(),
         };
         *(&raw mut this as *mut *const rt::Table) = rt::table!(MATCH_INFO_BACKED_MATCH_VTABLE);
-        this.subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+        this.subject = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young);
         if RegExpData::type_supports_captures(RegExpData::type_tag(regexp_data.arrow().arrow().arrow())) {
-            let re_data = trusted_cast::<DirectHandle<RegExpData>, DirectHandle<IrRegExpData>, IrRegExpData, RegExpData>(
-                regexp_data,
-            );
+            // DCHECK(Is<IrRegExpData>(*regexp_data));
+            let re_data = trusted_cast::<IrRegExpData, RegExpData, _, DirectHandle<IrRegExpData>>(regexp_data);
             this.has_named_captures = IrRegExpData::has_capture_name_map(re_data.arrow().arrow().arrow());
             if this.has_named_captures {
-                this.capture_name_map = direct_handle_tagged::<Tagged<TrustedFixedArray>, TrustedFixedArray>(
+                this.capture_name_map = direct_handle_tagged::<TrustedFixedArray, Tagged<TrustedFixedArray>>(
                     IrRegExpData::capture_name_map(re_data.arrow().arrow().arrow()),
                     isolate,
                 );
@@ -1715,11 +1675,11 @@ impl MatchInfoBackedMatch {
 
     #[inline]
     pub unsafe fn get_match(this: *mut Self) -> DirectHandle<String> {
-        DirectHandle::<String>::from_handle(Utils::generic_capture_getter(
+        DirectHandle::from_handle(Utils::generic_capture_getter(
             (*this).isolate,
             (*this).match_info,
             0,
-            std::ptr::null_mut::<bool>(),
+            ptr::null_mut(),
         ))
     }
 
@@ -1757,11 +1717,12 @@ impl MatchInfoBackedMatch {
             capture_exists,
         ));
         if *capture_exists {
-            Object::to_string_object_direct_handle((*this).isolate, capture_obj)
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>((*this).isolate, capture_obj)
         } else {
-            MaybeDirectHandle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            ))
+            MaybeDirectHandle::<String>::from_handle(FactoryBase::<Factory>::empty_string(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>))
         }
     }
 
@@ -1771,6 +1732,7 @@ impl MatchInfoBackedMatch {
         name: DirectHandle<String>,
         state: *mut CaptureState,
     ) -> MaybeDirectHandle<String> {
+        rt::dcheck!((*this).has_named_captures);
         let mut capture_index: i32 = 0;
         let mut capture_name_map_index: i32 = 0;
         loop {
@@ -1781,25 +1743,26 @@ impl MatchInfoBackedMatch {
             );
             if capture_index == -1 {
                 *state = CaptureState::UNMATCHED;
-                return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                ));
+                return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(Isolate::factory(
+                    (*this).isolate,
+                )
+                    as *mut FactoryBase<Factory>));
             }
             if Utils::is_matched_capture((*this).match_info.deref(), capture_index) {
                 let mut capture_value = DirectHandle::<String>::new();
-                if !Object::to_string::<String>(
-                    (*this).isolate,
-                    Utils::generic_capture_getter(
+                // DCHECK((isolate)->has_exception());
+                assign_return_on_exception_3!(
+                    &raw mut capture_value,
+                    Object::to_string_2(
                         (*this).isolate,
-                        (*this).match_info,
-                        capture_index,
-                        std::ptr::null_mut::<bool>(),
-                    ),
-                )
-                .to_direct_handle(&raw mut capture_value)
-                {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                        Utils::generic_capture_getter(
+                            (*this).isolate,
+                            (*this).match_info,
+                            capture_index,
+                            ptr::null_mut()
+                        )
+                    )
+                );
                 *state = CaptureState::MATCHED;
                 return MaybeDirectHandle::from_direct_handle(capture_value);
             }
@@ -1824,7 +1787,7 @@ pub struct MatchInfoBackedMatchVtable {
 pub static MATCH_INFO_BACKED_MATCH_VTABLE: rt::Const<(rt::VTable<MatchInfoBackedMatchVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatchInfoBackedMatchVtable {
             get_match: MatchInfoBackedMatch::get_match,
             get_prefix: MatchInfoBackedMatch::get_prefix,
@@ -1873,15 +1836,17 @@ impl VectorBackedMatch {
         *(this as *mut StringMatch) = StringMatch::new();
         *(this as *mut *const rt::Table) = rt::table!(VECTOR_BACKED_MATCH_VTABLE);
         (*this).isolate = isolate;
-        (*this).subject = DirectHandle::<String>::new();
+        (*this).subject = DirectHandle::new();
         (*this).match_ = match_;
         (*this).match_position = match_position;
         (*this).captures = captures;
-        (*this).groups_obj = DirectHandle::<JSReceiver>::new();
-        (*this).subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+        (*this).groups_obj = DirectHandle::new();
+        (*this).subject =
+            String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young);
+        rt::dcheck!(is_undefined_object(groups_obj.deref_object()) || is_js_receiver(groups_obj.deref_object()));
         (*this).has_named_captures = !is_undefined_object(groups_obj.deref_object());
         if (*this).has_named_captures {
-            (*this).groups_obj = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(groups_obj);
+            (*this).groups_obj = cast::<JSReceiver, Object, _, _>(groups_obj);
         }
     }
 
@@ -1921,12 +1886,12 @@ impl VectorBackedMatch {
         let capture_obj = *(*this).captures.index(i as usize);
         if is_undefined_object(capture_obj.deref_object()) {
             *capture_exists = false;
-            return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
         }
         *capture_exists = true;
-        Object::to_string_object_direct_handle((*this).isolate, capture_obj)
+        Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>((*this).isolate, capture_obj)
     }
 
     #[inline]
@@ -1935,33 +1900,35 @@ impl VectorBackedMatch {
         name: DirectHandle<String>,
         state: *mut CaptureState,
     ) -> MaybeDirectHandle<String> {
+        rt::dcheck!((*this).has_named_captures);
         // Strings representing integer indices are not valid identifiers (and
         // therefore not valid capture names).
         let mut unused: usize = 0;
         if String::as_integer_index(name.arrow().arrow().arrow(), &raw mut unused) {
             *state = CaptureState::UNMATCHED;
-            return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
         }
         let mut capture_obj = DirectHandle::<Object>::new();
-        if !Object::get_property_isolate(
-            (*this).isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver((*this).groups_obj),
-            DirectHandle::<Name>::from_direct_handle(name),
-        )
-        .to_direct_handle(&raw mut capture_obj)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        // DCHECK((isolate)->has_exception());
+        assign_return_on_exception_3!(
+            &raw mut capture_obj,
+            Object::get_property_isolate(
+                (*this).isolate,
+                DirectHandle::from_direct_handle_js_receiver((*this).groups_obj),
+                DirectHandle::from_direct_handle(name)
+            )
+        );
         if is_undefined_object(capture_obj.deref_object()) {
             *state = CaptureState::UNMATCHED;
-            MaybeDirectHandle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            ))
+            MaybeDirectHandle::<String>::from_handle(FactoryBase::<Factory>::empty_string(Isolate::factory(
+                (*this).isolate,
+            )
+                as *mut FactoryBase<Factory>))
         } else {
             *state = CaptureState::MATCHED;
-            Object::to_string_object_direct_handle((*this).isolate, capture_obj)
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>((*this).isolate, capture_obj)
         }
     }
 }
@@ -1983,7 +1950,7 @@ pub struct VectorBackedMatchVtable {
 pub static VECTOR_BACKED_MATCH_VTABLE: rt::Const<(rt::VTable<VectorBackedMatchVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VectorBackedMatchVtable {
             get_match: VectorBackedMatch::get_match,
             get_prefix: VectorBackedMatch::get_prefix,
@@ -2009,16 +1976,15 @@ pub unsafe fn construct_named_capture_groups_object(
     capture_map: DirectHandle<TrustedFixedArray>,
     f_get_capture: impl Fn(i32) -> TaggedObject + Copy,
 ) -> DirectHandle<JSObject> {
-    let groups =
-        DirectHandle::<JSObject>::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)));
+    let groups = DirectHandle::from_handle(Factory::new_js_object_with_null_proto(Isolate::factory(isolate)));
     let named_capture_count = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         capture_map.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     )) >> 1;
     for i in 0..named_capture_count {
         let name_ix = i * 2;
         let index_ix = i * 2 + 1;
-        let capture_name = DirectHandle::<String>::with_object(
-            cast::<TaggedObject, Tagged<String>, String, Object>(TaggedArrayBase::<
+        let capture_name = DirectHandle::with_object(
+            cast::<String, Object, _, Tagged<String>>(TaggedArrayBase::<
                 TrustedFixedArray,
                 Object,
                 TrustedFixedArrayBase,
@@ -2034,7 +2000,9 @@ pub unsafe fn construct_named_capture_groups_object(
                 as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             index_ix,
         ));
+        // DCHECK_GE(capture_ix, 1);  // Explicit groups start at index 1.
         let capture_value = DirectHandle::<Object>::with_object_object(f_get_capture(capture_ix), isolate);
+        // DCHECK(IsUndefined(*capture_value) || IsString(*capture_value));
         rt::local!(
             it = LookupIterator::construct_with_lookup_start_object(
                 isolate,
@@ -2046,13 +2014,14 @@ pub unsafe fn construct_named_capture_groups_object(
         );
         if LookupIterator::is_found(it) {
             if !is_undefined_object(capture_value.deref_object()) {
+                // DCHECK(IsUndefined(*it.get_data_value()));
                 check!(
-                    Maybe::<bool>::to_checked(&Object::set_data_property(it, capture_value)),
+                    Maybe::to_checked(&Object::set_data_property(it, capture_value)),
                     c"Object::SetDataProperty(&it, capture_value).ToChecked()"
                 );
             }
         } else {
-            check!(Object::add_data_property(it, capture_value, NONE, just::<ShouldThrow>(ShouldThrow::ThrowOnError), StoreOrigin::Named, EnforceDefineSemantics::Set).is_just(), c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
+            check!(Object::add_data_property(it, capture_value, NONE, just(ShouldThrow::ThrowOnError), StoreOrigin::Named, EnforceDefineSemantics::Set).is_just(), c"Object::AddDataProperty(&it, capture_value, NONE, Just(ShouldThrow::kThrowOnError), StoreOrigin::kNamed) .IsJust()");
         }
     }
     groups
@@ -2072,10 +2041,10 @@ pub unsafe fn copy_matches(
     has_named_captures: bool,
     capture_count: i32,
 ) -> DirectHandle<FixedArray> {
-    let copy = DirectHandle::<FixedArray>::from_handle(Factory::copy_fixed_array_with_map(
+    let copy = DirectHandle::from_handle(Factory::copy_fixed_array_with_map(
         Isolate::factory(isolate),
         matches,
-        DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::fixed_array_map(
+        DirectHandle::from_handle(FactoryBase::<Factory>::fixed_array_map(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
         AllocationType::Young,
@@ -2094,9 +2063,9 @@ pub unsafe fn copy_matches(
         )) {
             continue;
         }
-        let elements = DirectHandle::<FixedArray>::with_object(
-            cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(JSObject::elements(
-                cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let elements = DirectHandle::with_object(
+            cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                cast::<JSArray, Object, _, Tagged<JSArray>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     copy.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ))
@@ -2104,38 +2073,39 @@ pub unsafe fn copy_matches(
             )),
             isolate,
         );
-        let new_elements = DirectHandle::<FixedArray>::from_handle(Factory::copy_fixed_array_with_map(
+        let new_elements = DirectHandle::from_handle(Factory::copy_fixed_array_with_map(
             Isolate::factory(isolate),
             elements,
-            DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::fixed_array_map(
+            DirectHandle::from_handle(FactoryBase::<Factory>::fixed_array_map(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
             AllocationType::Young,
         ));
         // The groups object is appended last, after match, captures, index and
         // subject. get_argc_for_replace_callable counts the match itself as a capture.
+        // DCHECK_EQ(new_elements->ulength().value(), get_argc_for_replace_callable(capture_count + 1, true));
         let groups_index = (*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             new_elements.arrow().arrow().arrow() as *const FixedArrayBase,
         )))
         .wrapping_sub(1);
-        let groups = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        // DCHECK(is_js_object(new_elements->get(groups_index)));
+        let groups = DirectHandle::with_object(
+            cast::<JSObject, Object, _, Tagged<JSObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 new_elements.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 groups_index,
             )),
             isolate,
         );
-        let groups_copy =
-            DirectHandle::<JSObject>::from_handle(Factory::copy_js_object(Isolate::factory(isolate), groups));
+        let groups_copy = DirectHandle::from_handle(Factory::copy_js_object(Isolate::factory(isolate), groups));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             new_elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             groups_index,
             TaggedObject::from_tagged_impl(groups_copy.deref().base.base),
             DEFAULT_MODE,
         );
-        let new_match = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements(
+        let new_match = DirectHandle::from_handle(Factory::new_js_array_with_elements(
             Isolate::factory(isolate),
-            DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(new_elements),
+            DirectHandle::from_direct_handle_fixed_array(new_elements),
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
@@ -2162,9 +2132,9 @@ pub unsafe fn cached_matches_belong_to(matches: Tagged<FixedArray>, native_conte
         if !is_js_array(match_) {
             continue;
         }
-        return eq_x_v_tagged::<NativeContext>(
+        return eq_optional_value_tagged(
             &JSReceiver::get_creation_context(
-                cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(match_).arrow() as *const JSReceiver
+                cast::<JSArray, Object, _, Tagged<JSArray>>(match_).arrow() as *const JSReceiver
             ),
             &raw const native_context,
         );
@@ -2182,22 +2152,26 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
     regexp_data: DirectHandle<RegExpData>,
     last_match_array: DirectHandle<RegExpMatchInfo>,
 ) -> TaggedUnion<Union3<ExceptionHole, Null, FixedArray>> {
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
+    // DCHECK_NE(has_capture, regexp_data->capture_count() == 0);
+    // DCHECK_IMPLIES(has_capture, Is<IrRegExpData>(*regexp_data));
+    // DCHECK(subject->is_flat());
     // Force tier up to native code for global replaces. The global replace is
     // implemented differently for native code and bytecode execution, where the
     // native code expects an array to store all the matches, and the bytecode
     // matches one at a time, so it's easier to tier-up to native code from the
     // start.
-    if V8_FLAGS.regexp_tier_up.to_bool()
+    if V8_FLAGS.regexp_tier_up.to_value()
         && matches!(RegExpData::type_tag(regexp_data.arrow().arrow().arrow()), RegExpDataType::IRREGEXP)
     {
         IrRegExpData::mark_tier_up_for_next_exec(
-            trusted_cast::<DirectHandle<RegExpData>, DirectHandle<IrRegExpData>, IrRegExpData, RegExpData>(regexp_data)
+            trusted_cast::<IrRegExpData, RegExpData, _, DirectHandle<IrRegExpData>>(regexp_data)
                 .arrow()
                 .arrow()
                 .arrow(),
         );
-        if FlagValues::TRACE_REGEXP_TIER_UP.to_bool() {
-            print_f(
+        if FlagValues::TRACE_REGEXP_TIER_UP.to_value() {
+            printf(
                 c"Forcing tier-up of JSRegExp object %p in SearchRegExpMultiple\n".as_ptr(),
                 rt::va!(HeapObject::ptr(regexp.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void),
             );
@@ -2218,7 +2192,7 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
             ResultsCacheType::REGEXP_MULTIPLE_INDICES,
         );
         if is_fixed_array(cached_answer) {
-            let cached_answer_array = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(cached_answer);
+            let cached_answer_array = cast::<FixedArray, Object, _, Tagged<FixedArray>>(cached_answer);
             // An entry from another native context is a miss.
             {
                 let capture_registers = JSRegExp::registers_for_capture_count(capture_count);
@@ -2230,27 +2204,23 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
                         i as u32,
                     ));
                 }
-                let cached_fixed_array = DirectHandle::<FixedArray>::with_object(cached_answer_array, isolate);
+                let cached_fixed_array = DirectHandle::with_object(cached_answer_array, isolate);
                 // The cache FixedArray is a COW-array and we need to return a copy.
                 let copied_fixed_array = copy_matches(isolate, cached_fixed_array, has_named_captures, capture_count);
                 RegExp::set_last_match_info(isolate, last_match_array, subject, capture_count, raw_last_match);
-                return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged::<FixedArray>(
-                    copied_fixed_array.deref(),
-                );
+                return TaggedUnion::from_tagged(copied_fixed_array.deref());
             }
         }
     }
     rt::object!(
         runner = GlobalExecRunner::construct(
-            direct_handle_tagged::<Tagged<RegExpData>, RegExpData>(regexp_data.deref(), isolate),
+            direct_handle_tagged::<RegExpData, Tagged<RegExpData>>(regexp_data.deref(), isolate),
             subject,
             isolate
         )
     );
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     let mut builder = FixedArrayBuilder::lazy(isolate);
     // Position to search from.
@@ -2260,7 +2230,7 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
     // Two smis before and after the match, for very long strings.
     let mut capture_map = DirectHandle::<TrustedFixedArray>::new();
     if has_named_captures {
-        capture_map = direct_handle_tagged::<Tagged<TrustedFixedArray>, TrustedFixedArray>(
+        capture_map = direct_handle_tagged::<TrustedFixedArray, Tagged<TrustedFixedArray>>(
             IrRegExpData::capture_name_map(re_data.arrow().arrow().arrow()),
             isolate,
         );
@@ -2281,7 +2251,7 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
             let _temp_scope = rt::scoped(HandleScope::new(isolate));
             let match_: DirectHandle<String>;
             if !first {
-                match_ = DirectHandle::<String>::from_handle(Factory::new_proper_sub_string(
+                match_ = DirectHandle::from_handle(Factory::new_proper_sub_string(
                     Isolate::factory(isolate),
                     subject,
                     match_start as u32,
@@ -2300,9 +2270,7 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
         }
     }
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     if match_start >= 0 {
         // Finished matching, with at least one match.
@@ -2323,13 +2291,12 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
         if subject_length > MIN_LENGTH_TO_CACHE {
             // Store the last successful match into the array for caching.
             let capture_registers = JSRegExp::registers_for_capture_count(capture_count);
-            let mut last_match_cache =
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    capture_registers as u32,
-                    AllocationType::Young,
-                    AllocationHint::new(),
-                ));
+            let mut last_match_cache = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                capture_registers as u32,
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
             let mut last_match = GlobalExecRunner::last_successful_match(runner);
             for i in 0..capture_registers {
                 <TaggedArrayBase<FixedArray, Object>>::set(
@@ -2351,8 +2318,8 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
                 isolate,
                 subject,
                 DirectHandle::<Object>::from_direct_handle_regexp_data_wrapper(direct_handle_tagged::<
-                    Tagged<RegExpDataWrapper>,
                     RegExpDataWrapper,
+                    Tagged<RegExpDataWrapper>,
                 >(
                     RegExpData::wrapper(regexp_data.arrow().arrow().arrow()),
                     isolate,
@@ -2362,12 +2329,12 @@ pub unsafe fn search_regexp_multiple_no_has_capture(
                 ResultsCacheType::REGEXP_MULTIPLE_INDICES,
             );
         }
-        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged::<FixedArray>(
+        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged(
             FixedArrayBuilder::array(&raw mut builder).deref(),
         )
     } else {
         // No matches at all.
-        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<Null>(
+        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only(
             ReadOnlyRoots::from_isolate(isolate).null_value(),
         )
     }
@@ -2380,22 +2347,26 @@ pub unsafe fn search_regexp_multiple_has_capture(
     regexp_data: DirectHandle<RegExpData>,
     last_match_array: DirectHandle<RegExpMatchInfo>,
 ) -> TaggedUnion<Union3<ExceptionHole, Null, FixedArray>> {
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
+    // DCHECK_NE(has_capture, regexp_data->capture_count() == 0);
+    // DCHECK_IMPLIES(has_capture, Is<IrRegExpData>(*regexp_data));
+    // DCHECK(subject->is_flat());
     // Force tier up to native code for global replaces. The global replace is
     // implemented differently for native code and bytecode execution, where the
     // native code expects an array to store all the matches, and the bytecode
     // matches one at a time, so it's easier to tier-up to native code from the
     // start.
-    if V8_FLAGS.regexp_tier_up.to_bool()
+    if V8_FLAGS.regexp_tier_up.to_value()
         && matches!(RegExpData::type_tag(regexp_data.arrow().arrow().arrow()), RegExpDataType::IRREGEXP)
     {
         IrRegExpData::mark_tier_up_for_next_exec(
-            trusted_cast::<DirectHandle<RegExpData>, DirectHandle<IrRegExpData>, IrRegExpData, RegExpData>(regexp_data)
+            trusted_cast::<IrRegExpData, RegExpData, _, DirectHandle<IrRegExpData>>(regexp_data)
                 .arrow()
                 .arrow()
                 .arrow(),
         );
-        if FlagValues::TRACE_REGEXP_TIER_UP.to_bool() {
-            print_f(
+        if FlagValues::TRACE_REGEXP_TIER_UP.to_value() {
+            printf(
                 c"Forcing tier-up of JSRegExp object %p in SearchRegExpMultiple\n".as_ptr(),
                 rt::va!(HeapObject::ptr(regexp.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void),
             );
@@ -2404,8 +2375,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
     let capture_count = RegExpData::capture_count(regexp_data.arrow().arrow().arrow());
     let subject_length = String::length(subject.arrow().arrow().arrow()) as i32;
     // has_capture can only be true for IrRegExp.
-    let re_data =
-        trusted_cast::<DirectHandle<RegExpData>, DirectHandle<IrRegExpData>, IrRegExpData, RegExpData>(regexp_data);
+    let re_data = trusted_cast::<IrRegExpData, RegExpData, _, DirectHandle<IrRegExpData>>(regexp_data);
     let has_named_captures = IrRegExpData::has_capture_name_map(re_data.arrow().arrow().arrow());
     if subject_length > MIN_LENGTH_TO_CACHE {
         let mut last_match_cache = <Tagged<FixedArray>>::new();
@@ -2417,7 +2387,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
             ResultsCacheType::REGEXP_MULTIPLE_INDICES,
         );
         if is_fixed_array(cached_answer) {
-            let cached_answer_array = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(cached_answer);
+            let cached_answer_array = cast::<FixedArray, Object, _, Tagged<FixedArray>>(cached_answer);
             // An entry from another native context is a miss.
             if cached_matches_belong_to(cached_answer_array, Isolate::raw_native_context(isolate)) {
                 let capture_registers = JSRegExp::registers_for_capture_count(capture_count);
@@ -2429,27 +2399,23 @@ pub unsafe fn search_regexp_multiple_has_capture(
                         i as u32,
                     ));
                 }
-                let cached_fixed_array = DirectHandle::<FixedArray>::with_object(cached_answer_array, isolate);
+                let cached_fixed_array = DirectHandle::with_object(cached_answer_array, isolate);
                 // The cache FixedArray is a COW-array and we need to return a copy.
                 let copied_fixed_array = copy_matches(isolate, cached_fixed_array, has_named_captures, capture_count);
                 RegExp::set_last_match_info(isolate, last_match_array, subject, capture_count, raw_last_match);
-                return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged::<FixedArray>(
-                    copied_fixed_array.deref(),
-                );
+                return TaggedUnion::from_tagged(copied_fixed_array.deref());
             }
         }
     }
     rt::object!(
         runner = GlobalExecRunner::construct(
-            direct_handle_tagged::<Tagged<RegExpData>, RegExpData>(regexp_data.deref(), isolate),
+            direct_handle_tagged::<RegExpData, Tagged<RegExpData>>(regexp_data.deref(), isolate),
             subject,
             isolate
         )
     );
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     let mut builder = FixedArrayBuilder::lazy(isolate);
     // Position to search from.
@@ -2459,7 +2425,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
     // Two smis before and after the match, for very long strings.
     let mut capture_map = DirectHandle::<TrustedFixedArray>::new();
     if has_named_captures {
-        capture_map = direct_handle_tagged::<Tagged<TrustedFixedArray>, TrustedFixedArray>(
+        capture_map = direct_handle_tagged::<TrustedFixedArray, Tagged<TrustedFixedArray>>(
             IrRegExpData::capture_name_map(re_data.arrow().arrow().arrow()),
             isolate,
         );
@@ -2480,7 +2446,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
             let _temp_scope = rt::scoped(HandleScope::new(isolate));
             let match_: DirectHandle<String>;
             if !first {
-                match_ = DirectHandle::<String>::from_handle(Factory::new_proper_sub_string(
+                match_ = DirectHandle::from_handle(Factory::new_proper_sub_string(
                     Isolate::factory(isolate),
                     subject,
                     match_start as u32,
@@ -2501,7 +2467,8 @@ pub unsafe fn search_regexp_multiple_has_capture(
             // itself as a capture, and cannot overflow here because MAX_CAPTURES
             // is well below Code::MAX_ARGUMENTS.
             let argc = get_argc_for_replace_callable(capture_count.wrapping_add(1) as u32, has_named_captures);
-            let elements = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            // DCHECK_NE(argc, static_cast<uint32_t>(-1));
+            let elements = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 argc,
                 AllocationType::Young,
@@ -2520,6 +2487,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
                 let start = *current_match.offset(i.wrapping_mul(2) as isize);
                 if start >= 0 {
                     let end = *current_match.offset(i.wrapping_mul(2).wrapping_add(1) as isize);
+                    // DCHECK(start <= end);
                     let substring = Factory::new_sub_string_direct_handle(
                         Isolate::factory(isolate),
                         subject,
@@ -2534,6 +2502,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
                     );
                     cursor = cursor.wrapping_add(1);
                 } else {
+                    // DCHECK_GT(0, current_match[i * 2 + 1]);
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         cursor as u32,
@@ -2574,12 +2543,13 @@ pub unsafe fn search_regexp_multiple_has_capture(
                 );
                 cursor = cursor.wrapping_add(1);
             }
+            // DCHECK_EQ(cursor, argc);
             FixedArrayBuilder::add(
                 &raw mut builder,
                 TaggedObject::from_tagged_impl(
                     Factory::new_js_array_with_elements(
                         Isolate::factory(isolate),
-                        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(elements),
+                        DirectHandle::from_direct_handle_fixed_array(elements),
                         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                         AllocationType::Young,
                     )
@@ -2591,9 +2561,7 @@ pub unsafe fn search_regexp_multiple_has_capture(
         }
     }
     if GlobalExecRunner::has_exception(runner) {
-        return <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<ExceptionHole>(
-            ReadOnlyRoots::from_isolate(isolate).exception(),
-        );
+        return TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).exception());
     }
     if match_start >= 0 {
         // Finished matching, with at least one match.
@@ -2614,13 +2582,12 @@ pub unsafe fn search_regexp_multiple_has_capture(
         if subject_length > MIN_LENGTH_TO_CACHE {
             // Store the last successful match into the array for caching.
             let capture_registers = JSRegExp::registers_for_capture_count(capture_count);
-            let mut last_match_cache =
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    capture_registers as u32,
-                    AllocationType::Young,
-                    AllocationHint::new(),
-                ));
+            let mut last_match_cache = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                capture_registers as u32,
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
             let mut last_match = GlobalExecRunner::last_successful_match(runner);
             for i in 0..capture_registers {
                 <TaggedArrayBase<FixedArray, Object>>::set(
@@ -2642,8 +2609,8 @@ pub unsafe fn search_regexp_multiple_has_capture(
                 isolate,
                 subject,
                 DirectHandle::<Object>::from_direct_handle_regexp_data_wrapper(direct_handle_tagged::<
-                    Tagged<RegExpDataWrapper>,
                     RegExpDataWrapper,
+                    Tagged<RegExpDataWrapper>,
                 >(
                     RegExpData::wrapper(regexp_data.arrow().arrow().arrow()),
                     isolate,
@@ -2653,12 +2620,12 @@ pub unsafe fn search_regexp_multiple_has_capture(
                 ResultsCacheType::REGEXP_MULTIPLE_INDICES,
             );
         }
-        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged::<FixedArray>(
+        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged(
             FixedArrayBuilder::array(&raw mut builder).deref(),
         )
     } else {
         // No matches at all.
-        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only::<Null>(
+        <TaggedUnion<Union3<ExceptionHole, Null, FixedArray>>>::from_tagged_read_only(
             ReadOnlyRoots::from_isolate(isolate).null_value(),
         )
     }
@@ -2678,14 +2645,15 @@ pub unsafe fn regexp_replace(
     mut replace: DirectHandle<String>,
 ) -> MaybeDirectHandle<String> {
     // Functional fast-paths are dispatched directly by replace builtin.
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
     let factory = Isolate::factory(isolate);
-    let flags = JSRegExp::flags(regexp.arrow().arrow().arrow()).to_u32() as i32;
+    let flags = JSRegExp::flags(regexp.arrow().arrow().arrow()).to_mask_type() as i32;
     let global = (flags & JSRegExpFlag::Global as i32) != 0;
     let sticky = (flags & JSRegExpFlag::Sticky as i32) != 0;
-    replace = String::flatten_isolate_string_direct_handle(isolate, replace, AllocationType::Young);
-    let last_match_info = DirectHandle::<RegExpMatchInfo>::from_handle(Isolate::regexp_last_match_info(isolate));
-    let data = DirectHandle::<RegExpData>::with_object(
-        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+    replace = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, replace, AllocationType::Young);
+    let last_match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
+    let data = DirectHandle::with_object(
+        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         isolate,
     );
     if !global {
@@ -2697,9 +2665,7 @@ pub unsafe fn regexp_replace(
                 JSRegExp::last_index(regexp.arrow().arrow().arrow()),
                 isolate,
             );
-            if !Object::to_length(isolate, last_index_obj).to_direct_handle(&raw mut last_index_obj) {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_3!(&raw mut last_index_obj, Object::to_length(isolate, last_index_obj));
             last_index = positive_number_to_uint32(last_index_obj.deref_object());
         }
         let mut match_indices_obj = DirectHandle::<Object>::with_object_object(
@@ -2709,7 +2675,7 @@ pub unsafe fn regexp_replace(
         // A lastIndex exceeding the string length always returns null (signalling
         // failure) in RegExpBuiltinExec, thus we can skip the call.
         if last_index <= String::length(string.arrow().arrow().arrow()) {
-            assign_return_on_exception_4!(
+            assign_return_on_exception!(
                 &raw mut match_indices_obj,
                 RegExp::exec_single(isolate, regexp, string, last_index as i32, last_match_info)
             );
@@ -2724,8 +2690,7 @@ pub unsafe fn regexp_replace(
             }
             return MaybeDirectHandle::from_direct_handle(string);
         }
-        let match_indices =
-            cast::<DirectHandle<Object>, DirectHandle<RegExpMatchInfo>, RegExpMatchInfo, Object>(match_indices_obj);
+        let match_indices = cast::<RegExpMatchInfo, Object, _, DirectHandle<RegExpMatchInfo>>(match_indices_obj);
         let start_index = RegExpMatchInfo::capture(match_indices.arrow().arrow().arrow(), 0);
         let end_index = RegExpMatchInfo::capture(match_indices.arrow().arrow().arrow(), 1);
         if sticky {
@@ -2743,7 +2708,7 @@ pub unsafe fn regexp_replace(
         if String::length(replace.arrow().arrow().arrow()) > 0 {
             let mut m = MatchInfoBackedMatch::new(isolate, regexp, data, string, match_indices);
             let mut replacement = DirectHandle::<String>::new();
-            assign_return_on_exception_4!(
+            assign_return_on_exception!(
                 &raw mut replacement,
                 String::get_substitution(isolate, &raw mut m as *mut StringMatch, replace, 0)
             );
@@ -2761,27 +2726,21 @@ pub unsafe fn regexp_replace(
         IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError)
     } else {
         // Global regexp search, string replace.
-        if Utils::set_last_index(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_regexp(regexp), 0)
-            .is_empty()
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        rt::dcheck!(global);
+        return_on_exception!(Utils::set_last_index(isolate, DirectHandle::from_direct_handle_js_regexp(regexp), 0));
         // Force tier up to native code for global replaces. The global replace is
         // implemented differently for native code and bytecode execution, where the
         // native code expects an array to store all the matches, and the bytecode
         // matches one at a time, so it's easier to tier-up to native code from the
         // start.
-        if V8_FLAGS.regexp_tier_up.to_bool()
+        if V8_FLAGS.regexp_tier_up.to_value()
             && matches!(RegExpData::type_tag(data.arrow().arrow().arrow()), RegExpDataType::IRREGEXP)
         {
             IrRegExpData::mark_tier_up_for_next_exec(
-                trusted_cast::<DirectHandle<RegExpData>, DirectHandle<IrRegExpData>, IrRegExpData, RegExpData>(data)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                trusted_cast::<IrRegExpData, RegExpData, _, DirectHandle<IrRegExpData>>(data).arrow().arrow().arrow(),
             );
-            if FlagValues::TRACE_REGEXP_TIER_UP.to_bool() {
-                print_f(
+            if FlagValues::TRACE_REGEXP_TIER_UP.to_value() {
+                printf(
                     c"Forcing tier-up of JSRegExp object %p in RegExpReplace\n".as_ptr(),
                     rt::va!(HeapObject::ptr(regexp.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void),
                 );
@@ -2792,30 +2751,20 @@ pub unsafe fn regexp_replace(
                 let result = string_replace_global_regexp_with_empty_string::<
                     SeqOneByteString,
                     { SeqOneByteString::HAS_ONE_BYTE_ENCODING },
-                    u8,
+                    _,
                 >(isolate, string, regexp, data, last_match_info);
-                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<String>, String>(
-                    cast::<
-                        TaggedUnion<Union<ExceptionHole, String>>,
-                        Tagged<String>,
-                        String,
-                        Union<ExceptionHole, String>,
-                    >(result),
+                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<String, Tagged<String>>(
+                    cast::<String, Union<ExceptionHole, String>, _, Tagged<String>>(result),
                     isolate,
                 ));
             } else {
                 let result = string_replace_global_regexp_with_empty_string::<
                     SeqTwoByteString,
                     { SeqTwoByteString::HAS_ONE_BYTE_ENCODING },
-                    u16,
+                    _,
                 >(isolate, string, regexp, data, last_match_info);
-                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<String>, String>(
-                    cast::<
-                        TaggedUnion<Union<ExceptionHole, String>>,
-                        Tagged<String>,
-                        String,
-                        Union<ExceptionHole, String>,
-                    >(result),
+                return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<String, Tagged<String>>(
+                    cast::<String, Union<ExceptionHole, String>, _, Tagged<String>>(result),
                     isolate,
                 ));
             }
@@ -2824,10 +2773,8 @@ pub unsafe fn regexp_replace(
         if is_exception_hole_tagged(result.base) {
             MaybeDirectHandle::<String>::new()
         } else {
-            MaybeDirectHandle::<String>::from_direct_handle(direct_handle_tagged::<Tagged<String>, String>(
-                cast::<TaggedUnion<Union<ExceptionHole, String>>, Tagged<String>, String, Union<ExceptionHole, String>>(
-                    result,
-                ),
+            MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<String, Tagged<String>>(
+                cast::<String, Union<ExceptionHole, String>, _, Tagged<String>>(result),
                 isolate,
             ))
         }
@@ -2837,6 +2784,8 @@ pub unsafe fn regexp_replace(
 /// This is only called for StringReplaceGlobalRegExpWithFunction.
 pub unsafe fn runtime_regexp_exec_multiple(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // This is only called for StringReplaceGlobalRegExpWithFunction.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_exec_multiple_impl(args, isolate).base.ptr()
 }
@@ -2844,16 +2793,18 @@ pub unsafe fn runtime_regexp_exec_multiple(args_length: i32, args_object: *mut u
 #[inline(always)]
 pub unsafe fn runtime_regexp_exec_multiple_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _handles = rt::scoped(HandleScope::new(isolate));
-    let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
-    let mut subject = DirectHandle::<String>::from_handle(args.at::<String>(1));
-    let last_match_info = DirectHandle::<RegExpMatchInfo>::from_handle(args.at::<RegExpMatchInfo>(2));
-    let regexp_data = DirectHandle::<RegExpData>::with_object(
-        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+    // DCHECK_EQ(3, args.length());
+    let regexp = DirectHandle::from_handle(args.at::<JSRegExp>(0));
+    let mut subject = DirectHandle::from_handle(args.at::<String>(1));
+    let last_match_info = DirectHandle::from_handle(args.at::<RegExpMatchInfo>(2));
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
+    let regexp_data = DirectHandle::with_object(
+        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         isolate,
     );
-    subject = String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young);
+    subject = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young);
     rt::check!(
-        !bitand_4::<JSRegExpFlag, u32>(JSRegExp::flags(regexp.arrow().arrow().arrow()), JSRegExpFlag::Global).not(),
+        !bitand_4(JSRegExp::flags(regexp.arrow().arrow().arrow()), JSRegExpFlag::Global).not(),
         v8_fatal,
         c"regexp->flags() & JSRegExp::kGlobal"
     );
@@ -2863,6 +2814,7 @@ pub unsafe fn runtime_regexp_exec_multiple_impl(args: RuntimeArguments, isolate:
         } else {
             search_regexp_multiple_has_capture(isolate, subject, regexp, regexp_data, last_match_info)
         };
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
     TaggedObject::from_tagged_impl(result.base.base)
 }
 
@@ -2871,6 +2823,8 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_replace_non_global_regexp_with_function_impl(args, isolate).base.ptr()
 }
@@ -2881,16 +2835,20 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(1));
-    let replace_obj = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(2));
+    // DCHECK_EQ(3, args.length());
+    let subject = DirectHandle::from_handle(args.at::<String>(0));
+    let regexp = DirectHandle::from_handle(args.at::<JSRegExp>(1));
+    let replace_obj = DirectHandle::from_handle(args.at::<JSReceiver>(2));
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp));
+    // DCHECK(replace_obj->map()->is_callable());
     let factory = Isolate::factory(isolate);
-    let last_match_info = DirectHandle::<RegExpMatchInfo>::from_handle(Isolate::regexp_last_match_info(isolate));
-    let data = DirectHandle::<RegExpData>::with_object(
-        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+    let last_match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
+    let data = DirectHandle::with_object(
+        JSRegExp::data(regexp.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         isolate,
     );
-    let flags = JSRegExp::flags(regexp.arrow().arrow().arrow()).to_u32() as i32;
+    let flags = JSRegExp::flags(regexp.arrow().arrow().arrow()).to_mask_type() as i32;
+    rt::dcheck!((flags & JSRegExpFlag::Global as i32) == 0);
     // TODO(jgruber): This should be an easy port to CSA with massive payback.
 
     let sticky = (flags & JSRegExpFlag::Sticky as i32) != 0;
@@ -2899,9 +2857,9 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
         let mut last_index_obj =
             DirectHandle::<Object>::with_object_object(JSRegExp::last_index(regexp.arrow().arrow().arrow()), isolate);
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut last_index_obj,
-            Object::to_length(isolate, last_index_obj),
-            isolate
+            Object::to_length(isolate, last_index_obj)
         );
         last_index = positive_number_to_uint32(last_index_obj.deref_object());
     }
@@ -2913,9 +2871,9 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
     // failure) in RegExpBuiltinExec, thus we can skip the call.
     if last_index <= String::length(subject.arrow().arrow().arrow()) {
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut match_indices_obj,
-            RegExp::exec_single(isolate, regexp, subject, last_index as i32, last_match_info),
-            isolate
+            RegExp::exec_single(isolate, regexp, subject, last_index as i32, last_match_info)
         );
     }
     if is_null_object(match_indices_obj.deref_object()) {
@@ -2928,8 +2886,7 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
         }
         return TaggedObject::from_tagged_impl(subject.deref().base.base);
     }
-    let match_indices =
-        cast::<DirectHandle<Object>, DirectHandle<RegExpMatchInfo>, RegExpMatchInfo, Object>(match_indices_obj);
+    let match_indices = cast::<RegExpMatchInfo, Object, _, DirectHandle<RegExpMatchInfo>>(match_indices_obj);
     let index = RegExpMatchInfo::capture(match_indices.arrow().arrow().arrow(), 0);
     let end_of_match = RegExpMatchInfo::capture(match_indices.arrow().arrow().arrow(), 1);
     if sticky {
@@ -2953,10 +2910,10 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
     let mut has_named_captures = false;
     let mut capture_map = DirectHandle::<TrustedFixedArray>::new();
     if m > 1 {
-        let re_data = sbx_cast_direct_handle::<RegExpData, IrRegExpData, CastTraitsIrRegExpData>(data);
+        let re_data = sbx_cast_direct_handle::<IrRegExpData, _, CastTraitsIrRegExpData>(data);
         if IrRegExpData::has_capture_name_map(re_data.arrow().arrow().arrow()) {
             has_named_captures = true;
-            capture_map = direct_handle_tagged::<Tagged<TrustedFixedArray>, TrustedFixedArray>(
+            capture_map = direct_handle_tagged::<TrustedFixedArray, Tagged<TrustedFixedArray>>(
                 IrRegExpData::capture_name_map(re_data.arrow().arrow().arrow()),
                 isolate,
             );
@@ -2964,17 +2921,7 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
     }
     let argc = get_argc_for_replace_callable(m as u32, has_named_captures);
     if argc == u32::MAX {
-        return Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyArguments)
-                    .deref()
-                    .base
-                    .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+        throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::TooManyArguments));
     }
     rt::scoped!(
         DirectHandleVector<Object>,
@@ -2983,60 +2930,50 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
     let mut cursor: i32 = 0;
     for j in 0..m {
         let mut ok = false;
-        let capture =
-            DirectHandle::<String>::from_handle(Utils::generic_capture_getter(isolate, match_indices, j, &raw mut ok));
+        let capture = DirectHandle::from_handle(Utils::generic_capture_getter(isolate, match_indices, j, &raw mut ok));
         if ok {
-            *DirectHandleVector::<Object>::index_mut(&raw mut arguments, cursor as usize) =
-                DirectHandle::<Object>::from_direct_handle(capture);
+            *DirectHandleVector::index_mut(&raw mut arguments, cursor as usize) =
+                DirectHandle::from_direct_handle(capture);
             cursor = cursor.wrapping_add(1);
         } else {
-            *DirectHandleVector::<Object>::index_mut(&raw mut arguments, cursor as usize) =
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    factory as *mut FactoryBase<Factory>,
-                ));
+            *DirectHandleVector::index_mut(&raw mut arguments, cursor as usize) = DirectHandle::from_handle_undefined(
+                FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>),
+            );
             cursor = cursor.wrapping_add(1);
         }
     }
-    *DirectHandleVector::<Object>::index_mut(&raw mut arguments, cursor as usize) =
-        DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-            Smi::from_int(index),
-            isolate,
-        ));
+    *DirectHandleVector::index_mut(&raw mut arguments, cursor as usize) =
+        DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(index), isolate));
     cursor = cursor.wrapping_add(1);
-    *DirectHandleVector::<Object>::index_mut(&raw mut arguments, cursor as usize) =
-        DirectHandle::<Object>::from_direct_handle(subject);
+    *DirectHandleVector::index_mut(&raw mut arguments, cursor as usize) = DirectHandle::from_direct_handle(subject);
     cursor = cursor.wrapping_add(1);
     if has_named_captures {
-        *DirectHandleVector::<Object>::index_mut(&raw mut arguments, cursor as usize) =
-            DirectHandle::<Object>::from_direct_handle_js_object(construct_named_capture_groups_object(
-                isolate,
-                capture_map,
-                {
-                    let arguments = &raw mut arguments;
-                    move |ix: i32| (*DirectHandleVector::<Object>::index_mut(arguments, ix as usize)).deref_object()
-                },
-            ));
+        *DirectHandleVector::index_mut(&raw mut arguments, cursor as usize) =
+            DirectHandle::from_direct_handle_js_object(construct_named_capture_groups_object(isolate, capture_map, {
+                let arguments = &raw mut arguments;
+                move |ix: i32| (*DirectHandleVector::index_mut(arguments, ix as usize)).deref_object()
+            }));
         cursor = cursor.wrapping_add(1);
     }
+    rt::dcheck!(cursor as i128 == argc as i128);
     let mut replacement_obj = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut replacement_obj,
         Execution::call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_receiver(replace_obj),
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            DirectHandle::from_direct_handle_js_receiver(replace_obj),
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 factory as *mut FactoryBase<Factory>
             )),
-            vector_of::<DirectHandleVector<Object>, DirectHandle<Object>>(&raw mut arguments)
-                .to_object_direct_handle_vector()
-        ),
-        isolate
+            vector_of(&raw mut arguments).to_vector()
+        )
     );
     let mut replacement = DirectHandle::<String>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut replacement,
-        Object::to_string_object_direct_handle(isolate, replacement_obj),
-        isolate
+        Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, replacement_obj)
     );
     IncrementalStringBuilder::append_string_string(builder, replacement);
     IncrementalStringBuilder::append_string_string(
@@ -3048,7 +2985,7 @@ pub unsafe fn runtime_string_replace_non_global_regexp_with_function_impl(
             String::length(subject.arrow().arrow().arrow()),
         ),
     );
-    return_result_or_failure_2!(IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), isolate);
+    return_result_or_failure!(isolate, IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), String);
 }
 
 pub unsafe fn to_uint32(
@@ -3061,7 +2998,10 @@ pub unsafe fn to_uint32(
         return MaybeDirectHandle::from_direct_handle(object);
     }
     let mut number = DirectHandle::<Object>::new();
-    if !Object::to_number_object_direct_handle(isolate, object).to_object(&raw mut number) {
+    if !Object::to_number::<_, MaybeDirectHandle<Number>, DirectHandle<Number>>(isolate, object)
+        .to_object(&raw mut number)
+    {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     *out = number_to_uint32(number.deref_object());
@@ -3075,7 +3015,7 @@ pub unsafe fn new_js_array_with_elements(
 ) -> DirectHandle<JSArray> {
     DirectHandle::from_handle(Factory::new_js_array_with_elements(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(FixedArray::right_trim_or_empty_direct_handle(
+        DirectHandle::from_direct_handle_fixed_array(FixedArray::right_trim_or_empty_direct_handle(
             isolate,
             elems,
             num_elems as u32,
@@ -3092,6 +3032,8 @@ pub unsafe fn runtime_regexp_split(args_length: i32, args_object: *mut usize, is
     // Slow path for:
     // https://tc39.es/ecma262/#sec-regexp.prototype-@@split
     // RegExp.prototype [ @@split ] ( string, limit )
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_split_impl(args, isolate).base.ptr()
 }
@@ -3099,45 +3041,46 @@ pub unsafe fn runtime_regexp_split(args_length: i32, args_object: *mut usize, is
 #[inline(always)]
 pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let recv = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
-    let string = DirectHandle::<String>::from_handle(args.at::<String>(1));
-    let limit_obj = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    // DCHECK_EQ(3, args.length());
+    let recv = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let string = DirectHandle::from_handle(args.at::<String>(1));
+    let limit_obj = DirectHandle::from_handle(args.at::<Object>(2));
     let factory = Isolate::factory(isolate);
-    let regexp_fun = DirectHandle::<JSFunction>::from_handle(Isolate::regexp_function(isolate));
+    let regexp_fun = DirectHandle::from_handle(Isolate::regexp_function(isolate));
     let mut ctor = DirectHandle::<Object>::new();
-    assign_return_failure_on_exception!(&raw mut ctor, Object::species_constructor(isolate, recv, regexp_fun), isolate);
-    if !ctor.is_identical_to_direct_handle::<JSFunction>(regexp_fun) {
+    assign_return_failure_on_exception!(isolate, &raw mut ctor, Object::species_constructor(isolate, recv, regexp_fun));
+    if !ctor.is_identical_to_direct_handle(regexp_fun) {
         Isolate::count_usage(isolate, UseCounterFeature::RegExpCustomSpecies);
     }
     let mut flags_obj = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut flags_obj,
         JSReceiver::get_property(
             isolate,
             recv,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::flags_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::flags_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>
             ))
-        ),
-        isolate
+        )
     );
     let mut flags = DirectHandle::<String>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut flags,
-        Object::to_string_object_direct_handle(isolate, flags_obj),
-        isolate
+        Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, flags_obj)
     );
-    let u_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+    let u_str = DirectHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
         factory as *mut FactoryBase<Factory>,
         b'u' as u16,
     ));
-    let v_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+    let v_str = DirectHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
         factory as *mut FactoryBase<Factory>,
         b'v' as u16,
     ));
     let unicode = String::index_of_string(isolate, flags, u_str, 0) >= 0
         || String::index_of_string(isolate, flags, v_str, 0) >= 0;
-    let y_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
+    let y_str = DirectHandle::from_handle(FactoryBase::<Factory>::lookup_single_character_string_from_code(
         factory as *mut FactoryBase<Factory>,
         b'y' as u16,
     ));
@@ -3145,14 +3088,14 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
     let mut new_flags = flags;
     if !sticky {
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut new_flags,
             FactoryBase::<Factory>::new_cons_string_left_direct_handle(
                 factory as *mut FactoryBase<Factory>,
                 flags,
                 y_str,
                 AllocationType::Young
-            ),
-            isolate
+            )
         );
     }
     let mut ctor_args = array::<DirectHandle<Object>, 2> {
@@ -3163,24 +3106,17 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
     };
     let mut splitter_obj = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_3!(
+        isolate,
         &raw mut splitter_obj,
-        Execution::make(
-            isolate,
-            ctor,
-            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut ctor_args)
-                .to_object_direct_handle_vector()
-        ),
-        isolate
+        Execution::make(isolate, ctor, vector_of_array_ref_2(&raw mut ctor_args).to_vector())
     );
-    let splitter = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(splitter_obj);
+    let splitter = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(splitter_obj);
     if is_js_regexp_heap_object(splitter.deref().base) {
-        let splitter_flags = JSRegExp::flags(
-            cast::<Tagged<JSReceiver>, Tagged<JSRegExp>, JSRegExp, JSReceiver>(splitter.deref()).arrow(),
-        );
-        let splitter_sticky = bitand_4::<JSRegExpFlag, u32>(splitter_flags, JSRegExpFlag::Sticky).to_u32() != 0;
+        let splitter_flags =
+            JSRegExp::flags(cast::<JSRegExp, JSReceiver, _, Tagged<JSRegExp>>(splitter.deref()).arrow());
+        let splitter_sticky = bitand_4(splitter_flags, JSRegExpFlag::Sticky).to_mask_type() != 0;
         let splitter_unicode =
-            bitand_3::<JSRegExpFlag>(splitter_flags, bitor(JSRegExpFlag::Unicode, JSRegExpFlag::UnicodeSets)).to_u32()
-                != 0;
+            bitand_2(splitter_flags, bitor(JSRegExpFlag::Unicode, JSRegExpFlag::UnicodeSets)).to_mask_type() != 0;
         if !splitter_sticky || splitter_unicode != unicode {
             Isolate::count_usage(isolate, UseCounterFeature::RegExpMatcherFlagsMismatch);
         }
@@ -3189,6 +3125,7 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
     }
     let mut limit: u32 = 0;
     if to_uint32(isolate, limit_obj, &raw mut limit).is_empty() {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     let length = String::length(string.arrow().arrow().arrow());
@@ -3203,16 +3140,16 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
     if length == 0 {
         let mut result = DirectHandle::<Object>::new();
         assign_return_failure_on_exception_3!(
+            isolate,
             &raw mut result,
             Utils::regexp_exec(
                 isolate,
                 splitter,
                 string,
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                     factory as *mut FactoryBase<Factory>
                 ))
-            ),
-            isolate
+            )
         );
         if !is_null_object(result.deref_object()) {
             return TaggedObject::from_tagged_impl(
@@ -3222,7 +3159,7 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
                     .base,
             );
         }
-        let mut elems = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let mut elems = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             1,
             AllocationType::Young,
@@ -3237,7 +3174,7 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
         return TaggedObject::from_tagged_impl(
             Factory::new_js_array_with_elements(
                 factory,
-                DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(elems),
+                DirectHandle::from_direct_handle_fixed_array(elems),
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
                 AllocationType::Young,
             )
@@ -3246,42 +3183,42 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
             .base,
         );
     }
-    let mut elems =
-        DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
-            factory as *mut FactoryBase<Factory>,
-            INITIAL_ARRAY_SIZE as u32,
-            AllocationType::Young,
-        ));
+    let mut elems = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
+        factory as *mut FactoryBase<Factory>,
+        INITIAL_ARRAY_SIZE as u32,
+        AllocationType::Young,
+    ));
     let mut num_elems: u32 = 0;
     let mut string_index: u32 = 0;
     let mut prev_string_index: u32 = 0;
     while string_index < length {
         if Utils::set_last_index(isolate, splitter, string_index as usize).is_empty() {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         let mut result = DirectHandle::<JSAny>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut result,
             Utils::regexp_exec(
                 isolate,
                 splitter,
                 string,
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                     factory as *mut FactoryBase<Factory>
                 ))
-            ),
-            isolate
+            )
         );
         if is_null_object(result.deref_2().base) {
             string_index = Utils::advance_string_index(string.deref(), string_index as usize, unicode) as u32;
             continue;
         }
         let mut last_index_obj = DirectHandle::<Object>::new();
-        assign_return_failure_on_exception!(&raw mut last_index_obj, Utils::get_last_index(isolate, splitter), isolate);
+        assign_return_failure_on_exception!(isolate, &raw mut last_index_obj, Utils::get_last_index(isolate, splitter));
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut last_index_obj,
-            Object::to_length(isolate, last_index_obj),
-            isolate
+            Object::to_length(isolate, last_index_obj)
         );
         let end = positive_number_to_uint32(last_index_obj.deref_object()).min(length);
         if end == prev_string_index {
@@ -3289,12 +3226,8 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
             continue;
         }
         let substr = Factory::new_sub_string_direct_handle(factory, string, prev_string_index, string_index);
-        elems = FixedArray::set_and_grow_direct_handle(
-            isolate,
-            elems,
-            num_elems,
-            DirectHandle::<Object>::from_direct_handle(substr),
-        );
+        elems =
+            FixedArray::set_and_grow_direct_handle(isolate, elems, num_elems, DirectHandle::from_direct_handle(substr));
         num_elems = num_elems.wrapping_add(1);
         if num_elems == limit {
             return TaggedObject::from_tagged_impl(
@@ -3304,25 +3237,26 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
         prev_string_index = end;
         let mut num_captures_obj = DirectHandle::<Object>::new();
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut num_captures_obj,
             Object::get_property_isolate(
                 isolate,
                 result,
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            ),
-            isolate
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                    isolate
+                )
+                    as *mut FactoryBase<Factory>))
+            )
         );
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut num_captures_obj,
-            Object::to_length(isolate, num_captures_obj),
-            isolate
+            Object::to_length(isolate, num_captures_obj)
         );
         let num_captures = positive_number_to_uint32(num_captures_obj.deref_object());
         for i in 1..num_captures {
             let mut capture = DirectHandle::<Object>::new();
-            assign_return_failure_on_exception_2!(&raw mut capture, Object::get_element(isolate, result, i), isolate);
+            assign_return_failure_on_exception_2!(isolate, &raw mut capture, Object::get_element(isolate, result, i));
             elems = FixedArray::set_and_grow_direct_handle(isolate, elems, num_elems, capture);
             num_elems = num_elems.wrapping_add(1);
             if num_elems == limit {
@@ -3334,12 +3268,7 @@ pub unsafe fn runtime_regexp_split_impl(args: RuntimeArguments, isolate: *mut Is
         string_index = prev_string_index;
     }
     let substr = Factory::new_sub_string_direct_handle(factory, string, prev_string_index, length);
-    elems = FixedArray::set_and_grow_direct_handle(
-        isolate,
-        elems,
-        num_elems,
-        DirectHandle::<Object>::from_direct_handle(substr),
-    );
+    elems = FixedArray::set_and_grow_direct_handle(isolate, elems, num_elems, DirectHandle::from_direct_handle(substr));
     num_elems = num_elems.wrapping_add(1);
     TaggedObject::from_tagged_impl(new_js_array_with_elements(isolate, elems, num_elems as i32).deref().base.base)
 }
@@ -3357,7 +3286,7 @@ where
     StringSearch<u8, Char>: New<u8>,
 {
     let mut search = <StringSearch<u8, Char> as New<u8>>::new(isolate, one_byte_vector(target));
-    StringSearch::<u8, Char>::search(&raw mut search, flags, 0) >= 0
+    StringSearch::search(&raw mut search, flags, 0) >= 0
 }
 
 #[inline]
@@ -3368,9 +3297,9 @@ pub unsafe fn is_contain_flag(
     no_gc: DisallowGarbageCollection,
 ) -> bool {
     if FlatContent::is_one_byte(flags) {
-        is_contain_flag_impl::<u8>(isolate, FlatContent::to_one_byte_vector(flags), target, no_gc)
+        is_contain_flag_impl(isolate, FlatContent::to_one_byte_vector(flags), target, no_gc)
     } else {
-        is_contain_flag_impl::<u16>(isolate, FlatContent::to_uc16_vector(flags), target, no_gc)
+        is_contain_flag_impl(isolate, FlatContent::to_uc16_vector(flags), target, no_gc)
     }
 }
 
@@ -3381,6 +3310,8 @@ pub unsafe fn runtime_regexp_replace_rt(args_length: i32, args_object: *mut usiz
     // Slow path for:
     // https://tc39.es/ecma262/#sec-regexp.prototype-@@replace
     // RegExp.prototype [ @@replace ] ( string, replaceValue )
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_replace_rt_impl(args, isolate).base.ptr()
 }
@@ -3388,36 +3319,33 @@ pub unsafe fn runtime_regexp_replace_rt(args_length: i32, args_object: *mut usiz
 #[inline(always)]
 pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let recv = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
-    let mut string = DirectHandle::<String>::from_handle(args.at::<String>(1));
-    let replace_obj = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    // DCHECK_EQ(3, args.length());
+    let recv = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let mut string = DirectHandle::from_handle(args.at::<String>(1));
+    let replace_obj = DirectHandle::from_handle(args.at::<Object>(2));
     let factory = Isolate::factory(isolate);
-    string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
+    string = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, string, AllocationType::Young);
     let functional_replace = is_callable(replace_obj.deref_object());
     let mut replace = DirectHandle::<String>::new();
     if !functional_replace {
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut replace,
-            Object::to_string_object_direct_handle(isolate, replace_obj),
-            isolate
+            Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, replace_obj)
         );
     }
     // Fast-path for unmodified JSRegExps (and non-functional replace).
-    if Utils::is_unmodified_regexp(isolate, DirectHandle::<Object>::from_direct_handle_js_receiver(recv)) {
+    if Utils::is_unmodified_regexp(isolate, DirectHandle::from_direct_handle_js_receiver(recv)) {
         // We should never get here with functional replace because unmodified
         // regexp and functional replace should be fully handled in CSA code.
         check!(!functional_replace, c"!functional_replace");
         let mut result = DirectHandle::<Object>::new();
         assign_return_failure_on_exception_3!(
+            isolate,
             &raw mut result,
-            regexp_replace(
-                isolate,
-                cast::<DirectHandle<JSReceiver>, DirectHandle<JSRegExp>, JSRegExp, JSReceiver>(recv),
-                string,
-                replace
-            ),
-            isolate
+            regexp_replace(isolate, cast::<JSRegExp, JSReceiver, _, _>(recv), string, replace)
         );
+        // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, recv));
         return result.deref_object();
     }
     let length = String::length(string.arrow().arrow().arrow());
@@ -3425,25 +3353,25 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
     let mut flags_obj = DirectHandle::<Object>::new();
     let mut flag_str = DirectHandle::<String>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut flags_obj,
         JSReceiver::get_property(
             isolate,
             recv,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::flags_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::flags_string::<Isolate>(
                 factory as *mut FactoryBase<Factory>
             ))
-        ),
-        isolate
+        )
     );
     // 7. Let flags be ? ToString(? Get(rx, "flags")).
     // 8. If flags contains "g", let global be true. Otherwise, let global be
     // false.
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut flag_str,
-        Object::to_string_object_direct_handle(isolate, flags_obj),
-        isolate
+        Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, flags_obj)
     );
-    flag_str = String::flatten_isolate_string_direct_handle(isolate, flag_str, AllocationType::Young);
+    flag_str = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, flag_str, AllocationType::Young);
     let global: bool;
     {
         let no_gc = DisallowGarbageCollection::new();
@@ -3459,6 +3387,7 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
     }
     if global {
         if Utils::set_last_index(isolate, recv, 0).is_empty() {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
     }
@@ -3468,38 +3397,39 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
         {
             rt::scoped!(HandleScope, inner_scope = HandleScope::new(isolate));
             assign_return_failure_on_exception!(
+                isolate,
                 &raw mut result,
                 Utils::regexp_exec(
                     isolate,
                     recv,
                     string,
-                    DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                         factory as *mut FactoryBase<Factory>
                     ))
-                ),
-                isolate
+                )
             );
-            result = HandleScope::close_and_escape_js_any_direct_handle(&raw mut inner_scope, result);
+            result = HandleScope::close_and_escape::<_, TaggedUnion<JSAny, TaggedObject>>(&raw mut inner_scope, result);
         }
         if is_null_object(result.deref_2().base) {
             break;
         }
-        DirectHandleSmallVector::<JSAny, 8>::emplace_back::<*mut DirectHandle<JSAny>>(results, &raw mut result);
+        DirectHandleSmallVector::emplace_back::<*mut DirectHandle<JSAny>>(results, &raw mut result);
         if !global {
             break;
         }
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
             let mut match_obj = DirectHandle::<Object>::new();
-            assign_return_failure_on_exception_2!(&raw mut match_obj, Object::get_element(isolate, result, 0), isolate);
+            assign_return_failure_on_exception_2!(isolate, &raw mut match_obj, Object::get_element(isolate, result, 0));
             let mut match_ = DirectHandle::<String>::new();
             assign_return_failure_on_exception!(
+                isolate,
                 &raw mut match_,
-                Object::to_string_object_direct_handle(isolate, match_obj),
-                isolate
+                Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, match_obj)
             );
             if String::length(match_.arrow().arrow().arrow()) == 0 {
                 if Utils::set_advanced_string_index(isolate, recv, string, full_unicode).is_empty() {
+                    rt::dcheck!(Isolate::has_exception(isolate));
                     return TaggedObject::from_tagged_impl(
                         ReadOnlyRoots::from_isolate(isolate).exception().base.base.base,
                     );
@@ -3510,61 +3440,59 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
     // TODO(jgruber): Look into ReplacementStringBuilder instead.
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
     let mut next_source_position: u32 = 0;
-    let mut begin = DirectHandleSmallVector::<JSAny, 8>::begin(results);
-    let end = DirectHandleSmallVector::<JSAny, 8>::end(results);
+    let mut begin = DirectHandleSmallVector::begin(results);
+    let end = DirectHandleSmallVector::end(results);
     while !begin.eq(&raw const end) {
         {
             let mut result = begin.deref() as *const DirectHandle<JSAny>;
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let mut captures_length_obj = DirectHandle::<Object>::new();
             assign_return_failure_on_exception_2!(
+                isolate,
                 &raw mut captures_length_obj,
                 Object::get_property_isolate(
                     isolate,
                     *result,
-                    DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                         factory as *mut FactoryBase<Factory>
                     ))
-                ),
-                isolate
+                )
             );
             assign_return_failure_on_exception_2!(
+                isolate,
                 &raw mut captures_length_obj,
-                Object::to_length(isolate, captures_length_obj),
-                isolate
+                Object::to_length(isolate, captures_length_obj)
             );
             let captures_length = positive_number_to_uint32(captures_length_obj.deref_object());
             let mut match_obj = DirectHandle::<Object>::new();
             assign_return_failure_on_exception_2!(
+                isolate,
                 &raw mut match_obj,
-                Object::get_element(isolate, *result, 0),
-                isolate
+                Object::get_element(isolate, *result, 0)
             );
             let mut match_ = DirectHandle::<String>::new();
             assign_return_failure_on_exception!(
+                isolate,
                 &raw mut match_,
-                Object::to_string_object_direct_handle(isolate, match_obj),
-                isolate
+                Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, match_obj)
             );
             let match_length = String::length(match_.arrow().arrow().arrow()) as i32;
             let mut position_obj = DirectHandle::<Object>::new();
             assign_return_failure_on_exception_2!(
+                isolate,
                 &raw mut position_obj,
                 Object::get_property_isolate(
                     isolate,
                     *result,
-                    DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::index_string::<
-                        Isolate,
-                    >(
+                    DirectHandle::from_handle_internalized_string(FactoryBase::index_string::<Isolate>(
                         factory as *mut FactoryBase<Factory>
                     ))
-                ),
-                isolate
+                )
             );
             assign_return_failure_on_exception_3!(
+                isolate,
                 &raw mut position_obj,
-                Object::to_integer_direct_handle(isolate, position_obj),
-                isolate
+                Object::to_integer_direct_handle(isolate, position_obj)
             );
             let position = positive_number_to_uint32(position_obj.deref_object()).min(length);
             // Do not reserve capacity since captures_length is user-controlled.
@@ -3573,59 +3501,42 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
             for n in 1..captures_length {
                 let mut capture = DirectHandle::<Object>::new();
                 assign_return_failure_on_exception_2!(
+                    isolate,
                     &raw mut capture,
-                    Object::get_element(isolate, *result, n),
-                    isolate
+                    Object::get_element(isolate, *result, n)
                 );
                 if !is_undefined_object(capture.deref_object()) {
                     assign_return_failure_on_exception_3!(
+                        isolate,
                         &raw mut capture,
-                        Object::to_string_object_direct_handle(isolate, capture),
-                        isolate
+                        Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, capture)
                     );
                 }
-                DirectHandleSmallVector::<Object, 8>::emplace_back::<*mut DirectHandle<Object>>(
-                    captures,
-                    &raw mut capture,
-                );
+                DirectHandleSmallVector::emplace_back::<*mut DirectHandle<Object>>(captures, &raw mut capture);
             }
             let mut groups_obj = DirectHandle::<Object>::from_handle_undefined(
                 FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             );
             assign_return_failure_on_exception_2!(
+                isolate,
                 &raw mut groups_obj,
                 Object::get_property_isolate(
                     isolate,
                     *result,
-                    DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::groups_string::<
-                        Isolate,
-                    >(
+                    DirectHandle::from_handle_internalized_string(FactoryBase::groups_string::<Isolate>(
                         factory as *mut FactoryBase<Factory>
                     ))
-                ),
-                isolate
+                )
             );
             let has_named_captures = !is_undefined_object(groups_obj.deref_object());
             let mut replacement = DirectHandle::<String>::new();
             if functional_replace {
                 // The first argument is always match string itself. So min argc value
                 // should be 1.
-                let argc = get_argc_for_replace_callable(
-                    DirectHandleSmallVector::<Object, 8>::size(captures) as u32,
-                    has_named_captures,
-                );
+                let argc =
+                    get_argc_for_replace_callable(DirectHandleSmallVector::size(captures) as u32, has_named_captures);
                 if argc == u32::MAX {
-                    return Isolate::throw(
-                        isolate,
-                        TaggedObject::from_tagged_impl(
-                            Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::TooManyArguments)
-                                .deref()
-                                .base
-                                .base,
-                        ),
-                        std::ptr::null_mut::<MessageLocation>(),
-                        false,
-                    );
+                    throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::TooManyArguments));
                 }
                 rt::scoped!(
                     DirectHandleVector<Object>,
@@ -3633,50 +3544,51 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
                 );
                 let mut cursor: i32 = 0;
                 let mut j: u32 = 0;
-                while (j as usize) < DirectHandleSmallVector::<Object, 8>::size(captures) {
-                    *DirectHandleVector::<Object>::index_mut(&raw mut call_args, cursor as usize) =
-                        *DirectHandleSmallVector::<Object, 8>::index_mut(captures, j as usize);
+                while (j as usize) < DirectHandleSmallVector::size(captures) {
+                    *DirectHandleVector::index_mut(&raw mut call_args, cursor as usize) =
+                        *DirectHandleSmallVector::index_mut(captures, j as usize);
                     cursor = cursor.wrapping_add(1);
                     j = j.wrapping_add(1);
                 }
-                *DirectHandleVector::<Object>::index_mut(&raw mut call_args, cursor as usize) =
-                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                *DirectHandleVector::index_mut(&raw mut call_args, cursor as usize) =
+                    DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                         Smi::from_int(position as i32),
                         isolate,
                     ));
                 cursor = cursor.wrapping_add(1);
-                *DirectHandleVector::<Object>::index_mut(&raw mut call_args, cursor as usize) =
-                    DirectHandle::<Object>::from_direct_handle(string);
+                *DirectHandleVector::index_mut(&raw mut call_args, cursor as usize) =
+                    DirectHandle::from_direct_handle(string);
                 cursor = cursor.wrapping_add(1);
                 if has_named_captures {
-                    *DirectHandleVector::<Object>::index_mut(&raw mut call_args, cursor as usize) = groups_obj;
+                    *DirectHandleVector::index_mut(&raw mut call_args, cursor as usize) = groups_obj;
                     cursor = cursor.wrapping_add(1);
                 }
+                rt::dcheck!(cursor as i128 == argc as i128);
                 let mut replacement_obj = DirectHandle::<Object>::new();
                 assign_return_failure_on_exception_2!(
+                    isolate,
                     &raw mut replacement_obj,
                     Execution::call(
                         isolate,
                         replace_obj,
-                        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                             factory as *mut FactoryBase<Factory>
                         )),
-                        vector_of::<DirectHandleVector<Object>, DirectHandle<Object>>(&raw mut call_args)
-                            .to_object_direct_handle_vector()
-                    ),
-                    isolate
+                        vector_of(&raw mut call_args).to_vector()
+                    )
                 );
                 assign_return_failure_on_exception!(
+                    isolate,
                     &raw mut replacement,
-                    Object::to_string_object_direct_handle(isolate, replacement_obj),
-                    isolate
+                    Object::to_string::<_, MaybeDirectHandle<String>, DirectHandle<String>>(isolate, replacement_obj)
                 );
             } else {
+                rt::dcheck!(!functional_replace);
                 if !is_undefined_object(groups_obj.deref_object()) {
                     assign_return_failure_on_exception_3!(
+                        isolate,
                         &raw mut groups_obj,
-                        Object::to_object_object_direct_handle(isolate, groups_obj, std::ptr::null::<i8>()),
-                        isolate
+                        Object::to_object_object_direct_handle(isolate, groups_obj, ptr::null())
                     );
                 }
                 rt::local!(
@@ -3685,14 +3597,14 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
                         string,
                         match_,
                         position,
-                        vector_of::<DirectHandleSmallVector<Object, 8>, DirectHandle<Object>>(captures),
+                        vector_of(captures),
                         groups_obj
                     )
                 );
                 assign_return_failure_on_exception!(
+                    isolate,
                     &raw mut replacement,
-                    String::get_substitution(isolate, m as *mut StringMatch, replace, 0),
-                    isolate
+                    String::get_substitution(isolate, m as *mut StringMatch, replace, 0)
                 );
             }
             if position >= next_source_position {
@@ -3714,8 +3626,10 @@ pub unsafe fn runtime_regexp_replace_rt_impl(args: RuntimeArguments, isolate: *m
     }
     let mut result = DirectHandle::<String>::new();
     if !IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError).to(&raw mut result) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
+    rt::dcheck!(!Isolate::has_exception(isolate));
     return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
@@ -3724,6 +3638,8 @@ pub unsafe fn runtime_regexp_initialize_and_compile(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_initialize_and_compile_impl(args, isolate).base.ptr()
 }
@@ -3734,13 +3650,15 @@ pub unsafe fn runtime_regexp_initialize_and_compile_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(3, args.length());
     // TODO(pwong): To follow the spec more closely and simplify calling code,
     // this could handle the canonicalization of pattern and flags. See
     // https://tc39.es/ecma262/#sec-regexpinitialize
-    let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
-    let source = DirectHandle::<String>::from_handle(args.at::<String>(1));
-    let flags = DirectHandle::<String>::from_handle(args.at::<String>(2));
+    let regexp = DirectHandle::from_handle(args.at::<JSRegExp>(0));
+    let source = DirectHandle::from_handle(args.at::<String>(1));
+    let flags = DirectHandle::from_handle(args.at::<String>(2));
     if JSRegExp::initialize(isolate, regexp, source, flags).is_empty() {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     TaggedObject::from_tagged_impl(regexp.deref().base.base)
@@ -3751,6 +3669,8 @@ pub unsafe fn runtime_regexp_string_from_flags(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_string_from_flags_impl(args, isolate).base.ptr()
 }
@@ -3758,7 +3678,8 @@ pub unsafe fn runtime_regexp_string_from_flags(
 #[inline(always)]
 pub unsafe fn runtime_regexp_string_from_flags_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let regexp = cast::<TaggedObject, Tagged<JSRegExp>, JSRegExp, Object>(args.index(0));
+    // DCHECK_EQ(1, args.length());
+    let regexp = cast::<JSRegExp, Object, _, Tagged<JSRegExp>>(args.index(0));
     let flags = JSRegExp::string_from_flags(isolate, JSRegExp::flags(regexp.arrow()));
     TaggedObject::from_tagged_impl(flags.deref().base.base)
 }
@@ -3790,8 +3711,8 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u8(
     // we cast the uint8_t pattern to uc16 for the comparison.
     let mask = set_u8(tag, pattern);
     let mut matches: i32 = 0;
-    let mut submatches = zero::<u8, 16>(tag);
-    let mut last_match_block: *const u8 = std::ptr::null::<u8>();
+    let mut submatches = zero(tag);
+    let mut last_match_block: *const u8 = ptr::null();
     let mut last_match_vec = rt::room!(Mask128<u8, 16>);
     let mut block = subject.data().offset(start_index as isize);
     let end = subject.data().offset(subject.length() as isize);
@@ -3803,14 +3724,14 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u8(
     {
         let mut i: i32 = 0;
         while i < max_count {
-            let input = load_u::<u8, 16>(tag, block);
+            let input = load_u(tag, block);
             // TODO(floitsch): use an operator for the comparison when it is available
             // on RISC-V.
-            let match_ = eq::<u8, 16>(input, mask);
+            let match_ = eq(input, mask);
             // Lanes with matches have all bits set, so we subtract to increase the
             // count by 1.
-            submatches = sub::<u8, 16>(submatches, vec_from_mask_simd::<u8, 16>(tag, match_));
-            if !all_false::<u8, 16>(tag, match_) {
+            submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+            if !all_false(tag, match_) {
                 last_match_block = block;
                 last_match_vec = match_;
             }
@@ -3818,27 +3739,28 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u8(
             block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U8);
         }
         // sums_of2 promotes the sum of 2 consecutive lanes into a wider lane.
-        let promoted_submatches = sums_of2::<u8, 16, u16, 8, 1, 2, 8>(submatches);
+        let promoted_submatches = sums_of2::<_, _, u16, 8, 1, 2, _>(submatches);
         // Wider lane sums can be reduces without overflows.
-        matches = matches.wrapping_add(reduce_sum::<u16, 8>(sum_tag, promoted_submatches) as i32);
-        submatches = zero::<u8, 16>(tag);
+        matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
+        submatches = zero(tag);
     }
     // For blocks shorter than stride * max_count, lanes in submatches can't
     // overflow.
+    // DCHECK_LT(end - block, stride * max_count);
     while REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U8 <= rt::ptr_diff(end, block) as usize {
-        let input = load_u::<u8, 16>(tag, block);
+        let input = load_u(tag, block);
         // TODO(floitsch): use an operator for the comparison when it is available
         // on RISC-V.
-        let match_ = eq::<u8, 16>(input, mask);
-        submatches = sub::<u8, 16>(submatches, vec_from_mask_simd::<u8, 16>(tag, match_));
-        if !all_false::<u8, 16>(tag, match_) {
+        let match_ = eq(input, mask);
+        submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+        if !all_false(tag, match_) {
             last_match_block = block;
             last_match_vec = match_;
         }
         block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U8);
     }
-    let promoted_submatches = sums_of2::<u8, 16, u16, 8, 1, 2, 8>(submatches);
-    matches = matches.wrapping_add(reduce_sum::<u16, 8>(sum_tag, promoted_submatches) as i32);
+    let promoted_submatches = sums_of2::<_, _, u16, 8, 1, 2, _>(submatches);
+    matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
     // Handle remaining chars.
     // last_match_block already contains the last match position, so use a special
     // vector with lane 0 set to extract the last_match_index later.
@@ -3858,9 +3780,9 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u8(
     // Store results.
     *number_of_matches = (*number_of_matches).wrapping_add(matches as u32);
     if !last_match_block.is_null() {
+        // DCHECK(!hw::all_false(tag, last_match_vec));
         *last_match_index =
-            rt::ptr_diff(last_match_block.add(find_known_last_true::<u8, 16>(tag, last_match_vec)), subject.data())
-                as i32;
+            rt::ptr_diff(last_match_block.add(find_known_last_true(tag, last_match_vec)), subject.data()) as i32;
     }
 }
 
@@ -3891,8 +3813,8 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u8(
     // we cast the uint8_t pattern to uc16 for the comparison.
     let mask = set_u16(tag, pattern as u16);
     let mut matches: i32 = 0;
-    let mut submatches = zero::<u16, 8>(tag);
-    let mut last_match_block: *const u16 = std::ptr::null::<u16>();
+    let mut submatches = zero(tag);
+    let mut last_match_block: *const u16 = ptr::null();
     let mut last_match_vec = rt::room!(Mask128<u16, 8>);
     let mut block = subject.data().offset(start_index as isize);
     let end = subject.data().offset(subject.length() as isize);
@@ -3904,14 +3826,14 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u8(
     {
         let mut i: i32 = 0;
         while i < max_count {
-            let input = load_u::<u16, 8>(tag, block);
+            let input = load_u(tag, block);
             // TODO(floitsch): use an operator for the comparison when it is available
             // on RISC-V.
-            let match_ = eq::<u16, 8>(input, mask);
+            let match_ = eq(input, mask);
             // Lanes with matches have all bits set, so we subtract to increase the
             // count by 1.
-            submatches = sub::<u16, 8>(submatches, vec_from_mask_simd::<u16, 8>(tag, match_));
-            if !all_false::<u16, 8>(tag, match_) {
+            submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+            if !all_false(tag, match_) {
                 last_match_block = block;
                 last_match_vec = match_;
             }
@@ -3919,27 +3841,28 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u8(
             block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16);
         }
         // sums_of2 promotes the sum of 2 consecutive lanes into a wider lane.
-        let promoted_submatches = sums_of2::<u16, 8, u32, 4, 2, 4, 16>(submatches);
+        let promoted_submatches = sums_of2::<_, _, u32, 4, 2, 4, _>(submatches);
         // Wider lane sums can be reduces without overflows.
-        matches = matches.wrapping_add(reduce_sum::<u32, 4>(sum_tag, promoted_submatches) as i32);
-        submatches = zero::<u16, 8>(tag);
+        matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
+        submatches = zero(tag);
     }
     // For blocks shorter than stride * max_count, lanes in submatches can't
     // overflow.
+    // DCHECK_LT(end - block, stride * max_count);
     while REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16 <= rt::ptr_diff(end, block) as usize {
-        let input = load_u::<u16, 8>(tag, block);
+        let input = load_u(tag, block);
         // TODO(floitsch): use an operator for the comparison when it is available
         // on RISC-V.
-        let match_ = eq::<u16, 8>(input, mask);
-        submatches = sub::<u16, 8>(submatches, vec_from_mask_simd::<u16, 8>(tag, match_));
-        if !all_false::<u16, 8>(tag, match_) {
+        let match_ = eq(input, mask);
+        submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+        if !all_false(tag, match_) {
             last_match_block = block;
             last_match_vec = match_;
         }
         block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16);
     }
-    let promoted_submatches = sums_of2::<u16, 8, u32, 4, 2, 4, 16>(submatches);
-    matches = matches.wrapping_add(reduce_sum::<u32, 4>(sum_tag, promoted_submatches) as i32);
+    let promoted_submatches = sums_of2::<_, _, u32, 4, 2, 4, _>(submatches);
+    matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
     // Handle remaining chars.
     // last_match_block already contains the last match position, so use a special
     // vector with lane 0 set to extract the last_match_index later.
@@ -3959,9 +3882,9 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u8(
     // Store results.
     *number_of_matches = (*number_of_matches).wrapping_add(matches as u32);
     if !last_match_block.is_null() {
+        // DCHECK(!hw::all_false(tag, last_match_vec));
         *last_match_index =
-            rt::ptr_diff(last_match_block.add(find_known_last_true::<u16, 8>(tag, last_match_vec)), subject.data())
-                as i32;
+            rt::ptr_diff(last_match_block.add(find_known_last_true(tag, last_match_vec)), subject.data()) as i32;
     }
 }
 
@@ -3992,8 +3915,8 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u16(
     // we cast the uint8_t pattern to uc16 for the comparison.
     let mask = set_u16(tag, pattern);
     let mut matches: i32 = 0;
-    let mut submatches = zero::<u16, 8>(tag);
-    let mut last_match_block: *const u16 = std::ptr::null::<u16>();
+    let mut submatches = zero(tag);
+    let mut last_match_block: *const u16 = ptr::null();
     let mut last_match_vec = rt::room!(Mask128<u16, 8>);
     let mut block = subject.data().offset(start_index as isize);
     let end = subject.data().offset(subject.length() as isize);
@@ -4005,14 +3928,14 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u16(
     {
         let mut i: i32 = 0;
         while i < max_count {
-            let input = load_u::<u16, 8>(tag, block);
+            let input = load_u(tag, block);
             // TODO(floitsch): use an operator for the comparison when it is available
             // on RISC-V.
-            let match_ = eq::<u16, 8>(input, mask);
+            let match_ = eq(input, mask);
             // Lanes with matches have all bits set, so we subtract to increase the
             // count by 1.
-            submatches = sub::<u16, 8>(submatches, vec_from_mask_simd::<u16, 8>(tag, match_));
-            if !all_false::<u16, 8>(tag, match_) {
+            submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+            if !all_false(tag, match_) {
                 last_match_block = block;
                 last_match_vec = match_;
             }
@@ -4020,27 +3943,28 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u16(
             block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16);
         }
         // sums_of2 promotes the sum of 2 consecutive lanes into a wider lane.
-        let promoted_submatches = sums_of2::<u16, 8, u32, 4, 2, 4, 16>(submatches);
+        let promoted_submatches = sums_of2::<_, _, u32, 4, 2, 4, _>(submatches);
         // Wider lane sums can be reduces without overflows.
-        matches = matches.wrapping_add(reduce_sum::<u32, 4>(sum_tag, promoted_submatches) as i32);
-        submatches = zero::<u16, 8>(tag);
+        matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
+        submatches = zero(tag);
     }
     // For blocks shorter than stride * max_count, lanes in submatches can't
     // overflow.
+    // DCHECK_LT(end - block, stride * max_count);
     while REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16 <= rt::ptr_diff(end, block) as usize {
-        let input = load_u::<u16, 8>(tag, block);
+        let input = load_u(tag, block);
         // TODO(floitsch): use an operator for the comparison when it is available
         // on RISC-V.
-        let match_ = eq::<u16, 8>(input, mask);
-        submatches = sub::<u16, 8>(submatches, vec_from_mask_simd::<u16, 8>(tag, match_));
-        if !all_false::<u16, 8>(tag, match_) {
+        let match_ = eq(input, mask);
+        submatches = sub(submatches, vec_from_mask_simd(tag, match_));
+        if !all_false(tag, match_) {
             last_match_block = block;
             last_match_vec = match_;
         }
         block = block.add(REGEXP_MATCH_GLOBAL_ATOM_ONE_CHAR_PATTERN_STRIDE_U16);
     }
-    let promoted_submatches = sums_of2::<u16, 8, u32, 4, 2, 4, 16>(submatches);
-    matches = matches.wrapping_add(reduce_sum::<u32, 4>(sum_tag, promoted_submatches) as i32);
+    let promoted_submatches = sums_of2::<_, _, u32, 4, 2, 4, _>(submatches);
+    matches = matches.wrapping_add(reduce_sum(sum_tag, promoted_submatches) as i32);
     // Handle remaining chars.
     // last_match_block already contains the last match position, so use a special
     // vector with lane 0 set to extract the last_match_index later.
@@ -4060,9 +3984,9 @@ pub unsafe fn regexp_match_global_atom_one_char_pattern_u16_u16(
     // Store results.
     *number_of_matches = (*number_of_matches).wrapping_add(matches as u32);
     if !last_match_block.is_null() {
+        // DCHECK(!hw::all_false(tag, last_match_vec));
         *last_match_index =
-            rt::ptr_diff(last_match_block.add(find_known_last_true::<u16, 8>(tag, last_match_vec)), subject.data())
-                as i32;
+            rt::ptr_diff(last_match_block.add(find_known_last_true(tag, last_match_vec)), subject.data()) as i32;
     }
 }
 
@@ -4078,6 +4002,7 @@ pub unsafe fn advance_string_index_u8(subject: ConstVector<u8>, index: i32, is_u
     if is_unicode && index < subject_length {
         let first = *subject.index(index as usize) as u16;
         if first >= 0xD800 && first <= 0xDBFF && index + 1 < subject_length {
+            // DCHECK_LT(index, std::numeric_limits<int>::max());
             let second = *subject.index((index + 1) as usize) as u16;
             if second >= 0xDC00 && second <= 0xDFFF {
                 return index.wrapping_add(2);
@@ -4095,6 +4020,7 @@ pub unsafe fn advance_string_index_u16(subject: ConstVector<u16>, index: i32, is
     if is_unicode && index < subject_length {
         let first = *subject.index(index as usize);
         if first >= 0xD800 && first <= 0xDBFF && index + 1 < subject_length {
+            // DCHECK_LT(index, std::numeric_limits<int>::max());
             let second = *subject.index((index + 1) as usize);
             if second >= 0xDC00 && second <= 0xDFFF {
                 return index.wrapping_add(2);
@@ -4129,7 +4055,7 @@ pub unsafe fn regexp_match_global_atom_generic<SChar: Copy, PChar: Copy>(
     let mut search = <StringSearch<PChar, SChar> as New<PChar>>::new(isolate, pattern);
     let mut found_at_index: i32 = 0;
     loop {
-        found_at_index = StringSearch::<PChar, SChar>::search(&raw mut search, subject, start_index);
+        found_at_index = StringSearch::search(&raw mut search, subject, start_index);
         if found_at_index == -1 {
             return;
         }
@@ -4154,6 +4080,8 @@ pub unsafe fn regexp_match_global_atom_dispatch(
     last_match_index: *mut i32,
     no_gc: DisallowGarbageCollection,
 ) {
+    rt::dcheck!(!number_of_matches.is_null());
+    rt::dcheck!(!last_match_index.is_null());
     if FlatContent::is_one_byte(pattern) {
         let pv = FlatContent::to_one_byte_vector(pattern);
         if FlatContent::is_one_byte(subject) {
@@ -4169,7 +4097,7 @@ pub unsafe fn regexp_match_global_atom_dispatch(
                     no_gc,
                 );
             } else {
-                regexp_match_global_atom_generic::<u8, u8>(
+                regexp_match_global_atom_generic(
                     isolate,
                     sv,
                     pv,
@@ -4193,7 +4121,7 @@ pub unsafe fn regexp_match_global_atom_dispatch(
                     no_gc,
                 );
             } else {
-                regexp_match_global_atom_generic::<u16, u8>(
+                regexp_match_global_atom_generic(
                     isolate,
                     sv,
                     pv,
@@ -4209,7 +4137,7 @@ pub unsafe fn regexp_match_global_atom_dispatch(
         let pv = FlatContent::to_uc16_vector(pattern);
         if FlatContent::is_one_byte(subject) {
             let sv = FlatContent::to_one_byte_vector(subject);
-            regexp_match_global_atom_generic::<u8, u16>(
+            regexp_match_global_atom_generic(
                 isolate,
                 sv,
                 pv,
@@ -4232,7 +4160,7 @@ pub unsafe fn regexp_match_global_atom_dispatch(
                     no_gc,
                 );
             } else {
-                regexp_match_global_atom_generic::<u16, u16>(
+                regexp_match_global_atom_generic(
                     isolate,
                     sv,
                     pv,
@@ -4252,6 +4180,8 @@ pub unsafe fn runtime_regexp_match_global_atom(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_match_global_atom_impl(args, isolate).base.ptr()
 }
@@ -4259,21 +4189,25 @@ pub unsafe fn runtime_regexp_match_global_atom(
 #[inline(always)]
 pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let regexp_handle = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
-    let subject_handle = DirectHandle::<String>::from_handle(String::flatten_isolate_string_handle(
+    // DCHECK_EQ(3, args.length());
+    let regexp_handle = DirectHandle::from_handle(args.at::<JSRegExp>(0));
+    let subject_handle = DirectHandle::from_handle(String::flatten_isolate::<_, Handle<ConsString>>(
         isolate,
         args.at::<String>(1),
         AllocationType::Young,
     ));
-    let data_handle = DirectHandle::<AtomRegExpData>::from_handle(sbx_cast_trusted_object::<
-        AtomRegExpData,
-        CastTraitsAtomRegExpData,
-    >(trusted_cast::<
-        Handle<Object>,
-        Handle<TrustedObject>,
-        TrustedObject,
-        Object,
-    >(args.at::<Object>(2))));
+    let data_handle =
+        DirectHandle::from_handle(sbx_cast_trusted_object::<AtomRegExpData, CastTraitsAtomRegExpData>(trusted_cast::<
+            TrustedObject,
+            Object,
+            _,
+            _,
+        >(
+            args.at::<Object>(2),
+        )));
+    // DCHECK(regexp::Utils::is_unmodified_regexp(isolate, regexp_handle));
+    // DCHECK(regexp_handle->flags() & JSRegExp::Global);
+    // DCHECK_EQ(data_handle->type_tag(), RegExpData::Type::ATOM);
     // Initialized below.
     let mut number_of_matches: u32 = 0;
     let mut last_match_index: i32 = -1;
@@ -4284,7 +4218,8 @@ pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isol
         let regexp = regexp_handle.deref();
         let subject = subject_handle.deref();
         let pattern = AtomRegExpData::pattern(data_handle.arrow().arrow().arrow());
-        pattern_handle = direct_handle_tagged::<Tagged<String>, String>(pattern, isolate);
+        // DCHECK(pattern->is_flat());
+        pattern_handle = direct_handle_tagged::<String, Tagged<String>>(pattern, isolate);
         pattern_length = String::length(pattern.arrow()) as i32;
         // Reset lastIndex (the final state after this call is always 0).
         JSRegExp::set_last_index(
@@ -4301,10 +4236,11 @@ pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isol
             &raw mut number_of_matches,
             &raw mut last_match_index,
         ) {
+            rt::dcheck!(number_of_matches > 0);
+            rt::dcheck!(last_match_index != -1);
             start_index = last_match_index.wrapping_add(pattern_length);
         }
-        let is_unicode =
-            bitand_4::<JSRegExpFlag, u32>(JSRegExp::flags(regexp.arrow()), JSRegExpFlag::Unicode).to_u32() != 0;
+        let is_unicode = bitand_4(JSRegExp::flags(regexp.arrow()), JSRegExpFlag::Unicode).to_mask_type() != 0;
         let mut subject_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut subject_content, subject.arrow(), &raw const no_gc);
         let mut pattern_content = rt::room!(FlatContent);
@@ -4324,12 +4260,13 @@ pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isol
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
         }
         // Successfully matched at least once:
+        rt::dcheck!(last_match_index >= 0);
         // Caching.
         ResultsCacheMatchGlobalAtom::try_insert(isolate, subject, pattern, number_of_matches, last_match_index);
     }
     // Update the LastMatchInfo.
     let mut match_indices: [i32; 2] = [last_match_index, last_match_index.wrapping_add(pattern_length)];
-    let last_match_info = DirectHandle::<RegExpMatchInfo>::from_handle(Isolate::regexp_last_match_info(isolate));
+    let last_match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
     RegExp::set_last_match_info(
         isolate,
         last_match_info,
@@ -4344,27 +4281,25 @@ pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isol
         AllocationType::Young,
         AllocationHint::new(),
     );
-    let dst_slot = <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-        elems.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+    let dst_slot = TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+        elems.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>
     );
-    memset_tagged_slot_base::<CompressedObjectSlot>(
+    memset_tagged_slot_base(
         dst_slot.base,
-        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<String>(
-            pattern_handle.deref(),
-        ),
+        TaggedUnion::from_tagged(pattern_handle.deref()),
         number_of_matches as usize,
     );
     if !HeapLayout::in_read_only_space(pattern_handle.deref().base) {
-        WriteBarrier::for_range::<CompressedObjectSlot>(
+        WriteBarrier::for_range(
             Isolate::heap_mut(isolate),
             elems.deref().base,
             dst_slot,
-            dst_slot.base.add(number_of_matches),
+            dst_slot.base.add::<{ SLOT_DATA_SIZE_U32 }>(number_of_matches),
         );
     }
-    let result = DirectHandle::<JSArray>::from_handle(Factory::new_js_array_with_elements_u32(
+    let result = DirectHandle::from_handle(Factory::new_js_array_with_elements_u32(
         Isolate::factory(isolate),
-        DirectHandle::<FixedArrayBase>::from_handle_fixed_array(elems),
+        DirectHandle::from_handle_fixed_array(elems),
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         number_of_matches,
         AllocationType::Young,
@@ -4375,9 +4310,3 @@ pub unsafe fn runtime_regexp_match_global_atom_impl(args: RuntimeArguments, isol
 /// Update the LastMatchInfo.
 /// ATOM.
 pub const NUMBER_OF_CAPTURES: i32 = 0;
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/runtime/runtime_regexp.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

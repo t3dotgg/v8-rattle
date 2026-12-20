@@ -9,7 +9,6 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::math::{isnan, isnan_f64};
-use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
@@ -35,7 +34,6 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{is_bigint, is_heap_number, is_wasm_func_ref};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::CppGCManagedPtr;
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
@@ -49,7 +47,7 @@ use crate::src::wasm::value_type::{ValueKind, WASM_FUNC_REF};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmGlobal};
+use crate::src::wasm::wasm_module::ModuleWireBytes;
 use crate::src::wasm::wasm_objects::{
     WasmExportedFunction, WasmFuncRef, WasmGlobalObject, WasmInstanceObject, WasmInternalFunction, WasmModuleObject,
     WasmTrustedInstanceData,
@@ -79,16 +77,11 @@ pub unsafe fn get_export(
         Isolate::factory(isolate),
         string_view::of(c"exports"),
     ));
-    let exports_object =
-        DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
-            JSReceiver::get_property(
-                isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_wasm_instance_object(instance),
-                exports,
-            )
+    let exports_object = DirectHandle::from_handle(cast::<JSObject, Object, _, Handle<JSObject>>(
+        JSReceiver::get_property(isolate, DirectHandle::from_direct_handle_wasm_instance_object(instance), exports)
             .to_handle_checked(),
-        ));
-    let main_name = DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    ));
+    let main_name = DirectHandle::<Name>::from_handle_string(FactoryBase::new_string_from_ascii_checked(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         name,
         AllocationType::Young,
@@ -96,8 +89,8 @@ pub unsafe fn get_export(
     let mut desc = PropertyDescriptor::new();
     let property_found = JSReceiver::get_own_property_descriptor_isolate(
         isolate,
-        DirectHandle::<JSReceiver>::from_direct_handle_js_object(exports_object),
-        DirectHandle::<Object>::from_direct_handle_name(main_name),
+        DirectHandle::from_direct_handle_js_object(exports_object),
+        DirectHandle::from_direct_handle_name(main_name),
         &raw mut desc,
     );
     check!(property_found.from_maybe(&false), c"property_found.FromMaybe(false)");
@@ -128,7 +121,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
     // from previous runs just waste memory.
     reset_type_canonicalizer(isolate);
     let mut expression_count: usize = 0;
-    let bytes = generate_wasm_module_for_init_expressions(zone, data, &raw mut expression_count).to_u8_vector();
+    let bytes = generate_wasm_module_for_init_expressions(zone, data, &raw mut expression_count).to_vector();
     let wire_bytes = ModuleWireBytes::with_start(bytes.begin(), bytes.end());
     let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
     let valid: bool = {
@@ -144,7 +137,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
             wire_bytes.module_bytes(),
         )
     };
-    if V8_FLAGS.wasm_fuzzer_gen_test.to_bool() {
+    if V8_FLAGS.wasm_fuzzer_gen_test.to_value() {
         generate_test_case(i_isolate, wire_bytes, valid);
     }
     check!(valid, c"valid");
@@ -165,13 +158,13 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
             &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), bytes);
+                    unique_copy_of(t_2.p(), bytes);
                     t_2.live()
                 });
                 t_3.live()
             },
             string_view::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
         )
     };
     check!(!compiled_module.is_null(), c"!compiled_module.is_null()");
@@ -183,14 +176,14 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
         CppGCManagedPtr<NativeModule>,
         native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
     );
-    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+    let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
     let instance = WasmEngine::sync_instantiate(
         get_wasm_engine(),
         i_isolate,
         &raw mut thrower,
         module_object,
-        MaybeDirectHandle::<JSReceiver>::new(),
-        MaybeDirectHandle::<Map>::new(),
+        MaybeDirectHandle::new(),
+        MaybeDirectHandle::new(),
     )
     .to_handle_checked();
     {
@@ -203,26 +196,30 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
             rt::local!(buffer, [i8; 22]);
             rt::snprintf(buffer as *mut i8, rt::len(buffer), c"f%zu".as_ptr(), rt::va!(i));
             // Execute corresponding function.
-            let function = cast::<DirectHandle<Object>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, Object>(
-                get_export(i_isolate, instance, buffer as *const i8),
-            );
+            let function = cast::<WasmExportedFunction, Object, _, DirectHandle<WasmExportedFunction>>(get_export(
+                i_isolate,
+                instance,
+                buffer as *const i8,
+            ));
             let undefined = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             ));
-            let function_result = DirectHandle::<Object>::from_handle(
+            let function_result = DirectHandle::from_handle(
                 Execution::call(
                     i_isolate,
-                    DirectHandle::<Object>::from_direct_handle_wasm_exported_function(function),
+                    DirectHandle::from_direct_handle_wasm_exported_function(function),
                     undefined,
-                    ConstVector::<DirectHandle<Object>>::new(),
+                    ConstVector::new(),
                 )
                 .to_handle_checked(),
             );
             // Get global value.
             rt::snprintf(buffer as *mut i8, rt::len(buffer), c"g%zu".as_ptr(), rt::va!(i));
-            let global = cast::<DirectHandle<Object>, DirectHandle<WasmGlobalObject>, WasmGlobalObject, Object>(
-                get_export(i_isolate, instance, buffer as *const i8),
-            );
+            let global = cast::<WasmGlobalObject, Object, _, DirectHandle<WasmGlobalObject>>(get_export(
+                i_isolate,
+                instance,
+                buffer as *const i8,
+            ));
             match WasmGlobalObject::unsafe_type(global.arrow().arrow().arrow()).base.kind() {
                 ValueKind::F32 => {
                     let global_val = WasmGlobalObject::get_f32(global.arrow().arrow().arrow());
@@ -231,10 +228,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                     } else {
                         check!(is_heap_number(function_result.deref_object()), c"IsHeapNumber(*function_result)");
                         HeapNumber::value(
-                            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
-                                function_result.deref_object(),
-                            )
-                            .arrow(),
+                            cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(function_result.deref_object()).arrow(),
                         ) as f32
                     };
                     if isnan(func_val) {
@@ -253,10 +247,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                     } else {
                         check!(is_heap_number(function_result.deref_object()), c"IsHeapNumber(*function_result)");
                         HeapNumber::value(
-                            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
-                                function_result.deref_object(),
-                            )
-                            .arrow(),
+                            cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(function_result.deref_object()).arrow(),
                         )
                     };
                     if isnan_f64(func_val) {
@@ -275,10 +266,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                     } else {
                         check!(is_heap_number(function_result.deref_object()), c"IsHeapNumber(*function_result)");
                         rt::f64_to_i32(HeapNumber::value(
-                            cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
-                                function_result.deref_object(),
-                            )
-                            .arrow(),
+                            cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(function_result.deref_object()).arrow(),
                         ))
                     };
                     check_eq!(func_val, global_val, c"func_val == global_val");
@@ -292,8 +280,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                         check!(is_bigint(function_result.deref_object()), c"IsBigInt(*function_result)");
                         let mut lossless = false;
                         func_val = BigInt::as_int64(
-                            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(function_result.deref_object())
-                                .arrow(),
+                            cast::<BigInt, Object, _, Tagged<BigInt>>(function_result.deref_object()).arrow(),
                             &raw mut lossless,
                         );
                         check!(lossless, c"lossless");
@@ -336,17 +323,17 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                                 WasmExportedFunction::is_wasm_exported_function(function_result.deref_object()),
                                 c"WasmExportedFunction::IsWasmExportedFunction(*function_result)"
                             );
-                            check!(WasmInternalFunction::get_or_create_external(direct_handle_tagged::<Tagged<WasmInternalFunction>, WasmInternalFunction>(WasmFuncRef::internal(cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(global_val.deref_object()).arrow(), IsolateForSandbox::new::<Isolate>(i_isolate)), i_isolate)).deref().base.base.eq(function_result.deref_object().base), c"*WasmInternalFunction::GetOrCreateExternal(direct_handle( Cast<WasmFuncRef>(*global_val)->internal(i_isolate), i_isolate)) == *function_result");
+                            check!(WasmInternalFunction::get_or_create_external(direct_handle_tagged::<WasmInternalFunction, Tagged<WasmInternalFunction>>(WasmFuncRef::internal(cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(global_val.deref_object()).arrow(), IsolateForSandbox::new(i_isolate)), i_isolate)).deref().base.base.eq(function_result.deref_object().base), c"*WasmInternalFunction::GetOrCreateExternal(direct_handle( Cast<WasmFuncRef>(*global_val)->internal(i_isolate), i_isolate)) == *function_result");
                         } else {
                             // On arrays and structs, perform a deep comparison.
                             let trusted_instance_data = WasmInstanceObject::trusted_data(
                                 instance.arrow().arrow().arrow(),
-                                IsolateForSandbox::new::<Isolate>(i_isolate),
+                                IsolateForSandbox::new(i_isolate),
                             );
                             let global_value = WasmTrustedInstanceData::get_global_value(
                                 trusted_instance_data.arrow(),
                                 i_isolate,
-                                vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+                                vector::index(
                                     &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow()))
                                         .globals,
                                     i,
@@ -385,7 +372,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                                 fatal!(
                                     t,
                                     c"%s\n".as_ptr(),
-                                    string::c_str({
+                                    string::c_str_i8({
                                         stringstream::str(t.p(), str_);
                                         t.live()
                                     })
@@ -418,6 +405,6 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     if size > 512 {
         return -1;
     }
-    fuzz_it(ConstVector::<u8>::with_data(data, size));
+    fuzz_it(ConstVector::with_data(data, size));
     0
 }

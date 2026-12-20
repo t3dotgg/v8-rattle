@@ -28,15 +28,15 @@ impl TracedReference<Value> {
     /// pointing to the same object.
     #[inline]
     pub unsafe fn construct_with_isolate_object(this: *mut Self, isolate: *mut Isolate, that: Local<Object>) {
-        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
+        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::new();
         if that.base.base.is_empty() {
             return;
         }
         TracedReferenceBase::set_slot_thread_safe(
             &raw mut (*this).base.base,
-            BasicTracedReference::<Value>::new_from_non_empty_value(
+            BasicTracedReference::new_from_non_empty_value(
                 isolate,
-                Local::<Object>::deref(&raw const that) as *mut Value,
+                Local::deref(&raw const that) as *mut Value,
                 IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
                 TracedReferenceStoreMode::InitializingStore,
                 TracedReferenceHandling::Default,
@@ -49,7 +49,7 @@ impl TracedReference<Value> {
     /// existing one.
     #[inline(always)]
     pub unsafe fn construct(this: *mut Self, other: *mut TracedReference<Object>) {
-        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
+        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::new();
         // Forward to operator=.
         Self::assign(this, other);
     }
@@ -58,7 +58,7 @@ impl TracedReference<Value> {
     /// existing one.
     #[inline(always)]
     pub unsafe fn construct_from_copy(this: *mut Self, other: *const TracedReference<Object>) {
-        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
+        *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::new();
         // Forward to operator=;
         Self::assign_copy(this, other);
     }
@@ -66,14 +66,14 @@ impl TracedReference<Value> {
     /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn assign(this: *mut Self, rhs: *mut TracedReference<Object>) -> *mut Self {
-        Self::assign_move(this, TracedReference::<Object>::as_::<Value>(rhs));
+        Self::assign_move(this, TracedReference::as_::<Value>(rhs));
         this
     }
 
     /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn assign_copy(this: *mut Self, rhs: *const TracedReference<Object>) -> *mut Self {
-        Self::assign_rhs(this, TracedReference::<Object>::as_::<Value>(rhs));
+        Self::assign_rhs(this, TracedReference::as_::<Value>(rhs));
         this
     }
 }
@@ -92,15 +92,15 @@ impl TracedReference<Object> {
         that: Local<Object>,
         p3: IsDroppable,
     ) {
-        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::<Object>::new();
+        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::new();
         if that.base.base.is_empty() {
             return;
         }
         TracedReferenceBase::set_slot_thread_safe(
             &raw mut (*this).base.base,
-            BasicTracedReference::<Object>::new_from_non_empty_value(
+            BasicTracedReference::new_from_non_empty_value(
                 isolate,
-                Local::<Object>::deref(&raw const that),
+                Local::deref(&raw const that),
                 IndirectHandleBase::slot_mut(&raw mut (*this).base.base.base),
                 TracedReferenceStoreMode::InitializingStore,
                 TracedReferenceHandling::Droppable,
@@ -113,7 +113,7 @@ impl TracedReference<Object> {
     /// existing one.
     #[inline(always)]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::<Object>::new();
+        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::new();
         // Forward to operator=.
         Self::assign_move(this, other);
     }
@@ -122,7 +122,7 @@ impl TracedReference<Object> {
     /// existing one.
     #[inline(always)]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::<Object>::new();
+        *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::new();
         // Forward to operator=;
         Self::assign_rhs(this, other);
     }

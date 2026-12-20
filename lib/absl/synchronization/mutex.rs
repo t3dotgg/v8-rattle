@@ -57,7 +57,7 @@
 //
 // From third_party/abseil-cpp/absl/synchronization/mutex.h
 
-use crate::imports::{construct_with_d, lock, unlock, wait_common};
+use crate::imports::{construct_with_duration, lock, unlock, wait_common};
 use crate::lib::absl::synchronization::internal::kernel_timeout::KernelTimeout;
 use crate::lib::absl::time::time::Duration;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
@@ -256,7 +256,7 @@ impl CondVar {
             this,
             mu,
             rt::same_bytes::<KernelTimeout, usize>({
-                rt::local!(KernelTimeout, v = construct_with_d(timeout));
+                rt::local!(KernelTimeout, v = construct_with_duration(timeout));
                 *v
             }),
         )
@@ -271,14 +271,14 @@ impl Mutex {
     /// (e.g. a namespace-scoped or global variable), see
     /// `Mutex::Mutex(absl::kConstInit)` below instead.
     #[inline]
-    pub unsafe fn new() -> Self { Self { mu: atomic::<isize, AtomicBaseTrue<isize>>::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { mu: atomic::from_value(0) } }
 }
 
 impl CondVar {
     /// A `CondVar` allocated on the heap or on the stack can use the this
     /// constructor.
     #[inline]
-    pub unsafe fn new() -> Self { Self { cv: atomic::<isize, AtomicBaseTrue<isize>>::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { cv: atomic::from_value(0) } }
 }
 
 // When in debug mode, and when the feature has been enabled globally, the

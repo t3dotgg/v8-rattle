@@ -4,6 +4,7 @@
 //
 // From src/inspector/v8-string-conversions.cc
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::string::{__char_traits_base, string, u16string};
 use crate::lib::vector::vector;
@@ -461,17 +462,21 @@ pub unsafe fn utf16_to_utf8(ret: *mut string, string_start: *const u16, length: 
             buffer_end,
             /* strict= */ true,
         );
+        rt::dcheck!(!matches!(result, ConversionResult::TargetExhausted));
         // Conversion fails when there is an unpaired surrogate.  Put
         // replacement character (U+FFFD) instead of the unpaired
         // surrogate.
         if !matches!(result, ConversionResult::ConversionOK) {
+            rt::dcheck!(0xD800 <= *characters);
+            rt::dcheck!(*characters <= 0xDFFF);
             // There should be room left, since one UChar hasn't been
             // converted.
+            rt::dcheck!(buffer.add(3) <= buffer_end);
             put_utf8_triple(&raw mut buffer, REPLACEMENT_CHARACTER);
             characters = characters.add(1);
         }
     }
-    string::resize(ret, rt::ptr_diff(buffer, string::data_mut(ret)) as usize);
+    string::resize(ret, rt::ptr_diff(buffer, string::data_mut_i8(ret)) as usize);
     core::mem::forget(_output);
 }
 
@@ -484,7 +489,7 @@ pub unsafe fn utf8_to_utf16(ret: *mut u16string, string_start: *const i8, length
         return;
     }
     rt::scoped!(vector<u16, allocator<u16>>, buffer = vector::<u16, allocator<u16>>::with_n(length));
-    let buffer_start = vector::<u16, allocator<u16>>::data_mut(&raw mut buffer);
+    let buffer_start = vector::data_mut(&raw mut buffer);
     let mut buffer_current = buffer_start;
     let mut string_current = string_start;
     if !matches!(
@@ -492,8 +497,8 @@ pub unsafe fn utf8_to_utf16(ret: *mut u16string, string_start: *const i8, length
             &raw mut string_current,
             string_start.add(length),
             &raw mut buffer_current,
-            buffer_current.add(vector::<u16, allocator<u16>>::size(&raw const buffer)),
-            std::ptr::null_mut::<bool>(),
+            buffer_current.add(vector::size(&raw const buffer)),
+            ptr::null_mut(),
             true
         ),
         ConversionResult::ConversionOK
@@ -502,7 +507,7 @@ pub unsafe fn utf8_to_utf16(ret: *mut u16string, string_start: *const i8, length
         return;
     }
     let utf16_length = rt::ptr_diff(buffer_current, buffer_start) as usize;
-    *ret = u16string::with_first::<*mut u16, __char_traits_base<u16, u16>>(
+    *ret = u16string::with_first::<_, __char_traits_base<u16, u16>>(
         buffer_start,
         buffer_start.add(utf16_length),
         rt::zeroed!(allocator<u16>),

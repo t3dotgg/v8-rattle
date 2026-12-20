@@ -22,7 +22,7 @@ impl DeclarationScope {
         if !(*scope).base.outer_scope.is_null() {
             let outer = Scope::get_outer_scope_with_context(scope as *mut Scope);
             if !outer.is_null() {
-                outer_scope = MaybeHandle::<ScopeInfo>::from_handle::<ScopeInfo>((*outer).scope_info);
+                outer_scope = MaybeHandle::<ScopeInfo>::from_handle((*outer).scope_info);
                 check!(
                     !ScopeInfo::is_empty(outer_scope.to_handle_checked().arrow().arrow()),
                     c"!outer_scope.ToHandleChecked()->IsEmpty()"
@@ -45,7 +45,7 @@ impl DeclarationScope {
             while i <= ParseInfo::max_info_id(parse_info) {
                 'next: {
                     let maybe_info =
-                        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+                        TaggedArrayBase::get_with_acquire_load_tag::<
                             TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
                         >(
                             infos.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, i as u32, ACQUIRE_LOAD
@@ -54,24 +54,23 @@ impl DeclarationScope {
                         let info =
                             TaggedObject::from_tagged_impl(maybe_info.base.get_heap_object_assume_weak_weak().base);
                         let mut scope_info: Tagged<ScopeInfo> = if is::<
-                            TaggedObject,
-                            CastTraitsImpl<SharedFunctionInfo>,
                             Object,
+                            _,
+                            CastTraitsImpl<SharedFunctionInfo>,
                             CastTraitsSharedFunctionInfo,
                             (),
                             false,
                             (),
                             CastTraitsSharedFunctionInfo,
                             (),
-                            false,
-                            (),
-                            (),
-                            (),
-                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                            _,
                         >(info)
                         {
-                            let sfi =
-                                cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(info);
+                            let sfi = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(info);
                             if SharedFunctionInfo::has_scope_info(sfi.arrow()) {
                                 SharedFunctionInfo::scope_info(sfi.arrow())
                             } else if SharedFunctionInfo::has_outer_scope_info(sfi.arrow()) {
@@ -80,7 +79,7 @@ impl DeclarationScope {
                                 break 'next;
                             }
                         } else {
-                            cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Object>(info)
+                            cast::<ScopeInfo, Object, _, Tagged<ScopeInfo>>(info)
                         };
                         loop {
                             if scope_info.base.base.eq(outer.base.base) {
@@ -88,11 +87,8 @@ impl DeclarationScope {
                             }
                             let id = ScopeInfo::unique_id_in_script(scope_info.arrow());
                             let it =
-                                UnorderedMapScopeInfoHandle::find_mut_i32(&raw mut scope_infos_to_reuse, &raw const id);
-                            if !eq::<i32, Handle<ScopeInfo>>(
-                                it,
-                                UnorderedMapScopeInfoHandle::end_mut(&raw mut scope_infos_to_reuse),
-                            ) {
+                                UnorderedMapScopeInfoHandle::find_mut_2(&raw mut scope_infos_to_reuse, &raw const id);
+                            if !eq(it, UnorderedMapScopeInfoHandle::end_mut(&raw mut scope_infos_to_reuse)) {
                                 if (*it.arrow()).second.deref().base.base.eq(scope_info.base.base) {
                                     break;
                                 }
@@ -106,12 +102,12 @@ impl DeclarationScope {
                                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, script_name_or_url = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                                 let mut script_name_or_url_length: usize = 0;
                                 if is_string(Script::get_name_or_source_url(script.arrow().arrow().arrow())) {
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut script_name_or_url,
                                         &mut rt::scoped(String::to_c_string(
-                                            cast::<TaggedObject, Tagged<String>, String, Object>(
-                                                Script::get_name_or_source_url(script.arrow().arrow().arrow()),
-                                            )
+                                            cast::<String, Object, _, Tagged<String>>(Script::get_name_or_source_url(
+                                                script.arrow().arrow().arrow(),
+                                            ))
                                             .arrow(),
                                             &raw mut script_name_or_url_length,
                                         ))
@@ -123,33 +119,23 @@ impl DeclarationScope {
                                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, function_source = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                                 let mut function_source_length: usize = 0;
                                 if is_string_heap_object(Script::source(script.arrow().arrow().arrow()).base) {
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut script_source,
                                         &mut rt::scoped(String::to_c_string(
-                                            cast::<
-                                                TaggedUnion<Union<String, Undefined>>,
-                                                Tagged<String>,
-                                                String,
-                                                Union<String, Undefined>,
-                                            >(Script::source(
-                                                script.arrow().arrow().arrow(),
-                                            ))
+                                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(
+                                                Script::source(script.arrow().arrow().arrow()),
+                                            )
                                             .arrow(),
                                             &raw mut script_source_length,
                                         ))
                                         .0,
                                     );
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut function_source,
                                         &mut rt::scoped(String::to_c_string_u32(
-                                            cast::<
-                                                TaggedUnion<Union<String, Undefined>>,
-                                                Tagged<String>,
-                                                String,
-                                                Union<String, Undefined>,
-                                            >(Script::source(
-                                                script.arrow().arrow().arrow(),
-                                            ))
+                                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(
+                                                Script::source(script.arrow().arrow().arrow()),
+                                            )
                                             .arrow(),
                                             SharedFunctionInfo::start_position(parse_info_sfi.arrow()) as u32,
                                             SharedFunctionInfo::end_position(parse_info_sfi.arrow()).wrapping_sub(
@@ -160,7 +146,7 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                rt::scoped!(vector<usize, allocator<usize>>, data = vector::<usize, allocator<usize>>::from_initializer_list(initializer_list::of(&[
+                                rt::scoped!(vector<usize, allocator<usize>>, data = vector::from_initializer_list(initializer_list::of(&[
                                     HeapObject::ptr(scope_info.arrow() as *const HeapObject),
                                     HeapObject::ptr((*it.arrow()).second.arrow().arrow() as *const HeapObject),
                                     equal_scopes as usize,
@@ -207,8 +193,8 @@ impl DeclarationScope {
                                     message = StackTraceFailureMessage::construct_usize(
                                         main_thread_isolate,
                                         mode,
-                                        vector::<usize, allocator<usize>>::index_mut(&raw mut data, 0),
-                                        vector::<usize, allocator<usize>>::size(&raw const data)
+                                        vector::index_mut(&raw mut data, 0),
+                                        vector::size(&raw const data)
                                     )
                                 );
                                 StackTraceFailureMessage::print(message);
@@ -223,10 +209,10 @@ impl DeclarationScope {
                                 // isolate->push_stack_trace_and_die(...);
                                 OS::abort();
                             }
-                            *UnorderedMapScopeInfoHandle::index_copy_i32(
+                            *UnorderedMapScopeInfoHandle::index_copy_scope_info(
                                 &raw mut scope_infos_to_reuse,
                                 &raw const id,
-                            ) = handle::<Tagged<ScopeInfo>, ScopeInfo>(scope_info, isolate);
+                            ) = handle::<ScopeInfo, Tagged<ScopeInfo>>(scope_info, isolate);
                             if !ScopeInfo::has_outer_scope_info(scope_info.arrow()) {
                                 break;
                             }
@@ -237,7 +223,7 @@ impl DeclarationScope {
                 i = i.wrapping_add(1);
             }
         }
-        Scope::allocate_scope_infos_recursively::<Isolate>(
+        Scope::allocate_scope_infos_recursively(
             scope as *mut Scope,
             isolate,
             outer_scope,
@@ -252,7 +238,7 @@ impl DeclarationScope {
                 isolate,
                 Scope::zone(scope as *const Scope),
                 scope as *mut Scope,
-                MaybeDirectHandle::<ScopeInfo>::from_maybe_handle(outer_scope),
+                MaybeDirectHandle::from_maybe_handle(outer_scope),
             );
         }
     }
@@ -268,7 +254,7 @@ impl DeclarationScope {
         if !(*scope).base.outer_scope.is_null() {
             let outer = Scope::get_outer_scope_with_context(scope as *mut Scope);
             if !outer.is_null() {
-                outer_scope = MaybeHandle::<ScopeInfo>::from_handle::<ScopeInfo>((*outer).scope_info);
+                outer_scope = MaybeHandle::<ScopeInfo>::from_handle((*outer).scope_info);
                 check!(
                     !ScopeInfo::is_empty(outer_scope.to_handle_checked().arrow().arrow()),
                     c"!outer_scope.ToHandleChecked()->IsEmpty()"
@@ -291,7 +277,7 @@ impl DeclarationScope {
             while i <= ParseInfo::max_info_id(parse_info) {
                 'next: {
                     let maybe_info =
-                        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+                        TaggedArrayBase::get_with_acquire_load_tag::<
                             TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
                         >(
                             infos.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, i as u32, ACQUIRE_LOAD
@@ -300,24 +286,23 @@ impl DeclarationScope {
                         let info =
                             TaggedObject::from_tagged_impl(maybe_info.base.get_heap_object_assume_weak_weak().base);
                         let mut scope_info: Tagged<ScopeInfo> = if is::<
-                            TaggedObject,
-                            CastTraitsImpl<SharedFunctionInfo>,
                             Object,
+                            _,
+                            CastTraitsImpl<SharedFunctionInfo>,
                             CastTraitsSharedFunctionInfo,
                             (),
                             false,
                             (),
                             CastTraitsSharedFunctionInfo,
                             (),
-                            false,
-                            (),
-                            (),
-                            (),
-                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                            _,
                         >(info)
                         {
-                            let sfi =
-                                cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(info);
+                            let sfi = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(info);
                             if SharedFunctionInfo::has_scope_info(sfi.arrow()) {
                                 SharedFunctionInfo::scope_info(sfi.arrow())
                             } else if SharedFunctionInfo::has_outer_scope_info(sfi.arrow()) {
@@ -326,7 +311,7 @@ impl DeclarationScope {
                                 break 'next;
                             }
                         } else {
-                            cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Object>(info)
+                            cast::<ScopeInfo, Object, _, Tagged<ScopeInfo>>(info)
                         };
                         loop {
                             if scope_info.base.base.eq(outer.base.base) {
@@ -334,11 +319,8 @@ impl DeclarationScope {
                             }
                             let id = ScopeInfo::unique_id_in_script(scope_info.arrow());
                             let it =
-                                UnorderedMapScopeInfoHandle::find_mut_i32(&raw mut scope_infos_to_reuse, &raw const id);
-                            if !eq::<i32, Handle<ScopeInfo>>(
-                                it,
-                                UnorderedMapScopeInfoHandle::end_mut(&raw mut scope_infos_to_reuse),
-                            ) {
+                                UnorderedMapScopeInfoHandle::find_mut_2(&raw mut scope_infos_to_reuse, &raw const id);
+                            if !eq(it, UnorderedMapScopeInfoHandle::end_mut(&raw mut scope_infos_to_reuse)) {
                                 if (*it.arrow()).second.deref().base.base.eq(scope_info.base.base) {
                                     break;
                                 }
@@ -352,12 +334,12 @@ impl DeclarationScope {
                                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, script_name_or_url = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                                 let mut script_name_or_url_length: usize = 0;
                                 if is_string(Script::get_name_or_source_url(script.arrow().arrow().arrow())) {
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut script_name_or_url,
                                         &mut rt::scoped(String::to_c_string(
-                                            cast::<TaggedObject, Tagged<String>, String, Object>(
-                                                Script::get_name_or_source_url(script.arrow().arrow().arrow()),
-                                            )
+                                            cast::<String, Object, _, Tagged<String>>(Script::get_name_or_source_url(
+                                                script.arrow().arrow().arrow(),
+                                            ))
                                             .arrow(),
                                             &raw mut script_name_or_url_length,
                                         ))
@@ -369,33 +351,23 @@ impl DeclarationScope {
                                 rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, function_source = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
                                 let mut function_source_length: usize = 0;
                                 if is_string_heap_object(Script::source(script.arrow().arrow().arrow()).base) {
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut script_source,
                                         &mut rt::scoped(String::to_c_string(
-                                            cast::<
-                                                TaggedUnion<Union<String, Undefined>>,
-                                                Tagged<String>,
-                                                String,
-                                                Union<String, Undefined>,
-                                            >(Script::source(
-                                                script.arrow().arrow().arrow(),
-                                            ))
+                                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(
+                                                Script::source(script.arrow().arrow().arrow()),
+                                            )
                                             .arrow(),
                                             &raw mut script_source_length,
                                         ))
                                         .0,
                                     );
-                                    UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+                                    UniquePtrArray_2::assign_move(
                                         &raw mut function_source,
                                         &mut rt::scoped(String::to_c_string_u32(
-                                            cast::<
-                                                TaggedUnion<Union<String, Undefined>>,
-                                                Tagged<String>,
-                                                String,
-                                                Union<String, Undefined>,
-                                            >(Script::source(
-                                                script.arrow().arrow().arrow(),
-                                            ))
+                                            cast::<String, Union<String, Undefined>, _, Tagged<String>>(
+                                                Script::source(script.arrow().arrow().arrow()),
+                                            )
                                             .arrow(),
                                             SharedFunctionInfo::start_position(parse_info_sfi.arrow()) as u32,
                                             SharedFunctionInfo::end_position(parse_info_sfi.arrow()).wrapping_sub(
@@ -406,7 +378,7 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                rt::scoped!(vector<usize, allocator<usize>>, data = vector::<usize, allocator<usize>>::from_initializer_list(initializer_list::of(&[
+                                rt::scoped!(vector<usize, allocator<usize>>, data = vector::from_initializer_list(initializer_list::of(&[
                                     HeapObject::ptr(scope_info.arrow() as *const HeapObject),
                                     HeapObject::ptr((*it.arrow()).second.arrow().arrow() as *const HeapObject),
                                     equal_scopes as usize,
@@ -453,8 +425,8 @@ impl DeclarationScope {
                                     message = StackTraceFailureMessage::construct_usize(
                                         main_thread_isolate,
                                         mode,
-                                        vector::<usize, allocator<usize>>::index_mut(&raw mut data, 0),
-                                        vector::<usize, allocator<usize>>::size(&raw const data)
+                                        vector::index_mut(&raw mut data, 0),
+                                        vector::size(&raw const data)
                                     )
                                 );
                                 StackTraceFailureMessage::print(message);
@@ -469,10 +441,10 @@ impl DeclarationScope {
                                 // isolate->push_stack_trace_and_die(...);
                                 OS::abort();
                             }
-                            *UnorderedMapScopeInfoHandle::index_copy_i32(
+                            *UnorderedMapScopeInfoHandle::index_copy_scope_info(
                                 &raw mut scope_infos_to_reuse,
                                 &raw const id,
-                            ) = handle_local_isolate::<Tagged<ScopeInfo>, ScopeInfo>(scope_info, isolate);
+                            ) = handle_local_isolate::<ScopeInfo, Tagged<ScopeInfo>>(scope_info, isolate);
                             if !ScopeInfo::has_outer_scope_info(scope_info.arrow()) {
                                 break;
                             }
@@ -483,7 +455,7 @@ impl DeclarationScope {
                 i = i.wrapping_add(1);
             }
         }
-        Scope::allocate_scope_infos_recursively::<LocalIsolate>(
+        Scope::allocate_scope_infos_recursively(
             scope as *mut Scope,
             isolate,
             outer_scope,
@@ -498,7 +470,7 @@ impl DeclarationScope {
                 isolate,
                 Scope::zone(scope as *const Scope),
                 scope as *mut Scope,
-                MaybeDirectHandle::<ScopeInfo>::from_maybe_handle(outer_scope),
+                MaybeDirectHandle::from_maybe_handle(outer_scope),
             );
         }
     }

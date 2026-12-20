@@ -4,6 +4,7 @@
 //
 // From include/v8-local-handle.h
 
+use std::marker::PhantomData;
 use crate::include::v8_local_handle::{Local, LocalBase};
 use crate::include::v8_primitive::{Int32, Integer};
 
@@ -13,7 +14,7 @@ impl Local<Integer> {
     /// the other way round.
     #[inline(always)]
     pub unsafe fn from_local_int32(that: Local<Int32>) -> Self {
-        Self { base: LocalBase::<Integer>::from_local_base::<Int32>(that.base), _of: std::marker::PhantomData }
+        Self { base: LocalBase::from_local_base(that.base), _of: PhantomData }
     }
 }
 
@@ -23,6 +24,6 @@ impl Local<Int32> {
     /// target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn cast_integer(that: Local<Integer>) -> Self {
-        Self::with_other(LocalBase::<Int32>::from_local_base::<Integer>(that.base))
+        Self::with_other(LocalBase::<Int32>::from_local_base(that.base))
     }
 }

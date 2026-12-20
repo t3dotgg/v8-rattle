@@ -28,6 +28,7 @@ impl SafepointEntryBase {
     pub unsafe fn new() -> Self { Self { pc: 0, deopt_index: 0, trampoline_pc: 0 } }
 
     #[inline]
+    // DCHECK(is_initialized());
     pub unsafe fn with_pc(pc: i32, deopt_index: i32, trampoline_pc: i32) -> Self {
         Self { pc, deopt_index, trampoline_pc }
     }
@@ -36,6 +37,7 @@ impl SafepointEntryBase {
     pub unsafe fn is_initialized(self) -> bool { self.pc != 0 }
 
     #[inline]
+    // DCHECK(is_initialized());
     pub unsafe fn pc(self) -> i32 { self.pc }
 
     #[inline]
@@ -45,6 +47,7 @@ impl SafepointEntryBase {
     pub unsafe fn has_deoptimization_index(self) -> bool { self.deopt_index != Self::NO_DEOPT_INDEX }
 
     #[inline]
+    // DCHECK(has_deoptimization_index());
     pub unsafe fn deoptimization_index(self) -> i32 { self.deopt_index }
 
     #[inline]
@@ -62,10 +65,15 @@ impl SafepointTableBuilderBase {
     pub unsafe fn new() -> Self { Self { safepoint_table_offset: Self::NO_SAFEPOINT_TABLE_OFFSET } }
 
     #[inline]
+    // DCHECK(emitted());
     pub unsafe fn safepoint_table_offset(self) -> i32 { self.safepoint_table_offset }
 
     #[inline]
-    pub unsafe fn set_safepoint_table_offset(this: *mut Self, offset: i32) { (*this).safepoint_table_offset = offset; }
+    pub unsafe fn set_safepoint_table_offset(this: *mut Self, offset: i32) {
+        // DCHECK(!emitted());
+        (*this).safepoint_table_offset = offset;
+        // DCHECK(emitted());
+    }
 
     pub const NO_SAFEPOINT_TABLE_OFFSET: i32 = -1;
 }

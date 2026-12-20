@@ -4,13 +4,12 @@
 //
 // From src/runtime/runtime-test.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::imports::{fflush, fileno, stderr, stdout};
-use crate::include::{v8_isolate, v8_object, v8_primitive};
+use crate::include::{v8_isolate, v8_object};
 use crate::include::v8_callbacks::{ModifyCodeGenerationFromStringsResult, NO_GC_CALLBACK_FLAGS};
 use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_internal::{
@@ -18,18 +17,18 @@ use crate::include::v8_internal::{
 };
 use crate::include::v8_isolate::{GarbageCollectionType, IsolatePriority};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, Maybe, New, just_copy};
+use crate::include::v8_maybe::{Dtor, Maybe, New, just_copy};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 use crate::include::v8_script::{CachedData, CompilationDetails, NoCacheReason, ScriptCompiler};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
 use crate::lib::ios::{dec, hex, ios_base};
 use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
 use crate::lib::math::{isnan, isnan_f64};
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, make_shared_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, make_shared, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT, OptionalFnFunction_4, optional};
 use crate::lib::ostream::{flush, ostream, print_str};
 use crate::lib::string::string;
@@ -68,7 +67,7 @@ use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatc
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
 use crate::src::copies::base::logging::cmp_ne_impl_string;
 use crate::src::copies::include::v8_maybe::nothing_i32;
-use crate::src::copies::lib::optional::{eq_v_code_kind, ne_v_code_kind};
+use crate::src::copies::lib::optional::{eq_value_code_kind, ne_value_code_kind};
 use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
 use crate::src::debug::debug_interface::EvaluateGlobalMode;
@@ -80,14 +79,17 @@ use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{
     JavaScriptFrame, JavaScriptStackFrameIterator, MaglevFrame, StackFrame, UnoptimizedJSFrame,
 };
-use crate::src::execution::isolate::{Isolate, PrintStackMode, assign_return_failure_on_exception, maybe_return};
+use crate::src::execution::isolate::{
+    Isolate, PrintStackMode, assign_return_failure_on_exception, assign_return_on_exception_value, maybe_return,
+    return_result_or_failure, return_result_or_failure_2,
+};
 use crate::src::execution::local_isolate::Call;
 use crate::src::execution::protectors::Protectors;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::tiering_manager::{TieringManager, trace_manual_recompile};
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::allocation_observer::PauseAllocationObserversScope;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
@@ -131,7 +133,7 @@ use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_function::{BudgetModification, JSFunction};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, JSRegExpFlag, RegExpData, RegExpDataType};
+use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData, RegExpDataType};
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
 use crate::src::objects::map_updater::MapUpdater;
 use crate::src::objects::name::Name;
@@ -140,15 +142,12 @@ use crate::src::objects::objects::{Brief, Object, WriteBarrierMode, print_brief}
 use crate::src::objects::oddball::{Boolean, is_boolean};
 use crate::src::objects::oddball_predicates::{is_true_object, is_undefined_object};
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, FlatContent, String, StringCharacterStream, ThinString};
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionInterpreterData,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
-use crate::src::objects::union::{JSAny, MaybeObject, Number};
+use crate::src::objects::union::{MaybeObject, Number};
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::regexp::regexp::RegExp;
 use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
@@ -158,10 +157,12 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::code_serializer::{AlignedCachedData, CodeSerializer, GuardedCodeCacheForTesting};
 use crate::src::snapshot::snapshot::Snapshot;
 use crate::src::utils::ostreams::{OFStream, StderrStream, StdoutStream};
-use crate::src::utils::utils::{BytecodeOffset, print_f, print_f_io_file};
+use crate::src::utils::utils::{BytecodeOffset, printf, printf_io_file};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::zone::zone::Zone;
+#[cfg(feature = "dchecks")]
+use crate::{src::api::api::validate_callback_info_value, src::objects::heap_object::is_context_heap_object};
 
 // This macro is mostly used instead of (D)CHECKs for functions exposed to
 // fuzzers. TODO(353685107): consider being more permissive in functions using
@@ -169,7 +170,7 @@ use crate::src::zone::zone::Zone;
 macro_rules! check_unless_fuzzing {
     ($condition:expr, $text:literal) => {
         if !$condition {
-            if crate::src::flags::flags::V8_FLAGS.fuzzing.to_bool() {
+            if crate::src::flags::flags::V8_FLAGS.fuzzing.to_value() {
                 return crate::src::objects::tagged::TaggedObject::from_tagged_impl(
                     crate::src::roots::roots::get_read_only_roots().undefined_value().base.base.base,
                 );
@@ -183,9 +184,9 @@ pub(crate) use check_unless_fuzzing;
 
 pub unsafe fn check_marked_for_manual_optimization(isolate: *mut Isolate, function: Tagged<JSFunction>) -> bool {
     if !ManualOptimizationTable::is_marked_for_manual_optimization(isolate, function) {
-        print_f(c"Error: Function ".as_ptr(), rt::va!());
-        short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.base.base, *stdout.p());
-        print_f(c" should be prepared for optimization with %%PrepareFunctionForOptimization before  %%OptimizeFunctionOnNextCall / %%OptimizeMaglevOnNextCall".as_ptr(), rt::va!());
+        printf(c"Error: Function ".as_ptr(), rt::va!());
+        short_print(function.base.base, *stdout.p());
+        printf(c" should be prepared for optimization with %%PrepareFunctionForOptimization before  %%OptimizeFunctionOnNextCall / %%OptimizeMaglevOnNextCall".as_ptr(), rt::va!());
         return false;
     }
     true
@@ -196,6 +197,8 @@ pub unsafe fn runtime_clear_megamorphic_stub_cache(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_clear_megamorphic_stub_cache_impl(args, isolate).base.ptr()
 }
@@ -211,6 +214,8 @@ pub unsafe fn runtime_clear_megamorphic_stub_cache_impl(args: RuntimeArguments, 
 }
 
 pub unsafe fn runtime_construct_double(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_double_impl(args, isolate).base.ptr()
 }
@@ -219,6 +224,7 @@ pub unsafe fn runtime_construct_double(args_length: i32, args_object: *mut usize
 pub unsafe fn runtime_construct_double_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
+    // DCHECK_EQ(args.length(), 2);
     let hi = number_to_uint32(args.index(0));
     let lo = number_to_uint32(args.index(1));
     let result = ((hi as usize) << 32) | lo as usize;
@@ -231,6 +237,8 @@ pub unsafe fn runtime_construct_double_impl(args: RuntimeArguments, isolate: *mu
 }
 
 pub unsafe fn runtime_string_is_flat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_is_flat_impl(args, isolate).base.ptr()
 }
@@ -238,7 +246,8 @@ pub unsafe fn runtime_string_is_flat(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_string_is_flat_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let s = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    // DCHECK_EQ(args.length(), 1);
+    let s = DirectHandle::from_handle(args.at::<String>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), String::is_flat(s.arrow().arrow().arrow())).base.base,
     )
@@ -249,6 +258,8 @@ pub unsafe fn runtime_string_is_one_byte_representation(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_is_one_byte_representation_impl(args, isolate).base.ptr()
 }
@@ -261,7 +272,7 @@ pub unsafe fn runtime_string_is_one_byte_representation_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let s = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let s = DirectHandle::from_handle(args.at::<String>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), String::is_one_byte_representation(s.arrow().arrow().arrow()))
             .base
@@ -270,6 +281,8 @@ pub unsafe fn runtime_string_is_one_byte_representation_impl(
 }
 
 pub unsafe fn runtime_construct_cons_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_cons_string_impl(args, isolate).base.ptr()
 }
@@ -280,8 +293,8 @@ pub unsafe fn runtime_construct_cons_string_impl(args: RuntimeArguments, isolate
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     check_unless_fuzzing!(is_string(args.index(1)), c"IsString(args[1])");
-    let left = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    let right = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let left = DirectHandle::from_handle(args.at::<String>(0));
+    let right = DirectHandle::from_handle(args.at::<String>(1));
     check_unless_fuzzing!(
         String::length(left.arrow().arrow().arrow()).wrapping_add(String::length(right.arrow().arrow().arrow()))
             >= ConsString::MIN_LENGTH,
@@ -311,6 +324,8 @@ pub unsafe fn runtime_construct_sliced_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_sliced_string_impl(args, isolate).base.ptr()
 }
@@ -324,7 +339,7 @@ pub unsafe fn runtime_construct_sliced_string_impl(args: RuntimeArguments, isola
     let string = args.at::<String>(0);
     let index = args.smi_value_at(1) as u32;
     check_unless_fuzzing!(index < String::length(string.arrow().arrow()), c"index < string->length()");
-    let sliced_string = DirectHandle::<String>::from_handle(Factory::new_sub_string_handle(
+    let sliced_string = DirectHandle::from_handle(Factory::new_sub_string_handle(
         Isolate::factory(isolate),
         string,
         index,
@@ -339,6 +354,8 @@ pub unsafe fn runtime_construct_internalized_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_internalized_string_impl(args, isolate).base.ptr()
 }
@@ -352,8 +369,7 @@ pub unsafe fn runtime_construct_internalized_string_impl(
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     let string = args.at::<String>(0);
-    let internalized =
-        DirectHandle::<String>::from_handle(Factory::internalize_string_string(Isolate::factory(isolate), string));
+    let internalized = DirectHandle::from_handle(Factory::internalize_string_string(Isolate::factory(isolate), string));
     // The argument was either already an internalized string or it is now a thin
     // string to an internalized string.
     // For shared strings, one of the following happens:
@@ -365,12 +381,14 @@ pub unsafe fn runtime_construct_internalized_string_impl(
     //    internalized each time.
     // In either case, the input shared string does not change its shape on
     // internalization.
-    check!(is_internalized_string_heap_object(string.deref().base) || (is_thin_string_heap_object(string.deref().base) && is_internalized_string_heap_object(ThinString::actual(cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(string.deref()).arrow()).base)) || HeapLayout::in_any_shared_space(string.deref().base) || Isolate::is_executing_api_interrupt(isolate), c"IsInternalizedString(*string) || (IsThinString(*string) && IsInternalizedString(Cast<ThinString>(*string)->actual())) || HeapLayout::InAnySharedSpace(*string) || isolate->is_executing_api_interrupt()");
+    check!(is_internalized_string_heap_object(string.deref().base) || (is_thin_string_heap_object(string.deref().base) && is_internalized_string_heap_object(ThinString::actual(cast::<ThinString, String, _, Tagged<ThinString>>(string.deref()).arrow()).base)) || HeapLayout::in_any_shared_space(string.deref().base) || Isolate::is_executing_api_interrupt(isolate), c"IsInternalizedString(*string) || (IsThinString(*string) && IsInternalizedString(Cast<ThinString>(*string)->actual())) || HeapLayout::InAnySharedSpace(*string) || isolate->is_executing_api_interrupt()");
     check!(is_internalized_string_heap_object(internalized.deref().base), c"IsInternalizedString(*internalized)");
     TaggedObject::from_tagged_impl(internalized.deref().base.base)
 }
 
 pub unsafe fn runtime_construct_thin_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_thin_string_impl(args, isolate).base.ptr()
 }
@@ -393,18 +411,17 @@ pub unsafe fn runtime_construct_thin_string_impl(args: RuntimeArguments, isolate
         // Allocate in old space to ensure it stays thin.
         string = FactoryBase::<Factory>::new_cons_string_string_2::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<String>::from_handle(string),
+            DirectHandle::from_handle(string),
             String::length(string.arrow().arrow()) as i32,
             String::is_one_byte_representation(string.arrow().arrow()),
             AllocationType::Old,
         );
     }
     check!(is_cons_string(string.deref().base), c"IsConsString(*string)");
-    let internalized =
-        DirectHandle::<String>::from_handle(Factory::internalize_string_string(Isolate::factory(isolate), string));
+    let internalized = DirectHandle::from_handle(Factory::internalize_string_string(Isolate::factory(isolate), string));
     let _cmp = cmp_ne_impl_string(internalized.deref(), string.deref());
     rt::check!(_cmp, v8_fatal, c"*internalized != *string");
     check!(is_thin_string_heap_object(string.deref().base), c"IsThinString(*string)");
@@ -412,6 +429,8 @@ pub unsafe fn runtime_construct_thin_string_impl(args: RuntimeArguments, isolate
 }
 
 pub unsafe fn runtime_deoptimize_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_deoptimize_function_impl(args, isolate).base.ptr()
 }
@@ -422,7 +441,7 @@ pub unsafe fn runtime_deoptimize_function_impl(args: RuntimeArguments, isolate: 
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, Handle<JSFunction>>(function_object);
     if JSFunction::is_tiering_requested_or_in_progress(function.arrow().arrow(), isolate) {
         if JSFunction::tiering_in_progress(function.arrow().arrow()) {
             // Abort optimization so that calling deoptimize_function on a function
@@ -431,17 +450,19 @@ pub unsafe fn runtime_deoptimize_function_impl(args: RuntimeArguments, isolate: 
         }
         JSFunction::reset_tiering_requests(function.arrow().arrow(), isolate);
     }
-    if JSFunction::has_attached_optimized_code(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
+    if JSFunction::has_attached_optimized_code(function.arrow().arrow(), IsolateForSandbox::new(isolate)) {
         Deoptimizer::deoptimize_function(
             function.deref(),
             LazyDeoptimizeReason::Testing,
-            JSFunction::code(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+            JSFunction::code(function.arrow().arrow(), IsolateForSandbox::new(isolate)),
         );
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_deoptimize_now(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_deoptimize_now_impl(args, isolate).base.ptr()
 }
@@ -453,7 +474,7 @@ pub unsafe fn runtime_deoptimize_now_impl(args: RuntimeArguments, isolate: *mut 
     // Find the JavaScript function on the top of the stack.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     if !JavaScriptStackFrameIterator::done(it) {
-        function = direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+        function = direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
             JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
             isolate,
         );
@@ -466,20 +487,19 @@ pub unsafe fn runtime_deoptimize_now_impl(args: RuntimeArguments, isolate: *mut 
             StackFrame::lookup_code(JavaScriptStackFrameIterator::frame(it) as *const StackFrame),
         );
     }
-    if JSFunction::has_attached_optimized_code(
-        function.arrow().arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
-    ) {
+    if JSFunction::has_attached_optimized_code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)) {
         Deoptimizer::deoptimize_function(
             function.deref(),
             LazyDeoptimizeReason::Testing,
-            JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+            JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         );
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_leak_hole(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_leak_hole_impl(args, isolate).base.ptr()
 }
@@ -494,6 +514,8 @@ pub unsafe fn runtime_leak_hole_impl(args: RuntimeArguments, isolate: *mut Isola
 }
 
 pub unsafe fn runtime_running_in_simulator(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_running_in_simulator_impl(args, isolate).base.ptr()
 }
@@ -504,6 +526,8 @@ pub unsafe fn runtime_running_in_simulator_impl(args: RuntimeArguments, isolate:
 }
 
 pub unsafe fn runtime_runtime_evaluate_repl(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_runtime_evaluate_repl_impl(args, isolate).base.ptr()
 }
@@ -516,21 +540,23 @@ pub unsafe fn runtime_runtime_evaluate_repl_impl(args: RuntimeArguments, isolate
     let source = args.at::<String>(0);
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut result,
-        DebugEvaluate::global(isolate, source, EvaluateGlobalMode::Default, REPLMode::Yes),
-        isolate
+        DebugEvaluate::global(isolate, source, EvaluateGlobalMode::Default, REPLMode::Yes)
     );
     result.deref_object()
 }
 
 pub unsafe fn runtime_ics_are_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_ics_are_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_ics_are_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.use_ic.to_bool()).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.use_ic.to_value()).base.base)
 }
 
 pub unsafe fn runtime_is_concurrent_recompilation_supported(
@@ -538,6 +564,8 @@ pub unsafe fn runtime_is_concurrent_recompilation_supported(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_concurrent_recompilation_supported_impl(args, isolate).base.ptr()
 }
@@ -557,6 +585,8 @@ pub unsafe fn runtime_is_atomics_wait_allowed(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_atomics_wait_allowed_impl(args, isolate).base.ptr()
 }
@@ -581,13 +611,13 @@ pub unsafe fn can_optimize_function(
     if !((*is_compiled_scope).is_compiled()
         || Compiler::compile(isolate, function, ClearExceptionFlag::CLEAR_EXCEPTION, is_compiled_scope))
     {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return false;
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"is_compiled_scope->is_compiled() || Compiler::Compile(isolate, function, Compiler::CLEAR_EXCEPTION, is_compiled_scope)".as_ptr()));
         }
     }
-    if matches!(target_kind, CodeKind::TURBOFAN_JS) && !V8_FLAGS.turbofan.to_bool() {
+    if matches!(target_kind, CodeKind::TURBOFAN_JS) && !V8_FLAGS.turbofan.to_value() {
         return false;
     }
     if matches!(target_kind, CodeKind::MAGLEV) && !is_maglev_enabled() {
@@ -601,20 +631,20 @@ pub unsafe fn can_optimize_function(
     }
     // If we're fuzzing, allow having not marked the function for manual
     // optimization (if the steps below succeed).
-    if !V8_FLAGS.fuzzing.to_bool() {
+    if !V8_FLAGS.fuzzing.to_value() {
         check!(
             check_marked_for_manual_optimization(isolate, function.deref()),
             c"CheckMarkedForManualOptimization(isolate, *function)"
         );
     }
-    if !(!JSFunction::is_compiled(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate))
+    if !(!JSFunction::is_compiled(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
         || JSFunction::has_available_code_kind(
             function.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
             CodeKind::INTERPRETED_FUNCTION,
         ))
     {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return false;
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"!function->is_compiled(isolate) || function->HasAvailableCodeKind(isolate, CodeKind::INTERPRETED_FUNCTION)".as_ptr()));
@@ -622,13 +652,14 @@ pub unsafe fn can_optimize_function(
     }
     if JSFunction::has_available_code_kind(
         function.arrow().arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
+        IsolateForSandbox::new(isolate),
         target_kind,
     ) || JSFunction::has_available_higher_tier_code_than(
         function.arrow().arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
+        IsolateForSandbox::new(isolate),
         target_kind,
     ) {
+        // DCHECK(function->has_attached_optimized_code(isolate) || function->ChecksTieringState(isolate));
         return false;
     }
     true
@@ -640,9 +671,9 @@ pub unsafe fn optimize_function_on_next_call(
     target_kind: CodeKind,
 ) -> TaggedObject {
     check_unless_fuzzing!((*args).length() == 1 || (*args).length() == 2, c"args.length() == 1 || args.length() == 2");
-    let function_object = DirectHandle::<Object>::from_handle((*args).at::<Object>(0));
+    let function_object = DirectHandle::from_handle((*args).at::<Object>(0));
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(function_object);
     let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
         JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
         isolate,
@@ -652,10 +683,10 @@ pub unsafe fn optimize_function_on_next_call(
     }
     let mut concurrency_mode = ConcurrencyMode::Synchronous;
     if (*args).length() == 2 {
-        let type_ = DirectHandle::<Object>::from_handle((*args).at::<Object>(1));
+        let type_ = DirectHandle::from_handle((*args).at::<Object>(1));
         check_unless_fuzzing!(is_string(type_.deref_object()), c"IsString(*type)");
         if String::is_one_byte_equal_to(
-            cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(type_).arrow().arrow().arrow(),
+            cast::<String, Object, _, DirectHandle<String>>(type_).arrow().arrow().arrow(),
             string_view::of(c"concurrent"),
         ) && Isolate::concurrent_recompilation_enabled(isolate)
         {
@@ -664,7 +695,8 @@ pub unsafe fn optimize_function_on_next_call(
     }
     // This function may not have been lazily compiled yet, even though its shared
     // function has.
-    if !JSFunction::is_compiled(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
+    if !JSFunction::is_compiled(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)) {
+        // DCHECK(function->shared()->has_bytecode_array());
         let mut code = Builtins::code_handle(Isolate::builtins(isolate), builtin::InterpreterEntryTrampoline).deref();
         if SharedFunctionInfo::has_baseline_code(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
             code = SharedFunctionInfo::baseline_code(
@@ -681,8 +713,8 @@ pub unsafe fn optimize_function_on_next_call(
     }
     trace_manual_recompile(function.deref(), target_kind, concurrency_mode);
     JSFunction::ensure_feedback_vector(isolate, function, &raw mut is_compiled_scope);
-    if ne_v_code_kind(
-        &JSFunction::get_active_tier(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+    if ne_value_code_kind(
+        &JSFunction::get_active_tier(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         &raw const target_kind,
     ) {
         JSFunction::request_optimization(function.arrow().arrow().arrow(), isolate, target_kind, concurrency_mode);
@@ -705,6 +737,7 @@ pub unsafe fn ensure_compiled_and_feedback_vector(
     // If function isn't compiled, compile it now.
     if !(*is_compiled_scope).is_compiled() {
         // Check function allows lazy compilation.
+        // DCHECK(function->shared()->allows_lazy_compilation());
         if !Compiler::compile(isolate, function, ClearExceptionFlag::CLEAR_EXCEPTION, is_compiled_scope) {
             return false;
         }
@@ -719,6 +752,8 @@ pub unsafe fn ensure_compiled_and_feedback_vector(
 }
 
 pub unsafe fn runtime_compile_baseline(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_compile_baseline_impl(args, isolate).base.ptr()
 }
@@ -727,9 +762,9 @@ pub unsafe fn runtime_compile_baseline(args_length: i32, args_object: *mut usize
 pub unsafe fn runtime_compile_baseline_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let function_object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let function_object = DirectHandle::from_handle(args.at::<Object>(0));
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(function_object);
     let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
         JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
         isolate,
@@ -756,6 +791,8 @@ pub unsafe fn runtime_bench_maglev(args_length: i32, args_object: *mut usize, is
     // maglev compile times. For normal tierup, OptimizeMaglevOnNextCall should be
     // used instead.
 
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_bench_maglev_impl(args, isolate).base.ptr()
 }
@@ -763,18 +800,18 @@ pub unsafe fn runtime_bench_maglev(args_length: i32, args_object: *mut usize, is
 #[inline(always)]
 pub unsafe fn runtime_bench_maglev_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(args.length(), 2);
     let function = args.at::<JSFunction>(0);
     let count = args.smi_value_at(1);
     let mut timer = ElapsedTimer::new();
     ElapsedTimer::start(&raw mut timer);
-    let code = DirectHandle::<Code>::from_handle(
-        Maglev::compile(isolate, function, BytecodeOffset::none()).to_handle_checked(),
-    );
+    let code =
+        DirectHandle::from_handle(Maglev::compile(isolate, function, BytecodeOffset::none()).to_handle_checked());
     for _ in 1..count {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         Maglev::compile(isolate, function, BytecodeOffset::none());
     }
-    print_f(
+    printf(
         c"Maglev compile time: %g ms!\n".as_ptr(),
         rt::va!(TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer)) / count as f64),
     );
@@ -788,6 +825,8 @@ pub unsafe fn runtime_bench_maglev_impl(args: RuntimeArguments, isolate: *mut Is
 }
 
 pub unsafe fn runtime_bench_turbofan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_bench_turbofan_impl(args, isolate).base.ptr()
 }
@@ -795,7 +834,8 @@ pub unsafe fn runtime_bench_turbofan(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_bench_turbofan_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    // DCHECK_EQ(args.length(), 2);
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     let count = args.smi_value_at(1);
     let mut timer = ElapsedTimer::new();
     ElapsedTimer::start(&raw mut timer);
@@ -814,6 +854,8 @@ pub unsafe fn runtime_active_tier_is_ignition(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_ignition_impl(args, isolate).base.ptr()
 }
@@ -823,14 +865,11 @@ pub unsafe fn runtime_active_tier_is_ignition_impl(args: RuntimeArguments, isola
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
-            JSFunction::active_tier_is_ignition(
-                function.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+            JSFunction::active_tier_is_ignition(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         )
         .base
         .base,
@@ -842,6 +881,8 @@ pub unsafe fn runtime_active_tier_is_sparkplug(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_sparkplug_impl(args, isolate).base.ptr()
 }
@@ -851,14 +892,11 @@ pub unsafe fn runtime_active_tier_is_sparkplug_impl(args: RuntimeArguments, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
-            JSFunction::active_tier_is_baseline(
-                function.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+            JSFunction::active_tier_is_baseline(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         )
         .base
         .base,
@@ -866,6 +904,8 @@ pub unsafe fn runtime_active_tier_is_sparkplug_impl(args: RuntimeArguments, isol
 }
 
 pub unsafe fn runtime_active_tier_is_maglev(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_maglev_impl(args, isolate).base.ptr()
 }
@@ -875,14 +915,11 @@ pub unsafe fn runtime_active_tier_is_maglev_impl(args: RuntimeArguments, isolate
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
-            JSFunction::active_tier_is_maglev(
-                function.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+            JSFunction::active_tier_is_maglev(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         )
         .base
         .base,
@@ -894,6 +931,8 @@ pub unsafe fn runtime_active_tier_is_turbofan(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_active_tier_is_turbofan_impl(args, isolate).base.ptr()
 }
@@ -903,14 +942,11 @@ pub unsafe fn runtime_active_tier_is_turbofan_impl(args: RuntimeArguments, isola
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
-            JSFunction::active_tier_is_turbofan(
-                function.arrow().arrow().arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
-            ),
+            JSFunction::active_tier_is_turbofan(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         )
         .base
         .base,
@@ -918,16 +954,22 @@ pub unsafe fn runtime_active_tier_is_turbofan_impl(args: RuntimeArguments, isola
 }
 
 pub unsafe fn runtime_is_sparkplug_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_sparkplug_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_sparkplug_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.sparkplug.to_bool()).base.base)
+    TaggedObject::from_tagged_impl(
+        Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.sparkplug.to_value()).base.base,
+    )
 }
 
 pub unsafe fn runtime_is_maglev_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_maglev_enabled_impl(args, isolate).base.ptr()
 }
@@ -938,13 +980,15 @@ pub unsafe fn runtime_is_maglev_enabled_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_is_turbofan_enabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_turbofan_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_turbofan_enabled_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.turbofan.to_bool()).base.base)
+    TaggedObject::from_tagged_impl(Heap::to_boolean(Isolate::heap_mut(isolate), V8_FLAGS.turbofan.to_value()).base.base)
 }
 
 pub unsafe fn runtime_current_frame_is_turbofan(
@@ -952,6 +996,8 @@ pub unsafe fn runtime_current_frame_is_turbofan(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_current_frame_is_turbofan_impl(args, isolate).base.ptr()
 }
@@ -975,6 +1021,8 @@ pub unsafe fn runtime_optimize_maglev_on_next_call(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_maglev_on_next_call_impl(args, isolate).base.ptr()
 }
@@ -988,7 +1036,11 @@ pub unsafe fn runtime_optimize_maglev_on_next_call_impl(
     optimize_function_on_next_call(
         &raw mut args,
         isolate,
-        if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_bool() { CodeKind::TURBOFAN_JS } else { CodeKind::MAGLEV },
+        if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_value() {
+            CodeKind::TURBOFAN_JS
+        } else {
+            CodeKind::MAGLEV
+        },
     )
 }
 
@@ -999,6 +1051,8 @@ pub unsafe fn runtime_optimize_function_on_next_call(
     isolate: *mut Isolate,
 ) -> usize {
     // TODO(jgruber): Rename to OptimizeTurbofanOnNextCall.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_function_on_next_call_impl(args, isolate).base.ptr()
 }
@@ -1012,7 +1066,7 @@ pub unsafe fn runtime_optimize_function_on_next_call_impl(
     optimize_function_on_next_call(
         &raw mut args,
         isolate,
-        if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
+        if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_value() {
             CodeKind::MAGLEV
         } else {
             CodeKind::TURBOFAN_JS
@@ -1025,6 +1079,8 @@ pub unsafe fn runtime_exhaust_interrupt_budget(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_exhaust_interrupt_budget_impl(args, isolate).base.ptr()
 }
@@ -1034,7 +1090,7 @@ pub unsafe fn runtime_exhaust_interrupt_budget_impl(args: RuntimeArguments, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     if !JSFunction::has_feedback_vector(function.arrow().arrow().arrow()) {
         let mut is_compiled_scope = IsCompiledScope::new();
         check_unless_fuzzing!(
@@ -1065,6 +1121,8 @@ pub unsafe fn runtime_ensure_feedback_vector_for_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_ensure_feedback_vector_for_function_impl(args, isolate).base.ptr()
 }
@@ -1077,7 +1135,7 @@ pub unsafe fn runtime_ensure_feedback_vector_for_function_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     if JSFunction::has_feedback_vector(function.arrow().arrow().arrow()) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -1091,6 +1149,8 @@ pub unsafe fn runtime_prepare_function_for_optimization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_prepare_function_for_optimization_impl(args, isolate).base.ptr()
 }
@@ -1103,7 +1163,7 @@ pub unsafe fn runtime_prepare_function_for_optimization_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1 || args.length() == 2, c"args.length() == 1 || args.length() == 2");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     let mut is_compiled_scope = IsCompiledScope::new();
     check_unless_fuzzing!(
         ensure_compiled_and_feedback_vector(isolate, function, &raw mut is_compiled_scope),
@@ -1121,6 +1181,7 @@ pub unsafe fn runtime_prepare_function_for_optimization_impl(
 }
 
 pub unsafe fn finalize_optimization(isolate: *mut Isolate) {
+    rt::dcheck!(Isolate::concurrent_recompilation_enabled(isolate));
     Isolate::wait_for_concurrent_optimization_jobs(isolate);
     OptimizingCompileDispatcher::install_optimized_functions(Isolate::optimizing_compile_dispatcher(isolate));
     OptimizingCompileDispatcher::set_finalize(Isolate::optimizing_compile_dispatcher(isolate), true);
@@ -1164,6 +1225,8 @@ pub unsafe fn offset_of_next_jump_loop(
 }
 
 pub unsafe fn runtime_optimize_osr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_osr_impl(args, isolate).base.ptr()
 }
@@ -1190,9 +1253,9 @@ pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Is
     }
     if !JavaScriptStackFrameIterator::done(it) {
         if JavaScriptFrame::is_turbofan(JavaScriptStackFrameIterator::frame(it)) {
-            if V8_FLAGS.trace_osr.to_bool() {
+            if V8_FLAGS.trace_osr.to_value() {
                 rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
-                print_f_io_file(
+                printf_io_file(
                     CodeTracerScope::file(&raw const scope),
                     c"[OSR - %%OptimizeOsr failed because the current function could not be found.]\n".as_ptr(),
                     rt::va!(),
@@ -1207,15 +1270,15 @@ pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Is
                 JavaScriptStackFrameIterator::frame(it) as *mut StackFrame
             ));
         } else {
-            function = direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
+            function = direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
                 JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
                 isolate,
             );
         }
     }
     check_unless_fuzzing!(!function.is_null(), c"!function.is_null()");
-    if (!V8_FLAGS.turbofan.to_bool() && !is_maglev_enabled())
-        || (!V8_FLAGS.use_osr.to_bool() && !is_maglev_osr_enabled())
+    if (!V8_FLAGS.turbofan.to_value() && !is_maglev_enabled())
+        || (!V8_FLAGS.use_osr.to_value() && !is_maglev_osr_enabled())
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -1227,30 +1290,29 @@ pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Is
         !SharedFunctionInfo::all_optimization_disabled(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
         c"!function->shared()->all_optimization_disabled()"
     );
-    if !V8_FLAGS.fuzzing.to_bool()
+    if !V8_FLAGS.fuzzing.to_value()
         && !ManualOptimizationTable::is_marked_for_manual_optimization(isolate, function.deref())
     {
-        print_f(c"Warning: Function ".as_ptr(), rt::va!());
-        short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.deref().base.base, *stdout.p());
-        print_f(
+        printf(c"Warning: Function ".as_ptr(), rt::va!());
+        short_print(function.deref().base.base, *stdout.p());
+        printf(
             c" might have to be prepared for optimization with %%PrepareFunctionForOptimization before  %%OptimizeOsr"
                 .as_ptr(),
             rt::va!(),
         );
     }
-    if JSFunction::has_available_optimized_code(
-        function.arrow().arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
-    ) && (!Code::is_maglevved(
-        JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
-    ) || V8_FLAGS.osr_from_maglev.to_i32() == 0)
+    if JSFunction::has_available_optimized_code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+        && (!Code::is_maglevved(
+            JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
+        ) || V8_FLAGS.osr_from_maglev.to_value() == 0)
     {
+        // DCHECK(function->has_attached_optimized_code(isolate) || function->ChecksTieringState(isolate));
         // If function is already optimized, return.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it))
         && (!StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame)
-            || V8_FLAGS.osr_from_maglev.to_i32() == 0)
+            || V8_FLAGS.osr_from_maglev.to_value() == 0)
     {
         // Nothing to be done.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
@@ -1274,19 +1336,18 @@ pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Is
     // To tier up from Maglev to TF we always do this, because the non-concurrent
     // recompilation in `compile_optimized_osr_from_maglev` is broken. See the comment
     // in `runtime-compiler.cc`.
-    let concurrent_osr = Isolate::concurrent_recompilation_enabled(isolate) && V8_FLAGS.concurrent_osr.to_bool();
+    let concurrent_osr = Isolate::concurrent_recompilation_enabled(isolate) && V8_FLAGS.concurrent_osr.to_value();
     let mut is_maglev = false;
     if StackFrame::is_maglev(JavaScriptStackFrameIterator::frame(it) as *const StackFrame) || concurrent_osr {
         let osr_offset: BytecodeOffset;
         if JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
             let frame = UnoptimizedJSFrame::cast_mut(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
-            let bytecode_array =
-                Handle::<BytecodeArray>::with_object(UnoptimizedJSFrame::get_bytecode_array(frame), isolate);
+            let bytecode_array = Handle::with_object(UnoptimizedJSFrame::get_bytecode_array(frame), isolate);
             let current_offset = UnoptimizedJSFrame::get_bytecode_offset(frame);
             osr_offset = offset_of_next_jump_loop(isolate, bytecode_array, current_offset);
         } else {
             let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
-            let bytecode_array = Handle::<BytecodeArray>::with_object(
+            let bytecode_array = Handle::with_object(
                 SharedFunctionInfo::get_bytecode_array_isolate(
                     JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
                     isolate,
@@ -1347,6 +1408,8 @@ pub unsafe fn runtime_optimize_osr_impl(args: RuntimeArguments, isolate: *mut Is
 }
 
 pub unsafe fn runtime_baseline_osr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_baseline_osr_impl(args, isolate).base.ptr()
 }
@@ -1356,12 +1419,10 @@ pub unsafe fn runtime_baseline_osr_impl(args: RuntimeArguments, isolate: *mut Is
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Find the JavaScript function on the top of the stack.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let function = DirectHandle::<JSFunction>::with_object(
-        JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)),
-        isolate,
-    );
+    let function =
+        DirectHandle::with_object(JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)), isolate);
     check_unless_fuzzing!(!function.is_null(), c"!function.is_null()");
-    if !V8_FLAGS.sparkplug.to_bool() || !V8_FLAGS.use_osr.to_bool() {
+    if !V8_FLAGS.sparkplug.to_value() || !V8_FLAGS.use_osr.to_value() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if !JavaScriptFrame::is_unoptimized(JavaScriptStackFrameIterator::frame(it)) {
@@ -1380,6 +1441,8 @@ pub unsafe fn runtime_disable_eager_inlining(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_disable_eager_inlining_impl(args, isolate).base.ptr()
 }
@@ -1390,11 +1453,8 @@ pub unsafe fn runtime_disable_eager_inlining_impl(args: RuntimeArguments, isolat
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function_object);
-    ManualOptimizationTable::mark_function_for_disabled_eager_inlining(
-        isolate,
-        DirectHandle::<JSFunction>::from_handle(function),
-    );
+    let function = cast::<JSFunction, Object, _, Handle<JSFunction>>(function_object);
+    ManualOptimizationTable::mark_function_for_disabled_eager_inlining(isolate, DirectHandle::from_handle(function));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
@@ -1403,6 +1463,8 @@ pub unsafe fn runtime_never_optimize_function(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_never_optimize_function_impl(args, isolate).base.ptr()
 }
@@ -1413,13 +1475,10 @@ pub unsafe fn runtime_never_optimize_function_impl(args: RuntimeArguments, isola
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function_object);
-    let sfi = DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
+    let function = cast::<JSFunction, Object, _, Handle<JSFunction>>(function_object);
+    let sfi = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
     check_unless_fuzzing!(
-        !SharedFunctionInfo::has_wasm_function_data(
-            sfi.arrow().arrow().arrow(),
-            IsolateForSandbox::new::<Isolate>(isolate)
-        ),
+        !SharedFunctionInfo::has_wasm_function_data(sfi.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         c"!sfi->HasWasmFunctionData(isolate)"
     );
     let code_kind = AbstractCode::kind(SharedFunctionInfo::abstract_code(sfi.arrow().arrow().arrow(), isolate).arrow());
@@ -1454,6 +1513,8 @@ pub unsafe fn runtime_get_optimization_status(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_optimization_status_impl(args, isolate).base.ptr()
 }
@@ -1461,8 +1522,9 @@ pub unsafe fn runtime_get_optimization_status(
 #[inline(always)]
 pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(args.length(), 1);
     let mut status: i32 = 0;
-    if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.jitless.to_bool() || !true {
+    if V8_FLAGS.lite_mode.to_value() || V8_FLAGS.jitless.to_value() || !true {
         // These modes cannot optimize. Unit tests should handle these the same
         // way.
         status |= optimization_status::LITE_MODE;
@@ -1470,17 +1532,17 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
     if !Isolate::use_optimizer(isolate) {
         status |= optimization_status::NEVER_OPTIMIZE;
     }
-    if V8_FLAGS.deopt_every_n_times.to_i32() != 0
-        || V8_FLAGS.stress_flush_code.to_bool()
-        || V8_FLAGS.gc_interval.to_i32() > 0
-        || V8_FLAGS.random_gc_interval.to_i32() > 0
+    if V8_FLAGS.deopt_every_n_times.to_value() != 0
+        || V8_FLAGS.stress_flush_code.to_value()
+        || V8_FLAGS.gc_interval.to_value() > 0
+        || V8_FLAGS.random_gc_interval.to_value() > 0
     {
         status |= optimization_status::MAYBE_DEOPTED;
     }
-    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
+    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_value() {
         status |= optimization_status::OPTIMIZE_ON_NEXT_CALL_OPTIMIZES_TO_MAGLEV;
     }
-    if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_bool() {
+    if V8_FLAGS.optimize_maglev_optimizes_to_turbofan.to_value() {
         status |= optimization_status::OPTIMIZE_MAGLEV_OPTIMIZES_TO_TURBOFAN;
     }
     let function_object = args.at::<Object>(0);
@@ -1488,12 +1550,12 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
         return TaggedObject::from_tagged_impl(Smi::from_int(status).base);
     }
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, Handle<JSFunction>>(function_object);
     status |= optimization_status::IS_FUNCTION;
     if JSFunction::has_feedback_vector(function.arrow().arrow()) {
         if JSFunction::tiering_in_progress(function.arrow().arrow()) {
             status |= optimization_status::OPTIMIZING_CONCURRENTLY;
-        } else if eq_v_code_kind(
+        } else if eq_value_code_kind(
             &JSFunction::get_requested_optimization_if_any(
                 function.arrow().arrow(),
                 isolate,
@@ -1502,7 +1564,7 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
             &CodeKind::MAGLEV,
         ) {
             status |= optimization_status::MARKED_FOR_CONCURRENT_MAGLEV_OPTIMIZATION;
-        } else if eq_v_code_kind(
+        } else if eq_value_code_kind(
             &JSFunction::get_requested_optimization_if_any(
                 function.arrow().arrow(),
                 isolate,
@@ -1511,7 +1573,7 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
             &CodeKind::MAGLEV,
         ) {
             status |= optimization_status::MARKED_FOR_MAGLEV_OPTIMIZATION;
-        } else if eq_v_code_kind(
+        } else if eq_value_code_kind(
             &JSFunction::get_requested_optimization_if_any(
                 function.arrow().arrow(),
                 isolate,
@@ -1520,7 +1582,7 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
             &CodeKind::TURBOFAN_JS,
         ) {
             status |= optimization_status::MARKED_FOR_CONCURRENT_OPTIMIZATION;
-        } else if eq_v_code_kind(
+        } else if eq_value_code_kind(
             &JSFunction::get_requested_optimization_if_any(
                 function.arrow().arrow(),
                 isolate,
@@ -1531,8 +1593,8 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
             status |= optimization_status::MARKED_FOR_OPTIMIZATION;
         }
     }
-    if JSFunction::has_attached_optimized_code(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
-        let code = JSFunction::code(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+    if JSFunction::has_attached_optimized_code(function.arrow().arrow(), IsolateForSandbox::new(isolate)) {
+        let code = JSFunction::code(function.arrow().arrow(), IsolateForSandbox::new(isolate));
         if Code::marked_for_deoptimization(code.arrow()) {
             status |= optimization_status::MARKED_FOR_DEOPTIMIZATION;
         } else {
@@ -1544,22 +1606,19 @@ pub unsafe fn runtime_get_optimization_status_impl(args: RuntimeArguments, isola
             status |= optimization_status::TURBO_FANNED;
         }
     }
-    if JSFunction::has_attached_code_kind(
-        function.arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
-        CodeKind::BASELINE,
-    ) {
+    if JSFunction::has_attached_code_kind(function.arrow().arrow(), IsolateForSandbox::new(isolate), CodeKind::BASELINE)
+    {
         status |= optimization_status::BASELINE;
     }
-    if JSFunction::active_tier_is_ignition(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
+    if JSFunction::active_tier_is_ignition(function.arrow().arrow(), IsolateForSandbox::new(isolate)) {
         status |= optimization_status::INTERPRETED;
     }
-    if !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)) {
+    if !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new(isolate)) {
         status |= optimization_status::IS_LAZY;
     }
     // Additionally, detect activations of this frame on the stack, and report the
     // status of the topmost frame.
-    let mut frame: *mut JavaScriptFrame = std::ptr::null_mut::<JavaScriptFrame>();
+    let mut frame: *mut JavaScriptFrame = ptr::null_mut();
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     while !JavaScriptStackFrameIterator::done(it) {
         if JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).base.base.eq(function.deref().base.base) {
@@ -1588,6 +1647,8 @@ pub unsafe fn runtime_get_function_for_current_frame(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_function_for_current_frame_impl(args, isolate).base.ptr()
 }
@@ -1599,7 +1660,9 @@ pub unsafe fn runtime_get_function_for_current_frame_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
+    // DCHECK_EQ(args.length(), 0);
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
+    rt::dcheck!(!JavaScriptStackFrameIterator::done(it));
     TaggedObject::from_tagged_impl(JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).base.base)
 }
 
@@ -1608,6 +1671,8 @@ pub unsafe fn runtime_disable_optimization_finalization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_disable_optimization_finalization_impl(args, isolate).base.ptr()
 }
@@ -1631,6 +1696,8 @@ pub unsafe fn runtime_wait_for_background_optimization(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wait_for_background_optimization_impl(args, isolate).base.ptr()
 }
@@ -1645,6 +1712,8 @@ pub unsafe fn runtime_wait_for_background_optimization_impl(
 }
 
 pub unsafe fn runtime_finalize_optimization(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_finalize_optimization_impl(args, isolate).base.ptr()
 }
@@ -1658,6 +1727,8 @@ pub unsafe fn runtime_finalize_optimization_impl(args: RuntimeArguments, isolate
 }
 
 pub unsafe fn runtime_force_flush(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_force_flush_impl(args, isolate).base.ptr()
 }
@@ -1668,11 +1739,11 @@ pub unsafe fn runtime_force_flush_impl(args: RuntimeArguments, isolate: *mut Iso
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let function_object = args.at::<Object>(0);
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, Handle<JSFunction>>(function_object);
     let sfi = JSFunction::shared(function.arrow().arrow());
     // Don't try to flush functions that cannot be flushed.
     check_unless_fuzzing!(
-        SharedFunctionInfo::can_discard_compiled(sfi.arrow(), std::ptr::null_mut::<TaggedUnionInterpreterData>()),
+        SharedFunctionInfo::can_discard_compiled(sfi.arrow(), ptr::null_mut()),
         c"sfi->CanDiscardCompiled()"
     );
     // Don't flush functions that are active on the stack.
@@ -1682,17 +1753,13 @@ pub unsafe fn runtime_force_flush_impl(args: RuntimeArguments, isolate: *mut Iso
             {
                 rt::scoped!(VectorSharedFunctionInfoTagged, infos = VectorSharedFunctionInfoTagged::new());
                 JavaScriptFrame::dyn_get_functions(JavaScriptStackFrameIterator::frame(frame_it), &raw mut infos);
-                let range = reversed::<
-                    *mut VectorSharedFunctionInfoTagged,
-                    reverse_iterator<__wrap_iter<*mut Tagged<SharedFunctionInfo>>>,
-                    VectorSharedFunctionInfoTagged,
-                >(&raw mut infos);
+                let range = reversed::<_, __wrap_iter<*mut Tagged<SharedFunctionInfo>>, _>(&raw mut infos);
                 let mut begin = range.begin();
                 let end = range.end();
-                while ne_wrap_iter::<*mut Tagged<SharedFunctionInfo>>(begin, end) {
-                    let info = *begin.deref();
+                while ne_wrap_iter(begin, end) {
+                    let info = *begin.deref_2::<*mut Tagged<SharedFunctionInfo>, 0>();
                     check_unless_fuzzing!(info.base.base.ne(sfi.base.base), c"info != sfi");
-                    reverse_iterator::<__wrap_iter<*mut Tagged<SharedFunctionInfo>>>::inc_2(&raw mut begin);
+                    reverse_iterator::inc(&raw mut begin);
                 }
             }
             JavaScriptStackFrameIterator::advance(frame_it);
@@ -1700,7 +1767,7 @@ pub unsafe fn runtime_force_flush_impl(args: RuntimeArguments, isolate: *mut Iso
     }
     SharedFunctionInfo::discard_compiled(
         isolate,
-        direct_handle_tagged::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(sfi, isolate),
+        direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(sfi, isolate),
     );
     JSFunction::reset_if_code_flushed(
         function.arrow().arrow(),
@@ -1711,10 +1778,13 @@ pub unsafe fn runtime_force_flush_impl(args: RuntimeArguments, isolate: *mut Iso
 }
 
 pub unsafe fn return_null(info: *const FunctionCallbackInfo<Value>) {
+    rt::dcheck!(validate_callback_info_value(info));
     ReturnValue::<Value>::set_null(&mut FunctionCallbackInfo::<Value>::get_return_value(info));
 }
 
 pub unsafe fn runtime_get_undetectable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_undetectable_impl(args, isolate).base.ptr()
 }
@@ -1724,63 +1794,54 @@ pub unsafe fn runtime_get_undetectable(args_length: i32, args_object: *mut usize
 pub unsafe fn runtime_get_undetectable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
-    let desc = ObjectTemplate::make(v8_isolate, Local::<FunctionTemplate>::new());
-    ObjectTemplate::mark_as_undetectable(Local::<ObjectTemplate>::arrow(&raw const desc));
-    ObjectTemplate::set_call_as_function_handler(
-        Local::<ObjectTemplate>::arrow(&raw const desc),
-        Some(return_null),
-        Local::<Data>::new(),
-    );
-    let obj = MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-        Local::<ObjectTemplate>::arrow(&raw const desc),
+    let desc = ObjectTemplate::make(v8_isolate, Local::new());
+    ObjectTemplate::mark_as_undetectable(Local::arrow(&raw const desc));
+    ObjectTemplate::set_call_as_function_handler(Local::arrow(&raw const desc), Some(return_null), Local::new());
+    let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+        Local::arrow(&raw const desc),
         v8_isolate::Isolate::get_current_context(v8_isolate),
     ));
-    TaggedObject::from_tagged_impl(
-        Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&raw const obj)).deref().base.base,
-    )
+    TaggedObject::from_tagged_impl(Utils::open_direct_handle_object(Local::deref(&raw const obj)).deref().base.base)
 }
 
 /// Does globalThis[target_function_name](...args).
 pub unsafe fn call_as_function(info: *const FunctionCallbackInfo<Value>) {
+    rt::dcheck!(validate_callback_info_value(info));
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     let context = v8_isolate::Isolate::get_current_context(isolate);
-    let global = Context::global(Local::<Context>::arrow(&raw const context));
+    let global = Context::global(Local::arrow(&raw const context));
     let target_function_name = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_string();
     let mut result = Local::<Value>::new();
-    if !MaybeLocal::<Value>::to_local(
-        &v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&raw const global),
-            context,
-            Local::<Value>::from_local(target_function_name),
-        ),
+    if !MaybeLocal::to_local(
+        &v8_object::Object::get(Local::arrow(&raw const global), context, Local::from_local(target_function_name)),
         &raw mut result,
     ) {
         return;
     }
-    if !Value::is_function(Local::<Value>::arrow(&raw const result)) {
-        v8_isolate::Isolate::throw_error::<32, 32>(isolate, rt::literal(b"Target function is not callable\0"));
+    if !Value::is_function(Local::arrow(&raw const result)) {
+        v8_isolate::Isolate::throw_error::<32, _>(isolate, rt::literal(b"Target function is not callable\0"));
         return;
     }
     let target = result.as_function();
     let argc = FunctionCallbackInfo::<Value>::length(info);
     rt::scoped!(LocalVector<Value>, args = LocalVector::<Value>::with_n(isolate, argc as usize));
     for i in 0..argc {
-        *LocalVector::<Value>::index(&raw mut args, i as usize) = FunctionCallbackInfo::<Value>::index(info, i);
+        *LocalVector::index(&raw mut args, i as usize) = FunctionCallbackInfo::<Value>::index(info, i);
     }
     let mut result = Local::<Value>::new();
-    if !MaybeLocal::<Value>::to_local(
+    if !MaybeLocal::to_local(
         &Function::call(
-            Local::<Function>::arrow(&raw const target),
+            Local::arrow(&raw const target),
             context,
-            Local::<Value>::from_local_object(FunctionCallbackInfo::<Value>::this_(info)),
+            Local::from_local_object(FunctionCallbackInfo::<Value>::this_(info)),
             argc,
-            LocalVector::<Value>::data(&raw mut args),
+            LocalVector::data(&raw mut args),
         ),
         &raw mut result,
     ) {
         return;
     }
-    ReturnValue::<Value>::set_local::<Value>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
+    ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), result);
 }
 
 pub unsafe fn runtime_get_abstract_module_source(
@@ -1788,6 +1849,8 @@ pub unsafe fn runtime_get_abstract_module_source(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_abstract_module_source_impl(args, isolate).base.ptr()
 }
@@ -1812,6 +1875,8 @@ pub unsafe fn runtime_get_abstract_module_source_impl(args: RuntimeArguments, is
 pub unsafe fn runtime_get_callable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Returns a callable object which redirects [[Call]] requests to
     // globalThis[target_function_name] function.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_callable_impl(args, isolate).base.ptr()
 }
@@ -1821,37 +1886,37 @@ pub unsafe fn runtime_get_callable(args_length: i32, args_object: *mut usize, is
 pub unsafe fn runtime_get_callable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let target_function_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let target_function_name = DirectHandle::from_handle(args.at::<String>(0));
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     let t = FunctionTemplate::make(
         v8_isolate,
         None,
-        Local::<Data>::new(),
-        Local::<Signature>::new(),
+        Local::new(),
+        Local::new(),
         0,
         ConstructorBehavior::Allow,
         SideEffectType::HasSideEffect,
-        std::ptr::null::<CFunction>(),
+        ptr::null(),
         0,
         0,
         0,
     );
-    let instance_template = FunctionTemplate::instance_template(Local::<FunctionTemplate>::arrow(&raw const t));
+    let instance_template = FunctionTemplate::instance_template(Local::arrow(&raw const t));
     ObjectTemplate::set_call_as_function_handler(
-        Local::<ObjectTemplate>::arrow(&raw const instance_template),
+        Local::arrow(&raw const instance_template),
         Some(call_as_function),
-        Local::<Data>::from_local(Utils::to_local_string(target_function_name)),
+        Local::from_local(Utils::to_local_string(target_function_name)),
     );
     v8_isolate::Isolate::get_current_context(v8_isolate);
-    let instance = MaybeLocal::<v8_object::Object>::to_local_checked(&mut Function::new_instance(
-        Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const t),
+    let instance = MaybeLocal::to_local_checked(&mut Function::new_instance(
+        Local::arrow(&MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const t),
             v8_isolate::Isolate::get_current_context(v8_isolate),
         ))),
         v8_isolate::Isolate::get_current_context(v8_isolate),
     ));
     TaggedObject::from_tagged_impl(
-        Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&raw const instance)).deref().base.base,
+        Utils::open_direct_handle_object(Local::deref(&raw const instance)).deref().base.base,
     )
 }
 
@@ -1860,6 +1925,8 @@ pub unsafe fn runtime_clear_function_feedback(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_clear_function_feedback_impl(args, isolate).base.ptr()
 }
@@ -1868,7 +1935,8 @@ pub unsafe fn runtime_clear_function_feedback(
 pub unsafe fn runtime_clear_function_feedback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    // DCHECK_EQ(args.length(), 1);
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     JSFunction::clear_all_type_feedback_info_for_testing(function.arrow().arrow().arrow(), isolate);
     // Typically tests use this function to start from scratch. Thus, we should
     // also clear tiering requests.
@@ -1881,6 +1949,8 @@ pub unsafe fn runtime_notify_context_disposed(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_notify_context_disposed_impl(args, isolate).base.ptr()
 }
@@ -1897,6 +1967,8 @@ pub unsafe fn runtime_set_allocation_timeout(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_allocation_timeout_impl(args, isolate).base.ptr()
 }
@@ -1905,7 +1977,7 @@ pub unsafe fn runtime_set_allocation_timeout(
 pub unsafe fn runtime_set_allocation_timeout_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2 || args.length() == 3, c"args.length() == 2 || args.length() == 3");
     if !is_number(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[0])".as_ptr()));
@@ -1913,7 +1985,7 @@ pub unsafe fn runtime_set_allocation_timeout_impl(args: RuntimeArguments, isolat
     }
     let mut interval: i32 = 0;
     if !Object::to_int32_object(args.index(0), &raw mut interval) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[0], &interval)".as_ptr()));
@@ -1921,7 +1993,7 @@ pub unsafe fn runtime_set_allocation_timeout_impl(args: RuntimeArguments, isolat
     }
     HeapAllocator::set_allocation_gc_interval(interval);
     if !is_number(args.index(1)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[1])".as_ptr()));
@@ -1929,7 +2001,7 @@ pub unsafe fn runtime_set_allocation_timeout_impl(args: RuntimeArguments, isolat
     }
     let mut timeout: i32 = 0;
     if !Object::to_int32_object(args.index(1), &raw mut timeout) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[1], &timeout)".as_ptr()));
@@ -1944,6 +2016,8 @@ pub unsafe fn runtime_set_dispatch_table_gc_interval(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_dispatch_table_gc_interval_impl(args, isolate).base.ptr()
 }
@@ -1955,7 +2029,7 @@ pub unsafe fn runtime_set_dispatch_table_gc_interval_impl(
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     if !is_number(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsNumber(args[0])".as_ptr()));
@@ -1963,7 +2037,7 @@ pub unsafe fn runtime_set_dispatch_table_gc_interval_impl(
     }
     let mut interval: i32 = 0;
     if !Object::to_int32_object(args.index(0), &raw mut interval) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Object::ToInt32(args[0], &interval)".as_ptr()));
@@ -1985,12 +2059,13 @@ pub unsafe fn fill_up_one_new_space_page(isolate: *mut Isolate, heap: *mut Heap,
         let mut space_remaining = SemiSpaceNewSpace::get_space_remaining_on_current_page_for_testing(space);
         let length = fixed_array_len_from_size(space_remaining);
         if length > 0 {
-            let padding = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+            let padding = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
+            // DCHECK(heap->new_space()->Contains(*padding));
             space_remaining =
                 space_remaining.wrapping_sub(HeapObject::size(padding.arrow().arrow().arrow() as *const HeapObject));
         } else {
@@ -2006,21 +2081,23 @@ pub unsafe fn runtime_simulate_newspace_full(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_simulate_newspace_full_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_simulate_newspace_full_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    if FlagValues::SINGLE_GENERATION.to_bool() {
-        print_f(c"Warning: %%SimulateNewspaceFull does nothing in single-generation mode\n".as_ptr(), rt::va!());
+    if FlagValues::SINGLE_GENERATION.to_value() {
+        printf(c"Warning: %%SimulateNewspaceFull does nothing in single-generation mode\n".as_ptr(), rt::va!());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap = Isolate::heap_mut(isolate);
     Heap::free_main_thread_linear_allocation_areas(heap);
     let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
-    if V8_FLAGS.minor_ms.to_bool() {
+    if V8_FLAGS.minor_ms.to_value() {
         if Heap::minor_sweeping_in_progress(heap) {
             Heap::ensure_young_sweeping_completed(heap);
         }
@@ -2044,6 +2121,8 @@ pub unsafe fn runtime_schedule_gc_in_stack_check(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_schedule_gc_in_stack_check_impl(args, isolate).base.ptr()
 }
@@ -2059,30 +2138,32 @@ pub unsafe fn runtime_schedule_gc_in_stack_check_impl(args: RuntimeArguments, is
                 GarbageCollectionType::FullGarbageCollection,
             );
         }),
-        std::ptr::null_mut::<rt::c_void>(),
+        ptr::null_mut(),
     );
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_take_heap_snapshot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_take_heap_snapshot_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_take_heap_snapshot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    if V8_FLAGS.fuzzing.to_bool() {
+    if V8_FLAGS.fuzzing.to_value() {
         // We don't want to create snapshots in fuzzers.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    rt::scoped!(string, filename = string::with_s(c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, filename = string::with_value(c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>)));
     if args.length() >= 1 {
         let _hs = rt::scoped(HandleScope::new(isolate));
-        let filename_as_js_string = DirectHandle::<String>::from_handle(args.at::<String>(0));
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buffer = String::to_c_string(filename_as_js_string.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()));
+        let filename_as_js_string = DirectHandle::from_handle(args.at::<String>(0));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buffer = String::to_c_string(filename_as_js_string.arrow().arrow().arrow(), ptr::null_mut()));
         string::assign_move(
             &raw mut filename,
-            &mut rt::scoped(string::with_s(buffer.get(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(buffer.get(), rt::zeroed!(allocator<i8>))).0,
         );
     }
     let heap_profiler = Heap::heap_profiler(Isolate::heap_mut(isolate));
@@ -2101,18 +2182,20 @@ pub unsafe fn debug_print_impl(
     if maybe_object.base.is_cleared_weak() {
         print_str(os, c"[weak cleared]".as_ptr());
     } else {
-        let object = maybe_object.base.get_heap_object_or_smi_weak();
+        let object = maybe_object.base.get_heap_object_or_smi();
         let weak = maybe_object.base.is_weak_weak();
         if weak {
             print_str(os, c"[weak] ".as_ptr());
         }
         // short_print is available in release mode. Print is not.
-        print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(object.base));
+        print_brief(os, &Brief::new(object.base));
     }
     ostream::shl(os, Some(endl));
 }
 
 pub unsafe fn runtime_debug_print(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_impl(args, isolate).base.ptr()
 }
@@ -2127,11 +2210,11 @@ pub unsafe fn runtime_debug_print_impl(args: RuntimeArguments, isolate: *mut Iso
     // This is exposed to tests / fuzzers; handle variable arguments gracefully.
     let p = rt::operator_new(size_of::<StdoutStream>()) as *mut StdoutStream;
     StdoutStream::construct(p);
-    rt::scoped!(unique_ptr<ostream, default_delete<ostream>>, output_stream = unique_ptr::<ostream, default_delete<ostream>>::with_p(p as *mut ostream));
+    rt::scoped!(unique_ptr<ostream, default_delete<ostream>>, output_stream = unique_ptr::<ostream, default_delete<ostream>>::with_ptr(p as *mut ostream));
     if args.length() >= 2 {
         // Args: object, stream.
         if is_smi_object(args.index(1)) {
-            let output_int = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(1)).value();
+            let output_int = cast::<Smi, Object, _, TaggedSmi>(args.index(1)).value();
             if output_int == fileno(*stderr.p()) {
                 let p_2 = rt::operator_new(size_of::<StderrStream>()) as *mut StderrStream;
                 StderrStream::construct(p_2);
@@ -2151,6 +2234,8 @@ pub unsafe fn runtime_debug_print_impl(args: RuntimeArguments, isolate: *mut Iso
 }
 
 pub unsafe fn runtime_debug_print_generic(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_generic_impl(args, isolate).base.ptr()
 }
@@ -2164,17 +2249,16 @@ pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: 
 
     check_unless_fuzzing!(args.length() == 2 + 5, c"args.length() == 2 + kNum16BitChunks + 1");
     check_unless_fuzzing!(is_smi_object(args.index(1)), c"IsSmi(args[1])");
-    let value_type =
-        DebugPrintValueType::from_raw(cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(1)).value() as u16);
+    let value_type = DebugPrintValueType::from_raw(cast::<Smi, Object, _, TaggedSmi>(args.index(1)).value() as u16);
     check_unless_fuzzing!(is_smi_object(args.index(6)), c"IsSmi(args[6])");
-    let stream_int = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(6)).value();
+    let stream_int = cast::<Smi, Object, _, TaggedSmi>(args.index(6)).value();
     let output_stream: *mut IOFILE = if stream_int == fileno(*stderr.p()) { *stderr.p() } else { *stdout.p() };
     if is_string(args.index(0)) {
-        let prefix = cast::<TaggedObject, Tagged<String>, String, Object>(args.index(0));
+        let prefix = cast::<String, Object, _, Tagged<String>>(args.index(0));
         rt::object!(stream = StringCharacterStream::construct(prefix, 0));
         while StringCharacterStream::has_more(stream) {
             let character = StringCharacterStream::get_next(stream);
-            print_f_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
+            printf_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
         }
     }
     let mut value: usize = 0;
@@ -2182,7 +2266,7 @@ pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: 
         for i in 0..NUM16_BIT_CHUNKS {
             value <<= 16;
             check_unless_fuzzing!(is_smi_object(args.index(2 + i)), c"IsSmi(args[2 + i])");
-            let chunk = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(2 + i)).value() as u32;
+            let chunk = cast::<Smi, Object, _, TaggedSmi>(args.index(2 + i)).value() as u32;
             // We encode 16 bit per chunk only!
             check_unless_fuzzing!((chunk & 0xFFFF0000) == 0, c"(chunk & 0xFFFF0000) == 0");
             value |= chunk as usize;
@@ -2190,25 +2274,25 @@ pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: 
     }
     match value_type {
         DebugPrintValueType::Word32 => {
-            print_f_io_file(output_stream, c"0x%x\n".as_ptr(), rt::va!(value as u32));
+            printf_io_file(output_stream, c"0x%x\n".as_ptr(), rt::va!(value as u32));
         }
         DebugPrintValueType::Word64 => {
-            print_f_io_file(output_stream, c"0x%lx\n".as_ptr(), rt::va!(value));
+            printf_io_file(output_stream, c"0x%lx\n".as_ptr(), rt::va!(value));
         }
         DebugPrintValueType::Float32 => {
-            let f = bit_cast::<u32, f32>(&(value as u32));
+            let f = bit_cast::<f32, _>(&(value as u32));
             if isnan(f) {
-                print_f_io_file(output_stream, c"%g (0x%x)\n".as_ptr(), rt::va!(f as f64, value as u32));
+                printf_io_file(output_stream, c"%g (0x%x)\n".as_ptr(), rt::va!(f as f64, value as u32));
             } else {
-                print_f_io_file(output_stream, c"%.20g\n".as_ptr(), rt::va!(f as f64));
+                printf_io_file(output_stream, c"%.20g\n".as_ptr(), rt::va!(f as f64));
             }
         }
         DebugPrintValueType::Float64 => {
-            let d = bit_cast::<usize, f64>(&raw const value);
+            let d = bit_cast::<f64, _>(&raw const value);
             if isnan_f64(d) {
-                print_f_io_file(output_stream, c"%g (0x%lx)\n".as_ptr(), rt::va!(d, value));
+                printf_io_file(output_stream, c"%g (0x%lx)\n".as_ptr(), rt::va!(d, value));
             } else {
-                print_f_io_file(output_stream, c"%.20g\n".as_ptr(), rt::va!(d));
+                printf_io_file(output_stream, c"%.20g\n".as_ptr(), rt::va!(d));
             }
         }
         DebugPrintValueType::Tagged => {
@@ -2217,13 +2301,13 @@ pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: 
             if is_string(tagged) && !is_string(args.index(0)) {
                 // We don't have a prefix and just print a string. In this case we don't
                 // print the full JS object but just the text.
-                let text = cast::<TaggedObject, Tagged<String>, String, Object>(tagged);
+                let text = cast::<String, Object, _, Tagged<String>>(tagged);
                 rt::object!(stream = StringCharacterStream::construct(text, 0));
                 while StringCharacterStream::has_more(stream) {
                     let character = StringCharacterStream::get_next(stream);
-                    print_f_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
+                    printf_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
                 }
-                print_f_io_file(output_stream, c"\n".as_ptr(), rt::va!());
+                printf_io_file(output_stream, c"\n".as_ptr(), rt::va!());
                 fflush(output_stream);
             } else {
                 let maybe_object = TaggedUnion::<
@@ -2242,6 +2326,8 @@ pub unsafe fn runtime_debug_print_generic_impl(args: RuntimeArguments, isolate: 
 pub const NUM16_BIT_CHUNKS: i32 = 4;
 
 pub unsafe fn runtime_debug_print_ptr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_ptr_impl(args, isolate).base.ptr()
 }
@@ -2249,13 +2335,14 @@ pub unsafe fn runtime_debug_print_ptr(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn runtime_debug_print_ptr_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
+    // DCHECK_EQ(args.length(), 1);
     rt::object!(os = StdoutStream::construct());
     let maybe_object =
         TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
             *args.address_of_arg_at(0),
         );
     if !maybe_object.base.is_cleared_weak() {
-        let object = maybe_object.base.get_heap_object_or_smi_weak();
+        let object = maybe_object.base.get_heap_object_or_smi();
         let mut pointer: usize = 0;
         if Object::to_integer_index(object, &raw mut pointer) {
             let from_pointer =
@@ -2270,6 +2357,8 @@ pub unsafe fn runtime_debug_print_ptr_impl(args: RuntimeArguments, isolate: *mut
 }
 
 pub unsafe fn runtime_debug_print_word(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_word_impl(args, isolate).base.ptr()
 }
@@ -2285,13 +2374,12 @@ pub unsafe fn runtime_debug_print_word_impl(args: RuntimeArguments, isolate: *mu
     for i in 0..RUNTIME_DEBUG_PRINT_WORD_IMPL_NUM16_BIT_CHUNKS {
         value <<= 16;
         check_unless_fuzzing!(is_smi_object(args.index(i)), c"IsSmi(args[i])");
-        let chunk = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(i)).value() as u32;
+        let chunk = cast::<Smi, Object, _, TaggedSmi>(args.index(i)).value() as u32;
         // We encode 16 bit per chunk only!
         check_unless_fuzzing!((chunk & 0xFFFF0000) == 0, c"(chunk & 0xFFFF0000) == 0");
         value |= chunk as usize;
     }
-    if !is_smi_object(args.index(4))
-        || cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(4)).value() == fileno(*stderr.p())
+    if !is_smi_object(args.index(4)) || cast::<Smi, Object, _, TaggedSmi>(args.index(4)).value() == fileno(*stderr.p())
     {
         rt::object!(os = StderrStream::construct());
         ostream::shl(
@@ -2317,6 +2405,8 @@ pub unsafe fn runtime_debug_print_word_impl(args: RuntimeArguments, isolate: *mu
 pub const RUNTIME_DEBUG_PRINT_WORD_IMPL_NUM16_BIT_CHUNKS: i32 = 4;
 
 pub unsafe fn runtime_debug_print_float(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_float_impl(args, isolate).base.ptr()
 }
@@ -2332,17 +2422,16 @@ pub unsafe fn runtime_debug_print_float_impl(args: RuntimeArguments, isolate: *m
     for i in 0..RUNTIME_DEBUG_PRINT_FLOAT_IMPL_NUM16_BIT_CHUNKS {
         value <<= 16;
         check_unless_fuzzing!(is_smi_object(args.index(i)), c"IsSmi(args[i])");
-        let chunk = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(i)).value() as u32;
+        let chunk = cast::<Smi, Object, _, TaggedSmi>(args.index(i)).value() as u32;
         // We encode 16 bit per chunk only!
         check_unless_fuzzing!((chunk & 0xFFFF0000) == 0, c"(chunk & 0xFFFF0000) == 0");
         value |= chunk as usize;
     }
-    if !is_smi_object(args.index(4))
-        || cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(4)).value() == fileno(*stderr.p())
+    if !is_smi_object(args.index(4)) || cast::<Smi, Object, _, TaggedSmi>(args.index(4)).value() == fileno(*stderr.p())
     {
         rt::object!(os = StderrStream::construct());
         let precision = ios_base::precision(rt::virtual_base_const::<StderrStream, ios_base>(os, -3));
-        let d = bit_cast::<usize, f64>(&raw const value);
+        let d = bit_cast::<f64, _>(&raw const value);
         ostream::shl_f64(print___iom_t5(os as *mut ostream, setprecision_2(20)), d);
         if isnan_f64(d) {
             print_str(
@@ -2361,7 +2450,7 @@ pub unsafe fn runtime_debug_print_float_impl(args: RuntimeArguments, isolate: *m
     } else {
         rt::object!(os = StdoutStream::construct());
         let precision = ios_base::precision(rt::virtual_base_const::<StdoutStream, ios_base>(os, -3));
-        let d = bit_cast::<usize, f64>(&raw const value);
+        let d = bit_cast::<f64, _>(&raw const value);
         ostream::shl_f64(print___iom_t5(os as *mut ostream, setprecision_2(20)), d);
         if isnan_f64(d) {
             print_str(
@@ -2388,6 +2477,8 @@ pub unsafe fn runtime_print_with_name_for_assert(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_print_with_name_for_assert_impl(args, isolate).base.ptr()
 }
@@ -2396,20 +2487,22 @@ pub unsafe fn runtime_print_with_name_for_assert(
 pub unsafe fn runtime_print_with_name_for_assert_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let name = cast::<TaggedObject, Tagged<String>, String, Object>(args.index(0));
-    print_f(c" * ".as_ptr(), rt::va!());
+    let name = cast::<String, Object, _, Tagged<String>>(args.index(0));
+    printf(c" * ".as_ptr(), rt::va!());
     rt::object!(stream = StringCharacterStream::construct(name, 0));
     while StringCharacterStream::has_more(stream) {
         let character = StringCharacterStream::get_next(stream);
-        print_f(c"%c".as_ptr(), rt::va!(character as i32));
+        printf(c"%c".as_ptr(), rt::va!(character as i32));
     }
-    print_f(c": ".as_ptr(), rt::va!());
+    printf(c": ".as_ptr(), rt::va!());
     objects::short_print(args.index(1), *stdout.p());
-    print_f(c"\n".as_ptr(), rt::va!());
+    printf(c"\n".as_ptr(), rt::va!());
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_debug_trace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_trace_impl(args, isolate).base.ptr()
 }
@@ -2421,6 +2514,8 @@ pub unsafe fn runtime_debug_trace_impl(args: RuntimeArguments, isolate: *mut Iso
 }
 
 pub unsafe fn runtime_debug_trace_minimal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_trace_minimal_impl(args, isolate).base.ptr()
 }
@@ -2436,6 +2531,8 @@ pub unsafe fn runtime_debug_trace_minimal_impl(args: RuntimeArguments, isolate: 
 pub unsafe fn runtime_global_print(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // This will not allocate (flatten the string), but it may run
     // very slowly for very deeply nested ConsStrings.  For debugging use only.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_global_print_impl(args, isolate).base.ptr()
 }
@@ -2447,7 +2544,7 @@ pub unsafe fn runtime_global_print_impl(args: RuntimeArguments, isolate: *mut Is
     if args.length() >= 2 {
         // Args: object, stream.
         if is_smi_object(args.index(1)) {
-            let output_int = cast::<TaggedObject, TaggedSmi, Smi, Object>(args.index(1)).value();
+            let output_int = cast::<Smi, Object, _, TaggedSmi>(args.index(1)).value();
             if output_int == fileno(*stderr.p()) {
                 output_stream = *stderr.p();
             }
@@ -2457,17 +2554,19 @@ pub unsafe fn runtime_global_print_impl(args: RuntimeArguments, isolate: *mut Is
     if !is_string(args.index(0)) {
         return args.index(0);
     }
-    let string = cast::<TaggedObject, Tagged<String>, String, Object>(args.index(0));
+    let string = cast::<String, Object, _, Tagged<String>>(args.index(0));
     rt::object!(stream = StringCharacterStream::construct(string, 0));
     while StringCharacterStream::has_more(stream) {
         let character = StringCharacterStream::get_next(stream);
-        print_f_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
+        printf_io_file(output_stream, c"%c".as_ptr(), rt::va!(character as i32));
     }
     fflush(output_stream);
     TaggedObject::from_tagged_impl(string.base.base)
 }
 
 pub unsafe fn runtime_system_break(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_system_break_impl(args, isolate).base.ptr()
 }
@@ -2482,6 +2581,8 @@ pub unsafe fn runtime_system_break_impl(args: RuntimeArguments, isolate: *mut Is
 }
 
 pub unsafe fn runtime_set_force_slow_path(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_force_slow_path_impl(args, isolate).base.ptr()
 }
@@ -2496,12 +2597,15 @@ pub unsafe fn runtime_set_force_slow_path_impl(args: RuntimeArguments, isolate: 
         // This function is fuzzer exposed and as such we might not always have an
         // input that is_true or IsFalse. In these cases we assume that if !is_true
         // then it IsFalse when fuzzing.
+        // DCHECK(IsFalse(arg) || v8_flags.fuzzing);
         Isolate::set_force_slow_path(isolate, false);
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_abort(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_impl(args, isolate).base.ptr()
 }
@@ -2517,6 +2621,8 @@ pub unsafe fn runtime_abort_impl(args: RuntimeArguments, isolate: *mut Isolate) 
 }
 
 pub unsafe fn runtime_abort_js(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_js_impl(args, isolate).base.ptr()
 }
@@ -2525,27 +2631,25 @@ pub unsafe fn runtime_abort_js(args_length: i32, args_object: *mut usize, isolat
 pub unsafe fn runtime_abort_js_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let message = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    if V8_FLAGS.disable_abortjs.to_bool() {
+    let message = DirectHandle::from_handle(args.at::<String>(0));
+    if V8_FLAGS.disable_abortjs.to_value() {
         OS::print_error(
             c"[disabled] abort: %s\n".as_ptr(),
-            rt::va!(
-                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
-            ),
+            rt::va!(rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut())).0.get()),
         );
         return TaggedObject::new();
     }
     OS::print_error(
         c"abort: %s\n".as_ptr(),
-        rt::va!(
-            rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
-        ),
+        rt::va!(rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut())).0.get()),
     );
     Isolate::print_stack(isolate, *stderr.p(), PrintStackMode::PrintStackVerbose, AllowAllocation::new(true));
     OS::abort()
 }
 
 pub unsafe fn runtime_abort_csa_dcheck(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_abort_csa_dcheck_impl(args, isolate).base.ptr()
 }
@@ -2554,7 +2658,7 @@ pub unsafe fn runtime_abort_csa_dcheck(args_length: i32, args_object: *mut usize
 pub unsafe fn runtime_abort_csa_dcheck_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let message = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let message = DirectHandle::from_handle(args.at::<String>(0));
     if controlled_crashes_are_harmless() {
         OS::print_error(c"Safely terminating process due to CSA check failure\n".as_ptr(), rt::va!());
         // Also prefix the error message (printed below). This has two purposes:
@@ -2562,28 +2666,28 @@ pub unsafe fn runtime_abort_csa_dcheck_impl(args: RuntimeArguments, isolate: *mu
         // fuzzers that pattern-match on stderr output to ignore these failures.
         OS::print_error(
             c"The following harmless failure was encountered: %s\n".as_ptr(),
-            rt::va!(
-                rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get()
-            ),
+            rt::va!(rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut())).0.get()),
         );
     } else {
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, message_str = String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>()));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, message_str = String::to_c_string(message.arrow().arrow().arrow(), ptr::null_mut()));
         OS::print_error(c"abort: CSA_DCHECK failed: %s\n\n".as_ptr(), rt::va!(message_str.get()));
         Isolate::push_stack_trace_and_die(
             isolate,
             message_str.get(),
             HeapObject::ptr(message.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
     }
     OS::abort()
 }
 
 pub unsafe fn runtime_disassemble_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_disassemble_function_impl(args, isolate).base.ptr()
 }
@@ -2599,6 +2703,8 @@ pub unsafe fn runtime_verify_get_js_builtin_state(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_verify_get_js_builtin_state_impl(args, isolate).base.ptr()
 }
@@ -2624,13 +2730,15 @@ pub unsafe fn stack_size(isolate: *mut Isolate) -> i32 {
 pub unsafe fn print_indentation(stack_size: i32) {
     let max_display: i32 = 80;
     if stack_size <= max_display {
-        print_f(c"%4d:%*s".as_ptr(), rt::va!(stack_size, stack_size, rt::EMPTY.as_ptr()));
+        printf(c"%4d:%*s".as_ptr(), rt::va!(stack_size, stack_size, rt::EMPTY.as_ptr()));
     } else {
-        print_f(c"%4d:%*s".as_ptr(), rt::va!(stack_size, max_display, c"...".as_ptr()));
+        printf(c"%4d:%*s".as_ptr(), rt::va!(stack_size, max_display, c"...".as_ptr()));
     }
 }
 
 pub unsafe fn runtime_trace_enter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_trace_enter_impl(args, isolate).base.ptr()
 }
@@ -2639,11 +2747,13 @@ pub unsafe fn runtime_trace_enter(args_length: i32, args_object: *mut usize, iso
 pub unsafe fn runtime_trace_enter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     print_indentation(stack_size(isolate));
     JavaScriptFrame::print_top(isolate, *stdout.p(), true, false);
-    print_f(c" {\n".as_ptr(), rt::va!());
+    printf(c" {\n".as_ptr(), rt::va!());
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn runtime_trace_exit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_trace_exit_impl(args, isolate).base.ptr()
 }
@@ -2653,14 +2763,16 @@ pub unsafe fn runtime_trace_exit_impl(args: RuntimeArguments, isolate: *mut Isol
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     let obj = args.index(0);
     print_indentation(stack_size(isolate));
-    print_f(c"} -> ".as_ptr(), rt::va!());
+    printf(c"} -> ".as_ptr(), rt::va!());
     objects::short_print(obj, *stdout.p());
-    print_f(c"\n".as_ptr(), rt::va!());
+    printf(c"\n".as_ptr(), rt::va!());
     // return TOS
     obj
 }
 
 pub unsafe fn runtime_have_same_map(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_have_same_map_impl(args, isolate).base.ptr()
 }
@@ -2670,8 +2782,8 @@ pub unsafe fn runtime_have_same_map_impl(args: RuntimeArguments, isolate: *mut I
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(!is_smi_object(args.index(0)), c"!IsSmi(args[0])");
     check_unless_fuzzing!(!is_smi_object(args.index(1)), c"!IsSmi(args[1])");
-    let obj1 = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(0));
-    let obj2 = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(1));
+    let obj1 = cast::<HeapObject, Object, _, TaggedHeapObject>(args.index(0));
+    let obj2 = cast::<HeapObject, Object, _, TaggedHeapObject>(args.index(1));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
@@ -2683,6 +2795,8 @@ pub unsafe fn runtime_have_same_map_impl(args: RuntimeArguments, isolate: *mut I
 }
 
 pub unsafe fn runtime_in_large_object_space(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_in_large_object_space_impl(args, isolate).base.ptr()
 }
@@ -2691,7 +2805,7 @@ pub unsafe fn runtime_in_large_object_space(args_length: i32, args_object: *mut 
 pub unsafe fn runtime_in_large_object_space_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
-    let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(0));
+    let obj = cast::<HeapObject, Object, _, TaggedHeapObject>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
@@ -2719,6 +2833,8 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_elements_in_a_large_object_space_impl(args, isolate).base.ptr()
 }
@@ -2730,7 +2846,7 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space_impl(
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_array(args.index(0)), c"IsJSArray(args[0])");
-    let array = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(args.index(0));
+    let array = cast::<JSArray, Object, _, Tagged<JSArray>>(args.index(0));
     let elements = JSObject::elements(array.arrow() as *const JSObject);
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
@@ -2751,6 +2867,8 @@ pub unsafe fn runtime_has_elements_in_a_large_object_space_impl(
 }
 
 pub unsafe fn runtime_has_cow_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_cow_elements_impl(args, isolate).base.ptr()
 }
@@ -2759,7 +2877,7 @@ pub unsafe fn runtime_has_cow_elements(args_length: i32, args_object: *mut usize
 pub unsafe fn runtime_has_cow_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_array(args.index(0)), c"IsJSArray(args[0])");
-    let array = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(args.index(0));
+    let array = cast::<JSArray, Object, _, Tagged<JSArray>>(args.index(0));
     let elements = JSObject::elements(array.arrow() as *const JSObject);
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), FixedArrayBase::is_cow_array(elements.arrow())).base.base,
@@ -2767,6 +2885,8 @@ pub unsafe fn runtime_has_cow_elements_impl(args: RuntimeArguments, isolate: *mu
 }
 
 pub unsafe fn runtime_in_young_generation(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_in_young_generation_impl(args, isolate).base.ptr()
 }
@@ -2785,10 +2905,7 @@ pub unsafe fn disallow_codegen_from_strings_callback(
     source: Local<Value>,
     is_code_kind: bool,
 ) -> ModifyCodeGenerationFromStringsResult {
-    ModifyCodeGenerationFromStringsResult {
-        codegen_allowed: false,
-        modified_source: MaybeLocal::<v8_primitive::String>::new(),
-    }
+    ModifyCodeGenerationFromStringsResult { codegen_allowed: false, modified_source: MaybeLocal::new() }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -2805,6 +2922,8 @@ pub unsafe fn runtime_disallow_codegen_from_strings(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_disallow_codegen_from_strings_impl(args, isolate).base.ptr()
 }
@@ -2817,7 +2936,7 @@ pub unsafe fn runtime_disallow_codegen_from_strings_impl(
 ) -> TaggedObject {
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_boolean(args.index(0)), c"IsBoolean(args[0])");
-    let flag = Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
+    let flag = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(0)).arrow(), isolate);
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     v8_isolate::Isolate::set_modify_code_generation_from_strings_callback(
         v8_isolate,
@@ -2827,6 +2946,8 @@ pub unsafe fn runtime_disallow_codegen_from_strings_impl(
 }
 
 pub unsafe fn runtime_regexp_has_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_has_bytecode_impl(args, isolate).base.ptr()
 }
@@ -2840,10 +2961,10 @@ pub unsafe fn runtime_regexp_has_bytecode_impl(args: RuntimeArguments, isolate: 
     let is_latin1 = Boolean::to_bool(args.at::<Boolean>(1).arrow().arrow(), isolate);
     let mut result = false;
     if JSRegExp::has_data(regexp.arrow().arrow()) {
-        let data = JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+        let data = JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new(isolate));
         if matches!(RegExpData::type_tag(data.arrow()), RegExpDataType::IRREGEXP) {
             result = IrRegExpData::has_bytecode(
-                trusted_cast::<Tagged<RegExpData>, Tagged<IrRegExpData>, IrRegExpData, RegExpData>(data).arrow(),
+                trusted_cast::<IrRegExpData, RegExpData, _, Tagged<IrRegExpData>>(data).arrow(),
                 is_latin1,
             );
         }
@@ -2856,6 +2977,8 @@ pub unsafe fn runtime_regexp_has_native_code(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_has_native_code_impl(args, isolate).base.ptr()
 }
@@ -2869,10 +2992,10 @@ pub unsafe fn runtime_regexp_has_native_code_impl(args: RuntimeArguments, isolat
     let is_latin1 = Boolean::to_bool(args.at::<Boolean>(1).arrow().arrow(), isolate);
     let mut result = false;
     if JSRegExp::has_data(regexp.arrow().arrow()) {
-        let data = JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+        let data = JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new(isolate));
         if matches!(RegExpData::type_tag(data.arrow()), RegExpDataType::IRREGEXP) {
             result = IrRegExpData::has_code(
-                trusted_cast::<Tagged<RegExpData>, Tagged<IrRegExpData>, IrRegExpData, RegExpData>(data).arrow(),
+                trusted_cast::<IrRegExpData, RegExpData, _, Tagged<IrRegExpData>>(data).arrow(),
                 is_latin1,
             );
         }
@@ -2891,6 +3014,8 @@ pub unsafe fn runtime_regexp_quick_check_rejects(
     // Returns true iff the regexp cannot match a string starting with |c|,
     // according to the quick-check filters.  Lets tests assert that a filter was
     // actually built, which exec results alone cannot show.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_quick_check_rejects_impl(args, isolate).base.ptr()
 }
@@ -2916,7 +3041,7 @@ pub unsafe fn runtime_regexp_quick_check_rejects_impl(args: RuntimeArguments, is
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
             RegExpData::quick_check_rejects(
-                JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
+                JSRegExp::data(regexp.arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
                 FlatContent::to_one_byte_vector(&raw const content),
                 0,
             ),
@@ -2927,6 +3052,8 @@ pub unsafe fn runtime_regexp_quick_check_rejects_impl(args: RuntimeArguments, is
 }
 
 pub unsafe fn runtime_regexp_type_tag(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_type_tag_impl(args, isolate).base.ptr()
 }
@@ -2936,9 +3063,9 @@ pub unsafe fn runtime_regexp_type_tag_impl(args: RuntimeArguments, isolate: *mut
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
-    let regexp = cast::<TaggedObject, Tagged<JSRegExp>, JSRegExp, Object>(args.index(0));
+    let regexp = cast::<JSRegExp, Object, _, Tagged<JSRegExp>>(args.index(0));
     let type_str: *const i8 = if JSRegExp::has_data(regexp.arrow()) {
-        match RegExpData::type_tag(JSRegExp::data(regexp.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow()) {
+        match RegExpData::type_tag(JSRegExp::data(regexp.arrow(), IsolateForSandbox::new(isolate)).arrow()) {
             RegExpDataType::ATOM => c"ATOM".as_ptr(),
             RegExpDataType::IRREGEXP => c"IRREGEXP".as_ptr(),
             RegExpDataType::EXPERIMENTAL => c"EXPERIMENTAL".as_ptr(),
@@ -2947,7 +3074,7 @@ pub unsafe fn runtime_regexp_type_tag_impl(args: RuntimeArguments, isolate: *mut
         c"NOT_COMPILED".as_ptr()
     };
     TaggedObject::from_tagged_impl(
-        FactoryBase::<Factory>::new_string_from_ascii_checked(
+        FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             type_str,
             AllocationType::Young,
@@ -2959,6 +3086,8 @@ pub unsafe fn runtime_regexp_type_tag_impl(args: RuntimeArguments, isolate: *mut
 }
 
 pub unsafe fn runtime_regexp_is_unmodified(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_is_unmodified_impl(args, isolate).base.ptr()
 }
@@ -2968,13 +3097,15 @@ pub unsafe fn runtime_regexp_is_unmodified_impl(args: RuntimeArguments, isolate:
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_regexp(args.index(0)), c"IsJSRegExp(args[0])");
-    let regexp = DirectHandle::<JSRegExp>::from_handle(args.at::<JSRegExp>(0));
+    let regexp = DirectHandle::from_handle(args.at::<JSRegExp>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), RegExp::is_unmodified_regexp(isolate, regexp)).base.base,
     )
 }
 
 pub unsafe fn runtime_has_fast_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fast_elements_impl(args, isolate).base.ptr()
 }
@@ -2982,14 +3113,14 @@ pub unsafe fn runtime_has_fast_elements(args_length: i32, args_object: *mut usiz
 #[inline(always)]
 pub unsafe fn runtime_has_fast_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3002,6 +3133,8 @@ pub unsafe fn runtime_has_fast_elements_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_has_smi_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_smi_elements_impl(args, isolate).base.ptr()
 }
@@ -3009,14 +3142,14 @@ pub unsafe fn runtime_has_smi_elements(args_length: i32, args_object: *mut usize
 #[inline(always)]
 pub unsafe fn runtime_has_smi_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3029,6 +3162,8 @@ pub unsafe fn runtime_has_smi_elements_impl(args: RuntimeArguments, isolate: *mu
 }
 
 pub unsafe fn runtime_has_object_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_object_elements_impl(args, isolate).base.ptr()
 }
@@ -3036,14 +3171,14 @@ pub unsafe fn runtime_has_object_elements(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_has_object_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3060,6 +3195,8 @@ pub unsafe fn runtime_has_smi_or_object_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_smi_or_object_elements_impl(args, isolate).base.ptr()
 }
@@ -3067,14 +3204,14 @@ pub unsafe fn runtime_has_smi_or_object_elements(
 #[inline(always)]
 pub unsafe fn runtime_has_smi_or_object_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3089,6 +3226,8 @@ pub unsafe fn runtime_has_smi_or_object_elements_impl(args: RuntimeArguments, is
 }
 
 pub unsafe fn runtime_has_double_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_double_elements_impl(args, isolate).base.ptr()
 }
@@ -3096,14 +3235,14 @@ pub unsafe fn runtime_has_double_elements(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_has_double_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3116,6 +3255,8 @@ pub unsafe fn runtime_has_double_elements_impl(args: RuntimeArguments, isolate: 
 }
 
 pub unsafe fn runtime_has_holey_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_holey_elements_impl(args, isolate).base.ptr()
 }
@@ -3123,14 +3264,14 @@ pub unsafe fn runtime_has_holey_elements(args_length: i32, args_object: *mut usi
 #[inline(always)]
 pub unsafe fn runtime_has_holey_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3147,6 +3288,8 @@ pub unsafe fn runtime_has_dictionary_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_dictionary_elements_impl(args, isolate).base.ptr()
 }
@@ -3154,14 +3297,14 @@ pub unsafe fn runtime_has_dictionary_elements(
 #[inline(always)]
 pub unsafe fn runtime_has_dictionary_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3174,6 +3317,8 @@ pub unsafe fn runtime_has_dictionary_elements_impl(args: RuntimeArguments, isola
 }
 
 pub unsafe fn runtime_has_packed_elements(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_packed_elements_impl(args, isolate).base.ptr()
 }
@@ -3181,14 +3326,14 @@ pub unsafe fn runtime_has_packed_elements(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_has_packed_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3205,6 +3350,8 @@ pub unsafe fn runtime_has_sloppy_arguments_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_sloppy_arguments_elements_impl(args, isolate).base.ptr()
 }
@@ -3215,14 +3362,14 @@ pub unsafe fn runtime_has_sloppy_arguments_elements_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3239,6 +3386,8 @@ pub unsafe fn runtime_has_sloppy_arguments_elements_impl(
 /// Properties test sitting with elements tests - not fooling anyone.
 pub unsafe fn runtime_has_fast_properties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Properties test sitting with elements tests - not fooling anyone.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fast_properties_impl(args, isolate).base.ptr()
 }
@@ -3247,14 +3396,14 @@ pub unsafe fn runtime_has_fast_properties(args_length: i32, args_object: *mut us
 pub unsafe fn runtime_has_fast_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Properties test sitting with elements tests - not fooling anyone.
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
@@ -3276,6 +3425,8 @@ pub unsafe fn runtime_has_fixed_bigint64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_bigint64_elements_impl(args, isolate).base.ptr()
 }
@@ -3285,6 +3436,8 @@ pub unsafe fn runtime_has_fixed_big_uint64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_big_uint64_elements_impl(args, isolate).base.ptr()
 }
@@ -3294,6 +3447,8 @@ pub unsafe fn runtime_has_fixed_float16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float16_elements_impl(args, isolate).base.ptr()
 }
@@ -3303,6 +3458,8 @@ pub unsafe fn runtime_has_fixed_float32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float32_elements_impl(args, isolate).base.ptr()
 }
@@ -3312,6 +3469,8 @@ pub unsafe fn runtime_has_fixed_float64_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_float64_elements_impl(args, isolate).base.ptr()
 }
@@ -3321,6 +3480,8 @@ pub unsafe fn runtime_has_fixed_int16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int16_elements_impl(args, isolate).base.ptr()
 }
@@ -3330,6 +3491,8 @@ pub unsafe fn runtime_has_fixed_int32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int32_elements_impl(args, isolate).base.ptr()
 }
@@ -3339,6 +3502,8 @@ pub unsafe fn runtime_has_fixed_int8_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_int8_elements_impl(args, isolate).base.ptr()
 }
@@ -3348,6 +3513,8 @@ pub unsafe fn runtime_has_fixed_uint16_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint16_elements_impl(args, isolate).base.ptr()
 }
@@ -3357,6 +3524,8 @@ pub unsafe fn runtime_has_fixed_uint32_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint32_elements_impl(args, isolate).base.ptr()
 }
@@ -3366,6 +3535,8 @@ pub unsafe fn runtime_has_fixed_uint8_clamped_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint8_clamped_elements_impl(args, isolate).base.ptr()
 }
@@ -3375,6 +3546,8 @@ pub unsafe fn runtime_has_fixed_uint8_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fixed_uint8_elements_impl(args, isolate).base.ptr()
 }
@@ -3382,20 +3555,20 @@ pub unsafe fn runtime_has_fixed_uint8_elements(
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_bigint64_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_bigint64_elements(obj.arrow())).base.base,
     )
@@ -3407,20 +3580,20 @@ pub unsafe fn runtime_has_fixed_big_uint64_elements_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_big_uint64_elements(obj.arrow())).base.base,
     )
@@ -3429,20 +3602,20 @@ pub unsafe fn runtime_has_fixed_big_uint64_elements_impl(
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_float16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float16_elements(obj.arrow())).base.base,
     )
@@ -3451,20 +3624,20 @@ pub unsafe fn runtime_has_fixed_float16_elements_impl(args: RuntimeArguments, is
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_float32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float32_elements(obj.arrow())).base.base,
     )
@@ -3473,20 +3646,20 @@ pub unsafe fn runtime_has_fixed_float32_elements_impl(args: RuntimeArguments, is
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_float64_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_float64_elements(obj.arrow())).base.base,
     )
@@ -3495,20 +3668,20 @@ pub unsafe fn runtime_has_fixed_float64_elements_impl(args: RuntimeArguments, is
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_int16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int16_elements(obj.arrow())).base.base,
     )
@@ -3517,20 +3690,20 @@ pub unsafe fn runtime_has_fixed_int16_elements_impl(args: RuntimeArguments, isol
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_int32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int32_elements(obj.arrow())).base.base,
     )
@@ -3539,20 +3712,20 @@ pub unsafe fn runtime_has_fixed_int32_elements_impl(args: RuntimeArguments, isol
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_int8_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_int8_elements(obj.arrow())).base.base,
     )
@@ -3561,20 +3734,20 @@ pub unsafe fn runtime_has_fixed_int8_elements_impl(args: RuntimeArguments, isola
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_uint16_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint16_elements(obj.arrow())).base.base,
     )
@@ -3583,20 +3756,20 @@ pub unsafe fn runtime_has_fixed_uint16_elements_impl(args: RuntimeArguments, iso
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_uint32_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint32_elements(obj.arrow())).base.base,
     )
@@ -3608,20 +3781,20 @@ pub unsafe fn runtime_has_fixed_uint8_clamped_elements_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint8_clamped_elements(obj.arrow())).base.base,
     )
@@ -3630,20 +3803,20 @@ pub unsafe fn runtime_has_fixed_uint8_clamped_elements_impl(
 #[inline(always)]
 pub unsafe fn runtime_has_fixed_uint8_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     if args.length() != 1 {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"args.length() == 1".as_ptr()));
         }
     }
     if !is_js_object(args.index(0)) {
-        if V8_FLAGS.fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"IsJSObject(args[0])".as_ptr()));
         }
     }
-    let obj = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(args.index(0));
+    let obj = cast::<JSObject, Object, _, Tagged<JSObject>>(args.index(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), JSObject::has_fixed_uint8_elements(obj.arrow())).base.base,
     )
@@ -3654,6 +3827,8 @@ pub unsafe fn runtime_is_concat_spreadable_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_concat_spreadable_protector_impl(args, isolate).base.ptr()
 }
@@ -3675,6 +3850,8 @@ pub unsafe fn runtime_typed_array_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_typed_array_species_protector_impl(args, isolate).base.ptr()
 }
@@ -3696,6 +3873,8 @@ pub unsafe fn runtime_regexp_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_regexp_species_protector_impl(args, isolate).base.ptr()
 }
@@ -3714,6 +3893,8 @@ pub unsafe fn runtime_promise_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_species_protector_impl(args, isolate).base.ptr()
 }
@@ -3732,6 +3913,8 @@ pub unsafe fn runtime_array_species_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_species_protector_impl(args, isolate).base.ptr()
 }
@@ -3750,6 +3933,8 @@ pub unsafe fn runtime_map_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_map_iterator_protector_impl(args, isolate).base.ptr()
 }
@@ -3768,6 +3953,8 @@ pub unsafe fn runtime_set_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_iterator_protector_impl(args, isolate).base.ptr()
 }
@@ -3786,6 +3973,8 @@ pub unsafe fn runtime_string_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_iterator_protector_impl(args, isolate).base.ptr()
 }
@@ -3804,6 +3993,8 @@ pub unsafe fn runtime_array_iterator_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_iterator_protector_impl(args, isolate).base.ptr()
 }
@@ -3818,6 +4009,8 @@ pub unsafe fn runtime_array_iterator_protector_impl(args: RuntimeArguments, isol
 }
 
 pub unsafe fn runtime_no_elements_protector(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_no_elements_protector_impl(args, isolate).base.ptr()
 }
@@ -3834,6 +4027,8 @@ pub unsafe fn runtime_string_wrapper_to_primitive_protector(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_wrapper_to_primitive_protector_impl(args, isolate).base.ptr()
 }
@@ -3871,6 +4066,8 @@ pub unsafe fn runtime_serialize_deserialize_now(
     //
     // The current isolate should not be modified by this call and can keep running
     // once it completes.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_serialize_deserialize_now_impl(args, isolate).base.ptr()
 }
@@ -3888,6 +4085,8 @@ pub unsafe fn runtime_serialize_deserialize_now_impl(args: RuntimeArguments, iso
 }
 
 pub unsafe fn runtime_heap_object_verify(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_heap_object_verify_impl(args, isolate).base.ptr()
 }
@@ -3896,15 +4095,12 @@ pub unsafe fn runtime_heap_object_verify(args_length: i32, args_object: *mut usi
 pub unsafe fn runtime_heap_object_verify_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let object = DirectHandle::from_handle(args.at::<Object>(0));
     check!(is_object(object.deref_object().base), c"IsObject(*object)");
     if is_heap_object(object.deref_object()) {
         check!(
             is_map_heap_object(
-                HeapObject::map(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object.deref_object()).arrow()
-                )
-                .base
+                HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(object.deref_object()).arrow()).base
             ),
             c"IsMap(Cast<HeapObject>(*object)->map())"
         );
@@ -3919,6 +4115,8 @@ pub unsafe fn runtime_complete_inobject_slack_tracking(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_complete_inobject_slack_tracking_impl(args, isolate).base.ptr()
 }
@@ -3933,7 +4131,7 @@ pub unsafe fn runtime_complete_inobject_slack_tracking_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_object(args.index(0)), c"IsJSObject(args[0])");
-    let object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
+    let object = DirectHandle::from_handle(args.at::<JSObject>(0));
     MapUpdater::complete_inobject_slack_tracking(
         isolate,
         HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
@@ -3962,6 +4160,8 @@ pub unsafe fn runtime_major_gc_for_compiler_testing(
     // combination for --expose-gc, but optimizing compilers will treat that as a
     // generic runtime call with arbitrary side effects, which may impact various
     // optimizations.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_major_gc_for_compiler_testing_impl(args, isolate).base.ptr()
 }
@@ -3973,7 +4173,7 @@ pub unsafe fn runtime_major_gc_for_compiler_testing_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_value() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_value(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
@@ -3993,6 +4193,8 @@ pub unsafe fn runtime_turbofan_static_assert(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_turbofan_static_assert_impl(args, isolate).base.ptr()
 }
@@ -4005,6 +4207,8 @@ pub unsafe fn runtime_turbofan_static_assert_impl(args: RuntimeArguments, isolat
 }
 
 pub unsafe fn runtime_assert_peeled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_peeled_impl(args, isolate).base.ptr()
 }
@@ -4018,6 +4222,8 @@ pub unsafe fn runtime_assert_peeled_impl(args: RuntimeArguments, isolate: *mut I
 }
 
 pub unsafe fn runtime_assert_not_peeled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_not_peeled_impl(args, isolate).base.ptr()
 }
@@ -4035,6 +4241,8 @@ pub unsafe fn runtime_assert_escape_analysis_elided(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_assert_escape_analysis_elided_impl(args, isolate).base.ptr()
 }
@@ -4051,6 +4259,8 @@ pub unsafe fn runtime_assert_escape_analysis_elided_impl(
 }
 
 pub unsafe fn runtime_is_being_interpreted(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_being_interpreted_impl(args, isolate).base.ptr()
 }
@@ -4066,6 +4276,8 @@ pub unsafe fn runtime_enable_code_logging_for_testing(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_enable_code_logging_for_testing_impl(args, isolate).base.ptr()
 }
@@ -4252,7 +4464,7 @@ pub struct NoopListenerVtable {
 
 pub static NOOP_LISTENER_VTABLE: rt::Const<(rt::VTable<NoopListenerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NoopListenerVtable {
         destroy: NoopListener::destroy,
         delete: |p0| unsafe {
@@ -4329,6 +4541,8 @@ pub unsafe fn runtime_new_regexp_with_backtrack_limit(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_regexp_with_backtrack_limit_impl(args, isolate).base.ptr()
 }
@@ -4343,21 +4557,19 @@ pub unsafe fn runtime_new_regexp_with_backtrack_limit_impl(
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     check_unless_fuzzing!(is_string(args.index(1)), c"IsString(args[1])");
     check_unless_fuzzing!(is_smi_object(args.index(2)), c"IsSmi(args[2])");
-    let pattern = DirectHandle::<String>::from_handle(args.at::<String>(0));
-    let flags_string = DirectHandle::<String>::from_handle(args.at::<String>(1));
+    let pattern = DirectHandle::from_handle(args.at::<String>(0));
+    let flags_string = DirectHandle::from_handle(args.at::<String>(1));
     let backtrack_limit = args.smi_value_at(2);
     check_unless_fuzzing!(backtrack_limit >= 0, c"backtrack_limit >= 0");
     let mut maybe_flags = JSRegExp::flags_from_string(isolate, flags_string);
     check_unless_fuzzing!(maybe_flags.base.base.base.base.base.has_value(), c"maybe_flags.has_value()");
-    let flags = *optional::<Flags<JSRegExpFlag, u32>>::value_mut(&raw mut maybe_flags);
-    let mut result = DirectHandle::<JSRegExp>::new();
-    if !JSRegExp::make(isolate, pattern, flags, backtrack_limit as u32).to(&raw mut result) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
-    return TaggedObject::from_tagged_impl(result.deref().base.base);
+    let flags = *optional::value_mut(&raw mut maybe_flags);
+    return_result_or_failure!(isolate, JSRegExp::make(isolate, pattern, flags, backtrack_limit as u32), JSRegExp);
 }
 
 pub unsafe fn runtime_is64_bit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is64_bit_impl(args, isolate).base.ptr()
 }
@@ -4368,6 +4580,8 @@ pub unsafe fn runtime_is64_bit_impl(args: RuntimeArguments, isolate: *mut Isolat
 }
 
 pub unsafe fn runtime_bigint_max_bits(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_bigint_max_bits_impl(args, isolate).base.ptr()
 }
@@ -4384,6 +4598,8 @@ pub unsafe fn runtime_bigint_max_bits_impl(args: RuntimeArguments, isolate: *mut
 }
 
 pub unsafe fn runtime_is_same_heap_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_same_heap_object_impl(args, isolate).base.ptr()
 }
@@ -4394,8 +4610,8 @@ pub unsafe fn runtime_is_same_heap_object_impl(args: RuntimeArguments, isolate: 
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     check_unless_fuzzing!(is_heap_object(args.index(1)), c"IsHeapObject(args[1])");
-    let obj1 = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
-    let obj2 = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(1));
+    let obj1 = DirectHandle::from_handle(args.at::<HeapObject>(0));
+    let obj2 = DirectHandle::from_handle(args.at::<HeapObject>(1));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
@@ -4408,6 +4624,8 @@ pub unsafe fn runtime_is_same_heap_object_impl(args: RuntimeArguments, isolate: 
 }
 
 pub unsafe fn runtime_is_shared_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_shared_string_impl(args, isolate).base.ptr()
 }
@@ -4417,17 +4635,12 @@ pub unsafe fn runtime_is_shared_string_impl(args: RuntimeArguments, isolate: *mu
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
-    let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
+    let obj = DirectHandle::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
             is_string_heap_object(obj.deref_heap_object())
-                && String::is_shared(
-                    cast::<DirectHandle<HeapObject>, DirectHandle<String>, String, HeapObject>(obj)
-                        .arrow()
-                        .arrow()
-                        .arrow(),
-                ),
+                && String::is_shared(cast::<String, HeapObject, _, DirectHandle<String>>(obj).arrow().arrow().arrow()),
         )
         .base
         .base,
@@ -4439,6 +4652,8 @@ pub unsafe fn runtime_is_in_writable_shared_space(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_in_writable_shared_space_impl(args, isolate).base.ptr()
 }
@@ -4450,7 +4665,7 @@ pub unsafe fn runtime_is_in_writable_shared_space_impl(args: RuntimeArguments, i
     if !is_heap_object(args.index(0)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
-    let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
+    let obj = DirectHandle::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), HeapLayout::in_writable_shared_space(obj.deref_heap_object()))
             .base
@@ -4459,6 +4674,8 @@ pub unsafe fn runtime_is_in_writable_shared_space_impl(args: RuntimeArguments, i
 }
 
 pub unsafe fn runtime_share_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_share_object_impl(args, isolate).base.ptr()
 }
@@ -4467,8 +4684,8 @@ pub unsafe fn runtime_share_object(args_length: i32, args_object: *mut usize, is
 pub unsafe fn runtime_share_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    if !V8_FLAGS.shared_heap.to_bool() {
-        if V8_FLAGS.fuzzing.to_bool() {
+    if !V8_FLAGS.shared_heap.to_value() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.shared_heap".as_ptr()));
@@ -4476,8 +4693,8 @@ pub unsafe fn runtime_share_object_impl(args: RuntimeArguments, isolate: *mut Is
     }
     // String sharing needs to be enabled explicitly. For simplicity, this runtime
     // function only shares any object if shared strings are enabled.
-    if !V8_FLAGS.shared_strings.to_bool() {
-        if V8_FLAGS.fuzzing.to_bool() {
+    if !V8_FLAGS.shared_strings.to_value() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.shared_strings".as_ptr()));
@@ -4489,9 +4706,8 @@ pub unsafe fn runtime_share_object_impl(args: RuntimeArguments, isolate: *mut Is
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
     let obj = args.at::<HeapObject>(0);
     let should_throw: ShouldThrow =
-        if V8_FLAGS.fuzzing.to_bool() { ShouldThrow::DontThrow } else { ShouldThrow::ThrowOnError };
-    let maybe_shared =
-        MaybeDirectHandle::<Object>::from_maybe_handle(Object::share_heap_object(isolate, obj, should_throw));
+        if V8_FLAGS.fuzzing.to_value() { ShouldThrow::DontThrow } else { ShouldThrow::ThrowOnError };
+    let maybe_shared = MaybeDirectHandle::from_maybe_handle(Object::share_heap_object(isolate, obj, should_throw));
     let mut shared = DirectHandle::<Object>::new();
     check_unless_fuzzing!(maybe_shared.to_handle(&raw mut shared), c"maybe_shared.ToHandle(&shared)");
     shared.deref_object()
@@ -4502,6 +4718,8 @@ pub unsafe fn runtime_is_in_place_internalizable_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_in_place_internalizable_string_impl(args, isolate).base.ptr()
 }
@@ -4514,14 +4732,12 @@ pub unsafe fn runtime_is_in_place_internalizable_string_impl(
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
-    let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
+    let obj = DirectHandle::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(
             Isolate::heap_mut(isolate),
             is_string_heap_object(obj.deref_heap_object())
-                && String::is_in_place_internalizable(cast::<TaggedHeapObject, Tagged<String>, String, HeapObject>(
-                    obj.deref_heap_object(),
-                )),
+                && String::is_in_place_internalizable(cast::<String, HeapObject, _, _>(obj.deref_heap_object())),
         )
         .base
         .base,
@@ -4533,6 +4749,8 @@ pub unsafe fn runtime_is_internalized_string(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_internalized_string_impl(args, isolate).base.ptr()
 }
@@ -4542,7 +4760,7 @@ pub unsafe fn runtime_is_internalized_string_impl(args: RuntimeArguments, isolat
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_heap_object(args.index(0)), c"IsHeapObject(args[0])");
-    let obj = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
+    let obj = DirectHandle::from_handle(args.at::<HeapObject>(0));
     TaggedObject::from_tagged_impl(
         Heap::to_boolean(Isolate::heap_mut(isolate), is_internalized_string_heap_object(obj.deref_heap_object()))
             .base
@@ -4551,6 +4769,8 @@ pub unsafe fn runtime_is_internalized_string_impl(args: RuntimeArguments, isolat
 }
 
 pub unsafe fn runtime_string_to_c_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_to_c_string_impl(args, isolate).base.ptr()
 }
@@ -4560,10 +4780,10 @@ pub unsafe fn runtime_string_to_c_string_impl(args: RuntimeArguments, isolate: *
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let string = DirectHandle::from_handle(args.at::<String>(0));
     let mut output_length: usize = 0;
     rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, bytes = String::to_c_string(string.arrow().arrow().arrow(), &raw mut output_length));
-    let result = DirectHandle::<JSArrayBuffer>::from_handle(
+    let result = DirectHandle::from_handle(
         Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
@@ -4581,6 +4801,8 @@ pub unsafe fn runtime_string_to_c_string_impl(args: RuntimeArguments, isolate: *
 }
 
 pub unsafe fn runtime_string_utf8_value(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_utf8_value_impl(args, isolate).base.ptr()
 }
@@ -4590,10 +4812,10 @@ pub unsafe fn runtime_string_utf8_value_impl(args: RuntimeArguments, isolate: *m
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let string = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let string = DirectHandle::from_handle(args.at::<String>(0));
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     rt::object!(value = Utf8Value::construct(v8_isolate, Local::<Value>::from_local(Utils::to_local_string(string))));
-    let result = DirectHandle::<JSArrayBuffer>::from_handle(
+    let result = DirectHandle::from_handle(
         Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             Utf8Value::length(value),
@@ -4611,6 +4833,8 @@ pub unsafe fn runtime_string_utf8_value_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_shared_gc(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_shared_gc_impl(args, isolate).base.ptr()
 }
@@ -4631,6 +4855,8 @@ pub unsafe fn runtime_get_weak_collection_size(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_weak_collection_size_impl(args, isolate).base.ptr()
 }
@@ -4640,10 +4866,10 @@ pub unsafe fn runtime_get_weak_collection_size_impl(args: RuntimeArguments, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_weak_collection(args.index(0)), c"IsJSWeakCollection(args[0])");
-    let collection = DirectHandle::<JSWeakCollection>::from_handle(args.at::<JSWeakCollection>(0));
+    let collection = DirectHandle::from_handle(args.at::<JSWeakCollection>(0));
     TaggedObject::from_tagged_impl(
         Smi::from_int(HashTableBase::number_of_elements(
-            cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+            cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                 collection.arrow().arrow().arrow(),
             ))
             .arrow() as *const HashTableBase,
@@ -4657,6 +4883,8 @@ pub unsafe fn runtime_set_priority_best_effort(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_best_effort_impl(args, isolate).base.ptr()
 }
@@ -4672,6 +4900,8 @@ pub unsafe fn runtime_set_priority_user_visible(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_user_visible_impl(args, isolate).base.ptr()
 }
@@ -4687,6 +4917,8 @@ pub unsafe fn runtime_set_priority_user_blocking(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_priority_user_blocking_impl(args, isolate).base.ptr()
 }
@@ -4702,6 +4934,8 @@ pub unsafe fn runtime_is_efficiency_mode_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_efficiency_mode_enabled_impl(args, isolate).base.ptr()
 }
@@ -4719,6 +4953,8 @@ pub unsafe fn runtime_is_undefined_double_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_undefined_double_enabled_impl(args, isolate).base.ptr()
 }
@@ -4733,6 +4969,8 @@ pub unsafe fn runtime_set_battery_saver_mode(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_battery_saver_mode_impl(args, isolate).base.ptr()
 }
@@ -4762,20 +5000,25 @@ pub unsafe fn runtime_is_wasm_tiering_predictable(
 ) -> usize {
     // Returns true if the tiering state (liftoff, turbofan) of wasm functions can
     // be asserted in a predictable way.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_wasm_tiering_predictable_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_wasm_tiering_predictable_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    // DCHECK_EQ(args.length(), 0);
     let single_isolate = *G_NUM_ISOLATES_FOR_TESTING.p() == 1;
-    let stress_deopt = V8_FLAGS.deopt_every_n_times.to_i32() > 0;
+    let stress_deopt = V8_FLAGS.deopt_every_n_times.to_value() > 0;
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate).boolean_value(single_isolate && !stress_deopt).base.base.base,
     )
 }
 
 pub unsafe fn runtime_get_feedback(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_feedback_impl(args, isolate).base.ptr()
 }
@@ -4784,9 +5027,9 @@ pub unsafe fn runtime_get_feedback(args_length: i32, args_object: *mut usize, is
 pub unsafe fn runtime_get_feedback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let function_object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
+    let function_object = DirectHandle::from_handle(args.at::<Object>(0));
     check_unless_fuzzing!(is_js_function(function_object.deref_object()), c"IsJSFunction(*function_object)");
-    let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(function_object);
+    let function = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(function_object);
     let has_feedback_vector = JSFunction::has_feedback_vector(function.arrow().arrow().arrow());
     let has_bytecode_array =
         SharedFunctionInfo::has_bytecode_array(JSFunction::shared(function.arrow().arrow().arrow()).arrow());
@@ -4799,6 +5042,8 @@ pub unsafe fn runtime_array_buffer_detach_force_wasm(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_array_buffer_detach_force_wasm_impl(args, isolate).base.ptr()
 }
@@ -4810,13 +5055,17 @@ pub unsafe fn runtime_array_buffer_detach_force_wasm_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
-    let array_buffer = cast::<Handle<Object>, Handle<JSArrayBuffer>, JSArrayBuffer, Object>(args.at::<Object>(0));
+    // DCHECK_LE(args.length(), 2);
+    // DCHECK(is_js_array_buffer(*args.at(0)));
+    let array_buffer = cast::<JSArrayBuffer, Object, _, Handle<JSArrayBuffer>>(args.at::<Object>(0));
+    // DCHECK(array_buffer->get_backing_store()->is_wasm_memory());
+    // DCHECK(!array_buffer->is_shared());
     let force_for_wasm_memory = true;
     maybe_return!(
         JSArrayBuffer::detach(
-            DirectHandle::<JSArrayBuffer>::from_handle(array_buffer),
+            DirectHandle::from_handle(array_buffer),
             force_for_wasm_memory,
-            DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1))
+            DirectHandle::from_handle(args.at_or_undefined(isolate, 1))
         ),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
@@ -4836,27 +5085,18 @@ pub unsafe fn parse_arguments_for_table_printer_u32(
     }
     if (*args).length() == 1 {
         let mut smi = TaggedSmi::new();
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(0),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(0), &raw mut smi) {
             return false;
         }
         *arg1 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u32;
         *arg2 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)).wrapping_add(1) as u32;
     } else if (*args).length() == 2 {
         let mut smi = TaggedSmi::new();
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(0),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(0), &raw mut smi) {
             return false;
         }
         *arg1 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u32;
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(1),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(1), &raw mut smi) {
             return false;
         }
         *arg2 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u32;
@@ -4875,27 +5115,18 @@ pub unsafe fn parse_arguments_for_table_printer(
     }
     if (*args).length() == 1 {
         let mut smi = TaggedSmi::new();
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(0),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(0), &raw mut smi) {
             return false;
         }
         *arg1 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u16;
         *arg2 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)).wrapping_add(1) as u16;
     } else if (*args).length() == 2 {
         let mut smi = TaggedSmi::new();
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(0),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(0), &raw mut smi) {
             return false;
         }
         *arg1 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u16;
-        if !try_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            (*args).index(1),
-            &raw mut smi,
-        ) {
+        if !try_cast::<Smi, Object, _, _, _, _, _, _, _, _, _>((*args).index(1), &raw mut smi) {
             return false;
         }
         *arg2 = Smi::to_int(TaggedObject::from_tagged_impl(smi.base)) as u16;
@@ -4909,8 +5140,8 @@ pub unsafe fn print_cpp_heap_pointer_table_impl(
     max_handle: u32,
     entry_filter: impl Fn(CppHeapPointerTag) -> bool + Copy,
 ) {
-    print_f(c"CppHeapPointerTable:\n".as_ptr(), rt::va!());
-    print_f(c"Object printing not enabled.\n".as_ptr(), rt::va!());
+    printf(c"CppHeapPointerTable:\n".as_ptr(), rt::va!());
+    printf(c"Object printing not enabled.\n".as_ptr(), rt::va!());
 }
 
 pub unsafe fn print_external_pointer_table_impl(
@@ -4919,8 +5150,8 @@ pub unsafe fn print_external_pointer_table_impl(
     max_handle: u32,
     entry_filter: impl Fn(ExternalPointerTag) -> bool + Copy,
 ) {
-    print_f(c"ExternalPointerTable:\n".as_ptr(), rt::va!());
-    print_f(c"Object printing not enabled.\n".as_ptr(), rt::va!());
+    printf(c"ExternalPointerTable:\n".as_ptr(), rt::va!());
+    printf(c"Object printing not enabled.\n".as_ptr(), rt::va!());
 }
 
 pub unsafe fn runtime_debug_print_cpp_heap_pointer_table(
@@ -4928,6 +5159,8 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_cpp_heap_pointer_table_impl(args, isolate).base.ptr()
 }
@@ -4951,6 +5184,8 @@ pub unsafe fn runtime_debug_print_cpp_heap_pointer_table_filter_tag(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_cpp_heap_pointer_table_filter_tag_impl(args, isolate).base.ptr()
 }
@@ -4978,6 +5213,8 @@ pub unsafe fn runtime_debug_print_external_pointer_table(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_external_pointer_table_impl(args, isolate).base.ptr()
 }
@@ -5001,6 +5238,8 @@ pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_debug_print_external_pointer_table_filter_tag_impl(args, isolate).base.ptr()
 }
@@ -5024,6 +5263,8 @@ pub unsafe fn runtime_debug_print_external_pointer_table_filter_tag_impl(
 }
 
 pub unsafe fn runtime_get_hole_nan_upper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_upper_impl(args, isolate).base.ptr()
 }
@@ -5032,7 +5273,7 @@ pub unsafe fn runtime_get_hole_nan_upper(args_length: i32, args_object: *mut usi
 pub unsafe fn runtime_get_hole_nan_upper_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
-    FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
+    FactoryBase::<Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         HOLE_NAN_UPPER32,
     )
@@ -5041,6 +5282,8 @@ pub unsafe fn runtime_get_hole_nan_upper_impl(args: RuntimeArguments, isolate: *
 }
 
 pub unsafe fn runtime_get_hole_nan_lower(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_lower_impl(args, isolate).base.ptr()
 }
@@ -5049,7 +5292,7 @@ pub unsafe fn runtime_get_hole_nan_lower(args_length: i32, args_object: *mut usi
 pub unsafe fn runtime_get_hole_nan_lower_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
-    FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
+    FactoryBase::<Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         HOLE_NAN_LOWER32,
     )
@@ -5058,6 +5301,8 @@ pub unsafe fn runtime_get_hole_nan_lower_impl(args: RuntimeArguments, isolate: *
 }
 
 pub unsafe fn runtime_get_hole_nan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_hole_nan_impl(args, isolate).base.ptr()
 }
@@ -5067,7 +5312,7 @@ pub unsafe fn runtime_get_hole_nan_impl(args: RuntimeArguments, isolate: *mut Is
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     TaggedObject::from_tagged_impl(
-        FactoryBase::<Factory>::new_heap_number_from_bits::<{ AllocationType::Young as u8 }, Isolate>(
+        FactoryBase::new_heap_number_from_bits::<{ AllocationType::Young as u8 }, Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             HOLE_NAN_INT64,
         )
@@ -5078,6 +5323,8 @@ pub unsafe fn runtime_get_hole_nan_impl(args: RuntimeArguments, isolate: *mut Is
 }
 
 pub unsafe fn runtime_get_undefined_nan(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_undefined_nan_impl(args, isolate).base.ptr()
 }
@@ -5087,7 +5334,7 @@ pub unsafe fn runtime_get_undefined_nan_impl(args: RuntimeArguments, isolate: *m
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 0, c"args.length() == 0");
     TaggedObject::from_tagged_impl(
-        FactoryBase::<Factory>::new_heap_number_from_bits::<{ AllocationType::Young as u8 }, Isolate>(
+        FactoryBase::new_heap_number_from_bits::<{ AllocationType::Young as u8 }, Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             UNDEFINED_NAN_INT64,
         )
@@ -5098,6 +5345,8 @@ pub unsafe fn runtime_get_undefined_nan_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_get_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_bytecode_impl(args, isolate).base.ptr()
 }
@@ -5107,18 +5356,17 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
-    let shared =
-        DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let shared = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
     if !SharedFunctionInfo::has_bytecode_array(shared.arrow().arrow().arrow()) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    let bytecode_array = DirectHandle::<BytecodeArray>::with_object(
+    let bytecode_array = DirectHandle::with_object(
         SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow().arrow(), isolate),
         isolate,
     );
-    if V8_FLAGS.print_bytecode.to_bool() {
-        print_f(c"%%GetBytecode:\n".as_ptr(), rt::va!());
+    if V8_FLAGS.print_bytecode.to_value() {
+        printf(c"%%GetBytecode:\n".as_ptr(), rt::va!());
         rt::object!(os = StdoutStream::construct());
         BytecodeArray::disassemble(bytecode_array.arrow().arrow().arrow(), os as *mut ostream);
         ostream::shl(os as *mut ostream, Some(flush));
@@ -5136,10 +5384,8 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
         BytecodeArray::get_first_bytecode_address(bytecode_array.arrow().arrow().arrow()) as *const rt::c_void,
         length as usize,
     );
-    let constant_pool = DirectHandle::<TrustedFixedArray>::with_object(
-        BytecodeArray::constant_pool(bytecode_array.arrow().arrow().arrow()),
-        isolate,
-    );
+    let constant_pool =
+        DirectHandle::with_object(BytecodeArray::constant_pool(bytecode_array.arrow().arrow().arrow()), isolate);
     let cp_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         constant_pool.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     ));
@@ -5160,20 +5406,19 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
         );
         if Object::set_element(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_array(constant_pool_array),
+            DirectHandle::from_handle_js_array(constant_pool_array),
             i,
-            DirectHandle::<Object>::from_handle(value),
+            DirectHandle::from_handle(value),
             ShouldThrow::ThrowOnError,
         )
         .is_empty()
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
     }
-    let handler_table = DirectHandle::<TrustedByteArray>::with_object(
-        BytecodeArray::handler_table(bytecode_array.arrow().arrow().arrow()),
-        isolate,
-    );
+    let handler_table =
+        DirectHandle::with_object(BytecodeArray::handler_table(bytecode_array.arrow().arrow().arrow()), isolate);
     let ht_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
         handler_table.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
     )) as usize;
@@ -5192,36 +5437,36 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
     );
     let result = Factory::new_js_object(
         Isolate::factory(isolate),
-        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        DirectHandle::from_handle(Isolate::object_function(isolate)),
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"bytecode".as_ptr(),
-        DirectHandle::<Object>::from_handle_js_array_buffer(bytecode_buffer),
+        DirectHandle::from_handle_js_array_buffer(bytecode_buffer),
         NONE,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"constant_pool".as_ptr(),
-        DirectHandle::<Object>::from_handle_js_array(constant_pool_array),
+        DirectHandle::from_handle_js_array(constant_pool_array),
         NONE,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"handler_table".as_ptr(),
-        DirectHandle::<Object>::from_handle_js_array_buffer(handler_table_buffer),
+        DirectHandle::from_handle_js_array_buffer(handler_table_buffer),
         NONE,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"frame_size".as_ptr(),
-        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+        DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             BytecodeArray::frame_size(bytecode_array.arrow().arrow().arrow()),
         )),
@@ -5229,9 +5474,9 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"parameter_count".as_ptr(),
-        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+        DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             BytecodeArray::parameter_count(bytecode_array.arrow().arrow().arrow()) as i32,
         )),
@@ -5239,9 +5484,9 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"max_arguments".as_ptr(),
-        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+        DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             BytecodeArray::max_arguments(bytecode_array.arrow().arrow().arrow()) as i32,
         )),
@@ -5249,9 +5494,9 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"incoming_new_target_or_generator_register".as_ptr(),
-        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
+        DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             BytecodeArray::incoming_new_target_or_generator_register(bytecode_array.arrow().arrow().arrow()).index(),
         )),
@@ -5261,6 +5506,8 @@ pub unsafe fn runtime_get_bytecode_impl(args: RuntimeArguments, isolate: *mut Is
 }
 
 pub unsafe fn runtime_install_bytecode(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_install_bytecode_impl(args, isolate).base.ptr()
 }
@@ -5271,17 +5518,18 @@ pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mu
     check_unless_fuzzing!(args.length() == 2, c"args.length() == 2");
     check_unless_fuzzing!(is_js_function(args.index(0)), c"IsJSFunction(args[0])");
     check_unless_fuzzing!(is_js_object(args.index(1)), c"IsJSObject(args[1])");
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     let input = args.at::<JSObject>(1);
     let get_int_property = move |name: *const i8| -> Maybe<i32> {
         let mut val = Handle::<Object>::new();
-        if !JSReceiver::get_property_str(isolate, DirectHandle::<JSReceiver>::from_handle_js_object(input), name)
-            .to(&raw mut val)
-        {
-            return nothing_i32();
-        }
+        assign_return_on_exception_value!(
+            &raw mut val,
+            JSReceiver::get_property_str(isolate, DirectHandle::from_handle_js_object(input), name),
+            nothing_i32()
+        );
         let mut result_obj = Handle::<Object>::new();
         if !Object::to_int32_handle(isolate, val).to_object(&raw mut result_obj) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return nothing_i32();
         }
         let mut result: i32 = 0;
@@ -5289,47 +5537,39 @@ pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mu
             Object::to_int32_object(result_obj.deref_object(), &raw mut result),
             c"Object::ToInt32(*result_obj, &result)"
         );
-        just_copy::<i32>(result)
+        just_copy(result)
     };
     let mut bytecode_obj = Handle::<Object>::new();
     let isolate_2 = isolate;
-    if !JSReceiver::get_property_str(
-        isolate,
-        DirectHandle::<JSReceiver>::from_handle_js_object(input),
-        c"bytecode".as_ptr(),
-    )
-    .to(&raw mut bytecode_obj)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::from_handle_js_object(input), c"bytecode".as_ptr())
+        .to(&raw mut bytecode_obj)
     {
+        rt::dcheck!(Isolate::has_exception(isolate_2));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_2).exception().base.base.base);
     }
     check_unless_fuzzing!(is_js_array_buffer(bytecode_obj.deref_object()), c"IsJSArrayBuffer(*bytecode_obj)");
-    let bytecode_buffer = cast::<Handle<Object>, Handle<JSArrayBuffer>, JSArrayBuffer, Object>(bytecode_obj);
+    let bytecode_buffer = cast::<JSArrayBuffer, Object, _, Handle<JSArrayBuffer>>(bytecode_obj);
     let mut cp_obj = Handle::<Object>::new();
     let isolate_3 = isolate;
-    if !JSReceiver::get_property_str(
-        isolate,
-        DirectHandle::<JSReceiver>::from_handle_js_object(input),
-        c"constant_pool".as_ptr(),
-    )
-    .to(&raw mut cp_obj)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::from_handle_js_object(input), c"constant_pool".as_ptr())
+        .to(&raw mut cp_obj)
     {
+        rt::dcheck!(Isolate::has_exception(isolate_3));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_3).exception().base.base.base);
     }
     check_unless_fuzzing!(is_js_array(cp_obj.deref_object()), c"IsJSArray(*cp_obj)");
-    let cp_array = cast::<Handle<Object>, Handle<JSArray>, JSArray, Object>(cp_obj);
+    let cp_array = cast::<JSArray, Object, _, Handle<JSArray>>(cp_obj);
     let cp_length = Smi::to_uint(JSArray::length(cp_array.arrow().arrow()).base);
-    let constant_pool =
-        DirectHandle::<TrustedFixedArray>::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            cp_length,
-            AllocationType::Trusted,
-        ));
+    let constant_pool = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_fixed_array(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        cp_length,
+        AllocationType::Trusted,
+    ));
     for i in 0..cp_length {
         let mut val = Handle::<Object>::new();
         let isolate_4 = isolate;
-        if !JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(cp_array), i)
-            .to(&raw mut val)
-        {
+        if !JSReceiver::get_element(isolate, DirectHandle::from_handle_js_array(cp_array), i).to(&raw mut val) {
+            rt::dcheck!(Isolate::has_exception(isolate_4));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_4).exception().base.base.base);
         }
         TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
@@ -5342,20 +5582,17 @@ pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mu
     }
     let mut ht_obj = Handle::<Object>::new();
     let isolate_4 = isolate;
-    if !JSReceiver::get_property_str(
-        isolate,
-        DirectHandle::<JSReceiver>::from_handle_js_object(input),
-        c"handler_table".as_ptr(),
-    )
-    .to(&raw mut ht_obj)
+    if !JSReceiver::get_property_str(isolate, DirectHandle::from_handle_js_object(input), c"handler_table".as_ptr())
+        .to(&raw mut ht_obj)
     {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_4).exception().base.base.base);
     }
     check_unless_fuzzing!(is_js_array_buffer(ht_obj.deref_object()), c"IsJSArrayBuffer(*ht_obj)");
-    let ht_buffer = cast::<Handle<Object>, Handle<JSArrayBuffer>, JSArrayBuffer, Object>(ht_obj);
+    let ht_buffer = cast::<JSArrayBuffer, Object, _, Handle<JSArrayBuffer>>(ht_obj);
     let ht_length = JSArrayBuffer::byte_length(ht_buffer.arrow().arrow()) as u32;
     let ht_data = JSArrayBuffer::backing_store(ht_buffer.arrow().arrow()) as *mut u8;
-    let handler_table = DirectHandle::<TrustedByteArray>::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
+    let handler_table = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ht_length,
         AllocationType::Trusted,
@@ -5368,25 +5605,29 @@ pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mu
     );
     let mut frame_size: i32 = 0;
     let isolate_5 = isolate;
-    if !Maybe::<i32>::to(&get_int_property(c"frame_size".as_ptr()), &raw mut frame_size) {
+    if !Maybe::<i32>::to_i32(&get_int_property(c"frame_size".as_ptr()), &raw mut frame_size) {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_5).exception().base.base.base);
     }
     let mut parameter_count: i32 = 0;
     let isolate_6 = isolate;
-    if !Maybe::<i32>::to(&get_int_property(c"parameter_count".as_ptr()), &raw mut parameter_count) {
+    if !Maybe::<i32>::to_i32(&get_int_property(c"parameter_count".as_ptr()), &raw mut parameter_count) {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_6).exception().base.base.base);
     }
     let mut max_arguments: i32 = 0;
     let isolate_7 = isolate;
-    if !Maybe::<i32>::to(&get_int_property(c"max_arguments".as_ptr()), &raw mut max_arguments) {
+    if !Maybe::<i32>::to_i32(&get_int_property(c"max_arguments".as_ptr()), &raw mut max_arguments) {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_7).exception().base.base.base);
     }
     let mut incoming_reg_index: i32 = 0;
     let isolate_8 = isolate;
-    if !Maybe::<i32>::to(
+    if !Maybe::<i32>::to_i32(
         &get_int_property(c"incoming_new_target_or_generator_register".as_ptr()),
         &raw mut incoming_reg_index,
     ) {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate_8).exception().base.base.base);
     }
     let length = JSArrayBuffer::byte_length(bytecode_buffer.arrow().arrow()) as i32;
@@ -5406,27 +5647,23 @@ pub unsafe fn runtime_install_bytecode_impl(args: RuntimeArguments, isolate: *mu
         Register::new(incoming_reg_index),
     );
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"Runtime_InstallBytecode".as_ptr()));
-    BytecodeVerifier::verify(IsolateForSandbox::new::<Isolate>(isolate), new_bytecode, zone);
-    if V8_FLAGS.print_bytecode.to_bool() {
-        print_f(c"%%InstallBytecode:\n".as_ptr(), rt::va!());
+    BytecodeVerifier::verify(IsolateForSandbox::new(isolate), new_bytecode, zone);
+    if V8_FLAGS.print_bytecode.to_value() {
+        printf(c"%%InstallBytecode:\n".as_ptr(), rt::va!());
         rt::object!(os = StdoutStream::construct());
         BytecodeArray::disassemble(new_bytecode.arrow().arrow(), os as *mut ostream);
         ostream::shl(os as *mut ostream, Some(flush));
     }
-    let shared =
-        DirectHandle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let shared = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
     if SharedFunctionInfo::is_compiled(shared.arrow().arrow().arrow()) {
         SharedFunctionInfo::discard_compiled(isolate, shared);
     }
     SharedFunctionInfo::set_bytecode_array(shared.arrow().arrow().arrow(), new_bytecode.deref());
-    if JSFunction::has_attached_optimized_code(
-        function.arrow().arrow().arrow(),
-        IsolateForSandbox::new::<Isolate>(isolate),
-    ) {
+    if JSFunction::has_attached_optimized_code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)) {
         Deoptimizer::deoptimize_function(
             function.deref(),
             LazyDeoptimizeReason::Testing,
-            JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)),
+            JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
         );
     }
     JSFunction::update_code(
@@ -5449,22 +5686,17 @@ pub struct CodeCacheForTesting {
 
 impl CodeCacheForTesting {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            source: vector::<u16, allocator<u16>>::new(),
-            header_and_trusted_section: vector::<u8, allocator<u8>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { source: vector::new(), header_and_trusted_section: vector::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).header_and_trusted_section);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).source);
+        vector::destroy(&raw mut (*this).header_and_trusted_section);
+        vector::destroy(&raw mut (*this).source);
     }
 }
 
 rt::forward!(CodeCacheForTesting as New: new() -> Self = Self::new);
-rt::forward!(CodeCacheForTesting as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeCacheForTesting as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CodeCacheForTesting {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::CodeCacheForTesting;
@@ -5477,6 +5709,8 @@ pub unsafe fn runtime_get_code_cache(args_length: i32, args_object: *mut usize, 
     // Compiles and serializes a script. Returns {cache, untrusted}: a handle to the
     // header and trusted section, and a copy of the untrusted section, for
     // %consume_code_cache.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_code_cache_impl(args, isolate).base.ptr()
 }
@@ -5484,8 +5718,8 @@ pub unsafe fn runtime_get_code_cache(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_get_code_cache_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !FlagValues::CODE_CACHE_FUZZING.to_bool() {
-        if V8_FLAGS.fuzzing.to_bool() {
+    if !FlagValues::CODE_CACHE_FUZZING.to_value() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.code_cache_fuzzing".as_ptr()));
@@ -5493,7 +5727,7 @@ pub unsafe fn runtime_get_code_cache_impl(args: RuntimeArguments, isolate: *mut 
     }
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let source = String::flatten_isolate_string_handle(isolate, args.at::<String>(0), AllocationType::Young);
+    let source = String::flatten_isolate::<_, Handle<ConsString>>(isolate, args.at::<String>(0), AllocationType::Young);
     let script_details = ScriptDetails::new();
     let mut compilation_details = CompilationDetails::new();
     let mut shared = DirectHandle::<SharedFunctionInfo>::new();
@@ -5510,37 +5744,29 @@ pub unsafe fn runtime_get_code_cache_impl(args: RuntimeArguments, isolate: *mut 
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cached_data = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(CodeSerializer::serialize(isolate, handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(shared.deref(), isolate))));
+    rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cached_data = unique_ptr::<CachedData, default_delete<CachedData>>::with_ptr(CodeSerializer::serialize(isolate, handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(shared.deref(), isolate))));
     if !cached_data.to_bool() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    let cache = ConstVector::<u8>::with_data((*cached_data.arrow()).data, (*cached_data.arrow()).length as usize);
+    let cache = ConstVector::with_data((*cached_data.arrow()).data, (*cached_data.arrow()).length as usize);
     let untrusted_payload = CodeSerializer::untrusted_payload_for_testing(cache);
-    rt::scoped!(shared_ptr<CodeCacheForTesting>, entry = make_shared_2::<CodeCacheForTesting>());
+    rt::scoped!(shared_ptr<CodeCacheForTesting>, entry = make_shared::<CodeCacheForTesting>());
     let source_length = String::length(source.arrow().arrow());
-    vector::<u16, allocator<u16>>::resize(&raw mut (*entry.arrow()).source, source_length as usize);
-    String::write_to_flat::<u16>(
-        source.deref(),
-        vector::<u16, allocator<u16>>::data_mut(&raw mut (*entry.arrow()).source),
-        0,
-        source_length,
-    );
-    vector::<u8, allocator<u8>>::assign_first_2(
+    vector::resize(&raw mut (*entry.arrow()).source, source_length as usize);
+    String::write_to_flat(source.deref(), vector::data_mut(&raw mut (*entry.arrow()).source), 0, source_length);
+    vector::assign_first(
         &raw mut (*entry.arrow()).header_and_trusted_section,
         cache.begin(),
         untrusted_payload.begin(),
     );
-    let estimated_size = vector::<u8, allocator<u8>>::size(&raw const (*entry.arrow()).header_and_trusted_section)
-        .wrapping_add(
-            vector::<u16, allocator<u16>>::size(&raw const (*entry.arrow()).source).wrapping_mul(size_of::<u16>()),
-        );
-    let managed =
-        DirectHandle::<CppGCManaged<CodeCacheForTesting>>::from_handle(CppGCManaged::<CodeCacheForTesting>::create(
-            isolate,
-            estimated_size,
-            <shared_ptr<CodeCacheForTesting>>::new_move(&raw mut entry),
-            AllocationType::Young,
-        ));
+    let estimated_size = vector::size(&raw const (*entry.arrow()).header_and_trusted_section)
+        .wrapping_add(vector::size(&raw const (*entry.arrow()).source).wrapping_mul(size_of::<u16>()));
+    let managed = DirectHandle::from_handle(CppGCManaged::<CodeCacheForTesting>::create(
+        isolate,
+        estimated_size,
+        <shared_ptr<CodeCacheForTesting>>::new_move(&raw mut entry),
+        AllocationType::Young,
+    ));
     let untrusted = Factory::new_js_array_buffer_and_backing_store(
         Isolate::factory(isolate),
         untrusted_payload.size(),
@@ -5555,22 +5781,22 @@ pub unsafe fn runtime_get_code_cache_impl(args: RuntimeArguments, isolate: *mut 
     );
     let result = Factory::new_js_object(
         Isolate::factory(isolate),
-        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        DirectHandle::from_handle(Isolate::object_function(isolate)),
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"cache".as_ptr(),
         DirectHandle::<Object>::from_direct_handle_code_cache_for_testing(managed),
         NONE,
     );
     JSObject::add_property_str(
         isolate,
-        DirectHandle::<JSObject>::from_handle(result),
+        DirectHandle::from_handle(result),
         c"untrusted".as_ptr(),
-        DirectHandle::<Object>::from_handle_js_array_buffer(untrusted),
+        DirectHandle::from_handle_js_array_buffer(untrusted),
         NONE,
     );
     TaggedObject::from_tagged_impl(result.deref().base.base)
@@ -5583,6 +5809,8 @@ pub unsafe fn runtime_consume_code_cache(args_length: i32, args_object: *mut usi
     // Consumes the header and trusted section of a %GetCodeCache result with the
     // given untrusted section, and runs the script. Returns its completion value,
     // or undefined if the cache was rejected.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_consume_code_cache_impl(args, isolate).base.ptr()
 }
@@ -5590,8 +5818,8 @@ pub unsafe fn runtime_consume_code_cache(args_length: i32, args_object: *mut usi
 #[inline(always)]
 pub unsafe fn runtime_consume_code_cache_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !FlagValues::CODE_CACHE_FUZZING.to_bool() {
-        if V8_FLAGS.fuzzing.to_bool() {
+    if !FlagValues::CODE_CACHE_FUZZING.to_value() {
+        if V8_FLAGS.fuzzing.to_value() {
             return TaggedObject::from_tagged_impl(get_read_only_roots().undefined_value().base.base.base);
         } else {
             v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.code_cache_fuzzing".as_ptr()));
@@ -5603,33 +5831,27 @@ pub unsafe fn runtime_consume_code_cache_impl(args: RuntimeArguments, isolate: *
     // Checks that the handle refers to a CodeCacheForTesting.
     rt::scoped!(
         CppGCManagedPtr<CodeCacheForTesting>,
-        entry = CppGCManaged::<CodeCacheForTesting>::ptr::<{ TypeIdForManaged::<CodeCacheForTesting>::VALUE as u32 }>(
-            cast::<TaggedObject, Tagged<CppGCManaged<CodeCacheForTesting>>, CppGCManaged<CodeCacheForTesting>, Object>(
+        entry = CppGCManaged::ptr::<{ TypeIdForManaged::<CodeCacheForTesting>::VALUE as u32 }>(
+            cast::<CppGCManaged<CodeCacheForTesting>, Object, _, Tagged<CppGCManaged<CodeCacheForTesting>>>(
                 args.index(0)
             )
             .arrow()
         )
     );
-    let buffer = DirectHandle::<JSArrayBuffer>::from_handle(args.at::<JSArrayBuffer>(1));
+    let buffer = DirectHandle::from_handle(args.at::<JSArrayBuffer>(1));
     let source = DirectHandle::<String>::from_handle(
         Factory::new_string_from_two_byte(
             Isolate::factory(isolate),
-            vector_of::<vector<u16, allocator<u16>>, u16>(
-                &raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow_mut(&raw mut entry)).source,
-            )
-            .to_u16_vector(),
+            vector_of(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut entry)).source).to_vector(),
             AllocationType::Young,
         )
         .to_handle_checked(),
     );
     // Copy the untrusted section out of the sandbox first.
-    rt::object!(vector<u8, allocator<u8>>, cache = CodeSerializer::with_untrusted_payload_for_testing(vector_of::<vector<u8, allocator<u8>>, u8>(&raw mut (*CppGCManagedPtr::<CodeCacheForTesting>::arrow_mut(&raw mut entry)).header_and_trusted_section).to_u8_vector(), ConstVector::<u8>::with_data(JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *const u8, JSArrayBuffer::get_byte_length(buffer.arrow().arrow().arrow()))));
+    rt::object!(vector<u8, allocator<u8>>, cache = CodeSerializer::with_untrusted_payload_for_testing(vector_of(&raw mut (*CppGCManagedPtr::arrow_mut(&raw mut entry)).header_and_trusted_section).to_vector(), ConstVector::with_data(JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *const u8, JSArrayBuffer::get_byte_length(buffer.arrow().arrow().arrow()))));
     let maybe_shared: MaybeDirectHandle<SharedFunctionInfo> = {
         rt::object!(
-            guarded_cache = GuardedCodeCacheForTesting::construct(
-                vector::<u8, allocator<u8>>::data_mut(cache),
-                vector::<u8, allocator<u8>>::size(cache) as i32
-            )
+            guarded_cache = GuardedCodeCacheForTesting::construct(vector::data_mut(cache), vector::size(cache) as i32)
         );
         rt::object!(
             cached_data = AlignedCachedData::construct(
@@ -5638,13 +5860,7 @@ pub unsafe fn runtime_consume_code_cache_impl(args: RuntimeArguments, isolate: *
             )
         );
         let script_details = ScriptDetails::new();
-        CodeSerializer::deserialize(
-            isolate,
-            cached_data,
-            source,
-            &raw const script_details,
-            MaybeDirectHandle::<Script>::new(),
-        )
+        CodeSerializer::deserialize(isolate, cached_data, source, &raw const script_details, MaybeDirectHandle::new())
     };
     let mut shared = DirectHandle::<SharedFunctionInfo>::new();
     if !maybe_shared.to_handle(&raw mut shared) {
@@ -5660,23 +5876,19 @@ pub unsafe fn runtime_consume_code_cache_impl(args: RuntimeArguments, isolate: *
                 DirectHandle::<contexts::Context>::from_handle_native_context(Isolate::native_context(isolate))
             )
         );
-        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+        DirectHandle::from_handle(JSFunctionBuilder::build(t))
     };
-    let mut result = Handle::<Object>::new();
-    if !Execution::call_script(
+    return_result_or_failure_2!(
         isolate,
-        function,
-        DirectHandle::<Object>::from_handle_js_global_proxy(Isolate::global_proxy(isolate)),
-        DirectHandle::<Object>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(
+        Execution::call_script(
             isolate,
+            function,
+            DirectHandle::<Object>::from_handle_js_global_proxy(Isolate::global_proxy(isolate)),
+            DirectHandle::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ))
         )
-            as *mut FactoryBase<Factory>)),
-    )
-    .to(&raw mut result)
-    {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
-    return result.deref_object();
+    );
 }
 
 pub unsafe fn runtime_allocate_heap_number_with_value(
@@ -5684,6 +5896,8 @@ pub unsafe fn runtime_allocate_heap_number_with_value(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_allocate_heap_number_with_value_impl(args, isolate).base.ptr()
 }
@@ -5695,7 +5909,10 @@ pub unsafe fn runtime_allocate_heap_number_with_value_impl(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(args.length() == 1, c"args.length() == 1");
-    let result = Object::to_number_object_handle(isolate, handle::<TaggedObject, Object>(args.index(0), isolate));
+    let result = Object::to_number::<_, MaybeHandle<Number>, Handle<Number>>(
+        isolate,
+        handle::<Object, TaggedObject>(args.index(0), isolate),
+    );
     let mut result_handle = DirectHandle::<Number>::new();
     if !result.to_handle_direct_handle(&raw mut result_handle) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -5722,6 +5939,8 @@ pub unsafe fn runtime_block_at(args_length: i32, args_object: *mut usize, isolat
     // Blocks the background compiler (or other background tasks) at the specified
     // synchronization point. The task will remain blocked until %Resume is called.
     // This is primarily used for deterministically testing race conditions.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_block_at_impl(args, isolate).base.ptr()
 }
@@ -5730,12 +5949,13 @@ pub unsafe fn runtime_block_at(args_length: i32, args_object: *mut usize, isolat
 pub unsafe fn runtime_block_at_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_value() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_value(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
+    // DCHECK_EQ(2, args.length());
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     check_unless_fuzzing!(is_smi_object(args.index(1)), c"IsSmi(args[1])");
-    let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let phase_name = DirectHandle::from_handle(args.at::<String>(0));
     let timeout = TimeDelta::from_milliseconds(args.smi_value_at(1) as isize);
     {
         rt::temp!(t, string);
@@ -5756,6 +5976,8 @@ pub unsafe fn runtime_block_at_impl(args: RuntimeArguments, isolate: *mut Isolat
 pub unsafe fn runtime_resume(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // Resumes a background compiler (or other background task) that was previously
     // blocked by %block_at at the specified synchronization point.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_resume_impl(args, isolate).base.ptr()
 }
@@ -5764,16 +5986,17 @@ pub unsafe fn runtime_resume(args_length: i32, args_object: *mut usize, isolate:
 pub unsafe fn runtime_resume_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_value() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_value(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
+    // DCHECK_EQ(1, args.length());
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
-    let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let phase_name = DirectHandle::from_handle(args.at::<String>(0));
     let success: bool = {
         rt::temp!(t, string);
         SynchronizationPointSupport::resume(
             SynchronizationPointSupport::get(),
-            string::to_string_view({
+            string::to_basic_string_view({
                 String::to_std_string(t.p(), phase_name.arrow().arrow().arrow());
                 t.live()
             }),
@@ -5789,6 +6012,8 @@ pub unsafe fn runtime_wait_until_blocked(args_length: i32, args_object: *mut usi
     // Waits until the given synchronization point is reached. Throws an exception
     // if the point is not armed or if a timeout is reached. The timeout is
     // provided in milliseconds.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_wait_until_blocked_impl(args, isolate).base.ptr()
 }
@@ -5797,16 +6022,17 @@ pub unsafe fn runtime_wait_until_blocked(args_length: i32, args_object: *mut usi
 pub unsafe fn runtime_wait_until_blocked_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_unless_fuzzing!(
-        V8_FLAGS.allow_natives_syntax.to_bool() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool(),
+        V8_FLAGS.allow_natives_syntax.to_value() || V8_FLAGS.allow_natives_for_differential_fuzzing.to_value(),
         c"v8_flags.allow_natives_syntax || v8_flags.allow_natives_for_differential_fuzzing"
     );
+    // DCHECK_EQ(2, args.length());
     check_unless_fuzzing!(is_string(args.index(0)), c"IsString(args[0])");
     check_unless_fuzzing!(is_smi_object(args.index(1)), c"IsSmi(args[1])");
-    let phase_name = DirectHandle::<String>::from_handle(args.at::<String>(0));
+    let phase_name = DirectHandle::from_handle(args.at::<String>(0));
     let mut timeout = TimeDelta::from_milliseconds(args.smi_value_at(1) as isize);
     rt::object!(string, phase_name_str = String::to_std_string(phase_name.arrow().arrow().arrow()));
     let mut success = false;
-    LocalHeap::execute_while_parked::<RuntimeWaitUntilBlockedImplClosure>(
+    LocalHeap::execute_while_parked(
         Isolate::main_thread_local_heap(isolate),
         RuntimeWaitUntilBlockedImplClosure { success: &raw mut success, phase_name_str, timeout: &raw mut timeout },
     );
@@ -5826,7 +6052,7 @@ impl RuntimeWaitUntilBlockedImplClosure {
     pub unsafe fn call(this: *const Self) {
         *(*this).success = SynchronizationPointSupport::wait_until_blocked(
             SynchronizationPointSupport::get(),
-            string::to_string_view((*this).phase_name_str),
+            string::to_basic_string_view((*this).phase_name_str),
             *(*this).timeout,
         );
     }

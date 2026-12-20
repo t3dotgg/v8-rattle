@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/heap-growing-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapResourceConstraints, HeapSweepingType};
 use crate::include::cppgc::platform::Platform;
@@ -27,7 +28,7 @@ use crate::test_::unittests::copies::lib::tuple::{TupleEmbedderStackState, Tuple
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     FieldMatcher, field,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::__STATIC;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::N__STATIC;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
     FunctionMocker, Mock, MockSpec, TypedExpectation_12, UntypedFunctionMockerBase,
 };
@@ -122,7 +123,7 @@ pub struct FakeGarbageCollectorVtable {
 pub static FAKE_GARBAGE_COLLECTOR_VTABLE: rt::Const<(rt::VTable<FakeGarbageCollectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FakeGarbageCollectorVtable {
             collect_garbage: FakeGarbageCollector::collect_garbage,
             start_incremental_garbage_collection: FakeGarbageCollector::start_incremental_garbage_collection,
@@ -208,7 +209,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"CollectGarbage".as_ptr(),
         );
-        FunctionMocker::invoke::<GCConfig, TupleGCConfig>(&raw mut (*this).gmock01_collect_garbage_61, gmock_a0);
+        FunctionMocker::invoke::<_, TupleGCConfig>(&raw mut (*this).gmock01_collect_garbage_61, gmock_a0);
     }
 
     #[inline]
@@ -235,7 +236,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"StartIncrementalGarbageCollection".as_ptr(),
         );
-        FunctionMocker::invoke::<GCConfig, TupleGCConfig>(
+        FunctionMocker::invoke::<_, TupleGCConfig>(
             &raw mut (*this).gmock01_start_incremental_garbage_collection_62,
             gmock_a0,
         );
@@ -265,10 +266,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"RetryAllocate".as_ptr(),
         );
-        FunctionMocker::invoke_3::<FunctionRef<unsafe fn(usize) -> bool>, bool, TupleFnFunctionRef>(
-            &raw mut (*this).gmock01_retry_allocate_63,
-            gmock_a0,
-        )
+        FunctionMocker::invoke_3::<_, bool, TupleFnFunctionRef>(&raw mut (*this).gmock01_retry_allocate_63, gmock_a0)
     }
 
     #[inline]
@@ -300,7 +298,7 @@ impl MockGarbageCollector {
             this as *const rt::c_void,
             c"set_override_stack_state".as_ptr(),
         );
-        FunctionMocker::invoke::<EmbedderStackState, TupleEmbedderStackState>(
+        FunctionMocker::invoke::<_, TupleEmbedderStackState>(
             &raw mut (*this).gmock01_set_override_stack_state_67,
             gmock_a0,
         );
@@ -348,7 +346,7 @@ impl rt::Destroy for MockGarbageCollector {
 pub static MOCK_GARBAGE_COLLECTOR_VTABLE: rt::Const<(rt::VTable<MockGarbageCollectorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockGarbageCollectorVtable {
             collect_garbage: MockGarbageCollector::collect_garbage,
             start_incremental_garbage_collection: MockGarbageCollector::start_incremental_garbage_collection,
@@ -368,7 +366,7 @@ pub unsafe fn fake_allocate(stats_collector: *mut StatsCollector, bytes: usize) 
     StatsCollector::notify_safe_point_for_conservative_collection(stats_collector);
 }
 
-pub static NO_PLATFORM: rt::Const<*mut Platform> = rt::Const::new(std::ptr::null_mut::<Platform>());
+pub static NO_PLATFORM: rt::Const<*mut Platform> = rt::Const::new(ptr::null_mut());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -396,14 +394,11 @@ impl HeapGrowingTestConservativeGCInvokedTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                 MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                     {
                         MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                            PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                            PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                                 field(
                                     t.p(),
                                     offset_of!(GCConfig, stack_state) as isize,
@@ -416,7 +411,7 @@ impl HeapGrowingTestConservativeGCInvokedTest {
                         t_3.live()
                     },
                     WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ),
                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                 94,
@@ -433,7 +428,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCInvoked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 83), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 83), UniquePtrHeapGrowingTestConservativeGCInvokedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapGrowingTestConservativeGCInvokedTest>, UniquePtrHeapGrowingTestConservativeGCInvokedTest>(TestFactoryImpl::<HeapGrowingTestConservativeGCInvokedTest>::new_heap_growing_test_conservative_gc_invoked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCInvoked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 83), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 83), UniquePtrHeapGrowingTestConservativeGCInvokedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestConservativeGCInvokedTest>(TestFactoryImpl::<HeapGrowingTestConservativeGCInvokedTest>::new_heap_growing_test_conservative_gc_invoked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -463,7 +458,7 @@ pub static HEAP_GROWING_TEST_CONSERVATIVE_GC_INVOKED_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestConservativeGCInvokedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestConservativeGCInvokedTestVtable {
         destroy: HeapGrowingTestConservativeGCInvokedTest::destroy,
         delete: |p0| unsafe {
@@ -505,14 +500,11 @@ impl HeapGrowingTestInitialHeapSizeTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                 MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                     {
                         MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                            PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                            PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                                 field(
                                     t.p(),
                                     offset_of!(GCConfig, stack_state) as isize,
@@ -525,7 +517,7 @@ impl HeapGrowingTestInitialHeapSizeTest {
                         t_3.live()
                     },
                     WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ),
                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                 111,
@@ -543,12 +535,12 @@ pub static HEAP_GROWING_TEST_INITIAL_HEAP_SIZE_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_heap_growing_test_initial_heap_size_test_test_info() {
     *HEAP_GROWING_TEST_INITIAL_HEAP_SIZE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InitialHeapSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -566,10 +558,7 @@ pub unsafe fn start_heap_growing_test_initial_heap_size_test_test_info() {
                 98,
             ),
             UniquePtrHeapGrowingTestInitialHeapSizeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<HeapGrowingTestInitialHeapSizeTest>,
-                    UniquePtrHeapGrowingTestInitialHeapSizeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestInitialHeapSizeTest>(
                     TestFactoryImpl::<HeapGrowingTestInitialHeapSizeTest>::new_heap_growing_test_initial_heap_size_test(
                     ),
                 ))
@@ -605,7 +594,7 @@ pub static HEAP_GROWING_TEST_INITIAL_HEAP_SIZE_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestInitialHeapSizeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestInitialHeapSizeTestVtable {
         destroy: HeapGrowingTestInitialHeapSizeTest::destroy,
         delete: |p0| unsafe {
@@ -645,7 +634,7 @@ impl HeapGrowingTestConstantGrowingFactorTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"gc.epoch()".as_ptr(),
@@ -674,7 +663,7 @@ impl HeapGrowingTestConstantGrowingFactorTest {
         fake_allocate(stats_collector, 10 * HeapGrowing::MIN_LIMIT_INCREASE + 1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"gc.epoch()".as_ptr(),
@@ -701,7 +690,7 @@ impl HeapGrowingTestConstantGrowingFactorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, usize>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"1.5 * kObjectSize".as_ptr(),
                 c"growing.limit_for_atomic_gc()".as_ptr(),
@@ -733,7 +722,7 @@ pub static HEAP_GROWING_TEST_CONSTANT_GROWING_FACTOR_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_heap_growing_test_constant_growing_factor_test_test_info() {
     *HEAP_GROWING_TEST_CONSTANT_GROWING_FACTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstantGrowingFactor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 115), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 115), UniquePtrHeapGrowingTestConstantGrowingFactorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapGrowingTestConstantGrowingFactorTest>, UniquePtrHeapGrowingTestConstantGrowingFactorTest>(TestFactoryImpl::<HeapGrowingTestConstantGrowingFactorTest>::new_heap_growing_test_constant_growing_factor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstantGrowingFactor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 115), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 115), UniquePtrHeapGrowingTestConstantGrowingFactorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestConstantGrowingFactorTest>(TestFactoryImpl::<HeapGrowingTestConstantGrowingFactorTest>::new_heap_growing_test_constant_growing_factor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -763,7 +752,7 @@ pub static HEAP_GROWING_TEST_CONSTANT_GROWING_FACTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestConstantGrowingFactorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestConstantGrowingFactorTestVtable {
         destroy: HeapGrowingTestConstantGrowingFactorTest::destroy,
         delete: |p0| unsafe {
@@ -803,7 +792,7 @@ impl HeapGrowingTestSmallHeapGrowingTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"gc.epoch()".as_ptr(),
@@ -832,7 +821,7 @@ impl HeapGrowingTestSmallHeapGrowingTest {
         fake_allocate(stats_collector, large_allocation);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"1u".as_ptr(),
                 c"gc.epoch()".as_ptr(),
@@ -859,7 +848,7 @@ impl HeapGrowingTestSmallHeapGrowingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"1 + HeapGrowing::kMinLimitIncrease".as_ptr(),
                 c"growing.limit_for_atomic_gc()".as_ptr(),
@@ -891,7 +880,7 @@ pub static HEAP_GROWING_TEST_SMALL_HEAP_GROWING_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_heap_growing_test_small_heap_growing_test_test_info() {
     *HEAP_GROWING_TEST_SMALL_HEAP_GROWING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallHeapGrowing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 133), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 133), UniquePtrHeapGrowingTestSmallHeapGrowingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapGrowingTestSmallHeapGrowingTest>, UniquePtrHeapGrowingTestSmallHeapGrowingTest>(TestFactoryImpl::<HeapGrowingTestSmallHeapGrowingTest>::new_heap_growing_test_small_heap_growing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallHeapGrowing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 133), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 133), UniquePtrHeapGrowingTestSmallHeapGrowingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestSmallHeapGrowingTest>(TestFactoryImpl::<HeapGrowingTestSmallHeapGrowingTest>::new_heap_growing_test_small_heap_growing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -921,7 +910,7 @@ pub static HEAP_GROWING_TEST_SMALL_HEAP_GROWING_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestSmallHeapGrowingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestSmallHeapGrowingTestVtable {
         destroy: HeapGrowingTestSmallHeapGrowingTest::destroy,
         delete: |p0| unsafe {
@@ -960,27 +949,27 @@ impl HeapGrowingTestIncrementalGCStartedTest {
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
             TypedExpectation_12::times_i32(
-                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                    TupleGCConfig,
-                    function<*const __policy_storage, *mut GCConfig>,
-                >(
+                MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                     MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                         {
                             MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                                PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
-                                    field(
-                                        t.p(),
-                                        offset_of!(GCConfig, stack_state) as isize,
-                                        EmbedderStackState::MayContainHeapPointers,
-                                    );
-                                    t.live()
-                                });
+                                PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(
+                                    t_2.p(),
+                                    {
+                                        field(
+                                            t.p(),
+                                            offset_of!(GCConfig, stack_state) as isize,
+                                            EmbedderStackState::MayContainHeapPointers,
+                                        );
+                                        t.live()
+                                    },
+                                );
                                 t_2.live()
                             });
                             t_3.live()
                         },
                         WithoutMatchers::get(),
-                        std::ptr::null_mut::<rt::c_void>(),
+                        ptr::null_mut(),
                     ),
                     c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                     160,
@@ -995,18 +984,11 @@ impl HeapGrowingTestIncrementalGCStartedTest {
             rt::temp!(t, Matcher<GCConfig>);
             rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
             MockGarbageCollector::gmock_start_incremental_garbage_collection(t_2.p(), gc, {
-                <Matcher<GCConfig>>::construct_from_m(t.p(), __STATIC.p());
+                <Matcher<GCConfig>>::construct_from_value_void(t.p(), N__STATIC.p());
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
+                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                 162,
                 c"gc".as_ptr(),
@@ -1022,7 +1004,7 @@ pub static HEAP_GROWING_TEST_INCREMENTAL_GC_STARTED_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_heap_growing_test_incremental_gc_started_test_test_info() {
     *HEAP_GROWING_TEST_INCREMENTAL_GC_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCStarted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 151), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 151), UniquePtrHeapGrowingTestIncrementalGCStartedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapGrowingTestIncrementalGCStartedTest>, UniquePtrHeapGrowingTestIncrementalGCStartedTest>(TestFactoryImpl::<HeapGrowingTestIncrementalGCStartedTest>::new_heap_growing_test_incremental_gc_started_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 151), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 151), UniquePtrHeapGrowingTestIncrementalGCStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestIncrementalGCStartedTest>(TestFactoryImpl::<HeapGrowingTestIncrementalGCStartedTest>::new_heap_growing_test_incremental_gc_started_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1052,7 +1034,7 @@ pub static HEAP_GROWING_TEST_INCREMENTAL_GC_STARTED_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestIncrementalGCStartedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestIncrementalGCStartedTestVtable {
         destroy: HeapGrowingTestIncrementalGCStartedTest::destroy,
         delete: |p0| unsafe {
@@ -1091,27 +1073,27 @@ impl HeapGrowingTestIncrementalGCFinalizedTest {
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
             TypedExpectation_12::times_i32(
-                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                    TupleGCConfig,
-                    function<*const __policy_storage, *mut GCConfig>,
-                >(
+                MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                     MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                         {
                             MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                                PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
-                                    field(
-                                        t.p(),
-                                        offset_of!(GCConfig, stack_state) as isize,
-                                        EmbedderStackState::MayContainHeapPointers,
-                                    );
-                                    t.live()
-                                });
+                                PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(
+                                    t_2.p(),
+                                    {
+                                        field(
+                                            t.p(),
+                                            offset_of!(GCConfig, stack_state) as isize,
+                                            EmbedderStackState::MayContainHeapPointers,
+                                        );
+                                        t.live()
+                                    },
+                                );
                                 t_2.live()
                             });
                             t_3.live()
                         },
                         WithoutMatchers::get(),
-                        std::ptr::null_mut::<rt::c_void>(),
+                        ptr::null_mut(),
                     ),
                     c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                     176,
@@ -1126,18 +1108,11 @@ impl HeapGrowingTestIncrementalGCFinalizedTest {
             rt::temp!(t, Matcher<GCConfig>);
             rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
             MockGarbageCollector::gmock_start_incremental_garbage_collection(t_2.p(), gc, {
-                <Matcher<GCConfig>>::construct_from_m(t.p(), __STATIC.p());
+                <Matcher<GCConfig>>::construct_from_value_void(t.p(), N__STATIC.p());
                 t.live()
             });
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
-                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
-                    t_2.live(),
-                    WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
+                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                 178,
                 c"gc".as_ptr(),
@@ -1152,14 +1127,11 @@ impl HeapGrowingTestIncrementalGCFinalizedTest {
             rt::temp!(t, PolymorphicMatcher<FieldMatcher>);
             rt::temp!(t_2, Matcher<GCConfig>);
             rt::temp!(t_3, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
-            MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                TupleGCConfig,
-                function<*const __policy_storage, *mut GCConfig>,
-            >(
+            MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                 MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                     {
                         MockGarbageCollector::gmock_collect_garbage(t_3.p(), gc, {
-                            PolymorphicMatcher::<FieldMatcher>::to_gc_config_matcher(t_2.p(), {
+                            PolymorphicMatcher::<FieldMatcher>::to_matcher::<Matcher<GCConfig>, GCConfig>(t_2.p(), {
                                 field(
                                     t.p(),
                                     offset_of!(GCConfig, stack_state) as isize,
@@ -1172,7 +1144,7 @@ impl HeapGrowingTestIncrementalGCFinalizedTest {
                         t_3.live()
                     },
                     WithoutMatchers::get(),
-                    std::ptr::null_mut::<rt::c_void>(),
+                    ptr::null_mut(),
                 ),
                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                 185,
@@ -1185,18 +1157,15 @@ impl HeapGrowingTestIncrementalGCFinalizedTest {
             rt::temp!(t, Matcher<GCConfig>);
             rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<GCConfig>>>);
             MockGarbageCollector::gmock_start_incremental_garbage_collection(t_2.p(), gc, {
-                <Matcher<GCConfig>>::construct_from_m(t.p(), __STATIC.p());
+                <Matcher<GCConfig>>::construct_from_value_void(t.p(), N__STATIC.p());
                 t.live()
             });
             TypedExpectation_12::times_i32(
-                MockSpec::<TupleMatcher<Matcher<GCConfig>>>::internal_expected_at::<
-                    TupleGCConfig,
-                    function<*const __policy_storage, *mut GCConfig>,
-                >(
+                MockSpec::internal_expected_at::<TupleGCConfig, function<*const __policy_storage, *mut GCConfig>>(
                     MockSpec::<TupleMatcher<Matcher<GCConfig>>>::call(
                         t_2.live(),
                         WithoutMatchers::get(),
-                        std::ptr::null_mut::<rt::c_void>(),
+                        ptr::null_mut(),
                     ),
                     c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                     186,
@@ -1215,7 +1184,7 @@ pub static HEAP_GROWING_TEST_INCREMENTAL_GC_FINALIZED_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_heap_growing_test_incremental_gc_finalized_test_test_info() {
     *HEAP_GROWING_TEST_INCREMENTAL_GC_FINALIZED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCFinalized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 167), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 167), UniquePtrHeapGrowingTestIncrementalGCFinalizedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapGrowingTestIncrementalGCFinalizedTest>, UniquePtrHeapGrowingTestIncrementalGCFinalizedTest>(TestFactoryImpl::<HeapGrowingTestIncrementalGCFinalizedTest>::new_heap_growing_test_incremental_gc_finalized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalGCFinalized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 167)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 167), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(), 167), UniquePtrHeapGrowingTestIncrementalGCFinalizedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrHeapGrowingTestIncrementalGCFinalizedTest>(TestFactoryImpl::<HeapGrowingTestIncrementalGCFinalizedTest>::new_heap_growing_test_incremental_gc_finalized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1245,7 +1214,7 @@ pub static HEAP_GROWING_TEST_INCREMENTAL_GC_FINALIZED_TEST_VTABLE: rt::Const<(
     rt::VTable<HeapGrowingTestIncrementalGCFinalizedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapGrowingTestIncrementalGCFinalizedTestVtable {
         destroy: HeapGrowingTestIncrementalGCFinalizedTest::destroy,
         delete: |p0| unsafe {

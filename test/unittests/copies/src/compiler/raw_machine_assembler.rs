@@ -21,16 +21,11 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
-            function,
-            return_type,
-            initializer_list::<pair<MachineType, *mut Node>>::new(),
-        )
+        Self::call_c_function_with_args(this, function, return_type, initializer_list::new())
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair_machine_type_pair_machine_type_pair(
+    pub unsafe fn call_c_function_with_20_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -67,7 +62,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair_machine_type_pair_node(
+    pub unsafe fn call_c_function_with_11_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -94,7 +89,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair_machine_type_pair_machine_type_optional(
+    pub unsafe fn call_c_function_with_10_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -120,7 +115,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair_node(
+    pub unsafe fn call_c_function_with_9_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -143,7 +138,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair_machine_type_optional(
+    pub unsafe fn call_c_function_with_8_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -165,7 +160,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_pair(
+    pub unsafe fn call_c_function_with_3_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -177,7 +172,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_node(
+    pub unsafe fn call_c_function_with_2_cargs(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
@@ -188,7 +183,7 @@ impl RawMachineAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_c_function_machine_type_optional(
+    pub unsafe fn call_c_function_with_carg(
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,

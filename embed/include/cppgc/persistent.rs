@@ -6,17 +6,6 @@
 // What libv8.so has in another form than include/cppgc/persistent.rs, or alone.
 
 use super::*;
-use crate::include::cppgc::visitor;
-
-impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
-    #[inline]
-    pub unsafe fn trace_as_root_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void)
-    where
-        RootVisitor: Trace<T, WeaknessPolicy>,
-    {
-        <RootVisitor as Trace<T, WeaknessPolicy>>::trace(root_visitor, ptr as *const Self);
-    }
-}
 
 impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
     /// Raw value constructors.
@@ -38,7 +27,7 @@ impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
     }
 
     pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
+        Self::trace_as_root_microtask_queue(p0, p1)
     }
 }
 
@@ -64,8 +53,13 @@ impl BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy> {
         );
     }
 
+    #[inline]
+    pub unsafe fn trace_as_root_command_line_api_scope_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_command_line_api_scope_data(root_visitor, ptr as *const Self);
+    }
+
     pub unsafe extern "C" fn trace_as_root_c_command_line_api_scope_data(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
+        Self::trace_as_root_command_line_api_scope_data(p0, p1)
     }
 }
 
@@ -87,55 +81,25 @@ impl BasicPersistent<ManagedChannel, StrongPersistentPolicy> {
         );
     }
 
-    pub unsafe extern "C" fn trace_as_root_c_managed_channel(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
-    }
-}
-
-impl BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
-    pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
-    }
-
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut MicrotaskQueue) {
-        if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_microtask_queue_ptr::<MicrotaskQueue>() {
-                // Simply assign the pointer reusing the existing node.
-                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-                return;
-            }
-            PersistentRegion::free_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                PersistentBase::get_node(this as *const PersistentBase),
-            );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
-        }
-        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-        if !Self::is_valid(this) {
-            return;
-        }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_microtask_queue),
-            ),
-        );
+    pub unsafe fn trace_as_root_managed_channel(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_managed_channel(root_visitor, ptr as *const Self);
+    }
+
+    pub unsafe extern "C" fn trace_as_root_c_managed_channel(p0: *mut RootVisitor, p1: *const rt::c_void) {
+        Self::trace_as_root_managed_channel(p0, p1)
     }
 }
 
 impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
     pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
+        Self::trace_as_root_microtask_queue(p0, p1)
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut v8_microtask_queue::MicrotaskQueue) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_microtask_queue_ptr::<v8_microtask_queue::MicrotaskQueue>()
-            {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<v8_microtask_queue::MicrotaskQueue>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -144,7 +108,7 @@ impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
                 WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -162,14 +126,19 @@ impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
 }
 
 impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
+    #[inline]
+    pub unsafe fn trace_as_root_console_delegate(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_console_delegate(root_visitor, ptr as *const Self);
+    }
+
     pub unsafe extern "C" fn trace_as_root_c_console_delegate(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
+        Self::trace_as_root_console_delegate(p0, p1)
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut ConsoleDelegate) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_console_delegate_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<ConsoleDelegate>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -178,7 +147,7 @@ impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -195,15 +164,20 @@ impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
     }
 }
 
-impl BasicPersistent<V8Console, StrongPersistentPolicy> {
-    pub unsafe extern "C" fn trace_as_root_c_v8_console(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_holder(p0, p1)
+impl BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
+    #[inline]
+    pub unsafe fn trace_as_root_microtask_queue(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_microtask_queue_3(root_visitor, ptr as *const Self);
+    }
+
+    pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
+        Self::trace_as_root_microtask_queue(p0, p1)
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut V8Console) {
+    pub unsafe fn assign(this: *mut Self, ptr: *mut MicrotaskQueue) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_v8_console_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<MicrotaskQueue>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -212,7 +186,46 @@ impl BasicPersistent<V8Console, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
+        }
+        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+        if !Self::is_valid(this) {
+            return;
+        }
+        PersistentBase::set_node(
+            this as *mut PersistentBase,
+            PersistentRegion::allocate_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
+                this as *mut rt::c_void,
+                Some(Self::trace_as_root_c_microtask_queue),
+            ),
+        );
+    }
+}
+
+impl BasicPersistent<V8Console, StrongPersistentPolicy> {
+    #[inline]
+    pub unsafe fn trace_as_root_v8_console(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
+        RootVisitor::trace_v8_console(root_visitor, ptr as *const Self);
+    }
+
+    pub unsafe extern "C" fn trace_as_root_c_v8_console(p0: *mut RootVisitor, p1: *const rt::c_void) {
+        Self::trace_as_root_v8_console(p0, p1)
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, ptr: *mut V8Console) {
+        if Self::is_valid(this) {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<V8Console>() {
+                // Simply assign the pointer reusing the existing node.
+                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+                return;
+            }
+            PersistentRegion::free_node(
+                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
+                PersistentBase::get_node(this as *const PersistentBase),
+            );
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -227,13 +240,4 @@ impl BasicPersistent<V8Console, StrongPersistentPolicy> {
             ),
         );
     }
-}
-
-pub trait Trace<T, U>: Sized {
-    unsafe fn trace(this: *mut RootVisitor, p: *const BasicPersistent<T, U>);
-}
-
-impl<T: Copy> visitor::ClearFromGc for BasicPersistent<T, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn clear_from_gc(this: *const Self) { BasicPersistent::<T, WeakPersistentPolicy>::clear_from_gc(this) }
 }

@@ -4,6 +4,7 @@
 //
 // From src/profiler/weak-code-registry.cc, src/profiler/weak-code-registry.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::execution::isolate::Isolate;
@@ -49,20 +50,18 @@ impl WeakCodeRegistryListener {
 pub static WEAK_CODE_REGISTRY_LISTENER_VTABLE: rt::Const<(rt::VTable<WeakCodeRegistryListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakCodeRegistryListenerVtable { on_heap_object_deletion: |p0, p1| rt::pure_virtual() },
     },));
 
 impl WeakCodeRegistry {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        Self { isolate, entries: vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::new() }
-    }
+    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, entries: vector::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear(this);
-        vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::destroy(&raw mut (*this).entries);
+        vector::destroy(&raw mut (*this).entries);
     }
 }
 
@@ -70,17 +69,18 @@ pub unsafe fn untrack(entry: *mut CodeEntry) {
     let heap_object_location_address = CodeEntry::heap_object_location_address(entry);
     if !heap_object_location_address.is_null() {
         GlobalHandles::destroy_with_location(*heap_object_location_address);
-        *heap_object_location_address = std::ptr::null_mut::<usize>();
+        *heap_object_location_address = ptr::null_mut();
     }
 }
 
 impl WeakCodeRegistry {
     pub unsafe fn track(this: *mut Self, entry: *mut CodeEntry, code: DirectHandle<AbstractCode>) {
-        let handle = GlobalHandles::create::<AbstractCode>(Isolate::global_handles((*this).isolate), code.deref());
+        rt::dcheck!((*CodeEntry::heap_object_location_address(entry)).is_null());
+        let handle = GlobalHandles::create(Isolate::global_handles((*this).isolate), code.deref());
         let heap_object_location_address = CodeEntry::heap_object_location_address(entry);
         *heap_object_location_address = handle.base.location();
         GlobalHandles::make_weak(heap_object_location_address);
-        vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::push_back_copy(&raw mut (*this).entries, entry);
+        vector::push_back_copy(&raw mut (*this).entries, entry);
     }
 
     /// Removes all dead code objects from the registry, invoking the provided
@@ -91,10 +91,9 @@ impl WeakCodeRegistry {
             vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
             alive_entries = vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::new()
         );
-        for entry in rt::values(
-            vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::begin_mut(&raw mut (*this).entries).__i,
-            vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::end_mut(&raw mut (*this).entries).__i,
-        ) {
+        for entry in
+            rt::values(vector::begin_mut(&raw mut (*this).entries).__i, vector::end_mut(&raw mut (*this).entries).__i)
+        {
             // Mark the CodeEntry as being deleted on the heap if the heap object
             // location was nulled, indicating the object was freed.
             if (*CodeEntry::heap_object_location_address(entry)).is_null() {
@@ -102,23 +101,19 @@ impl WeakCodeRegistry {
                     WeakCodeRegistryListener::on_heap_object_deletion(listener, entry);
                 }
             } else {
-                vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::push_back_copy(&raw mut alive_entries, entry);
+                vector::push_back_copy(&raw mut alive_entries, entry);
             }
         }
-        vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::assign_move(
-            &raw mut (*this).entries,
-            &raw mut alive_entries,
-        );
+        vector::assign_move(&raw mut (*this).entries, &raw mut alive_entries);
     }
 
     /// Removes all heap object tracking from stored CodeEntries.
     pub unsafe fn clear(this: *mut Self) {
-        for entry in rt::values(
-            vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::begin_mut(&raw mut (*this).entries).__i,
-            vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::end_mut(&raw mut (*this).entries).__i,
-        ) {
+        for entry in
+            rt::values(vector::begin_mut(&raw mut (*this).entries).__i, vector::end_mut(&raw mut (*this).entries).__i)
+        {
             untrack(entry);
         }
-        vector::<*mut CodeEntry, allocator<*mut CodeEntry>>::clear(&raw mut (*this).entries);
+        vector::clear(&raw mut (*this).entries);
     }
 }

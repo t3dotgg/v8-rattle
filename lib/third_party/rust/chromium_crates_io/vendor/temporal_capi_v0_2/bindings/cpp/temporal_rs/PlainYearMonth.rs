@@ -1,5 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainYearMonth.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainYearMonth.hpp
 
+use std::ptr;
 use crate::opaque;
 use crate::imports::{
     temporal_rs_plain_year_month_add, temporal_rs_plain_year_month_calendar, temporal_rs_plain_year_month_clone,
@@ -15,7 +16,7 @@ use crate::imports::{
     temporal_rs_plain_year_month_until, temporal_rs_plain_year_month_with, temporal_rs_plain_year_month_year,
 };
 use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow,
@@ -239,7 +240,7 @@ impl PlainYearMonth {
             year,
             month,
             rt::same_bytes::<OptionU8, u16>(if reference_day.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::<u8>::value_mut(&raw mut reference_day), is_ok: true }
+                OptionU8 { ok: *optional::<u8>::value_mut_u8(&raw mut reference_day), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             }),
@@ -249,9 +250,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -272,10 +275,7 @@ impl PlainYearMonth {
         let mut result = temporal_rs_plain_year_month_from_partial(
             PartialDate::as_ffi(&raw const partial),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -283,9 +283,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -303,9 +305,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -328,10 +332,7 @@ impl PlainYearMonth {
             Self::as_ffi(this),
             PartialDate::as_ffi(&raw const partial),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -339,9 +340,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -416,7 +419,7 @@ impl PlainYearMonth {
         let result: TemporalRsPlainYearMonthEraYearResult =
             rt::same_bytes(temporal_rs_plain_year_month_era_year(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<i32>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -444,9 +447,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -470,9 +475,11 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultPlainYearMonth::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -494,10 +501,10 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -518,10 +525,10 @@ impl PlainYearMonth {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -548,9 +555,7 @@ impl PlainYearMonth {
     pub unsafe fn to_plain_date(ret: *mut ResultPlainDate, this: *const Self, mut day: optional<PartialDate>) {
         let mut result = temporal_rs_plain_year_month_to_plain_date(
             Self::as_ffi(this),
-            if __optional_storage_base::<PartialDate, OptionalDestructBaseTrue<PartialDate>>::has_value_2(
-                &raw const day.base.base.base.base.base,
-            ) {
+            if __optional_storage_base::has_value_2(&raw const day.base.base.base.base.base) {
                 PartialDateOption {
                     ok: PartialDate::as_ffi(optional::<PartialDate>::value_mut_partial_date(&raw mut day)),
                     is_ok: true,
@@ -560,9 +565,9 @@ impl PlainYearMonth {
                     ok: CapiPartialDate {
                         year: OptionI32 { ok: 0, is_ok: false },
                         month: OptionU8 { ok: 0, is_ok: false },
-                        month_code: DiplomatStringView { data: std::ptr::null::<i8>(), len: 0 },
+                        month_code: DiplomatStringView { data: ptr::null(), len: 0 },
                         day: OptionU8 { ok: 0, is_ok: false },
-                        era: DiplomatStringView { data: std::ptr::null::<i8>(), len: 0 },
+                        era: DiplomatStringView { data: ptr::null(), len: 0 },
                         era_year: OptionI32 { ok: 0, is_ok: false },
                         calendar: 0,
                     },
@@ -572,7 +577,7 @@ impl PlainYearMonth {
         );
         *ret = {
             if result.is_ok {
-                ResultPlainDate::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::from_ffi(*result.ok()))).0)).0)
+                ResultPlainDate::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::from_ffi(*result.ok()))).0)).0)
             } else {
                 ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
@@ -583,7 +588,7 @@ impl PlainYearMonth {
     pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result<isize, TemporalError, VariantIsize> {
         let mut result = temporal_rs_plain_year_month_epoch_ms_for_utc(Self::as_ffi(this));
         if result.is_ok {
-            result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::<isize>::from_copy(*result.ok()))
+            result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<isize, TemporalError, VariantIsize>::from_err(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(*result.err()),
@@ -603,7 +608,7 @@ impl PlainYearMonth {
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_plain_year_month_clone(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

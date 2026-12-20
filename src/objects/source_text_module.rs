@@ -5,6 +5,7 @@
 //
 // From src/objects/source-text-module-inl.h, src/objects/source-text-module.cc, src/objects/source-text-module.h
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_object, v8_script};
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_context::Context;
@@ -16,7 +17,7 @@ use crate::lib::forward_list::{
     ForwardListIteratorSourceTextModule, ForwardListIteratorSourceTextModule_2, ForwardListSourceTextModuleEvaluating,
     ForwardListSourceTextModuleLinking, ne,
 };
-use crate::lib::hash_table::{HashNodeObjectString, __hash_iterator};
+use crate::lib::hash_table::{Call, CallWithLhs};
 use crate::lib::set::SetSourceTextModule;
 use crate::lib::stack::StackSourceTextModule;
 use crate::lib::tree::{TreeConstIteratorSourceTextModule, __tree_node, ne_tree_const_iterator};
@@ -50,18 +51,18 @@ use crate::src::handles::handles::{
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::{ConstructWithSharedOrScript, FactoryBase};
-use crate::src::objects::contexts;
+use crate::src::objects::{contexts, module};
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::{
     cast, checked_cast, checked_cast_handle, checked_cast_union_2, try_cast_in_state, try_cast_module_handle,
 };
 use crate::src::objects::cell::Cell;
-use crate::src::objects::contexts::{ContextField, NativeContext};
-use crate::src::objects::debug_objects::StackTraceInfo;
+use crate::src::objects::contexts::ContextField;
 use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
-    BaseShape, HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape,
+    BaseShape, ELEMENTS_START_INDEX, ENTRY_SIZE, HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase,
+    ObjectHashTableShape,
 };
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject, is_cell, is_source_text_module_heap_object};
 use crate::src::objects::hole::TheHole;
@@ -71,9 +72,8 @@ use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject
 use crate::src::objects::js_objects::{JSMessageObject, JSObject};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::module::{
-    Call, InState, InState2, InState_2, JSModuleNamespace, Module, ModuleHandleEqual, ModuleHandleHash,
-    ModuleOverloaded, ModuleOverloadedGatherAvailableAncestorsClosure, ModuleStatus, UnorderedModuleSet,
-    UserResolveCallbacks,
+    InState, InState2, InState_2, JSModuleNamespace, Module, ModuleHandleEqual, ModuleHandleHash, ModuleOverloaded,
+    ModuleOverloadedGatherAvailableAncestorsClosure, ModuleStatus, UnorderedModuleSet, UserResolveCallbacks,
 };
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
@@ -82,19 +82,20 @@ use crate::src::objects::objects::{
 };
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_the_hole_tagged, is_undefined, is_undefined_object};
-use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::union::{Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone::{ConstructWithZone, Zone};
 use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneAllocatorStringPair};
 use crate::src::zone::zone_containers::{ZoneForwardList, ZoneSetSourceTextModule, ZoneStackSourceTextModule, ZoneVector};
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_INT};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -135,7 +136,7 @@ impl SourceTextModule {
 
 impl SourceTextModuleFlags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 }
 
 impl SourceTextModule {
@@ -210,7 +211,7 @@ impl ModuleRequestFlags {
 
     #[inline]
     pub unsafe fn with_phase(self, value: ModuleImportPhase) -> Self {
-        self.base.with::<ModuleImportPhase, 0, 2, { <BitField<ModuleImportPhase, 0, 2>>::MASK_MODULE_IMPORT_PHASE }, 0, 0, 0, 0>(value)
+        self.base.with::<_, 0, 2, { <BitField<ModuleImportPhase, 0, 2>>::MASK_MODULE_IMPORT_PHASE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -224,7 +225,7 @@ impl ModuleRequestFlags {
     }
 
     #[inline]
-    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
+    pub unsafe fn from_u32(p1: u32) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
@@ -266,20 +267,13 @@ impl ModuleRequest {
         position: i32,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).module_request_map());
-        <TaggedMember<String>>::construct_with_witness::<Tagged<String>>(
-            &raw mut (*this).specifier,
-            witness,
-            specifier,
-        );
-        <TaggedMember<FixedArray>>::construct_with_witness::<Tagged<FixedArray>>(
-            &raw mut (*this).import_attributes,
-            witness,
-            import_attributes,
-        );
-        SmiBitFieldMember::<ModuleRequestFlags>::construct(
+        TaggedMember::construct_with_witness(&raw mut (*this).specifier, witness, specifier);
+        TaggedMember::construct_with_witness(&raw mut (*this).import_attributes, witness, import_attributes);
+        SmiBitFieldMember::construct(
             &raw mut (*this).flags,
             ModuleRequestFlags::new().with_phase(phase).with_position(position as u32),
         );
+        rt::dcheck!(position >= 0);
     }
 }
 
@@ -310,21 +304,9 @@ impl SourceTextModuleInfoEntry {
         end_pos: i32,
     ) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).module_info_entry_map());
-        <TaggedMember<Union<String, Undefined>>>::construct_with_witness::<TaggedUnion<Union<String, Undefined>>>(
-            &raw mut (*this).export_name,
-            witness,
-            export_name,
-        );
-        <TaggedMember<Union<String, Undefined>>>::construct_with_witness::<TaggedUnion<Union<String, Undefined>>>(
-            &raw mut (*this).local_name,
-            witness,
-            local_name,
-        );
-        <TaggedMember<Union<String, Undefined>>>::construct_with_witness::<TaggedUnion<Union<String, Undefined>>>(
-            &raw mut (*this).import_name,
-            witness,
-            import_name,
-        );
+        TaggedMember::construct_with_witness(&raw mut (*this).export_name, witness, export_name);
+        TaggedMember::construct_with_witness(&raw mut (*this).local_name, witness, local_name);
+        TaggedMember::construct_with_witness(&raw mut (*this).import_name, witness, import_name);
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).module_request, Smi::from_int(module_request));
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).cell_index, Smi::from_int(cell_index));
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).beg_pos, Smi::from_int(beg_pos));
@@ -366,12 +348,7 @@ impl SourceTextModule {
         value: TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::store_heap_object_ptr(
-            &raw mut (*this).code,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).code, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -379,7 +356,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_regular_exports(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).regular_exports, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).regular_exports, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -387,7 +364,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_regular_imports(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).regular_imports, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).regular_imports, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -395,14 +372,12 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_requested_modules(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).requested_modules, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).requested_modules, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
     pub unsafe fn import_meta(this: *const Self, tag: AcquireLoadTag) -> TaggedUnion<Union<TheHole, JSObject>> {
-        <TaggedMember<Union<TheHole, JSObject>>>::acquire_load::<TaggedUnion<Union<TheHole, JSObject>>>(
-            &raw const (*this).import_meta,
-        )
+        TaggedMember::acquire_load(&raw const (*this).import_meta)
     }
 
     #[inline]
@@ -412,12 +387,7 @@ impl SourceTextModule {
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<TheHole, JSObject>>>::release_store::<TaggedUnion<Union<TheHole, JSObject>>>(
-            &raw mut (*this).import_meta,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::release_store(&raw mut (*this).import_meta, this as *mut HeapObject, value, mode);
     }
 
     /// [[CycleRoot]]: the root of this module's strongly connected component, set
@@ -429,12 +399,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_cycle_root(this: *mut Self, value: TaggedUnion<Union<Self, TheHole>>, mode: WriteBarrierMode) {
-        <TaggedMember<Union<Self, TheHole>>>::store_heap_object_ptr(
-            &raw mut (*this).cycle_root,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).cycle_root, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -442,7 +407,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_async_parent_modules(this: *mut Self, value: Tagged<ArrayList>, mode: WriteBarrierMode) {
-        <TaggedMember<ArrayList>>::store(&raw mut (*this).async_parent_modules, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).async_parent_modules, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -497,69 +462,50 @@ impl SourceTextModule {
 
 impl InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }> {
     #[inline]
+    // DCHECK(is_state_in<kStates...>(this->status()));
     pub unsafe fn sfi(this: *const Self) -> Tagged<SharedFunctionInfo> {
-        checked_cast_union_2::<
-            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-            TaggedHeapObject,
-            Tagged<SharedFunctionInfo>,
-            SharedFunctionInfo,
-            CastTraitsSharedFunctionInfo,
-            (),
-        >(SourceTextModule::code(this as *const SourceTextModule))
+        checked_cast_union_2::<SharedFunctionInfo, _, _, _, CastTraitsSharedFunctionInfo, _>(SourceTextModule::code(
+            this as *const SourceTextModule,
+        ))
     }
 }
 
 impl InState<SourceTextModule, { ModuleStatus::Linking as i32 }> {
     #[inline]
+    // DCHECK(is_state_in<kStates...>(this->status()));
     pub unsafe fn function(this: *const Self) -> Tagged<JSFunction> {
-        checked_cast_union_2::<
-            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-            TaggedHeapObject,
-            Tagged<JSFunction>,
-            JSFunction,
-            CastTraitsJSFunction,
-            (),
-        >(SourceTextModule::code(this as *const SourceTextModule))
+        checked_cast_union_2::<JSFunction, _, _, _, CastTraitsJSFunction, _>(SourceTextModule::code(
+            this as *const SourceTextModule,
+        ))
     }
 }
 
 impl InState2<SourceTextModule, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }> {
     #[inline]
+    // DCHECK(is_state_in<kStates...>(this->status()));
     pub unsafe fn generator(this: *const Self) -> Tagged<JSGeneratorObject> {
-        checked_cast_union_2::<
-            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-            TaggedHeapObject,
-            Tagged<JSGeneratorObject>,
-            JSGeneratorObject,
-            CastTraitsJSGeneratorObject,
-            (),
-        >(SourceTextModule::code(this as *const SourceTextModule))
+        checked_cast_union_2::<JSGeneratorObject, _, _, _, CastTraitsJSGeneratorObject, _>(SourceTextModule::code(
+            this as *const SourceTextModule,
+        ))
     }
 
     #[inline]
+    // DCHECK(is_state_in<kStates...>(this->status()));
+    // DCHECK(this->has_toplevel_await());
     pub unsafe fn async_function_object(this: *const Self) -> Tagged<JSAsyncFunctionObject> {
-        checked_cast_union_2::<
-            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-            TaggedHeapObject,
-            Tagged<JSAsyncFunctionObject>,
-            JSAsyncFunctionObject,
-            CastTraitsJSAsyncFunctionObject,
-            (),
-        >(SourceTextModule::code(this as *const SourceTextModule))
+        checked_cast_union_2::<JSAsyncFunctionObject, _, _, _, CastTraitsJSAsyncFunctionObject, _>(
+            SourceTextModule::code(this as *const SourceTextModule),
+        )
     }
 }
 
 impl InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }> {
     #[inline]
+    // DCHECK(is_state_in<kStates...>(this->status()));
     pub unsafe fn generator(this: *const Self) -> Tagged<JSGeneratorObject> {
-        checked_cast_union_2::<
-            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-            TaggedHeapObject,
-            Tagged<JSGeneratorObject>,
-            JSGeneratorObject,
-            CastTraitsJSGeneratorObject,
-            (),
-        >(SourceTextModule::code(this as *const SourceTextModule))
+        checked_cast_union_2::<JSGeneratorObject, _, _, _, CastTraitsJSGeneratorObject, _>(SourceTextModule::code(
+            this as *const SourceTextModule,
+        ))
     }
 }
 
@@ -576,6 +522,8 @@ impl StringHandleHash {
     }
 }
 
+rt::forward!(StringHandleHash as Call<DirectHandle<String>>: call(this: Self, string: DirectHandle<String>) -> usize = Self::call);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringHandleEqual {
@@ -588,6 +536,8 @@ impl StringHandleEqual {
         String::equals(lhs.arrow().arrow().arrow(), rhs.deref())
     }
 }
+
+rt::forward!(StringHandleEqual as CallWithLhs<String>: call(this: Self, lhs: DirectHandle<String>, rhs: DirectHandle<String>) -> bool = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -679,6 +629,8 @@ pub struct AsyncEvaluationOrdinalCompare {
 
 impl AsyncEvaluationOrdinalCompare {
     #[inline]
+    // DCHECK(lhs->has_async_evaluation_ordinal());
+    // DCHECK(rhs->has_async_evaluation_ordinal());
     pub unsafe fn call(self, lhs: DirectHandle<SourceTextModule>, rhs: DirectHandle<SourceTextModule>) -> bool {
         SourceTextModule::async_evaluation_ordinal(lhs.arrow().arrow().arrow())
             < SourceTextModule::async_evaluation_ordinal(rhs.arrow().arrow().arrow())
@@ -689,18 +641,15 @@ impl SourceTextModule {
     pub unsafe fn get_shared_function_info(this: *const Self) -> Tagged<SharedFunctionInfo> {
         match Module::status(this as *const Module) {
             ModuleStatus::Unlinked | ModuleStatus::PreLinking => cast::<
-                TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                Tagged<SharedFunctionInfo>,
                 SharedFunctionInfo,
                 Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
+                _,
+                Tagged<SharedFunctionInfo>,
             >(Self::code(this)),
             ModuleStatus::Linking => JSFunction::shared(
-                cast::<
-                    TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-                >(Self::code(this))
+                cast::<JSFunction, Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>, _, Tagged<JSFunction>>(
+                    Self::code(this),
+                )
                 .arrow(),
             ),
             ModuleStatus::Linked
@@ -709,32 +658,32 @@ impl SourceTextModule {
             | ModuleStatus::Evaluated => JSFunction::shared(
                 JSGeneratorObject::function(
                     cast::<
-                        TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                        Tagged<JSGeneratorObject>,
                         JSGeneratorObject,
                         Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
+                        _,
+                        Tagged<JSGeneratorObject>,
                     >(Self::code(this))
                     .arrow(),
                 )
                 .arrow(),
             ),
             ModuleStatus::EvaluatedError => cast::<
-                TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                Tagged<SharedFunctionInfo>,
                 SharedFunctionInfo,
                 Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
+                _,
+                Tagged<SharedFunctionInfo>,
             >(Self::code(this)),
         }
     }
 
     pub unsafe fn get_script(this: *const Self) -> Tagged<Script> {
-        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-            Self::get_shared_function_info(this).arrow(),
-        ))
+        cast::<Script, HeapObject, _, _>(SharedFunctionInfo::script(Self::get_shared_function_info(this).arrow()))
     }
 
+    // DCHECK_EQ(SourceTextModuleDescriptor::get_cell_index_kind(cell_index), SourceTextModuleDescriptor::Export);
     pub unsafe fn export_index(cell_index: i32) -> i32 { cell_index.wrapping_sub(1) }
 
+    // DCHECK_EQ(SourceTextModuleDescriptor::get_cell_index_kind(cell_index), SourceTextModuleDescriptor::Import);
     pub unsafe fn import_index(cell_index: i32) -> i32 { cell_index.wrapping_neg().wrapping_sub(1) }
 
     pub unsafe fn create_indirect_export(
@@ -743,14 +692,13 @@ impl SourceTextModule {
         name: DirectHandle<String>,
         entry: DirectHandle<SourceTextModuleInfoEntry>,
     ) {
-        let mut exports = Handle::<ObjectHashTable>::with_object(
-            Module::exports(module.arrow().arrow().arrow() as *const Module),
-            isolate,
-        );
+        let mut exports =
+            Handle::with_object(Module::exports(module.arrow().arrow().arrow() as *const Module), isolate);
+        // DCHECK(IsTheHole(exports->lookup(name)));
         exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
             isolate,
             exports,
-            DirectHandle::<Object>::from_direct_handle(name),
+            DirectHandle::from_direct_handle(name),
             DirectHandle::<Object>::from_direct_handle_source_text_module_info_entry(entry),
         );
         InState::<Self, { ModuleStatus::PreLinking as i32 }>::set_exports(
@@ -770,7 +718,8 @@ impl SourceTextModule {
         let names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             names.arrow().arrow().arrow() as *const FixedArrayBase
         ));
-        let cell = DirectHandle::<Cell>::from_handle(Factory::new_cell(Isolate::factory(isolate)));
+        rt::dcheck!(0 < names_len);
+        let cell = DirectHandle::from_handle(Factory::new_cell(Isolate::factory(isolate)));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             Self::regular_exports(module.arrow().arrow().arrow() as *const Self).arrow()
                 as *mut TaggedArrayBase<FixedArray, Object>,
@@ -778,22 +727,21 @@ impl SourceTextModule {
             TaggedObject::from_tagged_impl(cell.deref().base.base),
             DEFAULT_MODE,
         );
-        let mut exports = Handle::<ObjectHashTable>::with_object(
-            Module::exports(module.arrow().arrow().arrow() as *const Module),
-            isolate,
-        );
+        let mut exports =
+            Handle::with_object(Module::exports(module.arrow().arrow().arrow() as *const Module), isolate);
         for i in 0..names_len {
-            let name = DirectHandle::<String>::with_object(
-                cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let name = DirectHandle::with_object(
+                cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
                 isolate,
             );
+            // DCHECK(IsTheHole(exports->lookup(name)));
             exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
                 isolate,
                 exports,
-                DirectHandle::<Object>::from_direct_handle(name),
+                DirectHandle::from_direct_handle(name),
                 DirectHandle::<Object>::from_direct_handle_cell(cell),
             );
         }
@@ -816,15 +764,18 @@ impl SourceTextModule {
             ),
             CellIndexKind::Invalid => unreachable!(),
         };
-        cast::<TaggedObject, Tagged<Cell>, Cell, Object>(cell)
+        cast::<Cell, Object, _, _>(cell)
     }
 
     pub unsafe fn load_variable(isolate: *mut Isolate, module: DirectHandle<Self>, cell_index: i32) -> Handle<Object> {
         let value = Cell::value(Self::get_cell(module.arrow().arrow().arrow(), cell_index).arrow());
-        handle::<TaggedObject, Object>(value, isolate)
+        rt::dcheck!(!is_the_hole_object(value));
+        handle::<Object, TaggedObject>(value, isolate)
     }
 
     pub unsafe fn store_variable(module: DirectHandle<Self>, cell_index: i32, value: DirectHandle<Object>) {
+        rt::dcheck!(matches!(SourceTextModuleDescriptor::get_cell_index_kind(cell_index), CellIndexKind::Export));
+        rt::dcheck!(!is_the_hole_object(value.deref_object()));
         Cell::set_value(
             Self::get_cell(module.arrow().arrow().arrow(), cell_index).arrow(),
             value.deref_object(),
@@ -841,25 +792,26 @@ impl SourceTextModule {
         must_resolve: bool,
         resolve_set: *mut ResolveSet,
     ) -> MaybeHandle<Cell> {
+        rt::dcheck!(!export_name.base.is_null());
         let object = Handle::<Object>::with_object_object(
-            ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+            ObjectHashTableBase::lookup(
                 Module::exports(module.arrow().arrow() as *const Module).arrow()
                     as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                DirectHandle::<Object>::from_handle_string(export_name),
+                DirectHandle::from_handle_string(export_name),
             ),
             isolate,
         );
         if is_cell(object.deref_object()) {
             // Already resolved (e.g. because it's a local export).
-            return MaybeHandle::from_handle::<Cell>(cast::<Handle<Object>, Handle<Cell>, Cell, Object>(object));
+            return MaybeHandle::from_handle(cast::<Cell, Object, _, Handle<Cell>>(object));
         }
         // Check for cycle before recursing.
         // Attempt insertion with a null string set.
-        let result = UnorderedMapUnorderedStringSet::insert(
+        let result = UnorderedMapUnorderedStringSet::insert_pair_move(
             resolve_set as *mut UnorderedMapUnorderedStringSet,
             &mut pair::<Handle<Module>, *mut UnorderedStringSet>::with_u1_source_text_module(
                 module,
-                &mut std::ptr::null_mut::<rt::c_void>(),
+                &mut ptr::null_mut::<rt::c_void>(),
             ),
         );
         let name_set = &raw mut (*result.first.arrow()).second;
@@ -876,7 +828,7 @@ impl SourceTextModule {
             if must_resolve {
                 Isolate::throw_at(
                     isolate,
-                    DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_2_args_handle(
+                    DirectHandle::from_handle(Factory::new_syntax_error_with_2_args_handle(
                         Isolate::factory(isolate),
                         MessageTemplate::CyclicModuleDependency,
                         export_name,
@@ -904,30 +856,24 @@ impl SourceTextModule {
             );
         }
         let linking_module = checked_cast_handle::<
-            InState_2<
-                Self,
-                { ModuleStatus::PreLinking as i32 },
-                { ModuleStatus::Linking as i32 },
-                { ModuleStatus::Linked as i32 },
-            >,
             InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+            _,
         >(module);
+        // DCHECK(is_source_text_module_info_entry(*object));
         // Not yet resolved indirect export.
-        let entry =
-            cast::<Handle<Object>, Handle<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(object);
+        let entry = cast::<SourceTextModuleInfoEntry, Object, _, Handle<SourceTextModuleInfoEntry>>(object);
         let import_name: MaybeHandle<String> =
             if is_undefined(SourceTextModuleInfoEntry::import_name(entry.arrow().arrow()).base) {
                 MaybeHandle::<String>::new()
             } else {
-                MaybeHandle::<String>::from_handle::<String>(handle::<Tagged<String>, String>(
-                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                MaybeHandle::<String>::from_handle(handle::<String, Tagged<String>>(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(
                         SourceTextModuleInfoEntry::import_name(entry.arrow().arrow()),
                     ),
                     isolate,
                 ))
             };
-        let script =
-            Handle::<Script>::with_object(Self::get_script(linking_module.arrow().arrow() as *const Self), isolate);
+        let script = Handle::with_object(Self::get_script(linking_module.arrow().arrow() as *const Self), isolate);
         rt::local!(
             new_loc = MessageLocation::construct_with_script(
                 script,
@@ -953,22 +899,17 @@ impl SourceTextModule {
         }
         // The export table may have changed but the entry in question should be
         // unchanged.
-        let mut exports = Handle::<ObjectHashTable>::with_object(
-            Module::exports(linking_module.arrow().arrow() as *const Module),
-            isolate,
-        );
+        let mut exports =
+            Handle::with_object(Module::exports(linking_module.arrow().arrow() as *const Module), isolate);
+        // DCHECK(is_source_text_module_info_entry(exports->lookup(export_name)));
         exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
             isolate,
             exports,
-            DirectHandle::<Object>::from_handle_string(export_name),
+            DirectHandle::from_handle_string(export_name),
             DirectHandle::<Object>::from_handle_cell(cell),
         );
-        InState2::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>::set_exports(
-            linking_module.arrow().arrow(),
-            exports.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
-        MaybeHandle::from_handle::<Cell>(cell)
+        InState2::set_exports(linking_module.arrow().arrow(), exports.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        MaybeHandle::from_handle(cell)
     }
 
     pub unsafe fn resolve_import(
@@ -980,21 +921,18 @@ impl SourceTextModule {
         must_resolve: bool,
         resolve_set: *mut ResolveSet,
     ) -> MaybeHandle<Cell> {
-        let module_request = DirectHandle::<ModuleRequest>::with_object(
-            cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    SourceTextModuleInfo::module_requests(
-                        Self::info(module.arrow().arrow().arrow() as *const Self).arrow(),
-                    )
+        let module_request = DirectHandle::with_object(
+            cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                SourceTextModuleInfo::module_requests(Self::info(module.arrow().arrow().arrow() as *const Self).arrow())
                     .arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    module_request_index as u32,
-                ),
-            ),
+                module_request_index as u32,
+            )),
             isolate,
         );
         let phase = ModuleRequest::phase(module_request.arrow().arrow().arrow());
         match phase {
             ModuleImportPhase::Source => {
+                // DCHECK(v8_flags.js_source_phase_imports);
                 // https://tc39.es/proposal-source-phase-imports/#sec-source-text-module-record-initialize-environment
                 // InitializeEnvironment
                 // 7.c. Else if in.[[import_name]] is source, then
@@ -1012,21 +950,22 @@ impl SourceTextModule {
                     ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
-                MaybeHandle::<Cell>::from_handle::<Cell>(cell)
+                MaybeHandle::<Cell>::from_handle(cell)
             }
             ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => {
-                let requested_module = Handle::<Module>::with_object(
-                    checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
-                        <TaggedArrayBase<FixedArray, Object>>::get(
-                            Self::requested_modules(module.arrow().arrow().arrow() as *const Self).arrow()
-                                as *const TaggedArrayBase<FixedArray, Object>,
-                            module_request_index as u32,
-                        ),
-                    ),
+                let requested_module = Handle::with_object(
+                    checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(<TaggedArrayBase<
+                        FixedArray,
+                        Object,
+                    >>::get(
+                        Self::requested_modules(module.arrow().arrow().arrow() as *const Self).arrow()
+                            as *const TaggedArrayBase<FixedArray, Object>,
+                        module_request_index as u32,
+                    )),
                     isolate,
                 );
-                let module_specifier = DirectHandle::<String>::with_object(
-                    cast::<Tagged<String>, Tagged<String>, String, String>(ModuleRequest::specifier(
+                let module_specifier = DirectHandle::with_object(
+                    cast::<String, String, _, Tagged<String>>(ModuleRequest::specifier(
                         module_request.arrow().arrow().arrow(),
                     )),
                     isolate,
@@ -1042,13 +981,14 @@ impl SourceTextModule {
                         must_resolve,
                         resolve_set,
                     );
+                    rt::dcheck!(!Isolate::has_exception(isolate) || result.base.is_null());
                     result
                 } else {
                     // This is to resolve an indirect include of the * as namespace.
                     // b. If in.[[ImportName]] is namespace-object, then
                     //   i. Let namespace be GetModuleNamespace(importedModule,
                     //   in.[[ModuleRequest]].[[Phase]]).
-                    MaybeHandle::<Cell>::from_handle::<Cell>(Module::get_module_namespace_cell(
+                    MaybeHandle::<Cell>::from_handle(Module::get_module_namespace_cell(
                         isolate,
                         requested_module,
                         phase,
@@ -1069,12 +1009,12 @@ impl SourceTextModule {
     ) -> MaybeHandle<Cell> {
         if !String::equals(
             export_name.arrow().arrow(),
-            <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).default_string()),
+            Tagged::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).default_string()),
         ) {
             // Go through all star exports looking for the given name.  If multiple star
             // exports provide the name, make sure they all map it to the same cell.
             let mut unique_cell = Handle::<Cell>::new();
-            let special_exports = DirectHandle::<FixedArray>::with_object(
+            let special_exports = DirectHandle::with_object(
                 SourceTextModuleInfo::special_exports(
                     Self::info(module.arrow().arrow().arrow() as *const Self).arrow(),
                 ),
@@ -1084,23 +1024,22 @@ impl SourceTextModule {
                 special_exports.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
             for i in 0..special_exports_len {
-                let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                    cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                        <TaggedArrayBase<FixedArray, Object>>::get(
-                            special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            i,
-                        ),
-                    ),
+                let entry = DirectHandle::with_object(
+                    cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                        FixedArray,
+                        Object,
+                    >>::get(
+                        special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                        i,
+                    )),
                     isolate,
                 );
                 if !is_undefined(SourceTextModuleInfoEntry::export_name(entry.arrow().arrow().arrow()).base) {
                     // Indirect export.
                     continue;
                 }
-                let script = Handle::<Script>::with_object(
-                    Self::get_script(module.arrow().arrow().arrow() as *const Self),
-                    isolate,
-                );
+                let script =
+                    Handle::with_object(Self::get_script(module.arrow().arrow().arrow() as *const Self), isolate);
                 rt::local!(
                     new_loc = MessageLocation::construct_with_script(
                         script,
@@ -1112,7 +1051,7 @@ impl SourceTextModule {
                 if Self::resolve_import(
                     isolate,
                     module,
-                    MaybeHandle::<String>::from_handle::<String>(export_name),
+                    MaybeHandle::from_handle(export_name),
                     SourceTextModuleInfoEntry::module_request(entry.arrow().arrow().arrow()),
                     *new_loc,
                     false,
@@ -1126,14 +1065,12 @@ impl SourceTextModule {
                     if unique_cell.deref().base.base.ne(cell.deref().base.base) {
                         Isolate::throw_at(
                             isolate,
-                            DirectHandle::<JSObject>::from_handle(
-                                Factory::new_syntax_error_with_2_args_direct_handle_handle(
-                                    Isolate::factory(isolate),
-                                    MessageTemplate::AmbiguousExport,
-                                    module_specifier,
-                                    export_name,
-                                ),
-                            ),
+                            DirectHandle::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_handle(
+                                Isolate::factory(isolate),
+                                MessageTemplate::AmbiguousExport,
+                                module_specifier,
+                                export_name,
+                            )),
                             &raw mut loc,
                         );
                         return MaybeHandle::new();
@@ -1147,35 +1084,32 @@ impl SourceTextModule {
                 let mut linking_module = DirectHandle::<
                     InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
                 >::new();
-                if try_cast_in_state::<
-                    InState_2<
-                        Self,
-                        { ModuleStatus::PreLinking as i32 },
-                        { ModuleStatus::Linking as i32 },
-                        { ModuleStatus::Linked as i32 },
-                    >,
-                >(module, &raw mut linking_module)
-                {
-                    let mut exports = Handle::<ObjectHashTable>::with_object(
+                if try_cast_in_state(module, &raw mut linking_module) {
+                    let mut exports = Handle::with_object(
                         Module::exports(linking_module.arrow().arrow().arrow() as *const Module),
                         isolate,
                     );
+                    // DCHECK(IsTheHole(exports->lookup(export_name)));
                     exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
                         isolate,
                         exports,
-                        DirectHandle::<Object>::from_handle_string(export_name),
+                        DirectHandle::from_handle_string(export_name),
                         DirectHandle::<Object>::from_handle_cell(unique_cell),
                     );
-                    InState2::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>::set_exports(linking_module.arrow().arrow().arrow(), exports.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                    InState2::set_exports(
+                        linking_module.arrow().arrow().arrow(),
+                        exports.deref(),
+                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                    );
                 }
-                return MaybeHandle::from_handle::<Cell>(unique_cell);
+                return MaybeHandle::from_handle(unique_cell);
             }
         }
         // Unresolvable.
         if must_resolve {
             Isolate::throw_at(
                 isolate,
-                DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_handle(
+                DirectHandle::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::UnresolvableExport,
                     module_specifier,
@@ -1196,37 +1130,32 @@ impl SourceTextModule {
         callbacks: *const UserResolveCallbacks,
     ) -> bool {
         // One of the callbacks must be set, otherwise we cannot resolve.
-        // Obtain requested modules.
-        let module_info = DirectHandle::<SourceTextModuleInfo>::with_object(
-            Self::info(module.arrow().arrow().arrow() as *const Self),
-            isolate,
+        rt::dcheck!(
+            !(*callbacks).module_callback().read_unaligned().is_none()
+                || (*callbacks).module_callback_by_index().read_unaligned().is_some()
         );
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        // Obtain requested modules.
+        let module_info = DirectHandle::with_object(Self::info(module.arrow().arrow().arrow() as *const Self), isolate);
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(module_info.arrow().arrow().arrow()),
             isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
-            Self::requested_modules(module.arrow().arrow().arrow() as *const Self),
-            isolate,
-        );
+        let requested_modules =
+            DirectHandle::with_object(Self::requested_modules(module.arrow().arrow().arrow() as *const Self), isolate);
         let module_requests_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             module_requests.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..module_requests_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
-            let specifier = DirectHandle::<String>::with_object(
-                ModuleRequest::specifier(module_request.arrow().arrow().arrow()),
-                isolate,
-            );
-            let import_attributes = DirectHandle::<FixedArray>::with_object(
+            let specifier =
+                DirectHandle::with_object(ModuleRequest::specifier(module_request.arrow().arrow().arrow()), isolate);
+            let import_attributes = DirectHandle::with_object(
                 ModuleRequest::import_attributes(module_request.arrow().arrow().arrow()),
                 isolate,
             );
@@ -1234,7 +1163,7 @@ impl SourceTextModule {
                 ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => {
                     let mut api_requested_module = Local::<v8_script::Module>::new();
                     if (*callbacks).module_callback().read_unaligned().is_some() {
-                        if !MaybeLocal::<v8_script::Module>::to_local(
+                        if !MaybeLocal::to_local(
                             &rt::known((*callbacks).module_callback().read_unaligned())(
                                 rt::same_bytes(context),
                                 rt::same_bytes(Utils::to_local_string(specifier)),
@@ -1249,7 +1178,7 @@ impl SourceTextModule {
                         ) {
                             return false;
                         }
-                    } else if !MaybeLocal::<v8_script::Module>::to_local(
+                    } else if !MaybeLocal::to_local(
                         &rt::known((*callbacks).module_callback_by_index().read_unaligned())(
                             rt::same_bytes(context),
                             i as usize,
@@ -1261,9 +1190,8 @@ impl SourceTextModule {
                     ) {
                         return false;
                     }
-                    let requested_module = Utils::open_direct_handle_module(Local::<v8_script::Module>::deref(
-                        &raw const api_requested_module,
-                    ));
+                    let requested_module =
+                        Utils::open_direct_handle_module(Local::deref(&raw const api_requested_module));
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         requested_modules.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -1272,9 +1200,10 @@ impl SourceTextModule {
                     );
                 }
                 ModuleImportPhase::Source => {
+                    // DCHECK(v8_flags.js_source_phase_imports);
                     let mut api_requested_module_source = Local::<v8_object::Object>::new();
                     if (*callbacks).source_callback().read_unaligned().is_some() {
-                        if !MaybeLocal::<v8_object::Object>::to_local(
+                        if !MaybeLocal::to_local(
                             &rt::known((*callbacks).source_callback().read_unaligned())(
                                 rt::same_bytes(context),
                                 rt::same_bytes(Utils::to_local_string(specifier)),
@@ -1289,7 +1218,7 @@ impl SourceTextModule {
                         ) {
                             return false;
                         }
-                    } else if !MaybeLocal::<v8_object::Object>::to_local(
+                    } else if !MaybeLocal::to_local(
                         &rt::known((*callbacks).source_callback_by_index().read_unaligned())(
                             rt::same_bytes(context),
                             i as usize,
@@ -1301,9 +1230,8 @@ impl SourceTextModule {
                     ) {
                         return false;
                     }
-                    let requested_module_source = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
-                        &raw const api_requested_module_source,
-                    ));
+                    let requested_module_source =
+                        Utils::open_direct_handle_object(Local::deref(&raw const api_requested_module_source));
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         requested_modules.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -1318,20 +1246,18 @@ impl SourceTextModule {
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                cast::<TaggedObject, Tagged<Module>, Module, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let requested_module = Handle::with_object(
+                cast::<Module, Object, _, Tagged<Module>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
@@ -1348,7 +1274,7 @@ impl SourceTextModule {
         while i < n {
             let cell_index =
                 SourceTextModuleInfo::regular_export_cell_index(module_info.arrow().arrow().arrow(), i as i32);
-            let export_names = DirectHandle::<FixedArray>::with_object(
+            let export_names = DirectHandle::with_object(
                 SourceTextModuleInfo::regular_export_export_names(module_info.arrow().arrow().arrow(), i as i32),
                 isolate,
             );
@@ -1360,7 +1286,7 @@ impl SourceTextModule {
         // table and store its SourceTextModuleInfoEntry there.  When we later find
         // the correct Cell in the module that actually provides the value, we replace
         // the SourceTextModuleInfoEntry by that Cell (see resolve_export).
-        let special_exports = DirectHandle::<FixedArray>::with_object(
+        let special_exports = DirectHandle::with_object(
             SourceTextModuleInfo::special_exports(module_info.arrow().arrow().arrow()),
             isolate,
         );
@@ -1368,13 +1294,14 @@ impl SourceTextModule {
             special_exports.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..special_exports_len {
-            let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let entry = DirectHandle::with_object(
+                cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             let export_name = DirectHandle::<Object>::with_object_object(
@@ -1387,13 +1314,9 @@ impl SourceTextModule {
                 // Star export.
                 continue;
             }
-            Self::create_indirect_export(
-                isolate,
-                module,
-                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(export_name),
-                entry,
-            );
+            Self::create_indirect_export(isolate, module, cast::<String, Object, _, _>(export_name), entry);
         }
+        // DCHECK_EQ(module->status(), PreLinking);
         true
     }
 
@@ -1404,7 +1327,7 @@ impl SourceTextModule {
         stack: *mut ZoneForwardList<Handle<InState<Self, { ModuleStatus::Linking as i32 }>>>,
         dfs_index: *mut u32,
     ) -> Handle<InState<Self, { ModuleStatus::Linking as i32 }>> {
-        let shared = DirectHandle::<SharedFunctionInfo>::with_object(
+        let shared = DirectHandle::with_object(
             InState::<Self, { ModuleStatus::PreLinking as i32 }>::sfi(module.arrow().arrow()),
             isolate,
         );
@@ -1416,19 +1339,14 @@ impl SourceTextModule {
                     DirectHandle::<contexts::Context>::from_handle_native_context(Isolate::native_context(isolate))
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         Self::set_code(
             module.arrow().arrow() as *mut Self,
-            <TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::from_tagged::<JSFunction>(
-                function.deref(),
-            ),
+            TaggedUnion::from_tagged(function.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let linking =
-            Module::transition_status::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>(
-                module,
-            );
+        let linking = Module::transition_status::<{ ModuleStatus::Linking as i32 }, _, _>(module);
         Self::set_dfs_index(linking.arrow().arrow() as *mut Self, *dfs_index as i32);
         Self::set_dfs_ancestor_index(linking.arrow().arrow() as *mut Self, *dfs_index as i32);
         *dfs_index = (*dfs_index).wrapping_add(1);
@@ -1443,21 +1361,22 @@ impl SourceTextModule {
         isolate: *mut Isolate,
         module: DirectHandle<InState<Self, { ModuleStatus::Linking as i32 }>>,
     ) -> MaybeDirectHandle<JSGeneratorObject> {
-        let function = DirectHandle::<JSFunction>::with_object(
+        let function = DirectHandle::with_object(
             InState::<Self, { ModuleStatus::Linking as i32 }>::function(module.arrow().arrow().arrow()),
             isolate,
         );
+        // DCHECK_EQ(MODULE_SCOPE, function->shared()->scope_info()->scope_type());
         let receiver = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
-        let scope_info = DirectHandle::<ScopeInfo>::with_object(
+        let scope_info = DirectHandle::with_object(
             SharedFunctionInfo::scope_info(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
             isolate,
         );
         let context = Factory::new_module_context(
             Isolate::factory(isolate),
             DirectHandle::<Self>::from_direct_handle_source_text_module_in_state_source_text_module(module),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
             scope_info,
         );
         JSFunction::set_context(
@@ -1465,22 +1384,21 @@ impl SourceTextModule {
             context.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let maybe_generator = MaybeDirectHandle::<Object>::from_maybe_handle(Execution::call(
+        let maybe_generator = MaybeDirectHandle::from_maybe_handle(Execution::call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_function(function),
+            DirectHandle::from_direct_handle_js_function(function),
             receiver,
-            ConstVector::<DirectHandle<Object>>::new(),
+            ConstVector::new(),
         ));
         let mut generator = DirectHandle::<Object>::new();
         if !maybe_generator.to_handle(&raw mut generator) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(cast::<
-            DirectHandle<Object>,
-            DirectHandle<JSGeneratorObject>,
-            JSGeneratorObject,
-            Object,
-        >(generator))
+        // DCHECK_EQ(*function, Cast<JSGeneratorObject>(generator)->function());
+        MaybeDirectHandle::from_direct_handle(cast::<JSGeneratorObject, Object, _, DirectHandle<JSGeneratorObject>>(
+            generator,
+        ))
     }
 
     /// https://tc39.es/ecma262/#sec-innermodulelinking and
@@ -1496,9 +1414,10 @@ impl SourceTextModule {
 
         // 11/14. Assert: module occurs exactly once in stack.
         // 12/15. Assert: module.[[DFSAncestorIndex]] ≤ module.[[DFSIndex]].
+        // DCHECK_LE(module->dfs_ancestor_index(), module->dfs_index());
         // 13/16. If module.[[DFSAncestorIndex]] = module.[[DFSIndex]], then
-        if InState::<Self, { ModuleStatus::Evaluating as i32 }>::dfs_ancestor_index(module.arrow().arrow().arrow())
-            == InState::<Self, { ModuleStatus::Evaluating as i32 }>::dfs_index(module.arrow().arrow().arrow())
+        if InState::dfs_ancestor_index(module.arrow().arrow().arrow())
+            == InState::dfs_index(module.arrow().arrow().arrow())
         {
             // This is the root of its strongly connected component.
             // a. Let done be false.
@@ -1511,6 +1430,7 @@ impl SourceTextModule {
                 // ii. Remove the last element of stack.
                 ForwardListSourceTextModuleEvaluating::pop_front(stack as *mut ForwardListSourceTextModuleEvaluating);
                 // iii. Assert: requiredModule is a Cyclic Module Record.
+                // DCHECK(is_source_text_module(*ancestor));
                 // v/vii. If requiredModule and module are the same Module Record, set
                 //        done to true.
                 done = ancestor.deref().base.base.eq(module.deref().base.base);
@@ -1533,9 +1453,10 @@ impl SourceTextModule {
 
         // 11/14. Assert: module occurs exactly once in stack.
         // 12/15. Assert: module.[[DFSAncestorIndex]] ≤ module.[[DFSIndex]].
+        // DCHECK_LE(module->dfs_ancestor_index(), module->dfs_index());
         // 13/16. If module.[[DFSAncestorIndex]] = module.[[DFSIndex]], then
-        if InState::<Self, { ModuleStatus::Linking as i32 }>::dfs_ancestor_index(module.arrow().arrow().arrow())
-            == InState::<Self, { ModuleStatus::Linking as i32 }>::dfs_index(module.arrow().arrow().arrow())
+        if InState::dfs_ancestor_index(module.arrow().arrow().arrow())
+            == InState::dfs_index(module.arrow().arrow().arrow())
         {
             // This is the root of its strongly connected component.
             // a. Let done be false.
@@ -1548,6 +1469,7 @@ impl SourceTextModule {
                 // ii. Remove the last element of stack.
                 ForwardListSourceTextModuleLinking::pop_front(stack as *mut ForwardListSourceTextModuleLinking);
                 // iii. Assert: requiredModule is a Cyclic Module Record.
+                // DCHECK(is_source_text_module(*ancestor));
                 // v/vii. If requiredModule and module are the same Module Record, set
                 //        done to true.
                 done = ancestor.deref().base.base.eq(module.deref().base.base);
@@ -1582,22 +1504,21 @@ impl SourceTextModule {
         // must complete for every module in the SCC before any module in the SCC
         // transitions to Linked below.
         rt::object!(DirectHandleSmallVector<JSGeneratorObject, 4>, generators = DirectHandleSmallVector::<JSGeneratorObject, 4>::construct::<Isolate, { INLINE_SIZE_4 }>(isolate));
-        if InState::<Self, { ModuleStatus::Linking as i32 }>::dfs_ancestor_index(module.arrow().arrow().arrow())
-            == InState::<Self, { ModuleStatus::Linking as i32 }>::dfs_index(module.arrow().arrow().arrow())
+        if InState::dfs_ancestor_index(module.arrow().arrow().arrow())
+            == InState::dfs_index(module.arrow().arrow().arrow())
         {
             let mut found = false;
             let mut begin =
                 ForwardListSourceTextModuleLinking::begin_mut(stack as *mut ForwardListSourceTextModuleLinking);
             let end = ForwardListSourceTextModuleLinking::end_mut(stack as *mut ForwardListSourceTextModuleLinking);
-            while ne::<Handle<InState<Self, { ModuleStatus::Linking as i32 }>>>(begin, end) {
-                let required_module = DirectHandle::<InState<Self, { ModuleStatus::Linking as i32 }>>::from_handle(
-                    *ForwardListIteratorSourceTextModule_2::deref(&raw const begin),
-                );
+            while ne(begin, end) {
+                let required_module =
+                    DirectHandle::from_handle(*ForwardListIteratorSourceTextModule_2::deref(&raw const begin));
                 let mut generator = DirectHandle::<JSGeneratorObject>::new();
                 if !Self::run_initialization_code(isolate, required_module).to_handle(&raw mut generator) {
                     return false;
                 }
-                DirectHandleSmallVector::<JSGeneratorObject, 4>::push_back(generators, generator);
+                DirectHandleSmallVector::push_back(generators, generator);
                 if required_module.deref().base.base.eq(module.deref().base.base) {
                     found = true;
                     break;
@@ -1606,7 +1527,7 @@ impl SourceTextModule {
             }
             check!(found, c"found");
         }
-        let mut gen_it = DirectHandleSmallVector::<JSGeneratorObject, 4>::begin(generators);
+        let mut gen_it = DirectHandleSmallVector::begin(generators);
         let gen_it = &raw mut gen_it;
         Self::transition_component_linking(
             module,
@@ -1616,9 +1537,7 @@ impl SourceTextModule {
                 // iv. Set requiredModule.[[Status]] to LINKED.
                 Self::set_code(
                     ancestor.arrow().arrow() as *mut Self,
-                    <TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::from_tagged::<
-                        JSGeneratorObject,
-                    >(
+                    TaggedUnion::from_tagged(
                         (*WrappedIterator::<
                             *mut DirectHandleUnchecked<JSGeneratorObject>,
                             DirectHandle<JSGeneratorObject>,
@@ -1628,11 +1547,10 @@ impl SourceTextModule {
                     ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
-                Module::transition_status::<Self, { ModuleStatus::Linking as i32 }, { ModuleStatus::Linked as i32 }>(
-                    ancestor,
-                );
+                Module::transition_status::<{ ModuleStatus::Linked as i32 }, _, _>(ancestor);
             },
         );
+        // DCHECK_EQ(gen_it, generators.end());
         true
     }
 
@@ -1648,30 +1566,22 @@ impl SourceTextModule {
             move |ancestor: Handle<InState<Self, { ModuleStatus::Evaluating as i32 }>>| {
                 // iv. Assert: requiredModule.[[AsyncEvaluationOrder]] is either an
                 //     integer or unset.
+                // DCHECK(ancestor->async_evaluation_ordinal() == NOT_ASYNC_EVALUATED || ancestor->has_async_evaluation_ordinal());
                 // viii. Assert: requiredModule.[[CycleRoot]] is empty.
+                // DCHECK(IsTheHole(ancestor->cycle_root()));
                 // ix. Set requiredModule.[[CycleRoot]] to module.
                 Self::set_cycle_root(
                     ancestor.arrow().arrow() as *mut Self,
-                    <TaggedUnion<Union<Self, TheHole>>>::from_tagged::<
-                        InState<Self, { ModuleStatus::Evaluating as i32 }>,
-                    >(module.deref()),
+                    TaggedUnion::from_tagged(module.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 // v. If requiredModule.[[AsyncEvaluation]] is false, set
                 //    requiredModule.[[Status]] to EVALUATED.
                 // vi. Else, set requiredModule.[[Status]] to EVALUATING-ASYNC.
                 if Self::has_async_evaluation_ordinal(ancestor.arrow().arrow() as *const Self) {
-                    Module::transition_status::<
-                        Self,
-                        { ModuleStatus::Evaluating as i32 },
-                        { ModuleStatus::EvaluatingAsync as i32 },
-                    >(ancestor);
+                    Module::transition_status::<{ ModuleStatus::EvaluatingAsync as i32 }, _, _>(ancestor);
                 } else {
-                    Module::transition_status::<
-                        Self,
-                        { ModuleStatus::Evaluating as i32 },
-                        { ModuleStatus::Evaluated as i32 },
-                    >(ancestor);
+                    Module::transition_status::<{ ModuleStatus::Evaluated as i32 }, _, _>(ancestor);
                 }
             },
         );
@@ -1690,32 +1600,28 @@ impl SourceTextModule {
         // the recursion.
         let mut module = Self::transition_to_linking(isolate, pre_linking_module, stack, dfs_index);
         // Recurse.
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(Self::info(module.arrow().arrow() as *const Self).arrow()),
             isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
-            Self::requested_modules(module.arrow().arrow() as *const Self),
-            isolate,
-        );
+        let requested_modules =
+            DirectHandle::with_object(Self::requested_modules(module.arrow().arrow() as *const Self), isolate);
         let requested_modules_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
+            let requested_module = Handle::with_object(
+                checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -1740,11 +1646,8 @@ impl SourceTextModule {
                 &mut SourceTextModuleFinishInstantiateClosure_2 { _empty: 0 },
             );
         }
-        let script = Handle::<Script>::with_object(Self::get_script(module.arrow().arrow() as *const Self), isolate);
-        let module_info = DirectHandle::<SourceTextModuleInfo>::with_object(
-            Self::info(module.arrow().arrow() as *const Self),
-            isolate,
-        );
+        let script = Handle::with_object(Self::get_script(module.arrow().arrow() as *const Self), isolate);
+        let module_info = DirectHandle::with_object(Self::info(module.arrow().arrow() as *const Self), isolate);
         // Resolve imports (InitializeEnvironment step 7) and indirect exports
         // (InitializeEnvironment step 1).
         //
@@ -1752,7 +1655,7 @@ impl SourceTextModule {
         // and 7.b-26) is performed by run_initialization_code in
         // transition_component_to_linked once all imports and indirect exports in the
         // strongly connected component are resolved.
-        let regular_imports = DirectHandle::<FixedArray>::with_object(
+        let regular_imports = DirectHandle::with_object(
             SourceTextModuleInfo::regular_imports(module_info.arrow().arrow().arrow()),
             isolate,
         );
@@ -1760,19 +1663,20 @@ impl SourceTextModule {
             regular_imports.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..regular_imports_len {
-            let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        regular_imports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let entry = DirectHandle::with_object(
+                cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    regular_imports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
-            let name = Handle::<String>::with_object(
-                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
-                    SourceTextModuleInfoEntry::import_name(entry.arrow().arrow().arrow()),
-                ),
+            let name = Handle::with_object(
+                cast::<String, Union<String, Undefined>, _, Tagged<String>>(SourceTextModuleInfoEntry::import_name(
+                    entry.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
             rt::local!(
@@ -1787,7 +1691,7 @@ impl SourceTextModule {
             if !Self::resolve_import(
                 isolate,
                 DirectHandleSourceTextModulePreLinking::from_handle_source_text_module_in_state_pre_linking(module),
-                MaybeHandle::<String>::from_handle::<String>(name),
+                MaybeHandle::from_handle(name),
                 SourceTextModuleInfoEntry::module_request(entry.arrow().arrow().arrow()),
                 *loc,
                 true,
@@ -1806,7 +1710,7 @@ impl SourceTextModule {
             );
         }
         // Resolve indirect exports.
-        let special_exports = DirectHandle::<FixedArray>::with_object(
+        let special_exports = DirectHandle::with_object(
             SourceTextModuleInfo::special_exports(module_info.arrow().arrow().arrow()),
             isolate,
         );
@@ -1814,13 +1718,14 @@ impl SourceTextModule {
             special_exports.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..special_exports_len {
-            let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let entry = DirectHandle::with_object(
+                cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             let name = Handle::<Object>::with_object_object(
@@ -1843,11 +1748,9 @@ impl SourceTextModule {
             rt::object!(resolve_set = ResolveSet::construct(zone));
             if Self::resolve_export(
                 isolate,
-                HandlePreLinkingSourceTextModule::from_handle::<InState<Self, { ModuleStatus::Linking as i32 }>>(
-                    module,
-                ),
-                DirectHandle::<String>::new(),
-                cast::<Handle<Object>, Handle<String>, String, Object>(name),
+                HandlePreLinkingSourceTextModule::from_handle(module),
+                DirectHandle::new(),
+                cast::<String, Object, _, _>(name),
                 *loc,
                 true,
                 resolve_set,
@@ -1858,11 +1761,7 @@ impl SourceTextModule {
                 return false;
             }
         }
-        Self::transition_component_to_linked(
-            isolate,
-            DirectHandle::<InState<Self, { ModuleStatus::Linking as i32 }>>::from_handle(module),
-            stack,
-        )
+        Self::transition_component_to_linked(isolate, DirectHandle::from_handle(module), stack)
     }
 }
 
@@ -1882,10 +1781,10 @@ impl SourceTextModuleFinishInstantiateClosure {
         InState::<SourceTextModule, { ModuleStatus::Linking as i32 }>::update_dfs_ancestor_index(
             (*(*this).module).arrow().arrow(),
             cast::<
-                DirectHandle<InState<Module, { ModuleStatus::Linking as i32 }>>,
-                DirectHandle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
                 InState<SourceTextModule, { ModuleStatus::Linking as i32 }>,
                 InState<Module, { ModuleStatus::Linking as i32 }>,
+                _,
+                _,
             >(m),
         );
     }
@@ -1916,27 +1815,19 @@ impl SourceTextModule {
         }
         let cycle = !UnorderedSetModuleHandleEqual::insert(
             visited as *mut UnorderedSetModuleHandleEqual,
-            &mut Handle::<Module>::from_handle::<
-                InState_2<
-                    Self,
-                    { ModuleStatus::Linking as i32 },
-                    { ModuleStatus::Linked as i32 },
-                    { ModuleStatus::Evaluating as i32 },
-                >,
-            >(module),
+            &mut Handle::<Module>::from_handle(module),
         )
         .second;
         if cycle {
             return;
         }
-        let mut exports =
-            Handle::<ObjectHashTable>::with_object(Module::exports(module.arrow().arrow() as *const Module), isolate);
+        let mut exports = Handle::with_object(Module::exports(module.arrow().arrow() as *const Module), isolate);
         rt::object!(more_exports = UnorderedStringMap::construct(zone));
         // TODO(neis): Only allocate more_exports if there are star exports.
         // Maybe split special_exports into indirect_exports and star_exports.
 
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        let special_exports = DirectHandle::<FixedArray>::with_object(
+        let special_exports = DirectHandle::with_object(
             SourceTextModuleInfo::special_exports(Self::info(module.arrow().arrow() as *const Self).arrow()),
             isolate,
         );
@@ -1944,13 +1835,14 @@ impl SourceTextModule {
             special_exports.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..special_exports_len {
-            let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let entry = DirectHandle::with_object(
+                cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             if !is_undefined(SourceTextModuleInfoEntry::export_name(entry.arrow().arrow().arrow()).base) {
@@ -1963,21 +1855,22 @@ impl SourceTextModule {
             // imports.
             let _cmp = cmp_eq_impl_module_import_phase(
                 ModuleRequest::phase(
-                    cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(<TaggedArrayBase<
-                        FixedArray,
-                        Object,
-                    >>::get(
-                        SourceTextModuleInfo::module_requests(Self::info(module.arrow().arrow() as *const Self).arrow())
+                    cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(
+                        <TaggedArrayBase<FixedArray, Object>>::get(
+                            SourceTextModuleInfo::module_requests(
+                                Self::info(module.arrow().arrow() as *const Self).arrow(),
+                            )
                             .arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        SourceTextModuleInfoEntry::module_request(entry.arrow().arrow().arrow()) as u32,
-                    ))
+                            SourceTextModuleInfoEntry::module_request(entry.arrow().arrow().arrow()) as u32,
+                        ),
+                    )
                     .arrow(),
                 ),
                 ModuleImportPhase::Evaluation,
             );
             rt::check!(_cmp, v8_fatal, c"Cast<ModuleRequest>(module->info()->module_requests()->get( entry->module_request())) ->phase() == ModuleImportPhase::kEvaluation");
-            let requested_module = Handle::<Module>::with_object(
-                checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
+            let requested_module = Handle::with_object(
+                checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         Self::requested_modules(module.arrow().arrow() as *const Self).arrow()
                             as *const TaggedArrayBase<FixedArray, Object>,
@@ -1989,29 +1882,14 @@ impl SourceTextModule {
             // Recurse.
             let mut requested_stm = Handle::<Self>::new();
             if try_cast_module_handle(requested_module, &raw mut requested_stm) {
-                Self::fetch_star_exports(
-                    isolate,
-                    checked_cast_handle::<
-                        Self,
-                        InState_2<
-                            Self,
-                            { ModuleStatus::Linking as i32 },
-                            { ModuleStatus::Linked as i32 },
-                            { ModuleStatus::Evaluating as i32 },
-                        >,
-                    >(requested_stm),
-                    zone,
-                    visited,
-                );
+                Self::fetch_star_exports(isolate, checked_cast_handle(requested_stm), zone, visited);
             }
             // Collect all of [requested_module]'s exports that must be added to
             // [module]'s exports (i.e. to [exports]).  We record these in
             // [more_exports].  Ambiguities (conflicting exports) are marked by mapping
             // the name to undefined instead of a Cell.
-            let requested_exports = DirectHandle::<ObjectHashTable>::with_object(
-                Module::exports(requested_module.arrow().arrow()),
-                isolate,
-            );
+            let requested_exports =
+                DirectHandle::with_object(Module::exports(requested_module.arrow().arrow()), isolate);
             let mut range =
                 HashTableBase::iterate_entries(requested_exports.arrow().arrow().arrow() as *const HashTableBase);
             let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -2020,7 +1898,9 @@ impl SourceTextModule {
                 'next: {
                     let index = InternalIndex::deref(&raw mut begin);
                     let mut key = TaggedObject::new();
-                    if !HashTable::<ObjectHashTable, ObjectHashTableShape>::to_key_read_only_roots::<
+                    if !HashTable::to_key_read_only_roots::<
+                        { ENTRY_SIZE },
+                        { ELEMENTS_START_INDEX },
                         BaseShape<DirectHandle<Object>>,
                     >(
                         requested_exports.arrow().arrow().arrow()
@@ -2031,36 +1911,30 @@ impl SourceTextModule {
                     ) {
                         break 'next;
                     }
-                    let name = Handle::<String>::with_object(
-                        cast::<TaggedObject, Tagged<String>, String, Object>(key),
-                        isolate,
-                    );
+                    let name = Handle::with_object(cast::<String, Object, _, Tagged<String>>(key), isolate);
                     if String::equals(
                         name.arrow().arrow(),
-                        <Tagged<String>>::from_tagged_internalized_string(roots.default_string()),
+                        Tagged::from_tagged_internalized_string(roots.default_string()),
                     ) {
                         break 'next;
                     }
-                    if !is_the_hole_object(ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::lookup(
+                    if !is_the_hole_object(ObjectHashTableBase::lookup(
                         exports.arrow().arrow() as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
-                        DirectHandle::<Object>::from_handle_string(name),
+                        DirectHandle::from_handle_string(name),
                     )) {
                         break 'next;
                     }
-                    let cell = Handle::<Cell>::with_object(
-                        cast::<TaggedObject, Tagged<Cell>, Cell, Object>(ObjectHashTableBase::<
-                            ObjectHashTable,
-                            ObjectHashTableShape,
-                        >::value_at(
+                    let cell = Handle::with_object(
+                        cast::<Cell, Object, _, Tagged<Cell>>(ObjectHashTableBase::value_at(
                             requested_exports.arrow().arrow().arrow()
                                 as *mut ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape>,
                             index,
                         )),
                         isolate,
                     );
-                    let insert_result = UnorderedMapObjectString::insert_pair::<Handle<Cell>>(
+                    let insert_result = UnorderedMapObjectString::insert_pair(
                         more_exports as *mut UnorderedMapObjectString,
-                        &mut make_pair::<Handle<String>, Handle<Cell>>(name, cell),
+                        &mut make_pair(name, cell),
                     );
                     if !insert_result.second {
                         let it = insert_result.first;
@@ -2070,12 +1944,12 @@ impl SourceTextModule {
                             // We already recorded this mapping before, or the name is already
                             // known to be ambiguous.  In either case, there's nothing to do.
                         } else {
+                            // DCHECK(IsCell(*it->second));
                             // Different star exports provide different cells for this name, hence
                             // mark the name as ambiguous.
-                            (*it.arrow()).second =
-                                Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                                ));
+                            (*it.arrow()).second = Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                            ));
                         }
                     }
                 }
@@ -2085,21 +1959,23 @@ impl SourceTextModule {
         // Copy [more_exports] into [exports].
         let mut begin = UnorderedMapObjectString::begin_mut(more_exports as *mut UnorderedMapObjectString);
         let end = UnorderedMapObjectString::end_mut(more_exports as *mut UnorderedMapObjectString);
-        while !eq::<Handle<String>, Handle<Object>>(begin, end) {
+        while !eq(begin, end) {
             'next: {
                 let elem = begin.deref() as *const pair<Handle<String>, Handle<Object>>;
                 if is_undefined_object((*elem).second.deref_object()) {
                     // Ambiguous export.
                     break 'next;
                 }
+                // DCHECK(!elem.first->Equals(ReadOnlyRoots(isolate).default_string()));
+                rt::dcheck!(is_cell((*elem).second.deref_object()));
                 exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::put(
                     isolate,
                     exports,
-                    DirectHandle::<Object>::from_handle_string((*elem).first),
-                    DirectHandle::<Object>::from_handle((*elem).second),
+                    DirectHandle::from_handle_string((*elem).first),
+                    DirectHandle::from_handle((*elem).second),
                 );
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeObjectString>>::inc(&raw mut begin);
+            __hash_map_iterator::inc(&raw mut begin);
         }
         InState_2::<
             Self,
@@ -2118,12 +1994,13 @@ impl SourceTextModule {
         // The spec algorithm is recursive. It is transformed to an equivalent
         // iterative one here.
         rt::scoped!(ZoneStackSourceTextModule, worklist = ZoneStackSourceTextModule::new(zone));
-        StackSourceTextModule::push::<64>(&raw mut worklist.base, &mut Handle::<InState2<Self, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>::from_handle::<InState<Self, { ModuleStatus::Evaluated as i32 }>>(start));
+        StackSourceTextModule::push::<64>(&raw mut worklist.base, &mut Handle::<InState2<Self, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>::from_handle(start));
         while !StackSourceTextModule::empty(&raw const worklist.base) {
             let module = *StackSourceTextModule::top_mut_2::<64>(&raw mut worklist.base);
             StackSourceTextModule::pop::<64>(&raw mut worklist.base);
             // 1. For each Cyclic Module Record m of module.[[AsyncParentModules]], do
             let module_count = Self::async_parent_module_count(module.arrow().arrow() as *mut Self);
+            rt::dcheck!(module_count <= MAX_INT as u32);
             let mut i = module_count as i32;
             while {
                 let v = i;
@@ -2134,11 +2011,7 @@ impl SourceTextModule {
                 let m = Self::get_async_parent_module(module.arrow().arrow() as *mut Self, isolate, i as u32);
                 // a. If execList does not contain m and m.[[EvaluationError]] is empty,
                 //    then
-                Module::match_state::<
-                    SourceTextModuleGatherAvailableAncestorsClosure_2,
-                    SourceTextModuleGatherAvailableAncestorsClosure,
-                    ModuleOverloadedGatherAvailableAncestorsClosure,
-                >(
+                Module::match_state::<_, _, ModuleOverloadedGatherAvailableAncestorsClosure>(
                     m,
                     &mut SourceTextModuleGatherAvailableAncestorsClosure_2 { _empty: 0 },
                     &mut SourceTextModuleGatherAvailableAncestorsClosure {
@@ -2174,21 +2047,18 @@ impl SourceTextModuleGatherAvailableAncestorsClosure {
         evaluating_parent: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) {
         // i. Assert: m.[[Status]] is EVALUATING-ASYNC.
-        if ne_tree_const_iterator::<
-            Handle<SourceTextModule>,
-            __tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>,
-        >(
-            SetSourceTextModule::find_mut_2(
+        // DCHECK_EQ(evaluating_parent->status(), EvaluatingAsync);
+        if ne_tree_const_iterator(
+            SetSourceTextModule::find_mut::<__tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>, (), ()>(
                 *(*this).exec_list as *mut SetSourceTextModule,
-                &Handle::<SourceTextModule>::from_handle::<
-                    InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
-                >(evaluating_parent),
+                &Handle::<SourceTextModule>::from_handle(evaluating_parent),
             ),
             SetSourceTextModule::end_mut(*(*this).exec_list as *mut SetSourceTextModule),
         ) {
             return;
         }
         // ii. Assert: m.[[CycleRoot]] is not empty.
+        // DCHECK(!IsTheHole(evaluating_parent->cycle_root()));
         // iii. If m.[[CycleRoot]].[[EvaluationError]] is empty, then
         if !matches!(
             Module::status(
@@ -2202,22 +2072,25 @@ impl SourceTextModuleGatherAvailableAncestorsClosure {
             ModuleStatus::EvaluatedError
         ) {
             // 1. Assert: m.[[AsyncEvaluation]] is true.
+            // DCHECK(evaluating_parent->has_async_evaluation_ordinal());
             // 2. Assert: m.[[PendingAsyncDependencies]] > 0.
+            // DCHECK(evaluating_parent->has_pending_async_dependencies());
             // 3. Set m.[[PendingAsyncDependencies]] to
             //    m.[[PendingAsyncDependencies]] - 1.
             InState::<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>::decrement_pending_async_dependencies(
                 evaluating_parent.arrow().arrow(),
             );
             // 4. If m.[[PendingAsyncDependencies]] = 0, then
-            if !InState::<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>::has_pending_async_dependencies(
-                evaluating_parent.arrow().arrow(),
-            ) {
+            if !InState::has_pending_async_dependencies(evaluating_parent.arrow().arrow()) {
                 // a. Append m to execList.
-                SetSourceTextModule::insert(
+                SetSourceTextModule::insert::<
+                    __tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>,
+                    (),
+                    (),
+                    (),
+                >(
                     *(*this).exec_list as *mut SetSourceTextModule,
-                    &mut Handle::<SourceTextModule>::from_handle::<
-                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
-                    >(evaluating_parent),
+                    &mut Handle::<SourceTextModule>::from_handle(evaluating_parent),
                 );
                 // b. If m.[[HasTLA]] is false,
                 //    perform ! GatherAvailableAncestors(m, execList).
@@ -2230,9 +2103,7 @@ impl SourceTextModuleGatherAvailableAncestorsClosure {
                                 { ModuleStatus::EvaluatingAsync as i32 },
                                 { ModuleStatus::Evaluated as i32 },
                             >,
-                        >::from_handle::<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(
-                            evaluating_parent,
-                        ),
+                        >::from_handle(evaluating_parent),
                     );
                 }
             }
@@ -2240,7 +2111,7 @@ impl SourceTextModuleGatherAvailableAncestorsClosure {
     }
 }
 
-rt::forward!(SourceTextModuleGatherAvailableAncestorsClosure as Call: call(this: *const Self, evaluating_parent: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>) = Self::call);
+rt::forward!(SourceTextModuleGatherAvailableAncestorsClosure as module::Call: call(this: *const Self, evaluating_parent: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>) = Self::call);
 
 impl SourceTextModule {
     /// Get the namespace object for [module_request] of [module].  If it doesn't
@@ -2250,22 +2121,20 @@ impl SourceTextModule {
         module: DirectHandle<Self>,
         module_request_index: i32,
     ) -> DirectHandle<JSModuleNamespace> {
-        let module_request = cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(<TaggedArrayBase<
-            FixedArray,
-            Object,
-        >>::get(
-            SourceTextModuleInfo::module_requests(Self::info(module.arrow().arrow().arrow()).arrow()).arrow()
-                as *const TaggedArrayBase<FixedArray, Object>,
-            module_request_index as u32,
-        ));
+        let module_request =
+            cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                SourceTextModuleInfo::module_requests(Self::info(module.arrow().arrow().arrow()).arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                module_request_index as u32,
+            ));
         // Source phase imports store a JSReceiver (not a Module) in
         // requested_modules. Guard against type confusion if a future change
         // routes a source-phase request through get_module_namespace.
         let _cmp =
             cmp_ne_impl_module_import_phase(ModuleRequest::phase(module_request.arrow()), ModuleImportPhase::Source);
         rt::check!(_cmp, v8_fatal, c"module_request->phase() != ModuleImportPhase::kSource");
-        let requested_module = Handle::<Module>::with_object(
-            checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
+        let requested_module = Handle::with_object(
+            checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(
                 <TaggedArrayBase<FixedArray, Object>>::get(
                     Self::requested_modules(module.arrow().arrow().arrow()).arrow()
                         as *const TaggedArrayBase<FixedArray, Object>,
@@ -2278,33 +2147,27 @@ impl SourceTextModule {
     }
 
     pub unsafe fn get_import_meta(isolate: *mut Isolate, module: DirectHandle<Self>) -> MaybeHandle<JSObject> {
-        let mut import_meta = Handle::<Union<JSObject, TheHole>>::with_object_tagged_2(
-            <TaggedUnion<Union<JSObject, TheHole>>>::from_tagged_union_2::<Union<TheHole, JSObject>>(
-                Self::import_meta(module.arrow().arrow().arrow(), ACQUIRE_LOAD),
-            ),
+        let mut import_meta = Handle::with_object_tagged_2(
+            <TaggedUnion<Union<JSObject, TheHole>>>::from_tagged_union_2(Self::import_meta(
+                module.arrow().arrow().arrow(),
+                ACQUIRE_LOAD,
+            )),
             isolate,
         );
         if is_the_hole_tagged(import_meta.deref_3().base) {
             if !Isolate::run_host_initialize_import_meta_object_callback(isolate, module)
-                .to_handle_2::<Union<JSObject, TheHole>>(&raw mut import_meta)
+                .to_handle_2(&raw mut import_meta)
             {
                 return MaybeHandle::new();
             }
             Self::set_import_meta(
                 module.arrow().arrow().arrow(),
-                <TaggedUnion<Union<TheHole, JSObject>>>::from_tagged_union_2::<Union<JSObject, TheHole>>(
-                    import_meta.deref_3(),
-                ),
+                TaggedUnion::from_tagged_union_2(import_meta.deref_3()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        MaybeHandle::from_handle::<JSObject>(cast::<
-            Handle<Union<JSObject, TheHole>>,
-            Handle<JSObject>,
-            JSObject,
-            Union<JSObject, TheHole>,
-        >(import_meta))
+        MaybeHandle::from_handle(cast::<JSObject, Union<JSObject, TheHole>, _, Handle<JSObject>>(import_meta))
     }
 
     /// https://tc39.es/ecma262/#sec-async-module-execution-fulfilled
@@ -2315,34 +2178,32 @@ impl SourceTextModule {
         module: Handle<InState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Handle<InState<Self, { ModuleStatus::Evaluated as i32 }>> {
         // 2. Assert: module.[[Status]] is EVALUATING-ASYNC.
+        // DCHECK_EQ(module->status(), EvaluatingAsync);
         // 3. Assert: module.[[AsyncEvaluationOrder]] is an integer.
+        // DCHECK(module->has_async_evaluation_ordinal());
+        // DCHECK(!module->has_pending_async_dependencies());
         // 4. Assert: module.[[EvaluationError]] is EMPTY.
+        // DCHECK(IsTheHole(module->exception()));
         // 5. (12.c.iii.1.) Set module.[[AsyncEvaluationOrder]] to DONE.
         Self::set_async_evaluation_ordinal(module.arrow().arrow() as *mut Self, Self::ASYNC_EVALUATE_DID_FINISH);
         // 6. (12.c.iii.2.) Set module.[[Status]] to EVALUATED.
-        let evaluated = Module::transition_status::<
-            Self,
-            { ModuleStatus::EvaluatingAsync as i32 },
-            { ModuleStatus::Evaluated as i32 },
-        >(module);
+        let evaluated = Module::transition_status::<{ ModuleStatus::Evaluated as i32 }, _, _>(module);
         // 7. (12.c.iii.3.) If module.[[TopLevelCapability]] is not EMPTY, then
         if !is_undefined(Module::top_level_capability(evaluated.arrow().arrow() as *const Module).base) {
             // a. Assert: module.[[CycleRoot]] and module are the same Module Record.
+            // DCHECK_EQ(*evaluated->get_cycle_root(isolate), *evaluated);
             // b. Perform ! Call(module.[[TopLevelCapability]].[[Resolve]],
             //                   undefined, « undefined »).
-            let capability = DirectHandle::<JSPromise>::with_object(
-                cast::<
-                    TaggedUnion<Union<JSPromise, Undefined>>,
-                    Tagged<JSPromise>,
-                    JSPromise,
-                    Union<JSPromise, Undefined>,
-                >(Module::top_level_capability(evaluated.arrow().arrow() as *const Module)),
+            let capability = DirectHandle::with_object(
+                cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(Module::top_level_capability(
+                    evaluated.arrow().arrow() as *const Module,
+                )),
                 isolate,
             );
             if JSPromise::resolve(
                 capability,
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
             )
             .base
@@ -2350,9 +2211,7 @@ impl SourceTextModule {
             {
                 Module::set_top_level_capability(
                     evaluated.arrow().arrow() as *mut Module,
-                    <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
-                        ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -2368,6 +2227,7 @@ impl SourceTextModule {
         debug_event: bool,
         mut body_threw: *mut bool,
     ) -> MaybeDirectHandle<JSPromise> {
+        // DCHECK(IsUndefined(module->top_level_capability()));
         let mut unused_body_threw = false;
         if body_threw.is_null() {
             body_threw = &raw mut unused_body_threw;
@@ -2380,14 +2240,12 @@ impl SourceTextModule {
         );
         let mut dfs_index: u32 = 0;
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
-        let mut capability = DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise(
-            Isolate::factory(isolate),
-            DirectHandle::<Object>::new(),
-        ));
+        let mut capability =
+            DirectHandle::from_handle(Factory::new_js_promise(Isolate::factory(isolate), DirectHandle::new()));
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
             module.arrow().arrow() as *mut Module,
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
+            TaggedUnion::from_tagged(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // 8. Let result be InnerModuleEvaluation(module, stack, 0).
@@ -2397,7 +2255,7 @@ impl SourceTextModule {
         TryCatch::set_capture_message(try_catch, false);
         if !Self::inner_module_evaluation(
             isolate,
-            Handle::<Self>::from_handle::<InState<Self, { ModuleStatus::Linked as i32 }>>(module),
+            Handle::from_handle(module),
             &raw mut stack,
             &raw mut dfs_index,
             body_threw,
@@ -2407,15 +2265,14 @@ impl SourceTextModule {
             let mut errored_module = DirectHandle::<InState<Self, { ModuleStatus::EvaluatedError as i32 }>>::new();
             let mut begin = ForwardListSourceTextModuleEvaluating::begin_mut(&raw mut stack.base);
             let end = ForwardListSourceTextModuleEvaluating::end_mut(&raw mut stack.base);
-            while ne::<Handle<InState<Self, { ModuleStatus::Evaluating as i32 }>>>(begin, end) {
-                let m = DirectHandle::<InState<Self, { ModuleStatus::Evaluating as i32 }>>::from_handle(
-                    *ForwardListIteratorSourceTextModule::deref(&raw const begin),
-                );
+            while ne(begin, end) {
+                let m = DirectHandle::from_handle(*ForwardListIteratorSourceTextModule::deref(&raw const begin));
                 //   i. Assert: m.[[Status]] is EVALUATING.
+                // DCHECK_EQ(m->status(), Evaluating);
                 //  ii. Set m.[[Status]] to EVALUATED.
                 // iii. Set m.[[EvaluationError]] to result.
                 let is_root = m.deref().base.base.eq(module.deref().base.base);
-                let errored = Module::record_error::<Self, { ModuleStatus::Evaluating as i32 }>(isolate, m, exception);
+                let errored = Module::record_error(isolate, m, exception);
                 if is_root {
                     errored_module = errored;
                 }
@@ -2423,6 +2280,7 @@ impl SourceTextModule {
             }
             // b. Assert: module.[[Status]] is EVALUATED.
             check!(!errored_module.is_null(), c"!errored_module.is_null()");
+            // DCHECK_EQ(errored_module->status(), EvaluatedError);
             // A termination exception cannot reject the capability: that would run
             // embedder code (see Isolate::report_promise_reject). Drop the capability
             // instead; Module::evaluate materializes a rejected one for an errored
@@ -2435,9 +2293,7 @@ impl SourceTextModule {
                 rt::check!(_cmp, v8_fatal, c"errored_module->exception() == ReadOnlyRoots(isolate).null_value()");
                 Module::set_top_level_capability(
                     errored_module.arrow().arrow().arrow() as *mut Module,
-                    <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
-                        ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 return MaybeDirectHandle::new();
@@ -2456,9 +2312,7 @@ impl SourceTextModule {
             if JSPromise::reject(capability, exception, debug_event).base.is_null() {
                 Module::set_top_level_capability(
                     errored_module.arrow().arrow().arrow() as *mut Module,
-                    <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
-                        ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
                 return MaybeDirectHandle::new();
@@ -2466,12 +2320,14 @@ impl SourceTextModule {
         } else {
             // 10. Else,
             // a. Assert: module.[[Status]] is either EVALUATING-ASYNC or EVALUATED.
-            let resolved = Module::match_state_evaluate_closure_move(
-                Handle::<Self>::from_handle::<InState<Self, { ModuleStatus::Linked as i32 }>>(module),
+            // DCHECK(module->status() == EvaluatingAsync || module->status() == Evaluated);
+            let resolved = Module::match_state_with_2_handlers(
+                Handle::from_handle(module),
                 &mut SourceTextModuleEvaluateClosure_2 { _empty: 0 },
                 &mut SourceTextModuleEvaluateClosure { capability: &raw mut capability, isolate: &raw mut isolate },
             );
             // d. Assert: stack is empty.
+            // DCHECK(stack.empty());
             if !resolved {
                 return MaybeDirectHandle::new();
             }
@@ -2489,6 +2345,7 @@ pub struct SourceTextModuleEvaluateClosure_2 {
 
 impl SourceTextModuleEvaluateClosure_2 {
     #[inline]
+    // DCHECK(m->has_async_evaluation_ordinal());
     pub unsafe fn call(
         this: *const Self,
         m: DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
@@ -2511,11 +2368,12 @@ impl SourceTextModuleEvaluateClosure {
         m: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
     ) -> bool {
         // c. If module.[[AsyncEvaluation]] is false, then
+        // DCHECK(!m->has_async_evaluation_ordinal());
         // ii. Perform ! Call(capability.[[Resolve]], undefined,
         //                    «undefined»).
         if JSPromise::resolve(
             *(*this).capability,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
                 *(*this).isolate,
             )
                 as *mut FactoryBase<Factory>)),
@@ -2525,9 +2383,7 @@ impl SourceTextModuleEvaluateClosure {
         {
             Module::set_top_level_capability(
                 m.arrow().arrow().arrow() as *mut Module,
-                <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
-                    ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return false;
@@ -2564,8 +2420,9 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure_2 {
     ) -> Maybe<bool> {
         // 1. If module.[[Status]] is EVALUATED, then
         //   a. Assert: module.[[EvaluationError]] is not EMPTY.
+        // DCHECK(!IsTheHole(errored->exception()));
         //   b. Return UNUSED.
-        just::<bool>(true)
+        just(true)
     }
 }
 
@@ -2591,15 +2448,11 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure {
         // 12. For each Module m of sortedExecList, do
         let mut begin = SetSourceTextModule::begin_mut(exec_set as *mut SetSourceTextModule);
         let end = SetSourceTextModule::end_mut(exec_set as *mut SetSourceTextModule);
-        while ne_tree_const_iterator::<
-            Handle<SourceTextModule>,
-            __tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>,
-        >(begin, end)
-        {
+        while ne_tree_const_iterator(begin, end) {
             let m = *TreeConstIteratorSourceTextModule::deref::<Handle<SourceTextModule>>(&raw const begin);
             Module::match_state::<
-                SourceTextModuleAsyncModuleExecutionFulfilledClosure_4,
-                SourceTextModuleAsyncModuleExecutionFulfilledClosure_3,
+                _,
+                _,
                 ModuleOverloaded<
                     SourceTextModuleAsyncModuleExecutionFulfilledClosure_4,
                     SourceTextModuleAsyncModuleExecutionFulfilledClosure_3,
@@ -2615,7 +2468,7 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure {
             return nothing_bool();
         }
         // Return UNUSED.
-        just::<bool>(true)
+        just(true)
     }
 }
 
@@ -2641,15 +2494,9 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 {
             // b. Else if m.[[HasTLA]] is true, then
             if SourceTextModule::has_toplevel_await(evaluating_m.arrow().arrow() as *const SourceTextModule) {
                 // i. Perform ExecuteAsyncModule(m).
-                use_2!(Use::new::<Maybe<bool>>(&mut SourceTextModule::execute_async_module(
+                use_2!(Use::new(&mut SourceTextModule::execute_async_module(
                     *(*this).isolate,
-                    DirectHandle::<
-                        InState2<
-                            SourceTextModule,
-                            { ModuleStatus::Evaluating as i32 },
-                            { ModuleStatus::EvaluatingAsync as i32 },
-                        >,
-                    >::from_handle_source_text_module_handle(evaluating_m)
+                    DirectHandle::from_handle_source_text_module_handle(evaluating_m)
                 )));
             } else {
                 // c. Else,
@@ -2658,13 +2505,7 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 {
                 // ii. If result is an abrupt completion, then
                 if SourceTextModule::execute_module(
                     *(*this).isolate,
-                    DirectHandle::<
-                        InState2<
-                            SourceTextModule,
-                            { ModuleStatus::Evaluating as i32 },
-                            { ModuleStatus::EvaluatingAsync as i32 },
-                        >,
-                    >::from_handle_source_text_module_handle(evaluating_m),
+                    DirectHandle::from_handle_source_text_module_handle(evaluating_m),
                     &raw mut exception,
                 ) {
                     // iii. Else, steps 12.c.iii.1-3.
@@ -2686,7 +2527,7 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 {
                 *(*this).isolate,
                 DirectHandle::<SourceTextModule>::from_handle_source_text_module(evaluating_m),
                 DirectHandle::<Object>::from_handle_termination_exception(
-                    FactoryBase::<Factory>::termination_exception::<Isolate>(
+                    FactoryBase::termination_exception::<Isolate>(
                         Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>
                     ),
                 ),
@@ -2695,7 +2536,7 @@ impl SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 {
     }
 }
 
-rt::forward!(SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 as Call: call(this: *const Self, evaluating_m: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>) = Self::call);
+rt::forward!(SourceTextModuleAsyncModuleExecutionFulfilledClosure_3 as module::Call: call(this: *const Self, evaluating_m: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>) = Self::call);
 
 impl SourceTextModule {
     /// https://tc39.es/ecma262/#sec-async-module-execution-rejected
@@ -2735,8 +2576,11 @@ impl SourceTextModuleAsyncModuleExecutionRejectedClosure {
         evaluating_module: DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) {
         // 2. Assert: module.[[Status]] is EVALUATING-ASYNC.
+        // DCHECK_EQ(evaluating_module->status(), EvaluatingAsync);
         // 3. Assert: module.[[AsyncEvaluationOrder]] is an integer.
+        // DCHECK(evaluating_module->has_async_evaluation_ordinal());
         // 4. Assert: module.[[EvaluationError]] is EMPTY.
+        // DCHECK(IsTheHole(evaluating_module->exception()));
         // 7. Set module.[[AsyncEvaluationOrder]] to DONE.
         SourceTextModule::set_async_evaluation_ordinal(
             evaluating_module.arrow().arrow().arrow() as *mut SourceTextModule,
@@ -2744,15 +2588,12 @@ impl SourceTextModuleAsyncModuleExecutionRejectedClosure {
         );
         // 5. Set module.[[EvaluationError]] to ThrowCompletion(error).
         // 6. Set module.[[Status]] to EVALUATED.
-        let errored_module = Module::record_error::<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>(
-            *(*this).isolate,
-            evaluating_module,
-            *(*this).exception,
-        );
+        let errored_module = Module::record_error(*(*this).isolate, evaluating_module, *(*this).exception);
         // 8. If module.[[TopLevelCapability]] is not EMPTY, then
         if !is_undefined(Module::top_level_capability(errored_module.arrow().arrow().arrow() as *const Module).base) {
             // a. Assert: module.[[CycleRoot]] and module are the same Module
             //    Record.
+            // DCHECK_EQ(errored_module->cycle_root(), *errored_module);
             // Even if `exception` itself is catchable, an earlier
             // `JSPromise::reject` in this recursive walk may have triggered
             // termination; drop `top_level_capability` without returning early so
@@ -2762,21 +2603,16 @@ impl SourceTextModuleAsyncModuleExecutionRejectedClosure {
             {
                 // b. Perform ! Call(module.[[TopLevelCapability]].[[Reject]],
                 //                   undefined, «error»).
-                let capability = DirectHandle::<JSPromise>::with_object(
-                    cast::<
-                        TaggedUnion<Union<JSPromise, Undefined>>,
-                        Tagged<JSPromise>,
-                        JSPromise,
-                        Union<JSPromise, Undefined>,
-                    >(Module::top_level_capability(
-                        errored_module.arrow().arrow().arrow() as *const Module
+                let capability = DirectHandle::with_object(
+                    cast::<JSPromise, Union<JSPromise, Undefined>, _, Tagged<JSPromise>>(Module::top_level_capability(
+                        errored_module.arrow().arrow().arrow() as *const Module,
                     )),
                     *(*this).isolate,
                 );
                 if JSPromise::reject(capability, *(*this).exception, true).base.is_null() {
                     Module::set_top_level_capability(
                         errored_module.arrow().arrow().arrow() as *mut Module,
-                        <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
+                        TaggedUnion::from_tagged_read_only(
                             ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value(),
                         ),
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2785,9 +2621,7 @@ impl SourceTextModuleAsyncModuleExecutionRejectedClosure {
             } else {
                 Module::set_top_level_capability(
                     errored_module.arrow().arrow().arrow() as *mut Module,
-                    <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
-                        ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -2799,7 +2633,7 @@ impl SourceTextModuleAsyncModuleExecutionRejectedClosure {
         );
         for i in 0..module_count {
             // a. Perform AsyncModuleExecutionRejected(m, error).
-            let m = DirectHandle::<SourceTextModule>::from_handle(SourceTextModule::get_async_parent_module(
+            let m = DirectHandle::from_handle(SourceTextModule::get_async_parent_module(
                 errored_module.arrow().arrow().arrow() as *mut SourceTextModule,
                 *(*this).isolate,
                 i,
@@ -2829,14 +2663,13 @@ impl SourceTextModule {
             c"module->status() == kEvaluating || module->status() == kEvaluatingAsync"
         );
         // 2. Assert: module.[[HasTLA]] is true.
+        // DCHECK(module->has_toplevel_await());
         // 3. Let capability be ! NewPromiseCapability(%Promise%).
-        let capability = DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise(
-            Isolate::factory(isolate),
-            DirectHandle::<Object>::new(),
-        ));
+        let capability =
+            DirectHandle::from_handle(Factory::new_js_promise(Isolate::factory(isolate), DirectHandle::new()));
         let execute_async_module_context = Factory::new_builtin_context(
             Isolate::factory(isolate),
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
             Self::CONTEXT_LENGTH as i32,
         );
         contexts::Context::set_no_cell(
@@ -2854,13 +2687,13 @@ impl SourceTextModule {
             rt::local!(
                 t = JSFunctionBuilder::construct(
                     isolate,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(
-                        Factory::source_text_module_execute_async_module_fulfilled_sfi(Isolate::factory(isolate))
-                    ),
+                    DirectHandle::from_handle(Factory::source_text_module_execute_async_module_fulfilled_sfi(
+                        Isolate::factory(isolate)
+                    )),
                     execute_async_module_context
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         // 6. Let rejectedClosure be a new Abstract Closure with parameters (error)
         //    that captures module and performs the following steps when called:
@@ -2871,13 +2704,13 @@ impl SourceTextModule {
             rt::local!(
                 t = JSFunctionBuilder::construct(
                     isolate,
-                    DirectHandle::<SharedFunctionInfo>::from_handle(
-                        Factory::source_text_module_execute_async_module_rejected_sfi(Isolate::factory(isolate))
-                    ),
+                    DirectHandle::from_handle(Factory::source_text_module_execute_async_module_rejected_sfi(
+                        Isolate::factory(isolate)
+                    )),
                     execute_async_module_context
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+            DirectHandle::from_handle(JSFunctionBuilder::build(t))
         };
         // 8. Perform PerformPromiseThen(capability.[[Promise]],
         //                               onFulfilled, onRejected).
@@ -2887,9 +2720,9 @@ impl SourceTextModule {
         ];
         if Execution::call_builtin(
             isolate,
-            DirectHandle::<JSFunction>::from_handle(Isolate::perform_promise_then(isolate)),
-            DirectHandle::<Object>::from_direct_handle_js_promise(capability),
-            vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector(),
+            DirectHandle::from_handle(Isolate::perform_promise_then(isolate)),
+            DirectHandle::from_direct_handle_js_promise(capability),
+            vector_of_array_ref(&raw mut args).to_vector(),
         )
         .base
         .is_null()
@@ -2906,10 +2739,11 @@ impl SourceTextModule {
         if ret_.is_null() {
             // The evaluation of async module cannot throw a JavaScript observable
             // exception.
+            // DCHECK_IMPLIES(v8_flags.strict_termination_checks, isolate->is_execution_terminating());
             return nothing_bool();
         }
         // 10. Return UNUSED.
-        just::<bool>(true)
+        just(true)
     }
 
     /// Implementation of spec execute_module is broken up into
@@ -2925,13 +2759,13 @@ impl SourceTextModule {
         // If we have an async module, then it has an associated
         // JSAsyncFunctionObject, which we then evaluate with the passed in promise
         // capability.
-        let async_function_object = DirectHandle::<JSAsyncFunctionObject>::with_object(InState2::<Self, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>::async_function_object(module.arrow().arrow().arrow()), isolate);
+        let async_function_object = DirectHandle::with_object(InState2::<Self, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>::async_function_object(module.arrow().arrow().arrow()), isolate);
         JSAsyncFunctionObject::set_promise(
             async_function_object.arrow().arrow().arrow(),
             capability.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let resume = DirectHandle::<JSFunction>::with_object(
+        let resume = DirectHandle::with_object(
             contexts::Context::async_module_evaluate_internal(
                 Isolate::native_context(isolate).arrow().arrow() as *const contexts::Context
             ),
@@ -2939,11 +2773,11 @@ impl SourceTextModule {
         );
         Execution::try_call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_function(resume),
+            DirectHandle::from_direct_handle_js_function(resume),
             DirectHandle::<Object>::from_direct_handle_js_async_function_object(async_function_object),
-            ConstVector::<DirectHandle<Object>>::new(),
+            ConstVector::new(),
             MessageHandling::KeepPending,
-            std::ptr::null_mut::<MaybeDirectHandle<Object>>(),
+            ptr::null_mut(),
         )
     }
 
@@ -2955,13 +2789,13 @@ impl SourceTextModule {
         exception_out: *mut MaybeDirectHandle<Object>,
     ) -> bool {
         // Synchronous modules have an associated JSGeneratorObject.
-        let generator = DirectHandle::<JSGeneratorObject>::with_object(
+        let generator = DirectHandle::with_object(
             InState2::<Self, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>::generator(
                 module.arrow().arrow().arrow(),
             ),
             isolate,
         );
-        let resume = DirectHandle::<JSFunction>::with_object(
+        let resume = DirectHandle::with_object(
             contexts::Context::generator_next_internal(
                 Isolate::native_context(isolate).arrow().arrow() as *const contexts::Context
             ),
@@ -2970,9 +2804,9 @@ impl SourceTextModule {
         let mut result = DirectHandle::<Object>::new();
         if !Execution::try_call(
             isolate,
-            DirectHandle::<Object>::from_direct_handle_js_function(resume),
+            DirectHandle::from_direct_handle_js_function(resume),
             DirectHandle::<Object>::from_direct_handle_js_generator_object(generator),
-            ConstVector::<DirectHandle<Object>>::new(),
+            ConstVector::new(),
             MessageHandling::KeepPending,
             exception_out,
         )
@@ -2980,6 +2814,7 @@ impl SourceTextModule {
         {
             return false;
         }
+        // DCHECK(Object::boolean_value(Cast<JSIteratorResult>(*result)->done(), isolate));
         true
     }
 
@@ -2995,7 +2830,7 @@ impl SourceTextModule {
         // inner_module_evaluation(module, stack, index)
         // The spec returns the module index for proper numbering of dependencies;
         // we pass it by pointer instead and return a bool for success/failure.
-        Module::match_state_source_text_module_handle_inner_module_evaluation_closure(
+        Module::match_state_source_text_module_handle(
             module,
             &mut SourceTextModuleInnerModuleEvaluationClosure { _empty: 0 },
             &mut SourceTextModuleInnerModuleEvaluationClosure_3 { isolate: &raw mut isolate },
@@ -3042,7 +2877,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_3 {
         Isolate::throw(
             *(*this).isolate,
             Module::exception(errored.arrow().arrow().arrow() as *const Module),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         false
@@ -3066,12 +2901,10 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
         linked_module: Handle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
     ) -> bool {
         // 4. Assert: module.[[Status]] is LINKED.
+        // DCHECK_EQ(linked_module->status(), Linked);
         // 5. Set module.[[Status]] to EVALUATING.
-        let mut evaluating_module = Module::transition_status::<
-            SourceTextModule,
-            { ModuleStatus::Linked as i32 },
-            { ModuleStatus::Evaluating as i32 },
-        >(linked_module);
+        let mut evaluating_module =
+            Module::transition_status::<{ ModuleStatus::Evaluating as i32 }, _, _>(linked_module);
         // 6. Set module.[[DFSIndex]] to index.
         SourceTextModule::set_dfs_index(
             evaluating_module.arrow().arrow() as *mut SourceTextModule,
@@ -3083,6 +2916,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             **(*this).dfs_index as i32,
         );
         // 8. Set module.[[PendingAsyncDependencies]] to 0.
+        // DCHECK(!evaluating_module->has_pending_async_dependencies());
         // 9. Set index to index + 1.
         **(*this).dfs_index = (**(*this).dfs_index).wrapping_add(1);
         // 10. Append module to stack.
@@ -3095,13 +2929,13 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
         // returns false, {evaluating_module} is already on {stack} and will be
         // transitioned to EvaluatedError by SourceTextModule::evaluate.
         stack_check!(*(*this).isolate, false);
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(
                 SourceTextModule::info(evaluating_module.arrow().arrow() as *const SourceTextModule).arrow(),
             ),
             *(*this).isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
+        let requested_modules = DirectHandle::with_object(
             SourceTextModule::requested_modules(evaluating_module.arrow().arrow() as *const SourceTextModule),
             *(*this).isolate,
         );
@@ -3116,20 +2950,18 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 *(*this).isolate,
             );
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
+            let requested_module = Handle::with_object(
+                checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -3147,13 +2979,10 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
                     seen_modules,
                 );
                 for async_module in rt::values(
-                    ZoneVector::<Handle<SourceTextModule>>::begin_mut(&raw mut async_evaluation_list),
-                    ZoneVector::<Handle<SourceTextModule>>::end_mut(&raw mut async_evaluation_list),
+                    ZoneVector::begin_mut(&raw mut async_evaluation_list),
+                    ZoneVector::end_mut(&raw mut async_evaluation_list),
                 ) {
-                    ZoneVector::<Handle<Module>>::push_back(
-                        &raw mut evaluation_list,
-                        &mut Handle::<Module>::from_handle::<SourceTextModule>(async_module),
-                    );
+                    ZoneVector::push_back(&raw mut evaluation_list, &mut Handle::<Module>::from_handle(async_module));
                 }
             } else if UnorderedSetModuleHandleEqual::insert_copy(
                 evaluation_set as *mut UnorderedSetModuleHandleEqual,
@@ -3161,16 +2990,16 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             )
             .second
             {
-                ZoneVector::<Handle<Module>>::push_back_copy(&raw mut evaluation_list, &raw const requested_module);
+                ZoneVector::push_back_copy(&raw mut evaluation_list, &raw const requested_module);
             }
         }
         // 11. For each ModuleRequest Record required of
         //     module.[[RequestedModules]],
         let mut i: usize = 0;
-        let length = ZoneVector::<Handle<Module>>::size(&raw const evaluation_list);
+        let length = ZoneVector::size(&raw const evaluation_list);
         while i < length {
             // b. If requiredModule.[[Phase]] is evaluation, then
-            let requested_module = *ZoneVector::<Handle<Module>>::index_mut(&raw mut evaluation_list, i);
+            let requested_module = *ZoneVector::index_mut(&raw mut evaluation_list, i);
             // c. If requiredModule is a Cyclic Module Record, then
             let mut required_source_module = Handle::<SourceTextModule>::new();
             if try_cast_module_handle(requested_module, &raw mut required_source_module) {
@@ -3192,6 +3021,8 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
                 //    EVALUATING-ASYNC, or EVALUATED.
                 // (EvaluatedError already returned false from
                 // inner_module_evaluation above.)
+                // DCHECK(required_source_module->status() == Evaluating || required_source_module->status() ==
+                //     EvaluatingAsync || required_source_module->status() == Evaluated);
                 let ok = Module::match_state_inner_module_evaluation_closure(
                     required_source_module,
                     &mut SourceTextModuleInnerModuleEvaluationClosure_5 {
@@ -3218,12 +3049,12 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
         }
         // 12. If module.[[PendingAsyncDependencies]] > 0 or module.[[HasTLA]]
         //     is true, then
-        if InState::<SourceTextModule, { ModuleStatus::Evaluating as i32 }>::has_pending_async_dependencies(
-            evaluating_module.arrow().arrow(),
-        ) || SourceTextModule::has_toplevel_await(evaluating_module.arrow().arrow() as *const SourceTextModule)
+        if InState::has_pending_async_dependencies(evaluating_module.arrow().arrow())
+            || SourceTextModule::has_toplevel_await(evaluating_module.arrow().arrow() as *const SourceTextModule)
         {
             // a. Assert: module.[[AsyncEvaluation]] is false and was never
             //    previously set to true.
+            // DCHECK_EQ(evaluating_module->async_evaluation_ordinal(), NOT_ASYNC_EVALUATED);
             // b. Set module.[[AsyncEvaluation]] to true.
             // c. NOTE: The order in which module records have their
             //    [[AsyncEvaluation]] fields transition to true is significant.
@@ -3235,19 +3066,11 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             //    execute_async_module(module).
             // The execution may have been terminated and can not be resumed, so
             // just raise the exception.
-            if !InState::<SourceTextModule, { ModuleStatus::Evaluating as i32 }>::has_pending_async_dependencies(
-                evaluating_module.arrow().arrow(),
-            ) {
+            if !InState::has_pending_async_dependencies(evaluating_module.arrow().arrow()) {
                 maybe_return!(
                     SourceTextModule::execute_async_module(
                         *(*this).isolate,
-                        DirectHandle::<
-                            InState2<
-                                SourceTextModule,
-                                { ModuleStatus::Evaluating as i32 },
-                                { ModuleStatus::EvaluatingAsync as i32 },
-                            >,
-                        >::from_handle_source_text_module_handle_3(evaluating_module)
+                        DirectHandle::from_handle_source_text_module_handle_3(evaluating_module)
                     ),
                     false
                 );
@@ -3258,13 +3081,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             let mut exception = MaybeDirectHandle::<Object>::new();
             if !SourceTextModule::execute_module(
                 *(*this).isolate,
-                DirectHandle::<
-                    InState2<
-                        SourceTextModule,
-                        { ModuleStatus::Evaluating as i32 },
-                        { ModuleStatus::EvaluatingAsync as i32 },
-                    >,
-                >::from_handle_source_text_module_handle_3(evaluating_module),
+                DirectHandle::from_handle_source_text_module_handle_3(evaluating_module),
                 &raw mut exception,
             ) {
                 if !Isolate::is_execution_terminating(*(*this).isolate) {
@@ -3272,7 +3089,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
                     Isolate::throw(
                         *(*this).isolate,
                         exception.to_handle_checked().deref_object(),
-                        std::ptr::null_mut::<MessageLocation>(),
+                        ptr::null_mut(),
                         false,
                     );
                 }
@@ -3280,9 +3097,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_4 {
             }
         }
         SourceTextModule::transition_component_after_evaluation(
-            DirectHandle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>::from_handle(
-                evaluating_module,
-            ),
+            DirectHandle::from_handle(evaluating_module),
             *(*this).stack,
         );
         true
@@ -3327,18 +3142,10 @@ impl SourceTextModuleInnerModuleEvaluationClosure_5 {
             //    requiredModule.[[AsyncParentModules]].
             SourceTextModule::add_async_parent_module(
                 *(*this).isolate,
-                DirectHandle::<
-                    InState2<
-                        SourceTextModule,
-                        { ModuleStatus::Evaluating as i32 },
-                        { ModuleStatus::EvaluatingAsync as i32 },
-                    >,
-                >::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
-                    evaluating_req
+                DirectHandle::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
+                    evaluating_req,
                 ),
-                DirectHandle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>::from_handle(
-                    *(*this).evaluating_module,
-                ),
+                DirectHandle::from_handle(*(*this).evaluating_module),
             );
         }
         true
@@ -3364,17 +3171,19 @@ impl SourceTextModuleInnerModuleEvaluationClosure_2 {
     ) -> bool {
         // iv. Else,
         //   1. Assert: requiredModule.[[CycleRoot]] is not empty.
+        // DCHECK(!IsTheHole(finished_req->cycle_root()));
         //   2. Set requiredModule to requiredModule.[[CycleRoot]].
-        let cycle_root = DirectHandle::<SourceTextModule>::from_handle(InState2::<
+        let cycle_root = DirectHandle::from_handle(InState2::<
             SourceTextModule,
             { ModuleStatus::EvaluatingAsync as i32 },
             { ModuleStatus::Evaluated as i32 },
         >::get_cycle_root_with_isolate(
-            finished_req.arrow().arrow().arrow(),
-            *(*this).isolate,
+            finished_req.arrow().arrow().arrow(), *(*this).isolate
         ));
         //   3. Assert: requiredModule.[[Status]] is either
         //      EVALUATING-ASYNC or EVALUATED.
+        // DCHECK(cycle_root->status() == EvaluatingAsync || cycle_root->status() == Evaluated ||
+        //     cycle_root->status() == EvaluatedError);
         Module::match_state_source_text_module_direct_handle_inner_module_evaluation_closure(
             cycle_root,
             &mut SourceTextModuleInnerModuleEvaluationClosure_6 {
@@ -3404,6 +3213,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_6 {
     ) -> bool {
         // v. If requiredModule.[[AsyncEvaluation]] is true,
         //    then
+        // DCHECK(async_root->has_async_evaluation_ordinal());
         // 1. Set module.[[PendingAsyncDependencies]] to
         //    module.[[PendingAsyncDependencies]] + 1.
         InState::<SourceTextModule, { ModuleStatus::Evaluating as i32 }>::increment_pending_async_dependencies(
@@ -3413,16 +3223,8 @@ impl SourceTextModuleInnerModuleEvaluationClosure_6 {
         //    requiredModule.[[AsyncParentModules]].
         SourceTextModule::add_async_parent_module(
             *(*this).isolate,
-            DirectHandle::<
-                InState2<
-                    SourceTextModule,
-                    { ModuleStatus::Evaluating as i32 },
-                    { ModuleStatus::EvaluatingAsync as i32 },
-                >,
-            >::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle_2(async_root),
-            DirectHandle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>::from_handle(
-                *(*this).evaluating_module,
-            ),
+            DirectHandle::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle_2(async_root),
+            DirectHandle::from_handle(*(*this).evaluating_module),
         );
         true
     }
@@ -3436,6 +3238,7 @@ pub struct SourceTextModuleInnerModuleEvaluationClosure_8 {
 
 impl SourceTextModuleInnerModuleEvaluationClosure_8 {
     #[inline]
+    // DCHECK(!evaluated_root->has_async_evaluation_ordinal());
     pub unsafe fn call(
         this: *const Self,
         evaluated_root: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
@@ -3463,7 +3266,7 @@ impl SourceTextModuleInnerModuleEvaluationClosure_7 {
         Isolate::throw(
             *(*this).isolate,
             Module::exception(errored_root.arrow().arrow().arrow() as *const Module),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         false
@@ -3562,50 +3365,46 @@ impl SourceTextModule {
         if !is_source_text_module_heap_object(module.deref().base) {
             return;
         }
-        let source_text_module = cast::<Handle<Module>, Handle<Self>, Self, Module>(module);
+        let source_text_module = cast::<Self, Module, _, Handle<Self>>(module);
         if matches!(Module::status(source_text_module.arrow().arrow() as *const Module), ModuleStatus::Evaluating)
-            || Self::is_module_scc_evaluated(DirectHandle::<Self>::from_handle(source_text_module))
+            || Self::is_module_scc_evaluated(DirectHandle::from_handle(source_text_module))
         {
             return;
         }
         if Self::has_toplevel_await(source_text_module.arrow().arrow()) {
             if UnorderedSetModuleHandleEqual::insert(
                 evaluation_set as *mut UnorderedSetModuleHandleEqual,
-                &mut Handle::<Module>::from_handle::<Self>(source_text_module),
+                &mut Handle::<Module>::from_handle(source_text_module),
             )
             .second
             {
-                ZoneVector::<Handle<Self>>::push_back_copy(evaluation_list, &raw const source_text_module);
+                ZoneVector::push_back_copy(evaluation_list, &raw const source_text_module);
             }
             return;
         }
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(Self::info(source_text_module.arrow().arrow()).arrow()),
             isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
-            Self::requested_modules(source_text_module.arrow().arrow()),
-            isolate,
-        );
+        let requested_modules =
+            DirectHandle::with_object(Self::requested_modules(source_text_module.arrow().arrow()), isolate);
         let requested_modules_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             // Only process evaluation phase modules (skip source phase)
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                checked_cast::<TaggedObject, Tagged<Module>, Module, Object, (), (), (), (), (), (), false>(
+            let requested_module = Handle::with_object(
+                checked_cast::<Module, _, _, Tagged<Module>, _, _, _, _, _, _, _>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -3641,8 +3440,8 @@ impl SourceTextModule {
                 &mut SourceTextModuleReadyForSyncExecutionClosure_4 { _empty: 0 },
             );
         }
-        let source_text_module = cast::<Handle<Module>, Handle<Self>, Self, Module>(module);
-        if Self::is_module_scc_evaluated(DirectHandle::<Self>::from_handle(source_text_module)) {
+        let source_text_module = cast::<Self, Module, _, Handle<Self>>(module);
+        if Self::is_module_scc_evaluated(DirectHandle::from_handle(source_text_module)) {
             return true;
         }
         Module::match_state_ready_for_sync_execution_closure_source_text_module(
@@ -3716,13 +3515,13 @@ impl SourceTextModuleReadyForSyncExecutionClosure_2 {
         if SourceTextModule::has_toplevel_await(m.arrow().arrow().arrow() as *const SourceTextModule) {
             return false;
         }
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(
                 SourceTextModule::info(m.arrow().arrow().arrow() as *const SourceTextModule).arrow(),
             ),
             *(*this).isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
+        let requested_modules = DirectHandle::with_object(
             SourceTextModule::requested_modules(m.arrow().arrow().arrow() as *const SourceTextModule),
             *(*this).isolate,
         );
@@ -3730,20 +3529,18 @@ impl SourceTextModuleReadyForSyncExecutionClosure_2 {
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 *(*this).isolate,
             );
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                cast::<TaggedObject, Tagged<Module>, Module, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let requested_module = Handle::with_object(
+                cast::<Module, Object, _, Tagged<Module>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
@@ -3763,7 +3560,8 @@ impl SourceTextModule {
         module: DirectHandle<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>,
     ) {
         let factory = Isolate::factory(isolate);
-        let regular_exports = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        // DCHECK(IsTheHole(module->import_meta(ACQUIRE_LOAD)));
+        let regular_exports = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 Self::regular_exports(module.arrow().arrow().arrow() as *const Self).arrow() as *const FixedArrayBase,
@@ -3771,7 +3569,7 @@ impl SourceTextModule {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let regular_imports = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let regular_imports = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 Self::regular_imports(module.arrow().arrow().arrow() as *const Self).arrow() as *const FixedArrayBase,
@@ -3779,7 +3577,7 @@ impl SourceTextModule {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let requested_modules = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let requested_modules = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 Self::requested_modules(module.arrow().arrow().arrow() as *const Self).arrow() as *const FixedArrayBase,
@@ -3787,23 +3585,21 @@ impl SourceTextModule {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let raw_module = <Tagged<Self>>::from_tagged::<
-            InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
-        >(module.deref());
+        let raw_module = <Tagged<Self>>::from_tagged(module.deref());
         if matches!(Module::status(raw_module.arrow() as *const Module), ModuleStatus::Linking) {
             Self::set_code(
                 raw_module.arrow(),
-                <TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::from_tagged::<
-                    SharedFunctionInfo,
-                >(JSFunction::shared(
-                    cast::<
-                        TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                        Tagged<JSFunction>,
-                        JSFunction,
-                        Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
-                    >(Self::code(raw_module.arrow()))
-                    .arrow(),
-                )),
+                TaggedUnion::from_tagged(
+                    JSFunction::shared(
+                        cast::<
+                            JSFunction,
+                            Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
+                            _,
+                            Tagged<JSFunction>,
+                        >(Self::code(raw_module.arrow()))
+                        .arrow(),
+                    ),
+                ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -3831,17 +3627,14 @@ impl SourceTextModule {
             messages = DirectHandleVector::<JSMessageObject>::new(isolate)
         );
         Self::inner_get_stalled_top_level_await_module(this, isolate, visited, &raw mut stalled_modules);
-        let stalled_modules_size = DirectHandleVector::<Self>::size(&raw const stalled_modules);
+        let stalled_modules_size = DirectHandleVector::size(&raw const stalled_modules);
         if stalled_modules_size == 0 {
-            *ret = pair::<DirectHandleVector<Self>, DirectHandleVector<JSMessageObject>>::with_u1_ref_ref(
-                &raw mut stalled_modules,
-                &raw mut messages,
-            );
+            *ret = pair::with_u1_ref_ref(&raw mut stalled_modules, &raw mut messages);
             return;
         }
-        DirectHandleVector::<JSMessageObject>::reserve(&raw mut messages, stalled_modules_size);
-        let mut begin = DirectHandleVector::<Self>::begin(&raw mut stalled_modules);
-        let end = DirectHandleVector::<Self>::end(&raw mut stalled_modules);
+        DirectHandleVector::reserve(&raw mut messages, stalled_modules_size);
+        let mut begin = DirectHandleVector::begin(&raw mut stalled_modules);
+        let end = DirectHandleVector::end(&raw mut stalled_modules);
         while !WrappedIteratorSourceTextModule::eq(&raw const begin, &raw const end) {
             let found = *begin.deref();
             Module::match_state_2(
@@ -3850,10 +3643,7 @@ impl SourceTextModule {
             );
             WrappedIteratorSourceTextModule::inc(&raw mut begin);
         }
-        *ret = pair::<DirectHandleVector<Self>, DirectHandleVector<JSMessageObject>>::with_u1_ref_ref(
-            &raw mut stalled_modules,
-            &raw mut messages,
-        );
+        *ret = pair::with_u1_ref_ref(&raw mut stalled_modules, &raw mut messages);
     }
 }
 
@@ -3870,13 +3660,13 @@ impl GetStalledTopLevelAwaitMessagesClosure {
         this: *const Self,
         stalled: DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) {
-        let code = DirectHandle::<JSGeneratorObject>::with_object(
+        let code = DirectHandle::with_object(
             InState::<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>::generator(
                 stalled.arrow().arrow().arrow(),
             ),
             *(*this).isolate,
         );
-        let shared = Handle::<SharedFunctionInfo>::with_object(
+        let shared = Handle::with_object(
             SourceTextModule::get_shared_function_info(stalled.arrow().arrow().arrow() as *const SourceTextModule),
             *(*this).isolate,
         );
@@ -3886,19 +3676,19 @@ impl GetStalledTopLevelAwaitMessagesClosure {
         );
         rt::local!(
             location = MessageLocation::construct_with_script_and_shared(
-                cast::<Handle<Object>, Handle<Script>, Script, Object>(script),
+                cast::<Script, Object, _, Handle<Script>>(script),
                 shared,
                 JSGeneratorObject::code_offset(code.arrow().arrow().arrow())
             )
         );
-        let message = DirectHandle::<JSMessageObject>::from_handle(MessageHandler::make_message_object(
+        let message = DirectHandle::from_handle(MessageHandler::make_message_object(
             *(*this).isolate,
             MessageTemplate::TopLevelAwaitStalled,
             location,
-            DirectHandle::<Object>::new(),
-            DirectHandle::<StackTraceInfo>::null(),
+            DirectHandle::new(),
+            DirectHandle::null(),
         ));
-        DirectHandleVector::<JSMessageObject>::push_back((*this).messages, message);
+        DirectHandleVector::push_back((*this).messages, message);
     }
 }
 
@@ -3914,18 +3704,19 @@ impl SourceTextModule {
         if matches!(Module::status(this as *const Module), ModuleStatus::EvaluatingAsync)
             && !Self::has_pending_async_dependencies(this)
         {
+            rt::dcheck!(Self::has_async_evaluation_ordinal(this));
             if JSGeneratorObject::is_suspended(
                 cast::<
-                    TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>,
-                    Tagged<JSGeneratorObject>,
                     JSGeneratorObject,
                     Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>,
+                    _,
+                    Tagged<JSGeneratorObject>,
                 >(Self::code(this))
                 .arrow(),
             ) {
-                DirectHandleVector::<Self>::push_back(
+                DirectHandleVector::push_back(
                     result,
-                    direct_handle_tagged::<Tagged<Self>, Self>(<Tagged<Self>>::from_ptr(this), isolate),
+                    direct_handle_tagged::<Self, Tagged<Self>>(Tagged::from_ptr(this), isolate),
                 );
             }
             return;
@@ -3936,29 +3727,27 @@ impl SourceTextModule {
         let length =
             *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(requested.arrow() as *const FixedArrayBase));
         for i in 0..length {
-            let request = cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(<TaggedArrayBase<
-                FixedArray,
-                Object,
-            >>::get(
-                requests.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ));
+            let request =
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    requests.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                ));
             if !matches!(ModuleRequest::phase(request.arrow()), ModuleImportPhase::Evaluation) {
                 continue;
             }
             let requested_module =
-                cast::<TaggedObject, Tagged<Module>, Module, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                cast::<Module, Object, _, Tagged<Module>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     requested.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ));
             if is_source_text_module_heap_object(requested_module.base)
                 && UnorderedSetModuleHandleEqual::insert(
                     visited as *mut UnorderedSetModuleHandleEqual,
-                    &mut handle::<Tagged<Module>, Module>(requested_module, isolate),
+                    &mut handle::<Module, Tagged<Module>>(requested_module, isolate),
                 )
                 .second
             {
-                let source_text_module = cast::<Tagged<Module>, Tagged<Self>, Self, Module>(requested_module);
+                let source_text_module = cast::<Self, Module, _, Tagged<Self>>(requested_module);
                 Self::inner_get_stalled_top_level_await_module(source_text_module.arrow(), isolate, visited, result);
             }
         }

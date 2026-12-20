@@ -4,6 +4,8 @@
 //
 // From test/common/wasm/wasm-run-utils.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::array::{array, array_0, array_0_2};
 use crate::lib::math::{isnan, isnan_f64};
 use crate::lib::optional::optional;
@@ -23,7 +25,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_bigint;
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Number;
 use crate::src::wasm::wasm_module::AddressType;
 use crate::test_::common::c_signature::{
@@ -53,19 +55,22 @@ impl TestingModuleBuilder {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(mem0_start);
     pub unsafe fn raw_mem_start_u8(this: *const Self) -> *mut u8 { (*this).mem0_start }
 
     #[inline]
+    // DCHECK_NOT_NULL(mem0_start);
     pub unsafe fn raw_mem_end(this: *const Self) -> *mut u8 { (*this).mem0_start.offset((*this).mem0_size as isize) }
 
     #[inline]
+    // DCHECK_NOT_NULL(mem0_start);
     pub unsafe fn raw_mem_at(this: *mut Self, i: i32) -> u8 {
-        Self::read_memory::<u8>(this, (*this).mem0_start.offset(i as isize))
+        Self::read_memory(this, (*this).mem0_start.offset(i as isize))
     }
 
     #[inline]
     pub unsafe fn raw_val_at(this: *mut Self, i: i32) -> i32 {
-        Self::read_memory::<i32>(this, (*this).mem0_start.offset(i as isize) as *mut i32)
+        Self::read_memory(this, (*this).mem0_start.offset(i as isize) as *mut i32)
     }
 }
 
@@ -80,10 +85,7 @@ impl WasmRunnerBase {
                 machine_type_for_c_f64(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 4>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
@@ -92,10 +94,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_f64(), machine_type_for_c_f64(), machine_type_for_c_i32_i32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
@@ -103,30 +102,21 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_f64_f64(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f64_f64_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_f64(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
@@ -140,38 +130,29 @@ impl WasmRunnerBase {
                 machine_type_for_c_f64(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 4>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize_f64(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize_f64(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f64(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f64(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -188,10 +169,7 @@ impl WasmRunnerBase {
                 machine_type_for_c_f32(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 4>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
@@ -200,10 +178,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_f32(), machine_type_for_c_f32(), machine_type_for_c_i32_i32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
@@ -211,20 +186,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_f32_f32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_f32(), machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_f32_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
@@ -232,38 +201,29 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i32_f32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize_f32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize_f32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_f32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -275,10 +235,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_f64(), machine_type_for_c_f64(), machine_type_for_c_f64()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -286,20 +243,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_f64_i32_f64_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f64_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -308,10 +259,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_f32(), machine_type_for_c_f32(), machine_type_for_c_f32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -319,20 +267,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_f32_i32_f32_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_f32(), machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -346,10 +288,7 @@ impl WasmRunnerBase {
                 machine_type_for_c_i32_i32(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 4>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -358,10 +297,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -370,10 +306,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32(), machine_type_for_c_isize()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -381,20 +314,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i32_i32_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i32_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -402,20 +329,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_isize_i32_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -423,10 +344,7 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i16_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i16(), machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -434,20 +352,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i16_i16(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i16(), machine_type_for_c_i16()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i16(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i16()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -455,10 +367,7 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i8_i16(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i8(), machine_type_for_c_i16()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -467,10 +376,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i8(), machine_type_for_c_i8(), machine_type_for_c_i32_i32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -478,20 +384,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_i8_i8(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_i8(), machine_type_for_c_i8()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i8_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i8()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -499,10 +399,7 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u8_u8(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u8(), machine_type_for_c_u8()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -510,10 +407,7 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u8_u16(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u8(), machine_type_for_c_u16()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -521,20 +415,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u32_i32_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u32(), machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_u32_i32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -542,10 +430,7 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u16_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u16(), machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
@@ -553,30 +438,21 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u16_u16(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u16(), machine_type_for_c_u16()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_i32_i32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f64_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
@@ -585,20 +461,14 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i32_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
@@ -640,9 +510,9 @@ impl WasmRunnerBase {
                 machine_type_for_c_isize(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 32>::data_mut(&raw mut param_machine_types),
-            array::<MachineType, 32>::size_2(&raw const param_machine_types),
+        let param_vec = Vector::with_data(
+            array::data_mut(&raw mut param_machine_types),
+            array::size_2(&raw const param_machine_types),
         );
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
@@ -657,10 +527,7 @@ impl WasmRunnerBase {
                 machine_type_for_c_isize(),
             ],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 4>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
@@ -669,10 +536,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_isize(), machine_type_for_c_isize(), machine_type_for_c_isize()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
@@ -680,48 +544,36 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_isize_isize_isize_4(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_u32_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_isize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -731,8 +583,8 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn create_sig_i8(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -742,30 +594,21 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn create_sig_f64_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i32_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
@@ -774,10 +617,7 @@ impl WasmRunnerBase {
         let mut param_machine_types = array::<MachineType, 3> {
             __elems: [machine_type_for_c_u32(), machine_type_for_c_u32(), machine_type_for_c_u32()],
         };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 3>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
@@ -785,20 +625,14 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_u32_u32_u32_2(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_u32(), machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_u32_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_u32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
@@ -806,28 +640,22 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_usize_u32_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_usize(), machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_u32(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_u32(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -837,40 +665,28 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn create_sig_f64_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_f32_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_i32_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_isize_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
@@ -878,28 +694,22 @@ impl WasmRunnerBase {
     pub unsafe fn create_sig_usize_usize_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
             array::<MachineType, 2> { __elems: [machine_type_for_c_usize(), machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 2>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_usize(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_usize(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -909,18 +719,15 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn create_sig_i32_void(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
-        let param_vec = Vector::<MachineType>::with_data(
-            array::<MachineType, 1>::data_mut(&raw mut param_machine_types),
-            param_machine_types.size(),
-        );
+        let param_vec = Vector::with_data(array::data_mut(&raw mut param_machine_types), param_machine_types.size());
         Self::create_sig_with_return_type(this, machine_type_for_c_void_void(), param_vec)
     }
 
     #[inline]
     pub unsafe fn create_sig_void(this: *mut Self) -> *mut FunctionSig {
         let mut param_machine_types =
-            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
-        let param_vec = Vector::<MachineType>::with_data(
+            array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_vec = Vector::with_data(
             array_0::<MachineType, 2>::data_mut(&raw mut param_machine_types),
             param_machine_types.size(),
         );
@@ -954,8 +761,7 @@ impl CommonWasmRunner4<f64, f64, f64, f64> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 4>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045690984833335e19;
@@ -964,9 +770,7 @@ impl CommonWasmRunner4<f64, f64, f64, f64> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value
@@ -999,8 +803,7 @@ impl CommonWasmRunner4<f32, f32, f32, f32> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 4>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045691e19;
@@ -1009,9 +812,7 @@ impl CommonWasmRunner4<f32, f32, f32, f32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value as f32
@@ -1044,8 +845,7 @@ impl CommonWasmRunner4<i32, i32, i32, i32> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 4>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return -559038737;
@@ -1054,9 +854,7 @@ impl CommonWasmRunner4<i32, i32, i32, i32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         rt::f64_to_i32(value)
@@ -1099,7 +897,7 @@ impl CommonWasmRunner<i32, i8> {
 impl CommonWasmRunner4<isize, isize, isize, isize> {
     #[inline]
     pub unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
-        DirectHandle::<Object>::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
+        DirectHandle::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
             WasmRunnerBase::isolate(this as *const WasmRunnerBase),
             t,
             AllocationType::Young,
@@ -1122,8 +920,7 @@ impl CommonWasmRunner4<isize, isize, isize, isize> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 4>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return -2401053088876216593;
@@ -1131,10 +928,7 @@ impl CommonWasmRunner4<isize, isize, isize, isize> {
         let result = retval.to_handle_checked();
         // For int64_t and uint64_t returns we will get a BigInt.
         check!(is_bigint(result.deref_object()), c"IsBigInt(*result)");
-        BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
-        )
+        BigInt::as_int64(cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(), ptr::null_mut())
     }
 }
 
@@ -1143,8 +937,8 @@ impl CommonWasmRunner3<u32, u32, u32> {
     pub unsafe fn make_param_u32(this: *mut Self, t: u32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
-            Isolate,
             { AllocationType::Young as u8 },
+            Isolate,
         >(factory as *mut FactoryBase<Factory>, t))
     }
 
@@ -1159,8 +953,7 @@ impl CommonWasmRunner3<u32, u32, u32> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 3>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 3735928559;
@@ -1169,9 +962,7 @@ impl CommonWasmRunner3<u32, u32, u32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         rt::f64_to_i32(value) as u32
@@ -1198,8 +989,7 @@ impl CommonWasmRunner3<f64, f64, i32> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 3>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045690984833335e19;
@@ -1208,9 +998,7 @@ impl CommonWasmRunner3<f64, f64, i32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value
@@ -1228,8 +1016,7 @@ impl CommonWasmRunner2<f64, f64, f64> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045690984833335e19;
@@ -1238,9 +1025,7 @@ impl CommonWasmRunner2<f64, f64, f64> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value
@@ -1266,12 +1051,11 @@ impl CommonWasmRunner0<f64> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045690984833335e19;
@@ -1280,9 +1064,7 @@ impl CommonWasmRunner0<f64> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value
@@ -1301,8 +1083,7 @@ impl CommonWasmRunner3<f32, f32, i32> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<array<DirectHandle<Object>, 3>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045691e19;
@@ -1311,9 +1092,7 @@ impl CommonWasmRunner3<f32, f32, i32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value as f32
@@ -1327,12 +1106,11 @@ impl CommonWasmRunner0<f32> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 1.6045691e19;
@@ -1341,9 +1119,7 @@ impl CommonWasmRunner0<f32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         value as f32
@@ -1361,8 +1137,7 @@ impl CommonWasmRunner2<isize, isize, isize> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return -2401053088876216593;
@@ -1370,10 +1145,7 @@ impl CommonWasmRunner2<isize, isize, isize> {
         let result = retval.to_handle_checked();
         // For int64_t and uint64_t returns we will get a BigInt.
         check!(is_bigint(result.deref_object()), c"IsBigInt(*result)");
-        BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
-        )
+        BigInt::as_int64(cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(), ptr::null_mut())
     }
 }
 
@@ -1384,12 +1156,11 @@ impl CommonWasmRunner0<isize> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return -2401053088876216593;
@@ -1397,10 +1168,7 @@ impl CommonWasmRunner0<isize> {
         let result = retval.to_handle_checked();
         // For int64_t and uint64_t returns we will get a BigInt.
         check!(is_bigint(result.deref_object()), c"IsBigInt(*result)");
-        BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
-        )
+        BigInt::as_int64(cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(), ptr::null_mut())
     }
 }
 
@@ -1411,12 +1179,11 @@ impl CommonWasmRunner0<i8> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return -17;
@@ -1425,9 +1192,7 @@ impl CommonWasmRunner0<i8> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         rt::f64_to_i8(value)
@@ -1441,12 +1206,11 @@ impl CommonWasmRunner0<u32> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 3735928559;
@@ -1455,9 +1219,7 @@ impl CommonWasmRunner0<u32> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
-            result.deref_object(),
-        ));
+        let value = Object::number_value(cast::<Number, Object, _, _>(result.deref_object()));
         // The JS API interprets all Wasm values as signed, hence we cast via the
         // signed equivalent type to avoid undefined behaviour in the casting.
         rt::f64_to_i32(value) as u32
@@ -1474,12 +1236,11 @@ impl CommonWasmRunner0<u32> {
     #[inline]
     pub unsafe fn check_call_via_js_traps(this: *mut Self) {
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         check!(retval.is_null(), c"retval.is_null()");
     }
@@ -1501,8 +1262,7 @@ impl CommonWasmRunner2<usize, usize, usize> {
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 0xDEADBEEFDEADBEEF;
@@ -1510,10 +1270,8 @@ impl CommonWasmRunner2<usize, usize, usize> {
         let result = retval.to_handle_checked();
         // For int64_t and uint64_t returns we will get a BigInt.
         check!(is_bigint(result.deref_object()), c"IsBigInt(*result)");
-        BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
-        ) as usize
+        BigInt::as_int64(cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(), ptr::null_mut())
+            as usize
     }
 }
 
@@ -1524,12 +1282,11 @@ impl CommonWasmRunner0<usize> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
         if retval.is_null() {
             return 0xDEADBEEFDEADBEEF;
@@ -1537,10 +1294,8 @@ impl CommonWasmRunner0<usize> {
         let result = retval.to_handle_checked();
         // For int64_t and uint64_t returns we will get a BigInt.
         check!(is_bigint(result.deref_object()), c"IsBigInt(*result)");
-        BigInt::as_int64(
-            cast::<TaggedObject, Tagged<BigInt>, BigInt, Object>(result.deref_object()).arrow(),
-            std::ptr::null_mut::<bool>(),
-        ) as usize
+        BigInt::as_int64(cast::<BigInt, Object, _, Tagged<BigInt>>(result.deref_object()).arrow(), ptr::null_mut())
+            as usize
     }
 }
 
@@ -1551,12 +1306,11 @@ impl CommonWasmRunner0<()> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
+            array_0_2::<DirectHandle<Object>> { __elems: [__empty { _empty: 0 }; 8], _of: PhantomData };
         WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<array_0_2<DirectHandle<Object>>, DirectHandle<Object>>(&raw mut param_objs)
-                .to_object_direct_handle_vector(),
+            vector_of_array_ref_2(&raw mut param_objs).to_vector(),
         );
     }
 }

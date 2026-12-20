@@ -17,36 +17,27 @@ impl SourceTextModule {
     ) -> bool {
         // One of the callbacks must be set, otherwise we cannot resolve.
         // Obtain requested modules.
-        let module_info = DirectHandle::<SourceTextModuleInfo>::with_object(
-            Self::info(module.arrow().arrow().arrow() as *const Self),
-            isolate,
-        );
-        let module_requests = DirectHandle::<FixedArray>::with_object(
+        let module_info = DirectHandle::with_object(Self::info(module.arrow().arrow().arrow() as *const Self), isolate);
+        let module_requests = DirectHandle::with_object(
             SourceTextModuleInfo::module_requests(module_info.arrow().arrow().arrow()),
             isolate,
         );
-        let requested_modules = DirectHandle::<FixedArray>::with_object(
-            Self::requested_modules(module.arrow().arrow().arrow() as *const Self),
-            isolate,
-        );
+        let requested_modules =
+            DirectHandle::with_object(Self::requested_modules(module.arrow().arrow().arrow() as *const Self), isolate);
         let module_requests_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             module_requests.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..module_requests_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
-            let specifier = DirectHandle::<String>::with_object(
-                ModuleRequest::specifier(module_request.arrow().arrow().arrow()),
-                isolate,
-            );
-            let import_attributes = DirectHandle::<FixedArray>::with_object(
+            let specifier =
+                DirectHandle::with_object(ModuleRequest::specifier(module_request.arrow().arrow().arrow()), isolate);
+            let import_attributes = DirectHandle::with_object(
                 ModuleRequest::import_attributes(module_request.arrow().arrow().arrow()),
                 isolate,
             );
@@ -54,7 +45,7 @@ impl SourceTextModule {
                 ModuleImportPhase::Defer | ModuleImportPhase::Evaluation => {
                     let mut api_requested_module = Local::<v8_script::Module>::new();
                     if (*callbacks).module_callback().read_unaligned().is_some() {
-                        if !MaybeLocal::<v8_script::Module>::to_local(
+                        if !MaybeLocal::to_local(
                             &rt::same_bytes::<_, MaybeLocal<v8_script::Module>>(rt::known(
                                 (*callbacks).module_callback().read_unaligned(),
                             )(
@@ -71,7 +62,7 @@ impl SourceTextModule {
                         ) {
                             return false;
                         }
-                    } else if !MaybeLocal::<v8_script::Module>::to_local(
+                    } else if !MaybeLocal::to_local(
                         &rt::same_bytes::<_, MaybeLocal<v8_script::Module>>(rt::known(
                             (*callbacks).module_callback_by_index().read_unaligned(),
                         )(
@@ -85,9 +76,8 @@ impl SourceTextModule {
                     ) {
                         return false;
                     }
-                    let requested_module = Utils::open_direct_handle_module(Local::<v8_script::Module>::deref(
-                        &raw const api_requested_module,
-                    ));
+                    let requested_module =
+                        Utils::open_direct_handle_module(Local::deref(&raw const api_requested_module));
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         requested_modules.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -98,7 +88,7 @@ impl SourceTextModule {
                 ModuleImportPhase::Source => {
                     let mut api_requested_module_source = Local::<v8_object::Object>::new();
                     if (*callbacks).source_callback().read_unaligned().is_some() {
-                        if !MaybeLocal::<v8_object::Object>::to_local(
+                        if !MaybeLocal::to_local(
                             &rt::same_bytes::<_, MaybeLocal<v8_object::Object>>(rt::known(
                                 (*callbacks).source_callback().read_unaligned(),
                             )(
@@ -115,7 +105,7 @@ impl SourceTextModule {
                         ) {
                             return false;
                         }
-                    } else if !MaybeLocal::<v8_object::Object>::to_local(
+                    } else if !MaybeLocal::to_local(
                         &rt::same_bytes::<_, MaybeLocal<v8_object::Object>>(rt::known(
                             (*callbacks).source_callback_by_index().read_unaligned(),
                         )(
@@ -129,9 +119,8 @@ impl SourceTextModule {
                     ) {
                         return false;
                     }
-                    let requested_module_source = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(
-                        &raw const api_requested_module_source,
-                    ));
+                    let requested_module_source =
+                        Utils::open_direct_handle_object(Local::deref(&raw const api_requested_module_source));
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
                         requested_modules.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
@@ -146,20 +135,18 @@ impl SourceTextModule {
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
-            let module_request = DirectHandle::<ModuleRequest>::with_object(
-                cast::<TaggedObject, Tagged<ModuleRequest>, ModuleRequest, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let module_request = DirectHandle::with_object(
+                cast::<ModuleRequest, Object, _, Tagged<ModuleRequest>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    module_requests.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             if matches!(ModuleRequest::phase(module_request.arrow().arrow().arrow()), ModuleImportPhase::Source) {
                 continue;
             }
-            let requested_module = Handle::<Module>::with_object(
-                cast::<TaggedObject, Tagged<Module>, Module, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            let requested_module = Handle::with_object(
+                cast::<Module, Object, _, Tagged<Module>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     requested_modules.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
@@ -176,7 +163,7 @@ impl SourceTextModule {
         while i < n {
             let cell_index =
                 SourceTextModuleInfo::regular_export_cell_index(module_info.arrow().arrow().arrow(), i as i32);
-            let export_names = DirectHandle::<FixedArray>::with_object(
+            let export_names = DirectHandle::with_object(
                 SourceTextModuleInfo::regular_export_export_names(module_info.arrow().arrow().arrow(), i as i32),
                 isolate,
             );
@@ -188,7 +175,7 @@ impl SourceTextModule {
         // table and store its SourceTextModuleInfoEntry there.  When we later find
         // the correct Cell in the module that actually provides the value, we replace
         // the SourceTextModuleInfoEntry by that Cell (see resolve_export).
-        let special_exports = DirectHandle::<FixedArray>::with_object(
+        let special_exports = DirectHandle::with_object(
             SourceTextModuleInfo::special_exports(module_info.arrow().arrow().arrow()),
             isolate,
         );
@@ -196,13 +183,14 @@ impl SourceTextModule {
             special_exports.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..special_exports_len {
-            let entry = DirectHandle::<SourceTextModuleInfoEntry>::with_object(
-                cast::<TaggedObject, Tagged<SourceTextModuleInfoEntry>, SourceTextModuleInfoEntry, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                ),
+            let entry = DirectHandle::with_object(
+                cast::<SourceTextModuleInfoEntry, Object, _, Tagged<SourceTextModuleInfoEntry>>(<TaggedArrayBase<
+                    FixedArray,
+                    Object,
+                >>::get(
+                    special_exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )),
                 isolate,
             );
             let export_name = DirectHandle::<Object>::with_object_object(
@@ -215,12 +203,7 @@ impl SourceTextModule {
                 // Star export.
                 continue;
             }
-            Self::create_indirect_export(
-                isolate,
-                module,
-                cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(export_name),
-                entry,
-            );
+            Self::create_indirect_export(isolate, module, cast::<String, Object, _, _>(export_name), entry);
         }
         true
     }

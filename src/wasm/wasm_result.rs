@@ -4,6 +4,7 @@
 //
 // From src/wasm/wasm-result.cc, src/wasm/wasm-result.h
 
+use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::include::v8_maybe::New;
 use crate::lib::bit::bit_ceil;
@@ -12,22 +13,21 @@ use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strings::vsn_print_f;
+use crate::src::base::strings::vsnprintf;
 use crate::src::base::vector::Vector;
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::{AllocationType, MAX_UINT32};
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::Object;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::wasm::decoder;
 use crate::src::wasm::decoder::NewWithValue;
 use crate::src::wasm::wasm_module::{WasmModule, WasmModuleSignatureStorage};
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_INT};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61,6 +61,8 @@ impl WasmError {
     pub unsafe fn new() -> Self { Self { offset: Self::NO_ERROR_OFFSET, message: string::new() } }
 
     #[inline]
+    // DCHECK_NE(NO_ERROR_OFFSET, offset);
+    // DCHECK(!message.empty());
     pub unsafe fn with_offset(offset: u32, message: *mut string) -> Self {
         Self { offset, message: string::new_move(message) }
     }
@@ -69,6 +71,7 @@ impl WasmError {
     #[inline]
     pub unsafe fn with_offset_and_format(offset: u32, format: *const i8, va_: rt::Varargs) -> Self {
         let mut this = Self { offset, message: string::new() };
+        rt::dcheck!(Self::NO_ERROR_OFFSET != offset);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         {
@@ -76,10 +79,12 @@ impl WasmError {
             Self::format_error(t.p(), format, &raw mut args as *mut __va_list_tag);
             string::assign_move(&raw mut this.message, t.live());
         }
+        // DCHECK(!message.empty());
         this
     }
 
     #[inline]
+    // DCHECK_EQ(offset == NO_ERROR_OFFSET, message.empty());
     pub unsafe fn has_error(this: *const Self) -> bool { (*this).offset != Self::NO_ERROR_OFFSET }
 
     #[inline]
@@ -116,19 +121,19 @@ impl VoidResult {
     /// Construct a Result from anything that can be used to construct a T value.
     #[inline]
     pub unsafe fn from_mutrtcvoid(value: *mut *mut rt::c_void) -> Self {
-        Self { value: std::ptr::null_mut::<rt::c_void>(), error: WasmError::new() }
+        Self { value: ptr::null_mut(), error: WasmError::new() }
     }
 
     #[inline]
     pub unsafe fn from_wasm_error_mutrtcvoid(error: *mut WasmError) -> Self {
-        Self { value: std::ptr::null_mut::<rt::c_void>(), error: WasmError::new_move(error) }
+        Self { value: ptr::null_mut(), error: WasmError::new_move(error) }
     }
 
     /// Implicitly convert a Result<T> to Result<U> if T implicitly converts to U.
     /// Only provide that for r-value references (i.e. temporary objects) though,
     /// to be used if passing or returning a result by value.
     #[inline]
-    pub unsafe fn to_wasm_module_shared_ptr_result(ret: *mut Result<shared_ptr<WasmModule>>, this: *const Self) {
+    pub unsafe fn to_result(ret: *mut Result<shared_ptr<WasmModule>>, this: *const Self) {
         *ret = {
             if Self::ok(this) {
                 Result::<shared_ptr<WasmModule>>::from_mutrtcvoid_const(&raw const (*this).value)
@@ -145,27 +150,24 @@ impl Result<shared_ptr<WasmModule>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         WasmError::destroy(&raw mut (*this).error);
-        <shared_ptr<WasmModule>>::destroy(&raw mut (*this).value);
+        shared_ptr::destroy(&raw mut (*this).value);
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <shared_ptr<WasmModule>>::assign_move(&raw mut (*this).value, &raw mut (*other).value);
+        shared_ptr::assign_move(&raw mut (*this).value, &raw mut (*other).value);
         WasmError::assign_move(&raw mut (*this).error, &raw mut (*other).error);
         this
     }
 
     #[inline]
     pub unsafe fn from_mutrtcvoid_const(value: *const *mut rt::c_void) -> Self {
-        Self {
-            value: <shared_ptr<WasmModule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            error: WasmError::new(),
-        }
+        Self { value: <shared_ptr<WasmModule>>::from_mutrtcvoid(ptr::null_mut()), error: WasmError::new() }
     }
 
     #[inline]
     pub unsafe fn from_wasm_module(value: shared_ptr<WasmModule>) -> Self {
-        Self { value: <shared_ptr<WasmModule>>::new_copy(value), error: WasmError::new() }
+        Self { value: shared_ptr::new_copy(value), error: WasmError::new() }
     }
 
     /// Accessor for the value. Returns const reference if {this} is l-value or
@@ -173,6 +175,7 @@ impl Result<shared_ptr<WasmModule>> {
     /// extract non-copyable values like {std::unique_ptr} by using
     /// {std::move(result).value()}.
     #[inline]
+    // DCHECK(ok());
     pub unsafe fn value(this: *const Self) -> *const shared_ptr<WasmModule> { &raw const (*this).value }
 }
 
@@ -181,7 +184,7 @@ impl Result<pair<WasmModuleSignatureStorage, *const FunctionSig>> {
     pub unsafe fn from_wasm_module_signature_storage(
         value: *mut pair<WasmModuleSignatureStorage, *const FunctionSig>,
     ) -> Self {
-        Self { value: pair::<WasmModuleSignatureStorage, *const FunctionSig>::new_move(value), error: WasmError::new() }
+        Self { value: pair::new_move(value), error: WasmError::new() }
     }
 }
 
@@ -207,6 +210,7 @@ impl<T: Copy> Result<T> {
     pub unsafe fn error_move(this: *mut Self) -> *mut WasmError { &raw mut (*this).error }
 
     #[inline]
+    // DCHECK(ok());
     pub unsafe fn value_move(this: *mut Self) -> *mut T { &raw mut (*this).value }
 }
 
@@ -221,7 +225,7 @@ impl rt::Destroy for Result<shared_ptr<WasmModule>> {
 }
 
 rt::forward!(VoidResult as NewWithValue<*mut rt::c_void>: new(value: *mut *mut rt::c_void) -> Self = Self::from_mutrtcvoid);
-rt::forward!(Result<pair<WasmModuleSignatureStorage, *const FunctionSig>> as NewWithValue<pair<WasmModuleSignatureStorage, *const FunctionSig>>: new(value: *mut pair<WasmModuleSignatureStorage, *const FunctionSig>) -> Self = Result::<pair<WasmModuleSignatureStorage, *const FunctionSig>>::from_wasm_module_signature_storage);
+rt::forward!(Result<pair<WasmModuleSignatureStorage, *const FunctionSig>> as NewWithValue<pair<WasmModuleSignatureStorage, *const FunctionSig>>: new(value: *mut pair<WasmModuleSignatureStorage, *const FunctionSig>) -> Self = Self::from_wasm_module_signature_storage);
 rt::forward!(VoidResult as decoder::New: new(error: *mut WasmError) -> Self = Self::from_wasm_error_mutrtcvoid);
 rt::forward!(Result<pair<WasmModuleSignatureStorage, *const FunctionSig>> as decoder::New: new(error: *mut WasmError) -> Self = Self::from_wasm_error);
 rt::forward!(Result<shared_ptr<WasmModule>> as decoder::New: new(error: *mut WasmError) -> Self = Self::from_wasm_error);
@@ -262,10 +266,11 @@ impl ErrorThrower {
 
     #[inline]
     pub unsafe fn compile_failed(this: *mut Self, error: *const WasmError) {
+        rt::dcheck!(WasmError::has_error(error));
         Self::compile_error(
             this,
             c"%s @+%u".as_ptr(),
-            rt::va!(string::c_str(WasmError::message(error)), WasmError::offset(error)),
+            rt::va!(string::c_str_i8(WasmError::message(error)), WasmError::offset(error)),
         );
     }
 
@@ -278,7 +283,7 @@ impl ErrorThrower {
     }
 
     #[inline]
-    pub unsafe fn error_msg(this: *mut Self) -> *const i8 { string::c_str(&raw const (*this).error_msg) }
+    pub unsafe fn error_msg(this: *mut Self) -> *const i8 { string::c_str_i8(&raw const (*this).error_msg) }
 
     #[inline]
     pub unsafe fn context_name(this: *const Self) -> *const i8 { (*this).context }
@@ -289,16 +294,18 @@ impl rt::Destroy for ErrorThrower {
     unsafe fn destroy(this: *mut ErrorThrower) { ErrorThrower::destroy(this) }
 }
 
-pub unsafe fn v_print_f_to_string(str_: *mut string, str_offset: usize, format: *const i8, args: *mut __va_list_tag) {
+pub unsafe fn vprintf_to_string(str_: *mut string, str_offset: usize, format: *const i8, args: *mut __va_list_tag) {
+    // DCHECK_LE(str_offset, str->size());
     let mut len = str_offset.wrapping_add(rt::strlen(format));
     // Allocate increasingly large buffers until the message fits.
     loop {
         'next: {
+            rt::dcheck!(MAX_INT as usize >= len);
             string::resize(str_, len);
             let mut args_copy = rt::room!([__va_list_tag; 1]);
             rt::va_copy(&raw mut args_copy as *mut rt::VaList, args as *mut rt::VaList);
-            let written = vsn_print_f(
-                <span<i8>>::from_r(Vector::<i8>::with_data(
+            let written = vsnprintf(
+                <span<i8>>::from_value(Vector::with_data(
                     string::front_mut(str_).add(str_offset),
                     len.wrapping_sub(str_offset) as i32 as usize,
                 )),
@@ -312,38 +319,39 @@ pub unsafe fn v_print_f_to_string(str_: *mut string, str_offset: usize, format: 
             string::resize(str_, str_offset.wrapping_add(written as usize));
             return;
         }
-        len = bit_ceil::<usize>(len.wrapping_add(1));
+        len = bit_ceil(len.wrapping_add(1));
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn print_f_to_string(str_: *mut string, str_offset: usize, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_to_string(str_: *mut string, str_offset: usize, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    v_print_f_to_string(str_, str_offset, format, &raw mut args as *mut __va_list_tag);
+    vprintf_to_string(str_, str_offset, format, &raw mut args as *mut __va_list_tag);
 }
 
 impl WasmError {
     pub unsafe fn format_error(ret: *mut string, format: *const i8, args: *mut __va_list_tag) {
         *ret = string::new();
         let _result = rt::guard(ret);
-        v_print_f_to_string(ret, 0, format, args);
+        vprintf_to_string(ret, 0, format, args);
         core::mem::forget(_result);
     }
 }
 
 impl ErrorThrower {
     pub unsafe fn format(this: *mut Self, type_: ErrorType, format: *const i8, args: *mut __va_list_tag) {
+        rt::dcheck!(!matches!(type_, ErrorType::None));
         // Only report the first error.
         if Self::error(this) {
             return;
         }
         let mut context_len: usize = 0;
         if !(*this).context.is_null() {
-            print_f_to_string(&raw mut (*this).error_msg, 0, c"%s: ".as_ptr(), rt::va!((*this).context));
+            printf_to_string(&raw mut (*this).error_msg, 0, c"%s: ".as_ptr(), rt::va!((*this).context));
             context_len = string::size(&raw const (*this).error_msg);
         }
-        v_print_f_to_string(&raw mut (*this).error_msg, context_len, format, args);
+        vprintf_to_string(&raw mut (*this).error_msg, context_len, format, args);
         (*this).error_type = type_;
     }
 
@@ -386,36 +394,26 @@ impl ErrorThrower {
     pub unsafe fn reify(this: *mut Self) -> DirectHandle<JSObject> {
         let constructor: DirectHandle<JSFunction> = match (*this).error_type {
             ErrorType::None => unreachable!(),
-            ErrorType::TypeError => {
-                DirectHandle::<JSFunction>::from_handle(Isolate::type_error_function((*this).isolate))
-            }
-            ErrorType::RangeError => {
-                DirectHandle::<JSFunction>::from_handle(Isolate::range_error_function((*this).isolate))
-            }
-            ErrorType::CompileError => {
-                DirectHandle::<JSFunction>::from_handle(Isolate::wasm_compile_error_function((*this).isolate))
-            }
-            ErrorType::LinkError => {
-                DirectHandle::<JSFunction>::from_handle(Isolate::wasm_link_error_function((*this).isolate))
-            }
-            ErrorType::RuntimeError => {
-                DirectHandle::<JSFunction>::from_handle(Isolate::wasm_runtime_error_function((*this).isolate))
-            }
+            ErrorType::TypeError => DirectHandle::from_handle(Isolate::type_error_function((*this).isolate)),
+            ErrorType::RangeError => DirectHandle::from_handle(Isolate::range_error_function((*this).isolate)),
+            ErrorType::CompileError => DirectHandle::from_handle(Isolate::wasm_compile_error_function((*this).isolate)),
+            ErrorType::LinkError => DirectHandle::from_handle(Isolate::wasm_link_error_function((*this).isolate)),
+            ErrorType::RuntimeError => DirectHandle::from_handle(Isolate::wasm_runtime_error_function((*this).isolate)),
         };
-        let message = DirectHandle::<String>::from_handle(
+        let message = DirectHandle::from_handle(
             Factory::new_string_from_utf8(
                 Isolate::factory((*this).isolate),
-                string::to_string_view(&raw const (*this).error_msg),
+                string::to_basic_string_view(&raw const (*this).error_msg),
                 AllocationType::Young,
             )
             .to_handle_checked(),
         );
         Self::reset(this);
-        DirectHandle::from_handle(Factory::new_error_js_function_string_2(
+        DirectHandle::from_handle(Factory::new_error_js_function_string(
             Isolate::factory((*this).isolate),
             constructor,
             message,
-            DirectHandle::<Object>::new(),
+            DirectHandle::new(),
         ))
     }
 
@@ -433,7 +431,7 @@ impl ErrorThrower {
             Isolate::throw(
                 (*this).isolate,
                 TaggedObject::from_tagged_impl(Self::reify(this).deref().base.base),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
         }

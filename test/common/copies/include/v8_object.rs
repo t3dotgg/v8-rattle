@@ -24,7 +24,7 @@ impl Object {
         wrapper: *const Local<Self>,
         wrappable: *mut ObjectWrappable,
     ) {
-        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        let obj = ValueHelper::value_as_address(Local::deref(wrapper));
         Self::wrap_usize(
             isolate,
             obj,

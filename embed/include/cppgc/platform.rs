@@ -53,7 +53,7 @@ unsafe extern "C" fn allocation_sampler_vtable_on_move(
 pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AllocationSamplerVtable {
             destroy: allocation_sampler_vtable_destroy,
             delete: allocation_sampler_vtable_delete,
@@ -148,7 +148,7 @@ unsafe extern "C" fn platform_vtable_get_tracing_controller(p0: *mut Platform) -
 
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformVtable {
         destroy: platform_vtable_destroy,
         delete: platform_vtable_delete,

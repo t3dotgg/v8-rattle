@@ -4,6 +4,7 @@
 //
 // From src/heap/cppgc-internal/persistent-node.cc
 
+use std::ptr;
 use crate::include::cppgc::cross_thread_persistent::CrossThreadPersistentBase;
 use crate::include::cppgc::internal::persistent_node::{
     CrossThreadPersistentRegion, PersistentNode, PersistentRegion, PersistentRegionBase, PersistentRegionLock,
@@ -25,8 +26,8 @@ use crate::src::heap::cppgc_internal::process_heap::ProcessGlobalLock;
 
 impl PersistentRegionBase {
     pub unsafe fn construct(this: *mut Self, oom_handler: *const FatalOutOfMemoryHandler) {
-        (*this).nodes = vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::new();
-        (*this).free_list_head = std::ptr::null_mut::<PersistentNode>();
+        (*this).nodes = vector::new();
+        (*this).free_list_head = ptr::null_mut();
         (*this).nodes_in_use = 0;
         (*this).oom_handler = oom_handler;
     }
@@ -34,7 +35,7 @@ impl PersistentRegionBase {
     /// Clears Persistent fields to avoid stale pointers after heap teardown.
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear_all_used_nodes(this);
-        vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::destroy_8(&raw mut (*this).nodes);
+        vector::destroy_8(&raw mut (*this).nodes);
     }
 }
 
@@ -47,16 +48,11 @@ impl PersistentRegionBase {
     where
         PersistentBaseClass: ClearFromGc,
     {
-        for slots in rt::each(
-            vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::begin_mut(&raw mut (*this).nodes)
-                .__i,
-            vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::end_mut(&raw mut (*this).nodes).__i,
-        ) {
+        for slots in
+            rt::each(vector::begin_mut(&raw mut (*this).nodes).__i, vector::end_mut(&raw mut (*this).nodes).__i)
+        {
             let range = (*slots).deref();
-            for node in rt::each(
-                array::<PersistentNode, 256>::begin_mut(range).__i,
-                array::<PersistentNode, 256>::end_mut(range).__i,
-            ) {
+            for node in rt::each(array::begin_mut(range).__i, array::end_mut(range).__i) {
                 if !PersistentNode::is_used(node) {
                     continue;
                 }
@@ -81,7 +77,7 @@ impl PersistentRegionBase {
         if node_slots.get().is_null() {
             FatalOutOfMemoryHandler::call(
                 (*this).oom_handler,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Oilpan: PersistentRegionBase::RefillFreeList()".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -89,17 +85,9 @@ impl PersistentRegionBase {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_129_VALUE.p() }),
             );
         }
-        vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::push_back(
-            &raw mut (*this).nodes,
-            &raw mut node_slots,
-        );
-        let range =
-            (*vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::back_mut(&raw mut (*this).nodes))
-                .deref();
-        for node in rt::each(
-            array::<PersistentNode, 256>::begin_mut(range).__i,
-            array::<PersistentNode, 256>::end_mut(range).__i,
-        ) {
+        vector::push_back_move(&raw mut (*this).nodes, &raw mut node_slots);
+        let range = (*vector::back_mut(&raw mut (*this).nodes)).deref();
+        for node in rt::each(array::begin_mut(range).__i, array::end_mut(range).__i) {
             PersistentNode::initialize_as_free_node(node, (*this).free_list_head);
             (*this).free_list_head = node;
         }
@@ -117,18 +105,13 @@ impl PersistentRegionBase {
     }
 
     pub unsafe fn iterate(this: *mut Self, root_visitor: *mut RootVisitor) {
-        (*this).free_list_head = std::ptr::null_mut::<PersistentNode>();
-        for slots in rt::each(
-            vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::begin_mut(&raw mut (*this).nodes)
-                .__i,
-            vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::end_mut(&raw mut (*this).nodes).__i,
-        ) {
+        (*this).free_list_head = ptr::null_mut();
+        for slots in
+            rt::each(vector::begin_mut(&raw mut (*this).nodes).__i, vector::end_mut(&raw mut (*this).nodes).__i)
+        {
             let mut is_empty = true;
             let range = (*slots).deref();
-            for node in rt::each(
-                array::<PersistentNode, 256>::begin_mut(range).__i,
-                array::<PersistentNode, 256>::end_mut(range).__i,
-            ) {
+            for node in rt::each(array::begin_mut(range).__i, array::end_mut(range).__i) {
                 if PersistentNode::is_used(node) {
                     PersistentNode::trace(node, root_visitor);
                     is_empty = false;
@@ -138,27 +121,21 @@ impl PersistentRegionBase {
                 }
             }
             if is_empty {
-                let first_next =
-                    PersistentNode::free_list_next(array::<PersistentNode, 256>::index_mut((*slots).deref(), 0));
+                let first_next = PersistentNode::free_list_next(array::index_mut((*slots).deref(), 0));
                 // First next was processed first in the loop above, guaranteeing that it
                 // either points to null or into a different node block.
                 (*this).free_list_head = first_next;
-                UniquePtrPersistentNode::reset_ptr_2(slots, std::ptr::null_mut::<array<PersistentNode, 256>>());
+                UniquePtrPersistentNode::reset_ptr_2(slots, ptr::null_mut());
             }
         }
         vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::erase_wrap_iter_persistent_node(
             &raw mut (*this).nodes,
-            __wrap_iter::<*const UniquePtrPersistentNode>::from_ptr(remove_if_iterate_closure(
-                vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::begin_mut(
-                    &raw mut (*this).nodes,
-                ),
-                vector::<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>::end_mut(&raw mut (*this).nodes),
+            __wrap_iter::from_ptr(remove_if_iterate_closure(
+                vector::begin_mut(&raw mut (*this).nodes),
+                vector::end_mut(&raw mut (*this).nodes),
                 PersistentRegionBaseIterateClosure { _empty: 0 },
             )),
-            __wrap_iter::<*const UniquePtrPersistentNode>::from_ptr(vector::<
-                UniquePtrPersistentNode,
-                allocator<UniquePtrPersistentNode>,
-            >::end_mut(&raw mut (*this).nodes)),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).nodes)),
         );
     }
 }

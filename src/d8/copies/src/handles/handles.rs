@@ -4,6 +4,7 @@
 //
 // From src/handles/handles.h
 
+use std::marker::PhantomData;
 use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
 use crate::src::d8::d8::{ModuleEmbedderData, Worker};
 use crate::src::handles::handles::{DirectHandle, Handle};
@@ -15,22 +16,16 @@ impl DirectHandle<Object> {
     pub unsafe fn from_direct_handle_module_embedder_data(
         handle: DirectHandle<CppGCManaged<ModuleEmbedderData>>,
     ) -> Self {
-        Self {
-            handle: Handle::<Object>::from_handle::<CppGCManaged<ModuleEmbedderData>>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: Handle::from_handle(handle.handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_async_hooks_wrap(handle: Handle<CppGCManaged<AsyncHooksWrap>>) -> Self {
-        Self {
-            handle: Handle::<Object>::from_handle::<CppGCManaged<AsyncHooksWrap>>(handle),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_handle_worker(handle: Handle<CppGCManaged<Worker>>) -> Self {
-        Self { handle: Handle::<Object>::from_handle::<CppGCManaged<Worker>>(handle), _of: std::marker::PhantomData }
+        Self { handle: Handle::from_handle(handle), _of: PhantomData }
     }
 }

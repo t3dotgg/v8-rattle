@@ -4,6 +4,7 @@
 //
 // From include/v8-embedder-heap.h
 
+use std::ptr;
 use crate::include::v8_traced_handle::TracedReference;
 use crate::include::v8_value::Value;
 
@@ -61,7 +62,7 @@ pub struct EmbedderRootsHandlerVtable {
 pub static EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHandlerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmbedderRootsHandlerVtable {
             destroy: EmbedderRootsHandler::destroy,
             delete: |p0| unsafe {

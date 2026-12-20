@@ -42,6 +42,33 @@ rt_records: .zero 24 * OTHER_STUBS                      // machine_code.rs: `Oth
 .size \name, . - \name
 .endm
 
+// What the tables of frames (`.eh_frame`) say in a library, whose stubs C and C++ call: with them `backtrace()`, gdb and perf find who called. In a program V8's machine code
+// needs no stubs, and for all other functions tools/layout/unwind.rs works the tables out from the code. It can't for a row of stubs with one name, nor for rt_edge, where one goes on.
+#ifdef RT_LIBRARY
+.macro frame what:vararg
+  .cfi_\what
+.endm
+#else
+.macro frame what:vararg
+.endm
+#endif
+.macro put word:vararg
+  push \word
+  frame adjust_cfa_offset 8
+.endm
+.macro take register
+  pop \register
+  frame adjust_cfa_offset -8
+.endm
+.macro save register
+  put \register
+  frame rel_offset \register, 0
+.endm
+.macro restore register
+  take \register
+  frame restore \register
+.endm
+
 // This thread's r14. A shared library may be loaded when there is no more room beside the program's own thread locals, so there the loader's function, which
 // changes only rax, says where it is.
 #ifdef RT_LIBRARY
@@ -90,19 +117,23 @@ rt_records: .zero 24 * OTHER_STUBS                      // machine_code.rs: `Oth
 .p2align 6
 begin rt_short_stubs
 .set index, 0
-.rept SHORT_STUBS
+.rept SHORT_STUBS / 64            // each 64 have a table, which has to be read from its start
+frame startproc
+.rept 64
   .p2align 4
-  push r14
-  push r15
-  push rax                        // only for the stack's alignment
+  save r14
+  save r15
+  put rax                         // only for the stack's alignment
   load_r14
   xor r15d, r15d
   load_function
   call [r10 - 8]
-  pop rcx
-  pop r15
-  pop r14
+  take rcx
+  restore r15
+  restore r14
   ret
+.endr
+frame endproc
 .endr
 end rt_short_stubs
 
@@ -112,26 +143,31 @@ end rt_short_stubs
 // the return address's page, which is so in 254 of 256 cases.
 .p2align 6
 begin rt_word_stubs
-.rept WORD_STUBS
+.rept WORD_STUBS / 64
+frame startproc
+.rept 64
   .p2align 4
-  push r14
-  push r15
-  push rax
+  save r14
+  save r15
+  put rax
   load_function
   lea eax, [rsp + 48]             // the third word
   test eax, 0xfe0                 // is it at the start of a page, or the one before the last?
   jz rt_edge
-  push [rsp + 56]                 // the fourth, and then the others
-  push [rsp + 56]
-  push [rsp + 56]
-  push [rsp + 56]
+  put [rsp + 56]                  // the fourth, and then the others
+  put [rsp + 56]
+  put [rsp + 56]
+  put [rsp + 56]
   load_r14
   xor r15d, r15d
   call [r10 - 8]
   add rsp, 40
-  pop r15
-  pop r14
+  frame adjust_cfa_offset -40
+  restore r15
+  restore r14
   ret
+.endr
+frame endproc
 .endr
 end rt_word_stubs
 
@@ -140,13 +176,17 @@ end rt_word_stubs
 // AddressIsReadable does the same.)
 .p2align 4
 begin rt_edge
-  push rdi
-  push rsi
-  push rdx
-  push rcx
-  push r8
-  push r9
-  push r10
+  frame startproc
+  frame def_cfa_offset 32
+  frame offset r14, -16
+  frame offset r15, -24
+  put rdi
+  put rsi
+  put rdx
+  put rcx
+  put r8
+  put r9
+  put r10
   lea rsi, [rsp + 104]            // the ninth word
   and rsi, -4096
   mov edi, -1
@@ -154,48 +194,56 @@ begin rt_edge
   mov r10d, 8
   mov eax, 14
   syscall
-  pop r10
-  pop r9
-  pop r8
-  pop rcx
-  pop rdx
-  pop rsi
-  pop rdi
+  take r10
+  take r9
+  take r8
+  take rcx
+  take rdx
+  take rsi
+  take rdi
   cmp eax, -14                    // EFAULT
   je 1f
-  push [rsp + 56]
-  push [rsp + 56]
-  push [rsp + 56]
-  push [rsp + 56]
+  put [rsp + 56]
+  put [rsp + 56]
+  put [rsp + 56]
+  put [rsp + 56]
   jmp 3f
 1:
+  frame def_cfa_offset 32
   sub rsp, 16                     // no ninth and tenth
+  frame adjust_cfa_offset 16
   lea eax, [rsp + 48]             // the seventh
   test eax, 0xfff
   jz 2f
-  push [rsp + 56]
-  push [rsp + 56]
+  put [rsp + 56]
+  put [rsp + 56]
   jmp 3f
 2:
+  frame def_cfa_offset 48
   sub rsp, 16                     // none at all
+  frame adjust_cfa_offset 16
 3:
   load_r14
   xor r15d, r15d
   call [r10 - 8]
   add rsp, 40
-  pop r15
-  pop r14
+  frame adjust_cfa_offset -40
+  restore r15
+  restore r14
   ret
+  frame endproc
 end rt_edge
 
 // For functions of one or two floats that give a word or a float.
 .p2align 6
 begin rt_float_stubs
+frame startproc
 .rept FLOAT_STUBS
   .p2align 6
-  push r14
-  push r15
+  save r14
+  save r15
   sub rsp, 8
+  frame adjust_cfa_offset 8
   load_r14
   xor r15d, r15d
   movq rdi, xmm0
@@ -204,10 +252,12 @@ begin rt_float_stubs
   call [r10 - 8]
   movq xmm0, rax
   add rsp, 8
-  pop r15
-  pop r14
+  frame adjust_cfa_offset -8
+  restore r15
+  restore r14
   ret
 .endr
+frame endproc
 end rt_float_stubs
 
 // For everything else.

@@ -13,25 +13,16 @@ impl SerializerObjectSerializer {
     pub unsafe fn serialize_external_string_as_sequential_string(this: *mut Self) {
         // Instead of serializing this as an external string, we serialize
         // an imaginary sequential string with the same content.
-        let string = DirectHandle::<ExternalString>::from_handle(cast::<
-            Handle<HeapObject>,
-            Handle<ExternalString>,
-            ExternalString,
-            HeapObject,
-        >((*this).object));
+        let string =
+            DirectHandle::from_handle(cast::<ExternalString, HeapObject, _, Handle<ExternalString>>((*this).object));
         let length = String::length(string.arrow().arrow().arrow() as *const String);
         let one_byte = is_external_one_byte_string_heap_object((*this).object.deref_heap_object());
         let content: *const u8 = if one_byte {
             let ext_resource = ExternalOneByteString::resource(
-                cast::<
-                    DirectHandle<ExternalString>,
-                    DirectHandle<ExternalOneByteString>,
-                    ExternalOneByteString,
-                    ExternalString,
-                >(string)
-                .arrow()
-                .arrow()
-                .arrow(),
+                cast::<ExternalOneByteString, ExternalString, _, DirectHandle<ExternalOneByteString>>(string)
+                    .arrow()
+                    .arrow()
+                    .arrow(),
             );
             let _cmp = cmp_eq_impl_u32(
                 length,
@@ -41,15 +32,10 @@ impl SerializerObjectSerializer {
             ((**(ext_resource as *const *const ExternalOneByteStringResourceVtable)).data)(ext_resource) as *const u8
         } else {
             let ext_resource = ExternalTwoByteString::resource(
-                cast::<
-                    DirectHandle<ExternalString>,
-                    DirectHandle<ExternalTwoByteString>,
-                    ExternalTwoByteString,
-                    ExternalString,
-                >(string)
-                .arrow()
-                .arrow()
-                .arrow(),
+                cast::<ExternalTwoByteString, ExternalString, _, DirectHandle<ExternalTwoByteString>>(string)
+                    .arrow()
+                    .arrow()
+                    .arrow(),
             );
             let _cmp = cmp_eq_impl_u32(
                 length,

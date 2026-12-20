@@ -4,13 +4,14 @@
 //
 // From src/logging/metrics.cc, src/logging/metrics.h
 
+use std::ptr;
 use crate::include::{v8_isolate, v8_metrics};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_metrics::{RecorderContextId, WasmModuleCompiled, WasmModuleDecoded, WasmModuleInstantiated};
 use crate::include::v8_platform::{Platform, Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
-    Construct_2, Delete, default_delete, enable_shared_from_this, eq_x, make_unique, shared_ptr, unique_ptr,
+    Construct_2, Delete, default_delete, enable_shared_from_this, eq_value, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::queue::QueueDelayedEventBase;
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_401_VALUE, source_location};
@@ -32,7 +33,7 @@ pub struct Recorder {
 impl Recorder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::<Self>::new();
+        *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::new();
         Mutex::construct(&raw mut (*this).lock);
         (*this).foreground_task_runner = <shared_ptr<TaskRunner>>::new();
         (*this).embedder_recorder = <shared_ptr<v8_metrics::Recorder>>::new();
@@ -42,15 +43,15 @@ impl Recorder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         QueueDelayedEventBase::destroy(&raw mut (*this).delayed_events);
-        <shared_ptr<v8_metrics::Recorder>>::destroy(&raw mut (*this).embedder_recorder);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).foreground_task_runner);
+        shared_ptr::destroy(&raw mut (*this).embedder_recorder);
+        shared_ptr::destroy(&raw mut (*this).foreground_task_runner);
         Mutex::destroy(&raw mut (*this).lock);
-        enable_shared_from_this::<Self>::destroy(this as *mut enable_shared_from_this<Self>);
+        enable_shared_from_this::destroy(this as *mut enable_shared_from_this<Self>);
     }
 }
 
 rt::forward!(Recorder as Construct_2<0>: construct(this: *mut Self) = Self::construct);
-rt::forward!(Recorder as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Recorder as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,11 +99,7 @@ impl DelayedEvent<WasmModuleCompiled> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
-        Recorder::add_main_thread_event::<WasmModuleCompiled>(
-            (*recorder).arrow(),
-            &raw const (*this).event,
-            (*this).id,
-        );
+        Recorder::add_main_thread_event((*recorder).arrow(), &raw const (*this).event, (*this).id);
     }
 
     #[inline]
@@ -120,11 +117,7 @@ impl DelayedEvent<WasmModuleInstantiated> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
-        Recorder::add_main_thread_event::<WasmModuleInstantiated>(
-            (*recorder).arrow(),
-            &raw const (*this).event,
-            (*this).id,
-        );
+        Recorder::add_main_thread_event((*recorder).arrow(), &raw const (*this).event, (*this).id);
     }
 
     #[inline]
@@ -166,14 +159,10 @@ impl Recorder {
         }
         Self::delay(
             this,
-            &mut rt::scoped(unique_ptr::<DelayedEventBase, default_delete<DelayedEventBase>>::from_unique_ptr::<
-                unique_ptr<DelayedEvent<T>, default_delete<DelayedEvent<T>>>,
-                DelayedEvent<T>,
-            >(
-                &mut rt::scoped(make_unique::<
-                    DelayedEvent<T>,
-                    unique_ptr<DelayedEvent<T>, default_delete<DelayedEvent<T>>>,
-                >(<DelayedEvent<T> as New<T>>::new(event, id)))
+            &mut rt::scoped(unique_ptr::<DelayedEventBase, default_delete<DelayedEventBase>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<DelayedEvent<T>, default_delete<DelayedEvent<T>>>>(
+                    <DelayedEvent<T> as New<T>>::new(event, id),
+                ))
                 .0,
             ))
             .0,
@@ -188,7 +177,7 @@ impl DelayedEventBase {
 
 pub static DELAYED_EVENT_BASE_VTABLE: rt::Const<(rt::VTable<DelayedEventBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DelayedEventBaseVtable {
         destroy: DelayedEventBase::destroy,
         delete: |p0| unsafe {
@@ -207,7 +196,7 @@ impl<T: Copy> DelayedEvent<T> {
 pub static DELAYED_EVENT_WASM_MODULE_COMPILED_VTABLE: rt::Const<(rt::VTable<DelayedEventVtable<WasmModuleCompiled>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DelayedEventVtable::<WasmModuleCompiled> {
             destroy: DelayedEvent::<WasmModuleCompiled>::destroy,
             delete: |p0| unsafe {
@@ -222,7 +211,7 @@ pub static DELAYED_EVENT_WASM_MODULE_INSTANTIATED_VTABLE: rt::Const<(
     rt::VTable<DelayedEventVtable<WasmModuleInstantiated>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DelayedEventVtable::<WasmModuleInstantiated> {
         destroy: DelayedEvent::<WasmModuleInstantiated>::destroy,
         delete: |p0| unsafe {
@@ -249,10 +238,10 @@ impl<T: Copy> Delete<(), (), ()> for DelayedEvent<T> {
     unsafe fn delete(this: *mut Self) { DelayedEvent::<T>::delete(this) }
 }
 
-rt::forward!(DelayedEvent<WasmModuleCompiled> as New<WasmModuleCompiled>: new(event: *const WasmModuleCompiled, id: RecorderContextId) -> Self = DelayedEvent::<WasmModuleCompiled>::new);
+rt::forward!(DelayedEvent<WasmModuleCompiled> as New<WasmModuleCompiled>: new(event: *const WasmModuleCompiled, id: RecorderContextId) -> Self = Self::new);
 #[cfg(feature = "cctest")]
-rt::forward!(DelayedEvent<WasmModuleDecoded> as New<WasmModuleDecoded>: new(event: *const WasmModuleDecoded, id: RecorderContextId) -> Self = DelayedEvent::<WasmModuleDecoded>::new);
-rt::forward!(DelayedEvent<WasmModuleInstantiated> as New<WasmModuleInstantiated>: new(event: *const WasmModuleInstantiated, id: RecorderContextId) -> Self = DelayedEvent::<WasmModuleInstantiated>::new);
+rt::forward!(DelayedEvent<WasmModuleDecoded> as New<WasmModuleDecoded>: new(event: *const WasmModuleDecoded, id: RecorderContextId) -> Self = Self::new);
+rt::forward!(DelayedEvent<WasmModuleInstantiated> as New<WasmModuleInstantiated>: new(event: *const WasmModuleInstantiated, id: RecorderContextId) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -269,7 +258,7 @@ impl RecorderTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(RECORDER_TASK_VTABLE);
-        <shared_ptr<Recorder>>::destroy(&raw mut (*this).recorder);
+        shared_ptr::destroy(&raw mut (*this).recorder);
         Task::destroy(this as *mut Task);
     }
 }
@@ -280,7 +269,7 @@ rt::forward!(RecorderTask as Delete<(), (), ()>: delete(this: *mut Self) = Self:
 impl RecorderTask {
     #[inline]
     pub unsafe fn new(recorder: shared_ptr<Recorder>) -> Self {
-        let mut this = Self { base: Task::new(), recorder: <shared_ptr<Recorder>>::new_copy(recorder) };
+        let mut this = Self { base: Task::new(), recorder: shared_ptr::new_copy(recorder) };
         this.base.vptr = rt::table!(RECORDER_TASK_VTABLE);
         this
     }
@@ -314,7 +303,7 @@ pub struct RecorderTaskVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static RECORDER_TASK_VTABLE: rt::Const<(rt::VTable<RecorderTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RecorderTaskVtable {
         destroy: RecorderTask::destroy,
         delete: |p0| unsafe {
@@ -331,7 +320,7 @@ impl Recorder {
         isolate: *mut Isolate,
         embedder_recorder: *const shared_ptr<v8_metrics::Recorder>,
     ) {
-        <shared_ptr<TaskRunner>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).foreground_task_runner,
             &mut rt::scoped(Platform::get_foreground_task_runner(
                 V8::get_current_platform(),
@@ -339,12 +328,8 @@ impl Recorder {
             ))
             .0,
         );
-        rt::check!(
-            eq_x::<v8_metrics::Recorder>((*this).embedder_recorder, std::ptr::null_mut::<rt::c_void>()),
-            v8_fatal,
-            c"(embedder_recorder_) == nullptr"
-        );
-        <shared_ptr<v8_metrics::Recorder>>::assign(&raw mut (*this).embedder_recorder, *embedder_recorder);
+        rt::check!(eq_value((*this).embedder_recorder, ptr::null_mut()), v8_fatal, c"(embedder_recorder_) == nullptr");
+        shared_ptr::assign(&raw mut (*this).embedder_recorder, *embedder_recorder);
     }
 
     pub unsafe fn has_embedder_recorder(this: *const Self) -> bool { !(*this).embedder_recorder.get().is_null() }
@@ -363,20 +348,15 @@ impl Recorder {
         if was_empty {
             TaskRunner::post_delayed_task(
                 (*this).foreground_task_runner.arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                    unique_ptr<RecorderTask, default_delete<RecorderTask>>,
-                    RecorderTask,
-                >(
-                    &mut rt::scoped(
-                        make_unique::<RecorderTask, unique_ptr<RecorderTask, default_delete<RecorderTask>>>(
-                            RecorderTask::new(
-                                rt::scoped(enable_shared_from_this::<Self>::shared_from_this(
-                                    this as *mut enable_shared_from_this<Self>,
-                                ))
-                                .0,
-                            ),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<RecorderTask, default_delete<RecorderTask>>>(
+                        RecorderTask::new(
+                            rt::scoped(enable_shared_from_this::shared_from_this(
+                                this as *mut enable_shared_from_this<Self>,
+                            ))
+                            .0,
                         ),
-                    )
+                    ))
                     .0,
                 ),
                 1.0,

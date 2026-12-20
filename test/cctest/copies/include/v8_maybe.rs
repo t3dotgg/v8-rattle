@@ -4,6 +4,7 @@
 //
 // From include/v8-maybe.h
 
+use std::ptr;
 use crate::include::v8_maybe::Maybe;
 use crate::src::api::api::from_just_is_nothing;
 
@@ -24,12 +25,12 @@ impl Maybe<*mut rt::c_void> {
         if !(*this).is_just() {
             from_just_is_nothing();
         }
-        std::ptr::null_mut::<rt::c_void>()
+        ptr::null_mut()
     }
 
     #[inline]
-    pub unsafe fn with_t_mutrtcvoid(t: *mut *mut rt::c_void) -> Self {
-        Self { has_value: true, value: std::ptr::null_mut::<rt::c_void>() }
+    pub unsafe fn with_move_mutrtcvoid(t: *mut *mut rt::c_void) -> Self {
+        Self { has_value: true, value: ptr::null_mut() }
     }
 }
 
@@ -48,4 +49,6 @@ pub unsafe fn nothing() -> Maybe<f32> { Maybe::<f32>::new() }
 /// Forwarding references only work when type deduction takes place, which is not
 /// the case for callsites such as Just<Type>(t).
 #[inline]
-pub unsafe fn just(t: *mut *mut rt::c_void) -> Maybe<*mut rt::c_void> { Maybe::<*mut rt::c_void>::with_t_mutrtcvoid(t) }
+pub unsafe fn just(t: *mut *mut rt::c_void) -> Maybe<*mut rt::c_void> {
+    Maybe::<*mut rt::c_void>::with_move_mutrtcvoid(t)
+}

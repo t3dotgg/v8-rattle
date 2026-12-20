@@ -68,52 +68,52 @@ impl PartialDuration {
         // .nanoseconds =
         CapiPartialDuration {
             years: if (*this).years.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).years), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).years), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             months: if (*this).months.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).months), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).months), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             weeks: if (*this).weeks.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).weeks), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).weeks), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             days: if (*this).days.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).days), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).days), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             hours: if (*this).hours.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).hours), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).hours), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             minutes: if (*this).minutes.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).minutes), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).minutes), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             seconds: if (*this).seconds.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).seconds), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).seconds), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             milliseconds: if (*this).milliseconds.base.base.base.base.base.has_value() {
-                OptionI64 { ok: *optional::<isize>::value(&raw const (*this).milliseconds), is_ok: true }
+                OptionI64 { ok: *optional::value(&raw const (*this).milliseconds), is_ok: true }
             } else {
                 OptionI64 { ok: 0, is_ok: false }
             },
             microseconds: if (*this).microseconds.base.base.base.base.base.has_value() {
-                OptionF64 { ok: *optional::<f64>::value(&raw const (*this).microseconds), is_ok: true }
+                OptionF64 { ok: *optional::value(&raw const (*this).microseconds), is_ok: true }
             } else {
                 OptionF64 { ok: 0.0, is_ok: false }
             },
             nanoseconds: if (*this).nanoseconds.base.base.base.base.base.has_value() {
-                OptionF64 { ok: *optional::<f64>::value(&raw const (*this).nanoseconds), is_ok: true }
+                OptionF64 { ok: *optional::value(&raw const (*this).nanoseconds), is_ok: true }
             } else {
                 OptionF64 { ok: 0.0, is_ok: false }
             },

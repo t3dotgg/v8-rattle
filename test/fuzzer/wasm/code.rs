@@ -4,6 +4,7 @@
 //
 // From test/fuzzer/wasm/code.cc
 
+use std::ptr;
 use crate::lib::string_view::string_view;
 use crate::src::base::macros::{Use, use_};
 use crate::src::base::vector::ConstVector;
@@ -69,7 +70,7 @@ impl rt::Destroy for WasmCodeFuzzer {
 
 pub static WASM_CODE_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmCodeFuzzerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmCodeFuzzerVtable {
         destroy: WasmCodeFuzzer::destroy,
         delete: |p0| unsafe {
@@ -91,9 +92,9 @@ pub unsafe fn llvm_fuzzer_initialize(argc: *mut i32, argv: *mut *mut *mut i8) ->
 pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     // Differently to fuzzers generating "always valid" wasm modules, also mark
     // invalid modules as interesting to have coverage-guidance for invalid cases.
-    use_!(Use::new::<i32>(&mut WasmExecutionFuzzer::fuzz_wasm_module(
+    use_!(Use::new(&mut WasmExecutionFuzzer::fuzz_wasm_module(
         &mut rt::scoped(WasmCodeFuzzer::new()).0.base,
-        ConstVector::<u8>::with_data(data, size),
+        ConstVector::with_data(data, size),
         false
     )));
     0

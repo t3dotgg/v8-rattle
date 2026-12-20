@@ -33,7 +33,7 @@ impl GeneratedCodeF64F64 {
     }
 
     #[inline]
-    pub unsafe fn call_f64_f64_f64(
+    pub unsafe fn call_f64_2(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -60,7 +60,7 @@ impl GeneratedCode<unsafe fn(f64, f64) -> f64> {
     }
 
     #[inline]
-    pub unsafe fn call_f64_f64_f64_2(this: *mut Self, args: f64, args_2: f64) -> f64 {
+    pub unsafe fn call_with_2_args(this: *mut Self, args: f64, args_2: f64) -> f64 {
         rt::call_machine_code::<f64, (f64, f64)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -72,7 +72,7 @@ impl GeneratedCode<unsafe fn(f64) -> f64> {
     }
 
     #[inline]
-    pub unsafe fn call_f64_f64(this: *mut Self, args: f64) -> f64 {
+    pub unsafe fn call_with_arg_f64(this: *mut Self, args: f64) -> f64 {
         rt::call_machine_code::<f64, (f64,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -123,7 +123,7 @@ impl GeneratedCode<unsafe fn(f32, f32) -> f32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_f32(this: *mut Self, args: f32, args_2: f32) -> f32 {
+    pub unsafe fn call_with_2_args_f32(this: *mut Self, args: f32, args_2: f32) -> f32 {
         rt::call_machine_code::<f32, (f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -147,7 +147,7 @@ impl GeneratedCode<unsafe fn(f64, f64, f64) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f64_i32(this: *mut Self, args: f64, args_2: f64, args_3: f64) -> i32 {
+    pub unsafe fn call_with_3_args_2(this: *mut Self, args: f64, args_2: f64, args_3: f64) -> i32 {
         rt::call_machine_code::<i32, (f64, f64, f64)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -159,7 +159,7 @@ impl GeneratedCode<unsafe fn(f32, f32, f32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_i32_f32(this: *mut Self, args: f32, args_2: f32, args_3: f32) -> i32 {
+    pub unsafe fn call_with_3_args(this: *mut Self, args: f32, args_2: f32, args_3: f32) -> i32 {
         rt::call_machine_code::<i32, (f32, f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -171,7 +171,7 @@ impl GeneratedCode<unsafe fn(f32, f32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_i32(this: *mut Self, args: f32, args_2: f32) -> i32 {
+    pub unsafe fn call_with_2_args_i32(this: *mut Self, args: f32, args_2: f32) -> i32 {
         rt::call_machine_code::<i32, (f32, f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -183,7 +183,7 @@ impl GeneratedCode<unsafe fn(i32, i32, i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_i32_i32(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
+    pub unsafe fn call_with_3_args_3(this: *mut Self, args: i32, args_2: i32, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -195,7 +195,7 @@ impl GeneratedCode<unsafe fn(i32, i32, u32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_u32_i32(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
+    pub unsafe fn call_i32_i32(this: *mut Self, args: i32, args_2: i32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -207,7 +207,7 @@ impl GeneratedCode<unsafe fn(i32, i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_i32_2(this: *mut Self, args: i32, args_2: i32) -> i32 {
+    pub unsafe fn call_with_2_args_2(this: *mut Self, args: i32, args_2: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -219,7 +219,7 @@ impl GeneratedCode<unsafe fn(i32, u32, i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_i32_u32(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
+    pub unsafe fn call_i32_u32_i32(this: *mut Self, args: i32, args_2: u32, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (i32, u32, i32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -248,7 +248,7 @@ impl GeneratedCode<unsafe fn(i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_i32(this: *mut Self, args: i32) -> i32 {
+    pub unsafe fn call_with_arg_i32(this: *mut Self, args: i32) -> i32 {
         rt::call_machine_code::<i32, (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -260,7 +260,7 @@ impl GeneratedCode<unsafe fn(isize) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_isize_i32(this: *mut Self, args: isize) -> i32 {
+    pub unsafe fn call_with_arg_i32_2(this: *mut Self, args: isize) -> i32 {
         rt::call_machine_code::<i32, (isize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -272,7 +272,7 @@ impl GeneratedCode<unsafe fn(u32, i32, u32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_i32(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
+    pub unsafe fn call_u32_i32(this: *mut Self, args: u32, args_2: i32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, i32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -284,7 +284,7 @@ impl GeneratedCode<unsafe fn(u32, u32, u32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_u32(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
+    pub unsafe fn call_with_3_args_i32(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -296,7 +296,7 @@ impl GeneratedCode<unsafe fn(u32, u32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_2(this: *mut Self, args: u32, args_2: u32) -> i32 {
+    pub unsafe fn call_with_2_args_3(this: *mut Self, args: u32, args_2: u32) -> i32 {
         rt::call_machine_code::<i32, (u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -308,7 +308,7 @@ impl GeneratedCode<unsafe fn(u32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_i32(this: *mut Self, args: u32) -> i32 {
+    pub unsafe fn call_with_arg_i32_3(this: *mut Self, args: u32) -> i32 {
         rt::call_machine_code::<i32, (u32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -332,7 +332,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_void_i32_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
+    pub unsafe fn call_void_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void, args_3: i32) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void, *mut rt::c_void, i32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -347,7 +347,7 @@ impl GeneratedCodeVoidVoid {
     }
 
     #[inline]
-    pub unsafe fn call_void_void_i32(
+    pub unsafe fn call_with_5_args(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -362,7 +362,7 @@ impl GeneratedCodeVoidVoid {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_i32_void(
+    pub unsafe fn call_sandboxed_with_5_args(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -370,7 +370,7 @@ impl GeneratedCodeVoidVoid {
         args_4: *mut rt::c_void,
         args_5: *mut rt::c_void,
     ) -> i32 {
-        Self::call_void_void_i32(this, args, args_2, args_3, args_4, args_5)
+        Self::call_with_5_args(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -381,7 +381,7 @@ impl GeneratedCodeVoid {
     }
 
     #[inline]
-    pub unsafe fn call_void_void_i32_2(
+    pub unsafe fn call_with_4_args_i32(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -402,7 +402,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) 
     }
 
     #[inline]
-    pub unsafe fn call_void_void_i32_3(
+    pub unsafe fn call_with_3_args_i32_2(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -422,7 +422,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_void_void_i32_4(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
+    pub unsafe fn call_with_2_args_i32_3(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void, *mut rt::c_void)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -434,7 +434,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_void_i32(this: *mut Self, args: *mut rt::c_void) -> i32 {
+    pub unsafe fn call_with_arg_i32_4(this: *mut Self, args: *mut rt::c_void) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -446,7 +446,7 @@ impl GeneratedCodeF64IsizeF64 {
     }
 
     #[inline]
-    pub unsafe fn call_f64_isize_f64(
+    pub unsafe fn call_with_20_args(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -489,7 +489,7 @@ impl GeneratedCodeF64IsizeIsize {
     }
 
     #[inline]
-    pub unsafe fn call_f64_isize_f64_2(
+    pub unsafe fn call_f64_f64(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -553,7 +553,7 @@ impl GeneratedCodeF64Isize {
     }
 
     #[inline]
-    pub unsafe fn call_f64_isize(
+    pub unsafe fn call_with_10_args(
         this: *mut Self,
         args: f64,
         args_2: f64,
@@ -580,7 +580,7 @@ impl GeneratedCodeIsizeF64F64 {
     }
 
     #[inline]
-    pub unsafe fn call_f64_isize_isize(
+    pub unsafe fn call_f64_isize(
         this: *mut Self,
         args: f64,
         args_2: isize,
@@ -756,7 +756,7 @@ impl GeneratedCode<unsafe fn(isize, f64, isize) -> isize> {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_isize(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
+    pub unsafe fn call_isize_2(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
         rt::call_machine_code::<isize, (isize, f64, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -768,7 +768,7 @@ impl GeneratedCodeIsizeF64Isize {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_isize_2(
+    pub unsafe fn call_isize_isize_isize(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -832,7 +832,7 @@ impl GeneratedCodeIsizeIsize {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_isize_3(
+    pub unsafe fn call_with_20_args_2(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -896,7 +896,7 @@ impl GeneratedCodeIsizeIsize_2 {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_isize_4(
+    pub unsafe fn call_with_10_args_2(
         this: *mut Self,
         args: isize,
         args_2: isize,
@@ -923,7 +923,7 @@ impl GeneratedCode<unsafe fn(isize, isize) -> isize> {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_isize_5(this: *mut Self, args: isize, args_2: isize) -> isize {
+    pub unsafe fn call_with_2_args_isize(this: *mut Self, args: isize, args_2: isize) -> isize {
         rt::call_machine_code::<isize, (isize, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -935,7 +935,7 @@ impl GeneratedCode<unsafe fn(isize) -> isize> {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize(this: *mut Self, args: isize) -> isize {
+    pub unsafe fn call_with_arg_isize(this: *mut Self, args: isize) -> isize {
         rt::call_machine_code::<isize, (isize,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -996,7 +996,7 @@ impl GeneratedCodeF64U32 {
     }
 
     #[inline]
-    pub unsafe fn call_f64_u32_f64(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
+    pub unsafe fn call_with_4_args_2(this: *mut Self, args: f64, args_2: f64, args_3: f64, args_4: f64) -> u32 {
         rt::call_machine_code::<u32, (f64, f64, f64, f64)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1011,7 +1011,7 @@ impl GeneratedCode<unsafe fn(f64) -> u32> {
     }
 
     #[inline]
-    pub unsafe fn call_f64_u32(this: *mut Self, args: f64) -> u32 {
+    pub unsafe fn call_with_arg_u32(this: *mut Self, args: f64) -> u32 {
         rt::call_machine_code::<u32, (f64,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -1023,7 +1023,7 @@ impl GeneratedCodeF32 {
     }
 
     #[inline]
-    pub unsafe fn call_f32_u32(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
+    pub unsafe fn call_with_4_args(this: *mut Self, args: f32, args_2: f32, args_3: f32, args_4: f32) -> u32 {
         rt::call_machine_code::<u32, (f32, f32, f32, f32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1038,7 +1038,7 @@ impl GeneratedCodeU32F32 {
     }
 
     #[inline]
-    pub unsafe fn call_u32_f32(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
+    pub unsafe fn call_u32_u32(this: *mut Self, args: u32, args_2: u32, args_3: f32, args_4: f64) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, f32, f64)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1053,7 +1053,7 @@ impl GeneratedCodeU32U32 {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_u32_2(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
+    pub unsafe fn call_with_4_args_3(this: *mut Self, args: u32, args_2: u32, args_3: u32, args_4: u32) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, u32, u32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3, args_4),
@@ -1068,7 +1068,7 @@ impl GeneratedCode<unsafe fn(u32, u32, u32) -> u32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32_u32_3(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
+    pub unsafe fn call_with_3_args_u32(this: *mut Self, args: u32, args_2: u32, args_3: u32) -> u32 {
         rt::call_machine_code::<u32, (u32, u32, u32)>(rt::fn_address((*this).fn_ptr), (args, args_2, args_3))
     }
 }
@@ -1080,7 +1080,7 @@ impl GeneratedCode<unsafe fn(u32) -> u32> {
     }
 
     #[inline]
-    pub unsafe fn call_u32_u32(this: *mut Self, args: u32) -> u32 {
+    pub unsafe fn call_with_arg_u32_2(this: *mut Self, args: u32) -> u32 {
         rt::call_machine_code::<u32, (u32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -1125,7 +1125,7 @@ impl GeneratedCode<unsafe fn(i32) -> usize> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_usize(this: *mut Self, args: i32) -> usize {
+    pub unsafe fn call_with_arg_usize(this: *mut Self, args: i32) -> usize {
         rt::call_machine_code::<usize, (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }
@@ -1190,7 +1190,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, 
     }
 
     #[inline]
-    pub unsafe fn call_void_void_void(
+    pub unsafe fn call_with_4_args_void(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -1204,14 +1204,14 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, 
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void_void_void(
+    pub unsafe fn call_sandboxed_with_4_args_2(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
         args_4: *mut rt::c_void,
     ) {
-        Self::call_void_void_void(this, args, args_2, args_3, args_4);
+        Self::call_with_4_args_void(this, args, args_2, args_3, args_4);
     }
 }
 
@@ -1222,7 +1222,7 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>
     }
 
     #[inline]
-    pub unsafe fn call_void_void_void_2(
+    pub unsafe fn call_with_3_args_void(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -1235,13 +1235,13 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void_void_void_2(
+    pub unsafe fn call_sandboxed_with_3_args_2(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
     ) {
-        Self::call_void_void_void_2(this, args, args_2, args_3);
+        Self::call_with_3_args_void(this, args, args_2, args_3);
     }
 }
 
@@ -1252,13 +1252,13 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
     }
 
     #[inline]
-    pub unsafe fn call_void_void_void_3(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
+    pub unsafe fn call_with_2_args_void(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
         rt::call_machine_code::<(), (*mut rt::c_void, *mut rt::c_void)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void_void_void_3(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
-        Self::call_void_void_void_3(this, args, args_2);
+    pub unsafe fn call_sandboxed_with_2_args_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
+        Self::call_with_2_args_void(this, args, args_2);
     }
 }
 
@@ -1269,12 +1269,14 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void)> {
     }
 
     #[inline]
-    pub unsafe fn call_void_void(this: *mut Self, args: *mut rt::c_void) {
+    pub unsafe fn call_with_arg_void_2(this: *mut Self, args: *mut rt::c_void) {
         rt::call_machine_code::<(), (*mut rt::c_void,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void_void(this: *mut Self, args: *mut rt::c_void) { Self::call_void_void(this, args); }
+    pub unsafe fn call_sandboxed_with_arg_2(this: *mut Self, args: *mut rt::c_void) {
+        Self::call_with_arg_void_2(this, args);
+    }
 }
 
 impl GeneratedCode<unsafe fn()> {
@@ -1341,7 +1343,7 @@ impl GeneratedCode<unsafe fn(*mut f32, *mut f32, *mut f32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_ptr_f32_f32(this: *mut Self, args: *mut f32, args_2: *mut f32, args_3: *mut f32) -> i32 {
+    pub unsafe fn call_f32_f32_f32(this: *mut Self, args: *mut f32, args_2: *mut f32, args_3: *mut f32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut f32, *mut f32)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1356,7 +1358,7 @@ impl GeneratedCode<unsafe fn(*mut f32, *mut f32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_ptr_f32(this: *mut Self, args: *mut f32, args_2: *mut f32) -> i32 {
+    pub unsafe fn call_f32_f32(this: *mut Self, args: *mut f32, args_2: *mut f32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut f32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -1368,7 +1370,7 @@ impl GeneratedCode<unsafe fn(*mut f32, *mut i32) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_f32_ptr_i32(this: *mut Self, args: *mut f32, args_2: *mut i32) -> i32 {
+    pub unsafe fn call_f32_i32(this: *mut Self, args: *mut f32, args_2: *mut i32) -> i32 {
         rt::call_machine_code::<i32, (*mut f32, *mut i32)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -1434,7 +1436,7 @@ impl GeneratedCode<unsafe fn(isize, isize) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_isize_isize_i32(this: *mut Self, args: isize, args_2: isize) -> i32 {
+    pub unsafe fn call_with_2_args_i32_2(this: *mut Self, args: isize, args_2: isize) -> i32 {
         rt::call_machine_code::<i32, (isize, isize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -1539,7 +1541,7 @@ impl GeneratedCodeUsizePtr {
     }
 
     #[inline]
-    pub unsafe fn call_usize_ptr_i32_usize(
+    pub unsafe fn call_with_4_args_4(
         this: *mut Self,
         args: *mut usize,
         args_2: *mut usize,
@@ -1560,7 +1562,7 @@ impl GeneratedCode<unsafe fn(*mut usize, *mut usize, *mut usize) -> i32> {
     }
 
     #[inline]
-    pub unsafe fn call_usize_ptr_i32(this: *mut Self, args: *mut usize, args_2: *mut usize, args_3: *mut usize) -> i32 {
+    pub unsafe fn call_with_3_args_4(this: *mut Self, args: *mut usize, args_2: *mut usize, args_3: *mut usize) -> i32 {
         rt::call_machine_code::<i32, (*mut usize, *mut usize, *mut usize)>(
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
@@ -1618,7 +1620,7 @@ impl GeneratedCode<unsafe fn(*mut usize, *mut usize) -> usize> {
     }
 
     #[inline]
-    pub unsafe fn call_usize_ptr_usize(this: *mut Self, args: *mut usize, args_2: *mut usize) -> usize {
+    pub unsafe fn call_with_2_args_4(this: *mut Self, args: *mut usize, args_2: *mut usize) -> usize {
         rt::call_machine_code::<usize, (*mut usize, *mut usize)>(rt::fn_address((*this).fn_ptr), (args, args_2))
     }
 }
@@ -1654,7 +1656,7 @@ impl GeneratedCode<unsafe fn(i32)> {
     }
 
     #[inline]
-    pub unsafe fn call_i32_void(this: *mut Self, args: i32) {
+    pub unsafe fn call_with_arg_void(this: *mut Self, args: i32) {
         rt::call_machine_code::<(), (i32,)>(rt::fn_address((*this).fn_ptr), (args,))
     }
 }

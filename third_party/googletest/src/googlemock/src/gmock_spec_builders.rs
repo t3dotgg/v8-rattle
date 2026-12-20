@@ -29,20 +29,19 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-spec-builders.cc
 
+use std::ptr;
 use crate::imports::{_exit, cerr, cout};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::map;
-use crate::lib::functional::LessVoid;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr};
 use crate::lib::map::{MapConstIteratorMockObjectState, MapIteratorMockObjectState, MapMockObjectState, ne};
-use crate::lib::memory::{allocator, eq_x, shared_ptr};
+use crate::lib::memory::{allocator, eq_value, shared_ptr};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetUntypedFunctionMockerBase;
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::{add_copy_copy_str, eq_str, string};
+use crate::lib::string::{add_string_copy, eq_str, string};
 use crate::lib::tree::{TreeNodeMockObjectState, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::lib::unordered_map::UnorderedMapCallReaction;
-use crate::lib::utility::__lazy_synth_three_way_comparator_2;
 use crate::lib::vector::{VectorExpectationBase, vector};
 use crate::src::base::lazy_instance::Construct;
 use crate::src::copies::lib::ostream::endl;
@@ -99,7 +98,7 @@ impl ExpectationBase {
         ExpectationSet::construct(&raw mut (*this).immediate_prerequisites);
         (*this).call_count = 0;
         (*this).retired = false;
-        (*this).untyped_actions = vector::<*const rt::c_void, allocator<*const rt::c_void>>::new();
+        (*this).untyped_actions = vector::new();
         (*this).extra_matcher_specified = false;
         (*this).repeated_action_specified = false;
         (*this).retires_on_saturation = false;
@@ -112,7 +111,7 @@ impl ExpectationBase {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(EXPECTATION_BASE_VTABLE);
         Mutex::destroy(&raw mut (*this).mutex);
-        vector::<*const rt::c_void, allocator<*const rt::c_void>>::destroy(&raw mut (*this).untyped_actions);
+        vector::destroy(&raw mut (*this).untyped_actions);
         ExpectationSet::destroy(&raw mut (*this).immediate_prerequisites);
         Cardinality::destroy(&raw mut (*this).cardinality);
         string::destroy(&raw mut (*this).description);
@@ -141,26 +140,19 @@ impl ExpectationBase {
         }
         rt::scoped!(
             vector<*mut Self, allocator<*mut Self>>,
-            expectations = vector::<*mut Self, allocator<*mut Self>>::with_n_and_x(1, &{ this })
+            expectations = vector::<*mut Self, allocator<*mut Self>>::with_n_and_value_2(1, &{ this })
         );
-        while !vector::<*mut Self, allocator<*mut Self>>::empty(&raw const expectations) {
-            let exp = *vector::<*mut Self, allocator<*mut Self>>::back_mut(&raw mut expectations);
-            vector::<*mut Self, allocator<*mut Self>>::pop_back(&raw mut expectations);
+        while !vector::empty(&raw const expectations) {
+            let exp = *vector::back_mut(&raw mut expectations);
+            vector::pop_back(&raw mut expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites);
-            while ne_tree_const_iterator::<Expectation, __tree_node<Expectation, Expectation>>(
-                it,
-                ExpectationSet::end(&raw const (*exp).immediate_prerequisites),
-            ) {
-                let next = (*Expectation::expectation_base(__tree_const_iterator::<
-                    Expectation,
-                    *mut __tree_node<Expectation, Expectation>,
-                >::arrow(&raw const it)))
-                .get();
+            while ne_tree_const_iterator(it, ExpectationSet::end(&raw const (*exp).immediate_prerequisites)) {
+                let next = (*Expectation::expectation_base(__tree_const_iterator::arrow(&raw const it))).get();
                 if !Self::is_retired(next) {
                     Self::retire(next);
-                    vector::<*mut Self, allocator<*mut Self>>::push_back_copy(&raw mut expectations, next);
+                    vector::push_back_copy(&raw mut expectations, next);
                 }
-                __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::inc(&raw mut it);
+                __tree_const_iterator::inc(&raw mut it);
             }
         }
     }
@@ -173,26 +165,20 @@ impl ExpectationBase {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         rt::scoped!(
             vector<*const Self, allocator<*const Self>>,
-            expectations = vector::<*const Self, allocator<*const Self>>::with_n_and_x(1, &{ this })
+            expectations = vector::<*const Self, allocator<*const Self>>::with_n_and_value_2(1, &{ this })
         );
-        while !vector::<*const Self, allocator<*const Self>>::empty(&raw const expectations) {
-            let exp = *vector::<*const Self, allocator<*const Self>>::back_mut(&raw mut expectations);
-            vector::<*const Self, allocator<*const Self>>::pop_back(&raw mut expectations);
+        while !vector::empty(&raw const expectations) {
+            let exp = *vector::back_mut(&raw mut expectations);
+            vector::pop_back(&raw mut expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites);
-            while ne_tree_const_iterator::<Expectation, __tree_node<Expectation, Expectation>>(
-                it,
-                ExpectationSet::end(&raw const (*exp).immediate_prerequisites),
-            ) {
-                let next = (*Expectation::expectation_base(__tree_const_iterator::<
-                    Expectation,
-                    *mut __tree_node<Expectation, Expectation>,
-                >::arrow(&raw const it)))
-                .get() as *const Self;
+            while ne_tree_const_iterator(it, ExpectationSet::end(&raw const (*exp).immediate_prerequisites)) {
+                let next =
+                    (*Expectation::expectation_base(__tree_const_iterator::arrow(&raw const it))).get() as *const Self;
                 if !Self::is_satisfied(next) {
                     return false;
                 }
-                vector::<*const Self, allocator<*const Self>>::push_back_copy(&raw mut expectations, next);
-                __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::inc(&raw mut it);
+                vector::push_back_copy(&raw mut expectations, next);
+                __tree_const_iterator::inc(&raw mut it);
             }
         }
         true
@@ -203,39 +189,28 @@ impl ExpectationBase {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         rt::scoped!(
             vector<*const Self, allocator<*const Self>>,
-            expectations = vector::<*const Self, allocator<*const Self>>::with_n_and_x(1, &{ this })
+            expectations = vector::<*const Self, allocator<*const Self>>::with_n_and_value_2(1, &{ this })
         );
-        while !vector::<*const Self, allocator<*const Self>>::empty(&raw const expectations) {
-            let exp = *vector::<*const Self, allocator<*const Self>>::back_mut(&raw mut expectations);
-            vector::<*const Self, allocator<*const Self>>::pop_back(&raw mut expectations);
+        while !vector::empty(&raw const expectations) {
+            let exp = *vector::back_mut(&raw mut expectations);
+            vector::pop_back(&raw mut expectations);
             let mut it = ExpectationSet::begin(&raw const (*exp).immediate_prerequisites);
-            while ne_tree_const_iterator::<Expectation, __tree_node<Expectation, Expectation>>(
-                it,
-                ExpectationSet::end(&raw const (*exp).immediate_prerequisites),
-            ) {
-                let next = (*Expectation::expectation_base(__tree_const_iterator::<
-                    Expectation,
-                    *mut __tree_node<Expectation, Expectation>,
-                >::arrow(&raw const it)))
-                .get() as *const Self;
+            while ne_tree_const_iterator(it, ExpectationSet::end(&raw const (*exp).immediate_prerequisites)) {
+                let next =
+                    (*Expectation::expectation_base(__tree_const_iterator::arrow(&raw const it))).get() as *const Self;
                 if Self::is_satisfied(next) {
                     // If *it is satisfied and has a call count of 0, some of its
                     // pre-requisites may not be satisfied yet.
                     if (*next).call_count == 0 {
-                        vector::<*const Self, allocator<*const Self>>::push_back_copy(&raw mut expectations, next);
+                        vector::push_back_copy(&raw mut expectations, next);
                     }
                 } else {
                     // Now that we know next is unsatisfied, we are not so interested
                     // in whether its pre-requisites are satisfied.  Therefore we
                     // don't iterate into it here.
-                    ExpectationSet::add_assign(
-                        result,
-                        __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::deref::<
-                            Expectation,
-                        >(&raw const it),
-                    );
+                    ExpectationSet::add_assign(result, __tree_const_iterator::deref::<Expectation>(&raw const it));
                 }
-                __tree_const_iterator::<Expectation, *mut __tree_node<Expectation, Expectation>>::inc(&raw mut it);
+                __tree_const_iterator::inc(&raw mut it);
             }
         }
     }
@@ -291,9 +266,7 @@ impl ExpectationBase {
                 return;
             }
             // The cardinality was explicitly specified.
-            let action_count =
-                vector::<*const rt::c_void, allocator<*const rt::c_void>>::size(&raw const (*this).untyped_actions)
-                    as i32;
+            let action_count = vector::size(&raw const (*this).untyped_actions) as i32;
             let upper_bound = (*Self::cardinality(this)).conservative_upper_bound();
             let lower_bound = (*Self::cardinality(this)).conservative_lower_bound();
             // if there are too few.
@@ -365,14 +338,14 @@ impl ExpectationBase {
             Self::expect_spec_property(
                 this,
                 false,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c".Times() cannot appear more than once in an EXPECT_CALL().".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
             );
         } else {
-            Self::expect_spec_property(this, ((*this).last_clause as i32) < ExpectationBaseClause::Times as i32, &rt::scoped(string::with_s(c".Times() may only appear *before* .InSequence(), .WillOnce(), .WillRepeatedly(), or .RetiresOnSaturation(), not after.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+            Self::expect_spec_property(this, ((*this).last_clause as i32) < ExpectationBaseClause::Times as i32, &rt::scoped(string::with_value(c".Times() may only appear *before* .InSequence(), .WillOnce(), .WillRepeatedly(), or .RetiresOnSaturation(), not after.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
         }
         (*this).last_clause = ExpectationBaseClause::Times;
         Self::specify_cardinality(this, a_cardinality);
@@ -398,12 +371,12 @@ pub unsafe fn report_uninteresting_call(reaction: CallReaction, msg: *const stri
         }
         CallReaction::Warn => {
             rt::temp!(t, string);
-            add_copy_copy_str(t.p(), msg, c"\nNOTE: You can safely ignore the above warning unless this call should not happen.  Do not suppress it by adding an EXPECT_CALL() if you don't mean to enforce the call.  See https://github.com/google/googletest/blob/main/docs/gmock_cook_book.md#knowing-when-to-expect-useoncall for details.\n".as_ptr());
+            add_string_copy(t.p(), msg, c"\nNOTE: You can safely ignore the above warning unless this call should not happen.  Do not suppress it by adding an EXPECT_CALL() if you don't mean to enforce the call.  See https://github.com/google/googletest/blob/main/docs/gmock_cook_book.md#knowing-when-to-expect-useoncall for details.\n".as_ptr());
             log(LogSeverity::Warning, t.live(), stack_frames_to_skip);
         }
         // FAIL
         _ => {
-            expect(false, std::ptr::null::<i8>(), -1, msg);
+            expect(false, ptr::null(), -1, msg);
         }
     }
 }
@@ -411,16 +384,16 @@ pub unsafe fn report_uninteresting_call(reaction: CallReaction, msg: *const stri
 impl UntypedFunctionMockerBase {
     pub unsafe fn construct(this: *mut Self) {
         (*this).vptr = rt::table!(UNTYPED_FUNCTION_MOCKER_BASE_VTABLE);
-        (*this).mock_obj = std::ptr::null::<rt::c_void>();
+        (*this).mock_obj = ptr::null();
         (*this).name = rt::EMPTY.as_ptr();
-        (*this).untyped_on_call_specs = vector::<*const rt::c_void, allocator<*const rt::c_void>>::new();
+        (*this).untyped_on_call_specs = vector::new();
         (*this).untyped_expectations = VectorExpectationBase::new();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(UNTYPED_FUNCTION_MOCKER_BASE_VTABLE);
         VectorExpectationBase::destroy_2(&raw mut (*this).untyped_expectations);
-        vector::<*const rt::c_void, allocator<*const rt::c_void>>::destroy(&raw mut (*this).untyped_on_call_specs);
+        vector::destroy(&raw mut (*this).untyped_on_call_specs);
     }
 
     /// Sets the mock object this mock method belongs to, and registers
@@ -463,7 +436,7 @@ impl UntypedFunctionMockerBase {
                 !(*this).mock_obj.is_null(),
                 c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(),
                 343,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"MockObject() must not be called before RegisterOwner() or SetOwnerAndName() has been called."
                         .as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -486,7 +459,7 @@ impl UntypedFunctionMockerBase {
                 !(*this).name.is_null(),
                 c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(),
                 360,
-                &rt::scoped(string::with_s(
+                &rt::scoped(string::with_value(
                     c"Name() must not be called before SetOwnerAndName() has been called.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -502,13 +475,8 @@ impl UntypedFunctionMockerBase {
     pub unsafe fn get_handle_of(ret: *mut Expectation, this: *mut Self, exp: *mut ExpectationBase) {
         // See the definition of untyped_expectations for why access to it
         // is unprotected here.
-        let mut it = __wrap_iter::<*const shared_ptr<ExpectationBase>>::from_ptr(VectorExpectationBase::begin_mut(
-            &raw mut (*this).untyped_expectations,
-        ));
-        while !eq_wrap_iter_ptr::<shared_ptr<ExpectationBase>>(
-            it,
-            VectorExpectationBase::end_mut(&raw mut (*this).untyped_expectations),
-        ) {
+        let mut it = __wrap_iter::from_ptr(VectorExpectationBase::begin_mut(&raw mut (*this).untyped_expectations));
+        while !eq_wrap_iter_ptr(it, VectorExpectationBase::end_mut(&raw mut (*this).untyped_expectations)) {
             if (*it.arrow()).get() == exp {
                 Expectation::construct_from_expectation_base(ret, it.deref());
                 return;
@@ -519,7 +487,7 @@ impl UntypedFunctionMockerBase {
             false,
             c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(),
             380,
-            &rt::scoped(string::with_s(c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         Expectation::construct(ret);
     }
@@ -530,13 +498,8 @@ impl UntypedFunctionMockerBase {
     pub unsafe fn verify_and_clear_expectations_locked(this: *mut Self) -> bool {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         let mut expectations_met = true;
-        let mut it = __wrap_iter::<*const shared_ptr<ExpectationBase>>::from_ptr(VectorExpectationBase::begin_mut(
-            &raw mut (*this).untyped_expectations,
-        ));
-        while !eq_wrap_iter_ptr::<shared_ptr<ExpectationBase>>(
-            it,
-            VectorExpectationBase::end_mut(&raw mut (*this).untyped_expectations),
-        ) {
+        let mut it = __wrap_iter::from_ptr(VectorExpectationBase::begin_mut(&raw mut (*this).untyped_expectations));
+        while !eq_wrap_iter_ptr(it, VectorExpectationBase::end_mut(&raw mut (*this).untyped_expectations)) {
             let untyped_expectation = (*it.arrow()).get();
             if ExpectationBase::is_over_saturated(untyped_expectation) {
                 // There was an upper-bound violation.  Since the error was
@@ -649,12 +612,12 @@ impl MockObjectState {
     }
 }
 
-rt::forward!(MockObjectState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MockObjectState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MockObjectState {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).first_used_file = std::ptr::null::<i8>();
+        (*this).first_used_file = ptr::null();
         (*this).first_used_line = -1;
         (*this).first_used_test_suite = string::new();
         (*this).first_used_test = string::new();
@@ -694,7 +657,7 @@ impl MockObjectRegistry {
             let mut it = MapConstIteratorMockObjectState::from___value_type_tree_iterator(
                 MapMockObjectState::begin_mut(&raw mut (*this).states),
             );
-            while map::ne_tree_const_iterator::<*const rt::c_void, MockObjectState, TreeNodeMockObjectState>(
+            while map::ne_tree_const_iterator(
                 it,
                 MapConstIteratorMockObjectState::from___value_type_tree_iterator(MapMockObjectState::end_mut(
                     &raw mut (*this).states,
@@ -791,7 +754,7 @@ pub static UNINTERESTING_CALL_REACTION_MAP_MAP_GUARD: rt::StaticGuard = rt::Stat
 /// method of the given mock object is called.
 pub unsafe fn set_reaction_on_uninteresting_calls(mock_obj: usize, reaction: CallReaction) {
     rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-    *UnorderedMapCallReaction::index_copy_4(uninteresting_call_reaction_map(), &raw const mock_obj) = reaction;
+    *UnorderedMapCallReaction::index_copy(uninteresting_call_reaction_map(), &raw const mock_obj) = reaction;
 }
 
 impl Mock {
@@ -821,7 +784,7 @@ impl Mock {
     /// entry in the call-reaction table should be removed.
     pub unsafe fn unregister_call_reaction(mock_obj: usize) {
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        UnorderedMapCallReaction::erase_k(uninteresting_call_reaction_map(), &{ mock_obj });
+        UnorderedMapCallReaction::erase_value(uninteresting_call_reaction_map(), &{ mock_obj });
     }
 
     /// Returns the reaction Google Mock will have on uninteresting calls
@@ -831,7 +794,7 @@ impl Mock {
         if UnorderedMapCallReaction::count(uninteresting_call_reaction_map(), &(mock_obj as usize)) == 0 {
             int_to_call_reaction(*FLAGS_GMOCK_DEFAULT_MOCK_BEHAVIOR.p())
         } else {
-            *UnorderedMapCallReaction::index_move_3(uninteresting_call_reaction_map(), &mut (mock_obj as usize))
+            *UnorderedMapCallReaction::index_move_2(uninteresting_call_reaction_map(), &mut (mock_obj as usize))
         }
     }
 
@@ -843,7 +806,7 @@ impl Mock {
     /// objects.
     pub unsafe fn allow_leak(mock_obj: *const rt::c_void) {
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        (*MapMockObjectState::index_copy_mock_object_state(
+        (*MapMockObjectState::index_copy(
             MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()),
             &raw const mock_obj,
         ))
@@ -889,29 +852,20 @@ impl Mock {
         // Verifies and clears the expectations on each mock method in the
         // given mock object.
         let mut expectations_met = true;
-        let mockers = &raw mut (*MapMockObjectState::index_copy_mock_object_state(
+        let mockers = &raw mut (*MapMockObjectState::index_copy(
             MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()),
             &raw const mock_obj as *const *const rt::c_void,
         ))
         .function_mockers;
         let mut it = SetUntypedFunctionMockerBase::begin_mut(mockers);
-        while ne_tree_const_iterator::<
-            *mut UntypedFunctionMockerBase,
-            __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-        >(it, SetUntypedFunctionMockerBase::end_mut(mockers))
-        {
-            if !UntypedFunctionMockerBase::verify_and_clear_expectations_locked(*__tree_const_iterator::<
+        while ne_tree_const_iterator(it, SetUntypedFunctionMockerBase::end_mut(mockers)) {
+            if !UntypedFunctionMockerBase::verify_and_clear_expectations_locked(*__tree_const_iterator::deref::<
                 *mut UntypedFunctionMockerBase,
-                *mut __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-            >::deref::<*mut UntypedFunctionMockerBase>(
-                &raw const it
-            )) {
+            >(&raw const it))
+            {
                 expectations_met = false;
             }
-            __tree_const_iterator::<
-                *mut UntypedFunctionMockerBase,
-                *mut __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-            >::inc(&raw mut it);
+            __tree_const_iterator::inc(&raw mut it);
         }
         // We don't clear the content of mockers, as they may still be
         // needed by clear_default_actions_locked().
@@ -936,8 +890,8 @@ impl Mock {
     /// Registers a mock object and a mock method it owns.
     pub unsafe fn register(mock_obj: *const rt::c_void, mocker: *mut UntypedFunctionMockerBase) {
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        SetUntypedFunctionMockerBase::insert_copy_untyped_function_mocker_base(
-            &raw mut (*MapMockObjectState::index_copy_mock_object_state(
+        SetUntypedFunctionMockerBase::insert_copy_3(
+            &raw mut (*MapMockObjectState::index_copy(
                 MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()),
                 &raw const mock_obj,
             ))
@@ -951,10 +905,8 @@ impl Mock {
     /// information helps the user identify which object it is.
     pub unsafe fn register_use_by_on_call_or_expect_call(mock_obj: *const rt::c_void, file: *const i8, line: i32) {
         rt::object!(l = GTestMutexLock::construct(G_GMOCK_MUTEX.p()));
-        let state = MapMockObjectState::index_copy_mock_object_state(
-            MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()),
-            &raw const mock_obj,
-        );
+        let state =
+            MapMockObjectState::index_copy(MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()), &raw const mock_obj);
         if (*state).first_used_file.is_null() {
             (*state).first_used_file = file;
             (*state).first_used_line = line;
@@ -977,14 +929,11 @@ impl Mock {
     pub unsafe fn unregister_locked(mocker: *mut UntypedFunctionMockerBase) {
         MutexBase::assert_held(G_GMOCK_MUTEX.p());
         let mut it = MapMockObjectState::begin_mut(MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()));
-        while ne::<*const rt::c_void, MockObjectState, TreeNodeMockObjectState>(
-            it,
-            MapMockObjectState::end_mut(MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p())),
-        ) {
+        while ne(it, MapMockObjectState::end_mut(MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()))) {
             let mockers = &raw mut (*MapIteratorMockObjectState::arrow(&raw const it)).second.function_mockers;
-            if SetUntypedFunctionMockerBase::erase_k_2::<
-                LessVoid,
-                __lazy_synth_three_way_comparator_2<LessVoid, *mut UntypedFunctionMockerBase>,
+            if SetUntypedFunctionMockerBase::erase_value::<
+                __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
+                allocator<__tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>>,
             >(mockers, &raw const mocker)
                 > 0
             {
@@ -1014,27 +963,17 @@ impl Mock {
         }
         // Clears the default actions for each mock method in the given mock
         // object.
-        let mockers = &raw mut (*MapMockObjectState::index_copy_mock_object_state(
+        let mockers = &raw mut (*MapMockObjectState::index_copy(
             MockObjectRegistry::states(G_MOCK_OBJECT_REGISTRY.p()),
             &raw const mock_obj as *const *const rt::c_void,
         ))
         .function_mockers;
         let mut it = SetUntypedFunctionMockerBase::begin_mut(mockers);
-        while ne_tree_const_iterator::<
-            *mut UntypedFunctionMockerBase,
-            __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-        >(it, SetUntypedFunctionMockerBase::end_mut(mockers))
-        {
-            UntypedFunctionMockerBase::clear_default_actions_locked(*__tree_const_iterator::<
+        while ne_tree_const_iterator(it, SetUntypedFunctionMockerBase::end_mut(mockers)) {
+            UntypedFunctionMockerBase::clear_default_actions_locked(*__tree_const_iterator::deref::<
                 *mut UntypedFunctionMockerBase,
-                *mut __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-            >::deref::<*mut UntypedFunctionMockerBase>(
-                &raw const it
-            ));
-            __tree_const_iterator::<
-                *mut UntypedFunctionMockerBase,
-                *mut __tree_node<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
-            >::inc(&raw mut it);
+            >(&raw const it));
+            __tree_const_iterator::inc(&raw mut it);
         }
         // We don't clear the content of mockers, as they may still be
         // needed by verify_and_clear_expectations_locked().
@@ -1049,15 +988,13 @@ impl Expectation {
         this: *mut Self,
         an_expectation_base: *const shared_ptr<ExpectationBase>,
     ) {
-        (*this).expectation_base = <shared_ptr<ExpectationBase>>::new_copy(*an_expectation_base);
+        (*this).expectation_base = shared_ptr::new_copy(*an_expectation_base);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<ExpectationBase>>::destroy(&raw mut (*this).expectation_base);
-    }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).expectation_base); }
 }
 
-rt::forward!(Expectation as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Expectation as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Sequence {
     /// Adds an expectation to this sequence.  The caller must ensure
@@ -1065,10 +1002,7 @@ impl Sequence {
     /// Adds an expectation to a sequence.
     pub unsafe fn add_expectation(this: *const Self, expectation: *const Expectation) {
         if Expectation::ne((*this).last_expectation.deref(), expectation) {
-            if !eq_x::<ExpectationBase>(
-                *Expectation::expectation_base((*this).last_expectation.arrow()),
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
+            if !eq_value(*Expectation::expectation_base((*this).last_expectation.arrow()), ptr::null_mut()) {
                 ExpectationSet::add_assign(
                     &raw mut (*(*Expectation::expectation_base(expectation)).arrow()).immediate_prerequisites,
                     (*this).last_expectation.deref(),
@@ -1087,7 +1021,7 @@ impl InSequence {
         ))
         .is_null()
         {
-            ThreadLocal::<*mut Sequence>::set::<DefaultValueHolderFactory<*mut Sequence>>(
+            ThreadLocal::set::<DefaultValueHolderFactory<*mut Sequence>>(
                 G_GMOCK_IMPLICIT_SEQUENCE.p(),
                 rt::new_at(rt::operator_new(size_of::<Sequence>()) as *mut Sequence, Sequence::new()),
             );
@@ -1110,7 +1044,7 @@ impl InSequence {
             }
             ThreadLocal::<*mut Sequence>::set::<DefaultValueHolderFactory<*mut Sequence>>(
                 G_GMOCK_IMPLICIT_SEQUENCE.p(),
-                std::ptr::null_mut::<Sequence>(),
+                ptr::null_mut(),
             );
         }
     }

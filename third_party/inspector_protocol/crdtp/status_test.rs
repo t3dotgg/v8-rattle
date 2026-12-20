@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/status_test.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrStatusTestStatusTestSupportTest, UniquePtrStatusTestStatusToASCIIStringTest, allocator, make_unique,
 };
@@ -42,7 +43,7 @@ impl StatusTestStatusToASCIIStringTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 3], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"OK\"".as_ptr(),
                     c"ok_status.ToASCIIString()".as_ptr(),
@@ -76,7 +77,7 @@ impl StatusTestStatusToASCIIStringTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 36], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"JSON: colon expected at position 42\"".as_ptr(),
                     c"json_error.ToASCIIString()".as_ptr(),
@@ -110,7 +111,7 @@ impl StatusTestStatusToASCIIStringTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<[i8; 35], string>(
+                EqHelper::compare::<_, string>(
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 21\"".as_ptr(),
                     c"cbor_error.ToASCIIString()".as_ptr(),
@@ -147,12 +148,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StatusToASCIIString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -170,10 +171,7 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrStatusTestStatusToASCIIStringTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StatusTestStatusToASCIIStringTest>,
-                    UniquePtrStatusTestStatusToASCIIStringTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrStatusTestStatusToASCIIStringTest>(
                     TestFactoryImpl::<StatusTestStatusToASCIIStringTest>::new_status_test_status_to_ascii_string_test(),
                 ))
                 .0,
@@ -211,7 +209,7 @@ pub static STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE: rt::Const<(
     rt::VTable<StatusTestStatusToASCIIStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StatusTestStatusToASCIIStringTestVtable {
         destroy: StatusTestStatusToASCIIStringTest::destroy,
         delete: |p0| unsafe {
@@ -243,7 +241,7 @@ impl StatusTestStatusTestSupportTest {
                     status_is_ok(t.p());
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"ok_status".as_ptr(),
@@ -278,7 +276,7 @@ impl StatusTestStatusTestSupportTest {
                     status_is(t.p(), Error::JSON_PARSER_COLON_EXPECTED, 42);
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"json_error".as_ptr(),
@@ -311,12 +309,12 @@ pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_status_test_status_test_support_test_test_info() {
     *STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StatusTestSupport".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -334,10 +332,7 @@ pub unsafe fn start_status_test_status_test_support_test_test_info() {
                 23,
             ),
             UniquePtrStatusTestStatusTestSupportTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StatusTestStatusTestSupportTest>,
-                    UniquePtrStatusTestStatusTestSupportTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrStatusTestStatusTestSupportTest>(
                     TestFactoryImpl::<StatusTestStatusTestSupportTest>::new_status_test_status_test_support_test(),
                 ))
                 .0,
@@ -372,7 +367,7 @@ pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE: rt::Const<
     (rt::VTable<StatusTestStatusTestSupportTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StatusTestStatusTestSupportTestVtable {
         destroy: StatusTestStatusTestSupportTest::destroy,
         delete: |p0| unsafe {

@@ -28,7 +28,7 @@ unsafe extern "C" fn search_match_vtable_delete(p0: *mut SearchMatch) {
 
 pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SearchMatchVtable {
         append_serialized: search_match_vtable_append_serialized,
         destroy: search_match_vtable_destroy,

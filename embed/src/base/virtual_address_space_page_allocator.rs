@@ -214,7 +214,7 @@ pub static VIRTUAL_ADDRESS_SPACE_PAGE_ALLOCATOR_VTABLE: rt::Const<(
     rt::VTable<VirtualAddressSpacePageAllocatorVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: VirtualAddressSpacePageAllocatorVtable {
         destroy: virtual_address_space_page_allocator_vtable_destroy,
         delete: virtual_address_space_page_allocator_vtable_delete,
@@ -260,8 +260,8 @@ impl VirtualAddressSpacePageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address = ptr as usize;
         // Was this allocation resized previously? If so, use the original size.
-        let result = UnorderedMapUsizeUsize::find_mut(&raw mut (*this).resized_allocations, &raw const address);
-        if !eq::<usize, usize>(result, UnorderedMapUsizeUsize::end_mut(&raw mut (*this).resized_allocations)) {
+        let result = UnorderedMapUsizeUsize::find_mut_2(&raw mut (*this).resized_allocations, &raw const address);
+        if !eq(result, UnorderedMapUsizeUsize::end_mut(&raw mut (*this).resized_allocations)) {
             size = (*result.arrow()).second;
             UnorderedMapUsizeUsize::erase(&raw mut (*this).resized_allocations, result);
         }
@@ -280,10 +280,7 @@ impl VirtualAddressSpacePageAllocator {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Will fail if the allocation was resized previously, which is desired.
         let address = ptr as usize;
-        UnorderedMapUsizeUsize::insert_move::<pair<usize, usize>>(
-            &raw mut (*this).resized_allocations,
-            &mut pair::<usize, usize>::with_u1(address, size),
-        );
+        UnorderedMapUsizeUsize::insert_move(&raw mut (*this).resized_allocations, &mut pair::with_u1(address, size));
         check!(
             ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
                 (*this).vas,

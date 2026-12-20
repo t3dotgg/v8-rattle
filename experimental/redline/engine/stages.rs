@@ -4,6 +4,7 @@
 //
 // From experimental/redline/engine/stages.cc, experimental/redline/engine/stages.h
 
+use std::ptr;
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::string_printf;
@@ -11,7 +12,7 @@ use crate::imports::strtol;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::string::{add, add_str, add_str_copy, add_str_string, eq_str, string};
+use crate::lib::string::{add_str, add_str_copy, add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairJsonValue, vector};
@@ -73,19 +74,13 @@ pub struct CaptureRule {
 
 impl CaptureRule {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            on: vector::<CaptureTrigger, allocator<CaptureTrigger>>::new(),
-            mutators: vector::<string, allocator<string>>::new(),
-            max: 50,
-        }
-    }
+    pub unsafe fn new() -> Self { Self { on: vector::new(), mutators: vector::new(), max: 50 } }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            on: vector::<CaptureTrigger, allocator<CaptureTrigger>>::new_copy(&raw const (*other).on),
-            mutators: vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).mutators),
+            on: vector::new_copy(&raw const (*other).on),
+            mutators: vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).mutators),
             max: (*other).max,
         }
     }
@@ -93,38 +88,39 @@ impl CaptureRule {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            on: vector::<CaptureTrigger, allocator<CaptureTrigger>>::new_move(&raw mut (*other).on),
-            mutators: vector::<string, allocator<string>>::new_move(&raw mut (*other).mutators),
+            on: vector::new_move(&raw mut (*other).on),
+            mutators: vector::new_move(&raw mut (*other).mutators),
             max: (*other).max,
         }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        vector::<CaptureTrigger, allocator<CaptureTrigger>>::assign_x(&raw mut (*this).on, &raw const (*other).on);
-        vector::<string, allocator<string>>::assign_x_vector_2(&raw mut (*this).mutators, &raw const (*other).mutators);
+        vector::assign_value(&raw mut (*this).on, &raw const (*other).on);
+        vector::<string, allocator<string>>::assign_value_string_basic_string(
+            &raw mut (*this).mutators,
+            &raw const (*other).mutators,
+        );
         (*this).max = (*other).max;
         this
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<CaptureTrigger, allocator<CaptureTrigger>>::assign_move(&raw mut (*this).on, &raw mut (*other).on);
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*this).mutators, &raw mut (*other).mutators);
+        vector::assign_move(&raw mut (*this).on, &raw mut (*other).on);
+        vector::assign_move_move(&raw mut (*this).mutators, &raw mut (*other).mutators);
         (*this).max = (*other).max;
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).mutators);
-        vector::<CaptureTrigger, allocator<CaptureTrigger>>::destroy(&raw mut (*this).on);
+        vector::destroy_2(&raw mut (*this).mutators);
+        vector::destroy(&raw mut (*this).on);
     }
 
     #[inline]
-    pub unsafe fn enabled(this: *const Self) -> bool {
-        !vector::<CaptureTrigger, allocator<CaptureTrigger>>::empty(&raw const (*this).on)
-    }
+    pub unsafe fn enabled(this: *const Self) -> bool { !vector::empty(&raw const (*this).on) }
 }
 
 impl rt::Destroy for CaptureRule {
@@ -197,12 +193,12 @@ impl StageStats {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            invocations: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-            executions: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-            time_us: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-            exec_time_us: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-            timeouts: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
-            successes: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            invocations: atomic::from_value(0),
+            executions: atomic::from_value(0),
+            time_us: atomic::from_value(0),
+            exec_time_us: atomic::from_value(0),
+            timeouts: atomic::from_value(0),
+            successes: atomic::from_value(0),
         }
     }
 }
@@ -222,27 +218,27 @@ impl StageStats {
     #[inline]
     pub unsafe fn snapshot(this: *const Self) -> StageStatsSnapshot {
         StageStatsSnapshot {
-            invocations: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            invocations: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).invocations.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
-            executions: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            executions: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).executions.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
-            time_us: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            time_us: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).time_us.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
-            exec_time_us: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            exec_time_us: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).exec_time_us.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
-            timeouts: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            timeouts: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).timeouts.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
-            successes: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            successes: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*this).successes.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
@@ -342,7 +338,7 @@ pub unsafe fn info(trigger: CaptureTrigger) -> *const TriggerInfo {
 }
 
 pub unsafe fn split_list(ret: *mut vector<string, allocator<string>>, text: string_view) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _out = rt::guard(ret);
     let mut start: usize = 0;
     while start <= text.size() {
@@ -351,7 +347,7 @@ pub unsafe fn split_list(ret: *mut vector<string, allocator<string>>, text: stri
             comma = text.size();
         }
         if comma > start {
-            vector::<string, allocator<string>>::emplace_back_17(
+            vector::<string, allocator<string>>::emplace_back_with_arg_7(
                 ret,
                 &mut text.substr_i8(start, comma.wrapping_sub(start)),
             );
@@ -410,10 +406,7 @@ impl CaptureRule {
 
     pub unsafe fn matches(this: *const Self, trigger: CaptureTrigger, mutator: string_view) -> bool {
         let mut wanted = false;
-        for t in rt::values(
-            vector::<CaptureTrigger, allocator<CaptureTrigger>>::begin(&raw const (*this).on).__i,
-            vector::<CaptureTrigger, allocator<CaptureTrigger>>::end(&raw const (*this).on).__i,
-        ) {
+        for t in rt::values(vector::begin(&raw const (*this).on).__i, vector::end(&raw const (*this).on).__i) {
             if t == trigger {
                 wanted = true;
                 break;
@@ -422,14 +415,12 @@ impl CaptureRule {
         if !wanted {
             return false;
         }
-        if vector::<string, allocator<string>>::empty(&raw const (*this).mutators) {
+        if vector::<string, allocator<string>>::empty_string(&raw const (*this).mutators) {
             return true;
         }
-        for m in rt::each(
-            vector::<string, allocator<string>>::begin(&raw const (*this).mutators).__i,
-            vector::<string, allocator<string>>::end(&raw const (*this).mutators).__i,
-        ) {
-            if eq(mutator, string::to_string_view(m)) {
+        for m in rt::each(vector::begin(&raw const (*this).mutators).__i, vector::end(&raw const (*this).mutators).__i)
+        {
+            if eq(mutator, string::to_basic_string_view(m)) {
                 return true;
             }
         }
@@ -443,25 +434,22 @@ pub unsafe fn add_triggers(
     out: *mut CaptureRule,
     error: *mut string,
 ) -> bool {
-    for name in rt::each(
-        vector::<string, allocator<string>>::begin(names).__i,
-        vector::<string, allocator<string>>::end(names).__i,
-    ) {
+    for name in rt::each(vector::begin(names).__i, vector::end(names).__i) {
         let mut trigger = CaptureTrigger::Timeout;
-        if !parse_capture_trigger(string::to_string_view(name), &raw mut trigger) {
+        if !parse_capture_trigger(string::to_basic_string_view(name), &raw mut trigger) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_5, string);
-                add_str_string(
+                add_string(
                     t_5.p(),
                     {
-                        add(
+                        add_string_string(
                             t_2.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_3.p(),
                                     {
                                         add_str_copy(t.p(), c"unknown capture trigger '".as_ptr(), name);
@@ -491,13 +479,13 @@ pub unsafe fn add_triggers(
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, string);
-                add_str_string(
+                add_string(
                     t_5.p(),
                     {
-                        add(
+                        add_string_string(
                             t_4.p(),
                             {
-                                add_str_string(
+                                add_string(
                                     t_2.p(),
                                     {
                                         add_str_copy(t.p(), c"capture trigger '".as_ptr(), name);
@@ -508,7 +496,7 @@ pub unsafe fn add_triggers(
                                 t_2.live()
                             },
                             {
-                                *t_3.p() = string::with_t(stage_name(stage), rt::zeroed!(allocator<i8>));
+                                *t_3.p() = string::with_string_view(stage_name(stage), rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             },
                         );
@@ -520,7 +508,7 @@ pub unsafe fn add_triggers(
             }
             return false;
         }
-        vector::<CaptureTrigger, allocator<CaptureTrigger>>::push_back_copy(&raw mut (*out).on, trigger);
+        vector::push_back_copy(&raw mut (*out).on, trigger);
     }
     true
 }
@@ -544,7 +532,7 @@ impl CaptureRule {
         let range = JsonValue::as_object(value);
         let mut begin = VectorStringPairJsonValue::begin(range);
         let end = VectorStringPairJsonValue::end(range);
-        while !eq_wrap_iter_wrap_iter::<pair<string, JsonValue>>(begin, end) {
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let parts = begin.deref();
             let key = &raw const (*parts).first;
             let member = &raw const (*parts).second;
@@ -553,15 +541,12 @@ impl CaptureRule {
                 if JsonValue::is_string(member) {
                     {
                         rt::temp!(t, vector<string, allocator<string>>);
-                        split_list(t.p(), string::to_string_view(JsonValue::as_string(member)));
-                        vector::<string, allocator<string>>::assign_move_move(&raw mut names, t.live());
+                        split_list(t.p(), string::to_basic_string_view(JsonValue::as_string(member)));
+                        vector::assign_move_move(&raw mut names, t.live());
                     }
                 } else if JsonValue::is_array(member) {
                     let range_2 = JsonValue::as_array(member);
-                    for v in rt::each(
-                        vector::<JsonValue, allocator<JsonValue>>::begin(range_2).__i,
-                        vector::<JsonValue, allocator<JsonValue>>::end(range_2).__i,
-                    ) {
+                    for v in rt::each(vector::begin(range_2).__i, vector::end(range_2).__i) {
                         if !JsonValue::is_string(v) {
                             string::assign_str_2(error, c"\"capture.on\" must be a list of trigger names".as_ptr());
                             return false;
@@ -584,10 +569,7 @@ impl CaptureRule {
                     return false;
                 }
                 let range_2 = JsonValue::as_array(member);
-                for v in rt::each(
-                    vector::<JsonValue, allocator<JsonValue>>::begin(range_2).__i,
-                    vector::<JsonValue, allocator<JsonValue>>::end(range_2).__i,
-                ) {
+                for v in rt::each(vector::begin(range_2).__i, vector::end(range_2).__i) {
                     if !JsonValue::is_string(v) {
                         string::assign_str_2(error, c"\"capture.mutators\" must be a list of mutator names".as_ptr());
                         return false;
@@ -600,7 +582,7 @@ impl CaptureRule {
                 // An empty list (no filter) is what the recorded configuration says
                 // for every stage; a real filter only makes sense where mutators run.
                 if !matches!(stage, Stage::Mutate)
-                    && !vector::<string, allocator<string>>::empty(&raw const (*out).mutators)
+                    && !vector::<string, allocator<string>>::empty_string(&raw const (*out).mutators)
                 {
                     string::assign_str_2(error, c"\"capture.mutators\" only applies to the mutate stage".as_ptr());
                     return false;
@@ -615,7 +597,7 @@ impl CaptureRule {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(t.p(), c"unknown key \"".as_ptr(), key);
@@ -638,30 +620,30 @@ impl CaptureRule {
         let mut start: usize = 0;
         loop {
             let colon = text.find_i8(b':' as i8, start);
-            vector::<string, allocator<string>>::emplace_back_17(
+            vector::<string, allocator<string>>::emplace_back_with_arg_7(
                 &raw mut parts,
                 &mut text.substr_i8(start, if colon == usize::MAX { usize::MAX } else { colon.wrapping_sub(start) }),
             );
             if colon == usize::MAX {
                 break;
             }
-            start = colon + 1;
+            start = colon.wrapping_add(1);
         }
-        if vector::<string, allocator<string>>::size(&raw const parts) < 2
-            || vector::<string, allocator<string>>::size(&raw const parts) > 4
+        if vector::<string, allocator<string>>::size_string(&raw const parts) < 2
+            || vector::<string, allocator<string>>::size_string(&raw const parts) > 4
         {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 rt::temp!(t_3, string);
-                add_str_string(
+                add_string(
                     t_3.p(),
                     {
                         add_str(
                             t_2.p(),
                             c"--capture expects STAGE:TRIGGER[,TRIGGER..][:MUTATOR[,MUTATOR..]][:MAX], got '".as_ptr(),
                             {
-                                *t.p() = string::with_t(text, rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_string_view(text, rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                         );
@@ -674,19 +656,19 @@ impl CaptureRule {
             return false;
         }
         if !parse_stage(
-            string::to_string_view(vector::<string, allocator<string>>::index_mut(&raw mut parts, 0)),
+            string::to_basic_string_view(vector::<string, allocator<string>>::index_mut_string(&raw mut parts, 0)),
             stage,
         ) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(
                             t.p(),
                             c"--capture: unknown stage '".as_ptr(),
-                            vector::<string, allocator<string>>::index_mut(&raw mut parts, 0),
+                            vector::<string, allocator<string>>::index_mut_string(&raw mut parts, 0),
                         );
                         t.live()
                     },
@@ -704,7 +686,10 @@ impl CaptureRule {
                 {
                     split_list(
                         t.p(),
-                        string::to_string_view(vector::<string, allocator<string>>::index_mut(&raw mut parts, 1)),
+                        string::to_basic_string_view(vector::<string, allocator<string>>::index_mut_string(
+                            &raw mut parts,
+                            1,
+                        )),
                     );
                     t.live()
                 },
@@ -717,23 +702,23 @@ impl CaptureRule {
         // The optional parts: a mutator list and/or a number, in that order; a
         // part that is all digits is the number.
         let mut i: usize = 2;
-        while i < vector::<string, allocator<string>>::size(&raw const parts) {
-            let part = vector::<string, allocator<string>>::index_mut(&raw mut parts, i) as *const string;
+        while i < vector::<string, allocator<string>>::size_string(&raw const parts) {
+            let part = vector::<string, allocator<string>>::index_mut_string(&raw mut parts, i) as *const string;
             let number =
                 !string::empty(part) && string::find_first_not_of(part, c"0123456789".as_ptr(), 0) == usize::MAX;
             if number {
-                (*out).max = strtol(string::c_str(part), std::ptr::null_mut::<*mut i8>(), 10) as i32;
+                (*out).max = strtol(string::c_str_i8(part), ptr::null_mut(), 10) as i32;
             } else if matches!(*stage, Stage::Mutate) {
                 {
                     rt::temp!(t, vector<string, allocator<string>>);
-                    split_list(t.p(), string::to_string_view(part));
-                    vector::<string, allocator<string>>::assign_move_move(&raw mut (*out).mutators, t.live());
+                    split_list(t.p(), string::to_basic_string_view(part));
+                    vector::assign_move_move(&raw mut (*out).mutators, t.live());
                 }
             } else {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
                             add_str_copy(
@@ -757,15 +742,9 @@ impl CaptureRule {
     pub unsafe fn to_json(ret: *mut string, this: *const Self) {
         rt::scoped!(JsonObject, o = JsonObject::new());
         rt::scoped!(vector<string, allocator<string>>, names = vector::<string, allocator<string>>::new());
-        vector::<string, allocator<string>>::reserve(
-            &raw mut names,
-            vector::<CaptureTrigger, allocator<CaptureTrigger>>::size(&raw const (*this).on),
-        );
-        for t in rt::values(
-            vector::<CaptureTrigger, allocator<CaptureTrigger>>::begin(&raw const (*this).on).__i,
-            vector::<CaptureTrigger, allocator<CaptureTrigger>>::end(&raw const (*this).on).__i,
-        ) {
-            vector::<string, allocator<string>>::emplace_back_17(&raw mut names, &mut capture_trigger_name(t));
+        vector::<string, allocator<string>>::reserve_string(&raw mut names, vector::size(&raw const (*this).on));
+        for t in rt::values(vector::begin(&raw const (*this).on).__i, vector::end(&raw const (*this).on).__i) {
+            vector::<string, allocator<string>>::emplace_back_with_arg_7(&raw mut names, &mut capture_trigger_name(t));
         }
         JsonObject::add_array_string(&raw mut o, string_view::of(c"on"), &raw const names);
         JsonObject::add_array_string(&raw mut o, string_view::of(c"mutators"), &raw const (*this).mutators);
@@ -810,7 +789,7 @@ impl StageTable {
                 JsonObject::add_raw(
                     &raw mut o,
                     *(STAGE_NAMES.p() as *const string_view).offset(i as isize),
-                    string::to_string_view({
+                    string::to_basic_string_view({
                         JsonObject::to_string(t.p(), &raw const row);
                         t.live()
                     }),
@@ -836,7 +815,7 @@ impl StageTable {
                 total_timeouts.wrapping_add((*(rows as *mut StageStatsSnapshot).offset(i as isize)).timeouts);
         }
         let share = |part: usize, total: usize| if total == 0 { 0.0f64 } else { 100.0 * part as f64 / total as f64 };
-        *ret = string::with_s(c"stages\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"stages\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _out = rt::guard(ret);
         {
             rt::temp!(t, string);

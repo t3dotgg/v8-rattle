@@ -40,7 +40,7 @@ impl ContextDeserializer {
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
                 c"V8.DeserializeContext".as_ptr(),
-                std::ptr::null::<i8>(),
+                ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
@@ -53,23 +53,23 @@ impl ContextDeserializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::object!(
             histogram_timer = NestedTimedHistogramScope::construct(
                 Counters::snapshot_deserialize_context(Isolate::counters(isolate)),
-                std::ptr::null_mut::<Isolate>()
+                ptr::null_mut()
             )
         );
         rt::object!(d = Self::construct(isolate, data, can_rehash));
         let maybe_result = Self::deserialize(d, isolate, global_proxy, embedder_fields_deserializer);
-        if V8_FLAGS.profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_value() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotData::raw_data(data).size() as i32;
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            print_f(
+            printf(
                 c"[Deserializing context #%zu (%d bytes) took %0.3f ms]\n".as_ptr(),
                 rt::va!(context_index, bytes, ms),
             );
@@ -78,8 +78,6 @@ impl ContextDeserializer {
         if !maybe_result.to_handle(&raw mut result) {
             return MaybeDirectHandle::new();
         }
-        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(
-            result,
-        ))
+        MaybeDirectHandle::from_direct_handle(cast::<Context, Object, _, DirectHandle<Context>>(result))
     }
 }

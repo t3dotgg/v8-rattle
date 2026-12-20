@@ -33,16 +33,26 @@
 // What libv8.so has in another form than third_party/abseil_cpp/absl/container/flat_hash_set.rs, or alone.
 
 use super::*;
+use crate::lib::memory::DestroyAt;
 
 impl<T: Copy> FlatHashSetPolicy<T> {
+    /// Return std::true_type in case destroy is trivial.
     #[inline]
-    pub unsafe fn apply_2<F: Copy, U: Copy, Args0: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
-        f: *mut F,
-        args: *mut T,
-    ) -> U
+    pub unsafe fn destroy(alloc_: *mut allocator<T>, slot: *mut T) -> false_type
     where
-        F: CallWithArgs<*const T, T, U, Args0, V, W, X, Y, Z, T2>,
+        *mut T: DestroyAt<(), 0>,
     {
-        decompose_value::<F, T, U, Args0, V, W, X, Y, Z, T2>(f, args)
+        allocator_traits::<allocator<T>>::destroy::<_, (), 0>(*alloc_, slot);
+        is_destruction_trivial()
+    }
+}
+
+impl<T: Copy> flat_hash_map::Destroy<allocator<T>, T> for FlatHashSetPolicy<T>
+where
+    *mut T: DestroyAt<(), 0>,
+{
+    #[inline(always)]
+    unsafe fn destroy(alloc_: *mut allocator<T>, slot: *mut T) -> false_type {
+        FlatHashSetPolicy::<T>::destroy(alloc_, slot)
     }
 }

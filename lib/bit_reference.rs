@@ -9,11 +9,13 @@
 //
 // From third_party/libc++/src/include/__bit_reference
 
+use std::marker::PhantomData;
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::algorithm::{CallWithFirst, CallWithFirstAndN, __fill_n, __in_out_result, copy};
+use crate::lib::algorithm::{CallWithFirstBitset, CallWithFirstBitsetWithN, __fill_n, __in_out_result, copy};
 use crate::lib::bitset::__bitset;
 use crate::opaque::{__iterator_pair, __single_iterator};
 use crate::src::copies::lib::vector::VectorBool;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
 
 // The `__x_mask` functions are designed to work exclusively with any unsigned `_StorageType`s, including small
 // integral types such as unsigned char/short, `uint8_t`, and `uint16_t`. To prevent undefined behavior or
@@ -54,7 +56,7 @@ pub unsafe fn __fill_masked_range(__word: *mut usize, __clz: u32, __ctz: u32, __
 pub struct __bit_reference<_Cp> {
     pub __seg: *mut usize,
     pub __mask: usize,
-    pub _of: std::marker::PhantomData<_Cp>,
+    pub _of: PhantomData<_Cp>,
 }
 
 impl<_Cp: Copy> __bit_reference<_Cp> {
@@ -72,9 +74,12 @@ impl<_Cp: Copy> __bit_reference<_Cp> {
     }
 
     #[inline]
-    pub unsafe fn new(__s: *mut usize, __m: usize) -> Self {
-        Self { __seg: __s, __mask: __m, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(__s: *mut usize, __m: usize) -> Self { Self { __seg: __s, __mask: __m, _of: PhantomData } }
+}
+
+impl<_Cp: Copy> ToBool for __bit_reference<_Cp> {
+    #[inline(always)]
+    unsafe fn to_bool(this: Self) -> bool { __bit_reference::<_Cp>::to_bool(this) }
 }
 
 #[repr(C)]
@@ -82,7 +87,7 @@ impl<_Cp: Copy> __bit_reference<_Cp> {
 pub struct __bit_const_reference<_Cp> {
     pub __seg: *const usize,
     pub __mask: usize,
-    pub _of: std::marker::PhantomData<_Cp>,
+    pub _of: PhantomData<_Cp>,
 }
 
 impl<_Cp: Copy> __bit_const_reference<_Cp> {
@@ -90,9 +95,7 @@ impl<_Cp: Copy> __bit_const_reference<_Cp> {
     pub unsafe fn to_bool(self) -> bool { (*self.__seg & self.__mask) != 0 }
 
     #[inline]
-    pub unsafe fn new(__s: *const usize, __m: usize) -> Self {
-        Self { __seg: __s, __mask: __m, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new(__s: *const usize, __m: usize) -> Self { Self { __seg: __s, __mask: __m, _of: PhantomData } }
 }
 
 #[repr(C)]
@@ -100,7 +103,7 @@ impl<_Cp: Copy> __bit_const_reference<_Cp> {
 pub struct __bit_iterator<_Cp, const IS_CONST: bool, T = *const usize> {
     pub __seg: T,
     pub __ctz: u32,
-    pub _of: std::marker::PhantomData<_Cp>,
+    pub _of: PhantomData<_Cp>,
 }
 
 pub type BitIteratorBitset = __bit_iterator<__bitset<2, 128>, false, *mut usize>;
@@ -147,7 +150,7 @@ impl<_Cp: Copy, const IS_CONST: bool, T: Copy> __bit_iterator<_Cp, IS_CONST, T> 
     }
 
     #[inline]
-    pub unsafe fn new(__s: T, __ctz: u32) -> Self { Self { __seg: __s, __ctz, _of: std::marker::PhantomData } }
+    pub unsafe fn new(__s: T, __ctz: u32) -> Self { Self { __seg: __s, __ctz, _of: PhantomData } }
 }
 
 #[inline]
@@ -193,7 +196,7 @@ pub trait AddAssign: Sized {
 #[derive(Clone, Copy)]
 pub struct SpecializedAlgorithmBitIteratorSingleIterator<_Ranges0> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<_Ranges0>,
+    pub _of: PhantomData<_Ranges0>,
 }
 
 pub type SpecializedAlgorithmFillN =
@@ -213,8 +216,8 @@ impl<T: Copy> SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<__
         }
         // do middle whole words
         let nw = __n / bits_per_word as usize;
-        __fill_n::<usize>(__first.__seg, nw, &0);
-        __n = __n.wrapping_sub(nw * bits_per_word as usize);
+        __fill_n(__first.__seg, nw, &0);
+        __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg = __first.__seg.add(nw);
@@ -235,8 +238,8 @@ impl<T: Copy> SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<__
         }
         // do middle whole words
         let nw = __n / bits_per_word as usize;
-        __fill_n::<usize>(__first.__seg, nw, &usize::MAX);
-        __n = __n.wrapping_sub(nw * bits_per_word as usize);
+        __fill_n(__first.__seg, nw, &usize::MAX);
+        __n = __n.wrapping_sub(nw.wrapping_mul(bits_per_word as usize));
         // do last partial word
         if __n > 0 {
             __first.__seg = __first.__seg.add(nw);
@@ -262,7 +265,7 @@ impl<T: Copy> SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<__
     }
 }
 
-impl<T: Copy> CallWithFirstAndN<T, usize, bool>
+impl<T: Copy> CallWithFirstBitsetWithN<T, usize, bool>
     for SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<__bit_iterator<T, false, *mut usize>>>
 {
     #[inline(always)]
@@ -278,13 +281,13 @@ impl<T: Copy> CallWithFirstAndN<T, usize, bool>
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(SpecializedAlgorithmFillN as CallWithFirstAndN<VectorBool, u32, i32>: call(__first: __bit_iterator<VectorBool, false, *mut usize>, __n: u32, __value: *const i32) -> __bit_iterator<VectorBool, false, *mut usize> = Self::call_u32);
+rt::forward!(SpecializedAlgorithmFillN as CallWithFirstBitsetWithN<VectorBool, u32, i32>: call(__first: __bit_iterator<VectorBool, false, *mut usize>, __n: u32, __value: *const i32) -> __bit_iterator<VectorBool, false, *mut usize> = Self::call_u32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __specialized_algorithm<_Ranges0, _Ranges1> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Ranges0, _Ranges1)>,
+    pub _of: PhantomData<(_Ranges0, _Ranges1)>,
 }
 
 pub type SpecializedAlgorithmCopy = __specialized_algorithm<
@@ -320,7 +323,7 @@ impl __specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterat
             // __first.__ctz_ == 0;
             // do middle words
             let nw = (n / bits_per_word as isize) as usize;
-            copy::<*mut usize, *mut usize, *mut usize>(__first.__seg, __first.__seg.add(nw), __result.__seg);
+            copy::<_, _, *mut usize>(__first.__seg, __first.__seg.add(nw), __result.__seg);
             n = n.wrapping_sub((nw as isize).wrapping_mul(bits_per_word as isize));
             __result.__seg = __result.__seg.add(nw);
             // do last word
@@ -365,7 +368,7 @@ impl __specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterat
                 __result.__ctz = (ddn.wrapping_add(__result.__ctz as usize) % bits_per_word as usize) as u32;
                 dn = dn.wrapping_sub(ddn as isize);
                 if dn > 0 {
-                    m = __trailing_mask((bits_per_word as isize - dn) as u32);
+                    m = __trailing_mask((bits_per_word as isize).wrapping_sub(dn) as u32);
                     *__result.__seg &= !m;
                     *__result.__seg |= b.wrapping_shr((__first.__ctz as usize).wrapping_add(ddn) as u32);
                     __result.__ctz = dn as u32;
@@ -438,10 +441,10 @@ impl<T: Copy, const N: bool, U: Copy>
     }
 }
 
-rt::forward!(__specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>> as AlignedImpl<__bitset<2, 128>, false, *mut usize>: __aligned_impl(__first: BitIteratorBitset, __last: BitIteratorBitset, __result: BitIteratorBitset) -> BitIteratorBitset = __specialized_algorithm::<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>>::__aligned_impl);
+rt::forward!(__specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>> as AlignedImpl<__bitset<2, 128>, false, *mut usize>: __aligned_impl(__first: BitIteratorBitset, __last: BitIteratorBitset, __result: BitIteratorBitset) -> BitIteratorBitset = Self::__aligned_impl);
 #[cfg(feature = "unittests")]
 rt::forward!(SpecializedAlgorithmCopy as AlignedImpl<VectorBool, true, *const usize>: __aligned_impl(__first: __bit_iterator<VectorBool, true>, __last: __bit_iterator<VectorBool, true>, __result: __bit_iterator<VectorBool, false, *mut usize>) -> __bit_iterator<VectorBool, false, *mut usize> = Self::__aligned_impl);
-rt::forward!(__specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>> as UnalignedImpl<__bitset<2, 128>, false, *mut usize>: __unaligned_impl(__first: BitIteratorBitset, __last: BitIteratorBitset, __result: BitIteratorBitset) -> BitIteratorBitset = __specialized_algorithm::<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>>::__unaligned_impl);
+rt::forward!(__specialized_algorithm<__iterator_pair<BitIteratorBitset>, __single_iterator<BitIteratorBitset>> as UnalignedImpl<__bitset<2, 128>, false, *mut usize>: __unaligned_impl(__first: BitIteratorBitset, __last: BitIteratorBitset, __result: BitIteratorBitset) -> BitIteratorBitset = Self::__unaligned_impl);
 #[cfg(feature = "unittests")]
 rt::forward!(SpecializedAlgorithmCopy as UnalignedImpl<VectorBool, true, *const usize>: __unaligned_impl(__first: __bit_iterator<VectorBool, true>, __last: __bit_iterator<VectorBool, true>, __result: __bit_iterator<VectorBool, false, *mut usize>) -> __bit_iterator<VectorBool, false, *mut usize> = Self::__unaligned_impl);
 
@@ -461,7 +464,7 @@ pub trait UnalignedImpl<T, const N: bool, U>: Sized {
     ) -> __bit_iterator<T, false, *mut usize>;
 }
 
-impl<T: Copy, const N: bool, U: Copy> CallWithFirst<__bit_iterator<T, N, U>, __bit_iterator<T, false, *mut usize>>
+impl<T: Copy, const N: bool, U: Copy> CallWithFirstBitset<__bit_iterator<T, N, U>, __bit_iterator<T, false, *mut usize>>
     for __specialized_algorithm<
         __iterator_pair<__bit_iterator<T, N, U>>,
         __single_iterator<__bit_iterator<T, false, *mut usize>>,

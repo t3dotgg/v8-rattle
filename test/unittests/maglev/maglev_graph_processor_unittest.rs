@@ -4,6 +4,7 @@
 //
 // From test/unittests/maglev/maglev-graph-processor-unittest.cc
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -29,18 +30,16 @@ use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandl
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_builder::{MaglevCallerDetails, MaglevGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer};
 use crate::src::maglev::maglev_graph_processor::{
     BlockProcessResult, GraphBackwardProcessor, NodeMultiProcessor, PostProcessBasicBlock, PostProcessGraph,
     PreProcessBasicBlock, PreProcessGraph_3, ProcessResult,
 };
-use crate::src::maglev::maglev_interpreter_frame_state::LoopEffects;
-use crate::src::maglev::maglev_ir::{Float64Add, LoadDataViewByteLength, Node, NodeBase, ValueNode};
+use crate::src::maglev::maglev_ir::{Float64Add, LoadDataViewByteLength, NodeBase, ValueNode};
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects, KnownNodeAspectsDeleter};
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::ReachableExceptionHandlerTracker;
-use crate::src::maglev::maglev_range_analysis::NodeRanges;
 use crate::src::maglev::maglev_reducer::{BasicBlockPosition, MaglevReducerMaglevGraphOptimizer};
 use crate::src::roots::roots::RootIndex;
 use crate::src::utils::utils::BytecodeOffset;
@@ -100,14 +99,14 @@ impl MaglevGraphProcessorTest {
                 Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                 MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
                 graph,
-                std::ptr::null_mut::<MaglevCallerDetails>()
+                ptr::null_mut()
             )
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MaglevGraphBuilder::build(graph_builder)),
+                    assertion_result: AssertionResult::from_bool_2(MaglevGraphBuilder::build(graph_builder)),
                     expected_result: true
                 }
             );
@@ -123,7 +122,7 @@ impl MaglevGraphProcessorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -141,9 +140,7 @@ impl MaglevGraphProcessorTest {
         }
         rt::object!(tracker = ReachableExceptionHandlerTracker::construct(graph));
         rt::object!(kna_processor = RecomputeKnownNodeAspectsProcessor::construct(graph, tracker));
-        rt::object!(
-            optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, std::ptr::null_mut::<NodeRanges>())
-        );
+        rt::object!(optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, ptr::null_mut()));
         rt::object!(
             reducer = MaglevReducerMaglevGraphOptimizer::construct(
                 optimizer,
@@ -155,9 +152,7 @@ impl MaglevGraphProcessorTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ZoneVector::<*mut BasicBlock>::empty(Graph::blocks(
-                        graph
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(ZoneVector::empty(Graph::blocks(graph))),
                     expected_result: false
                 }
             );
@@ -173,7 +168,7 @@ impl MaglevGraphProcessorTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                         51,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -189,7 +184,7 @@ impl MaglevGraphProcessorTest {
                 return;
             }
         }
-        let block = *ZoneVector::<*mut BasicBlock>::index_mut(Graph::blocks(graph), 0);
+        let block = *ZoneVector::index_mut(Graph::blocks(graph), 0);
         MaglevReducerMaglevGraphOptimizer::set_current_block(reducer, block);
         MaglevReducerMaglevGraphOptimizer::set_known_node_aspects(
             reducer,
@@ -215,7 +210,7 @@ pub struct MaglevGraphProcessorTestVtable {
 pub static MAGLEV_GRAPH_PROCESSOR_TEST_VTABLE: rt::Const<(rt::VTable<MaglevGraphProcessorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MaglevGraphProcessorTestVtable {
             destroy: MaglevGraphProcessorTest::destroy,
             delete: |p0| unsafe {
@@ -237,10 +232,10 @@ pub struct EventRecorder {
 
 impl EventRecorder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { log: vector::<string, allocator<string>>::new() } }
+    pub unsafe fn new() -> Self { Self { log: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<string, allocator<string>>::destroy_2(&raw mut (*this).log); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).log); }
 }
 
 impl rt::Destroy for EventRecorder {
@@ -260,43 +255,43 @@ impl FirstBackwardProcessor {
 
     #[inline]
     pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"First::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"First::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"First::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"First::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"First::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"First::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         BlockProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"First::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"First::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         BlockProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"First::Process".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"First::Process".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         ProcessResult::Continue
     }
@@ -317,43 +312,44 @@ impl SecondBackwardProcessor {
 
     #[inline]
     pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"Second::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Second::PreProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"Second::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Second::PostProcessGraph".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
     #[inline]
     pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"Second::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Second::PreProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         BlockProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"Second::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Second::PostProcessBasicBlock".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .0,
         );
         BlockProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        vector::<string, allocator<string>>::push_back(
+        vector::<string, allocator<string>>::push_back_string_basic_string(
             &raw mut (*(*this).recorder).log,
-            &mut rt::scoped(string::with_s(c"Second::Process".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Second::Process".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         ProcessResult::Continue
     }
@@ -387,14 +383,14 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
                 Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                 MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
                 graph,
-                std::ptr::null_mut::<MaglevCallerDetails>()
+                ptr::null_mut()
             )
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MaglevGraphBuilder::build(graph_builder)),
+                    assertion_result: AssertionResult::from_bool_2(MaglevGraphBuilder::build(graph_builder)),
                     expected_result: true
                 }
             );
@@ -410,7 +406,7 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -440,7 +436,7 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(vector::<string, allocator<string>>::empty(
+                    assertion_result: AssertionResult::from_bool_2(vector::<string, allocator<string>>::empty_string(
                         &raw const recorder.log
                     )),
                     expected_result: false
@@ -458,7 +454,7 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -477,11 +473,11 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
         // PreProcessGraph should run First then Second.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<string, [i8; 23]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"recorder.log[0]".as_ptr(),
                 c"\"First::PreProcessGraph\"".as_ptr(),
-                vector::<string, allocator<string>>::index_mut(&raw mut recorder.log, 0),
+                vector::<string, allocator<string>>::index_mut_string(&raw mut recorder.log, 0),
                 rt::literal(b"First::PreProcessGraph\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -504,11 +500,11 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<string, [i8; 24]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"recorder.log[1]".as_ptr(),
                 c"\"Second::PreProcessGraph\"".as_ptr(),
-                vector::<string, allocator<string>>::index_mut(&raw mut recorder.log, 1),
+                vector::<string, allocator<string>>::index_mut_string(&raw mut recorder.log, 1),
                 rt::literal(b"Second::PreProcessGraph\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -532,13 +528,13 @@ impl MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest {
         // PostProcessGraph should run Second then First (reverse order).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<string, [i8; 25]>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"recorder.log[recorder.log.size() - 2]".as_ptr(),
                 c"\"Second::PostProcessGraph\"".as_ptr(),
-                vector::<string, allocator<string>>::index_mut(
+                vector::<string, allocator<string>>::index_mut_string(
                     &raw mut recorder.log,
-                    vector::<string, allocator<string>>::size(&raw const recorder.log).wrapping_sub(2),
+                    vector::<string, allocator<string>>::size_string(&raw const recorder.log).wrapping_sub(2),
                 ),
                 rt::literal(b"Second::PostProcessGraph\0"),
             );
@@ -569,42 +565,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GraphBackwardMultiProcessorOrder".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                128,
-            ))
-            .0,
-            get_type_id_maglev_graph_processor_test(),
-            SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
-                128,
-            ),
-            SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(),
-                128,
-            ),
-            UniquePtrMaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest>,
-                        UniquePtrMaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest,
-                    >(TestFactoryImpl::<
-                        MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest,
-                    >::new_maglev_graph_processor_test_graph_backward_multi_processor_order_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GraphBackwardMultiProcessorOrder".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 128)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 128), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 128), UniquePtrMaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest>(TestFactoryImpl::<MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest>::new_maglev_graph_processor_test_graph_backward_multi_processor_order_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -637,7 +598,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_GRAPH_BACKWARD_MULTI_PROCESSOR_ORDER_TEST
     rt::VTable<MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTestVtable {
         destroy: MaglevGraphProcessorTestGraphBackwardMultiProcessorOrderTest::destroy,
         delete: |p0| unsafe {
@@ -695,10 +656,10 @@ impl MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest {
                             for stale in rt::values(range_2.begin(), range_2.end()) {
                                 rt::scoped!(unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>, forward = KnownNodeAspects::make(Graph::kna_pool(MaglevReducerMaglevGraphOptimizer::graph(reducer))));
                                 KnownNodeAspects::add_expression::<
-                                    LoadDataViewByteLength,
+                                    _,
                                     { ADD_EXPRESSION_OP_LOAD_DATA_VIEW_BYTE_LENGTH as u16 },
                                 >(forward.arrow(), 1, load);
-                                KnownNodeAspects::add_expression::<Float64Add, { ADD_EXPRESSION_OP_FLOAT64_ADD as u16 }>(
+                                KnownNodeAspects::add_expression::<_, { ADD_EXPRESSION_OP_FLOAT64_ADD as u16 }>(
                                     forward.arrow(),
                                     2,
                                     pure,
@@ -710,21 +671,21 @@ impl MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest {
                                     forward.arrow(),
                                     backedge.deref(),
                                     TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                                    std::ptr::null::<LoopEffects>(),
+                                    ptr::null(),
                                     loop_has_effects,
                                 );
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut LoadDataViewByteLength, *mut LoadDataViewByteLength>(
+                                    EqHelper::compare::<*mut LoadDataViewByteLength, _>(
                                         &raw mut gtest_ar,
                                         c"!loop_has_effects && !stale ? load : nullptr".as_ptr(),
                                         c"forward->FindExpression<LoadDataViewByteLength>(1, load_inputs)".as_ptr(),
                                         &if !loop_has_effects && !stale {
                                             load
                                         } else {
-                                            std::ptr::null_mut::<LoadDataViewByteLength>()
+                                            ptr::null_mut::<LoadDataViewByteLength>()
                                         },
-                                        &KnownNodeAspects::find_expression_u32_6::<
+                                        &KnownNodeAspects::find_expression_u32_2::<
                                             LoadDataViewByteLength,
                                             { NodeBase::OPCODE_OF_LOAD_DATA_VIEW_BYTE_LENGTH as u16 },
                                             { FIND_EXPRESSION_OP_LOAD_DATA_VIEW_BYTE_LENGTH as u16 },
@@ -753,14 +714,14 @@ impl MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest {
                                 }
                                 {
                                     let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare::<*mut Float64Add, *mut Float64Add>(
+                                    EqHelper::compare(
                                         &raw mut gtest_ar,
                                         c"pure".as_ptr(),
                                         c"forward->FindExpression<Float64Add>(2, pure_inputs)".as_ptr(),
                                         &raw const pure,
                                         &KnownNodeAspects::find_expression::<
-                                            2,
                                             Float64Add,
+                                            _,
                                             { NodeBase::OPCODE_OF_FLOAT64_ADD as u16 },
                                         >(
                                             forward.arrow(), 2, &raw mut pure_inputs
@@ -800,7 +761,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_LOOP_HEADER_AVAILABLE_EXPRESSIONS_TEST_TE
 
 pub unsafe fn start_maglev_graph_processor_test_loop_header_available_expressions_test_test_info() {
     *MAGLEV_GRAPH_PROCESSOR_TEST_LOOP_HEADER_AVAILABLE_EXPRESSIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopHeaderAvailableExpressions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 162), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 162), UniquePtrMaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest>, UniquePtrMaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest>(TestFactoryImpl::<MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest>::new_maglev_graph_processor_test_loop_header_available_expressions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopHeaderAvailableExpressions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 162), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 162), UniquePtrMaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest>(TestFactoryImpl::<MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest>::new_maglev_graph_processor_test_loop_header_available_expressions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -833,7 +794,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_LOOP_HEADER_AVAILABLE_EXPRESSIONS_TEST_VT
     rt::VTable<MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTestVtable {
         destroy: MaglevGraphProcessorTestLoopHeaderAvailableExpressionsTest::destroy,
         delete: |p0| unsafe {
@@ -861,22 +822,22 @@ impl MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest {
                 MaglevReducerMaglevGraphOptimizer::set_new_node_position(reducer, BasicBlockPosition::end());
                 MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                     reducer,
-                    initializer_list::<*mut ValueNode>::new(),
+                    initializer_list::new(),
                     &mut 1.0,
                 );
-                let original_nodes_size = ZoneVector::<*mut Node>::size(BasicBlock::nodes(block));
+                let original_nodes_size = ZoneVector::size(BasicBlock::nodes(block));
                 {
                     // Top-level Subgraph directly instantiated in C++. Stashes buffered
                     // nodes.
                     rt::object!(top_sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<usize, usize>(
+                        EqHelper::compare(
                             &raw mut gtest_ar,
                             c"original_nodes_size".as_ptr(),
                             c"block->nodes().size()".as_ptr(),
                             &raw const original_nodes_size,
-                            &ZoneVector::<*mut Node>::size(BasicBlock::nodes(block)),
+                            &ZoneVector::size(BasicBlock::nodes(block)),
                         );
                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -905,12 +866,12 @@ impl MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest {
                 // unmutated.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"original_nodes_size".as_ptr(),
                         c"block->nodes().size()".as_ptr(),
                         &raw const original_nodes_size,
-                        &ZoneVector::<*mut Node>::size(BasicBlock::nodes(block)),
+                        &ZoneVector::size(BasicBlock::nodes(block)),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -942,7 +903,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NODES_FROM_BEFOR
 
 pub unsafe fn start_maglev_graph_processor_test_subgraph_buffer_stashing_nodes_from_before_test_test_info() {
     *MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NODES_FROM_BEFORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphBufferStashingNodesFromBefore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 193), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 193), UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest>, UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest>::new_maglev_graph_processor_test_subgraph_buffer_stashing_nodes_from_before_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphBufferStashingNodesFromBefore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 193), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 193), UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest>::new_maglev_graph_processor_test_subgraph_buffer_stashing_nodes_from_before_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -975,7 +936,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NODES_FROM_BEFOR
     rt::VTable<MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTestVtable {
         destroy: MaglevGraphProcessorTestSubgraphBufferStashingNodesFromBeforeTest::destroy,
         delete: |p0| unsafe {
@@ -1004,14 +965,14 @@ impl MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest {
                     rt::object!(parent_sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                     MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                         reducer,
-                        initializer_list::<*mut ValueNode>::new(),
+                        initializer_list::new(),
                         &mut 2.0,
                     );
                     {
                         rt::object!(child_sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                         MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                             reducer,
-                            initializer_list::<*mut ValueNode>::new(),
+                            initializer_list::new(),
                             &mut 3.0,
                         );
                     }
@@ -1021,7 +982,7 @@ impl MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 MaglevReducerMaglevGraphOptimizer::has_pending_splice(reducer)
                             ),
                             expected_result: true
@@ -1039,7 +1000,7 @@ impl MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                                 235,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1066,7 +1027,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NESTED_PARENT_AN
 
 pub unsafe fn start_maglev_graph_processor_test_subgraph_buffer_stashing_nested_parent_and_child_test_test_info() {
     *MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NESTED_PARENT_AND_CHILD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphBufferStashingNestedParentAndChild".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 221), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 221), UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest>, UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest>::new_maglev_graph_processor_test_subgraph_buffer_stashing_nested_parent_and_child_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphBufferStashingNestedParentAndChild".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 221)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 221), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 221), UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest>::new_maglev_graph_processor_test_subgraph_buffer_stashing_nested_parent_and_child_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1099,7 +1060,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_BUFFER_STASHING_NESTED_PARENT_AN
     rt::VTable<MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTestVtable {
         destroy: MaglevGraphProcessorTestSubgraphBufferStashingNestedParentAndChildTest::destroy,
         delete: |p0| unsafe {
@@ -1127,17 +1088,17 @@ impl MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest {
                 // Emit node before top_sg.
                 MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                     reducer,
-                    initializer_list::<*mut ValueNode>::new(),
+                    initializer_list::new(),
                     &mut 1.0,
                 );
-                let original_nodes_size = ZoneVector::<*mut Node>::size(BasicBlock::nodes(block));
+                let original_nodes_size = ZoneVector::size(BasicBlock::nodes(block));
                 {
                     rt::object!(top_sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                     {
                         rt::object!(child_sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                         MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                             reducer,
-                            initializer_list::<*mut ValueNode>::new(),
+                            initializer_list::new(),
                             &mut 4.0,
                         );
                     }
@@ -1146,12 +1107,12 @@ impl MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest {
                 // during splice creation.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"original_nodes_size + 1".as_ptr(),
                         c"block->nodes().size()".as_ptr(),
                         &original_nodes_size.wrapping_add(1),
-                        &ZoneVector::<*mut Node>::size(BasicBlock::nodes(block)),
+                        &ZoneVector::size(BasicBlock::nodes(block)),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1175,7 +1136,7 @@ impl MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(
+                            assertion_result: AssertionResult::from_bool_2(
                                 MaglevReducerMaglevGraphOptimizer::has_pending_splice(reducer)
                             ),
                             expected_result: true
@@ -1193,7 +1154,7 @@ impl MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest {
                                 TestPartResultType::NonFatalFailure,
                                 string_view::of(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc"),
                                 260,
-                                string::to_string_view({
+                                string::to_basic_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1220,7 +1181,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_EMPTY_TOP_LEVEL_WITH_NESTED_NON_
 
 pub unsafe fn start_maglev_graph_processor_test_subgraph_empty_top_level_with_nested_non_empty_test_test_info() {
     *MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_EMPTY_TOP_LEVEL_WITH_NESTED_NON_EMPTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphEmptyTopLevelWithNestedNonEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 241)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 241), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 241), UniquePtrMaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest>, UniquePtrMaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest>::new_maglev_graph_processor_test_subgraph_empty_top_level_with_nested_non_empty_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphEmptyTopLevelWithNestedNonEmpty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 241)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 241), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 241), UniquePtrMaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest>::new_maglev_graph_processor_test_subgraph_empty_top_level_with_nested_non_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1253,7 +1214,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_EMPTY_TOP_LEVEL_WITH_NESTED_NON_
     rt::VTable<MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTestVtable {
         destroy: MaglevGraphProcessorTestSubgraphEmptyTopLevelWithNestedNonEmptyTest::destroy,
         delete: |p0| unsafe {
@@ -1282,18 +1243,18 @@ impl MaglevGraphProcessorTestSubgraphAbruptExitTest {
                     rt::object!(sg = SubgraphMaglevGraphOptimizer::construct(reducer, 0));
                     MaglevReducerMaglevGraphOptimizer::add_new_node_float64_constant(
                         reducer,
-                        initializer_list::<*mut ValueNode>::new(),
+                        initializer_list::new(),
                         &mut 5.0,
                     );
                     // Abrupt exit path (e.g. Throw/Deopt) flushes nodes before setting
                     // current_block to null.
                     MaglevReducerMaglevGraphOptimizer::flush_nodes_to_block(reducer);
-                    MaglevReducerMaglevGraphOptimizer::set_current_block(reducer, std::ptr::null_mut::<BasicBlock>());
+                    MaglevReducerMaglevGraphOptimizer::set_current_block(reducer, ptr::null_mut());
                 }
                 // Destructor of abrupt exit subgraph completes cleanly.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut BasicBlock, *mut BasicBlock>(
+                    EqHelper::compare(
                         &raw mut gtest_ar,
                         c"block".as_ptr(),
                         c"reducer.current_block()".as_ptr(),
@@ -1328,7 +1289,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_ABRUPT_EXIT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_maglev_graph_processor_test_subgraph_abrupt_exit_test_test_info() {
     *MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_ABRUPT_EXIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphAbruptExit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 266)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 266), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 266), UniquePtrMaglevGraphProcessorTestSubgraphAbruptExitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevGraphProcessorTestSubgraphAbruptExitTest>, UniquePtrMaglevGraphProcessorTestSubgraphAbruptExitTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphAbruptExitTest>::new_maglev_graph_processor_test_subgraph_abrupt_exit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphProcessorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubgraphAbruptExit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 266)).0, get_type_id_maglev_graph_processor_test(), SuiteApiResolver::<MaglevGraphProcessorTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 266), SuiteApiResolver::<MaglevGraphProcessorTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-processor-unittest.cc".as_ptr(), 266), UniquePtrMaglevGraphProcessorTestSubgraphAbruptExitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphProcessorTestSubgraphAbruptExitTest>(TestFactoryImpl::<MaglevGraphProcessorTestSubgraphAbruptExitTest>::new_maglev_graph_processor_test_subgraph_abrupt_exit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1358,7 +1319,7 @@ pub static MAGLEV_GRAPH_PROCESSOR_TEST_SUBGRAPH_ABRUPT_EXIT_TEST_VTABLE: rt::Con
     rt::VTable<MaglevGraphProcessorTestSubgraphAbruptExitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MaglevGraphProcessorTestSubgraphAbruptExitTestVtable {
         destroy: MaglevGraphProcessorTestSubgraphAbruptExitTest::destroy,
         delete: |p0| unsafe {

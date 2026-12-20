@@ -12,20 +12,14 @@ use crate::include::v8_script::{ExternalSourceStreamVtable, FlexibleExternalSour
 impl ScopedExternalStringLock {
     #[inline]
     pub unsafe fn new(string: Tagged<ExternalString>) -> Self {
-        let mut this = Self { resource: std::ptr::null::<ExternalStringResourceBase>() };
+        let mut this = Self { resource: ptr::null() };
         if is_external_one_byte_string_heap_object(string.base) {
             this.resource = ExternalOneByteString::resource(
-                cast::<Tagged<ExternalString>, Tagged<ExternalOneByteString>, ExternalOneByteString, ExternalString>(
-                    string,
-                )
-                .arrow(),
+                cast::<ExternalOneByteString, ExternalString, _, Tagged<ExternalOneByteString>>(string).arrow(),
             ) as *const ExternalStringResourceBase;
         } else {
             this.resource = ExternalTwoByteString::resource(
-                cast::<Tagged<ExternalString>, Tagged<ExternalTwoByteString>, ExternalTwoByteString, ExternalString>(
-                    string,
-                )
-                .arrow(),
+                cast::<ExternalTwoByteString, ExternalString, _, Tagged<ExternalTwoByteString>>(string).arrow(),
             ) as *const ExternalStringResourceBase;
         }
         ((**(this.resource as *const *const ExternalStringResourceBaseVtable)).lock)(this.resource);
@@ -52,7 +46,7 @@ impl ChunkedStream<u8> {
         // Cloned ChunkedStreams have a null source, and therefore can't fetch any
         // new data.
         check_le!(position, String::MAX_LENGTH as usize, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
-        let mut data: *const u8 = std::ptr::null::<u8>();
+        let mut data: *const u8 = ptr::null();
         let length: usize = ((**((*this).source as *const *const ExternalSourceStreamVtable)).get_more_data)(
             (*this).source,
             &raw mut data,
@@ -73,7 +67,7 @@ impl ChunkedStream<u16> {
         // Cloned ChunkedStreams have a null source, and therefore can't fetch any
         // new data.
         check_le!(position, String::MAX_LENGTH as usize, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
-        let mut data: *const u8 = std::ptr::null::<u8>();
+        let mut data: *const u8 = ptr::null();
         let length: usize = ((**((*this).source as *const *const ExternalSourceStreamVtable)).get_more_data)(
             (*this).source,
             &raw mut data,
@@ -99,10 +93,7 @@ impl FlexibleUnbufferedCharacterStream {
             (String::MAX_LENGTH as usize).wrapping_sub(position),
             c"chunk.length_in_characters <= static_cast<size_t>(v8::String::kMaxLength) - position"
         );
-        vector::<FlexibleExternalSourceStreamChunk, allocator<FlexibleExternalSourceStreamChunk>>::emplace_back_move(
-            (*this).chunks.arrow(),
-            &raw mut chunk,
-        );
+        vector::emplace_back_4((*this).chunks.arrow(), &raw mut chunk);
     }
 }
 
@@ -162,7 +153,7 @@ impl Utf8ExternalStreamingStream {
             String::MAX_LENGTH as usize,
             c"current_.pos.bytes <= static_cast<size_t>(v8::String::kMaxLength)"
         );
-        let mut chunk: *const u8 = std::ptr::null::<u8>();
+        let mut chunk: *const u8 = ptr::null();
         let mut length: usize = ((**((*this).source_stream as *const *const ExternalSourceStreamVtable)).get_more_data)(
             (*this).source_stream,
             &raw mut chunk,

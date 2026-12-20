@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/status_test_support.cc
 
+use std::ptr;
 use crate::lib::ios::{dec, hex};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
@@ -95,7 +96,7 @@ pub struct StatusIsMatcherVtable {
 
 pub static STATUS_IS_MATCHER_VTABLE: rt::Const<(rt::VTable<StatusIsMatcherVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StatusIsMatcherVtable {
         destroy: StatusIsMatcher::destroy,
         delete: |p0| unsafe {
@@ -151,7 +152,7 @@ pub struct StatusIsOkMatcherVtable {
 pub static STATUS_IS_OK_MATCHER_VTABLE: rt::Const<(rt::VTable<StatusIsOkMatcherVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StatusIsOkMatcherVtable {
             destroy: StatusIsOkMatcher::destroy,
             delete: |p0| unsafe {
@@ -168,7 +169,7 @@ pub static STATUS_IS_OK_MATCHER_VTABLE: rt::Const<(rt::VTable<StatusIsOkMatcherV
 
 /// Matches any status with |status.ok()|.
 pub unsafe fn status_is_ok(ret: *mut Matcher<Status>) {
-    make_matcher::<Status>(
+    make_matcher(
         ret,
         rt::new_at(rt::operator_new(size_of::<StatusIsOkMatcher>()) as *mut StatusIsOkMatcher, StatusIsOkMatcher::new())
             as *const MatcherInterface<Status>,
@@ -177,7 +178,7 @@ pub unsafe fn status_is_ok(ret: *mut Matcher<Status>) {
 
 /// Matches any status with |error| and |pos|.
 pub unsafe fn status_is(ret: *mut Matcher<Status>, error: Error, pos: usize) {
-    make_matcher::<Status>(
+    make_matcher(
         ret,
         rt::new_at(
             rt::operator_new(size_of::<StatusIsMatcher>()) as *mut StatusIsMatcher,

@@ -4,6 +4,7 @@
 //
 // From src/snapshot/snapshot-data.cc, src/snapshot/snapshot-data.h
 
+use std::ptr;
 use crate::lib::algorithm::fill_n;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
@@ -35,7 +36,7 @@ impl SerializedData {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(SERIALIZED_DATA_VTABLE), data: std::ptr::null_mut::<u8>(), size: 0, owns_data: false }
+        Self { vptr: rt::table!(SERIALIZED_DATA_VTABLE), data: ptr::null_mut(), size: 0, owns_data: false }
     }
 
     #[inline]
@@ -55,7 +56,7 @@ impl SerializedData {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(SERIALIZED_DATA_VTABLE);
         if (*this).owns_data {
-            delete_array::<u8>((*this).data);
+            delete_array((*this).data);
         }
     }
 
@@ -81,12 +82,12 @@ pub static MAGIC_NUMBER_STATIC: rt::Const<u32> = rt::Const::new(SerializedData::
 impl SerializedData {
     #[inline]
     pub unsafe fn set_header_value(this: *mut Self, offset: u32, value: u32) {
-        write_little_endian_value::<u32>(((*this).data as usize).wrapping_add(offset as usize), value);
+        write_little_endian_value(((*this).data as usize).wrapping_add(offset as usize), value);
     }
 
     #[inline]
     pub unsafe fn get_header_value(this: *const Self, offset: u32) -> u32 {
-        read_little_endian_value::<u32>(((*this).data as usize).wrapping_add(offset as usize))
+        read_little_endian_value(((*this).data as usize).wrapping_add(offset as usize))
     }
 
     #[inline]
@@ -104,7 +105,7 @@ pub struct SerializedDataVtable {
 
 pub static SERIALIZED_DATA_VTABLE: rt::Const<(rt::VTable<SerializedDataVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SerializedDataVtable {
         destroy: SerializedData::destroy,
         delete: |p0| unsafe {
@@ -138,7 +139,7 @@ impl SnapshotData {
 
     #[inline]
     pub unsafe fn raw_data(this: *const Self) -> ConstVector<u8> {
-        ConstVector::<u8>::with_data((*this).base.data, (*this).base.size as usize)
+        ConstVector::with_data((*this).base.data, (*this).base.size as usize)
     }
 
     /// The header has no entries other than those of SerializedData.
@@ -160,7 +161,7 @@ impl rt::Destroy for SnapshotData {
 
 pub static SNAPSHOT_DATA_VTABLE: rt::Const<(rt::VTable<SnapshotDataVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SnapshotDataVtable {
         destroy: SnapshotData::destroy,
         delete: |p0| unsafe {
@@ -173,6 +174,7 @@ pub static SNAPSHOT_DATA_VTABLE: rt::Const<(rt::VTable<SnapshotDataVtable>,)> = 
 
 impl SerializedData {
     pub unsafe fn allocate_data(this: *mut Self, size: u32) {
+        rt::dcheck!(!(*this).owns_data);
         (*this).data = new_array::<u8>(size as usize);
         (*this).size = size;
         (*this).owns_data = true;
@@ -188,27 +190,26 @@ impl SerializedData {
         external_references_payload: *const vector<u8, allocator<u8>>,
         trusted_payload: *const vector<u8, allocator<u8>>,
     ) {
-        let trusted_length =
-            vector::<u8, allocator<u8>>::size(external_references_payload)
-                .wrapping_add(vector::<u8, allocator<u8>>::size(trusted_payload));
-        let payload_length = trusted_length.wrapping_add(vector::<u8, allocator<u8>>::size(untrusted_payload));
+        let trusted_length = vector::size(external_references_payload).wrapping_add(vector::size(trusted_payload));
+        let payload_length = trusted_length.wrapping_add(vector::size(untrusted_payload));
         Self::allocate_data(this, checked_cast_u32_usize((header_size as usize).wrapping_add(payload_length)));
-        fill_n::<*mut u8, u32, i32>((*this).data, header_size, &0);
+        fill_n((*this).data, header_size, &0);
         Self::set_magic_number(this);
         Self::set_header_value(this, Self::PAYLOAD_LENGTH_OFFSET, checked_cast_u32_usize(payload_length));
         Self::set_header_value(this, Self::TRUSTED_PAYLOAD_LENGTH_OFFSET, checked_cast_u32_usize(trusted_length));
         let mut end = (*this).data.offset(header_size as isize);
         let end = &raw mut end;
         let append = move |bytes: *const vector<u8, allocator<u8>>| {
-            if vector::<u8, allocator<u8>>::empty(bytes) {
+            if vector::empty(bytes) {
                 return;
             }
-            copy_bytes::<u8>(*end, vector::<u8, allocator<u8>>::data(bytes), vector::<u8, allocator<u8>>::size(bytes));
-            *end = (*end).add(vector::<u8, allocator<u8>>::size(bytes));
+            copy_bytes(*end, vector::data(bytes), vector::size(bytes));
+            *end = (*end).add(vector::size(bytes));
         };
         append(external_references_payload);
         append(trusted_payload);
         append(untrusted_payload);
+        // DCHECK_EQ(end, data + size);
     }
 }
 
@@ -241,6 +242,9 @@ impl SnapshotData {
         let payload = (*this).base.data.offset(Self::HEADER_SIZE as isize) as *const u8;
         let length =
             SerializedData::get_header_value(this as *const SerializedData, SerializedData::PAYLOAD_LENGTH_OFFSET);
+        rt::dcheck!(
+            (*this).base.data.offset((*this).base.size as isize) as *const u8 == payload.offset(length as isize)
+        );
         ConstVector::with_data(payload, length as usize)
     }
 
@@ -253,6 +257,9 @@ impl SnapshotData {
         let length =
             SerializedData::get_header_value(this as *const SerializedData, SerializedData::PAYLOAD_LENGTH_OFFSET)
                 .wrapping_sub(trusted_length);
+        rt::dcheck!(
+            (*this).base.data.offset((*this).base.size as isize) as *const u8 == payload.offset(length as isize)
+        );
         ConstVector::with_data(payload, length as usize)
     }
 

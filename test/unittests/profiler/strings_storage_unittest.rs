@@ -4,6 +4,7 @@
 //
 // From test/unittests/profiler/strings-storage-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrStringsStorageWithIsolateCopyAndConsShareStorageTest,
@@ -15,9 +16,7 @@ use crate::lib::memory::{
     make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{
-    check, cmp_eq_impl_3, cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize, cmp_ne_impl_tagged, v8_fatal,
-};
+use crate::src::base::logging::{check, check_ne, cmp_eq_impl_6, cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::common::globals::AllocationType;
 use crate::src::copies::base::logging::cmp_ne_impl_string;
 use crate::src::execution::isolate::Isolate;
@@ -25,8 +24,6 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
 use crate::src::profiler::strings_storage::StringsStorage;
 use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_str;
@@ -52,22 +49,22 @@ impl StringsStorageWithIsolateGetNameFromStringTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
         // One char strings are canonical on the v8 heap so use a 2 char string here.
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"xy".as_ptr(),
             AllocationType::Young,
         ));
-        let stored_str = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str_.deref()));
+        let stored_str = StringsStorage::get_name(storage, Tagged::from_tagged(str_.deref()));
         check!(string_eq(c"xy".as_ptr(), stored_str), c"StringEq(\"xy\", stored_str)");
         // The storage should de-duplicate the underlying char arrays and return the
         // exact same pointer for equivalent input strings.
-        let stored_str_twice = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str_.deref()));
-        let _cmp = cmp_eq_impl_3::<i8>(stored_str, stored_str_twice);
+        let stored_str_twice = StringsStorage::get_name(storage, Tagged::from_tagged(str_.deref()));
+        let _cmp = cmp_eq_impl_6(stored_str, stored_str_twice);
         rt::check!(_cmp, v8_fatal, c"stored_str == stored_str_twice");
         // Even if the input string was a different one on the v8 heap, if the char
         // array is the same, it should be de-duplicated.
-        let str2 = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str2 = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"xy".as_ptr(),
@@ -75,8 +72,8 @@ impl StringsStorageWithIsolateGetNameFromStringTest {
         ));
         let _cmp = cmp_ne_impl_string(str_.deref(), str2.deref());
         rt::check!(_cmp, v8_fatal, c"*str != *str2");
-        let stored_str_thrice = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str2.deref()));
-        let _cmp = cmp_eq_impl_3::<i8>(stored_str_twice, stored_str_thrice);
+        let stored_str_thrice = StringsStorage::get_name(storage, Tagged::from_tagged(str2.deref()));
+        let _cmp = cmp_eq_impl_6(stored_str_twice, stored_str_thrice);
         rt::check!(_cmp, v8_fatal, c"stored_str_twice == stored_str_thrice");
     }
 }
@@ -85,7 +82,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), UniquePtrStringsStorageWithIsolateGetNameFromStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateGetNameFromStringTest>, UniquePtrStringsStorageWithIsolateGetNameFromStringTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromStringTest>::new_strings_storage_with_isolate_get_name_from_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 21), UniquePtrStringsStorageWithIsolateGetNameFromStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateGetNameFromStringTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromStringTest>::new_strings_storage_with_isolate_get_name_from_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -121,7 +118,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_STRING_TEST_VTABLE: rt::Co
     rt::VTable<StringsStorageWithIsolateGetNameFromStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateGetNameFromStringTestVtable {
         destroy: StringsStorageWithIsolateGetNameFromStringTest::destroy,
         delete: |p0| unsafe {
@@ -144,20 +141,19 @@ pub struct StringsStorageWithIsolateGetNameFromSymbolTest {
 impl StringsStorageWithIsolateGetNameFromSymbolTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
-        let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(
+        let symbol = DirectHandle::from_handle(Factory::new_symbol(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
             AllocationType::Old,
         ));
-        let stored_symbol = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<Symbol>(symbol.deref()));
+        let stored_symbol = StringsStorage::get_name(storage, Tagged::from_tagged(symbol.deref()));
         check!(string_eq(c"<symbol>".as_ptr(), stored_symbol), c"StringEq(\"<symbol>\", stored_symbol)");
-        let symbol2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(
+        let symbol2 = DirectHandle::from_handle(Factory::new_symbol(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
             AllocationType::Old,
         ));
-        let _cmp = cmp_ne_impl_tagged::<Symbol>(symbol.deref(), symbol2.deref());
-        rt::check!(_cmp, v8_fatal, c"*symbol != *symbol2");
-        let stored_symbol2 = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<Symbol>(symbol2.deref()));
-        let _cmp = cmp_eq_impl_3::<i8>(stored_symbol, stored_symbol2);
+        check_ne!(symbol.deref(), symbol2.deref(), c"*symbol != *symbol2");
+        let stored_symbol2 = StringsStorage::get_name(storage, Tagged::from_tagged(symbol2.deref()));
+        let _cmp = cmp_eq_impl_6(stored_symbol, stored_symbol2);
         rt::check!(_cmp, v8_fatal, c"stored_symbol == stored_symbol2");
     }
 }
@@ -167,7 +163,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_SYMBOL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_strings_storage_with_isolate_get_name_from_symbol_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_SYMBOL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromSymbol".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), UniquePtrStringsStorageWithIsolateGetNameFromSymbolTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateGetNameFromSymbolTest>, UniquePtrStringsStorageWithIsolateGetNameFromSymbolTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromSymbolTest>::new_strings_storage_with_isolate_get_name_from_symbol_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromSymbol".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 44), UniquePtrStringsStorageWithIsolateGetNameFromSymbolTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateGetNameFromSymbolTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromSymbolTest>::new_strings_storage_with_isolate_get_name_from_symbol_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -203,7 +199,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_SYMBOL_TEST_VTABLE: rt::Co
     rt::VTable<StringsStorageWithIsolateGetNameFromSymbolTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateGetNameFromSymbolTestVtable {
         destroy: StringsStorageWithIsolateGetNameFromSymbolTest::destroy,
         delete: |p0| unsafe {
@@ -226,23 +222,16 @@ pub struct StringsStorageWithIsolateGetConsNameTest {
 impl StringsStorageWithIsolateGetConsNameTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"xy".as_ptr(),
             AllocationType::Young,
         ));
-        let empty_prefix_str = StringsStorage::get_cons_name(
-            storage,
-            rt::EMPTY.as_ptr(),
-            <Tagged<Name>>::from_tagged::<String>(str_.deref()),
-        );
+        let empty_prefix_str =
+            StringsStorage::get_cons_name(storage, rt::EMPTY.as_ptr(), Tagged::from_tagged(str_.deref()));
         check!(string_eq(c"xy".as_ptr(), empty_prefix_str), c"StringEq(\"xy\", empty_prefix_str)");
-        let get_str = StringsStorage::get_cons_name(
-            storage,
-            c"get ".as_ptr(),
-            <Tagged<Name>>::from_tagged::<String>(str_.deref()),
-        );
+        let get_str = StringsStorage::get_cons_name(storage, c"get ".as_ptr(), Tagged::from_tagged(str_.deref()));
         check!(string_eq(c"get xy".as_ptr(), get_str), c"StringEq(\"get xy\", get_str)");
     }
 }
@@ -251,7 +240,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_CONS_NAME_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_strings_storage_with_isolate_get_cons_name_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_GET_CONS_NAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetConsName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), UniquePtrStringsStorageWithIsolateGetConsNameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateGetConsNameTest>, UniquePtrStringsStorageWithIsolateGetConsNameTest>(TestFactoryImpl::<StringsStorageWithIsolateGetConsNameTest>::new_strings_storage_with_isolate_get_cons_name_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetConsName".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 57), UniquePtrStringsStorageWithIsolateGetConsNameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateGetConsNameTest>(TestFactoryImpl::<StringsStorageWithIsolateGetConsNameTest>::new_strings_storage_with_isolate_get_cons_name_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -287,7 +276,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_CONS_NAME_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateGetConsNameTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateGetConsNameTestVtable {
         destroy: StringsStorageWithIsolateGetConsNameTest::destroy,
         delete: |p0| unsafe {
@@ -325,7 +314,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_INT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_strings_storage_with_isolate_get_name_from_int_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_INT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), UniquePtrStringsStorageWithIsolateGetNameFromIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateGetNameFromIntTest>, UniquePtrStringsStorageWithIsolateGetNameFromIntTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromIntTest>::new_strings_storage_with_isolate_get_name_from_int_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNameFromInt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 70), UniquePtrStringsStorageWithIsolateGetNameFromIntTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateGetNameFromIntTest>(TestFactoryImpl::<StringsStorageWithIsolateGetNameFromIntTest>::new_strings_storage_with_isolate_get_name_from_int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -361,7 +350,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_GET_NAME_FROM_INT_TEST_VTABLE: rt::Const
     rt::VTable<StringsStorageWithIsolateGetNameFromIntTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateGetNameFromIntTestVtable {
         destroy: StringsStorageWithIsolateGetNameFromIntTest::destroy,
         delete: |p0| unsafe {
@@ -395,7 +384,7 @@ impl StringsStorageWithIsolateFormatTest {
         // A different format specifier that results in the same string should share
         // the string in storage.
         let formatted_str2 = StringsStorage::get_formatted(storage, c"%s".as_ptr(), rt::va!(c"xy / xy".as_ptr()));
-        let _cmp = cmp_eq_impl_3::<i8>(formatted_str, formatted_str2);
+        let _cmp = cmp_eq_impl_6(formatted_str, formatted_str2);
         rt::check!(_cmp, v8_fatal, c"formatted_str == formatted_str2");
     }
 }
@@ -404,7 +393,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_FORMAT_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_strings_storage_with_isolate_format_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_FORMAT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Format".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), UniquePtrStringsStorageWithIsolateFormatTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateFormatTest>, UniquePtrStringsStorageWithIsolateFormatTest>(TestFactoryImpl::<StringsStorageWithIsolateFormatTest>::new_strings_storage_with_isolate_format_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Format".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 86), UniquePtrStringsStorageWithIsolateFormatTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateFormatTest>(TestFactoryImpl::<StringsStorageWithIsolateFormatTest>::new_strings_storage_with_isolate_format_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -440,7 +429,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_FORMAT_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateFormatTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateFormatTestVtable {
         destroy: StringsStorageWithIsolateFormatTest::destroy,
         delete: |p0| unsafe {
@@ -463,15 +452,15 @@ pub struct StringsStorageWithIsolateFormatAndGetShareStorageTest {
 impl StringsStorageWithIsolateFormatAndGetShareStorageTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"xy".as_ptr(),
             AllocationType::Young,
         ));
-        let stored_str = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str_.deref()));
+        let stored_str = StringsStorage::get_name(storage, Tagged::from_tagged(str_.deref()));
         let formatted_str = StringsStorage::get_formatted(storage, c"%s".as_ptr(), rt::va!(c"xy".as_ptr()));
-        let _cmp = cmp_eq_impl_3::<i8>(stored_str, formatted_str);
+        let _cmp = cmp_eq_impl_6(stored_str, formatted_str);
         rt::check!(_cmp, v8_fatal, c"stored_str == formatted_str");
     }
 }
@@ -481,40 +470,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_FORMAT_AND_GET_SHARE_STORAGE_TEST_TEST_I
 
 pub unsafe fn start_strings_storage_with_isolate_format_and_get_share_storage_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_FORMAT_AND_GET_SHARE_STORAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FormatAndGetShareStorage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                104,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrStringsStorageWithIsolateFormatAndGetShareStorageTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringsStorageWithIsolateFormatAndGetShareStorageTest>,
-                    UniquePtrStringsStorageWithIsolateFormatAndGetShareStorageTest,
-                >(TestFactoryImpl::<
-                    StringsStorageWithIsolateFormatAndGetShareStorageTest,
-                >::new_strings_storage_with_isolate_format_and_get_share_storage_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FormatAndGetShareStorage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 104), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 104), UniquePtrStringsStorageWithIsolateFormatAndGetShareStorageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateFormatAndGetShareStorageTest>(TestFactoryImpl::<StringsStorageWithIsolateFormatAndGetShareStorageTest>::new_strings_storage_with_isolate_format_and_get_share_storage_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -552,7 +508,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_FORMAT_AND_GET_SHARE_STORAGE_TEST_VTABLE
     rt::VTable<StringsStorageWithIsolateFormatAndGetShareStorageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateFormatAndGetShareStorageTestVtable {
         destroy: StringsStorageWithIsolateFormatAndGetShareStorageTest::destroy,
         delete: |p0| unsafe {
@@ -576,49 +532,49 @@ impl StringsStorageWithIsolateRefcountingTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
         let a = StringsStorage::get_copy(storage, c"12".as_ptr());
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
         let b = StringsStorage::get_copy(storage, c"12".as_ptr());
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
         // Ensure that we deduplicate the string.
-        let _cmp = cmp_eq_impl_3::<i8>(a, b);
+        let _cmp = cmp_eq_impl_6(a, b);
         rt::check!(_cmp, v8_fatal, c"a == b");
         check!(StringsStorage::release(storage, a), c"storage.Release(a)");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
         check!(StringsStorage::release(storage, b), c"storage.Release(b)");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 0);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 0");
         let _cmp = cmp_eq_impl_i32_usize(0, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"0 == storage.GetStringSize()");
         check!(!StringsStorage::release(storage, c"12".as_ptr()), c"!storage.Release(\"12\")");
         // Verify that other constructors refcount as intended.
         let c = StringsStorage::get_formatted(storage, c"%d".as_ptr(), rt::va!(12i32));
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
         let d = StringsStorage::get_name_i32(storage, 12);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
-        let _cmp = cmp_eq_impl_3::<i8>(c, d);
+        let _cmp = cmp_eq_impl_6(c, d);
         rt::check!(_cmp, v8_fatal, c"c == d");
         check!(StringsStorage::release(storage, c), c"storage.Release(c)");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = cmp_eq_impl_i32_usize(2, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"2 == storage.GetStringSize()");
         check!(StringsStorage::release(storage, d), c"storage.Release(d)");
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 0);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 0");
         let _cmp = cmp_eq_impl_i32_usize(0, StringsStorage::get_string_size(storage));
         rt::check!(_cmp, v8_fatal, c"0 == storage.GetStringSize()");
@@ -630,7 +586,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_REFCOUNTING_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_strings_storage_with_isolate_refcounting_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_REFCOUNTING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Refcounting".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), UniquePtrStringsStorageWithIsolateRefcountingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateRefcountingTest>, UniquePtrStringsStorageWithIsolateRefcountingTest>(TestFactoryImpl::<StringsStorageWithIsolateRefcountingTest>::new_strings_storage_with_isolate_refcounting_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Refcounting".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 115), UniquePtrStringsStorageWithIsolateRefcountingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateRefcountingTest>(TestFactoryImpl::<StringsStorageWithIsolateRefcountingTest>::new_strings_storage_with_isolate_refcounting_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -666,7 +622,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_REFCOUNTING_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateRefcountingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateRefcountingTestVtable {
         destroy: StringsStorageWithIsolateRefcountingTest::destroy,
         delete: |p0| unsafe {
@@ -699,7 +655,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_INVALID_RELEASE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_strings_storage_with_isolate_invalid_release_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_INVALID_RELEASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidRelease".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), UniquePtrStringsStorageWithIsolateInvalidReleaseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateInvalidReleaseTest>, UniquePtrStringsStorageWithIsolateInvalidReleaseTest>(TestFactoryImpl::<StringsStorageWithIsolateInvalidReleaseTest>::new_strings_storage_with_isolate_invalid_release_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidRelease".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 162), UniquePtrStringsStorageWithIsolateInvalidReleaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateInvalidReleaseTest>(TestFactoryImpl::<StringsStorageWithIsolateInvalidReleaseTest>::new_strings_storage_with_isolate_invalid_release_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -735,7 +691,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_INVALID_RELEASE_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateInvalidReleaseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateInvalidReleaseTestVtable {
         destroy: StringsStorageWithIsolateInvalidReleaseTest::destroy,
         delete: |p0| unsafe {
@@ -758,21 +714,17 @@ pub struct StringsStorageWithIsolateCopyAndConsShareStorageTest {
 impl StringsStorageWithIsolateCopyAndConsShareStorageTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(V8_FLAGS.heap_snapshot_string_limit.value()));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             AllocationType::Young,
         ));
         let copy_str = StringsStorage::get_copy(storage, c"get foo".as_ptr());
-        let cons_str = StringsStorage::get_cons_name(
-            storage,
-            c"get ".as_ptr(),
-            <Tagged<Name>>::from_tagged::<String>(str_.deref()),
-        );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(StringsStorage::get_string_count_for_testing(storage), 1);
+        let cons_str = StringsStorage::get_cons_name(storage, c"get ".as_ptr(), Tagged::from_tagged(str_.deref()));
+        let _cmp = cmp_eq_impl_i32_lhs(StringsStorage::get_string_count_for_testing(storage), 1);
         rt::check!(_cmp, v8_fatal, c"storage.GetStringCountForTesting() == 1");
-        let _cmp = cmp_eq_impl_3::<i8>(copy_str, cons_str);
+        let _cmp = cmp_eq_impl_6(copy_str, cons_str);
         rt::check!(_cmp, v8_fatal, c"copy_str == cons_str");
     }
 }
@@ -782,40 +734,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_COPY_AND_CONS_SHARE_STORAGE_TEST_TEST_IN
 
 pub unsafe fn start_strings_storage_with_isolate_copy_and_cons_share_storage_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_COPY_AND_CONS_SHARE_STORAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CopyAndConsShareStorage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                170,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                170,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(),
-                170,
-            ),
-            UniquePtrStringsStorageWithIsolateCopyAndConsShareStorageTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<StringsStorageWithIsolateCopyAndConsShareStorageTest>,
-                    UniquePtrStringsStorageWithIsolateCopyAndConsShareStorageTest,
-                >(TestFactoryImpl::<
-                    StringsStorageWithIsolateCopyAndConsShareStorageTest,
-                >::new_strings_storage_with_isolate_copy_and_cons_share_storage_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyAndConsShareStorage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 170)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 170), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 170), UniquePtrStringsStorageWithIsolateCopyAndConsShareStorageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateCopyAndConsShareStorageTest>(TestFactoryImpl::<StringsStorageWithIsolateCopyAndConsShareStorageTest>::new_strings_storage_with_isolate_copy_and_cons_share_storage_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -853,7 +772,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_COPY_AND_CONS_SHARE_STORAGE_TEST_VTABLE:
     rt::VTable<StringsStorageWithIsolateCopyAndConsShareStorageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateCopyAndConsShareStorageTestVtable {
         destroy: StringsStorageWithIsolateCopyAndConsShareStorageTest::destroy,
         delete: |p0| unsafe {
@@ -877,24 +796,24 @@ impl StringsStorageWithIsolateTruncationTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::object!(storage = StringsStorage::construct(2));
-            let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                     as *mut FactoryBase<Factory>,
                 c"foobar".as_ptr(),
                 AllocationType::Young,
             ));
-            let stored_str = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str_.deref()));
+            let stored_str = StringsStorage::get_name(storage, Tagged::from_tagged(str_.deref()));
             check!(string_eq(c"fo".as_ptr(), stored_str), c"StringEq(\"fo\", stored_str)");
         }
         {
             rt::object!(storage = StringsStorage::construct(0));
-            let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                     as *mut FactoryBase<Factory>,
                 c"foobar".as_ptr(),
                 AllocationType::Young,
             ));
-            let stored_str = StringsStorage::get_name(storage, <Tagged<Name>>::from_tagged::<String>(str_.deref()));
+            let stored_str = StringsStorage::get_name(storage, Tagged::from_tagged(str_.deref()));
             check!(string_eq(c"foobar".as_ptr(), stored_str), c"StringEq(\"foobar\", stored_str)");
         }
     }
@@ -904,7 +823,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_TRUNCATION_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_strings_storage_with_isolate_truncation_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_TRUNCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Truncation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), UniquePtrStringsStorageWithIsolateTruncationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateTruncationTest>, UniquePtrStringsStorageWithIsolateTruncationTest>(TestFactoryImpl::<StringsStorageWithIsolateTruncationTest>::new_strings_storage_with_isolate_truncation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Truncation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 183), UniquePtrStringsStorageWithIsolateTruncationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateTruncationTest>(TestFactoryImpl::<StringsStorageWithIsolateTruncationTest>::new_strings_storage_with_isolate_truncation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -940,7 +859,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_TRUNCATION_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateTruncationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateTruncationTestVtable {
         destroy: StringsStorageWithIsolateTruncationTest::destroy,
         delete: |p0| unsafe {
@@ -963,7 +882,7 @@ pub struct StringsStorageWithIsolateUntruncatedTest {
 impl StringsStorageWithIsolateUntruncatedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(storage = StringsStorage::construct(2));
-        let str_ = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let str_ = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
             Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
                 as *mut FactoryBase<Factory>,
             c"foobar".as_ptr(),
@@ -978,7 +897,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_UNTRUNCATED_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_strings_storage_with_isolate_untruncated_test_test_info() {
     *STRINGS_STORAGE_WITH_ISOLATE_UNTRUNCATED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Untruncated".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), UniquePtrStringsStorageWithIsolateUntruncatedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StringsStorageWithIsolateUntruncatedTest>, UniquePtrStringsStorageWithIsolateUntruncatedTest>(TestFactoryImpl::<StringsStorageWithIsolateUntruncatedTest>::new_strings_storage_with_isolate_untruncated_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringsStorageWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Untruncated".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/strings-storage-unittest.cc".as_ptr(), 201), UniquePtrStringsStorageWithIsolateUntruncatedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringsStorageWithIsolateUntruncatedTest>(TestFactoryImpl::<StringsStorageWithIsolateUntruncatedTest>::new_strings_storage_with_isolate_untruncated_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1014,7 +933,7 @@ pub static STRINGS_STORAGE_WITH_ISOLATE_UNTRUNCATED_TEST_VTABLE: rt::Const<(
     rt::VTable<StringsStorageWithIsolateUntruncatedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StringsStorageWithIsolateUntruncatedTestVtable {
         destroy: StringsStorageWithIsolateUntruncatedTest::destroy,
         delete: |p0| unsafe {

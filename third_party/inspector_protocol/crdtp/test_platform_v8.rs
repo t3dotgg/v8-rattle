@@ -20,7 +20,7 @@ pub unsafe fn utf16_to_utf8(ret: *mut string, in_: span<u16, *const u16>) {
 
 pub unsafe fn utf8_to_utf16(ret: *mut vector<u16, allocator<u16>>, in_: span<u8, *const u8>) {
     rt::object!(u16string, utf16 = v8_string_conversions::utf8_to_utf16(in_.data() as *const i8, in_.size()));
-    *ret = vector::<u16, allocator<u16>>::with_first_first::<*const u16, *const u16>(
+    *ret = vector::with_first_first::<*const u16, _>(
         u16string::data_mut(utf16),
         (u16string::data_mut(utf16) as *const u16).add(u16string::size(utf16)),
     );

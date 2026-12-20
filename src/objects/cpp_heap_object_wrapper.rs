@@ -20,6 +20,8 @@ use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_js_object_heap_object};
 
 /// Helper union that doesn't actually exist as type. Used to get and set the cpp
 /// heap pointer for objects that are associated with one. Use by value.
@@ -38,66 +40,48 @@ impl CppHeapObjectWrapper {
 
     #[inline(always)]
     pub unsafe fn from(object: TaggedUnion<UnionCppGCManagedBase>) -> Self {
+        // DCHECK(is_cpp_heap_pointer_wrapper_object(object));
         if is_cpp_heap_external_object_heap_object(object.base) {
-            return Self::new(cast::<
-                TaggedUnion<UnionCppGCManagedBase>,
-                Tagged<CppHeapExternalObject>,
-                CppHeapExternalObject,
-                UnionCppGCManagedBase,
-            >(object));
+            return Self::new(cast::<CppHeapExternalObject, UnionCppGCManagedBase, _, _>(object));
         }
         if is_cpp_gc_managed_base_heap_object(object.base) {
-            return Self::from_cpp_gc_managed_base(cast::<
-                TaggedUnion<UnionCppGCManagedBase>,
-                Tagged<CppGCManagedBase>,
-                CppGCManagedBase,
-                UnionCppGCManagedBase,
-            >(object));
+            return Self::from_cpp_gc_managed_base(cast::<CppGCManagedBase, UnionCppGCManagedBase, _, _>(object));
         }
         if is_external_string_heap_object(object.base) {
-            return Self::from_external_string(cast::<
-                TaggedUnion<UnionCppGCManagedBase>,
-                Tagged<ExternalString>,
-                ExternalString,
-                UnionCppGCManagedBase,
-            >(object));
+            return Self::from_external_string(cast::<ExternalString, UnionCppGCManagedBase, _, _>(object));
         }
-        Self::from_js_object(cast::<
-            TaggedUnion<UnionCppGCManagedBase>,
-            Tagged<JSObject>,
-            JSObject,
-            UnionCppGCManagedBase,
-        >(object))
+        rt::dcheck!(is_js_object_heap_object(object.base));
+        Self::from_js_object(cast::<JSObject, UnionCppGCManagedBase, _, _>(object))
     }
 
     #[inline(always)]
+    // DCHECK(is_cpp_heap_pointer_wrapper_object(object));
     pub unsafe fn new(object: Tagged<CppHeapExternalObject>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppHeapExternalObject>(object),
+            object: TaggedUnion::from_tagged(object),
             offset: offset_of!(CppHeapExternalObject, cpp_heap_wrappable) as i32,
         }
     }
 
     #[inline(always)]
+    // DCHECK(is_cpp_heap_pointer_wrapper_object(object));
     pub unsafe fn from_cpp_gc_managed_base(object: Tagged<CppGCManagedBase>) -> Self {
-        Self {
-            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(object),
-            offset: offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
-        }
+        Self { object: TaggedUnion::from_tagged(object), offset: offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32 }
     }
 
     #[inline(always)]
+    // DCHECK(is_cpp_heap_pointer_wrapper_object(object));
     pub unsafe fn from_external_string(object: Tagged<ExternalString>) -> Self {
-        Self {
-            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<ExternalString>(object),
-            offset: offset_of!(ExternalString, base.resource) as i32,
-        }
+        Self { object: TaggedUnion::from_tagged(object), offset: offset_of!(ExternalString, base.resource) as i32 }
     }
 
     #[inline(always)]
+    // DCHECK(is_cpp_heap_pointer_wrapper_object(object));
+    // DCHECK(is_js_api_wrapper_object(object));
+    // DCHECK(is_jsapi_object_with_embedder_slots(object) || is_js_special_object(object));
     pub unsafe fn from_js_object(object: Tagged<JSObject>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<JSObject>(object),
+            object: TaggedUnion::from_tagged(object),
             offset: offset_of!(JSAPIObjectWithEmbedderSlots, cpp_heap_wrappable) as i32,
         }
     }

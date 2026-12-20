@@ -18,35 +18,28 @@
 // From third_party/libc++/src/include/__type_traits/integral_constant.h, third_party/libc++/src/include/__type_traits/invoke.h, third_party/libc++/src/include/__type_traits/make_unsigned.h
 
 use crate::include::v8_unwinder::MemoryRange;
-use crate::lib::functional;
-use crate::lib::algorithm::{FindGenericClosure, LessVoid, __equal_to};
+use crate::lib::algorithm::FindGenericClosure;
 use crate::lib::array::array;
-use crate::lib::functional::{EqualToVoid, RangesLess};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::span::span;
-use crate::lib::string::string;
-use crate::lib::tuple::{TupleI16I32U8, TupleI16U8, TupleI32_2};
+use crate::lib::tuple::{TupleI16I32U8, TupleI16U8, TupleI32};
 use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_void_return_wrapper, integral_constant};
 use crate::lib::utility::{PairU8SpanDomainDispatcher, PairU8SpanU8, pair};
-use crate::lib::variant::{__convert_to_bool, monostate};
+use crate::lib::variant::monostate;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::label::Label;
-use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::VariableMode;
 use crate::src::compiler::backend::instruction::RpoNumber;
 use crate::src::compiler::backend::register_allocator::{
-    InactiveLiveRangeOrdering, LifetimePosition, LiveRange, LiveRangeOrdering, SpillRange, TopLevelLiveRange,
-    UseInterval, UsePosition,
+    LifetimePosition, LiveRange, LiveRangeOrdering, SpillRange, TopLevelLiveRange, UseInterval, UsePosition,
 };
 use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::compiler::heap_refs::{MapRef, NameRef};
 use crate::src::compiler::js_operator::PrintEmbeddedHintParameterClosure;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{Opcode, SwitchOpCase};
-use crate::src::copies::lib::functional::logical_not;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags_impl::Flag;
@@ -78,9 +71,8 @@ use crate::src::maglev::x64::maglev_ir_x64::ReduceInterruptBudgetType;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::objects::ObjectConversion;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
-use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::profiler::heap_snapshot_generator::HeapSnapshot;
-use crate::src::profiler::profile_generator::{CpuProfile, CpuProfileSampleInfo, SourcePositionTuple};
+use crate::src::profiler::profile_generator::{CpuProfile, CpuProfileSampleInfo};
 use crate::src::regexp::regexp_bytecodes::{
     Bytecode, BytecodeOperandNamesOperandPushBacktrack, BytecodeOperandNamesOperandSkipUntilBitInTable,
     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable, BytecodeOperandNamesOperandSkipUntilOneOfMasked3,
@@ -92,8 +84,8 @@ use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::snapshot::embedded::embedded_data::BuiltinLookupEntry;
 use crate::src::snapshot::sort_builtins::Cluster;
 use crate::src::wasm::canonical_types::{CanonicalEquality, CanonicalType};
-use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
-use crate::src::wasm::wasm_debug::{DebugSideTableEntry, EntryPositionLess, EntryValue};
+use crate::src::wasm::value_type::CanonicalValueType;
+use crate::src::wasm::wasm_debug::EntryValue;
 use crate::src::wasm::wasm_engine::WeakScriptHandle;
 use crate::src::wasm::wasm_module::WasmMemory;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilderWasmDataSegment;
@@ -484,7 +476,7 @@ pub unsafe fn __invoke_rpo_number(__args: impl Fn(RpoNumber) -> bool + Copy, __a
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_use_position(
+pub unsafe fn __invoke_use_position(
     __args: impl Fn(*mut UsePosition, LifetimePosition) -> bool + Copy,
     __args_2: *mut UsePosition,
     __args_3: LifetimePosition,
@@ -493,7 +485,7 @@ pub unsafe fn __invoke_closure_use_position(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_lifetime_position(
+pub unsafe fn __invoke_lifetime_position(
     __args: impl Fn(LifetimePosition, UseInterval) -> bool + Copy,
     __args_2: LifetimePosition,
     __args_3: UseInterval,
@@ -510,7 +502,7 @@ pub unsafe fn __invoke_spill_range(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_live_range(
+pub unsafe fn __invoke_live_range(
     __args: impl Fn(*const LiveRange, LifetimePosition) -> bool + Copy,
     __args_2: *mut LiveRange,
     __args_3: LifetimePosition,
@@ -527,7 +519,7 @@ pub unsafe fn __invoke_print_embedded_hint_parameter_closure(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_switch_op_case(
+pub unsafe fn __invoke_switch_op_case_switch_op_case(
     __args: impl Fn(SwitchOpCase, SwitchOpCase) -> bool + Copy,
     __args_2: SwitchOpCase,
     __args_3: SwitchOpCase,
@@ -536,12 +528,15 @@ pub unsafe fn __invoke_closure_switch_op_case(
 }
 
 #[inline]
-pub unsafe fn __invoke_switch_op_case(__args: impl Fn(SwitchOpCase) -> bool + Copy, __args_2: SwitchOpCase) -> bool {
+pub unsafe fn __invoke_switch_op_case_closure(
+    __args: impl Fn(SwitchOpCase) -> bool + Copy,
+    __args_2: SwitchOpCase,
+) -> bool {
     __args(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_memory_range(
+pub unsafe fn __invoke_memory_range(
     __args: impl Fn(MemoryRange, MemoryRange) -> bool + Copy,
     __args_2: MemoryRange,
     __args_3: MemoryRange,
@@ -550,16 +545,12 @@ pub unsafe fn __invoke_closure_memory_range(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_str(
-    __args: impl Fn(*const i8, i32) -> bool + Copy,
-    __args_2: *const i8,
-    __args_3: i32,
-) -> bool {
+pub unsafe fn __invoke_str(__args: impl Fn(*const i8, i32) -> bool + Copy, __args_2: *const i8, __args_3: i32) -> bool {
     __args(__args_2, __args_3)
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_flag(
+pub unsafe fn __invoke_flag(
     __args: impl Fn(*const Flag, *const rt::c_void) -> bool + Copy,
     __args_2: *mut Flag,
     __args_3: *const rt::c_void,
@@ -610,7 +601,7 @@ pub unsafe fn __invoke_callback_data_2(
 }
 
 #[inline]
-pub unsafe fn __invoke_compressed_object_slot(
+pub unsafe fn __invoke_clear_flushed_js_functions_closure(
     __args: *mut ClearFlushedJsFunctionsClosure,
     __args_2: TaggedHeapObject,
     __args_3: CompressedObjectSlot,
@@ -643,7 +634,7 @@ pub unsafe fn __invoke_large_page(__args: impl Fn(*mut LargePage) -> bool + Copy
 }
 
 #[inline]
-pub unsafe fn __invoke_deoptimize_reason(
+pub unsafe fn __invoke_hash_node_closure_i32(
     __args: *mut HashNodeClosure<CheckValueEqualsInt32>,
     __args_2: *mut i32,
     __args_3: *mut DeoptimizeReason,
@@ -652,7 +643,7 @@ pub unsafe fn __invoke_deoptimize_reason(
 }
 
 #[inline]
-pub unsafe fn __invoke_hash_node_closure(
+pub unsafe fn __invoke_hash_node_closure_name_ref(
     __args: *mut HashNodeClosure<ThrowReferenceErrorIfTdzHole>,
     __args_2: *mut NameRef,
 ) -> usize {
@@ -668,12 +659,16 @@ pub unsafe fn __invoke_maglev_loop_peel_info(
 }
 
 #[inline]
-pub unsafe fn __invoke(__args: *mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>) -> *mut NewConsString {
+pub unsafe fn __invoke_try_cse_closure(
+    __args: *mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>,
+) -> *mut NewConsString {
     TryCSEClosure::<NewConsString, array<*mut ValueNode, 3>>::call_new_cons_string(__args)
 }
 
 #[inline]
-pub unsafe fn __invoke_2(__args: *mut TryCSEClosure<Float64ToSilencedFloat64>) -> *mut Float64ToSilencedFloat64 {
+pub unsafe fn __invoke_try_cse_closure_2(
+    __args: *mut TryCSEClosure<Float64ToSilencedFloat64>,
+) -> *mut Float64ToSilencedFloat64 {
     <TryCSEClosure<Float64ToSilencedFloat64>>::call_float64_to_silenced_float64(__args)
 }
 
@@ -683,7 +678,7 @@ pub unsafe fn __invoke_value_node(__args: impl Fn(*mut ValueNode) -> bool + Copy
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u32_spill_slot_info(
+pub unsafe fn __invoke_u32_spill_slot_info(
     __args: impl Fn(u32, SpillSlotInfo) -> bool + Copy,
     __args_2: u32,
     __args_3: SpillSlotInfo,
@@ -723,11 +718,11 @@ pub unsafe fn __invoke_for_each_operand_closure(
     __args: *mut ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>,
     __args_2: integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
 ) {
-    ForEachOperandClosure::<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>::call_bytecode_operand_names_operand_for_each_operand_of_type_closure(__args, __args_2);
+    ForEachOperandClosure::<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>::call_with_ops_for_each_operand_of_type_closure(__args, __args_2);
 }
 
 #[inline]
-pub unsafe fn __invoke_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure(
     ret: *mut TupleI16I32U8,
     __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
@@ -737,13 +732,13 @@ pub unsafe fn __invoke_bytecode_operand_names_operand_get_argument_values_as_tup
     __args_6: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilBitInTable>::call_skip_until_bit_in_table(
+    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilBitInTable>::call_with_6_ops(
         ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
     ret: *mut TupleI16U8,
     __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
@@ -754,14 +749,14 @@ pub unsafe fn __invoke_bytecode_operand_names_operand_bytecode_operand_names_ope
     __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     __args_8: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilGtOrNotBitInTable>::call_bytecode_operands(
+    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilGtOrNotBitInTable>::call_with_7_ops_bytecode_operands(
         ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand(
-    ret: *mut TupleI32_2<i16, ZoneVector<u8>, *mut Label>,
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand(
+    ret: *mut TupleI32<i16, ZoneVector<u8>, *mut Label>,
     __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
@@ -784,11 +779,15 @@ pub unsafe fn __invoke_bytecode_operand_names_operand_bytecode_operand_names_ope
     __args_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     __args_21: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked3>::call_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand(ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10, __args_11, __args_12, __args_13, __args_14, __args_15, __args_16, __args_17, __args_18, __args_19, __args_20, __args_21);
+    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked3>::call_with_20_ops(
+        ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
+        __args_11, __args_12, __args_13, __args_14, __args_15, __args_16, __args_17, __args_18, __args_19, __args_20,
+        __args_21,
+    );
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u32_builtin_lookup_entry(
+pub unsafe fn __invoke_u32_builtin_lookup_entry(
     __args: impl Fn(u32, BuiltinLookupEntry) -> bool + Copy,
     __args_2: u32,
     __args_3: BuiltinLookupEntry,
@@ -802,7 +801,7 @@ pub unsafe fn __invoke_cluster(__args: impl Fn(*const Cluster) -> bool + Copy, _
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_entry_value(
+pub unsafe fn __invoke_entry_value(
     __args: impl Fn(*const EntryValue, i32) -> bool + Copy,
     __args_2: *const EntryValue,
     __args_3: i32,
@@ -840,16 +839,12 @@ pub unsafe fn __invoke_wasm_memory(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u32_usize(
-    __args: impl Fn(u32, usize) -> bool + Copy,
-    __args_2: u32,
-    __args_3: usize,
-) -> bool {
+pub unsafe fn __invoke_u32_usize(__args: impl Fn(u32, usize) -> bool + Copy, __args_2: u32, __args_3: usize) -> bool {
     __args(__args_2, __args_3)
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8(
+pub unsafe fn __invoke_u8(
     __args: impl Fn(*const PairU8SpanU8, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const PairU8SpanU8,
     __args_3: span<u8, *const u8>,
@@ -858,7 +853,7 @@ pub unsafe fn __invoke_closure_u8(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_2(
+pub unsafe fn __invoke_u8_2(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -867,7 +862,7 @@ pub unsafe fn __invoke_closure_u8_2(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_3(
+pub unsafe fn __invoke_u8_3(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -876,7 +871,7 @@ pub unsafe fn __invoke_closure_u8_3(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_4(
+pub unsafe fn __invoke_u8_4(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -885,7 +880,7 @@ pub unsafe fn __invoke_closure_u8_4(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_5(
+pub unsafe fn __invoke_u8_5(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -894,7 +889,7 @@ pub unsafe fn __invoke_closure_u8_5(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_6(
+pub unsafe fn __invoke_u8_6(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -903,7 +898,7 @@ pub unsafe fn __invoke_closure_u8_6(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_7(
+pub unsafe fn __invoke_u8_7(
     __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
     __args_3: span<u8, *const u8>,
@@ -912,7 +907,7 @@ pub unsafe fn __invoke_closure_u8_7(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_u8_8(
+pub unsafe fn __invoke_u8_8(
     __args: impl Fn(*const PairU8SpanDomainDispatcher, span<u8, *const u8>) -> bool + Copy,
     __args_2: *const PairU8SpanDomainDispatcher,
     __args_3: span<u8, *const u8>,
@@ -921,7 +916,7 @@ pub unsafe fn __invoke_closure_u8_8(
 }
 
 #[inline]
-pub unsafe fn __invoke_closure_deserializer_descriptor_field(
+pub unsafe fn __invoke_deserializer_descriptor_field(
     __args: impl Fn(*const DeserializerDescriptorField, span<i8, *const i8>) -> bool + Copy,
     __args_2: *const DeserializerDescriptorField,
     __args_3: span<i8, *const i8>,
@@ -962,12 +957,12 @@ pub unsafe fn __invoke_find_generic_closure(
 }
 
 #[inline]
-pub unsafe fn __invoke_fn(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
+pub unsafe fn __invoke_fn_fn(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
     rt::known(__args)(__args_2 as u8)
 }
 
 #[inline]
-pub unsafe fn __invoke_canonical_type(
+pub unsafe fn __invoke_member_canonical_type(
     __args: *mut rt::MemberFn,
     __args_2: *const CanonicalEquality,
     __args_3: *const CanonicalType,
@@ -982,7 +977,7 @@ pub unsafe fn __invoke_canonical_type(
 }
 
 #[inline]
-pub unsafe fn __invoke_canonical_value_type(
+pub unsafe fn __invoke_member_canonical_value_type(
     __args: *mut rt::MemberFn,
     __args_2: *const CanonicalEquality,
     __args_3: CanonicalValueType,
@@ -996,140 +991,17 @@ pub unsafe fn __invoke_canonical_value_type(
 }
 
 #[inline]
-pub unsafe fn __invoke_member(__args: *mut rt::MemberFn, __args_2: *const LoopInfo) -> i32 {
+pub unsafe fn __invoke_member_loop_info(__args: *mut rt::MemberFn, __args_2: *const LoopInfo) -> i32 {
     (*__args).get::<unsafe fn(*const LoopInfo) -> i32, _>(__args_2)((*__args).adjust(__args_2 as *mut LoopInfo))
 }
 
 #[inline]
-pub unsafe fn __invoke_member_ref(__args: *mut rt::MemberFn, __args_2: *mut LoopInfo) -> i32 {
+pub unsafe fn __invoke_member_loop_info_ref(__args: *mut rt::MemberFn, __args_2: *mut LoopInfo) -> i32 {
     (*__args).get::<unsafe fn(*const LoopInfo) -> i32, _>(__args_2)((*__args).adjust(__args_2))
 }
 
 #[inline]
-pub unsafe fn __invoke_monostate(
-    __args: __convert_to_bool<EqualToVoid>,
-    __args_2: monostate,
-    __args_3: monostate,
-) -> bool {
-    __args.call_monostate(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_binary_operation_hint(
-    __args: __convert_to_bool<EqualToVoid>,
-    __args_2: BinaryOperationHint,
-    __args_3: BinaryOperationHint,
-) -> bool {
-    __args.call_binary_operation_hint(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_compare_operation_hint(
-    __args: __convert_to_bool<EqualToVoid>,
-    __args_2: CompareOperationHint,
-    __args_3: CompareOperationHint,
-) -> bool {
-    __args.call_compare_operation_hint(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_equal_to(__args: __equal_to, __args_2: i8, __args_3: u8) -> bool {
-    __args.call_i8_u8(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_string(__args: __equal_to, __args_2: *const string, __args_3: *const string) -> bool {
-    __args.call_string(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_i8(__args: __equal_to, __args_2: u8, __args_3: i8) -> bool {
-    __args.call_u8_i8(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u16(__args: __equal_to, __args_2: u16, __args_3: u16) -> bool {
-    __args.call_u16(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_op_index(__args: __equal_to, __args_2: OpIndex, __args_3: OpIndex) -> bool {
-    __args.call_op_index(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_value_type(__args: __equal_to, __args_2: ValueType, __args_3: ValueType) -> bool {
-    __args.call_value_type(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_f64(__args: __equal_to, __args_2: f64, __args_3: f64) -> bool {
-    __args.call_f64(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_f32(__args: __equal_to, __args_2: f32, __args_3: f32) -> bool {
-    __args.call_f32(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u32_ref(__args: __equal_to, __args_2: u32, __args_3: u32) -> bool {
-    __args.call_u32(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_machine_type(__args: __equal_to, __args_2: MachineType, __args_3: MachineType) -> bool {
-    __args.call_machine_type(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_void(__args: LessVoid, __args_2: u8, __args_3: u8) -> bool {
-    __args.call_u8_u8(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_usize(__args: LessVoid, __args_2: usize, __args_3: usize) -> bool {
-    __args.call_usize_usize(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_source_position_tuple(
-    __args: LessVoid,
-    __args_2: SourcePositionTuple,
-    __args_3: SourcePositionTuple,
-) -> bool {
-    __args.call_source_position_tuple(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_use_interval(__args: LessVoid, __args_2: UseInterval, __args_3: UseInterval) -> bool {
-    __args.call_use_interval(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u32(__args: functional::LessVoid, __args_2: u32, __args_3: u32) -> bool {
-    __args.call_u32(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_usize_logical_not(__args: logical_not, __args_2: usize) -> bool { __args.call(__args_2) }
-
-#[inline]
-pub unsafe fn __invoke_isize(__args: RangesLess, __args_2: isize, __args_3: isize) -> bool {
-    __args.call_isize(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_live_range(
-    __args: InactiveLiveRangeOrdering,
-    __args_2: *mut LiveRange,
-    __args_3: *mut LiveRange,
-) -> bool {
-    __args.call(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_top_level_live_range(
+pub unsafe fn __invoke_live_range_ordering(
     __args: LiveRangeOrdering,
     __args_2: *mut TopLevelLiveRange,
     __args_3: *mut TopLevelLiveRange,
@@ -1138,16 +1010,7 @@ pub unsafe fn __invoke_top_level_live_range(
 }
 
 #[inline]
-pub unsafe fn __invoke_debug_side_table_entry(
-    __args: EntryPositionLess,
-    __args_2: *const DebugSideTableEntry,
-    __args_3: *const DebugSideTableEntry,
-) -> bool {
-    __args.call(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_object_conversion(
+pub unsafe fn __invoke_fn_object_conversion(
     __args: Option<unsafe fn(*mut MaglevAssembler, i32, u8, u8, *mut ToNumberOrNumeric, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ObjectConversion,
@@ -1167,7 +1030,7 @@ pub unsafe fn __invoke_object_conversion(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_register(
+pub unsafe fn __invoke_fn_fn_register(
     __args: Option<
         unsafe fn(*mut MaglevAssembler, u8, u8, u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, usize),
     >,
@@ -1193,7 +1056,7 @@ pub unsafe fn __invoke_register_register(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_register_snapshot(
+pub unsafe fn __invoke_fn_register_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: Register,
@@ -1213,7 +1076,7 @@ pub unsafe fn __invoke_register_register_snapshot(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_zone_label_ref(
+pub unsafe fn __invoke_fn_register_load_context_slot(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: Register,
@@ -1225,7 +1088,7 @@ pub unsafe fn __invoke_register_zone_label_ref(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_map_ref(
+pub unsafe fn __invoke_fn_fn_register_snapshot(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16)>,
     __args_2: *mut MaglevAssembler,
     __args_3: Register,
@@ -1249,7 +1112,7 @@ pub unsafe fn __invoke_register_map_ref(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_maglev_assembler(
+pub unsafe fn __invoke_fn_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: Register,
@@ -1259,7 +1122,7 @@ pub unsafe fn __invoke_register_maglev_assembler(
 }
 
 #[inline]
-pub unsafe fn __invoke_builtin_string_prototype_char_code_or_code_point_at_mode(
+pub unsafe fn __invoke_fn_maglev_assembler_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, u32, RegisterSnapshot, usize, u8, u8, u8)>,
     __args_2: *mut MaglevAssembler,
     __args_3: BuiltinStringPrototypeCharCodeOrCodePointAtMode,
@@ -1281,7 +1144,7 @@ pub unsafe fn __invoke_builtin_string_prototype_char_code_or_code_point_at_mode(
 }
 
 #[inline]
-pub unsafe fn __invoke_check_value_equals_string(
+pub unsafe fn __invoke_fn_deoptimize_reason(
     __args: Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, u8)>,
     __args_2: *mut MaglevAssembler,
     __args_3: *mut CheckValueEqualsString,
@@ -1292,7 +1155,7 @@ pub unsafe fn __invoke_check_value_equals_string(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_zone_label_ref_i32(
+pub unsafe fn __invoke_fn_register_snapshot_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1305,7 +1168,7 @@ pub unsafe fn __invoke_register_snapshot_zone_label_ref_i32(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_zone_label_ref_register(
+pub unsafe fn __invoke_fn_register_snapshot_zone_label_ref_2(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1325,7 +1188,7 @@ pub unsafe fn __invoke_register_snapshot_zone_label_ref_register(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_register_register(
+pub unsafe fn __invoke_fn_zone_label_ref_2(
     __args: Option<
         unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
     >,
@@ -1355,7 +1218,7 @@ pub unsafe fn __invoke_register_snapshot_register_register(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_maglev_assembler(
+pub unsafe fn __invoke_fn_check_maps_with_migration_and_deopt(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1366,7 +1229,7 @@ pub unsafe fn __invoke_register_snapshot_maglev_assembler(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_register_zone_label_ref(
+pub unsafe fn __invoke_fn_register_snapshot_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1386,7 +1249,7 @@ pub unsafe fn __invoke_register_snapshot_register_zone_label_ref(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_migrate_map_if_needed(
+pub unsafe fn __invoke_fn_register_snapshot_migrate_map_if_needed(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1406,7 +1269,7 @@ pub unsafe fn __invoke_register_snapshot_migrate_map_if_needed(
 }
 
 #[inline]
-pub unsafe fn __invoke_register_snapshot_fn(
+pub unsafe fn __invoke_fn_zone_label_ref_move(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration)>,
     __args_2: *mut MaglevAssembler,
     __args_3: RegisterSnapshot,
@@ -1418,7 +1281,7 @@ pub unsafe fn __invoke_register_snapshot_fn(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_i32_trusted_pointer_tag(
+pub unsafe fn __invoke_fn_maglev_assembler_i32(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1440,7 +1303,7 @@ pub unsafe fn __invoke_zone_label_ref_i32_trusted_pointer_tag(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_i32_value_is_compressed(
+pub unsafe fn __invoke_fn_maglev_assembler_i32_2(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, u32)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1462,7 +1325,7 @@ pub unsafe fn __invoke_zone_label_ref_i32_value_is_compressed(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_register_register(
+pub unsafe fn __invoke_fn_maglev_assembler_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, u32)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1484,7 +1347,7 @@ pub unsafe fn __invoke_zone_label_ref_register_register(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_register_checked_internalized_string(
+pub unsafe fn __invoke_fn_checked_internalized_string(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1496,7 +1359,7 @@ pub unsafe fn __invoke_zone_label_ref_register_checked_internalized_string(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_builtin(
+pub unsafe fn __invoke_fn_function_entry_stack_check(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut FunctionEntryStackCheck, Builtin, i32)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1508,7 +1371,7 @@ pub unsafe fn __invoke_zone_label_ref_builtin(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_fn(
+pub unsafe fn __invoke_fn_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut maglev_ir::Node)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1518,7 +1381,7 @@ pub unsafe fn __invoke_zone_label_ref_fn(
 }
 
 #[inline]
-pub unsafe fn __invoke_zone_label_ref_reduce_interrupt_budget_type(
+pub unsafe fn __invoke_fn_reduce_interrupt_budget_type(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut maglev_ir::Node, i32)>,
     __args_2: *mut MaglevAssembler,
     __args_3: ZoneLabelRef,
@@ -1530,8 +1393,8 @@ pub unsafe fn __invoke_zone_label_ref_reduce_interrupt_budget_type(
 
 impl __invoke_void_return_wrapper<bool> {
     #[inline]
-    pub unsafe fn __call_variable_mode(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
-        __invoke_fn(__args, __args_2)
+    pub unsafe fn __call_false(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
+        __invoke_fn_fn(__args, __args_2)
     }
 }
 
@@ -1543,13 +1406,13 @@ impl InvokeVoidReturnWrapperVoid {
         __args_3: CompressedObjectSlot,
         __args_4: TaggedHeapObject,
     ) {
-        __invoke_compressed_object_slot(__args, __args_2, __args_3, __args_4);
+        __invoke_clear_flushed_js_functions_closure(__args, __args_2, __args_3, __args_4);
     }
 }
 
 #[inline]
 pub unsafe fn __invoke_r_bool(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
-    __invoke_void_return_wrapper::<bool>::__call_variable_mode(__args, __args_2)
+    __invoke_void_return_wrapper::<bool>::__call_false(__args, __args_2)
 }
 
 #[inline]

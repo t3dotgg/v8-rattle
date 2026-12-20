@@ -68,9 +68,9 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     let m_x2: BigInt<128, 2> = {
         let mut t = rt::room!(BigInt<64, 1>);
         let mut t_2 = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t_2, mant_x);
-        BigInt::<64, 1>::ful_mul::<128, 2>(&raw mut t, &raw mut t_2)
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t_2, mant_x);
+        BigInt::ful_mul::<128, 2>(&raw mut t, &raw mut t_2)
     }; // lsb = 2^-126
     // Since Frac128(m_x2.val) represents m_x^2 / 4 (lsb = 2^-128) and m_x_frac
     // represents m_x / 2 (lsb = 2^-127), their Frac128 product (>> 128)
@@ -98,13 +98,13 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     // Add |x| and |x|^3 * P(x^2), normalizing on carry out:
     let mut x_m = (*m_x_frac).base; // lsb = 2^(exp_x - 127)
     let mut exp_res = exp_x.wrapping_sub(127);
-    if BigInt::<128, 2>::add_overflow(&raw mut x_m, &raw const y_m.base) != 0 {
+    if BigInt::add_overflow(&raw mut x_m, &raw const y_m.base) != 0 {
         {
             let mut t = rt::room!(BigInt<128, 2>);
             x_m = bitor(
                 &x_m.shr(1),
                 &(*{
-                    BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
+                    BigInt::construct_from_value::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
                     &raw mut t
                 })
                 .shl(127),
@@ -116,7 +116,7 @@ pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
     (*r).sign = xbits.base.base.base.sign();
     (*r).exponent = exp_res;
     (*r).mantissa = x_m;
-    DyadicFloat::<128, 2>::to_f64(r)
+    DyadicFloat::to_value(r)
 }
 
 /// Polynomial approximations for sinh(u * log(2)) and cosh(u * log(2)) - 1 on
@@ -197,8 +197,8 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     //   p = mant_x * LOG2_E_192.log2_b has lsb = 2^(exp_x - 254)
     let mut p: BigInt<256, 4> = {
         let mut t = rt::room!(BigInt<64, 1>);
-        BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
-        BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t)
+        BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
+        BigInt::ful_mul::<256, 4>(&raw const (*LOG2_E_192.p()).log2_b, &raw mut t)
     };
     // Nearest-integer range reduction:
     //   k_p = round(|z| * 2^4),  u = |z| - k_p * 2^-4 in [-2^-5, 2^-5]
@@ -210,16 +210,16 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         // Since p.val[3] has lsb = 2^(exp_x - 62), the 2^-5 bit of |z| is at bit
         // shr = 57 - exp_x (in [48, 63]) of p.val[3]:
         let shr: i32 = 57i32.wrapping_sub(exp_x);
-        let k_twice = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32); // floor(|z| * 2^5), lsb = 2^-5
+        let k_twice = (*array::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32); // floor(|z| * 2^5), lsb = 2^-5
         k_p = (k_twice.wrapping_add(1) >> 1) as i32;
         // Shift p left by shl = 64 - shr = exp_x + 7 (in [1, 16]) so that the top
         // two limbs hold the fractional bits of 32 * (|z| - k_p * 2^-4) with
         // lsb = 2^-128:
         let shl = exp_x.wrapping_add(7);
-        let v_lo = (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
-            | (*array::<4>::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
-        let v_hi = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
-            | (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
+        let v_lo = (*array::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
+            | (*array::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
+        let v_hi = (*array::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
+            | (*array::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
         rt::local!(u_bits = Frac128::construct_from_usize(&[v_lo, v_hi]));
         // When u < 0 (k_twice is odd), one's-complement negation (~u_bits) gives
         // v = 32 * |u| in [0, 1) to within 2^-128:
@@ -232,8 +232,8 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         let shift_v = (-7i32).wrapping_sub(exp_x) as usize;
         rt::local!(
             p_hi = Frac128::construct_from_usize(&[
-                *array::<4>::index_mut(&raw mut p.val, 2),
-                *array::<4>::index_mut(&raw mut p.val, 3)
+                *array::index_mut(&raw mut p.val, 2),
+                *array::index_mut(&raw mut p.val, 3)
             ])
         );
         (*p_hi).shr(shift_v)
@@ -282,24 +282,24 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         i -= 1;
     }
     odd_lo = Frac64::add(&Frac64::mul(&raw const odd_lo, w_hi), {
-        rt::local!(v_2 = Frac64::construct(*array::<2>::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 0)));
+        rt::local!(v_2 = Frac64::construct(*array::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 0)));
         *v_2
     });
     even_lo = Frac64::add(&Frac64::mul(&raw const even_lo, w_hi), {
-        rt::local!(v_2 = Frac64::construct(*array::<2>::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 0)));
+        rt::local!(v_2 = Frac64::construct(*array::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 0)));
         *v_2
     });
     // Low-degree Horner steps (k = 2, 1, 0) in 128-bit fixed-point:
     rt::local!(
         p_odd = Frac128::construct_from_usize(&[
-            *array::<1>::index_mut(&raw mut odd_lo.base.val, 0),
-            *array::<2>::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 1)
+            *array::index_mut(&raw mut odd_lo.base.val, 0),
+            *array::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 1)
         ])
     ); // lsb = 2^-128
     rt::local!(
         p_even = Frac128::construct_from_usize(&[
-            *array::<1>::index_mut(&raw mut even_lo.base.val, 0),
-            *array::<2>::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 1)
+            *array::index_mut(&raw mut even_lo.base.val, 0),
+            *array::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 1)
         ])
     ); // lsb = 2^-128
     let mut i: i32 = 2;
@@ -317,6 +317,6 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
     // Normalize r_m and round 2^hi_p * r_m (with lsb = 2^(hi_p - 127)) to double
     // in the current rounding mode:
     let sign: Sign = if is_sinh { xbits.base.base.base.sign() } else { Sign::POS };
-    rt::local!(r = DyadicFloat::<128, 2>::construct_with_s(sign, hi_p - 127, r_m.base));
-    DyadicFloat::<128, 2>::to_f64(r)
+    rt::local!(r = DyadicFloat::<128, 2>::construct_with_sign(sign, hi_p - 127, r_m.base));
+    DyadicFloat::to_value(r)
 }

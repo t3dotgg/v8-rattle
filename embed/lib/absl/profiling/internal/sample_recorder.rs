@@ -70,17 +70,16 @@ pub struct HashtablezSampler {
 
 impl HashtablezSampler {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).dropped_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).size_estimate = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).max_samples = atomic::<usize, AtomicBaseTrue<usize>>::from_d((1i32 << 20) as usize);
-        (*this).all = AtomicPtr::<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>::from_d(
-            std::ptr::null_mut::<HashtablezInfo>(),
-        );
+        (*this).dropped_samples = atomic::from_value(0);
+        (*this).size_estimate = atomic::from_value(0);
+        (*this).max_samples = atomic::from_value((1i32 << 20) as usize);
+        (*this).all =
+            AtomicPtr::<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>::from_value(ptr::null_mut());
         HashtablezInfo::construct(&raw mut (*this).graveyard);
         (*this).dispose = AtomicPtr::<
             Option<unsafe fn(*const HashtablezInfo)>,
             __cxx_atomic_base_impl<Option<unsafe fn(*const HashtablezInfo)>>,
-        >::from_d(None);
+        >::from_value(None);
         rt::object!(l = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu));
         (*(&raw mut (*this).graveyard as *mut Sample)).dead = &raw mut (*this).graveyard;
     }

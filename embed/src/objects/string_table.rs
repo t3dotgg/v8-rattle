@@ -23,18 +23,3 @@ pub struct StringTable {
     pub write_mutex: Mutex,
     pub isolate: *mut Isolate,
 }
-
-impl StringTable {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).data = {
-            AtomicPtr::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::from_d(unique_ptr::<
-                StringTableData,
-                default_delete<StringTableData>,
-            >::release(
-                &mut rt::scoped(StringTableData::make(OffHeapStringHashSet::MIN_CAPACITY)).0,
-            ))
-        };
-        Mutex::construct(&raw mut (*this).write_mutex);
-        (*this).isolate = isolate;
-    }
-}

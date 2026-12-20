@@ -4,8 +4,8 @@
 //
 // From experimental/redline/fast/tree.cc, experimental/redline/fast/tree.h
 
-use crate::experimental::redline::fast::arena;
-use crate::experimental::redline::fast::arena::{Arena, New, New_2};
+use std::ptr;
+use crate::experimental::redline::fast::arena::{Arena, Destroy, New, New_2};
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrayPattern, ArrowFunctionExpression, AssignmentExpression, AssignmentPattern, AwaitExpression,
     BigIntLiteral, BinaryExpression, BlockStatement, BooleanLiteral, BreakStatement, CallExpression, CatchClause,
@@ -20,7 +20,7 @@ use crate::experimental::redline::fast::ast::{
     VariableDeclarator, WhileStatement, WithStatement, YieldExpression, walk,
 };
 use crate::experimental::redline::fast::ast_visit::for_each_child_slot;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{default_delete, make_unique, unique_ptr};
 use crate::lib::string_view::string_view;
 
@@ -40,12 +40,12 @@ impl Tree {
     pub unsafe fn destroy(this: *mut Self) { Arena::destroy(&raw mut (*this).arena); }
 }
 
-rt::forward!(Tree as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Tree as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Tree {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { arena: Arena::new(), root: std::ptr::null_mut::<Program>(), source: string_view::new(), next_id: 0 }
+        Self { arena: Arena::new(), root: ptr::null_mut(), source: string_view::new(), next_id: 0 }
     }
 
     #[inline]
@@ -58,7 +58,7 @@ impl Tree {
     #[inline]
     pub unsafe fn make_2<T: Copy>(this: *mut Self, start: i32, end: i32) -> *mut T
     where
-        T: New_2 + arena::Destroy,
+        T: New_2 + Destroy,
     {
         let node = Arena::make_3::<T>(&raw mut (*this).arena);
         let v = (*this).next_id;
@@ -119,182 +119,86 @@ impl Tree {
 /// source tree; the caller re-clones them).
 pub unsafe fn copy_shallow(arena: *mut Arena, node: *const Node) -> *mut Node {
     match (*node).kind {
-        NodeKind::ExpressionStatement => {
-            Arena::make::<ExpressionStatement>(arena, Node::cast::<ExpressionStatement>(node)) as *mut Node
-        }
-        NodeKind::BlockStatement => {
-            Arena::make_4::<BlockStatement>(arena, Node::cast::<BlockStatement>(node)) as *mut Node
-        }
-        NodeKind::EmptyStatement => {
-            Arena::make::<EmptyStatement>(arena, Node::cast::<EmptyStatement>(node)) as *mut Node
-        }
-        NodeKind::DebuggerStatement => {
-            Arena::make::<DebuggerStatement>(arena, Node::cast::<DebuggerStatement>(node)) as *mut Node
-        }
-        NodeKind::WithStatement => Arena::make::<WithStatement>(arena, Node::cast::<WithStatement>(node)) as *mut Node,
-        NodeKind::ReturnStatement => {
-            Arena::make::<ReturnStatement>(arena, Node::cast::<ReturnStatement>(node)) as *mut Node
-        }
-        NodeKind::LabeledStatement => {
-            Arena::make::<LabeledStatement>(arena, Node::cast::<LabeledStatement>(node)) as *mut Node
-        }
-        NodeKind::BreakStatement => {
-            Arena::make::<BreakStatement>(arena, Node::cast::<BreakStatement>(node)) as *mut Node
-        }
-        NodeKind::ContinueStatement => {
-            Arena::make::<ContinueStatement>(arena, Node::cast::<ContinueStatement>(node)) as *mut Node
-        }
-        NodeKind::IfStatement => Arena::make::<IfStatement>(arena, Node::cast::<IfStatement>(node)) as *mut Node,
-        NodeKind::SwitchStatement => {
-            Arena::make_4::<SwitchStatement>(arena, Node::cast::<SwitchStatement>(node)) as *mut Node
-        }
-        NodeKind::ThrowStatement => {
-            Arena::make::<ThrowStatement>(arena, Node::cast::<ThrowStatement>(node)) as *mut Node
-        }
-        NodeKind::TryStatement => Arena::make::<TryStatement>(arena, Node::cast::<TryStatement>(node)) as *mut Node,
-        NodeKind::WhileStatement => {
-            Arena::make::<WhileStatement>(arena, Node::cast::<WhileStatement>(node)) as *mut Node
-        }
-        NodeKind::DoWhileStatement => {
-            Arena::make::<DoWhileStatement>(arena, Node::cast::<DoWhileStatement>(node)) as *mut Node
-        }
-        NodeKind::ForStatement => Arena::make::<ForStatement>(arena, Node::cast::<ForStatement>(node)) as *mut Node,
-        NodeKind::ForInStatement => {
-            Arena::make::<ForInStatement>(arena, Node::cast::<ForInStatement>(node)) as *mut Node
-        }
-        NodeKind::ForOfStatement => {
-            Arena::make::<ForOfStatement>(arena, Node::cast::<ForOfStatement>(node)) as *mut Node
-        }
-        NodeKind::FunctionDeclaration => {
-            Arena::make_4::<FunctionDeclaration>(arena, Node::cast::<FunctionDeclaration>(node)) as *mut Node
-        }
-        NodeKind::VariableDeclaration => {
-            Arena::make_4::<VariableDeclaration>(arena, Node::cast::<VariableDeclaration>(node)) as *mut Node
-        }
-        NodeKind::ClassDeclaration => {
-            Arena::make::<ClassDeclaration>(arena, Node::cast::<ClassDeclaration>(node)) as *mut Node
-        }
-        NodeKind::Identifier => Arena::make::<Identifier>(arena, Node::cast::<Identifier>(node)) as *mut Node,
-        NodeKind::PrivateIdentifier => {
-            Arena::make::<PrivateIdentifier>(arena, Node::cast::<PrivateIdentifier>(node)) as *mut Node
-        }
-        NodeKind::NullLiteral => Arena::make::<NullLiteral>(arena, Node::cast::<NullLiteral>(node)) as *mut Node,
-        NodeKind::BooleanLiteral => {
-            Arena::make::<BooleanLiteral>(arena, Node::cast::<BooleanLiteral>(node)) as *mut Node
-        }
-        NodeKind::NumericLiteral => {
-            Arena::make::<NumericLiteral>(arena, Node::cast::<NumericLiteral>(node)) as *mut Node
-        }
-        NodeKind::BigIntLiteral => Arena::make::<BigIntLiteral>(arena, Node::cast::<BigIntLiteral>(node)) as *mut Node,
-        NodeKind::StringLiteral => {
-            Arena::make_4::<StringLiteral>(arena, Node::cast::<StringLiteral>(node)) as *mut Node
-        }
-        NodeKind::RegExpLiteral => Arena::make::<RegExpLiteral>(arena, Node::cast::<RegExpLiteral>(node)) as *mut Node,
-        NodeKind::ThisExpression => {
-            Arena::make::<ThisExpression>(arena, Node::cast::<ThisExpression>(node)) as *mut Node
-        }
-        NodeKind::Super => Arena::make::<Super>(arena, Node::cast::<Super>(node)) as *mut Node,
-        NodeKind::ArrayExpression => {
-            Arena::make_4::<ArrayExpression>(arena, Node::cast::<ArrayExpression>(node)) as *mut Node
-        }
-        NodeKind::ObjectExpression => {
-            Arena::make_4::<ObjectExpression>(arena, Node::cast::<ObjectExpression>(node)) as *mut Node
-        }
-        NodeKind::FunctionExpression => {
-            Arena::make_4::<FunctionExpression>(arena, Node::cast::<FunctionExpression>(node)) as *mut Node
-        }
+        NodeKind::ExpressionStatement => Arena::make(arena, Node::cast::<ExpressionStatement>(node)) as *mut Node,
+        NodeKind::BlockStatement => Arena::make_4(arena, Node::cast::<BlockStatement>(node)) as *mut Node,
+        NodeKind::EmptyStatement => Arena::make(arena, Node::cast::<EmptyStatement>(node)) as *mut Node,
+        NodeKind::DebuggerStatement => Arena::make(arena, Node::cast::<DebuggerStatement>(node)) as *mut Node,
+        NodeKind::WithStatement => Arena::make(arena, Node::cast::<WithStatement>(node)) as *mut Node,
+        NodeKind::ReturnStatement => Arena::make(arena, Node::cast::<ReturnStatement>(node)) as *mut Node,
+        NodeKind::LabeledStatement => Arena::make(arena, Node::cast::<LabeledStatement>(node)) as *mut Node,
+        NodeKind::BreakStatement => Arena::make(arena, Node::cast::<BreakStatement>(node)) as *mut Node,
+        NodeKind::ContinueStatement => Arena::make(arena, Node::cast::<ContinueStatement>(node)) as *mut Node,
+        NodeKind::IfStatement => Arena::make(arena, Node::cast::<IfStatement>(node)) as *mut Node,
+        NodeKind::SwitchStatement => Arena::make_4(arena, Node::cast::<SwitchStatement>(node)) as *mut Node,
+        NodeKind::ThrowStatement => Arena::make(arena, Node::cast::<ThrowStatement>(node)) as *mut Node,
+        NodeKind::TryStatement => Arena::make(arena, Node::cast::<TryStatement>(node)) as *mut Node,
+        NodeKind::WhileStatement => Arena::make(arena, Node::cast::<WhileStatement>(node)) as *mut Node,
+        NodeKind::DoWhileStatement => Arena::make(arena, Node::cast::<DoWhileStatement>(node)) as *mut Node,
+        NodeKind::ForStatement => Arena::make(arena, Node::cast::<ForStatement>(node)) as *mut Node,
+        NodeKind::ForInStatement => Arena::make(arena, Node::cast::<ForInStatement>(node)) as *mut Node,
+        NodeKind::ForOfStatement => Arena::make(arena, Node::cast::<ForOfStatement>(node)) as *mut Node,
+        NodeKind::FunctionDeclaration => Arena::make_4(arena, Node::cast::<FunctionDeclaration>(node)) as *mut Node,
+        NodeKind::VariableDeclaration => Arena::make_4(arena, Node::cast::<VariableDeclaration>(node)) as *mut Node,
+        NodeKind::ClassDeclaration => Arena::make(arena, Node::cast::<ClassDeclaration>(node)) as *mut Node,
+        NodeKind::Identifier => Arena::make(arena, Node::cast::<Identifier>(node)) as *mut Node,
+        NodeKind::PrivateIdentifier => Arena::make(arena, Node::cast::<PrivateIdentifier>(node)) as *mut Node,
+        NodeKind::NullLiteral => Arena::make(arena, Node::cast::<NullLiteral>(node)) as *mut Node,
+        NodeKind::BooleanLiteral => Arena::make(arena, Node::cast::<BooleanLiteral>(node)) as *mut Node,
+        NodeKind::NumericLiteral => Arena::make(arena, Node::cast::<NumericLiteral>(node)) as *mut Node,
+        NodeKind::BigIntLiteral => Arena::make(arena, Node::cast::<BigIntLiteral>(node)) as *mut Node,
+        NodeKind::StringLiteral => Arena::make_4(arena, Node::cast::<StringLiteral>(node)) as *mut Node,
+        NodeKind::RegExpLiteral => Arena::make(arena, Node::cast::<RegExpLiteral>(node)) as *mut Node,
+        NodeKind::ThisExpression => Arena::make(arena, Node::cast::<ThisExpression>(node)) as *mut Node,
+        NodeKind::Super => Arena::make(arena, Node::cast::<Super>(node)) as *mut Node,
+        NodeKind::ArrayExpression => Arena::make_4(arena, Node::cast::<ArrayExpression>(node)) as *mut Node,
+        NodeKind::ObjectExpression => Arena::make_4(arena, Node::cast::<ObjectExpression>(node)) as *mut Node,
+        NodeKind::FunctionExpression => Arena::make_4(arena, Node::cast::<FunctionExpression>(node)) as *mut Node,
         NodeKind::ArrowFunctionExpression => {
-            Arena::make_4::<ArrowFunctionExpression>(arena, Node::cast::<ArrowFunctionExpression>(node)) as *mut Node
+            Arena::make_4(arena, Node::cast::<ArrowFunctionExpression>(node)) as *mut Node
         }
-        NodeKind::ClassExpression => {
-            Arena::make::<ClassExpression>(arena, Node::cast::<ClassExpression>(node)) as *mut Node
-        }
-        NodeKind::UnaryExpression => {
-            Arena::make::<UnaryExpression>(arena, Node::cast::<UnaryExpression>(node)) as *mut Node
-        }
-        NodeKind::UpdateExpression => {
-            Arena::make::<UpdateExpression>(arena, Node::cast::<UpdateExpression>(node)) as *mut Node
-        }
-        NodeKind::BinaryExpression => {
-            Arena::make::<BinaryExpression>(arena, Node::cast::<BinaryExpression>(node)) as *mut Node
-        }
-        NodeKind::LogicalExpression => {
-            Arena::make::<LogicalExpression>(arena, Node::cast::<LogicalExpression>(node)) as *mut Node
-        }
-        NodeKind::AssignmentExpression => {
-            Arena::make::<AssignmentExpression>(arena, Node::cast::<AssignmentExpression>(node)) as *mut Node
-        }
-        NodeKind::MemberExpression => {
-            Arena::make::<MemberExpression>(arena, Node::cast::<MemberExpression>(node)) as *mut Node
-        }
-        NodeKind::ConditionalExpression => {
-            Arena::make::<ConditionalExpression>(arena, Node::cast::<ConditionalExpression>(node)) as *mut Node
-        }
-        NodeKind::CallExpression => {
-            Arena::make_4::<CallExpression>(arena, Node::cast::<CallExpression>(node)) as *mut Node
-        }
-        NodeKind::NewExpression => {
-            Arena::make_4::<NewExpression>(arena, Node::cast::<NewExpression>(node)) as *mut Node
-        }
-        NodeKind::SequenceExpression => {
-            Arena::make_4::<SequenceExpression>(arena, Node::cast::<SequenceExpression>(node)) as *mut Node
-        }
-        NodeKind::YieldExpression => {
-            Arena::make::<YieldExpression>(arena, Node::cast::<YieldExpression>(node)) as *mut Node
-        }
-        NodeKind::AwaitExpression => {
-            Arena::make::<AwaitExpression>(arena, Node::cast::<AwaitExpression>(node)) as *mut Node
-        }
-        NodeKind::TemplateLiteral => {
-            Arena::make_4::<TemplateLiteral>(arena, Node::cast::<TemplateLiteral>(node)) as *mut Node
-        }
+        NodeKind::ClassExpression => Arena::make(arena, Node::cast::<ClassExpression>(node)) as *mut Node,
+        NodeKind::UnaryExpression => Arena::make(arena, Node::cast::<UnaryExpression>(node)) as *mut Node,
+        NodeKind::UpdateExpression => Arena::make(arena, Node::cast::<UpdateExpression>(node)) as *mut Node,
+        NodeKind::BinaryExpression => Arena::make(arena, Node::cast::<BinaryExpression>(node)) as *mut Node,
+        NodeKind::LogicalExpression => Arena::make(arena, Node::cast::<LogicalExpression>(node)) as *mut Node,
+        NodeKind::AssignmentExpression => Arena::make(arena, Node::cast::<AssignmentExpression>(node)) as *mut Node,
+        NodeKind::MemberExpression => Arena::make(arena, Node::cast::<MemberExpression>(node)) as *mut Node,
+        NodeKind::ConditionalExpression => Arena::make(arena, Node::cast::<ConditionalExpression>(node)) as *mut Node,
+        NodeKind::CallExpression => Arena::make_4(arena, Node::cast::<CallExpression>(node)) as *mut Node,
+        NodeKind::NewExpression => Arena::make_4(arena, Node::cast::<NewExpression>(node)) as *mut Node,
+        NodeKind::SequenceExpression => Arena::make_4(arena, Node::cast::<SequenceExpression>(node)) as *mut Node,
+        NodeKind::YieldExpression => Arena::make(arena, Node::cast::<YieldExpression>(node)) as *mut Node,
+        NodeKind::AwaitExpression => Arena::make(arena, Node::cast::<AwaitExpression>(node)) as *mut Node,
+        NodeKind::TemplateLiteral => Arena::make_4(arena, Node::cast::<TemplateLiteral>(node)) as *mut Node,
         NodeKind::TaggedTemplateExpression => {
-            Arena::make::<TaggedTemplateExpression>(arena, Node::cast::<TaggedTemplateExpression>(node)) as *mut Node
+            Arena::make(arena, Node::cast::<TaggedTemplateExpression>(node)) as *mut Node
         }
-        NodeKind::MetaProperty => Arena::make::<MetaProperty>(arena, Node::cast::<MetaProperty>(node)) as *mut Node,
-        NodeKind::ImportExpression => {
-            Arena::make::<ImportExpression>(arena, Node::cast::<ImportExpression>(node)) as *mut Node
-        }
-        NodeKind::ChainExpression => {
-            Arena::make::<ChainExpression>(arena, Node::cast::<ChainExpression>(node)) as *mut Node
-        }
-        NodeKind::SpreadElement => Arena::make::<SpreadElement>(arena, Node::cast::<SpreadElement>(node)) as *mut Node,
-        NodeKind::ObjectPattern => {
-            Arena::make_4::<ObjectPattern>(arena, Node::cast::<ObjectPattern>(node)) as *mut Node
-        }
-        NodeKind::ArrayPattern => Arena::make_4::<ArrayPattern>(arena, Node::cast::<ArrayPattern>(node)) as *mut Node,
-        NodeKind::RestElement => Arena::make::<RestElement>(arena, Node::cast::<RestElement>(node)) as *mut Node,
-        NodeKind::AssignmentPattern => {
-            Arena::make::<AssignmentPattern>(arena, Node::cast::<AssignmentPattern>(node)) as *mut Node
-        }
-        NodeKind::NativeCallExpression => {
-            Arena::make_4::<NativeCallExpression>(arena, Node::cast::<NativeCallExpression>(node)) as *mut Node
-        }
-        NodeKind::Program => Arena::make_4::<Program>(arena, Node::cast::<Program>(node)) as *mut Node,
-        NodeKind::VariableDeclarator => {
-            Arena::make::<VariableDeclarator>(arena, Node::cast::<VariableDeclarator>(node)) as *mut Node
-        }
-        NodeKind::SwitchCase => Arena::make_4::<SwitchCase>(arena, Node::cast::<SwitchCase>(node)) as *mut Node,
-        NodeKind::CatchClause => Arena::make::<CatchClause>(arena, Node::cast::<CatchClause>(node)) as *mut Node,
-        NodeKind::Property => Arena::make::<Property>(arena, Node::cast::<Property>(node)) as *mut Node,
-        NodeKind::ClassBody => Arena::make_4::<ClassBody>(arena, Node::cast::<ClassBody>(node)) as *mut Node,
-        NodeKind::MethodDefinition => {
-            Arena::make::<MethodDefinition>(arena, Node::cast::<MethodDefinition>(node)) as *mut Node
-        }
-        NodeKind::PropertyDefinition => {
-            Arena::make::<PropertyDefinition>(arena, Node::cast::<PropertyDefinition>(node)) as *mut Node
-        }
-        NodeKind::StaticBlock => Arena::make_4::<StaticBlock>(arena, Node::cast::<StaticBlock>(node)) as *mut Node,
-        NodeKind::TemplateElement => {
-            Arena::make_4::<TemplateElement>(arena, Node::cast::<TemplateElement>(node)) as *mut Node
-        }
+        NodeKind::MetaProperty => Arena::make(arena, Node::cast::<MetaProperty>(node)) as *mut Node,
+        NodeKind::ImportExpression => Arena::make(arena, Node::cast::<ImportExpression>(node)) as *mut Node,
+        NodeKind::ChainExpression => Arena::make(arena, Node::cast::<ChainExpression>(node)) as *mut Node,
+        NodeKind::SpreadElement => Arena::make(arena, Node::cast::<SpreadElement>(node)) as *mut Node,
+        NodeKind::ObjectPattern => Arena::make_4(arena, Node::cast::<ObjectPattern>(node)) as *mut Node,
+        NodeKind::ArrayPattern => Arena::make_4(arena, Node::cast::<ArrayPattern>(node)) as *mut Node,
+        NodeKind::RestElement => Arena::make(arena, Node::cast::<RestElement>(node)) as *mut Node,
+        NodeKind::AssignmentPattern => Arena::make(arena, Node::cast::<AssignmentPattern>(node)) as *mut Node,
+        NodeKind::NativeCallExpression => Arena::make_4(arena, Node::cast::<NativeCallExpression>(node)) as *mut Node,
+        NodeKind::Program => Arena::make_4(arena, Node::cast::<Program>(node)) as *mut Node,
+        NodeKind::VariableDeclarator => Arena::make(arena, Node::cast::<VariableDeclarator>(node)) as *mut Node,
+        NodeKind::SwitchCase => Arena::make_4(arena, Node::cast::<SwitchCase>(node)) as *mut Node,
+        NodeKind::CatchClause => Arena::make(arena, Node::cast::<CatchClause>(node)) as *mut Node,
+        NodeKind::Property => Arena::make(arena, Node::cast::<Property>(node)) as *mut Node,
+        NodeKind::ClassBody => Arena::make_4(arena, Node::cast::<ClassBody>(node)) as *mut Node,
+        NodeKind::MethodDefinition => Arena::make(arena, Node::cast::<MethodDefinition>(node)) as *mut Node,
+        NodeKind::PropertyDefinition => Arena::make(arena, Node::cast::<PropertyDefinition>(node)) as *mut Node,
+        NodeKind::StaticBlock => Arena::make_4(arena, Node::cast::<StaticBlock>(node)) as *mut Node,
+        NodeKind::TemplateElement => Arena::make_4(arena, Node::cast::<TemplateElement>(node)) as *mut Node,
     }
 }
 
 impl Tree {
     pub unsafe fn clone_impl(this: *mut Self, node: *const Node, keep_ids: bool) -> *mut Node {
         if node.is_null() {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
         let copy = copy_shallow(&raw mut (*this).arena, node);
         (*copy).id = if keep_ids {
@@ -362,7 +266,7 @@ impl Tree {
         // needs, and node positions are only compared with each other (and
         // renumbered before every scope analysis). The parser is the only reader
         // of source(), on the tree it builds.
-        let mut tree = make_unique::<Self, unique_ptr<Self, default_delete<Self>>>(Self::new());
+        let mut tree = make_unique::<_, unique_ptr<Self, default_delete<Self>>>(Self::new());
         let _tree = rt::guard(&raw mut tree);
         if !(*this).root.is_null() {
             Self::set_root(
@@ -377,7 +281,7 @@ impl Tree {
 
     /// Finds the node with the given id (linear walk), or nullptr.
     pub unsafe fn find_node(this: *const Self, id: u32) -> *mut Node {
-        let mut found: *mut Node = std::ptr::null_mut::<Node>();
+        let mut found: *mut Node = ptr::null_mut();
         walk((*this).root as *mut Node, {
             let found = &raw mut found;
             move |node: *mut Node| -> bool {

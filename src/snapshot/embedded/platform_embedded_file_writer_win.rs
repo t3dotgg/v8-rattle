@@ -4,6 +4,7 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-win.cc, src/snapshot/embedded/platform-embedded-file-writer-win.h
 
+use std::ptr;
 use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::common::globals::CODE_ALIGNMENT;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
@@ -40,6 +41,7 @@ impl PlatformEmbeddedFileWriterWin {
         (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
+        rt::dcheck!(matches!((*this).target_os, EmbeddedTargetOs::Win));
     }
 }
 
@@ -77,7 +79,7 @@ pub struct PlatformEmbeddedFileWriterWinVtable {
 pub static PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE: rt::Const<(rt::VTable<PlatformEmbeddedFileWriterWinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PlatformEmbeddedFileWriterWinVtable {
             destroy: PlatformEmbeddedFileWriterWin::destroy,
             delete: |p0| unsafe {

@@ -6,12 +6,13 @@
 
 use crate::lib::array::array;
 use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::register_base::{RegisterBase, print_register};
+use crate::src::codegen::register_base::{RegisterBase, print_register, print_xmm_register};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{FP_ALIASING, Register, XMMRegister};
 use crate::src::common::globals::{AliasingKind, SYSTEM_POINTER_SIZE};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::{count_leading_zeros_u32, count_population_u32, count_trailing_zeros_u32};
 use crate::src::wasm::value_type::ValueKind;
 
@@ -172,9 +173,13 @@ pub struct LiftoffRegister {
 
 impl LiftoffRegister {
     #[inline]
+    // DCHECK(kLiftoffAssemblerGpCacheRegs.has(reg));
+    // DCHECK_EQ(reg, gp());
     pub unsafe fn new(reg: Register) -> Self { Self::from_u8(reg.base.code() as u8) }
 
     #[inline]
+    // DCHECK(kLiftoffAssemblerFpCacheRegs.has(reg));
+    // DCHECK_EQ(reg, fp());
     pub unsafe fn from_xmm_register(reg: XMMRegister) -> Self {
         Self::from_u8((AFTER_MAX_LIFTOFF_GP_REG_CODE + reg.base.code() as i32) as u8)
     }
@@ -184,15 +189,22 @@ impl LiftoffRegister {
         let reg = Self::from_u8(code as u8);
         // Check that the code is correct by round-tripping through the
         // reg-class-specific constructor.
+        rt::dcheck!(
+            (reg.is_gp() && code == Self::new(reg.gp()).liftoff_code())
+                || (reg.is_fp() && code == Self::from_xmm_register(reg.fp()).liftoff_code())
+                || (reg.is_simd128() && code == Self::from_xmm_register(reg.simd128()).liftoff_code())
+                || (reg.is_gp_pair() && code == Self::for_pair(reg.low_gp(), reg.high_gp()).liftoff_code())
+                || (reg.is_fp_pair() && code == Self::for_fp_pair(reg.low_fp()).liftoff_code())
+        );
         reg
     }
 
     #[inline]
     pub unsafe fn from_code(rc: RegClass, code: i32) -> Self {
         match rc {
-            RegClass::GpReg => Self::new(RegisterBase::<Register>::from_code(code as i8)),
-            RegClass::FpReg => Self::from_xmm_register(RegisterBase::<XMMRegister>::from_code(code as i8)),
-            RegClass::NoReg => Self::from_xmm_register(RegisterBase::<XMMRegister>::from_code(code as i8)),
+            RegClass::GpReg => Self::new(RegisterBase::from_code(code as i8)),
+            RegClass::FpReg => Self::from_xmm_register(RegisterBase::from_code(code as i8)),
+            RegClass::NoReg => Self::from_xmm_register(RegisterBase::from_code(code as i8)),
         }
     }
 
@@ -205,18 +217,21 @@ impl LiftoffRegister {
             // double registers, and so does not distinguish between f32 and f64
             // registers. The f32 register code must therefore be halved in order
             // to pass the f64 code to Liftoff.
+            rt::dcheck!(0 == code % 2);
             return Self::from_code(rc, code >> 1);
         }
         if NEED_S128_REG_PAIR && matches!(kind, ValueKind::S128) {
             // Similarly for double registers and SIMD registers, the SIMD code
             // needs to be doubled to pass the f64 code to Liftoff.
-            return Self::for_fp_pair(RegisterBase::<XMMRegister>::from_code((code << 1) as i8));
+            return Self::for_fp_pair(RegisterBase::from_code((code << 1) as i8));
         }
         Self::from_code(rc, code)
     }
 
     #[inline]
     pub unsafe fn for_pair(low: Register, high: Register) -> Self {
+        rt::dcheck!(NEED_I64_REG_PAIR);
+        // DCHECK_NE(low, high);
         let combined_code = (low.base.code() as i32
             | ((high.base.code() as i32) << BITS_PER_GP_REG_CODE)
             | (1 << (2 * BITS_PER_GP_REG_CODE))) as u8;
@@ -225,6 +240,8 @@ impl LiftoffRegister {
 
     #[inline]
     pub unsafe fn for_fp_pair(low: XMMRegister) -> Self {
+        rt::dcheck!(NEED_S128_REG_PAIR);
+        // DCHECK_EQ(0, low.code() % 2);
         let combined_code = (low.base.code() as i32 | (2 << (2 * BITS_PER_GP_REG_CODE))) as u8;
         Self::from_u8(combined_code)
     }
@@ -278,17 +295,17 @@ impl LiftoffRegister {
     }
 
     #[inline]
-    pub unsafe fn low_gp(self) -> Register { RegisterBase::<Register>::from_code((self.code & CODE_MASK) as i8) }
+    // DCHECK(is_gp_pair());
+    pub unsafe fn low_gp(self) -> Register { RegisterBase::from_code((self.code & CODE_MASK) as i8) }
 }
 
 pub const CODE_MASK: u8 = ((1i32 << BITS_PER_GP_REG_CODE) - 1) as u8;
 
 impl LiftoffRegister {
     #[inline]
+    // DCHECK(is_gp_pair());
     pub unsafe fn high_gp(self) -> Register {
-        RegisterBase::<Register>::from_code(
-            ((self.code as i32 >> BITS_PER_GP_REG_CODE) & HIGH_GP_CODE_MASK as i32) as i8,
-        )
+        RegisterBase::from_code(((self.code as i32 >> BITS_PER_GP_REG_CODE) & HIGH_GP_CODE_MASK as i32) as i8)
     }
 }
 
@@ -296,17 +313,17 @@ pub const HIGH_GP_CODE_MASK: u8 = ((1i32 << BITS_PER_GP_REG_CODE) - 1) as u8;
 
 impl LiftoffRegister {
     #[inline]
-    pub unsafe fn low_fp(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::from_code((self.code & LOW_FP_CODE_MASK) as i8)
-    }
+    // DCHECK(is_fp_pair());
+    pub unsafe fn low_fp(self) -> XMMRegister { RegisterBase::from_code((self.code & LOW_FP_CODE_MASK) as i8) }
 }
 
 pub const LOW_FP_CODE_MASK: u8 = ((1i32 << BITS_PER_FP_REG_CODE) - 1) as u8;
 
 impl LiftoffRegister {
     #[inline]
+    // DCHECK(is_fp_pair());
     pub unsafe fn high_fp(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::from_code(((self.code & HIGH_FP_CODE_MASK) as i8).wrapping_add(1))
+        RegisterBase::from_code(((self.code & HIGH_FP_CODE_MASK) as i8).wrapping_add(1))
     }
 }
 
@@ -314,16 +331,19 @@ pub const HIGH_FP_CODE_MASK: u8 = ((1i32 << BITS_PER_FP_REG_CODE) - 1) as u8;
 
 impl LiftoffRegister {
     #[inline]
-    pub unsafe fn gp(self) -> Register { RegisterBase::<Register>::from_code(self.code as i8) }
+    // DCHECK(is_gp());
+    pub unsafe fn gp(self) -> Register { RegisterBase::from_code(self.code as i8) }
 
     #[inline]
+    // DCHECK(is_fp());
     pub unsafe fn fp(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::from_code((self.code as i32 - AFTER_MAX_LIFTOFF_GP_REG_CODE) as i8)
+        RegisterBase::from_code((self.code as i32 - AFTER_MAX_LIFTOFF_GP_REG_CODE) as i8)
     }
 
     #[inline]
+    // DCHECK(is_simd128());
     pub unsafe fn simd128(self) -> XMMRegister {
-        RegisterBase::<XMMRegister>::from_code((self.code as i32 - AFTER_MAX_LIFTOFF_FP_REG_CODE) as i8)
+        RegisterBase::from_code((self.code as i32 - AFTER_MAX_LIFTOFF_FP_REG_CODE) as i8)
     }
 
     #[inline]
@@ -350,6 +370,8 @@ impl LiftoffRegister {
     }
 
     #[inline]
+    // DCHECK_EQ(is_gp_pair(), other.is_gp_pair());
+    // DCHECK_EQ(is_fp_pair(), other.is_fp_pair());
     pub unsafe fn eq(self, other: Self) -> bool { self.code == other.code }
 
     #[inline]
@@ -371,26 +393,26 @@ impl LiftoffRegister {
 pub unsafe fn print_liftoff_register(os: *mut ostream, reg: LiftoffRegister) -> *mut ostream {
     if reg.is_gp_pair() {
         print_str(
-            print_register::<Register>(
-                print_str(print_register::<Register>(print_str(os, c"<".as_ptr()), reg.low_gp()), c"+".as_ptr()),
+            print_register(
+                print_str(print_register(print_str(os, c"<".as_ptr()), reg.low_gp()), c"+".as_ptr()),
                 reg.high_gp(),
             ),
             c">".as_ptr(),
         )
     } else if reg.is_fp_pair() {
         print_str(
-            print_register::<XMMRegister>(
-                print_str(print_register::<XMMRegister>(print_str(os, c"<".as_ptr()), reg.low_fp()), c"+".as_ptr()),
+            print_xmm_register(
+                print_str(print_xmm_register(print_str(os, c"<".as_ptr()), reg.low_fp()), c"+".as_ptr()),
                 reg.high_fp(),
             ),
             c">".as_ptr(),
         )
     } else if reg.is_gp() {
-        print_register::<Register>(os, reg.gp())
+        print_register(os, reg.gp())
     } else if reg.is_fp() {
-        print_register::<XMMRegister>(os, reg.fp())
+        print_xmm_register(os, reg.fp())
     } else if reg.is_simd128() {
-        print_register::<XMMRegister>(os, reg.simd128())
+        print_xmm_register(os, reg.simd128())
     } else {
         unreachable!()
     }
@@ -531,6 +553,7 @@ impl LiftoffRegList {
     #[inline]
     pub unsafe fn has(self, mut reg: LiftoffRegister) -> bool {
         if reg.is_pair() {
+            rt::dcheck!(self.has(reg.low()) == self.has(reg.high()));
             reg = reg.low();
         }
         (self.regs & 1u32.wrapping_shl(reg.liftoff_code() as u32)) != 0
@@ -606,6 +629,7 @@ impl LiftoffRegList {
     }
 
     #[inline]
+    // DCHECK_EQ(bits, bits & (GP_MASK | FP_MASK | kSimd128Mask));
     pub unsafe fn from_bits(bits: u32) -> Self { Self::with_bits(bits) }
 
     /// Unchecked constructor. Only use for valid bits.
@@ -625,6 +649,7 @@ pub trait Set<T>: Sized {
 
 rt::forward!(LiftoffRegList as Set<Register>: set(this: *mut Self, reg: Register) -> Register = Self::set);
 rt::forward!(LiftoffRegList as Set<LiftoffRegister>: set(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister = Self::set_liftoff_register);
+rt::forward!(LiftoffRegList as Eq<LiftoffRegList>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 pub const GP_CACHE_REG_LIST: LiftoffRegList = LiftoffRegList { regs: 37839 };
 
@@ -687,4 +712,4 @@ pub unsafe fn print_liftoff_reg_list(os: *mut ostream, mut reglist: LiftoffRegLi
     print_str(os, c"}".as_ptr())
 }
 
-rt::forward!(*mut ostream as PrintOpcode<LiftoffRegList>: print_opcode(os: Self, reglist: LiftoffRegList) -> Self = print_liftoff_reg_list);
+rt::forward!(*mut ostream as OpShl<LiftoffRegList>: op_shl(os: Self, reglist: LiftoffRegList) -> Self = print_liftoff_reg_list);

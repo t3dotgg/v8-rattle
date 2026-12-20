@@ -9,40 +9,42 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
-use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
+use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
 use crate::include::v8_platform::{IdleTask, Task};
-use crate::lib::memory;
+use crate::lib::algorithm;
 use crate::lib::absl::memory::memory::Construct;
-use crate::lib::algorithm::{move_, move__2, move__3, move_backward, move_backward_ptr, move_ptr};
+use crate::lib::algorithm::{move_, move_backward, move_backward_ptr_ptr, move_ptr, move_ptr_2, move_ptr_ptr};
 use crate::lib::array::array;
-use crate::lib::iterator::{__wrap_iter, distance, move_iterator};
+use crate::lib::iterator::{Call, __fn, __wrap_iter, distance, move_iterator};
 use crate::lib::list::{DeleteNode, __list_imp, list};
 use crate::lib::memory::{
-    UniquePtrArray_2, __allocate_at_least_mut, __allocate_at_least_mut_allocator, __allocate_at_least_mut_allocator_2,
-    __allocation_result, __uninitialized_allocator_relocate, __uninitialized_allocator_relocate_allocator,
-    __uninitialized_allocator_relocate_allocator_10, __uninitialized_allocator_relocate_allocator_2,
-    __uninitialized_allocator_relocate_allocator_3, __uninitialized_allocator_relocate_allocator_6,
-    __uninitialized_allocator_relocate_allocator_7, __uninitialized_allocator_relocate_allocator_8,
-    __uninitialized_allocator_relocate_allocator_9, __uninitialized_allocator_relocate_list,
-    __uninitialized_allocator_relocate_list_2, __uninitialized_allocator_relocate_pair, allocator, allocator_traits,
-    default_delete, shared_ptr, unique_ptr, weak_ptr,
+    Destroy, UniquePtrArray_2, __allocate_at_least_mut, __allocate_at_least_mut_allocator, __allocation_result,
+    __uninitialized_allocator_relocate, __uninitialized_allocator_relocate_allocator,
+    __uninitialized_allocator_relocate_allocator_2, __uninitialized_allocator_relocate_allocator_5,
+    __uninitialized_allocator_relocate_allocator_6, __uninitialized_allocator_relocate_allocator_7,
+    __uninitialized_allocator_relocate_allocator_8, __uninitialized_allocator_relocate_allocator_9,
+    __uninitialized_allocator_relocate_list, __uninitialized_allocator_relocate_list_2,
+    __uninitialized_allocator_relocate_pair, allocator, allocator_traits, default_delete, shared_ptr, unique_ptr,
+    weak_ptr,
 };
 use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{TupleArray, TupleListList, TupleTuple, tuple, tuple_13, tuple_1_3, tuple_1_4, tuple_2, tuple_4};
+use crate::lib::tuple::{TupleArray, TupleListList, TupleTuple, tuple, tuple_13, tuple_1_3, tuple_1_4, tuple_4};
 use crate::lib::type_traits::false_type;
 use crate::lib::utility::{PairU8SpanU8, pair, swap_mut};
-use crate::lib::vector::{ConstructAtEndWithSize, EmplaceBack, vector};
+use crate::lib::vector::{ConstructAtEndWithSize, ConstructAtEndWithSizeI8, EmplaceBack, vector};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::growing_circular_queue::{Allocate, Deallocate};
 use crate::src::base::platform::platform::SharedLibraryAddress;
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::globals::HeapObjectReferenceType;
-use crate::src::handles::handles::{DirectHandleUnchecked, Handle};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 #[cfg(feature = "benchmarks")]
@@ -58,9 +60,7 @@ use crate::tools::debug_helper::debug_helper_internal::{ObjectProperty, StructPr
 #[cfg(feature = "redline")]
 use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::core_::builder;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::builder::{BuilderSlot, JsType};
+use crate::experimental::redline::core_::builder::BuilderSlot;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::environment::{ArgSpec, BuiltinFunction, BuiltinGlobal};
 #[cfg(feature = "redline")]
@@ -94,8 +94,6 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
-#[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     InstantiationInfo, ParameterizedTestSuiteInfoTestInfo,
 };
@@ -104,7 +102,7 @@ use crate::test_::common::collector::CollectorChunk;
 #[cfg(feature = "torque_base")]
 use crate::lib::map::JsonObject;
 #[cfg(feature = "torque_base")]
-use crate::lib::memory::{__uninitialized_allocator_relocate_allocator_4, __uninitialized_allocator_relocate_allocator_5};
+use crate::lib::memory::{__uninitialized_allocator_relocate_allocator_3, __uninitialized_allocator_relocate_allocator_4};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::{cfg, instructions};
 #[cfg(feature = "torque_base")]
@@ -241,6 +239,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{RegexpDFAEdge, RegexpDFAState};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, FuzzTestFuzzerImplInput};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     ParameterizedTestSuiteInfoTestInfoFunctionBodyDecoderTestAtomicInvalid,
@@ -392,9 +392,9 @@ use crate::src::execution::local_isolate::LocalIsolate;
 #[cfg(feature = "v8")]
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[cfg(feature = "v8")]
-use crate::src::flags::flags_impl::Flag;
-#[cfg(feature = "v8")]
 use crate::src::handles::global_handles::{GlobalHandlesNode, PendingPhantomCallback};
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandleUnchecked, Handle};
 #[cfg(feature = "v8")]
 use crate::src::handles::traced_handles::TracedNodeBlock;
 #[cfg(feature = "v8")]
@@ -574,17 +574,18 @@ use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, RecyclingZoneAllo
 #[cfg(feature = "v8")]
 use crate::third_party::inspector_protocol::crdtp::json::State;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::move__4;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::AllocatorDestroyRangeReverse;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::optional::optional;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::TupleList;
+use crate::lib::tuple::{TupleList, tuple_2};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility::__exception_guard_exceptions;
 #[cfg(not(feature = "libv8.so"))]
 use crate::opaque::UntracedMemberTag;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::experimental::redline::core_::builder;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
@@ -615,7 +616,7 @@ use crate::include::v8_traced_handle::TracedReference;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
     CopyConstructorElementOfImplCorpusType, TraitsElementOfImplCorpusType, UnionElementOfImplCorpusTypeI32,
-    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits_2, variant, variant_2, variant_3,
+    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, __traits, variant, variant_2, variant_3,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -635,6 +636,9 @@ use crate::src::compiler::persistent_map::PersistentMapI32;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::simplified_operator::ElementAccess;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::flags::flags_impl::Flag;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
@@ -670,7 +674,7 @@ use crate::src::wasm::wasm_value::WasmValue;
 use crate::test_::unittests::api::deserialize_unittest::{DeserializeThread, MergeThread};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -704,20 +708,20 @@ impl<T: Copy> __split_buffer_pointer_layout<*mut T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            __front_cap: std::ptr::null_mut::<*mut T>(),
-            __begin: std::ptr::null_mut::<*mut T>(),
-            __end: std::ptr::null_mut::<*mut T>(),
-            __back_cap: std::ptr::null_mut::<*mut T>(),
+            __front_cap: ptr::null_mut(),
+            __begin: ptr::null_mut(),
+            __end: ptr::null_mut(),
+            __back_cap: ptr::null_mut(),
         }
     }
 
     #[inline]
     pub unsafe fn with_alloc(__alloc: allocator<*mut T>) -> Self {
         Self {
-            __front_cap: std::ptr::null_mut::<*mut T>(),
-            __begin: std::ptr::null_mut::<*mut T>(),
-            __end: std::ptr::null_mut::<*mut T>(),
-            __back_cap: std::ptr::null_mut::<*mut T>(),
+            __front_cap: ptr::null_mut(),
+            __begin: ptr::null_mut(),
+            __end: ptr::null_mut(),
+            __back_cap: ptr::null_mut(),
         }
     }
 
@@ -785,18 +789,18 @@ impl<T: Copy> __split_buffer_pointer_layout<*mut T> {
 
     #[inline]
     pub unsafe fn __swap_without_allocator(this: *mut Self, __other: *mut Self) {
-        swap_mut::<*mut *mut T>(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__begin, &raw mut (*__other).__begin);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__end, &raw mut (*__other).__end);
+        swap_mut(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
+        swap_mut(&raw mut (*this).__begin, &raw mut (*__other).__begin);
+        swap_mut(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
+        swap_mut(&raw mut (*this).__end, &raw mut (*__other).__end);
     }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, __other: *mut Self) {
-        swap_mut::<*mut *mut T>(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__begin, &raw mut (*__other).__begin);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__end, &raw mut (*__other).__end);
+        swap_mut(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
+        swap_mut(&raw mut (*this).__begin, &raw mut (*__other).__begin);
+        swap_mut(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
+        swap_mut(&raw mut (*this).__end, &raw mut (*__other).__end);
     }
 }
 
@@ -805,10 +809,10 @@ impl<T: Copy> SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T> {
     #[inline]
     pub unsafe fn new(__alloc: RecyclingZoneAllocator<*mut T>) -> Self {
         Self {
-            __front_cap: std::ptr::null_mut::<*mut T>(),
-            __begin: std::ptr::null_mut::<*mut T>(),
-            __end: std::ptr::null_mut::<*mut T>(),
-            __back_cap: std::ptr::null_mut::<*mut T>(),
+            __front_cap: ptr::null_mut(),
+            __begin: ptr::null_mut(),
+            __end: ptr::null_mut(),
+            __back_cap: ptr::null_mut(),
             __alloc,
         }
     }
@@ -875,18 +879,18 @@ impl<T: Copy> SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __swap_without_allocator(this: *mut Self, __other: *mut Self) {
-        swap_mut::<*mut *mut T>(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__begin, &raw mut (*__other).__begin);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
-        swap_mut::<*mut *mut T>(&raw mut (*this).__end, &raw mut (*__other).__end);
+        swap_mut(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
+        swap_mut(&raw mut (*this).__begin, &raw mut (*__other).__begin);
+        swap_mut(&raw mut (*this).__back_cap, &raw mut (*__other).__back_cap);
+        swap_mut(&raw mut (*this).__end, &raw mut (*__other).__end);
     }
 
     #[inline]
     pub unsafe fn __reset(this: *mut Self) {
-        (*this).__front_cap = std::ptr::null_mut::<*mut T>();
-        (*this).__begin = std::ptr::null_mut::<*mut T>();
-        (*this).__end = std::ptr::null_mut::<*mut T>();
-        (*this).__back_cap = std::ptr::null_mut::<*mut T>();
+        (*this).__front_cap = ptr::null_mut();
+        (*this).__begin = ptr::null_mut();
+        (*this).__end = ptr::null_mut();
+        (*this).__back_cap = ptr::null_mut();
     }
 }
 
@@ -912,7 +916,7 @@ pub struct __split_buffer_size_layout<_SplitBuffer, _Tp> {
     pub __begin: *mut _Tp,
     pub __size: usize,
     pub __cap: usize,
-    pub _of: std::marker::PhantomData<_SplitBuffer>,
+    pub _of: PhantomData<_SplitBuffer>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1727,6 +1731,7 @@ pub type SplitBufferSizeLayoutElementOfImplCorpusTypeTuple =
 pub type SplitBufferSizeLayoutU32Tuple =
     __split_buffer_size_layout<__split_buffer<tuple<u32, u32, u32>>, tuple<u32, u32, u32>>;
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type SplitBufferSizeLayoutFlagPtr =
     __split_buffer_size_layout<__split_buffer<tuple_2<*mut Flag, *mut Flag>>, tuple_2<*mut Flag, *mut Flag>>;
@@ -2314,7 +2319,7 @@ pub type SplitBufferSizeLayoutValueUniquePtr = __split_buffer_size_layout<
 
 #[cfg(feature = "unittests")]
 pub type SplitBufferSizeLayoutI8VariantAllocator =
-    __split_buffer_size_layout<SplitBufferI8, variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+    __split_buffer_size_layout<SplitBufferI8, variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type SplitBufferSizeLayoutCopyableAnyVariant = __split_buffer_size_layout<
@@ -2332,13 +2337,13 @@ pub type SplitBufferSizeLayoutElementOfImplCorpusTypeAllocatorVariantElementOfIm
 #[cfg(feature = "unittests")]
 pub type SplitBufferSizeLayoutElementOfImplCorpusTypeAllocatorVariantI32 = __split_buffer_size_layout<
     SplitBufferElementOfImplCorpusTypeVariantI32,
-    variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type SplitBufferSizeLayoutElementOfImplCorpusTypeAllocatorVariantU32 = __split_buffer_size_layout<
     SplitBufferElementOfImplCorpusTypeVariantU32,
-    variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -2354,15 +2359,13 @@ pub type SplitBufferSizeLayoutElementOfImplCorpusTypeVariantVariant = __split_bu
 >;
 
 #[cfg(feature = "unittests")]
-pub type SplitBufferSizeLayoutFlagVariant = __split_buffer_size_layout<
-    SplitBufferFlag,
-    variant_2<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>,
->;
+pub type SplitBufferSizeLayoutFlagVariant =
+    __split_buffer_size_layout<SplitBufferFlag, variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>>;
 
 #[cfg(feature = "testing")]
 pub type SplitBufferSizeLayoutWasmValueVariant = __split_buffer_size_layout<
     SplitBufferWasmValue,
-    variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+    variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3043,13 +3046,7 @@ pub type SplitBufferSizeLayoutLocalLabel =
 impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp> {
     #[inline]
     pub unsafe fn new(__alloc: allocator<_Tp>) -> Self {
-        Self {
-            __front_cap: std::ptr::null_mut::<_Tp>(),
-            __begin: std::ptr::null_mut::<_Tp>(),
-            __size: 0,
-            __cap: 0,
-            _of: std::marker::PhantomData,
-        }
+        Self { __front_cap: ptr::null_mut(), __begin: ptr::null_mut(), __size: 0, __cap: 0, _of: PhantomData }
     }
 
     #[inline]
@@ -3100,17 +3097,17 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp
 
     #[inline]
     pub unsafe fn __swap_without_allocator(this: *mut Self, __other: *mut Self) {
-        swap_mut::<*mut _Tp>(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
-        swap_mut::<*mut _Tp>(&raw mut (*this).__begin, &raw mut (*__other).__begin);
-        swap_mut::<usize>(&raw mut (*this).__cap, &raw mut (*__other).__cap);
-        swap_mut::<usize>(&raw mut (*this).__size, &raw mut (*__other).__size);
+        swap_mut(&raw mut (*this).__front_cap, &raw mut (*__other).__front_cap);
+        swap_mut(&raw mut (*this).__begin, &raw mut (*__other).__begin);
+        swap_mut(&raw mut (*this).__cap, &raw mut (*__other).__cap);
+        swap_mut(&raw mut (*this).__size, &raw mut (*__other).__size);
     }
 
     #[inline]
     pub unsafe fn __swap_layouts(this: *mut Self, __begin: *mut *mut _Tp, __size: *mut usize, __capacity: *mut usize) {
-        swap_mut::<*mut _Tp>(&raw mut (*this).__begin, __begin);
-        swap_mut::<usize>(&raw mut (*this).__size, __size);
-        swap_mut::<usize>(&raw mut (*this).__cap, __capacity);
+        swap_mut(&raw mut (*this).__begin, __begin);
+        swap_mut(&raw mut (*this).__size, __size);
+        swap_mut(&raw mut (*this).__cap, __capacity);
     }
 
     /// Relocates the objects in the range `[__first, __first + __n)` to the front of the buffer, then
@@ -3123,7 +3120,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize) {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate::<allocator<_Tp>, _Tp>(
+        __uninitialized_allocator_relocate(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3156,7 +3153,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate::<allocator<_Tp>, _Tp>(
+        __uninitialized_allocator_relocate(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             __pivot,
             last,
@@ -3166,7 +3163,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp
         (*this).__size = (*this).__size.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate::<allocator<_Tp>, _Tp>(
+        __uninitialized_allocator_relocate(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             __pivot,
@@ -3184,13 +3181,7 @@ impl<_SplitBuffer: Copy, _Tp: Copy> __split_buffer_size_layout<_SplitBuffer, _Tp
 impl<_Tp: Copy, _Allocator: Copy> __split_buffer_size_layout_2<_Tp, _Allocator> {
     #[inline]
     pub unsafe fn new(__alloc: _Allocator) -> Self {
-        Self {
-            __front_cap: std::ptr::null_mut::<_Tp>(),
-            __begin: std::ptr::null_mut::<_Tp>(),
-            __size: 0,
-            __cap: 0,
-            __alloc,
-        }
+        Self { __front_cap: ptr::null_mut(), __begin: ptr::null_mut(), __size: 0, __cap: 0, __alloc }
     }
 
     #[inline]
@@ -3227,16 +3218,16 @@ impl<_Tp: Copy, _Allocator: Copy> __split_buffer_size_layout_2<_Tp, _Allocator> 
 
     #[inline]
     pub unsafe fn __swap_layouts(this: *mut Self, __begin: *mut *mut _Tp, __size: *mut usize, __capacity: *mut usize) {
-        swap_mut::<*mut _Tp>(&raw mut (*this).__begin, __begin);
-        swap_mut::<usize>(&raw mut (*this).__size, __size);
-        swap_mut::<usize>(&raw mut (*this).__cap, __capacity);
+        swap_mut(&raw mut (*this).__begin, __begin);
+        swap_mut(&raw mut (*this).__size, __size);
+        swap_mut(&raw mut (*this).__cap, __capacity);
     }
 
     #[inline]
     pub unsafe fn __relocate(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize) {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate::<_Allocator, _Tp>(&raw mut (*this).__alloc, *__first, last, new_begin);
+        __uninitialized_allocator_relocate(&raw mut (*this).__alloc, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -3245,14 +3236,15 @@ impl<_Tp: Copy, _Allocator: Copy> __split_buffer_size_layout_2<_Tp, _Allocator> 
 }
 
 impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __relocate_ptr_2(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_2::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_2(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3268,11 +3260,11 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
     #[inline]
     pub unsafe fn __relocate_ptr(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
     where
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator::<_Tp>(
+        __uninitialized_allocator_relocate_allocator(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3284,68 +3276,15 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         (*this).__front_cap = (*this).__begin;
     }
 
-    #[inline]
-    pub unsafe fn __relocate_ptr_3(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize) {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_3::<_Tp>(
-            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_ptr_6(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
-    where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
-    {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_7::<_Tp>(
-            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_ptr_9(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
-    where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_9::<_Tp>(
-            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __relocate_ptr_5(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
     where
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_6::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_6(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3358,10 +3297,33 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __relocate_ptr_8(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize) {
+    pub unsafe fn __relocate_ptr_8(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
+    where
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+    {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_8::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_8(
+            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
+            *__first,
+            last,
+            new_begin,
+        );
+        Self::__set_valid_range(this, new_begin, Self::end(this));
+        *__n = 0;
+        Self::__swap_layouts(this, __first, __n, __capacity);
+        (*this).__front_cap = (*this).__begin;
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn __relocate_ptr_4(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
+    where
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+    {
+        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
+        let last = (*__first).add(*__n);
+        __uninitialized_allocator_relocate_allocator_5(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3374,17 +3336,34 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __relocate_ptr_10<const N: usize>(
+    pub unsafe fn __relocate_ptr_7(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize) {
+        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
+        let last = (*__first).add(*__n);
+        __uninitialized_allocator_relocate_allocator_7(
+            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
+            *__first,
+            last,
+            new_begin,
+        );
+        Self::__set_valid_range(this, new_begin, Self::end(this));
+        *__n = 0;
+        Self::__swap_layouts(this, __first, __n, __capacity);
+        (*this).__front_cap = (*this).__begin;
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn __relocate_ptr_9<const N: usize>(
         this: *mut Self,
         __first: *mut *mut _Tp,
         __n: *mut usize,
         __capacity: *mut usize,
     ) where
-        _Tp: ConstructMove<*mut _Tp, N, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Ctor<*mut _Tp, N, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_10::<_Tp, N>(
+        __uninitialized_allocator_relocate_allocator_9::<_, N>(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3398,14 +3377,14 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __relocate_ptr_7(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
+    pub unsafe fn __relocate_ptr_6(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
     where
         __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_5::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_4(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3419,14 +3398,14 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __relocate_ptr_4(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
+    pub unsafe fn __relocate_ptr_3(this: *mut Self, __first: *mut *mut _Tp, __n: *mut usize, __capacity: *mut usize)
     where
         __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_allocator_4::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_3(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             last,
@@ -3438,6 +3417,7 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         (*this).__front_cap = (*this).__begin;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __relocate_with_pivot_ptr_2(
         this: *mut Self,
@@ -3447,13 +3427,13 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         __capacity: *mut usize,
     ) -> *mut _Tp
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         let result = (*this).__begin;
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_allocator_2::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_2(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             __pivot,
             last,
@@ -3463,7 +3443,7 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         (*this).__size = (*this).__size.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_allocator_2::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_2(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             __pivot,
@@ -3487,13 +3467,13 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         __capacity: *mut usize,
     ) -> *mut _Tp
     where
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
         let result = (*this).__begin;
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_allocator::<_Tp>(
+        __uninitialized_allocator_relocate_allocator(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             __pivot,
             last,
@@ -3503,43 +3483,7 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         (*this).__size = (*this).__size.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_allocator::<_Tp>(
-            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
-            *__first,
-            __pivot,
-            new_begin,
-        );
-        (*this).__begin = new_begin;
-        (*this).__size = (*this).__size.wrapping_add(*__n);
-        *__n = 0; // All the objects have been destroyed by relocating them.
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-        result
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_with_pivot_ptr_3(
-        this: *mut Self,
-        __pivot: *mut _Tp,
-        __first: *mut *mut _Tp,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) -> *mut _Tp {
-        let result = (*this).__begin;
-        let last = (*__first).add(*__n);
-        // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
-        // buffer in a valid state.
-        __uninitialized_allocator_relocate_allocator_3::<_Tp>(
-            &raw mut (*this).__front_cap as *mut allocator<_Tp>,
-            __pivot,
-            last,
-            Self::end(this),
-        );
-        let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
-        (*this).__size = (*this).__size.wrapping_add(relocated_so_far as usize);
-        *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_allocator_3::<_Tp>(
+        __uninitialized_allocator_relocate_allocator(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             __pivot,
@@ -3555,7 +3499,7 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __relocate_with_pivot_ptr_4(
+    pub unsafe fn __relocate_with_pivot_ptr_3(
         this: *mut Self,
         __pivot: *mut _Tp,
         __first: *mut *mut _Tp,
@@ -3564,13 +3508,13 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
     ) -> *mut _Tp
     where
         __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
     {
         let result = (*this).__begin;
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
-        __uninitialized_allocator_relocate_allocator_4::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_3(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             __pivot,
             last,
@@ -3580,7 +3524,7 @@ impl<_Tp: Copy> __split_buffer_size_layout<__split_buffer<_Tp>, _Tp> {
         (*this).__size = (*this).__size.wrapping_add(relocated_so_far as usize);
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        __uninitialized_allocator_relocate_allocator_4::<_Tp>(
+        __uninitialized_allocator_relocate_allocator_3(
             &raw mut (*this).__front_cap as *mut allocator<_Tp>,
             *__first,
             __pivot,
@@ -3607,7 +3551,7 @@ impl<T: Copy> __split_buffer_size_layout<__split_buffer<list<T, allocator<T>>>, 
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_list_2::<T>(
+        __uninitialized_allocator_relocate_list_2(
             &raw mut (*this).__front_cap as *mut allocator<list<T, allocator<T>>>,
             *__first,
             last,
@@ -3628,7 +3572,7 @@ impl<T: Copy> __split_buffer_size_layout<__split_buffer<list<T, allocator<T>>>, 
     ) {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_list::<T>(
+        __uninitialized_allocator_relocate_list(
             &raw mut (*this).__front_cap as *mut allocator<list<T, allocator<T>>>,
             *__first,
             last,
@@ -3649,12 +3593,12 @@ impl<T: Copy, U: Copy> __split_buffer_size_layout<__split_buffer<pair<T, U>>, pa
         __n: *mut usize,
         __capacity: *mut usize,
     ) where
-        T: NewWithZone<*mut T, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
-        U: NewWithZone<*mut U, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
+        U: NewWithZone<*mut U, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
     {
         let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_pair::<T, U>(
+        __uninitialized_allocator_relocate_pair(
             &raw mut (*this).__front_cap as *mut allocator<pair<T, U>>,
             *__first,
             last,
@@ -3851,22 +3795,21 @@ pub type SplitBufferVariant = __split_buffer<
 pub type SplitBufferTuple = __split_buffer<TupleList<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "unittests")]
-pub type SplitBufferI8 = __split_buffer<variant_2<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>;
+pub type SplitBufferI8 = __split_buffer<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>>;
 
 #[cfg(feature = "unittests")]
 pub type SplitBufferElementOfImplCorpusTypeVariantI32 =
-    __split_buffer<variant_2<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
+    __split_buffer<variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>;
 
 #[cfg(feature = "unittests")]
 pub type SplitBufferElementOfImplCorpusTypeVariantU32 =
-    __split_buffer<variant_2<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
+    __split_buffer<variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>;
 
 #[cfg(feature = "unittests")]
-pub type SplitBufferFlag = __split_buffer<variant_2<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>>;
+pub type SplitBufferFlag = __split_buffer<variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>>;
 
 #[cfg(feature = "testing")]
-pub type SplitBufferWasmValue =
-    __split_buffer<variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
+pub type SplitBufferWasmValue = __split_buffer<variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3887,13 +3830,13 @@ pub struct SplitBufferConstructTransaction<_Tp, _Allocator, T> {
     pub __pos: *mut _Tp,
     pub __end: *mut _Tp,
     pub __parent: *mut T,
-    pub _of: std::marker::PhantomData<_Allocator>,
+    pub _of: PhantomData<_Allocator>,
 }
 
 impl<_Tp: Copy, _Allocator: Copy, T: Copy> SplitBufferConstructTransaction<_Tp, _Allocator, T> {
     #[inline]
     pub unsafe fn new(__parent: *mut T, __p: *mut _Tp, __n: usize) -> Self {
-        Self { __pos: __p, __end: __p.add(__n), __parent, _of: std::marker::PhantomData }
+        Self { __pos: __p, __end: __p.add(__n), __parent, _of: PhantomData }
     }
 
     #[inline]
@@ -3923,27 +3866,26 @@ impl rt::Destroy for SplitBufferConstructTransactionStringAllocator {
 
 impl<T: Copy> SplitBufferAllocator<*mut T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: __split_buffer_pointer_layout::<*mut T>::new() } }
+    pub unsafe fn new() -> Self { Self { base: __split_buffer_pointer_layout::new() } }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
         );
     }
 
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut *mut T {
-        __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
+        __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
     }
 
     #[inline]
     pub unsafe fn pop_front(this: *mut Self) {
         Self::__destruct_at_begin(
             this,
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
-                .add(1),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>).add(1),
         );
     }
 
@@ -3951,17 +3893,13 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     pub unsafe fn pop_back(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
+            __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_begin(this: *mut Self, __new_begin: *mut *mut T) {
-        Self::__destruct_at_begin_with_true_type(
-            this,
-            __new_begin,
-            false_type { _empty: 0, _of: std::marker::PhantomData },
-        );
+        Self::__destruct_at_begin_with_true_type(this, __new_begin, false_type { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
@@ -3971,7 +3909,7 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __swap_without_allocator(this: *mut Self, __other: *mut Self) {
-        __split_buffer_pointer_layout::<*mut T>::__swap_without_allocator(
+        __split_buffer_pointer_layout::__swap_without_allocator(
             this as *mut __split_buffer_pointer_layout<*mut T>,
             &raw mut (*__other).base,
         );
@@ -3986,11 +3924,7 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     ) where
         SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size(
-            this,
-            __first,
-            distance::<move_iterator<*mut *mut T>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size(this, __first, distance(__first, __last) as usize);
     }
 
     #[inline]
@@ -4001,11 +3935,7 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     ) where
         SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size_2(
-            this,
-            __first,
-            distance::<move_iterator<*mut *mut T>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size_2(this, __first, distance(__first, __last) as usize);
     }
 
     #[cfg(feature = "v8")]
@@ -4018,17 +3948,15 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
             SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>,
             tx = SplitBufferConstructTransaction::<*mut T, allocator<*mut T>, SplitBufferAllocator<*mut T>>::new(
                 this,
-                __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<*mut T>>::construct_ref_3::<allocator<*mut T>, *mut T>(
-                *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
+            allocator_traits::<allocator<*mut T>>::construct_with_arg_ref(
+                *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
                 tx.__pos,
-                *move_iterator::<*mut *mut T>::deref(&raw const __first),
+                *move_iterator::deref::<*mut T>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut *mut T>::inc(&raw mut __first);
@@ -4044,17 +3972,15 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
             SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>,
             tx = SplitBufferConstructTransaction::<*mut T, allocator<*mut T>, SplitBufferAllocator<*mut T>>::new(
                 this,
-                __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<*mut T>>::construct_allocator_6::<*mut T>(
-                *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
+            allocator_traits::construct_with_arg_allocator(
+                *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
                 tx.__pos,
-                *move_iterator::<*mut *mut T>::deref(&raw const __first),
+                *move_iterator::deref::<*mut T>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut *mut T>::inc(&raw mut __first);
@@ -4063,10 +3989,10 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __destruct_at_begin_with_true_type(this: *mut Self, __new_begin: *mut *mut T, p2: false_type) {
-        __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+        __split_buffer_pointer_layout::__set_valid_range(
             this as *mut __split_buffer_pointer_layout<*mut T>,
             __new_begin,
-            __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>),
+            __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>),
         );
     }
 
@@ -4074,38 +4000,35 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     pub unsafe fn __destruct_at_end_with_false_type(this: *mut Self, __new_last: *mut *mut T, p2: false_type) {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         let end = __new_last;
-        __split_buffer_pointer_layout::<*mut T>::__set_sentinel(
-            this as *mut __split_buffer_pointer_layout<*mut T>,
-            end,
-        );
+        __split_buffer_pointer_layout::__set_sentinel(this as *mut __split_buffer_pointer_layout<*mut T>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn with_cap(mut __cap: usize, __start: usize, __a: allocator<*mut T>) -> Self {
-        let mut this = Self { base: __split_buffer_pointer_layout::<*mut T>::with_alloc(__a) };
+        let mut this = Self { base: __split_buffer_pointer_layout::with_alloc(__a) };
         if __cap > 0 {
-            let allocation = __allocate_at_least_mut::<allocator<*mut T>, *mut T>(
-                __split_buffer_pointer_layout::<*mut T>::__get_allocator(
+            let allocation = __allocate_at_least_mut(
+                __split_buffer_pointer_layout::__get_allocator(
                     &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
                 ),
                 __cap,
             );
-            __split_buffer_pointer_layout::<*mut T>::__set_data(
+            __split_buffer_pointer_layout::__set_data(
                 &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin = __split_buffer_pointer_layout::<*mut T>::__front_cap(
-            &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
-        )
-        .add(__start);
-        __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+        let begin =
+            __split_buffer_pointer_layout::__front_cap(&raw mut this as *mut __split_buffer_pointer_layout<*mut T>)
+                .add(__start);
+        __split_buffer_pointer_layout::__set_valid_range(
             &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
             begin,
             begin,
         );
-        __split_buffer_pointer_layout::<*mut T>::__set_capacity(
+        __split_buffer_pointer_layout::__set_capacity(
             &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
             __cap,
         );
@@ -4114,30 +4037,29 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn with_cap_2(mut __cap: usize, __start: usize, __a: allocator<*mut T>) -> Self {
-        let mut this = Self { base: __split_buffer_pointer_layout::<*mut T>::with_alloc(__a) };
+        let mut this = Self { base: __split_buffer_pointer_layout::with_alloc(__a) };
         if __cap > 0 {
             let allocation: __allocation_result<*mut *mut T> = __allocate_at_least_mut_allocator::<*mut T>(
-                __split_buffer_pointer_layout::<*mut T>::__get_allocator(
+                __split_buffer_pointer_layout::__get_allocator(
                     &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
                 ),
                 __cap,
             );
-            __split_buffer_pointer_layout::<*mut T>::__set_data(
+            __split_buffer_pointer_layout::__set_data(
                 &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin: *mut *mut T = __split_buffer_pointer_layout::<*mut T>::__front_cap(
-            &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
-        )
-        .add(__start);
-        __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+        let begin: *mut *mut T =
+            __split_buffer_pointer_layout::__front_cap(&raw mut this as *mut __split_buffer_pointer_layout<*mut T>)
+                .add(__start);
+        __split_buffer_pointer_layout::__set_valid_range(
             &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
             begin,
             begin,
         );
-        __split_buffer_pointer_layout::<*mut T>::__set_capacity(
+        __split_buffer_pointer_layout::__set_capacity(
             &raw mut this as *mut __split_buffer_pointer_layout<*mut T>,
             __cap,
         );
@@ -4147,17 +4069,11 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear(this);
-        if !__split_buffer_pointer_layout::<*mut T>::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>)
-            .is_null()
-        {
-            allocator_traits::<allocator<*mut T>>::deallocate::<*mut T>(
-                __split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
-                __split_buffer_pointer_layout::<*mut T>::__front_cap(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
-                __split_buffer_pointer_layout::<*mut T>::capacity(this as *const __split_buffer_pointer_layout<*mut T>),
+        if !__split_buffer_pointer_layout::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>).is_null() {
+            allocator_traits::deallocate(
+                __split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::capacity(this as *const __split_buffer_pointer_layout<*mut T>),
             );
         }
     }
@@ -4165,24 +4081,18 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self) {
         Self::clear(this);
-        if !__split_buffer_pointer_layout::<*mut T>::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>)
-            .is_null()
-        {
+        if !__split_buffer_pointer_layout::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>).is_null() {
             allocator_traits::<allocator<*mut T>>::deallocate_allocator(
-                __split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
-                __split_buffer_pointer_layout::<*mut T>::__front_cap(
-                    this as *mut __split_buffer_pointer_layout<*mut T>,
-                ),
-                __split_buffer_pointer_layout::<*mut T>::capacity(this as *const __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::__front_cap(this as *mut __split_buffer_pointer_layout<*mut T>),
+                __split_buffer_pointer_layout::capacity(this as *const __split_buffer_pointer_layout<*mut T>),
             );
         }
     }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, __x: *mut Self) {
-        __split_buffer_pointer_layout::<*mut T>::swap(
+        __split_buffer_pointer_layout::swap(
             this as *mut __split_buffer_pointer_layout<*mut T>,
             __x as *mut __split_buffer_pointer_layout<*mut T>,
         );
@@ -4195,27 +4105,20 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
         SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        if __split_buffer_pointer_layout::<*mut T>::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>)
-            == 0
-        {
-            let end = __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>);
-            if __split_buffer_pointer_layout::<*mut T>::__back_spare(
-                this as *const __split_buffer_pointer_layout<*mut T>,
-            ) > 0
-            {
+        if __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>) == 0 {
+            let end = __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>);
+            if __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>) > 0 {
                 // The elements are pressed up against the front of the buffer: we need to move them back a
                 // little bit to make `emplace_front` have amortised O(1) complexity.
-                let mut d = __split_buffer_pointer_layout::<*mut T>::__back_spare(
-                    this as *const __split_buffer_pointer_layout<*mut T>,
-                ) as isize;
+                let mut d =
+                    __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
                 let new_end = end.offset(d);
-                __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+                __split_buffer_pointer_layout::__set_valid_range(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
-                    move_backward::<*mut *mut T>(
-                        __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                            this as *mut __split_buffer_pointer_layout<*mut T>,
-                        ),
+                    move_backward(
+                        __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
                         end,
                         new_end,
                     ),
@@ -4223,7 +4126,7 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_pointer_layout::<*mut T>::capacity(
+                    .wrapping_mul(__split_buffer_pointer_layout::capacity(
                         this as *const __split_buffer_pointer_layout<*mut T>,
                     ))
                     .max(1);
@@ -4232,38 +4135,33 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                     t = Self::with_cap(
                         c,
                         c.wrapping_add(3) / 4,
-                        *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
+                        *__split_buffer_pointer_layout::__get_allocator(
                             this as *mut __split_buffer_pointer_layout<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::<*mut T>::begin_mut(
+                    move_iterator::new(__split_buffer_pointer_layout::begin_mut(
                         this as *mut __split_buffer_pointer_layout<*mut T>,
                     )),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__swap_without_allocator(
+                __split_buffer_pointer_layout::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<*mut T>>::construct_ref_3::<allocator<*mut T>, *mut T>(
-            *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                this as *mut __split_buffer_pointer_layout<*mut T>,
-            ),
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
-                .sub(1),
+        allocator_traits::<allocator<*mut T>>::construct_with_arg_ref(
+            *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
             *__args,
         );
-        __split_buffer_pointer_layout::<*mut T>::__set_valid_range_usize(
+        __split_buffer_pointer_layout::__set_valid_range_usize(
             this as *mut __split_buffer_pointer_layout<*mut T>,
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
-                .sub(1),
-            __split_buffer_pointer_layout::<*mut T>::size(this as *const __split_buffer_pointer_layout<*mut T>)
-                .wrapping_add(1),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
+            __split_buffer_pointer_layout::size(this as *const __split_buffer_pointer_layout<*mut T>).wrapping_add(1),
         );
     }
 
@@ -4273,28 +4171,21 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
         SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        if __split_buffer_pointer_layout::<*mut T>::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>)
-            == 0
-        {
+        if __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>) == 0 {
             let end: *mut *mut T =
-                __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>);
-            if __split_buffer_pointer_layout::<*mut T>::__back_spare(
-                this as *const __split_buffer_pointer_layout<*mut T>,
-            ) > 0
-            {
+                __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>);
+            if __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>) > 0 {
                 // The elements are pressed up against the front of the buffer: we need to move them back a
                 // little bit to make `emplace_front` have amortised O(1) complexity.
-                let mut d = __split_buffer_pointer_layout::<*mut T>::__back_spare(
-                    this as *const __split_buffer_pointer_layout<*mut T>,
-                ) as isize;
+                let mut d =
+                    __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
                 let new_end = end.offset(d);
-                __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+                __split_buffer_pointer_layout::__set_valid_range(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
-                    move_backward_ptr::<*mut T>(
-                        __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                            this as *mut __split_buffer_pointer_layout<*mut T>,
-                        ),
+                    move_backward_ptr_ptr(
+                        __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
                         end,
                         new_end,
                     ),
@@ -4302,7 +4193,7 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_pointer_layout::<*mut T>::capacity(
+                    .wrapping_mul(__split_buffer_pointer_layout::capacity(
                         this as *const __split_buffer_pointer_layout<*mut T>,
                     ))
                     .max(1);
@@ -4311,38 +4202,33 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                     t = Self::with_cap_2(
                         c,
                         c.wrapping_add(3) / 4,
-                        *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
+                        *__split_buffer_pointer_layout::__get_allocator(
                             this as *mut __split_buffer_pointer_layout<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end_2(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::<*mut T>::begin_mut(
+                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::begin_mut(
                         this as *mut __split_buffer_pointer_layout<*mut T>,
                     )),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__swap_without_allocator(
+                __split_buffer_pointer_layout::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<*mut T>>::construct_allocator_6::<*mut T>(
-            *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                this as *mut __split_buffer_pointer_layout<*mut T>,
-            ),
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
-                .sub(1),
+        allocator_traits::construct_with_arg_allocator(
+            *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
             *__args,
         );
-        __split_buffer_pointer_layout::<*mut T>::__set_valid_range_usize(
+        __split_buffer_pointer_layout::__set_valid_range_usize(
             this as *mut __split_buffer_pointer_layout<*mut T>,
-            __split_buffer_pointer_layout::<*mut T>::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
-                .sub(1),
-            __split_buffer_pointer_layout::<*mut T>::size(this as *const __split_buffer_pointer_layout<*mut T>)
-                .wrapping_add(1),
+            __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>).sub(1),
+            __split_buffer_pointer_layout::size(this as *const __split_buffer_pointer_layout<*mut T>).wrapping_add(1),
         );
     }
 
@@ -4353,39 +4239,28 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
         SplitBufferConstructTransaction<*mut T, allocator<*mut T>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        let mut end = __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>);
-        if __split_buffer_pointer_layout::<*mut T>::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>)
-            == 0
-        {
-            if __split_buffer_pointer_layout::<*mut T>::__front_spare(
-                this as *const __split_buffer_pointer_layout<*mut T>,
-            ) > 0
-            {
-                let mut d = __split_buffer_pointer_layout::<*mut T>::__front_spare(
-                    this as *const __split_buffer_pointer_layout<*mut T>,
-                ) as isize;
+        let mut end = __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>);
+        if __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>) == 0 {
+            if __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>) > 0 {
+                let mut d =
+                    __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_::<*mut *mut T, *mut *mut T>(
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    ),
+                end = move_(
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
                     end,
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+                __split_buffer_pointer_layout::__set_valid_range(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_pointer_layout::<*mut T>::capacity(
+                    .wrapping_mul(__split_buffer_pointer_layout::capacity(
                         this as *const __split_buffer_pointer_layout<*mut T>,
                     ))
                     .max(1);
@@ -4394,36 +4269,31 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                     t = Self::with_cap(
                         c,
                         c / 4,
-                        *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
+                        *__split_buffer_pointer_layout::__get_allocator(
                             this as *mut __split_buffer_pointer_layout<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::<*mut T>::begin_mut(
+                    move_iterator::new(__split_buffer_pointer_layout::begin_mut(
                         this as *mut __split_buffer_pointer_layout<*mut T>,
                     )),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__swap_without_allocator(
+                __split_buffer_pointer_layout::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<*mut T>>::construct_ref_3::<allocator<*mut T>, *mut T>(
-            *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                this as *mut __split_buffer_pointer_layout<*mut T>,
-            ),
+        allocator_traits::<allocator<*mut T>>::construct_with_arg_ref(
+            *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_pointer_layout::<*mut T>::__set_sentinel(
-            this as *mut __split_buffer_pointer_layout<*mut T>,
-            end,
-        );
+        __split_buffer_pointer_layout::__set_sentinel(this as *mut __split_buffer_pointer_layout<*mut T>, end);
     }
 
     #[inline]
@@ -4433,39 +4303,28 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
         Self: rt::Destroy,
     {
         let mut end: *mut *mut T =
-            __split_buffer_pointer_layout::<*mut T>::end(this as *mut __split_buffer_pointer_layout<*mut T>);
-        if __split_buffer_pointer_layout::<*mut T>::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>)
-            == 0
-        {
-            if __split_buffer_pointer_layout::<*mut T>::__front_spare(
-                this as *const __split_buffer_pointer_layout<*mut T>,
-            ) > 0
-            {
-                let mut d = __split_buffer_pointer_layout::<*mut T>::__front_spare(
-                    this as *const __split_buffer_pointer_layout<*mut T>,
-                ) as isize;
+            __split_buffer_pointer_layout::end(this as *mut __split_buffer_pointer_layout<*mut T>);
+        if __split_buffer_pointer_layout::__back_spare(this as *const __split_buffer_pointer_layout<*mut T>) == 0 {
+            if __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>) > 0 {
+                let mut d =
+                    __split_buffer_pointer_layout::__front_spare(this as *const __split_buffer_pointer_layout<*mut T>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_ptr::<*mut T>(
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    ),
+                end = move_ptr_ptr(
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>),
                     end,
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__set_valid_range(
+                __split_buffer_pointer_layout::__set_valid_range(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
-                    __split_buffer_pointer_layout::<*mut T>::begin_mut(
-                        this as *mut __split_buffer_pointer_layout<*mut T>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_pointer_layout::begin_mut(this as *mut __split_buffer_pointer_layout<*mut T>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_pointer_layout::<*mut T>::capacity(
+                    .wrapping_mul(__split_buffer_pointer_layout::capacity(
                         this as *const __split_buffer_pointer_layout<*mut T>,
                     ))
                     .max(1);
@@ -4474,36 +4333,31 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
                     t = Self::with_cap_2(
                         c,
                         c / 4,
-                        *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
+                        *__split_buffer_pointer_layout::__get_allocator(
                             this as *mut __split_buffer_pointer_layout<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end_2(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::<*mut T>::begin_mut(
+                    move_iterator::<*mut *mut T>::new(__split_buffer_pointer_layout::begin_mut(
                         this as *mut __split_buffer_pointer_layout<*mut T>,
                     )),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_pointer_layout::<*mut T>::__swap_without_allocator(
+                __split_buffer_pointer_layout::__swap_without_allocator(
                     this as *mut __split_buffer_pointer_layout<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<*mut T>>::construct_allocator_6::<*mut T>(
-            *__split_buffer_pointer_layout::<*mut T>::__get_allocator(
-                this as *mut __split_buffer_pointer_layout<*mut T>,
-            ),
+        allocator_traits::construct_with_arg_allocator(
+            *__split_buffer_pointer_layout::__get_allocator(this as *mut __split_buffer_pointer_layout<*mut T>),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_pointer_layout::<*mut T>::__set_sentinel(
-            this as *mut __split_buffer_pointer_layout<*mut T>,
-            end,
-        );
+        __split_buffer_pointer_layout::__set_sentinel(this as *mut __split_buffer_pointer_layout<*mut T>, end);
     }
 }
 
@@ -4511,14 +4365,14 @@ impl<T: Copy> SplitBufferAllocator<*mut T> {
 impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     #[inline]
     pub unsafe fn new(__a: RecyclingZoneAllocator<*mut T>) -> Self {
-        Self { base: SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::new(__a) }
+        Self { base: SplitBufferPointerLayoutPtrRecyclingZoneAllocator::new(__a) }
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ),
         );
@@ -4526,7 +4380,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn front(this: *mut Self) -> *mut *mut T {
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         )
     }
@@ -4535,7 +4389,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     pub unsafe fn pop_front(this: *mut Self) {
         Self::__destruct_at_begin(
             this,
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             )
             .add(1),
@@ -4546,7 +4400,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     pub unsafe fn pop_back(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::end(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             )
             .sub(1),
@@ -4555,11 +4409,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __destruct_at_begin(this: *mut Self, __new_begin: *mut *mut T) {
-        Self::__destruct_at_begin_with_true_type(
-            this,
-            __new_begin,
-            false_type { _empty: 0, _of: std::marker::PhantomData },
-        );
+        Self::__destruct_at_begin_with_true_type(this, __new_begin, false_type { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
@@ -4569,7 +4419,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __swap_without_allocator(this: *mut Self, __other: *mut Self) {
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__swap_without_allocator(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__swap_without_allocator(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             &raw mut (*__other).base,
         );
@@ -4583,11 +4433,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     ) where
         SplitBufferConstructTransaction<*mut T, RecyclingZoneAllocator<*mut T>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size(
-            this,
-            __first,
-            distance::<move_iterator<*mut *mut T>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size(this, __first, distance(__first, __last) as usize);
     }
 
     #[inline]
@@ -4603,22 +4449,19 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
                 SplitBufferRecyclingZoneAllocator<*mut T>,
             >::new(
                 this,
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::end(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>
                 ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_ref_3::<
-                *mut RecyclingZoneAllocator<*mut T>,
-                *mut T,
-            >(
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+            allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_with_arg_ref(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ),
                 tx.__pos,
-                *move_iterator::<*mut *mut T>::deref(&raw const __first),
+                *move_iterator::deref::<*mut T>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut *mut T>::inc(&raw mut __first);
@@ -4627,10 +4470,10 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
 
     #[inline]
     pub unsafe fn __destruct_at_begin_with_true_type(this: *mut Self, __new_begin: *mut *mut T, p2: false_type) {
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_valid_range(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_valid_range(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             __new_begin,
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::end(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ),
         );
@@ -4640,38 +4483,39 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     pub unsafe fn __destruct_at_end_with_false_type(this: *mut Self, __new_last: *mut *mut T, p2: false_type) {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         let end = __new_last;
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_sentinel(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_sentinel(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             end,
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn with_cap(mut __cap: usize, __start: usize, __a: RecyclingZoneAllocator<*mut T>) -> Self {
-        let mut this = Self { base: SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::new(__a) };
+        let mut this = Self { base: SplitBufferPointerLayoutPtrRecyclingZoneAllocator::new(__a) };
         if __cap > 0 {
-            let allocation = __allocate_at_least_mut::<RecyclingZoneAllocator<*mut T>, *mut T>(
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+            let allocation = __allocate_at_least_mut(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                     &raw mut this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ),
                 __cap,
             );
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_data(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_data(
                 &raw mut this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_cap(
+        let begin = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_cap(
             &raw mut this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         )
         .add(__start);
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_valid_range(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_valid_range(
             &raw mut this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             begin,
             begin,
         );
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_capacity(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_capacity(
             &raw mut this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             __cap,
         );
@@ -4681,19 +4525,19 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear(this);
-        if !SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_cap(
+        if !SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_cap(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         )
         .is_null()
         {
-            allocator_traits::<RecyclingZoneAllocator<*mut T>>::deallocate::<*mut T>(
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+            allocator_traits::deallocate(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ),
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_cap(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_cap(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ),
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::capacity(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::capacity(
                     this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ),
             );
@@ -4703,7 +4547,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     #[inline]
     pub unsafe fn new_move(__c: *mut Self) -> Self {
         let this = Self { base: (*__c).base };
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__reset(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__reset(
             __c as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         );
         this
@@ -4714,28 +4558,28 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     where
         SplitBufferConstructTransaction<*mut T, RecyclingZoneAllocator<*mut T>, Self>: rt::Destroy,
     {
-        if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_spare(
+        if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_spare(
             this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         ) == 0
         {
-            let end = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::end(
+            let end = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             );
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__back_spare(
+            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__back_spare(
                 this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ) > 0
             {
                 // The elements are pressed up against the front of the buffer: we need to move them back a
                 // little bit to make `emplace_front` have amortised O(1) complexity.
-                let mut d = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__back_spare(
+                let mut d = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__back_spare(
                     this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ) as isize;
                 d = d.wrapping_add(1) / 2;
                 let new_end = end.offset(d);
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_valid_range(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_valid_range(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
-                    move_backward::<*mut *mut T>(
-                        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+                    move_backward(
+                        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                         ),
                         end,
@@ -4745,7 +4589,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::capacity(
+                    .wrapping_mul(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::capacity(
                         this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     ))
                     .max(1);
@@ -4754,46 +4598,41 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
                     t = Self::with_cap(
                         c,
                         c.wrapping_add(3) / 4,
-                        *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+                        *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(
-                        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
-                            this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
-                        ),
-                    ),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
+                        this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
+                    )),
+                    move_iterator::new(end),
                 );
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__swap_without_allocator(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__swap_without_allocator(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_ref_3::<
-            *mut RecyclingZoneAllocator<*mut T>,
-            *mut T,
-        >(
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+        allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_with_arg_ref(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ),
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             )
             .sub(1),
             *__args,
         );
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_valid_range_usize(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_valid_range_usize(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             )
             .sub(1),
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::size(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(
                 this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             )
             .wrapping_add(1),
@@ -4805,34 +4644,34 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
     where
         SplitBufferConstructTransaction<*mut T, RecyclingZoneAllocator<*mut T>, Self>: rt::Destroy,
     {
-        let mut end = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::end(
+        let mut end = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         );
-        if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__back_spare(
+        if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__back_spare(
             this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
         ) == 0
         {
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_spare(
+            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_spare(
                 this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ) > 0
             {
-                let mut d = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__front_spare(
+                let mut d = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__front_spare(
                     this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                 ) as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_::<*mut *mut T, *mut *mut T>(
-                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+                end = move_(
+                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                         this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     ),
                     end,
-                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                         this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     )
                     .offset(d.wrapping_neg()),
                 );
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_valid_range(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_valid_range(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
-                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
+                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
                         this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     )
                     .offset(d.wrapping_neg()),
@@ -4840,7 +4679,7 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::capacity(
+                    .wrapping_mul(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::capacity(
                         this as *const SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     ))
                     .max(1);
@@ -4849,38 +4688,33 @@ impl<T: Copy> SplitBufferRecyclingZoneAllocator<*mut T> {
                     t = Self::with_cap(
                         c,
                         c / 4,
-                        *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+                        *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>
                         )
                     )
                 );
                 Self::__construct_at_end(
                     &raw mut t,
-                    move_iterator::<*mut *mut T>::new(
-                        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::begin_mut(
-                            this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
-                        ),
-                    ),
-                    move_iterator::<*mut *mut T>::new(end),
+                    move_iterator::new(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(
+                        this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
+                    )),
+                    move_iterator::new(end),
                 );
-                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__swap_without_allocator(
+                SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__swap_without_allocator(
                     this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_ref_3::<
-            *mut RecyclingZoneAllocator<*mut T>,
-            *mut T,
-        >(
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__get_allocator(
+        allocator_traits::<RecyclingZoneAllocator<*mut T>>::construct_with_arg_ref(
+            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(
                 this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             ),
             end,
             *__args,
         );
         end = end.add(1);
-        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::<*mut T>::__set_sentinel(
+        SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__set_sentinel(
             this as *mut SplitBufferPointerLayoutPtrRecyclingZoneAllocator<*mut T>,
             end,
         );
@@ -4892,35 +4726,31 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     pub unsafe fn clear(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn clear_2<T: Copy>(this: *mut Self)
     where
-        _Tp: Destroy<T, (), (), 0, 0, 0>,
+        _Tp: Dtor<T, (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_ptr::<T>(
             this,
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn clear_3(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_ptr_2(
             this,
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
         );
     }
 
@@ -4929,18 +4759,20 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         Self::__destruct_at_end_with_false_type(this, __new_last, rt::zeroed!(false_type));
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __destruct_at_end_ptr<T: Copy>(this: *mut Self, __new_last: *mut _Tp)
     where
-        _Tp: Destroy<T, (), (), 0, 0, 0>,
+        _Tp: Dtor<T, (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_ptr::<T>(this, __new_last, rt::zeroed!(false_type));
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __destruct_at_end_ptr_2(this: *mut Self, __new_last: *mut _Tp)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_ptr_2(this, __new_last, rt::zeroed!(false_type));
     }
@@ -4956,12 +4788,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         allocator_traits<allocator<_Tp>>: Construct<allocator<_Tp>, _Tp>,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
             <allocator_traits<allocator<_Tp>> as Construct<allocator<_Tp>, _Tp>>::construct(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
             );
             tx.__pos = tx.__pos.add(1);
@@ -4974,12 +4804,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _Tp: New,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_allocator_4(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_allocator_3(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
             );
             tx.__pos = tx.__pos.add(1);
@@ -4994,16 +4822,14 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ///  Postcondition:  [i] == __x for all i in [size() - __n, __n)
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_with_x(this: *mut Self, __n: usize, __x: *const _Tp)
+    pub unsafe fn __construct_at_end_with_value(this: *mut Self, __n: usize, __x: *const _Tp)
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 *__x,
             );
@@ -5020,11 +4846,7 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size_ptr_2(
-            this,
-            __first,
-            distance::<move_iterator<*mut _Tp>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size_ptr_2(this, __first, distance(__first, __last) as usize);
     }
 
     #[cfg(feature = "v8")]
@@ -5036,11 +4858,7 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size_move_iterator_3(
-            this,
-            __first,
-            distance::<move_iterator<*mut _Tp>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size_move_iterator_3(this, __first, distance(__first, __last) as usize);
     }
 
     #[cfg(feature = "v8")]
@@ -5052,11 +4870,7 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        Self::__construct_at_end_with_size_move_iterator_4(
-            this,
-            __first,
-            distance::<move_iterator<*mut _Tp>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size_move_iterator_4(this, __first, distance(__first, __last) as usize);
     }
 
     #[cfg(feature = "v8")]
@@ -5069,11 +4883,7 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
     {
-        Self::__construct_at_end_with_size_move_iterator::<*mut _Tp>(
-            this,
-            __first,
-            distance::<move_iterator<*mut _Tp>>(__first, __last) as usize,
-        );
+        Self::__construct_at_end_with_size_move_iterator::<*mut _Tp>(this, __first, distance(__first, __last) as usize);
     }
 
     #[cfg(feature = "v8")]
@@ -5084,12 +4894,12 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         __last: move_iterator<*mut _Tp>,
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         Self::__construct_at_end_with_size_move_iterator_2::<*mut _Tp>(
             this,
             __first,
-            distance::<move_iterator<*mut _Tp>>(__first, __last) as usize,
+            distance(__first, __last) as usize,
         );
     }
 
@@ -5099,12 +4909,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 *__first,
             );
@@ -5119,14 +4927,12 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_allocator_6::<_Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::construct_with_arg_allocator(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
-                *move_iterator::<*mut _Tp>::deref(&raw const __first),
+                *move_iterator::deref::<_Tp>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut _Tp>::inc(&raw mut __first);
@@ -5135,19 +4941,17 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_with_size_wrap_iter_3(
+    pub unsafe fn __construct_at_end_with_size_wrap_iter_2(
         this: *mut Self,
         mut __first: __wrap_iter<*mut _Tp>,
         __n: usize,
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 *__first.deref(),
             );
@@ -5166,12 +4970,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct::<_Tp, *const _Tp, (), false, (), (), false>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 __first.deref(),
             );
@@ -5189,12 +4991,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 *__first.deref(),
             );
@@ -5212,14 +5012,12 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
-                *move_iterator::<*mut _Tp>::deref(&raw const __first),
+                *move_iterator::deref::<_Tp>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut _Tp>::inc(&raw mut __first);
@@ -5235,14 +5033,12 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_4::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
-                move_iterator::<*mut _Tp>::deref(&raw const __first),
+                move_iterator::deref::<_Tp>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             move_iterator::<*mut _Tp>::inc(&raw mut __first);
@@ -5251,19 +5047,17 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_with_size_wrap_iter_2(
+    pub unsafe fn __construct_at_end_with_size_wrap_iter_3(
         this: *mut Self,
         mut __first: __wrap_iter<*const _Tp>,
         __n: usize,
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_6::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_4(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 __first.deref(),
             );
@@ -5281,19 +5075,37 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
-        move_iterator<T>: Deref<_Tp> + Inc,
+        __fn: Call<T, _Tp, *const T>,
+        move_iterator<T>: Inc,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct::<_Tp, *mut _Tp, (), false, (), (), false>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
-                <move_iterator<T> as Deref<_Tp>>::deref(&raw const __first),
+                move_iterator::<T>::deref::<_Tp>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             <move_iterator<T> as Inc>::inc(&raw mut __first);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __construct_at_end_with_size_2<_Iterator: Copy>(this: *mut Self, mut __first: _Iterator, __n: usize)
+    where
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
+        _Iterator: Deref<*mut _Tp, 0> + algorithm::Inc,
+    {
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        while tx.__pos != tx.__end {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_allocator_5(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                tx.__pos,
+                <_Iterator as Deref<*mut _Tp, 0>>::deref(__first),
+            );
+            tx.__pos = tx.__pos.add(1);
+            <_Iterator as algorithm::Inc>::inc(&raw mut __first);
         }
     }
 
@@ -5303,12 +5115,10 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
                 *__first,
             );
@@ -5325,44 +5135,19 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         __n: usize,
     ) where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        move_iterator<T>: Deref<_Tp> + Inc,
-        _Tp: ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        __fn: Call<T, _Tp, *const T>,
+        move_iterator<T>: Inc,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
+        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_ref_5::<allocator<_Tp>, _Tp, *mut _Tp, 0>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 tx.__pos,
-                <move_iterator<T> as Deref<_Tp>>::deref(&raw const __first),
+                move_iterator::<T>::deref::<_Tp>(&raw const __first),
             );
             tx.__pos = tx.__pos.add(1);
             <move_iterator<T> as Inc>::inc(&raw mut __first);
-        }
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn __construct_at_end_with_size_wrap_iter_5(
-        this: *mut Self,
-        mut __first: __wrap_iter<*mut _Tp>,
-        __n: usize,
-    ) where
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
-    {
-        rt::scoped!(SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = SplitBufferConstructTransaction::<_Tp, allocator<_Tp>, __split_buffer<_Tp>>::new(this, __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(this as *mut __split_buffer_size_layout<Self, _Tp>), __n));
-        while tx.__pos != tx.__end {
-            allocator_traits::<allocator<_Tp>>::construct_allocator_10(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                tx.__pos,
-                __first.deref(),
-            );
-            tx.__pos = tx.__pos.add(1);
-            __wrap_iter::<*mut _Tp>::inc(&raw mut __first);
         }
     }
 
@@ -5370,199 +5155,126 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     pub unsafe fn __destruct_at_end_with_false_type(this: *mut Self, __new_last: *mut _Tp, p2: false_type) {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         let end = __new_last;
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_ptr<T: Copy>(this: *mut Self, __new_last: *mut _Tp, p2: false_type)
     where
-        _Tp: Destroy<T, (), (), 0, 0, 0>,
+        _Tp: Dtor<T, (), (), 0, 0, 0>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<_Tp>>::destroy::<_Tp, T, T, 0>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::destroy::<_, T, T, 0>(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_ptr_2(this: *mut Self, __new_last: *mut _Tp, p2: false_type)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end: *mut _Tp = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
+        let mut end: *mut _Tp = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<_Tp>>::destroy::<_Tp, (), (), 0>(
-                *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
+            allocator_traits::<allocator<_Tp>>::destroy::<_, (), (), 0>(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new(mut __cap: usize, __start: usize, __a: allocator<_Tp>) -> Self {
-        let mut this = Self { base: __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::new(__a) };
+        let mut this = Self { base: __split_buffer_size_layout::new(__a) };
         if __cap > 0 {
-            let allocation = __allocate_at_least_mut::<allocator<_Tp>, _Tp>(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+            let allocation = __allocate_at_least_mut(
+                __split_buffer_size_layout::__get_allocator(
                     &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
                 ),
                 __cap,
             );
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_data(
+            __split_buffer_size_layout::__set_data(
                 &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .add(__start);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+        let begin =
+            __split_buffer_size_layout::__front_cap(&raw mut this as *mut __split_buffer_size_layout<Self, _Tp>)
+                .add(__start);
+        __split_buffer_size_layout::__set_valid_range(
             &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
             begin,
             begin,
         );
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_capacity(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-            __cap,
-        );
+        __split_buffer_size_layout::__set_capacity(&raw mut this as *mut __split_buffer_size_layout<Self, _Tp>, __cap);
         this
     }
 
     #[inline]
-    pub unsafe fn new_usize_2(mut __cap: usize, __start: usize, __a: allocator<_Tp>) -> Self {
-        let mut this = Self { base: __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::new(__a) };
-        if __cap > 0 {
-            let allocation = __allocate_at_least_mut_allocator_2::<_Tp>(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __cap,
-            );
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_data(
-                &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-                allocation.ptr,
-            );
-            __cap = allocation.count;
-        }
-        let begin = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .add(__start);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-            begin,
-            begin,
-        );
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_capacity(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-            __cap,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_usize(mut __cap: usize, __start: usize, __a: allocator<_Tp>) -> Self {
-        let mut this = Self { base: __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::new(__a) };
+    pub unsafe fn new_2(mut __cap: usize, __start: usize, __a: allocator<_Tp>) -> Self {
+        let mut this = Self { base: __split_buffer_size_layout::new(__a) };
         if __cap > 0 {
             let allocation: __allocation_result<*mut _Tp> = __allocate_at_least_mut_allocator::<_Tp>(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                __split_buffer_size_layout::__get_allocator(
                     &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
                 ),
                 __cap,
             );
-            __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_data(
+            __split_buffer_size_layout::__set_data(
                 &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin: *mut _Tp = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .add(__start);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+        let begin: *mut _Tp =
+            __split_buffer_size_layout::__front_cap(&raw mut this as *mut __split_buffer_size_layout<Self, _Tp>)
+                .add(__start);
+        __split_buffer_size_layout::__set_valid_range(
             &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
             begin,
             begin,
         );
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_capacity(
-            &raw mut this as *mut __split_buffer_size_layout<Self, _Tp>,
-            __cap,
-        );
+        __split_buffer_size_layout::__set_capacity(&raw mut this as *mut __split_buffer_size_layout<Self, _Tp>, __cap);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear(this);
-        if !__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .is_null()
-        {
-            allocator_traits::<allocator<_Tp>>::deallocate::<_Tp>(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ),
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>).is_null() {
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, _Tp>),
             );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy_2<T: Copy>(this: *mut Self)
     where
-        _Tp: Destroy<T, (), (), 0, 0, 0>,
+        _Tp: Dtor<T, (), (), 0, 0, 0>,
     {
         Self::clear_2::<T>(this);
-        if !__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .is_null()
-        {
-            allocator_traits::<allocator<_Tp>>::deallocate::<_Tp>(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ),
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>).is_null() {
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, _Tp>),
             );
         }
     }
@@ -5570,46 +5282,27 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     #[inline]
     pub unsafe fn destroy_3(this: *mut Self) {
         Self::clear(this);
-        if !__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .is_null()
-        {
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>).is_null() {
             allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ),
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, _Tp>),
             );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Tp: Destroy<(), (), (), 0, 0, 0>,
+        _Tp: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_3(this);
-        if !__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        )
-        .is_null()
-        {
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>).is_null() {
             allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ),
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, _Tp>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, _Tp>),
             );
         }
     }
@@ -5621,82 +5314,64 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        let mut end: *mut _Tp = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end: *mut _Tp = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_ptr::<_Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_ptr_ptr(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
                 rt::scoped!(
                     Self,
-                    t = Self::new_usize(
+                    t = Self::new_2(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr_ptr(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct_allocator_6::<_Tp>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::construct_with_arg_allocator(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_2(this: *mut Self, __args: *const _Tp)
@@ -5704,42 +5379,28 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_::<*mut _Tp, *mut _Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
@@ -5748,38 +5409,34 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
                     t = Self::new(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_move(this: *mut Self, __args: *mut _Tp)
@@ -5787,42 +5444,28 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move_::<*mut _Tp, *mut _Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
@@ -5831,38 +5474,34 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
                     t = Self::new(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_move_2<const N: usize>(this: *mut Self, __args: *mut _Tp)
@@ -5870,42 +5509,28 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move__3::<_Tp, N>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_ptr_2::<_, N>(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
@@ -5914,36 +5539,31 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
                     t = Self::new(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr_move_iterator_2(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct_ref_4::<allocator<_Tp>, _Tp>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -5953,44 +5573,30 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
-        _Tp: AssignMove<*mut _Tp, (), (), ()> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + OpAssign<*mut _Tp, (), (), ()>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move__2::<_Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_ptr(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
@@ -5999,165 +5605,64 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
                     t = Self::new(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr_move_iterator(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct::<_Tp, *mut _Tp, (), false, (), (), false>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_move_3(this: *mut Self, __args: *mut _Tp)
     where
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         Self: rt::Destroy,
+        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + OpAssign<*mut _Tp, (), (), ()>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, _Tp>);
+        if __split_buffer_size_layout::__back_spare(this as *const __split_buffer_size_layout<Self, _Tp>) == 0 {
+            if __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>) > 0 {
+                let mut d =
+                    __split_buffer_size_layout::__front_spare(this as *const __split_buffer_size_layout<Self, _Tp>)
+                        as isize;
                 d = d.wrapping_add(1) / 2;
-                end = move__4::<_Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
+                end = move_ptr(
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>),
                     end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
+                __split_buffer_size_layout::__set_valid_range(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
+                    __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, _Tp>)
+                        .offset(d.wrapping_neg()),
                     end,
                 );
             } else {
                 let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
-                        this as *const __split_buffer_size_layout<Self, _Tp>,
-                    ))
-                    .max(1);
-                rt::scoped!(
-                    Self,
-                    t = Self::new_usize_2(
-                        c,
-                        c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                            this as *mut __split_buffer_size_layout<Self, _Tp>
-                        )
-                    )
-                );
-                Self::__construct_at_end_ptr(
-                    &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )),
-                    move_iterator::<*mut _Tp>::new(end),
-                );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    &raw mut t.base,
-                );
-            }
-        }
-        allocator_traits::<allocator<_Tp>>::construct_ref_3::<allocator<_Tp>, _Tp>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
-            end,
-            *__args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_move_4(this: *mut Self, __args: *mut _Tp)
-    where
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        Self: rt::Destroy,
-        _Tp: AssignMove<*mut _Tp, (), (), ()> + ConstructMove<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let mut end = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::end(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-        );
-        if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__back_spare(
-            this as *const __split_buffer_size_layout<Self, _Tp>,
-        ) == 0
-        {
-            if __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                this as *const __split_buffer_size_layout<Self, _Tp>,
-            ) > 0
-            {
-                let mut d = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__front_spare(
-                    this as *const __split_buffer_size_layout<Self, _Tp>,
-                ) as isize;
-                d = d.wrapping_add(1) / 2;
-                end = move__2::<_Tp>(
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    ),
-                    end,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
-                );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_valid_range(
-                    this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
-                        this as *mut __split_buffer_size_layout<Self, _Tp>,
-                    )
-                    .offset(d.wrapping_neg()),
-                    end,
-                );
-            } else {
-                let c: usize = 2usize
-                    .wrapping_mul(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::capacity(
+                    .wrapping_mul(__split_buffer_size_layout::capacity(
                         this as *const __split_buffer_size_layout<Self, _Tp>,
                     ))
                     .max(1);
@@ -6166,36 +5671,31 @@ impl<_Tp: Copy> __split_buffer<_Tp> {
                     t = Self::new(
                         c,
                         c / 4,
-                        *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
+                        *__split_buffer_size_layout::__get_allocator(
                             this as *mut __split_buffer_size_layout<Self, _Tp>
                         )
                     )
                 );
                 Self::__construct_at_end_ptr_move_iterator_3(
                     &raw mut t,
-                    move_iterator::<*mut _Tp>::new(__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::begin(
+                    move_iterator::new(__split_buffer_size_layout::begin(
                         this as *mut __split_buffer_size_layout<Self, _Tp>,
                     )),
-                    move_iterator::<*mut _Tp>::new(end),
+                    move_iterator::new(end),
                 );
-                __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__swap_without_allocator(
+                __split_buffer_size_layout::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout<Self, _Tp>,
                     &raw mut t.base,
                 );
             }
         }
-        allocator_traits::<allocator<_Tp>>::construct_ref_5::<allocator<_Tp>, _Tp, *mut _Tp, 0>(
-            *__split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__get_allocator(
-                this as *mut __split_buffer_size_layout<Self, _Tp>,
-            ),
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
+            *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, _Tp>),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, _Tp>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, _Tp>, end);
     }
 }
 
@@ -6204,9 +5704,7 @@ impl<_Tp: Copy, _Allocator: Copy> __split_buffer_2<_Tp, _Allocator> {
     pub unsafe fn clear(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            __split_buffer_size_layout_2::<_Tp, _Allocator>::begin(
-                this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
-            ),
+            __split_buffer_size_layout_2::begin(this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>),
         );
     }
 
@@ -6219,10 +5717,7 @@ impl<_Tp: Copy, _Allocator: Copy> __split_buffer_2<_Tp, _Allocator> {
     pub unsafe fn __destruct_at_end_with_false_type(this: *mut Self, __new_last: *mut _Tp, p2: false_type) {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         let end = __new_last;
-        __split_buffer_size_layout_2::<_Tp, _Allocator>::__set_sentinel(
-            this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
-            end,
-        );
+        __split_buffer_size_layout_2::__set_sentinel(this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>, end);
     }
 
     #[inline]
@@ -6231,21 +5726,15 @@ impl<_Tp: Copy, _Allocator: Copy> __split_buffer_2<_Tp, _Allocator> {
         _Allocator: Deallocate<_Tp>,
     {
         Self::clear(this);
-        if !__split_buffer_size_layout_2::<_Tp, _Allocator>::__front_cap(
-            this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
-        )
-        .is_null()
+        if !__split_buffer_size_layout_2::__front_cap(this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>)
+            .is_null()
         {
             allocator_traits::<_Allocator>::deallocate::<_Tp>(
-                __split_buffer_size_layout_2::<_Tp, _Allocator>::__get_allocator(
+                __split_buffer_size_layout_2::__get_allocator(
                     this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
                 ),
-                __split_buffer_size_layout_2::<_Tp, _Allocator>::__front_cap(
-                    this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
-                ),
-                __split_buffer_size_layout_2::<_Tp, _Allocator>::capacity(
-                    this as *const __split_buffer_size_layout_2<_Tp, _Allocator>,
-                ),
+                __split_buffer_size_layout_2::__front_cap(this as *mut __split_buffer_size_layout_2<_Tp, _Allocator>),
+                __split_buffer_size_layout_2::capacity(this as *const __split_buffer_size_layout_2<_Tp, _Allocator>),
             );
         }
     }
@@ -6256,9 +5745,7 @@ impl<T: Copy> __split_buffer<list<T, allocator<T>>> {
     pub unsafe fn clear_4(this: *mut Self) {
         Self::__destruct_at_end_list(
             this,
-            __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::begin(
-                this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>),
         );
     }
 
@@ -6273,15 +5760,19 @@ impl<T: Copy> __split_buffer<list<T, allocator<T>>> {
         __new_last: *mut list<T, allocator<T>>,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::end(
-            this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
-        );
+        let mut end =
+            __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<list<T, allocator<T>>>>::destroy_list(*__split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__get_allocator(this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>), end);
+            allocator_traits::destroy_list(
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
+                ),
+                end,
+            );
         }
-        __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__set_sentinel(
+        __split_buffer_size_layout::__set_sentinel(
             this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
             end,
         );
@@ -6290,12 +5781,22 @@ impl<T: Copy> __split_buffer<list<T, allocator<T>>> {
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self) {
         Self::clear_4(this);
-        if !__split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__front_cap(
+        if !__split_buffer_size_layout::__front_cap(
             this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
         )
         .is_null()
         {
-            allocator_traits::<allocator<list<T, allocator<T>>>>::deallocate::<list<T, allocator<T>>>(__split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__get_allocator(this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>), __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__front_cap(this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>), __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::capacity(this as *const __split_buffer_size_layout<Self, list<T, allocator<T>>>));
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
+                ),
+                __split_buffer_size_layout::__front_cap(
+                    this as *mut __split_buffer_size_layout<Self, list<T, allocator<T>>>,
+                ),
+                __split_buffer_size_layout::capacity(
+                    this as *const __split_buffer_size_layout<Self, list<T, allocator<T>>>,
+                ),
+            );
         }
     }
 }
@@ -6304,35 +5805,31 @@ impl<T: Copy, U: Copy> __split_buffer<pair<T, U>> {
     #[inline]
     pub unsafe fn clear_4(this: *mut Self)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_pair(
             this,
-            __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::begin(
-                this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
         );
     }
 
     #[inline]
     pub unsafe fn clear_5(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_pair_2(
             this,
-            __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::begin(
-                this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_pair(this: *mut Self, __new_last: *mut pair<T, U>)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_pair(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6340,7 +5837,7 @@ impl<T: Copy, U: Copy> __split_buffer<pair<T, U>> {
     #[inline]
     pub unsafe fn __destruct_at_end_pair_2(this: *mut Self, __new_last: *mut pair<T, U>)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_pair_2(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6348,74 +5845,51 @@ impl<T: Copy, U: Copy> __split_buffer<pair<T, U>> {
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_pair(this: *mut Self, __new_last: *mut pair<T, U>, p2: false_type)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::end(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-        );
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, pair<T, U>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<pair<T, U>>>::destroy_pair::<T, U>(
-                *__split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
+            allocator_traits::destroy_pair(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, pair<T, U>>, end);
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_with_false_type_pair_2(this: *mut Self, __new_last: *mut pair<T, U>, p2: false_type)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::end(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-        );
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, pair<T, U>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<pair<T, U>>>::destroy_pair_2::<T, U>(
-                *__split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
+            allocator_traits::destroy_pair_2(
+                *__split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, pair<T, U>>, end);
     }
 
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_4(this);
-        if !__split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-        )
-        .is_null()
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<T, U>>).is_null()
         {
-            allocator_traits::<allocator<pair<T, U>>>::deallocate::<pair<T, U>>(
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::capacity(
-                    this as *const __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, pair<T, U>>),
             );
         }
     }
@@ -6423,24 +5897,15 @@ impl<T: Copy, U: Copy> __split_buffer<pair<T, U>> {
     #[inline]
     pub unsafe fn destroy_6(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_5(this);
-        if !__split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-        )
-        .is_null()
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<T, U>>).is_null()
         {
-            allocator_traits::<allocator<pair<T, U>>>::deallocate::<pair<T, U>>(
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::capacity(
-                    this as *const __split_buffer_size_layout<Self, pair<T, U>>,
-                ),
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<T, U>>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, pair<T, U>>),
             );
         }
     }
@@ -6450,20 +5915,18 @@ impl<T: Copy> __split_buffer<pair<string, T>> {
     #[inline]
     pub unsafe fn clear_6(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_string_pair(
             this,
-            __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::begin(
-                this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, pair<string, T>>),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_string_pair(this: *mut Self, __new_last: *mut pair<string, T>)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_string_pair(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6474,49 +5937,38 @@ impl<T: Copy> __split_buffer<pair<string, T>> {
         __new_last: *mut pair<string, T>,
         p2: false_type,
     ) where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         let mut end: *mut pair<string, T> =
-            __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::end(
-                this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
-            );
+            __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, pair<string, T>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<pair<string, T>>>::destroy_pair::<string, T>(
-                *__split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::__get_allocator(
+                *__split_buffer_size_layout::__get_allocator(
                     this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, pair<string, T>>, end);
     }
 
     #[inline]
     pub unsafe fn destroy_7(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_6(this);
-        if !__split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
-        )
-        .is_null()
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<string, T>>)
+            .is_null()
         {
             allocator_traits::<allocator<pair<string, T>>>::deallocate_allocator(
-                __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::__get_allocator(
+                __split_buffer_size_layout::__get_allocator(
                     this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
                 ),
-                __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, pair<string, T>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<pair<string, T>>, pair<string, T>>::capacity(
-                    this as *const __split_buffer_size_layout<Self, pair<string, T>>,
-                ),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, pair<string, T>>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, pair<string, T>>),
             );
         }
     }
@@ -6526,24 +5978,22 @@ impl<T: Copy, U: Copy, V: Copy> __split_buffer<tuple<T, U, V>> {
     #[inline]
     pub unsafe fn clear_4(this: *mut Self)
     where
-        V: Destroy<(), (), (), 0, 0, 0>,
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        V: Dtor<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_tuple(
             this,
-            __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::begin(
-                this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
-            ),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_tuple(this: *mut Self, __new_last: *mut tuple<T, U, V>)
     where
-        V: Destroy<(), (), (), 0, 0, 0>,
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        V: Dtor<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_tuple(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6554,52 +6004,41 @@ impl<T: Copy, U: Copy, V: Copy> __split_buffer<tuple<T, U, V>> {
         __new_last: *mut tuple<T, U, V>,
         p2: false_type,
     ) where
-        V: Destroy<(), (), (), 0, 0, 0>,
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        V: Dtor<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end = __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::end(
-            this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
-        );
+        let mut end = __split_buffer_size_layout::end(this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<tuple<T, U, V>>>::destroy_tuple(
-                *__split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::__get_allocator(
+                *__split_buffer_size_layout::__get_allocator(
                     this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>, end);
     }
 
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        V: Destroy<(), (), (), 0, 0, 0>,
-        U: Destroy<(), (), (), 0, 0, 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        V: Dtor<(), (), (), 0, 0, 0>,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_4(this);
-        if !__split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::__front_cap(
-            this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
-        )
-        .is_null()
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>)
+            .is_null()
         {
-            allocator_traits::<allocator<tuple<T, U, V>>>::deallocate::<tuple<T, U, V>>(
-                __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::__get_allocator(
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(
                     this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
                 ),
-                __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>,
-                ),
-                __split_buffer_size_layout::<__split_buffer<tuple<T, U, V>>, tuple<T, U, V>>::capacity(
-                    this as *const __split_buffer_size_layout<Self, tuple<T, U, V>>,
-                ),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, tuple<T, U, V>>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, tuple<T, U, V>>),
             );
         }
     }
@@ -6609,14 +6048,13 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn clear_4(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_unique_ptr(
             this,
-            __split_buffer_size_layout::<
-                __split_buffer<unique_ptr<T, default_delete<T>>>,
-                unique_ptr<T, default_delete<T>>,
-            >::begin(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>),
+            __split_buffer_size_layout::begin(
+                this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            ),
         );
     }
 
@@ -6624,10 +6062,9 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     pub unsafe fn clear_6(this: *mut Self) {
         Self::__destruct_at_end_unique_ptr_3(
             this,
-            __split_buffer_size_layout::<
-                __split_buffer<unique_ptr<T, default_delete<T>>>,
-                unique_ptr<T, default_delete<T>>,
-            >::begin(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>),
+            __split_buffer_size_layout::begin(
+                this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            ),
         );
     }
 
@@ -6635,35 +6072,33 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn clear_7(this: *mut Self)
     where
-        T: memory::Destroy,
+        T: Destroy,
     {
         Self::__destruct_at_end_unique_ptr_4(
             this,
-            __split_buffer_size_layout::<
-                __split_buffer<unique_ptr<T, default_delete<T>>>,
-                unique_ptr<T, default_delete<T>>,
-            >::begin(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>),
+            __split_buffer_size_layout::begin(
+                this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn clear_5(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_unique_ptr_2(
             this,
-            __split_buffer_size_layout::<
-                __split_buffer<unique_ptr<T, default_delete<T>>>,
-                unique_ptr<T, default_delete<T>>,
-            >::begin(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>),
+            __split_buffer_size_layout::begin(
+                this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_unique_ptr(this: *mut Self, __new_last: *mut unique_ptr<T, default_delete<T>>)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_unique_ptr(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6677,7 +6112,7 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn __destruct_at_end_unique_ptr_4(this: *mut Self, __new_last: *mut unique_ptr<T, default_delete<T>>)
     where
-        T: memory::Destroy,
+        T: Destroy,
     {
         Self::__destruct_at_end_with_false_type_unique_ptr_4(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6685,7 +6120,7 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn __destruct_at_end_unique_ptr_2(this: *mut Self, __new_last: *mut unique_ptr<T, default_delete<T>>)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::__destruct_at_end_with_false_type_unique_ptr_2(this, __new_last, rt::zeroed!(false_type));
     }
@@ -6696,26 +6131,25 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
         __new_last: *mut unique_ptr<T, default_delete<T>>,
         p2: false_type,
     ) where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end = __split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::end(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>);
+        let mut end = __split_buffer_size_layout::end(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr(
-                *__split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<unique_ptr<T, default_delete<T>>>, unique_ptr<T, default_delete<T>>>::__set_sentinel(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>, end);
+        __split_buffer_size_layout::__set_sentinel(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            end,
+        );
     }
 
     #[inline]
@@ -6724,24 +6158,23 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
         __new_last: *mut unique_ptr<T, default_delete<T>>,
         p2: false_type,
     ) {
-        let mut end = __split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::end(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>);
+        let mut end = __split_buffer_size_layout::end(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr_3(
-                *__split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+            allocator_traits::destroy_unique_ptr_3(
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<unique_ptr<T, default_delete<T>>>, unique_ptr<T, default_delete<T>>>::__set_sentinel(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>, end);
+        __split_buffer_size_layout::__set_sentinel(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            end,
+        );
     }
 
     #[cfg(feature = "v8")]
@@ -6751,26 +6184,25 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
         __new_last: *mut unique_ptr<T, default_delete<T>>,
         p2: false_type,
     ) where
-        T: memory::Destroy,
+        T: Destroy,
     {
-        let mut end = __split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::end(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>);
+        let mut end = __split_buffer_size_layout::end(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr_2(
-                *__split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<unique_ptr<T, default_delete<T>>>, unique_ptr<T, default_delete<T>>>::__set_sentinel(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>, end);
+        __split_buffer_size_layout::__set_sentinel(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            end,
+        );
     }
 
     #[inline]
@@ -6779,61 +6211,47 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
         __new_last: *mut unique_ptr<T, default_delete<T>>,
         p2: false_type,
     ) where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut end: *mut unique_ptr<T, default_delete<T>> =
-            __split_buffer_size_layout::<
-                __split_buffer<unique_ptr<T, default_delete<T>>>,
-                unique_ptr<T, default_delete<T>>,
-            >::end(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>);
+        let mut end: *mut unique_ptr<T, default_delete<T>> = __split_buffer_size_layout::end(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        );
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
             allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr(
-                *__split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
                 end,
             );
         }
-        __split_buffer_size_layout::<__split_buffer<unique_ptr<T, default_delete<T>>>, unique_ptr<T, default_delete<T>>>::__set_sentinel(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>, end);
+        __split_buffer_size_layout::__set_sentinel(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+            end,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy_5(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_4(this);
-        if !__split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::__front_cap(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>)
+        if !__split_buffer_size_layout::__front_cap(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        )
         .is_null()
         {
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate::<
-                unique_ptr<T, default_delete<T>>,
-            >(
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::__front_cap(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::capacity(
-                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::capacity(
+                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
             );
         }
@@ -6842,32 +6260,20 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn destroy_7(this: *mut Self) {
         Self::clear_6(this);
-        if !__split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::__front_cap(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>)
+        if !__split_buffer_size_layout::__front_cap(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        )
         .is_null()
         {
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate::<
-                unique_ptr<T, default_delete<T>>,
-            >(
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::__front_cap(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::capacity(
-                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::capacity(
+                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
             );
         }
@@ -6877,35 +6283,23 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn destroy_8(this: *mut Self)
     where
-        T: memory::Destroy,
+        T: Destroy,
     {
         Self::clear_7(this);
-        if !__split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::__front_cap(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>)
+        if !__split_buffer_size_layout::__front_cap(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        )
         .is_null()
         {
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate::<
-                unique_ptr<T, default_delete<T>>,
-            >(
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+            allocator_traits::deallocate(
+                __split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::__front_cap(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::capacity(
-                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::capacity(
+                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
             );
         }
@@ -6914,33 +6308,23 @@ impl<T: Copy> __split_buffer<unique_ptr<T, default_delete<T>>> {
     #[inline]
     pub unsafe fn destroy_6(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::clear_5(this);
-        if !__split_buffer_size_layout::<
-            __split_buffer<unique_ptr<T, default_delete<T>>>,
-            unique_ptr<T, default_delete<T>>,
-        >::__front_cap(this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>)
+        if !__split_buffer_size_layout::__front_cap(
+            this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
+        )
         .is_null()
         {
             allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate_allocator(
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::__front_cap(
+                    this as *mut __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
-                __split_buffer_size_layout::<
-                    __split_buffer<unique_ptr<T, default_delete<T>>>,
-                    unique_ptr<T, default_delete<T>>,
-                >::capacity(
-                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>
+                __split_buffer_size_layout::capacity(
+                    this as *const __split_buffer_size_layout<Self, unique_ptr<T, default_delete<T>>>,
                 ),
             );
         }
@@ -6952,7 +6336,7 @@ impl SplitBufferUsize {
     pub unsafe fn clear(this: *mut Self) {
         Self::__destruct_at_end(
             this,
-            __split_buffer_size_layout::<Self, usize>::begin(this as *mut __split_buffer_size_layout<Self, usize>),
+            __split_buffer_size_layout::begin(this as *mut __split_buffer_size_layout<Self, usize>),
         );
     }
 
@@ -6965,38 +6349,35 @@ impl SplitBufferUsize {
     pub unsafe fn __destruct_at_end_with_false_type(this: *mut Self, __new_last: *mut usize, p2: false_type) {
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         let end = __new_last;
-        __split_buffer_size_layout::<Self, usize>::__set_sentinel(
-            this as *mut __split_buffer_size_layout<Self, usize>,
-            end,
-        );
+        __split_buffer_size_layout::__set_sentinel(this as *mut __split_buffer_size_layout<Self, usize>, end);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new_2(mut __cap: usize, __start: usize, __a: allocator<usize>) -> Self {
-        let mut this = Self { base: __split_buffer_size_layout::<Self, usize>::new(__a) };
+        let mut this = Self { base: __split_buffer_size_layout::new(__a) };
         if __cap > 0 {
-            let allocation = __allocate_at_least_mut::<allocator<usize>, usize>(
-                __split_buffer_size_layout::<Self, usize>::__get_allocator(
+            let allocation = __allocate_at_least_mut(
+                __split_buffer_size_layout::__get_allocator(
                     &raw mut this as *mut __split_buffer_size_layout<Self, usize>,
                 ),
                 __cap,
             );
-            __split_buffer_size_layout::<Self, usize>::__set_data(
+            __split_buffer_size_layout::__set_data(
                 &raw mut this as *mut __split_buffer_size_layout<Self, usize>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin = __split_buffer_size_layout::<Self, usize>::__front_cap(
-            &raw mut this as *mut __split_buffer_size_layout<Self, usize>,
-        )
-        .add(__start);
-        __split_buffer_size_layout::<Self, usize>::__set_valid_range(
+        let begin =
+            __split_buffer_size_layout::__front_cap(&raw mut this as *mut __split_buffer_size_layout<Self, usize>)
+                .add(__start);
+        __split_buffer_size_layout::__set_valid_range(
             &raw mut this as *mut __split_buffer_size_layout<Self, usize>,
             begin,
             begin,
         );
-        __split_buffer_size_layout::<Self, usize>::__set_capacity(
+        __split_buffer_size_layout::__set_capacity(
             &raw mut this as *mut __split_buffer_size_layout<Self, usize>,
             __cap,
         );
@@ -7006,19 +6387,11 @@ impl SplitBufferUsize {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::clear(this);
-        if !__split_buffer_size_layout::<Self, usize>::__front_cap(this as *mut __split_buffer_size_layout<Self, usize>)
-            .is_null()
-        {
+        if !__split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, usize>).is_null() {
             allocator_traits::<allocator<usize>>::deallocate_allocator(
-                __split_buffer_size_layout::<Self, usize>::__get_allocator(
-                    this as *mut __split_buffer_size_layout<Self, usize>,
-                ),
-                __split_buffer_size_layout::<Self, usize>::__front_cap(
-                    this as *mut __split_buffer_size_layout<Self, usize>,
-                ),
-                __split_buffer_size_layout::<Self, usize>::capacity(
-                    this as *const __split_buffer_size_layout<Self, usize>,
-                ),
+                __split_buffer_size_layout::__get_allocator(this as *mut __split_buffer_size_layout<Self, usize>),
+                __split_buffer_size_layout::__front_cap(this as *mut __split_buffer_size_layout<Self, usize>),
+                __split_buffer_size_layout::capacity(this as *const __split_buffer_size_layout<Self, usize>),
             );
         }
     }
@@ -7028,7 +6401,7 @@ impl SplitBufferUsize {
 impl<T: Copy> rt::Destroy for SplitBufferRecyclingZoneAllocator<*mut T> {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferRecyclingZoneAllocator<*mut T>) {
-        SplitBufferRecyclingZoneAllocator::<*mut T>::destroy(this)
+        SplitBufferRecyclingZoneAllocator::destroy(this)
     }
 }
 
@@ -7041,14 +6414,12 @@ impl rt::Destroy for __split_buffer<pair<string, string>> {
 
 impl rt::Destroy for SplitBufferAllocator<*mut string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut string>) {
-        SplitBufferAllocator::<*mut string>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut string>) { SplitBufferAllocator::destroy_2(this) }
 }
 
 impl rt::Destroy for __split_buffer<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<string>) { __split_buffer::<string>::destroy_4(this) }
+    unsafe fn destroy(this: *mut __split_buffer<string>) { __split_buffer::destroy_4(this) }
 }
 
 impl rt::Destroy for SplitBufferUsize {
@@ -7058,14 +6429,13 @@ impl rt::Destroy for SplitBufferUsize {
 
 impl rt::Destroy for __split_buffer<MemoryRegion> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<MemoryRegion>) { __split_buffer::<MemoryRegion>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<MemoryRegion>) { __split_buffer::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl rt::Destroy for __split_buffer<SharedLibraryAddress> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<SharedLibraryAddress>) {
-        __split_buffer::<SharedLibraryAddress>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<SharedLibraryAddress>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -7235,16 +6605,11 @@ pub type SplitBufferConstructTransactionRegexpWalkState = SplitBufferConstructTr
     SplitBufferAllocator<*mut WalkState<*mut Regexp>>,
 >;
 
-#[cfg(feature = "redline")]
-pub type SplitBufferConstructTransactionJsType =
-    SplitBufferConstructTransaction<JsType, allocator<JsType>, __split_buffer<JsType>>;
+pub type SplitBufferConstructTransactionJsType = SplitBufferConstructTransaction<u8, allocator<u8>, __split_buffer<u8>>;
 
 #[cfg(feature = "redline")]
 pub type SplitBufferConstructTransactionVariable =
     SplitBufferConstructTransaction<builder::Variable, allocator<builder::Variable>, __split_buffer<builder::Variable>>;
-
-pub type SplitBufferConstructTransactionWasmType =
-    SplitBufferConstructTransaction<u8, allocator<u8>, __split_buffer<u8>>;
 
 #[cfg(feature = "redline")]
 pub type SplitBufferConstructTransactionBindingSplitBufferPointerLayout = SplitBufferConstructTransaction<
@@ -8176,9 +7541,8 @@ pub trait Inc: Sized {
     unsafe fn inc(this: *mut Self) -> *mut Self;
 }
 
-pub trait Deref<T>: Sized {
-    unsafe fn deref(this: *const Self) -> *mut T;
-}
+#[cfg(feature = "v8")]
+rt::forward!(__split_buffer<u16> as ConstructAtEndWithSizeI8<*mut i8>: __construct_at_end_with_size(this: *mut Self, __first: *mut i8, __n: usize) = Self::__construct_at_end_with_size_i8);
 
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> ConstructAtEndWithSize<*const _Tp> for __split_buffer<_Tp>
@@ -8198,7 +7562,7 @@ where
 {
     #[inline(always)]
     unsafe fn __construct_at_end_with_size(this: *mut Self, __first: __wrap_iter<*mut _Tp>, __n: usize) {
-        __split_buffer::<_Tp>::__construct_at_end_with_size_wrap_iter_3(this, __first, __n)
+        __split_buffer::<_Tp>::__construct_at_end_with_size_wrap_iter_2(this, __first, __n)
     }
 }
 
@@ -8214,6 +7578,9 @@ where
 }
 
 #[cfg(feature = "v8")]
+rt::forward!(__split_buffer<u8> as ConstructAtEndWithSizeI8<__wrap_iter<*mut i8>>: __construct_at_end_with_size(this: *mut Self, __first: __wrap_iter<*mut i8>, __n: usize) = Self::__construct_at_end_with_size_i8_wrap_iter);
+
+#[cfg(feature = "v8")]
 impl<_Tp: Copy> ConstructAtEndWithSize<*mut _Tp> for __split_buffer<_Tp>
 where
     SplitBufferConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
@@ -8224,36 +7591,37 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<_Allocator: Copy> __split_buffer_2<i32, _Allocator> {
     #[inline]
     pub unsafe fn new(mut __cap: usize, __start: usize, __a: _Allocator) -> Self
     where
         _Allocator: Allocate<i32>,
     {
-        let mut this = Self { base: __split_buffer_size_layout_2::<i32, _Allocator>::new(__a) };
+        let mut this = Self { base: __split_buffer_size_layout_2::new(__a) };
         if __cap > 0 {
-            let allocation = __allocate_at_least_mut::<_Allocator, i32>(
-                __split_buffer_size_layout_2::<i32, _Allocator>::__get_allocator(
+            let allocation = __allocate_at_least_mut::<_, i32>(
+                __split_buffer_size_layout_2::__get_allocator(
                     &raw mut this as *mut __split_buffer_size_layout_2<i32, _Allocator>,
                 ),
                 __cap,
             );
-            __split_buffer_size_layout_2::<i32, _Allocator>::__set_data(
+            __split_buffer_size_layout_2::__set_data(
                 &raw mut this as *mut __split_buffer_size_layout_2<i32, _Allocator>,
                 allocation.ptr,
             );
             __cap = allocation.count;
         }
-        let begin = __split_buffer_size_layout_2::<i32, _Allocator>::__front_cap(
+        let begin = __split_buffer_size_layout_2::__front_cap(
             &raw mut this as *mut __split_buffer_size_layout_2<i32, _Allocator>,
         )
         .add(__start);
-        __split_buffer_size_layout_2::<i32, _Allocator>::__set_valid_range(
+        __split_buffer_size_layout_2::__set_valid_range(
             &raw mut this as *mut __split_buffer_size_layout_2<i32, _Allocator>,
             begin,
             begin,
         );
-        __split_buffer_size_layout_2::<i32, _Allocator>::__set_capacity(
+        __split_buffer_size_layout_2::__set_capacity(
             &raw mut this as *mut __split_buffer_size_layout_2<i32, _Allocator>,
             __cap,
         );
@@ -8261,6 +7629,7 @@ impl<_Allocator: Copy> __split_buffer_2<i32, _Allocator> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<_Tp: Copy> crate::lib::vector::New<_Tp> for __split_buffer<_Tp> {
     #[inline(always)]
     unsafe fn new(__cap: usize, __start: usize, __a: allocator<_Tp>) -> Self {
@@ -8270,6 +7639,7 @@ impl<_Tp: Copy> crate::lib::vector::New<_Tp> for __split_buffer<_Tp> {
 
 rt::forward!(SplitBufferUsize as crate::lib::vector::New<usize>: new(__cap: usize, __start: usize, __a: allocator<usize>) -> Self = Self::new_2);
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> EmplaceBack<_Tp, *const _Tp> for __split_buffer<_Tp>
 where

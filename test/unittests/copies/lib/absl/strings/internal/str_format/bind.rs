@@ -41,15 +41,15 @@ pub struct FormatSpecTemplate0 {
 impl FormatSpecTemplate262148 {
     /// Good format overload.
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl FormatSpecTemplate654848 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl FormatSpecTemplate0 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }

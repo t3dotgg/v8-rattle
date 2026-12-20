@@ -4,6 +4,7 @@
 //
 // From src/maglev/x64/maglev-ir-x64.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::lib::optional::optional;
@@ -53,7 +54,7 @@ use crate::src::maglev::maglev_ir::{
     Float64BinaryNodeWithCall, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Unary,
     Float64Max, Float64Min, Float64Modulus, Float64Multiply, Float64Negate, Float64Round, Float64RoundKind,
     Float64RoundToFloat32, Float64Sqrt, Float64Subtract, Float64ToSilencedFloat64, INT32_BINARY_NODE_RIGHT_INDEX,
-    InlinedAllocation, Input, Int32AbsWithOverflow, Int32Add, Int32AddWithOverflow, Int32BinaryNode,
+    InlinedAllocation, Int32AbsWithOverflow, Int32Add, Int32AddWithOverflow, Int32BinaryNode,
     Int32BinaryWithOverflowNode, Int32BitwiseAnd, Int32BitwiseNot, Int32BitwiseOr, Int32BitwiseXor, Int32Constant,
     Int32Decrement, Int32DecrementWithOverflow, Int32Divide, Int32DivideWithOverflow, Int32Increment,
     Int32IncrementWithOverflow, Int32ModulusWithOverflow, Int32Multiply, Int32MultiplyOverflownBits,
@@ -67,7 +68,6 @@ use crate::src::maglev::maglev_pre_regalloc_codegen_processors::{
     MaxCallStackArgs_2, MaxCallStackArgs_3, MaxCallStackArgs_5,
 };
 use crate::src::maglev::x64::maglev_assembler_x64::TemporaryRegisterScope;
-use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::elements_kind_to_shift_size;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -75,15 +75,12 @@ use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{ENTRY_KEY_INDEX, HashTable};
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_array_buffer::JSArrayBufferView;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::PropertyKind;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqTwoByteString, String};
-use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::boxed_float::Float64;
@@ -130,7 +127,7 @@ impl ArgumentsLength {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base)),
             {
@@ -138,7 +135,7 @@ impl ArgumentsLength {
                 *v
             },
         );
-        Assembler::decl::<Register>(
+        Assembler::decl(
             masm as *mut Assembler,
             to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base)),
         ); // Remove receiver.
@@ -153,11 +150,11 @@ impl RestLength {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let length = to_register_value_location(Node::result(this as *mut Node));
         let mut done = Label::new();
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, length, {
+        Assembler::movq_operand(masm as *mut Assembler, length, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
             *v
         });
-        Assembler::subl::<Register, Immediate>(
+        Assembler::subl(
             masm as *mut Assembler,
             length,
             Immediate::new(Self::formal_parameter_count(this).wrapping_add(1)),
@@ -180,7 +177,7 @@ impl LoadTypedArrayLength {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = to_register_input(Self::value_input(this));
         let result_register = to_register_value_location(Node::result(this as *mut Node));
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             MacroAssembler::cmp_object_type(
                 masm as *mut MacroAssembler,
                 object,
@@ -197,6 +194,7 @@ impl LoadTypedArrayLength {
         let shift_size = elements_kind_to_shift_size((*this).elements_kind);
         if shift_size > 0 {
             // TODO(leszeks): Merge this shift with the one in LoadBoundedSize.
+            rt::dcheck!(shift_size == 1 || shift_size == 2 || shift_size == 3);
             Assembler::shrq_register(masm as *mut Assembler, result_register, Immediate::new(shift_size));
         }
     }
@@ -220,21 +218,12 @@ impl CheckJSDataViewBounds {
         let byte_length = to_register_input(Self::byte_length_input(this));
         let element_size = external_array_element_size((*this).element_type);
         if element_size > 1 {
-            Assembler::subq_ps::<Register, Immediate>(
-                masm as *mut Assembler,
-                byte_length,
-                Immediate::new(element_size - 1),
-            );
-            MaglevAssembler::emit_eager_deopt_if::<Self>(
-                masm,
-                Condition::Negative,
-                DeoptimizeReason::OutOfBounds,
-                this,
-            );
+            Assembler::subq_ps_immediate(masm as *mut Assembler, byte_length, Immediate::new(element_size - 1));
+            MaglevAssembler::emit_eager_deopt_if(masm, Condition::Negative, DeoptimizeReason::OutOfBounds, this);
         }
         MaglevAssembler::sign_extend32_to64_bits(masm, index, index);
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, index, byte_length);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::AboveEqual, DeoptimizeReason::OutOfBounds, this);
+        Assembler::cmpq(masm as *mut Assembler, index, byte_length);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::AboveEqual, DeoptimizeReason::OutOfBounds, this);
     }
 }
 
@@ -258,8 +247,8 @@ impl CheckedIntPtrToInt32 {
         let input_reg = to_register_input(Self::value_input(this));
         // Copy input(32 bit signed) to scratch. Is input equal(64 bit) to scratch?
         Assembler::movsxlq(masm as *mut Assembler, SCRATCH_REGISTER, input_reg);
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, input_reg);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::NotEqual, DeoptimizeReason::NotInt32, this);
+        Assembler::cmpq(masm as *mut Assembler, SCRATCH_REGISTER, input_reg);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::NotEqual, DeoptimizeReason::NotInt32, this);
     }
 }
 
@@ -269,7 +258,7 @@ impl CheckFloat64SameValue {
     pub unsafe fn set_value_location_constraints(this: *mut Self) { use_register(Self::value_input(this)); }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let fail = MaglevAssembler::get_deopt_label::<Self>(masm, this, Self::deoptimize_reason(this));
+        let fail = MaglevAssembler::get_deopt_label(masm, this, Self::deoptimize_reason(this));
         rt::object!(temps = TemporaryRegisterScope::construct(masm));
         let double_scratch = TemporaryRegisterScope::acquire_scratch_double(temps);
         let target = to_double_register_input(Self::value_input(this));
@@ -290,7 +279,7 @@ impl CheckFloat64SameValue {
                 // If value is +0.0 or -0.0.
                 let scratch = TemporaryRegisterScope::acquire_scratch(temps);
                 Assembler::movq_register_xmm_register(masm as *mut Assembler, scratch, target);
-                Assembler::testq_register::<Register>(masm as *mut Assembler, scratch, scratch);
+                Assembler::testq_register_register(masm as *mut Assembler, scratch, scratch);
                 MaglevAssembler::jump_if(
                     masm,
                     if Self::value(this).get_bits() == 0 { Condition::NOT_EQUAL } else { Condition::EQUAL },
@@ -309,16 +298,16 @@ impl BuiltinStringFromCharCode {
         StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_stack_parameter_count::<
             1,
             FirstInvalidRegisterHelper_2<1>,
-            (),
-            0,
-            (),
-            0,
-            (),
-            0,
-            (),
-            0,
-            (),
-            0,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
             AllocateDescriptor,
             { MAX_REGISTER_PARAMS },
         >()
@@ -369,7 +358,7 @@ impl BuiltinStringFromCharCode {
             MaglevAssembler::string_from_char_code(
                 masm,
                 *NodeBase::register_snapshot(&raw const (*this).base.base.base.base.base.base),
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
                 result_string,
                 char_code,
                 scratch,
@@ -383,50 +372,38 @@ rt::forward!(BuiltinStringFromCharCode as GenerateCode: generate_code(this: *mut
 
 impl Int32Add {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::Add as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>));
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
-            ));
+            use_register(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>));
         }
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::Add as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
-            )
-            .operand(),
+            Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>).operand(),
         ) {
             let mut right_const = NodeBase::try_get_int32_constant_input(
                 &raw mut (*this).base.base.base.base.base.base.base,
                 INT32_BINARY_NODE_RIGHT_INDEX,
             );
-            Assembler::addl::<Register, Immediate>(
-                masm as *mut Assembler,
-                left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
-            );
+            // DCHECK(right_const);
+            Assembler::addl(masm as *mut Assembler, left, Immediate::new(*optional::deref_mut(&raw mut right_const)));
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::Add as u8 }>,
             ));
-            Assembler::addl::<Register, Register>(masm as *mut Assembler, left, right);
+            Assembler::addl(masm as *mut Assembler, left, right);
         }
     }
 }
@@ -435,20 +412,16 @@ rt::forward!(Int32Add as GenerateCode: generate_code(this: *mut Self, masm: *mut
 
 impl Int32Subtract {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>));
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
+            use_register(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
             ));
         }
@@ -456,29 +429,23 @@ impl Int32Subtract {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
-            )
-            .operand(),
+            Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>).operand(),
         ) {
             let mut right_const = NodeBase::try_get_int32_constant_input(
                 &raw mut (*this).base.base.base.base.base.base.base,
                 INT32_BINARY_NODE_RIGHT_INDEX,
             );
-            Assembler::subl::<Register, Immediate>(
-                masm as *mut Assembler,
-                left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
-            );
+            // DCHECK(right_const);
+            Assembler::subl(masm as *mut Assembler, left, Immediate::new(*optional::deref_mut(&raw mut right_const)));
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::Subtract as u8 }>,
             ));
-            Assembler::subl::<Register, Register>(masm as *mut Assembler, left, right);
+            Assembler::subl(masm as *mut Assembler, left, right);
         }
     }
 }
@@ -487,21 +454,17 @@ rt::forward!(Int32Subtract as GenerateCode: generate_code(this: *mut Self, masm:
 
 impl Int32Multiply {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::Multiply as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::Multiply as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>));
             define_as_register(&raw mut (*this).base.base.base.base.base.base);
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::Multiply as u8 }>::right_input(
+            use_register(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>,
             ));
             define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
@@ -509,7 +472,7 @@ impl Int32Multiply {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::Multiply as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>,
         ));
         let result = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base));
@@ -522,12 +485,13 @@ impl Int32Multiply {
                 masm as *mut Assembler,
                 result,
                 left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
+                Immediate::new(*optional::deref_mut(&raw mut right_const)),
             );
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::Multiply as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::Multiply as u8 }>,
             ));
+            // DCHECK_EQ(result, left);
             Assembler::imull_register_with_ps_register(masm as *mut Assembler, left, right);
         }
     }
@@ -553,20 +517,13 @@ impl Int32MultiplyOverflownBits {
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let left = to_register_input(Self::left_input(this));
+        // DCHECK_EQ(to_register(result()), rdx);
         let mut right_const =
             NodeBase::try_get_int32_constant_input(&raw mut (*this).base.base.base.base.base.base, Self::RIGHT_INDEX);
         if right_const.to_bool() {
-            Assembler::movl::<Register, Immediate>(
-                masm as *mut Assembler,
-                RAX,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
-            );
+            Assembler::movl(masm as *mut Assembler, RAX, Immediate::new(*optional::deref_mut(&raw mut right_const)));
         } else {
-            Assembler::movl::<Register, Register>(
-                masm as *mut Assembler,
-                RAX,
-                to_register_input(Self::right_input(this)),
-            );
+            Assembler::movl(masm as *mut Assembler, RAX, to_register_input(Self::right_input(this)));
         }
         Assembler::imull_register(masm as *mut Assembler, left);
     }
@@ -576,12 +533,8 @@ rt::forward!(Int32MultiplyOverflownBits as GenerateCode: generate_code(this: *mu
 
 impl Int32Divide {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::Divide as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>,
-        ));
-        use_register(Int32BinaryNode::<Self, { Operation::Divide as u8 }>::right_input(
-            this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>));
+        use_register(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>));
         define_as_fixed(&raw mut (*this).base.base.base.base.base.base, RAX);
         // rax,rdx are clobbered by idiv.
         NodeBase::require_specific_temporary(&raw mut (*this).base.base.base.base.base.base.base, RAX);
@@ -589,19 +542,19 @@ impl Int32Divide {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::Divide as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>,
         ));
-        let mut right = to_register_input(Int32BinaryNode::<Self, { Operation::Divide as u8 }>::right_input(
+        let mut right = to_register_input(Int32BinaryNode::right_input(
             this as *mut Int32BinaryNode<Self, { Operation::Divide as u8 }>,
         ));
         let mut do_division = ZoneLabelRef::from_maglev_assembler(masm);
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
         // TODO(leszeks): peephole optimise division by a constant.
 
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, left);
-        Assembler::testl::<Register, Register>(masm as *mut Assembler, right, right);
-        MaglevAssembler::jump_to_deferred_if::<usize, usize, u8, ZoneLabelRef, ZoneLabelRef, Register, Register>(
+        Assembler::movl(masm as *mut Assembler, RAX, left);
+        Assembler::testl(masm as *mut Assembler, right, right);
+        MaglevAssembler::jump_to_deferred_if::<usize, usize, u8, _, _, _, Register>(
             masm,
             Condition::LessEqual,
             Some(|masm: *mut MaglevAssembler, do_division: usize, done: usize, right: u8| {
@@ -611,7 +564,7 @@ impl Int32Divide {
                 let mut right_is_neg = Label::new();
                 // Truncated value of anything divided by 0 is 0.
                 Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut right_is_neg, LabelDistance::Far);
-                Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+                Assembler::xorl_register(masm as *mut Assembler, RAX, RAX);
                 Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
                 // Return -left if right = -1.
                 // This avoids a hardware exception if left = INT32_MIN.
@@ -619,7 +572,7 @@ impl Int32Divide {
                 // ecma262#sec-toint32, the truncated value of INT32_MIN
                 // is INT32_MIN.
                 Assembler::bind(masm as *mut Assembler, &raw mut right_is_neg);
-                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
+                Assembler::cmpl(masm as *mut Assembler, right, Immediate::new(-1));
                 Assembler::j(
                     masm as *mut Assembler,
                     Condition::NotEqual,
@@ -644,17 +597,17 @@ rt::forward!(Int32Divide as GenerateCode: generate_code(this: *mut Self, masm: *
 
 impl Int32AddWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::left_input(
+        use_register(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
         ));
         if NodeBase::try_get_int32_constant_input(&raw mut (*this).base.base.base.base.base.base.base, RIGHT_INDEX)
             .to_bool()
         {
-            use_any(Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::right_input(
+            use_any(Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
             ));
         } else {
-            use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::right_input(
+            use_register(Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
             ));
         }
@@ -662,11 +615,11 @@ impl Int32AddWithOverflow {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::right_input(
+            Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
             )
             .operand(),
@@ -675,20 +628,18 @@ impl Int32AddWithOverflow {
                 &raw mut (*this).base.base.base.base.base.base.base,
                 RIGHT_INDEX,
             );
-            Assembler::addl::<Register, Immediate>(
-                masm as *mut Assembler,
-                left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
-            );
+            // DCHECK(right_const);
+            Assembler::addl(masm as *mut Assembler, left, Immediate::new(*optional::deref_mut(&raw mut right_const)));
         } else {
-            let right = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Add as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Add as u8 }>,
             ));
-            Assembler::addl::<Register, Register>(masm as *mut Assembler, left, right);
+            Assembler::addl(masm as *mut Assembler, left, right);
         }
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        // DCHECK_REGLIST_EMPTY(RegList{left} & GetGeneralRegistersUsedAsInputs(eager_deopt_info()));
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
@@ -696,17 +647,17 @@ rt::forward!(Int32AddWithOverflow as GenerateCode: generate_code(this: *mut Self
 
 impl Int32SubtractWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::left_input(
+        use_register(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
         ));
         if NodeBase::try_get_int32_constant_input(&raw mut (*this).base.base.base.base.base.base.base, RIGHT_INDEX)
             .to_bool()
         {
-            use_any(Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::right_input(
+            use_any(Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
             ));
         } else {
-            use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::right_input(
+            use_register(Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
             ));
         }
@@ -714,11 +665,11 @@ impl Int32SubtractWithOverflow {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::right_input(
+            Int32BinaryWithOverflowNode::right_input(
                 this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
             )
             .operand(),
@@ -727,21 +678,18 @@ impl Int32SubtractWithOverflow {
                 &raw mut (*this).base.base.base.base.base.base.base,
                 RIGHT_INDEX,
             );
-            Assembler::subl::<Register, Immediate>(
-                masm as *mut Assembler,
-                left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
-            );
+            // DCHECK(right_const);
+            Assembler::subl(masm as *mut Assembler, left, Immediate::new(*optional::deref_mut(&raw mut right_const)));
         } else {
-            let right =
-                to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Subtract as u8 }>::right_input(
-                    this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
-                ));
-            Assembler::subl::<Register, Register>(masm as *mut Assembler, left, right);
+            let right = to_register_input(Int32BinaryWithOverflowNode::right_input(
+                this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Subtract as u8 }>,
+            ));
+            Assembler::subl(masm as *mut Assembler, left, right);
         }
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        // DCHECK_REGLIST_EMPTY(RegList{left} & GetGeneralRegistersUsedAsInputs(eager_deopt_info()));
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
@@ -749,10 +697,10 @@ rt::forward!(Int32SubtractWithOverflow as GenerateCode: generate_code(this: *mut
 
 impl Int32MultiplyWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Multiply as u8 }>::left_input(
+        use_register(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Multiply as u8 }>,
         ));
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Multiply as u8 }>::right_input(
+        use_register(Int32BinaryWithOverflowNode::right_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Multiply as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
@@ -761,28 +709,30 @@ impl Int32MultiplyWithOverflow {
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let result = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base));
-        let right = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Multiply as u8 }>::right_input(
+        let right = to_register_input(Int32BinaryWithOverflowNode::right_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Multiply as u8 }>,
         ));
+        // DCHECK_EQ(result, to_register(left_input()));
         rt::object!(temps = TemporaryRegisterScope::construct(masm));
         let saved_left = TemporaryRegisterScopeBase::acquire(temps as *mut TemporaryRegisterScopeBase);
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, saved_left, result);
+        Assembler::movl(masm as *mut Assembler, saved_left, result);
         // TODO(leszeks): peephole optimise multiplication by a constant.
         Assembler::imull_register_with_ps_register(masm as *mut Assembler, result, right);
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        // DCHECK_REGLIST_EMPTY(RegList{saved_left, result} & GetGeneralRegistersUsedAsInputs(eager_deopt_info()));
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
         // If the result is zero, check if either lhs or rhs is negative.
         let mut end = Label::new();
         MacroAssembler::cmp(masm as *mut MacroAssembler, result, 0);
         Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut end, LabelDistance::Far);
-        Assembler::orl_register::<Register>(masm as *mut Assembler, saved_left, right);
+        Assembler::orl_register(masm as *mut Assembler, saved_left, right);
         MacroAssembler::cmp(masm as *mut MacroAssembler, saved_left, 0);
         // If one of them is negative, we must have a -0 result, which is non-int32,
         // so deopt.
         // TODO(leszeks): Consider splitting these deopts to have distinct deopt
         // reasons. Otherwise, the reason has to match the above.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Negative, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Negative, DeoptimizeReason::Overflow, this);
         Assembler::bind(masm as *mut Assembler, &raw mut end);
     }
 }
@@ -791,10 +741,10 @@ rt::forward!(Int32MultiplyWithOverflow as GenerateCode: generate_code(this: *mut
 
 impl Int32ModulusWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Modulus as u8 }>::left_input(
+        use_register(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Modulus as u8 }>,
         ));
-        use_and_clobber_register(Int32BinaryWithOverflowNode::<Self, { Operation::Modulus as u8 }>::right_input(
+        use_and_clobber_register(Int32BinaryWithOverflowNode::right_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Modulus as u8 }>,
         ));
         define_as_fixed(&raw mut (*this).base.base.base.base.base.base, RDX);
@@ -824,20 +774,19 @@ impl Int32ModulusWithOverflow {
         //     else
         //       lhs % rhs
 
-        let mut lhs = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Modulus as u8 }>::left_input(
+        let mut lhs = to_register_input(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Modulus as u8 }>,
         ));
-        let mut rhs =
-            to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Modulus as u8 }>::right_input(
-                this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Modulus as u8 }>,
-            ));
+        let mut rhs = to_register_input(Int32BinaryWithOverflowNode::right_input(
+            this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Modulus as u8 }>,
+        ));
         if lhs.base.eq(rhs.base) {
             // For the modulus algorithm described above, lhs and rhs must not alias
             // each other.
-            Assembler::testl::<Register, Register>(masm as *mut Assembler, lhs, lhs);
+            Assembler::testl(masm as *mut Assembler, lhs, lhs);
             // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
             // allows one deopt reason per IR.
-            MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Negative, DEOPT_REASON, this);
+            MaglevAssembler::emit_eager_deopt_if(masm, Condition::Negative, DEOPT_REASON, this);
             MaglevAssembler::move_register_i32(
                 masm,
                 to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base)),
@@ -845,10 +794,11 @@ impl Int32ModulusWithOverflow {
             );
             return;
         }
+        // DCHECK(!are_aliased(lhs, rhs, rax, rdx));
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
         let mut rhs_checked = ZoneLabelRef::from_maglev_assembler(masm);
         MacroAssembler::cmp(masm as *mut MacroAssembler, rhs, 0);
-        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, ZoneLabelRef, Register, *mut Self, Self>(
+        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, _, _, *mut Self, Self>(
             masm,
             Condition::LessEqual,
             Some(move |masm: *mut MaglevAssembler, rhs_checked: usize, rhs: u8, node: *mut Self| {
@@ -861,7 +811,7 @@ impl Int32ModulusWithOverflow {
                     ZoneLabelRef::deref(&raw mut rhs_checked),
                     LabelDistance::Far,
                 );
-                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DEOPT_REASON);
+                MaglevAssembler::emit_eager_deopt(masm, node, DEOPT_REASON);
             }),
             &raw mut rhs_checked,
             &raw mut rhs,
@@ -870,17 +820,17 @@ impl Int32ModulusWithOverflow {
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut rhs_checked));
         MacroAssembler::cmp(masm as *mut MacroAssembler, lhs, 0);
         MaglevAssembler::jump_to_deferred_if_condition::<
+            *mut Self,
             usize,
             u8,
             u8,
             *mut Self,
-            ZoneLabelRef,
-            Register,
-            Register,
+            _,
+            _,
+            _,
             *mut *mut Self,
             Register,
             Register,
-            *mut Self,
         >(
             masm,
             Condition::Less,
@@ -890,9 +840,9 @@ impl Int32ModulusWithOverflow {
                 let mut rhs: Register = rt::same_bytes(rhs);
                 // `divl(divisor)` divides rdx:rax by the divisor and stores the
                 // quotient in rax, the remainder in rdx.
-                Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, lhs);
+                Assembler::movl(masm as *mut Assembler, RAX, lhs);
                 Assembler::negl(masm as *mut Assembler, RAX);
-                Assembler::xorl_register::<Register>(masm as *mut Assembler, RDX, RDX);
+                Assembler::xorl_register(masm as *mut Assembler, RDX, RDX);
                 Assembler::divl(masm as *mut Assembler, rhs);
                 Assembler::negl(masm as *mut Assembler, RDX);
                 Assembler::j(
@@ -903,7 +853,7 @@ impl Int32ModulusWithOverflow {
                 );
                 // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
                 // allows one deopt reason per IR.
-                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DEOPT_REASON);
+                MaglevAssembler::emit_eager_deopt(masm, node, DEOPT_REASON);
             }),
             &raw mut done,
             &raw mut lhs,
@@ -916,11 +866,11 @@ impl Int32ModulusWithOverflow {
             rt::local!(v = Operand::construct(rhs, -1));
             *v
         });
-        Assembler::testl::<Register, Register>(masm as *mut Assembler, rhs, mask);
+        Assembler::testl(masm as *mut Assembler, rhs, mask);
         Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut rhs_not_power_of_2, LabelDistance::Near);
         // {rhs} is power of 2.
-        Assembler::andl_register::<Register>(masm as *mut Assembler, mask, lhs);
-        Assembler::movl::<Register, Register>(
+        Assembler::andl_register_register(masm as *mut Assembler, mask, lhs);
+        Assembler::movl(
             masm as *mut Assembler,
             to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base)),
             mask,
@@ -929,10 +879,11 @@ impl Int32ModulusWithOverflow {
         Assembler::bind(masm as *mut Assembler, &raw mut rhs_not_power_of_2);
         // `divl(divisor)` divides rdx:rax by the divisor and stores the
         // quotient in rax, the remainder in rdx.
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, lhs);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RDX, RDX);
+        Assembler::movl(masm as *mut Assembler, RAX, lhs);
+        Assembler::xorl_register(masm as *mut Assembler, RDX, RDX);
         Assembler::divl(masm as *mut Assembler, rhs);
         // Result is implicitly written to rdx.
+        // DCHECK_EQ(to_register(result()), rdx);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
     }
 }
@@ -943,10 +894,10 @@ pub const DEOPT_REASON: DeoptimizeReason = DeoptimizeReason::DivisionByZero;
 
 impl Int32DivideWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Divide as u8 }>::left_input(
+        use_register(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Divide as u8 }>,
         ));
-        use_register(Int32BinaryWithOverflowNode::<Self, { Operation::Divide as u8 }>::right_input(
+        use_register(Int32BinaryWithOverflowNode::right_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Divide as u8 }>,
         ));
         define_as_fixed(&raw mut (*this).base.base.base.base.base.base, RAX);
@@ -956,14 +907,13 @@ impl Int32DivideWithOverflow {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Divide as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryWithOverflowNode::left_input(
             this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Divide as u8 }>,
         ));
-        let mut right =
-            to_register_input(Int32BinaryWithOverflowNode::<Self, { Operation::Divide as u8 }>::right_input(
-                this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Divide as u8 }>,
-            ));
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, left);
+        let mut right = to_register_input(Int32BinaryWithOverflowNode::right_input(
+            this as *mut Int32BinaryWithOverflowNode<Self, { Operation::Divide as u8 }>,
+        ));
+        Assembler::movl(masm as *mut Assembler, RAX, left);
         // TODO(leszeks): peephole optimise division by a constant.
 
         // Sign extend eax into edx.
@@ -975,7 +925,7 @@ impl Int32DivideWithOverflow {
         // Check if {right} is positive (and not zero).
         MacroAssembler::cmp(masm as *mut MacroAssembler, right, 0);
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
-        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, ZoneLabelRef, Register, *mut Self, Self>(
+        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, _, _, *mut Self, Self>(
             masm,
             Condition::LessEqual,
             Some(|masm: *mut MaglevAssembler, done: usize, right: u8, node: *mut Self| {
@@ -989,22 +939,22 @@ impl Int32DivideWithOverflow {
                 // better. Right now all eager deopts in a node have to be the same --
                 // we should allow a node to emit multiple eager deopts with different
                 // reasons.
-                MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Equal, DeoptimizeReason::NotInt32, node);
+                MaglevAssembler::emit_eager_deopt_if(masm, Condition::Equal, DeoptimizeReason::NotInt32, node);
                 // Check if {left} is zero, as that would produce minus zero. Left is in
                 // rax already.
                 MacroAssembler::cmp(masm as *mut MacroAssembler, RAX, 0);
                 // TODO(leszeks): Better DeoptimizeReason = kMinusZero.
-                MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::ZERO, DeoptimizeReason::NotInt32, node);
+                MaglevAssembler::emit_eager_deopt_if(masm, Condition::ZERO, DeoptimizeReason::NotInt32, node);
                 // Check if {left} is MIN_INT and {right} is -1, in which case we'd have
                 // to return -kMinInt, which is not representable as Int32.
-                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(MIN_INT));
+                Assembler::cmpl(masm as *mut Assembler, RAX, Immediate::new(MIN_INT));
                 Assembler::j(
                     masm as *mut Assembler,
                     Condition::NotEqual,
                     ZoneLabelRef::deref(&raw mut done),
                     LabelDistance::Far,
                 );
-                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
+                Assembler::cmpl(masm as *mut Assembler, right, Immediate::new(-1));
                 Assembler::j(
                     masm as *mut Assembler,
                     Condition::NotEqual,
@@ -1013,7 +963,7 @@ impl Int32DivideWithOverflow {
                 );
                 // TODO(leszeks): Better DeoptimizeReason = kOverflow, but
                 // eager_deopt_info is already configured as NotInt32.
-                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DeoptimizeReason::NotInt32);
+                MaglevAssembler::emit_eager_deopt(masm, node, DeoptimizeReason::NotInt32);
             }),
             &raw mut done,
             &raw mut right,
@@ -1026,7 +976,9 @@ impl Int32DivideWithOverflow {
         MacroAssembler::cmp(masm as *mut MacroAssembler, RDX, 0);
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::NOT_ZERO, DeoptimizeReason::NotInt32, this);
+        // DCHECK_REGLIST_EMPTY(RegList{rax, rdx} & GetGeneralRegistersUsedAsInputs(eager_deopt_info()));
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::NOT_ZERO, DeoptimizeReason::NotInt32, this);
+        // DCHECK_EQ(to_register(result()), rax);
     }
 }
 
@@ -1034,47 +986,41 @@ rt::forward!(Int32DivideWithOverflow as GenerateCode: generate_code(this: *mut S
 
 impl Int32BitwiseAnd {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
-            )
-            .operand(),
+            Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>).operand(),
         ) {
             let mut right_const = NodeBase::try_get_int32_constant_input(
                 &raw mut (*this).base.base.base.base.base.base.base,
                 INT32_BINARY_NODE_RIGHT_INDEX,
             );
-            Assembler::andl_register::<Immediate>(
+            // DCHECK(right_const);
+            Assembler::andl_register_immediate(
                 masm as *mut Assembler,
                 left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
+                Immediate::new(*optional::deref_mut(&raw mut right_const)),
             );
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
             ));
-            Assembler::andl_register::<Register>(masm as *mut Assembler, left, right);
+            Assembler::andl_register_register(masm as *mut Assembler, left, right);
         }
     }
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>));
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::BitwiseAnd as u8 }>::right_input(
+            use_register(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseAnd as u8 }>,
             ));
         }
@@ -1086,47 +1032,41 @@ rt::forward!(Int32BitwiseAnd as GenerateCode: generate_code(this: *mut Self, mas
 
 impl Int32BitwiseOr {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
-            )
-            .operand(),
+            Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>).operand(),
         ) {
             let mut right_const = NodeBase::try_get_int32_constant_input(
                 &raw mut (*this).base.base.base.base.base.base.base,
                 INT32_BINARY_NODE_RIGHT_INDEX,
             );
-            Assembler::orl_register::<Immediate>(
+            // DCHECK(right_const);
+            Assembler::orl_register(
                 masm as *mut Assembler,
                 left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
+                Immediate::new(*optional::deref_mut(&raw mut right_const)),
             );
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
             ));
-            Assembler::orl_register::<Register>(masm as *mut Assembler, left, right);
+            Assembler::orl_register(masm as *mut Assembler, left, right);
         }
     }
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>));
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::BitwiseOr as u8 }>::right_input(
+            use_register(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseOr as u8 }>,
             ));
         }
@@ -1138,47 +1078,41 @@ rt::forward!(Int32BitwiseOr as GenerateCode: generate_code(this: *mut Self, masm
 
 impl Int32BitwiseXor {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
         ));
         if !InstructionOperand::is_register(
-            Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
-            )
-            .operand(),
+            Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>).operand(),
         ) {
             let mut right_const = NodeBase::try_get_int32_constant_input(
                 &raw mut (*this).base.base.base.base.base.base.base,
                 INT32_BINARY_NODE_RIGHT_INDEX,
             );
-            Assembler::xorl_register::<Immediate>(
+            // DCHECK(right_const);
+            Assembler::xorl_register(
                 masm as *mut Assembler,
                 left,
-                Immediate::new(*optional::<i32>::deref_mut(&raw mut right_const)),
+                Immediate::new(*optional::deref_mut(&raw mut right_const)),
             );
         } else {
-            let right = to_register_input(Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::right_input(
+            let right = to_register_input(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
             ));
-            Assembler::xorl_register::<Register>(masm as *mut Assembler, left, right);
+            Assembler::xorl_register(masm as *mut Assembler, left, right);
         }
     }
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>));
         } else {
-            use_register(Int32BinaryNode::<Self, { Operation::BitwiseXor as u8 }>::right_input(
+            use_register(Int32BinaryNode::right_input(
                 this as *mut Int32BinaryNode<Self, { Operation::BitwiseXor as u8 }>,
             ));
         }
@@ -1190,7 +1124,7 @@ rt::forward!(Int32BitwiseXor as GenerateCode: generate_code(this: *mut Self, mas
 
 impl Int32ShiftLeft {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::ShiftLeft as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>,
         ));
         let mut right_const = NodeBase::try_get_int32_constant_input(
@@ -1198,33 +1132,29 @@ impl Int32ShiftLeft {
             INT32_BINARY_NODE_RIGHT_INDEX,
         );
         if right_const.to_bool() {
-            let right = *optional::<i32>::deref_mut(&raw mut right_const) & 31;
+            // DCHECK(right_const);
+            let right = *optional::deref_mut(&raw mut right_const) & 31;
             if right != 0 {
                 Assembler::shll_register(masm as *mut Assembler, left, Immediate::new(right));
             }
         } else {
+            // DCHECK_EQ(rcx, to_register(right_input()));
             Assembler::shll_cl_register(masm as *mut Assembler, left);
         }
     }
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::ShiftLeft as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::ShiftLeft as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>));
         } else {
             use_fixed(
-                Int32BinaryNode::<Self, { Operation::ShiftLeft as u8 }>::right_input(
-                    this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>,
-                ),
+                Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftLeft as u8 }>),
                 RCX,
             );
         }
@@ -1236,7 +1166,7 @@ rt::forward!(Int32ShiftLeft as GenerateCode: generate_code(this: *mut Self, masm
 
 impl Int32ShiftRight {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_register_input(Int32BinaryNode::<Self, { Operation::ShiftRight as u8 }>::left_input(
+        let left = to_register_input(Int32BinaryNode::left_input(
             this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>,
         ));
         let mut right_const = NodeBase::try_get_int32_constant_input(
@@ -1244,33 +1174,29 @@ impl Int32ShiftRight {
             INT32_BINARY_NODE_RIGHT_INDEX,
         );
         if right_const.to_bool() {
-            let right = *optional::<i32>::deref_mut(&raw mut right_const) & 31;
+            // DCHECK(right_const);
+            let right = *optional::deref_mut(&raw mut right_const) & 31;
             if right != 0 {
                 Assembler::sarl_register(masm as *mut Assembler, left, Immediate::new(right));
             }
         } else {
+            // DCHECK_EQ(rcx, to_register(right_input()));
             Assembler::sarl_cl_register(masm as *mut Assembler, left);
         }
     }
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32BinaryNode::<Self, { Operation::ShiftRight as u8 }>::left_input(
-            this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>,
-        ));
+        use_register(Int32BinaryNode::left_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>));
         if NodeBase::try_get_int32_constant_input(
             &raw mut (*this).base.base.base.base.base.base.base,
             INT32_BINARY_NODE_RIGHT_INDEX,
         )
         .to_bool()
         {
-            use_any(Int32BinaryNode::<Self, { Operation::ShiftRight as u8 }>::right_input(
-                this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>,
-            ));
+            use_any(Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>));
         } else {
             use_fixed(
-                Int32BinaryNode::<Self, { Operation::ShiftRight as u8 }>::right_input(
-                    this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>,
-                ),
+                Int32BinaryNode::right_input(this as *mut Int32BinaryNode<Self, { Operation::ShiftRight as u8 }>),
                 RCX,
             );
         }
@@ -1286,11 +1212,13 @@ impl Int32ShiftRightLogical {
         let mut right_const =
             NodeBase::try_get_int32_constant_input(&raw mut (*this).base.base.base.base.base.base, Self::RIGHT_INDEX);
         if right_const.to_bool() {
-            let right = *optional::<i32>::deref_mut(&raw mut right_const) & 31;
+            // DCHECK(right_const);
+            let right = *optional::deref_mut(&raw mut right_const) & 31;
             if right != 0 {
                 Assembler::shrl_register(masm as *mut Assembler, left, Immediate::new(right));
             }
         } else {
+            // DCHECK_EQ(rcx, to_register(right_input()));
             Assembler::shrl_cl_register(masm as *mut Assembler, left);
         }
     }
@@ -1312,18 +1240,14 @@ rt::forward!(Int32ShiftRightLogical as GenerateCode: generate_code(this: *mut Se
 
 impl Int32Increment {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32Unary::<Self, { Operation::Increment as u8 }>::value_input(
-            this as *mut Int32Unary<Self, { Operation::Increment as u8 }>,
-        ));
+        use_register(Int32Unary::value_input(this as *mut Int32Unary<Self, { Operation::Increment as u8 }>));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Assembler::incl::<Register>(
+        Assembler::incl(
             masm as *mut Assembler,
-            to_register_input(Int32Unary::<Self, { Operation::Increment as u8 }>::value_input(
-                this as *mut Int32Unary<Self, { Operation::Increment as u8 }>,
-            )),
+            to_register_input(Int32Unary::value_input(this as *mut Int32Unary<Self, { Operation::Increment as u8 }>)),
         );
     }
 }
@@ -1332,18 +1256,14 @@ rt::forward!(Int32Increment as GenerateCode: generate_code(this: *mut Self, masm
 
 impl Int32Decrement {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32Unary::<Self, { Operation::Decrement as u8 }>::value_input(
-            this as *mut Int32Unary<Self, { Operation::Decrement as u8 }>,
-        ));
+        use_register(Int32Unary::value_input(this as *mut Int32Unary<Self, { Operation::Decrement as u8 }>));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Assembler::decl::<Register>(
+        Assembler::decl(
             masm as *mut Assembler,
-            to_register_input(Int32Unary::<Self, { Operation::Decrement as u8 }>::value_input(
-                this as *mut Int32Unary<Self, { Operation::Decrement as u8 }>,
-            )),
+            to_register_input(Int32Unary::value_input(this as *mut Int32Unary<Self, { Operation::Decrement as u8 }>)),
         );
     }
 }
@@ -1352,18 +1272,18 @@ rt::forward!(Int32Decrement as GenerateCode: generate_code(this: *mut Self, masm
 
 impl Int32IncrementWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32UnaryWithOverflowNode::<Self, { Operation::Increment as u8 }>::value_input(
+        use_register(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Increment as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let value = to_register_input(Int32UnaryWithOverflowNode::<Self, { Operation::Increment as u8 }>::value_input(
+        let value = to_register_input(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Increment as u8 }>,
         ));
-        Assembler::incl::<Register>(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        Assembler::incl(masm as *mut Assembler, value);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
@@ -1371,18 +1291,18 @@ rt::forward!(Int32IncrementWithOverflow as GenerateCode: generate_code(this: *mu
 
 impl Int32DecrementWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32UnaryWithOverflowNode::<Self, { Operation::Decrement as u8 }>::value_input(
+        use_register(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Decrement as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let value = to_register_input(Int32UnaryWithOverflowNode::<Self, { Operation::Decrement as u8 }>::value_input(
+        let value = to_register_input(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Decrement as u8 }>,
         ));
-        Assembler::decl::<Register>(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        Assembler::decl(masm as *mut Assembler, value);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
@@ -1390,21 +1310,21 @@ rt::forward!(Int32DecrementWithOverflow as GenerateCode: generate_code(this: *mu
 
 impl Int32NegateWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Int32UnaryWithOverflowNode::<Self, { Operation::Negate as u8 }>::value_input(
+        use_register(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Negate as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let value = to_register_input(Int32UnaryWithOverflowNode::<Self, { Operation::Negate as u8 }>::value_input(
+        let value = to_register_input(Int32UnaryWithOverflowNode::value_input(
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Negate as u8 }>,
         ));
         // Deopt when the result would be -0.
-        Assembler::testl::<Register, Register>(masm as *mut Assembler, value, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::ZERO, DeoptimizeReason::Overflow, this);
+        Assembler::testl(masm as *mut Assembler, value, value);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::ZERO, DeoptimizeReason::Overflow, this);
         Assembler::negl(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
@@ -1417,7 +1337,7 @@ impl Int32AbsWithOverflow {
         MacroAssembler::cmp(masm as *mut MacroAssembler, value, 0);
         Assembler::j(masm as *mut Assembler, Condition::GreaterEqual, &raw mut done, LabelDistance::Far);
         Assembler::negl(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
     }
 }
@@ -1440,23 +1360,19 @@ rt::forward!(Int32BitwiseNot as GenerateCode: generate_code(this: *mut Self, mas
 
 impl Float64Add {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Float64BinaryNode::<Self, { Operation::Add as u8 }>::left_input(
-            this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>,
-        ));
-        use_register(Float64BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
-            this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>,
-        ));
+        use_register(Float64BinaryNode::left_input(this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>));
+        use_register(Float64BinaryNode::right_input(this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_double_register_input(Float64BinaryNode::<Self, { Operation::Add as u8 }>::left_input(
+        let left = to_double_register_input(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>,
         ));
-        let right = to_double_register_input(Float64BinaryNode::<Self, { Operation::Add as u8 }>::right_input(
+        let right = to_double_register_input(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Add as u8 }>,
         ));
-        SharedMacroAssemblerBase::addsd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, left, right);
+        SharedMacroAssemblerBase::addsd(masm as *mut SharedMacroAssemblerBase, left, right);
     }
 }
 
@@ -1464,20 +1380,20 @@ rt::forward!(Float64Add as GenerateCode: generate_code(this: *mut Self, masm: *m
 
 impl Float64Subtract {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Float64BinaryNode::<Self, { Operation::Subtract as u8 }>::left_input(
+        use_register(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Subtract as u8 }>,
         ));
-        use_register(Float64BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
+        use_register(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Subtract as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_double_register_input(Float64BinaryNode::<Self, { Operation::Subtract as u8 }>::left_input(
+        let left = to_double_register_input(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Subtract as u8 }>,
         ));
-        let right = to_double_register_input(Float64BinaryNode::<Self, { Operation::Subtract as u8 }>::right_input(
+        let right = to_double_register_input(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Subtract as u8 }>,
         ));
         SharedMacroAssemblerBase::subsd(masm as *mut SharedMacroAssemblerBase, left, right);
@@ -1488,20 +1404,20 @@ rt::forward!(Float64Subtract as GenerateCode: generate_code(this: *mut Self, mas
 
 impl Float64Multiply {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Float64BinaryNode::<Self, { Operation::Multiply as u8 }>::left_input(
+        use_register(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Multiply as u8 }>,
         ));
-        use_register(Float64BinaryNode::<Self, { Operation::Multiply as u8 }>::right_input(
+        use_register(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Multiply as u8 }>,
         ));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_double_register_input(Float64BinaryNode::<Self, { Operation::Multiply as u8 }>::left_input(
+        let left = to_double_register_input(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Multiply as u8 }>,
         ));
-        let right = to_double_register_input(Float64BinaryNode::<Self, { Operation::Multiply as u8 }>::right_input(
+        let right = to_double_register_input(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Multiply as u8 }>,
         ));
         SharedMacroAssemblerBase::mulsd(masm as *mut SharedMacroAssemblerBase, left, right);
@@ -1512,20 +1428,16 @@ rt::forward!(Float64Multiply as GenerateCode: generate_code(this: *mut Self, mas
 
 impl Float64Divide {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Float64BinaryNode::<Self, { Operation::Divide as u8 }>::left_input(
-            this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>,
-        ));
-        use_register(Float64BinaryNode::<Self, { Operation::Divide as u8 }>::right_input(
-            this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>,
-        ));
+        use_register(Float64BinaryNode::left_input(this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>));
+        use_register(Float64BinaryNode::right_input(this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>));
         define_same_as_first(&raw mut (*this).base.base.base.base.base.base);
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        let left = to_double_register_input(Float64BinaryNode::<Self, { Operation::Divide as u8 }>::left_input(
+        let left = to_double_register_input(Float64BinaryNode::left_input(
             this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>,
         ));
-        let right = to_double_register_input(Float64BinaryNode::<Self, { Operation::Divide as u8 }>::right_input(
+        let right = to_double_register_input(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Divide as u8 }>,
         ));
         SharedMacroAssemblerBase::divsd(masm as *mut SharedMacroAssemblerBase, left, right);
@@ -1536,10 +1448,8 @@ rt::forward!(Float64Divide as GenerateCode: generate_code(this: *mut Self, masm:
 
 impl Float64Modulus {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Float64BinaryNode::<Self, { Operation::Modulus as u8 }>::left_input(
-            this as *mut Float64BinaryNode<Self, { Operation::Modulus as u8 }>,
-        ));
-        use_register(Float64BinaryNode::<Self, { Operation::Modulus as u8 }>::right_input(
+        use_register(Float64BinaryNode::left_input(this as *mut Float64BinaryNode<Self, { Operation::Modulus as u8 }>));
+        use_register(Float64BinaryNode::right_input(
             this as *mut Float64BinaryNode<Self, { Operation::Modulus as u8 }>,
         ));
         NodeBase::require_specific_temporary(&raw mut (*this).base.base.base.base.base.base.base, RAX);
@@ -1551,18 +1461,18 @@ impl Float64Modulus {
         // Allocate space to use fld to move the value to the FPU stack.
         MacroAssembler::allocate_stack_space_i32(masm as *mut MacroAssembler, DOUBLE_SIZE);
         rt::local!(scratch_stack_space = Operand::construct(RSP, 0));
-        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+        SharedMacroAssemblerBase::movsd(
             masm as *mut SharedMacroAssemblerBase,
             *scratch_stack_space,
-            to_double_register_input(Float64BinaryNode::<Self, { Operation::Modulus as u8 }>::right_input(
+            to_double_register_input(Float64BinaryNode::right_input(
                 this as *mut Float64BinaryNode<Self, { Operation::Modulus as u8 }>,
             )),
         );
         Assembler::fld_d(masm as *mut Assembler, *scratch_stack_space);
-        SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+        SharedMacroAssemblerBase::movsd(
             masm as *mut SharedMacroAssemblerBase,
             *scratch_stack_space,
-            to_double_register_input(Float64BinaryNode::<Self, { Operation::Modulus as u8 }>::left_input(
+            to_double_register_input(Float64BinaryNode::left_input(
                 this as *mut Float64BinaryNode<Self, { Operation::Modulus as u8 }>,
             )),
         );
@@ -1579,7 +1489,7 @@ impl Float64Modulus {
             Assembler::sahf(masm as *mut Assembler);
         } else {
             Assembler::shrl_register(masm as *mut Assembler, RAX, Immediate::new(8));
-            Assembler::andl_register::<Immediate>(masm as *mut Assembler, RAX, Immediate::new(0xFF));
+            Assembler::andl_register_immediate(masm as *mut Assembler, RAX, Immediate::new(0xFF));
             Assembler::pushq(masm as *mut Assembler, RAX);
             Assembler::popfq(masm as *mut Assembler);
         }
@@ -1587,12 +1497,12 @@ impl Float64Modulus {
         // Move output to stack and clean up.
         Assembler::fstp(masm as *mut Assembler, 1);
         Assembler::fstp_d(masm as *mut Assembler, *scratch_stack_space);
-        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+        SharedMacroAssemblerBase::movsd(
             masm as *mut SharedMacroAssemblerBase,
             to_double_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base)),
             *scratch_stack_space,
         );
-        Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
+        Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(DOUBLE_SIZE));
     }
 }
 
@@ -1639,8 +1549,8 @@ impl Float64Round {
         if matches!((*this).kind, Float64RoundKind::Nearest) {
             rt::object!(temps = TemporaryRegisterScope::construct(masm));
             let temp = TemporaryRegisterScopeBase::acquire_double(temps as *mut TemporaryRegisterScopeBase);
-            MaglevAssembler::move_xmm_register_xmm_register_xmm_register(masm, temp, in_);
-            SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+            MaglevAssembler::move_2_xmm_registers(masm, temp, in_);
+            SharedMacroAssemblerBase::roundsd(
                 masm as *mut SharedMacroAssemblerBase,
                 out,
                 in_,
@@ -1652,40 +1562,18 @@ impl Float64Round {
             SharedMacroAssemblerBase::subsd(masm as *mut SharedMacroAssemblerBase, temp, out);
             MaglevAssembler::move_xmm_register_xmm_register_f64(masm, SCRATCH_DOUBLE_REG, 0.5);
             let mut done = Label::new();
-            SharedMacroAssemblerBase::ucomisd::<XMMRegister>(
-                masm as *mut SharedMacroAssemblerBase,
-                temp,
-                SCRATCH_DOUBLE_REG,
-            );
+            SharedMacroAssemblerBase::ucomisd(masm as *mut SharedMacroAssemblerBase, temp, SCRATCH_DOUBLE_REG);
             MaglevAssembler::jump_if(masm, Condition::NotEqual, &raw mut done, LabelDistance::Near);
             // Fix wrong tie-to-even by adding 0.5 twice.
-            SharedMacroAssemblerBase::addsd::<XMMRegister>(
-                masm as *mut SharedMacroAssemblerBase,
-                out,
-                SCRATCH_DOUBLE_REG,
-            );
-            SharedMacroAssemblerBase::addsd::<XMMRegister>(
-                masm as *mut SharedMacroAssemblerBase,
-                out,
-                SCRATCH_DOUBLE_REG,
-            );
+            SharedMacroAssemblerBase::addsd(masm as *mut SharedMacroAssemblerBase, out, SCRATCH_DOUBLE_REG);
+            SharedMacroAssemblerBase::addsd(masm as *mut SharedMacroAssemblerBase, out, SCRATCH_DOUBLE_REG);
             Assembler::bind(masm as *mut Assembler, &raw mut done);
         } else if matches!((*this).kind, Float64RoundKind::Floor) {
-            SharedMacroAssemblerBase::roundsd::<XMMRegister>(
-                masm as *mut SharedMacroAssemblerBase,
-                out,
-                in_,
-                RoundingMode::RoundDown,
-            );
+            SharedMacroAssemblerBase::roundsd(masm as *mut SharedMacroAssemblerBase, out, in_, RoundingMode::RoundDown);
         } else if matches!((*this).kind, Float64RoundKind::Ceil) {
-            SharedMacroAssemblerBase::roundsd::<XMMRegister>(
-                masm as *mut SharedMacroAssemblerBase,
-                out,
-                in_,
-                RoundingMode::RoundUp,
-            );
+            SharedMacroAssemblerBase::roundsd(masm as *mut SharedMacroAssemblerBase, out, in_, RoundingMode::RoundUp);
         } else if matches!((*this).kind, Float64RoundKind::Trunc) {
-            SharedMacroAssemblerBase::roundsd::<XMMRegister>(
+            SharedMacroAssemblerBase::roundsd(
                 masm as *mut SharedMacroAssemblerBase,
                 out,
                 in_,
@@ -1720,7 +1608,7 @@ impl Float64Exponentiate {
             ExternalReference::ieee754_pow_function(),
             2,
             SetIsolateDataSlots::Yes,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1738,13 +1626,13 @@ pub unsafe fn float64_min_max_helper(
     let mut right_is_min = Label::new();
     let mut has_nan = Label::new();
     let mut done = Label::new();
-    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
+    SharedMacroAssemblerBase::ucomisd(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
     Assembler::j(masm as *mut Assembler, Condition::ParityEven, &raw mut has_nan, LabelDistance::Far);
     Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut left_is_min, LabelDistance::Near);
     Assembler::j(masm as *mut Assembler, Condition::Above, &raw mut right_is_min, LabelDistance::Near);
     // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::movmskpd(masm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, left_and_out);
-    Assembler::testl::<Register, Immediate>(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
+    Assembler::testl(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
     // If left has sign bit 0, right might still have the sign bit set.
     Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut right_is_min, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
@@ -1768,13 +1656,13 @@ pub unsafe fn float64_min_max_helper_2(
     let mut right_is_min = Label::new();
     let mut has_nan = Label::new();
     let mut done = Label::new();
-    SharedMacroAssemblerBase::ucomisd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
+    SharedMacroAssemblerBase::ucomisd(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
     Assembler::j(masm as *mut Assembler, Condition::ParityEven, &raw mut has_nan, LabelDistance::Far);
     Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut left_is_min, LabelDistance::Near);
     Assembler::j(masm as *mut Assembler, Condition::Above, &raw mut right_is_min, LabelDistance::Near);
     // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::movmskpd(masm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, left_and_out);
-    Assembler::testl::<Register, Immediate>(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
+    Assembler::testl(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
     // If left has sign bit 0, right might still have the sign bit set.
     Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut right_is_min, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
@@ -1796,6 +1684,7 @@ impl Float64Min {
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if Self::left_input(this).node() == Self::right_input(this).node() {
+            // DCHECK_EQ(to_double_register(result()), to_double_register(left_input()));
             return;
         }
         let left_and_out = to_double_register_input(Self::left_input(this));
@@ -1808,7 +1697,7 @@ impl Float64Min {
             right,
             || {},
             move || {
-                MaglevAssembler::move_xmm_register_xmm_register_xmm_register(masm, left_and_out, right);
+                MaglevAssembler::move_2_xmm_registers(masm, left_and_out, right);
             },
         );
     }
@@ -1825,6 +1714,7 @@ impl Float64Max {
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if Self::left_input(this).node() == Self::right_input(this).node() {
+            // DCHECK_EQ(to_double_register(result()), to_double_register(left_input()));
             return;
         }
         let left_and_out = to_double_register_input(Self::left_input(this));
@@ -1836,7 +1726,7 @@ impl Float64Max {
             left_and_out,
             right,
             move || {
-                MaglevAssembler::move_xmm_register_xmm_register_xmm_register(masm, left_and_out, right);
+                MaglevAssembler::move_2_xmm_registers(masm, left_and_out, right);
             },
             || {},
         );
@@ -1867,7 +1757,7 @@ impl Float64Ieee754Unary {
             Self::ieee_function_ref(this),
             1,
             SetIsolateDataSlots::Yes,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1897,7 +1787,7 @@ impl Float64Ieee754Binary {
             Self::ieee_function_ref(this),
             2,
             SetIsolateDataSlots::Yes,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -1914,7 +1804,7 @@ impl Float64Sqrt {
         let value = to_double_register_input(Self::value_input(this));
         let result_register =
             to_double_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base));
-        SharedMacroAssemblerBase::sqrtsd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, result_register, value);
+        SharedMacroAssemblerBase::sqrtsd(masm as *mut SharedMacroAssemblerBase, result_register, value);
     }
 }
 
@@ -1994,7 +1884,7 @@ pub unsafe fn handle_interrupts_and_tiering(
     node: *mut Node,
     type_: ReduceInterruptBudgetType,
 ) {
-    if FlagValues::VERIFY_WRITE_BARRIERS.to_bool() {
+    if FlagValues::VERIFY_WRITE_BARRIERS.to_value() {
         // The safepoint/interrupt might trigger GC.
         MaglevAssembler::reset_last_young_allocation(masm);
     }
@@ -2010,7 +1900,7 @@ pub unsafe fn handle_interrupts_and_tiering(
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
             *v
         });
-        MaglevAssembler::push::<TaggedSmi>(
+        MaglevAssembler::push(
             masm,
             Smi::from_int(
                 ReduceInterruptBudgetForLoop::osr_offset(NodeBase::cast_mut::<ReduceInterruptBudgetForLoop>(
@@ -2022,9 +1912,7 @@ pub unsafe fn handle_interrupts_and_tiering(
         MaglevAssembler::move_register_heap_object(
             masm,
             CONTEXT_REGISTER,
-            Handle::<HeapObject>::from_handle::<NativeContext>(NativeContextRef::object(
-                &MaglevAssembler::native_context(masm),
-            )),
+            Handle::from_handle(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
         );
         MaglevAssembler::call_runtime_with_num_args(masm, FunctionId::BytecodeBudgetLoopInterrupt_Maglev, 2);
         SaveRegisterStateForCall::define_safepoint_with_lazy_deopt(
@@ -2032,6 +1920,7 @@ pub unsafe fn handle_interrupts_and_tiering(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
         );
     } else {
+        rt::dcheck!(matches!(type_, ReduceInterruptBudgetType::Return));
         rt::scoped!(
             SaveRegisterStateForCall,
             save_register_state =
@@ -2044,9 +1933,7 @@ pub unsafe fn handle_interrupts_and_tiering(
         MaglevAssembler::move_register_heap_object(
             masm,
             CONTEXT_REGISTER,
-            Handle::<HeapObject>::from_handle::<NativeContext>(NativeContextRef::object(
-                &MaglevAssembler::native_context(masm),
-            )),
+            Handle::from_handle(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
         );
         // Note: must not cause a lazy deopt!
         MaglevAssembler::call_runtime_with_num_args(masm, FunctionId::BytecodeBudgetInterrupt_Maglev, 1);
@@ -2067,22 +1954,19 @@ pub unsafe fn generate_reduce_interrupt_budget(
     amount: i32,
 ) {
     rt::object!(temps = TemporaryRegisterScope::construct(masm));
-    Assembler::subl::<Operand, Immediate>(
+    Assembler::subl(
         masm as *mut Assembler,
         field_operand(feedback_cell, offset_of!(FeedbackCell, interrupt_budget) as i32),
         Immediate::new(amount),
     );
     let mut done = ZoneLabelRef::from_maglev_assembler(masm);
-    MaglevAssembler::jump_to_deferred_if::<
-        usize,
-        *mut Node,
-        i32,
-        ZoneLabelRef,
-        *mut Node,
-        ReduceInterruptBudgetType,
-        ReduceInterruptBudgetType,
-    >(
-        masm, Condition::Less, Some(handle_interrupts_and_tiering_plain), &raw mut done, &raw mut node, &raw mut type_
+    MaglevAssembler::jump_to_deferred_if::<usize, *mut Node, i32, _, _, _, ReduceInterruptBudgetType>(
+        masm,
+        Condition::Less,
+        Some(handle_interrupts_and_tiering_plain),
+        &raw mut done,
+        &raw mut node,
+        &raw mut type_,
     );
     Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
 }
@@ -2145,6 +2029,7 @@ impl Return {
     }
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // DCHECK_EQ(to_register(ValueInput()), RETURN_REGISTER0);
         // Read the formal number of parameters from the top level compilation unit
         // (i.e. the outermost, non inlined function).
         let formal_params_size = MaglevCompilationUnit::parameter_count(
@@ -2156,7 +2041,7 @@ impl Return {
         // Compute the size of the actual parameters + receiver (in bytes).
         // TODO(leszeks): Consider making this an input into Return to reuse the
         // incoming argc's register (if it's still valid).
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, actual_params_size, {
+        Assembler::movq_operand(masm as *mut Assembler, actual_params_size, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
             *v
         });
@@ -2165,7 +2050,7 @@ impl Return {
         // If actual is bigger than formal, then we should use it to free up the stack
         // arguments.
         let mut drop_dynamic_arg_size = Label::new();
-        Assembler::cmpq::<Register, Immediate>(
+        Assembler::cmpq_register_immediate(
             masm as *mut Assembler,
             actual_params_size,
             Immediate::new(formal_params_size),
@@ -2193,19 +2078,19 @@ impl LoadDictionaryField {
         let mut result_reg = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
         let deferred_fallback = MaglevAssembler::make_deferred_code_3::<
+            *mut ZoneLabelRef,
+            *mut Register,
             usize,
             *mut Self,
             u8,
             u8,
             u8,
-            ZoneLabelRef,
+            _,
             *mut Self,
-            Register,
-            Register,
-            Register,
-            *mut ZoneLabelRef,
+            _,
+            _,
+            _,
             Self,
-            *mut Register,
             Register,
             Register,
         >(
@@ -2228,14 +2113,7 @@ impl LoadDictionaryField {
                             save_register_state = SaveRegisterStateForCall::new(masm, snapshot)
                         );
                         if Self::is_super(node) {
-                            MaglevAssembler::call_builtin_args_tagged_index::<
-                                Register,
-                                Register,
-                                Handle<Name>,
-                                { builtin::LoadSuperIC },
-                                *mut Register,
-                                *mut Register,
-                            >(
+                            MaglevAssembler::call_builtin_args_feedback_vector::<{ builtin::LoadSuperIC }, _, _, _, _, _>(
                                 masm,
                                 &mut Self::context_input(node),
                                 &raw mut receiver,
@@ -2245,15 +2123,15 @@ impl LoadDictionaryField {
                                 &mut Self::feedback(node).vector,
                             );
                         } else {
-                            MaglevAssembler::call_builtin_args_4::<
-                                Input,
-                                Register,
-                                Handle<Name>,
-                                TaggedTaggedIndex,
-                                *mut Handle<FeedbackVector>,
+                            MaglevAssembler::call_builtin_args::<
                                 { builtin::LoadIC },
+                                _,
                                 *mut Register,
+                                _,
+                                _,
                                 Handle<FeedbackVector>,
+                                _,
+                                *mut Handle<FeedbackVector>,
                                 (),
                                 (),
                             >(
@@ -2273,7 +2151,7 @@ impl LoadDictionaryField {
                             &raw mut save_register_state,
                             NodeBase::lazy_deopt_info_mut(&raw mut (*node).base.base.base.base.base.base),
                         );
-                        MaglevAssembler::move_register_register(masm, result_reg, RETURN_REGISTER0);
+                        MaglevAssembler::move_2_registers(masm, result_reg, RETURN_REGISTER0);
                     }
                     MaglevAssembler::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
                 },
@@ -2299,12 +2177,8 @@ impl LoadDictionaryField {
             let max_index =
                 entry_index.wrapping_add(HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE).wrapping_sub(1);
             let length = TemporaryRegisterScopeBase::acquire(temps as *mut TemporaryRegisterScopeBase);
-            Assembler::movl::<Register, Operand>(
-                masm as *mut Assembler,
-                length,
-                field_operand(properties, FixedArrayBase::LENGTH_OFFSET),
-            );
-            Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, length, Immediate::new(max_index));
+            Assembler::movl(masm as *mut Assembler, length, field_operand(properties, FixedArrayBase::LENGTH_OFFSET));
+            Assembler::cmpl(masm as *mut Assembler, length, Immediate::new(max_index));
             Assembler::j(masm as *mut Assembler, Condition::BelowEqual, deferred_fallback, LabelDistance::Far);
             let scratch = length;
             let key_offset = <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(entry_index + ENTRY_KEY_INDEX);
@@ -2312,7 +2186,7 @@ impl LoadDictionaryField {
             MaglevAssembler::compare_tagged_and_jump_if_heap_object(
                 masm,
                 scratch,
-                Handle::<HeapObject>::from_handle::<Name>(NameRef::object(&Self::name(this))),
+                Handle::from_handle(NameRef::object(&Self::name(this))),
                 Condition::NOT_EQUAL,
                 deferred_fallback,
                 LabelDistance::Far,
@@ -2326,7 +2200,7 @@ impl LoadDictionaryField {
                 ),
             );
             MacroAssembler::smi_untag(masm as *mut MacroAssembler, scratch);
-            Assembler::andl_register::<Immediate>(
+            Assembler::andl_register_immediate(
                 masm as *mut Assembler,
                 scratch,
                 Immediate::new(<BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND as i32),

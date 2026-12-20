@@ -4,18 +4,18 @@
 //
 // From test/unittests/api/dictionary-template-unittest.cc
 
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use std::ptr;
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::Object;
-use crate::include::v8_primitive::{Int32, Integer, Name, NewStringType, Number, String};
+use crate::include::v8_primitive::{Int32, Integer, NewStringType, Number, String};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{DictionaryTemplate, ObjectTemplate};
+use crate::include::v8_template::DictionaryTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::{
@@ -48,7 +48,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 };
 
 pub unsafe fn v8_str(isolate: *mut Isolate, x: *const i8) -> Local<String> {
-    MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
+    MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, x, NewStringType::Normal, -1))
 }
 
 pub unsafe fn v8_int(isolate: *mut Isolate, x: i32) -> Local<Integer> { Integer::make(isolate, x) }
@@ -71,15 +71,15 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
             *e_1 = MaybeLocal::<Value>::new()
         });
         let instance = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(instance.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(instance.base.base.is_empty()),
                     expected_result: false
                 }
             );
@@ -95,7 +95,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -114,10 +114,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"a".as_ptr()
                         ))
@@ -137,7 +137,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         37,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -156,10 +156,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"b".as_ptr()
                         ))
@@ -179,7 +179,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         39,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -201,7 +201,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithoutValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 27), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest>, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_without_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithoutValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 27), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 27), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_without_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -238,7 +238,7 @@ pub static DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITHOUT_VALUE
     rt::VTable<DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTestVtable {
         destroy: DictionaryTemplateTestSetPropertiesAndInstantiateWithoutValuesTest::destroy,
         delete: |p0| unsafe {
@@ -267,21 +267,21 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
         );
         let mut values: [MaybeLocal<Value>; 2] = [
             MaybeLocal::<Value>::new(),
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(instance.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(instance.base.base.is_empty()),
                     expected_result: false
                 }
             );
@@ -297,7 +297,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         50,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -316,10 +316,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"a".as_ptr()
                         ))
@@ -339,7 +339,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         52,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -358,10 +358,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"b".as_ptr()
                         ))
@@ -381,7 +381,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -405,7 +405,7 @@ pub static DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_SOME_VAL
 
 pub unsafe fn start_dictionary_template_test_set_properties_and_instantiate_with_some_values_test_test_info() {
     *DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_SOME_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithSomeValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 42), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 42), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest>, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_with_some_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithSomeValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 42), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 42), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_with_some_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -443,7 +443,7 @@ pub static DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_SOME_VAL
     rt::VTable<DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTestVtable {
         destroy: DictionaryTemplateTestSetPropertiesAndInstantiateWithSomeValuesTest::destroy,
         delete: |p0| unsafe {
@@ -474,25 +474,25 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
             ),
         );
         let mut values: [MaybeLocal<Value>; 2] = [
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"a_value".as_ptr(),
             )),
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(instance.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(instance.base.base.is_empty()),
                     expected_result: false
                 }
             );
@@ -508,7 +508,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         66,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -527,10 +527,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"a".as_ptr()
                         ))
@@ -550,7 +550,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         68,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -569,10 +569,10 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::has_own_property(
-                        Local::<Object>::arrow(&raw const instance),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::has_own_property(
+                        Local::arrow(&raw const instance),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Name>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"b".as_ptr()
                         ))
@@ -592,7 +592,7 @@ impl DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -616,7 +616,7 @@ pub static DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_ALL_VALU
 
 pub unsafe fn start_dictionary_template_test_set_properties_and_instantiate_with_all_values_test_test_info() {
     *DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_ALL_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithAllValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 57), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 57), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest>, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_with_all_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetPropertiesAndInstantiateWithAllValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 57), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 57), UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest>(TestFactoryImpl::<DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest>::new_dictionary_template_test_set_properties_and_instantiate_with_all_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -654,7 +654,7 @@ pub static DICTIONARY_TEMPLATE_TEST_SET_PROPERTIES_AND_INSTANTIATE_WITH_ALL_VALU
     rt::VTable<DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTestVtable {
         destroy: DictionaryTemplateTestSetPropertiesAndInstantiateWithAllValuesTest::destroy,
         delete: |p0| unsafe {
@@ -681,28 +681,25 @@ impl DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest
         let boxed_int: i32 = 1 << 31;
         let mut values: [MaybeLocal<Value>; 2] = [
             MaybeLocal::<Value>::new(),
-            MaybeLocal::<Value>::from_local_2::<Integer>(v8_int(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                boxed_int,
-            )),
+            MaybeLocal::from_local_2(v8_int(TestWithIsolate::isolate(this as *const TestWithIsolate), boxed_int)),
         ];
         let instance1 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
-        let value1 = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const instance1),
+        let value1 = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const instance1),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
+            Local::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value1)->Value()".as_ptr(),
                 c"kBoxedInt".as_ptr(),
-                &Int32::value(Int32::cast(Local::<Value>::deref(&raw const value1) as *mut Data)),
+                &Int32::value(Int32::cast(Local::deref(&raw const value1) as *mut Data)),
                 &raw const boxed_int,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -725,27 +722,24 @@ impl DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest
         }
         // Now transition from a boxed int to a SMI.
         let smi: i32 = 42;
-        values[1] = MaybeLocal::<Value>::from_local_2::<Integer>(v8_int(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            smi,
-        ));
+        values[1] = MaybeLocal::from_local_2(v8_int(TestWithIsolate::isolate(this as *const TestWithIsolate), smi));
         let instance2 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
-        let value2 = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const instance2),
+        let value2 = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const instance2),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
+            Local::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value2)->Value()".as_ptr(),
                 c"kSmi".as_ptr(),
-                &Int32::value(Int32::cast(Local::<Value>::deref(&raw const value2) as *mut Data)),
+                &Int32::value(Int32::cast(Local::deref(&raw const value2) as *mut Data)),
                 &raw const smi,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -767,27 +761,25 @@ impl DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest
             }
         }
         // Now from SMI back to a boxed int again, just in case.
-        values[1] = MaybeLocal::<Value>::from_local_2::<Integer>(v8_int(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            boxed_int,
-        ));
+        values[1] =
+            MaybeLocal::from_local_2(v8_int(TestWithIsolate::isolate(this as *const TestWithIsolate), boxed_int));
         let instance3 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values),
         );
-        let value3 = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const instance3),
+        let value3 = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const instance3),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
+            Local::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"Int32::Cast(*value3)->Value()".as_ptr(),
                 c"kBoxedInt".as_ptr(),
-                &Int32::value(Int32::cast(Local::<Value>::deref(&raw const value3) as *mut Data)),
+                &Int32::value(Int32::cast(Local::deref(&raw const value3) as *mut Data)),
                 &raw const boxed_int,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -817,7 +809,7 @@ pub static DICTIONARY_TEMPLATE_TEST_TEST_PROPERTY_TRANSITION_WITH_DIFFERENT_REPR
 
 pub unsafe fn start_dictionary_template_test_test_property_transition_with_different_representation_test_test_info() {
     *DICTIONARY_TEMPLATE_TEST_TEST_PROPERTY_TRANSITION_WITH_DIFFERENT_REPRESENTATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestPropertyTransitionWithDifferentRepresentation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 74), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 74), UniquePtrDictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest>, UniquePtrDictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest>(TestFactoryImpl::<DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest>::new_dictionary_template_test_test_property_transition_with_different_representation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestPropertyTransitionWithDifferentRepresentation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 74)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 74), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 74), UniquePtrDictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest>(TestFactoryImpl::<DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest>::new_dictionary_template_test_test_property_transition_with_different_representation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -854,7 +846,7 @@ pub static DICTIONARY_TEMPLATE_TEST_TEST_PROPERTY_TRANSITION_WITH_DIFFERENT_REPR
     rt::VTable<DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTestVtable {
         destroy: DictionaryTemplateTestTestPropertyTransitionWithDifferentRepresentationTest::destroy,
         delete: |p0| unsafe {
@@ -884,26 +876,26 @@ impl DictionaryTemplateTestPrototypeContextTest {
             ),
         );
         let mut fast_values: [MaybeLocal<Value>; 2] = [
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"a_value".as_ptr(),
             )),
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"b_value".as_ptr(),
             )),
         ];
         let mut slow_values: [MaybeLocal<Value>; 2] = [
             MaybeLocal::<Value>::new(),
-            MaybeLocal::<Value>::from_local_2::<String>(v8_str(
+            MaybeLocal::from_local_2(v8_str(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"b_value".as_ptr(),
             )),
         ];
         let instance1 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut fast_values),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut fast_values),
         );
         let object1 = Object::make(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let instance2: Local<Object>;
@@ -912,24 +904,24 @@ impl DictionaryTemplateTestPrototypeContextTest {
         {
             let context2 = Context::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(scope = ContextScope::construct(context2));
             instance2 = DictionaryTemplate::new_instance(
-                Local::<DictionaryTemplate>::arrow(&raw const tpl),
+                Local::arrow(&raw const tpl),
                 context2,
-                <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut fast_values),
+                <span<MaybeLocal<Value>>>::from_arr(&raw mut fast_values),
             );
             instance3 = DictionaryTemplate::new_instance(
-                Local::<DictionaryTemplate>::arrow(&raw const tpl),
+                Local::arrow(&raw const tpl),
                 context2,
-                <span<MaybeLocal<Value>>>::from_arr::<2>(&raw mut slow_values),
+                <span<MaybeLocal<Value>>>::from_arr(&raw mut slow_values),
             );
             object2 = Object::make(TestWithIsolate::isolate(this as *const TestWithIsolate));
         }
@@ -937,9 +929,9 @@ impl DictionaryTemplateTestPrototypeContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Local::<Value>::eq::<Value>(
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const instance1)),
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const object1))
+                    assertion_result: AssertionResult::from_bool_2(Local::eq(
+                        &Object::get_prototype(Local::arrow(&raw const instance1)),
+                        &Object::get_prototype(Local::arrow(&raw const object1))
                     )),
                     expected_result: true
                 }
@@ -956,7 +948,7 @@ impl DictionaryTemplateTestPrototypeContextTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         131,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -975,9 +967,9 @@ impl DictionaryTemplateTestPrototypeContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Local::<Value>::eq::<Value>(
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const instance2)),
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const object2))
+                    assertion_result: AssertionResult::from_bool_2(Local::eq(
+                        &Object::get_prototype(Local::arrow(&raw const instance2)),
+                        &Object::get_prototype(Local::arrow(&raw const object2))
                     )),
                     expected_result: true
                 }
@@ -994,7 +986,7 @@ impl DictionaryTemplateTestPrototypeContextTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         132,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1013,9 +1005,9 @@ impl DictionaryTemplateTestPrototypeContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Local::<Value>::eq::<Value>(
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const instance1)),
-                        &Object::get_prototype(Local::<Object>::arrow(&raw const instance2))
+                    assertion_result: AssertionResult::from_bool_2(Local::eq(
+                        &Object::get_prototype(Local::arrow(&raw const instance1)),
+                        &Object::get_prototype(Local::arrow(&raw const instance2))
                     )),
                     expected_result: false
                 }
@@ -1032,7 +1024,7 @@ impl DictionaryTemplateTestPrototypeContextTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1048,9 +1040,9 @@ impl DictionaryTemplateTestPrototypeContextTest {
             }
         }
         expect_true_2!(
-            Local::<Value>::eq::<Value>(
-                &Object::get_prototype(Local::<Object>::arrow(&raw const instance2)),
-                &Object::get_prototype(Local::<Object>::arrow(&raw const instance3))
+            Local::eq(
+                &Object::get_prototype(Local::arrow(&raw const instance2)),
+                &Object::get_prototype(Local::arrow(&raw const instance3))
             ),
             c"../../test/unittests/api/dictionary-template-unittest.cc",
             c"instance2->GetPrototype() == instance3->GetPrototype()"
@@ -1062,7 +1054,7 @@ pub static DICTIONARY_TEMPLATE_TEST_PROTOTYPE_CONTEXT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_dictionary_template_test_prototype_context_test_test_info() {
     *DICTIONARY_TEMPLATE_TEST_PROTOTYPE_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 106), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 106), UniquePtrDictionaryTemplateTestPrototypeContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestPrototypeContextTest>, UniquePtrDictionaryTemplateTestPrototypeContextTest>(TestFactoryImpl::<DictionaryTemplateTestPrototypeContextTest>::new_dictionary_template_test_prototype_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrototypeContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 106), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 106), UniquePtrDictionaryTemplateTestPrototypeContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestPrototypeContextTest>(TestFactoryImpl::<DictionaryTemplateTestPrototypeContextTest>::new_dictionary_template_test_prototype_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1097,7 +1089,7 @@ pub static DICTIONARY_TEMPLATE_TEST_PROTOTYPE_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<DictionaryTemplateTestPrototypeContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestPrototypeContextTestVtable {
         destroy: DictionaryTemplateTestPrototypeContextTest::destroy,
         delete: |p0| unsafe {
@@ -1128,20 +1120,20 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
         );
         // 1. Create first instance with a normal double to seed the map cache with
         // double representation and const property details.
-        let mut values1: [MaybeLocal<Value>; 1] = [MaybeLocal::<Value>::from_local_2::<Number>(Number::make_f64(
+        let mut values1: [MaybeLocal<Value>; 1] = [MaybeLocal::from_local_2(Number::make_f64(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             1.25,
         ))];
         let instance1 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<1>(&raw mut values1),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values1),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(instance1.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(instance1.base.base.is_empty()),
                     expected_result: false
                 }
             );
@@ -1157,7 +1149,7 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         149,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1173,21 +1165,21 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
             }
         }
         // 2. Create second instance reusing cached map with the hole-NaN bit pattern.
-        let hole_nan = bit_cast::<usize, f64>(HOLE_NAN_INT64_STATIC.p());
-        let mut values2: [MaybeLocal<Value>; 1] = [MaybeLocal::<Value>::from_local_2::<Number>(Number::make_f64(
+        let hole_nan = bit_cast::<f64, usize>(HOLE_NAN_INT64_STATIC.p());
+        let mut values2: [MaybeLocal<Value>; 1] = [MaybeLocal::from_local_2(Number::make_f64(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             hole_nan,
         ))];
         let instance2 = DictionaryTemplate::new_instance(
-            Local::<DictionaryTemplate>::arrow(&raw const tpl),
+            Local::arrow(&raw const tpl),
             TestWithContext::context(this as *const TestWithContext),
-            <span<MaybeLocal<Value>>>::from_arr::<1>(&raw mut values2),
+            <span<MaybeLocal<Value>>>::from_arr(&raw mut values2),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(instance2.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(instance2.base.base.is_empty()),
                     expected_result: false
                 }
             );
@@ -1203,7 +1195,7 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         155,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1218,18 +1210,16 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                 }
             }
         }
-        let value2 = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const instance2),
+        let value2 = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const instance2),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
+            Local::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_number(Local::<Value>::arrow(
-                        &raw const value2
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_number(Local::arrow(&raw const value2))),
                     expected_result: true
                 }
             );
@@ -1245,7 +1235,7 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1260,12 +1250,12 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                 }
             }
         }
-        let val2 = Number::value(Local::<Number>::arrow(&value2.as_number()));
+        let val2 = Number::value(Local::arrow(&value2.as_number()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(isnan_f64(val2)),
+                    assertion_result: AssertionResult::from_bool_2(isnan_f64(val2)),
                     expected_result: true
                 }
             );
@@ -1281,7 +1271,7 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1301,14 +1291,14 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::to_checked(&Object::set(
-                        Local::<Object>::arrow(&raw const instance2),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::to_checked(&Object::set(
+                        Local::arrow(&raw const instance2),
                         TestWithContext::context(this as *const TestWithContext),
-                        Local::<Value>::from_local(v8_str(
+                        Local::from_local(v8_str(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             c"a".as_ptr()
                         )),
-                        Local::<Value>::from_local_number(Number::make_f64(
+                        Local::from_local_number(Number::make_f64(
                             TestWithIsolate::isolate(this as *const TestWithIsolate),
                             42.5
                         ))
@@ -1328,7 +1318,7 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/dictionary-template-unittest.cc"),
                         167,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"instance2 ->Set(context(), v8_str(isolate(), \"a\"), v8::Number::New(isolate(), 42.5)) .ToChecked()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1337,18 +1327,18 @@ impl DictionaryTemplateTestHoleNanCanonicalizationTest {
                 }
             }
         }
-        let value2_mutated = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const instance2),
+        let value2_mutated = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&raw const instance2),
             TestWithContext::context(this as *const TestWithContext),
-            Local::<Value>::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
+            Local::from_local(v8_str(TestWithIsolate::isolate(this as *const TestWithIsolate), c"a".as_ptr())),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"value2_mutated.As<v8::Number>()->Value()".as_ptr(),
                 c"42.5".as_ptr(),
-                &Number::value(Local::<Number>::arrow(&value2_mutated.as_number())),
+                &Number::value(Local::arrow(&value2_mutated.as_number())),
                 &42.5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1377,7 +1367,7 @@ pub static DICTIONARY_TEMPLATE_TEST_HOLE_NAN_CANONICALIZATION_TEST_TEST_INFO: rt
 
 pub unsafe fn start_dictionary_template_test_hole_nan_canonicalization_test_test_info() {
     *DICTIONARY_TEMPLATE_TEST_HOLE_NAN_CANONICALIZATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HoleNanCanonicalization".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 138)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 138), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 138), UniquePtrDictionaryTemplateTestHoleNanCanonicalizationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DictionaryTemplateTestHoleNanCanonicalizationTest>, UniquePtrDictionaryTemplateTestHoleNanCanonicalizationTest>(TestFactoryImpl::<DictionaryTemplateTestHoleNanCanonicalizationTest>::new_dictionary_template_test_hole_nan_canonicalization_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DictionaryTemplateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HoleNanCanonicalization".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 138)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 138), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(), 138), UniquePtrDictionaryTemplateTestHoleNanCanonicalizationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDictionaryTemplateTestHoleNanCanonicalizationTest>(TestFactoryImpl::<DictionaryTemplateTestHoleNanCanonicalizationTest>::new_dictionary_template_test_hole_nan_canonicalization_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1413,7 +1403,7 @@ pub static DICTIONARY_TEMPLATE_TEST_HOLE_NAN_CANONICALIZATION_TEST_VTABLE: rt::C
     rt::VTable<DictionaryTemplateTestHoleNanCanonicalizationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DictionaryTemplateTestHoleNanCanonicalizationTestVtable {
         destroy: DictionaryTemplateTestHoleNanCanonicalizationTest::destroy,
         delete: |p0| unsafe {

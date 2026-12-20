@@ -4,17 +4,17 @@
 //
 // From src/interpreter/bytecode-decoder.cc, src/interpreter/bytecode-decoder.h
 
+use std::ptr;
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{dec, hex, ios, ios_base};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
-use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::src::base::logging::unreachable;
 use crate::src::base::memory::read_unaligned_value;
 use crate::src::codegen::bailout_reason::{AbortReason, get_abort_reason};
 use crate::src::common::globals::{
     BinaryOperationFeedback, BinaryOperationFeedbackTypeIndex, CompareOperationFeedback,
-    CompareOperationFeedbackTypeIndex, HeapObjectReferenceType,
+    CompareOperationFeedbackTypeIndex,
 };
 use crate::src::interpreter::bytecode_operands::{OperandScale, OperandSize, OperandType, operand_scale};
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
@@ -26,7 +26,7 @@ use crate::src::objects::fixed_array::{TaggedArrayBase, TrustedFixedArray};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::objects::{Brief, Object, print_brief};
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 
 #[repr(C)]
@@ -42,6 +42,7 @@ impl BytecodeDecoder {
         operand_type: OperandType,
         operand_scale: OperandScale,
     ) -> Register {
+        rt::dcheck!(Bytecodes::is_register_operand_type(operand_type));
         let operand = Self::decode_signed_operand(operand_start, operand_type, operand_scale);
         Register::from_operand(operand)
     }
@@ -63,6 +64,7 @@ impl BytecodeDecoder {
         operand_type: OperandType,
         operand_scale: OperandScale,
     ) -> i32 {
+        rt::dcheck!(!Bytecodes::is_unsigned_operand_type(operand_type));
         match Bytecodes::size_of_operand(operand_type, operand_scale) {
             OperandSize::Byte => *(operand_start as *const i8) as i32,
             OperandSize::Short => read_unaligned_value::<u16>(operand_start) as i16 as i32,
@@ -77,6 +79,7 @@ impl BytecodeDecoder {
         operand_type: OperandType,
         operand_scale: OperandScale,
     ) -> u32 {
+        rt::dcheck!(Bytecodes::is_unsigned_operand_type(operand_type));
         match Bytecodes::size_of_operand(operand_type, operand_scale) {
             OperandSize::Byte => *(operand_start as *const u8) as u32,
             OperandSize::Short => read_unaligned_value::<u16>(operand_start) as u32,
@@ -446,7 +449,7 @@ impl BytecodeDecoder {
         }
         // Prepare to print bytecode and operands as hex digits.
         if with_hex {
-            rt::object!(saved_format = ios::construct_with_sb(std::ptr::null_mut::<streambuf>()));
+            rt::object!(saved_format = ios::construct_with_sb(ptr::null_mut()));
             ios::copyfmt(saved_format, saved_format);
             ios::fill_with_ch(rt::virtual_base::<ostream, ios>(os, -3), b'0' as i8);
             ios_base::flags_with_fmtfl(rt::virtual_base::<ostream, ios_base>(os, -3), ios_base::HEX);
@@ -491,10 +494,7 @@ impl BytecodeDecoder {
                     );
                     print_str(ostream::shl_u32(print_str(os, c"[".as_ptr()), idx), c":".as_ptr());
                     let mut string = <Tagged<String>>::new();
-                    if try_cast::<TaggedObject, Tagged<String>, String, Object, (), (), (), (), (), (), false>(
-                        obj,
-                        &raw mut string,
-                    ) {
+                    if try_cast::<String, Object, _, _, _, _, _, _, _, _, _>(obj, &raw mut string) {
                         print_i8(os, b'"' as i8);
                         if String::length(string.arrow()) > String::MAX_SHORT_PRINT_LENGTH {
                             String::print_uc16(string.arrow(), os, 0, (String::MAX_SHORT_PRINT_LENGTH - 3) as i32);
@@ -504,7 +504,7 @@ impl BytecodeDecoder {
                         }
                         print_i8(os, b'"' as i8);
                     } else {
-                        print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base));
+                        print_brief(os, &Brief::new(obj.base));
                     }
                     print_str(os, c"]".as_ptr());
                 }
@@ -669,6 +669,11 @@ impl BytecodeDecoder {
                     }
                 }
                 OperandType::RegOutList | OperandType::RegList => {
+                    rt::dcheck!(i < number_of_operands - 1);
+                    rt::dcheck!(matches!(
+                        Bytecodes::get_operand_type(bytecode, i.wrapping_add(1)),
+                        OperandType::RegCount
+                    ));
                     let reg_count_offset = Bytecodes::get_operand_offset(bytecode, i.wrapping_add(1), operand_scale);
                     let reg_count_operand =
                         bytecode_start.offset(prefix_offset.wrapping_add(reg_count_offset) as isize) as usize;

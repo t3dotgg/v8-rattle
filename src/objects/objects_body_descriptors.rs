@@ -4,6 +4,7 @@
 //
 // From src/objects/objects-body-descriptors-inl.h, src/objects/objects-body-descriptors.h
 
+use std::marker::PhantomData;
 use crate::include::v8_internal::{
     ACCESSOR_INFO_GETTER_TAG, ACCESSOR_INFO_SETTER_TAG, ANY_FOREIGN_EXTERNAL_POINTER_TAG_RANGE,
     ANY_SHARED_MANAGED_EXTERNAL_POINTER_TAG_RANGE, API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG,
@@ -91,9 +92,7 @@ use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::map::{ExtendedMap, Map, is_extended_map};
 use crate::src::objects::number_string_cache::{DoubleStringCache, DoubleStringCacheEntry};
 use crate::src::objects::objects::Object;
-use crate::src::objects::ordered_hash_table::{
-    DataTableSizeFor, NumberOfBuckets_2, PaddingOffset, SmallOrderedHashTableImpl,
-};
+use crate::src::objects::ordered_hash_table::{NumberOfBuckets_2, SmallOrderedHashTableImpl};
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{
@@ -176,12 +175,12 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<ST
     ) where
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
-        Self::iterate_body::<ObjectVisitor>(map, obj, v);
+        Self::iterate_body(map, obj, v);
     }
 }
 
 impl<ObjectVisitor: Copy, const START_OFFSET: i32, const END_OFFSET: i32>
-    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for FixedRangeBodyDescriptor<START_OFFSET, END_OFFSET>
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -245,10 +244,11 @@ impl<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32>
     FixedBodyDescriptor<START_OFFSET, END_OFFSET, SIZE>
 {
     #[inline]
+    // DCHECK_EQ(kSize, map->instance_size());
     pub unsafe fn size_of<const N: i32>(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { N }
 }
 
-impl<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32, const N: i32> SizeOf<N>
+impl<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32, const N: i32> SizeOf<N, 0>
     for FixedBodyDescriptor<START_OFFSET, END_OFFSET, SIZE>
 {
     #[inline(always)]
@@ -285,7 +285,8 @@ impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
 }
 
 impl<ObjectVisitor: Copy, const START_OFFSET: i32>
-    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()> for SuffixRangeBodyDescriptor<START_OFFSET>
+    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
+    for SuffixRangeBodyDescriptor<START_OFFSET>
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
 {
@@ -334,7 +335,7 @@ impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
 }
 
 impl<ObjectVisitor: Copy, const START_OFFSET: i32>
-    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for SuffixRangeWeakBodyDescriptor<START_OFFSET>
 where
     BodyDescriptorBase: IterateMaybeWeakPointers<ObjectVisitor>,
@@ -382,10 +383,12 @@ impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
     }
 
     #[inline]
+    // DCHECK_EQ(kSize, map->instance_size());
     pub unsafe fn size_of<const N: i32>(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { N }
 }
 
-impl<ObjectVisitor: Copy, const END_OFFSET: i32> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy, const END_OFFSET: i32>
+    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for FixedWeakBodyDescriptor<END_OFFSET>
 where
     BodyDescriptorBase: IterateMaybeWeakPointers<ObjectVisitor>,
@@ -396,7 +399,7 @@ where
     }
 }
 
-impl<const END_OFFSET: i32, const N: i32> SizeOf<N> for FixedWeakBodyDescriptor<END_OFFSET> {
+impl<const END_OFFSET: i32, const N: i32> SizeOf<N, 0> for FixedWeakBodyDescriptor<END_OFFSET> {
     #[inline(always)]
     unsafe fn size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 {
         FixedWeakBodyDescriptor::<END_OFFSET>::size_of::<N>(map, object)
@@ -412,7 +415,7 @@ impl<const END_OFFSET: i32, const N: i32> SizeOf<N> for FixedWeakBodyDescriptor<
 #[derive(Clone, Copy)]
 pub struct SubclassBodyDescriptor<ChildBodyDescriptor> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<ChildBodyDescriptor>,
+    pub _of: PhantomData<ChildBodyDescriptor>,
 }
 
 impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
@@ -425,8 +428,8 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
     ) where
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
-        FixedRangeBodyDescriptor::<4, 32>::iterate_body_i32::<ObjectVisitor>(map, obj, object_size, v);
-        FixedRangeBodyDescriptor::<32, N>::iterate_body_i32::<ObjectVisitor>(map, obj, object_size, v);
+        FixedRangeBodyDescriptor::<4, 32>::iterate_body_i32(map, obj, object_size, v);
+        FixedRangeBodyDescriptor::<32, N>::iterate_body_i32(map, obj, object_size, v);
     }
 
     #[inline]
@@ -436,7 +439,7 @@ impl<const N: i32> SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
     }
 }
 
-impl<ObjectVisitor: Copy, const N: i32> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy, const N: i32> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>>
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -447,7 +450,7 @@ where
     }
 }
 
-impl<const N: i32, const M: i32> SizeOf<M> for SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
+impl<const N: i32, const M: i32> SizeOf<M, 0> for SubclassBodyDescriptor<FixedBodyDescriptor<32, N, N>> {
     #[inline(always)]
     unsafe fn size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 {
         SubclassBodyDescriptor::<FixedBodyDescriptor<32, N, N>>::size_of::<M>(map, object)
@@ -458,7 +461,7 @@ impl<const N: i32, const M: i32> SizeOf<M> for SubclassBodyDescriptor<FixedBodyD
 #[derive(Clone, Copy)]
 pub struct WithStrongTrustedPointerBodyDescriptor<Base> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Base>,
+    pub _of: PhantomData<Base>,
 }
 
 impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 24, 24>> {
@@ -469,7 +472,7 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 24, 24>> {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, ObjectVisitor>(
             obj,
             4,
             v,
@@ -485,7 +488,7 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 24, 24>> {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        FixedRangeBodyDescriptor::<8, 24>::iterate_body_i32::<ObjectVisitorForwarder>(map, obj, object_size, v);
+        FixedRangeBodyDescriptor::<8, 24>::iterate_body_i32(map, obj, object_size, v);
         BodyDescriptorBase::iterate_trusted_pointer_i32_object_visitor_forwarder(
             obj,
             4,
@@ -505,8 +508,8 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 24, 24>> {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
         T: VisitTrustedPointer,
     {
-        FixedRangeBodyDescriptor::<8, 24>::iterate_body_i32::<ObjectVisitor>(map, obj, object_size, v);
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ObjectVisitor, T>(
+        FixedRangeBodyDescriptor::<8, 24>::iterate_body_i32(map, obj, object_size, v);
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, T>(
             obj,
             4,
             v,
@@ -524,7 +527,7 @@ impl<const N: i32> WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8,
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        FixedRangeBodyDescriptor::<8, N>::iterate_body_i32::<RecordMigratedSlotVisitor>(map, obj, object_size, v);
+        FixedRangeBodyDescriptor::<8, N>::iterate_body_i32(map, obj, object_size, v);
     }
 }
 
@@ -536,7 +539,7 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 12, 12>> {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, ObjectVisitor>(
             obj,
             4,
             v,
@@ -552,7 +555,7 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 12, 12>> {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        FixedRangeBodyDescriptor::<8, 12>::iterate_body_i32::<ObjectVisitorForwarder>(map, obj, object_size, v);
+        FixedRangeBodyDescriptor::<8, 12>::iterate_body_i32(map, obj, object_size, v);
         BodyDescriptorBase::iterate_trusted_pointer_i32_object_visitor_forwarder(
             obj,
             4,
@@ -572,8 +575,8 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 12, 12>> {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
         T: VisitTrustedPointer,
     {
-        FixedRangeBodyDescriptor::<8, 12>::iterate_body_i32::<ObjectVisitor>(map, obj, object_size, v);
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ObjectVisitor, T>(
+        FixedRangeBodyDescriptor::<8, 12>::iterate_body_i32(map, obj, object_size, v);
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, T>(
             obj,
             4,
             v,
@@ -583,7 +586,7 @@ impl WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 12, 12>> {
     }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 24, 24>>
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -600,7 +603,7 @@ where
     }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for WithStrongTrustedPointerBodyDescriptor<FixedBodyDescriptor<8, 12, 12>>
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -626,7 +629,7 @@ impl<const START_OFFSET: i32> FlexibleBodyDescriptor<START_OFFSET> {
     }
 }
 
-impl<const START_OFFSET: i32> SizeOf<0> for FlexibleBodyDescriptor<START_OFFSET> {
+impl<const START_OFFSET: i32> SizeOf<0, 0> for FlexibleBodyDescriptor<START_OFFSET> {
     #[inline(always)]
     unsafe fn size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 {
         FlexibleBodyDescriptor::<START_OFFSET>::size_of(map, object)
@@ -656,16 +659,14 @@ impl BodyDescriptorBase {
         let header_end_offset = JSObject::get_header_size(map);
         let inobject_fields_start_offset = Map::get_in_object_property_offset(map.arrow(), 0);
         // We are always requested to process header and embedder fields.
+        // DCHECK_LE(inobject_fields_start_offset, end_offset);
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
             // There are embedder fields.
+            // DCHECK_EQ(header_end_offset, JSObject::get_embedder_fields_start_offset(map));
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::iterate_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
-                    obj,
-                    offset + EmbedderDataSlot::TAGGED_PAYLOAD_OFFSET,
-                    v,
-                );
+                Self::iterate_pointer_2::<_, ObjectVisitor>(obj, offset + EmbedderDataSlot::TAGGED_PAYLOAD_OFFSET, v);
                 ExternalPointerSlotInvalidator::visit_cpp_heap_pointer(
                     v,
                     obj,
@@ -695,9 +696,11 @@ impl BodyDescriptorBase {
         let header_end_offset = JSObject::get_header_size(map);
         let inobject_fields_start_offset = Map::get_in_object_property_offset(map.arrow(), 0);
         // We are always requested to process header and embedder fields.
+        // DCHECK_LE(inobject_fields_start_offset, end_offset);
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
             // There are embedder fields.
+            // DCHECK_EQ(header_end_offset, JSObject::get_embedder_fields_start_offset(map));
             <Self as IteratePointers<ObjectVisitor>>::iterate_pointers(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -736,13 +739,15 @@ impl BodyDescriptorBase {
         let header_end_offset = JSObject::get_header_size(map);
         let inobject_fields_start_offset = Map::get_in_object_property_offset(map.arrow(), 0);
         // We are always requested to process header and embedder fields.
+        // DCHECK_LE(inobject_fields_start_offset, end_offset);
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
             // There are embedder fields.
+            // DCHECK_EQ(header_end_offset, JSObject::get_embedder_fields_start_offset(map));
             <Self as IteratePointers<ObjectVisitor>>::iterate_pointers(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
-                Self::iterate_pointer::<ObjectVisitor>(obj, offset + EmbedderDataSlot::TAGGED_PAYLOAD_OFFSET, v);
+                Self::iterate_pointer(obj, offset + EmbedderDataSlot::TAGGED_PAYLOAD_OFFSET, v);
                 <ObjectVisitor as VisitCppHeapPointer_2>::visit_cpp_heap_pointer(
                     v,
                     obj,
@@ -771,6 +776,8 @@ impl BodyDescriptorBase {
         Self: IteratePointers<ObjectVisitor>,
     {
         // This body iteration assumes that there's no embedder fields.
+        // DCHECK_IMPLIES(JSObject::may_have_embedder_fields(map),
+        //     UncheckedCast<JSObject>(obj)->get_embedder_field_count(map) == 0);
         <Self as IteratePointers<ObjectVisitor>>::iterate_pointers(obj, start_offset, end_offset, v);
     }
 
@@ -825,13 +832,10 @@ impl BodyDescriptorBase {
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
         if start_offset as usize == offset_of!(HeapObject, map) {
-            NewSpaceVisitor::<YoungGenerationMarkingVisitor<N>>::visit_map_pointer(
-                v as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<N>>,
-                obj,
-            );
+            NewSpaceVisitor::visit_map_pointer(v as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<N>>, obj);
             start_offset = start_offset.wrapping_add(TAGGED_SIZE);
         }
-        YoungGenerationMarkingVisitor::<N>::visit_pointers(
+        YoungGenerationMarkingVisitor::visit_pointers(
             v,
             obj,
             HeapObject::raw_field(obj.arrow(), start_offset),
@@ -847,6 +851,7 @@ impl BodyDescriptorBase {
     ) where
         T: VisitPointer_2,
     {
+        // DCHECK_NE(offset, offsetof(HeapObject, map));
         <T as VisitPointer_2>::visit_pointer(v as *mut T, obj, HeapObject::raw_field(obj.arrow(), offset));
     }
 
@@ -855,6 +860,7 @@ impl BodyDescriptorBase {
     where
         ObjectVisitor: VisitPointer,
     {
+        // DCHECK_NE(offset, offsetof(HeapObject, map));
         <ObjectVisitor as VisitPointer>::visit_pointer(v, obj, HeapObject::raw_field(obj.arrow(), offset));
     }
 
@@ -900,6 +906,7 @@ impl BodyDescriptorBase {
     ) where
         T: VisitPointerCompressedMaybeObjectSlot_2,
     {
+        // DCHECK_NE(offset, offsetof(HeapObject, map));
         <T as VisitPointerCompressedMaybeObjectSlot_2>::visit_pointer(
             v as *mut T,
             obj,
@@ -915,6 +922,7 @@ impl BodyDescriptorBase {
     ) where
         ObjectVisitor: VisitPointerCompressedMaybeObjectSlot,
     {
+        // DCHECK_NE(offset, offsetof(HeapObject, map));
         <ObjectVisitor as VisitPointerCompressedMaybeObjectSlot>::visit_pointer(
             v,
             obj,
@@ -1005,7 +1013,7 @@ impl BodyDescriptorBase {
     }
 
     #[inline]
-    pub unsafe fn iterate_trusted_pointer<T: Copy, ObjectVisitor: Copy, U: Copy, const N: u16>(
+    pub unsafe fn iterate_trusted_pointer<ObjectVisitor: Copy, T: Copy, U: Copy, const N: u16>(
         obj: TaggedHeapObject,
         member: *mut TrustedPointerMember<T>,
         v: *mut ObjectVisitor,
@@ -1016,13 +1024,13 @@ impl BodyDescriptorBase {
         <U as VisitTrustedPointer>::visit_trusted_pointer(
             v as *mut U,
             obj,
-            TrustedPointerSlot::new::<T, N>(member),
+            TrustedPointerSlot::new::<_, N>(member),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn iterate_trusted_pointer_ptr<T: Copy, ObjectVisitor: Copy, U: Copy, const N: u16>(
+    pub unsafe fn iterate_trusted_pointer_ptr<ObjectVisitor: Copy, T: Copy, U: Copy, const N: u16>(
         obj: TaggedHeapObject,
         member: *mut TrustedPointerMember<T>,
         v: *mut ObjectVisitor,
@@ -1033,7 +1041,7 @@ impl BodyDescriptorBase {
         <U as VisitTrustedPointer>::visit_trusted_pointer(
             v as *mut U,
             obj,
-            TrustedPointerSlot::from_ptr::<T, N>(member),
+            TrustedPointerSlot::from_ptr::<_, N>(member),
             mode,
         );
     }
@@ -1045,7 +1053,7 @@ impl BodyDescriptorBase {
         v: *mut ObjectVisitorForwarder,
         mode: TrustedPointerMode,
     ) {
-        ObjectVisitorForwarder::visit_trusted_pointer(v, obj, TrustedPointerSlot::new::<T, N>(member), mode);
+        ObjectVisitorForwarder::visit_trusted_pointer(v, obj, TrustedPointerSlot::new::<_, N>(member), mode);
     }
 
     #[inline]
@@ -1055,7 +1063,7 @@ impl BodyDescriptorBase {
         v: *mut ObjectVisitorForwarder,
         mode: TrustedPointerMode,
     ) {
-        ObjectVisitorForwarder::visit_trusted_pointer(v, obj, TrustedPointerSlot::from_ptr::<T, N>(member), mode);
+        ObjectVisitorForwarder::visit_trusted_pointer(v, obj, TrustedPointerSlot::from_ptr::<_, N>(member), mode);
     }
 
     #[inline]
@@ -1067,7 +1075,7 @@ impl BodyDescriptorBase {
     ) where
         T: VisitTrustedPointer,
     {
-        Self::iterate_trusted_pointer_ptr::<Code, ObjectVisitor, T, 13>(obj, member, v, mode);
+        Self::iterate_trusted_pointer_ptr::<_, _, T, 13>(obj, member, v, mode);
     }
 
     #[inline]
@@ -1097,7 +1105,8 @@ impl BodyDescriptorBase {
     ) where
         T: VisitProtectedPointer,
     {
-        let host = trusted_cast::<TaggedHeapObject, Tagged<TrustedObject>, TrustedObject, HeapObject>(obj);
+        // DCHECK(is_trusted_object(obj));
+        let host = trusted_cast::<TrustedObject, HeapObject, _, Tagged<TrustedObject>>(obj);
         <T as VisitProtectedPointer>::visit_protected_pointer(
             v as *mut T,
             host,
@@ -1113,7 +1122,8 @@ impl BodyDescriptorBase {
     ) where
         ObjectVisitor: VisitProtectedPointer_2,
     {
-        let host = trusted_cast::<TaggedHeapObject, Tagged<TrustedObject>, TrustedObject, HeapObject>(obj);
+        // DCHECK(is_trusted_object(obj));
+        let host = trusted_cast::<TrustedObject, HeapObject, _, Tagged<TrustedObject>>(obj);
         <ObjectVisitor as VisitProtectedPointer_2>::visit_protected_pointer(
             v,
             host,
@@ -1358,9 +1368,12 @@ impl JSAPIObjectWithEmbedderSlotsBodyDescriptor {
         <JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor as IterateJsapiObjectWithEmbedderSlotsHeader<
             ObjectVisitor,
         >>::iterate_jsapi_object_with_embedder_slots_header(map, obj, object_size, v);
-        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_tail::<
-            ObjectVisitor,
-        >(map, obj, object_size, v);
+        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_tail(
+            map,
+            obj,
+            object_size,
+            v,
+        );
     }
 
     #[inline]
@@ -1411,9 +1424,12 @@ impl JSGlobalProxyBodyDescriptor {
         <JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor as IterateJsapiObjectWithEmbedderSlotsHeader<
             ObjectVisitor,
         >>::iterate_jsapi_object_with_embedder_slots_header(map, obj, object_size, v);
-        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_tail::<
-            ObjectVisitor,
-        >(map, obj, object_size, v);
+        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_tail(
+            map,
+            obj,
+            object_size,
+            v,
+        );
     }
 
     #[inline]
@@ -1458,6 +1474,7 @@ impl CppHeapExternalObjectBodyDescriptor {
                 offset_of!(CppHeapExternalObject, cpp_heap_wrappable) as i32,
             ),
         );
+        // DCHECK_EQ(object_size, HEADER_SIZE);
     }
 
     #[inline]
@@ -1477,9 +1494,11 @@ impl CppHeapExternalObjectBodyDescriptor {
                 offset_of!(CppHeapExternalObject, cpp_heap_wrappable) as i32,
             ),
         );
+        // DCHECK_EQ(object_size, HEADER_SIZE);
     }
 
     #[inline]
+    // DCHECK_EQ(map->instance_size(), HEADER_SIZE);
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { CppHeapExternalObject::HEADER_SIZE }
 }
 
@@ -1625,6 +1644,7 @@ pub trait VisitPointerCompressedMaybeObjectSlot_2: Sized {
 impl BodyDescriptorBase {
     #[inline]
     pub unsafe fn iterate_maybe_weak_pointer_object_visitor(obj: TaggedHeapObject, offset: i32, v: *mut ObjectVisitor) {
+        // DCHECK_NE(offset, offsetof(HeapObject, map));
         ObjectVisitor::dyn_visit_pointer_compressed_maybe_object_slot(
             v,
             obj,
@@ -1731,7 +1751,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, ExternalPointerSlotInvalida
         v: *mut ExternalPointerSlotInvalidator,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, ExternalPointerSlotInvalidator, ObjectVisitor, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<ExternalPointerSlotInvalidator, T, ObjectVisitor, N>(
             obj, member, v, mode,
         )
     }
@@ -1745,7 +1765,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, PromotedPageRecordMigratedS
         v: *mut PromotedPageRecordMigratedSlotVisitor,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, PromotedPageRecordMigratedSlotVisitor, ObjectVisitor, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<PromotedPageRecordMigratedSlotVisitor, T, ObjectVisitor, N>(
             obj, member, v, mode,
         )
     }
@@ -1760,8 +1780,8 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, ConcurrentMarkingVisitor, N
         mode: TrustedPointerMode,
     ) {
         BodyDescriptorBase::iterate_trusted_pointer::<
-            T,
             ConcurrentMarkingVisitor,
+            T,
             MarkingVisitorBase<ConcurrentMarkingVisitor>,
             N,
         >(obj, member, v, mode)
@@ -1776,7 +1796,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, MainMarkingVisitor, N> for 
         v: *mut MainMarkingVisitor,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, MainMarkingVisitor, MarkingVisitorBase<MainMarkingVisitor>, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<MainMarkingVisitor, T, MarkingVisitorBase<MainMarkingVisitor>, N>(
             obj, member, v, mode,
         )
     }
@@ -1790,7 +1810,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, SharedHeapObjectVisitor, N>
         v: *mut SharedHeapObjectVisitor,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, SharedHeapObjectVisitor, ObjectVisitor, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<SharedHeapObjectVisitor, T, ObjectVisitor, N>(
             obj, member, v, mode,
         )
     }
@@ -1804,7 +1824,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, ScavengerCopiedObjectVisito
         v: *mut ScavengerCopiedObjectVisitor,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, ScavengerCopiedObjectVisitor, ObjectVisitor, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<ScavengerCopiedObjectVisitor, T, ObjectVisitor, N>(
             obj, member, v, mode,
         )
     }
@@ -1818,7 +1838,7 @@ impl<T: Copy, const N: u16> IterateTrustedPointer<T, ScavengerPromotedObjectVisi
         v: *mut ScavengerPromotedObjectVisitor,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, ScavengerPromotedObjectVisitor, ObjectVisitor, N>(
+        BodyDescriptorBase::iterate_trusted_pointer::<ScavengerPromotedObjectVisitor, T, ObjectVisitor, N>(
             obj, member, v, mode,
         )
     }
@@ -1834,7 +1854,7 @@ impl<T: Copy, const N: i32, const M: u16> IterateTrustedPointer<T, YoungGenerati
         v: *mut YoungGenerationMarkingVisitor<N>,
         mode: TrustedPointerMode,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer::<T, YoungGenerationMarkingVisitor<N>, ObjectVisitor, M>(
+        BodyDescriptorBase::iterate_trusted_pointer::<YoungGenerationMarkingVisitor<N>, T, ObjectVisitor, M>(
             obj, member, v, mode,
         )
     }
@@ -1862,7 +1882,7 @@ impl BodyDescriptorBase {
         v: *mut ObjectVisitorForwarder,
         mode: TrustedPointerMode,
     ) {
-        Self::iterate_trusted_pointer_object_visitor_forwarder_ptr::<Code, 13>(obj, member, v, mode);
+        Self::iterate_trusted_pointer_object_visitor_forwarder_ptr::<_, 13>(obj, member, v, mode);
     }
 }
 
@@ -1947,7 +1967,8 @@ pub trait VisitProtectedPointer: Sized {
 impl BodyDescriptorBase {
     #[inline]
     pub unsafe fn iterate_protected_pointer_object_visitor(obj: TaggedHeapObject, offset: i32, v: *mut ObjectVisitor) {
-        let host = trusted_cast::<TaggedHeapObject, Tagged<TrustedObject>, TrustedObject, HeapObject>(obj);
+        // DCHECK(is_trusted_object(obj));
+        let host = trusted_cast::<TrustedObject, HeapObject, _, Tagged<TrustedObject>>(obj);
         ObjectVisitor::dyn_visit_protected_pointer(
             v,
             host,
@@ -2003,7 +2024,7 @@ impl HeapNumberBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<HeapNumber>() as i32 }
 }
 
-rt::forward!(HeapNumberBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(HeapNumberBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2018,7 +2039,7 @@ impl UninitializedHeapNumberBodyDescriptor {
     }
 }
 
-rt::forward!(UninitializedHeapNumberBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(UninitializedHeapNumberBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2031,7 +2052,7 @@ impl HashSeedWrapperBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<HashSeedWrapper>() as i32 }
 }
 
-rt::forward!(HashSeedWrapperBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(HashSeedWrapperBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2039,7 +2060,7 @@ pub struct TurboshaftWord32RangeTypeBodyDescriptor {
     pub _empty: u8,
 }
 
-rt::forward!(TurboshaftWord32RangeTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftWord32RangeTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 impl TurboshaftWord32RangeTypeBodyDescriptor {
     #[inline]
@@ -2054,7 +2075,7 @@ pub struct TurboshaftWord64RangeTypeBodyDescriptor {
     pub _empty: u8,
 }
 
-rt::forward!(TurboshaftWord64RangeTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftWord64RangeTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 impl TurboshaftWord64RangeTypeBodyDescriptor {
     #[inline]
@@ -2069,7 +2090,7 @@ pub struct TurboshaftFloat64RangeTypeBodyDescriptor {
     pub _empty: u8,
 }
 
-rt::forward!(TurboshaftFloat64RangeTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftFloat64RangeTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 impl TurboshaftFloat64RangeTypeBodyDescriptor {
     #[inline]
@@ -2093,7 +2114,7 @@ impl TurboshaftWord32SetTypeBodyDescriptor {
     }
 }
 
-rt::forward!(TurboshaftWord32SetTypeBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftWord32SetTypeBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2110,7 +2131,7 @@ impl TurboshaftWord64SetTypeBodyDescriptor {
     }
 }
 
-rt::forward!(TurboshaftWord64SetTypeBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftWord64SetTypeBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2127,7 +2148,7 @@ impl TurboshaftFloat64SetTypeBodyDescriptor {
     }
 }
 
-rt::forward!(TurboshaftFloat64SetTypeBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurboshaftFloat64SetTypeBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2140,7 +2161,7 @@ impl TurbofanBitsetTypeBodyDescriptor {
     pub unsafe fn size_of(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 { size_of::<TurbofanBitsetType>() as i32 }
 }
 
-rt::forward!(TurbofanBitsetTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurbofanBitsetTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2153,7 +2174,7 @@ impl TurbofanRangeTypeBodyDescriptor {
     pub unsafe fn size_of(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 { size_of::<TurbofanRangeType>() as i32 }
 }
 
-rt::forward!(TurbofanRangeTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurbofanRangeTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2168,7 +2189,7 @@ impl TurbofanOtherNumberConstantTypeBodyDescriptor {
     }
 }
 
-rt::forward!(TurbofanOtherNumberConstantTypeBodyDescriptor as SizeOf<0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TurbofanOtherNumberConstantTypeBodyDescriptor as SizeOf<0, 0>: size_of_(p1: Tagged<Map>, p2: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2345,17 +2366,13 @@ impl JSRegExpBodyDescriptor {
         v: *mut ExternalPointerSlotInvalidator,
     ) {
         let regexp = unchecked_cast_heap_object::<Tagged<JSRegExp>>(obj);
-        BodyDescriptorBase::iterate_trusted_pointer::<
-            RegExpData,
-            ExternalPointerSlotInvalidator,
-            ObjectVisitor,
-            { REGEXP_DATA_TRUSTED_POINTER_TAG },
-        >(obj, &raw mut (*regexp.arrow()).data, v, TrustedPointerMode::Strong);
-        BodyDescriptorBase::iterate_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_trusted_pointer::<_, _, ObjectVisitor, { REGEXP_DATA_TRUSTED_POINTER_TAG }>(
             obj,
-            offset_of!(JSRegExp, flags) as i32,
+            &raw mut (*regexp.arrow()).data,
             v,
+            TrustedPointerMode::Strong,
         );
+        BodyDescriptorBase::iterate_pointer_2::<_, ObjectVisitor>(obj, offset_of!(JSRegExp, flags) as i32, v);
         BodyDescriptorBase::iterate_js_object_body_impl_external_pointer_slot_invalidator(
             map,
             obj,
@@ -2406,14 +2423,14 @@ impl JSRegExpBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
             JSObject::HEADER_SIZE,
             v,
         );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(obj, offset_of!(JSRegExp, flags) as i32, v);
-        BodyDescriptorBase::iterate_js_object_body_impl::<RecordMigratedSlotVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(JSRegExp, flags) as i32, v);
+        BodyDescriptorBase::iterate_js_object_body_impl::<_, ObjectVisitor>(
             map,
             obj,
             JSRegExp::HEADER_SIZE,
@@ -2516,21 +2533,9 @@ impl RegExpDataBodyDescriptor {
         // the subclasses will have a different trusted pointer tag from the base
         // class (once inheritance hierarchies are supported for indirect pointer
         // tags).
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(RegExpData, original_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(RegExpData, escaped_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(RegExpData, wrapper) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(RegExpData, original_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(RegExpData, escaped_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(RegExpData, wrapper) as i32, v);
     }
 
     #[inline]
@@ -2545,7 +2550,7 @@ pub trait IterateSelfTrustedPointer<ObjectVisitor>: Sized {
     );
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for RegExpDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -2556,7 +2561,7 @@ where
     }
 }
 
-rt::forward!(RegExpDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(RegExpDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2608,33 +2613,17 @@ impl AtomRegExpDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(AtomRegExpData, base.original_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(AtomRegExpData, base.escaped_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(AtomRegExpData, base.wrapper) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(AtomRegExpData, pattern) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(AtomRegExpData, base.original_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(AtomRegExpData, base.escaped_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(AtomRegExpData, base.wrapper) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(AtomRegExpData, pattern) as i32, v);
     }
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 { size_of::<AtomRegExpData>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for AtomRegExpDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -2645,7 +2634,7 @@ where
     }
 }
 
-rt::forward!(AtomRegExpDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(AtomRegExpDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2703,15 +2692,13 @@ impl IrRegExpDataBodyDescriptor {
         );
         <BodyDescriptorBase as IterateCodePointer<ObjectVisitor>>::iterate_code_pointer(
             obj,
-            &raw mut (*trusted_cast::<TaggedHeapObject, Tagged<IrRegExpData>, IrRegExpData, HeapObject>(obj).arrow())
-                .latin1_code,
+            &raw mut (*trusted_cast::<IrRegExpData, HeapObject, _, Tagged<IrRegExpData>>(obj).arrow()).latin1_code,
             v,
             TrustedPointerMode::Strong,
         );
         <BodyDescriptorBase as IterateCodePointer<ObjectVisitor>>::iterate_code_pointer(
             obj,
-            &raw mut (*trusted_cast::<TaggedHeapObject, Tagged<IrRegExpData>, IrRegExpData, HeapObject>(obj).arrow())
-                .uc16_code,
+            &raw mut (*trusted_cast::<IrRegExpData, HeapObject, _, Tagged<IrRegExpData>>(obj).arrow()).uc16_code,
             v,
             TrustedPointerMode::Strong,
         );
@@ -2724,36 +2711,12 @@ impl IrRegExpDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, base.original_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, base.escaped_source) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, base.wrapper) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, latin1_bytecode) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, uc16_bytecode) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(IrRegExpData, capture_name_map) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(IrRegExpData, base.original_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(IrRegExpData, base.escaped_source) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(IrRegExpData, base.wrapper) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(IrRegExpData, latin1_bytecode) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(IrRegExpData, uc16_bytecode) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(IrRegExpData, capture_name_map) as i32, v);
     }
 
     #[inline]
@@ -2773,7 +2736,7 @@ pub trait IterateProtectedPointer<ObjectVisitor>: Sized {
     unsafe fn iterate_protected_pointer(obj: TaggedHeapObject, offset: i32, v: *mut ObjectVisitor);
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for IrRegExpDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -2787,7 +2750,7 @@ where
     }
 }
 
-rt::forward!(IrRegExpDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(IrRegExpDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2805,14 +2768,14 @@ impl RegExpDataWrapperBodyDescriptor {
     ) where
         BodyDescriptorBase: IterateTrustedPointer<RegExpData, ObjectVisitor, { REGEXP_DATA_TRUSTED_POINTER_TAG }>,
     {
-        <BodyDescriptorBase as IterateTrustedPointer<RegExpData, ObjectVisitor, { REGEXP_DATA_TRUSTED_POINTER_TAG }>>::iterate_trusted_pointer(obj, &raw mut (*cast::<TaggedHeapObject, Tagged<RegExpDataWrapper>, RegExpDataWrapper, HeapObject>(obj).arrow()).data, v, TrustedPointerMode::Strong);
+        <BodyDescriptorBase as IterateTrustedPointer<RegExpData, ObjectVisitor, { REGEXP_DATA_TRUSTED_POINTER_TAG }>>::iterate_trusted_pointer(obj, &raw mut (*cast::<RegExpDataWrapper, HeapObject, _, Tagged<RegExpDataWrapper>>(obj).arrow()).data, v, TrustedPointerMode::Strong);
     }
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 { size_of::<RegExpDataWrapper>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for RegExpDataWrapperBodyDescriptor
 where
     BodyDescriptorBase: IterateTrustedPointer<RegExpData, ObjectVisitor, { REGEXP_DATA_TRUSTED_POINTER_TAG }>,
@@ -2823,7 +2786,7 @@ where
     }
 }
 
-rt::forward!(RegExpDataWrapperBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(RegExpDataWrapperBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 /// ScopeInfo's GC-visible tagged region starts at kFirstTaggedSlotOffset
 /// (after the non-tagged flags + optional padding header) and runs to
@@ -2841,7 +2804,7 @@ impl ScopeInfoBodyDescriptor {
     }
 }
 
-rt::forward!(ScopeInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ScopeInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 /// FeedbackVector has three strong header slots (shared_function_info,
 /// closure_feedback_cell_array, parent_feedback_cell) followed by a
@@ -2893,7 +2856,7 @@ pub trait IterateMaybeWeakPointers<ObjectVisitor>: Sized {
     );
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for FeedbackVectorBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor> + IterateMaybeWeakPointers<ObjectVisitor>,
@@ -2904,7 +2867,7 @@ where
     }
 }
 
-rt::forward!(FeedbackVectorBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FeedbackVectorBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 /// DescriptorArray has a strong enum_cache header slot followed by a
 /// variable-length tail of (key, details, value) triples. Within each entry
@@ -2928,7 +2891,7 @@ impl DescriptorArrayBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointer_2::<_, ObjectVisitor>(
             obj,
             offset_of!(DescriptorArray, enum_cache) as i32,
             v,
@@ -2938,7 +2901,7 @@ impl DescriptorArrayBodyDescriptor {
         ) as i32;
         for i in 0..nof_all_descriptors {
             let entry_offset = DescriptorArray::offset_of_descriptor_at(i);
-            BodyDescriptorBase::iterate_maybe_weak_pointer::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+            BodyDescriptorBase::iterate_maybe_weak_pointer::<_, ObjectVisitor>(
                 obj,
                 entry_offset.wrapping_add(DescriptorArray::ENTRY_VALUE_OFFSET),
                 v,
@@ -2992,7 +2955,7 @@ pub trait IterateMaybeWeakPointer<ObjectVisitor>: Sized {
     unsafe fn iterate_maybe_weak_pointer(obj: TaggedHeapObject, offset: i32, v: *mut ObjectVisitor);
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for DescriptorArrayBodyDescriptor
 where
     BodyDescriptorBase:
@@ -3004,7 +2967,7 @@ where
     }
 }
 
-rt::forward!(DescriptorArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(DescriptorArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3026,12 +2989,8 @@ impl WeakCellBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ExternalPointerSlotInvalidator>(obj, Self::TARGET_OFFSET, v);
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ExternalPointerSlotInvalidator>(
-            obj,
-            Self::UNREGISTER_TOKEN_OFFSET,
-            v,
-        );
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, Self::TARGET_OFFSET, v);
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, Self::UNREGISTER_TOKEN_OFFSET, v);
     }
 
     #[inline]
@@ -3049,8 +3008,8 @@ impl WeakCellBodyDescriptor {
             Self::TARGET_OFFSET,
             v,
         );
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ObjectVisitor>(obj, Self::TARGET_OFFSET, v);
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ObjectVisitor>(obj, Self::UNREGISTER_TOKEN_OFFSET, v);
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, Self::TARGET_OFFSET, v);
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, Self::UNREGISTER_TOKEN_OFFSET, v);
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
             obj,
             Self::UNREGISTER_TOKEN_OFFSET + TAGGED_SIZE,
@@ -3066,27 +3025,17 @@ impl WeakCellBodyDescriptor {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
-            obj,
-            size_of::<HeapObject>() as i32,
-            Self::TARGET_OFFSET,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointers(obj, size_of::<HeapObject>() as i32, Self::TARGET_OFFSET, v);
         BodyDescriptorBase::iterate_custom_weak_pointer_object_visitor_forwarder(obj, Self::TARGET_OFFSET, v);
         BodyDescriptorBase::iterate_custom_weak_pointer_object_visitor_forwarder(obj, Self::UNREGISTER_TOKEN_OFFSET, v);
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
-            obj,
-            Self::UNREGISTER_TOKEN_OFFSET + TAGGED_SIZE,
-            object_size,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointers(obj, Self::UNREGISTER_TOKEN_OFFSET + TAGGED_SIZE, object_size, v);
     }
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { Map::instance_size(map.arrow()) }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WeakCellBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -3097,7 +3046,7 @@ where
     }
 }
 
-rt::forward!(WeakCellBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WeakCellBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3113,11 +3062,7 @@ impl JSWeakRefBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ExternalPointerSlotInvalidator>(
-            obj,
-            offset_of!(JSWeakRef, target) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, offset_of!(JSWeakRef, target) as i32, v);
         BodyDescriptorBase::iterate_js_object_body_impl_external_pointer_slot_invalidator(
             map,
             obj,
@@ -3142,7 +3087,7 @@ impl JSWeakRefBodyDescriptor {
             offset_of!(JSWeakRef, target) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ObjectVisitor>(obj, offset_of!(JSWeakRef, target) as i32, v);
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, offset_of!(JSWeakRef, target) as i32, v);
         <BodyDescriptorBase as IterateJsObjectBodyImpl<ObjectVisitor>>::iterate_js_object_body_impl(
             map,
             obj,
@@ -3159,7 +3104,7 @@ impl JSWeakRefBodyDescriptor {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSWeakRef, base.base.properties_or_hash) as i32,
             offset_of!(JSWeakRef, target) as i32,
@@ -3170,7 +3115,7 @@ impl JSWeakRefBodyDescriptor {
             offset_of!(JSWeakRef, target) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl_2::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_js_object_body_impl_2(
             map,
             obj,
             (offset_of!(JSWeakRef, target) as i32).wrapping_add(TAGGED_SIZE),
@@ -3236,7 +3181,7 @@ impl JSProxyBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<JSProxy>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for JSProxyBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -3247,7 +3192,7 @@ where
     }
 }
 
-rt::forward!(JSProxyBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(JSProxyBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3263,11 +3208,7 @@ impl JSFinalizationRegistryBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ExternalPointerSlotInvalidator>(
-            obj,
-            offset_of!(JSFinalizationRegistry, next_dirty) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, offset_of!(JSFinalizationRegistry, next_dirty) as i32, v);
         BodyDescriptorBase::iterate_js_object_body_impl_external_pointer_slot_invalidator(
             map,
             obj,
@@ -3292,11 +3233,7 @@ impl JSFinalizationRegistryBodyDescriptor {
             offset_of!(JSFinalizationRegistry, next_dirty) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_custom_weak_pointer::<ObjectVisitor>(
-            obj,
-            offset_of!(JSFinalizationRegistry, next_dirty) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_custom_weak_pointer(obj, offset_of!(JSFinalizationRegistry, next_dirty) as i32, v);
         <BodyDescriptorBase as IterateJsObjectBodyImpl<ObjectVisitor>>::iterate_js_object_body_impl(
             map,
             obj,
@@ -3313,7 +3250,7 @@ impl JSFinalizationRegistryBodyDescriptor {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSFinalizationRegistry, base.base.properties_or_hash) as i32,
             offset_of!(JSFinalizationRegistry, next_dirty) as i32,
@@ -3324,7 +3261,7 @@ impl JSFinalizationRegistryBodyDescriptor {
             offset_of!(JSFinalizationRegistry, next_dirty) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl_2::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_js_object_body_impl_2(
             map,
             obj,
             (offset_of!(JSFinalizationRegistry, next_dirty) as i32).wrapping_add(TAGGED_SIZE),
@@ -3394,7 +3331,7 @@ impl AllocationSiteBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<AllocationSite>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for AllocationSiteBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -3405,7 +3342,7 @@ where
     }
 }
 
-rt::forward!(AllocationSiteBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(AllocationSiteBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3426,11 +3363,7 @@ impl JSFunctionBodyDescriptor {
         v: *mut ExternalPointerSlotInvalidator,
     ) {
         // Iterate JSFunction header fields up to dispatch handle field.
-        BodyDescriptorBase::iterate_js_dispatch_entry::<ExternalPointerSlotInvalidator, ObjectVisitor>(
-            obj,
-            Self::DISPATCH_HANDLE_OFFSET,
-            v,
-        );
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, ObjectVisitor>(obj, Self::DISPATCH_HANDLE_OFFSET, v);
         // Iterate rest of the header fields and JSObject body.
         BodyDescriptorBase::iterate_js_object_body_impl_external_pointer_slot_invalidator(
             map,
@@ -3458,7 +3391,7 @@ impl JSFunctionBodyDescriptor {
             Self::DISPATCH_HANDLE_OFFSET,
             v,
         );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<ObjectVisitor, T>(obj, Self::DISPATCH_HANDLE_OFFSET, v);
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, T>(obj, Self::DISPATCH_HANDLE_OFFSET, v);
         // Iterate rest of the header fields and JSObject body.
         <BodyDescriptorBase as IterateJsObjectBodyImpl<ObjectVisitor>>::iterate_js_object_body_impl(
             map,
@@ -3477,15 +3410,10 @@ impl JSFunctionBodyDescriptor {
         v: *mut ObjectVisitorForwarder,
     ) {
         // Iterate JSFunction header fields up to dispatch handle field.
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
-            obj,
-            Self::START_OFFSET,
-            Self::DISPATCH_HANDLE_OFFSET,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointers(obj, Self::START_OFFSET, Self::DISPATCH_HANDLE_OFFSET, v);
         BodyDescriptorBase::iterate_js_dispatch_entry_object_visitor_forwarder(obj, Self::DISPATCH_HANDLE_OFFSET, v);
         // Iterate rest of the header fields and JSObject body.
-        BodyDescriptorBase::iterate_js_object_body_impl_2::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_js_object_body_impl_2(
             map,
             obj,
             Self::DISPATCH_HANDLE_OFFSET + TAGGED_SIZE,
@@ -3568,11 +3496,11 @@ impl JSArrayBufferBodyDescriptor {
     {
         // JSObject with wrapper field.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_header::<
-            ObjectVisitor,
+            _,
             visitors::ObjectVisitor,
         >(map, obj, object_size, v);
         // Only weak field is views_or_detach_key.
-        BodyDescriptorBase::iterate_maybe_weak_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_maybe_weak_pointers(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key) as i32,
             (offset_of!(JSArrayBuffer, views_or_detach_key) as i32).wrapping_add(TAGGED_SIZE),
@@ -3580,7 +3508,7 @@ impl JSArrayBufferBodyDescriptor {
         );
         // JSObject tail: possible embedder fields + in-object properties.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_without_embedder_slots_tail::<
-            ObjectVisitor,
+            _,
             { JSArrayBuffer::HEADER_SIZE },
         >(map, obj, object_size, v);
     }
@@ -3598,7 +3526,7 @@ impl JSArrayBufferBodyDescriptor {
     {
         // JSObject with wrapper field.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_header::<
-            ObjectVisitor,
+            _,
             T,
         >(map, obj, object_size, v);
         // Only weak field is views_or_detach_key.
@@ -3619,7 +3547,7 @@ impl JSArrayBufferBodyDescriptor {
         );
         // JSObject tail: possible embedder fields + in-object properties.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_without_embedder_slots_tail::<
-            ObjectVisitor,
+            _,
             { JSArrayBuffer::HEADER_SIZE },
         >(map, obj, object_size, v);
     }
@@ -3635,11 +3563,14 @@ impl JSArrayBufferBodyDescriptor {
         ObjectVisitor: VisitCppHeapPointer_2 + VisitPointersCompressedMaybeObjectSlot + VisitExternalPointer_2,
     {
         // JSObject with wrapper field.
-        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_header_2::<
-            ObjectVisitor,
-        >(map, obj, object_size, v);
+        JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_with_embedder_slots_header_2(
+            map,
+            obj,
+            object_size,
+            v,
+        );
         // Only weak field is views_or_detach_key.
-        BodyDescriptorBase::iterate_maybe_weak_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_maybe_weak_pointers(
             obj,
             offset_of!(JSArrayBuffer, views_or_detach_key) as i32,
             (offset_of!(JSArrayBuffer, views_or_detach_key) as i32).wrapping_add(TAGGED_SIZE),
@@ -3656,7 +3587,7 @@ impl JSArrayBufferBodyDescriptor {
         );
         // JSObject tail: possible embedder fields + in-object properties.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_without_embedder_slots_tail::<
-            ObjectVisitor,
+            _,
             { JSArrayBuffer::HEADER_SIZE },
         >(map, obj, object_size, v);
     }
@@ -3774,7 +3705,7 @@ impl JSTypedArrayBodyDescriptor {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
         // JSArrayBufferView (including JSObject).
-        JSArrayBufferViewBodyDescriptor::iterate_body::<ObjectVisitor>(map, obj, object_size, v);
+        JSArrayBufferViewBodyDescriptor::iterate_body(map, obj, object_size, v);
         // JSTypedArray: base_pointer is the only tagged field (raw_length and
         // external_pointer are raw).
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
@@ -3785,7 +3716,7 @@ impl JSTypedArrayBodyDescriptor {
         );
         // JSObject tail: possible embedder fields + in-object properties.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_without_embedder_slots_tail::<
-            ObjectVisitor,
+            _,
             { JSTypedArray::HEADER_SIZE },
         >(map, obj, object_size, v);
     }
@@ -3851,12 +3782,12 @@ impl JSDataViewOrRabGsabDataViewBodyDescriptor {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
         // JSArrayBufferView (including JSObject).
-        JSArrayBufferViewBodyDescriptor::iterate_body::<ObjectVisitor>(map, obj, object_size, v);
+        JSArrayBufferViewBodyDescriptor::iterate_body(map, obj, object_size, v);
         // JSDataViewOrRabGsabDataView: data_pointer is raw, no tagged fields
         // beyond what JSArrayBufferView already iterates.
         // JSObject tail: possible embedder fields + in-object properties.
         JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor::iterate_jsapi_object_without_embedder_slots_tail::<
-            ObjectVisitor,
+            _,
             { JSDataViewOrRabGsabDataView::HEADER_SIZE },
         >(map, obj, object_size, v);
     }
@@ -3908,6 +3839,7 @@ impl JSExternalObjectBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
+        // DCHECK_EQ(0, map->get_in_object_properties());
         let external = unchecked_cast_heap_object::<Tagged<JSExternalObject>>(obj);
         ExternalPointerSlotInvalidator::visit_external_pointer(
             v,
@@ -3925,7 +3857,8 @@ impl JSExternalObjectBodyDescriptor {
     ) where
         ObjectVisitor: VisitMapPointer + VisitPointers,
     {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitor>(
+        // DCHECK_EQ(0, map->get_in_object_properties());
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
             JSObject::HEADER_SIZE,
@@ -3943,6 +3876,7 @@ impl JSExternalObjectBodyDescriptor {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
         T: VisitExternalPointer,
     {
+        // DCHECK_EQ(0, map->get_in_object_properties());
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
@@ -3967,6 +3901,7 @@ impl JSExternalObjectBodyDescriptor {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
         ObjectVisitor: VisitExternalPointer_2,
     {
+        // DCHECK_EQ(0, map->get_in_object_properties());
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
@@ -4064,7 +3999,7 @@ impl ForeignBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<Foreign>() as i32 }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for ForeignBodyDescriptor
 where
     T: VisitExternalPointer,
@@ -4075,7 +4010,7 @@ where
     }
 }
 
-rt::forward!(ForeignBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ForeignBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4122,7 +4057,7 @@ impl CppGCManagedBaseBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { CppGCManagedBase::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for CppGCManagedBaseBodyDescriptor
 where
     T: VisitCppHeapPointer,
@@ -4133,65 +4068,71 @@ where
     }
 }
 
-rt::forward!(CppGCManagedBaseBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(CppGCManagedBaseBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallOrderedHashTableImplBodyDescriptor<Derived> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Derived>,
+    pub _of: PhantomData<Derived>,
 }
 
 impl<Derived: Copy> SmallOrderedHashTableImplBodyDescriptor<Derived> {
     #[inline]
-    pub unsafe fn iterate_body<ObjectVisitor: Copy>(
+    pub unsafe fn iterate_body<ObjectVisitor: Copy, const N: i32, const M: i32>(
         map: Tagged<Map>,
         obj: TaggedHeapObject,
         object_size: i32,
         v: *mut ObjectVisitor,
     ) where
-        SmallOrderedHashTableImpl<Derived>: PaddingOffset + NumberOfBuckets_2 + DataTableSizeFor,
+        SmallOrderedHashTableImpl<Derived>: NumberOfBuckets_2,
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
-        let table = cast::<TaggedHeapObject, Tagged<Derived>, Derived, HeapObject>(obj);
-        let start_offset = SmallOrderedHashTableImpl::<Derived>::data_table_start_offset();
-        let end_offset = SmallOrderedHashTableImpl::<Derived>::get_buckets_start_offset(
+        let table = cast::<Derived, HeapObject, _, Tagged<Derived>>(obj);
+        let start_offset = SmallOrderedHashTableImpl::<Derived>::data_table_start_offset::<N>();
+        let end_offset = SmallOrderedHashTableImpl::<Derived>::get_buckets_start_offset::<M, N>(
             table.arrow() as *const SmallOrderedHashTableImpl<Derived>
         );
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(obj, start_offset, end_offset, v);
     }
 
     #[inline]
-    pub unsafe fn size_of(map: Tagged<Map>, obj: TaggedHeapObject) -> i32
+    pub unsafe fn size_of<const N: i32, const M: i32>(map: Tagged<Map>, obj: TaggedHeapObject) -> i32
     where
-        SmallOrderedHashTableImpl<Derived>: DataTableSizeFor + PaddingOffset + NumberOfBuckets_2,
+        SmallOrderedHashTableImpl<Derived>: NumberOfBuckets_2,
     {
-        let table = cast::<TaggedHeapObject, Tagged<Derived>, Derived, HeapObject>(obj);
-        SmallOrderedHashTableImpl::<Derived>::size_for(SmallOrderedHashTableImpl::<Derived>::capacity(
-            table.arrow() as *const SmallOrderedHashTableImpl<Derived>
+        let table = cast::<Derived, HeapObject, _, Tagged<Derived>>(obj);
+        SmallOrderedHashTableImpl::<Derived>::size_for::<N, M>(SmallOrderedHashTableImpl::<Derived>::capacity(
+            table.arrow() as *const SmallOrderedHashTableImpl<Derived>,
         ))
     }
 }
 
-impl<ObjectVisitor: Copy, Derived: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy, Derived: Copy, const N: i32, const M: i32>
+    IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, N, M, (), ()>
     for SmallOrderedHashTableImplBodyDescriptor<Derived>
 where
-    SmallOrderedHashTableImpl<Derived>: PaddingOffset + NumberOfBuckets_2 + DataTableSizeFor,
+    SmallOrderedHashTableImpl<Derived>: NumberOfBuckets_2,
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
 {
     #[inline(always)]
     unsafe fn iterate_body(map: Tagged<Map>, obj: TaggedHeapObject, object_size: i32, v: *mut ObjectVisitor) {
-        SmallOrderedHashTableImplBodyDescriptor::<Derived>::iterate_body::<ObjectVisitor>(map, obj, object_size, v)
+        SmallOrderedHashTableImplBodyDescriptor::<Derived>::iterate_body::<ObjectVisitor, N, M>(
+            map,
+            obj,
+            object_size,
+            v,
+        )
     }
 }
 
-impl<Derived: Copy> SizeOf<0> for SmallOrderedHashTableImplBodyDescriptor<Derived>
+impl<Derived: Copy, const N: i32, const M: i32> SizeOf<N, M> for SmallOrderedHashTableImplBodyDescriptor<Derived>
 where
-    SmallOrderedHashTableImpl<Derived>: DataTableSizeFor + PaddingOffset + NumberOfBuckets_2,
+    SmallOrderedHashTableImpl<Derived>: NumberOfBuckets_2,
 {
     #[inline(always)]
     unsafe fn size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 {
-        SmallOrderedHashTableImplBodyDescriptor::<Derived>::size_of(map, obj)
+        SmallOrderedHashTableImplBodyDescriptor::<Derived>::size_of::<N, M>(map, obj)
     }
 }
 
@@ -4225,7 +4166,7 @@ impl SwissNameDictionaryBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for SwissNameDictionaryBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -4236,7 +4177,7 @@ where
     }
 }
 
-rt::forward!(SwissNameDictionaryBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(SwissNameDictionaryBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4253,7 +4194,7 @@ impl ByteArrayBodyDescriptor {
     }
 }
 
-rt::forward!(ByteArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ByteArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4271,7 +4212,7 @@ impl TrustedByteArrayBodyDescriptor {
     }
 }
 
-rt::forward!(TrustedByteArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TrustedByteArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4325,26 +4266,10 @@ impl BytecodeArrayBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(BytecodeArray, wrapper) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(BytecodeArray, source_position_table) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(BytecodeArray, handler_table) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(BytecodeArray, constant_pool) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(BytecodeArray, wrapper) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(BytecodeArray, source_position_table) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(BytecodeArray, handler_table) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(BytecodeArray, constant_pool) as i32, v);
     }
 
     #[inline]
@@ -4395,7 +4320,7 @@ impl BytecodeWrapperBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 { size_of::<BytecodeWrapper>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for BytecodeWrapperBodyDescriptor
 where
     BodyDescriptorBase: IterateTrustedPointer<BytecodeArray, ObjectVisitor, { BYTECODE_ARRAY_TRUSTED_POINTER_TAG }>,
@@ -4406,7 +4331,7 @@ where
     }
 }
 
-rt::forward!(BytecodeWrapperBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(BytecodeWrapperBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4424,7 +4349,7 @@ impl BigIntBodyDescriptor {
     }
 }
 
-rt::forward!(BigIntBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(BigIntBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4442,7 +4367,7 @@ impl FixedDoubleArrayBodyDescriptor {
     }
 }
 
-rt::forward!(FixedDoubleArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FixedDoubleArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4457,7 +4382,7 @@ impl FeedbackMetadataBodyDescriptor {
     }
 }
 
-rt::forward!(FeedbackMetadataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FeedbackMetadataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4489,7 +4414,7 @@ impl PreparseDataBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for PreparseDataBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -4500,7 +4425,7 @@ where
     }
 }
 
-rt::forward!(PreparseDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(PreparseDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4542,12 +4467,8 @@ impl InterpreterDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(InterpreterData, bytecode_array) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(InterpreterData, bytecode_array) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(
             obj,
             offset_of!(InterpreterData, interpreter_trampoline) as i32,
             v,
@@ -4558,7 +4479,7 @@ impl InterpreterDataBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 { size_of::<InterpreterData>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for InterpreterDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IterateProtectedPointer<ObjectVisitor>,
@@ -4569,7 +4490,7 @@ where
     }
 }
 
-rt::forward!(InterpreterDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(InterpreterDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4606,7 +4527,7 @@ impl UncompiledDataWithoutPreparseDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointer(
             obj,
             offset_of!(UncompiledDataWithoutPreparseData, base.inferred_name) as i32,
             v,
@@ -4619,7 +4540,7 @@ impl UncompiledDataWithoutPreparseDataBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for UncompiledDataWithoutPreparseDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -4630,7 +4551,7 @@ where
     }
 }
 
-rt::forward!(UncompiledDataWithoutPreparseDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(UncompiledDataWithoutPreparseDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4672,16 +4593,12 @@ impl UncompiledDataWithPreparseDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointer(
             obj,
             offset_of!(UncompiledDataWithPreparseData, base.inferred_name) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(UncompiledDataWithPreparseData, preparse_data) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(UncompiledDataWithPreparseData, preparse_data) as i32, v);
     }
 
     #[inline]
@@ -4690,7 +4607,7 @@ impl UncompiledDataWithPreparseDataBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for UncompiledDataWithPreparseDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -4701,7 +4618,7 @@ where
     }
 }
 
-rt::forward!(UncompiledDataWithPreparseDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(UncompiledDataWithPreparseDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4738,7 +4655,7 @@ impl UncompiledDataWithoutPreparseDataWithJobBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointer(
             obj,
             offset_of!(UncompiledDataWithoutPreparseDataWithJob, base.base.inferred_name) as i32,
             v,
@@ -4751,7 +4668,7 @@ impl UncompiledDataWithoutPreparseDataWithJobBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for UncompiledDataWithoutPreparseDataWithJobBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -4762,7 +4679,7 @@ where
     }
 }
 
-rt::forward!(UncompiledDataWithoutPreparseDataWithJobBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(UncompiledDataWithoutPreparseDataWithJobBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4804,12 +4721,12 @@ impl UncompiledDataWithPreparseDataAndJobBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointer(
             obj,
             offset_of!(UncompiledDataWithPreparseDataAndJob, base.base.inferred_name) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointer(
             obj,
             offset_of!(UncompiledDataWithPreparseDataAndJob, base.preparse_data) as i32,
             v,
@@ -4822,7 +4739,7 @@ impl UncompiledDataWithPreparseDataAndJobBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for UncompiledDataWithPreparseDataAndJobBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -4833,7 +4750,7 @@ where
     }
 }
 
-rt::forward!(UncompiledDataWithPreparseDataAndJobBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(UncompiledDataWithPreparseDataAndJobBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4849,7 +4766,7 @@ impl SharedFunctionInfoBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, ObjectVisitor>(
             obj,
             offset_of!(SharedFunctionInfo, trusted_function_data) as i32,
             v,
@@ -4868,7 +4785,7 @@ impl SharedFunctionInfoBodyDescriptor {
         T: VisitTrustedPointer,
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
     {
-        BodyDescriptorBase::iterate_trusted_pointer_i32::<ObjectVisitor, T>(
+        BodyDescriptorBase::iterate_trusted_pointer_i32::<_, T>(
             obj,
             offset_of!(SharedFunctionInfo, trusted_function_data) as i32,
             v,
@@ -4897,7 +4814,7 @@ impl SharedFunctionInfoBodyDescriptor {
             TrustedPointerMode::Custom,
             SharedFunctionInfo::TRUSTED_DATA_TRUSTED_POINTER_RANGE,
         );
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(SharedFunctionInfo, untrusted_function_data) as i32,
             SharedFunctionInfo::END_OF_STRONG_FIELDS_OFFSET,
@@ -4912,7 +4829,7 @@ impl SharedFunctionInfoBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(SharedFunctionInfo, untrusted_function_data) as i32,
             SharedFunctionInfo::END_OF_STRONG_FIELDS_OFFSET,
@@ -4924,7 +4841,7 @@ impl SharedFunctionInfoBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 { SharedFunctionInfo::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for SharedFunctionInfoBodyDescriptor
 where
     T: VisitTrustedPointer,
@@ -4936,7 +4853,7 @@ where
     }
 }
 
-rt::forward!(SharedFunctionInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(SharedFunctionInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4952,17 +4869,17 @@ impl DebugInfoBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_self_trusted_pointer::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_self_trusted_pointer::<_, ObjectVisitor>(
             obj,
             CppHeapPointerTagRange::new(DEBUG_INFO_TRUSTED_POINTER_TAG),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(
             obj,
             offset_of!(DebugInfo, debug_bytecode_array) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(
             obj,
             offset_of!(DebugInfo, original_bytecode_array) as i32,
             v,
@@ -5010,22 +4927,14 @@ impl DebugInfoBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(DebugInfo, shared) as i32,
             (offset_of!(DebugInfo, coverage_info) as i32).wrapping_add(TAGGED_SIZE),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(DebugInfo, debug_bytecode_array) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(DebugInfo, original_bytecode_array) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(DebugInfo, debug_bytecode_array) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(DebugInfo, original_bytecode_array) as i32, v);
     }
 
     #[inline]
@@ -5034,7 +4943,7 @@ impl DebugInfoBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for DebugInfoBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -5047,7 +4956,7 @@ where
     }
 }
 
-rt::forward!(DebugInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(DebugInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5079,7 +4988,7 @@ impl PrototypeInfoBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for PrototypeInfoBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -5090,7 +4999,7 @@ where
     }
 }
 
-rt::forward!(PrototypeInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(PrototypeInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5145,7 +5054,7 @@ impl HoleBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<Hole>() as i32 }
 }
 
-rt::forward!(HoleBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(HoleBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5173,13 +5082,11 @@ impl WasmTypeInfoBodyDescriptor {
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 {
-        WasmTypeInfo::allocated_size(
-            cast::<TaggedHeapObject, Tagged<WasmTypeInfo>, WasmTypeInfo, HeapObject>(object).arrow(),
-        )
+        WasmTypeInfo::allocated_size(cast::<WasmTypeInfo, HeapObject, _, Tagged<WasmTypeInfo>>(object).arrow())
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmTypeInfoBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -5190,7 +5097,7 @@ where
     }
 }
 
-rt::forward!(WasmTypeInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmTypeInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5209,7 +5116,7 @@ impl WasmFuncRefBodyDescriptor {
         T: VisitTrustedPointer,
     {
         let func_ref = unchecked_cast_heap_object::<Tagged<WasmFuncRef>>(obj);
-        BodyDescriptorBase::iterate_trusted_pointer_ptr::<WasmInternalFunction, ObjectVisitor, T, 3>(
+        BodyDescriptorBase::iterate_trusted_pointer_ptr::<_, _, T, 3>(
             obj,
             &raw mut (*func_ref.arrow()).trusted_internal,
             v,
@@ -5225,7 +5132,7 @@ impl WasmFuncRefBodyDescriptor {
         v: *mut ObjectVisitorForwarder,
     ) {
         let func_ref = unchecked_cast_heap_object::<Tagged<WasmFuncRef>>(obj);
-        BodyDescriptorBase::iterate_trusted_pointer_object_visitor_forwarder_ptr::<WasmInternalFunction, 3>(
+        BodyDescriptorBase::iterate_trusted_pointer_object_visitor_forwarder_ptr::<_, 3>(
             obj,
             &raw mut (*func_ref.arrow()).trusted_internal,
             v,
@@ -5237,7 +5144,7 @@ impl WasmFuncRefBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmFuncRef::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for WasmFuncRefBodyDescriptor
 where
     T: VisitTrustedPointer,
@@ -5248,7 +5155,7 @@ where
     }
 }
 
-rt::forward!(WasmFuncRefBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmFuncRefBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5289,18 +5196,14 @@ impl WasmResumeDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmResumeData, on_resume) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmResumeData, on_resume) as i32, v);
     }
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmResumeData::SIZE }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmResumeDataBodyDescriptor
 where
     BodyDescriptorBase: IteratePointer<ObjectVisitor>
@@ -5312,7 +5215,7 @@ where
     }
 }
 
-rt::forward!(WasmResumeDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmResumeDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5365,7 +5268,7 @@ impl WasmStackObjectBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmStackObject::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for WasmStackObjectBodyDescriptor
 where
     T: VisitExternalPointer,
@@ -5376,7 +5279,7 @@ where
     }
 }
 
-rt::forward!(WasmStackObjectBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmStackObjectBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5469,8 +5372,8 @@ impl WasmInstanceObjectBodyDescriptor {
     ) {
         let instance = unchecked_cast_heap_object::<Tagged<WasmInstanceObject>>(obj);
         BodyDescriptorBase::iterate_trusted_pointer::<
-            WasmTrustedInstanceData,
-            ExternalPointerSlotInvalidator,
+            _,
+            _,
             ObjectVisitor,
             { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
         >(obj, &raw mut (*instance.arrow()).trusted_data, v, TrustedPointerMode::Strong);
@@ -5533,19 +5436,19 @@ impl WasmInstanceObjectBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
             offset_of!(WasmInstanceObject, trusted_data) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(WasmInstanceObject, module_object) as i32,
             WasmInstanceObject::HEADER_SIZE,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl::<RecordMigratedSlotVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_js_object_body_impl::<_, ObjectVisitor>(
             map,
             obj,
             WasmInstanceObject::HEADER_SIZE,
@@ -5598,8 +5501,8 @@ impl WasmTagObjectBodyDescriptor {
     ) {
         let tag_object = unchecked_cast_heap_object::<Tagged<WasmTagObject>>(obj);
         BodyDescriptorBase::iterate_trusted_pointer::<
-            WasmTrustedInstanceData,
-            ExternalPointerSlotInvalidator,
+            _,
+            _,
             ObjectVisitor,
             { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
         >(obj, &raw mut (*tag_object.arrow()).trusted_data, v, TrustedPointerMode::Strong);
@@ -5656,13 +5559,13 @@ impl WasmTagObjectBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(JSReceiver, properties_or_hash) as i32,
             offset_of!(WasmTagObject, trusted_data) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl::<RecordMigratedSlotVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_js_object_body_impl::<_, ObjectVisitor>(
             map,
             obj,
             WasmTagObject::HEADER_SIZE,
@@ -5741,7 +5644,7 @@ impl WasmImportDataBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<WasmImportData>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmImportDataBodyDescriptor
 where
     BodyDescriptorBase: IterateProtectedPointer<ObjectVisitor> + IteratePointer<ObjectVisitor>,
@@ -5752,7 +5655,7 @@ where
     }
 }
 
-rt::forward!(WasmImportDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmImportDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5801,21 +5704,13 @@ impl WasmInternalFunctionBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer(
             obj,
             offset_of!(WasmInternalFunction, protected_implicit_arg) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmInternalFunction, external) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmInternalFunction, function_index) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmInternalFunction, external) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmInternalFunction, function_index) as i32, v);
     }
 
     #[inline]
@@ -5824,7 +5719,7 @@ impl WasmInternalFunctionBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmInternalFunctionBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -5837,7 +5732,7 @@ where
     }
 }
 
-rt::forward!(WasmInternalFunctionBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmInternalFunctionBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5886,21 +5781,9 @@ impl WasmFunctionDataBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmFunctionData, func_ref) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmFunctionData, js_promise_flags) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmFunctionData, protected_internal) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmFunctionData, func_ref) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmFunctionData, js_promise_flags) as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(WasmFunctionData, protected_internal) as i32, v);
     }
 }
 
@@ -5923,7 +5806,7 @@ impl WasmExportedFunctionDataBodyDescriptor {
             + IterateProtectedPointer<ObjectVisitor>
             + IterateCodePointer<ObjectVisitor>,
     {
-        WasmFunctionDataBodyDescriptor::iterate_body::<ObjectVisitor>(map, obj, object_size, v);
+        WasmFunctionDataBodyDescriptor::iterate_body(map, obj, object_size, v);
         let data = unchecked_cast_heap_object::<Tagged<WasmExportedFunctionData>>(obj);
         <BodyDescriptorBase as IterateProtectedPointer<ObjectVisitor>>::iterate_protected_pointer(
             obj,
@@ -5961,26 +5844,14 @@ impl WasmExportedFunctionDataBodyDescriptor {
         v: *mut RecordMigratedSlotVisitor,
     ) {
         WasmFunctionDataBodyDescriptor::iterate_body_record_migrated_slot_visitor(map, obj, object_size, v);
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer(
             obj,
             offset_of!(WasmExportedFunctionData, protected_instance_data) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmExportedFunctionData, function_index) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmExportedFunctionData, wrapper_budget) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmExportedFunctionData, packed_args_size) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmExportedFunctionData, function_index) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmExportedFunctionData, wrapper_budget) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmExportedFunctionData, packed_args_size) as i32, v);
     }
 
     #[inline]
@@ -5989,7 +5860,7 @@ impl WasmExportedFunctionDataBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmExportedFunctionDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -6003,7 +5874,7 @@ where
     }
 }
 
-rt::forward!(WasmExportedFunctionDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmExportedFunctionDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6023,7 +5894,7 @@ impl WasmCapiFunctionDataBodyDescriptor {
             + IteratePointer<ObjectVisitor>
             + IterateProtectedPointer<ObjectVisitor>,
     {
-        WasmFunctionDataBodyDescriptor::iterate_body::<ObjectVisitor>(map, obj, object_size, v);
+        WasmFunctionDataBodyDescriptor::iterate_body(map, obj, object_size, v);
         <BodyDescriptorBase as IteratePointer<ObjectVisitor>>::iterate_pointer(
             obj,
             offset_of!(WasmCapiFunctionData, embedder_data) as i32,
@@ -6039,11 +5910,7 @@ impl WasmCapiFunctionDataBodyDescriptor {
         v: *mut RecordMigratedSlotVisitor,
     ) {
         WasmFunctionDataBodyDescriptor::iterate_body_record_migrated_slot_visitor(map, obj, object_size, v);
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmCapiFunctionData, embedder_data) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmCapiFunctionData, embedder_data) as i32, v);
     }
 
     #[inline]
@@ -6052,7 +5919,7 @@ impl WasmCapiFunctionDataBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmCapiFunctionDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -6065,7 +5932,7 @@ where
     }
 }
 
-rt::forward!(WasmCapiFunctionDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmCapiFunctionDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6119,33 +5986,17 @@ impl WasmSuspenderObjectBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmSuspenderObject, parent) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmSuspenderObject, promise) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmSuspenderObject, resume) as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            offset_of!(WasmSuspenderObject, reject) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_protected_pointer(obj, offset_of!(WasmSuspenderObject, parent) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmSuspenderObject, promise) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmSuspenderObject, resume) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(WasmSuspenderObject, reject) as i32, v);
     }
 
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<WasmSuspenderObject>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmSuspenderObjectBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -6158,7 +6009,7 @@ where
     }
 }
 
-rt::forward!(WasmSuspenderObjectBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmSuspenderObjectBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6218,13 +6069,13 @@ impl WasmTrustedInstanceDataBodyDescriptor {
             array::<u16, 13>::begin(TAGGED_FIELD_OFFSETS.p()).__i,
             array::<u16, 13>::end(TAGGED_FIELD_OFFSETS.p()).__i,
         ) {
-            BodyDescriptorBase::iterate_pointer::<RecordMigratedSlotVisitor>(obj, offset as i32, v);
+            BodyDescriptorBase::iterate_pointer(obj, offset as i32, v);
         }
         for offset in rt::values(
             array::<u16, 8>::begin(PROTECTED_FIELD_OFFSETS.p()).__i,
             array::<u16, 8>::end(PROTECTED_FIELD_OFFSETS.p()).__i,
         ) {
-            BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(obj, offset as i32, v);
+            BodyDescriptorBase::iterate_protected_pointer(obj, offset as i32, v);
         }
     }
 
@@ -6232,7 +6083,7 @@ impl WasmTrustedInstanceDataBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmTrustedInstanceData::SIZE as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmTrustedInstanceDataBodyDescriptor
 where
     BodyDescriptorBase: IterateSelfTrustedPointer<ObjectVisitor>
@@ -6245,7 +6096,7 @@ where
     }
 }
 
-rt::forward!(WasmTrustedInstanceDataBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmTrustedInstanceDataBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6262,15 +6113,15 @@ impl WasmTableObjectBodyDescriptor {
         v: *mut ExternalPointerSlotInvalidator,
     ) {
         let table = unchecked_cast_heap_object::<Tagged<WasmTableObject>>(obj);
+        BodyDescriptorBase::iterate_trusted_pointer::<_, _, ObjectVisitor, { WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG }>(
+            obj,
+            &raw mut (*table.arrow()).trusted_dispatch_table,
+            v,
+            TrustedPointerMode::Strong,
+        );
         BodyDescriptorBase::iterate_trusted_pointer::<
-            WasmDispatchTable,
-            ExternalPointerSlotInvalidator,
-            ObjectVisitor,
-            { WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG },
-        >(obj, &raw mut (*table.arrow()).trusted_dispatch_table, v, TrustedPointerMode::Strong);
-        BodyDescriptorBase::iterate_trusted_pointer::<
-            WasmTrustedInstanceData,
-            ExternalPointerSlotInvalidator,
+            _,
+            _,
             ObjectVisitor,
             { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
         >(obj, &raw mut (*table.arrow()).trusted_data, v, TrustedPointerMode::Strong);
@@ -6336,13 +6187,13 @@ impl WasmTableObjectBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             JSObjectBodyDescriptor::START_OFFSET,
             offset_of!(WasmTableObject, trusted_dispatch_table) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl::<RecordMigratedSlotVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_js_object_body_impl::<_, ObjectVisitor>(
             map,
             obj,
             WasmTableObject::HEADER_SIZE,
@@ -6395,8 +6246,8 @@ impl WasmGlobalObjectBodyDescriptor {
     ) {
         let global = unchecked_cast_heap_object::<Tagged<WasmGlobalObject>>(obj);
         BodyDescriptorBase::iterate_trusted_pointer::<
-            WasmTrustedInstanceData,
-            ExternalPointerSlotInvalidator,
+            _,
+            _,
             ObjectVisitor,
             { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
         >(obj, &raw mut (*global.arrow()).trusted_data, v, TrustedPointerMode::Strong);
@@ -6457,19 +6308,19 @@ impl WasmGlobalObjectBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             JSObjectBodyDescriptor::START_OFFSET,
             offset_of!(WasmGlobalObject, trusted_data) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(WasmGlobalObject, buffer) as i32,
             WasmGlobalObject::HEADER_SIZE,
             v,
         );
-        BodyDescriptorBase::iterate_js_object_body_impl::<RecordMigratedSlotVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_js_object_body_impl::<_, ObjectVisitor>(
             map,
             obj,
             WasmGlobalObject::HEADER_SIZE,
@@ -6544,7 +6395,7 @@ impl WasmDispatchTableBodyDescriptor {
             v,
         );
         let length = WasmDispatchTable::length_with_acquire_load_tag(
-            trusted_cast::<TaggedHeapObject, Tagged<WasmDispatchTable>, WasmDispatchTable, HeapObject>(obj).arrow(),
+            trusted_cast::<WasmDispatchTable, HeapObject, _, Tagged<WasmDispatchTable>>(obj).arrow(),
             ACQUIRE_LOAD,
         );
         for i in 0..length {
@@ -6563,22 +6414,14 @@ impl WasmDispatchTableBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            WasmDispatchTable::PROTECTED_OFFHEAP_DATA_OFFSET as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            WasmDispatchTable::PROTECTED_USES_OFFSET as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_protected_pointer(obj, WasmDispatchTable::PROTECTED_OFFHEAP_DATA_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer(obj, WasmDispatchTable::PROTECTED_USES_OFFSET as i32, v);
         let length = WasmDispatchTable::length_with_acquire_load_tag(
-            trusted_cast::<TaggedHeapObject, Tagged<WasmDispatchTable>, WasmDispatchTable, HeapObject>(obj).arrow(),
+            trusted_cast::<WasmDispatchTable, HeapObject, _, Tagged<WasmDispatchTable>>(obj).arrow(),
             ACQUIRE_LOAD,
         );
         for i in 0..length {
-            BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
+            BodyDescriptorBase::iterate_protected_pointer(
                 obj,
                 WasmDispatchTable::offset_of(i).wrapping_add(WasmDispatchTable::IMPLICIT_ARG_BIAS as i32),
                 v,
@@ -6627,13 +6470,8 @@ impl WasmDispatchTableForImportsBodyDescriptor {
             v,
         );
         let length = WasmDispatchTableForImports::length_with_acquire_load_tag(
-            trusted_cast::<
-                TaggedHeapObject,
-                Tagged<WasmDispatchTableForImports>,
-                WasmDispatchTableForImports,
-                HeapObject,
-            >(obj)
-            .arrow(),
+            trusted_cast::<WasmDispatchTableForImports, HeapObject, _, Tagged<WasmDispatchTableForImports>>(obj)
+                .arrow(),
             ACQUIRE_LOAD,
         );
         for i in 0..length {
@@ -6711,7 +6549,7 @@ impl WasmArrayBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmArrayBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -6722,7 +6560,7 @@ where
     }
 }
 
-rt::forward!(WasmArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6743,7 +6581,9 @@ impl WasmStructBodyDescriptor {
         let wasm_struct = unchecked_cast_heap_object::<Tagged<WasmStruct>>(obj);
         let type_ = WasmStruct::gc_safe_type(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // DCHECK(!v8_flags.wasm_merged_descriptors);
             // The associated Map is stored where the first field would otherwise be.
+            // DCHECK(type->field_count() == 0 || type->field_offset(0) != 0);
             <T as VisitPointer_2>::visit_pointer(
                 v as *mut T,
                 wasm_struct.base,
@@ -6776,7 +6616,9 @@ impl WasmStructBodyDescriptor {
         let wasm_struct = unchecked_cast_heap_object::<Tagged<WasmStruct>>(obj);
         let type_ = WasmStruct::gc_safe_type(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // DCHECK(!v8_flags.wasm_merged_descriptors);
             // The associated Map is stored where the first field would otherwise be.
+            // DCHECK(type->field_count() == 0 || type->field_offset(0) != 0);
             <ObjectVisitor as VisitPointer>::visit_pointer(
                 v,
                 wasm_struct.base,
@@ -6801,7 +6643,7 @@ impl WasmStructBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmStruct::gc_safe_size(map) }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for WasmStructBodyDescriptor
 where
     ObjectVisitor: VisitPointer,
@@ -6812,7 +6654,7 @@ where
     }
 }
 
-rt::forward!(WasmStructBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmStructBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6825,7 +6667,7 @@ impl WasmNullBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { WasmNull::SIZE }
 }
 
-rt::forward!(WasmNullBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WasmNullBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6990,7 +6832,7 @@ impl ExternalStringBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy, T: Copy, U: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, U>
+impl<ObjectVisitor: Copy, T: Copy, U: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, U>
     for ExternalStringBodyDescriptor
 where
     T: VisitCppHeapPointer,
@@ -7002,7 +6844,7 @@ where
     }
 }
 
-rt::forward!(ExternalStringBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ExternalStringBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7013,12 +6855,12 @@ pub struct CoverageInfoBodyDescriptor {
 impl CoverageInfoBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 {
-        let info = cast::<TaggedHeapObject, Tagged<CoverageInfo>, CoverageInfo, HeapObject>(object);
+        let info = cast::<CoverageInfo, HeapObject, _, Tagged<CoverageInfo>>(object);
         CoverageInfo::size_for(CoverageInfo::slot_count(info.arrow()))
     }
 }
 
-rt::forward!(CoverageInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(CoverageInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7074,7 +6916,7 @@ impl InstructionStreamBodyDescriptor {
     ) where
         BodyDescriptorBase: IterateProtectedPointer<ObjectVisitor>,
     {
-        Self::iterate_body::<ObjectVisitor>(map, obj, v);
+        Self::iterate_body(map, obj, v);
     }
 
     #[inline]
@@ -7098,7 +6940,7 @@ impl InstructionStreamBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for InstructionStreamBodyDescriptor
 where
     BodyDescriptorBase: IterateProtectedPointer<ObjectVisitor>,
@@ -7109,7 +6951,7 @@ where
     }
 }
 
-rt::forward!(InstructionStreamBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(InstructionStreamBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7125,12 +6967,12 @@ impl MapBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_maybe_weak_pointer::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_maybe_weak_pointer::<_, ObjectVisitor>(
             obj,
             offset_of!(Map, transitions_or_prototype_info) as i32,
             v,
         );
-        if is_extended_map(unchecked_cast_heap_object::<Tagged<Map>>(obj)) {
+        if is_extended_map(unchecked_cast_heap_object(obj)) {
             // Extended maps have additional fields after the transitions or
             // prototype info.
         }
@@ -7156,7 +6998,7 @@ impl MapBodyDescriptor {
             offset_of!(Map, transitions_or_prototype_info) as i32,
             v,
         );
-        if is_extended_map(unchecked_cast_heap_object::<Tagged<Map>>(obj)) {
+        if is_extended_map(unchecked_cast_heap_object(obj)) {
             // Extended maps have additional fields after the transitions or
             // prototype info.
             <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
@@ -7174,7 +7016,8 @@ impl MapBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()> for MapBodyDescriptor
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
+    for MapBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor> + IterateMaybeWeakPointer<ObjectVisitor>,
 {
@@ -7184,7 +7027,7 @@ where
     }
 }
 
-rt::forward!(MapBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(MapBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7196,7 +7039,7 @@ impl WasmCustomMapBodyDescriptor {
     #[inline]
     pub unsafe fn iterate_body(map: Tagged<Map>, obj: TaggedHeapObject, object_size: i32, v: *mut ObjectVisitor) {
         const { assert!(Map::SIZE as usize == offset_of!(WasmCustomMap, js_wrapper)) };
-        MapBodyDescriptor::iterate_body::<ObjectVisitor>(map, obj, Map::SIZE, v);
+        MapBodyDescriptor::iterate_body(map, obj, Map::SIZE, v);
         BodyDescriptorBase::iterate_pointers_object_visitor(
             obj,
             offset_of!(WasmCustomMap, js_wrapper) as i32,
@@ -7206,6 +7049,7 @@ impl WasmCustomMapBodyDescriptor {
         let wasm_struct = unchecked_cast_heap_object::<Tagged<WasmCustomMap>>(obj);
         // Not a typo: WasmCustomMap reuses some WasmStruct infrastructure.
         let type_ = WasmStruct::gc_safe_type(map);
+        rt::dcheck!(StructTypeBase::is_descriptor(type_ as *const StructTypeBase));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             'next: {
@@ -7266,7 +7110,7 @@ impl DataHandlerBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for DataHandlerBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor> + IterateMaybeWeakPointers<ObjectVisitor>,
@@ -7277,7 +7121,7 @@ where
     }
 }
 
-rt::forward!(DataHandlerBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(DataHandlerBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 /// Covers the non-NativeContext leaves (Block / Script / Function / ...),
 /// whose slots are all strong. NativeContext has its own descriptor below
@@ -7295,7 +7139,7 @@ impl ContextBodyDescriptor {
     }
 }
 
-rt::forward!(ContextBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ContextBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7313,7 +7157,7 @@ impl NativeContextBodyDescriptor {
     ) {
         // Strong fields start at elements[0]; length is a Smi before that and
         // doesn't need visitation.
-        BodyDescriptorBase::iterate_custom_weak_pointers::<ExternalPointerSlotInvalidator>(
+        BodyDescriptorBase::iterate_custom_weak_pointers(
             obj,
             NativeContext::START_OF_WEAK_FIELDS_OFFSET as i32,
             NativeContext::END_OF_WEAK_FIELDS_OFFSET as i32,
@@ -7338,12 +7182,13 @@ impl NativeContextBodyDescriptor {
     {
         // Strong fields start at elements[0]; length is a Smi before that and
         // doesn't need visitation.
-        BodyDescriptorBase::iterate_pointers_2::<
-            ObjectVisitor,
-            MarkingVisitorBase<ObjectVisitor>,
-            MarkingVisitorBase<ObjectVisitor>,
-        >(obj, Context::offset_of_data_start(), NativeContext::END_OF_STRONG_FIELDS_OFFSET as i32, v);
-        MarkingVisitorBase::<ObjectVisitor>::visit_cpp_heap_pointer(
+        BodyDescriptorBase::iterate_pointers_2::<_, MarkingVisitorBase<ObjectVisitor>, MarkingVisitorBase<ObjectVisitor>>(
+            obj,
+            Context::offset_of_data_start(),
+            NativeContext::END_OF_STRONG_FIELDS_OFFSET as i32,
+            v,
+        );
+        MarkingVisitorBase::visit_cpp_heap_pointer(
             v as *mut MarkingVisitorBase<ObjectVisitor>,
             obj,
             HeapObject::raw_cpp_heap_pointer_field(obj.arrow(), NativeContext::MICROTASK_QUEUE_OFFSET as i32),
@@ -7361,13 +7206,13 @@ impl NativeContextBodyDescriptor {
     {
         // Strong fields start at elements[0]; length is a Smi before that and
         // doesn't need visitation.
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             Context::offset_of_data_start(),
             NativeContext::END_OF_STRONG_FIELDS_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_custom_weak_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_custom_weak_pointers(
             obj,
             NativeContext::START_OF_WEAK_FIELDS_OFFSET as i32,
             NativeContext::END_OF_WEAK_FIELDS_OFFSET as i32,
@@ -7389,7 +7234,7 @@ impl NativeContextBodyDescriptor {
     ) {
         // Strong fields start at elements[0]; length is a Smi before that and
         // doesn't need visitation.
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             Context::offset_of_data_start(),
             NativeContext::END_OF_STRONG_FIELDS_OFFSET as i32,
@@ -7412,7 +7257,7 @@ impl NativeContextBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { NativeContext::SIZE as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for NativeContextBodyDescriptor
 where
     ObjectVisitor: RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>
@@ -7424,7 +7269,7 @@ where
     }
 }
 
-rt::forward!(NativeContextBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(NativeContextBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7440,26 +7285,18 @@ impl CodeBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        BodyDescriptorBase::iterate_self_trusted_pointer::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_self_trusted_pointer::<_, ObjectVisitor>(
             obj,
             CppHeapPointerTagRange::new(CODE_TRUSTED_POINTER_TAG),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(
             obj,
             Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ExternalPointerSlotInvalidator, ObjectVisitor>(
-            obj,
-            Code::POSITION_TABLE_OFFSET as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<ExternalPointerSlotInvalidator, ObjectVisitor>(
-            obj,
-            Code::DISPATCH_HANDLE_OFFSET as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(obj, Code::POSITION_TABLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, ObjectVisitor>(obj, Code::DISPATCH_HANDLE_OFFSET as i32, v);
     }
 
     #[inline]
@@ -7473,27 +7310,27 @@ impl CodeBodyDescriptor {
         BodyDescriptorBase: IteratePointers<ObjectVisitor>,
         U: VisitInstructionStreamPointer,
     {
-        BodyDescriptorBase::iterate_self_trusted_pointer::<ObjectVisitor, T>(
+        BodyDescriptorBase::iterate_self_trusted_pointer::<_, T>(
             obj,
             CppHeapPointerTagRange::new(CODE_TRUSTED_POINTER_TAG),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ObjectVisitor, T>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, T>(
             obj,
             Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<ObjectVisitor, T>(obj, Code::POSITION_TABLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, T>(obj, Code::POSITION_TABLE_OFFSET as i32, v);
         <BodyDescriptorBase as IteratePointers<ObjectVisitor>>::iterate_pointers(
             obj,
             Code::START_OF_STRONG_FIELDS_OFFSET as i32,
             Code::END_OF_STRONG_FIELDS_WITH_MAIN_CAGE_BASE_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<ObjectVisitor, T>(obj, Code::DISPATCH_HANDLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, T>(obj, Code::DISPATCH_HANDLE_OFFSET as i32, v);
         <U as VisitInstructionStreamPointer>::visit_instruction_stream_pointer(
             v as *mut U,
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj),
+            trusted_cast::<Code, HeapObject, _, Tagged<Code>>(obj),
             HeapObject::raw_instruction_stream_field(obj.arrow(), Code::INSTRUCTION_STREAM_OFFSET as i32),
         );
     }
@@ -7505,35 +7342,27 @@ impl CodeBodyDescriptor {
         object_size: i32,
         v: *mut SharedHeapObjectVisitor,
     ) {
-        BodyDescriptorBase::iterate_self_trusted_pointer::<SharedHeapObjectVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_self_trusted_pointer::<_, ObjectVisitor>(
             obj,
             CppHeapPointerTagRange::new(CODE_TRUSTED_POINTER_TAG),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<SharedHeapObjectVisitor, ObjectVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(
             obj,
             Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer_2::<SharedHeapObjectVisitor, ObjectVisitor>(
-            obj,
-            Code::POSITION_TABLE_OFFSET as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointers::<SharedHeapObjectVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer_2::<_, ObjectVisitor>(obj, Code::POSITION_TABLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_pointers(
             obj,
             Code::START_OF_STRONG_FIELDS_OFFSET as i32,
             Code::END_OF_STRONG_FIELDS_WITH_MAIN_CAGE_BASE_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<SharedHeapObjectVisitor, ObjectVisitor>(
-            obj,
-            Code::DISPATCH_HANDLE_OFFSET as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, ObjectVisitor>(obj, Code::DISPATCH_HANDLE_OFFSET as i32, v);
         SharedHeapObjectVisitor::visit_instruction_stream_pointer(
             v,
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj),
+            trusted_cast::<Code, HeapObject, _, _>(obj),
             HeapObject::raw_instruction_stream_field(obj.arrow(), Code::INSTRUCTION_STREAM_OFFSET as i32),
         );
     }
@@ -7550,17 +7379,13 @@ impl CodeBodyDescriptor {
             CppHeapPointerTagRange::new(CODE_TRUSTED_POINTER_TAG),
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_protected_pointer(
             obj,
             Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer::<ObjectVisitorForwarder>(
-            obj,
-            Code::POSITION_TABLE_OFFSET as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitorForwarder>(
+        BodyDescriptorBase::iterate_protected_pointer(obj, Code::POSITION_TABLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_pointers(
             obj,
             Code::START_OF_STRONG_FIELDS_OFFSET as i32,
             Code::END_OF_STRONG_FIELDS_WITH_MAIN_CAGE_BASE_OFFSET as i32,
@@ -7573,7 +7398,7 @@ impl CodeBodyDescriptor {
         );
         ObjectVisitorForwarder::visit_instruction_stream_pointer(
             v,
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj),
+            trusted_cast::<Code, HeapObject, _, _>(obj),
             HeapObject::raw_instruction_stream_field(obj.arrow(), Code::INSTRUCTION_STREAM_OFFSET as i32),
         );
     }
@@ -7585,30 +7410,22 @@ impl CodeBodyDescriptor {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer(
             obj,
             Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_protected_pointer::<RecordMigratedSlotVisitor>(
-            obj,
-            Code::POSITION_TABLE_OFFSET as i32,
-            v,
-        );
-        BodyDescriptorBase::iterate_pointers::<RecordMigratedSlotVisitor>(
+        BodyDescriptorBase::iterate_protected_pointer(obj, Code::POSITION_TABLE_OFFSET as i32, v);
+        BodyDescriptorBase::iterate_pointers(
             obj,
             Code::START_OF_STRONG_FIELDS_OFFSET as i32,
             Code::END_OF_STRONG_FIELDS_WITH_MAIN_CAGE_BASE_OFFSET as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<RecordMigratedSlotVisitor, ObjectVisitor>(
-            obj,
-            Code::DISPATCH_HANDLE_OFFSET as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, ObjectVisitor>(obj, Code::DISPATCH_HANDLE_OFFSET as i32, v);
         RecordMigratedSlotVisitor::visit_instruction_stream_pointer(
             v,
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(obj),
+            trusted_cast::<Code, HeapObject, _, _>(obj),
             HeapObject::raw_instruction_stream_field(obj.arrow(), Code::INSTRUCTION_STREAM_OFFSET as i32),
         );
     }
@@ -7621,7 +7438,7 @@ pub trait VisitInstructionStreamPointer: Sized {
     unsafe fn visit_instruction_stream_pointer(this: *mut Self, p1: Tagged<Code>, p2: InstructionStreamSlot);
 }
 
-impl<ObjectVisitor: Copy, T: Copy, U: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, U>
+impl<ObjectVisitor: Copy, T: Copy, U: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, U>
     for CodeBodyDescriptor
 where
     T: VisitTrustedPointerTableEntry + VisitProtectedPointer + VisitJsDispatchTableEntry,
@@ -7634,7 +7451,7 @@ where
     }
 }
 
-rt::forward!(CodeBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(CodeBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7665,7 +7482,7 @@ impl CodeWrapperBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 { size_of::<CodeWrapper>() as i32 }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for CodeWrapperBodyDescriptor
 where
     BodyDescriptorBase: IterateCodePointer<ObjectVisitor>,
@@ -7676,7 +7493,7 @@ where
     }
 }
 
-rt::forward!(CodeWrapperBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(CodeWrapperBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, obj: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7749,7 +7566,7 @@ impl EmbedderDataArrayBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for EmbedderDataArrayBodyDescriptor
 where
     BodyDescriptorBase: IteratePointer<ObjectVisitor>,
@@ -7761,7 +7578,7 @@ where
     }
 }
 
-rt::forward!(EmbedderDataArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(EmbedderDataArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7789,7 +7606,7 @@ impl EphemeronHashTableBodyDescriptor {
             >(i);
             let value_index =
                 ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_value_index(i);
-            BodyDescriptorBase::iterate_ephemeron_2::<ExternalPointerSlotInvalidator>(
+            BodyDescriptorBase::iterate_ephemeron_2(
                 obj,
                 i.as_int(),
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(key_index),
@@ -7855,7 +7672,7 @@ pub trait IterateEphemeron<ObjectVisitor>: Sized {
     );
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for EphemeronHashTableBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor> + IterateEphemeron<ObjectVisitor>,
@@ -7866,7 +7683,7 @@ where
     }
 }
 
-rt::forward!(EphemeronHashTableBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(EphemeronHashTableBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7915,7 +7732,7 @@ impl AccessorInfoBodyDescriptor {
     ) where
         ObjectVisitor: VisitMapPointer + VisitPointers,
     {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             size_of::<HeapObject>() as i32,
             AccessorInfo::END_OF_STRONG_FIELDS_OFFSET,
@@ -7999,7 +7816,7 @@ impl AccessorInfoBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { AccessorInfo::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for AccessorInfoBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -8011,7 +7828,7 @@ where
     }
 }
 
-rt::forward!(AccessorInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(AccessorInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8037,9 +7854,8 @@ impl InterceptorInfoBodyDescriptor {
         object_size: i32,
         v: *mut ExternalPointerSlotInvalidator,
     ) {
-        let is_named = InterceptorInfo::is_named(
-            cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(obj).arrow(),
-        );
+        let is_named =
+            InterceptorInfo::is_named(cast::<InterceptorInfo, HeapObject, _, Tagged<InterceptorInfo>>(obj).arrow());
         if is_named {
             ExternalPointerSlotInvalidator::visit_external_pointer(
                 v,
@@ -8198,7 +8014,7 @@ impl InterceptorInfoBodyDescriptor {
     ) where
         ObjectVisitor: VisitMapPointer + VisitPointers,
     {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             size_of::<HeapObject>() as i32,
             InterceptorInfo::END_OF_STRONG_FIELDS_OFFSET,
@@ -8222,9 +8038,8 @@ impl InterceptorInfoBodyDescriptor {
             InterceptorInfo::END_OF_STRONG_FIELDS_OFFSET,
             v,
         );
-        let is_named = InterceptorInfo::is_named(
-            cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(obj).arrow(),
-        );
+        let is_named =
+            InterceptorInfo::is_named(cast::<InterceptorInfo, HeapObject, _, Tagged<InterceptorInfo>>(obj).arrow());
         if is_named {
             <T as VisitExternalPointer>::visit_external_pointer(
                 v as *mut T,
@@ -8390,9 +8205,8 @@ impl InterceptorInfoBodyDescriptor {
             InterceptorInfo::END_OF_STRONG_FIELDS_OFFSET,
             v,
         );
-        let is_named = InterceptorInfo::is_named(
-            cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(obj).arrow(),
-        );
+        let is_named =
+            InterceptorInfo::is_named(cast::<InterceptorInfo, HeapObject, _, Tagged<InterceptorInfo>>(obj).arrow());
         if is_named {
             <ObjectVisitor as VisitExternalPointer_2>::visit_external_pointer(
                 v,
@@ -8546,7 +8360,7 @@ impl InterceptorInfoBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { InterceptorInfo::SIZE }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for InterceptorInfoBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -8558,7 +8372,7 @@ where
     }
 }
 
-rt::forward!(InterceptorInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(InterceptorInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8594,7 +8408,7 @@ impl FunctionTemplateInfoBodyDescriptor {
     ) where
         ObjectVisitor: VisitMapPointer + VisitPointers,
     {
-        BodyDescriptorBase::iterate_pointers::<ObjectVisitor>(
+        BodyDescriptorBase::iterate_pointers(
             obj,
             offset_of!(TemplateInfo, template_info_flags) as i32,
             (offset_of!(FunctionTemplateInfo, callback_data) as i32).wrapping_add(TAGGED_SIZE),
@@ -8662,7 +8476,7 @@ impl FunctionTemplateInfoBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for FunctionTemplateInfoBodyDescriptor
 where
     BodyDescriptorBase: IteratePointers<ObjectVisitor>,
@@ -8674,7 +8488,7 @@ where
     }
 }
 
-rt::forward!(FunctionTemplateInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FunctionTemplateInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 /// TODO(jgruber): Combine these into generic Suffix descriptors.
 #[repr(C)]
@@ -8686,14 +8500,12 @@ pub struct FixedArrayBodyDescriptor {
 impl FixedArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<FixedArray, Object>>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<FixedArray>>(raw_object).arrow()
-                as *const TaggedArrayBase<FixedArray, Object>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<FixedArray>>(raw_object).arrow()
+            as *const TaggedArrayBase<FixedArray, Object>)
     }
 }
 
-rt::forward!(FixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8704,14 +8516,12 @@ pub struct TrustedFixedArrayBodyDescriptor {
 impl TrustedFixedArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<TrustedFixedArray>>(raw_object).arrow()
-                as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<TrustedFixedArray>>(raw_object).arrow()
+            as *const TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>)
     }
 }
 
-rt::forward!(TrustedFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TrustedFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8745,7 +8555,7 @@ impl ProtectedFixedArrayBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for ProtectedFixedArrayBodyDescriptor
 where
     BodyDescriptorBase: IterateProtectedPointer<ObjectVisitor>,
@@ -8756,7 +8566,7 @@ where
     }
 }
 
-rt::forward!(ProtectedFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ProtectedFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8767,14 +8577,14 @@ pub struct SloppyArgumentsElementsBodyDescriptor {
 impl SloppyArgumentsElementsBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::allocated_size(
+        TaggedArrayBase::allocated_size(
             unchecked_cast_heap_object::<Tagged<SloppyArgumentsElements>>(raw_object).arrow()
                 as *const TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>,
         )
     }
 }
 
-rt::forward!(SloppyArgumentsElementsBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(SloppyArgumentsElementsBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8785,14 +8595,12 @@ pub struct RegExpMatchInfoBodyDescriptor {
 impl RegExpMatchInfoBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<RegExpMatchInfo, Smi>>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<RegExpMatchInfo>>(raw_object).arrow()
-                as *const TaggedArrayBase<RegExpMatchInfo, Smi>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<RegExpMatchInfo>>(raw_object).arrow()
+            as *const TaggedArrayBase<RegExpMatchInfo, Smi>)
     }
 }
 
-rt::forward!(RegExpMatchInfoBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(RegExpMatchInfoBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8803,14 +8611,12 @@ pub struct ArrayListBodyDescriptor {
 impl ArrayListBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        TaggedArrayBase::<ArrayList, Object, HeapObject>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<ArrayList>>(raw_object).arrow()
-                as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<ArrayList>>(raw_object).arrow()
+            as *const TaggedArrayBase<ArrayList, Object, HeapObject>)
     }
 }
 
-rt::forward!(ArrayListBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ArrayListBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8825,7 +8631,7 @@ impl WeakArrayListBodyDescriptor {
     }
 }
 
-rt::forward!(WeakArrayListBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WeakArrayListBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8836,14 +8642,14 @@ pub struct ObjectBoilerplateDescriptionBodyDescriptor {
 impl ObjectBoilerplateDescriptionBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::allocated_size(
+        TaggedArrayBase::allocated_size(
             unchecked_cast_heap_object::<Tagged<ObjectBoilerplateDescription>>(raw_object).arrow()
                 as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
         )
     }
 }
 
-rt::forward!(ObjectBoilerplateDescriptionBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ObjectBoilerplateDescriptionBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8867,11 +8673,7 @@ impl FeedbackCellBodyDescriptor {
             offset_of!(FeedbackCell, value) as i32,
             v,
         );
-        BodyDescriptorBase::iterate_js_dispatch_entry::<ObjectVisitor, T>(
-            obj,
-            offset_of!(FeedbackCell, dispatch_handle) as i32,
-            v,
-        );
+        BodyDescriptorBase::iterate_js_dispatch_entry::<_, T>(obj, offset_of!(FeedbackCell, dispatch_handle) as i32, v);
     }
 
     #[inline]
@@ -8881,7 +8683,7 @@ impl FeedbackCellBodyDescriptor {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::iterate_pointer::<ObjectVisitorForwarder>(obj, offset_of!(FeedbackCell, value) as i32, v);
+        BodyDescriptorBase::iterate_pointer(obj, offset_of!(FeedbackCell, value) as i32, v);
         BodyDescriptorBase::iterate_js_dispatch_entry_object_visitor_forwarder(
             obj,
             offset_of!(FeedbackCell, dispatch_handle) as i32,
@@ -8893,7 +8695,7 @@ impl FeedbackCellBodyDescriptor {
     pub unsafe fn size_of(map: Tagged<Map>, object: TaggedHeapObject) -> i32 { size_of::<FeedbackCell>() as i32 }
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for FeedbackCellBodyDescriptor
 where
     BodyDescriptorBase: IteratePointer<ObjectVisitor>,
@@ -8905,7 +8707,7 @@ where
     }
 }
 
-rt::forward!(FeedbackCellBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(FeedbackCellBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8916,14 +8718,14 @@ pub struct ClosureFeedbackCellArrayBodyDescriptor {
 impl ClosureFeedbackCellArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::allocated_size(
+        TaggedArrayBase::allocated_size(
             unchecked_cast_heap_object::<Tagged<ClosureFeedbackCellArray>>(raw_object).arrow()
                 as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
         )
     }
 }
 
-rt::forward!(ClosureFeedbackCellArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ClosureFeedbackCellArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8934,14 +8736,12 @@ pub struct ScriptContextTableBodyDescriptor {
 impl ScriptContextTableBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        TaggedArrayBase::<ScriptContextTable, Context, HeapObject>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<ScriptContextTable>>(raw_object).arrow()
-                as *const TaggedArrayBase<ScriptContextTable, Context, HeapObject>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<ScriptContextTable>>(raw_object).arrow()
+            as *const TaggedArrayBase<ScriptContextTable, Context, HeapObject>)
     }
 }
 
-rt::forward!(ScriptContextTableBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ScriptContextTableBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8952,14 +8752,12 @@ pub struct WeakFixedArrayBodyDescriptor {
 impl WeakFixedArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<WeakFixedArray>>(raw_object).arrow()
-                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<WeakFixedArray>>(raw_object).arrow()
+            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>)
     }
 }
 
-rt::forward!(WeakFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WeakFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8970,14 +8768,14 @@ pub struct WeakHomomorphicFixedArrayBodyDescriptor {
 impl WeakHomomorphicFixedArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::allocated_size(
+        TaggedArrayBase::allocated_size(
             unchecked_cast_heap_object::<Tagged<WeakHomomorphicFixedArray>>(raw_object).arrow()
                 as *const TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
         )
     }
 }
 
-rt::forward!(WeakHomomorphicFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(WeakHomomorphicFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8988,14 +8786,12 @@ pub struct TrustedWeakFixedArrayBodyDescriptor {
 impl TrustedWeakFixedArrayBodyDescriptor {
     #[inline]
     pub unsafe fn size_of(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 {
-        TaggedArrayBase::<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>::allocated_size(
-            unchecked_cast_heap_object::<Tagged<TrustedWeakFixedArray>>(raw_object).arrow()
-                as *const TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>,
-        )
+        TaggedArrayBase::allocated_size(unchecked_cast_heap_object::<Tagged<TrustedWeakFixedArray>>(raw_object).arrow()
+            as *const TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>)
     }
 }
 
-rt::forward!(TrustedWeakFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(TrustedWeakFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9013,7 +8809,7 @@ impl ProtectedWeakFixedArrayBodyDescriptor {
     ) where
         T: VisitProtectedPointerProtectedMaybeObjectSlot,
     {
-        let host = trusted_cast::<TaggedHeapObject, Tagged<TrustedObject>, TrustedObject, HeapObject>(obj);
+        let host = trusted_cast::<TrustedObject, HeapObject, _, Tagged<TrustedObject>>(obj);
         let mut offset = ProtectedWeakFixedArray::offset_of_data_start();
         while offset < object_size {
             <T as VisitProtectedPointerProtectedMaybeObjectSlot>::visit_protected_pointer(
@@ -9034,7 +8830,7 @@ impl ProtectedWeakFixedArrayBodyDescriptor {
     ) where
         ObjectVisitor: VisitProtectedPointerProtectedMaybeObjectSlot_2,
     {
-        let host = trusted_cast::<TaggedHeapObject, Tagged<TrustedObject>, TrustedObject, HeapObject>(obj);
+        let host = trusted_cast::<TrustedObject, HeapObject, _, Tagged<TrustedObject>>(obj);
         let mut offset = ProtectedWeakFixedArray::offset_of_data_start();
         while offset < object_size {
             <ObjectVisitor as VisitProtectedPointerProtectedMaybeObjectSlot_2>::visit_protected_pointer(
@@ -9063,7 +8859,7 @@ pub trait VisitProtectedPointerProtectedMaybeObjectSlot: Sized {
     unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedMaybeObjectSlot);
 }
 
-impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, T, ()>
+impl<ObjectVisitor: Copy, T: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, T, ()>
     for ProtectedWeakFixedArrayBodyDescriptor
 where
     T: VisitProtectedPointerProtectedMaybeObjectSlot,
@@ -9074,7 +8870,7 @@ where
     }
 }
 
-rt::forward!(ProtectedWeakFixedArrayBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(ProtectedWeakFixedArrayBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9092,7 +8888,7 @@ impl DoubleStringCacheBodyDescriptor {
     ) where
         T: VisitPointer_2,
     {
-        let host = cast::<TaggedHeapObject, Tagged<DoubleStringCache>, DoubleStringCache, HeapObject>(obj);
+        let host = cast::<DoubleStringCache, HeapObject, _, Tagged<DoubleStringCache>>(obj);
         let mut offset = DoubleStringCache::offset_of_data_start();
         while offset < object_size {
             // Visit tagged value of each entry.
@@ -9115,7 +8911,7 @@ impl DoubleStringCacheBodyDescriptor {
     ) where
         ObjectVisitor: VisitPointer,
     {
-        let host = cast::<TaggedHeapObject, Tagged<DoubleStringCache>, DoubleStringCache, HeapObject>(obj);
+        let host = cast::<DoubleStringCache, HeapObject, _, Tagged<DoubleStringCache>>(obj);
         let mut offset = DoubleStringCache::offset_of_data_start();
         while offset < object_size {
             // Visit tagged value of each entry.
@@ -9135,7 +8931,7 @@ impl DoubleStringCacheBodyDescriptor {
     }
 }
 
-impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, (), ()>
+impl<ObjectVisitor: Copy> IterateBodyPromotedPageRecordMigratedSlotVisitor<ObjectVisitor, 0, 0, (), ()>
     for DoubleStringCacheBodyDescriptor
 where
     ObjectVisitor: VisitPointer,
@@ -9146,4 +8942,4 @@ where
     }
 }
 
-rt::forward!(DoubleStringCacheBodyDescriptor as SizeOf<0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);
+rt::forward!(DoubleStringCacheBodyDescriptor as SizeOf<0, 0>: size_of_(map: Tagged<Map>, raw_object: TaggedHeapObject) -> i32 = Self::size_of);

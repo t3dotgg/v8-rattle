@@ -6,9 +6,10 @@
 //
 // From src/builtins/builtins-inl.h, src/builtins/builtins.cc, src/builtins/builtins.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
-use crate::lib::functional::LtWithA;
+use crate::lib::functional::LtWithValue;
 use crate::lib::string::string;
 use crate::src::base::bounds::is_in_range;
 use crate::src::base::flags::{Flags, bitand_4};
@@ -45,7 +46,7 @@ use crate::src::objects::type_hints::StringAddFlags;
 use crate::src::sandbox::code_entrypoint_tag::{BYTECODE_HANDLER_ENTRYPOINT_TAG, CodeEntrypointTag, JS_ENTRYPOINT_TAG};
 use crate::src::sandbox::code_sandboxing_mode::CodeSandboxingMode;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
-use crate::src::utils::utils::{BytecodeOffset, print_f_io_file};
+use crate::src::utils::utils::{BytecodeOffset, printf_io_file};
 
 /// For cpp2rt, which moves the functions of builtins into these: `Generate_X` is
 /// `Generate::X`, and `Builtin_X` is `CppBuiltin::X`. A list in Rust can put a
@@ -61,6 +62,17 @@ pub struct Generate {
 pub struct CppBuiltin {
     pub _empty: u8,
 }
+
+// Convenience macro to avoid generating named accessors for all builtins.
+macro_rules! builtin_code {
+    ($isolate:expr) => {
+        crate::src::handles::handles::DirectHandle::from_handle(crate::src::builtins::builtins::Builtins::code_handle(
+            crate::src::execution::isolate::Isolate::builtins($isolate),
+            crate::builtin_definitions::builtin::DebugBreakTrampoline,
+        ))
+    };
+}
+pub(crate) use builtin_code;
 
 pub type Builtin = i32;
 
@@ -79,7 +91,7 @@ pub mod tiering_builtin {
 #[inline(always)]
 pub unsafe fn lt(a: Builtin, b: Builtin) -> bool { a < b }
 
-rt::forward!(Builtin as LtWithA: lt(a: Self, b: Self) -> bool = lt);
+rt::forward!(Builtin as LtWithValue: lt(a: Self, b: Self) -> bool = lt);
 
 #[inline(always)]
 pub unsafe fn inc(builtin: *mut Builtin) -> Builtin {
@@ -226,9 +238,11 @@ impl Builtins {
     pub unsafe fn IsTier0(builtin: Builtin) -> bool { builtin <= Self::kLastTier0 && Self::IsBuiltinId(builtin) }
 
     #[inline]
+    // DCHECK(is_builtin_id(id));
     pub unsafe fn FromInt(id: i32) -> Builtin { id }
 
     #[inline]
+    // DCHECK(is_builtin_id(id));
     pub unsafe fn ToInt(id: Builtin) -> i32 { id }
 
     /// True, iff the given builtin contains no isolate-specific code and can be
@@ -243,12 +257,17 @@ impl Builtins {
 
     /// Used by SetupIsolateDelegate and Deserializer.
     #[inline]
-    pub unsafe fn MarkInitialized(this: *mut Self) { (*this).initialized = true; }
+    pub unsafe fn MarkInitialized(this: *mut Self) {
+        rt::dcheck!(!(*this).initialized);
+        (*this).initialized = true;
+    }
 
     #[inline]
+    // DCHECK_NE(js_entry_handler_offset, 0);
     pub unsafe fn js_entry_handler_offset(this: *const Self) -> i32 { (*this).js_entry_handler_offset }
 
     #[inline]
+    // DCHECK_NE(jspi_prompt_handler_offset, 0);
     pub unsafe fn jspi_prompt_handler_offset(this: *const Self) -> i32 { (*this).jspi_prompt_handler_offset }
 
     #[inline]
@@ -521,6 +540,9 @@ impl Builtins {
         let am = argv_mode;
         let be = builtin_exit_frame;
         if switch_to_central_stack {
+            rt::dcheck!(result_size == 1);
+            rt::dcheck!(matches!(argv_mode, ArgvMode::Stack));
+            rt::dcheck!(builtin_exit_frame == false);
             return builtin::WasmCEntry;
         }
         if rs == 1 && matches!(am, ArgvMode::Stack) && !be {
@@ -583,6 +605,11 @@ impl Builtins {
     pub unsafe fn EntryOf(builtin: Builtin, isolate: *mut Isolate) -> usize {
         // We don't use the isolate-specific copy of the WasmToJS wrapper; use
         // embedded_entry_of() instead to get the isolate-independent copy.
+        rt::dcheck!(
+            builtin != builtin::WasmToJsWrapperCSA
+                && builtin != builtin::WasmToJsWrapperAsm
+                && builtin != builtin::WasmToJsWrapperInvalidSig
+        );
         *Isolate::builtin_entry_table(isolate).offset(Self::ToInt(builtin) as isize)
     }
 
@@ -630,8 +657,8 @@ impl Builtins {
     #[inline]
     pub unsafe fn IsDisabled(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
-        if bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::NonJSLinkage).not()
-            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::Enabled).not()
+        // DCHECK_EQ(has_js_linkage(builtin), !(flags & JSBuiltinStateFlag::NonJSLinkage));
+        if bitand_4(flags, JSBuiltinStateFlag::NonJSLinkage).not() && bitand_4(flags, JSBuiltinStateFlag::Enabled).not()
         {
             return true;
         }
@@ -670,8 +697,9 @@ impl Builtins {
     #[inline]
     pub unsafe fn IsEnabledAndNotJSTrampoline(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
-        if bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::Enabled).to_i32() != 0
-            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::CoreV8JSTrampoline).not()
+        // DCHECK_EQ(has_js_linkage(builtin), !(flags & JSBuiltinStateFlag::NonJSLinkage));
+        if bitand_4(flags, JSBuiltinStateFlag::Enabled).to_mask_type() != 0
+            && bitand_4(flags, JSBuiltinStateFlag::CoreV8JSTrampoline).not()
         {
             return true;
         }
@@ -691,12 +719,19 @@ impl Builtins {
         parameter_count as i32 == Self::GetFormalParameterCount(builtin) && Self::IsEnabledAndNotJSTrampoline(builtin)
     }
 
+    // DCHECK(Builtins::kind_of(builtin) == TFJ || Builtins::kind_of(builtin) == TFC || Builtins::kind_of(builtin) ==
+    //     TFS);
     pub unsafe fn GetContinuationBytecodeOffset(builtin: Builtin) -> BytecodeOffset {
         BytecodeOffset::new(BytecodeOffset::FIRST_BUILTIN_CONTINUATION_ID.wrapping_add(Self::ToInt(builtin)))
     }
 
     pub unsafe fn GetBuiltinFromBytecodeOffset(id: BytecodeOffset) -> Builtin {
         let builtin = Self::FromInt(id.to_int().wrapping_sub(BytecodeOffset::FIRST_BUILTIN_CONTINUATION_ID));
+        rt::dcheck!(
+            Self::KindOf(builtin) == Self::TFJ
+                || Self::KindOf(builtin) == Self::TFC
+                || Self::KindOf(builtin) == Self::TFS
+        );
         builtin
     }
 
@@ -711,7 +746,7 @@ impl Builtins {
         }
         // May be called during initialization (disassembler).
         if !(*this).initialized {
-            return std::ptr::null::<i8>();
+            return ptr::null();
         }
         let mut builtin_ix = Self::kFirst;
         while builtin_ix <= Self::kLast {
@@ -720,7 +755,7 @@ impl Builtins {
             }
             inc(&raw mut builtin_ix);
         }
-        std::ptr::null::<i8>()
+        ptr::null()
     }
 
     /// Returns given builtin's slot in the main builtin table.
@@ -731,19 +766,22 @@ impl Builtins {
 
     /// Returns given builtin's slot in the tier0 builtin table.
     pub unsafe fn builtin_tier0_slot(this: *mut Self, builtin: Builtin) -> FullObjectSlot {
+        rt::dcheck!(Self::IsTier0(builtin));
         let location = Isolate::builtin_tier0_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
         FullObjectSlot::with_ptr_ptr(location)
     }
 
     /// Used by CreateOffHeapTrampolines in isolate.cc.
     pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: Tagged<Code>) {
+        // DCHECK_EQ(builtin, code->builtin_id());
+        // DCHECK(Internals::has_heap_object_tag(code.ptr()));
         // The given builtin may be uninitialized thus we cannot check its type here.
         *Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize) = code.base.base.ptr();
     }
 
     pub unsafe fn code(this: *mut Self, builtin: Builtin) -> Tagged<Code> {
         let ptr = *Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
-        trusted_cast::<TaggedObject, Tagged<Code>, Code, Object>(TaggedObject::with_o(ptr))
+        trusted_cast::<Code, Object, _, _>(TaggedObject::with_usize(ptr))
     }
 
     pub unsafe fn code_handle(this: *mut Self, builtin: Builtin) -> Handle<Code> {
@@ -751,6 +789,7 @@ impl Builtins {
         Handle::with_location(location)
     }
 
+    // DCHECK(Builtins::kind_of(builtin) == TFJ_TSA || Builtins::kind_of(builtin) == TFJ);
     pub unsafe fn GetStackParameterCount(builtin: Builtin) -> i32 { crate::builtin_table::ParameterCount(builtin) }
 
     /// Checks that the formal parameter count specified in CPP macro matches
@@ -760,6 +799,7 @@ impl Builtins {
         function_length: i32,
         formal_parameter_count_with_receiver: i32,
     ) -> bool {
+        rt::dcheck!(0 <= function_length);
         if !Self::IsBuiltinId(builtin) {
             return true;
         }
@@ -792,6 +832,7 @@ impl Builtins {
         Self::CallInterfaceDescriptorFor(builtin).eq(JSTrampolineDescriptor::new().base.base.base)
     }
 
+    // DCHECK(is_builtin_id(index));
     pub unsafe fn name(builtin: Builtin) -> *const i8 { crate::builtin_table::Name(builtin) }
 
     pub unsafe fn NameForStackTrace(isolate: *mut Isolate, builtin: Builtin) -> *const i8 {
@@ -843,21 +884,23 @@ impl Builtins {
                 // because it's similar to {UNREACHABLE()}, but contrary to that a
                 // careful caller can also check the value and use it as an "is a
                 // name available for this builtin?" check.
-                std::ptr::null::<i8>()
+                ptr::null()
             }
         }
     }
 
     /// Support for --print-builtin-size and --print-builtin-code.
+    // DCHECK(v8_flags.print_builtin_code);
     pub unsafe fn PrintBuiltinCode(this: *mut Self) {}
 
     pub unsafe fn PrintBuiltinSize(this: *mut Self) {
+        // DCHECK(v8_flags.print_builtin_size);
         let mut builtin = Self::kFirst;
         while builtin <= Self::kLast {
             let builtin_name = Self::name(builtin);
             let kind = Self::KindNameOf(builtin);
             let code = Self::code(this, builtin);
-            print_f_io_file(
+            printf_io_file(
                 *stdout.p(),
                 c"%s Builtin, %s, %d\n".as_ptr(),
                 rt::va!(kind, builtin_name, Code::instruction_size(code.arrow())),
@@ -868,6 +911,7 @@ impl Builtins {
 
     /// Returns the C++ entry point for builtins implemented in C++, and the null
     /// Address otherwise.
+    // DCHECK(Builtins::is_cpp(builtin));
     pub unsafe fn CppEntryOf(builtin: Builtin) -> usize { crate::builtin_table::CppEntry(builtin) }
 
     pub unsafe fn EmbeddedEntryOf(builtin: Builtin) -> usize {
@@ -907,6 +951,8 @@ impl Builtins {
         // The entry table.
         let mut i = Self::kFirst;
         while i <= Self::kLast {
+            // DCHECK(Builtins::is_builtin_id(isolate->builtins()->code(i)->builtin_id()));
+            // DCHECK(!isolate->builtins()->code(i)->has_instruction_stream());
             let builtin_id = i;
             *IsolateData::builtin_entry_table(isolate_data).offset(Self::ToInt(i) as isize) =
                 EmbeddedData::instruction_start_of(&raw const embedded_data, builtin_id);
@@ -934,13 +980,13 @@ impl Builtins {
         let _scope = rt::scoped(HandleScope::new(isolate));
         while i < Self::ToInt(builtin::FirstBytecodeHandler) {
             let builtin_code = DirectHandle::<Code>::from_slot(builtins.offset(i as isize));
-            let code = cast::<DirectHandle<Code>, DirectHandle<AbstractCode>, AbstractCode, Code>(builtin_code);
+            let code = cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(builtin_code);
             Logger::code_create_event(Isolate::logger(isolate), CodeTag::Builtin, code, Self::name(Self::FromInt(i)));
             i += 1;
         }
         while i < crate::builtin_definitions::COUNT {
             let builtin_code = DirectHandle::<Code>::from_slot(builtins.offset(i as isize));
-            let code = cast::<DirectHandle<Code>, DirectHandle<AbstractCode>, AbstractCode, Code>(builtin_code);
+            let code = cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(builtin_code);
             let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
             let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
             {
@@ -949,7 +995,7 @@ impl Builtins {
                     Isolate::logger(isolate),
                     CodeTag::BytecodeHandler,
                     code,
-                    string::c_str({
+                    string::c_str_i8({
                         Bytecodes::to_string_with_operand_scale(t.p(), bytecode, scale, c".".as_ptr());
                         t.live()
                     }),
@@ -961,6 +1007,8 @@ impl Builtins {
 
     /// Creates a copy of InterpreterEntryTrampolineForProfiling in the code space.
     pub unsafe fn CreateInterpreterEntryTrampolineForProfiling(isolate: *mut Isolate) -> DirectHandle<Code> {
+        rt::dcheck!(!Isolate::embedded_blob_code(isolate).is_null());
+        rt::dcheck!(0 != Isolate::embedded_blob_code_size(isolate));
         let code = Self::code(Isolate::builtins(isolate), builtin::InterpreterEntryTrampolineForProfiling);
         let mut desc = CodeDesc::new();
         desc.buffer = Code::instruction_start(code.arrow()) as *mut u8;
@@ -969,10 +1017,15 @@ impl Builtins {
         desc.instr_size = instruction_size;
         // Ensure the code doesn't require creation of metadata, otherwise respective
         // fields of CodeDesc should be initialized.
+        // DCHECK_EQ(code->safepoint_table_size(), 0);
+        // DCHECK_EQ(code->handler_table_size(), 0);
+        // DCHECK_EQ(code->constant_pool_size(), 0);
         // TODO(v8:11036): The following DCHECK currently fails if the mksnapshot is
         // run with enabled code comments, i.e. --interpreted_frames_native_stack is
         // incompatible with --code-comments at mksnapshot-time. If ever needed,
         // implement support.
+        // DCHECK_EQ(code->code_comments_size(), 0);
+        // DCHECK_EQ(code->unwinding_info_size(), 0);
         desc.safepoint_table_offset = instruction_size;
         desc.handler_table_offset = instruction_size;
         desc.constant_pool_offset = instruction_size;
@@ -981,13 +1034,14 @@ impl Builtins {
         // Mimic the InterpreterEntryTrampoline.
         {
             rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::BUILTIN));
-            DirectHandle::<Code>::from_handle(CodeBuilder::build(CodeBuilder::set_builtin(
+            DirectHandle::from_handle(CodeBuilder::build(CodeBuilder::set_builtin(
                 t,
                 builtin::InterpreterEntryTrampoline,
             )))
         }
     }
 
+    // DCHECK(is_builtin_id(builtin));
     pub unsafe fn KindOf(builtin: Builtin) -> Builtins_Kind { crate::builtin_table::KindOf(builtin) }
 
     pub unsafe fn KindNameOf(builtin: Builtin) -> *const i8 {
@@ -1070,7 +1124,7 @@ impl Builtins {
         target: DirectHandle<JSFunction>,
         target_global_proxy: DirectHandle<JSObject>,
     ) -> bool {
-        if V8_FLAGS.allow_unsafe_function_constructor.to_bool() {
+        if V8_FLAGS.allow_unsafe_function_constructor.to_value() {
             return true;
         }
         let impl_ = Isolate::handle_scope_implementer(isolate);
@@ -1088,7 +1142,7 @@ impl Builtins {
     pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<JSBuiltinStateFlag, i32> {
         if crate::builtin_table::IsTemporal(builtin) {
             return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                if V8_FLAGS.harmony_temporal.to_bool() {
+                if V8_FLAGS.harmony_temporal.to_value() {
                     JSBuiltinStateFlag::EnabledFlagDependentLazy
                 } else {
                     JSBuiltinStateFlag::DisabledFlagDependentLazy
@@ -1262,7 +1316,7 @@ impl Builtins {
             }
             builtin::WebAssemblySuspending => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if !FlagValues::WASM_JITLESS.to_bool() {
+                    if !FlagValues::WASM_JITLESS.to_value() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
                         JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
@@ -1287,40 +1341,22 @@ impl Builtins {
             //
             // --enable-experimental-regexp-engine
             builtin::RegExpPrototypeLinearGetter => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.enable_experimental_regexp_engine.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
+                return_flag_dependent_builtin_state!(V8_FLAGS.enable_experimental_regexp_engine)
             }
             // --js-source-phase-imports
             builtin::IllegalInvocationThrower | builtin::AbstractModuleSourceToStringTag => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_source_phase_imports.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
+                return_flag_dependent_builtin_state!(V8_FLAGS.js_source_phase_imports)
             }
             // --harmony-shadow-realm
             builtin::ShadowRealmConstructor
             | builtin::ShadowRealmPrototypeEvaluate
             | builtin::ShadowRealmPrototypeImportValue
             | builtin::ShadowRealmImportValueRejected => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.harmony_shadow_realm.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
+                return_flag_dependent_builtin_state!(V8_FLAGS.harmony_shadow_realm)
             }
             builtin::ShadowRealmImportValueFulfilled => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.harmony_shadow_realm.to_bool() {
+                    if V8_FLAGS.harmony_shadow_realm.to_value() {
                         JSBuiltinStateFlag::EnabledFlagDependentLazy
                     } else {
                         JSBuiltinStateFlag::DisabledFlagDependentLazy
@@ -1328,67 +1364,23 @@ impl Builtins {
                 );
             }
             // --js-iterator-sequencing:
-            builtin::IteratorConcat => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_iterator_sequencing.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
-            }
+            builtin::IteratorConcat => return_flag_dependent_builtin_state!(V8_FLAGS.js_iterator_sequencing),
             // --js-joint-iteration:
             builtin::IteratorZip | builtin::IteratorZipKeyed => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_joint_iteration.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
+                return_flag_dependent_builtin_state!(V8_FLAGS.js_joint_iteration)
             }
             // --js-immutable-arraybuffer
             builtin::ArrayBufferPrototypeGetImmutable
             | builtin::ArrayBufferPrototypeTransferToImmutable
             | builtin::ArrayBufferPrototypeSliceToImmutable => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_immutable_arraybuffer.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
+                return_flag_dependent_builtin_state!(V8_FLAGS.js_immutable_arraybuffer)
             }
             // --enable-queue-microtask
-            builtin::GlobalQueueMicrotask => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.enable_queue_microtask.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
-            }
+            builtin::GlobalQueueMicrotask => return_flag_dependent_builtin_state!(V8_FLAGS.enable_queue_microtask),
             // --js-iterator-join
-            builtin::IteratorPrototypeJoin => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_iterator_join.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
-            }
+            builtin::IteratorPrototypeJoin => return_flag_dependent_builtin_state!(V8_FLAGS.js_iterator_join),
             // --js-iterator-includes
-            builtin::IteratorPrototypeIncludes => {
-                return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if V8_FLAGS.js_iterator_includes.to_bool() {
-                        JSBuiltinStateFlag::EnabledFlagDependent
-                    } else {
-                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
-                    },
-                );
-            }
+            builtin::IteratorPrototypeIncludes => return_flag_dependent_builtin_state!(V8_FLAGS.js_iterator_includes),
             _ => {
                 // Treat all other JS builtins as mandatory core JS language builtins.
                 // This will allow us to detect optional builtins (because mandatory JS
@@ -1405,6 +1397,18 @@ impl Builtins {
         }
     }
 }
+
+// Helper macro for returning optional builtin's state depending on whether
+// the respective feature is enabled or not.
+// In debug mode it also verifies that the state of the feature hasn't changed
+// since previous check. This might happen in unit tests if they flip feature
+// flags back and forth before Isolate deinitialization.
+macro_rules! return_flag_dependent_builtin_state {
+    ($is_feature_enabled:expr) => {
+        return <crate::src::base::flags::Flags<crate::src::builtins::builtins::JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(if $is_feature_enabled.to_value() { crate::src::builtins::builtins::JSBuiltinStateFlag::EnabledFlagDependent } else { crate::src::builtins::builtins::JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT })
+    };
+}
+pub(crate) use return_flag_dependent_builtin_state;
 
 pub unsafe fn example_builtin_for_torque_function_pointer_type(function_pointer_type_id: usize) -> Builtin {
     match function_pointer_type_id {

@@ -128,11 +128,13 @@ const _: () = assert!(LAST_TRUSTED_POINTER_TAG as i32 <= 0x7f);
 /// which is guaranteed to crash on use. This is slightly more efficient than
 /// the generic tag-extract-and-compare approach.
 #[inline(always)]
+// DCHECK_NE(tag, TRUSTED_POINTER_NULL_TAG);
 pub unsafe fn is_fast_trusted_pointer_tag(tag: TrustedPointerTag) -> bool { is_power_of_two_trusted_pointer_tag(tag) }
 
 /// Tag ranges are "fast" if they can be untagged with a single AND operation.
 #[inline(always)]
 pub unsafe fn is_fast_trusted_pointer_tag_range(tag_range: CppHeapPointerTagRange) -> bool {
+    rt::dcheck!(tag_range.first != TRUSTED_POINTER_NULL_TAG);
     // A tag range is "fast" (i.e. can be untagged via a single mask) if either:
     // 1. It contains a single tag which is "fast" (a power of two).
     // 2. It starts at 1 and ends at a power-of-two minus one.
@@ -151,6 +153,7 @@ pub unsafe fn is_fast_trusted_pointer_tag_range(tag_range: CppHeapPointerTagRang
 }
 
 #[inline(always)]
+// DCHECK(is_fast_trusted_pointer_tag_range(tag_range));
 pub unsafe fn compute_untagging_mask_for_fast_trusted_pointer_tag(tag_range: CppHeapPointerTagRange) -> usize {
     !(((tag_range.last as usize) << TRUSTED_POINTER_TABLE_TAG_SHIFT) | TRUSTED_POINTER_TABLE_MARK_BIT)
 }
@@ -190,6 +193,8 @@ const _: () = assert!(
 );
 
 #[inline(always)]
+// DCHECK(tag_range == ALL_TRUSTED_POINTER_TAGS || is_shared_trusted_pointer_type(tag_range.first) ==
+//     is_shared_trusted_pointer_type(tag_range.last));
 pub unsafe fn is_shared_trusted_pointer_type(tag_range: CppHeapPointerTagRange) -> bool {
     ALL_SHARED_TRUSTED_POINTER_TAGS.contains_2(tag_range)
 }
@@ -234,14 +239,14 @@ pub unsafe fn trusted_pointer_tag_from_instance_type(
             REGEXP_DATA_TRUSTED_POINTER_TAG
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            if *SharedFlag::to_bool(&raw const shared) {
+            if *SharedFlag::to_ref(&raw const shared) {
                 SHARED_WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             } else {
                 WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             }
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            if *SharedFlag::to_bool(&raw const shared) {
+            if *SharedFlag::to_ref(&raw const shared) {
                 SHARED_WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG
             } else {
                 WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG

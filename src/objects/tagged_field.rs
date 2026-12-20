@@ -4,9 +4,9 @@
 //
 // From src/objects/tagged-field-inl.h, src/objects/tagged-field.h
 
+use std::marker::PhantomData;
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::src::api::api;
 use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
@@ -73,7 +73,7 @@ use crate::src::utils::boxed_float::Float64;
 #[derive(Clone, Copy)]
 pub struct TaggedMember<T, CompressionScheme = V8HeapCompressionSchemeImpl<MainCage>> {
     pub base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-    pub _of: std::marker::PhantomData<(T, CompressionScheme)>,
+    pub _of: PhantomData<(T, CompressionScheme)>,
 }
 
 pub type TaggedMemberMap = TaggedMember<Union4<JSReceiver, Map, Tuple2, TheHole>>;
@@ -91,7 +91,7 @@ pub type TaggedMemberTrustedObject =
 impl<T: Copy> TaggedMember<T> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new(), _of: std::marker::PhantomData }
+        Self { base: TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new(), _of: PhantomData }
     }
 
     #[inline]
@@ -138,30 +138,22 @@ impl<T: Copy> TaggedMember<T> {
         value: TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        Self::store_no_write_barrier::<TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(
-            this, value,
-        );
-        Self::write_barrier::<TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(
-            this, host, value, mode,
-        );
+        Self::store_no_write_barrier(this, value);
+        Self::write_barrier(this, host, value, mode);
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier_tagged(this: *mut Self, value: Tagged<T>) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier_union(this: *mut Self, value: TaggedUnion<T>) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
@@ -171,10 +163,8 @@ impl<T: Copy> TaggedMember<T> {
         this: *mut Self,
         value: TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
@@ -184,6 +174,7 @@ impl<T: Copy> TaggedMember<T> {
     where
         heap_write_barrier::WriteBarrier: ForValue<U, T>,
     {
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(Tagged(host)));
         <heap_write_barrier::WriteBarrier as ForValue<U, T>>::for_value(
             host,
             this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
@@ -199,14 +190,14 @@ impl<T: Copy> TaggedMember<T> {
 #[derive(Clone, Copy)]
 pub struct SmiBitFieldMember<Group> {
     pub base: TaggedMember<Smi>,
-    pub _of: std::marker::PhantomData<Group>,
+    pub _of: PhantomData<Group>,
 }
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct UnalignedValueMember<T, const N: usize> {
     pub storage: [i8; N],
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> UnalignedValueMember<T, 8> {
@@ -230,7 +221,7 @@ impl<T: Copy> UnalignedValueMember<T, 8> {
 impl UnalignedValueMember<usize, 8> {
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: usize) {
-        write_unaligned_value_i8::<usize>(&raw mut (*this).storage as *mut i8, value);
+        write_unaligned_value_i8(&raw mut (*this).storage as *mut i8, value);
     }
 }
 
@@ -246,6 +237,7 @@ impl UnalignedValueMember<HashSeedData, 32> {
     pub unsafe fn address(this: *const Self) -> *const HashSeedData {
         // Only safe to call when the storage was aligned after all by careful
         // heap allocation.
+        // DCHECK_EQ(reinterpret_cast<Address>(storage) % alignof(T), 0);
         &raw const (*this).storage as *const HashSeedData
     }
 
@@ -253,6 +245,7 @@ impl UnalignedValueMember<HashSeedData, 32> {
     pub unsafe fn address_mut(this: *mut Self) -> *mut HashSeedData {
         // Only safe to call when the storage was aligned after all by careful
         // heap allocation.
+        // DCHECK_EQ(reinterpret_cast<Address>(storage) % alignof(T), 0);
         &raw mut (*this).storage as *mut HashSeedData
     }
 }
@@ -265,8 +258,8 @@ pub trait ReadUnalignedValue<V>: Sized {
     unsafe fn read_unaligned_value(p: *const i8) -> V;
 }
 
-rt::forward!(UnalignedValueMember<usize, 8> as SetValue<usize>: set_value(this: *mut Self, value: usize) = UnalignedValueMember::<usize, 8>::set_value);
-rt::forward!(UnalignedValueMember<Float64, 8> as SetValue<Float64>: set_value(this: *mut Self, value: Float64) = UnalignedValueMember::<Float64, 8>::set_value);
+rt::forward!(UnalignedValueMember<usize, 8> as SetValue<usize>: set_value(this: *mut Self, value: usize) = Self::set_value);
+rt::forward!(UnalignedValueMember<Float64, 8> as SetValue<Float64>: set_value(this: *mut Self, value: Float64) = Self::set_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -277,20 +270,17 @@ pub struct UnalignedDoubleMember {
 impl UnalignedDoubleMember {
     #[inline]
     pub unsafe fn construct(this: *mut Self, value: Float64) {
-        UnalignedValueMember::<Float64, 8>::construct(this as *mut UnalignedValueMember<Float64, 8>, value);
+        UnalignedValueMember::construct(this as *mut UnalignedValueMember<Float64, 8>, value);
     }
 
     #[inline]
     pub unsafe fn construct_from_f64(this: *mut Self, value: f64) {
-        UnalignedValueMember::<Float64, 8>::construct(
-            this as *mut UnalignedValueMember<Float64, 8>,
-            Float64::from_maybe_nan(value),
-        );
+        UnalignedValueMember::construct(this as *mut UnalignedValueMember<Float64, 8>, Float64::from_maybe_nan(value));
     }
 
     #[inline]
     pub unsafe fn value(this: *const Self) -> f64 {
-        Float64::get_scalar(&UnalignedValueMember::<Float64, 8>::value(this as *const UnalignedValueMember<Float64, 8>))
+        Float64::get_scalar(&UnalignedValueMember::value(this as *const UnalignedValueMember<Float64, 8>))
     }
 
     #[inline]
@@ -303,7 +293,7 @@ impl UnalignedDoubleMember {
 
     #[inline]
     pub unsafe fn value_as_bits(this: *const Self) -> usize {
-        UnalignedValueMember::<Float64, 8>::value(this as *const UnalignedValueMember<Float64, 8>).get_bits()
+        UnalignedValueMember::value(this as *const UnalignedValueMember<Float64, 8>).get_bits()
     }
 
     #[inline]
@@ -332,7 +322,7 @@ pub struct JSDispatchHandleMember {
 
 impl JSDispatchHandleMember {
     #[inline]
-    pub unsafe fn new() -> Self { Self { storage: atomic::<u32, AtomicBaseTrue<u32>>::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { storage: atomic::from_value(0) } }
 }
 
 const _: () = assert!(size_of::<JSDispatchHandleMember>() == size_of::<u32>());
@@ -349,7 +339,7 @@ const _: () = assert!(size_of::<JSDispatchHandleMember>() == size_of::<u32>());
 #[derive(Clone, Copy)]
 pub struct TaggedField<T, const FIELD_OFFSET: i32 = 0, CompressionScheme = V8HeapCompressionSchemeImpl<MainCage>> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(T, CompressionScheme)>,
+    pub _of: PhantomData<(T, CompressionScheme)>,
 }
 
 impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
@@ -386,7 +376,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     where
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
-        <Tagged<T>>::with_ptr(Self::tagged_to_full(self.base.ptr()))
+        Tagged::with_ptr(Self::tagged_to_full(self.base.ptr()))
     }
 
     #[inline]
@@ -394,7 +384,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     where
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
-        <TaggedUnion<T>>::with_ptr_2(Self::tagged_to_full(self.base.ptr()))
+        TaggedUnion::with_ptr_2(Self::tagged_to_full(self.base.ptr()))
     }
 
     #[inline]
@@ -402,7 +392,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     where
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
-        TaggedUnion::<T, TaggedObject>::with_ptr_2(Self::tagged_to_full(self.base.ptr()))
+        TaggedUnion::with_ptr_2(Self::tagged_to_full(self.base.ptr()))
     }
 
     #[inline]
@@ -410,7 +400,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     where
         Self: WriteBarrier<Tagged<T>>,
     {
-        Self::store_no_write_barrier::<Tagged<T>>(this, value);
+        Self::store_no_write_barrier(this, value);
         <Self as WriteBarrier<Tagged<T>>>::write_barrier(this, host, value, mode);
     }
 
@@ -423,7 +413,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     ) where
         Self: WriteBarrier<TaggedUnion<T>>,
     {
-        Self::store_no_write_barrier::<TaggedUnion<T>>(this, value);
+        Self::store_no_write_barrier(this, value);
         <Self as WriteBarrier<TaggedUnion<T>>>::write_barrier(this, host, value, mode);
     }
 
@@ -436,7 +426,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     ) where
         Self: WriteBarrier<TaggedUnion<T, TaggedObject>>,
     {
-        Self::store_no_write_barrier::<TaggedUnion<T, TaggedObject>>(this, value);
+        Self::store_no_write_barrier(this, value);
         <Self as WriteBarrier<TaggedUnion<T, TaggedObject>>>::write_barrier(this, host, value, mode);
     }
 
@@ -446,10 +436,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
         V: New<usize>,
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
-        <V as New<usize>>::new(Self::tagged_to_full(AsAtomic32::relaxed_load::<u32>(TaggedImpl::<
-            { HeapObjectReferenceType::WEAK as i32 },
-            u32,
-        >::ptr_location(
+        <V as New<usize>>::new(Self::tagged_to_full(AsAtomic32::relaxed_load(TaggedImpl::ptr_location(
             this as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         ))))
     }
@@ -469,10 +456,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
         V: New<usize>,
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
-        <V as New<usize>>::new(Self::tagged_to_full(AsAtomic32::acquire_load_const::<u32>(TaggedImpl::<
-            { HeapObjectReferenceType::WEAK as i32 },
-            u32,
-        >::ptr_location(
+        <V as New<usize>>::new(Self::tagged_to_full(AsAtomic32::acquire_load_const(TaggedImpl::ptr_location(
             this as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         ))))
     }
@@ -496,30 +480,24 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier(this: *mut Self, value: Tagged<T>) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier_tagged(this: *mut Self, value: TaggedUnion<T>) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier_tagged_2(this: *mut Self, value: TaggedUnion<T, TaggedObject>) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
@@ -529,20 +507,16 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
         this: *mut Self,
         value: TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier(this: *mut Self, value: TaggedUnion<T, TaggedObject>) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.base.ptr()),
         );
     }
@@ -550,6 +524,7 @@ impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
 
 impl TaggedMember<Smi> {
     #[inline]
+    // DCHECK(HAS_SMI_TAG(tagged_value));
     pub unsafe fn tagged_to_full_smi(tagged_value: u32) -> usize {
         V8HeapCompressionScheme::decompress_tagged_signed(tagged_value)
     }
@@ -558,7 +533,7 @@ impl TaggedMember<Smi> {
     pub unsafe fn construct_from_smi(this: *mut Self, value: TaggedSmi) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::store_no_write_barrier::<TaggedSmi>(this, value);
+        Self::store_no_write_barrier(this, value);
     }
 
     #[inline]
@@ -566,15 +541,12 @@ impl TaggedMember<Smi> {
 
     #[inline]
     pub unsafe fn store_smi(this: *mut Self, host: *mut HeapObject, value: TaggedSmi, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier::<TaggedSmi>(this, value);
+        Self::store_no_write_barrier(this, value);
     }
 
     #[inline]
     pub unsafe fn relaxed_load_smi(this: *const Self) -> TaggedSmi {
-        TaggedSmi::with_ptr(Self::tagged_to_full_smi(AsAtomic32::relaxed_load::<u32>(TaggedImpl::<
-            { HeapObjectReferenceType::WEAK as i32 },
-            u32,
-        >::ptr_location(
+        TaggedSmi::with_ptr(Self::tagged_to_full_smi(AsAtomic32::relaxed_load(TaggedImpl::ptr_location(
             this as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         ))))
     }
@@ -586,10 +558,7 @@ impl TaggedMember<Smi> {
 
     #[inline]
     pub unsafe fn acquire_load_smi(this: *const Self) -> TaggedSmi {
-        TaggedSmi::with_ptr(Self::tagged_to_full_smi(AsAtomic32::acquire_load_const::<u32>(TaggedImpl::<
-            { HeapObjectReferenceType::WEAK as i32 },
-            u32,
-        >::ptr_location(
+        TaggedSmi::with_ptr(Self::tagged_to_full_smi(AsAtomic32::acquire_load_const(TaggedImpl::ptr_location(
             this as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
         ))))
     }
@@ -601,20 +570,16 @@ impl TaggedMember<Smi> {
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier_smi(this: *mut Self, value: TaggedSmi) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier_smi(this: *mut Self, value: TaggedSmi) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
@@ -625,7 +590,7 @@ impl TaggedMember<Object> {
     pub unsafe fn construct_from_object(this: *mut Self, value: TaggedSmi) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::store_no_write_barrier::<TaggedObject>(this, TaggedObject::from_tagged_impl(value.base));
+        Self::store_no_write_barrier(this, TaggedObject::from_tagged_impl(value.base));
     }
 
     #[inline]
@@ -637,7 +602,7 @@ impl TaggedMember<Object> {
     ) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::relaxed_store::<TaggedObject>(
+        Self::relaxed_store(
             this,
             AllocationWitness::object(witness),
             value,
@@ -646,30 +611,26 @@ impl TaggedMember<Object> {
     }
 
     #[inline]
-    pub unsafe fn load_object(self) -> TaggedObject { TaggedObject::with_o(Self::tagged_to_full(self.base.ptr())) }
+    pub unsafe fn load_object(self) -> TaggedObject { TaggedObject::with_usize(Self::tagged_to_full(self.base.ptr())) }
 
     #[inline]
     pub unsafe fn store_object(this: *mut Self, host: *mut HeapObject, value: TaggedObject, mode: WriteBarrierMode) {
-        Self::store_no_write_barrier::<TaggedObject>(this, value);
-        Self::write_barrier::<TaggedObject>(this, host, value, mode);
+        Self::store_no_write_barrier(this, value);
+        Self::write_barrier(this, host, value, mode);
     }
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier_object(this: *mut Self, value: TaggedObject) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier_object(this: *mut Self, value: TaggedObject) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
@@ -683,7 +644,7 @@ impl TaggedMember<HeapObject> {
     ) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::store_no_write_barrier::<TaggedHeapObject>(this, value.base.base);
+        Self::store_no_write_barrier(this, value.base.base);
     }
 
     #[inline]
@@ -698,26 +659,22 @@ impl TaggedMember<HeapObject> {
         value: TaggedHeapObject,
         mode: WriteBarrierMode,
     ) {
-        Self::store_no_write_barrier::<TaggedHeapObject>(this, value);
-        Self::write_barrier::<TaggedHeapObject>(this, host, value, mode);
+        Self::store_no_write_barrier(this, value);
+        Self::write_barrier(this, host, value, mode);
     }
 
     #[inline]
     pub unsafe fn relaxed_store_no_write_barrier_heap_object(this: *mut Self, value: TaggedHeapObject) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
 
     #[inline]
     pub unsafe fn release_store_no_write_barrier_heap_object(this: *mut Self, value: TaggedHeapObject) {
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::ptr_location_mut(
-                this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
+            TaggedImpl::ptr_location_mut(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>),
             Self::full_to_tagged(value.base.ptr()),
         );
     }
@@ -728,7 +685,7 @@ impl TaggedMember<Object> {
     pub unsafe fn construct_from_read_only_2<U: Copy>(this: *mut Self, value: TaggedReadOnly<ReadOnly<U>, Tagged<U>>) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::store_no_write_barrier::<TaggedObject>(this, TaggedObject::from_tagged_impl(value.base.base.base));
+        Self::store_no_write_barrier(this, TaggedObject::from_tagged_impl(value.base.base.base));
     }
 }
 
@@ -750,7 +707,7 @@ where
     }
 }
 
-rt::forward!(TaggedMember<Object> as StoreWithHost<TaggedObject>: store(this: *mut Self, host: *mut HeapObject, value: TaggedObject, mode: WriteBarrierMode) = <TaggedMember<Object>>::store_object);
+rt::forward!(TaggedMember<Object> as StoreWithHost<TaggedObject>: store(this: *mut Self, host: *mut HeapObject, value: TaggedObject, mode: WriteBarrierMode) = Self::store_object);
 
 impl<T: Copy, U: Copy> StoreWithHost<TaggedUnion<T>> for TaggedMember<T, V8HeapCompressionSchemeImpl<U>>
 where
@@ -792,9 +749,9 @@ impl<T: Copy, U: Copy> RelaxedStoreNoWriteBarrier<Tagged<T>> for TaggedMember<T,
     }
 }
 
-rt::forward!(TaggedMember<HeapObject> as RelaxedStoreNoWriteBarrier<TaggedHeapObject>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedHeapObject) = <TaggedMember<HeapObject>>::relaxed_store_no_write_barrier_heap_object);
-rt::forward!(TaggedMember<Object> as RelaxedStoreNoWriteBarrier<TaggedObject>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedObject) = <TaggedMember<Object>>::relaxed_store_no_write_barrier_object);
-rt::forward!(TaggedMember<Smi> as RelaxedStoreNoWriteBarrier<TaggedSmi>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedSmi) = <TaggedMember<Smi>>::relaxed_store_no_write_barrier_smi);
+rt::forward!(TaggedMember<HeapObject> as RelaxedStoreNoWriteBarrier<TaggedHeapObject>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedHeapObject) = Self::relaxed_store_no_write_barrier_heap_object);
+rt::forward!(TaggedMember<Object> as RelaxedStoreNoWriteBarrier<TaggedObject>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedObject) = Self::relaxed_store_no_write_barrier_object);
+rt::forward!(TaggedMember<Smi> as RelaxedStoreNoWriteBarrier<TaggedSmi>: relaxed_store_no_write_barrier(this: *mut Self, value: TaggedSmi) = Self::relaxed_store_no_write_barrier_smi);
 
 impl<T: Copy, U: Copy> RelaxedStoreNoWriteBarrier<TaggedUnion<T>> for TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
     #[inline(always)]
@@ -832,8 +789,8 @@ impl<T: Copy> ReleaseStoreNoWriteBarrier<Tagged<T>> for TaggedMember<T> {
     }
 }
 
-rt::forward!(TaggedMember<HeapObject> as ReleaseStoreNoWriteBarrier<TaggedHeapObject>: release_store_no_write_barrier(this: *mut Self, value: TaggedHeapObject) = <TaggedMember<HeapObject>>::release_store_no_write_barrier_heap_object);
-rt::forward!(TaggedMember<Object> as ReleaseStoreNoWriteBarrier<TaggedObject>: release_store_no_write_barrier(this: *mut Self, value: TaggedObject) = <TaggedMember<Object>>::release_store_no_write_barrier_object);
+rt::forward!(TaggedMember<HeapObject> as ReleaseStoreNoWriteBarrier<TaggedHeapObject>: release_store_no_write_barrier(this: *mut Self, value: TaggedHeapObject) = Self::release_store_no_write_barrier_heap_object);
+rt::forward!(TaggedMember<Object> as ReleaseStoreNoWriteBarrier<TaggedObject>: release_store_no_write_barrier(this: *mut Self, value: TaggedObject) = Self::release_store_no_write_barrier_object);
 
 impl<T: Copy> ReleaseStoreNoWriteBarrier<TaggedUnion<T>> for TaggedMember<T> {
     #[inline(always)]
@@ -887,6 +844,7 @@ impl<T: Copy> TaggedMember<T, TrustedSpaceCompressionScheme> {
     where
         heap_write_barrier::WriteBarrier: ForProtectedPointer<U, T>,
     {
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(Tagged(host)));
         // Trusted-space TaggedMembers are always trusted->trusted (or trusted->
         // shared-trusted). The dedicated barrier records TRUSTED_TO_SHARED_-
         // TRUSTED entries that the generational ForValue barrier would miss;
@@ -927,7 +885,7 @@ impl<Group: Copy> SmiBitFieldMember<Group> {
     where
         Self: Store<Group>,
     {
-        *(this as *mut TaggedMember<Smi>) = <TaggedMember<Smi>>::new();
+        *(this as *mut TaggedMember<Smi>) = TaggedMember::new();
         <Self as Store<Group>>::store(this, value);
     }
 
@@ -959,7 +917,7 @@ pub trait Store<Group>: Sized {
 impl SmiBitFieldMember<ScriptFlags> {
     #[inline]
     pub unsafe fn construct_script_flags(this: *mut Self, value: ScriptFlags, p2: RelaxedStoreTag) {
-        *(this as *mut TaggedMember<Smi>) = <TaggedMember<Smi>>::new();
+        *(this as *mut TaggedMember<Smi>) = TaggedMember::new();
         Self::relaxed_store(this, value);
     }
 
@@ -975,7 +933,7 @@ impl SmiBitFieldMember<ScriptFlags> {
 impl SmiBitFieldMember<CallSiteInfoFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: CallSiteInfoFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -985,7 +943,7 @@ impl SmiBitFieldMember<CallSiteInfoFlags> {
 impl SmiBitFieldMember<DebuggerHints> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: DebuggerHints) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -995,7 +953,7 @@ impl SmiBitFieldMember<DebuggerHints> {
 impl SmiBitFieldMember<IrRegExpDataBits> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: IrRegExpDataBits) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1005,7 +963,7 @@ impl SmiBitFieldMember<IrRegExpDataBits> {
 impl SmiBitFieldMember<JSDateTimeFormatFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSDateTimeFormatFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1015,7 +973,7 @@ impl SmiBitFieldMember<JSDateTimeFormatFlags> {
 impl SmiBitFieldMember<JSDisplayNamesFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSDisplayNamesFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1025,7 +983,7 @@ impl SmiBitFieldMember<JSDisplayNamesFlags> {
 impl SmiBitFieldMember<JSDisposableStackBaseStatus> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSDisposableStackBaseStatus) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1035,7 +993,7 @@ impl SmiBitFieldMember<JSDisposableStackBaseStatus> {
 impl SmiBitFieldMember<DisplayFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: DisplayFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1045,7 +1003,7 @@ impl SmiBitFieldMember<DisplayFlags> {
 impl SmiBitFieldMember<StyleFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: StyleFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1055,7 +1013,7 @@ impl SmiBitFieldMember<StyleFlags> {
 impl SmiBitFieldMember<JSFinalizationRegistryFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSFinalizationRegistryFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1065,7 +1023,7 @@ impl SmiBitFieldMember<JSFinalizationRegistryFlags> {
 impl SmiBitFieldMember<JSListFormatFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSListFormatFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1075,7 +1033,7 @@ impl SmiBitFieldMember<JSListFormatFlags> {
 impl SmiBitFieldMember<JSPluralRulesFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSPluralRulesFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1085,7 +1043,7 @@ impl SmiBitFieldMember<JSPluralRulesFlags> {
 impl SmiBitFieldMember<JSPromiseFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSPromiseFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1095,7 +1053,7 @@ impl SmiBitFieldMember<JSPromiseFlags> {
 impl SmiBitFieldMember<JSRelativeTimeFormatFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSRelativeTimeFormatFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1105,7 +1063,7 @@ impl SmiBitFieldMember<JSRelativeTimeFormatFlags> {
 impl SmiBitFieldMember<JSSegmentIteratorFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSSegmentIteratorFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1115,7 +1073,7 @@ impl SmiBitFieldMember<JSSegmentIteratorFlags> {
 impl SmiBitFieldMember<JSSegmenterFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSSegmenterFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1125,7 +1083,7 @@ impl SmiBitFieldMember<JSSegmenterFlags> {
 impl SmiBitFieldMember<JSSegmentsFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: JSSegmentsFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1135,7 +1093,7 @@ impl SmiBitFieldMember<JSSegmentsFlags> {
 impl SmiBitFieldMember<ModuleRequestFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: ModuleRequestFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1145,7 +1103,7 @@ impl SmiBitFieldMember<ModuleRequestFlags> {
 impl SmiBitFieldMember<ObjectTemplateInfoFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: ObjectTemplateInfoFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1155,7 +1113,7 @@ impl SmiBitFieldMember<ObjectTemplateInfoFlags> {
 impl SmiBitFieldMember<PropertyDescriptorObjectFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: PropertyDescriptorObjectFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1165,7 +1123,7 @@ impl SmiBitFieldMember<PropertyDescriptorObjectFlags> {
 impl SmiBitFieldMember<PrototypeInfoFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: PrototypeInfoFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1175,7 +1133,7 @@ impl SmiBitFieldMember<PrototypeInfoFlags> {
 impl SmiBitFieldMember<SourceTextModuleFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: SourceTextModuleFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1185,7 +1143,7 @@ impl SmiBitFieldMember<SourceTextModuleFlags> {
 impl SmiBitFieldMember<StackFrameInfoFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: StackFrameInfoFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
@@ -1195,18 +1153,18 @@ impl SmiBitFieldMember<StackFrameInfoFlags> {
 impl SmiBitFieldMember<TemplateInfoFlags> {
     #[inline]
     pub unsafe fn store(this: *mut Self, value: TemplateInfoFlags) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
+        TaggedMember::store_no_write_barrier(
             this as *mut TaggedMember<Smi>,
             Smi::from31_bit_pattern(value.base.value() as i32),
         );
     }
 }
 
-rt::forward!(SmiBitFieldMember<CallSiteInfoFlags> as Store<CallSiteInfoFlags>: store(this: *mut Self, value: CallSiteInfoFlags) = SmiBitFieldMember::<CallSiteInfoFlags>::store);
-rt::forward!(SmiBitFieldMember<ModuleRequestFlags> as Store<ModuleRequestFlags>: store(this: *mut Self, value: ModuleRequestFlags) = SmiBitFieldMember::<ModuleRequestFlags>::store);
-rt::forward!(SmiBitFieldMember<PropertyDescriptorObjectFlags> as Store<PropertyDescriptorObjectFlags>: store(this: *mut Self, value: PropertyDescriptorObjectFlags) = SmiBitFieldMember::<PropertyDescriptorObjectFlags>::store);
-rt::forward!(SmiBitFieldMember<PrototypeInfoFlags> as Store<PrototypeInfoFlags>: store(this: *mut Self, value: PrototypeInfoFlags) = SmiBitFieldMember::<PrototypeInfoFlags>::store);
-rt::forward!(SmiBitFieldMember<StackFrameInfoFlags> as Store<StackFrameInfoFlags>: store(this: *mut Self, value: StackFrameInfoFlags) = SmiBitFieldMember::<StackFrameInfoFlags>::store);
+rt::forward!(SmiBitFieldMember<CallSiteInfoFlags> as Store<CallSiteInfoFlags>: store(this: *mut Self, value: CallSiteInfoFlags) = Self::store);
+rt::forward!(SmiBitFieldMember<ModuleRequestFlags> as Store<ModuleRequestFlags>: store(this: *mut Self, value: ModuleRequestFlags) = Self::store);
+rt::forward!(SmiBitFieldMember<PropertyDescriptorObjectFlags> as Store<PropertyDescriptorObjectFlags>: store(this: *mut Self, value: PropertyDescriptorObjectFlags) = Self::store);
+rt::forward!(SmiBitFieldMember<PrototypeInfoFlags> as Store<PrototypeInfoFlags>: store(this: *mut Self, value: PrototypeInfoFlags) = Self::store);
+rt::forward!(SmiBitFieldMember<StackFrameInfoFlags> as Store<StackFrameInfoFlags>: store(this: *mut Self, value: StackFrameInfoFlags) = Self::store);
 
 impl SmiBitFieldMember<DebugInfoFlags> {
     #[inline]
@@ -1252,6 +1210,7 @@ impl<T: Copy, const FIELD_OFFSET: i32, CompressionScheme: Copy> TaggedField<T, F
         CompressionScheme: DecompressTagged,
     {
         let value = *Self::location_2::<N>(host, offset);
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
         <U as New<usize>>::new(Self::tagged_to_full(value))
     }
 }
@@ -1270,6 +1229,7 @@ impl<T: Copy, U: Copy> TaggedField<T, 0, V8HeapCompressionSchemeImpl<U>> {
         V8HeapCompressionSchemeImpl<U>: DecompressTagged,
     {
         let value = *Self::location(host, offset);
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
         <V as New<usize>>::new(Self::tagged_to_full(value))
     }
 
@@ -1304,7 +1264,8 @@ impl TaggedField<InstructionStream, 20, ExternalCodeCompressionScheme> {
     #[inline]
     pub unsafe fn relaxed_load(host: TaggedHeapObject, offset: i32) -> Tagged<InstructionStream> {
         let value = AsAtomic32::relaxed_load_u32(Self::location_2::<20>(host, offset)) as i32;
-        <Tagged<InstructionStream>>::with_ptr(Self::tagged_to_full(value as u32))
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
+        Tagged::with_ptr(Self::tagged_to_full(value as u32))
     }
 }
 
@@ -1315,6 +1276,7 @@ impl<T: Copy> TaggedField<T> {
         U: New<usize>,
     {
         let value = AsAtomic32::relaxed_load_u32(Self::location(host, offset)) as i32;
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
         <U as New<usize>>::new(Self::tagged_to_full(value as u32))
     }
 }
@@ -1330,7 +1292,7 @@ impl TaggedField<MapWord> {
 
     #[inline]
     pub unsafe fn relaxed_store_map_word(host: TaggedHeapObject, value: MapWord) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location(host, 0),
             Self::full_to_tagged(value.ptr()),
         );
@@ -1339,14 +1301,14 @@ impl TaggedField<MapWord> {
     #[inline]
     pub unsafe fn acquire_load_no_unpack(host: TaggedHeapObject, offset: i32) -> MapWord {
         let value =
-            AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(Self::location(host, offset)) as i32;
+            AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(Self::location(host, offset)) as i32;
         MapWord::new(Self::tagged_to_full(value as u32))
     }
 
     #[inline]
     pub unsafe fn release_store_map_word(host: TaggedHeapObject, value: MapWord) {
         let ptr = value.ptr();
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1356,7 +1318,7 @@ impl TaggedField<MapWord> {
     pub unsafe fn relaxed_compare_and_swap(host: TaggedHeapObject, old: MapWord, value: MapWord) -> u32 {
         let old_value = Self::full_to_tagged(old.ptr());
         let new_value = Self::full_to_tagged(value.ptr());
-        let result = AsAtomic32::relaxed_compare_and_swap::<u32>(Self::location(host, 0), old_value, new_value);
+        let result = AsAtomic32::relaxed_compare_and_swap(Self::location(host, 0), old_value, new_value);
         result
     }
 }
@@ -1364,7 +1326,7 @@ impl TaggedField<MapWord> {
 impl TaggedField<Map> {
     #[inline]
     pub unsafe fn relaxed_store_map_word(host: TaggedHeapObject, value: Tagged<Map>) {
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location(host, 0),
             Self::full_to_tagged(value.base.base.ptr()),
         );
@@ -1375,7 +1337,8 @@ impl<T: Copy, const FIELD_OFFSET: i32, U: Copy> TaggedField<T, FIELD_OFFSET, V8H
     #[inline]
     pub unsafe fn relaxed_store<const N: usize>(host: TaggedHeapObject, value: Tagged<T>) {
         let ptr = value.base.base.ptr();
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset, offsetof(HeapObject, map));
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<N>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1386,7 +1349,8 @@ impl<const FIELD_OFFSET: i32, T: Copy> TaggedField<Object, FIELD_OFFSET, V8HeapC
     #[inline]
     pub unsafe fn relaxed_store_object<const N: usize>(host: TaggedHeapObject, value: TaggedObject) {
         let ptr = value.base.ptr();
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset, offsetof(HeapObject, map));
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<N>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1397,7 +1361,7 @@ impl<const FIELD_OFFSET: i32> TaggedField<Smi, FIELD_OFFSET> {
     #[inline]
     pub unsafe fn relaxed_store_smi<const N: usize>(host: TaggedHeapObject, value: TaggedSmi) {
         let ptr = value.base.ptr();
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<N>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1426,7 +1390,8 @@ impl<T: Copy> TaggedField<Object, 0, V8HeapCompressionSchemeImpl<T>> {
     #[inline]
     pub unsafe fn relaxed_store_i32(host: TaggedHeapObject, offset: i32, value: TaggedObject) {
         let ptr = value.base.ptr();
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location(host, offset),
             Self::full_to_tagged(ptr),
         );
@@ -1437,7 +1402,8 @@ impl TaggedField<TrustedObject, 0, TrustedSpaceCompressionScheme> {
     #[inline]
     pub unsafe fn relaxed_store_i32(host: TaggedHeapObject, offset: i32, value: Tagged<TrustedObject>) {
         let ptr = value.base.base.ptr();
-        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location(host, offset),
             Self::full_to_tagged(ptr),
         );
@@ -1451,20 +1417,22 @@ impl<T: Copy> RelaxedStore<TaggedObject> for TaggedField<Object, 0, V8HeapCompre
     }
 }
 
-rt::forward!(TaggedField<TrustedObject, 0, TrustedSpaceCompressionScheme> as RelaxedStore<Tagged<TrustedObject>>: relaxed_store(host: TaggedHeapObject, offset: i32, value: Tagged<TrustedObject>) = TaggedField::<TrustedObject, 0, TrustedSpaceCompressionScheme>::relaxed_store_i32);
+rt::forward!(TaggedField<TrustedObject, 0, TrustedSpaceCompressionScheme> as RelaxedStore<Tagged<TrustedObject>>: relaxed_store(host: TaggedHeapObject, offset: i32, value: Tagged<TrustedObject>) = Self::relaxed_store_i32);
 
 impl TaggedField<Object> {
     #[inline]
     pub unsafe fn acquire_load(host: TaggedHeapObject, offset: i32) -> TaggedObject {
         let value =
-            AsAtomic32::acquire_load::<u32, AsAtomicImplCastHelper<i32, u32>>(Self::location(host, offset)) as i32;
-        TaggedObject::with_o(Self::tagged_to_full(value as u32))
+            AsAtomic32::acquire_load::<_, AsAtomicImplCastHelper<i32, u32>>(Self::location(host, offset)) as i32;
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
+        TaggedObject::with_usize(Self::tagged_to_full(value as u32))
     }
 
     #[inline]
     pub unsafe fn seq_cst_load(host: TaggedHeapObject, offset: i32) -> TaggedObject {
         let value = AsAtomic32::seq_cst_load(Self::location(host, offset)) as i32;
-        TaggedObject::with_o(Self::tagged_to_full(value as u32))
+        // DCHECK_NE(kFieldOffset + offset, offsetof(HeapObject, map));
+        TaggedObject::with_usize(Self::tagged_to_full(value as u32))
     }
 }
 
@@ -1472,7 +1440,8 @@ impl TaggedField<Code, 4, TrustedSpaceCompressionScheme> {
     #[inline]
     pub unsafe fn release_store(host: TaggedHeapObject, value: Tagged<Code>) {
         let ptr = value.base.base.ptr();
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset, offsetof(HeapObject, map));
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<4>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1483,7 +1452,8 @@ impl TaggedField<Object, 20, ExternalCodeCompressionScheme> {
     #[inline]
     pub unsafe fn release_store(host: TaggedHeapObject, value: TaggedObject) {
         let ptr = value.base.ptr();
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset, offsetof(HeapObject, map));
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<20>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1494,7 +1464,8 @@ impl TaggedField<Smi, 4> {
     #[inline]
     pub unsafe fn release_store(host: TaggedHeapObject, value: TaggedSmi) {
         let ptr = value.base.ptr();
-        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        // DCHECK_NE(kFieldOffset, offsetof(HeapObject, map));
+        AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(
             Self::location_2::<4>(host, 0),
             Self::full_to_tagged(ptr),
         );
@@ -1504,29 +1475,19 @@ impl TaggedField<Smi, 4> {
 impl JSDispatchHandleMember {
     #[inline]
     pub unsafe fn relaxed_load(this: *const Self) -> JSDispatchHandle {
-        JSDispatchHandle::new(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).storage.base.base,
-            MEMORY_ORDER_RELAXED,
-        ))
+        JSDispatchHandle::new(__atomic_base::load(&raw const (*this).storage.base.base, MEMORY_ORDER_RELAXED))
     }
 
     #[inline]
     pub unsafe fn acquire_load(this: *const Self) -> JSDispatchHandle {
-        JSDispatchHandle::new(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
-            &raw const (*this).storage.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        ))
+        JSDispatchHandle::new(__atomic_base::load(&raw const (*this).storage.base.base, MEMORY_ORDER_ACQUIRE))
     }
 
     /// Resets the handle to NULL_JS_DISPATCH_HANDLE. No write barrier (matches the
     /// semantics of clearing a dispatch handle on a dying object).
     #[inline]
     pub unsafe fn relaxed_clear(this: *mut Self) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
-            &raw mut (*this).storage.base.base,
-            0,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).storage.base.base, 0, MEMORY_ORDER_RELAXED);
     }
 
     /// Stores a new handle and emits the JSDispatchHandle write barrier.
@@ -1537,7 +1498,7 @@ impl JSDispatchHandleMember {
         mut handle: JSDispatchHandle,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+        __atomic_base::store(
             &raw mut (*this).storage.base.base,
             *JSDispatchHandle::value_mut(&raw mut handle),
             MEMORY_ORDER_RELEASE,

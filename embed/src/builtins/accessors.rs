@@ -39,11 +39,11 @@ impl Accessors {
         AccessorInfo::set_getter_side_effect_type(raw.arrow(), SideEffectType::HasSideEffect);
         AccessorInfo::set_setter_side_effect_type(raw.arrow(), SideEffectType::HasSideEffect);
         AccessorInfo::set_name(raw.arrow(), name_for_cpu_profiler.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        AccessorInfo::set_getter(raw.arrow(), IsolateForSandbox::new::<Isolate>(isolate), rt::fn_address(getter));
+        AccessorInfo::set_getter(raw.arrow(), IsolateForSandbox::new(isolate), rt::fn_address(getter));
         if setter.is_none() {
             setter = Some(Self::reconfigure_to_data_property_c);
         }
-        AccessorInfo::set_setter(raw.arrow(), IsolateForSandbox::new::<Isolate>(isolate), rt::fn_address(setter));
+        AccessorInfo::set_setter(raw.arrow(), IsolateForSandbox::new(isolate), rt::fn_address(setter));
         info
     }
 }
@@ -72,9 +72,10 @@ impl Accessors {
     pub unsafe fn make_array_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::array_length_getter_c),
             Some(Self::array_length_setter_c),
         )
@@ -95,7 +96,7 @@ impl Accessors {
     pub unsafe fn make_module_namespace_entry_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::module_namespace_entry_getter_c),
@@ -110,9 +111,10 @@ impl Accessors {
     pub unsafe fn make_string_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::string_length_getter_c),
             None,
         )
@@ -133,9 +135,10 @@ impl Accessors {
     pub unsafe fn make_function_prototype_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::function_prototype_getter_c),
             Some(Self::function_prototype_setter_c),
         )
@@ -148,9 +151,10 @@ impl Accessors {
     pub unsafe fn make_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::function_length_getter_c),
             Some(Self::reconfigure_to_data_property_c),
         )
@@ -163,7 +167,7 @@ impl Accessors {
     pub unsafe fn make_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::function_name_getter_c),
@@ -180,9 +184,10 @@ impl Accessors {
     pub unsafe fn make_bound_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::bound_function_length_getter_c),
             Some(Self::reconfigure_to_data_property_c),
         )
@@ -195,7 +200,7 @@ impl Accessors {
     pub unsafe fn make_bound_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::bound_function_name_getter_c),
@@ -210,9 +215,10 @@ impl Accessors {
     pub unsafe fn make_wrapped_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             Some(Self::wrapped_function_length_getter_c),
             Some(Self::reconfigure_to_data_property_c),
         )
@@ -225,7 +231,7 @@ impl Accessors {
     pub unsafe fn make_instantiate_lazy_closure_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         let info = Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::instantiate_lazy_closure_getter_c),
@@ -251,7 +257,7 @@ impl Accessors {
     pub unsafe fn make_value_unavailable_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::value_unavailable_getter_c),
@@ -266,7 +272,7 @@ impl Accessors {
     pub unsafe fn make_wrapped_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             Some(Self::wrapped_function_name_getter_c),

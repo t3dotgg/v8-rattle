@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/array
 
+use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_internal::ExternalPointerTag;
-use crate::lib::algorithm::equal_ptr___wrap_iter;
 use crate::lib::array::{array, array_0_2};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::string_view::string_view;
@@ -22,6 +22,32 @@ use crate::src::compiler::node::Node;
 use crate::src::copies::lib::utility::integer_sequence_6;
 use crate::src::heap::cppgc_internal::free_list::FreeListEntry;
 use crate::src::maglev::maglev_ir::ValueNode;
+
+impl array<i8, 256> {
+    /// iterators:
+    #[inline]
+    pub unsafe fn begin_mut_i8(this: *mut Self) -> __wrap_iter<*mut i8> {
+        __wrap_iter::with_value(Self::data_mut_i8(this))
+    }
+
+    #[inline]
+    pub unsafe fn data_mut_i8(this: *mut Self) -> *mut i8 { &raw mut (*this).__elems as *mut i8 }
+}
+
+impl array<u8, 16> {
+    #[inline]
+    pub unsafe fn begin_mut_u8(this: *mut Self) -> __wrap_iter<*mut u8> {
+        __wrap_iter::with_value(Self::data_mut_u8(this))
+    }
+
+    #[inline]
+    pub unsafe fn end_mut_u8(this: *mut Self) -> __wrap_iter<*mut u8> {
+        __wrap_iter::with_value(Self::data_mut_u8(this).add(16))
+    }
+
+    #[inline]
+    pub unsafe fn data_mut_u8(this: *mut Self) -> *mut u8 { &raw mut (*this).__elems as *mut u8 }
+}
 
 impl array<*mut FreeListEntry, 17> {
     #[inline]
@@ -39,26 +65,24 @@ pub struct Array0ExternalPointerTag {
 
 impl Array0ExternalPointerTag {
     #[inline]
-    pub unsafe fn data(self) -> *const ExternalPointerTag { std::ptr::null::<ExternalPointerTag>() }
+    pub unsafe fn data(self) -> *const ExternalPointerTag { ptr::null() }
 
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter<*const u16> { __wrap_iter::<*const u16>::with_x(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter<*const u16> { __wrap_iter::with_value(self.data()) }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*const u16> { __wrap_iter::<*const u16>::with_x(self.data()) }
+    pub unsafe fn end(self) -> __wrap_iter<*const u16> { __wrap_iter::with_value(self.data()) }
 }
 
 impl array_0_2<*mut ValueNode> {
     /// iterators:
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> {
-        __wrap_iter::<*mut *mut ValueNode>::with_x(Self::data(this))
+        __wrap_iter::with_value(Self::data(this))
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> {
-        __wrap_iter::<*mut *mut ValueNode>::with_x(Self::data(this))
-    }
+    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> { __wrap_iter::with_value(Self::data(this)) }
 }
 
 impl array_0_2<*mut Node> {
@@ -67,15 +91,6 @@ impl array_0_2<*mut Node> {
     pub unsafe fn index(this: *mut Self, p1: usize) -> *mut *mut Node {
         __libcpp_verbose_abort(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr());
     }
-}
-
-#[inline]
-pub unsafe fn eq(__x: *const array<*mut ValueNode, 6>, __y: *const array<*mut ValueNode, 6>) -> bool {
-    equal_ptr___wrap_iter::<*mut ValueNode>(
-        array::<*mut ValueNode, 6>::begin(__x),
-        array::<*mut ValueNode, 6>::end(__x),
-        array::<*mut ValueNode, 6>::begin(__y),
-    )
 }
 
 #[inline]

@@ -19,13 +19,12 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::boolalpha;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::map::{MapConstIteratorCounter, UserCounters, eq_tree_const_iterator, ne_tree_const_iterator};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{UniquePtrStringTreeNode, allocator};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::set::SetStringString;
 use crate::lib::string::{eq_str, string};
-use crate::lib::tree::{TreeNodeCounter, __tree_const_iterator, __tree_node};
+use crate::lib::tree::{__tree_const_iterator, __tree_node};
 use crate::lib::vector::vector;
-use crate::src::copies::lib::string::add_string;
 use crate::test_::benchmarks::cpp::copies::lib::string::add;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
@@ -42,19 +41,18 @@ use crate::third_party::google_benchmark_chrome::src::src::log::{get_null_log_in
 pub static ELEMENTS: rt::Late<vector<*const i8, allocator<*const i8>>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements() {
-    *ELEMENTS.start() =
-        vector::<*const i8, allocator<*const i8>>::from_initializer_list(initializer_list::<*const i8>::of(&[
-            c"name".as_ptr(),
-            c"iterations".as_ptr(),
-            c"real_time".as_ptr(),
-            c"cpu_time".as_ptr(),
-            c"time_unit".as_ptr(),
-            c"bytes_per_second".as_ptr(),
-            c"items_per_second".as_ptr(),
-            c"label".as_ptr(),
-            c"error_occurred".as_ptr(),
-            c"error_message".as_ptr(),
-        ]));
+    *ELEMENTS.start() = vector::from_initializer_list(initializer_list::<*const i8>::of(&[
+        c"name".as_ptr(),
+        c"iterations".as_ptr(),
+        c"real_time".as_ptr(),
+        c"cpu_time".as_ptr(),
+        c"time_unit".as_ptr(),
+        c"bytes_per_second".as_ptr(),
+        c"items_per_second".as_ptr(),
+        c"label".as_ptr(),
+        c"error_occurred".as_ptr(),
+        c"error_message".as_ptr(),
+    ]));
     rt::at_exit!(ELEMENTS.start());
 }
 
@@ -74,7 +72,7 @@ pub unsafe fn csv_escape(ret: *mut string, s: *const string) {
     {
         rt::temp!(t, string);
         add(t.p(), b'"' as i8, &raw const tmp);
-        add_string(ret, t.live(), b'"' as i8);
+        crate::src::copies::lib::string::add(ret, t.live(), b'"' as i8);
     }
 }
 
@@ -94,13 +92,10 @@ impl CSVReporter {
         let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
         if !(*this).printed_header {
             // save the names of all the user counters
-            for run in rt::each(
-                vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::begin(reports).__i,
-                vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end(reports).__i,
-            ) {
+            for run in rt::each(vector::begin(reports).__i, vector::end(reports).__i) {
                 let mut begin = UserCounters::begin(&raw const (*run).counters);
                 let end = UserCounters::end(&raw const (*run).counters);
-                while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin, end) {
+                while ne_tree_const_iterator(begin, end) {
                     'next: {
                         let cnt = MapConstIteratorCounter::deref(&raw const begin);
                         if eq_str(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
@@ -108,7 +103,7 @@ impl CSVReporter {
                         {
                             break 'next;
                         }
-                        SetStringString::insert_copy_string(
+                        SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
                             &raw mut (*this).user_counter_names,
                             &raw const (*cnt).first,
                         );
@@ -118,25 +113,18 @@ impl CSVReporter {
             }
             // print the header
             let mut b = vector::<*const i8, allocator<*const i8>>::begin(ELEMENTS.p());
-            while !eq_wrap_iter_wrap_iter::<*const i8>(b, vector::<*const i8, allocator<*const i8>>::end(ELEMENTS.p()))
-            {
-                print_str(out, *__wrap_iter::<*const *const i8>::post_inc(&raw mut b, 0).deref());
-                if !eq_wrap_iter_wrap_iter::<*const i8>(b, vector::<*const i8, allocator<*const i8>>::end(ELEMENTS.p()))
-                {
+            while !eq_wrap_iter_wrap_iter(b, vector::<*const i8, allocator<*const i8>>::end(ELEMENTS.p())) {
+                print_str(out, *__wrap_iter::post_inc(&raw mut b, 0).deref());
+                if !eq_wrap_iter_wrap_iter(b, vector::<*const i8, allocator<*const i8>>::end(ELEMENTS.p())) {
                     print_str(out, c",".as_ptr());
                 }
             }
             let mut b = SetStringString::begin_mut(&raw mut (*this).user_counter_names);
-            while tree::ne_tree_const_iterator::<string, __tree_node<string, string>>(
-                b,
-                SetStringString::end_mut(&raw mut (*this).user_counter_names),
-            ) {
+            while tree::ne_tree_const_iterator(b, SetStringString::end_mut(&raw mut (*this).user_counter_names)) {
                 print_str(
                     print_string(
                         print_str(out, c",\"".as_ptr()),
-                        __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<string>(
-                            &__tree_const_iterator::<string, *mut __tree_node<string, string>>::post_inc(&raw mut b, 0),
-                        ),
+                        __tree_const_iterator::deref::<string>(&__tree_const_iterator::post_inc(&raw mut b, 0)),
                     ),
                     c"\"".as_ptr(),
                 );
@@ -145,13 +133,10 @@ impl CSVReporter {
             (*this).printed_header = true;
         } else {
             // check that all the current counters are saved in the name set
-            for run in rt::each(
-                vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::begin(reports).__i,
-                vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end(reports).__i,
-            ) {
+            for run in rt::each(vector::begin(reports).__i, vector::end(reports).__i) {
                 let mut begin = UserCounters::begin(&raw const (*run).counters);
                 let end = UserCounters::end(&raw const (*run).counters);
-                while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin, end) {
+                while ne_tree_const_iterator(begin, end) {
                     'next: {
                         let cnt = MapConstIteratorCounter::deref(&raw const begin);
                         if eq_str(&raw const (*cnt).first, c"bytes_per_second".as_ptr())
@@ -159,10 +144,10 @@ impl CSVReporter {
                         {
                             break 'next;
                         }
-                        shl_i8_array::<51>(
+                        shl_i8_array(
                             shl_string(
-                                shl_i8_array::<16>(
-                                    shl_i8_array::<43>(
+                                shl_i8_array(
+                                    shl_i8_array(
                                         get_null_log_instance(),
                                         rt::literal(b"All counters must be present in each run. \0"),
                                     ),
@@ -178,10 +163,7 @@ impl CSVReporter {
             }
         }
         // print results for each run
-        for run in rt::each(
-            vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::begin(reports).__i,
-            vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::end(reports).__i,
-        ) {
+        for run in rt::each(vector::begin(reports).__i, vector::end(reports).__i) {
             Self::print_run_data(this, run);
         }
     }
@@ -244,29 +226,23 @@ impl CSVReporter {
             print_str(out, get_time_unit_string((*run).time_unit));
         }
         print_str(out, c",".as_ptr());
-        if ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(
-            UserCounters::find_less::<[i8; 17]>(&raw const (*run).counters, rt::literal(b"bytes_per_second\0")),
+        if ne_tree_const_iterator(
+            UserCounters::find_less(&raw const (*run).counters, rt::literal(b"bytes_per_second\0")),
             UserCounters::end(&raw const (*run).counters),
         ) {
             ostream::shl_f64(
                 out,
-                *Counter::to_f64(UserCounters::at_i8::<17>(
-                    &raw const (*run).counters,
-                    rt::literal(b"bytes_per_second\0"),
-                )),
+                *Counter::to_f64(UserCounters::at_i8(&raw const (*run).counters, rt::literal(b"bytes_per_second\0"))),
             );
         }
         print_str(out, c",".as_ptr());
-        if ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(
-            UserCounters::find_less::<[i8; 17]>(&raw const (*run).counters, rt::literal(b"items_per_second\0")),
+        if ne_tree_const_iterator(
+            UserCounters::find_less(&raw const (*run).counters, rt::literal(b"items_per_second\0")),
             UserCounters::end(&raw const (*run).counters),
         ) {
             ostream::shl_f64(
                 out,
-                *Counter::to_f64(UserCounters::at_i8::<17>(
-                    &raw const (*run).counters,
-                    rt::literal(b"items_per_second\0"),
-                )),
+                *Counter::to_f64(UserCounters::at_i8(&raw const (*run).counters, rt::literal(b"items_per_second\0"))),
             );
         }
         print_str(out, c",".as_ptr());
@@ -281,14 +257,10 @@ impl CSVReporter {
         // Print user counters
         let mut begin = SetStringString::begin_mut(&raw mut (*this).user_counter_names);
         let end = SetStringString::end_mut(&raw mut (*this).user_counter_names);
-        while tree::ne_tree_const_iterator::<string, __tree_node<string, string>>(begin, end) {
-            let ucn =
-                __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<string>(&raw const begin);
+        while tree::ne_tree_const_iterator(begin, end) {
+            let ucn = __tree_const_iterator::deref::<string>(&raw const begin);
             let it = UserCounters::find(&raw const (*run).counters, ucn);
-            if eq_tree_const_iterator::<string, Counter, TreeNodeCounter>(
-                it,
-                UserCounters::end(&raw const (*run).counters),
-            ) {
+            if eq_tree_const_iterator(it, UserCounters::end(&raw const (*run).counters)) {
                 print_str(out, c",".as_ptr());
             } else {
                 ostream::shl_f64(
@@ -296,7 +268,7 @@ impl CSVReporter {
                     *Counter::to_f64(&raw const (*MapConstIteratorCounter::arrow(&raw const it)).second),
                 );
             }
-            __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         print_i8(out, b'\n' as i8);
     }
@@ -304,10 +276,7 @@ impl CSVReporter {
     pub unsafe fn list(this: *mut Self, benchmarks: *const vector<BenchmarkInstance, allocator<BenchmarkInstance>>) {
         let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
         print_str(out, c"name\n".as_ptr());
-        for benchmark in rt::each(
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::begin(benchmarks).__i,
-            vector::<BenchmarkInstance, allocator<BenchmarkInstance>>::end(benchmarks).__i,
-        ) {
+        for benchmark in rt::each(vector::begin(benchmarks).__i, vector::end(benchmarks).__i) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);

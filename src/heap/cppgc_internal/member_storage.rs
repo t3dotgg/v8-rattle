@@ -58,7 +58,7 @@ pub struct MemberDebugHelper {
 impl MemberDebugHelper {
     #[inline]
     pub unsafe fn uncompress(m: *mut MemberBase<CompressedPointer>) -> *mut rt::c_void {
-        MemberBase::<CompressedPointer>::get_raw(m) as *mut rt::c_void
+        MemberBase::get_raw(m) as *mut rt::c_void
     }
 }
 

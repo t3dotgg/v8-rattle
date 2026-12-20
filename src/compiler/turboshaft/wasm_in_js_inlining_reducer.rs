@@ -4,9 +4,9 @@
 //
 // From src/compiler/turboshaft/wasm-in-js-inlining-reducer-inl.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::is64;
-use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, shl, shl_2};
 use crate::lib::string::string;
@@ -38,12 +38,11 @@ use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, ReduceInputG
 use crate::src::compiler::turboshaft::deopt_data::FrameStateDataBuilder;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
-    Any, AnyFrameState, CallTarget, ConstOrV, EagerFrameState, Float32, Float64, LazyFrameState, OpIndex, OptionalV, V,
-    Word32, Word64,
+    Any, CallTarget, ConstOrV, EagerFrameState, Float32, Float64, LazyFrameState, OpIndex, OptionalV, V, Word32,
 };
 use crate::src::compiler::turboshaft::operations::{
-    ArraySetOpKind, CallOp, OpEffects, Operation, OperationT, ProcessWasmArgumentOp, StructSetOpKind,
-    SupportedOperations, TSCallDescriptor,
+    ArraySetOpKind, CallOp, ChangeOp, ConstantOp, DidntThrowOp, FloatBinopOp, FrameStateOp, OpEffects, Operation,
+    OperationT, ProcessWasmArgumentOp, ShiftOp, StructSetOpKind, SupportedOperations, TSCallDescriptor,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
@@ -66,13 +65,12 @@ use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::{MaybeObject, Union, Union3};
+use crate::src::objects::tagged::Tagged;
+use crate::src::objects::union::{Union, Union3};
 use crate::src::roots::roots::RootIndex;
 use crate::src::strings::unicode::Utf8Variant;
 use crate::src::utils::ostreams::StdoutStream;
@@ -99,8 +97,8 @@ use crate::src::wasm::value_type::{
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 use crate::src::wasm::wasm_linkage::WASM_INSTANCE_DATA_PARAMETER_INDEX;
-use crate::src::wasm::wasm_module::{WasmFunction, WasmGlobal, WasmModule};
-use crate::src::wasm::wasm_objects::{WasmArray, WasmCustomMap, WasmFuncRef, WasmNull, WasmStruct, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_objects::{WasmArray, WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_opcodes::{
     EXPR_ANY_CONVERT_EXTERN, EXPR_EXTERN_CONVERT_ANY, EXPR_F32_ABS, EXPR_F32_ADD, EXPR_F32_CEIL, EXPR_F32_CONVERT_F64,
     EXPR_F32_COPY_SIGN, EXPR_F32_DIV, EXPR_F32_EQ, EXPR_F32_FLOOR, EXPR_F32_GE, EXPR_F32_GT, EXPR_F32_LE, EXPR_F32_LT,
@@ -131,6 +129,23 @@ use crate::src::wasm::wasm_result::WasmError;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
+macro_rules! trace {
+    ($t:ident, $x:expr) => {
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_inlining.to_value() {
+            {
+                rt::temp!($t, crate::src::utils::ostreams::StdoutStream);
+                crate::src::utils::ostreams::StdoutStream::construct($t.p());
+                crate::lib::ostream::ostream::shl(
+                    crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>($t.live(), $x)
+                        as *mut crate::lib::ostream::ostream,
+                    Some(crate::src::copies::lib::ostream::endl),
+                );
+            }
+        }
+    };
+}
+pub(crate) use trace;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInJSInliningReducer {
@@ -147,22 +162,18 @@ pub struct WasmInJSInliningReducer {
 impl WasmInJSInliningReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        SimplifiedOptimizationReducer::<
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-        >::construct::<AssemblerWasmInJSInliningReducer, List1, (), (), ()>(
+        SimplifiedOptimizationReducer::construct::<AssemblerWasmInJSInliningReducer, List1, (), (), ()>(
             this as *mut SimplifiedOptimizationReducer<
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
             >,
         );
-        (*this).pending_caller_frame_state = OptionalV::<EagerFrameState>::new();
+        (*this).pending_caller_frame_state = OptionalV::new();
         (*this).current_wasm_source_position = SourcePosition::unknown();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        SimplifiedOptimizationReducer::<
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-        >::destroy(
+        SimplifiedOptimizationReducer::destroy(
             this as *mut SimplifiedOptimizationReducer<
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
             >,
@@ -200,6 +211,7 @@ impl WasmInJSInliningReducer {
     /// so no interleaving or multi-call confusion is possible.
     #[inline]
     pub unsafe fn reduce_input_graph_call(this: *mut Self, ig_index: OpIndex, op: *const CallOp) -> OpIndex {
+        // DCHECK(!pending_caller_frame_state.has_value());
         if !(*(*op).descriptor).js_wasm_call_parameters.is_null() {
             let range = CallOp::arguments(op);
             for arg in rt::values(range.begin(), range.end()) {
@@ -207,24 +219,27 @@ impl WasmInJSInliningReducer {
                     AssemblerWasmInJSInliningReducer::input_graph(Self::asm(this)),
                     arg,
                 )) {
-                    (*this).pending_caller_frame_state =
-                        OptionalV::<EagerFrameState>::from_v(GraphVisitor::<Self>::map_to_new_graph_v::<
-                            EagerFrameState,
-                            false,
-                            AssemblerWasmInJSInliningReducer,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ProcessWasmArgumentOp::frame_state(Operation::cast::<ProcessWasmArgumentOp>(Graph::get(
-                                AssemblerWasmInJSInliningReducer::input_graph(Self::asm(this)),
-                                arg,
-                            ))),
-                            -1,
-                        ));
+                    (*this).pending_caller_frame_state = OptionalV::from_v(GraphVisitor::<Self>::map_to_new_graph_v::<
+                        false,
+                        _,
+                        AssemblerWasmInJSInliningReducer,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ProcessWasmArgumentOp::frame_state(Operation::cast::<ProcessWasmArgumentOp>(Graph::get(
+                            AssemblerWasmInJSInliningReducer::input_graph(Self::asm(this)),
+                            arg,
+                        ))),
+                        -1,
+                    ));
                     break;
                 }
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_input_graph_call(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>, ig_index, op)
+        UniformReducerAdapter::reduce_input_graph_call(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+            ig_index,
+            op,
+        )
     }
 
     #[inline]
@@ -238,7 +253,7 @@ impl WasmInJSInliningReducer {
     ) -> V<Any> {
         // Consume the caller frame state stashed by REDUCE_INPUT_GRAPH(Call).
         let caller_frame_state = (*this).pending_caller_frame_state;
-        (*this).pending_caller_frame_state = OptionalV::<EagerFrameState>::new();
+        (*this).pending_caller_frame_state = OptionalV::new();
         if !(*descriptor).js_wasm_call_parameters.is_null() {
             // The only way we attach this metadata is in the Turbolev frontend when
             // JS-to-Wasm wrapper inlining is enabled.
@@ -260,10 +275,10 @@ impl WasmInJSInliningReducer {
             let js_context = V::<Context>::cast_op_index(*arguments.index(arguments.size().wrapping_sub(1)));
             // Prepare data for the Wasm-in-JS body inlining, if enabled.
             let mut inlined_function_data = optional::<WasmInlinedFunctionData>::new();
-            if V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
+            if V8_FLAGS.wasm_in_js_inlining_body.to_value() {
                 let origin = AssemblerWasmInJSInliningReducer::current_operation_origin(Self::asm(this));
                 check!(origin.base.valid(), c"origin.valid()");
-                let call_pos = *GrowingOpIndexSidetable::<SourcePosition>::index(
+                let call_pos = *GrowingOpIndexSidetable::index(
                     Graph::source_positions(AssemblerWasmInJSInliningReducer::input_graph(Self::asm(this))),
                     origin.base,
                 );
@@ -274,7 +289,7 @@ impl WasmInJSInliningReducer {
                     frame_state.value(),
                     JSWasmCallParameters::shared_fct_info((*descriptor).js_wasm_call_parameters),
                 );
-                optional::<WasmInlinedFunctionData>::assign_v_3(
+                optional::assign_value_3(
                     &raw mut inlined_function_data,
                     &mut WasmInlinedFunctionData {
                         native_module,
@@ -290,10 +305,7 @@ impl WasmInJSInliningReducer {
             // The JS-to-Wasm wrapper is always inlined at this point, because the
             // bailouts for that have already happened in `turbolev-graph-builder.cc`.
             // The Wasm-in-JS body inlining may still bailout in `try_inline_wasm_body`.
-            let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
-                &raw const (*module).functions,
-                func_idx as usize,
-            );
+            let func = vector::index(&raw const (*module).functions, func_idx as usize);
             let sig_id = WasmModule::canonical_sig_id(module, (*func).sig_index);
             let sig = TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id);
             let inlining_into_js = true;
@@ -315,11 +327,11 @@ impl WasmInJSInliningReducer {
             // not Smi or HeapNumber. In particular, we do not call builtins that
             // could transitively cause a lazy deopt via valueOf/Symbol.toPrimitive.
             check_implies!(
-                Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) > 0,
+                Signature::parameter_count(sig as *const Signature<CanonicalValueType>) > 0,
                 caller_frame_state.base.has_value(),
                 c"sig->parameter_count() > 0 implies caller_frame_state.has_value()"
             );
-            let result = WasmWrapperTSGraphBuilder::<AssemblerWasmInJSInliningReducer>::build_js_to_wasm_wrapper_with_inlined_internal_function(builder, JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters), js_context, arguments, OptionalV::<LazyFrameState>::from_v(continuation_frame_state), (*descriptor).lazy_deopt_on_throw, caller_frame_state);
+            let result = WasmWrapperTSGraphBuilder::<AssemblerWasmInJSInliningReducer>::build_js_to_wasm_wrapper_with_inlined_internal_function(builder, JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters), js_context, arguments, OptionalV::from_v(continuation_frame_state), (*descriptor).lazy_deopt_on_throw, caller_frame_state);
             // The wrapper inlining will always succeed and produce a JS value, except
             // if the wrapper or body inlining _unconditionally_ produced a trap /
             // type error and we are thus in unreachable code.
@@ -332,21 +344,20 @@ impl WasmInJSInliningReducer {
         }
         // Do not inline this particular call (because of a bailout or because it
         // is not a Wasm call to begin with.)
-        V::from_op_index(
-            UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_call::<
-                ConstVector<OpIndex>,
-                EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                Self,
-                AssemblerWasmInJSInliningReducer,
-            >(
-                this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                callee,
-                frame_state,
-                arguments,
-                descriptor,
-                effects,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::reduce_call::<
+            _,
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+            AssemblerWasmInJSInliningReducer,
+            DidntThrowOp,
+            Self,
+        >(
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+            callee,
+            frame_state,
+            arguments,
+            descriptor,
+            effects,
+        ))
     }
 
     #[inline]
@@ -359,13 +370,12 @@ impl WasmInJSInliningReducer {
         if (*this).current_wasm_source_position.is_known() {
             return (*this).current_wasm_source_position;
         }
-        GraphEmitter::<StackBottom<AssemblerWasmInJSInliningReducer, List1>>::get_source_position_for(
+        GraphEmitter::get_source_position_for(
             this as *mut GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
             index,
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn try_inline_wasm_body(
         this: *mut Self,
         inlined_data: *const WasmInlinedFunctionData,
@@ -376,21 +386,20 @@ impl WasmInJSInliningReducer {
         let func_idx = (*inlined_data).function_index;
         let mut frame_state = (*inlined_data).js_caller_frame_state;
         let module = NativeModule::module(native_module);
-        let func =
-            vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, func_idx as usize);
-        if V8_FLAGS.trace_turbo_inlining.to_bool() {
+        let func = vector::index(&raw const (*module).functions, func_idx as usize);
+        if V8_FLAGS.trace_turbo_inlining.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl::<StdoutStream, 14>(
+                    shl(
                         shl_wasm_module(
-                            shl::<StdoutStream, 12>(
+                            shl(
                                 shl_string_2(
-                                    shl::<StdoutStream, 3>(
-                                        shl_2::<StdoutStream, u32>(
-                                            shl::<StdoutStream, 28>(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"Considering Wasm function [\0"),
                                             ),
@@ -420,56 +429,22 @@ impl WasmInJSInliningReducer {
         // TODO(353475584): Support 32-bit platforms by using `Int64LoweringReducer`
         // in the JS pipeline.
         if !is64() {
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 51>(
-                            t.live(),
-                            rt::literal(b"- not inlining: 32-bit platforms are not supported\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            trace!(t, rt::literal(b"- not inlining: 32-bit platforms are not supported\0"));
             return WasmBodyInliningResult::failed();
         }
         if func_idx < (*module).num_imported_functions {
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 45>(
-                            t.live(),
-                            rt::literal(b"- not inlining: call to an imported function\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            trace!(t, rt::literal(b"- not inlining: call to an imported function\0"));
             return WasmBodyInliningResult::failed();
         }
+        // DCHECK_LT(func_idx - module->num_imported_functions, module->num_declared_functions);
         let has_current_catch_block = !AssemblerWasmInJSInliningReducer::current_catch_block(Self::asm(this)).is_null();
-        if *LazyDeoptOnThrow::to_bool(&raw const lazy_deopt_on_throw) {
+        if *LazyDeoptOnThrow::to_ref(&raw const lazy_deopt_on_throw) {
             // Maglev either emits a catch block or uses lazy deopt on throw, but never
             // both.
+            // DCHECK(!has_current_catch_block);
             // TODO(mliedtke,dlehmann): Support lazy deopts in Wasm in order to allow
             // inlining calls that have LazyDeoptOnThrow{true}.
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 56>(
-                            t.live(),
-                            rt::literal(b"- not inlining: call marked with LazyDeoptOnThrow{true}\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            trace!(t, rt::literal(b"- not inlining: call marked with LazyDeoptOnThrow{true}\0"));
             return WasmBodyInliningResult::failed();
         }
         if has_current_catch_block {
@@ -477,19 +452,7 @@ impl WasmInJSInliningReducer {
             // traps ignoring catch handlers in the inlined JS frame.
             // Relax this in the future (but this would be an extension over the old
             // Turbofan inlining, so it's not in the MVP.)
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 45>(
-                            t.live(),
-                            rt::literal(b"- not inlining: a current catch block is set\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            trace!(t, rt::literal(b"- not inlining: a current catch block is set\0"));
             return WasmBodyInliningResult::failed();
         }
         let module_bytes = NativeModule::wire_bytes(native_module);
@@ -500,6 +463,7 @@ impl WasmInJSInliningReducer {
         let mut detected = WasmDetectedFeatures::new();
         // JS-to-Wasm wrapper inlining doesn't support multi-value at the moment,
         // so we should never reach here with more than 1 return value.
+        // DCHECK_LE(func.sig->return_count(), 1);
         let mut arguments_without_instance = arguments.sub_vector_from(1);
         let mut trusted_instance_data =
             V::<WasmTrustedInstanceData>::from_op_index(*arguments.index(WASM_INSTANCE_DATA_PARAMETER_INDEX as usize));
@@ -507,9 +471,8 @@ impl WasmInJSInliningReducer {
         AssemblerOpInterfaceWasmInJSInliningReducer::goto::<
             Self,
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            Self,
             AssemblerWasmInJSInliningReducer,
+            Self,
         >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), inlinee_body_and_rest);
         // First pass: Decode Wasm body to see if we could inline or would bail out.
         // Emit into an unreachable block. We are not interested in the operations at
@@ -535,13 +498,13 @@ impl WasmInJSInliningReducer {
             // The function was already validated, so decoding can only fail if we
             // bailed out due to an unsupported instruction.
             if !Decoder::ok(can_inline_decoder as *const Decoder) {
-                if V8_FLAGS.trace_turbo_inlining.to_bool() {
+                if V8_FLAGS.trace_turbo_inlining.to_value() {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
                         ostream::shl(
                             shl_string_2(
-                                shl::<StdoutStream, 17>(t.live(), rt::literal(b"- not inlining: \0")),
+                                shl::<StdoutStream, _>(t.live(), rt::literal(b"- not inlining: \0")),
                                 WasmError::message(Decoder::error(can_inline_decoder as *const Decoder)),
                             ) as *mut ostream,
                             Some(endl),
@@ -551,13 +514,14 @@ impl WasmInJSInliningReducer {
                 AssemblerWasmInJSInliningReducer::bind(Self::asm(this), inlinee_body_and_rest);
                 return WasmBodyInliningResult::failed();
             }
+            // DCHECK(can_inline_decoder.interface().result().success);
         }
         // The inlining succeeded, register the inlined Wasm function in the
         // compilation info.
         let mut inlining_id = OptimizedCompilationInfo::add_inlined_function(
             PipelineData::info(AssemblerWasmInJSInliningReducer::data(Self::asm(this))),
             (*inlined_data).shared_fct_info,
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
             (*inlined_data).call_pos,
         );
         // Second pass: Actually emit the inlinee instructions now.
@@ -577,17 +541,10 @@ impl WasmInJSInliningReducer {
             )
         );
         WasmFullDecoderAssembler::decode_no_validation_tag(emitting_decoder);
+        // DCHECK(emitting_decoder.ok());
+        // DCHECK(emitting_decoder.interface().result().success);
         PipelineData::set_wasm_in_js_inlined_any_body(AssemblerWasmInJSInliningReducer::data(Self::asm(this)));
-        if V8_FLAGS.trace_turbo_inlining.to_bool() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(
-                    shl::<StdoutStream, 25>(t.live(), rt::literal(b"- inlining Wasm function\0")) as *mut ostream,
-                    Some(endl),
-                );
-            }
-        }
+        trace!(t, rt::literal(b"- inlining Wasm function\0"));
         WasmInJsInliningInterface::result(WasmFullDecoderAssembler::interface(emitting_decoder))
     }
 
@@ -608,7 +565,7 @@ impl WasmInJSInliningReducer {
         let zone = ZoneWithName::to_zone_ptr(PipelineData::compilation_zone(AssemblerWasmInJSInliningReducer::data(
             Self::asm(this),
         )));
-        let frame_state_function_info = Zone::make::<FrameStateFunctionInfo>(
+        let frame_state_function_info = Zone::make(
             zone,
             FrameStateFunctionInfo::new(
                 frame_type,
@@ -616,12 +573,12 @@ impl WasmInJSInliningReducer {
                 max_arguments,
                 local_count,
                 SharedFunctionInfoRef::object(&raw const shared_function_info),
-                MaybeHandle::<BytecodeArray>::from_handle::<BytecodeArray>(bytecode_array_handle),
+                MaybeHandle::from_handle(bytecode_array_handle),
                 0,
                 u32::MAX,
             ),
         ) as *const FrameStateFunctionInfo;
-        let frame_state_info = Zone::make::<FrameStateInfo>(
+        let frame_state_info = Zone::make(
             zone,
             FrameStateInfo::new(BytecodeOffset::none(), OutputFrameStateCombine::ignore(), frame_state_function_info),
         ) as *const FrameStateInfo;
@@ -630,15 +587,12 @@ impl WasmInJSInliningReducer {
         // actually deopt to an inlined Wasm function.
         // This `FrameState` is just required for accurate stack traces.
         rt::object!(builder = FrameStateDataBuilder::construct());
-        FrameStateDataBuilder::add_parent_frame_state(
-            builder,
-            V::<AnyFrameState>::from_v::<LazyFrameState>(outer_frame_state),
-        );
+        FrameStateDataBuilder::add_parent_frame_state(builder, V::from_v(outer_frame_state));
         // Closure.
         FrameStateDataBuilder::add_input(
             builder,
             MachineType::AnyTagged(),
-            AssemblerOpInterfaceWasmInJSInliningReducer::load_root::<Undefined, { RootIndex::UndefinedValue as u16 }>(
+            AssemblerOpInterfaceWasmInJSInliningReducer::load_root::<{ RootIndex::UndefinedValue as u16 }, Undefined>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             )
             .base,
@@ -652,9 +606,11 @@ impl WasmInJSInliningReducer {
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
             AssemblerWasmInJSInliningReducer,
+            FrameStateOp,
+            AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             Self,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             FrameStateDataBuilder::inputs(builder),
@@ -676,11 +632,11 @@ impl WasmInJSInliningReducer {
         let zone = ZoneWithName::to_zone_ptr(PipelineData::compilation_zone(AssemblerWasmInJSInliningReducer::data(
             Self::asm(this),
         )));
-        let frame_state_function_info = Zone::make::<JSToWasmFrameStateFunctionInfo>(
+        let frame_state_function_info = Zone::make(
             zone,
             JSToWasmFrameStateFunctionInfo::new(frame_type, parameter_count, local_count, shared, signature),
         ) as *const FrameStateFunctionInfo;
-        let frame_state_info = Zone::make::<FrameStateInfo>(
+        let frame_state_info = Zone::make(
             zone,
             FrameStateInfo::new(
                 Builtins::GetContinuationBytecodeOffset(builtin::JSToWasmLazyDeoptContinuation),
@@ -689,15 +645,12 @@ impl WasmInJSInliningReducer {
             ),
         ) as *const FrameStateInfo;
         rt::object!(builder = FrameStateDataBuilder::construct());
-        FrameStateDataBuilder::add_parent_frame_state(
-            builder,
-            V::<AnyFrameState>::from_v::<LazyFrameState>(outer_frame_state),
-        );
+        FrameStateDataBuilder::add_parent_frame_state(builder, V::from_v(outer_frame_state));
         // Closure
         FrameStateDataBuilder::add_input(
             builder,
             MachineType::AnyTagged(),
-            AssemblerOpInterfaceWasmInJSInliningReducer::load_root::<Undefined, { RootIndex::UndefinedValue as u16 }>(
+            AssemblerOpInterfaceWasmInJSInliningReducer::load_root::<{ RootIndex::UndefinedValue as u16 }, Undefined>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             )
             .base,
@@ -709,9 +662,11 @@ impl WasmInJSInliningReducer {
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
             AssemblerWasmInJSInliningReducer,
+            FrameStateOp,
+            AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             Self,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             FrameStateDataBuilder::inputs(builder),
@@ -735,24 +690,21 @@ pub struct Value {
 
 impl Value {
     #[inline]
-    pub unsafe fn get<T: Copy>(self) -> V<T> { V::<T>::cast::<Any>(self.op) }
+    pub unsafe fn get<T: Copy>(self) -> V<T> { V::cast(self.op) }
 
     #[inline]
     pub unsafe fn new(args: *const u8, args_2: ValueType) -> Self {
-        Self { base: ValueBaseNoValidationTag::new(args, args_2), op: V::<Any>::invalid() }
+        Self { base: ValueBaseNoValidationTag::new(args, args_2), op: V::invalid() }
     }
 
     #[inline]
     pub unsafe fn new_str(args: *const u8, args_2: IndependentHeapType) -> Self {
-        Self { base: ValueBaseNoValidationTag::new(args, args_2.base.to_value_type()), op: V::<Any>::invalid() }
+        Self { base: ValueBaseNoValidationTag::new(args, args_2.base.to_value_type()), op: V::invalid() }
     }
 
     #[inline]
     pub unsafe fn new_mutrtcvoid(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
-        Self {
-            base: ValueBaseNoValidationTag::new(std::ptr::null::<u8>(), args_2.base.to_value_type()),
-            op: V::<Any>::invalid(),
-        }
+        Self { base: ValueBaseNoValidationTag::new(ptr::null(), args_2.base.to_value_type()), op: V::invalid() }
     }
 }
 
@@ -794,7 +746,7 @@ impl WasmInJsInliningInterface {
     ) -> Self {
         Self {
             asm: assembler,
-            locals: ZoneVector::<OpIndex>::new(AssemblerWasmInJSInliningReducer::phase_zone(assembler)),
+            locals: ZoneVector::new(AssemblerWasmInJSInliningReducer::phase_zone(assembler)),
             arguments,
             trusted_instance_data,
             frame_state,
@@ -817,7 +769,7 @@ impl WasmInJsInliningInterface {
 
     #[inline]
     pub unsafe fn bailout(this: *mut Self, decoder: *mut WasmFullDecoderAssembler) {
-        Decoder::errorf::<*const i8>(
+        Decoder::errorf_with_arg(
             decoder as *mut Decoder,
             c"unsupported operation: %s".as_ptr(),
             WasmFullDecoderAssembler::safe_opcode_name_at(decoder, Decoder::pc(decoder as *const Decoder)),
@@ -829,9 +781,9 @@ impl WasmInJsInliningInterface {
         // Make sure we have a source positions for generated code before the first
         // Wasm opcode, e.g., initializing locals.
         Self::set_current_wasm_source_position(this, decoder);
-        ZoneVector::<OpIndex>::resize_2(
+        ZoneVector::resize(
             &raw mut (*this).locals,
-            WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::num_locals(
+            WasmDecoder::num_locals(
                 decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
             ) as usize,
         );
@@ -848,7 +800,7 @@ impl WasmInJsInliningInterface {
         // stripped in the `WasmLoweringReducer`.
         check_le!(
             (*this).arguments.size(),
-            ZoneVector::<OpIndex>::size(&raw const (*this).locals),
+            ZoneVector::size(&raw const (*this).locals),
             c"arguments_.size() <= locals_.size()"
         );
         let mut i: usize = 0;
@@ -859,69 +811,64 @@ impl WasmInJsInliningInterface {
             );
             let mut arg = V::<Any>::from_op_index(*(*this).arguments.index(i));
             if type_.base.is_ref() {
-                arg = V::<Any>::from_v::<Object>(AssemblerOpInterfaceWasmInJSInliningReducer::annotate_wasm_type::<
+                arg = V::<Any>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::annotate_wasm_type::<
                     Object,
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     AssemblerWasmInJSInliningReducer,
                     GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                     WasmInJSInliningReducer,
+                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Object>::cast::<Any>(arg),
+                    V::<Object>::cast(arg),
                     type_,
                 ));
             }
-            *ZoneVector::<OpIndex>::index_mut(&raw mut (*this).locals, i) = arg.base;
+            *ZoneVector::index_mut(&raw mut (*this).locals, i) = arg.base;
             i += 1;
         }
         // Initialize the non-parameter locals.
-        let mut index = FunctionSig::parameter_count(
+        let mut index = FunctionSig::parameter_count_value_type(
             (*(decoder as *mut WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>)).sig,
         ) as u32;
         let _cmp = cmp_eq_impl_u32(index, (*this).arguments.size());
         rt::check!(_cmp, v8_fatal, c"index == arguments_.size()");
         while index
-            < WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::num_locals(
+            < WasmDecoder::num_locals(
                 decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
             )
         {
-            let type_ = WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::local_type(
+            let type_ = WasmDecoder::local_type(
                 decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 index,
             );
             let op: V<Any> = if !type_.base.is_defaultable() {
-                V::<Any>::from_v::<HeapObject>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::root_constant_with_index_2::<
-                        ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                        AssemblerWasmInJSInliningReducer,
-                        GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                        ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                        WasmInJSInliningReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::OptimizedOut
-                    ),
-                )
-            } else {
-                AssemblerOpInterfaceWasmInJSInliningReducer::wasm_default_value::<
+                V::<Any>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::root_constant_with_index_2::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     AssemblerWasmInJSInliningReducer,
                     GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                     WasmInJSInliningReducer,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), type_)
+                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::OptimizedOut
+                ))
+            } else {
+                AssemblerOpInterfaceWasmInJSInliningReducer::wasm_default_value(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    type_,
+                )
             };
             while index
-                < WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::num_locals(
+                < WasmDecoder::num_locals(
                     decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
                 )
-                && WasmDecoder::<NoValidationTag, { DecodingMode::FunctionBody as u32 }>::local_type(
+                && WasmDecoder::local_type(
                     decoder as *const WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>,
                     index,
                 )
                 .eq(type_)
             {
-                *ZoneVector::<OpIndex>::index_mut(&raw mut (*this).locals, index as usize) = op.base;
+                *ZoneVector::index_mut(&raw mut (*this).locals, index as usize) = op.base;
                 index += 1;
             }
         }
@@ -940,8 +887,7 @@ impl WasmInJsInliningInterface {
         value: Value,
         result: *mut Value,
     ) {
-        (*result).op =
-            V::<Any>::from_op_index(Self::un_op_impl(this, decoder, opcode, value.op.base, value.base.type_));
+        (*result).op = V::from_op_index(Self::un_op_impl(this, decoder, opcode, value.op.base, value.base.type_));
     }
 
     #[inline]
@@ -956,7 +902,6 @@ impl WasmInJsInliningInterface {
         (*result).op = Self::bin_op_impl(this, decoder, opcode, lhs.op.base, rhs.op.base);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn un_op_impl(
         this: *mut Self,
@@ -967,10 +912,10 @@ impl WasmInJsInliningInterface {
     ) -> OpIndex {
         match opcode {
             EXPR_I32_EQZ => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(arg),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::new(0),
                 )
                 .base;
             }
@@ -979,8 +924,7 @@ impl WasmInJsInliningInterface {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
                     AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+                    ConstantOp,
                     WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -993,8 +937,7 @@ impl WasmInJsInliningInterface {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
                     AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+                    ConstantOp,
                     WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -1007,8 +950,7 @@ impl WasmInJsInliningInterface {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
                     AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+                    ConstantOp,
                     WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -1017,50 +959,21 @@ impl WasmInJsInliningInterface {
                 .base;
             }
             EXPR_F64_ABS => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_abs::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_abs(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(arg),
                 )
                 .base;
             }
             EXPR_F64_NEG => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_negate::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
-                    AssemblerWasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_negate(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(arg),
                 )
                 .base;
             }
             EXPR_F64_SQRT => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_sqrt::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
-                    AssemblerWasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::float64_sqrt(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(arg),
                 )
@@ -1084,6 +997,8 @@ impl WasmInJsInliningInterface {
                 return AssemblerOpInterfaceWasmInJSInliningReducer::change_int32_to_float32::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ChangeOp,
                     AssemblerWasmInJSInliningReducer,
                     GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
                     ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
@@ -1109,19 +1024,20 @@ impl WasmInJsInliningInterface {
                 .base;
             }
             EXPR_F64_CONVERT_F32 => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::change_float32_to_float64(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::change_float32_to_float64::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(arg),
                 )
                 .base;
             }
             EXPR_F32_REINTERPRET_I32 => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_word32_to_float32::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
-                    AssemblerWasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_word32_to_float32(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(arg),
                 )
@@ -1131,8 +1047,9 @@ impl WasmInJsInliningInterface {
                 return AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_float32_to_word32::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(arg),
@@ -1140,42 +1057,21 @@ impl WasmInJsInliningInterface {
                 .base;
             }
             EXPR_I32_CLZ => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_count_leading_zeros::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_count_leading_zeros(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(arg),
                 )
                 .base;
             }
             EXPR_I32_S_EXTEND_I8 => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_sign_extend8::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_sign_extend8(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(arg),
                 )
                 .base;
             }
             EXPR_I32_S_EXTEND_I16 => {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_sign_extend16::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    AssemblerWasmInJSInliningReducer,
-                    GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                    WasmInJSInliningReducer,
-                >(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_sign_extend16(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(arg),
                 )
@@ -1184,7 +1080,7 @@ impl WasmInJsInliningInterface {
             EXPR_REF_IS_NULL => {
                 return AssemblerOpInterfaceWasmInJSInliningReducer::is_null(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Object>::from_op_index(arg),
+                    V::from_op_index(arg),
                     input_type,
                 )
                 .base;
@@ -1193,14 +1089,14 @@ impl WasmInJsInliningInterface {
                 // We abuse ref.as_non_null opcode (which is ordinarily a binary op and
                 // not otherwise used in this switch) as a sentinel for the negation of
                 // ref.is_null. See `function-body-decoder-impl.h`
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_op_index(arg),
+                        V::from_op_index(arg),
                         input_type,
                     )),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::new(0),
                 )
                 .base;
             }
@@ -1209,11 +1105,11 @@ impl WasmInJsInliningInterface {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     AssemblerWasmInJSInliningReducer,
                     GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                     WasmInJSInliningReducer,
+                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Object>::from_op_index(arg),
+                    V::from_op_index(arg),
                     input_type.base.is_shared(),
                     input_type.base.is_nullable(),
                 )
@@ -1224,11 +1120,11 @@ impl WasmInJsInliningInterface {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     AssemblerWasmInJSInliningReducer,
                     GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                     WasmInJSInliningReducer,
+                    ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Object>::from_op_index(arg),
+                    V::from_op_index(arg),
                     input_type.base.is_nullable(),
                 )
                 .base;
@@ -1286,13 +1182,13 @@ impl WasmInJsInliningInterface {
             _ => {
                 // Fuzzers should alert us when we forget ops, but it's not security
                 // critical, so we just bailout below as well.
+                // DCHECK_WITH_MSG(false, "unhandled unary op");
             }
         }
         Self::bailout(this, decoder);
         V::<Any>::invalid().base
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn bin_op_impl(
         this: *mut Self,
@@ -1303,42 +1199,42 @@ impl WasmInJsInliningInterface {
     ) -> V<Any> {
         match opcode {
             EXPR_I32_ADD => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_add(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_add(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_SUB => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_sub(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_sub(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_MUL => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_mul(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_mul(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_AND => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_IOR => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_or(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_or(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_XOR => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_xor(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_xor(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
@@ -1346,66 +1242,60 @@ impl WasmInJsInliningInterface {
             }
             EXPR_I32_SHL => {
                 // If possible, the bitwise-and gets optimized away later.
-                return V::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_left(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_left(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_op_index(rhs),
-                        ConstOrV::<Word32, u32>::new(0x1f),
+                        ConstOrV::new(0x1f),
                     )),
                 ));
             }
             EXPR_I32_SHR_S => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_right_arithmetic(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                        ConstOrV::<Word32, u32>::from_v(
-                            AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_op_index(rhs),
-                                ConstOrV::<Word32, u32>::new(0x1f),
-                            ),
-                        ),
-                    ),
-                );
-            }
-            EXPR_I32_SHR_U => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_right_logical(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                        ConstOrV::<Word32, u32>::from_v(
-                            AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_op_index(rhs),
-                                ConstOrV::<Word32, u32>::new(0x1f),
-                            ),
-                        ),
-                    ),
-                );
-            }
-            EXPR_I32_ROR => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_right(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_right_arithmetic(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_op_index(rhs),
-                        ConstOrV::<Word32, u32>::new(0x1f),
+                        ConstOrV::new(0x1f),
+                    )),
+                ));
+            }
+            EXPR_I32_SHR_U => {
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_shift_right_logical(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_op_index(rhs),
+                        ConstOrV::new(0x1f),
+                    )),
+                ));
+            }
+            EXPR_I32_ROR => {
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_right(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_op_index(rhs),
+                        ConstOrV::new(0x1f),
                     )),
                 ));
             }
             EXPR_I32_ROL => {
                 if SupportedOperations::word32_rol() {
-                    return V::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_left::<
+                    return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_left::<
                         ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                         EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
                         AssemblerWasmInJSInliningReducer,
+                        ShiftOp,
+                        AssemblerWasmInJSInliningReducer,
                         GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                        ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                         WasmInJSInliningReducer,
+                        ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                     >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_op_index(lhs),
@@ -1413,22 +1303,22 @@ impl WasmInJsInliningInterface {
                             AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                 ConstOrV::<Word32, u32>::from_op_index(rhs),
-                                ConstOrV::<Word32, u32>::new(0x1f),
+                                ConstOrV::new(0x1f),
                             ),
                         ),
                     ));
                 } else {
-                    return V::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_right(
+                    return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_rotate_right(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_op_index(lhs),
                         ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_sub(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::new(32),
+                            ConstOrV::new(32),
                             ConstOrV::<Word32, u32>::from_v(
                                 AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                     ConstOrV::<Word32, u32>::from_op_index(rhs),
-                                    ConstOrV::<Word32, u32>::new(0x1f),
+                                    ConstOrV::new(0x1f),
                                 ),
                             ),
                         )),
@@ -1436,86 +1326,80 @@ impl WasmInJsInliningInterface {
                 }
             }
             EXPR_I32_EQ => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_NE => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                        ConstOrV::<Word32, u32>::from_op_index(rhs),
-                    )),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            ConstOrV::<Word32, u32>::from_op_index(lhs),
+                            ConstOrV::<Word32, u32>::from_op_index(rhs),
+                        ),
+                    ),
+                    ConstOrV::new(0),
                 ));
             }
             EXPR_I32_LT_S => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_LE_S => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                        ConstOrV::<Word32, u32>::from_op_index(rhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                    ConstOrV::<Word32, u32>::from_op_index(rhs),
+                ));
             }
             EXPR_I32_LT_U => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                 ));
             }
             EXPR_I32_LE_U => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                        ConstOrV::<Word32, u32>::from_op_index(rhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                    ConstOrV::<Word32, u32>::from_op_index(rhs),
+                ));
             }
             EXPR_I32_GT_S => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                 ));
             }
             EXPR_I32_GE_S => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(rhs),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::int32_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(rhs),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                ));
             }
             EXPR_I32_GT_U => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_op_index(rhs),
                     ConstOrV::<Word32, u32>::from_op_index(lhs),
                 ));
             }
             EXPR_I32_GE_U => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(rhs),
-                        ConstOrV::<Word32, u32>::from_op_index(lhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::uint32_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_op_index(rhs),
+                    ConstOrV::<Word32, u32>::from_op_index(lhs),
+                ));
             }
             EXPR_F32_COPY_SIGN => {
                 let lhs_without_sign = AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
@@ -1524,14 +1408,15 @@ impl WasmInJsInliningInterface {
                         AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_float32_to_word32::<
                             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                            WasmInJSInliningReducer,
                             AssemblerWasmInJSInliningReducer,
+                            ConstantOp,
+                            WasmInJSInliningReducer,
                         >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Float32, f32>::from_op_index(lhs),
                         ),
                     ),
-                    ConstOrV::<Word32, u32>::new(0x7fffffff),
+                    ConstOrV::new(0x7fffffff),
                 );
                 let rhs_sign = AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_and(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -1539,21 +1424,17 @@ impl WasmInJsInliningInterface {
                         AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_float32_to_word32::<
                             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                            WasmInJSInliningReducer,
                             AssemblerWasmInJSInliningReducer,
+                            ConstantOp,
+                            WasmInJSInliningReducer,
                         >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Float32, f32>::from_op_index(rhs),
                         ),
                     ),
-                    ConstOrV::<Word32, u32>::new(0x80000000),
+                    ConstOrV::new(0x80000000),
                 );
-                return V::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_word32_to_float32::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
-                    AssemblerWasmInJSInliningReducer,
-                >(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::bitcast_word32_to_float32(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_bitwise_or(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -1563,11 +1444,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_ADD => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_add::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_add::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -1575,11 +1458,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_SUB => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_sub::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_sub::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -1587,11 +1472,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_MUL => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_mul::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_mul::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -1599,11 +1486,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_DIV => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_div::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_div::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
@@ -1611,61 +1500,95 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_EQ => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_equal::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
                     ConstOrV::<Float32, f32>::from_op_index(rhs),
                 ));
             }
             EXPR_F32_NE => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_equal(
+                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_equal::<
+                        ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                        AssemblerWasmInJSInliningReducer,
+                        ConstantOp,
+                        WasmInJSInliningReducer,
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Float32, f32>::from_op_index(lhs),
                         ConstOrV::<Float32, f32>::from_op_index(rhs),
                     )),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::new(0),
                 ));
             }
             EXPR_F32_LT => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
                     ConstOrV::<Float32, f32>::from_op_index(rhs),
                 ));
             }
             EXPR_F32_LE => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float32, f32>::from_op_index(lhs),
-                        ConstOrV::<Float32, f32>::from_op_index(rhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than_or_equal::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Float32, f32>::from_op_index(lhs),
+                    ConstOrV::<Float32, f32>::from_op_index(rhs),
+                ));
             }
             EXPR_F32_GT => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(rhs),
                     ConstOrV::<Float32, f32>::from_op_index(lhs),
                 ));
             }
             EXPR_F32_GE => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float32, f32>::from_op_index(rhs),
-                        ConstOrV::<Float32, f32>::from_op_index(lhs),
-                    ),
-                );
-            }
-            EXPR_F32_MIN => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_min::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_less_than_or_equal::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    ConstantOp,
+                    WasmInJSInliningReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Float32, f32>::from_op_index(rhs),
+                    ConstOrV::<Float32, f32>::from_op_index(lhs),
+                ));
+            }
+            EXPR_F32_MIN => {
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_min::<
+                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+                    AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(rhs),
@@ -1673,11 +1596,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F32_MAX => {
-                return V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_max::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_max::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
+                    ConstantOp,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float32, f32>::from_op_index(rhs),
@@ -1685,11 +1610,12 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_ADD => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_add::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_add::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1697,11 +1623,12 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_SUB => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_sub::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_sub::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1709,11 +1636,12 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_MUL => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_mul::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_mul::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1721,11 +1649,12 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_DIV => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_div::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_div::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1733,61 +1662,58 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_EQ => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_equal(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
                     ConstOrV::<Float64, f64>::from_op_index(rhs),
                 ));
             }
             EXPR_F64_NE => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_equal(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Float64, f64>::from_op_index(lhs),
                         ConstOrV::<Float64, f64>::from_op_index(rhs),
                     )),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::new(0),
                 ));
             }
             EXPR_F64_LT => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
                     ConstOrV::<Float64, f64>::from_op_index(rhs),
                 ));
             }
             EXPR_F64_LE => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_op_index(lhs),
-                        ConstOrV::<Float64, f64>::from_op_index(rhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Float64, f64>::from_op_index(lhs),
+                    ConstOrV::<Float64, f64>::from_op_index(rhs),
+                ));
             }
             EXPR_F64_GT => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than(
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(rhs),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
                 ));
             }
             EXPR_F64_GE => {
-                return V::<Any>::from_v::<Word32>(
-                    AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than_or_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_op_index(rhs),
-                        ConstOrV::<Float64, f64>::from_op_index(lhs),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_less_than_or_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Float64, f64>::from_op_index(rhs),
+                    ConstOrV::<Float64, f64>::from_op_index(lhs),
+                ));
             }
             EXPR_F64_MIN => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_min::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_min::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1795,11 +1721,12 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_F64_MAX => {
-                return V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_max::<
+                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_max::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    WasmInJSInliningReducer,
                     AssemblerWasmInJSInliningReducer,
+                    FloatBinopOp,
+                    WasmInJSInliningReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_op_index(lhs),
@@ -1807,11 +1734,13 @@ impl WasmInJsInliningInterface {
                 ));
             }
             EXPR_REF_EQ => {
-                return V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::tagged_equal(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<MaybeObject>::from_op_index(lhs),
-                    V::<MaybeObject>::from_op_index(rhs),
-                ));
+                return V::from_v(
+                    AssemblerOpInterfaceWasmInJSInliningReducer::tagged_equal_wasm_in_js_inlining_reducer(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        V::from_op_index(lhs),
+                        V::from_op_index(rhs),
+                    ),
+                );
             }
             // We currently don't support operations that:
             // - could trap,
@@ -1829,6 +1758,7 @@ impl WasmInJsInliningInterface {
             _ => {
                 // Fuzzers should alert us when we forget ops, but it's not security
                 // critical, so we just bailout below as well.
+                // DCHECK_WITH_MSG(false, "unhandled binary op");
             }
         }
         Self::bailout(this, decoder);
@@ -1837,43 +1767,40 @@ impl WasmInJsInliningInterface {
 
     #[inline]
     pub unsafe fn i32_const(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, result: *mut Value, value: i32) {
-        (*result).op =
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32_graph_visitor(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                value,
-            ));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            value,
+        ));
     }
 
     #[inline]
     pub unsafe fn i64_const(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, result: *mut Value, value: isize) {
-        (*result).op =
-            V::<Any>::from_v::<Word64>(AssemblerOpInterfaceWasmInJSInliningReducer::word64_constant_isize::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                WasmInJSInliningReducer,
-                AssemblerWasmInJSInliningReducer,
-            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word64_constant_isize_isize::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            WasmInJSInliningReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
     }
 
     #[inline]
     pub unsafe fn f32_const(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, result: *mut Value, value: f32) {
-        (*result).op =
-            V::<Any>::from_v::<Float32>(AssemblerOpInterfaceWasmInJSInliningReducer::float32_constant_f32_2::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                WasmInJSInliningReducer,
-                AssemblerWasmInJSInliningReducer,
-            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float32_constant_f32::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+            AssemblerWasmInJSInliningReducer,
+            ConstantOp,
+            WasmInJSInliningReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
     }
 
     #[inline]
     pub unsafe fn f64_const(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, result: *mut Value, value: f64) {
-        (*result).op =
-            V::<Any>::from_v::<Float64>(AssemblerOpInterfaceWasmInJSInliningReducer::float64_constant_f64_2::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                WasmInJSInliningReducer,
-                AssemblerWasmInJSInliningReducer,
-            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::float64_constant_f64::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
+            AssemblerWasmInJSInliningReducer,
+            ConstantOp,
+            WasmInJSInliningReducer,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), value));
     }
 
     #[inline]
@@ -1883,14 +1810,13 @@ impl WasmInJsInliningInterface {
         type_: ValueType,
         result: *mut Value,
     ) {
-        (*result).op =
-            V::<Any>::from_v::<HeapObject>(AssemblerOpInterfaceWasmInJSInliningReducer::null_2::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), type_));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::null::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), type_));
     }
 
     #[inline]
@@ -1900,12 +1826,12 @@ impl WasmInJsInliningInterface {
         function_index: u32,
         result: *mut Value,
     ) {
-        (*result).op = V::<Any>::from_v::<WasmFuncRef>(AssemblerOpInterfaceWasmInJSInliningReducer::wasm_ref_func::<
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::wasm_ref_func::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             (*this).trusted_instance_data,
@@ -1920,21 +1846,19 @@ impl WasmInJsInliningInterface {
         arg: Value,
         result: *mut Value,
     ) {
-        (*result).op = V::<Any>::from_v::<Object>(
-            AssemblerOpInterfaceWasmInJSInliningReducer::assert_not_null_eager_frame_state::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                arg.get::<Object>(),
-                OptionalV::<EagerFrameState>::from_v((*this).frame_state),
-                arg.base.type_,
-                trap_id::TRAP_NULL_DEREFERENCE,
-            ),
-        );
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::assert_not_null_eager_frame_state::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            arg.get::<Object>(),
+            OptionalV::from_v((*this).frame_state),
+            arg.base.type_,
+            trap_id::TRAP_NULL_DEREFERENCE,
+        ));
     }
 
     #[inline]
@@ -1944,8 +1868,7 @@ impl WasmInJsInliningInterface {
         result: *mut Value,
         imm: IndexImmediate,
     ) {
-        (*result).op =
-            V::<Any>::from_op_index(*ZoneVector::<OpIndex>::index_mut(&raw mut (*this).locals, imm.index as usize));
+        (*result).op = V::from_op_index(*ZoneVector::index_mut(&raw mut (*this).locals, imm.index as usize));
     }
 
     #[inline]
@@ -1955,7 +1878,7 @@ impl WasmInJsInliningInterface {
         value: Value,
         imm: IndexImmediate,
     ) {
-        *ZoneVector::<OpIndex>::index_mut(&raw mut (*this).locals, imm.index as usize) = value.op.base;
+        *ZoneVector::index_mut(&raw mut (*this).locals, imm.index as usize) = value.op.base;
     }
 
     #[inline]
@@ -1968,7 +1891,7 @@ impl WasmInJsInliningInterface {
     ) {
         (*result).op = value.op;
         let from = &raw mut (*result).op as *const OpIndex;
-        let to = ZoneVector::<OpIndex>::index_mut(&raw mut (*this).locals, imm.index as usize);
+        let to = ZoneVector::index_mut(&raw mut (*this).locals, imm.index as usize);
         *to = *from;
     }
 
@@ -1979,14 +1902,14 @@ impl WasmInJsInliningInterface {
         result: *mut Value,
         imm: GlobalIndexImmediate,
     ) {
-        let shared = (*vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+        let shared = (*vector::index(
             &raw const (*(*(decoder as *mut WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>))
                 .module)
                 .globals,
             imm.base.index as usize,
         ))
         .shared;
-        if *SharedFlag::to_bool(&raw const shared) {
+        if *SharedFlag::to_ref(&raw const shared) {
             Self::bailout(this, decoder);
             return;
         }
@@ -1995,8 +1918,8 @@ impl WasmInJsInliningInterface {
                 ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
                 AssemblerWasmInJSInliningReducer,
                 GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
                 WasmInJSInliningReducer,
+                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), (*this).trusted_instance_data, imm.global
             );
@@ -2009,14 +1932,14 @@ impl WasmInJsInliningInterface {
         value: *const Value,
         imm: GlobalIndexImmediate,
     ) {
-        let shared = (*vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+        let shared = (*vector::index(
             &raw const (*(*(decoder as *mut WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>))
                 .module)
                 .globals,
             imm.base.index as usize,
         ))
         .shared;
-        if *SharedFlag::to_bool(&raw const shared) {
+        if *SharedFlag::to_ref(&raw const shared) {
             Self::bailout(this, decoder);
             return;
         }
@@ -2024,8 +1947,8 @@ impl WasmInJsInliningInterface {
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             (*this).trusted_instance_data,
@@ -2045,7 +1968,7 @@ impl WasmInJsInliningInterface {
             (*(decoder as *mut WasmDecoder<NoValidationTag, { DecodingMode::FunctionBody as u32 }>)).sig,
         );
         if return_count == 1 {
-            (*this).result.result = OptionalV::<Any>::from_v(
+            (*this).result.result = OptionalV::from_v(
                 (*WasmFullDecoderAssembler::stack_value(decoder, (return_count as u32).wrapping_add(drop_values))).op,
             );
         } else if return_count == 0 {
@@ -2069,7 +1992,7 @@ impl WasmInJsInliningInterface {
             WasmInJSInliningReducer,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
             get_trap_id_for_trap(reason),
         );
         // Once we support control-flow in the inlinee, we can't just set the
@@ -2095,7 +2018,7 @@ impl WasmInJsInliningInterface {
                 (*obj).get::<Object>(),
                 (*obj).base.type_,
             )),
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
             trap_id::TRAP_ILLEGAL_CAST,
         );
         Self::forward(this, decoder, *obj, result);
@@ -2108,21 +2031,19 @@ impl WasmInJsInliningInterface {
         obj: Value,
         result: *mut Value,
     ) {
-        (*result).op = V::<Any>::from_v::<Object>(
-            AssemblerOpInterfaceWasmInJSInliningReducer::assert_not_null_eager_frame_state::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                obj.get::<Object>(),
-                OptionalV::<EagerFrameState>::from_v((*this).frame_state),
-                obj.base.type_,
-                trap_id::TRAP_ILLEGAL_CAST,
-            ),
-        );
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::assert_not_null_eager_frame_state::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            obj.get::<Object>(),
+            OptionalV::from_v((*this).frame_state),
+            obj.base.type_,
+            trap_id::TRAP_ILLEGAL_CAST,
+        ));
     }
 
     #[inline]
@@ -2137,7 +2058,7 @@ impl WasmInJsInliningInterface {
         (*result).op = AssemblerOpInterfaceWasmInJSInliningReducer::struct_get_eager_frame_state(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             struct_object.get::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(),
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
             (*field).struct_imm.struct_type,
             (*field).struct_imm.base.index,
             (*field).field_imm.index as i32,
@@ -2162,7 +2083,7 @@ impl WasmInJsInliningInterface {
         AssemblerOpInterfaceWasmInJSInliningReducer::struct_set_eager_frame_state(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             struct_object.get::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(),
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
             field_value.op,
             (*field).struct_imm.struct_type,
             (*field).struct_imm.base.index,
@@ -2193,21 +2114,21 @@ impl WasmInJsInliningInterface {
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             array_value,
             (*index).get::<Word32>(),
             array_obj.base.type_,
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
         );
         (*result).op = AssemblerOpInterfaceWasmInJSInliningReducer::array_get::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             array_value,
@@ -2233,21 +2154,21 @@ impl WasmInJsInliningInterface {
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             array_value,
             (*index).get::<Word32>(),
             array_obj.base.type_,
-            OptionalV::<EagerFrameState>::from_v((*this).frame_state),
+            OptionalV::from_v((*this).frame_state),
         );
         AssemblerOpInterfaceWasmInJSInliningReducer::array_set::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             AssemblerWasmInJSInliningReducer,
             GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
             WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             array_value,
@@ -2268,24 +2189,23 @@ impl WasmInJsInliningInterface {
         array_obj: Value,
         result: *mut Value,
     ) {
-        (*result).op =
-            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceWasmInJSInliningReducer::array_length_eager_frame_state::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                array_obj.get::<Union<WasmArray, WasmNull>>(),
-                OptionalV::<EagerFrameState>::from_v((*this).frame_state),
-                if array_obj.base.type_.base.is_nullable() {
-                    CheckForNull::WithNullCheck
-                } else {
-                    CheckForNull::WithoutNullCheck
-                },
-                array_obj.base.type_.base.is_shared(),
-            ));
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::array_length_eager_frame_state::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            array_obj.get::<Union<WasmArray, WasmNull>>(),
+            OptionalV::from_v((*this).frame_state),
+            if array_obj.base.type_.base.is_nullable() {
+                CheckForNull::WithNullCheck
+            } else {
+                CheckForNull::WithoutNullCheck
+            },
+            array_obj.base.type_.base.is_shared(),
+        ));
     }
 
     /// Unlike standalone Wasm compilation (which is isolate-independent and
@@ -2298,7 +2218,7 @@ impl WasmInJsInliningInterface {
         if AssemblerWasmInJSInliningReducer::generating_unreachable_operations(Self::asm(this)) {
             return V::invalid();
         }
-        let rtt_map = cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt_map = cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
             WasmTrustedInstanceData::managed_object_maps(
                 PipelineData::wasm_instance(AssemblerWasmInJSInliningReducer::data(Self::asm(this))).arrow().arrow(),
             )
@@ -2306,14 +2226,15 @@ impl WasmInJsInliningInterface {
             ref_index.base.index,
         ));
         AssemblerOpInterfaceWasmInJSInliningReducer::heap_constant::<
-            Map,
+            _,
             ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            WasmInJSInliningReducer,
             AssemblerWasmInJSInliningReducer,
+            ConstantOp,
+            WasmInJSInliningReducer,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            JSHeapBroker::canonical_persistent_handle::<Map>(
+            JSHeapBroker::canonical_persistent_handle(
                 PipelineData::broker(AssemblerWasmInJSInliningReducer::data(Self::asm(this))),
                 rtt_map,
             ),
@@ -2333,11 +2254,11 @@ impl WasmInJsInliningInterface {
         result: *mut Value,
     ) {
         let target = (*result).base.type_;
-        if *SharedFlag::to_bool(&target.base.is_shared()) {
+        if *SharedFlag::to_ref(&target.base.is_shared()) {
             Self::bailout(this, decoder);
             return;
         }
-        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_bool() {
+        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_value() {
             // TODO(14108): Implement type guards.
             Self::forward(this, decoder, *object, result);
             return;
@@ -2351,21 +2272,19 @@ impl WasmInJsInliningInterface {
                 target.heap_type(),
             ),
         };
-        (*result).op = V::<Any>::from_v::<Object>(
-            AssemblerOpInterfaceWasmInJSInliningReducer::wasm_type_cast_eager_frame_state::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                (*object).get::<Object>(),
-                OptionalV::<Map>::from_v(rtt),
-                OptionalV::<EagerFrameState>::from_v((*this).frame_state),
-                config,
-            ),
-        );
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::wasm_type_cast_eager_frame_state::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            (*object).get::<Object>(),
+            OptionalV::from_v(rtt),
+            OptionalV::from_v((*this).frame_state),
+            config,
+        ));
     }
 
     #[inline]
@@ -2377,12 +2296,14 @@ impl WasmInJsInliningInterface {
         result: *mut Value,
         null_succeeds: bool,
     ) {
-        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_bool() {
+        if V8_FLAGS.wasm_assume_ref_cast_succeeds.to_value() {
             // TODO(14108): Implement type guards.
             Self::forward(this, decoder, *object, result);
             return;
         }
         // TODO(jkummerow): {type} is redundant.
+        // DCHECK_IMPLIES(null_succeeds, result->type.is_nullable());
+        // DCHECK_EQ(type, result->type.heap_type());
         let config = WasmTypeCheckConfig {
             from: (*object).base.type_,
             to: ValueType::ref_maybe_null(
@@ -2392,21 +2313,19 @@ impl WasmInJsInliningInterface {
             exactness: SubtypeCheckExactness::MayBeSubtype,
         };
         let rtt = V::<Map>::from_op_index(OpIndex::invalid());
-        (*result).op = V::<Any>::from_v::<Object>(
-            AssemblerOpInterfaceWasmInJSInliningReducer::wasm_type_cast_eager_frame_state::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                AssemblerWasmInJSInliningReducer,
-                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                WasmInJSInliningReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                (*object).get::<Object>(),
-                OptionalV::<Map>::from_v(rtt),
-                OptionalV::<EagerFrameState>::from_v((*this).frame_state),
-                config,
-            ),
-        );
+        (*result).op = V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::wasm_type_cast_eager_frame_state::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
+            AssemblerWasmInJSInliningReducer,
+            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
+            WasmInJSInliningReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            (*object).get::<Object>(),
+            OptionalV::from_v(rtt),
+            OptionalV::from_v((*this).frame_state),
+            config,
+        ));
     }
 
     /// TODO(dlehmann,353475584): Support linear memory in the inlinee.
@@ -3875,9 +3794,3 @@ impl WasmInJsInliningInterface {
 rt::forward!(WasmInJsInliningInterface as UnOp<Value, ControlBase<Value>>: un_op(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, opcode: WasmOpcode, value: Value, result: *mut Value) = Self::un_op);
 rt::forward!(WasmInJsInliningInterface as BinOp<Value, ControlBase<Value>>: bin_op(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, opcode: WasmOpcode, lhs: Value, rhs: Value, result: *mut Value) = Self::bin_op);
 rt::forward!(WasmInJsInliningInterface as Trap<NoValidationTag, { DecodingMode::FunctionBody as u32 }, Value, ControlBase<Value>>: trap(this: *mut Self, decoder: *mut WasmFullDecoderAssembler, reason: TrapReason) = Self::trap);
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/wasm_in_js_inlining_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/pipelines.cc, src/compiler/turboshaft/pipelines.h
 
+use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::lib::ios::ios_base;
 use crate::lib::memory::{UniquePtrDefaultDelete, allocator, default_delete, shared_ptr, unique_ptr};
@@ -13,7 +14,7 @@ use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::contextual::ContextualVariableScope;
-use crate::src::base::hashing::{hash_combine_4, hash_combine_7};
+use crate::src::base::hashing::{hash_combine_with_2_args_2, hash_combine_with_4_args};
 use crate::src::base::logging::{check, check_eq_3};
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::builtins::builtins::Builtins;
@@ -31,7 +32,6 @@ use crate::src::compiler::backend::register_allocator::RegisterAllocationData;
 use crate::src::compiler::backend::register_allocator_verifier::RegisterAllocatorVerifier;
 use crate::src::compiler::basic_block_call_graph_profiler::BasicBlockCallGraphProfiler;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
-use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::frame::Frame;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, UnparkedScopeIfNeeded};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
@@ -89,7 +89,7 @@ use crate::src::compiler::turboshaft::typed_optimizations_phase::TypedOptimizati
 use crate::src::compiler::turboshaft::wasm_gc_optimize_phase::WasmGCOptimizePhase;
 use crate::src::compiler::turboshaft::wasm_in_js_inlining_phase::WasmInJSInliningPhase;
 use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
-use crate::src::copies::base::hashing::hash_combine;
+use crate::src::copies::base::hashing::hash_combine_i32_i32_i32;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BasicBlockProfilerData};
 use crate::src::diagnostics::code_tracer::{CodeTracer, StreamScope};
@@ -157,7 +157,7 @@ impl ClearComponentsOnFailureScope {
         PipelineData::clear_all_components((*this).data);
         if !PipelineData::broker((*this).data).is_null() {
             rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker((*this).data), true));
-            JSHeapBroker::detach_canonical_handles::<OptimizedCompilationInfo>(
+            JSHeapBroker::detach_canonical_handles(
                 PipelineData::broker((*this).data),
                 PipelineData::info((*this).data),
             );
@@ -179,15 +179,17 @@ impl Pipeline {
     #[inline]
     pub unsafe fn new(data: *mut PipelineData, linkage: *const Linkage) -> Self {
         let this = Self { data };
+        rt::dcheck!(PipelineData::linkage(data).is_null());
         PipelineData::set_linkage(this.data, linkage);
         this
     }
 
     #[inline]
+    // DCHECK_NULL(data->linkage());
     pub unsafe fn new_no_linkage(data: *mut PipelineData, p2: NoLinkage) -> Self { Self { data } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PipelineData::set_linkage((*this).data, std::ptr::null::<Linkage>()); }
+    pub unsafe fn destroy(this: *mut Self) { PipelineData::set_linkage((*this).data, ptr::null()); }
 
     #[inline]
     pub unsafe fn data(this: *const Self) -> *mut PipelineData { (*this).data }
@@ -293,7 +295,7 @@ impl Pipeline {
         );
         Self::print_graph(this, BuildGraphPhase::phase_name());
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::<BailoutReason>::from_v(BailoutReason::Cancelled)
+            optional::from_value(BailoutReason::Cancelled)
         } else {
             result
         }
@@ -336,7 +338,7 @@ impl Pipeline {
             *args_3,
         );
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::<BailoutReason>::from_v(BailoutReason::Cancelled)
+            optional::from_value(BailoutReason::Cancelled)
         } else {
             result
         }
@@ -403,7 +405,7 @@ impl Pipeline {
         );
         Self::print_graph(this, TurbolevGraphBuildingPhase::phase_name());
         if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::<BailoutReason>::from_v(BailoutReason::Cancelled)
+            optional::from_value(BailoutReason::Cancelled)
         } else {
             result
         }
@@ -411,12 +413,13 @@ impl Pipeline {
 
     #[inline]
     pub unsafe fn print_graph(this: *mut Self, phase_name: *const i8) {
-        let mut code_tracer: *mut CodeTracer = std::ptr::null_mut::<CodeTracer>();
+        let mut code_tracer: *mut CodeTracer = ptr::null_mut();
         if OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info((*this).data)) {
             // NOTE: We must not call `get_code_tracer` if tracing is not enabled,
             // because it may not yet be initialized then and doing so from the
             // background thread is not threadsafe.
             code_tracer = PipelineData::get_code_tracer((*this).data);
+            rt::dcheck!(!code_tracer.is_null());
         }
         print_turboshaft_graph((*this).data, code_tracer, phase_name);
     }
@@ -476,11 +479,7 @@ impl Pipeline {
         rt::object!(
             tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info((*this).data))
         );
-        PipelineData::initialize_graph_component(
-            (*this).data,
-            std::ptr::null_mut::<SourcePositionTable>(),
-            GraphOrigin::CreatedFromMaglev,
-        );
+        PipelineData::initialize_graph_component((*this).data, ptr::null_mut(), GraphOrigin::CreatedFromMaglev);
         rt::object!(frontend = TurbolevFrontendPipeline::construct((*this).data, linkage));
         rt::object!(
             current_thread_graph_labeller =
@@ -496,16 +495,15 @@ impl Pipeline {
         }
         OptimizedCompilationInfo::set_inlined_bytecode_size(
             PipelineData::info((*this).data),
-            Graph::total_inlined_bytecode_size(*optional::<*mut Graph>::deref_mut(&raw mut maglev_graph)).wrapping_add(
-                Graph::total_inlined_bytecode_size_small(*optional::<*mut Graph>::deref_mut(&raw mut maglev_graph)),
-            ) as u32,
+            Graph::total_inlined_bytecode_size(*optional::deref_mut(&raw mut maglev_graph))
+                .wrapping_add(Graph::total_inlined_bytecode_size_small(*optional::deref_mut(&raw mut maglev_graph)))
+                as u32,
         );
-        let mut bailout =
-            Self::run_turbolev_graph_building_phase(this, optional::<*mut Graph>::deref_mut(&raw mut maglev_graph));
+        let mut bailout = Self::run_turbolev_graph_building_phase(this, optional::deref_mut(&raw mut maglev_graph));
         if bailout.base.base.base.base.base.has_value() {
             OptimizedCompilationInfo::abort_optimization(
                 PipelineData::info((*this).data),
-                *optional::<BailoutReason>::value_mut(&raw mut bailout),
+                *optional::value_mut(&raw mut bailout),
             );
             return false;
         }
@@ -517,28 +515,29 @@ impl Pipeline {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker((*this).data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_value()
             )
         );
         rt::object!(
             tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info((*this).data))
         );
         Self::begin_phase_kind(this, c"V8.TurboshaftOptimize".as_ptr());
-        if (V8_FLAGS.wasm_in_js_inlining_body.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool())
+        if (V8_FLAGS.wasm_in_js_inlining_body.to_value() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_value())
             && PipelineData::turbolev_graph_has_inlineable_wasm_calls((*this).data)
         {
+            // DCHECK(v8_flags.turbolev);
             if !Self::run::<WasmInJSInliningPhase>(this) {
                 return false;
             }
             // These optimizations need a separate phase due to the analysis of the
             // input graph.
-            if V8_FLAGS.wasm_in_js_inlining_opt.to_bool() && PipelineData::wasm_in_js_inlined_any_body((*this).data) {
+            if V8_FLAGS.wasm_in_js_inlining_opt.to_value() && PipelineData::wasm_in_js_inlined_any_body((*this).data) {
                 if !Self::run::<WasmGCOptimizePhase>(this) {
                     return false;
                 }
             }
         }
-        if V8_FLAGS.turboshaft_loop_optimization.to_bool() {
+        if V8_FLAGS.turboshaft_loop_optimization.to_value() {
             if !Self::run::<LoopOptimizationPhase>(this) {
                 return false;
             }
@@ -546,7 +545,7 @@ impl Pipeline {
         if !Self::run::<MachineLoweringPhase>(this) {
             return false;
         }
-        if V8_FLAGS.turboshaft_loop_unrolling.to_bool() {
+        if V8_FLAGS.turboshaft_loop_unrolling.to_value() {
             if !Self::run::<LoopUnrollingPhase>(this) {
                 return false;
             }
@@ -557,17 +556,17 @@ impl Pipeline {
         if !Self::run::<MemoryOptimizationPhase>(this) {
             return false;
         }
-        if V8_FLAGS.turboshaft_random_rescheduling.to_bool() {
+        if V8_FLAGS.turboshaft_random_rescheduling.to_value() {
             if !Self::run::<RandomReschedulingPhase>(this) {
                 return false;
             }
         }
-        if V8_FLAGS.turboshaft_typed_optimizations.to_bool() {
+        if V8_FLAGS.turboshaft_typed_optimizations.to_value() {
             if !Self::run::<TypedOptimizationsPhase>(this) {
                 return false;
             }
         }
-        if V8_FLAGS.turboshaft_assert_types.to_bool() {
+        if V8_FLAGS.turboshaft_assert_types.to_value() {
             if !Self::run::<TypeAssertionsPhase>(this) {
                 return false;
             }
@@ -593,7 +592,7 @@ impl Pipeline {
         if matches!(PipelineData::pipeline_kind(Self::data(this)), TurboshaftPipelineKind::CSA)
             || matches!(PipelineData::pipeline_kind(Self::data(this)), TurboshaftPipelineKind::TSABuiltin)
         {
-            if V8_FLAGS.reorder_builtins.to_bool()
+            if V8_FLAGS.reorder_builtins.to_value()
                 && Builtins::IsBuiltinId(OptimizedCompilationInfo::builtin(Self::info(this)))
             {
                 rt::object!(
@@ -601,7 +600,7 @@ impl Pipeline {
                 );
                 BasicBlockCallGraphProfiler::store_call_graph(Self::info(this), PipelineData::graph(Self::data(this)));
             }
-            if V8_FLAGS.turbo_profiling.to_bool() {
+            if V8_FLAGS.turbo_profiling.to_value() {
                 rt::object!(
                     unparked_scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true)
                 );
@@ -615,7 +614,7 @@ impl Pipeline {
                     OptimizedCompilationInfo::get_debug_name(Self::info(this)),
                 );
                 // Capture the schedule string before instrumentation.
-                if V8_FLAGS.turbo_profiling_verbose.to_bool() {
+                if V8_FLAGS.turbo_profiling_verbose.to_value() {
                     rt::object!(os = ostringstream::construct());
                     print_graph(os as *mut ostream, PipelineData::graph(Self::data(this)));
                     BasicBlockProfilerData::set_schedule(profiler_data, os);
@@ -661,7 +660,7 @@ impl Pipeline {
             PipelineData::initialize_frame_data((*this).data, call_descriptor);
         }
         // Select and schedule instructions covering the scheduled graph.
-        let mut code_tracer: *mut CodeTracer = std::ptr::null_mut::<CodeTracer>();
+        let mut code_tracer: *mut CodeTracer = ptr::null_mut();
         if OptimizedCompilationInfo::trace_turbo_graph(Self::info(this)) {
             // NOTE: We must not call `get_code_tracer` if tracing is not enabled,
             // because it may not yet be initialized then and doing so from the
@@ -677,7 +676,7 @@ impl Pipeline {
         if bailout.to_bool() {
             OptimizedCompilationInfo::abort_optimization(
                 PipelineData::info((*this).data),
-                *optional::<BailoutReason>::deref_mut(&raw mut bailout),
+                *optional::deref_mut(&raw mut bailout),
             );
             PipelineData::clear_instruction_component((*this).data);
             Self::end_phase_kind(this);
@@ -692,7 +691,7 @@ impl Pipeline {
             PipelineData::pipeline_statistics((*this).data),
             c"V8.TFRegisterAllocation".as_ptr(),
         ));
-        let run_verifier = V8_FLAGS.turbo_verify_allocation.to_bool();
+        let run_verifier = V8_FLAGS.turbo_verify_allocation.to_value();
         // Allocate registers.
         let mut config = RegisterConfiguration::default();
         rt::scoped!(
@@ -701,7 +700,8 @@ impl Pipeline {
         );
         if CallDescriptor::has_restricted_allocatable_registers(call_descriptor) {
             let registers = CallDescriptor::allocatable_registers(call_descriptor);
-            UniquePtrDefaultDelete::<RegisterConfiguration>::reset_ptr_2(
+            // DCHECK_LT(0, registers.Count());
+            UniquePtrDefaultDelete::reset_ptr_2(
                 &raw mut restricted_config,
                 RegisterConfiguration::restrict_general_registers(registers),
             );
@@ -726,7 +726,7 @@ impl Pipeline {
             return false;
         }
         // Optimimize jumps.
-        if V8_FLAGS.turbo_jt.to_bool() {
+        if V8_FLAGS.turbo_jt.to_value() {
             if !Self::run_2::<JumpThreadingPhase>(this) {
                 return false;
             }
@@ -749,9 +749,9 @@ impl Pipeline {
         let code = PipelineData::sequence(Self::data(this));
         let instruction_blocks = InstructionSequence::instruction_block_count(code);
         let virtual_registers = InstructionSequence::virtual_register_count(code);
-        let mut hash_code = hash_combine(instruction_blocks, &raw const virtual_registers);
+        let mut hash_code = hash_combine_i32_i32_i32(instruction_blocks, &raw const virtual_registers);
         for instr in rt::values(InstructionSequence::begin(code), InstructionSequence::end(code)) {
-            hash_code = hash_combine_4::<usize, *const u32, *const usize, usize, u32, usize>(
+            hash_code = hash_combine_with_4_args::<usize, u32, usize, usize, *const u32, *const usize>(
                 hash_code,
                 &Instruction::opcode(instr),
                 &Instruction::input_count(instr),
@@ -759,7 +759,7 @@ impl Pipeline {
             );
         }
         for i in 0..virtual_registers {
-            hash_code = hash_combine_7::<usize, MachineRepresentation, usize>(
+            hash_code = hash_combine_with_2_args_2::<usize, MachineRepresentation>(
                 hash_code,
                 &InstructionSequence::get_representation(code, i),
             );
@@ -803,10 +803,7 @@ impl Pipeline {
             PipelineData::clear_instruction_component(Self::data(this));
         }
         if !PipelineData::broker(Self::data(this)).is_null() {
-            JSHeapBroker::detach_canonical_handles::<OptimizedCompilationInfo>(
-                PipelineData::broker(Self::data(this)),
-                Self::info(this),
-            );
+            JSHeapBroker::detach_canonical_handles(PipelineData::broker(Self::data(this)), Self::info(this));
             if success && !CodeGenerator::has_background_code(PipelineData::code_generator(Self::data(this))) {
                 if matches!(OptimizedCompilationInfo::bailout_reason(Self::info(this)), BailoutReason::NoReason) {
                     OptimizedCompilationInfo::abort_optimization(
@@ -828,7 +825,7 @@ impl Pipeline {
                 ClearComponentsOnFailureScope,
                 clear_on_failure = ClearComponentsOnFailureScope::new(Self::data(this))
             );
-            if !Self::prepare_for_instruction_selection(this, std::ptr::null::<ProfileDataFromFile>()) {
+            if !Self::prepare_for_instruction_selection(this, ptr::null()) {
                 return MaybeHandle::new();
             }
             if !Self::select_instructions(this, &raw mut linkage) {
@@ -865,12 +862,12 @@ impl Pipeline {
         OptimizedCompilationInfo::set_code(PipelineData::info((*this).data), code);
         print_code(
             PipelineData::isolate((*this).data),
-            DirectHandle::<Code>::from_handle(code),
+            DirectHandle::from_handle(code),
             PipelineData::info((*this).data),
         );
         // Functions with many inline candidates are sensitive to correct call
         // frequency feedback and should therefore not be tiered up early.
-        if V8_FLAGS.profile_guided_optimization.to_bool()
+        if V8_FLAGS.profile_guided_optimization.to_value()
             && OptimizedCompilationInfo::could_not_inline_all_candidates(Self::info(this))
             && !matches!(
                 SharedFunctionInfo::cached_tiering_decision(
@@ -903,7 +900,7 @@ impl Pipeline {
                 rt::temp!(t_2, string);
                 PipelineData::source_position_output(t.p(), (*this).data);
                 if string::empty(t.live()) {
-                    *t_2.p() = string::with_s(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     PipelineData::source_position_output(t_2.p(), (*this).data);
                 }
@@ -946,7 +943,7 @@ impl Pipeline {
             );
         }
         Self::end_phase_kind(this);
-        MaybeHandle::from_handle::<Code>(code)
+        MaybeHandle::from_handle(code)
     }
 
     #[inline]
@@ -1022,9 +1019,10 @@ impl Pipeline {
     ) -> bool {
         // Don't track usage for this zone in compiler stats.
         rt::scoped!(unique_ptr<Zone, default_delete<Zone>>, verifier_zone = unique_ptr::<Zone, default_delete<Zone>>::new());
-        let mut verifier: *mut RegisterAllocatorVerifier = std::ptr::null_mut::<RegisterAllocatorVerifier>();
+        let mut verifier: *mut RegisterAllocatorVerifier = ptr::null_mut();
         if run_verifier {
             let allocator = PipelineData::allocator(Self::data(this));
+            rt::dcheck!(!allocator.is_null());
             let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
             Zone::construct(p, allocator, REGISTER_ALLOCATOR_VERIFIER_ZONE_NAME.p() as *const i8);
             unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut verifier_zone, p);
@@ -1131,7 +1129,7 @@ impl Pipeline {
         if !Self::run_2::<PopulateReferenceMapsPhase>(this) {
             return false;
         }
-        if V8_FLAGS.turbo_move_optimization.to_bool() {
+        if V8_FLAGS.turbo_move_optimization.to_value() {
             if !Self::run_2::<OptimizeMovesPhase>(this) {
                 return false;
             }
@@ -1186,7 +1184,7 @@ impl Pipeline {
         // Run code generation. If we optimize jumps, we repeat this a second time.
         PipelineData::initialize_codegen_component(
             Self::data(this),
-            <shared_ptr<OsrHelper>>::new_copy(osr_helper),
+            shared_ptr::new_copy(osr_helper),
             jump_optimization_info,
         );
         rt::scoped!(
@@ -1206,7 +1204,7 @@ impl Pipeline {
         if !Self::assemble_code(this, linkage) {
             return false;
         }
-        if V8_FLAGS.turbo_profiling.to_bool() {
+        if V8_FLAGS.turbo_profiling.to_value() {
             BasicBlockProfilerData::set_hash(
                 OptimizedCompilationInfo::profiler_data(Self::info(this)),
                 initial_graph_hash,
@@ -1219,7 +1217,7 @@ impl Pipeline {
             // Perform instruction selection and register allocation.
             PipelineData::initialize_codegen_component(
                 Self::data(this),
-                <shared_ptr<OsrHelper>>::new_copy(osr_helper),
+                shared_ptr::new_copy(osr_helper),
                 jump_optimization_info,
             );
             if !Self::select_instructions(this, linkage) {
@@ -1272,7 +1270,7 @@ impl BuiltinPipeline {
             Pipeline::run::<CodeEliminationAndSimplificationPhase>(this as *mut Pipeline),
             c"Run<CodeEliminationAndSimplificationPhase>()"
         );
-        if V8_FLAGS.turboshaft_enable_debug_features.to_bool() {
+        if V8_FLAGS.turboshaft_enable_debug_features.to_value() {
             check!(
                 Pipeline::run::<DebugFeatureLoweringPhase>(this as *mut Pipeline),
                 c"Run<DebugFeatureLoweringPhase>()"
@@ -1290,7 +1288,7 @@ impl Pipeline {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker((*this).data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_value()
             )
         );
         rt::object!(
@@ -1316,10 +1314,7 @@ impl Pipeline {
         }
         let mut bailout = Self::run_build_graph_phase(this, &raw mut schedule, &raw mut linkage);
         if bailout.to_bool() {
-            OptimizedCompilationInfo::abort_optimization(
-                Self::info(this),
-                *optional::<BailoutReason>::deref_mut(&raw mut bailout),
-            );
+            OptimizedCompilationInfo::abort_optimization(Self::info(this), *optional::deref_mut(&raw mut bailout));
             return false;
         }
         true

@@ -4,6 +4,7 @@
 //
 // From experimental/redline/commands/minimize_command.cc
 
+use std::ptr;
 use crate::experimental::redline::base::file_util::{read_file_to_string, write_string_to_file};
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, redline_error, redline_warn};
@@ -22,11 +23,11 @@ use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::minimizer::minimizer::{Minimizer, MinimizerOptions, Reducer};
 use crate::imports::{fputs, stderr};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::functional::{NewMoveReduceClosure, function_3};
 use crate::lib::iterator::back_inserter;
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_x, shared_ptr, unique_ptr};
-use crate::lib::string::{add_copy, add_copy_copy_str, eq, eq_str, string};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::string::{add_string_copy, add_string_string_copy, eq, eq_str, string};
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::vector::{VectorReducer, vector};
@@ -47,9 +48,9 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             rt::printf(
                 c"  %-12s %s\n".as_ptr(),
                 rt::va!(
-                    string::c_str(Component::name((*reducer).arrow() as *const Component)),
-                    string::c_str(
-                        &rt::scoped(string::with_t(
+                    string::c_str_i8(Component::name((*reducer).arrow() as *const Component)),
+                    string::c_str_i8(
+                        &rt::scoped(string::with_string_view(
                             Reducer::description((*reducer).arrow()),
                             rt::zeroed!(allocator<i8>)
                         ))
@@ -60,15 +61,15 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         }
         return EXIT_OK;
     }
-    if vector::<string, allocator<string>>::size(Flags::positional(flags)) != 1 {
+    if vector::<string, allocator<string>>::size_string(Flags::positional(flags)) != 1 {
         fputs(USAGE.p() as *const i8, *stderr.p());
         return EXIT_USAGE;
     }
-    let path = vector::<string, allocator<string>>::index(Flags::positional(flags), 0);
+    let path = vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0);
     rt::scoped!(string, source = string::new());
     rt::scoped!(string, error = string::new());
     if !read_file_to_string(path, &raw mut source, &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::scoped!(Lineage, lineage = Lineage::new());
@@ -77,17 +78,17 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     rt::scoped!(
         shared_ptr<Program>,
         program = Program::parse(
-            string::to_string_view(&raw const source),
+            string::to_basic_string_view(&raw const source),
             &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
             &raw mut error
         )
     );
-    if eq_x::<Program>(program, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_value(program, ptr::null_mut()) {
         log(
             LogLevel::Error,
             LOG.p() as *const i8,
             c"%s: %s".as_ptr(),
-            rt::va!(string::c_str(path), string::c_str(&raw const error)),
+            rt::va!(string::c_str_i8(path), string::c_str_i8(&raw const error)),
         );
         return EXIT_FAILURE;
     }
@@ -97,26 +98,23 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     );
     {
         rt::object!(vector<string, allocator<string>>, range = Flags::get_list(flags, string_view::of(c"reducer"), b',' as i8));
-        for name in rt::each(
-            vector::<string, allocator<string>>::begin_mut(range).__i,
-            vector::<string, allocator<string>>::end_mut(range).__i,
-        ) {
-            let reducer = Minimizer::find(minimizer, string::to_string_view(name));
+        for name in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+            let reducer = Minimizer::find(minimizer, string::to_basic_string_view(name));
             if reducer.is_null() {
                 redline_error!(
                     LOG.p() as *const i8,
                     c"unknown reducer '%s' (see --list)".as_ptr(),
-                    string::c_str(name)
+                    string::c_str_i8(name)
                 );
                 return EXIT_USAGE;
             }
-            vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_copy(&raw mut reducers, reducer);
+            vector::push_back_copy(&raw mut reducers, reducer);
         }
     }
-    if vector::<*mut Reducer, allocator<*mut Reducer>>::empty(&raw const reducers) {
+    if vector::empty(&raw const reducers) {
         let range = Minimizer::reducers(minimizer);
         for reducer in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
-            vector::<*mut Reducer, allocator<*mut Reducer>>::push_back_move(&raw mut reducers, (*reducer).get());
+            vector::push_back(&raw mut reducers, (*reducer).get());
         }
     }
     let mut options = MinimizerOptions::new();
@@ -130,7 +128,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         oracle_name = Flags::get_string(
             flags,
             string_view::of(c"oracle"),
-            &mut rt::scoped(string::with_s(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     rt::scoped!(string, prelude = string::new());
@@ -139,25 +137,25 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         prelude_flag = Flags::get_string(
             flags,
             string_view::of(c"prelude"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if string::empty(prelude_flag) {
         string::assign_move(
             &raw mut prelude,
-            &mut rt::scoped(string::with_t(default_prelude(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0,
         );
     } else if !eq_str(prelude_flag, c"none".as_ptr())
         && !read_file_to_string(prelude_flag, &raw mut prelude, &raw mut error)
     {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     if {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_s(
+            *t.p() = string::with_value(
                 c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
                 rt::zeroed!(allocator<i8>),
             );
@@ -165,20 +163,18 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         });
         !initialize_v8(t_2.live(), &raw mut error)
     } {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     rt::object!(checker = SyntaxChecker::construct());
     rt::object!(target = TargetOptions::construct());
     if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_USAGE;
     }
     rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
-    if eq_unique_ptr::<ScriptRunner, default_delete<ScriptRunner>>(runner, std::ptr::null_mut::<rt::c_void>())
-        || !ScriptRunner::initialize(runner.arrow(), &raw mut error)
-    {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+    if eq_unique_ptr(runner, ptr::null_mut()) || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
     let mut execute = RunClosure_5 { prelude: &raw mut prelude, runner: &raw mut runner };
@@ -220,7 +216,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             CoverageMap::current_edges(t.p(), ScriptRunner::coverage(runner.arrow()));
-            vector::<u32, allocator<u32>>::assign_move(&raw mut edges, t.live());
+            vector::assign_move(&raw mut edges, t.live());
         }
         let reruns = Flags::get_int(flags, string_view::of(c"reruns"), 2) as i32;
         for i in 0..reruns {
@@ -236,30 +232,27 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                 return EXIT_FAILURE;
             }
             rt::object!(vector<u32, allocator<u32>>, missing = CoverageMap::missing_edges(ScriptRunner::coverage(runner.arrow()), &raw const edges));
-            if !vector::<u32, allocator<u32>>::empty(missing) {
+            if !vector::empty(missing) {
                 rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
                 set_difference(
-                    vector::<u32, allocator<u32>>::begin_mut(&raw mut edges),
-                    vector::<u32, allocator<u32>>::end_mut(&raw mut edges),
-                    vector::<u32, allocator<u32>>::begin_mut(missing),
-                    vector::<u32, allocator<u32>>::end_mut(missing),
-                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut kept),
+                    vector::begin_mut(&raw mut edges),
+                    vector::end_mut(&raw mut edges),
+                    vector::begin_mut(missing),
+                    vector::end_mut(missing),
+                    back_inserter(&raw mut kept),
                 );
-                vector::<u32, allocator<u32>>::swap(&raw mut edges, &raw mut kept);
+                vector::swap(&raw mut edges, &raw mut kept);
             }
         }
-        let settled = vector::<u32, allocator<u32>>::size(&raw const edges);
+        let settled = vector::<u32, allocator<u32>>::size_u32(&raw const edges);
         // Subtract everything the baseline programs reach in any of their runs.
         rt::object!(vector<string, allocator<string>>, baselines = Flags::get_list(flags, string_view::of(c"baseline"), b',' as i8));
-        if !vector::<string, allocator<string>>::empty(baselines) {
-            rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_x_2(CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())).wrapping_add(1) as usize, &0));
-            for baseline_path in rt::each(
-                vector::<string, allocator<string>>::begin_mut(baselines).__i,
-                vector::<string, allocator<string>>::end_mut(baselines).__i,
-            ) {
+        if !vector::<string, allocator<string>>::empty_string(baselines) {
+            rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())).wrapping_add(1) as usize, &0));
+            for baseline_path in rt::each(vector::begin_mut(baselines).__i, vector::end_mut(baselines).__i) {
                 rt::scoped!(string, baseline = string::new());
                 if !read_file_to_string(baseline_path, &raw mut baseline, &raw mut error) {
-                    redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+                    redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
                     return EXIT_FAILURE;
                 }
                 let mut i: i32 = 0;
@@ -271,12 +264,9 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                         }
                         {
                             rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow())));
-                            for edge in rt::values(
-                                vector::<u32, allocator<u32>>::begin_mut(range).__i,
-                                vector::<u32, allocator<u32>>::end_mut(range).__i,
-                            ) {
-                                if (edge as usize) < vector::<u8, allocator<u8>>::size(&raw const seen) {
-                                    *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, edge as usize) = 1;
+                            for edge in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                                if (edge as usize) < vector::size(&raw const seen) {
+                                    *vector::index_mut(&raw mut seen, edge as usize) = 1;
                                 }
                             }
                         }
@@ -285,22 +275,19 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                 }
             }
             rt::scoped!(vector<u32, allocator<u32>>, remaining = vector::<u32, allocator<u32>>::new());
-            for edge in rt::values(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut edges).__i,
-                vector::<u32, allocator<u32>>::end_mut(&raw mut edges).__i,
-            ) {
-                if edge as usize >= vector::<u8, allocator<u8>>::size(&raw const seen)
-                    || *vector::<u8, allocator<u8>>::index_mut(&raw mut seen, edge as usize) == 0
+            for edge in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
+                if edge as usize >= vector::size(&raw const seen)
+                    || *vector::index_mut(&raw mut seen, edge as usize) == 0
                 {
-                    vector::<u32, allocator<u32>>::push_back_copy(&raw mut remaining, edge);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut remaining, edge);
                 }
             }
-            vector::<u32, allocator<u32>>::swap(&raw mut edges, &raw mut remaining);
-            if vector::<u32, allocator<u32>>::empty(&raw const edges) {
+            vector::swap(&raw mut edges, &raw mut remaining);
+            if vector::empty(&raw const edges) {
                 redline_error!(
                     LOG.p() as *const i8,
                     c"the program reaches no edge beyond the %zu baseline program(s)".as_ptr(),
-                    vector::<string, allocator<string>>::size(baselines)
+                    vector::<string, allocator<string>>::size_string(baselines)
                 );
                 return EXIT_FAILURE;
             }
@@ -310,10 +297,10 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             LOG.p() as *const i8,
             c"preserving %zu edges (%zu settled over %d re-runs%s); probe timeout %llu ms".as_ptr(),
             rt::va!(
-                vector::<u32, allocator<u32>>::size(&raw const edges),
+                vector::<u32, allocator<u32>>::size_u32(&raw const edges),
                 settled,
                 reruns,
-                if vector::<string, allocator<string>>::empty(baselines) {
+                if vector::<string, allocator<string>>::empty_string(baselines) {
                     rt::EMPTY.as_ptr()
                 } else {
                     c", minus the baseline".as_ptr()
@@ -321,7 +308,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                 (probe_timeout_us / 1000) as u64
             ),
         );
-        <function_3<*const string>>::assign_move_::<RunClosure_2>(
+        function_3::assign_move_(
             &raw mut oracle,
             &mut RunClosure_2 {
                 execute: &raw mut execute,
@@ -339,7 +326,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             );
             return EXIT_FAILURE;
         }
-        <function_3<*const string>>::assign_move_::<RunClosure_4>(
+        function_3::assign_move_(
             &raw mut oracle,
             &mut RunClosure_4 { execute: &raw mut execute, probe_timeout_us: &raw mut probe_timeout_us },
         );
@@ -361,10 +348,10 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                 LogLevel::Info,
                 LOG.p() as *const i8,
                 c"preserving the failure `%s`".as_ptr(),
-                rt::va!(string::c_str(signature)),
+                rt::va!(string::c_str_i8(signature)),
             );
         }
-        <function_3<*const string>>::assign_move__2::<RunClosure>(
+        function_3::assign_move__2(
             &raw mut oracle,
             &mut rt::scoped(RunClosure {
                 signature: string::new_copy(signature),
@@ -375,7 +362,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         );
     } else if eq_str(oracle_name, c"output".as_ptr()) {
         string::assign_str_str_2(&raw mut expected_output, &raw const first.stdout_output);
-        <function_3<*const string>>::assign_move_::<RunClosure_3>(
+        function_3::assign_move_(
             &raw mut oracle,
             &mut RunClosure_3 {
                 execute: &raw mut execute,
@@ -385,7 +372,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             },
         );
     } else {
-        redline_error!(LOG.p() as *const i8, c"unknown oracle '%s'".as_ptr(), string::c_str(oracle_name));
+        redline_error!(LOG.p() as *const i8, c"unknown oracle '%s'".as_ptr(), string::c_str_i8(oracle_name));
         return EXIT_USAGE;
     }
     rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Program::copy_tree(program.arrow()));
@@ -404,38 +391,29 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         out_path = Flags::get_string(
             flags,
             string_view::of(c"out"),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
         )
     );
     if !string::empty(out_path) {
-        if !write_string_to_file(out_path, string::to_string_view(minimized), &raw mut error) {
-            redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        if !write_string_to_file(out_path, string::to_basic_string_view(minimized), &raw mut error) {
+            redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
             return EXIT_FAILURE;
         }
     } else {
-        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str(minimized)));
+        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str_i8(minimized)));
     }
     rt::scoped!(
         vector<*const Component, allocator<*const Component>>,
         components = vector::<*const Component, allocator<*const Component>>::new()
     );
-    vector::<*const Component, allocator<*const Component>>::reserve(
-        &raw mut components,
-        vector::<*mut Reducer, allocator<*mut Reducer>>::size(&raw const reducers),
-    );
-    for reducer in rt::values(
-        vector::<*mut Reducer, allocator<*mut Reducer>>::begin_mut(&raw mut reducers).__i,
-        vector::<*mut Reducer, allocator<*mut Reducer>>::end_mut(&raw mut reducers).__i,
-    ) {
-        vector::<*const Component, allocator<*const Component>>::push_back_move(
-            &raw mut components,
-            reducer as *const Component,
-        );
+    vector::reserve(&raw mut components, vector::size(&raw const reducers));
+    for reducer in rt::values(vector::begin_mut(&raw mut reducers).__i, vector::end_mut(&raw mut reducers).__i) {
+        vector::push_back(&raw mut components, reducer as *const Component);
     }
     {
         rt::temp!(t, string);
         format_stats_table(t.p(), string_view::of(c"reducers"), &raw const components);
-        fputs(string::c_str(t.live()), *stderr.p());
+        fputs(string::c_str_i8(t.live()), *stderr.p());
     }
     log(
         LogLevel::Info,
@@ -482,20 +460,24 @@ impl RunClosure_5 {
             if string::empty((*this).prelude) {
                 script = string::new_copy(candidate);
             } else {
-                add_copy_copy_str(t.p(), (*this).prelude, c"\n".as_ptr());
-                add_copy(&raw mut script, t.live(), candidate);
+                add_string_copy(t.p(), (*this).prelude, c"\n".as_ptr());
+                add_string_string_copy(&raw mut script, t.live(), candidate);
             }
         }
         let _script = rt::guard(&raw mut script);
         rt::scoped!(string, exec_error = string::new());
         if !ScriptRunner::run_without_evaluation(
             (*(*this).runner).arrow(),
-            string::to_string_view(&raw const script),
+            string::to_basic_string_view(&raw const script),
             timeout_us,
             execution,
             &raw mut exec_error,
         ) {
-            redline_warn!(LOG.p() as *const i8, c"execution failed: %s".as_ptr(), string::c_str(&raw const exec_error));
+            redline_warn!(
+                LOG.p() as *const i8,
+                c"execution failed: %s".as_ptr(),
+                string::c_str_i8(&raw const exec_error)
+            );
             return false;
         }
         true
@@ -614,7 +596,7 @@ rt::forward!(RunClosure_4 as CallWithSeed<*const string, bool, 0, 0>: call(this:
 rt::forward!(RunClosure as NewWithZone<*const RunClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(RunClosure as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
 rt::forward!(RunClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(RunClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(RunClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(RunClosure_3 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
 
 pub static MINIMIZE_COMMAND: rt::Const<Command> = rt::Const::new(Command {

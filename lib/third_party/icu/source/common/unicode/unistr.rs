@@ -22,6 +22,7 @@
 //
 // From third_party/icu/source/common/unicode/unistr.h
 
+use std::ptr;
 use crate::imports::dispose_12;
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 #[cfg(feature = "v8")]
@@ -570,7 +571,7 @@ impl UnicodeString {
             & (Self::IS_BOGUS as i32 | Self::OPEN_GET_BUFFER as i32))
             != 0
         {
-            std::ptr::null::<u16>()
+            ptr::null()
         } else if ((*(*this).f_union.f_fields()).f_length_and_flags as i32 & Self::USING_STACK_BUFFER as i32) != 0 {
             &raw const (*this).f_union.f_stack_fields.f_buffer as *const u16
         } else {
@@ -923,6 +924,6 @@ impl UnicodeString {
             // remove(guaranteed everything) of a bogus string makes the string empty and non-bogus
             return Self::remove(this);
         }
-        do_replace_u16(this, start, _length, std::ptr::null::<u16>(), 0, 0)
+        do_replace_u16(this, start, _length, ptr::null(), 0, 0)
     }
 }

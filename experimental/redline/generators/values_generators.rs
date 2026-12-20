@@ -4,6 +4,8 @@
 //
 // From experimental/redline/generators/values_generators.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::experimental::redline::copies::lib::functional;
 use crate::experimental::redline::core_::ast_builder;
 use crate::experimental::redline::core_::ast_builder::{
@@ -11,7 +13,7 @@ use crate::experimental::redline::core_::ast_builder::{
     declare, expr_stmt, for_of, function, function_decl, id, index, let_, make, member, native, num, object, prop,
     prop_expression, return_, spread, str_, this_, throw, try_, update, with_default, yield_,
 };
-use crate::experimental::redline::core_::builder::{Builder, JsType, Variable};
+use crate::experimental::redline::core_::builder::{Builder, JsType, Variable, js_type};
 use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
@@ -27,7 +29,7 @@ use crate::lib::algorithm::find_wrap_iter_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringViewBool, vector};
@@ -35,13 +37,11 @@ use crate::lib::vector::{VectorStringViewBool, vector};
 pub unsafe fn t(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
 
 pub unsafe fn push(out: *mut vector<*mut Statement, allocator<*mut Statement>>, s: *mut Statement) {
-    vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(out, s);
+    vector::push_back_copy(out, s);
 }
 
 /// The name of the variable that the last Declare() registered.
-pub unsafe fn last_declared(ctx: *mut GenContext) -> string_view {
-    (*vector::<Variable, allocator<Variable>>::front_mut(&raw mut (*ctx).visible)).name
-}
+pub unsafe fn last_declared(ctx: *mut GenContext) -> string_view { (*vector::front_mut(&raw mut (*ctx).visible)).name }
 
 /// Sets GenContext::cannot_throw while it lives. The value declarations of
 /// this file use it, so that their operands cannot throw in any context.
@@ -133,15 +133,13 @@ pub unsafe fn random_size(r: *mut Random, env: *const Environment, maximum: isiz
     if Random::chance(r, Tunable::call(SIZE_INTERESTING_CHANCE.p())) {
         rt::scoped!(vector<isize, allocator<isize>>, sizes = vector::<isize, allocator<isize>>::new());
         let range = Environment::numbers(env);
-        for d in
-            rt::values(vector::<f64, allocator<f64>>::begin(range).__i, vector::<f64, allocator<f64>>::end(range).__i)
-        {
+        for d in rt::values(vector::begin(range).__i, vector::end(range).__i) {
             if d >= 0.0 && d <= maximum as f64 && d == rt::math::floor(d) {
-                vector::<isize, allocator<isize>>::push_back_move(&raw mut sizes, rt::f64_to_isize(d));
+                vector::<isize, allocator<isize>>::push_back(&raw mut sizes, rt::f64_to_isize(d));
             }
         }
-        if !vector::<isize, allocator<isize>>::empty(&raw const sizes) {
-            return *Random::pick_mut::<isize>(r, &raw mut sizes);
+        if !vector::empty(&raw const sizes) {
+            return *Random::pick_mut(r, &raw mut sizes);
         }
     }
     match Random::index(r, 4) {
@@ -183,7 +181,7 @@ pub unsafe fn random_typed_array_kind(ctx: *mut GenContext) -> *const TypedArray
     loop {
         let kind = (TYPED_ARRAY_KINDS.p() as *const TypedArrayKind)
             .add(Random::index(GenContext::rng(ctx), NUM_TYPED_ARRAY_KINDS));
-        if has_float16 || !eq(string_view::from_s((*kind).name), string_view::of(c"Float16Array")) {
+        if has_float16 || !eq(string_view::from_value((*kind).name), string_view::of(c"Float16Array")) {
             return kind;
         }
     }
@@ -191,41 +189,38 @@ pub unsafe fn random_typed_array_kind(ctx: *mut GenContext) -> *const TypedArray
 
 /// A visible variable whose type is one of `types`, or nullptr. Unlike
 /// CodeGen::Variable(), it never falls back to variables of unknown type.
-pub unsafe fn variable_of_types(ctx: *mut GenContext, types: initializer_list<JsType>) -> *mut Identifier {
+pub unsafe fn variable_of_types(ctx: *mut GenContext, types: initializer_list<u8>) -> *mut Identifier {
     rt::scoped!(vector<string_view, allocator<string_view>>, names = vector::<string_view, allocator<string_view>>::new());
-    for v in rt::each(
-        vector::<Variable, allocator<Variable>>::begin_mut(&raw mut (*ctx).visible).__i,
-        vector::<Variable, allocator<Variable>>::end_mut(&raw mut (*ctx).visible).__i,
-    ) {
+    for v in rt::each(vector::begin_mut(&raw mut (*ctx).visible).__i, vector::end_mut(&raw mut (*ctx).visible).__i) {
         if eq((*v).name, string_view::of(c"arguments")) {
             continue;
         }
         for type_ in rt::values(types.begin(), types.end()) {
             if (*v).type_ == type_ {
-                vector::<string_view, allocator<string_view>>::push_back_copy(&raw mut names, (*v).name);
+                vector::push_back_copy(&raw mut names, (*v).name);
                 break;
             }
         }
     }
-    if vector::<string_view, allocator<string_view>>::empty(&raw const names) {
-        return std::ptr::null_mut::<Identifier>();
+    if vector::empty(&raw const names) {
+        return ptr::null_mut();
     }
-    id(t(ctx), *Random::pick_mut::<string_view>(GenContext::rng(ctx), &raw mut names))
+    id(t(ctx), *Random::pick_mut(GenContext::rng(ctx), &raw mut names))
 }
 
 /// A primitive value: a visible variable of a primitive type, or a literal.
 /// It is never a symbol or an object, so a conversion to a string or a
 /// number cannot run user code.
 pub unsafe fn primitive_value(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
-    let type_ = Random::pick_initializer_list::<JsType>(
+    let type_ = Random::pick_initializer_list(
         GenContext::rng(ctx),
         initializer_list::of(&[
-            JsType::Number,
-            JsType::Number,
-            JsType::String,
-            JsType::String,
-            JsType::Boolean,
-            JsType::Nullish,
+            js_type::NUMBER,
+            js_type::NUMBER,
+            js_type::STRING,
+            js_type::STRING,
+            js_type::BOOLEAN,
+            js_type::NULLISH,
         ]),
     );
     if Random::coin(GenContext::rng(ctx)) {
@@ -245,7 +240,7 @@ pub unsafe fn well_known_symbol(t: *mut Tree, name: string_view) -> *mut Express
 /// True if `key` is `Symbol.<name>`.
 pub unsafe fn is_well_known_symbol(key: *const Expression, name: string_view) -> bool {
     let member: *const MemberExpression = if key.is_null() {
-        std::ptr::null::<MemberExpression>()
+        ptr::null()
     } else {
         Node::as_::<MemberExpression, { MemberExpression::KIND as u8 }>(key as *const Node)
     };
@@ -271,9 +266,9 @@ pub unsafe fn computed_method(t: *mut Tree, key: *mut Expression, fn_: *mut Func
 
 /// True if the object literal has a computed method keyed `Symbol.<name>`.
 pub unsafe fn has_symbol_method(object: *const ObjectExpression, name: string_view) -> bool {
-    let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(&raw const (*object).properties);
-    let end = vector::<*mut Node, allocator<*mut Node>>::end(&raw const (*object).properties);
-    while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
+    let mut begin = vector::begin(&raw const (*object).properties);
+    let end = vector::end(&raw const (*object).properties);
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let node = *begin.deref() as *const Node;
         let p = Node::as_::<Property, { Property::KIND as u8 }>(node);
         if !p.is_null() && (*p).computed && is_well_known_symbol((*p).key, name) {
@@ -289,9 +284,9 @@ pub unsafe fn has_symbol_method_class_data(cls: *const ClassData, name: string_v
     if (*cls).body.is_null() {
         return false;
     }
-    let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut (*(*cls).body).members);
-    let end = vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut (*(*cls).body).members);
-    while !eq_wrap_iter::<*mut Node>(begin, end) {
+    let mut begin = vector::begin_mut(&raw mut (*(*cls).body).members);
+    let end = vector::end_mut(&raw mut (*(*cls).body).members);
+    while !eq_wrap_iter(begin, end) {
         let node = *begin.deref() as *const Node;
         let m = Node::as_::<MethodDefinition, { MethodDefinition::KIND as u8 }>(node);
         if !m.is_null() && (*m).computed && !(*m).is_static && is_well_known_symbol((*m).key, name) {
@@ -309,7 +304,7 @@ pub unsafe fn has_symbol_method_class_data(cls: *const ClassData, name: string_v
 pub unsafe fn initializer_of(ctx: *mut GenContext, v: *const Variable) -> *const Expression {
     if !(*v).binding.is_null() {
         if (*(*v).binding).assigned || (*(*v).binding).declaration.is_null() {
-            return std::ptr::null::<Expression>();
+            return ptr::null();
         }
         let declarator =
             Node::as_mut::<VariableDeclarator, { VariableDeclarator::KIND as u8 }>((*(*v).binding).declaration)
@@ -317,30 +312,26 @@ pub unsafe fn initializer_of(ctx: *mut GenContext, v: *const Variable) -> *const
         if !declarator.is_null() && (*declarator).target == (*(*v).binding).identifier as *mut Expression {
             return (*declarator).init;
         }
-        return std::ptr::null::<Expression>();
+        return ptr::null();
     }
     if (*ctx).out.is_null() {
-        return std::ptr::null::<Expression>();
+        return ptr::null();
     }
-    let mut begin = vector::<*mut Statement, allocator<*mut Statement>>::begin_mut((*ctx).out);
-    let end = vector::<*mut Statement, allocator<*mut Statement>>::end_mut((*ctx).out);
-    while !eq_wrap_iter::<*mut Statement>(begin, end) {
+    let mut begin = vector::begin_mut((*ctx).out);
+    let end = vector::end_mut((*ctx).out);
+    while !eq_wrap_iter(begin, end) {
         'next: {
             let s = *begin.deref() as *const Statement;
             let declaration = Node::as_::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>(s as *const Node);
             if declaration.is_null() {
                 break 'next;
             }
-            let mut begin_2 = vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::begin(
-                &raw const (*declaration).declarations,
-            );
-            let end_2 = vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::end(
-                &raw const (*declaration).declarations,
-            );
-            while !eq_wrap_iter_wrap_iter::<*mut VariableDeclarator>(begin_2, end_2) {
+            let mut begin_2 = vector::begin(&raw const (*declaration).declarations);
+            let end_2 = vector::end(&raw const (*declaration).declarations);
+            while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
                 let d = *begin_2.deref() as *const VariableDeclarator;
                 let id = if (*d).target.is_null() {
-                    std::ptr::null_mut::<Identifier>()
+                    ptr::null_mut::<Identifier>()
                 } else {
                     Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*d).target as *mut Node)
                 } as *const Identifier;
@@ -352,15 +343,12 @@ pub unsafe fn initializer_of(ctx: *mut GenContext, v: *const Variable) -> *const
         }
         __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
     }
-    std::ptr::null::<Expression>()
+    ptr::null()
 }
 
 /// The class that a visible variable names, or nullptr.
 pub unsafe fn class_of(ctx: *mut GenContext, name: string_view) -> *const ClassData {
-    for v in rt::each(
-        vector::<Variable, allocator<Variable>>::begin_mut(&raw mut (*ctx).visible).__i,
-        vector::<Variable, allocator<Variable>>::end_mut(&raw mut (*ctx).visible).__i,
-    ) {
+    for v in rt::each(vector::begin_mut(&raw mut (*ctx).visible).__i, vector::end_mut(&raw mut (*ctx).visible).__i) {
         if !eq((*v).name, name) {
             continue;
         }
@@ -368,38 +356,46 @@ pub unsafe fn class_of(ctx: *mut GenContext, name: string_view) -> *const ClassD
             let cls = Node::as_mut::<ClassDeclaration, { ClassDeclaration::KIND as u8 }>((*(*v).binding).declaration)
                 as *const ClassDeclaration;
             if !cls.is_null() {
-                return if cls.is_null() { std::ptr::null::<ClassData>() } else { &raw const (*cls).base_class_data };
+                return if cls.is_null() {
+                    ptr::null()
+                } else {
+                    (cls as *const u8).add(size_of::<Statement>()) as *const ClassData
+                };
             }
         }
         let init = initializer_of(ctx, v);
         if !init.is_null() {
             let cls = Node::as_::<ClassExpression, { ClassExpression::KIND as u8 }>(init as *const Node);
             if !cls.is_null() {
-                return if cls.is_null() { std::ptr::null::<ClassData>() } else { &raw const (*cls).base_class_data };
+                return if cls.is_null() {
+                    ptr::null()
+                } else {
+                    (cls as *const u8).add(size_of::<Expression>()) as *const ClassData
+                };
             }
         }
         if (*v).binding.is_null() && !(*ctx).out.is_null() {
-            let mut begin = vector::<*mut Statement, allocator<*mut Statement>>::begin_mut((*ctx).out);
-            let end = vector::<*mut Statement, allocator<*mut Statement>>::end_mut((*ctx).out);
-            while !eq_wrap_iter::<*mut Statement>(begin, end) {
+            let mut begin = vector::begin_mut((*ctx).out);
+            let end = vector::end_mut((*ctx).out);
+            while !eq_wrap_iter(begin, end) {
                 let s = *begin.deref() as *const Statement;
                 let cls = Node::as_::<ClassDeclaration, { ClassDeclaration::KIND as u8 }>(s as *const Node);
                 if !cls.is_null()
-                    && !(*cls).base_class_data.name.is_null()
-                    && eq((*(*cls).base_class_data.name).name, name)
+                    && !(*((cls as *const u8).add(size_of::<Statement>()) as *const ClassData)).name.is_null()
+                    && eq((*(*((cls as *const u8).add(size_of::<Statement>()) as *const ClassData)).name).name, name)
                 {
                     return if cls.is_null() {
-                        std::ptr::null::<ClassData>()
+                        ptr::null()
                     } else {
-                        &raw const (*cls).base_class_data
+                        (cls as *const u8).add(size_of::<Statement>()) as *const ClassData
                     };
                 }
                 __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
             }
         }
-        return std::ptr::null::<ClassData>();
+        return ptr::null();
     }
-    std::ptr::null::<ClassData>()
+    ptr::null()
 }
 
 /// The disposal that a value supports, judged from its initializer.
@@ -430,7 +426,7 @@ pub unsafe fn disposal_of(ctx: *mut GenContext, init: *const Expression) -> Disp
     if n.is_null() || (*n).callee.is_null() {
         return Disposal::None;
     }
-    let mut cls: *const ClassData = std::ptr::null::<ClassData>();
+    let mut cls: *const ClassData = ptr::null();
     let callee = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*n).callee as *mut Node) as *const Identifier;
     if !callee.is_null() {
         if eq((*callee).name, string_view::of(c"DisposableStack")) {
@@ -445,9 +441,9 @@ pub unsafe fn disposal_of(ctx: *mut GenContext, init: *const Expression) -> Disp
             as *const ClassExpression;
         if !expression.is_null() {
             cls = if expression.is_null() {
-                std::ptr::null::<ClassData>()
+                ptr::null()
             } else {
-                &raw const (*expression).base_class_data
+                (expression as *const u8).add(size_of::<Expression>()) as *const ClassData
             };
         }
     }
@@ -467,15 +463,12 @@ pub unsafe fn visible_disposables(
     ctx: *mut GenContext,
     async_ok: bool,
 ) {
-    *ret = vector::<string_view, allocator<string_view>>::new();
+    *ret = vector::new();
     let _names = rt::guard(ret);
-    for v in rt::each(
-        vector::<Variable, allocator<Variable>>::begin_mut(&raw mut (*ctx).visible).__i,
-        vector::<Variable, allocator<Variable>>::end_mut(&raw mut (*ctx).visible).__i,
-    ) {
+    for v in rt::each(vector::begin_mut(&raw mut (*ctx).visible).__i, vector::end_mut(&raw mut (*ctx).visible).__i) {
         let d = disposal_of(ctx, initializer_of(ctx, v));
         if matches!(d, Disposal::Sync) || (async_ok && matches!(d, Disposal::Async)) {
-            vector::<string_view, allocator<string_view>>::push_back_copy(ret, (*v).name);
+            vector::push_back_copy(ret, (*v).name);
         }
     }
     core::mem::forget(_names);
@@ -485,23 +478,21 @@ pub unsafe fn visible_disposables(
 /// SharedArrayBuffer. Sets *shared for the latter.
 pub unsafe fn is_resizable_buffer_init(init: *const Expression, shared: *mut bool) -> bool {
     let n: *const NewExpression = if init.is_null() {
-        std::ptr::null::<NewExpression>()
+        ptr::null()
     } else {
         Node::as_::<NewExpression, { NewExpression::KIND as u8 }>(init as *const Node)
     };
     if n.is_null()
         || (*n).callee.is_null()
-        || vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*n).arguments) < 2
-        || (*vector::<*mut Expression, allocator<*mut Expression>>::index(&raw const (*n).arguments, 1)).is_null()
+        || vector::size(&raw const (*n).arguments) < 2
+        || (*vector::index(&raw const (*n).arguments, 1)).is_null()
     {
         return false;
     }
     let callee = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*n).callee as *mut Node) as *const Identifier;
-    let options = Node::as_mut::<ObjectExpression, { ObjectExpression::KIND as u8 }>(*vector::<
-        *mut Expression,
-        allocator<*mut Expression>,
-    >::index(
-        &raw const (*n).arguments, 1
+    let options = Node::as_mut::<ObjectExpression, { ObjectExpression::KIND as u8 }>(*vector::index(
+        &raw const (*n).arguments,
+        1,
     ) as *mut Node) as *const ObjectExpression;
     if callee.is_null()
         || options.is_null()
@@ -510,13 +501,13 @@ pub unsafe fn is_resizable_buffer_init(init: *const Expression, shared: *mut boo
     {
         return false;
     }
-    let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(&raw const (*options).properties);
-    let end = vector::<*mut Node, allocator<*mut Node>>::end(&raw const (*options).properties);
-    while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
+    let mut begin = vector::begin(&raw const (*options).properties);
+    let end = vector::end(&raw const (*options).properties);
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let node = *begin.deref() as *const Node;
         let p = Node::as_::<Property, { Property::KIND as u8 }>(node);
         let key = if p.is_null() || (*p).computed || (*p).key.is_null() {
-            std::ptr::null_mut::<Identifier>()
+            ptr::null_mut::<Identifier>()
         } else {
             Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*p).key as *mut Node)
         } as *const Identifier;
@@ -533,13 +524,10 @@ pub unsafe fn is_resizable_buffer_init(init: *const Expression, shared: *mut boo
 /// name. Sets *shared for a SharedArrayBuffer.
 pub unsafe fn visible_resizable_buffer(ctx: *mut GenContext, shared: *mut bool) -> string_view {
     rt::scoped!(VectorStringViewBool, buffers = VectorStringViewBool::new());
-    for v in rt::each(
-        vector::<Variable, allocator<Variable>>::begin_mut(&raw mut (*ctx).visible).__i,
-        vector::<Variable, allocator<Variable>>::end_mut(&raw mut (*ctx).visible).__i,
-    ) {
+    for v in rt::each(vector::begin_mut(&raw mut (*ctx).visible).__i, vector::end_mut(&raw mut (*ctx).visible).__i) {
         let mut is_shared = false;
         if is_resizable_buffer_init(initializer_of(ctx, v), &raw mut is_shared) {
-            VectorStringViewBool::emplace_back::<string_view, bool, *const string_view, *mut bool>(
+            VectorStringViewBool::emplace_back_with_2_args::<*const string_view, *mut bool, string_view, bool>(
                 &raw mut buffers,
                 (*v).name,
                 is_shared,
@@ -549,8 +537,7 @@ pub unsafe fn visible_resizable_buffer(ctx: *mut GenContext, shared: *mut bool) 
     if VectorStringViewBool::empty(&raw const buffers) {
         return string_view::new();
     }
-    let picked = Random::pick_mut::<pair<string_view, bool>>(GenContext::rng(ctx), &raw mut buffers)
-        as *const pair<string_view, bool>;
+    let picked = Random::pick_mut(GenContext::rng(ctx), &raw mut buffers) as *const pair<string_view, bool>;
     *shared = (*picked).second;
     (*picked).first
 }
@@ -612,7 +599,7 @@ pub unsafe fn start_builtin_instance_decl_cause_chance() {
 /// A key that WeakMap and WeakSet accept: an object.
 pub unsafe fn weak_key(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::coin(GenContext::rng(ctx)) {
-        let id = variable_of_types(ctx, initializer_list::of(&[JsType::Object, JsType::Array, JsType::Function]));
+        let id = variable_of_types(ctx, initializer_list::of(&[js_type::OBJECT, js_type::ARRAY, js_type::FUNCTION]));
         if !id.is_null() {
             return id as *mut Expression;
         }
@@ -639,17 +626,15 @@ pub unsafe fn collection_entries(
         entries = vector::<*mut Expression, allocator<*mut Expression>>::new()
     );
     for _ in 0..n {
-        let key: *mut Expression = if is_weak { weak_key(ctx, cg) } else { CodeGen::value(cg, JsType::Unknown, 1) };
+        let key: *mut Expression = if is_weak { weak_key(ctx, cg) } else { CodeGen::value(cg, js_type::UNKNOWN, 1) };
         {
             let mut t_3 = rt::room!([*mut Expression; 2]);
             rt::temp!(t_2, vector<*mut Expression, allocator<*mut Expression>>);
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+            vector::<*mut Expression, allocator<*mut Expression>>::push_back(
                 &raw mut entries,
                 if is_map {
-                    t_3 = [key, CodeGen::value(cg, JsType::Unknown, 1)];
-                    *t_2.p() = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::<*mut Expression>::of(&raw const t_3),
-                    );
+                    t_3 = [key, CodeGen::value(cg, js_type::UNKNOWN, 1)];
+                    *t_2.p() = vector::from_initializer_list(initializer_list::<*mut Expression>::of(&raw const t_3));
                     array(t, t_2.live()) as *mut Expression
                 } else {
                     key
@@ -657,8 +642,7 @@ pub unsafe fn collection_entries(
             );
         }
     }
-    array(t, &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut entries)).0)
-        as *mut Expression
+    array(t, &mut rt::scoped(vector::new_move(&raw mut entries)).0) as *mut Expression
 }
 
 /// A new error object. The constructors of all error types accept any
@@ -666,7 +650,7 @@ pub unsafe fn collection_entries(
 pub unsafe fn new_error(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = self::t(ctx);
-    let kind = string_view::from_s(Random::pick_initializer_list::<*const i8>(
+    let kind = string_view::from_value(Random::pick_initializer_list(
         r,
         initializer_list::<*const i8>::of(&[
             c"Error".as_ptr(),
@@ -684,37 +668,35 @@ pub unsafe fn new_error(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expressi
         args = vector::<*mut Expression, allocator<*mut Expression>>::new()
     );
     if eq(kind, string_view::of(c"AggregateError")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+        vector::push_back(
             &raw mut args,
             array(
                 t,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[CodeGen::value(cg, JsType::Unknown, 1)]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeGen::value(
+                    cg,
+                    js_type::UNKNOWN,
+                    1,
+                )])))
                 .0,
             ) as *mut Expression,
         );
     }
-    vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(&raw mut args, primitive_value(ctx, cg));
+    vector::push_back(&raw mut args, primitive_value(ctx, cg));
     if Random::chance(r, Tunable::call(BUILTIN_INSTANCE_DECL_CAUSE_CHANCE.p())) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+        vector::push_back(
             &raw mut args,
             object(
                 t,
-                &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                    initializer_list::of(&[
-                        prop(t, string_view::of(c"cause"), CodeGen::value(cg, JsType::Unknown, 1)) as *mut Node
-                    ]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[prop(
+                    t,
+                    string_view::of(c"cause"),
+                    CodeGen::value(cg, js_type::UNKNOWN, 1),
+                ) as *mut Node])))
                 .0,
             ) as *mut Expression,
         );
     }
-    make(
-        t,
-        id(t, kind) as *mut Expression,
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
-    ) as *mut Expression
+    make(t, id(t, kind) as *mut Expression, &mut rt::scoped(vector::new_move(&raw mut args)).0) as *mut Expression
 }
 
 /// A builtin instance made by a constructor that cannot throw, after
@@ -730,7 +712,7 @@ pub unsafe fn gen_builtin_instance_decl(
     let r = GenContext::rng(ctx);
     let t = self::t(ctx);
     let contents = Random::chance(r, Tunable::call(BUILTIN_INSTANCE_DECL_CONTENTS_CHANCE.p()));
-    let mut type_ = JsType::Unknown;
+    let mut type_ = js_type::UNKNOWN;
     let value: *mut Expression;
     match Random::index(r, 8) {
         0 => {
@@ -739,16 +721,16 @@ pub unsafe fn gen_builtin_instance_decl(
             value = make(
                 t,
                 id(t, string_view::of(c"Array")) as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[num(t, length as f64) as *mut Expression]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                    num(t, length as f64) as *mut Expression
+                ])))
                 .0,
             ) as *mut Expression;
         }
         1 | 2 | 3 | 4 => {
             let is_map = Random::coin(r);
             let is_weak = Random::coin(r);
-            let name = string_view::from_s(if is_map {
+            let name = string_view::from_value(if is_map {
                 if is_weak { c"WeakMap".as_ptr() } else { c"Map".as_ptr() }
             } else if is_weak {
                 c"WeakSet".as_ptr()
@@ -760,16 +742,10 @@ pub unsafe fn gen_builtin_instance_decl(
                 args = vector::<*mut Expression, allocator<*mut Expression>>::new()
             );
             if contents {
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                    &raw mut args,
-                    collection_entries(ctx, cg, is_map, is_weak),
-                );
+                vector::push_back(&raw mut args, collection_entries(ctx, cg, is_map, is_weak));
             }
-            value = make(
-                t,
-                id(t, name) as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
-            ) as *mut Expression;
+            value = make(t, id(t, name) as *mut Expression, &mut rt::scoped(vector::new_move(&raw mut args)).0)
+                as *mut Expression;
         }
         5 => {
             rt::scoped!(
@@ -777,7 +753,7 @@ pub unsafe fn gen_builtin_instance_decl(
                 args = vector::<*mut Expression, allocator<*mut Expression>>::new()
             );
             if contents {
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+                vector::<*mut Expression, allocator<*mut Expression>>::push_back(
                     &raw mut args,
                     if Random::coin(r) { CodeGen::number(cg) } else { CodeGen::string(cg) },
                 );
@@ -785,7 +761,7 @@ pub unsafe fn gen_builtin_instance_decl(
             value = make(
                 t,
                 id(t, string_view::of(c"Date")) as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
+                &mut rt::scoped(vector::new_move(&raw mut args)).0,
             ) as *mut Expression;
         }
         6 => {
@@ -793,19 +769,16 @@ pub unsafe fn gen_builtin_instance_decl(
                 t,
                 id(t, string_view::of(c"Promise")) as *mut Expression,
                 string_view::of(c"resolve"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[primitive_value(ctx, cg)]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[primitive_value(ctx, cg)]))).0,
             ) as *mut Expression;
-            type_ = JsType::Promise;
+            type_ = js_type::PROMISE;
         }
         _ => {
             value = new_error(ctx, cg);
-            type_ = JsType::Error;
+            type_ = js_type::ERROR;
         }
     }
-    if matches!(type_, JsType::Unknown) {
+    if type_ == js_type::UNKNOWN {
         type_ = Builder::guess_type(value);
     }
     push(out, CodeGen::declare(cg, value, type_, string_view::of(c"o")));
@@ -931,13 +904,13 @@ pub unsafe fn gen_constructor_function_decl(
         if Random::chance(r, Tunable::call(CONSTRUCTOR_FUNCTION_DECL_DEFAULT_CHANCE.p())) {
             // The default value is computed in the caller's context at each call,
             // so it must not throw either.
-            node = with_default(t, node, CodeGen::value(cg, JsType::Unknown, 1)) as *mut Expression;
+            node = with_default(t, node, CodeGen::value(cg, js_type::UNKNOWN, 1)) as *mut Expression;
         }
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_copy(&raw mut params, node);
-        GenContext::declare(nested, param, JsType::Unknown, false);
+        vector::push_back_copy(&raw mut params, node);
+        GenContext::declare(nested, param, js_type::UNKNOWN, false);
     }
     let mut inner = CodeGen::new(nested);
-    let pool = vector::<string_view, allocator<string_view>>::size(Environment::property_names((*ctx).env))
+    let pool = vector::size(Environment::property_names((*ctx).env))
         .min(Tunable::as_int(CONSTRUCTOR_FUNCTION_DECL_PROPERTY_NAMES.p()) as usize);
     let count: i32 = 1i32.wrapping_add(Random::small_count(
         r,
@@ -950,30 +923,23 @@ pub unsafe fn gen_constructor_function_decl(
         body = vector::<*mut Statement, allocator<*mut Statement>>::new()
     );
     for _ in 0..count {
-        let property = *vector::<string_view, allocator<string_view>>::index(
-            Environment::property_names((*ctx).env),
-            Random::index(r, pool),
-        );
-        if !eq_wrap_iter::<string_view>(
-            find_wrap_iter_3::<*mut string_view, string_view>(
-                vector::<string_view, allocator<string_view>>::begin_mut(&raw mut used),
-                vector::<string_view, allocator<string_view>>::end_mut(&raw mut used),
-                &raw const property,
-            ),
-            vector::<string_view, allocator<string_view>>::end_mut(&raw mut used),
+        let property = *vector::index(Environment::property_names((*ctx).env), Random::index(r, pool));
+        if !eq_wrap_iter(
+            find_wrap_iter_3(vector::begin_mut(&raw mut used), vector::end_mut(&raw mut used), &raw const property),
+            vector::end_mut(&raw mut used),
         ) || !is_identifier_name(property)
         {
             continue;
         }
-        vector::<string_view, allocator<string_view>>::push_back_copy(&raw mut used, property);
-        let mut value: *mut Expression = std::ptr::null_mut::<Expression>();
+        vector::push_back_copy(&raw mut used, property);
+        let mut value: *mut Expression = ptr::null_mut();
         if Random::chance(r, Tunable::call(CONSTRUCTOR_FUNCTION_DECL_VARIABLE_CHANCE.p())) {
-            value = CodeGen::variable(&raw mut inner, JsType::Unknown) as *mut Expression;
+            value = CodeGen::variable(&raw mut inner, js_type::UNKNOWN) as *mut Expression;
         }
         if value.is_null() {
             value = CodeGen::integer(&raw mut inner);
         }
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut body,
             CodeGen::stmt(
                 cg,
@@ -986,16 +952,13 @@ pub unsafe fn gen_constructor_function_decl(
         t,
         name,
         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+        &mut rt::scoped(vector::new_move(&raw mut body)).0,
         false,
         false,
     );
-    vector::<*mut Expression, allocator<*mut Expression>>::assign_move(
-        &raw mut (*decl).base_function_data.params,
-        &raw mut params,
-    );
+    vector::assign_move(&raw mut (*decl).base_function_data.params, &raw mut params);
     push(out, decl as *mut Statement);
-    GenContext::declare(ctx, name, JsType::Class, false);
+    GenContext::declare(ctx, name, js_type::CLASS, false);
     let instances = Random::range(
         r,
         Tunable::as_int(CONSTRUCTOR_FUNCTION_DECL_MIN_INSTANCES.p()) as isize,
@@ -1008,21 +971,15 @@ pub unsafe fn gen_constructor_function_decl(
             args = vector::<*mut Expression, allocator<*mut Expression>>::new()
         );
         for _ in 0..np {
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                &raw mut args,
-                CodeGen::value(cg, JsType::Unknown, 1),
-            );
+            vector::push_back(&raw mut args, CodeGen::value(cg, js_type::UNKNOWN, 1));
         }
         push(
             out,
             CodeGen::declare(
                 cg,
-                make(
-                    t,
-                    id(t, name) as *mut Expression,
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
-                ) as *mut Expression,
-                JsType::Object,
+                make(t, id(t, name) as *mut Expression, &mut rt::scoped(vector::new_move(&raw mut args)).0)
+                    as *mut Expression,
+                js_type::OBJECT,
                 string_view::of(c"o"),
             ),
         );
@@ -1103,16 +1060,22 @@ pub unsafe fn start_iterable_decl_counter_value_chance() {
 /// runs: a visible variable or a literal.
 pub unsafe fn plain_value(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::coin(GenContext::rng(ctx)) {
-        let id = CodeGen::variable(cg, JsType::Unknown);
+        let id = CodeGen::variable(cg, js_type::UNKNOWN);
         if !id.is_null() {
             return id as *mut Expression;
         }
     }
     CodeGen::literal(
         cg,
-        Random::pick_initializer_list::<JsType>(
+        Random::pick_initializer_list(
             GenContext::rng(ctx),
-            initializer_list::of(&[JsType::Number, JsType::String, JsType::Boolean, JsType::Nullish, JsType::BigInt]),
+            initializer_list::of(&[
+                js_type::NUMBER,
+                js_type::STRING,
+                js_type::BOOLEAN,
+                js_type::NULLISH,
+                js_type::BIGINT,
+            ]),
         ),
     )
 }
@@ -1139,16 +1102,16 @@ pub unsafe fn gen_iterable_decl(
             0.5,
         ));
         for _ in 0..yields {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+            vector::push_back(
                 &raw mut body,
                 CodeGen::stmt(cg, yield_(t, plain_value(ctx, cg), false) as *mut Expression),
             );
         }
         function(
             t,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
             &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+            &mut rt::scoped(vector::new_move(&raw mut body)).0,
             /* is_async= */ false,
             /* is_generator= */ true,
         )
@@ -1166,84 +1129,75 @@ pub unsafe fn gen_iterable_decl(
             vector<*mut Statement, allocator<*mut Statement>>,
             next_body = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut next_body,
             CodeGen::stmt(
                 cg,
                 update(t, UpdateOp::Decrement, false, id(t, counter) as *mut Expression) as *mut Expression,
             ),
         );
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut next_body,
             return_(
                 t,
                 object(
                     t,
-                    &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                        initializer_list::of(&[
-                            prop(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        prop(
+                            t,
+                            string_view::of(c"done"),
+                            binary(
                                 t,
-                                string_view::of(c"done"),
-                                binary(
-                                    t,
-                                    BinaryOp::LessThan,
-                                    id(t, counter) as *mut Expression,
-                                    num(t, 0.0) as *mut Expression,
-                                ) as *mut Expression,
-                            ) as *mut Node,
-                            prop(t, string_view::of(c"value"), value) as *mut Node,
-                        ]),
-                    ))
+                                BinaryOp::LessThan,
+                                id(t, counter) as *mut Expression,
+                                num(t, 0.0) as *mut Expression,
+                            ) as *mut Expression,
+                        ) as *mut Node,
+                        prop(t, string_view::of(c"value"), value) as *mut Node,
+                    ])))
                     .0,
                 ) as *mut Expression,
             ) as *mut Statement,
         );
         rt::scoped!(
             vector<*mut Node, allocator<*mut Node>>,
-            iterator = vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-                ast_builder::method(
+            iterator = vector::from_initializer_list(initializer_list::of(&[ast_builder::method(
+                t,
+                string_view::of(c"next"),
+                function(
                     t,
-                    string_view::of(c"next"),
-                    function(
-                        t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
-                        &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(
-                            &raw mut next_body
-                        ))
-                        .0,
-                        false,
-                        false
-                    )
-                ) as *mut Node
-            ]))
+                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                    &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
+                    &mut rt::scoped(vector::new_move(&raw mut next_body)).0,
+                    false,
+                    false
+                )
+            ) as *mut Node]))
         );
         if Random::chance(r, Tunable::call(ITERABLE_DECL_RETURN_CHANCE.p())) {
-            vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+            vector::push_back(
                 &raw mut iterator,
                 ast_builder::method(
                     t,
                     string_view::of(c"return"),
                     function(
                         t,
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
                         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                            initializer_list::of(&[return_(
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[return_(
+                            t,
+                            object(
                                 t,
-                                object(
+                                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[prop(
                                     t,
-                                    &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                                        initializer_list::of(&[prop(
-                                            t,
-                                            string_view::of(c"done"),
-                                            bool_(t, true) as *mut Expression,
-                                        ) as *mut Node]),
-                                    ))
-                                    .0,
-                                ) as *mut Expression,
-                            ) as *mut Statement]),
-                        ))
+                                    string_view::of(c"done"),
+                                    bool_(t, true) as *mut Expression,
+                                )
+                                    as *mut Node])))
+                                .0,
+                            ) as *mut Expression,
+                        )
+                            as *mut Statement])))
                         .0,
                         false,
                         false,
@@ -1253,20 +1207,13 @@ pub unsafe fn gen_iterable_decl(
         }
         function(
             t,
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
             &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                initializer_list::of(&[
-                    let_(t, counter, num(t, count as f64) as *mut Expression) as *mut Statement,
-                    return_(
-                        t,
-                        object(
-                            t,
-                            &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new_move(&raw mut iterator)).0,
-                        ) as *mut Expression,
-                    ) as *mut Statement,
-                ]),
-            ))
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                let_(t, counter, num(t, count as f64) as *mut Expression) as *mut Statement,
+                return_(t, object(t, &mut rt::scoped(vector::new_move(&raw mut iterator)).0) as *mut Expression)
+                    as *mut Statement,
+            ])))
             .0,
             false,
             false,
@@ -1274,12 +1221,14 @@ pub unsafe fn gen_iterable_decl(
     };
     let iterable = object(
         t,
-        &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-            computed_method(t, well_known_symbol(t, string_view::of(c"iterator")), method) as *mut Node,
-        ])))
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[computed_method(
+            t,
+            well_known_symbol(t, string_view::of(c"iterator")),
+            method,
+        ) as *mut Node])))
         .0,
     ) as *mut Expression;
-    push(out, CodeGen::declare(cg, iterable, JsType::Object, string_view::of(c"it")));
+    push(out, CodeGen::declare(cg, iterable, js_type::OBJECT, string_view::of(c"it")));
     true
 }
 
@@ -1367,7 +1316,7 @@ pub unsafe fn dispose_method(
     );
     if !Random::chance(r, Tunable::call(DISPOSABLE_DECL_EMPTY_CHANCE.p())) {
         if Random::chance(r, Tunable::call(DISPOSABLE_DECL_STORE_CHANCE.p())) {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+            vector::push_back(
                 &raw mut body,
                 CodeGen::stmt(
                     cg,
@@ -1376,7 +1325,7 @@ pub unsafe fn dispose_method(
                         member(
                             t,
                             this_(t) as *mut Expression,
-                            string_view::from_s(Random::pick_initializer_list::<*const i8>(
+                            string_view::from_value(Random::pick_initializer_list(
                                 r,
                                 initializer_list::<*const i8>::of(&[
                                     c"a".as_ptr(),
@@ -1409,15 +1358,15 @@ pub unsafe fn dispose_method(
                         0.5,
                     )),
                 );
-                vector::<*mut Statement, allocator<*mut Statement>>::assign_move(&raw mut body, t_2.live());
+                vector::assign_move(&raw mut body, t_2.live());
             }
         }
     }
     function(
         t,
-        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
         &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+        &mut rt::scoped(vector::new_move(&raw mut body)).0,
         is_async,
         false,
     )
@@ -1449,14 +1398,11 @@ pub unsafe fn gen_disposable_value(
             class_decl(
                 t,
                 cls,
-                std::ptr::null_mut::<Expression>(),
-                &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                    initializer_list::of(&[member as *mut Node]),
-                ))
-                .0,
+                ptr::null_mut(),
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[member as *mut Node]))).0,
             ) as *mut Statement,
         );
-        GenContext::declare(ctx, cls, JsType::Class, false);
+        GenContext::declare(ctx, cls, js_type::CLASS, false);
         push(
             out,
             CodeGen::declare(
@@ -1466,7 +1412,7 @@ pub unsafe fn gen_disposable_value(
                     id(t, cls) as *mut Expression,
                     &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
                 ) as *mut Expression,
-                JsType::Object,
+                js_type::OBJECT,
                 if is_async { string_view::of(c"ad") } else { string_view::of(c"d") },
             ),
         );
@@ -1474,9 +1420,11 @@ pub unsafe fn gen_disposable_value(
     }
     let value = object(
         t,
-        &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-            computed_method(t, well_known_symbol(t, symbol), method) as *mut Node,
-        ])))
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[computed_method(
+            t,
+            well_known_symbol(t, symbol),
+            method,
+        ) as *mut Node])))
         .0,
     ) as *mut Expression;
     push(
@@ -1484,7 +1432,7 @@ pub unsafe fn gen_disposable_value(
         CodeGen::declare(
             cg,
             value,
-            JsType::Object,
+            js_type::OBJECT,
             if is_async { string_view::of(c"ad") } else { string_view::of(c"d") },
         ),
     );
@@ -1609,22 +1557,18 @@ pub unsafe fn new_resizable_buffer(t: *mut Tree, plan: *const BufferPlan) -> *mu
         t,
         id(t, if (*plan).shared { string_view::of(c"SharedArrayBuffer") } else { string_view::of(c"ArrayBuffer") })
             as *mut Expression,
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-            initializer_list::of(&[
-                num(t, (*plan).length as f64) as *mut Expression,
-                object(
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+            num(t, (*plan).length as f64) as *mut Expression,
+            object(
+                t,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[prop(
                     t,
-                    &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
-                        initializer_list::of(&[prop(
-                            t,
-                            string_view::of(c"maxByteLength"),
-                            num(t, (*plan).max_length as f64) as *mut Expression,
-                        ) as *mut Node]),
-                    ))
-                    .0,
-                ) as *mut Expression,
-            ]),
-        ))
+                    string_view::of(c"maxByteLength"),
+                    num(t, (*plan).max_length as f64) as *mut Expression,
+                ) as *mut Node])))
+                .0,
+            ) as *mut Expression,
+        ])))
         .0,
     ) as *mut Expression
 }
@@ -1647,26 +1591,16 @@ pub unsafe fn new_view(
     let size = if !kind.is_null() { (*kind).element_size } else { 1i32 } as isize;
     rt::scoped!(
         vector<*mut Expression, allocator<*mut Expression>>,
-        args =
-            vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(initializer_list::of(&[id(
-                t, buffer
-            )
-                as *mut Expression]))
+        args = vector::from_initializer_list(initializer_list::of(&[id(t, buffer) as *mut Expression]))
     );
     let mut offset: isize = 0;
     let mut length: isize = -1;
     if !Random::chance(r, Tunable::call(RESIZABLE_BUFFER_TRACKING_CHANCE.p())) {
         offset = size.wrapping_mul(Random::range(r, 0, rt::div(byte_length, size)));
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut args,
-            num(t, offset as f64) as *mut Expression,
-        );
+        vector::push_back(&raw mut args, num(t, offset as f64) as *mut Expression);
         if Random::chance(r, Tunable::call(RESIZABLE_BUFFER_FIXED_LENGTH_CHANCE.p())) {
             length = Random::range(r, 0, rt::div(byte_length.wrapping_sub(offset), size));
-            vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-                &raw mut args,
-                num(t, length as f64) as *mut Expression,
-            );
+            vector::push_back(&raw mut args, num(t, length as f64) as *mut Expression);
         }
     }
     if !offset_out.is_null() {
@@ -1677,9 +1611,9 @@ pub unsafe fn new_view(
     }
     make(
         t,
-        id(t, string_view::from_s(if !kind.is_null() { (*kind).name } else { c"DataView".as_ptr() }))
+        id(t, string_view::from_value(if !kind.is_null() { (*kind).name } else { c"DataView".as_ptr() }))
             as *mut Expression,
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
+        &mut rt::scoped(vector::new_move(&raw mut args)).0,
     ) as *mut Expression
 }
 
@@ -1704,15 +1638,8 @@ pub unsafe fn gen_resizable_buffer_decl(
         ),
     );
     let name = last_declared(ctx);
-    let view = new_view(
-        ctx,
-        name,
-        plan.length,
-        random_typed_array_kind(ctx),
-        std::ptr::null_mut::<isize>(),
-        std::ptr::null_mut::<isize>(),
-    );
-    push(out, CodeGen::declare(cg, view, JsType::TypedArray, string_view::of(c"ta")));
+    let view = new_view(ctx, name, plan.length, random_typed_array_kind(ctx), ptr::null_mut(), ptr::null_mut());
+    push(out, CodeGen::declare(cg, view, js_type::TYPED_ARRAY, string_view::of(c"ta")));
     true
 }
 
@@ -1753,7 +1680,7 @@ pub unsafe fn long_string(ctx: *mut GenContext) -> *mut Expression {
 /// A string operand for %ConstructConsString and its relatives.
 pub unsafe fn string_operand(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::coin(GenContext::rng(ctx)) {
-        let id = variable_of_types(ctx, initializer_list::of(&[JsType::String]));
+        let id = variable_of_types(ctx, initializer_list::of(&[js_type::STRING]));
         if !id.is_null() {
             return id as *mut Expression;
         }
@@ -1777,17 +1704,14 @@ pub unsafe fn special_number(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Exp
             &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
         ) as *mut Expression,
         _ => {
-            let mut value = variable_of_types(ctx, initializer_list::of(&[JsType::Number])) as *mut Expression;
+            let mut value = variable_of_types(ctx, initializer_list::of(&[js_type::NUMBER])) as *mut Expression;
             if value.is_null() {
                 value = if Random::coin(GenContext::rng(ctx)) { CodeGen::integer(cg) } else { CodeGen::number(cg) };
             }
             native(
                 t,
                 string_view::of(c"AllocateHeapNumberWithValue"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[value]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[value]))).0,
             ) as *mut Expression
         }
     }
@@ -1801,44 +1725,34 @@ pub unsafe fn special_string(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Exp
         0 => native(
             t,
             string_view::of(c"ConstructConsString"),
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[string_operand(ctx, cg), long_string(ctx)]),
-            ))
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                string_operand(ctx, cg),
+                long_string(ctx),
+            ])))
             .0,
         ) as *mut Expression,
         1 => native(
             t,
             string_view::of(c"ConstructSlicedString"),
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[
-                    long_string(ctx),
-                    num(
-                        t,
-                        Random::range(
-                            GenContext::rng(ctx),
-                            1,
-                            Tunable::as_int(SPECIAL_VALUE_SLICE_MAX_OFFSET.p()) as isize,
-                        ) as f64,
-                    ) as *mut Expression,
-                ]),
-            ))
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                long_string(ctx),
+                num(
+                    t,
+                    Random::range(GenContext::rng(ctx), 1, Tunable::as_int(SPECIAL_VALUE_SLICE_MAX_OFFSET.p()) as isize)
+                        as f64,
+                ) as *mut Expression,
+            ])))
             .0,
         ) as *mut Expression,
         2 => native(
             t,
             string_view::of(c"ConstructInternalizedString"),
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[string_operand(ctx, cg)]),
-            ))
-            .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[string_operand(ctx, cg)]))).0,
         ) as *mut Expression,
         _ => native(
             t,
             string_view::of(c"ConstructThinString"),
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[long_string(ctx)]),
-            ))
-            .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[long_string(ctx)]))).0,
         ) as *mut Expression,
     }
 }
@@ -1890,11 +1804,11 @@ pub unsafe fn gen_special_value_decl(
     let r = GenContext::rng(ctx);
     if Random::chance(r, Tunable::call(SPECIAL_VALUE_DECL_OBJECT_CHANCE.p())) {
         // Unknown type: generators that store into objects must not pick it.
-        push(out, CodeGen::declare(cg, special_object(ctx), JsType::Unknown, string_view::of(c"w")));
+        push(out, CodeGen::declare(cg, special_object(ctx), js_type::UNKNOWN, string_view::of(c"w")));
     } else if Random::chance(r, Tunable::call(SPECIAL_VALUE_DECL_STRING_CHANCE.p())) {
-        push(out, CodeGen::declare(cg, special_string(ctx, cg), JsType::String, string_view::of(c"s")));
+        push(out, CodeGen::declare(cg, special_string(ctx, cg), js_type::STRING, string_view::of(c"s")));
     } else {
-        push(out, CodeGen::declare(cg, special_number(ctx, cg), JsType::Number, string_view::of(c"v")));
+        push(out, CodeGen::declare(cg, special_number(ctx, cg), js_type::NUMBER, string_view::of(c"v")));
     }
     true
 }
@@ -1904,15 +1818,15 @@ pub unsafe fn gen_special_value_decl(
 /// thin string and a Wasm struct. In all other cases, it returns nullptr.
 pub unsafe fn maybe_special_value(cg: *mut CodeGen, type_: JsType) -> *mut Expression {
     let ctx = CodeGen::ctx(cg);
-    if !matches!(type_, JsType::Number | JsType::String | JsType::Unknown) {
-        return std::ptr::null_mut::<Expression>();
+    if type_ != js_type::NUMBER && type_ != js_type::STRING && type_ != js_type::UNKNOWN {
+        return ptr::null_mut();
     }
     if !Random::chance(GenContext::rng(ctx), Tunable::call(SPECIAL_VALUE_CHANCE.p())) {
-        return std::ptr::null_mut::<Expression>();
+        return ptr::null_mut();
     }
     match type_ {
-        JsType::Number => special_number(ctx, cg),
-        JsType::String => special_string(ctx, cg),
+        js_type::NUMBER => special_number(ctx, cg),
+        js_type::STRING => special_string(ctx, cg),
         _ => match Random::index(GenContext::rng(ctx), 3) {
             0 => special_number(ctx, cg),
             1 => special_string(ctx, cg),
@@ -2075,9 +1989,7 @@ pub struct ViewInfo {
 
 impl ViewInfo {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { name: string_view::new(), kind: std::ptr::null::<TypedArrayKind>(), offset: 0, length: -1 }
-    }
+    pub unsafe fn new() -> Self { Self { name: string_view::new(), kind: ptr::null(), offset: 0, length: -1 } }
 }
 
 pub unsafe fn element_size(view: *const ViewInfo) -> isize {
@@ -2111,7 +2023,7 @@ pub unsafe fn element_value(ctx: *mut GenContext, cg: *mut CodeGen, view: *const
     if Random::coin(GenContext::rng(ctx)) {
         let id = variable_of_types(
             ctx,
-            initializer_list::<JsType>::of(&[if bigint { JsType::BigInt } else { JsType::Number }]),
+            initializer_list::<u8>::of(&[if bigint { js_type::BIGINT } else { js_type::NUMBER }]),
         );
         if !id.is_null() {
             return id as *mut Expression;
@@ -2182,10 +2094,7 @@ pub unsafe fn push_maybe_guarded(
     guard: bool,
 ) {
     if !guard {
-        for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(statements).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(statements).__i,
-        ) {
+        for s in rt::values(vector::begin_mut(statements).__i, vector::end_mut(statements).__i) {
             push(out, s);
         }
         return;
@@ -2194,10 +2103,10 @@ pub unsafe fn push_maybe_guarded(
         out,
         try_(
             t(ctx),
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(statements)).0,
+            &mut rt::scoped(vector::new_move(statements)).0,
             Builder::fresh_name((*ctx).builder, string_view::of(c"e")),
             &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-            std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+            ptr::null_mut(),
         ) as *mut Statement,
     );
 }
@@ -2232,18 +2141,15 @@ pub unsafe fn resize_op(
         t,
         id(t, (*buffer).name) as *mut Expression,
         if (*buffer).shared { string_view::of(c"grow") } else { string_view::of(c"resize") },
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-            initializer_list::of(&[num(t, length as f64) as *mut Expression]),
-        ))
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+            num(t, length as f64) as *mut Expression
+        ])))
         .0,
     ) as *mut Expression;
     push_maybe_guarded(
         ctx,
         out,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-            initializer_list::of(&[expr_stmt(t, call) as *mut Statement]),
-        ))
-        .0,
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[expr_stmt(t, call) as *mut Statement]))).0,
         !known,
     );
     (*buffer).length = if known { length } else { -1 };
@@ -2268,7 +2174,7 @@ pub unsafe fn element_op(
             CodeGen::declare(
                 cg,
                 element,
-                if (*(*view).kind).bigint { JsType::Unknown } else { JsType::Number },
+                if (*(*view).kind).bigint { js_type::UNKNOWN } else { js_type::NUMBER },
                 string_view::of(c"v"),
             ),
         );
@@ -2309,19 +2215,17 @@ pub unsafe fn data_view_op(
     let guard = !in_bounds || !(*offset).base.is::<{ NumericLiteral::KIND as u8 }>();
     rt::scoped!(
         vector<*mut Expression, allocator<*mut Expression>>,
-        args = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(initializer_list::of(&[
-            offset
-        ]))
+        args = vector::from_initializer_list(initializer_list::of(&[offset]))
     );
     let is_set = Random::coin(r);
     if is_set {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+        vector::<*mut Expression, allocator<*mut Expression>>::push_back(
             &raw mut args,
             if (*type_).bigint { CodeGen::bigint(cg) } else { CodeGen::number(cg) },
         );
     }
     if Random::chance(r, Tunable::call(RESIZABLE_BUFFER_LITTLE_ENDIAN_CHANCE.p())) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(&raw mut args, CodeGen::boolean(cg));
+        vector::push_back(&raw mut args, CodeGen::boolean(cg));
     }
     let call: *mut Expression = {
         rt::temp!(t_2, string);
@@ -2330,11 +2234,11 @@ pub unsafe fn data_view_op(
         call_method(
             t,
             id(t, (*view).name) as *mut Expression,
-            string::to_string_view({
-                add_str_string(
+            string::to_basic_string_view({
+                add_string(
                     t_4.p(),
                     {
-                        *t_2.p() = string::with_s(
+                        *t_2.p() = string::with_value(
                             if is_set { rt::literal(b"set\0") } else { rt::literal(b"get\0") } as *const i8,
                             rt::zeroed!(allocator<i8>),
                         );
@@ -2345,7 +2249,7 @@ pub unsafe fn data_view_op(
                 t_4.live()
             }),
             {
-                *t_3.p() = vector::<*mut Expression, allocator<*mut Expression>>::new_copy(&raw const args);
+                *t_3.p() = vector::new_copy(&raw const args);
                 t_3.live()
             },
         ) as *mut Expression
@@ -2354,9 +2258,9 @@ pub unsafe fn data_view_op(
         push_maybe_guarded(
             ctx,
             out,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                initializer_list::of(&[expr_stmt(t, call) as *mut Statement]),
-            ))
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                expr_stmt(t, call) as *mut Statement
+            ])))
             .0,
             guard,
         );
@@ -2364,17 +2268,14 @@ pub unsafe fn data_view_op(
         {
             rt::object!(
                 vector<*mut Statement, allocator<*mut Statement>>,
-                range = CodeGen::declare_guarded(cg, call, JsType::Unknown, string_view::of(c"v"))
+                range = CodeGen::declare_guarded(cg, call, js_type::UNKNOWN, string_view::of(c"v"))
             );
-            for s in rt::values(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(range).__i,
-                vector::<*mut Statement, allocator<*mut Statement>>::end_mut(range).__i,
-            ) {
+            for s in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 push(out, s);
             }
         }
     } else {
-        push(out, CodeGen::declare(cg, call, JsType::Unknown, string_view::of(c"v")));
+        push(out, CodeGen::declare(cg, call, js_type::UNKNOWN, string_view::of(c"v")));
     }
 }
 
@@ -2392,7 +2293,7 @@ pub unsafe fn builtin_op(
     let t = self::t(ctx);
     let in_bounds = (*buffer).length >= 0 && self::in_bounds(view, (*buffer).length);
     let v = id(t, (*view).name);
-    let method = string_view::from_s(Random::pick_initializer_list::<*const i8>(
+    let method = string_view::from_value(Random::pick_initializer_list(
         r,
         initializer_list::<*const i8>::of(&[
             c"fill".as_ptr(),
@@ -2422,71 +2323,50 @@ pub unsafe fn builtin_op(
         || eq(method, string_view::of(c"includes"))
         || eq(method, string_view::of(c"lastIndexOf"))
     {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut args,
-            element_value(ctx, cg, view),
-        );
+        vector::push_back(&raw mut args, element_value(ctx, cg, view));
     } else if eq(method, string_view::of(c"set")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+        vector::push_back(
             &raw mut args,
             array(
                 t,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[element_value(ctx, cg, view)]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[element_value(ctx, cg, view)]))).0,
             ) as *mut Expression,
         );
         guard = true;
     } else if eq(method, string_view::of(c"with")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(&raw mut args, CodeGen::integer(cg));
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut args,
-            element_value(ctx, cg, view),
-        );
+        vector::push_back(&raw mut args, CodeGen::integer(cg));
+        vector::push_back(&raw mut args, element_value(ctx, cg, view));
         guard = true;
     } else if eq(method, string_view::of(c"subarray"))
         || eq(method, string_view::of(c"slice"))
         || eq(method, string_view::of(c"copyWithin"))
     {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(&raw mut args, CodeGen::integer(cg));
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(&raw mut args, CodeGen::integer(cg));
+        vector::push_back(&raw mut args, CodeGen::integer(cg));
+        vector::push_back(&raw mut args, CodeGen::integer(cg));
     } else if eq(method, string_view::of(c"at")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut args,
-            num(t, -1.0) as *mut Expression,
-        );
+        vector::push_back(&raw mut args, num(t, -1.0) as *mut Expression);
     }
-    let mut call = call_method(
-        t,
-        v as *mut Expression,
-        method,
-        &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut args)).0,
-    ) as *mut Expression;
+    let mut call = call_method(t, v as *mut Expression, method, &mut rt::scoped(vector::new_move(&raw mut args)).0)
+        as *mut Expression;
     if eq(method, string_view::of(c"entries")) {
         call = array(
             t,
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[spread(t, call) as *mut Expression]),
-            ))
-            .0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[spread(t, call) as *mut Expression])))
+                .0,
         ) as *mut Expression; // run the iterator
     }
     if guard {
         {
             rt::object!(
                 vector<*mut Statement, allocator<*mut Statement>>,
-                range = CodeGen::declare_guarded(cg, call, JsType::Unknown, string_view::of(c"v"))
+                range = CodeGen::declare_guarded(cg, call, js_type::UNKNOWN, string_view::of(c"v"))
             );
-            for s in rt::values(
-                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(range).__i,
-                vector::<*mut Statement, allocator<*mut Statement>>::end_mut(range).__i,
-            ) {
+            for s in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 push(out, s);
             }
         }
     } else {
-        push(out, CodeGen::declare(cg, call, JsType::Unknown, string_view::of(c"v")));
+        push(out, CodeGen::declare(cg, call, js_type::UNKNOWN, string_view::of(c"v")));
     }
 }
 
@@ -2545,7 +2425,7 @@ pub unsafe fn jit_access(
         body = vector::<*mut Statement, allocator<*mut Statement>>::new()
     );
     if Random::coin(r) {
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut body,
             CodeGen::stmt(
                 cg,
@@ -2559,7 +2439,7 @@ pub unsafe fn jit_access(
         );
     }
     if Random::coin(r) {
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        vector::push_back(
             &raw mut body,
             CodeGen::stmt(
                 cg,
@@ -2578,7 +2458,7 @@ pub unsafe fn jit_access(
             num(t, 1.0) as *mut Expression,
         ) as *mut Expression;
     }
-    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+    vector::push_back(
         &raw mut body,
         return_(
             t,
@@ -2594,16 +2474,13 @@ pub unsafe fn jit_access(
         function_decl(
             t,
             fn_,
-            &mut rt::scoped(vector::<string_view, allocator<string_view>>::from_initializer_list(
-                initializer_list::of(&[v, i, x]),
-            ))
-            .0,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[v, i, x]))).0,
+            &mut rt::scoped(vector::new_move(&raw mut body)).0,
             false,
             false,
         ) as *mut Statement,
     );
-    GenContext::declare(ctx, fn_, JsType::Function, false);
+    GenContext::declare(ctx, fn_, js_type::FUNCTION, false);
     let current: isize = if (*buffer).length >= 0 { current_length(view, (*buffer).length) } else { 0 };
     let call = move || {
         push(
@@ -2613,13 +2490,11 @@ pub unsafe fn jit_access(
                 ast_builder::call(
                     t,
                     id(t, fn_) as *mut Expression,
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[
-                            id(t, (*view).name) as *mut Expression,
-                            element_index(ctx, view, current),
-                            element_value(ctx, cg, view),
-                        ]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        id(t, (*view).name) as *mut Expression,
+                        element_index(ctx, view, current),
+                        element_value(ctx, cg, view),
+                    ])))
                     .0,
                 ) as *mut Expression,
             ),
@@ -2632,10 +2507,8 @@ pub unsafe fn jit_access(
             native(
                 t,
                 string_view::of(c"PrepareFunctionForOptimization"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[id(t, fn_) as *mut Expression]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[id(t, fn_) as *mut Expression])))
+                    .0,
             ) as *mut Expression,
         ),
     );
@@ -2655,10 +2528,8 @@ pub unsafe fn jit_access(
                 } else {
                     string_view::of(c"OptimizeMaglevOnNextCall")
                 },
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[id(t, fn_) as *mut Expression]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[id(t, fn_) as *mut Expression])))
+                    .0,
             ) as *mut Expression,
         ),
     );
@@ -2720,11 +2591,17 @@ pub unsafe fn gen_resizable_buffer(
             // The length is not known: a view that tracks it is always valid.
             make(
                 t,
-                id(t, string_view::from_s(if !view.kind.is_null() { (*view.kind).name } else { c"DataView".as_ptr() }))
-                    as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[id(t, buffer.name) as *mut Expression]),
-                ))
+                id(
+                    t,
+                    string_view::from_value(if !view.kind.is_null() {
+                        (*view.kind).name
+                    } else {
+                        c"DataView".as_ptr()
+                    }),
+                ) as *mut Expression,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                    id(t, buffer.name) as *mut Expression
+                ])))
                 .0,
             ) as *mut Expression
         };
@@ -2738,24 +2615,19 @@ pub unsafe fn gen_resizable_buffer(
             ),
         );
         view.name = last_declared(ctx);
-        vector::<ViewInfo, allocator<ViewInfo>>::push_back_copy_6(&raw mut views, &raw const view);
+        vector::push_back_copy_5(&raw mut views, &raw const view);
     }
     rt::scoped!(
         vector<*const ViewInfo, allocator<*const ViewInfo>>,
         typed = vector::<*const ViewInfo, allocator<*const ViewInfo>>::new()
     );
-    for view in rt::each(
-        vector::<ViewInfo, allocator<ViewInfo>>::begin_mut(&raw mut views).__i,
-        vector::<ViewInfo, allocator<ViewInfo>>::end_mut(&raw mut views).__i,
-    ) {
+    for view in rt::each(vector::begin_mut(&raw mut views).__i, vector::end_mut(&raw mut views).__i) {
         if !(*view).kind.is_null() {
-            vector::<*const ViewInfo, allocator<*const ViewInfo>>::push_back_move(&raw mut typed, view);
+            vector::<*const ViewInfo, allocator<*const ViewInfo>>::push_back(&raw mut typed, view);
         }
     }
-    if !vector::<*const ViewInfo, allocator<*const ViewInfo>>::empty(&raw const typed)
-        && Random::chance(r, Tunable::call(RESIZABLE_BUFFER_JIT_CHANCE.p()))
-    {
-        jit_access(ctx, cg, *Random::pick_mut::<*const ViewInfo>(r, &raw mut typed), &raw mut buffer, out);
+    if !vector::empty(&raw const typed) && Random::chance(r, Tunable::call(RESIZABLE_BUFFER_JIT_CHANCE.p())) {
+        jit_access(ctx, cg, *Random::pick_mut(r, &raw mut typed), &raw mut buffer, out);
     }
     let ops = Random::range(
         r,
@@ -2767,7 +2639,7 @@ pub unsafe fn gen_resizable_buffer(
             resize_op(ctx, &raw mut buffer, out);
             continue;
         }
-        let mut view = Random::pick_mut::<ViewInfo>(r, &raw mut views) as *const ViewInfo;
+        let mut view = Random::pick_mut(r, &raw mut views) as *const ViewInfo;
         if (*view).kind.is_null() {
             data_view_op(ctx, cg, view, &raw const buffer, out);
         } else if Random::chance(r, Tunable::call(RESIZABLE_BUFFER_BUILTIN_CHANCE.p())) {
@@ -2849,8 +2721,8 @@ pub unsafe fn using_operand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: bo
     }
     if Random::chance(r, Tunable::call(USING_REUSE_CHANCE.p())) {
         rt::object!(vector<string_view, allocator<string_view>>, names = visible_disposables(ctx, is_await));
-        if !vector::<string_view, allocator<string_view>>::empty(names) {
-            return id(t, *Random::pick_mut::<string_view>(r, names)) as *mut Expression;
+        if !vector::empty(names) {
+            return id(t, *Random::pick_mut(r, names)) as *mut Expression;
         }
     }
     if Random::chance(r, Tunable::call(USING_STACK_CHANCE.p())) {
@@ -2871,16 +2743,14 @@ pub unsafe fn using_operand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: bo
     let method = dispose_method(ctx, cg, async_symbol && Random::coin(r), /* in_class= */ false);
     object(
         t,
-        &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(initializer_list::of(&[
-            computed_method(
+        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[computed_method(
+            t,
+            well_known_symbol(
                 t,
-                well_known_symbol(
-                    t,
-                    if async_symbol { string_view::of(c"asyncDispose") } else { string_view::of(c"dispose") },
-                ),
-                method,
-            ) as *mut Node,
-        ])))
+                if async_symbol { string_view::of(c"asyncDispose") } else { string_view::of(c"dispose") },
+            ),
+            method,
+        ) as *mut Node])))
         .0,
     ) as *mut Expression
 }
@@ -2903,14 +2773,16 @@ pub unsafe fn using_block(
         if is_await { string_view::of(c"await_using_var") } else { string_view::of(c"using_var") },
     );
     rt::object!(inner = GenContext::inner(ctx, false, false));
-    GenContext::declare(inner, name, JsType::Object, /* is_constant= */ true);
+    GenContext::declare(inner, name, js_type::OBJECT, /* is_constant= */ true);
     let mut icg = CodeGen::new(inner);
     rt::scoped!(
         vector<*mut Statement, allocator<*mut Statement>>,
-        body = vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(initializer_list::of(&[
-            declare(t, if is_await { VariableKind::AwaitUsing } else { VariableKind::Using }, name, init)
-                as *mut Statement
-        ]))
+        body = vector::from_initializer_list(initializer_list::of(&[declare(
+            t,
+            if is_await { VariableKind::AwaitUsing } else { VariableKind::Using },
+            name,
+            init
+        ) as *mut Statement]))
     );
     {
         rt::object!(
@@ -2925,11 +2797,8 @@ pub unsafe fn using_block(
                 ))
             )
         );
-        for s in rt::values(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(range).__i,
-            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(range).__i,
-        ) {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut body, s);
+        for s in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+            vector::push_back_copy(&raw mut body, s);
         }
     }
     if Random::chance(r, Tunable::call(USING_GUARD_CHANCE.p())) {
@@ -2937,18 +2806,14 @@ pub unsafe fn using_block(
             out,
             try_(
                 t,
-                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+                &mut rt::scoped(vector::new_move(&raw mut body)).0,
                 Builder::fresh_name((*ctx).builder, string_view::of(c"e")),
                 &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-                std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+                ptr::null_mut(),
             ) as *mut Statement,
         );
     } else {
-        push(
-            out,
-            block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0)
-                as *mut Statement,
-        );
+        push(out, block(t, &mut rt::scoped(vector::new_move(&raw mut body)).0) as *mut Statement);
     }
     true
 }
@@ -3007,10 +2872,7 @@ pub unsafe fn gen_for_of_using(
         values = vector::<*mut Expression, allocator<*mut Expression>>::new()
     );
     for _ in 0..count {
-        vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
-            &raw mut values,
-            using_operand(ctx, cg, await_using || for_await),
-        );
+        vector::push_back(&raw mut values, using_operand(ctx, cg, await_using || for_await));
     }
     let iterable: *mut Expression = if for_await && Random::chance(r, Tunable::call(FOR_OF_USING_GENERATOR_CHANCE.p()))
     {
@@ -3019,14 +2881,8 @@ pub unsafe fn gen_for_of_using(
             vector<*mut Statement, allocator<*mut Statement>>,
             body = vector::<*mut Statement, allocator<*mut Statement>>::new()
         );
-        for value in rt::values(
-            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut values).__i,
-            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut values).__i,
-        ) {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-                &raw mut body,
-                CodeGen::stmt(cg, yield_(t, value, false) as *mut Expression),
-            );
+        for value in rt::values(vector::begin_mut(&raw mut values).__i, vector::end_mut(&raw mut values).__i) {
+            vector::push_back(&raw mut body, CodeGen::stmt(cg, yield_(t, value, false) as *mut Expression));
         }
         push(
             out,
@@ -3034,24 +2890,23 @@ pub unsafe fn gen_for_of_using(
                 t,
                 gen_,
                 &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+                &mut rt::scoped(vector::new_move(&raw mut body)).0,
                 /* is_async= */ true,
                 /* is_generator= */ true,
             ) as *mut Statement,
         );
-        GenContext::declare(ctx, gen_, JsType::Function, false);
+        GenContext::declare(ctx, gen_, js_type::FUNCTION, false);
         call(
             t,
             id(t, gen_) as *mut Expression,
             &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
         ) as *mut Expression
     } else {
-        array(t, &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new_move(&raw mut values)).0)
-            as *mut Expression
+        array(t, &mut rt::scoped(vector::new_move(&raw mut values)).0) as *mut Expression
     };
     let name = Builder::fresh_name((*ctx).builder, string_view::of(c"e"));
     rt::object!(inner = GenContext::inner(ctx, true, false));
-    GenContext::declare(inner, name, JsType::Object, /* is_constant= */ true);
+    GenContext::declare(inner, name, js_type::OBJECT, /* is_constant= */ true);
     let mut icg = CodeGen::new(inner);
     rt::object!(
         vector<*mut Statement, allocator<*mut Statement>>,
@@ -3066,8 +2921,7 @@ pub unsafe fn gen_for_of_using(
         if await_using { VariableKind::AwaitUsing } else { VariableKind::Using },
         name,
         iterable,
-        block(t, &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(body)).0)
-            as *mut Statement,
+        block(t, &mut rt::scoped(vector::new_move(body)).0) as *mut Statement,
         for_await,
     ) as *mut Statement;
     if Random::chance(r, Tunable::call(USING_GUARD_CHANCE.p())) {
@@ -3075,13 +2929,10 @@ pub unsafe fn gen_for_of_using(
             out,
             try_(
                 t,
-                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                    initializer_list::of(&[loop_]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[loop_]))).0,
                 Builder::fresh_name((*ctx).builder, string_view::of(c"e")),
                 &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-                std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+                ptr::null_mut(),
             ) as *mut Statement,
         );
     } else {
@@ -3182,16 +3033,8 @@ pub unsafe fn stack_callback(
     rt::object!(nested = GenContext::nested(ctx, true, true, is_async, false));
     rt::scoped!(vector<string_view, allocator<string_view>>, names = vector::<string_view, allocator<string_view>>::new());
     for _ in 0..params {
-        vector::<string_view, allocator<string_view>>::push_back_move(
-            &raw mut names,
-            Builder::fresh_name((*ctx).builder, string_view::of(c"a")),
-        );
-        GenContext::declare(
-            nested,
-            *vector::<string_view, allocator<string_view>>::back_mut(&raw mut names),
-            JsType::Unknown,
-            false,
-        );
+        vector::push_back(&raw mut names, Builder::fresh_name((*ctx).builder, string_view::of(c"a")));
+        GenContext::declare(nested, *vector::back_mut(&raw mut names), js_type::UNKNOWN, false);
     }
     let mut inner = CodeGen::new(nested);
     rt::scoped!(
@@ -3199,10 +3042,7 @@ pub unsafe fn stack_callback(
         body = vector::<*mut Statement, allocator<*mut Statement>>::new()
     );
     if Random::chance(r, Tunable::call(DISPOSABLE_STACK_THROW_CHANCE.p())) {
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
-            &raw mut body,
-            throw(t, plain_value(ctx, cg)) as *mut Statement,
-        );
+        vector::push_back(&raw mut body, throw(t, plain_value(ctx, cg)) as *mut Statement);
         *may_throw = true;
     } else if Random::chance(r, Tunable::call(DISPOSABLE_STACK_GENERATED_CHANCE.p())) {
         {
@@ -3217,13 +3057,13 @@ pub unsafe fn stack_callback(
                     0.5,
                 )),
             );
-            vector::<*mut Statement, allocator<*mut Statement>>::assign_move(&raw mut body, t_2.live());
+            vector::assign_move(&raw mut body, t_2.live());
         }
         *may_throw = true;
     } else {
-        let target = CodeGen::mutable_variable(&raw mut inner, JsType::Unknown);
+        let target = CodeGen::mutable_variable(&raw mut inner, js_type::UNKNOWN);
         if !target.is_null() {
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+            vector::push_back(
                 &raw mut body,
                 CodeGen::stmt(
                     &raw mut inner,
@@ -3234,8 +3074,8 @@ pub unsafe fn stack_callback(
     }
     arrow(
         t,
-        &mut rt::scoped(vector::<string_view, allocator<string_view>>::new_move(&raw mut names)).0,
-        &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut body)).0,
+        &mut rt::scoped(vector::new_move(&raw mut names)).0,
+        &mut rt::scoped(vector::new_move(&raw mut body)).0,
         is_async,
     ) as *mut Expression
 }
@@ -3268,7 +3108,7 @@ pub unsafe fn gen_disposable_stack_ops(
                 ) as *mut Expression,
                 &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
             ) as *mut Expression,
-            JsType::Object,
+            js_type::OBJECT,
             string_view::of(c"st"),
         ),
     );
@@ -3288,9 +3128,9 @@ pub unsafe fn gen_disposable_stack_ops(
                     t,
                     id(t, stack) as *mut Expression,
                     string_view::of(c"use"),
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[using_operand(ctx, cg, is_async)]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[using_operand(
+                        ctx, cg, is_async,
+                    )])))
                     .0,
                 ) as *mut Expression;
                 may_throw = true; // the dispose method may throw
@@ -3300,12 +3140,10 @@ pub unsafe fn gen_disposable_stack_ops(
                     t,
                     id(t, stack) as *mut Expression,
                     string_view::of(c"adopt"),
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[
-                            plain_value(ctx, cg),
-                            stack_callback(ctx, cg, is_async, 1, &raw mut may_throw),
-                        ]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        plain_value(ctx, cg),
+                        stack_callback(ctx, cg, is_async, 1, &raw mut may_throw),
+                    ])))
                     .0,
                 ) as *mut Expression;
             }
@@ -3314,9 +3152,13 @@ pub unsafe fn gen_disposable_stack_ops(
                     t,
                     id(t, stack) as *mut Expression,
                     string_view::of(c"defer"),
-                    &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                        initializer_list::of(&[stack_callback(ctx, cg, is_async, 0, &raw mut may_throw)]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[stack_callback(
+                        ctx,
+                        cg,
+                        is_async,
+                        0,
+                        &raw mut may_throw,
+                    )])))
                     .0,
                 ) as *mut Expression;
             }
@@ -3334,7 +3176,7 @@ pub unsafe fn gen_disposable_stack_ops(
                     string_view::of(c"move"),
                     &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
                 ) as *mut Expression,
-                JsType::Object,
+                js_type::OBJECT,
                 string_view::of(c"st"),
             ),
         );
@@ -3359,19 +3201,15 @@ pub unsafe fn gen_disposable_stack_ops(
                 out,
                 try_(
                     t,
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                        initializer_list::of(&[CodeGen::stmt(cg, dispose)]),
-                    ))
-                    .0,
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeGen::stmt(cg, dispose)])))
+                        .0,
                     error,
-                    &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
-                        initializer_list::of(&[CodeGen::stmt(
-                            cg,
-                            chain(t, suppressed as *mut Expression) as *mut Expression,
-                        )]),
-                    ))
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[CodeGen::stmt(
+                        cg,
+                        chain(t, suppressed as *mut Expression) as *mut Expression,
+                    )])))
                     .0,
-                    std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+                    ptr::null_mut(),
                 ) as *mut Statement,
             );
         } else {
@@ -3383,7 +3221,7 @@ pub unsafe fn gen_disposable_stack_ops(
         CodeGen::declare(
             cg,
             member(t, id(t, stack) as *mut Expression, string_view::of(c"disposed")) as *mut Expression,
-            JsType::Boolean,
+            js_type::BOOLEAN,
             string_view::of(c"b"),
         ),
     );
@@ -3532,7 +3370,7 @@ pub unsafe fn allocation_timeout_arguments(
             Tunable::as_int(ALLOCATION_TIMEOUT_MAX.p())
         } as isize,
     );
-    *ret = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(initializer_list::of(&[
+    *ret = vector::from_initializer_list(initializer_list::of(&[
         num(t, interval as f64) as *mut Expression,
         num(t, timeout as f64) as *mut Expression,
     ]));
@@ -3561,17 +3399,15 @@ pub unsafe fn gc_native_call(ctx: *mut GenContext) -> *mut Expression {
         2 => native(
             t,
             string_view::of(c"SetDispatchTableGCInterval"),
-            &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                initializer_list::of(&[num(
-                    t,
-                    Random::range(
-                        r,
-                        Tunable::as_int(DISPATCH_TABLE_GC_MIN_INTERVAL.p()) as isize,
-                        Tunable::as_int(DISPATCH_TABLE_GC_MIN_INTERVAL.p())
-                            .max(Tunable::as_int(DISPATCH_TABLE_GC_MAX_INTERVAL.p())) as isize,
-                    ) as f64,
-                ) as *mut Expression]),
-            ))
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[num(
+                t,
+                Random::range(
+                    r,
+                    Tunable::as_int(DISPATCH_TABLE_GC_MIN_INTERVAL.p()) as isize,
+                    Tunable::as_int(DISPATCH_TABLE_GC_MIN_INTERVAL.p())
+                        .max(Tunable::as_int(DISPATCH_TABLE_GC_MAX_INTERVAL.p())) as isize,
+                ) as f64,
+            ) as *mut Expression])))
             .0,
         ) as *mut Expression,
         _ => {
@@ -3580,7 +3416,7 @@ pub unsafe fn gc_native_call(ctx: *mut GenContext) -> *mut Expression {
                 options = vector::<*mut Node, allocator<*mut Node>>::new()
             );
             if Random::coin(r) {
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                vector::push_back(
                     &raw mut options,
                     prop(
                         t,
@@ -3591,7 +3427,7 @@ pub unsafe fn gc_native_call(ctx: *mut GenContext) -> *mut Expression {
                 );
             }
             if Random::coin(r) {
-                vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+                vector::push_back(
                     &raw mut options,
                     prop(
                         t,
@@ -3604,12 +3440,11 @@ pub unsafe fn gc_native_call(ctx: *mut GenContext) -> *mut Expression {
             call(
                 t,
                 id(t, string_view::of(c"gc")) as *mut Expression,
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[object(
-                        t,
-                        &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new_move(&raw mut options)).0,
-                    ) as *mut Expression]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[object(
+                    t,
+                    &mut rt::scoped(vector::new_move(&raw mut options)).0,
+                )
+                    as *mut Expression])))
                 .0,
             ) as *mut Expression
         }
@@ -3633,7 +3468,7 @@ pub unsafe fn gen_verify_type(
     cg: *mut CodeGen,
     out: *mut vector<*mut Statement, allocator<*mut Statement>>,
 ) -> bool {
-    let value = CodeGen::variable(cg, JsType::Unknown);
+    let value = CodeGen::variable(cg, js_type::UNKNOWN);
     if value.is_null() {
         return false;
     }
@@ -3644,10 +3479,7 @@ pub unsafe fn gen_verify_type(
             native(
                 t(ctx),
                 string_view::of(c"VerifyType"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list(
-                    initializer_list::of(&[value as *mut Expression]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[value as *mut Expression]))).0,
             ) as *mut Expression,
         ),
     );
@@ -3665,13 +3497,10 @@ pub unsafe fn native_arguments_for(
     let ctx = CodeGen::ctx(cg);
     let t = self::t(ctx);
     if eq(name, string_view::of(c"ConstructConsString")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
-            args,
-            initializer_list::of(&[string_operand(ctx, cg), long_string(ctx)]),
-        );
+        vector::assign_initializer_list(args, initializer_list::of(&[string_operand(ctx, cg), long_string(ctx)]));
     } else if eq(name, string_view::of(c"ConstructSlicedString")) {
         // An integer offset into a string that is long enough to slice.
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
+        vector::assign_initializer_list(
             args,
             initializer_list::of(&[
                 long_string(ctx),
@@ -3683,21 +3512,15 @@ pub unsafe fn native_arguments_for(
             ]),
         );
     } else if eq(name, string_view::of(c"ConstructThinString")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
-            args,
-            initializer_list::of(&[long_string(ctx)]),
-        );
+        vector::assign_initializer_list(args, initializer_list::of(&[long_string(ctx)]));
     } else if eq(name, string_view::of(c"ConstructInternalizedString"))
         || eq(name, string_view::of(c"InternalizeString"))
         || eq(name, string_view::of(c"FlattenString"))
     {
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
-            args,
-            initializer_list::of(&[string_operand(ctx, cg)]),
-        );
+        vector::assign_initializer_list(args, initializer_list::of(&[string_operand(ctx, cg)]));
     } else if eq(name, string_view::of(c"AllocateHeapNumberWithValue")) {
-        let value = variable_of_types(ctx, initializer_list::of(&[JsType::Number])) as *mut Expression;
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
+        let value = variable_of_types(ctx, initializer_list::of(&[js_type::NUMBER])) as *mut Expression;
+        vector::assign_initializer_list(
             args,
             initializer_list::<*mut Expression>::of(&[if !value.is_null() { value } else { CodeGen::number(cg) }]),
         );
@@ -3705,10 +3528,10 @@ pub unsafe fn native_arguments_for(
         {
             rt::temp!(t_2, vector<*mut Expression, allocator<*mut Expression>>);
             allocation_timeout_arguments(t_2.p(), ctx);
-            vector::<*mut Expression, allocator<*mut Expression>>::assign_move(args, t_2.live());
+            vector::assign_move(args, t_2.live());
         }
     } else if eq(name, string_view::of(c"SetDispatchTableGCInterval")) {
-        vector::<*mut Expression, allocator<*mut Expression>>::assign_initializer_list(
+        vector::assign_initializer_list(
             args,
             initializer_list::of(&[num(
                 t,
@@ -3737,19 +3560,14 @@ pub unsafe fn maybe_insert_gc_native(
         return;
     }
     // Before a final return, so that the call runs.
-    let mut end = vector::<*mut Statement, allocator<*mut Statement>>::size(body);
-    if end > 0
-        && (**vector::<*mut Statement, allocator<*mut Statement>>::back_mut(body))
-            .base
-            .is::<{ ReturnStatement::KIND as u8 }>()
-    {
+    let mut end = vector::size(body);
+    if end > 0 && (**vector::back_mut(body)).base.is::<{ ReturnStatement::KIND as u8 }>() {
         end -= 1;
     }
-    vector::<*mut Statement, allocator<*mut Statement>>::insert(
+    vector::insert(
         body,
-        __wrap_iter::<*const *mut Statement>::from_ptr(
-            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(body)
-                .add(Random::index(GenContext::rng(ctx), end.wrapping_add(1)) as isize),
+        __wrap_iter::from_ptr(
+            vector::begin_mut(body).add(Random::index(GenContext::rng(ctx), end.wrapping_add(1)) as isize),
         ),
         &mut CodeGen::stmt(cg, gc_native_call(ctx)),
     );
@@ -3776,19 +3594,17 @@ pub unsafe fn cannot_throw_value_generators() -> *const vector<string, allocator
             rt::new_at(
                 rt::operator_new(size_of::<vector<string, allocator<string>>>())
                     as *mut vector<string, allocator<string>>,
-                vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of({
-                        let a = t.p() as *mut string;
-                        *a = string::with_s(c"BuiltinInstanceDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(1) = string::with_s(c"ConstructorFunctionDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(2) = string::with_s(c"IterableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(3) = string::with_s(c"DisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(4) = string::with_s(c"AsyncDisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(5) = string::with_s(c"ResizableBufferDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        *a.add(6) = string::with_s(c"SpecialValueDecl".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    }),
-                ),
+                vector::from_initializer_list_initializer_list(initializer_list::<string>::of({
+                    let a = t.p() as *mut string;
+                    *a = string::with_value(c"BuiltinInstanceDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(1) = string::with_value(c"ConstructorFunctionDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(2) = string::with_value(c"IterableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(3) = string::with_value(c"DisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(4) = string::with_value(c"AsyncDisposableDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(5) = string::with_value(c"ResizableBufferDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *a.add(6) = string::with_value(c"SpecialValueDecl".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t.live()
+                })),
             )
         };
         CANNOT_THROW_VALUE_GENERATORS_NAMES_GUARD.end();

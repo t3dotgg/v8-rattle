@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/wide_multiply.h
 
+use std::marker::PhantomData;
 use crate::lib::absl::numeric::int128::{Uint128, mul, shr};
 
 /// wide_multiply<T> multiplies two N-bit values to a 2N-bit result.
@@ -21,7 +22,7 @@ use crate::lib::absl::numeric::int128::{Uint128, mul, shr};
 #[derive(Clone, Copy)]
 pub struct wide_multiply<UIntType> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<UIntType>,
+    pub _of: PhantomData<UIntType>,
 }
 
 impl wide_multiply<u8> {

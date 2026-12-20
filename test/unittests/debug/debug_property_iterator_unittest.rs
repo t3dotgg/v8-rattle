@@ -4,14 +4,15 @@
 //
 // From test/unittests/debug/debug-property-iterator-unittest.cc
 
-use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStoreInitializationMode};
+use std::ptr;
+use crate::include::v8_array_buffer::{ArrayBuffer, BackingStoreInitializationMode};
 use crate::include::v8_container::Array;
 use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{Name, NewStringType, Number, String, WriteFlags, null};
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate};
+use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_typed_array::Uint8Array;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
@@ -58,16 +59,16 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::create_data_property(
-                            Local::<Object>::arrow(&raw const object),
+                            Local::arrow(&raw const object),
                             TestWithContext::context(this as *const TestWithContext),
-                            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<13, 13>(
+                            Local::from_local(String::new_from_utf8_literal_with_type::<13, _>(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 rt::literal(b"own_property\0"),
                                 NewStringType::Normal
                             )),
-                            Local::<Value>::from_local_number(Number::make_i32(
+                            Local::from_local_number(Number::make_i32(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 42
                             ))
@@ -89,7 +90,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         32,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty( context(), String::NewFromUtf8Literal(isolate(), \"own_property\"), Number::New(isolate(), 42)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -104,11 +105,11 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::set_prototype(
-                            Local::<Object>::arrow(&raw const object),
+                            Local::arrow(&raw const object),
                             TestWithContext::context(this as *const TestWithContext),
-                            Local::<Value>::from_local_object(prototype)
+                            Local::from_local_object(prototype)
                         )
                         .from_maybe(&false)
                     ),
@@ -127,7 +128,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         35,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -147,16 +148,16 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::create_data_property(
-                            Local::<Object>::arrow(&raw const prototype),
+                            Local::arrow(&raw const prototype),
                             TestWithContext::context(this as *const TestWithContext),
-                            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<19, 19>(
+                            Local::from_local(String::new_from_utf8_literal_with_type::<19, _>(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 rt::literal(b"prototype_property\0"),
                                 NewStringType::Normal
                             )),
-                            Local::<Value>::from_local_number(Number::make_i32(
+                            Local::from_local_number(Number::make_i32(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 21
                             ))
@@ -178,7 +179,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"prototype ->CreateDataProperty(context(), String::NewFromUtf8Literal( isolate(), \"prototype_property\"), Number::New(isolate(), 21)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -196,7 +197,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                 c"iterator".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const iterator,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -221,7 +222,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: false
@@ -239,7 +240,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -259,7 +260,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_own(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_own(
                         iterator.arrow() as *mut DebugPropertyIterator
                     )),
                     expected_result: true
@@ -277,7 +278,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -294,23 +295,21 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
         }
         rt::local!(name_buffer, [i8; 100]);
         String::write_utf8(
-            Local::<String>::arrow(
-                &DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string(),
-            ),
+            Local::arrow(&DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string()),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             rt::len(name_buffer),
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"own_property\"".as_ptr(),
                 c"std::string(name_buffer)".as_ptr(),
                 rt::literal(b"own_property\0"),
-                &rt::scoped(string::with_s(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -334,7 +333,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                             .from_maybe(&false)
                     ),
@@ -353,7 +352,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         52,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -373,7 +372,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: false
@@ -391,7 +390,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         54,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -411,7 +410,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_own(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_own(
                         iterator.arrow() as *mut DebugPropertyIterator
                     )),
                     expected_result: true
@@ -429,7 +428,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         55,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -445,23 +444,21 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             }
         }
         String::write_utf8(
-            Local::<String>::arrow(
-                &DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string(),
-            ),
+            Local::arrow(&DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string()),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             rt::len(name_buffer),
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"own_property\"".as_ptr(),
                 c"std::string(name_buffer)".as_ptr(),
                 rt::literal(b"own_property\0"),
-                &rt::scoped(string::with_s(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -485,7 +482,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                             .from_maybe(&false)
                     ),
@@ -504,7 +501,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         60,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -524,7 +521,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: false
@@ -542,7 +539,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         62,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -562,7 +559,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_own(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_own(
                         iterator.arrow() as *mut DebugPropertyIterator
                     )),
                     expected_result: false
@@ -580,7 +577,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         63,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -596,23 +593,21 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             }
         }
         String::write_utf8(
-            Local::<String>::arrow(
-                &DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string(),
-            ),
+            Local::arrow(&DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string()),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             rt::len(name_buffer),
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 19], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"prototype_property\"".as_ptr(),
                 c"std::string(name_buffer)".as_ptr(),
                 rt::literal(b"prototype_property\0"),
-                &rt::scoped(string::with_s(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -636,7 +631,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                             .from_maybe(&false)
                     ),
@@ -655,7 +650,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         68,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -675,7 +670,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: false
@@ -693,7 +688,7 @@ impl DebugPropertyIteratorTestWalksPrototypeChainTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -716,7 +711,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WalksPrototypeChain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 22), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 22), UniquePtrDebugPropertyIteratorTestWalksPrototypeChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugPropertyIteratorTestWalksPrototypeChainTest>, UniquePtrDebugPropertyIteratorTestWalksPrototypeChainTest>(TestFactoryImpl::<DebugPropertyIteratorTestWalksPrototypeChainTest>::new_debug_property_iterator_test_walks_prototype_chain_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WalksPrototypeChain".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 22)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 22), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 22), UniquePtrDebugPropertyIteratorTestWalksPrototypeChainTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugPropertyIteratorTestWalksPrototypeChainTest>(TestFactoryImpl::<DebugPropertyIteratorTestWalksPrototypeChainTest>::new_debug_property_iterator_test_walks_prototype_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -748,7 +743,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_WALKS_PROTOTYPE_CHAIN_TEST_VTABLE: rt::C
     rt::VTable<DebugPropertyIteratorTestWalksPrototypeChainTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugPropertyIteratorTestWalksPrototypeChainTestVtable {
         destroy: DebugPropertyIteratorTestWalksPrototypeChainTest::destroy,
         delete: |p0| unsafe {
@@ -785,33 +780,31 @@ pub struct DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
 impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let object_template = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let object_template =
+            ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         ObjectTemplate::set_access_check_callback(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+            Local::arrow(&raw const object_template),
             Some(access_check_plain),
-            Local::<Value>::new(),
+            Local::new(),
         );
-        let object = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const object_template),
+        let object = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const object_template),
             TestWithContext::context(this as *const TestWithContext),
         ));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         Object::create_data_property(
-                            Local::<Object>::arrow(&raw const object),
+                            Local::arrow(&raw const object),
                             TestWithContext::context(this as *const TestWithContext),
-                            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<13, 13>(
+                            Local::from_local(String::new_from_utf8_literal_with_type::<13, _>(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 rt::literal(b"own_property\0"),
                                 NewStringType::Normal
                             )),
-                            Local::<Value>::from_local_number(Number::make_i32(
+                            Local::from_local_number(Number::make_i32(
                                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                                 42
                             ))
@@ -833,7 +826,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty( context(), String::NewFromUtf8Literal(isolate(), \"own_property\"), Number::New(isolate(), 42)) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -852,7 +845,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                 c"iterator".as_ptr(),
                 c"nullptr".as_ptr(),
                 &raw const iterator,
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -877,7 +870,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: false
@@ -895,7 +888,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         98,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -915,7 +908,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_own(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_own(
                         iterator.arrow() as *mut DebugPropertyIterator
                     )),
                     expected_result: true
@@ -933,7 +926,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         99,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -950,23 +943,21 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
         }
         rt::local!(name_buffer, [i8; 100]);
         String::write_utf8(
-            Local::<String>::arrow(
-                &DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string(),
-            ),
+            Local::arrow(&DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator).as_string()),
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             name_buffer as *mut i8,
             rt::len(name_buffer),
             WriteFlags::NULL_TERMINATE as i32,
-            std::ptr::null_mut::<usize>(),
+            ptr::null_mut(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], string>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"\"own_property\"".as_ptr(),
                 c"std::string(name_buffer)".as_ptr(),
                 rt::literal(b"own_property\0"),
-                &rt::scoped(string::with_s(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_value(name_buffer as *const i8, rt::zeroed!(allocator<i8>))).0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -990,7 +981,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                             .from_maybe(&false)
                     ),
@@ -1009,7 +1000,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1029,7 +1020,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DebugPropertyIterator::done(
+                    assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::done(
                         iterator.arrow() as *const DebugPropertyIterator
                     )),
                     expected_result: true
@@ -1047,7 +1038,7 @@ impl DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                         107,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1072,7 +1063,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_DOEST_WALKS_PROTOTYPE_CHAIN_IF_INACCESIB
 
 pub unsafe fn start_debug_property_iterator_test_doest_walks_prototype_chain_if_inaccesible_test_test_info() {
     *DEBUG_PROPERTY_ITERATOR_TEST_DOEST_WALKS_PROTOTYPE_CHAIN_IF_INACCESIBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoestWalksPrototypeChainIfInaccesible".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 80)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 80), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 80), UniquePtrDebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest>, UniquePtrDebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest>(TestFactoryImpl::<DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest>::new_debug_property_iterator_test_doest_walks_prototype_chain_if_inaccesible_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoestWalksPrototypeChainIfInaccesible".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 80)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 80), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 80), UniquePtrDebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest>(TestFactoryImpl::<DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest>::new_debug_property_iterator_test_doest_walks_prototype_chain_if_inaccesible_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1107,7 +1098,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_DOEST_WALKS_PROTOTYPE_CHAIN_IF_INACCESIB
     rt::VTable<DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTestVtable {
         destroy: DebugPropertyIteratorTestDoestWalksPrototypeChainIfInaccesibleTest::destroy,
         delete: |p0| unsafe {
@@ -1145,7 +1136,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnArraysTest {
             &raw mut elements as *mut Local<Value>,
             arraysize!(elements),
         );
-        rt::scoped!(unique_ptr<PropertyIterator, default_delete<PropertyIterator>>, iterator = PropertyIterator::create(TestWithContext::context(this as *const TestWithContext), Local::<Object>::from_local_array(array), true));
+        rt::scoped!(unique_ptr<PropertyIterator, default_delete<PropertyIterator>>, iterator = PropertyIterator::create(TestWithContext::context(this as *const TestWithContext), Local::from_local_array(array), true));
         while !DebugPropertyIterator::done(iterator.arrow() as *const DebugPropertyIterator) {
             assert_false!(
                 DebugPropertyIterator::is_array_index(iterator.arrow() as *mut DebugPropertyIterator),
@@ -1156,7 +1147,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnArraysTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                                 .from_maybe(&false)
                         ),
@@ -1175,7 +1166,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnArraysTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                             122,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1200,7 +1191,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_ARRAYS_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_property_iterator_test_skips_indices_on_arrays_test_test_info() {
     *DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_ARRAYS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SkipsIndicesOnArrays".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 110)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 110), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 110), UniquePtrDebugPropertyIteratorTestSkipsIndicesOnArraysTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugPropertyIteratorTestSkipsIndicesOnArraysTest>, UniquePtrDebugPropertyIteratorTestSkipsIndicesOnArraysTest>(TestFactoryImpl::<DebugPropertyIteratorTestSkipsIndicesOnArraysTest>::new_debug_property_iterator_test_skips_indices_on_arrays_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SkipsIndicesOnArrays".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 110)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 110), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 110), UniquePtrDebugPropertyIteratorTestSkipsIndicesOnArraysTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugPropertyIteratorTestSkipsIndicesOnArraysTest>(TestFactoryImpl::<DebugPropertyIteratorTestSkipsIndicesOnArraysTest>::new_debug_property_iterator_test_skips_indices_on_arrays_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1232,7 +1223,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_ARRAYS_TEST_VTABLE: rt:
     rt::VTable<DebugPropertyIteratorTestSkipsIndicesOnArraysTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugPropertyIteratorTestSkipsIndicesOnArraysTestVtable {
         destroy: DebugPropertyIteratorTestSkipsIndicesOnArraysTest::destroy,
         delete: |p0| unsafe {
@@ -1256,12 +1247,12 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut names: [Local<Name>; 2] = [
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<3, 3>(
+            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<3, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"42\0"),
                 NewStringType::Normal,
             )),
-            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<2, 2>(
+            Local::<Name>::from_local(String::new_from_utf8_literal_with_type::<2, _>(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 rt::literal(b"x\0"),
                 NewStringType::Normal,
@@ -1279,7 +1270,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
         ];
         let object = Object::make_with_prototype_or_null(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<Value>::from_local_primitive(null(TestWithIsolate::isolate(this as *const TestWithIsolate))),
+            Local::from_local_primitive(null(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
             arraysize!(names),
@@ -1290,7 +1281,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_array_index(
+                        assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_array_index(
                             iterator.arrow() as *mut DebugPropertyIterator
                         )),
                         expected_result: false
@@ -1308,7 +1299,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                             142,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1328,7 +1319,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                                 .from_maybe(&false)
                         ),
@@ -1347,7 +1338,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnObjectsTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                             143,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1372,7 +1363,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_OBJECTS_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_property_iterator_test_skips_indices_on_objects_test_test_info() {
     *DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SkipsIndicesOnObjects".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 126), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 126), UniquePtrDebugPropertyIteratorTestSkipsIndicesOnObjectsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugPropertyIteratorTestSkipsIndicesOnObjectsTest>, UniquePtrDebugPropertyIteratorTestSkipsIndicesOnObjectsTest>(TestFactoryImpl::<DebugPropertyIteratorTestSkipsIndicesOnObjectsTest>::new_debug_property_iterator_test_skips_indices_on_objects_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SkipsIndicesOnObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 126), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 126), UniquePtrDebugPropertyIteratorTestSkipsIndicesOnObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugPropertyIteratorTestSkipsIndicesOnObjectsTest>(TestFactoryImpl::<DebugPropertyIteratorTestSkipsIndicesOnObjectsTest>::new_debug_property_iterator_test_skips_indices_on_objects_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1405,7 +1396,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_OBJECTS_TEST_VTABLE: rt
     rt::VTable<DebugPropertyIteratorTestSkipsIndicesOnObjectsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugPropertyIteratorTestSkipsIndicesOnObjectsTestVtable {
         destroy: DebugPropertyIteratorTestSkipsIndicesOnObjectsTest::destroy,
         delete: |p0| unsafe {
@@ -1433,15 +1424,14 @@ impl DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest {
             (1024i32 * 1024) as usize,
             BackingStoreInitializationMode::ZeroInitialized,
         );
-        let array =
-            Uint8Array::make(Local::<ArrayBufferBase>::from_local_array_buffer(buffer), 0, (1024i32 * 1024) as usize);
-        rt::scoped!(unique_ptr<PropertyIterator, default_delete<PropertyIterator>>, iterator = PropertyIterator::create(TestWithContext::context(this as *const TestWithContext), Local::<Object>::from_local_uint8_array(array), true));
+        let array = Uint8Array::make(Local::from_local_array_buffer(buffer), 0, (1024i32 * 1024) as usize);
+        rt::scoped!(unique_ptr<PropertyIterator, default_delete<PropertyIterator>>, iterator = PropertyIterator::create(TestWithContext::context(this as *const TestWithContext), Local::from_local_uint8_array(array), true));
         while !DebugPropertyIterator::done(iterator.arrow() as *const DebugPropertyIterator) {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(DebugPropertyIterator::is_array_index(
+                        assertion_result: AssertionResult::from_bool_2(DebugPropertyIterator::is_array_index(
                             iterator.arrow() as *mut DebugPropertyIterator
                         )),
                         expected_result: false
@@ -1459,7 +1449,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                             155,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1479,7 +1469,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             DebugPropertyIterator::advance(iterator.arrow() as *mut DebugPropertyIterator)
                                 .from_maybe(&false)
                         ),
@@ -1498,7 +1488,7 @@ impl DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/debug/debug-property-iterator-unittest.cc"),
                             156,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1523,40 +1513,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_TYPED_ARRAYS_TEST_TEST_
 
 pub unsafe fn start_debug_property_iterator_test_skips_indices_on_typed_arrays_test_test_info() {
     *DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_TYPED_ARRAYS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SkipsIndicesOnTypedArrays".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                147,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrDebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest>,
-                    UniquePtrDebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest,
-                >(TestFactoryImpl::<
-                    DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest,
-                >::new_debug_property_iterator_test_skips_indices_on_typed_arrays_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugPropertyIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SkipsIndicesOnTypedArrays".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-property-iterator-unittest.cc".as_ptr(), 147), UniquePtrDebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest>(TestFactoryImpl::<DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest>::new_debug_property_iterator_test_skips_indices_on_typed_arrays_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1590,7 +1547,7 @@ pub static DEBUG_PROPERTY_ITERATOR_TEST_SKIPS_INDICES_ON_TYPED_ARRAYS_TEST_VTABL
     rt::VTable<DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTestVtable {
         destroy: DebugPropertyIteratorTestSkipsIndicesOnTypedArraysTest::destroy,
         delete: |p0| unsafe {

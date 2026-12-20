@@ -9,9 +9,9 @@ use crate::src::base::template_meta_programming::list::{
     List1WasmJSLoweringReducer, List1_2,
 };
 use crate::src::base::vector::ConstVector;
-use crate::src::compiler::turboshaft::{assembler, index};
+use crate::src::compiler::turboshaft::index;
 use crate::src::compiler::turboshaft::assembler::{
-    Asm_2, AssemblerAssertTypesReducer, AssemblerBlockInstrumentationReducer, AssemblerData,
+    AssemblerAssertTypesReducer, AssemblerBlockInstrumentationReducer, AssemblerData,
     AssemblerDataViewLoweringReducerFastApiCallLoweringReducer, AssemblerDataViewLoweringReducerVariableReducer,
     AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, AssemblerGraphVisitor, AssemblerGraphVisitor_2,
     AssemblerIfElseCascadeToSwitchReducer, AssemblerLateLoadEliminationReducerMachineOptimizationReducer,
@@ -21,17 +21,15 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerMachineOptimizationReducerValueNumberingReducer, AssemblerMaglevAssertTypesReducer, AssemblerOpInterface,
     AssemblerOpInterfaceAssertTypesReducer, AssemblerOpInterfaceBlockInstrumentationReducer,
     AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer,
-    AssemblerOpInterfaceDataViewLoweringReducerVariableReducer,
-    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
-    AssemblerOpInterfaceGraphVisitorGraphVisitor, AssemblerOpInterfaceGraphVisitorReschedulingReducer,
-    AssemblerOpInterfaceIfElseCascadeToSwitchReducer,
+    AssemblerOpInterfaceDataViewLoweringReducerVariableReducer, AssemblerOpInterfaceGraphVisitorGraphVisitor,
+    AssemblerOpInterfaceGraphVisitorReschedulingReducer, AssemblerOpInterfaceIfElseCascadeToSwitchReducer,
     AssemblerOpInterfaceLateEscapeAnalysisReducerValueNumberingReducer,
     AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer,
     AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
     AssemblerOpInterfaceLoopOptimizationReducer, AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer,
     AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
     AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer,
-    AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer, AssemblerOpInterfaceMaglevAssertTypesReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer,
     AssemblerOpInterfaceSimplifiedOptimizationReducer, AssemblerOpInterfaceTurbolevEarlyLoweringReducer,
     AssemblerOpInterfaceTypedOptimizationsReducer, AssemblerOpInterfaceWasmInJSInliningReducer,
     AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
@@ -42,8 +40,8 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer,
     AssemblerWasmLoweringReducerMachineOptimizationReducer, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
     AssemblerWasmRevecReducer, AssemblerWasmShuffleReducer, CurrentBlock, CurrentOperationOrigin,
-    EmitProjectionReducer, FinalizeBlock, GraphEmitter, InputGraph, OutputGraph, ReducePhi, ReducerBase, StackBottom,
-    WrapInTupleIfNeeded, WrapInTupleIfNeeded_2,
+    EmitProjectionReducer, FinalizeBlock, GraphEmitter, InputGraph, OutputGraph, ReducePhi, ReduceWith2Args,
+    ReducerBase, StackBottom, WrapInTupleIfNeeded,
 };
 use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer;
 use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer;
@@ -68,7 +66,7 @@ use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptim
 use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::memory_optimization_reducer::MemoryOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    ConstantOp, ConstantOpStorage, OPERATION_T_OPCODE, Operation, OperationT, PhiOp, RttCanonOp,
+    ConstantOp, ConstantOpKind, ConstantOpStorage, OPERATION_T_OPCODE, Opcode, Operation, OperationT, PhiOp, RttCanonOp,
 };
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
 use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
@@ -80,9 +78,7 @@ use crate::src::compiler::turboshaft::turbolev_graph_builder::BlockOriginTrackin
 use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducer;
 use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimizationsReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    ReduceConstantContinuation, ReduceConstantContinuation_2, ReduceOperationWith2Args,
-    ReduceOperationWith2ArgsFixedArray, ReduceOperationWith2ArgsFixedArray_2, ReduceOperationWith2ArgsOpIndexVector,
-    ReduceOperationWith2ArgsOpIndexVector_2, ReduceOperationWith2Args_2, ReducePhiContinuation,
+    ReduceConstantContinuation, ReduceConstantContinuation_2, ReduceOperationWith2Args, ReducePhiContinuation,
     ReducePhiContinuation_2, ReduceRttCanonContinuation, ReduceRttCanonContinuation_2, UniformReducerAdapter,
 };
 use crate::src::compiler::turboshaft::value_numbering_reducer::{Asm, ValueNumberingReducer};
@@ -95,6 +91,7 @@ use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer
 use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecReducer;
 use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleReducer;
 use crate::src::objects::fixed_array::FixedArray;
+use crate::src::wasm::value_type::ModuleTypeIndex;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor, AssemblerOpInterfaceDuplicationOptimizationReducer,
@@ -163,6 +160,96 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
     }
 
     #[inline]
+    pub unsafe fn reduce_phi_op_index<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+        this: *mut Self,
+        inputs: ConstVector<OpIndex>,
+        rep: RegisterRepresentation,
+    ) -> OpIndex
+    where
+        T: Get,
+        ReduceRttCanonContinuation<U>:
+            ReduceWith2Args<index::V<FixedArray>, ModuleTypeIndex, OpIndex, V, W, X, Y, (), ()>,
+        ReducePhiContinuation<U>:
+            ReduceWith2Args<ConstVector<OpIndex>, RegisterRepresentation, OpIndex, V, W, Y, (), (), ()>,
+        ReduceConstantContinuation<U>:
+            ReduceWith2Args<ConstantOpKind, ConstantOpStorage, OpIndex, V, T2, (), (), (), ()>,
+    {
+        // DCHECK_GT(inputs.size(), 0);
+        let first = *inputs.front();
+        let mut same_inputs = true;
+        let range = inputs.sub_vector_from(1);
+        for input in rt::each(range.begin(), range.end()) {
+            if (*input).ne(first) {
+                same_inputs = false;
+                break;
+            }
+        }
+        if same_inputs {
+            return first;
+        }
+        'no_change: {
+            let first_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(<T as Get>::get(
+                Self::asm::<T>(this),
+                first,
+            ));
+            if !first_constant.is_null() {
+                let range_2 = inputs.sub_vector_from(1);
+                for input in rt::each(range_2.begin(), range_2.end()) {
+                    let maybe_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
+                        <T as Get>::get(Self::asm::<T>(this), *input),
+                    );
+                    if !(!maybe_constant.is_null() && ConstantOp::eq(maybe_constant, first_constant)) {
+                        break 'no_change;
+                    }
+                }
+                // If all of the predecessors are the same Constant, then we re-emit
+                // this Constant rather than emitting a Phi. This is a good idea in
+                // general, but is in particular needed for Constant that are used as
+                // call target: if they were merged into a Phi, this would result in an
+                // indirect call rather than a direct one, which:
+                //   - is probably slower than a direct call in general
+                //   - is probably not supported for builtins on 32-bit architectures.
+                return UniformReducerAdapter::<U>::reduce_constant_2::<ConstantOpStorage, Z, T2, V>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                    (*first_constant).kind,
+                    (*first_constant).storage,
+                );
+            }
+            let first_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
+                <T as Get>::get(Self::asm::<T>(this), first),
+            );
+            if !first_rtt.is_null() {
+                let range_2 = inputs.sub_vector_from(1);
+                for input in rt::each(range_2.begin(), range_2.end()) {
+                    let maybe_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
+                        <T as Get>::get(Self::asm::<T>(this), *input),
+                    );
+                    if !(!maybe_rtt.is_null()
+                        && RttCanonOp::rtts(maybe_rtt).base.eq(RttCanonOp::rtts(first_rtt).base)
+                        && (*maybe_rtt).type_index.eq((*first_rtt).type_index))
+                    {
+                        break 'no_change;
+                    }
+                }
+                // If all of the predecessors are the same rtt_canon, then we re-emit this
+                // rtt_canon rather than emitting a Phi. This helps the subsequent
+                // phases (in particular, `WasmGCTypedOptimizationReducer`) to resolve the
+                // type index corresponding to an rtt_canon.
+                // Note: this relies on all RttCanons having the same `rtts()` input,
+                // which is the case due to instance field caching during graph
+                // generation.
+                // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
+                return UniformReducerAdapter::<U>::reduce_rtt_canon_2::<index::V<FixedArray>, V, W, X, Y>(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                    RttCanonOp::rtts(first_rtt),
+                    (*first_rtt).type_index,
+                );
+            }
+        }
+        UniformReducerAdapter::<U>::reduce_phi_op_index::<V, W, Y>(this as *mut UniformReducerAdapter<U>, inputs, rep)
+    }
+
+    #[inline]
     pub unsafe fn reduce_phi<
         T: Copy,
         U: Copy,
@@ -176,6 +263,11 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
         T2_3: Copy,
         T2_4: Copy,
         T2_5: Copy,
+        T2_6: Copy,
+        T2_7: Copy,
+        T2_8: Copy,
+        T2_9: Copy,
+        T2_10: Copy,
     >(
         this: *mut Self,
         inputs: ConstVector<OpIndex>,
@@ -183,10 +275,52 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
     ) -> OpIndex
     where
         T: Get,
-        V: ReduceOperationWith2ArgsFixedArray<index::V<FixedArray>, ReduceRttCanonContinuation<U>, W, X, Y, Z, (), ()>
-            + ReduceOperationWith2Args<ConstantOpStorage, ReduceConstantContinuation<U>, Z, W>,
-        T2_2: ReduceOperationWith2ArgsOpIndexVector<ReducePhiContinuation<T2>, T2_3, T2_4, T2_5>,
+        V: ReduceOperationWith2Args<
+                index::V<FixedArray>,
+                ModuleTypeIndex,
+                { Opcode::RttCanon as u8 },
+                ReduceRttCanonContinuation<U>,
+                Y,
+                Z,
+                T2,
+                T2_2,
+                T2_3,
+                T2_4,
+                T2_4,
+                (),
+                (),
+            > + ReduceOperationWith2Args<
+                ConstantOpKind,
+                ConstantOpStorage,
+                { Opcode::Constant as u8 },
+                ReduceConstantContinuation<U>,
+                Y,
+                T2_10,
+                T2_3,
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >,
+        X: ReduceOperationWith2Args<
+                ConstVector<OpIndex>,
+                RegisterRepresentation,
+                { Opcode::Phi as u8 },
+                ReducePhiContinuation<W>,
+                T2_5,
+                T2_6,
+                T2_7,
+                T2_8,
+                T2_9,
+                (),
+                (),
+                (),
+                (),
+            >,
     {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -221,7 +355,7 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<U>::reduce_constant::<ConstantOpStorage, V, Z, W>(
+                return UniformReducerAdapter::<U>::reduce_constant::<ConstantOpStorage, V, Y, T2_10, T2_3>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                     (*first_constant).kind,
                     (*first_constant).storage,
@@ -251,15 +385,25 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 // which is the case due to instance field caching during graph
                 // generation.
                 // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<U>::reduce_rtt_canon::<index::V<FixedArray>, V, W, X, Y, Y, Z, (), ()>(
+                return UniformReducerAdapter::<U>::reduce_rtt_canon::<
+                    index::V<FixedArray>,
+                    V,
+                    Y,
+                    Z,
+                    T2,
+                    T2_2,
+                    T2_3,
+                    T2_4,
+                    (),
+                >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                     RttCanonOp::rtts(first_rtt),
                     (*first_rtt).type_index,
                 );
             }
         }
-        UniformReducerAdapter::<T2>::reduce_phi::<T2_2, T2_3, T2_4, T2_5>(
-            this as *mut UniformReducerAdapter<T2>,
+        UniformReducerAdapter::<W>::reduce_phi::<X, T2_5, T2_6, T2_7, T2_8, T2_9>(
+            this as *mut UniformReducerAdapter<W>,
             inputs,
             rep,
         )
@@ -272,11 +416,17 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
         rep: RegisterRepresentation,
     ) -> OpIndex
     where
-        T: Get,
-        EmitProjectionReducer<U>: ReduceOperationWith2Args_2<ConstantOpStorage, ReduceConstantContinuation_2<U>>
-            + ReduceOperationWith2ArgsFixedArray_2<V<FixedArray>, ReduceRttCanonContinuation_2<U>>
-            + ReduceOperationWith2ArgsOpIndexVector_2<ReducePhiContinuation_2<U>>,
+        T: Get + OutputGraph,
+        ReduceConstantContinuation_2<U>:
+            ReduceWith2Args<ConstantOpKind, ConstantOpStorage, OpIndex, (), (), (), (), (), ()>,
+        EmitProjectionReducer<U>:
+            WrapInTupleIfNeeded<ConstantOp> + WrapInTupleIfNeeded<RttCanonOp> + WrapInTupleIfNeeded<PhiOp>,
+        ReduceRttCanonContinuation_2<U>:
+            ReduceWith2Args<V<FixedArray>, ModuleTypeIndex, OpIndex, (), (), (), (), (), ()>,
+        ReducePhiContinuation_2<U>:
+            ReduceWith2Args<ConstVector<OpIndex>, RegisterRepresentation, OpIndex, (), (), (), (), (), ()>,
     {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -311,7 +461,7 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<U>::reduce_constant_2::<ConstantOpStorage>(
+                return UniformReducerAdapter::<U>::reduce_constant_3::<ConstantOpStorage, T>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                     (*first_constant).kind,
                     (*first_constant).storage,
@@ -341,115 +491,14 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 // which is the case due to instance field caching during graph
                 // generation.
                 // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<U>::reduce_rtt_canon_3::<V<FixedArray>>(
+                return UniformReducerAdapter::<U>::reduce_rtt_canon_3::<V<FixedArray>, T>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                     RttCanonOp::rtts(first_rtt),
                     (*first_rtt).type_index,
                 );
             }
         }
-        UniformReducerAdapter::<U>::reduce_phi_2(this as *mut UniformReducerAdapter<U>, inputs, rep)
-    }
-
-    #[inline]
-    pub unsafe fn reduce_phi_op_index<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
-        this: *mut Self,
-        inputs: ConstVector<OpIndex>,
-        rep: RegisterRepresentation,
-    ) -> OpIndex
-    where
-        T: Get,
-        EmitProjectionReducer<V>: ReduceOperationWith2ArgsFixedArray<index::V<FixedArray>, ReduceRttCanonContinuation<V>, W, X, Y, X, (), ()>
-            + ReduceOperationWith2ArgsOpIndexVector<ReducePhiContinuation<V>, W, Y, X>
-            + ReduceOperationWith2Args<ConstantOpStorage, ReduceConstantContinuation<V>, X, W>,
-    {
-        let first = *inputs.front();
-        let mut same_inputs = true;
-        let range = inputs.sub_vector_from(1);
-        for input in rt::each(range.begin(), range.end()) {
-            if (*input).ne(first) {
-                same_inputs = false;
-                break;
-            }
-        }
-        if same_inputs {
-            return first;
-        }
-        'no_change: {
-            let first_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(<T as Get>::get(
-                Self::asm::<T>(this),
-                first,
-            ));
-            if !first_constant.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
-                        <T as Get>::get(Self::asm::<T>(this), *input),
-                    );
-                    if !(!maybe_constant.is_null() && ConstantOp::eq(maybe_constant, first_constant)) {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same Constant, then we re-emit
-                // this Constant rather than emitting a Phi. This is a good idea in
-                // general, but is in particular needed for Constant that are used as
-                // call target: if they were merged into a Phi, this would result in an
-                // indirect call rather than a direct one, which:
-                //   - is probably slower than a direct call in general
-                //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<U>::reduce_constant_constant_op_kind::<ConstantOpStorage, V, X, W>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-                    (*first_constant).kind,
-                    (*first_constant).storage,
-                );
-            }
-            let first_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                <T as Get>::get(Self::asm::<T>(this), first),
-            );
-            if !first_rtt.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                        <T as Get>::get(Self::asm::<T>(this), *input),
-                    );
-                    if !(!maybe_rtt.is_null()
-                        && RttCanonOp::rtts(maybe_rtt).base.eq(RttCanonOp::rtts(first_rtt).base)
-                        && (*maybe_rtt).type_index.eq((*first_rtt).type_index))
-                    {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same rtt_canon, then we re-emit this
-                // rtt_canon rather than emitting a Phi. This helps the subsequent
-                // phases (in particular, `WasmGCTypedOptimizationReducer`) to resolve the
-                // type index corresponding to an rtt_canon.
-                // Note: this relies on all RttCanons having the same `rtts()` input,
-                // which is the case due to instance field caching during graph
-                // generation.
-                // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<U>::reduce_rtt_canon_2::<
-                    index::V<FixedArray>,
-                    V,
-                    EmitProjectionReducer<V>,
-                    W,
-                    X,
-                    Y,
-                    Y,
-                    X,
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
-                    RttCanonOp::rtts(first_rtt),
-                    (*first_rtt).type_index,
-                );
-            }
-        }
-        UniformReducerAdapter::<U>::reduce_phi_op_index::<V, W, Y, X>(
-            this as *mut UniformReducerAdapter<U>,
-            inputs,
-            rep,
-        )
+        UniformReducerAdapter::<U>::reduce_phi_2::<T>(this as *mut UniformReducerAdapter<U>, inputs, rep)
     }
 
     #[inline]
@@ -459,11 +508,15 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
         rep: RegisterRepresentation,
     ) -> OpIndex
     where
-        T: Get,
+        T: Get + OutputGraph,
         WasmLoweringReducer<V>: ReduceRttCanon,
-        EmitProjectionReducer<U>: ReduceOperationWith2ArgsOpIndexVector<ReducePhiContinuation<U>, W, X, Y>
-            + ReduceOperationWith2Args<ConstantOpStorage, ReduceConstantContinuation<U>, Y, W>,
+        ReducePhiContinuation<U>:
+            ReduceWith2Args<ConstVector<OpIndex>, RegisterRepresentation, OpIndex, W, X, Y, (), (), ()>,
+        EmitProjectionReducer<U>: WrapInTupleIfNeeded<PhiOp> + WrapInTupleIfNeeded<ConstantOp>,
+        ReduceConstantContinuation<U>:
+            ReduceWith2Args<ConstantOpKind, ConstantOpStorage, OpIndex, Y, (), (), (), (), ()>,
     {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -498,7 +551,7 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<U>::reduce_constant::<ConstantOpStorage, EmitProjectionReducer<U>, Y, W>(
+                return UniformReducerAdapter::<U>::reduce_constant::<_, EmitProjectionReducer<U>, T, ConstantOp, Y>(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
                     (*first_constant).kind,
                     (*first_constant).storage,
@@ -536,7 +589,7 @@ impl<Next: Copy> RequiredOptimizationReducer<Next> {
                 .base;
             }
         }
-        UniformReducerAdapter::<U>::reduce_phi::<EmitProjectionReducer<U>, W, X, Y>(
+        UniformReducerAdapter::reduce_phi::<EmitProjectionReducer<U>, T, PhiOp, W, X, Y>(
             this as *mut UniformReducerAdapter<U>,
             inputs,
             rep,
@@ -603,123 +656,6 @@ where
     unsafe fn destroy(this: *mut Self) { RequiredOptimizationReducer::<Next>::destroy(this) }
 }
 
-impl RequiredOptimizationReducer<AssertTypesReducer> {
-    #[inline]
-    pub unsafe fn reduce_phi_graph_emitter(
-        this: *mut Self,
-        inputs: ConstVector<OpIndex>,
-        rep: RegisterRepresentation,
-    ) -> OpIndex {
-        let first = *inputs.front();
-        let mut same_inputs = true;
-        let range = inputs.sub_vector_from(1);
-        for input in rt::each(range.begin(), range.end()) {
-            if (*input).ne(first) {
-                same_inputs = false;
-                break;
-            }
-        }
-        if same_inputs {
-            return first;
-        }
-        'no_change: {
-            let first_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
-                AssemblerAssertTypesReducer::get(Self::asm::<AssemblerAssertTypesReducer>(this), first),
-            );
-            if !first_constant.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
-                        AssemblerAssertTypesReducer::get(Self::asm::<AssemblerAssertTypesReducer>(this), *input),
-                    );
-                    if !(!maybe_constant.is_null() && ConstantOp::eq(maybe_constant, first_constant)) {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same Constant, then we re-emit
-                // this Constant rather than emitting a Phi. This is a good idea in
-                // general, but is in particular needed for Constant that are used as
-                // call target: if they were merged into a Phi, this would result in an
-                // indirect call rather than a direct one, which:
-                //   - is probably slower than a direct call in general
-                //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    >,
-                >::reduce_constant_assert_types_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerAssertTypesReducer>(this)),
-                    (*first_constant).kind,
-                    (*first_constant).storage,
-                );
-            }
-            let first_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                AssemblerAssertTypesReducer::get(Self::asm::<AssemblerAssertTypesReducer>(this), first),
-            );
-            if !first_rtt.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                        AssemblerAssertTypesReducer::get(Self::asm::<AssemblerAssertTypesReducer>(this), *input),
-                    );
-                    if !(!maybe_rtt.is_null()
-                        && RttCanonOp::rtts(maybe_rtt).base.eq(RttCanonOp::rtts(first_rtt).base)
-                        && (*maybe_rtt).type_index.eq((*first_rtt).type_index))
-                    {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same rtt_canon, then we re-emit this
-                // rtt_canon rather than emitting a Phi. This helps the subsequent
-                // phases (in particular, `WasmGCTypedOptimizationReducer`) to resolve the
-                // type index corresponding to an rtt_canon.
-                // Note: this relies on all RttCanons having the same `rtts()` input,
-                // which is the case due to instance field caching during graph
-                // generation.
-                // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    >,
-                >::reduce_rtt_canon_2::<
-                    V<FixedArray>,
-                    ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                    >,
-                    AssemblerAssertTypesReducer,
-                    UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>,
-                    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
-                    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
-                    TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
-                    GraphEmitter<StackBottom<AssemblerAssertTypesReducer, List1>>,
-                    AssemblerAssertTypesReducer,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerAssertTypesReducer>(this)),
-                    RttCanonOp::rtts(first_rtt),
-                    (*first_rtt).type_index,
-                );
-            }
-        }
-        UniformReducerAdapter::<
-            EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>,
-        >::reduce_phi_op_index::<
-            ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-            AssemblerAssertTypesReducer,
-            TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                EmitProjectionReducer<
-                    ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>,
-                >,
-            >,
-            inputs,
-            rep,
-        )
-    }
-}
-
 impl
     RequiredOptimizationReducer<
         RequiredOptimizationReducer<
@@ -728,11 +664,12 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn reduce_phi_stack_bottom_value_numbering_reducer(
+    pub unsafe fn reduce_phi_stack_bottom(
         this: *mut Self,
         inputs: ConstVector<OpIndex>,
         rep: RegisterRepresentation,
     ) -> OpIndex {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -772,7 +709,7 @@ impl
                 // indirect call rather than a direct one, which:
                 //   - is probably slower than a direct call in general
                 //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_constant::<ConstantOpStorage, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, BlockOriginTrackingReducer, AssemblerTurbolevEarlyLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), (*first_constant).kind, (*first_constant).storage);
+                return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_constant::<_, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, ConstantOp, BlockOriginTrackingReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), (*first_constant).kind, (*first_constant).storage);
             }
             let first_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
                 AssemblerTurbolevEarlyLoweringReducer::get(
@@ -804,141 +741,34 @@ impl
                 // which is the case due to instance field caching during graph
                 // generation.
                 // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_rtt_canon::<V<FixedArray>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, BlockOriginTrackingReducer, (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), RttCanonOp::rtts(first_rtt), (*first_rtt).type_index);
+                return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_rtt_canon::<_, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, RttCanonOp, AssemblerTurbolevEarlyLoweringReducer, GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>, BlockOriginTrackingReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), RttCanonOp::rtts(first_rtt), (*first_rtt).type_index);
             }
         }
-        RequiredOptimizationReducer::<
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-        >::reduce_phi::<
+        RequiredOptimizationReducer::reduce_phi::<
             AssemblerTurbolevEarlyLoweringReducer,
             ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>,
             EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
+            ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>,
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
+            AssemblerTurbolevEarlyLoweringReducer,
+            RttCanonOp,
             AssemblerTurbolevEarlyLoweringReducer,
             GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
+            BlockOriginTrackingReducer,
             ReducerBase<
                 GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
             >,
-            BlockOriginTrackingReducer,
-            ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
+            AssemblerTurbolevEarlyLoweringReducer,
+            PhiOp,
             AssemblerTurbolevEarlyLoweringReducer,
             ReducerBase<
                 GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
             >,
             BlockOriginTrackingReducer,
+            ConstantOp,
         >(
             this as *mut RequiredOptimizationReducer<
                 EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            >,
-            inputs,
-            rep,
-        )
-    }
-}
-
-impl RequiredOptimizationReducer<TypedOptimizationsReducer> {
-    #[inline]
-    pub unsafe fn reduce_phi_stack_bottom_emit_projection_reducer(
-        this: *mut Self,
-        inputs: ConstVector<OpIndex>,
-        rep: RegisterRepresentation,
-    ) -> OpIndex {
-        let first = *inputs.front();
-        let mut same_inputs = true;
-        let range = inputs.sub_vector_from(1);
-        for input in rt::each(range.begin(), range.end()) {
-            if (*input).ne(first) {
-                same_inputs = false;
-                break;
-            }
-        }
-        if same_inputs {
-            return first;
-        }
-        'no_change: {
-            let first_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
-                AssemblerTypedOptimizationsReducer::get(Self::asm::<AssemblerTypedOptimizationsReducer>(this), first),
-            );
-            if !first_constant.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_constant = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(
-                        AssemblerTypedOptimizationsReducer::get(
-                            Self::asm::<AssemblerTypedOptimizationsReducer>(this),
-                            *input,
-                        ),
-                    );
-                    if !(!maybe_constant.is_null() && ConstantOp::eq(maybe_constant, first_constant)) {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same Constant, then we re-emit
-                // this Constant rather than emitting a Phi. This is a good idea in
-                // general, but is in particular needed for Constant that are used as
-                // call target: if they were merged into a Phi, this would result in an
-                // indirect call rather than a direct one, which:
-                //   - is probably slower than a direct call in general
-                //   - is probably not supported for builtins on 32-bit architectures.
-                return UniformReducerAdapter::<
-                    TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-                >::reduce_constant_typed_optimizations_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTypedOptimizationsReducer>(this)),
-                    (*first_constant).kind,
-                    (*first_constant).storage,
-                );
-            }
-            let first_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                AssemblerTypedOptimizationsReducer::get(Self::asm::<AssemblerTypedOptimizationsReducer>(this), first),
-            );
-            if !first_rtt.is_null() {
-                let range_2 = inputs.sub_vector_from(1);
-                for input in rt::each(range_2.begin(), range_2.end()) {
-                    let maybe_rtt = Operation::try_cast::<RttCanonOp, { OperationT::<RttCanonOp>::OPCODE as u8 }>(
-                        AssemblerTypedOptimizationsReducer::get(
-                            Self::asm::<AssemblerTypedOptimizationsReducer>(this),
-                            *input,
-                        ),
-                    );
-                    if !(!maybe_rtt.is_null()
-                        && RttCanonOp::rtts(maybe_rtt).base.eq(RttCanonOp::rtts(first_rtt).base)
-                        && (*maybe_rtt).type_index.eq((*first_rtt).type_index))
-                    {
-                        break 'no_change;
-                    }
-                }
-                // If all of the predecessors are the same rtt_canon, then we re-emit this
-                // rtt_canon rather than emitting a Phi. This helps the subsequent
-                // phases (in particular, `WasmGCTypedOptimizationReducer`) to resolve the
-                // type index corresponding to an rtt_canon.
-                // Note: this relies on all RttCanons having the same `rtts()` input,
-                // which is the case due to instance field caching during graph
-                // generation.
-                // TODO(manoskouk): Can we generalize these two (and possibly more) cases?
-                return UniformReducerAdapter::<
-                    TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-                >::reduce_rtt_canon_2::<
-                    V<FixedArray>,
-                    EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>,
-                    TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-                    UniformReducerAdapter<AssemblerOpInterfaceTypedOptimizationsReducer>,
-                    AssemblerTypedOptimizationsReducer,
-                    (),
-                    EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>,
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTypedOptimizationsReducer>(this)),
-                    RttCanonOp::rtts(first_rtt),
-                    (*first_rtt).type_index,
-                );
-            }
-        }
-        UniformReducerAdapter::<
-            TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_phi_typed_optimizations_reducer(
-            this as *mut UniformReducerAdapter<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             >,
             inputs,
             rep,
@@ -953,6 +783,7 @@ impl RequiredOptimizationReducer<WasmLoweringReducer<StringEscapeAnalysisReducer
         inputs: ConstVector<OpIndex>,
         rep: RegisterRepresentation,
     ) -> OpIndex {
+        // DCHECK_GT(inputs.size(), 0);
         let first = *inputs.front();
         let mut same_inputs = true;
         let range = inputs.sub_vector_from(1);
@@ -995,17 +826,18 @@ impl RequiredOptimizationReducer<WasmLoweringReducer<StringEscapeAnalysisReducer
                 return UniformReducerAdapter::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
                 >::reduce_constant::<
-                    ConstantOpStorage,
+                    _,
                     EmitProjectionReducer<
                         ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
                     >,
+                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                    ConstantOp,
                     GraphEmitter<
                         StackBottom<
                             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                             List1MachineLoweringReducer,
                         >,
                     >,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
@@ -1071,26 +903,27 @@ impl RequiredOptimizationReducer<WasmLoweringReducer<StringEscapeAnalysisReducer
     }
 }
 
-rt::forward!(RequiredOptimizationReducer<AssertTypesReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = RequiredOptimizationReducer::<AssertTypesReducer>::reduce_phi_graph_emitter);
-rt::forward!(RequiredOptimizationReducer<BlockInstrumentationReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerBlockInstrumentationReducer, LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>>, BlockInstrumentationReducer, (), (), (), (), LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>>, BlockInstrumentationReducer, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerGraphVisitor, AssemblerOpInterfaceGraphVisitorGraphVisitor, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>, (), (), (), (), AssemblerOpInterfaceGraphVisitorGraphVisitor, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerGraphVisitor_2, AssemblerOpInterfaceGraphVisitorReschedulingReducer, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>, (), (), (), (), AssemblerOpInterfaceGraphVisitorReschedulingReducer, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerDataViewLoweringReducerFastApiCallLoweringReducer, AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>, (), (), (), (), AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerDataViewLoweringReducerVariableReducer, AssemblerOpInterfaceDataViewLoweringReducerVariableReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>, (), (), (), (), AssemblerOpInterfaceDataViewLoweringReducerVariableReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerTurbolevEarlyLoweringReducer, ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, BlockOriginTrackingReducer, ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, BlockOriginTrackingReducer>);
-rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerSimplifiedOptimizationReducer, SimplifiedOptimizationReducer<VariableReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>>>, ExplicitTruncationReducer, (), (), (), (), ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>, AssemblerSimplifiedOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>);
-rt::forward!(RequiredOptimizationReducer<IfElseCascadeToSwitchReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerIfElseCascadeToSwitchReducer, ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, AssemblerIfElseCascadeToSwitchReducer, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>, ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>, ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, AssemblerIfElseCascadeToSwitchReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>);
+rt::forward!(RequiredOptimizationReducer<AssertTypesReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerAssertTypesReducer, EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>>>, AssemblerAssertTypesReducer, AssemblerAssertTypesReducer, UniformReducerAdapter<AssemblerOpInterfaceAssertTypesReducer>, TypeInferenceReducer<AssemblerOpInterfaceAssertTypesReducer>, (), ()>);
+rt::forward!(RequiredOptimizationReducer<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, StackCheckLoweringReducer<GrowableStacksReducer>, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor, (), (), AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>);
+rt::forward!(RequiredOptimizationReducer<MaglevAssertTypesReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerMaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, (), (), AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>);
+rt::forward!(RequiredOptimizationReducer<TypedOptimizationsReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerTypedOptimizationsReducer, TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>, (), (), (), (), (), ()>);
+rt::forward!(RequiredOptimizationReducer<WasmRevecReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerWasmRevecReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerWasmRevecReducer, (), (), (), (), ()>);
+rt::forward!(RequiredOptimizationReducer<BlockInstrumentationReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerBlockInstrumentationReducer, LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>>, BlockInstrumentationReducer, LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>>, BlockInstrumentationReducer, (), (), (), (), (), (), (), (), (), (), (), ()>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerGraphVisitor, AssemblerOpInterfaceGraphVisitorGraphVisitor, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>, AssemblerOpInterfaceGraphVisitorGraphVisitor, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>, AssemblerGraphVisitor, RttCanonOp, (), (), (), (), AssemblerGraphVisitor, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerGraphVisitor_2, AssemblerOpInterfaceGraphVisitorReschedulingReducer, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>, AssemblerOpInterfaceGraphVisitorReschedulingReducer, EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>, AssemblerGraphVisitor_2, RttCanonOp, (), (), (), (), AssemblerGraphVisitor_2, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerDataViewLoweringReducerFastApiCallLoweringReducer, AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>, AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerFastApiCallLoweringReducer>, AssemblerDataViewLoweringReducerFastApiCallLoweringReducer, RttCanonOp, (), (), (), (), AssemblerDataViewLoweringReducerFastApiCallLoweringReducer, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerDataViewLoweringReducerVariableReducer, AssemblerOpInterfaceDataViewLoweringReducerVariableReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>, AssemblerOpInterfaceDataViewLoweringReducerVariableReducer, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>, AssemblerDataViewLoweringReducerVariableReducer, RttCanonOp, (), (), (), (), AssemblerDataViewLoweringReducerVariableReducer, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerTurbolevEarlyLoweringReducer, ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>, AssemblerTurbolevEarlyLoweringReducer, RttCanonOp, AssemblerTurbolevEarlyLoweringReducer, GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>, BlockOriginTrackingReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, AssemblerTurbolevEarlyLoweringReducer, PhiOp, AssemblerTurbolevEarlyLoweringReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>, BlockOriginTrackingReducer, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerSimplifiedOptimizationReducer, SimplifiedOptimizationReducer<VariableReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>>>, ExplicitTruncationReducer, ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>, (), (), (), (), (), (), AssemblerSimplifiedOptimizationReducer, PhiOp, AssemblerSimplifiedOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>, ()>);
+rt::forward!(RequiredOptimizationReducer<IfElseCascadeToSwitchReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerIfElseCascadeToSwitchReducer, ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceIfElseCascadeToSwitchReducer>>, AssemblerIfElseCascadeToSwitchReducer, RttCanonOp, AssemblerIfElseCascadeToSwitchReducer, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>, ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>, AssemblerIfElseCascadeToSwitchReducer, PhiOp, AssemblerIfElseCascadeToSwitchReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>>, GraphEmitter<StackBottom<AssemblerIfElseCascadeToSwitchReducer, List1_2>>, ConstantOp>);
 
 impl<T: Copy, U: Copy, V: Copy> ReducePhi<U, V>
     for RequiredOptimizationReducer<LateEscapeAnalysisReducer<MachineOptimizationReducer<T>>>
 where
     U: Get + OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>: Asm<U>,
     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>>:
-        assembler::Asm<U>
-            + WrapInTupleIfNeeded<RttCanonOp>
-            + WrapInTupleIfNeeded<PhiOp>
-            + WrapInTupleIfNeeded<ConstantOp>,
+        WrapInTupleIfNeeded<RttCanonOp> + WrapInTupleIfNeeded<PhiOp> + WrapInTupleIfNeeded<ConstantOp>,
+    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>: Asm<U>,
 {
     #[inline(always)]
     unsafe fn reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
@@ -1100,35 +933,37 @@ where
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             >,
-            U,
-            GraphEmitter<StackBottom<U, V>>,
-            ReducerBase<GraphEmitter<StackBottom<U, V>>>,
-            GraphEmitter<StackBottom<U, V>>,
             ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             >,
             U,
+            RttCanonOp,
+            U,
+            GraphEmitter<StackBottom<U, V>>,
+            GraphEmitter<StackBottom<U, V>>,
+            ReducerBase<GraphEmitter<StackBottom<U, V>>>,
+            U,
+            PhiOp,
+            U,
             ReducerBase<GraphEmitter<StackBottom<U, V>>>,
             GraphEmitter<StackBottom<U, V>>,
+            ConstantOp,
         >(this, inputs, rep)
     }
 }
 
-rt::forward!(RequiredOptimizationReducer<LateLoadEliminationReducerMachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>, ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>>);
-rt::forward!(RequiredOptimizationReducer<LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>, (), (), (), (), AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<LoopOptimizationReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoopOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>, AssemblerLoopOptimizationReducer, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>, ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>, AssemblerLoopOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>>);
-rt::forward!(RequiredOptimizationReducer<LoopPeelingReducerStackBottom> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoopPeelingReducerMachineOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>, ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>);
+rt::forward!(RequiredOptimizationReducer<LateLoadEliminationReducerMachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>, ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>>, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, RttCanonOp, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>>, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, PhiOp, AssemblerLateLoadEliminationReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLateLoadEliminationReducerMachineOptimizationReducer, List1>>, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>, AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>, AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, RttCanonOp, (), (), (), (), AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<LoopOptimizationReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoopOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>, ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopOptimizationReducer>>, AssemblerLoopOptimizationReducer, RttCanonOp, AssemblerLoopOptimizationReducer, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>>, AssemblerLoopOptimizationReducer, PhiOp, AssemblerLoopOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerLoopOptimizationReducer, List1ReducerBase>>, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<LoopPeelingReducerStackBottom> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerLoopPeelingReducerMachineOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopPeelingReducerMachineOptimizationReducer>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, RttCanonOp, AssemblerLoopPeelingReducerMachineOptimizationReducer, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, AssemblerLoopPeelingReducerMachineOptimizationReducer, PhiOp, AssemblerLoopPeelingReducerMachineOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerLoopPeelingReducerMachineOptimizationReducer, List1>>, ConstantOp>);
 
 impl<T: Copy, U: Copy, V: Copy> ReducePhi<U, V> for RequiredOptimizationReducer<LoopStackCheckElisionReducer<T>>
 where
     U: Get + OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock + PhaseZone + CurrentBlock,
-    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>: Asm<U>,
     EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>>:
-        assembler::Asm<U>
-            + WrapInTupleIfNeeded<RttCanonOp>
-            + WrapInTupleIfNeeded<PhiOp>
-            + WrapInTupleIfNeeded<ConstantOp>,
+        WrapInTupleIfNeeded<RttCanonOp> + WrapInTupleIfNeeded<PhiOp> + WrapInTupleIfNeeded<ConstantOp>,
+    ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>: Asm<U>,
 {
     #[inline(always)]
     unsafe fn reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
@@ -1138,33 +973,38 @@ where
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             >,
-            U,
-            GraphEmitter<StackBottom<U, V>>,
-            ReducerBase<GraphEmitter<StackBottom<U, V>>>,
-            GraphEmitter<StackBottom<U, V>>,
             ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>,
             >,
             U,
+            RttCanonOp,
+            U,
+            GraphEmitter<StackBottom<U, V>>,
+            GraphEmitter<StackBottom<U, V>>,
+            ReducerBase<GraphEmitter<StackBottom<U, V>>>,
+            U,
+            PhiOp,
+            U,
             ReducerBase<GraphEmitter<StackBottom<U, V>>>,
             GraphEmitter<StackBottom<U, V>>,
+            ConstantOp,
         >(this, inputs, rep)
     }
 }
 
-rt::forward!(RequiredOptimizationReducerBranchEliminationReducer as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerBranchEliminationReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>, AssemblerMachineOptimizationReducerBranchEliminationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>);
-rt::forward!(RequiredOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerValueNumberingReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>, AssemblerMachineOptimizationReducerValueNumberingReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>, AssemblerMachineOptimizationReducerValueNumberingReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>>);
-rt::forward!(RequiredOptimizationReducerMemoryOptimizationReducer as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>);
-rt::forward!(RequiredOptimizationReducer<WasmInJSInliningReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmInJSInliningReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>, AssemblerWasmInJSInliningReducer, GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>, WasmInJSInliningReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>, AssemblerWasmInJSInliningReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>, WasmInJSInliningReducer>);
-rt::forward!(RequiredOptimizationReducer<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>, (), (), (), (), AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<WasmShuffleReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmShuffleReducer, AssemblerOpInterfaceWasmShuffleReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>, (), (), (), (), AssemblerOpInterfaceWasmShuffleReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>, (), (), ()>);
+rt::forward!(RequiredOptimizationReducerBranchEliminationReducer as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerBranchEliminationReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>, AssemblerMachineOptimizationReducerBranchEliminationReducer, RttCanonOp, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>, AssemblerMachineOptimizationReducerBranchEliminationReducer, PhiOp, AssemblerMachineOptimizationReducerBranchEliminationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerValueNumberingReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>>, AssemblerMachineOptimizationReducerValueNumberingReducer, RttCanonOp, AssemblerMachineOptimizationReducerValueNumberingReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>>, AssemblerMachineOptimizationReducerValueNumberingReducer, PhiOp, AssemblerMachineOptimizationReducerValueNumberingReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerValueNumberingReducer, List1ReducerBase>>, ConstantOp>);
+rt::forward!(RequiredOptimizationReducerMemoryOptimizationReducer as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerMemoryOptimizationReducer>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, RttCanonOp, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, PhiOp, AssemblerMachineOptimizationReducerMemoryOptimizationReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>>, GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerMemoryOptimizationReducer, List1>>, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<WasmInJSInliningReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmInJSInliningReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>, ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>, AssemblerWasmInJSInliningReducer, RttCanonOp, AssemblerWasmInJSInliningReducer, GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>, WasmInJSInliningReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>, AssemblerWasmInJSInliningReducer, PhiOp, AssemblerWasmInJSInliningReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>, WasmInJSInliningReducer, ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>, AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerWasmGCTypedOptimizationReducer>, AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, RttCanonOp, (), (), (), (), AssemblerWasmLoadEliminationReducerWasmGCTypedOptimizationReducer, PhiOp, (), (), (), ConstantOp>);
+rt::forward!(RequiredOptimizationReducer<WasmShuffleReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi::<AssemblerWasmShuffleReducer, AssemblerOpInterfaceWasmShuffleReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>, AssemblerOpInterfaceWasmShuffleReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmShuffleReducer>, AssemblerWasmShuffleReducer, RttCanonOp, (), (), (), (), AssemblerWasmShuffleReducer, PhiOp, (), (), (), ConstantOp>);
 
 impl<T: Copy, U: Copy, V: Copy> ReducePhi<U, V> for RequiredOptimizationReducer<BranchEliminationReducer<T>>
 where
     U: Get + OutputGraph + CurrentOperationOrigin + InputGraph + FinalizeBlock,
     EmitProjectionReducer<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<U, V>>>>>:
-        Asm_2<U> + WrapInTupleIfNeeded_2<ConstantOp> + WrapInTupleIfNeeded_2<RttCanonOp> + WrapInTupleIfNeeded_2<PhiOp>,
+        WrapInTupleIfNeeded<ConstantOp> + WrapInTupleIfNeeded<RttCanonOp> + WrapInTupleIfNeeded<PhiOp>,
 {
     #[inline(always)]
     unsafe fn reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex {
@@ -1200,12 +1040,8 @@ rt::forward!(RequiredOptimizationReducer<StoreStoreEliminationReducer<EmitProjec
 #[cfg(feature = "unittests")]
 rt::forward!(RequiredOptimizationReducer<WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_2::<AssemblerWasmLoadEliminationReducer, AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>);
 #[cfg(feature = "unittests")]
-rt::forward!(RequiredOptimizationReducer<DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = RequiredOptimizationReducer::<DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>>::reduce_phi_assembler);
-rt::forward!(RequiredOptimizationReducer<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, StackCheckLoweringReducer<GrowableStacksReducer>, ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>, ReducerBase<GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>>>);
-rt::forward!(RequiredOptimizationReducer<MaglevAssertTypesReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerMaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>, AssemblerMaglevAssertTypesReducer, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>>);
-rt::forward!(RequiredOptimizationReducer<WasmRevecReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index::<AssemblerWasmRevecReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmRevecReducer>, AssemblerOpInterfaceWasmRevecReducer, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = RequiredOptimizationReducer::<RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>>>::reduce_phi_stack_bottom_value_numbering_reducer);
+rt::forward!(RequiredOptimizationReducer<DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_assembler);
+rt::forward!(RequiredOptimizationReducer<RequiredOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_stack_bottom);
 rt::forward!(RequiredOptimizationReducerMachineOptimizationReducerSelectLoweringReducer as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index_2::<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, StringEscapeAnalysisReducer, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>>, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>>);
 rt::forward!(RequiredOptimizationReducer<WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_op_index_2::<AssemblerWasmLoweringReducerMachineOptimizationReducer, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>, (), (), ()>);
-rt::forward!(RequiredOptimizationReducer<TypedOptimizationsReducer> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = RequiredOptimizationReducer::<TypedOptimizationsReducer>::reduce_phi_stack_bottom_emit_projection_reducer);
-rt::forward!(RequiredOptimizationReducer<WasmLoweringReducer<StringEscapeAnalysisReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = RequiredOptimizationReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer>>::reduce_phi_variable_reducer);
+rt::forward!(RequiredOptimizationReducer<WasmLoweringReducer<StringEscapeAnalysisReducer>> as ReducePhi<(), ()>: reduce_phi(this: *mut Self, inputs: ConstVector<OpIndex>, rep: RegisterRepresentation) -> OpIndex = Self::reduce_phi_variable_reducer);

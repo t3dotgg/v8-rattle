@@ -168,6 +168,10 @@ impl CodeFactory {
                 _ => unreachable!(),
             }
         } else {
+            rt::dcheck!(
+                matches!(override_mode, AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES)
+                    || !AllocationSite::should_track(kind)
+            );
             match kind {
                 ElementsKind::PACKED_SMI_ELEMENTS => {
                     Builtins::CallableFor(isolate, builtin::ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites)
@@ -219,6 +223,10 @@ impl CodeFactory {
                 _ => unreachable!(),
             }
         } else {
+            rt::dcheck!(
+                matches!(override_mode, AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES)
+                    || !AllocationSite::should_track(kind)
+            );
             match kind {
                 ElementsKind::PACKED_SMI_ELEMENTS => Builtins::CallableFor(
                     isolate,

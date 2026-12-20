@@ -19,7 +19,7 @@ impl Builtins {
         overrider_side_effect_type: SideEffectType,
     ) -> MaybeHandle<Object> {
         if !is_construct
-            || (FunctionTemplateInfo::has_callback::<Isolate>(function.arrow().arrow().arrow(), isolate)
+            || (FunctionTemplateInfo::has_callback(function.arrow().arrow().arrow(), isolate)
                 && FunctionTemplateInfo::has_side_effects(function.arrow().arrow().arrow())
                 && !matches!(overrider_side_effect_type, SideEffectType::HasNoSideEffect))
         {
@@ -37,15 +37,15 @@ impl Builtins {
                     // TODO(crbug.com/576333024): Fix callers to handle empty return values
                     // without a pending exception when DumpOnJavascriptExecution disallows
                     // execution.
-                    return MaybeHandle::from_handle::<JSObject>(Factory::new_js_object(
+                    return MaybeHandle::from_handle(Factory::new_js_object(
                         Isolate::factory(isolate),
-                        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+                        DirectHandle::from_handle(Isolate::object_function(isolate)),
                         AllocationType::Young,
                         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                     ));
                 }
-                return MaybeHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ));
             }
         }

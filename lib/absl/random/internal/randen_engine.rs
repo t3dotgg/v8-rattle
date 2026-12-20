@@ -77,7 +77,7 @@ impl randen_engine {
         // mimic the behaviour of reseed
         let begin = Self::state(this);
         fill_usize(begin, begin.add(2), &0);
-        fill::<*mut usize, usize>(begin.add(2), begin.add(32), &raw const seed_value);
+        fill(begin.add(2), begin.add(32), &raw const seed_value);
     }
 
     /// Inserts entropy into (part of) the state. Calling this periodically with
@@ -120,28 +120,16 @@ impl randen_engine {
                 // swap 128-bits into the even bucket
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut::<u32>(
-                    (&raw mut (*buffer).0 as *mut u32).add(dst),
-                    (&raw mut (*buffer).0 as *mut u32).add(src),
-                );
+                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut::<u32>(
-                    (&raw mut (*buffer).0 as *mut u32).add(dst),
-                    (&raw mut (*buffer).0 as *mut u32).add(src),
-                );
+                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut::<u32>(
-                    (&raw mut (*buffer).0 as *mut u32).add(dst),
-                    (&raw mut (*buffer).0 as *mut u32).add(src),
-                );
+                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut::<u32>(
-                    (&raw mut (*buffer).0 as *mut u32).add(dst),
-                    (&raw mut (*buffer).0 as *mut u32).add(src),
-                );
+                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
             }
         } else {
             RandenPoolSeedSeq::generate(

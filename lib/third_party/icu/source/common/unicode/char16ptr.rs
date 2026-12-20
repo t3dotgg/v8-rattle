@@ -69,5 +69,5 @@ pub unsafe fn to_u16_string_view(sv: u16string_view) -> u16string_view { sv }
 /// @internal
 #[inline]
 pub unsafe fn to_u16_string_view_nullable(text: *const [u16; 21]) -> u16string_view {
-    to_u16_string_view(u16string_view::from_s(text as *const u16))
+    to_u16_string_view(u16string_view::from_value(text as *const u16))
 }

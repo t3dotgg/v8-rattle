@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_map.h
 
+use std::ptr;
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::src::compiler::turboshaft::index::OpIndex;
@@ -43,7 +44,7 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut
     /// arguments as `std::unordered_map::try_emplace()`, namely that these
     /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
-    pub unsafe fn try_emplace_heap_object_header(
+    pub unsafe fn try_emplace(
         this: *mut Self,
         k: *mut *const HeapObjectHeader,
     ) -> pair<RawHashSetIteratorHeapObjectHeaderHeapEntry, bool> {
@@ -55,7 +56,10 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut
         this: *mut Self,
         k: *mut *const HeapObjectHeader,
     ) -> pair<RawHashSetIteratorHeapObjectHeaderHeapEntry, bool> {
-        let res = raw_hash_set_2::<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>::find_or_prepare_insert_heap_object_header(this as *mut raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>, k);
+        let res = raw_hash_set_2::find_or_prepare_insert_heap_object_header(
+            this as *mut raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>,
+            k,
+        );
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
             // (example: https://godbolt.org/z/nefW93T6K)
@@ -68,22 +72,21 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut
             // event that this causes problems (such as a performance regression or
             // a stack overflow), this branch should be modified or removed.
             raw_hash_set_2::<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>::emplace_at::<
-                *mut *const HeapObjectHeader,
-                *mut HeapEntry,
                 *const HeapObjectHeader,
+                *mut HeapEntry,
+                *mut *const HeapObjectHeader,
                 *mut HeapEntry,
             >(
                 this as *mut raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>,
                 res.first,
                 k,
-                &mut std::ptr::null_mut::<HeapEntry>(),
+                &mut ptr::null_mut::<HeapEntry>(),
             );
         }
         pair::with_u1(
-            raw_hash_set_2::<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>::non_iterable_iterator_at_slot::<
-                map_slot_type<*const HeapObjectHeader, *mut HeapEntry>,
-            >(
-                this as *mut raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>, res.first
+            raw_hash_set_2::non_iterable_iterator_at_slot(
+                this as *mut raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>,
+                res.first,
             ),
             res.second,
         )
@@ -97,16 +100,16 @@ impl raw_hash_map<RawHashSetPhiPair> {
         k: *mut *mut BasicBlock,
         args: *mut *mut rt::c_void,
     ) -> pair<RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi, bool> {
-        Self::try_emplace_impl_basic_block(this, k, args)
+        Self::try_emplace_impl_mutrtcvoid(this, k, args)
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_basic_block(
+    pub unsafe fn try_emplace_impl_mutrtcvoid(
         this: *mut Self,
         k: *mut *mut BasicBlock,
         args: *mut *mut rt::c_void,
     ) -> pair<RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi, bool> {
-        let res = RawHashSetPhiPair::find_or_prepare_insert::<*mut BasicBlock, MapSlotTypePhi, (), FlatHashMapPolicyBase>(
+        let res = RawHashSetPhiPair::find_or_prepare_insert::<_, MapSlotTypePhi, (), FlatHashMapPolicyBase>(
             this as *mut RawHashSetPhiPair,
             k,
         );
@@ -116,7 +119,7 @@ impl raw_hash_map<RawHashSetPhiPair> {
 
             // Trick to avoid unnecessary
             // template instantiations.
-            RawHashSetPhiPair::emplace_at_move::<*mut rt::c_void, *mut *mut BasicBlock>(
+            RawHashSetPhiPair::emplace_at_move::<*mut *mut BasicBlock, *mut rt::c_void>(
                 this as *mut RawHashSetPhiPair,
                 res.first,
                 k,
@@ -124,10 +127,7 @@ impl raw_hash_map<RawHashSetPhiPair> {
             );
         }
         pair::with_u1(
-            RawHashSetPhiPair::non_iterable_iterator_at_slot::<MapSlotTypePhi>(
-                this as *mut RawHashSetPhiPair,
-                res.first,
-            ),
+            RawHashSetPhiPair::non_iterable_iterator_at_slot(this as *mut RawHashSetPhiPair, res.first),
             res.second,
         )
     }
@@ -139,7 +139,7 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>> {
         this: *mut Self,
         k: *const *const i8,
     ) -> pair<RawHashSetIteratorStringFlatHashMapPolicyHeapEntry, bool> {
-        Self::try_emplace_impl_str(this, k)
+        Self::try_emplace_impl_string(this, k)
     }
 
     #[inline]
@@ -147,15 +147,11 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        FlatHashMapPolicyBase::value_mut::<string, *mut HeapEntry>(raw_hash_set_2::<
-            FlatHashMapPolicy<string, *mut HeapEntry>,
-        >::unchecked_deref(
-            Self::try_emplace_str(this, key).first
-        ))
+        FlatHashMapPolicyBase::value_mut(raw_hash_set_2::unchecked_deref(Self::try_emplace_str(this, key).first))
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_str(
+    pub unsafe fn try_emplace_impl_string(
         this: *mut Self,
         k: *const *const i8,
     ) -> pair<RawHashSetIteratorStringFlatHashMapPolicyHeapEntry, bool> {
@@ -175,13 +171,14 @@ impl raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>> {
                 this as *mut raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>,
                 res.first,
                 k,
-                &mut std::ptr::null_mut::<HeapEntry>(),
+                &mut ptr::null_mut::<HeapEntry>(),
             );
         }
         pair::with_u1(
-            raw_hash_set_2::<FlatHashMapPolicy<string, *mut HeapEntry>>::non_iterable_iterator_at_slot::<
-                map_slot_type<string, *mut HeapEntry>,
-            >(this as *mut raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>, res.first),
+            raw_hash_set_2::non_iterable_iterator_at_slot(
+                this as *mut raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>,
+                res.first,
+            ),
             res.second,
         )
     }
@@ -194,20 +191,20 @@ impl raw_hash_map<RawHashSetOpIndexZoneVector> {
         k: *const OpIndex,
         args: *mut *mut Zone,
     ) -> pair<RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex, bool> {
-        Self::try_emplace_impl_op_index(this, k, args)
+        Self::try_emplace_impl_zone(this, k, args)
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_op_index(
+    pub unsafe fn try_emplace_impl_zone(
         this: *mut Self,
         k: *const OpIndex,
         args: *mut *mut Zone,
     ) -> pair<RawHashSetIteratorOpIndexFlatHashMapPolicyOpIndex, bool> {
         let res = RawHashSetOpIndexZoneVector::find_or_prepare_insert::<
-            OpIndex,
+            _,
             map_slot_type<OpIndex, ZoneVector<OpIndex>>,
             (),
-            FlatHashMapPolicyBase,
+            (),
         >(this as *mut RawHashSetOpIndexZoneVector, k);
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
@@ -215,7 +212,7 @@ impl raw_hash_map<RawHashSetOpIndexZoneVector> {
 
             // Trick to avoid unnecessary
             // template instantiations.
-            RawHashSetOpIndexZoneVector::emplace_at::<*const OpIndex, *mut Zone, *const OpIndex, *mut *mut Zone>(
+            RawHashSetOpIndexZoneVector::emplace_at::<*const OpIndex, *mut *mut Zone, *const OpIndex, *mut Zone>(
                 this as *mut RawHashSetOpIndexZoneVector,
                 res.first,
                 k,
@@ -223,7 +220,7 @@ impl raw_hash_map<RawHashSetOpIndexZoneVector> {
             );
         }
         pair::with_u1(
-            RawHashSetOpIndexZoneVector::non_iterable_iterator_at_slot::<map_slot_type<OpIndex, ZoneVector<OpIndex>>>(
+            RawHashSetOpIndexZoneVector::non_iterable_iterator_at_slot(
                 this as *mut RawHashSetOpIndexZoneVector,
                 res.first,
             ),

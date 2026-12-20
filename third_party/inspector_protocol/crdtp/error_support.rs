@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/error_support.cc, third_party/inspector_protocol/crdtp/error_support.h
 
+use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::memory::allocator;
 use crate::lib::span::span;
@@ -34,15 +35,13 @@ pub struct ErrorSupport {
 impl ErrorSupport {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { stack: vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::new(), errors: string::new() }
-    }
+    pub unsafe fn new() -> Self { Self { stack: vector::new(), errors: string::new() } }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         string::destroy(&raw mut (*this).errors);
-        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::destroy(&raw mut (*this).stack);
+        vector::destroy(&raw mut (*this).stack);
     }
 }
 
@@ -68,7 +67,7 @@ impl ErrorSupportSegment {
 
 impl ErrorSupportSegment {
     #[inline]
-    pub unsafe fn new() -> Self { Self { type_: SegmentType::EMPTY, name: std::ptr::null::<i8>() } }
+    pub unsafe fn new() -> Self { Self { type_: SegmentType::EMPTY, name: ptr::null() } }
 }
 
 #[cfg(feature = "unittests")]
@@ -82,28 +81,21 @@ rt::forward!(ErrorSupportSegment as New: new() -> Self = Self::new);
 impl ErrorSupport {
     /// Push / Pop operations for the path segments; after Push, either set_name or
     /// set_index must be called exactly once.
-    pub unsafe fn push(this: *mut Self) {
-        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::emplace_back_2(&raw mut (*this).stack);
-    }
+    pub unsafe fn push(this: *mut Self) { vector::emplace_back(&raw mut (*this).stack); }
 
-    pub unsafe fn pop(this: *mut Self) {
-        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::pop_back(&raw mut (*this).stack);
-    }
+    pub unsafe fn pop(this: *mut Self) { vector::pop_back(&raw mut (*this).stack); }
 
     /// Sets the name of the current segment on the stack; e.g. a field name.
     /// |name| must be a C++ string literal in 7 bit US-ASCII.
     pub unsafe fn set_name(this: *mut Self, name: *const i8) {
-        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).type_ =
-            SegmentType::NAME;
-        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).name = name;
+        (*vector::back_mut(&raw mut (*this).stack)).type_ = SegmentType::NAME;
+        (*vector::back_mut(&raw mut (*this).stack)).name = name;
     }
 
     /// Sets the index of the current segment on the stack; e.g. an array index.
     pub unsafe fn set_index(this: *mut Self, index: usize) {
-        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).type_ =
-            SegmentType::INDEX;
-        *(*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).index() =
-            index;
+        (*vector::back_mut(&raw mut (*this).stack)).type_ = SegmentType::INDEX;
+        *(*vector::back_mut(&raw mut (*this).stack)).index() = index;
     }
 
     /// Materializes the error internally. |error| must be a C++ string literal
@@ -113,12 +105,11 @@ impl ErrorSupport {
             string::add_assign_2(&raw mut (*this).errors, c"; ".as_ptr());
         }
         let mut ii: usize = 0;
-        while ii < vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::size(&raw const (*this).stack) {
+        while ii < vector::size(&raw const (*this).stack) {
             if ii != 0 {
                 string::add_assign_i8(&raw mut (*this).errors, b'.' as i8);
             }
-            let s = vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::index_mut(&raw mut (*this).stack, ii)
-                as *const ErrorSupportSegment;
+            let s = vector::index_mut(&raw mut (*this).stack, ii) as *const ErrorSupportSegment;
             match (*s).type_ {
                 SegmentType::NAME => {
                     string::add_assign_2(&raw mut (*this).errors, (*s).name);

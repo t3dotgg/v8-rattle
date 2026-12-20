@@ -122,27 +122,23 @@ impl rt::Destroy for SplitBufferConstructTransactionTestSuite {
 ///    };
 impl rt::Destroy for __split_buffer<*const ExpectationBase> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*const ExpectationBase>) {
-        __split_buffer::<*const ExpectationBase>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*const ExpectationBase>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<path> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<path>) { __split_buffer::<path>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<path>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<pair<WasmValue, WasmValue>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<pair<WasmValue, WasmValue>>) {
-        __split_buffer::<pair<WasmValue, WasmValue>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<pair<WasmValue, WasmValue>>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>>) {
-        __split_buffer::<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>>::destroy_2::<()>(this)
+        __split_buffer::destroy_2::<()>(this)
     }
 }
 
@@ -153,70 +149,60 @@ impl rt::Destroy for SplitBufferWasmValue {
 
 impl rt::Destroy for __split_buffer<*mut Environment> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut Environment>) { __split_buffer::<*mut Environment>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<*mut Environment>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut TestEventListener> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut TestEventListener>) {
-        __split_buffer::<*mut TestEventListener>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*mut TestEventListener>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut TestInfo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut TestInfo>) { __split_buffer::<*mut TestInfo>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<*mut TestInfo>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<TestPartResult> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TestPartResult>) {
-        __split_buffer::<TestPartResult>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<TestPartResult>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<TestProperty> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TestProperty>) { __split_buffer::<TestProperty>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TestProperty>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut TestSuite> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut TestSuite>) { __split_buffer::<*mut TestSuite>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<*mut TestSuite>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut ExpectationBase> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut ExpectationBase>) {
-        __split_buffer::<*mut ExpectationBase>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*mut ExpectationBase>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<TraceInfo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TraceInfo>) { __split_buffer::<TraceInfo>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TraceInfo>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<EditType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<EditType>) { __split_buffer::<EditType>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<EditType>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<Global<Context>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<Context>>) {
-        __split_buffer::<Global<Context>>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<Global<Context>>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<InstructionStatisticsEntry> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<InstructionStatisticsEntry>) {
-        __split_buffer::<InstructionStatisticsEntry>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<InstructionStatisticsEntry>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<V8URLBreakpoint> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<V8URLBreakpoint>) { __split_buffer::<V8URLBreakpoint>::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<V8URLBreakpoint>) { __split_buffer::destroy(this) }
 }

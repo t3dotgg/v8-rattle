@@ -4,24 +4,22 @@
 //
 // From test/unittests/wasm/wasm-shared-engine-unittest.cc
 
+use std::ptr;
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
-use crate::include::v8_context::{Context, ExtensionConfiguration};
+use crate::include::v8_context::Context;
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::include::v8_microtask_queue::MicrotaskQueue;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::ObjectTemplate;
-use crate::include::v8_value::Value;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::{__list_iterator, list, ne};
 use crate::lib::memory::{
-    Delete, NewMove, UniquePtrArray_2, UniquePtrWasmSharedEngineTestRunImportedTest,
-    UniquePtrWasmSharedEngineTestRunSeparatedTest, UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest,
+    Delete, NewMove, UniquePtrWasmSharedEngineTestRunImportedTest, UniquePtrWasmSharedEngineTestRunSeparatedTest,
+    UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest,
     UniquePtrWasmSharedEngineTestRunThreadedBuildingSyncTest, UniquePtrWasmSharedEngineTestRunThreadedExecutionTest,
     UniquePtrWasmSharedEngineTestRunThreadedTierUpTest, allocator, default_delete, make_unique, shared_ptr, unique_ptr,
 };
@@ -31,9 +29,11 @@ use crate::lib::type_traits::CallWithArgs;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{check, check_eq, unreachable};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
-use crate::src::base::unique_array::{UniqueArray, unique_copy_of_2};
+use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_ref};
-use crate::src::execution::{isolate, microtask_queue};
+use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
+use crate::src::execution::isolate;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::handles::handles;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
@@ -41,9 +41,7 @@ use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{HeapObject, is_wasm_instance_object};
-use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::managed::CppGCManagedPtr;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
@@ -53,7 +51,6 @@ use crate::src::wasm::function_compiler::WasmCompilationUnit;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, InstantiationResultResolver, WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_opcodes::{EXPR_END, EXPR_I32_CONST};
@@ -86,25 +83,23 @@ impl NewIsolateScope {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             isolate: Isolate::allocate(),
-            array_buffer_allocator: unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(
-                ArrayBufferAllocator::new_default_allocator(),
-            ),
-            zone: unique_ptr::<Zone, default_delete<Zone>>::new(),
+            array_buffer_allocator: unique_ptr::with_ptr(ArrayBufferAllocator::new_default_allocator()),
+            zone: unique_ptr::new(),
         };
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = this.array_buffer_allocator.get();
         Isolate::initialize(this.isolate, create_params);
         Isolate::enter(Self::v8_isolate(&raw mut this));
         let _handle_scope = rt::scoped(HandleScope::new(Self::v8_isolate(&raw mut this)));
-        Context::enter(Local::<Context>::arrow(&Context::make(
+        Context::enter(Local::arrow(&Context::make(
             Self::v8_isolate(&raw mut this),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         )));
         let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::construct(p, isolate::Isolate::allocator(Self::isolate(&raw mut this)), c"NewIsolateScope".as_ptr());
@@ -114,13 +109,11 @@ impl NewIsolateScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut (*this).zone, std::ptr::null_mut::<Zone>());
+        unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut (*this).zone, ptr::null_mut());
         Isolate::exit(Self::v8_isolate(this));
         Isolate::dispose((*this).isolate);
         unique_ptr::<Zone, default_delete<Zone>>::destroy_2::<()>(&raw mut (*this).zone);
-        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
-            &raw mut (*this).array_buffer_allocator,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).array_buffer_allocator);
     }
 
     #[inline]
@@ -141,7 +134,7 @@ impl NewIsolateScope {
         let instance = compile_and_instantiate_for_testing(
             Self::isolate(this),
             &raw mut thrower,
-            vector_of_ref::<ZoneBuffer, Vector<u8>, *mut u8>(buffer).to_u8_vector(),
+            vector_of_ref::<_, Vector<u8>, _>(buffer).to_vector(),
         );
         instance.to_handle_checked()
     }
@@ -155,7 +148,7 @@ impl NewIsolateScope {
         let module_object = WasmEngine::import_native_module(
             get_wasm_engine(),
             Self::isolate(this),
-            <shared_ptr<NativeModule>>::new_copy(shared_module),
+            shared_ptr::new_copy(shared_module),
             string_view::new(),
         );
         rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(Self::isolate(this), c"ImportInstance".as_ptr()));
@@ -164,8 +157,8 @@ impl NewIsolateScope {
             Self::isolate(this),
             &raw mut thrower,
             module_object,
-            MaybeDirectHandle::<JSReceiver>::new(),
-            MaybeDirectHandle::<Map>::new(),
+            MaybeDirectHandle::new(),
+            MaybeDirectHandle::new(),
         );
         instance.to_handle_checked()
     }
@@ -175,7 +168,7 @@ impl NewIsolateScope {
         this: *mut Self,
         instance: DirectHandle<WasmInstanceObject>,
     ) -> shared_ptr<NativeModule> {
-        CppGCManagedPtr::<NativeModule>::as_shared_ptr_move(
+        CppGCManagedPtr::as_shared_ptr_move(
             &mut rt::scoped(WasmModuleObject::native_module(
                 WasmInstanceObject::module_object(instance.arrow().arrow().arrow()).arrow(),
             ))
@@ -189,8 +182,8 @@ impl NewIsolateScope {
             Self::isolate(this),
             instance,
             c"main".as_ptr(),
-            ConstVector::<DirectHandle<Object>>::new(),
-            std::ptr::null_mut::<UniquePtrArray_2<[i8; 0], *const i8>>(),
+            ConstVector::new(),
+            ptr::null_mut(),
         )
     }
 }
@@ -217,12 +210,12 @@ impl ThreadWithNewIsolate {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(THREAD_WITH_NEW_ISOLATE_VTABLE);
-        function::<*const __policy_storage, *mut NewIsolateScope>::destroy(&raw mut (*this).callback);
+        function::destroy(&raw mut (*this).callback);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
 }
 
-rt::forward!(ThreadWithNewIsolate as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(ThreadWithNewIsolate as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl ThreadWithNewIsolate {
     #[inline]
@@ -232,16 +225,13 @@ impl ThreadWithNewIsolate {
             &ThreadOptions::with_name(c"ThreadWithNewIsolate".as_ptr(), 0),
         );
         (*this).base.base.vptr = rt::table!(THREAD_WITH_NEW_ISOLATE_VTABLE);
-        (*this).callback = function::<*const __policy_storage, *mut NewIsolateScope>::new_copy(callback);
+        (*this).callback = function::new_copy(callback);
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         rt::scoped!(NewIsolateScope, isolate = NewIsolateScope::new());
-        function::<*const __policy_storage, *mut NewIsolateScope>::call_2(
-            &raw const (*this).callback,
-            &raw mut isolate,
-        );
+        function::call_2(&raw const (*this).callback, &raw mut isolate);
     }
 }
 
@@ -263,7 +253,7 @@ impl rt::Destroy for ThreadWithNewIsolate {
 pub static THREAD_WITH_NEW_ISOLATE_VTABLE: rt::Const<(rt::VTable<ThreadWithNewIsolateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadWithNewIsolateVtable {
             destroy: ThreadWithNewIsolate::destroy,
             delete: |p0| unsafe {
@@ -278,7 +268,7 @@ pub static THREAD_WITH_NEW_ISOLATE_VTABLE: rt::Const<(rt::VTable<ThreadWithNewIs
 
 pub unsafe fn build_return_constant_module(zone: *mut Zone, constant: i32) -> *mut ZoneBuffer {
     let sigs = rt::room!(TestSignatures);
-    let buffer = Zone::make::<ZoneBuffer>(zone, ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE));
+    let buffer = Zone::make(zone, ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE));
     let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
     let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_v());
     WasmModuleBuilder::add_export(WasmFunctionBuilder::builder(f), string_view::of(c"main"), f);
@@ -343,7 +333,7 @@ pub struct MockInstantiationResolverVtable {
 pub static MOCK_INSTANTIATION_RESOLVER_VTABLE: rt::Const<(rt::VTable<MockInstantiationResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockInstantiationResolverVtable {
             on_instantiation_succeeded: |p0, p1| unsafe {
                 MockInstantiationResolver::on_instantiation_succeeded(p0, rt::same_bytes(p1))
@@ -392,18 +382,15 @@ impl MockCompilationResolver {
         WasmEngine::async_instantiate(
             get_wasm_engine(),
             NewIsolateScope::isolate((*this).isolate),
-            unique_ptr::<InstantiationResultResolver, default_delete<InstantiationResultResolver>>::from_unique_ptr::<
-                unique_ptr<MockInstantiationResolver, default_delete<MockInstantiationResolver>>,
-                MockInstantiationResolver,
-            >(
+            unique_ptr::<InstantiationResultResolver, default_delete<InstantiationResultResolver>>::from_unique_ptr(
                 &mut rt::scoped(make_unique::<
-                    MockInstantiationResolver,
+                    _,
                     unique_ptr<MockInstantiationResolver, default_delete<MockInstantiationResolver>>,
                 >(MockInstantiationResolver::new((*this).out_instance)))
                 .0,
             ),
             result,
-            MaybeDirectHandle::<JSReceiver>::new(),
+            MaybeDirectHandle::new(),
         );
     }
 
@@ -423,7 +410,7 @@ pub struct MockCompilationResolverVtable {
 pub static MOCK_COMPILATION_RESOLVER_VTABLE: rt::Const<(rt::VTable<MockCompilationResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MockCompilationResolverVtable {
             on_compilation_succeeded: |p0, p1| unsafe {
                 MockCompilationResolver::on_compilation_succeeded(p0, rt::same_bytes(p1))
@@ -445,7 +432,7 @@ pub unsafe fn pump_message_loop(isolate: *mut NewIsolateScope) {
         NewIsolateScope::v8_isolate(isolate),
         MessageLoopBehavior::WaitForWork,
     );
-    microtask_queue::MicrotaskQueue::run_microtasks(
+    MicrotaskQueue::run_microtasks(
         isolate::Isolate::default_microtask_queue(NewIsolateScope::isolate(isolate)),
         NewIsolateScope::isolate(isolate),
     );
@@ -474,16 +461,13 @@ pub unsafe fn compile_and_instantiate_async(
                 *t.p() = CompileTimeImports::new();
                 t.live()
             },
-            <shared_ptr<CompilationResultResolver>>::from_unique_ptr_2::<MockCompilationResolver>({
-                *t_3.p() = make_unique::<
-                    MockCompilationResolver,
-                    unique_ptr<MockCompilationResolver, default_delete<MockCompilationResolver>>,
-                >(MockCompilationResolver::new(isolate, &raw mut maybe_instance));
+            shared_ptr::from_unique_ptr_2::<MockCompilationResolver>({
+                *t_3.p() = make_unique(MockCompilationResolver::new(isolate, &raw mut maybe_instance));
                 t_3.live()
             }),
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_4.p(), {
-                    unique_copy_of_2::<u8, *const ZoneBuffer, ZoneBuffer>(t_2.p(), buffer);
+                    unique_copy_of_zone_buffer(t_2.p(), buffer);
                     t_2.live()
                 });
                 t_4.live()
@@ -494,12 +478,8 @@ pub unsafe fn compile_and_instantiate_async(
     while !is_wasm_instance_object(maybe_instance.deref_object()) {
         pump_message_loop(isolate);
     }
-    let instance = DirectHandle::<WasmInstanceObject>::from_handle(cast::<
-        Handle<Object>,
-        Handle<WasmInstanceObject>,
-        WasmInstanceObject,
-        Object,
-    >(maybe_instance));
+    let instance =
+        DirectHandle::from_handle(cast::<WasmInstanceObject, Object, _, Handle<WasmInstanceObject>>(maybe_instance));
     instance
 }
 
@@ -532,7 +512,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunSeparated".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 179)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 179), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 179), UniquePtrWasmSharedEngineTestRunSeparatedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunSeparatedTest>, UniquePtrWasmSharedEngineTestRunSeparatedTest>(TestFactoryImpl::<WasmSharedEngineTestRunSeparatedTest>::new_wasm_shared_engine_test_run_separated_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunSeparated".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 179)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 179), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 179), UniquePtrWasmSharedEngineTestRunSeparatedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunSeparatedTest>(TestFactoryImpl::<WasmSharedEngineTestRunSeparatedTest>::new_wasm_shared_engine_test_run_separated_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -564,7 +544,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_SEPARATED_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSharedEngineTestRunSeparatedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunSeparatedTestVtable {
         destroy: WasmSharedEngineTestRunSeparatedTest::destroy,
         delete: |p0| unsafe {
@@ -592,7 +572,7 @@ impl WasmSharedEngineTestRunImportedTest {
             let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(&raw mut isolate)));
             let buffer = build_return_constant_module(NewIsolateScope::zone(&raw const isolate), 23);
             let instance = NewIsolateScope::compile_and_instantiate(&raw mut isolate, buffer);
-            <shared_ptr<NativeModule>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut module,
                 &mut rt::scoped(NewIsolateScope::export_instance(&raw mut isolate, instance)).0,
             );
@@ -601,8 +581,7 @@ impl WasmSharedEngineTestRunImportedTest {
         {
             rt::scoped!(NewIsolateScope, isolate = NewIsolateScope::new());
             let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(&raw mut isolate)));
-            let instance =
-                NewIsolateScope::import_instance(&raw mut isolate, <shared_ptr<NativeModule>>::new_copy(module));
+            let instance = NewIsolateScope::import_instance(&raw mut isolate, shared_ptr::new_copy(module));
             check_eq!(23, NewIsolateScope::run(&raw mut isolate, instance), c"23 == isolate.Run(instance)");
         }
     }
@@ -612,7 +591,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_IMPORTED_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_wasm_shared_engine_test_run_imported_test_test_info() {
     *WASM_SHARED_ENGINE_TEST_RUN_IMPORTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunImported".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 198), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 198), UniquePtrWasmSharedEngineTestRunImportedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunImportedTest>, UniquePtrWasmSharedEngineTestRunImportedTest>(TestFactoryImpl::<WasmSharedEngineTestRunImportedTest>::new_wasm_shared_engine_test_run_imported_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunImported".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 198), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 198), UniquePtrWasmSharedEngineTestRunImportedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunImportedTest>(TestFactoryImpl::<WasmSharedEngineTestRunImportedTest>::new_wasm_shared_engine_test_run_imported_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -644,7 +623,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_IMPORTED_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSharedEngineTestRunImportedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunImportedTestVtable {
         destroy: WasmSharedEngineTestRunImportedTest::destroy,
         delete: |p0| unsafe {
@@ -669,18 +648,20 @@ impl WasmSharedEngineTestRunThreadedBuildingSyncTest {
         rt::local!(thread1, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct::<
-                WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure,
-            >(t.p(), WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure { _empty: 0 });
+            function::<*const __policy_storage, *mut NewIsolateScope>::construct(
+                t.p(),
+                WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure { _empty: 0 },
+            );
             ThreadWithNewIsolate::construct(thread1, t.live());
         }
         let _thread1 = rt::guard(thread1);
         rt::local!(thread2, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct::<
-                WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure_2,
-            >(t.p(), WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure_2 { _empty: 0 });
+            function::<*const __policy_storage, *mut NewIsolateScope>::construct(
+                t.p(),
+                WasmSharedEngineTestRunThreadedBuildingSyncTestTestBodyClosure_2 { _empty: 0 },
+            );
             ThreadWithNewIsolate::construct(thread2, t.live());
         }
         let _thread2 = rt::guard(thread2);
@@ -696,7 +677,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_SYNC_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_shared_engine_test_run_threaded_building_sync_test_test_info() {
     *WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_SYNC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedBuildingSync".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 217), UniquePtrWasmSharedEngineTestRunThreadedBuildingSyncTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunThreadedBuildingSyncTest>, UniquePtrWasmSharedEngineTestRunThreadedBuildingSyncTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedBuildingSyncTest>::new_wasm_shared_engine_test_run_threaded_building_sync_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedBuildingSync".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 217), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 217), UniquePtrWasmSharedEngineTestRunThreadedBuildingSyncTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunThreadedBuildingSyncTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedBuildingSyncTest>::new_wasm_shared_engine_test_run_threaded_building_sync_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -760,7 +741,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_SYNC_TEST_VTABLE: rt::C
     rt::VTable<WasmSharedEngineTestRunThreadedBuildingSyncTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunThreadedBuildingSyncTestVtable {
         destroy: WasmSharedEngineTestRunThreadedBuildingSyncTest::destroy,
         delete: |p0| unsafe {
@@ -788,18 +769,20 @@ impl WasmSharedEngineTestRunThreadedBuildingAsyncTest {
         rt::local!(thread1, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct::<
-                WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure,
-            >(t.p(), WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure { _empty: 0 });
+            function::<*const __policy_storage, *mut NewIsolateScope>::construct(
+                t.p(),
+                WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure { _empty: 0 },
+            );
             ThreadWithNewIsolate::construct(thread1, t.live());
         }
         let _thread1 = rt::guard(thread1);
         rt::local!(thread2, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct::<
-                WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure_2,
-            >(t.p(), WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure_2 { _empty: 0 });
+            function::<*const __policy_storage, *mut NewIsolateScope>::construct(
+                t.p(),
+                WasmSharedEngineTestRunThreadedBuildingAsyncTestTestBodyClosure_2 { _empty: 0 },
+            );
             ThreadWithNewIsolate::construct(thread2, t.live());
         }
         let _thread2 = rt::guard(thread2);
@@ -815,7 +798,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_ASYNC_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_shared_engine_test_run_threaded_building_async_test_test_info() {
     *WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_ASYNC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedBuildingAsync".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 238), UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunThreadedBuildingAsyncTest>, UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedBuildingAsyncTest>::new_wasm_shared_engine_test_run_threaded_building_async_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedBuildingAsync".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 238), UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunThreadedBuildingAsyncTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedBuildingAsyncTest>::new_wasm_shared_engine_test_run_threaded_building_async_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -879,7 +862,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_BUILDING_ASYNC_TEST_VTABLE: rt::
     rt::VTable<WasmSharedEngineTestRunThreadedBuildingAsyncTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunThreadedBuildingAsyncTestVtable {
         destroy: WasmSharedEngineTestRunThreadedBuildingAsyncTest::destroy,
         delete: |p0| unsafe {
@@ -910,7 +893,7 @@ impl WasmSharedEngineTestRunThreadedExecutionTest {
             let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(&raw mut isolate)));
             let buffer = build_return_constant_module(NewIsolateScope::zone(&raw const isolate), 23);
             let instance = NewIsolateScope::compile_and_instantiate(&raw mut isolate, buffer);
-            <shared_ptr<NativeModule>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut module,
                 &mut rt::scoped(NewIsolateScope::export_instance(&raw mut isolate, instance)).0,
             );
@@ -918,13 +901,9 @@ impl WasmSharedEngineTestRunThreadedExecutionTest {
         rt::local!(thread1, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct_from_test_body_closure::<
-                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure,
-            >(
+            function::construct_from_test_body_closure(
                 t.p(),
-                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure {
-                    module: <shared_ptr<NativeModule>>::new_copy(module),
-                },
+                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure { module: shared_ptr::new_copy(module) },
             );
             ThreadWithNewIsolate::construct(thread1, t.live());
         }
@@ -932,13 +911,9 @@ impl WasmSharedEngineTestRunThreadedExecutionTest {
         rt::local!(thread2, ThreadWithNewIsolate);
         {
             rt::temp!(t, function<*const __policy_storage, *mut NewIsolateScope>);
-            function::<*const __policy_storage, *mut NewIsolateScope>::construct_from_test_body_closure::<
-                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2,
-            >(
+            function::construct_from_test_body_closure(
                 t.p(),
-                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 {
-                    module: <shared_ptr<NativeModule>>::new_copy(module),
-                },
+                WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 { module: shared_ptr::new_copy(module) },
             );
             ThreadWithNewIsolate::construct(thread2, t.live());
         }
@@ -954,7 +929,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_EXECUTION_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_shared_engine_test_run_threaded_execution_test_test_info() {
     *WASM_SHARED_ENGINE_TEST_RUN_THREADED_EXECUTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedExecution".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 259)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 259), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 259), UniquePtrWasmSharedEngineTestRunThreadedExecutionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunThreadedExecutionTest>, UniquePtrWasmSharedEngineTestRunThreadedExecutionTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedExecutionTest>::new_wasm_shared_engine_test_run_threaded_execution_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedExecution".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 259)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 259), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 259), UniquePtrWasmSharedEngineTestRunThreadedExecutionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunThreadedExecutionTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedExecutionTest>::new_wasm_shared_engine_test_run_threaded_execution_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -966,9 +941,7 @@ pub struct WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure {
 
 impl WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { module: <shared_ptr<NativeModule>>::new_copy((*other).module) }
-    }
+    pub unsafe fn new_copy(other: *const Self) -> Self { Self { module: shared_ptr::new_copy((*other).module) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -978,12 +951,12 @@ impl WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut NewIsolateScope) {
         let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(isolate)));
-        let instance = NewIsolateScope::import_instance(isolate, <shared_ptr<NativeModule>>::new_copy((*this).module));
+        let instance = NewIsolateScope::import_instance(isolate, shared_ptr::new_copy((*this).module));
         check_eq!(23, NewIsolateScope::run(isolate, instance), c"23 == isolate->Run(instance)");
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<NativeModule>>::destroy(&raw mut (*this).module); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).module); }
 }
 
 impl rt::Destroy for WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure {
@@ -1001,9 +974,7 @@ pub struct WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 {
 
 impl WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { module: <shared_ptr<NativeModule>>::new_copy((*other).module) }
-    }
+    pub unsafe fn new_copy(other: *const Self) -> Self { Self { module: shared_ptr::new_copy((*other).module) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -1013,12 +984,12 @@ impl WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut NewIsolateScope) {
         let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(isolate)));
-        let instance = NewIsolateScope::import_instance(isolate, <shared_ptr<NativeModule>>::new_copy((*this).module));
+        let instance = NewIsolateScope::import_instance(isolate, shared_ptr::new_copy((*this).module));
         check_eq!(23, NewIsolateScope::run(isolate, instance), c"23 == isolate->Run(instance)");
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<NativeModule>>::destroy(&raw mut (*this).module); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).module); }
 }
 
 impl rt::Destroy for WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 {
@@ -1056,7 +1027,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_EXECUTION_TEST_VTABLE: rt::Const
     rt::VTable<WasmSharedEngineTestRunThreadedExecutionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunThreadedExecutionTestVtable {
         destroy: WasmSharedEngineTestRunThreadedExecutionTest::destroy,
         delete: |p0| unsafe {
@@ -1072,10 +1043,10 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_EXECUTION_TEST_VTABLE: rt::Const
 
 rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure as NewWithZone<*const WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure as CallWithArgs<*mut NewIsolateScope, ()>: call(this: *const Self, isolate: *mut NewIsolateScope) = Self::call);
-rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 as NewWithZone<*const WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 as CallWithArgs<*mut NewIsolateScope, ()>: call(this: *const Self, isolate: *mut NewIsolateScope) = Self::call);
-rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmSharedEngineTestRunThreadedExecutionTestTestBodyClosure_2 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1091,7 +1062,7 @@ impl WasmSharedEngineTestRunThreadedTierUpTest {
             let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(&raw mut isolate)));
             let buffer = build_return_constant_module(NewIsolateScope::zone(&raw const isolate), 23);
             let instance = NewIsolateScope::compile_and_instantiate(&raw mut isolate, buffer);
-            <shared_ptr<NativeModule>>::assign_move(
+            shared_ptr::assign_move(
                 &raw mut module,
                 &mut rt::scoped(NewIsolateScope::export_instance(&raw mut isolate, instance)).0,
             );
@@ -1099,38 +1070,34 @@ impl WasmSharedEngineTestRunThreadedTierUpTest {
         let number_of_threads: i32 = 5;
         rt::object!(threads = list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::construct());
         for _ in 0..number_of_threads {
-            list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::emplace_back_test_body_closure::<
-                WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure,
-            >(
+            list::emplace_back_test_body_closure(
                 threads,
                 &mut rt::scoped(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure {
-                    module: <shared_ptr<NativeModule>>::new_copy(module),
+                    module: shared_ptr::new_copy(module),
                 })
                 .0,
             );
         }
-        list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::emplace_back_test_body_closure::<
-            WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2,
-        >(
+        list::emplace_back_test_body_closure(
             threads,
             &mut rt::scoped(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 {
-                module: <shared_ptr<NativeModule>>::new_copy(module),
+                module: shared_ptr::new_copy(module),
             })
             .0,
         );
-        let mut begin = list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::begin_mut(threads);
-        let end = list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::end_mut(threads);
-        while ne::<ThreadWithNewIsolate>(begin, end) {
+        let mut begin = list::begin_mut(threads);
+        let end = list::end_mut(threads);
+        while ne(begin, end) {
             let thread = begin.deref();
             check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-            __list_iterator::<ThreadWithNewIsolate>::inc(&raw mut begin);
+            __list_iterator::inc(&raw mut begin);
         }
-        let mut begin_2 = list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::begin_mut(threads);
-        let end_2 = list::<ThreadWithNewIsolate, allocator<ThreadWithNewIsolate>>::end_mut(threads);
-        while ne::<ThreadWithNewIsolate>(begin_2, end_2) {
+        let mut begin_2 = list::begin_mut(threads);
+        let end_2 = list::end_mut(threads);
+        while ne(begin_2, end_2) {
             let thread = begin_2.deref();
             Thread::join(thread as *mut Thread);
-            __list_iterator::<ThreadWithNewIsolate>::inc(&raw mut begin_2);
+            __list_iterator::inc(&raw mut begin_2);
         }
     }
 }
@@ -1139,7 +1106,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_TIER_UP_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_shared_engine_test_run_threaded_tier_up_test_test_info() {
     *WASM_SHARED_ENGINE_TEST_RUN_THREADED_TIER_UP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedTierUp".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 285)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 285), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 285), UniquePtrWasmSharedEngineTestRunThreadedTierUpTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSharedEngineTestRunThreadedTierUpTest>, UniquePtrWasmSharedEngineTestRunThreadedTierUpTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedTierUpTest>::new_wasm_shared_engine_test_run_threaded_tier_up_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSharedEngineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunThreadedTierUp".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 285)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 285), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-shared-engine-unittest.cc".as_ptr(), 285), UniquePtrWasmSharedEngineTestRunThreadedTierUpTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSharedEngineTestRunThreadedTierUpTest>(TestFactoryImpl::<WasmSharedEngineTestRunThreadedTierUpTest>::new_wasm_shared_engine_test_run_threaded_tier_up_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1151,9 +1118,7 @@ pub struct WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure {
 
 impl WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { module: <shared_ptr<NativeModule>>::new_copy((*other).module) }
-    }
+    pub unsafe fn new_copy(other: *const Self) -> Self { Self { module: shared_ptr::new_copy((*other).module) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -1164,14 +1129,14 @@ impl WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure {
     pub unsafe fn call(this: *const Self, isolate: *mut NewIsolateScope) {
         let number_of_iterations: i32 = 100;
         let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(isolate)));
-        let instance = NewIsolateScope::import_instance(isolate, <shared_ptr<NativeModule>>::new_copy((*this).module));
+        let instance = NewIsolateScope::import_instance(isolate, shared_ptr::new_copy((*this).module));
         for _ in 0..number_of_iterations {
             check_eq!(23, NewIsolateScope::run(isolate, instance), c"23 == isolate->Run(instance)");
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<NativeModule>>::destroy(&raw mut (*this).module); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).module); }
 }
 
 impl rt::Destroy for WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure {
@@ -1189,9 +1154,7 @@ pub struct WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 {
 
 impl WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { module: <shared_ptr<NativeModule>>::new_copy((*other).module) }
-    }
+    pub unsafe fn new_copy(other: *const Self) -> Self { Self { module: shared_ptr::new_copy((*other).module) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -1201,22 +1164,19 @@ impl WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut NewIsolateScope) {
         let _scope = rt::scoped(handles::HandleScope::new(NewIsolateScope::isolate(isolate)));
-        let instance = NewIsolateScope::import_instance(isolate, <shared_ptr<NativeModule>>::new_copy((*this).module));
+        let instance = NewIsolateScope::import_instance(isolate, shared_ptr::new_copy((*this).module));
         let mut detected = WasmDetectedFeatures::new();
         WasmCompilationUnit::compile_wasm_function(
             (*this).module.get(),
             &raw mut detected,
-            vector::<WasmFunction, allocator<WasmFunction>>::index(
-                &raw const (*NativeModule::module((*this).module.arrow())).functions,
-                0,
-            ),
+            vector::index(&raw const (*NativeModule::module((*this).module.arrow())).functions, 0),
             ExecutionTier::Turbofan,
         );
         check_eq!(23, NewIsolateScope::run(isolate, instance), c"23 == isolate->Run(instance)");
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<NativeModule>>::destroy(&raw mut (*this).module); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).module); }
 }
 
 impl rt::Destroy for WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 {
@@ -1254,7 +1214,7 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_TIER_UP_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmSharedEngineTestRunThreadedTierUpTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSharedEngineTestRunThreadedTierUpTestVtable {
         destroy: WasmSharedEngineTestRunThreadedTierUpTest::destroy,
         delete: |p0| unsafe {
@@ -1271,8 +1231,8 @@ pub static WASM_SHARED_ENGINE_TEST_RUN_THREADED_TIER_UP_TEST_VTABLE: rt::Const<(
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure as NewWithZone<*const WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure as CallWithArgs<*mut NewIsolateScope, ()>: call(this: *const Self, isolate: *mut NewIsolateScope) = Self::call);
-rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 as NewWithZone<*const WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 as NewMove: new_move(other: *mut Self) -> Self = Self::new_move);
 rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 as CallWithArgs<*mut NewIsolateScope, ()>: call(this: *const Self, isolate: *mut NewIsolateScope) = Self::call);
-rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmSharedEngineTestRunThreadedTierUpTestTestBodyClosure_2 as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

@@ -11,8 +11,9 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_maybe::New;
+use crate::lib::iterator;
 use crate::lib::absl::types::internal::span::Data;
-use crate::lib::algorithm::{equal_str, fill_n};
+use crate::lib::algorithm::{equal_wrap_iter, fill_n};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{Construct, UniquePtrArray_2};
 use crate::lib::stdexcept::__throw_out_of_range_2;
@@ -20,10 +21,15 @@ use crate::lib::string_view::string_view;
 use crate::lib::utility::{
     __empty, integer_sequence, integer_sequence_1, integer_sequence_2, integer_sequence_4, integer_sequence_5, pair,
 };
+use crate::src::base::hashing;
+use crate::src::compiler::graph_assembler;
 use crate::src::compiler::graph_assembler::Index;
-use crate::src::handles::handles::DirectHandle;
 use crate::src::maglev::maglev_known_node_aspects;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::base::small_vector_unittest::NonTrivial;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithDestructor;
 #[cfg(feature = "unittests")]
@@ -49,9 +55,13 @@ use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 #[cfg(feature = "v8")]
 use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
 #[cfg(feature = "v8")]
-use crate::src::copies::lib::array::{__to_array_rvalue_impl_2, __to_array_rvalue_impl_3, __to_array_rvalue_impl_5};
+use crate::src::copies::lib::array::{
+    Array0ExternalPointerTag, __to_array_rvalue_impl_2, __to_array_rvalue_impl_3, __to_array_rvalue_impl_5,
+};
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::utility::integer_sequence_6;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::DirectHandle;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_cse::{Begin, End};
 #[cfg(feature = "v8")]
@@ -162,29 +172,23 @@ impl<_Tp: Copy, const SIZE: usize> array<_Tp, SIZE> {
 
     /// No explicit construct/copy/destroy for aggregate type
     #[inline]
-    pub unsafe fn fill(this: *mut Self, __u: *const _Tp) {
-        fill_n::<*mut _Tp, usize, _Tp>(Self::data_mut(this), SIZE, __u);
-    }
+    pub unsafe fn fill(this: *mut Self, __u: *const _Tp) { fill_n::<_, usize, _>(Self::data_mut(this), SIZE, __u); }
 
     /// iterators:
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        __wrap_iter::<*mut _Tp>::with_x(Self::data_mut(this))
-    }
+    pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut _Tp> { __wrap_iter::with_value(Self::data_mut(this)) }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const _Tp> {
-        __wrap_iter::<*const _Tp>::with_x(Self::data(this))
-    }
+    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const _Tp> { __wrap_iter::with_value(Self::data(this)) }
 
     #[inline]
     pub unsafe fn end_mut(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        __wrap_iter::<*mut _Tp>::with_x(Self::data_mut(this).add(SIZE))
+        __wrap_iter::with_value(Self::data_mut(this).add(SIZE))
     }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> __wrap_iter<*const _Tp> {
-        __wrap_iter::<*const _Tp>::with_x(Self::data(this).add(SIZE))
+        __wrap_iter::with_value(Self::data(this).add(SIZE))
     }
 
     /// capacity:
@@ -343,7 +347,7 @@ where
     _Tp: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut array<_Tp, SIZE>) { array::<_Tp, SIZE>::destroy(this) }
+    unsafe fn destroy(this: *mut array<_Tp, SIZE>) { array::destroy(this) }
 }
 
 #[cfg(feature = "v8")]
@@ -377,6 +381,11 @@ impl<_Tp: Copy, const SIZE: usize> Size for array<_Tp, SIZE> {
     unsafe fn size(this: *const Self) -> usize { array::<_Tp, SIZE>::size_2(this) }
 }
 
+impl<_Tp: Copy, const SIZE: usize> graph_assembler::Size for array<_Tp, SIZE> {
+    #[inline(always)]
+    unsafe fn size(this: Self) -> usize { array::<_Tp, SIZE>::size(this) }
+}
+
 impl<_Tp: Copy, const SIZE: usize> Index<_Tp> for array<_Tp, SIZE> {
     #[inline(always)]
     unsafe fn index(this: *mut Self, __n: usize) -> *mut _Tp { array::<_Tp, SIZE>::index_mut(this, __n) }
@@ -396,31 +405,31 @@ impl<_Tp: Copy, const SIZE: usize> Data<*const array<_Tp, SIZE>, *const _Tp> for
 #[derive(Clone, Copy)]
 pub struct array_0_3<_Tp, const N: usize> {
     pub __elems: [__empty; N],
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct array_0<_Tp, const N: usize> {
     pub __elems: [__empty; N],
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct array_0_2<_Tp> {
     pub __elems: [__empty; 8],
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 impl<_Tp: Copy, const N: usize> array_0_3<_Tp, N> {
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut _Tp { std::ptr::null_mut::<_Tp>() }
+    pub unsafe fn data(this: *mut Self) -> *mut _Tp { ptr::null_mut() }
 }
 
 impl<_Tp: Copy> array_0_2<_Tp> {
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut _Tp { std::ptr::null_mut::<_Tp>() }
+    pub unsafe fn data(this: *mut Self) -> *mut _Tp { ptr::null_mut() }
 
     /// capacity:
     #[inline]
@@ -429,7 +438,7 @@ impl<_Tp: Copy> array_0_2<_Tp> {
 
 impl<_Tp: Copy, const N: usize> array_0<_Tp, N> {
     #[inline]
-    pub unsafe fn data(self) -> *const _Tp { std::ptr::null::<_Tp>() }
+    pub unsafe fn data(self) -> *const _Tp { ptr::null() }
 
     #[inline]
     pub unsafe fn size(self) -> usize { 0 }
@@ -437,10 +446,10 @@ impl<_Tp: Copy, const N: usize> array_0<_Tp, N> {
 
 impl<_Tp: Copy> array_0<_Tp, 1> {
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter<*const _Tp> { __wrap_iter::<*const _Tp>::with_x(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter<*const _Tp> { __wrap_iter::with_value(self.data()) }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> { __wrap_iter::<*const _Tp>::with_x(self.data()) }
+    pub unsafe fn end(self) -> __wrap_iter<*const _Tp> { __wrap_iter::with_value(self.data()) }
 
     #[inline]
     pub unsafe fn index(self, p1: usize) -> *const _Tp {
@@ -458,32 +467,66 @@ impl<_Tp: Copy> Data<*mut array_0_2<_Tp>, *mut _Tp> for array_0_2<_Tp> {
     unsafe fn data(this: *mut Self) -> *mut _Tp { array_0_2::<_Tp>::data(this) }
 }
 
+impl<_Tp: Copy, const N: usize> iterator::Data<*const _Tp> for array_0<_Tp, N> {
+    #[inline(always)]
+    unsafe fn data(this: Self) -> *const _Tp { array_0::<_Tp, N>::data(this) }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(array_0_2<*mut ValueNode> as Begin<*mut ValueNode>: begin(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> = array_0_2::<*mut ValueNode>::begin);
+rt::forward!(array_0_2<*mut ValueNode> as Begin<*mut ValueNode>: begin(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> = Self::begin);
+
+impl<_Tp: Copy> hashing::Begin<__wrap_iter<*const _Tp>> for array_0<_Tp, 1> {
+    #[inline(always)]
+    unsafe fn begin(this: Self) -> __wrap_iter<*const _Tp> { array_0::<_Tp, 1>::begin(this) }
+}
+
 #[cfg(feature = "v8")]
-rt::forward!(array_0_2<*mut ValueNode> as End<*mut ValueNode>: end(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> = array_0_2::<*mut ValueNode>::end);
+rt::forward!(Array0ExternalPointerTag as hashing::Begin<__wrap_iter<*const u16>>: begin(this: Self) -> __wrap_iter<*const u16> = Self::begin);
 #[cfg(feature = "v8")]
-rt::forward!(array_0_2<*mut Node> as Index<*mut Node>: index(this: *mut Self, p1: usize) -> *mut *mut Node = array_0_2::<*mut Node>::index);
+rt::forward!(array_0_2<*mut ValueNode> as End<*mut ValueNode>: end(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> = Self::end);
+
+impl<_Tp: Copy> hashing::End<__wrap_iter<*const _Tp>> for array_0<_Tp, 1> {
+    #[inline(always)]
+    unsafe fn end(this: Self) -> __wrap_iter<*const _Tp> { array_0::<_Tp, 1>::end(this) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(Array0ExternalPointerTag as hashing::End<__wrap_iter<*const u16>>: end(this: Self) -> __wrap_iter<*const u16> = Self::end);
+#[cfg(feature = "unittests")]
+rt::forward!(array_0_3<NonTrivial, 8> as graph_assembler::Size: size(this: Self) -> usize = Self::size);
+
+impl<_Tp: Copy> graph_assembler::Size for array_0_2<_Tp> {
+    #[inline(always)]
+    unsafe fn size(this: Self) -> usize { array_0_2::<_Tp>::size(this) }
+}
+
+impl<_Tp: Copy, const N: usize> graph_assembler::Size for array_0<_Tp, N> {
+    #[inline(always)]
+    unsafe fn size(this: Self) -> usize { array_0::<_Tp, N>::size(this) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(array_0_2<*mut Node> as Index<*mut Node>: index(this: *mut Self, p1: usize) -> *mut *mut Node = Self::index);
 
 #[inline]
 pub unsafe fn eq<_Tp: Copy, const SIZE: usize>(__x: *const array<_Tp, SIZE>, __y: *const array<_Tp, SIZE>) -> bool {
-    equal_str::<_Tp>(array::<_Tp, SIZE>::begin(__x), array::<_Tp, SIZE>::end(__x), array::<_Tp, SIZE>::begin(__y))
+    equal_wrap_iter(array::begin(__x), array::end(__x), array::begin(__y))
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get_mut<const SIZE: usize, const IP: usize>(__a: *mut array<Register, SIZE>) -> *mut Register {
+pub unsafe fn get_mut<const IP: usize, const SIZE: usize>(__a: *mut array<Register, SIZE>) -> *mut Register {
     &raw mut (*__a).__elems[IP]
 }
 
 #[inline]
-pub unsafe fn get_a<_Tp: Copy, const SIZE: usize, const IP: usize>(__a: *const array<_Tp, SIZE>) -> *const _Tp {
+pub unsafe fn get_value<const IP: usize, _Tp: Copy, const SIZE: usize>(__a: *const array<_Tp, SIZE>) -> *const _Tp {
     &raw const (*__a).__elems[IP]
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn get<const SIZE: usize, const IP: usize>(__a: *mut array<Register, SIZE>) -> *mut Register {
+pub unsafe fn get<const IP: usize, const SIZE: usize>(__a: *mut array<Register, SIZE>) -> *mut Register {
     &raw mut (*__a).__elems[IP]
 }
 
@@ -590,7 +633,7 @@ pub trait ToArrayRvalueImplArchInstResource<_Tp>: Sized {
 }
 
 #[inline]
-pub unsafe fn to_array<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 1>
+pub unsafe fn to_array<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 1>
 where
     T: ToArrayRvalueImplString<_Tp>,
 {
@@ -598,7 +641,7 @@ where
 }
 
 #[inline]
-pub unsafe fn to_array_2<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 2>
+pub unsafe fn to_array_2<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 2>
 where
     T: ToArrayRvalueImplArithmeticOverflow<_Tp>,
 {
@@ -609,7 +652,7 @@ where
 }
 
 #[inline]
-pub unsafe fn to_array_3<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 3>
+pub unsafe fn to_array_3<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 3>
 where
     T: ToArrayRvalueImpl<_Tp>,
 {
@@ -617,7 +660,7 @@ where
 }
 
 #[inline]
-pub unsafe fn to_array_4<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 4>
+pub unsafe fn to_array_4<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 4>
 where
     T: ToArrayRvalueImplDisambiguation<_Tp>,
 {
@@ -625,7 +668,7 @@ where
 }
 
 #[inline]
-pub unsafe fn to_array_5<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 5>
+pub unsafe fn to_array_5<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 5>
 where
     T: ToArrayRvalueImpl_2<_Tp>,
 {
@@ -634,7 +677,7 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn to_array_6<T: Copy, _Tp: Copy>(__arr: T) -> array<_Tp, 6>
+pub unsafe fn to_array_6<_Tp: Copy, T: Copy>(__arr: T) -> array<_Tp, 6>
 where
     T: ToArrayRvalueImplArchInstResource<_Tp>,
 {

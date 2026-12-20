@@ -8,15 +8,14 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_isolate;
 use crate::include::v8_internal::KB;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_profiler::{
     CpuProfileDeoptFrame, CpuProfilingLoggingMode, CpuProfilingNamingMode, CpuProfilingOptions, CpuProfilingResult,
     CpuProfilingStatus, DiscardedSamplesDelegate,
 };
 use crate::include::v8_unwinder::{RegisterState, StateTag};
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2, lt_strong_ordering_2};
-use crate::lib::hash_table::{HashNodeCpuProfiler, __hash_iterator};
 use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::unordered_map::{__hash_map_iterator, eq};
@@ -44,7 +43,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array::{TaggedArrayBase, WeakArrayList};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::name::Name;
 use crate::src::objects::script::Script;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
@@ -69,8 +67,11 @@ use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::TracingController;
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::heap::Heap};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -306,7 +307,7 @@ pub static PROFILER_EVENTS_PROCESSOR_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProfilerEventsProcessorVtable {
             destroy: ProfilerEventsProcessor::destroy,
             delete: |p0| unsafe {
@@ -325,7 +326,7 @@ pub static PROFILER_EVENTS_PROCESSOR_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ProfilerEventsProcessor, base_code_event_observer) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeEventObserverVtable {
             code_event_handler: |p0, p1| unsafe {
                 ProfilerEventsProcessor::code_event_handler(
@@ -393,7 +394,7 @@ pub static SAMPLING_EVENTS_PROCESSOR_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SamplingEventsProcessorVtable {
             destroy: SamplingEventsProcessor::destroy,
             delete: |p0| unsafe {
@@ -414,7 +415,7 @@ pub static SAMPLING_EVENTS_PROCESSOR_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(SamplingEventsProcessor, base.base_code_event_observer) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CodeEventObserverVtable {
             code_event_handler: |p0, p1| unsafe {
                 ProfilerEventsProcessor::code_event_handler(
@@ -491,9 +492,7 @@ impl ProfilerCodeObserver {
 
     /// Stops redirection of code events onto an events processor.
     #[inline]
-    pub unsafe fn clear_processor(this: *mut Self) {
-        (*this).processor = std::ptr::null_mut::<ProfilerEventsProcessor>();
-    }
+    pub unsafe fn clear_processor(this: *mut Self) { (*this).processor = ptr::null_mut(); }
 }
 
 #[repr(C)]
@@ -512,7 +511,7 @@ impl rt::Destroy for ProfilerCodeObserver {
 pub static PROFILER_CODE_OBSERVER_VTABLE: rt::Const<(rt::VTable<ProfilerCodeObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ProfilerCodeObserverVtable {
             code_event_handler: ProfilerCodeObserver::code_event_handler,
             destroy: ProfilerCodeObserver::destroy,
@@ -628,11 +627,8 @@ impl CodeMoveEventRecord {
 impl CodeDisableOptEventRecord {
     #[inline(always)]
     pub unsafe fn update_code_map(this: *mut Self, instruction_stream_map: *mut InstructionStreamMap) {
-        let entry = InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            (*this).instruction_start,
-            std::ptr::null_mut::<usize>(),
-        );
+        let entry =
+            InstructionStreamMap::find_entry(instruction_stream_map, (*this).instruction_start, ptr::null_mut());
         if !entry.is_null() {
             CodeEntry::set_bailout_reason(entry, (*this).bailout_reason);
         }
@@ -642,21 +638,15 @@ impl CodeDisableOptEventRecord {
 impl CodeDeoptEventRecord {
     #[inline(always)]
     pub unsafe fn update_code_map(this: *mut Self, instruction_stream_map: *mut InstructionStreamMap) {
-        let entry = InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            (*this).instruction_start,
-            std::ptr::null_mut::<usize>(),
-        );
+        let entry =
+            InstructionStreamMap::find_entry(instruction_stream_map, (*this).instruction_start, ptr::null_mut());
         if !entry.is_null() {
-            rt::scoped!(vector<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>, frames_vector = vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::with_first_first::<*mut CpuProfileDeoptFrame, *mut CpuProfileDeoptFrame>((*this).deopt_frames, (*this).deopt_frames.offset((*this).deopt_frame_count as isize)));
+            rt::scoped!(vector<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>, frames_vector = vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::with_first_first((*this).deopt_frames, (*this).deopt_frames.offset((*this).deopt_frame_count as isize)));
             CodeEntry::set_deopt_info(
                 entry,
                 (*this).deopt_reason,
                 (*this).deopt_id,
-                &mut rt::scoped(vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::new_move(
-                    &raw mut frames_vector,
-                ))
-                .0,
+                &mut rt::scoped(vector::new_move(&raw mut frames_vector)).0,
             );
         }
         if !(*this).deopt_frames.is_null() {
@@ -668,11 +658,8 @@ impl CodeDeoptEventRecord {
 impl ReportBuiltinEventRecord {
     #[inline(always)]
     pub unsafe fn update_code_map(this: *mut Self, instruction_stream_map: *mut InstructionStreamMap) {
-        let mut entry = InstructionStreamMap::find_entry(
-            instruction_stream_map,
-            (*this).instruction_start,
-            std::ptr::null_mut::<usize>(),
-        );
+        let mut entry =
+            InstructionStreamMap::find_entry(instruction_stream_map, (*this).instruction_start, ptr::null_mut());
         if !entry.is_null() {
             CodeEntry::set_builtin_id(entry, (*this).builtin);
             return;
@@ -680,7 +667,7 @@ impl ReportBuiltinEventRecord {
         if (*this).builtin == builtin::JSToWasmWrapper {
             // Make sure to add the generic js-to-wasm wrapper builtin, because that
             // one is supposed to show up in profiles.
-            entry = CodeEntryStorage::create::<11>(CodeTag::Builtin, rt::literal(b"js-to-wasm\0"));
+            entry = CodeEntryStorage::create(CodeTag::Builtin, rt::literal(b"js-to-wasm\0"));
             InstructionStreamMap::add_code(
                 instruction_stream_map,
                 (*this).instruction_start,
@@ -691,7 +678,7 @@ impl ReportBuiltinEventRecord {
         if (*this).builtin == builtin::WasmToJsWrapperCSA {
             // Make sure to add the generic wasm-to-js wrapper builtin, because that
             // one is supposed to show up in profiles.
-            entry = CodeEntryStorage::create::<11>(CodeTag::Builtin, rt::literal(b"wasm-to-js\0"));
+            entry = CodeEntryStorage::create(CodeTag::Builtin, rt::literal(b"wasm-to-js\0"));
             InstructionStreamMap::add_code(
                 instruction_stream_map,
                 (*this).instruction_start,
@@ -713,14 +700,12 @@ impl SamplingEventsProcessor {
     pub unsafe fn start_tick_sample(this: *mut Self) -> *mut TickSample {
         let address = SamplingCircularQueue246::start_enqueue(&raw mut (*this).ticks_buffer) as *mut rt::c_void;
         if address.is_null() {
-            return std::ptr::null_mut::<TickSample>();
+            return ptr::null_mut();
         }
         let evt = address as *mut TickSampleEventRecord;
         TickSampleEventRecord::construct_with_order(
             evt,
-            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
-                &raw const (*this).base.last_code_event_id.base.base,
-            ),
+            __atomic_base::to_value(&raw const (*this).base.last_code_event_id.base.base),
         );
         &raw mut (*evt).sample
     }
@@ -815,7 +800,7 @@ pub struct CpuSamplerVtable {
 
 pub static CPU_SAMPLER_VTABLE: rt::Const<(rt::VTable<CpuSamplerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CpuSamplerVtable {
         destroy: CpuSampler::destroy,
         delete: |p0| unsafe {
@@ -842,7 +827,8 @@ impl ProfilingScope {
         let file_logger = Isolate::v8_file_logger((*this).isolate);
         // Populate the ProfilerCodeObserver with the initial functions and
         // callbacks on the heap.
-        if !V8_FLAGS.prof_browser_mode.to_bool() {
+        rt::dcheck!(Heap::has_been_set_up(Isolate::heap_mut((*this).isolate)));
+        if !V8_FLAGS.prof_browser_mode.to_value() {
             V8FileLogger::log_code_objects(file_logger);
         }
         V8FileLogger::log_compiled_functions(file_logger, true);
@@ -855,6 +841,7 @@ impl ProfilingScope {
             c"isolate_->logger()->RemoveListener(listener_)"
         );
         let mut profiler_count = Isolate::num_cpu_profilers((*this).isolate);
+        rt::dcheck!(profiler_count > 0);
         profiler_count = profiler_count.wrapping_sub(1);
         Isolate::set_num_cpu_profilers((*this).isolate, profiler_count);
         if profiler_count == 0 {
@@ -863,7 +850,7 @@ impl ProfilingScope {
     }
 }
 
-rt::forward!(ProfilingScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ProfilingScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[cfg(not(feature = "libv8.so"))]
 impl ProfilerEventsProcessor {
@@ -885,15 +872,16 @@ impl ProfilerEventsProcessor {
         (*this).symbolizer = symbolizer;
         (*this).code_observer = code_observer;
         (*this).profiles = profiles;
-        (*this).running = AtomicBool::from_d(true);
+        (*this).running = AtomicBool::from_value(true);
         ConditionVariable::construct(&raw mut (*this).running_cond);
         Mutex::construct(&raw mut (*this).running_mutex);
-        LockedQueue::<CodeEventsContainer>::construct(&raw mut (*this).events_buffer);
+        LockedQueue::construct(&raw mut (*this).events_buffer);
         LockedQueue::<TickSampleEventRecord>::construct_tick_sample_event_record(&raw mut (*this).ticks_from_vm_buffer);
-        (*this).last_code_event_id = atomic::<u32, AtomicBaseTrue<u32>>::from_d(0);
+        (*this).last_code_event_id = atomic::from_value(0);
         (*this).last_processed_code_event_id = 0;
         (*this).isolate = isolate;
         (*this).sample_context_extractor = sample_context_extractor;
+        // DCHECK(!code_observer->processor());
         ProfilerCodeObserver::set_processor((*this).code_observer, this);
     }
 }
@@ -923,7 +911,7 @@ impl SamplingEventsProcessor {
         SamplingCircularQueue246::construct(&raw mut (*this).ticks_buffer);
         let p = rt::operator_new(size_of::<CpuSampler>()) as *mut CpuSampler;
         CpuSampler::construct(p, isolate, this);
-        (*this).sampler = unique_ptr::<Sampler, default_delete<Sampler>>::with_p(p as *mut Sampler);
+        (*this).sampler = unique_ptr::with_ptr(p as *mut Sampler);
         (*this).period = period;
         (*this).use_precise_sampling = use_precise_sampling;
         // Check whether the sampler can be used. If this fails on test bots, the
@@ -940,7 +928,7 @@ impl SamplingEventsProcessor {
         (*this).base.base_thread.vptr = rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE);
         (*this).base.base_code_event_observer.vptr = rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE, 1);
         Sampler::stop((*this).sampler.arrow());
-        unique_ptr::<Sampler, default_delete<Sampler>>::destroy::<(), (), ()>(&raw mut (*this).sampler);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).sampler);
         ProfilerEventsProcessor::destroy(this as *mut ProfilerEventsProcessor);
     }
 }
@@ -952,9 +940,10 @@ impl ProfilerEventsProcessor {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base_thread.vptr = rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE);
         (*this).base_code_event_observer.vptr = rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE, 1);
+        // DCHECK_EQ(code_observer->processor(), this);
         ProfilerCodeObserver::clear_processor((*this).code_observer);
-        LockedQueue::<TickSampleEventRecord>::destroy_2(&raw mut (*this).ticks_from_vm_buffer);
-        LockedQueue::<CodeEventsContainer>::destroy_2(&raw mut (*this).events_buffer);
+        LockedQueue::destroy_2(&raw mut (*this).ticks_from_vm_buffer);
+        LockedQueue::destroy_2(&raw mut (*this).events_buffer);
         Mutex::destroy(&raw mut (*this).running_mutex);
         ConditionVariable::destroy(&raw mut (*this).running_cond);
         CodeEventObserver::destroy(rt::base_after::<Thread, _, _>(this));
@@ -967,22 +956,21 @@ rt::forward!(ProfilerEventsProcessor as Delete<(), (), ()>: delete(this: *mut Se
 impl ProfilerEventsProcessor {
     pub unsafe fn extract_sample_context(this: *const Self) -> *mut rt::c_void {
         if (*this).sample_context_extractor.is_none() {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         rt::known((*this).sample_context_extractor)((*this).isolate as *mut v8_isolate::Isolate)
     }
 
     pub unsafe fn enqueue(this: *mut Self, event: *const CodeEventsContainer) {
         (*(*event).generic()).order = AtomicBaseTrue::<u32>::inc(&raw mut (*this).last_code_event_id.base);
-        LockedQueue::<CodeEventsContainer>::enqueue(&raw mut (*this).events_buffer, *event);
+        LockedQueue::enqueue(&raw mut (*this).events_buffer, *event);
     }
 
     pub unsafe fn add_deopt_stack(this: *mut Self, from: usize, fp_to_sp_delta: i32) {
         rt::local!(
-            record =
-                TickSampleEventRecord::construct_with_order(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
-                    &raw const (*this).last_code_event_id.base.base
-                ))
+            record = TickSampleEventRecord::construct_with_order(__atomic_base::to_value(
+                &raw const (*this).last_code_event_id.base.base
+            ))
         );
         rt::object!(regs = RegisterState::construct());
         let fp = Isolate::c_entry_fp(Isolate::thread_local_top_mut((*this).isolate));
@@ -1009,14 +997,16 @@ impl ProfilerEventsProcessor {
     /// Puts current stack into the tick sample events buffer.
     pub unsafe fn add_current_stack(this: *mut Self, update_stats: bool, trace_id: optional<usize>) {
         rt::local!(
-            record =
-                TickSampleEventRecord::construct_with_order(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
-                    &raw const (*this).last_code_event_id.base.base
-                ))
+            record = TickSampleEventRecord::construct_with_order(__atomic_base::to_value(
+                &raw const (*this).last_code_event_id.base.base
+            ))
         );
         rt::object!(regs = RegisterState::construct());
         rt::local!(
-            it = StackFrameIterator::construct_with_t((*this).isolate, Isolate::thread_local_top_mut((*this).isolate))
+            it = StackFrameIterator::construct_with_thread_local_top(
+                (*this).isolate,
+                Isolate::thread_local_top_mut((*this).isolate)
+            )
         );
         if !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
             let frame = StackFrameIterator::frame(it);
@@ -1044,10 +1034,9 @@ impl ProfilerEventsProcessor {
     /// Add a sample into the tick sample events buffer. Used for testing.
     pub unsafe fn add_sample(this: *mut Self, sample: TickSample) {
         rt::local!(
-            record =
-                TickSampleEventRecord::construct_with_order(__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
-                    &raw const (*this).last_code_event_id.base.base
-                ))
+            record = TickSampleEventRecord::construct_with_order(__atomic_base::to_value(
+                &raw const (*this).last_code_event_id.base.base
+            ))
         );
         (*record).sample = sample;
         LockedQueue::<TickSampleEventRecord>::enqueue_tick_sample_event_record(
@@ -1058,7 +1047,7 @@ impl ProfilerEventsProcessor {
 
     pub unsafe fn stop_synchronously(this: *mut Self) {
         let mut expected = true;
-        if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::compare_exchange_strong(
+        if !__atomic_base::compare_exchange_strong(
             &raw mut (*this).running.base,
             &raw mut expected,
             false,
@@ -1076,7 +1065,7 @@ impl ProfilerEventsProcessor {
     /// Called from events processing thread (Run() method.)
     pub unsafe fn process_code_event(this: *mut Self) -> bool {
         rt::local!(record = CodeEventsContainer::construct(CodeEventRecordType::NoEvent));
-        if LockedQueue::<CodeEventsContainer>::dequeue_ptr(&raw mut (*this).events_buffer, record) {
+        if LockedQueue::dequeue_ptr(&raw mut (*this).events_buffer, record) {
             if matches!((*(*record).generic()).type_, CodeEventRecordType::NativeContextMove) {
                 let nc_record: *mut NativeContextMoveEventRecord = (*record).native_context_move_event_record();
                 CpuProfilesCollection::update_native_context_address_for_current_profiles(
@@ -1141,17 +1130,17 @@ impl SamplingEventsProcessor {
 
     pub unsafe fn process_one_sample(this: *mut Self) -> SampleProcessingResult {
         rt::local!(record1 = TickSampleEventRecord::construct());
-        if LockedQueue::<TickSampleEventRecord>::peek(&raw const (*this).base.ticks_from_vm_buffer, record1)
+        if LockedQueue::peek(&raw const (*this).base.ticks_from_vm_buffer, record1)
             && (*record1).order == (*this).base.last_processed_code_event_id
         {
             rt::local!(record = TickSampleEventRecord::construct());
-            LockedQueue::<TickSampleEventRecord>::dequeue_ptr(&raw mut (*this).base.ticks_from_vm_buffer, record);
+            LockedQueue::dequeue_ptr(&raw mut (*this).base.ticks_from_vm_buffer, record);
             Self::symbolize_and_add_to_profiles(this, record);
             return SampleProcessingResult::OneSampleProcessed;
         }
         let record = SamplingCircularQueue246::peek(&raw mut (*this).ticks_buffer) as *const TickSampleEventRecord;
         if record.is_null() {
-            if LockedQueue::<TickSampleEventRecord>::is_empty(&raw const (*this).base.ticks_from_vm_buffer) {
+            if LockedQueue::is_empty(&raw const (*this).base.ticks_from_vm_buffer) {
                 return SampleProcessingResult::NoSamplesInQueue;
             }
             return SampleProcessingResult::FoundSampleForNextCodeEvent;
@@ -1168,10 +1157,7 @@ impl SamplingEventsProcessor {
         // Set the current isolate such that trusted pointer tables etc are available.
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new((*this).base.isolate));
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).base.running_mutex));
-        while __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-            &raw const (*this).base.running.base,
-            MEMORY_ORDER_RELAXED,
-        ) {
+        while __atomic_base::load(&raw const (*this).base.running.base, MEMORY_ORDER_RELAXED) {
             let next_sample_time = TimeTicks::now().base.add((*this).period);
             let mut now = TimeTicks::new();
             let mut result = SampleProcessingResult::OneSampleProcessed;
@@ -1204,10 +1190,7 @@ impl SamplingEventsProcessor {
                     // If true was returned, we got interrupted before the timeout
                     // elapsed. If this was not due to a change in running state, a
                     // spurious wakeup occurred (thus we should continue to wait).
-                    if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
-                        &raw const (*this).base.running.base,
-                        MEMORY_ORDER_RELAXED,
-                    ) {
+                    if !__atomic_base::load(&raw const (*this).base.running.base, MEMORY_ORDER_RELAXED) {
                         break;
                     }
                     now = TimeTicks::now();
@@ -1237,11 +1220,7 @@ impl SamplingEventsProcessor {
         }
         ProfilerEventsProcessor::stop_synchronously(this as *mut ProfilerEventsProcessor);
         (*this).period = period;
-        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
-            &raw mut (*this).base.running.base,
-            true,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).base.running.base, true, MEMORY_ORDER_RELAXED);
         check!(Thread::start_synchronously(this as *mut Thread), c"StartSynchronously()");
     }
 
@@ -1260,7 +1239,7 @@ impl ProfilerCodeObserver {
         (*this).code_entries = storage;
         InstructionStreamMap::construct(&raw mut (*this).code_map, storage);
         (*this).weak_code_registry = WeakCodeRegistry::new(isolate);
-        (*this).processor = std::ptr::null_mut::<ProfilerEventsProcessor>();
+        (*this).processor = ptr::null_mut();
         Self::create_entries_for_runtime_call_stats(this);
         Self::log_builtins(this);
     }
@@ -1327,6 +1306,7 @@ impl ProfilerCodeObserver {
 
     pub unsafe fn log_builtins(this: *mut Self) {
         let builtins = Isolate::builtins((*this).isolate);
+        // DCHECK(builtins->is_initialized());
         let mut builtin = Builtins::kFirst;
         while builtin <= Builtins::kLast {
             'next: {
@@ -1410,7 +1390,7 @@ impl CpuProfilersManager {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let range = unordered_multimap::equal_range(&raw mut (*this).profilers, &raw const isolate);
         let mut it = range.first;
-        while !eq::<*mut Isolate, *mut CpuProfiler>(it, range.second) {
+        while !eq(it, range.second) {
             'next: {
                 if (*it.arrow()).second != profiler {
                     break 'next;
@@ -1418,7 +1398,7 @@ impl CpuProfilersManager {
                 unordered_multimap::erase(&raw mut (*this).profilers, it);
                 return;
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeCpuProfiler>>::inc(&raw mut it);
+            __hash_map_iterator::inc(&raw mut it);
         }
         unreachable!()
     }
@@ -1428,9 +1408,9 @@ impl CpuProfilersManager {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let range = unordered_multimap::equal_range(&raw mut (*this).profilers, &raw const isolate);
         let mut it = range.first;
-        while !eq::<*mut Isolate, *mut CpuProfiler>(it, range.second) {
+        while !eq(it, range.second) {
             CpuProfiler::collect_sample((*it.arrow()).second, trace_id);
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeCpuProfiler>>::inc(&raw mut it);
+            __hash_map_iterator::inc(&raw mut it);
         }
     }
 
@@ -1440,10 +1420,10 @@ impl CpuProfilersManager {
         let mut estimated_memory: usize = 0;
         let range = unordered_multimap::equal_range(&raw mut (*this).profilers, &raw const isolate);
         let mut it = range.first;
-        while !eq::<*mut Isolate, *mut CpuProfiler>(it, range.second) {
+        while !eq(it, range.second) {
             estimated_memory =
                 estimated_memory.wrapping_add(CpuProfiler::get_estimated_memory_usage((*it.arrow()).second));
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeCpuProfiler>>::inc(&raw mut it);
+            __hash_map_iterator::inc(&raw mut it);
         }
         estimated_memory
     }
@@ -1478,8 +1458,8 @@ impl CpuProfiler {
             naming_mode,
             logging_mode,
             p,
-            std::ptr::null_mut::<Symbolizer>(),
-            std::ptr::null_mut::<ProfilerEventsProcessor>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             p_2,
         );
     }
@@ -1500,17 +1480,14 @@ impl CpuProfiler {
         (*this).use_precise_sampling = true;
         (*this).sample_context_extractor = None;
         (*this).base_sampling_interval =
-            TimeDelta::from_microseconds(V8_FLAGS.cpu_profiler_sampling_interval.to_u32() as isize);
+            TimeDelta::from_microseconds(V8_FLAGS.cpu_profiler_sampling_interval.to_value() as isize);
         CodeEntryStorage::construct(&raw mut (*this).code_entries);
-        (*this).code_observer =
-            unique_ptr::<ProfilerCodeObserver, default_delete<ProfilerCodeObserver>>::with_p(test_code_observer);
-        (*this).profiles =
-            unique_ptr::<CpuProfilesCollection, default_delete<CpuProfilesCollection>>::with_p(test_profiles);
-        (*this).symbolizer = unique_ptr::<Symbolizer, default_delete<Symbolizer>>::with_p(test_symbolizer);
-        (*this).processor =
-            unique_ptr::<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>::with_p(test_processor);
-        (*this).profiler_listener = unique_ptr::<ProfilerListener, default_delete<ProfilerListener>>::new();
-        (*this).profiling_scope = unique_ptr::<ProfilingScope, default_delete<ProfilingScope>>::new();
+        (*this).code_observer = unique_ptr::with_ptr(test_code_observer);
+        (*this).profiles = unique_ptr::with_ptr(test_profiles);
+        (*this).symbolizer = unique_ptr::with_ptr(test_symbolizer);
+        (*this).processor = unique_ptr::with_ptr(test_processor);
+        (*this).profiler_listener = unique_ptr::new();
+        (*this).profiling_scope = unique_ptr::new();
         (*this).is_profiling = false;
         CpuProfilesCollection::set_cpu_profiler((*this).profiles.arrow(), this);
         CpuProfilersManager::add_profiler(get_profilers_manager(), isolate, this);
@@ -1520,44 +1497,48 @@ impl CpuProfiler {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(!(*this).is_profiling);
         CpuProfilersManager::remove_profiler(get_profilers_manager(), (*this).isolate, this);
         Self::disable_logging(this);
         unique_ptr::<CpuProfilesCollection, default_delete<CpuProfilesCollection>>::reset::<()>(
             &raw mut (*this).profiles,
-            std::ptr::null_mut::<CpuProfilesCollection>(),
+            ptr::null_mut(),
         );
         // We don't currently expect any references to refcounted strings to be
         // maintained with zero profiles after the code map is cleared.
+        // DCHECK(code_entries.strings().empty());
         unique_ptr::<ProfilingScope, default_delete<ProfilingScope>>::destroy_2::<()>(&raw mut (*this).profiling_scope);
-        unique_ptr::<ProfilerListener, default_delete<ProfilerListener>>::destroy::<(), (), ()>(
-            &raw mut (*this).profiler_listener,
-        );
-        unique_ptr::<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>::destroy::<(), (), ()>(
-            &raw mut (*this).processor,
-        );
-        unique_ptr::<Symbolizer, default_delete<Symbolizer>>::destroy_3(&raw mut (*this).symbolizer);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).profiler_listener);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).processor);
+        unique_ptr::destroy_3(&raw mut (*this).symbolizer);
         unique_ptr::<CpuProfilesCollection, default_delete<CpuProfilesCollection>>::destroy_2::<()>(
             &raw mut (*this).profiles,
         );
-        unique_ptr::<ProfilerCodeObserver, default_delete<ProfilerCodeObserver>>::destroy::<(), (), ()>(
-            &raw mut (*this).code_observer,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).code_observer);
         CodeEntryStorage::destroy(&raw mut (*this).code_entries);
     }
 }
 
-rt::forward!(CpuProfiler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CpuProfiler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl CpuProfiler {
-    pub unsafe fn set_sampling_interval(this: *mut Self, value: TimeDelta) { (*this).base_sampling_interval = value; }
+    pub unsafe fn set_sampling_interval(this: *mut Self, value: TimeDelta) {
+        rt::dcheck!(!(*this).is_profiling);
+        // DCHECK_GE(value, base::TimeDelta());
+        (*this).base_sampling_interval = value;
+    }
 
-    pub unsafe fn set_use_precise_sampling(this: *mut Self, value: bool) { (*this).use_precise_sampling = value; }
+    pub unsafe fn set_use_precise_sampling(this: *mut Self, value: bool) {
+        rt::dcheck!(!(*this).is_profiling);
+        (*this).use_precise_sampling = value;
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_sample_context_extractor(
         this: *mut Self,
         extractor: Option<unsafe fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
     ) {
+        rt::dcheck!(!(*this).is_profiling);
         (*this).sample_context_extractor = extractor;
     }
 
@@ -1599,13 +1580,14 @@ impl CpuProfiler {
         if !(*this).profiling_scope.to_bool() {
             return;
         }
+        // DCHECK(profiler_listener);
         unique_ptr::<ProfilingScope, default_delete<ProfilingScope>>::reset::<()>(
             &raw mut (*this).profiling_scope,
-            std::ptr::null_mut::<ProfilingScope>(),
+            ptr::null_mut(),
         );
         unique_ptr::<ProfilerListener, default_delete<ProfilerListener>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).profiler_listener,
-            std::ptr::null_mut::<ProfilerListener>(),
+            ptr::null_mut(),
         );
         ProfilerCodeObserver::clear_code_map((*this).code_observer.arrow());
     }
@@ -1654,14 +1636,7 @@ impl CpuProfiler {
         {
             rt::temp!(t, CpuProfilingOptions);
             CpuProfilingOptions::construct_move(t.p(), options);
-            Self::start_profiling_str(
-                this,
-                std::ptr::null::<i8>(),
-                t.live(),
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
-                    &raw mut delegate,
-                ),
-            )
+            Self::start_profiling_str(this, ptr::null(), t.live(), unique_ptr::new_move(&raw mut delegate))
         }
     }
 
@@ -1682,9 +1657,7 @@ impl CpuProfiler {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
-                    &raw mut delegate,
-                ),
+                unique_ptr::new_move(&raw mut delegate),
             )
         };
         // TODO(nicodubus): Revisit logic for if we want to do anything different for
@@ -1712,7 +1685,7 @@ impl CpuProfiler {
                     b'X' as i8,
                     trace_event_unique_category_group_enabled,
                     c"CpuProfiler::StartProfiling".as_ptr(),
-                    std::ptr::null::<i8>(),
+                    ptr::null(),
                     NO_ID,
                     NO_ID,
                     0,
@@ -1727,6 +1700,7 @@ impl CpuProfiler {
             Self::adjust_sampling_interval(this);
             Self::start_processor_if_not_started(this);
             // after start_processor_if_not_started processor must exist.
+            // DCHECK(processor);
             // Collect script rundown at the start of profiling if trace category is
             // turned on
             let mut source_rundown_trace_enabled = false;
@@ -1787,7 +1761,7 @@ impl CpuProfiler {
                     .base
                     .get_heap_object_if_weak_weak(&raw mut script_object)
                     {
-                        let script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(script_object);
+                        let script = cast::<Script, HeapObject, _, Tagged<Script>>(script_object);
                         if source_rundown_trace_enabled {
                             Script::trace_script_rundown(script.arrow());
                         }
@@ -1820,14 +1794,12 @@ impl CpuProfiler {
             rt::temp!(t, CpuProfilingOptions);
             Self::start_profiling_str(
                 this,
-                CpuProfilesCollection::get_name((*this).profiles.arrow(), <Tagged<Name>>::from_tagged::<String>(title)),
+                CpuProfilesCollection::get_name((*this).profiles.arrow(), Tagged::from_tagged(title)),
                 {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
-                    &raw mut delegate,
-                ),
+                unique_ptr::new_move(&raw mut delegate),
             )
         }
     }
@@ -1842,10 +1814,11 @@ impl CpuProfiler {
             return;
         }
         if !(*this).profiling_scope.to_bool() {
+            rt::dcheck!(matches!((*this).logging_mode, CpuProfilingLoggingMode::LazyLogging));
             Self::enable_logging(this);
         }
         if !(*this).symbolizer.to_bool() {
-            unique_ptr::<Symbolizer, default_delete<Symbolizer>>::assign_move_unique_ptr_2(
+            unique_ptr::assign_move_unique_ptr_2(
                 &raw mut (*this).symbolizer,
                 &mut rt::scoped(make_unique_symbolizer(ProfilerCodeObserver::instruction_stream_map(
                     (*this).code_observer.arrow(),
@@ -1888,12 +1861,12 @@ impl CpuProfiler {
         if !profile.is_null() {
             return Self::stop_profiling_u32(this, CpuProfile::id(profile));
         }
-        std::ptr::null_mut::<CpuProfile>()
+        ptr::null_mut()
     }
 
     pub unsafe fn stop_profiling_u32(this: *mut Self, id: u32) -> *mut CpuProfile {
         if !(*this).is_profiling {
-            return std::ptr::null_mut::<CpuProfile>();
+            return ptr::null_mut();
         }
         let last_profile = CpuProfilesCollection::is_last_profile_left((*this).profiles.arrow(), id);
         if last_profile {
@@ -1901,6 +1874,7 @@ impl CpuProfiler {
         }
         let profile = CpuProfilesCollection::stop_profiling((*this).profiles.arrow(), id);
         Self::adjust_sampling_interval(this);
+        // DCHECK(profiling_scope);
         if last_profile && matches!((*this).logging_mode, CpuProfilingLoggingMode::LazyLogging) {
             Self::disable_logging(this);
         }
@@ -1910,7 +1884,7 @@ impl CpuProfiler {
     pub unsafe fn stop_profiling_string(this: *mut Self, title: Tagged<String>) -> *mut CpuProfile {
         Self::stop_profiling(
             this,
-            CpuProfilesCollection::get_name((*this).profiles.arrow(), <Tagged<Name>>::from_tagged::<String>(title)),
+            CpuProfilesCollection::get_name((*this).profiles.arrow(), Tagged::from_tagged(title)),
         )
     }
 
@@ -1919,7 +1893,7 @@ impl CpuProfiler {
         ProfilerEventsProcessor::stop_synchronously((*this).processor.arrow());
         unique_ptr::<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).processor,
-            std::ptr::null_mut::<ProfilerEventsProcessor>(),
+            ptr::null_mut(),
         );
     }
 }

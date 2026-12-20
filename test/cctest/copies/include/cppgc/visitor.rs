@@ -17,10 +17,7 @@ impl RootVisitor {
         this: *mut Self,
         p: *const BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>,
     ) {
-        let object = Self::extract::<
-            BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>,
-            TestGarbagedCollectedData,
-        >(p);
+        let object = Self::extract(p);
         if object.is_null() {
             return;
         }
@@ -30,18 +27,15 @@ impl RootVisitor {
             TraceTraitBase::<TestGarbagedCollectedData>::get_trace_descriptor(object),
             Some(Self::handle_weak_test_garbaged_collected_data),
             p as *const rt::c_void,
-            Self::extract_location::<TestGarbagedCollectedData, WeakPersistentPolicy>(p),
+            Self::extract_location(p),
         );
     }
 
     #[inline]
     pub unsafe fn handle_weak_test_garbaged_collected_data(info: *const LivenessBroker, object: *const rt::c_void) {
         let weak = object as *const BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>;
-        if !LivenessBroker::is_heap_object_alive_test_garbaged_collected_data(
-            info,
-            BasicPersistent::<TestGarbagedCollectedData, WeakPersistentPolicy>::get_from_gc(weak),
-        ) {
-            BasicPersistent::<TestGarbagedCollectedData, WeakPersistentPolicy>::clear_from_gc(weak);
+        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
+            BasicPersistent::clear_from_gc(weak);
         }
     }
 }

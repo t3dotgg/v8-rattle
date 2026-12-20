@@ -14,6 +14,7 @@
 //
 // From third_party/google_benchmark_chrome/src/src/colorprint.cc, third_party/google_benchmark_chrome/src/src/colorprint.h
 
+use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::imports::{fileno, getenv, isatty, stdout, strcmp};
 use crate::lib::memory::{UniquePtrArray_2, allocator};
@@ -59,7 +60,7 @@ pub unsafe fn get_platform_color_code(color: LogColor) -> *const i8 {
         LogColor::COLOR_MAGENTA => c"5".as_ptr(),
         LogColor::COLOR_CYAN => c"6".as_ptr(),
         LogColor::COLOR_WHITE => c"7".as_ptr(),
-        _ => std::ptr::null::<i8>(),
+        _ => ptr::null(),
     }
 }
 
@@ -78,7 +79,7 @@ pub unsafe fn format_string_with_args(ret: *mut string, msg: *const i8, args: *m
         return;
     }
     if (ret_ as usize) < size {
-        *ret = string::with_s(local_buff as *const i8, rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(local_buff as *const i8, rt::zeroed!(allocator<i8>));
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
@@ -88,7 +89,7 @@ pub unsafe fn format_string_with_args(ret: *mut string, msg: *const i8, args: *m
     rt::va_copy(&raw mut args_cp2 as *mut rt::VaList, args as *mut rt::VaList);
     ret_ = vsnprintf(buff.get(), size, msg, &raw mut args_cp2 as *mut __va_list_tag);
     get_null_log_instance();
-    *ret = string::with_s(buff.get(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(buff.get(), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn format_string(ret: *mut string, msg: *const i8, va_: rt::Varargs) {

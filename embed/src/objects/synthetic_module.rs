@@ -25,45 +25,38 @@ impl SyntheticModule {
     ) -> MaybeDirectHandle<JSPromise> {
         // Module::evaluate returns the top-level capability of an already evaluated
         // or errored synthetic module.
-        let evaluating = Module::transition_status_synthetic_module::<
-            { ModuleStatus::Linked as i32 },
-            { ModuleStatus::Evaluating as i32 },
-        >(module);
+        let evaluating = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluating as i32 }, _>(module);
         let evaluation_steps = function_cast(Foreign::foreign_address::<{ SYNTHETIC_MODULE_TAG }>(
             Self::evaluation_steps(evaluating.arrow().arrow().arrow() as *const Self).arrow(),
         ));
         // Deliberately received as a v8::Local<v8::Value>: the deprecated callback
         // signature only promises a Promise, it doesn't guarantee one.
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Promise>::to_local_2::<Value>(
+        if !MaybeLocal::<Promise>::to_local_2(
             &rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(evaluation_steps)(
-                rt::same_bytes(Utils::to_local::<NativeContext, Context>(Isolate::native_context(isolate))),
+                rt::same_bytes(Utils::to_local::<_, Context>(Isolate::native_context(isolate))),
                 rt::same_bytes(Utils::to_local_module(DirectHandle::<Module>::from_direct_handle_synthetic_module(
                     evaluating,
                 ))),
             )),
             &raw mut result,
         ) {
-            Module::record_error::<Self, { ModuleStatus::Evaluating as i32 }>(
+            Module::record_error(
                 isolate,
                 evaluating,
-                direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate),
+                direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate),
             );
             return MaybeDirectHandle::new();
         }
-        let result_from_callback =
-            Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data);
+        let result_from_callback = Utils::open_direct_handle_data(Local::deref(&raw const result) as *const Data);
         check!(is_js_promise(result_from_callback.deref_object()), c"IsJSPromise(*result_from_callback)");
-        let capability = cast::<DirectHandle<Object>, DirectHandle<JSPromise>, JSPromise, Object>(result_from_callback);
+        let capability = cast::<JSPromise, Object, _, DirectHandle<JSPromise>>(result_from_callback);
         // The API contract is that the evaluation steps return a resolved promise on
         // success; the module's capability must settle with its status.
-        let evaluated = Module::transition_status_synthetic_module::<
-            { ModuleStatus::Evaluating as i32 },
-            { ModuleStatus::Evaluated as i32 },
-        >(evaluating);
+        let evaluated = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluated as i32 }, _>(evaluating);
         Module::set_top_level_capability(
             evaluated.arrow().arrow().arrow() as *mut Module,
-            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
+            TaggedUnion::from_tagged(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         MaybeDirectHandle::from_direct_handle(capability)

@@ -35,6 +35,8 @@ pub struct PerfectKeywordHash {
 
 impl PerfectKeywordHash {
     #[inline]
+    // DCHECK_LT(str[1] + 1, 129);
+    // DCHECK_LT(str[0], 129);
     pub unsafe fn hash(str_: *const i8, len: i32) -> u32 {
         len.wrapping_add(*(ASSO_VALUES.p() as *const u8).offset((*str_.add(1) as u8).wrapping_add(1) as isize) as i32)
             .wrapping_add(*(ASSO_VALUES.p() as *const u8).offset(*str_.add(0) as u8 as isize) as i32) as u32
@@ -192,6 +194,8 @@ impl PerfectKeywordHash {
     pub unsafe fn get_token(mut str_: *const i8, len: i32) -> TokenValue {
         if is_in_range_i32_enum(len, MIN_WORD_LENGTH, MAX_WORD_LENGTH) {
             let key = Self::hash(str_, len) & 0x7f;
+            rt::dcheck!((key as usize) < rt::len(PERFECT_KEYWORD_LENGTH_TABLE.p()));
+            rt::dcheck!((key as usize) < rt::len(PERFECT_KEYWORD_HASH_TABLE.p()));
             if len == *(PERFECT_KEYWORD_LENGTH_TABLE.p() as *const u8).offset(key as isize) as i32 {
                 let mut s = (*(PERFECT_KEYWORD_HASH_TABLE.p() as *const PerfectKeywordHashTableEntry)
                     .offset(key as isize))

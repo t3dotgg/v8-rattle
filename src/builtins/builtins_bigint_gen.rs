@@ -12,7 +12,6 @@ use crate::lib::source_location::source_location;
 use crate::lib::utility::make_pair;
 use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_1113_VALUE, SOURCE_LOCATION_IMPL_1309_VALUE, SOURCE_LOCATION_IMPL_1379_VALUE,
     SOURCE_LOCATION_IMPL_599_VALUE,
@@ -24,9 +23,7 @@ use crate::src::codegen::interface_descriptors::{
     I32PairToBigIntDescriptorParameterIndices, I64ToBigIntDescriptorParameterIndices,
 };
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::tnode::{
-    Int32T, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, TNode, Uint32T, UintPtrT, Word32T, WordT,
-};
+use crate::src::codegen::tnode::{Int32T, IntPtrT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, TNode, Uint32T, UintPtrT};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState, TypedCodeAssemblerVariable};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
@@ -52,9 +49,9 @@ impl BigIntBuiltinsAssembler {
         let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
         CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::signed(
+            TNode::from_t_node_int32_t(CodeAssembler::signed(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
+                TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
                     { BIT_FIELD_SHIFT_8 },
                     { BIT_FIELD_MASK_8 },
                 >(this as *mut CodeStubAssembler, bitfield)),
@@ -78,19 +75,20 @@ impl BigIntBuiltinsAssembler {
         sign: TNode<Uint32T>,
         length: TNode<IntPtrT>,
     ) {
+        const { assert!(BIT_FIELD_SHIFT_0 == 0) };
         let bitfield = CodeAssembler::unsigned(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::word32_or_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_shl(
+                TNode::from_t_node_int32_t(CodeAssembler::word32_shl(
                     &raw mut (*this).base.base_code_assembler,
                     CodeStubAssembler::truncate_int_ptr_to_int32(this as *mut CodeStubAssembler, length),
                     CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, BIT_FIELD_SHIFT_8),
                 )),
-                CodeAssembler::word32_and_word32_t_word32_t(
+                CodeAssembler::word32_and_2_word32_ts(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(sign),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint32_t(sign),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         <BitField<bool, 0, 1>>::MASK_BOOL as i32,
                     )),
@@ -100,7 +98,7 @@ impl BigIntBuiltinsAssembler {
         CodeStubAssembler::store_bigint_bitfield(
             this as *mut CodeStubAssembler,
             bigint,
-            TNode::<Word32T>::from_t_node_uint32_t(bitfield),
+            TNode::from_t_node_uint32_t(bitfield),
         );
     }
 
@@ -115,13 +113,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_absolute_add_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -136,13 +134,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_absolute_sub_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -163,19 +161,14 @@ impl BigIntBuiltinsAssembler {
         );
         CodeAssembler::unchecked_cast::<Int32T>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_machine_type_pair_machine_type_optional::<
-                BigInt,
-                BigInt,
-                BigInt,
-                ExternalReference,
-            >(
+            CodeAssembler::call_c_function_with_4_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 fn_.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::Int32()),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
+                optional::from_value(MachineType::Int32()),
+                make_pair(MachineType::AnyTagged(), result),
+                make_pair(MachineType::AnyTagged(), x),
+                make_pair(MachineType::AnyTagged(), y),
+                make_pair(MachineType::Pointer(), isolate_ptr),
             ),
         )
     }
@@ -197,19 +190,14 @@ impl BigIntBuiltinsAssembler {
         );
         CodeAssembler::unchecked_cast::<Int32T>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_machine_type_pair_machine_type_optional::<
-                BigInt,
-                BigInt,
-                BigInt,
-                ExternalReference,
-            >(
+            CodeAssembler::call_c_function_with_4_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 fn_.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::Int32()),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
+                optional::from_value(MachineType::Int32()),
+                make_pair(MachineType::AnyTagged(), result),
+                make_pair(MachineType::AnyTagged(), x),
+                make_pair(MachineType::AnyTagged(), y),
+                make_pair(MachineType::Pointer(), isolate_ptr),
             ),
         )
     }
@@ -231,19 +219,14 @@ impl BigIntBuiltinsAssembler {
         );
         CodeAssembler::unchecked_cast::<Int32T>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_machine_type_pair_machine_type_optional::<
-                BigInt,
-                BigInt,
-                BigInt,
-                ExternalReference,
-            >(
+            CodeAssembler::call_c_function_with_4_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 fn_.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::Int32()),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
+                optional::from_value(MachineType::Int32()),
+                make_pair(MachineType::AnyTagged(), result),
+                make_pair(MachineType::AnyTagged(), x),
+                make_pair(MachineType::AnyTagged(), y),
+                make_pair(MachineType::Pointer(), isolate_ptr),
             ),
         )
     }
@@ -259,13 +242,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_and_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -280,13 +263,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_and_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -301,13 +284,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_and_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -322,13 +305,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_or_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -343,13 +326,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_or_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -364,13 +347,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_or_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -385,13 +368,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_xor_pos_pos_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -406,13 +389,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_xor_neg_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -427,13 +410,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, BigInt>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_bitwise_xor_pos_neg_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::AnyTagged(), y),
         );
     }
 
@@ -448,13 +431,13 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_left_shift_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function::<BigInt, BigInt, IntPtrT>(
+        CodeAssembler::call_c_function_with_3_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_left_shift_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::IntPtr(), shift),
         );
     }
 
@@ -471,13 +454,13 @@ impl BigIntBuiltinsAssembler {
         );
         CodeAssembler::unchecked_cast::<Uint32T>(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function::<BigInt, Uint32T, IntPtrT>(
+            CodeAssembler::call_c_function_with_3_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 big_int_right_shift_result_length.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::Uint32()),
-                make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-                make_pair::<MachineType, TNode<Uint32T>>(MachineType::Uint32(), x_sign),
-                make_pair::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
+                optional::from_value(MachineType::Uint32()),
+                make_pair(MachineType::AnyTagged(), x),
+                make_pair(MachineType::Uint32(), x_sign),
+                make_pair(MachineType::IntPtr(), shift),
             ),
         )
     }
@@ -494,14 +477,14 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::mutable_big_int_right_shift_and_canonicalize_function(),
         );
-        CodeAssembler::call_c_function_machine_type_pair_machine_type_optional::<BigInt, BigInt, IntPtrT, Uint32T>(
+        CodeAssembler::call_c_function_with_4_cargs(
             &raw mut (*this).base.base_code_assembler,
             mutable_big_int_right_shift_and_canonicalize.to_node_ptr(),
-            optional::<MachineType>::from_v(MachineType::AnyTagged()),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
-            make_pair::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
-            make_pair::<MachineType, TNode<Uint32T>>(MachineType::Uint32(), must_round_down),
+            optional::from_value(MachineType::AnyTagged()),
+            make_pair(MachineType::AnyTagged(), result),
+            make_pair(MachineType::AnyTagged(), x),
+            make_pair(MachineType::IntPtr(), shift),
+            make_pair(MachineType::Uint32(), must_round_down),
         );
     }
 }
@@ -550,7 +533,7 @@ impl BigIntToI64Assembler {
         CodeStubAssembler::bigint_to_raw_bytes_with_var_low(this as *mut CodeStubAssembler, n, var_low, var_high);
         CodeAssembler::return_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
+            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_low)),
         );
     }
 
@@ -585,12 +568,9 @@ impl BigIntToI64Assembler {
         this: *mut Self,
         index: BigIntToI64DescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -638,8 +618,8 @@ impl BigIntToI32PairAssembler {
         CodeStubAssembler::bigint_to_raw_bytes_with_var_low(this as *mut CodeStubAssembler, bigint, var_low, var_high);
         CodeAssembler::return_word_t_with_value2(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
-            TNode::<WordT>::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::<UintPtrT>::value(var_high)),
+            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_low)),
+            TNode::from_t_node_uint_ptr_t(TypedCodeAssemblerVariable::value(var_high)),
         );
     }
 
@@ -674,12 +654,9 @@ impl BigIntToI32PairAssembler {
         this: *mut Self,
         index: BigIntToI32PairDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/proposal-bigint/#sec-to-big-int64
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -719,10 +696,7 @@ impl I64ToBigIntAssembler {
         let argument = Self::unchecked_parameter(this, I64ToBigIntDescriptorParameterIndices::Argument);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_bigint(CodeStubAssembler::bigint_from_int64(
-                this as *mut CodeStubAssembler,
-                argument,
-            )),
+            TNode::from_t_node_bigint(CodeStubAssembler::bigint_from_int64(this as *mut CodeStubAssembler, argument)),
         );
     }
 
@@ -779,7 +753,7 @@ impl I32PairToBigIntAssembler {
         let high = Self::unchecked_parameter(this, I32PairToBigIntDescriptorParameterIndices::High);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_bigint(CodeStubAssembler::bigint_from_int32_pair(
+            TNode::from_t_node_bigint(CodeStubAssembler::bigint_from_int32_pair(
                 this as *mut CodeStubAssembler,
                 low,
                 high,

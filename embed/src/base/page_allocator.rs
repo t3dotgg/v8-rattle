@@ -170,7 +170,7 @@ unsafe extern "C" fn page_allocator_vtable_can_allocate_shared_pages(p0: *mut Pa
 
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorVtable {
         destroy: page_allocator_vtable_destroy,
         delete: page_allocator_vtable_delete,
@@ -231,7 +231,7 @@ unsafe extern "C" fn shared_memory_mapping_vtable_get_memory(p0: *const SharedMe
 pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappingVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedMemoryMappingVtable {
             destroy: shared_memory_mapping_vtable_destroy,
             delete: shared_memory_mapping_vtable_delete,
@@ -281,7 +281,7 @@ unsafe extern "C" fn shared_memory_vtable_get_size(p0: *const SharedMemory) -> u
 
 pub static SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<SharedMemoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedMemoryVtable {
         destroy: shared_memory_vtable_destroy,
         delete: shared_memory_vtable_delete,

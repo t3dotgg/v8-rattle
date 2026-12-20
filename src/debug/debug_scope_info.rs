@@ -4,8 +4,9 @@
 //
 // From src/debug/debug-scope-info.cc, src/debug/debug-scope-info.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
 use crate::lib::unordered_map::{UnorderedMapI32Scope, eq};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
@@ -51,15 +52,14 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
 use crate::src::parsing::parsing::parse_program_scope_info;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapI32, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetI32, RawHashSetIteratorAstRawString, ne_2,
 };
@@ -81,6 +81,8 @@ pub struct DebugVariableInfo {
 impl DebugVariableInfo {
     /// LINT.IfChange(VariableIsExport)
     #[inline]
+    // DCHECK_EQ(location, VariableLocation::MODULE);
+    // DCHECK_NE(index, 0);
     pub unsafe fn is_export(this: *const Self) -> bool { (*this).index > 0 }
 }
 
@@ -208,6 +210,7 @@ pub const ALLOC_INFO_INDEX_SHIFT: i32 = 2;
 pub const MAX_ALLOC_INFO_INDEX: i32 = (1 << 29) - 1;
 
 pub unsafe fn encode_alloc_info(info: VariableAllocationInfo, index: i32) -> i32 {
+    rt::dcheck!(index >= -1);
     // Deliberately a CHECK: silently truncating here would hand the debugger a
     // plausible-looking but wrong slot index.
     let _cmp = cmp_le_impl_i32(index, MAX_ALLOC_INFO_INDEX);
@@ -222,7 +225,8 @@ pub unsafe fn decode_alloc_info(val: i32) -> pair<VariableAllocationInfo, i32> {
 
 pub unsafe fn get_scope_count(info: Tagged<DebugScriptScopeInfo>) -> i32 {
     let bytes = DebugScriptScopeInfo::numeric_data(info.arrow());
-    read_unaligned_value_str::<i32>(<PrimitiveArrayBase<ByteArray, u8>>::begin(
+    // DCHECK_GE(bytes->length().value(), INT32_SIZE);
+    read_unaligned_value_str(<PrimitiveArrayBase<ByteArray, u8>>::begin(
         bytes.arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
     ))
 }
@@ -235,7 +239,7 @@ pub unsafe fn get_scope_offset(info: Tagged<DebugScriptScopeInfo>, scope_index: 
     )
     .offset(INT32_SIZE as isize)
     .offset(scope_index.wrapping_mul(UINT32_SIZE) as isize) as *const u8;
-    read_unaligned_value_str::<u32>(ptr)
+    read_unaligned_value_str(ptr)
 }
 
 #[repr(C)]
@@ -250,19 +254,19 @@ impl ByteArrayWriter {
 
     #[inline]
     pub unsafe fn write<T: Copy>(this: *mut Self, value: T) {
-        write_unaligned_value::<T>((*this).cursor, value);
+        write_unaligned_value((*this).cursor, value);
         (*this).cursor = (*this).cursor.wrapping_add(size_of::<T>());
     }
 
     #[inline]
     pub unsafe fn write_debug_variable_entry(this: *mut Self, value: DebugVariableEntry) {
-        write_unaligned_value_2::<DebugVariableEntry>((*this).cursor, value);
+        write_unaligned_value_2((*this).cursor, value);
         (*this).cursor = (*this).cursor.wrapping_add(size_of::<DebugVariableEntry>());
     }
 
     #[inline]
     pub unsafe fn write_scope_record(this: *mut Self, value: *const ScopeRecord) {
-        write_unaligned_value_2::<ScopeRecord>((*this).cursor, *value);
+        write_unaligned_value_2((*this).cursor, *value);
         (*this).cursor = (*this).cursor.wrapping_add(size_of::<ScopeRecord>());
     }
 
@@ -296,14 +300,14 @@ impl DebugScriptScope {
         if parent_idx == -1 {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v(Self::from_index((*this).info, parent_idx))
+        optional::from_value(Self::from_index((*this).info, parent_idx))
     }
 
     pub unsafe fn first_child(this: *const Self) -> optional<Self> {
         if !<BitField<bool, 4, 1>>::decode::<{ <BitField<bool, 4, 1>>::MASK_BOOL }>(Self::flags(this)) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v(Self::from_index((*this).info, (*this).scope_index.wrapping_add(1)))
+        optional::from_value(Self::from_index((*this).info, (*this).scope_index.wrapping_add(1)))
     }
 
     pub unsafe fn next_sibling(this: *const Self) -> optional<Self> {
@@ -312,7 +316,7 @@ impl DebugScriptScope {
         }
         let sibling_ptr = Self::payload(this).add(Self::next_sibling_offset(this));
         let sibling_idx = read_unaligned_value_str::<i32>(sibling_ptr);
-        optional::from_v(Self::from_index((*this).info, sibling_idx))
+        optional::from_value(Self::from_index((*this).info, sibling_idx))
     }
 
     pub unsafe fn start_position(this: *const Self) -> i32 {
@@ -502,7 +506,7 @@ impl DebugScriptScope {
         if !Self::needs_context(this) {
             return -3;
         }
-        read_unaligned_value_str::<i32>(Self::payload(this).add(Self::context_id_offset(this)))
+        read_unaligned_value_str(Self::payload(this).add(Self::context_id_offset(this)))
     }
 
     /// Special Variables Info
@@ -528,7 +532,7 @@ impl DebugScriptScope {
 
     pub unsafe fn function_variable_payload(this: *const Self) -> *const u8 {
         if !Self::has_function_variable(this) {
-            return std::ptr::null::<u8>();
+            return ptr::null();
         }
         Self::payload(this).add(Self::function_variable_offset(this))
     }
@@ -544,7 +548,7 @@ impl DebugScriptScope {
     pub unsafe fn function_variable_name(this: *const Self) -> Tagged<InternalizedString> {
         let ptr = Self::function_variable_payload(this);
         if ptr.is_null() {
-            return <Tagged<InternalizedString>>::new();
+            return Tagged::new();
         }
         let name_index = read_unaligned_value_str::<i32>(ptr.offset(INT32_SIZE as isize));
         check_ge!(name_index, 0, c"name_index >= 0");
@@ -556,23 +560,13 @@ impl DebugScriptScope {
             )),
             c"static_cast<uint32_t>(name_index) < info_->string_table()->length().value()"
         );
-        checked_cast::<
-            TaggedObject,
-            Tagged<InternalizedString>,
-            InternalizedString,
-            Object,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            false,
-        >(<TaggedArrayBase<FixedArray, Object>>::get(
-            DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
-                as *const TaggedArrayBase<FixedArray, Object>,
-            name_index as u32,
-        ))
+        checked_cast::<InternalizedString, Object, _, _, _, _, _, _, _, _, _>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                name_index as u32,
+            ),
+        )
     }
 
     /// Local Variables Info
@@ -599,23 +593,13 @@ impl DebugScriptScope {
             )),
             c"static_cast<uint32_t>(entry.name_index) < info_->string_table()->length().value()"
         );
-        let name = checked_cast::<
-            TaggedObject,
-            Tagged<InternalizedString>,
-            InternalizedString,
-            Object,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            false,
-        >(<TaggedArrayBase<FixedArray, Object>>::get(
-            DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
-                as *const TaggedArrayBase<FixedArray, Object>,
-            entry.name_index().read_unaligned() as u32,
-        ));
+        let name = checked_cast::<InternalizedString, Object, _, Tagged<InternalizedString>, _, _, _, _, _, _, _>(
+            <TaggedArrayBase<FixedArray, Object>>::get(
+                DebugScriptScopeInfo::string_table((*this).info.arrow().arrow().arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                entry.name_index().read_unaligned() as u32,
+            ),
+        );
         DebugVariableInfo {
             name,
             location: BitField::<VariableLocation, 0, 4, u16>::decode::<
@@ -645,6 +629,8 @@ pub unsafe fn serialize_debug_script_scope_info(
     isolate: *mut Isolate,
     script_scope: *mut DeclarationScope,
 ) -> Handle<DebugScriptScopeInfo> {
+    rt::dcheck!(!script_scope.is_null());
+    // DCHECK(script_scope->is_toplevel_scope());
     let zone = Scope::zone(script_scope as *const Scope);
     let mut string_table = ZoneVector::<*const AstRawString>::new(zone);
     rt::object!(string_map = ZoneAbslFlatHashMapI32::construct(zone, 0));
@@ -652,18 +638,11 @@ pub unsafe fn serialize_debug_script_scope_info(
         let string_table = &raw mut string_table;
         move |mut raw_name: *const AstRawString| -> i32 {
             check_not_null!(raw_name, c"(raw_name) != nullptr");
-            let it = RawHashSetI32::find_mut::<
-                *const AstRawString,
-                map_slot_type<*const AstRawString, i32>,
-                FlatHashMapPolicyBase,
-            >(&raw mut (*string_map).base.base.base, &raw const raw_name);
-            if ne_2::<
-                FlatHashMapPolicy<*const AstRawString, i32>,
-                HashEqHash<*const AstRawString>,
-                HashEqEq<*const AstRawString>,
-                pair<*const AstRawString, i32>,
-                map_slot_type<*const AstRawString, i32>,
-            >(
+            let it = RawHashSetI32::find_mut::<_, map_slot_type<*const AstRawString, i32>, FlatHashMapPolicyBase, ()>(
+                &raw mut (*string_map).base.base.base,
+                &raw const raw_name,
+            );
+            if ne_2(
                 &raw const it,
                 &RawHashSetI32::end_mut::<map_slot_type<*const AstRawString, i32>>(
                     &raw mut (*string_map).base.base.base,
@@ -671,13 +650,13 @@ pub unsafe fn serialize_debug_script_scope_info(
             ) {
                 return (*RawHashSetIteratorAstRawString::arrow(&raw const it)).second;
             }
-            let mut index = checked_cast_i32_usize(ZoneVector::<*const AstRawString>::size(string_table));
-            RawHashSetI32::emplace::<*mut i32, FlatHashMapPolicyBase>(
+            let mut index = checked_cast_i32_usize(ZoneVector::size(string_table));
+            RawHashSetI32::emplace::<*mut i32, ()>(
                 &raw mut (*string_map).base.base.base,
                 &raw mut raw_name,
                 &raw mut index,
             );
-            ZoneVector::<*const AstRawString>::push_back_copy(string_table, &raw const raw_name);
+            ZoneVector::push_back_copy(string_table, &raw const raw_name);
             index
         }
     };
@@ -691,77 +670,58 @@ pub unsafe fn serialize_debug_script_scope_info(
         scope_to_index: &raw mut scope_to_index,
     };
     SerializeDebugScriptScopeInfoClosure::call(&raw const collect, &raw mut collect, script_scope as *mut Scope);
+    // DCHECK(!all_scopes.empty());
+    // DCHECK(!all_scopes[0]->is_with_scope());
     let scope_to_index = &raw mut scope_to_index;
     let find_scope_index = move |s: *mut Scope| -> i32 {
         if s.is_null() {
             return -1;
         }
-        let it = UnorderedMapI32Scope::find_mut(scope_to_index, &raw const s);
-        if !eq::<*mut Scope, i32>(it, UnorderedMapI32Scope::end_mut(scope_to_index)) {
-            (*it.arrow()).second
-        } else {
-            -1
-        }
+        let it = UnorderedMapI32Scope::find_mut_2(scope_to_index, &raw const s);
+        if !eq(it, UnorderedMapI32Scope::end_mut(scope_to_index)) { (*it.arrow()).second } else { -1 }
     };
+    // DCHECK_EQ(find_scope_index(all_scopes[0]->outer_scope()), -1);
     // Stage 1: Pre-calculate exact required byte size and scope offsets.
-    let mut total_size = (INT32_SIZE as usize).wrapping_add(
-        vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes).wrapping_mul(UINT32_SIZE as usize),
-    );
+    let mut total_size =
+        (INT32_SIZE as usize).wrapping_add(vector::size(&raw const all_scopes).wrapping_mul(UINT32_SIZE as usize));
     rt::scoped!(vector<u32, allocator<u32>>, offsets = vector::<u32, allocator<u32>>::new());
-    vector::<u32, allocator<u32>>::reserve(
-        &raw mut offsets,
-        vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes),
-    );
+    vector::<u32, allocator<u32>>::reserve_u32(&raw mut offsets, vector::size(&raw const all_scopes));
     let mut i: usize = 0;
-    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
-        vector::<u32, allocator<u32>>::push_back_move(&raw mut offsets, checked_cast_u32_usize(total_size));
+    while i < vector::size(&raw const all_scopes) {
+        vector::<u32, allocator<u32>>::push_back_u32(&raw mut offsets, checked_cast_u32_usize(total_size));
         total_size = total_size.wrapping_add(size_of::<ScopeRecord>());
-        if find_scope_index(Scope::sibling(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(
-            &raw mut all_scopes,
-            i,
-        ))) != -1
-        {
+        if find_scope_index(Scope::sibling(*vector::index_mut(&raw mut all_scopes, i))) != -1 {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::needs_context(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i)) {
+        if Scope::needs_context(*vector::index_mut(&raw mut all_scopes, i)) {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
-            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope_mut(*vector::<
-                *mut Scope,
-                allocator<*mut Scope>,
-            >::index_mut(
-                &raw mut all_scopes, i
+        if Scope::is_declaration_scope(*vector::index_mut(&raw mut all_scopes, i))
+            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope_mut(*vector::index_mut(
+                &raw mut all_scopes,
+                i,
             )))
         {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
-            && !DeclarationScope::arguments(Scope::as_declaration_scope_mut(
-                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
-            ))
-            .is_null()
+        if Scope::is_declaration_scope(*vector::index_mut(&raw mut all_scopes, i))
+            && !DeclarationScope::arguments(Scope::as_declaration_scope_mut(*vector::index_mut(&raw mut all_scopes, i)))
+                .is_null()
         {
             total_size = total_size.wrapping_add(INT32_SIZE as usize);
         }
-        if Scope::is_declaration_scope(*vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i))
-            && !DeclarationScope::function_var(Scope::as_declaration_scope_mut(*vector::<
-                *mut Scope,
-                allocator<*mut Scope>,
-            >::index_mut(
-                &raw mut all_scopes, i
+        if Scope::is_declaration_scope(*vector::index_mut(&raw mut all_scopes, i))
+            && !DeclarationScope::function_var(Scope::as_declaration_scope_mut(*vector::index_mut(
+                &raw mut all_scopes,
+                i,
             )))
             .is_null()
         {
             total_size = total_size.wrapping_add((2 * INT32_SIZE) as usize);
         }
         let var_count = checked_cast_i32_isize(distance_threaded_list_base_iterator(
-            <ThreadedListBase<Variable>>::begin_mut(Scope::locals(
-                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
-            )),
-            <ThreadedListBase<Variable>>::end_mut(Scope::locals(
-                *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i),
-            )),
+            ThreadedListBase::begin_mut(Scope::locals(*vector::index_mut(&raw mut all_scopes, i))),
+            ThreadedListBase::end_mut(Scope::locals(*vector::index_mut(&raw mut all_scopes, i))),
         ));
         total_size = total_size.wrapping_add((var_count as usize).wrapping_mul(size_of::<DebugVariableEntry>()));
         i += 1;
@@ -777,25 +737,22 @@ pub unsafe fn serialize_debug_script_scope_info(
     let mut header_writer = ByteArrayWriter::new(<PrimitiveArrayBase<ByteArray, u8>>::begin(
         byte_array.arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
     ) as usize);
-    ByteArrayWriter::write::<i32>(
-        &raw mut header_writer,
-        checked_cast_i32_usize(vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes)),
-    );
+    ByteArrayWriter::write(&raw mut header_writer, checked_cast_i32_usize(vector::size(&raw const all_scopes)));
     let mut i: usize = 0;
-    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
-        ByteArrayWriter::write::<u32>(
+    while i < vector::size(&raw const all_scopes) {
+        ByteArrayWriter::write(
             &raw mut header_writer,
-            *vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i),
+            *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut offsets, i),
         );
         i += 1;
     }
     let mut i: usize = 0;
-    while i < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes) {
+    while i < vector::size(&raw const all_scopes) {
         let record = (<PrimitiveArrayBase<ByteArray, u8>>::begin(
             byte_array.arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as usize)
-            .wrapping_add(*vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i) as usize);
-        let scope = *vector::<*mut Scope, allocator<*mut Scope>>::index_mut(&raw mut all_scopes, i);
+            .wrapping_add(*vector::<u32, allocator<u32>>::index_mut_u32(&raw mut offsets, i) as usize);
+        let scope = *vector::index_mut(&raw mut all_scopes, i);
         let next_sibling: i32 = find_scope_index(Scope::sibling(scope));
         let has_sibling = next_sibling != -1;
         let needs_context = Scope::needs_context(scope);
@@ -866,10 +823,11 @@ pub unsafe fn serialize_debug_script_scope_info(
             has_function_var,
         );
         let var_count = checked_cast_i32_isize(distance_threaded_list_base_iterator(
-            <ThreadedListBase<Variable>>::begin_mut(Scope::locals(scope)),
-            <ThreadedListBase<Variable>>::end_mut(Scope::locals(scope)),
+            ThreadedListBase::begin_mut(Scope::locals(scope)),
+            ThreadedListBase::end_mut(Scope::locals(scope)),
         ));
         let parent_scope_index: i32 = find_scope_index(Scope::outer_scope(scope));
+        rt::dcheck!((parent_scope_index == -1) == (i == 0));
         let mut writer = ByteArrayWriter::new(record);
         ByteArrayWriter::write_scope_record(
             &raw mut writer,
@@ -882,52 +840,57 @@ pub unsafe fn serialize_debug_script_scope_info(
             },
         );
         if has_sibling {
-            ByteArrayWriter::write::<i32>(&raw mut writer, next_sibling);
+            ByteArrayWriter::write(&raw mut writer, next_sibling);
         }
         if needs_context {
             // We only need the context ID to match DebugScopeInfo against runtime
             // ScopeInfo. V8 omits runtime ScopeInfo for any scope that doesn't need a
             // context so we don't need to waste the bytes.
-            ByteArrayWriter::write::<i32>(&raw mut writer, Scope::unique_id_in_script(scope));
+            ByteArrayWriter::write(&raw mut writer, Scope::unique_id_in_script(scope));
         }
         if has_this_decl {
             let var = DeclarationScope::receiver(Scope::as_declaration_scope_mut(scope));
+            rt::dcheck!(!matches!(Variable::location(var), VariableLocation::LOOKUP));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
                 VariableAllocationInfo::STACK
             };
-            ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
+            ByteArrayWriter::write(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
         }
         if has_arguments {
             let var = DeclarationScope::arguments(Scope::as_declaration_scope_mut(scope));
+            rt::dcheck!(!matches!(Variable::location(var), VariableLocation::LOOKUP));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
                 VariableAllocationInfo::STACK
             };
-            ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
+            ByteArrayWriter::write(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
         }
         if has_function_var {
             let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
+            rt::dcheck!(!matches!(Variable::location(var), VariableLocation::LOOKUP));
             let info: VariableAllocationInfo = if matches!(Variable::location(var), VariableLocation::CONTEXT) {
                 VariableAllocationInfo::CONTEXT
             } else {
                 VariableAllocationInfo::STACK
             };
-            ByteArrayWriter::write::<i32>(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
+            ByteArrayWriter::write(&raw mut writer, encode_alloc_info(info, Variable::index(var)));
             let name_index: i32 = get_or_insert_string(Variable::raw_name(var));
-            ByteArrayWriter::write::<i32>(&raw mut writer, name_index);
+            ByteArrayWriter::write(&raw mut writer, name_index);
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
-        let end = <ThreadedListBase<Variable>>::end_mut(range);
+        let mut begin = ThreadedListBase::begin_mut(range);
+        let end = ThreadedListBase::end_mut(range);
         while !begin.eq(end) {
-            let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
+            let var = *ThreadedListBaseIterator::deref(&raw mut begin);
+            rt::dcheck!(Variable::scope(var) == scope);
             // Variables declared in locals() must be statically allocated (or
             // unallocated if unused). They must never require dynamic lookup against
             // an outer context (e.g. VariableLocation::LOOKUP), which would indicate
             // dependence on outer runtime scopes such as WithScopes.
+            rt::dcheck!(!matches!(Variable::location(var), VariableLocation::LOOKUP));
             let raw = Variable::raw_name(var);
             // LINT.IfChange(variable_is_synthetic)
             // Keep in sync with ScopeInfo::variable_is_synthetic() in
@@ -975,51 +938,47 @@ pub unsafe fn serialize_debug_script_scope_info(
                 *v.name_index() = get_or_insert_string(Variable::raw_name(var));
                 v
             });
-            <ThreadedListBaseIterator<Variable>>::inc(&raw mut begin);
+            ThreadedListBaseIterator::inc(&raw mut begin);
         }
-        let expected_size: usize = (if i + 1 < vector::<*mut Scope, allocator<*mut Scope>>::size(&raw const all_scopes)
-        {
-            *vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i + 1) as usize
+        let expected_size: usize = (if i + 1 < vector::size(&raw const all_scopes) {
+            *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut offsets, i + 1) as usize
         } else {
             total_size
         })
-        .wrapping_sub(*vector::<u32, allocator<u32>>::index_mut(&raw mut offsets, i) as usize);
+        .wrapping_sub(*vector::<u32, allocator<u32>>::index_mut_u32(&raw mut offsets, i) as usize);
         check_eq_3!(writer.cursor(), record.wrapping_add(expected_size), c"writer.cursor() == record + expected_size");
         i += 1;
     }
-    let final_string_table: DirectHandle<FixedArray> =
-        if ZoneVector::<*const AstRawString>::empty(&raw const string_table) {
-            DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ))
-        } else {
-            let string_count = checked_cast_u32_usize(ZoneVector::<*const AstRawString>::size(&raw const string_table));
-            let table = FactoryBase::<Factory>::new_fixed_array(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string_count,
-                AllocationType::Old,
-                AllocationHint::new(),
+    let final_string_table: DirectHandle<FixedArray> = if ZoneVector::empty(&raw const string_table) {
+        DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ))
+    } else {
+        let string_count = checked_cast_u32_usize(ZoneVector::size(&raw const string_table));
+        let table = FactoryBase::<Factory>::new_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            string_count,
+            AllocationType::Old,
+            AllocationHint::new(),
+        );
+        for i in 0..string_count {
+            let str_ = DirectHandle::from_handle(AstRawString::string(*ZoneVector::index_mut(
+                &raw mut string_table,
+                i as usize,
+            )));
+            check!(is_internalized_string_heap_object(str_.deref().base), c"IsInternalizedString(*str)");
+            <TaggedArrayBase<FixedArray, Object>>::set_value(
+                table.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                i,
+                TaggedObject::from_tagged_impl(str_.deref().base.base),
+                DEFAULT_MODE,
             );
-            for i in 0..string_count {
-                let str_ = DirectHandle::<InternalizedString>::from_handle(AstRawString::string(*ZoneVector::<
-                    *const AstRawString,
-                >::index_mut(
-                    &raw mut string_table,
-                    i as usize,
-                )));
-                check!(is_internalized_string_heap_object(str_.deref().base), c"IsInternalizedString(*str)");
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    table.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    i,
-                    TaggedObject::from_tagged_impl(str_.deref().base.base),
-                    DEFAULT_MODE,
-                );
-            }
-            DirectHandle::<FixedArray>::from_handle(table)
-        };
+        }
+        DirectHandle::from_handle(table)
+    };
     Factory::new_debug_script_scope_info(
         Isolate::factory(isolate),
-        DirectHandle::<ByteArray>::from_handle(byte_array),
+        DirectHandle::from_handle(byte_array),
         final_string_table,
     )
 }
@@ -1034,9 +993,9 @@ pub struct SerializeDebugScriptScopeInfoClosure {
 impl SerializeDebugScriptScopeInfoClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, self_: *mut Self, mut scope: *mut Scope) {
-        let mut index = checked_cast_i32_usize(vector::<*mut Scope, allocator<*mut Scope>>::size((*this).all_scopes));
-        vector::<*mut Scope, allocator<*mut Scope>>::push_back_copy((*this).all_scopes, scope);
-        UnorderedMapI32Scope::emplace::<*mut *mut Scope, *mut i32, *mut *mut Scope, *mut i32, *mut Scope, i32>(
+        let mut index = checked_cast_i32_usize(vector::size((*this).all_scopes));
+        vector::push_back_copy((*this).all_scopes, scope);
+        UnorderedMapI32Scope::emplace::<*mut *mut Scope, *mut i32, i32>(
             (*this).scope_to_index,
             &raw mut scope,
             &raw mut index,
@@ -1055,7 +1014,7 @@ pub unsafe fn ensure_debug_script_scope_info(
 ) -> Handle<DebugScriptScopeInfo> {
     let cached_info = Debug::get_script_scope_info(Isolate::debug(isolate), script);
     if !cached_info.is_null() {
-        return handle::<Tagged<DebugScriptScopeInfo>, DebugScriptScopeInfo>(cached_info.deref(), isolate);
+        return handle::<DebugScriptScopeInfo, Tagged<DebugScriptScopeInfo>>(cached_info.deref(), isolate);
     }
     check!(is_string_heap_object(Script::source(script.arrow().arrow().arrow()).base), c"IsString(script->source())");
     // UnoptimizedCompileFlags::for_script_compile automatically initializes flags
@@ -1076,8 +1035,8 @@ pub unsafe fn ensure_debug_script_scope_info(
     let mut maybe_outer_scope = MaybeDirectHandle::<ScopeInfo>::new();
     if Script::has_eval_from_scope_info(script.arrow().arrow().arrow()) {
         maybe_outer_scope =
-            MaybeDirectHandle::<ScopeInfo>::from_direct_handle(direct_handle_tagged::<Tagged<ScopeInfo>, ScopeInfo>(
-                cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Object>(Script::eval_from_scope_info(
+            MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<ScopeInfo, Tagged<ScopeInfo>>(
+                cast::<ScopeInfo, Object, _, Tagged<ScopeInfo>>(Script::eval_from_scope_info(
                     script.arrow().arrow().arrow(),
                 )),
                 isolate,
@@ -1090,11 +1049,7 @@ pub unsafe fn ensure_debug_script_scope_info(
         return Handle::null();
     }
     let debug_info = serialize_debug_script_scope_info(isolate, FunctionLiteral::scope(ParseInfo::literal(info)));
-    Debug::set_script_scope_info(
-        Isolate::debug(isolate),
-        script,
-        DirectHandle::<DebugScriptScopeInfo>::from_handle(debug_info),
-    );
+    Debug::set_script_scope_info(Isolate::debug(isolate), script, DirectHandle::from_handle(debug_info));
     debug_info
 }
 
@@ -1116,7 +1071,7 @@ pub unsafe fn find_closure_scope_i32(
             && DebugScriptScope::start_position(&raw const scope) == start_position
             && DebugScriptScope::end_position(&raw const scope) == end_position
         {
-            return optional::from_v(scope);
+            return optional::from_value(scope);
         }
     }
     optional::from_nullopt_t(NULLOPT)
@@ -1128,7 +1083,7 @@ pub unsafe fn find_closure_scope(
 ) -> optional<DebugScriptScope> {
     let scope_type = ScopeInfo::scope_type(SharedFunctionInfo::scope_info(shared.arrow()).arrow());
     if !matches!(scope_type, ScopeType::FUNCTION_SCOPE) {
-        return optional::from_v(DebugScriptScope::from_index(info, 0));
+        return optional::from_value(DebugScriptScope::from_index(info, 0));
     }
     find_closure_scope_i32(
         info,
@@ -1142,30 +1097,28 @@ pub unsafe fn find_closure_scope(
 /// the tightest bounds around `position`.
 pub unsafe fn narrow_to_innermost_scope(scope: DebugScriptScope, position: i32, best: *mut DebugScriptScope) {
     let mut child = DebugScriptScope::first_child(&raw const scope);
-    while __optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
-        &raw const child.base.base.base.base.base,
-    ) {
+    while __optional_storage_base::has_value_2(&raw const child.base.base.base.base.base) {
         'next: {
-            if DebugScriptScope::is_function_scope(optional::<DebugScriptScope>::arrow_mut(&raw mut child)) {
+            if DebugScriptScope::is_function_scope(optional::arrow_mut(&raw mut child)) {
                 break 'next;
             }
             // Update `*best` if `child` contains `position` and is a tighter fit than
             // the currently best scope. Generators have the same source position as
             // the scope they belong to, so we also check for equality.
             if DebugScriptScope::contains_position(
-                optional::<DebugScriptScope>::arrow_mut(&raw mut child),
+                optional::arrow_mut(&raw mut child),
                 position,
                 /* is_closure_found= */ true,
-            ) && DebugScriptScope::start_position(optional::<DebugScriptScope>::arrow_mut(&raw mut child))
+            ) && DebugScriptScope::start_position(optional::arrow_mut(&raw mut child))
                 >= DebugScriptScope::start_position(best)
-                && DebugScriptScope::end_position(optional::<DebugScriptScope>::arrow_mut(&raw mut child))
+                && DebugScriptScope::end_position(optional::arrow_mut(&raw mut child))
                     <= DebugScriptScope::end_position(best)
             {
-                *best = *optional::<DebugScriptScope>::deref_mut_2(&raw mut child);
+                *best = *optional::deref_mut_2(&raw mut child);
             }
-            narrow_to_innermost_scope(*optional::<DebugScriptScope>::deref_mut_2(&raw mut child), position, best);
+            narrow_to_innermost_scope(*optional::deref_mut_2(&raw mut child), position, best);
         }
-        child = DebugScriptScope::next_sibling(optional::<DebugScriptScope>::arrow_mut(&raw mut child));
+        child = DebugScriptScope::next_sibling(optional::arrow_mut(&raw mut child));
     }
 }
 
@@ -1181,32 +1134,24 @@ pub unsafe fn find_eval_outer_scope(isolate: *mut Isolate, script: DirectHandle<
     {
         return optional::from_nullopt_t(NULLOPT);
     }
-    let outer_shared = DirectHandle::<SharedFunctionInfo>::with_object(
-        Script::eval_from_shared(script.arrow().arrow().arrow()),
-        isolate,
-    );
+    let outer_shared = DirectHandle::with_object(Script::eval_from_shared(script.arrow().arrow().arrow()), isolate);
     if !is_script_heap_object(SharedFunctionInfo::script(outer_shared.arrow().arrow().arrow())) {
         return optional::from_nullopt_t(NULLOPT);
     }
-    let outer_script = DirectHandle::<Script>::with_object(
-        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-            outer_shared.arrow().arrow().arrow(),
-        )),
+    let outer_script = DirectHandle::with_object(
+        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(outer_shared.arrow().arrow().arrow())),
         isolate,
     );
     let outer_info = ensure_debug_script_scope_info(isolate, outer_script);
     if outer_info.base.is_null() {
         return optional::from_nullopt_t(NULLOPT);
     }
-    let mut closure_scope =
-        find_closure_scope(DirectHandle::<DebugScriptScopeInfo>::from_handle(outer_info), outer_shared.deref());
-    if !__optional_storage_base::<DebugScriptScope, OptionalDestructBaseTrue<DebugScriptScope>>::has_value_2(
-        &raw const closure_scope.base.base.base.base.base,
-    ) {
+    let mut closure_scope = find_closure_scope(DirectHandle::from_handle(outer_info), outer_shared.deref());
+    if !__optional_storage_base::has_value_2(&raw const closure_scope.base.base.base.base.base) {
         return optional::from_nullopt_t(NULLOPT);
     }
-    optional::from_v(find_innermost_scope(
-        *optional::<DebugScriptScope>::deref_mut_2(&raw mut closure_scope),
+    optional::from_value(find_innermost_scope(
+        *optional::deref_mut_2(&raw mut closure_scope),
         Script::get_eval_position(isolate, script),
     ))
 }

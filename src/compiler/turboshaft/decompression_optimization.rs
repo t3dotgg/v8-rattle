@@ -4,12 +4,14 @@
 //
 // From src/compiler/turboshaft/decompression-optimization.cc
 
-use crate::lib::iterator::{ne_operation, reverse_iterator};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::lib::iterator::{ne, reverse_iterator};
 use crate::lib::span::span;
 use crate::src::base::iterator::{iterator_range, reversed_iterator_range};
 use crate::src::base::vector::ConstVector;
 use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator};
+use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{Any, BlockIndex, OpIndex, Untagged, Word};
 use crate::src::compiler::turboshaft::operations::{
     CallOp, ChangeOp, ComparisonOp, ConstantOp, ConstantOpKind, DidntThrowOp, LoadOp, Opcode, Operation, OperationT,
@@ -52,8 +54,8 @@ impl DecompressionAnalyzer {
         (*this).is_wasm = is_wasm;
         (*this).needs_decompression =
             FixedOpIndexSidetable::<u8>::new_u8(Graph::op_id_count(graph) as usize, phase_zone, graph);
-        (*this).candidates = ZoneVector::<OpIndex>::new(phase_zone);
-        ZoneVector::<OpIndex>::reserve(&raw mut (*this).candidates, (Graph::op_id_count(graph) / 8) as usize);
+        (*this).candidates = ZoneVector::new(phase_zone);
+        ZoneVector::reserve(&raw mut (*this).candidates, (Graph::op_id_count(graph) / 8) as usize);
     }
 
     #[inline]
@@ -73,7 +75,7 @@ impl DecompressionAnalyzer {
 
     #[inline]
     pub unsafe fn needs_decompression(this: *mut Self, op: OpIndex) -> bool {
-        *FixedOpIndexSidetable::<u8>::index_mut(&raw mut (*this).needs_decompression, op) != 0
+        *FixedOpIndexSidetable::index_mut(&raw mut (*this).needs_decompression, op) != 0
     }
 
     #[inline]
@@ -83,35 +85,29 @@ impl DecompressionAnalyzer {
 
     #[inline]
     pub unsafe fn mark_as_needs_decompression(this: *mut Self, op: OpIndex) -> bool {
-        let p = FixedOpIndexSidetable::<u8>::index_mut(&raw mut (*this).needs_decompression, op);
+        let p = FixedOpIndexSidetable::index_mut(&raw mut (*this).needs_decompression, op);
         *p = true as u8;
         *p != 0
     }
 
     #[inline]
     pub unsafe fn process_block_no_is_loop(this: *mut Self, block: *const Block, next_block_id: *mut i32) {
-        let range = reversed_iterator_range::<
-            *const iterator_range<OperationIterator<*const Graph>>,
-            OperationIterator<*const Graph>,
-        >(&Graph::operations((*this).graph, block));
-        let mut begin = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::begin_2(&raw const range);
-        let end = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::end_2(&raw const range);
-        while ne_operation::<*const Graph>(begin, end) {
+        let range = reversed_iterator_range(&Graph::operations((*this).graph, block));
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
+        while ne(begin, end) {
             let op = begin.deref::<*const Operation>();
             Self::process_operation(this, op);
-            reverse_iterator::<OperationIterator<*const Graph>>::inc_2(&raw mut begin);
+            reverse_iterator::inc(&raw mut begin);
         }
     }
 
     #[inline]
     pub unsafe fn process_block_is_loop(this: *mut Self, block: *const Block, next_block_id: *mut i32) {
-        let range = reversed_iterator_range::<
-            *const iterator_range<OperationIterator<*const Graph>>,
-            OperationIterator<*const Graph>,
-        >(&Graph::operations((*this).graph, block));
-        let mut begin = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::begin_2(&raw const range);
-        let end = iterator_range::<reverse_iterator<OperationIterator<*const Graph>>>::end_2(&raw const range);
-        while ne_operation::<*const Graph>(begin, end) {
+        let range = reversed_iterator_range(&Graph::operations((*this).graph, block));
+        let mut begin = iterator_range::begin_2(&raw const range);
+        let end = iterator_range::end_2(&raw const range);
+        while ne(begin, end) {
             let op = begin.deref::<*const Operation>();
             if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op)
                 && Self::needs_decompression_operation(this, op)
@@ -123,7 +119,7 @@ impl DecompressionAnalyzer {
                 }
             }
             Self::process_operation(this, op);
-            reverse_iterator::<OperationIterator<*const Graph>>::inc_2(&raw mut begin);
+            reverse_iterator::inc(&raw mut begin);
         }
     }
 
@@ -143,7 +139,7 @@ impl DecompressionAnalyzer {
                 }
             }
         }
-        std::ptr::null::<CallOp>()
+        ptr::null()
     }
 }
 
@@ -176,12 +172,12 @@ impl DecompressionAnalyzer {
                 // Replicate the phi's state for its inputs.
                 let phi = Operation::cast::<PhiOp>(op);
                 if Self::needs_decompression_operation(this, op) {
-                    let range = OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>);
+                    let range = OperationT::inputs(phi as *const OperationT<PhiOp>);
                     for input in rt::values(range.begin(), range.end()) {
                         Self::mark_as_needs_decompression(this, input);
                     }
                 } else {
-                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
+                    ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Comparison => {
@@ -218,17 +214,17 @@ impl DecompressionAnalyzer {
                 {
                     Self::mark_as_needs_decompression(this, TaggedBitcastOp::input(bitcast));
                 } else {
-                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
+                    ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Constant => {
                 if !Self::needs_decompression_operation(this, op) {
-                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
+                    ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::Load => {
                 if !Self::needs_decompression_operation(this, op) {
-                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
+                    ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
                 let load = Operation::cast::<LoadOp>(op);
                 if !LoadOp::index(load).base.valid()
@@ -257,7 +253,7 @@ impl DecompressionAnalyzer {
                     && (*param).parameter_index > 0
                     && !Self::needs_decompression_operation(this, op)
                 {
-                    ZoneVector::<OpIndex>::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
+                    ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                 }
             }
             Opcode::DidntThrow => 'switch: {
@@ -266,10 +262,7 @@ impl DecompressionAnalyzer {
                         && eq((*Operation::outputs_rep(op).index(0)).base, RegisterRepresentation::tagged().base)
                         && !Self::needs_decompression_operation(this, op)
                     {
-                        ZoneVector::<OpIndex>::push_back(
-                            &raw mut (*this).candidates,
-                            &mut Graph::index((*this).graph, op),
-                        );
+                        ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                     }
                     break 'switch;
                 }
@@ -284,10 +277,7 @@ impl DecompressionAnalyzer {
                     if eq((*proj).rep.base, RegisterRepresentation::tagged().base)
                         && !Self::needs_decompression_operation(this, op)
                     {
-                        ZoneVector::<OpIndex>::push_back(
-                            &raw mut (*this).candidates,
-                            &mut Graph::index((*this).graph, op),
-                        );
+                        ZoneVector::push_back(&raw mut (*this).candidates, &mut Graph::index((*this).graph, op));
                     }
                     break 'switch;
                 }
@@ -309,6 +299,7 @@ impl DecompressionAnalyzer {
     /// compressed and decompressed using complex addressing mode. If not, marks it
     /// as needing decompressiong.
     pub unsafe fn mark_addressing_base(this: *mut Self, base_idx: OpIndex) {
+        rt::dcheck!(true);
         let base = Graph::get((*this).graph, base_idx);
         let load = Operation::try_cast::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(base);
         if !load.is_null() && (*load).loaded_rep.is_compressible_tagged() {
@@ -351,8 +342,8 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
     rt::object!(analyzer = DecompressionAnalyzer::construct(graph, phase_zone, is_wasm));
     DecompressionAnalyzer::run(analyzer);
     for op_idx in rt::values(
-        ZoneVector::<OpIndex>::begin_mut(&raw mut (*analyzer).candidates),
-        ZoneVector::<OpIndex>::end_mut(&raw mut (*analyzer).candidates),
+        ZoneVector::begin_mut(&raw mut (*analyzer).candidates),
+        ZoneVector::end_mut(&raw mut (*analyzer).candidates),
     ) {
         let op = Graph::get_mut(graph, op_idx);
         if DecompressionAnalyzer::needs_decompression_operation(analyzer, op) {
@@ -374,6 +365,7 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
             Opcode::Load => {
                 let load = Operation::cast_mut::<LoadOp>(op);
                 if (*load).loaded_rep.is_compressible_tagged() {
+                    // DCHECK_EQ(load.result_rep, any_of(RegisterRepresentation::Tagged(), RegisterRepresentation::compressed()));
                     (*load).result_rep = RegisterRepresentation::compressed();
                 }
             }
@@ -388,15 +380,21 @@ pub unsafe fn run_decompression_optimization(graph: *mut Graph, phase_zone: *mut
                 }
             }
             Opcode::Parameter => {
+                rt::dcheck!(is_wasm);
                 let param = Operation::cast_mut::<ParameterOp>(op);
+                // DCHECK_EQ(param.rep, any_of(RegisterRepresentation::Tagged(), RegisterRepresentation::compressed()));
                 (*param).rep = RegisterRepresentation::compressed();
             }
             Opcode::DidntThrow => {
                 let didnt_throw = Operation::cast_mut::<DidntThrowOp>(op);
+                // DCHECK_EQ(didnt_throw.outputs_rep().size(), 1);
+                // DCHECK_EQ(didnt_throw.outputs_rep()[0], any_of(RegisterRepresentation::Tagged(),
+                //     RegisterRepresentation::compressed()));
                 (*didnt_throw).results_rep = COMPRESSED_REPS.p();
             }
             Opcode::Projection => {
                 let proj = Operation::cast_mut::<ProjectionOp>(op);
+                // DCHECK_EQ(proj.rep, any_of(RegisterRepresentation::Tagged(), RegisterRepresentation::compressed()));
                 (*proj).rep = RegisterRepresentation::compressed();
             }
             _ => {}
@@ -415,6 +413,6 @@ pub static COMPRESSED_REPS: rt::Const<ConstVector<RegisterRepresentation>> =
         span: span::<RegisterRepresentation, *const RegisterRepresentation> {
             __data: COMPRESSED_REP_STATIC.p(),
             __size: 1,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     });

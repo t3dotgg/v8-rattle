@@ -369,7 +369,11 @@ pub unsafe fn from_unix_duration(d: Duration) -> Time { Time::new(d) }
 #[inline]
 pub unsafe fn from_int64(v: isize, p2: nano) -> Duration {
     // Subsecond ratios cannot overflow.
-    make_normalized_duration(v / 1000000000, v % 1000000000 * TICKS_PER_NANOSECOND * 1000 * 1000 * 1000 / 1000000000)
+    make_normalized_duration(
+        v / 1000000000,
+        (v % 1000000000).wrapping_mul(TICKS_PER_NANOSECOND).wrapping_mul(1000).wrapping_mul(1000).wrapping_mul(1000)
+            / 1000000000,
+    )
 }
 
 #[cfg(feature = "unittests")]

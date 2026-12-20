@@ -30,7 +30,6 @@ pub unsafe fn copy_trace_object_parameter(buffer: *mut *mut i8, member: *mut *co
 }
 
 impl TraceObject {
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn initialize(
         this: *mut Self,
         phase: i8,
@@ -70,11 +69,7 @@ impl TraceObject {
                 *arg_values.offset(i as isize);
             *(&raw mut (*this).arg_types as *mut u8).offset(i as isize) = *arg_types.offset(i as isize);
             if *arg_types.offset(i as isize) == 8 {
-                unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::assign_move::<
-                    (),
-                    (),
-                    (),
-                >(
+                unique_ptr::assign_move::<(), (), ()>(
                     (&raw mut (*this).arg_convertables
                         as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>)
                         .offset(i as isize),

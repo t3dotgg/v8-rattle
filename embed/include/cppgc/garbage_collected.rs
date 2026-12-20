@@ -20,6 +20,6 @@ unsafe extern "C" fn garbage_collected_mixin_vtable_trace(p0: *const GarbageColl
 pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixinVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GarbageCollectedMixinVtable { trace: garbage_collected_mixin_vtable_trace },
     },));

@@ -18,8 +18,8 @@ impl Object {
     #[inline]
     pub unsafe fn to_integer_handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Number> {
         if is_smi_object(input.deref_object()) {
-            return MaybeHandle::from_handle::<Smi>(cast::<Handle<Self>, Handle<Smi>, Smi, Self>(input));
+            return MaybeHandle::from_handle(cast::<Smi, Self, _, Handle<Smi>>(input));
         }
-        Self::convert_to_integer_handle(isolate, cast::<Handle<Self>, Handle<Self>, Self, Self>(input))
+        Self::convert_to_integer_handle(isolate, cast::<Self, Self, _, _>(input))
     }
 }

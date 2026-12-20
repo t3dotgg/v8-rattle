@@ -4,6 +4,7 @@
 //
 // From src/base/atomic-utils.h
 
+use std::marker::PhantomData;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::atomicops::{
@@ -26,7 +27,7 @@ use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
 #[derive(Clone, Copy)]
 pub struct AtomicValue<T> {
     pub value: isize,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "testing")]
@@ -43,7 +44,7 @@ pub type AtomicValueLockedQueueNode_3 =
 #[derive(Clone, Copy)]
 pub struct AtomicValueCastHelper<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl AtomicValueCastHelper<bool> {
@@ -58,7 +59,7 @@ impl AtomicValueCastHelper<bool> {
 #[derive(Clone, Copy)]
 pub struct AtomicValueCastHelperPtr<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> AtomicValueCastHelperPtr<*mut T> {
@@ -75,7 +76,7 @@ impl<T: Copy> AtomicValue<T> {
     where
         U: ToStorageTypeLockedQueueNode<T>,
     {
-        Self { value: <U as ToStorageTypeLockedQueueNode<T>>::to_storage_type(initial), _of: std::marker::PhantomData }
+        Self { value: <U as ToStorageTypeLockedQueueNode<T>>::to_storage_type(initial), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -110,12 +111,12 @@ pub trait ToReturnType_2<T>: Sized {
     unsafe fn to_return_type(value: isize) -> T;
 }
 
-rt::forward!(AtomicValueCastHelper<bool> as ToStorageTypeLockedQueueNode<bool>: to_storage_type(value: bool) -> isize = AtomicValueCastHelper::<bool>::to_storage_type);
+rt::forward!(AtomicValueCastHelper<bool> as ToStorageTypeLockedQueueNode<bool>: to_storage_type(value: bool) -> isize = Self::to_storage_type);
 #[cfg(feature = "unittests")]
-rt::forward!(AtomicValueCastHelper<TestFlag> as ToStorageTypeLockedQueueNode<TestFlag>: to_storage_type(value: TestFlag) -> isize = AtomicValueCastHelper::<TestFlag>::to_storage_type);
-rt::forward!(AtomicValueCastHelper<bool> as ToReturnType_2<bool>: to_return_type(value: isize) -> bool = AtomicValueCastHelper::<bool>::to_return_type);
+rt::forward!(AtomicValueCastHelper<TestFlag> as ToStorageTypeLockedQueueNode<TestFlag>: to_storage_type(value: TestFlag) -> isize = Self::to_storage_type);
+rt::forward!(AtomicValueCastHelper<bool> as ToReturnType_2<bool>: to_return_type(value: isize) -> bool = Self::to_return_type);
 #[cfg(feature = "unittests")]
-rt::forward!(AtomicValueCastHelper<TestFlag> as ToReturnType_2<TestFlag>: to_return_type(value: isize) -> TestFlag = AtomicValueCastHelper::<TestFlag>::to_return_type);
+rt::forward!(AtomicValueCastHelper<TestFlag> as ToReturnType_2<TestFlag>: to_return_type(value: isize) -> TestFlag = Self::to_return_type);
 
 #[cfg(feature = "testing")]
 pub type AtomicValueCastHelperPtrLockedQueueNode =
@@ -139,7 +140,7 @@ impl<T: Copy> ToStorageTypeLockedQueueNode<*mut T> for AtomicValueCastHelperPtr<
 #[derive(Clone, Copy)]
 pub struct AsAtomicImpl<TAtomicStorageType> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TAtomicStorageType>,
+    pub _of: PhantomData<TAtomicStorageType>,
 }
 
 pub type AsAtomic8 = AsAtomicImpl<i8>;
@@ -154,7 +155,7 @@ pub type AsAtomic16 = AsAtomicImpl<i16>;
 #[derive(Clone, Copy)]
 pub struct AsAtomicImplCastHelper<TAtomicStorageType, U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(TAtomicStorageType, U)>,
+    pub _of: PhantomData<(TAtomicStorageType, U)>,
 }
 
 impl AsAtomicImplCastHelper<i32, u32> {
@@ -181,7 +182,7 @@ impl AsAtomicImplCastHelper<isize, usize> {
 #[derive(Clone, Copy)]
 pub struct AsAtomicImplCastHelperPtr<U> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<U>,
+    pub _of: PhantomData<U>,
 }
 
 impl<T: Copy> AsAtomicImplCastHelperPtr<*mut T> {
@@ -208,7 +209,7 @@ impl AsAtomicImplCastHelperStrongAlias {
 impl AsAtomic32 {
     #[inline]
     pub unsafe fn seq_cst_load(addr: *mut u32) -> u32 {
-        AsAtomicImplCastHelper::<i32, u32>::to_return_type(seq_cst_load(Self::to_storage_addr_mut::<u32>(addr)))
+        AsAtomicImplCastHelper::<i32, u32>::to_return_type(seq_cst_load(Self::to_storage_addr_mut(addr)))
     }
 
     #[inline]
@@ -219,13 +220,14 @@ impl AsAtomic32 {
 
     #[inline]
     pub unsafe fn relaxed_load_u32(addr: *mut u32) -> u32 {
-        AsAtomicImplCastHelper::<i32, u32>::to_return_type(relaxed_load_i32(Self::to_storage_addr_mut::<u32>(addr)))
+        AsAtomicImplCastHelper::<i32, u32>::to_return_type(relaxed_load_i32(Self::to_storage_addr_mut(addr)))
     }
 
     /// Atomically sets bits selected by the mask to the given value.
     /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn release_set_bits(addr: *mut u32, bits: u32, mask: u32) -> bool {
+        // DCHECK_EQ(bits & ~mask, static_cast<T>(0));
         let mut old_value = Self::relaxed_load_u32(addr);
         let mut new_value: u32 = 0;
         let mut old_value_before_cas: u32 = 0;
@@ -236,7 +238,7 @@ impl AsAtomic32 {
             new_value = (old_value & !mask) | bits;
             old_value_before_cas = old_value;
             old_value =
-                Self::release_compare_and_swap::<u32, AsAtomicImplCastHelper<i32, u32>>(addr, old_value, new_value);
+                Self::release_compare_and_swap::<_, AsAtomicImplCastHelper<i32, u32>>(addr, old_value, new_value);
             if old_value == old_value_before_cas {
                 break;
             }
@@ -253,9 +255,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
         *const TAtomicStorageType: AcquireLoad<TAtomicStorageType>,
     {
         <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToReturnType<TAtomicStorageType, T>>::to_return_type(
-            <*const TAtomicStorageType as AcquireLoad<TAtomicStorageType>>::acquire_load(Self::to_storage_addr::<T>(
-                addr,
-            )),
+            <*const TAtomicStorageType as AcquireLoad<TAtomicStorageType>>::acquire_load(Self::to_storage_addr(addr)),
         )
     }
 
@@ -267,11 +267,9 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
     {
         <U as ToReturnType<TAtomicStorageType, T>>::to_return_type(<*const TAtomicStorageType as AcquireLoad<
             TAtomicStorageType,
-        >>::acquire_load(
-            Self::to_storage_addr_mut::<
-            T,
-        >(addr)
-        ))
+        >>::acquire_load(Self::to_storage_addr_mut(
+            addr,
+        )))
     }
 
     #[inline]
@@ -281,9 +279,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
         *const TAtomicStorageType: RelaxedLoad<TAtomicStorageType>,
     {
         <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToReturnType<TAtomicStorageType, T>>::to_return_type(
-            <*const TAtomicStorageType as RelaxedLoad<TAtomicStorageType>>::relaxed_load(Self::to_storage_addr::<T>(
-                addr,
-            )),
+            <*const TAtomicStorageType as RelaxedLoad<TAtomicStorageType>>::relaxed_load(Self::to_storage_addr(addr)),
         )
     }
 
@@ -294,7 +290,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
         U: ToStorageType<T, TAtomicStorageType>,
     {
         <*mut TAtomicStorageType as ReleaseStore<TAtomicStorageType>>::release_store(
-            Self::to_storage_addr_mut::<T>(addr),
+            Self::to_storage_addr_mut(addr),
             <U as ToStorageType<T, TAtomicStorageType>>::to_storage_type(new_value),
         );
     }
@@ -306,7 +302,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
         U: ToStorageType<T, TAtomicStorageType>,
     {
         <*mut TAtomicStorageType as RelaxedStore<TAtomicStorageType>>::relaxed_store(
-            Self::to_storage_addr_mut::<T>(addr),
+            Self::to_storage_addr_mut(addr),
             <U as ToStorageType<T, TAtomicStorageType>>::to_storage_type(new_value),
         );
     }
@@ -328,7 +324,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
         <U as ToReturnType<TAtomicStorageType, T>>::to_return_type(<*mut TAtomicStorageType as ReleaseCompareAndSwap<
             TAtomicStorageType,
         >>::release_compare_and_swap(
-            Self::to_storage_addr_mut::<T>(addr),
+            Self::to_storage_addr_mut(addr),
             <U as ToStorageType<T, TAtomicStorageType>>::to_storage_type(old_value),
             <U as ToStorageType<T, TAtomicStorageType>>::to_storage_type(new_value),
         ))
@@ -341,7 +337,7 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
             ToReturnType<TAtomicStorageType, T> + ToStorageType<T, TAtomicStorageType>,
         *mut TAtomicStorageType: RelaxedCompareAndSwap<TAtomicStorageType>,
     {
-        <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToReturnType<TAtomicStorageType, T>>::to_return_type(<*mut TAtomicStorageType as RelaxedCompareAndSwap<TAtomicStorageType>>::relaxed_compare_and_swap(Self::to_storage_addr_mut::<T>(addr), <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToStorageType<T, TAtomicStorageType>>::to_storage_type(old_value), <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToStorageType<T, TAtomicStorageType>>::to_storage_type(new_value)))
+        <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToReturnType<TAtomicStorageType, T>>::to_return_type(<*mut TAtomicStorageType as RelaxedCompareAndSwap<TAtomicStorageType>>::relaxed_compare_and_swap(Self::to_storage_addr_mut(addr), <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToStorageType<T, TAtomicStorageType>>::to_storage_type(old_value), <AsAtomicImplCastHelper<TAtomicStorageType, T> as ToStorageType<T, TAtomicStorageType>>::to_storage_type(new_value)))
     }
 
     #[inline]
@@ -358,22 +354,20 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
 impl AsAtomicWord {
     #[inline]
     pub unsafe fn relaxed_load_usize(addr: *mut usize) -> usize {
-        AsAtomicImplCastHelper::<isize, usize>::to_return_type(relaxed_load_isize(Self::to_storage_addr_mut::<usize>(
-            addr,
-        )))
+        AsAtomicImplCastHelper::<isize, usize>::to_return_type(relaxed_load_isize(Self::to_storage_addr_mut(addr)))
     }
 
     #[inline]
     pub unsafe fn relaxed_load_typed_slots_chunk(addr: *mut *mut TypedSlotsChunk) -> *mut TypedSlotsChunk {
         AsAtomicImplCastHelperPtr::<*mut TypedSlotsChunk>::to_return_type(relaxed_load_isize(
-            Self::to_storage_addr_mut::<*mut TypedSlotsChunk>(addr),
+            Self::to_storage_addr_mut(addr),
         ))
     }
 
     #[inline]
     pub unsafe fn relaxed_fetch_or(addr: *mut usize, bits: usize) -> usize {
         AsAtomicImplCastHelper::<isize, usize>::to_return_type(relaxed_fetch_or(
-            Self::to_storage_addr_mut::<usize>(addr),
+            Self::to_storage_addr_mut(addr),
             AsAtomicImplCastHelper::<isize, usize>::to_storage_type(bits),
         ))
     }
@@ -382,6 +376,7 @@ impl AsAtomicWord {
     /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn relaxed_set_bits_with_mask(addr: *mut usize, bits: usize, mask: usize) -> bool {
+        // DCHECK_EQ(bits & ~mask, static_cast<T>(0));
         let mut old_value = Self::relaxed_load_usize(addr);
         let mut new_value: usize = 0;
         let mut old_value_before_cas: usize = 0;
@@ -391,7 +386,7 @@ impl AsAtomicWord {
             }
             new_value = (old_value & !mask) | bits;
             old_value_before_cas = old_value;
-            old_value = Self::relaxed_compare_and_swap::<usize>(addr, old_value, new_value);
+            old_value = Self::relaxed_compare_and_swap(addr, old_value, new_value);
             if old_value == old_value_before_cas {
                 break;
             }
@@ -417,7 +412,7 @@ impl AsAtomicWord {
         U: ToReturnType<isize, T> + ToStorageType<T, isize>,
     {
         <U as ToReturnType<isize, T>>::to_return_type(acquire_release_compare_and_swap(
-            Self::to_storage_addr_mut::<T>(addr),
+            Self::to_storage_addr_mut(addr),
             <U as ToStorageType<T, isize>>::to_storage_type(old_value),
             <U as ToStorageType<T, isize>>::to_storage_type(new_value),
         ))
@@ -457,11 +452,11 @@ pub trait RelaxedCompareAndSwap<T>: Sized {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(AsAtomicImplCastHelper<i8, u8> as ToStorageType<u8, i8>: to_storage_type(value: u8) -> i8 = AsAtomicImplCastHelper::<i8, u8>::to_storage_type);
-rt::forward!(AsAtomicImplCastHelper<i32, u32> as ToStorageType<u32, i32>: to_storage_type(value: u32) -> i32 = AsAtomicImplCastHelper::<i32, u32>::to_storage_type);
-rt::forward!(AsAtomicImplCastHelper<isize, usize> as ToStorageType<usize, isize>: to_storage_type(value: usize) -> isize = AsAtomicImplCastHelper::<isize, usize>::to_storage_type);
+rt::forward!(AsAtomicImplCastHelper<i8, u8> as ToStorageType<u8, i8>: to_storage_type(value: u8) -> i8 = Self::to_storage_type);
+rt::forward!(AsAtomicImplCastHelper<i32, u32> as ToStorageType<u32, i32>: to_storage_type(value: u32) -> i32 = Self::to_storage_type);
+rt::forward!(AsAtomicImplCastHelper<isize, usize> as ToStorageType<usize, isize>: to_storage_type(value: usize) -> isize = Self::to_storage_type);
 #[cfg(feature = "unittests")]
-rt::forward!(AsAtomicImplCastHelper<i8, u8> as ToReturnType<i8, u8>: to_return_type(value: i8) -> u8 = AsAtomicImplCastHelper::<i8, u8>::to_return_type);
+rt::forward!(AsAtomicImplCastHelper<i8, u8> as ToReturnType<i8, u8>: to_return_type(value: i8) -> u8 = Self::to_return_type);
 
 impl ToReturnType<i32, u32> for AsAtomicImplCastHelper<i32, u32> {
     #[inline(always)]

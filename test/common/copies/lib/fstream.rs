@@ -15,7 +15,7 @@ use crate::lib::fstream::{filebuf, ifstream, ofstream};
 impl ifstream {
     #[inline]
     pub unsafe fn construct(this: *mut Self, __p: *const path, __mode: u32) {
-        Self::construct_with_s(this, path::c_str(__p), __mode);
+        Self::construct_with_value(this, path::c_str(__p), __mode);
     }
 
     #[inline]

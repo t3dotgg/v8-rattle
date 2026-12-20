@@ -209,10 +209,10 @@ pub unsafe fn saturate_rounding_q_mul(a: i16, b: i16) -> i16 {
     let round_const: i32 = 1 << ((size_of::<i16>() * 8) as i32 - 2);
     let mut product = (a as i32 * b as i32) as isize;
     product = product.wrapping_add(round_const as isize);
-    product >>= (size_of::<i16>() * 8) as i32 - 1;
+    product = product.wrapping_shr(((size_of::<i16>() * 8) as i32 - 1) as u32);
     saturated_cast::<
-        isize,
-        i16,
+        _,
+        _,
         { SATURATE_FAST_OP_IS_SUPPORTED_2 },
         SaturateFastOp<i16, isize>,
         DstRangeRelationToSrcRangeImpl<i16, isize>,
@@ -252,9 +252,11 @@ pub unsafe fn rounding_average_unsigned_u8(a: u8, b: u8) -> u8 { ((a as usize + 
 pub unsafe fn rounding_average_unsigned_u16(a: u16, b: u16) -> u16 { ((a as usize + b as usize + 1) >> 1) as u16 }
 
 #[inline]
+// DCHECK((0 < n) && (n < (sizeof(x) * BITS_PER_BYTE)));
 pub unsafe fn truncate_to_intn_i32(x: i32, n: u32) -> i32 { x & 1i32.wrapping_shl(n).wrapping_sub(1) }
 
 #[inline]
+// DCHECK((0 < n) && (n < (sizeof(x) * BITS_PER_BYTE)));
 pub unsafe fn truncate_to_intn_i16(x: i16, n: u32) -> i16 { x & (1i32.wrapping_shl(n) as i16).wrapping_sub(1) }
 
 #[inline]

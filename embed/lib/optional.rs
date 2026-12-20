@@ -19,88 +19,189 @@
 // What libv8.so has in another form than lib/optional.rs, or alone.
 
 use super::*;
-#[cfg(feature = "v8")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest;
+use crate::lib::functional::{__policy_func_18, __policy_func_19};
 
-rt::forward!(*const i32 as gtest::EqWithX<optional<i32>, i32, i32>: eq(__v: Self, __x: *const optional<i32>) -> bool = eq_i32);
+pub type OptionalStorageBaseFnFunction_2 =
+    __optional_storage_base<function<__policy_func_18>, __optional_destruct_base<function<__policy_func_18>>>;
 
-impl<_Tp: Copy> __optional_storage_base<_Tp, __optional_destruct_base<_Tp>> {
-    #[inline]
-    pub unsafe fn __assign_from_optional_move_assign_base_2(
-        this: *mut Self,
-        __opt: *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-    ) where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + Destroy<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
-            if (*this).base.__engaged {
-                <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
-                    &raw mut (*this).base.__val,
-                    Self::__get_move(__opt as *mut Self),
-                );
-            }
-        } else if (*this).base.__engaged {
-            __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
-        } else {
-            Self::__construct::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
-        }
-    }
+pub type OptionalStorageBaseFnFunction_3 =
+    __optional_storage_base<function<__policy_func_19>, __optional_destruct_base<function<__policy_func_19>>>;
 
-    #[inline]
-    pub unsafe fn __assign_from_optional_move_assign_base(
-        this: *mut Self,
-        __opt: *mut __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>>,
-    ) where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Destroy<(), (), (), 0, 0, 0>,
-    {
-        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
-            if (*this).base.__engaged {
-                <_Tp as v8_maybe::AssignMove<*mut _Tp, (), (), ()>>::assign_move(
-                    &raw mut (*this).base.__val,
-                    Self::__get_move(__opt as *mut Self),
-                );
-            }
-        } else if (*this).base.__engaged {
-            __optional_destruct_base::<_Tp>::reset(this as *mut __optional_destruct_base<_Tp>);
-        } else {
-            Self::__construct_6::<*mut _Tp>(this, Self::__get_move(__opt as *mut Self));
-        }
-    }
-}
+pub type OptionalStorageBaseFnFunction_5 = __optional_storage_base<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>>,
+>;
 
-impl<_Tp: Copy> __optional_move_assign_base<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
-    #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __opt: *mut Self) -> *mut Self
-    where
-        _Tp: v8_maybe::AssignMove<*mut _Tp, (), (), ()>
-            + Destroy<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__assign_from_optional_move_assign_base_2(
-            &raw mut (*this).base.base.base.base,
-            __opt,
-        );
-        this
-    }
-}
+pub type OptionalStorageBaseFnFunction_6 = __optional_storage_base<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>>,
+>;
 
-impl<_Tp: Copy> optional_2<_Tp, __optional_move_base<_Tp, __optional_destruct_base<_Tp>>> {
-    #[inline]
-    pub unsafe fn emplace_move(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
-    where
-        _Tp: Destroy<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        __optional_destruct_base::<_Tp>::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__construct::<*mut _Tp>(
-            &raw mut (*this).base.base.base.base.base,
-            __args,
-        );
-        __optional_storage_base::<_Tp, __optional_destruct_base<_Tp>>::__get_mut(
-            &raw mut (*this).base.base.base.base.base,
-        )
+pub type OptionalStorageBaseFnFunction_7 = __optional_storage_base<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalStorageBaseFnFunction_21 = __optional_storage_base<
+    function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>>,
+>;
+
+pub type OptionalCopyBaseFnFunction_2 =
+    OptionalCopyBaseFalse<function<__policy_func_18>, __optional_destruct_base<function<__policy_func_18>>>;
+
+pub type OptionalCopyBaseFnFunction_3 =
+    OptionalCopyBaseFalse<function<__policy_func_19>, __optional_destruct_base<function<__policy_func_19>>>;
+
+pub type OptionalCopyBaseFnFunction_5 = OptionalCopyBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalCopyBaseFnFunction_6 = OptionalCopyBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalCopyBaseFnFunction_7 = OptionalCopyBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalCopyBaseFnFunction_21 = OptionalCopyBaseFalse<
+    function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>>,
+>;
+
+pub type OptionalMoveBaseFnFunction_2 =
+    __optional_move_base<function<__policy_func_18>, __optional_destruct_base<function<__policy_func_18>>>;
+
+pub type OptionalMoveBaseFnFunction_3 =
+    __optional_move_base<function<__policy_func_19>, __optional_destruct_base<function<__policy_func_19>>>;
+
+pub type OptionalMoveBaseFnFunction_5 = __optional_move_base<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalMoveBaseFnFunction_6 = __optional_move_base<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalMoveBaseFnFunction_7 = __optional_move_base<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>>,
+>;
+
+pub type OptionalMoveBaseFnFunction_21 = __optional_move_base<
+    function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>,
+    __optional_destruct_base<function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>>,
+>;
+
+pub type OptionalCopyAssignBaseFnFunction_2 = OptionalCopyAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_5,
+>;
+
+pub type OptionalCopyAssignBaseFnFunction_3 = OptionalCopyAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_6,
+>;
+
+pub type OptionalCopyAssignBaseFnFunction_4_2 = OptionalCopyAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_7,
+>;
+
+pub type OptionalCopyAssignBaseFnFunction_18 = OptionalCopyAssignBaseFalse<
+    function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>,
+    OptionalMoveBaseFnFunction_21,
+>;
+
+pub type OptionalMoveAssignBaseFnFunction_2 = OptionalMoveAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_5,
+>;
+
+pub type OptionalMoveAssignBaseFnFunction_3 = OptionalMoveAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_6,
+>;
+
+pub type OptionalMoveAssignBaseFnFunction_4_2 = OptionalMoveAssignBaseFalse<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_7,
+>;
+
+pub type OptionalMoveAssignBaseFnFunction_18 = OptionalMoveAssignBaseFalse<
+    function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>,
+    OptionalMoveBaseFnFunction_21,
+>;
+
+pub type OptionalFnFunction_2 = optional_2<
+    function<__policy_func<unsafe fn(*mut VectorI32Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_5,
+>;
+
+pub type OptionalFnFunction_3 = optional_2<
+    function<__policy_func<unsafe fn(*mut VectorU8Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_6,
+>;
+
+pub type OptionalFnFunction_4_2 = optional_2<
+    function<__policy_func<unsafe fn(*mut VectorU16Vector, *const __policy_storage)>>,
+    OptionalMoveBaseFnFunction_7,
+>;
+
+pub type OptionalFnFunction_18 =
+    optional_2<function<__policy_func<unsafe fn(*const __policy_storage, *mut Node)>>, OptionalMoveBaseFnFunction_21>;
+
+impl<T: Copy>
+    Ctor<
+        *mut optional_2<
+            function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+            __optional_move_base<
+                function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+                __optional_destruct_base<
+                    function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+                >,
+            >,
+        >,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >
+    for optional_2<
+        function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+        __optional_move_base<
+            function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+            __optional_destruct_base<
+                function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+            >,
+        >,
+    >
+where
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+{
+    #[inline(always)]
+    unsafe fn ctor(this: *mut Self, other: *mut Self) {
+        optional_2::<
+            function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+            __optional_move_base<
+                function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+                __optional_destruct_base<
+                    function<__policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>>,
+                >,
+            >,
+        >::construct_move(this, other)
     }
 }

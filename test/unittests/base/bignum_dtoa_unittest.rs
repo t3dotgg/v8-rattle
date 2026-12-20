@@ -27,6 +27,7 @@
 //
 // From test/unittests/base/bignum-dtoa-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::memory::{
     UniquePtrBignumDtoaTestBignumDtoaGayFixedTest, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest,
@@ -71,14 +72,14 @@ pub struct BignumDtoaTestBignumDtoaVariousDoublesTest {
 impl BignumDtoaTestBignumDtoaVariousDoublesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         bignum_dtoa(
             1.0,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -88,7 +89,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             1.0,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -100,7 +101,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             1.0,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             3,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -112,7 +113,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             1.5,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -122,7 +123,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             1.5,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -134,7 +135,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             1.5,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -147,7 +148,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             min_double,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -157,7 +158,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             min_double,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -168,7 +169,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             min_double,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -181,7 +182,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             max_double,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -195,7 +196,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             max_double,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             7,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -207,7 +208,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4294967272.0,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -217,7 +218,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4294967272.0,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -231,7 +232,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4294967272.0,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             14,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -243,7 +244,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4.1855804968213567e298,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -257,7 +258,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4.1855804968213567e298,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -273,7 +274,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -287,7 +288,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             1,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -299,7 +300,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             2147483648.0,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -309,7 +310,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             2147483648.0,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             2,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -321,7 +322,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             2147483648.0,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -333,7 +334,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             3.5844466002796428e+298,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -347,7 +348,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             3.5844466002796428e+298,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             10,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -361,7 +362,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -375,7 +376,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -393,7 +394,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -407,7 +408,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             20,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -423,7 +424,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             4128420500802942e-24,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -438,7 +439,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -452,7 +453,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             5,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -464,7 +465,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             19,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -481,7 +482,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_PRECISION,
             4,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -494,7 +495,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
             v,
             BignumDtoaMode::BIGNUM_DTOA_FIXED,
             1,
-            <span<i8>>::from_r(buffer),
+            <span<i8>>::from_value(buffer),
             &raw mut length,
             &raw mut point,
         );
@@ -513,7 +514,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaVariousDoubles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaVariousDoublesTest>, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaVariousDoublesTest>::new_bignum_dtoa_test_bignum_dtoa_various_doubles_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaVariousDoubles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaVariousDoublesTest>::new_bignum_dtoa_test_bignum_dtoa_various_doubles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -543,7 +544,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(
     rt::VTable<BignumDtoaTestBignumDtoaVariousDoublesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumDtoaTestBignumDtoaVariousDoublesTestVtable {
         destroy: BignumDtoaTestBignumDtoaVariousDoublesTest::destroy,
         delete: |p0| unsafe {
@@ -566,7 +567,7 @@ pub struct BignumDtoaTestBignumDtoaGayShortestTest {
 impl BignumDtoaTestBignumDtoaGayShortestTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let precomputed = precomputed_shortest_representations();
@@ -578,7 +579,7 @@ impl BignumDtoaTestBignumDtoaGayShortestTest {
                 v,
                 BignumDtoaMode::BIGNUM_DTOA_SHORTEST,
                 0,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut length,
                 &raw mut point,
             );
@@ -597,7 +598,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_shortest_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayShortest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 247)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), UniquePtrBignumDtoaTestBignumDtoaGayShortestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayShortestTest>, UniquePtrBignumDtoaTestBignumDtoaGayShortestTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayShortestTest>::new_bignum_dtoa_test_bignum_dtoa_gay_shortest_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayShortest".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 247)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), UniquePtrBignumDtoaTestBignumDtoaGayShortestTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBignumDtoaTestBignumDtoaGayShortestTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayShortestTest>::new_bignum_dtoa_test_bignum_dtoa_gay_shortest_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -627,7 +628,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(
     rt::VTable<BignumDtoaTestBignumDtoaGayShortestTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumDtoaTestBignumDtoaGayShortestTestVtable {
         destroy: BignumDtoaTestBignumDtoaGayShortestTest::destroy,
         delete: |p0| unsafe {
@@ -650,7 +651,7 @@ pub struct BignumDtoaTestBignumDtoaGayFixedTest {
 impl BignumDtoaTestBignumDtoaGayFixedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let precomputed = precomputed_fixed_representations();
@@ -663,7 +664,7 @@ impl BignumDtoaTestBignumDtoaGayFixedTest {
                 v,
                 BignumDtoaMode::BIGNUM_DTOA_FIXED,
                 number_digits,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut length,
                 &raw mut point,
             );
@@ -684,7 +685,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_fixed_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayFixed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), UniquePtrBignumDtoaTestBignumDtoaGayFixedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayFixedTest>, UniquePtrBignumDtoaTestBignumDtoaGayFixedTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayFixedTest>::new_bignum_dtoa_test_bignum_dtoa_gay_fixed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayFixed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), UniquePtrBignumDtoaTestBignumDtoaGayFixedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBignumDtoaTestBignumDtoaGayFixedTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayFixedTest>::new_bignum_dtoa_test_bignum_dtoa_gay_fixed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -714,7 +715,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_VTABLE: rt::Const<(
     rt::VTable<BignumDtoaTestBignumDtoaGayFixedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumDtoaTestBignumDtoaGayFixedTestVtable {
         destroy: BignumDtoaTestBignumDtoaGayFixedTest::destroy,
         delete: |p0| unsafe {
@@ -737,7 +738,7 @@ pub struct BignumDtoaTestBignumDtoaGayPrecisionTest {
 impl BignumDtoaTestBignumDtoaGayPrecisionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::<i8>::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let precomputed = precomputed_precision_representations();
@@ -750,7 +751,7 @@ impl BignumDtoaTestBignumDtoaGayPrecisionTest {
                 v,
                 BignumDtoaMode::BIGNUM_DTOA_PRECISION,
                 number_digits,
-                <span<i8>>::from_r(buffer),
+                <span<i8>>::from_value(buffer),
                 &raw mut length,
                 &raw mut point,
             );
@@ -771,7 +772,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_precision_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayPrecision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayPrecisionTest>, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayPrecisionTest>::new_bignum_dtoa_test_bignum_dtoa_gay_precision_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayPrecision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayPrecisionTest>::new_bignum_dtoa_test_bignum_dtoa_gay_precision_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -801,7 +802,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(
     rt::VTable<BignumDtoaTestBignumDtoaGayPrecisionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BignumDtoaTestBignumDtoaGayPrecisionTestVtable {
         destroy: BignumDtoaTestBignumDtoaGayPrecisionTest::destroy,
         delete: |p0| unsafe {

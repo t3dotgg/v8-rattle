@@ -4,14 +4,15 @@
 //
 // From src/heap/incremental-marking.cc, src/heap/incremental-marking.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_internal::{KB, MB};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::TaskPriority;
 use crate::include::v8_unwinder::StateTag;
 use crate::lib::algorithm::max;
 use crate::lib::compare::{CmpUnspecifiedParam, le_2, lt_strong_ordering_2};
-use crate::lib::hash_table::{HashNodeIsize, __hash_iterator};
 use crate::lib::memory::{default_delete, make_unique_5, shared_ptr, unique_ptr};
 use crate::lib::optional::{OptionalDestructBaseTrue, optional};
 use crate::lib::unordered_map::{UnorderedMapIsize, __hash_map_iterator, eq};
@@ -63,8 +64,6 @@ use crate::src::objects::visitors::RootVisitor;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
-use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
-use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 
 /// Describes in which context IncrementalMarking::step() is used in. This
 /// information is used when marking finishes and for marking progress
@@ -121,7 +120,7 @@ pub struct IncrementalMarking {
 impl IncrementalMarking {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<IncrementalMarkingSchedule>>::destroy(&raw mut (*this).schedule);
+        shared_ptr::destroy(&raw mut (*this).schedule);
         UnorderedMapIsize::destroy(&raw mut (*this).background_live_bytes);
         Mutex::destroy(&raw mut (*this).background_live_bytes_mutex);
         IncrementalMarkingObserver::destroy(&raw mut (*this).old_generation_observer);
@@ -132,7 +131,7 @@ impl IncrementalMarking {
     }
 }
 
-rt::forward!(IncrementalMarking as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(IncrementalMarking as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -203,7 +202,7 @@ impl IncrementalMarking {
 pub static INCREMENTAL_MARKING_OBSERVER_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingObserverVtable {
             destroy: IncrementalMarkingObserver::destroy,
             delete: |p0| unsafe {
@@ -238,7 +237,7 @@ pub const V8_ACTIVATION_THRESHOLD: usize = (8 * MB) as usize;
 pub const GLOBAL_ACTIVATION_THRESHOLD: usize = (8 * MB) as usize;
 
 pub unsafe fn get_max_duration(step_origin: StepOrigin) -> TimeDelta {
-    if V8_FLAGS.predictable.to_bool() {
+    if V8_FLAGS.predictable.to_value() {
         return TimeDelta::max();
     }
     match step_origin {
@@ -267,7 +266,7 @@ impl IncrementalMarking {
         (*this).major_collector = Heap::mark_compact_collector(heap);
         (*this).minor_collector = Heap::minor_mark_sweep_collector(heap);
         (*this).weak_objects = weak_objects;
-        (*this).current_local_marking_worklists = std::ptr::null_mut::<MarkingWorklistsLocal>();
+        (*this).current_local_marking_worklists = ptr::null_mut();
         (*this).marking_state = Heap::marking_state(heap);
         (*this).start_time = TimeTicks::new();
         (*this).main_thread_marked_bytes = 0;
@@ -278,12 +277,10 @@ impl IncrementalMarking {
         (*this).completion_task_scheduled = false;
         (*this).completion_task_timeout = TimeTicks::new();
         (*this).major_collection_requested_via_stack_guard = false;
-        (*this).incremental_marking_job = if V8_FLAGS.incremental_marking_task.to_bool() {
-            make_unique_5::<Heap, IncrementalMarkingJob>(heap)
+        (*this).incremental_marking_job = if V8_FLAGS.incremental_marking_task.to_value() {
+            make_unique_5::<IncrementalMarkingJob, _>(heap)
         } else {
-            unique_ptr::<IncrementalMarkingJob, default_delete<IncrementalMarkingJob>>::from_mutrtcvoid(
-                std::ptr::null_mut::<rt::c_void>(),
-            )
+            unique_ptr::<IncrementalMarkingJob, default_delete<IncrementalMarkingJob>>::from_mutrtcvoid(ptr::null_mut())
         };
         IncrementalMarkingObserver::construct(
             &raw mut (*this).new_generation_observer,
@@ -311,7 +308,7 @@ impl IncrementalMarking {
         );
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_live_bytes_mutex));
         let mut t = MutablePage::from_heap_object(Self::isolate(this), obj);
-        let p = UnorderedMapIsize::index_move_3(&raw mut (*this).background_live_bytes, &raw mut t);
+        let p = UnorderedMapIsize::index_move_2(&raw mut (*this).background_live_bytes, &raw mut t);
         *p = (*p).wrapping_add(object_size as isize);
     }
 
@@ -328,7 +325,7 @@ impl IncrementalMarking {
         //   2) when we are currently not in a GC, and
         //   3) when we are currently not serializing or deserializing the heap, and
         //   4) not a shared heap.
-        V8_FLAGS.incremental_marking.to_bool()
+        V8_FLAGS.incremental_marking.to_value()
             && matches!(Heap::gc_state((*this).heap), HeapState::NOT_IN_GC)
             && Heap::deserialization_complete((*this).heap)
             && !Isolate::serializer_enabled(Self::isolate(this))
@@ -362,7 +359,8 @@ impl IncrementalMarking {
         check!(Self::can_be_started(this), c"CanBeStarted()");
         // The "current isolate" must be set correctly so we can access pointer
         // tables.
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        rt::dcheck!(Self::isolate(this) == Isolate::try_get_current());
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             let old_generation_size_mb = Heap::old_generation_size_of_objects(Self::heap(this)) / MB as usize;
             let old_generation_waste_mb = Heap::old_generation_wasted_bytes(Self::heap(this)) / MB as usize;
             let old_generation_allocated_mb = old_generation_size_mb + old_generation_waste_mb;
@@ -397,12 +395,13 @@ impl IncrementalMarking {
                 } else {
                     Counters::gc_minor_incremental_marking_start(counters)
                 },
-                std::ptr::null_mut::<Isolate>()
+                ptr::null_mut()
             )
         );
         let scope_id: ScopeId =
             if is_major { ScopeId::MC_INCREMENTAL_START } else { ScopeId::MINOR_MS_INCREMENTAL_START };
-        optional::<usize>::emplace(
+        // DCHECK(!current_trace_id.has_value());
+        optional::emplace(
             &raw mut (*this).current_trace_id,
             &mut (this as usize ^ GCTracer::current_epoch(Heap::tracer((*this).heap)) as usize),
         );
@@ -427,10 +426,11 @@ impl IncrementalMarking {
             Heap::iterate_roots(
                 (*this).heap,
                 root_visitor as *mut RootVisitor,
-                EnumSet::<SkipRoot, i32> { bits: 692, _of: std::marker::PhantomData },
+                EnumSet::<SkipRoot, i32> { bits: 692, _of: PhantomData },
                 IterateRootsMode::MainIsolate,
             );
         } else {
+            rt::dcheck!(Self::is_minor_marking(this));
             rt::object!(
                 root_visitor =
                     YoungGenerationRootMarkingVisitor::construct(Heap::minor_mark_sweep_collector((*this).heap))
@@ -438,7 +438,7 @@ impl IncrementalMarking {
             Heap::iterate_roots(
                 (*this).heap,
                 root_visitor as *mut RootVisitor,
-                EnumSet::<SkipRoot, i32> { bits: 703, _of: std::marker::PhantomData },
+                EnumSet::<SkipRoot, i32> { bits: 703, _of: PhantomData },
                 IterateRootsMode::MainIsolate,
             );
             GlobalHandles::iterate_young_strong_and_dependent_roots(
@@ -455,7 +455,7 @@ impl IncrementalMarking {
             // Black allocation currently starts when we start incremental marking,
             // but we cannot enable black allocation while deserializing. Hence, we
             // have to delay the start of incremental marking in that case.
-            if V8_FLAGS.trace_incremental_marking.to_bool() {
+            if V8_FLAGS.trace_incremental_marking.to_value() {
                 Isolate::print_with_timestamp(
                     Self::isolate(this),
                     c"[IncrementalMarking] Start delayed - serializer\n".as_ptr(),
@@ -464,7 +464,7 @@ impl IncrementalMarking {
             }
             return;
         }
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] Start marking\n".as_ptr(),
@@ -481,19 +481,13 @@ impl IncrementalMarking {
         (*this).is_compacting =
             MarkCompactCollector::start_compaction((*this).major_collector, StartCompactionMode::Incremental);
         // The schedule is acquired for CppHeap as well. Initialize it early.
-        <shared_ptr<IncrementalMarkingSchedule>>::assign_unique_ptr::<
-            unique_ptr<IncrementalMarkingSchedule, default_delete<IncrementalMarkingSchedule>>,
-            default_delete<IncrementalMarkingSchedule>,
-        >(
+        shared_ptr::assign_unique_ptr::<default_delete<IncrementalMarkingSchedule>, _>(
             &raw mut (*this).schedule,
-            &mut rt::scoped(IncrementalMarkingSchedule::create(V8_FLAGS.predictable.to_bool())).0,
+            &mut rt::scoped(IncrementalMarkingSchedule::create(V8_FLAGS.predictable.to_value())).0,
         );
         IncrementalMarkingSchedule::notify_incremental_marking_start((*this).schedule.arrow());
-        if V8_FLAGS.incremental_marking_unified_schedule.to_bool() {
-            MarkCompactCollector::start_marking(
-                (*this).major_collector,
-                <shared_ptr<IncrementalMarkingSchedule>>::new_copy((*this).schedule),
-            );
+        if V8_FLAGS.incremental_marking_unified_schedule.to_value() {
+            MarkCompactCollector::start_marking((*this).major_collector, shared_ptr::new_copy((*this).schedule));
         } else {
             MarkCompactCollector::start_marking(
                 (*this).major_collector,
@@ -508,6 +502,8 @@ impl IncrementalMarking {
         TracedHandles::set_is_marking(Isolate::traced_handles(Self::isolate(this)), true);
         Self::start_black_allocation(this);
         {
+            rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::MC_MARK_ROOTS);
+            rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::MC_MARK_ROOTS);
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
                 Heap::tracer(Self::heap(this)),
                 ScopeId::MC_MARK_ROOTS,
@@ -515,7 +511,7 @@ impl IncrementalMarking {
             ));
             Self::mark_roots(this);
         }
-        if V8_FLAGS.concurrent_marking.to_bool() && !Heap::is_tearing_down((*this).heap) {
+        if V8_FLAGS.concurrent_marking.to_value() && !Heap::is_tearing_down((*this).heap) {
             ConcurrentMarking::try_schedule_job(
                 Heap::concurrent_marking((*this).heap),
                 GarbageCollector::MARK_COMPACTOR,
@@ -523,12 +519,14 @@ impl IncrementalMarking {
             );
         }
         // Ready to start incremental marking.
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(Self::isolate(this), c"[IncrementalMarking] Running\n".as_ptr(), rt::va!());
         }
         {
             // `start_marking()` may call back into V8 in corner cases, requiring that
             // marking (including write barriers) is fully set up.
+            rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::MC_MARK_EMBEDDER_PROLOGUE);
+            rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::MC_MARK_EMBEDDER_PROLOGUE);
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
                 Heap::tracer(Self::heap(this)),
                 ScopeId::MC_MARK_EMBEDDER_PROLOGUE,
@@ -550,7 +548,7 @@ impl IncrementalMarking {
     pub unsafe fn start_marking_minor(this: *mut Self) {
         // Removed serializer_enabled() check because we don't do black allocation.
 
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] (MinorMS) Start marking\n".as_ptr(),
@@ -571,6 +569,8 @@ impl IncrementalMarking {
             MarkingBarrier::activate_young(Self::heap(this));
         }
         {
+            rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::MINOR_MS_MARK_INCREMENTAL_SEED);
+            rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::MINOR_MS_MARK_INCREMENTAL_SEED);
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
                 Heap::tracer(Self::heap(this)),
                 ScopeId::MINOR_MS_MARK_INCREMENTAL_SEED,
@@ -578,7 +578,7 @@ impl IncrementalMarking {
             ));
             Self::mark_roots(this);
         }
-        if V8_FLAGS.concurrent_minor_ms_marking.to_bool() && !Heap::is_tearing_down((*this).heap) {
+        if V8_FLAGS.concurrent_minor_ms_marking.to_value() && !Heap::is_tearing_down((*this).heap) {
             MarkingWorklistsLocal::publish_work(Self::local_marking_worklists(this));
             ConcurrentMarking::try_schedule_job(
                 Heap::concurrent_marking((*this).heap),
@@ -586,20 +586,23 @@ impl IncrementalMarking {
                 TaskPriority::UserVisible,
             );
         }
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] (MinorMS) Running\n".as_ptr(),
                 rt::va!(),
             );
         }
+        rt::dcheck!(!(*this).is_compacting);
         // Allocation observers are not currently used by MinorMS because we don't
         // do incremental marking.
     }
 
     pub unsafe fn start_black_allocation(this: *mut Self) {
+        rt::dcheck!(!(*this).black_allocation);
+        rt::dcheck!(Self::is_major_marking(this));
         (*this).black_allocation = true;
-        if FlagValues::BLACK_ALLOCATED_PAGES.to_bool() {
+        if FlagValues::BLACK_ALLOCATED_PAGES.to_value() {
             HeapAllocator::free_linear_allocation_areas_and_reset_free_lists(Heap::allocator(Self::heap(this)));
         } else {
             HeapAllocator::mark_linear_allocation_areas_black(Heap::allocator(Self::heap(this)));
@@ -608,7 +611,7 @@ impl IncrementalMarking {
             GlobalSafepoint::iterate_shared_space_and_client_isolates(
                 Isolate::global_safepoint(Self::isolate(this)),
                 |client: *mut Isolate| {
-                    if FlagValues::BLACK_ALLOCATED_PAGES.to_bool() {
+                    if FlagValues::BLACK_ALLOCATED_PAGES.to_value() {
                         Heap::free_shared_linear_allocation_areas_and_reset_free_lists(Isolate::heap_mut(client));
                     } else {
                         Heap::mark_shared_linear_allocation_areas_black(Isolate::heap_mut(client));
@@ -617,7 +620,7 @@ impl IncrementalMarking {
             );
         }
         IsolateSafepoint::iterate_local_heaps(Heap::safepoint(Self::heap(this)), |local_heap: *mut LocalHeap| {
-            if FlagValues::BLACK_ALLOCATED_PAGES.to_bool() {
+            if FlagValues::BLACK_ALLOCATED_PAGES.to_value() {
                 // The freelists of the underlying spaces must anyway be empty after the
                 // first call to free_linear_allocation_areas_and_reset_free_lists(). However,
                 // don't call free_linear_allocation_areas(), since it also frees the
@@ -628,7 +631,7 @@ impl IncrementalMarking {
             }
         });
         Self::start_pointer_table_black_allocation(this);
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] Black allocation started\n".as_ptr(),
@@ -645,7 +648,7 @@ impl IncrementalMarking {
         // concurrent marker may still be running and will access the page flags.
         (*this).black_allocation = false;
         Self::stop_pointer_table_black_allocation(this);
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] Black allocation finished\n".as_ptr(),
@@ -655,32 +658,26 @@ impl IncrementalMarking {
     }
 
     pub unsafe fn start_pointer_table_black_allocation(this: *mut Self) {
-        ExternalEntityTableSpace::<ExternalPointerTableEntry, 536870912>::set_allocate_black(
+        ExternalEntityTableSpace::set_allocate_black(
             Heap::old_external_pointer_space(Self::heap(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
             true,
         );
-        ExternalEntityTableSpace::<CppHeapPointerTableEntry, 536870912>::set_allocate_black(
+        ExternalEntityTableSpace::set_allocate_black(
             Heap::cpp_heap_pointer_space(Self::heap(this))
                 as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
             true,
         );
-        ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::set_allocate_black(
-            Heap::trusted_pointer_space(Self::heap(this)),
-            true,
-        );
-        ExternalEntityTableSpace::<JSDispatchEntry, 536870912>::set_allocate_black(
-            Heap::js_dispatch_table_space(Self::heap(this)),
-            true,
-        );
+        ExternalEntityTableSpace::set_allocate_black(Heap::trusted_pointer_space(Self::heap(this)), true);
+        ExternalEntityTableSpace::set_allocate_black(Heap::js_dispatch_table_space(Self::heap(this)), true);
         // Enable black allocation for shared spaces we own.
         if Isolate::owns_shareable_data(Self::isolate(this)) {
-            ExternalEntityTableSpace::<ExternalPointerTableEntry, 536870912>::set_allocate_black(
+            ExternalEntityTableSpace::set_allocate_black(
                 Isolate::shared_external_pointer_space(Self::isolate(this))
                     as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
                 true,
             );
-            ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::set_allocate_black(
+            ExternalEntityTableSpace::set_allocate_black(
                 Isolate::shared_trusted_pointer_space(Self::isolate(this)),
                 true,
             );
@@ -688,32 +685,26 @@ impl IncrementalMarking {
     }
 
     pub unsafe fn stop_pointer_table_black_allocation(this: *mut Self) {
-        ExternalEntityTableSpace::<ExternalPointerTableEntry, 536870912>::set_allocate_black(
+        ExternalEntityTableSpace::set_allocate_black(
             Heap::old_external_pointer_space(Self::heap(this))
                 as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
             false,
         );
-        ExternalEntityTableSpace::<CppHeapPointerTableEntry, 536870912>::set_allocate_black(
+        ExternalEntityTableSpace::set_allocate_black(
             Heap::cpp_heap_pointer_space(Self::heap(this))
                 as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
             false,
         );
-        ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::set_allocate_black(
-            Heap::trusted_pointer_space(Self::heap(this)),
-            false,
-        );
-        ExternalEntityTableSpace::<JSDispatchEntry, 536870912>::set_allocate_black(
-            Heap::js_dispatch_table_space(Self::heap(this)),
-            false,
-        );
+        ExternalEntityTableSpace::set_allocate_black(Heap::trusted_pointer_space(Self::heap(this)), false);
+        ExternalEntityTableSpace::set_allocate_black(Heap::js_dispatch_table_space(Self::heap(this)), false);
         // Disable black allocation for shared spaces we own.
         if Isolate::owns_shareable_data(Self::isolate(this)) {
-            ExternalEntityTableSpace::<ExternalPointerTableEntry, 536870912>::set_allocate_black(
+            ExternalEntityTableSpace::set_allocate_black(
                 Isolate::shared_external_pointer_space(Self::isolate(this))
                     as *mut ExternalEntityTableSpace<ExternalPointerTableEntry, 536870912>,
                 false,
             );
-            ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::set_allocate_black(
+            ExternalEntityTableSpace::set_allocate_black(
                 Isolate::shared_trusted_pointer_space(Self::isolate(this)),
                 false,
             );
@@ -727,10 +718,13 @@ impl IncrementalMarking {
         marked_bytes_limit: optional<usize>,
         step_origin: StepOrigin,
     ) -> pair<TimeDelta, usize> {
+        rt::dcheck!(Self::is_marking(this));
         let cpp_heap = CppHeap::from(Heap::cpp_heap((*this).heap));
         if !HeapBase::incremental_marking_supported(cpp_heap as *const HeapBase) {
             return pair::<TimeDelta, usize>::new_time_delta();
         }
+        rt::dcheck!(ScopeId::MC_SWEEP != ScopeId::MC_INCREMENTAL_EMBEDDER_TRACING);
+        rt::dcheck!(ScopeId::MC_BACKGROUND_SWEEPING != ScopeId::MC_INCREMENTAL_EMBEDDER_TRACING);
         let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
             Heap::tracer(Self::heap(this)),
             ScopeId::MC_INCREMENTAL_EMBEDDER_TRACING,
@@ -755,7 +749,7 @@ impl IncrementalMarking {
         if Self::is_stopped(this) {
             return false;
         }
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             let old_generation_size_mb = (Heap::old_generation_size_of_objects(Self::heap(this)) / MB as usize) as i32;
             let old_generation_waste_mb = (Heap::old_generation_wasted_bytes(Self::heap(this)) / MB as usize) as i32;
             let old_generation_limit_mb =
@@ -785,8 +779,8 @@ impl IncrementalMarking {
             StackGuard::clear_gc(Isolate::stack_guard(Self::isolate(this)));
         }
         (*this).marking_mode = MarkingMode::NoMarking;
-        (*this).current_local_marking_worklists = std::ptr::null_mut::<MarkingWorklistsLocal>();
-        OptionalDestructBaseTrue::<usize>::reset(&raw mut (*this).current_trace_id.base.base.base.base.base.base);
+        (*this).current_local_marking_worklists = ptr::null_mut();
+        OptionalDestructBaseTrue::reset(&raw mut (*this).current_trace_id.base.base.base.base.base.base);
         Heap::set_is_marking_flag((*this).heap, false);
         Heap::set_is_minor_marking_flag((*this).heap, false);
         (*this).is_compacting = false;
@@ -794,17 +788,17 @@ impl IncrementalMarking {
         // Merge live bytes counters of background threads
         let mut begin = UnorderedMapIsize::begin_mut(&raw mut (*this).background_live_bytes);
         let end = UnorderedMapIsize::end_mut(&raw mut (*this).background_live_bytes);
-        while !eq::<*mut MutablePage, isize>(begin, end) {
+        while !eq(begin, end) {
             let pair = begin.deref() as *const pair<*mut MutablePage, isize>;
             let memory_chunk = (*pair).first;
             let live_bytes = (*pair).second;
             if live_bytes != 0 {
                 MutablePage::increment_live_bytes_atomically(memory_chunk, live_bytes);
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeIsize>>::inc(&raw mut begin);
+            __hash_map_iterator::inc(&raw mut begin);
         }
         UnorderedMapIsize::clear_2(&raw mut (*this).background_live_bytes);
-        <shared_ptr<IncrementalMarkingSchedule>>::reset(&raw mut (*this).schedule);
+        shared_ptr::reset(&raw mut (*this).schedule);
         true
     }
 
@@ -854,7 +848,7 @@ impl IncrementalMarking {
         let now = TimeTicks::now();
         let wait_for_task =
             lt_strong_ordering_2(now.base.cmp((*this).completion_task_timeout.base), CmpUnspecifiedParam { _empty: 0 });
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Self::isolate(this),
                 c"[IncrementalMarking] Completion: %s GC via stack guard, time left: %.1fms\n".as_ptr(),
@@ -869,13 +863,14 @@ impl IncrementalMarking {
     }
 
     pub unsafe fn try_initialize_task_timeout(this: *mut Self) -> bool {
+        rt::dcheck!(!Self::incremental_marking_job(this).is_null());
         // Allowed overshoot percentage of incremental marking walltime.
         let allowed_overshoot_percent_based_on_walltime: f64 = 0.1;
         // Minimum overshoot in ms. This is used to allow moving away from stack
         // when marking was fast.
         let min_allowed_overshoot = TimeDelta { delta: 50000 };
         let now = TimeTicks::now();
-        let allowed_overshoot = *max::<TimeDelta>(
+        let allowed_overshoot = *max(
             &raw const min_allowed_overshoot,
             &TimeDelta::from_milliseconds_d(
                 TimeDelta::in_milliseconds_f(&now.base.sub((*this).start_time))
@@ -888,7 +883,7 @@ impl IncrementalMarking {
         // threshold.
         let mut delaying = optional_avg_time_to_marking_task.base.base.base.base.base.has_value()
             && le_2(
-                (*optional::<TimeDelta>::value(&raw const optional_avg_time_to_marking_task)).cmp(allowed_overshoot),
+                (*optional::value(&raw const optional_avg_time_to_marking_task)).cmp(allowed_overshoot),
                 CmpUnspecifiedParam { _empty: 0 },
             );
         let optional_time_to_current_task =
@@ -898,19 +893,20 @@ impl IncrementalMarking {
         delaying = delaying
             && (!optional_time_to_current_task.base.base.base.base.base.has_value()
                 || le_2(
-                    (*optional::<TimeDelta>::value(&raw const optional_time_to_current_task)).cmp(allowed_overshoot),
+                    (*optional::value(&raw const optional_time_to_current_task)).cmp(allowed_overshoot),
                     CmpUnspecifiedParam { _empty: 0 },
                 ));
         if delaying {
             let delta: TimeDelta = if !optional_time_to_current_task.base.base.base.base.base.has_value() {
                 allowed_overshoot
             } else {
-                allowed_overshoot.sub(*optional::<TimeDelta>::value(&raw const optional_time_to_current_task))
+                allowed_overshoot.sub(*optional::value(&raw const optional_time_to_current_task))
             };
             (*this).completion_task_timeout = now.base.add(delta);
         }
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
-            Isolate::print_with_timestamp(Self::isolate(this), c"[IncrementalMarking] Completion: %s GC via stack guard, avg time to task: %.1fms, current time to task: %.1fms allowed overshoot: %.1fms\n".as_ptr(), rt::va!(if delaying { c"Delaying".as_ptr() } else { c"Not delaying".as_ptr() }, if optional_avg_time_to_marking_task.base.base.base.base.base.has_value() { TimeDelta::in_milliseconds_f(optional::<TimeDelta>::arrow_2(&raw const optional_avg_time_to_marking_task)) } else { f32::NAN as f64 }, if optional_time_to_current_task.base.base.base.base.base.has_value() { TimeDelta::in_milliseconds_f(optional::<TimeDelta>::arrow_2(&raw const optional_time_to_current_task)) } else { f32::NAN as f64 }, TimeDelta::in_milliseconds_f(&raw const allowed_overshoot)));
+        // DCHECK_IMPLIES(!delaying, completion_task_timeout <= now);
+        if V8_FLAGS.trace_incremental_marking.to_value() {
+            Isolate::print_with_timestamp(Self::isolate(this), c"[IncrementalMarking] Completion: %s GC via stack guard, avg time to task: %.1fms, current time to task: %.1fms allowed overshoot: %.1fms\n".as_ptr(), rt::va!(if delaying { c"Delaying".as_ptr() } else { c"Not delaying".as_ptr() }, if optional_avg_time_to_marking_task.base.base.base.base.base.has_value() { TimeDelta::in_milliseconds_f(optional::arrow_2(&raw const optional_avg_time_to_marking_task)) } else { f32::NAN as f64 }, if optional_time_to_current_task.base.base.base.base.base.has_value() { TimeDelta::in_milliseconds_f(optional::arrow_2(&raw const optional_time_to_current_task)) } else { f32::NAN as f64 }, TimeDelta::in_milliseconds_f(&raw const allowed_overshoot)));
         }
         Heap::is_gc_tracing_category_enabled((*this).heap);
         delaying
@@ -921,7 +917,7 @@ impl IncrementalMarking {
         // TODO(v8:14140): Consider the size including young generation here as well
         // as the full marker marks both the young and old generations.
         let mut estimated_live_bytes = Self::old_generation_size_of_objects(this);
-        if V8_FLAGS.incremental_marking_unified_schedule.to_bool() {
+        if V8_FLAGS.incremental_marking_unified_schedule.to_value() {
             estimated_live_bytes =
                 estimated_live_bytes.wrapping_add(CppHeap::used_size(CppHeap::from(Heap::cpp_heap((*this).heap))));
         }
@@ -929,7 +925,7 @@ impl IncrementalMarking {
             (*this).schedule.arrow(),
             estimated_live_bytes,
         );
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             let step_info = IncrementalMarkingSchedule::get_current_step_info((*this).schedule.arrow());
             Isolate::print_with_timestamp(Self::isolate(this), c"[IncrementalMarking] Schedule: %zuKB to mark, origin: %s, elapsed: %.1f, marked: %zuKB (mutator: %zuKB, concurrent %zuKB), expected marked: %zuKB, estimated live: %zuKB, schedule delta: %+liKB\n".as_ptr(), rt::va!(marked_bytes_limit / KB as usize, to_string(step_origin), TimeDelta::in_milliseconds_f(&raw const step_info.elapsed_time), StepInfo::marked_bytes(&raw const step_info) / KB as usize, step_info.mutator_marked_bytes / KB as usize, step_info.concurrent_marked_bytes / KB as usize, step_info.expected_marked_bytes / KB as usize, step_info.estimated_live_bytes / KB as usize, StepInfo::scheduled_delta_bytes(&raw const step_info) / KB as isize));
         }
@@ -955,6 +951,7 @@ impl IncrementalMarking {
         if !Self::is_major_marking(this) {
             return;
         }
+        rt::dcheck!(!Heap::always_allocate((*this).heap));
         Self::advance_on_allocation(this);
         if (*this).major_collection_requested_via_stack_guard && Self::is_major_marking_complete(this) {
             Heap::finalize_incremental_marking_atomically(
@@ -972,6 +969,9 @@ impl IncrementalMarking {
     /// Performs incremental marking step and schedules job for finalization if
     /// marking completes.
     pub unsafe fn advance_on_allocation(this: *mut Self) {
+        rt::dcheck!(matches!(Heap::gc_state((*this).heap), HeapState::NOT_IN_GC));
+        // DCHECK(v8_flags.incremental_marking);
+        rt::dcheck!(Self::is_major_marking(this));
         let max_bytes_to_process = Self::get_scheduled_bytes(this, StepOrigin::V8);
         Self::step(this, get_max_duration(StepOrigin::V8), max_bytes_to_process, StepOrigin::V8);
         // Bail out when an AlwaysAllocateScope is active as the assumption is that
@@ -989,6 +989,7 @@ impl IncrementalMarking {
     }
 
     pub unsafe fn should_finalize(this: *const Self) -> bool {
+        rt::dcheck!(Self::is_marking(this));
         let cpp_heap = CppHeap::from(Heap::cpp_heap((*this).heap)) as *const CppHeap;
         MarkingWorklistsLocal::is_empty(MarkCompactCollector::local_marking_worklists(Heap::mark_compact_collector(
             Self::heap(this),
@@ -997,7 +998,7 @@ impl IncrementalMarking {
 
     /// Fetches marked byte counters from the concurrent marker.
     pub unsafe fn fetch_bytes_marked_concurrently(this: *mut Self) {
-        if !V8_FLAGS.concurrent_marking.to_bool() {
+        if !V8_FLAGS.concurrent_marking.to_value() {
             return;
         }
         let current_bytes_marked_concurrently =
@@ -1020,7 +1021,7 @@ impl IncrementalMarking {
         rt::object!(
             incremental_marking_scope = NestedTimedHistogramScope::construct(
                 Counters::gc_incremental_marking(Isolate::counters(Self::isolate(this))),
-                std::ptr::null_mut::<Isolate>()
+                ptr::null_mut()
             )
         );
         let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
@@ -1028,8 +1029,9 @@ impl IncrementalMarking {
             ScopeId::MC_INCREMENTAL,
             ThreadKind::Main,
         ));
+        rt::dcheck!(Self::is_major_marking(this));
         let start = TimeTicks::now();
-        if V8_FLAGS.concurrent_marking.to_bool() {
+        if V8_FLAGS.concurrent_marking.to_value() {
             // It is safe to merge back all objects that were on hold to the shared
             // work list at Step because we are at a safepoint where all objects
             // are properly initialized. The exception is the last allocated object
@@ -1065,8 +1067,8 @@ impl IncrementalMarking {
         // Start with a CppHeap step as there's objects on CppHeap that must be marked
         // on the main thread.
         let mut cpp_heap_marked_bytes_limit = optional::<usize>::new_2();
-        if V8_FLAGS.incremental_marking_unified_schedule.to_bool() {
-            optional::<usize>::emplace(&raw mut cpp_heap_marked_bytes_limit, &raw mut marked_bytes_limit);
+        if V8_FLAGS.incremental_marking_unified_schedule.to_value() {
+            optional::emplace(&raw mut cpp_heap_marked_bytes_limit, &raw mut marked_bytes_limit);
         }
         let pair { first: cpp_heap_duration, second: cpp_heap_marked_bytes } =
             Self::cpp_heap_step(this, max_duration, cpp_heap_marked_bytes_limit, step_origin);
@@ -1074,10 +1076,10 @@ impl IncrementalMarking {
         let mut v8_marked_bytes: usize = 0;
         let mut v8_time = TimeDelta::new();
         if lt_strong_ordering_2(cpp_heap_duration.cmp(max_duration), CmpUnspecifiedParam { _empty: 0 })
-            && (!V8_FLAGS.incremental_marking_unified_schedule.to_bool() || cpp_heap_marked_bytes < marked_bytes_limit)
+            && (!V8_FLAGS.incremental_marking_unified_schedule.to_value() || cpp_heap_marked_bytes < marked_bytes_limit)
         {
             let v8_start = TimeTicks::now();
-            let v8_marked_bytes_limit: usize = if V8_FLAGS.incremental_marking_unified_schedule.to_bool() {
+            let v8_marked_bytes_limit: usize = if V8_FLAGS.incremental_marking_unified_schedule.to_value() {
                 marked_bytes_limit.wrapping_sub(cpp_heap_marked_bytes)
             } else {
                 marked_bytes_limit
@@ -1095,7 +1097,7 @@ impl IncrementalMarking {
                 v8_marked_bytes,
             );
         }
-        if V8_FLAGS.concurrent_marking.to_bool() {
+        if V8_FLAGS.concurrent_marking.to_value() {
             MarkingWorklistsLocal::share_work(Self::local_marking_worklists(this));
             ConcurrentMarking::reschedule_job_if_needed(
                 Heap::concurrent_marking((*this).heap),
@@ -1103,7 +1105,7 @@ impl IncrementalMarking {
                 TaskPriority::UserVisible,
             );
         }
-        if V8_FLAGS.trace_incremental_marking.to_bool() || Heap::is_gc_extra_tracing_category_enabled((*this).heap) {
+        if V8_FLAGS.trace_incremental_marking.to_value() || Heap::is_gc_extra_tracing_category_enabled((*this).heap) {
             let v8_max_duration = max_duration.sub(cpp_heap_duration);
             let v8_marked_bytes_limit: usize = if marked_bytes_limit > cpp_heap_marked_bytes {
                 marked_bytes_limit.wrapping_sub(cpp_heap_marked_bytes)
@@ -1113,7 +1115,7 @@ impl IncrementalMarking {
             let overall_duration = TimeTicks::now().base.sub(start);
             let marking_speed_in_bytes_per_ms =
                 GCTracer::incremental_marking_speed_in_bytes_per_millisecond(Heap::tracer(Self::heap(this)));
-            if V8_FLAGS.trace_incremental_marking.to_bool() {
+            if V8_FLAGS.trace_incremental_marking.to_value() {
                 Isolate::print_with_timestamp(Self::isolate(this), c"[IncrementalMarking] Step: origin: %s overall: %.1fms V8: %zuKB (%zuKB), %.1fms (%.1fms), %.1fMB/s CppHeap: %zuKB (%zuKB), %.1fms (%.1fms)\n".as_ptr(), rt::va!(to_string(step_origin), TimeDelta::in_milliseconds_f(&raw const overall_duration), v8_marked_bytes / KB as usize, v8_marked_bytes_limit / KB as usize, TimeDelta::in_milliseconds_f(&raw const v8_time), TimeDelta::in_milliseconds_f(&raw const v8_max_duration), marking_speed_in_bytes_per_ms * 1e03 / MB as f64, cpp_heap_marked_bytes / KB as usize, marked_bytes_limit / KB as usize, TimeDelta::in_milliseconds_f(&raw const cpp_heap_duration), TimeDelta::in_milliseconds_f(&raw const max_duration)));
             }
             Heap::is_gc_extra_tracing_category_enabled((*this).heap);

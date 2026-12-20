@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-array.cc
 
+use std::ptr;
 use crate::include::v8_callbacks::CrashKeySize;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy};
 use crate::include::v8_object::SideEffectType;
@@ -23,25 +24,26 @@ use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::common::globals::{
-    AllocationSiteUpdateMode, AllocationType, ArgumentsType, LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32,
-    MinimumCapacity, RELEASE_STORE, ShouldThrow, StoreOrigin, WhereToStart,
+    AllocationSiteUpdateMode, AllocationType, LanguageMode, MAX_SAFE_INTEGER, MAX_UINT32, MinimumCapacity,
+    RELEASE_STORE, ShouldThrow, StoreOrigin, WhereToStart,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::execution::arguments::{ChangeValueScope, JavaScriptArguments};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{
-    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2, maybe_return, maybe_return_null,
+    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2,
+    assign_return_failure_on_exception_4, assign_return_on_exception_value, maybe_return, maybe_return_null,
+    return_on_exception, throw_new_error, throw_new_error_return_failure,
 };
-use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::protectors::Protectors;
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::casting::{cast, try_cast, try_cast_object_direct_handle};
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::casting::{cast, try_cast, try_cast_direct_handle};
+use crate::src::objects::contexts::Context;
 use crate::src::objects::dictionary::{NumberDictionary, NumberDictionaryShape};
 use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::elements_kind::{
@@ -62,7 +64,6 @@ use crate::src::objects::js_array_buffer::JSTypedArray;
 use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, PropertyKey};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::{is_heap_object, is_number, is_smi_object};
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_custom_elements_receiver_map};
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined_object};
@@ -71,15 +72,18 @@ use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::union::{JSAny, JSPrototype, Number, Union3};
+use crate::src::objects::union::{JSAny, JSPrototype, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::elements_kind::is_dictionary_elements_kind, src::objects::heap_object::is_context_heap_object,
+    src::objects::objects::is_constructor,
+};
 
 #[inline]
 pub unsafe fn is_js_array_fast_element_moving_allowed(isolate: *mut Isolate, receiver: Tagged<JSArray>) -> bool {
-    let context = *optional::<Tagged<NativeContext>>::value_move(&mut JSReceiver::get_creation_context(
-        receiver.arrow() as *const JSReceiver,
-    ));
+    let context = *optional::value_move(&mut JSReceiver::get_creation_context(receiver.arrow() as *const JSReceiver));
     let map = HeapObject::map(receiver.arrow() as *const HeapObject);
     if Map::prototype(map.arrow())
         .base
@@ -89,7 +93,7 @@ pub unsafe fn is_js_array_fast_element_moving_allowed(isolate: *mut Isolate, rec
     {
         return true;
     }
-    JSObject::prototype_has_no_elements(isolate, <Tagged<JSObject>>::from_tagged::<JSArray>(receiver))
+    JSObject::prototype_has_no_elements(isolate, Tagged::from_tagged(receiver))
 }
 
 #[inline]
@@ -118,11 +122,11 @@ pub unsafe fn has_only_simple_elements(isolate: *mut Isolate, receiver: Tagged<J
         )
     );
     while !PrototypeIterator::is_at_end(iter) {
-        if !is_js_object_heap_object(PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base)
+        if !is_js_object_heap_object(PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(iter).base)
         {
             return false;
         }
-        let current = PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(iter);
+        let current = PrototypeIterator::get_current::<JSObject, Tagged<JSObject>>(iter);
         if !has_simple_elements(current) {
             return false;
         }
@@ -167,11 +171,7 @@ pub unsafe fn match_array_elements_kind_to_arguments(
         // Use a short-lived HandleScope to avoid creating several copies of the
         // elements handle which would cause issues when left-trimming later-on.
         let _scope = rt::scoped(HandleScope::new(isolate));
-        JSObject::transition_elements_kind(
-            isolate,
-            DirectHandle::<JSObject>::from_direct_handle_js_array(array),
-            target_kind,
-        );
+        JSObject::transition_elements_kind(isolate, DirectHandle::from_direct_handle_js_array(array), target_kind);
     }
 }
 
@@ -185,11 +185,13 @@ pub unsafe fn is_js_array_with_extensible_fast_elements(
     elements_kind: *mut ElementsKind,
     array: *mut DirectHandle<JSArray>,
 ) -> bool {
-    if !try_cast_object_direct_handle::<JSArray, (), (), (), ()>(receiver, array) {
+    if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(receiver, array) {
         return false;
     }
     *elements_kind = JSObject::get_elements_kind((*array).arrow().arrow().arrow() as *const JSObject);
     if is_fast_elements_kind(*elements_kind) {
+        rt::dcheck!(!is_dictionary_elements_kind(*elements_kind));
+        // DCHECK((*array)->map()->is_extensible());
         return true;
     }
     false
@@ -233,33 +235,36 @@ pub unsafe fn get_relative_index(
     let mut relative_index = init_if_undefined as isize;
     if !is_undefined_object(index.deref_object()) {
         let mut provided_relative_index = 0.0f64;
-        if !Maybe::<f64>::to(&Object::integer_value_direct_handle(isolate, index), &raw mut provided_relative_index) {
+        if !Maybe::to(&Object::integer_value_direct_handle(isolate, index), &raw mut provided_relative_index) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::<usize>::from_null_maybe_type_usize(NULL_MAYBE);
         }
         if abs_f64(provided_relative_index) > length as f64 {
-            return just::<usize>(if provided_relative_index < 0.0 { 0 } else { length });
+            return just(if provided_relative_index < 0.0 { 0 } else { length });
         }
         relative_index = rt::f64_to_isize(provided_relative_index);
     }
     if relative_index < 0 {
-        return just::<usize>((length as isize).wrapping_add(relative_index).max(0) as usize);
+        return just((length as isize).wrapping_add(relative_index).max(0) as usize);
     }
-    just_copy::<usize>((relative_index as usize).min(length))
+    just_copy((relative_index as usize).min(length))
 }
 
 /// Returns "length", has "fast-path" for JSArrays.
 pub unsafe fn get_length_property(isolate: *mut Isolate, receiver: DirectHandle<JSReceiver>) -> Maybe<usize> {
     if is_js_array_heap_object(receiver.deref().base) {
-        let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver);
+        let array = cast::<JSArray, JSReceiver, _, DirectHandle<JSArray>>(receiver);
         let mut length: u32 = 0;
         check!(
             Object::to_array_length(JSArray::length(array.arrow().arrow().arrow()).base, &raw mut length),
             c"Object::ToArrayLength(array->length(), &length)"
         );
-        return just::<usize>(length as usize);
+        rt::dcheck!(0 <= length && length as f64 <= MAX_SAFE_INTEGER);
+        return just(length as usize);
     }
     let mut raw_length_number = DirectHandle::<Object>::new();
     if !Object::get_length_from_array_like(isolate, receiver).to(&raw mut raw_length_number) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return Maybe::<usize>::from_null_maybe_type_usize(NULL_MAYBE);
     }
     just::<usize>(rt::f64_to_usize(Object::number_value_object(raw_length_number.deref_object())))
@@ -273,25 +278,25 @@ pub unsafe fn set_length_property(
     length: usize,
 ) -> MaybeDirectHandle<Object> {
     if is_js_array_heap_object(receiver.deref().base) {
-        let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver);
+        let array = cast::<JSArray, JSReceiver, _, DirectHandle<JSArray>>(receiver);
         if !JSArray::has_read_only_length(array) {
+            rt::dcheck!(length <= MAX_UINT32 as usize);
             maybe_return_null!(JSArray::set_length_isolate(isolate, array, length as u32));
             return MaybeDirectHandle::<Object>::from_direct_handle_js_receiver(receiver);
         }
     }
     MaybeDirectHandle::from_maybe_handle(Object::set_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>)),
-        DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
+        DirectHandle::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        )),
+        DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as f64,
         )),
         StoreOrigin::MaybeKeyed,
-        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just(ShouldThrow::ThrowOnError),
     ))
 }
 
@@ -323,10 +328,10 @@ pub unsafe fn generic_array_fill(
                 // b. Perform ? Set(O, Pk, value, true).
                 if Object::set_property_or_element(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::from_direct_handle_js_receiver(receiver),
                     key,
                     value,
-                    just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                    just(ShouldThrow::ThrowOnError),
                     StoreOrigin::MaybeKeyed,
                 )
                 .is_empty()
@@ -358,18 +363,14 @@ pub unsafe fn get_replaced_elements_kinds_map(
 ) -> MaybeDirectHandle<Map> {
     let map = HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject);
     // Fast check for JSArrays without properties.
-    let native_context = <Tagged<Context>>::from_tagged::<NativeContext>(Map::native_context(
-        HeapObject::map(map.arrow() as *const HeapObject).arrow(),
-    ));
+    let native_context =
+        <Tagged<Context>>::from_tagged(Map::native_context(HeapObject::map(map.arrow() as *const HeapObject).arrow()));
     if Context::get_initial_js_array_map(native_context.arrow(), origin_kind).base.base.eq(map.base.base) {
         let maybe_target_map = Context::get_no_cell(native_context.arrow(), Context::array_map_index(target_kind));
         let mut target_map = <Tagged<Map>>::new();
-        if try_cast::<TaggedObject, Tagged<Map>, Map, Object, (), (), (), (), (), (), false>(
-            maybe_target_map,
-            &raw mut target_map,
-        ) {
+        if try_cast::<Map, Object, _, _, _, _, _, _, _, _, _>(maybe_target_map, &raw mut target_map) {
             Map::notify_leaf_map_layout_change(map.arrow(), isolate);
-            return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Tagged<Map>, Map>(
+            return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Map, Tagged<Map>>(
                 target_map, isolate,
             ));
         }
@@ -405,12 +406,15 @@ pub unsafe fn try_fast_array_fill(
     let mut kind = ElementsKind::PACKED_SMI_ELEMENTS;
     if !is_js_array_with_addable_fast_elements(
         isolate,
-        DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_direct_handle_js_receiver(receiver),
         &raw mut kind,
         &raw mut array,
     ) {
         return false;
     }
+    rt::dcheck!(start_index <= MAX_UINT32 as usize);
+    rt::dcheck!(end_index <= MAX_UINT32 as usize);
+    rt::dcheck!(start_index < end_index);
     let start = start_index as u32;
     let end = end_index as u32;
     // The end index should be truncated to the array length in the argument
@@ -424,6 +428,7 @@ pub unsafe fn try_fast_array_fill(
     // particular, those could have transitioned a dictionary-elements array back
     // to fast elements, by adding enough data element properties to make it dense
     // (an easy way to do this is another call to Array.p.fill).
+    const { assert!(FixedArray::MAX_LENGTH == MAX_LENGTH) };
     if end > FixedArray::MAX_LENGTH {
         return false;
     }
@@ -449,7 +454,7 @@ pub unsafe fn try_fast_array_fill(
             // contents of the elements array.
             let mut new_map = DirectHandle::<Map>::new();
             if get_replaced_elements_kinds_map(isolate, array, origin_kind, target_kind).to_handle(&raw mut new_map) {
-                let mut elements = DirectHandle::<FixedArrayBase>::with_object(
+                let mut elements = DirectHandle::with_object(
                     JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
                     isolate,
                 );
@@ -459,13 +464,11 @@ pub unsafe fn try_fast_array_fill(
                     // Reallocate the elements if doubleness doesn't match or the array is
                     // copy-on-write.
                     if is_double_elements_kind(target_kind) {
-                        elements = DirectHandle::<FixedArrayBase>::from_handle(
-                            FactoryBase::<Factory>::new_fixed_double_array(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                                end,
-                                AllocationType::Young,
-                            ),
-                        );
+                        elements = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_double_array(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                            end,
+                            AllocationType::Young,
+                        ));
                     } else {
                         elements = DirectHandle::<FixedArrayBase>::from_direct_handle_fixed_array(
                             FactoryBase::<Factory>::new_fixed_array_with_zeroes::<Isolate>(
@@ -478,7 +481,7 @@ pub unsafe fn try_fast_array_fill(
                 }
                 JSObject::set_map_and_elements(
                     isolate,
-                    DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                    DirectHandle::from_direct_handle_js_array(array),
                     new_map,
                     elements,
                 );
@@ -487,7 +490,7 @@ pub unsafe fn try_fast_array_fill(
                     // only if this is a forward transition.
                     JSObject::update_allocation_site::<{ AllocationSiteUpdateMode::Update as i32 }>(
                         isolate,
-                        DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                        DirectHandle::from_direct_handle_js_array(array),
                         target_kind,
                     );
                 }
@@ -496,18 +499,14 @@ pub unsafe fn try_fast_array_fill(
         }
         if !did_transition_map {
             target_kind = get_more_general_elements_kind(origin_kind, target_kind);
-            JSObject::transition_elements_kind(
-                isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
-                target_kind,
-            );
+            JSObject::transition_elements_kind(isolate, DirectHandle::from_direct_handle_js_array(array), target_kind);
         }
     }
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
     ElementsAccessor::fill(
         accessor,
         isolate,
-        DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+        DirectHandle::from_direct_handle_js_array(array),
         value,
         start as usize,
         end as usize,
@@ -523,7 +522,7 @@ pub unsafe fn try_fast_array_fill(
     // assigned a smaller value.
     if Object::number_value(JSArray::length(array.arrow().arrow().arrow())) < end as f64 {
         check!(
-            Maybe::<bool>::from_just_move(&mut ElementsAccessor::set_length(accessor, isolate, array, end)),
+            Maybe::from_just_move(&mut ElementsAccessor::set_length(accessor, isolate, array, end)),
             c"accessor->SetLength(isolate, array, end).FromJust()"
         );
     }
@@ -534,6 +533,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-array.prototype.fill
     pub unsafe fn ArrayPrototypeFill(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-array.prototype.fill
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_prototype_fill(args, isolate).base.ptr()
     }
@@ -544,37 +544,38 @@ pub unsafe fn builtin_impl_array_prototype_fill(mut args: BuiltinArguments, isol
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut receiver,
-        Object::to_object_js_any_handle(isolate, args.receiver(), std::ptr::null::<i8>()),
-        isolate
+        Object::to_object_js_any_handle(isolate, args.receiver(), ptr::null())
     );
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut length: usize = 0;
-    if !Maybe::<usize>::to(&get_length_property(isolate, receiver), &raw mut length) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_4!(isolate, &raw mut length, get_length_property(isolate, receiver));
     // 3. Let relativeStart be ? ToInteger(start).
     // 4. If relativeStart < 0, let k be max((len + relativeStart), 0);
     //    else let k be min(relativeStart, len).
-    let start = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
+    let start = DirectHandle::from_handle(args.at_or_undefined(isolate, 2));
     let mut start_index: usize = 0;
-    if !Maybe::<usize>::to(&get_relative_index(isolate, length, start, 0), &raw mut start_index) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_4!(isolate, &raw mut start_index, get_relative_index(isolate, length, start, 0));
     // 5. If end is undefined, let relativeEnd be len;
     //    else let relativeEnd be ? ToInteger(end).
     // 6. If relativeEnd < 0, let final be max((len + relativeEnd), 0);
     //    else let final be min(relativeEnd, len).
-    let end = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 3));
+    let end = DirectHandle::from_handle(args.at_or_undefined(isolate, 3));
     let mut end_index: usize = 0;
-    if !Maybe::<usize>::to(&get_relative_index(isolate, length, end, length), &raw mut end_index) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_4!(
+        isolate,
+        &raw mut end_index,
+        get_relative_index(isolate, length, end, length)
+    );
     if start_index >= end_index {
         return TaggedObject::from_tagged_impl(receiver.deref().base.base);
     }
     // Ensure indexes are within array bounds
-    let value = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
+    rt::dcheck!(0 <= start_index);
+    rt::dcheck!(start_index <= end_index);
+    rt::dcheck!(end_index <= length);
+    let value = DirectHandle::from_handle(args.at_or_undefined(isolate, 1));
     if try_fast_array_fill(isolate, &raw mut args, receiver, value, start_index, end_index) {
         return TaggedObject::from_tagged_impl(receiver.deref().base.base);
     }
@@ -619,10 +620,11 @@ pub unsafe fn common_array_push(
 ) -> TaggedObject {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
+    // DCHECK((isolate)->has_exception());
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut raw_length_number,
-        Object::get_length_from_array_like(isolate, receiver),
-        isolate
+        Object::get_length_from_array_like(isolate, receiver)
     );
     // 3. Let args be a List whose elements are, in left to right order,
     //    the arguments that were passed to this function invocation.
@@ -632,24 +634,16 @@ pub unsafe fn common_array_push(
     // 5. If len + arg_count > 2^53-1, throw a TypeError exception.
     let mut length = Object::number_value_object(raw_length_number.deref_object());
     if total_args as f64 > MAX_SAFE_INTEGER - length {
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_object_number(
-                    Isolate::factory(isolate),
-                    MessageTemplate::PushPastSafeLength,
-                    FactoryBase::<Factory>::new_number_from_int(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        total_args as i32,
-                    ),
-                    raw_length_number,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_2_args_object_direct_handle_number(
+                MessageTemplate::PushPastSafeLength,
+                FactoryBase::<Factory>::new_number_from_int(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    total_args as i32
+                ),
+                raw_length_number
+            )
         );
     }
     // 6. Repeat, while args is not empty.
@@ -667,13 +661,14 @@ pub unsafe fn common_array_push(
             if length <= JSObject::MAX_ELEMENT_INDEX as f64 {
                 if Object::set_element(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::from_direct_handle_js_receiver(receiver),
                     rt::f64_to_u32(length),
                     element,
                     ShouldThrow::ThrowOnError,
                 )
                 .is_empty()
                 {
+                    // DCHECK((isolate)->has_exception());
                     return TaggedObject::from_tagged_impl(
                         ReadOnlyRoots::from_isolate(isolate).exception().base.base.base,
                     );
@@ -689,12 +684,7 @@ pub unsafe fn common_array_push(
                     )
                 );
                 maybe_return!(
-                    Object::set_property(
-                        it,
-                        element,
-                        StoreOrigin::MaybeKeyed,
-                        just::<ShouldThrow>(ShouldThrow::ThrowOnError)
-                    ),
+                    Object::set_property(it, element, StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)),
                     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
                 );
             }
@@ -710,17 +700,17 @@ pub unsafe fn common_array_push(
     ));
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>)),
+        DirectHandle::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        )),
         final_length,
         StoreOrigin::MaybeKeyed,
-        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 8. Return len.
@@ -735,10 +725,11 @@ pub unsafe fn common_array_push_2(
 ) -> TaggedObject {
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
+    // DCHECK((isolate)->has_exception());
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut raw_length_number,
-        Object::get_length_from_array_like(isolate, receiver),
-        isolate
+        Object::get_length_from_array_like(isolate, receiver)
     );
     // 3. Let args be a List whose elements are, in left to right order,
     //    the arguments that were passed to this function invocation.
@@ -748,24 +739,16 @@ pub unsafe fn common_array_push_2(
     // 5. If len + arg_count > 2^53-1, throw a TypeError exception.
     let mut length = Object::number_value_object(raw_length_number.deref_object());
     if total_args as f64 > MAX_SAFE_INTEGER - length {
-        return Isolate::throw(
+        throw_new_error_return_failure!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_object_number(
-                    Isolate::factory(isolate),
-                    MessageTemplate::PushPastSafeLength,
-                    FactoryBase::<Factory>::new_number_from_int(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        total_args as i32,
-                    ),
-                    raw_length_number,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_type_error_with_2_args_object_direct_handle_number(
+                MessageTemplate::PushPastSafeLength,
+                FactoryBase::<Factory>::new_number_from_int(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    total_args as i32
+                ),
+                raw_length_number
+            )
         );
     }
     // 6. Repeat, while args is not empty.
@@ -783,13 +766,14 @@ pub unsafe fn common_array_push_2(
             if length <= JSObject::MAX_ELEMENT_INDEX as f64 {
                 if Object::set_element(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::from_direct_handle_js_receiver(receiver),
                     rt::f64_to_u32(length),
                     element,
                     ShouldThrow::ThrowOnError,
                 )
                 .is_empty()
                 {
+                    // DCHECK((isolate)->has_exception());
                     return TaggedObject::from_tagged_impl(
                         ReadOnlyRoots::from_isolate(isolate).exception().base.base.base,
                     );
@@ -805,12 +789,7 @@ pub unsafe fn common_array_push_2(
                     )
                 );
                 maybe_return!(
-                    Object::set_property(
-                        it,
-                        element,
-                        StoreOrigin::MaybeKeyed,
-                        just::<ShouldThrow>(ShouldThrow::ThrowOnError)
-                    ),
+                    Object::set_property(it, element, StoreOrigin::MaybeKeyed, just(ShouldThrow::ThrowOnError)),
                     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
                 );
             }
@@ -826,17 +805,17 @@ pub unsafe fn common_array_push_2(
     ));
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>)),
+        DirectHandle::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        )),
         final_length,
         StoreOrigin::MaybeKeyed,
-        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
+        // DCHECK((isolate)->has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 8. Return len.
@@ -847,9 +826,9 @@ pub unsafe fn generic_array_push(isolate: *mut Isolate, args: *mut BuiltinArgume
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut receiver,
-        Object::to_object_js_any_handle(isolate, (*args).receiver(), std::ptr::null::<i8>()),
-        isolate
+        Object::to_object_js_any_handle(isolate, (*args).receiver(), ptr::null())
     );
     // 3. Let args be a List whose elements are, in left to right order,
     //    the arguments that were passed to this function invocation.
@@ -863,6 +842,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-array.prototype.push
     pub unsafe fn ArrayPush(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-array.prototype.push
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_push(args, isolate).base.ptr()
     }
@@ -884,7 +864,7 @@ pub unsafe fn builtin_impl_array_push(mut args: BuiltinArguments, isolate: *mut 
     let to_add = args.length().wrapping_sub(1);
     if to_add == 0 {
         let len: u32 = rt::f64_to_u32(Object::number_value(JSArray::length(array.arrow().arrow().arrow())));
-        return FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
+        return FactoryBase::<Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             len,
         )
@@ -892,17 +872,17 @@ pub unsafe fn builtin_impl_array_push(mut args: BuiltinArguments, isolate: *mut 
         .base;
     }
     // Currently fixed arrays cannot grow too big, so we should never hit this.
+    // DCHECK_LE(to_add, Smi::MAX_VALUE - Smi::to_int(array->length()));
     // Need to ensure that the values to be pushed can be contained in the array.
     match_array_elements_kind_to_arguments(isolate, array, &raw mut args, 1, args.length().wrapping_sub(1));
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
     let mut new_length: u32 = 0;
-    if !Maybe::<u32>::to(
-        &ElementsAccessor::push(accessor, isolate, array, &raw mut args, to_add as u32),
+    assign_return_failure_on_exception_4!(
+        isolate,
         &raw mut new_length,
-    ) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
-    FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
+        ElementsAccessor::push(accessor, isolate, array, &raw mut args, to_add as u32)
+    );
+    FactoryBase::<Factory>::new_number_from_uint::<{ AllocationType::Young as u8 }, Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         new_length,
     )
@@ -940,16 +920,16 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut receiver,
-        Object::to_object_js_any_handle(isolate, (*args).receiver(), std::ptr::null::<i8>()),
-        isolate
+        Object::to_object_js_any_handle(isolate, (*args).receiver(), ptr::null())
     );
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut raw_length_number = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut raw_length_number,
-        Object::get_length_from_array_like(isolate, receiver),
-        isolate
+        Object::get_length_from_array_like(isolate, receiver)
     );
     let length = Object::number_value_object(raw_length_number.deref_object());
     // 3. If len is zero, then.
@@ -957,19 +937,18 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
         // a. Perform ? Set(O, "length", 0, true).
         if Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-                Smi::zero(),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
                 isolate,
-            )),
+            )
+                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(Smi::zero(), isolate)),
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just(ShouldThrow::ThrowOnError),
         )
         .is_empty()
         {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         // b. Return undefined.
@@ -982,17 +961,17 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
         length - 1.0,
     ));
     // b. Let index be ! ToString(newLen).
-    rt::local!(PropertyKey, index = PropertyKey::construct::<Object>(isolate, new_length));
+    rt::local!(PropertyKey, index = PropertyKey::construct_direct_handle_2::<Object>(isolate, new_length));
     // c. Let element be ? Get(O, index).
     let mut element = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut element,
         Object::get_property_or_element_property_key(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
             *index
-        ),
-        isolate
+        )
     );
     // d. Perform ? DeletePropertyOrThrow(O, index).
     maybe_return!(
@@ -1002,17 +981,17 @@ pub unsafe fn generic_array_pop(isolate: *mut Isolate, args: *mut BuiltinArgumen
     // e. Perform ? Set(O, "length", newLen, true).
     if Object::set_property_isolate(
         isolate,
-        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-        DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>)),
+        DirectHandle::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        )),
         new_length,
         StoreOrigin::MaybeKeyed,
-        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just(ShouldThrow::ThrowOnError),
     )
     .is_empty()
     {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // f. Return element.
@@ -1023,6 +1002,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-array.prototype.pop
     pub unsafe fn ArrayPop(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-array.prototype.pop
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_pop(args, isolate).base.ptr()
     }
@@ -1050,9 +1030,9 @@ pub unsafe fn builtin_impl_array_pop(mut args: BuiltinArguments, isolate: *mut I
     // Use Slow Lookup otherwise
     let new_length = len - 1;
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut result,
-        JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_array(array), new_length),
-        isolate
+        JSReceiver::get_element(isolate, DirectHandle::from_direct_handle_js_array(array), new_length)
     );
     // The length could have become read-only during the last get_element() call,
     // so check again.
@@ -1064,21 +1044,23 @@ pub unsafe fn builtin_impl_array_pop(mut args: BuiltinArguments, isolate: *mut I
                     Isolate::factory(isolate),
                     MessageTemplate::StrictReadOnlyProperty,
                     FactoryBase::<Factory>::length_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-                    Object::type_of(isolate, DirectHandle::<Object>::from_direct_handle_js_array(array)),
+                    Object::type_of(isolate, DirectHandle::from_direct_handle_js_array(array)),
                     array,
                 )
                 .deref()
                 .base
                 .base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
     }
     let mut set_len_ok = false;
-    if !Maybe::<bool>::to(&JSArray::set_length_isolate(isolate, array, new_length), &raw mut set_len_ok) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_4!(
+        isolate,
+        &raw mut set_len_ok,
+        JSArray::set_length_isolate(isolate, array, new_length)
+    );
     result.deref_object()
 }
 
@@ -1105,9 +1087,9 @@ pub unsafe fn generic_array_shift(
     // 4. Let first be ? Get(O, "0").
     let mut first = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut first,
-        Object::get_element(isolate, DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver), 0),
-        isolate
+        Object::get_element(isolate, DirectHandle::from_direct_handle_js_receiver(receiver), 0)
     );
     // 5. Let k be 1.
     // 6. Repeat, while k < len.
@@ -1132,38 +1114,36 @@ pub unsafe fn generic_array_shift(
                 let to = PropertyKey::new(isolate, k - 1.0);
                 // c. Let fromPresent be ? HasProperty(O, from).
                 let mut from_present = false;
-                if !Maybe::<bool>::to(
-                    &JSReceiver::has_property_or_element(isolate, receiver, from),
+                assign_return_failure_on_exception_4!(
+                    isolate,
                     &raw mut from_present,
-                ) {
-                    return TaggedObject::from_tagged_impl(
-                        ReadOnlyRoots::from_isolate(isolate).exception().base.base.base,
-                    );
-                }
+                    JSReceiver::has_property_or_element(isolate, receiver, from)
+                );
                 // d. If fromPresent is true, then.
                 if from_present {
                     // i. Let fromVal be ? Get(O, from).
                     let mut from_val = DirectHandle::<Object>::new();
                     assign_return_failure_on_exception_2!(
+                        isolate,
                         &raw mut from_val,
                         Object::get_property_or_element_property_key(
                             isolate,
-                            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                            DirectHandle::from_direct_handle_js_receiver(receiver),
                             from
-                        ),
-                        isolate
+                        )
                     );
                     // ii. Perform ? Set(O, to, fromVal, true).
                     if Object::set_property_or_element(
                         isolate,
-                        DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                        DirectHandle::from_direct_handle_js_receiver(receiver),
                         to,
                         from_val,
-                        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                        just(ShouldThrow::ThrowOnError),
                         StoreOrigin::MaybeKeyed,
                     )
                     .is_empty()
                     {
+                        rt::dcheck!(Isolate::has_exception(isolate));
                         return TaggedObject::from_tagged_impl(
                             ReadOnlyRoots::from_isolate(isolate).exception().base.base.base,
                         );
@@ -1195,6 +1175,7 @@ pub unsafe fn generic_array_shift(
     );
     // 8. Perform ? Set(O, "length", len-1, true).
     if set_length_property(isolate, receiver, rt::f64_to_usize(length - 1.0)).is_empty() {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 9. Return first.
@@ -1205,6 +1186,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-array.prototype.shift
     pub unsafe fn ArrayShift(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-array.prototype.shift
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_shift(args, isolate).base.ptr()
     }
@@ -1213,32 +1195,25 @@ impl CppBuiltin {
 pub unsafe fn builtin_impl_array_shift(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut kind = ElementsKind::PACKED_SMI_ELEMENTS;
-    if can_use_fast_array_modification(
-        isolate,
-        DirectHandle::<Object>::from_handle_js_any(args.receiver()),
-        &raw mut kind,
-    ) {
-        let array = DirectHandle::<JSArray>::from_handle(cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(
-            args.receiver(),
-        ));
+    if can_use_fast_array_modification(isolate, DirectHandle::from_handle_js_any(args.receiver()), &raw mut kind) {
+        let array = DirectHandle::from_handle(cast::<JSArray, JSAny, _, Handle<JSArray>>(args.receiver()));
         return ElementsAccessor::shift(ElementsAccessor::for_kind(kind), isolate, array);
     }
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut receiver,
-        Object::to_object_js_any_handle(isolate, args.receiver(), std::ptr::null::<i8>()),
-        isolate
+        Object::to_object_js_any_handle(isolate, args.receiver(), ptr::null())
     );
     // 2. Let len be ? ToLength(? Get(O, "length")).
     let mut length: usize = 0;
-    if !Maybe::<usize>::to(&get_length_property(isolate, receiver), &raw mut length) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+    assign_return_failure_on_exception_4!(isolate, &raw mut length, get_length_property(isolate, receiver));
     // 3. If len is zero, then.
     if length == 0 {
         // a. Perform ? Set(O, "length", 0, true).
         if set_length_property(isolate, receiver, length).is_empty() {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         // b. Return undefined.
@@ -1251,6 +1226,7 @@ impl CppBuiltin {
     /// https://tc39.es/ecma262/#sec-array.prototype.unshift
     pub unsafe fn ArrayUnshift(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // https://tc39.es/ecma262/#sec-array.prototype.unshift
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_unshift(args, isolate).base.ptr()
     }
@@ -1258,23 +1234,28 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_array_unshift(mut args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let array =
-        DirectHandle::<JSArray>::from_handle(cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(args.receiver()));
+    // DCHECK(is_js_array(*args.receiver()));
+    let array = DirectHandle::from_handle(cast::<JSArray, JSAny, _, Handle<JSArray>>(args.receiver()));
     // These are checked in the Torque builtin.
+    // DCHECK(array->map()->is_extensible());
+    // DCHECK(!is_dictionary_elements_kind(array->get_elements_kind()));
+    // DCHECK(is_js_array_fast_element_moving_allowed(isolate, *array));
+    // DCHECK(!isolate->is_initial_array_prototype(*array));
     match_array_elements_kind_to_arguments(isolate, array, &raw mut args, 1, args.length().wrapping_sub(1));
     let to_add = args.length().wrapping_sub(1);
     if to_add == 0 {
         return JSArray::length(array.arrow().arrow().arrow()).base;
     }
     // Currently fixed arrays cannot grow too big, so we should never hit this.
+    // DCHECK_LE(to_add, Smi::MAX_VALUE - Smi::to_int(array->length()));
+    rt::dcheck!(!JSArray::has_read_only_length(array));
     let accessor = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
     let mut new_length: u32 = 0;
-    if !Maybe::<u32>::to(
-        &ElementsAccessor::unshift(accessor, isolate, array, &raw mut args, to_add as u32),
+    assign_return_failure_on_exception_4!(
+        isolate,
         &raw mut new_length,
-    ) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
+        ElementsAccessor::unshift(accessor, isolate, array, &raw mut args, to_add as u32)
+    );
     TaggedObject::from_tagged_impl(Smi::from_int(new_length as i32).base)
 }
 
@@ -1303,6 +1284,7 @@ pub struct ArrayConcatVisitor {
 
 impl ArrayConcatVisitor {
     #[inline]
+    // DCHECK_IMPLIES(this->fast_elements(), is_fixed_array());
     pub unsafe fn new(
         isolate: *mut Isolate,
         storage: DirectHandle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
@@ -1310,10 +1292,7 @@ impl ArrayConcatVisitor {
     ) -> Self {
         Self {
             isolate,
-            storage: GlobalHandles::create_union::<Union3<JSReceiver, FixedArray, NumberDictionary>>(
-                Isolate::global_handles(isolate),
-                storage.deref_3(),
-            ),
+            storage: GlobalHandles::create_union(Isolate::global_handles(isolate), storage.deref_3()),
             index_offset: 0,
             bit_field: <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(fast_elements)
                 | <BitField<bool, 1, 1>>::encode::<{ BIT_FIELD_SHIFT_1 }>(false)
@@ -1348,15 +1327,15 @@ impl ArrayConcatVisitor {
             maybe_return!(
                 JSReceiver::create_data_property_property_key(
                     (*this).isolate,
-                    direct_handle::<JSReceiver>(cast::<
-                        Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
-                        Handle<JSReceiver>,
+                    direct_handle(cast::<
                         JSReceiver,
                         Union3<JSReceiver, FixedArray, NumberDictionary>,
+                        _,
+                        Handle<JSReceiver>,
                     >((*this).storage)),
                     PropertyKey::new((*this).isolate, index as f64),
                     elm,
-                    just::<ShouldThrow>(ShouldThrow::ThrowOnError)
+                    just(ShouldThrow::ThrowOnError)
                 ),
                 false
             );
@@ -1383,13 +1362,11 @@ impl ArrayConcatVisitor {
             Self::set_dictionary_mode(this);
             // Fall-through to dictionary mode.
         }
-        let dict = DirectHandle::<NumberDictionary>::with_object(
-            cast::<
-                TaggedUnion<Union3<JSReceiver, FixedArray, NumberDictionary>>,
-                Tagged<NumberDictionary>,
-                NumberDictionary,
-                Union3<JSReceiver, FixedArray, NumberDictionary>,
-            >((*this).storage.deref_3()),
+        rt::dcheck!(!Self::fast_elements(this));
+        let dict = DirectHandle::with_object(
+            cast::<NumberDictionary, Union3<JSReceiver, FixedArray, NumberDictionary>, _, Tagged<NumberDictionary>>(
+                (*this).storage.deref_3(),
+            ),
             (*this).isolate,
         );
         // The object holding this backing store has just been allocated, so
@@ -1403,10 +1380,10 @@ impl ArrayConcatVisitor {
             not_a_prototype_holder,
             PropertyDetails::empty(PropertyCellType::NO_CELL),
         );
-        if !result.is_identical_to_direct_handle::<NumberDictionary>(dict) {
+        if !result.is_identical_to_direct_handle(dict) {
             // Dictionary needed to grow.
             Self::clear_storage(this);
-            Self::set_storage(this, <Tagged<FixedArray>>::from_tagged::<NumberDictionary>(result.deref()));
+            Self::set_storage(this, Tagged::from_tagged(result.deref()));
         }
         true
     }
@@ -1426,15 +1403,17 @@ impl ArrayConcatVisitor {
         // provided-for index range, go to dictionary mode now.
         if Self::fast_elements(this)
             && (*this).index_offset
-                > *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                    cast::<
-                        TaggedUnion<Union3<JSReceiver, FixedArray, NumberDictionary>>,
-                        Tagged<FixedArrayBase>,
-                        FixedArrayBase,
-                        Union3<JSReceiver, FixedArray, NumberDictionary>,
-                    >((*this).storage.deref_3())
-                    .arrow(),
-                ))
+                > *SafeHeapObjectSize::value_move(
+                    &mut FixedArrayBase::ulength(
+                        cast::<
+                            FixedArrayBase,
+                            Union3<JSReceiver, FixedArray, NumberDictionary>,
+                            _,
+                            Tagged<FixedArrayBase>,
+                        >((*this).storage.deref_3())
+                        .arrow(),
+                    ),
+                )
         {
             Self::set_dictionary_mode(this);
         }
@@ -1447,63 +1426,58 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn to_array(this: *mut Self) -> DirectHandle<JSArray> {
-        let array = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+        rt::dcheck!(Self::is_fixed_array(this));
+        let array = DirectHandle::from_handle(Factory::new_js_array(
             Isolate::factory((*this).isolate),
             0,
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
-        let length = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
+        let length = DirectHandle::from_handle(FactoryBase::<Factory>::new_number_young(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             (*this).index_offset as f64,
         ));
         let map = JSObject::get_elements_transition_map(
             (*this).isolate,
-            DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+            DirectHandle::from_direct_handle_js_array(array),
             if Self::fast_elements(this) { ElementsKind::HOLEY_ELEMENTS } else { ElementsKind::DICTIONARY_ELEMENTS },
         );
         let raw = array.deref();
         JSArray::set_length_number(raw.arrow(), length.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         JSObject::set_elements(
             raw.arrow() as *mut JSObject,
-            <Tagged<FixedArrayBase>>::from_tagged::<FixedArray>(Self::storage_fixed_array(this).deref()),
+            Tagged::from_tagged(Self::storage_fixed_array(this).deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        HeapObject::set_map_isolate::<Isolate>(
-            raw.arrow() as *mut HeapObject,
-            (*this).isolate,
-            map.deref(),
-            RELEASE_STORE,
-        );
+        HeapObject::set_map_isolate(raw.arrow() as *mut HeapObject, (*this).isolate, map.deref(), RELEASE_STORE);
         array
     }
 
     #[inline]
     pub unsafe fn to_js_receiver(this: *mut Self) -> MaybeDirectHandle<JSReceiver> {
-        let result = DirectHandle::<JSReceiver>::from_handle(cast::<
-            Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
-            Handle<JSReceiver>,
+        rt::dcheck!(!Self::is_fixed_array(this));
+        let result = DirectHandle::from_handle(cast::<
             JSReceiver,
             Union3<JSReceiver, FixedArray, NumberDictionary>,
+            _,
+            Handle<JSReceiver>,
         >((*this).storage));
         let length = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             (*this).index_offset as f64,
         ));
-        if Object::set_property_isolate(
+        // DCHECK((isolate)->has_exception());
+        return_on_exception!(Object::set_property_isolate(
             (*this).isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(result),
-            DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_js_receiver(result),
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(
+                (*this).isolate
+            )
+                as *mut FactoryBase<Factory>)),
             length,
             StoreOrigin::MaybeKeyed,
-            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
-        )
-        .is_empty()
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+            just(ShouldThrow::ThrowOnError)
+        ));
         MaybeDirectHandle::from_direct_handle(result)
     }
 
@@ -1515,17 +1489,17 @@ impl ArrayConcatVisitor {
     /// Convert storage to dictionary mode.
     #[inline]
     pub unsafe fn set_dictionary_mode(this: *mut Self) {
+        rt::dcheck!(Self::fast_elements(this) && Self::is_fixed_array(this));
         let current_storage = Self::storage_fixed_array(this);
         let current_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             current_storage.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        let mut slow_storage =
-            DirectHandle::<NumberDictionary>::from_handle(HashTable::<NumberDictionary, NumberDictionaryShape>::make(
-                (*this).isolate,
-                current_length,
-                AllocationType::Young,
-                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-            ));
+        let mut slow_storage = DirectHandle::from_handle(HashTable::<NumberDictionary, NumberDictionaryShape>::make(
+            (*this).isolate,
+            current_length,
+            AllocationType::Young,
+            MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
         let for_with_handle_isolate = (*this).isolate;
         let mut i: u32 = 0;
         let mut should_exit = !(i < current_length);
@@ -1561,8 +1535,8 @@ impl ArrayConcatVisitor {
                             not_a_prototype_holder,
                             PropertyDetails::empty(PropertyCellType::NO_CELL),
                         );
-                        if !new_storage.is_identical_to_direct_handle::<NumberDictionary>(slow_storage) {
-                            slow_storage = HandleScope::close_and_escape_direct_handle::<NumberDictionary>(
+                        if !new_storage.is_identical_to_direct_handle(slow_storage) {
+                            slow_storage = HandleScope::close_and_escape::<_, Tagged<NumberDictionary>>(
                                 &raw mut loop_scope,
                                 new_storage,
                             );
@@ -1574,7 +1548,7 @@ impl ArrayConcatVisitor {
             for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
         }
         Self::clear_storage(this);
-        Self::set_storage(this, <Tagged<FixedArray>>::from_tagged::<NumberDictionary>(slow_storage.deref()));
+        Self::set_storage(this, Tagged::from_tagged(slow_storage.deref()));
         Self::set_fast_elements(this, false);
     }
 
@@ -1585,9 +1559,9 @@ impl ArrayConcatVisitor {
 
     #[inline]
     pub unsafe fn set_storage(this: *mut Self, storage: Tagged<FixedArray>) {
-        (*this).storage = Handle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::from_handle::<FixedArray>(
-            GlobalHandles::create::<FixedArray>(Isolate::global_handles((*this).isolate), storage),
-        );
+        rt::dcheck!(Self::is_fixed_array(this));
+        rt::dcheck!(Self::has_simple_elements(this));
+        (*this).storage = Handle::from_handle(GlobalHandles::create(Isolate::global_handles((*this).isolate), storage));
     }
 
     #[inline]
@@ -1619,12 +1593,14 @@ impl ArrayConcatVisitor {
     }
 
     #[inline]
+    // DCHECK(is_fixed_array());
+    // DCHECK(has_simple_elements());
     pub unsafe fn storage_fixed_array(this: *mut Self) -> DirectHandle<FixedArray> {
-        DirectHandle::<FixedArray>::from_handle(cast::<
-            Handle<Union3<JSReceiver, FixedArray, NumberDictionary>>,
-            Handle<FixedArray>,
+        DirectHandle::from_handle(cast::<
             FixedArray,
             Union3<JSReceiver, FixedArray, NumberDictionary>,
+            _,
+            Handle<FixedArray>,
         >((*this).storage))
     }
 }
@@ -1652,9 +1628,9 @@ pub unsafe fn estimate_element_count(isolate: *mut Isolate, array: DirectHandle<
             // a 32-bit signed integer.
             const { assert!(FixedArray::MAX_LENGTH as i32 >= 0) };
             let fast_length = length as i32;
-            let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-            );
+            let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                array.arrow().arrow().arrow() as *const JSObject,
+            ));
             for i in 0..fast_length {
                 if !is_the_hole_object(<TaggedArrayBase<FixedArray, Object>>::get(
                     elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -1667,13 +1643,15 @@ pub unsafe fn estimate_element_count(isolate: *mut Isolate, array: DirectHandle<
         ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS => 'switch: {
             // Fast elements can't have lengths that are not representable by
             // a 32-bit signed integer.
+            const { assert!(MAX_LENGTH as i32 >= 0) };
             let fast_length = length as i32;
             if is_fixed_array_heap_object(JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).base) {
+                // DCHECK_EQ(Cast<FixedArray>(array->elements())->ulength().value(), 0);
                 break 'switch;
             }
-            let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-            );
+            let elements = cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(JSObject::elements(
+                array.arrow().arrow().arrow() as *const JSObject,
+            ));
             for i in 0..fast_length {
                 if !FixedDoubleArray::is_the_hole(elements.arrow(), i as u32) {
                     element_count = element_count.wrapping_add(1);
@@ -1681,18 +1659,20 @@ pub unsafe fn estimate_element_count(isolate: *mut Isolate, array: DirectHandle<
             }
         }
         ElementsKind::DICTIONARY_ELEMENTS => {
-            let dictionary = cast::<Tagged<FixedArrayBase>, Tagged<NumberDictionary>, NumberDictionary, FixedArrayBase>(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-            );
+            let dictionary = cast::<NumberDictionary, FixedArrayBase, _, Tagged<NumberDictionary>>(JSObject::elements(
+                array.arrow().arrow().arrow() as *const JSObject,
+            ));
             let roots = ReadOnlyRoots::from_isolate(isolate);
             let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
             let mut begin = InternalIndexRange::begin(&raw mut range);
             let end = InternalIndexRange::end(&raw mut range);
             while begin.ne(end) {
                 let i = InternalIndex::deref(&raw mut begin);
-                let key = HashTable::<NumberDictionary, NumberDictionaryShape>::key_at(
-                    dictionary.arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
-                    i,
+                let key = HashTable::key_at::<
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                    { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                >(
+                    dictionary.arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>, i
                 );
                 if HashTable::<NumberDictionary, NumberDictionaryShape>::is_key(roots, key) {
                     element_count = element_count.wrapping_add(1);
@@ -1759,9 +1739,9 @@ pub unsafe fn collect_element_indices(
         | ElementsKind::HOLEY_SEALED_ELEMENTS
         | ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS
         | ElementsKind::HOLEY_ELEMENTS => {
-            let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
-                JSObject::elements(object.arrow().arrow().arrow()),
-            );
+            let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
+                object.arrow().arrow().arrow(),
+            ));
             let mut length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 elements.arrow() as *const FixedArrayBase
             ));
@@ -1774,19 +1754,20 @@ pub unsafe fn collect_element_indices(
                     elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )) {
-                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
         }
         ElementsKind::HOLEY_DOUBLE_ELEMENTS | ElementsKind::PACKED_DOUBLE_ELEMENTS => 'switch: {
             if is_fixed_array_heap_object(JSObject::elements(object.arrow().arrow().arrow()).base) {
+                // DCHECK_EQ(object->elements()->ulength().value(), 0);
                 break 'switch;
             }
-            let elements = DirectHandle::<FixedDoubleArray>::with_object(
-                cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                    JSObject::elements(object.arrow().arrow().arrow()),
-                ),
+            let elements = DirectHandle::with_object(
+                cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(JSObject::elements(
+                    object.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
             let mut length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
@@ -1798,15 +1779,15 @@ pub unsafe fn collect_element_indices(
             let mut i: u32 = 0;
             while i < length {
                 if !FixedDoubleArray::is_the_hole(elements.arrow().arrow().arrow(), i) {
-                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
         }
         ElementsKind::DICTIONARY_ELEMENTS => {
-            let dict = cast::<Tagged<FixedArrayBase>, Tagged<NumberDictionary>, NumberDictionary, FixedArrayBase>(
-                JSObject::elements(object.arrow().arrow().arrow()),
-            );
+            let dict = cast::<NumberDictionary, FixedArrayBase, _, Tagged<NumberDictionary>>(JSObject::elements(
+                object.arrow().arrow().arrow(),
+            ));
             let capacity = HashTableBase::capacity(dict.arrow() as *const HashTableBase);
             let roots = ReadOnlyRoots::from_isolate(isolate);
             let mut j: u32 = 0;
@@ -1825,16 +1806,20 @@ pub unsafe fn collect_element_indices(
                         })
                     {
                         'next: {
-                            let k = HashTable::<NumberDictionary, NumberDictionaryShape>::key_at(
+                            let k = HashTable::key_at::<
+                                { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+                                { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
+                            >(
                                 dict.arrow() as *mut HashTable<NumberDictionary, NumberDictionaryShape>,
                                 InternalIndex::new(j as usize),
                             );
                             if !HashTable::<NumberDictionary, NumberDictionaryShape>::is_key(roots, k) {
                                 break 'next;
                             }
+                            rt::dcheck!(is_number(k));
                             let index: u32 = rt::f64_to_u32(Object::number_value_object(k));
                             if index < range {
-                                vector::<u32, allocator<u32>>::push_back_copy(indices, index);
+                                vector::<u32, allocator<u32>>::push_back_copy_u32(indices, index);
                             }
                         }
                         j += 1;
@@ -1868,21 +1853,19 @@ pub unsafe fn collect_element_indices(
         | ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS
         | ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS => {
             let mut length = JSTypedArray::get_length(
-                cast::<DirectHandle<JSObject>, DirectHandle<JSTypedArray>, JSTypedArray, JSObject>(object)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                cast::<JSTypedArray, JSObject, _, DirectHandle<JSTypedArray>>(object).arrow().arrow().arrow(),
             );
             if range as usize <= length {
                 length = range as usize;
                 // We will add all indices, so we might as well clear it first
                 // and avoid duplicates.
-                vector::<u32, allocator<u32>>::clear(indices);
+                vector::clear(indices);
             }
             // {range} puts a cap on {length}.
+            rt::dcheck!(length <= u32::MAX as usize);
             let mut i: u32 = 0;
             while (i as usize) < length {
-                vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 i = i.wrapping_add(1);
             }
             if length == range as usize {
@@ -1904,31 +1887,30 @@ pub unsafe fn collect_element_indices(
                     elements,
                     ALL_PROPERTIES,
                 ) {
-                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
         }
         ElementsKind::FAST_STRING_WRAPPER_ELEMENTS | ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS => {
-            let js_value =
-                cast::<DirectHandle<JSObject>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object);
-            let string = DirectHandle::<String>::with_object(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(JSPrimitiveWrapper::value(
-                    js_value.arrow().arrow().arrow(),
-                )),
+            // DCHECK(is_js_primitive_wrapper(*object));
+            let js_value = cast::<JSPrimitiveWrapper, JSObject, _, DirectHandle<JSPrimitiveWrapper>>(object);
+            // DCHECK(IsString(js_value->value()));
+            let string = DirectHandle::with_object(
+                cast::<String, JSAny, _, Tagged<String>>(JSPrimitiveWrapper::value(js_value.arrow().arrow().arrow())),
                 isolate,
             );
             let mut length = String::length(string.arrow().arrow().arrow());
             let mut i: u32 = 0;
             let limit = length.min(range);
             while i < limit {
-                vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 i = i.wrapping_add(1);
             }
             let accessor = JSObject::get_elements_accessor(object.arrow().arrow().arrow());
             while i < range {
                 if ElementsAccessor::has_element(accessor, isolate, object.deref(), i, ALL_PROPERTIES) {
-                    vector::<u32, allocator<u32>>::push_back_copy(indices, i);
+                    vector::<u32, allocator<u32>>::push_back_copy_u32(indices, i);
                 }
                 i = i.wrapping_add(1);
             }
@@ -1986,7 +1968,7 @@ pub unsafe fn iterate_elements_slow(
                 if maybe.is_nothing() {
                     return false;
                 }
-                if Maybe::<bool>::from_just(&raw const maybe) {
+                if Maybe::from_just(&raw const maybe) {
                     let mut element_value = DirectHandle::<Object>::new();
                     if !JSReceiver::get_element(isolate, receiver, i).to_direct_handle(&raw mut element_value) {
                         return false;
@@ -2019,13 +2001,11 @@ pub unsafe fn iterate_elements(
 ) -> bool {
     let mut length: u32 = 0;
     if is_js_array_heap_object(receiver.deref().base) {
-        let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver);
+        let array = cast::<JSArray, JSReceiver, _, DirectHandle<JSArray>>(receiver);
         length = rt::f64_to_u32(Object::number_value(JSArray::length(array.arrow().arrow().arrow())));
     } else {
         let mut val = DirectHandle::<Object>::new();
-        if !Object::get_length_from_array_like(isolate, receiver).to(&raw mut val) {
-            return false;
-        }
+        assign_return_on_exception_value!(&raw mut val, Object::get_length_from_array_like(isolate, receiver), false);
         if ArrayConcatVisitor::index_offset(visitor) as f64 + Object::number_value_object(val.deref_object())
             > MAX_SAFE_INTEGER
         {
@@ -2037,7 +2017,7 @@ pub unsafe fn iterate_elements(
                         .base
                         .base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             return false;
@@ -2052,7 +2032,7 @@ pub unsafe fn iterate_elements(
     if !ArrayConcatVisitor::has_simple_elements(visitor) || !has_only_simple_elements(isolate, receiver.deref()) {
         return iterate_elements_slow(isolate, receiver, length, visitor);
     }
-    let array = cast::<DirectHandle<JSReceiver>, DirectHandle<JSArray>, JSArray, JSReceiver>(receiver);
+    let array = cast::<JSArray, JSReceiver, _, DirectHandle<JSArray>>(receiver);
     match JSObject::get_elements_kind(array.arrow().arrow().arrow() as *const JSObject) {
         ElementsKind::PACKED_SMI_ELEMENTS
         | ElementsKind::PACKED_ELEMENTS
@@ -2068,12 +2048,13 @@ pub unsafe fn iterate_elements(
             rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
             // Run through the elements FixedArray and use has_element and get_element
             // to check the prototype for missing elements.
-            let elements = DirectHandle::<FixedArray>::with_object(
-                cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(JSObject::elements(
+            let elements = DirectHandle::with_object(
+                cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
                     array.arrow().arrow().arrow() as *const JSObject,
                 )),
                 isolate,
             );
+            // DCHECK_LE(length, elements->ulength().value());
             let mut j: u32 = 0;
             let mut should_exit = !(j < length);
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2101,20 +2082,17 @@ pub unsafe fn iterate_elements(
                                 return false;
                             }
                         } else {
-                            let maybe = JSReceiver::has_element(
-                                isolate,
-                                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
-                                j,
-                            );
+                            let maybe =
+                                JSReceiver::has_element(isolate, DirectHandle::from_direct_handle_js_array(array), j);
                             if maybe.is_nothing() {
                                 return false;
                             }
-                            if Maybe::<bool>::from_just(&raw const maybe) {
+                            if Maybe::from_just(&raw const maybe) {
                                 // Call get_element on array, not its prototype, or getters won't
                                 // have the correct receiver.
                                 if !JSReceiver::get_element(
                                     isolate,
-                                    DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                                    DirectHandle::from_direct_handle_js_array(array),
                                     j,
                                 )
                                 .to_direct_handle(&raw mut element_value)
@@ -2142,14 +2120,16 @@ pub unsafe fn iterate_elements(
             // Run through the elements FixedArray and use has_element and get_element
             // to check the prototype for missing elements.
             if is_fixed_array_heap_object(JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).base) {
+                // DCHECK_EQ(array->elements()->ulength().value(), 0);
                 break 'switch;
             }
-            let elements = DirectHandle::<FixedDoubleArray>::with_object(
-                cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                    JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                ),
+            let elements = DirectHandle::with_object(
+                cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(JSObject::elements(
+                    array.arrow().arrow().arrow() as *const JSObject,
+                )),
                 isolate,
             );
+            // DCHECK_LE(length, elements->ulength().value());
             let mut j: u32 = 0;
             let mut should_exit = !(j < length);
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2166,21 +2146,18 @@ pub unsafe fn iterate_elements(
                         })
                     {
                         if FixedDoubleArray::is_the_hole(elements.arrow().arrow().arrow(), j) {
-                            let maybe = JSReceiver::has_element(
-                                isolate,
-                                DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
-                                j,
-                            );
+                            let maybe =
+                                JSReceiver::has_element(isolate, DirectHandle::from_direct_handle_js_array(array), j);
                             if maybe.is_nothing() {
                                 return false;
                             }
-                            if Maybe::<bool>::from_just(&raw const maybe) {
+                            if Maybe::from_just(&raw const maybe) {
                                 // Call get_element on array, not its prototype, or getters won't
                                 // have the correct receiver.
                                 let mut element_value = DirectHandle::<Object>::new();
                                 if !JSReceiver::get_element(
                                     isolate,
-                                    DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
+                                    DirectHandle::from_direct_handle_js_array(array),
                                     j,
                                 )
                                 .to_direct_handle(&raw mut element_value)
@@ -2219,12 +2196,12 @@ pub unsafe fn iterate_elements(
         ElementsKind::DICTIONARY_ELEMENTS => {
             // Disallow execution so the cached dictionary won't change mid execution.
             rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-            let dict = DirectHandle::<NumberDictionary>::with_object(
+            let dict = DirectHandle::with_object(
                 JSObject::element_dictionary(array.arrow().arrow().arrow() as *const JSObject),
                 isolate,
             );
             rt::scoped!(vector<u32, allocator<u32>>, indices = vector::<u32, allocator<u32>>::new());
-            vector::<u32, allocator<u32>>::reserve(
+            vector::<u32, allocator<u32>>::reserve_u32(
                 &raw mut indices,
                 (HashTableBase::capacity(dict.arrow().arrow().arrow() as *const HashTableBase) / 2) as usize,
             );
@@ -2232,15 +2209,12 @@ pub unsafe fn iterate_elements(
             // than length. This might introduce duplicates in the indices list.
             collect_element_indices(
                 isolate,
-                DirectHandle::<JSObject>::from_direct_handle_js_array(array),
+                DirectHandle::from_direct_handle_js_array(array),
                 length,
                 &raw mut indices,
             );
-            sort_wrap_iter::<u32>(
-                vector::<u32, allocator<u32>>::begin_mut(&raw mut indices),
-                vector::<u32, allocator<u32>>::end_mut(&raw mut indices),
-            );
-            let n = vector::<u32, allocator<u32>>::size(&raw const indices);
+            sort_wrap_iter(vector::begin_mut(&raw mut indices), vector::end_mut(&raw mut indices));
+            let n = vector::<u32, allocator<u32>>::size_u32(&raw const indices);
             let mut j: usize = 0;
             let mut should_exit = !(j < n);
             let mut for_with_handle_limit = j.wrapping_add(1024);
@@ -2256,14 +2230,10 @@ pub unsafe fn iterate_elements(
                             false
                         })
                     {
-                        let mut index = *vector::<u32, allocator<u32>>::index_mut(&raw mut indices, j);
+                        let mut index = *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut indices, j);
                         let mut element = DirectHandle::<Object>::new();
-                        if !JSReceiver::get_element(
-                            isolate,
-                            DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
-                            index,
-                        )
-                        .to_direct_handle(&raw mut element)
+                        if !JSReceiver::get_element(isolate, DirectHandle::from_direct_handle_js_array(array), index)
+                            .to_direct_handle(&raw mut element)
                         {
                             return false;
                         }
@@ -2273,7 +2243,7 @@ pub unsafe fn iterate_elements(
                         // Skip to next different index (i.e., omit duplicates).
                         loop {
                             j = j.wrapping_add(1);
-                            if !(j < n && *vector::<u32, allocator<u32>>::index_mut(&raw mut indices, j) == index) {
+                            if !(j < n && *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut indices, j) == index) {
                                 break;
                             }
                         }
@@ -2299,12 +2269,8 @@ pub unsafe fn iterate_elements(
                         })
                     {
                         let mut element = DirectHandle::<Object>::new();
-                        if !JSReceiver::get_element(
-                            isolate,
-                            DirectHandle::<JSReceiver>::from_direct_handle_js_array(array),
-                            index,
-                        )
-                        .to_direct_handle(&raw mut element)
+                        if !JSReceiver::get_element(isolate, DirectHandle::from_direct_handle_js_array(array), index)
+                            .to_direct_handle(&raw mut element)
                         {
                             return false;
                         }
@@ -2358,32 +2324,33 @@ pub unsafe fn iterate_elements(
 pub unsafe fn is_concat_spreadable(isolate: *mut Isolate, obj: DirectHandle<Object>) -> Maybe<bool> {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    if !try_cast_object_direct_handle::<JSReceiver, (), (), (), ()>(obj, &raw mut receiver) {
-        return just::<bool>(false);
+    if !try_cast_direct_handle::<_, _, TaggedObject, _, _, _, _>(obj, &raw mut receiver) {
+        return just(false);
     }
     if !Protectors::is_is_concat_spreadable_lookup_chain_intact(isolate)
         || JSReceiver::has_proxy_in_prototype(receiver.arrow().arrow().arrow(), isolate)
     {
         // Slow path if @@isConcatSpreadable has been used.
-        let key = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::is_concat_spreadable_symbol::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        let key = DirectHandle::from_handle(FactoryBase::is_concat_spreadable_symbol::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
         let mut value = DirectHandle::<Object>::new();
         let maybe_value = Runtime::get_object_property(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-            DirectHandle::<Object>::from_direct_handle_symbol(key),
-            DirectHandle::<JSAny>::new(),
-            std::ptr::null_mut::<bool>(),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_symbol(key),
+            DirectHandle::new(),
+            ptr::null_mut(),
         );
         if !maybe_value.to_handle(&raw mut value) {
             return nothing_bool();
         }
         if !is_undefined_object(value.deref_object()) {
-            return just::<bool>(Object::boolean_value::<Isolate>(value.deref_object(), isolate));
+            return just(Object::boolean_value(value.deref_object(), isolate));
         }
     }
-    Object::is_array(DirectHandle::<Object>::from_direct_handle_js_receiver(receiver))
+    Object::is_array(DirectHandle::from_direct_handle_js_receiver(receiver))
 }
 
 pub unsafe fn slow_array_concat(
@@ -2417,11 +2384,11 @@ pub unsafe fn slow_array_concat(
                     false
                 })
             {
-                let obj = DirectHandle::<Object>::from_handle((*args).at::<Object>(i));
+                let obj = DirectHandle::from_handle((*args).at::<Object>(i));
                 let length_estimate: u32;
                 let element_estimate: u32;
                 if is_js_array(obj.deref_object()) {
-                    let array = cast::<DirectHandle<Object>, DirectHandle<JSArray>, JSArray, Object>(obj);
+                    let array = cast::<JSArray, Object, _, DirectHandle<JSArray>>(obj);
                     length_estimate =
                         rt::f64_to_u32(Object::number_value(JSArray::length(array.arrow().arrow().arrow())));
                     if length_estimate != 0 {
@@ -2471,7 +2438,7 @@ pub unsafe fn slow_array_concat(
         && estimate_nof.wrapping_mul(2) >= estimate_result_length
         && Protectors::is_is_concat_spreadable_lookup_chain_intact(isolate);
     if fast_case && matches!(kind, ElementsKind::PACKED_DOUBLE_ELEMENTS) {
-        let mut storage = DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<Factory>::new_fixed_double_array(
+        let mut storage = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_double_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             estimate_result_length,
             AllocationType::Young,
@@ -2479,12 +2446,9 @@ pub unsafe fn slow_array_concat(
         let mut j: u32 = 0;
         let mut failure = false;
         if estimate_result_length > 0 {
-            let double_storage =
-                cast::<DirectHandle<FixedArrayBase>, DirectHandle<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
-                    storage,
-                );
+            let double_storage = cast::<FixedDoubleArray, FixedArrayBase, _, DirectHandle<FixedDoubleArray>>(storage);
             for i in 0..argument_count {
-                let obj = DirectHandle::<Object>::from_handle((*args).at::<Object>(i));
+                let obj = DirectHandle::from_handle((*args).at::<Object>(i));
                 if is_smi_object(obj.deref_object()) {
                     FixedDoubleArray::set(
                         double_storage.arrow().arrow().arrow(),
@@ -2500,7 +2464,7 @@ pub unsafe fn slow_array_concat(
                     );
                     j = j.wrapping_add(1);
                 } else {
-                    let array = cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(obj.deref_object());
+                    let array = cast::<JSArray, Object, _, Tagged<JSArray>>(obj.deref_object());
                     let has_array_prototype = JSArray::has_array_prototype(array.arrow(), isolate);
                     let length: u32 = rt::f64_to_u32(Object::number_value(JSArray::length(array.arrow())));
                     match JSObject::get_elements_kind(array.arrow() as *const JSObject) {
@@ -2509,13 +2473,9 @@ pub unsafe fn slow_array_concat(
                             if length == 0 {
                                 break 'switch;
                             }
-                            let elements =
-                                cast::<
-                                    Tagged<FixedArrayBase>,
-                                    Tagged<FixedDoubleArray>,
-                                    FixedDoubleArray,
-                                    FixedArrayBase,
-                                >(JSObject::elements(array.arrow() as *const JSObject));
+                            let elements = cast::<FixedDoubleArray, FixedArrayBase, _, Tagged<FixedDoubleArray>>(
+                                JSObject::elements(array.arrow() as *const JSObject),
+                            );
                             for k in 0..length {
                                 let is_hole = FixedDoubleArray::is_the_hole(elements.arrow(), k);
                                 // V8_ENABLE_UNDEFINED_DOUBLE
@@ -2544,7 +2504,7 @@ pub unsafe fn slow_array_concat(
                             let the_hole = TaggedObject::from_tagged_impl(
                                 ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base,
                             );
-                            let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
+                            let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(
                                 JSObject::elements(array.arrow() as *const JSObject),
                             );
                             for k in 0..length {
@@ -2569,6 +2529,7 @@ pub unsafe fn slow_array_concat(
                                 j = j.wrapping_add(1);
                             }
                         }
+                        // DCHECK_EQ(0u, length);
                         ElementsKind::HOLEY_ELEMENTS
                         | ElementsKind::HOLEY_FROZEN_ELEMENTS
                         | ElementsKind::HOLEY_SEALED_ELEMENTS
@@ -2609,17 +2570,7 @@ pub unsafe fn slow_array_concat(
     if fast_case {
         if estimate_result_length > FixedArray::MAX_LENGTH {
             // TODO(ishell): eventually, this should be thrown by NewFixedArrayXXX.
-            return Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::InvalidArrayLength)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
+            throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::InvalidArrayLength));
         }
         // The backing storage array must have non-existing elements to preserve
         // holes across concat operations.
@@ -2635,37 +2586,31 @@ pub unsafe fn slow_array_concat(
             Isolate,
             { MAX_CAPACITY },
             Factory,
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE },
+            { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX },
             NumberDictionary,
         >(isolate, estimate_nof, AllocationType::Young, MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY)
-        .to_direct_handle_2::<Union3<JSReceiver, FixedArray, NumberDictionary>>(&raw mut storage)
+        .to_direct_handle_2(&raw mut storage)
         {
             // We hit the capacity limit.
-            return Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::InvalidArrayLength)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
+            rt::dcheck!(!Isolate::has_exception(isolate));
+            throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::InvalidArrayLength));
         }
     } else {
+        rt::dcheck!(is_constructor(species.deref_object()));
         let length =
             DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::zero().base), isolate);
         let mut storage_object = DirectHandle::<JSReceiver>::new();
         assign_return_failure_on_exception!(
+            isolate,
             &raw mut storage_object,
             Execution::make_object(
                 isolate,
                 species,
                 species,
-                ConstVector::<DirectHandle<Object>>::with_data(&raw const length, 1),
+                ConstVector::with_data(&raw const length, 1),
                 SideEffectType::HasSideEffect
-            ),
-            isolate
+            )
         );
         storage = DirectHandle::<Union3<JSReceiver, FixedArray, NumberDictionary>>::from_direct_handle_js_receiver(
             storage_object,
@@ -2673,14 +2618,14 @@ pub unsafe fn slow_array_concat(
     }
     rt::scoped!(ArrayConcatVisitor, visitor = ArrayConcatVisitor::new(isolate, storage, fast_case));
     for i in 0..argument_count {
-        let obj = DirectHandle::<Object>::from_handle((*args).at::<Object>(i));
+        let obj = DirectHandle::from_handle((*args).at::<Object>(i));
         let spreadable = is_concat_spreadable(isolate, obj);
         maybe_return!(
             spreadable,
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
         );
-        if Maybe::<bool>::from_just(&raw const spreadable) {
-            let object = cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(obj);
+        if Maybe::from_just(&raw const spreadable) {
+            let object = cast::<JSReceiver, Object, _, DirectHandle<JSReceiver>>(obj);
             if !iterate_elements(isolate, object, &raw mut visitor) {
                 return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
             }
@@ -2692,25 +2637,17 @@ pub unsafe fn slow_array_concat(
         }
     }
     if ArrayConcatVisitor::exceeds_array_limit(&raw const visitor) {
-        return Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::InvalidArrayLength)
-                    .deref()
-                    .base
-                    .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
+        throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::InvalidArrayLength));
     }
     if is_array_species {
         return TaggedObject::from_tagged_impl(ArrayConcatVisitor::to_array(&raw mut visitor).deref().base.base);
     } else {
         let mut result = DirectHandle::<JSReceiver>::new();
         if !ArrayConcatVisitor::to_js_receiver(&raw mut visitor).to(&raw mut result) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
+        rt::dcheck!(!Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
 }
@@ -2746,15 +2683,14 @@ pub unsafe fn fast_array_concat(isolate: *mut Isolate, args: *mut BuiltinArgumen
         if !is_js_array(arg) {
             return MaybeDirectHandle::new();
         }
-        if !has_only_simple_receiver_elements(isolate, cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(arg)) {
+        if !has_only_simple_receiver_elements(isolate, cast::<JSObject, Object, _, _>(arg)) {
             return MaybeDirectHandle::new();
         }
         // TODO(cbruni): support fast concatenation of DICTIONARY_ELEMENTS.
-        if !JSObject::has_fast_elements(cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(arg).arrow()) {
+        if !JSObject::has_fast_elements(cast::<JSObject, Object, _, Tagged<JSObject>>(arg).arrow()) {
             return MaybeDirectHandle::new();
         }
-        let array =
-            DirectHandle::<JSArray>::with_object(cast::<TaggedObject, Tagged<JSArray>, JSArray, Object>(arg), isolate);
+        let array = DirectHandle::with_object(cast::<JSArray, Object, _, Tagged<JSArray>>(arg), isolate);
         if !is_simple_array(isolate, array) {
             return MaybeDirectHandle::new();
         }
@@ -2763,18 +2699,7 @@ pub unsafe fn fast_array_concat(isolate: *mut Isolate, args: *mut BuiltinArgumen
         result_len = result_len.wrapping_add(Smi::to_uint(JSArray::length(array.arrow().arrow().arrow()).base));
         // Throw an Error if we overflow the FixedArray limits
         if MAX_LENGTH < result_len || FixedArray::MAX_LENGTH < result_len {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::InvalidArrayLength)
-                        .deref()
-                        .base
-                        .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::InvalidArrayLength));
         }
     }
     MaybeDirectHandle::from_direct_handle(ElementsAccessor::concat(isolate, args, n_arguments as u32, result_len))
@@ -2784,6 +2709,7 @@ impl CppBuiltin {
     /// ES6 22.1.3.1 Array.prototype.concat
     pub unsafe fn ArrayConcat(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         // ES6 22.1.3.1 Array.prototype.concat
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_array_concat(args, isolate).base.ptr()
     }
@@ -2791,13 +2717,14 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_array_concat(mut args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut receiver = DirectHandle::<JSAny>::from_handle(args.receiver());
+    let mut receiver = DirectHandle::from_handle(args.receiver());
     if !Object::to_object_js_any_handle(isolate, args.receiver(), c"Array.prototype.concat".as_ptr())
-        .to_direct_handle_2::<JSAny>(&raw mut receiver)
+        .to_direct_handle_2(&raw mut receiver)
     {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let _set_receiver_value_scope = rt::scoped(ChangeValueScope::<{ ArgumentsType::JS as i32 }>::new(
+    let _set_receiver_value_scope = rt::scoped(ChangeValueScope::new(
         isolate,
         &raw mut args as *mut JavaScriptArguments,
         BuiltinArguments::RECEIVER_INDEX,
@@ -2807,7 +2734,7 @@ pub unsafe fn builtin_impl_array_concat(mut args: BuiltinArguments, isolate: *mu
     // Avoid a real species read to avoid extra lookups to the array constructor
     if is_js_array(receiver.deref_2().base)
         && JSArray::has_array_prototype(
-            cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(receiver).arrow().arrow().arrow(),
+            cast::<JSArray, JSAny, _, DirectHandle<JSArray>>(receiver).arrow().arrow().arrow(),
             isolate,
         )
         && Protectors::is_array_species_lookup_chain_intact(isolate)
@@ -2823,9 +2750,9 @@ pub unsafe fn builtin_impl_array_concat(mut args: BuiltinArguments, isolate: *mu
     // we can do it here to determine whether to take the fast path.
     let mut species = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
+        isolate,
         &raw mut species,
-        Object::array_species_constructor(isolate, receiver),
-        isolate
+        Object::array_species_constructor(isolate, receiver)
     );
     if species.deref_object().base.eq(Isolate::array_function(isolate).deref().base.base) {
         if fast_array_concat(isolate, &raw mut args).to_handle(&raw mut result_array) {

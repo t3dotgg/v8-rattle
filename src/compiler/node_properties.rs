@@ -5,10 +5,11 @@
 //
 // From src/compiler/node-properties.cc, src/compiler/node-properties.h
 
+use std::ptr;
 use crate::lib::optional::NULLOPT;
 use crate::src::base::flags::bitand_4;
-use crate::src::base::hashing::{hash_combine_7, hash_combine_i32_2};
-use crate::src::base::logging::{check, check_gt, check_le, check_le_2, check_lt, check_ne};
+use crate::src::base::hashing::{hash_combine, hash_combine_with_2_args_2};
+use crate::src::base::logging::{check, check_gt, check_le, check_le_2, check_lt, check_ne_2};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, call_descriptor_of, projection_index_of};
 use crate::src::compiler::globals::BaseTaggedness;
@@ -30,7 +31,6 @@ use crate::src::compiler::simplified_operator::{
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
@@ -176,10 +176,14 @@ impl NodeProperties {
     pub unsafe fn is_typed(node: *const Node) -> bool { !Node::type_(node).is_invalid() }
 
     #[inline]
+    // DCHECK(is_typed(node));
     pub unsafe fn get_type(node: *const Node) -> Type { Node::type_(node) }
 
     #[inline]
-    pub unsafe fn set_type(node: *mut Node, type_: Type) { Node::set_type(node, type_); }
+    pub unsafe fn set_type(node: *mut Node, type_: Type) {
+        rt::dcheck!(!type_.is_invalid());
+        Node::set_type(node, type_);
+    }
 
     #[inline]
     pub unsafe fn remove_type(node: *mut Node) { Node::set_type(node, Type::invalid()); }
@@ -362,7 +366,7 @@ impl NodeProperties {
             }
             i += 1;
         }
-        check_ne!(-1, index_to_remove, c"-1 != index_to_remove");
+        check_ne_2!(-1, index_to_remove, c"-1 != index_to_remove");
         Node::remove_input(TFGraph::end(graph), index_to_remove);
         Node::set_op(
             TFGraph::end(graph),
@@ -388,15 +392,20 @@ impl NodeProperties {
             let mut edge = begin.deref();
             if Self::is_control_edge(edge) {
                 if matches!(Node::opcode(edge.from()), IrOpcodeValue::IfSuccess) {
+                    rt::dcheck!(!success.is_null());
                     Edge::update_to(&raw mut edge, success);
                 } else if matches!(Node::opcode(edge.from()), IrOpcodeValue::IfException) {
+                    rt::dcheck!(!exception.is_null());
                     Edge::update_to(&raw mut edge, exception);
                 } else {
+                    rt::dcheck!(!success.is_null());
                     Edge::update_to(&raw mut edge, success);
                 }
             } else if Self::is_effect_edge(edge) {
+                rt::dcheck!(!effect.is_null());
                 Edge::update_to(&raw mut edge, effect);
             } else {
+                rt::dcheck!(!value.is_null());
                 Edge::update_to(&raw mut edge, value);
             }
             UseEdgesIterator::inc(&raw mut begin);
@@ -424,6 +433,8 @@ impl NodeProperties {
             {
                 return unreachable_sentinel;
             }
+            rt::dcheck!(Operator::has_property(Node::op(effect), OperatorProperty::NoWrite));
+            rt::dcheck!(1 == Operator::effect_input_count(Node::op(effect)));
             effect = Self::get_effect_input(effect, 0);
         }
         let frame_state = Self::get_frame_state_input(effect);
@@ -444,7 +455,7 @@ impl NodeProperties {
             }
             UsesConstIterator::inc(&raw mut begin);
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     /// Collect the value projections from a node.
@@ -459,6 +470,7 @@ impl NodeProperties {
                     break 'next;
                 }
                 let use_ = edge.from();
+                rt::dcheck!(matches!(Node::opcode(use_), IrOpcodeValue::Projection));
                 *projections.add(projection_index_of(Node::op(use_))) = use_;
             }
             UseEdgesIterator::inc(&raw mut begin);
@@ -485,26 +497,35 @@ impl NodeProperties {
                 let index: usize;
                 match Node::opcode(use_) {
                     IrOpcodeValue::IfTrue => {
+                        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Branch));
                         index = 0;
                     }
                     IrOpcodeValue::IfFalse => {
+                        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Branch));
                         index = 1;
                     }
                     IrOpcodeValue::IfSuccess => {
+                        rt::dcheck!(!Operator::has_property(Node::op(node), OperatorProperty::NoThrow));
                         index = 0;
                     }
                     IrOpcodeValue::IfException => {
+                        rt::dcheck!(!Operator::has_property(Node::op(node), OperatorProperty::NoThrow));
                         index = 1;
                     }
                     IrOpcodeValue::IfValue => {
+                        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Switch));
                         index = if_value_index;
                         if_value_index = if_value_index.wrapping_add(1);
                     }
                     IrOpcodeValue::IfDefault => {
+                        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Switch));
                         index = projection_count.wrapping_sub(1);
                     }
                     _ => break 'next,
                 }
+                rt::dcheck!(if_value_index < projection_count);
+                rt::dcheck!(index < projection_count);
+                // DCHECK_NULL(projections[index]);
                 *projections.add(index) = use_;
             }
             UseEdgesIterator::inc(&raw mut begin);
@@ -583,13 +604,15 @@ impl NodeProperties {
 
     /// Return the initial map of the new-target if the allocation can be inlined.
     pub unsafe fn get_js_create_map(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalMapRef {
+        rt::dcheck!(
+            matches!(Node::opcode(receiver), IrOpcodeValue::JSCreate)
+                || matches!(Node::opcode(receiver), IrOpcodeValue::JSCreateArray)
+        );
         let mtarget = HeapObjectMatcher::new(Self::get_value_input(receiver, 0));
         let mnewtarget = HeapObjectMatcher::new(Self::get_value_input(receiver, 1));
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const mtarget.base,
-        ) && ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const mnewtarget.base,
-        ) && ObjectRef::is_js_function_with_prototype(&HeapObjectMatcher::ref_(&raw const mnewtarget, broker).base)
+        if ValueMatcher::has_resolved_value(&raw const mtarget.base)
+            && ValueMatcher::has_resolved_value(&raw const mnewtarget.base)
+            && ObjectRef::is_js_function_with_prototype(&HeapObjectMatcher::ref_(&raw const mnewtarget, broker).base)
         {
             let target = HeapObjectMatcher::ref_(&raw const mtarget, broker).base;
             let newtarget = ObjectRef::as_js_function(&HeapObjectMatcher::ref_(&raw const mnewtarget, broker).base);
@@ -597,8 +620,16 @@ impl NodeProperties {
                 let initial_map = JSFunctionRef::initial_map(&raw const newtarget, broker);
                 let ctor = MapRef::get_constructor(&raw const initial_map, broker);
                 if ctor.has_value()
-                    && ObjectRef::equals(ArrowOperatorHelper::<ObjectRef>::arrow(&mut ctor.arrow_object_ref()), target)
+                    && ObjectRef::equals(ArrowOperatorHelper::arrow(&mut ctor.arrow_object_ref()), target)
                 {
+                    rt::dcheck!(MapRef::is_constructor(&HeapObjectRef::map(
+                        &ObjectRef::as_js_function(&raw const target).base.base.base,
+                        broker
+                    )));
+                    rt::dcheck!(MapRef::is_constructor(&HeapObjectRef::map(
+                        &raw const newtarget.base.base.base,
+                        broker
+                    )));
                     return OptionalMapRef::from_ref_map_ref(initial_map);
                 }
             }
@@ -614,9 +645,7 @@ impl NodeProperties {
         maps_out: *mut ZoneCompactSet<MapRef>,
     ) -> InferMapsResult {
         let m = HeapObjectMatcher::new(receiver);
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const m.base,
-        ) {
+        if ValueMatcher::has_resolved_value(&raw const m.base) {
             let ref_ = HeapObjectMatcher::ref_(&raw const m, broker);
             // We don't use ICs for the Array.prototype and the Object.prototype
             // because the runtime has to be able to intercept them properly, so
@@ -642,6 +671,7 @@ impl NodeProperties {
 
             match Node::opcode(effect.base.arrow()) {
                 IrOpcodeValue::TypeGuard => {
+                    rt::dcheck!(1 == Operator::effect_input_count(Node::op(effect.base.arrow())));
                     Effect::assign(&raw mut effect, Self::get_effect_input(effect.base.to_node_ptr(), 0));
                     continue;
                 }
@@ -712,8 +742,10 @@ impl NodeProperties {
                         if Self::is_same(receiver, object) {
                             let value = Self::get_value_input(effect.base.to_node_ptr(), 1);
                             let m2 = HeapObjectMatcher::new(value);
-                            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(&raw const m2.base) {
-                                *maps_out = ZoneCompactSet::<MapRef>::with_handle(ObjectRef::as_map(&HeapObjectMatcher::ref_(&raw const m2, broker).base));
+                            if ValueMatcher::has_resolved_value(&raw const m2.base) {
+                                *maps_out = ZoneCompactSet::<MapRef>::with_handle(ObjectRef::as_map(
+                                    &HeapObjectMatcher::ref_(&raw const m2, broker).base,
+                                ));
                                 return result;
                             }
                         }
@@ -740,6 +772,10 @@ impl NodeProperties {
                 IrOpcodeValue::EffectPhi => {
                     let control = Self::get_control_input(effect.base.to_node_ptr(), 0);
                     if !matches!(Node::opcode(control), IrOpcodeValue::Loop) {
+                        rt::dcheck!(
+                            matches!(Node::opcode(control), IrOpcodeValue::Dead)
+                                || matches!(Node::opcode(control), IrOpcodeValue::Merge)
+                        );
                         return InferMapsResult::NoMaps;
                     }
                     // Continue search for receiver map outside the loop. Since operations
@@ -749,6 +785,7 @@ impl NodeProperties {
                     continue;
                 }
                 _ => {
+                    rt::dcheck!(1 == Operator::effect_output_count(Node::op(effect.base.arrow())));
                     if Operator::effect_input_count(Node::op(effect.base.arrow())) != 1 {
                         // Didn't find any appropriate CheckMaps node.
                         return InferMapsResult::NoMaps;
@@ -766,6 +803,7 @@ impl NodeProperties {
                 return InferMapsResult::NoMaps;
             }
             // Continue with the next {effect}.
+            rt::dcheck!(1 == Operator::effect_input_count(Node::op(effect.base.arrow())));
             Effect::assign(&raw mut effect, Self::get_effect_input(effect.base.to_node_ptr(), 0));
         }
     }
@@ -776,9 +814,7 @@ impl NodeProperties {
     pub unsafe fn no_observable_side_effect_between(mut effect: *mut Node, dominator: *mut Node) -> bool {
         while effect != dominator {
             if Operator::effect_input_count(Node::op(effect)) == 1
-                && bitand_4::<OperatorProperty, u8>(Operator::properties(Node::op(effect)), OperatorProperty::NoWrite)
-                    .to_u8()
-                    != 0
+                && bitand_4(Operator::properties(Node::op(effect)), OperatorProperty::NoWrite).to_mask_type() != 0
             {
                 effect = Self::get_effect_input(effect, 0);
             } else {
@@ -906,13 +942,13 @@ impl NodeProperties {
 
     /// A corresponding hash function.
     pub unsafe fn hash_code(node: *mut Node) -> usize {
-        let mut h = hash_combine_i32_2::<usize>(Operator::dyn_hash_code(Node::op(node)), &Node::input_count(node));
+        let mut h = hash_combine::<usize>(Operator::dyn_hash_code(Node::op(node)), &Node::input_count(node));
         let range = Node::inputs(node);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let input = begin.deref();
-            h = hash_combine_7::<usize, u32, usize>(h, &Node::id(input));
+            h = hash_combine_with_2_args_2::<usize, u32>(h, &Node::id(input));
             InputsConstIterator::inc(&raw mut begin);
         }
         h
@@ -921,6 +957,10 @@ impl NodeProperties {
     /// Check if two nodes have equal operators and reference-equal inputs. Used
     /// for value numbering/hash-consing.
     pub unsafe fn equals(a: *mut Node, b: *mut Node) -> bool {
+        rt::dcheck!(!a.is_null());
+        rt::dcheck!(!b.is_null());
+        rt::dcheck!(!Node::op(a).is_null());
+        rt::dcheck!(!Node::op(b).is_null());
         if !Operator::dyn_equals(Node::op(a), Node::op(b)) {
             return false;
         }
@@ -933,6 +973,8 @@ impl NodeProperties {
         let mut b_it = b_inputs.begin();
         let a_end = a_inputs.end();
         while a_it.ne(a_end) {
+            rt::dcheck!(!a_it.deref().is_null());
+            rt::dcheck!(!b_it.deref().is_null());
             if Node::id(a_it.deref()) != Node::id(b_it.deref()) {
                 return false;
             }

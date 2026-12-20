@@ -14,12 +14,13 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common.h
 
-use crate::include::v8_maybe::Destroy;
+use std::marker::PhantomData;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::utility::pair;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_code_generator::{GapMoveTargets, GapMoveTargetsRegister};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
@@ -40,19 +41,17 @@ pub struct node_handle_base<T> {
 #[derive(Clone, Copy)]
 pub struct transfer_tag_t<PolicyTraits, Alloc> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(PolicyTraits, Alloc)>,
+    pub _of: PhantomData<(PolicyTraits, Alloc)>,
 }
 
 impl<T: Copy> node_handle_base<T> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { alloc_: optional::<allocator<pair<i32, T>>>::new(), slot_space: rt::bit_cast([0u8; 48]) }
-    }
+    pub unsafe fn new() -> Self { Self { alloc_: optional::new(), slot_space: rt::bit_cast([0u8; 48]) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         Self::dispose(this);
     }
@@ -60,7 +59,6 @@ impl<T: Copy> node_handle_base<T> {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { !(*this).alloc_.to_bool() }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -68,9 +66,9 @@ impl<T: Copy> node_handle_base<T> {
         a: allocator<pair<i32, T>>,
         s: *mut map_slot_type<i32, T>,
     ) where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
-        (*this).alloc_ = optional::<allocator<pair<i32, T>>>::from_v_2(a);
+        (*this).alloc_ = optional::from_value_2(a);
         *(&raw mut (*this).slot_space as *mut [u8; 48]) = [0; 48];
         common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_allocator::<0>(
             Self::alloc(this),
@@ -82,21 +80,16 @@ impl<T: Copy> node_handle_base<T> {
     #[inline]
     pub unsafe fn dispose(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         if !Self::empty(this) {
-            common_policy_traits::<FlatHashMapPolicy<i32, T>>::destroy::<allocator<pair<i32, T>>, map_slot_type<i32, T>>(
-                Self::alloc(this),
-                Self::slot(this),
-            );
+            common_policy_traits::<FlatHashMapPolicy<i32, T>>::destroy(Self::alloc(this), Self::slot(this));
             Self::reset(this);
         }
     }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        optional::<allocator<pair<i32, T>>>::assign(&raw mut (*this).alloc_, NULLOPT);
-    }
+    pub unsafe fn reset(this: *mut Self) { optional::assign(&raw mut (*this).alloc_, NULLOPT); }
 
     #[inline]
     pub unsafe fn slot(this: *const Self) -> *mut map_slot_type<i32, T> {
@@ -105,7 +98,7 @@ impl<T: Copy> node_handle_base<T> {
 
     #[inline]
     pub unsafe fn alloc(this: *mut Self) -> *mut allocator<pair<i32, T>> {
-        optional::<allocator<pair<i32, T>>>::deref_mut(&raw mut (*this).alloc_)
+        optional::deref_mut(&raw mut (*this).alloc_)
     }
 }
 
@@ -139,7 +132,7 @@ impl<T: Copy> node_handle<T> {
         p2: allocator<pair<i32, T>>,
         p3: *mut map_slot_type<i32, T>,
     ) where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         node_handle_base::<T>::construct(this as *mut node_handle_base<T>, p1, p2, p3);
     }
@@ -147,29 +140,27 @@ impl<T: Copy> node_handle<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         node_handle_base::<T>::destroy(this as *mut node_handle_base<T>);
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: node_handle_base::<T>::new() } }
+    pub unsafe fn new() -> Self { Self { base: node_handle_base::new() } }
 
     #[inline]
     pub unsafe fn mapped(this: *const Self) -> *mut T {
-        hash_policy_traits::<FlatHashMapPolicy<i32, T>>::value(
-            common_policy_traits::<FlatHashMapPolicy<i32, T>>::element::<
-                map_slot_type<i32, T>,
-                pair<i32, T>,
-                FlatHashMapPolicy<i32, T>,
-            >(node_handle_base::<T>::slot(this as *const node_handle_base<T>)),
-        )
+        hash_policy_traits::value(common_policy_traits::<FlatHashMapPolicy<i32, T>>::element::<
+            _,
+            pair<i32, T>,
+            FlatHashMapPolicy<i32, T>,
+        >(node_handle_base::slot(this as *const node_handle_base<T>)))
     }
 }
 
 impl<T: Copy> rt::Destroy for node_handle<T>
 where
-    T: Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut node_handle<T>) { node_handle::<T>::destroy(this) }
@@ -189,22 +180,16 @@ impl CommonAccess {
         args: allocator<pair<i32, T>>,
         args_2: *mut map_slot_type<i32, T>,
     ) where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
         node_handle::<T>::construct(
             ret,
             transfer_tag_t::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>> {
                 _empty: 0,
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
             args,
             args_2,
         );
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../../embed/third_party/abseil_cpp/absl/container/internal/common.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

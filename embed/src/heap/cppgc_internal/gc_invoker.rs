@@ -31,7 +31,7 @@ unsafe extern "C" fn gc_invoker_impl_gc_task_vtable_run(p0: *mut GCInvokerImplGC
 pub static GC_INVOKER_IMPL_GC_TASK_VTABLE: rt::Const<(rt::VTable<GCInvokerImplGCTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GCInvokerImplGCTaskVtable {
             destroy: gc_invoker_impl_gc_task_vtable_destroy,
             delete: gc_invoker_impl_gc_task_vtable_delete,

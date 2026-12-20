@@ -4,14 +4,13 @@
 //
 // From test/unittests/objects/unscopables-hidden-prototype-unittest.cc
 
+use std::ptr;
 use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::{Object, SideEffectType};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -66,7 +65,7 @@ pub struct UnscopablesHiddenPrototypeTestVtable {
 pub static UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_VTABLE: rt::Const<(rt::VTable<UnscopablesHiddenPrototypeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnscopablesHiddenPrototypeTestVtable {
             destroy: UnscopablesHiddenPrototypeTest::destroy,
             delete: |p0| unsafe {
@@ -88,7 +87,7 @@ pub struct UnscopablesHiddenPrototypeTestUnscopablesTest {
 
 impl UnscopablesHiddenPrototypeTestUnscopablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -96,12 +95,12 @@ impl UnscopablesHiddenPrototypeTestUnscopablesTest {
         let t0 = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -109,66 +108,63 @@ impl UnscopablesHiddenPrototypeTestUnscopablesTest {
         let t1 = FunctionTemplate::make(
             isolate,
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let object = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const t0),
+        let object = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const t0),
                 current_context,
             ))),
             current_context,
         ));
-        let prototype = MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-                Local::<FunctionTemplate>::arrow(&raw const t1),
+        let prototype = MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                Local::arrow(&raw const t1),
                 current_context,
             ))),
             current_context,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set_prototype(
-                Local::<Object>::arrow(&raw const object),
+            Maybe::from_just_move(&mut Object::set_prototype(
+                Local::arrow(&raw const object),
                 current_context,
-                Local::<Value>::from_local_object(prototype)
+                Local::from_local_object(prototype)
             )),
             c"object->SetPrototype(current_context, prototype).FromJust()"
         );
         Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const current_context))),
+            Local::arrow(&Context::global(Local::arrow(&raw const current_context))),
             current_context,
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"object".as_ptr())),
-            Local::<Value>::from_local_object(object),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"object".as_ptr())),
+            Local::from_local_object(object),
         )
         .from_maybe(&false);
         Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const current_context))),
+            Local::arrow(&Context::global(Local::arrow(&raw const current_context))),
             current_context,
-            Local::<Value>::from_local(TestWithIsolate::new_string(
-                this as *mut TestWithIsolate,
-                c"prototype".as_ptr(),
-            )),
-            Local::<Value>::from_local_object(prototype),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"prototype".as_ptr())),
+            Local::from_local_object(prototype),
         )
         .from_maybe(&false);
-        check_eq!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 1;with (object) {  result = x;}result".as_ptr())), current_context)), c"1 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 1;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(1, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 1;with (object) {  result = x;}result".as_ptr())), current_context)), c"1 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 1;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(2, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 2;with (object) {  result = x;}result".as_ptr())), current_context)), c"2 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 2;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(2, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 2;with (object) {  result = x;}result".as_ptr())), current_context)), c"2 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 2;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 3;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 3;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 3;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 3;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 4;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 4;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 4;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 4;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 5;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result;".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 5;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result;\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 5;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result;".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 5;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result;\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 6;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 6;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 6;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 6;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
     }
 }
 
@@ -176,7 +172,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnscopablesHiddenPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unscopables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_type_id_unscopables_hidden_prototype_test(), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnscopablesHiddenPrototypeTestUnscopablesTest>, UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest>(TestFactoryImpl::<UnscopablesHiddenPrototypeTestUnscopablesTest>::new_unscopables_hidden_prototype_test_unscopables_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"UnscopablesHiddenPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unscopables".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_type_id_unscopables_hidden_prototype_test(), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest>(TestFactoryImpl::<UnscopablesHiddenPrototypeTestUnscopablesTest>::new_unscopables_hidden_prototype_test_unscopables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -208,7 +204,7 @@ pub static UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_UNSCOPABLES_TEST_VTABLE: rt::Const<
     rt::VTable<UnscopablesHiddenPrototypeTestUnscopablesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UnscopablesHiddenPrototypeTestUnscopablesTestVtable {
         destroy: UnscopablesHiddenPrototypeTestUnscopablesTest::destroy,
         delete: |p0| unsafe {

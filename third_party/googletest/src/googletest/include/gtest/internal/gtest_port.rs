@@ -29,6 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports;
 use crate::imports::{
     __errno_location, cerr, fclose, fdopen, fflush, fileno, fopen, getenv, isatty, pthread_getspecific,
@@ -44,7 +46,7 @@ use crate::lib::regex::regex;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::unistd;
-use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::{pthread_mutex_t, pthread_mutexattr_t};
+use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_mutex_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Sequence;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultReporterInterface;
@@ -68,12 +70,12 @@ impl RE {
     pub unsafe fn construct(this: *mut Self, regex: *const string) {
         (*this).pattern = string::new();
         regex::construct(&raw mut (*this).regex);
-        Self::init(this, string::c_str(regex));
+        Self::init(this, string::c_str_i8(regex));
     }
 
     /// Returns the string representation of the regex.
     #[inline]
-    pub unsafe fn pattern(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).pattern) }
+    pub unsafe fn pattern(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).pattern) }
 
     /// full_match(str, re) returns true if and only if regular expression re
     /// matches the entire str.
@@ -81,12 +83,12 @@ impl RE {
     /// matches a substring of str (including str itself).
     #[inline]
     pub unsafe fn full_match(str_: *const string, re: *const Self) -> bool {
-        Self::full_match_str(string::c_str(str_), re)
+        Self::full_match_str(string::c_str_i8(str_), re)
     }
 
     #[inline]
     pub unsafe fn partial_match(str_: *const string, re: *const Self) -> bool {
-        Self::partial_match_str(string::c_str(str_), re)
+        Self::partial_match_str(string::c_str_i8(str_), re)
     }
 }
 
@@ -125,7 +127,7 @@ impl rt::Destroy for GTestLog {
 }
 
 #[inline]
-pub unsafe fn flush_info_log() { fflush(std::ptr::null_mut::<IOFILE>()); }
+pub unsafe fn flush_info_log() { fflush(ptr::null_mut()); }
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
@@ -155,13 +157,13 @@ pub unsafe fn implicit_cast_<To: Copy>(x: To) -> To { x }
 /// point to a class of type Derived, not any subclass of it.
 /// When RTTI is available, the function performs a runtime
 /// check to enforce this.
-pub unsafe fn checked_downcast_to_actual_type_const<T: Copy, Derived: Copy>(
+pub unsafe fn checked_downcast_to_actual_type_const<Derived: Copy, T: Copy>(
     base: *const ParamIteratorInterface<T>,
 ) -> *const Derived {
     base as *const Derived
 }
 
-pub unsafe fn checked_downcast_to_actual_type<Base: Copy, Derived: Copy>(base: *mut Base) -> *mut Derived {
+pub unsafe fn checked_downcast_to_actual_type<Derived: Copy, Base: Copy>(base: *mut Base) -> *mut Derived {
     base as *mut Derived
 }
 
@@ -282,7 +284,7 @@ pub struct Mutex {
 impl Mutex {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        let gtest_error = pthread_mutex_init(&raw mut (*this).base.mutex, std::ptr::null::<pthread_mutexattr_t>());
+        let gtest_error = pthread_mutex_init(&raw mut (*this).base.mutex, ptr::null());
         if gtest_error != 0 {
             {
                 rt::temp!(t, GTestLog);
@@ -390,7 +392,7 @@ pub struct ThreadLocalValueHolderBaseVtable {
 pub static THREAD_LOCAL_VALUE_HOLDER_BASE_VTABLE: rt::Const<(rt::VTable<ThreadLocalValueHolderBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadLocalValueHolderBaseVtable {
             destroy: ThreadLocalValueHolderBase::destroy,
             delete: |p0| unsafe {
@@ -414,7 +416,7 @@ pub struct ThreadLocal<T> {
     /// A key pthreads uses for looking up per-thread values.
     pub key: u32,
     pub default_factory: unique_ptr<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 /// Holds a value of type T.
@@ -428,8 +430,7 @@ pub struct ThreadLocalValueHolder<T> {
 impl ThreadLocalValueHolder<vector<TraceInfo, allocator<TraceInfo>>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: ThreadLocalValueHolderBase::new(), value: vector::<TraceInfo, allocator<TraceInfo>>::new() };
+        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value: vector::new() };
         this.base.vptr = rt::table!(THREAD_LOCAL_VALUE_HOLDER_TRACE_INFO_VTABLE);
         this
     }
@@ -437,7 +438,7 @@ impl ThreadLocalValueHolder<vector<TraceInfo, allocator<TraceInfo>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(THREAD_LOCAL_VALUE_HOLDER_TRACE_INFO_VTABLE);
-        vector::<TraceInfo, allocator<TraceInfo>>::destroy_2(&raw mut (*this).value);
+        vector::destroy_2(&raw mut (*this).value);
         ThreadLocalValueHolderBase::destroy(this as *mut ThreadLocalValueHolderBase);
     }
 }
@@ -445,7 +446,7 @@ impl ThreadLocalValueHolder<vector<TraceInfo, allocator<TraceInfo>>> {
 impl ThreadLocalValueHolder<*mut Sequence> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value: std::ptr::null_mut::<Sequence>() };
+        let mut this = Self { base: ThreadLocalValueHolderBase::new(), value: ptr::null_mut() };
         this.base.vptr = rt::table!(THREAD_LOCAL_VALUE_HOLDER_SEQUENCE_VTABLE);
         this
     }
@@ -486,14 +487,12 @@ pub struct ThreadLocalValueHolderVtable<T> {
 #[derive(Clone, Copy)]
 pub struct ValueHolderFactory<T> {
     pub vptr: *const rt::Table,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl ValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -501,9 +500,7 @@ impl ValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> {
 
 impl ValueHolderFactory<*mut Sequence> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE), _of: std::marker::PhantomData }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -512,10 +509,7 @@ impl ValueHolderFactory<*mut Sequence> {
 impl ValueHolderFactory<*mut TestPartResultReporterInterface> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: rt::table!(VALUE_HOLDER_FACTORY_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE),
-            _of: std::marker::PhantomData,
-        }
+        Self { vptr: rt::table!(VALUE_HOLDER_FACTORY_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE), _of: PhantomData }
     }
 
     #[inline]
@@ -539,16 +533,14 @@ pub struct ValueHolderFactoryVtable<T> {
 #[derive(Clone, Copy)]
 pub struct DefaultValueHolderFactory<T> {
     pub base: ValueHolderFactory<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: ValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::new(),
-            _of: std::marker::PhantomData,
-        };
+        let mut this =
+            Self { base: ValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::new(), _of: PhantomData };
         this.base.vptr = rt::table!(DEFAULT_VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE);
         this
     }
@@ -575,7 +567,7 @@ impl DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> {
 impl DefaultValueHolderFactory<*mut Sequence> {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ValueHolderFactory::<*mut Sequence>::new(), _of: std::marker::PhantomData };
+        let mut this = Self { base: ValueHolderFactory::<*mut Sequence>::new(), _of: PhantomData };
         this.base.vptr = rt::table!(DEFAULT_VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE);
         this
     }
@@ -656,13 +648,11 @@ impl<T: Copy> ThreadLocal<T> {
     {
         Self {
             key: Self::create_key(),
-            default_factory: unique_ptr::<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>::with_p(
-                rt::new_at(
-                    rt::operator_new(size_of::<DefaultValueHolderFactory<T>>()) as *mut DefaultValueHolderFactory<T>,
-                    <DefaultValueHolderFactory<T> as New>::new(),
-                ) as *mut ValueHolderFactory<T>,
-            ),
-            _of: std::marker::PhantomData,
+            default_factory: unique_ptr::with_ptr(rt::new_at(
+                rt::operator_new(size_of::<DefaultValueHolderFactory<T>>()) as *mut DefaultValueHolderFactory<T>,
+                <DefaultValueHolderFactory<T> as New>::new(),
+            ) as *mut ValueHolderFactory<T>),
+            _of: PhantomData,
         }
     }
 
@@ -691,9 +681,7 @@ impl<T: Copy> ThreadLocal<T> {
                 );
             }
         }
-        unique_ptr::<ValueHolderFactory<T>, default_delete<ValueHolderFactory<T>>>::destroy::<(), (), ()>(
-            &raw mut (*this).default_factory,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).default_factory);
     }
 
     #[inline]
@@ -744,10 +732,9 @@ impl<T: Copy> ThreadLocal<T> {
     {
         let holder = pthread_getspecific((*this).key) as *mut ThreadLocalValueHolderBase;
         if !holder.is_null() {
-            return ThreadLocalValueHolder::<T>::pointer(checked_downcast_to_actual_type::<
-                ThreadLocalValueHolderBase,
-                ThreadLocalValueHolder<T>,
-            >(holder));
+            return ThreadLocalValueHolder::pointer(checked_downcast_to_actual_type::<ThreadLocalValueHolder<T>, _>(
+                holder,
+            ));
         }
         let new_holder = <U as MakeNewHolder<T>>::make_new_holder((*this).default_factory.arrow() as *const U);
         let holder_base = new_holder as *mut ThreadLocalValueHolderBase;
@@ -770,7 +757,7 @@ impl<T: Copy> ThreadLocal<T> {
                 );
             }
         }
-        ThreadLocalValueHolder::<T>::pointer(new_holder)
+        ThreadLocalValueHolder::pointer(new_holder)
     }
 }
 
@@ -779,12 +766,12 @@ impl ThreadLocal<*mut TestPartResultReporterInterface> {
     pub unsafe fn with_value(value: *const *mut TestPartResultReporterInterface) -> Self {
         Self {
             key: Self::create_key(),
-            default_factory: UniquePtrValueHolderFactory_3::with_p(rt::new_at(
+            default_factory: UniquePtrValueHolderFactory_3::with_ptr(rt::new_at(
                 rt::operator_new(size_of::<InstanceValueHolderFactory>()) as *mut InstanceValueHolderFactory,
                 InstanceValueHolderFactory::new(*value),
             )
                 as *mut ValueHolderFactory<*mut TestPartResultReporterInterface>),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         }
     }
 }
@@ -819,7 +806,7 @@ pub static THREAD_LOCAL_VALUE_HOLDER_TRACE_INFO_VTABLE: rt::Const<(
     rt::VTable<ThreadLocalValueHolderVtable<vector<TraceInfo, allocator<TraceInfo>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadLocalValueHolderVtable::<vector<TraceInfo, allocator<TraceInfo>>> {
         destroy: ThreadLocalValueHolder::<vector<TraceInfo, allocator<TraceInfo>>>::destroy,
         delete: |p0| unsafe {
@@ -833,7 +820,7 @@ pub static THREAD_LOCAL_VALUE_HOLDER_SEQUENCE_VTABLE: rt::Const<(
     rt::VTable<ThreadLocalValueHolderVtable<*mut Sequence>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadLocalValueHolderVtable::<*mut Sequence> {
         destroy: ThreadLocalValueHolder::<*mut Sequence>::destroy,
         delete: |p0| unsafe {
@@ -847,7 +834,7 @@ pub static THREAD_LOCAL_VALUE_HOLDER_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE:
     rt::VTable<ThreadLocalValueHolderVtable<*mut TestPartResultReporterInterface>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ThreadLocalValueHolderVtable::<*mut TestPartResultReporterInterface> {
         destroy: ThreadLocalValueHolder::<*mut TestPartResultReporterInterface>::destroy,
         delete: |p0| unsafe {
@@ -861,7 +848,7 @@ pub static VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE: rt::Const<(
     rt::VTable<ValueHolderFactoryVtable<vector<TraceInfo, allocator<TraceInfo>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueHolderFactoryVtable::<vector<TraceInfo, allocator<TraceInfo>>> {
         destroy: ValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::destroy,
         delete: |p0| unsafe {
@@ -875,7 +862,7 @@ pub static VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE: rt::Const<(
 pub static VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE: rt::Const<(rt::VTable<ValueHolderFactoryVtable<*mut Sequence>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueHolderFactoryVtable::<*mut Sequence> {
             destroy: ValueHolderFactory::<*mut Sequence>::destroy,
             delete: |p0| unsafe {
@@ -890,7 +877,7 @@ pub static VALUE_HOLDER_FACTORY_TEST_PART_RESULT_REPORTER_INTERFACE_VTABLE: rt::
     rt::VTable<ValueHolderFactoryVtable<*mut TestPartResultReporterInterface>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ValueHolderFactoryVtable::<*mut TestPartResultReporterInterface> {
         destroy: ValueHolderFactory::<*mut TestPartResultReporterInterface>::destroy,
         delete: |p0| unsafe {
@@ -905,7 +892,7 @@ pub static DEFAULT_VALUE_HOLDER_FACTORY_TRACE_INFO_VTABLE: rt::Const<(
     rt::VTable<DefaultValueHolderFactoryVtable<vector<TraceInfo, allocator<TraceInfo>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultValueHolderFactoryVtable::<vector<TraceInfo, allocator<TraceInfo>>> {
         destroy: DefaultValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::destroy,
         delete: |p0| unsafe {
@@ -920,7 +907,7 @@ pub static DEFAULT_VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE: rt::Const<(
     rt::VTable<DefaultValueHolderFactoryVtable<*mut Sequence>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultValueHolderFactoryVtable::<*mut Sequence> {
         destroy: DefaultValueHolderFactory::<*mut Sequence>::destroy,
         delete: |p0| unsafe {
@@ -934,7 +921,7 @@ pub static DEFAULT_VALUE_HOLDER_FACTORY_SEQUENCE_VTABLE: rt::Const<(
 pub static INSTANCE_VALUE_HOLDER_FACTORY_VTABLE: rt::Const<(rt::VTable<InstanceValueHolderFactoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InstanceValueHolderFactoryVtable {
             destroy: InstanceValueHolderFactory::destroy,
             delete: |p0| unsafe {
@@ -947,7 +934,7 @@ pub static INSTANCE_VALUE_HOLDER_FACTORY_VTABLE: rt::Const<(rt::VTable<InstanceV
 
 impl rt::Destroy for ThreadLocal<*mut Sequence> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ThreadLocal<*mut Sequence>) { ThreadLocal::<*mut Sequence>::destroy(this) }
+    unsafe fn destroy(this: *mut ThreadLocal<*mut Sequence>) { ThreadLocal::destroy(this) }
 }
 
 pub trait New: Sized {
@@ -963,10 +950,10 @@ impl<T: Copy> Delete<(), (), ()> for ValueHolderFactory<T> {
     unsafe fn delete(this: *mut Self) { ValueHolderFactory::<T>::delete(this) }
 }
 
-rt::forward!(DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> as New: new() -> Self = DefaultValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::new);
-rt::forward!(DefaultValueHolderFactory<*mut Sequence> as New: new() -> Self = DefaultValueHolderFactory::<*mut Sequence>::new);
-rt::forward!(DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> as MakeNewHolder<vector<TraceInfo, allocator<TraceInfo>>>: make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<vector<TraceInfo, allocator<TraceInfo>>> = DefaultValueHolderFactory::<vector<TraceInfo, allocator<TraceInfo>>>::make_new_holder);
-rt::forward!(DefaultValueHolderFactory<*mut Sequence> as MakeNewHolder<*mut Sequence>: make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut Sequence> = DefaultValueHolderFactory::<*mut Sequence>::make_new_holder);
+rt::forward!(DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> as New: new() -> Self = Self::new);
+rt::forward!(DefaultValueHolderFactory<*mut Sequence> as New: new() -> Self = Self::new);
+rt::forward!(DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>> as MakeNewHolder<vector<TraceInfo, allocator<TraceInfo>>>: make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<vector<TraceInfo, allocator<TraceInfo>>> = Self::make_new_holder);
+rt::forward!(DefaultValueHolderFactory<*mut Sequence> as MakeNewHolder<*mut Sequence>: make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut Sequence> = Self::make_new_holder);
 rt::forward!(InstanceValueHolderFactory as MakeNewHolder<*mut TestPartResultReporterInterface>: make_new_holder(this: *const Self) -> *mut ThreadLocalValueHolder<*mut TestPartResultReporterInterface> = Self::make_new_holder);
 
 // Utilities for char.
@@ -1027,10 +1014,8 @@ pub unsafe fn to_upper(ch: i8) -> i8 { toupper(ch as u8 as i32) as i8 }
 #[inline]
 pub unsafe fn strip_trailing_spaces(ret: *mut string, str_: *mut string) {
     let mut it = string::end_mut(str_);
-    while !eq_wrap_iter::<i8>(it, string::begin_mut(str_))
-        && is_space(*(*__wrap_iter::<*mut i8>::dec(&raw mut it)).deref())
-    {
-        it = string::erase(str_, __wrap_iter::<*const i8>::from_ptr(it));
+    while !eq_wrap_iter(it, string::begin_mut(str_)) && is_space(*(*__wrap_iter::<*mut i8>::dec(&raw mut it)).deref()) {
+        it = string::erase(str_, __wrap_iter::from_ptr(it));
     }
     *ret = string::new_move(str_);
 }

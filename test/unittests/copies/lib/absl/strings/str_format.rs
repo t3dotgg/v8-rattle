@@ -76,8 +76,7 @@ use crate::imports::{append_pack, format_pack, format_untyped, fprint_f};
 use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
 use crate::lib::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate4, FormatSpecTemplate655355,
-    FormatSpecTemplate655355_262148_524292, FormatSpecTemplate655355_262148_655355_2, FormatSpecTemplate_2,
-    UntypedFormatSpecImpl,
+    FormatSpecTemplate655355_786440, FormatSpecTemplate655355_917503_2, FormatSpecTemplate_2, UntypedFormatSpecImpl,
 };
 use crate::lib::absl::strings::internal::str_format::extension::FormatRawSinkImpl;
 use crate::lib::absl::strings::str_format::{FormatRawSink, format_conversion_char_set};
@@ -115,7 +114,7 @@ use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::b
 ///
 /// Returns an empty string in case of error.
 pub unsafe fn str_format(ret: *mut string, format: *const FormatSpecTemplate0) {
-    format_pack(ret, *UntypedFormatSpecImpl::extract::<FormatSpecTemplate0>(format), <Span<FormatArgImpl>>::new());
+    format_pack(ret, *UntypedFormatSpecImpl::extract(format), <Span<FormatArgImpl>>::new());
 }
 
 pub unsafe fn str_format_u8(
@@ -132,16 +131,16 @@ pub unsafe fn str_format_u8(
 ) {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate_2<262148, { format_conversion_char_set::V }>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_str(args),
             FormatArgImpl::from_str(args_2),
             FormatArgImpl::from_str(args_3),
             FormatArgImpl::from_str(args_4),
-            FormatArgImpl::new::<i32>(args_5),
-            FormatArgImpl::new::<u8>(args_6),
-            FormatArgImpl::new::<Simd128>(args_7),
-            FormatArgImpl::new::<Simd128>(args_8),
+            FormatArgImpl::new(args_5),
+            FormatArgImpl::new(args_6),
+            FormatArgImpl::new(args_7),
+            FormatArgImpl::new(args_8),
         ])),
     );
 }
@@ -161,24 +160,24 @@ pub unsafe fn str_format_simd128(
 ) {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate262148>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_str(args),
             FormatArgImpl::from_str(args_2),
             FormatArgImpl::from_str(args_3),
-            FormatArgImpl::new::<Simd128>(args_4),
-            FormatArgImpl::new::<Simd128>(args_5),
-            FormatArgImpl::new::<Simd128>(args_6),
-            FormatArgImpl::new::<Simd128>(args_7),
-            FormatArgImpl::new::<Simd128>(args_8),
-            FormatArgImpl::new::<Simd128>(args_9),
+            FormatArgImpl::new(args_4),
+            FormatArgImpl::new(args_5),
+            FormatArgImpl::new(args_6),
+            FormatArgImpl::new(args_7),
+            FormatArgImpl::new(args_8),
+            FormatArgImpl::new(args_9),
         ])),
     );
 }
 
 pub unsafe fn str_format_format_spec_template(
     ret: *mut string,
-    format: *const FormatSpecTemplate655355_262148_655355_2,
+    format: *const FormatSpecTemplate655355_917503_2,
     args: *const i8,
     args_2: *const u8,
     args_3: *const u8,
@@ -187,13 +186,13 @@ pub unsafe fn str_format_format_spec_template(
 ) {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355_262148_655355_2>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_str(args),
-            FormatArgImpl::new::<u8>(args_2),
-            FormatArgImpl::new::<u8>(args_3),
-            FormatArgImpl::new::<i32>(args_4),
-            FormatArgImpl::new::<i32>(args_5),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
+            FormatArgImpl::new(args_5),
         ])),
     );
 }
@@ -207,13 +206,11 @@ pub unsafe fn str_format_float32(
 ) {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<
-            FormatSpecTemplate3<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>,
-        >(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_str(args),
-            FormatArgImpl::new::<Float32>(args_2),
-            FormatArgImpl::new::<Float32>(args_3),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
         ])),
     );
 }
@@ -228,14 +225,12 @@ pub unsafe fn str_format_str(
 ) {
     format_pack(
         ret,
-        *UntypedFormatSpecImpl::extract::<
-            FormatSpecTemplate4<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>,
-        >(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_str(args),
-            FormatArgImpl::new::<Simd128>(args_2),
-            FormatArgImpl::new::<Simd128>(args_3),
-            FormatArgImpl::new::<Simd128>(args_4),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
         ])),
     );
 }
@@ -259,11 +254,11 @@ pub unsafe fn str_append_format_i8(
 ) -> *mut string {
     append_pack(
         dst,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<655355, 262148, 262148>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<i32>(args),
-            FormatArgImpl::from_i8_array::<1>(args_2),
-            FormatArgImpl::from_i8_array::<2>(args_3),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::from_i8_array(args_2),
+            FormatArgImpl::from_i8_array(args_3),
         ])),
     )
 }
@@ -276,11 +271,8 @@ pub unsafe fn str_append_format_str(
 ) -> *mut string {
     append_pack(
         dst,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<655355, 262148>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<i32>(args),
-            FormatArgImpl::from_str(args_2),
-        ])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::from_str(args_2)])),
     )
 }
 
@@ -292,33 +284,30 @@ pub unsafe fn str_append_format_f64(
 ) -> *mut string {
     append_pack(
         dst,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<655355, 0x9fe00>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<i32>(args),
-            FormatArgImpl::new::<f64>(args_2),
-        ])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::new(args_2)])),
     )
 }
 
-/// f_print_f()
+/// fprintf()
 ///
 /// Writes to a file given a format string and zero or more arguments. This
 /// function is functionally equivalent to `std::fprintf()` (and type-safe);
-/// prefer `absl::f_print_f()` over `std::fprintf()`.
+/// prefer `absl::fprintf()` over `std::fprintf()`.
 ///
 /// Example:
 ///
 ///   std::string_view s = "Ulaanbaatar";
-///   absl::f_print_f(stdout, "The capital of Mongolia is %s", s);
+///   absl::fprintf(stdout, "The capital of Mongolia is %s", s);
 ///
 ///   Outputs: "The capital of Mongolia is Ulaanbaatar"
-pub unsafe fn f_print_f_io_file(output: *mut IOFILE, format: *const FormatSpecTemplate0) -> i32 {
-    fprint_f(output, *UntypedFormatSpecImpl::extract::<FormatSpecTemplate0>(format), <Span<FormatArgImpl>>::new())
+pub unsafe fn fprintf_io_file(output: *mut IOFILE, format: *const FormatSpecTemplate0) -> i32 {
+    fprint_f(output, *UntypedFormatSpecImpl::extract(format), <Span<FormatArgImpl>>::new())
 }
 
-pub unsafe fn f_print_f_i8(
+pub unsafe fn fprintf_i8(
     output: *mut IOFILE,
-    format: *const FormatSpecTemplate655355_262148_524292,
+    format: *const FormatSpecTemplate655355_786440,
     args: *const [i8; 55],
     args_2: *const i32,
     args_3: *const string_view,
@@ -327,26 +316,26 @@ pub unsafe fn f_print_f_i8(
 ) -> i32 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355_262148_524292>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_i8_array::<55>(args),
-            FormatArgImpl::new::<i32>(args_2),
-            FormatArgImpl::new::<string_view>(args_3),
-            FormatArgImpl::new::<i32>(args_4),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::from_i8_array(args),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
             FormatArgImpl::from_i8_ptr(args_5),
         ])),
     )
 }
 
-pub unsafe fn f_print_f_str(output: *mut IOFILE, format: *const FormatSpecTemplate<262148>, args: *const i8) -> i32 {
+pub unsafe fn fprintf_str(output: *mut IOFILE, format: *const FormatSpecTemplate<262148>, args: *const i8) -> i32 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<262148>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
     )
 }
 
-pub unsafe fn f_print_f_string_view(
+pub unsafe fn fprintf_string_view(
     output: *mut IOFILE,
     format: *const FormatSpecTemplate4<524292, 524292, 655355>,
     args: *const string_view,
@@ -356,17 +345,17 @@ pub unsafe fn f_print_f_string_view(
 ) -> i32 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate4<524292, 524292, 655355>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<string_view>(args),
-            FormatArgImpl::new::<string_view>(args_2),
-            FormatArgImpl::new::<bool>(args_3),
-            FormatArgImpl::new::<bool>(args_4),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
         ])),
     )
 }
 
-pub unsafe fn f_print_f_usize(
+pub unsafe fn fprintf_usize(
     output: *mut IOFILE,
     format: *const FormatSpecTemplate655355<655355, 524292, 655355>,
     args: *const usize,
@@ -378,14 +367,14 @@ pub unsafe fn f_print_f_usize(
 ) -> i32 {
     fprint_f(
         output,
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate655355<655355, 524292, 655355>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<usize>(args),
-            FormatArgImpl::new::<usize>(args_2),
-            FormatArgImpl::new::<string>(args_3),
-            FormatArgImpl::new::<usize>(args_4),
-            FormatArgImpl::new::<i32>(args_5),
-            FormatArgImpl::new::<usize>(args_6),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
+            FormatArgImpl::new(args_5),
+            FormatArgImpl::new(args_6),
         ])),
     )
 }
@@ -409,7 +398,7 @@ pub unsafe fn f_print_f_usize(
 pub unsafe fn format_format_raw_sink(raw_sink: FormatRawSink, format: *const FormatSpecTemplate0) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate0>(format),
+        *UntypedFormatSpecImpl::extract(format),
         <Span<FormatArgImpl>>::new(),
     )
 }
@@ -422,11 +411,8 @@ pub unsafe fn format_str_string_view(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<262148, 524292>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
-            FormatArgImpl::new::<string_view>(args_2),
-        ])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args), FormatArgImpl::new(args_2)])),
     )
 }
 
@@ -437,8 +423,8 @@ pub unsafe fn format_str_format_raw_sink(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate<262148>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
     )
 }
 
@@ -514,42 +500,42 @@ pub unsafe fn format_f64(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate654848>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<f64>(args),
-            FormatArgImpl::new::<f64>(args_2),
-            FormatArgImpl::new::<f32>(args_3),
-            FormatArgImpl::new::<f32>(args_4),
-            FormatArgImpl::new::<f32>(args_5),
-            FormatArgImpl::new::<f32>(args_6),
-            FormatArgImpl::new::<isize>(args_7),
-            FormatArgImpl::new::<isize>(args_8),
-            FormatArgImpl::new::<isize>(args_9),
-            FormatArgImpl::new::<isize>(args_10),
-            FormatArgImpl::new::<i32>(args_11),
-            FormatArgImpl::new::<i32>(args_12),
-            FormatArgImpl::new::<i32>(args_13),
-            FormatArgImpl::new::<i32>(args_14),
-            FormatArgImpl::new::<i32>(args_15),
-            FormatArgImpl::new::<i32>(args_16),
-            FormatArgImpl::new::<i32>(args_17),
-            FormatArgImpl::new::<i32>(args_18),
-            FormatArgImpl::new::<i16>(args_19),
-            FormatArgImpl::new::<i16>(args_20),
-            FormatArgImpl::new::<i16>(args_21),
-            FormatArgImpl::new::<i16>(args_22),
-            FormatArgImpl::new::<i16>(args_23),
-            FormatArgImpl::new::<i16>(args_24),
-            FormatArgImpl::new::<i16>(args_25),
-            FormatArgImpl::new::<i16>(args_26),
-            FormatArgImpl::new::<i16>(args_27),
-            FormatArgImpl::new::<i16>(args_28),
-            FormatArgImpl::new::<i16>(args_29),
-            FormatArgImpl::new::<i16>(args_30),
-            FormatArgImpl::new::<i16>(args_31),
-            FormatArgImpl::new::<i16>(args_32),
-            FormatArgImpl::new::<i16>(args_33),
-            FormatArgImpl::new::<i16>(args_34),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
+            FormatArgImpl::new(args_4),
+            FormatArgImpl::new(args_5),
+            FormatArgImpl::new(args_6),
+            FormatArgImpl::new(args_7),
+            FormatArgImpl::new(args_8),
+            FormatArgImpl::new(args_9),
+            FormatArgImpl::new(args_10),
+            FormatArgImpl::new(args_11),
+            FormatArgImpl::new(args_12),
+            FormatArgImpl::new(args_13),
+            FormatArgImpl::new(args_14),
+            FormatArgImpl::new(args_15),
+            FormatArgImpl::new(args_16),
+            FormatArgImpl::new(args_17),
+            FormatArgImpl::new(args_18),
+            FormatArgImpl::new(args_19),
+            FormatArgImpl::new(args_20),
+            FormatArgImpl::new(args_21),
+            FormatArgImpl::new(args_22),
+            FormatArgImpl::new(args_23),
+            FormatArgImpl::new(args_24),
+            FormatArgImpl::new(args_25),
+            FormatArgImpl::new(args_26),
+            FormatArgImpl::new(args_27),
+            FormatArgImpl::new(args_28),
+            FormatArgImpl::new(args_29),
+            FormatArgImpl::new(args_30),
+            FormatArgImpl::new(args_31),
+            FormatArgImpl::new(args_32),
+            FormatArgImpl::new(args_33),
+            FormatArgImpl::new(args_34),
             FormatArgImpl::from_i8(args_35),
             FormatArgImpl::from_i8(args_36),
             FormatArgImpl::from_i8(args_37),
@@ -594,11 +580,8 @@ pub unsafe fn format_i32(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate2<655355, 262148>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<i32>(args),
-            FormatArgImpl::from_str(args_2),
-        ])),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::from_str(args_2)])),
     )
 }
 
@@ -611,11 +594,11 @@ pub unsafe fn format_string(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<524292, 262148, 524292>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<string>(args),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
             FormatArgImpl::from_str(args_2),
-            FormatArgImpl::new::<string_view>(args_3),
+            FormatArgImpl::new(args_3),
         ])),
     )
 }
@@ -629,11 +612,11 @@ pub unsafe fn format_usize(
 ) -> bool {
     format_untyped(
         FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract::<FormatSpecTemplate3<655355, 524292, 524292>>(format),
-        <Span<FormatArgImpl>>::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::new::<usize>(args),
-            FormatArgImpl::new::<string_view>(args_2),
-            FormatArgImpl::new::<string_view>(args_3),
+        *UntypedFormatSpecImpl::extract(format),
+        Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new(args_2),
+            FormatArgImpl::new(args_3),
         ])),
     )
 }

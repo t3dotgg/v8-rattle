@@ -78,7 +78,7 @@ pub struct FormatSpecTemplate5<
     pub base: UntypedFormatSpec,
 }
 
-pub type FormatSpecTemplate655355_262148_524292 = FormatSpecTemplate5<262148, 655355, 524292, 655355, 262148>;
+pub type FormatSpecTemplate655355_786440 = FormatSpecTemplate5<262148, 655355, 524292, 655355, 262148>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -88,11 +88,11 @@ pub struct FormatSpecTemplate655355<const ARGS0: usize, const ARGS2: usize, cons
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormatSpecTemplate655355_262148_655355 {
+pub struct FormatSpecTemplate655355_917503 {
     pub base: UntypedFormatSpec,
 }
 
-pub type FormatSpecTemplate655355_262148_655355_2 = FormatSpecTemplate5<262148, 655355, 655355, 655355, 655355>;
+pub type FormatSpecTemplate655355_917503_2 = FormatSpecTemplate5<262148, 655355, 655355, 655355, 655355>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -102,53 +102,53 @@ pub struct FormatSpecTemplate4<const ARGS0: usize, const ARGS1: usize, const ARG
 
 pub type FormatSpecTemplate524292 = FormatSpecTemplate5<524292, 524292, 524292, 655355, 524292>;
 
-pub type FormatSpecTemplate655355_524292_524292 = FormatSpecTemplate5<524292, 655355, 655355, 524292, 655355>;
+pub type FormatSpecTemplate655355_1048584 = FormatSpecTemplate5<524292, 655355, 655355, 524292, 655355>;
 
-pub type FormatSpecTemplate655355_524292_655355 = FormatSpecTemplate5<524292, 655355, 655355, 655355, 655355>;
+pub type FormatSpecTemplate655355_1179647 = FormatSpecTemplate5<524292, 655355, 655355, 655355, 655355>;
 
 pub type FormatSpecTemplate655355_655355 = FormatSpecTemplate5<655355, 655355, 655355, 524292, 655355>;
 
 impl<const ARGS0: usize, const ARGS1: usize> FormatSpecTemplate2<ARGS0, ARGS1> {
     /// Good format overload.
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize> FormatSpecTemplate<ARGS0> {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize, const ARGS6: usize> FormatSpecTemplate_2<ARGS0, ARGS6> {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize, const ARGS1: usize, const ARGS2: usize> FormatSpecTemplate3<ARGS0, ARGS1, ARGS2> {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize, const ARGS1: usize, const ARGS2: usize, const ARGS3: usize, const ARGS4: usize>
     FormatSpecTemplate5<ARGS0, ARGS1, ARGS2, ARGS3, ARGS4>
 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize, const ARGS2: usize, const ARGS5: usize> FormatSpecTemplate655355<ARGS0, ARGS2, ARGS5> {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
-impl FormatSpecTemplate655355_262148_655355 {
+impl FormatSpecTemplate655355_917503 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 impl<const ARGS0: usize, const ARGS1: usize, const ARGS2: usize> FormatSpecTemplate4<ARGS0, ARGS1, ARGS2> {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_value(s)) } }
 }
 
 #[repr(C)]

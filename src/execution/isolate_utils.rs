@@ -4,6 +4,7 @@
 //
 // From src/execution/isolate-utils-inl.h
 
+use std::ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::memory_chunk::MemoryChunk;
@@ -18,7 +19,7 @@ use crate::src::objects::tagged::TaggedHeapObject;
 pub unsafe fn get_isolate_from_heap_object(object: TaggedHeapObject, isolate: *mut *mut Isolate) -> bool {
     let chunk = MemoryChunk::from_heap_object_heap_object(object);
     if MemoryChunk::in_read_only_space(chunk) {
-        *isolate = std::ptr::null_mut::<Isolate>();
+        *isolate = ptr::null_mut();
         return false;
     }
     *isolate = Isolate::from_heap(BasePage::heap(MemoryChunk::metadata(chunk)));

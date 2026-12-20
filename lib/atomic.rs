@@ -37,8 +37,8 @@ use crate::lib::vector::vector;
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::thread_id::ThreadId;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::{ForceState, HashtablezInfo};
-#[cfg(feature = "shell")]
-use crate::src::d8::copies::lib::atomic::__cxx_atomic_compare_exchange_strong;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::WorkerState;
 #[cfg(feature = "unittests")]
@@ -50,28 +50,23 @@ use crate::include::v8_unwinder::MemoryRange;
 #[cfg(feature = "v8")]
 use crate::src::base::enum_set::EnumSet;
 #[cfg(feature = "v8")]
+use crate::src::base::memcopy::Store;
+#[cfg(feature = "v8")]
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::JobState;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::atomic::{
-    __cxx_atomic_compare_exchange_strong_bool, __cxx_atomic_compare_exchange_strong_cancelable_status,
-    __cxx_atomic_compare_exchange_strong_external_pointer_table_payload_tagging_scheme,
-    __cxx_atomic_compare_exchange_strong_freelist_head, __cxx_atomic_compare_exchange_strong_freelist_head_2,
-    __cxx_atomic_compare_exchange_strong_freelist_head_3, __cxx_atomic_compare_exchange_strong_freelist_head_4,
-    __cxx_atomic_compare_exchange_strong_freelist_head_5, __cxx_atomic_compare_exchange_strong_i32,
-    __cxx_atomic_compare_exchange_strong_name_hash, __cxx_atomic_compare_exchange_strong_u16,
-    __cxx_atomic_compare_exchange_strong_usize, __cxx_atomic_compare_exchange_strong_v8_startup_state,
-    __cxx_atomic_compare_exchange_weak_backing_store_flag,
-    __cxx_atomic_compare_exchange_weak_cpp_heap_pointer_table_payload_tagging_scheme,
-    __cxx_atomic_compare_exchange_weak_external_pointer_table_payload_tagging_scheme,
-    __cxx_atomic_compare_exchange_weak_f64, __cxx_atomic_compare_exchange_weak_i32,
-    __cxx_atomic_compare_exchange_weak_isize, __cxx_atomic_compare_exchange_weak_trusted_pointer_tagging_scheme,
-    __cxx_atomic_compare_exchange_weak_u32, __cxx_atomic_compare_exchange_weak_u8,
-    __cxx_atomic_compare_exchange_weak_usize,
-    __cxx_atomic_compare_exchange_weak_validate_functions_streaming_job_data_unit,
-    __cxx_atomic_compare_exchange_weak_wasm_detected_features, __cxx_atomic_fetch_add_isize,
-    __cxx_atomic_fetch_add_u32, __cxx_atomic_fetch_and_isize, __cxx_atomic_fetch_and_u32, __cxx_atomic_fetch_and_u8,
-    __cxx_atomic_fetch_or_isize, __cxx_atomic_fetch_or_u32, __cxx_atomic_fetch_or_u8, __cxx_atomic_fetch_sub_isize,
-    __cxx_atomic_fetch_sub_u32,
+    __atomic_cas_with_clear_padding_backing_store_flag, __atomic_cas_with_clear_padding_bool,
+    __atomic_cas_with_clear_padding_cancelable_status,
+    __atomic_cas_with_clear_padding_cpp_heap_pointer_table_payload_tagging_scheme, __atomic_cas_with_clear_padding_f64,
+    __atomic_cas_with_clear_padding_freelist_head, __atomic_cas_with_clear_padding_freelist_head_2,
+    __atomic_cas_with_clear_padding_freelist_head_3, __atomic_cas_with_clear_padding_freelist_head_4,
+    __atomic_cas_with_clear_padding_freelist_head_5, __atomic_cas_with_clear_padding_isize,
+    __atomic_cas_with_clear_padding_name_hash, __atomic_cas_with_clear_padding_trusted_pointer_tagging_scheme,
+    __atomic_cas_with_clear_padding_u16, __atomic_cas_with_clear_padding_v8_startup_state,
+    __atomic_cas_with_clear_padding_validate_functions_streaming_job_data_unit,
+    __atomic_cas_with_clear_padding_wasm_detected_features, __cxx_atomic_fetch_add_isize, __cxx_atomic_fetch_add_u32,
+    __cxx_atomic_fetch_and_isize, __cxx_atomic_fetch_and_u32, __cxx_atomic_fetch_and_u8, __cxx_atomic_fetch_or_isize,
+    __cxx_atomic_fetch_or_u32, __cxx_atomic_fetch_or_u8, __cxx_atomic_fetch_sub_isize, __cxx_atomic_fetch_sub_u32,
 };
 #[cfg(feature = "v8")]
 use crate::src::debug::interface_types::CoverageMode;
@@ -123,12 +118,15 @@ use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTableEntry;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 #[cfg(feature = "v8")]
 use crate::src::wasm::well_known_imports::WellKnownImport;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::atomicops::Exchange;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __atomic_base<_Tp, T> {
     pub __a: __cxx_atomic_impl<_Tp, T>,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type AtomicBaseI32 =
@@ -237,27 +235,35 @@ impl<_Tp: Copy, T: Copy> __atomic_base<_Tp, T> {
     }
 
     #[inline]
-    pub unsafe fn from_d(__d: _Tp) -> Self
+    pub unsafe fn from_value(__d: _Tp) -> Self
     where
         T: NewWithValue<_Tp>,
     {
-        Self { __a: __cxx_atomic_impl::<_Tp, T>::new(__d), _of: std::marker::PhantomData }
+        Self { __a: __cxx_atomic_impl::<_Tp, T>::new(__d), _of: PhantomData }
     }
 }
 
-impl __atomic_base<i32, __cxx_atomic_base_impl<i32>> {
+impl __atomic_base<usize, __cxx_atomic_base_impl<usize>> {
     #[inline]
-    pub unsafe fn to_i32(this: *const Self) -> i32 { Self::load(this, MEMORY_ORDER_SEQ_CST) }
+    pub unsafe fn load_usize(this: *const Self, __m: memory_order) -> usize {
+        __cxx_atomic_load(&raw mut (*(this as *mut Self)).__a as *const __cxx_atomic_base_impl<usize>, __m)
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { __a: __cxx_atomic_impl::new(0), _of: PhantomData } }
 }
 
 impl<_Tp: Copy> __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> {
     #[inline]
+    pub unsafe fn to_value(this: *const Self) -> _Tp { Self::load(this, MEMORY_ORDER_SEQ_CST) }
+
+    #[inline]
     pub unsafe fn exchange(this: *mut Self, __d: _Tp, __m: memory_order) -> _Tp {
-        __cxx_atomic_exchange::<_Tp>(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>, __d, __m)
+        __cxx_atomic_exchange(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>, __d, __m)
     }
 
     #[inline]
-    pub unsafe fn compare_exchange_weak_with_f(
+    pub unsafe fn compare_exchange_weak_with_memory_order(
         this: *mut Self,
         __e: *mut _Tp,
         __d: _Tp,
@@ -265,19 +271,13 @@ impl<_Tp: Copy> __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> {
         __f: memory_order,
     ) -> bool
     where
-        *mut __cxx_atomic_base_impl<_Tp>: CxxAtomicCompareExchangeWeak<_Tp>,
+        *mut _Tp: AtomicCasWithClearPadding<_Tp>,
     {
-        <*mut __cxx_atomic_base_impl<_Tp> as CxxAtomicCompareExchangeWeak<_Tp>>::__cxx_atomic_compare_exchange_weak(
-            &raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>,
-            __e,
-            __d,
-            __s,
-            __f,
-        )
+        __cxx_atomic_compare_exchange_weak(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>, __e, __d, __s, __f)
     }
 
     #[inline]
-    pub unsafe fn compare_exchange_strong_with_f(
+    pub unsafe fn compare_exchange_strong_with_memory_order(
         this: *mut Self,
         __e: *mut _Tp,
         __d: _Tp,
@@ -285,9 +285,9 @@ impl<_Tp: Copy> __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> {
         __f: memory_order,
     ) -> bool
     where
-        *mut __cxx_atomic_base_impl<_Tp>: CxxAtomicCompareExchangeStrong<_Tp>,
+        *mut _Tp: AtomicCasWithClearPadding<_Tp>,
     {
-        <*mut __cxx_atomic_base_impl<_Tp> as CxxAtomicCompareExchangeStrong<_Tp>>::__cxx_atomic_compare_exchange_strong(
+        __cxx_atomic_compare_exchange_strong::<_Tp>(
             &raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>,
             __e,
             __d,
@@ -299,15 +299,9 @@ impl<_Tp: Copy> __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> {
     #[inline]
     pub unsafe fn compare_exchange_weak(this: *mut Self, __e: *mut _Tp, __d: _Tp, __m: memory_order) -> bool
     where
-        *mut __cxx_atomic_base_impl<_Tp>: CxxAtomicCompareExchangeWeak<_Tp>,
+        *mut _Tp: AtomicCasWithClearPadding<_Tp>,
     {
-        <*mut __cxx_atomic_base_impl<_Tp> as CxxAtomicCompareExchangeWeak<_Tp>>::__cxx_atomic_compare_exchange_weak(
-            &raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>,
-            __e,
-            __d,
-            __m,
-            __m,
-        )
+        __cxx_atomic_compare_exchange_weak(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<_Tp>, __e, __d, __m, __m)
     }
 
     #[inline]
@@ -315,10 +309,7 @@ impl<_Tp: Copy> __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>> {
     where
         _Tp: New_2,
     {
-        Self {
-            __a: __cxx_atomic_impl::<_Tp, __cxx_atomic_base_impl<_Tp>>::new(<_Tp as New_2>::new()),
-            _of: std::marker::PhantomData,
-        }
+        Self { __a: __cxx_atomic_impl::new(<_Tp as New_2>::new()), _of: PhantomData }
     }
 }
 
@@ -326,8 +317,8 @@ impl<T: Copy> __atomic_base<*const T, __cxx_atomic_base_impl<*const T>> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            __a: __cxx_atomic_impl::<*const T, __cxx_atomic_base_impl<*const T>>::new(std::ptr::null::<T>()),
-            _of: std::marker::PhantomData,
+            __a: __cxx_atomic_impl::<*const T, __cxx_atomic_base_impl<*const T>>::new(ptr::null()),
+            _of: PhantomData,
         }
     }
 }
@@ -336,16 +327,9 @@ impl<T: Copy> __atomic_base<*mut T, __cxx_atomic_base_impl<*mut T>> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            __a: __cxx_atomic_impl::<*mut T, __cxx_atomic_base_impl<*mut T>>::new(std::ptr::null_mut::<T>()),
-            _of: std::marker::PhantomData,
+            __a: __cxx_atomic_impl::<*mut T, __cxx_atomic_base_impl<*mut T>>::new(ptr::null_mut()),
+            _of: PhantomData,
         }
-    }
-}
-
-impl __atomic_base<usize, __cxx_atomic_base_impl<usize>> {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { __a: __cxx_atomic_impl::<usize, __cxx_atomic_base_impl<usize>>::new(0), _of: std::marker::PhantomData }
     }
 }
 
@@ -355,16 +339,6 @@ pub trait CxxAtomicStore<_Tp>: Sized {
 
 pub trait CxxAtomicLoad<_Tp>: Sized {
     unsafe fn __cxx_atomic_load(__a: Self, __order: memory_order) -> _Tp;
-}
-
-pub trait CxxAtomicCompareExchangeWeak<_Tp>: Sized {
-    unsafe fn __cxx_atomic_compare_exchange_weak(
-        __a: Self,
-        __expected: *mut _Tp,
-        __value: _Tp,
-        __success: memory_order,
-        __failure: memory_order,
-    ) -> bool;
 }
 
 pub trait CxxAtomicCompareExchangeStrong<_Tp>: Sized {
@@ -392,12 +366,12 @@ impl<T: Copy> New_4 for __atomic_base<*mut T, __cxx_atomic_base_impl<*mut T>> {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__atomic_base<i32, __cxx_atomic_base_impl<i32>> as New: new() -> Self = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::new);
+rt::forward!(__atomic_base<i32, __cxx_atomic_base_impl<i32>> as New: new() -> Self = Self::new);
 #[cfg(feature = "v8")]
-rt::forward!(__atomic_base<u8, __cxx_atomic_base_impl<u8>> as New: new() -> Self = __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::new);
+rt::forward!(__atomic_base<u8, __cxx_atomic_base_impl<u8>> as New: new() -> Self = Self::new);
 #[cfg(feature = "v8")]
-rt::forward!(__atomic_base<u32, __cxx_atomic_base_impl<u32>> as New: new() -> Self = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::new);
-rt::forward!(__atomic_base<usize, __cxx_atomic_base_impl<usize>> as New: new() -> Self = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::new);
+rt::forward!(__atomic_base<u32, __cxx_atomic_base_impl<u32>> as New: new() -> Self = Self::new);
+rt::forward!(__atomic_base<usize, __cxx_atomic_base_impl<usize>> as New: new() -> Self = Self::new);
 
 impl<_Tp: Copy> New_3 for __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>
 where
@@ -407,12 +381,12 @@ where
     unsafe fn new() -> Self { __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::new_2() }
 }
 
-impl<_Tp: Copy, T: Copy> NewWithD<_Tp> for __atomic_base<_Tp, T>
+impl<_Tp: Copy, T: Copy> NewWithHashtablezInfo<_Tp> for __atomic_base<_Tp, T>
 where
     T: NewWithValue<_Tp>,
 {
     #[inline(always)]
-    unsafe fn new(__d: _Tp) -> Self { __atomic_base::<_Tp, T>::from_d(__d) }
+    unsafe fn new(__d: _Tp) -> Self { __atomic_base::<_Tp, T>::from_value(__d) }
 }
 
 // atomic<Integral>
@@ -433,9 +407,7 @@ impl<_Tp: Copy> AtomicBaseTrue<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn from_d(__d: _Tp) -> Self {
-        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_d(__d) }
-    }
+    pub unsafe fn from_value(__d: _Tp) -> Self { Self { base: __atomic_base::from_value(__d) } }
 
     #[inline]
     pub unsafe fn fetch_add(this: *mut Self, __op: _Tp, __m: memory_order) -> _Tp
@@ -498,9 +470,9 @@ where
     unsafe fn new() -> Self { AtomicBaseTrue::<_Tp>::new() }
 }
 
-impl<_Tp: Copy> NewWithD<_Tp> for AtomicBaseTrue<_Tp> {
+impl<_Tp: Copy> NewWithHashtablezInfo<_Tp> for AtomicBaseTrue<_Tp> {
     #[inline(always)]
-    unsafe fn new(__d: _Tp) -> Self { AtomicBaseTrue::<_Tp>::from_d(__d) }
+    unsafe fn new(__d: _Tp) -> Self { AtomicBaseTrue::<_Tp>::from_value(__d) }
 }
 
 pub trait CxxAtomicFetchAdd<_Tp>: Sized {
@@ -523,7 +495,7 @@ pub trait CxxAtomicFetchOr<_Tp>: Sized {
 #[derive(Clone, Copy)]
 pub struct atomic<_Tp, T> {
     pub base: T,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type AtomicForceState = atomic<ForceState, __atomic_base<ForceState, __cxx_atomic_base_impl<ForceState>>>;
@@ -641,24 +613,20 @@ impl<_Tp: Copy, T: Copy> atomic<_Tp, T> {
     where
         T: New_3,
     {
-        Self { base: <T as New_3>::new(), _of: std::marker::PhantomData }
+        Self { base: <T as New_3>::new(), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_d(__d: _Tp) -> Self
+    pub unsafe fn from_value(__d: _Tp) -> Self
     where
-        T: NewWithD<_Tp>,
+        T: NewWithHashtablezInfo<_Tp>,
     {
-        Self { base: <T as NewWithD<_Tp>>::new(__d), _of: std::marker::PhantomData }
+        Self { base: <T as NewWithHashtablezInfo<_Tp>>::new(__d), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, __d: _Tp) -> _Tp {
-        __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::store(
-            this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>,
-            __d,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>, __d, MEMORY_ORDER_SEQ_CST);
         __d
     }
 }
@@ -675,7 +643,7 @@ where
     unsafe fn new() -> Self { atomic::<_Tp, T>::new() }
 }
 
-pub trait NewWithD<_Tp>: Sized {
+pub trait NewWithHashtablezInfo<_Tp>: Sized {
     unsafe fn new(__d: _Tp) -> Self;
 }
 
@@ -699,17 +667,13 @@ impl<_Tp: Copy> AtomicPtr<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn from_d(__d: _Tp) -> Self {
-        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_d(__d) }
+    pub unsafe fn from_value(__d: _Tp) -> Self {
+        Self { base: __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::from_value(__d) }
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, __d: _Tp) -> _Tp {
-        __atomic_base::<_Tp, __cxx_atomic_base_impl<_Tp>>::store(
-            this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>,
-            __d,
-            MEMORY_ORDER_SEQ_CST,
-        );
+        __atomic_base::store(this as *mut __atomic_base<_Tp, __cxx_atomic_base_impl<_Tp>>, __d, MEMORY_ORDER_SEQ_CST);
         __d
     }
 }
@@ -734,19 +698,17 @@ impl atomic_flag {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn test_and_set(this: *mut Self, __m: memory_order) -> bool {
-        __cxx_atomic_exchange::<bool>(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<bool>, true, __m)
+        __cxx_atomic_exchange(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<bool>, true, __m)
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self, __m: memory_order) {
-        __cxx_atomic_store::<bool>(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<bool>, false, __m);
+        __cxx_atomic_store(&raw mut (*this).__a as *mut __cxx_atomic_base_impl<bool>, false, __m);
     }
 
     /// EXTENSION
     #[inline]
-    pub unsafe fn new(__b: bool) -> Self {
-        Self { __a: __cxx_atomic_impl::<bool, __cxx_atomic_base_impl<bool>>::new(__b) }
-    }
+    pub unsafe fn new(__b: bool) -> Self { Self { __a: __cxx_atomic_impl::new(__b) } }
 }
 
 #[repr(C)]
@@ -766,6 +728,21 @@ impl<_Tp: Copy> __atomic_ref_base<_Tp> {
     pub unsafe fn new(__obj: *mut _Tp) -> Self { Self { __ptr: __obj } }
 }
 
+#[cfg(feature = "unittests")]
+rt::forward!(__atomic_ref_base<i32> as Store<i32>: store(this: Self, __desired: i32, __order: memory_order) = Self::store);
+#[cfg(feature = "unittests")]
+rt::forward!(__atomic_ref_base<i8> as Store<i8>: store(this: Self, __desired: i8, __order: memory_order) = Self::store);
+#[cfg(feature = "v8")]
+rt::forward!(__atomic_ref_base<u8> as Store<u8>: store(this: Self, __desired: u8, __order: memory_order) = Self::store);
+#[cfg(feature = "v8")]
+rt::forward!(__atomic_ref_base<u32> as Store<u32>: store(this: Self, __desired: u32, __order: memory_order) = Self::store);
+#[cfg(feature = "v8")]
+rt::forward!(__atomic_ref_base<u16> as Store<u16>: store(this: Self, __desired: u16, __order: memory_order) = Self::store);
+#[cfg(feature = "unittests")]
+rt::forward!(__atomic_ref_base<i32> as Exchange<i32>: exchange(this: Self, __desired: i32, __order: memory_order) -> i32 = Self::exchange);
+#[cfg(feature = "unittests")]
+rt::forward!(__atomic_ref_base<isize> as Exchange<isize>: exchange(this: Self, __desired: isize, __order: memory_order) -> isize = Self::exchange);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct atomic_ref<_Tp> {
@@ -778,7 +755,7 @@ impl<_Tp: Copy> atomic_ref<_Tp> {
     where
         *mut _Tp: IsSufficientlyAligned<N>,
     {
-        let this = Self { base: __atomic_ref_base::<_Tp>::new(__obj) };
+        let this = Self { base: __atomic_ref_base::new(__obj) };
         rt::check!(<*mut _Tp as IsSufficientlyAligned<N>>::__is_sufficiently_aligned(__obj), __libcpp_verbose_abort(c"%s".as_ptr(), c"atomic_ref.h:281: libc++ Hardening assertion std::__is_sufficiently_aligned<__base::required_alignment>(std::addressof(__obj)) failed: atomic_ref ctor: referenced object must be aligned to required_alignment\n".as_ptr()));
         this
     }
@@ -861,6 +838,110 @@ pub unsafe fn __atomic_cas_with_clear_padding_external_pointer_table_payload_tag
     __cas_func(__expected, __value)
 }
 
+rt::forward!(*mut *mut HashtablezInfo as AtomicCasWithClearPadding<*mut HashtablezInfo>: __atomic_cas_with_clear_padding(__expected: Self, __value: *mut HashtablezInfo, __cas_func: impl Fn(*mut *mut HashtablezInfo, *mut HashtablezInfo) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_hashtablez_info);
+#[cfg(feature = "v8")]
+rt::forward!(*mut bool as AtomicCasWithClearPadding<bool>: __atomic_cas_with_clear_padding(__expected: Self, __value: bool, __cas_func: impl Fn(*mut bool, bool) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_bool);
+#[cfg(feature = "v8")]
+rt::forward!(*mut f64 as AtomicCasWithClearPadding<f64>: __atomic_cas_with_clear_padding(__expected: Self, __value: f64, __cas_func: impl Fn(*mut f64, f64) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_f64);
+
+impl AtomicCasWithClearPadding<i32> for *mut i32 {
+    #[inline(always)]
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: i32,
+        __cas_func: impl Fn(*mut i32, i32) -> bool + Copy,
+    ) -> bool {
+        __atomic_cas_with_clear_padding(__expected, __value, __cas_func)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(*mut isize as AtomicCasWithClearPadding<isize>: __atomic_cas_with_clear_padding(__expected: Self, __value: isize, __cas_func: impl Fn(*mut isize, isize) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_isize);
+rt::forward!(*mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)> as AtomicCasWithClearPadding<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>: __atomic_cas_with_clear_padding(__expected: Self, __value: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>, __cas_func: impl Fn(*mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>, Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_fn);
+
+impl AtomicCasWithClearPadding<u8> for *mut u8 {
+    #[inline(always)]
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: u8,
+        __cas_func: impl Fn(*mut u8, u8) -> bool + Copy,
+    ) -> bool {
+        __atomic_cas_with_clear_padding_u8(__expected, __value, __cas_func)
+    }
+}
+
+impl AtomicCasWithClearPadding<u32> for *mut u32 {
+    #[inline(always)]
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: u32,
+        __cas_func: impl Fn(*mut u32, u32) -> bool + Copy,
+    ) -> bool {
+        __atomic_cas_with_clear_padding_u32(__expected, __value, __cas_func)
+    }
+}
+
+impl AtomicCasWithClearPadding<usize> for *mut usize {
+    #[inline(always)]
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: usize,
+        __cas_func: impl Fn(*mut usize, usize) -> bool + Copy,
+    ) -> bool {
+        __atomic_cas_with_clear_padding_usize(__expected, __value, __cas_func)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(*mut u16 as AtomicCasWithClearPadding<u16>: __atomic_cas_with_clear_padding(__expected: Self, __value: u16, __cas_func: impl Fn(*mut u16, u16) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_u16);
+#[cfg(feature = "shell")]
+rt::forward!(*mut WorkerState as AtomicCasWithClearPadding<WorkerState>: __atomic_cas_with_clear_padding(__expected: Self, __value: WorkerState, __cas_func: impl Fn(*mut WorkerState, WorkerState) -> bool + Copy) -> bool = crate::src::d8::copies::lib::atomic::__atomic_cas_with_clear_padding);
+#[cfg(feature = "v8")]
+rt::forward!(*mut EnumSet<BackingStoreFlag, u16> as AtomicCasWithClearPadding<EnumSet<BackingStoreFlag, u16>>: __atomic_cas_with_clear_padding(__expected: Self, __value: EnumSet<BackingStoreFlag, u16>, __cas_func: impl Fn(*mut EnumSet<BackingStoreFlag, u16>, EnumSet<BackingStoreFlag, u16>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_backing_store_flag);
+#[cfg(feature = "v8")]
+rt::forward!(*mut V8StartupState as AtomicCasWithClearPadding<V8StartupState>: __atomic_cas_with_clear_padding(__expected: Self, __value: V8StartupState, __cas_func: impl Fn(*mut V8StartupState, V8StartupState) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_v8_startup_state);
+#[cfg(feature = "v8")]
+rt::forward!(*mut CancelableStatus as AtomicCasWithClearPadding<CancelableStatus>: __atomic_cas_with_clear_padding(__expected: Self, __value: CancelableStatus, __cas_func: impl Fn(*mut CancelableStatus, CancelableStatus) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_cancelable_status);
+#[cfg(feature = "v8")]
+rt::forward!(*mut NameHash as AtomicCasWithClearPadding<NameHash>: __atomic_cas_with_clear_padding(__expected: Self, __value: NameHash, __cas_func: impl Fn(*mut NameHash, NameHash) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_name_hash);
+#[cfg(feature = "v8")]
+rt::forward!(*mut FreelistHead<CppHeapPointerTableEntry, 536870912> as AtomicCasWithClearPaddingFreelistHead<CppHeapPointerTableEntry, 536870912>: __atomic_cas_with_clear_padding(__expected: Self, __value: FreelistHead<CppHeapPointerTableEntry, 536870912>, __cas_func: impl Fn(*mut FreelistHead<CppHeapPointerTableEntry, 536870912>, FreelistHead<CppHeapPointerTableEntry, 536870912>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_freelist_head);
+#[cfg(feature = "v8")]
+rt::forward!(*mut FreelistHead<ExternalPointerTableEntry, 536870912> as AtomicCasWithClearPaddingFreelistHead<ExternalPointerTableEntry, 536870912>: __atomic_cas_with_clear_padding(__expected: Self, __value: FreelistHead<ExternalPointerTableEntry, 536870912>, __cas_func: impl Fn(*mut FreelistHead<ExternalPointerTableEntry, 536870912>, FreelistHead<ExternalPointerTableEntry, 536870912>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_freelist_head_2);
+#[cfg(feature = "v8")]
+rt::forward!(*mut FreelistHead<JSDispatchEntry, 536870912> as AtomicCasWithClearPaddingFreelistHead<JSDispatchEntry, 536870912>: __atomic_cas_with_clear_padding(__expected: Self, __value: FreelistHead<JSDispatchEntry, 536870912>, __cas_func: impl Fn(*mut FreelistHead<JSDispatchEntry, 536870912>, FreelistHead<JSDispatchEntry, 536870912>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_freelist_head_3);
+#[cfg(feature = "v8")]
+rt::forward!(*mut FreelistHead<TrustedPointerTableEntry, 67108864> as AtomicCasWithClearPaddingFreelistHead<TrustedPointerTableEntry, 67108864>: __atomic_cas_with_clear_padding(__expected: Self, __value: FreelistHead<TrustedPointerTableEntry, 67108864>, __cas_func: impl Fn(*mut FreelistHead<TrustedPointerTableEntry, 67108864>, FreelistHead<TrustedPointerTableEntry, 67108864>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_freelist_head_4);
+#[cfg(feature = "v8")]
+rt::forward!(*mut FreelistHead<WasmCodePointerTableEntry, 134217728> as AtomicCasWithClearPaddingFreelistHead<WasmCodePointerTableEntry, 134217728>: __atomic_cas_with_clear_padding(__expected: Self, __value: FreelistHead<WasmCodePointerTableEntry, 134217728>, __cas_func: impl Fn(*mut FreelistHead<WasmCodePointerTableEntry, 134217728>, FreelistHead<WasmCodePointerTableEntry, 134217728>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_freelist_head_5);
+#[cfg(feature = "v8")]
+rt::forward!(*mut TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> as AtomicCasWithClearPadding<TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>>: __atomic_cas_with_clear_padding(__expected: Self, __value: TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>, __cas_func: impl Fn(*mut TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>, TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_cpp_heap_pointer_table_payload_tagging_scheme);
+
+#[cfg(feature = "v8")]
+impl AtomicCasWithClearPadding<TaggedPayload<ExternalPointerTablePayloadTaggingScheme>>
+    for *mut TaggedPayload<ExternalPointerTablePayloadTaggingScheme>
+{
+    #[inline(always)]
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: TaggedPayload<ExternalPointerTablePayloadTaggingScheme>,
+        __cas_func: impl Fn(
+            *mut TaggedPayload<ExternalPointerTablePayloadTaggingScheme>,
+            TaggedPayload<ExternalPointerTablePayloadTaggingScheme>,
+        ) -> bool
+        + Copy,
+    ) -> bool {
+        __atomic_cas_with_clear_padding_external_pointer_table_payload_tagging_scheme(__expected, __value, __cas_func)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(*mut TaggedPayload<TrustedPointerTaggingScheme> as AtomicCasWithClearPadding<TaggedPayload<TrustedPointerTaggingScheme>>: __atomic_cas_with_clear_padding(__expected: Self, __value: TaggedPayload<TrustedPointerTaggingScheme>, __cas_func: impl Fn(*mut TaggedPayload<TrustedPointerTaggingScheme>, TaggedPayload<TrustedPointerTaggingScheme>) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_trusted_pointer_tagging_scheme);
+#[cfg(feature = "v8")]
+rt::forward!(*mut *mut ValidateFunctionsStreamingJobDataUnit as AtomicCasWithClearPadding<*mut ValidateFunctionsStreamingJobDataUnit>: __atomic_cas_with_clear_padding(__expected: Self, __value: *mut ValidateFunctionsStreamingJobDataUnit, __cas_func: impl Fn(*mut *mut ValidateFunctionsStreamingJobDataUnit, *mut ValidateFunctionsStreamingJobDataUnit) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_validate_functions_streaming_job_data_unit);
+#[cfg(feature = "v8")]
+rt::forward!(*mut WasmDetectedFeatures as AtomicCasWithClearPadding<WasmDetectedFeatures>: __atomic_cas_with_clear_padding(__expected: Self, __value: WasmDetectedFeatures, __cas_func: impl Fn(*mut WasmDetectedFeatures, WasmDetectedFeatures) -> bool + Copy) -> bool = __atomic_cas_with_clear_padding_wasm_detected_features);
+
 #[inline]
 pub unsafe fn atomic_thread_fence(__m: memory_order) { __cxx_atomic_thread_fence(__m); }
 
@@ -902,7 +983,7 @@ pub const MEMORY_ORDER_SEQ_CST: memory_order = memory_order_::SEQ_CST;
 #[derive(Clone, Copy)]
 pub struct __cxx_atomic_impl<_Tp, _Base> {
     pub base: _Base,
-    pub _of: std::marker::PhantomData<_Tp>,
+    pub _of: PhantomData<_Tp>,
 }
 
 pub type CxxAtomicImplI32 = __cxx_atomic_impl<
@@ -987,7 +1068,7 @@ impl<_Tp: Copy, _Base: Copy> __cxx_atomic_impl<_Tp, _Base> {
     where
         _Base: NewWithValue<_Tp>,
     {
-        Self { base: <_Base as NewWithValue<_Tp>>::new(__value), _of: std::marker::PhantomData }
+        Self { base: <_Base as NewWithValue<_Tp>>::new(__value), _of: PhantomData }
     }
 }
 
@@ -1114,64 +1195,37 @@ pub unsafe fn __to_failure_order(__order: memory_order) -> memory_order {
     }
 }
 
-pub unsafe fn __cxx_atomic_compare_exchange_strong_fn(
-    __a: *mut __cxx_atomic_base_impl<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>,
-    __expected: *mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-    __value: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-    __success: memory_order,
-    __failure: memory_order,
-) -> bool {
-    __atomic_cas_with_clear_padding_fn(
-        __expected,
-        __value,
-        move |__expected_or_copy: *mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-              __value_maybe_padding_cleared: Option<
-            unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord),
-        >| {
-            rt::atomic_compare_exchange_strong(
-                &raw mut (*__a).__a_value,
-                __expected_or_copy,
-                __value_maybe_padding_cleared,
-                __success as i32,
-                __to_failure_order(__failure) as i32,
-            )
-        },
-    )
+pub trait AtomicCasWithClearPadding<_Tp>: Sized {
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: _Tp,
+        __cas_func: impl Fn(Self, _Tp) -> bool + Copy,
+    ) -> bool;
 }
 
-pub unsafe fn __cxx_atomic_compare_exchange_strong_u8(
-    __a: *mut __cxx_atomic_base_impl<u8>,
-    __expected: *mut u8,
-    __value: u8,
-    __success: memory_order,
-    __failure: memory_order,
-) -> bool {
-    __atomic_cas_with_clear_padding_u8(
-        __expected,
-        __value,
-        move |__expected_or_copy: *mut u8, __value_maybe_padding_cleared: u8| {
-            rt::atomic_compare_exchange_strong(
-                &raw mut (*__a).__a_value,
-                __expected_or_copy,
-                __value_maybe_padding_cleared,
-                __success as i32,
-                __to_failure_order(__failure) as i32,
-            )
-        },
-    )
+#[cfg(feature = "v8")]
+pub trait AtomicCasWithClearPaddingFreelistHead<T, const N: usize>: Sized {
+    unsafe fn __atomic_cas_with_clear_padding(
+        __expected: Self,
+        __value: FreelistHead<T, N>,
+        __cas_func: impl Fn(Self, FreelistHead<T, N>) -> bool + Copy,
+    ) -> bool;
 }
 
-pub unsafe fn __cxx_atomic_compare_exchange_strong_u32(
-    __a: *mut __cxx_atomic_base_impl<u32>,
-    __expected: *mut u32,
-    __value: u32,
+pub unsafe fn __cxx_atomic_compare_exchange_strong<_Tp: Copy>(
+    __a: *mut __cxx_atomic_base_impl<_Tp>,
+    __expected: *mut _Tp,
+    __value: _Tp,
     __success: memory_order,
     __failure: memory_order,
-) -> bool {
-    __atomic_cas_with_clear_padding_u32(
+) -> bool
+where
+    *mut _Tp: AtomicCasWithClearPadding<_Tp>,
+{
+    <*mut _Tp as AtomicCasWithClearPadding<_Tp>>::__atomic_cas_with_clear_padding(
         __expected,
         __value,
-        move |__expected_or_copy: *mut u32, __value_maybe_padding_cleared: u32| {
+        move |__expected_or_copy: *mut _Tp, __value_maybe_padding_cleared: _Tp| {
             rt::atomic_compare_exchange_strong(
                 &raw mut (*__a).__a_value,
                 __expected_or_copy,
@@ -1184,48 +1238,79 @@ pub unsafe fn __cxx_atomic_compare_exchange_strong_u32(
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<bool> as CxxAtomicCompareExchangeStrong<bool>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut bool, __value: bool, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_bool);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<i32> as CxxAtomicCompareExchangeStrong<i32>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut i32, __value: i32, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_i32);
-rt::forward!(*mut __cxx_atomic_base_impl<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>> as CxxAtomicCompareExchangeStrong<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>, __value: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_fn);
-rt::forward!(*mut __cxx_atomic_base_impl<u8> as CxxAtomicCompareExchangeStrong<u8>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut u8, __value: u8, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_u8);
-rt::forward!(*mut __cxx_atomic_base_impl<u32> as CxxAtomicCompareExchangeStrong<u32>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut u32, __value: u32, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_u32);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<usize> as CxxAtomicCompareExchangeStrong<usize>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut usize, __value: usize, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_usize);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<u16> as CxxAtomicCompareExchangeStrong<u16>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut u16, __value: u16, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_u16);
-#[cfg(feature = "shell")]
-rt::forward!(*mut __cxx_atomic_base_impl<WorkerState> as CxxAtomicCompareExchangeStrong<WorkerState>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut WorkerState, __value: WorkerState, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<V8StartupState> as CxxAtomicCompareExchangeStrong<V8StartupState>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut V8StartupState, __value: V8StartupState, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_v8_startup_state);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<CancelableStatus> as CxxAtomicCompareExchangeStrong<CancelableStatus>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut CancelableStatus, __value: CancelableStatus, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_cancelable_status);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<NameHash> as CxxAtomicCompareExchangeStrong<NameHash>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut NameHash, __value: NameHash, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_name_hash);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CxxAtomicBaseImplFreelistHead<FreelistHead<CppHeapPointerTableEntry, 536870912>> as CxxAtomicCompareExchangeStrong<FreelistHead<CppHeapPointerTableEntry, 536870912>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut FreelistHead<CppHeapPointerTableEntry, 536870912>, __value: FreelistHead<CppHeapPointerTableEntry, 536870912>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_freelist_head);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CxxAtomicBaseImplFreelistHead<FreelistHead<ExternalPointerTableEntry, 536870912>> as CxxAtomicCompareExchangeStrong<FreelistHead<ExternalPointerTableEntry, 536870912>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut FreelistHead<ExternalPointerTableEntry, 536870912>, __value: FreelistHead<ExternalPointerTableEntry, 536870912>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_freelist_head_2);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CxxAtomicBaseImplFreelistHead<FreelistHead<JSDispatchEntry, 536870912>> as CxxAtomicCompareExchangeStrong<FreelistHead<JSDispatchEntry, 536870912>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut FreelistHead<JSDispatchEntry, 536870912>, __value: FreelistHead<JSDispatchEntry, 536870912>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_freelist_head_3);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CxxAtomicBaseImplFreelistHead<FreelistHead<TrustedPointerTableEntry, 67108864>> as CxxAtomicCompareExchangeStrong<FreelistHead<TrustedPointerTableEntry, 67108864>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut FreelistHead<TrustedPointerTableEntry, 67108864>, __value: FreelistHead<TrustedPointerTableEntry, 67108864>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_freelist_head_4);
-#[cfg(feature = "v8")]
-rt::forward!(*mut CxxAtomicBaseImplFreelistHead<FreelistHead<WasmCodePointerTableEntry, 134217728>> as CxxAtomicCompareExchangeStrong<FreelistHead<WasmCodePointerTableEntry, 134217728>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut FreelistHead<WasmCodePointerTableEntry, 134217728>, __value: FreelistHead<WasmCodePointerTableEntry, 134217728>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_freelist_head_5);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<TaggedPayload<ExternalPointerTablePayloadTaggingScheme>> as CxxAtomicCompareExchangeStrong<TaggedPayload<ExternalPointerTablePayloadTaggingScheme>>: __cxx_atomic_compare_exchange_strong(__a: Self, __expected: *mut TaggedPayload<ExternalPointerTablePayloadTaggingScheme>, __value: TaggedPayload<ExternalPointerTablePayloadTaggingScheme>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_strong_external_pointer_table_payload_tagging_scheme);
-
-pub unsafe fn __cxx_atomic_compare_exchange_weak(
-    __a: *mut __cxx_atomic_base_impl<*mut HashtablezInfo>,
-    __expected: *mut *mut HashtablezInfo,
-    __value: *mut HashtablezInfo,
+pub unsafe fn __cxx_atomic_compare_exchange_strong_freelist_head<T: Copy, const N: usize>(
+    __a: *mut CxxAtomicBaseImplFreelistHead<FreelistHead<T, N>>,
+    __expected: *mut FreelistHead<T, N>,
+    __value: FreelistHead<T, N>,
     __success: memory_order,
     __failure: memory_order,
-) -> bool {
-    __atomic_cas_with_clear_padding_hashtablez_info(
+) -> bool
+where
+    *mut FreelistHead<T, N>: AtomicCasWithClearPaddingFreelistHead<T, N>,
+{
+    <*mut FreelistHead<T, N> as AtomicCasWithClearPaddingFreelistHead<T, N>>::__atomic_cas_with_clear_padding(
         __expected,
         __value,
-        move |__expected_or_copy: *mut *mut HashtablezInfo, __value_maybe_padding_cleared: *mut HashtablezInfo| {
+        move |__expected_or_copy: *mut FreelistHead<T, N>, __value_maybe_padding_cleared: FreelistHead<T, N>| {
+            rt::atomic_compare_exchange_strong(
+                &raw mut (*__a).__a_value,
+                __expected_or_copy,
+                __value_maybe_padding_cleared,
+                __success as i32,
+                __to_failure_order(__failure) as i32,
+            )
+        },
+    )
+}
+
+impl<_Tp: Copy> CxxAtomicCompareExchangeStrong<_Tp> for *mut __cxx_atomic_base_impl<_Tp>
+where
+    *mut _Tp: AtomicCasWithClearPadding<_Tp>,
+{
+    #[inline(always)]
+    unsafe fn __cxx_atomic_compare_exchange_strong(
+        __a: Self,
+        __expected: *mut _Tp,
+        __value: _Tp,
+        __success: memory_order,
+        __failure: memory_order,
+    ) -> bool {
+        __cxx_atomic_compare_exchange_strong::<_Tp>(__a, __expected, __value, __success, __failure)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, const N: usize> CxxAtomicCompareExchangeStrong<FreelistHead<T, N>>
+    for *mut CxxAtomicBaseImplFreelistHead<FreelistHead<T, N>>
+where
+    *mut FreelistHead<T, N>: AtomicCasWithClearPaddingFreelistHead<T, N>,
+{
+    #[inline(always)]
+    unsafe fn __cxx_atomic_compare_exchange_strong(
+        __a: Self,
+        __expected: *mut FreelistHead<T, N>,
+        __value: FreelistHead<T, N>,
+        __success: memory_order,
+        __failure: memory_order,
+    ) -> bool {
+        __cxx_atomic_compare_exchange_strong_freelist_head::<T, N>(__a, __expected, __value, __success, __failure)
+    }
+}
+
+pub unsafe fn __cxx_atomic_compare_exchange_weak<_Tp: Copy>(
+    __a: *mut __cxx_atomic_base_impl<_Tp>,
+    __expected: *mut _Tp,
+    __value: _Tp,
+    __success: memory_order,
+    __failure: memory_order,
+) -> bool
+where
+    *mut _Tp: AtomicCasWithClearPadding<_Tp>,
+{
+    <*mut _Tp as AtomicCasWithClearPadding<_Tp>>::__atomic_cas_with_clear_padding(
+        __expected,
+        __value,
+        move |__expected_or_copy: *mut _Tp, __value_maybe_padding_cleared: _Tp| {
             rt::atomic_compare_exchange_weak(
                 &raw mut (*__a).__a_value,
                 __expected_or_copy,
@@ -1236,32 +1321,6 @@ pub unsafe fn __cxx_atomic_compare_exchange_weak(
         },
     )
 }
-
-rt::forward!(*mut __cxx_atomic_base_impl<*mut HashtablezInfo> as CxxAtomicCompareExchangeWeak<*mut HashtablezInfo>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut *mut HashtablezInfo, __value: *mut HashtablezInfo, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<f64> as CxxAtomicCompareExchangeWeak<f64>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut f64, __value: f64, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_f64);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<i32> as CxxAtomicCompareExchangeWeak<i32>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut i32, __value: i32, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_i32);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<isize> as CxxAtomicCompareExchangeWeak<isize>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut isize, __value: isize, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_isize);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<u8> as CxxAtomicCompareExchangeWeak<u8>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut u8, __value: u8, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_u8);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<u32> as CxxAtomicCompareExchangeWeak<u32>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut u32, __value: u32, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_u32);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<usize> as CxxAtomicCompareExchangeWeak<usize>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut usize, __value: usize, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_usize);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<EnumSet<BackingStoreFlag, u16>> as CxxAtomicCompareExchangeWeak<EnumSet<BackingStoreFlag, u16>>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut EnumSet<BackingStoreFlag, u16>, __value: EnumSet<BackingStoreFlag, u16>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_backing_store_flag);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>> as CxxAtomicCompareExchangeWeak<TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>, __value: TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_cpp_heap_pointer_table_payload_tagging_scheme);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<TaggedPayload<ExternalPointerTablePayloadTaggingScheme>> as CxxAtomicCompareExchangeWeak<TaggedPayload<ExternalPointerTablePayloadTaggingScheme>>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut TaggedPayload<ExternalPointerTablePayloadTaggingScheme>, __value: TaggedPayload<ExternalPointerTablePayloadTaggingScheme>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_external_pointer_table_payload_tagging_scheme);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<TaggedPayload<TrustedPointerTaggingScheme>> as CxxAtomicCompareExchangeWeak<TaggedPayload<TrustedPointerTaggingScheme>>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut TaggedPayload<TrustedPointerTaggingScheme>, __value: TaggedPayload<TrustedPointerTaggingScheme>, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_trusted_pointer_tagging_scheme);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<*mut ValidateFunctionsStreamingJobDataUnit> as CxxAtomicCompareExchangeWeak<*mut ValidateFunctionsStreamingJobDataUnit>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut *mut ValidateFunctionsStreamingJobDataUnit, __value: *mut ValidateFunctionsStreamingJobDataUnit, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_validate_functions_streaming_job_data_unit);
-#[cfg(feature = "v8")]
-rt::forward!(*mut __cxx_atomic_base_impl<WasmDetectedFeatures> as CxxAtomicCompareExchangeWeak<WasmDetectedFeatures>: __cxx_atomic_compare_exchange_weak(__a: Self, __expected: *mut WasmDetectedFeatures, __value: WasmDetectedFeatures, __success: memory_order, __failure: memory_order) -> bool = __cxx_atomic_compare_exchange_weak_wasm_detected_features);
 
 pub unsafe fn __cxx_atomic_fetch_add_i32(
     __a: *mut __cxx_atomic_base_impl<i32>,

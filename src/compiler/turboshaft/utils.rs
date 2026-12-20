@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/utils.h
 
+use std::marker::PhantomData;
 use crate::lib::tuple::{
     get_mut_0_3, get_mut_0_4, get_mut_0_tuple_3, get_mut_1_3, get_mut_1_4, get_mut_1_tuple_3, get_mut_2_3,
     get_mut_2_tuple_2, get_mut_3_tuple_2, get_mut_tuple_ref_2, tuple, tuple_1, tuple_2_2, tuple_4,
@@ -38,69 +39,49 @@ pub type AnyOfWordBinopOpKind =
 impl<Ts0: Copy> any_of<tuple<*const Ts0, *const Ts0, *const Ts0>> {
     #[inline]
     pub unsafe fn new(args: *const Ts0, args_2: *const Ts0, args_3: *const Ts0) -> Self {
-        Self { base: tuple::<*const Ts0, *const Ts0, *const Ts0>::with_3_t(args, args_2, args_3) }
+        Self { base: tuple::with_3_values(args, args_2, args_3) }
     }
 }
 
 impl<Ts0: Copy> any_of<tuple_2_2<*const Ts0, *const Ts0>> {
     #[inline]
-    pub unsafe fn new(args: *const Ts0, args_2: *const Ts0) -> Self {
-        Self { base: tuple_2_2::<*const Ts0, *const Ts0>::new(args, args_2) }
-    }
+    pub unsafe fn new(args: *const Ts0, args_2: *const Ts0) -> Self { Self { base: tuple_2_2::new(args, args_2) } }
 }
 
 impl any_of<tuple_1<*const ChangeOpKind>> {
     #[inline]
-    pub unsafe fn new(args: *const ChangeOpKind) -> Self {
-        Self { base: tuple_1::<*const ChangeOpKind>::from_copy(args) }
-    }
+    pub unsafe fn new(args: *const ChangeOpKind) -> Self { Self { base: tuple_1::from_copy(args) } }
 
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ChangeOpKind, p2: integer_sequence_1) -> bool {
-        value == *get_mut_tuple_ref_2::<ChangeOpKind>(this as *mut tuple_1<*const ChangeOpKind>)
+        value == *get_mut_tuple_ref_2(this as *mut tuple_1<*const ChangeOpKind>)
     }
 }
 
 impl<Ts0: Copy> any_of<tuple_4<*const Ts0, *const Ts0, *const Ts0, *const Ts0>> {
     #[inline]
     pub unsafe fn new(args: *const Ts0, args_2: *const Ts0, args_3: *const Ts0, args_4: *const Ts0) -> Self {
-        Self { base: tuple_4::<*const Ts0, *const Ts0, *const Ts0, *const Ts0>::with_4_t(args, args_2, args_3, args_4) }
+        Self { base: tuple_4::with_4_values(args, args_2, args_3, args_4) }
     }
 }
 
 impl any_of<tuple<*const i32, *const i32, *const i32>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: isize, p2: integer_sequence<usize>) -> bool {
-        value
-            == *get_mut_0_4::<*const i32, *const i32, *const i32>(
-                this as *mut tuple<*const i32, *const i32, *const i32>,
-            ) as isize
-            || (value
-                == *get_mut_1_4::<*const i32, *const i32, *const i32>(
-                    this as *mut tuple<*const i32, *const i32, *const i32>,
-                ) as isize
-                || value
-                    == *get_mut_2_3::<*const i32, *const i32, *const i32>(
-                        this as *mut tuple<*const i32, *const i32, *const i32>,
-                    ) as isize)
+        value == *get_mut_0_4(this as *mut tuple<*const i32, *const i32, *const i32>) as isize
+            || (value == *get_mut_1_4(this as *mut tuple<*const i32, *const i32, *const i32>) as isize
+                || value == *get_mut_2_3(this as *mut tuple<*const i32, *const i32, *const i32>) as isize)
     }
 }
 
 impl any_of<tuple<*const InstanceType, *const InstanceType, *const InstanceType>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: InstanceType, p2: integer_sequence<usize>) -> bool {
-        value
-            == *get_mut_0_4::<*const InstanceType, *const InstanceType, *const InstanceType>(
-                this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>,
-            )
+        value == *get_mut_0_4(this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>)
             || (value
-                == *get_mut_1_4::<*const InstanceType, *const InstanceType, *const InstanceType>(
-                    this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>,
-                )
+                == *get_mut_1_4(this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>)
                 || value
-                    == *get_mut_2_3::<*const InstanceType, *const InstanceType, *const InstanceType>(
-                        this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>,
-                    ))
+                    == *get_mut_2_3(this as *mut tuple<*const InstanceType, *const InstanceType, *const InstanceType>))
     }
 }
 
@@ -112,11 +93,11 @@ impl any_of<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunct
         p2: integer_sequence_2<usize>,
     ) -> bool {
         value
-            == *get_mut_0_3::<SharedFunctionInfoInlineability, SharedFunctionInfoInlineability>(
+            == *get_mut_0_3(
                 this as *mut tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>,
             )
             || value
-                == *get_mut_1_3::<SharedFunctionInfoInlineability, SharedFunctionInfoInlineability>(
+                == *get_mut_1_3(
                     this as *mut tuple_2_2<
                         *const SharedFunctionInfoInlineability,
                         *const SharedFunctionInfoInlineability,
@@ -128,14 +109,8 @@ impl any_of<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunct
 impl any_of<tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ChangeOpKind, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<ChangeOpKind, ChangeOpKind>(
-                this as *mut tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>,
-            )
-            || value
-                == *get_mut_1_3::<ChangeOpKind, ChangeOpKind>(
-                    this as *mut tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>,
-                )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>)
+            || value == *get_mut_1_3(this as *mut tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>)
     }
 }
 
@@ -143,12 +118,7 @@ impl AnyOfComparisonOpKind {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ComparisonOpKind, p2: integer_sequence_4<usize>) -> bool {
         value
-            == *get_mut_0_tuple_3::<
-                *const ComparisonOpKind,
-                *const ComparisonOpKind,
-                *const ComparisonOpKind,
-                *const ComparisonOpKind,
-            >(
+            == *get_mut_0_tuple_3(
                 this as *mut tuple_4<
                     *const ComparisonOpKind,
                     *const ComparisonOpKind,
@@ -157,12 +127,7 @@ impl AnyOfComparisonOpKind {
                 >,
             )
             || (value
-                == *get_mut_1_tuple_3::<
-                    *const ComparisonOpKind,
-                    *const ComparisonOpKind,
-                    *const ComparisonOpKind,
-                    *const ComparisonOpKind,
-                >(
+                == *get_mut_1_tuple_3(
                     this as *mut tuple_4<
                         *const ComparisonOpKind,
                         *const ComparisonOpKind,
@@ -171,12 +136,7 @@ impl AnyOfComparisonOpKind {
                     >,
                 )
                 || (value
-                    == *get_mut_2_tuple_2::<
-                        *const ComparisonOpKind,
-                        *const ComparisonOpKind,
-                        *const ComparisonOpKind,
-                        *const ComparisonOpKind,
-                    >(
+                    == *get_mut_2_tuple_2(
                         this as *mut tuple_4<
                             *const ComparisonOpKind,
                             *const ComparisonOpKind,
@@ -185,12 +145,7 @@ impl AnyOfComparisonOpKind {
                         >,
                     )
                     || value
-                        == *get_mut_3_tuple_2::<
-                            *const ComparisonOpKind,
-                            *const ComparisonOpKind,
-                            *const ComparisonOpKind,
-                            *const ComparisonOpKind,
-                        >(
+                        == *get_mut_3_tuple_2(
                             this as *mut tuple_4<
                                 *const ComparisonOpKind,
                                 *const ComparisonOpKind,
@@ -204,28 +159,16 @@ impl AnyOfComparisonOpKind {
 impl any_of<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ComparisonOpKind, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<ComparisonOpKind, ComparisonOpKind>(
-                this as *mut tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>,
-            )
-            || value
-                == *get_mut_1_3::<ComparisonOpKind, ComparisonOpKind>(
-                    this as *mut tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>,
-                )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>)
+            || value == *get_mut_1_3(this as *mut tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>)
     }
 }
 
 impl any_of<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ConstantOpKind, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<ConstantOpKind, ConstantOpKind>(
-                this as *mut tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>,
-            )
-            || value
-                == *get_mut_1_3::<ConstantOpKind, ConstantOpKind>(
-                    this as *mut tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>,
-                )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>)
+            || value == *get_mut_1_3(this as *mut tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>)
     }
 }
 
@@ -245,11 +188,7 @@ impl
         p2: integer_sequence<usize>,
     ) -> bool {
         value
-            == *get_mut_0_4::<
-                *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-            >(
+            == *get_mut_0_4(
                 this as *mut tuple<
                     *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
                     *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
@@ -257,11 +196,7 @@ impl
                 >,
             )
             || (value
-                == *get_mut_1_4::<
-                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                >(
+                == *get_mut_1_4(
                     this as *mut tuple<
                         *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
                         *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
@@ -269,11 +204,7 @@ impl
                     >,
                 )
                 || value
-                    == *get_mut_2_3::<
-                        *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                        *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                        *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                    >(
+                    == *get_mut_2_3(
                         this as *mut tuple<
                             *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
                             *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
@@ -288,14 +219,10 @@ impl any_of<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>>
     pub unsafe fn contains(this: *mut Self, value: MemoryRepresentation, p2: integer_sequence_2<usize>) -> bool {
         eq_memory_representation(
             value,
-            *get_mut_0_3::<MemoryRepresentation, MemoryRepresentation>(
-                this as *mut tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>,
-            ),
+            *get_mut_0_3(this as *mut tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>),
         ) || eq_memory_representation(
             value,
-            *get_mut_1_3::<MemoryRepresentation, MemoryRepresentation>(
-                this as *mut tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>,
-            ),
+            *get_mut_1_3(this as *mut tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>),
         )
     }
 }
@@ -303,12 +230,9 @@ impl any_of<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>>
 impl any_of<tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: MemoryRepresentationEnum, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<MemoryRepresentationEnum, MemoryRepresentationEnum>(
-                this as *mut tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>,
-            )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>)
             || value
-                == *get_mut_1_3::<MemoryRepresentationEnum, MemoryRepresentationEnum>(
+                == *get_mut_1_3(
                     this as *mut tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>,
                 )
     }
@@ -318,11 +242,11 @@ impl any_of<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedB
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: OverflowCheckedBinopOpKind, p2: integer_sequence_2<usize>) -> bool {
         value
-            == *get_mut_0_3::<OverflowCheckedBinopOpKind, OverflowCheckedBinopOpKind>(
+            == *get_mut_0_3(
                 this as *mut tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>,
             )
             || value
-                == *get_mut_1_3::<OverflowCheckedBinopOpKind, OverflowCheckedBinopOpKind>(
+                == *get_mut_1_3(
                     this as *mut tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>,
                 )
     }
@@ -333,16 +257,10 @@ impl any_of<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentati
     pub unsafe fn contains(this: *mut Self, value: RegisterRepresentation, p2: integer_sequence_2<usize>) -> bool {
         representations::eq(
             value.base,
-            (*get_mut_0_3::<RegisterRepresentation, RegisterRepresentation>(
-                this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>,
-            ))
-            .base,
+            (*get_mut_0_3(this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>)).base,
         ) || representations::eq(
             value.base,
-            (*get_mut_1_3::<RegisterRepresentation, RegisterRepresentation>(
-                this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>,
-            ))
-            .base,
+            (*get_mut_1_3(this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>)).base,
         )
     }
 }
@@ -350,50 +268,33 @@ impl any_of<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentati
 impl any_of<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence<usize>) -> bool {
-        value
-            == *get_mut_0_4::<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>(
-                this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>,
-            )
-            || (value
-                == *get_mut_1_4::<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>(
-                    this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>,
-                )
+        value == *get_mut_0_4(this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>)
+            || (value == *get_mut_1_4(this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>)
                 || value
-                    == *get_mut_2_3::<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>(
-                        this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>,
-                    ))
+                    == *get_mut_2_3(this as *mut tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>))
     }
 }
 
 impl any_of<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<ShiftOpKind, ShiftOpKind>(this as *mut tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>)
-            || value
-                == *get_mut_1_3::<ShiftOpKind, ShiftOpKind>(
-                    this as *mut tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>,
-                )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>)
+            || value == *get_mut_1_3(this as *mut tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>)
     }
 }
 
 impl AnyOfCmpOp {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: CmpOp, p2: integer_sequence_4<usize>) -> bool {
-        value
-            == *get_mut_0_tuple_3::<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>(
-                this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>,
-            )
+        value == *get_mut_0_tuple_3(this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>)
             || (value
-                == *get_mut_1_tuple_3::<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>(
-                    this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>,
-                )
+                == *get_mut_1_tuple_3(this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>)
                 || (value
-                    == *get_mut_2_tuple_2::<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>(
+                    == *get_mut_2_tuple_2(
                         this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>,
                     )
                     || value
-                        == *get_mut_3_tuple_2::<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>(
+                        == *get_mut_3_tuple_2(
                             this as *mut tuple_4<*const CmpOp, *const CmpOp, *const CmpOp, *const CmpOp>,
                         )))
     }
@@ -403,12 +304,7 @@ impl AnyOfWordBinopOpKind {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: WordBinopOpKind, p2: integer_sequence_4<usize>) -> bool {
         value
-            == *get_mut_0_tuple_3::<
-                *const WordBinopOpKind,
-                *const WordBinopOpKind,
-                *const WordBinopOpKind,
-                *const WordBinopOpKind,
-            >(
+            == *get_mut_0_tuple_3(
                 this as *mut tuple_4<
                     *const WordBinopOpKind,
                     *const WordBinopOpKind,
@@ -417,12 +313,7 @@ impl AnyOfWordBinopOpKind {
                 >,
             )
             || (value
-                == *get_mut_1_tuple_3::<
-                    *const WordBinopOpKind,
-                    *const WordBinopOpKind,
-                    *const WordBinopOpKind,
-                    *const WordBinopOpKind,
-                >(
+                == *get_mut_1_tuple_3(
                     this as *mut tuple_4<
                         *const WordBinopOpKind,
                         *const WordBinopOpKind,
@@ -431,12 +322,7 @@ impl AnyOfWordBinopOpKind {
                     >,
                 )
                 || (value
-                    == *get_mut_2_tuple_2::<
-                        *const WordBinopOpKind,
-                        *const WordBinopOpKind,
-                        *const WordBinopOpKind,
-                        *const WordBinopOpKind,
-                    >(
+                    == *get_mut_2_tuple_2(
                         this as *mut tuple_4<
                             *const WordBinopOpKind,
                             *const WordBinopOpKind,
@@ -445,12 +331,7 @@ impl AnyOfWordBinopOpKind {
                         >,
                     )
                     || value
-                        == *get_mut_3_tuple_2::<
-                            *const WordBinopOpKind,
-                            *const WordBinopOpKind,
-                            *const WordBinopOpKind,
-                            *const WordBinopOpKind,
-                        >(
+                        == *get_mut_3_tuple_2(
                             this as *mut tuple_4<
                                 *const WordBinopOpKind,
                                 *const WordBinopOpKind,
@@ -464,34 +345,28 @@ impl AnyOfWordBinopOpKind {
 impl any_of<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>> {
     #[inline]
     pub unsafe fn contains(this: *mut Self, value: WordBinopOpKind, p2: integer_sequence_2<usize>) -> bool {
-        value
-            == *get_mut_0_3::<WordBinopOpKind, WordBinopOpKind>(
-                this as *mut tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>,
-            )
-            || value
-                == *get_mut_1_3::<WordBinopOpKind, WordBinopOpKind>(
-                    this as *mut tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>,
-                )
+        value == *get_mut_0_3(this as *mut tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>)
+            || value == *get_mut_1_3(this as *mut tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>)
     }
 }
 
-rt::forward!(any_of<tuple<*const i32, *const i32, *const i32>> as ContainsIsize<isize>: contains(this: *mut Self, value: isize, p2: integer_sequence<usize>) -> bool = any_of::<tuple<*const i32, *const i32, *const i32>>::contains);
-rt::forward!(any_of<tuple<*const InstanceType, *const InstanceType, *const InstanceType>> as ContainsIsize<InstanceType>: contains(this: *mut Self, value: InstanceType, p2: integer_sequence<usize>) -> bool = any_of::<tuple<*const InstanceType, *const InstanceType, *const InstanceType>>::contains);
-rt::forward!(any_of<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>> as Contains<SharedFunctionInfoInlineability>: contains(this: *mut Self, value: SharedFunctionInfoInlineability, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>>::contains);
-rt::forward!(any_of<tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>> as Contains<ChangeOpKind>: contains(this: *mut Self, value: ChangeOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>>::contains);
+rt::forward!(any_of<tuple<*const i32, *const i32, *const i32>> as ContainsIsize<isize>: contains(this: *mut Self, value: isize, p2: integer_sequence<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple<*const InstanceType, *const InstanceType, *const InstanceType>> as ContainsIsize<InstanceType>: contains(this: *mut Self, value: InstanceType, p2: integer_sequence<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>> as Contains<SharedFunctionInfoInlineability>: contains(this: *mut Self, value: SharedFunctionInfoInlineability, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const ChangeOpKind, *const ChangeOpKind>> as Contains<ChangeOpKind>: contains(this: *mut Self, value: ChangeOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
 rt::forward!(AnyOfComparisonOpKind as ContainsComparisonOpKind<ComparisonOpKind>: contains(this: *mut Self, value: ComparisonOpKind, p2: integer_sequence_4<usize>) -> bool = Self::contains);
-rt::forward!(any_of<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>> as Contains<ComparisonOpKind>: contains(this: *mut Self, value: ComparisonOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>>::contains);
-rt::forward!(any_of<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>> as Contains<ConstantOpKind>: contains(this: *mut Self, value: ConstantOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>>::contains);
-rt::forward!(any_of<tuple<*const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>> as ContainsIsize<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>: contains(this: *mut Self, value: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, p2: integer_sequence<usize>) -> bool = any_of::<tuple<*const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>>::contains);
-rt::forward!(any_of<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>> as Contains<MemoryRepresentation>: contains(this: *mut Self, value: MemoryRepresentation, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>>::contains);
-rt::forward!(any_of<tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>> as Contains<MemoryRepresentationEnum>: contains(this: *mut Self, value: MemoryRepresentationEnum, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>>::contains);
-rt::forward!(any_of<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>> as Contains<OverflowCheckedBinopOpKind>: contains(this: *mut Self, value: OverflowCheckedBinopOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>>::contains);
-rt::forward!(any_of<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>> as Contains<RegisterRepresentation>: contains(this: *mut Self, value: RegisterRepresentation, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>>::contains);
-rt::forward!(any_of<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>> as ContainsIsize<ShiftOpKind>: contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence<usize>) -> bool = any_of::<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>>::contains);
-rt::forward!(any_of<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>> as Contains<ShiftOpKind>: contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>>::contains);
+rt::forward!(any_of<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>> as Contains<ComparisonOpKind>: contains(this: *mut Self, value: ComparisonOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>> as Contains<ConstantOpKind>: contains(this: *mut Self, value: ConstantOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple<*const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>> as ContainsIsize<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>: contains(this: *mut Self, value: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, p2: integer_sequence<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>> as Contains<MemoryRepresentation>: contains(this: *mut Self, value: MemoryRepresentation, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const MemoryRepresentationEnum, *const MemoryRepresentationEnum>> as Contains<MemoryRepresentationEnum>: contains(this: *mut Self, value: MemoryRepresentationEnum, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>> as Contains<OverflowCheckedBinopOpKind>: contains(this: *mut Self, value: OverflowCheckedBinopOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>> as Contains<RegisterRepresentation>: contains(this: *mut Self, value: RegisterRepresentation, p2: integer_sequence_2<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>> as ContainsIsize<ShiftOpKind>: contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence<usize>) -> bool = Self::contains);
+rt::forward!(any_of<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>> as Contains<ShiftOpKind>: contains(this: *mut Self, value: ShiftOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
 rt::forward!(AnyOfCmpOp as ContainsComparisonOpKind<CmpOp>: contains(this: *mut Self, value: CmpOp, p2: integer_sequence_4<usize>) -> bool = Self::contains);
 rt::forward!(AnyOfWordBinopOpKind as ContainsComparisonOpKind<WordBinopOpKind>: contains(this: *mut Self, value: WordBinopOpKind, p2: integer_sequence_4<usize>) -> bool = Self::contains);
-rt::forward!(any_of<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>> as Contains<WordBinopOpKind>: contains(this: *mut Self, value: WordBinopOpKind, p2: integer_sequence_2<usize>) -> bool = any_of::<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>>::contains);
+rt::forward!(any_of<tuple_2_2<*const WordBinopOpKind, *const WordBinopOpKind>> as Contains<WordBinopOpKind>: contains(this: *mut Self, value: WordBinopOpKind, p2: integer_sequence_2<usize>) -> bool = Self::contains);
 
 pub trait ContainsIsize<T>: Sized {
     unsafe fn contains(this: *mut Self, value: T, p2: integer_sequence<usize>) -> bool;
@@ -512,7 +387,7 @@ where
     <any_of<tuple<*const Ts0, *const Ts0, *const Ts0>> as ContainsIsize<T>>::contains(
         &raw mut options,
         value,
-        integer_sequence::<usize> { _empty: 0, _of: std::marker::PhantomData },
+        integer_sequence::<usize> { _empty: 0, _of: PhantomData },
     )
 }
 
@@ -523,7 +398,7 @@ where
     <any_of<tuple_2_2<*const T, *const T>> as Contains<T>>::contains(
         &raw mut options,
         value,
-        integer_sequence_2::<usize> { _empty: 0, _of: std::marker::PhantomData },
+        integer_sequence_2::<usize> { _empty: 0, _of: PhantomData },
     )
 }
 
@@ -538,7 +413,7 @@ where
     <any_of<tuple_4<*const T, *const T, *const T, *const T>> as ContainsComparisonOpKind<T>>::contains(
         &raw mut options,
         value,
-        integer_sequence_4::<usize> { _empty: 0, _of: std::marker::PhantomData },
+        integer_sequence_4::<usize> { _empty: 0, _of: PhantomData },
     )
 }
 
@@ -551,33 +426,23 @@ pub struct all_of {
 impl all_of {
     #[inline]
     pub unsafe fn new(args: *const RegisterRepresentation, args_2: *const RegisterRepresentation) -> Self {
-        Self { base: tuple_2_2::<*const RegisterRepresentation, *const RegisterRepresentation>::new(args, args_2) }
+        Self { base: tuple_2_2::new(args, args_2) }
     }
 
     #[inline]
     pub unsafe fn all_equal_to(this: *mut Self, value: RegisterRepresentation, p2: integer_sequence_2<usize>) -> bool {
         representations::eq(
             value.base,
-            (*get_mut_0_3::<RegisterRepresentation, RegisterRepresentation>(
-                this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>,
-            ))
-            .base,
+            (*get_mut_0_3(this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>)).base,
         ) && representations::eq(
             value.base,
-            (*get_mut_1_3::<RegisterRepresentation, RegisterRepresentation>(
-                this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>,
-            ))
-            .base,
+            (*get_mut_1_3(this as *mut tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>)).base,
         )
     }
 }
 
 pub unsafe fn eq_register_representation(mut values: all_of, target: RegisterRepresentation) -> bool {
-    all_of::all_equal_to(
-        &raw mut values,
-        target,
-        integer_sequence_2::<usize> { _empty: 0, _of: std::marker::PhantomData },
-    )
+    all_of::all_equal_to(&raw mut values, target, integer_sequence_2::<usize> { _empty: 0, _of: PhantomData })
 }
 
 #[inline]
@@ -587,7 +452,7 @@ pub unsafe fn should_skip_optimization_step() -> bool { false }
 #[derive(Clone, Copy)]
 pub struct MultiSwitchIntegral<T, const MAX_VALUE: usize> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl MultiSwitchIntegral<bool, 2> {
@@ -596,6 +461,7 @@ impl MultiSwitchIntegral<bool, 2> {
     #[inline]
     pub unsafe fn encode(value: bool) -> usize {
         let v = value as usize;
+        // DCHECK_LT(v, max_value);
         v
     }
 }
@@ -606,6 +472,7 @@ impl MultiSwitchIntegral<ChangeOpKind, 16> {
     #[inline]
     pub unsafe fn encode(value: ChangeOpKind) -> usize {
         let v = value as usize;
+        // DCHECK_LT(v, max_value);
         v
     }
 }
@@ -616,6 +483,7 @@ impl MultiSwitchIntegral<ComparisonOpKind, 8> {
     #[inline]
     pub unsafe fn encode(value: ComparisonOpKind) -> usize {
         let v = value as usize;
+        // DCHECK_LT(v, max_value);
         v
     }
 }
@@ -624,6 +492,7 @@ impl MultiSwitchIntegral<ChangeOpAssumption, 4> {
     #[inline]
     pub unsafe fn encode(value: ChangeOpAssumption) -> usize {
         let v = value as usize;
+        // DCHECK_LT(v, max_value);
         v
     }
 }
@@ -632,15 +501,16 @@ impl MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4> {
     #[inline]
     pub unsafe fn encode(value: TruncateJSPrimitiveToUntaggedOpUntaggedKind) -> usize {
         let v = value as usize;
+        // DCHECK_LT(v, max_value);
         v
     }
 }
 
-rt::forward!(MultiSwitchIntegral<bool, 2> as Encode<bool>: encode(value: bool) -> usize = MultiSwitchIntegral::<bool, 2>::encode);
-rt::forward!(MultiSwitchIntegral<ChangeOpAssumption, 4> as Encode<ChangeOpAssumption>: encode(value: ChangeOpAssumption) -> usize = MultiSwitchIntegral::<ChangeOpAssumption, 4>::encode);
-rt::forward!(MultiSwitchIntegral<ChangeOpKind, 16> as Encode<ChangeOpKind>: encode(value: ChangeOpKind) -> usize = MultiSwitchIntegral::<ChangeOpKind, 16>::encode);
-rt::forward!(MultiSwitchIntegral<ComparisonOpKind, 8> as Encode<ComparisonOpKind>: encode(value: ComparisonOpKind) -> usize = MultiSwitchIntegral::<ComparisonOpKind, 8>::encode);
-rt::forward!(MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4> as Encode<TruncateJSPrimitiveToUntaggedOpUntaggedKind>: encode(value: TruncateJSPrimitiveToUntaggedOpUntaggedKind) -> usize = MultiSwitchIntegral::<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4>::encode);
+rt::forward!(MultiSwitchIntegral<bool, 2> as Encode<bool>: encode(value: bool) -> usize = Self::encode);
+rt::forward!(MultiSwitchIntegral<ChangeOpAssumption, 4> as Encode<ChangeOpAssumption>: encode(value: ChangeOpAssumption) -> usize = Self::encode);
+rt::forward!(MultiSwitchIntegral<ChangeOpKind, 16> as Encode<ChangeOpKind>: encode(value: ChangeOpKind) -> usize = Self::encode);
+rt::forward!(MultiSwitchIntegral<ComparisonOpKind, 8> as Encode<ComparisonOpKind>: encode(value: ComparisonOpKind) -> usize = Self::encode);
+rt::forward!(MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4> as Encode<TruncateJSPrimitiveToUntaggedOpUntaggedKind>: encode(value: TruncateJSPrimitiveToUntaggedOpUntaggedKind) -> usize = Self::encode);
 
 pub trait Encode<T>: Sized {
     unsafe fn encode(rep: T) -> usize;
@@ -663,7 +533,8 @@ where
     T: Encode<Next>,
     U: Encode<Head>,
 {
-    let v = multi_encode::<Next, T>(next);
+    let v = multi_encode::<_, T>(next);
+    // DCHECK_LT(v, std::numeric_limits<uint64_t>::max() / MultiSwitch<Head>::max_value);
     v.wrapping_mul(N).wrapping_add(<U as Encode<Head>>::encode(head))
 }
 
@@ -687,7 +558,8 @@ where
     U: Encode<Next>,
     V: Encode<Head>,
 {
-    let v = multi_encode_with_next::<Next, Rest0, T, N, U>(next, rest);
+    let v = multi_encode_with_next::<_, _, T, N, U>(next, rest);
+    // DCHECK_LT(v, std::numeric_limits<uint64_t>::max() / MultiSwitch<Head>::max_value);
     v.wrapping_mul(M).wrapping_add(<V as Encode<Head>>::encode(head))
 }
 
@@ -699,15 +571,16 @@ pub unsafe fn multi_encode_with_next_bool(
     rest_2: ChangeOpAssumption,
 ) -> usize {
     let v = multi_encode_with_next_2::<
-        RegisterRepresentation,
-        bool,
-        ChangeOpAssumption,
+        _,
+        _,
+        _,
         MultiSwitchIntegral<ChangeOpAssumption, 4>,
         { MultiSwitchIntegral::<bool, 2>::MAX_VALUE },
         MultiSwitchIntegral<bool, 2>,
         { representations::MAX_VALUE },
         MultiSwitch<RegisterRepresentation>,
     >(next, rest, rest_2);
+    // DCHECK_LT(v, std::numeric_limits<uint64_t>::max() / MultiSwitch<Head>::max_value);
     v.wrapping_mul(representations::MAX_VALUE).wrapping_add(MultiSwitch::<RegisterRepresentation>::encode(head))
 }
 
@@ -722,7 +595,7 @@ where
     MultiSwitch<Ts1>: Encode<Ts1>,
     U: Encode<Ts0>,
 {
-    multi_encode_with_next_2::<Ts0, Ts1, Ts2, T, { representations::MAX_VALUE }, MultiSwitch<Ts1>, N, U>(
+    multi_encode_with_next_2::<_, _, _, T, { representations::MAX_VALUE }, MultiSwitch<Ts1>, N, U>(
         values, values_2, values_3,
     )
 }
@@ -733,7 +606,7 @@ where
     T: Encode<Ts1>,
     U: Encode<Ts0>,
 {
-    multi_encode_with_next::<Ts0, Ts1, T, N, U>(values, values_2)
+    multi_encode_with_next::<_, _, T, N, U>(values, values_2)
 }
 
 #[inline]

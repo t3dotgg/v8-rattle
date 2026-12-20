@@ -87,7 +87,7 @@ unsafe extern "C" fn array_buffer_allocator_vtable_get_page_allocator(
 pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArrayBufferAllocatorVtable {
             destroy: array_buffer_allocator_vtable_destroy,
             delete: array_buffer_allocator_vtable_delete,

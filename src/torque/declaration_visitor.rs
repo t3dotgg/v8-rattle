@@ -4,6 +4,7 @@
 //
 // From src/torque/declaration-visitor.cc, src/torque/declaration-visitor.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, OptionalStringBasicString, optional};
 use crate::lib::ostream::{ostream, print_str, print_string};
@@ -19,7 +20,7 @@ use crate::src::torque::ast::{
     ExternConstDeclaration, ExternalBuiltinDeclaration, ExternalMacroDeclaration, ExternalRuntimeDeclaration,
     GenericCallableDeclaration, GenericTypeDeclaration, Identifier, IntrinsicDeclaration, MacroDeclaration,
     NamespaceDeclaration, SpecializationDeclaration, Statement, StructDeclaration, TorqueBuiltinDeclaration,
-    TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, TypeExpression, print_identifier,
+    TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, print_identifier,
 };
 use crate::src::torque::declarable::{
     Builtin, BuiltinFlag, BuiltinKind, Callable, CurrentScope, Declarable, ExternConstant, GenericCallable,
@@ -36,8 +37,8 @@ use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::type_visitor::TypeVisitor;
 use crate::src::torque::types::{ParameterMode, Signature, SpecializationKey, Type, print_signature_2, print_type};
 use crate::src::torque::utils::{
-    MessageBuilder, error, error_i8_4, error_i8_6, error_i8_7, error_type, report_error, report_error_5,
-    report_error_i8, report_error_i8_3,
+    MessageBuilder, error, error_i8_3, error_i8_i8, error_type, error_with_arg, report_error_3, report_error_i8_2,
+    report_error_with_2_args, report_error_with_arg,
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
 use rt::offset_of;
@@ -58,10 +59,7 @@ impl PredeclarationVisitor {
         );
         let _current_namespace = rt::guard(current_namespace);
         let range: *mut vector<*mut Declaration, allocator<*mut Declaration>> = Ast::declarations(ast);
-        for child in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(range).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(range).__i,
-        ) {
+        for child in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             rt::ok!(Self::predeclare_declaration(child));
         }
     }
@@ -75,8 +73,8 @@ impl PredeclarationVisitor {
         );
         let _current_scope = rt::guard(current_scope);
         for child in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(&raw mut (*decl).declarations).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(&raw mut (*decl).declarations).__i,
+            vector::begin_mut(&raw mut (*decl).declarations).__i,
+            vector::end_mut(&raw mut (*decl).declarations).__i,
         ) {
             rt::ok!(Self::predeclare_declaration(child));
         }
@@ -130,10 +128,7 @@ impl DeclarationVisitor {
         );
         let _current_namespace = rt::guard(current_namespace);
         let range: *mut vector<*mut Declaration, allocator<*mut Declaration>> = Ast::declarations(ast);
-        for child in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(range).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(range).__i,
-        ) {
+        for child in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
             rt::ok!(Self::visit_declaration(child));
         }
     }
@@ -147,8 +142,8 @@ impl DeclarationVisitor {
         );
         let _current_scope = rt::guard(current_scope);
         for child in rt::values(
-            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(&raw mut (*decl).declarations).__i,
-            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(&raw mut (*decl).declarations).__i,
+            vector::begin_mut(&raw mut (*decl).declarations).__i,
+            vector::end_mut(&raw mut (*decl).declarations).__i,
         ) {
             rt::ok!(Self::visit_declaration(child));
         }
@@ -173,7 +168,7 @@ pub unsafe fn get_or_create_namespace(name: *const string) -> *mut Namespace {
         rt::temp!(t, string);
         rt::temp!(t_2, QualifiedName);
         rt::temp!(t_3, vector<*mut Declarable, allocator<*mut Declarable>>);
-        filter_declarables::<Namespace>(&raw mut existing_namespaces, {
+        filter_declarables(&raw mut existing_namespaces, {
             rt::ok!(Declarations::try_lookup_shallow(t_3.p(), {
                 *t_2.p() = QualifiedName::new({
                     *t.p() = string::new_copy(name);
@@ -185,10 +180,11 @@ pub unsafe fn get_or_create_namespace(name: *const string) -> *mut Namespace {
         });
     }
     let _existing_namespaces = rt::guard(&raw mut existing_namespaces);
-    if vector::<*mut Namespace, allocator<*mut Namespace>>::empty(&raw const existing_namespaces) {
+    if vector::empty(&raw const existing_namespaces) {
         return Declarations::declare_namespace(name);
     }
-    *vector::<*mut Namespace, allocator<*mut Namespace>>::front_mut(&raw mut existing_namespaces)
+    // DCHECK_EQ(1, existing_namespaces.size());
+    *vector::front_mut(&raw mut existing_namespaces)
 }
 
 impl PredeclarationVisitor {
@@ -337,7 +333,7 @@ impl DeclarationVisitor {
         if varargs && !javascript {
             {
                 rt::temp!(t, MessageBuilder);
-                error_i8_6::<25, *mut *mut Identifier, 28, *mut *mut Identifier>(
+                error::<*mut *mut Identifier, _, _, _>(
                     t.p(),
                     rt::literal(b"Rest parameters require \0"),
                     &raw mut (*decl).base.name,
@@ -352,7 +348,7 @@ impl DeclarationVisitor {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error::<*const [i8; 60], *const [i8; 60]>(
+                            error_with_arg::<*const [i8; 60], _>(
                                 t.p(),
                                 rt::literal(b"Return type of JavaScript-linkage builtins has to be JSAny.\0"),
                             );
@@ -383,15 +379,10 @@ impl DeclarationVisitor {
                             rt::temp!(t, MessageBuilder);
                             MessageBuilder::position(
                                 {
-                                    error::<*const [i8; 75], *const [i8; 75]>(t.p(), rt::literal(b"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny.\0"));
+                                    error_with_arg::<*const [i8; 75], _>(t.p(), rt::literal(b"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny.\0"));
                                     t.live()
                                 },
-                                (**vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index_mut(
-                                    &raw mut (*decl).base.parameters.types,
-                                    i,
-                                ))
-                                .base
-                                .pos,
+                                (**vector::index_mut(&raw mut (*decl).base.parameters.types, i)).base.pos,
                             );
                         }
                     }
@@ -405,7 +396,7 @@ impl DeclarationVisitor {
             if Type::struct_supertype(parameter_type).to_bool() {
                 {
                     rt::temp!(t, MessageBuilder);
-                    rt::ok!(error_i8_4::<59, *mut *mut Identifier, 11, Type>(
+                    rt::ok!(error_i8_3::<*mut *mut Identifier, _, _, _>(
                         t.p(),
                         rt::literal(b"Builtin do not support structs as arguments, but argument \0"),
                         NameVector::index_mut(&raw mut (*signature).parameter_names, i),
@@ -420,7 +411,7 @@ impl DeclarationVisitor {
                 if !has_custom_interface_descriptor {
                     {
                         rt::temp!(t, MessageBuilder);
-                        rt::ok!(error_type::<9, *mut string, 60, 15, *mut Identifier, 176, *mut *mut Identifier>(t.p(), rt::literal(b"Builtin \0"), external_name, rt::literal(b" needs a custom interface descriptor, because it uses type \0"), parameter_type, rt::literal(b" for argument \0"), NameVector::index_mut(&raw mut (*signature).parameter_names, i), rt::literal(b". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.\0")));
+                        rt::ok!(error_type::<_, *mut *mut Identifier, _, _, _, *mut Identifier, _>(t.p(), rt::literal(b"Builtin \0"), external_name, rt::literal(b" needs a custom interface descriptor, because it uses type \0"), parameter_type, rt::literal(b" for argument \0"), NameVector::index_mut(&raw mut (*signature).parameter_names, i), rt::literal(b". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.\0")));
                         t.live();
                     }
                 }
@@ -430,7 +421,7 @@ impl DeclarationVisitor {
         if Type::struct_supertype((*signature).return_type).to_bool() && javascript {
             {
                 rt::temp!(t, MessageBuilder);
-                rt::ok!(error_i8_7::<72, Type, 2>(
+                rt::ok!(error_i8_i8(
                     t.p(),
                     rt::literal(b"Builtins with JS linkage cannot return structs, but the return type is \0"),
                     (*signature).return_type,
@@ -442,19 +433,16 @@ impl DeclarationVisitor {
         if (*signature).return_type == rt::ok!(TypeOracle::get_void_type()) {
             {
                 rt::temp!(t, MessageBuilder);
-                error::<*const [i8; 39], *const [i8; 39]>(
-                    t.p(),
-                    rt::literal(b"Builtins cannot have return type void.\0"),
-                );
+                error_with_arg::<*const [i8; 39], _>(t.p(), rt::literal(b"Builtins cannot have return type void.\0"));
                 t.live();
             }
         }
         let mut flags: Flags<BuiltinFlag, i32> = <Flags<BuiltinFlag, i32>>::from_flag_builtin_flag(BuiltinFlag::None);
         if has_custom_interface_descriptor {
-            <Flags<BuiltinFlag, i32>>::bitor_assign(&raw mut flags, BuiltinFlag::CustomInterfaceDescriptor);
+            Flags::bitor_assign(&raw mut flags, BuiltinFlag::CustomInterfaceDescriptor);
         }
         if supports_tsa {
-            <Flags<BuiltinFlag, i32>>::bitor_assign(&raw mut flags, BuiltinFlag::SupportsTSA);
+            Flags::bitor_assign(&raw mut flags, BuiltinFlag::SupportsTSA);
         }
         let builtin: *mut Builtin = {
             rt::temp!(t, string);
@@ -516,7 +504,7 @@ impl DeclarationVisitor {
             ))
         };
         Declarable::set_identifier_position(builtin as *mut Declarable, &raw const (*(*decl).base.base.name).base.pos);
-        Declarations::declare::<Builtin>(&raw const (*(*decl).base.base.name).value, builtin);
+        Declarations::declare(&raw const (*(*decl).base.base.name).value, builtin);
     }
 
     pub unsafe fn visit_external_runtime_declaration(decl: *mut ExternalRuntimeDeclaration) {
@@ -525,7 +513,7 @@ impl DeclarationVisitor {
         let _signature = rt::guard(signature);
         if TypeVector::empty(&raw const (*signature).parameter_types.types) {
             {
-                report_error::<*const [i8; 85], *const [i8; 85]>(rt::literal(
+                report_error_with_arg::<*const [i8; 85], _>(rt::literal(
                     b"Missing parameters for runtime function, at least the context parameter is required.\0",
                 ));
                 return rt::nothing();
@@ -537,7 +525,7 @@ impl DeclarationVisitor {
                 == rt::ok!(TypeOracle::get_no_context_type()))
         {
             {
-                report_error_5::<[i8; 111], Type>(rt::literal(b"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type \0"), *TypeVector::index_mut(&raw mut (*signature).parameter_types.types, 0));
+                report_error_with_2_args(rt::literal(b"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type \0"), *TypeVector::index_mut(&raw mut (*signature).parameter_types.types, 0));
                 return rt::nothing();
             };
         }
@@ -546,7 +534,7 @@ impl DeclarationVisitor {
             || (*signature).return_type == rt::ok!(TypeOracle::get_never_type()))
         {
             {
-                report_error_5::<[i8; 72], Type>(
+                report_error_with_2_args(
                     rt::literal(b"runtime functions can only return strong tagged values, but found type \0"),
                     (*signature).return_type,
                 );
@@ -559,7 +547,7 @@ impl DeclarationVisitor {
         ) {
             if !Type::dyn_is_subtype_of(parameter_type, rt::ok!(TypeOracle::get_strong_tagged_type())) {
                 {
-                    report_error_5::<[i8; 74], Type>(
+                    report_error_with_2_args(
                         rt::literal(b"runtime functions can only take strong tagged parameters, but found type \0"),
                         parameter_type,
                     );
@@ -585,7 +573,7 @@ impl DeclarationVisitor {
                 &raw const (*(*decl).base.base.name).value,
                 true,
                 {
-                    *t.p() = OptionalStringBasicString::from_v_ref(&raw mut (*decl).external_assembler_name);
+                    *t.p() = OptionalStringBasicString::from_value_ref(&raw mut (*decl).external_assembler_name);
                     t.live()
                 },
                 {
@@ -618,7 +606,7 @@ impl DeclarationVisitor {
                     && *TypeVector::index(Signature::types(signature), 0) != rt::ok!(TypeOracle::get_context_type())))
         {
             {
-                report_error_5::<[i8; 116], Type>(rt::literal(b"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type \0"), *TypeVector::index(Signature::types(signature), 0));
+                report_error_with_2_args(rt::literal(b"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type \0"), *TypeVector::index(Signature::types(signature), 0));
                 return rt::nothing();
             };
         }
@@ -653,7 +641,7 @@ impl DeclarationVisitor {
         if GlobalContext::collect_kythe_data() {
             KytheData::add_function_definition(builtin as *mut Callable);
         }
-        Declarations::declare::<Builtin>(&raw const (*(*decl).base.name).value, builtin);
+        Declarations::declare(&raw const (*(*decl).base.name).value, builtin);
     }
 
     pub unsafe fn visit_torque_macro_declaration(decl: *mut TorqueMacroDeclaration) {
@@ -717,15 +705,12 @@ impl DeclarationVisitor {
         let _generic_list = rt::guard(generic_list);
         // Find the matching generic specialization based on the concrete parameter
         // list.
-        let mut matching_generic: *mut GenericCallable = std::ptr::null_mut::<GenericCallable>();
+        let mut matching_generic: *mut GenericCallable = ptr::null_mut();
         rt::local!(signature_with_types, Signature);
         rt::ok!(TypeVisitor::make_signature(signature_with_types, decl as *const CallableDeclaration));
         let _signature_with_types = rt::guard(signature_with_types);
         {
-            for generic in rt::values(
-                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::begin_mut(generic_list).__i,
-                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::end_mut(generic_list).__i,
-            ) {
+            for generic in rt::values(vector::begin_mut(generic_list).__i, vector::end_mut(generic_list).__i) {
                 // This argument inference is just to trigger constraint checking on the
                 // generic arguments.
                 rt::local!(inference, TypeArgumentInference);
@@ -798,7 +783,7 @@ impl DeclarationVisitor {
                         {
                             rt::temp!(t, string);
                             {
-                                report_error::<*mut string, string>({
+                                report_error_with_arg::<string, *mut string>({
                                     stringstream::str(t.p(), stream);
                                     t.live()
                                 });
@@ -814,7 +799,7 @@ impl DeclarationVisitor {
             rt::local!(stream, stringstream);
             stringstream::construct(stream);
             let _stream = rt::guard(stream);
-            if vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::empty(generic_list) {
+            if vector::empty(generic_list) {
                 print_identifier(
                     print_str(
                         (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -825,7 +810,7 @@ impl DeclarationVisitor {
                 {
                     rt::temp!(t, string);
                     {
-                        report_error::<*mut string, string>({
+                        report_error_with_arg::<string, *mut string>({
                             stringstream::str(t.p(), stream);
                             t.live()
                         });
@@ -855,10 +840,7 @@ impl DeclarationVisitor {
                 (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\ncandidates are:".as_ptr(),
             );
-            for generic in rt::values(
-                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::begin_mut(generic_list).__i,
-                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::end_mut(generic_list).__i,
-            ) {
+            for generic in rt::values(vector::begin_mut(generic_list).__i, vector::end_mut(generic_list).__i) {
                 {
                     rt::temp!(t, SpecializationKey<GenericCallable>);
                     rt::temp!(t_2, Signature);
@@ -885,7 +867,7 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), stream);
                         t.live()
                     });
@@ -916,8 +898,8 @@ impl DeclarationVisitor {
                     t.live()
                 },
                 generic_declaration,
-                optional::<*const SpecializationDeclaration>::from_v_specialization_declaration(decl),
-                optional::<*mut Statement>::from_v_ref((*decl).body),
+                optional::<*const SpecializationDeclaration>::from_value_specialization_declaration(decl),
+                optional::from_value_ref((*decl).body),
                 (*(decl as *mut AstNode)).pos
             ));
         }
@@ -942,7 +924,7 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), stream);
                         t.live()
                     });
@@ -1004,7 +986,7 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), stream);
                         t.live()
                     });
@@ -1041,11 +1023,11 @@ impl DeclarationVisitor {
         rt::local!(tmp_namespace, Namespace);
         Namespace::construct(
             tmp_namespace,
-            &rt::scoped(string::with_s(c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let _tmp_namespace = rt::guard(tmp_namespace);
         rt::local!(tmp_namespace_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(tmp_namespace_scope, tmp_namespace);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct(tmp_namespace_scope, tmp_namespace);
         let _tmp_namespace_scope = rt::guard(tmp_namespace_scope);
         rt::ok!(Self::declare_specialized_types(key));
         rt::ok!(TypeVisitor::make_signature(
@@ -1067,7 +1049,7 @@ impl DeclarationVisitor {
             .is_null()
         {
             {
-                report_error_i8::<27, *const string, 14, TypeVector, 15, *mut SourcePosition, SourcePosition>(
+                report_error_3::<*const string, SourcePosition, _, _, _, _, *mut SourcePosition>(
                     rt::literal(b"missing specialization of \0"),
                     GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
                         (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
@@ -1085,7 +1067,7 @@ impl DeclarationVisitor {
             requester,
             *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             *ContextualVariable::<CurrentScope, *mut Scope>::get(),
-            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         let _requester = rt::guard(requester);
         rt::local!(generic_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
@@ -1107,7 +1089,7 @@ impl DeclarationVisitor {
         string::assign_str_str_2(&raw mut (*requester).name, Callable::readable_name(result));
         Scope::set_specialization_requester(result as *mut Scope, requester);
         rt::local!(callable_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Callable>(callable_scope, result);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct(callable_scope, result);
         let _callable_scope = rt::guard(callable_scope);
         rt::ok!(Self::declare_specialized_types(key));
         result
@@ -1171,7 +1153,7 @@ impl DeclarationVisitor {
             {
                 rt::temp!(t, string);
                 {
-                    report_error::<*mut string, string>({
+                    report_error_with_arg::<string, *mut string>({
                         stringstream::str(t.p(), stream);
                         t.live()
                     });
@@ -1179,14 +1161,14 @@ impl DeclarationVisitor {
                 }
             }
         }
-        if GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::get_specialization(
+        if GenericDeclarable::get_specialization(
             (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
         )
         .to_bool()
         {
             {
-                report_error_i8_3::<36, *const string, 14, TypeVector>(
+                report_error_i8_2::<*const string, _, _, _>(
                     rt::literal(b"cannot redeclare specialization of \0"),
                     GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
                         (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
@@ -1202,8 +1184,7 @@ impl DeclarationVisitor {
         if explicit_specialization.to_bool() {
             rt::ok!(TypeVisitor::make_signature(
                 type_signature,
-                *optional::<*const SpecializationDeclaration>::deref_mut(&raw mut explicit_specialization)
-                    as *const CallableDeclaration
+                *optional::deref_mut(&raw mut explicit_specialization) as *const CallableDeclaration
             ));
         } else {
             rt::ok!(Self::make_specialized_signature(type_signature, key));
@@ -1265,7 +1246,7 @@ impl DeclarationVisitor {
                         Signature::construct_copy(t_3.p(), type_signature);
                         t_3.live()
                     },
-                    optional::<*mut Statement>::from_v_ref(*optional::<*mut Statement>::deref_mut(&raw mut body)),
+                    optional::from_value_ref(*optional::deref_mut(&raw mut body)),
                     true
                 )) as *mut Callable
             }
@@ -1308,20 +1289,14 @@ impl DeclarationVisitor {
                         OptionalStringBasicString::construct_copy(t_4.p(), &raw const use_counter_name);
                         t_4.live()
                     },
-                    optional::<*mut Statement>::from_v_ref(*optional::<*mut Statement>::deref_mut(&raw mut body))
+                    optional::from_value_ref(*optional::deref_mut(&raw mut body))
                 )) as *mut Callable
             }
         };
         Declarable::set_identifier_position(
             callable as *mut Declarable,
             if explicit_specialization.to_bool() {
-                &raw mut (*(**optional::<*const SpecializationDeclaration>::deref_mut(
-                    &raw mut explicit_specialization,
-                ))
-                .base
-                .name)
-                    .base
-                    .pos
+                &raw mut (*(**optional::deref_mut(&raw mut explicit_specialization)).base.name).base.pos
             } else {
                 &raw mut (*(*declaration).name).base.pos
             },
@@ -1329,7 +1304,7 @@ impl DeclarationVisitor {
         if GlobalContext::collect_kythe_data() && Intrinsic::dynamic_cast(callable as *mut Declarable).is_null() {
             KytheData::add_function_definition(callable);
         }
-        rt::ok!(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::add_specialization(
+        rt::ok!(GenericDeclarable::add_specialization(
             (*key).generic as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
             callable

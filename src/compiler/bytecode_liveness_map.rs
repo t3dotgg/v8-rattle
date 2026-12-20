@@ -5,7 +5,7 @@
 // From src/compiler/bytecode-liveness-map.cc, src/compiler/bytecode-liveness-map.h
 
 use crate::lib::string::string;
-use crate::src::handles::handles::New;
+use crate::src::codegen::compiler::New;
 use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, IteratorBase};
 use crate::src::zone::zone::Zone;
 
@@ -85,6 +85,8 @@ impl BytecodeLivenessState {
     }
 
     #[inline]
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, bit_vector.length() - 1);
     pub unsafe fn register_is_live(this: *const Self, index: i32) -> bool {
         BitVector::contains(&raw const (*this).bit_vector, index.wrapping_add(1))
     }
@@ -96,21 +98,31 @@ impl BytecodeLivenessState {
 
     #[inline]
     pub unsafe fn mark_register_live(this: *mut Self, index: i32) {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(index < BitVector::length(&raw const (*this).bit_vector).wrapping_sub(1));
         BitVector::add(&raw mut (*this).bit_vector, index.wrapping_add(1));
     }
 
     #[inline]
     pub unsafe fn mark_registers_live(this: *mut Self, index: i32, count: i32) {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(count >= 0);
+        rt::dcheck!(index.wrapping_add(count) <= BitVector::length(&raw const (*this).bit_vector).wrapping_sub(1));
         BitVector::add_with_count(&raw mut (*this).bit_vector, index.wrapping_add(1), count);
     }
 
     #[inline]
     pub unsafe fn mark_register_dead(this: *mut Self, index: i32) {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(index < BitVector::length(&raw const (*this).bit_vector).wrapping_sub(1));
         BitVector::remove(&raw mut (*this).bit_vector, index.wrapping_add(1));
     }
 
     #[inline]
     pub unsafe fn mark_registers_dead(this: *mut Self, index: i32, count: i32) {
+        rt::dcheck!(index >= 0);
+        rt::dcheck!(count >= 0);
+        rt::dcheck!(index.wrapping_add(count) <= BitVector::length(&raw const (*this).bit_vector).wrapping_sub(1));
         BitVector::remove_with_count(&raw mut (*this).bit_vector, index.wrapping_add(1), count);
     }
 
@@ -175,16 +187,22 @@ impl BytecodeLivenessMap {
     }
 
     #[inline]
+    // DCHECK_GE(offset, 0);
+    // DCHECK_LT(offset, size);
     pub unsafe fn insert_new_liveness(this: *mut Self, offset: i32) -> *mut BytecodeLiveness {
         (*this).liveness.offset(offset as isize)
     }
 
     #[inline]
+    // DCHECK_GE(offset, 0);
+    // DCHECK_LT(offset, size);
     pub unsafe fn get_liveness_mut(this: *mut Self, offset: i32) -> *mut BytecodeLiveness {
         (*this).liveness.offset(offset as isize)
     }
 
     #[inline]
+    // DCHECK_GE(offset, 0);
+    // DCHECK_LT(offset, size);
     pub unsafe fn get_liveness(self, offset: i32) -> *const BytecodeLiveness { self.liveness.offset(offset as isize) }
 
     #[inline]

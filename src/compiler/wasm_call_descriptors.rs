@@ -39,7 +39,7 @@ impl WasmCallDescriptors {
     pub unsafe fn construct(this: *mut Self, allocator: *mut AccountingAllocator) {
         let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
         Zone::construct(p, allocator, c"wasm_call_descriptors".as_ptr());
-        (*this).zone = unique_ptr::<Zone, default_delete<Zone>>::with_p(p);
+        (*this).zone = unique_ptr::with_ptr(p);
         (*this).bigint_to_i64_descriptor = get_builtin_call_descriptor(
             builtin::BigIntToI64,
             (*this).zone.get(),

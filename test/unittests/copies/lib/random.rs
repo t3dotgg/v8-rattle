@@ -27,7 +27,7 @@ impl Mt19937 {
     pub unsafe fn seed_seed_seq(this: *mut Self, __q: *mut seed_seq) {
         let k = (1usize + (32 - 1) / 32) as u32;
         rt::local!(ar, [u32; 624]);
-        seed_seq::generate(__q, ar as *mut u32, (ar as *mut u32).add(624 * k as usize));
+        seed_seq::generate(__q, ar as *mut u32, (ar as *mut u32).add(624usize.wrapping_mul(k as usize)));
         for __i in 0..624usize {
             *(&raw mut (*this).__x as *mut usize).add(__i) = (*(ar as *mut u32).add(__i) & 0xffffffff) as usize;
         }
@@ -52,15 +52,15 @@ impl Mt19937 {
 impl seed_seq {
     #[inline]
     pub unsafe fn new(__first: __wrap_iter<*const u32>, __last: __wrap_iter<*const u32>) -> Self {
-        let mut this = Self { __v: vector::<u32, allocator<u32>>::new() };
+        let mut this = Self { __v: vector::new() };
         Self::__init(&raw mut this, __first, __last);
         this
     }
 
     pub unsafe fn __init(this: *mut Self, __first: __wrap_iter<*const u32>, __last: __wrap_iter<*const u32>) {
         let mut s = __first;
-        while !eq_wrap_iter_wrap_iter::<u32>(s, __last) {
-            vector::<u32, allocator<u32>>::push_back_move(&raw mut (*this).__v, *s.deref() & 0xFFFFFFFF);
+        while !eq_wrap_iter_wrap_iter(s, __last) {
+            vector::<u32, allocator<u32>>::push_back_u32(&raw mut (*this).__v, *s.deref() & 0xFFFFFFFF);
             __wrap_iter::<*const u32>::inc(&raw mut s);
         }
     }
@@ -68,9 +68,9 @@ impl seed_seq {
     /// generating functions
     pub unsafe fn generate(this: *mut Self, __first: *mut u32, __last: *mut u32) {
         if __first != __last {
-            fill::<*mut u32, u32>(__first, __last, &0x8b8b8b8b);
+            fill(__first, __last, &0x8b8b8b8b);
             let n = rt::ptr_diff(__last, __first) as usize;
-            let s = vector::<u32, allocator<u32>>::size(&raw const (*this).__v);
+            let s = vector::<u32, allocator<u32>>::size_u32(&raw const (*this).__v);
             let t: usize = if n >= 623 {
                 11
             } else if n >= 68 {
@@ -122,11 +122,10 @@ impl seed_seq {
                     .wrapping_mul(Self::_tp(*__first.add(kmodn) ^ *__first.add(kpmodn) ^ *__first.add(_1modn)));
                 let p_3 = __first.add(kpmodn);
                 *p_3 = (*p_3).wrapping_add(r_2);
-                r_2 =
-                    r_2.wrapping_add((kmodn as u32).wrapping_add(*vector::<u32, allocator<u32>>::index_mut(
-                        &raw mut (*this).__v,
-                        k.wrapping_sub(1),
-                    )));
+                r_2 = r_2.wrapping_add((kmodn as u32).wrapping_add(*vector::<u32, allocator<u32>>::index_mut_u32(
+                    &raw mut (*this).__v,
+                    k.wrapping_sub(1),
+                )));
                 let p_4 = __first.add(kqmodn);
                 *p_4 = (*p_4).wrapping_add(r_2);
                 *__first.add(kmodn) = r_2;
@@ -192,7 +191,7 @@ impl __independent_bits_engine<RandomNumberGenerator, usize, u32> {
     pub unsafe fn construct(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
         (*this).__e = __e;
         (*this).__w = __w;
-        (*this).__n = (*this).__w / 32 + ((*this).__w % 32 != 0) as usize;
+        (*this).__n = ((*this).__w / 32).wrapping_add(((*this).__w % 32 != 0) as usize);
         (*this).__w0 = rt::div((*this).__w, (*this).__n);
         if (*this).__w0 < 64 {
             (*this).__y0 = 4294967296usize.wrapping_shr((*this).__w0 as u32).wrapping_shl((*this).__w0 as u32);
@@ -254,7 +253,7 @@ impl __independent_bits_engine<RandomNumberGenerator, usize, u32> {
                     break;
                 }
             }
-            if (*this).__w0 < w_rt - 1 {
+            if (*this).__w0 < w_rt.wrapping_sub(1) {
                 sp = sp.wrapping_shl((*this).__w0.wrapping_add(1) as u32);
             } else {
                 sp = 0;
@@ -296,7 +295,7 @@ impl __independent_bits_engine<Mt19937, u32, usize> {
                     break;
                 }
             }
-            if (*this).__w0 < w_rt - 1 {
+            if (*this).__w0 < w_rt.wrapping_sub(1) {
                 sp = sp.wrapping_shl((*this).__w0.wrapping_add(1) as u32);
             } else {
                 sp = 0;
@@ -311,9 +310,11 @@ impl __independent_bits_engine<Mt19937, u32, usize> {
 impl uniform_int_distribution<i32> {
     /// generating functions
     #[inline]
-    pub unsafe fn call(this: *mut Self, __g: *mut Mt19937) -> i32 { Self::call_g(this, __g, &raw const (*this).__p) }
+    pub unsafe fn call(this: *mut Self, __g: *mut Mt19937) -> i32 {
+        Self::call_value(this, __g, &raw const (*this).__p)
+    }
 
-    pub unsafe fn call_g(
+    pub unsafe fn call_value(
         this: *mut Self,
         __g: *mut Mt19937,
         __p: *const uniform_int_distribution_param_type<i32>,
@@ -326,7 +327,7 @@ impl uniform_int_distribution<i32> {
         if rp == 0 {
             return {
                 rt::local!(t = __independent_bits_engine::<Mt19937, u32, usize>::construct(__g, dt));
-                __independent_bits_engine::<Mt19937, u32, usize>::call(t) as i32
+                __independent_bits_engine::call(t) as i32
             };
         }
         let mut w = dt.wrapping_sub(__countl_zero_u32(rp) as usize).wrapping_sub(1);
@@ -336,7 +337,7 @@ impl uniform_int_distribution<i32> {
         rt::local!(e = __independent_bits_engine::<Mt19937, u32, usize>::construct(__g, w));
         let mut u: u32 = 0;
         loop {
-            u = __independent_bits_engine::<Mt19937, u32, usize>::call(e);
+            u = __independent_bits_engine::call(e);
             if u < rp {
                 break;
             }

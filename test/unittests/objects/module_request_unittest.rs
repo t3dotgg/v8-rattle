@@ -4,17 +4,15 @@
 //
 // From test/unittests/objects/module-request-unittest.cc
 
+use std::ptr;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::lib::memory::{UniquePtrModuleRequestTestLargePositionTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::common::globals::AllocationType;
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::source_text_module::ModuleRequest;
-use crate::src::objects::string::String;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -38,7 +36,7 @@ impl ModuleRequestTestLargePositionTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope =
             rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
-        let specifier = FactoryBase::<Factory>::new_string_from_ascii_checked(
+        let specifier = FactoryBase::new_string_from_ascii_checked(
             InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate) as *mut FactoryBase<Factory>,
             c"foo.js".as_ptr(),
             AllocationType::Young,
@@ -50,11 +48,11 @@ impl ModuleRequestTestLargePositionTest {
         // 283115520 << 2 = 1132462080.
         // SMI_MAX_VALUE is 1073741823.
         let large_position: i32 = 283115520;
-        let request = ModuleRequest::make::<Isolate, Factory>(
+        let request = ModuleRequest::make(
             InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-            DirectHandle::<String>::from_handle(specifier),
+            DirectHandle::from_handle(specifier),
             ModuleImportPhase::Evaluation,
-            DirectHandle::<FixedArray>::from_handle(import_attributes),
+            DirectHandle::from_handle(import_attributes),
             large_position,
         );
         {
@@ -92,12 +90,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ModuleRequestTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ModuleRequestTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LargePosition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -115,10 +113,7 @@ pub unsafe fn start_test_info() {
                 15,
             ),
             UniquePtrModuleRequestTestLargePositionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ModuleRequestTestLargePositionTest>,
-                    UniquePtrModuleRequestTestLargePositionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrModuleRequestTestLargePositionTest>(
                     TestFactoryImpl::<ModuleRequestTestLargePositionTest>::new_module_request_test_large_position_test(
                     ),
                 ))
@@ -160,7 +155,7 @@ pub static MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE: rt::Const<(
     rt::VTable<ModuleRequestTestLargePositionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ModuleRequestTestLargePositionTestVtable {
         destroy: ModuleRequestTestLargePositionTest::destroy,
         delete: |p0| unsafe {

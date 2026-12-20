@@ -32,8 +32,9 @@ impl Provider {
         *ret = {
             if result.is_ok {
                 ResultProvider::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(result.ok))).0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(result.ok)))
+                            .0,
                     ))
                     .0,
                 )
@@ -47,7 +48,7 @@ impl Provider {
     #[inline]
     pub unsafe fn empty() -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_provider_empty();
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

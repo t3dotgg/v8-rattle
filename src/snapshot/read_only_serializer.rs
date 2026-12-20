@@ -4,6 +4,7 @@
 //
 // From src/snapshot/read-only-serializer.cc, src/snapshot/read-only-serializer.h
 
+use std::ptr;
 use crate::imports::stdout;
 use crate::include::v8_internal::{
     ACCESSOR_INFO_GETTER_TAG, ACCESSOR_INFO_SETTER_TAG, API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG,
@@ -17,16 +18,15 @@ use crate::include::v8_internal::{
     API_NAMED_PROPERTY_SETTER_CALLBACK_TAG, CppHeapPointerTagRange, ExternalPointerTag,
 };
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrArray_2, allocator};
+use crate::lib::memory::UniquePtrArray_2;
 use crate::lib::optional::optional;
 use crate::lib::vector::vector;
-use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check, check_eq_3, check_lt_3, cmp_eq_impl_10, unreachable, v8_fatal};
+use crate::src::base::logging::{check, check_eq_3, check_lt_3, cmp_eq_impl_14, unreachable, v8_fatal};
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoder;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::common::globals::{HeapObjectReferenceType, NULL_JS_DISPATCH_HANDLE, TAGGED_SIZE, TrustedPointerMode};
+use crate::src::common::globals::{NULL_JS_DISPATCH_HANDLE, TAGGED_SIZE, TrustedPointerMode};
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -67,9 +67,11 @@ use crate::src::snapshot::serializer_deserializer::SerializerDeserializerSlotTyp
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::memcopy::mem_copy;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::wasm_objects::WasmNull;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::macros::is_aligned_i32_i32, src::copies::base::macros::is_aligned_usize_i32};
 
 /// TODO(jgruber): Now that this does a memcpy-style serialization, there is no
 /// longer a fundamental reason to inherit from RootsSerializer. It's still
@@ -120,7 +122,7 @@ impl rt::Destroy for ReadOnlySerializer {
 pub static READ_ONLY_SERIALIZER_VTABLE: rt::Const<(rt::VTable<ReadOnlySerializerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ReadOnlySerializerVtable {
             destroy: ReadOnlySerializer::destroy,
             delete: |p0| unsafe {
@@ -197,35 +199,23 @@ impl ObjectPreProcessor {
     pub unsafe fn pre_process_if_needed(this: *mut Self, o: TaggedHeapObject) {
         let itype = Map::instance_type(HeapObject::map(o.arrow()).arrow());
         if is_accessor_info(itype) {
-            Self::pre_process_accessor_info(
-                this,
-                cast::<TaggedHeapObject, Tagged<AccessorInfo>, AccessorInfo, HeapObject>(o),
-            );
+            Self::pre_process_accessor_info(this, cast::<AccessorInfo, HeapObject, _, _>(o));
             return;
         }
         if is_interceptor_info(itype) {
-            Self::pre_process_interceptor_info(
-                this,
-                cast::<TaggedHeapObject, Tagged<InterceptorInfo>, InterceptorInfo, HeapObject>(o),
-            );
+            Self::pre_process_interceptor_info(this, cast::<InterceptorInfo, HeapObject, _, _>(o));
             return;
         }
         if is_js_external_object(itype) {
-            Self::pre_process_js_external_object(
-                this,
-                cast::<TaggedHeapObject, Tagged<JSExternalObject>, JSExternalObject, HeapObject>(o),
-            );
+            Self::pre_process_js_external_object(this, cast::<JSExternalObject, HeapObject, _, _>(o));
             return;
         }
         if is_function_template_info(itype) {
-            Self::pre_process_function_template_info(
-                this,
-                cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(o),
-            );
+            Self::pre_process_function_template_info(this, cast::<FunctionTemplateInfo, HeapObject, _, _>(o));
             return;
         }
         if is_code(itype) {
-            Self::pre_process_code(this, trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(o));
+            Self::pre_process_code(this, trusted_cast::<Code, HeapObject, _, _>(o));
             return;
         }
         // If we reach here, no preprocessing is needed for this object.
@@ -233,7 +223,7 @@ impl ObjectPreProcessor {
 
     #[inline]
     pub unsafe fn encode_external_pointer_slot(this: *mut Self, mut slot: ExternalPointerSlot) {
-        let value = ExternalPointerSlot::load(&raw mut slot, IsolateForSandbox::new::<Isolate>((*this).isolate));
+        let value = ExternalPointerSlot::load(&raw mut slot, IsolateForSandbox::new((*this).isolate));
         Self::encode_external_pointer_slot_with_value(this, slot, value);
     }
 
@@ -247,6 +237,8 @@ impl ObjectPreProcessor {
         // AccessorInfo::remove_callback_redirection_for_serialization() and other
         // similar functions.
         let encoder_value = ExternalReferenceEncoder::encode(&raw const (*this).extref_encoder, value);
+        // DCHECK_LT(encoder_value.index(), 1UL << ro::EncodedExternalReference::INDEX_BITS);
+        // DCHECK(slot.ExactTagIsKnown());
         let encoded =
             EncodedExternalReference::new(slot.exact_tag(), encoder_value.is_from_api(), encoder_value.index());
         // Constructing no_gc here is not the intended use pattern (instead we
@@ -263,9 +255,10 @@ impl ObjectPreProcessor {
 
     #[inline]
     pub unsafe fn encode_external_pointer_slot_with_tag_range(this: *mut Self, mut slot: ExternalPointerSlot) {
-        let value = ExternalPointerSlot::load(&raw mut slot, IsolateForSandbox::new::<Isolate>((*this).isolate));
-        let tag = ExternalPointerSlot::load_tag(&raw mut slot, IsolateForSandbox::new::<Isolate>((*this).isolate));
+        let value = ExternalPointerSlot::load(&raw mut slot, IsolateForSandbox::new((*this).isolate));
+        let tag = ExternalPointerSlot::load_tag(&raw mut slot, IsolateForSandbox::new((*this).isolate));
         let encoder_value = ExternalReferenceEncoder::encode(&raw const (*this).extref_encoder, value);
+        // DCHECK_LT(encoder_value.index(), 1UL << ro::EncodedExternalReference::INDEX_BITS);
         let encoded = EncodedExternalReference::new(tag, encoder_value.is_from_api(), encoder_value.index());
         let no_gc = DisallowGarbageCollection::new();
         ExternalPointerSlot::replace_content_with_index_for_serialization(
@@ -284,7 +277,7 @@ impl ObjectPreProcessor {
                 offset_of!(AccessorInfo, getter) as i32,
                 CppHeapPointerTagRange::new(ACCESSOR_INFO_GETTER_TAG),
             ),
-            AccessorInfo::getter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+            AccessorInfo::getter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
         ); // Pass the non-redirected value.
         Self::encode_external_pointer_slot(
             this,
@@ -307,7 +300,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, getter) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_getter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_getter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -316,7 +309,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, setter) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_setter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_setter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -325,7 +318,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, query) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_query(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_query(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -334,7 +327,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, descriptor) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_descriptor(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_descriptor(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -343,7 +336,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, deleter) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_deleter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_deleter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -352,7 +345,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, enumerator) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_enumerator(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_enumerator(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -361,7 +354,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, definer) as i32,
                     CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::named_definer(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::named_definer(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
         } else {
             Self::encode_external_pointer_slot_with_value(
@@ -371,7 +364,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, getter) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_getter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_getter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -380,7 +373,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, setter) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_setter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_setter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -389,7 +382,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, query) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_query(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_query(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -398,7 +391,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, descriptor) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_descriptor(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_descriptor(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -407,7 +400,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, deleter) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_deleter(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_deleter(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -416,7 +409,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, enumerator) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_enumerator(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_enumerator(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -425,7 +418,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, definer) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_definer(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_definer(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -434,7 +427,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, index_of) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_index_of(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+                InterceptorInfo::indexed_index_of(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
             Self::encode_external_pointer_slot_with_value(
                 this,
@@ -443,10 +436,7 @@ impl ObjectPreProcessor {
                     offset_of!(InterceptorInfo, iterable_to_list) as i32,
                     CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG),
                 ),
-                InterceptorInfo::indexed_iterable_to_list(
-                    o.arrow(),
-                    IsolateForSandbox::new::<Isolate>((*this).isolate),
-                ),
+                InterceptorInfo::indexed_iterable_to_list(o.arrow(), IsolateForSandbox::new((*this).isolate)),
             );
         }
     }
@@ -463,7 +453,7 @@ impl ObjectPreProcessor {
         Self::encode_external_pointer_slot_with_value(
             this,
             ExternalPointerSlot::from_58_58(&raw mut (*o.arrow()).callback),
-            FunctionTemplateInfo::callback(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)),
+            FunctionTemplateInfo::callback(o.arrow(), IsolateForSandbox::new((*this).isolate)),
         ); // Pass the non-redirected value.
     }
 
@@ -477,7 +467,7 @@ impl ObjectPreProcessor {
             // needed and read-only space expects no source positions.
             Code::clear_source_position_table_and_bytecode_offset_table(o.arrow());
         }
-        Code::clear_instruction_start_for_serialization(o.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate));
+        Code::clear_instruction_start_for_serialization(o.arrow(), IsolateForSandbox::new((*this).isolate));
         check!(
             !Code::has_source_position_table_or_bytecode_offset_table(o.arrow()),
             c"!o->has_source_position_table_or_bytecode_offset_table()"
@@ -486,10 +476,7 @@ impl ObjectPreProcessor {
             !Code::has_deoptimization_data_or_interpreter_data(o.arrow()),
             c"!o->has_deoptimization_data_or_interpreter_data()"
         );
-        let _cmp = cmp_eq_impl_10::<JSDispatchHandleAliasTag, u32>(
-            Code::js_dispatch_handle(o.arrow()),
-            NULL_JS_DISPATCH_HANDLE,
-        );
+        let _cmp = cmp_eq_impl_14(Code::js_dispatch_handle(o.arrow()), NULL_JS_DISPATCH_HANDLE);
         rt::check!(_cmp, v8_fatal, c"o->js_dispatch_handle() == kNullJSDispatchHandle");
     }
 }
@@ -511,7 +498,7 @@ impl ReadOnlySegmentForSerialization {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         BitSet::destroy(&raw mut (*this).tagged_slots);
-        UniquePtrArray_2::<[u8; 0], *mut u8>::destroy(&raw mut (*this).contents);
+        UniquePtrArray_2::destroy(&raw mut (*this).contents);
     }
 
     #[inline]
@@ -527,12 +514,11 @@ impl ReadOnlySegmentForSerialization {
         (*this).segment_start = segment_start;
         (*this).segment_size = segment_size;
         (*this).segment_offset = segment_start.wrapping_sub(BasePage::area_start(page as *const BasePage));
-        (*this).contents = UniquePtrArray_2::<[u8; 0], *mut u8>::with_ptr(rt::operator_new_array(rt::array_size::<u8>(
-            segment_size,
-            0,
-        )) as *mut u8);
+        (*this).contents =
+            UniquePtrArray_2::with_ptr(rt::operator_new_array(rt::array_size::<u8>(segment_size, 0)) as *mut u8);
         (*this).tagged_slots = BitSet::new(segment_size / TAGGED_SIZE as usize);
         // .. because tagged_slots records a bit for each slot:
+        rt::dcheck!(is_aligned_usize_i32(segment_size, TAGGED_SIZE));
         // Ensure incoming pointers to this page are representable.
         check_lt_3!(
             ReadOnlySpace::index_of(
@@ -555,6 +541,7 @@ impl ReadOnlySegmentForSerialization {
         // objects as we go along.
         //
         // See also ObjectSerializer::output_raw_data.
+        rt::dcheck!((*this).segment_start >= BasePage::area_start((*this).page as *const BasePage));
         let segment_end = (*this).segment_start.wrapping_add((*this).segment_size);
         rt::local!(
             it = ReadOnlyPageObjectIterator::construct_with_current_addr(
@@ -572,7 +559,7 @@ impl ReadOnlySegmentForSerialization {
             let o_dst = ((*this).contents.get() as usize).wrapping_add(o_offset);
             ObjectPreProcessor::pre_process_if_needed(
                 pre_processor,
-                cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(o_dst)),
+                cast::<HeapObject, Object, _, _>(TaggedObject::with_usize(o_dst)),
             );
             o = ReadOnlyPageObjectIterator::next(it);
         }
@@ -590,6 +577,7 @@ pub unsafe fn encode(isolate: *mut Isolate, o: TaggedHeapObject) -> EncodedTagge
     let ro_space = ReadOnlyHeap::read_only_space(Isolate::read_only_heap(isolate));
     let index = ReadOnlySpace::index_of(ro_space, chunk) as i32;
     let offset = BasePage::offset(chunk, o_address) as u32;
+    // DCHECK(is_aligned(offset, TAGGED_SIZE));
     EncodedTagged::new(index as u32, offset / TAGGED_SIZE as u32)
 }
 
@@ -613,6 +601,7 @@ impl EncodeRelocationsVisitor {
     pub unsafe fn new(isolate: *mut Isolate, segment: *mut ReadOnlySegmentForSerialization) -> Self {
         let mut this = Self { base: ObjectVisitor::new(), isolate, segment };
         this.base.vptr = rt::table!(ENCODE_RELOCATIONS_VISITOR_VTABLE);
+        rt::dcheck!(!true);
         this
     }
 
@@ -626,8 +615,8 @@ impl EncodeRelocationsVisitor {
         Self::visit_pointers_compressed_maybe_object_slot(
             this,
             host,
-            CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(start.base),
-            CompressedMaybeObjectSlot::from_slot_base::<CompressedObjectSlot>(end.base),
+            CompressedMaybeObjectSlot::from_slot_base(start.base),
+            CompressedMaybeObjectSlot::from_slot_base(end.base),
         );
     }
 
@@ -641,7 +630,7 @@ impl EncodeRelocationsVisitor {
         let mut slot = start;
         while slot.base.lt(end.base) {
             Self::process_slot(this, slot);
-            SlotBase::<CompressedMaybeObjectSlot, u32, 4>::post_inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut slot.base, 0);
+            SlotBase::post_inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut slot.base, 0);
         }
     }
 
@@ -654,6 +643,7 @@ impl EncodeRelocationsVisitor {
     #[inline]
     pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {
         // RO space contains only builtin Code objects.
+        // DCHECK(!host->has_instruction_stream());
     }
 
     #[inline]
@@ -687,11 +677,13 @@ impl EncodeRelocationsVisitor {
     #[inline]
     pub unsafe fn process_slot(this: *mut Self, slot: CompressedMaybeObjectSlot) {
         let o = slot.deref();
-        if !o.base.is_strong_or_weak_weak() {
+        if !o.base.is_strong_or_weak() {
             // Smis don't need relocation.
             return;
         }
+        // DCHECK(o.is_strong());
         let slot_offset = Self::segment_offset_of(this, slot);
+        rt::dcheck!(is_aligned_i32_i32(slot_offset, TAGGED_SIZE));
         // Encode:
         let mut encoded = encode((*this).isolate, o.base.get_heap_object_weak());
         rt::memcpy_inline(
@@ -706,6 +698,8 @@ impl EncodeRelocationsVisitor {
     #[inline]
     pub unsafe fn segment_offset_of(this: *const Self, slot: CompressedMaybeObjectSlot) -> i32 {
         let addr = slot.base.address();
+        // DCHECK_GE(addr, segment->segment_start);
+        // DCHECK_LT(addr, segment->segment_start + segment->segment_size);
         addr.wrapping_sub((*(*this).segment).segment_start) as i32
     }
 
@@ -745,7 +739,7 @@ pub struct EncodeRelocationsVisitorVtable {
 pub static ENCODE_RELOCATIONS_VISITOR_VTABLE: rt::Const<(rt::VTable<EncodeRelocationsVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EncodeRelocationsVisitorVtable {
             destroy: EncodeRelocationsVisitor::destroy,
             delete: |p0| unsafe {
@@ -862,7 +856,9 @@ pub static ENCODE_RELOCATIONS_VISITOR_VTABLE: rt::Const<(rt::VTable<EncodeReloca
 
 impl ReadOnlySegmentForSerialization {
     pub unsafe fn encode_tagged_slots(this: *mut Self, isolate: *mut Isolate) {
+        rt::dcheck!(!true);
         let mut v = EncodeRelocationsVisitor::new(isolate, this);
+        rt::dcheck!((*this).segment_start >= BasePage::area_start((*this).page as *const BasePage));
         let segment_end = (*this).segment_start.wrapping_add((*this).segment_size);
         rt::local!(
             it = ReadOnlyPageObjectIterator::construct_with_current_addr(
@@ -915,22 +911,23 @@ impl ReadOnlyHeapImageSerializer {
 
     #[inline]
     pub unsafe fn serialize_impl(this: *mut Self) {
+        rt::dcheck!(SnapshotByteSink::position((*this).sink) == 0);
         let ro_space = ReadOnlyHeap::read_only_space(Isolate::read_only_heap((*this).isolate));
         // Allocate all pages first s.t. the deserializer can easily handle forward
         // references (e.g.: an object on page i points at an object on page i+1).
         let range = ReadOnlySpace::pages(ro_space);
-        let mut begin = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(range);
-        let end = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(range);
-        while !eq_wrap_iter_wrap_iter::<*mut ReadOnlyPage>(begin, end) {
+        let mut begin = vector::begin(range);
+        let end = vector::end(range);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let page = *begin.deref() as *const ReadOnlyPage;
             Self::emit_allocate_page(this, page);
             __wrap_iter::<*const *mut ReadOnlyPage>::inc(&raw mut begin);
         }
         // Now write the page contents.
         let range_2 = ReadOnlySpace::pages(ro_space);
-        let mut begin_2 = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(range_2);
-        let end_2 = vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(range_2);
-        while !eq_wrap_iter_wrap_iter::<*mut ReadOnlyPage>(begin_2, end_2) {
+        let mut begin_2 = vector::begin(range_2);
+        let end_2 = vector::end(range_2);
+        while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
             let page = *begin_2.deref() as *const ReadOnlyPage;
             Self::serialize_page(this, page);
             __wrap_iter::<*const *mut ReadOnlyPage>::inc(&raw mut begin_2);
@@ -973,28 +970,19 @@ impl ReadOnlyHeapImageSerializer {
         // We must check for WasmNull before any of the other try_cast<...> below
         // attempt to load obj's instance type.
         let mut wasm_null = <Tagged<WasmNull>>::new();
-        if try_cast::<TaggedHeapObject, Tagged<WasmNull>, WasmNull, HeapObject, (), (), (), (), (), (), false>(
-            obj,
-            &raw mut wasm_null,
-        ) {
-            return optional::from_v(UnmappedBody { start: wasm_null.base.address(), size: WasmNull::SIZE });
+        if try_cast::<WasmNull, _, _, _, _, _, _, _, _, _, _>(obj, &raw mut wasm_null) {
+            return optional::from_value(UnmappedBody { start: wasm_null.base.address(), size: WasmNull::SIZE });
         }
         let mut free_space = <Tagged<FreeSpace>>::new();
-        if try_cast::<TaggedHeapObject, Tagged<FreeSpace>, FreeSpace, HeapObject, (), (), (), (), (), (), false>(
-            obj,
-            &raw mut free_space,
-        ) {
-            return optional::from_v(UnmappedBody {
+        if try_cast::<FreeSpace, _, _, _, _, _, _, _, _, _, _>(obj, &raw mut free_space) {
+            return optional::from_value(UnmappedBody {
                 start: free_space.base.address().wrapping_add(size_of::<FreeSpace>()),
                 size: FreeSpace::size(free_space.arrow()).wrapping_sub(size_of::<FreeSpace>() as i32),
             });
         }
         let mut hole = <Tagged<Hole>>::new();
-        if try_cast::<TaggedHeapObject, Tagged<Hole>, Hole, HeapObject, (), (), (), (), (), (), false>(
-            obj,
-            &raw mut hole,
-        ) {
-            return optional::from_v(UnmappedBody {
+        if try_cast::<Hole, _, _, _, _, _, _, _, _, _, _>(obj, &raw mut hole) {
+            return optional::from_value(UnmappedBody {
                 start: hole.base.address().wrapping_add(size_of::<HeapObject>()),
                 size: (size_of::<Hole>() - size_of::<HeapObject>()) as i32,
             });
@@ -1005,8 +993,8 @@ impl ReadOnlyHeapImageSerializer {
     #[inline]
     pub unsafe fn serialize_page(this: *mut Self, page: *const ReadOnlyPage) {
         let mut pos = BasePage::area_start(page as *const BasePage);
-        if V8_FLAGS.trace_serializer.to_bool() {
-            print_f(
+        if V8_FLAGS.trace_serializer.to_value() {
+            printf(
                 c"[ro serializer] Serializing page %p -> %p\n".as_ptr(),
                 rt::va!(
                     BasePage::area_start(page as *const BasePage) as *mut i8,
@@ -1060,16 +1048,15 @@ impl ReadOnlyHeapImageSerializer {
             // Some objects (e.g. FreeSpace) won't care about their body contents, so
             // we don't want to serialize them.
             let mut unmapped_body = Self::get_unmapped_body(obj);
-            if !optional::<UnmappedBody>::to_bool_2(&raw const unmapped_body) {
+            if !optional::to_bool_2(&raw const unmapped_body) {
                 continue;
             }
-            if (*optional::<UnmappedBody>::arrow_mut(&raw mut unmapped_body)).size == 0 {
+            if (*optional::arrow_mut(&raw mut unmapped_body)).size == 0 {
                 continue;
             }
             // Serialize a segment from the current pos, up to the start of the
             // unmapped body.
-            let segment_size =
-                (*optional::<UnmappedBody>::arrow_mut(&raw mut unmapped_body)).start.wrapping_sub(pos) as isize;
+            let segment_size = (*optional::arrow_mut(&raw mut unmapped_body)).start.wrapping_sub(pos) as isize;
             if segment_size > 0 {
                 rt::object!(
                     segment = ReadOnlySegmentForSerialization::construct(
@@ -1082,22 +1069,21 @@ impl ReadOnlyHeapImageSerializer {
                 );
                 Self::emit_segment(this, segment);
             }
-            if V8_FLAGS.trace_serializer.to_bool() {
-                print_f(
+            if V8_FLAGS.trace_serializer.to_value() {
+                printf(
                     c"[ro serializer] * Skipping %p -> %p because of ".as_ptr(),
                     rt::va!(
                         (pos as *mut i8).offset(segment_size),
                         (pos as *mut i8)
                             .offset(segment_size)
-                            .offset((*optional::<UnmappedBody>::arrow_mut(&raw mut unmapped_body)).size as isize)
+                            .offset((*optional::arrow_mut(&raw mut unmapped_body)).size as isize)
                     ),
                 );
-                short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base, *stdout.p());
-                print_f(c"\n".as_ptr(), rt::va!());
+                short_print(obj.base, *stdout.p());
+                printf(c"\n".as_ptr(), rt::va!());
             }
             pos = pos.wrapping_add(
-                segment_size.wrapping_add((*optional::<UnmappedBody>::arrow_mut(&raw mut unmapped_body)).size as isize)
-                    as usize,
+                segment_size.wrapping_add((*optional::arrow_mut(&raw mut unmapped_body)).size as isize) as usize,
             );
         }
     }
@@ -1107,8 +1093,8 @@ impl ReadOnlyHeapImageSerializer {
         if (*segment).segment_size == 0 {
             return;
         }
-        if V8_FLAGS.trace_serializer.to_bool() {
-            print_f(
+        if V8_FLAGS.trace_serializer.to_value() {
+            printf(
                 c"[ro serializer] * Serializing segment %p -> %p\n".as_ptr(),
                 rt::va!(
                     (*segment).segment_start as *mut i8,
@@ -1144,7 +1130,7 @@ impl ReadOnlyHeapImageSerializer {
             let roots = ReadOnlyRoots::from_isolate((*this).isolate);
             for i in 0..ReadOnlyRoots::ENTRIES_COUNT {
                 let rudi = RootIndex::from_raw(i as u16);
-                let rudolf = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(roots.object_at(rudi));
+                let rudolf = cast::<HeapObject, Object, _, TaggedHeapObject>(roots.object_at(rudi));
                 let encoded = encode((*this).isolate, rudolf);
                 SnapshotByteSink::put_uint32(
                     (*this).sink,
@@ -1186,7 +1172,7 @@ impl ReadOnlySerializer {
                     break 'next;
                 }
                 RootsSerializer::check_rehashability(this as *mut RootsSerializer, o);
-                if V8_FLAGS.serialization_statistics.to_bool() {
+                if V8_FLAGS.serialization_statistics.to_value() {
                     Serializer::count_allocation(
                         this as *mut Serializer,
                         HeapObject::map(o.arrow()),

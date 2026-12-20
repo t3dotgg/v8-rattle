@@ -213,14 +213,14 @@ use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBu
 
 pub unsafe fn absl_parse_flag_bool(text: string_view, f: *mut optional<bool>, err: *mut string) -> bool {
     if text.empty() {
-        optional::<bool>::assign(f, NULLOPT);
+        optional::assign(f, NULLOPT);
         return true;
     }
     let mut value = false;
     if !parse_flag_bool(text, &raw mut value, err) {
         return false;
     }
-    *f = optional::<bool>::from_v(value);
+    *f = optional::from_value(value);
     true
 }
 
@@ -233,20 +233,20 @@ pub unsafe fn absl_parse_flag_string(text: string_view, f: *mut OptionalStringBa
     if !parse_flag_string(text, &raw mut value, err) {
         return false;
     }
-    OptionalStringBasicString::assign_v_move(f, &raw mut value);
+    OptionalStringBasicString::assign_value(f, &raw mut value);
     true
 }
 
 pub unsafe fn absl_parse_flag_usize(text: string_view, f: *mut optional<usize>, err: *mut string) -> bool {
     if text.empty() {
-        optional::<usize>::assign(f, NULLOPT);
+        optional::assign(f, NULLOPT);
         return true;
     }
     let mut value: usize = 0;
     if !parse_flag_usize(text, &raw mut value, err) {
         return false;
     }
-    optional::<usize>::assign_move(f, &mut optional::<usize>::from_v(value));
+    optional::assign_move(f, &mut optional::from_value(value));
     true
 }
 
@@ -312,9 +312,9 @@ where
     *mut string: UnparseFlag<T>,
 {
     if (*f).base.base.base.base.base.has_value() {
-        <*mut string as UnparseFlag<T>>::unparse_flag(ret, *optional::<T>::deref(f));
+        <*mut string as UnparseFlag<T>>::unparse_flag(ret, *optional::deref(f));
     } else {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -324,7 +324,7 @@ pub unsafe fn absl_unparse_flag_string(ret: *mut string, f: *const OptionalStrin
     ) {
         unparse_flag_string(ret, OptionalStringBasicString::deref(f));
     } else {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -374,7 +374,7 @@ pub unsafe fn unparse_string(ret: *mut string, v: *const string) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     // Is T missing AbslUnparseFlag?
-    imports::absl_unparse_flag(ret, string::to_string_view(v));
+    imports::absl_unparse_flag(ret, string::to_basic_string_view(v));
 }
 
 rt::forward!(*mut string as Unparse<Duration, Duration, ()>: unparse(ret: Self, v: Duration) = unparse_duration);
@@ -419,7 +419,7 @@ pub unsafe fn parse_flag<T: Copy, U: Copy>(input: string_view, dst: *mut T, erro
 where
     string_view: AbslParseFlag<T, U>,
 {
-    invoke_parse_flag::<T, U>(input, dst, error)
+    invoke_parse_flag::<_, U>(input, dst, error)
 }
 
 #[inline]
@@ -446,7 +446,7 @@ pub trait Unparse<T, T_2, U>: Sized {
 /// constituent types which already have Abseil flag support, may want to call
 /// `absl::UnparseFlag()` on those constituent types. (See above.)
 #[inline]
-pub unsafe fn unparse_flag<T: Copy, T_2: Copy, U: Copy>(ret: *mut string, v: T)
+pub unsafe fn unparse_flag<T_2: Copy, T: Copy, U: Copy>(ret: *mut string, v: T)
 where
     *mut string: Unparse<T, T_2, U>,
 {

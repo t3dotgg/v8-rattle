@@ -33,7 +33,7 @@ pub unsafe fn span_from_string(v: *const string) -> span<u8, *const u8> {
 /// std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
 #[inline]
 pub unsafe fn span_from_vector<T: Copy>(v: *const vector<T, allocator<T>>) -> span<T, *const T> {
-    span::<T, *const T>::with_first(vector::<T, allocator<T>>::data(v), vector::<T, allocator<T>>::size(v))
+    span::<T, *const T>::with_first(vector::data(v), vector::size(v))
 }
 
 /// Less than / equality comparison functions for sorting / searching for byte

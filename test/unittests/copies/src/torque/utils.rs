@@ -16,7 +16,7 @@ use rt::offset_of;
 
 pub unsafe fn to_string(ret: *mut string, args: *const [i8; 13]) {
     rt::object!(stream = stringstream::construct());
-    use_!(Use::new::<ostream>(print_str(
+    use_!(Use::new(print_str(
         (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         args as *const i8
     )));
@@ -35,39 +35,35 @@ pub unsafe fn lint(ret: *mut MessageBuilder, args: *const [i8; 13]) { message(re
 
 impl Stack<i32> {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) { vector::<i32, allocator<i32>>::destroy(&raw mut (*this).elements); }
+    pub unsafe fn destroy_i32(this: *mut Self) { vector::destroy(&raw mut (*this).elements); }
 
     #[inline]
     pub unsafe fn from_i32(initializer: initializer_list<i32>) -> Self {
-        Self::with_v(&mut rt::scoped(vector::<i32, allocator<i32>>::from_initializer_list(initializer)).0)
+        Self::with_i32(&mut rt::scoped(vector::from_initializer_list(initializer)).0)
     }
 
     #[inline]
-    pub unsafe fn with_v(v: *mut vector<i32, allocator<i32>>) -> Self {
-        Self { elements: vector::<i32, allocator<i32>>::new_move(v) }
-    }
+    pub unsafe fn with_i32(v: *mut vector<i32, allocator<i32>>) -> Self { Self { elements: vector::new_move(v) } }
 
     /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
     pub unsafe fn delete_range_i32(this: *mut Self, range: StackRange) {
+        // DCHECK_LE(range.end(), above_top());
         if range.size() == 0 {
             return;
         }
         let mut i = range.end();
         while i.lt(Self::above_top(this)) {
-            *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())) =
-                *vector::<i32, allocator<i32>>::index_mut(&raw mut (*this).elements, i.offset);
+            *vector::index_mut(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())) =
+                *vector::index_mut(&raw mut (*this).elements, i.offset);
             BottomOffset::inc(&raw mut i);
         }
-        vector::<i32, allocator<i32>>::resize(
-            &raw mut (*this).elements,
-            vector::<i32, allocator<i32>>::size(&raw const (*this).elements).wrapping_sub(range.size()),
-        );
+        vector::resize(&raw mut (*this).elements, vector::size(&raw const (*this).elements).wrapping_sub(range.size()));
     }
 
     #[inline]
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        eq::<i32>(&raw const (*this).elements, &raw const (*other).elements)
+        eq(&raw const (*this).elements, &raw const (*other).elements)
     }
 }
 

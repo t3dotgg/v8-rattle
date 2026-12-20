@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/signature-hashing-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrWasmSignatureHashingTestNoPaddingSlotCollisionTest, UniquePtrWasmSignatureHashingTestSignatureHashingTest,
@@ -12,7 +13,7 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::src::codegen::signature::FunctionSig;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::signature_hashing::SignatureHasher;
 use crate::src::wasm::value_type::{ValueType, WASM_EXTERN_REF, WASM_F64, WASM_I32, WASM_I64, WASM_S128};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -62,8 +63,8 @@ impl WasmSignatureHashingTest {
         params: initializer_list<ValueType>,
         returns: initializer_list<ValueType>,
     ) -> usize {
-        let sig = FunctionSig::build::<Zone>(&raw mut (*this).zone, returns, params) as *const FunctionSig;
-        SignatureHasher::hash::<FunctionSig>(sig)
+        let sig = FunctionSig::build(&raw mut (*this).zone, returns, params) as *const FunctionSig;
+        SignatureHasher::hash(sig)
     }
 }
 
@@ -81,7 +82,7 @@ pub struct WasmSignatureHashingTestVtable {
 pub static WASM_SIGNATURE_HASHING_TEST_VTABLE: rt::Const<(rt::VTable<WasmSignatureHashingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmSignatureHashingTestVtable {
             destroy: WasmSignatureHashingTest::destroy,
             delete: |p0| unsafe {
@@ -121,15 +122,15 @@ impl WasmSignatureHashingTestSignatureHashingTest {
         // Same, but for returns. We only use 2 return registers.
         // These two have the same number of stack parameters, but some are
         // tagged.
-        rt::scoped!(vector<usize, allocator<usize>>, distinct_hashes = vector::<usize, allocator<usize>>::from_initializer_list(initializer_list::of(&[/* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::<ValueType>::new(), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i]), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[r]), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::<ValueType>::new(), initializer_list::of(&[i])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::<ValueType>::new(), initializer_list::of(&[r])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[d, d, d, d, d, d, d, d, d]), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[d, d, d, d, d, d, d, d, s]), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::<ValueType>::new(), initializer_list::of(&[d, d, d, d])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::<ValueType>::new(), initializer_list::of(&[d, d, s, d])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i, i, i, i, i, i, i, i, i, i]), initializer_list::<ValueType>::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i, i, i, i, i, i, i, i, i, r]), initializer_list::<ValueType>::new())])));
+        rt::scoped!(vector<usize, allocator<usize>>, distinct_hashes = vector::from_initializer_list(initializer_list::of(&[/* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::new(), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i]), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[r]), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::new(), initializer_list::of(&[i])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::new(), initializer_list::of(&[r])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[d, d, d, d, d, d, d, d, d]), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[d, d, d, d, d, d, d, d, s]), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::new(), initializer_list::of(&[d, d, d, d])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::new(), initializer_list::of(&[d, d, s, d])), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i, i, i, i, i, i, i, i, i, i]), initializer_list::new()), /* -- */ WasmSignatureHashingTest::h(this as *mut WasmSignatureHashingTest, initializer_list::of(&[i, i, i, i, i, i, i, i, i, r]), initializer_list::new())])));
         let mut j: usize = 0;
-        while j < vector::<usize, allocator<usize>>::size(&raw const distinct_hashes) {
+        while j < vector::size(&raw const distinct_hashes) {
             let mut k = j + 1;
-            while k < vector::<usize, allocator<usize>>::size(&raw const distinct_hashes) {
-                let hash_j = *vector::<usize, allocator<usize>>::index_mut(&raw mut distinct_hashes, j);
-                let hash_k = *vector::<usize, allocator<usize>>::index_mut(&raw mut distinct_hashes, k);
+            while k < vector::size(&raw const distinct_hashes) {
+                let hash_j = *vector::index_mut(&raw mut distinct_hashes, j);
+                let hash_k = *vector::index_mut(&raw mut distinct_hashes, k);
                 if hash_j == hash_k {
-                    print_f(c"Hash collision for signatures %zu and %zu\n".as_ptr(), rt::va!(j, k));
+                    printf(c"Hash collision for signatures %zu and %zu\n".as_ptr(), rt::va!(j, k));
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -169,7 +170,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSignatureHashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignatureHashing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_wasm_signature_hashing_test(), SuiteApiResolver::<WasmSignatureHashingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WasmSignatureHashingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 26), UniquePtrWasmSignatureHashingTestSignatureHashingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSignatureHashingTestSignatureHashingTest>, UniquePtrWasmSignatureHashingTestSignatureHashingTest>(TestFactoryImpl::<WasmSignatureHashingTestSignatureHashingTest>::new_wasm_signature_hashing_test_signature_hashing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSignatureHashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignatureHashing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_wasm_signature_hashing_test(), SuiteApiResolver::<WasmSignatureHashingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WasmSignatureHashingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 26), UniquePtrWasmSignatureHashingTestSignatureHashingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSignatureHashingTestSignatureHashingTest>(TestFactoryImpl::<WasmSignatureHashingTestSignatureHashingTest>::new_wasm_signature_hashing_test_signature_hashing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -199,7 +200,7 @@ pub static WASM_SIGNATURE_HASHING_TEST_SIGNATURE_HASHING_TEST_VTABLE: rt::Const<
     rt::VTable<WasmSignatureHashingTestSignatureHashingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSignatureHashingTestSignatureHashingTestVtable {
         destroy: WasmSignatureHashingTestSignatureHashingTest::destroy,
         delete: |p0| unsafe {
@@ -227,12 +228,12 @@ impl WasmSignatureHashingTestNoPaddingSlotCollisionTest {
         let sig_a = WasmSignatureHashingTest::h(
             this as *mut WasmSignatureHashingTest,
             initializer_list::of(&[l, l, l, l, l, l, l]),
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
         );
         let sig_b = WasmSignatureHashingTest::h(
             this as *mut WasmSignatureHashingTest,
             initializer_list::of(&[l, l, l, l, l, l, l, r]),
-            initializer_list::<ValueType>::new(),
+            initializer_list::new(),
         );
         // On ARM64, sigA has 1 untagged stack slot, padded to 2.
         // sigB has 1 untagged stack slot and 1 tagged stack slot (total 2).
@@ -252,7 +253,7 @@ impl WasmSignatureHashingTestNoPaddingSlotCollisionTest {
                     rt::temp!(t, Message);
                     rt::temp!(t_2, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_i8_array::<49>(
+                    let a = Message::shl_i8_array(
                         t.live(),
                         rt::literal(b"arm64 padding slot counted as tagged stack param\0"),
                     ) as *const Message;
@@ -275,7 +276,7 @@ pub static WASM_SIGNATURE_HASHING_TEST_NO_PADDING_SLOT_COLLISION_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_signature_hashing_test_no_padding_slot_collision_test_test_info() {
     *WASM_SIGNATURE_HASHING_TEST_NO_PADDING_SLOT_COLLISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmSignatureHashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoPaddingSlotCollision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_signature_hashing_test(), SuiteApiResolver::<WasmSignatureHashingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmSignatureHashingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 82), UniquePtrWasmSignatureHashingTestNoPaddingSlotCollisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmSignatureHashingTestNoPaddingSlotCollisionTest>, UniquePtrWasmSignatureHashingTestNoPaddingSlotCollisionTest>(TestFactoryImpl::<WasmSignatureHashingTestNoPaddingSlotCollisionTest>::new_wasm_signature_hashing_test_no_padding_slot_collision_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSignatureHashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoPaddingSlotCollision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_signature_hashing_test(), SuiteApiResolver::<WasmSignatureHashingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmSignatureHashingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/signature-hashing-unittest.cc".as_ptr(), 82), UniquePtrWasmSignatureHashingTestNoPaddingSlotCollisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSignatureHashingTestNoPaddingSlotCollisionTest>(TestFactoryImpl::<WasmSignatureHashingTestNoPaddingSlotCollisionTest>::new_wasm_signature_hashing_test_no_padding_slot_collision_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -306,7 +307,7 @@ pub static WASM_SIGNATURE_HASHING_TEST_NO_PADDING_SLOT_COLLISION_TEST_VTABLE: rt
     rt::VTable<WasmSignatureHashingTestNoPaddingSlotCollisionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WasmSignatureHashingTestNoPaddingSlotCollisionTestVtable {
         destroy: WasmSignatureHashingTestNoPaddingSlotCollisionTest::destroy,
         delete: |p0| unsafe {

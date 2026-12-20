@@ -22,10 +22,9 @@ pub unsafe fn runtime_set_wasm_compile_controls_impl(args: RuntimeArguments, iso
     }
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     let block_size = args.smi_value_at(0);
-    let allow_async =
-        Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(1)).arrow(), isolate);
+    let allow_async = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(1)).arrow(), isolate);
     let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p())));
-    let ctrl = WasmCompileControlsMap::index_copy_2(get_per_isolate_wasm_controls(), &raw const v8_isolate);
+    let ctrl = WasmCompileControlsMap::index_copy_3(get_per_isolate_wasm_controls(), &raw const v8_isolate);
     (*ctrl).allow_any_size_for_async = allow_async;
     (*ctrl).max_wasm_buffer_size = block_size as u32;
     v8_isolate::Isolate::set_wasm_module_callback(v8_isolate, Some(wasm_module_override_c));
@@ -51,7 +50,7 @@ pub unsafe fn runtime_disallow_wasm_codegen_impl(args: RuntimeArguments, isolate
     if args.length() != 1 || !is_boolean(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let flag = Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
+    let flag = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(0)).arrow(), isolate);
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     v8_isolate::Isolate::set_allow_wasm_code_generation_callback(
         v8_isolate,

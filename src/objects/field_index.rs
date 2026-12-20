@@ -14,7 +14,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{FieldStorageLocation, PropertyDetails, Representation, RepresentationKind};
 use crate::src::objects::tagged::Tagged;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 
 /// Wrapper class to hold a field index, usually but not necessarily generated
 /// from a property index. When available, the wrapper class captures additional
@@ -75,9 +75,13 @@ impl FieldIndex {
     /// Zero-indexed from beginning of the storage object. Matches the
     /// field_offset() in the PropertyDetails.
     #[inline]
+    // DCHECK(is_aligned(offset(), TAGGED_SIZE));
     pub unsafe fn offset_in_words(self) -> i32 { self.offset() / TAGGED_SIZE }
 
     #[inline]
+    // DCHECK(!is_inobject());
+    // DCHECK_EQ(first_field_offset_in_storage(), FieldStorageLocation::FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS *
+    //     TAGGED_SIZE);
     pub unsafe fn outobject_array_index(self) -> i32 {
         self.offset() / TAGGED_SIZE - FieldStorageLocation::FIRST_OUT_OF_OBJECT_OFFSET_IN_WORDS as i32
     }
@@ -108,6 +112,7 @@ impl FieldIndex {
     pub unsafe fn eq(self, other: Self) -> bool { self.bit_field == other.bit_field }
 
     #[inline]
+    // DCHECK(is_aligned(first_field_offset_in_storage, TAGGED_SIZE));
     pub unsafe fn with_is_inobject(
         is_inobject: bool,
         offset: i32,
@@ -141,7 +146,7 @@ impl FieldIndex {
             RepresentationKind::Double => return FieldIndexEncoding::Double,
             _ => {}
         }
-        print_f(c"%s\n".as_ptr(), rt::va!(representation.mnemonic()));
+        printf(c"%s\n".as_ptr(), rt::va!(representation.mnemonic()));
         unreachable!()
     }
 
@@ -155,6 +160,9 @@ impl FieldIndex {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
+    // DCHECK_IMPLIES(encoding == kWord32, is_aligned(offset, INT32_SIZE));
+    // DCHECK_IMPLIES(encoding == kTagged, is_aligned(offset, TAGGED_SIZE));
+    // DCHECK_IMPLIES(encoding == kDouble, is_aligned(offset, DOUBLE_SIZE));
     pub unsafe fn for_in_object_offset(offset: i32, encoding: FieldIndexEncoding) -> Self {
         Self::with_is_inobject(true, offset, encoding, 0, 0)
     }
@@ -165,6 +173,7 @@ impl FieldIndex {
         mut property_index: i32,
         representation: Representation,
     ) -> Self {
+        // DCHECK(map->instance_type() >= FIRST_NONSTRING_TYPE);
         let inobject_property_count = Map::get_in_object_properties(map.arrow());
         let is_inobject = property_index < inobject_property_count;
         let first_field_offset_in_storage: i32;

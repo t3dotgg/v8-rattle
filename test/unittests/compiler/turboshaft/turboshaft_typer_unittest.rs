@@ -6,15 +6,17 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{ostream, print_str};
 use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::base::small_vector::SmallVector;
-use crate::src::base::string_format::PrintArrayType;
-use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType, print_type};
+use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType};
 use crate::src::zone::zone::Zone;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, TypeParameterizedTest,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::compiler::turboshaft::turboshaft_typer_unittest::{
+    print_word32_type, print_word64_type,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
@@ -23,11 +25,19 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types;
 #[cfg(not(feature = "libv8.so"))]
+use crate::lib::algorithm::{CallWithLhs, SortDispatch, __equal_to};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::ostream::ostream;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::string;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::type_parser;
+use crate::src::base::small_vector::SmallVector;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::typer::WordOperationTyper;
+use crate::src::base::string_format::OpShl;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::{type_parser, types};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::typer::{MakeRange, WordOperationTyper};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::types::{Float32Type, Float64Type, Word32Type, Word64Type};
 #[cfg(not(feature = "libv8.so"))]
@@ -40,7 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::Test
 #[derive(Clone, Copy)]
 pub struct WordTyperTest<T> {
     pub base: TestWithNativeContextAndZone,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
@@ -53,7 +63,7 @@ pub struct WordTyperTestVtable<T> {
     pub tear_down: unsafe fn(*mut WordTyperTest<T>),
     pub test_body: unsafe fn(*mut WordTyperTest<T>),
     pub setup: unsafe fn(*mut WordTyperTest<T>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
@@ -61,7 +71,7 @@ pub struct WordTyperTestVtable<T> {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTest<T> {
     pub base: TestWithNativeContextAndZone,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
@@ -74,7 +84,7 @@ pub struct FloatTyperTestVtable<T> {
     pub tear_down: unsafe fn(*mut FloatTyperTest<T>),
     pub test_body: unsafe fn(*mut FloatTyperTest<T>),
     pub setup: unsafe fn(*mut FloatTyperTest<T>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
@@ -85,40 +95,27 @@ pub struct Slices<T> {
 
 impl<T: Copy> Slices<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::<T, allocator<T>>::destroy(&raw mut (*this).slices); }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).slices); }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn new(slices: initializer_list<T>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        Self { slices: vector::<T, allocator<T>>::from_initializer_list(slices) }
+        Self { slices: vector::from_initializer_list(slices) }
     }
 }
 
 impl<T: Copy> rt::Destroy for Slices<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Slices<T>) { Slices::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut Slices<T>) { Slices::destroy(this) }
 }
 
-#[inline]
-pub unsafe fn print_word32_type<const N: usize>(os: *mut ostream, slices: *const Slices<WordType<N>>) -> *mut ostream {
-    print_str(os, c"Slices{".as_ptr());
-    for s in rt::each(
-        vector::<WordType<N>, allocator<WordType<N>>>::begin(&raw const (*slices).slices).__i,
-        vector::<WordType<N>, allocator<WordType<N>>>::end(&raw const (*slices).slices).__i,
-    ) {
-        print_str(print_type(os, s as *const Type), c", ".as_ptr());
-    }
-    print_str(os, c"}".as_ptr())
-}
-
-impl<const N: usize> PrintArrayType<*const Slices<WordType<N>>, WordType<N>> for *mut ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, slices: *const Slices<WordType<N>>) -> Self {
-        print_word32_type::<N>(os, slices)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(*mut ostream as OpShl<*const Slices<Word32Type>, Word32Type>: op_shl(os: Self, slices: *const Slices<Word32Type>) -> Self = print_word32_type);
+#[cfg(feature = "unittests")]
+rt::forward!(*mut ostream as OpShl<*const Slices<Word64Type>, Word64Type>: op_shl(os: Self, slices: *const Slices<Word64Type>) -> Self = print_word64_type);
 
 /// We define operator<= here for Type so that we can use gtest's EXPECT_LE to
 /// check for subtyping and have the default printing.
@@ -134,10 +131,7 @@ pub unsafe fn le_slices<const N: usize>(lhs: *const Slices<WordType<N>>, rhs: *c
 where
     WordType<N>: IsSubtypeOf,
 {
-    for s in rt::each(
-        vector::<WordType<N>, allocator<WordType<N>>>::begin(&raw const (*lhs).slices).__i,
-        vector::<WordType<N>, allocator<WordType<N>>>::end(&raw const (*lhs).slices).__i,
-    ) {
+    for s in rt::each(vector::begin(&raw const (*lhs).slices).__i, vector::end(&raw const (*lhs).slices).__i) {
         if !<WordType<N> as IsSubtypeOf>::is_subtype_of(s, rhs) {
             return false;
         }
@@ -150,7 +144,7 @@ where
 #[derive(Clone, Copy)]
 pub struct WordTyperTestAddTest<gtest_TypeParam_> {
     pub base: WordTyperTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -168,7 +162,7 @@ pub unsafe fn start_gtest_word_typer_test_add_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -192,11 +186,14 @@ impl<const N: usize> WordTyperTestAddTestTestBodyClosure_3<WordType<N>> {
     pub unsafe fn call<T: Copy>(this: *const Self, elements: initializer_list<T>) -> WordType<N>
     where
         SmallVector<T, 16>: rt::Destroy,
-        WordOperationTyper<N>: FromElements<T, N>,
+        *mut T: SortDispatch,
+        __equal_to: CallWithLhs<T, T, bool, T, T>,
+        WordType<N>: types::Set<T> + type_parser::Range<T>,
+        WordOperationTyper<N>: MakeRange<T>,
     {
         rt::temp!(t, SmallVector<T, 16>);
         <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(t.p(), elements, rt::zeroed::<allocator<T>>());
-        <WordOperationTyper<N> as FromElements<T, N>>::from_elements(
+        WordOperationTyper::<N>::from_elements::<T>(
             t.live(),
             TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
@@ -232,7 +229,7 @@ impl<const N: usize> WordTyperTestAddTestTestBodyClosure<WordType<N>> {
 #[derive(Clone, Copy)]
 pub struct WordTyperTestAddTestTestBodyClosure_2<gtest_TypeParam_> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -240,7 +237,7 @@ pub struct WordTyperTestAddTestTestBodyClosure_2<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct WordTyperTestAddTestTestBodyClosure_3<gtest_TypeParam_> {
     pub this_: *mut WordTyperTestAddTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -248,7 +245,7 @@ pub struct WordTyperTestAddTestTestBodyClosure_3<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct WordTyperTestAddTestTestBodyClosure<gtest_TypeParam_> {
     pub this_: *mut WordTyperTestAddTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -261,11 +258,7 @@ pub struct WordTyperTestAddTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut WordTyperTestAddTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut WordTyperTestAddTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut WordTyperTestAddTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
-}
-
-pub trait FromElements<T, const BITS: usize>: Sized {
-    unsafe fn from_elements(elements: *mut SmallVector<T, 16>, zone: *mut Zone) -> WordType<BITS>;
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub trait Constant<T>: Sized {
@@ -277,7 +270,7 @@ pub trait Constant<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct WordTyperTestWidenExponentialTest<gtest_TypeParam_> {
     pub base: WordTyperTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -295,7 +288,7 @@ pub unsafe fn start_gtest_word_typer_test_widen_exponential_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -334,11 +327,14 @@ impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_2<WordType
     pub unsafe fn call<T: Copy>(this: *const Self, elements: initializer_list<T>) -> WordType<N>
     where
         SmallVector<T, 16>: rt::Destroy,
-        WordOperationTyper<N>: FromElements<T, N>,
+        *mut T: SortDispatch,
+        __equal_to: CallWithLhs<T, T, bool, T, T>,
+        WordType<N>: types::Set<T> + type_parser::Range<T>,
+        WordOperationTyper<N>: MakeRange<T>,
     {
         rt::temp!(t, SmallVector<T, 16>);
         <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(t.p(), elements, rt::zeroed::<allocator<T>>());
-        <WordOperationTyper<N> as FromElements<T, N>>::from_elements(
+        WordOperationTyper::<N>::from_elements::<T>(
             t.live(),
             TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
@@ -359,7 +355,7 @@ impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_3<WordType
 #[derive(Clone, Copy)]
 pub struct WordTyperTestWidenExponentialTestTestBodyClosure_3<gtest_TypeParam_> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -367,7 +363,7 @@ pub struct WordTyperTestWidenExponentialTestTestBodyClosure_3<gtest_TypeParam_> 
 #[derive(Clone, Copy)]
 pub struct WordTyperTestWidenExponentialTestTestBodyClosure_2<gtest_TypeParam_> {
     pub this_: *mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -375,7 +371,7 @@ pub struct WordTyperTestWidenExponentialTestTestBodyClosure_2<gtest_TypeParam_> 
 #[derive(Clone, Copy)]
 pub struct WordTyperTestWidenExponentialTestTestBodyClosure<gtest_TypeParam_> {
     pub this_: *mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -389,7 +385,7 @@ pub struct WordTyperTestWidenExponentialTestVtable<gtest_TypeParam_> {
     pub test_body: unsafe fn(*mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>),
     pub setup:
         unsafe fn(*mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -397,7 +393,7 @@ pub struct WordTyperTestWidenExponentialTestVtable<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTest<gtest_TypeParam_> {
     pub base: FloatTyperTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -415,7 +411,7 @@ pub unsafe fn start_gtest_float_typer_test_divide_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -478,7 +474,7 @@ impl<const N: usize> FloatTyperTestDivideTestTestBodyClosure<FloatType<N>> {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTestTestBodyClosure<gtest_TypeParam_> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -486,7 +482,7 @@ pub struct FloatTyperTestDivideTestTestBodyClosure<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTestTestBodyClosure_3<gtest_TypeParam_> {
     pub this_: *mut FloatTyperTestDivideTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -494,7 +490,7 @@ pub struct FloatTyperTestDivideTestTestBodyClosure_3<gtest_TypeParam_> {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTestTestBodyClosure_2<gtest_TypeParam_> {
     pub this_: *mut FloatTyperTestDivideTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -507,7 +503,7 @@ pub struct FloatTyperTestDivideTestVtable<gtest_TypeParam_> {
     pub tear_down: unsafe fn(*mut FloatTyperTestDivideTest<gtest_TypeParam_>),
     pub test_body: unsafe fn(*mut FloatTyperTestDivideTest<gtest_TypeParam_>),
     pub setup: unsafe fn(*mut FloatTyperTestDivideTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 pub trait Range<T>: Sized {
@@ -527,7 +523,7 @@ pub trait ConstantF64<T>: Sized {
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_> {
     pub base: FloatTyperTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -545,7 +541,7 @@ pub unsafe fn start_gtest_float_typer_test_set_with_specials_and_overflow_regist
         >(
             rt::EMPTY.as_ptr(),
             {
-                *t.p() = string::with_s(
+                *t.p() = string::with_value(
                     c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
@@ -567,7 +563,7 @@ pub unsafe fn start_gtest_float_typer_test_set_with_specials_and_overflow_regist
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure_2<gtest_TypeParam_> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -575,7 +571,7 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure_2<gtest_T
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure<gtest_TypeParam_> {
     pub this_: *mut FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -583,7 +579,7 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure<gtest_Typ
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure_3<gtest_TypeParam_> {
     pub this_: *mut FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
@@ -598,5 +594,11 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTestVtable<gtest_TypeParam_> 
     pub setup: unsafe fn(
         *mut FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
+    pub _of: PhantomData<gtest_TypeParam_>,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/test/unittests/compiler/turboshaft/turboshaft_typer_unittest.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

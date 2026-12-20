@@ -4,16 +4,14 @@
 //
 // From test/unittests/compiler/run-unwinding-info-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrRunUnwindingInfoTestRunUnwindingInfoTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
-use crate::src::handles::handles::Handle;
 use crate::src::objects::code::Code;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::objects::Object;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_platform_with_default_platform_mixin;
@@ -56,21 +54,14 @@ impl RunUnwindingInfoTestRunUnwindingInfoTest {
             )
         );
         for _ in 0..500i32 {
-            FunctionTester::call_with_arg1_2::<Handle<Object>, Object>(
-                tester,
-                FunctionTester::new_number(tester, -1.0),
-            );
+            FunctionTester::call_with_arg1_2(tester, FunctionTester::new_number(tester, -1.0));
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Code::has_unwinding_info(
-                        JSFunction::code(
-                            (*tester).function.arrow().arrow(),
-                            IsolateForSandbox::new::<Isolate>(i_isolate)
-                        )
-                        .arrow()
+                    assertion_result: AssertionResult::from_bool_2(Code::has_unwinding_info(
+                        JSFunction::code((*tester).function.arrow().arrow(), IsolateForSandbox::new(i_isolate)).arrow()
                     )),
                     expected_result: true
                 }
@@ -87,7 +78,7 @@ impl RunUnwindingInfoTestRunUnwindingInfoTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -109,7 +100,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunUnwindingInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnwindingInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), 23), UniquePtrRunUnwindingInfoTestRunUnwindingInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunUnwindingInfoTestRunUnwindingInfoTest>, UniquePtrRunUnwindingInfoTestRunUnwindingInfoTest>(TestFactoryImpl::<RunUnwindingInfoTestRunUnwindingInfoTest>::new_run_unwinding_info_test_run_unwinding_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunUnwindingInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunUnwindingInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-unwinding-info-unittest.cc".as_ptr(), 23), UniquePtrRunUnwindingInfoTestRunUnwindingInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunUnwindingInfoTestRunUnwindingInfoTest>(TestFactoryImpl::<RunUnwindingInfoTestRunUnwindingInfoTest>::new_run_unwinding_info_test_run_unwinding_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -139,7 +130,7 @@ pub static RUN_UNWINDING_INFO_TEST_RUN_UNWINDING_INFO_TEST_VTABLE: rt::Const<(
     rt::VTable<RunUnwindingInfoTestRunUnwindingInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunUnwindingInfoTestRunUnwindingInfoTestVtable {
         destroy: RunUnwindingInfoTestRunUnwindingInfoTest::destroy,
         delete: |p0| unsafe {

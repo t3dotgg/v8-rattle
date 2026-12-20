@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/representation-change-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::smi_values_are32_bits;
 use crate::lib::memory::{
     UniquePtrRepresentationChangeTestBoolToBitConstantTest, UniquePtrRepresentationChangeTestMinusZeroCheckTest,
@@ -15,7 +16,7 @@ use crate::lib::memory::{
     UniquePtrRepresentationChangeTestWord64Test, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check, check_eq, check_ne_2, cmp_eq_impl_ptr, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_ne_3, cmp_eq_impl_ptr, v8_fatal};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -32,7 +33,6 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualTo, OpEqualToF32, OpHash, OpHashF32, op_parameter};
 use crate::src::compiler::representation_change::RepresentationChanger;
-use crate::src::compiler::simplified_lowering_verifier::SimplifiedLoweringVerifier;
 use crate::src::compiler::simplified_operator::{CheckMinusZeroParameters, check_minus_zero_parameters_of};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
@@ -41,7 +41,6 @@ use crate::src::compiler::use_info::{IdentifyZeros, Truncation, TypeCheckKind, U
 use crate::src::copies::base::logging::{cmp_eq_impl_ir_opcode_value, cmp_eq_impl_isize};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
-use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::value_helper::{ValueHelper, check_double_eq, check_float_eq};
 use crate::test_::unittests::compiler::graph_and_builders::GraphAndBuilders;
@@ -94,7 +93,7 @@ impl RepresentationChangerTester {
             &raw mut (*this).changer,
             &raw mut (*this).jsgraph,
             JSHeapBrokerTestBase::broker(rt::base_after::<GraphAndBuilders, _, _>(this)),
-            std::ptr::null_mut::<SimplifiedLoweringVerifier>(),
+            ptr::null_mut(),
         );
         let s =
             TFGraph::new_node_2(Self::graph(this), CommonOperatorBuilder::start(Self::common(this), num_parameters));
@@ -120,24 +119,14 @@ impl RepresentationChangerTester {
     pub unsafe fn check_int32_constant(this: *mut Self, n: *mut Node, expected: i32) {
         let m = Int32Matcher::new(n);
         check!(m.base.has_resolved_value_2(), c"m.HasResolvedValue()");
-        check_eq!(
-            expected,
-            *ValueMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(&raw const m.base),
-            c"expected == m.ResolvedValue()"
-        );
+        check_eq!(expected, *ValueMatcher::resolved_value_2(&raw const m.base), c"expected == m.ResolvedValue()");
     }
 
     #[inline]
     pub unsafe fn check_int64_constant(this: *mut Self, n: *mut Node, expected: isize) {
         let m = Int64Matcher::new(n);
-        check!(
-            ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::has_resolved_value(&raw const m.base),
-            c"m.HasResolvedValue()"
-        );
-        let _cmp = cmp_eq_impl_isize(
-            expected,
-            *ValueMatcher::<isize, { IrOpcodeValue::Int64Constant as u32 }>::resolved_value(&raw const m.base),
-        );
+        check!(ValueMatcher::has_resolved_value(&raw const m.base), c"m.HasResolvedValue()");
+        let _cmp = cmp_eq_impl_isize(expected, *ValueMatcher::resolved_value(&raw const m.base));
         rt::check!(_cmp, v8_fatal, c"expected == m.ResolvedValue()");
     }
 
@@ -147,7 +136,7 @@ impl RepresentationChangerTester {
         check!(m.base.has_resolved_value_2(), c"m.HasResolvedValue()");
         check_eq!(
             expected as i32,
-            *ValueMatcher::<u32, { IrOpcodeValue::Int32Constant as u32 }>::resolved_value_2(&raw const m.base) as i32,
+            *ValueMatcher::resolved_value_2(&raw const m.base) as i32,
             c"static_cast<int>(expected) == static_cast<int>(m.ResolvedValue())"
         );
     }
@@ -155,10 +144,7 @@ impl RepresentationChangerTester {
     #[inline]
     pub unsafe fn check_float64_constant(this: *mut Self, n: *mut Node, expected: f64) {
         let m = Float64Matcher::new(n);
-        check!(
-            ValueMatcher::<Float64, { IrOpcodeValue::Float64Constant as u32 }>::has_resolved_value(&raw const m.base),
-            c"m.HasResolvedValue()"
-        );
+        check!(ValueMatcher::has_resolved_value(&raw const m.base), c"m.HasResolvedValue()");
         check_double_eq!(
             expected,
             Float64Matcher::scalar_value(&raw const m),
@@ -179,22 +165,19 @@ impl RepresentationChangerTester {
         let m = NumberMatcher::new(n);
         let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(n));
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == n->opcode()");
-        check!(
-            ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const m.base),
-            c"m.HasResolvedValue()"
-        );
+        check!(ValueMatcher::has_resolved_value(&raw const m.base), c"m.HasResolvedValue()");
         check_double_eq!(
             expected,
-            *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(&raw const m.base),
+            *ValueMatcher::resolved_value(&raw const m.base),
             c"DoubleWrapper(expected) == DoubleWrapper(m.ResolvedValue())"
         );
     }
 
     #[inline]
     pub unsafe fn parameter(this: *mut Self, index: i32) -> *mut Node {
-        let n = TFGraph::new_node_operator_node(
+        let n = TFGraph::new_node_with_node(
             Self::graph(this),
-            CommonOperatorBuilder::parameter(Self::common(this), index, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(Self::common(this), index, ptr::null()),
             TFGraph::start(Self::graph(this)),
         );
         NodeProperties::set_type(n, Type::any());
@@ -203,7 +186,7 @@ impl RepresentationChangerTester {
 
     #[inline]
     pub unsafe fn return_(this: *mut Self, input: *mut Node) -> *mut Node {
-        let n = TFGraph::new_node_node_node_node_16(
+        let n = TFGraph::new_node_with_4_nodes(
             Self::graph(this),
             CommonOperatorBuilder::return_(Self::common(this), 1),
             MachineGraph::int32_constant(Self::jsgraph(this) as *mut MachineGraph, 0),
@@ -234,7 +217,7 @@ impl RepresentationChangerTester {
             UseInfo::new(to, Truncation::none(), TypeCheckKind::None, FeedbackSource::new()),
         );
         check!((*Self::changer(this)).type_error, c"changer()->type_error_");
-        let _cmp = cmp_eq_impl_ptr::<Node>(n, c);
+        let _cmp = cmp_eq_impl_ptr(n, c);
         rt::check!(_cmp, v8_fatal, c"n == c");
     }
 
@@ -250,7 +233,7 @@ impl RepresentationChangerTester {
             use_,
             UseInfo::new(to, Truncation::none(), TypeCheckKind::None, FeedbackSource::new()),
         );
-        let _cmp = cmp_eq_impl_ptr::<Node>(n, c);
+        let _cmp = cmp_eq_impl_ptr(n, c);
         rt::check!(_cmp, v8_fatal, c"n == c");
     }
 }
@@ -322,10 +305,10 @@ impl RepresentationChangeTest {
             use_,
             use_info,
         );
-        check_ne_2!(c, n, c"c != n");
+        check_ne_3!(c, n, c"c != n");
         let _cmp = cmp_eq_impl_ir_opcode_value(expected, Node::opcode(c));
         rt::check!(_cmp, v8_fatal, c"expected == c->opcode()");
-        let _cmp = cmp_eq_impl_ptr::<Node>(n, Node::input_at(c, 0));
+        let _cmp = cmp_eq_impl_ptr(n, Node::input_at(c, 0));
         rt::check!(_cmp, v8_fatal, c"n == c->InputAt(0)");
         if matches!(
             expected,
@@ -410,7 +393,7 @@ impl RepresentationChangeTest {
             use_,
             use_info,
         );
-        check_ne_2!(c1, n, c"c1 != n");
+        check_ne_3!(c1, n, c"c1 != n");
         let _cmp = cmp_eq_impl_ir_opcode_value(expected1, Node::opcode(c1));
         rt::check!(_cmp, v8_fatal, c"expected1 == c1->opcode()");
         if matches!(expected1, IrOpcodeValue::CheckedFloat64ToInt32 | IrOpcodeValue::CheckedFloat64ToInt64) {
@@ -434,10 +417,10 @@ impl RepresentationChangeTest {
             );
         }
         let c2 = Node::input_at(c1, 0);
-        check_ne_2!(c2, n, c"c2 != n");
+        check_ne_3!(c2, n, c"c2 != n");
         let _cmp = cmp_eq_impl_ir_opcode_value(expected2, Node::opcode(c2));
         rt::check!(_cmp, v8_fatal, c"expected2 == c2->opcode()");
-        let _cmp = cmp_eq_impl_ptr::<Node>(n, Node::input_at(c2, 0));
+        let _cmp = cmp_eq_impl_ptr(n, Node::input_at(c2, 0));
         rt::check!(_cmp, v8_fatal, c"n == c2->InputAt(0)");
     }
 
@@ -520,7 +503,7 @@ pub struct RepresentationChangeTestVtable {
 pub static REPRESENTATION_CHANGE_TEST_VTABLE: rt::Const<(rt::VTable<RepresentationChangeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RepresentationChangeTestVtable {
             destroy: RepresentationChangeTest::destroy,
             delete: |p0| unsafe {
@@ -578,7 +561,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoolToBit_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 235), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 235), UniquePtrRepresentationChangeTestBoolToBitConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestBoolToBitConstantTest>, UniquePtrRepresentationChangeTestBoolToBitConstantTest>(TestFactoryImpl::<RepresentationChangeTestBoolToBitConstantTest>::new_representation_change_test_bool_to_bit_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoolToBit_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 235)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 235), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 235), UniquePtrRepresentationChangeTestBoolToBitConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestBoolToBitConstantTest>(TestFactoryImpl::<RepresentationChangeTestBoolToBitConstantTest>::new_representation_change_test_bool_to_bit_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -608,7 +591,7 @@ pub static REPRESENTATION_CHANGE_TEST_BOOL_TO_BIT_CONSTANT_TEST_VTABLE: rt::Cons
     rt::VTable<RepresentationChangeTestBoolToBitConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestBoolToBitConstantTestVtable {
         destroy: RepresentationChangeTestBoolToBitConstantTest::destroy,
         delete: |p0| unsafe {
@@ -701,7 +684,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_TAGGED_CONSTANT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_representation_change_test_to_tagged_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_TAGGED_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToTagged_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 253), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 253), UniquePtrRepresentationChangeTestToTaggedConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToTaggedConstantTest>, UniquePtrRepresentationChangeTestToTaggedConstantTest>(TestFactoryImpl::<RepresentationChangeTestToTaggedConstantTest>::new_representation_change_test_to_tagged_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToTagged_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 253), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 253), UniquePtrRepresentationChangeTestToTaggedConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToTaggedConstantTest>(TestFactoryImpl::<RepresentationChangeTestToTaggedConstantTest>::new_representation_change_test_to_tagged_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -731,7 +714,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_TAGGED_CONSTANT_TEST_VTABLE: rt::Const<
     rt::VTable<RepresentationChangeTestToTaggedConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToTaggedConstantTestVtable {
         destroy: RepresentationChangeTestToTaggedConstantTest::destroy,
         delete: |p0| unsafe {
@@ -840,7 +823,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_FLOAT64_CONSTANT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_representation_change_test_to_float64_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_FLOAT64_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToFloat64_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 284), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 284), UniquePtrRepresentationChangeTestToFloat64ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToFloat64ConstantTest>, UniquePtrRepresentationChangeTestToFloat64ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToFloat64ConstantTest>::new_representation_change_test_to_float64_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToFloat64_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 284), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 284), UniquePtrRepresentationChangeTestToFloat64ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToFloat64ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToFloat64ConstantTest>::new_representation_change_test_to_float64_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -870,7 +853,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_FLOAT64_CONSTANT_TEST_VTABLE: rt::Const
     rt::VTable<RepresentationChangeTestToFloat64ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToFloat64ConstantTestVtable {
         destroy: RepresentationChangeTestToFloat64ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -974,7 +957,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_FLOAT32_CONSTANT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_representation_change_test_to_float32_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_FLOAT32_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToFloat32_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 330), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 330), UniquePtrRepresentationChangeTestToFloat32ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToFloat32ConstantTest>, UniquePtrRepresentationChangeTestToFloat32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToFloat32ConstantTest>::new_representation_change_test_to_float32_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToFloat32_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 330), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 330), UniquePtrRepresentationChangeTestToFloat32ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToFloat32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToFloat32ConstantTest>::new_representation_change_test_to_float32_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1004,7 +987,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_FLOAT32_CONSTANT_TEST_VTABLE: rt::Const
     rt::VTable<RepresentationChangeTestToFloat32ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToFloat32ConstantTestVtable {
         destroy: RepresentationChangeTestToFloat32ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1061,7 +1044,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_INT32_CONSTANT_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_representation_change_test_to_int32_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_INT32_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToInt32_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 363)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 363), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 363), UniquePtrRepresentationChangeTestToInt32ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToInt32ConstantTest>, UniquePtrRepresentationChangeTestToInt32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToInt32ConstantTest>::new_representation_change_test_to_int32_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToInt32_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 363)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 363), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 363), UniquePtrRepresentationChangeTestToInt32ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToInt32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToInt32ConstantTest>::new_representation_change_test_to_int32_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1091,7 +1074,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_INT32_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestToInt32ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToInt32ConstantTestVtable {
         destroy: RepresentationChangeTestToInt32ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1148,7 +1131,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_UINT32_CONSTANT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_representation_change_test_to_uint32_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_UINT32_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToUint32_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 379)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 379), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 379), UniquePtrRepresentationChangeTestToUint32ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToUint32ConstantTest>, UniquePtrRepresentationChangeTestToUint32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToUint32ConstantTest>::new_representation_change_test_to_uint32_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToUint32_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 379)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 379), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 379), UniquePtrRepresentationChangeTestToUint32ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToUint32ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToUint32ConstantTest>::new_representation_change_test_to_uint32_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1178,7 +1161,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_UINT32_CONSTANT_TEST_VTABLE: rt::Const<
     rt::VTable<RepresentationChangeTestToUint32ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToUint32ConstantTestVtable {
         destroy: RepresentationChangeTestToUint32ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1235,7 +1218,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_INT64_CONSTANT_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_representation_change_test_to_int64_constant_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TO_INT64_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToInt64_constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 393)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 393), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 393), UniquePtrRepresentationChangeTestToInt64ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestToInt64ConstantTest>, UniquePtrRepresentationChangeTestToInt64ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToInt64ConstantTest>::new_representation_change_test_to_int64_constant_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToInt64_constant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 393)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 393), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 393), UniquePtrRepresentationChangeTestToInt64ConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestToInt64ConstantTest>(TestFactoryImpl::<RepresentationChangeTestToInt64ConstantTest>::new_representation_change_test_to_int64_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1265,7 +1248,7 @@ pub static REPRESENTATION_CHANGE_TEST_TO_INT64_CONSTANT_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestToInt64ConstantTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestToInt64ConstantTestVtable {
         destroy: RepresentationChangeTestToInt64ConstantTest::destroy,
         delete: |p0| unsafe {
@@ -1783,12 +1766,12 @@ pub static REPRESENTATION_CHANGE_TEST_WORD64_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_representation_change_test_word64_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_WORD64_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Word64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1806,10 +1789,7 @@ pub unsafe fn start_representation_change_test_word64_test_test_info() {
                 407,
             ),
             UniquePtrRepresentationChangeTestWord64Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RepresentationChangeTestWord64Test>,
-                    UniquePtrRepresentationChangeTestWord64Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestWord64Test>(
                     TestFactoryImpl::<RepresentationChangeTestWord64Test>::new_representation_change_test_word64_test(),
                 ))
                 .0,
@@ -1844,7 +1824,7 @@ pub static REPRESENTATION_CHANGE_TEST_WORD64_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestWord64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestWord64TestVtable {
         destroy: RepresentationChangeTestWord64Test::destroy,
         delete: |p0| unsafe {
@@ -2078,7 +2058,7 @@ pub static REPRESENTATION_CHANGE_TEST_SINGLE_CHANGES_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_representation_change_test_single_changes_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_SINGLE_CHANGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleChanges".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 644), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 644), UniquePtrRepresentationChangeTestSingleChangesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestSingleChangesTest>, UniquePtrRepresentationChangeTestSingleChangesTest>(TestFactoryImpl::<RepresentationChangeTestSingleChangesTest>::new_representation_change_test_single_changes_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleChanges".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 644), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 644), UniquePtrRepresentationChangeTestSingleChangesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestSingleChangesTest>(TestFactoryImpl::<RepresentationChangeTestSingleChangesTest>::new_representation_change_test_single_changes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2108,7 +2088,7 @@ pub static REPRESENTATION_CHANGE_TEST_SINGLE_CHANGES_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestSingleChangesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestSingleChangesTestVtable {
         destroy: RepresentationChangeTestSingleChangesTest::destroy,
         delete: |p0| unsafe {
@@ -2209,7 +2189,7 @@ pub static REPRESENTATION_CHANGE_TEST_SIGNEDNESS_IN_WORD32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_representation_change_test_signedness_in_word32_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_SIGNEDNESS_IN_WORD32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignednessInWord32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 732)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 732), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 732), UniquePtrRepresentationChangeTestSignednessInWord32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestSignednessInWord32Test>, UniquePtrRepresentationChangeTestSignednessInWord32Test>(TestFactoryImpl::<RepresentationChangeTestSignednessInWord32Test>::new_representation_change_test_signedness_in_word32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignednessInWord32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 732)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 732), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 732), UniquePtrRepresentationChangeTestSignednessInWord32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestSignednessInWord32Test>(TestFactoryImpl::<RepresentationChangeTestSignednessInWord32Test>::new_representation_change_test_signedness_in_word32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2239,7 +2219,7 @@ pub static REPRESENTATION_CHANGE_TEST_SIGNEDNESS_IN_WORD32_TEST_VTABLE: rt::Cons
     rt::VTable<RepresentationChangeTestSignednessInWord32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestSignednessInWord32TestVtable {
         destroy: RepresentationChangeTestSignednessInWord32Test::destroy,
         delete: |p0| unsafe {
@@ -2280,7 +2260,7 @@ pub static REPRESENTATION_CHANGE_TEST_MINUS_ZERO_CHECK_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_representation_change_test_minus_zero_check_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_MINUS_ZERO_CHECK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MinusZeroCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 765)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 765), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 765), UniquePtrRepresentationChangeTestMinusZeroCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestMinusZeroCheckTest>, UniquePtrRepresentationChangeTestMinusZeroCheckTest>(TestFactoryImpl::<RepresentationChangeTestMinusZeroCheckTest>::new_representation_change_test_minus_zero_check_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MinusZeroCheck".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 765)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 765), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 765), UniquePtrRepresentationChangeTestMinusZeroCheckTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestMinusZeroCheckTest>(TestFactoryImpl::<RepresentationChangeTestMinusZeroCheckTest>::new_representation_change_test_minus_zero_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2310,7 +2290,7 @@ pub static REPRESENTATION_CHANGE_TEST_MINUS_ZERO_CHECK_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestMinusZeroCheckTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestMinusZeroCheckTestVtable {
         destroy: RepresentationChangeTestMinusZeroCheckTest::destroy,
         delete: |p0| unsafe {
@@ -2417,12 +2397,12 @@ pub static REPRESENTATION_CHANGE_TEST_NOPS_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_representation_change_test_nops_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_NOPS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Nops".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2440,10 +2420,7 @@ pub unsafe fn start_representation_change_test_nops_test_test_info() {
                 772,
             ),
             UniquePtrRepresentationChangeTestNopsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RepresentationChangeTestNopsTest>,
-                    UniquePtrRepresentationChangeTestNopsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestNopsTest>(
                     TestFactoryImpl::<RepresentationChangeTestNopsTest>::new_representation_change_test_nops_test(),
                 ))
                 .0,
@@ -2478,7 +2455,7 @@ pub static REPRESENTATION_CHANGE_TEST_NOPS_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestNopsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestNopsTestVtable {
         destroy: RepresentationChangeTestNopsTest::destroy,
         delete: |p0| unsafe {
@@ -2558,7 +2535,7 @@ pub static REPRESENTATION_CHANGE_TEST_TYPE_ERRORS_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_representation_change_test_type_errors_test_test_info() {
     *REPRESENTATION_CHANGE_TEST_TYPE_ERRORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeErrors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 808)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 808), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 808), UniquePtrRepresentationChangeTestTypeErrorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RepresentationChangeTestTypeErrorsTest>, UniquePtrRepresentationChangeTestTypeErrorsTest>(TestFactoryImpl::<RepresentationChangeTestTypeErrorsTest>::new_representation_change_test_type_errors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationChangeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TypeErrors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 808)).0, get_type_id_representation_change_test(), SuiteApiResolver::<RepresentationChangeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 808), SuiteApiResolver::<RepresentationChangeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/representation-change-unittest.cc".as_ptr(), 808), UniquePtrRepresentationChangeTestTypeErrorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationChangeTestTypeErrorsTest>(TestFactoryImpl::<RepresentationChangeTestTypeErrorsTest>::new_representation_change_test_type_errors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2588,7 +2565,7 @@ pub static REPRESENTATION_CHANGE_TEST_TYPE_ERRORS_TEST_VTABLE: rt::Const<(
     rt::VTable<RepresentationChangeTestTypeErrorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationChangeTestTypeErrorsTestVtable {
         destroy: RepresentationChangeTestTypeErrorsTest::destroy,
         delete: |p0| unsafe {

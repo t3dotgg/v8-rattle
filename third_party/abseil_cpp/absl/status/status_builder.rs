@@ -32,8 +32,8 @@
 //
 // From third_party/abseil-cpp/absl/status/status_builder.cc, third_party/abseil-cpp/absl/status/status_builder.h
 
-use crate::imports::{construct_with_str, dispose_3, str_append_with_b_and_c, str_cat};
-use crate::include::v8_maybe::Destroy;
+use crate::imports::{construct_with_str, dispose_3, str_append_with_alpha_num_and_alpha_num, str_cat};
+use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::base::log_severity::LogSeverity;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::strings::cord::Cord;
@@ -49,11 +49,11 @@ use crate::lib::ostream::ostream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::baseline::baseline_compiler::Call;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::Payloads;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::StatusRep;
 use crate::third_party::abseil_cpp::absl::status::status::{
-    Status, StatusCode, ok_status, print_status, status_to_string_mode,
+    Status, StatusCode, ok_status, print_status, status_code, status_to_string_mode,
 };
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::log::log_sink::LogSink;
 #[cfg(feature = "libv8.so")]
@@ -76,7 +76,7 @@ impl Stream {
     pub unsafe fn destroy(this: *mut Self) { dispose_3(&raw mut (*this).ostringstream); }
 }
 
-rt::forward!(Stream as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Stream as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Stream {
     #[inline]
@@ -204,10 +204,7 @@ impl StatusBuilder {
     /// This is verified in non-opt mode.
     #[inline]
     pub unsafe fn assume_empty(this: *const Self) {
-        if !eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq_unique_ptr((*this).rep, ptr::null_mut()) {
             rt::trap();
         }
     }
@@ -215,7 +212,7 @@ impl StatusBuilder {
     #[inline]
     pub unsafe fn init_rep(s: *const Status) -> *mut StatusBuilderRep {
         if Status::ok(s) {
-            std::ptr::null_mut::<StatusBuilderRep>()
+            ptr::null_mut()
         } else {
             let p = rt::operator_new(size_of::<StatusBuilderRep>()) as *mut StatusBuilderRep;
             StatusBuilderRep::construct_from_copy(p, s);
@@ -233,15 +230,8 @@ impl StatusBuilder {
             ok_status(ret);
             return;
         }
-        eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
-        Self::create_status_and_conditionally_log(
-            ret,
-            (*this).loc,
-            unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>::new_move(&raw mut (*this).rep),
-        );
+        eq_unique_ptr((*this).rep, ptr::null_mut());
+        Self::create_status_and_conditionally_log(ret, (*this).loc, unique_ptr::new_move(&raw mut (*this).rep));
         let _result = rt::guard(ret);
         // `rep` is non-null if and only if the builder holds a non-OK status, and
         // `create_status_and_conditionally_log` preserves non-OK status. Hint this to
@@ -264,7 +254,7 @@ impl StatusBuilder {
     /// binary size. See cl/354351433 for a quantification.
     pub unsafe fn construct(this: *mut Self) {
         (*this).loc = SourceLocation::new();
-        (*this).rep = unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>::new();
+        (*this).rep = unique_ptr::new();
     }
 
     /// Creates a `StatusBuilder` based on an original status.  If logging is
@@ -277,8 +267,7 @@ impl StatusBuilder {
         location: SourceLocation,
     ) {
         (*this).loc = location;
-        (*this).rep =
-            unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>::with_p(Self::init_rep(original_status));
+        (*this).rep = unique_ptr::with_ptr(Self::init_rep(original_status));
     }
 
     /// Implicit conversion to Status.
@@ -292,10 +281,7 @@ impl StatusBuilder {
     /// ABSL_RETURN_IF_ERROR with 2 move operations in the common case.
     /// NOLINT: Builder converts implicitly.
     pub unsafe fn to_status(ret: *mut Status, this: *const Self) {
-        if eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if eq_unique_ptr((*this).rep, ptr::null_mut()) {
             *ret = Status::new();
             return;
         }
@@ -314,7 +300,7 @@ impl StatusBuilderRep {
         Duration::construct(&raw mut (*this).period);
         (*this).stream_message = string::new();
         OptionalStream::construct(&raw mut (*this).stream);
-        (*this).sink = std::ptr::null_mut::<LogSink>();
+        (*this).sink = ptr::null_mut();
         (*this).message_join_style = MessageJoinStyle::Annotate;
         (*this).should_log_stack_trace = false;
         (*this).also_send_to_log = true;
@@ -326,7 +312,7 @@ impl StatusBuilderRep {
         Duration::construct(&raw mut (*this).period);
         (*this).stream_message = string::new();
         OptionalStream::construct(&raw mut (*this).stream);
-        (*this).sink = std::ptr::null_mut::<LogSink>();
+        (*this).sink = ptr::null_mut();
         (*this).message_join_style = MessageJoinStyle::Annotate;
         (*this).should_log_stack_trace = false;
         (*this).also_send_to_log = true;
@@ -339,14 +325,14 @@ impl StatusBuilderRep {
     }
 }
 
-rt::forward!(StatusBuilderRep as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StatusBuilderRep as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl StatusBuilder {
     /// Out of line function that constructs the Rep.
     /// Note that `s` is by value because of the TRIVIAL_ABI.
     pub unsafe fn init_rep_impl(s: *mut Status) -> *mut StatusBuilderRep {
         if Status::ok(s) {
-            std::ptr::null_mut::<StatusBuilderRep>()
+            ptr::null_mut()
         } else {
             let p = rt::operator_new(size_of::<StatusBuilderRep>()) as *mut StatusBuilderRep;
             StatusBuilderRep::construct(p, s);
@@ -392,20 +378,18 @@ impl StatusBuilder {
     /// absence on one which extends `MessageSet`.
     pub unsafe fn has_payload(this: *const Self) -> bool {
         rt::temp!(t, OptionalCord);
-        !eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) && __optional_storage_base::<Cord, __optional_destruct_base<Cord>>::has_value(
-            &raw const (*{
-                Status::get_payload(t.p(), &raw const (*(*this).rep.arrow()).status, *MESSAGE_SET_URL.p());
-                t.live()
-            })
-            .base
-            .base
-            .base
-            .base
-            .base,
-        )
+        !eq_unique_ptr((*this).rep, ptr::null_mut())
+            && __optional_storage_base::<Cord, __optional_destruct_base<Cord>>::has_value(
+                &raw const (*{
+                    Status::get_payload(t.p(), &raw const (*(*this).rep.arrow()).status, *MESSAGE_SET_URL.p());
+                    t.live()
+                })
+                .base
+                .base
+                .base
+                .base
+                .base,
+            )
     }
 }
 
@@ -416,19 +400,13 @@ impl StatusBuilder {
     /// Sets the status code for the status that will be returned by this
     /// StatusBuilder. Returns `*this` to allow method chaining.
     pub unsafe fn set_code(this: *mut Self, code: StatusCode) -> *mut Self {
-        if matches!(code, StatusCode::Ok) {
+        if code == status_code::OK {
             // Maintain the invariant that `rep == nullptr` iff the status is OK.
-            unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>::assign_mutrtcvoid_mutrtcvoid(
-                &raw mut (*this).rep,
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            unique_ptr::assign_mutrtcvoid_mutrtcvoid(&raw mut (*this).rep, ptr::null_mut());
             return this;
         }
-        if eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>::assign_move_unique_ptr(
+        if eq_unique_ptr((*this).rep, ptr::null_mut()) {
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).rep,
                 &mut rt::scoped(make_unique_status(
                     &mut rt::scoped(Status::with_code_and_msg(code, string_view::new(), SourceLocation::new())).0,
@@ -439,9 +417,9 @@ impl StatusBuilder {
             rt::scoped!(Status, status = Status::with_code_and_msg(code, string_view::new(), SourceLocation::new()));
             Status::for_each_payload(
                 &raw const (*(*this).rep.arrow()).status,
-                FunctionRef::<unsafe fn(usize, string_view, *const Cord)>::new::<*mut SetCodeClosure, SetCodeClosure>(
-                    &mut SetCodeClosure { status: &raw mut status },
-                ),
+                FunctionRef::new::<SetCodeClosure, *mut SetCodeClosure>(&mut SetCodeClosure {
+                    status: &raw mut status,
+                }),
             );
             Status::assign_move(&raw mut (*(*this).rep.arrow()).status, &raw mut status);
         }
@@ -507,9 +485,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                 StatusRep::new(
                     Status::inlined_rep_to_code((*status).rep),
                     message,
-                    unique_ptr::<Payloads, default_delete<Payloads>>::from_mutrtcvoid(
-                        std::ptr::null_mut::<rt::c_void>(),
-                    ),
+                    unique_ptr::from_mutrtcvoid(ptr::null_mut()),
                 ),
             )
         } else {
@@ -539,13 +515,13 @@ impl StatusPrivateAccessorForStatusBuilder {
             MessageJoinStyle::Annotate => {
                 rt::scoped!(string, annotated = string::new());
                 if !original_message.empty() {
-                    str_append_with_b_and_c(
+                    str_append_with_alpha_num_and_alpha_num(
                         &raw mut annotated,
                         &AlphaNum::from_string_view(original_message),
                         &AlphaNum::new(c"; ".as_ptr()),
                         &AlphaNum::from_string_view(msg),
                     );
-                    msg = string::to_string_view(&raw const annotated);
+                    msg = string::to_basic_string_view(&raw const annotated);
                 }
                 Self::set_message(ret, s, msg);
             }
@@ -564,7 +540,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                         &raw const t_2
                     },
                 );
-                Self::set_message(ret, s, string::to_string_view(t_3.live()));
+                Self::set_message(ret, s, string::to_basic_string_view(t_3.live()));
             }
             MessageJoinStyle::Append => {
                 let mut t = rt::room!(AlphaNum);
@@ -581,7 +557,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                         &raw const t_2
                     },
                 );
-                Self::set_message(ret, s, string::to_string_view(t_3.live()));
+                Self::set_message(ret, s, string::to_basic_string_view(t_3.live()));
             }
         }
     }
@@ -600,15 +576,14 @@ impl StatusBuilder {
         mut rep: unique_ptr<StatusBuilderRep, default_delete<StatusBuilderRep>>,
     ) {
         let _rep = rt::guard(&raw mut rep);
-        if eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(rep, std::ptr::null_mut::<rt::c_void>())
-        {
+        if eq_unique_ptr(rep, ptr::null_mut()) {
             ok_status(ret);
             return;
         }
         StatusPrivateAccessorForStatusBuilder::join_message_to_status(
             ret,
             &mut rt::scoped(Status::new_move(&raw mut (*rep.arrow()).status)).0,
-            string::to_string_view(&raw const (*rep.arrow()).stream_message),
+            string::to_basic_string_view(&raw const (*rep.arrow()).stream_message),
             (*rep.arrow()).message_join_style,
         );
         let _result = rt::guard(ret);
@@ -622,10 +597,7 @@ impl StatusBuilder {
     /// side effects (e.g., logging). Therefore, it is safe to use from within an
     /// adapter object passed into With().
     pub unsafe fn to_string(ret: *mut string, this: *const Self) {
-        if eq_unique_ptr::<StatusBuilderRep, default_delete<StatusBuilderRep>>(
-            (*this).rep,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if eq_unique_ptr((*this).rep, ptr::null_mut()) {
             {
                 rt::temp!(t, Status);
                 ok_status(t.p());
@@ -642,7 +614,7 @@ impl StatusBuilder {
                     *t.p() = Status::new_copy(&raw const (*(*this).rep.arrow()).status);
                     t.live()
                 },
-                string::to_string_view(&raw const (*(*this).rep.arrow()).stream_message),
+                string::to_basic_string_view(&raw const (*(*this).rep.arrow()).stream_message),
                 (*(*this).rep.arrow()).message_join_style,
             );
             Status::to_string(

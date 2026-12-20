@@ -43,7 +43,7 @@ unsafe extern "C" fn console_delegate_vtable_trace(p0: *const ConsoleDelegate, p
 
 pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConsoleDelegateVtable {
         trace: console_delegate_vtable_trace,
         debug: ConsoleDelegate::debug,

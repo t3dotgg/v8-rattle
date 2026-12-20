@@ -4,10 +4,10 @@
 //
 // From src/torque/kythe-data.cc, src/torque/kythe-data.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::hash_table::{
     HashNodeUsizeCallable, HashNodeUsizeDeclarable, HashNodeUsizeField, HashNodeUsizeUsize, HashNodeUsizeValue,
-    __hash_const_iterator, __hash_iterator,
+    __hash_iterator,
 };
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
@@ -159,7 +159,7 @@ impl KytheData {
     }
 }
 
-rt::forward!(KytheData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(KytheData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl KytheData {
     #[inline]
@@ -201,11 +201,15 @@ pub unsafe fn make_kythe_position(ret: *mut KythePosition, pos: *const SourcePos
 impl KytheData {
     /// Constants
     pub unsafe fn add_constant_definition(constant: *const Value) -> usize {
+        rt::dcheck!(
+            Declarable::is_namespace_constant(constant as *const Declarable)
+                || Declarable::is_extern_constant(constant as *const Declarable)
+        );
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the constant already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeValue>> =
-            UnorderedMapUsizeValue::find_mut_ptr_2(&raw mut (*that).constants, &raw const constant);
-        if !eq::<*const Value, usize>(it, UnorderedMapUsizeValue::end_mut(&raw mut (*that).constants)) {
+            UnorderedMapUsizeValue::find_mut_4(&raw mut (*that).constants, &raw const constant);
+        if !eq(it, UnorderedMapUsizeValue::end_mut(&raw mut (*that).constants)) {
             return (*it.arrow()).second;
         }
         // Register this constant.
@@ -218,11 +222,19 @@ impl KytheData {
             &mut rt::scoped(string::new_copy(&raw const (*Value::name(constant)).value)).0,
             &mut rt::scoped(KythePosition::new_copy(pos)).0,
         );
-        UnorderedMapUsizeValue::insert_hash_value_type(&raw mut (*that).constants, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeValue>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Value, usize>(constant, constant_id));
+        UnorderedMapUsizeValue::insert_hash_value_type(
+            &raw mut (*that).constants,
+            __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
+            &mut make_pair(constant, constant_id),
+        );
         constant_id
     }
 
     pub unsafe fn add_constant_use(use_position: SourcePosition, constant: *const Value) {
+        rt::dcheck!(
+            Declarable::is_namespace_constant(constant as *const Declarable)
+                || Declarable::is_extern_constant(constant as *const Declarable)
+        );
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         let constant_id: usize = Self::add_constant_definition(constant);
         rt::local!(use_pos, KythePosition);
@@ -241,8 +253,8 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the caller already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeCallable>> =
-            UnorderedMapUsizeCallable::find_mut_callable(&raw mut (*that).callables, &raw const callable);
-        if !eq::<*mut Callable, usize>(it, UnorderedMapUsizeCallable::end_mut(&raw mut (*that).callables)) {
+            UnorderedMapUsizeCallable::find_mut_4(&raw mut (*that).callables, &raw const callable);
+        if !eq(it, UnorderedMapUsizeCallable::end_mut(&raw mut (*that).callables)) {
             return (*it.arrow()).second;
         }
         // Register this callable.
@@ -269,7 +281,11 @@ impl KytheData {
                 },
             )
         };
-        UnorderedMapUsizeCallable::insert_hash_value_type(&raw mut (*that).callables, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeCallable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*mut Callable, usize>(callable, callable_id));
+        UnorderedMapUsizeCallable::insert_hash_value_type(
+            &raw mut (*that).callables,
+            __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
+            &mut make_pair(callable, callable_id),
+        );
         callable_id
     }
 
@@ -278,6 +294,8 @@ impl KytheData {
             // Ignore those for now.
             return;
         }
+        rt::dcheck!(!caller.is_null());
+        rt::dcheck!(!callee.is_null());
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         if call_position.source.is_valid() {
             let caller_id: usize = Self::add_function_definition(caller);
@@ -297,11 +315,12 @@ impl KytheData {
 
     /// Class fields
     pub unsafe fn add_class_field_definition(field: *const Field) -> usize {
+        rt::dcheck!(!field.is_null());
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know that field already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeField>> =
-            UnorderedMapUsizeField::find_mut_ptr_2(&raw mut (*that).class_fields, &raw const field);
-        if !eq::<*const Field, usize>(it, UnorderedMapUsizeField::end_mut(&raw mut (*that).class_fields)) {
+            UnorderedMapUsizeField::find_mut_4(&raw mut (*that).class_fields, &raw const field);
+        if !eq(it, UnorderedMapUsizeField::end_mut(&raw mut (*that).class_fields)) {
             return (*it.arrow()).second;
         }
         // Register this field.
@@ -314,11 +333,16 @@ impl KytheData {
             &mut rt::scoped(string::new_copy(&raw const (*field).name_and_type.name)).0,
             &mut rt::scoped(KythePosition::new_copy(pos)).0,
         );
-        UnorderedMapUsizeField::insert_hash_value_type(&raw mut (*that).class_fields, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeField>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Field, usize>(field, field_id));
+        UnorderedMapUsizeField::insert_hash_value_type(
+            &raw mut (*that).class_fields,
+            __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
+            &mut make_pair(field, field_id),
+        );
         field_id
     }
 
     pub unsafe fn add_class_field_use(use_position: SourcePosition, field: *const Field) {
+        rt::dcheck!(!field.is_null());
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         let field_id: usize = Self::add_class_field_definition(field);
         rt::local!(use_pos, KythePosition);
@@ -335,21 +359,21 @@ impl KytheData {
     /// Bindings
     pub unsafe fn add_binding_definition(binding: *mut Binding<LocalValue>) -> usize {
         check_2!(binding, c"binding");
-        let binding_index: usize = Binding::<LocalValue>::unique_index(binding);
+        let binding_index: usize = Binding::unique_index(binding);
         Self::add_binding_definition_impl(
             binding_index,
-            Binding::<LocalValue>::name(binding),
-            &Binding::<LocalValue>::declaration_position(binding),
+            Binding::name(binding),
+            &Binding::declaration_position(binding),
         )
     }
 
     pub unsafe fn add_binding_definition_local_label(binding: *mut Binding<LocalLabel>) -> usize {
         check_2!(binding, c"binding");
-        let binding_index: usize = Binding::<LocalLabel>::unique_index(binding);
+        let binding_index: usize = Binding::unique_index(binding);
         Self::add_binding_definition_impl(
             binding_index,
-            Binding::<LocalLabel>::name(binding),
-            &Binding::<LocalLabel>::declaration_position(binding),
+            Binding::name(binding),
+            &Binding::declaration_position(binding),
         )
     }
 
@@ -361,8 +385,8 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the binding already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeUsize>> =
-            UnorderedMapUsizeUsize::find_mut_usize_usize(&raw mut (*that).local_bindings, &raw const binding_index);
-        if !eq::<usize, usize>(it, UnorderedMapUsizeUsize::end_mut(&raw mut (*that).local_bindings)) {
+            UnorderedMapUsizeUsize::find_mut_4(&raw mut (*that).local_bindings, &raw const binding_index);
+        if !eq(it, UnorderedMapUsizeUsize::end_mut(&raw mut (*that).local_bindings)) {
             return (*it.arrow()).second;
         }
         // Register this binding.
@@ -382,7 +406,11 @@ impl KytheData {
                 },
             )
         };
-        UnorderedMapUsizeUsize::insert_hash_value_type(&raw mut (*that).local_bindings, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeUsize>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<usize, usize>(binding_index, binding_id));
+        UnorderedMapUsizeUsize::insert_hash_value_type(
+            &raw mut (*that).local_bindings,
+            __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
+            &mut make_pair(binding_index, binding_id),
+        );
         binding_id
     }
 
@@ -422,8 +450,8 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know that type already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeDeclarable>> =
-            UnorderedMapUsizeDeclarable::find_mut_ptr_2(&raw mut (*that).types, &raw const type_decl);
-        if !eq::<*const Declarable, usize>(it, UnorderedMapUsizeDeclarable::end_mut(&raw mut (*that).types)) {
+            UnorderedMapUsizeDeclarable::find_mut_4(&raw mut (*that).types, &raw const type_decl);
+        if !eq(it, UnorderedMapUsizeDeclarable::end_mut(&raw mut (*that).types)) {
             return (*it.arrow()).second;
         }
         // Register this type.
@@ -433,10 +461,14 @@ impl KytheData {
         let type_id: usize = KytheConsumer::dyn_add_definition(
             (*that).consumer,
             KytheConsumerKind::Type,
-            &mut rt::scoped(string::with_s(Declarable::dyn_type_name(type_decl), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(Declarable::dyn_type_name(type_decl), rt::zeroed!(allocator<i8>))).0,
             &mut rt::scoped(KythePosition::new_copy(pos)).0,
         );
-        UnorderedMapUsizeDeclarable::insert_hash_value_type(&raw mut (*that).types, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeDeclarable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Declarable, usize>(type_decl, type_id));
+        UnorderedMapUsizeDeclarable::insert_hash_value_type(
+            &raw mut (*that).types,
+            __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
+            &mut make_pair(type_decl, type_id),
+        );
         type_id
     }
 

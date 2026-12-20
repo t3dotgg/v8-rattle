@@ -4,16 +4,17 @@
 //
 // From src/compiler/js-inlining.cc, src/compiler/js-inlining.h
 
+use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::optional::NULLOPT;
 use crate::lib::ostream::{shl, shl_2, shl_4, shl_ptr};
-use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::string::string;
 use crate::lib::tuple::tuple_2_2;
 use crate::lib::vector::vector;
 use crate::src::base::flags::BytecodeGraphBuilderFlags;
 use crate::src::base::logging::{check, check_eq, cmp_le_impl_i32, unreachable, v8_fatal};
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::codegen::optimized_compilation_info::{InlinedFunctionHolder, OptimizedCompilationInfo};
+use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::common::globals::{BranchHint, MAX_UINT16, RELAXED_LOAD, is_sloppy};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::all_nodes::AllNodes;
@@ -53,20 +54,15 @@ use crate::src::compiler::wasm_compiler::{build_inlined_js_to_wasm_wrapper, try_
 use crate::src::copies::base::logging::cmp_eq_impl_shared_function_info_inlineability;
 use crate::src::copies::lib::ostream::{shl_shared_function_info_ref, shl_string_2};
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::function_kind::{is_class_constructor, is_constructable, is_derived_constructor};
-use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoInlineability};
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::Union;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::BytecodeOffset;
@@ -74,10 +70,12 @@ use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalize
 use crate::src::wasm::names_provider::{FunctionNamesBehavior, IndexAsComment, NamesProvider};
 use crate::src::wasm::string_builder::StringBuilder;
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
-use crate::src::wasm::wasm_objects::{WasmImportData, WasmInternalFunction, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_objects::WasmInternalFunction;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::NodeVector;
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::opcodes::IrOpcode};
 
 /// The JSInliner provides the core graph inlining machinery. Note that this
 /// class only deals with the mechanics of how to inline one graph into another,
@@ -136,6 +134,7 @@ impl JSInliner {
         (*this).wasm_native_module = wasm_native_module;
         (*this).inline_wasm_fct_if_supported = inline_wasm_fct_if_supported;
         // In case WebAssembly is disabled.
+        rt::dcheck!(!(*this).inline_wasm_fct_if_supported || !(*this).wasm_native_module.is_null());
     }
 
     #[inline]
@@ -155,10 +154,10 @@ impl JSInliner {
             IndexAsComment::DontPrintIndex,
         );
         if StringBuilder::length(builder) == 0 {
-            *ret = string::with_s(c"<no name>".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"<no name>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        *ret = string::with_s_and_n(
+        *ret = string::with_value_and_n(
             StringBuilder::start(builder),
             StringBuilder::length(builder),
             rt::zeroed!(allocator<i8>),
@@ -182,11 +181,7 @@ impl JSInliner {
 impl WasmInlineResult {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            can_inline_body: false,
-            body_start: std::ptr::null_mut::<Node>(),
-            body_end: std::ptr::null_mut::<Node>(),
-        }
+        Self { can_inline_body: false, body_start: ptr::null_mut(), body_end: ptr::null_mut() }
     }
 }
 
@@ -202,7 +197,7 @@ pub struct JSInlinerVtable {
 
 pub static JS_INLINER_VTABLE: rt::Const<(rt::VTable<JSInlinerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSInlinerVtable {
         destroy: JSInliner::destroy,
         delete: |p0| unsafe {
@@ -219,6 +214,37 @@ pub static JS_INLINER_VTABLE: rt::Const<(rt::VTable<JSInlinerVtable>,)> = rt::Co
 /// inlining.
 pub const MAX_DEPTH_FOR_INLINING: i32 = 50;
 
+macro_rules! trace {
+    ($t:ident, $shared_info:expr, $outer_shared_info:expr, $text:literal) => {
+        if crate::src::flags::flags::V8_FLAGS.trace_turbo_inlining.to_value() {
+            {
+                rt::temp!($t, crate::src::utils::ostreams::StdoutStream);
+                crate::src::utils::ostreams::StdoutStream::construct($t.p());
+                crate::lib::ostream::shl(
+                    crate::lib::ostream::shl(
+                        crate::src::copies::lib::ostream::shl_shared_function_info_ref(
+                            crate::lib::ostream::shl(
+                                crate::src::copies::lib::ostream::shl_shared_function_info_ref(
+                                    crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>(
+                                        $t.live(),
+                                        rt::literal(b"Not inlining \0"),
+                                    ),
+                                    $shared_info.deref(),
+                                ),
+                                rt::literal(b" into \0"),
+                            ),
+                            $outer_shared_info,
+                        ),
+                        rt::literal($text),
+                    ),
+                    rt::literal(b"\n\0"),
+                );
+            }
+        }
+    };
+}
+pub(crate) use trace;
+
 /// Provides convenience accessors for the common layout of nodes having either
 /// the {js_call} or the {JSConstruct} operator.
 #[repr(C)]
@@ -229,6 +255,7 @@ pub struct JSCallAccessor {
 
 impl JSCallAccessor {
     #[inline]
+    // DCHECK(call->opcode() == IrOpcode::JSCall || call->opcode() == IrOpcode::JSConstruct);
     pub unsafe fn new(call: *mut Node) -> Self { Self { call } }
 
     #[inline]
@@ -298,6 +325,10 @@ impl JSInliner {
         uncaught_subcalls: *const NodeVector,
         argument_count: i32,
     ) -> Reduction {
+        rt::dcheck!(
+            !IrOpcode::is_inlinee_opcode(Node::opcode(call))
+                || argument_count == JSCallAccessor::new(call).argument_count()
+        );
         // The scheduler is smart enough to place our code; we just ensure {control}
         // becomes the control input of the start of the inlinee, and {effect} becomes
         // the effect input of the start of the inlinee.
@@ -321,6 +352,7 @@ impl JSInliner {
             match Node::opcode(use_) {
                 IrOpcodeValue::Parameter => {
                     let index: i32 = 1i32.wrapping_add(parameter_index_of(Node::op(use_)));
+                    rt::dcheck!(index <= inlinee_context_index);
                     if index < inliner_inputs && index < inlinee_new_target_index {
                         // There is an input from the call, and the index is a value
                         // projection but not the context, so rewire the input.
@@ -344,6 +376,7 @@ impl JSInliner {
                         AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, use_, context);
                     } else {
                         // Using the dispatch handle here isn't currently supported.
+                        // DCHECK_NE(index, start.DispatchHandleOutputIndex());
                         // Call has fewer arguments than required, fill with undefined.
                         AdvancedReducer::replace_with_replacement(
                             this as *mut AdvancedReducer,
@@ -370,15 +403,15 @@ impl JSInliner {
             // Link uncaught calls in the inlinee to {exception_target}
             let subcall_count = NodeVector::size(uncaught_subcalls) as i32;
             if subcall_count > 0 {
-                if V8_FLAGS.trace_turbo_inlining.to_bool() {
+                if V8_FLAGS.trace_turbo_inlining.to_value() {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
-                        shl::<StdoutStream, 2>(
-                            shl::<StdoutStream, 42>(
-                                shl::<StdoutStream, 41>(
-                                    shl_2::<StdoutStream, i32>(
-                                        shl::<StdoutStream, 18>(t.live(), rt::literal(b"Inlinee contains \0")),
+                        shl(
+                            shl(
+                                shl(
+                                    shl_2(
+                                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Inlinee contains \0")),
                                         subcall_count,
                                     ),
                                     rt::literal(b" calls without local exception handler; \0"),
@@ -392,14 +425,14 @@ impl JSInliner {
             }
             let mut on_exception_nodes = NodeVector::new((*this).local_zone);
             for subcall in rt::values(NodeVector::begin(uncaught_subcalls), NodeVector::end(uncaught_subcalls)) {
-                let on_success = TFGraph::new_node_operator_node(
+                let on_success = TFGraph::new_node_with_node(
                     Self::graph(this),
                     CommonOperatorBuilder::if_success(Self::common(this)),
                     subcall,
                 );
-                NodeProperties::replace_uses(subcall, subcall, subcall, on_success, std::ptr::null_mut::<Node>());
+                NodeProperties::replace_uses(subcall, subcall, subcall, on_success, ptr::null_mut());
                 NodeProperties::replace_control_input(on_success, subcall, 0);
-                let on_exception = TFGraph::new_node_node_operator_node(
+                let on_exception = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::if_exception(Self::common(this)),
                     subcall,
@@ -407,6 +440,7 @@ impl JSInliner {
                 );
                 NodeVector::push_back_copy(&raw mut on_exception_nodes, &raw const on_exception);
             }
+            // DCHECK_EQ(subcall_count, static_cast<int>(on_exception_nodes.size()));
             if subcall_count > 0 {
                 let control_output = TFGraph::new_node_with_input_count(
                     Self::graph(this),
@@ -477,6 +511,8 @@ impl JSInliner {
             }
             InputsConstIterator::inc(&raw mut begin_2);
         }
+        // DCHECK_EQ(values.size(), effects.size());
+        // DCHECK_EQ(values.size(), controls.size());
         // Depending on whether the inlinee produces a value, we either replace value
         // uses with said value or kill value uses if no value can be returned.
         if !NodeVector::empty(&raw const values) {
@@ -544,9 +580,8 @@ impl JSInliner {
         rt::check!(_cmp, v8_fatal, c"argument_count_with_receiver <= kMaxUInt16");
         let mut bytecode_array_handle = Handle::<BytecodeArray>::new();
         if maybe_bytecode_array.has_value() {
-            bytecode_array_handle = BytecodeArrayRef::object(ArrowOperatorHelper::<BytecodeArrayRef>::arrow(
-                &mut maybe_bytecode_array.arrow(),
-            ));
+            bytecode_array_handle =
+                BytecodeArrayRef::object(ArrowOperatorHelper::arrow(&mut maybe_bytecode_array.arrow()));
         }
         let state_info = CommonOperatorBuilder::create_frame_state_function_info(
             Self::common(this),
@@ -575,7 +610,7 @@ impl JSInliner {
             // inline FrameStates are closer to JS FrameStates without affecting
             // performance?
             let op_param = CommonOperatorBuilder::state_values(Self::common(this), 1, SparseInputMask::dense());
-            TFGraph::new_node_operator_t_node::<Undefined>(
+            TFGraph::new_node_operator_t_node(
                 Self::graph(this),
                 op_param,
                 JSGraph::undefined_constant(Self::jsgraph(this)),
@@ -634,15 +669,15 @@ impl JSInliner {
     /// known and can be used as an inlining candidate. The {SharedFunctionInfo} of
     /// the call target is provided (the exact closure might be unknown).
     pub unsafe fn determine_call_target(this: *mut Self, node: *mut Node) -> OptionalSharedFunctionInfoRef {
+        rt::dcheck!(IrOpcode::is_inlinee_opcode(Node::opcode(node)));
         let target = Node::input_at(node, JSCallOrConstructNode::target_index());
         let match_ = HeapObjectMatcher::new(target);
         // This reducer can handle both normal function calls as well a constructor
         // calls whenever the target is a constant function object, as follows:
         //  - js_call(target:constant, receiver, args..., vector)
         //  - JSConstruct(target:constant, new.target, args..., vector)
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const match_.base,
-        ) && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base)
+        if ValueMatcher::has_resolved_value(&raw const match_.base)
+            && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base)
         {
             let function =
                 ObjectRef::as_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base);
@@ -679,10 +714,8 @@ impl JSInliner {
             let cell = JSCreateClosureNode::get_feedback_cell_ref_checked(&raw const n, Self::broker(this));
             return FeedbackCellRef::shared_function_info(&raw const cell, Self::broker(this));
         } else if match_.base.base.is_check_closure() {
-            let cell = make_ref_handle::<FeedbackCell, FeedbackCellRef>(
-                Self::broker(this),
-                feedback_cell_of(match_.base.base.op()),
-            );
+            let cell =
+                make_ref_handle::<_, FeedbackCellRef>(Self::broker(this), feedback_cell_of(match_.base.base.op()));
             return FeedbackCellRef::shared_function_info(&raw const cell, Self::broker(this));
         }
         OptionalSharedFunctionInfoRef::from_nullopt_t(NULLOPT)
@@ -698,11 +731,11 @@ impl JSInliner {
         node: *mut Node,
         context_out: *mut *mut Node,
     ) -> FeedbackCellRef {
+        rt::dcheck!(IrOpcode::is_inlinee_opcode(Node::opcode(node)));
         let target = Node::input_at(node, JSCallOrConstructNode::target_index());
         let match_ = HeapObjectMatcher::new(target);
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const match_.base,
-        ) && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base)
+        if ValueMatcher::has_resolved_value(&raw const match_.base)
+            && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base)
         {
             let function =
                 ObjectRef::as_js_function(&HeapObjectMatcher::ref_(&raw const match_, Self::broker(this)).base);
@@ -728,15 +761,13 @@ impl JSInliner {
             *context_out = NodeProperties::get_context_input(match_.base.base.node());
             return cell;
         } else if match_.base.base.is_check_closure() {
-            let cell = make_ref_handle::<FeedbackCell, FeedbackCellRef>(
-                Self::broker(this),
-                feedback_cell_of(match_.base.base.op()),
-            );
+            let cell =
+                make_ref_handle::<_, FeedbackCellRef>(Self::broker(this), feedback_cell_of(match_.base.base.op()));
             let mut effect = NodeProperties::get_effect_input(node, 0);
             let control = NodeProperties::get_control_input(node, 0);
             {
                 let mut t = rt::room!(FieldAccess);
-                effect = TFGraph::new_node_node_node_operator_3(
+                effect = TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::load_field(Self::simplified(this), {
                         t = AccessBuilder::for_js_function_context();
@@ -759,19 +790,19 @@ impl JSInliner {
         let wasm_call_params = JSWasmCallNode::parameters(call_node);
         let native_module = JSWasmCallParameters::native_module(wasm_call_params);
         let fct_index = JSWasmCallParameters::function_index(wasm_call_params);
-        if V8_FLAGS.trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 rt::temp!(t_2, string);
                 StdoutStream::construct(t.p());
-                shl::<StdoutStream, 2>(
-                    shl::<StdoutStream, 14>(
-                        shl_ptr::<NativeModule>(
-                            shl::<StdoutStream, 12>(
+                shl(
+                    shl(
+                        shl_ptr(
+                            shl(
                                 shl_string_2(
-                                    shl::<StdoutStream, 3>(
-                                        shl_2::<StdoutStream, i32>(
-                                            shl::<StdoutStream, 28>(
+                                    shl(
+                                        shl_2(
+                                            shl::<StdoutStream, _>(
                                                 t.live(),
                                                 rt::literal(b"Considering Wasm function [\0"),
                                             ),
@@ -797,12 +828,12 @@ impl JSInliner {
         if native_module as *const NativeModule != (*this).wasm_native_module {
             // Inlining of multiple wasm modules into the same JS function is not
             // supported.
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
+            if V8_FLAGS.trace_turbo_inlining.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 65>(
+                    shl(
+                        shl::<StdoutStream, _>(
                             t.live(),
                             rt::literal(b"- not inlining: another wasm module is already used for inlining\0"),
                         ),
@@ -810,26 +841,19 @@ impl JSInliner {
                     );
                 }
             }
-            return WasmInlineResult {
-                can_inline_body: false,
-                body_start: std::ptr::null_mut::<Node>(),
-                body_end: std::ptr::null_mut::<Node>(),
-            };
+            return WasmInlineResult { can_inline_body: false, body_start: ptr::null_mut(), body_end: ptr::null_mut() };
         }
-        if NodeProperties::is_exceptional_call(
-            (*call_node).base.base.base.to_node_ptr(),
-            std::ptr::null_mut::<*mut Node>(),
-        ) {
+        if NodeProperties::is_exceptional_call((*call_node).base.base.base.to_node_ptr(), ptr::null_mut()) {
             // TODO(14034): It would be useful to also support inlining of wasm
             // functions if they are surrounded by a try block which requires further
             // work, so that the wasm trap gets forwarded to the corresponding catch
             // block.
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
+            if V8_FLAGS.trace_turbo_inlining.to_value() {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 62>(
+                    shl(
+                        shl::<StdoutStream, _>(
                             t.live(),
                             rt::literal(b"- not inlining: wasm inlining into try catch is not supported\0"),
                         ),
@@ -837,11 +861,7 @@ impl JSInliner {
                     );
                 }
             }
-            return WasmInlineResult {
-                can_inline_body: false,
-                body_start: std::ptr::null_mut::<Node>(),
-                body_end: std::ptr::null_mut::<Node>(),
-            };
+            return WasmInlineResult { can_inline_body: false, body_start: ptr::null_mut(), body_end: ptr::null_mut() };
         }
         let _graph_scope = rt::scoped(SubgraphScope::new(Self::graph(this)));
         let call_pos = SourcePositionTable::get_source_position(
@@ -850,9 +870,7 @@ impl JSInliner {
         );
         // Calculate hypothetical inlining id, so if we can't inline, we do not add
         // the wasm function to the list of inlined functions.
-        let inlining_id = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
-            OptimizedCompilationInfo::inlined_functions((*this).info),
-        ) as i32;
+        let inlining_id = vector::size(OptimizedCompilationInfo::inlined_functions((*this).info)) as i32;
         let can_inline_body = try_wasm_inlining(
             fct_index,
             native_module,
@@ -864,7 +882,7 @@ impl JSInliner {
             let actual_id = OptimizedCompilationInfo::add_inlined_function(
                 (*this).info,
                 SharedFunctionInfoRef::object(&JSWasmCallParameters::shared_fct_info(wasm_call_params)),
-                Handle::<BytecodeArray>::new(),
+                Handle::new(),
                 call_pos,
             );
             check_eq!(inlining_id, actual_id, c"inlining_id == actual_id");
@@ -886,11 +904,7 @@ impl JSInliner {
             get_type_canonicalizer(),
             WasmModule::canonical_sig_id(
                 module,
-                (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-                    &raw const (*module).functions,
-                    fct_index as usize,
-                ))
-                .sig_index,
+                (*vector::index(&raw const (*module).functions, fct_index as usize)).sig_index,
             ),
         );
         // Try "full" inlining of very simple wasm functions (mainly getters / setters
@@ -905,7 +919,7 @@ impl JSInliner {
         let subgraph_min_node_id: usize;
         {
             let _scope = rt::scoped(SubgraphScope::new(Self::graph(this)));
-            TFGraph::set_end(Self::graph(this), std::ptr::null_mut::<Node>());
+            TFGraph::set_end(Self::graph(this), ptr::null_mut());
             // Create a nested frame state inside the frame state attached to the
             // call; this will ensure that lazy deoptimizations at this point will
             // still return the result of the Wasm function call.
@@ -923,15 +937,13 @@ impl JSInliner {
             // are not inserted by the inlinee but were already part of the graph to the
             // surrounding exception handler, if present.
             subgraph_min_node_id = TFGraph::node_count(Self::graph(this));
-            let internal_function = DirectHandle::<WasmInternalFunction>::from_handle(
-                JSWasmCallParameters::internal_function(wasm_call_params),
-            );
-            let implicit_arg = Handle::<TrustedObject>::from_handle::<Union<WasmTrustedInstanceData, WasmImportData>>(
-                JSHeapBroker::canonical_persistent_handle_union::<Union<WasmTrustedInstanceData, WasmImportData>>(
-                    Self::broker(this),
-                    WasmInternalFunction::implicit_arg(internal_function.arrow().arrow().arrow()),
-                ),
-            );
+            let internal_function =
+                DirectHandle::from_handle(JSWasmCallParameters::internal_function(wasm_call_params));
+            let implicit_arg = Handle::<TrustedObject>::from_handle(JSHeapBroker::canonical_persistent_handle_union(
+                Self::broker(this),
+                WasmInternalFunction::implicit_arg(internal_function.arrow().arrow().arrow()),
+            ));
+            // DCHECK_IMPLIES(inline_result.can_inline_body, is_wasm_trusted_instance_data(*implicit_arg));
             build_inlined_js_to_wasm_wrapper(
                 TFGraph::zone(Self::graph(this)),
                 Self::jsgraph(this) as *mut MachineGraph,
@@ -946,7 +958,7 @@ impl JSInliner {
             wrapper_end_node = TFGraph::end(Self::graph(this));
         }
         let start = StartNode::new(wrapper_start_node);
-        let mut exception_target: *mut Node = std::ptr::null_mut::<Node>();
+        let mut exception_target: *mut Node = ptr::null_mut();
         NodeProperties::is_exceptional_call(node, &raw mut exception_target);
         // If we are inlining into a surrounding exception handler, we collect all
         // potentially throwing nodes within the inlinee that are not handled locally
@@ -971,7 +983,8 @@ impl JSInliner {
                 if Operator::has_property(Node::op(subnode), OperatorProperty::NoThrow) {
                     continue;
                 }
-                if !NodeProperties::is_exceptional_call(subnode, std::ptr::null_mut::<*mut Node>()) {
+                if !NodeProperties::is_exceptional_call(subnode, ptr::null_mut()) {
+                    rt::dcheck!(2 == Operator::control_output_count(Node::op(subnode)));
                     NodeVector::push_back_copy(&raw mut uncaught_subcalls, &raw const subnode);
                 }
             }
@@ -980,7 +993,7 @@ impl JSInliner {
         // Note: We can only inline wasm functions of a single wasm module into any
         // given JavaScript function (due to the WasmGCLowering being dependent on
         // module-specific type indices).
-        let mut wasm_fct_call: *mut Node = std::ptr::null_mut::<Node>();
+        let mut wasm_fct_call: *mut Node = ptr::null_mut();
         if inline_result.can_inline_body {
             rt::local!(
                 inlined_nodes =
@@ -1001,6 +1014,7 @@ impl JSInliner {
                     break;
                 }
             }
+            rt::dcheck!(!wasm_fct_call.is_null());
         }
         let context = NodeProperties::get_context_input(node);
         let frame_state = NodeProperties::get_frame_state_input(node);
@@ -1068,7 +1082,7 @@ impl JSInliner {
         .base
         .base
         .to_node_ptr();
-        let check_point = TFGraph::new_node_node_node_operator_3(
+        let check_point = TFGraph::new_node_with_3_nodes(
             Self::graph(this),
             CommonOperatorBuilder::checkpoint(Self::common(this)),
             frame_state_inside,
@@ -1118,13 +1132,18 @@ impl JSInliner {
         }
         // 2) Handle all graph terminators for the callee.
         // Special case here: There is only one call terminator.
+        rt::dcheck!(Node::inputs(inlinee_end).count() == 1);
         let terminator = Node::inputs(inlinee_end).begin().deref();
+        rt::dcheck!(matches!(Node::opcode(terminator), IrOpcodeValue::Return));
         Node::kill(inlinee_end);
         // 3) Rewire unhandled calls to the handler.
         // This is not supported yet resulting in exceptional calls being treated
         // as non-inlineable.
+        rt::dcheck!(!NodeProperties::is_exceptional_call(call, ptr::null_mut()));
         // 4) Handle return values.
         let return_values = Node::input_count(terminator);
+        rt::dcheck!(return_values >= 3);
+        rt::dcheck!(return_values <= 4);
         // Subtract effect, control and drop count.
         let return_count = return_values.wrapping_sub(3);
         let effect_output = Node::input_at(terminator, return_count.wrapping_add(1));
@@ -1145,8 +1164,8 @@ impl JSInliner {
                     } else {
                         JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr()
                     },
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
             }
             UseEdgesIterator::inc(&raw mut begin_2);
@@ -1165,6 +1184,8 @@ impl JSInliner {
     /// Can be used by inlining heuristics or by testing code directly, without
     /// using the above generic reducer interface of the inlining machinery.
     pub unsafe fn reduce_js_call(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(IrOpcode::is_inlinee_opcode(Node::opcode(node)));
+        rt::dcheck!(!matches!(Node::opcode(node), IrOpcodeValue::JSWasmCall));
         let call = JSCallAccessor::new(node);
         if Node::input_count(node) > Code::MAX_ARGUMENTS - 10 {
             // We don't attempt to inline calls with too many inputs (note that we
@@ -1181,12 +1202,12 @@ impl JSInliner {
         if !shared_info.has_value() {
             return Reducer::no_change();
         }
-        let outer_shared_info = make_ref_handle::<SharedFunctionInfo, SharedFunctionInfoRef>(
+        let outer_shared_info = make_ref_handle::<_, SharedFunctionInfoRef>(
             Self::broker(this),
             OptimizedCompilationInfo::shared_info((*this).info),
         );
         let inlineability = SharedFunctionInfoRef::get_inlineability(
-            ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut shared_info.arrow()),
+            ArrowOperatorHelper::arrow(&mut shared_info.arrow()),
             CodeKind::TURBOFAN_JS,
             Self::broker(this),
         );
@@ -1196,28 +1217,12 @@ impl JSInliner {
             // another optimization job failed too often.
             let _cmp = cmp_eq_impl_shared_function_info_inlineability(inlineability, any_of::<tuple_2_2<*const SharedFunctionInfoInlineability, *const SharedFunctionInfoInlineability>>::new(&SharedFunctionInfoInlineability::HasOptimizationDisabled, &SharedFunctionInfoInlineability::MayContainBreakPoints));
             rt::check!(_cmp, v8_fatal, c"inlineability == turboshaft::any_of(SharedFunctionInfo::kHasOptimizationDisabled, SharedFunctionInfo::kMayContainBreakPoints)");
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 70>(
-                            shl_shared_function_info_ref(
-                                shl::<StdoutStream, 7>(
-                                    shl_shared_function_info_ref(
-                                        shl::<StdoutStream, 14>(t.live(), rt::literal(b"Not inlining \0")),
-                                        shared_info.deref(),
-                                    ),
-                                    rt::literal(b" into \0"),
-                                ),
-                                outer_shared_info,
-                            ),
-                            rt::literal(b" because it had its optimization disabled or may contain breakpoints.\0"),
-                        ),
-                        rt::literal(b"\n\0"),
-                    );
-                }
-            }
+            trace!(
+                t,
+                shared_info,
+                outer_shared_info,
+                b" because it had its optimization disabled or may contain breakpoints.\0"
+            );
             return Reducer::no_change();
         }
         // NOTE: Even though we bailout in the HasOptimizationDisabled case above, we
@@ -1225,63 +1230,17 @@ impl JSInliner {
 
         // Constructor must be constructable.
         if matches!(Node::opcode(node), IrOpcodeValue::JSConstruct)
-            && !is_constructable(SharedFunctionInfoRef::kind(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow(),
-            )))
+            && !is_constructable(SharedFunctionInfoRef::kind(ArrowOperatorHelper::arrow(&mut shared_info.arrow())))
         {
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 43>(
-                            shl_shared_function_info_ref(
-                                shl::<StdoutStream, 7>(
-                                    shl_shared_function_info_ref(
-                                        shl::<StdoutStream, 14>(t.live(), rt::literal(b"Not inlining \0")),
-                                        shared_info.deref(),
-                                    ),
-                                    rt::literal(b" into \0"),
-                                ),
-                                outer_shared_info,
-                            ),
-                            rt::literal(b" because constructor is not constructable.\0"),
-                        ),
-                        rt::literal(b"\n\0"),
-                    );
-                }
-            }
+            trace!(t, shared_info, outer_shared_info, b" because constructor is not constructable.\0");
             return Reducer::no_change();
         }
         // Class constructors are callable, but [[Call]] will raise an exception.
         // See ES6 section 9.2.1 [[Call]] ( thisArgument, argumentsList ).
         if matches!(Node::opcode(node), IrOpcodeValue::JSCall)
-            && is_class_constructor(SharedFunctionInfoRef::kind(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow(),
-            )))
+            && is_class_constructor(SharedFunctionInfoRef::kind(ArrowOperatorHelper::arrow(&mut shared_info.arrow())))
         {
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 40>(
-                            shl_shared_function_info_ref(
-                                shl::<StdoutStream, 7>(
-                                    shl_shared_function_info_ref(
-                                        shl::<StdoutStream, 14>(t.live(), rt::literal(b"Not inlining \0")),
-                                        shared_info.deref(),
-                                    ),
-                                    rt::literal(b" into \0"),
-                                ),
-                                outer_shared_info,
-                            ),
-                            rt::literal(b" because callee is a class constructor.\0"),
-                        ),
-                        rt::literal(b"\n\0"),
-                    );
-                }
-            }
+            trace!(t, shared_info, outer_shared_info, b" because callee is a class constructor.\0");
             return Reducer::no_change();
         }
         // To ensure inlining always terminates, we have an upper limit on inlining
@@ -1291,33 +1250,17 @@ impl JSInliner {
         while matches!(Node::opcode(frame_state), IrOpcodeValue::FrameState) {
             nesting_level = nesting_level.wrapping_add(1);
             if nesting_level > MAX_DEPTH_FOR_INLINING {
-                if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                    {
-                        rt::temp!(t, StdoutStream);
-                        StdoutStream::construct(t.p());
-                        shl::<StdoutStream, 2>(
-                            shl::<StdoutStream, 68>(
-                                shl_shared_function_info_ref(
-                                    shl::<StdoutStream, 7>(
-                                        shl_shared_function_info_ref(
-                                            shl::<StdoutStream, 14>(t.live(), rt::literal(b"Not inlining \0")),
-                                            shared_info.deref(),
-                                        ),
-                                        rt::literal(b" into \0"),
-                                    ),
-                                    outer_shared_info,
-                                ),
-                                rt::literal(b" because call has exceeded the maximum depth for function inlining.\0"),
-                            ),
-                            rt::literal(b"\n\0"),
-                        );
-                    }
-                }
+                trace!(
+                    t,
+                    shared_info,
+                    outer_shared_info,
+                    b" because call has exceeded the maximum depth for function inlining.\0"
+                );
                 return Reducer::no_change();
             }
             frame_state = FrameState::new(frame_state).outer_frame_state();
         }
-        let mut exception_target: *mut Node = std::ptr::null_mut::<Node>();
+        let mut exception_target: *mut Node = ptr::null_mut();
         NodeProperties::is_exceptional_call(node, &raw mut exception_target);
         // JSInliningHeuristic has already filtered candidates without a BytecodeArray
         // based on SharedFunctionInfoRef::get_inlineability. For the inlineable ones
@@ -1325,18 +1268,12 @@ impl JSInliner {
         // prevents it from getting flushed.  Therefore, the following check should
         // always hold true.
         check!(
-            SharedFunctionInfoRef::is_compiled(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow()
-            )),
+            SharedFunctionInfoRef::is_compiled(ArrowOperatorHelper::arrow(&mut shared_info.arrow())),
             c"shared_info->is_compiled()"
         );
         if OptimizedCompilationInfo::source_positions((*this).info)
-            && !SharedFunctionInfo::are_source_positions_available::<LocalIsolate>(
-                SharedFunctionInfoRef::object(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                    &mut shared_info.arrow(),
-                ))
-                .arrow()
-                .arrow(),
+            && !SharedFunctionInfo::are_source_positions_available(
+                SharedFunctionInfoRef::object(ArrowOperatorHelper::arrow(&mut shared_info.arrow())).arrow().arrow(),
                 JSHeapBroker::local_isolate_or_isolate(Self::broker(this)),
             )
         {
@@ -1346,43 +1283,22 @@ impl JSInliner {
             // positions should only be missing here if there is a race between 1)
             // enabling/disabling the debugger/profiler, and 2) this compile job.
             // In that case, we simply don't inline.
-            if V8_FLAGS.trace_turbo_inlining.to_bool() {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    shl::<StdoutStream, 2>(
-                        shl::<StdoutStream, 39>(
-                            shl_shared_function_info_ref(
-                                shl::<StdoutStream, 7>(
-                                    shl_shared_function_info_ref(
-                                        shl::<StdoutStream, 14>(t.live(), rt::literal(b"Not inlining \0")),
-                                        shared_info.deref(),
-                                    ),
-                                    rt::literal(b" into \0"),
-                                ),
-                                outer_shared_info,
-                            ),
-                            rt::literal(b" because source positions are missing.\0"),
-                        ),
-                        rt::literal(b"\n\0"),
-                    );
-                }
-            }
+            trace!(t, shared_info, outer_shared_info, b" because source positions are missing.\0");
             return Reducer::no_change();
         }
         // Determine the target's feedback vector and its context.
-        let mut context = std::ptr::null_mut::<Node>();
+        let mut context = ptr::null_mut::<Node>();
         let feedback_cell = Self::determine_call_context(this, node, &raw mut context);
-        if V8_FLAGS.trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_value() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl::<StdoutStream, 2>(
-                    shl_4::<StdoutStream, *const i8, CharTraitsI8>(
+                shl(
+                    shl_4::<_, *const i8, _>(
                         shl_shared_function_info_ref(
-                            shl::<StdoutStream, 7>(
+                            shl(
                                 shl_shared_function_info_ref(
-                                    shl::<StdoutStream, 10>(t.live(), rt::literal(b"Inlining \0")),
+                                    shl::<StdoutStream, _>(t.live(), rt::literal(b"Inlining \0")),
                                     shared_info.deref(),
                                 ),
                                 rt::literal(b" into \0"),
@@ -1400,19 +1316,17 @@ impl JSInliner {
         // We shall not bailout from inlining if we got here.
 
         let bytecode_array = SharedFunctionInfoRef::get_bytecode_array(
-            ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut shared_info.arrow()),
+            ArrowOperatorHelper::arrow(&mut shared_info.arrow()),
             Self::broker(this),
         );
         // Remember that we inlined this function.
         let inlining_id = OptimizedCompilationInfo::add_inlined_function(
             (*this).info,
-            SharedFunctionInfoRef::object(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow(),
-            )),
+            SharedFunctionInfoRef::object(ArrowOperatorHelper::arrow(&mut shared_info.arrow())),
             BytecodeArrayRef::object(&raw const bytecode_array),
             SourcePositionTable::get_source_position((*this).source_positions, node),
         );
-        if V8_FLAGS.profile_guided_optimization.to_bool()
+        if V8_FLAGS.profile_guided_optimization.to_value()
             && FeedbackCellRef::feedback_vector(&raw const feedback_cell, Self::broker(this)).has_value()
             && FeedbackVector::invocation_count_before_stable_with_relaxed_load_tag(
                 FeedbackVectorRef::object(
@@ -1422,7 +1336,7 @@ impl JSInliner {
                 .arrow(),
                 RELAXED_LOAD,
             ) as i32
-                > V8_FLAGS.invocation_count_for_early_optimization.to_i32()
+                > V8_FLAGS.invocation_count_for_early_optimization.to_value()
         {
             OptimizedCompilationInfo::set_could_not_inline_all_candidates((*this).info);
         }
@@ -1485,7 +1399,8 @@ impl JSInliner {
                 if Operator::has_property(Node::op(subnode), OperatorProperty::NoThrow) {
                     continue;
                 }
-                if !NodeProperties::is_exceptional_call(subnode, std::ptr::null_mut::<*mut Node>()) {
+                if !NodeProperties::is_exceptional_call(subnode, ptr::null_mut()) {
+                    rt::dcheck!(2 == Operator::control_output_count(Node::op(subnode)));
                     NodeVector::push_back_copy(&raw mut uncaught_subcalls, &raw const subnode);
                 }
             }
@@ -1510,30 +1425,28 @@ impl JSInliner {
                 let mut effect = n.base.base.effect();
                 let control = n.base.base.control();
                 let m = HeapObjectMatcher::new(new_target);
-                let frame_state_inside: *mut Node =
-                    if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-                        &raw const m.base,
-                    ) && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
-                    {
-                        // If {new_target} is a JSFunction, then we cannot deopt in the
-                        // new_object call. Therefore we do not need the artificial frame state.
-                        frame_state.base.base.to_node_ptr()
-                    } else {
-                        Self::create_artificial_frame_state(
-                            this,
-                            node,
-                            frame_state,
-                            JSConstructNode::argument_count(&raw const n),
-                            FrameStateType::ConstructCreateStub,
-                            shared_info.deref(),
-                            OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(bytecode_array),
-                            caller_context,
-                            std::ptr::null_mut::<Node>(),
-                        )
-                        .base
-                        .base
-                        .to_node_ptr()
-                    };
+                let frame_state_inside: *mut Node = if ValueMatcher::has_resolved_value(&raw const m.base)
+                    && ObjectRef::is_js_function(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
+                {
+                    // If {new_target} is a JSFunction, then we cannot deopt in the
+                    // new_object call. Therefore we do not need the artificial frame state.
+                    frame_state.base.base.to_node_ptr()
+                } else {
+                    Self::create_artificial_frame_state(
+                        this,
+                        node,
+                        frame_state,
+                        JSConstructNode::argument_count(&raw const n),
+                        FrameStateType::ConstructCreateStub,
+                        shared_info.deref(),
+                        OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(bytecode_array),
+                        caller_context,
+                        ptr::null_mut(),
+                    )
+                    .base
+                    .base
+                    .to_node_ptr()
+                };
                 let create = TFGraph::new_node_node_node_node(
                     Self::graph(this),
                     JSOperatorBuilder::create(Self::javascript(this)),
@@ -1554,12 +1467,12 @@ impl JSInliner {
                 // Insert a check of the return value to determine whether the return
                 // value or the implicit receiver should be selected as a result of the
                 // call.
-                let check = TFGraph::new_node_operator_node(
+                let check = TFGraph::new_node_with_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::object_is_receiver(Self::simplified(this)),
                     node,
                 );
-                let result = TFGraph::new_node_node_node_operator_3(
+                let result = TFGraph::new_node_with_3_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::select(
                         Self::common(this),
@@ -1576,35 +1489,35 @@ impl JSInliner {
                     this as *mut AdvancedReducer,
                     dummy,
                     result,
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
-            } else if is_derived_constructor(SharedFunctionInfoRef::kind(
-                ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(&mut shared_info.arrow()),
-            )) {
+            } else if is_derived_constructor(SharedFunctionInfoRef::kind(ArrowOperatorHelper::arrow(
+                &mut shared_info.arrow(),
+            ))) {
                 let node_success = NodeProperties::find_successful_control_projection(node);
-                let is_receiver = TFGraph::new_node_operator_node(
+                let is_receiver = TFGraph::new_node_with_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::object_is_receiver(Self::simplified(this)),
                     node,
                 );
-                let branch_is_receiver = TFGraph::new_node_node_operator_node(
+                let branch_is_receiver = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::branch(Self::common(this), BranchHint::None, BranchSemantics::Unspecified),
                     is_receiver,
                     node_success,
                 );
-                let branch_is_receiver_true = TFGraph::new_node_operator_node(
+                let branch_is_receiver_true = TFGraph::new_node_with_node(
                     Self::graph(this),
                     CommonOperatorBuilder::if_true(Self::common(this)),
                     branch_is_receiver,
                 );
-                let mut branch_is_receiver_false = TFGraph::new_node_operator_node(
+                let mut branch_is_receiver_false = TFGraph::new_node_with_node(
                     Self::graph(this),
                     CommonOperatorBuilder::if_false(Self::common(this)),
                     branch_is_receiver,
                 );
-                branch_is_receiver_false = TFGraph::new_node_node_node_node_16(
+                branch_is_receiver_false = TFGraph::new_node_with_4_nodes(
                     Self::graph(this),
                     JSOperatorBuilder::call_runtime(
                         Self::javascript(this),
@@ -1616,7 +1529,7 @@ impl JSInliner {
                     branch_is_receiver_false,
                 );
                 NodeVector::push_back_copy(&raw mut uncaught_subcalls, &raw const branch_is_receiver_false);
-                branch_is_receiver_false = TFGraph::new_node_node_operator_node(
+                branch_is_receiver_false = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::throw(Self::common(this)),
                     branch_is_receiver_false,
@@ -1650,18 +1563,14 @@ impl JSInliner {
                 shared_info.deref(),
                 OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(bytecode_array),
                 caller_context,
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
             );
         }
         // Insert a JSConvertReceiver node for sloppy callees. Note that the context
         // passed into this node has to be the callees context (loaded above).
         if matches!(Node::opcode(node), IrOpcodeValue::JSCall)
-            && is_sloppy(SharedFunctionInfoRef::language_mode(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow(),
-            )))
-            && !SharedFunctionInfoRef::native(ArrowOperatorHelper::<SharedFunctionInfoRef>::arrow(
-                &mut shared_info.arrow(),
-            ))
+            && is_sloppy(SharedFunctionInfoRef::language_mode(ArrowOperatorHelper::arrow(&mut shared_info.arrow())))
+            && !SharedFunctionInfoRef::native(ArrowOperatorHelper::arrow(&mut shared_info.arrow()))
         {
             let mut effect = Effect::new(NodeProperties::get_effect_input(node, 0));
             if NodeProperties::can_be_primitive(Self::broker(this), call.receiver(), effect) {
@@ -1704,6 +1613,8 @@ impl JSInliner {
         // Insert inlined extra arguments if required. The callees formal parameter
         // count have to match the number of arguments passed to the call.
         let parameter_count = BytecodeArrayRef::parameter_count_without_receiver(&raw const bytecode_array) as i32;
+        // DCHECK_EQ(parameter_count, shared_info ->internal_formal_parameter_count_without_receiver_deprecated());
+        // DCHECK_EQ(parameter_count, start.FormalParameterCountWithoutReceiver());
         if call.argument_count() != parameter_count {
             frame_state = Self::create_artificial_frame_state(
                 this,
@@ -1713,8 +1624,8 @@ impl JSInliner {
                 FrameStateType::InlinedExtraArguments,
                 shared_info.deref(),
                 OptionalBytecodeArrayRef::from_ref_bytecode_array_ref(bytecode_array),
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
         }
         Self::inline_call(

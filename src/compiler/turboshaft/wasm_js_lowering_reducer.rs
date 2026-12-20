@@ -4,35 +4,31 @@
 //
 // From src/compiler/turboshaft/wasm-js-lowering-reducer.h
 
+use std::ptr;
 use crate::src::base::flags::Flags;
 use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
 use crate::src::base::template_meta_programming::list::List1WasmJSLoweringReducer;
 use crate::src::base::vector::ConstVector;
-use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::{BranchHint, StubCallMode};
 use crate::src::compiler::common_operator::TrapId;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::frame_states::FrameStateInfo;
-use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterfaceMaglevAssertTypesReducer, ConditionWithHint,
-    ControlFlowHelperIfStateMaglevAssertTypesReducer, EmitProjectionReducer, GraphEmitter, ReducerBase, StackBottom,
+    ControlFlowHelperIfStateMaglevAssertTypesReducer, GraphEmitter, StackBottom,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::Graph;
-use crate::src::compiler::turboshaft::index::{
-    CallTarget, ConstOrV, EagerFrameState, LazyFrameState, None_, OpIndex, OptionalV, V, Word32,
-};
+use crate::src::compiler::turboshaft::index::{ConstOrV, EagerFrameState, LazyFrameState, None_, OptionalV, V, Word32};
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducerMaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::operations::{FrameStateOp, OpEffects, Operation, OperationT, TSCallDescriptor};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::wasm_graph_assembler::get_builtin_call_descriptor;
 use crate::src::execution::isolate::Isolate;
 use crate::src::utils::utils::BytecodeOffset;
@@ -95,44 +91,31 @@ impl WasmJSLoweringReducer {
         trap_id: TrapId,
     ) -> V<None_> {
         let should_trap: V<Word32> = if negated {
-            AssemblerOpInterfaceMaglevAssertTypesReducer::word32_equal(
+            AssemblerOpInterfaceMaglevAssertTypesReducer::word32_equal_stack_check_lowering_reducer(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(condition),
-                ConstOrV::<Word32, u32>::new(0),
+                ConstOrV::new(0),
             )
         } else {
             condition
         };
         {
             let mut state = rt::room!(ControlFlowHelperIfStateMaglevAssertTypesReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(should_trap, BranchHint::False),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    Self::lower_wasm_trap(this, frame_state, trap_id);
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConditionWithHint::new(should_trap, BranchHint::False),
+                &raw mut state,
+            ) {
+                Self::lower_wasm_trap(this, frame_state, trap_id);
+                AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
+            AssemblerOpInterfaceMaglevAssertTypesReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            );
         }
         V::invalid()
     }
@@ -140,6 +123,7 @@ impl WasmJSLoweringReducer {
     #[inline]
     pub unsafe fn lower_wasm_trap(this: *mut Self, frame_state: OptionalV<EagerFrameState>, trap_id: TrapId) {
         // All wasm_trap nodes in JS need to have a FrameState.
+        // DCHECK(frame_state.valid());
         let trap = trap_id;
         let needs_frame_state = true;
         let tf_descriptor = get_builtin_call_descriptor(
@@ -154,7 +138,7 @@ impl WasmJSLoweringReducer {
             CanThrow::new(true),
             LazyDeoptOnThrow::new(false),
             AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
-            std::ptr::null::<JSWasmCallParameters>(),
+            ptr::null(),
         );
         let new_frame_state = Self::create_frame_state_for_stack_trace(this, frame_state.value());
         let call_target = AssemblerOpInterfaceMaglevAssertTypesReducer::number_constant_f64_assembler(
@@ -164,13 +148,14 @@ impl WasmJSLoweringReducer {
         .base;
         AssemblerOpInterfaceMaglevAssertTypesReducer::call_lazy_frame_state_any_or_none::<
             StackCheckLoweringReducer<StoreStoreEliminationReducer<Self>>,
-            AssemblerOpInterfaceMaglevAssertTypesReducer,
+            AssemblerMaglevAssertTypesReducer,
+            List1WasmJSLoweringReducer,
             GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<CallTarget>::from_op_index(call_target),
-            OptionalV::<LazyFrameState>::from_v(new_frame_state),
-            ConstVector::<OpIndex>::new(),
+            V::from_op_index(call_target),
+            OptionalV::from_v(new_frame_state),
+            ConstVector::new(),
             ts_descriptor,
             OpEffects::new().can_call_anything(),
         );
@@ -183,7 +168,6 @@ impl WasmJSLoweringReducer {
         ))); // The trap builtin never returns.
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn create_frame_state_for_stack_trace(
         this: *mut Self,
@@ -202,12 +186,13 @@ impl WasmJSLoweringReducer {
         let data = (*frame_state_op).data;
         let info = (*data).frame_state_info;
         let origin = AssemblerMaglevAssertTypesReducer::current_operation_origin(Self::asm(this));
-        let offset = (*GrowingOpIndexSidetable::<SourcePosition>::index(
+        // DCHECK(origin.valid());
+        let offset = (*GrowingOpIndexSidetable::index(
             Graph::source_positions(AssemblerMaglevAssertTypesReducer::input_graph(Self::asm(this))),
             origin.base,
         ))
         .script_offset();
-        let new_info = Zone::make::<FrameStateInfo>(
+        let new_info = Zone::make(
             AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
             FrameStateInfo::new(
                 BytecodeOffset::new(offset),
@@ -215,7 +200,7 @@ impl WasmJSLoweringReducer {
                 FrameStateInfo::function_info(info),
             ),
         ) as *const FrameStateInfo;
-        let new_data = Zone::make::<FrameStateData>(
+        let new_data = Zone::make(
             AssemblerMaglevAssertTypesReducer::graph_zone(Self::asm(this)),
             FrameStateData {
                 frame_state_info: new_info,
@@ -227,19 +212,14 @@ impl WasmJSLoweringReducer {
         AssemblerOpInterfaceMaglevAssertTypesReducer::frame_state_2::<
             LazyFrameState,
             StackCheckLoweringReducer<StoreStoreEliminationReducer<Self>>,
-            ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
             AssemblerMaglevAssertTypesReducer,
-            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
-            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
+            List1WasmJSLoweringReducer,
+            List1WasmJSLoweringReducer,
             (),
-            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
             (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            OperationT::<FrameStateOp>::inputs_2(frame_state_op as *const OperationT<FrameStateOp>),
+            OperationT::inputs(frame_state_op as *const OperationT<FrameStateOp>),
             (*frame_state_op).inlined,
             new_data,
         )
@@ -248,9 +228,3 @@ impl WasmJSLoweringReducer {
 
 rt::forward!(WasmJSLoweringReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
 rt::forward!(WasmJSLoweringReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/wasm_js_lowering_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

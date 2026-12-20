@@ -5,7 +5,7 @@
 // From src/common/operation.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -86,4 +86,4 @@ pub unsafe fn print_operation(os: *mut ostream, operation: Operation) -> *mut os
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<Operation>: print_opcode(os: Self, operation: Operation) -> Self = print_operation);
+rt::forward!(*mut ostream as OpShl<Operation>: op_shl(os: Self, operation: Operation) -> Self = print_operation);

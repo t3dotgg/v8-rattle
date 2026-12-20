@@ -54,7 +54,7 @@ where
 }
 
 impl istream {
-    pub unsafe fn shr_usize(this: *mut Self, __n: *mut usize) -> *mut Self { __input_arithmetic::<usize>(this, __n) }
+    pub unsafe fn shr_usize(this: *mut Self, __n: *mut usize) -> *mut Self { __input_arithmetic(this, __n) }
 
     pub unsafe fn get(this: *mut Self) -> i32 {
         let mut state = ios_base::GOODBIT;

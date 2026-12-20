@@ -112,21 +112,25 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::maglev::x64::maglev_ir_x64::ReduceInterruptBudgetType;
 use crate::src::objects::objects::ObjectConversion;
+use std::ptr;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_1028_VALUE, SOURCE_LOCATION_IMPL_1108_VALUE, SOURCE_LOCATION_IMPL_1109_VALUE,
     SOURCE_LOCATION_IMPL_1120_VALUE, SOURCE_LOCATION_IMPL_1138_VALUE, SOURCE_LOCATION_IMPL_1162_VALUE,
-    SOURCE_LOCATION_IMPL_1244_VALUE, SOURCE_LOCATION_IMPL_1295_VALUE, SOURCE_LOCATION_IMPL_1318_VALUE,
-    SOURCE_LOCATION_IMPL_1320_VALUE, SOURCE_LOCATION_IMPL_1334_VALUE, SOURCE_LOCATION_IMPL_1335_VALUE,
+    SOURCE_LOCATION_IMPL_1192_VALUE, SOURCE_LOCATION_IMPL_1244_VALUE, SOURCE_LOCATION_IMPL_1286_VALUE,
+    SOURCE_LOCATION_IMPL_1295_VALUE, SOURCE_LOCATION_IMPL_1318_VALUE, SOURCE_LOCATION_IMPL_1320_VALUE,
+    SOURCE_LOCATION_IMPL_1334_VALUE, SOURCE_LOCATION_IMPL_1335_VALUE, SOURCE_LOCATION_IMPL_1342_VALUE,
     SOURCE_LOCATION_IMPL_1380_VALUE, SOURCE_LOCATION_IMPL_1387_VALUE, SOURCE_LOCATION_IMPL_1435_VALUE,
-    SOURCE_LOCATION_IMPL_1477_VALUE, SOURCE_LOCATION_IMPL_1499_VALUE, SOURCE_LOCATION_IMPL_1502_VALUE,
-    SOURCE_LOCATION_IMPL_1544_VALUE, SOURCE_LOCATION_IMPL_1571_VALUE, SOURCE_LOCATION_IMPL_1590_VALUE,
-    SOURCE_LOCATION_IMPL_1591_VALUE, SOURCE_LOCATION_IMPL_1602_VALUE, SOURCE_LOCATION_IMPL_1716_VALUE,
-    SOURCE_LOCATION_IMPL_1740_VALUE, SOURCE_LOCATION_IMPL_1773_VALUE, SOURCE_LOCATION_IMPL_1774_VALUE,
-    SOURCE_LOCATION_IMPL_1810_VALUE, SOURCE_LOCATION_IMPL_1816_VALUE, SOURCE_LOCATION_IMPL_1838_VALUE,
-    SOURCE_LOCATION_IMPL_1870_VALUE, SOURCE_LOCATION_IMPL_1879_VALUE, SOURCE_LOCATION_IMPL_1909_VALUE,
-    SOURCE_LOCATION_IMPL_1910_VALUE, SOURCE_LOCATION_IMPL_1939_VALUE, SOURCE_LOCATION_IMPL_1996_VALUE,
-    SOURCE_LOCATION_IMPL_954_VALUE, SOURCE_LOCATION_IMPL_981_VALUE,
+    SOURCE_LOCATION_IMPL_1477_VALUE, SOURCE_LOCATION_IMPL_1495_VALUE, SOURCE_LOCATION_IMPL_1499_VALUE,
+    SOURCE_LOCATION_IMPL_1502_VALUE, SOURCE_LOCATION_IMPL_1544_VALUE, SOURCE_LOCATION_IMPL_1562_VALUE,
+    SOURCE_LOCATION_IMPL_1571_VALUE, SOURCE_LOCATION_IMPL_1590_VALUE, SOURCE_LOCATION_IMPL_1591_VALUE,
+    SOURCE_LOCATION_IMPL_1602_VALUE, SOURCE_LOCATION_IMPL_1614_VALUE, SOURCE_LOCATION_IMPL_1634_VALUE,
+    SOURCE_LOCATION_IMPL_1644_VALUE, SOURCE_LOCATION_IMPL_1716_VALUE, SOURCE_LOCATION_IMPL_1740_VALUE,
+    SOURCE_LOCATION_IMPL_1773_VALUE, SOURCE_LOCATION_IMPL_1774_VALUE, SOURCE_LOCATION_IMPL_1810_VALUE,
+    SOURCE_LOCATION_IMPL_1816_VALUE, SOURCE_LOCATION_IMPL_1838_VALUE, SOURCE_LOCATION_IMPL_1870_VALUE,
+    SOURCE_LOCATION_IMPL_1879_VALUE, SOURCE_LOCATION_IMPL_1909_VALUE, SOURCE_LOCATION_IMPL_1910_VALUE,
+    SOURCE_LOCATION_IMPL_1939_VALUE, SOURCE_LOCATION_IMPL_1996_VALUE, SOURCE_LOCATION_IMPL_954_VALUE,
+    SOURCE_LOCATION_IMPL_981_VALUE,
 };
 #[cfg(feature = "builtins")]
 use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceBytecodeHandlerReducer;
@@ -164,12 +168,14 @@ use crate::src::builtins::builtins_string_gen::CopyStringCharactersValue;
 use crate::src::codegen::code_stub_assembler;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::code_stub_assembler::{
-    BuildFastLoopValue, CalculateNewElementsCapacityValue, CopyFixedArrayElementsValue, CopyFixedArrayElementsValue_2,
-    ExtractFixedArrayValue, ExtractFixedArrayValue_2, ExtractFixedArrayValue_3,
-    ExtractFixedDoubleArrayFillingHolesValue, ExtractFixedDoubleArrayFillingHolesValue_2, ExtractToFixedArrayValue,
-    ExtractToFixedArrayValue_2, LookupBinaryValue, LookupBinaryValue_2, LookupLinearValue, LookupValue,
-    NameDictionaryLookupValue, NameDictionaryLookupValue_2, NameDictionaryLookupValue_3, NameDictionaryLookupValue_4,
-    NameDictionaryLookupValue_5,
+    AllocateOrderedHashTableWithCapacityValue, AllocateOrderedHashTableWithCapacityValue_2,
+    AllocateOrderedHashTableWithCapacityValue_3, AllocateOrderedHashTableWithCapacityValue_4,
+    AllocateOrderedHashTableWithCapacityValue_5, BuildFastLoopValue, CalculateNewElementsCapacityValue,
+    CopyFixedArrayElementsValue, CopyFixedArrayElementsValue_2, ExtractFixedArrayValue, ExtractFixedArrayValue_2,
+    ExtractFixedArrayValue_3, ExtractFixedDoubleArrayFillingHolesValue, ExtractFixedDoubleArrayFillingHolesValue_2,
+    ExtractToFixedArrayValue, ExtractToFixedArrayValue_2, LookupBinaryValue, LookupBinaryValue_2, LookupLinearValue,
+    LookupValue, NameDictionaryLookupValue, NameDictionaryLookupValue_2, NameDictionaryLookupValue_3,
+    NameDictionaryLookupValue_4, NameDictionaryLookupValue_5,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::tnode::{IntPtrT, RawPtrT, UintPtrT};
@@ -2438,7 +2444,7 @@ pub static SOURCE_LOCATION_IMPL_25_VALUE: rt::Const<source_location_impl> = rt::
 
 impl source_location {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __ptr: std::ptr::null::<source_location_impl>() } }
+    pub unsafe fn new() -> Self { Self { __ptr: ptr::null() } }
 
     #[inline]
     pub unsafe fn line(self) -> u32 { if !self.__ptr.is_null() { (*self.__ptr)._m_line } else { 0 } }
@@ -2482,6 +2488,36 @@ rt::forward!(OrderedHashSet as TryLookupOrderedHashTableIndexValue: value() -> &
 rt::forward!(RawPtrT as CopyStringCharactersValue: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_157_VALUE);
 #[cfg(feature = "builtins")]
 rt::forward!(String as CopyStringCharactersValue: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_819_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashMap as AllocateOrderedHashTableWithCapacityValue_5: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_412_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashMap as AllocateOrderedHashTableWithCapacityValue_3: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_175_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashMap as AllocateOrderedHashTableWithCapacityValue_2: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1495_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashMap as AllocateOrderedHashTableWithCapacityValue_4: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1644_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashMap as AllocateOrderedHashTableWithCapacityValue: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1562_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashSet as AllocateOrderedHashTableWithCapacityValue_5: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_436_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashSet as AllocateOrderedHashTableWithCapacityValue_3: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_213_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashSet as AllocateOrderedHashTableWithCapacityValue_2: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1614_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashSet as AllocateOrderedHashTableWithCapacityValue_4: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_638_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedHashSet as AllocateOrderedHashTableWithCapacityValue: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1286_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedNameDictionary as AllocateOrderedHashTableWithCapacityValue_5: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1342_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedNameDictionary as AllocateOrderedHashTableWithCapacityValue_3: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1192_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedNameDictionary as AllocateOrderedHashTableWithCapacityValue_2: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1634_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedNameDictionary as AllocateOrderedHashTableWithCapacityValue_4: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_201_VALUE);
+#[cfg(feature = "builtins")]
+rt::forward!(OrderedNameDictionary as AllocateOrderedHashTableWithCapacityValue: value() -> &'static rt::Const<source_location_impl> = &crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_302_VALUE);
 #[cfg(feature = "builtins")]
 rt::forward!(IntPtrT as ExtractToFixedArrayValue: value() -> &'static rt::Const<source_location_impl> = &SOURCE_LOCATION_IMPL_1028_VALUE);
 #[cfg(feature = "builtins")]

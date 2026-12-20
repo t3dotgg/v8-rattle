@@ -1,7 +1,8 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.hpp
 
+use std::ptr;
 use crate::include::v8_maybe::Construct;
-use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::{__optional_storage_base, optional};
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{CapiPartialDate,
 PartialDate};
@@ -36,8 +37,8 @@ impl PartialZonedDateTime {
     pub unsafe fn construct(this: *mut Self) {
         (*this).date = PartialDate::new();
         (*this).time = PartialTime::new();
-        (*this).offset = optional::<string_view>::new();
-        (*this).timezone = optional::<TimeZone>::new();
+        (*this).offset = optional::new();
+        (*this).timezone = optional::new();
     }
 }
 
@@ -53,26 +54,19 @@ impl PartialZonedDateTime {
         CapiPartialZonedDateTime {
             date: PartialDate::as_ffi(&raw const (*this).date),
             time: PartialTime::as_ffi(&raw const (*this).time),
-            offset: if __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::has_value_2(
-                &raw const (*this).offset.base.base.base.base.base,
-            ) {
+            offset: if __optional_storage_base::has_value_2(&raw const (*this).offset.base.base.base.base.base) {
                 OptionStringView {
                     ok: DiplomatStringView {
-                        data: (*optional::<string_view>::value_2(&raw const (*this).offset)).data(),
-                        len: (*optional::<string_view>::value_2(&raw const (*this).offset)).size(),
+                        data: (*optional::value_2(&raw const (*this).offset)).data(),
+                        len: (*optional::value_2(&raw const (*this).offset)).size(),
                     },
                     is_ok: true,
                 }
             } else {
-                OptionStringView { ok: DiplomatStringView { data: std::ptr::null::<i8>(), len: 0 }, is_ok: false }
+                OptionStringView { ok: DiplomatStringView { data: ptr::null(), len: 0 }, is_ok: false }
             },
-            timezone: if __optional_storage_base::<TimeZone, OptionalDestructBaseTrue<TimeZone>>::has_value_2(
-                &raw const (*this).timezone.base.base.base.base.base,
-            ) {
-                TimeZoneOption {
-                    ok: TimeZone::as_ffi(optional::<TimeZone>::value_2(&raw const (*this).timezone)),
-                    is_ok: true,
-                }
+            timezone: if __optional_storage_base::has_value_2(&raw const (*this).timezone.base.base.base.base.base) {
+                TimeZoneOption { ok: TimeZone::as_ffi(optional::value_2(&raw const (*this).timezone)), is_ok: true }
             } else {
                 TimeZoneOption {
                     ok: CapiTimeZone { offset_minutes: 0, resolved_id: 0, normalized_id: 0, is_iana_id: false },

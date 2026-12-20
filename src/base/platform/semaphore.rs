@@ -30,9 +30,16 @@ impl rt::Destroy for Semaphore {
 }
 
 impl Semaphore {
-    pub unsafe fn construct(this: *mut Self, count: i32) { sem_init(&raw mut (*this).native_handle, 0, count as u32); }
+    pub unsafe fn construct(this: *mut Self, count: i32) {
+        rt::dcheck!(count >= 0);
+        sem_init(&raw mut (*this).native_handle, 0, count as u32);
+        // DCHECK_EQ(0, result);
+    }
 
-    pub unsafe fn destroy(this: *mut Self) { sem_destroy(&raw mut (*this).native_handle); }
+    pub unsafe fn destroy(this: *mut Self) {
+        sem_destroy(&raw mut (*this).native_handle);
+        // DCHECK_EQ(0, result);
+    }
 
     /// Increments the semaphore counter.
     pub unsafe fn signal(this: *mut Self) {
@@ -55,6 +62,8 @@ impl Semaphore {
                 return;
             }
             // Signal caused spurious wakeup.
+            rt::dcheck!(-1 == result);
+            // DCHECK_EQ(EINTR, errno);
         }
     }
 
@@ -77,6 +86,8 @@ impl Semaphore {
                 return false;
             }
             // Signal caused spurious wakeup.
+            rt::dcheck!(-1 == result);
+            // DCHECK_EQ(EINTR, errno);
         }
     }
 }

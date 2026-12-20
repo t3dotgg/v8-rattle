@@ -31,14 +31,15 @@ Then:
 
 | Command | What it makes | Time on 16 CPUs | Memory |
 |---|---|---|---|
-| `./build.py d8 --dev` | `out/dev/d8`: not optimized, with V8's debug assertions | 2 minutes | 10 GB |
+| `./build.py d8 --dev` | `out/dev/d8`: not optimized. An overflow or an index out of bounds ends it | 2 minutes | 10 GB |
+| `./build.py d8 --dev --dchecks` | `out/dev-dchecks/d8`: the same with V8's debug assertions, its `DCHECK`s | 2 minutes | 10 GB |
 | `./build.py d8` | `out/release/d8`: optimized | 3 minutes | 14 GB |
 | `./build.py` | `d8` and the 16 other programs that V8's tests run, optimized | 23 minutes | 24 GB |
 | `./build.py all` | all 45 programs of V8's build, and `libv8.so` | 50 minutes | 24 GB |
 | `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 3.5 minutes | 14 GB |
 
-Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes 40 s, since the programs that make the builtins and
-the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 11 s. An error of a type shows after 5 s. `./build.py --help` has the rest.
+Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes 48 s, since the programs that make the builtins and
+the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 13 s. An error of a type shows after 6 s. `./build.py --help` has the rest.
 
 The programs are in `out/release` and `out/dev`, each with the files that it reads (`snapshot_blob.bin`, `icudtl.dat`). All else is in `out/work`: 34 GB after `./build.py`. You may delete it at any time.
 
@@ -53,10 +54,11 @@ tree and the compilers, or a piece of the builtins or of the snapshot that wasn'
 
 ## How the code reads
 
-It is V8's code, statement by statement, with V8's comments, and with names as Rust has them. One function in V8's `src/utils/identity-map.cc`, and in `src/utils/identity_map.rs` here (both without its debug assertion):
+It is V8's code, statement by statement, with V8's comments, and with names as Rust has them. One function in V8's `src/utils/identity-map.cc`, and in `src/utils/identity_map.rs` here:
 
 ```cpp
 IdentityMapBase::RawEntry IdentityMapBase::FindEntry(Address key) const {
+  DCHECK_NE(heap_->gc_state(), Heap::MARK_COMPACT);
   // Don't allow find by key while iterable (might rehash).
   CHECK(!is_iterable());
   if (size_ == 0) return nullptr;
@@ -67,6 +69,7 @@ IdentityMapBase::RawEntry IdentityMapBase::FindEntry(Address key) const {
 
 ```rust
 pub unsafe fn find_entry(this: *const Self, key: usize) -> *mut usize {
+    rt::dcheck!(!matches!(Heap::gc_state((*this).heap), HeapState::MARK_COMPACT));
     // Don't allow find by key while iterable (might rehash).
     check!(!Self::is_iterable(this), c"!is_iterable()");
     if (*this).size == 0 {
@@ -83,11 +86,15 @@ To find something, write V8's name as Rust would: `EnsureCanContainElements` is 
 - **Overloaded functions:** the one with the fewest parameters has the name, the others say in what they differ: `jmp`, `jmp_register`, `jmp_operand`.
 - **Constructors** are `new` where they return an object, and `construct` where they make it in its place (`construct_with_key`, if there are several). Destructors are
   `destroy`, `a == b` is `eq`, `a[i]` is `index`, `*a` is `deref` and `a->` is `arrow`.
-- **`check!(ok, c"text")`** is `CHECK(ok)`, `dcheck!` is `DCHECK` and is there only with `--dev`. `const _: () = assert!(ok);`, or in a function `const { assert!(ok) };`, is `static_assert(ok)`: a size or a number that
-  no longer fits is an error of the compiler, as in C++. There are 3,000 of these; those in templates are left out.
+- **`check!(ok, c"text")`** is `CHECK(ok)`. **`rt::dcheck!(ok);`** is `DCHECK(ok)`: nothing at all, but with `./build.py --dchecks` the programs look. Where a DCHECK is only a comment, `// DCHECK(ok);`, it is in a template, or it
+  needs something that is there only in V8's debug build.
+- **`const _: () = assert!(ok);`**, or in a function `const { assert!(ok) };`, is `static_assert(ok)`: a size or a number that no longer fits is an error of the compiler, as in C++. There are 3,000 of these; those in templates are left out.
 - **A base class** is a field `base`. A class with virtual functions has a table, `ROOT_VISITOR_VTABLE` of the type `RootVisitorVtable`.
 - **A template** is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy for each set
   of arguments, with what differs in its name.
+- **Macros and lambdas:** V8's macros are macros of Rust with the same arguments, in the file that has the `#define` in V8: `assign_return_failure_on_exception!(&raw mut keys, .., isolate)`. Where one text doesn't
+  fit each use, there are several (`.._2!`, `.._3!`). A lambda is a closure.
+- **`rt::forward!(Heap as ApiSymbolTable: api_symbol_table(..) = ..);`** behind a class is an `impl` of a trait with one function, in one line: what generic items call of that class.
 - **`rt/`** has what C++ has and Rust doesn't. Each file there begins with what stands for what: `object.rs` for local objects, temporaries and what destroys them, `global.rs` and `guard.rs` for variables that
   live as long as the program, `function.rs` for pointers to functions, `machine_code.rs` for calls between this code and the code that the compilers in it write, `exception.rs`, `bits.rs`, `atomic.rs`, `text.rs` and so on.
 
@@ -120,9 +127,13 @@ Some suites have data that isn't in V8's repository either. Without it their tes
 
 ## When something goes wrong
 
-- **Build it with `--dev` first.** V8's debug assertions then say where it began, and a failed one, an index out of bounds or an overflow ends the program with its file and line.
-- **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-22::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. A list of calls ends after the first
-  one or two. rustc compiles this source, too, with all that gdb wants, but it isn't tried as part of this build.
+- **Build it with `--dev --dchecks` first.** V8's debug assertions then say where it began, and a failed one, an index out of bounds or an overflow ends the program with its file and line. All of V8's default suites pass with it:
+  `./build.py d8 cctest v8_unittests inspector-test wasm_api_tests --dev --dchecks`, then `tools/run-tests.py --outdir out/dev-dchecks`, two minutes. So whatever fails there is yours.
+- **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-22::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. In an
+  optimized program `bt` and `perf record --call-graph dwarf` find the callers, up to the first code that JavaScript made: `tools/layout` writes the tables for that (`--no-unwind`: without, 3 MB less). In a `--dev`
+  program a list of calls ends after one or two.
+- **A crash** of an optimized program prints the calls as addresses, `v8-rattle(+0x210146c)`. `addr2line -f -e out/release/v8-rattle 0x210146c` says the function.
+- rustc compiles this source, too, with all that gdb wants, but it isn't tried as part of this build.
 - **An editor:** rust-analyzer needs a `rust-project.json` with the two crates `rt/lib.rs` and `v8.rs` in it. Give the second one the features of `d8` in `build.json`: base, v8, shell, d8.
 
 ## Use it in a program in C++
@@ -198,15 +209,15 @@ everywhere. The compiler finds a table that has another length than its enum, a 
 | | Places in `src/` |
 |---|---|
 | Builtin in Torque | its `.tq` file, a line in `builtins/torque_builtins.rs`, and `init/bootstrapper.rs` if programs should see it |
-| Runtime function | its `runtime/runtime_*.rs`; `runtime/runtime.rs` (`FunctionId`, `INTRINSIC_FUNCTIONS`), `logging/runtime_call_stats.rs`, `codegen/external_reference_table.rs` (twice), `wasm/wasm_serialization.rs` |
+| Runtime function | its `runtime/runtime_*.rs`; `runtime/runtime.rs` (`FunctionId`, `INTRINSIC_FUNCTIONS`), `logging/runtime_call_stats.rs`, `codegen/external_reference_table.rs` (twice), `wasm/wasm_serialization.rs`; `Runtime_kName` in `gen/torque_generated/torque_border.rs` if a `.tq` file calls it |
 | External reference | `codegen/external_reference.rs`, `codegen/external_reference_table.rs` (twice), `wasm/wasm_serialization.rs` |
-| Field of `IsolateData` | `execution/isolate_data.rs` (the field, its offsets, the one behind it, the padding), `execution/isolate_data_fields.rs`, and its name in `codegen/external_reference.rs` and `external_reference_table.rs` |
+| Field of `IsolateData` | `execution/isolate_data.rs` (the field, its offsets, and those of the one behind it; the padding follows), `execution/isolate_data_fields.rs`, and its name in `codegen/external_reference.rs` and `external_reference_table.rs` |
 | Flag | `flags/flag_definitions.rs`, `flags/save_flags.rs`, and five lists in `flags/flags.rs` |
 | Message | `common/message_template.rs`, `execution/messages.rs` |
 | Counter | `logging/counters.rs` |
 | Read-only root | `roots/roots.rs`, `heap/factory_base.rs`, `heap/setup_heap_internal.rs`, `snapshot/static_roots_gen.rs`, then `./build.py --renew` |
 
-Nobody tells you when one of these is wrong:
+Two lists of numbers the compiler can't check. V8's own tests do: `./build.py v8_unittests --dev`, then `out/dev/v8_unittests --gtest_filter='FlagInternalsTest.*'`.
 
 - **Flags:** `SORTED_FLAG_INDICES` has the flags in the order of their names, with `-` for `_`, and `PRIMARY_TO_ALL_INDICES` which entries of `FLAGS_METADATA` aren't the second name of another flag. A new flag at
   the end of all lists is one more number in each.

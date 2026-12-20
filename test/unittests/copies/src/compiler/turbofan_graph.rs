@@ -14,7 +14,7 @@ impl TFGraph {
     /// Note: Template magic below is used to ensure this method is only considered
     /// for argument types convertible to Node* during overload resolution.
     #[inline]
-    pub unsafe fn new_node_node_node_node_11(
+    pub unsafe fn new_node_with_9_nodes(
         this: *mut Self,
         op: *const Operator,
         nodes: *mut Node,
@@ -33,8 +33,8 @@ impl TFGraph {
         Self::new_node_with_input_count(
             this,
             op,
-            array::<*mut Node, 9>::size_2(&raw const nodes_arr) as i32,
-            array::<*mut Node, 9>::data_mut(&raw mut nodes_arr),
+            array::size_2(&raw const nodes_arr) as i32,
+            array::data_mut(&raw mut nodes_arr),
             false,
         )
     }

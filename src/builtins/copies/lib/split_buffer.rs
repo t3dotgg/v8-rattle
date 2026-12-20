@@ -120,14 +120,10 @@ impl rt::Destroy for __split_buffer<unique_ptr<Handler, default_delete<Handler>>
 
 impl rt::Destroy for __split_buffer<MachineRepresentation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<MachineRepresentation>) {
-        __split_buffer::<MachineRepresentation>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<MachineRepresentation>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<*mut CodeAssemblerLabel> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut CodeAssemblerLabel>) {
-        __split_buffer::<*mut CodeAssemblerLabel>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<*mut CodeAssemblerLabel>) { __split_buffer::destroy(this) }
 }

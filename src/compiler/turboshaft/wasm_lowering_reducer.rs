@@ -4,11 +4,12 @@
 //
 // From src/compiler/turboshaft/wasm-lowering-reducer.h
 
+use std::marker::PhantomData;
 use crate::instance_types;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{OptionalObject, eq_x_v, optional};
+use crate::lib::optional::{OptionalObject, eq_optional_value, optional};
 use crate::lib::tuple::{
     TupleBoolObjectWord32, TupleBoolObjectWord64, TupleBoolV, TupleConstOrV, TupleObjectWord32ConstOrV,
     TupleObjectWord32V, TupleObjectWord64ConstOrV, TupleObjectWord64V, TupleV, tuple_0,
@@ -27,25 +28,25 @@ use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterface, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
     AssemblerWasmLoweringReducerMachineOptimizationReducer, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-    Bind, BitcastTaggedToWordPtr, BranchAndBind, ConditionWithHint,
+    Bind, BitcastTaggedToWordPtr, BranchAndBind, ChangeUint32ToUint64, ConditionWithHint,
     ControlFlowHelperIfStateWasmLoweringReducerMachineOptimizationReducer,
     ControlFlowHelperIfStateWasmLoweringReducerStringEscapeAnalysisReducer, CurrentBlock, Data, EmitProjectionReducer,
-    GeneratingUnreachableOperations, Goto, GraphEmitter, InputGraph, Label, LabelBase, LabelBaseBlockDataObject,
-    LabelBaseLikelyness, LabelBaseObject, LabelBase_2, Load, LoadExternalPointer, LoadInstanceTypeField, LoadMapField,
-    LoopLabelObject, NewBlock, PhiOpIndex, ReduceIfReachableChange, ReduceIfReachableComparison,
-    ReduceIfReachableTrapIf, ReduceIfReachableWordBinop, ReduceIsNull, ReduceNull, ReduceRootConstant, ReducerBase,
-    Resolve, StackBottom, Word32Constant,
+    GeneratingUnreachableOperations, Goto, GraphEmitter, HeapConstant, InputGraph, Label, LabelBase,
+    LabelBaseBlockDataObject, LabelBaseLikelyness, LabelBaseObject, LabelBase_2, Load, LoopLabelObject, NewBlock,
+    OutputGraph, Phi, ReduceBranchWithCondition, ReduceIfReachableShift, ReduceIfReachableTrapIf,
+    ReduceIfReachableWordBinop, ReduceIsNull, ReduceNull, ReduceRootConstant, ReduceWith11Args, ReduceWith7Args,
+    ReducerBase, Resolve, StackBottom, Word32Constant, Word32ConstantI32, WrapInTupleIfNeeded,
 };
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{WasmRefFunc, WasmRefFuncArguments};
 use crate::src::compiler::turboshaft::copying_phase::{
     GraphVisitor, ReduceAnyConvertExtern, ReduceArrayAtomicRmw, ReduceArrayGet, ReduceArrayLength, ReduceArraySet,
     ReduceAssertNotNull, ReduceExternConvertAny, ReduceGlobalGet, ReduceGlobalSet, ReduceIsRootConstant,
-    ReduceRttCanon, ReduceStringAsWtf16, ReduceStringPrepareForGetCodeUnit, ReduceStructAtomicRmw, ReduceStructGet,
-    ReduceStructSet, ReduceWasmAllocateArray, ReduceWasmAllocateStruct, ReduceWasmRefFunc, ReduceWasmTypeAnnotation,
-    ReduceWasmTypeCast, ReduceWasmTypeCheck,
+    ReduceRttCanon, ReduceStringAsWtf16, ReduceStringPrepareForGetCodeUnit, ReduceStructAtomicRmwWithObject,
+    ReduceStructGet, ReduceStructSet, ReduceWasmAllocateArray, ReduceWasmAllocateStruct, ReduceWasmRefFunc,
+    ReduceWasmTypeAnnotation, ReduceWasmTypeCast, ReduceWasmTypeCheck,
 };
-use crate::src::compiler::turboshaft::define_assembler_macros::goto_if_4;
+use crate::src::compiler::turboshaft::define_assembler_macros::{goto, goto_2, goto_4, goto_if_4};
 use crate::src::compiler::turboshaft::fast_api_call_lowering_reducer::IntPtrConstant;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{
@@ -53,16 +54,15 @@ use crate::src::compiler::turboshaft::index::{
 };
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    ArraySetOpKind, AtomicRMWOpBinOp, BranchOp, ConstantOpStorage, LoadOpKind, Operation, OperationT, StructGetOp,
-    StructSetOpKind, WasmTypeCheckOp,
+    ArraySetOpKind, AtomicRMWOp, AtomicRMWOpBinOp, BranchOp, ConstantOp, LoadOp, LoadOpKind, LoadRootRegisterOp,
+    Operation, OperationT, StoreOp, StructGetOp, StructSetOpKind, WasmTypeCheckOp,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
-use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation, WordRepresentation};
-use crate::src::compiler::turboshaft::runtime_call_descriptors::WasmExternConvertAnyArguments;
+use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation};
+use crate::src::compiler::turboshaft::runtime_call_descriptors::{WasmExternConvertAny, WasmExternConvertAnyArguments};
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    ReduceConstantContinuation, ReduceLoadContinuation, ReduceOperationWith11Args, ReduceOperationWith2Args,
-    ReduceOperationWith7Args, ReduceStoreContinuation, UniformReducerAdapter,
+    ReduceLoadContinuation, ReduceStoreContinuation, UniformReducerAdapter,
 };
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::wasm_compiler_definitions::{
@@ -75,7 +75,6 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::memory_chunk::MemoryChunkFlag;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedUInt32Array, PrimitiveArrayBase};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
     IS_INDIRECT_STRING_MASK, STRING_ENCODING_MASK, STRING_REPRESENTATION_MASK, UNCACHED_EXTERNAL_STRING_MASK,
@@ -106,8 +105,6 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::src::wasm::wasm_subtyping::{is_heap_subtype_of, is_subtype_of_value_type};
 use rt::offset_of;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::assembler::ReduceIfReachableShift;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -157,8 +154,7 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
     #[inline]
     pub unsafe fn array_index_to_int_ptr<T: Copy, U: Copy>(this: *mut Self, index: V<Word32>) -> V<Word64>
     where
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
-            ReduceIfReachableChange<Word32, WordRepresentation, WordRepresentation, V<Word32>> + Resolve<Word32, u32>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ChangeUint32ToUint64,
         Self: Asm<T>,
     {
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::change_uint32_to_uint_ptr(
@@ -211,13 +207,15 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
     pub unsafe fn object_is_unshared<T: Copy, U: Copy>(this: *mut Self, object: V<HeapObject>) -> V<Word32>
     where
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableWordBinop<Word64, V<Word64>>
-            + Resolve<Word64, usize>
-            + BitcastTaggedToWordPtr<(), (), (), (), (), ()>
+            + Resolve<Word64, usize, (), (), (), (), ()>
+            + BitcastTaggedToWordPtr<(), (), (), (), (), (), (), ()>
             + Load
-            + ReduceIfReachableComparison<V<Word64>, WordRepresentation>,
+            + WordPtrEqual,
         Self: Asm<T>,
     {
         let flags = AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_page_flags::<
+            (),
+            (),
             (),
             (),
             (),
@@ -228,350 +226,13 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
         let is_shared = AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word_ptr_bitwise_and(
             rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
             ConstOrV::<Word64, usize>::from_v(flags),
-            ConstOrV::<Word64, usize>::new(MemoryChunkFlag::IN_WRITABLE_SHARED_SPACE as usize),
+            ConstOrV::new(MemoryChunkFlag::IN_WRITABLE_SHARED_SPACE as usize),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word_ptr_equal(
+        <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as WordPtrEqual>::word_ptr_equal(
             rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
             ConstOrV::<Word64, usize>::from_v(is_shared),
             ConstOrV::<Word64, usize>::new(0),
         )
-    }
-
-    #[inline]
-    pub unsafe fn reject_shared_wasm_objects_if_unshared<T: Copy, U: Copy>(
-        this: *mut Self,
-        object: V<HeapObject>,
-        config: WasmTypeCheckConfig,
-        result_label: *mut Label<LabelBase<false, Word32>>,
-    ) where
-        T: GeneratingUnreachableOperations + CurrentBlock + NewBlock,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: BranchAndBind
-            + ReduceIfReachableWordBinop<Word64, V<Word64>>
-            + Resolve<Word64, usize>
-            + BitcastTaggedToWordPtr<(), (), (), (), (), ()>
-            + Load
-            + ReduceIfReachableComparison<V<Word64>, WordRepresentation>
-            + Word32Constant
-            + Resolve<Word32, u32>,
-        Self: Asm<T>,
-    {
-        if !V8_FLAGS.wasm_shared.to_bool()
-            || *SharedFlag::to_bool(&config.to.base.is_shared())
-            || *SharedFlag::to_bool(&config.from.base.is_shared())
-            || !config.from.base.is_reference_to(generic_kind::ANY)
-        {
-            return;
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if_not::<
-            LabelBase<false, Word32>,
-            *const TupleConstOrV<ConstOrV<Word32, u32>>,
-            TupleV<V<Word32>>,
-            TupleConstOrV<ConstOrV<Word32, u32>>,
-            (),
-            U,
-        >(
-            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-            ConditionWithHint::new(Self::object_is_unshared::<T, U>(this, object), BranchHint::True),
-            result_label,
-            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(<AssemblerOpInterface<
-                ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-            > as Word32Constant>::word32_constant(
-                rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                0,
-            )),
-        );
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn reduce_wasm_type_check_abstract<T: Copy, U: Copy>(
-        this: *mut Self,
-        object: V<Object>,
-        config: WasmTypeCheckConfig,
-    ) -> V<Word32>
-    where
-        T: NewBlock + GeneratingUnreachableOperations + CurrentBlock + Bind,
-        Self: Asm<T> + RejectNonWasmObject,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: IsNull
-            + Word32Constant
-            + ReduceIfReachableComparison<V<Word32>, WordRepresentation>
-            + Resolve<Word32, u32>
-            + ReduceIfReachableWordBinop<Word32, V<Word32>>
-            + BranchAndBind
-            + ReduceIfReachableWordBinop<Word64, V<Word64>>
-            + Resolve<Word64, usize>
-            + BitcastTaggedToWordPtr<(), (), (), (), (), ()>
-            + Load
-            + ReduceIfReachableComparison<V<Word64>, WordRepresentation>
-            + LoadExternalPointer<(), (), (), (), (), ()>
-            + ReduceIfReachableShift<Word, V<Word>>
-            + Goto
-            + LoadInstanceTypeField
-            + LoadMapField
-            + PhiOpIndex<(), (), ()>,
-    {
-        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
-        // anyref may contain shared objects. However, since we reject shared
-        // objects before accessing object fields in that case, we can just pass
-        // `config.from.is_shared()` as `shared_base`.
-        let shared_base =
-            SharedFlag::new(V8_FLAGS.wasm_shared.to_bool() && *SharedFlag::to_bool(&config.from.base.is_shared()));
-        let mut result = V::<Word32>::new();
-        rt::object!(
-            Label<LabelBase<false, Word32>>,
-            end_label = Label::<LabelBase<false, Word32>>::construct_assembler::<
-                T,
-                GraphVisitor<WasmLoweringReducer<Next>>,
-            >(
-                <Self as Asm<T>>::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
-            )
-        );
-        let to_kind = config.to.base.generic_kind();
-        'once: {
-            // The none-types only perform a null check. They need no control flow.
-            if is_null_kind(to_kind) {
-                result = <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as IsNull>::is_null(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    object,
-                    config.from,
-                );
-                break 'once;
-            }
-            let only_needs_not_smi_check = !config.to.base.can_be_i31()
-                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
-            // Null checks performed by any other type check need control flow. We can
-            // skip the null check if success is determined by a Smi check.
-            if config.from.base.is_nullable()
-                && !WASM_REF_I31.base.eq(config.to)
-                && !(only_needs_not_smi_check && config.to.base.is_nullable())
-            {
-                let result_2: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                    LabelBase<false, Word32>,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    (),
-                    (),
-                    (),
-                    U,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConditionWithHint::new(
-                        <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as IsNull>::is_null(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            config.from,
-                        ),
-                        BranchHint::False,
-                    ),
-                    end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(<AssemblerOpInterface<
-                        ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                    > as Word32Constant>::word32_constant(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        result_2,
-                    )),
-                );
-            }
-            // i31 is special in that the Smi check is the last thing to do.
-            if to_kind == generic_kind::I31 {
-                // If earlier optimization passes reached the limit of possible graph
-                // transformations, we could DCHECK(object_can_be_i31) here.
-                result = if object_can_be_i31 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::is_smi(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        object,
-                    )
-                } else {
-                    <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as Word32Constant>::word32_constant(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), 0)
-                };
-                break 'once;
-            }
-            if only_needs_not_smi_check {
-                result = if object_can_be_i31 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word32_equal(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(AssemblerOpInterface::<
-                            ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                        >::is_smi(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                        )),
-                        ConstOrV::<Word32, u32>::new(0),
-                    )
-                } else {
-                    <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as Word32Constant>::word32_constant(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), 1)
-                };
-                break 'once;
-            }
-            if object_can_be_i31 {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                    LabelBase<false, Word32>,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    (),
-                    (),
-                    (),
-                    U,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::is_smi(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                        ),
-                        BranchHint::False,
-                    ),
-                    end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(if config.to.base.can_be_i31() { 1 } else { 0 }),
-                );
-            }
-            if to_kind == generic_kind::EQ {
-                Self::reject_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    end_label,
-                );
-                // TODO(jkummerow): Here and elsewhere in this file, use
-                // {LoadImmutableMapField} whenever the input is guaranteed to be a
-                // Wasm object (i.e. not a string).
-                <Self as RejectNonWasmObject>::reject_non_wasm_object(
-                    this,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_map_field(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        V::<Object>::from_v::<HeapObject>(V::<HeapObject>::cast::<Object>(object)),
-                        SharedFlag::new(false),
-                    ),
-                    end_label,
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto::<
-                    LabelBase<false, Word32>,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    (),
-                    (),
-                    (),
-                    U,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
-                );
-                break 'once;
-            }
-            if to_kind == generic_kind::ARRAY {
-                Self::reject_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    end_label,
-                );
-                result = AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    object,
-                    instance_types::WASM_ARRAY_TYPE,
-                    shared_base,
-                );
-                break 'once;
-            }
-            if to_kind == generic_kind::STRUCT {
-                Self::reject_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    end_label,
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                    LabelBase<false, Word32>,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    (),
-                    (),
-                    (),
-                    U,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            instance_types::WASM_STRUCT_TYPE,
-                            shared_base,
-                        ),
-                        BranchHint::True,
-                    ),
-                    end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
-                );
-                // Only the first access to an object needs to set the right
-                // right {shared_base} as long as that's only used for TSan, but let's
-                // be consistent and future-proof.
-                result = AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    object,
-                    instance_types::WASM_CUSTOM_MAP_TYPE,
-                    shared_base,
-                );
-                break 'once;
-            }
-            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
-                // TODO(manoskouk): Refine `shared_base` if needed.
-                let instance_type =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_instance_type_field(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            shared_base,
-                        ),
-                    );
-                result = AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::uint32_less_than(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(instance_type),
-                    ConstOrV::<Word32, u32>::new(instance_types::FIRST_NONSTRING_TYPE as u32),
-                );
-                break 'once;
-            }
-            unreachable!();
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto::<
-            LabelBase<false, Word32>,
-            *const TupleConstOrV<ConstOrV<Word32, u32>>,
-            TupleV<V<Word32>>,
-            TupleConstOrV<ConstOrV<Word32, u32>>,
-            (),
-            (),
-            (),
-            (),
-            U,
-        >(
-            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-            end_label,
-            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(result),
-        );
-        let final_result =
-            AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_bind::<
-                LabelBase<false, Word32>,
-                TupleBoolV<V<Word32>>,
-                U,
-                (),
-            >(
-                rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                end_label,
-                SourceLocation::current_if_debug(),
-            )
-            .parts()
-            .1;
-        final_result
     }
 
     #[inline]
@@ -582,17 +243,17 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
         frame_state: OptionalV<EagerFrameState>,
     ) where
         AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableTrapIf
-            + Resolve<Word32, u32>
+            + Word32Constant
             + ReduceIfReachableWordBinop<Word64, V<Word64>>
-            + Resolve<Word64, usize>
-            + BitcastTaggedToWordPtr<(), (), (), (), (), ()>
+            + Resolve<Word64, usize, (), (), (), (), ()>
+            + BitcastTaggedToWordPtr<(), (), (), (), (), (), (), ()>
             + Load
-            + ReduceIfReachableComparison<V<Word64>, WordRepresentation>,
+            + WordPtrEqual,
         Self: Asm<T>,
     {
-        if !V8_FLAGS.wasm_shared.to_bool()
-            || *SharedFlag::to_bool(&config.to.base.is_shared())
-            || *SharedFlag::to_bool(&config.from.base.is_shared())
+        if !V8_FLAGS.wasm_shared.to_value()
+            || *SharedFlag::to_ref(&config.to.base.is_shared())
+            || *SharedFlag::to_ref(&config.from.base.is_shared())
             || !config.from.base.is_reference_to(generic_kind::ANY)
         {
             return;
@@ -605,41 +266,36 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_wasm_type_cast_abstract<T: Copy, U: Copy>(
+    pub unsafe fn load_immediate_super_rtt<T: Copy, U: Copy>(this: *mut Self, map: V<Map>) -> V<Object>
+    where
+        Self: Asm<T>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: Load,
+    {
+        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load(
+            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+            map.base,
+            LoadOpKind::tagged_base().immutable(),
+            MemoryRepresentation::tagged_pointer(),
+            offset_of!(Map, dependent_code) as i32,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_wasm_type_cast_rtt<T: Copy, U: Copy>(
         this: *mut Self,
         object: V<Object>,
+        rtt: OptionalV<Map>,
         frame_state: OptionalV<EagerFrameState>,
         config: WasmTypeCheckConfig,
     ) -> V<Object>
     where
         T: NewBlock + GeneratingUnreachableOperations + CurrentBlock + Bind,
-        Self: Asm<T> + TrapOnNonWasmObject,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableTrapIf
-            + Resolve<Word32, u32>
-            + IsNull
-            + ReduceIfReachableComparison<V<Word32>, WordRepresentation>
-            + ReduceIfReachableWordBinop<Word32, V<Word32>>
-            + Word32Constant
-            + ReduceIfReachableWordBinop<Word64, V<Word64>>
-            + Resolve<Word64, usize>
-            + BitcastTaggedToWordPtr<(), (), (), (), (), ()>
-            + Load
-            + ReduceIfReachableComparison<V<Word64>, WordRepresentation>
-            + LoadExternalPointer<(), (), (), (), (), ()>
-            + ReduceIfReachableShift<Word, V<Word>>
-            + LoadInstanceTypeField
-            + LoadMapField
-            + Goto
-            + BranchAndBind,
+        Self: Asm<T> + EmitWasmTypeCheckRtt<Next>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
+            BranchAndBind + ReduceIfReachableTrapIf + Word32Constant + Goto,
     {
-        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
-        // anyref may contain shared objects. However, since we reject shared
-        // objects before accessing object fields in that case, we can just pass
-        // `config.from.is_shared()` as `shared_base`.
-        let shared_base =
-            SharedFlag::new(V8_FLAGS.wasm_shared.to_bool() && *SharedFlag::to_bool(&config.from.base.is_shared()));
+        // DCHECK(rtt.has_value());
         rt::object!(
             Label<LabelBase_2<false>>,
             end_label = Label::<LabelBase_2<false>>::construct_assembler::<T, GraphVisitor<WasmLoweringReducer<Next>>>(
@@ -648,302 +304,61 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                 SourceLocation::current_if_debug()
             )
         );
-        let to_kind = config.to.base.generic_kind();
-        'once: {
-            // The none-types only perform a null check.
-            if is_null_kind(to_kind) {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as IsNull>::is_null(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            config.from,
-                        ),
-                    ),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                break 'once;
-            }
-            let only_needs_not_smi_check = !config.to.base.can_be_i31()
-                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
-            // Null checks performed by any other type cast can only be skipped if
-            // a Smi check is the only operation we'll need.
-            if config.from.base.is_nullable()
-                && !WASM_REF_I31.base.eq(config.to)
-                && !(only_needs_not_smi_check && config.to.base.is_nullable())
-            {
-                let is_null = <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as IsNull>::is_null(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    object,
-                    config.from,
-                );
-                if config.to.base.is_nullable() {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                        LabelBase_2<false>,
-                        tuple_0,
-                        tuple_0,
-                        tuple_0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >(
+        // TODO(jkummerow): Consider using a trapping map load instead of the null
+        // check, and adjusting its message to be "illegal cast" instead of "null
+        // deref".
+        <Self as EmitWasmTypeCheckRtt<Next>>::emit_wasm_type_check_rtt(
+            this,
+            object,
+            rtt.value(),
+            config,
+            V8_FLAGS.wasm_skip_null_checks.to_value(),
+            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<Next>| {
+                if early_exit.result_value {
+                    if early_exit.negated {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if_not::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), condition, end_label, rt::zeroed!(tuple_0));
+                    } else {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), condition, end_label, rt::zeroed!(tuple_0));
+                    }
+                } else if early_exit.negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
                         rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConditionWithHint::new(is_null, BranchHint::False),
-                        end_label,
-                        rt::zeroed!(tuple_0),
-                    );
-                } else if !V8_FLAGS.wasm_skip_null_checks.to_bool() {
-                    // TODO(jkummerow): Consider using a trapping map load instead, and
-                    // adjusting its message to be "illegal cast" instead of "null deref".
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(is_null),
+                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
                         frame_state,
                         trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                }
-            }
-            if to_kind == generic_kind::I31 {
-                // If earlier optimization passes reached the limit of possible graph
-                // transformations, we could DCHECK(object_can_be_i31) here.
-                let success: V<Word32> = if object_can_be_i31 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::is_smi(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        object,
-                    )
-                } else {
-                    <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as Word32Constant>::word32_constant(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), 0)
-                };
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(success),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                break 'once;
-            }
-            if only_needs_not_smi_check {
-                if object_can_be_i31 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(AssemblerOpInterface::<
-                            ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                        >::is_smi(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                        )),
-                        frame_state,
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                }
-                break 'once;
-            }
-            if object_can_be_i31 {
-                if config.to.base.can_be_i31() {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                        LabelBase_2<false>,
-                        tuple_0,
-                        tuple_0,
-                        tuple_0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::is_smi(
-                                rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                                object,
-                            ),
-                            BranchHint::False,
-                        ),
-                        end_label,
-                        rt::zeroed!(tuple_0),
                     );
                 } else {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_eager_frame_state(
                         rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(AssemblerOpInterface::<
-                            ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                        >::is_smi(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                        )),
+                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
                         frame_state,
                         trap_id::TRAP_ILLEGAL_CAST,
                     );
                 }
-            }
-            if to_kind == generic_kind::EQ {
-                Self::trap_on_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    frame_state,
-                );
-                <Self as TrapOnNonWasmObject>::trap_on_non_wasm_object(
-                    this,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_map_field(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        V::<Object>::from_v::<HeapObject>(V::<HeapObject>::cast::<Object>(object)),
-                        shared_base,
-                    ),
-                    frame_state,
-                );
-                break 'once;
-            }
-            if to_kind == generic_kind::ARRAY {
-                Self::trap_on_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    frame_state,
-                );
-                // Same as above.
+            },
+            move |condition: V<Word32>| {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            instance_types::WASM_ARRAY_TYPE,
-                            shared_base,
-                        ),
-                    ),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                break 'once;
-            }
-            if to_kind == generic_kind::STRUCT {
-                Self::trap_on_shared_wasm_objects_if_unshared::<T, U>(
-                    this,
-                    V::<HeapObject>::cast::<Object>(object),
-                    config,
-                    frame_state,
-                );
-                rt::object!(
-                    Label<LabelBase_2<false>>,
-                    fallthrough =
-                        Label::<LabelBase_2<false>>::construct_assembler::<T, GraphVisitor<WasmLoweringReducer<Next>>>(
-                            <Self as Asm<T>>::asm(this),
-                            LabelBaseLikelyness::Unknown,
-                            SourceLocation::current_if_debug()
-                        )
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
-                    LabelBase_2<false>,
-                    tuple_0,
-                    tuple_0,
-                    tuple_0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            instance_types::WASM_STRUCT_TYPE,
-                            shared_base,
-                        ),
-                        BranchHint::True,
-                    ),
-                    fallthrough,
-                    rt::zeroed!(tuple_0),
-                );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::has_instance_type(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            instance_types::WASM_CUSTOM_MAP_TYPE,
-                            shared_base,
-                        ),
-                    ),
+                    ConstOrV::<Word32, u32>::from_v(condition),
                     frame_state,
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
                 AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto::<
-                    LabelBase_2<false>,
+                    _,
                     tuple_0,
                     tuple_0,
                     tuple_0,
-                    (),
-                    (),
                     (),
                     (),
                     (),
                 >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    fallthrough,
-                    rt::zeroed!(tuple_0),
+                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), end_label, rt::zeroed!(tuple_0)
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_bind::<
-                    LabelBase_2<false>,
-                    TupleBool,
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    fallthrough,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts();
-                break 'once;
-            }
-            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
-                // TODO(manoskouk): Refine `shared_base` if needed.
-                let instance_type =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_instance_type_field(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            object,
-                            shared_base,
-                        ),
-                    );
-                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::uint32_less_than(
-                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(instance_type),
-                            ConstOrV::<Word32, u32>::new(instance_types::FIRST_NONSTRING_TYPE as u32),
-                        ),
-                    ),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                break 'once;
-            }
-            unreachable!();
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto::<
-            LabelBase_2<false>,
-            tuple_0,
-            tuple_0,
-            tuple_0,
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), end_label, rt::zeroed!(tuple_0));
+            },
+        );
         AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_bind::<
-            LabelBase_2<false>,
+            _,
             TupleBool,
-            (),
             (),
         >(
             rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
@@ -955,18 +370,79 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
     }
 
     #[inline]
-    pub unsafe fn load_immediate_super_rtt<T: Copy, U: Copy>(this: *mut Self, map: V<Map>) -> V<Object>
+    pub unsafe fn reduce_wasm_type_check_rtt<T: Copy, U: Copy>(
+        this: *mut Self,
+        object: V<Object>,
+        rtt: OptionalV<Map>,
+        config: WasmTypeCheckConfig,
+    ) -> V<Word32>
     where
-        Self: Asm<T>,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: Load,
+        T: NewBlock + GeneratingUnreachableOperations + CurrentBlock + Bind,
+        Self: Asm<T> + EmitWasmTypeCheckRtt<Next>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>:
+            BranchAndBind + Phi<(), (), ()> + Goto + Word32Constant,
     {
-        V::<Object>::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load(
-            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-            map.base,
-            LoadOpKind::tagged_base().immutable(),
-            MemoryRepresentation::tagged_pointer(),
-            offset_of!(Map, dependent_code) as i32,
-        ))
+        // DCHECK(rtt.has_value());
+        rt::object!(
+            Label<LabelBase<false, Word32>>,
+            end_label = Label::<LabelBase<false, Word32>>::construct_assembler::<
+                T,
+                GraphVisitor<WasmLoweringReducer<Next>>,
+            >(
+                <Self as Asm<T>>::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+            )
+        );
+        <Self as EmitWasmTypeCheckRtt<Next>>::emit_wasm_type_check_rtt(
+            this,
+            object,
+            rtt.value(),
+            config,
+            false,
+            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<Next>| {
+                if early_exit.negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), U, U>(rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)), condition, end_label, &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value));
+                } else {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if::<
+                        _,
+                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                        TupleV<V<Word32>>,
+                        TupleConstOrV<ConstOrV<Word32, u32>>,
+                        (),
+                        U,
+                        U,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                        condition,
+                        end_label,
+                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value),
+                    );
+                }
+            },
+            move |condition: V<Word32>| {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto::<
+                    _,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    U,
+                    U,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                    end_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(condition),
+                );
+            },
+        );
+        let result =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_bind_word32(
+                rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                end_label,
+                SourceLocation::current_if_debug(),
+            )
+            .parts()
+            .1;
+        result
     }
 
     #[inline]
@@ -1003,7 +479,59 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
         !branch.is_null() && BranchOp::condition(branch).base.eq(ig_index)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
+    /// Same checks as reduce_wasm_type_check_rtt, jumping to {if_true} or {if_false}
+    /// instead of producing a value.
+    #[inline]
+    pub unsafe fn branch_on_wasm_type_check_rtt<T: Copy, U: Copy, V: Copy>(
+        this: *mut Self,
+        object: index::V<Object>,
+        rtt: index::V<Map>,
+        config: WasmTypeCheckConfig,
+        if_true: *mut Block,
+        if_false: *mut Block,
+        hint: BranchHint,
+    ) where
+        Self: EmitWasmTypeCheckRtt<Next> + Asm<T>,
+        T: GeneratingUnreachableOperations + NewBlock,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: BranchAndBind,
+        MachineOptimizationReducer<EmitProjectionReducer<V>>: ReduceBranchWithCondition<()>,
+    {
+        <Self as EmitWasmTypeCheckRtt<Next>>::emit_wasm_type_check_rtt(
+            this,
+            object,
+            rtt,
+            config,
+            false,
+            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<Next>| {
+                let target: *mut Block = if early_exit.result_value { if_true } else { if_false };
+                if early_exit.negated {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::goto_if_not(
+                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                        condition,
+                        target,
+                    );
+                } else {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::goto_if(
+                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                        condition,
+                        target,
+                    );
+                }
+            },
+            move |condition: index::V<Word32>| {
+                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::branch_2::<
+                    EmitProjectionReducer<V>,
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                    ConditionWithHint::new(condition, hint),
+                    if_true,
+                    if_false,
+                );
+            },
+        );
+    }
+
     #[inline]
     pub unsafe fn lower_global_set_or_get<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
@@ -1014,19 +542,34 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
     ) -> OpIndex
     where
         Self: Asm<T>,
-        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableChange<Word32, WordRepresentation, WordRepresentation, index::V<Word32>>
-            + Resolve<Word32, u32>
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ChangeUint32ToUint64
             + IntPtrConstant
+            + HeapConstant<Map>
             + Word32Constant
+            + Word32ConstantI32
             + ReduceIfReachableShift<Word, index::V<Word>>
             + Load,
-        T: GeneratingUnreachableOperations + Data,
-        EmitProjectionReducer<V>: ReduceOperationWith7Args<ReduceLoadContinuation<V>, W, X, Y, X, (), ()>
-            + ReduceOperationWith11Args<ReduceStoreContinuation<V>, W, X, Y, X, (), ()>
-            + ReduceOperationWith2Args<ConstantOpStorage, ReduceConstantContinuation<V>, X, W>
-            + ReduceOperationWith2Args<usize, ReduceConstantContinuation<V>, X, W>,
+        T: GeneratingUnreachableOperations + OutputGraph,
+        ReduceLoadContinuation<V>: ReduceWith7Args<
+                OpIndex,
+                OptionalOpIndex,
+                LoadOpKind,
+                MemoryRepresentation,
+                RegisterRepresentation,
+                i32,
+                u8,
+                OpIndex,
+                W,
+                X,
+                X,
+                Y,
+                (),
+            >,
+        EmitProjectionReducer<V>: WrapInTupleIfNeeded<LoadOp> + WrapInTupleIfNeeded<StoreOp>,
+        ReduceStoreContinuation<V>: ReduceWith11Args<W, X, X, (), (), Y>,
     {
         let is_mutable = (*global).mutability;
+        // DCHECK_IMPLIES(!is_mutable, mode == GlobalMode::Load);
         if is_mutable && (*global).imported {
             let buffers = index::V::<FixedArray>::from_op_index(AssemblerOpInterface::<
                 ReducerBase<GraphEmitter<StackBottom<T, U>>>,
@@ -1060,17 +603,24 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
             let offset_from_tagged_buffer =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::change_uint32_to_uint_ptr(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                    index::V::<Word32>::from_op_index(AssemblerOpInterface::<
-                        ReducerBase<GraphEmitter<StackBottom<T, U>>>,
-                    >::load_optional_op_index::<EmitProjectionReducer<V>, V, W, X, Y, X>(
-                        rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
-                        offsets.base,
-                        OptionalOpIndex::from_op_index(OpIndex::invalid()),
-                        LoadOpKind::tagged_base(),
-                        MemoryRepresentation::uint32(),
-                        FixedUInt32Array::offset_of_element_at((*global).mutable_imported_global_index as i32),
-                        0,
-                    )),
+                    index::V::from_op_index(
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::load_optional_op_index::<
+                            EmitProjectionReducer<V>,
+                            V,
+                            W,
+                            X,
+                            X,
+                            Y,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                            offsets.base,
+                            OptionalOpIndex::from_op_index(OpIndex::invalid()),
+                            LoadOpKind::tagged_base(),
+                            MemoryRepresentation::uint32(),
+                            FixedUInt32Array::offset_of_element_at((*global).mutable_imported_global_index as i32),
+                            0,
+                        ),
+                    ),
                 );
             // Note: We need to use `{Load,Store}Op::Kind::tagged_base()` below for
             // correct typing, but that automatically subtracts `HEAP_OBJECT_TAG` so we
@@ -1082,8 +632,8 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                     V,
                     W,
                     X,
-                    Y,
                     X,
+                    Y,
                 >(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
                     buffer.base,
@@ -1099,8 +649,8 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                     V,
                     W,
                     X,
-                    Y,
                     X,
+                    Y,
                 >(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
                     buffer.base,
@@ -1152,8 +702,8 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                     V,
                     W,
                     X,
-                    Y,
                     X,
+                    Y,
                 >(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
                     buffer.base,
@@ -1196,8 +746,8 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                     V,
                     W,
                     X,
-                    Y,
                     X,
+                    Y,
                 >(
                     rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
                     buffer.base,
@@ -1212,6 +762,63 @@ impl<Next: Copy> WasmLoweringReducer<Next> {
                 OpIndex::invalid()
             }
         }
+    }
+
+    #[inline]
+    pub unsafe fn reject_non_wasm_object<T: Copy, U: Copy>(
+        this: *mut Self,
+        map: V<Map>,
+        result_label: *mut Label<LabelBase<false, Word32>>,
+    ) where
+        Self: EmitWasmObjectCheck<Next> + Asm<T>,
+        T: GeneratingUnreachableOperations + CurrentBlock + NewBlock,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: BranchAndBind + Word32Constant,
+    {
+        <Self as EmitWasmObjectCheck<Next>>::emit_wasm_object_check(
+            this,
+            map,
+            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<Next>| {
+                // DCHECK(early_exit.negated && !early_exit.result_value);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::control_flow_helper_goto_if_not::<
+                    _,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    U,
+                    U,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                    condition,
+                    result_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                );
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn trap_on_non_wasm_object<T: Copy, U: Copy>(
+        this: *mut Self,
+        map: V<Map>,
+        frame_state: OptionalV<EagerFrameState>,
+    ) where
+        Self: EmitWasmObjectCheck<Next> + Asm<T>,
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableTrapIf + Word32Constant,
+    {
+        <Self as EmitWasmObjectCheck<Next>>::emit_wasm_object_check(
+            this,
+            map,
+            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<Next>| {
+                // DCHECK(early_exit.negated && !early_exit.result_value);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(<Self as Asm<T>>::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(condition.condition()),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+            },
+        );
     }
 
     #[inline]
@@ -1264,7 +871,7 @@ pub enum WasmLoweringReducerGlobalMode {
 pub struct EarlyExitConfig<Next> {
     pub negated: bool,
     pub result_value: bool,
-    pub _of: std::marker::PhantomData<Next>,
+    pub _of: PhantomData<Next>,
 }
 
 impl
@@ -1285,7 +892,7 @@ impl
         instance: V<WasmTrustedInstanceData>,
         global: *const WasmGlobal,
     ) -> V<Any> {
-        V::<Any>::from_op_index(Self::lower_global_set_or_get::<
+        V::from_op_index(Self::lower_global_set_or_get::<
             AssemblerWasmLoweringReducerMachineOptimizationReducer,
             List1ReducerBase,
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
@@ -1295,7 +902,7 @@ impl
         >(
             this,
             instance,
-            V::<Any>::from_op_index(OpIndex::invalid()),
+            V::from_op_index(OpIndex::invalid()),
             global,
             WasmLoweringReducerGlobalMode::Load,
         ))
@@ -1319,12 +926,15 @@ impl
     }
 
     #[inline]
+    // DCHECK(RootsTable::is_immortal_immovable(index));
     pub unsafe fn reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex {
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_root_register::<
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                 EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                LoadRootRegisterOp,
                 (),
                 (),
                 (),
@@ -1339,23 +949,17 @@ impl
     #[inline]
     pub unsafe fn reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> {
         if RootsTable::is_read_only(index) {
-            let root = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::bitcast_word_ptr_to_tagged_object_word64::<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint_ptr_constant::<(), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), crate::static_roots::AddressOf(index) as usize)));
-            return AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<MaybeObject>::from_op_index(object),
-                V::<MaybeObject>::from_v::<Object>(root),
-            );
+            let root = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::bitcast_word_ptr_to_tagged_object_word64::<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint_ptr_constant::<(), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), crate::static_roots::AddressOf(index) as usize)));
+            return AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_op_index(object), V::from_v(root));
         }
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<MaybeObject>::from_op_index(object),
-            V::<MaybeObject>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), index),
-            ),
+            V::from_op_index(object),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
+                MachineOptimizationReducer<
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                >,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), index)),
         )
     }
 
@@ -1380,7 +984,7 @@ impl
         trap_id: TrapId,
     ) -> V<Object> {
         if trap_id == trap_id::TRAP_NULL_DEREFERENCE {
-            if V8_FLAGS.wasm_skip_null_checks.to_bool() {
+            if V8_FLAGS.wasm_skip_null_checks.to_value() {
                 return object;
             }
             // Use an explicit null check if
@@ -1397,10 +1001,10 @@ impl
                 || !type_.base.use_wasm_null();
             if !use_explicit_check {
                 let mut load_kind = LoadOpKind::trap_on_null();
-                if *SharedFlag::to_bool(&type_.base.is_shared()) {
+                if *SharedFlag::to_ref(&type_.base.is_shared()) {
                     load_kind = load_kind.shared_base();
                 }
-                if !V8_FLAGS.wasm_stringref.to_bool()
+                if !V8_FLAGS.wasm_stringref.to_value()
                     || !is_subtype_of_value_type(
                         WASM_STRING_REF.as_non_null().base.to_value_type(),
                         type_.as_non_shared(),
@@ -1422,7 +1026,7 @@ impl
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word32, u32>::from_v(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     object,
                     type_,
@@ -1455,12 +1059,11 @@ impl
         config: WasmTypeCheckConfig,
     ) -> V<Word32> {
         if rtt.base.has_value() {
-            Self::reduce_wasm_type_check_rtt(this, object, rtt, config)
+            Self::reduce_wasm_type_check_rtt::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(
+                this, object, rtt, config,
+            )
         } else {
-            Self::reduce_wasm_type_check_abstract::<
-                AssemblerWasmLoweringReducerMachineOptimizationReducer,
-                List1ReducerBase,
-            >(this, object, config)
+            Self::reduce_wasm_type_check_abstract(this, object, config)
         }
     }
 
@@ -1482,7 +1085,17 @@ impl
         ) {
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>::reduce_input_graph_wasm_type_check_op_index_2::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase, MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>, ig_index.base, check))
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_wasm_type_check_op_index_2::<
+            AssemblerWasmLoweringReducerMachineOptimizationReducer,
+            List1ReducerBase,
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            ig_index.base,
+            check,
+        ))
     }
 
     #[inline]
@@ -1499,16 +1112,19 @@ impl
                 check,
             )
         {
-            return V::from_op_index(UniformReducerAdapter::<
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-            >::reduce_input_graph_branch(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_branch(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                 ig_index.base,
                 branch,
             ));
         }
         // The type check was skipped when visiting it.
-        Self::branch_on_wasm_type_check_rtt(
+        // DCHECK(!__ template MapToNewGraph<true>(branch.condition()).valid());
+        Self::branch_on_wasm_type_check_rtt::<
+            AssemblerWasmLoweringReducerMachineOptimizationReducer,
+            List1ReducerBase,
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
+        >(
             this,
             GraphVisitor::<
                 WasmLoweringReducer<
@@ -1516,7 +1132,7 @@ impl
                         EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                     >,
                 >,
-            >::map_to_new_graph_v::<Object, false, AssemblerWasmLoweringReducerMachineOptimizationReducer>(
+            >::map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerMachineOptimizationReducer>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 WasmTypeCheckOp::object(check),
                 -1,
@@ -1527,19 +1143,13 @@ impl
                         EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                     >,
                 >,
-            >::map_to_new_graph_v::<Map, false, AssemblerWasmLoweringReducerMachineOptimizationReducer>(
+            >::map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerMachineOptimizationReducer>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 WasmTypeCheckOp::rtt(check).value(),
                 -1,
             ),
             (*check).config,
-            GraphVisitor::<
-                WasmLoweringReducer<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >,
-            >::map_to_new_graph(
+            GraphVisitor::map_to_new_graph(
                 (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                     as *const GraphVisitor<
                         WasmLoweringReducer<
@@ -1552,13 +1162,7 @@ impl
                     >,
                 (*branch).if_true,
             ),
-            GraphVisitor::<
-                WasmLoweringReducer<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >,
-            >::map_to_new_graph(
+            GraphVisitor::map_to_new_graph(
                 (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                     as *const GraphVisitor<
                         WasmLoweringReducer<
@@ -1585,16 +1189,18 @@ impl
         config: WasmTypeCheckConfig,
     ) -> V<Object> {
         if rtt.base.has_value() {
-            Self::reduce_wasm_type_cast_rtt(this, object, rtt, frame_state, config)
+            Self::reduce_wasm_type_cast_rtt::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(
+                this,
+                object,
+                rtt,
+                frame_state,
+                config,
+            )
         } else {
-            Self::reduce_wasm_type_cast_abstract::<
-                AssemblerWasmLoweringReducerMachineOptimizationReducer,
-                List1ReducerBase,
-            >(this, object, frame_state, config)
+            Self::reduce_wasm_type_cast_abstract(this, object, frame_state, config)
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_any_convert_extern(
         this: *mut Self,
@@ -1691,19 +1297,17 @@ impl
         );
         if is_nullable {
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                LabelBase_2<false>,
+                _,
                 tuple_0,
                 tuple_0,
                 tuple_0,
-                (),
-                (),
                 (),
                 (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         object,
                         WASM_EXTERN_REF.base.to_value_type(),
@@ -1715,12 +1319,10 @@ impl
             );
         }
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase_2<false>,
+            _,
             tuple_0,
             tuple_0,
             tuple_0,
-            (),
-            (),
             (),
             (),
             (),
@@ -1739,12 +1341,10 @@ impl
         // We don't need to mark the object as potentially-shared because we put
         // TSan annotations on the any->extern conversion.
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase_2<false>,
+            _,
             tuple_0,
             tuple_0,
             tuple_0,
-            (),
-            (),
             (),
             (),
             (),
@@ -1763,12 +1363,10 @@ impl
             rt::zeroed!(tuple_0),
         );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase_2<false>,
+            _,
             tuple_0,
             tuple_0,
             tuple_0,
-            (),
-            (),
             (),
             (),
             (),
@@ -1788,97 +1386,62 @@ impl
         );
         // For anything else, just pass through the value.
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
             (),
             (),
-            (),
-            (),
             List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::from_value(object));
         if is_nullable {
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBase_2<false>,
+                _,
                 TupleBool,
-                (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), null_label, SourceLocation::current_if_debug()
             )
             .parts();
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                LabelBase<false, Object>,
-                *const TupleV<V<Object>>,
-                TupleV<V<Object>>,
-                TupleV<V<Object>>,
-                (),
-                (),
-                (),
-                (),
-                List1ReducerBase,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            goto_2!(
+                this,
                 end_label,
-                &TupleV::<V<Object>>::from_u_2::<V<HeapObject>, HeapObject>(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::null::<
-                        MachineOptimizationReducer<
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                        >,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WASM_ANY_REF.base.to_value_type()
-                    ),
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::null_machine_optimization_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    WASM_ANY_REF.base.to_value_type()
                 ),
+                HeapObject
             );
         }
         // Canonicalize SMI.
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), smi_label, SourceLocation::current_if_debug())
-        .parts();
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), smi_label, SourceLocation::current_if_debug()).parts();
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::from_value(object));
         // Convert HeapNumber to SMI if possible.
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), heap_number_label, SourceLocation::current_if_debug()).parts();
+        let float_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_heap_number_value::<
             (),
             (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            heap_number_label,
-            SourceLocation::current_if_debug(),
-        )
-        .parts();
-        let float_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_heap_number_value(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<HeapNumber>::cast::<Object>(object),
-        );
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::cast(object));
         // Check range of float value.
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
@@ -1889,9 +1452,10 @@ impl
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_v(float_value),
                     ConstOrV::<Float64, f64>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::float64_constant_f64_2::<
-                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
                             (),
                             (),
                         >(
@@ -1902,15 +1466,13 @@ impl
                 BranchHint::None,
             ),
             end_label,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
@@ -1920,9 +1482,10 @@ impl
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::float64_less_than(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Float64, f64>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::float64_constant_f64_2::<
-                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
                             (),
                             (),
                         >(
@@ -1934,7 +1497,7 @@ impl
                 BranchHint::None,
             ),
             end_label,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         // Check if value is -0.
         let float_bits = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::bitcast_float64_to_word64(
@@ -1944,15 +1507,13 @@ impl
         let is_minus_zero = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word64_equal(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word64, usize>::from_v(float_bits),
-            ConstOrV::<Word64, usize>::new(MINUS_ZERO_BITS as usize),
+            ConstOrV::new(MINUS_ZERO_BITS as usize),
         );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
@@ -1960,17 +1521,15 @@ impl
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(is_minus_zero, BranchHint::None),
             end_label,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         // Check if value is integral.
-        let int_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::truncate_float64_to_int32_overflow_undefined_2::<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>, (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value));
+        let int_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::truncate_float64_to_int32_overflow_undefined_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value));
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase_2<false>,
+            _,
             tuple_0,
             tuple_0,
             tuple_0,
-            (),
-            (),
             (),
             (),
             (),
@@ -1993,58 +1552,25 @@ impl
             rt::zeroed!(tuple_0),
         );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
             (),
             (),
-            (),
-            (),
             List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), int_to_smi_label, SourceLocation::current_if_debug()
-        )
-        .parts();
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::from_value(object));
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), int_to_smi_label, SourceLocation::current_if_debug()).parts();
+        goto_2!(
+            this,
             end_label,
-            &TupleV::<V<Object>>::from_u_2::<V<Smi>, Smi>(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tag_smi::<(), (), (), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(int_value),
-                ),
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tag_smi_graph_visitor(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word32, u32>::from_v(int_value)
             ),
+            Smi
         );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            custom_map_wrapper_label,
-            SourceLocation::current_if_debug(),
-        )
-        .parts();
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), custom_map_wrapper_label, SourceLocation::current_if_debug()).parts();
         let custom_map =
             V::<WasmCustomMap>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -2053,27 +1579,12 @@ impl
                 MemoryRepresentation::tagged_pointer(),
                 offset_of!(WasmCustomMapWrapper, wrapped) as i32,
             ));
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            end_label,
-            &TupleV::<V<Object>>::from_u_2::<V<WasmCustomMap>, WasmCustomMap>(custom_map),
-        );
+        goto_2!(this, end_label, custom_map, WasmCustomMap);
         let result =
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBase<false, Object>,
+                _,
                 TupleBoolV<V<Object>>,
                 List1ReducerBase,
-                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()
             )
@@ -2082,7 +1593,6 @@ impl
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> {
         rt::object!(
@@ -2101,65 +1611,35 @@ impl
         if is_nullable {
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerMachineOptimizationReducer);
-                let mut iteration: i32 = 0;
-                let mut bound = false as i32;
-                while iteration < 3 {
-                    if iteration == 2 {
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
+                if AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
-                    } else if iteration == 0
-                        && {
-                            bound = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, WASM_ANY_REF.base.to_value_type()), BranchHint::None), &raw mut state) as i32;
-                            bound
-                        } != 0
-                    {
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                            LabelBase<false, Object>,
-                            *const TupleV<V<Object>>,
-                            TupleV<V<Object>>,
-                            TupleV<V<Object>>,
-                            (),
-                            (),
-                            (),
-                            (),
-                            List1ReducerBase,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            end,
-                            &TupleV::<V<Object>>::from_u_2::<V<HeapObject>, HeapObject>(
-                                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::null::<
-                                    MachineOptimizationReducer<
-                                        EmitProjectionReducer<
-                                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                        >,
-                                    >,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    WASM_EXTERN_REF.base.to_value_type(),
-                                ),
-                            ),
-                        );
-                    }
-                    if bound != 0 {
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                    }
-                    bound = false as i32;
-                    iteration += 1;
+                            object,
+                            WASM_ANY_REF.base.to_value_type(),
+                        ),
+                        BranchHint::None,
+                    ),
+                    &raw mut state,
+                ) {
+                    goto_2!(this, end, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::null_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WASM_EXTERN_REF.base.to_value_type()), HeapObject);
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
                 }
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
         }
         // TODO(jkummerow): Would be nice if we had type information to decide
         // which checks are necessary.
         // Perhaps move this lowering to the WasmGCTypedOptimizationReducer?
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
@@ -2173,14 +1653,15 @@ impl
                 BranchHint::None,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
-        let maybe_shared = SharedFlag::new(V8_FLAGS.wasm_shared.to_bool());
+        let maybe_shared = SharedFlag::new(V8_FLAGS.wasm_shared.to_value());
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
+            (),
             (),
             List1ReducerBase,
         >(
@@ -2195,7 +1676,7 @@ impl
                 BranchHint::None,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         // For WasmCustomMaps, fetch or allocate their JS wrapper.
         let maybe_wrapper =
@@ -2207,16 +1688,17 @@ impl
                 offset_of!(WasmCustomMap, js_wrapper) as i32,
             ));
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
+            (),
             (),
             List1ReducerBase,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     maybe_wrapper,
                     WASM_EXTERN_REF.base.to_value_type(),
@@ -2224,7 +1706,7 @@ impl
                 BranchHint::False,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(maybe_wrapper),
+            &TupleV::from_value(maybe_wrapper),
         );
         let wrapper: V<JSObject> = if matches!(
             PipelineData::pipeline_kind(AssemblerWasmLoweringReducerMachineOptimizationReducer::data(Self::asm(this))),
@@ -2249,10 +1731,13 @@ impl
                 ),
             )
         } else {
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::call_runtime_wasm_extern_convert_any::<
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                (),
-                (),
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::call_runtime::<
+                WasmExternConvertAny,
+                _,
+                JSObject,
+                { WasmExternConvertAny::FUNCTION as i32 },
+                { WasmExternConvertAny::CAN_TRIGGER_LAZY_DEOPT },
+                WasmExternConvertAny,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::no_context_constant(
@@ -2261,26 +1746,11 @@ impl
                 &WasmExternConvertAnyArguments { object },
             )
         };
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            end,
-            &TupleV::<V<Object>>::from_u_2::<V<JSObject>, JSObject>(wrapper),
-        );
+        goto_2!(this, end, wrapper, JSObject);
         let result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase<false, Object>,
+            _,
             TupleBoolV<V<Object>>,
             List1ReducerBase,
-            (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end, SourceLocation::current_if_debug()
         )
@@ -2313,9 +1783,9 @@ impl
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -2325,7 +1795,7 @@ impl
         }
         let mut load_kind: LoadOpKind =
             if implicit_null_check { LoadOpKind::trap_on_null() } else { LoadOpKind::tagged_base() };
-        if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+        if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
             load_kind = load_kind.shared_base();
         }
         if field_index == StructGetOp::DESC_FIELD_INDEX {
@@ -2338,11 +1808,11 @@ impl
                 MemoryRepresentation::tagged_pointer(),
                 offset_of!(HeapObject, map) as i32,
             ));
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
                 unimplemented!();
             }
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
-                return V::from_v::<Map>(map);
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
+                return V::from_v(map);
             }
             return V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -2386,8 +1856,8 @@ impl
     ) -> V<None_> {
         // TODO(rezvan): We do not support AcqRel memory order for non-memory
         // instructions currently.
-        if eq_x_v(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
-            memory_order = optional::<u8>::from_v(atomic_memory_order::SEQ_CST);
+        if eq_optional_value(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
+            memory_order = optional::from_value(atomic_memory_order::SEQ_CST);
         }
         let pair { first: explicit_null_check, second: implicit_null_check } =
             Self::null_checks_for_struct_op(this, null_check, field_index);
@@ -2395,9 +1865,9 @@ impl
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -2415,6 +1885,7 @@ impl
         //  - if {value} is always an i31: NoWriteBarrier
         //  - if {value} is never an i31: PointerWriteBarrier
         // And apply the same logic to array_set.
+        // DCHECK_IMPLIES(write_barrier == FullWriteBarrier, type->field(field_index).is_ref());
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::store_atomic_memory_order::<
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
             (),
@@ -2455,9 +1926,9 @@ impl
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -2466,7 +1937,7 @@ impl
         }
         let repr = Self::representation_for(this, StructType::field(type_, field_index as u32), false);
         let offset =
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word_ptr_constant::<(), (), (), ()>(
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word_ptr_constant::<(), (), (), (), ()>(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 WasmStruct::field_offset(type_, field_index).wrapping_sub(HEAP_OBJECT_TAG) as usize,
             );
@@ -2477,12 +1948,12 @@ impl
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::atomic_compare_exchange::<
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                     EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    (),
-                    (),
-                    (),
+                    AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                    AtomicRMWOp,
+                    GraphEmitter<StackBottom<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>>,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Any>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                    V::from_v(object),
                     offset,
                     expected.value(),
                     value,
@@ -2496,12 +1967,12 @@ impl
             V::<Word>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::atomic_rmw::<
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                 EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                (),
-                (),
-                (),
+                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                AtomicRMWOp,
+                GraphEmitter<StackBottom<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                V::from_v(object),
                 offset,
                 value,
                 bin_op,
@@ -2531,7 +2002,7 @@ impl
         if memory_order.base.base.base.base.base.has_value() {
             load_kind = load_kind.atomic();
         }
-        if *SharedFlag::to_bool(&raw const shared_base) {
+        if *SharedFlag::to_ref(&raw const shared_base) {
             load_kind = load_kind.shared_base();
         }
         V::from_op_index(
@@ -2560,7 +2031,6 @@ impl
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_array_set(
         this: *mut Self,
@@ -2575,18 +2045,18 @@ impl
     ) -> V<None_> {
         // TODO(rezvan): We do not support AcqRel memory order for non-memory
         // instructions currently.
-        if eq_x_v(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
-            memory_order = optional::<u8>::from_v(atomic_memory_order::SEQ_CST);
+        if eq_optional_value(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
+            memory_order = optional::from_value(atomic_memory_order::SEQ_CST);
         }
         let mut store_kind = LoadOpKind::tagged_base();
         if memory_order.base.base.base.base.base.has_value() {
             store_kind = store_kind.atomic();
         }
+        // DCHECK_IMPLIES(write_barrier == FullWriteBarrier, element_type.is_ref());
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::store_optional_op_index_atomic_memory_order::<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), array.base, OptionalOpIndex::from_op_index(Self::array_index_to_int_ptr::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(this, index).base), value.base, store_kind, Self::representation_for(this, element_type, true), write_barrier, memory_order, WasmArray::header_size_with_is_shared(is_shared), element_type.base.value_kind_size_log2(), matches!(kind, ArraySetOpKind::Initialize), TRUSTED_POINTER_NULL_TAG);
         V::new()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_array_atomic_rmw(
         this: *mut Self,
@@ -2606,25 +2076,23 @@ impl
                 AssemblerWasmLoweringReducerMachineOptimizationReducer,
                 List1ReducerBase,
             >(this, index)),
-            ConstOrV::<Word32, u32>::new(element_type.base.value_kind_size_log2() as u32),
+            ConstOrV::new(element_type.base.value_kind_size_log2() as u32),
         );
         let offset = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word_ptr_add(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word64, usize>::from_v(index_scaled),
-            ConstOrV::<Word64, usize>::new(
-                WasmArray::header_size_with_is_shared(is_shared).wrapping_sub(HEAP_OBJECT_TAG) as usize,
-            ),
+            ConstOrV::new(WasmArray::header_size_with_is_shared(is_shared).wrapping_sub(HEAP_OBJECT_TAG) as usize),
         );
         if matches!(bin_op, AtomicRMWOpBinOp::CompareExchange) {
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::atomic_compare_exchange::<
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                 EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                (),
-                (),
-                (),
+                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                AtomicRMWOp,
+                GraphEmitter<StackBottom<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union<WasmArray, WasmNull>>(array),
+                V::from_v(array),
                 offset,
                 expected.value(),
                 value,
@@ -2637,12 +2105,12 @@ impl
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::atomic_rmw::<
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                 EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                (),
-                (),
-                (),
+                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                AtomicRMWOp,
+                GraphEmitter<StackBottom<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>>,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union<WasmArray, WasmNull>>(array),
+                V::from_v(array),
                 offset,
                 value,
                 bin_op,
@@ -2670,9 +2138,9 @@ impl
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union<WasmArray, WasmNull>>(array),
+                        V::from_v(array),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -2685,7 +2153,7 @@ impl
         } else {
             LoadOpKind::tagged_base().immutable()
         };
-        if *SharedFlag::to_bool(&raw const shared_base) {
+        if *SharedFlag::to_ref(&raw const shared_base) {
             load_kind = load_kind.shared_base();
         }
         V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
@@ -2697,7 +2165,6 @@ impl
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_wasm_allocate_array(
         this: *mut Self,
@@ -2705,17 +2172,13 @@ impl
         length: V<Word32>,
         array_type: *const ArrayType,
     ) -> V<WasmArray> {
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not::<
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-            (),
-            (),
-        >(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word32, u32>::from_v(
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than_or_equal(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(length),
-                    ConstOrV::<Word32, u32>::new(WasmArray::max_length(array_type) as u32),
+                    ConstOrV::new(WasmArray::max_length(array_type) as u32),
                 ),
             ),
             trap_id::TRAP_ARRAY_TOO_LARGE,
@@ -2734,18 +2197,17 @@ impl
                         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_mul(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Word32, u32>::from_v(length),
-                            ConstOrV::<Word32, u32>::new(element_type.base.value_kind_size() as u32),
+                            ConstOrV::new(element_type.base.value_kind_size() as u32),
                         ),
                     ),
-                    ConstOrV::<Word32, u32>::new((OBJECT_ALIGNMENT - 1) as u32),
+                    ConstOrV::new((OBJECT_ALIGNMENT - 1) as u32),
                 ),
             ),
-            ConstOrV::<Word32, u32>::new(-OBJECT_ALIGNMENT as u32),
+            ConstOrV::new(-OBJECT_ALIGNMENT as u32),
         );
         let mut a = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::allocate::<
             WasmArray,
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
             (),
             (),
             (),
@@ -2758,12 +2220,12 @@ impl
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_add(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(padded_length),
-                        ConstOrV::<Word32, u32>::new(WasmArray::header_size_with_is_shared(is_shared) as u32),
+                        ConstOrV::new(WasmArray::header_size_with_is_shared(is_shared) as u32),
                     ),
                 ),
             ),
-            if *SharedFlag::to_bool(&raw const is_shared) { AllocationType::SharedOld } else { AllocationType::Young },
-            if *SharedFlag::to_bool(&raw const is_shared) {
+            if *SharedFlag::to_ref(&raw const is_shared) { AllocationType::SharedOld } else { AllocationType::Young },
+            if *SharedFlag::to_ref(&raw const is_shared) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
@@ -2772,40 +2234,38 @@ impl
         // TODO(14108): The map and empty fixed array initialization should be an
         // immutable store.
         // not used for stores
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_map(
-                if *SharedFlag::to_bool(&raw const is_shared) {
+                if *SharedFlag::to_ref(&raw const is_shared) {
                     WriteBarrierKind::MapWriteBarrier
                 } else {
                     WriteBarrierKind::NoWriteBarrier
                 },
                 is_shared,
             ),
-            V::<Any>::from_v::<Map>(rtt),
+            V::from_v(rtt),
         );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_js_object_properties_or_hash(),
-            V::<Any>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray),
-            ),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
+                MachineOptimizationReducer<
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                >,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray)),
         );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_wasm_array_length(),
-            V::<Any>::from_v::<Word32>(length),
+            V::from_v(length),
         );
         // Note: Only the array header initialization is finished here, the elements
         // still need to be initialized by other code.
-        let array = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::finish_initialization::<WasmArray>(
+        let array = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::finish_initialization(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
         );
@@ -2820,24 +2280,24 @@ impl
         type_index: ModuleTypeIndex,
     ) -> V<WasmStruct> {
         // Only the WasmAllocateDescriptorStruct builtin can allocate descriptors.
+        // DCHECK(!struct_type->is_descriptor());
         let size = WasmStruct::size(struct_type);
         let mut s = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::allocate::<
             WasmStruct,
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
             (),
             (),
             (),
             (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word64, usize>::new(size as usize),
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+            ConstOrV::new(size as usize),
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                 AllocationType::SharedOld
             } else {
                 AllocationType::Young
             },
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
@@ -2845,40 +2305,38 @@ impl
         );
         // Objects allocated into old-space need a write barrier for initialization.
         // not used for stores
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access::<WasmStruct>(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut s,
             &AccessBuilder::for_map(
-                if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+                if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                     WriteBarrierKind::MapWriteBarrier
                 } else {
                     WriteBarrierKind::NoWriteBarrier
                 },
                 StructTypeBase::is_shared(struct_type as *const StructTypeBase),
             ),
-            V::<Any>::from_v::<Map>(rtt),
+            V::from_v(rtt),
         );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access::<WasmStruct>(
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut s,
             &AccessBuilder::for_js_object_properties_or_hash(),
-            V::<Any>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray),
-            ),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::root_constant_with_index::<
+                MachineOptimizationReducer<
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                >,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray)),
         );
         // Note: Struct initialization isn't finished here, the user defined fields
         // still need to be initialized by other operations.
-        let struct_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::finish_initialization::<
-            WasmStruct,
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut s);
+        let struct_value = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::finish_initialization(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            &raw mut s,
+        );
         struct_value
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_wasm_ref_func(
         this: *mut Self,
@@ -2914,107 +2372,93 @@ impl
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerMachineOptimizationReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConditionWithHint::new(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound =
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    maybe_func_ref,
-                                ),
-                                BranchHint::False,
+                        maybe_func_ref,
+                    ),
+                    BranchHint::False,
+                ),
+                &raw mut state,
+            ) {
+                let from_builtin = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::call_wasm_builtin::<
+                    WasmRefFunc,
+                    *const WasmRefFuncArguments,
+                    WasmFuncRef,
+                    WasmRefFuncArguments,
+                    { WasmRefFunc::FUNCTION },
+                    { WasmRefFunc::CAN_TRIGGER_LAZY_DEOPT },
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &WasmRefFuncArguments {
+                        wasm_instance,
+                        function_index:
+                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_2::<
+                                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
+                                EmitProjectionReducer<
+                                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
+                                >,
+                                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                                ConstantOp,
+                                (),
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), function_index
                             ),
-                            &raw mut state,
-                        ) as i32;
-                    bound
-                } != 0
-                {
-                    let from_builtin =
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::call_wasm_builtin::<
-                            *const WasmRefFuncArguments,
-                            WasmFuncRef,
-                            WasmRefFunc,
-                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &WasmRefFuncArguments {
-                                wasm_instance,
-                                function_index:
-                                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant::<
-                                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                        EmitProjectionReducer<
-                                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                        >,
-                                        (),
-                                        (),
-                                    >(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), function_index
-                                    ),
-                            },
-                        );
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                        LabelBase<false, WasmFuncRef>,
-                        *const TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1ReducerBase,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        &TupleV::<V<WasmFuncRef>>::from_u(from_builtin),
-                    );
-                } else if iteration == 1
-                    && {
-                        bound = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_else(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state) as i32;
-                        bound
-                    } != 0
-                {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                        LabelBase<false, WasmFuncRef>,
-                        *const TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1ReducerBase,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        &TupleV::<V<WasmFuncRef>>::from_u(V::<WasmFuncRef>::cast::<Object>(maybe_func_ref)),
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                }
-                bound = false as i32;
-                iteration += 1;
+                    },
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+                    _,
+                    *const TupleV<V<WasmFuncRef>>,
+                    TupleV<V<WasmFuncRef>>,
+                    TupleV<V<WasmFuncRef>>,
+                    (),
+                    (),
+                    List1ReducerBase,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::from_value(from_builtin)
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+                    _,
+                    *const TupleV<V<WasmFuncRef>>,
+                    TupleV<V<WasmFuncRef>>,
+                    TupleV<V<WasmFuncRef>>,
+                    (),
+                    (),
+                    List1ReducerBase,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    done,
+                    &TupleV::from_value(V::<WasmFuncRef>::cast(maybe_func_ref)),
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            );
         }
         let result_value =
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBase<false, WasmFuncRef>,
+                _,
                 TupleBoolV<V<WasmFuncRef>>,
                 List1ReducerBase,
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                >,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
             )
@@ -3023,7 +2467,6 @@ impl
         result_value
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> {
         rt::object!(
@@ -3041,69 +2484,51 @@ impl
         );
         let instance_type = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Object>::from_v::<String>(string),
-                SharedFlag::new(false),
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_v(string), SharedFlag::new(false)
             ),
         );
         let string_representation =
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(instance_type),
-                ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
+                ConstOrV::new(STRING_REPRESENTATION_MASK),
             );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-            LabelBase<false, String>,
+            _,
             *const TupleV<V<String>>,
             TupleV<V<String>>,
             TupleV<V<String>>,
-            (),
-            (),
             (),
             (),
             List1ReducerBase,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(string_representation),
-                    ConstOrV::<Word32, u32>::new(kSeqStringTag),
+                    ConstOrV::new(kSeqStringTag),
                 ),
                 BranchHint::None,
             ),
             done,
-            &TupleV::<V<String>>::from_u(string),
+            &TupleV::from_value(string),
         );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-            LabelBase<false, String>,
-            *const TupleV<V<String>>,
-            TupleV<V<String>>,
-            TupleV<V<String>>,
-            (),
-            (),
-            (),
-            (),
-            List1ReducerBase,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            done,
-            &TupleV::<V<String>>::from_u(
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::wasm_call_builtin_through_jumptable::<
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &TupleV::<V<String>>::from_u(string)
-                ),
-            ),
-        );
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<_, *const TupleV<V<String>>, TupleV<V<String>>, TupleV<V<String>>, (), (), List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::from_value(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::wasm_call_builtin_through_jumptable_by_pointer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &TupleV::from_value(string))));
         let result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase<false, String>,
+            _,
             TupleBoolV<V<String>>,
             List1ReducerBase,
-            (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
         )
@@ -3112,7 +2537,6 @@ impl
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex {
         // string
@@ -3173,30 +2597,35 @@ impl
         );
         let original_type = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                original_string,
-                SharedFlag::new(false),
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), original_string, SharedFlag::new(false)
             ),
         );
         AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_loop_label_ref::<
-            LabelBaseObject<true, Word32>,
-            LabelBaseBlockDataObject<true, Word32>,
-            OptionalObject,
+            _,
+            _,
+            _,
             *const TupleObjectWord32ConstOrV,
             TupleObjectWord32V,
             TupleObjectWord32ConstOrV,
             List1ReducerBase,
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-            (),
-            (),
+            List1ReducerBase,
             List1ReducerBase,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             dispatch,
-            &TupleObjectWord32ConstOrV::with_3_u_word32(original_string, original_type, 0),
+            &TupleObjectWord32ConstOrV::with_3_values_0_word32(original_string, original_type, 0),
         );
-        let (mut run_loop_672, string, instance_type, offset) =
+        let (run_loop_672, string, instance_type, offset) =
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_loop::<
                 LabelBaseObject<true, Word32>,
                 LabelBaseBlockDataObject<true, Word32>,
@@ -3211,7 +2640,7 @@ impl
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, SourceLocation::current_if_debug()
             )
             .parts();
-        while run_loop_672 {
+        if run_loop_672 {
             {
                 rt::object!(
                     Label<LabelBase_2<false>>,
@@ -3248,58 +2677,54 @@ impl
                     )
                 );
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                    LabelBaseObject<false, Word32>,
+                    _,
                     *const TupleObjectWord32ConstOrV,
                     TupleObjectWord32V,
                     TupleObjectWord32ConstOrV,
                     List1ReducerBase,
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                    (),
-                    (),
+                    List1ReducerBase,
                     List1ReducerBase,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Word32, u32>::from_v(
                                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                     ConstOrV::<Word32, u32>::from_v(instance_type),
-                                    ConstOrV::<Word32, u32>::new(IS_INDIRECT_STRING_MASK),
+                                    ConstOrV::new(IS_INDIRECT_STRING_MASK),
                                 ),
                             ),
-                            ConstOrV::<Word32, u32>::new(IS_DIRECT_STRING_TAG as u32),
+                            ConstOrV::new(IS_DIRECT_STRING_TAG as u32),
                         ),
                         BranchHint::None,
                     ),
                     direct_string,
-                    &TupleObjectWord32ConstOrV::with_3_u_object(string, instance_type, offset),
+                    &TupleObjectWord32ConstOrV::with_3_values_0_object(string, instance_type, offset),
                 );
                 // Handle indirect strings.
                 let string_representation =
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(instance_type),
-                        ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
+                        ConstOrV::new(STRING_REPRESENTATION_MASK),
                     );
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                    LabelBase_2<false>,
+                    _,
                     tuple_0,
                     tuple_0,
                     tuple_0,
-                    (),
-                    (),
                     (),
                     (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Word32, u32>::from_v(string_representation),
-                            ConstOrV::<Word32, u32>::new(kThinStringTag),
+                            ConstOrV::new(kThinStringTag),
                         ),
                         BranchHint::None,
                     ),
@@ -3307,22 +2732,20 @@ impl
                     rt::zeroed!(tuple_0),
                 );
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                    LabelBase_2<false>,
+                    _,
                     tuple_0,
                     tuple_0,
                     tuple_0,
-                    (),
-                    (),
                     (),
                     (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             ConstOrV::<Word32, u32>::from_v(string_representation),
-                            ConstOrV::<Word32, u32>::new(kConsStringTag),
+                            ConstOrV::new(kConsStringTag),
                         ),
                         BranchHint::None,
                     ),
@@ -3334,7 +2757,7 @@ impl
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(offset),
                     ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::untag_smi::<
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::untag_smi_2::<
                             EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                             (),
@@ -3345,6 +2768,8 @@ impl
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_field::<
                                 Smi,
+                                (),
+                                (),
                                 (),
                                 (),
                                 (),
@@ -3367,6 +2792,8 @@ impl
                     (),
                     (),
                     (),
+                    (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     string,
@@ -3375,18 +2802,24 @@ impl
                 let parent_type =
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            parent,
-                            SharedFlag::new(false),
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), parent, SharedFlag::new(false)
                         ),
                     );
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_loop_label_ref::<LabelBaseObject<true, Word32>, LabelBaseBlockDataObject<true, Word32>, OptionalObject, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1ReducerBase, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, (), (), List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_u_object(parent, parent_type, new_offset));
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_loop_label_ref::<_, _, _, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1ReducerBase, List1ReducerBase, List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_values_0_object(parent, parent_type, new_offset));
                 // Thin string.
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                    LabelBase_2<false>,
+                    _,
                     TupleBool,
-                    (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -3402,6 +2835,8 @@ impl
                     (),
                     (),
                     (),
+                    (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     string,
@@ -3410,34 +2845,38 @@ impl
                 let actual_type =
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            actual,
-                            SharedFlag::new(false),
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), actual, SharedFlag::new(false)
                         ),
                     );
                 // ThinStrings always reference (internalized) direct strings.
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                    LabelBaseObject<false, Word32>,
+                    _,
                     *const TupleObjectWord32ConstOrV,
                     TupleObjectWord32V,
                     TupleObjectWord32ConstOrV,
                     List1ReducerBase,
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                    (),
-                    (),
+                    List1ReducerBase,
                     List1ReducerBase,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     direct_string,
-                    &TupleObjectWord32ConstOrV::with_3_u_object(actual, actual_type, offset),
+                    &TupleObjectWord32ConstOrV::with_3_values_0_object(actual, actual_type, offset),
                 );
                 // Flat cons string. (Non-flat cons strings are ruled out by
                 // string.as_wtf16.)
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                    LabelBase_2<false>,
+                    _,
                     TupleBool,
-                    (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -3453,6 +2892,8 @@ impl
                     (),
                     (),
                     (),
+                    (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     string,
@@ -3461,28 +2902,34 @@ impl
                 let first_type =
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            first,
-                            SharedFlag::new(false),
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), first, SharedFlag::new(false)
                         ),
                     );
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_loop_label_ref::<LabelBaseObject<true, Word32>, LabelBaseBlockDataObject<true, Word32>, OptionalObject, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1ReducerBase, AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, (), (), List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_u_object(first, first_type, offset));
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_loop_label_ref::<_, _, _, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1ReducerBase, List1ReducerBase, List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_values_0_object(first, first_type, offset));
             }
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_loop::<
-                LabelBaseObject<true, Word32>,
-                LabelBaseBlockDataObject<true, Word32>,
-                OptionalObject,
+                _,
+                _,
+                _,
+                List1ReducerBase,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch);
-            run_loop_672 = false;
         }
         {
             let (_, string, instance_type, offset) =
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                    LabelBaseObject<false, Word32>,
+                    _,
                     TupleBoolObjectWord32,
                     List1ReducerBase,
-                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     direct_string,
@@ -3492,17 +2939,17 @@ impl
             let is_onebyte = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConstOrV::<Word32, u32>::from_v(instance_type),
-                ConstOrV::<Word32, u32>::new(STRING_ENCODING_MASK),
+                ConstOrV::new(STRING_ENCODING_MASK),
             );
             // Char width shift is 1 - (is_onebyte).
             let charwidth_shift = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_sub(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::new(1),
+                ConstOrV::new(1),
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_shift_right_logical(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(is_onebyte),
-                        ConstOrV::<Word32, u32>::new(3),
+                        ConstOrV::new(3),
                     ),
                 ),
             );
@@ -3527,25 +2974,23 @@ impl
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     ConstOrV::<Word32, u32>::from_v(instance_type),
-                    ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
+                    ConstOrV::new(STRING_REPRESENTATION_MASK),
                 );
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                LabelBase_2<false>,
+                _,
                 tuple_0,
                 tuple_0,
                 tuple_0,
-                (),
-                (),
                 (),
                 (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(string_representation),
-                        ConstOrV::<Word32, u32>::new(kExternalStringTag),
+                        ConstOrV::new(kExternalStringTag),
                     ),
                     BranchHint::None,
                 ),
@@ -3553,10 +2998,12 @@ impl
                 rt::zeroed!(tuple_0),
             );
             // Sequential string.
+            // DCHECK_EQ(AccessBuilder::for_seq_one_byte_string_character().header_size,
+            //     AccessBuilder::for_seq_two_byte_string_character().header_size);
             let chars_start_offset = AccessBuilder::for_seq_one_byte_string_character().header_size;
             let final_offset = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_add(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::new(chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG) as u32),
+                ConstOrV::new(chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG) as u32),
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_shift_left(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -3566,27 +3013,21 @@ impl
                 ),
             );
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                LabelBaseObject<false, Word64>,
+                _,
                 *const TupleObjectWord64ConstOrV,
                 TupleObjectWord64V,
                 TupleObjectWord64ConstOrV,
                 List1ReducerBase,
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                (),
-                (),
+                List1ReducerBase,
                 List1ReducerBase,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &{
-                let a = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::change_int32_to_int_ptr(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(final_offset),
-                );
-                TupleObjectWord64ConstOrV::with_3_u_object(string, a, charwidth_shift)
+                let a = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::change_int32_to_int_ptr_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(final_offset));
+                TupleObjectWord64ConstOrV::with_3_values_0_object(string, a, charwidth_shift)
             });
             // External string.
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBase_2<false>,
+                _,
                 TupleBool,
-                (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), external, SourceLocation::current_if_debug()
@@ -3594,14 +3035,12 @@ impl
             .parts();
             // offset
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                LabelBaseObject<false, Word64>,
+                _,
                 *const TupleObjectWord64ConstOrV,
                 TupleObjectWord64V,
                 TupleObjectWord64ConstOrV,
                 List1ReducerBase,
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                (),
-                (),
+                List1ReducerBase,
                 List1ReducerBase,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -3609,12 +3048,12 @@ impl
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(instance_type),
-                        ConstOrV::<Word32, u32>::new(UNCACHED_EXTERNAL_STRING_MASK),
+                        ConstOrV::new(UNCACHED_EXTERNAL_STRING_MASK),
                     ),
                     BranchHint::None,
                 ),
                 done,
-                &TupleObjectWord64ConstOrV::with_3_u_word64_object(string, 0, CHAR_WIDTH_BAILOUT_SENTINEL),
+                &TupleObjectWord64ConstOrV::with_3_values_0_word64_object(string, 0, CHAR_WIDTH_BAILOUT_SENTINEL),
             );
             let field_access = AccessBuilder::for_external_string_resource_data();
             let resource =
@@ -3634,45 +3073,14 @@ impl
                 ConstOrV::<Word32, u32>::from_v(offset),
                 ConstOrV::<Word32, u32>::from_v(charwidth_shift),
             );
-            let final_offset_external = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word_ptr_add(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word64, usize>::from_v(resource),
-                ConstOrV::<Word64, usize>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::change_int32_to_int_ptr(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(shifted_offset),
-                    ),
-                ),
-            );
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                LabelBaseObject<false, Word64>,
-                *const TupleObjectWord64ConstOrV,
-                TupleObjectWord64V,
-                TupleObjectWord64ConstOrV,
-                List1ReducerBase,
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                (),
-                (),
-                List1ReducerBase,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                done,
-                &TupleObjectWord64ConstOrV::with_3_u_word64_smi(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::smi_constant(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        Smi::from_int(0),
-                    ),
-                    final_offset_external,
-                    charwidth_shift,
-                ),
-            );
+            let final_offset_external = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(resource), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::change_int32_to_int_ptr_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(shifted_offset))));
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<_, *const TupleObjectWord64ConstOrV, TupleObjectWord64V, TupleObjectWord64ConstOrV, List1ReducerBase, List1ReducerBase, List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleObjectWord64ConstOrV::with_3_values_0_word64_smi(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::smi_constant_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Smi::from_int(0)), final_offset_external, charwidth_shift));
         }
         let (_, base, final_offset, charwidth_shift) =
             AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBaseObject<false, Word64>,
+                _,
                 TupleBoolObjectWord64,
                 List1ReducerBase,
-                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
             )
@@ -3685,128 +3093,44 @@ impl
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             initializer_list::of(&[
-                V::<Any>::from_v::<Object>(base),
-                V::<Any>::from_v::<Word64>(final_offset),
-                V::<Any>::from_v::<Word32>(charwidth_shift),
+                V::<Any>::from_v(base),
+                V::<Any>::from_v(final_offset),
+                V::<Any>::from_v(charwidth_shift),
             ]),
         )
         .base
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_wasm_type_cast_rtt(
+    pub unsafe fn reject_shared_wasm_objects_if_unshared(
         this: *mut Self,
-        object: V<Object>,
-        rtt: OptionalV<Map>,
-        frame_state: OptionalV<EagerFrameState>,
+        object: V<HeapObject>,
         config: WasmTypeCheckConfig,
-    ) -> V<Object> {
-        rt::object!(
-            Label<LabelBase_2<false>>,
-            end_label = Label::<LabelBase_2<false>>::construct_assembler::<
-                AssemblerWasmLoweringReducerMachineOptimizationReducer,
-                GraphVisitor<
-                    WasmLoweringReducer<
-                        MachineOptimizationReducer<
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                        >,
-                    >,
-                >,
-            >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
-        );
-        // TODO(jkummerow): Consider using a trapping map load instead of the null
-        // check, and adjusting its message to be "illegal cast" instead of "null
-        // deref".
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt.value(),
-            config,
-            V8_FLAGS.wasm_skip_null_checks.to_bool(),
-            move |condition: ConditionWithHint,
-                  early_exit: EarlyExitConfig<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                >,
-            >| {
-                if early_exit.result_value {
-                    if early_exit.negated {
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<LabelBase_2<false>, tuple_0, tuple_0, tuple_0, (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), condition, end_label, rt::zeroed!(tuple_0));
-                    } else {
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                            LabelBase_2<false>,
-                            tuple_0,
-                            tuple_0,
-                            tuple_0,
-                            (),
-                            (),
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            condition,
-                            end_label,
-                            rt::zeroed!(tuple_0),
-                        );
-                    }
-                } else if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
-                        frame_state,
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                } else {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
-                        frame_state,
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(condition),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                    LabelBase_2<false>,
-                    tuple_0,
-                    tuple_0,
-                    tuple_0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, rt::zeroed!(tuple_0)
-                );
-            },
-        );
-        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug())
-        .parts();
-        object
+        result_label: *mut Label<LabelBase<false, Word32>>,
+    ) {
+        if !V8_FLAGS.wasm_shared.to_value()
+            || *SharedFlag::to_ref(&config.to.base.is_shared())
+            || *SharedFlag::to_ref(&config.from.base.is_shared())
+            || !config.from.base.is_reference_to(generic_kind::ANY)
+        {
+            return;
+        }
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1ReducerBase, List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(Self::object_is_unshared::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(this, object), BranchHint::True), result_label, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)));
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_wasm_type_check_rtt(
+    pub unsafe fn reduce_wasm_type_check_abstract(
         this: *mut Self,
         object: V<Object>,
-        rtt: OptionalV<Map>,
         config: WasmTypeCheckConfig,
     ) -> V<Word32> {
+        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
+        // anyref may contain shared objects. However, since we reject shared
+        // objects before accessing object fields in that case, we can just pass
+        // `config.from.is_shared()` as `shared_base`.
+        let shared_base =
+            SharedFlag::new(V8_FLAGS.wasm_shared.to_value() && *SharedFlag::to_ref(&config.from.base.is_shared()));
+        let mut result = V::<Word32>::new();
         rt::object!(
             Label<LabelBase<false, Word32>>,
             end_label = Label::<LabelBase<false, Word32>>::construct_assembler::<
@@ -3820,187 +3144,528 @@ impl
                 >,
             >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
         );
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt.value(),
-            config,
-            false,
-            move |condition: ConditionWithHint,
-                  early_exit: EarlyExitConfig<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                >,
-            >| {
-                if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<
-                        LabelBase<false, Word32>,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        List1ReducerBase,
-                    >(
+        // DCHECK(config.to.is_abstract_ref());
+        let to_kind = config.to.base.generic_kind();
+        'once: {
+            // The none-types only perform a null check. They need no control flow.
+            if is_null_kind(to_kind) {
+                result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    config.from,
+                );
+                break 'once;
+            }
+            let only_needs_not_smi_check = !config.to.base.can_be_i31()
+                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
+            // Null checks performed by any other type check need control flow. We can
+            // skip the null check if success is determined by a Smi check.
+            if config.from.base.is_nullable()
+                && !WASM_REF_I31.base.eq(config.to)
+                && !(only_needs_not_smi_check && config.to.base.is_nullable())
+            {
+                let result_2: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1ReducerBase, List1ReducerBase>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, config.from), BranchHint::False), end_label, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), result_2)));
+            }
+            // i31 is special in that the Smi check is the last thing to do.
+            if to_kind == generic_kind::I31 {
+                // If earlier optimization passes reached the limit of possible graph
+                // transformations, we could DCHECK(object_can_be_i31) here.
+                result = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        end_label,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value),
-                    );
+                        object,
+                    )
                 } else {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
-                        LabelBase<false, Word32>,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1ReducerBase,
-                    >(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)
+                };
+                break 'once;
+            }
+            if only_needs_not_smi_check {
+                result = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        end_label,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value),
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
-                    LabelBase<false, Word32>,
+                        ConstOrV::<Word32, u32>::from_v(
+                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                        ),
+                        ConstOrV::new(0),
+                    )
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 1)
+                };
+                break 'once;
+            }
+            if object_can_be_i31 {
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
+                    _,
                     *const TupleConstOrV<ConstOrV<Word32, u32>>,
                     TupleV<V<Word32>>,
                     TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
+                    List1ReducerBase,
+                    List1ReducerBase,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                        ),
+                        BranchHint::False,
+                    ),
+                    end_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(if config.to.base.can_be_i31() { 1 } else { 0 }),
+                );
+            }
+            if to_kind == generic_kind::EQ {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                // TODO(jkummerow): Here and elsewhere in this file, use
+                // {LoadImmutableMapField} whenever the input is guaranteed to be a
+                // Wasm object (i.e. not a string).
+                Self::reject_non_wasm_object::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(
+                    this,
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        V::from_v(V::<HeapObject>::cast(object)),
+                        SharedFlag::new(false),
+                    ),
+                    end_label,
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+                    _,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
-                    (),
-                    (),
+                    List1ReducerBase,
                     List1ReducerBase,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(condition),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
                 );
-            },
-        );
-        let result =
-            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
-                LabelBase<false, Word32>,
-                TupleBoolV<V<Word32>>,
-                List1ReducerBase,
-                (),
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()
-            )
-            .parts()
-            .1;
-        result
-    }
-
-    /// Same checks as reduce_wasm_type_check_rtt, jumping to {if_true} or {if_false}
-    /// instead of producing a value.
-    #[inline]
-    pub unsafe fn branch_on_wasm_type_check_rtt(
-        this: *mut Self,
-        object: V<Object>,
-        rtt: V<Map>,
-        config: WasmTypeCheckConfig,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) {
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt,
-            config,
-            false,
-            move |condition: ConditionWithHint,
-                  early_exit: EarlyExitConfig<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                >,
-            >| {
-                let target: *mut Block = if early_exit.result_value { if_true } else { if_false };
-                if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::goto_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        target,
-                    );
-                } else {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::goto_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        target,
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::branch_2::<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    (),
-                >(
+                break 'once;
+            }
+            if to_kind == generic_kind::ARRAY {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConditionWithHint::new(condition, hint),
-                    if_true,
-                    if_false,
+                    object,
+                    instance_types::WASM_ARRAY_TYPE,
+                    shared_base,
                 );
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn reject_non_wasm_object(
-        this: *mut Self,
-        map: V<Map>,
-        result_label: *mut Label<LabelBase<false, Word32>>,
-    ) {
-        Self::emit_wasm_object_check(
-            this,
-            map,
-            move |condition: ConditionWithHint,
-                  early_exit: EarlyExitConfig<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                >,
-            >| {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if_not::<
-                    LabelBase<false, Word32>,
+                break 'once;
+            }
+            if to_kind == generic_kind::STRUCT {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
+                    _,
                     *const TupleConstOrV<ConstOrV<Word32, u32>>,
                     TupleV<V<Word32>>,
                     TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
                     List1ReducerBase,
+                    List1ReducerBase,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    condition,
-                    result_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_STRUCT_TYPE,
+                            shared_base,
+                        ),
+                        BranchHint::True,
+                    ),
+                    end_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
                 );
-            },
+                // Only the first access to an object needs to set the right
+                // right {shared_base} as long as that's only used for TSan, but let's
+                // be consistent and future-proof.
+                result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
+                    shared_base,
+                );
+                break 'once;
+            }
+            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
+                // TODO(manoskouk): Refine `shared_base` if needed.
+                let instance_type =
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, shared_base
+                        ),
+                    );
+                result = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(instance_types::FIRST_NONSTRING_TYPE as u32));
+                break 'once;
+            }
+            unreachable!();
+        }
+        // DCHECK(__ generating_unreachable_operations() || result.valid());
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+            _,
+            *const TupleConstOrV<ConstOrV<Word32, u32>>,
+            TupleV<V<Word32>>,
+            TupleConstOrV<ConstOrV<Word32, u32>>,
+            (),
+            List1ReducerBase,
+            List1ReducerBase,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            end_label,
+            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(result),
         );
+        let final_result =
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_word32(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                end_label,
+                SourceLocation::current_if_debug(),
+            )
+            .parts()
+            .1;
+        final_result
     }
 
     #[inline]
-    pub unsafe fn trap_on_non_wasm_object(this: *mut Self, map: V<Map>, frame_state: OptionalV<EagerFrameState>) {
-        Self::emit_wasm_object_check(
-            this,
-            map,
-            move |condition: ConditionWithHint,
-                  early_exit: EarlyExitConfig<
-                MachineOptimizationReducer<
-                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+    pub unsafe fn reduce_wasm_type_cast_abstract(
+        this: *mut Self,
+        object: V<Object>,
+        frame_state: OptionalV<EagerFrameState>,
+        config: WasmTypeCheckConfig,
+    ) -> V<Object> {
+        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
+        // anyref may contain shared objects. However, since we reject shared
+        // objects before accessing object fields in that case, we can just pass
+        // `config.from.is_shared()` as `shared_base`.
+        let shared_base =
+            SharedFlag::new(V8_FLAGS.wasm_shared.to_value() && *SharedFlag::to_ref(&config.from.base.is_shared()));
+        rt::object!(
+            Label<LabelBase_2<false>>,
+            end_label = Label::<LabelBase_2<false>>::construct_assembler::<
+                AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                GraphVisitor<
+                    WasmLoweringReducer<
+                        MachineOptimizationReducer<
+                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                        >,
+                    >,
                 >,
-            >| {
+            >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+        );
+        // DCHECK(config.to.is_abstract_ref());
+        let to_kind = config.to.base.generic_kind();
+        'once: {
+            // The none-types only perform a null check.
+            if is_null_kind(to_kind) {
                 AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(condition.condition()),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            config.from,
+                        ),
+                    ),
                     frame_state,
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-            },
-        );
+                break 'once;
+            }
+            let only_needs_not_smi_check = !config.to.base.can_be_i31()
+                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
+            // Null checks performed by any other type cast can only be skipped if
+            // a Smi check is the only operation we'll need.
+            if config.from.base.is_nullable()
+                && !WASM_REF_I31.base.eq(config.to)
+                && !(only_needs_not_smi_check && config.to.base.is_nullable())
+            {
+                let is_null = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    config.from,
+                );
+                if config.to.base.is_nullable() {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
+                        _,
+                        tuple_0,
+                        tuple_0,
+                        tuple_0,
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConditionWithHint::new(is_null, BranchHint::False),
+                        end_label,
+                        rt::zeroed!(tuple_0),
+                    );
+                } else if !V8_FLAGS.wasm_skip_null_checks.to_value() {
+                    // TODO(jkummerow): Consider using a trapping map load instead, and
+                    // adjusting its message to be "illegal cast" instead of "null deref".
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(is_null),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+            }
+            if to_kind == generic_kind::I31 {
+                // If earlier optimization passes reached the limit of possible graph
+                // transformations, we could DCHECK(object_can_be_i31) here.
+                let success: V<Word32> = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        object,
+                    )
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)
+                };
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(success),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                break 'once;
+            }
+            if only_needs_not_smi_check {
+                if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(
+                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                        ),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+                break 'once;
+            }
+            if object_can_be_i31 {
+                if config.to.base.can_be_i31() {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
+                        _,
+                        tuple_0,
+                        tuple_0,
+                        tuple_0,
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConditionWithHint::new(
+                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                            BranchHint::False,
+                        ),
+                        end_label,
+                        rt::zeroed!(tuple_0),
+                    );
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(
+                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                        ),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+            }
+            if to_kind == generic_kind::EQ {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                    List1ReducerBase,
+                >(this, V::cast(object), config, frame_state);
+                Self::trap_on_non_wasm_object::<AssemblerWasmLoweringReducerMachineOptimizationReducer, List1ReducerBase>(
+                    this,
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        V::from_v(V::<HeapObject>::cast(object)),
+                        shared_base,
+                    ),
+                    frame_state,
+                );
+                break 'once;
+            }
+            if to_kind == generic_kind::ARRAY {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                    List1ReducerBase,
+                >(this, V::cast(object), config, frame_state);
+                // Same as above.
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_ARRAY_TYPE,
+                            shared_base,
+                        ),
+                    ),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                break 'once;
+            }
+            if to_kind == generic_kind::STRUCT {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                    List1ReducerBase,
+                >(this, V::cast(object), config, frame_state);
+                rt::object!(
+                    Label<LabelBase_2<false>>,
+                    fallthrough = Label::<LabelBase_2<false>>::construct_assembler::<
+                        AssemblerWasmLoweringReducerMachineOptimizationReducer,
+                        GraphVisitor<
+                            WasmLoweringReducer<
+                                MachineOptimizationReducer<
+                                    EmitProjectionReducer<
+                                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
+                                    >,
+                                >,
+                            >,
+                        >,
+                    >(
+                        Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                    )
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto_if::<
+                    _,
+                    tuple_0,
+                    tuple_0,
+                    tuple_0,
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_STRUCT_TYPE,
+                            shared_base,
+                        ),
+                        BranchHint::True,
+                    ),
+                    fallthrough,
+                    rt::zeroed!(tuple_0),
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_CUSTOM_MAP_TYPE,
+                            shared_base,
+                        ),
+                    ),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+                    _,
+                    tuple_0,
+                    tuple_0,
+                    tuple_0,
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), fallthrough, rt::zeroed!(tuple_0)
+                );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<
+                    _,
+                    TupleBool,
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    fallthrough,
+                    SourceLocation::current_if_debug(),
+                )
+                .parts();
+                break 'once;
+            }
+            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
+                // TODO(manoskouk): Refine `shared_base` if needed.
+                let instance_type =
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_instance_type_field(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, shared_base
+                        ),
+                    );
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::trap_if_not_eager_frame_state(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(instance_types::FIRST_NONSTRING_TYPE as u32))), frame_state, trap_id::TRAP_ILLEGAL_CAST);
+                break 'once;
+            }
+            unreachable!();
+        }
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_goto::<
+            _,
+            tuple_0,
+            tuple_0,
+            tuple_0,
+            (),
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, rt::zeroed!(tuple_0));
+        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()).parts();
+        object
     }
 }
 
@@ -4017,7 +3682,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         instance: V<WasmTrustedInstanceData>,
         global: *const WasmGlobal,
     ) -> V<Any> {
-        V::<Any>::from_op_index(Self::lower_global_set_or_get::<
+        V::from_op_index(Self::lower_global_set_or_get::<
             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
             List1MachineLoweringReducer,
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
@@ -4033,7 +3698,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         >(
             this,
             instance,
-            V::<Any>::from_op_index(OpIndex::invalid()),
+            V::from_op_index(OpIndex::invalid()),
             global,
             WasmLoweringReducerGlobalMode::Load,
         ))
@@ -4063,6 +3728,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
     }
 
     #[inline]
+    // DCHECK(RootsTable::is_immortal_immovable(index));
     pub unsafe fn reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex {
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -4072,6 +3738,11 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
                 >,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                LoadRootRegisterOp,
+                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                GraphEmitter<
+                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
+                >,
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
                 >,
@@ -4083,9 +3754,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                         >,
                     >,
                 >,
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this))),
             LoadOpKind::raw_aligned().immutable(),
             MemoryRepresentation::any_uncompressed_tagged(),
@@ -4096,21 +3764,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
     #[inline]
     pub unsafe fn reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> {
         if RootsTable::is_read_only(index) {
-            let root = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::bitcast_word_ptr_to_tagged_object_word64::<ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint_ptr_constant::<(), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), crate::static_roots::AddressOf(index) as usize)));
-            return AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<MaybeObject>::from_op_index(object),
-                V::<MaybeObject>::from_v::<Object>(root),
-            );
+            let root = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::bitcast_word_ptr_to_tagged_object_word64::<ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint_ptr_constant::<(), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), crate::static_roots::AddressOf(index) as usize)));
+            return AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_op_index(object), V::from_v(root));
         }
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<MaybeObject>::from_op_index(object),
-            V::<MaybeObject>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
-                    StringEscapeAnalysisReducer,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), index),
-            ),
+            V::from_op_index(object),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
+                StringEscapeAnalysisReducer,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), index)),
         )
     }
 
@@ -4135,7 +3797,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         trap_id: TrapId,
     ) -> V<Object> {
         if trap_id == trap_id::TRAP_NULL_DEREFERENCE {
-            if V8_FLAGS.wasm_skip_null_checks.to_bool() {
+            if V8_FLAGS.wasm_skip_null_checks.to_value() {
                 return object;
             }
             // Use an explicit null check if
@@ -4152,10 +3814,10 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 || !type_.base.use_wasm_null();
             if !use_explicit_check {
                 let mut load_kind = LoadOpKind::trap_on_null();
-                if *SharedFlag::to_bool(&type_.base.is_shared()) {
+                if *SharedFlag::to_ref(&type_.base.is_shared()) {
                     load_kind = load_kind.shared_base();
                 }
-                if !V8_FLAGS.wasm_stringref.to_bool()
+                if !V8_FLAGS.wasm_stringref.to_value()
                     || !is_subtype_of_value_type(
                         WASM_STRING_REF.as_non_null().base.to_value_type(),
                         type_.as_non_shared(),
@@ -4210,12 +3872,12 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         config: WasmTypeCheckConfig,
     ) -> V<Word32> {
         if rtt.base.has_value() {
-            Self::reduce_wasm_type_check_rtt(this, object, rtt, config)
-        } else {
-            Self::reduce_wasm_type_check_abstract::<
+            Self::reduce_wasm_type_check_rtt::<
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 List1MachineLoweringReducer,
-            >(this, object, config)
+            >(this, object, rtt, config)
+        } else {
+            Self::reduce_wasm_type_check_abstract(this, object, config)
         }
     }
 
@@ -4232,9 +3894,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         ) {
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-        >::reduce_input_graph_wasm_type_check_op_index_2::<
+        V::from_op_index(UniformReducerAdapter::reduce_input_graph_wasm_type_check_op_index_2::<
             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
             List1MachineLoweringReducer,
             StringEscapeAnalysisReducer,
@@ -4261,9 +3921,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 check,
             )
         {
-            return V::from_op_index(UniformReducerAdapter::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >::reduce_input_graph_branch(
+            return V::from_op_index(UniformReducerAdapter::reduce_input_graph_branch(
                 this as *mut UniformReducerAdapter<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
                 >,
@@ -4272,27 +3930,32 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             ));
         }
         // The type check was skipped when visiting it.
-        Self::branch_on_wasm_type_check_rtt(
+        // DCHECK(!__ template MapToNewGraph<true>(branch.condition()).valid());
+        Self::branch_on_wasm_type_check_rtt::<
+            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            List1MachineLoweringReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
+        >(
             this,
             GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer>>::map_to_new_graph_v::<
-                Object,
                 false,
+                _,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCheckOp::object(check), -1),
             GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer>>::map_to_new_graph_v::<
-                Map,
                 false,
+                _,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WasmTypeCheckOp::rtt(check).value(), -1
             ),
             (*check).config,
-            GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer>>::map_to_new_graph(
+            GraphVisitor::map_to_new_graph(
                 (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                     as *const GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
                 (*branch).if_true,
             ),
-            GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer>>::map_to_new_graph(
+            GraphVisitor::map_to_new_graph(
                 (Self::asm(this) as *const u8).add(size_of::<AssemblerData>())
                     as *const GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
                 (*branch).if_false,
@@ -4311,16 +3974,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         config: WasmTypeCheckConfig,
     ) -> V<Object> {
         if rtt.base.has_value() {
-            Self::reduce_wasm_type_cast_rtt(this, object, rtt, frame_state, config)
-        } else {
-            Self::reduce_wasm_type_cast_abstract::<
+            Self::reduce_wasm_type_cast_rtt::<
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 List1MachineLoweringReducer,
-            >(this, object, frame_state, config)
+            >(this, object, rtt, frame_state, config)
+        } else {
+            Self::reduce_wasm_type_cast_abstract(this, object, frame_state, config)
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_any_convert_extern(
         this: *mut Self,
@@ -4428,188 +4090,51 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             custom_map_wrapper_label
         );
         // For anything else, just pass through the value.
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
+        goto_4!(this, end_label, object, *const TupleV<V<Object>>, TupleV<V<Object>>);
         if is_nullable {
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBase_2<false>,
+                _,
                 TupleBool,
-                (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), null_label, SourceLocation::current_if_debug()
             )
             .parts();
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                LabelBase<false, Object>,
-                *const TupleV<V<Object>>,
-                TupleV<V<Object>>,
-                TupleV<V<Object>>,
-                (),
-                (),
-                (),
-                (),
-                List1MachineLoweringReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            goto!(
+                this,
                 end_label,
-                &TupleV::<V<Object>>::from_u_2::<V<HeapObject>, HeapObject>(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::null::<
-                        StringEscapeAnalysisReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WASM_ANY_REF.base.to_value_type()
-                    ),
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::null_string_escape_analysis_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    WASM_ANY_REF.base.to_value_type()
                 ),
+                HeapObject
             );
         }
         // Canonicalize SMI.
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), smi_label, SourceLocation::current_if_debug())
-        .parts();
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), smi_label, SourceLocation::current_if_debug()).parts();
+        goto_4!(this, end_label, object, *const TupleV<V<Object>>, TupleV<V<Object>>);
         // Convert HeapNumber to SMI if possible.
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            heap_number_label,
-            SourceLocation::current_if_debug(),
-        )
-        .parts();
-        let float_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_heap_number_value(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            V::<HeapNumber>::cast::<Object>(object),
-        );
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), heap_number_label, SourceLocation::current_if_debug()).parts();
+        let float_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_heap_number_value_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::cast(object));
         // Check range of float value.
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_less_than(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(float_value),
-                    ConstOrV::<Float64, f64>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_constant_f64_2::<
-                            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                            EmitProjectionReducer<
-                                ValueNumberingReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-                                >,
-                            >,
-                            GraphEmitter<
-                                StackBottom<
-                                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    List1MachineLoweringReducer,
-                                >,
-                            >,
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), INT31_MIN_VALUE as f64
-                        ),
-                    ),
-                ),
-                BranchHint::None,
-            ),
-            end_label,
-            &TupleV::<V<Object>>::from_u(object),
-        );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_less_than(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_constant_f64_2::<
-                            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                            EmitProjectionReducer<
-                                ValueNumberingReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-                                >,
-                            >,
-                            GraphEmitter<
-                                StackBottom<
-                                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    List1MachineLoweringReducer,
-                                >,
-                            >,
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), INT31_MAX_VALUE as f64
-                        ),
-                    ),
-                    ConstOrV::<Float64, f64>::from_v(float_value),
-                ),
-                BranchHint::None,
-            ),
-            end_label,
-            &TupleV::<V<Object>>::from_u(object),
-        );
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Object>>, TupleV<V<Object>>, TupleV<V<Object>>, (), (), List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_less_than_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_constant_f64::<(), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), INT31_MIN_VALUE as f64))), BranchHint::None), end_label, &TupleV::from_value(object));
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Object>>, TupleV<V<Object>>, TupleV<V<Object>>, (), (), List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_less_than_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_constant_f64::<(), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), INT31_MAX_VALUE as f64)), ConstOrV::<Float64, f64>::from_v(float_value)), BranchHint::None), end_label, &TupleV::from_value(object));
         // Check if value is -0.
         let float_bits = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::bitcast_float64_to_word64(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Float64, f64>::from_v(float_value),
         );
-        let is_minus_zero = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word64_equal(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word64, usize>::from_v(float_bits),
-            ConstOrV::<Word64, usize>::new(MINUS_ZERO_BITS as usize),
-        );
+        let is_minus_zero =
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word64_equal_wasm_lowering_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::from_v(float_bits),
+                ConstOrV::new(MINUS_ZERO_BITS as usize),
+            );
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1MachineLoweringReducer,
@@ -4617,80 +4142,23 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(is_minus_zero, BranchHint::None),
             end_label,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         // Check if value is integral.
-        let int_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::truncate_float64_to_int32_overflow_undefined_2::<ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>>, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value));
-        goto_if_4!(
+        let int_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::truncate_float64_to_int32_overflow_undefined_2(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value));
+        goto_if_4!(this, ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_equal_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(float_value), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_float64_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(int_value)))), BranchHint::None), int_to_smi_label);
+        goto_4!(this, end_label, object, *const TupleV<V<Object>>, TupleV<V<Object>>);
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), int_to_smi_label, SourceLocation::current_if_debug()).parts();
+        goto!(
             this,
-            ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::float64_equal(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(float_value),
-                    ConstOrV::<Float64, f64>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_float64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(int_value)
-                        )
-                    )
-                ),
-                BranchHint::None
-            ),
-            int_to_smi_label
-        );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, &TupleV::<V<Object>>::from_u(object)
-        );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), int_to_smi_label, SourceLocation::current_if_debug()
-        )
-        .parts();
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             end_label,
-            &TupleV::<V<Object>>::from_u_2::<V<Smi>, Smi>(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tag_smi::<(), (), (), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(int_value),
-                ),
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tag_smi_js_generic_lowering_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word32, u32>::from_v(int_value)
             ),
+            Smi
         );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            custom_map_wrapper_label,
-            SourceLocation::current_if_debug(),
-        )
-        .parts();
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), custom_map_wrapper_label, SourceLocation::current_if_debug()).parts();
         let custom_map = V::<WasmCustomMap>::from_op_index(
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -4700,27 +4168,12 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 offset_of!(WasmCustomMapWrapper, wrapped) as i32,
             ),
         );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            end_label,
-            &TupleV::<V<Object>>::from_u_2::<V<WasmCustomMap>, WasmCustomMap>(custom_map),
-        );
+        goto!(this, end_label, custom_map, WasmCustomMap);
         let result =
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBase<false, Object>,
+                _,
                 TupleBoolV<V<Object>>,
                 List1MachineLoweringReducer,
-                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()
             )
@@ -4729,7 +4182,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> {
         rt::object!(
@@ -4742,61 +4194,35 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         if is_nullable {
             {
                 let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerStringEscapeAnalysisReducer);
-                let mut iteration: i32 = 0;
-                let mut bound = false as i32;
-                while iteration < 3 {
-                    if iteration == 2 {
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
+                if AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
-                    } else if iteration == 0
-                        && {
-                            bound = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, WASM_ANY_REF.base.to_value_type()), BranchHint::None), &raw mut state) as i32;
-                            bound
-                        } != 0
-                    {
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                            LabelBase<false, Object>,
-                            *const TupleV<V<Object>>,
-                            TupleV<V<Object>>,
-                            TupleV<V<Object>>,
-                            (),
-                            (),
-                            (),
-                            (),
-                            List1MachineLoweringReducer,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            end,
-                            &TupleV::<V<Object>>::from_u_2::<V<HeapObject>, HeapObject>(
-                                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::null::<
-                                    StringEscapeAnalysisReducer,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    WASM_EXTERN_REF.base.to_value_type(),
-                                ),
-                            ),
-                        );
-                    }
-                    if bound != 0 {
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                    }
-                    bound = false as i32;
-                    iteration += 1;
+                            object,
+                            WASM_ANY_REF.base.to_value_type(),
+                        ),
+                        BranchHint::None,
+                    ),
+                    &raw mut state,
+                ) {
+                    goto!(this, end, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::null_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), WASM_EXTERN_REF.base.to_value_type()), HeapObject);
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
                 }
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
         }
         // TODO(jkummerow): Would be nice if we had type information to decide
         // which checks are necessary.
         // Perhaps move this lowering to the WasmGCTypedOptimizationReducer?
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
-            (),
-            (),
             (),
             (),
             List1MachineLoweringReducer,
@@ -4810,14 +4236,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 BranchHint::None,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
-        let maybe_shared = SharedFlag::new(V8_FLAGS.wasm_shared.to_bool());
+        let maybe_shared = SharedFlag::new(V8_FLAGS.wasm_shared.to_value());
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
+            (),
             (),
             List1MachineLoweringReducer,
         >(
@@ -4832,7 +4259,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 BranchHint::None,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(object),
+            &TupleV::from_value(object),
         );
         // For WasmCustomMaps, fetch or allocate their JS wrapper.
         let maybe_wrapper =
@@ -4844,10 +4271,11 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 offset_of!(WasmCustomMap, js_wrapper) as i32,
             ));
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<
-            LabelBase<false, Object>,
+            _,
             *const TupleV<V<Object>>,
             TupleV<V<Object>>,
             TupleV<V<Object>>,
+            (),
             (),
             List1MachineLoweringReducer,
         >(
@@ -4861,7 +4289,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 BranchHint::False,
             ),
             end,
-            &TupleV::<V<Object>>::from_u(maybe_wrapper),
+            &TupleV::from_value(maybe_wrapper),
         );
         let wrapper: V<JSObject> = if matches!(
             PipelineData::pipeline_kind(AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::data(Self::asm(this))),
@@ -4877,18 +4305,18 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                             List1MachineLoweringReducer,
                         >,
                     >,
+                    GraphEmitter<
+                        StackBottom<
+                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                            List1MachineLoweringReducer,
+                        >,
+                    >,
                     ReducerBase<
                         GraphEmitter<
                             StackBottom<
                                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                                 List1MachineLoweringReducer,
                             >,
-                        >,
-                    >,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
                         >,
                     >,
                 >(
@@ -4903,12 +4331,13 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ),
             )
         } else {
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_runtime_wasm_extern_convert_any::<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_runtime::<
+                WasmExternConvertAny,
+                _,
+                JSObject,
+                { WasmExternConvertAny::FUNCTION as i32 },
+                { WasmExternConvertAny::CAN_TRIGGER_LAZY_DEOPT },
+                WasmExternConvertAny,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::no_context_constant(
@@ -4917,26 +4346,11 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 &WasmExternConvertAnyArguments { object },
             )
         };
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, Object>,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            end,
-            &TupleV::<V<Object>>::from_u_2::<V<JSObject>, JSObject>(wrapper),
-        );
+        goto!(this, end, wrapper, JSObject);
         let result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase<false, Object>,
+            _,
             TupleBoolV<V<Object>>,
             List1MachineLoweringReducer,
-            (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end, SourceLocation::current_if_debug()
         )
@@ -4971,7 +4385,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -4981,7 +4395,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         }
         let mut load_kind: LoadOpKind =
             if implicit_null_check { LoadOpKind::trap_on_null() } else { LoadOpKind::tagged_base() };
-        if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+        if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
             load_kind = load_kind.shared_base();
         }
         if field_index == StructGetOp::DESC_FIELD_INDEX {
@@ -4995,11 +4409,11 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     MemoryRepresentation::tagged_pointer(),
                     offset_of!(HeapObject, map) as i32,
                 ));
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(type_ as *const StructTypeBase)) {
                 unimplemented!();
             }
-            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
-                return V::from_v::<Map>(map);
+            if V8_FLAGS.wasm_merged_descriptors.to_value() {
+                return V::from_v(map);
             }
             return V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -5043,8 +4457,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
     ) -> V<None_> {
         // TODO(rezvan): We do not support AcqRel memory order for non-memory
         // instructions currently.
-        if eq_x_v(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
-            memory_order = optional::<u8>::from_v(atomic_memory_order::SEQ_CST);
+        if eq_optional_value(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
+            memory_order = optional::from_value(atomic_memory_order::SEQ_CST);
         }
         let pair { first: explicit_null_check, second: implicit_null_check } =
             Self::null_checks_for_struct_op(this, null_check, field_index);
@@ -5054,7 +4468,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -5072,6 +4486,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         //  - if {value} is always an i31: NoWriteBarrier
         //  - if {value} is never an i31: PointerWriteBarrier
         // And apply the same logic to array_set.
+        // DCHECK_IMPLIES(write_barrier == FullWriteBarrier, type->field(field_index).is_ref());
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::store_atomic_memory_order::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
@@ -5120,7 +4535,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                        V::from_v(object),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -5128,20 +4543,22 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             );
         }
         let repr = Self::representation_for(this, StructType::field(type_, field_index as u32), false);
-        let offset =
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word_ptr_constant::<(), (), (), ()>(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                WasmStruct::field_offset(type_, field_index).wrapping_sub(HEAP_OBJECT_TAG) as usize,
-            );
+        let offset = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word_ptr_constant::<
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            WasmStruct::field_offset(type_, field_index).wrapping_sub(HEAP_OBJECT_TAG) as usize,
+        );
         let kind: MemoryAccessKind =
             if implicit_null_check { MemoryAccessKind::Trapping } else { MemoryAccessKind::Normal };
         if matches!(bin_op, AtomicRMWOpBinOp::CompareExchange) {
             V::<Word>::from_op_index(
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::atomic_compare_exchange::<
                     ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    >,
                     AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                     GraphEmitter<
                         StackBottom<
@@ -5157,9 +4574,10 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                             >,
                         >,
                     >,
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Any>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                    V::from_v(object),
                     offset,
                     expected.value(),
                     value,
@@ -5172,9 +4590,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         } else {
             V::<Word>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::atomic_rmw::<
                 ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                >,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
@@ -5187,9 +4602,10 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                         >,
                     >,
                 >,
+                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union3<WasmStruct, WasmCustomMap, WasmNull>>(object),
+                V::from_v(object),
                 offset,
                 value,
                 bin_op,
@@ -5219,7 +4635,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         if memory_order.base.base.base.base.base.has_value() {
             load_kind = load_kind.atomic();
         }
-        if *SharedFlag::to_bool(&raw const shared_base) {
+        if *SharedFlag::to_ref(&raw const shared_base) {
             load_kind = load_kind.shared_base();
         }
         V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_optional_op_index::<
@@ -5231,13 +4647,13 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             GraphEmitter<
                 StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
+            GraphEmitter<
+                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
+            >,
             ReducerBase<
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
                 >,
-            >,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -5256,7 +4672,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_array_set(
         this: *mut Self,
@@ -5271,13 +4686,14 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
     ) -> V<None_> {
         // TODO(rezvan): We do not support AcqRel memory order for non-memory
         // instructions currently.
-        if eq_x_v(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
-            memory_order = optional::<u8>::from_v(atomic_memory_order::SEQ_CST);
+        if eq_optional_value(&raw const memory_order, &atomic_memory_order::ACQ_REL) {
+            memory_order = optional::from_value(atomic_memory_order::SEQ_CST);
         }
         let mut store_kind = LoadOpKind::tagged_base();
         if memory_order.base.base.base.base.base.has_value() {
             store_kind = store_kind.atomic();
         }
+        // DCHECK_IMPLIES(write_barrier == FullWriteBarrier, element_type.is_ref());
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::store_optional_op_index_atomic_memory_order::<
             EmitProjectionReducer<
                 ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
@@ -5287,13 +4703,13 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             GraphEmitter<
                 StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
+            GraphEmitter<
+                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
+            >,
             ReducerBase<
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
                 >,
-            >,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -5318,7 +4734,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         V::new()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_array_atomic_rmw(
         this: *mut Self,
@@ -5338,21 +4753,16 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 List1MachineLoweringReducer,
             >(this, index)),
-            ConstOrV::<Word32, u32>::new(element_type.base.value_kind_size_log2() as u32),
+            ConstOrV::new(element_type.base.value_kind_size_log2() as u32),
         );
         let offset = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word_ptr_add(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConstOrV::<Word64, usize>::from_v(index_scaled),
-            ConstOrV::<Word64, usize>::new(
-                WasmArray::header_size_with_is_shared(is_shared).wrapping_sub(HEAP_OBJECT_TAG) as usize,
-            ),
+            ConstOrV::new(WasmArray::header_size_with_is_shared(is_shared).wrapping_sub(HEAP_OBJECT_TAG) as usize),
         );
         if matches!(bin_op, AtomicRMWOpBinOp::CompareExchange) {
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::atomic_compare_exchange::<
                 ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                >,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
@@ -5365,9 +4775,10 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                         >,
                     >,
                 >,
+                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union<WasmArray, WasmNull>>(array),
+                V::from_v(array),
                 offset,
                 expected.value(),
                 value,
@@ -5379,9 +4790,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         } else {
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::atomic_rmw::<
                 ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                >,
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
@@ -5394,9 +4802,10 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                         >,
                     >,
                 >,
+                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                V::<Any>::from_v::<Union<WasmArray, WasmNull>>(array),
+                V::from_v(array),
                 offset,
                 value,
                 bin_op,
@@ -5426,7 +4835,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        V::<Object>::from_v::<Union<WasmArray, WasmNull>>(array),
+                        V::from_v(array),
                         WASM_ANY_REF.base.to_value_type(),
                     ),
                 ),
@@ -5439,7 +4848,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         } else {
             LoadOpKind::tagged_base().immutable()
         };
-        if *SharedFlag::to_bool(&raw const shared_base) {
+        if *SharedFlag::to_ref(&raw const shared_base) {
             load_kind = load_kind.shared_base();
         }
         V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
@@ -5451,7 +4860,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         ))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_wasm_allocate_array(
         this: *mut Self,
@@ -5459,52 +4867,20 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         length: V<Word32>,
         array_type: *const ArrayType,
     ) -> V<WasmArray> {
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not::<
-            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-            >,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word32, u32>::from_v(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_or_equal(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(length),
-                    ConstOrV::<Word32, u32>::new(WasmArray::max_length(array_type) as u32),
-                ),
-            ),
-            trap_id::TRAP_ARRAY_TOO_LARGE,
-        );
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_or_equal_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(length), ConstOrV::new(WasmArray::max_length(array_type) as u32))), trap_id::TRAP_ARRAY_TOO_LARGE);
         let element_type = (*array_type).element_type();
         let is_shared = (*array_type).base.is_shared();
         // round_up(length * value_size, OBJECT_ALIGNMENT) =
         //   RoundDown(length * value_size + OBJECT_ALIGNMENT - 1,
         //             OBJECT_ALIGNMENT);
-        let padded_length = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word32, u32>::from_v(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_mul(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(length),
-                            ConstOrV::<Word32, u32>::new(element_type.base.value_kind_size() as u32),
-                        ),
-                    ),
-                    ConstOrV::<Word32, u32>::new((OBJECT_ALIGNMENT - 1) as u32),
-                ),
-            ),
-            ConstOrV::<Word32, u32>::new(-OBJECT_ALIGNMENT as u32),
-        );
+        let padded_length = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_mul(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(length), ConstOrV::new(element_type.base.value_kind_size() as u32))), ConstOrV::new((OBJECT_ALIGNMENT - 1) as u32))), ConstOrV::new(-OBJECT_ALIGNMENT as u32));
         let mut a = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::allocate::<
             WasmArray,
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            GraphEmitter<
+                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
+            >,
             GraphEmitter<
                 StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
@@ -5512,9 +4888,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 GraphEmitter<
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
                 >,
-            >,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -5524,12 +4897,12 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         ConstOrV::<Word32, u32>::from_v(padded_length),
-                        ConstOrV::<Word32, u32>::new(WasmArray::header_size_with_is_shared(is_shared) as u32),
+                        ConstOrV::new(WasmArray::header_size_with_is_shared(is_shared) as u32),
                     ),
                 ),
             ),
-            if *SharedFlag::to_bool(&raw const is_shared) { AllocationType::SharedOld } else { AllocationType::Young },
-            if *SharedFlag::to_bool(&raw const is_shared) {
+            if *SharedFlag::to_ref(&raw const is_shared) { AllocationType::SharedOld } else { AllocationType::Young },
+            if *SharedFlag::to_ref(&raw const is_shared) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
@@ -5538,40 +4911,39 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         // TODO(14108): The map and empty fixed array initialization should be an
         // immutable store.
         // not used for stores
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_map(
-                if *SharedFlag::to_bool(&raw const is_shared) {
+                if *SharedFlag::to_ref(&raw const is_shared) {
                     WriteBarrierKind::MapWriteBarrier
                 } else {
                     WriteBarrierKind::NoWriteBarrier
                 },
                 is_shared,
             ),
-            V::<Any>::from_v::<Map>(rtt),
+            V::from_v(rtt),
         );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_js_object_properties_or_hash(),
-            V::<Any>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
-                    StringEscapeAnalysisReducer,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray),
-            ),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
+                StringEscapeAnalysisReducer,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray)),
         );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access::<WasmArray>(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut a,
             &AccessBuilder::for_wasm_array_length(),
-            V::<Any>::from_v::<Word32>(length),
+            V::from_v(length),
         );
         // Note: Only the array header initialization is finished here, the elements
         // still need to be initialized by other code.
-        let array = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::finish_initialization::<
-            WasmArray,
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut a);
+        let array = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::finish_initialization(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            &raw mut a,
+        );
         array
     }
 
@@ -5583,14 +4955,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         type_index: ModuleTypeIndex,
     ) -> V<WasmStruct> {
         // Only the WasmAllocateDescriptorStruct builtin can allocate descriptors.
+        // DCHECK(!struct_type->is_descriptor());
         let size = WasmStruct::size(struct_type);
         let mut s = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::allocate::<
             WasmStruct,
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
             AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            GraphEmitter<
+                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
+            >,
             GraphEmitter<
                 StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
             >,
@@ -5599,18 +4972,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
                 >,
             >,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-            >,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word64, usize>::new(size as usize),
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+            ConstOrV::new(size as usize),
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                 AllocationType::SharedOld
             } else {
                 AllocationType::Young
             },
-            if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+            if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                 AllocationAlignment::DoubleAligned
             } else {
                 AllocationAlignment::TaggedAligned
@@ -5618,38 +4988,36 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         );
         // Objects allocated into old-space need a write barrier for initialization.
         // not used for stores
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access::<WasmStruct>(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut s,
             &AccessBuilder::for_map(
-                if *SharedFlag::to_bool(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
+                if *SharedFlag::to_ref(&StructTypeBase::is_shared(struct_type as *const StructTypeBase)) {
                     WriteBarrierKind::MapWriteBarrier
                 } else {
                     WriteBarrierKind::NoWriteBarrier
                 },
                 StructTypeBase::is_shared(struct_type as *const StructTypeBase),
             ),
-            V::<Any>::from_v::<Map>(rtt),
+            V::from_v(rtt),
         );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access::<WasmStruct>(
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::initialize_field_field_access(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &raw mut s,
             &AccessBuilder::for_js_object_properties_or_hash(),
-            V::<Any>::from_v::<HeapObject>(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
-                    StringEscapeAnalysisReducer,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray),
-            ),
+            V::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::root_constant_with_index::<
+                StringEscapeAnalysisReducer,
+            >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), RootIndex::EmptyFixedArray)),
         );
         // Note: Struct initialization isn't finished here, the user defined fields
         // still need to be initialized by other operations.
-        let struct_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::finish_initialization::<
-            WasmStruct,
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut s);
+        let struct_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::finish_initialization(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            &raw mut s,
+        );
         struct_value
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_wasm_ref_func(
         this: *mut Self,
@@ -5679,119 +5047,50 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerStringEscapeAnalysisReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
+            if AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConditionWithHint::new(
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound =
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    maybe_func_ref,
-                                ),
-                                BranchHint::False,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                    bound
-                } != 0
-                {
-                    let from_builtin =
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_wasm_builtin::<
-                            *const WasmRefFuncArguments,
-                            WasmFuncRef,
-                            WasmRefFunc,
-                            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                            GraphEmitter<
-                                StackBottom<
-                                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    List1MachineLoweringReducer,
-                                >,
-                            >,
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &WasmRefFuncArguments {
-                                wasm_instance,
-                                function_index:
-                                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant::<
-                                        ValueNumberingReducer<
-                                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-                                        >,
-                                        EmitProjectionReducer<
-                                            ValueNumberingReducer<
-                                                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-                                            >,
-                                        >,
-                                        GraphEmitter<
-                                            StackBottom<
-                                                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                                List1MachineLoweringReducer,
-                                            >,
-                                        >,
-                                        AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    >(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), function_index
-                                    ),
-                            },
-                        );
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                        LabelBase<false, WasmFuncRef>,
-                        *const TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1MachineLoweringReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        &TupleV::<V<WasmFuncRef>>::from_u(from_builtin),
-                    );
-                } else if iteration == 1
-                    && {
-                        bound = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_else(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state) as i32;
-                        bound
-                    } != 0
-                {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                        LabelBase<false, WasmFuncRef>,
-                        *const TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        TupleV<V<WasmFuncRef>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1MachineLoweringReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        &TupleV::<V<WasmFuncRef>>::from_u(V::<WasmFuncRef>::cast::<Object>(maybe_func_ref)),
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                }
-                bound = false as i32;
-                iteration += 1;
+                        maybe_func_ref,
+                    ),
+                    BranchHint::False,
+                ),
+                &raw mut state,
+            ) {
+                let from_builtin = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_wasm_builtin::<WasmRefFunc, *const WasmRefFuncArguments, WasmFuncRef, WasmRefFuncArguments, { WasmRefFunc::FUNCTION }, { WasmRefFunc::CAN_TRIGGER_LAZY_DEOPT }, ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &WasmRefFuncArguments { wasm_instance, function_index: AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), function_index) });
+                goto_4!(this, done, from_builtin, *const TupleV<V<WasmFuncRef>>, TupleV<V<WasmFuncRef>>);
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            ) {
+                goto_4!(
+                    this,
+                    done,
+                    V::<WasmFuncRef>::cast(maybe_func_ref),
+                    *const TupleV<V<WasmFuncRef>>,
+                    TupleV<V<WasmFuncRef>>
+                );
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                &raw mut state,
+            );
         }
         let result_value =
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBase<false, WasmFuncRef>,
+                _,
                 TupleBoolV<V<WasmFuncRef>>,
                 List1MachineLoweringReducer,
-                StringEscapeAnalysisReducer,
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
             )
@@ -5800,7 +5099,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         result_value
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> {
         rt::object!(
@@ -5810,77 +5108,14 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
             >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
         );
-        let instance_type =
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    V::<Object>::from_v::<String>(string),
-                    SharedFlag::new(false),
-                ),
-            );
-        let string_representation =
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::from_v(instance_type),
-                ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
-            );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            LabelBase<false, String>,
-            *const TupleV<V<String>>,
-            TupleV<V<String>>,
-            TupleV<V<String>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(string_representation),
-                    ConstOrV::<Word32, u32>::new(kSeqStringTag),
-                ),
-                BranchHint::None,
-            ),
-            done,
-            &TupleV::<V<String>>::from_u(string),
-        );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-            LabelBase<false, String>,
-            *const TupleV<V<String>>,
-            TupleV<V<String>>,
-            TupleV<V<String>>,
-            (),
-            (),
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            done,
-            &TupleV::<V<String>>::from_u(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::wasm_call_builtin_through_jumptable::<
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
-                        >,
-                    >,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &TupleV::<V<String>>::from_u(string)
-                ),
-            ),
-        );
+        let instance_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_v(string), SharedFlag::new(false)));
+        let string_representation = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(STRING_REPRESENTATION_MASK));
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleV<V<String>>, TupleV<V<String>>, TupleV<V<String>>, (), (), List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(string_representation), ConstOrV::new(kSeqStringTag)), BranchHint::None), done, &TupleV::from_value(string));
+        goto_4!(this, done, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::wasm_call_builtin_through_jumptable_by_pointer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &TupleV::from_value(string)), *const TupleV<V<String>>, TupleV<V<String>>);
         let result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase<false, String>,
+            _,
             TupleBoolV<V<String>>,
             List1MachineLoweringReducer,
-            (),
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
         )
@@ -5889,7 +5124,6 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex {
         // string
@@ -5933,35 +5167,23 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
             >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
         );
-        let original_type =
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    original_string,
-                    SharedFlag::new(false),
-                ),
-            );
+        let original_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), original_string, SharedFlag::new(false)));
         AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_loop_label_ref::<
-            LabelBaseObject<true, Word32>,
-            LabelBaseBlockDataObject<true, Word32>,
-            OptionalObject,
+            _,
+            _,
+            _,
             *const TupleObjectWord32ConstOrV,
             TupleObjectWord32V,
             TupleObjectWord32ConstOrV,
             List1MachineLoweringReducer,
-            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-            >,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            List1MachineLoweringReducer,
             List1MachineLoweringReducer,
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             dispatch,
-            &TupleObjectWord32ConstOrV::with_3_u_word32(original_string, original_type, 0),
+            &TupleObjectWord32ConstOrV::with_3_values_0_word32(original_string, original_type, 0),
         );
-        let (mut run_loop_672, string, instance_type, offset) =
+        let (run_loop_672, string, instance_type, offset) =
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_loop::<
                 LabelBaseObject<true, Word32>,
                 LabelBaseBlockDataObject<true, Word32>,
@@ -5985,7 +5207,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, SourceLocation::current_if_debug()
             )
             .parts();
-        while run_loop_672 {
+        if run_loop_672 {
             {
                 rt::object!(
                     Label<LabelBase_2<false>>,
@@ -6005,124 +5227,17 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                         Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
                     )
                 );
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-                    LabelBaseObject<false, Word32>,
-                    *const TupleObjectWord32ConstOrV,
-                    TupleObjectWord32V,
-                    TupleObjectWord32ConstOrV,
-                    List1MachineLoweringReducer,
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
-                        >,
-                    >,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                    List1MachineLoweringReducer,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(
-                                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Word32, u32>::from_v(instance_type),
-                                    ConstOrV::<Word32, u32>::new(IS_INDIRECT_STRING_MASK),
-                                ),
-                            ),
-                            ConstOrV::<Word32, u32>::new(IS_DIRECT_STRING_TAG as u32),
-                        ),
-                        BranchHint::None,
-                    ),
-                    direct_string,
-                    &TupleObjectWord32ConstOrV::with_3_u_object(string, instance_type, offset),
-                );
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1MachineLoweringReducer, List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(IS_INDIRECT_STRING_MASK))), ConstOrV::new(IS_DIRECT_STRING_TAG as u32)), BranchHint::None), direct_string, &TupleObjectWord32ConstOrV::with_3_values_0_object(string, instance_type, offset));
                 // Handle indirect strings.
-                let string_representation =
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(instance_type),
-                        ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
-                    );
-                goto_if_4!(
-                    this,
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(string_representation),
-                            ConstOrV::<Word32, u32>::new(kThinStringTag)
-                        ),
-                        BranchHint::None
-                    ),
-                    thin_string
-                );
-                goto_if_4!(
-                    this,
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(string_representation),
-                            ConstOrV::<Word32, u32>::new(kConsStringTag)
-                        ),
-                        BranchHint::None
-                    ),
-                    cons_string
-                );
+                let string_representation = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(STRING_REPRESENTATION_MASK));
+                goto_if_4!(this, ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(string_representation), ConstOrV::new(kThinStringTag)), BranchHint::None), thin_string);
+                goto_if_4!(this, ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(string_representation), ConstOrV::new(kConsStringTag)), BranchHint::None), cons_string);
                 // Sliced string.
-                let new_offset = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(offset),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::untag_smi::<
-                            EmitProjectionReducer<
-                                ValueNumberingReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-                                >,
-                            >,
-                            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            GraphEmitter<
-                                StackBottom<
-                                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    List1MachineLoweringReducer,
-                                >,
-                            >,
-                            ReducerBase<
-                                GraphEmitter<
-                                    StackBottom<
-                                        AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                        List1MachineLoweringReducer,
-                                    >,
-                                >,
-                            >,
-                            GraphEmitter<
-                                StackBottom<
-                                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                    List1MachineLoweringReducer,
-                                >,
-                            >,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_field::<
-                                Smi,
-                                (),
-                                (),
-                                (),
-                                (),
-                                (),
-                                (),
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                string,
-                                &AccessBuilder::for_sliced_string_offset(),
-                            ),
-                        ),
-                    ),
-                );
+                let new_offset = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(offset), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::untag_smi_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_field::<Smi, (), (), (), (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), string, &AccessBuilder::for_sliced_string_offset()))));
                 let parent = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_field::<
                     Object,
+                    (),
+                    (),
                     (),
                     (),
                     (),
@@ -6134,21 +5249,12 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     string,
                     &AccessBuilder::for_sliced_string_parent(),
                 );
-                let parent_type =
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            parent,
-                            SharedFlag::new(false),
-                        ),
-                    );
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_loop_label_ref::<LabelBaseObject<true, Word32>, LabelBaseBlockDataObject<true, Word32>, OptionalObject, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1MachineLoweringReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_u_object(parent, parent_type, new_offset));
+                let parent_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), parent, SharedFlag::new(false)));
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_loop_label_ref::<_, _, _, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1MachineLoweringReducer, List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_values_0_object(parent, parent_type, new_offset));
                 // Thin string.
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                    LabelBase_2<false>,
+                    _,
                     TupleBool,
-                    (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -6164,47 +5270,33 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     (),
                     (),
                     (),
+                    (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     string,
                     &AccessBuilder::for_thin_string_actual(),
                 );
-                let actual_type =
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            actual,
-                            SharedFlag::new(false),
-                        ),
-                    );
+                let actual_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), actual, SharedFlag::new(false)));
                 // ThinStrings always reference (internalized) direct strings.
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                    LabelBaseObject<false, Word32>,
+                    _,
                     *const TupleObjectWord32ConstOrV,
                     TupleObjectWord32V,
                     TupleObjectWord32ConstOrV,
                     List1MachineLoweringReducer,
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
-                        >,
-                    >,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                    List1MachineLoweringReducer,
                     List1MachineLoweringReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     direct_string,
-                    &TupleObjectWord32ConstOrV::with_3_u_object(actual, actual_type, offset),
+                    &TupleObjectWord32ConstOrV::with_3_values_0_object(actual, actual_type, offset),
                 );
                 // Flat cons string. (Non-flat cons strings are ruled out by
                 // string.as_wtf16.)
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                    LabelBase_2<false>,
+                    _,
                     TupleBool,
-                    (),
                     (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -6220,59 +5312,49 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     (),
                     (),
                     (),
+                    (),
+                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     string,
                     &AccessBuilder::for_cons_string_first(),
                 );
-                let first_type =
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            first,
-                            SharedFlag::new(false),
-                        ),
-                    );
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_loop_label_ref::<LabelBaseObject<true, Word32>, LabelBaseBlockDataObject<true, Word32>, OptionalObject, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1MachineLoweringReducer, ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>, GraphEmitter<StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>>, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_u_object(first, first_type, offset));
+                let first_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), first, SharedFlag::new(false)));
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_loop_label_ref::<_, _, _, *const TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord32ConstOrV, List1MachineLoweringReducer, List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch, &TupleObjectWord32ConstOrV::with_3_values_0_object(first, first_type, offset));
             }
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_loop::<
-                LabelBaseObject<true, Word32>,
-                LabelBaseBlockDataObject<true, Word32>,
-                OptionalObject,
+                _,
+                _,
+                _,
+                List1MachineLoweringReducer,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), dispatch);
-            run_loop_672 = false;
         }
         {
             let (_, string, instance_type, offset) =
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                    LabelBaseObject<false, Word32>,
+                    _,
                     TupleBoolObjectWord32,
                     List1MachineLoweringReducer,
-                    (),
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     direct_string,
                     SourceLocation::current_if_debug(),
                 )
                 .parts();
-            let is_onebyte = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::from_v(instance_type),
-                ConstOrV::<Word32, u32>::new(STRING_ENCODING_MASK),
-            );
+            let is_onebyte = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(STRING_ENCODING_MASK));
             // Char width shift is 1 - (is_onebyte).
-            let charwidth_shift = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_sub(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::new(1),
-                ConstOrV::<Word32, u32>::from_v(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_shift_right_logical(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(is_onebyte),
-                        ConstOrV::<Word32, u32>::new(3),
+            let charwidth_shift =
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_sub_wasm_lowering_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::new(1),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_shift_right_logical(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            ConstOrV::<Word32, u32>::from_v(is_onebyte),
+                            ConstOrV::new(3),
+                        ),
                     ),
-                ),
-            );
+                );
             rt::object!(
                 Label<LabelBase_2<false>>,
                 external = Label::<LabelBase_2<false>>::construct_assembler::<
@@ -6282,29 +5364,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
                 )
             );
-            let string_representation =
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(instance_type),
-                    ConstOrV::<Word32, u32>::new(STRING_REPRESENTATION_MASK),
-                );
-            goto_if_4!(
-                this,
-                ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(string_representation),
-                        ConstOrV::<Word32, u32>::new(kExternalStringTag)
-                    ),
-                    BranchHint::None
-                ),
-                external
-            );
+            let string_representation = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(STRING_REPRESENTATION_MASK));
+            goto_if_4!(this, ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(string_representation), ConstOrV::new(kExternalStringTag)), BranchHint::None), external);
             // Sequential string.
+            // DCHECK_EQ(AccessBuilder::for_seq_one_byte_string_character().header_size,
+            //     AccessBuilder::for_seq_two_byte_string_character().header_size);
             let chars_start_offset = AccessBuilder::for_seq_one_byte_string_character().header_size;
             let final_offset = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_add(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConstOrV::<Word32, u32>::new(chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG) as u32),
+                ConstOrV::new(chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG) as u32),
                 ConstOrV::<Word32, u32>::from_v(
                     AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_shift_left(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
@@ -6314,60 +5382,28 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ),
             );
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                LabelBaseObject<false, Word64>,
+                _,
                 *const TupleObjectWord64ConstOrV,
                 TupleObjectWord64V,
                 TupleObjectWord64ConstOrV,
                 List1MachineLoweringReducer,
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                List1MachineLoweringReducer,
                 List1MachineLoweringReducer,
             >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &{
-                let a = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_int_ptr(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(final_offset),
-                );
-                TupleObjectWord64ConstOrV::with_3_u_object(string, a, charwidth_shift)
+                let a = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_int_ptr_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(final_offset));
+                TupleObjectWord64ConstOrV::with_3_values_0_object(string, a, charwidth_shift)
             });
             // External string.
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBase_2<false>,
+                _,
                 TupleBool,
-                (),
                 (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), external, SourceLocation::current_if_debug()
             )
             .parts();
             // offset
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-                LabelBaseObject<false, Word64>,
-                *const TupleObjectWord64ConstOrV,
-                TupleObjectWord64V,
-                TupleObjectWord64ConstOrV,
-                List1MachineLoweringReducer,
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                List1MachineLoweringReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(instance_type),
-                        ConstOrV::<Word32, u32>::new(UNCACHED_EXTERNAL_STRING_MASK),
-                    ),
-                    BranchHint::None,
-                ),
-                done,
-                &TupleObjectWord64ConstOrV::with_3_u_word64_object(string, 0, CHAR_WIDTH_BAILOUT_SENTINEL),
-            );
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleObjectWord64ConstOrV, TupleObjectWord64V, TupleObjectWord64ConstOrV, List1MachineLoweringReducer, List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_bitwise_and_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(UNCACHED_EXTERNAL_STRING_MASK)), BranchHint::None), done, &TupleObjectWord64ConstOrV::with_3_values_0_word64_object(string, 0, CHAR_WIDTH_BAILOUT_SENTINEL));
             let field_access = AccessBuilder::for_external_string_resource_data();
             let resource =
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_external_pointer_from_object::<
@@ -6398,48 +5434,14 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 ConstOrV::<Word32, u32>::from_v(offset),
                 ConstOrV::<Word32, u32>::from_v(charwidth_shift),
             );
-            let final_offset_external =
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word_ptr_add(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word64, usize>::from_v(resource),
-                    ConstOrV::<Word64, usize>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_int_ptr(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(shifted_offset),
-                        ),
-                    ),
-                );
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                LabelBaseObject<false, Word64>,
-                *const TupleObjectWord64ConstOrV,
-                TupleObjectWord64V,
-                TupleObjectWord64ConstOrV,
-                List1MachineLoweringReducer,
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                List1MachineLoweringReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                done,
-                &TupleObjectWord64ConstOrV::with_3_u_word64_smi(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::smi_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        Smi::from_int(0),
-                    ),
-                    final_offset_external,
-                    charwidth_shift,
-                ),
-            );
+            let final_offset_external = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(resource), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::change_int32_to_int_ptr_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(shifted_offset))));
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<_, *const TupleObjectWord64ConstOrV, TupleObjectWord64V, TupleObjectWord64ConstOrV, List1MachineLoweringReducer, List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleObjectWord64ConstOrV::with_3_values_0_word64_smi(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::smi_constant_data_view_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), Smi::from_int(0)), final_offset_external, charwidth_shift));
         }
         let (_, base, final_offset, charwidth_shift) =
             AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBaseObject<false, Word64>,
+                _,
                 TupleBoolObjectWord64,
                 List1MachineLoweringReducer,
-                (),
             >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
             )
@@ -6458,102 +5460,44 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         >(
             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             initializer_list::of(&[
-                V::<Any>::from_v::<Object>(base),
-                V::<Any>::from_v::<Word64>(final_offset),
-                V::<Any>::from_v::<Word32>(charwidth_shift),
+                V::<Any>::from_v(base),
+                V::<Any>::from_v(final_offset),
+                V::<Any>::from_v(charwidth_shift),
             ]),
         )
         .base
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_wasm_type_cast_rtt(
+    pub unsafe fn reject_shared_wasm_objects_if_unshared(
         this: *mut Self,
-        object: V<Object>,
-        rtt: OptionalV<Map>,
-        frame_state: OptionalV<EagerFrameState>,
+        object: V<HeapObject>,
         config: WasmTypeCheckConfig,
-    ) -> V<Object> {
-        rt::object!(
-            Label<LabelBase_2<false>>,
-            end_label = Label::<LabelBase_2<false>>::construct_assembler::<
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
-            >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
-        );
-        // TODO(jkummerow): Consider using a trapping map load instead of the null
-        // check, and adjusting its message to be "illegal cast" instead of "null
-        // deref".
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt.value(),
-            config,
-            V8_FLAGS.wasm_skip_null_checks.to_bool(),
-            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<StringEscapeAnalysisReducer>| {
-                if early_exit.result_value {
-                    if early_exit.negated {
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<LabelBase_2<false>, tuple_0, tuple_0, tuple_0, (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), condition, end_label, rt::zeroed!(tuple_0));
-                    } else {
-                        goto_if_4!(this, condition, end_label);
-                    }
-                } else if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
-                        frame_state,
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                } else {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_eager_frame_state(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(condition.condition()),
-                        frame_state,
-                        trap_id::TRAP_ILLEGAL_CAST,
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(condition),
-                    frame_state,
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                    LabelBase_2<false>,
-                    tuple_0,
-                    tuple_0,
-                    tuple_0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, rt::zeroed!(tuple_0)
-                );
-            },
-        );
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            LabelBase_2<false>,
-            TupleBool,
-            (),
-            (),
-        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug())
-        .parts();
-        object
+        result_label: *mut Label<LabelBase<false, Word32>>,
+    ) {
+        if !V8_FLAGS.wasm_shared.to_value()
+            || *SharedFlag::to_ref(&config.to.base.is_shared())
+            || *SharedFlag::to_ref(&config.from.base.is_shared())
+            || !config.from.base.is_reference_to(generic_kind::ANY)
+        {
+            return;
+        }
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(Self::object_is_unshared::<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>(this, object), BranchHint::True), result_label, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)));
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reduce_wasm_type_check_rtt(
+    pub unsafe fn reduce_wasm_type_check_abstract(
         this: *mut Self,
         object: V<Object>,
-        rtt: OptionalV<Map>,
         config: WasmTypeCheckConfig,
     ) -> V<Word32> {
+        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
+        // anyref may contain shared objects. However, since we reject shared
+        // objects before accessing object fields in that case, we can just pass
+        // `config.from.is_shared()` as `shared_base`.
+        let shared_base =
+            SharedFlag::new(V8_FLAGS.wasm_shared.to_value() && *SharedFlag::to_ref(&config.from.base.is_shared()));
+        let mut result = V::<Word32>::new();
         rt::object!(
             Label<LabelBase<false, Word32>>,
             end_label = Label::<LabelBase<false, Word32>>::construct_assembler::<
@@ -6561,167 +5505,410 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
             >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
         );
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt.value(),
-            config,
-            false,
-            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<StringEscapeAnalysisReducer>| {
-                if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<
-                        LabelBase<false, Word32>,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        List1MachineLoweringReducer,
-                    >(
+        // DCHECK(config.to.is_abstract_ref());
+        let to_kind = config.to.base.generic_kind();
+        'once: {
+            // The none-types only perform a null check. They need no control flow.
+            if is_null_kind(to_kind) {
+                result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    config.from,
+                );
+                break 'once;
+            }
+            let only_needs_not_smi_check = !config.to.base.can_be_i31()
+                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
+            // Null checks performed by any other type check need control flow. We can
+            // skip the null check if success is determined by a Smi check.
+            if config.from.base.is_nullable()
+                && !WASM_REF_I31.base.eq(config.to)
+                && !(only_needs_not_smi_check && config.to.base.is_nullable())
+            {
+                let result_2: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1MachineLoweringReducer, List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, config.from), BranchHint::False), end_label, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), result_2)));
+            }
+            // i31 is special in that the Smi check is the last thing to do.
+            if to_kind == generic_kind::I31 {
+                // If earlier optimization passes reached the limit of possible graph
+                // transformations, we could DCHECK(object_can_be_i31) here.
+                result = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        end_label,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value),
-                    );
+                        object,
+                    )
                 } else {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-                        LabelBase<false, Word32>,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        (),
-                        (),
-                        (),
-                        List1MachineLoweringReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        end_label,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_bool(early_exit.result_value),
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
-                    LabelBase<false, Word32>,
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)
+                };
+                break 'once;
+            }
+            if only_needs_not_smi_check {
+                result = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object)), ConstOrV::new(0))
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 1)
+                };
+                break 'once;
+            }
+            if object_can_be_i31 {
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
+                    _,
                     *const TupleConstOrV<ConstOrV<Word32, u32>>,
                     TupleV<V<Word32>>,
                     TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
+                    List1MachineLoweringReducer,
+                    List1MachineLoweringReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                        ),
+                        BranchHint::False,
+                    ),
+                    end_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(if config.to.base.can_be_i31() { 1 } else { 0 }),
+                );
+            }
+            if to_kind == generic_kind::EQ {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                // TODO(jkummerow): Here and elsewhere in this file, use
+                // {LoadImmutableMapField} whenever the input is guaranteed to be a
+                // Wasm object (i.e. not a string).
+                Self::reject_non_wasm_object::<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>(this, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_v(V::<HeapObject>::cast(object)), SharedFlag::new(false)), end_label);
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
+                    _,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
-                    (),
-                    (),
+                    List1MachineLoweringReducer,
                     List1MachineLoweringReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     end_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(condition),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
                 );
-            },
-        );
-        let result =
-            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-                LabelBase<false, Word32>,
-                TupleBoolV<V<Word32>>,
-                List1MachineLoweringReducer,
-                (),
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()
-            )
-            .parts()
-            .1;
-        result
-    }
-
-    #[inline]
-    pub unsafe fn branch_on_wasm_type_check_rtt(
-        this: *mut Self,
-        object: V<Object>,
-        rtt: V<Map>,
-        config: WasmTypeCheckConfig,
-        if_true: *mut Block,
-        if_false: *mut Block,
-        hint: BranchHint,
-    ) {
-        Self::emit_wasm_type_check_rtt(
-            this,
-            object,
-            rtt,
-            config,
-            false,
-            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<StringEscapeAnalysisReducer>| {
-                let target: *mut Block = if early_exit.result_value { if_true } else { if_false };
-                if early_exit.negated {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::goto_if_not(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        target,
-                    );
-                } else {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::goto_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        condition,
-                        target,
-                    );
-                }
-            },
-            move |condition: V<Word32>| {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::branch_2::<
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    >,
-                    (),
-                >(
+                break 'once;
+            }
+            if to_kind == generic_kind::ARRAY {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConditionWithHint::new(condition, hint),
-                    if_true,
-                    if_false,
+                    object,
+                    instance_types::WASM_ARRAY_TYPE,
+                    shared_base,
                 );
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn reject_non_wasm_object(
-        this: *mut Self,
-        map: V<Map>,
-        result_label: *mut Label<LabelBase<false, Word32>>,
-    ) {
-        Self::emit_wasm_object_check(
-            this,
-            map,
-            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<StringEscapeAnalysisReducer>| {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if_not::<
-                    LabelBase<false, Word32>,
+                break 'once;
+            }
+            if to_kind == generic_kind::STRUCT {
+                Self::reject_shared_wasm_objects_if_unshared(this, V::cast(object), config, end_label);
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
+                    _,
                     *const TupleConstOrV<ConstOrV<Word32, u32>>,
                     TupleV<V<Word32>>,
                     TupleConstOrV<ConstOrV<Word32, u32>>,
                     (),
                     List1MachineLoweringReducer,
+                    List1MachineLoweringReducer,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    condition,
-                    result_label,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_STRUCT_TYPE,
+                            shared_base,
+                        ),
+                        BranchHint::True,
+                    ),
+                    end_label,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
                 );
-            },
+                // Only the first access to an object needs to set the right
+                // right {shared_base} as long as that's only used for TSan, but let's
+                // be consistent and future-proof.
+                result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
+                    shared_base,
+                );
+                break 'once;
+            }
+            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
+                // TODO(manoskouk): Refine `shared_base` if needed.
+                let instance_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, shared_base));
+                result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(instance_types::FIRST_NONSTRING_TYPE as u32));
+                break 'once;
+            }
+            unreachable!();
+        }
+        // DCHECK(__ generating_unreachable_operations() || result.valid());
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
+            _,
+            *const TupleConstOrV<ConstOrV<Word32, u32>>,
+            TupleV<V<Word32>>,
+            TupleConstOrV<ConstOrV<Word32, u32>>,
+            (),
+            List1MachineLoweringReducer,
+            List1MachineLoweringReducer,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            end_label,
+            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(result),
         );
+        let final_result =
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_word32(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                end_label,
+                SourceLocation::current_if_debug(),
+            )
+            .parts()
+            .1;
+        final_result
     }
 
     #[inline]
-    pub unsafe fn trap_on_non_wasm_object(this: *mut Self, map: V<Map>, frame_state: OptionalV<EagerFrameState>) {
-        Self::emit_wasm_object_check(
-            this,
-            map,
-            move |condition: ConditionWithHint, early_exit: EarlyExitConfig<StringEscapeAnalysisReducer>| {
+    pub unsafe fn reduce_wasm_type_cast_abstract(
+        this: *mut Self,
+        object: V<Object>,
+        frame_state: OptionalV<EagerFrameState>,
+        config: WasmTypeCheckConfig,
+    ) -> V<Object> {
+        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
+        // anyref may contain shared objects. However, since we reject shared
+        // objects before accessing object fields in that case, we can just pass
+        // `config.from.is_shared()` as `shared_base`.
+        let shared_base =
+            SharedFlag::new(V8_FLAGS.wasm_shared.to_value() && *SharedFlag::to_ref(&config.from.base.is_shared()));
+        rt::object!(
+            Label<LabelBase_2<false>>,
+            end_label = Label::<LabelBase_2<false>>::construct_assembler::<
+                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
+            >(Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+        );
+        // DCHECK(config.to.is_abstract_ref());
+        let to_kind = config.to.base.generic_kind();
+        'once: {
+            // The none-types only perform a null check.
+            if is_null_kind(to_kind) {
                 AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(condition.condition()),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            config.from,
+                        ),
+                    ),
                     frame_state,
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-            },
-        );
+                break 'once;
+            }
+            let only_needs_not_smi_check = !config.to.base.can_be_i31()
+                && is_heap_subtype_of(config.from.as_non_i31().heap_type(), config.to.heap_type(), (*this).module);
+            // Null checks performed by any other type cast can only be skipped if
+            // a Smi check is the only operation we'll need.
+            if config.from.base.is_nullable()
+                && !WASM_REF_I31.base.eq(config.to)
+                && !(only_needs_not_smi_check && config.to.base.is_nullable())
+            {
+                let is_null = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_null(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    object,
+                    config.from,
+                );
+                if config.to.base.is_nullable() {
+                    goto_if_4!(this, ConditionWithHint::new(is_null, BranchHint::False), end_label);
+                } else if !V8_FLAGS.wasm_skip_null_checks.to_value() {
+                    // TODO(jkummerow): Consider using a trapping map load instead, and
+                    // adjusting its message to be "illegal cast" instead of "null deref".
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(is_null),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+            }
+            if to_kind == generic_kind::I31 {
+                // If earlier optimization passes reached the limit of possible graph
+                // transformations, we could DCHECK(object_can_be_i31) here.
+                let success: V<Word32> = if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        object,
+                    )
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), 0)
+                };
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(success),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                break 'once;
+            }
+            if only_needs_not_smi_check {
+                if object_can_be_i31 {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(
+                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                        ),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+                break 'once;
+            }
+            if object_can_be_i31 {
+                if config.to.base.can_be_i31() {
+                    goto_if_4!(
+                        this,
+                        ConditionWithHint::new(
+                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object
+                            ),
+                            BranchHint::False
+                        ),
+                        end_label
+                    );
+                } else {
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_eager_frame_state(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConstOrV::<Word32, u32>::from_v(
+                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                object,
+                            ),
+                        ),
+                        frame_state,
+                        trap_id::TRAP_ILLEGAL_CAST,
+                    );
+                }
+            }
+            if to_kind == generic_kind::EQ {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                    List1MachineLoweringReducer,
+                >(this, V::cast(object), config, frame_state);
+                Self::trap_on_non_wasm_object::<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>(this, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), V::from_v(V::<HeapObject>::cast(object)), shared_base), frame_state);
+                break 'once;
+            }
+            if to_kind == generic_kind::ARRAY {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                    List1MachineLoweringReducer,
+                >(this, V::cast(object), config, frame_state);
+                // Same as above.
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_ARRAY_TYPE,
+                            shared_base,
+                        ),
+                    ),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                break 'once;
+            }
+            if to_kind == generic_kind::STRUCT {
+                Self::trap_on_shared_wasm_objects_if_unshared::<
+                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                    List1MachineLoweringReducer,
+                >(this, V::cast(object), config, frame_state);
+                rt::object!(
+                    Label<LabelBase_2<false>>,
+                    fallthrough = Label::<LabelBase_2<false>>::construct_assembler::<
+                        AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+                        GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
+                    >(
+                        Self::asm(this), LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                    )
+                );
+                goto_if_4!(
+                    this,
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_STRUCT_TYPE,
+                            shared_base
+                        ),
+                        BranchHint::True
+                    ),
+                    fallthrough
+                );
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(
+                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::has_instance_type(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            object,
+                            instance_types::WASM_CUSTOM_MAP_TYPE,
+                            shared_base,
+                        ),
+                    ),
+                    frame_state,
+                    trap_id::TRAP_ILLEGAL_CAST,
+                );
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
+                    _,
+                    tuple_0,
+                    tuple_0,
+                    tuple_0,
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), fallthrough, rt::zeroed!(tuple_0)
+                );
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
+                    _,
+                    TupleBool,
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    fallthrough,
+                    SourceLocation::current_if_debug(),
+                )
+                .parts();
+                break 'once;
+            }
+            if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
+                // TODO(manoskouk): Refine `shared_base` if needed.
+                let instance_type = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_instance_type_field(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), object, shared_base));
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::trap_if_not_eager_frame_state(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(instance_type), ConstOrV::new(instance_types::FIRST_NONSTRING_TYPE as u32))), frame_state, trap_id::TRAP_ILLEGAL_CAST);
+                break 'once;
+            }
+            unreachable!();
+        }
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<
+            _,
+            tuple_0,
+            tuple_0,
+            tuple_0,
+            (),
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, rt::zeroed!(tuple_0));
+        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<_, TupleBool, ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), end_label, SourceLocation::current_if_debug()).parts();
+        object
     }
 }
 
@@ -6736,7 +5923,7 @@ impl
 {
     /// Checks that {map} is the map of a Wasm object (one of the Wasm object
     /// instance types, or a WasmCustomMap); otherwise, the type check fails: this
-    /// early exit is passed to {early_exit_handler} (see emit_wasm_type_check_rtt).
+    /// early exit is passed to {early_exit_handler} (see EmitWasmTypeCheckRtt).
     #[inline]
     pub unsafe fn emit_wasm_object_check(
         this: *mut Self,
@@ -6767,95 +5954,22 @@ impl
                 >,
             >::asm(this)),
             ConstOrV::<Word32, u32>::from_v(instance_type),
-            ConstOrV::<Word32, u32>::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerMachineOptimizationReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                            MachineOptimizationReducer<
-                                EmitProjectionReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                >,
-                            >,
-                        >::asm(this)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound =
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                                MachineOptimizationReducer<
-                                    EmitProjectionReducer<
-                                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                    >,
-                                >,
-                            >::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than(
-                                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                                        MachineOptimizationReducer<
-                                            EmitProjectionReducer<
-                                                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                            >,
-                                        >,
-                                    >::asm(
-                                        this
-                                    )),
-                                    ConstOrV::<Word32, u32>::new(
-                                        (instance_types::LAST_WASM_OBJECT_TYPE as u32)
-                                            .wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
-                                    ),
-                                    ConstOrV::<Word32, u32>::from_v(comparison_value),
-                                ),
-                                BranchHint::False,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                    bound
-                } != 0
-                {
-                    early_exit_handler(
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
-                                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                                    MachineOptimizationReducer<
-                                        EmitProjectionReducer<
-                                            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                        >,
-                                    >,
-                                >::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(comparison_value),
-                                ConstOrV::<Word32, u32>::new(
-                                    (instance_types::WASM_CUSTOM_MAP_TYPE as u32)
-                                        .wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
-                                ),
-                            ),
-                            BranchHint::True,
-                        ),
-                        EarlyExitConfig::<
-                            MachineOptimizationReducer<
-                                EmitProjectionReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                >,
-                            >,
-                        > {
-                            negated: true,
-                            result_value: false,
-                            _of: std::marker::PhantomData,
-                        },
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), &raw mut state);
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), ConstOrV::<Word32, u32>::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV::<Word32, u32>::from_v(comparison_value)), BranchHint::False), &raw mut state) {
+                early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), ConstOrV::<Word32, u32>::from_v(comparison_value), ConstOrV::<Word32, u32>::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), BranchHint::True), EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> { negated: true, result_value: false, _of: PhantomData });
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), &raw mut state);
             }
+            AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
+                    MachineOptimizationReducer<
+                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                    >,
+                >::asm(this)),
+                &raw mut state,
+            );
         }
     }
 
@@ -6887,8 +6001,8 @@ impl
         let is_cast_from_any = config.from.base.is_reference_to(generic_kind::ANY);
         // Non-shared anyref may contain shared objects.
         let shared_base = SharedFlag::new(
-            V8_FLAGS.wasm_shared.to_bool()
-                && (*SharedFlag::to_bool(&config.from.base.is_shared())
+            V8_FLAGS.wasm_shared.to_value()
+                && (*SharedFlag::to_ref(&config.from.base.is_shared())
                     || config.from.base.is_reference_to(generic_kind::ANY)),
         );
         let only_needs_not_smi_check = !config.to.base.can_be_i31()
@@ -6900,7 +6014,7 @@ impl
         {
             early_exit_handler(
                 ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null_assembler(
+                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::is_null(
                         rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
                             MachineOptimizationReducer<
                                 EmitProjectionReducer<
@@ -6920,13 +6034,13 @@ impl
                 > {
                     negated: false,
                     result_value: config.to.base.is_nullable(),
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
         }
         if only_needs_not_smi_check {
             result_handler(if object_can_be_i31 {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal(
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_equal_graph_visitor(
                     rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
                         MachineOptimizationReducer<
                             EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
@@ -6944,17 +6058,10 @@ impl
                             object,
                         ),
                     ),
-                    ConstOrV::<Word32, u32>::new(0),
+                    ConstOrV::new(0),
                 )
             } else {
-                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_2(
-                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                        MachineOptimizationReducer<
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                        >,
-                    >::asm(this)),
-                    1,
-                )
+                AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::word32_constant_i32_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), 1)
             });
             return;
         }
@@ -6980,11 +6087,20 @@ impl
                 > {
                     negated: false,
                     result_value: config.to.base.can_be_i31(),
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
         }
-        let map = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field(
+        let map = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load_map_field::<
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
             rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
                 MachineOptimizationReducer<
                     EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
@@ -6993,18 +6109,12 @@ impl
             object,
             shared_base,
         );
+        // DCHECK_IMPLIES(module->type(config.to.ref_index()).is_final, config.exactness != MayBeSubtype);
         if matches!(config.exactness, SubtypeCheckExactness::ExactMatchOnly) {
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >::asm(this)),
-                V::<MaybeObject>::from_v::<Map>(map),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), V::from_v(map), V::from_v(rtt)));
         } else if matches!(config.exactness, SubtypeCheckExactness::ExactMatchLastSupertype) {
             // This only used for custom descriptors, and only structs can have them.
+            // DCHECK_EQ(config.to.ref_type_kind(), wasm::RefTypeKind::Struct);
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
                 Self::emit_wasm_object_check(this, map, early_exit_handler);
@@ -7013,43 +6123,12 @@ impl
                 AssemblerWasmLoweringReducerMachineOptimizationReducer,
                 List1ReducerBase,
             >(this, map);
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >::asm(this)),
-                V::<MaybeObject>::from_v::<Object>(maybe_match),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), V::from_v(maybe_match), V::from_v(rtt)));
         } else {
+            // DCHECK_EQ(config.exactness, MayBeSubtype);
             // First, check if types happen to be equal. This has been shown to give
             // large speedups.
-            early_exit_handler(
-                ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
-                        rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                            MachineOptimizationReducer<
-                                EmitProjectionReducer<
-                                    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                >,
-                            >,
-                        >::asm(this)),
-                        V::<MaybeObject>::from_v::<Map>(map),
-                        V::<MaybeObject>::from_v::<Map>(rtt),
-                    ),
-                    BranchHint::True,
-                ),
-                EarlyExitConfig::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                > {
-                    negated: false,
-                    result_value: true,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), V::<MaybeObject>::from_v(map), V::<MaybeObject>::from_v(rtt)), BranchHint::True), EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> { negated: false, result_value: true, _of: PhantomData });
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
                 Self::emit_wasm_object_check(this, map, early_exit_handler);
@@ -7062,11 +6141,12 @@ impl
                 >::asm(this)),
                 map,
             );
+            // DCHECK_GE(rtt_depth, 0);
             // If the depth of the rtt is known to be less that the minimum supertype
             // array length, we can access the supertype without bounds-checking the
             // supertype array.
             if rtt_depth as u32 >= MINIMUM_SUPERTYPE_ARRAY_SIZE {
-                let supertypes_length = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::untag_smi::<
+                let supertypes_length = AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::untag_smi_2::<
                     EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                     AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
                     (),
@@ -7079,7 +6159,7 @@ impl
                             EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
                         >,
                     >::asm(this)),
-                    V::<Smi>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
+                    V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
                         rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
                             MachineOptimizationReducer<
                                 EmitProjectionReducer<
@@ -7093,31 +6173,7 @@ impl
                         offset_of!(WasmTypeInfo, supertypes_length) as i32,
                     )),
                 );
-                early_exit_handler(
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than(
-                            rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                                MachineOptimizationReducer<
-                                    EmitProjectionReducer<
-                                        AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer,
-                                    >,
-                                >,
-                            >::asm(this)),
-                            ConstOrV::<Word32, u32>::new(rtt_depth as u32),
-                            ConstOrV::<Word32, u32>::from_v(supertypes_length),
-                        ),
-                        BranchHint::True,
-                    ),
-                    EarlyExitConfig::<
-                        MachineOptimizationReducer<
-                            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                        >,
-                    > {
-                        negated: true,
-                        result_value: false,
-                        _of: std::marker::PhantomData,
-                    },
-                );
+                early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::uint32_less_than_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), ConstOrV::<Word32, u32>::new(rtt_depth as u32), ConstOrV::<Word32, u32>::from_v(supertypes_length)), BranchHint::True), EarlyExitConfig::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> { negated: true, result_value: false, _of: PhantomData });
             }
             let maybe_match =
                 V::<Object>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::load(
@@ -7131,15 +6187,7 @@ impl
                     MemoryRepresentation::tagged_pointer(),
                     WasmTypeInfo::SUPERTYPES_OFFSET.wrapping_add(TAGGED_SIZE.wrapping_mul(rtt_depth)),
                 ));
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                    MachineOptimizationReducer<
-                        EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
-                    >,
-                >::asm(this)),
-                V::<MaybeObject>::from_v::<Object>(maybe_match),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer::tagged_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm(this)), V::from_v(maybe_match), V::from_v(rtt)));
         }
     }
 }
@@ -7158,76 +6206,22 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
             );
         // We're going to test a range of WasmObject instance types with a single
         // unsigned comparison.
-        let comparison_value = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_sub(
-            rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
-            ConstOrV::<Word32, u32>::from_v(instance_type),
-            ConstOrV::<Word32, u32>::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
-        );
+        let comparison_value =
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_sub_wasm_lowering_reducer(
+                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
+                ConstOrV::<Word32, u32>::from_v(instance_type),
+                ConstOrV::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
+            );
         {
             let mut state = rt::room!(ControlFlowHelperIfStateWasmLoweringReducerStringEscapeAnalysisReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
-                            this,
-                        )),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound =
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(
-                            rt::base_after::<AssemblerData, _, _>(
-                                WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this),
-                            ),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than(
-                                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<
-                                        StringEscapeAnalysisReducer,
-                                    >::asm(
-                                        this
-                                    )),
-                                    ConstOrV::<Word32, u32>::new(
-                                        (instance_types::LAST_WASM_OBJECT_TYPE as u32)
-                                            .wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
-                                    ),
-                                    ConstOrV::<Word32, u32>::from_v(comparison_value),
-                                ),
-                                BranchHint::False,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                    bound
-                } != 0
-                {
-                    early_exit_handler(
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this),
-                                ),
-                                ConstOrV::<Word32, u32>::from_v(comparison_value),
-                                ConstOrV::<Word32, u32>::new(
-                                    (instance_types::WASM_CUSTOM_MAP_TYPE as u32)
-                                        .wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
-                                ),
-                            ),
-                            BranchHint::True,
-                        ),
-                        EarlyExitConfig::<StringEscapeAnalysisReducer> {
-                            negated: true,
-                            result_value: false,
-                            _of: std::marker::PhantomData,
-                        },
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), &raw mut state);
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), ConstOrV::<Word32, u32>::new((instance_types::LAST_WASM_OBJECT_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32)), ConstOrV::<Word32, u32>::from_v(comparison_value)), BranchHint::False), &raw mut state) {
+                early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), ConstOrV::<Word32, u32>::from_v(comparison_value), ConstOrV::<Word32, u32>::new((instance_types::WASM_CUSTOM_MAP_TYPE as u32).wrapping_sub(instance_types::FIRST_WASM_OBJECT_TYPE as u32))), BranchHint::True), EarlyExitConfig::<StringEscapeAnalysisReducer> { negated: true, result_value: false, _of: PhantomData });
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), &raw mut state);
             }
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
+                &raw mut state,
+            );
         }
     }
 
@@ -7246,8 +6240,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
         let is_cast_from_any = config.from.base.is_reference_to(generic_kind::ANY);
         // Non-shared anyref may contain shared objects.
         let shared_base = SharedFlag::new(
-            V8_FLAGS.wasm_shared.to_bool()
-                && (*SharedFlag::to_bool(&config.from.base.is_shared())
+            V8_FLAGS.wasm_shared.to_value()
+                && (*SharedFlag::to_ref(&config.from.base.is_shared())
                     || config.from.base.is_reference_to(generic_kind::ANY)),
         );
         let only_needs_not_smi_check = !config.to.base.can_be_i31()
@@ -7271,33 +6265,15 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 EarlyExitConfig::<StringEscapeAnalysisReducer> {
                     negated: false,
                     result_value: config.to.base.is_nullable(),
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
         }
         if only_needs_not_smi_check {
             result_handler(if object_can_be_i31 {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal(
-                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
-                        this,
-                    )),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(
-                            rt::base_after::<AssemblerData, _, _>(
-                                WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this),
-                            ),
-                            object,
-                        ),
-                    ),
-                    ConstOrV::<Word32, u32>::new(0),
-                )
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_equal_js_generic_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::is_smi(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), object)), ConstOrV::new(0))
             } else {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_3(
-                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
-                        this,
-                    )),
-                    1,
-                )
+                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::word32_constant_i32_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), 1)
             });
             return;
         }
@@ -7315,23 +6291,22 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 EarlyExitConfig::<StringEscapeAnalysisReducer> {
                     negated: false,
                     result_value: config.to.base.can_be_i31(),
-                    _of: std::marker::PhantomData,
+                    _of: PhantomData,
                 },
             );
         }
-        let map = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field(
-            rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
-            object,
-            shared_base,
-        );
-        if matches!(config.exactness, SubtypeCheckExactness::ExactMatchOnly) {
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
+        let map =
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load_map_field_wasm_lowering_reducer(
                 rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
-                V::<MaybeObject>::from_v::<Map>(map),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+                object,
+                shared_base,
+            );
+        // DCHECK_IMPLIES(module->type(config.to.ref_index()).is_final, config.exactness != MayBeSubtype);
+        if matches!(config.exactness, SubtypeCheckExactness::ExactMatchOnly) {
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), V::from_v(map), V::from_v(rtt)));
         } else if matches!(config.exactness, SubtypeCheckExactness::ExactMatchLastSupertype) {
             // This only used for custom descriptors, and only structs can have them.
+            // DCHECK_EQ(config.to.ref_type_kind(), wasm::RefTypeKind::Struct);
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
                 Self::emit_wasm_object_check(this, map, early_exit_handler);
@@ -7340,31 +6315,12 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
                 List1MachineLoweringReducer,
             >(this, map);
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
-                V::<MaybeObject>::from_v::<Object>(maybe_match),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), V::from_v(maybe_match), V::from_v(rtt)));
         } else {
+            // DCHECK_EQ(config.exactness, MayBeSubtype);
             // First, check if types happen to be equal. This has been shown to give
             // large speedups.
-            early_exit_handler(
-                ConditionWithHint::new(
-                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
-                        rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
-                            this,
-                        )),
-                        V::<MaybeObject>::from_v::<Map>(map),
-                        V::<MaybeObject>::from_v::<Map>(rtt),
-                    ),
-                    BranchHint::True,
-                ),
-                EarlyExitConfig::<StringEscapeAnalysisReducer> {
-                    negated: false,
-                    result_value: true,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), V::<MaybeObject>::from_v(map), V::<MaybeObject>::from_v(rtt)), BranchHint::True), EarlyExitConfig::<StringEscapeAnalysisReducer> { negated: false, result_value: true, _of: PhantomData });
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
                 Self::emit_wasm_object_check(this, map, early_exit_handler);
@@ -7373,67 +6329,27 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                 rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
                 map,
             );
+            // DCHECK_GE(rtt_depth, 0);
             // If the depth of the rtt is known to be less that the minimum supertype
             // array length, we can access the supertype without bounds-checking the
             // supertype array.
             if rtt_depth as u32 >= MINIMUM_SUPERTYPE_ARRAY_SIZE {
-                let supertypes_length = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::untag_smi::<
-                    EmitProjectionReducer<
-                        ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    >,
-                    ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
-                        >,
-                    >,
-                    ReducerBase<
-                        GraphEmitter<
-                            StackBottom<
-                                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                                List1MachineLoweringReducer,
-                            >,
-                        >,
-                    >,
-                    GraphEmitter<
-                        StackBottom<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                            List1MachineLoweringReducer,
-                        >,
-                    >,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
-                        this,
-                    )),
-                    V::<Smi>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
+                let supertypes_length =
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::untag_smi_wasm_lowering_reducer(
                         rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(
                             this,
                         )),
-                        type_info.base,
-                        LoadOpKind::tagged_base().immutable(),
-                        MemoryRepresentation::tagged_signed(),
-                        offset_of!(WasmTypeInfo, supertypes_length) as i32,
-                    )),
-                );
-                early_exit_handler(
-                    ConditionWithHint::new(
-                        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than(
+                        V::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
                             rt::base_after::<AssemblerData, _, _>(
                                 WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this),
                             ),
-                            ConstOrV::<Word32, u32>::new(rtt_depth as u32),
-                            ConstOrV::<Word32, u32>::from_v(supertypes_length),
-                        ),
-                        BranchHint::True,
-                    ),
-                    EarlyExitConfig::<StringEscapeAnalysisReducer> {
-                        negated: true,
-                        result_value: false,
-                        _of: std::marker::PhantomData,
-                    },
-                );
+                            type_info.base,
+                            LoadOpKind::tagged_base().immutable(),
+                            MemoryRepresentation::tagged_signed(),
+                            offset_of!(WasmTypeInfo, supertypes_length) as i32,
+                        )),
+                    );
+                early_exit_handler(ConditionWithHint::new(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::uint32_less_than_string_escape_analysis_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), ConstOrV::<Word32, u32>::new(rtt_depth as u32), ConstOrV::<Word32, u32>::from_v(supertypes_length)), BranchHint::True), EarlyExitConfig::<StringEscapeAnalysisReducer> { negated: true, result_value: false, _of: PhantomData });
             }
             let maybe_match =
                 V::<Object>::from_op_index(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::load(
@@ -7445,87 +6361,200 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer> {
                     MemoryRepresentation::tagged_pointer(),
                     WasmTypeInfo::SUPERTYPES_OFFSET.wrapping_add(TAGGED_SIZE.wrapping_mul(rtt_depth)),
                 ));
-            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal(
-                rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)),
-                V::<MaybeObject>::from_v::<Object>(maybe_match),
-                V::<MaybeObject>::from_v::<Map>(rtt),
-            ));
+            result_handler(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::tagged_equal_machine_lowering_reducer(rt::base_after::<AssemblerData, _, _>(WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm(this)), V::from_v(maybe_match), V::from_v(rtt)));
         }
     }
 }
 
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as Asm<AssemblerWasmLoweringReducerMachineOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerMachineOptimizationReducer = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::asm);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as Asm<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer = WasmLoweringReducer::<StringEscapeAnalysisReducer>::asm);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceGlobalGet: reduce_global_get(this: *mut Self, instance: V<WasmTrustedInstanceData>, global: *const WasmGlobal) -> V<Any> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_global_get);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceGlobalGet: reduce_global_get(this: *mut Self, instance: V<WasmTrustedInstanceData>, global: *const WasmGlobal) -> V<Any> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_global_get);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceGlobalSet: reduce_global_set(this: *mut Self, instance: V<WasmTrustedInstanceData>, value: V<Any>, global: *const WasmGlobal) -> OpIndex = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_global_set);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceGlobalSet: reduce_global_set(this: *mut Self, instance: V<WasmTrustedInstanceData>, value: V<Any>, global: *const WasmGlobal) -> OpIndex = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_global_set);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceRootConstant: reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_root_constant);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceRootConstant: reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_root_constant);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceIsRootConstant: reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_is_root_constant);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceIsRootConstant: reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_is_root_constant);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceNull: reduce_null(this: *mut Self, type_: ValueType) -> OpIndex = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_null);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceNull: reduce_null(this: *mut Self, type_: ValueType) -> OpIndex = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_null);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceIsNull: reduce_is_null(this: *mut Self, object: OpIndex, type_: ValueType) -> V<Word32> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_is_null);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceIsNull: reduce_is_null(this: *mut Self, object: OpIndex, type_: ValueType) -> V<Word32> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_is_null);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceAssertNotNull: reduce_assert_not_null(this: *mut Self, object: V<Object>, frame_state: OptionalV<EagerFrameState>, type_: ValueType, trap_id: TrapId) -> V<Object> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_assert_not_null);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceAssertNotNull: reduce_assert_not_null(this: *mut Self, object: V<Object>, frame_state: OptionalV<EagerFrameState>, type_: ValueType, trap_id: TrapId) -> V<Object> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_assert_not_null);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceRttCanon: reduce_rtt_canon(this: *mut Self, rtts: V<FixedArray>, type_index: ModuleTypeIndex) -> V<Map> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_rtt_canon);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceRttCanon: reduce_rtt_canon(this: *mut Self, rtts: V<FixedArray>, type_index: ModuleTypeIndex) -> V<Map> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_rtt_canon);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeCheck: reduce_wasm_type_check(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, config: WasmTypeCheckConfig) -> V<Word32> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_type_check);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeCheck: reduce_wasm_type_check(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, config: WasmTypeCheckConfig) -> V<Word32> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_type_check);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeCast: reduce_wasm_type_cast(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, frame_state: OptionalV<EagerFrameState>, config: WasmTypeCheckConfig) -> V<Object> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_type_cast);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeCast: reduce_wasm_type_cast(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, frame_state: OptionalV<EagerFrameState>, config: WasmTypeCheckConfig) -> V<Object> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_type_cast);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceAnyConvertExtern: reduce_any_convert_extern(this: *mut Self, object: V<Object>, is_shared: SharedFlag, is_nullable: bool) -> V<Object> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_any_convert_extern);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceAnyConvertExtern: reduce_any_convert_extern(this: *mut Self, object: V<Object>, is_shared: SharedFlag, is_nullable: bool) -> V<Object> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_any_convert_extern);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceExternConvertAny: reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_extern_convert_any);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceExternConvertAny: reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_extern_convert_any);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeAnnotation: reduce_wasm_type_annotation(this: *mut Self, value: V<Object>, type_: ValueType) -> V<Object> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_type_annotation);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeAnnotation: reduce_wasm_type_annotation(this: *mut Self, value: V<Object>, type_: ValueType) -> V<Object> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_type_annotation);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructGet: reduce_struct_get(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, is_signed: bool, null_check: CheckForNull, memory_order: optional<u8>) -> V<Any> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_struct_get);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructGet: reduce_struct_get(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, is_signed: bool, null_check: CheckForNull, memory_order: optional<u8>) -> V<Any> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_struct_get);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructSet: reduce_struct_set(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: V<Any>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: StructSetOpKind) -> V<None_> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_struct_set);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructSet: reduce_struct_set(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: V<Any>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: StructSetOpKind) -> V<None_> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_struct_set);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructAtomicRmw: reduce_struct_atomic_rmw(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: AtomicMemoryOrder) -> V<Word> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_struct_atomic_rmw);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructAtomicRmw: reduce_struct_atomic_rmw(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: AtomicMemoryOrder) -> V<Word> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_struct_atomic_rmw);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayGet: reduce_array_get(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, array_type: *const ArrayType, is_signed: bool, memory_order: optional<u8>, shared_base: SharedFlag) -> V<Any> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_array_get);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayGet: reduce_array_get(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, array_type: *const ArrayType, is_signed: bool, memory_order: optional<u8>, shared_base: SharedFlag) -> V<Any> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_array_get);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArraySet: reduce_array_set(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: V<Any>, element_type: ValueType, is_shared: SharedFlag, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: ArraySetOpKind) -> V<None_> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_array_set);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArraySet: reduce_array_set(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: V<Any>, element_type: ValueType, is_shared: SharedFlag, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: ArraySetOpKind) -> V<None_> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_array_set);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayAtomicRmw: reduce_array_atomic_rmw(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, element_type: ValueType, is_shared: SharedFlag, memory_order: AtomicMemoryOrder) -> OpIndex = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_array_atomic_rmw);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayAtomicRmw: reduce_array_atomic_rmw(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, element_type: ValueType, is_shared: SharedFlag, memory_order: AtomicMemoryOrder) -> OpIndex = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_array_atomic_rmw);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayLength: reduce_array_length(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, frame_state: OptionalV<EagerFrameState>, null_check: CheckForNull, shared_base: SharedFlag) -> V<Word32> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_array_length);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayLength: reduce_array_length(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, frame_state: OptionalV<EagerFrameState>, null_check: CheckForNull, shared_base: SharedFlag) -> V<Word32> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_array_length);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmAllocateArray: reduce_wasm_allocate_array(this: *mut Self, rtt: V<Map>, length: V<Word32>, array_type: *const ArrayType) -> V<WasmArray> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_allocate_array);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmAllocateArray: reduce_wasm_allocate_array(this: *mut Self, rtt: V<Map>, length: V<Word32>, array_type: *const ArrayType) -> V<WasmArray> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_allocate_array);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmAllocateStruct: reduce_wasm_allocate_struct(this: *mut Self, rtt: V<Map>, struct_type: *const StructType, type_index: ModuleTypeIndex) -> V<WasmStruct> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_allocate_struct);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmAllocateStruct: reduce_wasm_allocate_struct(this: *mut Self, rtt: V<Map>, struct_type: *const StructType, type_index: ModuleTypeIndex) -> V<WasmStruct> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_allocate_struct);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmRefFunc: reduce_wasm_ref_func(this: *mut Self, wasm_instance: V<WasmTrustedInstanceData>, function_index: u32) -> V<WasmFuncRef> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_wasm_ref_func);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmRefFunc: reduce_wasm_ref_func(this: *mut Self, wasm_instance: V<WasmTrustedInstanceData>, function_index: u32) -> V<WasmFuncRef> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_wasm_ref_func);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStringAsWtf16: reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_string_as_wtf16);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStringAsWtf16: reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_string_as_wtf16);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStringPrepareForGetCodeUnit: reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reduce_string_prepare_for_get_code_unit);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStringPrepareForGetCodeUnit: reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reduce_string_prepare_for_get_code_unit);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as Asm<AssemblerWasmLoweringReducerMachineOptimizationReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerMachineOptimizationReducer = Self::asm);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as Asm<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer = Self::asm);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceGlobalGet: reduce_global_get(this: *mut Self, instance: V<WasmTrustedInstanceData>, global: *const WasmGlobal) -> V<Any> = Self::reduce_global_get);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceGlobalGet: reduce_global_get(this: *mut Self, instance: V<WasmTrustedInstanceData>, global: *const WasmGlobal) -> V<Any> = Self::reduce_global_get);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceGlobalSet: reduce_global_set(this: *mut Self, instance: V<WasmTrustedInstanceData>, value: V<Any>, global: *const WasmGlobal) -> OpIndex = Self::reduce_global_set);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceGlobalSet: reduce_global_set(this: *mut Self, instance: V<WasmTrustedInstanceData>, value: V<Any>, global: *const WasmGlobal) -> OpIndex = Self::reduce_global_set);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceRootConstant: reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex = Self::reduce_root_constant);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceRootConstant: reduce_root_constant(this: *mut Self, index: RootIndex) -> OpIndex = Self::reduce_root_constant);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceIsRootConstant: reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> = Self::reduce_is_root_constant);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceIsRootConstant: reduce_is_root_constant(this: *mut Self, object: OpIndex, index: RootIndex) -> V<Word32> = Self::reduce_is_root_constant);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceNull: reduce_null(this: *mut Self, type_: ValueType) -> OpIndex = Self::reduce_null);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceNull: reduce_null(this: *mut Self, type_: ValueType) -> OpIndex = Self::reduce_null);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceIsNull: reduce_is_null(this: *mut Self, object: OpIndex, type_: ValueType) -> V<Word32> = Self::reduce_is_null);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceIsNull: reduce_is_null(this: *mut Self, object: OpIndex, type_: ValueType) -> V<Word32> = Self::reduce_is_null);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceAssertNotNull: reduce_assert_not_null(this: *mut Self, object: V<Object>, frame_state: OptionalV<EagerFrameState>, type_: ValueType, trap_id: TrapId) -> V<Object> = Self::reduce_assert_not_null);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceAssertNotNull: reduce_assert_not_null(this: *mut Self, object: V<Object>, frame_state: OptionalV<EagerFrameState>, type_: ValueType, trap_id: TrapId) -> V<Object> = Self::reduce_assert_not_null);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceRttCanon: reduce_rtt_canon(this: *mut Self, rtts: V<FixedArray>, type_index: ModuleTypeIndex) -> V<Map> = Self::reduce_rtt_canon);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceRttCanon: reduce_rtt_canon(this: *mut Self, rtts: V<FixedArray>, type_index: ModuleTypeIndex) -> V<Map> = Self::reduce_rtt_canon);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeCheck: reduce_wasm_type_check(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, config: WasmTypeCheckConfig) -> V<Word32> = Self::reduce_wasm_type_check);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeCheck: reduce_wasm_type_check(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, config: WasmTypeCheckConfig) -> V<Word32> = Self::reduce_wasm_type_check);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeCast: reduce_wasm_type_cast(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, frame_state: OptionalV<EagerFrameState>, config: WasmTypeCheckConfig) -> V<Object> = Self::reduce_wasm_type_cast);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeCast: reduce_wasm_type_cast(this: *mut Self, object: V<Object>, rtt: OptionalV<Map>, frame_state: OptionalV<EagerFrameState>, config: WasmTypeCheckConfig) -> V<Object> = Self::reduce_wasm_type_cast);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceAnyConvertExtern: reduce_any_convert_extern(this: *mut Self, object: V<Object>, is_shared: SharedFlag, is_nullable: bool) -> V<Object> = Self::reduce_any_convert_extern);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceAnyConvertExtern: reduce_any_convert_extern(this: *mut Self, object: V<Object>, is_shared: SharedFlag, is_nullable: bool) -> V<Object> = Self::reduce_any_convert_extern);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceExternConvertAny: reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> = Self::reduce_extern_convert_any);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceExternConvertAny: reduce_extern_convert_any(this: *mut Self, object: V<Object>, is_nullable: bool) -> V<Object> = Self::reduce_extern_convert_any);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmTypeAnnotation: reduce_wasm_type_annotation(this: *mut Self, value: V<Object>, type_: ValueType) -> V<Object> = Self::reduce_wasm_type_annotation);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmTypeAnnotation: reduce_wasm_type_annotation(this: *mut Self, value: V<Object>, type_: ValueType) -> V<Object> = Self::reduce_wasm_type_annotation);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructGet: reduce_struct_get(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, is_signed: bool, null_check: CheckForNull, memory_order: optional<u8>) -> V<Any> = Self::reduce_struct_get);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructGet: reduce_struct_get(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, is_signed: bool, null_check: CheckForNull, memory_order: optional<u8>) -> V<Any> = Self::reduce_struct_get);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructSet: reduce_struct_set(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: V<Any>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: StructSetOpKind) -> V<None_> = Self::reduce_struct_set);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructSet: reduce_struct_set(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: V<Any>, frame_state: OptionalV<EagerFrameState>, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: StructSetOpKind) -> V<None_> = Self::reduce_struct_set);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStructAtomicRmwWithObject: reduce_struct_atomic_rmw(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: AtomicMemoryOrder) -> V<Word> = Self::reduce_struct_atomic_rmw);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStructAtomicRmwWithObject: reduce_struct_atomic_rmw(this: *mut Self, object: V<Union3<WasmStruct, WasmCustomMap, WasmNull>>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, type_: *const StructType, type_index: ModuleTypeIndex, field_index: i32, null_check: CheckForNull, memory_order: AtomicMemoryOrder) -> V<Word> = Self::reduce_struct_atomic_rmw);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayGet: reduce_array_get(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, array_type: *const ArrayType, is_signed: bool, memory_order: optional<u8>, shared_base: SharedFlag) -> V<Any> = Self::reduce_array_get);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayGet: reduce_array_get(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, array_type: *const ArrayType, is_signed: bool, memory_order: optional<u8>, shared_base: SharedFlag) -> V<Any> = Self::reduce_array_get);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArraySet: reduce_array_set(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: V<Any>, element_type: ValueType, is_shared: SharedFlag, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: ArraySetOpKind) -> V<None_> = Self::reduce_array_set);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArraySet: reduce_array_set(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: V<Any>, element_type: ValueType, is_shared: SharedFlag, memory_order: optional<u8>, write_barrier: WriteBarrierKind, kind: ArraySetOpKind) -> V<None_> = Self::reduce_array_set);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayAtomicRmw: reduce_array_atomic_rmw(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, element_type: ValueType, is_shared: SharedFlag, memory_order: AtomicMemoryOrder) -> OpIndex = Self::reduce_array_atomic_rmw);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayAtomicRmw: reduce_array_atomic_rmw(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, index: V<Word32>, value: OpIndex, expected: OptionalOpIndex, bin_op: AtomicRMWOpBinOp, element_type: ValueType, is_shared: SharedFlag, memory_order: AtomicMemoryOrder) -> OpIndex = Self::reduce_array_atomic_rmw);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceArrayLength: reduce_array_length(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, frame_state: OptionalV<EagerFrameState>, null_check: CheckForNull, shared_base: SharedFlag) -> V<Word32> = Self::reduce_array_length);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceArrayLength: reduce_array_length(this: *mut Self, array: V<Union<WasmArray, WasmNull>>, frame_state: OptionalV<EagerFrameState>, null_check: CheckForNull, shared_base: SharedFlag) -> V<Word32> = Self::reduce_array_length);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmAllocateArray: reduce_wasm_allocate_array(this: *mut Self, rtt: V<Map>, length: V<Word32>, array_type: *const ArrayType) -> V<WasmArray> = Self::reduce_wasm_allocate_array);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmAllocateArray: reduce_wasm_allocate_array(this: *mut Self, rtt: V<Map>, length: V<Word32>, array_type: *const ArrayType) -> V<WasmArray> = Self::reduce_wasm_allocate_array);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmAllocateStruct: reduce_wasm_allocate_struct(this: *mut Self, rtt: V<Map>, struct_type: *const StructType, type_index: ModuleTypeIndex) -> V<WasmStruct> = Self::reduce_wasm_allocate_struct);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmAllocateStruct: reduce_wasm_allocate_struct(this: *mut Self, rtt: V<Map>, struct_type: *const StructType, type_index: ModuleTypeIndex) -> V<WasmStruct> = Self::reduce_wasm_allocate_struct);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceWasmRefFunc: reduce_wasm_ref_func(this: *mut Self, wasm_instance: V<WasmTrustedInstanceData>, function_index: u32) -> V<WasmFuncRef> = Self::reduce_wasm_ref_func);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceWasmRefFunc: reduce_wasm_ref_func(this: *mut Self, wasm_instance: V<WasmTrustedInstanceData>, function_index: u32) -> V<WasmFuncRef> = Self::reduce_wasm_ref_func);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStringAsWtf16: reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> = Self::reduce_string_as_wtf16);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStringAsWtf16: reduce_string_as_wtf16(this: *mut Self, string: V<String>) -> V<String> = Self::reduce_string_as_wtf16);
+rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as ReduceStringPrepareForGetCodeUnit: reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex = Self::reduce_string_prepare_for_get_code_unit);
+rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as ReduceStringPrepareForGetCodeUnit: reduce_string_prepare_for_get_code_unit(this: *mut Self, original_string: V<Object>) -> OpIndex = Self::reduce_string_prepare_for_get_code_unit);
 
-pub trait IsNull: Sized {
-    unsafe fn is_null(this: *mut Self, input: V<Object>, type_: ValueType) -> V<Word32>;
+pub trait WordPtrEqual: Sized {
+    unsafe fn word_ptr_equal(
+        this: *mut Self,
+        left: ConstOrV<Word64, usize>,
+        right: ConstOrV<Word64, usize>,
+    ) -> V<Word32>;
 }
 
-pub trait RejectNonWasmObject: Sized {
-    unsafe fn reject_non_wasm_object(this: *mut Self, map: V<Map>, result_label: *mut Label<LabelBase<false, Word32>>);
+pub trait EmitWasmTypeCheckRtt<Next>: Sized {
+    unsafe fn emit_wasm_type_check_rtt(
+        this: *mut Self,
+        object: V<Object>,
+        rtt: V<Map>,
+        config: WasmTypeCheckConfig,
+        skip_failing_null_check: bool,
+        early_exit_handler: impl Fn(ConditionWithHint, EarlyExitConfig<Next>) + Copy,
+        result_handler: impl Fn(V<Word32>) + Copy,
+    );
 }
 
-pub trait TrapOnNonWasmObject: Sized {
-    unsafe fn trap_on_non_wasm_object(this: *mut Self, map: V<Map>, frame_state: OptionalV<EagerFrameState>);
+impl
+    EmitWasmObjectCheck<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+        >,
+    >
+    for WasmLoweringReducer<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+        >,
+    >
+{
+    #[inline(always)]
+    unsafe fn emit_wasm_object_check(
+        this: *mut Self,
+        map: V<Map>,
+        early_exit_handler: impl Fn(
+            ConditionWithHint,
+            EarlyExitConfig<
+                MachineOptimizationReducer<
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                >,
+            >,
+        ) + Copy,
+    ) {
+        WasmLoweringReducer::<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >::emit_wasm_object_check(this, map, early_exit_handler)
+    }
 }
 
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as RejectNonWasmObject: reject_non_wasm_object(this: *mut Self, map: V<Map>, result_label: *mut Label<LabelBase<false, Word32>>) = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::reject_non_wasm_object);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as RejectNonWasmObject: reject_non_wasm_object(this: *mut Self, map: V<Map>, result_label: *mut Label<LabelBase<false, Word32>>) = WasmLoweringReducer::<StringEscapeAnalysisReducer>::reject_non_wasm_object);
-rt::forward!(WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>> as TrapOnNonWasmObject: trap_on_non_wasm_object(this: *mut Self, map: V<Map>, frame_state: OptionalV<EagerFrameState>) = WasmLoweringReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>>>::trap_on_non_wasm_object);
-rt::forward!(WasmLoweringReducer<StringEscapeAnalysisReducer> as TrapOnNonWasmObject: trap_on_non_wasm_object(this: *mut Self, map: V<Map>, frame_state: OptionalV<EagerFrameState>) = WasmLoweringReducer::<StringEscapeAnalysisReducer>::trap_on_non_wasm_object);
+impl EmitWasmObjectCheck<StringEscapeAnalysisReducer> for WasmLoweringReducer<StringEscapeAnalysisReducer> {
+    #[inline(always)]
+    unsafe fn emit_wasm_object_check(
+        this: *mut Self,
+        map: V<Map>,
+        early_exit_handler: impl Fn(ConditionWithHint, EarlyExitConfig<StringEscapeAnalysisReducer>) + Copy,
+    ) {
+        WasmLoweringReducer::<StringEscapeAnalysisReducer>::emit_wasm_object_check(this, map, early_exit_handler)
+    }
+}
 
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/wasm_lowering_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;
+impl
+    EmitWasmTypeCheckRtt<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+        >,
+    >
+    for WasmLoweringReducer<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+        >,
+    >
+{
+    #[inline(always)]
+    unsafe fn emit_wasm_type_check_rtt(
+        this: *mut Self,
+        object: V<Object>,
+        rtt: V<Map>,
+        config: WasmTypeCheckConfig,
+        skip_failing_null_check: bool,
+        early_exit_handler: impl Fn(
+            ConditionWithHint,
+            EarlyExitConfig<
+                MachineOptimizationReducer<
+                    EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+                >,
+            >,
+        ) + Copy,
+        result_handler: impl Fn(V<Word32>) + Copy,
+    ) {
+        WasmLoweringReducer::<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >::emit_wasm_type_check_rtt(
+            this,
+            object,
+            rtt,
+            config,
+            skip_failing_null_check,
+            early_exit_handler,
+            result_handler,
+        )
+    }
+}
+
+impl EmitWasmTypeCheckRtt<StringEscapeAnalysisReducer> for WasmLoweringReducer<StringEscapeAnalysisReducer> {
+    #[inline(always)]
+    unsafe fn emit_wasm_type_check_rtt(
+        this: *mut Self,
+        object: V<Object>,
+        rtt: V<Map>,
+        config: WasmTypeCheckConfig,
+        skip_failing_null_check: bool,
+        early_exit_handler: impl Fn(ConditionWithHint, EarlyExitConfig<StringEscapeAnalysisReducer>) + Copy,
+        result_handler: impl Fn(V<Word32>) + Copy,
+    ) {
+        WasmLoweringReducer::<StringEscapeAnalysisReducer>::emit_wasm_type_check_rtt(
+            this,
+            object,
+            rtt,
+            config,
+            skip_failing_null_check,
+            early_exit_handler,
+            result_handler,
+        )
+    }
+}
+
+pub trait EmitWasmObjectCheck<Next>: Sized {
+    unsafe fn emit_wasm_object_check(
+        this: *mut Self,
+        map: V<Map>,
+        early_exit_handler: impl Fn(ConditionWithHint, EarlyExitConfig<Next>) + Copy,
+    );
+}

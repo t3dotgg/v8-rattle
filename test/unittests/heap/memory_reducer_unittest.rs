@@ -4,13 +4,14 @@
 //
 // From test/unittests/heap/memory-reducer-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, PriorityMode};
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::{Isolate, IsolatePriority};
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::{Dtor, New};
 use crate::include::v8_platform::{
     BlockingType, HighAllocationThroughputObserver, IdleTask, JobHandle, PageAllocator, Platform, ScopedBlockingCall,
     ScopedBoostablePriority, Task, TaskPriority, TaskRunner, ThreadIsolatedAllocator, TracingController,
@@ -25,7 +26,7 @@ use crate::lib::memory::{
     UniquePtrMemoryReducerFromRunToDoneTest, UniquePtrMemoryReducerFromRunToRunTest,
     UniquePtrMemoryReducerFromRunToWaitTest, UniquePtrMemoryReducerFromWaitToDoneTest,
     UniquePtrMemoryReducerFromWaitToRunTest, UniquePtrMemoryReducerFromWaitToWaitTest, allocator, default_delete,
-    eq_unique_ptr, make_shared_2, make_unique, shared_ptr, unique_ptr,
+    eq_unique_ptr, make_shared, make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
@@ -131,7 +132,7 @@ impl MemoryReducerFromDoneToDoneTest {
         let mut state1 = MemoryReducer::step(&raw const state0, &timer_event_low_allocation_rate(0.0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -159,7 +160,7 @@ impl MemoryReducerFromDoneToDoneTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_high_allocation_rate(0.0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -187,7 +188,7 @@ impl MemoryReducerFromDoneToDoneTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_pending_gc(0.0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -218,7 +219,7 @@ impl MemoryReducerFromDoneToDoneTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -253,7 +254,7 @@ impl MemoryReducerFromDoneToDoneTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -286,12 +287,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromDoneToDone".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -309,10 +310,7 @@ pub unsafe fn start_test_info() {
                 83,
             ),
             UniquePtrMemoryReducerFromDoneToDoneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromDoneToDoneTest>,
-                    UniquePtrMemoryReducerFromDoneToDoneTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromDoneToDoneTest>(
                     TestFactoryImpl::<MemoryReducerFromDoneToDoneTest>::new_memory_reducer_from_done_to_done_test(),
                 ))
                 .0,
@@ -347,7 +345,7 @@ pub static MEMORY_REDUCER_FROM_DONE_TO_DONE_TEST_VTABLE: rt::Const<(
     rt::VTable<MemoryReducerFromDoneToDoneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryReducerFromDoneToDoneTestVtable {
         destroy: MemoryReducerFromDoneToDoneTest::destroy,
         delete: |p0| unsafe {
@@ -369,7 +367,7 @@ pub struct MemoryReducerFromDoneToWaitTest {
 
 impl MemoryReducerFromDoneToWaitTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         let mut state0 = MemoryReducerState::create_done(1.0, 0);
@@ -377,7 +375,7 @@ impl MemoryReducerFromDoneToWaitTest {
             MemoryReducer::step(&raw const state0, &mark_compact_event_garbage_left(2.0, *COMMITTED_MEMORY_DELTA.p()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -404,11 +402,11 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"v8_flags.memory_reducer_delay_ms + 2".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &V8_FLAGS.memory_reducer_delay_ms.to_u32().wrapping_add(2),
+                &V8_FLAGS.memory_reducer_delay_ms.to_value().wrapping_add(2),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -431,7 +429,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -458,7 +456,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -489,7 +487,7 @@ impl MemoryReducerFromDoneToWaitTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -516,11 +514,11 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"v8_flags.memory_reducer_delay_ms + 2".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &V8_FLAGS.memory_reducer_delay_ms.to_u32().wrapping_add(2),
+                &V8_FLAGS.memory_reducer_delay_ms.to_value().wrapping_add(2),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -543,7 +541,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -570,7 +568,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -598,7 +596,7 @@ impl MemoryReducerFromDoneToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &possible_garbage_event(0.0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -625,7 +623,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<FlagValue<u32>, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"v8_flags.gc_memory_reducer_start_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
@@ -652,7 +650,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -679,7 +677,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -711,7 +709,7 @@ impl MemoryReducerFromDoneToWaitTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -738,11 +736,11 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"v8_flags.memory_reducer_delay_ms + 2".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &V8_FLAGS.memory_reducer_delay_ms.to_u32().wrapping_add(2),
+                &V8_FLAGS.memory_reducer_delay_ms.to_value().wrapping_add(2),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -765,7 +763,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -792,7 +790,7 @@ impl MemoryReducerFromDoneToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -825,12 +823,12 @@ pub static MEMORY_REDUCER_FROM_DONE_TO_WAIT_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_memory_reducer_from_done_to_wait_test_test_info() {
     *MEMORY_REDUCER_FROM_DONE_TO_WAIT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromDoneToWait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -848,10 +846,7 @@ pub unsafe fn start_memory_reducer_from_done_to_wait_test_test_info() {
                 111,
             ),
             UniquePtrMemoryReducerFromDoneToWaitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromDoneToWaitTest>,
-                    UniquePtrMemoryReducerFromDoneToWaitTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromDoneToWaitTest>(
                     TestFactoryImpl::<MemoryReducerFromDoneToWaitTest>::new_memory_reducer_from_done_to_wait_test(),
                 ))
                 .0,
@@ -886,7 +881,7 @@ pub static MEMORY_REDUCER_FROM_DONE_TO_WAIT_TEST_VTABLE: rt::Const<(
     rt::VTable<MemoryReducerFromDoneToWaitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryReducerFromDoneToWaitTestVtable {
         destroy: MemoryReducerFromDoneToWaitTest::destroy,
         delete: |p0| unsafe {
@@ -908,7 +903,7 @@ pub struct MemoryReducerFromWaitToWaitTest {
 
 impl MemoryReducerFromWaitToWaitTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         let mut state0 =
@@ -916,7 +911,7 @@ impl MemoryReducerFromWaitToWaitTest {
         let mut state1 = MemoryReducer::step(&raw const state0, &possible_garbage_event(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -943,7 +938,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.next_gc_start_ms()".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
@@ -970,7 +965,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1001,7 +996,7 @@ impl MemoryReducerFromWaitToWaitTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1028,7 +1023,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.next_gc_start_ms()".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
@@ -1055,7 +1050,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1083,7 +1078,7 @@ impl MemoryReducerFromWaitToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_high_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1110,11 +1105,11 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2000 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1137,7 +1132,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1165,7 +1160,7 @@ impl MemoryReducerFromWaitToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_pending_gc(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1192,11 +1187,11 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2000 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1219,7 +1214,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1247,7 +1242,7 @@ impl MemoryReducerFromWaitToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_garbage_left(2e03, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1274,11 +1269,11 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2000 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1301,7 +1296,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1328,7 +1323,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2000".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -1356,7 +1351,7 @@ impl MemoryReducerFromWaitToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_no_garbage_left(2e03, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1383,11 +1378,11 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2000 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1410,7 +1405,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1437,7 +1432,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2000".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -1469,7 +1464,7 @@ impl MemoryReducerFromWaitToWaitTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1496,12 +1491,12 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWatchdogDelayMs + 1 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
                 &((*WATCHDOG_DELAY_MS.p()).wrapping_add(1) as u32)
-                    .wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                    .wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1524,7 +1519,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1551,7 +1546,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -1580,7 +1575,7 @@ impl MemoryReducerFromWaitToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_high_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1607,11 +1602,11 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, f64>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"2000 + v8_flags.memory_reducer_delay_ms".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
-                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_u32()),
+                &2000u32.wrapping_add(V8_FLAGS.memory_reducer_delay_ms.to_value()),
                 &MemoryReducerState::next_gc_start_ms(&raw const state1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1634,7 +1629,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1661,7 +1656,7 @@ impl MemoryReducerFromWaitToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -1694,12 +1689,12 @@ pub static MEMORY_REDUCER_FROM_WAIT_TO_WAIT_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_memory_reducer_from_wait_to_wait_test_test_info() {
     *MEMORY_REDUCER_FROM_WAIT_TO_WAIT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromWaitToWait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1717,10 +1712,7 @@ pub unsafe fn start_memory_reducer_from_wait_to_wait_test_test_info() {
                 152,
             ),
             UniquePtrMemoryReducerFromWaitToWaitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromWaitToWaitTest>,
-                    UniquePtrMemoryReducerFromWaitToWaitTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromWaitToWaitTest>(
                     TestFactoryImpl::<MemoryReducerFromWaitToWaitTest>::new_memory_reducer_from_wait_to_wait_test(),
                 ))
                 .0,
@@ -1755,7 +1747,7 @@ pub static MEMORY_REDUCER_FROM_WAIT_TO_WAIT_TEST_VTABLE: rt::Const<(
     rt::VTable<MemoryReducerFromWaitToWaitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryReducerFromWaitToWaitTestVtable {
         destroy: MemoryReducerFromWaitToWaitTest::destroy,
         delete: |p0| unsafe {
@@ -1777,7 +1769,7 @@ pub struct MemoryReducerFromWaitToRunTest {
 
 impl MemoryReducerFromWaitToRunTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         let state0 = MemoryReducerState::create_wait(0, 1000.0, 1.0);
@@ -1787,7 +1779,7 @@ impl MemoryReducerFromWaitToRunTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1814,7 +1806,7 @@ impl MemoryReducerFromWaitToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs() + 1".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1845,7 +1837,7 @@ impl MemoryReducerFromWaitToRunTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -1872,7 +1864,7 @@ impl MemoryReducerFromWaitToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs() + 1".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -1905,12 +1897,12 @@ pub static MEMORY_REDUCER_FROM_WAIT_TO_RUN_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_memory_reducer_from_wait_to_run_test_test_info() {
     *MEMORY_REDUCER_FROM_WAIT_TO_RUN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromWaitToRun".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1928,10 +1920,7 @@ pub unsafe fn start_memory_reducer_from_wait_to_run_test_test_info() {
                 215,
             ),
             UniquePtrMemoryReducerFromWaitToRunTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromWaitToRunTest>,
-                    UniquePtrMemoryReducerFromWaitToRunTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromWaitToRunTest>(
                     TestFactoryImpl::<MemoryReducerFromWaitToRunTest>::new_memory_reducer_from_wait_to_run_test(),
                 ))
                 .0,
@@ -1965,7 +1954,7 @@ pub struct MemoryReducerFromWaitToRunTestVtable {
 pub static MEMORY_REDUCER_FROM_WAIT_TO_RUN_TEST_VTABLE: rt::Const<(rt::VTable<MemoryReducerFromWaitToRunTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerFromWaitToRunTestVtable {
             destroy: MemoryReducerFromWaitToRunTest::destroy,
             delete: |p0| unsafe {
@@ -1987,7 +1976,7 @@ pub struct MemoryReducerFromWaitToDoneTest {
 
 impl MemoryReducerFromWaitToDoneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         if MemoryReducer::max_number_of_gcs() <= 1 {
@@ -1997,7 +1986,7 @@ impl MemoryReducerFromWaitToDoneTest {
         let mut state1 = MemoryReducer::step(&raw const state0, &timer_event_low_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2024,7 +2013,7 @@ impl MemoryReducerFromWaitToDoneTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -2052,7 +2041,7 @@ impl MemoryReducerFromWaitToDoneTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_high_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2079,7 +2068,7 @@ impl MemoryReducerFromWaitToDoneTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -2107,7 +2096,7 @@ impl MemoryReducerFromWaitToDoneTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_pending_gc(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2134,7 +2123,7 @@ impl MemoryReducerFromWaitToDoneTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.last_gc_time_ms()".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -2167,12 +2156,12 @@ pub static MEMORY_REDUCER_FROM_WAIT_TO_DONE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_memory_reducer_from_wait_to_done_test_test_info() {
     *MEMORY_REDUCER_FROM_WAIT_TO_DONE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromWaitToDone".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2190,10 +2179,7 @@ pub unsafe fn start_memory_reducer_from_wait_to_done_test_test_info() {
                 234,
             ),
             UniquePtrMemoryReducerFromWaitToDoneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromWaitToDoneTest>,
-                    UniquePtrMemoryReducerFromWaitToDoneTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromWaitToDoneTest>(
                     TestFactoryImpl::<MemoryReducerFromWaitToDoneTest>::new_memory_reducer_from_wait_to_done_test(),
                 ))
                 .0,
@@ -2228,7 +2214,7 @@ pub static MEMORY_REDUCER_FROM_WAIT_TO_DONE_TEST_VTABLE: rt::Const<(
     rt::VTable<MemoryReducerFromWaitToDoneTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemoryReducerFromWaitToDoneTestVtable {
         destroy: MemoryReducerFromWaitToDoneTest::destroy,
         delete: |p0| unsafe {
@@ -2250,14 +2236,14 @@ pub struct MemoryReducerFromRunToRunTest {
 
 impl MemoryReducerFromRunToRunTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         let state0 = MemoryReducerState::create_run(1);
         let mut state1 = MemoryReducer::step(&raw const state0, &timer_event_low_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2284,7 +2270,7 @@ impl MemoryReducerFromRunToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -2312,7 +2298,7 @@ impl MemoryReducerFromRunToRunTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_high_allocation_rate(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2339,7 +2325,7 @@ impl MemoryReducerFromRunToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -2367,7 +2353,7 @@ impl MemoryReducerFromRunToRunTest {
         state1 = MemoryReducer::step(&raw const state0, &timer_event_pending_gc(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2394,7 +2380,7 @@ impl MemoryReducerFromRunToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -2422,7 +2408,7 @@ impl MemoryReducerFromRunToRunTest {
         state1 = MemoryReducer::step(&raw const state0, &possible_garbage_event(2e03));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kRun".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2449,7 +2435,7 @@ impl MemoryReducerFromRunToRunTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -2482,12 +2468,12 @@ pub static MEMORY_REDUCER_FROM_RUN_TO_RUN_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_memory_reducer_from_run_to_run_test_test_info() {
     *MEMORY_REDUCER_FROM_RUN_TO_RUN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromRunToRun".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2505,10 +2491,7 @@ pub unsafe fn start_memory_reducer_from_run_to_run_test_test_info() {
                 256,
             ),
             UniquePtrMemoryReducerFromRunToRunTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromRunToRunTest>,
-                    UniquePtrMemoryReducerFromRunToRunTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromRunToRunTest>(
                     TestFactoryImpl::<MemoryReducerFromRunToRunTest>::new_memory_reducer_from_run_to_run_test(),
                 ))
                 .0,
@@ -2542,7 +2525,7 @@ pub struct MemoryReducerFromRunToRunTestVtable {
 pub static MEMORY_REDUCER_FROM_RUN_TO_RUN_TEST_VTABLE: rt::Const<(rt::VTable<MemoryReducerFromRunToRunTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerFromRunToRunTestVtable {
             destroy: MemoryReducerFromRunToRunTest::destroy,
             delete: |p0| unsafe {
@@ -2564,7 +2547,7 @@ pub struct MemoryReducerFromRunToDoneTest {
 
 impl MemoryReducerFromRunToDoneTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         let started_gcs: i32 = if MemoryReducer::max_number_of_gcs() > 1 { 2 } else { 1 };
@@ -2572,7 +2555,7 @@ impl MemoryReducerFromRunToDoneTest {
         let mut state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_no_garbage_left(2e03, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2599,7 +2582,7 @@ impl MemoryReducerFromRunToDoneTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2000".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -2628,7 +2611,7 @@ impl MemoryReducerFromRunToDoneTest {
         state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_garbage_left(2e03, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kDone".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2661,12 +2644,12 @@ pub static MEMORY_REDUCER_FROM_RUN_TO_DONE_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_memory_reducer_from_run_to_done_test_test_info() {
     *MEMORY_REDUCER_FROM_RUN_TO_DONE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromRunToDone".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2684,10 +2667,7 @@ pub unsafe fn start_memory_reducer_from_run_to_done_test_test_info() {
                 280,
             ),
             UniquePtrMemoryReducerFromRunToDoneTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromRunToDoneTest>,
-                    UniquePtrMemoryReducerFromRunToDoneTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromRunToDoneTest>(
                     TestFactoryImpl::<MemoryReducerFromRunToDoneTest>::new_memory_reducer_from_run_to_done_test(),
                 ))
                 .0,
@@ -2721,7 +2701,7 @@ pub struct MemoryReducerFromRunToDoneTestVtable {
 pub static MEMORY_REDUCER_FROM_RUN_TO_DONE_TEST_VTABLE: rt::Const<(rt::VTable<MemoryReducerFromRunToDoneTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerFromRunToDoneTestVtable {
             destroy: MemoryReducerFromRunToDoneTest::destroy,
             delete: |p0| unsafe {
@@ -2743,7 +2723,7 @@ pub struct MemoryReducerFromRunToWaitTest {
 
 impl MemoryReducerFromRunToWaitTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         if MemoryReducer::max_number_of_gcs() <= 1 {
@@ -2755,7 +2735,7 @@ impl MemoryReducerFromRunToWaitTest {
             state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_garbage_left(2e03, 0));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"MemoryReducer::kWait".as_ptr(),
                     c"state1.id()".as_ptr(),
@@ -2782,7 +2762,7 @@ impl MemoryReducerFromRunToWaitTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, f64>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"2000 + MemoryReducer::kShortDelayMs".as_ptr(),
                     c"state1.next_gc_start_ms()".as_ptr(),
@@ -2809,7 +2789,7 @@ impl MemoryReducerFromRunToWaitTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"state0.started_gcs()".as_ptr(),
                     c"state1.started_gcs()".as_ptr(),
@@ -2836,7 +2816,7 @@ impl MemoryReducerFromRunToWaitTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, f64>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"2000".as_ptr(),
                     c"state1.last_gc_time_ms()".as_ptr(),
@@ -2866,7 +2846,7 @@ impl MemoryReducerFromRunToWaitTest {
         state1 = MemoryReducer::step(&raw const state0, &mark_compact_event_no_garbage_left(2e03, 0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<MemoryReducerId, MemoryReducerId>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"MemoryReducer::kWait".as_ptr(),
                 c"state1.id()".as_ptr(),
@@ -2893,7 +2873,7 @@ impl MemoryReducerFromRunToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2000 + MemoryReducer::kShortDelayMs".as_ptr(),
                 c"state1.next_gc_start_ms()".as_ptr(),
@@ -2920,7 +2900,7 @@ impl MemoryReducerFromRunToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"state0.started_gcs()".as_ptr(),
                 c"state1.started_gcs()".as_ptr(),
@@ -2947,7 +2927,7 @@ impl MemoryReducerFromRunToWaitTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, f64>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"2000".as_ptr(),
                 c"state1.last_gc_time_ms()".as_ptr(),
@@ -2980,12 +2960,12 @@ pub static MEMORY_REDUCER_FROM_RUN_TO_WAIT_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_memory_reducer_from_run_to_wait_test_test_info() {
     *MEMORY_REDUCER_FROM_RUN_TO_WAIT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemoryReducer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromRunToWait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3003,10 +2983,7 @@ pub unsafe fn start_memory_reducer_from_run_to_wait_test_test_info() {
                 297,
             ),
             UniquePtrMemoryReducerFromRunToWaitTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemoryReducerFromRunToWaitTest>,
-                    UniquePtrMemoryReducerFromRunToWaitTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMemoryReducerFromRunToWaitTest>(
                     TestFactoryImpl::<MemoryReducerFromRunToWaitTest>::new_memory_reducer_from_run_to_wait_test(),
                 ))
                 .0,
@@ -3040,7 +3017,7 @@ pub struct MemoryReducerFromRunToWaitTestVtable {
 pub static MEMORY_REDUCER_FROM_RUN_TO_WAIT_TEST_VTABLE: rt::Const<(rt::VTable<MemoryReducerFromRunToWaitTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerFromRunToWaitTestVtable {
             destroy: MemoryReducerFromRunToWaitTest::destroy,
             delete: |p0| unsafe {
@@ -3065,21 +3042,20 @@ pub struct MockTaskRunner {
 impl MockTaskRunner {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::<Task, default_delete<Task>>::new() };
+        let mut this = Self { base: TaskRunner::new(), delay: -1.0, task: unique_ptr::new() };
         this.base.vptr = rt::table!(MOCK_TASK_RUNNER_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Task, default_delete<Task>>::destroy::<(), (), ()>(&raw mut (*this).task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task);
         TaskRunner::destroy(this as *mut TaskRunner);
     }
 }
 
 rt::forward!(MockTaskRunner as New: new() -> Self = Self::new);
-rt::forward!(MockTaskRunner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MockTaskRunner as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MockTaskRunner {
     #[inline]
@@ -3089,7 +3065,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        unique_ptr::<Task, default_delete<Task>>::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).task, &raw mut task);
     }
 
     #[inline]
@@ -3101,7 +3077,7 @@ impl MockTaskRunner {
         let _task = rt::guard(&raw mut task);
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_345_VALUE.p() }),
         );
     }
@@ -3117,7 +3093,7 @@ impl MockTaskRunner {
         (*this).delay = delay_in_seconds;
         TaskRunner::post_task(
             this as *mut TaskRunner,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
+            unique_ptr::new_move(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_536_VALUE.p() }),
         );
     }
@@ -3130,12 +3106,7 @@ impl MockTaskRunner {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        Self::post_delayed_task_impl(
-            this,
-            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
-            delay_in_seconds,
-            location,
-        );
+        Self::post_delayed_task_impl(this, unique_ptr::new_move(&raw mut task), delay_in_seconds, location);
     }
 
     #[inline]
@@ -3158,13 +3129,11 @@ impl MockTaskRunner {
     pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn pending_task(this: *const Self) -> bool {
-        !eq_unique_ptr::<Task, default_delete<Task>>((*this).task, std::ptr::null_mut::<rt::c_void>())
-    }
+    pub unsafe fn pending_task(this: *const Self) -> bool { !eq_unique_ptr((*this).task, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn perform_task(this: *mut Self) {
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut (*this).task));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::new_move(&raw mut (*this).task));
         Task::run(task.arrow());
     }
 }
@@ -3186,7 +3155,7 @@ pub struct MockTaskRunnerVtable {
 
 pub static MOCK_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockTaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MockTaskRunnerVtable {
         idle_tasks_enabled: MockTaskRunner::idle_tasks_enabled,
         non_nestable_tasks_enabled: MockTaskRunner::non_nestable_tasks_enabled,
@@ -3226,13 +3195,13 @@ impl MemoryReducerMockPlatform {
             this as *mut DefaultPlatform,
             0,
             IdleTaskSupport::Disabled,
-            unique_ptr::<TracingController, default_delete<TracingController>>::new(),
+            unique_ptr::new(),
             PriorityMode::DontApply,
         );
         (*this).base.base.vptr = rt::table!(MEMORY_REDUCER_MOCK_PLATFORM_VTABLE);
         SaveFlags::construct(&raw mut (*this).save_flags);
         (*this).default_platform = default_platform;
-        (*this).task_runner = make_shared_2::<MockTaskRunner>();
+        (*this).task_runner = make_shared();
         check_not_null!((*this).default_platform, c"(default_platform_) != nullptr");
         // The MemoryReducer is constructed alongside the Heap, which happens
         // before the test bodies are run. So, we choose which MemoryReducer we use
@@ -3248,7 +3217,7 @@ impl MemoryReducerMockPlatform {
         if V8::get_current_platform() == this as *mut Platform {
             V8::set_platform_for_testing((*this).default_platform);
         }
-        <shared_ptr<MockTaskRunner>>::destroy(&raw mut (*this).task_runner);
+        shared_ptr::destroy(&raw mut (*this).task_runner);
         SaveFlags::destroy(&raw mut (*this).save_flags);
         DefaultPlatform::destroy(this as *mut DefaultPlatform);
     }
@@ -3259,7 +3228,7 @@ impl MemoryReducerMockPlatform {
         p1: *mut Isolate,
         p2: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr_copy::<MockTaskRunner>((*this).task_runner)
+        <shared_ptr<TaskRunner>>::from_shared_ptr_copy((*this).task_runner)
     }
 
     #[inline]
@@ -3313,7 +3282,7 @@ pub struct MemoryReducerMockPlatformVtable {
 pub static MEMORY_REDUCER_MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MemoryReducerMockPlatformVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerMockPlatformVtable {
             destroy: MemoryReducerMockPlatform::destroy,
             delete: |p0| unsafe {
@@ -3431,7 +3400,7 @@ pub static WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
     rt::VTable<WithMemoryReducerMockPlatformMixinVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WithMemoryReducerMockPlatformMixinVtable {
         destroy: WithMemoryReducerMockPlatformMixin::destroy,
         delete: |p0| unsafe {
@@ -3453,20 +3422,18 @@ pub struct LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest {
 
 impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_incremental_marking, false);
         FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms, 0);
-        let i_isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let i_isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
             >,
         );
-        let heap = WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::heap(
+        let heap = WithHeapInternals::heap(
             this as *const WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
         );
         let platform =
@@ -3528,7 +3495,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_TRIGGERS_G
 
 pub unsafe fn start_limit_based_memory_reducer_test_limit_based_memory_reducer_triggers_gc_test_test_info() {
     *LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_TRIGGERS_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerTriggersGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 431), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 431), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest>, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_triggers_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerTriggersGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 431), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 431), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_triggers_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3563,7 +3530,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_TRIGGERS_G
     rt::VTable<LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTestVtable {
         destroy: LimitBasedMemoryReducerTestLimitBasedMemoryReducerTriggersGCTest::destroy,
         delete: |p0| unsafe {
@@ -3585,14 +3552,12 @@ pub struct LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTe
 
 impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() || !V8_FLAGS.memory_reducer.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() || !V8_FLAGS.memory_reducer.to_value() {
             return;
         }
         FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms, 0);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithCppHeap<WithMemoryReducerMockPlatformMixin>,
@@ -3601,7 +3566,7 @@ impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest {
                 >
             ))
         );
-        let heap = WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::heap(
+        let heap = WithHeapInternals::heap(
             this as *const WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
         );
         let platform =
@@ -3627,7 +3592,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_NOTIFY_MAR
 
 pub unsafe fn start_limit_based_memory_reducer_test_limit_based_memory_reducer_notify_mark_compact_test_test_info() {
     *LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_NOTIFY_MARK_COMPACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerNotifyMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 487), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 487), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest>, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_notify_mark_compact_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerNotifyMarkCompact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 487), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 487), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_notify_mark_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3662,7 +3627,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_NOTIFY_MAR
     rt::VTable<LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTestVtable {
         destroy: LimitBasedMemoryReducerTestLimitBasedMemoryReducerNotifyMarkCompactTest::destroy,
         delete: |p0| unsafe {
@@ -3684,14 +3649,12 @@ pub struct LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest {
 
 impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() || !V8_FLAGS.memory_reducer.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() || !V8_FLAGS.memory_reducer.to_value() {
             return;
         }
         FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms, 0);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithCppHeap<WithMemoryReducerMockPlatformMixin>,
@@ -3700,14 +3663,12 @@ impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest {
                 >
             ))
         );
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
             >,
         );
-        let heap = WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::heap(
+        let heap = WithHeapInternals::heap(
             this as *const WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
         );
         let platform =
@@ -3742,7 +3703,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_BACKGROUND
 
 pub unsafe fn start_limit_based_memory_reducer_test_limit_based_memory_reducer_backgrounded_test_test_info() {
     *LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_BACKGROUNDED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerBackgrounded".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 515), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 515), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest>, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_backgrounded_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerBackgrounded".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 515), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 515), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_backgrounded_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3777,7 +3738,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_BACKGROUND
     rt::VTable<LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTestVtable {
         destroy: LimitBasedMemoryReducerTestLimitBasedMemoryReducerBackgroundedTest::destroy,
         delete: |p0| unsafe {
@@ -3799,14 +3760,12 @@ pub struct LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest {
 
 impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() || !V8_FLAGS.memory_reducer.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() || !V8_FLAGS.memory_reducer.to_value() {
             return;
         }
         FlagValue::<u32>::set(&raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms, 0);
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<
                         WithCppHeap<WithMemoryReducerMockPlatformMixin>,
@@ -3815,14 +3774,12 @@ impl LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest {
                 >
             ))
         );
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
             >,
         );
-        let heap = WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::heap(
+        let heap = WithHeapInternals::heap(
             this as *const WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
         );
         let platform =
@@ -3885,7 +3842,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_OVERSHOOT_
 
 pub unsafe fn start_limit_based_memory_reducer_test_limit_based_memory_reducer_overshoot_test_test_info() {
     *LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_OVERSHOOT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerOvershoot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 556), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest>, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_overshoot_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LimitBasedMemoryReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LimitBasedMemoryReducerOvershoot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 556)).0, get_type_id_with_memory_reducer_mock_platform_mixin(), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 556), SuiteApiResolver::<WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/memory-reducer-unittest.cc".as_ptr(), 556), UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest>(TestFactoryImpl::<LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest>::new_limit_based_memory_reducer_test_limit_based_memory_reducer_overshoot_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3920,7 +3877,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TEST_LIMIT_BASED_MEMORY_REDUCER_OVERSHOOT_
     rt::VTable<LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTestVtable {
         destroy: LimitBasedMemoryReducerTestLimitBasedMemoryReducerOvershootTest::destroy,
         delete: |p0| unsafe {

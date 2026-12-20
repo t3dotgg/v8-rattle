@@ -4,7 +4,8 @@
 //
 // From src/tasks/operations-barrier.cc, src/tasks/operations-barrier.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::Construct_2;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
@@ -56,7 +57,7 @@ pub struct OperationsBarrierToken {
 
 impl OperationsBarrierToken {
     #[inline]
-    pub unsafe fn new() -> Self { Self { outer: std::ptr::null_mut::<OperationsBarrier>() } }
+    pub unsafe fn new() -> Self { Self { outer: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -69,6 +70,7 @@ impl OperationsBarrierToken {
     pub unsafe fn to_bool(this: *const Self) -> bool { !(*this).outer.is_null() }
 
     #[inline]
+    // DCHECK_NOT_NULL(outer);
     pub unsafe fn with_outer(outer: *mut OperationsBarrier) -> Self { Self { outer } }
 }
 
@@ -90,13 +92,14 @@ impl OperationsBarrier {
     /// class.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!((*this).cancelled);
         ConditionVariable::destroy(&raw mut (*this).release_condition);
         Mutex::destroy(&raw mut (*this).mutex);
     }
 }
 
 rt::forward!(OperationsBarrier as Construct_2<0>: construct(this: *mut Self) = Self::construct);
-rt::forward!(OperationsBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(OperationsBarrier as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl OperationsBarrier {
     /// Returns a RAII like object that implicitly converts to true if operations
@@ -120,6 +123,7 @@ impl OperationsBarrier {
     /// Attention: Can only be called once.
     pub unsafe fn cancel_and_wait(this: *mut Self) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        rt::dcheck!(!(*this).cancelled);
         (*this).cancelled = true;
         while (*this).operations_count > 0 {
             ConditionVariable::wait(&raw mut (*this).release_condition, &raw mut (*this).mutex);

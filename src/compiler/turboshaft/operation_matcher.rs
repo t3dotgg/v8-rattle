@@ -4,15 +4,14 @@
 //
 // From src/compiler/turboshaft/operation-matcher.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::math::isnan_f64;
 use crate::lib::optional::optional;
 use crate::lib::tuple::tuple_2_2;
 use crate::lib::variant::{
-    TraitsOpIndexF32, TraitsOpIndexU32, TraitsOpIndexUsize, UnionOpIndexPtrF32, UnionOpIndexPtrU32,
-    UnionOpIndexPtrUsize, UnionOptionMatchWildcardChangeOpAssumption, UnionOptionMatchWildcardChangeOpKind,
-    UnionOptionMatchWildcardRegisterRepresentation, UnionOptionMatchWildcardWordBinopOpKind,
-    UnionOptionMatchWildcardWordRepresentation, UnionTriviallyAvailable_2, UnionValueMatchWildcard, VariantOpIndex,
-    VariantOpIndexU32, __traits, __traits_4, __union, __union_0, get_mut_ptr, get_mut_variant_1, variant_2,
+    UnionTriviallyAvailable, UnionTriviallyAvailable_3, VariantOpIndex, VariantOpIndexU32, __traits_3, __traits_4,
+    __union_0, get_mut_ptr, get_mut_variant_1, variant_2,
 };
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -41,42 +40,30 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 pub struct ValueMatch<T, U = f32> {
     pub v: variant_2<
         __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-        __union_0<__union<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
+        __union_0<UnionTriviallyAvailable<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
     >,
-    pub _of: std::marker::PhantomData<(T, U)>,
+    pub _of: PhantomData<(T, U)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueMatchWildcard<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, U: Copy> ValueMatch<T, U> {
     /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(index: *mut V<T>) -> Self {
-        Self {
-            v: variant_2::<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union_0<__union<2, *mut OpIndex, U, 3, 4>, OpIndex, ValueMatchWildcard<T>>,
-            >::from_2::<*mut V<T>, *mut *mut V<T>>(index),
-            _of: std::marker::PhantomData,
-        }
+        Self { v: variant_2::from_2::<_, *mut *mut V<T>>(index), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn bind(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) {
+        // DCHECK(matches(matched, matcher));
         if (*this).v.index() == 2 {
-            **get_mut_ptr::<
-                __traits_4<ValueMatchWildcard<T>, OpIndex, *mut OpIndex, U>,
-                __union<2, *mut OpIndex, U, 3, 4>,
-                OpIndex,
-                ValueMatchWildcard<T>,
-                *mut OpIndex,
-                2,
-            >(&raw mut (*this).v) = matched;
+            **get_mut_ptr::<2, _, _, _, _, _>(&raw mut (*this).v) = matched;
         }
     }
 }
@@ -84,26 +71,17 @@ impl<T: Copy, U: Copy> ValueMatch<T, U> {
 impl ValueMatch<Word32, u32> {
     #[inline]
     pub unsafe fn from_u32(constant: u32) -> Self {
-        Self { v: VariantOpIndexU32::from_value_match_wildcard(constant), _of: std::marker::PhantomData }
+        Self { v: VariantOpIndexU32::from_value_match_wildcard(constant), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool {
         match (*this).v.index() {
             0 => return true,
-            1 => {
-                return (*get_mut_variant_1::<
-                    TraitsOpIndexU32,
-                    __union_0<UnionOpIndexPtrU32, OpIndex, ValueMatchWildcard<Word32>>,
-                    OpIndex,
-                    (),
-                >(&raw mut (*this).v))
-                .eq(matched);
-            }
+            1 => return (*get_mut_variant_1(&raw mut (*this).v)).eq(matched),
             2 => return true,
             3 => {
-                let c = (*matcher)
-                    .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(matched));
+                let c = (*matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(matched));
                 if c.is_null() {
                     return false;
                 }
@@ -112,15 +90,7 @@ impl ValueMatch<Word32, u32> {
                 }
                 // TODO: Need to fix this for handles and such...
                 return (*c).storage.integral
-                    == ConstantOpStorage::new(*get_mut_ptr::<
-                        TraitsOpIndexU32,
-                        UnionOpIndexPtrU32,
-                        OpIndex,
-                        ValueMatchWildcard<Word32>,
-                        u32,
-                        3,
-                    >(&raw mut (*this).v) as usize)
-                    .integral;
+                    == ConstantOpStorage::new(*get_mut_ptr::<3, _, _, _, _, _>(&raw mut (*this).v) as usize).integral;
             }
             _ => {}
         }
@@ -154,28 +124,16 @@ impl ValueMatchWord {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool {
         if (*this).v.index() == 1 {
-            return (*get_mut_variant_1::<
-                __traits<ValueMatchWildcardWord, OpIndex, *mut OpIndex>,
-                UnionValueMatchWildcard,
-                OpIndex,
-                (),
-            >(&raw mut (*this).v))
-            .eq(matched);
+            return (*get_mut_variant_1(&raw mut (*this).v)).eq(matched);
         }
         true
     }
 
     #[inline]
     pub unsafe fn bind(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) {
+        // DCHECK(matches(matched, matcher));
         if (*this).v.index() == 2 {
-            **get_mut_ptr::<
-                __traits<ValueMatchWildcardWord, OpIndex, *mut OpIndex>,
-                UnionTriviallyAvailable_2<2, *mut OpIndex, 3>,
-                OpIndex,
-                ValueMatchWildcardWord,
-                *mut OpIndex,
-                2,
-            >(&raw mut (*this).v) = matched;
+            **get_mut_ptr::<2, _, _, _, _, _>(&raw mut (*this).v) = matched;
         }
     }
 }
@@ -188,8 +146,8 @@ rt::forward!(ValueMatchWord as Bind: bind(this: *mut Self, matched: OpIndex, mat
 #[derive(Clone, Copy)]
 pub struct OptionMatch<T> {
     pub v: variant_2<
-        __traits<OptionMatchWildcard<T>, T, *mut T>,
-        __union_0<UnionTriviallyAvailable_2<2, *mut T, 3>, T, OptionMatchWildcard<T>>,
+        __traits_3<OptionMatchWildcard<T>, T, *mut T>,
+        __union_0<UnionTriviallyAvailable_3<2, *mut T, 3>, T, OptionMatchWildcard<T>>,
     >,
 }
 
@@ -197,56 +155,30 @@ pub struct OptionMatch<T> {
 #[derive(Clone, Copy)]
 pub struct OptionMatchWildcard<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> OptionMatch<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            v: variant_2::<
-                __traits<OptionMatchWildcard<T>, T, *mut T>,
-                __union_0<UnionTriviallyAvailable_2<2, *mut T, 3>, T, OptionMatchWildcard<T>>,
-            >::from_0::<OptionMatchWildcard<T>, OptionMatchWildcard<T>>(OptionMatchWildcard::<T> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            }),
+            v: variant_2::from_0::<_, OptionMatchWildcard<T>>(OptionMatchWildcard::<T> { _empty: 0, _of: PhantomData }),
         }
     }
 
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn from_value(value: T) -> Self {
-        Self {
-            v: variant_2::<
-                __traits<OptionMatchWildcard<T>, T, *mut T>,
-                __union_0<UnionTriviallyAvailable_2<2, *mut T, 3>, T, OptionMatchWildcard<T>>,
-            >::new::<T, *const T>(value),
-        }
-    }
+    pub unsafe fn from_value(value: T) -> Self { Self { v: variant_2::new::<_, *const T>(value) } }
 
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn from_ptr(value: *mut T) -> Self {
-        Self {
-            v: variant_2::<
-                __traits<OptionMatchWildcard<T>, T, *mut T>,
-                __union_0<UnionTriviallyAvailable_2<2, *mut T, 3>, T, OptionMatchWildcard<T>>,
-            >::from_2::<*mut T, *mut *mut T>(value),
-        }
-    }
+    pub unsafe fn from_ptr(value: *mut T) -> Self { Self { v: variant_2::from_2::<_, *mut *mut T>(value) } }
 
     #[inline]
     pub unsafe fn bind(this: *mut Self, matched: *const T) {
+        // DCHECK(matches(matched));
         if (*this).v.index() == 2 {
-            **get_mut_ptr::<
-                __traits<OptionMatchWildcard<T>, T, *mut T>,
-                UnionTriviallyAvailable_2<2, *mut T, 3>,
-                T,
-                OptionMatchWildcard<T>,
-                *mut T,
-                2,
-            >(&raw mut (*this).v) = *matched;
+            **get_mut_ptr::<2, _, _, _, _, _>(&raw mut (*this).v) = *matched;
         }
     }
 }
@@ -255,13 +187,7 @@ impl OptionMatch<ChangeOpAssumption> {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: *const ChangeOpAssumption) -> bool {
         if (*this).v.index() == 1 {
-            return *get_mut_variant_1::<
-                __traits<OptionMatchWildcard<ChangeOpAssumption>, ChangeOpAssumption, *mut ChangeOpAssumption>,
-                UnionOptionMatchWildcardChangeOpAssumption,
-                ChangeOpAssumption,
-                (),
-            >(&raw mut (*this).v)
-                == *matched;
+            return *get_mut_variant_1(&raw mut (*this).v) == *matched;
         }
         true
     }
@@ -271,13 +197,7 @@ impl OptionMatch<ChangeOpKind> {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: *const ChangeOpKind) -> bool {
         if (*this).v.index() == 1 {
-            return *get_mut_variant_1::<
-                __traits<OptionMatchWildcard<ChangeOpKind>, ChangeOpKind, *mut ChangeOpKind>,
-                UnionOptionMatchWildcardChangeOpKind,
-                ChangeOpKind,
-                (),
-            >(&raw mut (*this).v)
-                == *matched;
+            return *get_mut_variant_1(&raw mut (*this).v) == *matched;
         }
         true
     }
@@ -287,20 +207,7 @@ impl OptionMatch<RegisterRepresentation> {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: *const RegisterRepresentation) -> bool {
         if (*this).v.index() == 1 {
-            return eq(
-                (*get_mut_variant_1::<
-                    __traits<
-                        OptionMatchWildcard<RegisterRepresentation>,
-                        RegisterRepresentation,
-                        *mut RegisterRepresentation,
-                    >,
-                    UnionOptionMatchWildcardRegisterRepresentation,
-                    RegisterRepresentation,
-                    (),
-                >(&raw mut (*this).v))
-                .base,
-                (*matched).base,
-            );
+            return eq((*get_mut_variant_1(&raw mut (*this).v)).base, (*matched).base);
         }
         true
     }
@@ -310,13 +217,7 @@ impl OptionMatch<WordBinopOpKind> {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: *const WordBinopOpKind) -> bool {
         if (*this).v.index() == 1 {
-            return *get_mut_variant_1::<
-                __traits<OptionMatchWildcard<WordBinopOpKind>, WordBinopOpKind, *mut WordBinopOpKind>,
-                UnionOptionMatchWildcardWordBinopOpKind,
-                WordBinopOpKind,
-                (),
-            >(&raw mut (*this).v)
-                == *matched;
+            return *get_mut_variant_1(&raw mut (*this).v) == *matched;
         }
         true
     }
@@ -326,17 +227,7 @@ impl OptionMatch<WordRepresentation> {
     #[inline]
     pub unsafe fn matches(this: *mut Self, matched: *const WordRepresentation) -> bool {
         if (*this).v.index() == 1 {
-            return eq(
-                (*get_mut_variant_1::<
-                    __traits<OptionMatchWildcard<WordRepresentation>, WordRepresentation, *mut WordRepresentation>,
-                    UnionOptionMatchWildcardWordRepresentation,
-                    WordRepresentation,
-                    (),
-                >(&raw mut (*this).v))
-                .base
-                .base,
-                (*matched).base.base,
-            );
+            return eq((*get_mut_variant_1(&raw mut (*this).v)).base.base, (*matched).base.base);
         }
         true
     }
@@ -390,8 +281,7 @@ impl OperationMatcher {
     where
         ValueMatch<T, U>: Matches,
     {
-        let op = (*this)
-            .try_cast::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = (*this).try_cast::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -401,11 +291,11 @@ impl OperationMatcher {
             && OptionMatch::<RegisterRepresentation>::matches(&raw mut from, &raw const (*op).from)
             && OptionMatch::<RegisterRepresentation>::matches(&raw mut to, &raw const (*op).to)
         {
-            ValueMatch::<T, U>::bind(&raw mut input, ChangeOp::input::<Untagged>(op).base, this);
-            OptionMatch::<ChangeOpKind>::bind(&raw mut kind, &raw const (*op).kind);
-            OptionMatch::<ChangeOpAssumption>::bind(&raw mut assumption, &raw const (*op).assumption);
-            OptionMatch::<RegisterRepresentation>::bind(&raw mut from, &raw const (*op).from);
-            OptionMatch::<RegisterRepresentation>::bind(&raw mut to, &raw const (*op).to);
+            ValueMatch::bind(&raw mut input, ChangeOp::input::<Untagged>(op).base, this);
+            OptionMatch::bind(&raw mut kind, &raw const (*op).kind);
+            OptionMatch::bind(&raw mut assumption, &raw const (*op).assumption);
+            OptionMatch::bind(&raw mut from, &raw const (*op).from);
+            OptionMatch::bind(&raw mut to, &raw const (*op).to);
             return true;
         }
         false
@@ -423,9 +313,7 @@ impl OperationMatcher {
     where
         T: Matches + Bind,
     {
-        let op = (*this).try_cast::<WordBinopOp, { OperationT::<WordBinopOp>::OPCODE as u8 }>(
-            V::<AnyOrNone>::from_v::<Any>(matched),
-        );
+        let op = (*this).try_cast::<WordBinopOp, { OperationT::<WordBinopOp>::OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -436,8 +324,8 @@ impl OperationMatcher {
         {
             <T as Bind>::bind(&raw mut left, WordBinopOp::left(op).base, this);
             <T as Bind>::bind(&raw mut right, WordBinopOp::right(op).base, this);
-            OptionMatch::<WordBinopOpKind>::bind(&raw mut kind, &raw const (*op).kind);
-            OptionMatch::<WordRepresentation>::bind(&raw mut rep, &raw const (*op).rep);
+            OptionMatch::bind(&raw mut kind, &raw const (*op).kind);
+            OptionMatch::bind(&raw mut rep, &raw const (*op).rep);
             return true;
         }
         false
@@ -454,13 +342,13 @@ impl OperationMatcher {
     where
         U: Matches + Bind + New<T>,
     {
-        Self::match_word_binop::<U>(
+        Self::match_word_binop(
             this,
             matched,
             <U as New<T>>::new(left),
             <U as New<T>>::new(right),
-            OptionMatch::<WordBinopOpKind>::from_value(WordBinopOpKind::Add),
-            OptionMatch::<WordRepresentation>::from_value(rep),
+            OptionMatch::from_value(WordBinopOpKind::Add),
+            OptionMatch::from_value(rep),
         )
     }
 
@@ -475,13 +363,13 @@ impl OperationMatcher {
     where
         U: Matches + Bind + New<T>,
     {
-        Self::match_word_binop::<U>(
+        Self::match_word_binop(
             this,
             matched,
             <U as New<T>>::new(left),
             <U as New<T>>::new(right),
-            OptionMatch::<WordBinopOpKind>::from_value(WordBinopOpKind::Sub),
-            OptionMatch::<WordRepresentation>::from_value(rep),
+            OptionMatch::from_value(WordBinopOpKind::Sub),
+            OptionMatch::from_value(rep),
         )
     }
 
@@ -496,13 +384,13 @@ impl OperationMatcher {
     where
         U: Matches + Bind + New<T>,
     {
-        Self::match_word_binop::<U>(
+        Self::match_word_binop(
             this,
             matched,
             <U as New<T>>::new(left),
             <U as New<T>>::new(right),
-            OptionMatch::<WordBinopOpKind>::from_value(WordBinopOpKind::BitwiseAnd),
-            OptionMatch::<WordRepresentation>::from_value(rep),
+            OptionMatch::from_value(WordBinopOpKind::BitwiseAnd),
+            OptionMatch::from_value(rep),
         )
     }
 
@@ -519,7 +407,7 @@ impl OperationMatcher {
     {
         let mut left = V::<WordWithBits<N>>::new();
         let mut right = V::<WordWithBits<N>>::new();
-        if !Self::match_bitwise_and::<WordWithBits<N>, ValueMatch<WordWithBits<N>, T>>(
+        if !Self::match_bitwise_and::<_, ValueMatch<WordWithBits<N>, T>>(
             this,
             matched,
             &raw mut left,
@@ -528,20 +416,10 @@ impl OperationMatcher {
         ) {
             return false;
         }
-        if (*this).match_integral_word_constant_usize(
-            V::<Any>::from_v::<WordWithBits<N>>(right),
-            rep,
-            constant,
-            std::ptr::null_mut::<isize>(),
-        ) {
+        if (*this).match_integral_word_constant_usize(V::from_v(right), rep, constant, ptr::null_mut()) {
             *value = left;
             return true;
-        } else if (*this).match_integral_word_constant_usize(
-            V::<Any>::from_v::<WordWithBits<N>>(left),
-            rep,
-            constant,
-            std::ptr::null_mut::<isize>(),
-        ) {
+        } else if (*this).match_integral_word_constant_usize(V::from_v(left), rep, constant, ptr::null_mut()) {
             *value = right;
             return true;
         }
@@ -556,14 +434,13 @@ impl OperationMatcher {
         rep: WordRepresentation,
         amount: *mut i32,
     ) -> bool {
-        let op =
-            self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        // DCHECK(IsValidTypeFor<T>(rep));
+        let op = self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::from_v(matched));
         let mut rhs_constant: u32 = 0;
         if !op.is_null()
             && ShiftOp::is_right_shift((*op).kind)
             && eq((*op).rep.base.base, rep.base.base)
-            && self
-                .match_integral_word32_constant(V::<Any>::from_v::<Word32>(ShiftOp::right(op)), &raw mut rhs_constant)
+            && self.match_integral_word32_constant(V::from_v(ShiftOp::right(op)), &raw mut rhs_constant)
             && rhs_constant < rep.base.base.bit_width() as u32
         {
             *input = ShiftOp::left::<T>(op);
@@ -581,14 +458,13 @@ impl OperationMatcher {
         rep: WordRepresentation,
         amount: *mut u16,
     ) -> bool {
-        let op =
-            self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        // DCHECK(IsValidTypeFor<T>(rep));
+        let op = self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::from_v(matched));
         let mut rhs_constant: u32 = 0;
         if !op.is_null()
             && matches!((*op).kind, ShiftOpKind::ShiftRightArithmeticShiftOutZeros)
             && eq((*op).rep.base.base, rep.base.base)
-            && self
-                .match_integral_word32_constant(V::<Any>::from_v::<Word32>(ShiftOp::right(op)), &raw mut rhs_constant)
+            && self.match_integral_word32_constant(V::from_v(ShiftOp::right(op)), &raw mut rhs_constant)
             && (rhs_constant as usize) < rep.base.base.bit_width() as usize
         {
             *input = ShiftOp::left::<T>(op);
@@ -603,7 +479,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_zero(self, matched: V<Any>) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -624,7 +500,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_smi_zero(self, matched: V<Any>) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -636,7 +512,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_float32_constant(self, matched: V<Any>, constant: *mut f32) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -649,7 +525,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_float32_constant_float32(self, matched: V<Any>, constant: *mut Float32) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -662,7 +538,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_float64_constant(self, matched: V<Any>, constant: *mut f64) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -675,7 +551,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_float64_constant_float64(self, matched: V<Any>, constant: *mut Float64) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -688,7 +564,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_float(self, matched: V<Any>, value: *mut f64) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -708,17 +584,17 @@ impl OperationMatcher {
         if !self.match_float(matched, &raw mut k) {
             return false;
         }
-        bit_cast::<f64, usize>(&raw const value) == bit_cast::<f64, usize>(&raw const k)
+        bit_cast::<usize, _>(&raw const value) == bit_cast::<usize, _>(&raw const k)
             || (isnan_f64(k) && isnan_f64(value))
     }
 
     #[inline]
     pub unsafe fn match_heap_constant(self, matched: V<Any>, tagged: *mut Handle<HeapObject>) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
-        if !utils::eq::<ConstantOpKind>(
+        if !utils::eq(
             (*op).kind,
             any_of::<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>>::new(
                 &ConstantOpKind::HeapObject,
@@ -741,7 +617,7 @@ impl OperationMatcher {
         unsigned_constant: *mut usize,
         signed_constant: *mut isize,
     ) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -780,7 +656,7 @@ impl OperationMatcher {
         rep: WordRepresentation,
         signed_constant: *mut isize,
     ) -> bool {
-        self.match_integral_word_constant_usize(matched, rep, std::ptr::null_mut::<usize>(), signed_constant)
+        self.match_integral_word_constant_usize(matched, rep, ptr::null_mut(), signed_constant)
     }
 
     #[inline]
@@ -790,7 +666,7 @@ impl OperationMatcher {
             matched,
             WordRepresentation::word32(),
             &raw mut value,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) {
             *constant = value as u32;
             return true;
@@ -800,12 +676,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_integral_word64_constant(self, matched: V<Any>, constant: *mut usize) -> bool {
-        self.match_integral_word_constant_usize(
-            matched,
-            WordRepresentation::word64(),
-            constant,
-            std::ptr::null_mut::<isize>(),
-        )
+        self.match_integral_word_constant_usize(matched, WordRepresentation::word64(), constant, ptr::null_mut())
     }
 
     #[inline]
@@ -815,7 +686,7 @@ impl OperationMatcher {
             matched,
             WordRepresentation::word32(),
             &raw mut value,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) {
             return value as u32 == constant;
         }
@@ -839,7 +710,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_signed_integral_constant(self, matched: V<Any>, constant: *mut isize) -> bool {
-        let c = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let c = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if !c.is_null() {
             if matches!((*c).kind, ConstantOpKind::Word32 | ConstantOpKind::Word64) {
                 *constant = ConstantOp::signed_integral(c);
@@ -851,7 +722,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_unsigned_integral_constant(self, matched: V<Any>, constant: *mut usize) -> bool {
-        let c = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let c = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if !c.is_null() {
             if matches!((*c).kind, ConstantOpKind::Word32 | ConstantOpKind::Word64) {
                 *constant = ConstantOp::integral(c);
@@ -863,7 +734,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_external_constant(self, matched: V<Any>, reference: *mut ExternalReference) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -876,7 +747,7 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_wasm_stub_call_constant(self, matched: V<Any>, stub_id: *mut usize) -> bool {
-        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() {
             return false;
         }
@@ -893,14 +764,14 @@ impl OperationMatcher {
         matched: V<Any>,
         input: ValueMatch<Word64, usize>,
     ) -> bool {
-        Self::match_change::<Word64, usize>(
+        Self::match_change(
             this,
             matched,
             input,
-            OptionMatch::<ChangeOpKind>::from_value(ChangeOpKind::Truncate),
-            OptionMatch::<ChangeOpAssumption>::new(),
-            OptionMatch::<RegisterRepresentation>::from_value(RegisterRepresentation::word64()),
-            OptionMatch::<RegisterRepresentation>::from_value(RegisterRepresentation::word32()),
+            OptionMatch::from_value(ChangeOpKind::Truncate),
+            OptionMatch::new(),
+            OptionMatch::from_value(RegisterRepresentation::word64()),
+            OptionMatch::from_value(RegisterRepresentation::word32()),
         )
     }
 
@@ -912,13 +783,13 @@ impl OperationMatcher {
         right: *mut V<Word>,
         rep: WordRepresentation,
     ) -> bool {
-        Self::match_word_binop::<ValueMatchWord>(
+        Self::match_word_binop(
             this,
             matched,
             ValueMatchWord::new(left),
             ValueMatchWord::new(right),
-            OptionMatch::<WordBinopOpKind>::from_value(WordBinopOpKind::Mul),
-            OptionMatch::<WordRepresentation>::from_value(rep),
+            OptionMatch::from_value(WordBinopOpKind::Mul),
+            OptionMatch::from_value(rep),
         )
     }
 
@@ -930,29 +801,27 @@ impl OperationMatcher {
         right: *mut V<Word>,
         rep: WordRepresentation,
     ) -> bool {
-        Self::match_word_binop::<ValueMatchWord>(
+        Self::match_word_binop(
             this,
             matched,
             ValueMatchWord::new(left),
             ValueMatchWord::new(right),
-            OptionMatch::<WordBinopOpKind>::from_value(WordBinopOpKind::BitwiseXor),
-            OptionMatch::<WordRepresentation>::from_value(rep),
+            OptionMatch::from_value(WordBinopOpKind::BitwiseXor),
+            OptionMatch::from_value(rep),
         )
     }
 
     #[inline]
     pub unsafe fn match_equal(self, matched: V<Any>, left: *mut V<Word32>, right: *mut V<Word32>) -> bool {
-        let op = self.try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<
-            Any,
-        >(matched));
+        let op = self.try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(V::from_v(matched));
         if op.is_null()
             || !matches!((*op).kind, ComparisonOpKind::Equal)
             || ne((*op).rep.base, V::<Word32>::REP.base.base)
         {
             return false;
         }
-        *left = V::<Word32>::cast::<Any>(ComparisonOp::left::<Any>(op));
-        *right = V::<Word32>::cast::<Any>(ComparisonOp::right::<Any>(op));
+        *left = V::cast(ComparisonOp::left::<Any>(op));
+        *right = V::cast(ComparisonOp::right::<Any>(op));
         true
     }
 
@@ -964,9 +833,7 @@ impl OperationMatcher {
         kind: FloatUnaryOpKind,
         rep: FloatRepresentation,
     ) -> bool {
-        let op = self.try_cast::<FloatUnaryOp, { OperationT::<FloatUnaryOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<
-            Any,
-        >(matched));
+        let op = self.try_cast::<FloatUnaryOp, { OperationT::<FloatUnaryOp>::OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() || (*op).kind != kind || ne((*op).rep.base.base, rep.base.base) {
             return false;
         }
@@ -993,9 +860,7 @@ impl OperationMatcher {
         kind: FloatBinopOpKind,
         rep: FloatRepresentation,
     ) -> bool {
-        let op = self.try_cast::<FloatBinopOp, { OperationT::<FloatBinopOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<
-            Any,
-        >(matched));
+        let op = self.try_cast::<FloatBinopOp, { OperationT::<FloatBinopOp>::OPCODE as u8 }>(V::from_v(matched));
         if op.is_null() || (*op).kind != kind || ne((*op).rep.base.base, rep.base.base) {
             return false;
         }
@@ -1024,12 +889,10 @@ impl OperationMatcher {
         rep: *mut WordRepresentation,
         amount: *mut i32,
     ) -> bool {
-        let op =
-            self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let op = self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::from_v(matched));
         let mut rhs_constant: u32 = 0;
         if !op.is_null()
-            && self
-                .match_integral_word32_constant(V::<Any>::from_v::<Word32>(ShiftOp::right(op)), &raw mut rhs_constant)
+            && self.match_integral_word32_constant(V::from_v(ShiftOp::right(op)), &raw mut rhs_constant)
             && (rhs_constant as usize) < (*op).rep.base.base.bit_width() as usize
         {
             *input = ShiftOp::left::<Word>(op);
@@ -1050,8 +913,8 @@ impl OperationMatcher {
         rep: WordRepresentation,
         amount: *mut i32,
     ) -> bool {
-        let op =
-            self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        // DCHECK(IsValidTypeFor<T>(rep));
+        let op = self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::from_v(matched));
         let mut rhs_constant: u32 = 0;
         if !op.is_null()
             && (*op).kind == kind
@@ -1059,8 +922,7 @@ impl OperationMatcher {
                 || (ShiftOp::allows_word64_to_word32_truncation(kind)
                     && eq(rep.base.base, WordRepresentation::word32().base.base)
                     && eq((*op).rep.base.base, WordRepresentation::word64().base.base)))
-            && self
-                .match_integral_word32_constant(V::<Any>::from_v::<Word32>(ShiftOp::right(op)), &raw mut rhs_constant)
+            && self.match_integral_word32_constant(V::from_v(ShiftOp::right(op)), &raw mut rhs_constant)
             && (rhs_constant as usize) < rep.base.base.bit_width() as usize
         {
             *input = ShiftOp::left::<Word>(op);
@@ -1078,14 +940,13 @@ impl OperationMatcher {
         rep: WordRepresentation,
         amount: *mut i32,
     ) -> bool {
-        let op =
-            self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        // DCHECK(IsValidTypeFor<T>(rep));
+        let op = self.try_cast::<ShiftOp, { OperationT::<ShiftOp>::OPCODE as u8 }>(V::from_v(matched));
         let mut rhs_constant: u32 = 0;
         if !op.is_null()
             && matches!((*op).kind, ShiftOpKind::ShiftLeft)
             && eq((*op).rep.base.base, rep.base.base)
-            && self
-                .match_integral_word32_constant(V::<Any>::from_v::<Word32>(ShiftOp::right(op)), &raw mut rhs_constant)
+            && self.match_integral_word32_constant(V::from_v(ShiftOp::right(op)), &raw mut rhs_constant)
             && rhs_constant < rep.base.base.bit_width() as u32
         {
             *input = ShiftOp::left::<Word>(op);
@@ -1097,10 +958,10 @@ impl OperationMatcher {
 
     #[inline]
     pub unsafe fn match_phi(self, matched: V<Any>, mut input_count: optional<i32>) -> bool {
-        let phi = self.try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(matched));
+        let phi = self.try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(V::from_v(matched));
         if !phi.is_null() {
             return !input_count.base.base.base.base.base.has_value()
-                || (*phi).base.base.input_count as i32 == *optional::<i32>::deref_mut(&raw mut input_count);
+                || (*phi).base.base.input_count as i32 == *optional::deref_mut(&raw mut input_count);
         }
         false
     }
@@ -1126,6 +987,7 @@ impl OperationMatcher {
     pub unsafe fn match_power_of_two_word32_constant(self, matched: V<Any>, divisor: *mut i32) -> bool {
         let mut cst: isize = 0;
         if self.match_power_of_two_word_constant(matched, &raw mut cst, WordRepresentation::word32()) {
+            rt::dcheck!(cst <= i32::MAX as isize);
             *divisor = cst as i32;
             return true;
         }
@@ -1150,19 +1012,10 @@ impl ValueMatch<index::Float32> {
     pub unsafe fn matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool {
         match (*this).v.index() {
             0 => return true,
-            1 => {
-                return (*get_mut_variant_1::<
-                    TraitsOpIndexF32,
-                    __union_0<UnionOpIndexPtrF32, OpIndex, ValueMatchWildcard<index::Float32>>,
-                    OpIndex,
-                    (),
-                >(&raw mut (*this).v))
-                .eq(matched);
-            }
+            1 => return (*get_mut_variant_1(&raw mut (*this).v)).eq(matched),
             2 => return true,
             3 => {
-                let c = (*matcher)
-                    .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(matched));
+                let c = (*matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(matched));
                 if c.is_null() {
                     return false;
                 }
@@ -1171,15 +1024,8 @@ impl ValueMatch<index::Float32> {
                 }
                 // TODO: Need to fix this for handles and such...
                 return (*c).storage.integral
-                    == ConstantOpStorage::new(rt::f32_to_usize(*get_mut_ptr::<
-                        TraitsOpIndexF32,
-                        UnionOpIndexPtrF32,
-                        OpIndex,
-                        ValueMatchWildcard<index::Float32>,
-                        f32,
-                        3,
-                    >(&raw mut (*this).v)))
-                    .integral;
+                    == ConstantOpStorage::new(rt::f32_to_usize(*get_mut_ptr::<3, _, _, _, _, _>(&raw mut (*this).v)))
+                        .integral;
             }
             _ => {}
         }
@@ -1193,19 +1039,10 @@ impl ValueMatch<Word64, usize> {
     pub unsafe fn matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool {
         match (*this).v.index() {
             0 => return true,
-            1 => {
-                return (*get_mut_variant_1::<
-                    TraitsOpIndexUsize,
-                    __union_0<UnionOpIndexPtrUsize, OpIndex, ValueMatchWildcard<Word64>>,
-                    OpIndex,
-                    (),
-                >(&raw mut (*this).v))
-                .eq(matched);
-            }
+            1 => return (*get_mut_variant_1(&raw mut (*this).v)).eq(matched),
             2 => return true,
             3 => {
-                let c = (*matcher)
-                    .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(matched));
+                let c = (*matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(matched));
                 if c.is_null() {
                     return false;
                 }
@@ -1214,15 +1051,7 @@ impl ValueMatch<Word64, usize> {
                 }
                 // TODO: Need to fix this for handles and such...
                 return (*c).storage.integral
-                    == ConstantOpStorage::new(*get_mut_ptr::<
-                        TraitsOpIndexUsize,
-                        UnionOpIndexPtrUsize,
-                        OpIndex,
-                        ValueMatchWildcard<Word64>,
-                        usize,
-                        3,
-                    >(&raw mut (*this).v))
-                    .integral;
+                    == ConstantOpStorage::new(*get_mut_ptr::<3, _, _, _, _, _>(&raw mut (*this).v)).integral;
             }
             _ => {}
         }
@@ -1231,9 +1060,9 @@ impl ValueMatch<Word64, usize> {
     }
 }
 
-rt::forward!(ValueMatch<index::Float32> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = <ValueMatch<index::Float32>>::matches);
-rt::forward!(ValueMatch<Word32, u32> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = ValueMatch::<Word32, u32>::matches);
-rt::forward!(ValueMatch<Word64, usize> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = ValueMatch::<Word64, usize>::matches);
+rt::forward!(ValueMatch<index::Float32> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = Self::matches);
+rt::forward!(ValueMatch<Word32, u32> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = Self::matches);
+rt::forward!(ValueMatch<Word64, usize> as Matches: matches(this: *mut Self, matched: OpIndex, matcher: *const OperationMatcher) -> bool = Self::matches);
 
 impl<T: Copy, U: Copy> Bind for ValueMatch<T, U> {
     #[inline(always)]

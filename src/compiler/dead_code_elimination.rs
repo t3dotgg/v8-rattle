@@ -4,6 +4,7 @@
 //
 // From src/compiler/dead-code-elimination.cc, src/compiler/dead-code-elimination.h
 
+use std::ptr;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, dead_value_representation_of, phi_representation_of};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
@@ -16,6 +17,8 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::NodeVector;
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::opcodes::IrOpcode};
 
 /// Propagates {Dead} control and {DeadValue} values through the graph and
 /// thereby removes dead code.
@@ -75,7 +78,7 @@ pub struct DeadCodeEliminationVtable {
 pub static DEAD_CODE_ELIMINATION_VTABLE: rt::Const<(rt::VTable<DeadCodeEliminationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeadCodeEliminationVtable {
             destroy: DeadCodeElimination::destroy,
             delete: |p0| unsafe {
@@ -126,7 +129,7 @@ pub unsafe fn find_dead_input(node: *mut Node) -> *mut Node {
         }
         InputsConstIterator::inc(&raw mut begin);
     }
-    std::ptr::null_mut::<Node>()
+    ptr::null_mut()
 }
 
 impl DeadCodeElimination {
@@ -150,6 +153,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn propagate_dead_control(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(1 == Operator::control_input_count(Node::op(node)));
         let control = NodeProperties::get_control_input(node, 0);
         if matches!(Node::opcode(control), IrOpcodeValue::Dead) {
             return AdvancedReducer::replace(control);
@@ -158,7 +162,9 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_end(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::End));
         let inputs = Node::inputs(node);
+        rt::dcheck!(1 <= inputs.count());
         let mut live_input_count: i32 = 0;
         for i in 0..inputs.count() {
             let input = inputs.index(i);
@@ -179,11 +185,14 @@ impl DeadCodeElimination {
             NodeProperties::change_op(node, CommonOperatorBuilder::end(Self::common(this), live_input_count as usize));
             return Reducer::changed(node);
         }
+        rt::dcheck!(inputs.count() == live_input_count);
         Reducer::no_change()
     }
 
     pub unsafe fn reduce_loop_or_merge(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(IrOpcode::is_merge_opcode(Node::opcode(node)));
         let inputs = Node::inputs(node);
+        rt::dcheck!(1 <= inputs.count());
         // Count the number of live inputs to {node} and compact them on the fly, also
         // compacting the inputs of the associated {Phi} and {effect_phi} uses at the
         // same time.  We consider {Loop}s dead even if only the first control input
@@ -207,6 +216,7 @@ impl DeadCodeElimination {
                     while begin.ne(end) {
                         let use_ = begin.deref();
                         if NodeProperties::is_phi(use_) {
+                            rt::dcheck!(inputs.count().wrapping_add(1) == Node::input_count(use_));
                             Node::replace_input(use_, live_input_count, Node::input_at(use_, i));
                         }
                         UsesConstIterator::inc(&raw mut begin);
@@ -237,6 +247,7 @@ impl DeadCodeElimination {
                     // not mutate the use list while it is being iterated.
                     NodeVector::push_back_copy(&raw mut loop_exits, &raw const use_);
                 } else if matches!(Node::opcode(use_), IrOpcodeValue::Terminate) {
+                    rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Loop));
                     AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, use_, Self::dead(this));
                 }
                 UsesConstIterator::inc(&raw mut begin);
@@ -249,6 +260,8 @@ impl DeadCodeElimination {
             }
             return AdvancedReducer::replace(Node::input_at(node, 0));
         }
+        rt::dcheck!(2 <= live_input_count);
+        rt::dcheck!(live_input_count <= inputs.count());
         // Trim input count for the {Merge} or {Loop} node.
         if live_input_count < inputs.count() {
             // Trim input counts for all phi uses and revisit them.
@@ -271,6 +284,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn remove_loop_exit(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::LoopExit));
         let range = Node::uses(node);
         let mut begin = range.begin();
         let end = range.end();
@@ -289,8 +303,10 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_node(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(!IrOpcode::is_graph_terminator(Node::opcode(node)));
         let effect_input_count = Operator::effect_input_count(Node::op(node));
         let control_input_count = Operator::control_input_count(Node::op(node));
+        rt::dcheck!(control_input_count <= 1);
         if control_input_count == 1 {
             let reduction = Self::propagate_dead_control(this, node);
             if reduction.changed() {
@@ -308,6 +324,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_phi(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Phi));
         let reduction = Self::propagate_dead_control(this, node);
         if reduction.changed() {
             return reduction;
@@ -329,11 +346,15 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_effect_phi(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::EffectPhi));
         let mut reduction = Self::propagate_dead_control(this, node);
         if reduction.changed() {
             return reduction;
         }
         let merge = NodeProperties::get_control_input(node, 0);
+        rt::dcheck!(
+            matches!(Node::opcode(merge), IrOpcodeValue::Merge) || matches!(Node::opcode(merge), IrOpcodeValue::Loop)
+        );
         let input_count = Operator::effect_input_count(Node::op(node));
         for i in 0..input_count {
             let effect = NodeProperties::get_effect_input(node, i);
@@ -342,7 +363,7 @@ impl DeadCodeElimination {
                 // to the graph end and delete the corresponding inputs from the merge and
                 // phi nodes.
                 let control = NodeProperties::get_control_input(merge, i);
-                let throw_node = TFGraph::new_node_node_operator_node(
+                let throw_node = TFGraph::new_node_with_2_nodes(
                     (*this).graph,
                     CommonOperatorBuilder::throw((*this).common),
                     effect,
@@ -364,6 +385,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_pure_node(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(0 == Operator::effect_input_count(Node::op(node)));
         if matches!(Node::opcode(node), IrOpcodeValue::DeadValue) {
             return Reducer::no_change();
         }
@@ -375,6 +397,10 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_unreachable_or_if_exception(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::Unreachable)
+                || matches!(Node::opcode(node), IrOpcodeValue::IfException)
+        );
         let reduction = Self::propagate_dead_control(this, node);
         if reduction.changed() {
             return reduction;
@@ -390,6 +416,7 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_effect_node(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(1 == Operator::effect_input_count(Node::op(node)));
         let effect = NodeProperties::get_effect_input(node, 0);
         if matches!(Node::opcode(effect), IrOpcodeValue::Dead) {
             return AdvancedReducer::replace(effect);
@@ -405,7 +432,7 @@ impl DeadCodeElimination {
             } else {
                 TFGraph::start(Self::graph(this))
             };
-            let unreachable = TFGraph::new_node_node_operator_node(
+            let unreachable = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 CommonOperatorBuilder::unreachable(Self::common(this)),
                 effect,
@@ -425,6 +452,12 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_deoptimize_or_return_or_terminate_or_tail_call(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::Deoptimize)
+                || matches!(Node::opcode(node), IrOpcodeValue::Return)
+                || matches!(Node::opcode(node), IrOpcodeValue::Terminate)
+                || matches!(Node::opcode(node), IrOpcodeValue::TailCall)
+        );
         let reduction = Self::propagate_dead_control(this, node);
         if reduction.changed() {
             return reduction;
@@ -435,7 +468,7 @@ impl DeadCodeElimination {
             let mut effect = NodeProperties::get_effect_input(node, 0);
             let control = NodeProperties::get_control_input(node, 0);
             if !matches!(Node::opcode(effect), IrOpcodeValue::Unreachable) {
-                effect = TFGraph::new_node_node_operator_node(
+                effect = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     CommonOperatorBuilder::unreachable(Self::common(this)),
                     effect,
@@ -462,6 +495,9 @@ impl DeadCodeElimination {
     }
 
     pub unsafe fn reduce_branch_or_switch(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::Branch) || matches!(Node::opcode(node), IrOpcodeValue::Switch)
+        );
         let reduction = Self::propagate_dead_control(this, node);
         if reduction.changed() {
             return reduction;
@@ -498,7 +534,7 @@ impl DeadCodeElimination {
             }
             node = NodeProperties::get_value_input(node, 0);
         }
-        let dead_value = TFGraph::new_node_operator_node(
+        let dead_value = TFGraph::new_node_with_node(
             Self::graph(this),
             CommonOperatorBuilder::dead_value(Self::common(this), rep, 1),
             node,

@@ -15,8 +15,8 @@
 // From third_party/fuzztest/src/common/crashing_input_filename.cc, third_party/fuzztest/src/common/crashing_input_filename.h
 
 use crate::imports::str_cat;
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, Splitter};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::lib::absl::strings::internal::str_split_internal::{ConvertToContainerString, ConvertibleToStringView, Splitter};
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::strings::str_join::str_join_ptr;
 use crate::lib::absl::strings::str_split::str_split;
@@ -61,7 +61,7 @@ impl InputFileComponents {
 }
 
 rt::forward!(InputFileComponents as NewWithZone<*mut InputFileComponents, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(InputFileComponents as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(InputFileComponents as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for InputFileComponents {
     #[inline(always)]
@@ -74,31 +74,34 @@ impl rt::Destroy for InputFileComponents {
 /// backwards compatibility, where `<crash_signature>` and `<input_signature>`
 /// don't contain dashes.
 pub unsafe fn parse_crashing_input_filename(ret: *mut StatusOr<InputFileComponents>, input_file_path: string_view) {
-    let file_name = basename(string_view::with_s(input_file_path.data(), input_file_path.size()));
+    let file_name = basename(string_view::with_value(input_file_path.data(), input_file_path.size()));
     let mut parts = rt::room!(vector<string, allocator<string>>);
-    Splitter::to_string_vector(
+    Splitter::to_value::<_, ConvertToContainerString>(
         &raw mut parts,
         &str_split(ConvertibleToStringView::from_string_view(file_name), b'-' as i8),
     );
     let _parts = rt::guard(&raw mut parts);
-    if vector::<string, allocator<string>>::size(&raw const parts) == 1 {
+    if vector::<string, allocator<string>>::size_string(&raw const parts) == 1 {
         // Old format where the input file name is both the bug ID and the input
         // signature.
-        <StatusOr<InputFileComponents>>::construct_from_u(
+        StatusOr::construct_from_value(
             ret,
             &mut rt::scoped(InputFileComponents {
-                bug_id: string::new_copy(vector::<string, allocator<string>>::index_mut(&raw mut parts, 0)),
-                crash_signature: string::with_s(
+                bug_id: string::new_copy(vector::<string, allocator<string>>::index_mut_string(&raw mut parts, 0)),
+                crash_signature: string::with_value(
                     /* crash_signature= */ rt::EMPTY.as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ),
-                input_signature: string::new_copy(vector::<string, allocator<string>>::index_mut(&raw mut parts, 0)),
+                input_signature: string::new_copy(vector::<string, allocator<string>>::index_mut_string(
+                    &raw mut parts,
+                    0,
+                )),
             })
             .0,
         );
         return;
     }
-    if vector::<string, allocator<string>>::size(&raw const parts) < 3 {
+    if vector::<string, allocator<string>>::size_string(&raw const parts) < 3 {
         {
             let mut t = rt::room!(AlphaNum);
             let mut t_3 = rt::room!(AlphaNum);
@@ -129,7 +132,7 @@ pub unsafe fn parse_crashing_input_filename(ret: *mut StatusOr<InputFileComponen
                     c"../../third_party/fuzztest/src/common/crashing_input_filename.cc".as_ptr(),
                 ),
             );
-            <StatusOr<InputFileComponents>>::construct_from_status(ret, t_4.live());
+            StatusOr::construct_from_status(ret, t_4.live());
         }
         return;
     }
@@ -139,20 +142,20 @@ pub unsafe fn parse_crashing_input_filename(ret: *mut StatusOr<InputFileComponen
         let v = t.p();
         str_join_ptr(
             &raw mut (*v).bug_id,
-            vector::<string, allocator<string>>::begin_mut(&raw mut parts),
-            vector::<string, allocator<string>>::end_mut(&raw mut parts).sub(2),
+            vector::begin_mut(&raw mut parts),
+            vector::end_mut(&raw mut parts).sub(2),
             string_view::of(c"-"),
         );
         (*v).crash_signature =
-            string::new_move(/* crash_signature= */ vector::<string, allocator<string>>::index_mut(
+            string::new_move(/* crash_signature= */ vector::<string, allocator<string>>::index_mut_string(
                 &raw mut parts,
-                vector::<string, allocator<string>>::size(&raw const parts).wrapping_sub(2),
+                vector::<string, allocator<string>>::size_string(&raw const parts).wrapping_sub(2),
             ));
         (*v).input_signature =
-            string::new_move(/* input_signature= */ vector::<string, allocator<string>>::index_mut(
+            string::new_move(/* input_signature= */ vector::<string, allocator<string>>::index_mut_string(
                 &raw mut parts,
-                vector::<string, allocator<string>>::size(&raw const parts).wrapping_sub(1),
+                vector::<string, allocator<string>>::size_string(&raw const parts).wrapping_sub(1),
             ));
-        <StatusOr<InputFileComponents>>::construct_from_u(ret, t.live());
+        StatusOr::construct_from_value(ret, t.live());
     }
 }

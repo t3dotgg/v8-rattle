@@ -53,70 +53,68 @@ impl TargetOptions {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).executable = string::new();
-        (*this).args = vector::<string, allocator<string>>::new();
+        (*this).args = vector::new();
         (*this).extra_env = VectorStringPairString::new();
         (*this).timeout_us = 1000 * 1000;
         (*this).max_execs_before_respawn = 1000;
         (*this).capture_output = true;
-        (*this).watch_edges = vector::<u32, allocator<u32>>::new();
+        (*this).watch_edges = vector::new();
         (*this).watch_optimized = true;
-        (*this).random_args = <function<*mut vector<string, allocator<string>>>>::new();
+        (*this).random_args = function::new();
     }
 
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         (*this).executable = string::new_copy(&raw const (*other).executable);
-        (*this).args = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).args);
-        (*this).extra_env = VectorStringPairString::new_copy_string(&raw const (*other).extra_env);
+        (*this).args = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).args);
+        (*this).extra_env = VectorStringPairString::new_copy_string_pair(&raw const (*other).extra_env);
         (*this).timeout_us = (*other).timeout_us;
         (*this).max_execs_before_respawn = (*other).max_execs_before_respawn;
         (*this).capture_output = (*other).capture_output;
-        (*this).watch_edges = vector::<u32, allocator<u32>>::new_copy(&raw const (*other).watch_edges);
+        (*this).watch_edges = vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).watch_edges);
         (*this).watch_optimized = (*other).watch_optimized;
-        (*this).random_args =
-            <function<*mut vector<string, allocator<string>>>>::new_copy(&raw const (*other).random_args);
+        (*this).random_args = function::new_copy(&raw const (*other).random_args);
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         (*this).executable = string::new_move(&raw mut (*other).executable);
-        (*this).args = vector::<string, allocator<string>>::new_move(&raw mut (*other).args);
+        (*this).args = vector::new_move(&raw mut (*other).args);
         (*this).extra_env = VectorStringPairString::new_move(&raw mut (*other).extra_env);
         (*this).timeout_us = (*other).timeout_us;
         (*this).max_execs_before_respawn = (*other).max_execs_before_respawn;
         (*this).capture_output = (*other).capture_output;
-        (*this).watch_edges = vector::<u32, allocator<u32>>::new_move(&raw mut (*other).watch_edges);
+        (*this).watch_edges = vector::new_move(&raw mut (*other).watch_edges);
         (*this).watch_optimized = (*other).watch_optimized;
-        (*this).random_args =
-            <function<*mut vector<string, allocator<string>>>>::new_move(&raw mut (*other).random_args);
+        (*this).random_args = function::new_move(&raw mut (*other).random_args);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
         string::assign_str_str_2(&raw mut (*this).executable, &raw const (*other).executable);
-        vector::<string, allocator<string>>::assign_x_vector_2(&raw mut (*this).args, &raw const (*other).args);
-        VectorStringPairString::assign_x_string(&raw mut (*this).extra_env, &raw const (*other).extra_env);
+        vector::<string, allocator<string>>::assign_value_string_basic_string(
+            &raw mut (*this).args,
+            &raw const (*other).args,
+        );
+        VectorStringPairString::assign_value_string_pair(&raw mut (*this).extra_env, &raw const (*other).extra_env);
         (*this).timeout_us = (*other).timeout_us;
         (*this).max_execs_before_respawn = (*other).max_execs_before_respawn;
         (*this).capture_output = (*other).capture_output;
-        vector::<u32, allocator<u32>>::assign_x(&raw mut (*this).watch_edges, &raw const (*other).watch_edges);
+        vector::<u32, allocator<u32>>::assign_value_u32(&raw mut (*this).watch_edges, &raw const (*other).watch_edges);
         (*this).watch_optimized = (*other).watch_optimized;
-        <function<*mut vector<string, allocator<string>>>>::assign(
-            &raw mut (*this).random_args,
-            &raw const (*other).random_args,
-        );
+        function::assign(&raw mut (*this).random_args, &raw const (*other).random_args);
         this
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         string::assign_move(&raw mut (*this).executable, &raw mut (*other).executable);
-        vector::<string, allocator<string>>::assign_move_move(&raw mut (*this).args, &raw mut (*other).args);
+        vector::assign_move_move(&raw mut (*this).args, &raw mut (*other).args);
         VectorStringPairString::assign_move_string(&raw mut (*this).extra_env, &raw mut (*other).extra_env);
         (*this).timeout_us = (*other).timeout_us;
         (*this).max_execs_before_respawn = (*other).max_execs_before_respawn;
         (*this).capture_output = (*other).capture_output;
-        vector::<u32, allocator<u32>>::assign_move(&raw mut (*this).watch_edges, &raw mut (*other).watch_edges);
+        vector::assign_move(&raw mut (*this).watch_edges, &raw mut (*other).watch_edges);
         (*this).watch_optimized = (*other).watch_optimized;
         <function<*mut vector<string, allocator<string>>>>::assign_move(
             &raw mut (*this).random_args,
@@ -127,10 +125,10 @@ impl TargetOptions {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <function<*mut vector<string, allocator<string>>>>::destroy(&raw mut (*this).random_args);
-        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).watch_edges);
+        function::destroy(&raw mut (*this).random_args);
+        vector::destroy(&raw mut (*this).watch_edges);
         VectorStringPairString::destroy_6(&raw mut (*this).extra_env);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).args);
+        vector::destroy_2(&raw mut (*this).args);
         string::destroy(&raw mut (*this).executable);
     }
 }
@@ -141,7 +139,7 @@ impl rt::Destroy for TargetOptions {
 }
 
 pub unsafe fn split_whitespace(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::<string, allocator<string>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     rt::object!(stream = istringstream::construct_copy(text, ios_base::IN));
     rt::scoped!(string, piece = string::new());
@@ -159,21 +157,19 @@ impl TargetOptions {
         *ret = {
             rt::temp!(t, [string; 12]);
             let a = t.p() as *mut string;
-            *a = string::with_s(c"--expose-gc".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(1) = string::with_s(c"--expose-externalize-string".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(2) = string::with_s(c"--omit-quit".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(3) = string::with_s(c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(4) = string::with_s(c"--fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(5) = string::with_s(c"--harmony".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(6) = string::with_s(c"--experimental-fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(7) = string::with_s(c"--js-staging".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(8) = string::with_s(c"--wasm-staging".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(9) = string::with_s(c"--wasm-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(10) = string::with_s(c"--expose-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
-            *a.add(11) = string::with_s(c"--wasm-test-streaming".as_ptr(), rt::zeroed!(allocator<i8>));
-            vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(t.live()),
-            )
+            *a = string::with_value(c"--expose-gc".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(1) = string::with_value(c"--expose-externalize-string".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(2) = string::with_value(c"--omit-quit".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(3) = string::with_value(c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(4) = string::with_value(c"--fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(5) = string::with_value(c"--harmony".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(6) = string::with_value(c"--experimental-fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(7) = string::with_value(c"--js-staging".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(8) = string::with_value(c"--wasm-staging".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(9) = string::with_value(c"--wasm-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(10) = string::with_value(c"--expose-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
+            *a.add(11) = string::with_value(c"--wasm-test-streaming".as_ptr(), rt::zeroed!(allocator<i8>));
+            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()))
         };
     }
 
@@ -184,7 +180,7 @@ impl TargetOptions {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             Flags::get_string(t_2.p(), flags, string_view::of(c"d8"), {
-                *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             string::assign_move(&raw mut (*out).executable, t_2.live());
@@ -199,13 +195,13 @@ impl TargetOptions {
             string::assign_str_2(error, c"No target given: pass --d8=PATH or set $REDLINE_D8".as_ptr());
             return false;
         }
-        if access(string::c_str(&raw const (*out).executable), 1) != 0 {
+        if access(string::c_str_i8(&raw const (*out).executable), 1) != 0 {
             {
                 rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"--d8=%s is not an executable file: %s".as_ptr(),
-                    rt::va!(string::c_str(&raw const (*out).executable), strerror(*__errno_location())),
+                    rt::va!(string::c_str_i8(&raw const (*out).executable), strerror(*__errno_location())),
                 );
                 string::assign_move(error, t.live());
             }
@@ -218,18 +214,18 @@ impl TargetOptions {
                 rt::temp!(t_3, vector<string, allocator<string>>);
                 split_whitespace(t_3.p(), {
                     Flags::get_string(t_2.p(), flags, string_view::of(c"d8-args"), {
-                        *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     });
                     t_2.live()
                 });
-                vector::<string, allocator<string>>::assign_move_move(&raw mut (*out).args, t_3.live());
+                vector::assign_move_move(&raw mut (*out).args, t_3.live());
             }
         } else {
             {
                 rt::temp!(t, vector<string, allocator<string>>);
                 Self::default_args(t.p());
-                vector::<string, allocator<string>>::assign_move_move(&raw mut (*out).args, t.live());
+                vector::assign_move_move(&raw mut (*out).args, t.live());
             }
         }
         {
@@ -238,25 +234,19 @@ impl TargetOptions {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
                 Flags::get_string(t_2.p(), flags, string_view::of(c"d8-extra-args"), {
-                    *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 split_whitespace(range, t_2.live());
             }
             let _range = rt::guard(range);
-            for arg in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range).__i,
-                vector::<string, allocator<string>>::end_mut(range).__i,
-            ) {
+            for arg in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut (*out).args, arg);
             }
         }
         {
             rt::object!(vector<string, allocator<string>>, range = Flags::get_list(flags, string_view::of(c"d8-env"), b',' as i8));
-            for entry in rt::each(
-                vector::<string, allocator<string>>::begin_mut(range).__i,
-                vector::<string, allocator<string>>::end_mut(range).__i,
-            ) {
+            for entry in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 let eq = string::find_2(entry, b'=' as i8, 0);
                 if eq == usize::MAX {
                     {
@@ -264,7 +254,7 @@ impl TargetOptions {
                         string_printf(
                             t.p(),
                             c"--d8-env entry '%s' is not of the form KEY=VALUE".as_ptr(),
-                            rt::va!(string::c_str(entry)),
+                            rt::va!(string::c_str_i8(entry)),
                         );
                         string::assign_move(error, t.live());
                     }
@@ -274,11 +264,11 @@ impl TargetOptions {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     string::substr(t.p(), entry, 0, eq);
-                    VectorStringPairString::emplace_back::<*mut string, *mut string, string, string>(
+                    VectorStringPairString::emplace_back_with_2_args::<string, string, *mut string, *mut string>(
                         &raw mut (*out).extra_env,
                         t.live(),
                         {
-                            string::substr(t_2.p(), entry, eq + 1, usize::MAX);
+                            string::substr(t_2.p(), entry, eq.wrapping_add(1), usize::MAX);
                             t_2.live()
                         },
                     );
@@ -304,20 +294,20 @@ impl TargetOptions {
         *ret = ReprlChildOptions::new();
         let _options = rt::guard(ret);
         string::assign_str_str_2(&raw mut (*ret).executable, &raw const (*this).executable);
-        vector::<string, allocator<string>>::assign_x_vector_2(&raw mut (*ret).args, &raw const (*this).args);
+        vector::<string, allocator<string>>::assign_value_string_basic_string(
+            &raw mut (*ret).args,
+            &raw const (*this).args,
+        );
         (*ret).capture_stdout = (*this).capture_output;
         (*ret).capture_stderr = (*this).capture_output;
         (*ret).max_execs_before_respawn = (*this).max_execs_before_respawn;
-        <function<*mut vector<string, allocator<string>>>>::assign(
-            &raw mut (*ret).random_args,
-            &raw const (*this).random_args,
-        );
+        function::assign(&raw mut (*ret).random_args, &raw const (*this).random_args);
         {
             rt::temp!(t, VectorStringPairString);
             Self::inherited_environment(t.p());
             VectorStringPairString::assign_move_string(&raw mut (*ret).env, t.live());
         }
-        VectorStringPairString::emplace_back::<*const [i8; 7], *const string, *const [i8; 7], *const string>(
+        VectorStringPairString::emplace_back_with_2_args::<*const [i8; 7], *const string, *const [i8; 7], *const string>(
             &raw mut (*ret).env,
             rt::literal(b"SHM_ID\0"),
             shm_name,
@@ -338,11 +328,12 @@ impl TargetOptions {
         for mut name in rt::values_in(INHERITED_VARIABLES.p()) {
             let mut value = getenv(name) as *const i8;
             if !value.is_null() {
-                VectorStringPairString::emplace_back_8::<*const i8, *mut *const i8, *mut *const i8, *mut *const i8>(
-                    ret,
-                    &raw mut name,
-                    &raw mut value,
-                );
+                VectorStringPairString::emplace_back_with_2_args_3::<
+                    *mut *const i8,
+                    *mut *const i8,
+                    *const i8,
+                    *mut *const i8,
+                >(ret, &raw mut name, &raw mut value);
             }
         }
         core::mem::forget(_env);
@@ -380,10 +371,7 @@ impl TargetOptions {
     pub unsafe fn command_line(ret: *mut string, this: *const Self) {
         *ret = string::new_copy(&raw const (*this).executable);
         let _result = rt::guard(ret);
-        for arg in rt::each(
-            vector::<string, allocator<string>>::begin(&raw const (*this).args).__i,
-            vector::<string, allocator<string>>::end(&raw const (*this).args).__i,
-        ) {
+        for arg in rt::each(vector::begin(&raw const (*this).args).__i, vector::end(&raw const (*this).args).__i) {
             string::add_assign_i8(ret, b' ' as i8);
             string::add_assign(ret, arg);
         }

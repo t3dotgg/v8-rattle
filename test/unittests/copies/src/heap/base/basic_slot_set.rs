@@ -25,6 +25,6 @@ impl BasicSlotSet<4> {
         if bucket.is_null() {
             return false;
         }
-        (BasicSlotSetBucket::<4>::load_cell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
+        (BasicSlotSetBucket::load_cell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
     }
 }

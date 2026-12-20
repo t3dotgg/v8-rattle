@@ -15,20 +15,18 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/hash.h, third_party/libc++/src/include/__functional/operations.h, third_party/libc++/src/include/__functional/ranges_operations.h, third_party/libc++/src/include/__functional/reference_wrapper.h
+// From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/hash.h, third_party/libc++/src/include/__functional/invoke.h, third_party/libc++/src/include/__functional/operations.h, third_party/libc++/src/include/__functional/ranges_operations.h, third_party/libc++/src/include/__functional/reference_wrapper.h
 // What libv8.so has in another form than src/copies/lib/functional.rs, or alone.
 
 use super::*;
-use crate::lib::functional::{__policy_func_2_2, function_8_2};
-
-impl<T: Copy> __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut T)> {
-    #[inline]
-    pub unsafe fn __empty_func_wasm_module_object(p1: *const __policy_storage, p2: *mut T) {
-        __throw_bad_function_call_2()
-    }
-}
+use crate::lib::functional::{__policy_func_2_2, function_35};
 
 impl __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut VariantWasmModuleObject)> {
+    #[inline]
+    pub unsafe fn __empty_func_wasm_module_object(p1: *const __policy_storage, p2: *mut VariantWasmModuleObject) {
+        __throw_bad_function_call_2()
+    }
+
     pub unsafe extern "C" fn __empty_func_c_wasm_module_object(
         p0: *const __policy_storage,
         p1: *mut VariantWasmModuleObject,
@@ -63,11 +61,16 @@ impl __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut Varian
 }
 
 impl __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)> {
+    #[inline]
+    pub unsafe fn __empty_func_module_caching_interface(p1: *const __policy_storage, p2: *mut ModuleCachingInterface) {
+        __throw_bad_function_call_2()
+    }
+
     pub unsafe extern "C" fn __empty_func_c_module_caching_interface(
         p0: *const __policy_storage,
         p1: *mut ModuleCachingInterface,
     ) {
-        Self::__empty_func_wasm_module_object(p0, p1)
+        Self::__empty_func_module_caching_interface(p0, p1)
     }
 
     #[inline]
@@ -217,9 +220,184 @@ impl __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage) -> bool> {
     }
 }
 
-impl function_8_2<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void> {
+impl function_5<__policy_func<unsafe fn(*mut string, *const __policy_storage, *const i8)>> {
     #[inline]
-    pub unsafe fn call_str(this: *const Self, __args: *const i8, __args_2: CrashKeySize) -> *mut rt::c_void {
+    pub unsafe fn call_str(ret: *mut string, this: *const Self, __args: *const i8) {
+        __policy_func::call_move(ret, &raw const (*this).__f, __args);
+    }
+}
+
+impl function_5<__policy_func<unsafe fn(*const __policy_storage, *mut Label, u32)>> {
+    #[inline]
+    pub unsafe fn call_label(this: *const Self, __args: *mut Label, __args_2: LabelDistance) {
+        __policy_func::<unsafe fn(*const __policy_storage, *mut Label, u32)>::call_label(
+            &raw const (*this).__f,
+            __args,
+            __args_2,
+        );
+    }
+}
+
+impl function_35 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, __args: *const i8, __args_2: CrashKeySize) -> *mut rt::c_void {
         __policy_func_2_2::<unsafe extern "C" fn(*const __policy_storage, *const i8, i32) -> *mut rt::c_void>::call_str_crash_key_size(&raw const (*this).__f, __args, __args_2)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<__policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<
+            __policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>,
+        >,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, f64)>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, f64)>>) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<
+        __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut VariantWasmModuleObject)>,
+    >
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<
+            __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut VariantWasmModuleObject)>,
+        >,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<__policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut CompiledWasmModule)>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<
+            __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut CompiledWasmModule)>,
+        >,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<
+        __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>,
+    >
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<
+            __policy_func_2_2<unsafe extern "C" fn(*const __policy_storage, *mut ModuleCachingInterface)>,
+        >,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<DebugInfo>)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<DebugInfo>)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Handle<NativeContext>)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut PromiseHandler)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut PromiseHandler)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut TNode<Object>)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut TNode<Object>)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut TNode<Number>)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut TNode<Number>)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Tagged<Map>)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut Tagged<Map>)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut LiveRange)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut LiveRange)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>,
+    ) {
+        functional::function::destroy(this)
+    }
+}
+
+impl rt::Destroy
+    for functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut functional::function<__policy_func<unsafe fn(*const __policy_storage, *mut V8InspectorSessionImpl)>>,
+    ) {
+        functional::function::destroy(this)
     }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/logging-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrLoggingDeathTestCheckCharsTest, UniquePtrLoggingDeathTestCollectionsOfUnprintableTest,
@@ -19,20 +20,20 @@ use crate::lib::memory::{
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::{add_str_copy, string};
 use crate::lib::vector::vector;
+use crate::src::base::flags::Eq;
 use crate::src::base::logging::{
-    check_eq_impl, check_gt_impl, check_le_impl, check_lt_impl, cmp_eq_impl_13, cmp_eq_impl_2, cmp_eq_impl_5,
-    cmp_eq_impl_i32_2, cmp_gt_impl_rhs, cmp_le_impl_2, fatal, set_dcheck_function, v8_dcheck, v8_fatal,
+    check_eq_impl, check_gt_impl, check_le_impl, check_lt_impl, cmp_eq_impl_18, cmp_eq_impl_4, cmp_eq_impl_5,
+    cmp_eq_impl_8, cmp_eq_impl_i32_2, cmp_gt_impl_rhs, cmp_le_impl_2, fatal, set_dcheck_function, v8_dcheck, v8_fatal,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_i8, cmp_lt_impl_i32_usize};
 use crate::src::objects::smi::Smi;
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_string_2;
 use crate::test_::unittests::copies::src::base::logging;
 use crate::test_::unittests::copies::src::base::logging::{
-    check_ge_impl, cmp_eq_impl_test_class1_test_class1, cmp_eq_impl_test_class1_test_class2, cmp_eq_impl_test_enum1,
-    cmp_eq_impl_test_enum3, cmp_eq_impl_test_enum4, cmp_eq_impl_test_enum5, cmp_ge_impl_test_enum4,
-    cmp_ge_impl_test_enum6, cmp_ge_impl_test_enum8, cmp_gt_impl_test_enum7, cmp_lt_impl_test_class2,
-    cmp_lt_impl_test_enum1, cmp_lt_impl_test_enum2, cmp_lt_impl_test_enum3, cmp_lt_impl_test_enum4,
-    cmp_ne_impl_test_class1, cmp_ne_impl_test_class1_vector, cmp_ne_impl_test_enum2,
+    check_ge_impl, cmp_eq_impl_test_enum1, cmp_eq_impl_test_enum3, cmp_eq_impl_test_enum4, cmp_eq_impl_test_enum5,
+    cmp_ge_impl_test_enum4, cmp_ge_impl_test_enum6, cmp_ge_impl_test_enum8, cmp_gt_impl_test_enum7,
+    cmp_lt_impl_test_class2, cmp_lt_impl_test_enum1, cmp_lt_impl_test_enum2, cmp_lt_impl_test_enum3,
+    cmp_lt_impl_test_enum4, cmp_ne_impl_test_class1, cmp_ne_impl_test_class1_vector, cmp_ne_impl_test_enum2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_mutrtcvoid,
@@ -62,14 +63,14 @@ pub struct LoggingTestCheckEQImplTest {
 
 impl LoggingTestCheckEQImplTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let error_message = check_eq_impl::<f64, f64>(0.0, 0.0, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl(0.0, 0.0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -90,14 +91,14 @@ impl LoggingTestCheckEQImplTest {
                 }
             }
         }
-        let error_message = check_eq_impl::<f64, f64>(0.0, -0.0, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl(0.0, -0.0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -118,14 +119,14 @@ impl LoggingTestCheckEQImplTest {
                 }
             }
         }
-        let error_message = check_eq_impl::<f64, f64>(-0.0, 0.0, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl(-0.0, 0.0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -146,14 +147,14 @@ impl LoggingTestCheckEQImplTest {
                 }
             }
         }
-        let error_message = check_eq_impl::<f64, f64>(-0.0, -0.0, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl(-0.0, -0.0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -182,12 +183,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CheckEQImpl".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -205,11 +206,8 @@ pub unsafe fn start_test_info() {
                 33,
             ),
             UniquePtrLoggingTestCheckEQImplTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingTestCheckEQImplTest>,
-                    UniquePtrLoggingTestCheckEQImplTest,
-                >(
-                    TestFactoryImpl::<LoggingTestCheckEQImplTest>::new_logging_test_check_eq_impl_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCheckEQImplTest>(
+                    TestFactoryImpl::<LoggingTestCheckEQImplTest>::new_logging_test_check_eq_impl_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -242,7 +240,7 @@ pub struct LoggingTestCheckEQImplTestVtable {
 pub static LOGGING_TEST_CHECK_EQ_IMPL_TEST_VTABLE: rt::Const<(rt::VTable<LoggingTestCheckEQImplTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingTestCheckEQImplTestVtable {
             destroy: LoggingTestCheckEQImplTest::destroy,
             delete: |p0| unsafe {
@@ -264,14 +262,14 @@ pub struct LoggingTestCompareSignedMismatchTest {
 
 impl LoggingTestCompareSignedMismatchTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let error_message = check_eq_impl::<i32, u32>(14, 14, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl::<_, u32>(14, 14, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -292,14 +290,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_eq_impl::<i32, u32>(14, 15, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl::<_, u32>(14, 15, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<string>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -324,14 +322,14 @@ impl LoggingTestCompareSignedMismatchTest {
             string::destroy(error_message);
             rt::operator_delete(error_message as *mut rt::c_void);
         }
-        let error_message = check_eq_impl::<i32, u32>(-1, u32::MAX, rt::EMPTY.as_ptr());
+        let error_message = check_eq_impl::<_, u32>(-1, u32::MAX, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<string>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -356,14 +354,14 @@ impl LoggingTestCompareSignedMismatchTest {
             string::destroy(error_message);
             rt::operator_delete(error_message as *mut rt::c_void);
         }
-        let error_message = check_lt_impl::<i32>(-1, 0, rt::EMPTY.as_ptr());
+        let error_message = check_lt_impl(-1, 0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -384,14 +382,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_lt_impl::<i32>(-1, u32::MAX, rt::EMPTY.as_ptr());
+        let error_message = check_lt_impl(-1, u32::MAX, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -412,14 +410,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_le_impl::<i32, u32>(-1, 0, rt::EMPTY.as_ptr());
+        let error_message = check_le_impl::<_, u32>(-1, 0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -440,14 +438,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_le_impl::<i32, u32>(55, 55, rt::EMPTY.as_ptr());
+        let error_message = check_le_impl::<_, u32>(55, 55, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -468,14 +466,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_lt_impl::<i32>(55, 0x7FFFFF00, rt::EMPTY.as_ptr());
+        let error_message = check_lt_impl(55, 0x7FFFFF00, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -496,14 +494,14 @@ impl LoggingTestCompareSignedMismatchTest {
                 }
             }
         }
-        let error_message = check_le_impl::<i32, u32>(55, 0x7FFFFF00, rt::EMPTY.as_ptr());
+        let error_message = check_le_impl::<_, u32>(55, 0x7FFFFF00, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -527,11 +525,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_ge_impl(0x7FFFFF00, 55, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -555,11 +553,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_gt_impl::<u32>(0x7FFFFF00, 55, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -583,11 +581,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_gt_impl::<u32>(u32::MAX, -1, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -611,11 +609,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_ge_impl(0, -1, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -639,11 +637,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_lt_impl::<i8>(-1, 0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -667,11 +665,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_gt_impl::<usize>(0x7F01010101010101, 0, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -695,11 +693,11 @@ impl LoggingTestCompareSignedMismatchTest {
         let error_message = check_le_impl::<isize, u8>(-71775015237779199, 13, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -727,7 +725,7 @@ pub static LOGGING_TEST_COMPARE_SIGNED_MISMATCH_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_logging_test_compare_signed_mismatch_test_test_info() {
     *LOGGING_TEST_COMPARE_SIGNED_MISMATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareSignedMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 40)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 40), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 40), UniquePtrLoggingTestCompareSignedMismatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestCompareSignedMismatchTest>, UniquePtrLoggingTestCompareSignedMismatchTest>(TestFactoryImpl::<LoggingTestCompareSignedMismatchTest>::new_logging_test_compare_signed_mismatch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareSignedMismatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 40)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 40), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 40), UniquePtrLoggingTestCompareSignedMismatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareSignedMismatchTest>(TestFactoryImpl::<LoggingTestCompareSignedMismatchTest>::new_logging_test_compare_signed_mismatch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -757,7 +755,7 @@ pub static LOGGING_TEST_COMPARE_SIGNED_MISMATCH_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingTestCompareSignedMismatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareSignedMismatchTestVtable {
         destroy: LoggingTestCompareSignedMismatchTest::destroy,
         delete: |p0| unsafe {
@@ -783,11 +781,11 @@ impl LoggingTestCompareAgainstStaticConstPointerTest {
         let error_message = logging::check_eq_impl(Smi::zero(), Smi::from_int(17), rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid::<string>(
+            cmp_helper_ne_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &raw const error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -812,14 +810,14 @@ impl LoggingTestCompareAgainstStaticConstPointerTest {
             string::destroy(error_message);
             rt::operator_delete(error_message as *mut rt::c_void);
         }
-        let error_message = check_gt_impl::<i32>(0, Smi::MIN_VALUE, rt::EMPTY.as_ptr());
+        let error_message = check_gt_impl(0, Smi::MIN_VALUE, rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<string>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"error_message".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 error_message,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -848,7 +846,7 @@ pub static LOGGING_TEST_COMPARE_AGAINST_STATIC_CONST_POINTER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_logging_test_compare_against_static_const_pointer_test_test_info() {
     *LOGGING_TEST_COMPARE_AGAINST_STATIC_CONST_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAgainstStaticConstPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 64), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 64), UniquePtrLoggingTestCompareAgainstStaticConstPointerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestCompareAgainstStaticConstPointerTest>, UniquePtrLoggingTestCompareAgainstStaticConstPointerTest>(TestFactoryImpl::<LoggingTestCompareAgainstStaticConstPointerTest>::new_logging_test_compare_against_static_const_pointer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAgainstStaticConstPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 64), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 64), UniquePtrLoggingTestCompareAgainstStaticConstPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareAgainstStaticConstPointerTest>(TestFactoryImpl::<LoggingTestCompareAgainstStaticConstPointerTest>::new_logging_test_compare_against_static_const_pointer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -878,7 +876,7 @@ pub static LOGGING_TEST_COMPARE_AGAINST_STATIC_CONST_POINTER_TEST_VTABLE: rt::Co
     rt::VTable<LoggingTestCompareAgainstStaticConstPointerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareAgainstStaticConstPointerTestVtable {
         destroy: LoggingTestCompareAgainstStaticConstPointerTest::destroy,
         delete: |p0| unsafe {
@@ -899,7 +897,7 @@ pub unsafe fn sanitize_regexp(ret: *mut string, msg: *mut string) {
         if pos == usize::MAX {
             break;
         }
-        string::insert_s(msg, pos, c"\\".as_ptr());
+        string::insert_value(msg, pos, c"\\".as_ptr());
         last_pos = pos.wrapping_add(2);
     }
     *ret = string::new_move(msg);
@@ -914,7 +912,7 @@ pub unsafe fn failure_message(ret: *mut string, msg: *mut string) {
 }
 
 pub unsafe fn failure_message_str(ret: *mut string, msg: *const i8, lhs: *const i8, rhs: *const i8) {
-    failure_message(ret, &mut rt::scoped(string::with_s(msg, rt::zeroed!(allocator<i8>))).0);
+    failure_message(ret, &mut rt::scoped(string::with_value(msg, rt::zeroed!(allocator<i8>))).0);
 }
 
 pub unsafe fn long_failure_message(ret: *mut string, msg: *const i8, lhs: *const i8, rhs: *const i8) {
@@ -937,17 +935,23 @@ impl LoggingTestCompareWithDifferentSignednessTest {
         // All these checks should compile (!) and succeed.
         let _cmp = cmp_eq_impl_i32_2(i32_ + 10, u32_);
         rt::check!(_cmp, v8_fatal, c"i32 + 10 == u32");
+        rt::dcheck!((i32_ + 10) as i128 == u32_ as i128);
         let _cmp = cmp_lt_impl_i32_usize(i32_, u64_);
         rt::check!(_cmp, v8_fatal, c"i32 < u64");
-        let _cmp = cmp_le_impl_2::<u32, isize>(u32_, i64_);
+        rt::dcheck!((i32_ as i128) < u64_ as i128);
+        let _cmp = cmp_le_impl_2(u32_, i64_);
         rt::check!(_cmp, v8_fatal, c"u32 <= i64");
+        rt::dcheck!(u32_ as isize <= i64_);
         rt::check!(i32_ == 0 || i64_ != 0, v8_fatal, c"i32 implies i64");
+        rt::dcheck!(i32_ == 0 || i64_ != 0);
         rt::check!(u32_ == 0 || i64_ != 0, v8_fatal, c"u32 implies i64");
+        rt::dcheck!(u32_ == 0 || i64_ != 0);
         rt::check!(!(u32_ == 0) || i64_ == 0, v8_fatal, c"!u32 implies !i64");
+        rt::dcheck!(!(u32_ == 0) || i64_ == 0);
         // Check that the values are output correctly on error.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -964,7 +968,7 @@ impl LoggingTestCompareWithDifferentSignednessTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -978,7 +982,7 @@ impl LoggingTestCompareWithDifferentSignednessTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                let _cmp = cmp_gt_impl_rhs::<usize>(i32_, u64_);
+                                let _cmp = cmp_gt_impl_rhs(i32_, u64_);
                                 rt::check!(_cmp, v8_fatal, c"i32 > u64");
                             }
                             DeathTestImpl::abort(
@@ -1015,7 +1019,7 @@ pub static LOGGING_TEST_COMPARE_WITH_DIFFERENT_SIGNEDNESS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_logging_test_compare_with_different_signedness_test_test_info() {
     *LOGGING_TEST_COMPARE_WITH_DIFFERENT_SIGNEDNESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareWithDifferentSignedness".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 119), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 119), UniquePtrLoggingTestCompareWithDifferentSignednessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestCompareWithDifferentSignednessTest>, UniquePtrLoggingTestCompareWithDifferentSignednessTest>(TestFactoryImpl::<LoggingTestCompareWithDifferentSignednessTest>::new_logging_test_compare_with_different_signedness_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareWithDifferentSignedness".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 119), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 119), UniquePtrLoggingTestCompareWithDifferentSignednessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareWithDifferentSignednessTest>(TestFactoryImpl::<LoggingTestCompareWithDifferentSignednessTest>::new_logging_test_compare_with_different_signedness_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1045,7 +1049,7 @@ pub static LOGGING_TEST_COMPARE_WITH_DIFFERENT_SIGNEDNESS_TEST_VTABLE: rt::Const
     rt::VTable<LoggingTestCompareWithDifferentSignednessTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareWithDifferentSignednessTestVtable {
         destroy: LoggingTestCompareWithDifferentSignednessTest::destroy,
         delete: |p0| unsafe {
@@ -1075,14 +1079,18 @@ impl LoggingTestCompareWithReferenceTypeTest {
         // All these checks should compile (!) and succeed.
         let _cmp = cmp_eq_impl_i32_2(i32_.wrapping_add(10), u32_);
         rt::check!(_cmp, v8_fatal, c"i32 + 10 == *&u32");
+        rt::dcheck!(i32_.wrapping_add(10) as i128 == u32_ as i128);
         let _cmp = cmp_lt_impl_i32_usize(i32_, u64_);
         rt::check!(_cmp, v8_fatal, c"*&i32 < u64");
+        rt::dcheck!((i32_ as i128) < u64_ as i128);
         rt::check!(i32_ == 0 || i64_ != 0, v8_fatal, c"*&i32 implies i64");
+        rt::dcheck!(i32_ == 0 || i64_ != 0);
         rt::check!(i32_ == 0 || u64_ != 0, v8_fatal, c"*&i32 implies u64");
+        rt::dcheck!(i32_ == 0 || u64_ != 0);
         // Check that the values are output correctly on error.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1099,7 +1107,7 @@ impl LoggingTestCompareWithReferenceTypeTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1113,7 +1121,7 @@ impl LoggingTestCompareWithReferenceTypeTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                let _cmp = cmp_gt_impl_rhs::<usize>(i32_, u64_);
+                                let _cmp = cmp_gt_impl_rhs(i32_, u64_);
                                 rt::check!(_cmp, v8_fatal, c"*&i32 > u64");
                             }
                             DeathTestImpl::abort(
@@ -1150,7 +1158,7 @@ pub static LOGGING_TEST_COMPARE_WITH_REFERENCE_TYPE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_logging_test_compare_with_reference_type_test_test_info() {
     *LOGGING_TEST_COMPARE_WITH_REFERENCE_TYPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareWithReferenceType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 139), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 139), UniquePtrLoggingTestCompareWithReferenceTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestCompareWithReferenceTypeTest>, UniquePtrLoggingTestCompareWithReferenceTypeTest>(TestFactoryImpl::<LoggingTestCompareWithReferenceTypeTest>::new_logging_test_compare_with_reference_type_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareWithReferenceType".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 139), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 139), UniquePtrLoggingTestCompareWithReferenceTypeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareWithReferenceTypeTest>(TestFactoryImpl::<LoggingTestCompareWithReferenceTypeTest>::new_logging_test_compare_with_reference_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1180,7 +1188,7 @@ pub static LOGGING_TEST_COMPARE_WITH_REFERENCE_TYPE_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingTestCompareWithReferenceTypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareWithReferenceTypeTestVtable {
         destroy: LoggingTestCompareWithReferenceTypeTest::destroy,
         delete: |p0| unsafe {
@@ -1230,20 +1238,28 @@ impl LoggingTestCompareEnumTypesTest {
         // All these checks should compile (!) and succeed.
         let _cmp = cmp_eq_impl_test_enum1(TestEnum1::ONE, TestEnum1::ONE);
         rt::check!(_cmp, v8_fatal, c"ONE == ONE");
+        rt::dcheck!(TestEnum1::ONE == TestEnum1::ONE);
         let _cmp = cmp_lt_impl_test_enum1(TestEnum1::ONE, TestEnum1::TWO);
         rt::check!(_cmp, v8_fatal, c"ONE < TWO");
-        let _cmp = cmp_eq_impl_13::<TestEnum2, i32>(BAR, 5);
+        rt::dcheck!((TestEnum1::ONE as i32) < TestEnum1::TWO as i32);
+        let _cmp = cmp_eq_impl_18(BAR, 5);
         rt::check!(_cmp, v8_fatal, c"BAR == 5");
+        rt::dcheck!(BAR == 5);
         let _cmp = cmp_lt_impl_test_enum2(BAR, FOO);
         rt::check!(_cmp, v8_fatal, c"BAR < FOO");
+        rt::dcheck!(BAR < FOO);
         let _cmp = cmp_eq_impl_test_enum3(TestEnum3::A, TestEnum3::A);
         rt::check!(_cmp, v8_fatal, c"TestEnum3::A == TestEnum3::A");
+        rt::dcheck!(TestEnum3::A == TestEnum3::A);
         let _cmp = cmp_lt_impl_test_enum3(TestEnum3::A, TestEnum3::B);
         rt::check!(_cmp, v8_fatal, c"TestEnum3::A < TestEnum3::B");
+        rt::dcheck!((TestEnum3::A as i32) < TestEnum3::B as i32);
         let _cmp = cmp_eq_impl_test_enum4(TestEnum4::FIRST, TestEnum4::FIRST);
         rt::check!(_cmp, v8_fatal, c"TestEnum4::FIRST == TestEnum4::FIRST");
+        rt::dcheck!(TestEnum4::FIRST == TestEnum4::FIRST);
         let _cmp = cmp_lt_impl_test_enum4(TestEnum4::FIRST, TestEnum4::SECOND);
         rt::check!(_cmp, v8_fatal, c"TestEnum4::FIRST < TestEnum4::SECOND");
+        rt::dcheck!((TestEnum4::FIRST as u8) < TestEnum4::SECOND as u8);
     }
 }
 
@@ -1252,12 +1268,12 @@ pub static LOGGING_TEST_COMPARE_ENUM_TYPES_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_logging_test_compare_enum_types_test_test_info() {
     *LOGGING_TEST_COMPARE_ENUM_TYPES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompareEnumTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1275,10 +1291,7 @@ pub unsafe fn start_logging_test_compare_enum_types_test_test_info() {
                 162,
             ),
             UniquePtrLoggingTestCompareEnumTypesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingTestCompareEnumTypesTest>,
-                    UniquePtrLoggingTestCompareEnumTypesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareEnumTypesTest>(
                     TestFactoryImpl::<LoggingTestCompareEnumTypesTest>::new_logging_test_compare_enum_types_test(),
                 ))
                 .0,
@@ -1313,7 +1326,7 @@ pub static LOGGING_TEST_COMPARE_ENUM_TYPES_TEST_VTABLE: rt::Const<
     (rt::VTable<LoggingTestCompareEnumTypesTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareEnumTypesTestVtable {
         destroy: LoggingTestCompareEnumTypesTest::destroy,
         delete: |p0| unsafe {
@@ -1338,6 +1351,8 @@ impl TestClass1 {
     pub unsafe fn eq(self, other: Self) -> bool { true }
 }
 
+rt::forward!(TestClass1 as Eq<TestClass1>: eq(this: Self, other: Self) -> bool = Self::eq);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestClass2 {
@@ -1358,6 +1373,8 @@ impl TestClass2 {
     pub unsafe fn val(self) -> i32 { self.val }
 }
 
+rt::forward!(TestClass2 as Eq<TestClass1>: eq(this: Self, p1: TestClass1) -> bool = Self::eq);
+
 pub unsafe fn print_test_class2(str_: *mut ostream, val: *const TestClass2) -> *mut ostream {
     print_str(ostream::shl_i32(print_str(str_, c"TestClass2(".as_ptr()), (*val).val()), c")".as_ptr())
 }
@@ -1372,15 +1389,17 @@ impl LoggingTestCompareClassTypesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
         // All these checks should compile (!) and succeed.
-        let _cmp = cmp_eq_impl_test_class1_test_class1(TestClass1 { _empty: 0 }, TestClass1 { _empty: 0 });
+        let _cmp = cmp_eq_impl_4(TestClass1 { _empty: 0 }, TestClass1 { _empty: 0 });
         rt::check!(_cmp, v8_fatal, c"TestClass1{} == TestClass1{}");
+        rt::dcheck!(TestClass1 { _empty: 0 }.eq(TestClass1 { _empty: 0 }));
         let _cmp = cmp_lt_impl_test_class2(TestClass2::new(2), TestClass2::new(7));
         rt::check!(_cmp, v8_fatal, c"TestClass2{2} < TestClass2{7}");
+        rt::dcheck!(TestClass2::new(2).lt(TestClass2::new(7)));
         // Check that the values are output correctly on error.
         // TestClass1 is unprintable, so no values are output.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
@@ -1388,7 +1407,7 @@ impl LoggingTestCompareClassTypesTest {
                     !DeathTest::create(c"([&] { do { bool _cmp = ::v8::base::CmpNEImpl< typename ::v8::base::pass_value_or_ref<decltype(TestClass1{})>::type, typename ::v8::base::pass_value_or_ref<decltype(TestClass1{})>::type>((TestClass1{}), (TestClass1{})); do { if ((__builtin_expect(!!(!(_cmp)), 0))) { V8_Fatal(\"Check failed: %s.\", \"TestClass1{}\" \" \" \"!=\" \" \" \"TestClass1{}\"); } } while (false); } while (false); })()".as_ptr(), {
                         make_death_test_matcher_string(t_3.p(), {
                             failure_message(t_2.p(), {
-                                *t.p() = string::with_s(c"Check failed: TestClass1{} != TestClass1{}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_value(c"Check failed: TestClass1{} != TestClass1{}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             });
                             t_2.live()
@@ -1401,7 +1420,7 @@ impl LoggingTestCompareClassTypesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1448,7 +1467,7 @@ impl LoggingTestCompareClassTypesTest {
         // TestClass2 is printable.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1465,7 +1484,7 @@ impl LoggingTestCompareClassTypesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1512,7 +1531,7 @@ impl LoggingTestCompareClassTypesTest {
         // Printable vs unprintable.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1529,7 +1548,7 @@ impl LoggingTestCompareClassTypesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1543,8 +1562,7 @@ impl LoggingTestCompareClassTypesTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                let _cmp =
-                                    cmp_eq_impl_test_class1_test_class2(TestClass2::new(0), TestClass1 { _empty: 0 });
+                                let _cmp = cmp_eq_impl_4(TestClass2::new(0), TestClass1 { _empty: 0 });
                                 rt::check!(_cmp, v8_fatal, c"TestClass2{0} == TestClass1{}");
                             }
                             DeathTestImpl::abort(
@@ -1582,12 +1600,12 @@ pub static LOGGING_TEST_COMPARE_CLASS_TYPES_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_logging_test_compare_class_types_test_test_info() {
     *LOGGING_TEST_COMPARE_CLASS_TYPES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CompareClassTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1605,10 +1623,7 @@ pub unsafe fn start_logging_test_compare_class_types_test_test_info() {
                 192,
             ),
             UniquePtrLoggingTestCompareClassTypesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingTestCompareClassTypesTest>,
-                    UniquePtrLoggingTestCompareClassTypesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingTestCompareClassTypesTest>(
                     TestFactoryImpl::<LoggingTestCompareClassTypesTest>::new_logging_test_compare_class_types_test(),
                 ))
                 .0,
@@ -1643,7 +1658,7 @@ pub static LOGGING_TEST_COMPARE_CLASS_TYPES_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingTestCompareClassTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingTestCompareClassTypesTestVtable {
         destroy: LoggingTestCompareClassTypesTest::destroy,
         delete: |p0| unsafe {
@@ -1668,7 +1683,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1685,7 +1700,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1731,7 +1746,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1748,7 +1763,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1794,7 +1809,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1811,7 +1826,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1857,7 +1872,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -1874,7 +1889,7 @@ impl LoggingDeathTestOutputEnumValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1925,7 +1940,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_ENUM_VALUES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_logging_death_test_output_enum_values_test_test_info() {
     *LOGGING_DEATH_TEST_OUTPUT_ENUM_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputEnumValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 214)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 214), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 214), UniquePtrLoggingDeathTestOutputEnumValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestOutputEnumValuesTest>, UniquePtrLoggingDeathTestOutputEnumValuesTest>(TestFactoryImpl::<LoggingDeathTestOutputEnumValuesTest>::new_logging_death_test_output_enum_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputEnumValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 214)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 214), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 214), UniquePtrLoggingDeathTestOutputEnumValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestOutputEnumValuesTest>(TestFactoryImpl::<LoggingDeathTestOutputEnumValuesTest>::new_logging_death_test_output_enum_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1955,7 +1970,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_ENUM_VALUES_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingDeathTestOutputEnumValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestOutputEnumValuesTestVtable {
         destroy: LoggingDeathTestOutputEnumValuesTest::destroy,
         delete: |p0| unsafe {
@@ -2008,7 +2023,7 @@ impl LoggingDeathTestOutputEnumWithOutputOperatorTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2025,7 +2040,7 @@ impl LoggingDeathTestOutputEnumWithOutputOperatorTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2071,7 +2086,7 @@ impl LoggingDeathTestOutputEnumWithOutputOperatorTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2088,7 +2103,7 @@ impl LoggingDeathTestOutputEnumWithOutputOperatorTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2140,7 +2155,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_ENUM_WITH_OUTPUT_OPERATOR_TEST_TEST_INFO: r
 
 pub unsafe fn start_logging_death_test_output_enum_with_output_operator_test_test_info() {
     *LOGGING_DEATH_TEST_OUTPUT_ENUM_WITH_OUTPUT_OPERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputEnumWithOutputOperator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 239), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 239), UniquePtrLoggingDeathTestOutputEnumWithOutputOperatorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestOutputEnumWithOutputOperatorTest>, UniquePtrLoggingDeathTestOutputEnumWithOutputOperatorTest>(TestFactoryImpl::<LoggingDeathTestOutputEnumWithOutputOperatorTest>::new_logging_death_test_output_enum_with_output_operator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputEnumWithOutputOperator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 239), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 239), UniquePtrLoggingDeathTestOutputEnumWithOutputOperatorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestOutputEnumWithOutputOperatorTest>(TestFactoryImpl::<LoggingDeathTestOutputEnumWithOutputOperatorTest>::new_logging_death_test_output_enum_with_output_operator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2170,7 +2185,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_ENUM_WITH_OUTPUT_OPERATOR_TEST_VTABLE: rt::
     rt::VTable<LoggingDeathTestOutputEnumWithOutputOperatorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestOutputEnumWithOutputOperatorTestVtable {
         destroy: LoggingDeathTestOutputEnumWithOutputOperatorTest::destroy,
         delete: |p0| unsafe {
@@ -2206,7 +2221,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2223,7 +2238,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2237,7 +2252,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                let _cmp = cmp_eq_impl_2(A, B);
+                                let _cmp = cmp_eq_impl_5(A, B);
                                 rt::check!(_cmp, v8_fatal, c"TestEnum7::A == TestEnum7::B");
                             }
                             DeathTestImpl::abort(
@@ -2269,7 +2284,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2286,7 +2301,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2332,7 +2347,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
         }
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2349,7 +2364,7 @@ impl LoggingDeathTestOutputSingleCharEnumTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2400,7 +2415,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_SINGLE_CHAR_ENUM_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_logging_death_test_output_single_char_enum_test_test_info() {
     *LOGGING_DEATH_TEST_OUTPUT_SINGLE_CHAR_ENUM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputSingleCharEnum".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 252), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 252), UniquePtrLoggingDeathTestOutputSingleCharEnumTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestOutputSingleCharEnumTest>, UniquePtrLoggingDeathTestOutputSingleCharEnumTest>(TestFactoryImpl::<LoggingDeathTestOutputSingleCharEnumTest>::new_logging_death_test_output_single_char_enum_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputSingleCharEnum".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 252), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 252), UniquePtrLoggingDeathTestOutputSingleCharEnumTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestOutputSingleCharEnumTest>(TestFactoryImpl::<LoggingDeathTestOutputSingleCharEnumTest>::new_logging_death_test_output_single_char_enum_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2430,7 +2445,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_SINGLE_CHAR_ENUM_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingDeathTestOutputSingleCharEnumTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestOutputSingleCharEnumTestVtable {
         destroy: LoggingDeathTestOutputSingleCharEnumTest::destroy,
         delete: |p0| unsafe {
@@ -2458,10 +2473,10 @@ impl LoggingDeathTestOutputLongValuesTest {
         while string::length(&raw const str1) < max_inline_length {
             string::push_back(&raw mut str1, (b'a' as usize + string::length(&raw const str1) % 26) as i8);
         }
-        rt::scoped!(string, str2 = string::with_s(c"abc".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, str2 = string::with_value(c"abc".as_ptr(), rt::zeroed!(allocator<i8>)));
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2478,7 +2493,7 @@ impl LoggingDeathTestOutputLongValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2525,7 +2540,7 @@ impl LoggingDeathTestOutputLongValuesTest {
         string::push_back(&raw mut str1, b'X' as i8);
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -2542,7 +2557,7 @@ impl LoggingDeathTestOutputLongValuesTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2593,7 +2608,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_LONG_VALUES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_logging_death_test_output_long_values_test_test_info() {
     *LOGGING_DEATH_TEST_OUTPUT_LONG_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputLongValues".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 264), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 264), UniquePtrLoggingDeathTestOutputLongValuesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestOutputLongValuesTest>, UniquePtrLoggingDeathTestOutputLongValuesTest>(TestFactoryImpl::<LoggingDeathTestOutputLongValuesTest>::new_logging_death_test_output_long_values_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutputLongValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 264), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 264), UniquePtrLoggingDeathTestOutputLongValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestOutputLongValuesTest>(TestFactoryImpl::<LoggingDeathTestOutputLongValuesTest>::new_logging_death_test_output_long_values_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2623,7 +2638,7 @@ pub static LOGGING_DEATH_TEST_OUTPUT_LONG_VALUES_TEST_VTABLE: rt::Const<(
     rt::VTable<LoggingDeathTestOutputLongValuesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestOutputLongValuesTestVtable {
         destroy: LoggingDeathTestOutputLongValuesTest::destroy,
         delete: |p0| unsafe {
@@ -2648,7 +2663,7 @@ impl LoggingDeathTestFatalKillsTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
@@ -2658,7 +2673,7 @@ impl LoggingDeathTestFatalKillsTest {
                         {
                             make_death_test_matcher_string(t_3.p(), {
                                 failure_message(t_2.p(), {
-                                    *t.p() = string::with_s(c"Dread pirate".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p() = string::with_value(c"Dread pirate".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 });
                                 t_2.live()
@@ -2675,7 +2690,7 @@ impl LoggingDeathTestFatalKillsTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2726,12 +2741,12 @@ pub static LOGGING_DEATH_TEST_FATAL_KILLS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_logging_death_test_fatal_kills_test_test_info() {
     *LOGGING_DEATH_TEST_FATAL_KILLS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FatalKills".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2749,10 +2764,7 @@ pub unsafe fn start_logging_death_test_fatal_kills_test_test_info() {
                 284,
             ),
             UniquePtrLoggingDeathTestFatalKillsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingDeathTestFatalKillsTest>,
-                    UniquePtrLoggingDeathTestFatalKillsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestFatalKillsTest>(
                     TestFactoryImpl::<LoggingDeathTestFatalKillsTest>::new_logging_death_test_fatal_kills_test(),
                 ))
                 .0,
@@ -2786,7 +2798,7 @@ pub struct LoggingDeathTestFatalKillsTestVtable {
 pub static LOGGING_DEATH_TEST_FATAL_KILLS_TEST_VTABLE: rt::Const<(rt::VTable<LoggingDeathTestFatalKillsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingDeathTestFatalKillsTestVtable {
             destroy: LoggingDeathTestFatalKillsTest::destroy,
             delete: |p0| unsafe {
@@ -2809,6 +2821,7 @@ pub struct LoggingDeathTestDcheckIsOnlyFatalInDebugTest {
 impl LoggingDeathTestDcheckIsOnlyFatalInDebugTest {
     pub unsafe fn test_body(this: *mut Self) {
         // DCHECK should be non-fatal if DEBUG is undefined.
+        // DCHECK(false && "I'm a benign teapot");
     }
 }
 
@@ -2817,7 +2830,7 @@ pub static LOGGING_DEATH_TEST_DCHECK_IS_ONLY_FATAL_IN_DEBUG_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_logging_death_test_dcheck_is_only_fatal_in_debug_test_test_info() {
     *LOGGING_DEATH_TEST_DCHECK_IS_ONLY_FATAL_IN_DEBUG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DcheckIsOnlyFatalInDebug".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 289), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 289), UniquePtrLoggingDeathTestDcheckIsOnlyFatalInDebugTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestDcheckIsOnlyFatalInDebugTest>, UniquePtrLoggingDeathTestDcheckIsOnlyFatalInDebugTest>(TestFactoryImpl::<LoggingDeathTestDcheckIsOnlyFatalInDebugTest>::new_logging_death_test_dcheck_is_only_fatal_in_debug_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DcheckIsOnlyFatalInDebug".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 289), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 289), UniquePtrLoggingDeathTestDcheckIsOnlyFatalInDebugTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestDcheckIsOnlyFatalInDebugTest>(TestFactoryImpl::<LoggingDeathTestDcheckIsOnlyFatalInDebugTest>::new_logging_death_test_dcheck_is_only_fatal_in_debug_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2847,7 +2860,7 @@ pub static LOGGING_DEATH_TEST_DCHECK_IS_ONLY_FATAL_IN_DEBUG_TEST_VTABLE: rt::Con
     rt::VTable<LoggingDeathTestDcheckIsOnlyFatalInDebugTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestDcheckIsOnlyFatalInDebugTestVtable {
         destroy: LoggingDeathTestDcheckIsOnlyFatalInDebugTest::destroy,
         delete: |p0| unsafe {
@@ -2875,7 +2888,7 @@ impl LoggingDeathTestV8DcheckCanBeOverriddenTest {
         // Default DCHECK state should be fatal.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -2894,7 +2907,7 @@ impl LoggingDeathTestV8DcheckCanBeOverriddenTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -2941,7 +2954,7 @@ impl LoggingDeathTestV8DcheckCanBeOverriddenTest {
             if jump == 0 && always_true() {
                 // This should be non-fatal.
                 // Restore default behavior, and assert on lethality.
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(c"{ v8::base::SetDcheckFunction(&DcheckOverrideFunction); V8_Dcheck(\"I'm a benign teapot.\"); v8::base::SetDcheckFunction(nullptr); V8_Dcheck(\"Dread pirate\"); }".as_ptr(), {
@@ -2954,7 +2967,7 @@ impl LoggingDeathTestV8DcheckCanBeOverriddenTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -3007,7 +3020,7 @@ pub static LOGGING_DEATH_TEST_V8_DCHECK_CAN_BE_OVERRIDDEN_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_logging_death_test_v8_dcheck_can_be_overridden_test_test_info() {
     *LOGGING_DEATH_TEST_V8_DCHECK_CAN_BE_OVERRIDDEN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"V8_DcheckCanBeOverridden".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 302)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 302), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 302), UniquePtrLoggingDeathTestV8DcheckCanBeOverriddenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestV8DcheckCanBeOverriddenTest>, UniquePtrLoggingDeathTestV8DcheckCanBeOverriddenTest>(TestFactoryImpl::<LoggingDeathTestV8DcheckCanBeOverriddenTest>::new_logging_death_test_v8_dcheck_can_be_overridden_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"V8_DcheckCanBeOverridden".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 302)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 302), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 302), UniquePtrLoggingDeathTestV8DcheckCanBeOverriddenTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestV8DcheckCanBeOverriddenTest>(TestFactoryImpl::<LoggingDeathTestV8DcheckCanBeOverriddenTest>::new_logging_death_test_v8_dcheck_can_be_overridden_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3037,7 +3050,7 @@ pub static LOGGING_DEATH_TEST_V8_DCHECK_CAN_BE_OVERRIDDEN_TEST_VTABLE: rt::Const
     rt::VTable<LoggingDeathTestV8DcheckCanBeOverriddenTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestV8DcheckCanBeOverriddenTestVtable {
         destroy: LoggingDeathTestV8DcheckCanBeOverriddenTest::destroy,
         delete: |p0| unsafe {
@@ -3062,7 +3075,7 @@ impl LoggingDeathTestCheckCharsTest {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -3079,7 +3092,7 @@ impl LoggingDeathTestCheckCharsTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -3131,12 +3144,12 @@ pub static LOGGING_DEATH_TEST_CHECK_CHARS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_logging_death_test_check_chars_test_test_info() {
     *LOGGING_DEATH_TEST_CHECK_CHARS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CheckChars".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3154,10 +3167,7 @@ pub unsafe fn start_logging_death_test_check_chars_test_test_info() {
                 356,
             ),
             UniquePtrLoggingDeathTestCheckCharsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingDeathTestCheckCharsTest>,
-                    UniquePtrLoggingDeathTestCheckCharsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestCheckCharsTest>(
                     TestFactoryImpl::<LoggingDeathTestCheckCharsTest>::new_logging_death_test_check_chars_test(),
                 ))
                 .0,
@@ -3191,7 +3201,7 @@ pub struct LoggingDeathTestCheckCharsTestVtable {
 pub static LOGGING_DEATH_TEST_CHECK_CHARS_TEST_VTABLE: rt::Const<(rt::VTable<LoggingDeathTestCheckCharsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingDeathTestCheckCharsTestVtable {
             destroy: LoggingDeathTestCheckCharsTest::destroy,
             delete: |p0| unsafe {
@@ -3214,11 +3224,11 @@ pub struct LoggingDeathTestCollectionsTest {
 impl LoggingDeathTestCollectionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::scoped!(vector<i32, allocator<i32>>, list_a = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[1])));
-        rt::scoped!(vector<i32, allocator<i32>>, list_b = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[1, 2])));
+        rt::scoped!(vector<i32, allocator<i32>>, list_a = vector::from_initializer_list(initializer_list::<i32>::of(&[1])));
+        rt::scoped!(vector<i32, allocator<i32>>, list_b = vector::from_initializer_list(initializer_list::<i32>::of(&[1, 2])));
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -3235,7 +3245,7 @@ impl LoggingDeathTestCollectionsTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -3249,10 +3259,7 @@ impl LoggingDeathTestCollectionsTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                let _cmp = cmp_eq_impl_5::<*const vector<i32, allocator<i32>>, i32, allocator<i32>>(
-                                    &raw const list_a,
-                                    &raw const list_b,
-                                );
+                                let _cmp = cmp_eq_impl_8(&raw const list_a, &raw const list_b);
                                 rt::check!(_cmp, v8_fatal, c"listA == listB");
                             }
                             DeathTestImpl::abort(
@@ -3290,12 +3297,12 @@ pub static LOGGING_DEATH_TEST_COLLECTIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_logging_death_test_collections_test_test_info() {
     *LOGGING_DEATH_TEST_COLLECTIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Collections".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/logging-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3313,10 +3320,7 @@ pub unsafe fn start_logging_death_test_collections_test_test_info() {
                 362,
             ),
             UniquePtrLoggingDeathTestCollectionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LoggingDeathTestCollectionsTest>,
-                    UniquePtrLoggingDeathTestCollectionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestCollectionsTest>(
                     TestFactoryImpl::<LoggingDeathTestCollectionsTest>::new_logging_death_test_collections_test(),
                 ))
                 .0,
@@ -3350,7 +3354,7 @@ pub struct LoggingDeathTestCollectionsTestVtable {
 pub static LOGGING_DEATH_TEST_COLLECTIONS_TEST_VTABLE: rt::Const<(rt::VTable<LoggingDeathTestCollectionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LoggingDeathTestCollectionsTestVtable {
             destroy: LoggingDeathTestCollectionsTest::destroy,
             delete: |p0| unsafe {
@@ -3373,10 +3377,10 @@ pub struct LoggingDeathTestCollectionsOfUnprintableTest {
 impl LoggingDeathTestCollectionsOfUnprintableTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::scoped!(vector<TestClass1, allocator<TestClass1>>, list = vector::<TestClass1, allocator<TestClass1>>::with_n_usize(1));
+        rt::scoped!(vector<TestClass1, allocator<TestClass1>>, list = vector::<TestClass1, allocator<TestClass1>>::with_n(1));
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, string);
                     rt::temp!(t_2, MatcherString);
@@ -3393,7 +3397,7 @@ impl LoggingDeathTestCollectionsOfUnprintableTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -3444,7 +3448,7 @@ pub static LOGGING_DEATH_TEST_COLLECTIONS_OF_UNPRINTABLE_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_logging_death_test_collections_of_unprintable_test_test_info() {
     *LOGGING_DEATH_TEST_COLLECTIONS_OF_UNPRINTABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectionsOfUnprintable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 372), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 372), UniquePtrLoggingDeathTestCollectionsOfUnprintableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoggingDeathTestCollectionsOfUnprintableTest>, UniquePtrLoggingDeathTestCollectionsOfUnprintableTest>(TestFactoryImpl::<LoggingDeathTestCollectionsOfUnprintableTest>::new_logging_death_test_collections_of_unprintable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoggingDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectionsOfUnprintable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 372)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 372), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/logging-unittest.cc".as_ptr(), 372), UniquePtrLoggingDeathTestCollectionsOfUnprintableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoggingDeathTestCollectionsOfUnprintableTest>(TestFactoryImpl::<LoggingDeathTestCollectionsOfUnprintableTest>::new_logging_death_test_collections_of_unprintable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3474,7 +3478,7 @@ pub static LOGGING_DEATH_TEST_COLLECTIONS_OF_UNPRINTABLE_TEST_VTABLE: rt::Const<
     rt::VTable<LoggingDeathTestCollectionsOfUnprintableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoggingDeathTestCollectionsOfUnprintableTestVtable {
         destroy: LoggingDeathTestCollectionsOfUnprintableTest::destroy,
         delete: |p0| unsafe {

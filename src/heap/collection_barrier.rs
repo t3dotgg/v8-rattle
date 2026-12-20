@@ -4,10 +4,10 @@
 //
 // From src/heap/collection-barrier.cc, src/heap/collection-barrier.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{BlockingType, Task, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::memory::{Delete, default_delete, make_unique_5, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_392_VALUE, source_location};
@@ -25,6 +25,7 @@ use crate::src::init::v8::V8;
 use crate::src::logging::counters::{Counters, TimedHistogram};
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::Platform;
 #[cfg(not(feature = "libv8.so"))]
@@ -54,13 +55,13 @@ pub struct CollectionBarrier {
 impl CollectionBarrier {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).foreground_task_runner);
+        shared_ptr::destroy(&raw mut (*this).foreground_task_runner);
         ConditionVariable::destroy(&raw mut (*this).cv_wakeup);
         Mutex::destroy(&raw mut (*this).mutex);
     }
 }
 
-rt::forward!(CollectionBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CollectionBarrier as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,7 +71,7 @@ pub struct CollectionRequest {
 
 impl CollectionRequest {
     #[inline]
-    pub unsafe fn new() -> Self { Self { state: atomic::<u8, AtomicBaseTrue<u8>>::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { state: atomic::from_value(0) } }
 }
 
 #[repr(C)]
@@ -124,7 +125,7 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundCollectionInterruptTaskVtable {
             destroy: BackgroundCollectionInterruptTask::destroy,
             delete: |p0| unsafe {
@@ -137,7 +138,7 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(BackgroundCollectionInterruptTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: |p0| unsafe {
                 BackgroundCollectionInterruptTask::destroy(
@@ -168,14 +169,14 @@ impl CollectionRequest {
     /// Sets `kind` flag and returns true if a flag of equal or higher priority
     /// was previously set.
     pub unsafe fn set(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let previous_state = AtomicBaseTrue::<u8>::fetch_or(&raw mut (*this).state.base, kind, MEMORY_ORDER_RELAXED);
+        let previous_state = AtomicBaseTrue::fetch_or(&raw mut (*this).state.base, kind, MEMORY_ORDER_RELAXED);
         previous_state >= kind
     }
 
     /// Clears `kind` and any lower priority flag and returns true if `kind` was
     /// previously set.
     pub unsafe fn clear(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let previous_state = AtomicBaseTrue::<u8>::fetch_and(
+        let previous_state = AtomicBaseTrue::fetch_and(
             &raw mut (*this).state.base,
             !(kind | kind.wrapping_sub(1)),
             MEMORY_ORDER_RELAXED,
@@ -185,38 +186,26 @@ impl CollectionRequest {
 
     /// Clear all flags.
     pub unsafe fn clear_all(this: *mut Self) {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
-            &raw mut (*this).state.base.base,
-            0,
-            MEMORY_ORDER_RELAXED,
-        );
+        __atomic_base::store(&raw mut (*this).state.base.base, 0, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns whether `kind` flag was set.
     pub unsafe fn has(this: *const Self, kind: RequestedGCKind) -> bool {
-        (__atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).state.base.base,
-            MEMORY_ORDER_RELAXED,
-        ) & kind)
-            != 0
+        (__atomic_base::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED) & kind) != 0
     }
 
     /// Returns true if any flag is set.
     pub unsafe fn has_any(this: *const Self) -> bool {
-        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED)
-            != 0
+        __atomic_base::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED) != 0
     }
 
     /// Returns the highest priority flag if any, or std::nullopt.
     pub unsafe fn get(this: *const Self) -> optional<u8> {
-        let state = __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
-            &raw const (*this).state.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let state = __atomic_base::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED);
         if (state & requested_gc_kind::LAST_RESORT) != 0 {
-            return optional::from_v(requested_gc_kind::LAST_RESORT);
+            return optional::from_value(requested_gc_kind::LAST_RESORT);
         } else if (state & requested_gc_kind::MAJOR) != 0 {
-            return optional::from_v(requested_gc_kind::MAJOR);
+            return optional::from_value(requested_gc_kind::MAJOR);
         }
         optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
     }
@@ -233,7 +222,7 @@ impl CollectionBarrier {
         (*this).collection_request = CollectionRequest::new();
         (*this).collection_performed = false;
         (*this).shutdown_requested = false;
-        (*this).foreground_task_runner = <shared_ptr<TaskRunner>>::new_copy(foreground_task_runner);
+        (*this).foreground_task_runner = shared_ptr::new_copy(foreground_task_runner);
     }
 
     /// Returns the requested collection kind if any.
@@ -268,7 +257,7 @@ impl CollectionBarrier {
             TaskRunner::post_task(
                 (*this).foreground_task_runner.arrow(),
                 unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_background_collection_interrupt_task(
-                    &mut rt::scoped(make_unique_5::<Heap, BackgroundCollectionInterruptTask>((*this).heap)).0,
+                    &mut rt::scoped(make_unique_5::<BackgroundCollectionInterruptTask, _>((*this).heap)).0,
                 ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_392_VALUE.p() }),
             );
@@ -292,6 +281,7 @@ impl CollectionBarrier {
     /// Resumes threads waiting for collection of `kind`.
     pub unsafe fn resume_threads_awaiting_collection(this: *mut Self, kind: RequestedGCKind) {
         let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        rt::dcheck!(!(*Self::get_timer_for_collection_request(this, kind)).is_started());
         let was_requested = CollectionRequest::clear(&raw mut (*this).collection_request, kind);
         if was_requested {
             (*this).collection_performed = true;
@@ -337,7 +327,7 @@ impl CollectionBarrier {
             );
         }
         let mut collection_performed = false;
-        LocalHeap::execute_while_parked::<AwaitCollectionBackgroundClosure>(
+        LocalHeap::execute_while_parked(
             local_heap,
             AwaitCollectionBackgroundClosure { this_: this, collection_performed: &raw mut collection_performed, kind },
         );

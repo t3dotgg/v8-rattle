@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/multiple-return-unittest.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -14,8 +15,7 @@ use crate::lib::memory::{
     UniquePtrMultipleReturnTestReturnMultipleInt64Test, UniquePtrMultipleReturnTestReturnSumOfReturnsFloat32Test,
     UniquePtrMultipleReturnTestReturnSumOfReturnsFloat64Test, UniquePtrMultipleReturnTestReturnSumOfReturnsInt32Test,
     UniquePtrMultipleReturnTestReturnSumOfReturnsInt64Test,
-    UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest, allocator, make_shared_2, make_unique,
-    shared_ptr,
+    UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest, allocator, make_shared, make_unique, shared_ptr,
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -67,17 +67,12 @@ pub unsafe fn create_call_descriptor(
     let mut builder =
         SignatureBuilder::<FunctionSig, ValueType>::new(zone, return_count as usize, param_count as usize);
     for _ in 0..param_count {
-        SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, ValueType::for_(type_));
+        SignatureBuilder::add_param(&raw mut builder, ValueType::for_(type_));
     }
     for _ in 0..return_count {
-        SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, ValueType::for_(type_));
+        SignatureBuilder::add_return(&raw mut builder, ValueType::for_(type_));
     }
-    get_wasm_call_descriptor::<ValueType>(
-        zone,
-        SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder),
-        WasmCallKind::WasmIndirectFunction,
-        false,
-    )
+    get_wasm_call_descriptor(zone, SignatureBuilder::get(&raw const builder), WasmCallKind::WasmIndirectFunction, false)
 }
 
 pub unsafe fn make_constant(m: *mut RawMachineAssembler, type_: MachineType, value: i32) -> *mut Node {
@@ -133,7 +128,7 @@ pub unsafe fn to_int32(m: *mut RawMachineAssembler, type_: MachineType, a: *mut 
 }
 
 pub unsafe fn allocate_native_module(isolate: *mut Isolate, code_size: usize) -> shared_ptr<NativeModule> {
-    rt::scoped!(shared_ptr<WasmModule>, module = make_shared_2::<WasmModule>());
+    rt::scoped!(shared_ptr<WasmModule>, module = make_shared::<WasmModule>());
     (*module.arrow()).num_declared_functions = 1;
     // We have to add the code object to a NativeModule, because the
     // WasmCallDescriptor assumes that code is on the native heap and not
@@ -295,7 +290,7 @@ impl MultipleReturnTest {
                     );
                     rt::object!(caller_zone = Zone::construct(allocator, c"TestReturnMultipleValues".as_ptr()));
                     rt::object!(
-                        mt = RawMachineAssemblerTester::<i32>::construct_i32(
+                        mt = RawMachineAssemblerTester::<i32>::construct(
                             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                             caller_zone
                         )
@@ -309,7 +304,7 @@ impl MultipleReturnTest {
                     // WasmContext dummy
                     (*call_inputs)[1] = RawMachineAssembler::pointer_constant(
                         rt::base_after::<CallHelper<i32>, _, _>(mt),
-                        std::ptr::null_mut::<rt::c_void>(),
+                        ptr::null_mut(),
                     );
                     // Special inputs for the test.
                     (*call_inputs)[2] = make_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), type_, a);
@@ -333,7 +328,7 @@ impl MultipleReturnTest {
                         let x: *mut Node = if count == 1 {
                             ret_multi
                         } else {
-                            RawMachineAssembler::add_node_with_n1(
+                            RawMachineAssembler::add_node_with_n1_operator(
                                 rt::base_after::<CallHelper<i32>, _, _>(mt),
                                 CommonOperatorBuilder::projection(
                                     RawMachineAssembler::common(rt::base_after::<CallHelper<i32>, _, _>(mt)),
@@ -355,7 +350,7 @@ impl MultipleReturnTest {
                         rt::base_after::<CallHelper<i32>, _, _>(mt),
                         to_int32(rt::base_after::<CallHelper<i32>, _, _>(mt), type_, ret_),
                     );
-                    check_eq!(expect, CallHelper::<i32>::call(mt as *mut CallHelper<i32>), c"expect == mt.Call()");
+                    check_eq!(expect, CallHelper::call(mt as *mut CallHelper<i32>), c"expect == mt.Call()");
                     WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), code_pointer);
                 }
             }
@@ -434,7 +429,7 @@ impl MultipleReturnTest {
             let expect = return_count.wrapping_sub(1);
             rt::object!(caller_zone = Zone::construct(allocator, c"ReturnLastValue".as_ptr()));
             rt::object!(
-                mt = RawMachineAssemblerTester::<i32>::construct_i32(
+                mt = RawMachineAssemblerTester::<i32>::construct(
                     TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     caller_zone
                 )
@@ -445,10 +440,7 @@ impl MultipleReturnTest {
                     rt::base_after::<CallHelper<i32>, _, _>(mt),
                     code_pointer.value() as isize,
                 ),
-                RawMachineAssembler::pointer_constant(
-                    rt::base_after::<CallHelper<i32>, _, _>(mt),
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                RawMachineAssembler::pointer_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), ptr::null_mut()),
             ];
             let call = RawMachineAssembler::add_node_with_input_count(
                 rt::base_after::<CallHelper<i32>, _, _>(mt),
@@ -464,7 +456,7 @@ impl MultipleReturnTest {
                 to_int32(
                     rt::base_after::<CallHelper<i32>, _, _>(mt),
                     type_,
-                    RawMachineAssembler::add_node_with_n1(
+                    RawMachineAssembler::add_node_with_n1_operator(
                         rt::base_after::<CallHelper<i32>, _, _>(mt),
                         CommonOperatorBuilder::projection(
                             RawMachineAssembler::common(rt::base_after::<CallHelper<i32>, _, _>(mt)),
@@ -474,7 +466,7 @@ impl MultipleReturnTest {
                     ),
                 ),
             );
-            check_eq!(expect, CallHelper::<i32>::call(mt as *mut CallHelper<i32>), c"expect == mt.Call()");
+            check_eq!(expect, CallHelper::call(mt as *mut CallHelper<i32>), c"expect == mt.Call()");
             WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), code_pointer);
         }
     }
@@ -555,7 +547,7 @@ impl MultipleReturnTest {
                 // Generate caller.
                 rt::object!(caller_zone = Zone::construct(allocator, c"ReturnSumOfReturns".as_ptr()));
                 rt::object!(
-                    mt = RawMachineAssemblerTester::<i32>::construct_i32(
+                    mt = RawMachineAssemblerTester::<i32>::construct(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         caller_zone
                     )
@@ -566,10 +558,7 @@ impl MultipleReturnTest {
                         rt::base_after::<CallHelper<i32>, _, _>(mt),
                         code_pointer.value() as isize,
                     ),
-                    RawMachineAssembler::pointer_constant(
-                        rt::base_after::<CallHelper<i32>, _, _>(mt),
-                        std::ptr::null_mut::<rt::c_void>(),
-                    ),
+                    RawMachineAssembler::pointer_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), ptr::null_mut()),
                 ];
                 let call = RawMachineAssembler::add_node_with_input_count(
                     rt::base_after::<CallHelper<i32>, _, _>(mt),
@@ -590,7 +579,7 @@ impl MultipleReturnTest {
                         to_int32(
                             rt::base_after::<CallHelper<i32>, _, _>(mt),
                             type_,
-                            RawMachineAssembler::add_node_with_n1(
+                            RawMachineAssembler::add_node_with_n1_operator(
                                 rt::base_after::<CallHelper<i32>, _, _>(mt),
                                 CommonOperatorBuilder::projection(
                                     RawMachineAssembler::common(rt::base_after::<CallHelper<i32>, _, _>(mt)),
@@ -602,7 +591,7 @@ impl MultipleReturnTest {
                     );
                 }
                 RawMachineAssembler::return_(rt::base_after::<CallHelper<i32>, _, _>(mt), result);
-                let _cmp = cmp_eq_impl_i32_lhs::<u32>(expect, CallHelper::<i32>::call(mt as *mut CallHelper<i32>));
+                let _cmp = cmp_eq_impl_i32_lhs(expect, CallHelper::call(mt as *mut CallHelper<i32>));
                 rt::check!(_cmp, v8_fatal, c"expect == mt.Call()");
                 WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), code_pointer);
             }
@@ -625,7 +614,7 @@ pub struct MultipleReturnTestVtable {
 pub static MULTIPLE_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<MultipleReturnTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MultipleReturnTestVtable {
             destroy: MultipleReturnTest::destroy,
             delete: |p0| unsafe {
@@ -662,7 +651,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestReturnMultipleValuesLargeFrame".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 389), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 389), UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestTestReturnMultipleValuesLargeFrameTest>, UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest>(TestFactoryImpl::<MultipleReturnTestTestReturnMultipleValuesLargeFrameTest>::new_multiple_return_test_test_return_multiple_values_large_frame_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestReturnMultipleValuesLargeFrame".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 389), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 389), UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestTestReturnMultipleValuesLargeFrameTest>(TestFactoryImpl::<MultipleReturnTestTestReturnMultipleValuesLargeFrameTest>::new_multiple_return_test_test_return_multiple_values_large_frame_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -696,7 +685,7 @@ pub static MULTIPLE_RETURN_TEST_TEST_RETURN_MULTIPLE_VALUES_LARGE_FRAME_TEST_VTA
     rt::VTable<MultipleReturnTestTestReturnMultipleValuesLargeFrameTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestTestReturnMultipleValuesLargeFrameTestVtable {
         destroy: MultipleReturnTestTestReturnMultipleValuesLargeFrameTest::destroy,
         delete: |p0| unsafe {
@@ -731,7 +720,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT32_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_multiple_return_test_return_multiple_int32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 395), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 395), UniquePtrMultipleReturnTestReturnMultipleInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnMultipleInt32Test>, UniquePtrMultipleReturnTestReturnMultipleInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleInt32Test>::new_multiple_return_test_return_multiple_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleInt32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 395), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 395), UniquePtrMultipleReturnTestReturnMultipleInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnMultipleInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleInt32Test>::new_multiple_return_test_return_multiple_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -761,7 +750,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT32_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnMultipleInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnMultipleInt32TestVtable {
         destroy: MultipleReturnTestReturnMultipleInt32Test::destroy,
         delete: |p0| unsafe {
@@ -796,7 +785,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT64_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_multiple_return_test_return_multiple_int64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 397), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 397), UniquePtrMultipleReturnTestReturnMultipleInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnMultipleInt64Test>, UniquePtrMultipleReturnTestReturnMultipleInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleInt64Test>::new_multiple_return_test_return_multiple_int64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleInt64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 397), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 397), UniquePtrMultipleReturnTestReturnMultipleInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnMultipleInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleInt64Test>::new_multiple_return_test_return_multiple_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -826,7 +815,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_INT64_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnMultipleInt64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnMultipleInt64TestVtable {
         destroy: MultipleReturnTestReturnMultipleInt64Test::destroy,
         delete: |p0| unsafe {
@@ -861,7 +850,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT32_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_multiple_return_test_return_multiple_float32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 399), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 399), UniquePtrMultipleReturnTestReturnMultipleFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnMultipleFloat32Test>, UniquePtrMultipleReturnTestReturnMultipleFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleFloat32Test>::new_multiple_return_test_return_multiple_float32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleFloat32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 399), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 399), UniquePtrMultipleReturnTestReturnMultipleFloat32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnMultipleFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleFloat32Test>::new_multiple_return_test_return_multiple_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -891,7 +880,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT32_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnMultipleFloat32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnMultipleFloat32TestVtable {
         destroy: MultipleReturnTestReturnMultipleFloat32Test::destroy,
         delete: |p0| unsafe {
@@ -926,7 +915,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT64_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_multiple_return_test_return_multiple_float64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 400), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 400), UniquePtrMultipleReturnTestReturnMultipleFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnMultipleFloat64Test>, UniquePtrMultipleReturnTestReturnMultipleFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleFloat64Test>::new_multiple_return_test_return_multiple_float64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnMultipleFloat64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 400), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 400), UniquePtrMultipleReturnTestReturnMultipleFloat64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnMultipleFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnMultipleFloat64Test>::new_multiple_return_test_return_multiple_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -956,7 +945,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_MULTIPLE_FLOAT64_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnMultipleFloat64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnMultipleFloat64TestVtable {
         destroy: MultipleReturnTestReturnMultipleFloat64Test::destroy,
         delete: |p0| unsafe {
@@ -986,7 +975,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT32_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_multiple_return_test_return_last_value_int32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 404), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 404), UniquePtrMultipleReturnTestReturnLastValueInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnLastValueInt32Test>, UniquePtrMultipleReturnTestReturnLastValueInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueInt32Test>::new_multiple_return_test_return_last_value_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueInt32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 404), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 404), UniquePtrMultipleReturnTestReturnLastValueInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnLastValueInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueInt32Test>::new_multiple_return_test_return_last_value_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1016,7 +1005,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT32_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnLastValueInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnLastValueInt32TestVtable {
         destroy: MultipleReturnTestReturnLastValueInt32Test::destroy,
         delete: |p0| unsafe {
@@ -1046,7 +1035,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT64_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_multiple_return_test_return_last_value_int64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 408)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 408), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 408), UniquePtrMultipleReturnTestReturnLastValueInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnLastValueInt64Test>, UniquePtrMultipleReturnTestReturnLastValueInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueInt64Test>::new_multiple_return_test_return_last_value_int64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueInt64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 408)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 408), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 408), UniquePtrMultipleReturnTestReturnLastValueInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnLastValueInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueInt64Test>::new_multiple_return_test_return_last_value_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1076,7 +1065,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_INT64_TEST_VTABLE: rt::Const<(
     rt::VTable<MultipleReturnTestReturnLastValueInt64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnLastValueInt64TestVtable {
         destroy: MultipleReturnTestReturnLastValueInt64Test::destroy,
         delete: |p0| unsafe {
@@ -1106,7 +1095,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT32_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_multiple_return_test_return_last_value_float32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 412), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 412), UniquePtrMultipleReturnTestReturnLastValueFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnLastValueFloat32Test>, UniquePtrMultipleReturnTestReturnLastValueFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueFloat32Test>::new_multiple_return_test_return_last_value_float32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueFloat32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 412), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 412), UniquePtrMultipleReturnTestReturnLastValueFloat32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnLastValueFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueFloat32Test>::new_multiple_return_test_return_last_value_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1136,7 +1125,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT32_TEST_VTABLE: rt::Const
     rt::VTable<MultipleReturnTestReturnLastValueFloat32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnLastValueFloat32TestVtable {
         destroy: MultipleReturnTestReturnLastValueFloat32Test::destroy,
         delete: |p0| unsafe {
@@ -1166,7 +1155,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT64_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_multiple_return_test_return_last_value_float64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 415)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 415), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 415), UniquePtrMultipleReturnTestReturnLastValueFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnLastValueFloat64Test>, UniquePtrMultipleReturnTestReturnLastValueFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueFloat64Test>::new_multiple_return_test_return_last_value_float64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnLastValueFloat64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 415)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 415), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 415), UniquePtrMultipleReturnTestReturnLastValueFloat64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnLastValueFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnLastValueFloat64Test>::new_multiple_return_test_return_last_value_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1196,7 +1185,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_LAST_VALUE_FLOAT64_TEST_VTABLE: rt::Const
     rt::VTable<MultipleReturnTestReturnLastValueFloat64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnLastValueFloat64TestVtable {
         destroy: MultipleReturnTestReturnLastValueFloat64Test::destroy,
         delete: |p0| unsafe {
@@ -1227,7 +1216,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT32_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_multiple_return_test_return_sum_of_returns_int32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 419)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 419), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 419), UniquePtrMultipleReturnTestReturnSumOfReturnsInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnSumOfReturnsInt32Test>, UniquePtrMultipleReturnTestReturnSumOfReturnsInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsInt32Test>::new_multiple_return_test_return_sum_of_returns_int32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsInt32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 419)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 419), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 419), UniquePtrMultipleReturnTestReturnSumOfReturnsInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnSumOfReturnsInt32Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsInt32Test>::new_multiple_return_test_return_sum_of_returns_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1257,7 +1246,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT32_TEST_VTABLE: rt::Con
     rt::VTable<MultipleReturnTestReturnSumOfReturnsInt32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnSumOfReturnsInt32TestVtable {
         destroy: MultipleReturnTestReturnSumOfReturnsInt32Test::destroy,
         delete: |p0| unsafe {
@@ -1288,7 +1277,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT64_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_multiple_return_test_return_sum_of_returns_int64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 423)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 423), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 423), UniquePtrMultipleReturnTestReturnSumOfReturnsInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnSumOfReturnsInt64Test>, UniquePtrMultipleReturnTestReturnSumOfReturnsInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsInt64Test>::new_multiple_return_test_return_sum_of_returns_int64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsInt64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 423)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 423), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 423), UniquePtrMultipleReturnTestReturnSumOfReturnsInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnSumOfReturnsInt64Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsInt64Test>::new_multiple_return_test_return_sum_of_returns_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1318,7 +1307,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_INT64_TEST_VTABLE: rt::Con
     rt::VTable<MultipleReturnTestReturnSumOfReturnsInt64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnSumOfReturnsInt64TestVtable {
         destroy: MultipleReturnTestReturnSumOfReturnsInt64Test::destroy,
         delete: |p0| unsafe {
@@ -1349,7 +1338,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT32_TEST_TEST_INFO: rt
 
 pub unsafe fn start_multiple_return_test_return_sum_of_returns_float32_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 427), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 427), UniquePtrMultipleReturnTestReturnSumOfReturnsFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnSumOfReturnsFloat32Test>, UniquePtrMultipleReturnTestReturnSumOfReturnsFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsFloat32Test>::new_multiple_return_test_return_sum_of_returns_float32_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsFloat32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 427), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 427), UniquePtrMultipleReturnTestReturnSumOfReturnsFloat32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnSumOfReturnsFloat32Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsFloat32Test>::new_multiple_return_test_return_sum_of_returns_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1379,7 +1368,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT32_TEST_VTABLE: rt::C
     rt::VTable<MultipleReturnTestReturnSumOfReturnsFloat32TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnSumOfReturnsFloat32TestVtable {
         destroy: MultipleReturnTestReturnSumOfReturnsFloat32Test::destroy,
         delete: |p0| unsafe {
@@ -1410,7 +1399,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT64_TEST_TEST_INFO: rt
 
 pub unsafe fn start_multiple_return_test_return_sum_of_returns_float64_test_test_info() {
     *MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 430)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 430), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 430), UniquePtrMultipleReturnTestReturnSumOfReturnsFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MultipleReturnTestReturnSumOfReturnsFloat64Test>, UniquePtrMultipleReturnTestReturnSumOfReturnsFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsFloat64Test>::new_multiple_return_test_return_sum_of_returns_float64_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MultipleReturnTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReturnSumOfReturnsFloat64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 430)).0, get_type_id_multiple_return_test(), SuiteApiResolver::<MultipleReturnTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 430), SuiteApiResolver::<MultipleReturnTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/multiple-return-unittest.cc".as_ptr(), 430), UniquePtrMultipleReturnTestReturnSumOfReturnsFloat64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMultipleReturnTestReturnSumOfReturnsFloat64Test>(TestFactoryImpl::<MultipleReturnTestReturnSumOfReturnsFloat64Test>::new_multiple_return_test_return_sum_of_returns_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1440,7 +1429,7 @@ pub static MULTIPLE_RETURN_TEST_RETURN_SUM_OF_RETURNS_FLOAT64_TEST_VTABLE: rt::C
     rt::VTable<MultipleReturnTestReturnSumOfReturnsFloat64TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MultipleReturnTestReturnSumOfReturnsFloat64TestVtable {
         destroy: MultipleReturnTestReturnSumOfReturnsFloat64Test::destroy,
         delete: |p0| unsafe {

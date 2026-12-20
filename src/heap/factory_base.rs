@@ -4,6 +4,7 @@
 //
 // From src/heap/factory-base-inl.h, src/heap/factory-base.cc, src/heap/factory-base.h
 
+use std::marker::PhantomData;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::NULL_ADDRESS;
@@ -12,9 +13,7 @@ use crate::lib::math::isnan_f64;
 use crate::lib::optional::{OptionalSharedObjectConditionalSafePublishGuard, optional};
 use crate::lib::string_view::string_view;
 use crate::src::ast::{ast, ast_value_factory, modules};
-use crate::src::ast::ast::{
-    FunctionLiteral, NewNumber, NullValue, TheHoleValue, ToBoolean, UndefinedValue, UninitializedValue,
-};
+use crate::src::ast::ast::{FunctionLiteral, NewNumber, NullValue, TheHoleValue, UndefinedValue, UninitializedValue};
 use crate::src::ast::ast_source_ranges::SourceRange;
 use crate::src::ast::ast_value_factory::EmptyString;
 use crate::src::ast::modules::NewFixedArray;
@@ -26,6 +25,7 @@ use crate::src::base::strong_alias::{AdaptArguments, JSDispatchHandle};
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::base::vector::{ConstVector, Vector, one_byte_vector, one_byte_vector_with_length};
 use crate::src::builtins::builtins::{Builtin, Builtins};
+use crate::src::builtins::builtins_intl::Deref;
 use crate::src::codegen::compiler::{CreateAndSetUncompiledData, NewWeakFixedArray};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
@@ -37,9 +37,8 @@ use crate::src::common::globals::{
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::base::logging::cmp_ge_impl_u32_2;
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::{throw_new_error_3, throw_new_error_4};
+use crate::src::execution::isolate::{assign_return_on_exception_4, throw_new_error, throw_new_error_2};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles;
 use crate::src::handles::handles::{
@@ -143,14 +142,12 @@ use crate::src::objects::string::{
 };
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, ForInEnumeratorHolder};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionString,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionString};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData};
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, Union3, UnionBigIntFixedArray, UnionStringFixedArray};
+use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, Union3, UnionStringFixedArray};
 use crate::src::roots::roots;
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
 use crate::src::sandbox::isolate::{ForSandbox, IsolateForSandbox};
@@ -205,11 +202,12 @@ pub struct NewCodeOptions {
 #[derive(Clone, Copy)]
 pub struct FactoryBase<Impl> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Impl>,
+    pub _of: PhantomData<Impl>,
 }
 
 impl FactoryBase<Factory> {
     #[inline]
+    // DCHECK(std::all_of(str.begin(), str.end(), [](char c) { return static_cast<unsigned char>(c) <= 0x7f; }));
     pub unsafe fn internalize_string(this: *mut Self, str_: string_view) -> handles::Handle<InternalizedString> {
         Self::internalize_string_u8::<isolate::Isolate>(this, one_byte_vector_with_length(str_.data(), str_.size()))
     }
@@ -221,12 +219,7 @@ impl FactoryBase<Factory> {
         right: handles::Handle<InternalizedString>,
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
-        Self::new_cons_string_left_handle(
-            this,
-            left,
-            handles::Handle::<String>::from_handle::<InternalizedString>(right),
-            allocation,
-        )
+        Self::new_cons_string_left_handle(this, left, handles::Handle::from_handle(right), allocation)
     }
 
     #[inline]
@@ -238,248 +231,249 @@ impl FactoryBase<Factory> {
     }
 
     #[inline]
+    pub unsafe fn bigint_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::bigint_map(isolate::Isolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
     pub unsafe fn calendar_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::calendar_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::calendar_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn call_site_info_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::call_site_info_symbol(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::call_site_info_symbol(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn case_first_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::case_first_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::case_first_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn collation_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::collation_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::collation_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn constructor_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::constructor_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::constructor_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
+    }
+
+    #[inline]
+    pub unsafe fn context_cell_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::context_cell_map(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn empty_enum_cache(this: *mut Self) -> handles::Handle<EnumCache> {
-        handles::Handle::<EnumCache>::from_handle::<ReadOnly<EnumCache>>(roots::RootsTable::empty_enum_cache(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_enum_cache(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> {
-        handles::Handle::<FixedArray>::from_handle::<ReadOnly<FixedArray>>(roots::RootsTable::empty_fixed_array(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_fixed_array(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn empty_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::empty_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn false_value(this: *mut Self) -> handles::Handle<False> {
-        handles::Handle::<False>::from_handle::<ReadOnly<False>>(roots::RootsTable::false_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::false_value(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn first_day_of_week_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::first_day_of_week_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::first_day_of_week_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn fixed_array_map(this: *mut Self) -> handles::Handle<Map> {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::fixed_array_map(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::fixed_array_map(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn get_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_string(isolate::Isolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
+    pub unsafe fn hash_table_hole_value(this: *mut Self) -> handles::Handle<HashTableHole> {
+        handles::Handle::from_handle(roots::RootsTable::hash_table_hole_value(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn heap_number_map(this: *mut Self) -> handles::Handle<Map> {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::heap_number_map(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::heap_number_map(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
+    }
+
+    #[inline]
+    pub unsafe fn hole_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::hole_map(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn hour_cycle_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hour_cycle_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hour_cycle_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::iterator_symbol(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::iterator_symbol(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn length_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::length_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::length_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn name_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::name_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::name_string(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn nan_value(this: *mut Self) -> handles::Handle<HeapNumber> {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::nan_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::nan_value(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn null_value(this: *mut Self) -> handles::Handle<Null> {
-        handles::Handle::<Null>::from_handle::<ReadOnly<Null>>(roots::RootsTable::null_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::null_value(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn numbering_system_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::numbering_system_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::numbering_system_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn numeric_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::numeric_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::numeric_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn prototype_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::prototype_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::prototype_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn set_string_2(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_string_2(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_string_2(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn smallest_unit_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::smallest_unit_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::smallest_unit_string(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn the_hole_value(this: *mut Self) -> handles::Handle<TheHole> {
-        handles::Handle::<TheHole>::from_handle::<ReadOnly<TheHole>>(roots::RootsTable::the_hole_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::the_hole_value(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn to_string_tag_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::to_string_tag_symbol(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::to_string_tag_symbol(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn true_value(this: *mut Self) -> handles::Handle<True> {
-        handles::Handle::<True>::from_handle::<ReadOnly<True>>(roots::RootsTable::true_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::true_value(isolate::Isolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
+    pub unsafe fn undefined_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::undefined_map(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn undefined_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::undefined_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::undefined_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn undefined_value(this: *mut Self) -> handles::Handle<Undefined> {
-        handles::Handle::<Undefined>::from_handle::<ReadOnly<Undefined>>(roots::RootsTable::undefined_value(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::undefined_value(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> {
-        handles::Handle::<UninitializedHole>::from_handle::<ReadOnly<UninitializedHole>>(
-            roots::RootsTable::uninitialized_value(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uninitialized_value(isolate::Isolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn unit_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unit_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unit_string(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn value_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::value_string(isolate::Isolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::value_string(isolate::Isolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn wasm_null(this: *mut Self) -> handles::Handle<WasmNull> {
-        handles::Handle::<WasmNull>::from_handle::<ReadOnly<WasmNull>>(roots::RootsTable::wasm_null(
-            isolate::Isolate::roots_table(Self::isolate(this)),
-        ))
-    }
-
-    /// Converts the given boolean condition to JavaScript boolean value.
-    #[inline]
-    pub unsafe fn to_boolean(this: *mut Self, value: bool) -> handles::Handle<Boolean> {
-        if value {
-            cast::<handles::Handle<True>, handles::Handle<Boolean>, Boolean, True>(Self::true_value(
-                Self::impl_(this) as *mut Self
-            ))
-        } else {
-            cast::<handles::Handle<False>, handles::Handle<Boolean>, Boolean, False>(Self::false_value(
-                Self::impl_(this) as *mut Self,
-            ))
-        }
+        handles::Handle::from_handle(roots::RootsTable::wasm_null(isolate::Isolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
@@ -505,15 +499,15 @@ impl FactoryBase<Factory> {
         CallSiteInfo::construct(
             result,
             &raw const witness,
-            unwrap_allocation_arg_direct_handle_2::<JSAny>(*args),
-            TaggedUnion::<Union<JSFunction, Smi>, TaggedObject>::from_tagged_union::<Union<Smi, JSFunction>>(
-                unwrap_allocation_arg_direct_handle_2::<Union<Smi, JSFunction>>(*args_2),
+            unwrap_allocation_arg(*args),
+            TaggedUnion::from_tagged_union(
+                unwrap_allocation_arg::<_, TaggedUnion<Union<Smi, JSFunction>, TaggedObject>>(*args_2),
             ),
-            unwrap_allocation_arg_2::<Union3<Code, BytecodeArray, Undefined>>(*args_3),
-            *unwrap_allocation_arg::<i32>(args_4),
-            *unwrap_allocation_arg::<i32>(args_5),
+            unwrap_allocation_arg(*args_3),
+            *unwrap_allocation_arg_2(args_4),
+            *unwrap_allocation_arg_2(args_5),
         );
-        direct_handle_ptr::<CallSiteInfo>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -536,12 +530,12 @@ impl FactoryBase<Factory> {
         ErrorStackData::construct(
             result,
             &raw const witness,
-            TaggedUnion::<UnionBigIntFixedArray, TaggedObject>::from_tagged_union::<UnionStringFixedArray>(
-                unwrap_allocation_arg_direct_handle_2::<UnionStringFixedArray>(*args),
+            TaggedUnion::from_tagged_union(
+                unwrap_allocation_arg::<_, TaggedUnion<UnionStringFixedArray, TaggedObject>>(*args),
             ),
-            unwrap_allocation_arg_direct_handle::<StackTraceInfo>(*args_2),
+            unwrap_allocation_arg(*args_2),
         );
-        direct_handle_ptr::<ErrorStackData>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -567,12 +561,12 @@ impl FactoryBase<Factory> {
         ForInEnumeratorHolder::construct(
             result,
             &raw const witness,
-            unwrap_allocation_arg_direct_handle::<Map>(*args),
-            unwrap_allocation_arg_direct_handle::<FixedArray>(*args_2),
-            *unwrap_allocation_arg::<TaggedSmi>(args_3),
-            *unwrap_allocation_arg::<TaggedSmi>(args_4),
+            unwrap_allocation_arg(*args),
+            unwrap_allocation_arg(*args_2),
+            *unwrap_allocation_arg_2(args_3),
+            *unwrap_allocation_arg_2(args_4),
         );
-        direct_handle_ptr::<ForInEnumeratorHolder>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -597,17 +591,11 @@ impl FactoryBase<Factory> {
         PromiseCapability::construct(
             result,
             &raw const witness,
-            <TaggedUnion<Union<JSReceiver, Undefined>>>::from_tagged::<JSPromise>(
-                unwrap_allocation_arg_direct_handle::<JSPromise>(*args),
-            ),
-            TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSFunction>(unwrap_allocation_arg_direct_handle::<
-                JSFunction,
-            >(*args_2)),
-            TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSFunction>(unwrap_allocation_arg_direct_handle::<
-                JSFunction,
-            >(*args_3)),
+            TaggedUnion::from_tagged(unwrap_allocation_arg::<_, Tagged<JSPromise>>(*args)),
+            TaggedUnion::from_tagged(unwrap_allocation_arg::<_, Tagged<JSFunction>>(*args_2)),
+            TaggedUnion::from_tagged(unwrap_allocation_arg::<_, Tagged<JSFunction>>(*args_3)),
         );
-        direct_handle_ptr::<PromiseCapability>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -634,13 +622,13 @@ impl FactoryBase<Factory> {
         PromiseResolveThenableJobTask::construct(
             result,
             &raw const witness,
-            unwrap_allocation_arg_direct_handle::<JSPromise>(*args),
-            unwrap_allocation_arg_direct_handle::<JSReceiver>(*args_2),
-            unwrap_allocation_arg_direct_handle::<JSReceiver>(*args_3),
-            unwrap_allocation_arg_direct_handle::<Context>(*args_4),
-            unwrap_allocation_arg_object_handle(*args_5),
+            unwrap_allocation_arg(*args),
+            unwrap_allocation_arg(*args_2),
+            unwrap_allocation_arg(*args_3),
+            unwrap_allocation_arg(*args_4),
+            unwrap_allocation_arg(*args_5),
         );
-        direct_handle_ptr::<PromiseResolveThenableJobTask>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -667,13 +655,13 @@ impl FactoryBase<Factory> {
         WasmInternalFunction::construct(
             result,
             &raw const witness,
-            *unwrap_allocation_arg::<*mut isolate::Isolate>(args),
-            unwrap_allocation_arg_2::<Union<WasmTrustedInstanceData, WasmImportData>>(*args_2),
-            *unwrap_allocation_arg::<i32>(args_3),
-            *unwrap_allocation_arg::<WasmCodePointer>(args_4),
-            *unwrap_allocation_arg::<*const CanonicalSig>(args_5),
+            *unwrap_allocation_arg_2(args),
+            unwrap_allocation_arg(*args_2),
+            *unwrap_allocation_arg_2(args_3),
+            *unwrap_allocation_arg_2(args_4),
+            *unwrap_allocation_arg_2(args_5),
         );
-        direct_handle_ptr::<WasmInternalFunction>(result, Self::isolate(this))
+        direct_handle_ptr(result, Self::isolate(this))
     }
 
     #[inline]
@@ -702,7 +690,7 @@ impl FactoryBase<Factory> {
         args_2: *mut handles::DirectHandle<String>,
         args_3: *mut i32,
     ) -> handles::DirectHandle<Script> {
-        Self::make_with_allocation_ref::<Script, String, i32, Script, Tagged<Script>, Tagged<String>>(
+        Self::make_with_allocation_ref::<Script, _, _, _, Tagged<Script>, Tagged<String>>(
             this,
             AllocationType::Old,
             args,
@@ -725,7 +713,7 @@ impl FactoryBase<Factory> {
         let p = HeapObject::operator_new(size_of::<UninitializedHeapNumber>(), &raw const witness)
             as *mut UninitializedHeapNumber;
         UninitializedHeapNumber::construct(p, &raw const witness);
-        handle_ptr::<UninitializedHeapNumber>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 
     /// Numbers (e.g. literals) are allocated in old space by the parser.
@@ -735,12 +723,12 @@ impl FactoryBase<Factory> {
         // Materialize as a SMI if possible.
         let mut int_value: i32 = 0;
         if double_to_smi_integer(value, &raw mut int_value) {
-            return handles::Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+            return handles::Handle::from_handle(handle::<Smi, TaggedSmi>(
                 Smi::from_int(int_value),
                 Self::isolate(this),
             ));
         }
-        handles::Handle::from_handle::<HeapNumber>(Self::new_heap_number_old(this, value))
+        handles::Handle::from_handle(Self::new_heap_number_old(this, value))
     }
 
     #[inline]
@@ -748,24 +736,21 @@ impl FactoryBase<Factory> {
         // Materialize as a SMI if possible.
         let mut int_value: i32 = 0;
         if double_to_smi_integer(value, &raw mut int_value) {
-            return handles::Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
+            return handles::Handle::from_handle(handle::<Smi, TaggedSmi>(
                 Smi::from_int(int_value),
                 Self::isolate(this),
             ));
         }
-        handles::Handle::from_handle::<HeapNumber>(Self::new_heap_number_young(this, value))
+        handles::Handle::from_handle(Self::new_heap_number_young(this, value))
     }
 
     #[inline]
     pub unsafe fn new_number_from_int(this: *mut Self, value: i32) -> handles::Handle<Number> {
-        if Smi::is_valid::<i32>(value) {
-            return handles::Handle::from_handle::<Smi>(handle::<TaggedSmi, Smi>(
-                Smi::from_int(value),
-                Self::isolate(this),
-            ));
+        if Smi::is_valid(value) {
+            return handles::Handle::from_handle(handle::<Smi, TaggedSmi>(Smi::from_int(value), Self::isolate(this)));
         }
         // Bypass NewNumber to avoid various redundant checks.
-        handles::Handle::from_handle::<HeapNumber>(Self::new_heap_number_young(this, fast_i2_d(value)))
+        handles::Handle::from_handle(Self::new_heap_number_young(this, fast_i2_d(value)))
     }
 
     #[inline]
@@ -773,7 +758,7 @@ impl FactoryBase<Factory> {
         // We can't use Smi::is_valid() here because that operates on a signed
         // intptr_t, and casting from size_t could create a bogus sign bit.
         if value <= Smi::MAX_VALUE as usize {
-            return handles::DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            return handles::DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_intptr(value as isize),
                 Self::isolate(this),
             ));
@@ -798,7 +783,7 @@ impl FactoryBase<Factory> {
         );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
-        handle_ptr::<HeapNumber>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 
     #[inline]
@@ -816,7 +801,7 @@ impl FactoryBase<Factory> {
             OptionalSharedObjectConditionalSafePublishGuard,
             publish_guard = OptionalSharedObjectConditionalSafePublishGuard::new()
         );
-        OptionalSharedObjectConditionalSafePublishGuard::emplace_0::<
+        OptionalSharedObjectConditionalSafePublishGuard::emplace_with_2_args::<
             *mut HeapObject,
             AllocationType,
             *mut HeapObject,
@@ -826,7 +811,7 @@ impl FactoryBase<Factory> {
         );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
-        handle_ptr::<HeapNumber>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 
     #[inline]
@@ -846,30 +831,29 @@ impl FactoryBase<Factory> {
         );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
-        handle_ptr::<HeapNumber>(p, Self::isolate(this))
+        handle_ptr(p, Self::isolate(this))
     }
 
     /// Create an empty AccessorPair in old space.
     pub unsafe fn new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> {
-        indirect_handle_with_isolate::<AccessorPair>(
-            Self::make::<AccessorPair, isolate::Isolate, { AllocationType::Old as u8 }>(this),
+        indirect_handle_with_isolate(
+            Self::make::<AccessorPair, { AllocationType::Old as u8 }, isolate::Isolate>(this),
             Self::isolate(this),
         )
     }
 
     pub unsafe fn new_code(this: *mut Self, options: *const NewCodeOptions) -> handles::Handle<Code> {
         let wrapper = Self::new_code_wrapper::<isolate::Isolate>(this);
-        let map = <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).code_map());
+        let map = Tagged::from_tagged_read_only(Self::read_only_roots(this).code_map());
         let size = Map::instance_size(map.arrow());
-        let code =
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(Self::allocate_raw_with_immortal_map(
-                this,
-                size,
-                AllocationType::Trusted,
-                map,
-                AllocationAlignment::TaggedAligned,
-                AllocationHint::new(),
-            ));
+        let code = trusted_cast::<Code, HeapObject, _, Tagged<Code>>(Self::allocate_raw_with_immortal_map(
+            this,
+            size,
+            AllocationType::Trusted,
+            map,
+            AllocationAlignment::TaggedAligned,
+            AllocationHint::new(),
+        ));
         // Allocates the Code object's self-indirect pointer in the Trusted Pointer
         // Table (TPT) in an unpublished state. Due to the split initialization of
         // Code and InstructionStream, publication is deferred to
@@ -901,25 +885,32 @@ impl FactoryBase<Factory> {
         Code::set_js_dispatch_handle(code.arrow(), NULL_JS_DISPATCH_HANDLE);
         // Set bytecode/interpreter data or deoptimization data.
         if code_kind_uses_bytecode_or_interpreter_data((*options).kind) {
+            // DCHECK(options.deoptimization_data.is_null());
             let data = (*options).bytecode_or_interpreter_data.to_handle_checked().deref_3();
+            // DCHECK(is_bytecode_array(data) || is_interpreter_data(data));
             Code::set_bytecode_or_interpreter_data(code.arrow(), data, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         } else if code_kind_uses_deoptimization_data((*options).kind) {
+            // DCHECK(options.bytecode_or_interpreter_data.is_null());
             Code::set_deoptimization_data(
                 code.arrow(),
                 (*options).deoptimization_data.to_handle_checked().deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
+            // DCHECK(options.deoptimization_data.is_null());
+            // DCHECK(options.bytecode_or_interpreter_data.is_null());
             Code::clear_deoptimization_data_and_interpreter_data(code.arrow());
         }
         // Set bytecode offset table or source position table.
         if code_kind_uses_bytecode_offset_table((*options).kind) {
+            // DCHECK(options.source_position_table.is_null());
             Code::set_bytecode_offset_table(
                 code.arrow(),
                 (*options).bytecode_offset_table.to_handle_checked().deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else if code_kind_may_lack_source_position_table((*options).kind) {
+            // DCHECK(options.bytecode_offset_table.is_null());
             let mut table = handles::Handle::<TrustedByteArray>::new();
             if (*options).source_position_table.to_handle(&raw mut table) {
                 Code::set_source_position_table(code.arrow(), table.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -927,6 +918,7 @@ impl FactoryBase<Factory> {
                 Code::clear_source_position_table_and_bytecode_offset_table(code.arrow());
             }
         } else {
+            // DCHECK(options.bytecode_offset_table.is_null());
             Code::set_source_position_table(
                 code.arrow(),
                 (*options).source_position_table.to_handle_checked().deref(),
@@ -936,6 +928,7 @@ impl FactoryBase<Factory> {
         // Set instruction stream and entrypoint.
         let mut istream = handles::Handle::<InstructionStream>::new();
         if (*options).instruction_stream.to_handle(&raw mut istream) {
+            // DCHECK_EQ(options.instruction_start, NULL_ADDRESS);
             // This avoids setting the instruction stream start which would publish the
             // object. See `InstructionStream::finalize()` for the actual finalization
             // sequence.
@@ -944,12 +937,9 @@ impl FactoryBase<Factory> {
                 TaggedObject::from_tagged_impl(istream.deref().base.base),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            Code::set_instruction_start(
-                code.arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(Self::isolate(this)),
-                NULL_ADDRESS,
-            );
+            Code::set_instruction_start(code.arrow(), IsolateForSandbox::new(Self::isolate(this)), NULL_ADDRESS);
         } else {
+            // DCHECK_NE(options.instruction_start, NULL_ADDRESS);
             Code::set_raw_instruction_stream(
                 code.arrow(),
                 TaggedObject::from_tagged_impl(Smi::zero().base),
@@ -957,7 +947,7 @@ impl FactoryBase<Factory> {
             );
             Code::set_instruction_start_for_off_heap_builtin(
                 code.arrow(),
-                IsolateForSandbox::new::<isolate::Isolate>(Self::isolate(this)),
+                IsolateForSandbox::new(Self::isolate(this)),
                 (*options).instruction_start,
             );
             ExposedTrustedObject::publish(code.arrow() as *mut ExposedTrustedObject, Self::isolate(this));
@@ -965,7 +955,7 @@ impl FactoryBase<Factory> {
         }
         Code::set_wrapper(code.arrow(), wrapper.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Code::clear_padding(code.arrow());
-        handle::<Tagged<Code>, Code>(code, Self::isolate(this))
+        handle::<Code, Tagged<Code>>(code, Self::isolate(this))
     }
 
     /// Allocates a fixed array initialized with undefined values.
@@ -984,12 +974,13 @@ impl FactoryBase<Factory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<TrustedFixedArray> {
+        // DCHECK(allocation == AllocationType::Trusted || allocation == AllocationType::SharedTrusted);
         // TODO(saelo): Move this check to TrustedFixedArray::New once we have a RO
         // trusted space.
         if length == 0 {
             return Self::empty_trusted_fixed_array::<isolate::Isolate, heap::Heap>(this);
         }
-        TrustedFixedArray::make::<isolate::Isolate>(Self::isolate(this), length, allocation)
+        TrustedFixedArray::make(Self::isolate(this), length, allocation)
     }
 
     /// Allocate a new uninitialized fixed double array.
@@ -1000,7 +991,7 @@ impl FactoryBase<Factory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<FixedArrayBase> {
-        FixedDoubleArray::make::<isolate::Isolate, Factory>(Self::isolate(this), length, allocation)
+        FixedDoubleArray::make(Self::isolate(this), length, allocation)
     }
 
     /// Allocates a fixed array which may contain in-place weak references. The
@@ -1011,7 +1002,7 @@ impl FactoryBase<Factory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<WeakFixedArray> {
-        WeakFixedArray::make_isolate(Self::isolate(this), length, allocation, MaybeDirectHandle::<Object>::new())
+        WeakFixedArray::make_isolate(Self::isolate(this), length, allocation, MaybeDirectHandle::new())
     }
 
     /// The function returns a pre-allocated empty byte array for length = 0.
@@ -1021,7 +1012,7 @@ impl FactoryBase<Factory> {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> handles::Handle<ByteArray> {
-        ByteArray::make::<isolate::Isolate, Factory>(Self::isolate(this), length, allocation, alignment)
+        ByteArray::make(Self::isolate(this), length, allocation, alignment)
     }
 
     /// Allocates a trusted byte array in trusted space, initialized with zeros.
@@ -1033,7 +1024,7 @@ impl FactoryBase<Factory> {
         if length == 0 {
             return Self::empty_trusted_byte_array::<isolate::Isolate, heap::Heap>(this);
         }
-        TrustedByteArray::make::<isolate::Isolate>(Self::isolate(this), length, allocation_type)
+        TrustedByteArray::make(Self::isolate(this), length, allocation_type)
     }
 
     pub unsafe fn new_script(
@@ -1062,17 +1053,17 @@ impl FactoryBase<Factory> {
         // just put ThinStrings into a ConsString, which is slightly inefficient, but
         // nothing will go wrong.
         if is_thin_string_heap_object_with_acquire_load_tag(left.deref().base, ACQUIRE_LOAD) {
-            left = handles::DirectHandle::<String>::with_object(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(left.deref()).arrow(),
+            left = handles::DirectHandle::with_object(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(left.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         if is_thin_string_heap_object_with_acquire_load_tag(right.deref().base, ACQUIRE_LOAD) {
-            right = handles::DirectHandle::<String>::with_object(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(right.deref()).arrow(),
+            right = handles::DirectHandle::with_object(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(right.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
@@ -1089,14 +1080,14 @@ impl FactoryBase<Factory> {
         if length == 2 {
             let c1 = String::get_with_isolate(left.arrow().arrow().arrow(), 0, Self::isolate(this));
             let c2 = String::get_with_isolate(right.arrow().arrow().arrow(), 0, Self::isolate(this));
-            return MaybeDirectHandle::from_handle::<String>(
-                Self::make_or_find_two_character_string::<isolate::Isolate>(this, c1, c2),
-            );
+            return MaybeDirectHandle::from_handle(Self::make_or_find_two_character_string::<isolate::Isolate>(
+                this, c1, c2,
+            ));
         }
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String::MAX_LENGTH || length < 0 {
-            throw_new_error_3!(Self::isolate(this));
+            throw_new_error!(Self::isolate(this), new_invalid_string_length_error());
         }
         let left_is_one_byte = String::is_one_byte_representation(left.arrow().arrow().arrow());
         let right_is_one_byte = String::is_one_byte_representation(right.arrow().arrow().arrow());
@@ -1104,12 +1095,16 @@ impl FactoryBase<Factory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::MIN_LENGTH {
             // Note that neither of the two inputs can be a slice because:
+            // DCHECK(left->is_flat());
+            // DCHECK(right->is_flat());
             // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
             // background compilation will never end up here, because they only call
             // into this function with sufficiently long strings (see static_assert in
-            // concatenate_strings).
+            // ConcatenateStrings).
+            // DCHECK(!is_thin_string(*left));
+            // DCHECK(!is_thin_string(*right));
             if is_one_byte {
-                let result = handles::DirectHandle::<SeqOneByteString>::from_handle(
+                let result = handles::DirectHandle::from_handle(
                     Self::new_raw_one_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked(),
                 );
                 let no_gc = DisallowGarbageCollection::new();
@@ -1138,7 +1133,7 @@ impl FactoryBase<Factory> {
                 copy_chars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
                 return MaybeDirectHandle::from_direct_handle_seq_one_byte_string(result);
             }
-            let result = handles::DirectHandle::<SeqTwoByteString>::from_handle(
+            let result = handles::DirectHandle::from_handle(
                 Self::new_raw_two_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
@@ -1151,14 +1146,14 @@ impl FactoryBase<Factory> {
                 no_gc,
                 &raw const access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 left.deref(),
                 sink,
                 0,
                 String::length(left.arrow().arrow().arrow()),
                 &raw const access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 right.deref(),
                 sink.offset(String::length(left.arrow().arrow().arrow()) as isize),
                 0,
@@ -1167,7 +1162,7 @@ impl FactoryBase<Factory> {
             );
             return MaybeDirectHandle::from_direct_handle_seq_two_byte_string(result);
         }
-        MaybeDirectHandle::from_handle::<String>(Self::new_cons_string_string_2::<isolate::Isolate>(
+        MaybeDirectHandle::from_handle(Self::new_cons_string_string_2::<isolate::Isolate>(
             this,
             left,
             right,
@@ -1189,41 +1184,39 @@ impl FactoryBase<Factory> {
         // just put ThinStrings into a ConsString, which is slightly inefficient, but
         // nothing will go wrong.
         if is_thin_string_heap_object_with_acquire_load_tag(left.deref().base, ACQUIRE_LOAD) {
-            left = handles::Handle::<String>::with_object(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(left.deref()).arrow(),
+            left = handles::Handle::with_object(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(left.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         if is_thin_string_heap_object_with_acquire_load_tag(right.deref().base, ACQUIRE_LOAD) {
-            right = handles::Handle::<String>::with_object(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(right.deref()).arrow(),
+            right = handles::Handle::with_object(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(right.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         let left_length = String::length(left.arrow().arrow());
         if left_length == 0 {
-            return MaybeHandle::from_handle::<String>(right);
+            return MaybeHandle::from_handle(right);
         }
         let right_length = String::length(right.arrow().arrow());
         if right_length == 0 {
-            return MaybeHandle::from_handle::<String>(left);
+            return MaybeHandle::from_handle(left);
         }
         let length = left_length.wrapping_add(right_length);
         if length == 2 {
             let c1 = String::get_with_isolate(left.arrow().arrow(), 0, Self::isolate(this));
             let c2 = String::get_with_isolate(right.arrow().arrow(), 0, Self::isolate(this));
-            return MaybeHandle::from_handle::<String>(Self::make_or_find_two_character_string::<isolate::Isolate>(
-                this, c1, c2,
-            ));
+            return MaybeHandle::from_handle(Self::make_or_find_two_character_string::<isolate::Isolate>(this, c1, c2));
         }
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String::MAX_LENGTH || length < 0 {
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         let left_is_one_byte = String::is_one_byte_representation(left.arrow().arrow());
         let right_is_one_byte = String::is_one_byte_representation(right.arrow().arrow());
@@ -1231,10 +1224,14 @@ impl FactoryBase<Factory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::MIN_LENGTH {
             // Note that neither of the two inputs can be a slice because:
+            // DCHECK(left->is_flat());
+            // DCHECK(right->is_flat());
             // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
             // background compilation will never end up here, because they only call
             // into this function with sufficiently long strings (see static_assert in
-            // concatenate_strings).
+            // ConcatenateStrings).
+            // DCHECK(!is_thin_string(*left));
+            // DCHECK(!is_thin_string(*right));
             if is_one_byte {
                 let result =
                     Self::new_raw_one_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked();
@@ -1262,7 +1259,7 @@ impl FactoryBase<Factory> {
                     &raw const access_guard,
                 );
                 copy_chars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
-                return MaybeHandle::from_handle::<SeqOneByteString>(result);
+                return MaybeHandle::from_handle(result);
             }
             let result =
                 Self::new_raw_two_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked();
@@ -1273,26 +1270,26 @@ impl FactoryBase<Factory> {
             );
             let sink =
                 SeqTwoByteString::get_chars_with_access_guard(result.arrow().arrow(), no_gc, &raw const access_guard);
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 left.deref(),
                 sink,
                 0,
                 String::length(left.arrow().arrow()),
                 &raw const access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 right.deref(),
                 sink.offset(String::length(left.arrow().arrow()) as isize),
                 0,
                 String::length(right.arrow().arrow()),
                 &raw const access_guard,
             );
-            return MaybeHandle::from_handle::<SeqTwoByteString>(result);
+            return MaybeHandle::from_handle(result);
         }
-        MaybeHandle::from_handle::<String>(Self::new_cons_string_string_2::<isolate::Isolate>(
+        MaybeHandle::from_handle(Self::new_cons_string_string_2::<isolate::Isolate>(
             this,
-            handles::DirectHandle::<String>::from_handle(left),
-            handles::DirectHandle::<String>::from_handle(right),
+            handles::DirectHandle::from_handle(left),
+            handles::DirectHandle::from_handle(right),
             length as i32,
             is_one_byte,
             allocation,
@@ -1303,17 +1300,15 @@ impl FactoryBase<Factory> {
     /// A cache is used for Latin1 codes.
     pub unsafe fn lookup_single_character_string_from_code(this: *mut Self, code: u16) -> handles::Handle<String> {
         if code as i32 <= String::MAX_ONE_BYTE_CHAR_CODE {
-            return cast::<handles::Handle<Object>, handles::Handle<String>, String, Object>(
-                isolate::Isolate::root_handle(
-                    Self::isolate(this),
-                    roots::RootsTable::single_character_string_index(code as i32),
-                ),
-            );
+            return cast::<String, Object, _, _>(isolate::Isolate::root_handle(
+                Self::isolate(this),
+                roots::RootsTable::single_character_string_index(code as i32),
+            ));
         }
         let mut buffer: [u16; 1] = [code];
-        handles::Handle::from_handle::<InternalizedString>(Self::internalize_string_u16::<isolate::Isolate>(
+        handles::Handle::from_handle(Self::internalize_string_u16::<isolate::Isolate>(
             this,
-            ConstVector::<u16>::with_data(&raw mut buffer as *const u16, 1),
+            ConstVector::with_data(&raw mut buffer as *const u16, 1),
         ))
     }
 
@@ -1322,24 +1317,26 @@ impl FactoryBase<Factory> {
         string: ConstVector<u8>,
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
+        // DCHECK_NE(allocation, AllocationType::ReadOnly);
         let length = string.size();
         if length == 0 {
-            return MaybeHandle::from_handle::<InternalizedString>(Self::empty_string(this));
+            return MaybeHandle::from_handle(Self::empty_string(this));
         }
         if length == 1 {
-            return MaybeHandle::from_handle::<String>(Self::lookup_single_character_string_from_code(
+            return MaybeHandle::from_handle(Self::lookup_single_character_string_from_code(
                 this,
                 *string.index(0) as u16,
             ));
         }
         if length > String::MAX_LENGTH as usize {
-            throw_new_error_4!(Self::isolate(this));
+            throw_new_error_2!(Self::isolate(this), new_invalid_string_length_error());
         }
         let length_uint32 = length as u32;
         let mut result = handles::Handle::<SeqOneByteString>::new();
-        if !Self::new_raw_one_byte_string(this, length_uint32, allocation, AllocationHint::new()).to(&raw mut result) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            Self::new_raw_one_byte_string(this, length_uint32, allocation, AllocationHint::new())
+        );
         let no_gc = DisallowGarbageCollection::new();
         // Copy the characters into the new object.
         // SharedStringAccessGuardIfNeeded is not_needed because {result} is freshly
@@ -1348,10 +1345,7 @@ impl FactoryBase<Factory> {
         {
             rt::temp!(t, SharedStringAccessGuardIfNeeded);
             let object =
-                cast::<Tagged<SeqOneByteString>, Tagged<SeqOneByteString>, SeqOneByteString, SeqOneByteString>(
-                    result.deref(),
-                )
-                .arrow();
+                cast::<SeqOneByteString, SeqOneByteString, _, Tagged<SeqOneByteString>>(result.deref()).arrow();
             SharedStringAccessGuardIfNeeded::not_needed(t.p());
             copy_chars_u8_u8(
                 SeqOneByteString::get_chars_with_access_guard(object, no_gc, t.live()),
@@ -1359,7 +1353,7 @@ impl FactoryBase<Factory> {
                 length,
             );
         }
-        MaybeHandle::from_handle::<SeqOneByteString>(result)
+        MaybeHandle::from_handle(result)
     }
 
     pub unsafe fn double_to_string(
@@ -1380,31 +1374,31 @@ impl FactoryBase<Factory> {
         let mut entry = InternalIndex::not_found();
         let mut value_bits: usize = 0;
         if !matches!(mode, NumberCacheMode::Ignore) {
-            value_bits = bit_cast::<f64, usize>(&raw const value);
+            value_bits = bit_cast::<usize, _>(&raw const value);
             entry = number_string_cache::DoubleStringCache::get_entry_for_isolate(Self::isolate(this), value_bits);
         }
         if matches!(mode, NumberCacheMode::Both) {
             let cached = number_string_cache::DoubleStringCache::get(Self::isolate(this), entry, value_bits);
             if !is_undefined_object(cached.deref_object()) {
-                return cast::<handles::Handle<Object>, handles::Handle<String>, String, Object>(cached);
+                return cast::<String, Object, _, _>(cached);
             }
         }
         let result: handles::Handle<String> = if value == 0.0 {
-            handles::Handle::<String>::from_handle::<InternalizedString>(Self::zero_string::<isolate::Isolate>(this))
+            handles::Handle::<String>::from_handle(Self::zero_string::<isolate::Isolate>(this))
         } else if isnan_f64(value) {
-            handles::Handle::<String>::from_handle::<InternalizedString>(Self::nan_string::<isolate::Isolate>(this))
+            handles::Handle::<String>::from_handle(Self::nan_string::<isolate::Isolate>(this))
         } else {
             rt::local!(arr, [i8; NUMBER_TO_STRING_BUFFER_SIZE as usize]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             let string = double_to_string_view(value, buffer);
-            string_view_to_string::<Factory>(this, string, mode)
+            string_view_to_string(this, string, mode)
         };
         if !matches!(mode, NumberCacheMode::Ignore) {
             number_string_cache::DoubleStringCache::set(
                 Self::isolate(this),
                 entry,
                 value_bits,
-                handles::DirectHandle::<String>::from_handle(result),
+                handles::DirectHandle::from_handle(result),
             );
         }
         result
@@ -1413,10 +1407,11 @@ impl FactoryBase<Factory> {
     #[inline]
     pub unsafe fn smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> {
         // LINT.IfChange(CheckPreallocatedNumberStrings)
+        // DCHECK_EQ(PREALLOCATED_NUMBER_STRING_TABLE_SIZE, preallocated_number_string_table()->ulength().value());
         let index = number.value();
         if (index as u32) < PREALLOCATED_NUMBER_STRING_TABLE_SIZE {
-            return handle::<Tagged<String>, String>(
-                cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            return handle::<String, Tagged<String>>(
+                cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     Self::preallocated_number_string_table::<isolate::Isolate>(this).arrow().arrow()
                         as *const TaggedArrayBase<FixedArray, Object>,
                     index as u32,
@@ -1435,21 +1430,21 @@ impl FactoryBase<Factory> {
         if matches!(mode, NumberCacheMode::Both) {
             let cached = number_string_cache::SmiStringCache::get(Self::isolate(this), entry, number);
             if !is_undefined_object(cached.deref_object()) {
-                return cast::<handles::Handle<Object>, handles::Handle<String>, String, Object>(cached);
+                return cast::<String, Object, _, _>(cached);
             }
         }
         let result: handles::Handle<String> = {
             rt::local!(arr, [i8; NUMBER_TO_STRING_BUFFER_SIZE as usize]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             let string = int_to_string_view(number.value(), buffer);
-            string_view_to_string::<Factory>(this, string, mode)
+            string_view_to_string(this, string, mode)
         };
         if !matches!(mode, NumberCacheMode::Ignore) {
             number_string_cache::SmiStringCache::set(
                 Self::isolate(this),
                 entry,
                 number,
-                handles::DirectHandle::<String>::from_handle(result),
+                handles::DirectHandle::from_handle(result),
             );
         }
         // Compute the hash here (rather than letting the caller take care of it) so
@@ -1480,7 +1475,7 @@ impl FactoryBase<Factory> {
                 heap::Heap::as_heap(isolate::Isolate::heap_mut(Self::isolate(this))),
                 allocation,
             )
-            && V8_FLAGS.use_marking_progress_bar.to_bool()
+            && V8_FLAGS.use_marking_progress_bar.to_value()
         {
             MarkingProgressTracker::enable(
                 MutablePage::marking_progress_tracker(LargePage::from_heap_object(
@@ -1504,8 +1499,9 @@ impl FactoryBase<Factory> {
         // TODO(delphick): Potentially you could also pass an immortal immovable Map
         // from OLD_SPACE here, like external_map or message_object_map, but currently
         // no one does so this check is sufficient.
+        // DCHECK(ReadOnlyHeap::Contains(map));
         let result = Self::allocate_raw(this, size, allocation, alignment, hint);
-        HeapObject::set_map_after_allocation::<isolate::Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
             map,
@@ -1523,7 +1519,7 @@ impl FactoryBase<Factory> {
         let jdt = isolate::Isolate::js_dispatch_table(Self::isolate(this));
         let mut result = JSDispatchTable::try_allocate_and_initialize_entry(jdt, space, parameter_count, code.deref());
         if result.to_bool() {
-            return *optional::<JSDispatchHandle>::deref_mut(&raw mut result);
+            return *optional::deref_mut(&raw mut result);
         }
         let allocate_callback = NewJSDispatchHandleClosure::<Factory> {
             result: &raw mut result,
@@ -1531,25 +1527,24 @@ impl FactoryBase<Factory> {
             space: &raw mut space,
             parameter_count: &raw mut parameter_count,
             code: &raw mut code,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Dispatch entries are only freed on major GCs.
         let type_ = AllocationType::Old;
         let allocator = heap::Heap::allocator(isolate::Isolate::heap_mut(Self::isolate(this)));
         HeapAllocator::retry_custom_allocate_or_fail(
             allocator,
-            FunctionRef::<unsafe fn(usize) -> bool>::new::<NewJSDispatchHandleClosure<Factory>>(
-                &raw const allocate_callback,
-            ),
+            FunctionRef::new(&raw const allocate_callback),
             type_,
             GarbageCollectionReason::AllocationFailure,
         );
-        *optional::<JSDispatchHandle>::deref_mut(&raw mut result)
+        *optional::deref_mut(&raw mut result)
     }
 }
 
 impl FactoryBase<LocalFactory> {
     #[inline]
+    // DCHECK(std::all_of(str.begin(), str.end(), [](char c) { return static_cast<unsigned char>(c) <= 0x7f; }));
     pub unsafe fn internalize_string(this: *mut Self, str_: string_view) -> handles::Handle<InternalizedString> {
         Self::internalize_string_u8::<LocalIsolate>(this, one_byte_vector_with_length(str_.data(), str_.size()))
     }
@@ -1561,247 +1556,225 @@ impl FactoryBase<LocalFactory> {
     pub unsafe fn read_only_roots(this: *mut Self) -> roots::ReadOnlyRoots { (*Self::impl_(this)).read_only_roots() }
 
     #[inline]
+    pub unsafe fn bigint_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::bigint_map(LocalIsolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
     pub unsafe fn calendar_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::calendar_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::calendar_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn call_site_info_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::call_site_info_symbol(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::call_site_info_symbol(LocalIsolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn case_first_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::case_first_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::case_first_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn collation_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::collation_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::collation_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn constructor_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::constructor_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::constructor_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
+    }
+
+    #[inline]
+    pub unsafe fn context_cell_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::context_cell_map(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn empty_enum_cache(this: *mut Self) -> handles::Handle<EnumCache> {
-        handles::Handle::<EnumCache>::from_handle::<ReadOnly<EnumCache>>(roots::RootsTable::empty_enum_cache(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_enum_cache(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> {
-        handles::Handle::<FixedArray>::from_handle::<ReadOnly<FixedArray>>(roots::RootsTable::empty_fixed_array(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_fixed_array(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn empty_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::empty_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn false_value(this: *mut Self) -> handles::Handle<False> {
-        handles::Handle::<False>::from_handle::<ReadOnly<False>>(roots::RootsTable::false_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::false_value(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn first_day_of_week_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::first_day_of_week_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::first_day_of_week_string(LocalIsolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn fixed_array_map(this: *mut Self) -> handles::Handle<Map> {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::fixed_array_map(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::fixed_array_map(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn get_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_string(LocalIsolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
+    pub unsafe fn hash_table_hole_value(this: *mut Self) -> handles::Handle<HashTableHole> {
+        handles::Handle::from_handle(roots::RootsTable::hash_table_hole_value(LocalIsolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn heap_number_map(this: *mut Self) -> handles::Handle<Map> {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::heap_number_map(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::heap_number_map(LocalIsolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
+    pub unsafe fn hole_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::hole_map(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn hour_cycle_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hour_cycle_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hour_cycle_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::iterator_symbol(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::iterator_symbol(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn length_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::length_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::length_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn name_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::name_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::name_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn nan_value(this: *mut Self) -> handles::Handle<HeapNumber> {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::nan_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::nan_value(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn null_value(this: *mut Self) -> handles::Handle<Null> {
-        handles::Handle::<Null>::from_handle::<ReadOnly<Null>>(roots::RootsTable::null_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::null_value(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn numbering_system_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::numbering_system_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::numbering_system_string(LocalIsolate::roots_table(
+            Self::isolate(this),
+        )))
     }
 
     #[inline]
     pub unsafe fn numeric_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::numeric_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::numeric_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn prototype_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::prototype_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::prototype_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn set_string_2(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_string_2(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_string_2(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn smallest_unit_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::smallest_unit_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::smallest_unit_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn the_hole_value(this: *mut Self) -> handles::Handle<TheHole> {
-        handles::Handle::<TheHole>::from_handle::<ReadOnly<TheHole>>(roots::RootsTable::the_hole_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::the_hole_value(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn to_string_tag_symbol(this: *mut Self) -> handles::Handle<Symbol> {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::to_string_tag_symbol(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::to_string_tag_symbol(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn true_value(this: *mut Self) -> handles::Handle<True> {
-        handles::Handle::<True>::from_handle::<ReadOnly<True>>(roots::RootsTable::true_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::true_value(LocalIsolate::roots_table(Self::isolate(this))))
+    }
+
+    #[inline]
+    pub unsafe fn undefined_map(this: *mut Self) -> handles::Handle<Map> {
+        handles::Handle::from_handle(roots::RootsTable::undefined_map(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn undefined_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::undefined_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::undefined_string(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn undefined_value(this: *mut Self) -> handles::Handle<Undefined> {
-        handles::Handle::<Undefined>::from_handle::<ReadOnly<Undefined>>(roots::RootsTable::undefined_value(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::undefined_value(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> {
-        handles::Handle::<UninitializedHole>::from_handle::<ReadOnly<UninitializedHole>>(
-            roots::RootsTable::uninitialized_value(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uninitialized_value(LocalIsolate::roots_table(Self::isolate(
+            this,
+        ))))
     }
 
     #[inline]
     pub unsafe fn unit_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unit_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unit_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn value_string(this: *mut Self) -> handles::Handle<InternalizedString> {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::value_string(LocalIsolate::roots_table(Self::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::value_string(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
     pub unsafe fn wasm_null(this: *mut Self) -> handles::Handle<WasmNull> {
-        handles::Handle::<WasmNull>::from_handle::<ReadOnly<WasmNull>>(roots::RootsTable::wasm_null(
-            LocalIsolate::roots_table(Self::isolate(this)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn to_boolean(this: *mut Self, value: bool) -> handles::Handle<Boolean> {
-        if value {
-            cast::<handles::Handle<True>, handles::Handle<Boolean>, Boolean, True>(Self::true_value(
-                Self::impl_(this) as *mut Self
-            ))
-        } else {
-            cast::<handles::Handle<False>, handles::Handle<Boolean>, Boolean, False>(Self::false_value(
-                Self::impl_(this) as *mut Self,
-            ))
-        }
+        handles::Handle::from_handle(roots::RootsTable::wasm_null(LocalIsolate::roots_table(Self::isolate(this))))
     }
 
     #[inline]
@@ -1809,24 +1782,24 @@ impl FactoryBase<LocalFactory> {
         // Materialize as a SMI if possible.
         let mut int_value: i32 = 0;
         if double_to_smi_integer(value, &raw mut int_value) {
-            return handles::Handle::from_handle::<Smi>(handle_local_isolate::<TaggedSmi, Smi>(
+            return handles::Handle::from_handle(handle_local_isolate::<Smi, TaggedSmi>(
                 Smi::from_int(int_value),
                 Self::isolate(this),
             ));
         }
-        handles::Handle::from_handle::<HeapNumber>(Self::new_heap_number_old(this, value))
+        handles::Handle::from_handle(Self::new_heap_number_old(this, value))
     }
 
     #[inline]
     pub unsafe fn new_number_from_int(this: *mut Self, value: i32) -> handles::Handle<Number> {
-        if Smi::is_valid::<i32>(value) {
-            return handles::Handle::from_handle::<Smi>(handle_local_isolate::<TaggedSmi, Smi>(
+        if Smi::is_valid(value) {
+            return handles::Handle::from_handle(handle_local_isolate::<Smi, TaggedSmi>(
                 Smi::from_int(value),
                 Self::isolate(this),
             ));
         }
         // Bypass NewNumber to avoid various redundant checks.
-        handles::Handle::from_handle::<HeapNumber>(Self::new_heap_number_old(this, fast_i2_d(value)))
+        handles::Handle::from_handle(Self::new_heap_number_old(this, fast_i2_d(value)))
     }
 
     #[inline]
@@ -1846,29 +1819,28 @@ impl FactoryBase<LocalFactory> {
         );
         let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::construct(p, &raw const witness, value);
-        handle_ptr_local_isolate::<HeapNumber>(p, Self::isolate(this))
+        handle_ptr_local_isolate(p, Self::isolate(this))
     }
 
     pub unsafe fn new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> {
-        indirect_handle_with_isolate_local_isolate::<AccessorPair>(
-            Self::make::<AccessorPair, LocalIsolate, { AllocationType::Old as u8 }>(this),
+        indirect_handle_with_isolate_local_isolate(
+            Self::make::<AccessorPair, { AllocationType::Old as u8 }, LocalIsolate>(this),
             Self::isolate(this),
         )
     }
 
     pub unsafe fn new_code(this: *mut Self, options: *const NewCodeOptions) -> handles::Handle<Code> {
         let wrapper = Self::new_code_wrapper::<LocalIsolate>(this);
-        let map = <Tagged<Map>>::from_tagged_read_only(Self::read_only_roots(this).code_map());
+        let map = Tagged::from_tagged_read_only(Self::read_only_roots(this).code_map());
         let size = Map::instance_size(map.arrow());
-        let code =
-            trusted_cast::<TaggedHeapObject, Tagged<Code>, Code, HeapObject>(Self::allocate_raw_with_immortal_map(
-                this,
-                size,
-                AllocationType::Trusted,
-                map,
-                AllocationAlignment::TaggedAligned,
-                AllocationHint::new(),
-            ));
+        let code = trusted_cast::<Code, HeapObject, _, Tagged<Code>>(Self::allocate_raw_with_immortal_map(
+            this,
+            size,
+            AllocationType::Trusted,
+            map,
+            AllocationAlignment::TaggedAligned,
+            AllocationHint::new(),
+        ));
         // Allocates the Code object's self-indirect pointer in the Trusted Pointer
         // Table (TPT) in an unpublished state. Due to the split initialization of
         // Code and InstructionStream, publication is deferred to
@@ -1903,25 +1875,32 @@ impl FactoryBase<LocalFactory> {
         Code::set_js_dispatch_handle(code.arrow(), NULL_JS_DISPATCH_HANDLE);
         // Set bytecode/interpreter data or deoptimization data.
         if code_kind_uses_bytecode_or_interpreter_data((*options).kind) {
+            // DCHECK(options.deoptimization_data.is_null());
             let data = (*options).bytecode_or_interpreter_data.to_handle_checked().deref_3();
+            // DCHECK(is_bytecode_array(data) || is_interpreter_data(data));
             Code::set_bytecode_or_interpreter_data(code.arrow(), data, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         } else if code_kind_uses_deoptimization_data((*options).kind) {
+            // DCHECK(options.bytecode_or_interpreter_data.is_null());
             Code::set_deoptimization_data(
                 code.arrow(),
                 (*options).deoptimization_data.to_handle_checked().deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
+            // DCHECK(options.deoptimization_data.is_null());
+            // DCHECK(options.bytecode_or_interpreter_data.is_null());
             Code::clear_deoptimization_data_and_interpreter_data(code.arrow());
         }
         // Set bytecode offset table or source position table.
         if code_kind_uses_bytecode_offset_table((*options).kind) {
+            // DCHECK(options.source_position_table.is_null());
             Code::set_bytecode_offset_table(
                 code.arrow(),
                 (*options).bytecode_offset_table.to_handle_checked().deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else if code_kind_may_lack_source_position_table((*options).kind) {
+            // DCHECK(options.bytecode_offset_table.is_null());
             let mut table = handles::Handle::<TrustedByteArray>::new();
             if (*options).source_position_table.to_handle(&raw mut table) {
                 Code::set_source_position_table(code.arrow(), table.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -1929,6 +1908,7 @@ impl FactoryBase<LocalFactory> {
                 Code::clear_source_position_table_and_bytecode_offset_table(code.arrow());
             }
         } else {
+            // DCHECK(options.bytecode_offset_table.is_null());
             Code::set_source_position_table(
                 code.arrow(),
                 (*options).source_position_table.to_handle_checked().deref(),
@@ -1938,6 +1918,7 @@ impl FactoryBase<LocalFactory> {
         // Set instruction stream and entrypoint.
         let mut istream = handles::Handle::<InstructionStream>::new();
         if (*options).instruction_stream.to_handle(&raw mut istream) {
+            // DCHECK_EQ(options.instruction_start, NULL_ADDRESS);
             // This avoids setting the instruction stream start which would publish the
             // object. See `InstructionStream::finalize()` for the actual finalization
             // sequence.
@@ -1946,12 +1927,9 @@ impl FactoryBase<LocalFactory> {
                 TaggedObject::from_tagged_impl(istream.deref().base.base),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            Code::set_instruction_start(
-                code.arrow(),
-                IsolateForSandbox::new::<LocalIsolate>(Self::isolate(this)),
-                NULL_ADDRESS,
-            );
+            Code::set_instruction_start(code.arrow(), IsolateForSandbox::new(Self::isolate(this)), NULL_ADDRESS);
         } else {
+            // DCHECK_NE(options.instruction_start, NULL_ADDRESS);
             Code::set_raw_instruction_stream(
                 code.arrow(),
                 TaggedObject::from_tagged_impl(Smi::zero().base),
@@ -1959,18 +1937,18 @@ impl FactoryBase<LocalFactory> {
             );
             Code::set_instruction_start_for_off_heap_builtin(
                 code.arrow(),
-                IsolateForSandbox::new::<LocalIsolate>(Self::isolate(this)),
+                IsolateForSandbox::new(Self::isolate(this)),
                 (*options).instruction_start,
             );
             ExposedTrustedObject::publish_isolate_for_sandbox(
                 code.arrow() as *mut ExposedTrustedObject,
-                IsolateForSandbox::new::<LocalIsolate>(Self::isolate(this)),
+                IsolateForSandbox::new(Self::isolate(this)),
             );
             CodeWrapper::set_code(wrapper.arrow().arrow().arrow(), code, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         Code::set_wrapper(code.arrow(), wrapper.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Code::clear_padding(code.arrow());
-        handle_local_isolate::<Tagged<Code>, Code>(code, Self::isolate(this))
+        handle_local_isolate::<Code, Tagged<Code>>(code, Self::isolate(this))
     }
 
     pub unsafe fn new_fixed_array(
@@ -1987,12 +1965,13 @@ impl FactoryBase<LocalFactory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<TrustedFixedArray> {
+        // DCHECK(allocation == AllocationType::Trusted || allocation == AllocationType::SharedTrusted);
         // TODO(saelo): Move this check to TrustedFixedArray::New once we have a RO
         // trusted space.
         if length == 0 {
             return Self::empty_trusted_fixed_array::<LocalIsolate, LocalHeap>(this);
         }
-        TrustedFixedArray::make::<LocalIsolate>(Self::isolate(this), length, allocation)
+        TrustedFixedArray::make(Self::isolate(this), length, allocation)
     }
 
     pub unsafe fn new_fixed_double_array(
@@ -2000,7 +1979,7 @@ impl FactoryBase<LocalFactory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<FixedArrayBase> {
-        FixedDoubleArray::make::<LocalIsolate, LocalFactory>(Self::isolate(this), length, allocation)
+        FixedDoubleArray::make(Self::isolate(this), length, allocation)
     }
 
     pub unsafe fn new_weak_fixed_array(
@@ -2008,7 +1987,7 @@ impl FactoryBase<LocalFactory> {
         length: u32,
         allocation: AllocationType,
     ) -> handles::Handle<WeakFixedArray> {
-        WeakFixedArray::make_local_isolate(Self::isolate(this), length, allocation, MaybeDirectHandle::<Object>::new())
+        WeakFixedArray::make_local_isolate(Self::isolate(this), length, allocation, MaybeDirectHandle::new())
     }
 
     pub unsafe fn new_byte_array(
@@ -2017,7 +1996,7 @@ impl FactoryBase<LocalFactory> {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> handles::Handle<ByteArray> {
-        ByteArray::make::<LocalIsolate, LocalFactory>(Self::isolate(this), length, allocation, alignment)
+        ByteArray::make(Self::isolate(this), length, allocation, alignment)
     }
 
     pub unsafe fn new_trusted_byte_array(
@@ -2028,7 +2007,7 @@ impl FactoryBase<LocalFactory> {
         if length == 0 {
             return Self::empty_trusted_byte_array::<LocalIsolate, LocalHeap>(this);
         }
-        TrustedByteArray::make::<LocalIsolate>(Self::isolate(this), length, allocation_type)
+        TrustedByteArray::make(Self::isolate(this), length, allocation_type)
     }
 
     pub unsafe fn new_script(
@@ -2057,16 +2036,16 @@ impl FactoryBase<LocalFactory> {
         // nothing will go wrong.
         if is_thin_string_heap_object_with_acquire_load_tag(left.deref().base, ACQUIRE_LOAD) {
             left = handles::DirectHandle::<String>::with_object_local_isolate::<Tagged<String>>(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(left.deref()).arrow(),
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(left.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         if is_thin_string_heap_object_with_acquire_load_tag(right.deref().base, ACQUIRE_LOAD) {
             right = handles::DirectHandle::<String>::with_object_local_isolate::<Tagged<String>>(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(right.deref()).arrow(),
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(right.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
@@ -2083,7 +2062,7 @@ impl FactoryBase<LocalFactory> {
         if length == 2 {
             let c1 = String::get_with_local_isolate(left.arrow().arrow().arrow(), 0, Self::isolate(this));
             let c2 = String::get_with_local_isolate(right.arrow().arrow().arrow(), 0, Self::isolate(this));
-            return MaybeDirectHandle::from_handle::<String>(Self::make_or_find_two_character_string::<LocalIsolate>(
+            return MaybeDirectHandle::from_handle(Self::make_or_find_two_character_string::<LocalIsolate>(
                 this, c1, c2,
             ));
         }
@@ -2103,12 +2082,16 @@ impl FactoryBase<LocalFactory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::MIN_LENGTH {
             // Note that neither of the two inputs can be a slice because:
+            // DCHECK(left->is_flat());
+            // DCHECK(right->is_flat());
             // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
             // background compilation will never end up here, because they only call
             // into this function with sufficiently long strings (see static_assert in
-            // concatenate_strings).
+            // ConcatenateStrings).
+            // DCHECK(!is_thin_string(*left));
+            // DCHECK(!is_thin_string(*right));
             if is_one_byte {
-                let result = handles::DirectHandle::<SeqOneByteString>::from_handle(
+                let result = handles::DirectHandle::from_handle(
                     Self::new_raw_one_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked(),
                 );
                 let no_gc = DisallowGarbageCollection::new();
@@ -2131,21 +2114,21 @@ impl FactoryBase<LocalFactory> {
                 copy_chars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
                 return MaybeDirectHandle::from_direct_handle_seq_one_byte_string(result);
             }
-            let result = handles::DirectHandle::<SeqTwoByteString>::from_handle(
+            let result = handles::DirectHandle::from_handle(
                 Self::new_raw_two_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked(),
             );
             let no_gc = DisallowGarbageCollection::new();
             rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(Self::isolate(this)));
             let sink =
                 SeqTwoByteString::get_chars_with_access_guard(result.arrow().arrow().arrow(), no_gc, access_guard);
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 left.deref(),
                 sink,
                 0,
                 String::length(left.arrow().arrow().arrow()),
                 access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 right.deref(),
                 sink.offset(String::length(left.arrow().arrow().arrow()) as isize),
                 0,
@@ -2154,7 +2137,7 @@ impl FactoryBase<LocalFactory> {
             );
             return MaybeDirectHandle::from_direct_handle_seq_two_byte_string(result);
         }
-        MaybeDirectHandle::from_handle::<String>(Self::new_cons_string_string_2::<LocalIsolate>(
+        MaybeDirectHandle::from_handle(Self::new_cons_string_string_2::<LocalIsolate>(
             this,
             left,
             right,
@@ -2176,36 +2159,34 @@ impl FactoryBase<LocalFactory> {
         // just put ThinStrings into a ConsString, which is slightly inefficient, but
         // nothing will go wrong.
         if is_thin_string_heap_object_with_acquire_load_tag(left.deref().base, ACQUIRE_LOAD) {
-            left = handles::Handle::<String>::with_object_local_isolate(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(left.deref()).arrow(),
+            left = handles::Handle::with_object_local_isolate(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(left.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         if is_thin_string_heap_object_with_acquire_load_tag(right.deref().base, ACQUIRE_LOAD) {
-            right = handles::Handle::<String>::with_object_local_isolate(
-                <Tagged<String>>::from_tagged::<InternalizedString>(ThinString::actual(
-                    cast::<Tagged<String>, Tagged<ThinString>, ThinString, String>(right.deref()).arrow(),
+            right = handles::Handle::with_object_local_isolate(
+                <Tagged<String>>::from_tagged(ThinString::actual(
+                    cast::<ThinString, String, _, Tagged<ThinString>>(right.deref()).arrow(),
                 )),
                 Self::isolate(this),
             );
         }
         let left_length = String::length(left.arrow().arrow());
         if left_length == 0 {
-            return MaybeHandle::from_handle::<String>(right);
+            return MaybeHandle::from_handle(right);
         }
         let right_length = String::length(right.arrow().arrow());
         if right_length == 0 {
-            return MaybeHandle::from_handle::<String>(left);
+            return MaybeHandle::from_handle(left);
         }
         let length = left_length.wrapping_add(right_length);
         if length == 2 {
             let c1 = String::get_with_local_isolate(left.arrow().arrow(), 0, Self::isolate(this));
             let c2 = String::get_with_local_isolate(right.arrow().arrow(), 0, Self::isolate(this));
-            return MaybeHandle::from_handle::<String>(Self::make_or_find_two_character_string::<LocalIsolate>(
-                this, c1, c2,
-            ));
+            return MaybeHandle::from_handle(Self::make_or_find_two_character_string::<LocalIsolate>(this, c1, c2));
         }
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
@@ -2223,10 +2204,14 @@ impl FactoryBase<LocalFactory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::MIN_LENGTH {
             // Note that neither of the two inputs can be a slice because:
+            // DCHECK(left->is_flat());
+            // DCHECK(right->is_flat());
             // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
             // background compilation will never end up here, because they only call
             // into this function with sufficiently long strings (see static_assert in
-            // concatenate_strings).
+            // ConcatenateStrings).
+            // DCHECK(!is_thin_string(*left));
+            // DCHECK(!is_thin_string(*right));
             if is_one_byte {
                 let result =
                     Self::new_raw_one_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked();
@@ -2247,33 +2232,33 @@ impl FactoryBase<LocalFactory> {
                     access_guard,
                 );
                 copy_chars_u8_u8(dest.offset(left_length as isize), src, right_length as usize);
-                return MaybeHandle::from_handle::<SeqOneByteString>(result);
+                return MaybeHandle::from_handle(result);
             }
             let result =
                 Self::new_raw_two_byte_string(this, length, allocation, AllocationHint::new()).to_handle_checked();
             let no_gc = DisallowGarbageCollection::new();
             rt::object!(access_guard = SharedStringAccessGuardIfNeeded::construct(Self::isolate(this)));
             let sink = SeqTwoByteString::get_chars_with_access_guard(result.arrow().arrow(), no_gc, access_guard);
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 left.deref(),
                 sink,
                 0,
                 String::length(left.arrow().arrow()),
                 access_guard,
             );
-            String::write_to_flat_with_access_guard::<u16>(
+            String::write_to_flat_with_access_guard(
                 right.deref(),
                 sink.offset(String::length(left.arrow().arrow()) as isize),
                 0,
                 String::length(right.arrow().arrow()),
                 access_guard,
             );
-            return MaybeHandle::from_handle::<SeqTwoByteString>(result);
+            return MaybeHandle::from_handle(result);
         }
-        MaybeHandle::from_handle::<String>(Self::new_cons_string_string_2::<LocalIsolate>(
+        MaybeHandle::from_handle(Self::new_cons_string_string_2::<LocalIsolate>(
             this,
-            handles::DirectHandle::<String>::from_handle(left),
-            handles::DirectHandle::<String>::from_handle(right),
+            handles::DirectHandle::from_handle(left),
+            handles::DirectHandle::from_handle(right),
             length as i32,
             is_one_byte,
             allocation,
@@ -2282,17 +2267,15 @@ impl FactoryBase<LocalFactory> {
 
     pub unsafe fn lookup_single_character_string_from_code(this: *mut Self, code: u16) -> handles::Handle<String> {
         if code as i32 <= String::MAX_ONE_BYTE_CHAR_CODE {
-            return cast::<handles::Handle<Object>, handles::Handle<String>, String, Object>(
-                LocalIsolate::root_handle(
-                    Self::isolate(this),
-                    roots::RootsTable::single_character_string_index(code as i32),
-                ),
-            );
+            return cast::<String, Object, _, _>(LocalIsolate::root_handle(
+                Self::isolate(this),
+                roots::RootsTable::single_character_string_index(code as i32),
+            ));
         }
         let mut buffer: [u16; 1] = [code];
-        handles::Handle::from_handle::<InternalizedString>(Self::internalize_string_u16::<LocalIsolate>(
+        handles::Handle::from_handle(Self::internalize_string_u16::<LocalIsolate>(
             this,
-            ConstVector::<u16>::with_data(&raw mut buffer as *const u16, 1),
+            ConstVector::with_data(&raw mut buffer as *const u16, 1),
         ))
     }
 
@@ -2301,12 +2284,13 @@ impl FactoryBase<LocalFactory> {
         string: ConstVector<u8>,
         allocation: AllocationType,
     ) -> MaybeHandle<String> {
+        // DCHECK_NE(allocation, AllocationType::ReadOnly);
         let length = string.size();
         if length == 0 {
-            return MaybeHandle::from_handle::<InternalizedString>(Self::empty_string(this));
+            return MaybeHandle::from_handle(Self::empty_string(this));
         }
         if length == 1 {
-            return MaybeHandle::from_handle::<String>(Self::lookup_single_character_string_from_code(
+            return MaybeHandle::from_handle(Self::lookup_single_character_string_from_code(
                 this,
                 *string.index(0) as u16,
             ));
@@ -2321,9 +2305,10 @@ impl FactoryBase<LocalFactory> {
         }
         let length_uint32 = length as u32;
         let mut result = handles::Handle::<SeqOneByteString>::new();
-        if !Self::new_raw_one_byte_string(this, length_uint32, allocation, AllocationHint::new()).to(&raw mut result) {
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception_4!(
+            &raw mut result,
+            Self::new_raw_one_byte_string(this, length_uint32, allocation, AllocationHint::new())
+        );
         let no_gc = DisallowGarbageCollection::new();
         // Copy the characters into the new object.
         // SharedStringAccessGuardIfNeeded is not_needed because {result} is freshly
@@ -2332,10 +2317,7 @@ impl FactoryBase<LocalFactory> {
         {
             rt::temp!(t, SharedStringAccessGuardIfNeeded);
             let object =
-                cast::<Tagged<SeqOneByteString>, Tagged<SeqOneByteString>, SeqOneByteString, SeqOneByteString>(
-                    result.deref(),
-                )
-                .arrow();
+                cast::<SeqOneByteString, SeqOneByteString, _, Tagged<SeqOneByteString>>(result.deref()).arrow();
             SharedStringAccessGuardIfNeeded::not_needed(t.p());
             copy_chars_u8_u8(
                 SeqOneByteString::get_chars_with_access_guard(object, no_gc, t.live()),
@@ -2343,7 +2325,7 @@ impl FactoryBase<LocalFactory> {
                 length,
             );
         }
-        MaybeHandle::from_handle::<SeqOneByteString>(result)
+        MaybeHandle::from_handle(result)
     }
 
     pub unsafe fn double_to_string(
@@ -2362,14 +2344,14 @@ impl FactoryBase<LocalFactory> {
         // LocalFactory does not have access to number string cache, only
         // main thread Factory does (since it's a mutable root).
         let result: handles::Handle<String> = if value == 0.0 {
-            handles::Handle::<String>::from_handle::<InternalizedString>(Self::zero_string::<LocalIsolate>(this))
+            handles::Handle::<String>::from_handle(Self::zero_string::<LocalIsolate>(this))
         } else if isnan_f64(value) {
-            handles::Handle::<String>::from_handle::<InternalizedString>(Self::nan_string::<LocalIsolate>(this))
+            handles::Handle::<String>::from_handle(Self::nan_string::<LocalIsolate>(this))
         } else {
             rt::local!(arr, [i8; NUMBER_TO_STRING_BUFFER_SIZE as usize]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             let string = double_to_string_view(value, buffer);
-            string_view_to_string::<LocalFactory>(this, string, mode)
+            string_view_to_string(this, string, mode)
         };
         result
     }
@@ -2377,10 +2359,11 @@ impl FactoryBase<LocalFactory> {
     #[inline]
     pub unsafe fn smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> {
         // LINT.IfChange(CheckPreallocatedNumberStrings)
+        // DCHECK_EQ(PREALLOCATED_NUMBER_STRING_TABLE_SIZE, preallocated_number_string_table()->ulength().value());
         let index = number.value();
         if (index as u32) < PREALLOCATED_NUMBER_STRING_TABLE_SIZE {
-            return handle_local_isolate::<Tagged<String>, String>(
-                cast::<TaggedObject, Tagged<String>, String, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+            return handle_local_isolate::<String, Tagged<String>>(
+                cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
                     Self::preallocated_number_string_table::<LocalIsolate>(this).arrow().arrow()
                         as *const TaggedArrayBase<FixedArray, Object>,
                     index as u32,
@@ -2394,9 +2377,9 @@ impl FactoryBase<LocalFactory> {
         // main thread Factory does (since it's a mutable root).
         let result: handles::Handle<String> = {
             rt::local!(arr, [i8; NUMBER_TO_STRING_BUFFER_SIZE as usize]);
-            let buffer = Vector::<i8>::with_data(arr as *mut i8, rt::len(arr));
+            let buffer = Vector::with_data(arr as *mut i8, rt::len(arr));
             let string = int_to_string_view(number.value(), buffer);
-            string_view_to_string::<LocalFactory>(this, string, mode)
+            string_view_to_string(this, string, mode)
         };
         // Compute the hash here (rather than letting the caller take care of it) so
         // that the "cache hit" case above doesn't have to bother with it.
@@ -2425,7 +2408,7 @@ impl FactoryBase<LocalFactory> {
                 LocalHeap::as_heap(LocalIsolate::heap_mut(Self::isolate(this))),
                 allocation,
             )
-            && V8_FLAGS.use_marking_progress_bar.to_bool()
+            && V8_FLAGS.use_marking_progress_bar.to_value()
         {
             MarkingProgressTracker::enable(
                 MutablePage::marking_progress_tracker(LargePage::from_heap_object(
@@ -2449,8 +2432,9 @@ impl FactoryBase<LocalFactory> {
         // TODO(delphick): Potentially you could also pass an immortal immovable Map
         // from OLD_SPACE here, like external_map or message_object_map, but currently
         // no one does so this check is sufficient.
+        // DCHECK(ReadOnlyHeap::Contains(map));
         let result = Self::allocate_raw(this, size, allocation, alignment, hint);
-        HeapObject::set_map_after_allocation::<LocalIsolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Self::isolate(this),
             map,
@@ -2468,7 +2452,7 @@ impl FactoryBase<LocalFactory> {
         let jdt = LocalIsolate::js_dispatch_table(Self::isolate(this));
         let mut result = JSDispatchTable::try_allocate_and_initialize_entry(jdt, space, parameter_count, code.deref());
         if result.to_bool() {
-            return *optional::<JSDispatchHandle>::deref_mut(&raw mut result);
+            return *optional::deref_mut(&raw mut result);
         }
         let allocate_callback = NewJSDispatchHandleClosure::<LocalFactory> {
             result: &raw mut result,
@@ -2476,20 +2460,18 @@ impl FactoryBase<LocalFactory> {
             space: &raw mut space,
             parameter_count: &raw mut parameter_count,
             code: &raw mut code,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         // Dispatch entries are only freed on major GCs.
         let type_ = AllocationType::Old;
         let allocator = LocalHeap::allocator(LocalIsolate::heap_mut(Self::isolate(this)));
         HeapAllocator::retry_custom_allocate_or_fail(
             allocator,
-            FunctionRef::<unsafe fn(usize) -> bool>::new::<NewJSDispatchHandleClosure<LocalFactory>>(
-                &raw const allocate_callback,
-            ),
+            FunctionRef::new(&raw const allocate_callback),
             type_,
             GarbageCollectionReason::AllocationFailure,
         );
-        *optional::<JSDispatchHandle>::deref_mut(&raw mut result)
+        *optional::deref_mut(&raw mut result)
     }
 }
 
@@ -2534,12 +2516,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     where
         Self: NewConsString,
     {
-        <Self as NewConsString>::new_cons_string(
-            this,
-            handles::Handle::<String>::from_handle::<InternalizedString>(left),
-            right,
-            allocation,
-        )
+        <Self as NewConsString>::new_cons_string(this, handles::Handle::<String>::from_handle(left), right, allocation)
     }
 
     #[inline]
@@ -2551,9 +2528,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::a_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::a_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2562,11 +2541,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::aggregate_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::aggregate_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2575,9 +2552,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::arguments_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::arguments_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2586,9 +2563,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::array_buffer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::array_buffer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2597,11 +2574,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::array_iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::array_iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2610,9 +2585,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2621,9 +2596,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::b_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::b_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2632,11 +2609,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::bigint64_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::bigint64_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2645,9 +2620,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::bigint_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::bigint_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2656,11 +2631,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::big_uint64_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::big_uint64_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2669,9 +2642,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::boolean_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::boolean_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2680,9 +2653,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::c_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::c_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2691,11 +2666,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::compile_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::compile_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2704,9 +2677,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::d_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::d_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2715,9 +2690,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2726,11 +2701,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::deferred_module_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::deferred_module_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2739,9 +2712,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::e_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::e_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2750,9 +2725,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2761,9 +2736,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::eval_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::eval_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2772,9 +2747,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::f_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::f_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2783,11 +2760,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::finalization_registry_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::finalization_registry_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2796,11 +2771,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::float16_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::float16_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2809,11 +2782,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::float32_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::float32_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2822,11 +2793,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::float64_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::float64_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2835,11 +2804,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_prototype_apply_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_prototype_apply_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -2848,11 +2815,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_prototype_call_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_prototype_call_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2861,9 +2826,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2872,9 +2837,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::g_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::g_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2883,9 +2850,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::generator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::generator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2894,9 +2861,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::h_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::h_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2905,9 +2874,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::i_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::i_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2916,9 +2887,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::infinity_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::infinity_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2927,9 +2898,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::int16_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::int16_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2938,9 +2909,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::int32_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::int32_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2949,9 +2920,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::int8_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::int8_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2960,9 +2931,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::invalid_date_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::invalid_date_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2971,9 +2942,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -2982,9 +2953,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::j_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::j_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -2993,9 +2966,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::k_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::k_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3004,9 +2979,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::l_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::l_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3015,9 +2992,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::link_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::link_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3026,9 +3003,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::m_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::m_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3037,9 +3016,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::map_iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::map_iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3048,9 +3027,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::map_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::map_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3059,9 +3040,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::module_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::module_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3070,9 +3051,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nfc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nfc_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3081,9 +3064,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nfd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nfd_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3092,9 +3077,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nfkc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nfkc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3103,9 +3088,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nfkd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nfkd_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3114,9 +3099,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::n_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::n_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3125,9 +3112,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nan_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nan_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3136,9 +3125,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::number_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::number_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3147,9 +3136,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::o_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::o_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3158,11 +3149,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::object_prototype_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::object_prototype_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3171,9 +3160,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::object_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::object_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3182,9 +3171,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::p_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::p_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3193,9 +3184,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::promise_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::promise_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3204,9 +3195,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::proxy_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::proxy_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3215,9 +3206,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::q_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::q_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3226,9 +3219,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::r_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::r_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3237,9 +3232,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::range_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::range_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3248,11 +3243,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::reference_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::reference_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3261,9 +3254,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::reflect_get_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::reflect_get_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3272,9 +3265,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::reflect_has_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::reflect_has_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3283,9 +3276,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::regexp_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::regexp_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3294,11 +3287,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::resizable_array_buffer_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::resizable_array_buffer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3307,11 +3298,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::runtime_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::runtime_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3320,9 +3309,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::s_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::s_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3331,9 +3322,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::script_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::script_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3342,11 +3333,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::segment_iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::segment_iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3355,9 +3344,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::segments_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::segments_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3366,9 +3355,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3377,9 +3366,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3388,9 +3379,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::shadow_realm_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::shadow_realm_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3399,11 +3390,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::shared_array_buffer_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::shared_array_buffer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3412,9 +3401,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::string_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::string_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3423,11 +3412,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::suppressed_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::suppressed_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3436,11 +3423,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::suspend_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::suspend_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3449,11 +3434,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_iterator_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_iterator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3462,11 +3445,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_match_all_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_match_all_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3475,11 +3456,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_replace_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_replace_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3488,11 +3467,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_species_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_species_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3501,9 +3478,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_split_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_split_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3512,9 +3489,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3523,9 +3500,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::syntax_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::syntax_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3534,9 +3511,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::t_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::t_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3545,9 +3524,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::type_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::type_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3556,11 +3535,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::typed_array_length_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::typed_array_length_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3569,9 +3546,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::uri_error_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uri_error_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3580,9 +3557,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::utc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::utc_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3591,9 +3570,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::u_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::u_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3602,9 +3583,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::uint16_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uint16_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3613,9 +3594,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::uint32_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uint32_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3624,9 +3605,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::uint8_array_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uint8_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3635,11 +3616,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::uint8_clamped_array_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uint8_clamped_array_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3648,9 +3627,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::v_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::v_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3659,9 +3640,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::w_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::w_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3670,9 +3653,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weak_map_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weak_map_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3681,9 +3664,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weak_ref_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weak_ref_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3692,9 +3675,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weak_set_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weak_set_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3703,11 +3686,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::web_assembly_exception_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::web_assembly_exception_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3716,11 +3697,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::web_assembly_module_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::web_assembly_module_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3729,9 +3708,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::x_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::x_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3740,9 +3721,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::y_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::y_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3751,9 +3734,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::z_string(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::z_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3762,9 +3747,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::a_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::a_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3773,9 +3760,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::access_check_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::access_check_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3784,9 +3771,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::accessor_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::accessor_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3795,9 +3782,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::accessor_pair_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::accessor_pair_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3806,9 +3793,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::accounting_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::accounting_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3817,9 +3804,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::add_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::add_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -3828,9 +3817,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::adopt_text_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::adopt_text_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3839,9 +3828,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::aliased_arguments_entry_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::aliased_arguments_entry_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3850,9 +3839,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::allocation_site_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::allocation_site_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3861,9 +3850,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::alphabet_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::alphabet_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3872,9 +3861,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::always_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::always_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3883,9 +3872,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ampersand_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ampersand_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3894,9 +3883,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::anonymous_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::anonymous_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3905,9 +3894,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::apply_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::apply_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3916,11 +3905,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::approximately_sign_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::approximately_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3929,9 +3916,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ArgumentsMarker>::from_handle::<ReadOnly<ArgumentsMarker>>(
-            roots::RootsTable::arguments_marker(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::arguments_marker(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3940,9 +3927,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::arguments_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::arguments_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3951,9 +3938,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::arguments_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::arguments_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3962,7 +3949,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::array_boilerplate_description_map(
+        handles::Handle::from_handle(roots::RootsTable::array_boilerplate_description_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -3973,7 +3960,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::array_buffer_wasm_memory_symbol(
+        handles::Handle::from_handle(roots::RootsTable::array_buffer_wasm_memory_symbol(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -3984,9 +3971,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::array_list_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::array_list_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -3995,9 +3982,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::array_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::array_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4006,9 +3993,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::as_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::as_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -4017,9 +4006,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_ack_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_ack_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4028,9 +4017,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_bel_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_bel_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4039,9 +4028,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_bs_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_bs_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4050,9 +4039,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_can_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_can_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4061,9 +4050,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_cr_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_cr_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4072,9 +4061,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_dc1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_dc1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4083,9 +4072,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_dc2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_dc2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4094,9 +4083,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_dc3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_dc3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4105,9 +4094,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_dc4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_dc4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4116,9 +4105,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_del_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_del_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4127,9 +4116,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_dle_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_dle_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4138,9 +4127,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_em_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_em_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4149,9 +4138,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_enq_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_enq_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4160,9 +4149,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_eot_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_eot_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4171,9 +4160,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_esc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_esc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4182,9 +4171,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_etb_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_etb_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4193,9 +4182,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_etx_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_etx_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4204,9 +4193,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_ff_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_ff_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4215,9 +4204,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_fs_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_fs_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4226,9 +4215,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_gs_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_gs_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4237,9 +4226,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_ht_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_ht_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4248,9 +4237,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_lf_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_lf_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4259,9 +4248,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_nak_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_nak_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4270,9 +4259,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_nul_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_nul_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4281,9 +4270,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_rs_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_rs_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4292,9 +4281,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_si_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_si_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4303,9 +4292,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_so_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_so_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4314,9 +4303,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_soh_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_soh_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4325,9 +4314,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_stx_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_stx_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4336,9 +4325,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_sub_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_sub_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4347,9 +4336,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_syn_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_syn_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4358,9 +4347,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_us_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_us_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4369,9 +4358,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ascii_vt_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ascii_vt_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4380,9 +4369,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::assert_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::assert_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4391,9 +4380,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::asterisk_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::asterisk_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4402,9 +4391,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::async_dispose_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::async_dispose_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4413,9 +4402,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::async_generator_request_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::async_generator_request_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4424,9 +4413,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::async_iterator_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::async_iterator_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4435,9 +4424,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::async_resume_task_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::async_resume_task_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4446,9 +4435,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::async_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::async_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4457,9 +4446,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::at_sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::at_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4468,9 +4457,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::atom_regexp_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::atom_regexp_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4479,9 +4468,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::auto_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::auto_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4490,9 +4479,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::b_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::b_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -4501,9 +4492,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::backslash_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::backslash_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4512,9 +4503,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::backtick_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::backtick_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4523,9 +4514,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::base_name_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::base_name_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4534,22 +4525,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<BasicBlockCountersMarker>::from_handle::<ReadOnly<BasicBlockCountersMarker>>(
-            roots::RootsTable::basic_block_counters_marker(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn bigint_map<T: Copy>(this: *mut Self) -> handles::Handle<Map>
-    where
-        T: RootsTable,
-        Self: Isolate<T>,
-    {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::bigint_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::basic_block_counters_marker(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4558,9 +4536,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::bigint_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::bigint_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4569,9 +4547,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::bind_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::bind_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4580,9 +4558,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::blank_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::blank_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4591,9 +4569,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::boolean_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::boolean_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4602,9 +4580,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::boolean_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::boolean_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4613,9 +4591,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::boolean_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::boolean_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4624,9 +4602,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::bound__string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::bound__string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4635,9 +4613,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::break_type_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::break_type_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4646,9 +4624,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::break_point_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::break_point_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4657,9 +4635,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::break_point_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::break_point_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4668,9 +4646,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::buffer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::buffer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4679,9 +4657,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::byte_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::byte_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4690,9 +4668,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::byte_length_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::byte_length_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4701,9 +4679,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::byte_offset_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::byte_offset_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4712,9 +4690,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::bytecode_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::bytecode_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4723,9 +4701,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::bytecode_wrapper_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::bytecode_wrapper_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4734,9 +4712,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::c_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::c_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -4745,9 +4725,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::calendar_id_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::calendar_id_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4756,11 +4736,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::calendar_name_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::calendar_name_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4769,9 +4747,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::calendars_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::calendars_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4780,9 +4758,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::call_site_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::call_site_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4791,9 +4769,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::callable_task_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::callable_task_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4802,9 +4780,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::callback_task_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::callback_task_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4813,9 +4791,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::callee_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::callee_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4824,9 +4802,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::caller_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::caller_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4835,9 +4813,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::cardinal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::cardinal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4846,9 +4824,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::caret_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::caret_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4857,9 +4835,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::cause_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::cause_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4868,9 +4846,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ceil_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ceil_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4879,9 +4857,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::cell_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -4890,9 +4870,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::character_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::character_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4901,9 +4881,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::class_boilerplate_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::class_boilerplate_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4912,9 +4892,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::class_fields_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::class_fields_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4923,9 +4903,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::class_positions_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::class_positions_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4934,9 +4914,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::class_positions_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::class_positions_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4945,9 +4925,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::close_brace_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::close_brace_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4956,11 +4936,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::close_bracket_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::close_bracket_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4969,11 +4947,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::close_parenthesis_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::close_parenthesis_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -4982,7 +4958,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::closure_feedback_cell_array_map(
+        handles::Handle::from_handle(roots::RootsTable::closure_feedback_cell_array_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -4993,9 +4969,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::code_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::code_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -5004,9 +4982,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::code_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::code_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5015,9 +4993,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::code_wrapper_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::code_wrapper_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5026,9 +5004,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::collations_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::collations_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5037,9 +5015,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::colon_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::colon_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5048,9 +5026,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::column_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::column_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5059,9 +5037,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::comma_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::comma_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5070,11 +5048,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::compact_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::compact_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5083,9 +5059,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::compact_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::compact_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5094,9 +5070,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::compare_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::compare_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5105,9 +5081,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::computed_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::computed_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5116,9 +5092,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::configurable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::configurable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5127,9 +5103,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::conjunction_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::conjunction_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5138,9 +5114,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::cons_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::cons_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5149,9 +5125,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::cons_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::cons_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5160,9 +5136,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::console_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::console_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5171,9 +5147,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::constrain_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::constrain_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5182,20 +5158,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::construct_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn context_cell_map<T: Copy>(this: *mut Self) -> handles::Handle<Map>
-    where
-        T: RootsTable,
-        Self: Isolate<T>,
-    {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::context_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::construct_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5204,9 +5169,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::coverage_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::coverage_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5215,9 +5180,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::cpp_gc_managed_base_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::cpp_gc_managed_base_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5226,9 +5191,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::cpp_heap_external_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::cpp_heap_external_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5237,11 +5202,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::currency_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::currency_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5250,11 +5213,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::currency_sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::currency_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5263,9 +5224,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::currency_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::currency_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5274,9 +5235,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::current_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::current_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5285,9 +5246,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::d_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::d_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -5296,9 +5259,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_add_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_add_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5307,11 +5270,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_from_fields_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_from_fields_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5320,9 +5281,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_style_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_style_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5331,11 +5292,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_time_field_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_time_field_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5344,9 +5303,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_until_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_until_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5355,9 +5314,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::date_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::date_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5366,9 +5325,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::day_of_week_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::day_of_week_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5377,9 +5336,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::day_of_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::day_of_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5388,9 +5347,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::day_period_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::day_period_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5399,9 +5358,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::day_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::day_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -5410,9 +5371,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::days_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::days_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5421,11 +5382,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::days_in_month_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::days_in_month_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5434,9 +5393,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::days_in_week_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::days_in_week_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5445,9 +5404,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::days_in_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::days_in_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5456,9 +5415,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::days_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::days_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5467,9 +5426,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::debug_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::debug_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5478,9 +5437,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::debug_script_scope_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::debug_script_scope_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5489,9 +5448,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::decimal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::decimal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5500,9 +5459,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::default_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::default_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5511,9 +5470,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::defer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::defer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5522,11 +5481,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::define_property_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::define_property_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5535,11 +5492,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::delete_property_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::delete_property_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5548,9 +5503,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::descriptor_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::descriptor_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5559,9 +5514,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::detached_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::detached_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5570,9 +5525,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::detached_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::detached_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5581,9 +5536,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dialect_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dialect_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5592,9 +5547,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::dictionary_template_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::dictionary_template_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5603,9 +5558,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::digital_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::digital_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5614,9 +5569,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::direction_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::direction_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5625,11 +5580,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::disambiguation_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::disambiguation_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5638,9 +5591,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::disjunction_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::disjunction_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5649,9 +5602,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::dispose_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::dispose_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5660,9 +5613,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::disposed_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::disposed_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5671,9 +5624,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dollar_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dollar_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5682,9 +5635,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::done_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::done_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5693,9 +5646,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_all_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_all_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5704,9 +5657,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_brand_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_brand_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5715,9 +5668,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_catch_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_catch_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5726,9 +5679,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_default_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_default_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5737,9 +5690,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_for_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_for_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5748,11 +5701,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_generator_object_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_generator_object_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5761,11 +5712,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_home_object_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_home_object_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5774,11 +5723,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_new_target_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_new_target_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5787,11 +5734,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_repl_result_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_repl_result_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5800,9 +5745,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_result_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_result_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5811,11 +5756,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_static_home_object_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_static_home_object_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5824,9 +5767,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -5835,11 +5780,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_switch_tag_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_switch_tag_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5848,11 +5791,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::dot_this_function_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::dot_this_function_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5861,11 +5802,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::double_quotes_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::double_quotes_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5874,9 +5813,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::double_string_cache_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::double_string_cache_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5885,9 +5824,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::e_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::e_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -5896,9 +5837,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::eight_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::eight_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5907,9 +5848,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::element_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::element_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5918,9 +5859,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::elements_transition_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::elements_transition_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5929,9 +5870,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::embedder_data_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::embedder_data_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5942,13 +5883,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ArrayBoilerplateDescription>::from_handle::<ReadOnly<ArrayBoilerplateDescription>>(
-            roots::RootsTable::empty_array_boilerplate_description(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_array_boilerplate_description(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -5957,9 +5894,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ArrayList>::from_handle::<ReadOnly<ArrayList>>(roots::RootsTable::empty_array_list(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_array_list(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5968,9 +5905,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ByteArray>::from_handle::<ReadOnly<ByteArray>>(roots::RootsTable::empty_byte_array(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_byte_array(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -5981,13 +5918,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ClosureFeedbackCellArray>::from_handle::<ReadOnly<ClosureFeedbackCellArray>>(
-            roots::RootsTable::empty_closure_feedback_cell_array(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_closure_feedback_cell_array(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -5996,11 +5929,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<DescriptorArray>::from_handle::<ReadOnly<DescriptorArray>>(
-            roots::RootsTable::empty_descriptor_array(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_descriptor_array(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6009,11 +5940,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<FeedbackMetadata>::from_handle::<ReadOnly<FeedbackMetadata>>(
-            roots::RootsTable::empty_feedback_metadata(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_feedback_metadata(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6022,9 +5951,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ScopeInfo>::from_handle::<ReadOnly<ScopeInfo>>(roots::RootsTable::empty_function_scope_info(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_function_scope_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6035,11 +5964,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ObjectBoilerplateDescription>::from_handle::<ReadOnly<ObjectBoilerplateDescription>>(
-            roots::RootsTable::empty_object_boilerplate_description(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_object_boilerplate_description(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6048,11 +5975,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<OrderedHashMap>::from_handle::<ReadOnly<OrderedHashMap>>(
-            roots::RootsTable::empty_ordered_hash_map(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_ordered_hash_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6061,11 +5986,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<OrderedHashSet>::from_handle::<ReadOnly<OrderedHashSet>>(
-            roots::RootsTable::empty_ordered_hash_set(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_ordered_hash_set(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6074,13 +5997,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<OrderedNameDictionary>::from_handle::<ReadOnly<OrderedNameDictionary>>(
-            roots::RootsTable::empty_ordered_property_dictionary(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_ordered_property_dictionary(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6089,11 +6008,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<PropertyArray>::from_handle::<ReadOnly<PropertyArray>>(
-            roots::RootsTable::empty_property_array(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_property_array(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6102,11 +6019,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<NameDictionary>::from_handle::<ReadOnly<NameDictionary>>(
-            roots::RootsTable::empty_property_dictionary(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_property_dictionary(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6115,9 +6030,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ScopeInfo>::from_handle::<ReadOnly<ScopeInfo>>(roots::RootsTable::empty_scope_info(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::empty_scope_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6126,11 +6041,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<NumberDictionary>::from_handle::<ReadOnly<NumberDictionary>>(
-            roots::RootsTable::empty_slow_element_dictionary(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_slow_element_dictionary(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6139,11 +6052,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<SwissNameDictionary>::from_handle::<ReadOnly<SwissNameDictionary>>(
-            roots::RootsTable::empty_swiss_property_dictionary(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_swiss_property_dictionary(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6152,9 +6063,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<RegisteredSymbolTable>::from_handle::<ReadOnly<RegisteredSymbolTable>>(
-            roots::RootsTable::empty_symbol_table(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_symbol_table(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6163,11 +6074,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<WeakArrayList>::from_handle::<ReadOnly<WeakArrayList>>(
-            roots::RootsTable::empty_weak_array_list(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_weak_array_list(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6176,11 +6085,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<WeakFixedArray>::from_handle::<ReadOnly<WeakFixedArray>>(
-            roots::RootsTable::empty_weak_fixed_array(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::empty_weak_fixed_array(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6189,9 +6096,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::end_range_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::end_range_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6200,9 +6107,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::engineering_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::engineering_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6211,9 +6118,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::enum_cache_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::enum_cache_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6222,9 +6129,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::enumerable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::enumerable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6233,9 +6140,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::ephemeron_hash_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::ephemeron_hash_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6244,11 +6151,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::epoch_milliseconds_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::epoch_milliseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6257,11 +6162,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::epoch_nanoseconds_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::epoch_nanoseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6270,9 +6173,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::equals_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::equals_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6281,9 +6184,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::era_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::era_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6292,9 +6195,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::era_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::era_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -6303,9 +6208,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::error_end_pos_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_end_pos_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6314,9 +6219,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::error_message_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_message_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6325,9 +6230,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::error_script_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_script_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6336,9 +6241,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::error_stack_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_stack_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6347,9 +6252,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::error_stack_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_stack_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6358,9 +6263,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::error_start_pos_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::error_start_pos_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6369,9 +6274,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::error_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::error_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6380,9 +6285,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::error_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::error_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6391,9 +6296,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::errors_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::errors_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6402,9 +6307,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::eval_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::eval_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6413,9 +6318,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::except_zero_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::except_zero_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6424,9 +6329,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ExceptionHole>::from_handle::<ReadOnly<ExceptionHole>>(roots::RootsTable::exception(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::exception(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -6435,9 +6342,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exception_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exception_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6446,11 +6353,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exclamation_mark_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exclamation_mark_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6459,9 +6364,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exec_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exec_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6470,9 +6375,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::expand_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::expand_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6481,11 +6386,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exponent_integer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exponent_integer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6494,11 +6397,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exponent_minus_sign_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exponent_minus_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6507,11 +6408,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::exponent_separator_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::exponent_separator_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6520,11 +6419,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::external_internalized_one_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::external_internalized_one_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6533,11 +6430,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::external_internalized_two_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::external_internalized_two_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6546,9 +6441,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::external_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::external_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6557,9 +6452,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::external_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::external_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6568,9 +6463,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::external_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::external_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6579,9 +6474,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::f_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::f_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -6590,9 +6487,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fallback_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fallback_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6601,9 +6498,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::false_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::false_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6612,9 +6509,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::feedback_metadata_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::feedback_metadata_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6623,9 +6520,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::feedback_vector_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::feedback_vector_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6634,9 +6531,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fields_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fields_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6645,9 +6542,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::first_day_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::first_day_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6656,9 +6553,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::first_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::first_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6667,9 +6564,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::five_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::five_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6678,9 +6575,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::fixed_cow_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::fixed_cow_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6689,9 +6586,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::fixed_double_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::fixed_double_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6700,9 +6597,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::flags_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::flags_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6711,9 +6608,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::floor_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::floor_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6722,9 +6619,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::for_in_enumerator_holder_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::for_in_enumerator_holder_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6733,9 +6630,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::foreign_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::foreign_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6744,11 +6641,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::format_matcher_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::format_matcher_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6757,9 +6652,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::format_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::format_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6768,9 +6663,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::four_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::four_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6779,9 +6674,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fraction_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fraction_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6790,11 +6685,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fractional_digits_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fractional_digits_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6803,11 +6696,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fractional_second_digits_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fractional_second_digits_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6816,11 +6707,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::fractional_second_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::fractional_second_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6829,9 +6718,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::free_space_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::free_space_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6840,9 +6729,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::from_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::from_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6851,9 +6740,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::frozen_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::frozen_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6862,9 +6751,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::full_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::full_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6873,11 +6762,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_native_code_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_native_code_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6886,9 +6773,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6897,9 +6784,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::function_template_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::function_template_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6908,7 +6795,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::function_template_rare_data_map(
+        handles::Handle::from_handle(roots::RootsTable::function_template_rare_data_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -6919,9 +6806,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::function_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::function_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6930,9 +6817,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::g_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::g_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -6941,13 +6830,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_offset_nanoseconds_for_string(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_offset_nanoseconds_for_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6956,13 +6841,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_own_property_descriptor_string(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_own_property_descriptor_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6971,11 +6852,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_possible_instants_for_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_possible_instants_for_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -6984,11 +6863,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_prototype_of_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_prototype_of_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -6997,11 +6874,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_time_zone_transition_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_time_zone_transition_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -7010,9 +6885,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::get_space_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::get_space_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7021,9 +6896,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::global_this_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::global_this_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7032,9 +6907,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::global_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::global_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7043,9 +6918,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::global_property_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::global_property_cell_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7054,9 +6929,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::global_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::global_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7065,11 +6940,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ScopeInfo>::from_handle::<ReadOnly<ScopeInfo>>(
-            roots::RootsTable::global_this_binding_scope_info(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::global_this_binding_scope_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7078,9 +6951,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::granularity_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::granularity_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7089,9 +6962,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::grapheme_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::grapheme_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7100,9 +6973,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::greater_than_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::greater_than_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7111,9 +6984,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::group_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::group_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7122,9 +6995,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::groups_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::groups_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7133,9 +7006,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::growable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::growable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7144,9 +7017,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::h11_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::h11_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7155,9 +7030,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::h12_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::h12_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7166,9 +7043,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::h23_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::h23_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7177,9 +7056,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::h24_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::h24_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7188,9 +7069,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::h_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::h_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7199,9 +7082,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::half_ceil_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::half_ceil_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7210,9 +7093,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::half_even_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::half_even_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7221,9 +7104,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::half_expand_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::half_expand_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7232,9 +7115,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::half_floor_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::half_floor_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7243,9 +7126,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::half_trunc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::half_trunc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7254,9 +7137,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::has_indices_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::has_indices_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7265,9 +7148,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::has_instance_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::has_instance_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7276,9 +7159,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::has_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::has_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7287,9 +7172,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HashSeedWrapper>::from_handle::<ReadOnly<HashSeedWrapper>>(roots::RootsTable::hash_seed(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::hash_seed(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7298,9 +7185,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::hash_seed_wrapper_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::hash_seed_wrapper_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7309,22 +7196,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hash_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn hash_table_hole_value<T: Copy>(this: *mut Self) -> handles::Handle<HashTableHole>
-    where
-        T: RootsTable,
-        Self: Isolate<T>,
-    {
-        handles::Handle::<HashTableHole>::from_handle::<ReadOnly<HashTableHole>>(
-            roots::RootsTable::hash_table_hole_value(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hash_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7333,20 +7207,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::hash_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn hole_map<T: Copy>(this: *mut Self) -> handles::Handle<Map>
-    where
-        T: RootsTable,
-        Self: Isolate<T>,
-    {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::hole_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::hash_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7355,9 +7218,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::hole_nan_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::hole_nan_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7366,9 +7229,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hour12_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hour12_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7377,9 +7240,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hour_cycles_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hour_cycles_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7388,9 +7251,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hour_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hour_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7399,11 +7262,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hours_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hours_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7412,9 +7273,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hours_in_day_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hours_in_day_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7423,9 +7284,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::hours_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::hours_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7434,9 +7295,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::i_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::i_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7445,9 +7308,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::id_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::id_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7456,9 +7321,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ideo_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ideo_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7467,9 +7332,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ignore_case_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ignore_case_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7478,11 +7343,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ignore_punctuation_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ignore_punctuation_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7491,11 +7354,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::illegal_access_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::illegal_access_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7504,11 +7365,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::illegal_argument_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::illegal_argument_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7517,9 +7376,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::immutable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::immutable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7528,9 +7387,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::in_leap_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::in_leap_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7539,9 +7398,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::index_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::index_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7550,9 +7409,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::indices_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::indices_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7561,9 +7420,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::infinity_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::infinity_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7572,9 +7431,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::infinity_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::infinity_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7583,9 +7442,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::input_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::input_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7594,13 +7453,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::instance_members_initializer_string(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::instance_members_initializer_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -7609,9 +7464,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::instruction_stream_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::instruction_stream_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7620,9 +7475,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::integer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::integer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7631,9 +7486,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::interceptor_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::interceptor_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7642,7 +7497,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::internalized_one_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::internalized_one_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -7653,7 +7508,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::internalized_two_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::internalized_two_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -7664,9 +7519,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::interpreter_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::interpreter_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7675,9 +7530,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::interpreter_trampoline_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::interpreter_trampoline_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7686,9 +7541,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::intl_fallback_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::intl_fallback_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7697,7 +7552,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Cell>::from_handle::<ReadOnly<Cell>>(roots::RootsTable::invalid_prototype_validity_cell(
+        handles::Handle::from_handle(roots::RootsTable::invalid_prototype_validity_cell(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -7708,9 +7563,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::ir_regexp_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::ir_regexp_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7719,11 +7574,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::is_extensible_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::is_extensible_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7732,9 +7585,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::is_word_like_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::is_word_like_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7743,9 +7596,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::is_concat_spreadable_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::is_concat_spreadable_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7754,9 +7607,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso8601_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso8601_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7765,9 +7618,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_day_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_day_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7776,9 +7629,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_hour_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_hour_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7787,11 +7640,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_microsecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_microsecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7800,11 +7651,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_millisecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_millisecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7813,9 +7662,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_minute_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_minute_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7824,9 +7673,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_month_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_month_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7835,11 +7684,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_nanosecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_nanosecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7848,9 +7695,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_second_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_second_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7859,9 +7706,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::iso_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::iso_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7870,9 +7717,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::j_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::j_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7881,11 +7730,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::js_memory_estimate_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::js_memory_estimate_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7894,11 +7741,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::js_memory_range_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::js_memory_range_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7907,9 +7752,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::k_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::k_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7918,9 +7765,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::kana_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::kana_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7929,9 +7776,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::keys_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::keys_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7940,9 +7787,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::l_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::l_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -7951,11 +7800,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::language_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::language_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7964,9 +7811,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::language_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::language_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7975,9 +7822,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::largest_unit_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::largest_unit_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7986,9 +7833,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::last_index_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::last_index_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -7997,11 +7844,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::last_chunk_handling_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::last_chunk_handling_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8010,9 +7855,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_80_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_80_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8021,9 +7866,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_81_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_81_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8032,9 +7877,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_82_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_82_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8043,9 +7888,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_83_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_83_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8054,9 +7899,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_84_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_84_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8065,9 +7910,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_85_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_85_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8076,9 +7921,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_86_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_86_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8087,9 +7932,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_87_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_87_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8098,9 +7943,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_88_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_88_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8109,9 +7954,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_89_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_89_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8120,9 +7965,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8a_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8a_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8131,9 +7976,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8b_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8b_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8142,9 +7987,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8c_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8c_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8153,9 +7998,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8d_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8d_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8164,9 +8009,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8e_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8e_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8175,9 +8020,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_8f_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_8f_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8186,9 +8031,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_90_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_90_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8197,9 +8042,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_91_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_91_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8208,9 +8053,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_92_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_92_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8219,9 +8064,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_93_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_93_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8230,9 +8075,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_94_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_94_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8241,9 +8086,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_95_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_95_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8252,9 +8097,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_96_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_96_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8263,9 +8108,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_97_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_97_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8274,9 +8119,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_98_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_98_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8285,9 +8130,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_99_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_99_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8296,9 +8141,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9a_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9a_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8307,9 +8152,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9b_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9b_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8318,9 +8163,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9c_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9c_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8329,9 +8174,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9d_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9d_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8340,9 +8185,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9e_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9e_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8351,9 +8196,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_9f_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_9f_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8362,9 +8207,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8373,9 +8218,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8384,9 +8229,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8395,9 +8240,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8406,9 +8251,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8417,9 +8262,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8428,9 +8273,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8439,9 +8284,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8450,9 +8295,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8461,9 +8306,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_a9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_a9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8472,9 +8317,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_aa_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_aa_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8483,9 +8328,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ab_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ab_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8494,9 +8339,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ac_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ac_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8505,9 +8350,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ad_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ad_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8516,9 +8361,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ae_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ae_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8527,9 +8372,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_af_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_af_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8538,9 +8383,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8549,9 +8394,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8560,9 +8405,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8571,9 +8416,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8582,9 +8427,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8593,9 +8438,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8604,9 +8449,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8615,9 +8460,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8626,9 +8471,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8637,9 +8482,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_b9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_b9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8648,9 +8493,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ba_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ba_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8659,9 +8504,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_bb_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_bb_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8670,9 +8515,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_bc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_bc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8681,9 +8526,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_bd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_bd_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8692,9 +8537,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_be_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_be_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8703,9 +8548,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_bf_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_bf_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8714,9 +8559,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8725,9 +8570,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8736,9 +8581,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8747,9 +8592,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8758,9 +8603,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8769,9 +8614,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8780,9 +8625,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8791,9 +8636,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8802,9 +8647,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8813,9 +8658,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_c9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_c9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8824,9 +8669,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ca_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ca_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8835,9 +8680,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_cb_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_cb_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8846,9 +8691,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_cc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_cc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8857,9 +8702,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_cd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_cd_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8868,9 +8713,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ce_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ce_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8879,9 +8724,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_cf_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_cf_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8890,9 +8735,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8901,9 +8746,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8912,9 +8757,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8923,9 +8768,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8934,9 +8779,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8945,9 +8790,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8956,9 +8801,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8967,9 +8812,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8978,9 +8823,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -8989,9 +8834,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_d9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_d9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9000,9 +8845,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_da_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_da_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9011,9 +8856,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_db_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_db_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9022,9 +8867,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_dc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_dc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9033,9 +8878,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_dd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_dd_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9044,9 +8889,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_de_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_de_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9055,9 +8900,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_df_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_df_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9066,9 +8911,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9077,9 +8922,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9088,9 +8933,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9099,9 +8944,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9110,9 +8955,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9121,9 +8966,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9132,9 +8977,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9143,9 +8988,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9154,9 +8999,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9165,9 +9010,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_e9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_e9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9176,9 +9021,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ea_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ea_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9187,9 +9032,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_eb_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_eb_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9198,9 +9043,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ec_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ec_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9209,9 +9054,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ed_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ed_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9220,9 +9065,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ee_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ee_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9231,9 +9076,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ef_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ef_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9242,9 +9087,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f0_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f0_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9253,9 +9098,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f1_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f1_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9264,9 +9109,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9275,9 +9120,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f3_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f3_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9286,9 +9131,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f4_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f4_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9297,9 +9142,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f5_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f5_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9308,9 +9153,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f6_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f6_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9319,9 +9164,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f7_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f7_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9330,9 +9175,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f8_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f8_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9341,9 +9186,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_f9_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_f9_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9352,9 +9197,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_fa_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_fa_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9363,9 +9208,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_fb_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_fb_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9374,9 +9219,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_fc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_fc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9385,9 +9230,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_fd_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_fd_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9396,9 +9241,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_fe_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_fe_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9407,9 +9252,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::latin1_ff_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::latin1_ff_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9418,11 +9263,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::less_precision_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::less_precision_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9431,9 +9274,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::less_than_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::less_than_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9442,9 +9285,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::let_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::let_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -9453,9 +9298,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::letter_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::letter_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9464,9 +9309,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::line_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::line_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9475,9 +9320,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::linear_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::linear_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9486,9 +9331,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::list_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::list_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9497,9 +9342,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::literal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::literal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9508,9 +9353,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::load_handler1_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::load_handler1_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9519,9 +9364,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::load_handler2_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::load_handler2_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9530,9 +9375,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::load_handler3_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::load_handler3_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9541,9 +9386,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::load_handler4_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::load_handler4_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9552,9 +9397,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::load_handler5_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::load_handler5_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9563,11 +9408,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::locale_matcher_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::locale_matcher_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9576,9 +9419,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::locale_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::locale_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9587,9 +9430,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::long_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::long_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9598,9 +9441,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::loose_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::loose_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9609,9 +9452,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::lower_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::lower_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9620,9 +9463,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ltr_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ltr_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -9631,9 +9476,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::m_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::m_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -9642,9 +9489,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<FeedbackCell>::from_handle::<ReadOnly<FeedbackCell>>(roots::RootsTable::many_closures_cell(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::many_closures_cell(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9653,9 +9500,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::many_closures_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::many_closures_cell_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9664,9 +9511,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::match_all_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::match_all_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9675,9 +9522,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::match_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::match_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9686,11 +9533,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::max_byte_length_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::max_byte_length_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9699,9 +9544,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::max_safe_integer(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::max_safe_integer(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9710,9 +9555,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::max_uint_32(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::max_uint_32(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9721,11 +9566,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::maximum_fraction_digits_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::maximum_fraction_digits_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9734,13 +9577,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::maximum_significant_digits_string(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::maximum_significant_digits_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -9749,9 +9588,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::medium_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::medium_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9760,9 +9599,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::mega_dom_handler_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::mega_dom_handler_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9771,9 +9610,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::mega_dom_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::mega_dom_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9782,9 +9621,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::megamorphic_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::megamorphic_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9793,9 +9632,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::merge_fields_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::merge_fields_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9804,9 +9643,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::message_object_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::message_object_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9815,9 +9654,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::message_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::message_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9826,9 +9665,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::meta_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::meta_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -9837,9 +9678,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::meta_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::meta_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9848,9 +9689,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::microsecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::microsecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9859,11 +9700,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::microseconds_display_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::microseconds_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9872,9 +9711,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::microseconds_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::microseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9883,9 +9722,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::millisecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::millisecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9894,11 +9733,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::milliseconds_display_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::milliseconds_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9907,9 +9744,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::milliseconds_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::milliseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9918,9 +9755,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::min2_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::min2_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9929,9 +9766,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minimal_days_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minimal_days_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9940,11 +9777,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minimum_fraction_digits_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minimum_fraction_digits_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9953,11 +9788,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minimum_integer_digits_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minimum_integer_digits_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9966,13 +9799,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minimum_significant_digits_string(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minimum_significant_digits_string(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -9981,9 +9810,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minus_sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minus_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -9992,9 +9821,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(roots::RootsTable::minus_0(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::minus_0(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10003,11 +9832,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minus_infinity_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minus_infinity_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10016,9 +9843,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::minus_infinity_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::minus_infinity_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10027,9 +9854,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minus_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minus_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10038,9 +9865,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::minus_zero_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::minus_zero_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10049,9 +9876,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minute_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minute_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10060,11 +9887,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minutes_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minutes_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10073,9 +9898,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::minutes_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::minutes_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10084,9 +9909,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::module_info_entry_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::module_info_entry_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10095,9 +9920,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::module_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::module_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10106,9 +9931,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::module_request_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::module_request_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10117,9 +9942,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::month_code_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::month_code_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10128,11 +9953,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::month_day_from_fields_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::month_day_from_fields_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10141,9 +9964,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::month_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::month_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10152,11 +9975,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::months_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::months_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10165,11 +9986,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::months_in_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::months_in_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10178,9 +9997,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::months_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::months_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10189,11 +10008,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::more_precision_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::more_precision_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10202,9 +10019,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::multiline_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::multiline_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10213,9 +10030,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::n_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::n_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10224,9 +10043,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::name_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::name_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10235,9 +10054,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::name_to_index_hash_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::name_to_index_hash_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10246,9 +10065,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nan_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nan_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10257,9 +10076,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nanosecond_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nanosecond_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10268,11 +10087,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nanoseconds_display_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nanoseconds_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10281,9 +10098,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nanoseconds_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nanoseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10292,11 +10109,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::narrow_symbol_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::narrow_symbol_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10305,9 +10120,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::narrow_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::narrow_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10316,9 +10131,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::native_context_index_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::native_context_index_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10327,9 +10142,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ScopeInfo>::from_handle::<ReadOnly<ScopeInfo>>(roots::RootsTable::native_scope_info(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::native_scope_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10338,9 +10153,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::native_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::native_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10349,9 +10164,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::negative_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::negative_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10360,9 +10175,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::never_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::never_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10371,9 +10186,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::next_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::next_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10382,9 +10197,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::nine_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::nine_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10393,9 +10208,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::no_closures_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::no_closures_cell_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10404,9 +10219,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::none_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::none_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10415,9 +10230,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::nonextensible_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::nonextensible_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10426,11 +10241,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InterceptorInfo>::from_handle::<ReadOnly<InterceptorInfo>>(
-            roots::RootsTable::noop_indexed_interceptor_info(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::noop_indexed_interceptor_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10439,11 +10252,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InterceptorInfo>::from_handle::<ReadOnly<InterceptorInfo>>(
-            roots::RootsTable::noop_named_interceptor_info(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::noop_named_interceptor_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10452,9 +10263,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::normal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::normal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10463,9 +10274,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::not_equal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::not_equal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10474,9 +10285,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::not_mapped_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::not_mapped_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10485,9 +10296,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::notation_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::notation_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10496,9 +10307,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::null_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::null_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10507,9 +10320,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::null_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::null_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10518,9 +10331,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::null_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::null_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10529,9 +10342,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::number_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::number_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10540,9 +10353,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::number_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::number_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10551,9 +10364,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::number_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::number_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10562,11 +10375,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::numbering_systems_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::numbering_systems_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10575,9 +10386,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::o_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::o_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10586,7 +10399,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::object_boilerplate_description_map(
+        handles::Handle::from_handle(roots::RootsTable::object_boilerplate_description_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -10597,9 +10410,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::object_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::object_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10608,9 +10421,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::object_template_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::object_template_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10619,9 +10432,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::object_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::object_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10630,11 +10443,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::offset_nanoseconds_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::offset_nanoseconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10643,9 +10454,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::offset_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::offset_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10654,9 +10465,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ok_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ok_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10665,7 +10478,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::on_heap_basic_block_profiler_data_map(
+        handles::Handle::from_handle(roots::RootsTable::on_heap_basic_block_profiler_data_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -10676,9 +10489,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::one_closure_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::one_closure_cell_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10687,9 +10500,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::one_pointer_filler_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::one_pointer_filler_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10698,9 +10511,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::one_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::one_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10709,9 +10524,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::open_brace_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::open_brace_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10720,9 +10535,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::open_bracket_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::open_bracket_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10731,11 +10546,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::open_parenthesis_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::open_parenthesis_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10744,9 +10557,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<OptimizedOut>::from_handle::<ReadOnly<OptimizedOut>>(roots::RootsTable::optimized_out(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::optimized_out(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10755,9 +10568,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::ordered_hash_map_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::ordered_hash_map_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10766,9 +10579,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::ordered_hash_set_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::ordered_hash_set_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10777,9 +10590,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::ordered_name_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::ordered_name_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10788,9 +10601,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::ordinal_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::ordinal_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10799,9 +10612,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::other_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::other_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10810,9 +10623,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::overflow_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::overflow_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10821,9 +10634,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::own_keys_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::own_keys_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10832,9 +10645,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::p_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::p_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -10843,9 +10658,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::percent_sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::percent_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10854,11 +10669,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::percent_sign_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::percent_sign_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10867,9 +10680,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::percent_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::percent_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10878,9 +10691,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::pipe_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::pipe_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10889,9 +10702,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::plain_date_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::plain_date_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10900,9 +10713,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::plain_time_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::plain_time_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10911,9 +10724,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::plus_sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::plus_sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10922,9 +10735,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::plus_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::plus_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10933,9 +10746,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::position_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::position_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10944,11 +10757,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<FixedArray>::from_handle::<ReadOnly<FixedArray>>(
-            roots::RootsTable::preallocated_number_string_table(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::preallocated_number_string_table(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -10957,9 +10768,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::preparse_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::preparse_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10968,11 +10779,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::prevent_extensions_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::prevent_extensions_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10981,11 +10790,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::private_constructor_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::private_constructor_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -10994,9 +10801,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::promise_awaited_by_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_awaited_by_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11005,9 +10812,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::promise_capability_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_capability_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11016,9 +10823,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::promise_debug_message_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_debug_message_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11027,13 +10834,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(
-            roots::RootsTable::promise_forwarding_handler_symbol(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::promise_forwarding_handler_symbol(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -11042,7 +10845,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::promise_fulfill_reaction_job_task_map(
+        handles::Handle::from_handle(roots::RootsTable::promise_fulfill_reaction_job_task_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11053,9 +10856,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::promise_handled_by_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_handled_by_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11064,9 +10867,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<PromiseHole>::from_handle::<ReadOnly<PromiseHole>>(roots::RootsTable::promise_hole_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_hole_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11075,9 +10878,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::promise_reaction_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::promise_reaction_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11086,7 +10889,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::promise_reject_reaction_job_task_map(
+        handles::Handle::from_handle(roots::RootsTable::promise_reject_reaction_job_task_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11097,7 +10900,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::promise_resolve_thenable_job_task_map(
+        handles::Handle::from_handle(roots::RootsTable::promise_resolve_thenable_job_task_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11108,9 +10911,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::promise_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::promise_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11119,9 +10922,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::property_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::property_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11130,11 +10933,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<PropertyCellHole>::from_handle::<ReadOnly<PropertyCellHole>>(
-            roots::RootsTable::property_cell_hole_value(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::property_cell_hole_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11143,9 +10944,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::property_descriptor_object_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::property_descriptor_object_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11154,9 +10955,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::protected_fixed_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::protected_fixed_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11165,9 +10966,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::protected_weak_fixed_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::protected_weak_fixed_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11176,9 +10977,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::proto_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::proto_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11187,9 +10988,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::prototype_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::prototype_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11198,7 +10999,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::prototype_shared_closure_info_map(
+        handles::Handle::from_handle(roots::RootsTable::prototype_shared_closure_info_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11209,9 +11010,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::proxy_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::proxy_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11220,9 +11021,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::q_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::q_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11231,9 +11034,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::quarter_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::quarter_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11242,9 +11045,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::query_colon_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::query_colon_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11253,11 +11056,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::question_mark_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::question_mark_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11266,9 +11067,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::r_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::r_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11277,9 +11080,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::raw_json_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::raw_json_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11288,9 +11091,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::raw_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::raw_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11299,9 +11104,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::read_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::read_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11310,7 +11115,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::regexp_boilerplate_description_map(
+        handles::Handle::from_handle(roots::RootsTable::regexp_boilerplate_description_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11321,9 +11126,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::regexp_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::regexp_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11332,9 +11137,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::regexp_data_wrapper_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::regexp_data_wrapper_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11343,9 +11148,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::regexp_match_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::regexp_match_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11354,13 +11159,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(
-            roots::RootsTable::regexp_result_regexp_input_symbol(<T as RootsTable>::roots_table(<Self as Isolate<
-                T,
-            >>::isolate(
-                this
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::regexp_result_regexp_input_symbol(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -11369,11 +11170,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(
-            roots::RootsTable::regexp_result_regexp_last_index_symbol(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::regexp_result_regexp_last_index_symbol(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -11382,9 +11181,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::regexp_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::regexp_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11393,9 +11192,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::region_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::region_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11404,9 +11203,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::registered_symbol_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::registered_symbol_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11415,9 +11214,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::reject_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::reject_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11426,9 +11225,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::related_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::related_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11437,9 +11236,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::relative_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::relative_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11448,9 +11247,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::replace_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::replace_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11459,9 +11258,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::resizable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::resizable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11470,9 +11269,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::resolve_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::resolve_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11481,9 +11280,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::return_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::return_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11492,9 +11291,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::revoke_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::revoke_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11503,11 +11302,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::rounding_increment_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::rounding_increment_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11516,11 +11313,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::rounding_mode_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::rounding_mode_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11529,11 +11324,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::rounding_priority_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::rounding_priority_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11542,9 +11335,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::rtl_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::rtl_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11553,9 +11348,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::s_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::s_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11564,9 +11361,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::scientific_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::scientific_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11575,9 +11372,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::scope_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::scope_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11586,9 +11383,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::script_context_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::script_context_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11597,9 +11394,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::script_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::script_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11608,9 +11407,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::script_or_module_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::script_or_module_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11619,9 +11418,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::script_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::script_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11630,9 +11429,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::sealed_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::sealed_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11641,9 +11440,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::search_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::search_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11652,9 +11451,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::second_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::second_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11663,11 +11462,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::seconds_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::seconds_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11676,9 +11473,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::seconds_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::seconds_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11687,9 +11484,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::segment_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::segment_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11698,11 +11495,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<SelfReferenceMarker>::from_handle::<ReadOnly<SelfReferenceMarker>>(
-            roots::RootsTable::self_reference_marker(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::self_reference_marker(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11711,9 +11506,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::semicolon_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::semicolon_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11722,9 +11517,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sensitivity_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sensitivity_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11733,9 +11528,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sentence_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sentence_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11744,9 +11539,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sep_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sep_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -11755,9 +11552,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::seq_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::seq_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11766,9 +11563,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::seq_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::seq_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11777,11 +11574,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_prototype_of_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_prototype_of_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11790,9 +11585,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::set_space_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::set_space_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11801,9 +11596,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::seven_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::seven_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11812,9 +11607,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ScopeInfo>::from_handle::<ReadOnly<ScopeInfo>>(roots::RootsTable::shadow_realm_scope_info(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::shadow_realm_scope_info(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11823,7 +11618,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_external_one_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::shared_external_one_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11834,7 +11629,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_external_two_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::shared_external_two_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11845,9 +11640,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_function_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::shared_function_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11856,7 +11651,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_function_info_wrapper_map(
+        handles::Handle::from_handle(roots::RootsTable::shared_function_info_wrapper_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -11867,9 +11662,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_seq_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::shared_seq_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11878,9 +11673,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::shared_seq_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::shared_seq_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11889,9 +11684,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::shared_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::shared_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11900,11 +11695,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::shared_uncached_external_one_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::shared_uncached_external_one_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -11913,11 +11706,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::shared_uncached_external_two_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::shared_uncached_external_two_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -11926,9 +11717,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::short_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::short_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11937,9 +11728,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sign_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sign_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11948,9 +11739,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sign_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sign_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11959,9 +11750,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::simple_name_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::simple_name_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11970,9 +11761,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::simple_number_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::simple_number_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11981,9 +11772,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::single_quote_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::single_quote_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -11992,9 +11783,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::six_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::six_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -12003,9 +11796,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::size_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::size_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12014,9 +11807,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::slash_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::slash_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12025,9 +11818,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::sliced_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::sliced_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12036,9 +11829,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::sliced_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::sliced_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12047,9 +11840,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::sloppy_arguments_elements_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::sloppy_arguments_elements_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12058,9 +11851,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::small_ordered_hash_map_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::small_ordered_hash_map_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12069,9 +11862,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::small_ordered_hash_set_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::small_ordered_hash_set_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12080,7 +11873,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::small_ordered_name_dictionary_map(
+        handles::Handle::from_handle(roots::RootsTable::small_ordered_name_dictionary_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12091,9 +11884,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::smi_max_value_plus_one(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::smi_max_value_plus_one(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12102,9 +11895,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::smi_min_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::smi_min_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12113,9 +11906,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::sort_state_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::sort_state_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12124,9 +11917,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::source_text_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::source_text_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12135,9 +11928,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::source_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::source_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12146,9 +11939,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::source_text_module_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::source_text_module_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12157,9 +11950,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::space_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::space_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12168,9 +11961,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::species_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::species_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12179,9 +11972,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::split_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::split_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12190,11 +11983,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::stack_trace_limit_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::stack_trace_limit_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12203,9 +11994,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::stack_frame_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::stack_frame_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12214,9 +12005,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::stack_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::stack_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12225,9 +12016,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::stack_trace_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::stack_trace_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12236,9 +12027,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<StaleRegister>::from_handle::<ReadOnly<StaleRegister>>(roots::RootsTable::stale_register(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::stale_register(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12247,9 +12038,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::standard_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::standard_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12258,9 +12049,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::start_range_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::start_range_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12269,11 +12060,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::static_initializer_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::static_initializer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12282,9 +12071,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::sticky_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::sticky_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12293,9 +12082,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::store_handler0_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::store_handler0_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12304,9 +12093,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::store_handler1_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::store_handler1_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12315,9 +12104,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::store_handler2_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::store_handler2_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12326,9 +12115,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::store_handler3_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::store_handler3_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12337,9 +12126,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::strict_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::strict_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12348,9 +12137,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::string_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::string_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12359,9 +12148,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::string_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::string_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12370,11 +12159,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::strip_if_integer_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::strip_if_integer_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12383,9 +12170,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::style_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::style_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12394,9 +12181,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::suppressed_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::suppressed_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12405,9 +12192,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::swiss_name_dictionary_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::swiss_name_dictionary_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12416,9 +12203,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::symbol_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::symbol_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -12427,11 +12216,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_species_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_species_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12440,9 +12227,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::symbol_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::symbol_string_2(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12451,9 +12238,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::synthetic_module_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::synthetic_module_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12462,9 +12249,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::t_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::t_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -12473,9 +12262,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::target_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::target_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12484,9 +12273,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<TdzHole>::from_handle::<ReadOnly<TdzHole>>(roots::RootsTable::tdz_hole_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::tdz_hole_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12495,11 +12284,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(
-            roots::RootsTable::template_literal_function_literal_id_symbol(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::template_literal_function_literal_id_symbol(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -12508,7 +12295,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::template_literal_slot_id_symbol(
+        handles::Handle::from_handle(roots::RootsTable::template_literal_slot_id_symbol(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12519,7 +12306,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::template_object_description_map(
+        handles::Handle::from_handle(roots::RootsTable::template_object_description_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12530,9 +12317,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::term_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::term_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12541,11 +12328,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<TerminationException>::from_handle::<ReadOnly<TerminationException>>(
-            roots::RootsTable::termination_exception(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::termination_exception(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12554,9 +12339,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::text_info_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::text_info_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12565,9 +12350,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::then_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::then_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12576,9 +12361,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::thin_one_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::thin_one_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12587,9 +12372,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::thin_two_byte_string_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::thin_two_byte_string_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12598,9 +12383,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::this_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::this_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12609,9 +12394,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::three_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::three_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12620,9 +12405,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::throw_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::throw_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12631,9 +12416,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::tilde_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::tilde_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12642,9 +12427,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::time_style_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::time_style_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12653,9 +12438,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::time_zone_id_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::time_zone_id_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12664,11 +12449,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::time_zone_name_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::time_zone_name_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12677,9 +12460,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::time_zone_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::time_zone_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12688,9 +12471,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::time_zones_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::time_zones_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12699,9 +12482,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::timed_out_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::timed_out_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12710,9 +12493,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::to_json_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::to_json_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12721,9 +12504,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::to_string_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::to_string_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12732,9 +12515,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::to_primitive_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::to_primitive_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12743,9 +12526,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::total_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::total_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12754,11 +12537,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::trailing_zero_display_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::trailing_zero_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12767,9 +12548,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::transition_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::transition_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12778,9 +12559,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::true_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::true_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12789,9 +12570,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::trunc_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::trunc_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12800,9 +12581,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::trusted_byte_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::trusted_byte_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12811,9 +12592,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::trusted_fixed_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::trusted_fixed_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12822,9 +12603,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::trusted_foreign_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::trusted_foreign_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12833,9 +12614,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::trusted_weak_fixed_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::trusted_weak_fixed_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12844,9 +12625,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::tuple2_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::tuple2_map(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -12855,9 +12638,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turbofan_bitset_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turbofan_bitset_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12866,7 +12649,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turbofan_heap_constant_type_map(
+        handles::Handle::from_handle(roots::RootsTable::turbofan_heap_constant_type_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12877,11 +12660,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::turbofan_other_number_constant_type_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::turbofan_other_number_constant_type_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -12890,9 +12671,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turbofan_range_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turbofan_range_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12901,9 +12682,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turbofan_union_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turbofan_union_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12912,7 +12693,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_float64range_type_map(
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_float64range_type_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12923,9 +12704,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_float64set_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_float64set_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12934,7 +12715,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_word32range_type_map(
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_word32range_type_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12945,9 +12726,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_word32set_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_word32set_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12956,7 +12737,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_word64range_type_map(
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_word64range_type_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -12967,9 +12748,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::turboshaft_word64set_type_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::turboshaft_word64set_type_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12978,9 +12759,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::two_digit_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::two_digit_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -12989,9 +12770,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::two_pointer_filler_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::two_pointer_filler_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13000,9 +12781,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::two_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::two_string(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13011,9 +12794,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::type_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::type_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13022,9 +12805,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::u_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::u_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13033,11 +12818,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::uncached_external_internalized_one_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uncached_external_internalized_one_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -13046,11 +12829,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::uncached_external_internalized_two_byte_string_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uncached_external_internalized_two_byte_string_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -13059,7 +12840,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::uncached_external_one_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::uncached_external_one_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13070,7 +12851,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::uncached_external_two_byte_string_map(
+        handles::Handle::from_handle(roots::RootsTable::uncached_external_two_byte_string_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13081,11 +12862,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::uncompiled_data_with_preparse_data_and_job_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uncompiled_data_with_preparse_data_and_job_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -13094,7 +12873,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::uncompiled_data_with_preparse_data_map(
+        handles::Handle::from_handle(roots::RootsTable::uncompiled_data_with_preparse_data_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13105,11 +12884,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::uncompiled_data_without_preparse_data_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uncompiled_data_without_preparse_data_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -13118,11 +12895,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(
-            roots::RootsTable::uncompiled_data_without_preparse_data_with_job_map(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::uncompiled_data_without_preparse_data_with_job_map(
+            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
+        ))
     }
 
     #[inline]
@@ -13131,20 +12906,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<ContextCell>::from_handle::<ReadOnly<ContextCell>>(roots::RootsTable::undefined_context_cell(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn undefined_map<T: Copy>(this: *mut Self) -> handles::Handle<Map>
-    where
-        T: RootsTable,
-        Self: Isolate<T>,
-    {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::undefined_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::undefined_context_cell(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13153,9 +12917,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<HeapNumber>::from_handle::<ReadOnly<HeapNumber>>(roots::RootsTable::undefined_nan_value(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::undefined_nan_value(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13164,9 +12928,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::undefined_to_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::undefined_to_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13175,9 +12939,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::underscore_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::underscore_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13186,9 +12950,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unicode_sets_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unicode_sets_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13197,9 +12961,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unicode_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unicode_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13208,9 +12972,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::uninitialized_heap_number_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::uninitialized_heap_number_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13219,9 +12983,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::uninitialized_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::uninitialized_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13230,9 +12994,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unit_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unit_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13241,9 +13005,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::unknown_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::unknown_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13252,9 +13016,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::unscopables_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::unscopables_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13263,9 +13027,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::upper_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::upper_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13274,9 +13038,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::usage_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::usage_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13285,9 +13049,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::use_grouping_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::use_grouping_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13296,9 +13060,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::v_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::v_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13307,9 +13073,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::value_of_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::value_of_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13318,9 +13084,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::variants_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::variants_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13329,9 +13095,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::w_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::w_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13340,9 +13108,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_capi_function_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_capi_function_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13351,9 +13119,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_continuation_object_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_continuation_object_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13362,7 +13130,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_cross_instance_call_symbol(
+        handles::Handle::from_handle(roots::RootsTable::wasm_cross_instance_call_symbol(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13373,9 +13141,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_debug_proxy_cache_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_debug_proxy_cache_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13384,9 +13152,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_debug_proxy_names_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_debug_proxy_names_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13395,7 +13163,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_dispatch_table_for_imports_map(
+        handles::Handle::from_handle(roots::RootsTable::wasm_dispatch_table_for_imports_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13406,9 +13174,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_dispatch_table_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_dispatch_table_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13417,9 +13185,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_exception_tag_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_exception_tag_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13428,9 +13196,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_exception_tag_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_exception_tag_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13439,9 +13207,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_exception_values_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_exception_values_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13450,7 +13218,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_exported_function_data_map(
+        handles::Handle::from_handle(roots::RootsTable::wasm_exported_function_data_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13461,9 +13229,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_fast_api_call_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_fast_api_call_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13472,9 +13240,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_func_ref_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_func_ref_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13483,9 +13251,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_import_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_import_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13494,9 +13262,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_internal_function_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_internal_function_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13505,9 +13273,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_null_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_null_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13516,9 +13284,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_resume_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_resume_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13527,9 +13295,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_stack_object_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_stack_object_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13538,9 +13306,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_string_view_iter_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_string_view_iter_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13549,9 +13317,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_suspender_object_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_suspender_object_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13560,9 +13328,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_trusted_instance_data_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_trusted_instance_data_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13571,9 +13339,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::wasm_type_info_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_type_info_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13582,9 +13350,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Symbol>::from_handle::<ReadOnly<Symbol>>(roots::RootsTable::wasm_uncatchable_symbol(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::wasm_uncatchable_symbol(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13593,9 +13361,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::weak_array_list_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::weak_array_list_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13604,9 +13372,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::weak_cell_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::weak_cell_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13615,9 +13383,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::weak_fixed_array_map(
-            <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
-        ))
+        handles::Handle::from_handle(roots::RootsTable::weak_fixed_array_map(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13626,7 +13394,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<Map>::from_handle::<ReadOnly<Map>>(roots::RootsTable::weak_homomorphic_fixed_array_map(
+        handles::Handle::from_handle(roots::RootsTable::weak_homomorphic_fixed_array_map(
             <T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this)),
         ))
     }
@@ -13637,9 +13405,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::week_info_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::week_info_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13648,9 +13416,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::week_of_year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::week_of_year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13659,9 +13427,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::week_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::week_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13670,9 +13438,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weekday_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weekday_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13681,9 +13449,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weekend_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weekend_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13692,11 +13460,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weeks_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weeks_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13705,9 +13471,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::weeks_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::weeks_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13716,9 +13482,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::with_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::with_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13727,9 +13493,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::word_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::word_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13738,9 +13504,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::writable_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::writable_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13749,9 +13515,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::written_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::written_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13760,9 +13526,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::x_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::x_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13771,9 +13539,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::y_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::y_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13782,11 +13552,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::year_month_from_fields_string(<T as RootsTable>::roots_table(
-                <Self as Isolate<T>>::isolate(this),
-            )),
-        )
+        handles::Handle::from_handle(roots::RootsTable::year_month_from_fields_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13795,9 +13563,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::year_name_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::year_name_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13806,9 +13574,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::year_of_week_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::year_of_week_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13817,9 +13585,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::year_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::year_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13828,11 +13596,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::years_display_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(
-                this,
-            ))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::years_display_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13841,9 +13607,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::years_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::years_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -13852,9 +13618,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::z_string_2(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::z_string_2(<T as RootsTable>::roots_table(<Self as Isolate<
+            T,
+        >>::isolate(
+            this
+        ))))
     }
 
     #[inline]
@@ -13863,9 +13631,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
         Self: Isolate<T>,
     {
-        handles::Handle::<InternalizedString>::from_handle::<ReadOnly<InternalizedString>>(
-            roots::RootsTable::zero_string(<T as RootsTable>::roots_table(<Self as Isolate<T>>::isolate(this))),
-        )
+        handles::Handle::from_handle(roots::RootsTable::zero_string(<T as RootsTable>::roots_table(
+            <Self as Isolate<T>>::isolate(this),
+        )))
     }
 
     #[inline]
@@ -15707,6 +15475,23 @@ impl<Impl: Copy> FactoryBase<Impl> {
         )
     }
 
+    /// Converts the given boolean condition to JavaScript boolean value.
+    #[inline]
+    pub unsafe fn to_boolean(this: *mut Self, value: bool) -> handles::Handle<Boolean>
+    where
+        Self: TrueValue + FalseValue,
+    {
+        if value {
+            cast::<Boolean, True, _, handles::Handle<Boolean>>(<Self as TrueValue>::true_value(
+                Self::impl_(this) as *mut Self
+            ))
+        } else {
+            cast::<Boolean, False, _, handles::Handle<Boolean>>(<Self as FalseValue>::false_value(
+                Self::impl_(this) as *mut Self
+            ))
+        }
+    }
+
     #[inline]
     pub unsafe fn make_with_allocation<T: Copy, U: Copy>(
         this: *mut Self,
@@ -15733,7 +15518,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make_with_allocation_allocation_type<T: Copy, U: Copy, T_2: Copy, V: Copy>(
+    pub unsafe fn make_with_allocation_allocation_type<T_2: Copy, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         allocation: AllocationType,
         args: *mut T,
@@ -15758,8 +15543,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <T_2 as ConstructWithId<T, U>>::construct(
             result,
             &raw const witness,
-            *unwrap_allocation_arg::<T>(args),
-            unwrap_allocation_arg_direct_handle::<U>(*args_2),
+            *unwrap_allocation_arg_2(args),
+            unwrap_allocation_arg::<_, Tagged<U>>(*args_2),
         );
         <*const T_2 as DirectHandle<V, T_2>>::direct_handle(result, <Self as Isolate<V>>::isolate(this))
     }
@@ -15795,13 +15580,13 @@ impl<Impl: Copy> FactoryBase<Impl> {
         ClassBoilerplate::construct(
             result,
             &raw const witness,
-            *unwrap_allocation_arg::<i32>(args),
-            unwrap_allocation_arg_object_handle(*args_2),
-            TaggedObject::from_tagged_impl(unwrap_allocation_arg_handle::<NumberDictionary>(*args_3).base.base),
-            unwrap_allocation_arg_handle::<FixedArray>(*args_4),
-            unwrap_allocation_arg_object_handle(*args_5),
-            TaggedObject::from_tagged_impl(unwrap_allocation_arg_handle::<NumberDictionary>(*args_6).base.base),
-            unwrap_allocation_arg_handle::<FixedArray>(*args_7),
+            *unwrap_allocation_arg_2(args),
+            unwrap_allocation_arg(*args_2),
+            TaggedObject::from_tagged_impl(unwrap_allocation_arg::<_, Tagged<NumberDictionary>>(*args_3).base.base),
+            unwrap_allocation_arg(*args_4),
+            unwrap_allocation_arg(*args_5),
+            TaggedObject::from_tagged_impl(unwrap_allocation_arg::<_, Tagged<NumberDictionary>>(*args_6).base.base),
+            unwrap_allocation_arg(*args_7),
         );
         <*const ClassBoilerplate as DirectHandle<T, ClassBoilerplate>>::direct_handle(
             result,
@@ -15834,8 +15619,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         ClassPositions::construct(
             result,
             &raw const witness,
-            *unwrap_allocation_arg::<i32>(args),
-            *unwrap_allocation_arg::<i32>(args_2),
+            *unwrap_allocation_arg_2(args),
+            *unwrap_allocation_arg_2(args_2),
         );
         <*const ClassPositions as DirectHandle<T, ClassPositions>>::direct_handle(
             result,
@@ -15845,9 +15630,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
 
     #[inline]
     pub unsafe fn make_with_allocation_allocation_type_direct_handle_ref_direct_handle<
+        T_2: Copy,
         T: Copy,
         U: Copy,
-        T_2: Copy,
         V: Copy,
         W: Copy,
         X: Copy,
@@ -15861,8 +15646,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<X>,
         T_2: ConstructWithInternal<V, W>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>,
-        handles::DirectHandle<U>: UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>,
+        handles::DirectHandle<T>: Deref<V>,
+        handles::DirectHandle<U>: Deref<W>,
         *const T_2: DirectHandle<X, T_2>,
     {
         let mut witness = rt::room!(AllocationWitness);
@@ -15878,18 +15663,14 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <T_2 as ConstructWithInternal<V, W>>::construct(
             result,
             &raw const witness,
-            <handles::DirectHandle<T> as UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>>::unwrap_allocation_arg(
-                *args,
-            ),
-            <handles::DirectHandle<U> as UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>>::unwrap_allocation_arg(
-                *args_2,
-            ),
+            unwrap_allocation_arg::<_, V>(*args),
+            unwrap_allocation_arg::<_, W>(*args_2),
         );
         <*const T_2 as DirectHandle<X, T_2>>::direct_handle(result, <Self as Isolate<X>>::isolate(this))
     }
 
     #[inline]
-    pub unsafe fn make_with_allocation_direct_handle<T: Copy, U: Copy, V: Copy, W: Copy, T_2: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn make_with_allocation_direct_handle<T_2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         allocation: AllocationType,
         args: *mut handles::DirectHandle<T>,
@@ -15901,7 +15682,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<Y>,
         T_2: ConstructWithSharedOrScript<X, U, V, W>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<X, *mut handles::DirectHandle<T>>,
+        handles::DirectHandle<T>: Deref<X>,
         *const T_2: DirectHandle<Y, T_2>,
     {
         let mut witness = rt::room!(AllocationWitness);
@@ -15917,21 +15698,19 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <T_2 as ConstructWithSharedOrScript<X, U, V, W>>::construct(
             result,
             &raw const witness,
-            <handles::DirectHandle<T> as UnwrapAllocationArg<X, *mut handles::DirectHandle<T>>>::unwrap_allocation_arg(
-                *args,
-            ),
-            *unwrap_allocation_arg::<U>(args_2),
-            unwrap_allocation_arg_direct_handle::<V>(*args_3),
-            *unwrap_allocation_arg::<W>(args_4),
+            unwrap_allocation_arg::<_, X>(*args),
+            *unwrap_allocation_arg_2(args_2),
+            unwrap_allocation_arg::<handles::DirectHandle<V>, Tagged<V>>(*args_3),
+            *unwrap_allocation_arg_2(args_4),
         );
         <*const T_2 as DirectHandle<Y, T_2>>::direct_handle(result, <Self as Isolate<Y>>::isolate(this))
     }
 
     #[inline]
     pub unsafe fn make_with_allocation_allocation_type_direct_handle_ref_ref<
+        T_2: Copy,
         T: Copy,
         U: Copy,
-        T_2: Copy,
         V: Copy,
         W: Copy,
     >(
@@ -15944,7 +15723,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<W>,
         T_2: ConstructWithSource<V, U>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>,
+        handles::DirectHandle<T>: Deref<V>,
         *const T_2: DirectHandle<W, T_2>,
     {
         let mut witness = rt::room!(AllocationWitness);
@@ -15960,10 +15739,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <T_2 as ConstructWithSource<V, U>>::construct(
             result,
             &raw const witness,
-            <handles::DirectHandle<T> as UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>>::unwrap_allocation_arg(
-                *args,
-            ),
-            *unwrap_allocation_arg::<U>(args_2),
+            unwrap_allocation_arg::<_, V>(*args),
+            *unwrap_allocation_arg_2(args_2),
         );
         <*const T_2 as DirectHandle<W, T_2>>::direct_handle(result, <Self as Isolate<W>>::isolate(this))
     }
@@ -15990,7 +15767,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         );
         let result =
             HeapObject::operator_new(size_of::<SharedFunctionInfo>(), &raw const witness) as *mut SharedFunctionInfo;
-        SharedFunctionInfo::construct(result, &raw const witness, *unwrap_allocation_arg::<u32>(args) as i32);
+        SharedFunctionInfo::construct(result, &raw const witness, *unwrap_allocation_arg_2(args) as i32);
         <*const SharedFunctionInfo as DirectHandle<T, SharedFunctionInfo>>::direct_handle(
             result,
             <Self as Isolate<T>>::isolate(this),
@@ -16024,8 +15801,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         SharedFunctionInfo::construct_with_other(
             result,
             &raw const witness,
-            unwrap_allocation_arg_direct_handle::<SharedFunctionInfo>(*args),
-            IsolateForSandbox::new::<T>(*unwrap_allocation_arg::<*mut T>(args_2)),
+            unwrap_allocation_arg(*args),
+            IsolateForSandbox::new(*unwrap_allocation_arg_2(args_2)),
         );
         <*const SharedFunctionInfo as DirectHandle<T, SharedFunctionInfo>>::direct_handle(
             result,
@@ -16064,13 +15841,13 @@ impl<Impl: Copy> FactoryBase<Impl> {
         SourceTextModuleInfoEntry::construct(
             result,
             &raw const witness,
-            unwrap_allocation_arg_2::<Union<String, Undefined>>(*args),
-            unwrap_allocation_arg_2::<Union<String, Undefined>>(*args_2),
-            unwrap_allocation_arg_2::<Union<String, Undefined>>(*args_3),
-            *unwrap_allocation_arg::<i32>(args_4),
-            *unwrap_allocation_arg::<i32>(args_5),
-            *unwrap_allocation_arg::<i32>(args_6),
-            *unwrap_allocation_arg::<i32>(args_7),
+            unwrap_allocation_arg(*args),
+            unwrap_allocation_arg(*args_2),
+            unwrap_allocation_arg(*args_3),
+            *unwrap_allocation_arg_2(args_4),
+            *unwrap_allocation_arg_2(args_5),
+            *unwrap_allocation_arg_2(args_6),
+            *unwrap_allocation_arg_2(args_7),
         );
         <*const SourceTextModuleInfoEntry as DirectHandle<T, SourceTextModuleInfoEntry>>::direct_handle(
             result,
@@ -16079,7 +15856,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make<T: Copy, U: Copy, const ALLOCATION: u8>(this: *mut Self) -> handles::DirectHandle<T>
+    pub unsafe fn make<T: Copy, const ALLOCATION: u8, U: Copy>(this: *mut Self) -> handles::DirectHandle<T>
     where
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<U>,
@@ -16090,7 +15867,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make_direct_handle<T: Copy, U: Copy, T_2: Copy, V: Copy, const ALLOCATION: u8>(
+    pub unsafe fn make_direct_handle<T_2: Copy, const ALLOCATION: u8, T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         args: *mut T,
         args_2: *mut handles::DirectHandle<U>,
@@ -16101,7 +15878,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T_2: ConstructWithId<T, U>,
         *const T_2: DirectHandle<V, T_2>,
     {
-        Self::make_with_allocation_allocation_type::<T, U, T_2, V>(
+        Self::make_with_allocation_allocation_type::<T_2, T, U, V>(
             this,
             AllocationType::from_raw(ALLOCATION),
             args,
@@ -16110,7 +15887,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make_old<T: Copy, U: Copy, T_2: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn make_old<T_2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         args: *mut T,
         args_2: *mut U,
@@ -16122,7 +15899,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make_ref<T: Copy, U: Copy, V: Copy, W: Copy, T_2: Copy, X: Copy, Y: Copy, const ALLOCATION: u8>(
+    pub unsafe fn make_ref<T_2: Copy, const ALLOCATION: u8, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         args: *mut handles::DirectHandle<T>,
         args_2: *mut U,
@@ -16133,10 +15910,10 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<Y>,
         T_2: ConstructWithSharedOrScript<X, U, V, W>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<X, *mut handles::DirectHandle<T>>,
+        handles::DirectHandle<T>: Deref<X>,
         *const T_2: DirectHandle<Y, T_2>,
     {
-        Self::make_with_allocation_direct_handle::<T, U, V, W, T_2, X, Y>(
+        Self::make_with_allocation_direct_handle::<T_2, T, U, V, W, X, Y>(
             this,
             AllocationType::from_raw(ALLOCATION),
             args,
@@ -16147,7 +15924,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn make_ref_old<T: Copy, U: Copy, T_2: Copy, V: Copy, W: Copy>(
+    pub unsafe fn make_ref_old<T_2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: *mut handles::DirectHandle<T>,
         args_2: *mut U,
@@ -16156,10 +15933,10 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: AllocateRaw,
         Self: ReadOnlyRoots + Isolate<W>,
         T_2: ConstructWithSource<V, U>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>,
+        handles::DirectHandle<T>: Deref<V>,
         *const T_2: DirectHandle<W, T_2>,
     {
-        Self::make_with_allocation_allocation_type_direct_handle_ref_ref::<T, U, T_2, V, W>(
+        Self::make_with_allocation_allocation_type_direct_handle_ref_ref::<T_2, T, U, V, W>(
             this,
             AllocationType::Old,
             args,
@@ -16197,7 +15974,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     }
 
     #[inline]
-    pub unsafe fn new_number_from_uint<T: Copy, const ALLOCATION: u8>(
+    pub unsafe fn new_number_from_uint<const ALLOCATION: u8, T: Copy>(
         this: *mut Self,
         value: u32,
     ) -> handles::Handle<Number>
@@ -16206,20 +15983,17 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: Isolate<T> + NewHeapNumber<ALLOCATION>,
     {
         let int32v = value as i32;
-        if int32v >= 0 && Smi::is_valid::<i32>(int32v) {
-            return handles::Handle::from_handle::<Smi>(<TaggedSmi as modules::Handle<T, Smi>>::handle(
+        if int32v >= 0 && Smi::is_valid(int32v) {
+            return handles::Handle::from_handle(<TaggedSmi as modules::Handle<T, Smi>>::handle(
                 Smi::from_int(int32v),
                 <Self as Isolate<T>>::isolate(this),
             ));
         }
-        handles::Handle::from_handle::<HeapNumber>(<Self as NewHeapNumber<ALLOCATION>>::new_heap_number(
-            this,
-            fast_ui2_d(value),
-        ))
+        handles::Handle::from_handle(<Self as NewHeapNumber<ALLOCATION>>::new_heap_number(this, fast_ui2_d(value)))
     }
 
     #[inline]
-    pub unsafe fn new_number_from_int64<T: Copy, const ALLOCATION: u8>(
+    pub unsafe fn new_number_from_int64<const ALLOCATION: u8, T: Copy>(
         this: *mut Self,
         value: isize,
     ) -> handles::DirectHandle<Number>
@@ -16227,7 +16001,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         TaggedSmi: ast::DirectHandle<T, Smi>,
         Self: Isolate<T> + NewHeapNumber<ALLOCATION>,
     {
-        if value <= i32::MAX as isize && value >= i32::MIN as isize && Smi::is_valid::<i32>(value as i32) {
+        if value <= i32::MAX as isize && value >= i32::MIN as isize && Smi::is_valid(value as i32) {
             return handles::DirectHandle::from_direct_handle_smi(
                 <TaggedSmi as ast::DirectHandle<T, Smi>>::direct_handle(
                     Smi::from_int(value as i32),
@@ -16271,7 +16045,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const CodeWrapper: DirectHandle<T, CodeWrapper>,
     {
-        Self::make::<CodeWrapper, T, { AllocationType::Old as u8 }>(this)
+        Self::make::<CodeWrapper, { AllocationType::Old as u8 }, T>(this)
     }
 
     /// Allocates a protected fixed array in trusted space, initialized with zeros.
@@ -16307,11 +16081,12 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         // Zero-length case must be handled outside, where the knowledge about
         // the map is.
+        // DCHECK_LT(0, length);
         Self::new_fixed_array_with_filler::<T>(
             this,
             map,
             length,
-            handles::DirectHandle::<HeapObject>::from_handle_undefined(<Self as UndefinedValue>::undefined_value(this)),
+            handles::DirectHandle::from_handle_undefined(<Self as UndefinedValue>::undefined_value(this)),
             allocation,
         )
     }
@@ -16331,9 +16106,9 @@ impl<Impl: Copy> FactoryBase<Impl> {
         }
         Self::new_fixed_array_with_filler::<T>(
             this,
-            handles::DirectHandle::<Map>::from_handle(<Self as FixedArrayMap>::fixed_array_map(this)),
+            handles::DirectHandle::from_handle(<Self as FixedArrayMap>::fixed_array_map(this)),
             length,
-            handles::DirectHandle::<HeapObject>::from_handle_the_hole(<Self as TheHoleValue>::the_hole_value(this)),
+            handles::DirectHandle::from_handle_the_hole(<Self as TheHoleValue>::the_hole_value(this)),
             allocation,
         )
     }
@@ -16350,15 +16125,17 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<FixedArray>: modules::Handle<T, FixedArray>,
     {
         let result = Self::allocate_raw_fixed_array(this, length, allocation);
-        HeapObject::set_map_after_allocation::<T>(
+        // DCHECK(ReadOnlyHeap::Contains(*map));
+        // DCHECK(ReadOnlyHeap::Contains(*filler));
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             <Self as Isolate<T>>::isolate(this),
             map.deref(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(result);
+        let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(result);
         FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(array.arrow() as *const TaggedArrayBase<FixedArray, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object(filler.deref_heap_object()), length as usize);
+        memset_tagged_slot_base(TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(array.arrow() as *const TaggedArrayBase<FixedArray, Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object(filler.deref_heap_object()), length as usize);
         <Tagged<FixedArray> as modules::Handle<T, FixedArray>>::handle(array, <Self as Isolate<T>>::isolate(this))
     }
 
@@ -16381,22 +16158,20 @@ impl<Impl: Copy> FactoryBase<Impl> {
             fatal_no_security_impact(c"Invalid FixedArray size %d".as_ptr(), rt::va!(length));
         }
         let result = Self::allocate_raw_fixed_array(this, length, allocation);
-        HeapObject::set_map_after_allocation::<T>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             <Self as Isolate<T>>::isolate(this),
-            <Tagged<Map>>::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).fixed_array_map()),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).fixed_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(result);
+        let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(result);
         FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            <TaggedArrayBase<FixedArray, Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-                array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                array.arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Smi::zero(),
-            ),
+            TaggedUnion::from_tagged_smi(Smi::zero()),
             length as usize,
         );
         <Tagged<FixedArray> as ast::DirectHandle<T, FixedArray>>::direct_handle(
@@ -16418,6 +16193,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<WeakFixedArray>: modules::Handle<T, WeakFixedArray>,
     {
         // Zero-length case must be handled outside.
+        // DCHECK_LT(0, length);
+        // DCHECK(ReadOnlyHeap::Contains(map));
         let result = <Self as AllocateRawArray>::allocate_raw_array(
             this,
             <TaggedArrayBase<WeakFixedArray, MaybeObject>>::size_for(length as i32),
@@ -16425,15 +16202,25 @@ impl<Impl: Copy> FactoryBase<Impl> {
             AllocationHint::new(),
             AllocationAlignment::TaggedAligned,
         );
-        HeapObject::set_map_after_allocation::<T>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             <Self as Isolate<T>>::isolate(this),
             map,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<WeakFixedArray>, WeakFixedArray, HeapObject>(result);
+        let array = cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(result);
         FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(CompressedObjectSlot::from_slot_base::<CompressedMaybeObjectSlot>(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(array.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>).base).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(<Self as ReadOnlyRoots>::read_only_roots(this).undefined_value()), length as usize);
+        memset_tagged_slot_base(
+            CompressedObjectSlot::from_slot_base(
+                TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
+                    array.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>
+                )
+                .base,
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).undefined_value()),
+            length as usize,
+        );
         <Tagged<WeakFixedArray> as modules::Handle<T, WeakFixedArray>>::handle(
             array,
             <Self as Isolate<T>>::isolate(this),
@@ -16496,17 +16283,12 @@ impl<Impl: Copy> FactoryBase<Impl> {
         TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>:
             Allocate<T, TrustedWeakFixedArray, { TrustedWeakFixedArray::MAP_ROOT_INDEX as u16 }>,
     {
-        handles::DirectHandle::<DeoptimizationLiteralArray>::from_handle(trusted_cast::<
-            handles::Handle<TrustedWeakFixedArray>,
-            handles::Handle<DeoptimizationLiteralArray>,
+        handles::DirectHandle::from_handle(trusted_cast::<
             DeoptimizationLiteralArray,
             TrustedWeakFixedArray,
-        >(
-            Self::new_trusted_weak_fixed_array::<
-            T,
-            U,
-        >(this, length)
-        ))
+            _,
+            handles::Handle<DeoptimizationLiteralArray>,
+        >(Self::new_trusted_weak_fixed_array::<T, U>(this, length)))
     }
 
     pub unsafe fn new_deoptimization_frame_translation(
@@ -16517,10 +16299,10 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: NewTrustedByteArray,
     {
         handles::DirectHandle::from_handle(trusted_cast::<
-            handles::Handle<TrustedByteArray>,
-            handles::Handle<DeoptimizationFrameTranslation>,
             DeoptimizationFrameTranslation,
             TrustedByteArray,
+            _,
+            handles::Handle<DeoptimizationFrameTranslation>,
         >(<Self as NewTrustedByteArray>::new_trusted_byte_array(
             this,
             length,
@@ -16558,11 +16340,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
             this,
             size,
             AllocationType::Trusted,
-            <Tagged<Map>>::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).bytecode_array_map()),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).bytecode_array_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let instance = trusted_cast::<TaggedHeapObject, Tagged<BytecodeArray>, BytecodeArray, HeapObject>(result);
+        let instance = trusted_cast::<BytecodeArray, HeapObject, _, Tagged<BytecodeArray>>(result);
         // BytecodeArrays are initially unpublished and are only published to the
         // sandbox after bytecode verification.
         <ExposedTrustedObject as InitDontPublish<T>>::init_dont_publish(
@@ -16586,7 +16368,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         );
         BytecodeArray::clear_source_position_table(instance.arrow(), RELEASE_STORE);
         BytecodeArray::set_wrapper(instance.arrow(), wrapper.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        copy_bytes::<u8>(
+        copy_bytes(
             BytecodeArray::get_first_bytecode_address(instance.arrow()) as *mut u8,
             raw_bytecodes,
             length as usize,
@@ -16598,6 +16380,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         )
     }
 
+    // DCHECK(allocation == AllocationType::Old || allocation == AllocationType::SharedOld);
     pub unsafe fn new_bytecode_wrapper<T: Copy>(
         this: *mut Self,
         allocation: AllocationType,
@@ -16622,9 +16405,10 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const Script: DirectHandle<T, Script>,
     {
+        // DCHECK(IsString(*source) || IsUndefined(*source));
         // Create and initialize script object.
         let script = <handles::DirectHandle<Script> as IndirectHandle<T, Script>>::indirect_handle(
-            Self::make_ref_old::<Union<String, Undefined>, i32, Script, TaggedUnion<Union<String, Undefined>>, T>(
+            Self::make_ref_old::<Script, Union<String, Undefined>, i32, TaggedUnion<Union<String, Undefined>>, T>(
                 this,
                 &raw mut source,
                 &raw mut script_id,
@@ -16633,7 +16417,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         );
         <Impl as ProcessNewScript>::process_new_script(
             Self::impl_(this),
-            handles::DirectHandle::<Script>::from_handle(script),
+            handles::DirectHandle::from_handle(script),
             script_event_type,
         );
         script
@@ -16650,12 +16434,12 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: AllocateRawWithImmortalMap + ReadOnlyRoots + Isolate<T>,
         Tagged<SloppyArgumentsElements>: ast::DirectHandle<T, SloppyArgumentsElements>,
     {
-        let result = cast::<TaggedHeapObject, Tagged<SloppyArgumentsElements>, SloppyArgumentsElements, HeapObject>(
+        let result = cast::<SloppyArgumentsElements, HeapObject, _, Tagged<SloppyArgumentsElements>>(
             <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
                 this,
                 <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::size_for(length as i32),
                 allocation,
-                <Tagged<Map>>::from_tagged_read_only(
+                Tagged::from_tagged_read_only(
                     <Self as ReadOnlyRoots>::read_only_roots(this).sloppy_arguments_elements_map(),
                 ),
                 AllocationAlignment::TaggedAligned,
@@ -16671,7 +16455,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         SloppyArgumentsElements::set_context(result.arrow(), context.deref(), write_barrier_mode);
         SloppyArgumentsElements::set_arguments(
             result.arrow(),
-            <TaggedUnion<Union<FixedArray, NumberDictionary>>>::from_tagged::<FixedArray>(arguments.deref()),
+            TaggedUnion::from_tagged(arguments.deref()),
             write_barrier_mode,
         );
         <Tagged<SloppyArgumentsElements> as ast::DirectHandle<T, SloppyArgumentsElements>>::direct_handle(
@@ -16713,11 +16497,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         let kind = FunctionLiteral::kind(literal);
         let shared = Self::new_shared_function_info_string::<T>(
             this,
-            MaybeDirectHandle::<String>::from_maybe_handle(FunctionLiteral::get_name::<T, Impl>(
+            MaybeDirectHandle::from_maybe_handle(FunctionLiteral::get_name::<T, Impl>(
                 literal,
                 <Self as Isolate<T>>::isolate(this),
             )),
-            MaybeDirectHandle::<HeapObject>::new(),
+            MaybeDirectHandle::new(),
             builtin::CompileLazy,
             0,
             DONT_ADAPT,
@@ -16732,7 +16516,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         SharedFunctionInfo::init_from_function_literal::<T>(<Self as Isolate<T>>::isolate(this), literal, is_toplevel);
         SharedFunctionInfo::set_script_isolate_for_sandbox(
             shared.arrow().arrow(),
-            IsolateForSandbox::new::<T>(<Self as Isolate<T>>::isolate(this)),
+            IsolateForSandbox::new(<Self as Isolate<T>>::isolate(this)),
             <Self as ReadOnlyRoots>::read_only_roots(this),
             script.deref().base,
             FunctionLiteral::function_literal_id(literal),
@@ -16755,7 +16539,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         *const SharedFunctionInfo: DirectHandle<T, SharedFunctionInfo>,
     {
         <handles::DirectHandle<SharedFunctionInfo> as IndirectHandle<T, SharedFunctionInfo>>::indirect_handle(
-            Self::make_old::<handles::DirectHandle<SharedFunctionInfo>, *mut T, SharedFunctionInfo, T, (), (), ()>(
+            Self::make_old::<SharedFunctionInfo, _, _, T, (), (), ()>(
                 this,
                 &raw mut other,
                 &mut <Self as Isolate<T>>::isolate(this),
@@ -16772,13 +16556,12 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + AllocateRawWithImmortalMap + Isolate<T>,
         Tagged<SharedFunctionInfoWrapper>: ast::DirectHandle<T, SharedFunctionInfoWrapper>,
     {
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).shared_function_info_wrapper_map(),
         );
-        let wrapper =
-            trusted_cast::<TaggedHeapObject, Tagged<SharedFunctionInfoWrapper>, SharedFunctionInfoWrapper, HeapObject>(
-                Self::new_with_immortal_map(this, map, AllocationType::Trusted),
-            );
+        let wrapper = trusted_cast::<SharedFunctionInfoWrapper, HeapObject, _, Tagged<SharedFunctionInfoWrapper>>(
+            Self::new_with_immortal_map(this, map, AllocationType::Trusted),
+        );
         SharedFunctionInfoWrapper::set_shared_info(
             wrapper.arrow(),
             sfi.deref(),
@@ -16827,14 +16610,14 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<UncompiledDataWithoutPreparseData>: ast::DirectHandle<T, UncompiledDataWithoutPreparseData>,
     {
         let size = size_of::<UncompiledDataWithoutPreparseData>() as i32;
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).uncompiled_data_without_preparse_data_map(),
         );
         let result = trusted_cast::<
-            TaggedHeapObject,
-            Tagged<UncompiledDataWithoutPreparseData>,
             UncompiledDataWithoutPreparseData,
             HeapObject,
+            _,
+            Tagged<UncompiledDataWithoutPreparseData>,
         >(<Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
             this,
             size,
@@ -16870,22 +16653,20 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<UncompiledDataWithPreparseData>: ast::DirectHandle<T, UncompiledDataWithPreparseData>,
     {
         let size = size_of::<UncompiledDataWithPreparseData>() as i32;
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).uncompiled_data_with_preparse_data_map(),
         );
-        let result = trusted_cast::<
-            TaggedHeapObject,
-            Tagged<UncompiledDataWithPreparseData>,
-            UncompiledDataWithPreparseData,
-            HeapObject,
-        >(<Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
-            this,
-            size,
-            AllocationType::Trusted,
-            map,
-            AllocationAlignment::TaggedAligned,
-            AllocationHint::new(),
-        ));
+        let result =
+            trusted_cast::<UncompiledDataWithPreparseData, HeapObject, _, Tagged<UncompiledDataWithPreparseData>>(
+                <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
+                    this,
+                    size,
+                    AllocationType::Trusted,
+                    map,
+                    AllocationAlignment::TaggedAligned,
+                    AllocationHint::new(),
+                ),
+            );
         UncompiledData::set_inferred_name(
             result.arrow() as *mut UncompiledData,
             inferred_name.deref(),
@@ -16921,14 +16702,14 @@ impl<Impl: Copy> FactoryBase<Impl> {
             ast::DirectHandle<T, UncompiledDataWithoutPreparseDataWithJob>,
     {
         let size = size_of::<UncompiledDataWithoutPreparseDataWithJob>() as i32;
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).uncompiled_data_without_preparse_data_with_job_map(),
         );
         let result = trusted_cast::<
-            TaggedHeapObject,
-            Tagged<UncompiledDataWithoutPreparseDataWithJob>,
             UncompiledDataWithoutPreparseDataWithJob,
             HeapObject,
+            _,
+            Tagged<UncompiledDataWithoutPreparseDataWithJob>,
         >(<Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
             this,
             size,
@@ -16968,14 +16749,14 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<UncompiledDataWithPreparseDataAndJob>: ast::DirectHandle<T, UncompiledDataWithPreparseDataAndJob>,
     {
         let size = size_of::<UncompiledDataWithPreparseDataAndJob>() as i32;
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).uncompiled_data_with_preparse_data_and_job_map(),
         );
         let result = trusted_cast::<
-            TaggedHeapObject,
-            Tagged<UncompiledDataWithPreparseDataAndJob>,
             UncompiledDataWithPreparseDataAndJob,
             HeapObject,
+            _,
+            Tagged<UncompiledDataWithPreparseDataAndJob>,
         >(<Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
             this,
             size,
@@ -17026,23 +16807,26 @@ impl<Impl: Copy> FactoryBase<Impl> {
         let mut shared_name = handles::DirectHandle::<String>::new();
         let has_shared_name = maybe_name.to_handle(&raw mut shared_name);
         if has_shared_name {
+            // DCHECK(shared_name->is_flat());
             SharedFunctionInfo::set_name_or_scope_info(
                 raw.arrow(),
-                TaggedUnionString::from_tagged::<String>(shared_name.deref()),
+                TaggedUnionString::from_tagged(shared_name.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK_EQ(raw->name_or_scope_info(ACQUIRE_LOAD), SharedFunctionInfo::NO_SHARED_NAME_SENTINEL);
         }
         let mut function_data = handles::DirectHandle::<HeapObject>::new();
         if maybe_function_data.to_handle(&raw mut function_data) {
             // If we pass function_data then we shouldn't pass a builtin index, and
             // the function_data should not be code with a builtin.
+            // DCHECK(!Builtins::is_builtin_id(builtin));
+            // DCHECK(!IsInstructionStream(*function_data));
+            // DCHECK(!IsCode(*function_data));
             if is_exposed_trusted_object(function_data.deref_heap_object()) {
                 SharedFunctionInfo::set_trusted_data(
                     raw.arrow(),
-                    trusted_cast::<TaggedHeapObject, Tagged<ExposedTrustedObject>, ExposedTrustedObject, HeapObject>(
-                        function_data.deref_heap_object(),
-                    ),
+                    trusted_cast::<ExposedTrustedObject, HeapObject, _, _>(function_data.deref_heap_object()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             } else {
@@ -17054,15 +16838,19 @@ impl<Impl: Copy> FactoryBase<Impl> {
             }
         } else if Builtins::IsBuiltinId(builtin) {
             SharedFunctionInfo::set_builtin_id(raw.arrow(), builtin);
+            // DCHECK(raw->has_builtin_id());
+            // DCHECK_EQ(Builtin::Illegal, raw->builtin_id());
         }
         SharedFunctionInfo::calculate_construct_as_builtin(raw.arrow());
         SharedFunctionInfo::set_kind(raw.arrow(), kind);
-        if *AdaptArguments::to_bool(&raw const adapt) {
+        if *AdaptArguments::to_ref(&raw const adapt) {
             SharedFunctionInfo::set_formal_parameter_count(raw.arrow(), js_parameter_count(len) as u16);
         } else {
             SharedFunctionInfo::dont_adapt_arguments(raw.arrow());
         }
         SharedFunctionInfo::set_length(raw.arrow(), len as u16);
+        // DCHECK_IMPLIES(raw->has_builtin_id(), Builtins::check_formal_parameter_count(raw->builtin_id(), raw->length(),
+        //     raw->internal_formal_parameter_count_with_receiver()));
         shared
     }
 
@@ -17097,7 +16885,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const ArrayBoilerplateDescription: DirectHandle<T, ArrayBoilerplateDescription>,
     {
-        <handles::DirectHandle<ArrayBoilerplateDescription> as IndirectHandle<T, ArrayBoilerplateDescription>>::indirect_handle(Self::make_direct_handle::<ElementsKind, FixedArrayBase, ArrayBoilerplateDescription, T, { AllocationType::Old as u8 }>(this, &raw mut elements_kind, &raw mut constant_values), <Self as Isolate<T>>::isolate(this))
+        <handles::DirectHandle<ArrayBoilerplateDescription> as IndirectHandle<T, ArrayBoilerplateDescription>>::indirect_handle(Self::make_direct_handle::<ArrayBoilerplateDescription, { AllocationType::Old as u8 }, ElementsKind, FixedArrayBase, T>(this, &raw mut elements_kind, &raw mut constant_values), <Self as Isolate<T>>::isolate(this))
     }
 
     pub unsafe fn new_regexp_data_wrapper<T: Copy>(this: *mut Self) -> handles::DirectHandle<RegExpDataWrapper>
@@ -17106,7 +16894,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const RegExpDataWrapper: DirectHandle<T, RegExpDataWrapper>,
     {
-        Self::make::<RegExpDataWrapper, T, { AllocationType::Old as u8 }>(this)
+        Self::make::<RegExpDataWrapper, { AllocationType::Old as u8 }, T>(this)
     }
 
     pub unsafe fn new_regexp_boilerplate_description<T: Copy>(
@@ -17119,7 +16907,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const RegExpBoilerplateDescription: DirectHandle<T, RegExpBoilerplateDescription>,
     {
-        Self::make_ref_old::<RegExpData, TaggedSmi, RegExpBoilerplateDescription, Tagged<RegExpData>, T>(
+        Self::make_ref_old::<RegExpBoilerplateDescription, RegExpData, TaggedSmi, Tagged<RegExpData>, T>(
             this,
             &raw mut data,
             &raw mut flags,
@@ -17138,7 +16926,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const TemplateObjectDescription: DirectHandle<T, TemplateObjectDescription>,
     {
-        <handles::DirectHandle<TemplateObjectDescription> as IndirectHandle<T, TemplateObjectDescription>>::indirect_handle(Self::make_old::<handles::DirectHandle<FixedArray>, handles::DirectHandle<FixedArray>, TemplateObjectDescription, handles::DirectHandle<FixedArray>, Tagged<FixedArray>, Tagged<FixedArray>, T>(this, &raw mut raw_strings, &raw mut cooked_strings), <Self as Isolate<T>>::isolate(this))
+        <handles::DirectHandle<TemplateObjectDescription> as IndirectHandle<T, TemplateObjectDescription>>::indirect_handle(Self::make_old::<TemplateObjectDescription, _, _, handles::DirectHandle<FixedArray>, Tagged<FixedArray>, Tagged<FixedArray>, T>(this, &raw mut raw_strings, &raw mut cooked_strings), <Self as Isolate<T>>::isolate(this))
     }
 
     /// Allocates a FeedbackMetadata object and zeroes the data section.
@@ -17153,6 +16941,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const FeedbackMetadata: Handle<T, FeedbackMetadata>,
     {
+        // DCHECK_LE(0, slot_count);
         let size = FeedbackMetadata::size_for(slot_count, create_closure_slot_count);
         let mut witness = rt::room!(AllocationWitness);
         Self::allocate_with_witness(
@@ -17179,7 +16968,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const CoverageInfo: Handle<T, CoverageInfo>,
     {
-        let slot_count = ZoneVector::<SourceRange>::size(slots) as i32;
+        let slot_count = ZoneVector::size(slots) as i32;
         let size = CoverageInfo::size_for(slot_count);
         let mut witness = rt::room!(AllocationWitness);
         Self::allocate_with_witness(
@@ -17214,15 +17003,15 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         if (c1 | c2) <= Latin1::MAX_CHAR {
             let mut buffer: [u8; 2] = [c1 as u8, c2 as u8];
-            return handles::Handle::from_handle::<InternalizedString>(Self::internalize_string_u8::<T>(
+            return handles::Handle::from_handle(Self::internalize_string_u8::<T>(
                 this,
-                ConstVector::<u8>::with_data(&raw mut buffer as *const u8, 2),
+                ConstVector::with_data(&raw mut buffer as *const u8, 2),
             ));
         }
         let mut buffer: [u16; 2] = [c1, c2];
-        handles::Handle::from_handle::<InternalizedString>(Self::internalize_string_u16::<T>(
+        handles::Handle::from_handle(Self::internalize_string_u16::<T>(
             this,
-            ConstVector::<u16>::with_data(&raw mut buffer as *const u16, 2),
+            ConstVector::with_data(&raw mut buffer as *const u16, 2),
         ))
     }
 
@@ -17317,12 +17106,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
                 str_.length() as usize,
             );
         }
-        cast::<
-            handles::Handle<SeqOneByteString>,
-            handles::Handle<InternalizedString>,
-            InternalizedString,
-            SeqOneByteString,
-        >(result)
+        cast::<InternalizedString, SeqOneByteString, _, _>(result)
     }
 
     pub unsafe fn new_two_byte_internalized_string<T: Copy>(
@@ -17335,6 +17119,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: CanAllocateInReadOnlySpace + AllocationTypeForInPlaceInternalizableString,
         Tagged<SeqTwoByteString>: modules::Handle<T, SeqTwoByteString>,
     {
+        // DCHECK(!String::is_one_byte(str.begin(), str.length()));
         let result = Self::allocate_raw_two_byte_internalized_string::<T>(this, str_.length(), raw_hash_field);
         // No synchronization is needed since the shared string hasn't yet escaped to
         // script.
@@ -17349,12 +17134,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
                 str_.length().wrapping_mul(UC16_SIZE) as usize,
             );
         }
-        cast::<
-            handles::Handle<SeqTwoByteString>,
-            handles::Handle<InternalizedString>,
-            InternalizedString,
-            SeqTwoByteString,
-        >(result)
+        cast::<InternalizedString, SeqTwoByteString, _, _>(result)
     }
 
     pub unsafe fn new_one_byte_internalized_string_from_two_byte<T: Copy>(
@@ -17367,9 +17147,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Impl: CanAllocateInReadOnlySpace + AllocationTypeForInPlaceInternalizableString,
         Tagged<SeqOneByteString>: modules::Handle<T, SeqOneByteString>,
     {
-        let result = handles::DirectHandle::<SeqOneByteString>::from_handle(
-            Self::allocate_raw_one_byte_internalized_string::<T>(this, str_.length(), raw_hash_field),
-        );
+        let result = handles::DirectHandle::from_handle(Self::allocate_raw_one_byte_internalized_string::<T>(
+            this,
+            str_.length(),
+            raw_hash_field,
+        ));
         let no_gc = DisallowGarbageCollection::new();
         {
             rt::temp!(t, SharedStringAccessGuardIfNeeded);
@@ -17381,12 +17163,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
                 str_.length() as usize,
             );
         }
-        cast::<
-            handles::DirectHandle<SeqOneByteString>,
-            handles::DirectHandle<InternalizedString>,
-            InternalizedString,
-            SeqOneByteString,
-        >(result)
+        cast::<InternalizedString, SeqOneByteString, _, _>(result)
     }
 
     /// Allocates and partially initializes an one-byte or two-byte String. The
@@ -17404,9 +17181,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = <Tagged<Map>>::from_tagged_read_only(
-            <Self as ReadOnlyRoots>::read_only_roots(this).seq_one_byte_string_map(),
-        );
+        let map =
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).seq_one_byte_string_map());
         <Self as NewRawStringWithMap<SeqOneByteString>>::new_raw_string_with_map(
             this,
             length,
@@ -17428,9 +17204,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = <Tagged<Map>>::from_tagged_read_only(
-            <Self as ReadOnlyRoots>::read_only_roots(this).seq_two_byte_string_map(),
-        );
+        let map =
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).seq_two_byte_string_map());
         <Self as NewRawStringWithMap<SeqTwoByteString>>::new_raw_string_with_map(
             this,
             length,
@@ -17447,7 +17222,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <Self as NewRawStringWithMap<SeqOneByteString>>::new_raw_string_with_map(
             this,
             length,
-            <Tagged<Map>>::from_tagged_read_only(
+            Tagged::from_tagged_read_only(
                 <Self as ReadOnlyRoots>::read_only_roots(this).shared_seq_one_byte_string_map(),
             ),
             AllocationType::SharedOld,
@@ -17462,7 +17237,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         <Self as NewRawStringWithMap<SeqTwoByteString>>::new_raw_string_with_map(
             this,
             length,
-            <Tagged<Map>>::from_tagged_read_only(
+            Tagged::from_tagged_read_only(
                 <Self as ReadOnlyRoots>::read_only_roots(this).shared_seq_two_byte_string_map(),
             ),
             AllocationType::SharedOld,
@@ -17483,12 +17258,16 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Tagged<ConsString>: modules::Handle<T, ConsString>,
     {
         synchronization_point!(string_view::of(c"NewConsString"));
+        // DCHECK_GE(length, ConsString::MIN_LENGTH);
+        // DCHECK_LE(length, String::MAX_LENGTH);
         // If either of the inputs is thin, it means this is a background compilation
         // thread and the main thread made it thin after our check.
-        let result = cast::<TaggedHeapObject, Tagged<ConsString>, ConsString, HeapObject>(if one_byte {
+        // DCHECK_IMPLIES(is_thin_string(*left), !LocalHeap::Current()->is_main_thread());
+        // DCHECK_IMPLIES(is_thin_string(*right), !LocalHeap::Current()->is_main_thread());
+        let result = cast::<ConsString, HeapObject, TaggedHeapObject, Tagged<ConsString>>(if one_byte {
             Self::new_with_immortal_map(
                 this,
-                <Tagged<Map>>::from_tagged_read_only(
+                Tagged::from_tagged_read_only(
                     <Self as ReadOnlyRoots>::read_only_roots(this).cons_one_byte_string_map(),
                 ),
                 allocation,
@@ -17496,7 +17275,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         } else {
             Self::new_with_immortal_map(
                 this,
-                <Tagged<Map>>::from_tagged_read_only(
+                Tagged::from_tagged_read_only(
                     <Self as ReadOnlyRoots>::read_only_roots(this).cons_two_byte_string_map(),
                 ),
                 allocation,
@@ -17510,7 +17289,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         String::set_length(result.arrow() as *mut String, length as u32);
         ConsString::set_first(result.arrow(), left.deref(), WriteBarrierModeScope::deref(&raw mut mode));
         ConsString::set_second(result.arrow(), right.deref(), WriteBarrierModeScope::deref(&raw mut mode));
-        handles::Handle::from_handle::<ConsString>(<Tagged<ConsString> as modules::Handle<T, ConsString>>::handle(
+        handles::Handle::from_handle(<Tagged<ConsString> as modules::Handle<T, ConsString>>::handle(
             result,
             <Self as Isolate<T>>::isolate(this),
         ))
@@ -17527,15 +17306,12 @@ impl<Impl: Copy> FactoryBase<Impl> {
         if is_smi_object(number.deref_object()) {
             return <Self as SmiToString>::smi_to_string(
                 this,
-                cast::<TaggedObject, TaggedSmi, Smi, Object>(number.deref_object()),
+                cast::<Smi, Object, _, TaggedSmi>(number.deref_object()),
                 mode,
             );
         }
         let double_value = HeapNumber::value(
-            cast::<handles::DirectHandle<Object>, handles::DirectHandle<HeapNumber>, HeapNumber, Object>(number)
-                .arrow()
-                .arrow()
-                .arrow(),
+            cast::<HeapNumber, Object, _, handles::DirectHandle<HeapNumber>>(number).arrow().arrow().arrow(),
         );
         // Try to canonicalize doubles.
         <Self as DoubleToString>::double_to_string(this, double_value, true, mode)
@@ -17559,12 +17335,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
             this,
             BigInt::size_for(length) as i32,
             allocation,
-            <Tagged<Map>>::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).bigint_map()),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).bigint_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let bigint =
-            cast::<TaggedHeapObject, Tagged<FreshlyAllocatedBigInt>, FreshlyAllocatedBigInt, HeapObject>(result);
+        let bigint = cast::<FreshlyAllocatedBigInt, HeapObject, _, Tagged<FreshlyAllocatedBigInt>>(result);
         <Tagged<FreshlyAllocatedBigInt> as modules::Handle<T, FreshlyAllocatedBigInt>>::handle(
             bigint,
             <Self as Isolate<T>>::isolate(this),
@@ -17581,16 +17356,17 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: AllocateRawWithImmortalMap + ReadOnlyRoots + Isolate<T>,
         Tagged<ScopeInfo>: modules::Handle<T, ScopeInfo>,
     {
+        // DCHECK(type == AllocationType::Old || type == AllocationType::ReadOnly);
         let size = ScopeInfo::size_for(length);
         let obj = <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
             this,
             size,
             type_,
-            <Tagged<Map>>::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).scope_info_map()),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).scope_info_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let scope_info = cast::<TaggedHeapObject, Tagged<ScopeInfo>, ScopeInfo, HeapObject>(obj);
+        let scope_info = cast::<ScopeInfo, HeapObject, _, Tagged<ScopeInfo>>(obj);
         ScopeInfo::initialize_tagged_members(
             scope_info.arrow(),
             TaggedObject::from_tagged_impl(
@@ -17608,13 +17384,13 @@ impl<Impl: Copy> FactoryBase<Impl> {
         T: RootsTable,
     {
         handles::DirectHandle::from_handle(cast::<
-            handles::Handle<FixedArray>,
-            handles::Handle<SourceTextModuleInfo>,
             SourceTextModuleInfo,
             FixedArray,
+            _,
+            handles::Handle<SourceTextModuleInfo>,
         >(Self::new_fixed_array_with_map::<T>(
             this,
-            handles::DirectHandle::<Map>::from_handle(Self::module_info_map::<T>(this)),
+            handles::DirectHandle::from_handle(Self::module_info_map::<T>(this)),
             SourceTextModuleInfo::LENGTH,
             AllocationType::Old,
         )))
@@ -17655,21 +17431,20 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         let number_of_all_descriptors = number_of_descriptors.wrapping_add(slack);
         // Zero-length case must be handled outside.
+        // DCHECK_LT(0, number_of_all_descriptors);
         let size = DescriptorArray::size_for(number_of_all_descriptors);
         let obj = <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
             this,
             size,
             allocation,
-            <Tagged<Map>>::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).descriptor_array_map()),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).descriptor_array_map()),
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let array = cast::<TaggedHeapObject, Tagged<DescriptorArray>, DescriptorArray, HeapObject>(obj);
+        let array = cast::<DescriptorArray, HeapObject, _, Tagged<DescriptorArray>>(obj);
         DescriptorArray::initialize(
             array.arrow(),
-            <Tagged<EnumCache>>::from_tagged_read_only(
-                <Self as ReadOnlyRoots>::read_only_roots(this).empty_enum_cache(),
-            ),
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).empty_enum_cache()),
             <Self as ReadOnlyRoots>::read_only_roots(this).undefined_value().base.base,
             number_of_descriptors,
             slack,
@@ -17692,12 +17467,11 @@ impl<Impl: Copy> FactoryBase<Impl> {
         *const ClassPositions: DirectHandle<T, ClassPositions>,
     {
         <handles::DirectHandle<ClassPositions> as IndirectHandle<T, ClassPositions>>::indirect_handle(
-            Self::make_old::<i32, i32, ClassPositions, i32, T, (), ()>(this, &raw mut start, &raw mut end),
+            Self::make_old::<ClassPositions, _, _, i32, T, (), ()>(this, &raw mut start, &raw mut end),
             <Self as Isolate<T>>::isolate(this),
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_raw_one_byte_internalized_string<T: Copy>(
         this: *mut Self,
         length: i32,
@@ -17711,7 +17485,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
         let _cmp = cmp_ge_impl_u32_2(String::MAX_LENGTH, length);
         rt::check!(_cmp, v8_fatal, c"String::kMaxLength >= length");
         // The canonical empty_string is the only zero-length string we allow.
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        // DCHECK_IMPLIES(length == 0, !impl()->empty_string_root_is_initialized());
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).internalized_one_byte_string_map(),
         );
         let size = SeqOneByteString::size_for(length);
@@ -17734,17 +17509,17 @@ impl<Impl: Copy> FactoryBase<Impl> {
             AllocationAlignment::TaggedAligned,
             AllocationHint::new(),
         );
-        let answer = cast::<TaggedHeapObject, Tagged<SeqOneByteString>, SeqOneByteString, HeapObject>(result);
+        let answer = cast::<SeqOneByteString, HeapObject, _, Tagged<SeqOneByteString>>(result);
         SeqOneByteString::clear_padding_destructively(answer.arrow(), length as u32);
         String::set_length(answer.arrow() as *mut String, length as u32);
         Name::set_raw_hash_field(answer.arrow() as *mut Name, raw_hash_field);
+        // DCHECK_EQ(size, answer->Size());
         <Tagged<SeqOneByteString> as modules::Handle<T, SeqOneByteString>>::handle(
             answer,
             <Self as Isolate<T>>::isolate(this),
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_raw_two_byte_internalized_string<T: Copy>(
         this: *mut Self,
         length: i32,
@@ -17757,7 +17532,8 @@ impl<Impl: Copy> FactoryBase<Impl> {
     {
         let _cmp = cmp_ge_impl_u32_2(String::MAX_LENGTH, length);
         rt::check!(_cmp, v8_fatal, c"String::kMaxLength >= length");
-        let map = <Tagged<Map>>::from_tagged_read_only(
+        // DCHECK_NE(0, length);  // Use Heap::empty_string() instead.
+        let map = Tagged::from_tagged_read_only(
             <Self as ReadOnlyRoots>::read_only_roots(this).internalized_two_byte_string_map(),
         );
         let size = SeqTwoByteString::size_for(length);
@@ -17767,7 +17543,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         let can_alloc_in_ro_space =
             <Impl as CanAllocateInReadOnlySpace>::can_allocate_in_read_only_space(Self::impl_(this))
                 && size <= MAX_REGULAR_HEAP_OBJECT_SIZE;
-        let answer = cast::<TaggedHeapObject, Tagged<SeqTwoByteString>, SeqTwoByteString, HeapObject>(
+        let answer = cast::<SeqTwoByteString, HeapObject, _, Tagged<SeqTwoByteString>>(
             <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
                 this,
                 size,
@@ -17784,6 +17560,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         SeqTwoByteString::clear_padding_destructively(answer.arrow(), length as u32);
         String::set_length(answer.arrow() as *mut String, length as u32);
         Name::set_raw_hash_field(answer.arrow() as *mut Name, raw_hash_field);
+        // DCHECK_EQ(size, answer->Size());
         <Tagged<SeqTwoByteString> as modules::Handle<T, SeqTwoByteString>>::handle(
             answer,
             <Self as Isolate<T>>::isolate(this),
@@ -17889,21 +17666,22 @@ impl<Impl: Copy> FactoryBase<Impl> {
         if capacity > SwissNameDictionary::max_capacity() {
             fatal_no_security_impact(c"Fatal JavaScript invalid size error %u".as_ptr(), rt::va!(capacity));
         }
+        // DCHECK(SwissNameDictionary::IsValidCapacity(capacity));
         if capacity == 0 {
+            // DCHECK_NE(read_only_roots().address_at(RootIndex::EmptySwissPropertyDictionary), NULL_ADDRESS);
             return Self::empty_swiss_property_dictionary::<T>(this);
         }
         let meta_table_length = SwissNameDictionary::meta_table_size_for(capacity);
-        let meta_table = handles::DirectHandle::<ByteArray>::from_handle(<Self as NewByteArray>::new_byte_array(
+        let meta_table = handles::DirectHandle::from_handle(<Self as NewByteArray>::new_byte_array(
             Self::impl_(this) as *mut Self,
             meta_table_length,
             allocation,
             AllocationAlignment::TaggedAligned,
         ));
-        let map = <Tagged<Map>>::from_tagged_read_only(
-            <Self as ReadOnlyRoots>::read_only_roots(this).swiss_name_dictionary_map(),
-        );
+        let map =
+            Tagged::from_tagged_read_only(<Self as ReadOnlyRoots>::read_only_roots(this).swiss_name_dictionary_map());
         let size = SwissNameDictionary::size_for(capacity) as i32;
-        let table = cast::<TaggedHeapObject, Tagged<SwissNameDictionary>, SwissNameDictionary, HeapObject>(
+        let table = cast::<SwissNameDictionary, HeapObject, _, Tagged<SwissNameDictionary>>(
             <Self as AllocateRawWithImmortalMap>::allocate_raw_with_immortal_map(
                 this,
                 size,
@@ -17951,7 +17729,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
         Self: ReadOnlyRoots + Isolate<T>,
         *const FunctionTemplateRareData: DirectHandle<T, FunctionTemplateRareData>,
     {
-        Self::make::<FunctionTemplateRareData, T, { AllocationType::Old as u8 }>(this)
+        Self::make::<FunctionTemplateRareData, { AllocationType::Old as u8 }, T>(this)
     }
 
     pub unsafe fn get_in_place_internalized_string_map<T: Copy>(
@@ -17966,23 +17744,20 @@ impl<Impl: Copy> FactoryBase<Impl> {
         let mut map = MaybeDirectHandle::<Map>::new();
         match instance_type {
             instance_types::SEQ_TWO_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
-                map = MaybeDirectHandle::<Map>::from_handle::<Map>(Self::internalized_two_byte_string_map::<T>(this));
+                map = MaybeDirectHandle::<Map>::from_handle(Self::internalized_two_byte_string_map::<T>(this));
             }
             instance_types::SEQ_ONE_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
-                map = MaybeDirectHandle::<Map>::from_handle::<Map>(Self::internalized_one_byte_string_map::<T>(this));
+                map = MaybeDirectHandle::<Map>::from_handle(Self::internalized_one_byte_string_map::<T>(this));
             }
             instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
-                map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    Self::external_internalized_two_byte_string_map::<T>(this),
-                );
+                map = MaybeDirectHandle::<Map>::from_handle(Self::external_internalized_two_byte_string_map::<T>(this));
             }
             instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
-                map = MaybeDirectHandle::<Map>::from_handle::<Map>(
-                    Self::external_internalized_one_byte_string_map::<T>(this),
-                );
+                map = MaybeDirectHandle::<Map>::from_handle(Self::external_internalized_one_byte_string_map::<T>(this));
             }
             _ => {}
         }
+        // DCHECK_EQ(!map.is_null(), String::is_in_place_internalizable(instance_type));
         map
     }
 
@@ -17994,7 +17769,7 @@ impl<Impl: Copy> FactoryBase<Impl> {
     where
         Impl: AllocationTypeForInPlaceInternalizableString,
     {
-        if FlagValues::SINGLE_GENERATION.to_bool() && matches!(allocation, AllocationType::Young) {
+        if FlagValues::SINGLE_GENERATION.to_value() && matches!(allocation, AllocationType::Young) {
             allocation = AllocationType::Old;
         }
         if !matches!(allocation, AllocationType::Old) {
@@ -18026,10 +17801,10 @@ pub trait NewConsString: Sized {
     ) -> MaybeHandle<String>;
 }
 
-rt::forward!(FactoryBase<Factory> as Isolate<isolate::Isolate>: isolate(this: *mut Self) -> *mut isolate::Isolate = FactoryBase::<Factory>::isolate);
-rt::forward!(FactoryBase<LocalFactory> as Isolate<LocalIsolate>: isolate(this: *mut Self) -> *mut LocalIsolate = FactoryBase::<LocalFactory>::isolate);
-rt::forward!(FactoryBase<Factory> as ReadOnlyRoots: read_only_roots(this: *mut Self) -> roots::ReadOnlyRoots = FactoryBase::<Factory>::read_only_roots);
-rt::forward!(FactoryBase<LocalFactory> as ReadOnlyRoots: read_only_roots(this: *mut Self) -> roots::ReadOnlyRoots = FactoryBase::<LocalFactory>::read_only_roots);
+rt::forward!(FactoryBase<Factory> as Isolate<isolate::Isolate>: isolate(this: *mut Self) -> *mut isolate::Isolate = Self::isolate);
+rt::forward!(FactoryBase<LocalFactory> as Isolate<LocalIsolate>: isolate(this: *mut Self) -> *mut LocalIsolate = Self::isolate);
+rt::forward!(FactoryBase<Factory> as ReadOnlyRoots: read_only_roots(this: *mut Self) -> roots::ReadOnlyRoots = Self::read_only_roots);
+rt::forward!(FactoryBase<LocalFactory> as ReadOnlyRoots: read_only_roots(this: *mut Self) -> roots::ReadOnlyRoots = Self::read_only_roots);
 
 pub trait RootsTable: Sized {
     unsafe fn roots_table(this: *mut Self) -> *mut roots::RootsTable;
@@ -18039,24 +17814,28 @@ pub trait Isolate<T>: Sized {
     unsafe fn isolate(this: *mut Self) -> *mut T;
 }
 
-rt::forward!(FactoryBase<Factory> as EmptyFixedArray: empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> = FactoryBase::<Factory>::empty_fixed_array);
-rt::forward!(FactoryBase<Factory> as EmptyString: empty_string(this: *mut Self) -> handles::Handle<InternalizedString> = FactoryBase::<Factory>::empty_string);
-rt::forward!(FactoryBase<Factory> as FixedArrayMap: fixed_array_map(this: *mut Self) -> handles::Handle<Map> = FactoryBase::<Factory>::fixed_array_map);
-rt::forward!(FactoryBase<Factory> as IteratorSymbol: iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> = FactoryBase::<Factory>::iterator_symbol);
-rt::forward!(FactoryBase<Factory> as NanValue: nan_value(this: *mut Self) -> handles::Handle<HeapNumber> = FactoryBase::<Factory>::nan_value);
-rt::forward!(FactoryBase<Factory> as NullValue: null_value(this: *mut Self) -> handles::Handle<Null> = FactoryBase::<Factory>::null_value);
-rt::forward!(FactoryBase<Factory> as TheHoleValue: the_hole_value(this: *mut Self) -> handles::Handle<TheHole> = FactoryBase::<Factory>::the_hole_value);
-rt::forward!(FactoryBase<Factory> as UndefinedValue: undefined_value(this: *mut Self) -> handles::Handle<Undefined> = FactoryBase::<Factory>::undefined_value);
-rt::forward!(FactoryBase<Factory> as UninitializedValue: uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> = FactoryBase::<Factory>::uninitialized_value);
-rt::forward!(FactoryBase<LocalFactory> as EmptyFixedArray: empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> = FactoryBase::<LocalFactory>::empty_fixed_array);
-rt::forward!(FactoryBase<LocalFactory> as EmptyString: empty_string(this: *mut Self) -> handles::Handle<InternalizedString> = FactoryBase::<LocalFactory>::empty_string);
-rt::forward!(FactoryBase<LocalFactory> as FixedArrayMap: fixed_array_map(this: *mut Self) -> handles::Handle<Map> = FactoryBase::<LocalFactory>::fixed_array_map);
-rt::forward!(FactoryBase<LocalFactory> as IteratorSymbol: iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> = FactoryBase::<LocalFactory>::iterator_symbol);
-rt::forward!(FactoryBase<LocalFactory> as NanValue: nan_value(this: *mut Self) -> handles::Handle<HeapNumber> = FactoryBase::<LocalFactory>::nan_value);
-rt::forward!(FactoryBase<LocalFactory> as NullValue: null_value(this: *mut Self) -> handles::Handle<Null> = FactoryBase::<LocalFactory>::null_value);
-rt::forward!(FactoryBase<LocalFactory> as TheHoleValue: the_hole_value(this: *mut Self) -> handles::Handle<TheHole> = FactoryBase::<LocalFactory>::the_hole_value);
-rt::forward!(FactoryBase<LocalFactory> as UndefinedValue: undefined_value(this: *mut Self) -> handles::Handle<Undefined> = FactoryBase::<LocalFactory>::undefined_value);
-rt::forward!(FactoryBase<LocalFactory> as UninitializedValue: uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> = FactoryBase::<LocalFactory>::uninitialized_value);
+rt::forward!(FactoryBase<Factory> as EmptyFixedArray: empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> = Self::empty_fixed_array);
+rt::forward!(FactoryBase<Factory> as EmptyString: empty_string(this: *mut Self) -> handles::Handle<InternalizedString> = Self::empty_string);
+rt::forward!(FactoryBase<Factory> as FalseValue: false_value(this: *mut Self) -> handles::Handle<False> = Self::false_value);
+rt::forward!(FactoryBase<Factory> as FixedArrayMap: fixed_array_map(this: *mut Self) -> handles::Handle<Map> = Self::fixed_array_map);
+rt::forward!(FactoryBase<Factory> as IteratorSymbol: iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> = Self::iterator_symbol);
+rt::forward!(FactoryBase<Factory> as NanValue: nan_value(this: *mut Self) -> handles::Handle<HeapNumber> = Self::nan_value);
+rt::forward!(FactoryBase<Factory> as NullValue: null_value(this: *mut Self) -> handles::Handle<Null> = Self::null_value);
+rt::forward!(FactoryBase<Factory> as TheHoleValue: the_hole_value(this: *mut Self) -> handles::Handle<TheHole> = Self::the_hole_value);
+rt::forward!(FactoryBase<Factory> as TrueValue: true_value(this: *mut Self) -> handles::Handle<True> = Self::true_value);
+rt::forward!(FactoryBase<Factory> as UndefinedValue: undefined_value(this: *mut Self) -> handles::Handle<Undefined> = Self::undefined_value);
+rt::forward!(FactoryBase<Factory> as UninitializedValue: uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> = Self::uninitialized_value);
+rt::forward!(FactoryBase<LocalFactory> as EmptyFixedArray: empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray> = Self::empty_fixed_array);
+rt::forward!(FactoryBase<LocalFactory> as EmptyString: empty_string(this: *mut Self) -> handles::Handle<InternalizedString> = Self::empty_string);
+rt::forward!(FactoryBase<LocalFactory> as FalseValue: false_value(this: *mut Self) -> handles::Handle<False> = Self::false_value);
+rt::forward!(FactoryBase<LocalFactory> as FixedArrayMap: fixed_array_map(this: *mut Self) -> handles::Handle<Map> = Self::fixed_array_map);
+rt::forward!(FactoryBase<LocalFactory> as IteratorSymbol: iterator_symbol(this: *mut Self) -> handles::Handle<Symbol> = Self::iterator_symbol);
+rt::forward!(FactoryBase<LocalFactory> as NanValue: nan_value(this: *mut Self) -> handles::Handle<HeapNumber> = Self::nan_value);
+rt::forward!(FactoryBase<LocalFactory> as NullValue: null_value(this: *mut Self) -> handles::Handle<Null> = Self::null_value);
+rt::forward!(FactoryBase<LocalFactory> as TheHoleValue: the_hole_value(this: *mut Self) -> handles::Handle<TheHole> = Self::the_hole_value);
+rt::forward!(FactoryBase<LocalFactory> as TrueValue: true_value(this: *mut Self) -> handles::Handle<True> = Self::true_value);
+rt::forward!(FactoryBase<LocalFactory> as UndefinedValue: undefined_value(this: *mut Self) -> handles::Handle<Undefined> = Self::undefined_value);
+rt::forward!(FactoryBase<LocalFactory> as UninitializedValue: uninitialized_value(this: *mut Self) -> handles::Handle<UninitializedHole> = Self::uninitialized_value);
 
 pub trait Heap<T>: Sized {
     unsafe fn heap(this: *mut Self) -> *mut T;
@@ -18523,54 +18302,30 @@ pub trait WrappedFunctionNameAccessor: Sized {
     unsafe fn wrapped_function_name_accessor(this: *mut Self) -> Tagged<AccessorInfo>;
 }
 
-rt::forward!(FactoryBase<Factory> as ToBoolean: to_boolean(this: *mut Self, value: bool) -> handles::Handle<Boolean> = FactoryBase::<Factory>::to_boolean);
-rt::forward!(FactoryBase<LocalFactory> as ToBoolean: to_boolean(this: *mut Self, value: bool) -> handles::Handle<Boolean> = FactoryBase::<LocalFactory>::to_boolean);
-
-pub unsafe fn unwrap_allocation_arg<T: Copy>(arg: *mut T) -> *mut T { arg }
-
-pub unsafe fn unwrap_allocation_arg_direct_handle<T: Copy>(arg: handles::DirectHandle<T>) -> Tagged<T> { arg.deref() }
-
-pub unsafe fn unwrap_allocation_arg_object_direct_handle(arg: handles::DirectHandle<Object>) -> TaggedObject {
-    arg.deref_object()
+pub trait FalseValue: Sized {
+    unsafe fn false_value(this: *mut Self) -> handles::Handle<False>;
 }
 
-pub unsafe fn unwrap_allocation_arg_2<T: Copy>(arg: handles::DirectHandle<T>) -> TaggedUnion<T> { arg.deref_3() }
-
-pub unsafe fn unwrap_allocation_arg_direct_handle_2<T: Copy>(
-    arg: handles::DirectHandle<T>,
-) -> TaggedUnion<T, TaggedObject> {
-    arg.deref_2()
+pub trait TrueValue: Sized {
+    unsafe fn true_value(this: *mut Self) -> handles::Handle<True>;
 }
 
-pub unsafe fn unwrap_allocation_arg_handle<T: Copy>(arg: handles::Handle<T>) -> Tagged<T> { arg.deref() }
+pub unsafe fn unwrap_allocation_arg_2<T: Copy>(arg: *mut T) -> *mut T { arg }
 
-pub unsafe fn unwrap_allocation_arg_object_handle(arg: handles::Handle<Object>) -> TaggedObject { arg.deref_object() }
-
-impl<T: Copy> UnwrapAllocationArg<Tagged<T>, *mut handles::DirectHandle<T>> for handles::DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn unwrap_allocation_arg(arg: Self) -> Tagged<T> { unwrap_allocation_arg_direct_handle::<T>(arg) }
+pub unsafe fn unwrap_allocation_arg<T: Copy, U: Copy>(arg: T) -> U
+where
+    T: Deref<U>,
+{
+    <T as Deref<U>>::deref(arg)
 }
-
-rt::forward!(handles::DirectHandle<Object> as UnwrapAllocationArg<TaggedObject, *mut handles::DirectHandle<Object>>: unwrap_allocation_arg(arg: Self) -> TaggedObject = unwrap_allocation_arg_object_direct_handle);
-
-impl<T: Copy, U: Copy> UnwrapAllocationArg<TaggedUnion<T>, U> for handles::DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn unwrap_allocation_arg(arg: Self) -> TaggedUnion<T> { unwrap_allocation_arg_2::<T>(arg) }
-}
-
-rt::forward!(handles::Handle<Object> as UnwrapAllocationArg<TaggedObject, handles::Handle<Object>>: unwrap_allocation_arg(arg: Self) -> TaggedObject = unwrap_allocation_arg_object_handle);
 
 pub trait DirectHandle<T, T_2>: Sized {
     unsafe fn direct_handle(object: Self, isolate: *mut T) -> handles::DirectHandle<T_2>;
 }
 
-pub trait UnwrapAllocationArg<T, Arg>: Sized {
-    unsafe fn unwrap_allocation_arg(arg: Self) -> T;
-}
-
 impl FactoryBase<Factory> {
     #[inline]
-    pub unsafe fn make_with_allocation_3<T: Copy, T_2: Copy>(
+    pub unsafe fn make_with_allocation_3<T_2: Copy, T: Copy>(
         this: *mut Self,
         allocation: AllocationType,
         args: *mut T,
@@ -18588,12 +18343,12 @@ impl FactoryBase<Factory> {
             AllocationHint::new(),
         );
         let result = HeapObject::operator_new(size_of::<T_2>(), &raw const witness) as *mut T_2;
-        <T_2 as ConstructWithIndex<T>>::construct(result, &raw const witness, *unwrap_allocation_arg::<T>(args));
-        direct_handle_ptr::<T_2>(result, FactoryBase::<Factory>::isolate(this))
+        <T_2 as ConstructWithIndex<T>>::construct(result, &raw const witness, *unwrap_allocation_arg_2(args));
+        direct_handle_ptr(result, FactoryBase::<Factory>::isolate(this))
     }
 
     #[inline]
-    pub unsafe fn make_with_allocation_2<T: Copy, U: Copy, V: Copy, T_2: Copy, W: Copy, X: Copy, Args2: Copy>(
+    pub unsafe fn make_with_allocation_2<T_2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         allocation: AllocationType,
         args: *mut handles::DirectHandle<T>,
@@ -18602,8 +18357,8 @@ impl FactoryBase<Factory> {
     ) -> handles::DirectHandle<T_2>
     where
         T_2: ConstructWithCallable<T, W, X>,
-        handles::DirectHandle<U>: UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>,
-        V: UnwrapAllocationArg<X, Args2>,
+        handles::DirectHandle<U>: Deref<W>,
+        V: Deref<X>,
     {
         let mut witness = rt::room!(AllocationWitness);
         Self::allocate_with_witness(
@@ -18618,17 +18373,15 @@ impl FactoryBase<Factory> {
         <T_2 as ConstructWithCallable<T, W, X>>::construct(
             result,
             &raw const witness,
-            unwrap_allocation_arg_direct_handle::<T>(*args),
-            <handles::DirectHandle<U> as UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>>::unwrap_allocation_arg(
-                *args_2,
-            ),
-            <V as UnwrapAllocationArg<X, Args2>>::unwrap_allocation_arg(*args_3),
+            unwrap_allocation_arg::<handles::DirectHandle<T>, Tagged<T>>(*args),
+            unwrap_allocation_arg::<_, W>(*args_2),
+            unwrap_allocation_arg::<_, X>(*args_3),
         );
-        direct_handle_ptr::<T_2>(result, FactoryBase::<Factory>::isolate(this))
+        direct_handle_ptr(result, FactoryBase::<Factory>::isolate(this))
     }
 
     #[inline]
-    pub unsafe fn make_with_allocation_ref<T: Copy, U: Copy, V: Copy, T_2: Copy, W: Copy, X: Copy>(
+    pub unsafe fn make_with_allocation_ref<T_2: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         allocation: AllocationType,
         args: *mut handles::DirectHandle<T>,
@@ -18637,8 +18390,8 @@ impl FactoryBase<Factory> {
     ) -> handles::DirectHandle<T_2>
     where
         T_2: ConstructWithOldScript<W, X, V>,
-        handles::DirectHandle<T>: UnwrapAllocationArg<W, *mut handles::DirectHandle<T>>,
-        handles::DirectHandle<U>: UnwrapAllocationArg<X, *mut handles::DirectHandle<U>>,
+        handles::DirectHandle<T>: Deref<W>,
+        handles::DirectHandle<U>: Deref<X>,
     {
         let mut witness = rt::room!(AllocationWitness);
         Self::allocate_with_witness(
@@ -18653,40 +18406,36 @@ impl FactoryBase<Factory> {
         <T_2 as ConstructWithOldScript<W, X, V>>::construct(
             result,
             &raw const witness,
-            <handles::DirectHandle<T> as UnwrapAllocationArg<W, *mut handles::DirectHandle<T>>>::unwrap_allocation_arg(
-                *args,
-            ),
-            <handles::DirectHandle<U> as UnwrapAllocationArg<X, *mut handles::DirectHandle<U>>>::unwrap_allocation_arg(
-                *args_2,
-            ),
-            *unwrap_allocation_arg::<V>(args_3),
+            unwrap_allocation_arg::<_, W>(*args),
+            unwrap_allocation_arg::<_, X>(*args_2),
+            *unwrap_allocation_arg_2(args_3),
         );
-        direct_handle_ptr::<T_2>(result, FactoryBase::<Factory>::isolate(this))
+        direct_handle_ptr(result, FactoryBase::<Factory>::isolate(this))
     }
 
     #[inline]
-    pub unsafe fn make_3<T: Copy, T_2: Copy, const ALLOCATION: u8>(
+    pub unsafe fn make_3<T_2: Copy, const ALLOCATION: u8, T: Copy>(
         this: *mut Self,
         args: *mut T,
     ) -> handles::DirectHandle<T_2>
     where
         T_2: ConstructWithIndex<T>,
     {
-        Self::make_with_allocation_3::<T, T_2>(this, AllocationType::from_raw(ALLOCATION), args)
+        Self::make_with_allocation_3::<T_2, _>(this, AllocationType::from_raw(ALLOCATION), args)
     }
 
     #[inline]
     pub unsafe fn make_2<
+        T_2: Copy,
+        const ALLOCATION: u8,
+        Args1: Copy,
+        Args4: Copy,
         T: Copy,
         U: Copy,
         V: Copy,
         W: Copy,
         X: Copy,
-        T_2: Copy,
         Y: Copy,
-        Args1: Copy,
-        Args4: Copy,
-        const ALLOCATION: u8,
     >(
         this: *mut Self,
         args: *mut T,
@@ -18711,14 +18460,13 @@ impl FactoryBase<Factory> {
 
     #[inline]
     pub unsafe fn make_direct_handle_direct_handle_ref<
+        T_2: Copy,
+        const ALLOCATION: u8,
         T: Copy,
         U: Copy,
         V: Copy,
-        T_2: Copy,
         W: Copy,
         X: Copy,
-        Args2: Copy,
-        const ALLOCATION: u8,
     >(
         this: *mut Self,
         args: *mut handles::DirectHandle<T>,
@@ -18727,10 +18475,10 @@ impl FactoryBase<Factory> {
     ) -> handles::DirectHandle<T_2>
     where
         T_2: ConstructWithCallable<T, W, X>,
-        handles::DirectHandle<U>: UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>,
-        V: UnwrapAllocationArg<X, Args2>,
+        handles::DirectHandle<U>: Deref<W>,
+        V: Deref<X>,
     {
-        Self::make_with_allocation_2::<T, U, V, T_2, W, X, Args2>(
+        Self::make_with_allocation_2::<T_2, _, _, _, W, X>(
             this,
             AllocationType::from_raw(ALLOCATION),
             args,
@@ -18749,18 +18497,16 @@ impl FactoryBase<Factory> {
     where
         SeqStringT: SizeFor + ClearPaddingDestructively,
     {
+        // DCHECK(SeqStringT::IsCompatibleMap(map, read_only_roots()));
+        // DCHECK_IMPLIES(!StringShape(map).is_shared(), refine_allocation_type_for_in_place_internalizable_string(allocation,
+        //     map) == allocation);
         if length > String::MAX_LENGTH {
-            let isolate = FactoryBase::<Factory>::isolate(this);
-            isolate::Isolate::throw(
-                isolate,
-                Factory::new_invalid_string_length_error(isolate::Isolate::factory(isolate)).deref_object(),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error_2!(FactoryBase::<Factory>::isolate(this), new_invalid_string_length_error());
         }
+        // DCHECK_GT(length, 0);  // Use Factory::empty_string() instead.
         let size = <SeqStringT as SizeFor>::size_for(length as i32);
-        let string = cast::<TaggedHeapObject, Tagged<SeqStringT>, SeqStringT, HeapObject>(
+        // DCHECK_GE(ObjectTraits<SeqStringT>::MAX_SIZE, size);
+        let string = cast::<SeqStringT, HeapObject, _, Tagged<SeqStringT>>(
             FactoryBase::<Factory>::allocate_raw_with_immortal_map(
                 this,
                 size,
@@ -18773,7 +18519,8 @@ impl FactoryBase<Factory> {
         <SeqStringT as ClearPaddingDestructively>::clear_padding_destructively(string.arrow(), length);
         String::set_length(string.arrow() as *mut String, length);
         Name::set_raw_hash_field(string.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
-        MaybeHandle::from_handle::<SeqStringT>(handle::<Tagged<SeqStringT>, SeqStringT>(
+        // DCHECK_EQ(size, string->Size());
+        MaybeHandle::from_handle(handle::<SeqStringT, Tagged<SeqStringT>>(
             string,
             FactoryBase::<Factory>::isolate(this),
         ))
@@ -18825,7 +18572,7 @@ pub trait ConstructWithOldScript<T, U, V>: Sized {
     unsafe fn construct(this: *mut Self, witness: *const AllocationWitness, old_script: T, source: U, script_id: V);
 }
 
-rt::forward!(FactoryBase<Factory> as MakeJsAny<handles::DirectHandle<JSAny>, Union<Smi, JSFunction>, handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, i32, i32, CallSiteInfo, *mut handles::DirectHandle<JSAny>, *mut handles::DirectHandle<Union<Smi, JSFunction>>, *mut handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, *mut i32, *mut i32>: make(this: *mut Self, allocation: AllocationType, args: *mut handles::DirectHandle<JSAny>, args_2: *mut handles::DirectHandle<Union<Smi, JSFunction>>, args_3: *mut handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, args_4: *mut i32, args_5: *mut i32) -> handles::DirectHandle<CallSiteInfo> = FactoryBase::<Factory>::make_with_allocation_code);
+rt::forward!(FactoryBase<Factory> as MakeJsAny<handles::DirectHandle<JSAny>, Union<Smi, JSFunction>, handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, i32, i32, CallSiteInfo, *mut handles::DirectHandle<JSAny>, *mut handles::DirectHandle<Union<Smi, JSFunction>>, *mut handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, *mut i32, *mut i32>: make(this: *mut Self, allocation: AllocationType, args: *mut handles::DirectHandle<JSAny>, args_2: *mut handles::DirectHandle<Union<Smi, JSFunction>>, args_3: *mut handles::DirectHandle<Union3<Code, BytecodeArray, Undefined>>, args_4: *mut i32, args_5: *mut i32) -> handles::DirectHandle<CallSiteInfo> = Self::make_with_allocation_code);
 
 impl<Impl: Copy, T: Copy> Make<i32, i32, ClassPositions, *mut i32, *mut i32, T, (), ()> for FactoryBase<Impl>
 where
@@ -18859,8 +18606,8 @@ where
     Impl: AllocateRaw,
     Self: ReadOnlyRoots + Isolate<X>,
     T_2: ConstructWithInternal<V, W>,
-    handles::DirectHandle<T>: UnwrapAllocationArg<V, *mut handles::DirectHandle<T>>,
-    handles::DirectHandle<U>: UnwrapAllocationArg<W, *mut handles::DirectHandle<U>>,
+    handles::DirectHandle<T>: Deref<V>,
+    handles::DirectHandle<U>: Deref<W>,
     *const T_2: DirectHandle<X, T_2>,
 {
     #[inline(always)]
@@ -18870,13 +18617,13 @@ where
         args: *mut handles::DirectHandle<T>,
         args_2: *mut handles::DirectHandle<U>,
     ) -> handles::DirectHandle<T_2> {
-        FactoryBase::<Impl>::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<T, U, T_2, V, W, X>(
+        FactoryBase::<Impl>::make_with_allocation_allocation_type_direct_handle_ref_direct_handle::<T_2, T, U, V, W, X>(
             this, allocation, args, args_2,
         )
     }
 }
 
-rt::forward!(FactoryBase<Factory> as MakeJsAny<handles::DirectHandle<JSPromise>, JSReceiver, handles::DirectHandle<JSReceiver>, handles::DirectHandle<Context>, handles::Handle<Object>, PromiseResolveThenableJobTask, *mut handles::DirectHandle<JSPromise>, *mut handles::DirectHandle<JSReceiver>, *mut handles::DirectHandle<JSReceiver>, *mut handles::DirectHandle<Context>, handles::Handle<Object>>: make(this: *mut Self, allocation: AllocationType, args: *mut handles::DirectHandle<JSPromise>, args_2: *mut handles::DirectHandle<JSReceiver>, args_3: *mut handles::DirectHandle<JSReceiver>, args_4: *mut handles::DirectHandle<Context>, args_5: *mut handles::Handle<Object>) -> handles::DirectHandle<PromiseResolveThenableJobTask> = FactoryBase::<Factory>::make_with_allocation_js_receiver);
+rt::forward!(FactoryBase<Factory> as MakeJsAny<handles::DirectHandle<JSPromise>, JSReceiver, handles::DirectHandle<JSReceiver>, handles::DirectHandle<Context>, handles::Handle<Object>, PromiseResolveThenableJobTask, *mut handles::DirectHandle<JSPromise>, *mut handles::DirectHandle<JSReceiver>, *mut handles::DirectHandle<JSReceiver>, *mut handles::DirectHandle<Context>, handles::Handle<Object>>: make(this: *mut Self, allocation: AllocationType, args: *mut handles::DirectHandle<JSPromise>, args_2: *mut handles::DirectHandle<JSReceiver>, args_3: *mut handles::DirectHandle<JSReceiver>, args_4: *mut handles::DirectHandle<Context>, args_5: *mut handles::Handle<Object>) -> handles::DirectHandle<PromiseResolveThenableJobTask> = Self::make_with_allocation_js_receiver);
 
 impl<T: Copy, Impl: Copy>
     Make<
@@ -18908,7 +18655,7 @@ where
     }
 }
 
-rt::forward!(FactoryBase<Factory> as MakeJsAny<*mut isolate::Isolate, Union<WasmTrustedInstanceData, WasmImportData>, i32, WasmCodePointer, *const CanonicalSig, WasmInternalFunction, *mut isolate::Isolate, handles::DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>, *mut i32, *mut WasmCodePointer, *mut *const CanonicalSig>: make(this: *mut Self, allocation: AllocationType, args: *mut *mut isolate::Isolate, args_2: *mut handles::DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>, args_3: *mut i32, args_4: *mut WasmCodePointer, args_5: *mut *const CanonicalSig) -> handles::DirectHandle<WasmInternalFunction> = FactoryBase::<Factory>::make_with_allocation_i32);
+rt::forward!(FactoryBase<Factory> as MakeJsAny<*mut isolate::Isolate, Union<WasmTrustedInstanceData, WasmImportData>, i32, WasmCodePointer, *const CanonicalSig, WasmInternalFunction, *mut isolate::Isolate, handles::DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>, *mut i32, *mut WasmCodePointer, *mut *const CanonicalSig>: make(this: *mut Self, allocation: AllocationType, args: *mut *mut isolate::Isolate, args_2: *mut handles::DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>, args_3: *mut i32, args_4: *mut WasmCodePointer, args_5: *mut *const CanonicalSig) -> handles::DirectHandle<WasmInternalFunction> = Self::make_with_allocation_i32);
 
 pub trait MakeJsAny<T, U, V, W, X, T_2, Args0, Args1, Args2, Args3, Args4>: Sized {
     unsafe fn make(
@@ -18931,27 +18678,27 @@ pub trait Make<T, U, T_2, Args0, Args1, V, W, X>: Sized {
     ) -> handles::DirectHandle<T_2>;
 }
 
-rt::forward!(FactoryBase<Factory> as NewNumber: new_number(this: *mut Self, value: f64) -> handles::Handle<Number> = FactoryBase::<Factory>::new_number_old);
-rt::forward!(FactoryBase<LocalFactory> as NewNumber: new_number(this: *mut Self, value: f64) -> handles::Handle<Number> = FactoryBase::<LocalFactory>::new_number_old);
+rt::forward!(FactoryBase<Factory> as NewNumber: new_number(this: *mut Self, value: f64) -> handles::Handle<Number> = Self::new_number_old);
+rt::forward!(FactoryBase<LocalFactory> as NewNumber: new_number(this: *mut Self, value: f64) -> handles::Handle<Number> = Self::new_number_old);
 
 pub trait NewHeapNumber<const ALLOCATION: u8>: Sized {
     unsafe fn new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber>;
 }
 
-rt::forward!(FactoryBase<Factory> as NewHeapNumber<{ AllocationType::Old as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = FactoryBase::<Factory>::new_heap_number_old);
-rt::forward!(FactoryBase<Factory> as NewHeapNumber<{ AllocationType::Young as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = FactoryBase::<Factory>::new_heap_number_young);
-rt::forward!(FactoryBase<LocalFactory> as NewHeapNumber<{ AllocationType::Old as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = FactoryBase::<LocalFactory>::new_heap_number_old);
+rt::forward!(FactoryBase<Factory> as NewHeapNumber<{ AllocationType::Old as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = Self::new_heap_number_old);
+rt::forward!(FactoryBase<Factory> as NewHeapNumber<{ AllocationType::Young as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = Self::new_heap_number_young);
+rt::forward!(FactoryBase<LocalFactory> as NewHeapNumber<{ AllocationType::Old as u8 }>: new_heap_number(this: *mut Self, value: f64) -> handles::Handle<HeapNumber> = Self::new_heap_number_old);
 
 pub trait Handle<T, T_2>: Sized {
     unsafe fn handle(object: Self, isolate: *mut T) -> handles::Handle<T_2>;
 }
 
-rt::forward!(FactoryBase<Factory> as NewAccessorPair: new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> = FactoryBase::<Factory>::new_accessor_pair);
-rt::forward!(FactoryBase<LocalFactory> as NewAccessorPair: new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> = FactoryBase::<LocalFactory>::new_accessor_pair);
-rt::forward!(FactoryBase<Factory> as NewFixedArray: new_fixed_array(this: *mut Self, length: u32, allocation: AllocationType, hint: AllocationHint) -> handles::Handle<FixedArray> = FactoryBase::<Factory>::new_fixed_array);
-rt::forward!(FactoryBase<LocalFactory> as NewFixedArray: new_fixed_array(this: *mut Self, length: u32, allocation: AllocationType, hint: AllocationHint) -> handles::Handle<FixedArray> = FactoryBase::<LocalFactory>::new_fixed_array);
-rt::forward!(FactoryBase<Factory> as NewTrustedFixedArray: new_trusted_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<TrustedFixedArray> = FactoryBase::<Factory>::new_trusted_fixed_array);
-rt::forward!(FactoryBase<LocalFactory> as NewTrustedFixedArray: new_trusted_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<TrustedFixedArray> = FactoryBase::<LocalFactory>::new_trusted_fixed_array);
+rt::forward!(FactoryBase<Factory> as NewAccessorPair: new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> = Self::new_accessor_pair);
+rt::forward!(FactoryBase<LocalFactory> as NewAccessorPair: new_accessor_pair(this: *mut Self) -> handles::Handle<AccessorPair> = Self::new_accessor_pair);
+rt::forward!(FactoryBase<Factory> as NewFixedArray: new_fixed_array(this: *mut Self, length: u32, allocation: AllocationType, hint: AllocationHint) -> handles::Handle<FixedArray> = Self::new_fixed_array);
+rt::forward!(FactoryBase<LocalFactory> as NewFixedArray: new_fixed_array(this: *mut Self, length: u32, allocation: AllocationType, hint: AllocationHint) -> handles::Handle<FixedArray> = Self::new_fixed_array);
+rt::forward!(FactoryBase<Factory> as NewTrustedFixedArray: new_trusted_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<TrustedFixedArray> = Self::new_trusted_fixed_array);
+rt::forward!(FactoryBase<LocalFactory> as NewTrustedFixedArray: new_trusted_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<TrustedFixedArray> = Self::new_trusted_fixed_array);
 
 pub trait EmptyFixedArray: Sized {
     unsafe fn empty_fixed_array(this: *mut Self) -> handles::Handle<FixedArray>;
@@ -18975,12 +18722,12 @@ pub trait AllocateRawArray: Sized {
     ) -> TaggedHeapObject;
 }
 
-rt::forward!(FactoryBase<Factory> as NewWeakFixedArray: new_weak_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<WeakFixedArray> = FactoryBase::<Factory>::new_weak_fixed_array);
-rt::forward!(FactoryBase<LocalFactory> as NewWeakFixedArray: new_weak_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<WeakFixedArray> = FactoryBase::<LocalFactory>::new_weak_fixed_array);
-rt::forward!(FactoryBase<Factory> as NewByteArray: new_byte_array(this: *mut Self, length: u32, allocation: AllocationType, alignment: AllocationAlignment) -> handles::Handle<ByteArray> = FactoryBase::<Factory>::new_byte_array);
-rt::forward!(FactoryBase<LocalFactory> as NewByteArray: new_byte_array(this: *mut Self, length: u32, allocation: AllocationType, alignment: AllocationAlignment) -> handles::Handle<ByteArray> = FactoryBase::<LocalFactory>::new_byte_array);
-rt::forward!(FactoryBase<Factory> as NewTrustedByteArray: new_trusted_byte_array(this: *mut Self, length: u32, allocation_type: AllocationType) -> handles::Handle<TrustedByteArray> = FactoryBase::<Factory>::new_trusted_byte_array);
-rt::forward!(FactoryBase<LocalFactory> as NewTrustedByteArray: new_trusted_byte_array(this: *mut Self, length: u32, allocation_type: AllocationType) -> handles::Handle<TrustedByteArray> = FactoryBase::<LocalFactory>::new_trusted_byte_array);
+rt::forward!(FactoryBase<Factory> as NewWeakFixedArray: new_weak_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<WeakFixedArray> = Self::new_weak_fixed_array);
+rt::forward!(FactoryBase<LocalFactory> as NewWeakFixedArray: new_weak_fixed_array(this: *mut Self, length: u32, allocation: AllocationType) -> handles::Handle<WeakFixedArray> = Self::new_weak_fixed_array);
+rt::forward!(FactoryBase<Factory> as NewByteArray: new_byte_array(this: *mut Self, length: u32, allocation: AllocationType, alignment: AllocationAlignment) -> handles::Handle<ByteArray> = Self::new_byte_array);
+rt::forward!(FactoryBase<LocalFactory> as NewByteArray: new_byte_array(this: *mut Self, length: u32, allocation: AllocationType, alignment: AllocationAlignment) -> handles::Handle<ByteArray> = Self::new_byte_array);
+rt::forward!(FactoryBase<Factory> as NewTrustedByteArray: new_trusted_byte_array(this: *mut Self, length: u32, allocation_type: AllocationType) -> handles::Handle<TrustedByteArray> = Self::new_trusted_byte_array);
+rt::forward!(FactoryBase<LocalFactory> as NewTrustedByteArray: new_trusted_byte_array(this: *mut Self, length: u32, allocation_type: AllocationType) -> handles::Handle<TrustedByteArray> = Self::new_trusted_byte_array);
 
 pub trait NewTrustedByteArray: Sized {
     unsafe fn new_trusted_byte_array(
@@ -19061,6 +18808,9 @@ impl FactoryBase<LocalFactory> {
     where
         SeqStringT: SizeFor + ClearPaddingDestructively,
     {
+        // DCHECK(SeqStringT::IsCompatibleMap(map, read_only_roots()));
+        // DCHECK_IMPLIES(!StringShape(map).is_shared(), refine_allocation_type_for_in_place_internalizable_string(allocation,
+        //     map) == allocation);
         if length > String::MAX_LENGTH {
             let isolate = FactoryBase::<LocalFactory>::isolate(this);
             LocalIsolate::throw(
@@ -19069,8 +18819,10 @@ impl FactoryBase<LocalFactory> {
             );
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
+        // DCHECK_GT(length, 0);  // Use Factory::empty_string() instead.
         let size = <SeqStringT as SizeFor>::size_for(length as i32);
-        let string = cast::<TaggedHeapObject, Tagged<SeqStringT>, SeqStringT, HeapObject>(
+        // DCHECK_GE(ObjectTraits<SeqStringT>::MAX_SIZE, size);
+        let string = cast::<SeqStringT, HeapObject, _, Tagged<SeqStringT>>(
             FactoryBase::<LocalFactory>::allocate_raw_with_immortal_map(
                 this,
                 size,
@@ -19083,7 +18835,8 @@ impl FactoryBase<LocalFactory> {
         <SeqStringT as ClearPaddingDestructively>::clear_padding_destructively(string.arrow(), length);
         String::set_length(string.arrow() as *mut String, length);
         Name::set_raw_hash_field(string.arrow() as *mut Name, Name::EMPTY_HASH_FIELD as u32);
-        MaybeHandle::from_handle::<SeqStringT>(handle_local_isolate::<Tagged<SeqStringT>, SeqStringT>(
+        // DCHECK_EQ(size, string->Size());
+        MaybeHandle::from_handle(handle_local_isolate::<SeqStringT, Tagged<SeqStringT>>(
             string,
             FactoryBase::<LocalFactory>::isolate(this),
         ))
@@ -19140,10 +18893,10 @@ pub trait NewRawStringWithMap<SeqStringT>: Sized {
     ) -> MaybeHandle<SeqStringT>;
 }
 
-rt::forward!(FactoryBase<Factory> as NewConsString: new_cons_string(this: *mut Self, left: handles::Handle<String>, right: handles::Handle<String>, allocation: AllocationType) -> MaybeHandle<String> = FactoryBase::<Factory>::new_cons_string_left_handle);
-rt::forward!(FactoryBase<LocalFactory> as NewConsString: new_cons_string(this: *mut Self, left: handles::Handle<String>, right: handles::Handle<String>, allocation: AllocationType) -> MaybeHandle<String> = FactoryBase::<LocalFactory>::new_cons_string_left_handle);
-rt::forward!(FactoryBase<Factory> as NewStringFromOneByte: new_string_from_one_byte(this: *mut Self, string: ConstVector<u8>, allocation: AllocationType) -> MaybeHandle<String> = FactoryBase::<Factory>::new_string_from_one_byte);
-rt::forward!(FactoryBase<LocalFactory> as NewStringFromOneByte: new_string_from_one_byte(this: *mut Self, string: ConstVector<u8>, allocation: AllocationType) -> MaybeHandle<String> = FactoryBase::<LocalFactory>::new_string_from_one_byte);
+rt::forward!(FactoryBase<Factory> as NewConsString: new_cons_string(this: *mut Self, left: handles::Handle<String>, right: handles::Handle<String>, allocation: AllocationType) -> MaybeHandle<String> = Self::new_cons_string_left_handle);
+rt::forward!(FactoryBase<LocalFactory> as NewConsString: new_cons_string(this: *mut Self, left: handles::Handle<String>, right: handles::Handle<String>, allocation: AllocationType) -> MaybeHandle<String> = Self::new_cons_string_left_handle);
+rt::forward!(FactoryBase<Factory> as NewStringFromOneByte: new_string_from_one_byte(this: *mut Self, string: ConstVector<u8>, allocation: AllocationType) -> MaybeHandle<String> = Self::new_string_from_one_byte);
+rt::forward!(FactoryBase<LocalFactory> as NewStringFromOneByte: new_string_from_one_byte(this: *mut Self, string: ConstVector<u8>, allocation: AllocationType) -> MaybeHandle<String> = Self::new_string_from_one_byte);
 
 #[inline(always)]
 pub unsafe fn string_view_to_string<Impl: Copy>(
@@ -19174,10 +18927,10 @@ pub trait SmiToString: Sized {
     unsafe fn smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String>;
 }
 
-rt::forward!(FactoryBase<Factory> as DoubleToString: double_to_string(this: *mut Self, value: f64, canonicalize: bool, mode: NumberCacheMode) -> handles::Handle<String> = FactoryBase::<Factory>::double_to_string);
-rt::forward!(FactoryBase<LocalFactory> as DoubleToString: double_to_string(this: *mut Self, value: f64, canonicalize: bool, mode: NumberCacheMode) -> handles::Handle<String> = FactoryBase::<LocalFactory>::double_to_string);
-rt::forward!(FactoryBase<Factory> as SmiToString: smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> = FactoryBase::<Factory>::smi_to_string);
-rt::forward!(FactoryBase<LocalFactory> as SmiToString: smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> = FactoryBase::<LocalFactory>::smi_to_string);
+rt::forward!(FactoryBase<Factory> as DoubleToString: double_to_string(this: *mut Self, value: f64, canonicalize: bool, mode: NumberCacheMode) -> handles::Handle<String> = Self::double_to_string);
+rt::forward!(FactoryBase<LocalFactory> as DoubleToString: double_to_string(this: *mut Self, value: f64, canonicalize: bool, mode: NumberCacheMode) -> handles::Handle<String> = Self::double_to_string);
+rt::forward!(FactoryBase<Factory> as SmiToString: smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> = Self::smi_to_string);
+rt::forward!(FactoryBase<LocalFactory> as SmiToString: smi_to_string(this: *mut Self, number: TaggedSmi, mode: NumberCacheMode) -> handles::Handle<String> = Self::smi_to_string);
 
 pub trait GetAndIncNextUniqueSfiId: Sized {
     unsafe fn get_and_inc_next_unique_sfi_id(this: *mut Self) -> u32;
@@ -19187,10 +18940,10 @@ pub trait CanAllocateInReadOnlySpace: Sized {
     unsafe fn can_allocate_in_read_only_space(this: *mut Self) -> bool;
 }
 
-rt::forward!(FactoryBase<Factory> as AllocateRawArray: allocate_raw_array(this: *mut Self, size: i32, allocation: AllocationType, hint: AllocationHint, alignment: AllocationAlignment) -> TaggedHeapObject = FactoryBase::<Factory>::allocate_raw_array);
-rt::forward!(FactoryBase<LocalFactory> as AllocateRawArray: allocate_raw_array(this: *mut Self, size: i32, allocation: AllocationType, hint: AllocationHint, alignment: AllocationAlignment) -> TaggedHeapObject = FactoryBase::<LocalFactory>::allocate_raw_array);
-rt::forward!(FactoryBase<Factory> as AllocateRawWithImmortalMap: allocate_raw_with_immortal_map(this: *mut Self, size: i32, allocation: AllocationType, map: Tagged<Map>, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = FactoryBase::<Factory>::allocate_raw_with_immortal_map);
-rt::forward!(FactoryBase<LocalFactory> as AllocateRawWithImmortalMap: allocate_raw_with_immortal_map(this: *mut Self, size: i32, allocation: AllocationType, map: Tagged<Map>, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = FactoryBase::<LocalFactory>::allocate_raw_with_immortal_map);
+rt::forward!(FactoryBase<Factory> as AllocateRawArray: allocate_raw_array(this: *mut Self, size: i32, allocation: AllocationType, hint: AllocationHint, alignment: AllocationAlignment) -> TaggedHeapObject = Self::allocate_raw_array);
+rt::forward!(FactoryBase<LocalFactory> as AllocateRawArray: allocate_raw_array(this: *mut Self, size: i32, allocation: AllocationType, hint: AllocationHint, alignment: AllocationAlignment) -> TaggedHeapObject = Self::allocate_raw_array);
+rt::forward!(FactoryBase<Factory> as AllocateRawWithImmortalMap: allocate_raw_with_immortal_map(this: *mut Self, size: i32, allocation: AllocationType, map: Tagged<Map>, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = Self::allocate_raw_with_immortal_map);
+rt::forward!(FactoryBase<LocalFactory> as AllocateRawWithImmortalMap: allocate_raw_with_immortal_map(this: *mut Self, size: i32, allocation: AllocationType, map: Tagged<Map>, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = Self::allocate_raw_with_immortal_map);
 
 pub trait AllocateRaw: Sized {
     unsafe fn allocate_raw(
@@ -19232,7 +18985,7 @@ pub struct NewJSDispatchHandleClosure<Impl> {
     pub space: *mut *mut ExternalEntityTableSpace<JSDispatchEntry, 536870912>,
     pub parameter_count: *mut u16,
     pub code: *mut handles::DirectHandle<Code>,
-    pub _of: std::marker::PhantomData<Impl>,
+    pub _of: PhantomData<Impl>,
 }
 
 impl<Impl: Copy> NewJSDispatchHandleClosure<Impl> {
@@ -19252,9 +19005,3 @@ impl<Impl: Copy> Call<*const NewJSDispatchHandleClosure<Impl>, bool> for NewJSDi
     #[inline(always)]
     unsafe fn call(this: *const Self) -> bool { NewJSDispatchHandleClosure::<Impl>::call(this) }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/heap/factory_base.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

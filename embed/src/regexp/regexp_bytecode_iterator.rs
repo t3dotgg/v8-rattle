@@ -16,7 +16,7 @@ impl BytecodeIterator {
             PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
                 as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
         (*this).end =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(bytecode.arrow().arrow().arrow()
+            PrimitiveArrayBase::end(bytecode.arrow().arrow().arrow()
                 as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
         (*this).cursor = (*this).start.offset(offset as isize);
         LocalHeap::add_gc_epilogue_callback(

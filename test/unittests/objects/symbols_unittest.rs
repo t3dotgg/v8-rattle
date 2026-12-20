@@ -27,11 +27,12 @@
 //
 // From test/unittests/objects/symbols-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrSymbolsTestCreateTest, allocator, make_unique};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
 use crate::src::base::logging::{check, v8_fatal};
-use crate::src::common::globals::{AllocationType, HeapObjectReferenceType};
+use crate::src::common::globals::AllocationType;
 use crate::src::copies::base::logging::cmp_gt_impl_lhs_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -94,15 +95,13 @@ impl SymbolsTestCreateTest {
             print_str(
                 print_brief(
                     os as *mut ostream,
-                    &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                        (*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base,
-                    ),
+                    &Brief::new((*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base),
                 ),
                 c"\n".as_ptr(),
             );
         }
-        TestWithIsolate::invoke_minor_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        TestWithIsolate::invoke_minor_gc(this as *mut TestWithIsolate, ptr::null_mut());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         // All symbols should be distinct.
         for i in 0..num_symbols {
             check!(
@@ -138,12 +137,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Create".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -161,9 +160,10 @@ pub unsafe fn start_test_info() {
                 46,
             ),
             UniquePtrSymbolsTestCreateTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<SymbolsTestCreateTest>, UniquePtrSymbolsTestCreateTest>(
-                    TestFactoryImpl::<SymbolsTestCreateTest>::new_symbols_test_create_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrSymbolsTestCreateTest>(TestFactoryImpl::<
+                    SymbolsTestCreateTest,
+                >::new_symbols_test_create_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -201,7 +201,7 @@ pub struct SymbolsTestCreateTestVtable {
 pub static SYMBOLS_TEST_CREATE_TEST_VTABLE: rt::Const<(rt::VTable<SymbolsTestCreateTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SymbolsTestCreateTestVtable {
             destroy: SymbolsTestCreateTest::destroy,
             delete: |p0| unsafe {

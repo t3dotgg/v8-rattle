@@ -48,8 +48,8 @@ impl TypedOptimizationsPhase {
             TypedOptimizationsReducer,
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             AssemblerTypedOptimizationsReducer,
-            (),
-            (),
+            _,
+            _,
         >(data, temp_zone);
     }
 }

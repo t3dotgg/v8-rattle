@@ -56,10 +56,10 @@ pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, contents: *
             return;
         }
     }
-    string::assign_str_wrap_iter::<u8>(
+    string::assign_str_wrap_iter(
         contents,
-        vector::<u8, allocator<u8>>::cbegin(&raw const contents_ba),
-        vector::<u8, allocator<u8>>::cend(&raw const contents_ba),
+        vector::cbegin(&raw const contents_ba),
+        vector::cend(&raw const contents_ba),
     );
     ok_status(ret);
 }
@@ -78,7 +78,7 @@ pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, c
         <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
-    let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,
@@ -119,7 +119,7 @@ pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, cont
         <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
-    let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,
@@ -152,7 +152,7 @@ pub unsafe fn remote_file_get_contents_string(ret: *mut Status, path: string_vie
         <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
-    let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
+    let file = *OperatorBase::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,

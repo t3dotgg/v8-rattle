@@ -4,6 +4,7 @@
 //
 // From src/objects/pod-array-inl.h, src/objects/pod-array.h
 
+use std::marker::PhantomData;
 use crate::include::v8_maybe::New;
 use crate::src::base::logging::check;
 use crate::src::base::numerics::checked_math::CheckedNumeric;
@@ -27,7 +28,7 @@ use crate::src::wasm::wasm_module::WireBytesRef;
 #[derive(Clone, Copy)]
 pub struct PodArrayBase<T, Super> {
     pub base: Super,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
@@ -38,9 +39,9 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
     {
         mem_copy(
             result as *mut rt::c_void,
-            (<Super as Values>::values(this as *mut Super) as *mut u8).add(index as usize * size_of::<T>())
-                as *const rt::c_void,
-            length as usize * size_of::<T>(),
+            (<Super as Values>::values(this as *mut Super) as *mut u8)
+                .add((index as usize).wrapping_mul(size_of::<T>())) as *const rt::c_void,
+            (length as usize).wrapping_mul(size_of::<T>()),
         );
     }
 
@@ -50,10 +51,10 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
         Super: Values,
     {
         mem_copy(
-            (<Super as Values>::values(this as *mut Super) as *mut u8).add(index as usize * size_of::<T>())
-                as *mut rt::c_void,
+            (<Super as Values>::values(this as *mut Super) as *mut u8)
+                .add((index as usize).wrapping_mul(size_of::<T>())) as *mut rt::c_void,
             buffer as *const rt::c_void,
-            length as usize * size_of::<T>(),
+            (length as usize).wrapping_mul(size_of::<T>()),
         );
     }
 
@@ -63,6 +64,7 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
         T: New,
         Super: Values,
     {
+        // DCHECK_LT(index, this->length().value());
         let mut result = <T as New>::new();
         Self::copy_out(this, index, &raw mut result, 1);
         result
@@ -73,6 +75,7 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
     where
         Super: Values,
     {
+        // DCHECK_LT(index, this->length().value());
         Self::copy_in(this, index, value, 1);
     }
 
@@ -95,6 +98,7 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
 impl PodArrayBase<MathRandomState, ByteArray> {
     #[inline]
     pub unsafe fn get_math_random_state(this: *mut Self, index: u32) -> MathRandomState {
+        // DCHECK_LT(index, this->length().value());
         let mut result = rt::room!(MathRandomState);
         Self::copy_out(this, index, &raw mut result, 1);
         result
@@ -105,26 +109,26 @@ impl PodArrayBase<MathRandomState, ByteArray> {
 #[derive(Clone, Copy)]
 pub struct PodArray<T> {
     pub base: PodArrayBase<T, ByteArray>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPodArray<T> {
     pub base: PodArrayBase<T, TrustedByteArray>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> PodArray<T> {
     pub unsafe fn make(isolate: *mut Isolate, length: u32, allocation: AllocationType) -> Handle<Self> {
         let mut byte_length: u32 = 0;
-        let mut checked_byte_length = CheckedNumeric::<u32>::from_value(length);
+        let mut checked_byte_length = CheckedNumeric::from_value(length);
         CheckedNumeric::<u32>::mul_assign(&raw mut checked_byte_length, size_of::<T>());
         check!(
             checked_byte_length.assign_if_valid::<{ IntegerRepresentation::Unsigned as i32 }>(&raw mut byte_length),
             c"checked_byte_length.AssignIfValid(&byte_length)"
         );
-        cast::<Handle<ByteArray>, Handle<PodArray<T>>, PodArray<T>, ByteArray>(FactoryBase::<Factory>::new_byte_array(
+        cast::<PodArray<T>, ByteArray, _, _>(FactoryBase::<Factory>::new_byte_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             byte_length,
             allocation,
@@ -136,17 +140,17 @@ impl<T: Copy> PodArray<T> {
 impl TrustedPodArray<WireBytesRef> {
     pub unsafe fn make(isolate: *mut Isolate, length: u32) -> DirectHandle<TrustedPodArray<WireBytesRef>> {
         let mut byte_length: u32 = 0;
-        let mut checked_byte_length = CheckedNumeric::<u32>::from_value(length);
+        let mut checked_byte_length = CheckedNumeric::from_value(length);
         CheckedNumeric::<u32>::mul_assign(&raw mut checked_byte_length, size_of::<WireBytesRef>());
         check!(
             checked_byte_length.assign_if_valid::<{ IntegerRepresentation::Unsigned as i32 }>(&raw mut byte_length),
             c"checked_byte_length.AssignIfValid(&byte_length)"
         );
         DirectHandle::from_handle(trusted_cast::<
-            Handle<TrustedByteArray>,
-            Handle<TrustedPodArray<WireBytesRef>>,
             TrustedPodArray<WireBytesRef>,
             TrustedByteArray,
+            _,
+            Handle<TrustedPodArray<WireBytesRef>>,
         >(FactoryBase::<Factory>::new_trusted_byte_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             byte_length,
@@ -161,17 +165,17 @@ impl TrustedPodArray<InliningPosition> {
         length: u32,
     ) -> DirectHandle<TrustedPodArray<InliningPosition>> {
         let mut byte_length: u32 = 0;
-        let mut checked_byte_length = CheckedNumeric::<u32>::from_value(length);
+        let mut checked_byte_length = CheckedNumeric::from_value(length);
         CheckedNumeric::<u32>::mul_assign(&raw mut checked_byte_length, size_of::<InliningPosition>());
         check!(
             checked_byte_length.assign_if_valid::<{ IntegerRepresentation::Unsigned as i32 }>(&raw mut byte_length),
             c"checked_byte_length.AssignIfValid(&byte_length)"
         );
         DirectHandle::from_handle(trusted_cast::<
-            Handle<TrustedByteArray>,
-            Handle<TrustedPodArray<InliningPosition>>,
             TrustedPodArray<InliningPosition>,
             TrustedByteArray,
+            _,
+            Handle<TrustedPodArray<InliningPosition>>,
         >(FactoryBase::<LocalFactory>::new_trusted_byte_array(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             byte_length,

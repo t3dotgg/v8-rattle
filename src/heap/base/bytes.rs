@@ -44,7 +44,7 @@ pub unsafe fn average_speed(
         move |a: *const BytesAndDuration, b: *const BytesAndDuration| -> BytesAndDuration {
             if selected_duration.base.base.base.base.base.has_value()
                 && ge(
-                    (*a).duration.cmp(*optional::<TimeDelta>::value(&raw const selected_duration)),
+                    (*a).duration.cmp(*optional::value(&raw const selected_duration)),
                     CmpUnspecifiedParam { _empty: 0 },
                 )
             {
@@ -58,8 +58,8 @@ pub unsafe fn average_speed(
     if duration.is_zero() {
         return optional::<f64>::from_nullopt_t_f64(NULLOPT);
     }
-    optional::from_v_2(*max::<f64>(
-        min::<f64>(&(sum.bytes as f64 / TimeDelta::in_milliseconds_f(&raw const duration)), &(max_speed as f64)),
+    optional::from_value_2(*max(
+        min(&(sum.bytes as f64 / TimeDelta::in_milliseconds_f(&raw const duration)), &(max_speed as f64)),
         &(min_non_empty_speed as f64),
     ))
 }

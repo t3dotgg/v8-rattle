@@ -8,6 +8,7 @@
 //
 // From src/base/debug/stack_trace.cc, src/base/debug/stack_trace.h
 
+use std::ptr;
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
@@ -66,7 +67,7 @@ impl StackTrace {
         if (*this).count != 0 {
             return &raw const (*this).trace as *const *const rt::c_void;
         }
-        std::ptr::null::<*const rt::c_void>()
+        ptr::null()
     }
 
     /// Resolves backtrace to symbols and returns as string.

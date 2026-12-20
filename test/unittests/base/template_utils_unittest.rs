@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/template-utils-unittest.cc
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::memory::{
     UniquePtrTemplateUtilsTestMakeArrayConstexprTest, UniquePtrTemplateUtilsTestMakeArraySimpleTest, allocator,
@@ -25,7 +26,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_
 
 pub unsafe fn check_array_equals(arr1: *const array<i32, 3>, arr2: *const array<i32, 3>) {
     for i in 0..3usize {
-        check_eq!(*array::<i32, 3>::index(arr1, i), *array::<i32, 3>::index(arr2, i), c"arr1[i] == arr2[i]");
+        check_eq!(*array::index(arr1, i), *array::index(arr2, i), c"arr1[i] == arr2[i]");
     }
 }
 
@@ -47,7 +48,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeArraySimple".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 27), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 27), UniquePtrTemplateUtilsTestMakeArraySimpleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TemplateUtilsTestMakeArraySimpleTest>, UniquePtrTemplateUtilsTestMakeArraySimpleTest>(TestFactoryImpl::<TemplateUtilsTestMakeArraySimpleTest>::new_template_utils_test_make_array_simple_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeArraySimple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 27), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 27), UniquePtrTemplateUtilsTestMakeArraySimpleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTemplateUtilsTestMakeArraySimpleTest>(TestFactoryImpl::<TemplateUtilsTestMakeArraySimpleTest>::new_template_utils_test_make_array_simple_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -77,7 +78,7 @@ pub static TEMPLATE_UTILS_TEST_MAKE_ARRAY_SIMPLE_TEST_VTABLE: rt::Const<(
     rt::VTable<TemplateUtilsTestMakeArraySimpleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TemplateUtilsTestMakeArraySimpleTestVtable {
         destroy: TemplateUtilsTestMakeArraySimpleTest::destroy,
         delete: |p0| unsafe {
@@ -105,7 +106,7 @@ pub static TEMPLATE_UTILS_TEST_MAKE_ARRAY_CONSTEXPR_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_template_utils_test_make_array_constexpr_test_test_info() {
     *TEMPLATE_UTILS_TEST_MAKE_ARRAY_CONSTEXPR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeArrayConstexpr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 37), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 37), UniquePtrTemplateUtilsTestMakeArrayConstexprTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TemplateUtilsTestMakeArrayConstexprTest>, UniquePtrTemplateUtilsTestMakeArrayConstexprTest>(TestFactoryImpl::<TemplateUtilsTestMakeArrayConstexprTest>::new_template_utils_test_make_array_constexpr_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TemplateUtilsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MakeArrayConstexpr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 37), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/template-utils-unittest.cc".as_ptr(), 37), UniquePtrTemplateUtilsTestMakeArrayConstexprTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTemplateUtilsTestMakeArrayConstexprTest>(TestFactoryImpl::<TemplateUtilsTestMakeArrayConstexprTest>::new_template_utils_test_make_array_constexpr_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -139,7 +140,7 @@ pub static TEMPLATE_UTILS_TEST_MAKE_ARRAY_CONSTEXPR_TEST_VTABLE: rt::Const<(
     rt::VTable<TemplateUtilsTestMakeArrayConstexprTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TemplateUtilsTestMakeArrayConstexprTestVtable {
         destroy: TemplateUtilsTestMakeArrayConstexprTest::destroy,
         delete: |p0| unsafe {

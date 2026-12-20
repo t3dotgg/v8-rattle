@@ -6,43 +6,11 @@
 // What libv8.so has in another form than src/copies/base/lazy_instance.rs, or alone.
 
 use super::*;
-use crate::include::v8_maybe::New;
-use crate::src::base::lazy_instance::{ConstructWithAllocatedPtr, ConstructWithPlatformAllocator, Construct_2};
-
-impl<T: Copy, CreateTrait: Copy> LazyInstanceImpl<T, CreateTrait> {
-    #[inline]
-    pub unsafe fn init_instance<const N: usize>(storage: *mut rt::c_void)
-    where
-        CreateTrait: ConstructWithAllocatedPtr,
-    {
-        StaticallyAllocatedInstanceTrait::<T>::init_storage_using_trait::<N, CreateTrait>(storage as *mut [i8; N]);
-    }
-}
-
-impl<T: Copy> LazyInstanceImpl<T, DefaultConstructTrait<T>> {
-    #[inline]
-    pub unsafe fn init_instance_3<const N: usize>(storage: *mut rt::c_void)
-    where
-        T: New,
-    {
-        StaticallyAllocatedInstanceTrait::<T>::init_storage_using_trait_default_construct_trait_2::<N>(
-            storage as *mut [i8; N],
-        );
-    }
-
-    #[inline]
-    pub unsafe fn init_instance_2<const N: usize>(storage: *mut rt::c_void)
-    where
-        T: Construct_2,
-    {
-        StaticallyAllocatedInstanceTrait::<T>::init_storage_using_trait_default_construct_trait::<N>(
-            storage as *mut [i8; N],
-        );
-    }
-}
+use crate::src::heap::cppgc_internal::gc_info_table::GCInfoTable;
+use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 
 impl LazyInstanceImplHeapBase {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_3::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -55,7 +23,7 @@ impl LazyInstanceImplHeapBase {
 }
 
 impl LazyRecursiveMutex {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_2::<16>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -68,7 +36,7 @@ impl LazyRecursiveMutex {
 }
 
 impl LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_3::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -81,7 +49,7 @@ impl LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<Resourc
 }
 
 impl LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_2::<312>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -94,7 +62,7 @@ impl LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>> {
 }
 
 impl LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -107,7 +75,7 @@ impl LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAv
 }
 
 impl LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_2::<312>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -120,7 +88,7 @@ impl LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>> {
 }
 
 impl LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_2::<312>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -133,7 +101,7 @@ impl LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateT
 }
 
 impl LazyInstanceImpl<Pattern, H11Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -146,7 +114,7 @@ impl LazyInstanceImpl<Pattern, H11Trait> {
 }
 
 impl LazyInstanceImpl<Pattern, H12Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -159,7 +127,7 @@ impl LazyInstanceImpl<Pattern, H12Trait> {
 }
 
 impl LazyInstanceImpl<Pattern, H23Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -172,7 +140,7 @@ impl LazyInstanceImpl<Pattern, H23Trait> {
 }
 
 impl LazyInstanceImpl<Pattern, H24Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -185,7 +153,7 @@ impl LazyInstanceImpl<Pattern, H24Trait> {
 }
 
 impl LazyInstanceImpl<Pattern, HDefaultTrait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -198,7 +166,7 @@ impl LazyInstanceImpl<Pattern, HDefaultTrait> {
 }
 
 impl LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance_3::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -211,7 +179,7 @@ impl LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>> {
 }
 
 impl LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -224,7 +192,7 @@ impl LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralR
 }
 
 impl LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -237,7 +205,7 @@ impl LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneM
 }
 
 impl LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -250,20 +218,7 @@ impl LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>> {
 }
 
 impl LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<128>(p0) }
-
-    #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
-    }
-}
-
-impl LazyInstanceImplCheckCalendar {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -276,7 +231,20 @@ impl LazyInstanceImplCheckCalendar {
 }
 
 impl LazyInstanceImplCheckCalendar_2 {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+
+    #[inline]
+    pub unsafe fn init(this: *const Self) {
+        ThreadSafeInitOnceTrait::init(
+            &raw mut (*(this as *mut Self)).once,
+            Some(Self::init_instance_c),
+            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
+        );
+    }
+}
+
+impl LazyInstanceImplCheckCalendar {
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -289,7 +257,7 @@ impl LazyInstanceImplCheckCalendar_2 {
 }
 
 impl LazyInstanceImplCheckListPattern {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -302,7 +270,7 @@ impl LazyInstanceImplCheckListPattern {
 }
 
 impl LazyInstanceImplCheckNumberElements {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -315,7 +283,7 @@ impl LazyInstanceImplCheckNumberElements {
 }
 
 impl LazyInstanceImplSkipResourceCheck {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
 
     #[inline]
     pub unsafe fn init(this: *const Self) {
@@ -327,12 +295,21 @@ impl LazyInstanceImplSkipResourceCheck {
     }
 }
 
-impl<T: Copy> LeakyObject<T> {
+/// LeakyObject<T> wraps an object of type T, which is initialized in the
+/// constructor but never destructed. Thus LeakyObject<T> is trivially
+/// destructible and can be used in static (lazily initialized) variables.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LeakyObjectGCInfoTable {
+    pub storage: rt::Room<GCInfoTable>,
+}
+
+impl LeakyObjectGCInfoTable {
     #[inline]
-    pub unsafe fn construct_page_allocator<U: Copy>(this: *mut Self, args: *mut PageAllocator, args_2: U)
-    where
-        T: ConstructWithPlatformAllocator<U>,
-    {
-        <T as ConstructWithPlatformAllocator<U>>::construct(&raw mut (*this).storage as *mut T, args, args_2);
+    pub unsafe fn construct(this: *mut Self, args: *mut PageAllocator, args_2: *mut FatalOutOfMemoryHandler) {
+        GCInfoTable::construct(&raw mut (*this).storage as *mut GCInfoTable, args, args_2);
     }
+
+    #[inline]
+    pub unsafe fn get(this: *mut Self) -> *mut GCInfoTable { &raw mut (*this).storage as *mut GCInfoTable }
 }

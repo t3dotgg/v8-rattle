@@ -14,14 +14,14 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
-use crate::lib::functional;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::algorithm::{ConstexprWmemchr, find_wrap_iter_5, find_wrap_iter_6};
-use crate::lib::functional::{NewMove, __policy_func, __policy_storage};
+use crate::lib::functional::{Destroy, NewMove, __policy_func, __policy_storage};
 use crate::lib::iterator::{eq_wrap_iter_wrap_iter, sub_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::vector::vector;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::FromValueValue;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase, FromValue, GetValueElementOfImplCorpusType,
 };
@@ -29,6 +29,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AutodetectAggregatePrinter, IntegralPrinter, UnknownPrinter, autodetect_type_printer, autodetect_type_printer_2,
     autodetect_type_printer_3,
 };
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, EdgeKind, OpKind, SyntheticModuleKind, ThenSettleKind, WrapperKind,
@@ -56,9 +57,11 @@ use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::Fuz
 #[cfg(feature = "unittests")]
 use crate::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::domain_core::Construct;
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{Init, Mutate};
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::ParseCorpus;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::ParseCorpus_2;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::DomainModel;
 #[cfg(feature = "unittests")]
@@ -66,9 +69,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_met
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::SerializeCorpusElementOfImplCorpusType;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::printer::GetPrinter_4;
+use crate::third_party::fuzztest::src::fuzztest::internal::printer::{GetPrinter_4, GetPrinter_5};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 #[cfg(not(feature = "libv8.so"))]
@@ -78,19 +83,21 @@ use crate::lib::string_view::string_view;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::VectorConstructTransaction;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status};
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    FromValueValue, ValidateCorpusValueElementOfImplCorpusType,
+    GetValue, ValidateCorpusValueElementOfImplCorpusType,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    GetValueElementOfImplCorpusType_2, New, ReportBadSeedAndExit, WithSeedsI8,
+    HasProbabilityToReturnSeed_8, HasProbabilityToReturnSeed_9, New, ReportBadSeedAndExit, WithSeedsI8,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::StringPrinter;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::strong_alias::SharedFlag;
@@ -103,9 +110,6 @@ use crate::src::wasm::value_type::{GenericKind, Nullability, ValueType};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::domain_core::Construct;
 
 pub type ElementOfImplCorpusType = usize;
 
@@ -114,7 +118,7 @@ pub type ElementOfImplCorpusType = usize;
 pub struct ElementOfImpl<T, U = vector<T, allocator<T>>> {
     pub base: DomainBase<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>,
     pub values: U,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl<T: Copy, U: Copy> ElementOfImpl<T, U> {
@@ -124,16 +128,16 @@ impl<T: Copy, U: Copy> ElementOfImpl<T, U> {
         __policy_func<unsafe fn(*mut U, *const __policy_storage)>: NewMove,
         U: NewWithZone<*mut U, (), false, (), (), false>,
     {
-        Self { base: DomainBase::<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>::new_move(other as *mut DomainBase<Self, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>), values: <U as NewWithZone<*mut U, (), false, (), (), false>>::new(&raw mut (*other).values), _of: std::marker::PhantomData }
+        Self { base: DomainBase::<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>::new_move(other as *mut DomainBase<Self, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>), values: <U as NewWithZone<*mut U, (), false, (), (), false>>::new(&raw mut (*other).values), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        U: Destroy<(), (), (), 0, 0, 0>,
-        __policy_func<unsafe fn(*mut U, *const __policy_storage)>: functional::Destroy,
+        U: Dtor<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut U, *const __policy_storage)>: Destroy,
     {
-        <U as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).values);
+        <U as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).values);
         DomainBase::<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>::destroy(
             this as *mut DomainBase<Self, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>,
         );
@@ -146,12 +150,13 @@ impl<T: Copy, U: Copy> ElementOfImpl<T, U> {
         U: rt::Destroy + Size,
         DomainBase<Self, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>: WithSeedsI8<U, Self>,
         __policy_func<unsafe fn(*mut U, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_8,
     {
         let mut seed = DomainBase::<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>::maybe_get_random_seed_bit_gen_ref_3(this as *mut DomainBase<Self, T, ElementOfImplCorpusType, vector<usize, allocator<usize>>, U>, prng);
         if seed.to_bool() {
-            return *optional::<usize>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
-        uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             0,
             <U as Size>::size(&raw const (*this).values),
@@ -177,12 +182,12 @@ impl<T: Copy, U: Copy> ElementOfImpl<T, U> {
             if index == 0 {
                 return;
             }
-            index = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
+            index = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, index);
             *val = index;
             return;
         }
         // Choose a different index.
-        let offset = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             1,
             <U as Size>::size(&raw const (*this).values),
@@ -207,7 +212,7 @@ impl<T: Copy, U: Copy> ElementOfImpl<T, U> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: ElementOfImplCorpusType) {
-        IRObject::from_corpus::<ElementOfImplCorpusType>(ret, v);
+        IRObject::from_corpus(ret, v);
     }
 
     #[cfg(feature = "unittests")]
@@ -241,27 +246,11 @@ impl<T: Copy> ElementOfImpl<T> {
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
     {
         Self {
-            base: <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::new_copy_domain_base_2(
+            base: <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::new_copy(
                 other as *const DomainBase<Self, T, ElementOfImplCorpusType>,
             ),
-            values: vector::<T, allocator<T>>::new_copy_vector(&raw const (*other).values),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_copy_element_of_impl(other: *const Self) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    {
-        Self {
-            base: <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::new_copy_domain_base_2(
-                other as *const DomainBase<Self, T, ElementOfImplCorpusType>,
-            ),
-            values: vector::<T, allocator<T>>::new_copy(&raw const (*other).values),
-            _of: std::marker::PhantomData,
+            values: vector::new_copy(&raw const (*other).values),
+            _of: PhantomData,
         }
     }
 
@@ -274,18 +263,18 @@ impl<T: Copy> ElementOfImpl<T> {
     {
         *(this as *mut DomainBase<Self, T, ElementOfImplCorpusType>) =
             <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::new_2();
-        (*this).values = vector::<T, allocator<T>>::new_move(values);
+        (*this).values = vector::new_move(values);
         {
             rt::temp!(t, LogMessageFatal);
-            if !!vector::<T, allocator<T>>::empty(&raw const (*this).values) {
+            if !!vector::empty(&raw const (*this).values) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/element_of_impl.h".as_ptr(),
                     47,
                     c"!values_.empty()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<37>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -297,29 +286,30 @@ impl<T: Copy> ElementOfImpl<T> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_2(this: *mut Self, mut prng: BitGenRef) -> ElementOfImplCorpusType
+    pub unsafe fn init_bit_gen_ref(this: *mut Self, mut prng: BitGenRef) -> ElementOfImplCorpusType
     where
         vector<T, allocator<T>>: rt::Destroy,
         DomainBase<Self, T, ElementOfImplCorpusType>: ReportBadSeedAndExit<T>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
+        Self: HasProbabilityToReturnSeed_9,
     {
-        let mut seed = <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::maybe_get_random_seed_bit_gen_ref_4(
+        let mut seed = <DomainBase<ElementOfImpl<T>, T, ElementOfImplCorpusType>>::maybe_get_random_seed_bit_gen_ref_12(
             this as *mut DomainBase<Self, T, ElementOfImplCorpusType>,
             prng,
         );
         if seed.to_bool() {
-            return *optional::<usize>::deref_mut(&raw mut seed);
+            return *optional::deref_mut(&raw mut seed);
         }
-        uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+        uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
             &raw mut prng,
             0,
-            vector::<T, allocator<T>>::size(&raw const (*this).values),
+            vector::size(&raw const (*this).values),
         )
     }
 
     #[inline]
     pub unsafe fn get_value(this: *const Self, value: ElementOfImplCorpusType) -> T {
-        *vector::<T, allocator<T>>::index(&raw const (*this).values, value)
+        *vector::index(&raw const (*this).values, value)
     }
 
     #[inline]
@@ -346,18 +336,11 @@ impl<T: Copy> ElementOfImpl<T> {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_wrap_iter_6::<T>(
-            vector::<T, allocator<T>>::begin(&raw const (*this).values),
-            vector::<T, allocator<T>>::end(&raw const (*this).values),
-            v,
-        );
-        if eq_wrap_iter_wrap_iter::<T>(it, vector::<T, allocator<T>>::end(&raw const (*this).values)) {
+        let it = find_wrap_iter_6(vector::begin(&raw const (*this).values), vector::end(&raw const (*this).values), v);
+        if eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(sub_wrap_iter::<T>(
-                it,
-                vector::<T, allocator<T>>::begin(&raw const (*this).values),
-            ) as ElementOfImplCorpusType)
+            optional::from_value(sub_wrap_iter(it, vector::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
 
@@ -370,18 +353,11 @@ impl<T: Copy> ElementOfImpl<T> {
         // where `operator==` exists but it either doens't compile or it gives the
         // wrong answer.
         // TODO(b/298068402): Improve this.
-        let it = find_wrap_iter_5::<T>(
-            vector::<T, allocator<T>>::begin(&raw const (*this).values),
-            vector::<T, allocator<T>>::end(&raw const (*this).values),
-            v,
-        );
-        if eq_wrap_iter_wrap_iter::<T>(it, vector::<T, allocator<T>>::end(&raw const (*this).values)) {
+        let it = find_wrap_iter_5(vector::begin(&raw const (*this).values), vector::end(&raw const (*this).values), v);
+        if eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*this).values)) {
             optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
         } else {
-            optional::<usize>::from_v(sub_wrap_iter::<T>(
-                it,
-                vector::<T, allocator<T>>::begin(&raw const (*this).values),
-            ) as ElementOfImplCorpusType)
+            optional::from_value(sub_wrap_iter(it, vector::begin(&raw const (*this).values)) as ElementOfImplCorpusType)
         }
     }
 
@@ -393,6 +369,26 @@ impl<T: Copy> ElementOfImpl<T> {
 }
 
 impl<T: Copy> ElementOfImpl<vector<T, allocator<T>>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn new_copy_vector_element_of_impl(other: *const Self) -> Self
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        VectorConstructTransaction<
+            vector<T, allocator<T>>,
+            allocator<vector<T, allocator<T>>>,
+            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+        >: rt::Destroy,
+        __policy_func<
+            unsafe fn(
+                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+                *const __policy_storage,
+            ),
+        >: NewCopy,
+    {
+        Self { base: <DomainBase<ElementOfImpl<vector<T, allocator<T>>>, vector<T, allocator<T>>, ElementOfImplCorpusType>>::new_copy(other as *const DomainBase<Self, vector<T, allocator<T>>, ElementOfImplCorpusType>), values: vector::new_copy_vector_vector(&raw const (*other).values), _of: PhantomData }
+    }
+
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
@@ -401,12 +397,24 @@ impl<T: Copy> ElementOfImpl<vector<T, allocator<T>>> {
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
-        >: functional::Destroy,
+        >: Destroy,
     {
-        vector::<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>::destroy_2(&raw mut (*this).values);
+        vector::destroy_2(&raw mut (*this).values);
         <DomainBase<ElementOfImpl<vector<T, allocator<T>>>, vector<T, allocator<T>>, ElementOfImplCorpusType>>::destroy(
             this as *mut DomainBase<Self, vector<T, allocator<T>>, ElementOfImplCorpusType>,
         );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_value_element_of_impl_corpus_type(
+        ret: *mut vector<T, allocator<T>>,
+        this: *const Self,
+        value: ElementOfImplCorpusType,
+    ) where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        *ret = vector::new_copy(vector::index(&raw const (*this).values, value));
     }
 }
 
@@ -420,15 +428,15 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<bool, VectorBool> as ConstructMove<*const ElementOfImpl<bool, VectorBool>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = ElementOfImpl::<bool, VectorBool>::construct_copy);
+rt::forward!(ElementOfImpl<bool, VectorBool> as Ctor<*const ElementOfImpl<bool, VectorBool>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
 
-impl<T: Copy, U: Copy> Destroy<(), (), (), 0, 0, 0> for ElementOfImpl<T, U>
+impl<T: Copy, U: Copy> Dtor<(), (), (), 0, 0, 0> for ElementOfImpl<T, U>
 where
-    U: Destroy<(), (), (), 0, 0, 0>,
-    __policy_func<unsafe fn(*mut U, *const __policy_storage)>: functional::Destroy,
+    U: Dtor<(), (), (), 0, 0, 0>,
+    __policy_func<unsafe fn(*mut U, *const __policy_storage)>: Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ElementOfImpl::<T, U>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { ElementOfImpl::<T, U>::destroy(this) }
 }
 
 #[cfg(feature = "unittests")]
@@ -446,19 +454,19 @@ rt::forward!(ElementOfImplGenericKind as NewWithZone<*const ElementOfImplGeneric
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplGenericKind as NewWithZone<*mut ElementOfImplGenericKind, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImplGenericKind as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ElementOfImplGenericKind as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplWasmOpcode as NewWithZone<*const ElementOfImplWasmOpcode, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplWasmOpcode as NewWithZone<*mut ElementOfImplWasmOpcode, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImplWasmOpcode as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ElementOfImplWasmOpcode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplGenericKind as Construct: construct(this: *mut Self, values: *mut vector<u32, allocator<u32>>) = Self::construct);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplWasmOpcode as Construct: construct(this: *mut Self, values: *mut vector<u32, allocator<u32>>) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<Value> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<Value>>::init_2);
+rt::forward!(ElementOfImpl<Value> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<Value>>::init_bit_gen_ref);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> Init<ElementOfImplCorpusType> for ElementOfImpl<vector<T, allocator<T>>>
@@ -468,27 +476,26 @@ where
     __policy_func<
         unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
     >: Assign,
+    Self: HasProbabilityToReturnSeed_9,
 {
     #[inline(always)]
     unsafe fn init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType {
-        <ElementOfImpl<vector<T, allocator<T>>>>::init_2(this, prng)
+        <ElementOfImpl<vector<T, allocator<T>>>>::init_bit_gen_ref(this, prng)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<SharedFlag> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<SharedFlag>>::init_2);
+rt::forward!(ElementOfImpl<SharedFlag> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<SharedFlag>>::init_bit_gen_ref);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<FuzzExtMulPairwiseTree> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<FuzzExtMulPairwiseTree>>::init_2);
+rt::forward!(ElementOfImpl<FuzzExtMulPairwiseTree> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<FuzzExtMulPairwiseTree>>::init_bit_gen_ref);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<ValueType> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<ValueType>>::init_2);
+rt::forward!(ElementOfImpl<ValueType> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<ValueType>>::init_bit_gen_ref);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImpl<bool, VectorBool> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = Self::init);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImpl<i8> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<i8>>::init);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImpl<i32> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<i32>>::init);
-#[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<u32> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<u32>>::init);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImpl<DefaultExportKind> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<DefaultExportKind>>::init);
 #[cfg(feature = "unittests")]
@@ -505,6 +512,8 @@ rt::forward!(ElementOfImpl<ThenSettleKind> as Init<ElementOfImplCorpusType>: ini
 rt::forward!(ElementOfImpl<WrapperKind> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<WrapperKind>>::init);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImpl<Nullability> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = <ElementOfImpl<Nullability>>::init);
+#[cfg(feature = "unittests")]
+rt::forward!(ElementOfImpl<u32> as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = Self::init_u32);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplGenericKind as Init<ElementOfImplCorpusType>: init(this: *mut Self, prng: BitGenRef) -> ElementOfImplCorpusType = Self::init);
 #[cfg(feature = "unittests")]
@@ -532,9 +541,9 @@ rt::forward!(ElementOfImplGenericKind as Mutate<ElementOfImplCorpusType, (), (),
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplWasmOpcode as Mutate<ElementOfImplCorpusType, (), (), (), (), false>: mutate(this: *mut Self, val: *mut ElementOfImplCorpusType, prng: BitGenRef, p3: *const MutationMetadata, only_shrink: bool) = Self::mutate);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<Value> as GetValueElementOfImplCorpusType_2<Value>: get_value(ret: *mut Value, this: *const Self, value: ElementOfImplCorpusType) = <ElementOfImpl<Value>>::get_value_value);
+rt::forward!(ElementOfImpl<Value> as GetValue<Value, ElementOfImplCorpusType, ()>: get_value(ret: *mut Value, this: *const Self, value: ElementOfImplCorpusType) = Self::get_value_value);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<bool, VectorBool> as GetValueElementOfImplCorpusType<ElementOfImplCorpusType, bool>: get_value(this: *const Self, value: ElementOfImplCorpusType) -> bool = ElementOfImpl::<bool, VectorBool>::get_value);
+rt::forward!(ElementOfImpl<bool, VectorBool> as GetValueElementOfImplCorpusType<ElementOfImplCorpusType, bool>: get_value(this: *const Self, value: ElementOfImplCorpusType) -> bool = Self::get_value);
 
 impl<T: Copy> GetValueElementOfImplCorpusType<ElementOfImplCorpusType, T> for ElementOfImpl<T> {
     #[inline(always)]
@@ -544,15 +553,21 @@ impl<T: Copy> GetValueElementOfImplCorpusType<ElementOfImplCorpusType, T> for El
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<vector<u8, allocator<u8>>> as GetValueElementOfImplCorpusType_2<vector<u8, allocator<u8>>>: get_value(ret: *mut vector<u8, allocator<u8>>, this: *const Self, value: ElementOfImplCorpusType) = <ElementOfImpl<vector<u8, allocator<u8>>>>::get_value_u8);
-#[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<vector<u16, allocator<u16>>> as GetValueElementOfImplCorpusType_2<vector<u16, allocator<u16>>>: get_value(ret: *mut vector<u16, allocator<u16>>, this: *const Self, value: ElementOfImplCorpusType) = <ElementOfImpl<vector<u16, allocator<u16>>>>::get_value_u16);
+impl<T: Copy> GetValue<vector<T, allocator<T>>, ElementOfImplCorpusType, ()> for ElementOfImpl<vector<T, allocator<T>>>
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut vector<T, allocator<T>>, this: *const Self, value: ElementOfImplCorpusType) {
+        <ElementOfImpl<vector<T, allocator<T>>>>::get_value_element_of_impl_corpus_type(ret, this, value)
+    }
+}
+
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplGenericKind as GetValueElementOfImplCorpusType<ElementOfImplCorpusType, GenericKind>: get_value(this: *const Self, value: ElementOfImplCorpusType) -> GenericKind = Self::get_value);
 #[cfg(feature = "unittests")]
 rt::forward!(ElementOfImplWasmOpcode as GetValueElementOfImplCorpusType<ElementOfImplCorpusType, WasmOpcode>: get_value(this: *const Self, value: ElementOfImplCorpusType) -> WasmOpcode = Self::get_value);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> FromValueValue<T, optional<usize>, (), ()> for ElementOfImpl<T> {
     #[inline(always)]
     unsafe fn from_value(this: *const Self, v: *const T) -> optional<usize> {
@@ -561,9 +576,9 @@ impl<T: Copy> FromValueValue<T, optional<usize>, (), ()> for ElementOfImpl<T> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<bool, VectorBool> as FromValue<bool>: from_value(this: *const Self, v: bool) -> optional<usize> = ElementOfImpl::<bool, VectorBool>::from_value);
+rt::forward!(ElementOfImpl<bool, VectorBool> as FromValue<bool>: from_value(this: *const Self, v: bool) -> optional<usize> = Self::from_value);
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImpl<i8> as FromValue<i8>: from_value(this: *const Self, v: i8) -> optional<usize> = <ElementOfImpl<i8>>::from_value_i8);
+rt::forward!(ElementOfImpl<i8> as FromValue<i8>: from_value(this: *const Self, v: i8) -> optional<usize> = Self::from_value_i8);
 rt::forward!(ElementOfImpl<i32> as FromValue<i32>: from_value(this: *const Self, v: i32) -> optional<usize> = <ElementOfImpl<i32>>::from_value_3);
 rt::forward!(ElementOfImpl<u32> as FromValue<u32>: from_value(this: *const Self, v: u32) -> optional<usize> = <ElementOfImpl<u32>>::from_value_3);
 #[cfg(feature = "unittests")]
@@ -588,19 +603,22 @@ rt::forward!(ElementOfImplGenericKind as FromValue<GenericKind>: from_value(this
 rt::forward!(ElementOfImplWasmOpcode as FromValue<WasmOpcode>: from_value(this: *const Self, v: WasmOpcode) -> optional<usize> = Self::from_value);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetPrinter_4<UnknownPrinter> for ElementOfImpl<T> {
+impl<T: Copy> GetPrinter_5<UnknownPrinter> for ElementOfImpl<T> {
     #[inline(always)]
     unsafe fn get_printer(this: *const Self) -> UnknownPrinter { <ElementOfImpl<T>>::get_printer_2(this) }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> GetPrinter_4<AutodetectAggregatePrinter> for ElementOfImpl<T> {
+rt::forward!(ElementOfImpl<vector<u8, allocator<u8>>> as GetPrinter_4: get_printer(this: *const Self) -> StringPrinter = Self::get_printer_u8);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> GetPrinter_5<AutodetectAggregatePrinter> for ElementOfImpl<T> {
     #[inline(always)]
     unsafe fn get_printer(this: *const Self) -> AutodetectAggregatePrinter { <ElementOfImpl<T>>::get_printer_3(this) }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> ParseCorpus<optional<usize>> for ElementOfImpl<T, U> {
+impl<T: Copy, U: Copy> ParseCorpus_2<optional<usize>, (), ()> for ElementOfImpl<T, U> {
     #[inline(always)]
     unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> optional<usize> {
         ElementOfImpl::<T, U>::parse_corpus(this, obj)
@@ -608,7 +626,7 @@ impl<T: Copy, U: Copy> ParseCorpus<optional<usize>> for ElementOfImpl<T, U> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ElementOfImplGenericKind as ParseCorpus<optional<usize>>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional<usize> = Self::parse_corpus);
+rt::forward!(ElementOfImplGenericKind as ParseCorpus_2<optional<usize>, (), ()>: parse_corpus(this: *const Self, obj: *const IRObject) -> optional<usize> = Self::parse_corpus);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> SerializeCorpusElementOfImplCorpusType for ElementOfImpl<T, U> {

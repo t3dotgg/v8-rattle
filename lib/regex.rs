@@ -9,14 +9,15 @@
 //
 // From third_party/libc++/src/include/regex
 
+use std::ptr;
 use crate::imports::{
     __exec, __get_classname, __get_collation_name, __libcpp_verbose_abort, __libcpp_verbose_abort_2, construct_12,
     construct_copy_locale, dispose_39, name_2,
 };
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
 use crate::lib::iterator;
-use crate::lib::algorithm::{copy, equal_2, search};
+use crate::lib::algorithm::{copy_2, equal_3, search};
 use crate::lib::compare::{CmpUnspecifiedParam, le_2};
 use crate::lib::deque::deque;
 use crate::lib::iterator::{__wrap_iter, back_insert_iterator, back_inserter, distance, eq_wrap_iter_wrap_iter, next, prev};
@@ -142,7 +143,7 @@ impl regex_traits {
         _ForwardIterator: Distance,
         string: CopyNonOverlappingRange<_ForwardIterator, i8, T>,
     {
-        Self::__transform_primary::<_ForwardIterator, T>(ret, this, __f, __l, 0);
+        Self::__transform_primary::<_, T>(ret, this, __f, __l, 0);
     }
 
     #[inline]
@@ -154,7 +155,7 @@ impl regex_traits {
     ) where
         string: crate::third_party::libc__::src::src::string::New<_ForwardIterator, i8, ()>,
     {
-        Self::__lookup_collatename::<_ForwardIterator>(ret, this, __f, __l, 0);
+        Self::__lookup_collatename(ret, this, __f, __l, 0);
     }
 
     #[inline]
@@ -167,7 +168,7 @@ impl regex_traits {
     where
         string: crate::third_party::libc__::src::src::string::New<_ForwardIterator, i8, ()>,
     {
-        Self::__lookup_classname::<_ForwardIterator>(this, __f, __l, __icase, 0)
+        Self::__lookup_classname(this, __f, __l, __icase, 0)
     }
 
     #[inline]
@@ -204,8 +205,8 @@ impl regex_traits {
         collate::transform(
             ret,
             (*this).__col,
-            string::data_mut(&raw mut s),
-            string::data_mut(&raw mut s).add(string::size(&raw const s)),
+            string::data_mut_i8(&raw mut s),
+            string::data_mut_i8(&raw mut s).add(string::size(&raw const s)),
         );
     }
 
@@ -265,7 +266,7 @@ impl regex_traits {
         if !string::empty(&raw const s) {
             {
                 rt::temp!(t, string);
-                __get_collation_name(t.p(), string::c_str(&raw const s));
+                __get_collation_name(t.p(), string::c_str_i8(&raw const s));
                 string::assign_move(ret, t.live());
             }
             if string::empty(ret) && string::size(&raw const s) <= 2 {
@@ -274,8 +275,8 @@ impl regex_traits {
                     collate::transform(
                         t.p(),
                         (*this).__col,
-                        string::data_mut(&raw mut s),
-                        string::data_mut(&raw mut s).add(string::size(&raw const s)),
+                        string::data_mut_i8(&raw mut s),
+                        string::data_mut_i8(&raw mut s).add(string::size(&raw const s)),
                     );
                     string::assign_move(ret, t.live());
                 }
@@ -312,7 +313,7 @@ impl regex_traits {
             string::index_mut(&raw mut s, 0),
             string::index_mut(&raw mut s, 0).add(string::size(&raw const s)),
         );
-        __get_classname(string::c_str(&raw const s), __icase)
+        __get_classname(string::c_str_i8(&raw const s), __icase)
     }
 
     pub unsafe fn isctype(this: *const Self, __c: i8, __m: u16) -> bool {
@@ -374,10 +375,8 @@ impl __state {
             __first: (*other).__first,
             __current: (*other).__current,
             __last: (*other).__last,
-            __sub_matches: vector::<csub_match, allocator<csub_match>>::new_copy_vector_7(
-                &raw const (*other).__sub_matches,
-            ),
-            __loop_data: VectorUsizePairStr::new_copy_vector_4(&raw const (*other).__loop_data),
+            __sub_matches: vector::new_copy_vector_6(&raw const (*other).__sub_matches),
+            __loop_data: VectorUsizePairStr::new_copy_vector_3(&raw const (*other).__loop_data),
             __node: (*other).__node,
             __flags: (*other).__flags,
             __at_first: (*other).__at_first,
@@ -391,7 +390,7 @@ impl __state {
             __first: (*other).__first,
             __current: (*other).__current,
             __last: (*other).__last,
-            __sub_matches: vector::<csub_match, allocator<csub_match>>::new_move(&raw mut (*other).__sub_matches),
+            __sub_matches: vector::new_move(&raw mut (*other).__sub_matches),
             __loop_data: VectorUsizePairStr::new_move(&raw mut (*other).__loop_data),
             __node: (*other).__node,
             __flags: (*other).__flags,
@@ -405,11 +404,11 @@ impl __state {
         (*this).__first = (*other).__first;
         (*this).__current = (*other).__current;
         (*this).__last = (*other).__last;
-        vector::<csub_match, allocator<csub_match>>::assign_x_csub_match(
+        vector::<csub_match, allocator<csub_match>>::assign_value_csub_match(
             &raw mut (*this).__sub_matches,
             &raw const (*other).__sub_matches,
         );
-        VectorUsizePairStr::assign_x_pair(&raw mut (*this).__loop_data, &raw const (*other).__loop_data);
+        VectorUsizePairStr::assign_value_pair(&raw mut (*this).__loop_data, &raw const (*other).__loop_data);
         (*this).__node = (*other).__node;
         (*this).__flags = (*other).__flags;
         (*this).__at_first = (*other).__at_first;
@@ -419,19 +418,19 @@ impl __state {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         VectorUsizePairStr::destroy(&raw mut (*this).__loop_data);
-        vector::<csub_match, allocator<csub_match>>::destroy(&raw mut (*this).__sub_matches);
+        vector::destroy(&raw mut (*this).__sub_matches);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
             __do: 0,
-            __first: std::ptr::null::<i8>(),
-            __current: std::ptr::null::<i8>(),
-            __last: std::ptr::null::<i8>(),
-            __sub_matches: vector::<csub_match, allocator<csub_match>>::new(),
+            __first: ptr::null(),
+            __current: ptr::null(),
+            __last: ptr::null(),
+            __sub_matches: vector::new(),
             __loop_data: VectorUsizePairStr::new(),
-            __node: std::ptr::null::<__node>(),
+            __node: ptr::null(),
             __flags: 0,
             __at_first: false,
         }
@@ -439,7 +438,7 @@ impl __state {
 }
 
 rt::forward!(__state as NewWithZone<*mut __state, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(__state as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(__state as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub type StateEnum = i32;
 impl __state {
@@ -513,7 +512,7 @@ pub struct NodeVtable {
 
 pub static NODE_VTABLE: rt::Const<(rt::VTable<NodeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodeVtable {
         destroy: __node::destroy,
         delete: |p0| unsafe {
@@ -560,7 +559,7 @@ pub struct EndStateVtable {
 
 pub static END_STATE_VTABLE: rt::Const<(rt::VTable<EndStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EndStateVtable {
         destroy: __end_state::destroy,
         delete: |p0| unsafe {
@@ -610,7 +609,7 @@ pub struct HasOneStateVtable {
 
 pub static HAS_ONE_STATE_VTABLE: rt::Const<(rt::VTable<HasOneStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HasOneStateVtable {
         destroy: __has_one_state::destroy,
         delete: |p0| unsafe {
@@ -662,7 +661,7 @@ pub struct OwnsOneStateVtable {
 
 pub static OWNS_ONE_STATE_VTABLE: rt::Const<(rt::VTable<OwnsOneStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwnsOneStateVtable {
         destroy: __owns_one_state::destroy,
         delete: |p0| unsafe {
@@ -715,7 +714,7 @@ pub struct EmptyStateVtable {
 
 pub static EMPTY_STATE_VTABLE: rt::Const<(rt::VTable<EmptyStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EmptyStateVtable {
         destroy: __empty_state::destroy,
         delete: |p0| unsafe {
@@ -764,7 +763,7 @@ pub struct EmptyNonOwnStateVtable {
 pub static EMPTY_NON_OWN_STATE_VTABLE: rt::Const<(rt::VTable<EmptyNonOwnStateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyNonOwnStateVtable {
             destroy: __empty_non_own_state::destroy,
             delete: |p0| unsafe {
@@ -812,7 +811,7 @@ pub struct RepeatOneLoopVtable {
 
 pub static REPEAT_ONE_LOOP_VTABLE: rt::Const<(rt::VTable<RepeatOneLoopVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepeatOneLoopVtable {
         destroy: __repeat_one_loop::destroy,
         delete: |p0| unsafe {
@@ -867,7 +866,7 @@ pub struct OwnsTwoStatesVtable {
 
 pub static OWNS_TWO_STATES_VTABLE: rt::Const<(rt::VTable<OwnsTwoStatesVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OwnsTwoStatesVtable {
         destroy: __owns_two_states::destroy,
         delete: |p0| unsafe {
@@ -930,13 +929,11 @@ impl __loop {
             (*__s).__current;
         let mut i = (*this).__mexp_begin.wrapping_sub(1) as usize;
         while i != (*this).__mexp_end.wrapping_sub(1) as usize {
-            (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__s).__sub_matches, i)
-                as *mut pair<*const i8, *const i8>))
-                .first = (*__s).__last;
-            (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__s).__sub_matches, i)
-                as *mut pair<*const i8, *const i8>))
-                .second = (*__s).__last;
-            (*vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__s).__sub_matches, i)).matched = false;
+            (*(vector::index_mut(&raw mut (*__s).__sub_matches, i) as *mut pair<*const i8, *const i8>)).first =
+                (*__s).__last;
+            (*(vector::index_mut(&raw mut (*__s).__sub_matches, i) as *mut pair<*const i8, *const i8>)).second =
+                (*__s).__last;
+            (*vector::index_mut(&raw mut (*__s).__sub_matches, i)).matched = false;
             i = i.wrapping_add(1);
         }
     }
@@ -1008,7 +1005,7 @@ pub struct LoopVtable {
 
 pub static LOOP_VTABLE: rt::Const<(rt::VTable<LoopVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoopVtable {
         destroy: __loop::destroy,
         delete: |p0| unsafe {
@@ -1062,7 +1059,7 @@ pub struct AlternateVtable {
 
 pub static ALTERNATE_VTABLE: rt::Const<(rt::VTable<AlternateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AlternateVtable {
         destroy: __alternate::destroy,
         delete: |p0| unsafe {
@@ -1096,10 +1093,8 @@ impl __begin_marked_subexpression {
 
     pub unsafe fn __exec(this: *const Self, __s: *mut __state) {
         (*__s).__do = __state::ACCEPT_BUT_NOT_CONSUME;
-        (*(vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        ) as *mut pair<*const i8, *const i8>))
+        (*(vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize)
+            as *mut pair<*const i8, *const i8>))
             .first = (*__s).__current;
         (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
     }
@@ -1117,7 +1112,7 @@ pub struct BeginMarkedSubexpressionVtable {
 pub static BEGIN_MARKED_SUBEXPRESSION_VTABLE: rt::Const<(rt::VTable<BeginMarkedSubexpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BeginMarkedSubexpressionVtable {
             destroy: __begin_marked_subexpression::destroy,
             delete: |p0| unsafe {
@@ -1151,16 +1146,10 @@ impl __end_marked_subexpression {
 
     pub unsafe fn __exec(this: *const Self, __s: *mut __state) {
         (*__s).__do = __state::ACCEPT_BUT_NOT_CONSUME;
-        (*(vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        ) as *mut pair<*const i8, *const i8>))
+        (*(vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize)
+            as *mut pair<*const i8, *const i8>))
             .second = (*__s).__current;
-        (*vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        ))
-        .matched = true;
+        (*vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize)).matched = true;
         (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
     }
 }
@@ -1177,7 +1166,7 @@ pub struct EndMarkedSubexpressionVtable {
 pub static END_MARKED_SUBEXPRESSION_VTABLE: rt::Const<(rt::VTable<EndMarkedSubexpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EndMarkedSubexpressionVtable {
             destroy: __end_marked_subexpression::destroy,
             delete: |p0| unsafe {
@@ -1210,29 +1199,25 @@ impl __back_ref {
     }
 
     pub unsafe fn __exec(this: *const Self, __s: *mut __state) {
-        if (*this).__mexp as usize > vector::<csub_match, allocator<csub_match>>::size(&raw const (*__s).__sub_matches)
-        {
+        if (*this).__mexp as usize > vector::size(&raw const (*__s).__sub_matches) {
             __throw_regex_error();
         }
-        let sm = vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        );
+        let sm = vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize);
         if (*sm).matched {
             let len: isize = rt::ptr_diff((*sm).base.second, (*sm).base.first);
             if rt::ptr_diff((*__s).__last, (*__s).__current) >= len
-                && equal_2::<i8>((*sm).base.first, (*sm).base.second, (*__s).__current)
+                && equal_3((*sm).base.first, (*sm).base.second, (*__s).__current)
             {
                 (*__s).__do = __state::ACCEPT_BUT_NOT_CONSUME;
                 (*__s).__current = (*__s).__current.offset(len);
                 (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
             } else {
                 (*__s).__do = __state::REJECT;
-                (*__s).__node = std::ptr::null::<__node>();
+                (*__s).__node = ptr::null();
             }
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1248,7 +1233,7 @@ pub struct BackRefVtable {
 
 pub static BACK_REF_VTABLE: rt::Const<(rt::VTable<BackRefVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackRefVtable {
         destroy: __back_ref::destroy,
         delete: |p0| unsafe {
@@ -1288,10 +1273,7 @@ impl __back_ref_icase {
 
     pub unsafe fn __exec(this: *const Self, __s: *mut __state) {
         let mut jump: i32 = 0;
-        let sm = vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        );
+        let sm = vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize);
         'case: loop {
             if jump == 0 && (*sm).matched {
                 let len: isize = rt::ptr_diff((*sm).base.second, (*sm).base.first);
@@ -1312,12 +1294,12 @@ impl __back_ref_icase {
                     (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
                 } else {
                     (*__s).__do = __state::REJECT;
-                    (*__s).__node = std::ptr::null::<__node>();
+                    (*__s).__node = ptr::null();
                 }
             } else {
                 jump = 0;
                 (*__s).__do = __state::REJECT;
-                (*__s).__node = std::ptr::null::<__node>();
+                (*__s).__node = ptr::null();
             }
             break;
         }
@@ -1335,7 +1317,7 @@ pub struct BackRefIcaseVtable {
 
 pub static BACK_REF_ICASE_VTABLE: rt::Const<(rt::VTable<BackRefIcaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackRefIcaseVtable {
         destroy: __back_ref_icase::destroy,
         delete: |p0| unsafe {
@@ -1375,10 +1357,7 @@ impl __back_ref_collate {
 
     pub unsafe fn __exec(this: *const Self, __s: *mut __state) {
         let mut jump: i32 = 0;
-        let sm = vector::<csub_match, allocator<csub_match>>::index_mut(
-            &raw mut (*__s).__sub_matches,
-            (*this).__mexp.wrapping_sub(1) as usize,
-        );
+        let sm = vector::index_mut(&raw mut (*__s).__sub_matches, (*this).__mexp.wrapping_sub(1) as usize);
         'case: loop {
             if jump == 0 && (*sm).matched {
                 let len: isize = rt::ptr_diff((*sm).base.second, (*sm).base.first);
@@ -1396,12 +1375,12 @@ impl __back_ref_collate {
                     (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
                 } else {
                     (*__s).__do = __state::REJECT;
-                    (*__s).__node = std::ptr::null::<__node>();
+                    (*__s).__node = ptr::null();
                 }
             } else {
                 jump = 0;
                 (*__s).__do = __state::REJECT;
-                (*__s).__node = std::ptr::null::<__node>();
+                (*__s).__node = ptr::null();
             }
             break;
         }
@@ -1419,7 +1398,7 @@ pub struct BackRefCollateVtable {
 
 pub static BACK_REF_COLLATE_VTABLE: rt::Const<(rt::VTable<BackRefCollateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackRefCollateVtable {
         destroy: __back_ref_collate::destroy,
         delete: |p0| unsafe {
@@ -1489,7 +1468,7 @@ impl __word_boundary {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1505,7 +1484,7 @@ pub struct WordBoundaryVtable {
 
 pub static WORD_BOUNDARY_VTABLE: rt::Const<(rt::VTable<WordBoundaryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WordBoundaryVtable {
         destroy: __word_boundary::destroy,
         delete: |p0| unsafe {
@@ -1547,12 +1526,12 @@ impl __l_anchor_multiline {
         {
             (*__s).__do = __state::ACCEPT_BUT_NOT_CONSUME;
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
-        } else if (*this).__multiline && !(*__s).__at_first && __is_eol(*prev::<*const i8>((*__s).__current)) {
+        } else if (*this).__multiline && !(*__s).__at_first && __is_eol(*prev((*__s).__current)) {
             (*__s).__do = __state::ACCEPT_BUT_NOT_CONSUME;
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1568,7 +1547,7 @@ pub struct LAnchorMultilineVtable {
 
 pub static L_ANCHOR_MULTILINE_VTABLE: rt::Const<(rt::VTable<LAnchorMultilineVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LAnchorMultilineVtable {
         destroy: __l_anchor_multiline::destroy,
         delete: |p0| unsafe {
@@ -1609,7 +1588,7 @@ impl __r_anchor_multiline {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1625,7 +1604,7 @@ pub struct RAnchorMultilineVtable {
 
 pub static R_ANCHOR_MULTILINE_VTABLE: rt::Const<(rt::VTable<RAnchorMultilineVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RAnchorMultilineVtable {
         destroy: __r_anchor_multiline::destroy,
         delete: |p0| unsafe {
@@ -1663,7 +1642,7 @@ impl __match_any {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1679,7 +1658,7 @@ pub struct MatchAnyVtable {
 
 pub static MATCH_ANY_VTABLE: rt::Const<(rt::VTable<MatchAnyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatchAnyVtable {
         destroy: __match_any::destroy,
         delete: |p0| unsafe {
@@ -1723,7 +1702,7 @@ pub struct MatchAnyButNewlineVtable {
 pub static MATCH_ANY_BUT_NEWLINE_VTABLE: rt::Const<(rt::VTable<MatchAnyButNewlineVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MatchAnyButNewlineVtable {
             destroy: __match_any_but_newline::destroy,
             delete: |p0| unsafe {
@@ -1762,7 +1741,7 @@ impl __match_char {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1778,7 +1757,7 @@ pub struct MatchCharVtable {
 
 pub static MATCH_CHAR_VTABLE: rt::Const<(rt::VTable<MatchCharVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatchCharVtable {
         destroy: __match_char::destroy,
         delete: |p0| unsafe {
@@ -1825,7 +1804,7 @@ impl __match_char_icase {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1841,7 +1820,7 @@ pub struct MatchCharIcaseVtable {
 
 pub static MATCH_CHAR_ICASE_VTABLE: rt::Const<(rt::VTable<MatchCharIcaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatchCharIcaseVtable {
         destroy: __match_char_icase::destroy,
         delete: |p0| unsafe {
@@ -1888,7 +1867,7 @@ impl __match_char_collate {
             (*__s).__node = __has_one_state::first(&raw const (*this).base.base);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -1904,7 +1883,7 @@ pub struct MatchCharCollateVtable {
 
 pub static MATCH_CHAR_COLLATE_VTABLE: rt::Const<(rt::VTable<MatchCharCollateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MatchCharCollateVtable {
         destroy: __match_char_collate::destroy,
         delete: |p0| unsafe {
@@ -1940,11 +1919,11 @@ impl __bracket_expression {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(BRACKET_EXPRESSION_VTABLE);
-        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).__equivalences);
+        vector::destroy_2(&raw mut (*this).__equivalences);
         VectorI8Pair::destroy(&raw mut (*this).__digraphs);
         VectorStringPairString::destroy_6(&raw mut (*this).__ranges);
-        vector::<i8, allocator<i8>>::destroy(&raw mut (*this).__neg_chars);
-        vector::<i8, allocator<i8>>::destroy(&raw mut (*this).__chars);
+        vector::destroy(&raw mut (*this).__neg_chars);
+        vector::destroy(&raw mut (*this).__chars);
         regex_traits::destroy(&raw mut (*this).__traits);
         __owns_one_state::destroy(this as *mut __owns_one_state);
     }
@@ -1961,11 +1940,11 @@ impl __bracket_expression {
         *(this as *mut __owns_one_state) = __owns_one_state::new(__s);
         *(this as *mut *const rt::Table) = rt::table!(BRACKET_EXPRESSION_VTABLE);
         regex_traits::construct_copy(&raw mut (*this).__traits, __traits);
-        (*this).__chars = vector::<i8, allocator<i8>>::new();
-        (*this).__neg_chars = vector::<i8, allocator<i8>>::new();
+        (*this).__chars = vector::new();
+        (*this).__neg_chars = vector::new();
         (*this).__ranges = VectorStringPairString::new();
         (*this).__digraphs = VectorI8Pair::new();
-        (*this).__equivalences = vector::<string, allocator<string>>::new();
+        (*this).__equivalences = vector::new();
         (*this).__mask = 0;
         (*this).__neg_mask = 0;
         (*this).__negate = __negate;
@@ -1985,34 +1964,28 @@ impl __bracket_expression {
     #[inline]
     pub unsafe fn __add_char(this: *mut Self, __c: i8) {
         if (*this).__icase {
-            vector::<i8, allocator<i8>>::push_back_move_3(
+            vector::push_back(
                 &raw mut (*this).__chars,
                 regex_traits::translate_nocase(&raw const (*this).__traits, __c),
             );
         } else if (*this).__collate {
-            vector::<i8, allocator<i8>>::push_back_move_3(
-                &raw mut (*this).__chars,
-                regex_traits::translate(&raw const (*this).__traits, __c),
-            );
+            vector::push_back(&raw mut (*this).__chars, regex_traits::translate(&raw const (*this).__traits, __c));
         } else {
-            vector::<i8, allocator<i8>>::push_back_copy_4(&raw mut (*this).__chars, __c);
+            vector::push_back_copy(&raw mut (*this).__chars, __c);
         }
     }
 
     #[inline]
     pub unsafe fn __add_neg_char(this: *mut Self, __c: i8) {
         if (*this).__icase {
-            vector::<i8, allocator<i8>>::push_back_move_3(
+            vector::push_back(
                 &raw mut (*this).__neg_chars,
                 regex_traits::translate_nocase(&raw const (*this).__traits, __c),
             );
         } else if (*this).__collate {
-            vector::<i8, allocator<i8>>::push_back_move_3(
-                &raw mut (*this).__neg_chars,
-                regex_traits::translate(&raw const (*this).__traits, __c),
-            );
+            vector::push_back(&raw mut (*this).__neg_chars, regex_traits::translate(&raw const (*this).__traits, __c));
         } else {
-            vector::<i8, allocator<i8>>::push_back_copy_4(&raw mut (*this).__neg_chars, __c);
+            vector::push_back_copy(&raw mut (*this).__neg_chars, __c);
         }
     }
 
@@ -2053,7 +2026,7 @@ impl __bracket_expression {
                 make_pair_move_2::<string, string, *mut string>(
                     t_3.p(),
                     {
-                        regex_traits::transform::<__wrap_iter<*mut i8>, ()>(
+                        regex_traits::transform::<_, ()>(
                             t.p(),
                             &raw const (*this).__traits,
                             string::begin_mut(__b),
@@ -2062,7 +2035,7 @@ impl __bracket_expression {
                         t.live()
                     },
                     {
-                        regex_traits::transform::<__wrap_iter<*mut i8>, ()>(
+                        regex_traits::transform::<_, ()>(
                             t_2.p(),
                             &raw const (*this).__traits,
                             string::begin_mut(__e),
@@ -2071,7 +2044,7 @@ impl __bracket_expression {
                         t_2.live()
                     },
                 );
-                VectorStringPairString::push_back_string_string_2(&raw mut (*this).__ranges, t_3.live());
+                VectorStringPairString::push_back_string_pair_string_2(&raw mut (*this).__ranges, t_3.live());
             }
         } else {
             if string::size(__b) != 1
@@ -2088,8 +2061,8 @@ impl __bracket_expression {
             }
             {
                 rt::temp!(t, pair<string, string>);
-                make_pair_move_2::<string, string, *mut string>(t.p(), __b, __e);
-                VectorStringPairString::push_back_string_string_2(&raw mut (*this).__ranges, t.live());
+                make_pair_move_2::<_, string, _>(t.p(), __b, __e);
+                VectorStringPairString::push_back_string_pair_string_2(&raw mut (*this).__ranges, t.live());
             }
         }
     }
@@ -2097,23 +2070,23 @@ impl __bracket_expression {
     #[inline]
     pub unsafe fn __add_digraph(this: *mut Self, __c1: i8, __c2: i8) {
         if (*this).__icase {
-            VectorI8Pair::push_back_move(
+            VectorI8Pair::push_back(
                 &raw mut (*this).__digraphs,
-                make_pair::<i8, i8>(
+                make_pair(
                     regex_traits::translate_nocase(&raw const (*this).__traits, __c1),
                     regex_traits::translate_nocase(&raw const (*this).__traits, __c2),
                 ),
             );
         } else if (*this).__collate {
-            VectorI8Pair::push_back_move(
+            VectorI8Pair::push_back(
                 &raw mut (*this).__digraphs,
-                make_pair::<i8, i8>(
+                make_pair(
                     regex_traits::translate(&raw const (*this).__traits, __c1),
                     regex_traits::translate(&raw const (*this).__traits, __c2),
                 ),
             );
         } else {
-            VectorI8Pair::push_back_move(&raw mut (*this).__digraphs, make_pair::<i8, i8>(__c1, __c2));
+            VectorI8Pair::push_back(&raw mut (*this).__digraphs, make_pair(__c1, __c2));
         }
     }
 
@@ -2135,9 +2108,9 @@ impl __bracket_expression {
             if (*__s).__current != (*__s).__last {
                 consumed = consumed.wrapping_add(1);
                 if (*this).__might_have_digraph {
-                    let next = iterator::next::<*const i8>((*__s).__current, 1);
+                    let next = iterator::next((*__s).__current, 1);
                     if next != (*__s).__last {
-                        let mut ch2 = pair::<i8, i8>::with_t1(*(*__s).__current, *next);
+                        let mut ch2 = pair::with_t1(*(*__s).__current, *next);
                         if (*this).__icase {
                             ch2.first = regex_traits::translate_nocase(&raw const (*this).__traits, ch2.first);
                             ch2.second = regex_traits::translate_nocase(&raw const (*this).__traits, ch2.second);
@@ -2147,7 +2120,7 @@ impl __bracket_expression {
                         }
                         if {
                             rt::temp!(t, string);
-                            regex_traits::lookup_collatename::<*mut i8>(
+                            regex_traits::lookup_collatename(
                                 t.p(),
                                 &raw const (*this).__traits,
                                 &raw mut ch2.first,
@@ -2165,7 +2138,7 @@ impl __bracket_expression {
                             }
                             if (*this).__collate && !VectorStringPairString::empty(&raw const (*this).__ranges) {
                                 let mut s2 = rt::room!(string);
-                                regex_traits::transform::<*mut i8, CharTraitsI8>(
+                                regex_traits::transform::<_, CharTraitsI8>(
                                     &raw mut s2,
                                     &raw const (*this).__traits,
                                     &raw mut ch2.first,
@@ -2199,21 +2172,21 @@ impl __bracket_expression {
                                     }
                                 }
                             }
-                            if !vector::<string, allocator<string>>::empty(&raw const (*this).__equivalences) {
+                            if !vector::<string, allocator<string>>::empty_string(&raw const (*this).__equivalences) {
                                 let mut s2 = rt::room!(string);
-                                regex_traits::transform_primary::<*mut i8, CharTraitsI8>(
+                                regex_traits::transform_primary::<_, CharTraitsI8>(
                                     &raw mut s2,
                                     &raw const (*this).__traits,
                                     &raw mut ch2.first,
                                     (&raw mut ch2.first).add(2),
                                 );
                                 let _s2 = rt::guard(&raw mut s2);
-                                for __i in
-                                    0..vector::<string, allocator<string>>::size(&raw const (*this).__equivalences)
-                                {
+                                for __i in 0..vector::<string, allocator<string>>::size_string(
+                                    &raw const (*this).__equivalences,
+                                ) {
                                     if crate::lib::string::eq(
                                         &raw const s2,
-                                        vector::<string, allocator<string>>::index(
+                                        vector::<string, allocator<string>>::index_string(
                                             &raw const (*this).__equivalences,
                                             __i,
                                         ),
@@ -2246,8 +2219,8 @@ impl __bracket_expression {
                 } else if (*this).__collate {
                     ch = regex_traits::translate(&raw const (*this).__traits, ch);
                 }
-                for __i in 0..vector::<i8, allocator<i8>>::size(&raw const (*this).__chars) {
-                    if ch == *vector::<i8, allocator<i8>>::index(&raw const (*this).__chars, __i) {
+                for __i in 0..vector::size(&raw const (*this).__chars) {
+                    if ch == *vector::index(&raw const (*this).__chars, __i) {
                         found = true;
                         break '__exit;
                     }
@@ -2259,15 +2232,15 @@ impl __bracket_expression {
                 //
                 // It doesn't make sense to check this when there are no __neg_chars_
                 // and no __neg_mask_.
-                if !((*this).__neg_mask == 0 && vector::<i8, allocator<i8>>::empty(&raw const (*this).__neg_chars)) {
+                if !((*this).__neg_mask == 0 && vector::empty(&raw const (*this).__neg_chars)) {
                     let in_neg_mask = regex_traits::isctype(&raw const (*this).__traits, ch, (*this).__neg_mask);
-                    let in_neg_chars = !eq_wrap_iter_wrap_iter::<i8>(
+                    let in_neg_chars = !eq_wrap_iter_wrap_iter(
                         find_str_wrap_iter(
-                            vector::<i8, allocator<i8>>::begin(&raw const (*this).__neg_chars),
-                            vector::<i8, allocator<i8>>::end(&raw const (*this).__neg_chars),
+                            vector::begin(&raw const (*this).__neg_chars),
+                            vector::end(&raw const (*this).__neg_chars),
                             ch,
                         ),
-                        vector::<i8, allocator<i8>>::end(&raw const (*this).__neg_chars),
+                        vector::end(&raw const (*this).__neg_chars),
                     );
                     if !(in_neg_mask || in_neg_chars) {
                         found = true;
@@ -2277,7 +2250,7 @@ impl __bracket_expression {
                 if !VectorStringPairString::empty(&raw const (*this).__ranges) {
                     let mut s2 = rt::room!(string);
                     if (*this).__collate {
-                        regex_traits::transform::<*mut i8, CharTraitsI8>(
+                        regex_traits::transform::<_, CharTraitsI8>(
                             &raw mut s2,
                             &raw const (*this).__traits,
                             &raw mut ch,
@@ -2306,19 +2279,19 @@ impl __bracket_expression {
                         }
                     }
                 }
-                if !vector::<string, allocator<string>>::empty(&raw const (*this).__equivalences) {
+                if !vector::<string, allocator<string>>::empty_string(&raw const (*this).__equivalences) {
                     let mut s2 = rt::room!(string);
-                    regex_traits::transform_primary::<*mut i8, CharTraitsI8>(
+                    regex_traits::transform_primary::<_, CharTraitsI8>(
                         &raw mut s2,
                         &raw const (*this).__traits,
                         &raw mut ch,
                         (&raw mut ch).add(1),
                     );
                     let _s2 = rt::guard(&raw mut s2);
-                    for __i in 0..vector::<string, allocator<string>>::size(&raw const (*this).__equivalences) {
+                    for __i in 0..vector::<string, allocator<string>>::size_string(&raw const (*this).__equivalences) {
                         if crate::lib::string::eq(
                             &raw const s2,
-                            vector::<string, allocator<string>>::index(&raw const (*this).__equivalences, __i),
+                            vector::<string, allocator<string>>::index_string(&raw const (*this).__equivalences, __i),
                         ) {
                             found = true;
                             break '__exit;
@@ -2338,7 +2311,7 @@ impl __bracket_expression {
             (*__s).__node = __has_one_state::first(this as *const __has_one_state);
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -2355,7 +2328,7 @@ pub struct BracketExpressionVtable {
 pub static BRACKET_EXPRESSION_VTABLE: rt::Const<(rt::VTable<BracketExpressionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BracketExpressionVtable {
             destroy: __bracket_expression::destroy,
             delete: |p0| unsafe {
@@ -2387,13 +2360,13 @@ impl regex {
         (*this).__marked_count = (*other).__marked_count;
         (*this).__loop_count = (*other).__loop_count;
         (*this).__open_count = (*other).__open_count;
-        (*this).__start = <shared_ptr<__empty_state>>::new_copy((*other).__start);
+        (*this).__start = shared_ptr::new_copy((*other).__start);
         (*this).__end = (*other).__end;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <shared_ptr<__empty_state>>::destroy(&raw mut (*this).__start);
+        shared_ptr::destroy(&raw mut (*this).__start);
         regex_traits::destroy(&raw mut (*this).__traits);
     }
 
@@ -2418,18 +2391,18 @@ impl regex {
         (*this).__loop_count = 0;
         (*this).__open_count = 0;
         (*this).__start = <shared_ptr<__empty_state>>::new();
-        (*this).__end = std::ptr::null_mut::<__owns_one_state>();
+        (*this).__end = ptr::null_mut();
     }
 
     #[inline]
-    pub unsafe fn construct_with_p(this: *mut Self, __p: *const i8, __f: syntax_option_type) {
+    pub unsafe fn construct_with_c_str(this: *mut Self, __p: *const i8, __f: syntax_option_type) {
         regex_traits::construct(&raw mut (*this).__traits);
         (*this).__flags = __f;
         (*this).__marked_count = 0;
         (*this).__loop_count = 0;
         (*this).__open_count = 0;
         (*this).__start = <shared_ptr<__empty_state>>::new();
-        (*this).__end = std::ptr::null_mut::<__owns_one_state>();
+        (*this).__end = ptr::null_mut();
         Self::__init(this, __p, __p.add(regex_traits::length(__p)));
     }
 
@@ -2474,7 +2447,7 @@ impl regex {
         if __get_grammar((*this).__flags) == 0 {
             bitor_assign(&raw mut (*this).__flags, ECMA_SCRIPT);
         }
-        let temp = Self::__parse::<*const i8>(this, __first, __last);
+        let temp = Self::__parse(this, __first, __last);
         if temp != __last {
             __throw_regex_error();
         }
@@ -2493,15 +2466,15 @@ impl regex {
             + ParseEgrep<_ForwardIterator>,
     {
         {
-            rt::scoped!(unique_ptr<__node, default_delete<__node>>, h = unique_ptr::<__node, default_delete<__node>>::with_p(rt::new_at(rt::operator_new(size_of::<__end_state>()) as *mut __end_state, __end_state::new()) as *mut __node));
-            <shared_ptr<__empty_state>>::reset_with_p(
+            rt::scoped!(unique_ptr<__node, default_delete<__node>>, h = unique_ptr::<__node, default_delete<__node>>::with_ptr(rt::new_at(rt::operator_new(size_of::<__end_state>()) as *mut __end_state, __end_state::new()) as *mut __node));
+            shared_ptr::reset_with_ptr(
                 &raw mut (*this).__start,
                 rt::new_at(
                     rt::operator_new(size_of::<__empty_state>()) as *mut __empty_state,
                     __empty_state::new(h.get()),
                 ),
             );
-            unique_ptr::<__node, default_delete<__node>>::release(&raw mut h);
+            unique_ptr::release(&raw mut h);
             (*this).__end = (*this).__start.get() as *mut __owns_one_state;
         }
         match __get_grammar((*this).__flags) {
@@ -2537,7 +2510,7 @@ impl regex {
             if __first != __last {
                 __first = Self::__parse_re_expression(this, __first, __last);
                 if __first != __last {
-                    let temp = next::<*const i8>(__first, 1);
+                    let temp = next(__first, 1);
                     if temp == __last && *__first as u8 == b'$' {
                         Self::__push_r_anchor(this);
                         __first = __first.add(1);
@@ -2726,7 +2699,7 @@ impl regex {
 
     pub unsafe fn __parse_back_open_paren(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 && *temp as u8 == b'(' {
                     temp = temp.add(1);
@@ -2739,7 +2712,7 @@ impl regex {
 
     pub unsafe fn __parse_back_close_paren(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 && *temp as u8 == b')' {
                     temp = temp.add(1);
@@ -2752,7 +2725,7 @@ impl regex {
 
     pub unsafe fn __parse_back_open_brace(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 && *temp as u8 == b'{' {
                     temp = temp.add(1);
@@ -2765,7 +2738,7 @@ impl regex {
 
     pub unsafe fn __parse_back_close_brace(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 && *temp as u8 == b'}' {
                     temp = temp.add(1);
@@ -2778,7 +2751,7 @@ impl regex {
 
     pub unsafe fn __parse_backref(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last && *__first == 92 && Self::__test_back_ref(this, *temp) {
                 temp = temp.add(1);
                 __first = temp;
@@ -2789,7 +2762,7 @@ impl regex {
 
     pub unsafe fn __parse_ord_char(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let temp = next::<*const i8>(__first, 1);
+            let temp = next(__first, 1);
             if temp == __last && *__first as u8 == b'$' {
                 return __first;
             }
@@ -2824,7 +2797,7 @@ impl regex {
 
     pub unsafe fn __parse_quoted_char(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 {
                     match *temp as u8 {
@@ -2843,7 +2816,7 @@ impl regex {
 
     pub unsafe fn __parse_quoted_char_ere(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             if temp != __last {
                 if *__first == 92 {
                     match *temp as u8 {
@@ -2855,8 +2828,7 @@ impl regex {
                         _ => {
                             if __get_grammar((*this).__flags) == 64 {
                                 __first = __first.add(1);
-                                __first =
-                                    Self::__parse_awk_escape(this, __first, __last, std::ptr::null_mut::<string>());
+                                __first = Self::__parse_awk_escape(this, __first, __last, ptr::null_mut());
                             } else if Self::__test_back_ref(this, *temp) {
                                 temp = temp.add(1);
                                 __first = temp;
@@ -3145,7 +3117,7 @@ impl regex {
         __ml: *mut __bracket_expression,
     ) -> *const i8 {
         if __first != __last && *__first as u8 != b']' {
-            let mut temp = next::<*const i8>(__first, 1);
+            let mut temp = next(__first, 1);
             rt::scoped!(string, start_range = string::new());
             if temp != __last && *__first as u8 == b'[' {
                 if *temp as u8 == b'=' {
@@ -3170,12 +3142,12 @@ impl regex {
                         __first = Self::__parse_awk_escape(this, __first, __last, &raw mut start_range);
                     }
                 } else {
-                    string::assign_c(&raw mut start_range, *__first);
+                    string::assign_value_2(&raw mut start_range, *__first);
                     __first = __first.add(1);
                 }
             }
             if __first != __last && *__first as u8 != b']' {
-                temp = next::<*const i8>(__first, 1);
+                temp = next(__first, 1);
                 if temp != __last && *__first as u8 == b'-' && *temp as u8 != b']' {
                     // parse a range
                     rt::scoped!(string, end_range = string::new());
@@ -3193,7 +3165,7 @@ impl regex {
                             __first = Self::__parse_awk_escape(this, __first, __last, &raw mut end_range);
                         }
                     } else {
-                        string::assign_c(&raw mut end_range, *__first);
+                        string::assign_value_2(&raw mut end_range, *__first);
                         __first = __first.add(1);
                     }
                     __bracket_expression::__add_range(
@@ -3239,12 +3211,12 @@ impl regex {
         }
         match *__first as u8 {
             0 => {
-                string::assign_c(__str, *__first);
+                string::assign_value_2(__str, *__first);
                 __first = __first.add(1);
                 return __first;
             }
             b'b' => {
-                string::assign_c(__str, 8);
+                string::assign_value_2(__str, 8);
                 __first = __first.add(1);
                 return __first;
             }
@@ -3298,7 +3270,7 @@ impl regex {
         match *__first as u8 {
             b'\\' | b'"' | b'/' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, *__first);
+                    string::assign_value_2(__str, *__first);
                 } else {
                     Self::__push_char(this, *__first);
                 }
@@ -3307,7 +3279,7 @@ impl regex {
             }
             b'a' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 7);
+                    string::assign_value_2(__str, 7);
                 } else {
                     Self::__push_char(this, 7);
                 }
@@ -3316,7 +3288,7 @@ impl regex {
             }
             b'b' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 8);
+                    string::assign_value_2(__str, 8);
                 } else {
                     Self::__push_char(this, 8);
                 }
@@ -3325,7 +3297,7 @@ impl regex {
             }
             b'f' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xC);
+                    string::assign_value_2(__str, 0xC);
                 } else {
                     Self::__push_char(this, 0xC);
                 }
@@ -3334,7 +3306,7 @@ impl regex {
             }
             b'n' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xA);
+                    string::assign_value_2(__str, 0xA);
                 } else {
                     Self::__push_char(this, 0xA);
                 }
@@ -3343,7 +3315,7 @@ impl regex {
             }
             b'r' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xD);
+                    string::assign_value_2(__str, 0xD);
                 } else {
                     Self::__push_char(this, 0xD);
                 }
@@ -3352,7 +3324,7 @@ impl regex {
             }
             b't' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 9);
+                    string::assign_value_2(__str, 9);
                 } else {
                     Self::__push_char(this, 9);
                 }
@@ -3361,7 +3333,7 @@ impl regex {
             }
             b'v' => {
                 if !__str.is_null() {
-                    string::assign_c(__str, 0xB);
+                    string::assign_value_2(__str, 0xB);
                 } else {
                     Self::__push_char(this, 0xB);
                 }
@@ -3382,7 +3354,7 @@ impl regex {
                 }
             }
             if !__str.is_null() {
-                string::assign_c(__str, val as i8);
+                string::assign_value_2(__str, val as i8);
             } else {
                 Self::__push_char(this, val as i8);
             }
@@ -3401,29 +3373,19 @@ impl regex {
         // Found [=
         //   This means =] must exist
         let mut equal_close: [i8; 2] = [b'=' as i8, b']' as i8];
-        let temp = search::<*const i8, *mut i8>(
-            __first,
-            __last,
-            &raw mut equal_close as *mut i8,
-            (&raw mut equal_close as *mut i8).add(2),
-        );
+        let temp = search(__first, __last, &raw mut equal_close as *mut i8, (&raw mut equal_close as *mut i8).add(2));
         if temp == __last {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [= ... =]
         let mut collate_name = rt::room!(string);
-        regex_traits::lookup_collatename::<*const i8>(
-            &raw mut collate_name,
-            &raw const (*this).__traits,
-            __first,
-            temp,
-        );
+        regex_traits::lookup_collatename(&raw mut collate_name, &raw const (*this).__traits, __first, temp);
         let _collate_name = rt::guard(&raw mut collate_name);
         if string::empty(&raw const collate_name) {
             __throw_regex_error();
         }
         let mut equiv_name = rt::room!(string);
-        regex_traits::transform_primary::<__wrap_iter<*mut i8>, ()>(
+        regex_traits::transform_primary::<_, ()>(
             &raw mut equiv_name,
             &raw const (*this).__traits,
             string::begin_mut(&raw mut collate_name),
@@ -3449,7 +3411,7 @@ impl regex {
                 }
             }
         }
-        __first = next::<*const i8>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -3462,27 +3424,18 @@ impl regex {
         // Found [:
         //   This means :] must exist
         let mut colon_close: [i8; 2] = [b':' as i8, b']' as i8];
-        let temp = search::<*const i8, *mut i8>(
-            __first,
-            __last,
-            &raw mut colon_close as *mut i8,
-            (&raw mut colon_close as *mut i8).add(2),
-        );
+        let temp = search(__first, __last, &raw mut colon_close as *mut i8, (&raw mut colon_close as *mut i8).add(2));
         if temp == __last {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [: ... :]
-        let class_type = regex_traits::lookup_classname::<*const i8>(
-            &raw const (*this).__traits,
-            __first,
-            temp,
-            bitand((*this).__flags, 1) != 0,
-        );
+        let class_type =
+            regex_traits::lookup_classname(&raw const (*this).__traits, __first, temp, bitand((*this).__flags, 1) != 0);
         if class_type == 0 {
             __throw_regex_error();
         }
         __bracket_expression::__add_class(__ml, class_type);
-        __first = next::<*const i8>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -3495,19 +3448,14 @@ impl regex {
         // Found [.
         //   This means .] must exist
         let mut dot_close: [i8; 2] = [b'.' as i8, b']' as i8];
-        let temp = search::<*const i8, *mut i8>(
-            __first,
-            __last,
-            &raw mut dot_close as *mut i8,
-            (&raw mut dot_close as *mut i8).add(2),
-        );
+        let temp = search(__first, __last, &raw mut dot_close as *mut i8, (&raw mut dot_close as *mut i8).add(2));
         if temp == __last {
             __throw_regex_error();
         }
         // [__first, __temp) contains all text in [. ... .]
         {
             rt::temp!(t, string);
-            regex_traits::lookup_collatename::<*const i8>(t.p(), &raw const (*this).__traits, __first, temp);
+            regex_traits::lookup_collatename(t.p(), &raw const (*this).__traits, __first, temp);
             string::assign_move(__col_sym, t.live());
         }
         match string::size(__col_sym) {
@@ -3516,7 +3464,7 @@ impl regex {
                 __throw_regex_error();
             }
         }
-        __first = next::<*const i8>(temp, 2);
+        __first = next(temp, 2);
         __first
     }
 
@@ -3613,7 +3561,7 @@ impl regex {
                     __first = __first.add(1);
                 }
                 b'\\' => {
-                    let mut temp = next::<*const i8>(__first, 1);
+                    let mut temp = next(__first, 1);
                     if temp != __last {
                         if *temp as u8 == b'b' {
                             Self::__push_word_boundary(this, false);
@@ -3627,7 +3575,7 @@ impl regex {
                     }
                 }
                 b'(' => {
-                    let mut temp = next::<*const i8>(__first, 1);
+                    let mut temp = next(__first, 1);
                     if temp != __last && *temp as u8 == b'?' {
                         temp = temp.add(1);
                         if temp != __last {
@@ -3636,7 +3584,7 @@ impl regex {
                                     rt::object!(exp = Self::construct());
                                     (*exp).__flags = (*this).__flags;
                                     temp = temp.add(1);
-                                    temp = Self::__parse::<*const i8>(exp, temp, __last);
+                                    temp = Self::__parse(exp, temp, __last);
                                     let mexp = (*exp).__marked_count;
                                     Self::__push_lookahead(this, exp, false, (*this).__marked_count);
                                     (*this).__marked_count = (*this).__marked_count.wrapping_add(mexp);
@@ -3650,7 +3598,7 @@ impl regex {
                                     rt::object!(exp = Self::construct());
                                     (*exp).__flags = (*this).__flags;
                                     temp = temp.add(1);
-                                    temp = Self::__parse::<*const i8>(exp, temp, __last);
+                                    temp = Self::__parse(exp, temp, __last);
                                     let mexp = (*exp).__marked_count;
                                     Self::__push_lookahead(this, exp, true, (*this).__marked_count);
                                     (*this).__marked_count = (*this).__marked_count.wrapping_add(mexp);
@@ -3689,7 +3637,7 @@ impl regex {
                     if __first == __last {
                         __throw_regex_error();
                     }
-                    let mut temp = next::<*const i8>(__first, 1);
+                    let mut temp = next(__first, 1);
                     if temp != __last && *__first as u8 == b'?' && *temp as u8 == b':' {
                         (*this).__open_count = (*this).__open_count.wrapping_add(1);
                         temp = temp.add(1);
@@ -3725,7 +3673,7 @@ impl regex {
 
     pub unsafe fn __parse_atom_escape(this: *mut Self, mut __first: *const i8, __last: *const i8) -> *const i8 {
         if __first != __last && *__first == 92 {
-            let t1 = next::<*const i8>(__first, 1);
+            let t1 = next(__first, 1);
             if t1 == __last {
                 __throw_regex_error();
             }
@@ -3737,7 +3685,7 @@ impl regex {
                 if t2 != t1 {
                     __first = t2;
                 } else {
-                    t2 = Self::__parse_character_escape(this, t1, __last, std::ptr::null_mut::<string>());
+                    t2 = Self::__parse_character_escape(this, t1, __last, ptr::null_mut());
                     if t2 != t1 {
                         __first = t2;
                     }
@@ -3777,7 +3725,7 @@ impl regex {
         __last: *const i8,
     ) -> *const i8 {
         if __first != __last {
-            let mut ml = std::ptr::null_mut::<__bracket_expression>();
+            let mut ml = ptr::null_mut::<__bracket_expression>();
             match *__first as u8 {
                 b'd' => {
                     ml = Self::__start_matching_list(this, false);
@@ -3824,14 +3772,14 @@ impl regex {
         __str: *mut string,
     ) -> *const i8 {
         if __first != __last {
-            let mut t = std::ptr::null::<i8>();
+            let mut t = ptr::null::<i8>();
             let mut sum: u32 = 0;
             let mut hd: i32 = 0;
             let on = *__first as u8;
             match on {
                 b'f' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xC);
+                        string::assign_value_2(__str, 0xC);
                     } else {
                         Self::__push_char(this, 0xC);
                     }
@@ -3839,7 +3787,7 @@ impl regex {
                 }
                 b'n' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xA);
+                        string::assign_value_2(__str, 0xA);
                     } else {
                         Self::__push_char(this, 0xA);
                     }
@@ -3847,7 +3795,7 @@ impl regex {
                 }
                 b'r' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xD);
+                        string::assign_value_2(__str, 0xD);
                     } else {
                         Self::__push_char(this, 0xD);
                     }
@@ -3855,7 +3803,7 @@ impl regex {
                 }
                 b't' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 9);
+                        string::assign_value_2(__str, 9);
                     } else {
                         Self::__push_char(this, 9);
                     }
@@ -3863,18 +3811,18 @@ impl regex {
                 }
                 b'v' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0xB);
+                        string::assign_value_2(__str, 0xB);
                     } else {
                         Self::__push_char(this, 0xB);
                     }
                     __first = __first.add(1);
                 }
                 b'c' => {
-                    t = next::<*const i8>(__first, 1);
+                    t = next(__first, 1);
                     if t != __last {
                         if (b'A' as i8 <= *t && *t <= b'Z' as i8) || (b'a' as i8 <= *t && *t <= b'z' as i8) {
                             if !__str.is_null() {
-                                string::assign_c(__str, (*t as i32 % 32) as i8);
+                                string::assign_value_2(__str, (*t as i32 % 32) as i8);
                             } else {
                                 Self::__push_char(this, (*t as i32 % 32) as i8);
                             }
@@ -3927,7 +3875,7 @@ impl regex {
                     }
                     sum = 16u32.wrapping_mul(sum).wrapping_add(hd as u32);
                     if !__str.is_null() {
-                        string::assign_c(__str, sum as i8);
+                        string::assign_value_2(__str, sum as i8);
                     } else {
                         Self::__push_char(this, sum as i8);
                     }
@@ -3935,7 +3883,7 @@ impl regex {
                 }
                 b'0' => {
                     if !__str.is_null() {
-                        string::assign_c(__str, 0);
+                        string::assign_value_2(__str, 0);
                     } else {
                         Self::__push_char(this, 0);
                     }
@@ -3944,7 +3892,7 @@ impl regex {
                 _ => {
                     if !regex_traits::isctype(&raw const (*this).__traits, *__first, ctype_base::ALNUM) {
                         if !__str.is_null() {
-                            string::assign_c(__str, *__first);
+                            string::assign_value_2(__str, *__first);
                         } else {
                             Self::__push_char(this, *__first);
                         }
@@ -4050,11 +3998,11 @@ impl regex {
         __mexp_end: usize,
         __greedy: bool,
     ) {
-        rt::scoped!(unique_ptr<__empty_state, default_delete<__empty_state>>, e1 = unique_ptr::<__empty_state, default_delete<__empty_state>>::with_p(rt::new_at(rt::operator_new(size_of::<__empty_state>()) as *mut __empty_state, __empty_state::new(*__has_one_state::first_mut((*this).__end as *mut __has_one_state)))));
-        *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = std::ptr::null_mut::<__node>();
-        rt::scoped!(unique_ptr<__loop, default_delete<__loop>>, e2 = unique_ptr::<__loop, default_delete<__loop>>::with_p(rt::new_at(rt::operator_new(size_of::<__loop>()) as *mut __loop, __loop::new((*this).__loop_count, *__has_one_state::first_mut(__s as *mut __has_one_state), e1.get() as *mut __owns_one_state, __mexp_begin as u32, __mexp_end as u32, __greedy, __min, __max))));
-        *__has_one_state::first_mut(__s as *mut __has_one_state) = std::ptr::null_mut::<__node>();
-        unique_ptr::<__empty_state, default_delete<__empty_state>>::release(&raw mut e1);
+        rt::scoped!(unique_ptr<__empty_state, default_delete<__empty_state>>, e1 = unique_ptr::<__empty_state, default_delete<__empty_state>>::with_ptr(rt::new_at(rt::operator_new(size_of::<__empty_state>()) as *mut __empty_state, __empty_state::new(*__has_one_state::first_mut((*this).__end as *mut __has_one_state)))));
+        *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = ptr::null_mut();
+        rt::scoped!(unique_ptr<__loop, default_delete<__loop>>, e2 = unique_ptr::<__loop, default_delete<__loop>>::with_ptr(rt::new_at(rt::operator_new(size_of::<__loop>()) as *mut __loop, __loop::new((*this).__loop_count, *__has_one_state::first_mut(__s as *mut __has_one_state), e1.get() as *mut __owns_one_state, __mexp_begin as u32, __mexp_end as u32, __greedy, __min, __max))));
+        *__has_one_state::first_mut(__s as *mut __has_one_state) = ptr::null_mut();
+        unique_ptr::release(&raw mut e1);
         *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = &raw mut (*rt::new_at(
             rt::operator_new(size_of::<__repeat_one_loop>()) as *mut __repeat_one_loop,
             __repeat_one_loop::new(&raw mut (*e2.get()).base.base.base.base),
@@ -4063,7 +4011,7 @@ impl regex {
         .base;
         (*this).__end = *__owns_two_states::second_mut(e2.arrow() as *mut __owns_two_states);
         *__has_one_state::first_mut(__s as *mut __has_one_state) =
-            &raw mut (*unique_ptr::<__loop, default_delete<__loop>>::release(&raw mut e2)).base.base.base.base;
+            &raw mut (*unique_ptr::release(&raw mut e2)).base.base.base.base;
         (*this).__loop_count = (*this).__loop_count.wrapping_add(1);
     }
 
@@ -4249,7 +4197,7 @@ impl regex {
         .base
         .base
         .base;
-        *__has_one_state::first_mut(__ea as *mut __has_one_state) = std::ptr::null_mut::<__node>();
+        *__has_one_state::first_mut(__ea as *mut __has_one_state) = ptr::null_mut();
         *__has_one_state::first_mut(__ea as *mut __has_one_state) = &raw mut (*rt::new_at(
             rt::operator_new(size_of::<__empty_state>()) as *mut __empty_state,
             __empty_state::new(*__has_one_state::first_mut((*this).__end as *mut __has_one_state)),
@@ -4257,7 +4205,7 @@ impl regex {
         .base
         .base
         .base;
-        *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = std::ptr::null_mut::<__node>();
+        *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = ptr::null_mut();
         *__has_one_state::first_mut((*this).__end as *mut __has_one_state) = &raw mut (*rt::new_at(
             rt::operator_new(size_of::<__empty_non_own_state>()) as *mut __empty_non_own_state,
             __empty_non_own_state::new(*__has_one_state::first_mut(__ea as *mut __has_one_state)),
@@ -4304,29 +4252,29 @@ impl regex {
         __at_first: bool,
     ) -> bool {
         rt::scoped!(vector<__state, allocator<__state>>, states = vector::<__state, allocator<__state>>::new());
-        let st = &raw mut (*(*this).__start.get()).base.base.base;
+        let st = (*this).__start.get() as *mut __node;
         if !st.is_null() {
             let mut unmatched = csub_match::new();
             unmatched.base.first = __last;
             unmatched.base.second = __last;
             unmatched.matched = false;
-            vector::<__state, allocator<__state>>::push_back_move_6(&raw mut states, &mut rt::scoped(__state::new()).0);
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__do = 0;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__first = __first;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__current = __first;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__last = __last;
-            vector::<csub_match, allocator<csub_match>>::resize_with_x_csub_match(
-                &raw mut (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__sub_matches,
+            vector::push_back_move_5(&raw mut states, &mut rt::scoped(__state::new()).0);
+            (*vector::back_mut(&raw mut states)).__do = 0;
+            (*vector::back_mut(&raw mut states)).__first = __first;
+            (*vector::back_mut(&raw mut states)).__current = __first;
+            (*vector::back_mut(&raw mut states)).__last = __last;
+            vector::<csub_match, allocator<csub_match>>::resize_with_value_csub_match(
+                &raw mut (*vector::back_mut(&raw mut states)).__sub_matches,
                 Self::mark_count(this) as usize,
                 &raw const unmatched,
             );
             VectorUsizePairStr::resize(
-                &raw mut (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__loop_data,
+                &raw mut (*vector::back_mut(&raw mut states)).__loop_data,
                 Self::__loop_count(this) as usize,
             );
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__node = st;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__flags = __flags;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__at_first = __at_first;
+            (*vector::back_mut(&raw mut states)).__node = st;
+            (*vector::back_mut(&raw mut states)).__flags = __flags;
+            (*vector::back_mut(&raw mut states)).__at_first = __at_first;
             let mut counter: i32 = 0;
             let length = rt::ptr_diff(__last, __first) as i32;
             loop {
@@ -4334,41 +4282,30 @@ impl regex {
                 if counter % 4096 == 0 && counter / 4096 >= length {
                     __throw_regex_error();
                 }
-                let s = vector::<__state, allocator<__state>>::back_mut(&raw mut states);
+                let s = vector::back_mut(&raw mut states);
                 if !(*s).__node.is_null() {
                     __node::dyn___exec((*s).__node, s);
                 }
                 match (*s).__do {
                     __state::END_STATE => 'switch: {
                         if bitand_match_flag_type(__flags, MATCH_NOT_NULL) != 0 && (*s).__current == __first {
-                            vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                            vector::pop_back_2(&raw mut states);
                             break 'switch;
                         }
                         if bitand_match_flag_type(__flags, FULL_MATCH) != 0 && (*s).__current != __last {
-                            vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                            vector::pop_back_2(&raw mut states);
                             break 'switch;
                         }
-                        (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                            as *mut pair<*const i8, *const i8>))
-                            .first = __first;
-                        (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                            as *mut pair<*const i8, *const i8>))
-                            .second = next::<*const i8>(__first, rt::ptr_diff((*s).__current, __first));
-                        (*vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0))
-                            .matched = true;
+                        (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>)).first =
+                            __first;
+                        (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>))
+                            .second = next(__first, rt::ptr_diff((*s).__current, __first));
+                        (*vector::index_mut(&raw mut (*__m).__matches, 0)).matched = true;
                         let mut i: u32 = 0;
-                        while (i as usize)
-                            < vector::<csub_match, allocator<csub_match>>::size(&raw const (*s).__sub_matches)
-                        {
+                        while (i as usize) < vector::size(&raw const (*s).__sub_matches) {
                             csub_match::assign(
-                                vector::<csub_match, allocator<csub_match>>::index_mut(
-                                    &raw mut (*__m).__matches,
-                                    i.wrapping_add(1) as usize,
-                                ),
-                                vector::<csub_match, allocator<csub_match>>::index_mut(
-                                    &raw mut (*s).__sub_matches,
-                                    i as usize,
-                                ),
+                                vector::index_mut(&raw mut (*__m).__matches, i.wrapping_add(1) as usize),
+                                vector::index_mut(&raw mut (*s).__sub_matches, i as usize),
                             );
                             i = i.wrapping_add(1);
                         }
@@ -4379,16 +4316,16 @@ impl regex {
                         rt::scoped!(__state, snext = __state::new_copy(s));
                         __node::dyn___exec_split((*s).__node, true, s);
                         __node::dyn___exec_split(snext.__node, false, &raw mut snext);
-                        vector::<__state, allocator<__state>>::push_back_move_6(&raw mut states, &raw mut snext);
+                        vector::push_back_move_5(&raw mut states, &raw mut snext);
                     }
                     __state::REJECT => {
-                        vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                        vector::pop_back_2(&raw mut states);
                     }
                     _ => {
                         __throw_regex_error();
                     }
                 }
-                if vector::<__state, allocator<__state>>::empty(&raw const states) {
+                if vector::empty(&raw const states) {
                     break;
                 }
             }
@@ -4406,21 +4343,21 @@ impl regex {
     ) -> bool {
         rt::scoped!(deque<__state>, states = deque::<__state>::new());
         let mut highest_j: isize = 0;
-        let np = distance::<*const i8>(__first, __last);
-        let st = &raw mut (*(*this).__start.get()).base.base.base;
+        let np = distance(__first, __last);
+        let st = (*this).__start.get() as *mut __node;
         if !st.is_null() {
-            deque::<__state>::push_back::<5>(&raw mut states, &mut rt::scoped(__state::new()).0);
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__do = 0;
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__first = __first;
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__current = __first;
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__last = __last;
+            deque::push_back::<5>(&raw mut states, &mut rt::scoped(__state::new()).0);
+            (*deque::back_mut::<5>(&raw mut states)).__do = 0;
+            (*deque::back_mut::<5>(&raw mut states)).__first = __first;
+            (*deque::back_mut::<5>(&raw mut states)).__current = __first;
+            (*deque::back_mut::<5>(&raw mut states)).__last = __last;
             VectorUsizePairStr::resize(
-                &raw mut (*deque::<__state>::back_mut::<5>(&raw mut states)).__loop_data,
+                &raw mut (*deque::back_mut::<5>(&raw mut states)).__loop_data,
                 Self::__loop_count(this) as usize,
             );
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__node = st;
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__flags = __flags;
-            (*deque::<__state>::back_mut::<5>(&raw mut states)).__at_first = __at_first;
+            (*deque::back_mut::<5>(&raw mut states)).__node = st;
+            (*deque::back_mut::<5>(&raw mut states)).__flags = __flags;
+            (*deque::back_mut::<5>(&raw mut states)).__at_first = __at_first;
             let mut matched = false;
             let mut counter: i32 = 0;
             let length = rt::ptr_diff(__last, __first) as i32;
@@ -4429,7 +4366,7 @@ impl regex {
                 if counter % 4096 == 0 && counter / 4096 >= length {
                     __throw_regex_error();
                 }
-                let s = deque::<__state>::back_mut::<5>(&raw mut states);
+                let s = deque::back_mut::<5>(&raw mut states);
                 if !(*s).__node.is_null() {
                     __node::dyn___exec((*s).__node, s);
                 }
@@ -4448,7 +4385,7 @@ impl regex {
                         }
                         matched = true;
                         if highest_j == np {
-                            deque::<__state>::clear::<5, 5>(&raw mut states);
+                            deque::clear::<5, 5>(&raw mut states);
                         } else {
                             deque::<__state>::pop_back_i8(&raw mut states);
                         }
@@ -4463,7 +4400,7 @@ impl regex {
                         rt::scoped!(__state, snext = __state::new_copy(s));
                         __node::dyn___exec_split((*s).__node, true, s);
                         __node::dyn___exec_split(snext.__node, false, &raw mut snext);
-                        deque::<__state>::push_back::<5>(&raw mut states, &raw mut snext);
+                        deque::push_back::<5>(&raw mut states, &raw mut snext);
                     }
                     __state::REJECT => {
                         deque::<__state>::pop_back_i8(&raw mut states);
@@ -4472,18 +4409,15 @@ impl regex {
                         __throw_regex_error();
                     }
                 }
-                if deque::<__state>::empty(&raw const states) {
+                if deque::empty(&raw const states) {
                     break;
                 }
             }
             if matched {
-                (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                    as *mut pair<*const i8, *const i8>))
-                    .first = __first;
-                (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                    as *mut pair<*const i8, *const i8>))
-                    .second = next::<*const i8>(__first, highest_j);
-                (*vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)).matched = true;
+                (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>)).first = __first;
+                (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>)).second =
+                    next(__first, highest_j);
+                (*vector::index_mut(&raw mut (*__m).__matches, 0)).matched = true;
                 return true;
             }
         }
@@ -4501,30 +4435,30 @@ impl regex {
         rt::scoped!(vector<__state, allocator<__state>>, states = vector::<__state, allocator<__state>>::new());
         rt::scoped!(__state, best_state = __state::new());
         let mut highest_j: isize = 0;
-        let np = distance::<*const i8>(__first, __last);
-        let st = &raw mut (*(*this).__start.get()).base.base.base;
+        let np = distance(__first, __last);
+        let st = (*this).__start.get() as *mut __node;
         if !st.is_null() {
             let mut unmatched = csub_match::new();
             unmatched.base.first = __last;
             unmatched.base.second = __last;
             unmatched.matched = false;
-            vector::<__state, allocator<__state>>::push_back_move_6(&raw mut states, &mut rt::scoped(__state::new()).0);
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__do = 0;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__first = __first;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__current = __first;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__last = __last;
-            vector::<csub_match, allocator<csub_match>>::resize_with_x_csub_match(
-                &raw mut (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__sub_matches,
+            vector::push_back_move_5(&raw mut states, &mut rt::scoped(__state::new()).0);
+            (*vector::back_mut(&raw mut states)).__do = 0;
+            (*vector::back_mut(&raw mut states)).__first = __first;
+            (*vector::back_mut(&raw mut states)).__current = __first;
+            (*vector::back_mut(&raw mut states)).__last = __last;
+            vector::<csub_match, allocator<csub_match>>::resize_with_value_csub_match(
+                &raw mut (*vector::back_mut(&raw mut states)).__sub_matches,
                 Self::mark_count(this) as usize,
                 &raw const unmatched,
             );
             VectorUsizePairStr::resize(
-                &raw mut (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__loop_data,
+                &raw mut (*vector::back_mut(&raw mut states)).__loop_data,
                 Self::__loop_count(this) as usize,
             );
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__node = st;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__flags = __flags;
-            (*vector::<__state, allocator<__state>>::back_mut(&raw mut states)).__at_first = __at_first;
+            (*vector::back_mut(&raw mut states)).__node = st;
+            (*vector::back_mut(&raw mut states)).__flags = __flags;
+            (*vector::back_mut(&raw mut states)).__at_first = __at_first;
             let mut matched = false;
             let mut counter: i32 = 0;
             let length = rt::ptr_diff(__last, __first) as i32;
@@ -4533,18 +4467,18 @@ impl regex {
                 if counter % 4096 == 0 && counter / 4096 >= length {
                     __throw_regex_error();
                 }
-                let s = vector::<__state, allocator<__state>>::back_mut(&raw mut states);
+                let s = vector::back_mut(&raw mut states);
                 if !(*s).__node.is_null() {
                     __node::dyn___exec((*s).__node, s);
                 }
                 match (*s).__do {
                     __state::END_STATE => 'switch: {
                         if bitand_match_flag_type(__flags, MATCH_NOT_NULL) != 0 && (*s).__current == __first {
-                            vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                            vector::pop_back_2(&raw mut states);
                             break 'switch;
                         }
                         if bitand_match_flag_type(__flags, FULL_MATCH) != 0 && (*s).__current != __last {
-                            vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                            vector::pop_back_2(&raw mut states);
                             break 'switch;
                         }
                         if !matched || highest_j < rt::ptr_diff((*s).__current, (*s).__first) {
@@ -4553,9 +4487,9 @@ impl regex {
                         }
                         matched = true;
                         if highest_j == np {
-                            vector::<__state, allocator<__state>>::clear_2(&raw mut states);
+                            vector::clear_2(&raw mut states);
                         } else {
-                            vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                            vector::pop_back_2(&raw mut states);
                         }
                     }
                     __state::ACCEPT_AND_CONSUME | __state::REPEAT | __state::ACCEPT_BUT_NOT_CONSUME => {}
@@ -4563,40 +4497,29 @@ impl regex {
                         rt::scoped!(__state, snext = __state::new_copy(s));
                         __node::dyn___exec_split((*s).__node, true, s);
                         __node::dyn___exec_split(snext.__node, false, &raw mut snext);
-                        vector::<__state, allocator<__state>>::push_back_move_6(&raw mut states, &raw mut snext);
+                        vector::push_back_move_5(&raw mut states, &raw mut snext);
                     }
                     __state::REJECT => {
-                        vector::<__state, allocator<__state>>::pop_back_2(&raw mut states);
+                        vector::pop_back_2(&raw mut states);
                     }
                     _ => {
                         __throw_regex_error();
                     }
                 }
-                if vector::<__state, allocator<__state>>::empty(&raw const states) {
+                if vector::empty(&raw const states) {
                     break;
                 }
             }
             if matched {
-                (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                    as *mut pair<*const i8, *const i8>))
-                    .first = __first;
-                (*(vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)
-                    as *mut pair<*const i8, *const i8>))
-                    .second = next::<*const i8>(__first, highest_j);
-                (*vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut (*__m).__matches, 0)).matched = true;
+                (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>)).first = __first;
+                (*(vector::index_mut(&raw mut (*__m).__matches, 0) as *mut pair<*const i8, *const i8>)).second =
+                    next(__first, highest_j);
+                (*vector::index_mut(&raw mut (*__m).__matches, 0)).matched = true;
                 let mut i: u32 = 0;
-                while (i as usize)
-                    < vector::<csub_match, allocator<csub_match>>::size(&raw const best_state.__sub_matches)
-                {
+                while (i as usize) < vector::size(&raw const best_state.__sub_matches) {
                     csub_match::assign(
-                        vector::<csub_match, allocator<csub_match>>::index_mut(
-                            &raw mut (*__m).__matches,
-                            i.wrapping_add(1) as usize,
-                        ),
-                        vector::<csub_match, allocator<csub_match>>::index_mut(
-                            &raw mut best_state.__sub_matches,
-                            i as usize,
-                        ),
+                        vector::index_mut(&raw mut (*__m).__matches, i.wrapping_add(1) as usize),
+                        vector::index_mut(&raw mut best_state.__sub_matches, i as usize),
                     );
                     i = i.wrapping_add(1);
                 }
@@ -4690,7 +4613,7 @@ impl regex {
                 return true;
             }
         }
-        vector::<csub_match, allocator<csub_match>>::clear(&raw mut (*__m).__matches);
+        vector::clear(&raw mut (*__m).__matches);
         false
     }
 }
@@ -4751,17 +4674,17 @@ impl __lookahead {
             let mut i: u32 = 1;
             while (i as usize) < cmatch::size(&raw const m) {
                 csub_match::assign(
-                    vector::<csub_match, allocator<csub_match>>::index_mut(
+                    vector::index_mut(
                         &raw mut (*__s).__sub_matches,
                         (*this).__mexp.wrapping_add(i).wrapping_sub(1) as usize,
                     ),
-                    vector::<csub_match, allocator<csub_match>>::index_mut(&raw mut m.__matches, i as usize),
+                    vector::index_mut(&raw mut m.__matches, i as usize),
                 );
                 i = i.wrapping_add(1);
             }
         } else {
             (*__s).__do = __state::REJECT;
-            (*__s).__node = std::ptr::null::<__node>();
+            (*__s).__node = ptr::null();
         }
     }
 }
@@ -4777,7 +4700,7 @@ pub struct LookaheadVtable {
 
 pub static LOOKAHEAD_VTABLE: rt::Const<(rt::VTable<LookaheadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LookaheadVtable {
         destroy: __lookahead::destroy,
         delete: |p0| unsafe {
@@ -4849,7 +4772,7 @@ pub type csub_match = sub_match<*const i8>;
 impl<_BidirectionalIterator: Copy> sub_match<_BidirectionalIterator> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        pair::<_BidirectionalIterator, _BidirectionalIterator>::assign(
+        pair::assign(
             this as *mut pair<_BidirectionalIterator, _BidirectionalIterator>,
             other as *const pair<_BidirectionalIterator, _BidirectionalIterator>,
         );
@@ -4863,7 +4786,7 @@ pub type ssub_match = sub_match<__wrap_iter<*const i8>>;
 impl ssub_match {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>::assign_move(
+        pair::assign_move(
             this as *mut pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>,
             other as *mut pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>,
         );
@@ -4872,18 +4795,12 @@ impl ssub_match {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { base: pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>::new(), matched: false }
-    }
+    pub unsafe fn new() -> Self { Self { base: pair::new(), matched: false } }
 
     #[inline]
     pub unsafe fn str(ret: *mut string, this: *const Self) {
         *ret = if (*this).matched {
-            string::with_first::<__wrap_iter<*const i8>, ()>(
-                (*this).base.first,
-                (*this).base.second,
-                rt::zeroed!(allocator<i8>),
-            )
+            string::with_first::<_, ()>((*this).base.first, (*this).base.second, rt::zeroed!(allocator<i8>))
         } else {
             string::new()
         };
@@ -4901,11 +4818,11 @@ impl ssub_match {
     }
 }
 
-impl<_BidirectionalIterator: Copy> AssignMove<*const sub_match<_BidirectionalIterator>, (), (), ()>
+impl<_BidirectionalIterator: Copy> OpAssign<*const sub_match<_BidirectionalIterator>, (), (), ()>
     for sub_match<_BidirectionalIterator>
 {
     #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, other: *const Self) -> *mut Self {
+    unsafe fn op_assign(this: *mut Self, other: *const Self) -> *mut Self {
         sub_match::<_BidirectionalIterator>::assign(this, other)
     }
 }
@@ -4937,11 +4854,7 @@ pub type cmatch = match_results<*const i8>;
 
 impl<_BidirectionalIterator: Copy> match_results<_BidirectionalIterator> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<sub_match<_BidirectionalIterator>, allocator<sub_match<_BidirectionalIterator>>>::destroy(
-            &raw mut (*this).__matches,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).__matches); }
 
     // construct/copy/destroy:
 
@@ -4964,26 +4877,15 @@ impl<_BidirectionalIterator: Copy> match_results<_BidirectionalIterator> {
 
     /// size:
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        vector::<sub_match<_BidirectionalIterator>, allocator<sub_match<_BidirectionalIterator>>>::size(
-            &raw const (*this).__matches,
-        )
-    }
+    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).__matches) }
 
     #[inline]
     pub unsafe fn index(this: *const Self, __n: usize) -> *const sub_match<_BidirectionalIterator> {
         // If the match results are not ready, this call will be equivalent to calling this function with `__n >= size()`,
         // returning an empty subrange.
         rt::check!(Self::ready(this), __libcpp_verbose_abort(c"%s".as_ptr(), c"regex:4645: libc++ Hardening assertion ready() failed: match_results::operator[]() called when not ready\n".as_ptr()));
-        if __n
-            < vector::<sub_match<_BidirectionalIterator>, allocator<sub_match<_BidirectionalIterator>>>::size(
-                &raw const (*this).__matches,
-            )
-        {
-            vector::<sub_match<_BidirectionalIterator>, allocator<sub_match<_BidirectionalIterator>>>::index(
-                &raw const (*this).__matches,
-                __n,
-            )
+        if __n < vector::size(&raw const (*this).__matches) {
+            vector::index(&raw const (*this).__matches, __n)
         } else {
             &raw const (*this).__unmatched
         }
@@ -5009,10 +4911,7 @@ pub type smatch = match_results<__wrap_iter<*const i8>>;
 impl smatch {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<ssub_match, allocator<ssub_match>>::assign_move(
-            &raw mut (*this).__matches,
-            &raw mut (*other).__matches,
-        );
+        vector::assign_move(&raw mut (*this).__matches, &raw mut (*other).__matches);
         ssub_match::assign_move(&raw mut (*this).__unmatched, &raw mut (*other).__unmatched);
         ssub_match::assign_move(&raw mut (*this).__prefix, &raw mut (*other).__prefix);
         ssub_match::assign_move(&raw mut (*this).__suffix, &raw mut (*other).__suffix);
@@ -5035,31 +4934,24 @@ impl smatch {
         let mf = (*cmatch::prefix(__m)).base.first;
         vector::<ssub_match, allocator<ssub_match>>::resize_ssub_match(&raw mut (*this).__matches, cmatch::size(__m));
         let mut i: usize = 0;
-        while i < vector::<ssub_match, allocator<ssub_match>>::size(&raw const (*this).__matches) {
-            (*(vector::<ssub_match, allocator<ssub_match>>::index_mut(&raw mut (*this).__matches, i)
+        while i < vector::size(&raw const (*this).__matches) {
+            (*(vector::index_mut(&raw mut (*this).__matches, i)
                 as *mut pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
-                .first =
-                next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::index(__m, i)).base.first));
-            (*(vector::<ssub_match, allocator<ssub_match>>::index_mut(&raw mut (*this).__matches, i)
+                .first = next(__f, distance(mf, (*cmatch::index(__m, i)).base.first));
+            (*(vector::index_mut(&raw mut (*this).__matches, i)
                 as *mut pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
-                .second =
-                next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::index(__m, i)).base.second));
-            (*vector::<ssub_match, allocator<ssub_match>>::index_mut(&raw mut (*this).__matches, i)).matched =
-                (*cmatch::index(__m, i)).matched;
+                .second = next(__f, distance(mf, (*cmatch::index(__m, i)).base.second));
+            (*vector::index_mut(&raw mut (*this).__matches, i)).matched = (*cmatch::index(__m, i)).matched;
             i += 1;
         }
         (*this).__unmatched.base.first = __l;
         (*this).__unmatched.base.second = __l;
         (*this).__unmatched.matched = false;
-        (*this).__prefix.base.first =
-            next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::prefix(__m)).base.first));
-        (*this).__prefix.base.second =
-            next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::prefix(__m)).base.second));
+        (*this).__prefix.base.first = next(__f, distance(mf, (*cmatch::prefix(__m)).base.first));
+        (*this).__prefix.base.second = next(__f, distance(mf, (*cmatch::prefix(__m)).base.second));
         (*this).__prefix.matched = (*cmatch::prefix(__m)).matched;
-        (*this).__suffix.base.first =
-            next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::suffix(__m)).base.first));
-        (*this).__suffix.base.second =
-            next::<__wrap_iter<*const i8>>(__f, distance::<*const i8>(mf, (*cmatch::suffix(__m)).base.second));
+        (*this).__suffix.base.first = next(__f, distance(mf, (*cmatch::suffix(__m)).base.first));
+        (*this).__suffix.base.second = next(__f, distance(mf, (*cmatch::suffix(__m)).base.second));
         (*this).__suffix.matched = (*cmatch::suffix(__m)).matched;
         if !__no_update_pos {
             (*this).__position_start = (*this).__prefix.base.first;
@@ -5067,9 +4959,9 @@ impl smatch {
         (*this).__ready = cmatch::ready(__m);
     }
 
-    pub unsafe fn with_a(__a: allocator<ssub_match>) -> Self {
+    pub unsafe fn with_allocator(__a: allocator<ssub_match>) -> Self {
         Self {
-            __matches: vector::<ssub_match, allocator<ssub_match>>::with_a(__a),
+            __matches: vector::with_allocator(__a),
             __unmatched: ssub_match::new(),
             __prefix: ssub_match::new(),
             __suffix: ssub_match::new(),
@@ -5091,11 +4983,11 @@ impl smatch {
         if bitand_match_flag_type(__flags, FORMAT_SED) != 0 {
             while __fmt_first != __fmt_last {
                 if *__fmt_first as u8 == b'&' {
-                    __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
-                        (*(vector::<ssub_match, allocator<ssub_match>>::index(&raw const (*this).__matches, 0)
+                    __output_iter = copy_2(
+                        (*(vector::index(&raw const (*this).__matches, 0)
                             as *const pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
                             .first,
-                        (*(vector::<ssub_match, allocator<ssub_match>>::index(&raw const (*this).__matches, 0)
+                        (*(vector::index(&raw const (*this).__matches, 0)
                             as *const pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
                             .second,
                         __output_iter,
@@ -5104,20 +4996,20 @@ impl smatch {
                     __fmt_first = __fmt_first.add(1);
                     if b'0' as i8 <= *__fmt_first && *__fmt_first <= b'9' as i8 {
                         let i = (*__fmt_first as i32 - b'0' as i32) as usize;
-                        __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
+                        __output_iter = copy_2(
                             (*Self::index(this, i)).base.first,
                             (*Self::index(this, i)).base.second,
                             __output_iter,
                         );
                     } else {
-                        back_insert_iterator::<string>::assign_copy::<i8>(
-                            back_insert_iterator::<string>::deref(&raw mut __output_iter),
+                        back_insert_iterator::assign_copy(
+                            back_insert_iterator::deref(&raw mut __output_iter),
                             *__fmt_first,
                         );
                     }
                 } else {
-                    back_insert_iterator::<string>::assign_copy::<i8>(
-                        back_insert_iterator::<string>::deref(&raw mut __output_iter),
+                    back_insert_iterator::assign_copy(
+                        back_insert_iterator::deref(&raw mut __output_iter),
                         *__fmt_first,
                     );
                 }
@@ -5129,18 +5021,18 @@ impl smatch {
                     match *__fmt_first.add(1) as u8 {
                         b'$' => {
                             __fmt_first = __fmt_first.add(1);
-                            back_insert_iterator::<string>::assign_copy::<i8>(
-                                back_insert_iterator::<string>::deref(&raw mut __output_iter),
+                            back_insert_iterator::assign_copy(
+                                back_insert_iterator::deref(&raw mut __output_iter),
                                 *__fmt_first,
                             );
                         }
                         b'&' => {
                             __fmt_first = __fmt_first.add(1);
-                            __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
-                                (*(vector::<ssub_match, allocator<ssub_match>>::index(&raw const (*this).__matches, 0)
+                            __output_iter = copy_2(
+                                (*(vector::index(&raw const (*this).__matches, 0)
                                     as *const pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
                                     .first,
-                                (*(vector::<ssub_match, allocator<ssub_match>>::index(&raw const (*this).__matches, 0)
+                                (*(vector::index(&raw const (*this).__matches, 0)
                                     as *const pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>>))
                                     .second,
                                 __output_iter,
@@ -5148,19 +5040,13 @@ impl smatch {
                         }
                         b'`' => {
                             __fmt_first = __fmt_first.add(1);
-                            __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
-                                (*this).__prefix.base.first,
-                                (*this).__prefix.base.second,
-                                __output_iter,
-                            );
+                            __output_iter =
+                                copy_2((*this).__prefix.base.first, (*this).__prefix.base.second, __output_iter);
                         }
                         b'\'' => {
                             __fmt_first = __fmt_first.add(1);
-                            __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
-                                (*this).__suffix.base.first,
-                                (*this).__suffix.base.second,
-                                __output_iter,
-                            );
+                            __output_iter =
+                                copy_2((*this).__suffix.base.first, (*this).__suffix.base.second, __output_iter);
                         }
                         _ => {
                             if b'0' as i8 <= *__fmt_first.add(1) && *__fmt_first.add(1) <= b'9' as i8 {
@@ -5179,22 +5065,22 @@ impl smatch {
                                         .wrapping_add(*__fmt_first as usize)
                                         .wrapping_sub(b'0' as usize);
                                 }
-                                __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
+                                __output_iter = copy_2(
                                     (*Self::index(this, idx)).base.first,
                                     (*Self::index(this, idx)).base.second,
                                     __output_iter,
                                 );
                             } else {
-                                back_insert_iterator::<string>::assign_copy::<i8>(
-                                    back_insert_iterator::<string>::deref(&raw mut __output_iter),
+                                back_insert_iterator::assign_copy(
+                                    back_insert_iterator::deref(&raw mut __output_iter),
                                     *__fmt_first,
                                 );
                             }
                         }
                     }
                 } else {
-                    back_insert_iterator::<string>::assign_copy::<i8>(
-                        back_insert_iterator::<string>::deref(&raw mut __output_iter),
+                    back_insert_iterator::assign_copy(
+                        back_insert_iterator::deref(&raw mut __output_iter),
                         *__fmt_first,
                     );
                 }
@@ -5207,9 +5093,7 @@ impl smatch {
 
 impl<_BidirectionalIterator: Copy> rt::Destroy for match_results<_BidirectionalIterator> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut match_results<_BidirectionalIterator>) {
-        match_results::<_BidirectionalIterator>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut match_results<_BidirectionalIterator>) { match_results::destroy(this) }
 }
 
 pub trait New<_BidirectionalIterator>: Sized {
@@ -5217,14 +5101,14 @@ pub trait New<_BidirectionalIterator>: Sized {
 }
 
 impl cmatch {
-    pub unsafe fn with_a(__a: allocator<csub_match>) -> Self {
+    pub unsafe fn with_allocator(__a: allocator<csub_match>) -> Self {
         Self {
-            __matches: vector::<csub_match, allocator<csub_match>>::with_a(__a),
+            __matches: vector::with_allocator(__a),
             __unmatched: csub_match::new(),
             __prefix: csub_match::new(),
             __suffix: csub_match::new(),
             __ready: false,
-            __position_start: std::ptr::null::<i8>(),
+            __position_start: ptr::null(),
         }
     }
 
@@ -5248,8 +5132,8 @@ impl cmatch {
     }
 }
 
-rt::forward!(cmatch as New<*const i8>: new(__a: allocator<csub_match>) -> Self = Self::with_a);
-rt::forward!(smatch as New<__wrap_iter<*const i8>>: new(__a: allocator<ssub_match>) -> Self = Self::with_a);
+rt::forward!(cmatch as New<*const i8>: new(__a: allocator<csub_match>) -> Self = Self::with_allocator);
+rt::forward!(smatch as New<__wrap_iter<*const i8>>: new(__a: allocator<ssub_match>) -> Self = Self::with_allocator);
 
 #[inline]
 pub unsafe fn regex_search(
@@ -5260,13 +5144,7 @@ pub unsafe fn regex_search(
     __flags: match_flag_type,
 ) -> bool {
     rt::scoped!(cmatch, mc = cmatch::new());
-    let r = regex::__search(
-        __e,
-        __to_address::<*const i8>(__first),
-        __to_address::<*const i8>(__last),
-        &raw mut mc,
-        __flags,
-    );
+    let r = regex::__search(__e, __to_address(__first), __to_address(__last), &raw mut mc, __flags);
     smatch::__assign(__m, __first, __last, &raw const mc, bitand_match_flag_type(__flags, NO_UPDATE_POS) != 0);
     r
 }
@@ -5291,12 +5169,12 @@ impl sregex_iterator {
     pub unsafe fn construct(this: *mut Self) {
         (*this).__begin = __wrap_iter::<*const i8>::new();
         (*this).__end = __wrap_iter::<*const i8>::new();
-        (*this).__pregex = std::ptr::null::<regex>();
+        (*this).__pregex = ptr::null();
         (*this).__flags = 0;
         (*this).__match = smatch::new();
     }
 
-    pub unsafe fn construct_with_a(
+    pub unsafe fn construct_with_c_str(
         this: *mut Self,
         __a: __wrap_iter<*const i8>,
         __b: __wrap_iter<*const i8>,
@@ -5318,8 +5196,8 @@ impl sregex_iterator {
         if smatch::empty(&raw const (*this).__match) || smatch::empty(&raw const (*__x).__match) {
             return false;
         }
-        eq_wrap_iter_wrap_iter::<i8>((*this).__begin, (*__x).__begin)
-            && eq_wrap_iter_wrap_iter::<i8>((*this).__end, (*__x).__end)
+        eq_wrap_iter_wrap_iter((*this).__begin, (*__x).__begin)
+            && eq_wrap_iter_wrap_iter((*this).__end, (*__x).__end)
             && (*this).__pregex == (*__x).__pregex
             && (*this).__flags == (*__x).__flags
             && eq(smatch::index(&raw const (*this).__match, 0), smatch::index(&raw const (*__x).__match, 0))
@@ -5329,11 +5207,11 @@ impl sregex_iterator {
         bitor_assign_match_flag_type(&raw mut (*this).__flags, NO_UPDATE_POS);
         let mut start = (*smatch::index(&raw const (*this).__match, 0)).base.second;
         let prefix_start = start;
-        if eq_wrap_iter_wrap_iter::<i8>(
+        if eq_wrap_iter_wrap_iter(
             (*smatch::index(&raw const (*this).__match, 0)).base.first,
             (*smatch::index(&raw const (*this).__match, 0)).base.second,
         ) {
-            if eq_wrap_iter_wrap_iter::<i8>(start, (*this).__end) {
+            if eq_wrap_iter_wrap_iter(start, (*this).__end) {
                 smatch::assign_move(&raw mut (*this).__match, &mut rt::scoped(smatch::new()).0);
                 return this;
             } else if regex_search(
@@ -5358,7 +5236,7 @@ impl sregex_iterator {
             // zero-length matches).
             let prefix = &raw mut (*this).__match.__prefix;
             (*prefix).base.first = prefix_start;
-            (*prefix).matched = !eq_wrap_iter_wrap_iter::<i8>((*prefix).base.first, (*prefix).base.second);
+            (*prefix).matched = !eq_wrap_iter_wrap_iter((*prefix).base.first, (*prefix).base.second);
         }
         this
     }
@@ -5379,19 +5257,18 @@ pub unsafe fn regex_replace_back_insert_iterator(
     __fmt: *const i8,
     __flags: match_flag_type,
 ) -> back_insert_iterator<string> {
-    rt::object!(i = sregex_iterator::construct_with_a(__first, __last, __e, __flags));
+    rt::object!(i = sregex_iterator::construct_with_c_str(__first, __last, __e, __flags));
     rt::object!(eof = sregex_iterator::construct());
     if sregex_iterator::eq(i, eof) {
         if bitand_match_flag_type(__flags, FORMAT_NO_COPY) == 0 {
-            __output_iter =
-                copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(__first, __last, __output_iter);
+            __output_iter = copy_2(__first, __last, __output_iter);
         }
     } else {
         let mut lm = ssub_match::new();
         let len = CharTraitsI8::length_2(__fmt);
         while !sregex_iterator::eq(i, eof) {
             if bitand_match_flag_type(__flags, FORMAT_NO_COPY) == 0 {
-                __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
+                __output_iter = copy_2(
                     (*smatch::prefix(sregex_iterator::arrow(i))).base.first,
                     (*smatch::prefix(sregex_iterator::arrow(i))).base.second,
                     __output_iter,
@@ -5405,11 +5282,7 @@ pub unsafe fn regex_replace_back_insert_iterator(
             sregex_iterator::inc(i);
         }
         if bitand_match_flag_type(__flags, FORMAT_NO_COPY) == 0 {
-            __output_iter = copy::<__wrap_iter<*const i8>, back_insert_iterator<string>, ()>(
-                lm.base.first,
-                lm.base.second,
-                __output_iter,
-            );
+            __output_iter = copy_2(lm.base.first, lm.base.second, __output_iter);
         }
     }
     __output_iter
@@ -5425,13 +5298,6 @@ pub unsafe fn regex_replace(
 ) {
     *ret = string::new();
     let _r = rt::guard(ret);
-    regex_replace_back_insert_iterator(
-        back_inserter::<string>(ret),
-        string::begin(__s),
-        string::end(__s),
-        __e,
-        __fmt,
-        __flags,
-    );
+    regex_replace_back_insert_iterator(back_inserter(ret), string::begin(__s), string::end(__s), __e, __fmt, __flags);
     core::mem::forget(_r);
 }

@@ -4,13 +4,14 @@
 //
 // From src/base/flags.h
 
+use std::marker::PhantomData;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::code_stub_assembler::AllocationFlag;
 
 impl Flags<AllocationFlag, u8> {
     #[inline]
     pub unsafe fn from_flag_allocation_flag(flag: AllocationFlag) -> Self {
-        Self { mask: flag as u8, _of: std::marker::PhantomData }
+        Self { mask: flag as u8, _of: PhantomData }
     }
 
     #[inline]

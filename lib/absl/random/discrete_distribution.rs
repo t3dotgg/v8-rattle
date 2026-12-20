@@ -16,9 +16,8 @@
 
 use crate::imports::init_discrete_distribution;
 use crate::lib::absl::random::bernoulli_distribution::bernoulli_distribution;
-use crate::lib::absl::random::internal::fast_uniform_bits;
-use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
-use crate::lib::absl::random::uniform_int_distribution::{Call, uniform_int_distribution};
+use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, Generate};
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::vector::{VectorF64Pair, vector};
@@ -75,30 +74,28 @@ impl discrete_distribution {
 
     /// generating functions
     #[inline]
-    pub unsafe fn call<URBG: Copy, const N: usize, const M: usize>(this: *mut Self, g: *mut URBG) -> i32
+    pub unsafe fn call<URBG: Copy>(this: *mut Self, g: *mut URBG) -> i32
     where
-        FastUniformBits<u32>: Call<URBG, u32, N, 0, 0>,
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u32>: Generate<URBG, u32>,
     {
         // NOLINT(runtime/references)
-        Self::call_with_p::<URBG, N, M>(this, g, &raw const (*this).param)
+        Self::call_with_param_type(this, g, &raw const (*this).param)
     }
 
-    pub unsafe fn call_with_p<URBG: Copy, const N: usize, const M: usize>(
+    pub unsafe fn call_with_param_type<URBG: Copy>(
         this: *mut Self,
         g: *mut URBG,
         p: *const discrete_distribution_param_type,
     ) -> i32
     where
-        FastUniformBits<u32>: Call<URBG, u32, N, 0, 0>,
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u32>: Generate<URBG, u32>,
     {
-        let idx = uniform_int_distribution::<i32, u32>::call::<URBG, N>(
+        let idx = uniform_int_distribution::call(
             &mut uniform_int_distribution::<i32, u32>::new(0, discrete_distribution_param_type::n(p) as i32),
             g,
         );
         let q = VectorF64Pair::index(&raw const (*p).q, idx as usize);
-        let selected = bernoulli_distribution::call::<URBG, M>(&mut bernoulli_distribution::new((*q).first), g);
+        let selected = bernoulli_distribution::call(&mut bernoulli_distribution::new((*q).first), g);
         if selected { idx } else { (*q).second as i32 }
     }
 }
@@ -115,56 +112,48 @@ pub struct discrete_distribution_param_type {
 impl discrete_distribution_param_type {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).p = vector::<f64, allocator<f64>>::new();
+        (*this).p = vector::new();
         (*this).q = VectorF64Pair::new();
         Self::init(this);
     }
 
     #[inline]
     pub unsafe fn construct_with_begin(this: *mut Self, begin: __wrap_iter<*mut f64>, end: __wrap_iter<*mut f64>) {
-        (*this).p = vector::<f64, allocator<f64>>::with_first_first::<__wrap_iter<*mut f64>, *mut f64>(begin, end);
+        (*this).p = vector::with_first_first(begin, end);
         (*this).q = VectorF64Pair::new();
         Self::init(this);
     }
 
     #[inline]
-    pub unsafe fn n(this: *const Self) -> usize {
-        vector::<f64, allocator<f64>>::size(&raw const (*this).p).wrapping_sub(1)
-    }
+    pub unsafe fn n(this: *const Self) -> usize { vector::size(&raw const (*this).p).wrapping_sub(1) }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<f64, allocator<f64>>::assign_move(&raw mut (*this).p, &raw mut (*other).p);
+        vector::assign_move(&raw mut (*this).p, &raw mut (*other).p);
         VectorF64Pair::assign_move(&raw mut (*this).q, &raw mut (*other).q);
         this
     }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            p: vector::<f64, allocator<f64>>::new_copy(&raw const (*other).p),
-            q: VectorF64Pair::new_copy_vector_4(&raw const (*other).q),
-        }
+        Self { p: vector::new_copy(&raw const (*other).p), q: VectorF64Pair::new_copy_vector_3(&raw const (*other).q) }
     }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            p: vector::<f64, allocator<f64>>::new_move(&raw mut (*other).p),
-            q: VectorF64Pair::new_move(&raw mut (*other).q),
-        }
+        Self { p: vector::new_move(&raw mut (*other).p), q: VectorF64Pair::new_move(&raw mut (*other).q) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         VectorF64Pair::destroy(&raw mut (*this).q);
-        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).p);
+        vector::destroy(&raw mut (*this).p);
     }
 
     pub unsafe fn init(this: *mut Self) {
-        if vector::<f64, allocator<f64>>::empty(&raw const (*this).p) {
-            vector::<f64, allocator<f64>>::push_back_move(&raw mut (*this).p, 1.0);
-            VectorF64Pair::emplace_back::<f64, i32, f64, i32>(&raw mut (*this).q, 1.0, 0);
+        if vector::empty(&raw const (*this).p) {
+            vector::push_back(&raw mut (*this).p, 1.0);
+            VectorF64Pair::emplace_back_with_2_args::<f64, i32, f64, i32>(&raw mut (*this).q, 1.0, 0);
         } else {
             {
                 rt::temp!(t, VectorF64Pair);

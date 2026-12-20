@@ -28,7 +28,6 @@ pub mod fixed_dtoa_unittest;
 pub mod flags_unittest;
 #[cfg(feature = "unittests")]
 pub mod growing_circular_queue_unittest;
-#[cfg(feature = "unittests")]
 pub mod hashing_unittest;
 #[cfg(feature = "unittests")]
 pub mod hashmap_unittest;

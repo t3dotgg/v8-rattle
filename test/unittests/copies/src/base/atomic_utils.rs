@@ -27,7 +27,7 @@ impl AsAtomicImplCastHelper<i8, u8> {
 impl AsAtomic8 {
     #[inline]
     pub unsafe fn relaxed_load_u8(addr: *mut u8) -> u8 {
-        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr_mut::<u8>(addr)))
+        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr_mut(addr)))
     }
 }
 
@@ -36,6 +36,7 @@ impl AsAtomicWord {
     /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn release_set_bits(addr: *mut usize, bits: usize, mask: usize) -> bool {
+        // DCHECK_EQ(bits & ~mask, static_cast<T>(0));
         let mut old_value = Self::relaxed_load_usize(addr);
         let mut new_value: usize = 0;
         let mut old_value_before_cas: usize = 0;
@@ -45,9 +46,8 @@ impl AsAtomicWord {
             }
             new_value = (old_value & !mask) | bits;
             old_value_before_cas = old_value;
-            old_value = Self::release_compare_and_swap::<usize, AsAtomicImplCastHelper<isize, usize>>(
-                addr, old_value, new_value,
-            );
+            old_value =
+                Self::release_compare_and_swap::<_, AsAtomicImplCastHelper<isize, usize>>(addr, old_value, new_value);
             if old_value == old_value_before_cas {
                 break;
             }

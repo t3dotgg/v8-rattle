@@ -4,10 +4,12 @@
 //
 // From test/unittests/heap/cppgc/marker-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
-    AllocationDispatcher, CanContainMixins, ConstructWithAllocationHandle, ConstructWithCallback,
-    ConstructWithCallbackRegisterInConstructionObjectClosure, New, make_garbage_collected, make_garbage_collected_3,
-    make_garbage_collected_4, make_garbage_collected_allocation_handle, make_garbage_collected_move,
+    AllocationDispatcher, CanContainMixins, ConstructWithCallback,
+    ConstructWithCallbackRegisterInConstructionObjectClosure, Ctor, New, make_garbage_collected,
+    make_garbage_collected_3, make_garbage_collected_4, make_garbage_collected_allocation_handle,
+    make_garbage_collected_move,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
@@ -92,13 +94,13 @@ impl MarkerTest {
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
         *(this as *mut *const rt::Table) = rt::table!(MARKER_TEST_VTABLE);
-        (*this).marker = unique_ptr::<Marker, default_delete<Marker>>::new();
+        (*this).marker = unique_ptr::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(MARKER_TEST_VTABLE);
-        unique_ptr::<Marker, default_delete<Marker>>::destroy::<(), (), ()>(&raw mut (*this).marker);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).marker);
         TestWithHeap::destroy(this as *mut TestWithHeap);
     }
 
@@ -114,9 +116,7 @@ impl MarkerTest {
         Self::initialize_marker(
             this,
             heap as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base)).0.get() as *mut Platform,
             config,
         );
         MarkerBase::finish_marking((*this).marker.arrow() as *mut MarkerBase, stack_state);
@@ -135,9 +135,9 @@ impl MarkerTest {
         platform: *mut Platform,
         config: MarkingConfig,
     ) {
-        unique_ptr::<Marker, default_delete<Marker>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             &raw mut (*this).marker,
-            &mut rt::scoped(make_unique_8::<HeapBase, *mut Platform, MarkingConfig, Marker>(heap, platform, config)).0,
+            &mut rt::scoped(make_unique_8::<Marker, _, _, _>(heap, platform, config)).0,
         );
         MarkerBase::start_marking((*this).marker.arrow() as *mut MarkerBase);
     }
@@ -147,10 +147,7 @@ impl MarkerTest {
 
     #[inline]
     pub unsafe fn reset_marker(this: *mut Self) {
-        unique_ptr::<Marker, default_delete<Marker>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).marker,
-            std::ptr::null_mut::<Marker>(),
-        );
+        unique_ptr::<Marker, default_delete<Marker>>::reset_ptr::<(), (), ()>(&raw mut (*this).marker, ptr::null_mut());
     }
 }
 
@@ -167,7 +164,7 @@ pub struct MarkerTestVtable {
 
 pub static MARKER_TEST_VTABLE: rt::Const<(rt::VTable<MarkerTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestVtable {
         destroy: MarkerTest::destroy,
         delete: |p0| unsafe {
@@ -190,12 +187,7 @@ pub struct GCed {
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            child: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-            weak_child: <BasicMember<Self, WeakMemberTag, DijkstraWriteBarrierPolicy>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { child: BasicMember::new(), weak_child: BasicMember::new() } }
 }
 
 rt::forward!(GCed as New: new() -> Self = Self::new);
@@ -212,18 +204,14 @@ impl GCed {
     }
 
     #[inline]
-    pub unsafe fn child(this: *const Self) -> *mut Self {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*this).child)
-    }
+    pub unsafe fn child(this: *const Self) -> *mut Self { BasicMember::get(&raw const (*this).child) }
 
     #[inline]
-    pub unsafe fn weak_child(this: *const Self) -> *mut Self {
-        <BasicMember<Self, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(&raw const (*this).weak_child)
-    }
+    pub unsafe fn weak_child(this: *const Self) -> *mut Self { BasicMember::get(&raw const (*this).weak_child) }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<Self>(visitor, &raw const (*this).child);
+        Visitor::trace(visitor, &raw const (*this).child);
         Visitor::trace_g_ced_3(visitor, &raw const (*this).weak_child);
     }
 }
@@ -247,14 +235,12 @@ impl MarkerTestPersistentIsMarkedTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_439_VALUE.p() })
             )
         );
-        let header = HeapObjectHeader::from_object_mut(BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(
-            object,
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(object) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -272,7 +258,7 @@ impl MarkerTestPersistentIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -292,7 +278,7 @@ impl MarkerTestPersistentIsMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -310,7 +296,7 @@ impl MarkerTestPersistentIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         81,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -333,12 +319,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PersistentIsMarked".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -356,10 +342,7 @@ pub unsafe fn start_test_info() {
                 76,
             ),
             UniquePtrMarkerTestPersistentIsMarkedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkerTestPersistentIsMarkedTest>,
-                    UniquePtrMarkerTestPersistentIsMarkedTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMarkerTestPersistentIsMarkedTest>(
                     TestFactoryImpl::<MarkerTestPersistentIsMarkedTest>::new_marker_test_persistent_is_marked_test(),
                 ))
                 .0,
@@ -394,7 +377,7 @@ pub static MARKER_TEST_PERSISTENT_IS_MARKED_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkerTestPersistentIsMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestPersistentIsMarkedTestVtable {
         destroy: MarkerTestPersistentIsMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -425,19 +408,17 @@ impl MarkerTestReachableMemberIsMarkedTest {
             )
         );
         GCed::set_child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+            BasicPersistent::arrow(parent),
             make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             ),
         );
-        let header = HeapObjectHeader::from_object_mut(GCed::child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(GCed::child(BasicPersistent::arrow(parent)) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -455,7 +436,7 @@ impl MarkerTestReachableMemberIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         88,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -475,7 +456,7 @@ impl MarkerTestReachableMemberIsMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -493,7 +474,7 @@ impl MarkerTestReachableMemberIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         90,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -515,7 +496,7 @@ pub static MARKER_TEST_REACHABLE_MEMBER_IS_MARKED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_marker_test_reachable_member_is_marked_test_test_info() {
     *MARKER_TEST_REACHABLE_MEMBER_IS_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReachableMemberIsMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 84), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 84), UniquePtrMarkerTestReachableMemberIsMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestReachableMemberIsMarkedTest>, UniquePtrMarkerTestReachableMemberIsMarkedTest>(TestFactoryImpl::<MarkerTestReachableMemberIsMarkedTest>::new_marker_test_reachable_member_is_marked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReachableMemberIsMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 84), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 84), UniquePtrMarkerTestReachableMemberIsMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestReachableMemberIsMarkedTest>(TestFactoryImpl::<MarkerTestReachableMemberIsMarkedTest>::new_marker_test_reachable_member_is_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -545,7 +526,7 @@ pub static MARKER_TEST_REACHABLE_MEMBER_IS_MARKED_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkerTestReachableMemberIsMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestReachableMemberIsMarkedTestVtable {
         destroy: MarkerTestReachableMemberIsMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -568,14 +549,12 @@ pub struct MarkerTestUnreachableMemberIsNotMarkedTest {
 impl MarkerTestUnreachableMemberIsNotMarkedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, object = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))));
-        let header = HeapObjectHeader::from_object_mut(
-            <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(object) as *mut rt::c_void,
-        );
+        let header = HeapObjectHeader::from_object_mut(BasicMember::to_ptr(object) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -593,7 +572,7 @@ impl MarkerTestUnreachableMemberIsNotMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -613,7 +592,7 @@ impl MarkerTestUnreachableMemberIsNotMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -631,7 +610,7 @@ impl MarkerTestUnreachableMemberIsNotMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         98,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -653,7 +632,7 @@ pub static MARKER_TEST_UNREACHABLE_MEMBER_IS_NOT_MARKED_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_marker_test_unreachable_member_is_not_marked_test_test_info() {
     *MARKER_TEST_UNREACHABLE_MEMBER_IS_NOT_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnreachableMemberIsNotMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 93), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 93), UniquePtrMarkerTestUnreachableMemberIsNotMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestUnreachableMemberIsNotMarkedTest>, UniquePtrMarkerTestUnreachableMemberIsNotMarkedTest>(TestFactoryImpl::<MarkerTestUnreachableMemberIsNotMarkedTest>::new_marker_test_unreachable_member_is_not_marked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnreachableMemberIsNotMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 93), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 93), UniquePtrMarkerTestUnreachableMemberIsNotMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestUnreachableMemberIsNotMarkedTest>(TestFactoryImpl::<MarkerTestUnreachableMemberIsNotMarkedTest>::new_marker_test_unreachable_member_is_not_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -683,7 +662,7 @@ pub static MARKER_TEST_UNREACHABLE_MEMBER_IS_NOT_MARKED_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkerTestUnreachableMemberIsNotMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestUnreachableMemberIsNotMarkedTestVtable {
         destroy: MarkerTestUnreachableMemberIsNotMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -712,7 +691,7 @@ impl MarkerTestObjectReachableFromStackIsMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
@@ -732,7 +711,7 @@ impl MarkerTestObjectReachableFromStackIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         103,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -752,7 +731,7 @@ impl MarkerTestObjectReachableFromStackIsMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
@@ -772,7 +751,7 @@ impl MarkerTestObjectReachableFromStackIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         105,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -796,7 +775,7 @@ pub static MARKER_TEST_OBJECT_REACHABLE_FROM_STACK_IS_MARKED_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_marker_test_object_reachable_from_stack_is_marked_test_test_info() {
     *MARKER_TEST_OBJECT_REACHABLE_FROM_STACK_IS_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectReachableFromStackIsMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 101), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 101), UniquePtrMarkerTestObjectReachableFromStackIsMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestObjectReachableFromStackIsMarkedTest>, UniquePtrMarkerTestObjectReachableFromStackIsMarkedTest>(TestFactoryImpl::<MarkerTestObjectReachableFromStackIsMarkedTest>::new_marker_test_object_reachable_from_stack_is_marked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectReachableFromStackIsMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 101), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 101), UniquePtrMarkerTestObjectReachableFromStackIsMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestObjectReachableFromStackIsMarkedTest>(TestFactoryImpl::<MarkerTestObjectReachableFromStackIsMarkedTest>::new_marker_test_object_reachable_from_stack_is_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -826,7 +805,7 @@ pub static MARKER_TEST_OBJECT_REACHABLE_FROM_STACK_IS_MARKED_TEST_VTABLE: rt::Co
     rt::VTable<MarkerTestObjectReachableFromStackIsMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestObjectReachableFromStackIsMarkedTestVtable {
         destroy: MarkerTestObjectReachableFromStackIsMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -873,7 +852,7 @@ pub static MARKER_TEST_OBJECT_REACHABLE_ONLY_FROM_STACK_IS_NOT_MARKED_IF_STACK_I
 
 pub unsafe fn start_marker_test_object_reachable_only_from_stack_is_not_marked_if_stack_is_empty_test_test_info() {
     *MARKER_TEST_OBJECT_REACHABLE_ONLY_FROM_STACK_IS_NOT_MARKED_IF_STACK_IS_EMPTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 109), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 109), UniquePtrMarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest>, UniquePtrMarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest>(TestFactoryImpl::<MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest>::new_marker_test_object_reachable_only_from_stack_is_not_marked_if_stack_is_empty_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 109)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 109), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 109), UniquePtrMarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest>(TestFactoryImpl::<MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest>::new_marker_test_object_reachable_only_from_stack_is_not_marked_if_stack_is_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -906,7 +885,7 @@ pub static MARKER_TEST_OBJECT_REACHABLE_ONLY_FROM_STACK_IS_NOT_MARKED_IF_STACK_I
     rt::VTable<MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTestVtable {
         destroy: MarkerTestObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmptyTest::destroy,
         delete: |p0| unsafe {
@@ -941,9 +920,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -959,7 +936,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             122,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -979,9 +956,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: false
                     }
                 );
@@ -997,7 +972,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             124,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1023,7 +998,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                 )
             );
             GCed::set_weak_child(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+                BasicPersistent::arrow(parent),
                 make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                 ),
@@ -1032,12 +1007,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1053,7 +1023,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             129,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1073,12 +1043,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: false
                     }
                 );
@@ -1094,7 +1059,7 @@ impl MarkerTestWeakReferenceToUnreachableObjectIsClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             131,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1118,7 +1083,7 @@ pub static MARKER_TEST_WEAK_REFERENCE_TO_UNREACHABLE_OBJECT_IS_CLEARED_TEST_TEST
 
 pub unsafe fn start_marker_test_weak_reference_to_unreachable_object_is_cleared_test_test_info() {
     *MARKER_TEST_WEAK_REFERENCE_TO_UNREACHABLE_OBJECT_IS_CLEARED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceToUnreachableObjectIsCleared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 118), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 118), UniquePtrMarkerTestWeakReferenceToUnreachableObjectIsClearedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestWeakReferenceToUnreachableObjectIsClearedTest>, UniquePtrMarkerTestWeakReferenceToUnreachableObjectIsClearedTest>(TestFactoryImpl::<MarkerTestWeakReferenceToUnreachableObjectIsClearedTest>::new_marker_test_weak_reference_to_unreachable_object_is_cleared_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceToUnreachableObjectIsCleared".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 118), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 118), UniquePtrMarkerTestWeakReferenceToUnreachableObjectIsClearedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestWeakReferenceToUnreachableObjectIsClearedTest>(TestFactoryImpl::<MarkerTestWeakReferenceToUnreachableObjectIsClearedTest>::new_marker_test_weak_reference_to_unreachable_object_is_cleared_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1150,7 +1115,7 @@ pub static MARKER_TEST_WEAK_REFERENCE_TO_UNREACHABLE_OBJECT_IS_CLEARED_TEST_VTAB
     rt::VTable<MarkerTestWeakReferenceToUnreachableObjectIsClearedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestWeakReferenceToUnreachableObjectIsClearedTestVtable {
         destroy: MarkerTestWeakReferenceToUnreachableObjectIsClearedTest::destroy,
         delete: |p0| unsafe {
@@ -1187,9 +1152,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1205,7 +1168,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             140,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1225,9 +1188,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1243,7 +1204,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             142,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1276,20 +1237,12 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_50_VALUE.p() })
                 )
             );
-            GCed::set_weak_child(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
-                BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(object),
-            );
+            GCed::set_weak_child(BasicPersistent::arrow(parent), BasicPersistent::to_ptr(object));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1305,7 +1258,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             148,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1325,12 +1278,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1346,7 +1294,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             150,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1380,17 +1328,12 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_314_VALUE.p() })
                 )
             );
-            GCed::set_child(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
-                BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(weak_object),
-            );
+            GCed::set_child(BasicPersistent::arrow(parent), BasicPersistent::to_ptr(weak_object));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1406,7 +1349,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             158,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1426,9 +1369,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1444,7 +1385,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             160,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1470,25 +1411,17 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 )
             );
             GCed::set_child(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
+                BasicPersistent::arrow(parent),
                 make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
                     TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
                 ),
             );
-            GCed::set_weak_child(
-                BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent),
-                GCed::child(BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent)),
-            );
+            GCed::set_weak_child(BasicPersistent::arrow(parent), GCed::child(BasicPersistent::arrow(parent)));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1504,7 +1437,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             166,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1524,12 +1457,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1545,7 +1473,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             168,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1576,9 +1504,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1594,7 +1520,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             174,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1614,9 +1540,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new::<BasicPersistent<GCed, WeakPersistentPolicy>>(
-                            weak_object
-                        ),
+                        assertion_result: AssertionResult::new(weak_object),
                         expected_result: true
                     }
                 );
@@ -1632,7 +1556,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             176,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1661,17 +1585,12 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_187_VALUE.p() })
                 )
             );
-            GCed::set_weak_child(BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(parent), object);
+            GCed::set_weak_child(BasicPersistent::arrow(parent), object);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1687,7 +1606,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             183,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1707,12 +1626,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(BasicPersistent::<
-                            GCed,
-                            StrongPersistentPolicy,
-                        >::arrow(
-                            parent
-                        ))),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(BasicPersistent::arrow(parent))),
                         expected_result: true
                     }
                 );
@@ -1728,7 +1642,7 @@ impl MarkerTestWeakReferenceToReachableObjectIsNotClearedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             185,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1753,7 +1667,7 @@ pub static MARKER_TEST_WEAK_REFERENCE_TO_REACHABLE_OBJECT_IS_NOT_CLEARED_TEST_TE
 
 pub unsafe fn start_marker_test_weak_reference_to_reachable_object_is_not_cleared_test_test_info() {
     *MARKER_TEST_WEAK_REFERENCE_TO_REACHABLE_OBJECT_IS_NOT_CLEARED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceToReachableObjectIsNotCleared".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 135), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 135), UniquePtrMarkerTestWeakReferenceToReachableObjectIsNotClearedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestWeakReferenceToReachableObjectIsNotClearedTest>, UniquePtrMarkerTestWeakReferenceToReachableObjectIsNotClearedTest>(TestFactoryImpl::<MarkerTestWeakReferenceToReachableObjectIsNotClearedTest>::new_marker_test_weak_reference_to_reachable_object_is_not_cleared_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakReferenceToReachableObjectIsNotCleared".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 135), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 135), UniquePtrMarkerTestWeakReferenceToReachableObjectIsNotClearedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestWeakReferenceToReachableObjectIsNotClearedTest>(TestFactoryImpl::<MarkerTestWeakReferenceToReachableObjectIsNotClearedTest>::new_marker_test_weak_reference_to_reachable_object_is_not_cleared_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1785,7 +1699,7 @@ pub static MARKER_TEST_WEAK_REFERENCE_TO_REACHABLE_OBJECT_IS_NOT_CLEARED_TEST_VT
     rt::VTable<MarkerTestWeakReferenceToReachableObjectIsNotClearedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestWeakReferenceToReachableObjectIsNotClearedTestVtable {
         destroy: MarkerTestWeakReferenceToReachableObjectIsNotClearedTest::destroy,
         delete: |p0| unsafe {
@@ -1815,7 +1729,7 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_161_VALUE.p() })
             )
         );
-        let mut parent = BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(root);
+        let mut parent = BasicPersistent::to_ptr(root);
         for _ in 0..HIERARCHY_DEPTH {
             GCed::set_child(
                 parent,
@@ -1831,12 +1745,10 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(root) as *mut rt::c_void
-                        )
+                        HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(root) as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -1853,7 +1765,7 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         200,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1868,13 +1780,13 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                 }
             }
         }
-        parent = BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(root);
+        parent = BasicPersistent::to_ptr(root);
         for _ in 0..HIERARCHY_DEPTH {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                        assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                             { AccessMode::NonAtomic as u8 },
                         >(
                             HeapObjectHeader::from_object_mut(GCed::child(parent) as *mut rt::c_void)
@@ -1894,7 +1806,7 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             203,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1913,7 +1825,7 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_2::<GCed>(GCed::weak_child(parent)),
+                        assertion_result: AssertionResult::new_3(GCed::weak_child(parent)),
                         expected_result: true
                     }
                 );
@@ -1929,7 +1841,7 @@ impl MarkerTestDeepHierarchyIsMarkedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                             204,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1953,7 +1865,7 @@ pub static MARKER_TEST_DEEP_HIERARCHY_IS_MARKED_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_marker_test_deep_hierarchy_is_marked_test_test_info() {
     *MARKER_TEST_DEEP_HIERARCHY_IS_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepHierarchyIsMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 190), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 190), UniquePtrMarkerTestDeepHierarchyIsMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestDeepHierarchyIsMarkedTest>, UniquePtrMarkerTestDeepHierarchyIsMarkedTest>(TestFactoryImpl::<MarkerTestDeepHierarchyIsMarkedTest>::new_marker_test_deep_hierarchy_is_marked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeepHierarchyIsMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 190), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 190), UniquePtrMarkerTestDeepHierarchyIsMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestDeepHierarchyIsMarkedTest>(TestFactoryImpl::<MarkerTestDeepHierarchyIsMarkedTest>::new_marker_test_deep_hierarchy_is_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1985,7 +1897,7 @@ pub static MARKER_TEST_DEEP_HIERARCHY_IS_MARKED_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkerTestDeepHierarchyIsMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestDeepHierarchyIsMarkedTestVtable {
         destroy: MarkerTestDeepHierarchyIsMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -2027,7 +1939,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(root as *mut rt::c_void)
@@ -2047,7 +1959,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         214,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2066,7 +1978,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(GCed::child(root) as *mut rt::c_void)
@@ -2086,7 +1998,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         215,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2105,7 +2017,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(GCed::child(GCed::child(root)) as *mut rt::c_void)
@@ -2125,7 +2037,7 @@ impl MarkerTestNestedObjectsOnStackAreMarkedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         216,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2147,7 +2059,7 @@ pub static MARKER_TEST_NESTED_OBJECTS_ON_STACK_ARE_MARKED_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_marker_test_nested_objects_on_stack_are_marked_test_test_info() {
     *MARKER_TEST_NESTED_OBJECTS_ON_STACK_ARE_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedObjectsOnStackAreMarked".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 209)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 209), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 209), UniquePtrMarkerTestNestedObjectsOnStackAreMarkedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestNestedObjectsOnStackAreMarkedTest>, UniquePtrMarkerTestNestedObjectsOnStackAreMarkedTest>(TestFactoryImpl::<MarkerTestNestedObjectsOnStackAreMarkedTest>::new_marker_test_nested_objects_on_stack_are_marked_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedObjectsOnStackAreMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 209)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 209), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 209), UniquePtrMarkerTestNestedObjectsOnStackAreMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestNestedObjectsOnStackAreMarkedTest>(TestFactoryImpl::<MarkerTestNestedObjectsOnStackAreMarkedTest>::new_marker_test_nested_objects_on_stack_are_marked_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2177,7 +2089,7 @@ pub static MARKER_TEST_NESTED_OBJECTS_ON_STACK_ARE_MARKED_TEST_VTABLE: rt::Const
     rt::VTable<MarkerTestNestedObjectsOnStackAreMarkedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestNestedObjectsOnStackAreMarkedTestVtable {
         destroy: MarkerTestNestedObjectsOnStackAreMarkedTest::destroy,
         delete: |p0| unsafe {
@@ -2203,7 +2115,7 @@ impl GCedWithCallback {
     where
         Callback: Call,
     {
-        (*this).gced = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new();
+        (*this).gced = BasicMember::new();
         <Callback as Call>::call(&raw const callback, this);
     }
 
@@ -2213,19 +2125,15 @@ impl GCedWithCallback {
         callback: RegisterInConstructionObjectClosure,
         gced: *mut GCed,
     ) {
-        <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(&raw mut (*this).gced, gced);
+        BasicMember::construct(&raw mut (*this).gced, gced);
         RegisterInConstructionObjectClosure::call(&raw const callback, this);
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<GCed>(visitor, &raw const (*this).gced);
-    }
+    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) { Visitor::trace(visitor, &raw const (*this).gced); }
 
     #[inline]
-    pub unsafe fn gced(this: *const Self) -> *mut GCed {
-        <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(&raw const (*this).gced)
-    }
+    pub unsafe fn gced(this: *const Self) -> *mut GCed { BasicMember::to_ptr(&raw const (*this).gced) }
 }
 
 pub trait Call: Sized {
@@ -2253,15 +2161,14 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest {
         MarkerTest::initialize_marker(
             this as *mut MarkerTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             TEST_BODY_CONFIG,
         );
         let object = make_garbage_collected_3::<
-            *mut MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestTestBodyClosure,
             GCedWithCallback,
-            MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestTestBodyClosure,
+            _,
+            *mut MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2273,7 +2180,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
@@ -2293,7 +2200,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         252,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2316,7 +2223,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
@@ -2336,7 +2243,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         254,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2359,42 +2266,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_EMPTY_STACK_T
 
 pub unsafe fn start_marker_test_in_construction_object_is_eventually_marked_empty_stack_test_test_info() {
     *MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_EMPTY_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InConstructionObjectIsEventuallyMarkedEmptyStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                243,
-            ))
-            .0,
-            get_type_id_marker_test(),
-            SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                243,
-            ),
-            SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
-                243,
-            ),
-            UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest>,
-                        UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest,
-                    >(TestFactoryImpl::<
-                        MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest,
-                    >::new_marker_test_in_construction_object_is_eventually_marked_empty_stack_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructionObjectIsEventuallyMarkedEmptyStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 243), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 243), UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest>(TestFactoryImpl::<MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest>::new_marker_test_in_construction_object_is_eventually_marked_empty_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2415,7 +2287,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestTestBodyClosu
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>, member = <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
-        Visitor::trace::<GCedWithCallback>(MarkerBase::visitor((*this).marker as *mut MarkerBase), member);
+        Visitor::trace(MarkerBase::visitor((*this).marker as *mut MarkerBase), member);
     }
 }
 
@@ -2448,7 +2320,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_EMPTY_STACK_T
     rt::VTable<MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTestVtable {
         destroy: MarkerTestInConstructionObjectIsEventuallyMarkedEmptyStackTest::destroy,
         delete: |p0| unsafe {
@@ -2475,15 +2347,14 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest {
         MarkerTest::initialize_marker(
             this as *mut MarkerTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_NON_EMPTY_STACK_TEST_TEST_BODY_CONFIG,
         );
         make_garbage_collected_3::<
-            *mut MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyClosure,
             GCedWithCallback,
-            MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyClosure,
+            _,
+            *mut MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2500,7 +2371,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_NON_EMPTY_STA
 
 pub unsafe fn start_marker_test_in_construction_object_is_eventually_marked_non_empty_stack_test_test_info() {
     *MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_NON_EMPTY_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructionObjectIsEventuallyMarkedNonEmptyStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 257), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 257), UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest>, UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest>(TestFactoryImpl::<MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest>::new_marker_test_in_construction_object_is_eventually_marked_non_empty_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructionObjectIsEventuallyMarkedNonEmptyStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 257)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 257), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 257), UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest>(TestFactoryImpl::<MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest>::new_marker_test_in_construction_object_is_eventually_marked_non_empty_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2522,12 +2393,12 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyCl
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>, member = <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
-        Visitor::trace::<GCedWithCallback>(MarkerBase::visitor((*this).marker as *mut MarkerBase), member);
+        Visitor::trace(MarkerBase::visitor((*this).marker as *mut MarkerBase), member);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(obj as *mut rt::c_void)
@@ -2547,7 +2418,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyCl
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         265,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2567,7 +2438,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyCl
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(obj as *mut rt::c_void)
@@ -2587,7 +2458,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestTestBodyCl
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         267,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2634,7 +2505,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_NON_EMPTY_STA
     rt::VTable<MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTestVtable {
         destroy: MarkerTestInConstructionObjectIsEventuallyMarkedNonEmptyStackTest::destroy,
         delete: |p0| unsafe {
@@ -2660,18 +2531,10 @@ pub struct GCObliviousObjectStorage {
 
 impl GCObliviousObjectStorage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<*const rt::c_void, default_delete<*const rt::c_void>>::destroy_3(&raw mut (*this).storage);
-    }
+    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy_3(&raw mut (*this).storage); }
 
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            storage: make_unique::<*const rt::c_void, unique_ptr<*const rt::c_void, default_delete<*const rt::c_void>>>(
-                std::ptr::null::<rt::c_void>(),
-            ),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { storage: make_unique::<*const rt::c_void, _>(ptr::null()) } }
 
     #[inline]
     pub unsafe fn set_object(this: *mut Self, t: *mut GCed) {
@@ -2697,12 +2560,7 @@ pub unsafe fn register_in_construction_object(
     // Create deeper stack to avoid finding any temporary reference in the caller.
     rt::local!(space, [i8; 500]);
     // Initializing store does not trigger a write barrier.
-    make_garbage_collected_move::<
-        RegisterInConstructionObjectClosure,
-        *mut GCed,
-        GCedWithCallback,
-        RegisterInConstructionObjectClosure,
-    >(
+    make_garbage_collected_move::<GCedWithCallback, _, _, _>(
         allocation_handle,
         &mut RegisterInConstructionObjectClosure { visitor: v, storage },
         &mut make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
@@ -2723,12 +2581,12 @@ impl RegisterInConstructionObjectClosure {
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         rt::local!(BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>, member = <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
         // Adds GCedWithCallback to in-construction objects.
-        Visitor::trace::<GCedWithCallback>((*this).visitor, member);
+        Visitor::trace((*this).visitor, member);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
                         HeapObjectHeader::from_object_mut(obj as *mut rt::c_void)
@@ -2748,7 +2606,7 @@ impl RegisterInConstructionObjectClosure {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         303,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2779,9 +2637,8 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest 
         MarkerTest::initialize_marker(
             this as *mut MarkerTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_DIFFERENT_NON_EMPTY_STACK_TEST_TEST_BODY_CONFIG,
         );
         rt::scoped!(GCObliviousObjectStorage, storage = GCObliviousObjectStorage::new());
@@ -2794,11 +2651,11 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest 
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        storage.object()
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object(storage.object())
+                    )),
                     expected_result: false
                 }
             );
@@ -2814,7 +2671,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest 
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         322,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2837,11 +2694,11 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest 
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        storage.object()
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object(storage.object())
+                    )),
                     expected_result: true
                 }
             );
@@ -2857,7 +2714,7 @@ impl MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest 
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         324,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2881,7 +2738,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_DIFFERENT_NON
 
 pub unsafe fn start_marker_test_in_construction_object_is_eventually_marked_different_non_empty_stack_test_test_info() {
     *MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_DIFFERENT_NON_EMPTY_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 314)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 314), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 314), UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest>, UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest>(TestFactoryImpl::<MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest>::new_marker_test_in_construction_object_is_eventually_marked_different_non_empty_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 314)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 314), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 314), UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest>(TestFactoryImpl::<MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest>::new_marker_test_in_construction_object_is_eventually_marked_different_non_empty_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2922,7 +2779,7 @@ pub static MARKER_TEST_IN_CONSTRUCTION_OBJECT_IS_EVENTUALLY_MARKED_DIFFERENT_NON
     rt::VTable<MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTestVtable {
         destroy: MarkerTestInConstructionObjectIsEventuallyMarkedDifferentNonEmptyStackTest::destroy,
         delete: |p0| unsafe {
@@ -2955,13 +2812,12 @@ impl MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest {
         let tmp = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        GCed::set_weak_child(BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root), tmp);
+        GCed::set_weak_child(BasicPersistent::arrow(root), tmp);
         MarkerTest::initialize_marker(
             this as *mut MarkerTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             MARKER_TEST_SENTINEL_NOT_CLEARED_ON_WEAK_PERSISTENT_HANDLING_TEST_TEST_BODY_CONFIG,
         );
         while !MarkerBase::incremental_marking_step_for_testing(
@@ -2974,12 +2830,10 @@ impl MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<GCed, StrongPersistentPolicy>::get(root) as *mut rt::c_void
-                        )
+                        HeapObjectHeader::from_object_mut(BasicPersistent::get(root) as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -2996,7 +2850,7 @@ impl MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         340,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3012,22 +2866,19 @@ impl MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest {
                 return;
             }
         }
-        GCed::set_weak_child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root),
-            SENTINEL_POINTER.to_g_ced_ptr::<GCed>(),
-        );
+        GCed::set_weak_child(BasicPersistent::arrow(root), SENTINEL_POINTER.to_ptr::<GCed>());
         MarkerBase::finish_marking(
             MarkerTest::marker(this as *const MarkerTest) as *mut MarkerBase,
             EmbedderStackState::NoHeapPointers,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<SentinelPointer, *mut GCed>(
+            EqHelper::compare::<SentinelPointer, _>(
                 &raw mut gtest_ar,
                 c"kSentinelPointer".as_ptr(),
                 c"root->weak_child()".as_ptr(),
                 SENTINEL_POINTER_STATIC.p(),
-                &GCed::weak_child(BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root)),
+                &GCed::weak_child(BasicPersistent::arrow(root)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3055,7 +2906,7 @@ pub static MARKER_TEST_SENTINEL_NOT_CLEARED_ON_WEAK_PERSISTENT_HANDLING_TEST_TES
 
 pub unsafe fn start_marker_test_sentinel_not_cleared_on_weak_persistent_handling_test_test_info() {
     *MARKER_TEST_SENTINEL_NOT_CLEARED_ON_WEAK_PERSISTENT_HANDLING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SentinelNotClearedOnWeakPersistentHandling".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 327)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 327), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 327), UniquePtrMarkerTestSentinelNotClearedOnWeakPersistentHandlingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest>, UniquePtrMarkerTestSentinelNotClearedOnWeakPersistentHandlingTest>(TestFactoryImpl::<MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest>::new_marker_test_sentinel_not_cleared_on_weak_persistent_handling_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SentinelNotClearedOnWeakPersistentHandling".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 327)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 327), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 327), UniquePtrMarkerTestSentinelNotClearedOnWeakPersistentHandlingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestSentinelNotClearedOnWeakPersistentHandlingTest>(TestFactoryImpl::<MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest>::new_marker_test_sentinel_not_cleared_on_weak_persistent_handling_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3095,7 +2946,7 @@ pub static MARKER_TEST_SENTINEL_NOT_CLEARED_ON_WEAK_PERSISTENT_HANDLING_TEST_VTA
     rt::VTable<MarkerTestSentinelNotClearedOnWeakPersistentHandlingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestSentinelNotClearedOnWeakPersistentHandlingTestVtable {
         destroy: MarkerTestSentinelNotClearedOnWeakPersistentHandlingTest::destroy,
         delete: |p0| unsafe {
@@ -3124,7 +2975,7 @@ pub struct ObjectWithEphemeronPair {
 impl ObjectWithEphemeronPair {
     #[inline]
     pub unsafe fn construct(this: *mut Self, handle: *mut AllocationHandle) {
-        EphemeronPair::<SimpleObject, SimpleObject>::construct(
+        EphemeronPair::construct(
             &raw mut (*this).ephemeron_pair,
             make_garbage_collected_allocation_handle::<
                 SimpleObject,
@@ -3147,12 +2998,12 @@ impl ObjectWithEphemeronPair {
         // as it merely continues the same loop for regular objects and will leave
         // the main marking worklist empty. If recording the ephemeron pair doesn't
         // as well, we will get a crash when destroying the marker.
-        Visitor::trace_ephemeron_pair::<SimpleObject, SimpleObject>(visitor, &raw const (*this).ephemeron_pair);
-        Visitor::trace_strongly::<SimpleObject>(visitor, &raw const (*this).ephemeron_pair.key);
+        Visitor::trace_ephemeron_pair(visitor, &raw const (*this).ephemeron_pair);
+        Visitor::trace_strongly(visitor, &raw const (*this).ephemeron_pair.key);
     }
 }
 
-rt::forward!(ObjectWithEphemeronPair as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, handle: *mut AllocationHandle) = Self::construct);
+rt::forward!(ObjectWithEphemeronPair as Ctor<AllocationHandle>: ctor(this: *mut Self, handle: *mut AllocationHandle) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3162,13 +3013,12 @@ pub struct MarkerTestMarkerProcessesAllEphemeronPairsTest {
 
 impl MarkerTestMarkerProcessesAllEphemeronPairsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(obj = BasicPersistent::<ObjectWithEphemeronPair, StrongPersistentPolicy>::construct_object_with_ephemeron_pair(make_garbage_collected_4::<AllocationHandle, ObjectWithEphemeronPair>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), TestWithHeap::get_allocation_handle(&raw const (*this).base.base)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_297_VALUE.p() })));
+        rt::object!(obj = BasicPersistent::<ObjectWithEphemeronPair, StrongPersistentPolicy>::construct_object_with_ephemeron_pair(make_garbage_collected_4::<ObjectWithEphemeronPair, _>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), TestWithHeap::get_allocation_handle(&raw const (*this).base.base)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_297_VALUE.p() })));
         MarkerTest::initialize_marker(
             this as *mut MarkerTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             MARKER_TEST_MARKER_PROCESSES_ALL_EPHEMERON_PAIRS_TEST_TEST_BODY_CONFIG,
         );
         MarkerBase::finish_marking(
@@ -3184,7 +3034,7 @@ pub static MARKER_TEST_MARKER_PROCESSES_ALL_EPHEMERON_PAIRS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_marker_test_marker_processes_all_ephemeron_pairs_test_test_info() {
     *MARKER_TEST_MARKER_PROCESSES_ALL_EPHEMERON_PAIRS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkerProcessesAllEphemeronPairs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 377), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 377), UniquePtrMarkerTestMarkerProcessesAllEphemeronPairsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkerTestMarkerProcessesAllEphemeronPairsTest>, UniquePtrMarkerTestMarkerProcessesAllEphemeronPairsTest>(TestFactoryImpl::<MarkerTestMarkerProcessesAllEphemeronPairsTest>::new_marker_test_marker_processes_all_ephemeron_pairs_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkerProcessesAllEphemeronPairs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_marker_test(), SuiteApiResolver::<MarkerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 377), SuiteApiResolver::<MarkerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 377), UniquePtrMarkerTestMarkerProcessesAllEphemeronPairsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkerTestMarkerProcessesAllEphemeronPairsTest>(TestFactoryImpl::<MarkerTestMarkerProcessesAllEphemeronPairsTest>::new_marker_test_marker_processes_all_ephemeron_pairs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3221,7 +3071,7 @@ pub static MARKER_TEST_MARKER_PROCESSES_ALL_EPHEMERON_PAIRS_TEST_VTABLE: rt::Con
     rt::VTable<MarkerTestMarkerProcessesAllEphemeronPairsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkerTestMarkerProcessesAllEphemeronPairsTestVtable {
         destroy: MarkerTestMarkerProcessesAllEphemeronPairsTest::destroy,
         delete: |p0| unsafe {
@@ -3275,7 +3125,7 @@ impl IncrementalMarkingTest {
         // methods are called in the right order.
         unique_ptr::<MarkerBase, default_delete<MarkerBase>>::reset_ptr::<(), (), ()>(
             TestWithHeap::get_marker_ref(this as *mut TestWithHeap),
-            std::ptr::null_mut::<MarkerBase>(),
+            ptr::null_mut(),
         );
         StatsCollector::notify_sweeping_completed(
             HeapBase::stats_collector(
@@ -3294,12 +3144,9 @@ impl IncrementalMarkingTest {
     ) {
         {
             rt::temp!(t, unique_ptr<Marker, default_delete<Marker>>);
-            *t.p() = make_unique_8::<HeapBase, *mut Platform, MarkingConfig, Marker>(heap, platform, config);
+            *t.p() = make_unique_8(heap, platform, config);
             let a = t.live();
-            unique_ptr::<MarkerBase, default_delete<MarkerBase>>::assign::<Marker, default_delete<Marker>>(
-                TestWithHeap::get_marker_ref(this as *mut TestWithHeap),
-                a,
-            );
+            unique_ptr::assign(TestWithHeap::get_marker_ref(this as *mut TestWithHeap), a);
         }
         MarkerBase::start_marking((*TestWithHeap::get_marker_ref(this as *mut TestWithHeap)).arrow());
     }
@@ -3327,7 +3174,7 @@ pub struct IncrementalMarkingTestVtable {
 pub static INCREMENTAL_MARKING_TEST_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingTestVtable {
             destroy: IncrementalMarkingTest::destroy,
             delete: |p0| unsafe {
@@ -3361,12 +3208,10 @@ impl IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(root) as *mut rt::c_void
-                        )
+                        HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(root) as *mut rt::c_void)
                     )),
                     expected_result: false
                 }
@@ -3383,7 +3228,7 @@ impl IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         429,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3401,21 +3246,18 @@ impl IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest {
         IncrementalMarkingTest::initialize_marker(
             this as *mut IncrementalMarkingTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             IncrementalMarkingTest::INCREMENTAL_PRECISE_MARKING_CONFIG,
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(
-                        HeapObjectHeader::from_object_mut(
-                            BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(root) as *mut rt::c_void
-                        )
+                        HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(root) as *mut rt::c_void)
                     )),
                     expected_result: true
                 }
@@ -3432,7 +3274,7 @@ impl IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         432,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3456,7 +3298,7 @@ pub static INCREMENTAL_MARKING_TEST_ROOT_IS_MARKED_AFTER_MARKING_STARTED_TEST_TE
 
 pub unsafe fn start_incremental_marking_test_root_is_marked_after_marking_started_test_test_info() {
     *INCREMENTAL_MARKING_TEST_ROOT_IS_MARKED_AFTER_MARKING_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RootIsMarkedAfterMarkingStarted".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 427), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 427), UniquePtrIncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest>, UniquePtrIncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest>(TestFactoryImpl::<IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest>::new_incremental_marking_test_root_is_marked_after_marking_started_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RootIsMarkedAfterMarkingStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 427), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 427), UniquePtrIncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest>(TestFactoryImpl::<IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest>::new_incremental_marking_test_root_is_marked_after_marking_started_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3488,7 +3330,7 @@ pub static INCREMENTAL_MARKING_TEST_ROOT_IS_MARKED_AFTER_MARKING_STARTED_TEST_VT
     rt::VTable<IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTestVtable {
         destroy: IncrementalMarkingTestRootIsMarkedAfterMarkingStartedTest::destroy,
         delete: |p0| unsafe {
@@ -3519,19 +3361,17 @@ impl IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest {
             )
         );
         GCed::set_child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root),
+            BasicPersistent::arrow(root),
             make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             ),
         );
-        let header = HeapObjectHeader::from_object_mut(GCed::child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root),
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(GCed::child(BasicPersistent::arrow(root)) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -3549,7 +3389,7 @@ impl IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         440,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3567,9 +3407,8 @@ impl IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest {
         IncrementalMarkingTest::initialize_marker(
             this as *mut IncrementalMarkingTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             IncrementalMarkingTest::INCREMENTAL_PRECISE_MARKING_CONFIG,
         );
         IncrementalMarkingTest::finish_steps(this as *mut IncrementalMarkingTest, EmbedderStackState::NoHeapPointers);
@@ -3577,7 +3416,7 @@ impl IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -3595,7 +3434,7 @@ impl IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         444,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3619,7 +3458,7 @@ pub static INCREMENTAL_MARKING_TEST_MEMBER_IS_MARKED_AFTER_MARKING_STEPS_TEST_TE
 
 pub unsafe fn start_incremental_marking_test_member_is_marked_after_marking_steps_test_test_info() {
     *INCREMENTAL_MARKING_TEST_MEMBER_IS_MARKED_AFTER_MARKING_STEPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberIsMarkedAfterMarkingSteps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 436)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 436), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 436), UniquePtrIncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest>, UniquePtrIncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest>(TestFactoryImpl::<IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest>::new_incremental_marking_test_member_is_marked_after_marking_steps_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberIsMarkedAfterMarkingSteps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 436)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 436), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 436), UniquePtrIncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest>(TestFactoryImpl::<IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest>::new_incremental_marking_test_member_is_marked_after_marking_steps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3651,7 +3490,7 @@ pub static INCREMENTAL_MARKING_TEST_MEMBER_IS_MARKED_AFTER_MARKING_STEPS_TEST_VT
     rt::VTable<IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTestVtable {
         destroy: IncrementalMarkingTestMemberIsMarkedAfterMarkingStepsTest::destroy,
         delete: |p0| unsafe {
@@ -3684,26 +3523,23 @@ impl IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest {
         IncrementalMarkingTest::initialize_marker(
             this as *mut IncrementalMarkingTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             IncrementalMarkingTest::INCREMENTAL_PRECISE_MARKING_CONFIG,
         );
         GCed::set_child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root),
+            BasicPersistent::arrow(root),
             make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             ),
         );
         IncrementalMarkingTest::finish_steps(this as *mut IncrementalMarkingTest, EmbedderStackState::NoHeapPointers);
-        let header = HeapObjectHeader::from_object_mut(GCed::child(
-            BasicPersistent::<GCed, StrongPersistentPolicy>::arrow(root),
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(GCed::child(BasicPersistent::arrow(root)) as *mut rt::c_void);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -3721,7 +3557,7 @@ impl IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         456,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3746,7 +3582,7 @@ pub static INCREMENTAL_MARKING_TEST_MEMBER_WITH_WRITE_BARRIER_IS_MARKED_AFTER_MA
 
 pub unsafe fn start_incremental_marking_test_member_with_write_barrier_is_marked_after_marking_steps_test_test_info() {
     *INCREMENTAL_MARKING_TEST_MEMBER_WITH_WRITE_BARRIER_IS_MARKED_AFTER_MARKING_STEPS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberWithWriteBarrierIsMarkedAfterMarkingSteps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 449)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 449), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 449), UniquePtrIncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest>, UniquePtrIncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest>(TestFactoryImpl::<IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest>::new_incremental_marking_test_member_with_write_barrier_is_marked_after_marking_steps_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemberWithWriteBarrierIsMarkedAfterMarkingSteps".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 449)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 449), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 449), UniquePtrIncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest>(TestFactoryImpl::<IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest>::new_incremental_marking_test_member_with_write_barrier_is_marked_after_marking_steps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3779,7 +3615,7 @@ pub static INCREMENTAL_MARKING_TEST_MEMBER_WITH_WRITE_BARRIER_IS_MARKED_AFTER_MA
     rt::VTable<IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTestVtable {
         destroy: IncrementalMarkingTestMemberWithWriteBarrierIsMarkedAfterMarkingStepsTest::destroy,
         delete: |p0| unsafe {
@@ -3801,9 +3637,7 @@ pub struct Holder {
 
 impl Holder {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { member: <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { member: BasicMember::new() } }
 }
 
 rt::forward!(Holder as New: new() -> Self = Self::new);
@@ -3811,7 +3645,7 @@ rt::forward!(Holder as New: new() -> Self = Self::new);
 impl Holder {
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace::<GCedWithCallback>(visitor, &raw const (*this).member);
+        Visitor::trace(visitor, &raw const (*this).member);
     }
 }
 
@@ -3834,16 +3668,15 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTest {
         IncrementalMarkingTest::initialize_marker(
             this as *mut IncrementalMarkingTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             IncrementalMarkingTest::INCREMENTAL_PRECISE_MARKING_CONFIG,
         );
-        let mut header = std::ptr::null::<HeapObjectHeader>();
+        let mut header = ptr::null::<HeapObjectHeader>();
         make_garbage_collected_3::<
-            *mut IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure,
             GCedWithCallback,
-            IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure,
+            _,
+            *mut IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -3858,7 +3691,7 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -3876,7 +3709,7 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         484,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3900,7 +3733,7 @@ pub static INCREMENTAL_MARKING_TEST_INCREMENTAL_STEP_DURING_ALLOCATION_TEST_TEST
 
 pub unsafe fn start_incremental_marking_test_incremental_step_during_allocation_test_test_info() {
     *INCREMENTAL_MARKING_TEST_INCREMENTAL_STEP_DURING_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalStepDuringAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 469)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 469), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 469), UniquePtrIncrementalMarkingTestIncrementalStepDuringAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingTestIncrementalStepDuringAllocationTest>, UniquePtrIncrementalMarkingTestIncrementalStepDuringAllocationTest>(TestFactoryImpl::<IncrementalMarkingTestIncrementalStepDuringAllocationTest>::new_incremental_marking_test_incremental_step_during_allocation_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalStepDuringAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 469)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 469), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 469), UniquePtrIncrementalMarkingTestIncrementalStepDuringAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingTestIncrementalStepDuringAllocationTest>(TestFactoryImpl::<IncrementalMarkingTestIncrementalStepDuringAllocationTest>::new_incremental_marking_test_incremental_step_during_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3917,14 +3750,14 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure {
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithCallback) {
         *(*this).header = HeapObjectHeader::from_object_mut(obj as *mut rt::c_void);
         <BasicMember<GCedWithCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
-            &raw mut (*BasicPersistent::<Holder, StrongPersistentPolicy>::arrow((*this).holder)).member,
+            &raw mut (*BasicPersistent::arrow((*this).holder)).member,
             obj,
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(*(*this).header)),
                     expected_result: false
@@ -3942,7 +3775,7 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         479,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3965,7 +3798,7 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(*(*this).header)),
                     expected_result: false
@@ -3983,7 +3816,7 @@ impl IncrementalMarkingTestIncrementalStepDuringAllocationTestTestBodyClosure {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marker-unittest.cc"),
                         481,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4029,7 +3862,7 @@ pub static INCREMENTAL_MARKING_TEST_INCREMENTAL_STEP_DURING_ALLOCATION_TEST_VTAB
     rt::VTable<IncrementalMarkingTestIncrementalStepDuringAllocationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingTestIncrementalStepDuringAllocationTestVtable {
         destroy: IncrementalMarkingTestIncrementalStepDuringAllocationTest::destroy,
         delete: |p0| unsafe {
@@ -4056,9 +3889,8 @@ impl IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest {
         IncrementalMarkingTest::initialize_marker(
             this as *mut IncrementalMarkingTest,
             Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase,
-            &raw mut (*rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get())
-                .base
-                .base,
+            rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0.get()
+                as *mut Platform,
             IncrementalMarkingTest::INCREMENTAL_PRECISE_MARKING_CONFIG,
         );
         IncrementalMarkingTest::finish_steps(this as *mut IncrementalMarkingTest, EmbedderStackState::NoHeapPointers);
@@ -4071,7 +3903,7 @@ pub static INCREMENTAL_MARKING_TEST_MARKING_RUNS_OUT_OF_WORK_EVENTUALLY_TEST_TES
 
 pub unsafe fn start_incremental_marking_test_marking_runs_out_of_work_eventually_test_test_info() {
     *INCREMENTAL_MARKING_TEST_MARKING_RUNS_OUT_OF_WORK_EVENTUALLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkingRunsOutOfWorkEventually".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 488), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 488), UniquePtrIncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest>, UniquePtrIncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest>(TestFactoryImpl::<IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest>::new_incremental_marking_test_marking_runs_out_of_work_eventually_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkingRunsOutOfWorkEventually".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 488)).0, get_type_id_incremental_marking_test(), SuiteApiResolver::<IncrementalMarkingTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 488), SuiteApiResolver::<IncrementalMarkingTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(), 488), UniquePtrIncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest>(TestFactoryImpl::<IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest>::new_incremental_marking_test_marking_runs_out_of_work_eventually_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4103,7 +3935,7 @@ pub static INCREMENTAL_MARKING_TEST_MARKING_RUNS_OUT_OF_WORK_EVENTUALLY_TEST_VTA
     rt::VTable<IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTestVtable {
         destroy: IncrementalMarkingTestMarkingRunsOutOfWorkEventuallyTest::destroy,
         delete: |p0| unsafe {

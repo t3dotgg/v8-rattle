@@ -4,6 +4,8 @@
 //
 // From src/builtins/x64/builtins-x64.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
@@ -15,14 +17,14 @@ use crate::include::v8_internal::{
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{ne_2, reverse_iterator};
+use crate::lib::iterator::{ne_3, reverse_iterator};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::tuple;
 use crate::src::api::api_arguments::{FunctionCallbackArguments, PropertyCallbackArguments};
 use crate::src::base::bit_field::BitField;
-use crate::src::base::iterator::{reversed, reversed_array};
+use crate::src::base::iterator::{reversed, reversed_array, reversed_reg_list_base};
 use crate::src::base::logging::{check, check_eq, cmp_le_impl_i32, unreachable, v8_fatal};
 use crate::src::base::numbers::double::Double;
 use crate::src::builtins::builtins::{
@@ -119,7 +121,6 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction};
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::map::Map;
@@ -175,6 +176,7 @@ pub unsafe fn generate_push_arguments(
     scratch: Register,
     element_type: ArgumentsElementType,
 ) {
+    // DCHECK(!are_aliased(array, argc, scratch, SCRATCH_REGISTER));
     let counter = scratch;
     let mut loop_ = Label::new();
     let mut entry = Label::new();
@@ -186,7 +188,7 @@ pub unsafe fn generate_push_arguments(
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
     rt::local!(value = Operand::construct_with_index(array, counter, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
     if matches!(element_type, ArgumentsElementType::Handle) {
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, *value);
+        Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, *value);
         {
             rt::local!(t = Operand::construct(SCRATCH_REGISTER, 0));
             *value = *t;
@@ -238,7 +240,7 @@ pub unsafe fn generate_js_builtins_construct_stub_helper(masm: *mut MacroAssembl
         // rdx: new target
         MacroAssembler::invoke_function(masm, RDI, RDX, RAX, InvokeType::Call, ArgumentAdaptionMode::Adapt);
         // Restore arguments count from the frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+        Assembler::movq_operand(masm as *mut Assembler, RBX, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::LENGTH_OFFSET));
             *v
         });
@@ -302,7 +304,7 @@ impl Generate {
             shared_function_info,
             field_operand(RDI, offset_of!(JSFunction, shared_function_info) as i32),
         );
-        Assembler::movl::<Register, Operand>(
+        Assembler::movl(
             masm as *mut Assembler,
             RBX,
             field_operand_tagged_register(shared_function_info, offset_of!(SharedFunctionInfo, flags) as i32),
@@ -342,7 +344,7 @@ impl Generate {
         // receiver. The second copy is pushed after the arguments, we saved in r8
         // since rax needs to store the number of arguments before
         // InvokingFunction.
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, R8, RAX);
+        Assembler::movq(masm as *mut Assembler, R8, RAX);
         // Set up pointer to first argument (skip receiver).
         Assembler::leaq(masm as *mut Assembler, RBX, {
             rt::local!(
@@ -351,11 +353,11 @@ impl Generate {
             *v
         });
         // Restore constructor function and argument count.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RDI, {
+        Assembler::movq_operand(masm as *mut Assembler, RDI, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::CONSTRUCTOR_OFFSET));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::LENGTH_OFFSET));
             *v
         });
@@ -399,14 +401,14 @@ impl Generate {
         // Throw away the result of the constructor invocation and use the
         // on-stack receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RSP, 0 * SYSTEM_POINTER_SIZE));
             *v
         });
         MacroAssembler::jump_if_root(masm, RAX, RootIndex::TdzHoleValue, &raw mut do_throw, result_check_distance);
         Assembler::bind(masm as *mut Assembler, &raw mut leave_and_return);
         // Restore the arguments count.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+        Assembler::movq_operand(masm as *mut Assembler, RBX, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::LENGTH_OFFSET));
             *v
         });
@@ -429,7 +431,7 @@ impl Generate {
         Assembler::jmp(masm as *mut Assembler, &raw mut use_receiver, LabelDistance::Far);
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
         // Restore context from the frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSI, {
+        Assembler::movq_operand(masm as *mut Assembler, RSI, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::CONTEXT_OFFSET));
             *v
         });
@@ -438,7 +440,7 @@ impl Generate {
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         // Restore the context from the frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSI, {
+        Assembler::movq_operand(masm as *mut Assembler, RSI, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::CONTEXT_OFFSET));
             *v
         });
@@ -493,7 +495,7 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
         // (IsolateAddressId::kCEntryFPAddress) below to a dedicated slot.
         AssemblerBase::record_cfi(masm as *mut AssemblerBase, string_view::of(c".cfi_startproc"));
         Assembler::pushq(masm as *mut Assembler, RBP);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBP, RSP);
+        Assembler::movq(masm as *mut Assembler, RBP, RSP);
         // The layout of the stack at this point is:
         // [rbp + 8]  : Return address of js_entry back to C++ (Invoke).
         // [rbp]      : Saved rbp of the caller (Invoke).
@@ -515,7 +517,7 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
         Assembler::pushq(masm as *mut Assembler, RBX);
         // Initialize the root register.
         // C calling convention. The first argument is passed in C_ARG_REGS[0].
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, ROOT_REGISTER, (*C_ARG_REGS.p())[0]);
+        Assembler::movq(masm as *mut Assembler, ROOT_REGISTER, (*C_ARG_REGS.p())[0]);
         // Initialize the pointer cage base register.
         MacroAssembler::load_root_relative(masm, PTR_COMPR_CAGE_BASE_REGISTER, IsolateData::cage_base_offset());
     }
@@ -537,8 +539,8 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
     MacroAssembler::move_operand_isize(masm, fast_c_call_pc_operand, 0);
     // Store the context address in the previously-reserved slot.
     let context_operand = MacroAssembler::as_mem_operand(masm, IsolateFieldId::Context);
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, context_operand);
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, context_operand);
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, OFFSET_TO_CONTEXT_SLOT));
@@ -548,12 +550,12 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
     );
     // If this is the outermost JS call, set js_entry_sp value.
     let js_entry_sp_operand = MacroAssembler::as_mem_operand(masm, IsolateFieldId::JSEntrySP);
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, js_entry_sp_operand);
-    Assembler::testq_register::<Register>(masm as *mut Assembler, RAX, RAX);
+    Assembler::movq_operand(masm as *mut Assembler, RAX, js_entry_sp_operand);
+    Assembler::testq_register_register(masm as *mut Assembler, RAX, RAX);
     Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut not_outermost_js, LabelDistance::Far);
     MacroAssembler::push_immediate(masm, Immediate::new(JsFrameMarker::OUTERMOST_JSENTRY_FRAME as i32));
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, RAX, RBP);
-    Assembler::movq::<Operand, Register>(masm as *mut Assembler, js_entry_sp_operand, RAX);
+    Assembler::movq(masm as *mut Assembler, RAX, RBP);
+    Assembler::movq_register(masm as *mut Assembler, js_entry_sp_operand, RAX);
     let mut cont = Label::new();
     Assembler::jmp(masm as *mut Assembler, &raw mut cont, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut not_outermost_js);
@@ -574,7 +576,7 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
     );
     // Caught exception: Store result (exception) in the exception
     // field in the JSEnv and return a failure sentinel.
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         MacroAssembler::as_mem_operand(masm, IsolateFieldId::Exception),
         RAX,
@@ -592,7 +594,7 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
     Assembler::bind(masm as *mut Assembler, &raw mut exit);
     // Check if the current stack frame is marked as the outermost JS frame.
     MacroAssembler::pop(masm, RBX);
-    Assembler::cmpq::<Register, Immediate>(
+    Assembler::cmpq_register_immediate(
         masm as *mut Assembler,
         RBX,
         Immediate::new(JsFrameMarker::OUTERMOST_JSENTRY_FRAME as i32),
@@ -609,7 +611,7 @@ pub unsafe fn generate_js_entry_variant(masm: *mut MacroAssembler, type_: StackF
     Assembler::popq(masm as *mut Assembler, R14);
     Assembler::popq(masm as *mut Assembler, R13);
     Assembler::popq(masm as *mut Assembler, R12);
-    Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(2 * SYSTEM_POINTER_SIZE)); // remove markers
+    Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(2 * SYSTEM_POINTER_SIZE)); // remove markers
     // Restore frame pointer and return.
     Assembler::popq(masm as *mut Assembler, RBP);
     Assembler::ret(masm as *mut Assembler, 0);
@@ -673,7 +675,7 @@ pub unsafe fn generate_js_entry_trampoline_helper(masm: *mut MacroAssembler, is_
         // r8  : argc
         // r9  : argv
 
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RDI, (*C_ARG_REGS.p())[2]);
+        Assembler::movq(masm as *mut Assembler, RDI, (*C_ARG_REGS.p())[2]);
         MacroAssembler::move_register(masm, RDX, (*C_ARG_REGS.p())[1]);
         // rdi : function
         // rdx : new_target
@@ -684,13 +686,13 @@ pub unsafe fn generate_js_entry_trampoline_helper(masm: *mut MacroAssembler, is_
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL));
         // Setup the context (we need to use the caller context from the isolate).
         let context_operand = MacroAssembler::as_mem_operand(masm, IsolateFieldId::Context);
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSI, context_operand);
+        Assembler::movq_operand(masm as *mut Assembler, RSI, context_operand);
         // Push the function onto the stack.
         MacroAssembler::push_register(masm, RDI);
         // Load the number of arguments and setup pointer to the arguments.
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RAX, R8);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBX, R9);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, R9, (*C_ARG_REGS.p())[3]); // Temporarily saving the receiver.
+        Assembler::movq(masm as *mut Assembler, RAX, R8);
+        Assembler::movq(masm as *mut Assembler, RBX, R9);
+        Assembler::movq(masm as *mut Assembler, R9, (*C_ARG_REGS.p())[3]); // Temporarily saving the receiver.
         // Current stack contents:
         // [rsp + SYSTEM_POINTER_SIZE]     : Internal frame
         // [rsp]                          : function
@@ -742,7 +744,7 @@ impl Generate {
 
     pub unsafe fn RunMicrotasksTrampoline(masm: *mut MacroAssembler) {
         // C_ARG_REGS[1]: microtask_queue
-        Assembler::movq::<Register, Register>(
+        Assembler::movq(
             masm as *mut Assembler,
             RunMicrotasksDescriptor::microtask_queue_register(),
             (*C_ARG_REGS.p())[1],
@@ -753,17 +755,14 @@ impl Generate {
 
 pub unsafe fn assert_code_is_baseline_allow_clobber(masm: *mut MacroAssembler, code: Register, scratch: Register) {
     // Verify that the code kind is baseline code via the CodeKind.
-    Assembler::movl::<Register, Operand>(
-        masm as *mut Assembler,
-        scratch,
-        field_operand(code, Code::FLAGS_OFFSET as i32),
-    );
+    Assembler::movl(masm as *mut Assembler, scratch, field_operand(code, Code::FLAGS_OFFSET as i32));
     MacroAssembler::decode_field::<{ DECODE_FIELD_SHIFT_CODE_KIND }, { DECODE_FIELD_MASK_CODE_KIND }>(masm, scratch);
-    Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, scratch, Immediate::new(CodeKind::BASELINE as i32));
+    Assembler::cmpl(masm as *mut Assembler, scratch, Immediate::new(CodeKind::BASELINE as i32));
     MacroAssembler::sbx_check(masm, Condition::Equal, AbortReason::ExpectedBaselineData);
 }
 
 pub unsafe fn assert_code_is_baseline(masm: *mut MacroAssembler, code: Register, scratch: Register) {
+    // DCHECK(!are_aliased(code, scratch));
     assert_code_is_baseline_allow_clobber(masm, code, scratch);
 }
 
@@ -785,23 +784,19 @@ pub unsafe fn get_shared_function_info_bytecode_or_baseline(
         field_operand(sfi, offset_of!(SharedFunctionInfo, trusted_function_data) as i32),
         scratch1,
         &initializer_list::of(&[
-            tuple::<InstanceType, *mut Label, LabelDistance>::with_3_u(
+            tuple::with_3_values_0(
                 instance_types::INTERPRETER_DATA_TYPE,
                 &raw mut is_interpreter_data,
                 LabelDistance::Near,
             ),
-            tuple::<InstanceType, *mut Label, LabelDistance>::with_3_u(
+            tuple::with_3_values_0(
                 instance_types::BYTECODE_ARRAY_TYPE,
                 &raw mut is_bytecode_array,
                 LabelDistance::Near,
             ),
-            tuple::<InstanceType, *mut Label, LabelDistance>::with_3_u(
-                instance_types::CODE_TYPE,
-                &raw mut is_code,
-                LabelDistance::Near,
-            ),
+            tuple::with_3_values_0(instance_types::CODE_TYPE, &raw mut is_code, LabelDistance::Near),
         ]),
-        std::ptr::null_mut::<Label>(),
+        ptr::null_mut(),
     );
     // Fallthrough means none of the types matched or the field was invalid.
     // The destination register is zeroed.
@@ -875,7 +870,7 @@ impl Generate {
             debug_suspended_generator,
             SCRATCH_REGISTER,
         );
-        Assembler::cmpq::<Register, Operand>(masm as *mut Assembler, RDX, debug_suspended_generator_operand);
+        Assembler::cmpq_register_operand(masm as *mut Assembler, RDX, debug_suspended_generator_operand);
         Assembler::j(
             masm as *mut Assembler,
             Condition::Equal,
@@ -896,7 +891,7 @@ impl Generate {
         let mut params_array = RBX;
         // Compute actual arguments count value as a formal parameter count without
         // receiver, loaded from the dispatch table entry or shared function info.
-        Assembler::movl::<Register, Operand>(
+        Assembler::movl(
             masm as *mut Assembler,
             R15,
             field_operand(RDI, offset_of!(JSFunction, dispatch_handle) as i32),
@@ -912,9 +907,9 @@ impl Generate {
         // In case the formal parameter count is kDontAdaptArgumentsSentinel the
         // actual arguments count should be set accordingly.
         const { assert!((kDontAdaptArgumentsSentinel as i32) < 0 + kJSArgcReceiverSlots) };
-        Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, argc, Immediate::new(js_parameter_count(0)));
+        Assembler::cmpl(masm as *mut Assembler, argc, Immediate::new(js_parameter_count(0)));
         Assembler::j(masm as *mut Assembler, Condition::GREATER_THAN, &raw mut push_arguments, LabelDistance::Near);
-        Assembler::movl::<Register, Immediate>(masm as *mut Assembler, argc, Immediate::new(js_parameter_count(0)));
+        Assembler::movl(masm as *mut Assembler, argc, Immediate::new(js_parameter_count(0)));
         Assembler::jmp(masm as *mut Assembler, &raw mut done_loop, LabelDistance::Near);
         Assembler::bind(masm as *mut Assembler, &raw mut push_arguments);
         MacroAssembler::load_tagged_field(
@@ -928,7 +923,7 @@ impl Generate {
             *v
         });
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
-        Assembler::decl::<Register>(masm as *mut Assembler, index);
+        Assembler::decl(masm as *mut Assembler, index);
         Assembler::j(masm as *mut Assembler, Condition::LESS_THAN, &raw mut done_loop, LabelDistance::Near);
         MacroAssembler::push_tagged_field(
             masm,
@@ -949,11 +944,11 @@ impl Generate {
             decompr_scratch1,
         );
         // Underlying function needs to have bytecode available.
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             let mut is_baseline = Label::new();
             let mut is_unavailable = Label::new();
             let mut ok = Label::new();
-            let scratch = reassign_register::<Register>(&raw mut params_array);
+            let scratch = reassign_register(&raw mut params_array);
             MacroAssembler::load_tagged_field(
                 masm,
                 scratch,
@@ -1022,7 +1017,7 @@ impl Generate {
 pub unsafe fn leave_interpreter_frame(masm: *mut MacroAssembler, scratch1: Register, scratch2: Register) {
     let params_size = scratch1;
     // Get the size of the formal parameters (in bytes).
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, params_size, {
+    Assembler::movq_operand(masm as *mut Assembler, params_size, {
         rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
         *v
     });
@@ -1033,13 +1028,13 @@ pub unsafe fn leave_interpreter_frame(masm: *mut MacroAssembler, scratch1: Regis
     );
     let actual_params_size = scratch2;
     // Compute the size of the actual parameters (in bytes).
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, actual_params_size, {
+    Assembler::movq_operand(masm as *mut Assembler, actual_params_size, {
         rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
         *v
     });
     // If actual is bigger than formal, then we should use it to free up the stack
     // arguments.
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, params_size, actual_params_size);
+    Assembler::cmpq(masm as *mut Assembler, params_size, actual_params_size);
     Assembler::cmovq(masm as *mut Assembler, Condition::LESS_THAN, params_size, actual_params_size);
     // Leave the frame (also dropping the register file).
     Assembler::leave(masm as *mut Assembler);
@@ -1068,7 +1063,9 @@ pub unsafe fn advance_bytecode_offset_or_return(
     // will restore the original bytecode. In order to simplify the code, we have
     // a backup of it.
     let original_bytecode_offset = scratch2;
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, original_bytecode_offset, bytecode_offset);
+    // DCHECK(!are_aliased(bytecode_array, bytecode_offset, bytecode, bytecode_size_table,
+    //     original_bytecode_offset));
+    Assembler::movq(masm as *mut Assembler, original_bytecode_offset, bytecode_offset);
     MacroAssembler::move_external_reference(
         masm,
         bytecode_size_table,
@@ -1086,7 +1083,7 @@ pub unsafe fn advance_bytecode_offset_or_return(
     // The code to load the next bytecode is common to both wide and extra wide.
     // We can hoist them up here. incl has to happen before testb since it
     // modifies the ZF flag.
-    Assembler::incl::<Register>(masm as *mut Assembler, bytecode_offset);
+    Assembler::incl(masm as *mut Assembler, bytecode_offset);
     Assembler::testb_immediate(masm as *mut Assembler, bytecode, Immediate::new(1));
     Assembler::movzxbq(masm as *mut Assembler, bytecode, {
         rt::local!(v = Operand::construct_with_index(bytecode_array, bytecode_offset, ScaleFactor::Times1, 0));
@@ -1094,7 +1091,7 @@ pub unsafe fn advance_bytecode_offset_or_return(
     });
     Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut extra_wide, LabelDistance::Near);
     // Update table to the wide scaled table.
-    Assembler::addq::<Register, Immediate>(
+    Assembler::addq_immediate_register(
         masm as *mut Assembler,
         bytecode_size_table,
         Immediate::new(BYTE_SIZE * Bytecodes::BYTECODE_COUNT),
@@ -1102,7 +1099,7 @@ pub unsafe fn advance_bytecode_offset_or_return(
     Assembler::jmp(masm as *mut Assembler, &raw mut process_bytecode, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut extra_wide);
     // Update table to the extra wide scaled table.
-    Assembler::addq::<Register, Immediate>(
+    Assembler::addq_immediate_register(
         masm as *mut Assembler,
         bytecode_size_table,
         Immediate::new(2 * BYTE_SIZE * Bytecodes::BYTECODE_COUNT),
@@ -1120,15 +1117,15 @@ pub unsafe fn advance_bytecode_offset_or_return(
     Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut not_jump_loop, LabelDistance::Near);
     // We need to restore the original bytecode_offset since we might have
     // increased it to skip the wide / extra-wide prefix bytecode.
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, bytecode_offset, original_bytecode_offset);
+    Assembler::movq(masm as *mut Assembler, bytecode_offset, original_bytecode_offset);
     Assembler::jmp(masm as *mut Assembler, &raw mut end, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut not_jump_loop);
     // Otherwise, load the size of the current bytecode and advance the offset.
-    Assembler::movzxbl::<Operand>(masm as *mut Assembler, SCRATCH_REGISTER, {
+    Assembler::movzxbl_operand(masm as *mut Assembler, SCRATCH_REGISTER, {
         rt::local!(v = Operand::construct_with_index(bytecode_size_table, bytecode, ScaleFactor::Times1, 0));
         *v
     });
-    Assembler::addl::<Register, Register>(masm as *mut Assembler, bytecode_offset, SCRATCH_REGISTER);
+    Assembler::addl(masm as *mut Assembler, bytecode_offset, SCRATCH_REGISTER);
     Assembler::bind(masm as *mut Assembler, &raw mut end);
 }
 
@@ -1236,7 +1233,7 @@ impl Generate {
         );
         reset_feedback_vector_osr_urgency(masm, feedback_vector, SCRATCH_REGISTER);
         // Increment invocation count for the function.
-        Assembler::incl::<Operand>(
+        Assembler::incl(
             masm as *mut Assembler,
             field_operand(feedback_vector, offset_of!(FeedbackVector, invocation_count) as i32),
         );
@@ -1251,7 +1248,7 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut push_stack_frame);
         let _frame_scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL));
         Assembler::pushq(masm as *mut Assembler, RBP); // Caller's frame pointer.
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBP, RSP);
+        Assembler::movq(masm as *mut Assembler, RBP, RSP);
         MacroAssembler::push_register(masm, CONTEXT_REGISTER); // Callee's context.
         MacroAssembler::push_register(masm, JAVA_SCRIPT_CALL_TARGET_REGISTER); // Callee's JS function.
         MacroAssembler::push_register(masm, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER); // Actual argument count.
@@ -1270,7 +1267,7 @@ impl Generate {
         // Allocate the local and temporary register file on the stack.
         let mut stack_overflow = Label::new();
         // Load frame size from the BytecodeArray object.
-        Assembler::movl::<Register, Operand>(
+        Assembler::movl(
             masm as *mut Assembler,
             RCX,
             field_operand(INTERPRETER_BYTECODE_ARRAY_REGISTER, offset_of!(BytecodeArray, frame_size) as i32),
@@ -1285,9 +1282,9 @@ impl Generate {
             *v
         });
         // Do a stack check to ensure we don't go over the limit.
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RAX, RSP);
-        Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, RAX, R11);
-        Assembler::cmpq::<Register, Operand>(
+        Assembler::movq(masm as *mut Assembler, RAX, RSP);
+        Assembler::subq_ps_register_register(masm as *mut Assembler, RAX, R11);
+        Assembler::cmpq_register_operand(
             masm as *mut Assembler,
             RAX,
             MacroAssembler::stack_limit_as_operand(masm, StackLimitKind::RealStackLimit),
@@ -1303,7 +1300,7 @@ impl Generate {
         MacroAssembler::push_register(masm, INTERPRETER_ACCUMULATOR_REGISTER);
         // Continue loop if not done.
         Assembler::bind(masm as *mut Assembler, &raw mut loop_check);
-        Assembler::subq_ps::<Register, Immediate>(masm as *mut Assembler, RCX, Immediate::new(SYSTEM_POINTER_SIZE));
+        Assembler::subq_ps_immediate(masm as *mut Assembler, RCX, Immediate::new(SYSTEM_POINTER_SIZE));
         Assembler::j(masm as *mut Assembler, Condition::GreaterEqual, &raw mut loop_header, LabelDistance::Near);
         // If the bytecode array has a valid incoming new target or generator object
         // register, initialize it with incoming value which was passed in rdx.
@@ -1316,14 +1313,14 @@ impl Generate {
                 offset_of!(BytecodeArray, incoming_new_target_or_generator_register) as i32,
             ),
         );
-        Assembler::testl::<Register, Register>(masm as *mut Assembler, RCX, RCX);
+        Assembler::testl(masm as *mut Assembler, RCX, RCX);
         Assembler::j(
             masm as *mut Assembler,
             Condition::ZERO,
             &raw mut no_incoming_new_target_or_generator_register,
             LabelDistance::Near,
         );
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct_with_index(RBP, RCX, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
@@ -1351,7 +1348,7 @@ impl Generate {
         // TODO(solanes): Merge with the real stack limit check above.
         let mut stack_check_interrupt = Label::new();
         let mut after_stack_check_interrupt = Label::new();
-        Assembler::cmpq::<Register, Operand>(
+        Assembler::cmpq_register_operand(
             masm as *mut Assembler,
             RSP,
             MacroAssembler::stack_limit_as_operand(masm, StackLimitKind::InterruptStackLimit),
@@ -1382,7 +1379,7 @@ impl Generate {
             );
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, JAVA_SCRIPT_CALL_CODE_START_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, JAVA_SCRIPT_CALL_CODE_START_REGISTER, {
             rt::local!(
                 v = Operand::construct_with_index(
                     INTERPRETER_DISPATCH_TABLE_REGISTER,
@@ -1408,6 +1405,7 @@ impl Generate {
                 AssemblerBase::pc_offset(masm as *const AssemblerBase),
             );
         } else {
+            rt::dcheck!(matches!(mode, InterpreterEntryTrampolineMode::ForProfiling));
             // Both versions must be the same up to this point otherwise the builtins
             // will not be interchangable.
             check_eq!(
@@ -1424,7 +1422,7 @@ impl Generate {
         // or the interpreter tail calling a builtin and then a dispatch.
 
         // Get bytecode array and bytecode offset from the stack frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
@@ -1467,7 +1465,7 @@ impl Generate {
         MacroAssembler::call_runtime_with_num_arguments(masm, FunctionId::BytecodeBudgetInterrupt_Ignition, 1);
         // After the call, restore the bytecode array, bytecode offset and accumulator
         // registers again.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
@@ -1493,7 +1491,7 @@ impl Generate {
         // After the call, restore the bytecode array, bytecode offset and accumulator
         // registers again. Also, restore the bytecode offset in the stack to its
         // previous value.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
@@ -1504,7 +1502,7 @@ impl Generate {
         );
         MacroAssembler::load_root(masm, INTERPRETER_ACCUMULATOR_REGISTER, RootIndex::UndefinedValue);
         MacroAssembler::smi_tag_with_src(masm, RCX, INTERPRETER_BYTECODE_OFFSET_REGISTER);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP));
@@ -1531,7 +1529,7 @@ pub unsafe fn generate_interpreter_push_args(
     scratch: Register,
 ) {
     // Find the argument with lowest address.
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, scratch, num_args);
+    Assembler::movq(masm as *mut Assembler, scratch, num_args);
     Assembler::negq(masm as *mut Assembler, scratch);
     Assembler::leaq(masm as *mut Assembler, start_address, {
         rt::local!(
@@ -1554,6 +1552,7 @@ impl Generate {
         receiver_mode: ConvertReceiverMode,
         mode: InterpreterPushArgsMode,
     ) {
+        rt::dcheck!(!matches!(mode, InterpreterPushArgsMode::ArrayFunction));
         // ----------- S t a t e -------------
         //  -- rax : the number of arguments
         //  -- rbx : the address of the first argument to be pushed. Subsequent
@@ -1564,11 +1563,11 @@ impl Generate {
         let mut stack_overflow = Label::new();
         if matches!(mode, InterpreterPushArgsMode::WithFinalSpread) {
             // The spread argument should not be pushed.
-            Assembler::decl::<Register>(masm as *mut Assembler, RAX);
+            Assembler::decl(masm as *mut Assembler, RAX);
         }
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, RCX, RAX);
+        Assembler::movl(masm as *mut Assembler, RCX, RAX);
         if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) {
-            Assembler::decl::<Register>(masm as *mut Assembler, RCX); // Exclude receiver.
+            Assembler::decl(masm as *mut Assembler, RCX); // Exclude receiver.
         }
         // Add a stack check before pushing arguments.
         MacroAssembler::stack_overflow_check(masm, RCX, &raw mut stack_overflow, LabelDistance::Far);
@@ -1584,7 +1583,7 @@ impl Generate {
             // Pass the spread in the register rbx.
             // rbx already points to the penultime argument, the spread
             // is below that.
-            Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+            Assembler::movq_operand(masm as *mut Assembler, RBX, {
                 rt::local!(v = Operand::construct(RBX, -SYSTEM_POINTER_SIZE));
                 *v
             });
@@ -1621,7 +1620,7 @@ impl Generate {
         MacroAssembler::pop_return_address_to(masm, SCRATCH_REGISTER);
         if matches!(mode, InterpreterPushArgsMode::WithFinalSpread) {
             // The spread argument should not be pushed.
-            Assembler::decl::<Register>(masm as *mut Assembler, RAX);
+            Assembler::decl(masm as *mut Assembler, RAX);
         }
         // rcx and r8 will be modified.
         let argc_without_receiver = R11;
@@ -1634,7 +1633,7 @@ impl Generate {
         MacroAssembler::push_immediate(masm, Immediate::new(0));
         if matches!(mode, InterpreterPushArgsMode::WithFinalSpread) {
             // Pass the spread in the register rbx.
-            Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+            Assembler::movq_operand(masm as *mut Assembler, RBX, {
                 rt::local!(v = Operand::construct(RCX, -SYSTEM_POINTER_SIZE));
                 *v
             });
@@ -1652,6 +1651,7 @@ impl Generate {
             // Call the constructor (rax, rdx, rdi passed on).
             MacroAssembler::tail_call_builtin(masm, builtin::ConstructWithSpread);
         } else {
+            rt::dcheck!(matches!(mode, InterpreterPushArgsMode::Other));
             // Call the constructor (rax, rdx, rdi passed on).
             MacroAssembler::tail_call_builtin(masm, builtin::Construct);
         }
@@ -1672,17 +1672,17 @@ impl Generate {
         // Load the frame pointer into rcx.
         match which_frame {
             ForwardWhichFrame::CurrentFrame => {
-                Assembler::movq::<Register, Register>(masm as *mut Assembler, RCX, RBP);
+                Assembler::movq(masm as *mut Assembler, RCX, RBP);
             }
             ForwardWhichFrame::ParentFrame => {
-                Assembler::movq::<Register, Operand>(masm as *mut Assembler, RCX, {
+                Assembler::movq_operand(masm as *mut Assembler, RCX, {
                     rt::local!(v = Operand::construct(RBP, CommonFrameConstants::CALLER_FP_OFFSET));
                     *v
                 });
             }
         }
         // Load the argument count into rax.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RCX, StandardFrameConstants::ARG_C_OFFSET));
             *v
         });
@@ -1692,7 +1692,7 @@ impl Generate {
         MacroAssembler::pop_return_address_to(masm, SCRATCH_REGISTER);
         // Point rcx to the base of the argument list to forward, excluding the
         // receiver.
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             masm as *mut Assembler,
             RCX,
             Immediate::new((CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP + 1) * SYSTEM_POINTER_SIZE),
@@ -1739,7 +1739,7 @@ pub unsafe fn new_implicit_receiver(masm: *mut MacroAssembler) {
     MacroAssembler::push_register(masm, RDI); // Target
     MacroAssembler::call_builtin(masm, builtin::FastNewObject);
     // Save result.
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, implicit_receiver, RAX);
+    Assembler::movq(masm as *mut Assembler, implicit_receiver, RAX);
     // Restore live registers.
     MacroAssembler::pop(masm, RDI);
     MacroAssembler::pop(masm, RDX);
@@ -1747,7 +1747,7 @@ pub unsafe fn new_implicit_receiver(masm: *mut MacroAssembler) {
     MacroAssembler::smi_untag_unsigned(masm, RAX);
     // Patch implicit receiver (in arguments)
     // first argument
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RSP, 0));
@@ -1756,7 +1756,7 @@ pub unsafe fn new_implicit_receiver(masm: *mut MacroAssembler) {
         implicit_receiver,
     );
     // Patch second implicit (in construct frame)
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, FastConstructFrameConstants::IMPLICIT_RECEIVER_OFFSET));
@@ -1765,7 +1765,7 @@ pub unsafe fn new_implicit_receiver(masm: *mut MacroAssembler) {
         implicit_receiver,
     );
     // Restore context.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSI, {
+    Assembler::movq_operand(masm as *mut Assembler, RSI, {
         rt::local!(v = Operand::construct(RBP, FastConstructFrameConstants::CONTEXT_OFFSET));
         *v
     });
@@ -1816,7 +1816,7 @@ impl Generate {
             shared_function_info,
             field_operand(RDI, offset_of!(JSFunction, shared_function_info) as i32),
         );
-        Assembler::testl::<Operand, Immediate>(
+        Assembler::testl(
             masm as *mut Assembler,
             field_operand_tagged_register(shared_function_info, offset_of!(SharedFunctionInfo, flags) as i32),
             Immediate::new(<BitField<bool, 23, 1>>::MASK_BOOL as i32),
@@ -1824,7 +1824,7 @@ impl Generate {
         Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut builtin_call, LabelDistance::Far);
         // Check if we need to create an implicit receiver.
         let mut not_create_implicit_receiver = Label::new();
-        Assembler::movl::<Register, Operand>(
+        Assembler::movl(
             masm as *mut Assembler,
             SCRATCH_REGISTER,
             field_operand_tagged_register(shared_function_info, offset_of!(SharedFunctionInfo, flags) as i32),
@@ -1877,7 +1877,7 @@ impl Generate {
         // Throw away the result of the constructor invocation and use the
         // on-stack receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RBP, FastConstructFrameConstants::IMPLICIT_RECEIVER_OFFSET));
             *v
         });
@@ -1899,7 +1899,7 @@ impl Generate {
         );
         Assembler::jmp(masm as *mut Assembler, &raw mut use_receiver, LabelDistance::Far);
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSI, {
+        Assembler::movq_operand(masm as *mut Assembler, RSI, {
             rt::local!(v = Operand::construct(RBP, ConstructFrameConstants::CONTEXT_OFFSET));
             *v
         });
@@ -1939,11 +1939,12 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
     let interpreter_entry_return_pc_offset = Heap::interpreter_entry_return_pc_offset(Isolate::heap_mut(
         MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase),
     ));
+    // DCHECK_NE(interpreter_entry_return_pc_offset, Smi::zero());
     // If the SFI function_data is an InterpreterData, the function will have a
     // custom copy of the interpreter entry trampoline for profiling. If so,
     // get the custom trampoline, otherwise grab the entry address of the global
     // trampoline.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+    Assembler::movq_operand(masm as *mut Assembler, RBX, {
         rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
         *v
     });
@@ -1959,12 +1960,12 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
         RBX,
         field_operand(shared_function_info, offset_of!(SharedFunctionInfo, trusted_function_data) as i32),
         SCRATCH_REGISTER,
-        &initializer_list::of(&[tuple::<InstanceType, *mut Label, LabelDistance>::with_3_u(
+        &initializer_list::of(&[tuple::with_3_values_0(
             instance_types::INTERPRETER_DATA_TYPE,
             &raw mut is_interpreter_data,
             LabelDistance::Near,
         )]),
-        std::ptr::null_mut::<Label>(),
+        ptr::null_mut(),
     );
     Assembler::jmp(masm as *mut Assembler, &raw mut builtin_trampoline, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut is_interpreter_data);
@@ -1973,7 +1974,7 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
     Assembler::jmp(masm as *mut Assembler, &raw mut trampoline_loaded, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut builtin_trampoline);
     // TODO(jgruber): Replace this by a lookup in the builtin entry table.
-    Assembler::movq::<Register, Operand>(
+    Assembler::movq_operand(
         masm as *mut Assembler,
         RBX,
         MacroAssembler::external_reference_as_operand_external_reference(
@@ -1985,12 +1986,12 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
         ),
     );
     Assembler::bind(masm as *mut Assembler, &raw mut trampoline_loaded);
-    Assembler::addq::<Register, Immediate>(
+    Assembler::addq_immediate_register(
         masm as *mut Assembler,
         RBX,
         Immediate::new(interpreter_entry_return_pc_offset.value()),
     );
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, RBX);
+    Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, RBX);
     // Initialize dispatch table register.
     MacroAssembler::move_external_reference(
         masm,
@@ -2000,11 +2001,11 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
         )),
     );
     // Get the bytecode array pointer from the frame.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
         rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
         *v
     });
-    if FlagValues::DEBUG_CODE.to_bool() {
+    if FlagValues::DEBUG_CODE.to_value() {
         // Check function data field is actually a BytecodeArray object.
         MacroAssembler::is_object_type(
             masm,
@@ -2018,9 +2019,9 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
         rt::local!(v = Operand::construct(RBP, InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP));
         *v
     });
-    if FlagValues::DEBUG_CODE.to_bool() {
+    if FlagValues::DEBUG_CODE.to_value() {
         let mut okay = Label::new();
-        Assembler::cmpq::<Register, Immediate>(
+        Assembler::cmpq_register_immediate(
             masm as *mut Assembler,
             INTERPRETER_BYTECODE_OFFSET_REGISTER,
             Immediate::new(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG),
@@ -2041,7 +2042,7 @@ pub unsafe fn generate_interpreter_enter_bytecode(masm: *mut MacroAssembler) {
         );
         *v
     });
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, JAVA_SCRIPT_CALL_CODE_START_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, JAVA_SCRIPT_CALL_CODE_START_REGISTER, {
         rt::local!(
             v = Operand::construct_with_index(
                 INTERPRETER_DISPATCH_TABLE_REGISTER,
@@ -2064,7 +2065,7 @@ impl Generate {
             AssemblerBase::pc_offset(masm as *const AssemblerBase),
         );
         // Get bytecode array and bytecode offset from the stack frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
@@ -2074,7 +2075,7 @@ impl Generate {
         });
         let mut enter_bytecode = Label::new();
         let mut function_entry_bytecode = Label::new();
-        Assembler::cmpq::<Register, Immediate>(
+        Assembler::cmpq_register_immediate(
             masm as *mut Assembler,
             INTERPRETER_BYTECODE_OFFSET_REGISTER,
             Immediate::new(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG + FUNCTION_ENTRY_BYTECODE_OFFSET),
@@ -2106,7 +2107,7 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut enter_bytecode);
         // Convert new bytecode offset to a Smi and save in the stackframe.
         MacroAssembler::smi_tag(masm, INTERPRETER_BYTECODE_OFFSET_REGISTER);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP));
@@ -2160,7 +2161,7 @@ impl Generate {
         );
         reset_feedback_vector_osr_urgency(masm, feedback_vector, SCRATCH_REGISTER);
         // Increment invocation count for the function.
-        Assembler::incl::<Operand>(
+        Assembler::incl(
             masm as *mut Assembler,
             field_operand(feedback_vector, offset_of!(FeedbackVector, invocation_count) as i32),
         );
@@ -2178,6 +2179,8 @@ impl Generate {
         );
         let callee_js_function =
             descriptor.get_register_parameter(BaselineOutOfLinePrologueDescriptorParameterIndices::Closure as i32);
+        // DCHECK_EQ(callee_js_function, JAVA_SCRIPT_CALL_TARGET_REGISTER);
+        // DCHECK_EQ(callee_js_function, JS_FUNCTION_REGISTER);
         reset_js_function_age(masm, callee_js_function);
         MacroAssembler::push_register(masm, callee_js_function); // Callee's JS function.
         MacroAssembler::push_register(
@@ -2209,8 +2212,9 @@ impl Generate {
         // TODO(v8:11429): Backport this folded check to the
         // InterpreterEntryTrampoline.
         MacroAssembler::move_register(masm, SCRATCH_REGISTER, RSP);
-        Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, frame_size);
-        Assembler::cmpq::<Register, Operand>(
+        // DCHECK_NE(frame_size, new_target);
+        Assembler::subq_ps_register_register(masm as *mut Assembler, SCRATCH_REGISTER, frame_size);
+        Assembler::cmpq_register_operand(
             masm as *mut Assembler,
             SCRATCH_REGISTER,
             MacroAssembler::stack_limit_as_operand(masm, StackLimitKind::InterruptStackLimit),
@@ -2280,11 +2284,11 @@ pub unsafe fn generate_continue_to_builtin_helper(
     if with_result {
         if javascript_builtin {
             // SCRATCH_REGISTER is not included in the allocateable registers.
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, RAX);
+            Assembler::movq(masm as *mut Assembler, SCRATCH_REGISTER, RAX);
         } else {
             // Overwrite the hole inserted by the deoptimizer with the return value
             // from the LAZY deopt point.
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(
@@ -2304,9 +2308,9 @@ pub unsafe fn generate_continue_to_builtin_helper(
     let mut i = allocatable_register_count.wrapping_sub(1);
     while i >= 0 {
         let code = RegisterConfiguration::get_allocatable_general_code(config, i);
-        Assembler::popq(masm as *mut Assembler, RegisterBase::<Register>::from_code(code as i8));
+        Assembler::popq(masm as *mut Assembler, RegisterBase::from_code(code as i8));
         if javascript_builtin && code == JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER.base.code() as i32 {
-            MacroAssembler::smi_untag_unsigned(masm, RegisterBase::<Register>::from_code(code as i8));
+            MacroAssembler::smi_untag_unsigned(masm, RegisterBase::from_code(code as i8));
         }
         i -= 1;
     }
@@ -2314,7 +2318,7 @@ pub unsafe fn generate_continue_to_builtin_helper(
         // Overwrite the hole inserted by the deoptimizer with the return value from
         // the LAZY deopt point. rax contains the arguments count, the return value
         // from LAZY is always the last argument.
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(
@@ -2331,7 +2335,7 @@ pub unsafe fn generate_continue_to_builtin_helper(
             SCRATCH_REGISTER,
         );
     }
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBP, {
+    Assembler::movq_operand(masm as *mut Assembler, RBP, {
         rt::local!(v = Operand::construct(RSP, BuiltinContinuationFrameConstants::FIXED_FRAME_SIZE_FROM_FP));
         *v
     });
@@ -2345,7 +2349,7 @@ pub unsafe fn generate_continue_to_builtin_helper(
     // address of the builtin from the builtins table, and then jump to this
     // address
     Assembler::popq(masm as *mut Assembler, SCRATCH_REGISTER);
-    Assembler::movq::<Register, Operand>(
+    Assembler::movq_operand(
         masm as *mut Assembler,
         SCRATCH_REGISTER,
         MacroAssembler::entry_from_builtin_index_as_operand(masm, SCRATCH_REGISTER),
@@ -2377,7 +2381,8 @@ impl Generate {
             MacroAssembler::call_runtime(masm, FunctionId::NotifyDeoptimized);
             // Tear down internal frame.
         }
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        // DCHECK_EQ(INTERPRETER_ACCUMULATOR_REGISTER.code(), rax.code());
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RSP, PC_ON_STACK_SIZE));
             *v
         });
@@ -2394,6 +2399,7 @@ pub unsafe fn generate_call(
 ) {
     let mut map = RCX;
     let instance_type = RDX;
+    // DCHECK(!are_aliased(argc, target, map, instance_type));
     let mut non_callable = Label::new();
     let mut class_constructor = Label::new();
     MacroAssembler::jump_if_smi(masm, target, &raw mut non_callable, LabelDistance::Far);
@@ -2414,13 +2420,10 @@ pub unsafe fn generate_call(
     MacroAssembler::tail_call_builtin_with_cc(masm, builtin::CallBoundFunction, Condition::Equal);
     // Check if target has a [[Call]] internal method.
     let flags = RCX;
-    Assembler::movzxbl::<Operand>(masm as *mut Assembler, flags, field_operand(map, offset_of!(Map, bit_field) as i32));
+    rt::dcheck!(!are_aliased(argc, target, flags));
+    Assembler::movzxbl_operand(masm as *mut Assembler, flags, field_operand(map, offset_of!(Map, bit_field) as i32));
     map = NO_REG;
-    Assembler::testl::<Register, Immediate>(
-        masm as *mut Assembler,
-        flags,
-        Immediate::new(BitField::<bool, 0, 1, u8>::MASK_BOOL as i32),
-    );
+    Assembler::testl(masm as *mut Assembler, flags, Immediate::new(BitField::<bool, 0, 1, u8>::MASK_BOOL as i32));
     Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut non_callable, LabelDistance::Near);
     // Check if target is a proxy and call CallProxy external builtin
     Assembler::cmpw_register(
@@ -2449,7 +2452,7 @@ pub unsafe fn generate_call(
     // not we raise an exception).
     // Overwrite the original receiver with the (original) target.
     let args = StackArgumentsAccessor::new(RAX);
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         StackArgumentsAccessor::get_receiver_operand(&raw const args),
         target,
@@ -2467,7 +2470,7 @@ pub unsafe fn generate_call(
             MacroAssembler::call_runtime(masm, FunctionId::ThrowCalledNonCallable);
         } else {
             // Use the more specific error for Function.prototype.call/apply
-            MacroAssembler::load_root(masm, RDX, *optional::<RootIndex>::value_mut(&raw mut error_string_root));
+            MacroAssembler::load_root(masm, RDX, *optional::value_mut(&raw mut error_string_root));
             MacroAssembler::push_register(masm, target);
             MacroAssembler::push_register(masm, RDX);
             MacroAssembler::call_runtime(masm, FunctionId::ThrowTargetNonFunction);
@@ -2501,26 +2504,14 @@ impl Generate {
         let mut no_this_arg = Label::new();
         let args = StackArgumentsAccessor::new(RAX);
         MacroAssembler::load_root(masm, RDX, RootIndex::UndefinedValue);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBX, RDX);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDI,
-            StackArgumentsAccessor::index(&raw const args, 0),
-        );
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(0)));
+        Assembler::movq(masm as *mut Assembler, RBX, RDX);
+        Assembler::movq_operand(masm as *mut Assembler, RDI, StackArgumentsAccessor::index(&raw const args, 0));
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(0)));
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut no_this_arg, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDX,
-            StackArgumentsAccessor::index(&raw const args, 1),
-        );
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
+        Assembler::movq_operand(masm as *mut Assembler, RDX, StackArgumentsAccessor::index(&raw const args, 1));
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut no_arg_array, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RBX,
-            StackArgumentsAccessor::index(&raw const args, 2),
-        );
+        Assembler::movq_operand(masm as *mut Assembler, RBX, StackArgumentsAccessor::index(&raw const args, 2));
         Assembler::bind(masm as *mut Assembler, &raw mut no_arg_array);
         Assembler::bind(masm as *mut Assembler, &raw mut no_this_arg);
         MacroAssembler::drop_arguments_and_push_new_receiver(masm, RAX, RDX, RCX);
@@ -2552,7 +2543,7 @@ impl Generate {
             RAX,
             target,
             ConvertReceiverMode::Any,
-            optional::<RootIndex>::from_v(RootIndex::Function_prototype_apply_string),
+            optional::from_value(RootIndex::Function_prototype_apply_string),
         );
     }
 
@@ -2568,7 +2559,7 @@ impl Generate {
 
         // 1. Get the callable to call (passed as receiver) from the stack.
         let args = StackArgumentsAccessor::new(RAX);
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RDI,
             StackArgumentsAccessor::get_receiver_operand(&raw const args),
@@ -2578,10 +2569,10 @@ impl Generate {
         MacroAssembler::pop(masm, SCRATCH_REGISTER);
         // 3. Make sure we have at least one argument.
         let mut done = Label::new();
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(0)));
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(0)));
         Assembler::j(masm as *mut Assembler, Condition::Greater, &raw mut done, LabelDistance::Near);
         MacroAssembler::push_root(masm, RootIndex::UndefinedValue);
-        Assembler::incq::<Register>(masm as *mut Assembler, RAX);
+        Assembler::incq_register(masm as *mut Assembler, RAX);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         // 4. Push back the return address one slot down on the stack (overwriting the
         // original callable), making the original first argument the new receiver.
@@ -2597,7 +2588,7 @@ impl Generate {
             RAX,
             target,
             ConvertReceiverMode::Any,
-            optional::<RootIndex>::from_v(RootIndex::Function_prototype_call_string),
+            optional::from_value(RootIndex::Function_prototype_call_string),
         );
     }
 
@@ -2617,28 +2608,16 @@ impl Generate {
         let mut done = Label::new();
         let args = StackArgumentsAccessor::new(RAX);
         MacroAssembler::load_root(masm, RDI, RootIndex::UndefinedValue);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RDX, RDI);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBX, RDI);
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
+        Assembler::movq(masm as *mut Assembler, RDX, RDI);
+        Assembler::movq(masm as *mut Assembler, RBX, RDI);
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
         Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDI,
-            StackArgumentsAccessor::index(&raw const args, 1),
-        ); // target
+        Assembler::movq_operand(masm as *mut Assembler, RDI, StackArgumentsAccessor::index(&raw const args, 1)); // target
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDX,
-            StackArgumentsAccessor::index(&raw const args, 2),
-        ); // thisArgument
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(3)));
+        Assembler::movq_operand(masm as *mut Assembler, RDX, StackArgumentsAccessor::index(&raw const args, 2)); // thisArgument
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(3)));
         Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RBX,
-            StackArgumentsAccessor::index(&raw const args, 3),
-        ); // argumentsList
+        Assembler::movq_operand(masm as *mut Assembler, RBX, StackArgumentsAccessor::index(&raw const args, 3)); // argumentsList
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         MacroAssembler::drop_arguments_and_push_new_receiver(masm, RAX, RDX, RCX);
         // ----------- S t a t e -------------
@@ -2673,29 +2652,17 @@ impl Generate {
         let mut done = Label::new();
         let args = StackArgumentsAccessor::new(RAX);
         MacroAssembler::load_root(masm, RDI, RootIndex::UndefinedValue);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RDX, RDI);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBX, RDI);
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
+        Assembler::movq(masm as *mut Assembler, RDX, RDI);
+        Assembler::movq(masm as *mut Assembler, RBX, RDI);
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(1)));
         Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDI,
-            StackArgumentsAccessor::index(&raw const args, 1),
-        ); // target
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RDX, RDI); // new.target defaults to target
+        Assembler::movq_operand(masm as *mut Assembler, RDI, StackArgumentsAccessor::index(&raw const args, 1)); // target
+        Assembler::movq(masm as *mut Assembler, RDX, RDI); // new.target defaults to target
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RBX,
-            StackArgumentsAccessor::index(&raw const args, 2),
-        ); // argumentsList
-        Assembler::cmpq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(3)));
+        Assembler::movq_operand(masm as *mut Assembler, RBX, StackArgumentsAccessor::index(&raw const args, 2)); // argumentsList
+        Assembler::cmpq_register_immediate(masm as *mut Assembler, RAX, Immediate::new(js_parameter_count(3)));
         Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut done, LabelDistance::Near);
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            RDX,
-            StackArgumentsAccessor::index(&raw const args, 3),
-        ); // new.target
+        Assembler::movq_operand(masm as *mut Assembler, RDX, StackArgumentsAccessor::index(&raw const args, 3)); // new.target
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         MacroAssembler::drop_arguments_and_push_new_receiver_operand(
             masm,
@@ -2736,11 +2703,12 @@ pub unsafe fn generate_allocate_space_and_shift_existing_arguments(
     scratch1: Register,
     scratch2: Register,
 ) {
+    // DCHECK(!are_aliased(count, argc_in_out, pointer_to_new_space_out, scratch1, scratch2, SCRATCH_REGISTER));
     // Use pointer_to_new_space_out as scratch until we set it to the correct
     // value at the end.
     let old_rsp = pointer_to_new_space_out;
     let new_space = SCRATCH_REGISTER;
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, old_rsp, RSP);
+    Assembler::movq(masm as *mut Assembler, old_rsp, RSP);
     Assembler::leaq(masm as *mut Assembler, new_space, {
         rt::local!(v = Operand::construct_with_scale(count, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
         *v
@@ -2754,11 +2722,11 @@ pub unsafe fn generate_allocate_space_and_shift_existing_arguments(
     MacroAssembler::move_(masm, current, 0);
     Assembler::jmp(masm as *mut Assembler, &raw mut entry, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, value, {
+    Assembler::movq_operand(masm as *mut Assembler, value, {
         rt::local!(v = Operand::construct_with_index(old_rsp, current, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
         *v
     });
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct_with_index(RSP, current, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
@@ -2766,9 +2734,9 @@ pub unsafe fn generate_allocate_space_and_shift_existing_arguments(
         },
         value,
     );
-    Assembler::incq::<Register>(masm as *mut Assembler, current);
+    Assembler::incq_register(masm as *mut Assembler, current);
     Assembler::bind(masm as *mut Assembler, &raw mut entry);
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, current, copy_count);
+    Assembler::cmpq(masm as *mut Assembler, current, copy_count);
     Assembler::j(masm as *mut Assembler, Condition::LessEqual, &raw mut loop_, LabelDistance::Near);
     // Point to the next free slot above the shifted arguments (copy_count + 1
     // slot for the return address).
@@ -2786,7 +2754,7 @@ pub unsafe fn generate_allocate_space_and_shift_existing_arguments(
     // We use addl instead of addq here because we can omit REX.W, saving 1 byte.
     // We are especially constrained here because we are close to reaching the
     // limit for a near jump to the stackoverflow label, so every byte counts.
-    Assembler::addl::<Register, Register>(masm as *mut Assembler, argc_in_out, count); // Update total number of arguments.
+    Assembler::addl(masm as *mut Assembler, argc_in_out, count); // Update total number of arguments.
 }
 
 impl Generate {
@@ -2801,7 +2769,7 @@ impl Generate {
         //  -- rsp[0] : return address
         // -----------------------------------
 
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             // Allow rbx to be a FixedArray, or a FixedDoubleArray if rcx == 0.
             let mut ok = Label::new();
             let mut fail = Label::new();
@@ -2838,7 +2806,7 @@ impl Generate {
         let mut push = Label::new();
         let mut loop_ = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
-        Assembler::cmpl::<Register, Register>(masm as *mut Assembler, current, num);
+        Assembler::cmpl(masm as *mut Assembler, current, num);
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut done, LabelDistance::Near);
         // Turn the hole into undefined as we go.
         MacroAssembler::load_tagged_field(
@@ -2855,7 +2823,7 @@ impl Generate {
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut push, LabelDistance::Near);
         MacroAssembler::load_root(masm, value, RootIndex::UndefinedValue);
         Assembler::bind(masm as *mut Assembler, &raw mut push);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct_with_index(dest, current, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
@@ -2863,7 +2831,7 @@ impl Generate {
             },
             value,
         );
-        Assembler::incl::<Register>(masm as *mut Assembler, current);
+        Assembler::incl(masm as *mut Assembler, current);
         Assembler::jmp(masm as *mut Assembler, &raw mut loop_, LabelDistance::Far);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         // Tail-call to the actual Call or Construct builtin.
@@ -2887,7 +2855,7 @@ impl Generate {
         // - return address
         MacroAssembler::push_register(masm, SCRATCH_REGISTER);
         // - adjust arg count
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             masm as *mut Assembler,
             RAX,
             Immediate::new(SuperSpreadArgs::NUM_EXTRA_ARGS - 1),
@@ -2935,12 +2903,12 @@ impl Generate {
         }
         let mut stack_done = Label::new();
         let mut stack_overflow = Label::new();
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, R8, {
+        Assembler::movq_operand(masm as *mut Assembler, R8, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
             *v
         });
         Assembler::decq(masm as *mut Assembler, R8); // Exclude receiver.
-        Assembler::subl::<Register, Register>(masm as *mut Assembler, R8, RCX);
+        Assembler::subl(masm as *mut Assembler, R8, RCX);
         Assembler::j(masm as *mut Assembler, Condition::LessEqual, &raw mut stack_done, LabelDistance::Far);
         // ----------- S t a t e -------------
         //  -- rax : the number of arguments already in the stack
@@ -2971,7 +2939,7 @@ impl Generate {
             );
             *v
         });
-        Assembler::addq::<Register, Register>(masm as *mut Assembler, RCX, RBP);
+        Assembler::addq_register_register(masm as *mut Assembler, RCX, RBP);
         // Copy the additional caller arguments onto the stack.
         // TODO(victorgomes): Consider using forward order as potentially more cache
         // friendly.
@@ -2981,11 +2949,11 @@ impl Generate {
         let mut loop_ = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
         Assembler::decq(masm as *mut Assembler, num);
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct_with_index(src, num, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
             *v
         });
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct_with_index(dest, num, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, 0));
@@ -3025,7 +2993,7 @@ impl Generate {
         MacroAssembler::load_tagged_field(masm, RSI, field_operand(RDI, offset_of!(JSFunction, context) as i32));
         // We need to convert the receiver for non-native sloppy mode functions.
         let mut done_convert = Label::new();
-        Assembler::testl::<Operand, Immediate>(
+        Assembler::testl(
             masm as *mut Assembler,
             field_operand(RDX, offset_of!(SharedFunctionInfo, flags) as i32),
             Immediate::new((<BitField<bool, 5, 1>>::MASK_BOOL | <BitField<bool, 6, 1>>::MASK_BOOL) as i32),
@@ -3044,7 +3012,7 @@ impl Generate {
         } else {
             let mut convert_to_object = Label::new();
             let mut convert_receiver = Label::new();
-            Assembler::movq::<Register, Operand>(
+            Assembler::movq_operand(
                 masm as *mut Assembler,
                 RCX,
                 StackArgumentsAccessor::get_receiver_operand(&raw const args),
@@ -3088,11 +3056,11 @@ impl Generate {
                 MacroAssembler::smi_tag(masm, RAX);
                 MacroAssembler::push_register(masm, RAX);
                 MacroAssembler::push_register(masm, RDI);
-                Assembler::movq::<Register, Register>(masm as *mut Assembler, RAX, RCX);
+                Assembler::movq(masm as *mut Assembler, RAX, RCX);
                 MacroAssembler::push_register(masm, RSI);
                 MacroAssembler::call_builtin(masm, builtin::ToObject);
                 MacroAssembler::pop(masm, RSI);
-                Assembler::movq::<Register, Register>(masm as *mut Assembler, RCX, RAX);
+                Assembler::movq(masm as *mut Assembler, RCX, RAX);
                 MacroAssembler::pop(masm, RDI);
                 MacroAssembler::pop(masm, RAX);
                 MacroAssembler::smi_untag_unsigned(masm, RAX);
@@ -3104,7 +3072,7 @@ impl Generate {
             );
             Assembler::bind(masm as *mut Assembler, &raw mut convert_receiver);
         }
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             StackArgumentsAccessor::get_receiver_operand(&raw const args),
             RCX,
@@ -3135,12 +3103,8 @@ pub unsafe fn generate_push_bound_arguments(masm: *mut MacroAssembler) {
         RCX,
         field_operand(RDI, offset_of!(JSBoundFunction, bound_arguments) as i32),
     );
-    Assembler::movl::<Register, Operand>(
-        masm as *mut Assembler,
-        RBX,
-        field_operand(RCX, offset_of!(FixedArray, base.base.length) as i32),
-    );
-    Assembler::testl::<Register, Register>(masm as *mut Assembler, RBX, RBX);
+    Assembler::movl(masm as *mut Assembler, RBX, field_operand(RCX, offset_of!(FixedArray, base.base.length) as i32));
+    Assembler::testl(masm as *mut Assembler, RBX, RBX);
     Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut no_bound_arguments, LabelDistance::Far);
     // ----------- S t a t e -------------
     //  -- rax : the number of arguments
@@ -3167,7 +3131,7 @@ pub unsafe fn generate_push_bound_arguments(masm: *mut MacroAssembler) {
     MacroAssembler::pop(masm, R10);
     // Push [[BoundArguments]] to the stack.
     let mut loop_ = Label::new();
-    Assembler::addq::<Register, Register>(masm as *mut Assembler, RAX, RBX); // Adjust effective number of arguments.
+    Assembler::addq_register_register(masm as *mut Assembler, RAX, RBX); // Adjust effective number of arguments.
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
     // Instead of doing decl(rbx) here subtract TAGGED_SIZE from the header
     // offset in order to be able to move decl(rbx) right before the loop
@@ -3184,7 +3148,7 @@ pub unsafe fn generate_push_bound_arguments(masm: *mut MacroAssembler) {
         ),
     );
     MacroAssembler::push_register(masm, R12);
-    Assembler::decl::<Register>(masm as *mut Assembler, RBX);
+    Assembler::decl(masm as *mut Assembler, RBX);
     Assembler::j(masm as *mut Assembler, Condition::Greater, &raw mut loop_, LabelDistance::Far);
     // Recover Receiver and Return Address.
     MacroAssembler::push_register(masm, R10);
@@ -3205,7 +3169,7 @@ impl Generate {
             RBX,
             field_operand(RDI, offset_of!(JSBoundFunction, bound_this) as i32),
         );
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             StackArgumentsAccessor::get_receiver_operand(&raw const args),
             RBX,
@@ -3246,7 +3210,7 @@ impl Generate {
             shared_function_info,
             field_operand(RDI, offset_of!(JSFunction, shared_function_info) as i32),
         );
-        Assembler::testl::<Operand, Immediate>(
+        Assembler::testl(
             masm as *mut Assembler,
             field_operand_tagged_register(shared_function_info, offset_of!(SharedFunctionInfo, flags) as i32),
             Immediate::new(<BitField<bool, 23, 1>>::MASK_BOOL as i32),
@@ -3265,7 +3229,7 @@ impl Generate {
         generate_push_bound_arguments(masm);
         // Patch new.target to [[BoundTargetFunction]] if new.target equals target.
         let mut done = Label::new();
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, RDI, RDX);
+        Assembler::cmpq(masm as *mut Assembler, RDI, RDX);
         Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut done, LabelDistance::Near);
         MacroAssembler::load_tagged_field(
             masm,
@@ -3293,6 +3257,7 @@ impl Generate {
         let target = RDI;
         let map = RCX;
         let instance_type = R8;
+        // DCHECK(!are_aliased(argc, target, map, instance_type));
         let args = StackArgumentsAccessor::new(argc);
         // Check if target is a Smi.
         let mut non_constructor = Label::new();
@@ -3331,7 +3296,7 @@ impl Generate {
         MacroAssembler::tail_call_builtin_with_cc(masm, builtin::ConstructProxy, Condition::Equal);
         // Called Construct on an exotic Object with a [[Construct]] internal method.
         // Overwrite the original receiver with the (original) target.
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             StackArgumentsAccessor::get_receiver_operand(&raw const args),
             target,
@@ -3371,17 +3336,18 @@ pub unsafe fn on_stack_replacement(
 ) {
     let mut jump_to_optimized_code = Label::new();
     // If maybe_target_code is not null, no need to call into runtime.
-    Assembler::testq_register::<Register>(masm as *mut Assembler, maybe_target_code, maybe_target_code);
+    Assembler::testq_register_register(masm as *mut Assembler, maybe_target_code, maybe_target_code);
     Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut jump_to_optimized_code, LabelDistance::Near);
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL));
         // Preserve arguments
         MacroAssembler::push_register(masm, expected_param_count);
         MacroAssembler::call_runtime(masm, FunctionId::CompileOptimizedOSR);
+        // DCHECK_EQ(maybe_target_code, rax);
         MacroAssembler::pop(masm, expected_param_count);
     }
     // If the code object is null, just return to the caller.
-    Assembler::testq_register::<Register>(masm as *mut Assembler, RAX, RAX);
+    Assembler::testq_register_register(masm as *mut Assembler, RAX, RAX);
     Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut jump_to_optimized_code, LabelDistance::Near);
     Assembler::ret(masm as *mut Assembler, 0);
     Assembler::bind(masm as *mut Assembler, &raw mut jump_to_optimized_code);
@@ -3434,26 +3400,18 @@ pub unsafe fn on_stack_replacement(
     }
     // Check we are actually jumping to an OSR code object. This among other
     // things ensures that the object contains deoptimization data below.
-    Assembler::movl::<Register, Operand>(
-        masm as *mut Assembler,
-        scratch,
-        field_operand(maybe_target_code, Code::OSR_OFFSET_OFFSET as i32),
-    );
-    Assembler::cmpl::<Register, Immediate>(
-        masm as *mut Assembler,
-        scratch,
-        Immediate::new(BytecodeOffset::none().to_int()),
-    );
+    Assembler::movl(masm as *mut Assembler, scratch, field_operand(maybe_target_code, Code::OSR_OFFSET_OFFSET as i32));
+    Assembler::cmpl(masm as *mut Assembler, scratch, Immediate::new(BytecodeOffset::none().to_int()));
     MacroAssembler::sbx_check(masm, Condition::NotEqual, AbortReason::ExpectedOsrCode);
     // Check the target has a matching parameter count. This ensures that the OSR
     // code will correctly tear down our frame when leaving.
-    Assembler::movzxwq::<Operand>(
+    Assembler::movzxwq_operand(
         masm as *mut Assembler,
         scratch,
         field_operand(maybe_target_code, Code::PARAMETER_COUNT_OFFSET as i32),
     );
     MacroAssembler::smi_untag(masm, expected_param_count);
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, scratch, expected_param_count);
+    Assembler::cmpq(masm as *mut Assembler, scratch, expected_param_count);
     MacroAssembler::sbx_check(masm, Condition::Equal, AbortReason::OsrUnexpectedStackSize);
     MacroAssembler::load_protected_pointer_field(
         masm,
@@ -3473,7 +3431,7 @@ pub unsafe fn on_stack_replacement(
     );
     MacroAssembler::load_code_instruction_start(masm, maybe_target_code, maybe_target_code, JS_ENTRYPOINT_TAG);
     // Compute the target address = code_entry + osr_offset
-    Assembler::addq::<Register, Register>(masm as *mut Assembler, maybe_target_code, scratch);
+    Assembler::addq_register_register(masm as *mut Assembler, maybe_target_code, scratch);
     generate_osr_entry(masm, maybe_target_code);
 }
 
@@ -3490,7 +3448,7 @@ impl Generate {
 
     pub unsafe fn BaselineOnStackReplacement(masm: *mut MacroAssembler) {
         const { assert!(OnStackReplacementDescriptorParameterIndices::ParameterCount as i32 == 2) };
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, CONTEXT_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, CONTEXT_REGISTER, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::CONTEXT_OFFSET));
             *v
         });
@@ -3586,16 +3544,17 @@ pub unsafe fn restore_wasm_params(masm: *mut MacroAssembler, mut offset: i32) {
     let range = reversed_array::<XMMRegister>(FP_PARAM_REGISTERS.p());
     let mut begin = range.begin();
     let end = range.end();
-    while ne_2::<XMMRegister>(begin, end) {
+    while ne_3(begin, end) {
         let reg = *begin.deref();
         offset = offset.wrapping_sub(SIMD128_SIZE);
         Assembler::movdqu_xmm_register(masm as *mut Assembler, reg, {
             rt::local!(v = Operand::construct(RSP, offset));
             *v
         });
-        reverse_iterator::<*const XMMRegister>::inc(&raw mut begin);
+        reverse_iterator::<*const XMMRegister>::inc_2(&raw mut begin);
     }
-    Assembler::addq::<Register, Immediate>(
+    rt::dcheck!(0 == offset);
+    Assembler::addq_immediate_register(
         masm as *mut Assembler,
         RSP,
         Immediate::new(SIMD128_SIZE.wrapping_mul(rt::len(FP_PARAM_REGISTERS.p()) as i32)),
@@ -3603,10 +3562,10 @@ pub unsafe fn restore_wasm_params(masm: *mut MacroAssembler, mut offset: i32) {
     let range_2 = reversed_array::<Register>(GP_PARAM_REGISTERS.p());
     let mut begin_2 = range_2.begin();
     let end_2 = range_2.end();
-    while ne_2::<Register>(begin_2, end_2) {
+    while ne_3(begin_2, end_2) {
         let reg = *begin_2.deref();
         MacroAssembler::pop(masm, reg);
-        reverse_iterator::<*const Register>::inc(&raw mut begin_2);
+        reverse_iterator::<*const Register>::inc_2(&raw mut begin_2);
     }
 }
 
@@ -3670,7 +3629,7 @@ impl Generate {
         // [           calling pc           ]
         // [   WASM_LIFTOFF_SETUP marker    ]
         // [           saved rbp            ]
-        Assembler::movq::<Operand, Immediate>(
+        Assembler::movq_immediate_operand(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, TypedFrameConstants::FRAME_TYPE_OFFSET));
@@ -3690,11 +3649,11 @@ impl Generate {
         MacroAssembler::push_register(masm, RSP);
         MacroAssembler::move_smi(masm, CONTEXT_REGISTER, Smi::zero());
         MacroAssembler::call_runtime_with_num_arguments(masm, FunctionId::WasmAllocateFeedbackVector, 3);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, vector, RETURN_REGISTER0);
+        Assembler::movq(masm as *mut Assembler, vector, RETURN_REGISTER0);
         restore_wasm_params(masm, offset);
         MacroAssembler::pop(masm, calling_pc);
         // Restore correct frame type.
-        Assembler::movq::<Operand, Immediate>(
+        Assembler::movq_immediate_operand(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, TypedFrameConstants::FRAME_TYPE_OFFSET));
@@ -3728,11 +3687,11 @@ impl Generate {
             // The runtime function returns the jump table slot offset as a Smi. Use
             // that to compute the jump target in r15.
             MacroAssembler::smi_untag_unsigned(masm, RETURN_REGISTER0);
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, R15, RETURN_REGISTER0);
+            Assembler::movq(masm as *mut Assembler, R15, RETURN_REGISTER0);
             restore_wasm_params(masm, offset);
             // After the instance data register has been restored, we can add the jump
             // table start to the jump table offset already stored in r15.
-            Assembler::addq::<Register, Operand>(
+            Assembler::addq_operand(
                 masm as *mut Assembler,
                 R15,
                 field_mem_operand(WASM_IMPLICIT_ARG_REGISTER, WasmTrustedInstanceData::JUMP_TABLE_START_OFFSET as i32),
@@ -3763,27 +3722,22 @@ pub unsafe fn generate_wasm_debug_break_or_trap(masm: *mut MacroAssembler, kind:
         // WASM_DEBUG_BREAK frame for trap handler traps might be redundant, but
         // traps are cold exceptional paths so this negligible overhead is fine to
         // keep the landing pad and trap handling unified.
-        let range = reversed::<RegListBase<Register>, RegListBaseReverseIterator<Register>, RegListBase<Register>>(
-            WasmDebugBreakFrameConstants::PUSHED_GP_REGS,
-        );
+        let range = reversed_reg_list_base(WasmDebugBreakFrameConstants::PUSHED_GP_REGS);
         let mut begin = range.begin();
         let end = range.end();
-        while RegListBaseReverseIterator::<Register>::ne(&raw mut begin, end) {
-            let reg = RegListBaseReverseIterator::<Register>::deref(&raw mut begin);
+        while RegListBaseReverseIterator::ne(&raw mut begin, end) {
+            let reg = RegListBaseReverseIterator::deref(&raw mut begin);
             MacroAssembler::push_register(masm, reg);
-            RegListBaseReverseIterator::<Register>::inc(&raw mut begin);
+            RegListBaseReverseIterator::inc(&raw mut begin);
         }
         let fp_stack_size = SIMD128_SIZE * WasmDebugBreakFrameConstants::NUM_PUSHED_FP_REGISTERS;
         MacroAssembler::allocate_stack_space_i32(masm, fp_stack_size);
         let mut offset = fp_stack_size;
-        let range_2 =
-            reversed::<RegListBase<XMMRegister>, RegListBaseReverseIterator<XMMRegister>, RegListBase<XMMRegister>>(
-                WasmDebugBreakFrameConstants::PUSHED_FP_REGS,
-            );
+        let range_2 = reversed_reg_list_base(WasmDebugBreakFrameConstants::PUSHED_FP_REGS);
         let mut begin_2 = range_2.begin();
         let end_2 = range_2.end();
-        while RegListBaseReverseIterator::<XMMRegister>::ne(&raw mut begin_2, end_2) {
-            let reg = RegListBaseReverseIterator::<XMMRegister>::deref(&raw mut begin_2);
+        while RegListBaseReverseIterator::ne(&raw mut begin_2, end_2) {
+            let reg = RegListBaseReverseIterator::deref(&raw mut begin_2);
             offset = offset.wrapping_sub(SIMD128_SIZE);
             Assembler::movdqu(
                 masm as *mut Assembler,
@@ -3793,14 +3747,14 @@ pub unsafe fn generate_wasm_debug_break_or_trap(masm: *mut MacroAssembler, kind:
                 },
                 reg,
             );
-            RegListBaseReverseIterator::<XMMRegister>::inc(&raw mut begin_2);
+            RegListBaseReverseIterator::inc(&raw mut begin_2);
         }
         // Load instance data.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct(RBP, 0));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
             rt::local!(v = Operand::construct(SCRATCH_REGISTER, WasmFrameConstants::WASM_INSTANCE_DATA_OFFSET));
             *v
         });
@@ -3823,22 +3777,22 @@ pub unsafe fn generate_wasm_debug_break_or_trap(masm: *mut MacroAssembler, kind:
             // Restore registers.
             let mut begin_3 = (*PUSHED_FP_REGS_STATIC.p()).begin();
             let end_3 = (*PUSHED_FP_REGS_STATIC.p()).end();
-            while RegListBaseIterator::<XMMRegister>::ne(&raw mut begin_3, end_3) {
-                let reg = RegListBaseIterator::<XMMRegister>::deref(&raw mut begin_3);
+            while RegListBaseIterator::ne(&raw mut begin_3, end_3) {
+                let reg = RegListBaseIterator::deref(&raw mut begin_3);
                 Assembler::movdqu_xmm_register(masm as *mut Assembler, reg, {
                     rt::local!(v = Operand::construct(RSP, offset));
                     *v
                 });
                 offset = offset.wrapping_add(SIMD128_SIZE);
-                RegListBaseIterator::<XMMRegister>::inc(&raw mut begin_3);
+                RegListBaseIterator::inc(&raw mut begin_3);
             }
-            Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(fp_stack_size));
+            Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(fp_stack_size));
             let mut begin_4 = (*PUSHED_GP_REGS_STATIC.p()).begin();
             let end_4 = (*PUSHED_GP_REGS_STATIC.p()).end();
-            while RegListBaseIterator::<Register>::ne(&raw mut begin_4, end_4) {
-                let reg = RegListBaseIterator::<Register>::deref(&raw mut begin_4);
+            while RegListBaseIterator::ne(&raw mut begin_4, end_4) {
+                let reg = RegListBaseIterator::deref(&raw mut begin_4);
                 MacroAssembler::pop(masm, reg);
-                RegListBaseIterator::<Register>::inc(&raw mut begin_4);
+                RegListBaseIterator::inc(&raw mut begin_4);
             }
         }
     }
@@ -3858,11 +3812,11 @@ impl Generate {
 }
 
 pub unsafe fn load_jump_buffer(masm: *mut MacroAssembler, stack: Register, load_pc: bool) {
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSP, {
+    Assembler::movq_operand(masm as *mut Assembler, RSP, {
         rt::local!(v = Operand::construct(stack, STACK_SP_OFFSET));
         *v
     });
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBP, {
+    Assembler::movq_operand(masm as *mut Assembler, RBP, {
         rt::local!(v = Operand::construct(stack, STACK_FP_OFFSET));
         *v
     });
@@ -3900,9 +3854,11 @@ pub unsafe fn switch_stacks(
     }
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL));
+        // DCHECK(target_stack.is_valid());
         MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[1], target_stack);
         let is_return = eq(fn_, ExternalReference::wasm_return_jspi_stack())
             || eq(fn_, ExternalReference::wasm_return_wasmfx_stack());
+        // DCHECK_IMPLIES(is_return, maybe_suspender == no_reg);
         let num_args: i32 = if is_return {
             2
         } else if maybe_suspender.base.is_valid() {
@@ -3912,6 +3868,7 @@ pub unsafe fn switch_stacks(
         };
         MacroAssembler::prepare_call_c_function(masm, num_args);
         if maybe_suspender.base.is_valid() {
+            // DCHECK_NE(maybe_suspender, C_ARG_REGS[1]);
             MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[5], maybe_suspender);
         }
         if !is_return {
@@ -3920,15 +3877,15 @@ pub unsafe fn switch_stacks(
             Assembler::leaq(masm as *mut Assembler, (*C_ARG_REGS.p())[4], Operand::new(saved_pc, 0));
         }
         MacroAssembler::move_external_reference(masm, (*C_ARG_REGS.p())[0], ExternalReference::isolate_address());
-        MacroAssembler::call_c_function(masm, fn_, num_args, SetIsolateDataSlots::Yes, std::ptr::null_mut::<Label>());
+        MacroAssembler::call_c_function(masm, fn_, num_args, SetIsolateDataSlots::Yes, ptr::null_mut());
     }
-    let range = reversed::<initializer_list<Register>, reverse_iterator<*const Register>, Register>(keep);
+    let range = reversed(keep);
     let mut begin = range.begin();
     let end = range.end();
-    while ne_2::<Register>(begin, end) {
+    while ne_3(begin, end) {
         let reg = *begin.deref();
         MacroAssembler::pop(masm, reg);
-        reverse_iterator::<*const Register>::inc(&raw mut begin);
+        reverse_iterator::<*const Register>::inc_2(&raw mut begin);
     }
 }
 
@@ -3940,6 +3897,7 @@ pub unsafe fn reload_parent_stack(
     tmp1: Register,
     tmp2: Register,
 ) {
+    // DCHECK_NE(tmp1, tmp2);
     let active_stack = tmp1;
     MacroAssembler::load_root_relative(masm, active_stack, IsolateData::active_stack_offset());
     let parent = tmp2;
@@ -3952,16 +3910,16 @@ pub unsafe fn reload_parent_stack(
         masm,
         ExternalReference::wasm_return_jspi_stack(),
         parent,
-        std::ptr::null_mut::<Label>(),
+        ptr::null_mut(),
         NO_REG,
         initializer_list::of(&[promise, return_value, context, parent]),
     );
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, tmp1, {
+    Assembler::movq_operand(masm as *mut Assembler, tmp1, {
         rt::local!(v = Operand::construct(parent, STACK_PC_OFFSET));
         *v
     });
     load_jump_buffer(masm, parent, false);
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::PARENT_RETURN_ADDRESS_OFFSET));
@@ -4007,7 +3965,7 @@ pub unsafe fn restore_parent_suspender(masm: *mut MacroAssembler, tmp1: Register
 
 pub unsafe fn reset_wasm_jspi_frame_stack_slots(masm: *mut MacroAssembler) {
     MacroAssembler::move_smi(masm, SCRATCH_REGISTER, Smi::zero());
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
@@ -4015,7 +3973,7 @@ pub unsafe fn reset_wasm_jspi_frame_stack_slots(masm: *mut MacroAssembler) {
         },
         SCRATCH_REGISTER,
     );
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::RESULT_ARRAY_OFFSET));
@@ -4037,7 +3995,7 @@ pub unsafe fn switch_to_allocated_stack(
     reset_wasm_jspi_frame_stack_slots(masm);
     let stack = new_wrapper_buffer;
     MacroAssembler::load_root_relative(masm, stack, IsolateData::active_suspender_offset());
-    Assembler::movq::<Register, Operand>(
+    Assembler::movq_operand(
         masm as *mut Assembler,
         stack,
         field_operand(stack, offset_of!(WasmSuspenderObject, stack) as i32),
@@ -4054,7 +4012,7 @@ pub unsafe fn switch_to_allocated_stack(
     MacroAssembler::load_root_relative(masm, target_stack, IsolateData::active_stack_offset());
     // Save the old stack's rbp in r9, and use it to access the parameters in
     // the parent frame.
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, original_fp, RBP);
+    Assembler::movq(masm as *mut Assembler, original_fp, RBP);
     load_target_jump_buffer(masm, target_stack);
     // Return address slot. The builtin itself returns by switching to the parent
     // jump buffer and does not actually use this slot, but it is read by the
@@ -4067,7 +4025,7 @@ pub unsafe fn switch_to_allocated_stack(
     let stack_space = WasmJspiFrameConstants::NUM_SPILL_SLOTS * SYSTEM_POINTER_SIZE
         + JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_SIZE;
     MacroAssembler::allocate_stack_space_i32(masm, stack_space);
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, new_wrapper_buffer, RSP);
+    Assembler::movq(masm as *mut Assembler, new_wrapper_buffer, RSP);
     // Copy data needed for return handling from old wrapper buffer to new one.
     // WRAPPER_BUFFER_REF_RETURN_COUNT will be copied too, because 8 bytes are copied
     // at the same time.
@@ -4077,13 +4035,13 @@ pub unsafe fn switch_to_allocated_stack(
                 == JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_RETURN_COUNT + 4
         )
     };
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, {
         rt::local!(
             v = Operand::construct(wrapper_buffer, JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_RETURN_COUNT as i32)
         );
         *v
     });
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(
@@ -4096,7 +4054,7 @@ pub unsafe fn switch_to_allocated_stack(
         },
         SCRATCH_REGISTER,
     );
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, {
         rt::local!(
             v = Operand::construct(
                 wrapper_buffer,
@@ -4105,7 +4063,7 @@ pub unsafe fn switch_to_allocated_stack(
         );
         *v
     });
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(
@@ -4137,7 +4095,7 @@ pub unsafe fn switch_back_and_return_promise(
     let promise = StaticCallInterfaceDescriptor::<FulfillPromiseDescriptor>::get_register_parameter(0);
     let return_value = StaticCallInterfaceDescriptor::<FulfillPromiseDescriptor>::get_register_parameter(1);
     if matches!(mode, Promise::Promise) {
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, return_value, RETURN_REGISTER0);
+        Assembler::movq(masm as *mut Assembler, return_value, RETURN_REGISTER0);
         MacroAssembler::load_root_relative(masm, promise, IsolateData::active_suspender_offset());
         MacroAssembler::load_tagged_field(
             masm,
@@ -4145,7 +4103,7 @@ pub unsafe fn switch_back_and_return_promise(
             field_operand(promise, offset_of!(WasmSuspenderObject, promise) as i32),
         );
     }
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, CONTEXT_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, CONTEXT_REGISTER, {
         rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
         *v
     });
@@ -4201,14 +4159,14 @@ pub unsafe fn generate_exception_handling_landing_pad(masm: *mut MacroAssembler,
     let promise = StaticCallInterfaceDescriptor::<RejectPromiseDescriptor>::get_register_parameter(0);
     let reason = StaticCallInterfaceDescriptor::<RejectPromiseDescriptor>::get_register_parameter(1);
     let debug_event = StaticCallInterfaceDescriptor::<RejectPromiseDescriptor>::get_register_parameter(2);
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, reason, RETURN_REGISTER0);
+    Assembler::movq(masm as *mut Assembler, reason, RETURN_REGISTER0);
     MacroAssembler::load_root_relative(masm, promise, IsolateData::active_suspender_offset());
     MacroAssembler::load_tagged_field(
         masm,
         promise,
         field_operand(promise, offset_of!(WasmSuspenderObject, promise) as i32),
     );
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, CONTEXT_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, CONTEXT_REGISTER, {
         rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
         *v
     });
@@ -4254,7 +4212,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     MacroAssembler::enter_frame(masm, if stack_switch { StackFrame::WASM_JSPI } else { StackFrame::JS_TO_WASM });
     MacroAssembler::allocate_stack_space_i32(masm, WasmJspiFrameConstants::NUM_SPILL_SLOTS * SYSTEM_POINTER_SIZE);
     // Load the implicit argument (instance data or import data) from the frame.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
+    Assembler::movq_operand(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
         rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::IMPLICIT_ARG_OFFSET));
         *v
     });
@@ -4273,7 +4231,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
             &raw mut suspend,
         );
     }
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_OFFSET));
@@ -4282,7 +4240,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         new_wrapper_buffer,
     );
     if stack_switch {
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
@@ -4291,11 +4249,11 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
             WASM_IMPLICIT_ARG_REGISTER,
         );
         let result_array = SCRATCH_REGISTER;
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, result_array, {
+        Assembler::movq_operand(masm as *mut Assembler, result_array, {
             rt::local!(v = Operand::construct(original_fp, JSToWasmWrapperFrameConstants::RESULT_ARRAY_PARAM_OFFSET));
             *v
         });
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::RESULT_ARRAY_OFFSET));
@@ -4314,7 +4272,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     }
     // Calculate the stack space required for return values.
     let result_size = RAX;
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, result_size, {
+    Assembler::movq_operand(masm as *mut Assembler, result_size, {
         rt::local!(
             v = Operand::construct(
                 wrapper_buffer,
@@ -4326,14 +4284,14 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     Assembler::shlq_register(masm as *mut Assembler, result_size, Immediate::new(SYSTEM_POINTER_SIZE_LOG2));
     // params_start should not alias with any parameter registers.
     let params_start = R11;
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, params_start, {
+    Assembler::movq_operand(masm as *mut Assembler, params_start, {
         rt::local!(
             v = Operand::construct(wrapper_buffer, JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_PARAM_START as i32)
         );
         *v
     });
     let params_end = RCX;
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, params_end, {
+    Assembler::movq_operand(masm as *mut Assembler, params_end, {
         rt::local!(
             v = Operand::construct(wrapper_buffer, JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_PARAM_END as i32)
         );
@@ -4351,27 +4309,27 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     // stack_params_offset`. Thus `params_end - params_start -
     // stack_params_offset` is the exact stack parameter size (>= 0).
     let total_space = RDX;
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, total_space, params_end);
-    Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, total_space, params_start);
-    Assembler::subq_ps::<Register, Immediate>(masm as *mut Assembler, total_space, Immediate::new(stack_params_offset));
-    Assembler::addq::<Register, Register>(masm as *mut Assembler, total_space, result_size);
+    Assembler::movq(masm as *mut Assembler, total_space, params_end);
+    Assembler::subq_ps_register_register(masm as *mut Assembler, total_space, params_start);
+    Assembler::subq_ps_immediate(masm as *mut Assembler, total_space, Immediate::new(stack_params_offset));
+    Assembler::addq_register_register(masm as *mut Assembler, total_space, result_size);
     // Compare rsp - total_space with the real stack limit.
     // Note: rsp - total_space will not underflow because rsp is a valid stack
     // pointer (far above 0) and total_space is bounded by Wasm limits (~tens of
     // KiB). Thus, the unsigned comparison (below) against the real stack limit
     // is safe.
     let hypothetical_rsp = SCRATCH_REGISTER;
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, hypothetical_rsp, RSP);
-    Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, hypothetical_rsp, total_space);
-    Assembler::cmpq::<Register, Operand>(
+    Assembler::movq(masm as *mut Assembler, hypothetical_rsp, RSP);
+    Assembler::subq_ps_register_register(masm as *mut Assembler, hypothetical_rsp, total_space);
+    Assembler::cmpq_register_operand(
         masm as *mut Assembler,
         hypothetical_rsp,
         MacroAssembler::stack_limit_as_operand(masm, StackLimitKind::RealStackLimit),
     );
     Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut stack_overflow, LabelDistance::Far);
     // Allocate stack space for return values.
-    Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, RSP, result_size);
-    Assembler::movq::<Operand, Register>(
+    Assembler::subq_ps_register_register(masm as *mut Assembler, RSP, result_size);
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(
@@ -4400,10 +4358,10 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     let mut loop_start = Label::new();
     Assembler::bind(masm as *mut Assembler, &raw mut loop_start);
     let mut finish_stack_params = Label::new();
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, last_stack_param, params_end);
+    Assembler::cmpq(masm as *mut Assembler, last_stack_param, params_end);
     Assembler::j(masm as *mut Assembler, Condition::AboveEqual, &raw mut finish_stack_params, LabelDistance::Far);
     // Push parameter
-    Assembler::subq_ps::<Register, Immediate>(masm as *mut Assembler, params_end, Immediate::new(SYSTEM_POINTER_SIZE));
+    Assembler::subq_ps_immediate(masm as *mut Assembler, params_end, Immediate::new(SYSTEM_POINTER_SIZE));
     Assembler::pushq_operand(masm as *mut Assembler, {
         rt::local!(v = Operand::construct(params_end, 0));
         *v
@@ -4416,20 +4374,17 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         // Check that {params_start} does not overlap with any of the parameter
         // registers, so that we don't overwrite it by accident with the loads
         // below.
-        Assembler::movq::<Register, Operand>(
-            masm as *mut Assembler,
-            *(GP_PARAM_REGISTERS.p() as *const Register).add(i),
-            {
-                rt::local!(v = Operand::construct(params_start, next_offset));
-                *v
-            },
-        );
+        // DCHECK_NE(params_start, wasm::GP_PARAM_REGISTERS[i]);
+        Assembler::movq_operand(masm as *mut Assembler, *(GP_PARAM_REGISTERS.p() as *const Register).add(i), {
+            rt::local!(v = Operand::construct(params_start, next_offset));
+            *v
+        });
         next_offset = next_offset.wrapping_add(SYSTEM_POINTER_SIZE);
         i += 1;
     }
     let mut i: usize = 0;
     while i < rt::len(FP_PARAM_REGISTERS.p()) {
-        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
+        SharedMacroAssemblerBase::movsd::<_, Operand>(
             masm as *mut SharedMacroAssemblerBase,
             *(FP_PARAM_REGISTERS.p() as *const XMMRegister).add(i),
             {
@@ -4440,6 +4395,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         next_offset = next_offset.wrapping_add(DOUBLE_SIZE);
         i += 1;
     }
+    rt::dcheck!(next_offset == stack_params_offset);
     // We do the call without a signature check here, since the wrapper loaded the
     // signature from the same trusted object as the call target to set up the
     // stack layout. We could add a signature hash and pass it through to verify
@@ -4447,11 +4403,11 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     // corrupt that signature hash (which is outside of the sandbox).
     MacroAssembler::call_wasm_code_pointer_no_signature_check(masm, call_target);
     wrapper_buffer = RCX;
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, wrapper_buffer, {
+    Assembler::movq_operand(masm as *mut Assembler, wrapper_buffer, {
         rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::WRAPPER_BUFFER_OFFSET));
         *v
     });
-    SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+    SharedMacroAssemblerBase::movsd::<Operand, _>(
         masm as *mut SharedMacroAssemblerBase,
         {
             rt::local!(
@@ -4464,7 +4420,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         },
         (*FP_RETURN_REGISTERS.p())[0],
     );
-    SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+    SharedMacroAssemblerBase::movsd::<Operand, _>(
         masm as *mut SharedMacroAssemblerBase,
         {
             rt::local!(
@@ -4477,7 +4433,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         },
         (*FP_RETURN_REGISTERS.p())[1],
     );
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(
@@ -4490,7 +4446,7 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
         },
         (*GP_RETURN_REGISTERS.p())[0],
     );
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(
@@ -4508,20 +4464,20 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     // rbx: the result JSArray for multi-return.
     // rcx: pointer to the byte buffer which contains all parameters.
     if stack_switch {
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+        Assembler::movq_operand(masm as *mut Assembler, RBX, {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::RESULT_ARRAY_OFFSET));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
             *v
         });
     } else {
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+        Assembler::movq_operand(masm as *mut Assembler, RBX, {
             rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::RESULT_ARRAY_PARAM_OFFSET));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::IMPLICIT_ARG_OFFSET));
             *v
         });
@@ -4545,12 +4501,12 @@ pub unsafe fn js_to_wasm_wrapper_helper(masm: *mut MacroAssembler, mode: Promise
     // OOL code for handling stack overflow.
     Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
     if stack_switch {
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, CONTEXT_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, CONTEXT_REGISTER, {
             rt::local!(v = Operand::construct(RBP, WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET));
             *v
         });
     } else {
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, CONTEXT_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, CONTEXT_REGISTER, {
             rt::local!(v = Operand::construct(RBP, JSToWasmWrapperFrameConstants::IMPLICIT_ARG_OFFSET));
             *v
         });
@@ -4578,10 +4534,10 @@ impl Generate {
         // pushed, so that the return instruction can find it.
         Assembler::popq(masm as *mut Assembler, SCRATCH_REGISTER);
         let required_stack_space = (rt::len(FP_PARAM_REGISTERS.p()) as i32).wrapping_mul(DOUBLE_SIZE);
-        Assembler::subq_ps::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(required_stack_space));
+        Assembler::subq_ps_immediate(masm as *mut Assembler, RSP, Immediate::new(required_stack_space));
         let mut i: i32 = 0;
         while i < rt::len(FP_PARAM_REGISTERS.p()) as i32 {
-            SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
+            SharedMacroAssemblerBase::movsd::<Operand, _>(
                 masm as *mut SharedMacroAssemblerBase,
                 {
                     rt::local!(v = Operand::construct(RSP, i.wrapping_mul(DOUBLE_SIZE)));
@@ -4610,7 +4566,7 @@ impl Generate {
         // the runtime will determine the actual trap reason from the trapping
         // instruction.
         MacroAssembler::push_smi(masm, Smi::from_int(MessageTemplate::None as i32));
-        Assembler::addq::<Register, Immediate>(
+        Assembler::addq_immediate_register(
             masm as *mut Assembler,
             WASM_TRAP_HANDLER_FAULT_ADDRESS_REGISTER,
             Immediate::new(WasmFrameConstants::TRAPPING_INSTRUCTION_RETURN_ADDRESS_OFFSET),
@@ -4634,7 +4590,7 @@ impl Generate {
             field_operand(suspender, offset_of!(WasmSuspenderObject, parent) as i32),
         );
         let target_stack = RCX;
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             target_stack,
             field_operand(parent, offset_of!(WasmSuspenderObject, stack) as i32),
@@ -4673,7 +4629,7 @@ impl Generate {
 // forwards the value, the onRejected variant throws the value.
 
 pub unsafe fn generate_wasm_resume_helper(masm: *mut MacroAssembler, on_resume: OnResume) {
-    Assembler::cmpq::<Register, Immediate>(
+    Assembler::cmpq_register_immediate(
         masm as *mut Assembler,
         JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER,
         Immediate::new(js_parameter_count(1)),
@@ -4701,6 +4657,7 @@ pub unsafe fn generate_wasm_resume_helper(masm: *mut MacroAssembler, on_resume: 
     );
     // Already move the suspender in the correct argument register for the C call.
     let mut suspender = (*C_ARG_REGS.p())[2];
+    // DCHECK(!are_aliased(suspender, resume_data));
     MacroAssembler::load_trusted_pointer_field(
         masm,
         suspender,
@@ -4720,7 +4677,7 @@ pub unsafe fn generate_wasm_resume_helper(masm: *mut MacroAssembler, on_resume: 
     // Call the C function.
     // -------------------------------------------
     let target_stack = RBX;
-    Assembler::movq::<Register, Operand>(
+    Assembler::movq_operand(
         masm as *mut Assembler,
         target_stack,
         field_operand(suspender, offset_of!(WasmSuspenderObject, stack) as i32),
@@ -4738,7 +4695,7 @@ pub unsafe fn generate_wasm_resume_helper(masm: *mut MacroAssembler, on_resume: 
     // Load state from target jmpbuf (longjmp).
     // -------------------------------------------
     // Move resolved value to return register.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RETURN_REGISTER0, {
+    Assembler::movq_operand(masm as *mut Assembler, RETURN_REGISTER0, {
         rt::local!(v = Operand::construct(RBP, 3 * SYSTEM_POINTER_SIZE));
         *v
     });
@@ -4796,7 +4753,7 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut return_);
         Assembler::endbr64(masm as *mut Assembler);
         // Return the arg buffer.
-        Assembler::movq::<Register, Register>(
+        Assembler::movq(
             masm as *mut Assembler,
             RETURN_REGISTER0,
             StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::get_register_parameter_i32_6(0),
@@ -4820,7 +4777,7 @@ impl Generate {
         // exception from the current stack.
         // Both blocks exit with the arguments of the runtime call pushed on the
         // stack.
-        Assembler::cmpq::<Operand, Immediate>(
+        Assembler::cmpq_operand(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(target_stack, STACK_FP_OFFSET));
@@ -4860,7 +4817,7 @@ impl Generate {
                 ExternalReference::wasm_retire_stack(),
                 2,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
         }
         Assembler::bind(masm as *mut Assembler, &raw mut throw_);
@@ -4891,7 +4848,7 @@ impl Generate {
         // does not have a stack entry frame. Instead, retire it and throw the
         // exception from the current stack.
         // Both blocks exit with the exnref pushed on the stack.
-        Assembler::cmpq::<Operand, Immediate>(
+        Assembler::cmpq_operand(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(target_stack, STACK_FP_OFFSET));
@@ -4927,7 +4884,7 @@ impl Generate {
                 ExternalReference::wasm_retire_stack(),
                 2,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
         }
         Assembler::bind(masm as *mut Assembler, &raw mut throw_);
@@ -4962,9 +4919,10 @@ impl Generate {
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL));
             MacroAssembler::prepare_call_c_function(masm, 8);
+            // DCHECK_NE(C_ARG_REGS[4], cont);
             MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[4], tag);
             MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[5], cont);
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RSP, 0));
@@ -4973,7 +4931,7 @@ impl Generate {
                 arg_buffer,
             );
             MacroAssembler::move_operand_register(masm, SCRATCH_REGISTER, *sig);
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RSP, SYSTEM_POINTER_SIZE));
@@ -4990,7 +4948,7 @@ impl Generate {
                 ExternalReference::wasm_suspend_wasmfx_stack(),
                 8,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
         }
         let target_stack = RBX;
@@ -5001,7 +4959,7 @@ impl Generate {
         MacroAssembler::pop(masm, arg_buffer);
         let mut ok = Label::new();
         // Do not use {jump_if} for the null check as it emits a {cmpl}.
-        Assembler::testq_register::<Register>(masm as *mut Assembler, target_stack, target_stack);
+        Assembler::testq_register_register(masm as *mut Assembler, target_stack, target_stack);
         Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut ok, LabelDistance::Far);
         // No handler found.
         MacroAssembler::leave_frame(masm, StackFrame::WASM_STACK_EXIT);
@@ -5057,7 +5015,7 @@ impl Generate {
             MacroAssembler::prepare_call_c_function(masm, 9);
             MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[4], tag);
             MacroAssembler::move_register(masm, (*C_ARG_REGS.p())[5], cont);
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RSP, 0));
@@ -5065,7 +5023,7 @@ impl Generate {
                 },
                 target_stack_reg,
             );
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RSP, SYSTEM_POINTER_SIZE));
@@ -5073,8 +5031,8 @@ impl Generate {
                 },
                 arg_buffer_reg,
             );
-            Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, *sig_op);
-            Assembler::movq::<Operand, Register>(
+            Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, *sig_op);
+            Assembler::movq_register(
                 masm as *mut Assembler,
                 {
                     rt::local!(v = Operand::construct(RSP, 2 * SYSTEM_POINTER_SIZE));
@@ -5091,12 +5049,12 @@ impl Generate {
                 ExternalReference::wasm_switch_wasmfx_stack(),
                 9,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
         }
         let mut ok = Label::new();
         // Standard jump_if macro does a 32bit compare, not 64bit.
-        Assembler::testq_register::<Register>(masm as *mut Assembler, RETURN_REGISTER0, RETURN_REGISTER0);
+        Assembler::testq_register_register(masm as *mut Assembler, RETURN_REGISTER0, RETURN_REGISTER0);
         Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut ok, LabelDistance::Far);
         // No handler found.
         MacroAssembler::drop(masm, 1); // Drop the pushed arg buffer.
@@ -5109,6 +5067,7 @@ impl Generate {
         let arg_buffer = StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_register_parameter_i32_3(1);
         MacroAssembler::pop(masm, arg_buffer); // Retrieve pushed arg buffer.
         MacroAssembler::pop(masm, SCRATCH_REGISTER); // Discard saved context.
+        // DCHECK(!are_aliased(arg_buffer, target_stack, rsp, rbp));
         load_jump_buffer(masm, target_stack, true);
         MacroAssembler::trap(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut resume);
@@ -5144,8 +5103,10 @@ impl Generate {
     pub unsafe fn WasmFXReturn(masm: *mut MacroAssembler) {
         let arg_buffer = StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::get_register_parameter_i32_6(0);
         let active_stack = RBX;
+        // DCHECK_NE(arg_buffer, active_stack);
         MacroAssembler::load_root_relative(masm, active_stack, IsolateData::active_stack_offset());
         let parent = RCX;
+        // DCHECK_NE(arg_buffer, parent);
         MacroAssembler::move_operand_register(masm, parent, {
             rt::local!(v = Operand::construct(active_stack, STACK_PARENT_OFFSET));
             *v
@@ -5154,7 +5115,7 @@ impl Generate {
             masm,
             ExternalReference::wasm_return_wasmfx_stack(),
             parent,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
             NO_REG,
             initializer_list::of(&[parent, arg_buffer]),
         );
@@ -5164,7 +5125,7 @@ impl Generate {
 
     pub unsafe fn WasmOnStackReplace(masm: *mut MacroAssembler) {
         rt::local!(osr_target_slot = Operand::construct(RBP, -OSR_TARGET_OFFSET));
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, SCRATCH_REGISTER, *osr_target_slot);
+        Assembler::movq_operand(masm as *mut Assembler, SCRATCH_REGISTER, *osr_target_slot);
         MacroAssembler::move_operand_isize(masm, *osr_target_slot, 0);
         Assembler::jmp_register(masm as *mut Assembler, SCRATCH_REGISTER, false);
     }
@@ -5174,7 +5135,7 @@ pub const OLD_SP_REGISTER: Register = R12;
 
 pub unsafe fn switch_to_the_central_stack_if_needed(masm: *mut MacroAssembler, r12_stack_slot_index: i32) {
     // Store r12 value on the stack to restore on exit from the builtin.
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         exit_frame_stack_slot_operand(r12_stack_slot_index.wrapping_mul(SYSTEM_POINTER_SIZE)),
         R12,
@@ -5184,6 +5145,7 @@ pub unsafe fn switch_to_the_central_stack_if_needed(masm: *mut MacroAssembler, r
     MacroAssembler::move_(masm, OLD_SP_REGISTER, 0);
     // Using arg1-2 regs as temporary registers, because they will be rewritten
     // before exiting to native code anyway.
+    // DCHECK(!are_aliased(C_ARG_REGS[0], C_ARG_REGS[1], OLD_SP_REGISTER, rax, rbx, r15));
     let mut do_not_need_to_switch = Label::new();
     Assembler::cmpb_operand_operand_immediate(
         masm as *mut Assembler,
@@ -5193,8 +5155,9 @@ pub unsafe fn switch_to_the_central_stack_if_needed(masm: *mut MacroAssembler, r
     Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut do_not_need_to_switch, LabelDistance::Far);
     // Perform switching to the central stack.
 
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, OLD_SP_REGISTER, RSP);
+    Assembler::movq(masm as *mut Assembler, OLD_SP_REGISTER, RSP);
     let central_stack_sp = (*C_ARG_REGS.p())[1];
+    // DCHECK(!are_aliased(central_stack_sp, argc_input));
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL));
         Assembler::pushq(masm as *mut Assembler, ARGC_INPUT);
@@ -5206,24 +5169,20 @@ pub unsafe fn switch_to_the_central_stack_if_needed(masm: *mut MacroAssembler, r
             ExternalReference::wasm_switch_to_the_central_stack(),
             2,
             SetIsolateDataSlots::No,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, central_stack_sp, RETURN_REGISTER0);
+        Assembler::movq(masm as *mut Assembler, central_stack_sp, RETURN_REGISTER0);
         Assembler::popq(masm as *mut Assembler, ARGC_INPUT);
     }
-    Assembler::subq_ps::<Register, Immediate>(
-        masm as *mut Assembler,
-        central_stack_sp,
-        Immediate::new(RETURN_ADDRESS_SLOT_OFFSET),
-    );
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, RSP, central_stack_sp);
+    Assembler::subq_ps_immediate(masm as *mut Assembler, central_stack_sp, Immediate::new(RETURN_ADDRESS_SLOT_OFFSET));
+    Assembler::movq(masm as *mut Assembler, RSP, central_stack_sp);
     // rsp should be aligned by 16 bytes,
     // but it is not guaranteed for stored SP.
     MacroAssembler::align_stack_pointer(masm);
     // Update the sp saved in the frame.
     // It will be used to calculate the callee pc during GC.
     // The pc is going to be on the new stack segment, so rewrite it here.
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         {
             rt::local!(v = Operand::construct(RBP, ExitFrameConstants::SP_OFFSET));
@@ -5242,7 +5201,7 @@ pub unsafe fn switch_from_the_central_stack_if_needed(masm: *mut MacroAssembler,
     let mut no_stack_change = Label::new();
     MacroAssembler::cmpq(masm, OLD_SP_REGISTER, 0);
     Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut no_stack_change, LabelDistance::Far);
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, RSP, OLD_SP_REGISTER);
+    Assembler::movq(masm as *mut Assembler, RSP, OLD_SP_REGISTER);
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL));
         Assembler::pushq(masm as *mut Assembler, RETURN_REGISTER0);
@@ -5254,14 +5213,14 @@ pub unsafe fn switch_from_the_central_stack_if_needed(masm: *mut MacroAssembler,
             ExternalReference::wasm_switch_from_the_central_stack(),
             1,
             SetIsolateDataSlots::No,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
         Assembler::popq(masm as *mut Assembler, RETURN_REGISTER1);
         Assembler::popq(masm as *mut Assembler, RETURN_REGISTER0);
     }
     Assembler::bind(masm as *mut Assembler, &raw mut no_stack_change);
     // Restore previous value of r12.
-    Assembler::movq::<Register, Operand>(
+    Assembler::movq_operand(
         masm as *mut Assembler,
         R12,
         exit_frame_stack_slot_operand(r12_stack_slot_index.wrapping_mul(SYSTEM_POINTER_SIZE)),
@@ -5313,7 +5272,7 @@ impl Generate {
             if builtin_exit_frame { StackFrame::BUILTIN_EXIT } else { StackFrame::EXIT },
         );
         // For --prof, see TickSample::IncludeCEntryFrame.
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::CFunction),
             RBX,
@@ -5338,7 +5297,7 @@ impl Generate {
             switch_to_the_central_stack_if_needed(masm, r12_spill_slot);
         }
         // Check stack alignment.
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             MacroAssembler::check_stack_alignment(masm);
         }
         // Call C function. The arguments object will be created by stubs declared by
@@ -5346,8 +5305,8 @@ impl Generate {
         if result_size <= MAX_REGISTER_RESULT_SIZE {
             // Pass a pointer to the Arguments object as the first argument.
             // Return result in single register (rax), or a register pair (rax, rdx).
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX); // argc.
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[1], ARGV_REGISTER); // argv.
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX); // argc.
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[1], ARGV_REGISTER); // argv.
             MacroAssembler::move_external_reference(masm, (*C_ARG_REGS.p())[2], ExternalReference::isolate_address());
         } else {
             unreachable!();
@@ -5366,10 +5325,10 @@ impl Generate {
         }
         // Check that there is no exception, otherwise we
         // should have returned the exception sentinel.
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             let mut okay = Label::new();
             MacroAssembler::load_root(masm, SCRATCH_REGISTER, RootIndex::TheHoleValue);
-            Assembler::cmp_tagged::<Register, Operand>(
+            Assembler::cmp_tagged(
                 masm as *mut Assembler,
                 SCRATCH_REGISTER,
                 MacroAssembler::as_mem_operand(masm, IsolateFieldId::Exception),
@@ -5401,27 +5360,21 @@ impl Generate {
             MacroAssembler::move_(masm, (*C_ARG_REGS.p())[1], 0); // argv.
             MacroAssembler::move_external_reference(masm, (*C_ARG_REGS.p())[2], ExternalReference::isolate_address());
             MacroAssembler::prepare_call_c_function(masm, 3);
-            MacroAssembler::call_c_function(
-                masm,
-                find_handler,
-                3,
-                SetIsolateDataSlots::No,
-                std::ptr::null_mut::<Label>(),
-            );
+            MacroAssembler::call_c_function(masm, find_handler, 3, SetIsolateDataSlots::No, ptr::null_mut());
         }
         MacroAssembler::enter_sandbox(masm);
         // Retrieve the handler context, SP and FP.
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RSI,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::PendingHandlerContext),
         );
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RSP,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::PendingHandlerSP),
         );
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RBP,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::PendingHandlerFP),
@@ -5429,9 +5382,9 @@ impl Generate {
         // If the handler is a JS frame, restore the context to the frame. Note that
         // the context will be set to (rsi == 0) for non-JS frames.
         let mut skip = Label::new();
-        Assembler::testq_register::<Register>(masm as *mut Assembler, RSI, RSI);
+        Assembler::testq_register_register(masm as *mut Assembler, RSI, RSI);
         Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut skip, LabelDistance::Near);
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, StandardFrameConstants::CONTEXT_OFFSET));
@@ -5443,7 +5396,7 @@ impl Generate {
         // Clear c_entry_fp, like we do in `leave_exit_frame`.
         MacroAssembler::move_operand_isize(masm, MacroAssembler::as_mem_operand(masm, IsolateFieldId::CEntryFP), 0);
         // Compute the handler entry address and jump to it.
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RDI,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::PendingHandlerEntrypoint),
@@ -5467,16 +5420,14 @@ impl Generate {
         let gap = WasmHandleStackOverflowDescriptor::gap_register();
         let parameter_slots_size = WasmHandleStackOverflowDescriptor::parameter_slots_size_register();
         {
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[5], parameter_slots_size);
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[3], gap);
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[1], RSP);
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[2], frame_base);
-            Assembler::subq_ps::<Register, Register>(
-                masm as *mut Assembler,
-                (*C_ARG_REGS.p())[2],
-                (*C_ARG_REGS.p())[1],
-            );
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[4], RBP);
+            // DCHECK_NE(C_ARG_REGS[1], frame_base);
+            // DCHECK_NE(C_ARG_REGS[3], frame_base);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[5], parameter_slots_size);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[3], gap);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[1], RSP);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[2], frame_base);
+            Assembler::subq_ps_register_register(masm as *mut Assembler, (*C_ARG_REGS.p())[2], (*C_ARG_REGS.p())[1]);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[4], RBP);
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL));
             Assembler::pushq(masm as *mut Assembler, (*C_ARG_REGS.p())[3]);
             MacroAssembler::prepare_call_c_function(masm, 6);
@@ -5486,24 +5437,25 @@ impl Generate {
                 ExternalReference::wasm_grow_stack(),
                 6,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
             Assembler::popq(masm as *mut Assembler, gap);
+            // DCHECK_NE(RETURN_REGISTER0, gap);
         }
         let mut call_runtime = Label::new();
         // wasm_grow_stack returns zero if it cannot grow a stack.
-        Assembler::testq_register::<Register>(masm as *mut Assembler, RETURN_REGISTER0, RETURN_REGISTER0);
+        Assembler::testq_register_register(masm as *mut Assembler, RETURN_REGISTER0, RETURN_REGISTER0);
         Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut call_runtime, LabelDistance::Near);
         // Calculate old FP - SP offset to adjust FP accordingly to new SP.
-        Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, RBP, RSP);
-        Assembler::addq::<Register, Register>(masm as *mut Assembler, RBP, RETURN_REGISTER0);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RSP, RETURN_REGISTER0);
+        Assembler::subq_ps_register_register(masm as *mut Assembler, RBP, RSP);
+        Assembler::addq_register_register(masm as *mut Assembler, RBP, RETURN_REGISTER0);
+        Assembler::movq(masm as *mut Assembler, RSP, RETURN_REGISTER0);
         Assembler::ret(masm as *mut Assembler, 0);
         // If wasm_grow_stack returns zero, interruption or stack overflow
         // should be handled by runtime call.
         {
             Assembler::bind(masm as *mut Assembler, &raw mut call_runtime);
-            Assembler::movq::<Register, Operand>(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
+            Assembler::movq_operand(masm as *mut Assembler, WASM_IMPLICIT_ARG_REGISTER, {
                 rt::local!(v = Operand::construct(RBP, WasmFrameConstants::WASM_INSTANCE_DATA_OFFSET));
                 *v
             });
@@ -5549,13 +5501,13 @@ impl Generate {
                 ExternalReference::wasm_shrink_stack(),
                 2,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
             );
         }
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RBP, RETURN_REGISTER0);
+        Assembler::movq(masm as *mut Assembler, RBP, RETURN_REGISTER0);
         MacroAssembler::pop_all_xmm_register(masm, fp_saves, SIMD128_SIZE);
         MacroAssembler::pop_all(masm, gp_saves);
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, RSP, RBP);
+        Assembler::movq(masm as *mut Assembler, RSP, RBP);
         Assembler::popq(masm as *mut Assembler, RBP);
         Assembler::ret(masm as *mut Assembler, 0);
     }
@@ -5581,14 +5533,10 @@ impl Generate {
         Assembler::pushq(masm as *mut Assembler, RCX);
         Assembler::pushq(masm as *mut Assembler, scratch1);
         Assembler::pushq(masm as *mut Assembler, save_reg);
-        Assembler::movl::<Register, Operand>(masm as *mut Assembler, scratch1, *mantissa_operand);
-        SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
-            masm as *mut SharedMacroAssemblerBase,
-            SCRATCH_DOUBLE_REG,
-            *mantissa_operand,
-        );
-        Assembler::movl::<Register, Operand>(masm as *mut Assembler, RCX, *exponent_operand);
-        Assembler::andl_register::<Immediate>(
+        Assembler::movl(masm as *mut Assembler, scratch1, *mantissa_operand);
+        SharedMacroAssemblerBase::movsd(masm as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, *mantissa_operand);
+        Assembler::movl(masm as *mut Assembler, RCX, *exponent_operand);
+        Assembler::andl_register_immediate(
             masm as *mut Assembler,
             RCX,
             Immediate::new(HeapNumber::EXPONENT_MASK as i32),
@@ -5598,17 +5546,13 @@ impl Generate {
             rt::local!(v = Operand::construct(RCX, -HeapNumber::EXPONENT_BIAS));
             *v
         });
-        Assembler::cmpl::<Register, Immediate>(
-            masm as *mut Assembler,
-            result_reg,
-            Immediate::new(HeapNumber::MANTISSA_BITS),
-        );
+        Assembler::cmpl(masm as *mut Assembler, result_reg, Immediate::new(HeapNumber::MANTISSA_BITS));
         Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut process_64_bits, LabelDistance::Near);
         // Result is entirely in lower 32-bits of mantissa
         let delta = HeapNumber::EXPONENT_BIAS + Double::PHYSICAL_SIGNIFICAND_SIZE;
-        Assembler::subl::<Register, Immediate>(masm as *mut Assembler, RCX, Immediate::new(delta));
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, result_reg, result_reg);
-        Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, RCX, Immediate::new(31));
+        Assembler::subl(masm as *mut Assembler, RCX, Immediate::new(delta));
+        Assembler::xorl_register(masm as *mut Assembler, result_reg, result_reg);
+        Assembler::cmpl(masm as *mut Assembler, RCX, Immediate::new(31));
         Assembler::j(masm as *mut Assembler, Condition::Above, &raw mut done, LabelDistance::Near);
         Assembler::shll_cl_register(masm as *mut Assembler, scratch1);
         Assembler::jmp(masm as *mut Assembler, &raw mut check_negative, LabelDistance::Near);
@@ -5617,13 +5561,13 @@ impl Generate {
         Assembler::jmp(masm as *mut Assembler, &raw mut done, LabelDistance::Near);
         // If the double was negative, negate the integer result.
         Assembler::bind(masm as *mut Assembler, &raw mut check_negative);
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, result_reg, scratch1);
+        Assembler::movl(masm as *mut Assembler, result_reg, scratch1);
         Assembler::negl(masm as *mut Assembler, result_reg);
-        Assembler::cmpl::<Operand, Immediate>(masm as *mut Assembler, *exponent_operand, Immediate::new(0));
+        Assembler::cmpl(masm as *mut Assembler, *exponent_operand, Immediate::new(0));
         Assembler::cmovl(masm as *mut Assembler, Condition::Greater, result_reg, scratch1);
         // Restore registers
         Assembler::bind(masm as *mut Assembler, &raw mut done);
-        Assembler::movl::<Operand, Register>(masm as *mut Assembler, return_operand, result_reg);
+        Assembler::movl(masm as *mut Assembler, return_operand, result_reg);
         Assembler::popq(masm as *mut Assembler, save_reg);
         Assembler::popq(masm as *mut Assembler, scratch1);
         Assembler::popq(masm as *mut Assembler, RCX);
@@ -5677,6 +5621,8 @@ impl Generate {
                 func_templ = CallApiCallbackOptimizedDescriptor::function_template_info_register();
             }
         }
+        // DCHECK(!are_aliased(api_function_address, topmost_script_having_context, argc, func_templ, scratch, scratch2,
+        //     SCRATCH_REGISTER));
         const {
             assert!(
                 FunctionCallbackArguments::TARGET_INDEX as u32
@@ -5718,7 +5664,7 @@ impl Generate {
         MacroAssembler::push_return_address_from(masm, scratch);
         if matches!(mode, CallApiCallbackMode::Generic) {
             {
-                api_function_address = reassign_register::<Register>(&raw mut topmost_script_having_context);
+                api_function_address = reassign_register(&raw mut topmost_script_having_context);
             }
             MacroAssembler::load_external_pointer_field(
                 masm,
@@ -5738,7 +5684,7 @@ impl Generate {
         // ARGC_INDEX
         // TODO(ishell): pass JSParameterCount(argc) to simplify things on the
         // caller end.
-        Assembler::movq::<Operand, Register>(masm as *mut Assembler, *argc_operand, argc);
+        Assembler::movq_register(masm as *mut Assembler, *argc_operand, argc);
         AssemblerBase::record_comment(
             masm as *mut AssemblerBase,
             string_view::of(c"v8::FunctionCallback's argument."),
@@ -5748,6 +5694,7 @@ impl Generate {
             rt::local!(v = Operand::construct(RBP, ApiCallbackExitFrameConstants::FUNCTION_CALLBACK_INFO_OFFSET));
             *v
         });
+        // DCHECK(!are_aliased(api_function_address, function_callback_info_arg));
         let thunk_ref = ExternalReference::invoke_function_callback(mode);
         let no_thunk_arg = NO_REG;
         rt::local!(return_value_operand = Operand::construct(RBP, ApiCallbackExitFrameConstants::RETURN_VALUE_OFFSET));
@@ -5804,6 +5751,7 @@ impl Generate {
         rt::check!(_cmp, v8_fatal, c"name_arg == CallApiSetterDescriptor::NameRegister()");
         // |callback| is allowed to clash with |value_arg| because the latter
         // will be used only after the former is no longer necessary.
+        // DCHECK(!are_aliased(name_arg, value_arg, property_callback_info_arg, callback, scratch, SCRATCH_REGISTER));
         const {
             assert!(
                 PropertyCallbackArguments::VALUE_INDEX as u32 - PropertyCallbackInfo::<Value>::FIRST_API_ARGUMENT_INDEX
@@ -5846,6 +5794,7 @@ impl Generate {
         MacroAssembler::push_register(masm, SCRATCH_REGISTER); // ISOLATE_INDEX
         MacroAssembler::push_return_address_from(masm, scratch);
         // Context register must not clash with the registers used so far.
+        // DCHECK(!are_aliased(CONTEXT_REGISTER, name_arg, callback, scratch));
         MacroAssembler::enter_exit_frame(
             masm,
             ApiAccessorExitFrameConstants::get_extra_slots_count_from(),
@@ -5853,15 +5802,15 @@ impl Generate {
         );
         // At this point the context register is allowed to be corrupted, it will
         // be restored by leave_exit_frame.
-        if FlagValues::DEBUG_CODE.to_bool() {
-            Assembler::movq::<Register, Immediate>(
+        if FlagValues::DEBUG_CODE.to_value() {
+            Assembler::movq_immediate_register(
                 masm as *mut Assembler,
                 CONTEXT_REGISTER,
                 Immediate::new(ZAP_VALUE as i32),
             );
         }
         // PROPERTY_KEY_INDEX
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, ApiAccessorExitFrameConstants::PROPERTY_KEY_OFFSET));
@@ -5877,9 +5826,10 @@ impl Generate {
             rt::local!(v = Operand::construct(RBP, ApiAccessorExitFrameConstants::PROPERTY_CALLBACK_INFO_OFFSET));
             *v
         });
+        // DCHECK(!are_aliased(name_arg, value_arg, property_callback_info_arg, callback, scratch));
         // name_arg = Local<Name>(&name), which is &args_array[PROPERTY_KEY_INDEX].
         const { assert!(PropertyCallbackArguments::PROPERTY_KEY_INDEX == 0) };
-        Assembler::movq::<Register, Register>(masm as *mut Assembler, name_arg, property_callback_info_arg);
+        Assembler::movq(masm as *mut Assembler, name_arg, property_callback_info_arg);
         if for_setter {
             // value_arg = Local<Value>(&value), which is &args[VALUE_INDEX].
             const { assert!(PropertyCallbackArguments::VALUE_INDEX != 0) };
@@ -5928,6 +5878,7 @@ impl Generate {
                 );
             }
         } else {
+            rt::dcheck!(!for_setter);
             {
                 thunk_ref = ExternalReference::invoke_accessor_getter_callback();
             }
@@ -5947,7 +5898,7 @@ impl Generate {
         } else {
             ApiAccessorExitFrameConstants::PROPERTY_CALLBACK_INFO_GETTER_API_ARGS_LENGTH
         };
-        let use_stack_space_constant: *mut Operand = std::ptr::null_mut::<Operand>();
+        let use_stack_space_constant: *mut Operand = ptr::null_mut();
         let with_profiling = true;
         let handle_interceptor_result = for_interceptor;
         call_api_function_and_return(
@@ -5979,6 +5930,11 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
     // deoptimizer's FrameDescription.
     MacroAssembler::allocate_stack_space_i32(masm, XMM_REGS_SIZE);
     let config = RegisterConfiguration::default();
+    rt::dcheck!(NUM_REGISTERS as i32 >= RegisterConfiguration::num_allocatable_simd128_registers(config));
+    rt::dcheck!(
+        RegisterConfiguration::num_allocatable_simd128_registers(config)
+            == RegisterConfiguration::num_allocatable_double_registers(config)
+    );
     let mut i: i32 = 0;
     while i < RegisterConfiguration::num_allocatable_simd128_registers(config) {
         let code = RegisterConfiguration::get_allocatable_simd128_code(config, i);
@@ -5997,16 +5953,16 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
     // Save all general purpose registers, they will later be copied to the
     // deoptimizer's FrameDescription.
     for i in 0..NUMBER_OF_REGISTERS {
-        Assembler::pushq(masm as *mut Assembler, RegisterBase::<Register>::from_code(i as i8));
+        Assembler::pushq(masm as *mut Assembler, RegisterBase::from_code(i as i8));
     }
-    Assembler::movq::<Operand, Register>(
+    Assembler::movq_register(
         masm as *mut Assembler,
         MacroAssembler::as_mem_operand(masm, IsolateFieldId::CEntryFP),
         RBP,
     );
     // Get the address of the location in the code object
     // and compute the fp-to-sp delta in register arg5.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, (*C_ARG_REGS.p())[2], {
+    Assembler::movq_operand(masm as *mut Assembler, (*C_ARG_REGS.p())[2], {
         rt::local!(v = Operand::construct(RSP, CURRENT_OFFSET_TO_RETURN_ADDRESS));
         *v
     });
@@ -6015,23 +5971,23 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
         rt::local!(v = Operand::construct(RSP, CURRENT_OFFSET_TO_PARENT_SP));
         *v
     });
-    Assembler::subq_ps::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[3], RBP);
+    Assembler::subq_ps_register_register(masm as *mut Assembler, (*C_ARG_REGS.p())[3], RBP);
     Assembler::negq(masm as *mut Assembler, (*C_ARG_REGS.p())[3]);
     // Allocate a new deoptimizer object.
     MacroAssembler::prepare_call_c_function(masm, 5);
     MacroAssembler::move_(masm, RAX, 0);
     let mut context_check = Label::new();
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RDI, {
+    Assembler::movq_operand(masm as *mut Assembler, RDI, {
         rt::local!(v = Operand::construct(RBP, CommonFrameConstants::CONTEXT_OR_FRAME_TYPE_OFFSET));
         *v
     });
     MacroAssembler::jump_if_smi(masm, RDI, &raw mut context_check, LabelDistance::Far);
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+    Assembler::movq_operand(masm as *mut Assembler, RAX, {
         rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
         *v
     });
     Assembler::bind(masm as *mut Assembler, &raw mut context_check);
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX);
+    Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX);
     MacroAssembler::move_(masm, (*C_ARG_REGS.p())[1], deopt_kind as isize);
     // r8 is C_ARG_REGS[4] on Linux.
     MacroAssembler::load_address(masm, R8, ExternalReference::isolate_address());
@@ -6042,12 +5998,12 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
             ExternalReference::new_deoptimizer_function(),
             5,
             SetIsolateDataSlots::Yes,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
     }
     // Preserve deoptimizer object in register rax and get the input
     // frame descriptor pointer.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+    Assembler::movq_operand(masm as *mut Assembler, RBX, {
         rt::local!(v = Operand::construct(RAX, Deoptimizer::input_offset()));
         *v
     });
@@ -6078,7 +6034,7 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
             SCRATCH_DOUBLE_REG,
         );
     }
-    Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(XMM_REGS_SIZE));
+    Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(XMM_REGS_SIZE));
     // Mark the stack as not iterable for the CPU profiler which won't be able to
     // walk the stack without the return address.
     Assembler::movb_operand_immediate(
@@ -6087,14 +6043,14 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
         Immediate::new(0),
     );
     // Remove the return address from the stack.
-    Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RSP, Immediate::new(PC_ON_STACK_SIZE));
+    Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(PC_ON_STACK_SIZE));
     // Compute a pointer to the unwinding limit in register rcx; that is
     // the first stack slot not part of the input frame.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RCX, {
+    Assembler::movq_operand(masm as *mut Assembler, RCX, {
         rt::local!(v = Operand::construct(RBX, FrameDescription::frame_size_offset()));
         *v
     });
-    Assembler::addq::<Register, Register>(masm as *mut Assembler, RCX, RSP);
+    Assembler::addq_register_register(masm as *mut Assembler, RCX, RSP);
     // Unwind the stack down to - but not including - the unwinding
     // limit and copy the contents of the activation frame to the input
     // frame description.
@@ -6110,14 +6066,14 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
         rt::local!(v = Operand::construct(RDX, 0));
         *v
     });
-    Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RDX, Immediate::new(size_of::<isize>() as i32));
+    Assembler::addq_immediate_register(masm as *mut Assembler, RDX, Immediate::new(size_of::<isize>() as i32));
     Assembler::bind(masm as *mut Assembler, &raw mut pop_loop_header);
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, RCX, RSP);
+    Assembler::cmpq(masm as *mut Assembler, RCX, RSP);
     Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut pop_loop, LabelDistance::Far);
     // Compute the output frame in the deoptimizer.
     Assembler::pushq(masm as *mut Assembler, RAX);
     MacroAssembler::prepare_call_c_function(masm, 2);
-    Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX);
+    Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[0], RAX);
     MacroAssembler::load_address(masm, (*C_ARG_REGS.p())[1], ExternalReference::isolate_address());
     {
         let _scope = rt::scoped(AllowExternalCallThatCantCauseGC::new(masm));
@@ -6126,11 +6082,11 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
             ExternalReference::compute_output_frames_function(),
             2,
             SetIsolateDataSlots::Yes,
-            std::ptr::null_mut::<Label>(),
+            ptr::null_mut(),
         );
     }
     Assembler::popq(masm as *mut Assembler, RAX);
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RSP, {
+    Assembler::movq_operand(masm as *mut Assembler, RSP, {
         rt::local!(v = Operand::construct(RAX, Deoptimizer::caller_frame_top_offset()));
         *v
     });
@@ -6141,11 +6097,11 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
     let mut inner_loop_header = Label::new();
     // Outer loop state: rax = current FrameDescription**, rdx = one past the
     // last FrameDescription**.
-    Assembler::movl::<Register, Operand>(masm as *mut Assembler, RDX, {
+    Assembler::movl::<_, Operand>(masm as *mut Assembler, RDX, {
         rt::local!(v = Operand::construct(RAX, Deoptimizer::output_count_offset()));
         *v
     });
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+    Assembler::movq_operand(masm as *mut Assembler, RAX, {
         rt::local!(v = Operand::construct(RAX, Deoptimizer::output_offset()));
         *v
     });
@@ -6156,17 +6112,17 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
     Assembler::jmp(masm as *mut Assembler, &raw mut outer_loop_header, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut outer_push_loop);
     // Inner loop state: rbx = current FrameDescription*, rcx = loop index.
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RBX, {
+    Assembler::movq_operand(masm as *mut Assembler, RBX, {
         rt::local!(v = Operand::construct(RAX, 0));
         *v
     });
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RCX, {
+    Assembler::movq_operand(masm as *mut Assembler, RCX, {
         rt::local!(v = Operand::construct(RBX, FrameDescription::frame_size_offset()));
         *v
     });
     Assembler::jmp(masm as *mut Assembler, &raw mut inner_loop_header, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut inner_push_loop);
-    Assembler::subq_ps::<Register, Immediate>(masm as *mut Assembler, RCX, Immediate::new(size_of::<isize>() as i32));
+    Assembler::subq_ps_immediate(masm as *mut Assembler, RCX, Immediate::new(size_of::<isize>() as i32));
     MacroAssembler::push_operand(masm, {
         rt::local!(
             v = Operand::construct_with_index(RBX, RCX, ScaleFactor::Times1, FrameDescription::frame_content_offset())
@@ -6174,25 +6130,25 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
         *v
     });
     Assembler::bind(masm as *mut Assembler, &raw mut inner_loop_header);
-    Assembler::testq_register::<Register>(masm as *mut Assembler, RCX, RCX);
+    Assembler::testq_register_register(masm as *mut Assembler, RCX, RCX);
     Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut inner_push_loop, LabelDistance::Far);
-    Assembler::addq::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(SYSTEM_POINTER_SIZE));
+    Assembler::addq_immediate_register(masm as *mut Assembler, RAX, Immediate::new(SYSTEM_POINTER_SIZE));
     Assembler::bind(masm as *mut Assembler, &raw mut outer_loop_header);
-    Assembler::cmpq::<Register, Register>(masm as *mut Assembler, RAX, RDX);
+    Assembler::cmpq(masm as *mut Assembler, RAX, RDX);
     Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut outer_push_loop, LabelDistance::Far);
     // Push pc and continuation from the last output frame.
     MacroAssembler::push_quad(masm, {
         rt::local!(v = Operand::construct(RBX, FrameDescription::pc_offset()));
         *v
     });
-    Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+    Assembler::movq_operand(masm as *mut Assembler, RAX, {
         rt::local!(v = Operand::construct(RBX, FrameDescription::continuation_offset()));
         *v
     });
     // Skip pushing the continuation if it is zero. This is used as a marker for
     // wasm deopts that do not use a builtin call to finish the deopt.
     let mut push_registers = Label::new();
-    Assembler::testq_register::<Register>(masm as *mut Assembler, RAX, RAX);
+    Assembler::testq_register_register(masm as *mut Assembler, RAX, RAX);
     Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut push_registers, LabelDistance::Far);
     MacroAssembler::push_register(masm, RAX);
     Assembler::bind(masm as *mut Assembler, &raw mut push_registers);
@@ -6203,7 +6159,7 @@ pub unsafe fn generate_deoptimization_entry(masm: *mut MacroAssembler, deopt_kin
         if r.base.eq(RSP.base) || r.base.eq(SCRATCH_REGISTER.base) {
             continue;
         }
-        let offset = (i * SYSTEM_POINTER_SIZE).wrapping_add(FrameDescription::registers_offset());
+        let offset = i.wrapping_mul(SYSTEM_POINTER_SIZE).wrapping_add(FrameDescription::registers_offset());
         MacroAssembler::push_quad(masm, {
             rt::local!(v = Operand::construct(RBX, offset));
             *v
@@ -6256,7 +6212,7 @@ impl Generate {
         // (the_hole_value). If there is an exception, we call PropagateException to
         // trigger stack unwinding.
         let mut no_exception = Label::new();
-        Assembler::movq::<Register, Operand>(
+        Assembler::movq_operand(
             masm as *mut Assembler,
             RAX,
             MacroAssembler::as_mem_operand(masm, IsolateFieldId::Exception),
@@ -6264,22 +6220,22 @@ impl Generate {
         MacroAssembler::compare_root_register(masm, RAX, RootIndex::TheHoleValue, ComparisonMode::Default);
         Assembler::j(masm as *mut Assembler, Condition::Equal, &raw mut no_exception, LabelDistance::Far);
         MacroAssembler::enter_frame(masm, StackFrame::INTERNAL);
-        let callee_save_registers = RegListBase::<Register> { regs: 61448, _of: std::marker::PhantomData };
+        let callee_save_registers = RegListBase::<Register> { regs: 61448, _of: PhantomData };
         let callee_save_fp_registers = RegListBase::<XMMRegister>::new();
         MacroAssembler::push_all_xmm_register(masm, callee_save_fp_registers, STACK_SAVED_SAVED_FP_SIZE);
         MacroAssembler::push_all(masm, callee_save_registers);
         MacroAssembler::move_(masm, CONTEXT_REGISTER, Context::NO_CONTEXT as isize);
         // We have to reset IsolateData::fast_c_call_caller_fp(), because otherwise
         // the  stack unwinder thinks that we are still within the fast C call.
-        if FlagValues::DEBUG_CODE.to_bool() {
-            Assembler::movq::<Register, Operand>(
+        if FlagValues::DEBUG_CODE.to_value() {
+            Assembler::movq_operand(
                 masm as *mut Assembler,
                 RAX,
                 MacroAssembler::external_reference_as_operand(masm, IsolateFieldId::FastCCallCallerFP),
             );
-            Assembler::testq_register::<Register>(masm as *mut Assembler, RAX, RAX);
+            Assembler::testq_register_register(masm as *mut Assembler, RAX, RAX);
         }
-        Assembler::movq::<Operand, Immediate>(
+        Assembler::movq_immediate_operand(
             masm as *mut Assembler,
             MacroAssembler::external_reference_as_operand(masm, IsolateFieldId::FastCCallCallerFP),
             Immediate::new(0),
@@ -6309,7 +6265,7 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut start);
         // Get function from the frame.
         let closure = RDI;
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, closure, {
+        Assembler::movq_operand(masm as *mut Assembler, closure, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
             *v
         });
@@ -6330,7 +6286,7 @@ impl Generate {
             SCRATCH_REGISTER,
         );
         // For OSR entry it is safe to assume we always have baseline code.
-        if FlagValues::DEBUG_CODE.to_bool() {
+        if FlagValues::DEBUG_CODE.to_value() {
             MacroAssembler::is_object_type(masm, code_obj, instance_types::CODE_TYPE, SCRATCH_REGISTER);
         }
         assert_code_is_baseline(masm, code_obj, R11);
@@ -6361,7 +6317,7 @@ impl Generate {
         const {
             assert!(InterpreterFrameConstants::BYTECODE_OFFSET_FROM_FP == BaselineFrameConstants::FEEDBACK_CELL_FROM_FP)
         };
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, BaselineFrameConstants::FEEDBACK_CELL_FROM_FP));
@@ -6377,7 +6333,7 @@ impl Generate {
                     == UnoptimizedFrameConstants::FEEDBACK_VECTOR_FROM_FP
             )
         };
-        Assembler::movq::<Operand, Register>(
+        Assembler::movq_register(
             masm as *mut Assembler,
             {
                 rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::FEEDBACK_VECTOR_FROM_FP));
@@ -6393,13 +6349,13 @@ impl Generate {
             get_baseline_pc,
             ExternalReference::baseline_pc_for_next_executed_bytecode(),
         );
-        Assembler::subq_ps::<Register, Immediate>(
+        Assembler::subq_ps_immediate(
             masm as *mut Assembler,
             INTERPRETER_BYTECODE_OFFSET_REGISTER,
             Immediate::new(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG),
         );
         // Get bytecode array from the stack frame.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
+        Assembler::movq_operand(masm as *mut Assembler, INTERPRETER_BYTECODE_ARRAY_REGISTER, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
@@ -6407,28 +6363,20 @@ impl Generate {
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL));
             MacroAssembler::prepare_call_c_function(masm, 3);
-            Assembler::movq::<Register, Register>(masm as *mut Assembler, (*C_ARG_REGS.p())[0], code_obj);
-            Assembler::movq::<Register, Register>(
-                masm as *mut Assembler,
-                (*C_ARG_REGS.p())[1],
-                INTERPRETER_BYTECODE_OFFSET_REGISTER,
-            );
-            Assembler::movq::<Register, Register>(
-                masm as *mut Assembler,
-                (*C_ARG_REGS.p())[2],
-                INTERPRETER_BYTECODE_ARRAY_REGISTER,
-            );
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[0], code_obj);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[1], INTERPRETER_BYTECODE_OFFSET_REGISTER);
+            Assembler::movq(masm as *mut Assembler, (*C_ARG_REGS.p())[2], INTERPRETER_BYTECODE_ARRAY_REGISTER);
             MacroAssembler::call_c_function_register(
                 masm,
                 get_baseline_pc,
                 3,
                 SetIsolateDataSlots::Yes,
-                std::ptr::null_mut::<Label>(),
+                ptr::null_mut(),
                 CodeSandboxingMode::Unsandboxed,
             );
         }
         MacroAssembler::load_code_instruction_start(masm, code_obj, code_obj, JS_ENTRYPOINT_TAG);
-        Assembler::addq::<Register, Register>(masm as *mut Assembler, code_obj, RETURN_REGISTER0);
+        Assembler::addq_register_register(masm as *mut Assembler, code_obj, RETURN_REGISTER0);
         Assembler::popq(masm as *mut Assembler, INTERPRETER_ACCUMULATOR_REGISTER);
         generate_osr_entry(masm, code_obj);
         MacroAssembler::trap(masm); // Unreachable.
@@ -6455,11 +6403,11 @@ impl Generate {
         // - Leave the frame.
         // - Restart the frame by calling the function.
 
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RDI, {
+        Assembler::movq_operand(masm as *mut Assembler, RDI, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::FUNCTION_OFFSET));
             *v
         });
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RAX, {
+        Assembler::movq_operand(masm as *mut Assembler, RAX, {
             rt::local!(v = Operand::construct(RBP, StandardFrameConstants::ARG_C_OFFSET));
             *v
         });
@@ -6468,16 +6416,16 @@ impl Generate {
         // count for the next invocation instead of the former.
         // This approach avoids dropping adapted parameters for simplicity while
         // keeping the caller stack balanced after the call.
-        Assembler::movq::<Register, Operand>(masm as *mut Assembler, RCX, {
+        Assembler::movq_operand(masm as *mut Assembler, RCX, {
             rt::local!(v = Operand::construct(RBP, UnoptimizedFrameConstants::BYTECODE_ARRAY_FROM_FP));
             *v
         });
-        Assembler::movzxwq::<Operand>(
+        Assembler::movzxwq_operand(
             masm as *mut Assembler,
             RCX,
             field_operand(RCX, offset_of!(BytecodeArray, parameter_size) as i32),
         );
-        Assembler::cmpq::<Register, Register>(masm as *mut Assembler, RAX, RCX);
+        Assembler::cmpq(masm as *mut Assembler, RAX, RCX);
         Assembler::cmovq(masm as *mut Assembler, Condition::LESS_THAN, RAX, RCX);
         MacroAssembler::leave_frame(masm, StackFrame::INTERPRETED);
         // The arguments are already in the stack, but we might need to adapt them

@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::absl::functional::internal::function_ref::{VoidPtr, invoke_object_usize};
+use crate::lib::absl::functional::internal::function_ref::{VoidPtr, invoke_object_hash_key};
 use crate::src::base::hashing::hash;
 use crate::src::torque::copies::lib::functional::invoke;
 use crate::src::torque::earley_parser::Item;
@@ -30,5 +30,5 @@ pub unsafe fn invoke_object(ptr: VoidPtr, args: usize) -> usize { invoke(ptr.obj
 pub unsafe fn invoke_object_plain_usize(p0: usize, p1: usize) -> usize { invoke_object(rt::same_bytes(p0), p1) }
 
 pub unsafe fn invoke_object_plain_item(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<hash<Item>, Item, false, 8, *const Item>(rt::same_bytes(p0), p1)
+    invoke_object_hash_key::<hash<Item>, Item, false, 8, *const Item>(rt::same_bytes(p0), p1)
 }

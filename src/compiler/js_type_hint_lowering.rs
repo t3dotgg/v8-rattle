@@ -4,9 +4,10 @@
 //
 // From src/compiler/js-type-hint-lowering.cc, src/compiler/js-type-hint-lowering.h
 
+use std::ptr;
 use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::lib::utility::swap_mut;
-use crate::lib::variant::{monostate, visit_monostate};
+use crate::lib::variant::{get_variant, monostate, visit_monostate};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::TypeOfFeedback;
@@ -29,8 +30,8 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::utils::utils::FeedbackSlot;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::variant::{UnionMonostateTriviallyAvailable, __traits, get_variant};
+#[cfg(feature = "dchecks")]
+use crate::{src::compiler::operator_properties::OperatorProperties};
 
 /// The type-hint lowering consumes feedback about high-level operations in order
 /// to potentially emit nodes using speculative simplified operators in favor of
@@ -108,23 +109,21 @@ impl LoweringResult {
     }
 
     #[inline]
+    // DCHECK_NOT_NULL(effect);
+    // DCHECK_NOT_NULL(control);
+    // DCHECK(value->op()->has_property(Operator::NoThrow));
     pub unsafe fn side_effect_free(value: *mut Node, effect: *mut Node, control: *mut Node) -> Self {
         Self::new(LoweringResultKind::SideEffectFree, value, effect, control)
     }
 
     #[inline]
     pub unsafe fn no_change() -> Self {
-        Self::new(
-            LoweringResultKind::NoChange,
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<Node>(),
-        )
+        Self::new(LoweringResultKind::NoChange, ptr::null_mut(), ptr::null_mut(), ptr::null_mut())
     }
 
     #[inline]
     pub unsafe fn exit(control: *mut Node) -> Self {
-        Self::new(LoweringResultKind::Exit, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>(), control)
+        Self::new(LoweringResultKind::Exit, ptr::null_mut(), ptr::null_mut(), control)
     }
 
     #[inline]
@@ -161,7 +160,7 @@ pub unsafe fn binary_operation_hint_to_number_operation_hint(
             return true;
         }
         BinaryOperationHint::AdditiveSafeInteger => {
-            *number_hint = if FlagValues::TURBOFAN_ADDITIVE_SAFE_INT_FEEDBACK.to_bool() {
+            *number_hint = if FlagValues::TURBOFAN_ADDITIVE_SAFE_INT_FEEDBACK.to_value() {
                 NumberOperationHint::AdditiveSafeInteger
             } else {
                 NumberOperationHint::Number
@@ -430,14 +429,14 @@ impl JSSpeculativeBinopBuilder {
                 return SimplifiedOperatorBuilder::speculative_number_less_than(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSGreaterThan) => {
-                swap_mut::<*mut Node>(&raw mut (*this).left, &raw mut (*this).right); // a > b => b < a
+                swap_mut(&raw mut (*this).left, &raw mut (*this).right); // a > b => b < a
                 return SimplifiedOperatorBuilder::speculative_number_less_than(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSLessThanOrEqual) => {
                 return SimplifiedOperatorBuilder::speculative_number_less_than_or_equal(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSGreaterThanOrEqual) => {
-                swap_mut::<*mut Node>(&raw mut (*this).left, &raw mut (*this).right); // a >= b => b <= a
+                swap_mut(&raw mut (*this).left, &raw mut (*this).right); // a >= b => b <= a
                 return SimplifiedOperatorBuilder::speculative_number_less_than_or_equal(Self::simplified(this), hint);
             }
             _ => {}
@@ -455,14 +454,14 @@ impl JSSpeculativeBinopBuilder {
                 return SimplifiedOperatorBuilder::speculative_bigint_less_than(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSGreaterThan) => {
-                swap_mut::<*mut Node>(&raw mut (*this).left, &raw mut (*this).right);
+                swap_mut(&raw mut (*this).left, &raw mut (*this).right);
                 return SimplifiedOperatorBuilder::speculative_bigint_less_than(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSLessThanOrEqual) => {
                 return SimplifiedOperatorBuilder::speculative_bigint_less_than_or_equal(Self::simplified(this), hint);
             }
             Some(IrOpcodeValue::JSGreaterThanOrEqual) => {
-                swap_mut::<*mut Node>(&raw mut (*this).left, &raw mut (*this).right);
+                swap_mut(&raw mut (*this).left, &raw mut (*this).right);
                 return SimplifiedOperatorBuilder::speculative_bigint_less_than_or_equal(Self::simplified(this), hint);
             }
             _ => {}
@@ -472,7 +471,14 @@ impl JSSpeculativeBinopBuilder {
 
     #[inline]
     pub unsafe fn build_speculative_operation(this: *mut Self, op: *const Operator) -> *mut Node {
-        TFGraph::new_node_node_node_node_16(
+        rt::dcheck!(2 == Operator::value_input_count(op));
+        rt::dcheck!(1 == Operator::effect_input_count(op));
+        rt::dcheck!(1 == Operator::control_input_count(op));
+        rt::dcheck!(false == OperatorProperties::has_frame_state_input(op));
+        rt::dcheck!(false == OperatorProperties::has_context_input(op));
+        rt::dcheck!(1 == Operator::effect_output_count(op));
+        rt::dcheck!(0 == Operator::control_output_count(op));
+        TFGraph::new_node_with_4_nodes(
             Self::graph(this),
             op,
             (*this).left,
@@ -490,7 +496,7 @@ impl JSSpeculativeBinopBuilder {
             let node = Self::build_speculative_operation(this, op);
             return node;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -501,7 +507,7 @@ impl JSSpeculativeBinopBuilder {
             let node = Self::build_speculative_operation(this, op);
             return node;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -512,13 +518,13 @@ impl JSSpeculativeBinopBuilder {
             if matches!(hint, NumberOperationHint::NumberOrOddball)
                 && Operator::opcode((*this).op) as i32 == IrOpcodeValue::JSEqual as i32
             {
-                return std::ptr::null_mut::<Node>();
+                return ptr::null_mut();
             }
             let op = Self::speculative_number_compare_op(this, hint);
             let node = Self::build_speculative_operation(this, op);
             return node;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -529,7 +535,7 @@ impl JSSpeculativeBinopBuilder {
             let node = Self::build_speculative_operation(this, op);
             return node;
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     #[inline]
@@ -545,30 +551,22 @@ impl JSSpeculativeBinopBuilder {
         JSGraph::simplified(Self::jsgraph(this))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_binary_operation_hint(this: *mut Self) -> BinaryOperationHint {
         if (*this).slot.is_invalid() && !EmbeddedHintParameter::is_invalid(&raw const (*this).embedded_hint) {
-            return *get_variant::<
-                __traits<monostate, CompareOperationHint, BinaryOperationHint>,
-                UnionMonostateTriviallyAvailable,
-                BinaryOperationHint,
-                2,
-            >(EmbeddedHintParameter::hint(&raw const (*this).embedded_hint));
+            return *get_variant::<BinaryOperationHint, _, _, 2>(EmbeddedHintParameter::hint(
+                &raw const (*this).embedded_hint,
+            ));
         }
         JSTypeHintLowering::get_binary_operation_hint((*this).lowering, (*this).slot)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_compare_operation_hint(this: *mut Self) -> CompareOperationHint {
         if (*this).slot.is_invalid() && !EmbeddedHintParameter::is_invalid(&raw const (*this).embedded_hint) {
-            return *get_variant::<
-                __traits<monostate, CompareOperationHint, BinaryOperationHint>,
-                UnionMonostateTriviallyAvailable,
-                CompareOperationHint,
-                1,
-            >(EmbeddedHintParameter::hint(&raw const (*this).embedded_hint));
+            return *get_variant::<CompareOperationHint, _, _, 1>(EmbeddedHintParameter::hint(
+                &raw const (*this).embedded_hint,
+            ));
         }
         JSTypeHintLowering::get_compare_operation_hint((*this).lowering, (*this).slot)
     }
@@ -609,6 +607,7 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(Operator::opcode(op) as i32 == IrOpcodeValue::TypeOf as i32);
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -623,7 +622,7 @@ impl JSTypeHintLowering {
         let hint = JSHeapBroker::get_feedback_for_type_of(Self::broker(this), feedback);
         match hint {
             TypeOfFeedback::NUMBER | TypeOfFeedback::SMI => {
-                let check = TFGraph::new_node_node_node_operator_3(
+                let check = TFGraph::new_node_with_3_nodes(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     SimplifiedOperatorBuilder::check_number(
                         JSGraph::simplified(Self::jsgraph(this)),
@@ -641,7 +640,7 @@ impl JSTypeHintLowering {
                 return LoweringResult::side_effect_free(node, check, control);
             }
             TypeOfFeedback::STRING => {
-                let check = TFGraph::new_node_node_node_operator_3(
+                let check = TFGraph::new_node_with_3_nodes(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     SimplifiedOperatorBuilder::check_string(
                         JSGraph::simplified(Self::jsgraph(this)),
@@ -659,12 +658,12 @@ impl JSTypeHintLowering {
                 return LoweringResult::side_effect_free(node, check, control);
             }
             TypeOfFeedback::FUNCTION => {
-                let condition = TFGraph::new_node_operator_node(
+                let condition = TFGraph::new_node_with_node(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     SimplifiedOperatorBuilder::object_is_detectable_callable(JSGraph::simplified(Self::jsgraph(this))),
                     operand,
                 );
-                let check = TFGraph::new_node_node_node_operator_3(
+                let check = TFGraph::new_node_with_3_nodes(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     SimplifiedOperatorBuilder::check_if(
                         JSGraph::simplified(Self::jsgraph(this)),
@@ -687,7 +686,6 @@ impl JSTypeHintLowering {
         LoweringResult::no_change()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reduce_unary_operation_with_embedded_hint(
         this: *const Self,
         op: *const Operator,
@@ -706,12 +704,7 @@ impl JSTypeHintLowering {
         if !node.is_null() {
             return LoweringResult::exit(node);
         }
-        let hint = *get_variant::<
-            __traits<monostate, CompareOperationHint, BinaryOperationHint>,
-            UnionMonostateTriviallyAvailable,
-            BinaryOperationHint,
-            2,
-        >(EmbeddedHintParameter::hint(&raw const embedded_hint));
+        let hint = *get_variant::<BinaryOperationHint, _, _, 2>(EmbeddedHintParameter::hint(&raw const embedded_hint));
         match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
             Some(IrOpcodeValue::JSBitwiseNot) => {
                 // Lower to a speculative xor with -1 if we have some kind of Number
@@ -786,7 +779,7 @@ impl JSTypeHintLowering {
                 if MachineOperatorBuilder::is64(MachineGraph::machine(Self::jsgraph(this) as *const MachineGraph))
                     && matches!(hint, BinaryOperationHint::BigInt)
                 {
-                    let node = TFGraph::new_node_node_node_operator_3(
+                    let node = TFGraph::new_node_with_3_nodes(
                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                         SimplifiedOperatorBuilder::speculative_bigint_negate(
                             JSGraph::simplified(Self::jsgraph(this)),
@@ -1040,9 +1033,10 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(!slot.is_invalid());
         let mut hint = NumberOperationHint::SignedSmall;
         if binary_operation_hint_to_number_operation_hint(Self::get_binary_operation_hint(this, slot), &raw mut hint) {
-            let node = TFGraph::new_node_node_node_operator_3(
+            let node = TFGraph::new_node_with_3_nodes(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 SimplifiedOperatorBuilder::speculative_to_number(
                     JSGraph::simplified(Self::jsgraph(this)),
@@ -1068,6 +1062,11 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(
+            Operator::opcode(op) as i32 == IrOpcodeValue::JSConstruct as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSConstructWithSpread as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSConstructForwardAllArgs as i32
+        );
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -1091,6 +1090,7 @@ impl JSTypeHintLowering {
         load_slot: FeedbackSlot,
         call_slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(IrOpcodeValue::JSGetIterator as i32 == Operator::opcode(op) as i32);
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             load_slot,
@@ -1112,6 +1112,10 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(
+            Operator::opcode(op) as i32 == IrOpcodeValue::JSLoadNamed as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSLoadNamedFromSuper as i32
+        );
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -1134,6 +1138,7 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(IrOpcodeValue::JSLoadProperty as i32 == Operator::opcode(op) as i32);
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -1156,6 +1161,10 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(
+            Operator::opcode(op) as i32 == IrOpcodeValue::JSSetNamedProperty as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSDefineNamedOwnProperty as i32
+        );
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -1179,6 +1188,12 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> LoweringResult {
+        rt::dcheck!(
+            Operator::opcode(op) as i32 == IrOpcodeValue::JSSetKeyedProperty as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSStoreInArrayLiteral as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral as i32
+                || Operator::opcode(op) as i32 == IrOpcodeValue::JSDefineKeyedOwnProperty as i32
+        );
         let node = Self::build_deopt_if_feedback_is_insufficient(
             this,
             slot,
@@ -1199,16 +1214,14 @@ impl JSTypeHintLowering {
         control: *mut Node,
         reason: DeoptimizeReason,
     ) -> *mut Node {
-        if bitand_4::<JSTypeHintLoweringFlag, u32>(Self::flags(this), JSTypeHintLoweringFlag::BailoutOnUninitialized)
-            .not()
-        {
-            return std::ptr::null_mut::<Node>();
+        if bitand_4(Self::flags(this), JSTypeHintLoweringFlag::BailoutOnUninitialized).not() {
+            return ptr::null_mut();
         }
         rt::local!(source = FeedbackSource::construct_feedback_vector_ref(Self::feedback_vector(this), slot));
         if !JSHeapBroker::feedback_is_insufficient(Self::broker(this), source) {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
-        let deoptimize = TFGraph::new_node_node_node_operator_3(
+        let deoptimize = TFGraph::new_node_with_3_nodes(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             CommonOperatorBuilder::deoptimize(
                 MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1234,19 +1247,17 @@ impl JSTypeHintLowering {
         control: *mut Node,
         reason: DeoptimizeReason,
     ) -> *mut Node {
-        if bitand_4::<JSTypeHintLoweringFlag, u32>(Self::flags(this), JSTypeHintLoweringFlag::BailoutOnUninitialized)
-            .not()
-        {
-            return std::ptr::null_mut::<Node>();
+        if bitand_4(Self::flags(this), JSTypeHintLoweringFlag::BailoutOnUninitialized).not() {
+            return ptr::null_mut();
         }
-        let feedback_is_sufficient = visit_monostate::<BuildDeoptIfFeedbackIsInsufficientClosure, bool>(
+        let feedback_is_sufficient = visit_monostate(
             &mut BuildDeoptIfFeedbackIsInsufficientClosure { _empty: 0 },
             EmbeddedHintParameter::hint(embedded_hint),
         );
         if feedback_is_sufficient {
-            return std::ptr::null_mut::<Node>();
+            return ptr::null_mut();
         }
-        let deoptimize = TFGraph::new_node_node_node_operator_3(
+        let deoptimize = TFGraph::new_node_with_3_nodes(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             CommonOperatorBuilder::deoptimize(
                 MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1290,9 +1301,3 @@ impl BuildDeoptIfFeedbackIsInsufficientClosure {
 rt::forward!(BuildDeoptIfFeedbackIsInsufficientClosure as CallWithArgsAndArgs<monostate, bool, monostate, (), 0, 0, 0>: call(this: *const Self, h: monostate) -> bool = Self::call_monostate);
 rt::forward!(BuildDeoptIfFeedbackIsInsufficientClosure as CallWithArgsAndArgs<BinaryOperationHint, bool, BinaryOperationHint, (), 0, 0, 0>: call(this: *const Self, h: BinaryOperationHint) -> bool = Self::call_binary_operation_hint);
 rt::forward!(BuildDeoptIfFeedbackIsInsufficientClosure as CallWithArgsAndArgs<CompareOperationHint, bool, CompareOperationHint, (), 0, 0, 0>: call(this: *const Self, h: CompareOperationHint) -> bool = Self::call_compare_operation_hint);
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/compiler/js_type_hint_lowering.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

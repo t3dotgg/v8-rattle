@@ -5,9 +5,9 @@
 //
 // From src/objects/code-inl.h, src/objects/code.cc, src/objects/code.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, NULL_ADDRESS, NULL_TRUSTED_POINTER_HANDLE};
-use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::atomicops::{relaxed_load_i32, relaxed_store_i16, relaxed_store_i32};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
@@ -88,6 +88,12 @@ use crate::src::sandbox::trusted_pointer::CodePointerMember;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
 use crate::src::utils::utils::BytecodeOffset;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::assert_scope::AllowDeoptimization, src::heap::heap_layout::HeapLayout,
+    src::objects::code_kind::code_kind_may_lack_source_position_table,
+    src::sandbox::code_entrypoint_tag::CODE_ENTRYPOINT_TAG_SHIFT,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -308,9 +314,9 @@ impl GcSafeCode {
         if !Code::uses_deoptimization_data(Self::unsafe_cast_to_code(this)) {
             return false;
         }
-        let deopt_data = unchecked_cast_2::<ProtectedFixedArray, Tagged<DeoptimizationData>>(
-            Code::unchecked_deoptimization_data(Self::unsafe_cast_to_code(this)),
-        );
+        let deopt_data = unchecked_cast_2::<_, Tagged<DeoptimizationData>>(Code::unchecked_deoptimization_data(
+            Self::unsafe_cast_to_code(this),
+        ));
         let code_start_address = Self::instruction_start(this);
         let mut i: u32 = 0;
         while i < DeoptimizationData::deopt_count(deopt_data.arrow()) {
@@ -341,11 +347,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_instruction_size(this: *mut Self, value: i32) {
-        HeapObject::write_field::<i32>(
-            &raw const (*this).base.base.base,
-            Self::INSTRUCTION_SIZE_OFFSET as usize,
-            value,
-        );
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::INSTRUCTION_SIZE_OFFSET as usize, value);
     }
 
     #[inline]
@@ -355,7 +357,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_metadata_size(this: *mut Self, value: i32) {
-        HeapObject::write_field::<i32>(&raw const (*this).base.base.base, Self::METADATA_SIZE_OFFSET as usize, value);
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::METADATA_SIZE_OFFSET as usize, value);
     }
 
     /// [handler_table_offset]: The offset where the exception handler table
@@ -367,11 +369,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_handler_table_offset(this: *mut Self, value: i32) {
-        HeapObject::write_field::<i32>(
-            &raw const (*this).base.base.base,
-            Self::HANDLER_TABLE_OFFSET_OFFSET as usize,
-            value,
-        );
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::HANDLER_TABLE_OFFSET_OFFSET as usize, value);
     }
 
     /// [code_comments_offset]: Offset of the code comment section.
@@ -382,21 +380,13 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_code_comments_offset(this: *mut Self, value: i32) {
-        HeapObject::write_field::<i32>(
-            &raw const (*this).base.base.base,
-            Self::CODE_COMMENTS_OFFSET_OFFSET as usize,
-            value,
-        );
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::CODE_COMMENTS_OFFSET_OFFSET as usize, value);
     }
 
     /// [unwinding_info_offset]: Offset of the unwinding info section.
     #[inline]
     pub unsafe fn set_unwinding_info_offset(this: *mut Self, value: i32) {
-        HeapObject::write_field::<i32>(
-            &raw const (*this).base.base.base,
-            Self::UNWINDING_INFO_OFFSET_OFFSET as usize,
-            value,
-        );
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::UNWINDING_INFO_OFFSET_OFFSET as usize, value);
     }
 
     #[inline]
@@ -416,7 +406,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_parameter_count(this: *mut Self, value: u16) {
-        HeapObject::write_field::<u16>(&raw const (*this).base.base.base, Self::PARAMETER_COUNT_OFFSET as usize, value);
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::PARAMETER_COUNT_OFFSET as usize, value);
     }
 
     #[inline]
@@ -433,12 +423,12 @@ impl Code {
         // this code might be corrupted, such that we get type confusion on this field
         // in cases where we assume that it must be optimized code.
         sbxcheck!(Self::uses_deoptimization_data(this), c"uses_deoptimization_data()");
-        trusted_cast::<Tagged<TrustedObject>, Tagged<DeoptimizationData>, DeoptimizationData, TrustedObject>(
-            TrustedObject::read_protected_pointer_field::<TrustedObject>(
-                &raw const (*this).base.base,
-                Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
-            ),
-        )
+        trusted_cast::<DeoptimizationData, TrustedObject, _, _>(TrustedObject::read_protected_pointer_field::<
+            TrustedObject,
+        >(
+            &raw const (*this).base.base,
+            Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
+        ))
     }
 
     /// [deoptimization_data]: Array containing data for deopt for non-baseline
@@ -446,18 +436,19 @@ impl Code {
     #[inline]
     pub unsafe fn set_deoptimization_data(this: *mut Self, value: Tagged<DeoptimizationData>, mode: WriteBarrierMode) {
         sbxcheck!(Self::uses_deoptimization_data(this), c"uses_deoptimization_data()");
+        rt::dcheck!(!HeapLayout::in_young_generation_heap_object(value.base));
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<DeoptimizationData>(value),
+            Tagged::from_tagged(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<DeoptimizationData>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -499,15 +490,12 @@ impl Code {
         // in cases where we assume that it must be baseline code.
         let _cmp = cmp_eq_impl_code_kind(Self::kind(this), CodeKind::BASELINE);
         rt::check!(_cmp, v8_fatal, c"kind() == CodeKind::BASELINE");
-        trusted_cast::<
-            Tagged<TrustedObject>,
-            TaggedUnion<Union<BytecodeArray, InterpreterData>>,
-            Union<BytecodeArray, InterpreterData>,
-            TrustedObject,
-        >(TrustedObject::read_protected_pointer_field::<TrustedObject>(
-            &raw const (*this).base.base,
-            Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
-        ))
+        trusted_cast::<Union<BytecodeArray, InterpreterData>, TrustedObject, _, _>(
+            TrustedObject::read_protected_pointer_field::<TrustedObject>(
+                &raw const (*this).base.base,
+                Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
+            ),
+        )
     }
 
     #[inline]
@@ -521,15 +509,15 @@ impl Code {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged_union::<Union<BytecodeArray, InterpreterData>>(value),
+            Tagged::from_tagged_union(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged_union::<Union<BytecodeArray, InterpreterData>>(value),
+            <Tagged<TrustedObject>>::from_tagged_union(value),
             mode,
         );
     }
@@ -540,32 +528,18 @@ impl Code {
     pub unsafe fn get_baseline_bytecode_array(this: *const Self) -> Tagged<BytecodeArray> {
         let data = Self::bytecode_or_interpreter_data(this);
         let mut bytecode_array = <Tagged<BytecodeArray>>::new();
-        if try_cast_tagged_union::<
-            Union<BytecodeArray, InterpreterData>,
-            TaggedHeapObject,
-            Tagged<BytecodeArray>,
-            BytecodeArray,
-            CastTraitsBytecodeArray,
-            (),
-        >(data, &raw mut bytecode_array)
-        {
+        if try_cast_tagged_union::<BytecodeArray, _, _, _, CastTraitsBytecodeArray, _>(data, &raw mut bytecode_array) {
             return bytecode_array;
         }
         InterpreterData::bytecode_array(
-            sbx_cast_union::<
-                BytecodeArray,
-                InterpreterData,
-                TaggedHeapObject,
-                InterpreterData,
-                CastTraitsInterpreterData,
-            >(data)
-            .arrow(),
+            sbx_cast_union::<InterpreterData, _, _, _, CastTraitsInterpreterData>(data).arrow(),
         )
     }
 
     /// [source_position_table]: ByteArray for the source positions table for
     /// non-baseline code.
     #[inline]
+    // DCHECK(has_source_position_table());
     pub unsafe fn source_position_table(this: *const Self) -> Tagged<TrustedByteArray> {
         TrustedObject::read_protected_pointer_field::<TrustedByteArray>(
             &raw const (*this).base.base,
@@ -577,18 +551,19 @@ impl Code {
     /// non-baseline code.
     #[inline]
     pub unsafe fn set_source_position_table(this: *mut Self, value: Tagged<TrustedByteArray>, mode: WriteBarrierMode) {
+        rt::dcheck!(!code_kind_uses_bytecode_offset_table(Self::kind(this)));
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::POSITION_TABLE_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedByteArray>(value),
+            Tagged::from_tagged(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::POSITION_TABLE_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedByteArray>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -596,6 +571,7 @@ impl Code {
     /// [bytecode_offset_table]: ByteArray for the bytecode offset for baseline
     /// code.
     #[inline]
+    // DCHECK(has_bytecode_offset_table());
     pub unsafe fn bytecode_offset_table(this: *const Self) -> Tagged<TrustedByteArray> {
         TrustedObject::read_protected_pointer_field::<TrustedByteArray>(
             &raw const (*this).base.base,
@@ -607,18 +583,19 @@ impl Code {
     /// code.
     #[inline]
     pub unsafe fn set_bytecode_offset_table(this: *mut Self, value: Tagged<TrustedByteArray>, mode: WriteBarrierMode) {
+        rt::dcheck!(code_kind_uses_bytecode_offset_table(Self::kind(this)));
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::POSITION_TABLE_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedByteArray>(value),
+            Tagged::from_tagged(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::POSITION_TABLE_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedByteArray>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -637,6 +614,7 @@ impl Code {
     pub unsafe fn has_source_position_table(this: *const Self) -> bool {
         let has_table = Self::has_source_position_table_or_bytecode_offset_table(this)
             && !code_kind_uses_bytecode_offset_table(Self::kind(this));
+        rt::dcheck!(!!code_kind_may_lack_source_position_table(Self::kind(this)) || has_table);
         has_table
     }
 
@@ -656,11 +634,13 @@ impl Code {
     /// inside a FixedArray).
     #[inline]
     pub unsafe fn set_wrapper(this: *mut Self, value: Tagged<CodeWrapper>, mode: WriteBarrierMode) {
+        rt::dcheck!(true);
         <TaggedField<CodeWrapper, 16>>::store::<16>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value_ptr_compressed_maybe_object_slot::<CodeWrapper>(
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value_ptr_compressed_maybe_object_slot(
             &raw mut (*this).base.base.base,
             HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::WRAPPER_OFFSET as i32),
             value,
@@ -674,6 +654,7 @@ impl Code {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         );
+        rt::dcheck!(true);
         value
     }
 
@@ -743,6 +724,7 @@ impl Code {
     #[inline]
     pub unsafe fn get_offset_from_instruction_start(this: *const Self, isolate: *mut Isolate, pc: usize) -> i32 {
         let offset = pc.wrapping_sub(Self::instruction_start_with_isolate(this, isolate, pc));
+        rt::dcheck!(offset as i128 <= Self::instruction_size(this) as i128);
         offset as i32
     }
 
@@ -778,8 +760,10 @@ impl Code {
     pub unsafe fn constant_pool_size(this: *const Self) -> i32 {
         let size = Self::code_comments_offset(this).wrapping_sub(Self::constant_pool_offset(this));
         if !false {
+            rt::dcheck!(size == 0);
             return 0;
         }
+        rt::dcheck!(size >= 0);
         size
     }
 
@@ -789,9 +773,7 @@ impl Code {
     /// Unchecked accessors to be used during GC.
     #[inline]
     pub unsafe fn unchecked_deoptimization_data(this: *const Self) -> Tagged<ProtectedFixedArray> {
-        unchecked_cast_2::<TrustedObject, Tagged<ProtectedFixedArray>>(TrustedObject::read_protected_pointer_field::<
-            TrustedObject,
-        >(
+        unchecked_cast_2(TrustedObject::read_protected_pointer_field::<TrustedObject>(
             &raw const (*this).base.base,
             Self::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
         ))
@@ -802,7 +784,7 @@ impl Code {
         if Self::has_instruction_stream(this) {
             InstructionStream::relocation_start(Self::instruction_stream(this).arrow())
         } else {
-            std::ptr::null_mut::<u8>()
+            ptr::null_mut()
         }
     }
 
@@ -811,7 +793,7 @@ impl Code {
         if Self::has_instruction_stream(this) {
             InstructionStream::relocation_end(Self::instruction_stream(this).arrow())
         } else {
-            std::ptr::null_mut::<u8>()
+            ptr::null_mut()
         }
     }
 
@@ -867,12 +849,14 @@ impl Code {
         if Self::is_baseline_leave_frame_builtin(this) {
             return FUNCTION_EXIT_BYTECODE_OFFSET;
         }
+        rt::dcheck!(matches!(Self::kind(this), CodeKind::BASELINE));
         // Make sure the provided bytecode array matches the bytecode offset table.
         sbxcheck_eq!(bytecodes, Self::get_baseline_bytecode_array(this), c"bytecodes == GetBaselineBytecodeArray()");
         rt::object!(
             offset_iterator = BytecodeOffsetIterator::construct_tagged(Self::bytecode_offset_table(this), bytecodes)
         );
         let pc_offset = baseline_pc.wrapping_sub(Self::instruction_start(this));
+        rt::dcheck!((pc_offset as i128) < Self::instruction_size(this) as i128);
         BytecodeOffsetIterator::advance_to_pc_offset(offset_iterator, pc_offset);
         BytecodeOffsetIterator::current_bytecode_offset(offset_iterator)
     }
@@ -884,6 +868,7 @@ impl Code {
         position: BytecodeToPCPosition,
         bytecodes: Tagged<BytecodeArray>,
     ) -> usize {
+        rt::dcheck!(matches!(Self::kind(this), CodeKind::BASELINE));
         // The following check ties together the bytecode being executed in
         // Generate_BaselineOrInterpreterEntry with the bytecode that was used to
         // compile this baseline code. Together, this ensures that we don't OSR into a
@@ -979,6 +964,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_is_disabled_builtin(this: *mut Self, value: bool) {
+        rt::dcheck!(Self::is_builtin(this));
         let previous = Self::flags(this, RELAXED_LOAD) as i32;
         let updated = <BitField<bool, 4, 1>>::update::<{ <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
             previous as u32,
@@ -1013,11 +999,13 @@ impl Code {
                 .wrapping_add(Self::INLINED_BYTECODE_SIZE_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize) as *const i32,
         ) as u32;
+        rt::dcheck!(code_kind_is_optimized_js_function(Self::kind(this)) || size == 0);
         size
     }
 
     #[inline]
     pub unsafe fn set_inlined_bytecode_size(this: *mut Self, size: u32) {
+        rt::dcheck!(code_kind_is_optimized_js_function(Self::kind(this)) || size == 0);
         relaxed_store_i32(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::INLINED_BYTECODE_SIZE_OFFSET as usize)
@@ -1033,6 +1021,7 @@ impl Code {
     /// engine. Remove these accessors when that is the case.
     #[inline]
     pub unsafe fn set_wasm_js_tagged_parameter_count(this: *mut Self, count: u16) {
+        rt::dcheck!(matches!(Self::kind(this), CodeKind::WASM_TO_JS_FUNCTION));
         relaxed_store_i16(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::INLINED_BYTECODE_SIZE_OFFSET as usize)
@@ -1043,6 +1032,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_wasm_js_first_tagged_parameter(this: *mut Self, count: u16) {
+        rt::dcheck!(matches!(Self::kind(this), CodeKind::WASM_TO_JS_FUNCTION));
         relaxed_store_i16(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::INLINED_BYTECODE_SIZE_OFFSET as usize)
@@ -1075,9 +1065,11 @@ impl Code {
     /// reserved in the code prologue; otherwise 0.
     #[inline]
     pub unsafe fn stack_slots(this: *const Self) -> u32 {
+        // DCHECK_IMPLIES(safepoint_table_size() > 0, uses_safepoint_table());
         if Self::safepoint_table_size(this) == 0 {
             return 0;
         }
+        rt::dcheck!(Self::safepoint_table_size(this) >= size_of::<u32>() as i32);
         const { assert!(SAFEPOINT_TABLE_STACK_SLOTS_OFFSET == 0) };
         *memory::<u32>(Self::safepoint_table_address(this) + SAFEPOINT_TABLE_STACK_SLOTS_OFFSET as usize)
     }
@@ -1089,6 +1081,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_marked_for_deoptimization(this: *mut Self, flag: bool) {
+        rt::dcheck!(!flag || AllowDeoptimization::is_allowed(Isolate::Current()));
         let previous = Self::flags(this, RELAXED_LOAD) as i32;
         let updated = <BitField<bool, 7, 1>>::update::<{ <BitField<bool, 7, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>(
             previous as u32,
@@ -1108,6 +1101,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_embedded_objects_cleared(this: *mut Self, flag: bool) {
+        rt::dcheck!(!flag || Self::marked_for_deoptimization(this));
         let previous = Self::flags(this, RELAXED_LOAD) as i32;
         let updated = <BitField<bool, 8, 1>>::update::<{ <BitField<bool, 8, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>(
             previous as u32,
@@ -1148,11 +1142,8 @@ impl Code {
             // Redirection needed since the field doesn't exist in this case.
             return;
         }
-        HeapObject::write_field::<i32>(
-            &raw const (*this).base.base.base,
-            Self::CONSTANT_POOL_OFFSET_OFFSET as usize,
-            value,
-        );
+        rt::dcheck!(value <= Self::metadata_size(this));
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::CONSTANT_POOL_OFFSET_OFFSET as usize, value);
     }
 
     #[inline]
@@ -1231,7 +1222,7 @@ impl Code {
     pub unsafe fn is_weak_object_in_optimized_code(object: TaggedHeapObject) -> bool {
         let map_object = HeapObject::map_with_tag(object.arrow(), ACQUIRE_LOAD);
         if is_map_map(map_object) {
-            return Map::can_transition(cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(object).arrow());
+            return Map::can_transition(cast::<Map, HeapObject, _, Tagged<Map>>(object).arrow());
         }
         is_property_cell_map(map_object) || is_js_receiver_map_(map_object) || is_context_map_(map_object)
     }
@@ -1239,6 +1230,7 @@ impl Code {
     #[inline]
     pub unsafe fn is_weak_object_in_optimized_code_js_dispatch_handle(this: *mut Self, p1: JSDispatchHandle) -> bool {
         // Dispatch handles are always treated weakly in optimized code.
+        rt::dcheck!(Self::is_optimized_code(this));
         true
     }
 
@@ -1250,14 +1242,16 @@ impl Code {
         // holding a strong pointer to that Map.
         HeapObject::is_heap_object_object(object)
             && !is_map(object)
-            && Self::is_weak_object_in_optimized_code(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                object,
-            ))
+            && Self::is_weak_object_in_optimized_code(cast::<HeapObject, Object, _, _>(object))
     }
 
     #[inline]
     pub unsafe fn iterate_deoptimization_literals(this: *mut Self, v: *mut RootVisitor) {
         if !Self::uses_deoptimization_data(this) {
+            rt::dcheck!(
+                matches!(Self::kind(this), CodeKind::BASELINE)
+                    || !Self::has_deoptimization_data_or_interpreter_data(this)
+            );
             return;
         }
         let deopt_data = Self::deoptimization_data(this);
@@ -1289,7 +1283,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn raw_instruction_stream(this: *const Self) -> TaggedObject {
-        TaggedField::<Object, 20, ExternalCodeCompressionScheme>::load::<TaggedObject, 20>(
+        TaggedField::<Object, 20, ExternalCodeCompressionScheme>::load::<_, 20>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1301,6 +1295,7 @@ impl Code {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_value_ptr_compressed_maybe_object_slot_object(
             &raw mut (*this).base.base.base,
             HeapObject::raw_maybe_weak_field(&raw const (*this).base.base.base, Self::INSTRUCTION_STREAM_OFFSET as i32),
@@ -1325,8 +1320,9 @@ impl Code {
     /// representing builtins, or in other words, Code objects for which
     /// has_instruction_stream() is never true.
     #[inline]
+    // DCHECK(has_instruction_stream());
     pub unsafe fn instruction_stream(this: *const Self) -> Tagged<InstructionStream> {
-        TaggedField::<InstructionStream, 20, ExternalCodeCompressionScheme>::load::<Tagged<InstructionStream>, 20>(
+        TaggedField::<InstructionStream, 20, ExternalCodeCompressionScheme>::load::<_, 20>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1335,10 +1331,11 @@ impl Code {
     /// An unchecked accessor to be used during GC.
     #[inline]
     pub unsafe fn unchecked_instruction_stream(this: *const Self) -> Tagged<InstructionStream> {
-        unchecked_cast::<Tagged<InstructionStream>>(Self::raw_instruction_stream(this))
+        unchecked_cast(Self::raw_instruction_stream(this))
     }
 
     #[inline]
+    // DCHECK(has_instruction_stream());
     pub unsafe fn instruction_stream_with_tag(this: *const Self, tag: RelaxedLoadTag) -> Tagged<InstructionStream> {
         TaggedField::<InstructionStream, 20, ExternalCodeCompressionScheme>::relaxed_load(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
@@ -1358,8 +1355,9 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_instruction_start(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
+        rt::dcheck!(value >> CODE_ENTRYPOINT_TAG_SHIFT == 0);
         let tag = Self::entrypoint_tag(this);
-        HeapObject::write_field::<usize>(
+        HeapObject::write_field(
             &raw const (*this).base.base.base,
             Self::INSTRUCTION_START_OFFSET as usize,
             value ^ tag,
@@ -1427,13 +1425,14 @@ impl Code {
         isolate: IsolateForSandbox,
         entry: usize,
     ) {
+        rt::dcheck!(!Self::has_instruction_stream(this));
         Self::set_instruction_start(this, isolate, entry);
     }
 
     #[inline]
     pub unsafe fn clear_instruction_start_for_serialization(this: *mut Self, isolate: IsolateForSandbox) {
         // The instruction start is stored in this object's code pointer table.
-        HeapObject::write_field::<u32>(
+        HeapObject::write_field(
             &raw const (*this).base.base.base,
             offset_of!(ExposedTrustedObject, self_trusted_pointer),
             NULL_TRUSTED_POINTER_HANDLE,
@@ -1451,6 +1450,7 @@ impl Code {
         isolate: IsolateForSandbox,
         istream: Tagged<InstructionStream>,
     ) {
+        // DCHECK_EQ(raw_instruction_stream(), istream);
         Self::set_instruction_start(this, isolate, InstructionStream::instruction_start(istream.arrow()));
     }
 
@@ -1495,6 +1495,7 @@ impl Code {
         is_context_specialized: bool,
         is_turbofanned: bool,
     ) {
+        // DCHECK(!CodeKindIsInterpretedJSFunction(kind));
         let value = <BitField<CodeKind, 0, 4>>::encode(kind)
             | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(is_context_specialized)
             | <BitField<bool, 5, 1>>::encode::<{ BIT_FIELD_SHIFT_5 }>(is_turbofanned);
@@ -1637,15 +1638,13 @@ impl Code {
                     it =
                         WritableRelocIterator::construct(jit_allocation, istream, Self::constant_pool(this), mode_mask)
                 );
-                while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
-                    let mode = RelocInfo::rmode(RelocIteratorBase::<WritableRelocInfo>::rinfo(
-                        it as *mut RelocIteratorBase<WritableRelocInfo>,
-                    ) as *const RelocInfo);
+                while !RelocIteratorBase::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                    let mode =
+                        RelocInfo::rmode(RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>)
+                            as *const RelocInfo);
                     if RelocInfo::is_embedded_object_mode(mode) {
                         WritableRelocInfo::set_target_object_instruction_stream(
-                            RelocIteratorBase::<WritableRelocInfo>::rinfo(
-                                it as *mut RelocIteratorBase<WritableRelocInfo>,
-                            ),
+                            RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                             istream,
                             undefined,
                             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -1653,16 +1652,14 @@ impl Code {
                         );
                     } else {
                         WritableRelocInfo::set_js_dispatch_handle(
-                            RelocIteratorBase::<WritableRelocInfo>::rinfo(
-                                it as *mut RelocIteratorBase<WritableRelocInfo>,
-                            ),
+                            RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                             istream,
                             NULL_JS_DISPATCH_HANDLE,
                             WriteBarrierMode::SKIP_WRITE_BARRIER,
                             ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
                         );
                     }
-                    RelocIteratorBase::<WritableRelocInfo>::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
+                    RelocIteratorBase::next(it as *mut RelocIteratorBase<WritableRelocInfo>);
                 }
             }
         }
@@ -1729,17 +1726,17 @@ impl Code {
 
     pub unsafe fn is_isolate_independent(this: *mut Self, isolate: *mut Isolate) -> bool {
         {
-            rt::local!(it = RelocIterator::construct_with_code(<Tagged<Self>>::from_ptr(this), MODE_MASK));
-            while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
+            rt::local!(it = RelocIterator::construct_with_code(Tagged::from_ptr(this), MODE_MASK));
+            while !RelocIteratorBase::done(it as *const RelocIteratorBase<RelocInfo>) {
                 'next: {
                     // On these platforms we emit relative builtin-to-builtin
                     // jumps for isolate independent builtins in the snapshot. They are later
                     // rewritten as pc-relative jumps to the off-heap instruction stream and are
                     // thus process-independent. See also: finalize_embedded_code_targets.
-                    if RelocInfo::is_code_target_mode(RelocInfo::rmode(RelocIteratorBase::<RelocInfo>::rinfo(
+                    if RelocInfo::is_code_target_mode(RelocInfo::rmode(RelocIteratorBase::rinfo(
                         it as *mut RelocIteratorBase<RelocInfo>,
                     ))) {
-                        let target_address = RelocInfo::target_address(RelocIteratorBase::<RelocInfo>::rinfo(
+                        let target_address = RelocInfo::target_address(RelocIteratorBase::rinfo(
                             it as *mut RelocIteratorBase<RelocInfo>,
                         ));
                         if OffHeapInstructionStream::pc_is_off_heap(isolate, target_address) {
@@ -1752,7 +1749,7 @@ impl Code {
                     }
                     return false;
                 }
-                RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
+                RelocIteratorBase::next(it as *mut RelocIteratorBase<RelocInfo>);
             }
         }
         true
@@ -1765,6 +1762,7 @@ impl Code {
     /// Returns true if the function is inlined in the code.
     pub unsafe fn inlines(this: *mut Self, sfi: Tagged<SharedFunctionInfo>) -> bool {
         // We can only check for inlining for optimized code.
+        rt::dcheck!(Self::is_optimized_code(this));
         let data = Self::deoptimization_data(this);
         if *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
             data.arrow() as *const TrustedFixedArrayBase
@@ -1778,9 +1776,10 @@ impl Code {
         let literals = DeoptimizationData::literal_array(data.arrow());
         let inlined_count = DeoptimizationData::inlined_function_count(data.arrow()).value();
         for i in 0..inlined_count {
-            if cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(
-                DeoptimizationLiteralArray::get(literals.arrow(), i),
-            )
+            if cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(DeoptimizationLiteralArray::get(
+                literals.arrow(),
+                i,
+            ))
             .base
             .base
             .eq(sfi.base.base)
@@ -1805,16 +1804,16 @@ impl Code {
         Self::set_marked_for_deoptimization(this, true);
         // Eager deopts are already logged by the deoptimizer.
         if !matches!(reason, LazyDeoptimizeReason::EagerDeopt)
-            && (V8_FLAGS.trace_deopt.to_bool() || V8_FLAGS.log_deopt.to_bool())
+            && (V8_FLAGS.trace_deopt.to_value() || V8_FLAGS.log_deopt.to_value())
         {
             Self::trace_mark_for_deoptimization(this, isolate, reason);
         }
         let handle = Self::js_dispatch_handle(this);
-        if !eq_2::<JSDispatchHandleAliasTag>(handle, NULL_JS_DISPATCH_HANDLE) {
+        if !eq_2(handle, NULL_JS_DISPATCH_HANDLE) {
             let jdt = Isolate::js_dispatch_table(isolate);
             let cur = JSDispatchTable::get_code(jdt, handle);
-            if <Tagged<Self>>::from_ptr(this).base.base.safe_equals(cur.base.base) {
-                if V8_FLAGS.reopt_after_lazy_deopts.to_bool() && Isolate::concurrent_recompilation_enabled(isolate) {
+            if Tagged::from_ptr(this).base.base.safe_equals(cur.base.base) {
+                if V8_FLAGS.reopt_after_lazy_deopts.to_value() && Isolate::concurrent_recompilation_enabled(isolate) {
                     JSDispatchTable::set_code_no_write_barrier(
                         jdt,
                         handle,
@@ -1875,7 +1874,7 @@ impl Code {
         // TODO(422951610): Zapping code discovered a bug in
         // --maglev-inline-api-calls. Remove the flag check here once the bug is
         // fixed.
-        if !V8_FLAGS.maglev_inline_api_calls.to_bool() {
+        if !V8_FLAGS.maglev_inline_api_calls.to_value() {
             // Zap the executable instructions of the code object so that execution
             // traps immediately if deoptimization fails to happen, but keep the
             // deoptimization exits (emitted at the end of the instruction stream for
@@ -1897,6 +1896,6 @@ impl Code {
     }
 
     pub unsafe fn trace_mark_for_deoptimization(this: *mut Self, isolate: *mut Isolate, reason: LazyDeoptimizeReason) {
-        Deoptimizer::trace_mark_for_deoptimization(isolate, <Tagged<Self>>::from_ptr(this), reason);
+        Deoptimizer::trace_mark_for_deoptimization(isolate, Tagged::from_ptr(this), reason);
     }
 }

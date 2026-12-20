@@ -4,7 +4,6 @@ pub mod base;
 pub mod commands;
 #[cfg(feature = "redline")]
 pub mod copies;
-#[cfg(feature = "redline")]
 #[path = "core/mod.rs"]
 pub mod core_;
 #[cfg(feature = "redline")]
@@ -17,6 +16,7 @@ pub mod engine;
 pub mod exec;
 #[cfg(feature = "redline")]
 pub mod fast;
+#[cfg(feature = "redline")]
 pub mod generators;
 #[cfg(feature = "redline")]
 pub mod main_;

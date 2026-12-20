@@ -4,15 +4,17 @@
 //
 // From src/maglev/maglev-cse.h
 
+use std::marker::PhantomData;
 use crate::lib::array::array;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::tuple::{
     Get, Get_2, apply_hash_node_closure, apply_move_check_type, apply_move_move, apply_move_move_2, apply_tuple_3,
 };
-use crate::lib::type_traits::{CallWith2Opts, CallWith3Opts, CallWithOpts};
+use crate::lib::type_traits::{Call, CallWith2Opts, CallWith3Opts, CallWithOpts};
 use crate::lib::utility::swap_mut;
 use crate::src::base::hashing::{
-    HashValueWithId, HashValueWithV, hash_value_i32, hash_value_usize, hash_value_v, hash_value_v_2, hash_value_v_3,
+    HashValueWithCStr, HashValueWithId, HashValue_2, hash_value_i32, hash_value_usize, hash_value_value,
+    hash_value_value_2, hash_value_value_3, hash_value_value_4,
 };
 use crate::src::common::globals::TypedArrayAccessMode;
 use crate::src::common::operation::Operation;
@@ -20,7 +22,7 @@ use crate::src::compiler::heap_refs::{
     HeapObjectRef, InternalizedStringRef, JSTypedArrayRef, MapRef, NameRef, ObjectRef, OptionalMapRef,
     WeakHomomorphicFixedArrayRef,
 };
-use crate::src::copies::base::hashing::hash_value_v_opcode;
+use crate::src::copies::base::hashing::hash_value_value_opcode;
 use crate::src::copies::lib::tuple::{
     TupleFloat64, TupleHeapObjectRef, TupleInternalizedStringRef, apply_hash_node_closure_i32,
     apply_hash_node_closure_name_ref,
@@ -46,25 +48,21 @@ use crate::src::objects::property_details::PropertyConstness;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::Call;
-#[cfg(feature = "libv8.so")]
-use crate::test_::cctest::test_api::Call;
 
 #[inline]
-pub unsafe fn fast_hash_combine_with_h(seed: usize, h: usize) -> usize {
+pub unsafe fn fast_hash_combine_with_usize(seed: usize, h: usize) -> usize {
     // Implementation from boost. Good enough for GVN.
     h.wrapping_add(0x9e3779b9).wrapping_add(seed << 6).wrapping_add(seed >> 2)
 }
 
 pub unsafe fn gvn_hash_value<T: Copy>(in_: T) -> usize
 where
-    T: HashValueWithV<T>,
+    T: HashValueWithCStr<T>,
 {
-    <T as HashValueWithV<T>>::hash_value(in_)
+    <T as HashValueWithCStr<T>>::hash_value(in_)
 }
 
-pub unsafe fn gvn_hash_value_4<T: Copy>(in_: T) -> usize
+pub unsafe fn gvn_hash_value_5<T: Copy>(in_: T) -> usize
 where
     T: HashValueWithId,
 {
@@ -77,10 +75,17 @@ pub unsafe fn gvn_hash_value_2<T: Copy>(in_: T) -> usize
 where
     T: HashValueWithId,
 {
-    hash_value_v_2::<T>(in_)
+    hash_value_value_2(in_)
 }
 
-pub unsafe fn gvn_hash_value_3<T: Copy>(in_: *const T) -> usize { hash_value_v_3::<T>(in_) }
+pub unsafe fn gvn_hash_value_4<T: Copy>(in_: T) -> usize
+where
+    T: HashValue_2,
+{
+    hash_value_value_4(in_)
+}
+
+pub unsafe fn gvn_hash_value_3<T: Copy>(in_: *const T) -> usize { hash_value_value_3(in_) }
 
 #[inline]
 pub unsafe fn gvn_hash_value_map_ref(map: *const MapRef) -> usize { ObjectRef::hash_value(&raw const (*map).base.base) }
@@ -97,7 +102,7 @@ pub unsafe fn gvn_hash_value_map_ref_zone_compact_set(vector: *const ZoneCompact
     let end = ZoneCompactSet::<MapRef>::end(vector);
     while begin.ne(end) {
         let e = begin.deref();
-        hash = fast_hash_combine_with_h(hash, gvn_hash_value_map_ref(&raw const e));
+        hash = fast_hash_combine_with_usize(hash, gvn_hash_value_map_ref(&raw const e));
         ZoneCompactSetConstIterator::inc(&raw mut begin);
     }
     hash
@@ -110,61 +115,61 @@ pub unsafe fn fast_hash_combine_2(seed: usize) -> usize {
 
 pub unsafe fn fast_hash_combine<T: Copy>(seed: usize, args: *mut T) -> usize
 where
-    T: HashValueWithV<T>,
+    T: HashValueWithCStr<T>,
 {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<T>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args));
     hash
 }
 
 pub unsafe fn fast_hash_combine_bool_move(seed: usize, args: *mut bool) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_4::<bool>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_5(*args));
     hash
 }
 
 pub unsafe fn fast_hash_combine_3<T: Copy>(seed: usize, args: *const T) -> usize
 where
-    T: HashValueWithV<T>,
+    T: HashValueWithCStr<T>,
 {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<T>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args));
     hash
 }
 
 pub unsafe fn fast_hash_combine_bool(seed: usize, args: *const bool) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_4::<bool>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_5(*args));
     hash
 }
 
 pub unsafe fn fast_hash_combine_usize_i32(seed: usize, args: *const i32, args_2: *const DeoptimizeReason) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_i32(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<DeoptimizeReason>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_i32(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
-pub unsafe fn fast_hash_combine_5(seed: usize, args: *const u32) -> usize {
+pub unsafe fn fast_hash_combine_6(seed: usize, args: *const u32) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<u32>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args));
     hash
 }
 
-pub unsafe fn fast_hash_combine_usize_3<T: Copy, U: Copy>(seed: usize, args: *const T, args_2: *const U) -> usize
-where
-    T: HashValueWithV<T>,
-    U: HashValueWithV<U>,
-{
+pub unsafe fn fast_hash_combine_usize_float64(
+    seed: usize,
+    args: *const Float64,
+    args_2: *const DeoptimizeReason,
+) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<T>(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<U>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_4(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
 pub unsafe fn fast_hash_combine_map_ref(seed: usize, args: *const ZoneCompactSet<MapRef>) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_map_ref_zone_compact_set(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_map_ref_zone_compact_set(args));
     hash
 }
 
@@ -174,14 +179,28 @@ pub unsafe fn fast_hash_combine_usize_deoptimize_reason<T: Copy>(
     args_2: *const DeoptimizeReason,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<T>(args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<DeoptimizeReason>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
 pub unsafe fn fast_hash_combine_name_ref(seed: usize, args: *const NameRef) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<NameRef>(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args));
+    hash
+}
+
+pub unsafe fn fast_hash_combine_usize_assert_condition<T: Copy>(
+    seed: usize,
+    args: *const AssertCondition,
+    args_2: *const T,
+) -> usize
+where
+    T: HashValueWithCStr<T>,
+{
+    let mut hash = seed;
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value::<AssertCondition>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
@@ -192,19 +211,19 @@ pub unsafe fn fast_hash_combine_instance_type(
     args_3: *const InstanceType,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<CheckType>(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<InstanceType>(*args_2));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<InstanceType>(*args_3));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_3));
     hash
 }
 
 pub unsafe fn fast_hash_combine_usize_i32_ref<T: Copy>(seed: usize, args: *mut i32, args_2: *mut T) -> usize
 where
-    T: HashValueWithV<T>,
+    T: HashValueWithCStr<T>,
 {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_i32(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<T>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_i32(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
@@ -218,18 +237,18 @@ pub unsafe fn fast_hash_combine_property_constness(
     args_6: *mut OptionalMapRef,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_i32(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<NodeType>(*args_2));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<PropertyConstness>(*args_3));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_property_key(*args_4));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<IsArrayLength>(*args_5));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<OptionalMapRef>(*args_6));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_i32(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_3));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_property_key(*args_4));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_5));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_4(*args_6));
     hash
 }
 
-pub unsafe fn fast_hash_combine_6(seed: usize, args: *mut i32) -> usize {
+pub unsafe fn fast_hash_combine_5(seed: usize, args: *mut i32) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_i32(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_i32(*args));
     hash
 }
 
@@ -243,51 +262,51 @@ pub unsafe fn fast_hash_combine_property_constness_ref(
     args_6: *mut OptionalMapRef,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_4::<u32>(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<NodeType>(*args_2));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<PropertyConstness>(*args_3));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_property_key(*args_4));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<IsArrayLength>(*args_5));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<OptionalMapRef>(*args_6));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_5(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_3));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_property_key(*args_4));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_5));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_4(*args_6));
     hash
 }
 
 pub unsafe fn fast_hash_combine_4(seed: usize, args: *mut u32) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<u32>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args));
     hash
 }
 
-pub unsafe fn fast_hash_combine_usize<T: Copy, U: Copy>(seed: usize, args: *mut T, args_2: *mut U) -> usize
-where
-    T: HashValueWithV<T>,
-    U: HashValueWithV<U>,
-{
+pub unsafe fn fast_hash_combine_usize_float64_ref(
+    seed: usize,
+    args: *mut Float64,
+    args_2: *mut DeoptimizeReason,
+) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<T>(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<U>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_4(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
 pub unsafe fn fast_hash_combine_map_ref_move(seed: usize, args: *mut ZoneCompactSet<MapRef>) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_map_ref_zone_compact_set(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_map_ref_zone_compact_set(args));
     hash
 }
 
-pub unsafe fn fast_hash_combine_usize_2<T: Copy, U: Copy>(seed: usize, args: *mut T, args_2: *mut U) -> usize
+pub unsafe fn fast_hash_combine_usize<T: Copy, U: Copy>(seed: usize, args: *mut T, args_2: *mut U) -> usize
 where
-    U: HashValueWithV<U>,
+    U: HashValueWithCStr<U>,
 {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<T>(args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<U>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
 pub unsafe fn fast_hash_combine_name_ref_ref(seed: usize, args: *mut NameRef) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<NameRef>(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args));
     hash
 }
 
@@ -299,17 +318,27 @@ pub unsafe fn fast_hash_combine_i32(
     args_4: *mut CheckType,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<NameRef>(args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_3::<WeakHomomorphicFixedArrayRef>(args_2));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_i32(*args_3));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<CheckType>(*args_4));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_3(args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_i32(*args_3));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_4));
     hash
 }
 
-pub unsafe fn fast_hash_combine_usize_4(seed: usize, args: *mut Register, args_2: *mut NodeType) -> usize {
+pub unsafe fn fast_hash_combine_usize_3(seed: usize, args: *mut Register, args_2: *mut NodeType) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_register(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<NodeType>(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_register(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_2));
+    hash
+}
+
+pub unsafe fn fast_hash_combine_usize_2<T: Copy>(seed: usize, args: *mut AssertCondition, args_2: *mut T) -> usize
+where
+    T: HashValueWithCStr<T>,
+{
+    let mut hash = seed;
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value::<AssertCondition>(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args_2));
     hash
 }
 
@@ -320,9 +349,9 @@ pub unsafe fn fast_hash_combine_instance_type_ref(
     args_3: *mut InstanceType,
 ) -> usize {
     let mut hash = seed;
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value::<CheckType>(*args));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<InstanceType>(*args_2));
-    hash = fast_hash_combine_with_h(hash, gvn_hash_value_2::<InstanceType>(*args_3));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value(*args));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_2));
+    hash = fast_hash_combine_with_usize(hash, gvn_hash_value_2(*args_3));
     hash
 }
 
@@ -381,12 +410,24 @@ rt::forward!(usize as FastHashCombine<*const bool, *const bool>: fast_hash_combi
 
 impl FastHashCombine<*const u32, *const u32> for usize {
     #[inline(always)]
-    unsafe fn fast_hash_combine(seed: Self, args: *const u32) -> Self { fast_hash_combine_5(seed, args) }
+    unsafe fn fast_hash_combine(seed: Self, args: *const u32) -> Self { fast_hash_combine_6(seed, args) }
+}
+
+rt::forward!(usize as FastHashCombineAssertCondition<Float64, DeoptimizeReason, *const Float64, *const DeoptimizeReason>: fast_hash_combine(seed: Self, args: *const Float64, args_2: *const DeoptimizeReason) -> Self = fast_hash_combine_usize_float64);
+
+impl<T: Copy> FastHashCombineAssertCondition<AssertCondition, T, *const AssertCondition, *const T> for usize
+where
+    T: HashValueWithCStr<T>,
+{
+    #[inline(always)]
+    unsafe fn fast_hash_combine(seed: Self, args: *const AssertCondition, args_2: *const T) -> Self {
+        fast_hash_combine_usize_assert_condition::<T>(seed, args, args_2)
+    }
 }
 
 impl<T: Copy, U: Copy> maglev_reducer::FastHashCombine<i32, T, *mut i32, U> for usize
 where
-    T: HashValueWithV<T>,
+    T: HashValueWithCStr<T>,
 {
     #[inline(always)]
     unsafe fn fast_hash_combine(seed: Self, args: *mut i32, args_2: *mut T) -> Self {
@@ -413,7 +454,7 @@ impl<T: Copy> FastHashCombineI32<i32, T, NodeType, PropertyConstness, PropertyKe
 
 impl<T: Copy> FastHashCombine<*mut i32, T> for usize {
     #[inline(always)]
-    unsafe fn fast_hash_combine(seed: Self, args: *mut i32) -> Self { fast_hash_combine_6(seed, args) }
+    unsafe fn fast_hash_combine(seed: Self, args: *mut i32) -> Self { fast_hash_combine_5(seed, args) }
 }
 
 rt::forward!(usize as FastHashCombineI32<u32, *mut u32, *mut NodeType, *mut PropertyConstness, *mut PropertyKey, *mut IsArrayLength, *mut OptionalMapRef>: fast_hash_combine(seed: Self, args: *mut u32, args_2: *mut NodeType, args_3: *mut PropertyConstness, args_4: *mut PropertyKey, args_5: *mut IsArrayLength, args_6: *mut OptionalMapRef) -> Self = fast_hash_combine_property_constness_ref);
@@ -423,27 +464,17 @@ impl<T: Copy> FastHashCombine<*mut u32, T> for usize {
     unsafe fn fast_hash_combine(seed: Self, args: *mut u32) -> Self { fast_hash_combine_4(seed, args) }
 }
 
-rt::forward!(usize as maglev_reducer::FastHashCombine<Float64, DeoptimizeReason, *mut Float64, *mut DeoptimizeReason>: fast_hash_combine(seed: Self, args: *mut Float64, args_2: *mut DeoptimizeReason) -> Self = fast_hash_combine_usize::<Float64, DeoptimizeReason>);
-
-impl<T: Copy, U: Copy, V: Copy> maglev_reducer::FastHashCombine<AssertCondition, T, U, V> for usize
-where
-    T: HashValueWithV<T>,
-{
-    #[inline(always)]
-    unsafe fn fast_hash_combine(seed: Self, args: *mut AssertCondition, args_2: *mut T) -> Self {
-        fast_hash_combine_usize::<AssertCondition, T>(seed, args, args_2)
-    }
-}
+rt::forward!(usize as maglev_reducer::FastHashCombine<Float64, DeoptimizeReason, *mut Float64, *mut DeoptimizeReason>: fast_hash_combine(seed: Self, args: *mut Float64, args_2: *mut DeoptimizeReason) -> Self = fast_hash_combine_usize_float64_ref);
 
 impl<T: Copy, U: Copy> maglev_reducer::FastHashCombine<HeapObjectRef, DeoptimizeReason, T, U> for usize {
     #[inline(always)]
     unsafe fn fast_hash_combine(seed: Self, args: *mut HeapObjectRef, args_2: *mut DeoptimizeReason) -> Self {
-        fast_hash_combine_usize_2::<HeapObjectRef, DeoptimizeReason>(seed, args, args_2)
+        fast_hash_combine_usize::<HeapObjectRef, DeoptimizeReason>(seed, args, args_2)
     }
 }
 
-rt::forward!(usize as maglev_reducer::FastHashCombine<InternalizedStringRef, DeoptimizeReason, *mut InternalizedStringRef, *mut DeoptimizeReason>: fast_hash_combine(seed: Self, args: *mut InternalizedStringRef, args_2: *mut DeoptimizeReason) -> Self = fast_hash_combine_usize_2::<InternalizedStringRef, DeoptimizeReason>);
-rt::forward!(usize as maglev_reducer::FastHashCombine<JSTypedArrayRef, ElementsKind, *mut JSTypedArrayRef, *mut ElementsKind>: fast_hash_combine(seed: Self, args: *mut JSTypedArrayRef, args_2: *mut ElementsKind) -> Self = fast_hash_combine_usize_2::<JSTypedArrayRef, ElementsKind>);
+rt::forward!(usize as maglev_reducer::FastHashCombine<InternalizedStringRef, DeoptimizeReason, *mut InternalizedStringRef, *mut DeoptimizeReason>: fast_hash_combine(seed: Self, args: *mut InternalizedStringRef, args_2: *mut DeoptimizeReason) -> Self = fast_hash_combine_usize::<InternalizedStringRef, DeoptimizeReason>);
+rt::forward!(usize as maglev_reducer::FastHashCombine<JSTypedArrayRef, ElementsKind, *mut JSTypedArrayRef, *mut ElementsKind>: fast_hash_combine(seed: Self, args: *mut JSTypedArrayRef, args_2: *mut ElementsKind) -> Self = fast_hash_combine_usize::<JSTypedArrayRef, ElementsKind>);
 
 pub unsafe fn fast_hash_combine_with_inputs<T: Copy>(seed: usize, inputs: *mut T) -> usize
 where
@@ -451,7 +482,7 @@ where
 {
     let mut hash = seed;
     for inp in rt::each(<T as Begin<*mut ValueNode>>::begin(inputs).__i, <T as End<*mut ValueNode>>::end(inputs).__i) {
-        hash = fast_hash_combine_with_h(hash, hash_value_v::<ValueNode>(*inp));
+        hash = fast_hash_combine_with_usize(hash, hash_value_value(*inp));
     }
     hash
 }
@@ -467,16 +498,11 @@ pub trait End<_Tp>: Sized {
 /// Canonicalizes the input order of a commutative node so that `a op b` and
 /// `b op a` hash and compare equal. A no-op for non-commutative nodes.
 pub unsafe fn canonicalize_commutative(inputs: *mut array<*mut ValueNode, 2>) {
-    if (is_constant_node(NodeBase::opcode(&raw const (**array::<*mut ValueNode, 2>::index_mut(inputs, 0)).base.base))
-        || *array::<*mut ValueNode, 2>::index_mut(inputs, 0) > *array::<*mut ValueNode, 2>::index_mut(inputs, 1))
-        && !is_constant_node(NodeBase::opcode(
-            &raw const (**array::<*mut ValueNode, 2>::index_mut(inputs, 1)).base.base,
-        ))
+    if (is_constant_node(NodeBase::opcode(&raw const (**array::index_mut(inputs, 0)).base.base))
+        || *array::index_mut(inputs, 0) > *array::index_mut(inputs, 1))
+        && !is_constant_node(NodeBase::opcode(&raw const (**array::index_mut(inputs, 1)).base.base))
     {
-        swap_mut::<*mut ValueNode>(
-            array::<*mut ValueNode, 2>::index_mut(inputs, 0),
-            array::<*mut ValueNode, 2>::index_mut(inputs, 1),
-        );
+        swap_mut(array::index_mut(inputs, 0), array::index_mut(inputs, 1));
     }
 }
 
@@ -487,9 +513,9 @@ pub unsafe fn hash_node<NodeT: Copy, T: Copy, const N: u16>(node: *const NodeT, 
 where
     T: Begin<*mut ValueNode> + End<*mut ValueNode>,
 {
-    fast_hash_combine_with_inputs::<T>(
-        apply_tuple_3::<*mut HashNodeClosure<NodeT>, usize, HashNodeClosure<NodeT>, N>(
-            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: std::marker::PhantomData },
+    fast_hash_combine_with_inputs(
+        apply_tuple_3::<HashNodeClosure<NodeT>, *mut HashNodeClosure<NodeT>, usize, N>(
+            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: PhantomData },
             NodeBase::options(node as *const NodeBase),
         ),
         inputs,
@@ -501,14 +527,13 @@ pub unsafe fn hash_node_3<NodeT: Copy, const N: usize, T: Copy, U: Copy, V: Copy
     inputs: *mut array<*mut ValueNode, N>,
 ) -> u32
 where
-    U: HashValueWithV<U>,
-    V: HashValueWithV<V>,
+    usize: FastHashCombineAssertCondition<U, V, *const U, *const V>,
     *mut T: Get<U, V> + Get_2<V, U>,
     NodeT: Options<T>,
 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, N>>(
-        apply_move_move_2::<HashNodeClosure<NodeT>, T, usize, U, V, M, ()>(
-            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: std::marker::PhantomData },
+    fast_hash_combine_with_inputs(
+        apply_move_move_2::<_, _, _, U, V, M, _>(
+            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: PhantomData },
             &mut <NodeT as Options<T>>::options(node),
         ),
         inputs,
@@ -522,12 +547,12 @@ pub unsafe fn hash_node_2<NodeT: Copy, T: Copy, U: Copy, V: Copy, const N: u16>(
 where
     T: Begin<*mut ValueNode> + End<*mut ValueNode>,
     usize: FastHashCombine<*const V, *const V>,
-    *mut U: gmock_internal_utils::Get<*mut V, V>,
+    *mut U: gmock_internal_utils::Get<V>,
     NodeT: Options<U>,
 {
-    fast_hash_combine_with_inputs::<T>(
-        apply_move_move::<HashNodeClosure<NodeT>, U, usize, V, N, (), ()>(
-            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: std::marker::PhantomData },
+    fast_hash_combine_with_inputs(
+        apply_move_move::<_, _, _, V, N, _, _>(
+            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: PhantomData },
             &mut <NodeT as Options<U>>::options(node),
         ),
         inputs,
@@ -538,9 +563,9 @@ pub unsafe fn hash_node_check_instance_type(
     node: *const CheckInstanceType,
     inputs: *mut array<*mut ValueNode, 1>,
 ) -> u32 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, 1>>(
-        apply_move_check_type::<HashNodeClosure<CheckInstanceType>, usize>(
-            &mut HashNodeClosure::<CheckInstanceType> { _empty: 0, _of: std::marker::PhantomData },
+    fast_hash_combine_with_inputs(
+        apply_move_check_type(
+            &mut HashNodeClosure::<CheckInstanceType> { _empty: 0, _of: PhantomData },
             &mut CheckInstanceType::options(node),
         ),
         inputs,
@@ -555,9 +580,9 @@ where
     *mut T: Get<U, DeoptimizeReason> + Get_2<DeoptimizeReason, U>,
     NodeT: Options<T>,
 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, 1>>(
-        apply_hash_node_closure::<NodeT, T, U, N>(
-            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: std::marker::PhantomData },
+    fast_hash_combine_with_inputs(
+        apply_hash_node_closure::<_, _, U, N>(
+            &mut HashNodeClosure::<NodeT> { _empty: 0, _of: PhantomData },
             &mut <NodeT as Options<T>>::options(node),
         ),
         inputs,
@@ -568,9 +593,9 @@ pub unsafe fn hash_node_check_value_equals_int32(
     node: *const CheckValueEqualsInt32,
     inputs: *mut array<*mut ValueNode, 1>,
 ) -> u32 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, 1>>(
+    fast_hash_combine_with_inputs(
         apply_hash_node_closure_i32(
-            &mut HashNodeClosure::<CheckValueEqualsInt32> { _empty: 0, _of: std::marker::PhantomData },
+            &mut HashNodeClosure::<CheckValueEqualsInt32> { _empty: 0, _of: PhantomData },
             &mut CheckValueEqualsInt32::options(node),
         ),
         inputs,
@@ -581,14 +606,14 @@ pub unsafe fn hash_node_float64_to_silenced_float64(
     node: *const Float64ToSilencedFloat64,
     inputs: *mut array<*mut ValueNode, 1>,
 ) -> u32 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, 1>>(
+    fast_hash_combine_with_inputs(
         apply_tuple_3::<
+            HashNodeClosure<Float64ToSilencedFloat64>,
             *mut HashNodeClosure<Float64ToSilencedFloat64>,
             usize,
-            HashNodeClosure<Float64ToSilencedFloat64>,
             { NodeBase::OPCODE_OF_FLOAT64_TO_SILENCED_FLOAT64 as u16 },
         >(
-            &mut HashNodeClosure::<Float64ToSilencedFloat64> { _empty: 0, _of: std::marker::PhantomData },
+            &mut HashNodeClosure::<Float64ToSilencedFloat64> { _empty: 0, _of: PhantomData },
             Float64ToSilencedFloat64::options(node),
         ),
         inputs,
@@ -599,9 +624,9 @@ pub unsafe fn hash_node_throw_reference_error_if_tdz_hole(
     node: *const ThrowReferenceErrorIfTdzHole,
     inputs: *mut array<*mut ValueNode, 1>,
 ) -> u32 {
-    fast_hash_combine_with_inputs::<array<*mut ValueNode, 1>>(
+    fast_hash_combine_with_inputs(
         apply_hash_node_closure_name_ref(
-            &mut HashNodeClosure::<ThrowReferenceErrorIfTdzHole> { _empty: 0, _of: std::marker::PhantomData },
+            &mut HashNodeClosure::<ThrowReferenceErrorIfTdzHole> { _empty: 0, _of: PhantomData },
             &mut ThrowReferenceErrorIfTdzHole::options(node),
         ),
         inputs,
@@ -614,7 +639,7 @@ pub trait Options<T>: Sized {
 
 impl<T: Copy, U: Copy, V: Copy, const N: u16> HashNode<2, U, V, N> for *const T
 where
-    V: HashValueWithV<V>,
+    V: HashValueWithCStr<V>,
     *mut U: Get<AssertCondition, V> + Get_2<V, AssertCondition>,
     T: Options<U>,
 {
@@ -633,13 +658,13 @@ rt::forward!(*const CheckValueEqualsInt32 as HashNode<1, (), (), 0>: hash_node(n
 #[derive(Clone, Copy)]
 pub struct HashNodeClosure<NodeT> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<NodeT>,
+    pub _of: PhantomData<NodeT>,
 }
 
 impl<NodeT: Copy> HashNodeClosure<NodeT> {
     #[inline]
     pub unsafe fn call<const N: u16>(this: *const Self) -> usize {
-        fast_hash_combine_2(hash_value_v_opcode(Opcode::from_raw(N)))
+        fast_hash_combine_2(hash_value_value_opcode(Opcode::from_raw(N)))
     }
 
     #[inline]
@@ -649,10 +674,9 @@ impl<NodeT: Copy> HashNodeClosure<NodeT> {
         opts_2: *const opts_auto1,
     ) -> usize
     where
-        opts_auto0: HashValueWithV<opts_auto0>,
-        opts_auto1: HashValueWithV<opts_auto1>,
+        usize: FastHashCombineAssertCondition<opts_auto0, opts_auto1, *const opts_auto0, *const opts_auto1>,
     {
-        fast_hash_combine_usize_3::<opts_auto0, opts_auto1>(hash_value_v_opcode(Opcode::from_raw(N)), opts, opts_2)
+        <usize as FastHashCombineAssertCondition<opts_auto0, opts_auto1, *const opts_auto0, *const opts_auto1>>::fast_hash_combine(hash_value_value_opcode(Opcode::from_raw(N)), opts, opts_2)
     }
 
     #[inline]
@@ -661,7 +685,7 @@ impl<NodeT: Copy> HashNodeClosure<NodeT> {
         usize: FastHashCombine<*const opts_auto0, *const opts_auto0>,
     {
         <usize as FastHashCombine<*const opts_auto0, *const opts_auto0>>::fast_hash_combine(
-            hash_value_v_opcode(Opcode::from_raw(N)),
+            hash_value_value_opcode(Opcode::from_raw(N)),
             opts,
         )
     }
@@ -672,7 +696,7 @@ impl<NodeT: Copy> HashNodeClosure<NodeT> {
         opts: *const opts_auto0,
         opts_2: *const DeoptimizeReason,
     ) -> usize {
-        fast_hash_combine_usize_deoptimize_reason::<opts_auto0>(hash_value_v_opcode(Opcode::from_raw(N)), opts, opts_2)
+        fast_hash_combine_usize_deoptimize_reason(hash_value_value_opcode(Opcode::from_raw(N)), opts, opts_2)
     }
 }
 
@@ -685,7 +709,7 @@ impl HashNodeClosure<CheckInstanceType> {
         opts_3: *const InstanceType,
     ) -> usize {
         fast_hash_combine_instance_type(
-            hash_value_v_opcode(NodeBase::OPCODE_OF_CHECK_INSTANCE_TYPE),
+            hash_value_value_opcode(NodeBase::OPCODE_OF_CHECK_INSTANCE_TYPE),
             opts,
             opts_2,
             opts_3,
@@ -700,14 +724,14 @@ impl HashNodeClosure<CheckValueEqualsInt32> {
         opts: *const i32,
         opts_2: *const DeoptimizeReason,
     ) -> usize {
-        fast_hash_combine_usize_i32(hash_value_v_opcode(NodeBase::OPCODE_OF_CHECK_VALUE_EQUALS_INT32), opts, opts_2)
+        fast_hash_combine_usize_i32(hash_value_value_opcode(NodeBase::OPCODE_OF_CHECK_VALUE_EQUALS_INT32), opts, opts_2)
     }
 }
 
 impl HashNodeClosure<ThrowReferenceErrorIfTdzHole> {
     #[inline]
     pub unsafe fn call_throw_reference_error_if_tdz_hole(this: *const Self, opts: *const NameRef) -> usize {
-        fast_hash_combine_name_ref(hash_value_v_opcode(NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE), opts)
+        fast_hash_combine_name_ref(hash_value_value_opcode(NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE), opts)
     }
 }
 
@@ -715,7 +739,11 @@ pub trait FastHashCombine<T, Args0>: Sized {
     unsafe fn fast_hash_combine(seed: usize, args: T) -> usize;
 }
 
-impl<NodeT: Copy, const N: u16> Call<usize, N, (), ()> for HashNodeClosure<NodeT> {
+pub trait FastHashCombineAssertCondition<T, U, Args0, Args1>: Sized {
+    unsafe fn fast_hash_combine(seed: usize, args: Args0, args_2: Args1) -> usize;
+}
+
+impl<NodeT: Copy, const N: u16> Call<usize, N> for HashNodeClosure<NodeT> {
     #[inline(always)]
     unsafe fn call(this: *const Self) -> usize { HashNodeClosure::<NodeT>::call::<N>(this) }
 }
@@ -723,8 +751,7 @@ impl<NodeT: Copy, const N: u16> Call<usize, N, (), ()> for HashNodeClosure<NodeT
 impl<opts_auto0: Copy, opts_auto1: Copy, NodeT: Copy, const N: u16> CallWith2Opts<opts_auto0, opts_auto1, usize, N, ()>
     for HashNodeClosure<NodeT>
 where
-    opts_auto0: HashValueWithV<opts_auto0>,
-    opts_auto1: HashValueWithV<opts_auto1>,
+    usize: FastHashCombineAssertCondition<opts_auto0, opts_auto1, *const opts_auto0, *const opts_auto1>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, opts: *const opts_auto0, opts_2: *const opts_auto1) -> usize {
@@ -742,4 +769,4 @@ where
     }
 }
 
-rt::forward!(HashNodeClosure<CheckInstanceType> as CallWith3Opts<usize>: call(this: *const Self, opts: *const CheckType, opts_2: *const InstanceType, opts_3: *const InstanceType) -> usize = HashNodeClosure::<CheckInstanceType>::call_instance_type);
+rt::forward!(HashNodeClosure<CheckInstanceType> as CallWith3Opts<usize>: call(this: *const Self, opts: *const CheckType, opts_2: *const InstanceType, opts_3: *const InstanceType) -> usize = Self::call_instance_type);

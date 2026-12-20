@@ -26,12 +26,17 @@ impl BytecodeLoopHeader {
     pub unsafe fn new() -> Self { Self { offset: Self::INVALID_OFFSET } }
 
     #[inline]
+    // DCHECK_NE(offset, INVALID_OFFSET);
     pub unsafe fn offset(self) -> usize { self.offset }
 
     pub const INVALID_OFFSET: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn bind_to(this: *mut Self, offset: usize) { (*this).offset = offset; }
+    pub unsafe fn bind_to(this: *mut Self, offset: usize) {
+        rt::dcheck!(offset != Self::INVALID_OFFSET);
+        rt::dcheck!((*this).offset == Self::INVALID_OFFSET);
+        (*this).offset = offset;
+    }
 }
 
 /// A label representing a forward branch target in a bytecode array. When a
@@ -51,6 +56,7 @@ impl BytecodeLabel {
     pub unsafe fn new() -> Self { Self { bound: false, jump_offset: Self::INVALID_OFFSET } }
 
     #[inline]
+    // DCHECK_NE(jump_offset, INVALID_OFFSET);
     pub unsafe fn jump_offset(self) -> usize { self.jump_offset }
 
     #[inline]
@@ -59,10 +65,18 @@ impl BytecodeLabel {
     pub const INVALID_OFFSET: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn bind(this: *mut Self) { (*this).bound = true; }
+    pub unsafe fn bind(this: *mut Self) {
+        rt::dcheck!(!(*this).bound);
+        (*this).bound = true;
+    }
 
     #[inline]
-    pub unsafe fn set_referrer(this: *mut Self, offset: usize) { (*this).jump_offset = offset; }
+    pub unsafe fn set_referrer(this: *mut Self, offset: usize) {
+        rt::dcheck!(!(*this).bound);
+        rt::dcheck!(offset != Self::INVALID_OFFSET);
+        rt::dcheck!((*this).jump_offset == Self::INVALID_OFFSET);
+        (*this).jump_offset = offset;
+    }
 }
 
 rt::forward!(BytecodeLabel as New: new() -> Self = Self::new);
@@ -77,15 +91,17 @@ pub struct BytecodeLabels {
 
 impl BytecodeLabels {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneLinkedList::<BytecodeLabel>::destroy(&raw mut (*this).labels); }
+    pub unsafe fn destroy(this: *mut Self) { ZoneLinkedList::destroy(&raw mut (*this).labels); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneLinkedList::<BytecodeLabel>::construct(&raw mut (*this).labels, zone);
+        ZoneLinkedList::construct(&raw mut (*this).labels, zone);
         (*this).is_bound = false;
     }
 
     #[inline]
+    // DCHECK_IMPLIES(is_bound, std::all_of(labels.begin(), labels.end(), [](const BytecodeLabel& l) { return
+    //     !l.has_referrer_jump() || l.is_bound(); }));
     pub unsafe fn is_bound(this: *const Self) -> bool { (*this).is_bound }
 
     #[inline]
@@ -101,21 +117,20 @@ rt::forward!(BytecodeLabels as ConstructWithZone: construct(this: *mut Self, zon
 
 impl BytecodeLabels {
     pub unsafe fn make(this: *mut Self) -> *mut BytecodeLabel {
-        ListBytecodeLabel::emplace_back::<BytecodeLabel, BytecodeLabel>(
-            &raw mut (*this).labels.base,
-            &mut BytecodeLabel::new(),
-        );
+        rt::dcheck!(!Self::is_bound(this));
+        ListBytecodeLabel::emplace_back::<BytecodeLabel, _>(&raw mut (*this).labels.base, &mut BytecodeLabel::new());
         ListBytecodeLabel::back(&raw mut (*this).labels.base)
     }
 
     pub unsafe fn bind(this: *mut Self, builder: *mut BytecodeArrayBuilder) {
+        rt::dcheck!(!(*this).is_bound);
         (*this).is_bound = true;
         let mut begin = ListBytecodeLabel::begin(&raw mut (*this).labels.base);
         let end = ListBytecodeLabel::end(&raw mut (*this).labels.base);
-        while ne::<BytecodeLabel>(begin, end) {
+        while ne(begin, end) {
             let label = begin.deref();
             BytecodeArrayBuilder::bind(builder, label);
-            __list_iterator::<BytecodeLabel>::inc(&raw mut begin);
+            __list_iterator::inc(&raw mut begin);
         }
     }
 }

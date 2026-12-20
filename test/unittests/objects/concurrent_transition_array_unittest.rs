@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/concurrent-transition-array-unittest.cc
 
+use std::ptr;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::memory::{
     Delete, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest,
@@ -31,7 +32,6 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{TransitionFlag, TransitionKindFlag};
 use crate::src::objects::property_details::{NONE, PropertyConstness, PropertyKind, Representation};
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
@@ -88,7 +88,7 @@ impl ConcurrentSearchThread {
         (*this).base.vptr = rt::table!(CONCURRENT_SEARCH_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).background_thread_started = background_thread_started;
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::new_move(&raw mut ph);
         (*this).name = name;
         (*this).map = map;
         (*this).result_map = result_map;
@@ -100,13 +100,13 @@ impl ConcurrentSearchThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
+                unique_ptr::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         Semaphore::signal((*this).background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<_, Map>(
             TransitionsAccessor::search_transition(
                 &mut TransitionsAccessor::new(Heap::isolate((*this).heap), (*this).map.deref(), true),
                 (*this).name.deref(),
@@ -114,7 +114,7 @@ impl ConcurrentSearchThread {
                 NONE,
             ),
             if (*this).result_map.to_bool() {
-                (*optional::<Handle<Map>>::deref_mut(&raw mut (*this).result_map)).deref()
+                (*optional::deref_mut(&raw mut (*this).result_map)).deref()
             } else {
                 <Tagged<Map>>::new()
             },
@@ -139,7 +139,7 @@ pub struct ConcurrentSearchThreadVtable {
 pub static CONCURRENT_SEARCH_THREAD_VTABLE: rt::Const<(rt::VTable<ConcurrentSearchThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentSearchThreadVtable {
             destroy: ConcurrentSearchThread::destroy,
             delete: |p0| unsafe {
@@ -182,10 +182,10 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
             this as *mut ConcurrentSearchThread,
             heap,
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             name,
             map,
-            optional::<Handle<Map>>::from_v_ref(result_map),
+            optional::from_value_ref(result_map),
         );
         (*this).base.base.vptr = rt::table!(CONCURRENT_SEARCH_ON_OUTDATED_ACCESSOR_THREAD_VTABLE);
         (*this).main_thread_finished = main_thread_finished;
@@ -197,14 +197,14 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
             local_heap = LocalHeap::construct(
                 (*this).base.heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).base.ph),
+                unique_ptr::new_move(&raw mut (*this).base.ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         let _scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
         Semaphore::signal((*this).base.background_thread_started);
         Semaphore::wait((*this).main_thread_finished);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<_, Map>(
             TransitionsAccessor::search_transition(
                 &mut TransitionsAccessor::new(
                     Heap::isolate(ConcurrentSearchThread::heap(this as *mut ConcurrentSearchThread)),
@@ -216,7 +216,7 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
                 NONE,
             ),
             if (*this).base.result_map.to_bool() {
-                (*optional::<Handle<Map>>::deref_mut(&raw mut (*this).base.result_map)).deref()
+                (*optional::deref_mut(&raw mut (*this).base.result_map)).deref()
             } else {
                 <Tagged<Map>>::new()
             },
@@ -239,7 +239,7 @@ pub static CONCURRENT_SEARCH_ON_OUTDATED_ACCESSOR_THREAD_VTABLE: rt::Const<(
     rt::VTable<ConcurrentSearchOnOutdatedAccessorThreadVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentSearchOnOutdatedAccessorThreadVtable {
         destroy: ConcurrentSearchOnOutdatedAccessorThread::destroy,
         delete: |p0| unsafe {
@@ -269,8 +269,8 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest {
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::copy_with_field(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name),
             FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             PropertyConstness::Mutable,
@@ -280,24 +280,23 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest {
         .to_handle_checked();
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name),
-            DirectHandle::<Map>::from_handle(map1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name),
+            DirectHandle::from_handle(map1),
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
-        let persistent_result_map1 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map1);
+        let persistent_name = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
+        let persistent_result_map1 = PersistentHandles::new_handle_handle(ph.arrow(), map1);
         rt::object!(background_thread_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
         let p = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
@@ -305,20 +304,20 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest {
             p,
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name,
             persistent_map0,
-            optional::<Handle<Map>>::from_v_ref(persistent_result_map1),
+            optional::from_value_ref(persistent_result_map1),
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name.deref()),
                 kind,
                 attributes,
             )
@@ -334,42 +333,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FullFieldTransitions_OnlySearch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                95,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                95,
-            ),
-            UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest>,
-                        UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest,
-                    >::new_concurrent_transition_array_test_full_field_transitions_only_search_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FullFieldTransitions_OnlySearch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 95), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 95), UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest>::new_concurrent_transition_array_test_full_field_transitions_only_search_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -405,7 +369,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_ONLY_SEARCH_T
     rt::VTable<ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTestVtable {
         destroy: ConcurrentTransitionArrayTestFullFieldTransitionsOnlySearchTest::destroy,
         delete: |p0| unsafe {
@@ -431,18 +395,16 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let name1 = TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name1".as_ptr());
-        let name2 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name2".as_ptr(),
-        ));
+        let name2 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name2".as_ptr()));
         let attributes = NONE;
         let kind = PropertyKind::Data;
         // Set map0 to be a full transition array with transition 'name1' to map1.
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::copy_with_field(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
             FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             PropertyConstness::Mutable,
@@ -450,11 +412,11 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsTest {
             TransitionFlag::OMIT_TRANSITION,
         )
         .to_handle_checked();
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -465,24 +427,23 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsTest {
         );
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
-            DirectHandle::<Map>::from_handle(map1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
+            DirectHandle::from_handle(map1),
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name1 =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name1));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
-        let persistent_result_map1 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map1);
+        let persistent_name1 = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name1));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
+        let persistent_result_map1 = PersistentHandles::new_handle_handle(ph.arrow(), map1);
         rt::object!(background_thread_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
         let p = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
@@ -490,20 +451,20 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsTest {
             p,
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name1,
             persistent_map0,
-            optional::<Handle<Map>>::from_v_ref(persistent_result_map1),
+            optional::from_value_ref(persistent_result_map1),
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name1.deref()),
                 kind,
                 attributes,
             )
@@ -513,17 +474,17 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsTest {
         rt::check!(_cmp, v8_fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name2.deref()),
                 kind,
                 attributes,
             )
@@ -540,40 +501,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_TEST_TEST_INF
 
 pub unsafe fn start_concurrent_transition_array_test_full_field_transitions_test_test_info() {
     *CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FullFieldTransitions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                141,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                141,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                141,
-            ),
-            UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ConcurrentTransitionArrayTestFullFieldTransitionsTest>,
-                    UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsTest,
-                >(TestFactoryImpl::<
-                    ConcurrentTransitionArrayTestFullFieldTransitionsTest,
-                >::new_concurrent_transition_array_test_full_field_transitions_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FullFieldTransitions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 141), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 141), UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestFullFieldTransitionsTest>::new_concurrent_transition_array_test_full_field_transitions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -609,7 +537,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_TEST_VTABLE: 
     rt::VTable<ConcurrentTransitionArrayTestFullFieldTransitionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentTransitionArrayTestFullFieldTransitionsTestVtable {
         destroy: ConcurrentTransitionArrayTestFullFieldTransitionsTest::destroy,
         delete: |p0| unsafe {
@@ -623,7 +551,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_TEST_VTABLE: 
     },
 },));
 
-/// Search and insert on the main thread which changes the encoding from WeakRef
+/// Search and insert on the main thread which changes the encoding from kWeakRef
 /// to FullTransitionArray, while the background thread searches at the same
 /// time.
 #[repr(C)]
@@ -636,18 +564,16 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let name1 = TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name1".as_ptr());
-        let name2 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name2".as_ptr(),
-        ));
+        let name2 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name2".as_ptr()));
         let attributes = NONE;
         let kind = PropertyKind::Data;
         // Set map0 to be a simple transition array with transition 'name1' to map1.
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::copy_with_field(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
             FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             PropertyConstness::Mutable,
@@ -655,11 +581,11 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
             TransitionFlag::OMIT_TRANSITION,
         )
         .to_handle_checked();
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -670,21 +596,20 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
         );
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
-            DirectHandle::<Map>::from_handle(map1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
+            DirectHandle::from_handle(map1),
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(TestTransitionsAccessor::is_weak_ref_encoding(&raw mut transitions), c"transitions.IsWeakRefEncoding()");
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name1 =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name1));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
-        let persistent_result_map1 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map1);
+        let persistent_name1 = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name1));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
+        let persistent_result_map1 = PersistentHandles::new_handle_handle(ph.arrow(), map1);
         rt::object!(background_thread_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
         let p = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
@@ -692,20 +617,20 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
             p,
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name1,
             persistent_map0,
-            optional::<Handle<Map>>::from_v_ref(persistent_result_map1),
+            optional::from_value_ref(persistent_result_map1),
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name1.deref()),
                 kind,
                 attributes,
             )
@@ -715,25 +640,25 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
         rt::check!(_cmp, v8_fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::SIMPLE_PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name2.deref()),
                 kind,
                 attributes,
             )
@@ -750,42 +675,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_WEAK_REF_TO_FULL_FIELD_TRANSITIONS_T
 
 pub unsafe fn start_concurrent_transition_array_test_weak_ref_to_full_field_transitions_test_test_info() {
     *CONCURRENT_TRANSITION_ARRAY_TEST_WEAK_REF_TO_FULL_FIELD_TRANSITIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WeakRefToFullFieldTransitions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                199,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                199,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                199,
-            ),
-            UniquePtrConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest>,
-                        UniquePtrConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest,
-                    >::new_concurrent_transition_array_test_weak_ref_to_full_field_transitions_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakRefToFullFieldTransitions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 199), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 199), UniquePtrConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest>::new_concurrent_transition_array_test_weak_ref_to_full_field_transitions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -795,7 +685,7 @@ impl ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest {
         TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
             rt::table!(CONCURRENT_TRANSITION_ARRAY_TEST_WEAK_REF_TO_FULL_FIELD_TRANSITIONS_TEST_VTABLE);
-        // Search and insert on the main thread which changes the encoding from WeakRef
+        // Search and insert on the main thread which changes the encoding from kWeakRef
         // to FullTransitionArray, while the background thread searches at the same
         // time.
     }
@@ -823,7 +713,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_WEAK_REF_TO_FULL_FIELD_TRANSITIONS_T
     rt::VTable<ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTestVtable {
         destroy: ConcurrentTransitionArrayTestWeakRefToFullFieldTransitionsTest::destroy,
         delete: |p0| unsafe {
@@ -850,22 +740,18 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let name1 = TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name1".as_ptr());
-        let name2 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name2".as_ptr(),
-        ));
-        let name3 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name3".as_ptr(),
-        ));
+        let name2 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name2".as_ptr()));
+        let name3 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name3".as_ptr()));
         let attributes = NONE;
         let kind = PropertyKind::Data;
         // Set map0 to be a full transition array with transition 'name1' to map1.
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::copy_with_field(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
             FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             PropertyConstness::Mutable,
@@ -873,11 +759,11 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
             TransitionFlag::OMIT_TRANSITION,
         )
         .to_handle_checked();
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -886,11 +772,11 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
             )
             .to_handle_checked(),
         );
-        let map3 = DirectHandle::<Map>::from_handle(
+        let map3 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name3),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name3),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -901,31 +787,30 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
         );
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
-            DirectHandle::<Map>::from_handle(map1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
+            DirectHandle::from_handle(map1),
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name1 =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name1));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
-        let persistent_result_map1 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map1);
+        let persistent_name1 = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name1));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
+        let persistent_result_map1 = PersistentHandles::new_handle_handle(ph.arrow(), map1);
         rt::object!(background_thread_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
         let p = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
@@ -933,20 +818,20 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
             p,
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name1,
             persistent_map0,
-            optional::<Handle<Map>>::from_v_ref(persistent_result_map1),
+            optional::from_value_ref(persistent_result_map1),
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name1.deref()),
                 kind,
                 attributes,
             )
@@ -954,12 +839,12 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
             .deref(),
         );
         rt::check!(_cmp, v8_fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name2.deref()),
                 kind,
                 attributes,
             )
@@ -971,22 +856,22 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest {
         // TransitionArray.
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check_ge!(TestTransitionsAccessor::capacity(&raw mut transitions), 3, c"transitions.Capacity() >= 3");
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name3),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name3),
             map3,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map3.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name3.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name3.deref()),
                 kind,
                 attributes,
             )
@@ -1003,42 +888,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_WITH_SLACK_TE
 
 pub unsafe fn start_concurrent_transition_array_test_full_field_transitions_with_slack_test_test_info() {
     *CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_WITH_SLACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FullFieldTransitions_withSlack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                261,
-            ))
-            .0,
-            get_type_id_test_with_context(),
-            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest>,
-                        UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest,
-                    >(TestFactoryImpl::<
-                        ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest,
-                    >::new_concurrent_transition_array_test_full_field_transitions_with_slack_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FullFieldTransitions_withSlack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 261), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 261), UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest>::new_concurrent_transition_array_test_full_field_transitions_with_slack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1076,7 +926,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_WITH_SLACK_TE
     rt::VTable<ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTestVtable {
         destroy: ConcurrentTransitionArrayTestFullFieldTransitionsWithSlackTest::destroy,
         delete: |p0| unsafe {
@@ -1102,20 +952,18 @@ pub struct ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest 
 impl ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let name1 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name1".as_ptr(),
-        ));
+        let name1 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name1".as_ptr()));
         let name2 = TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name2".as_ptr());
         let attributes = NONE;
         let kind = PropertyKind::Data;
         // Set map0 to be a full transition array with transition 'name1' to map1.
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
-        let map1 = DirectHandle::<Map>::from_handle(
+        let map1 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name1),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name1),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -1126,16 +974,15 @@ impl ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest {
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_uninitialized_encoding(&raw mut transitions),
             c"transitions.IsUninitializedEncoding()"
         );
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name2 =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name2));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
+        let persistent_name2 = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name2));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
         rt::object!(background_thread_started = Semaphore::construct(0));
         // Pass persistent handles to background thread.
         // Background thread will search for name2, guaranteed to *not* be on the map.
@@ -1144,27 +991,27 @@ impl ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest {
             p,
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name2,
             persistent_map0,
-            optional::<Handle<Map>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name1),
             map1,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name1.deref()),
                 kind,
                 attributes,
             )
@@ -1174,7 +1021,7 @@ impl ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest {
         rt::check!(_cmp, v8_fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
@@ -1190,7 +1037,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_UNINITIALIZED_TO_FULL_FIELD_TRANSITI
 
 pub unsafe fn start_concurrent_transition_array_test_uninitialized_to_full_field_transitions_test_test_info() {
     *CONCURRENT_TRANSITION_ARRAY_TEST_UNINITIALIZED_TO_FULL_FIELD_TRANSITIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UninitializedToFullFieldTransitions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 336)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 336), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 336), UniquePtrConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest>, UniquePtrConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest>::new_concurrent_transition_array_test_uninitialized_to_full_field_transitions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UninitializedToFullFieldTransitions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 336)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 336), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 336), UniquePtrConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest>::new_concurrent_transition_array_test_uninitialized_to_full_field_transitions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1228,7 +1075,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_UNINITIALIZED_TO_FULL_FIELD_TRANSITI
     rt::VTable<ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTestVtable {
         destroy: ConcurrentTransitionArrayTestUninitializedToFullFieldTransitionsTest::destroy,
         delete: |p0| unsafe {
@@ -1256,18 +1103,16 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointer
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let name1 = TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name1".as_ptr());
-        let name2 = DirectHandle::<String>::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"name2".as_ptr(),
-        ));
+        let name2 =
+            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"name2".as_ptr()));
         let attributes = NONE;
         let kind = PropertyKind::Data;
         // Set map0 to be a full transition array with transition 'name1' to map1.
         let map0 = Map::create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::copy_with_field(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
             FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             PropertyConstness::Mutable,
@@ -1275,11 +1120,11 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointer
             TransitionFlag::OMIT_TRANSITION,
         )
         .to_handle_checked();
-        let map2 = DirectHandle::<Map>::from_handle(
+        let map2 = DirectHandle::from_handle(
             Map::copy_with_field(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                DirectHandle::<Name>::from_direct_handle(name2),
+                DirectHandle::from_handle(map0),
+                DirectHandle::from_direct_handle(name2),
                 FieldType::any_with_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 PropertyConstness::Mutable,
@@ -1290,24 +1135,23 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointer
         );
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_handle_string(name1),
-            DirectHandle::<Map>::from_handle(map1),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_handle_string(name1),
+            DirectHandle::from_handle(map1),
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check!(
             TestTransitionsAccessor::is_full_transition_array_encoding(&raw mut transitions),
             c"transitions.IsFullTransitionArrayEncoding()"
         );
         rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        let persistent_name1 =
-            Handle::<Name>::from_handle::<String>(PersistentHandles::new_handle_handle::<String>(ph.arrow(), name1));
-        let persistent_map0 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map0);
-        let persistent_result_map1 = PersistentHandles::new_handle_handle::<Map>(ph.arrow(), map1);
+        let persistent_name1 = Handle::<Name>::from_handle(PersistentHandles::new_handle_handle(ph.arrow(), name1));
+        let persistent_map0 = PersistentHandles::new_handle_handle(ph.arrow(), map0);
+        let persistent_result_map1 = PersistentHandles::new_handle_handle(ph.arrow(), map1);
         rt::object!(background_thread_started = Semaphore::construct(0));
         rt::object!(main_thread_finished = Semaphore::construct(0));
         // Pass persistent handles to background thread.
@@ -1318,20 +1162,20 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointer
             Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             main_thread_finished,
-            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
+            unique_ptr::new_move(&raw mut ph),
             persistent_name1,
             persistent_map0,
             persistent_result_map1,
         );
-        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_p(p as *mut ConcurrentSearchThread));
+        rt::scoped!(unique_ptr<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>, thread = unique_ptr::<ConcurrentSearchThread, default_delete<ConcurrentSearchThread>>::with_ptr(p as *mut ConcurrentSearchThread));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(background_thread_started);
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map1.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name1.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name1.deref()),
                 kind,
                 attributes,
             )
@@ -1343,22 +1187,22 @@ impl ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointer
         // TransitionArray.
         let mut transitions = TestTransitionsAccessor::new(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
+            DirectHandle::from_handle(map0),
         );
         check_eq!(TestTransitionsAccessor::capacity(&raw mut transitions), 1, c"transitions.Capacity() == 1");
         TransitionsAccessor::insert(
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-            DirectHandle::<Map>::from_handle(map0),
-            DirectHandle::<Name>::from_direct_handle(name2),
+            DirectHandle::from_handle(map0),
+            DirectHandle::from_direct_handle(name2),
             map2,
             TransitionKindFlag::PROPERTY_TRANSITION,
         );
-        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged(
             map2.deref(),
             TransitionsAccessor::search_transition_isolate(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::<Map>::from_handle(map0),
-                <Tagged<Name>>::from_tagged::<String>(name2.deref()),
+                DirectHandle::from_handle(map0),
+                Tagged::from_tagged(name2.deref()),
                 kind,
                 attributes,
             )
@@ -1377,7 +1221,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_BACKGROUND_SE
 pub unsafe fn start_concurrent_transition_array_test_full_field_transitions_background_search_old_pointer_test_test_info()
  {
     *CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_BACKGROUND_SEARCH_OLD_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FullFieldTransitions_BackgroundSearchOldPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 389), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 389), UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest>, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest>::new_concurrent_transition_array_test_full_field_transitions_background_search_old_pointer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FullFieldTransitions_BackgroundSearchOldPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 389), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(), 389), UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest>(TestFactoryImpl::<ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest>::new_concurrent_transition_array_test_full_field_transitions_background_search_old_pointer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1417,7 +1261,7 @@ pub static CONCURRENT_TRANSITION_ARRAY_TEST_FULL_FIELD_TRANSITIONS_BACKGROUND_SE
     rt::Const<(rt::VTable<ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTestVtable {
             destroy: ConcurrentTransitionArrayTestFullFieldTransitionsBackgroundSearchOldPointerTest::destroy,
             delete: |p0| unsafe {

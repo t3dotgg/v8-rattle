@@ -18,6 +18,8 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::process_heap::HeapRegistry;
+#[cfg(feature = "dchecks")]
+use crate::{include::cppgc::internal::caged_heap::CagedHeapBase};
 
 impl SameThreadEnabledCheckingPolicyBase {
     pub unsafe fn check_pointer_impl(
@@ -27,11 +29,15 @@ impl SameThreadEnabledCheckingPolicyBase {
         check_off_heap_assignments: bool,
     ) {
         // `ptr` must not reside on stack.
+        // DCHECK(!is_on_stack(ptr));
         // `ptr` must reside in the cage.
+        rt::dcheck!(CagedHeapBase::is_within_cage(ptr));
         // Check for the most commonly used wrong sentinel value (-1).
+        rt::dcheck!(usize::MAX as *mut rt::c_void as *const rt::c_void != ptr);
         let base_page = BasePage::from_payload(ptr);
         // Large objects do not support mixins. This also means that `base_page` is
         // valid for large objects.
+        rt::dcheck!(!BasePage::is_large(base_page) || points_to_payload);
         // References cannot change their heap association which means that state is
         // immutable once it is set.
         let mut is_on_heap = true;
@@ -49,14 +55,20 @@ impl SameThreadEnabledCheckingPolicyBase {
             }
         }
         // Member references should never mix heaps.
+        rt::dcheck!((*this).heap == BasePage::heap(base_page) as *const HeapBase);
+        rt::dcheck!(HeapBase::dyn_current_thread_is_heap_thread((*this).heap));
         // Header checks.
         let header: *const HeapObjectHeader = if points_to_payload {
             // Unmask the alignment bits for the tagged pointer.
             let untagged = (ptr as usize & !ALLOCATION_MASK) as *const rt::c_void;
             HeapObjectHeader::from_object(untagged)
+        // DCHECK_EQ(header, &base_page->object_header_from_inner_address<AccessMode::Atomic>(ptr));
         } else {
             // Mixin case. Access the ObjectStartBitmap atomically since sweeping can be
             // in progress.
+            // DCHECK_LE(header->object_start(), ptr);
+            // DCHECK_GT(header->ObjectEnd<AccessMode::Atomic>(), ptr);
+            // DCHECK(!header->is_free());
             BasePage::object_header_from_inner_address::<{ AccessMode::Atomic as u8 }>(base_page, ptr)
         };
         if !header.is_null() {}

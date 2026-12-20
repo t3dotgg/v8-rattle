@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/run-wasm-exceptions-unittest.cc
 
+use std::ptr;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
 use crate::lib::initializer_list::initializer_list;
@@ -109,40 +110,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_TryCatchThrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                18,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                18,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                18,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>,
-                    UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest,
-                >(TestFactoryImpl::<
-                    RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest,
-                >::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -161,40 +129,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_TryCatchThrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                18,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                18,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                18,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>,
-                    UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest,
-                >(TestFactoryImpl::<
-                    RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest,
-                >::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -238,8 +173,8 @@ pub unsafe fn run_wasm_try_catch_throw(execution_tier: TestExecutionTier) {
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest {
@@ -282,7 +217,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_TEST_VTABLE
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::destroy,
         delete: |p0| unsafe {
@@ -312,7 +247,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_VTABL
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::destroy,
         delete: |p0| unsafe {
@@ -342,7 +277,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchThrowWithValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchThrowWithValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -362,7 +297,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchThrowWithValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchThrowWithValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -407,8 +342,8 @@ pub unsafe fn run_wasm_try_catch_throw_with_value(execution_tier: TestExecutionT
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest {
@@ -452,7 +387,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::destroy,
         delete: |p0| unsafe {
@@ -483,7 +418,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::destroy,
         delete: |p0| unsafe {
@@ -512,7 +447,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryMultiCatchThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryMultiCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -531,7 +466,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryMultiCatchThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryMultiCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -601,9 +536,9 @@ pub unsafe fn run_wasm_try_multi_catch_throw(execution_tier: TestExecutionTier) 
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest {
@@ -646,7 +581,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::destroy,
         delete: |p0| unsafe {
@@ -677,7 +612,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::destroy,
         delete: |p0| unsafe {
@@ -706,7 +641,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -725,7 +660,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_T
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -768,8 +703,8 @@ pub unsafe fn run_wasm_try_catch_all_throw(execution_tier: TestExecutionTier) {
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest {
@@ -812,7 +747,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_VT
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::destroy,
         delete: |p0| unsafe {
@@ -842,7 +777,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_V
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::destroy,
         delete: |p0| unsafe {
@@ -871,42 +806,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_T
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_TryCatchCatchAllThrow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                101,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                101,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                101,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>,
-                        UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest,
-                    >(TestFactoryImpl::<
-                        RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest,
-                    >::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -926,7 +826,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCatchAllThrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -995,9 +895,9 @@ pub unsafe fn run_wasm_try_catch_catch_all_throw(execution_tier: TestExecutionTi
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest {
@@ -1041,7 +941,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_T
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::destroy,
         delete: |p0| unsafe {
@@ -1072,7 +972,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::destroy,
         delete: |p0| unsafe {
@@ -1101,7 +1001,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_T
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryImplicitRethrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryImplicitRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1120,7 +1020,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryImplicitRethrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryImplicitRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1178,8 +1078,8 @@ pub unsafe fn run_wasm_try_implicit_rethrow(execution_tier: TestExecutionTier) {
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest {
@@ -1222,7 +1122,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_V
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::destroy,
         delete: |p0| unsafe {
@@ -1253,7 +1153,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::destroy,
         delete: |p0| unsafe {
@@ -1282,7 +1182,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1301,40 +1201,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_TryDelegate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                150,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                150,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                150,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>,
-                    UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest,
-                >(TestFactoryImpl::<
-                    RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest,
-                >::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryDelegate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1382,8 +1249,8 @@ pub unsafe fn run_wasm_try_delegate(execution_tier: TestExecutionTier) {
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest {
@@ -1425,7 +1292,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_VTABLE: r
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryDelegateTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::destroy,
         delete: |p0| unsafe {
@@ -1455,7 +1322,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_VTABLE: 
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryDelegateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryDelegateTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::destroy,
         delete: |p0| unsafe {
@@ -1484,7 +1351,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TES
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestCatchlessTry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestCatchlessTry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1503,7 +1370,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestCatchlessTry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestCatchlessTry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1578,7 +1445,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_VTA
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::destroy,
         delete: |p0| unsafe {
@@ -1608,7 +1475,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_VT
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::destroy,
         delete: |p0| unsafe {
@@ -1637,7 +1504,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchRethrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1656,7 +1523,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TES
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchRethrow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1728,8 +1595,8 @@ pub unsafe fn run_wasm_try_catch_rethrow(execution_tier: TestExecutionTier) {
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest {
@@ -1772,7 +1639,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_VTAB
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::destroy,
         delete: |p0| unsafe {
@@ -1802,7 +1669,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_VTA
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::destroy,
         delete: |p0| unsafe {
@@ -1831,7 +1698,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegateToCaller".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegateToCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1850,7 +1717,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TES
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryDelegateToCaller".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryDelegateToCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1898,8 +1765,8 @@ pub unsafe fn run_wasm_try_delegate_to_caller(execution_tier: TestExecutionTier)
     );
     // Need to call through JS to allow for creation of stack traces.
     let trap: isize = 0xDEADBEEF;
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, trap as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, trap as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest {
@@ -1943,7 +1810,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::destroy,
         delete: |p0| unsafe {
@@ -1974,7 +1841,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TES
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::destroy,
         delete: |p0| unsafe {
@@ -2003,7 +1870,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallDirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2022,7 +1889,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallDirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2035,11 +1902,8 @@ pub unsafe fn run_wasm_try_catch_call_direct(execution_tier: TestExecutionTier) 
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::i_ii(),
-        std::ptr::null::<i8>(),
-    );
+    let throw_func =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
     WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
     // Build the main test function.
     WasmRunnerBase::build(
@@ -2086,8 +1950,8 @@ pub unsafe fn run_wasm_try_catch_call_direct(execution_tier: TestExecutionTier) 
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest {
@@ -2130,7 +1994,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::destroy,
         delete: |p0| unsafe {
@@ -2161,7 +2025,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::destroy,
         delete: |p0| unsafe {
@@ -2190,42 +2054,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_T
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_TryCatchAllCallDirect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                261,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>,
-                        UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest,
-                    >(TestFactoryImpl::<
-                        RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest,
-                    >::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2245,7 +2074,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallDirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2258,11 +2087,8 @@ pub unsafe fn run_wasm_try_catch_all_call_direct(execution_tier: TestExecutionTi
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::i_ii(),
-        std::ptr::null::<i8>(),
-    );
+    let throw_func =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
     WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
     // Build the main test function.
     WasmRunnerBase::build(
@@ -2308,8 +2134,8 @@ pub unsafe fn run_wasm_try_catch_all_call_direct(execution_tier: TestExecutionTi
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest {
@@ -2353,7 +2179,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_T
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::destroy,
         delete: |p0| unsafe {
@@ -2384,7 +2210,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::destroy,
         delete: |p0| unsafe {
@@ -2413,7 +2239,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TES
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallIndirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 288)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 288)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2432,42 +2258,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_TryCatchCallIndirect".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                288,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                288,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                288,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>,
-                        UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest,
-                    >(TestFactoryImpl::<
-                        RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest,
-                    >::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 288)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2480,11 +2271,8 @@ pub unsafe fn run_wasm_try_catch_call_indirect(execution_tier: TestExecutionTier
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::i_ii(),
-        std::ptr::null::<i8>(),
-    );
+    let throw_func =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
     WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
     // Add an indirect function table.
     let mut indirect_function_table: [u16; 1] = [WasmFunctionCompiler::function_index(throw_func) as u16];
@@ -2542,8 +2330,8 @@ pub unsafe fn run_wasm_try_catch_call_indirect(execution_tier: TestExecutionTier
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest {
@@ -2587,7 +2375,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TES
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::destroy,
         delete: |p0| unsafe {
@@ -2618,7 +2406,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TE
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::destroy,
         delete: |p0| unsafe {
@@ -2648,7 +2436,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallIndirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2668,7 +2456,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIREC
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallIndirect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2681,11 +2469,8 @@ pub unsafe fn run_wasm_try_catch_all_call_indirect(execution_tier: TestExecution
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::i_ii(),
-        std::ptr::null::<i8>(),
-    );
+    let throw_func =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
     WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
     // Add an indirect function table.
     let mut indirect_function_table: [u16; 1] = [WasmFunctionCompiler::function_index(throw_func) as u16];
@@ -2742,8 +2527,8 @@ pub unsafe fn run_wasm_try_catch_all_call_indirect(execution_tier: TestExecution
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest {
@@ -2787,7 +2572,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::destroy,
         delete: |p0| unsafe {
@@ -2818,7 +2603,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIREC
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::destroy,
         delete: |p0| unsafe {
@@ -2847,7 +2632,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TES
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallExternal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2866,42 +2651,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_TryCatchCallExternal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                354,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                354,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                354,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>,
-                        UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest,
-                    >(TestFactoryImpl::<
-                        RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest,
-                    >::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2909,9 +2659,9 @@ pub unsafe fn run_wasm_try_catch_call_external(execution_tier: TestExecutionTier
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
     let source: *const i8 = c"(function() { throw 'ball'; })".as_ptr();
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(source)))),
-    );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(source))),
+    ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
     rt::object!(
         r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import)
@@ -2963,8 +2713,8 @@ pub unsafe fn run_wasm_try_catch_call_external(execution_tier: TestExecutionTier
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest {
@@ -3008,7 +2758,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TES
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::destroy,
         delete: |p0| unsafe {
@@ -3039,7 +2789,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TE
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::destroy,
         delete: |p0| unsafe {
@@ -3069,7 +2819,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallExternal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3089,7 +2839,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNA
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallExternal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3097,9 +2847,9 @@ pub unsafe fn run_wasm_try_catch_all_call_external(execution_tier: TestExecution
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
     let source: *const i8 = c"(function() { throw 'ball'; })".as_ptr();
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(source)))),
-    );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(source))),
+    ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
     rt::object!(
         r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import)
@@ -3151,8 +2901,8 @@ pub unsafe fn run_wasm_try_catch_all_call_external(execution_tier: TestExecution
         ]),
     );
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::<u32, u32>::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest {
@@ -3196,7 +2946,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::destroy,
         delete: |p0| unsafe {
@@ -3227,7 +2977,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNA
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::destroy,
         delete: |p0| unsafe {
@@ -3246,7 +2996,7 @@ pub unsafe fn test_trap_not_caught(code: *mut u8, code_size: usize, execution_ti
     rt::object!(
         r = WasmRunner0::<u32>::construct_mutrtcvoid(
             execution_tier,
-            &mut std::ptr::null_mut::<rt::c_void>(),
+            &mut ptr::null_mut::<rt::c_void>(),
             rt::literal(b"main\0")
         )
     );
@@ -3261,20 +3011,14 @@ pub unsafe fn test_trap_not_caught(code: *mut u8, code_size: usize, execution_ti
     let table_size: i32 = 2;
     TestingModuleBuilder::add_indirect_function_table(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        std::ptr::null::<u16>(),
+        ptr::null(),
         table_size as u32,
         WASM_FUNC_REF.base.to_value_type(),
     );
     // Build a trapping helper function.
-    let trap_func = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::i_ii(),
-        std::ptr::null::<i8>(),
-    );
-    WasmFunctionCompiler::build_vector(
-        trap_func,
-        vector_of_with_size::<*mut u8, Vector<u8>>(code, code_size).to_u8_vector(),
-    );
+    let trap_func =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
+    WasmFunctionCompiler::build_vector(trap_func, vector_of_with_size::<_, Vector<u8>>(code, code_size).to_vector());
     // Build the main test function.
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
@@ -3332,7 +3076,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapUnreachable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapUnreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3352,7 +3096,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapUnreachable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapUnreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3402,7 +3146,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::destroy,
         delete: |p0| unsafe {
@@ -3433,7 +3177,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::destroy,
         delete: |p0| unsafe {
@@ -3465,7 +3209,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_B
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapMemOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapMemOutOfBounds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3487,7 +3231,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapMemOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapMemOutOfBounds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3543,7 +3287,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_B
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::destroy,
         delete: |p0| unsafe {
@@ -3574,7 +3318,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::destroy,
         delete: |p0| unsafe {
@@ -3604,7 +3348,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapDivByZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapDivByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3624,7 +3368,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapDivByZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapDivByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3675,7 +3419,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3706,7 +3450,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3736,7 +3480,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapRemByZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapRemByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3756,7 +3500,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapRemByZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapRemByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3807,7 +3551,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3838,7 +3582,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::destroy,
         delete: |p0| unsafe {
@@ -3867,42 +3611,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_T
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_TryCatchTrapTableFill".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                463,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                463,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
-                463,
-            ),
-            UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>,
-                        UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest,
-                    >(TestFactoryImpl::<
-                        RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest,
-                    >::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapTableFill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3922,7 +3631,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test_test_info() {
     *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapTableFill".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapTableFill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3995,7 +3704,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_T
     rt::VTable<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTestVtable {
         destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::destroy,
         delete: |p0| unsafe {
@@ -4026,7 +3735,7 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_
     rt::VTable<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTestVtable {
         destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::destroy,
         delete: |p0| unsafe {
@@ -4056,7 +3765,7 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OV
 pub unsafe fn start_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test_test_info()
  {
     *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestStackOverflowNotCaught".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>, UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestStackOverflowNotCaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4076,7 +3785,7 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_O
 pub unsafe fn start_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test_test_info()
  {
     *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestStackOverflowNotCaught".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>, UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestStackOverflowNotCaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4092,11 +3801,8 @@ pub unsafe fn run_wasm_test_stack_overflow_not_caught(execution_tier: TestExecut
         )
     );
     // Build a function that calls itself until stack overflow.
-    let stack_overflow = WasmRunnerBase::new_function_function_sig(
-        r as *mut WasmRunnerBase,
-        TestSignatures::v_v(),
-        std::ptr::null::<i8>(),
-    );
+    let stack_overflow =
+        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::v_v(), ptr::null());
     WasmFunctionCompiler::build(
         stack_overflow,
         initializer_list::of(&[EXPR_CALL_FUNCTION as u8, WasmFunctionCompiler::function_index(stack_overflow) as u8]),
@@ -4176,7 +3882,7 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OV
     rt::Const<(rt::VTable<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTestVtable {
             destroy: RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::destroy,
             delete: |p0| unsafe {
@@ -4207,7 +3913,7 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_O
     rt::Const<(rt::VTable<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTestVtable {
             destroy: RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::destroy,
             delete: |p0| unsafe {

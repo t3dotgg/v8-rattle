@@ -1,12 +1,13 @@
 // From third_party/google_benchmark_chrome/src/src/benchmark_api_internal.cc, third_party/google_benchmark_chrome/src/src/benchmark_api_internal.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::{__policy_storage, eq, function, function_14};
 use crate::lib::map::UserCounters;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
@@ -71,21 +72,21 @@ impl BenchmarkInstance {
         (*this).min_warmup_time = (*other).min_warmup_time;
         (*this).iterations = (*other).iterations;
         (*this).threads = (*other).threads;
-        (*this).setup = function::<*const __policy_storage, *const State>::new_move(&raw mut (*other).setup);
-        (*this).teardown = function::<*const __policy_storage, *const State>::new_move(&raw mut (*other).teardown);
+        (*this).setup = function::new_move(&raw mut (*other).setup);
+        (*this).teardown = function::new_move(&raw mut (*other).teardown);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        function::<*const __policy_storage, *const State>::destroy(&raw mut (*this).teardown);
-        function::<*const __policy_storage, *const State>::destroy(&raw mut (*this).setup);
+        function::destroy(&raw mut (*this).teardown);
+        function::destroy(&raw mut (*this).setup);
         UserCounters::destroy_3(&raw mut (*this).counters);
         BenchmarkName::destroy(&raw mut (*this).name);
     }
 }
 
-rt::forward!(BenchmarkInstance as ConstructMove<*mut BenchmarkInstance, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BenchmarkInstance as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BenchmarkInstance as Ctor<*mut BenchmarkInstance, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(BenchmarkInstance as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BenchmarkInstance {
     #[inline]
@@ -179,27 +180,23 @@ impl BenchmarkInstance {
         (*this).min_warmup_time = (*(*this).benchmark).min_warmup_time;
         (*this).iterations = (*(*this).benchmark).iterations;
         (*this).threads = thread_count;
-        (*this).setup =
-            function::<*const __policy_storage, *const State>::new_copy(&raw const (*(*this).benchmark).setup);
-        (*this).teardown =
-            function::<*const __policy_storage, *const State>::new_copy(&raw const (*(*this).benchmark).teardown);
+        (*this).setup = function::new_copy(&raw const (*(*this).benchmark).setup);
+        (*this).teardown = function::new_copy(&raw const (*(*this).benchmark).teardown);
         string::assign_str_str_2(&raw mut (*this).name.function_name, &raw const (*(*this).benchmark).name);
         let mut arg_i: usize = 0;
-        for arg in rt::each(
-            vector::<isize, allocator<isize>>::begin(args).__i,
-            vector::<isize, allocator<isize>>::end(args).__i,
-        ) {
+        for arg in rt::each(vector::begin(args).__i, vector::end(args).__i) {
             if !string::empty(&raw const (*this).name.args) {
                 string::add_assign_i8(&raw mut (*this).name.args, b'/' as i8);
             }
-            if arg_i < vector::<string, allocator<string>>::size(&raw const (*benchmark).arg_names) {
-                let arg_name =
-                    vector::<string, allocator<string>>::index_mut(&raw mut (*(*this).benchmark).arg_names, arg_i)
-                        as *const string;
+            if arg_i < vector::<string, allocator<string>>::size_string(&raw const (*benchmark).arg_names) {
+                let arg_name = vector::<string, allocator<string>>::index_mut_string(
+                    &raw mut (*(*this).benchmark).arg_names,
+                    arg_i,
+                ) as *const string;
                 if !string::empty(arg_name) {
                     {
                         rt::temp!(t, string);
-                        str_format(t.p(), c"%s:".as_ptr(), rt::va!(string::c_str(arg_name)));
+                        str_format(t.p(), c"%s:".as_ptr(), rt::va!(string::c_str_i8(arg_name)));
                         string::add_assign(&raw mut (*this).name.args, t.live());
                     }
                 }
@@ -253,7 +250,7 @@ impl BenchmarkInstance {
             }
             string::add_assign_2(&raw mut (*this).name.time_type, c"real_time".as_ptr());
         }
-        if !vector::<i32, allocator<i32>>::empty(&raw const (*(*this).benchmark).thread_counts) {
+        if !vector::empty(&raw const (*(*this).benchmark).thread_counts) {
             {
                 rt::temp!(t, string);
                 str_format(t.p(), c"threads:%d".as_ptr(), rt::va!((*this).threads));
@@ -290,10 +287,7 @@ impl BenchmarkInstance {
     }
 
     pub unsafe fn setup(this: *const Self) {
-        if !eq::<function<*const __policy_storage, *const State>>(
-            &raw const (*this).setup,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).setup, ptr::null_mut()) {
             rt::object!(
                 st = State::construct(
                     &mut rt::scoped(string::new_copy(&raw const (*this).name.function_name)).0,
@@ -301,10 +295,10 @@ impl BenchmarkInstance {
                     (*this).args,
                     /* thread_id */ 0,
                     (*this).threads,
-                    std::ptr::null_mut::<ThreadTimer>(),
-                    std::ptr::null_mut::<ThreadManager>(),
-                    std::ptr::null_mut::<PerfCountersMeasurement>(),
-                    std::ptr::null_mut::<ProfilerManager>()
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
             function::<*const __policy_storage, *const State>::call_2(&raw const (*this).setup, st);
@@ -312,10 +306,7 @@ impl BenchmarkInstance {
     }
 
     pub unsafe fn teardown(this: *const Self) {
-        if !eq::<function<*const __policy_storage, *const State>>(
-            &raw const (*this).teardown,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
+        if !eq(&raw const (*this).teardown, ptr::null_mut()) {
             rt::object!(
                 st = State::construct(
                     &mut rt::scoped(string::new_copy(&raw const (*this).name.function_name)).0,
@@ -323,10 +314,10 @@ impl BenchmarkInstance {
                     (*this).args,
                     /* thread_id */ 0,
                     (*this).threads,
-                    std::ptr::null_mut::<ThreadTimer>(),
-                    std::ptr::null_mut::<ThreadManager>(),
-                    std::ptr::null_mut::<PerfCountersMeasurement>(),
-                    std::ptr::null_mut::<ProfilerManager>()
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
             function::<*const __policy_storage, *const State>::call_2(&raw const (*this).teardown, st);

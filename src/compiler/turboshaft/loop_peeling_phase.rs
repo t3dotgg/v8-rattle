@@ -35,12 +35,9 @@ impl LoopPeelingPhase {
         // run prior to other phases. Any attempt to skip the loop peeling phase (e.g.
         // if no loops are present) should evaluate how to run the
         // MachineOptimizationReducer then.
-        CopyingPhase::run_2::<
-            AssemblerLoopPeelingReducerMachineOptimizationReducer,
-            LoopPeelingReducerStackBottom,
-            (),
-            (),
-        >(data, temp_zone);
+        CopyingPhase::run_2::<AssemblerLoopPeelingReducerMachineOptimizationReducer, LoopPeelingReducerStackBottom, _, _>(
+            data, temp_zone,
+        );
     }
 }
 

@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/platform/time-unittest.cc
 
+use std::ptr;
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2, le_2};
 use crate::lib::memory::{
     UniquePtrElapsedTimerStartStopArgsTest, UniquePtrElapsedTimerStartStopTest, UniquePtrThreadTicksThreadNowTest,
@@ -18,14 +19,13 @@ use crate::lib::string_view::string_view;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks, add, add_time_ticks};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_ge_isize, cmp_helper_ge_time_delta, cmp_helper_ge_time_ticks, cmp_helper_gt_isize_i32,
     cmp_helper_gt_thread_ticks, cmp_helper_gt_time, cmp_helper_gt_time_delta, cmp_helper_le_i32_i32,
     cmp_helper_le_time_delta, cmp_helper_lt_time_delta, cmp_helper_ne_isize, cmp_helper_ne_time_delta,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -111,12 +111,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ZeroMinMax".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -134,12 +134,10 @@ pub unsafe fn start_test_info() {
                 27,
             ),
             UniquePtrTimeDeltaZeroMinMaxTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeDeltaZeroMinMaxTest>,
-                    UniquePtrTimeDeltaZeroMinMaxTest,
-                >(
-                    TestFactoryImpl::<TimeDeltaZeroMinMaxTest>::new_time_delta_zero_min_max_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeDeltaZeroMinMaxTest>(TestFactoryImpl::<
+                    TimeDeltaZeroMinMaxTest,
+                >::new_time_delta_zero_min_max_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -171,7 +169,7 @@ pub struct TimeDeltaZeroMinMaxTestVtable {
 pub static TIME_DELTA_ZERO_MIN_MAX_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaZeroMinMaxTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeDeltaZeroMinMaxTestVtable {
             destroy: TimeDeltaZeroMinMaxTest::destroy,
             delete: |p0| unsafe {
@@ -197,7 +195,7 @@ impl TimeDeltaMaxConversionsTest {
         let max = TimeDelta { delta: isize::MAX };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InDays()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
@@ -224,7 +222,7 @@ impl TimeDeltaMaxConversionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InHours()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
@@ -251,7 +249,7 @@ impl TimeDeltaMaxConversionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"kMax.InMinutes()".as_ptr(),
                 c"std::numeric_limits<int>::max()".as_ptr(),
@@ -278,7 +276,7 @@ impl TimeDeltaMaxConversionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"kMax.InSecondsF()".as_ptr(),
                 c"std::numeric_limits<double>::infinity()".as_ptr(),
@@ -332,7 +330,7 @@ impl TimeDeltaMaxConversionsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"kMax.InMillisecondsF()".as_ptr(),
                 c"std::numeric_limits<double>::infinity()".as_ptr(),
@@ -455,12 +453,12 @@ pub static TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_time_delta_max_conversions_test_test_info() {
     *TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxConversions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -478,10 +476,7 @@ pub unsafe fn start_time_delta_max_conversions_test_test_info() {
                 44,
             ),
             UniquePtrTimeDeltaMaxConversionsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeDeltaMaxConversionsTest>,
-                    UniquePtrTimeDeltaMaxConversionsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeDeltaMaxConversionsTest>(
                     TestFactoryImpl::<TimeDeltaMaxConversionsTest>::new_time_delta_max_conversions_test(),
                 ))
                 .0,
@@ -515,7 +510,7 @@ pub struct TimeDeltaMaxConversionsTestVtable {
 pub static TIME_DELTA_MAX_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaMaxConversionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeDeltaMaxConversionsTestVtable {
             destroy: TimeDeltaMaxConversionsTest::destroy,
             delete: |p0| unsafe {
@@ -540,7 +535,7 @@ impl TimeDeltaNumericOperatorsTest {
         let i: i32 = 2;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * i)".as_ptr(),
@@ -567,7 +562,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / i)".as_ptr(),
@@ -594,7 +589,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= i)".as_ptr(),
@@ -621,7 +616,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= i)".as_ptr(),
@@ -649,7 +644,7 @@ impl TimeDeltaNumericOperatorsTest {
         let i64_: isize = 2;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * i64)".as_ptr(),
@@ -676,7 +671,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / i64)".as_ptr(),
@@ -703,7 +698,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= i64)".as_ptr(),
@@ -730,7 +725,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= i64)".as_ptr(),
@@ -757,7 +752,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) * 2)".as_ptr(),
@@ -784,7 +779,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) / 2)".as_ptr(),
@@ -811,7 +806,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) *= 2)".as_ptr(),
@@ -838,7 +833,7 @@ impl TimeDeltaNumericOperatorsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(500)".as_ptr(),
                 c"(TimeDelta::FromMilliseconds(1000) /= 2)".as_ptr(),
@@ -871,12 +866,12 @@ pub static TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_time_delta_numeric_operators_test_test_info() {
     *TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NumericOperators".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -894,10 +889,7 @@ pub unsafe fn start_time_delta_numeric_operators_test_test_info() {
                 95,
             ),
             UniquePtrTimeDeltaNumericOperatorsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeDeltaNumericOperatorsTest>,
-                    UniquePtrTimeDeltaNumericOperatorsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeDeltaNumericOperatorsTest>(
                     TestFactoryImpl::<TimeDeltaNumericOperatorsTest>::new_time_delta_numeric_operators_test(),
                 ))
                 .0,
@@ -931,7 +923,7 @@ pub struct TimeDeltaNumericOperatorsTestVtable {
 pub static TIME_DELTA_NUMERIC_OPERATORS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaNumericOperatorsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeDeltaNumericOperatorsTestVtable {
             destroy: TimeDeltaNumericOperatorsTest::destroy,
             delete: |p0| unsafe {
@@ -989,7 +981,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_delta.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(large_delta.is_max()),
                     expected_result: false
                 }
             );
@@ -1005,7 +997,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1024,7 +1016,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_negative.neg().is_min()),
+                    assertion_result: AssertionResult::from_bool_2(large_negative.neg().is_min()),
                     expected_result: false
                 }
             );
@@ -1040,7 +1032,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         139,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1061,7 +1053,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_delta.add(one_second).is_max()),
+                    assertion_result: AssertionResult::from_bool_2(large_delta.add(one_second).is_max()),
                     expected_result: true
                 }
             );
@@ -1077,7 +1069,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         143,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1096,7 +1088,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_negative.add(one_second.neg()).is_min()),
+                    assertion_result: AssertionResult::from_bool_2(large_negative.add(one_second.neg()).is_min()),
                     expected_result: true
                 }
             );
@@ -1112,7 +1104,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         144,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1131,7 +1123,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_negative.sub(one_second).is_min()),
+                    assertion_result: AssertionResult::from_bool_2(large_negative.sub(one_second).is_min()),
                     expected_result: true
                 }
             );
@@ -1147,7 +1139,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1166,7 +1158,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_delta.sub(one_second.neg()).is_max()),
+                    assertion_result: AssertionResult::from_bool_2(large_delta.sub(one_second.neg()).is_max()),
                     expected_result: true
                 }
             );
@@ -1182,7 +1174,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         146,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1201,7 +1193,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_delta.mul(2).is_max()),
+                    assertion_result: AssertionResult::from_bool_2(large_delta.mul(2).is_max()),
                     expected_result: true
                 }
             );
@@ -1217,7 +1209,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1236,7 +1228,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(large_delta.mul(-2).is_min()),
+                    assertion_result: AssertionResult::from_bool_2(large_delta.mul(-2).is_min()),
                     expected_result: true
                 }
             );
@@ -1252,7 +1244,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         148,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1274,7 +1266,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(delta.is_max()),
                     expected_result: true
                 }
             );
@@ -1290,7 +1282,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         153,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1311,7 +1303,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(delta.is_min()),
+                    assertion_result: AssertionResult::from_bool_2(delta.is_min()),
                     expected_result: true
                 }
             );
@@ -1327,7 +1319,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1348,7 +1340,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(delta.is_min()),
+                    assertion_result: AssertionResult::from_bool_2(delta.is_min()),
                     expected_result: true
                 }
             );
@@ -1364,7 +1356,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1385,7 +1377,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(delta.is_max()),
                     expected_result: true
                 }
             );
@@ -1401,7 +1393,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         163,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1422,7 +1414,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(delta.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(delta.is_max()),
                     expected_result: true
                 }
             );
@@ -1438,7 +1430,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         167,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1458,7 +1450,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(add(large_delta, Time::now()).base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(add(large_delta, Time::now()).base.is_max()),
                     expected_result: true
                 }
             );
@@ -1474,7 +1466,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1493,7 +1485,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         add_time_ticks(large_delta, TimeTicks::now()).base.is_max()
                     ),
                     expected_result: true
@@ -1511,7 +1503,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         171,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1530,7 +1522,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Time::now().base.add(large_delta).base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(Time::now().base.add(large_delta).base.is_max()),
                     expected_result: true
                 }
             );
@@ -1546,7 +1538,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1565,7 +1557,9 @@ impl TimeDeltaDISABLEDOverflowsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TimeTicks::now().base.add(large_delta).base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(
+                        TimeTicks::now().base.add(large_delta).base.is_max()
+                    ),
                     expected_result: true
                 }
             );
@@ -1581,7 +1575,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         173,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1599,7 +1593,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
         let time_now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"kOneSecond".as_ptr(),
                 c"(time_now + kOneSecond) - time_now".as_ptr(),
@@ -1626,7 +1620,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"-kOneSecond".as_ptr(),
                 c"(time_now - kOneSecond) - time_now".as_ptr(),
@@ -1654,7 +1648,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
         let ticks_now = TimeTicks::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"-kOneSecond".as_ptr(),
                 c"(ticks_now - kOneSecond) - ticks_now".as_ptr(),
@@ -1681,7 +1675,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"kOneSecond".as_ptr(),
                 c"(ticks_now + kOneSecond) - ticks_now".as_ptr(),
@@ -1714,12 +1708,12 @@ pub static TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_time_delta_disabled_overflows_test_test_info() {
     *TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DISABLED_Overflows".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1737,10 +1731,7 @@ pub unsafe fn start_time_delta_disabled_overflows_test_test_info() {
                 127,
             ),
             UniquePtrTimeDeltaDISABLEDOverflowsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeDeltaDISABLEDOverflowsTest>,
-                    UniquePtrTimeDeltaDISABLEDOverflowsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeDeltaDISABLEDOverflowsTest>(
                     TestFactoryImpl::<TimeDeltaDISABLEDOverflowsTest>::new_time_delta_disabled_overflows_test(),
                 ))
                 .0,
@@ -1775,7 +1766,7 @@ pub struct TimeDeltaDISABLEDOverflowsTestVtable {
 pub static TIME_DELTA_DISABLED_OVERFLOWS_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaDISABLEDOverflowsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeDeltaDISABLEDOverflowsTestVtable {
             destroy: TimeDeltaDISABLEDOverflowsTest::destroy,
             delete: |p0| unsafe {
@@ -1799,7 +1790,7 @@ impl TimeDeltaFromAndInTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromDays(2)".as_ptr(),
                 c"TimeDelta::FromHours(48)".as_ptr(),
@@ -1826,7 +1817,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromHours(3)".as_ptr(),
                 c"TimeDelta::FromMinutes(180)".as_ptr(),
@@ -1853,7 +1844,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMinutes(2)".as_ptr(),
                 c"TimeDelta::FromSeconds(120)".as_ptr(),
@@ -1880,7 +1871,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromSeconds(2)".as_ptr(),
                 c"TimeDelta::FromMilliseconds(2000)".as_ptr(),
@@ -1907,7 +1898,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"TimeDelta::FromMilliseconds(2)".as_ptr(),
                 c"TimeDelta::FromMicroseconds(2000)".as_ptr(),
@@ -1934,7 +1925,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromDays(13).InDays()".as_ptr(),
@@ -1961,7 +1952,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromHours(13).InHours()".as_ptr(),
@@ -1988,7 +1979,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"static_cast<int>(13)".as_ptr(),
                 c"TimeDelta::FromMinutes(13).InMinutes()".as_ptr(),
@@ -2042,7 +2033,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"13.0".as_ptr(),
                 c"TimeDelta::FromSeconds(13).InSecondsF()".as_ptr(),
@@ -2096,7 +2087,7 @@ impl TimeDeltaFromAndInTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"13.0".as_ptr(),
                 c"TimeDelta::FromMilliseconds(13).InMillisecondsF()".as_ptr(),
@@ -2156,12 +2147,12 @@ pub static TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_time_delta_from_and_in_test_test_info() {
     *TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromAndIn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2179,11 +2170,10 @@ pub unsafe fn start_time_delta_from_and_in_test_test_info() {
                 184,
             ),
             UniquePtrTimeDeltaFromAndInTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<TimeDeltaFromAndInTest>, UniquePtrTimeDeltaFromAndInTest>(
-                        TestFactoryImpl::<TimeDeltaFromAndInTest>::new_time_delta_from_and_in_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeDeltaFromAndInTest>(TestFactoryImpl::<
+                    TimeDeltaFromAndInTest,
+                >::new_time_delta_from_and_in_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2215,7 +2205,7 @@ pub struct TimeDeltaFromAndInTestVtable {
 pub static TIME_DELTA_FROM_AND_IN_TEST_VTABLE: rt::Const<(rt::VTable<TimeDeltaFromAndInTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeDeltaFromAndInTestVtable {
             destroy: TimeDeltaFromAndInTest::destroy,
             delete: |p0| unsafe {
@@ -2242,7 +2232,7 @@ impl TimeMaxTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(max.base.is_max()),
                     expected_result: true
                 }
             );
@@ -2258,7 +2248,7 @@ impl TimeMaxTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         215,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2275,7 +2265,7 @@ impl TimeMaxTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::Max()".as_ptr(),
@@ -2356,12 +2346,12 @@ pub static TIME_MAX_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed()
 pub unsafe fn start_time_max_test_test_info() {
     *TIME_MAX_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Max".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2379,10 +2369,9 @@ pub unsafe fn start_time_max_test_test_info() {
                 213,
             ),
             UniquePtrTimeMaxTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeMaxTest>, UniquePtrTimeMaxTest>(TestFactoryImpl::<
-                    TimeMaxTest,
-                >::new_time_max_test(
-                )))
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeMaxTest>(
+                    TestFactoryImpl::<TimeMaxTest>::new_time_max_test(),
+                ))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2413,7 +2402,7 @@ pub struct TimeMaxTestVtable {
 
 pub static TIME_MAX_TEST_VTABLE: rt::Const<(rt::VTable<TimeMaxTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TimeMaxTestVtable {
         destroy: TimeMaxTest::destroy,
         delete: |p0| unsafe {
@@ -2471,12 +2460,12 @@ pub static TIME_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_time_max_conversions_test_test_info() {
     *TIME_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxConversions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2494,11 +2483,10 @@ pub unsafe fn start_time_max_conversions_test_test_info() {
                 221,
             ),
             UniquePtrTimeMaxConversionsTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<TimeMaxConversionsTest>, UniquePtrTimeMaxConversionsTest>(
-                        TestFactoryImpl::<TimeMaxConversionsTest>::new_time_max_conversions_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeMaxConversionsTest>(TestFactoryImpl::<
+                    TimeMaxConversionsTest,
+                >::new_time_max_conversions_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2530,7 +2518,7 @@ pub struct TimeMaxConversionsTestVtable {
 pub static TIME_MAX_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<TimeMaxConversionsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeMaxConversionsTestVtable {
             destroy: TimeMaxConversionsTest::destroy,
             delete: |p0| unsafe {
@@ -2555,7 +2543,7 @@ impl TimeJsTimeTest {
         let t = Time::from_js_time(700000.3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(
+            cmp_helper_floating_point_eq::<_, usize, 15>(
                 &raw mut gtest_ar,
                 c"700000.3".as_ptr(),
                 c"t.ToJsTime()".as_ptr(),
@@ -2588,12 +2576,12 @@ pub static TIME_JS_TIME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_time_js_time_test_test_info() {
     *TIME_JS_TIME_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JsTime".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2611,7 +2599,7 @@ pub unsafe fn start_time_js_time_test_test_info() {
                 255,
             ),
             UniquePtrTimeJsTimeTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeJsTimeTest>, UniquePtrTimeJsTimeTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeJsTimeTest>(
                     TestFactoryImpl::<TimeJsTimeTest>::new_time_js_time_test(),
                 ))
                 .0,
@@ -2644,7 +2632,7 @@ pub struct TimeJsTimeTestVtable {
 
 pub static TIME_JS_TIME_TEST_VTABLE: rt::Const<(rt::VTable<TimeJsTimeTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TimeJsTimeTestVtable {
         destroy: TimeJsTimeTest::destroy,
         delete: |p0| unsafe {
@@ -2671,7 +2659,7 @@ impl TimeTimespecTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(null.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(null.base.is_null()),
                     expected_result: true
                 }
             );
@@ -2687,7 +2675,7 @@ impl TimeTimespecTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         264,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2704,7 +2692,7 @@ impl TimeTimespecTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"null".as_ptr(),
                 c"Time::FromTimespec(null.ToTimespec())".as_ptr(),
@@ -2732,7 +2720,7 @@ impl TimeTimespecTest {
         let now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"now".as_ptr(),
                 c"Time::FromTimespec(now.ToTimespec())".as_ptr(),
@@ -2760,7 +2748,7 @@ impl TimeTimespecTest {
         let now_sys = Time::now_from_system_time();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"now_sys".as_ptr(),
                 c"Time::FromTimespec(now_sys.ToTimespec())".as_ptr(),
@@ -2788,7 +2776,7 @@ impl TimeTimespecTest {
         let unix_epoch = Time::unix_epoch();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"unix_epoch".as_ptr(),
                 c"Time::FromTimespec(unix_epoch.ToTimespec())".as_ptr(),
@@ -2818,7 +2806,7 @@ impl TimeTimespecTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(max.base.is_max()),
                     expected_result: true
                 }
             );
@@ -2834,7 +2822,7 @@ impl TimeTimespecTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         273,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2851,7 +2839,7 @@ impl TimeTimespecTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::FromTimespec(max.ToTimespec())".as_ptr(),
@@ -2884,12 +2872,12 @@ pub static TIME_TIMESPEC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 pub unsafe fn start_time_timespec_test_test_info() {
     *TIME_TIMESPEC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Timespec".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2907,7 +2895,7 @@ pub unsafe fn start_time_timespec_test_test_info() {
                 262,
             ),
             UniquePtrTimeTimespecTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeTimespecTest>, UniquePtrTimeTimespecTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeTimespecTest>(
                     TestFactoryImpl::<TimeTimespecTest>::new_time_timespec_test(),
                 ))
                 .0,
@@ -2940,7 +2928,7 @@ pub struct TimeTimespecTestVtable {
 
 pub static TIME_TIMESPEC_TEST_VTABLE: rt::Const<(rt::VTable<TimeTimespecTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TimeTimespecTestVtable {
         destroy: TimeTimespecTest::destroy,
         delete: |p0| unsafe {
@@ -2967,7 +2955,7 @@ impl TimeTimevalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(null.base.is_null()),
+                    assertion_result: AssertionResult::from_bool_2(null.base.is_null()),
                     expected_result: true
                 }
             );
@@ -2983,7 +2971,7 @@ impl TimeTimevalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         280,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3000,7 +2988,7 @@ impl TimeTimevalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"null".as_ptr(),
                 c"Time::FromTimeval(null.ToTimeval())".as_ptr(),
@@ -3028,7 +3016,7 @@ impl TimeTimevalTest {
         let now = Time::now();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"now".as_ptr(),
                 c"Time::FromTimeval(now.ToTimeval())".as_ptr(),
@@ -3056,7 +3044,7 @@ impl TimeTimevalTest {
         let now_sys = Time::now_from_system_time();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"now_sys".as_ptr(),
                 c"Time::FromTimeval(now_sys.ToTimeval())".as_ptr(),
@@ -3084,7 +3072,7 @@ impl TimeTimevalTest {
         let unix_epoch = Time::unix_epoch();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"unix_epoch".as_ptr(),
                 c"Time::FromTimeval(unix_epoch.ToTimeval())".as_ptr(),
@@ -3114,7 +3102,7 @@ impl TimeTimevalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(max.base.is_max()),
+                    assertion_result: AssertionResult::from_bool_2(max.base.is_max()),
                     expected_result: true
                 }
             );
@@ -3130,7 +3118,7 @@ impl TimeTimevalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         289,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3147,7 +3135,7 @@ impl TimeTimevalTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<Time, Time>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"max".as_ptr(),
                 c"Time::FromTimeval(max.ToTimeval())".as_ptr(),
@@ -3180,12 +3168,12 @@ pub static TIME_TIMEVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 pub unsafe fn start_time_timeval_test_test_info() {
     *TIME_TIMEVAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Timeval".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3203,7 +3191,7 @@ pub unsafe fn start_time_timeval_test_test_info() {
                 278,
             ),
             UniquePtrTimeTimevalTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeTimevalTest>, UniquePtrTimeTimevalTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeTimevalTest>(
                     TestFactoryImpl::<TimeTimevalTest>::new_time_timeval_test(),
                 ))
                 .0,
@@ -3236,7 +3224,7 @@ pub struct TimeTimevalTestVtable {
 
 pub static TIME_TIMEVAL_TEST_VTABLE: rt::Const<(rt::VTable<TimeTimevalTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TimeTimevalTestVtable {
         destroy: TimeTimevalTest::destroy,
         delete: |p0| unsafe {
@@ -3446,12 +3434,12 @@ pub static TIME_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_time_now_resolution_test_test_info() {
     *TIME_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NowResolution".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3469,9 +3457,10 @@ pub unsafe fn start_time_now_resolution_test_test_info() {
                 345,
             ),
             UniquePtrTimeNowResolutionTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeNowResolutionTest>, UniquePtrTimeNowResolutionTest>(
-                    TestFactoryImpl::<TimeNowResolutionTest>::new_time_now_resolution_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeNowResolutionTest>(TestFactoryImpl::<
+                    TimeNowResolutionTest,
+                >::new_time_now_resolution_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3506,7 +3495,7 @@ pub struct TimeNowResolutionTestVtable {
 pub static TIME_NOW_RESOLUTION_TEST_VTABLE: rt::Const<(rt::VTable<TimeNowResolutionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeNowResolutionTestVtable {
             destroy: TimeNowResolutionTest::destroy,
             delete: |p0| unsafe {
@@ -3545,12 +3534,12 @@ pub static TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_time_ticks_now_resolution_test_test_info() {
     *TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NowResolution".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3568,11 +3557,8 @@ pub unsafe fn start_time_ticks_now_resolution_test_test_info() {
                 352,
             ),
             UniquePtrTimeTicksNowResolutionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeTicksNowResolutionTest>,
-                    UniquePtrTimeTicksNowResolutionTest,
-                >(
-                    TestFactoryImpl::<TimeTicksNowResolutionTest>::new_time_ticks_now_resolution_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeTicksNowResolutionTest>(
+                    TestFactoryImpl::<TimeTicksNowResolutionTest>::new_time_ticks_now_resolution_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -3605,7 +3591,7 @@ pub struct TimeTicksNowResolutionTestVtable {
 pub static TIME_TICKS_NOW_RESOLUTION_TEST_VTABLE: rt::Const<(rt::VTable<TimeTicksNowResolutionTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeTicksNowResolutionTestVtable {
             destroy: TimeTicksNowResolutionTest::destroy,
             delete: |p0| unsafe {
@@ -3696,12 +3682,12 @@ pub static TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_time_ticks_is_monotonic_test_test_info() {
     *TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsMonotonic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3719,12 +3705,10 @@ pub unsafe fn start_time_ticks_is_monotonic_test_test_info() {
                 362,
             ),
             UniquePtrTimeTicksIsMonotonicTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TimeTicksIsMonotonicTest>,
-                    UniquePtrTimeTicksIsMonotonicTest,
-                >(
-                    TestFactoryImpl::<TimeTicksIsMonotonicTest>::new_time_ticks_is_monotonic_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrTimeTicksIsMonotonicTest>(TestFactoryImpl::<
+                    TimeTicksIsMonotonicTest,
+                >::new_time_ticks_is_monotonic_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -3756,7 +3740,7 @@ pub struct TimeTicksIsMonotonicTestVtable {
 pub static TIME_TICKS_IS_MONOTONIC_TEST_VTABLE: rt::Const<(rt::VTable<TimeTicksIsMonotonicTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TimeTicksIsMonotonicTestVtable {
             destroy: TimeTicksIsMonotonicTest::destroy,
             delete: |p0| unsafe {
@@ -3789,9 +3773,12 @@ impl ElapsedTimerStartStopTest {
         let wait_time = TimeDelta::from_milliseconds(100);
         let noise = TimeDelta::from_milliseconds(200);
         let mut timer = ElapsedTimer::new();
+        rt::dcheck!(!timer.is_started());
         ElapsedTimer::start(&raw mut timer);
+        rt::dcheck!(timer.is_started());
         sleep(wait_time);
         let mut delta = ElapsedTimer::elapsed(&raw const timer);
+        rt::dcheck!(timer.is_started());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ge_time_delta(
@@ -3846,11 +3833,16 @@ impl ElapsedTimerStartStopTest {
                 }
             }
         }
+        // DCHECK(!timer.IsPaused());
         ElapsedTimer::pause(&raw mut timer);
+        // DCHECK(timer.IsPaused());
         sleep(wait_time);
         ElapsedTimer::resume(&raw mut timer);
+        rt::dcheck!(timer.is_started());
         delta = ElapsedTimer::elapsed(&raw const timer);
+        // DCHECK(!timer.IsPaused());
         ElapsedTimer::pause(&raw mut timer);
+        // DCHECK(timer.IsPaused());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ge_time_delta(
@@ -3907,6 +3899,8 @@ impl ElapsedTimerStartStopTest {
         }
         sleep(wait_time);
         ElapsedTimer::resume(&raw mut timer);
+        // DCHECK(!timer.IsPaused());
+        rt::dcheck!(timer.is_started());
         delta = ElapsedTimer::elapsed(&raw const timer);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3963,6 +3957,7 @@ impl ElapsedTimerStartStopTest {
             }
         }
         ElapsedTimer::stop(&raw mut timer);
+        rt::dcheck!(!timer.is_started());
     }
 }
 
@@ -3971,12 +3966,12 @@ pub static ELAPSED_TIMER_START_STOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_elapsed_timer_start_stop_test_test_info() {
     *ELAPSED_TIMER_START_STOP_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartStop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3994,11 +3989,8 @@ pub unsafe fn start_elapsed_timer_start_stop_test_test_info() {
                 384,
             ),
             UniquePtrElapsedTimerStartStopTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ElapsedTimerStartStopTest>,
-                    UniquePtrElapsedTimerStartStopTest,
-                >(
-                    TestFactoryImpl::<ElapsedTimerStartStopTest>::new_elapsed_timer_start_stop_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrElapsedTimerStartStopTest>(
+                    TestFactoryImpl::<ElapsedTimerStartStopTest>::new_elapsed_timer_start_stop_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -4031,7 +4023,7 @@ pub struct ElapsedTimerStartStopTestVtable {
 pub static ELAPSED_TIMER_START_STOP_TEST_VTABLE: rt::Const<(rt::VTable<ElapsedTimerStartStopTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ElapsedTimerStartStopTestVtable {
             destroy: ElapsedTimerStartStopTest::destroy,
             delete: |p0| unsafe {
@@ -4056,14 +4048,20 @@ impl ElapsedTimerStartStopArgsTest {
         let wait_time = TimeDelta::from_milliseconds(100);
         let mut timer1 = ElapsedTimer::new();
         let mut timer2 = ElapsedTimer::new();
+        rt::dcheck!(!timer1.is_started());
+        rt::dcheck!(!timer2.is_started());
         let mut now = TimeTicks::now();
         ElapsedTimer::start_with_now(&raw mut timer1, now);
         ElapsedTimer::start_with_now(&raw mut timer2, now);
+        rt::dcheck!(timer1.is_started());
+        rt::dcheck!(timer2.is_started());
         sleep(wait_time);
         now = TimeTicks::now();
         let mut delta1 = timer1.elapsed_with_now(now);
         sleep(wait_time);
         let mut delta2 = timer2.elapsed_with_now(now);
+        rt::dcheck!(timer1.is_started());
+        rt::dcheck!(timer2.is_started());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ge_time_delta(
@@ -4231,11 +4229,19 @@ impl ElapsedTimerStartStopArgsTest {
         now = TimeTicks::now();
         ElapsedTimer::pause_with_now(&raw mut timer1, now);
         ElapsedTimer::pause_with_now(&raw mut timer2, now);
+        // DCHECK(timer1.IsPaused());
+        // DCHECK(timer2.IsPaused());
         sleep(wait_time);
         now = TimeTicks::now();
         ElapsedTimer::resume_with_now(&raw mut timer1, now);
+        // DCHECK(!timer1.IsPaused());
+        // DCHECK(timer2.IsPaused());
         sleep(wait_time);
         ElapsedTimer::resume_with_now(&raw mut timer2, now);
+        // DCHECK(!timer1.IsPaused());
+        // DCHECK(!timer2.IsPaused());
+        rt::dcheck!(timer1.is_started());
+        rt::dcheck!(timer2.is_started());
         delta1 = timer1.elapsed_with_now(now);
         sleep(wait_time);
         delta2 = timer2.elapsed_with_now(now);
@@ -4268,6 +4274,8 @@ impl ElapsedTimerStartStopArgsTest {
         }
         ElapsedTimer::stop(&raw mut timer1);
         ElapsedTimer::stop(&raw mut timer2);
+        rt::dcheck!(!timer1.is_started());
+        rt::dcheck!(!timer2.is_started());
     }
 }
 
@@ -4276,12 +4284,12 @@ pub static ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_elapsed_timer_start_stop_args_test_test_info() {
     *ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartStopArgs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4299,10 +4307,7 @@ pub unsafe fn start_elapsed_timer_start_stop_args_test_test_info() {
                 425,
             ),
             UniquePtrElapsedTimerStartStopArgsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ElapsedTimerStartStopArgsTest>,
-                    UniquePtrElapsedTimerStartStopArgsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrElapsedTimerStartStopArgsTest>(
                     TestFactoryImpl::<ElapsedTimerStartStopArgsTest>::new_elapsed_timer_start_stop_args_test(),
                 ))
                 .0,
@@ -4336,7 +4341,7 @@ pub struct ElapsedTimerStartStopArgsTestVtable {
 pub static ELAPSED_TIMER_START_STOP_ARGS_TEST_VTABLE: rt::Const<(rt::VTable<ElapsedTimerStartStopArgsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ElapsedTimerStartStopArgsTestVtable {
             destroy: ElapsedTimerStartStopArgsTest::destroy,
             delete: |p0| unsafe {
@@ -4533,12 +4538,12 @@ pub static THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_thread_ticks_thread_now_test_test_info() {
     *THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ThreadNow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4556,12 +4561,10 @@ pub unsafe fn start_thread_ticks_thread_now_test_test_info() {
                 489,
             ),
             UniquePtrThreadTicksThreadNowTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ThreadTicksThreadNowTest>,
-                    UniquePtrThreadTicksThreadNowTest,
-                >(
-                    TestFactoryImpl::<ThreadTicksThreadNowTest>::new_thread_ticks_thread_now_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrThreadTicksThreadNowTest>(TestFactoryImpl::<
+                    ThreadTicksThreadNowTest,
+                >::new_thread_ticks_thread_now_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -4593,7 +4596,7 @@ pub struct ThreadTicksThreadNowTestVtable {
 pub static THREAD_TICKS_THREAD_NOW_TEST_VTABLE: rt::Const<(rt::VTable<ThreadTicksThreadNowTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadTicksThreadNowTestVtable {
             destroy: ThreadTicksThreadNowTest::destroy,
             delete: |p0| unsafe {

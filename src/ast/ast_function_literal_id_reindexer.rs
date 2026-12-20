@@ -4,7 +4,8 @@
 //
 // From src/ast/ast-function-literal-id-reindexer.cc, src/ast/ast-function-literal-id-reindexer.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::src::ast::ast::{
     AstNode, Call, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Expression, FunctionLiteral,
 };
@@ -41,7 +42,7 @@ impl rt::Destroy for AllowReindexScope {
 }
 
 rt::forward!(AllowReindexScope as NewWithZone<*mut i32, (), false, (), (), false>: new(counter: *mut i32) -> Self = Self::new);
-rt::forward!(AllowReindexScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(AllowReindexScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// Changes the ID of all FunctionLiterals in the given Expression by adding the
 /// given delta.
@@ -62,23 +63,21 @@ impl rt::Destroy for AstFunctionLiteralIdReindexer {
 
 impl AstFunctionLiteralIdReindexer {
     pub unsafe fn construct(this: *mut Self, stack_limit: usize, delta: i32) {
-        *(this as *mut AstTraversalVisitor<Self>) =
-            AstTraversalVisitor::<Self>::new(stack_limit, std::ptr::null_mut::<AstNode>());
+        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::new(stack_limit, ptr::null_mut());
         (*this).delta = delta;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        AstTraversalVisitor::<Self>::destroy(this as *mut AstTraversalVisitor<Self>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { AstTraversalVisitor::destroy(this as *mut AstTraversalVisitor<Self>); }
 
     pub unsafe fn reindex(this: *mut Self, pattern: *mut Expression, scope: *const AllowReindexScope) {
         AstTraversalVisitor::<Self>::visit(this as *mut AstTraversalVisitor<Self>, pattern as *mut AstNode);
-        if !AstTraversalVisitor::<Self>::check_stack_overflow(this as *mut AstTraversalVisitor<Self>) {}
+        if !AstTraversalVisitor::check_stack_overflow(this as *mut AstTraversalVisitor<Self>) {}
     }
 
     /// AstTraversalVisitor implementation.
     pub unsafe fn visit_function_literal(this: *mut Self, lit: *mut FunctionLiteral) {
         // Make sure we're not already in the visited set.
+        // DCHECK(visited.insert(lit).second);
         AstTraversalVisitor::<Self>::visit_function_literal(this as *mut AstTraversalVisitor<Self>, lit);
         FunctionLiteral::set_function_literal_id(
             lit,
@@ -121,8 +120,8 @@ impl AstFunctionLiteralIdReindexer {
         }
         let private_members = ClassLiteral::private_members(expr);
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(private_members) {
-            let prop = *ZoneList::<*mut ClassLiteralProperty>::at(private_members, i);
+        while i < ZoneList::length(private_members) {
+            let prop = *ZoneList::at(private_members, i);
             // Private fields and auto-accessors have their key and value present in
             // instance_members_initializer_function, so they will
             // already have been visited.
@@ -138,8 +137,8 @@ impl AstFunctionLiteralIdReindexer {
         }
         let props = ClassLiteral::public_members(expr);
         let mut i: i32 = 0;
-        while i < ZoneList::<*mut ClassLiteralProperty>::length(props) {
-            let prop = *ZoneList::<*mut ClassLiteralProperty>::at(props, i);
+        while i < ZoneList::length(props) {
+            let prop = *ZoneList::at(props, i);
             // Public fields and auto-accessors with computed names have their key and
             // value present in instance_members_initializer_function, so they will
             // already have been visited.

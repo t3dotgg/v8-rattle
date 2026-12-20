@@ -35,7 +35,7 @@ use crate::lib::memory::allocator_traits;
 use crate::lib::utility::{PairRawHashSetIteratorBool_8, pair};
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    decompose_value_emplace_decomposable, decompose_value_i32, decompose_value_insert_slot, decompose_value_u32,
+    decompose_value_emplace_decomposable, decompose_value_insert_slot,
 };
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::InsertSlot;
 use crate::src::heap::cppgc_internal::heap_base::FilterSampledObjectsClosure;
@@ -46,17 +46,15 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetHeapObjectHeader_2, FlatHashSetI32Allocator, FlatHashSetJSObject, FlatHashSetPackNode,
     FlatHashSetPolicy, FlatHashSetVirtualObject,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashElement;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     EmplaceDecomposable, RawHashSetIteratorValueNodeFlatHashSetPolicy, RawHashSetValueNodeValueNodeFlatHashSetPolicy,
     raw_hash_set_2,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 impl FlatHashSetHeapObjectHeader_2 {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::assign_move(
+        raw_hash_set_2::assign_move(
             this as *mut raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>>,
             other as *mut raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>>,
         );
@@ -153,7 +151,7 @@ impl rt::Destroy for FlatHashSetHeapObjectHeader_2 {
 
 impl rt::Destroy for FlatHashSetI32Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetI32Allocator) { FlatHashSetI32Allocator::destroy::<4, 4>(this) }
+    unsafe fn destroy(this: *mut FlatHashSetI32Allocator) { FlatHashSetI32Allocator::destroy::<4, _>(this) }
 }
 
 impl rt::Destroy for FlatHashSetJSObject {
@@ -181,15 +179,11 @@ impl FlatHashSetPolicy<*mut ValueNode> {
         slot: *mut *mut ValueNode,
         args: *mut Phi,
     ) {
-        allocator_traits::<ZoneAllocator<*mut ValueNode>>::construct_ptr_2::<
-            *mut ZoneAllocator<*mut ValueNode>,
-            ValueNode,
-            Phi,
-        >(alloc_, slot, args);
+        allocator_traits::<ZoneAllocator<*mut ValueNode>>::construct_with_arg_ptr(alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn apply_emplace_decomposable(
+    pub unsafe fn apply_phi(
         f: *mut EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy>,
         args: *const *mut Phi,
     ) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
@@ -199,19 +193,7 @@ impl FlatHashSetPolicy<*mut ValueNode> {
 
 impl FlatHashSetPolicy<i32> {
     #[inline]
-    pub unsafe fn apply_i32(f: *mut HashElement<Hash<i32>, true, 0>, args: *mut i32) -> usize {
-        decompose_value_i32(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_insert_slot(f: *mut InsertSlot, args: *mut i32) -> PairRawHashSetIteratorBool_8 {
+    pub unsafe fn apply_i32(f: *mut InsertSlot, args: *mut i32) -> PairRawHashSetIteratorBool_8 {
         decompose_value_insert_slot(f, args)
-    }
-}
-
-impl FlatHashSetPolicy<u32> {
-    #[inline]
-    pub unsafe fn apply_u32(f: *mut HashElement<Hash<u32>, true, 0>, args: *mut u32) -> usize {
-        decompose_value_u32(f, args)
     }
 }

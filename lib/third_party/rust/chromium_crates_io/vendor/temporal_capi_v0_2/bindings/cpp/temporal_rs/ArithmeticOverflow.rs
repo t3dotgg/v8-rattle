@@ -1,7 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ArithmeticOverflow.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ArithmeticOverflow.hpp
 
 use crate::include::v8_maybe::New;
-use crate::lib::optional::NewWithNullMaybeType;
+use crate::src::objects::js_objects;
 
 pub type CapiArithmeticOverflow = u32;
 pub const ARITHMETIC_OVERFLOW_CONSTRAIN: CapiArithmeticOverflow = 0;
@@ -37,7 +37,7 @@ impl ArithmeticOverflow {
 }
 
 rt::forward!(ArithmeticOverflow as New: new() -> Self = Self::new);
-rt::forward!(ArithmeticOverflow as NewWithNullMaybeType<ArithmeticOverflowValue>: new(v: ArithmeticOverflowValue) -> Self = Self::from_arithmetic_overflow_value);
+rt::forward!(ArithmeticOverflow as js_objects::New<ArithmeticOverflowValue>: new(v: ArithmeticOverflowValue) -> Self = Self::from_arithmetic_overflow_value);
 
 impl ArithmeticOverflow {
     #[inline]

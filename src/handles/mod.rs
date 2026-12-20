@@ -1,15 +1,8 @@
-#[cfg(feature = "v8")]
 pub mod global_handles;
-#[cfg(feature = "v8")]
 pub mod handle_scope_implementer;
 pub mod handles;
-#[cfg(feature = "v8")]
 pub mod local_handles;
-#[cfg(feature = "v8")]
 pub mod maybe_handles;
-#[cfg(feature = "v8")]
 pub mod persistent_handles;
-#[cfg(feature = "v8")]
 pub mod shared_object_conveyor_handles;
-#[cfg(feature = "v8")]
 pub mod traced_handles;

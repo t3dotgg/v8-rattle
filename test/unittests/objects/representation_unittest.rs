@@ -27,6 +27,7 @@
 //
 // From test/unittests/objects/representation-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrRepresentationTestRepresentationMoreGeneralThanTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::base::logging::check;
@@ -78,40 +79,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RepresentationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RepresentationMoreGeneralThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                45,
-            ))
-            .0,
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
-                45,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/representation-unittest.cc".as_ptr(),
-                45,
-            ),
-            UniquePtrRepresentationTestRepresentationMoreGeneralThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RepresentationTestRepresentationMoreGeneralThanTest>,
-                    UniquePtrRepresentationTestRepresentationMoreGeneralThanTest,
-                >(TestFactoryImpl::<
-                    RepresentationTestRepresentationMoreGeneralThanTest,
-                >::new_representation_test_representation_more_general_than_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RepresentationMoreGeneralThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), 45), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), 45), UniquePtrRepresentationTestRepresentationMoreGeneralThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationTestRepresentationMoreGeneralThanTest>(TestFactoryImpl::<RepresentationTestRepresentationMoreGeneralThanTest>::new_representation_test_representation_more_general_than_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -142,7 +110,7 @@ pub static REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE: rt:
     rt::VTable<RepresentationTestRepresentationMoreGeneralThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RepresentationTestRepresentationMoreGeneralThanTestVtable {
         destroy: RepresentationTestRepresentationMoreGeneralThanTest::destroy,
         delete: |p0| unsafe {

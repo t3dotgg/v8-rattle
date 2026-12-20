@@ -32,5 +32,5 @@ use crate::lib::string_view::string_view;
 /// a possibly-null pointer.
 #[inline]
 pub unsafe fn null_safe_string_view(p: *const i8) -> string_view {
-    if !p.is_null() { string_view::from_s(p) } else { string_view::new() }
+    if !p.is_null() { string_view::from_value(p) } else { string_view::new() }
 }

@@ -11,9 +11,7 @@ use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternalsGarbageCo
 impl ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure> {
     #[inline]
     pub unsafe fn call_test_body_closure(this: *mut Self) {
-        LocalHeap::park_and_execute_callback_test_body_closure::<
-            TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure,
-        >((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback_test_body_closure((*this).this_, (*this).callback);
     }
 }
 
@@ -24,8 +22,6 @@ impl
 {
     #[inline]
     pub unsafe fn call_test_body_closure(this: *mut Self) {
-        LocalHeap::park_and_execute_callback_test_body_closure::<
-            ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
-        >((*this).this_, (*this).callback);
+        LocalHeap::park_and_execute_callback_test_body_closure((*this).this_, (*this).callback);
     }
 }

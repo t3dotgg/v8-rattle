@@ -4,6 +4,7 @@
 //
 // From src/ast/variables.cc, src/ast/variables.h
 
+use std::ptr;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::Scope;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_7, BitField};
@@ -16,6 +17,12 @@ use crate::src::handles::handles::Handle;
 use crate::src::objects::string::InternalizedString;
 use crate::src::zone::zone::ConstructWithOther;
 use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::common::globals::is_declared_variable_mode,
+    src::common::globals::is_immutable_lexical_or_private_variable_mode,
+    src::common::globals::is_lexical_variable_mode, src::common::globals::is_private_method_or_accessor_variable_mode,
+};
 
 /// The AST refers to variables via VariableProxies - placeholders for the actual
 /// variables. Variables themselves are never directly referred to from the AST,
@@ -67,11 +74,21 @@ impl Variable {
         is_static_flag: IsStaticFlag,
     ) -> Self {
         // Var declared variables never need initialization.
+        rt::dcheck!(
+            !(matches!(mode, VariableMode::Var)
+                && matches!(initialization_flag, InitializationFlag::NeedsInitialization))
+        );
+        rt::dcheck!(
+            !matches!(mode, VariableMode::Const) || matches!(maybe_assigned_flag, MaybeAssignedFlag::NotAssigned)
+        );
+        rt::dcheck!(
+            !matches!(is_static_flag, IsStaticFlag::Static) || is_immutable_lexical_or_private_variable_mode(mode)
+        );
         Self {
             scope,
             name,
-            local_if_not_shadowed: std::ptr::null_mut::<Self>(),
-            next: std::ptr::null_mut::<Self>(),
+            local_if_not_shadowed: ptr::null_mut(),
+            next: ptr::null_mut(),
             index: -1,
             initializer_position: NO_SOURCE_POSITION,
             bit_field: BitField::<MaybeAssignedFlag, 13, 1, u16>::encode(maybe_assigned_flag)
@@ -148,6 +165,12 @@ impl Variable {
 
     #[inline]
     pub unsafe fn force_context_allocation(this: *mut Self) {
+        rt::dcheck!(
+            Self::is_unallocated(this)
+                || Self::is_context_slot(this)
+                || Self::is_lookup_slot(this)
+                || matches!(Self::location(this), VariableLocation::MODULE)
+        );
         (*this).bit_field = BitField::<bool, 10, 1, u16>::update::<
             { BitField::<bool, 10, 1, u16>::MASK_BOOL },
             { BIT_FIELD_SHIFT_10 },
@@ -197,6 +220,13 @@ impl Variable {
             if matches!(Self::maybe_assigned(this), MaybeAssignedFlag::NotAssigned) {
                 Self::set_maybe_assigned_2(Self::local_if_not_shadowed(this));
             }
+            rt::dcheck!(
+                !!is_immutable_lexical_variable_mode(Self::mode(Self::local_if_not_shadowed(this)))
+                    || !matches!(
+                        Self::maybe_assigned(Self::local_if_not_shadowed(this)),
+                        MaybeAssignedFlag::NotAssigned
+                    )
+            );
         }
         Self::set_maybe_assigned(this);
     }
@@ -249,6 +279,15 @@ impl Variable {
     /// declaration time. Only returns valid results after scope analysis.
     #[inline]
     pub unsafe fn binding_needs_init(this: *const Self) -> bool {
+        rt::dcheck!(
+            !matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization)
+                || (is_lexical_variable_mode(Self::mode(this))
+                    || is_private_method_or_accessor_variable_mode(Self::mode(this)))
+        );
+        rt::dcheck!(
+            !Self::is_hole_initialization_forced(this)
+                || matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization)
+        );
         // Always initialize if hole initialization was forced during
         // scope analysis.
         if Self::is_hole_initialization_forced(this) {
@@ -330,6 +369,11 @@ impl Variable {
     /// be required at runtime.
     #[inline]
     pub unsafe fn force_hole_initialization(this: *mut Self, flag: ForceHoleInitializationFlag) {
+        rt::dcheck!(matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization));
+        rt::dcheck!(!matches!(flag, ForceHoleInitializationFlag::HoleInitializationNotForced));
+        rt::dcheck!(
+            is_lexical_variable_mode(Self::mode(this)) || is_private_method_or_accessor_variable_mode(Self::mode(this))
+        );
         (*this).hole_check_analysis_bit_field |= BitField::<ForceHoleInitializationFlag, 8, 2, u16>::encode(flag);
     }
 
@@ -352,9 +396,10 @@ impl Variable {
 
     #[inline]
     pub unsafe fn remember_hole_check_in_bitmap(this: *mut Self, bitmap: *mut usize, list: *mut ZoneVector<*mut Self>) {
+        // DCHECK(v8_flags.ignition_elide_redundant_tdz_checks);
         let mut index = Self::hole_check_bitmap_index(this);
         if index == Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX {
-            index = ZoneVector::<*mut Self>::size(list).wrapping_add(1) as u8;
+            index = ZoneVector::size(list).wrapping_add(1) as u8;
             // The bitmap is full.
             if index == Self::HOLE_CHECK_BITMAP_BITS {
                 return;
@@ -362,12 +407,14 @@ impl Variable {
             Self::assign_hole_check_bitmap_index(this, list, index);
         }
         *bitmap |= 1usize.wrapping_shl(index as u32);
+        rt::dcheck!(0 == (*bitmap & (1 << Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX as i32)));
     }
 
     #[inline]
     pub unsafe fn has_remembered_hole_check(this: *const Self, bitmap: usize) -> bool {
         let index = Self::hole_check_bitmap_index(this);
         let result = (bitmap & 1usize.wrapping_shl(index as u32)) != 0;
+        rt::dcheck!(!(index == Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX) || !result);
         result
     }
 
@@ -390,6 +437,8 @@ impl Variable {
     }
 
     #[inline]
+    // DCHECK((mode() == VariableMode::DynamicLocal || mode() == VariableMode::Dynamic) &&
+    //     has_local_if_not_shadowed());
     pub unsafe fn local_if_not_shadowed(this: *const Self) -> *mut Self { (*this).local_if_not_shadowed }
 
     #[inline]
@@ -418,27 +467,34 @@ impl Variable {
 
     /// LINT.IfChange(VariableIsReceiver)
     #[inline]
+    // DCHECK(is_parameter());
     pub unsafe fn is_receiver(this: *const Self) -> bool { (*this).index == -1 }
 
     // LINT.ThenChange(/src/debug/debug-scope-info.cc:VariableIsReceiver)
 
     /// LINT.IfChange(VariableIsExport)
     #[inline]
+    // DCHECK_EQ(location(), VariableLocation::MODULE);
+    // DCHECK_NE(index(), 0);
     pub unsafe fn is_export(this: *const Self) -> bool { Self::index(this) > 0 }
 
     // LINT.ThenChange(/src/debug/debug-scope-info.h:VariableIsExport)
 
     #[inline]
     pub unsafe fn allocate_to(this: *mut Self, location: VariableLocation, index: i32) {
+        rt::dcheck!(Self::is_unallocated(this) || (Self::location(this) == location && Self::index(this) == index));
+        rt::dcheck!(!matches!(location, VariableLocation::MODULE) || index != 0);
         (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
             { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
             { BIT_FIELD_SHIFT_7 },
         >((*this).bit_field, location);
+        rt::dcheck!(location == Self::location(this));
         (*this).index = index;
     }
 
     #[inline]
     pub unsafe fn make_parameter_non_simple(this: *mut Self) {
+        rt::dcheck!(Self::is_parameter_2(this));
         (*this).bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
             { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
@@ -454,6 +510,7 @@ impl Variable {
 
     #[inline]
     pub unsafe fn default_initialization_flag(mode: VariableMode) -> InitializationFlag {
+        rt::dcheck!(is_declared_variable_mode(mode));
         if matches!(mode, VariableMode::Var) {
             InitializationFlag::CreatedInitialized
         } else {
@@ -479,8 +536,8 @@ impl Variable {
     pub unsafe fn construct(this: *mut Self, other: *mut Self) {
         (*this).scope = (*other).scope;
         (*this).name = (*other).name;
-        (*this).local_if_not_shadowed = std::ptr::null_mut::<Self>();
-        (*this).next = std::ptr::null_mut::<Self>();
+        (*this).local_if_not_shadowed = ptr::null_mut();
+        (*this).next = ptr::null_mut();
         (*this).index = (*other).index;
         (*this).initializer_position = (*other).initializer_position;
         (*this).bit_field = (*other).bit_field;
@@ -510,11 +567,13 @@ impl Variable {
 
     /// Rewrites the VariableLocation of repl script scope 'lets' to REPL_GLOBAL.
     pub unsafe fn rewrite_location_for_repl(this: *mut Self) {
+        rt::dcheck!(Scope::is_repl_mode_scope((*this).scope));
         if matches!(Self::mode(this), VariableMode::Let)
             || matches!(Self::mode(this), VariableMode::Const)
             || matches!(Self::mode(this), VariableMode::Using)
             || matches!(Self::mode(this), VariableMode::AwaitUsing)
         {
+            rt::dcheck!(matches!(Self::location(this), VariableLocation::CONTEXT));
             (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
                 { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
                 { BIT_FIELD_SHIFT_7 },
@@ -523,10 +582,13 @@ impl Variable {
     }
 
     pub unsafe fn assign_hole_check_bitmap_index(this: *mut Self, list: *mut ZoneVector<*mut Self>, next_index: u8) {
+        // DCHECK_EQ(next_index, list.size() + 1);
+        rt::dcheck!(Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX != next_index);
+        rt::dcheck!(next_index < Self::HOLE_CHECK_BITMAP_BITS);
         (*this).hole_check_analysis_bit_field = BitField::<u8, 0, 8, u16>::update::<
             { BitField::<u8, 0, 8, u16>::MASK_U8 },
             0,
         >((*this).hole_check_analysis_bit_field, next_index);
-        ZoneVector::<*mut Self>::push_back(list, &mut { this });
+        ZoneVector::push_back(list, &mut { this });
     }
 }

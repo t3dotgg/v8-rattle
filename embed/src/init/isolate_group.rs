@@ -71,27 +71,26 @@ pub struct IsolateGroup {
 impl IsolateGroup {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).reference_count = atomic::<i32, AtomicBaseTrue<i32>>::from_d(1);
-        (*this).page_allocator = std::ptr::null_mut::<PageAllocator>();
-        (*this).read_only_page_allocator = unique_ptr::<PageAllocator, default_delete<PageAllocator>>::new();
-        (*this).trusted_pointer_compression_cage = std::ptr::null_mut::<VirtualMemoryCage>();
-        (*this).pointer_compression_cage = std::ptr::null_mut::<VirtualMemoryCage>();
+        (*this).reference_count = atomic::from_value(1);
+        (*this).page_allocator = ptr::null_mut();
+        (*this).read_only_page_allocator = unique_ptr::new();
+        (*this).trusted_pointer_compression_cage = ptr::null_mut();
+        (*this).pointer_compression_cage = ptr::null_mut();
         VirtualMemoryCage::construct(&raw mut (*this).reservation);
-        (*this).memory_pool = unique_ptr::<MemoryPool, default_delete<MemoryPool>>::new();
-        (*this).init_code_range = atomic::<u8, AtomicBaseTrue<u8>>::from_d(0);
-        (*this).code_range = unique_ptr::<CodeRange, default_delete<CodeRange>>::new();
+        (*this).memory_pool = unique_ptr::new();
+        (*this).init_code_range = atomic::from_value(0);
+        (*this).code_range = unique_ptr::new();
         (*this).external_ref_table = [0; ExternalReferenceTable::SIZE_ISOLATE_INDEPENDENT as usize];
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).read_only_artifacts = unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::new();
-        (*this).shared_read_only_heap = std::ptr::null_mut::<ReadOnlyHeap>();
-        (*this).shared_space_isolate = std::ptr::null_mut::<Isolate>();
-        (*this).global_safepoint = unique_ptr::<GlobalSafepoint, default_delete<GlobalSafepoint>>::new();
-        (*this).optimizing_compile_task_executor =
-            unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::new();
+        (*this).read_only_artifacts = unique_ptr::new();
+        (*this).shared_read_only_heap = ptr::null_mut();
+        (*this).shared_space_isolate = ptr::null_mut();
+        (*this).global_safepoint = unique_ptr::new();
+        (*this).optimizing_compile_task_executor = unique_ptr::new();
         (*this).isolates = FlatHashSetIsolate::new();
         (*this).main_isolate =
-            AtomicPtr::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::from_d(std::ptr::null_mut::<Isolate>());
-        (*this).sandbox = std::ptr::null_mut::<Sandbox>();
+            AtomicPtr::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::from_value(ptr::null_mut());
+        (*this).sandbox = ptr::null_mut();
         rt::construct_array(
             &raw mut (*this).metadata_pointer_table as *mut BasePageTableEntry,
             rt::len(&raw const (*this).metadata_pointer_table),
@@ -130,45 +129,6 @@ impl PtrComprCageReservationParams {
 }
 
 impl IsolateGroup {
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).memory_pool.to_bool() {
-            MemoryPool::tear_down((*this).memory_pool.arrow());
-        }
-        VirtualMemoryCage::free(&raw mut (*this).trusted_range.base);
-        // Reset before `reservation` for pointer compression but disabled external
-        // code space.
-        unique_ptr::<CodeRange, default_delete<CodeRange>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).code_range,
-            std::ptr::null_mut::<CodeRange>(),
-        );
-        VirtualMemoryCage::free(&raw mut (*this).reservation);
-        Sandbox::tear_down((*this).sandbox);
-        if !(*this).process_wide {
-            if !(*this).sandbox.is_null() {
-                Sandbox::destroy((*this).sandbox);
-                rt::operator_delete((*this).sandbox as *mut rt::c_void);
-            }
-        }
-        TrustedRange::destroy(&raw mut (*this).trusted_range);
-        FlatHashSetIsolate::destroy(&raw mut (*this).isolates);
-        unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::destroy_2::<()>(
-            &raw mut (*this).optimizing_compile_task_executor,
-        );
-        unique_ptr::<GlobalSafepoint, default_delete<GlobalSafepoint>>::destroy_2::<()>(
-            &raw mut (*this).global_safepoint,
-        );
-        unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::destroy_2::<()>(
-            &raw mut (*this).read_only_artifacts,
-        );
-        Mutex::destroy(&raw mut (*this).mutex);
-        unique_ptr::<CodeRange, default_delete<CodeRange>>::destroy::<(), (), ()>(&raw mut (*this).code_range);
-        unique_ptr::<MemoryPool, default_delete<MemoryPool>>::destroy_2::<()>(&raw mut (*this).memory_pool);
-        VirtualMemoryCage::destroy(&raw mut (*this).reservation);
-        unique_ptr::<PageAllocator, default_delete<PageAllocator>>::destroy_page_allocator(
-            &raw mut (*this).read_only_page_allocator,
-        );
-    }
-
     pub unsafe fn initialize(this: *mut Self, process_wide: bool, sandbox: *mut Sandbox) {
         // metadata_pointer_table is a large array (~512K), which is initially
         // zero-filled and is only partly used at runtime.
@@ -204,7 +164,7 @@ impl IsolateGroup {
             existing_reservation,
         ) {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"Failed to reserve virtual memory for process-wide V8 pointer compression cage".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
@@ -223,7 +183,7 @@ impl IsolateGroup {
         ) as *const rt::c_void;
         let _cmp = cmp_eq_impl_void(read_only_reservation_start, cage_base);
         rt::check!(_cmp, v8_fatal, c"read_only_reservation_start == cage_base");
-        unique_ptr::<PageAllocator, default_delete<PageAllocator>>::assign_bounded_page_allocator(
+        unique_ptr::assign(
             &raw mut (*this).read_only_page_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 (*this).page_allocator,
@@ -237,25 +197,28 @@ impl IsolateGroup {
         );
         if !TrustedRange::init_reservation(&raw mut (*this).trusted_range, MAXIMAL_TRUSTED_RANGE_SIZE) {
             V8::fatal_process_out_of_memory(
-                std::ptr::null_mut::<Isolate>(),
+                ptr::null_mut(),
                 c"Failed to reserve virtual memory for TrustedRange".as_ptr(),
                 NO_OOM_DETAILS.p(),
             );
         }
         (*this).trusted_pointer_compression_cage = &raw mut (*this).trusted_range as *mut VirtualMemoryCage;
         (*this).sandbox = sandbox;
-        unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::assign_move_unique_ptr(&raw mut (*this).optimizing_compile_task_executor, &mut rt::scoped(make_unique_2::<OptimizingCompileTaskExecutor>()).0);
-        if V8_FLAGS.memory_pool.to_bool() {
-            unique_ptr::<MemoryPool, default_delete<MemoryPool>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
+            &raw mut (*this).optimizing_compile_task_executor,
+            &mut rt::scoped(make_unique_2::<OptimizingCompileTaskExecutor>()).0,
+        );
+        if V8_FLAGS.memory_pool.to_value() {
+            unique_ptr::assign_move_unique_ptr(
                 &raw mut (*this).memory_pool,
-                &mut rt::scoped(make_unique_7::<Self, MemoryPoolConfig, MemoryPool>(
+                &mut rt::scoped(make_unique_7::<MemoryPool, _, _>(
                     this,
                     MemoryPoolConfig {
-                        single_threaded: V8_FLAGS.single_threaded.to_bool(),
-                        share_memory_on_teardown: V8_FLAGS.memory_pool_share_memory_on_teardown.to_bool(),
-                        trace_gc_nvp: V8_FLAGS.trace_gc_nvp.to_bool(),
-                        max_large_page_pool_size: V8_FLAGS.max_large_page_pool_size.to_usize(),
-                        timeout_in_sec: V8_FLAGS.memory_pool_timeout.to_usize(),
+                        single_threaded: V8_FLAGS.single_threaded.to_value(),
+                        share_memory_on_teardown: V8_FLAGS.memory_pool_share_memory_on_teardown.to_value(),
+                        trace_gc_nvp: V8_FLAGS.trace_gc_nvp.to_value(),
+                        max_large_page_pool_size: V8_FLAGS.max_large_page_pool_size.to_value(),
+                        timeout_in_sec: V8_FLAGS.memory_pool_timeout.to_value(),
                     },
                 ))
                 .0,

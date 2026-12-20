@@ -65,7 +65,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_a, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_p = (bit_cast::<usize, _>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
     let k_m = -k_p;
     let hi_p = k_p >> EXP_N_BITS;
     let idx_p = (k_p & EXP_MASK) as u32;

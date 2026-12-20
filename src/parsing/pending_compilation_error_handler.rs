@@ -4,9 +4,10 @@
 //
 // From src/parsing/pending-compilation-error-handler.cc, src/parsing/pending-compilation-error-handler.h
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::lib::forward_list::{
-    __forward_list_const_iterator, __forward_list_iterator, __forward_list_node, forward_list, ne, ne_message_details,
+    __forward_list_const_iterator, __forward_list_iterator, forward_list, ne, ne_message_details,
 };
 use crate::lib::string_view::string_view;
 use crate::src::ast::{ast, ast_value_factory, modules};
@@ -27,9 +28,8 @@ use crate::src::heap::factory_base::{
     IndirectHandle, ReadOnlyRoots, StringTable,
 };
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::objects::debug_objects::StackTraceInfo;
 use crate::src::objects::intl_objects::IsEqualTo;
-use crate::src::objects::js_objects::{JSMessageObject, JSObject};
+use crate::src::objects::js_objects::JSMessageObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::script::Script;
@@ -51,9 +51,7 @@ pub struct PendingCompilationErrorHandler {
 
 impl PendingCompilationErrorHandler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <forward_list<MessageDetails>>::destroy(&raw mut (*this).warning_messages);
-    }
+    pub unsafe fn destroy(this: *mut Self) { forward_list::destroy(&raw mut (*this).warning_messages); }
 }
 
 #[repr(C)]
@@ -91,12 +89,10 @@ impl MessageArgument {
 
 impl MessageArgument {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { ast_string: std::ptr::null::<AstRawString>(), type_: MessageDetailsType::None }
-    }
+    pub unsafe fn new() -> Self { Self { ast_string: ptr::null(), type_: MessageDetailsType::None } }
 
     #[inline]
-    pub unsafe fn with_s(s: *const AstRawString) -> Self {
+    pub unsafe fn with_ast_raw_string(s: *const AstRawString) -> Self {
         Self {
             ast_string: s,
             type_: if s.is_null() { MessageDetailsType::None } else { MessageDetailsType::AstRawString },
@@ -104,9 +100,9 @@ impl MessageArgument {
     }
 
     #[inline]
-    pub unsafe fn with_s_str(s: *const i8) -> Self {
+    pub unsafe fn with_c_str(s: *const i8) -> Self {
         let mut this = Self {
-            ast_string: std::ptr::null::<AstRawString>(),
+            ast_string: ptr::null(),
             type_: if s.is_null() { MessageDetailsType::None } else { MessageDetailsType::ConstCharString },
         };
         *this.c_string() = s;
@@ -144,7 +140,7 @@ impl MessageDetails {
             start_position,
             end_position,
             message,
-            args: [MessageArgument::with_s(arg0), MessageArgument::new(), MessageArgument::new()],
+            args: [MessageArgument::with_ast_raw_string(arg0), MessageArgument::new(), MessageArgument::new()],
         }
     }
 
@@ -160,7 +156,10 @@ impl MessageDetails {
         (*this).start_position = start_position;
         (*this).end_position = end_position;
         (*this).message = message;
-        (*this).args = [MessageArgument::with_s(arg0), MessageArgument::with_s_str(arg1), MessageArgument::new()];
+        (*this).args =
+            [MessageArgument::with_ast_raw_string(arg0), MessageArgument::with_c_str(arg1), MessageArgument::new()];
+        rt::dcheck!(!arg0.is_null());
+        rt::dcheck!(!arg1.is_null());
     }
 
     #[inline]
@@ -176,8 +175,14 @@ impl MessageDetails {
         (*this).start_position = start_position;
         (*this).end_position = end_position;
         (*this).message = message;
-        (*this).args =
-            [MessageArgument::with_s(arg0), MessageArgument::with_s(arg1), MessageArgument::with_s_str(arg2)];
+        (*this).args = [
+            MessageArgument::with_ast_raw_string(arg0),
+            MessageArgument::with_ast_raw_string(arg1),
+            MessageArgument::with_c_str(arg2),
+        ];
+        rt::dcheck!(!arg0.is_null());
+        rt::dcheck!(!arg1.is_null());
+        rt::dcheck!(!arg2.is_null());
     }
 
     #[inline]
@@ -191,7 +196,7 @@ impl MessageDetails {
             start_position,
             end_position,
             message,
-            args: [MessageArgument::with_s_str(arg0), MessageArgument::new(), MessageArgument::new()],
+            args: [MessageArgument::with_c_str(arg0), MessageArgument::new(), MessageArgument::new()],
         }
     }
 
@@ -210,7 +215,7 @@ impl PendingCompilationErrorHandler {
             stack_overflow: false,
             unidentifiable_error: false,
             error_details: MessageDetails::new(),
-            warning_messages: <forward_list<MessageDetails>>::new(),
+            warning_messages: forward_list::new(),
         }
     }
 
@@ -228,7 +233,7 @@ impl PendingCompilationErrorHandler {
 
     #[inline]
     pub unsafe fn has_pending_warnings(this: *const Self) -> bool {
-        !<forward_list<MessageDetails>>::empty(&raw const (*this).warning_messages)
+        !forward_list::empty(&raw const (*this).warning_messages)
     }
 
     #[inline]
@@ -254,6 +259,10 @@ impl rt::Destroy for PendingCompilationErrorHandler {
 
 impl MessageDetails {
     pub unsafe fn set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut Isolate) {
+        rt::dcheck!(!matches!(
+            (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_,
+            MessageDetailsType::MainThreadHandle
+        ));
         (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_ =
             MessageDetailsType::MainThreadHandle;
         *(*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).js_string() = string;
@@ -269,10 +278,14 @@ impl MessageDetails {
         string: Handle<String>,
         isolate: *mut LocalIsolate,
     ) {
+        rt::dcheck!(!matches!(
+            (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_,
+            MessageDetailsType::MainThreadHandle
+        ));
         (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_ =
             MessageDetailsType::MainThreadHandle;
         *(*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).js_string() =
-            LocalHeap::new_persistent_handle_object::<String>(LocalIsolate::heap_mut(isolate), string);
+            LocalHeap::new_persistent_handle_object::<String, _>(LocalIsolate::heap_mut(isolate), string);
     }
 }
 
@@ -293,7 +306,7 @@ impl MessageDetails {
                     <Self as SetString<IsolateT>>::set_string(
                         this,
                         i,
-                        Handle::<String>::from_handle::<InternalizedString>(AstRawString::string(
+                        Handle::<String>::from_handle(AstRawString::string(
                             (*(&raw mut (*this).args as *mut MessageArgument).offset(i as isize)).ast_string,
                         )),
                         isolate,
@@ -313,15 +326,16 @@ impl MessageDetails {
     pub unsafe fn arg_string(this: *const Self, isolate: *mut Isolate, index: i32) -> DirectHandle<String> {
         // `index` may be >= argc; in that case we return a default value to pass on
         // elsewhere.
+        rt::dcheck!(index < Self::MAX_ARGUMENT_COUNT);
         match (*(&raw const (*this).args as *const MessageArgument).offset(index as isize)).type_ {
-            MessageDetailsType::MainThreadHandle => DirectHandle::<String>::from_handle(
+            MessageDetailsType::MainThreadHandle => DirectHandle::from_handle(
                 *(*(&raw const (*this).args as *const MessageArgument).offset(index as isize)).js_string(),
             ),
-            MessageDetailsType::None => DirectHandle::<String>::from_handle(Handle::<String>::null()),
-            MessageDetailsType::ConstCharString => DirectHandle::<String>::from_handle(
+            MessageDetailsType::None => DirectHandle::from_handle(Handle::<String>::null()),
+            MessageDetailsType::ConstCharString => DirectHandle::from_handle(
                 Factory::new_string_from_utf8(
                     Isolate::factory(isolate),
-                    string_view::from_s(
+                    string_view::from_value(
                         *(*(&raw const (*this).args as *const MessageArgument).offset(index as isize)).c_string(),
                     ),
                     AllocationType::Old,
@@ -346,6 +360,9 @@ impl PendingCompilationErrorHandler {
         message: MessageTemplate,
         arg: *const i8,
     ) {
+        rt::dcheck!(
+            (start_position == -1 && end_position == -1) || (start_position != -1 && start_position <= end_position)
+        );
         if (*this).has_pending_error && end_position >= MessageDetails::start_pos(&raw const (*this).error_details) {
             return;
         }
@@ -364,6 +381,9 @@ impl PendingCompilationErrorHandler {
         message: MessageTemplate,
         arg: *const AstRawString,
     ) {
+        rt::dcheck!(
+            (start_position == -1 && end_position == -1) || (start_position != -1 && start_position <= end_position)
+        );
         if (*this).has_pending_error && end_position >= MessageDetails::start_pos(&raw const (*this).error_details) {
             return;
         }
@@ -383,6 +403,9 @@ impl PendingCompilationErrorHandler {
         arg0: *const AstRawString,
         arg1: *const i8,
     ) {
+        rt::dcheck!(
+            (start_position == -1 && end_position == -1) || (start_position != -1 && start_position <= end_position)
+        );
         if (*this).has_pending_error && end_position >= MessageDetails::start_pos(&raw const (*this).error_details) {
             return;
         }
@@ -402,6 +425,9 @@ impl PendingCompilationErrorHandler {
         arg1: *const AstRawString,
         arg2: *const i8,
     ) {
+        rt::dcheck!(
+            (start_position == -1 && end_position == -1) || (start_position != -1 && start_position <= end_position)
+        );
         if (*this).has_pending_error && end_position >= MessageDetails::start_pos(&raw const (*this).error_details) {
             return;
         }
@@ -421,7 +447,7 @@ impl PendingCompilationErrorHandler {
         message: MessageTemplate,
         arg: *const i8,
     ) {
-        <forward_list<MessageDetails>>::emplace_front::<*mut MessageDetails, MessageDetails>(
+        forward_list::emplace_front::<MessageDetails, *mut MessageDetails>(
             &raw mut (*this).warning_messages,
             &mut MessageDetails::with_start_position_str(start_position, end_position, message, arg),
         );
@@ -432,12 +458,13 @@ impl PendingCompilationErrorHandler {
     where
         MessageDetails: SetString<IsolateT>,
     {
-        let mut begin = <forward_list<MessageDetails>>::begin_mut(&raw mut (*this).warning_messages);
-        let end = <forward_list<MessageDetails>>::end_mut(&raw mut (*this).warning_messages);
-        while ne::<MessageDetails>(begin, end) {
-            let warning = __forward_list_iterator::<*mut __forward_list_node<MessageDetails>>::deref(&raw const begin);
+        // DCHECK(!has_pending_error());
+        let mut begin = forward_list::begin_mut(&raw mut (*this).warning_messages);
+        let end = forward_list::end_mut(&raw mut (*this).warning_messages);
+        while ne(begin, end) {
+            let warning = __forward_list_iterator::deref(&raw const begin);
             MessageDetails::prepare::<IsolateT>(warning, isolate);
-            __forward_list_iterator::<*mut __forward_list_node<MessageDetails>>::inc(&raw mut begin);
+            __forward_list_iterator::inc(&raw mut begin);
         }
     }
 
@@ -462,24 +489,27 @@ impl PendingCompilationErrorHandler {
         if Self::stack_overflow(this) {
             return;
         }
+        // DCHECK(has_pending_error());
         // Internalize ast values for throwing the pending error.
         AstValueFactory::internalize::<IsolateT, T>(ast_value_factory, isolate);
         MessageDetails::prepare::<IsolateT>(&raw mut (*this).error_details, isolate);
     }
 
     pub unsafe fn report_warnings(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
+        rt::dcheck!(!Self::has_pending_error(this));
         let mut begin = <forward_list<MessageDetails>>::begin(&raw const (*this).warning_messages);
         let end = <forward_list<MessageDetails>>::end(&raw const (*this).warning_messages);
         while ne_message_details(begin, end) {
             let warning = __forward_list_const_iterator::deref(&raw const begin);
             let location = MessageDetails::get_location(warning, script);
             let argument = MessageDetails::arg_string(warning, isolate, 0);
-            let message = DirectHandle::<JSMessageObject>::from_handle(MessageHandler::make_message_object(
+            // DCHECK_LT(warning.ArgCount(), 2);  // Arg1 is only used for errors.
+            let message = DirectHandle::from_handle(MessageHandler::make_message_object(
                 isolate,
                 MessageDetails::message(warning),
                 &raw const location,
-                DirectHandle::<Object>::from_direct_handle(argument),
-                DirectHandle::<StackTraceInfo>::null(),
+                DirectHandle::from_direct_handle(argument),
+                DirectHandle::null(),
             ));
             JSMessageObject::set_error_level(
                 message.arrow().arrow().arrow(),
@@ -494,6 +524,7 @@ impl PendingCompilationErrorHandler {
         if Self::stack_overflow(this) {
             Isolate::stack_overflow(isolate);
         } else {
+            rt::dcheck!(Self::has_pending_error(this));
             Self::throw_pending_error(this, isolate, script);
         }
     }
@@ -509,45 +540,39 @@ impl PendingCompilationErrorHandler {
             *e_1 = DirectHandle::<Object>::new()
         });
         while num_args < MessageDetails::MAX_ARGUMENT_COUNT {
-            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
-                DirectHandle::<Object>::from_direct_handle(MessageDetails::arg_string(
-                    &raw const (*this).error_details,
-                    isolate,
-                    num_args,
-                ));
+            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) = DirectHandle::from_direct_handle(
+                MessageDetails::arg_string(&raw const (*this).error_details, isolate, num_args),
+            );
             if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
             num_args += 1;
         }
-        Debug::on_compile_error(Isolate::debug(isolate), DirectHandle::<Script>::from_handle(script));
+        Debug::on_compile_error(Isolate::debug(isolate), DirectHandle::from_handle(script));
         let factory = Isolate::factory(isolate);
-        let error = DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_args_object(
+        let error = DirectHandle::from_handle(Factory::new_syntax_error_with_args_object(
             factory,
             MessageDetails::message(&raw const (*this).error_details),
-            vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(
+            vector_of_with_size::<_, Vector<DirectHandle<Object>>>(
                 &raw mut args as *mut DirectHandle<Object>,
                 num_args as usize,
             )
-            .to_object_direct_handle_vector(),
+            .to_vector(),
         ));
         Isolate::throw_at(isolate, error, &raw mut location);
     }
 
     pub unsafe fn format_error_message_for_test(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<String> {
-        MessageDetails::prepare::<Isolate>(&raw mut (*this).error_details, isolate);
+        MessageDetails::prepare(&raw mut (*this).error_details, isolate);
         let mut num_args: i32 = 0;
         let mut args = rt::room!([DirectHandle<Object>; MessageDetails::MAX_ARGUMENT_COUNT as usize]);
         rt::construct_array(&raw mut args as *mut DirectHandle<Object>, rt::len(&raw const args), |e_1| {
             *e_1 = DirectHandle::<Object>::new()
         });
         while num_args < MessageDetails::MAX_ARGUMENT_COUNT {
-            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
-                DirectHandle::<Object>::from_direct_handle(MessageDetails::arg_string(
-                    &raw const (*this).error_details,
-                    isolate,
-                    num_args,
-                ));
+            *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) = DirectHandle::from_direct_handle(
+                MessageDetails::arg_string(&raw const (*this).error_details, isolate, num_args),
+            );
             if (*(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize)).is_null() {
                 break;
             }
@@ -556,11 +581,11 @@ impl PendingCompilationErrorHandler {
         MessageFormatter::format(
             isolate,
             MessageDetails::message(&raw const (*this).error_details),
-            vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(
+            vector_of_with_size::<_, Vector<DirectHandle<Object>>>(
                 &raw mut args as *mut DirectHandle<Object>,
                 num_args as usize,
             )
-            .to_object_direct_handle_vector(),
+            .to_vector(),
         )
     }
 }

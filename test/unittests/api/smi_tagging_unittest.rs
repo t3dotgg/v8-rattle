@@ -4,6 +4,7 @@
 //
 // From test/unittests/api/smi-tagging-unittest.cc
 
+use std::ptr;
 use crate::include::v8_internal::PlatformSmiTagging;
 use crate::lib::memory::{UniquePtrSmiTaggingTestAssertCornerCasesTest, allocator, make_unique};
 use crate::lib::string::string;
@@ -46,7 +47,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SmiTaggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssertCornerCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), UniquePtrSmiTaggingTestAssertCornerCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SmiTaggingTestAssertCornerCasesTest>, UniquePtrSmiTaggingTestAssertCornerCasesTest>(TestFactoryImpl::<SmiTaggingTestAssertCornerCasesTest>::new_smi_tagging_test_assert_corner_cases_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmiTaggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssertCornerCases".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/smi-tagging-unittest.cc".as_ptr(), 23), UniquePtrSmiTaggingTestAssertCornerCasesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmiTaggingTestAssertCornerCasesTest>(TestFactoryImpl::<SmiTaggingTestAssertCornerCasesTest>::new_smi_tagging_test_assert_corner_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -76,7 +77,7 @@ pub static SMI_TAGGING_TEST_ASSERT_CORNER_CASES_TEST_VTABLE: rt::Const<(
     rt::VTable<SmiTaggingTestAssertCornerCasesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SmiTaggingTestAssertCornerCasesTestVtable {
         destroy: SmiTaggingTestAssertCornerCasesTest::destroy,
         delete: |p0| unsafe {

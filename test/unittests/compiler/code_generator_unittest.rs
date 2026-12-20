@@ -4,10 +4,11 @@
 //
 // From test/unittests/compiler/code-generator-unittest.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::KB;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::shuffle;
+use crate::lib::algorithm::{any_of_5, find_if, find_if_wrap_iter, shuffle};
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter};
@@ -23,8 +24,9 @@ use crate::lib::memory::{
     UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest,
     UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest,
     UniquePtrCodeGeneratorTestPopTempStackSlotsTest, UniquePtrCodeGeneratorTestRegress1171759Test,
-    UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest, UniquePtrDefaultDelete, allocator, default_delete,
-    make_unique, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest, UniquePtrDefaultDelete,
+    UniquePtrMachineRepresentationTreeNodeAllocatedOperand, UniquePtrMachineRepresentationTreeNodeConstantOperand,
+    allocator, default_delete, make_unique, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
@@ -41,12 +43,12 @@ use crate::opaque::{ValueTypeAllocatedOperand, ValueTypeConstantOperand};
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_5, BitField};
 use crate::src::base::build_config::RETURN_ADDRESS_STACK_SLOT_COUNT;
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check, check_eq, check_eq_2, check_eq_3, check_le_2, check_ne, unreachable, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_eq_2, check_eq_3, check_le_2, check_ne_2, unreachable, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, JumpOptimizationInfo};
+use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
@@ -59,7 +61,7 @@ use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::reglist_base::{RegListBase, RegListBaseIterator};
 use crate::src::codegen::safepoint_table::SafepointTableBuilder;
 use crate::src::codegen::signature::{FunctionSig, LocationSignature, MachineSignature, SignatureBuilder};
-use crate::src::codegen::tnode::{Float64T, Int32T, IntPtrT, TNode};
+use crate::src::codegen::tnode::{Float64T, Int32T, TNode};
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{FP_ALIASING, RETURN_REGISTER0, Register};
@@ -104,7 +106,6 @@ use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::is_undefined_object;
@@ -126,7 +127,6 @@ use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::copies::lib::algorithm::{any_of, find_if_allocated_operand, find_if_location_operand};
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_121_VALUE, SOURCE_LOCATION_IMPL_342_VALUE, SOURCE_LOCATION_IMPL_499_VALUE,
 };
@@ -216,9 +216,9 @@ pub unsafe fn build_setup_function(
     rt::object!(assembler = CodeStubAssembler::construct(CodeAssemblerTester::state(tester)));
     rt::scoped!(vector<*mut Node, allocator<*mut Node>>, params = vector::<*mut Node, allocator<*mut Node>>::new());
     // The first parameter is always the callee.
-    vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+    vector::push_back(
         &raw mut params,
-        CodeAssembler::parameter_object(
+        CodeAssembler::parameter::<Object>(
             assembler as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_121_VALUE.p() }),
@@ -227,9 +227,9 @@ pub unsafe fn build_setup_function(
     );
     // The parameters of the teardown function are the results of the test
     // function.
-    vector::<*mut Node, allocator<*mut Node>>::push_back_move(
+    vector::push_back(
         &raw mut params,
-        CodeAssembler::heap_constant_no_hole::<Code>(
+        CodeAssembler::heap_constant_no_hole(
             assembler as *mut CodeAssembler,
             build_teardown_function(isolate, teardown_call_descriptor, results),
         )
@@ -240,24 +240,18 @@ pub unsafe fn build_setup_function(
     // FixedArrays representing Simd128 values.
     let state_out = CodeStubAssembler::allocate_zeroed_fixed_array(
         assembler,
-        CodeAssembler::int_ptr_constant(
-            assembler as *mut CodeAssembler,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(results) as isize,
-        ),
+        CodeAssembler::int_ptr_constant(assembler as *mut CodeAssembler, vector::size(results) as isize),
     );
     let mut i: i32 = 0;
-    while i < vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(results) as i32 {
-        match (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index(results, i as usize))
-            .base
-            .representation()
-        {
+    while i < vector::size(results) as i32 {
+        match (*vector::index(results, i as usize)).base.representation() {
             MachineRepresentation::Tagged => {}
             MachineRepresentation::Float32 | MachineRepresentation::Float64 => {
                 CodeStubAssembler::store_fixed_array_element_object(
                     assembler,
                     state_out,
                     i,
-                    TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number(assembler)),
+                    TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number(assembler)),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     CheckBounds::Always,
                 );
@@ -280,7 +274,7 @@ pub unsafe fn build_setup_function(
                     assembler,
                     state_out,
                     i,
-                    TNode::<Object>::from_t_node_fixed_array(vector),
+                    TNode::from_t_node_fixed_array(vector),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     CheckBounds::Always,
                 );
@@ -291,16 +285,16 @@ pub unsafe fn build_setup_function(
         }
         i += 1;
     }
-    vector::<*mut Node, allocator<*mut Node>>::push_back_move(&raw mut params, state_out.to_node_ptr());
+    vector::push_back(&raw mut params, state_out.to_node_ptr());
     // Then take each element of the initial state and pass them as arguments.
-    let state_in = CodeAssembler::parameter_fixed_array(
+    let state_in = CodeAssembler::parameter::<FixedArray>(
         assembler as *mut CodeAssembler,
         2,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_342_VALUE.p() }),
     );
     let mut i: i32 = 0;
-    while i < vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(parameters) as i32 {
-        let mut element = CodeStubAssembler::load_fixed_array_element_t_node::<IntPtrT>(
+    while i < vector::size(parameters) as i32 {
+        let mut element = CodeStubAssembler::load_fixed_array_element_t_node(
             assembler,
             state_in,
             CodeAssembler::int_ptr_constant(assembler as *mut CodeAssembler, i as isize),
@@ -309,10 +303,7 @@ pub unsafe fn build_setup_function(
         )
         .to_node_ptr();
         // Unbox all elements before passing them as arguments.
-        match (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(parameters, i as usize))
-            .base
-            .representation()
-        {
+        match (*vector::index_mut(parameters, i as usize)).base.representation() {
             // Tagged parameters are Smis, they do not need unboxing.
             MachineRepresentation::Tagged => {}
             MachineRepresentation::Float32 => {
@@ -320,7 +311,7 @@ pub unsafe fn build_setup_function(
                     assembler as *mut CodeAssembler,
                     CodeStubAssembler::load_heap_number_value(
                         assembler,
-                        <CodeAssemblerCheckedNode<Object, false>>::to_heap_object_t_node(&mut CodeAssembler::cast(
+                        CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast(
                             assembler as *mut CodeAssembler,
                             element,
                             rt::EMPTY.as_ptr(),
@@ -332,7 +323,7 @@ pub unsafe fn build_setup_function(
             MachineRepresentation::Float64 => {
                 element = CodeStubAssembler::load_heap_number_value(
                     assembler,
-                    <CodeAssemblerCheckedNode<Object, false>>::to_heap_object_t_node(&mut CodeAssembler::cast(
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast(
                         assembler as *mut CodeAssembler,
                         element,
                         rt::EMPTY.as_ptr(),
@@ -341,7 +332,7 @@ pub unsafe fn build_setup_function(
                 .to_node_ptr();
             }
             MachineRepresentation::Simd128 => {
-                let mut vector = RawMachineAssembler::add_node_with_n1(
+                let mut vector = RawMachineAssembler::add_node_with_n1_operator(
                     CodeAssemblerTester::raw_assembler_for_testing(tester),
                     MachineOperatorBuilder::i32x4_splat(RawMachineAssembler::machine(
                         CodeAssemblerTester::raw_assembler_for_testing(tester),
@@ -351,7 +342,7 @@ pub unsafe fn build_setup_function(
                 for lane in 0..4i32 {
                     let lane_value = CodeStubAssembler::load_and_untag_to_word32_fixed_array_element(
                         assembler,
-                        <CodeAssemblerCheckedNode<Object, false>>::to_fixed_array_t_node(&mut CodeAssembler::cast(
+                        CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast(
                             assembler as *mut CodeAssembler,
                             element,
                             rt::EMPTY.as_ptr(),
@@ -375,7 +366,7 @@ pub unsafe fn build_setup_function(
                 unreachable!();
             }
         }
-        vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut params, element);
+        vector::push_back_copy(&raw mut params, element);
         i += 1;
     }
     CodeAssembler::return_(
@@ -388,8 +379,8 @@ pub unsafe fn build_setup_function(
                     RawMachineAssembler::common(CodeAssemblerTester::raw_assembler_for_testing(tester)),
                     test_call_descriptor,
                 ),
-                vector::<*mut Node, allocator<*mut Node>>::size(&raw const params) as i32,
-                vector::<*mut Node, allocator<*mut Node>>::data_mut(&raw mut params),
+                vector::size(&raw const params) as i32,
+                vector::data_mut(&raw mut params),
             ),
         ),
     );
@@ -448,25 +439,23 @@ pub unsafe fn build_teardown_function(
         tester = CodeAssemblerTester::construct_with_call_descriptor(isolate, call_descriptor, c"teardown".as_ptr())
     );
     rt::object!(assembler = CodeStubAssembler::construct(CodeAssemblerTester::state(tester)));
-    let result_array = CodeAssembler::parameter_fixed_array(
+    let result_array = CodeAssembler::parameter::<FixedArray>(
         assembler as *mut CodeAssembler,
         1,
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_499_VALUE.p() }),
     );
     let mut i: i32 = 0;
-    while i < vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(parameters) as i32 {
+    while i < vector::size(parameters) as i32 {
         // The first argument is not used and the second is "result_array".
         let mut param = CodeAssembler::untyped_parameter(assembler as *mut CodeAssembler, i.wrapping_add(2));
-        let on = (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index(parameters, i as usize))
-            .base
-            .representation();
+        let on = (*vector::index(parameters, i as usize)).base.representation();
         match on {
             MachineRepresentation::Tagged => {
                 CodeStubAssembler::store_fixed_array_element_object(
                     assembler,
                     result_array,
                     i,
-                    <CodeAssemblerCheckedNode<Object, false>>::to_object_t_node(&mut CodeAssembler::cast(
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast(
                         assembler as *mut CodeAssembler,
                         param,
                         rt::EMPTY.as_ptr(),
@@ -485,31 +474,26 @@ pub unsafe fn build_teardown_function(
                 }
                 CodeStubAssembler::store_heap_number_value(
                     assembler,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_heap_number_union_t_node(
-                        &mut CodeAssembler::cast_t_node::<Object>(
-                            assembler as *mut CodeAssembler,
-                            CodeStubAssembler::load_fixed_array_element(assembler, result_array, i, 0),
-                            rt::EMPTY.as_ptr(),
-                        ),
-                    ),
+                    CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
+                        assembler as *mut CodeAssembler,
+                        CodeStubAssembler::load_fixed_array_element(assembler, result_array, i, 0),
+                        rt::EMPTY.as_ptr(),
+                    )),
                     CodeAssembler::unchecked_cast::<Float64T>(assembler as *mut CodeAssembler, param),
                 );
             }
             MachineRepresentation::Simd128 => {
-                let vector =
-                    <CodeAssemblerCheckedNode<Object, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        assembler as *mut CodeAssembler,
-                        CodeStubAssembler::load_fixed_array_element(assembler, result_array, i, 0),
-                        rt::EMPTY.as_ptr(),
-                    ));
+                let vector = CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&mut CodeAssembler::cast_t_node(
+                    assembler as *mut CodeAssembler,
+                    CodeStubAssembler::load_fixed_array_element(assembler, result_array, i, 0),
+                    rt::EMPTY.as_ptr(),
+                ));
                 for lane in 0..4i32 {
                     let lane_value = CodeStubAssembler::smi_from_int32(
                         assembler,
                         CodeAssembler::unchecked_cast::<Int32T>(
                             assembler as *mut CodeAssembler,
-                            RawMachineAssembler::add_node_with_n1(
+                            RawMachineAssembler::add_node_with_n1_operator(
                                 CodeAssemblerTester::raw_assembler_for_testing(tester),
                                 MachineOperatorBuilder::i32x4_extract_lane(
                                     RawMachineAssembler::machine(CodeAssemblerTester::raw_assembler_for_testing(
@@ -525,7 +509,7 @@ pub unsafe fn build_teardown_function(
                         assembler,
                         vector,
                         lane,
-                        TNode::<Object>::from_t_node_smi(lane_value),
+                        TNode::from_t_node_smi(lane_value),
                         WriteBarrierMode::UNSAFE_SKIP_WRITE_BARRIER,
                         CheckBounds::Always,
                     );
@@ -537,7 +521,7 @@ pub unsafe fn build_teardown_function(
         }
         i += 1;
     }
-    CodeAssembler::return_(assembler as *mut CodeAssembler, TNode::<Object>::from_t_node_fixed_array(result_array));
+    CodeAssembler::return_(assembler as *mut CodeAssembler, TNode::from_t_node_fixed_array(result_array));
     CodeAssemblerTester::generate_code_close_and_escape(tester)
 }
 
@@ -552,7 +536,7 @@ pub unsafe fn print_state_value(
     match operand.base.representation() {
         MachineRepresentation::Tagged => {
             if is_smi_object(value.deref_object()) {
-                ostream::shl_i32(os, cast::<TaggedObject, TaggedSmi, Smi, Object>(value.deref_object()).value());
+                ostream::shl_i32(os, cast::<Smi, Object, _, TaggedSmi>(value.deref_object()).value());
             } else {
                 ostream::shl_f64(os, Object::number_value_object(value.deref_object()));
             }
@@ -561,12 +545,12 @@ pub unsafe fn print_state_value(
             ostream::shl_f64(os, Object::number_value_object(value.deref_object()));
         }
         MachineRepresentation::Simd128 => {
-            let vector = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(value.deref_object());
+            let vector = cast::<FixedArray, Object, _, Tagged<FixedArray>>(value.deref_object());
             print_str(os, c"[".as_ptr());
             for lane in 0..4i32 {
                 ostream::shl_i32(
                     os,
-                    cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+                    cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
                         vector.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         lane as u32,
                     ))
@@ -589,6 +573,7 @@ pub unsafe fn print_state_value(
     if matches!(operand.base.location_kind(), LocationKind::REGISTER) {
         print_str(os, c"register".as_ptr());
     } else {
+        rt::dcheck!(matches!(operand.base.location_kind(), LocationKind::STACK_SLOT));
         print_str(os, c"stack slot".as_ptr());
     }
     print_str(os, c")".as_ptr());
@@ -707,9 +692,9 @@ impl TestEnvironment {
             __tree_node<ValueTypeConstantOperand, PairMachineRepresentationConstConstantOperand>,
             (),
         >(&raw mut (*this).allocated_constants);
-        vector::<MachineRepresentation, allocator<MachineRepresentation>>::destroy(&raw mut (*this).supported_reps);
-        vector::<AllocatedOperand, allocator<AllocatedOperand>>::destroy(&raw mut (*this).teardown_layout);
-        vector::<AllocatedOperand, allocator<AllocatedOperand>>::destroy(&raw mut (*this).setup_layout);
+        vector::destroy(&raw mut (*this).supported_reps);
+        vector::destroy(&raw mut (*this).teardown_layout);
+        vector::destroy(&raw mut (*this).setup_layout);
         InstructionSequence::destroy(&raw mut (*this).instructions);
     }
 }
@@ -765,16 +750,13 @@ impl TestEnvironment {
         );
         (*this).rng = Isolate::random_number_generator(Self::main_isolate(this));
         (*this).layout_mode = layout_mode;
-        (*this).setup_layout = vector::<AllocatedOperand, allocator<AllocatedOperand>>::new();
-        (*this).teardown_layout = vector::<AllocatedOperand, allocator<AllocatedOperand>>::new();
-        (*this).supported_reps =
-            vector::<MachineRepresentation, allocator<MachineRepresentation>>::from_initializer_list_initializer_list(
-                initializer_list::of(&[
-                    MachineRepresentation::Tagged,
-                    MachineRepresentation::Float32,
-                    MachineRepresentation::Float64,
-                ]),
-            );
+        (*this).setup_layout = vector::new();
+        (*this).teardown_layout = vector::new();
+        (*this).supported_reps = vector::from_initializer_list(initializer_list::of(&[
+            MachineRepresentation::Tagged,
+            MachineRepresentation::Float32,
+            MachineRepresentation::Float64,
+        ]));
         MapConstantOperand::construct(&raw mut (*this).allocated_constants);
         MapAllocatedOperandVector::construct(&raw mut (*this).allocated_registers);
         MapAllocatedOperandVector::construct(&raw mut (*this).allocated_slots_in);
@@ -782,10 +764,7 @@ impl TestEnvironment {
         (*this).stack_slot_count = Self::TAGGED_SLOT_COUNT + Self::FLOAT32_SLOT_COUNT + Self::FLOAT64_SLOT_COUNT;
         if test_simd128_moves() {
             (*this).stack_slot_count = (*this).stack_slot_count.wrapping_add(Self::SIMD128_SLOT_COUNT);
-            vector::<MachineRepresentation, allocator<MachineRepresentation>>::push_back_move_3(
-                &raw mut (*this).supported_reps,
-                MachineRepresentation::Simd128,
-            );
+            vector::push_back(&raw mut (*this).supported_reps, MachineRepresentation::Simd128);
         }
         // The "teardown" and "test" functions share the same descriptor with the
         // following signature:
@@ -840,16 +819,18 @@ impl TestEnvironment {
         // RETURN_REGISTER0 as the first parameter, and the call will need a
         // register to hold the code_object address. So the maximum number of
         // registers left to test with is the number of available registers minus 2.
+        rt::dcheck!(
+            Self::GENERAL_REGISTER_COUNT
+                <= RegisterConfiguration::num_allocatable_general_registers(rt::known(*GET_REG_CONFIG.p())())
+                    .wrapping_sub(2)
+        );
         Self::generate_layout(
             this,
             &raw mut (*this).setup_layout,
             &raw mut (*this).allocated_slots_in,
             &raw mut test_signature,
         );
-        (*this).test_descriptor = Self::make_call_descriptor(
-            this,
-            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const test_signature),
-        );
+        (*this).test_descriptor = Self::make_call_descriptor(this, SignatureBuilder::get(&raw const test_signature));
         if matches!((*this).layout_mode, LayoutMode::ChangeLayout) {
             Self::generate_layout(
                 this,
@@ -857,10 +838,8 @@ impl TestEnvironment {
                 &raw mut (*this).allocated_slots_out,
                 &raw mut teardown_signature,
             );
-            (*this).teardown_descriptor = Self::make_call_descriptor(
-                this,
-                SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const teardown_signature),
-            );
+            (*this).teardown_descriptor =
+                Self::make_call_descriptor(this, SignatureBuilder::get(&raw const teardown_signature));
         }
         // Else, we just reuse the layout and signature of the setup function for
         // the teardown function since they are the same.
@@ -884,31 +863,28 @@ impl TestEnvironment {
         rt::object!(
             slot_count = MapI32MachineRepresentation::construct_with_il(
                 initializer_list::of(&[
-                    pair::<MachineRepresentation, i32>::with_u1(MachineRepresentation::Tagged, Self::TAGGED_SLOT_COUNT),
-                    pair::<MachineRepresentation, i32>::with_u1(
-                        MachineRepresentation::Float32,
-                        Self::FLOAT32_SLOT_COUNT
-                    ),
-                    pair::<MachineRepresentation, i32>::with_u1(
-                        MachineRepresentation::Float64,
-                        Self::FLOAT64_SLOT_COUNT
-                    )
+                    pair::with_u1(MachineRepresentation::Tagged, Self::TAGGED_SLOT_COUNT),
+                    pair::with_u1(MachineRepresentation::Float32, Self::FLOAT32_SLOT_COUNT),
+                    pair::with_u1(MachineRepresentation::Float64, Self::FLOAT64_SLOT_COUNT)
                 ]),
                 rt::zeroed!(less<MachineRepresentation>)
             )
         );
         if test_simd128_moves() {
             MapI32MachineRepresentation::emplace::<
+                MachineRepresentation,
+                *const i32,
                 *mut MachineRepresentation,
                 *const i32,
                 TreeNodeI32MachineRepresentation,
-                MachineRepresentation,
-                *const i32,
+                (),
+                (),
+                (),
                 (),
             >(slot_count, &mut MachineRepresentation::Simd128, SIMD128_SLOT_COUNT_STATIC.p());
         }
         // Allocate new slots until we run out of them.
-        while any_of(
+        while any_of_5(
             MapI32MachineRepresentation::cbegin_machine_representation(slot_count),
             MapI32MachineRepresentation::cend::<TreeNodeI32MachineRepresentation>(slot_count),
             |entry: pair<MachineRepresentation, i32>| -> bool {
@@ -919,7 +895,8 @@ impl TestEnvironment {
         ) {
             // Pick a random MachineRepresentation from supported_reps.
             let rep = Self::create_random_machine_representation(this);
-            let entry = MapI32MachineRepresentation::find_mut(slot_count, &raw const rep);
+            let entry = MapI32MachineRepresentation::find_mut_2(slot_count, &raw const rep);
+            // DCHECK_NE(entry, slot_count.end());
             // We may have picked a representation for which all slots have already
             // been allocated.
             if (*MapIteratorI32MachineRepresentation::arrow(&raw const entry)).second > 0 {
@@ -949,9 +926,8 @@ impl TestEnvironment {
         RegListBase::<Register>::clear(&raw mut general_mask, RETURN_REGISTER0);
         rt::scoped!(
             UniquePtrDefaultDelete<RegisterConfiguration>,
-            registers = UniquePtrDefaultDelete::<RegisterConfiguration>::with_p(
-                RegisterConfiguration::restrict_general_registers(general_mask)
-            )
+            registers =
+                UniquePtrDefaultDelete::with_ptr(RegisterConfiguration::restrict_general_registers(general_mask))
         );
         for i in 0..Self::GENERAL_REGISTER_COUNT {
             let code = RegisterConfiguration::get_allocatable_general_code(registers.arrow(), i);
@@ -1098,7 +1074,7 @@ impl TestEnvironment {
             NO_CALLEE_SAVED_FP,
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
             rt::EMPTY.as_ptr(),
-            RegListBase::<Register>::new(),
+            RegListBase::new(),
             0,
             INVALID_WASM_SIGNATURE_HASH,
             kDontAdaptArgumentsSentinel,
@@ -1116,30 +1092,28 @@ impl TestEnvironment {
     /// `rep`.
     #[inline]
     pub unsafe fn add_constant(this: *mut Self, mut rep: MachineRepresentation, virtual_register: i32) {
-        let entry = MapConstantOperand::find_mut_2(&raw mut (*this).allocated_constants, &raw const rep);
-        if eq::<
-            MachineRepresentation,
-            vector<ConstantOperand, allocator<ConstantOperand>>,
-            __tree_node<ValueTypeConstantOperand, PairMachineRepresentationConstConstantOperand>,
-        >(entry, MapConstantOperand::end_mut(&raw mut (*this).allocated_constants))
-        {
+        let entry = MapConstantOperand::find_mut(&raw mut (*this).allocated_constants, &raw const rep);
+        if eq(entry, MapConstantOperand::end_mut(&raw mut (*this).allocated_constants)) {
             MapConstantOperand::emplace::<
                 *mut MachineRepresentation,
+                vector<ConstantOperand, allocator<ConstantOperand>>,
+                _,
                 *mut vector<ConstantOperand, allocator<ConstantOperand>>,
                 __tree_node<ValueTypeConstantOperand, PairMachineRepresentationConstConstantOperand>,
-                *mut MachineRepresentation,
-                vector<ConstantOperand, allocator<ConstantOperand>>,
+                (),
+                (),
+                UniquePtrMachineRepresentationTreeNodeConstantOperand,
                 (),
             >(
                 &raw mut (*this).allocated_constants,
                 &raw mut rep,
-                &mut rt::scoped(vector::<ConstantOperand, allocator<ConstantOperand>>::from_initializer_list(
-                    initializer_list::of(&[ConstantOperand::new(virtual_register)]),
-                ))
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[ConstantOperand::new(
+                    virtual_register,
+                )])))
                 .0,
             );
         } else {
-            vector::<ConstantOperand, allocator<ConstantOperand>>::emplace_back_10::<i32>(
+            vector::emplace_back_with_arg(
                 &raw mut (*MapIteratorConstantOperand::arrow(&raw const entry)).second,
                 virtual_register,
             );
@@ -1160,35 +1134,30 @@ impl TestEnvironment {
         code: i32,
     ) {
         let operand = AllocatedOperand::new(LocationKind::REGISTER, rep, code);
-        vector::<AllocatedOperand, allocator<AllocatedOperand>>::push_back_copy(layout, operand);
+        vector::push_back_copy(layout, operand);
         SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             test_signature,
             LinkageLocation::for_register(code, MachineType::TypeForRepresentation(rep, true)),
         );
-        let entry = MapAllocatedOperandVector::find_mut_2(&raw mut (*this).allocated_registers, &raw const rep);
-        if eq::<
-            MachineRepresentation,
-            vector<AllocatedOperand, allocator<AllocatedOperand>>,
-            __tree_node<ValueTypeAllocatedOperand, PairMachineRepresentationConstAllocatedOperand>,
-        >(entry, MapAllocatedOperandVector::end_mut(&raw mut (*this).allocated_registers))
-        {
+        let entry = MapAllocatedOperandVector::find_mut(&raw mut (*this).allocated_registers, &raw const rep);
+        if eq(entry, MapAllocatedOperandVector::end_mut(&raw mut (*this).allocated_registers)) {
             MapAllocatedOperandVector::emplace::<
                 *mut MachineRepresentation,
+                vector<AllocatedOperand, allocator<AllocatedOperand>>,
+                _,
                 *mut vector<AllocatedOperand, allocator<AllocatedOperand>>,
                 __tree_node<ValueTypeAllocatedOperand, PairMachineRepresentationConstAllocatedOperand>,
-                *mut MachineRepresentation,
-                vector<AllocatedOperand, allocator<AllocatedOperand>>,
+                (),
+                (),
+                UniquePtrMachineRepresentationTreeNodeAllocatedOperand,
                 (),
             >(
                 &raw mut (*this).allocated_registers,
                 &raw mut rep,
-                &mut rt::scoped(vector::<AllocatedOperand, allocator<AllocatedOperand>>::from_initializer_list(
-                    initializer_list::of(&[operand]),
-                ))
-                .0,
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[operand]))).0,
             );
         } else {
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::push_back_copy(
+            vector::push_back_copy(
                 &raw mut (*MapIteratorAllocatedOperandVector::arrow(&raw const entry)).second,
                 operand,
             );
@@ -1205,35 +1174,28 @@ impl TestEnvironment {
         slot: i32,
     ) {
         let operand = AllocatedOperand::new(LocationKind::STACK_SLOT, rep, slot);
-        vector::<AllocatedOperand, allocator<AllocatedOperand>>::push_back_copy(layout, operand);
+        vector::push_back_copy(layout, operand);
         SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             sig,
             LinkageLocation::for_caller_frame_slot(slot, MachineType::TypeForRepresentation(rep, true)),
         );
-        let entry = MapAllocatedOperandVector::find_mut_2(slots, &raw const rep);
-        if eq::<
-            MachineRepresentation,
-            vector<AllocatedOperand, allocator<AllocatedOperand>>,
-            __tree_node<ValueTypeAllocatedOperand, PairMachineRepresentationConstAllocatedOperand>,
-        >(entry, MapAllocatedOperandVector::end_mut(slots))
-        {
+        let entry = MapAllocatedOperandVector::find_mut(slots, &raw const rep);
+        if eq(entry, MapAllocatedOperandVector::end_mut(slots)) {
             MapAllocatedOperandVector::emplace::<
                 *mut MachineRepresentation,
+                vector<AllocatedOperand, allocator<AllocatedOperand>>,
+                _,
                 *mut vector<AllocatedOperand, allocator<AllocatedOperand>>,
                 __tree_node<ValueTypeAllocatedOperand, PairMachineRepresentationConstAllocatedOperand>,
-                *mut MachineRepresentation,
-                vector<AllocatedOperand, allocator<AllocatedOperand>>,
+                (),
+                (),
+                UniquePtrMachineRepresentationTreeNodeAllocatedOperand,
                 (),
             >(
-                slots,
-                &raw mut rep,
-                &mut rt::scoped(vector::<AllocatedOperand, allocator<AllocatedOperand>>::from_initializer_list(
-                    initializer_list::of(&[operand]),
-                ))
-                .0,
+                slots, &raw mut rep, &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[operand]))).0
             );
         } else {
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::push_back_copy(
+            vector::push_back_copy(
                 &raw mut (*MapIteratorAllocatedOperandVector::arrow(&raw const entry)).second,
                 operand,
             );
@@ -1247,7 +1209,7 @@ impl TestEnvironment {
     pub unsafe fn generate_initial_state(this: *mut Self) -> Handle<FixedArray> {
         let state = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(&raw const (*this).setup_layout) as u32,
+            vector::size(&raw const (*this).setup_layout) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         );
@@ -1255,13 +1217,7 @@ impl TestEnvironment {
             state.arrow().arrow() as *const FixedArrayBase
         ));
         for i in 0..state_len {
-            match (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-                &raw mut (*this).setup_layout,
-                i as usize,
-            ))
-            .base
-            .representation()
-            {
+            match (*vector::index_mut(&raw mut (*this).setup_layout, i as usize)).base.representation() {
                 MachineRepresentation::Tagged => {
                     <TaggedArrayBase<FixedArray, Object>>::set(
                         state.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1273,7 +1229,7 @@ impl TestEnvironment {
                     // HeapNumbers are Float64 values. However, we will convert it to a
                     // Float32 and back inside `setup` and `teardown`. Make sure the value
                     // we pick fits in a Float32.
-                    let num = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
+                    let num = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
                         double_to_float32(RandomNumberGenerator::next_double((*this).rng)) as f64,
                     ));
@@ -1285,7 +1241,7 @@ impl TestEnvironment {
                     );
                 }
                 MachineRepresentation::Float64 => {
-                    let num = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
+                    let num = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                         Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
                         RandomNumberGenerator::next_double((*this).rng),
                     ));
@@ -1297,7 +1253,7 @@ impl TestEnvironment {
                     );
                 }
                 MachineRepresentation::Simd128 => {
-                    let vector = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                    let vector = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
                         Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
                         4,
                         AllocationType::Young,
@@ -1329,9 +1285,9 @@ impl TestEnvironment {
     /// return a new resulting state.
     #[inline]
     pub unsafe fn run(this: *mut Self, test: Handle<Code>, state_in: Handle<FixedArray>) -> DirectHandle<FixedArray> {
-        let state_out = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let state_out = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(Self::teardown_layout(this)) as u32,
+            vector::size(Self::teardown_layout(this)) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
@@ -1340,18 +1296,14 @@ impl TestEnvironment {
                 Self::main_isolate(this),
                 (*this).test_descriptor,
                 Self::teardown_call_descriptor(this),
-                &mut rt::scoped(vector::<AllocatedOperand, allocator<AllocatedOperand>>::new_copy(
-                    &raw const (*this).setup_layout,
-                ))
-                .0,
+                &mut rt::scoped(vector::new_copy(&raw const (*this).setup_layout)).0,
                 Self::teardown_layout(this),
             );
             // FunctionTester's return value is allocated in this inner HandleScope
             // and will be freed along with it. Copy the result into state_out.
             let _scope = rt::scoped(HandleScope::new(Self::main_isolate(this)));
             rt::local!(ft = FunctionTester::construct_with_code(Self::main_isolate(this), setup, 2));
-            let result =
-                FunctionTester::call_checked_2::<Handle<Code>, Handle<FixedArray>, FixedArray>(ft, test, state_in);
+            let result = FunctionTester::call_checked_2::<FixedArray, _, _>(ft, test, state_in);
             let result_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 result.arrow().arrow().arrow() as *const FixedArrayBase,
             ));
@@ -1402,17 +1354,14 @@ impl TestEnvironment {
         operand: AllocatedOperand,
     ) -> i32 {
         // Search `layout` for `operand`.
-        let it = find_if_allocated_operand(
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::cbegin(layout),
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::cend(layout),
+        let it = find_if_wrap_iter(vector::cbegin(layout), vector::cend(layout), {
+            let operand = operand;
             move |this_operand: *const AllocatedOperand| {
                 InstructionOperand::equals(&raw const (*this_operand).base.base, &raw const operand.base.base)
-            },
-        );
-        distance_2::<__wrap_iter<*const AllocatedOperand>, *const AllocatedOperand>(
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::cbegin(layout),
-            it,
-        ) as i32
+            }
+        });
+        // DCHECK_NE(it, layout.cend());
+        distance_2(vector::cbegin(layout), it) as i32
     }
 
     #[inline]
@@ -1429,13 +1378,13 @@ impl TestEnvironment {
             );
             let constant_value: DirectHandle<Object> = match constant.type_() {
                 ConstantType::Int32 => {
-                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                         TaggedSmi::with_ptr(constant.to_int32() as usize),
                         Self::main_isolate(this),
                     ))
                 }
                 ConstantType::Int64 => {
-                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                    DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                         TaggedSmi::with_ptr(constant.to_int64() as usize),
                         Self::main_isolate(this),
                     ))
@@ -1476,9 +1425,9 @@ impl TestEnvironment {
         moves: *mut ParallelMove,
         state_in: DirectHandle<FixedArray>,
     ) -> DirectHandle<FixedArray> {
-        let state_out = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let state_out = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(&raw const (*this).setup_layout) as u32,
+            vector::size(&raw const (*this).setup_layout) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
@@ -1496,9 +1445,10 @@ impl TestEnvironment {
             state_in_len,
             DEFAULT_MODE,
         );
+        rt::dcheck!(matches!((*this).layout_mode, LayoutMode::PreserveLayout));
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             let to_index = Self::operand_to_state_position(
                 this,
@@ -1524,15 +1474,15 @@ impl TestEnvironment {
         moves: *mut ParallelMove,
         state_in: DirectHandle<FixedArray>,
     ) -> DirectHandle<FixedArray> {
-        let state_out = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let state_out = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(&raw const (*this).teardown_layout) as u32,
+            vector::size(&raw const (*this).teardown_layout) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
         for move_ in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             let to_index = Self::operand_to_state_position(
                 this,
@@ -1550,8 +1500,8 @@ impl TestEnvironment {
         // If we generated redundant moves, they were eliminated automatically and
         // don't appear in the parallel move. Simulate them now.
         for operand in rt::each(
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::begin_mut(&raw mut (*this).teardown_layout).__i,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::end_mut(&raw mut (*this).teardown_layout).__i,
+            vector::begin_mut(&raw mut (*this).teardown_layout).__i,
+            vector::end_mut(&raw mut (*this).teardown_layout).__i,
         ) {
             let to_index = Self::operand_to_state_position(this, Self::teardown_layout(this), *operand);
             if is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
@@ -1581,9 +1531,9 @@ impl TestEnvironment {
         swaps: *mut ParallelMove,
         state_in: DirectHandle<FixedArray>,
     ) -> DirectHandle<FixedArray> {
-        let state_out = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let state_out = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(Self::main_isolate(this)) as *mut FactoryBase<Factory>,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(&raw const (*this).setup_layout) as u32,
+            vector::size(&raw const (*this).setup_layout) as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
@@ -1602,8 +1552,8 @@ impl TestEnvironment {
             DEFAULT_MODE,
         );
         for swap in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
         ) {
             let lhs_index = Self::operand_to_state_position(
                 this,
@@ -1649,7 +1599,7 @@ impl TestEnvironment {
     #[inline]
     pub unsafe fn check_state(this: *mut Self, actual: DirectHandle<FixedArray>, expected: DirectHandle<FixedArray>) {
         let mut i: i32 = 0;
-        while i < vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(Self::teardown_layout(this)) as i32 {
+        while i < vector::size(Self::teardown_layout(this)) as i32 {
             let actual_value = DirectHandle::<Object>::with_object_object(
                 <TaggedArrayBase<FixedArray, Object>>::get(
                     actual.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -1668,32 +1618,21 @@ impl TestEnvironment {
                 this,
                 actual_value,
                 expected_value,
-                (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-                    Self::teardown_layout(this),
-                    i as usize,
-                ))
-                .base
-                .representation(),
+                (*vector::index_mut(Self::teardown_layout(this), i as usize)).base.representation(),
             ) {
                 rt::object!(expected_str = ostringstream::construct());
                 print_state_value(
                     expected_str as *mut ostream,
                     Self::main_isolate(this),
                     expected_value,
-                    *vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-                        Self::teardown_layout(this),
-                        i as usize,
-                    ),
+                    *vector::index_mut(Self::teardown_layout(this), i as usize),
                 );
                 rt::object!(actual_str = ostringstream::construct());
                 print_state_value(
                     actual_str as *mut ostream,
                     Self::main_isolate(this),
                     actual_value,
-                    *vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-                        Self::teardown_layout(this),
-                        i as usize,
-                    ),
+                    *vector::index_mut(Self::teardown_layout(this), i as usize),
                 );
                 {
                     rt::temp!(t, string);
@@ -1701,11 +1640,11 @@ impl TestEnvironment {
                     v8_fatal(
                         c"Expected: '%s' but got '%s'".as_ptr(),
                         rt::va!(
-                            string::c_str({
+                            string::c_str_i8({
                                 ostringstream::str(t.p(), expected_str);
                                 t.live()
                             }),
-                            string::c_str({
+                            string::c_str_i8({
                                 ostringstream::str(t_2.p(), actual_str);
                                 t_2.live()
                             })
@@ -1730,20 +1669,18 @@ impl TestEnvironment {
             }
             MachineRepresentation::Simd128 => {
                 for lane in 0..4i32 {
-                    let actual_lane =
-                        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(actual.deref_object()).arrow()
-                                as *const TaggedArrayBase<FixedArray, Object>,
-                            lane as u32,
-                        ))
-                        .value();
-                    let expected_lane =
-                        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
-                            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(expected.deref_object())
-                                .arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            lane as u32,
-                        ))
-                        .value();
+                    let actual_lane = cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                        cast::<FixedArray, Object, _, Tagged<FixedArray>>(actual.deref_object()).arrow()
+                            as *const TaggedArrayBase<FixedArray, Object>,
+                        lane as u32,
+                    ))
+                    .value();
+                    let expected_lane = cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
+                        cast::<FixedArray, Object, _, Tagged<FixedArray>>(expected.deref_object()).arrow()
+                            as *const TaggedArrayBase<FixedArray, Object>,
+                        lane as u32,
+                    ))
+                    .value();
                     if actual_lane != expected_lane {
                         return false;
                     }
@@ -1758,7 +1695,7 @@ impl TestEnvironment {
     /// between each other as this doesn't matter to the code generator.
     #[inline]
     pub unsafe fn generate_random_moves(this: *mut Self, size: i32, move_mode: MoveMode) -> *mut ParallelMove {
-        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
+        let parallel_move = Zone::make(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         let mut i: i32 = 0;
         while i < size {
             let rep = Self::create_random_machine_representation(this);
@@ -1794,26 +1731,19 @@ impl TestEnvironment {
     /// with one of the values in the input fixed array.
     #[inline]
     pub unsafe fn generate_random_parallel_moves(this: *mut Self) -> *mut ParallelMove {
-        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
-        rt::scoped!(vector<AllocatedOperand, allocator<AllocatedOperand>>, destinations = vector::<AllocatedOperand, allocator<AllocatedOperand>>::new_copy(&raw const (*this).teardown_layout));
-        shuffle::<AllocatedOperand, RandomNumberGenerator, u32>(
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::begin_mut(&raw mut destinations),
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::end_mut(&raw mut destinations),
+        let parallel_move = Zone::make(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
+        rt::scoped!(vector<AllocatedOperand, allocator<AllocatedOperand>>, destinations = vector::new_copy(&raw const (*this).teardown_layout));
+        shuffle::<_, _, u32>(
+            vector::begin_mut(&raw mut destinations),
+            vector::end_mut(&raw mut destinations),
             (*this).rng,
         );
         let mut i: usize = 0;
-        while i < vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(&raw const destinations) {
-            let rep = (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(&raw mut destinations, i))
-                .base
-                .representation();
+        while i < vector::size(&raw const destinations) {
+            let rep = (*vector::index_mut(&raw mut destinations, i)).base.representation();
             let source =
                 Self::create_random_operand(this, TestEnvironmentOperandConstraint::None, rep, OperandLifetime::Input);
-            let mut mo = MoveOperands::new(
-                source,
-                (*vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(&raw mut destinations, i))
-                    .base
-                    .base,
-            );
+            let mut mo = MoveOperands::new(source, (*vector::index_mut(&raw mut destinations, i)).base.base);
             ParallelMove::add_move(
                 parallel_move,
                 MoveOperands::source_mut(&raw mut mo),
@@ -1826,7 +1756,7 @@ impl TestEnvironment {
 
     #[inline]
     pub unsafe fn generate_random_swaps(this: *mut Self, size: i32) -> *mut ParallelMove {
-        let parallel_move = Zone::make::<ParallelMove>(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
+        let parallel_move = Zone::make(Self::main_zone(this), ParallelMove::new(Self::main_zone(this)));
         let mut i: i32 = 0;
         while i < size {
             let rep = Self::create_random_machine_representation(this);
@@ -1852,7 +1782,7 @@ impl TestEnvironment {
             // side.
             if InstructionOperand::is_stack_slot(&raw const lhs) || InstructionOperand::is_fp_stack_slot(&raw const lhs)
             {
-                swap_mut::<InstructionOperand>(&raw mut lhs, &raw mut rhs);
+                swap_mut(&raw mut lhs, &raw mut rhs);
             }
             ParallelMove::add_move(parallel_move, &raw const lhs, &raw const rhs);
             // Iterate only when a swap was created.
@@ -1865,13 +1795,9 @@ impl TestEnvironment {
     pub unsafe fn create_random_machine_representation(this: *mut Self) -> MachineRepresentation {
         let index = RandomNumberGenerator::next_int_with_max(
             (*this).rng,
-            vector::<MachineRepresentation, allocator<MachineRepresentation>>::size(&raw const (*this).supported_reps)
-                as i32,
+            vector::size(&raw const (*this).supported_reps) as i32,
         );
-        *vector::<MachineRepresentation, allocator<MachineRepresentation>>::index_mut(
-            &raw mut (*this).supported_reps,
-            index as usize,
-        )
+        *vector::index_mut(&raw mut (*this).supported_reps, index as usize)
     }
 
     #[inline]
@@ -1884,12 +1810,8 @@ impl TestEnvironment {
         // Only generate a Constant if the operand is a source and we have a
         // constant with a compatible representation in stock.
         let generate_constant = !matches!(constraint, TestEnvironmentOperandConstraint::CannotBeConstant)
-            && ne::<
-                MachineRepresentation,
-                vector<ConstantOperand, allocator<ConstantOperand>>,
-                __tree_node<ValueTypeConstantOperand, PairMachineRepresentationConstConstantOperand>,
-            >(
-                MapConstantOperand::find_mut_2(&raw mut (*this).allocated_constants, &raw const rep),
+            && ne(
+                MapConstantOperand::find_mut(&raw mut (*this).allocated_constants, &raw const rep),
                 MapConstantOperand::end_mut(&raw mut (*this).allocated_constants),
             );
         match RandomNumberGenerator::next_int_with_max((*this).rng, if generate_constant { 3 } else { 2 }) {
@@ -1905,18 +1827,11 @@ impl TestEnvironment {
     pub unsafe fn create_random_register_operand(this: *mut Self, rep: MachineRepresentation) -> AllocatedOperand {
         let index = RandomNumberGenerator::next_int_with_max(
             (*this).rng,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(
-                MapAllocatedOperandVector::index_copy_allocated_operand(
-                    &raw mut (*this).allocated_registers,
-                    &raw const rep,
-                ),
-            ) as i32,
+            vector::size(MapAllocatedOperandVector::index_copy(&raw mut (*this).allocated_registers, &raw const rep))
+                as i32,
         );
-        *vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-            MapAllocatedOperandVector::index_copy_allocated_operand(
-                &raw mut (*this).allocated_registers,
-                &raw const rep,
-            ),
+        *vector::index_mut(
+            MapAllocatedOperandVector::index_copy(&raw mut (*this).allocated_registers, &raw const rep),
             index as usize,
         )
     }
@@ -1943,14 +1858,9 @@ impl TestEnvironment {
     ) -> AllocatedOperand {
         let index = RandomNumberGenerator::next_int_with_max(
             (*this).rng,
-            vector::<AllocatedOperand, allocator<AllocatedOperand>>::size(
-                MapAllocatedOperandVector::index_copy_allocated_operand(Self::allocated_slots_in(this), &raw const rep),
-            ) as i32,
+            vector::size(MapAllocatedOperandVector::index_copy(Self::allocated_slots_in(this), &raw const rep)) as i32,
         );
-        *vector::<AllocatedOperand, allocator<AllocatedOperand>>::index_mut(
-            MapAllocatedOperandVector::index_copy_allocated_operand(slots, &raw const rep),
-            index as usize,
-        )
+        *vector::index_mut(MapAllocatedOperandVector::index_copy(slots, &raw const rep), index as usize)
     }
 
     #[inline]
@@ -1974,12 +1884,10 @@ impl TestEnvironment {
     pub unsafe fn create_random_constant(this: *mut Self, rep: MachineRepresentation) -> ConstantOperand {
         let index = RandomNumberGenerator::next_int_with_max(
             (*this).rng,
-            vector::<ConstantOperand, allocator<ConstantOperand>>::size(
-                MapConstantOperand::index_copy_constant_operand(&raw mut (*this).allocated_constants, &raw const rep),
-            ) as i32,
+            vector::size(MapConstantOperand::index_copy(&raw mut (*this).allocated_constants, &raw const rep)) as i32,
         );
-        *vector::<ConstantOperand, allocator<ConstantOperand>>::index_mut(
-            MapConstantOperand::index_copy_constant_operand(&raw mut (*this).allocated_constants, &raw const rep),
+        *vector::index_mut(
+            MapConstantOperand::index_copy(&raw mut (*this).allocated_constants, &raw const rep),
             index as usize,
         )
     }
@@ -2088,7 +1996,7 @@ impl CodeGeneratorTester {
                     .base,
                 );
                 // Do not pick the same slot twice.
-                if !eq_wrap_iter::<pair<LocationOperand, LocationOperand>>(
+                if !eq_wrap_iter(
                     Self::get_spill_slot(this, &raw mut old_slot as *mut InstructionOperand),
                     VectorLocationOperand::end_mut(&raw mut (*this).spill_slots),
                 ) {
@@ -2104,11 +2012,11 @@ impl CodeGeneratorTester {
                 if extra_stack_space > 0 {
                     Frame::allocate_spill_slot(&raw mut (*this).frame, extra_stack_space, 0, false);
                 }
-                VectorLocationOperand::emplace_back::<
-                    LocationOperand,
-                    LocationOperand,
+                VectorLocationOperand::emplace_back_with_2_args::<
                     *mut LocationOperand,
                     *mut LocationOperand,
+                    LocationOperand,
+                    LocationOperand,
                 >(&raw mut (*this).spill_slots, old_slot, new_slot);
                 i += 1;
             }
@@ -2133,14 +2041,14 @@ impl CodeGeneratorTester {
             TestEnvironment::instructions(environment),
             &raw mut (*this).info,
             TestEnvironment::main_isolate(environment),
-            optional::<OsrHelper>::new(),
+            optional::new(),
             NO_SOURCE_POSITION,
-            std::ptr::null_mut::<JumpOptimizationInfo>(),
+            ptr::null_mut(),
             &AssemblerOptions::default(TestEnvironment::main_isolate(environment)),
             builtin::NoBuiltinId,
             max_unoptimized_frame_height,
             max_pushed_argument_count,
-            std::ptr::null::<i8>(),
+            ptr::null(),
         );
         (*this).generator = p;
         MacroAssembler::code_entry(CodeGenerator::masm((*this).generator));
@@ -2186,7 +2094,7 @@ impl CodeGeneratorTester {
     ) -> __wrap_iter<*mut pair<LocationOperand, LocationOperand>> {
         if InstructionOperand::is_any_stack_slot(op) {
             let slot = LocationOperand::cast_instruction_operand(op);
-            find_if_location_operand(
+            find_if::<_, pair<LocationOperand, LocationOperand>, _>(
                 VectorLocationOperand::begin_mut(&raw mut (*this).spill_slots),
                 VectorLocationOperand::end_mut(&raw mut (*this).spill_slots),
                 move |moved_pair: pair<LocationOperand, LocationOperand>| moved_pair.first.index() == slot.index(),
@@ -2201,10 +2109,7 @@ impl CodeGeneratorTester {
     #[inline]
     pub unsafe fn maybe_translate_slot(this: *mut Self, op: *mut InstructionOperand) -> *mut InstructionOperand {
         let it = Self::get_spill_slot(this, op);
-        if !eq_wrap_iter::<pair<LocationOperand, LocationOperand>>(
-            it,
-            VectorLocationOperand::end_mut(&raw mut (*this).spill_slots),
-        ) {
+        if !eq_wrap_iter(it, VectorLocationOperand::end_mut(&raw mut (*this).spill_slots)) {
             // The second element is the spill slot associated with op.
             &raw mut (*it.arrow()).second as *mut InstructionOperand
         } else {
@@ -2230,11 +2135,11 @@ impl CodeGeneratorTester {
             (*this).zone,
             ArchOpcode::ArchTailCallCodeObject as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             arraysize!(callee),
             &raw mut callee as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         tail_call
     }
@@ -2253,8 +2158,8 @@ impl CodeGeneratorTester {
             // resolved all moves.
             let range = *Instruction::parallel_moves_mut(instr).offset(GapPosition::FIRST_GAP_POSITION as isize);
             for move_ in rt::each(
-                ZoneVector::<*mut MoveOperands>::begin_mut(range as *mut ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_mut(range as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::begin_mut(range as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::end_mut(range as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 check!(MoveOperands::is_eliminated(*move_), c"move->IsEliminated()");
             }
@@ -2284,8 +2189,8 @@ impl CodeGeneratorTester {
     #[inline]
     pub unsafe fn check_assemble_moves(this: *mut Self, moves: *mut ParallelMove) {
         for m in rt::values(
-            ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-            ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             MoveOperands::set_source(m, *Self::maybe_translate_slot(this, MoveOperands::source_mut(m)));
             MoveOperands::set_destination(m, *Self::maybe_translate_slot(this, MoveOperands::destination_mut(m)));
@@ -2371,11 +2276,11 @@ impl CodeGeneratorTester {
             (*this).zone,
             ArchOpcode::ArchTailCallCodeObject as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             arraysize!(callee),
             &raw mut callee as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         InstructionSequence::add_instruction(sequence, tail_call);
         InstructionSequence::end_block(sequence, RpoNumber::from_int(0));
@@ -2418,8 +2323,7 @@ impl CodeGeneratorTestFuzzAssembleMoveTest {
         );
         let state_in = TestEnvironment::generate_initial_state(env);
         let moves = TestEnvironment::generate_random_moves(env, 1000, MoveMode::SequentialMoves);
-        let expected =
-            TestEnvironment::simulate_sequential_moves(env, moves, DirectHandle::<FixedArray>::from_handle(state_in));
+        let expected = TestEnvironment::simulate_sequential_moves(env, moves, DirectHandle::from_handle(state_in));
         // Test small and potentially large ranges separately.
         {
             let mut t = rt::room!([i32; 2]);
@@ -2429,8 +2333,8 @@ impl CodeGeneratorTestFuzzAssembleMoveTest {
             for extra_space in rt::values(range.begin(), range.end()) {
                 rt::object!(c = CodeGeneratorTester::construct(env, extra_space, 0));
                 for m in rt::values(
-                    ZoneVector::<*mut MoveOperands>::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
-                    ZoneVector::<*mut MoveOperands>::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::begin_mut(moves as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::end_mut(moves as *mut ZoneVector<*mut MoveOperands>),
                 ) {
                     CodeGeneratorTester::check_assemble_move(
                         c,
@@ -2439,7 +2343,7 @@ impl CodeGeneratorTestFuzzAssembleMoveTest {
                     );
                 }
                 let test = CodeGeneratorTester::finalize_for_executing(c);
-                if FlagValues::PRINT_CODE.to_bool() {
+                if FlagValues::PRINT_CODE.to_value() {
                     print(test.deref().base.base);
                 }
                 let actual = TestEnvironment::run(env, test, state_in);
@@ -2453,7 +2357,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleMove".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1428)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1428), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1428), UniquePtrCodeGeneratorTestFuzzAssembleMoveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestFuzzAssembleMoveTest>, UniquePtrCodeGeneratorTestFuzzAssembleMoveTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleMoveTest>::new_code_generator_test_fuzz_assemble_move_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1428)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1428), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1428), UniquePtrCodeGeneratorTestFuzzAssembleMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestFuzzAssembleMoveTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleMoveTest>::new_code_generator_test_fuzz_assemble_move_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2485,7 +2389,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_MOVE_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestFuzzAssembleMoveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestFuzzAssembleMoveTestVtable {
         destroy: CodeGeneratorTestFuzzAssembleMoveTest::destroy,
         delete: |p0| unsafe {
@@ -2517,14 +2421,13 @@ impl CodeGeneratorTestFuzzAssembleParallelMoveTest {
         );
         let state_in = TestEnvironment::generate_initial_state(env);
         let moves = TestEnvironment::generate_random_parallel_moves(env);
-        let state_out =
-            TestEnvironment::simulate_parallel_moves(env, moves, DirectHandle::<FixedArray>::from_handle(state_in));
+        let state_out = TestEnvironment::simulate_parallel_moves(env, moves, DirectHandle::from_handle(state_in));
         rt::object!(c = CodeGeneratorTester::construct(env, 0, 0));
         // The gap resolver modifies the parallel move in-place. Copy and restore
         // it after assembling.
         CodeGeneratorTester::check_assemble_moves(c, moves);
         let test = CodeGeneratorTester::finalize_for_executing(c);
-        if FlagValues::PRINT_CODE.to_bool() {
+        if FlagValues::PRINT_CODE.to_value() {
             print(test.deref().base.base);
         }
         let actual = TestEnvironment::run(env, test, state_in);
@@ -2536,7 +2439,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_PARALLEL_MOVE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_code_generator_test_fuzz_assemble_parallel_move_test_test_info() {
     *CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_PARALLEL_MOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleParallelMove".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1456)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1456), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1456), UniquePtrCodeGeneratorTestFuzzAssembleParallelMoveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestFuzzAssembleParallelMoveTest>, UniquePtrCodeGeneratorTestFuzzAssembleParallelMoveTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleParallelMoveTest>::new_code_generator_test_fuzz_assemble_parallel_move_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleParallelMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1456)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1456), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1456), UniquePtrCodeGeneratorTestFuzzAssembleParallelMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestFuzzAssembleParallelMoveTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleParallelMoveTest>::new_code_generator_test_fuzz_assemble_parallel_move_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2569,7 +2472,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_PARALLEL_MOVE_TEST_VTABLE: rt::Cons
     rt::VTable<CodeGeneratorTestFuzzAssembleParallelMoveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestFuzzAssembleParallelMoveTestVtable {
         destroy: CodeGeneratorTestFuzzAssembleParallelMoveTest::destroy,
         delete: |p0| unsafe {
@@ -2600,7 +2503,7 @@ impl CodeGeneratorTestFuzzAssembleSwapTest {
         );
         let state_in = TestEnvironment::generate_initial_state(env);
         let swaps = TestEnvironment::generate_random_swaps(env, 1000);
-        let expected = TestEnvironment::simulate_swaps(env, swaps, DirectHandle::<FixedArray>::from_handle(state_in));
+        let expected = TestEnvironment::simulate_swaps(env, swaps, DirectHandle::from_handle(state_in));
         // Test small and potentially large ranges separately.
         {
             let mut t = rt::room!([i32; 2]);
@@ -2610,8 +2513,8 @@ impl CodeGeneratorTestFuzzAssembleSwapTest {
             for extra_space in rt::values(range.begin(), range.end()) {
                 rt::object!(c = CodeGeneratorTester::construct(env, extra_space, 0));
                 for s in rt::values(
-                    ZoneVector::<*mut MoveOperands>::begin_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
-                    ZoneVector::<*mut MoveOperands>::end_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::begin_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
+                    ZoneVector::end_mut(swaps as *mut ZoneVector<*mut MoveOperands>),
                 ) {
                     CodeGeneratorTester::check_assemble_swap(
                         c,
@@ -2620,7 +2523,7 @@ impl CodeGeneratorTestFuzzAssembleSwapTest {
                     );
                 }
                 let test = CodeGeneratorTester::finalize_for_executing(c);
-                if FlagValues::PRINT_CODE.to_bool() {
+                if FlagValues::PRINT_CODE.to_value() {
                     print(test.deref().base.base);
                 }
                 let actual = TestEnvironment::run(env, test, state_in);
@@ -2634,7 +2537,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_SWAP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_code_generator_test_fuzz_assemble_swap_test_test_info() {
     *CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_SWAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleSwap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1479)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1479), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1479), UniquePtrCodeGeneratorTestFuzzAssembleSwapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestFuzzAssembleSwapTest>, UniquePtrCodeGeneratorTestFuzzAssembleSwapTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleSwapTest>::new_code_generator_test_fuzz_assemble_swap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleSwap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1479)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1479), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1479), UniquePtrCodeGeneratorTestFuzzAssembleSwapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestFuzzAssembleSwapTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleSwapTest>::new_code_generator_test_fuzz_assemble_swap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2666,7 +2569,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_SWAP_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestFuzzAssembleSwapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestFuzzAssembleSwapTestVtable {
         destroy: CodeGeneratorTestFuzzAssembleSwapTest::destroy,
         delete: |p0| unsafe {
@@ -2699,7 +2602,7 @@ impl CodeGeneratorTestFuzzAssembleMoveAndSwapTest {
         let state_in_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             state_in.arrow().arrow() as *const FixedArrayBase
         ));
-        let mut expected = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let mut expected = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(TestEnvironment::main_isolate(env)) as *mut FactoryBase<Factory>,
             state_in_len,
             AllocationType::Young,
@@ -2729,11 +2632,11 @@ impl CodeGeneratorTestFuzzAssembleMoveAndSwapTest {
                         expected = TestEnvironment::simulate_sequential_moves(env, move_, expected);
                         CodeGeneratorTester::check_assemble_move(
                             c,
-                            MoveOperands::source_mut(*ZoneVector::<*mut MoveOperands>::at_mut(
+                            MoveOperands::source_mut(*ZoneVector::at_mut(
                                 move_ as *mut ZoneVector<*mut MoveOperands>,
                                 0,
                             )),
-                            MoveOperands::destination_mut(*ZoneVector::<*mut MoveOperands>::at_mut(
+                            MoveOperands::destination_mut(*ZoneVector::at_mut(
                                 move_ as *mut ZoneVector<*mut MoveOperands>,
                                 0,
                             )),
@@ -2743,11 +2646,11 @@ impl CodeGeneratorTestFuzzAssembleMoveAndSwapTest {
                         expected = TestEnvironment::simulate_swaps(env, swap, expected);
                         CodeGeneratorTester::check_assemble_swap(
                             c,
-                            MoveOperands::source_mut(*ZoneVector::<*mut MoveOperands>::at_mut(
+                            MoveOperands::source_mut(*ZoneVector::at_mut(
                                 swap as *mut ZoneVector<*mut MoveOperands>,
                                 0,
                             )),
-                            MoveOperands::destination_mut(*ZoneVector::<*mut MoveOperands>::at_mut(
+                            MoveOperands::destination_mut(*ZoneVector::at_mut(
                                 swap as *mut ZoneVector<*mut MoveOperands>,
                                 0,
                             )),
@@ -2755,7 +2658,7 @@ impl CodeGeneratorTestFuzzAssembleMoveAndSwapTest {
                     }
                 }
                 let test = CodeGeneratorTester::finalize_for_executing(c);
-                if FlagValues::PRINT_CODE.to_bool() {
+                if FlagValues::PRINT_CODE.to_value() {
                     print(test.deref().base.base);
                 }
                 let actual = TestEnvironment::run(env, test, state_in);
@@ -2769,7 +2672,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_MOVE_AND_SWAP_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_code_generator_test_fuzz_assemble_move_and_swap_test_test_info() {
     *CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_MOVE_AND_SWAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleMoveAndSwap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1505)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1505), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1505), UniquePtrCodeGeneratorTestFuzzAssembleMoveAndSwapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestFuzzAssembleMoveAndSwapTest>, UniquePtrCodeGeneratorTestFuzzAssembleMoveAndSwapTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleMoveAndSwapTest>::new_code_generator_test_fuzz_assemble_move_and_swap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzAssembleMoveAndSwap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1505)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1505), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1505), UniquePtrCodeGeneratorTestFuzzAssembleMoveAndSwapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestFuzzAssembleMoveAndSwapTest>(TestFactoryImpl::<CodeGeneratorTestFuzzAssembleMoveAndSwapTest>::new_code_generator_test_fuzz_assemble_move_and_swap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2801,7 +2704,7 @@ pub static CODE_GENERATOR_TEST_FUZZ_ASSEMBLE_MOVE_AND_SWAP_TEST_VTABLE: rt::Cons
     rt::VTable<CodeGeneratorTestFuzzAssembleMoveAndSwapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestFuzzAssembleMoveAndSwapTestVtable {
         destroy: CodeGeneratorTestFuzzAssembleMoveAndSwapTest::destroy,
         delete: |p0| unsafe {
@@ -2929,8 +2832,8 @@ impl CodeGeneratorTestAssembleTailCallGapTest {
                 RETURN_ADDRESS_STACK_SLOT_COUNT + 4,
                 CodeGeneratorTester::REGISTER_PUSH,
             );
-            let code = DirectHandle::<Code>::from_handle(CodeGeneratorTester::finalize(c));
-            if FlagValues::PRINT_CODE.to_bool() {
+            let code = DirectHandle::from_handle(CodeGeneratorTester::finalize(c));
+            if FlagValues::PRINT_CODE.to_value() {
                 print(code.deref().base.base);
             }
         }
@@ -2980,8 +2883,8 @@ impl CodeGeneratorTestAssembleTailCallGapTest {
                 RETURN_ADDRESS_STACK_SLOT_COUNT + 4,
                 CodeGeneratorTester::STACK_SLOT_PUSH,
             );
-            let code = DirectHandle::<Code>::from_handle(CodeGeneratorTester::finalize(c));
-            if FlagValues::PRINT_CODE.to_bool() {
+            let code = DirectHandle::from_handle(CodeGeneratorTester::finalize(c));
+            if FlagValues::PRINT_CODE.to_value() {
                 print(code.deref().base.base);
             }
         }
@@ -3031,8 +2934,8 @@ impl CodeGeneratorTestAssembleTailCallGapTest {
                 RETURN_ADDRESS_STACK_SLOT_COUNT + 4,
                 CodeGeneratorTester::SCALAR_PUSH,
             );
-            let code = DirectHandle::<Code>::from_handle(CodeGeneratorTester::finalize(c));
-            if FlagValues::PRINT_CODE.to_bool() {
+            let code = DirectHandle::from_handle(CodeGeneratorTester::finalize(c));
+            if FlagValues::PRINT_CODE.to_value() {
                 print(code.deref().base.base);
             }
         }
@@ -3043,7 +2946,7 @@ pub static CODE_GENERATOR_TEST_ASSEMBLE_TAIL_CALL_GAP_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_code_generator_test_assemble_tail_call_gap_test_test_info() {
     *CODE_GENERATOR_TEST_ASSEMBLE_TAIL_CALL_GAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssembleTailCallGap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1545)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1545), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1545), UniquePtrCodeGeneratorTestAssembleTailCallGapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestAssembleTailCallGapTest>, UniquePtrCodeGeneratorTestAssembleTailCallGapTest>(TestFactoryImpl::<CodeGeneratorTestAssembleTailCallGapTest>::new_code_generator_test_assemble_tail_call_gap_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AssembleTailCallGap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1545)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1545), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1545), UniquePtrCodeGeneratorTestAssembleTailCallGapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestAssembleTailCallGapTest>(TestFactoryImpl::<CodeGeneratorTestAssembleTailCallGapTest>::new_code_generator_test_assemble_tail_call_gap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3078,7 +2981,7 @@ pub static CODE_GENERATOR_TEST_ASSEMBLE_TAIL_CALL_GAP_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestAssembleTailCallGapTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestAssembleTailCallGapTestVtable {
         destroy: CodeGeneratorTestAssembleTailCallGapTest::destroy,
         delete: |p0| unsafe {
@@ -3123,7 +3026,7 @@ impl CodeGeneratorTestPopTempStackSlotsTest {
             for num_cycles in rt::values(range.begin(), range.end()) {
                 let scratch_slots = num_cycles.wrapping_mul(4);
                 rt::object!(c = CodeGeneratorTester::construct(env, 0, scratch_slots));
-                let moves = Zone::make::<ParallelMove>(
+                let moves = Zone::make(
                     TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ParallelMove::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
                 );
@@ -3153,11 +3056,11 @@ impl CodeGeneratorTestPopTempStackSlotsTest {
                 }
                 CodeGeneratorTester::check_assemble_moves(c, moves);
                 let test = CodeGeneratorTester::finalize_for_executing(c);
-                if FlagValues::PRINT_CODE.to_bool() {
+                if FlagValues::PRINT_CODE.to_value() {
                     print(test.deref().base.base);
                 }
                 let actual = TestEnvironment::run(env, test, state_in);
-                TestEnvironment::check_state(env, actual, DirectHandle::<FixedArray>::from_handle(state_in));
+                TestEnvironment::check_state(env, actual, DirectHandle::from_handle(state_in));
             }
         }
     }
@@ -3167,7 +3070,7 @@ pub static CODE_GENERATOR_TEST_POP_TEMP_STACK_SLOTS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_code_generator_test_pop_temp_stack_slots_test_test_info() {
     *CODE_GENERATOR_TEST_POP_TEMP_STACK_SLOTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PopTempStackSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1681)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1681), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1681), UniquePtrCodeGeneratorTestPopTempStackSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestPopTempStackSlotsTest>, UniquePtrCodeGeneratorTestPopTempStackSlotsTest>(TestFactoryImpl::<CodeGeneratorTestPopTempStackSlotsTest>::new_code_generator_test_pop_temp_stack_slots_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PopTempStackSlots".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1681)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1681), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1681), UniquePtrCodeGeneratorTestPopTempStackSlotsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestPopTempStackSlotsTest>(TestFactoryImpl::<CodeGeneratorTestPopTempStackSlotsTest>::new_code_generator_test_pop_temp_stack_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3199,7 +3102,7 @@ pub static CODE_GENERATOR_TEST_POP_TEMP_STACK_SLOTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestPopTempStackSlotsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestPopTempStackSlotsTestVtable {
         destroy: CodeGeneratorTestPopTempStackSlotsTest::destroy,
         delete: |p0| unsafe {
@@ -3283,12 +3186,12 @@ impl CodeGeneratorTestTurboFanFrameSlotAlignmentTest {
                                         isolate,
                                         optional::<OsrHelper>::new(),
                                         NO_SOURCE_POSITION,
-                                        std::ptr::null_mut::<JumpOptimizationInfo>(),
+                                        ptr::null_mut(),
                                         &AssemblerOptions::default(isolate),
                                         builtin::NoBuiltinId,
                                         0,
                                         0,
-                                        std::ptr::null::<i8>()
+                                        ptr::null()
                                     )
                                 );
                                 // finish_frame() has now run via CodeGenerator's constructor.
@@ -3317,7 +3220,7 @@ pub static CODE_GENERATOR_TEST_TURBO_FAN_FRAME_SLOT_ALIGNMENT_TEST_TEST_INFO: rt
 
 pub unsafe fn start_code_generator_test_turbo_fan_frame_slot_alignment_test_test_info() {
     *CODE_GENERATOR_TEST_TURBO_FAN_FRAME_SLOT_ALIGNMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TurboFanFrameSlotAlignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1730)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1730), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1730), UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestTurboFanFrameSlotAlignmentTest>, UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest>(TestFactoryImpl::<CodeGeneratorTestTurboFanFrameSlotAlignmentTest>::new_code_generator_test_turbo_fan_frame_slot_alignment_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TurboFanFrameSlotAlignment".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1730)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1730), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1730), UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestTurboFanFrameSlotAlignmentTest>(TestFactoryImpl::<CodeGeneratorTestTurboFanFrameSlotAlignmentTest>::new_code_generator_test_turbo_fan_frame_slot_alignment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3349,7 +3252,7 @@ pub static CODE_GENERATOR_TEST_TURBO_FAN_FRAME_SLOT_ALIGNMENT_TEST_VTABLE: rt::C
     rt::VTable<CodeGeneratorTestTurboFanFrameSlotAlignmentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestTurboFanFrameSlotAlignmentTestVtable {
         destroy: CodeGeneratorTestTurboFanFrameSlotAlignmentTest::destroy,
         delete: |p0| unsafe {
@@ -3380,10 +3283,10 @@ impl CodeGeneratorTestGapMoveCycleMixedRepTest {
             rt::object!(local_zone = Zone::construct(Isolate::allocator(isolate), c"operator()".as_ptr()));
             let zone = local_zone;
             let mut sig_builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
-            SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut sig_builder, MachineType::IntPtr());
+            SignatureBuilder::add_return(&raw mut sig_builder, MachineType::IntPtr());
             let desc = Linkage::get_simplified_c_descriptor(
                 zone,
-                SignatureBuilder::<MachineSignature, MachineType>::get(&raw const sig_builder),
+                SignatureBuilder::get(&raw const sig_builder),
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -3426,13 +3329,13 @@ impl CodeGeneratorTestGapMoveCycleMixedRepTest {
             let range = CallDescriptor::callee_saved_registers(desc);
             let mut begin = range.begin();
             let end = range.end();
-            while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-                let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+            while RegListBaseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseIterator::deref(&raw mut begin);
                 if RegisterConfiguration::is_allocatable_general_code(config, reg.base.code() as i32) {
                     BitVector::add(allocated_regs, reg.base.code() as i32);
                     break;
                 }
-                RegListBaseIterator::<Register>::inc(&raw mut begin);
+                RegListBaseIterator::inc(&raw mut begin);
             }
             Frame::set_allocated_registers(frame, allocated_regs);
             let allocated_double_regs =
@@ -3573,10 +3476,10 @@ impl CodeGeneratorTestGapMoveCycleMixedRepTest {
             }
             InstructionSequence::add_instruction(sequence, cycle_nop);
             let checks: [pair<i32, isize>; 4] = [
-                pair::<i32, isize>::with_u1(pad_slot0, TEST_BODY_CANARY0),
-                pair::<i32, isize>::with_u1(pad_slot1, TEST_BODY_CANARY1),
-                pair::<i32, isize>::with_u1(pad_slot2, TEST_BODY_CANARY2),
-                pair::<i32, isize>::with_t1(s1_hi_slot, TEST_BODY_PAYLOAD),
+                pair::with_u1(pad_slot0, TEST_BODY_CANARY0),
+                pair::with_u1(pad_slot1, TEST_BODY_CANARY1),
+                pair::with_u1(pad_slot2, TEST_BODY_CANARY2),
+                pair::with_t1(s1_hi_slot, TEST_BODY_PAYLOAD),
             ];
             let pair { first: slot_to_read, second: expected_val } =
                 *(&raw const checks as *const pair<i32, isize>).offset(check_slot_idx as isize);
@@ -3594,11 +3497,11 @@ impl CodeGeneratorTestGapMoveCycleMixedRepTest {
                 zone,
                 ArchOpcode::ArchRet as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 arraysize!(ret_inputs),
                 &raw mut ret_inputs as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             );
             let pre_ret = Instruction::get_or_create_parallel_move(ret_instr, GapPosition::START, zone);
             ParallelMove::add_move(
@@ -3634,16 +3537,16 @@ impl CodeGeneratorTestGapMoveCycleMixedRepTest {
                     isolate,
                     optional::<OsrHelper>::new(),
                     NO_SOURCE_POSITION,
-                    std::ptr::null_mut::<JumpOptimizationInfo>(),
+                    ptr::null_mut(),
                     &AssemblerOptions::default(isolate),
                     builtin::NoBuiltinId,
                     0,
                     0,
-                    std::ptr::null::<i8>()
+                    ptr::null()
                 )
             );
             CodeGenerator::assemble_code(codegen);
-            let code = DirectHandle::<Code>::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
+            let code = DirectHandle::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
             let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_code(isolate, code.deref());
             let _cmp = cmp_eq_impl_isize(expected_val, GeneratedCode::<unsafe fn() -> isize>::call_isize(&raw mut fn_));
             rt::check!(_cmp, v8_fatal, c"expected_val == fn.Call()");
@@ -3696,7 +3599,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_REP_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_code_generator_test_gap_move_cycle_mixed_rep_test_test_info() {
     *CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_REP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveCycleMixedRep".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1774)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1774), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1774), UniquePtrCodeGeneratorTestGapMoveCycleMixedRepTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestGapMoveCycleMixedRepTest>, UniquePtrCodeGeneratorTestGapMoveCycleMixedRepTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveCycleMixedRepTest>::new_code_generator_test_gap_move_cycle_mixed_rep_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveCycleMixedRep".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1774)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1774), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 1774), UniquePtrCodeGeneratorTestGapMoveCycleMixedRepTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestGapMoveCycleMixedRepTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveCycleMixedRepTest>::new_code_generator_test_gap_move_cycle_mixed_rep_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3749,7 +3652,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_REP_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestGapMoveCycleMixedRepTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestGapMoveCycleMixedRepTestVtable {
         destroy: CodeGeneratorTestGapMoveCycleMixedRepTest::destroy,
         delete: |p0| unsafe {
@@ -3780,10 +3683,10 @@ impl CodeGeneratorTestGapMoveCycleMixedGpRepTest {
             rt::object!(local_zone = Zone::construct(Isolate::allocator(isolate), c"operator()".as_ptr()));
             let zone = local_zone;
             let mut sig_builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
-            SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut sig_builder, MachineType::Uint64());
+            SignatureBuilder::add_return(&raw mut sig_builder, MachineType::Uint64());
             let desc = Linkage::get_simplified_c_descriptor(
                 zone,
-                SignatureBuilder::<MachineSignature, MachineType>::get(&raw const sig_builder),
+                SignatureBuilder::get(&raw const sig_builder),
                 <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                     CallDescriptorFlag::InitializeRootRegister,
                 ),
@@ -3825,8 +3728,8 @@ impl CodeGeneratorTestGapMoveCycleMixedGpRepTest {
                     break;
                 }
             }
-            check_ne!(r0_code, -1, c"r0_code != -1");
-            check_ne!(r1_code, -1, c"r1_code != -1");
+            check_ne_2!(r0_code, -1, c"r0_code != -1");
+            check_ne_2!(r1_code, -1, c"r1_code != -1");
             let allocated_regs =
                 Zone::make_bit_vector(zone, RegisterConfiguration::num_general_registers(config), zone);
             BitVector::add(allocated_regs, r0_code);
@@ -3834,13 +3737,13 @@ impl CodeGeneratorTestGapMoveCycleMixedGpRepTest {
             let range = CallDescriptor::callee_saved_registers(desc);
             let mut begin = range.begin();
             let end = range.end();
-            while RegListBaseIterator::<Register>::ne(&raw mut begin, end) {
-                let reg = RegListBaseIterator::<Register>::deref(&raw mut begin);
+            while RegListBaseIterator::ne(&raw mut begin, end) {
+                let reg = RegListBaseIterator::deref(&raw mut begin);
                 if RegisterConfiguration::is_allocatable_general_code(config, reg.base.code() as i32) {
                     BitVector::add(allocated_regs, reg.base.code() as i32);
                     break;
                 }
-                RegListBaseIterator::<Register>::inc(&raw mut begin);
+                RegListBaseIterator::inc(&raw mut begin);
             }
             Frame::set_allocated_registers(frame, allocated_regs);
             Frame::set_allocated_double_registers(
@@ -3912,11 +3815,11 @@ impl CodeGeneratorTestGapMoveCycleMixedGpRepTest {
                 zone,
                 ArchOpcode::ArchRet as u32,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
                 arraysize!(ret_inputs),
                 &raw mut ret_inputs as *mut InstructionOperand,
                 0,
-                std::ptr::null_mut::<InstructionOperand>(),
+                ptr::null_mut(),
             );
             let pre_ret = Instruction::get_or_create_parallel_move(ret_instr, GapPosition::START, zone);
             ParallelMove::add_move(
@@ -3950,16 +3853,16 @@ impl CodeGeneratorTestGapMoveCycleMixedGpRepTest {
                     isolate,
                     optional::<OsrHelper>::new(),
                     NO_SOURCE_POSITION,
-                    std::ptr::null_mut::<JumpOptimizationInfo>(),
+                    ptr::null_mut(),
                     &AssemblerOptions::default(isolate),
                     builtin::NoBuiltinId,
                     0,
                     0,
-                    std::ptr::null::<i8>()
+                    ptr::null()
                 )
             );
             CodeGenerator::assemble_code(codegen);
-            let code = DirectHandle::<Code>::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
+            let code = DirectHandle::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
             let mut fn_ = GeneratedCode::<unsafe fn() -> usize>::from_code(isolate, code.deref());
             check_eq_3!(
                 payload,
@@ -4019,7 +3922,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_GP_REP_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_code_generator_test_gap_move_cycle_mixed_gp_rep_test_test_info() {
     *CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_GP_REP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveCycleMixedGpRep".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2048)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2048), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2048), UniquePtrCodeGeneratorTestGapMoveCycleMixedGpRepTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestGapMoveCycleMixedGpRepTest>, UniquePtrCodeGeneratorTestGapMoveCycleMixedGpRepTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveCycleMixedGpRepTest>::new_code_generator_test_gap_move_cycle_mixed_gp_rep_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveCycleMixedGpRep".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2048)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2048), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2048), UniquePtrCodeGeneratorTestGapMoveCycleMixedGpRepTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestGapMoveCycleMixedGpRepTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveCycleMixedGpRepTest>::new_code_generator_test_gap_move_cycle_mixed_gp_rep_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4065,7 +3968,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_CYCLE_MIXED_GP_REP_TEST_VTABLE: rt::Cons
     rt::VTable<CodeGeneratorTestGapMoveCycleMixedGpRepTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestGapMoveCycleMixedGpRepTestVtable {
         destroy: CodeGeneratorTestGapMoveCycleMixedGpRepTest::destroy,
         delete: |p0| unsafe {
@@ -4124,10 +4027,10 @@ impl GapMoveTempSlotHarness {
     #[inline]
     pub unsafe fn create_descriptor(zone: *mut Zone) -> *mut CallDescriptor {
         let mut sig_builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
-        SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut sig_builder, MachineType::IntPtr());
+        SignatureBuilder::add_return(&raw mut sig_builder, MachineType::IntPtr());
         Linkage::get_simplified_c_descriptor(
             zone,
-            SignatureBuilder::<MachineSignature, MachineType>::get(&raw const sig_builder),
+            SignatureBuilder::get(&raw const sig_builder),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
                 CallDescriptorFlag::InitializeRootRegister,
             ),
@@ -4263,10 +4166,10 @@ impl GapMoveTempSlotHarness {
     #[inline]
     pub unsafe fn multi_cycle_check(this: *const Self, check_idx: i32) -> pair<i32, isize> {
         let checks: [pair<i32, isize>; 4] = [
-            pair::<i32, isize>::with_u1((*this).multi_base, GAP_TEMP_VAL2 as isize),
-            pair::<i32, isize>::with_u1((*this).multi_base.wrapping_add(1), GAP_TEMP_VAL0 as isize),
-            pair::<i32, isize>::with_u1((*this).multi_base.wrapping_add(2), GAP_TEMP_VAL0 as isize),
-            pair::<i32, isize>::with_u1((*this).multi_base.wrapping_add(3), GAP_TEMP_VAL1 as isize),
+            pair::with_u1((*this).multi_base, GAP_TEMP_VAL2 as isize),
+            pair::with_u1((*this).multi_base.wrapping_add(1), GAP_TEMP_VAL0 as isize),
+            pair::with_u1((*this).multi_base.wrapping_add(2), GAP_TEMP_VAL0 as isize),
+            pair::with_u1((*this).multi_base.wrapping_add(3), GAP_TEMP_VAL1 as isize),
         ];
         *(&raw const checks as *const pair<i32, isize>).offset(check_idx as isize)
     }
@@ -4289,11 +4192,11 @@ impl GapMoveTempSlotHarness {
             &raw mut (*this).zone,
             ArchOpcode::ArchRet as u32,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
             arraysize!(ret_inputs),
             &raw mut ret_inputs as *mut InstructionOperand,
             0,
-            std::ptr::null_mut::<InstructionOperand>(),
+            ptr::null_mut(),
         );
         ParallelMove::add_move(
             Instruction::get_or_create_parallel_move(ret_instr, GapPosition::START, &raw mut (*this).zone),
@@ -4310,7 +4213,7 @@ impl GapMoveTempSlotHarness {
         InstructionSequence::end_block(&raw mut (*this).sequence, RpoNumber::from_int(0));
         rt::object!(
             info = OptimizedCompilationInfo::construct(
-                string_view::from_s(name),
+                string_view::from_value(name),
                 &raw mut (*this).zone,
                 CodeKind::FOR_TESTING,
                 builtin::NoBuiltinId
@@ -4326,16 +4229,16 @@ impl GapMoveTempSlotHarness {
                 (*this).isolate,
                 optional::<OsrHelper>::new(),
                 NO_SOURCE_POSITION,
-                std::ptr::null_mut::<JumpOptimizationInfo>(),
+                ptr::null_mut(),
                 &AssemblerOptions::default((*this).isolate),
                 builtin::NoBuiltinId,
                 0,
                 0,
-                std::ptr::null::<i8>()
+                ptr::null()
             )
         );
         CodeGenerator::assemble_code(codegen);
-        let code = DirectHandle::<Code>::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
+        let code = DirectHandle::from_handle(CodeGenerator::finalize_code(codegen).to_handle_checked());
         let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_code((*this).isolate, code.deref());
         let _cmp = cmp_eq_impl_isize(expected, GeneratedCode::<unsafe fn() -> isize>::call_isize(&raw mut fn_));
         rt::check!(_cmp, v8_fatal, c"expected == fn.Call()");
@@ -4472,11 +4375,11 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest {
                     zone,
                     ArchOpcode::ArchCallCFunction as u32,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                     arraysize!(call_inputs),
                     &raw mut call_inputs as *mut InstructionOperand,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                 );
                 Instruction::mark_as_call(call);
                 call
@@ -4519,9 +4422,9 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest {
                     break 'at_once GapMoveTempSlotHarness::multi_cycle_check(h, check_idx);
                 }
                 let checks: [pair<i32, isize>; 3] = [
-                    pair::<i32, isize>::with_u1(s1_slot, GAP_TEMP_VAL2 as isize),
-                    pair::<i32, isize>::with_u1(s2_slot, GAP_TEMP_VAL0 as isize),
-                    pair::<i32, isize>::with_u1(s3_slot, GAP_TEMP_VAL1 as isize),
+                    pair::with_u1(s1_slot, GAP_TEMP_VAL2 as isize),
+                    pair::with_u1(s2_slot, GAP_TEMP_VAL0 as isize),
+                    pair::with_u1(s3_slot, GAP_TEMP_VAL1 as isize),
                 ];
                 *(&raw const checks as *const pair<i32, isize>).offset(check_idx as isize)
             };
@@ -4617,7 +4520,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_PREPARE_CALL_C_FUN
 
 pub unsafe fn start_code_generator_test_gap_move_temp_stack_slot_after_prepare_call_c_function_test_test_info() {
     *CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_PREPARE_CALL_C_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveTempStackSlotAfterPrepareCallCFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2406)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2406), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2406), UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest>, UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest>::new_code_generator_test_gap_move_temp_stack_slot_after_prepare_call_c_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveTempStackSlotAfterPrepareCallCFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2406)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2406), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2406), UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest>::new_code_generator_test_gap_move_temp_stack_slot_after_prepare_call_c_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4665,7 +4568,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_PREPARE_CALL_C_FUN
     rt::VTable<CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTestVtable {
         destroy: CodeGeneratorTestGapMoveTempStackSlotAfterPrepareCallCFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -4725,9 +4628,9 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest {
                     1,
                     &raw mut sp_out,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                 );
                 GapMoveTempSlotHarness::init_multi_slots(
                     h,
@@ -4749,7 +4652,7 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest {
                     arraysize!(sub_inputs),
                     &raw mut sub_inputs as *mut InstructionOperand,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                 );
                 ParallelMove::add_move(
                     Instruction::get_or_create_parallel_move(sub_sp, GapPosition::START, zone),
@@ -4764,11 +4667,11 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest {
                         zone,
                         ArchOpcode::ArchSetStackPointer as u32,
                         0,
-                        std::ptr::null_mut::<InstructionOperand>(),
+                        ptr::null_mut(),
                         1,
                         &raw mut set_sp_in,
                         0,
-                        std::ptr::null_mut::<InstructionOperand>(),
+                        ptr::null_mut(),
                     ),
                 );
                 let cycle_nop = Instruction::make(zone, ArchOpcode::ArchNop as u32);
@@ -4782,11 +4685,11 @@ impl CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest {
                     zone,
                     ArchOpcode::ArchSetStackPointer as u32,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                     1,
                     &raw mut set_sp_in,
                     0,
-                    std::ptr::null_mut::<InstructionOperand>(),
+                    ptr::null_mut(),
                 );
                 ParallelMove::add_move(
                     Instruction::get_or_create_parallel_move(restore_sp, GapPosition::START, zone),
@@ -4808,7 +4711,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_SET_STACK_POINTER_
 
 pub unsafe fn start_code_generator_test_gap_move_temp_stack_slot_after_set_stack_pointer_test_test_info() {
     *CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_SET_STACK_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveTempStackSlotAfterSetStackPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2583)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2583), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2583), UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest>, UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest>::new_code_generator_test_gap_move_temp_stack_slot_after_set_stack_pointer_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GapMoveTempStackSlotAfterSetStackPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2583)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2583), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2583), UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest>(TestFactoryImpl::<CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest>::new_code_generator_test_gap_move_temp_stack_slot_after_set_stack_pointer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4845,7 +4748,7 @@ pub static CODE_GENERATOR_TEST_GAP_MOVE_TEMP_STACK_SLOT_AFTER_SET_STACK_POINTER_
     rt::VTable<CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTestVtable {
         destroy: CodeGeneratorTestGapMoveTempStackSlotAfterSetStackPointerTest::destroy,
         delete: |p0| unsafe {
@@ -4864,9 +4767,9 @@ pub unsafe fn allocate_native_module(isolate: *mut Isolate, code_size: usize) ->
     WasmModule::construct(p);
     rt::scoped!(
         shared_ptr<WasmModule>,
-        module = <shared_ptr<WasmModule>>::with_p::<
-            unique_ptr<WasmModule, default_delete<WasmModule>>,
+        module = <shared_ptr<WasmModule>>::with_ptr::<
             WasmModule,
+            unique_ptr<WasmModule, default_delete<WasmModule>>,
             shared_ptr_shared_ptr_default_delete<WasmModule, WasmModule>,
         >(p)
     );
@@ -4911,25 +4814,16 @@ impl CodeGeneratorTestRegress1171759Test {
         );
         // Make the first parameter slots double width.
         for _ in 0..double_params {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(
-                &raw mut builder,
-                ValueType::for_(MachineType::Float64()),
-            );
+            SignatureBuilder::add_param(&raw mut builder, ValueType::for_(MachineType::Float64()));
         }
         // Allocate a single parameter.
-        SignatureBuilder::<FunctionSig, ValueType>::add_param(
-            &raw mut builder,
-            ValueType::for_(MachineType::Float32()),
-        );
+        SignatureBuilder::add_param(&raw mut builder, ValueType::for_(MachineType::Float32()));
         // Allocate a double parameter which should create a stack gap.
-        SignatureBuilder::<FunctionSig, ValueType>::add_param(
-            &raw mut builder,
-            ValueType::for_(MachineType::Float64()),
-        );
-        SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, ValueType::for_(MachineType::Int32()));
-        let desc = get_wasm_call_descriptor::<ValueType>(
+        SignatureBuilder::add_param(&raw mut builder, ValueType::for_(MachineType::Float64()));
+        SignatureBuilder::add_return(&raw mut builder, ValueType::for_(MachineType::Int32()));
+        let desc = get_wasm_call_descriptor(
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder),
+            SignatureBuilder::get(&raw const builder),
             WasmCallKind::WasmIndirectFunction,
             false,
         );
@@ -4984,7 +4878,7 @@ impl CodeGeneratorTestRegress1171759Test {
         );
         // Generate a minimal calling function, to push stack arguments.
         rt::object!(
-            mt = RawMachineAssemblerTester::<i32>::construct_i32(
+            mt = RawMachineAssemblerTester::<i32>::construct(
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
             )
@@ -4993,10 +4887,8 @@ impl CodeGeneratorTestRegress1171759Test {
             rt::base_after::<CallHelper<i32>, _, _>(mt),
             code_pointer.value() as isize,
         );
-        let dummy_context = RawMachineAssembler::pointer_constant(
-            rt::base_after::<CallHelper<i32>, _, _>(mt),
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        let dummy_context =
+            RawMachineAssembler::pointer_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), ptr::null_mut());
         let double_slot = RawMachineAssembler::float64_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), 0.0);
         let single_slot_that_creates_gap =
             RawMachineAssembler::float32_constant(rt::base_after::<CallHelper<i32>, _, _>(mt), 0.0);
@@ -5029,7 +4921,7 @@ impl CodeGeneratorTestRegress1171759Test {
             &raw mut call_inputs as *const *mut Node,
         );
         RawMachineAssembler::return_(rt::base_after::<CallHelper<i32>, _, _>(mt), call);
-        check_eq!(0, CallHelper::<i32>::call(mt as *mut CallHelper<i32>), c"0 == mt.Call()");
+        check_eq!(0, CallHelper::call(mt as *mut CallHelper<i32>), c"0 == mt.Call()");
         WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), code_pointer);
     }
 }
@@ -5038,7 +4930,7 @@ pub static CODE_GENERATOR_TEST_REGRESS_1171759_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_code_generator_test_regress_1171759_test_test_info() {
     *CODE_GENERATOR_TEST_REGRESS_1171759_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress_1171759".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2676)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2676), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2676), UniquePtrCodeGeneratorTestRegress1171759Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeGeneratorTestRegress1171759Test>, UniquePtrCodeGeneratorTestRegress1171759Test>(TestFactoryImpl::<CodeGeneratorTestRegress1171759Test>::new_code_generator_test_regress_1171759_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Regress_1171759".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2676)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2676), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(), 2676), UniquePtrCodeGeneratorTestRegress1171759Test::release(&mut rt::scoped(make_unique::<_, UniquePtrCodeGeneratorTestRegress1171759Test>(TestFactoryImpl::<CodeGeneratorTestRegress1171759Test>::new_code_generator_test_regress_1171759_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5072,7 +4964,7 @@ pub static CODE_GENERATOR_TEST_REGRESS1171759_TEST_VTABLE: rt::Const<(
     rt::VTable<CodeGeneratorTestRegress1171759TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CodeGeneratorTestRegress1171759TestVtable {
         destroy: CodeGeneratorTestRegress1171759Test::destroy,
         delete: |p0| unsafe {

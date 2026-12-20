@@ -29,13 +29,14 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock-internal-utils.cc
 
+use std::ptr;
 use crate::imports::cout;
 use crate::lib::array::array;
 use crate::lib::ctype::isspace;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{flush, ostream, print_str, print_string};
-use crate::lib::string::{add_copy, add_str, add_str_string, eq_str, string};
+use crate::lib::string::{add_str, add_string, add_string_string_copy, eq_str, string};
 use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
     ERROR_VERBOSITY, FailureReporterInterface, FailureType, INFO_VERBOSITY, LogSeverity, WithoutMatchers, assert_,
@@ -55,9 +56,7 @@ pub unsafe fn join_as_key_value_tuple(
     names: *const vector<*const i8, allocator<*const i8>>,
     values: *const vector<string, allocator<string>>,
 ) {
-    if !is_true(
-        vector::<*const i8, allocator<*const i8>>::size(names) == vector::<string, allocator<string>>::size(values),
-    ) {
+    if !is_true(vector::size(names) == vector::<string, allocator<string>>::size_string(values)) {
         {
             rt::temp!(t, GTestLog);
             GTestLog::construct(
@@ -69,25 +68,22 @@ pub unsafe fn join_as_key_value_tuple(
             print_str(GTestLog::get_stream(t.live()), c"Condition names.size() == values.size() failed. ".as_ptr());
         }
     }
-    if vector::<string, allocator<string>>::empty(values) {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if vector::<string, allocator<string>>::empty_string(values) {
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let build_one = move |ret: *mut string, i: usize| {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        add_str_string(
+        add_string(
             t_2.p(),
             {
-                *t.p() = string::with_s(
-                    *vector::<*const i8, allocator<*const i8>>::index(names, i),
-                    rt::zeroed!(allocator<i8>),
-                );
+                *t.p() = string::with_value(*vector::index(names, i), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c": ".as_ptr(),
         );
-        add_copy(ret, t_2.live(), vector::<string, allocator<string>>::index(values, i));
+        add_string_string_copy(ret, t_2.live(), vector::<string, allocator<string>>::index_string(values, i));
     };
     {
         rt::temp!(t, string);
@@ -98,7 +94,7 @@ pub unsafe fn join_as_key_value_tuple(
     }
     let _result = rt::guard(ret);
     let mut i: usize = 1;
-    while i < vector::<string, allocator<string>>::size(values) {
+    while i < vector::<string, allocator<string>>::size_string(values) {
         string::add_assign_2(ret, c", ".as_ptr());
         {
             rt::temp!(t, string);
@@ -175,7 +171,7 @@ impl GoogleTestFailureReporter {
                 },
                 file,
                 line,
-                string::c_str(message),
+                string::c_str_i8(message),
             );
             AssertHelper::assign(t_2.live(), a);
         }
@@ -196,7 +192,7 @@ pub struct GoogleTestFailureReporterVtable {
 pub static GOOGLE_TEST_FAILURE_REPORTER_VTABLE: rt::Const<(rt::VTable<GoogleTestFailureReporterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GoogleTestFailureReporterVtable {
             destroy: GoogleTestFailureReporter::destroy,
             delete: |p0| unsafe {
@@ -270,7 +266,7 @@ pub unsafe fn log(severity: LogSeverity, message: *const string, stack_frames_to
         // In opt mode, we have to be conservative and skip no stack frame.
         let actual_to_skip: i32 = 0;
         // Appends a new-line to message if it doesn't end with one.
-        if !string::empty(message) && *string::rbegin(message).deref() as u8 != b'\n' {
+        if !string::empty(message) && *string::rbegin(message).deref_2::<*const i8, 0>() as u8 != b'\n' {
             print_str(cout.p(), c"\n".as_ptr());
         }
         {
@@ -289,7 +285,7 @@ impl WithoutMatchers {
 }
 
 pub unsafe fn illegal_do_default(file: *const i8, line: i32) {
-    assert_(false, file, line, &rt::scoped(string::with_s(c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+    assert_(false, file, line, &rt::scoped(string::with_value(c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
 }
 
 pub static UN_BASE64: rt::Const<array<i8, 256>> = rt::Const::new(array::<i8, 256> { __elems: rt::chars(b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>A>A?456789:;<=AAAAAAA\0\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19AAAA?A\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA") });
@@ -302,7 +298,7 @@ pub unsafe fn base64_unescape(encoded: *const string, decoded: *mut string) -> b
     let mut dst: i8 = 0;
     let mut begin = string::begin(encoded);
     let end = string::end(encoded);
-    while !eq_wrap_iter_wrap_iter::<i8>(begin, end) {
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         'next: {
             let src = *begin.deref() as i32;
             if isspace(src) != 0 || src == b'=' as i32 {

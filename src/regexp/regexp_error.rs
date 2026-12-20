@@ -86,6 +86,7 @@ pub static ERROR_STRINGS: rt::Const<[*const i8; 34]> = rt::Const::new([
     c"Unsupported Bytecode".as_ptr(),
 ]);
 
+// DCHECK_LT(error, Error::NumErrors);
 pub unsafe fn error_string(error: Error) -> *const i8 {
     *(ERROR_STRINGS.p() as *const *const i8).offset(error as i32 as isize)
 }

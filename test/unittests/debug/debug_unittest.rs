@@ -27,6 +27,8 @@
 //
 // From test/unittests/debug/debug-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::{v8_data, v8_primitive};
 use crate::include::v8_container::{Array, Map, Set};
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
@@ -34,7 +36,6 @@ use crate::include::v8_data::Data;
 use crate::include::v8_debug::StackTrace;
 use crate::include::v8_exception::{Exception, TryCatch};
 use crate::include::v8_external::External;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_internal::MB;
@@ -47,21 +48,18 @@ use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLoca
 use crate::include::v8_locker::{Locker, Unlocker};
 use crate::include::v8_maybe::{Maybe, just, just_copy};
 use crate::include::v8_message::{Message, ScriptOrigin};
-use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
-use crate::include::v8_primitive::{Integer, Name, NewStringType, Number, Utf8Value, false_, true_, undefined};
+use crate::include::v8_primitive::{Integer, NewStringType, Number, Utf8Value, false_, true_, undefined};
 use crate::include::v8_promise::{Promise, PromiseResolver, PromiseState};
-use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, Module, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource,
-    UnboundScript,
-};
+use crate::include::v8_script::{Module, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource, UnboundScript};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::unique;
+use crate::lib::algorithm::{__unwrap_iter_impl, sort};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
@@ -164,28 +162,27 @@ use crate::lib::memory::{
 };
 use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
 use crate::lib::span::span;
-use crate::lib::string::{add, add_str_string, eq_str, string, strstr_str};
+use crate::lib::string::{add_string, add_string_string, eq_str, string, strstr_str};
 use crate::lib::unordered_map::UnorderedMapI32ScriptType;
 use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::{VectorJSFunctionHandle, VectorScriptGlobal, VectorScriptHandle, eq, vector};
 use crate::src::api::api::{Utils, register_extension, to_api_handle, validate_callback_info_value};
 use crate::src::base::enum_set::BreakReasons;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_4, check_gt, check_gt_4, check_le_2, check_with_msg, cmp_eq_impl_i32,
+    check, check_eq, check_eq_2, check_eq_4, check_gt, check_gt_2, check_le_2, check_with_msg, cmp_eq_impl_i32,
     cmp_eq_impl_i32_2, cmp_eq_impl_i32_lhs, cmp_eq_impl_local, cmp_eq_impl_object_2, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{Use, arraysize, use_};
 use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, BlockingBehavior, NO_SOURCE_POSITION, RELEASE_STORE, TAGGED_SIZE,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_isize_3, cmp_eq_impl_promise_state, cmp_eq_impl_u32};
 use crate::src::copies::include::v8_maybe::nothing_i32;
-use crate::src::copies::lib::algorithm::sort_string;
 use crate::src::debug::{debug_interface, debug_scopes, interface_types};
 use crate::src::debug::debug::{
     BreakIterator, BreakLocation, Debug, DebugInfoCollection, DebugInfoCollectionIterator, DisableBreak,
@@ -203,8 +200,9 @@ use crate::src::debug::debug_property_iterator::DebugPropertyIterator;
 use crate::src::debug::debug_stack_trace_iterator::DebugStackTraceIterator;
 use crate::src::debug::interface_types::{BreakLocationType, CoverageMode, Location};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
-use crate::src::execution::{isolate, microtask_queue};
+use crate::src::execution::isolate;
 use crate::src::execution::frames::DebuggableStackFrameIterator;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, handle};
@@ -218,25 +216,24 @@ use crate::src::objects::{objects, script};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::debug_objects::{BreakPoint, DebugInfo};
+use crate::src::objects::debug_objects::BreakPoint;
 use crate::src::objects::fixed_array::{
     DEFAULT_MODE, FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBaseProtectedFixedArray,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::heap_object::{HeapObject, is_debug_info, is_js_function_heap_object, is_string};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::script::{ScriptIterator, ScriptType};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
-use crate::src::objects::trusted_object::TrustedObject;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::{JSAny, Union};
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::test_::shared::copies::lib::memory;
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_str;
 use crate::test_::unittests::api::api_test_utils::{
@@ -244,6 +241,7 @@ use crate::test_::unittests::api::api_test_utils::{
     default_array_buffer_allocator, disable_debugger, enable_debugger, expect_boolean, expect_int32, v8_num, v8_str,
     v8_str_isolate,
 };
+use crate::test_::unittests::copies::lib::algorithm::unique;
 use crate::test_::unittests::copies::lib::memory::make_unique_0_frame_inspector;
 use crate::test_::unittests::copies::src::base::logging::{
     cmp_eq_impl_scope_type, cmp_eq_impl_script_type, cmp_eq_impl_string_2,
@@ -270,12 +268,9 @@ pub unsafe fn compile_function(isolate: *mut Isolate, source: *const i8, functio
     compile_run_checked(isolate, source);
     let name = v8_str_isolate(isolate, function_name);
     let context = Isolate::get_current_context(isolate);
-    let mut maybe_function = Object::get(
-        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
-        context,
-        Local::<Value>::from_local(name),
-    );
-    Local::cast(MaybeLocal::<Value>::to_local_checked(&raw mut maybe_function))
+    let mut maybe_function =
+        Object::get(Local::arrow(&Context::global(Local::arrow(&raw const context))), context, Local::from_local(name));
+    Local::cast(MaybeLocal::<Value>::to_local_checked_value(&raw mut maybe_function))
 }
 
 /// Compile and run the supplied source and return the requested function.
@@ -289,9 +284,9 @@ pub unsafe fn compile_function_local_context(
 
 /// Is there any debug info for the function?
 pub unsafe fn has_break_info(fun: Local<Function>) -> bool {
-    let f = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&raw const fun)),
-    );
+    let f = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&raw const fun),
+    ));
     SharedFunctionInfo::has_break_info(
         JSFunction::shared(f.arrow().arrow().arrow()).arrow(),
         isolate::Isolate::Current(),
@@ -301,21 +296,21 @@ pub unsafe fn has_break_info(fun: Local<Function>) -> bool {
 /// Set a break point in a function with a position relative to function start,
 /// and return the associated break point number.
 pub unsafe fn set_break_point(fun: Local<Function>, mut position: i32, condition: *const i8) -> Handle<BreakPoint> {
-    let function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&raw const fun)),
-    );
+    let function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&raw const fun),
+    ));
     let v = SharedFunctionInfo::start_position(JSFunction::shared(function.arrow().arrow().arrow()).arrow());
     position = position.wrapping_add(v);
     let isolate = isolate::Isolate::Current();
     let condition_string = DirectHandle::<String>::from_handle(if !condition.is_null() {
-        FactoryBase::<Factory>::new_string_from_ascii_checked(
+        FactoryBase::new_string_from_ascii_checked(
             isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             condition,
             AllocationType::Young,
         )
     } else {
-        Handle::<String>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        Handle::<String>::from_handle(FactoryBase::<Factory>::empty_string(
+            isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     });
     let debug = isolate::Isolate::debug(isolate);
@@ -329,11 +324,11 @@ pub unsafe fn set_break_point(fun: Local<Function>, mut position: i32, condition
     );
     Debug::set_breakpoint(
         debug,
-        handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(
+        handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
             JSFunction::shared(function.arrow().arrow().arrow()),
             isolate,
         ),
-        DirectHandle::<BreakPoint>::from_handle(break_point),
+        DirectHandle::from_handle(break_point),
         &raw mut position,
     );
     break_point
@@ -369,21 +364,18 @@ pub unsafe fn get_debugged_functions() -> DirectHandle<ProtectedFixedArray> {
     let infos = &raw mut (*isolate::Isolate::debug(isolate)).debug_infos;
     let count = DebugInfoCollection::size(infos) as i32;
     let debugged_functions =
-        DirectHandle::<ProtectedFixedArray>::from_handle(FactoryBase::<Factory>::new_protected_fixed_array::<
-            isolate::Isolate,
-            Heap,
-        >(
+        DirectHandle::from_handle(FactoryBase::<Factory>::new_protected_fixed_array::<isolate::Isolate, Heap>(
             isolate::Isolate::factory(isolate::Isolate::Current()) as *mut FactoryBase<Factory>,
             count as u32,
         ));
     let mut i: i32 = 0;
     let mut it = DebugInfoCollectionIterator::new(infos);
     while it.has_next() {
-        let debug_info = DirectHandle::<DebugInfo>::with_object(it.next(), isolate);
+        let debug_info = DirectHandle::with_object(it.next(), isolate);
         TaggedArrayBaseProtectedFixedArray::set_value(
             debugged_functions.arrow().arrow().arrow() as *mut TaggedArrayBaseProtectedFixedArray,
             i as u32,
-            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<DebugInfo>(debug_info.deref()),
+            TaggedUnion::from_tagged(debug_info.deref()),
             DEFAULT_MODE,
         );
         i = i.wrapping_add(1);
@@ -397,7 +389,7 @@ pub unsafe fn get_debugged_functions() -> DirectHandle<ProtectedFixedArray> {
 pub unsafe fn check_debugger_unloaded() {
     // Check that the debugger context is cleared and that there is no debug
     // information stored for the debugger.
-    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+    let _cmp = cmp_eq_impl_i32_lhs(
         DebugInfoCollection::size(&raw const (*isolate::Isolate::debug(isolate::Isolate::Current())).debug_infos),
         0,
     );
@@ -505,7 +497,7 @@ pub struct DebugEventCounterVtable {
 pub static DEBUG_EVENT_COUNTER_VTABLE: rt::Const<(rt::VTable<DebugEventCounterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugEventCounterVtable {
             destroy: DebugEventCounter::destroy,
             delete: |p0| unsafe {
@@ -613,7 +605,7 @@ pub static DEBUG_EVENT_BREAK_POINT_COLLECT_GARBAGE_VTABLE: rt::Const<(
     rt::VTable<DebugEventBreakPointCollectGarbageVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugEventBreakPointCollectGarbageVtable {
         destroy: DebugEventBreakPointCollectGarbage::destroy,
         delete: |p0| unsafe {
@@ -713,7 +705,7 @@ pub struct DebugEventBreakVtable {
 
 pub static DEBUG_EVENT_BREAK_VTABLE: rt::Const<(rt::VTable<DebugEventBreakVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugEventBreakVtable {
         destroy: DebugEventBreak::destroy,
         delete: |p0| unsafe {
@@ -802,7 +794,7 @@ impl DebugEventBreakMax {
             // Count the number of breaks.
             *BREAK_POINT_HIT_COUNT.p() = (*BREAK_POINT_HIT_COUNT.p()).wrapping_add(1);
             // Set the break flag again to come back here as soon as possible.
-            Isolate::request_interrupt(v8_isolate, Some(break_right_now), std::ptr::null_mut::<rt::c_void>());
+            Isolate::request_interrupt(v8_isolate, Some(break_right_now), ptr::null_mut());
         } else if *TERMINATE_AFTER_MAX_BREAK_POINT_HIT.p() {
             // Terminate execution after the last break if requested.
             Isolate::terminate_execution(v8_isolate);
@@ -833,7 +825,7 @@ pub struct DebugEventBreakMaxVtable {
 pub static DEBUG_EVENT_BREAK_MAX_VTABLE: rt::Const<(rt::VTable<DebugEventBreakMaxVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugEventBreakMaxVtable {
             destroy: DebugEventBreakMax::destroy,
             delete: |p0| unsafe {
@@ -893,11 +885,7 @@ pub struct DebugTestDebugInfoTest {
 impl DebugTestDebugInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a couple of functions for the test.
@@ -915,7 +903,7 @@ impl DebugTestDebugInfoTest {
         check!(!has_break_info(bar), c"!HasBreakInfo(bar)");
         enable_debugger(LocalContext::isolate(env));
         // One function (foo) is debugged.
-        let bp1 = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
+        let bp1 = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
         check_eq_2!(
             1,
             *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
@@ -926,7 +914,7 @@ impl DebugTestDebugInfoTest {
         check!(has_break_info(foo), c"HasBreakInfo(foo)");
         check!(!has_break_info(bar), c"!HasBreakInfo(bar)");
         // Two functions are debugged.
-        let bp2 = DirectHandle::<BreakPoint>::from_handle(set_break_point(bar, 0, std::ptr::null::<i8>()));
+        let bp2 = DirectHandle::from_handle(set_break_point(bar, 0, ptr::null()));
         check_eq_2!(
             2,
             *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
@@ -967,12 +955,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -990,11 +978,10 @@ pub unsafe fn start_test_info() {
                 308,
             ),
             UniquePtrDebugTestDebugInfoTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<DebugTestDebugInfoTest>, UniquePtrDebugTestDebugInfoTest>(
-                        TestFactoryImpl::<DebugTestDebugInfoTest>::new_debug_test_debug_info_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugInfoTest>(TestFactoryImpl::<
+                    DebugTestDebugInfoTest,
+                >::new_debug_test_debug_info_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1032,7 +1019,7 @@ pub struct DebugTestDebugInfoTestVtable {
 pub static DEBUG_TEST_DEBUG_INFO_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugInfoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugInfoTestVtable {
             destroy: DebugTestDebugInfoTest::destroy,
             delete: |p0| unsafe {
@@ -1057,54 +1044,50 @@ impl DebugTestBreakPointICStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let foo = compile_function_local_context(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1114,12 +1097,12 @@ pub static DEBUG_TEST_BREAK_POINT_IC_STORE_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_debug_test_break_point_ic_store_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_IC_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointICStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1137,10 +1120,7 @@ pub unsafe fn start_debug_test_break_point_ic_store_test_test_info() {
                 345,
             ),
             UniquePtrDebugTestBreakPointICStoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointICStoreTest>,
-                    UniquePtrDebugTestBreakPointICStoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointICStoreTest>(
                     TestFactoryImpl::<DebugTestBreakPointICStoreTest>::new_debug_test_break_point_ic_store_test(),
                 ))
                 .0,
@@ -1177,7 +1157,7 @@ pub struct DebugTestBreakPointICStoreTestVtable {
 pub static DEBUG_TEST_BREAK_POINT_IC_STORE_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestBreakPointICStoreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestBreakPointICStoreTestVtable {
             destroy: DebugTestBreakPointICStoreTest::destroy,
             delete: |p0| unsafe {
@@ -1202,11 +1182,7 @@ impl DebugTestBreakPointConditionTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -1217,7 +1193,7 @@ impl DebugTestBreakPointConditionTest {
         compile_run_str(c"foo()".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, c"a == true".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, c"a == true".as_ptr()));
         compile_run_str(c"foo()".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         compile_run_str(c"a = true".as_ptr());
@@ -1227,7 +1203,7 @@ impl DebugTestBreakPointConditionTest {
         clear_break_point(bp);
         compile_run_str(c"foo()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1237,12 +1213,12 @@ pub static DEBUG_TEST_BREAK_POINT_CONDITION_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_debug_test_break_point_condition_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_CONDITION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointCondition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1260,10 +1236,7 @@ pub unsafe fn start_debug_test_break_point_condition_test_test_info() {
                 376,
             ),
             UniquePtrDebugTestBreakPointConditionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointConditionTest>,
-                    UniquePtrDebugTestBreakPointConditionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointConditionTest>(
                     TestFactoryImpl::<DebugTestBreakPointConditionTest>::new_debug_test_break_point_condition_test(),
                 ))
                 .0,
@@ -1301,7 +1274,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONDITION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointConditionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointConditionTestVtable {
         destroy: DebugTestBreakPointConditionTest::destroy,
         delete: |p0| unsafe {
@@ -1326,11 +1299,7 @@ impl DebugTestBreakPointICLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -1338,43 +1307,43 @@ impl DebugTestBreakPointICLoadTest {
         compile_run_checked(LocalContext::isolate(env), c"bar=1".as_ptr());
         let foo = compile_function_local_context(env, c"function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1384,12 +1353,12 @@ pub static DEBUG_TEST_BREAK_POINT_IC_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_break_point_ic_load_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_IC_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointICLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1407,10 +1376,7 @@ pub unsafe fn start_debug_test_break_point_ic_load_test_test_info() {
                 409,
             ),
             UniquePtrDebugTestBreakPointICLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointICLoadTest>,
-                    UniquePtrDebugTestBreakPointICLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointICLoadTest>(
                     TestFactoryImpl::<DebugTestBreakPointICLoadTest>::new_debug_test_break_point_ic_load_test(),
                 ))
                 .0,
@@ -1447,7 +1413,7 @@ pub struct DebugTestBreakPointICLoadTestVtable {
 pub static DEBUG_TEST_BREAK_POINT_IC_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestBreakPointICLoadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestBreakPointICLoadTestVtable {
             destroy: DebugTestBreakPointICLoadTest::destroy,
             delete: |p0| unsafe {
@@ -1472,11 +1438,7 @@ impl DebugTestBreakPointICCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -1484,43 +1446,43 @@ impl DebugTestBreakPointICCallTest {
         compile_run_checked(LocalContext::isolate(env), c"function bar(){}".as_ptr());
         let foo = compile_function_local_context(env, c"function foo(){bar();}".as_ptr(), c"foo".as_ptr());
         // Run without breakpoints.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1530,12 +1492,12 @@ pub static DEBUG_TEST_BREAK_POINT_IC_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_break_point_ic_call_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_IC_CALL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointICCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1553,10 +1515,7 @@ pub unsafe fn start_debug_test_break_point_ic_call_test_test_info() {
                 441,
             ),
             UniquePtrDebugTestBreakPointICCallTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointICCallTest>,
-                    UniquePtrDebugTestBreakPointICCallTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointICCallTest>(
                     TestFactoryImpl::<DebugTestBreakPointICCallTest>::new_debug_test_break_point_ic_call_test(),
                 ))
                 .0,
@@ -1593,7 +1552,7 @@ pub struct DebugTestBreakPointICCallTestVtable {
 pub static DEBUG_TEST_BREAK_POINT_IC_CALL_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestBreakPointICCallTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestBreakPointICCallTestVtable {
             destroy: DebugTestBreakPointICCallTest::destroy,
             delete: |p0| unsafe {
@@ -1618,11 +1577,7 @@ impl DebugTestBreakPointICCallWithGCTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
@@ -1633,13 +1588,13 @@ impl DebugTestBreakPointICCallWithGCTest {
         // Run without breakpoints.
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1647,16 +1602,16 @@ impl DebugTestBreakPointICCallWithGCTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1665,13 +1620,13 @@ impl DebugTestBreakPointICCallWithGCTest {
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1680,15 +1635,15 @@ impl DebugTestBreakPointICCallWithGCTest {
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1697,7 +1652,7 @@ pub static DEBUG_TEST_BREAK_POINT_IC_CALL_WITH_GC_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_break_point_ic_call_with_gc_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_IC_CALL_WITH_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointICCallWithGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 472)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), UniquePtrDebugTestBreakPointICCallWithGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointICCallWithGCTest>, UniquePtrDebugTestBreakPointICCallWithGCTest>(TestFactoryImpl::<DebugTestBreakPointICCallWithGCTest>::new_debug_test_break_point_ic_call_with_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointICCallWithGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 472)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), UniquePtrDebugTestBreakPointICCallWithGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointICCallWithGCTest>(TestFactoryImpl::<DebugTestBreakPointICCallWithGCTest>::new_debug_test_break_point_ic_call_with_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1730,7 +1685,7 @@ pub static DEBUG_TEST_BREAK_POINT_IC_CALL_WITH_GC_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointICCallWithGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointICCallWithGCTestVtable {
         destroy: DebugTestBreakPointICCallWithGCTest::destroy,
         delete: |p0| unsafe {
@@ -1755,11 +1710,7 @@ impl DebugTestBreakPointConstructCallWithGCTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventBreakPointCollectGarbage::new();
@@ -1771,13 +1722,13 @@ impl DebugTestBreakPointConstructCallWithGCTest {
         // Run without breakpoints.
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1785,16 +1736,16 @@ impl DebugTestBreakPointConstructCallWithGCTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1803,13 +1754,13 @@ impl DebugTestBreakPointConstructCallWithGCTest {
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         check_eq!(
             1,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const foo),
+            Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const foo),
                     context,
-                    Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                    Local::from_local_object(Context::global(LocalContext::arrow(env))),
                     0,
-                    std::ptr::null_mut::<Local<Value>>()
+                    ptr::null_mut()
                 ))),
                 context
             )),
@@ -1818,15 +1769,15 @@ impl DebugTestBreakPointConstructCallWithGCTest {
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1835,7 +1786,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONSTRUCT_CALL_WITH_GC_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_break_point_construct_call_with_gc_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_CONSTRUCT_CALL_WITH_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConstructCallWithGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), UniquePtrDebugTestBreakPointConstructCallWithGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointConstructCallWithGCTest>, UniquePtrDebugTestBreakPointConstructCallWithGCTest>(TestFactoryImpl::<DebugTestBreakPointConstructCallWithGCTest>::new_debug_test_break_point_construct_call_with_gc_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConstructCallWithGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), UniquePtrDebugTestBreakPointConstructCallWithGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointConstructCallWithGCTest>(TestFactoryImpl::<DebugTestBreakPointConstructCallWithGCTest>::new_debug_test_break_point_construct_call_with_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1868,7 +1819,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONSTRUCT_CALL_WITH_GC_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestBreakPointConstructCallWithGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointConstructCallWithGCTestVtable {
         destroy: DebugTestBreakPointConstructCallWithGCTest::destroy,
         delete: |p0| unsafe {
@@ -1892,11 +1843,7 @@ impl DebugTestBreakPointBuiltinTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -1905,7 +1852,7 @@ impl DebugTestBreakPointBuiltinTest {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let builtin = compile_run_str(c"String.prototype.repeat".as_ptr()).as_function();
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
         TestWithIsolate::expect_string(
             this as *mut TestWithIsolate,
             c"'b'.repeat(10)".as_ptr(),
@@ -1926,7 +1873,7 @@ impl DebugTestBreakPointBuiltinTest {
             c"bbbbbbbbbb".as_ptr(),
         );
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -1936,12 +1883,12 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_break_point_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_BUILTIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointBuiltin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1959,10 +1906,7 @@ pub unsafe fn start_debug_test_break_point_builtin_test_test_info() {
                 553,
             ),
             UniquePtrDebugTestBreakPointBuiltinTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointBuiltinTest>,
-                    UniquePtrDebugTestBreakPointBuiltinTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointBuiltinTest>(
                     TestFactoryImpl::<DebugTestBreakPointBuiltinTest>::new_debug_test_break_point_builtin_test(),
                 ))
                 .0,
@@ -1998,7 +1942,7 @@ pub struct DebugTestBreakPointBuiltinTestVtable {
 pub static DEBUG_TEST_BREAK_POINT_BUILTIN_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestBreakPointBuiltinTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestBreakPointBuiltinTestVtable {
             destroy: DebugTestBreakPointBuiltinTest::destroy,
             delete: |p0| unsafe {
@@ -2022,20 +1966,16 @@ impl DebugTestBreakPointApiIntrinsicsTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // === Test that using API-exposed functions won't trigger breakpoints ===
         let weakmap_get = compile_run_str(c"WeakMap.prototype.get".as_ptr()).as_function();
-        set_break_point(weakmap_get, 0, std::ptr::null::<i8>());
+        set_break_point(weakmap_get, 0, ptr::null());
         let weakmap_set = compile_run_str(c"WeakMap.prototype.set".as_ptr()).as_function();
-        set_break_point(weakmap_set, 0, std::ptr::null::<i8>());
+        set_break_point(weakmap_set, 0, ptr::null());
         // Run with breakpoint.
         *BREAK_POINT_HIT_COUNT.p() = 0;
         compile_run_str(c"var w = new WeakMap(); w.set(w, 1); w.get(w);".as_ptr());
@@ -2045,10 +1985,10 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         let key = Object::make(LocalContext::isolate(env));
         check!(
             !EphemeronTable::set(
-                Local::<EphemeronTable>::arrow(&raw const weakmap),
+                Local::arrow(&raw const weakmap),
                 LocalContext::isolate(env),
-                Local::<Value>::from_local_object(key),
-                Local::<Value>::from_local_number(v8_num(1.0))
+                Local::from_local_object(key),
+                Local::from_local_number(v8_num(1.0))
             )
             .base
             .base
@@ -2057,16 +1997,16 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         );
         check!(
             !EphemeronTable::get(
-                Local::<EphemeronTable>::arrow(&raw const weakmap),
+                Local::arrow(&raw const weakmap),
                 LocalContext::isolate(env),
-                Local::<Value>::from_local_object(key)
+                Local::from_local_object(key)
             )
             .is_empty(),
             c"!weakmap->Get(env.isolate(), key).IsEmpty()"
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         let object_to_string = compile_run_str(c"Object.prototype.toString".as_ptr()).as_function();
-        set_break_point(object_to_string, 0, std::ptr::null::<i8>());
+        set_break_point(object_to_string, 0, ptr::null());
         // Run with breakpoint.
         *BREAK_POINT_HIT_COUNT.p() = 0;
         compile_run_str(c"var o = {}; o.toString();".as_ptr());
@@ -2074,8 +2014,7 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let object = Object::make(LocalContext::isolate(env));
         check!(
-            !Object::object_proto_to_string(Local::<Object>::arrow(&raw const object), LocalContext::local(env))
-                .is_empty(),
+            !Object::object_proto_to_string(Local::arrow(&raw const object), LocalContext::local(env)).is_empty(),
             c"!object->ObjectProtoToString(env.local()).IsEmpty()"
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
@@ -2083,10 +2022,10 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         let map_get = compile_run_str(c"Map.prototype.get".as_ptr()).as_function();
         let map_has = compile_run_str(c"Map.prototype.has".as_ptr()).as_function();
         let map_delete = compile_run_str(c"Map.prototype.delete".as_ptr()).as_function();
-        set_break_point(map_set, 0, std::ptr::null::<i8>());
-        set_break_point(map_get, 0, std::ptr::null::<i8>());
-        set_break_point(map_has, 0, std::ptr::null::<i8>());
-        set_break_point(map_delete, 0, std::ptr::null::<i8>());
+        set_break_point(map_set, 0, ptr::null());
+        set_break_point(map_get, 0, ptr::null());
+        set_break_point(map_has, 0, ptr::null());
+        set_break_point(map_delete, 0, ptr::null());
         // Run with breakpoint.
         *BREAK_POINT_HIT_COUNT.p() = 0;
         compile_run_str(c"var m = new Map(); m.set(m, 1); m.get(m); m.has(m); m.delete(m);".as_ptr());
@@ -2095,36 +2034,31 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         let map = Map::make(LocalContext::isolate(env));
         check!(
             !Map::set(
-                Local::<Map>::arrow(&raw const map),
+                Local::arrow(&raw const map),
                 LocalContext::local(env),
-                Local::<Value>::from_local_map(map),
-                Local::<Value>::from_local_number(v8_num(1.0))
+                Local::from_local_map(map),
+                Local::from_local_number(v8_num(1.0))
             )
             .is_empty(),
             c"!map->Set(env.local(), map, v8_num(1)).IsEmpty()"
         );
         check!(
-            !Map::get(
-                Local::<Map>::arrow(&raw const map),
-                LocalContext::local(env),
-                Local::<Value>::from_local_map(map)
-            )
-            .is_empty(),
+            !Map::get(Local::arrow(&raw const map), LocalContext::local(env), Local::from_local_map(map)).is_empty(),
             c"!map->Get(env.local(), map).IsEmpty()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Map::has(
-                Local::<Map>::arrow(&raw const map),
+            Maybe::from_just_move(&mut Map::has(
+                Local::arrow(&raw const map),
                 LocalContext::local(env),
-                Local::<Value>::from_local_map(map)
+                Local::from_local_map(map)
             )),
             c"map->Has(env.local(), map).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Map::delete(
-                Local::<Map>::arrow(&raw const map),
+            Maybe::from_just_move(&mut Map::delete(
+                Local::arrow(&raw const map),
                 LocalContext::local(env),
-                Local::<Value>::from_local_map(map)
+                Local::from_local_map(map)
             )),
             c"map->Delete(env.local(), map).FromJust()"
         );
@@ -2132,9 +2066,9 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         let set_add = compile_run_str(c"Set.prototype.add".as_ptr()).as_function();
         let set_get = compile_run_str(c"Set.prototype.has".as_ptr()).as_function();
         let set_delete = compile_run_str(c"Set.prototype.delete".as_ptr()).as_function();
-        set_break_point(set_add, 0, std::ptr::null::<i8>());
-        set_break_point(set_get, 0, std::ptr::null::<i8>());
-        set_break_point(set_delete, 0, std::ptr::null::<i8>());
+        set_break_point(set_add, 0, ptr::null());
+        set_break_point(set_get, 0, ptr::null());
+        set_break_point(set_delete, 0, ptr::null());
         // Run with breakpoint.
         *BREAK_POINT_HIT_COUNT.p() = 0;
         compile_run_str(c"var s = new Set(); s.add(s); s.has(s); s.delete(s);".as_ptr());
@@ -2142,32 +2076,27 @@ impl DebugTestBreakPointApiIntrinsicsTest {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let set = Set::make(LocalContext::isolate(env));
         check!(
-            !Set::add(
-                Local::<Set>::arrow(&raw const set),
-                LocalContext::local(env),
-                Local::<Value>::from_local_set(set)
-            )
-            .is_empty(),
+            !Set::add(Local::arrow(&raw const set), LocalContext::local(env), Local::from_local_set(set)).is_empty(),
             c"!set->Add(env.local(), set).IsEmpty()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Set::has(
-                Local::<Set>::arrow(&raw const set),
+            Maybe::from_just_move(&mut Set::has(
+                Local::arrow(&raw const set),
                 LocalContext::local(env),
-                Local::<Value>::from_local_set(set)
+                Local::from_local_set(set)
             )),
             c"set->Has(env.local(), set).FromJust()"
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Set::delete(
-                Local::<Set>::arrow(&raw const set),
+            Maybe::from_just_move(&mut Set::delete(
+                Local::arrow(&raw const set),
                 LocalContext::local(env),
-                Local::<Value>::from_local_set(set)
+                Local::from_local_set(set)
             )),
             c"set->Delete(env.local(), set).FromJust()"
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2176,7 +2105,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_INTRINSICS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_break_point_api_intrinsics_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_INTRINSICS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointApiIntrinsics".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), UniquePtrDebugTestBreakPointApiIntrinsicsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointApiIntrinsicsTest>, UniquePtrDebugTestBreakPointApiIntrinsicsTest>(TestFactoryImpl::<DebugTestBreakPointApiIntrinsicsTest>::new_debug_test_break_point_api_intrinsics_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointApiIntrinsics".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 585)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), UniquePtrDebugTestBreakPointApiIntrinsicsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiIntrinsicsTest>(TestFactoryImpl::<DebugTestBreakPointApiIntrinsicsTest>::new_debug_test_break_point_api_intrinsics_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2208,7 +2137,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_INTRINSICS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiIntrinsicsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiIntrinsicsTestVtable {
         destroy: DebugTestBreakPointApiIntrinsicsTest::destroy,
         delete: |p0| unsafe {
@@ -2232,11 +2161,7 @@ impl DebugTestBreakPointJSBuiltinTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2245,7 +2170,7 @@ impl DebugTestBreakPointJSBuiltinTest {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let builtin = compile_run_str(c"Array.prototype.sort".as_ptr()).as_function();
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         compile_run_str(c"[1,2,3].sort()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"[1,2,3].sort()".as_ptr());
@@ -2254,7 +2179,7 @@ impl DebugTestBreakPointJSBuiltinTest {
         clear_break_point(bp);
         compile_run_str(c"[1,2,3].sort()".as_ptr());
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2264,12 +2189,12 @@ pub static DEBUG_TEST_BREAK_POINT_JS_BUILTIN_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_debug_test_break_point_js_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_JS_BUILTIN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointJSBuiltin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2287,10 +2212,7 @@ pub unsafe fn start_debug_test_break_point_js_builtin_test_test_info() {
                 689,
             ),
             UniquePtrDebugTestBreakPointJSBuiltinTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointJSBuiltinTest>,
-                    UniquePtrDebugTestBreakPointJSBuiltinTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointJSBuiltinTest>(
                     TestFactoryImpl::<DebugTestBreakPointJSBuiltinTest>::new_debug_test_break_point_js_builtin_test(),
                 ))
                 .0,
@@ -2327,7 +2249,7 @@ pub static DEBUG_TEST_BREAK_POINT_JS_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointJSBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointJSBuiltinTestVtable {
         destroy: DebugTestBreakPointJSBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2351,11 +2273,7 @@ impl DebugTestBreakPointBoundBuiltinTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2372,7 +2290,7 @@ impl DebugTestBreakPointBoundBuiltinTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         TestWithIsolate::expect_string(
             this as *mut TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
@@ -2387,7 +2305,7 @@ impl DebugTestBreakPointBoundBuiltinTest {
             c"aaaaaaaaaa".as_ptr(),
         );
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2396,7 +2314,7 @@ pub static DEBUG_TEST_BREAK_POINT_BOUND_BUILTIN_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_debug_test_break_point_bound_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_BOUND_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBoundBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 721)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), UniquePtrDebugTestBreakPointBoundBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointBoundBuiltinTest>, UniquePtrDebugTestBreakPointBoundBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointBoundBuiltinTest>::new_debug_test_break_point_bound_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBoundBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 721)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), UniquePtrDebugTestBreakPointBoundBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointBoundBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointBoundBuiltinTest>::new_debug_test_break_point_bound_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2428,7 +2346,7 @@ pub static DEBUG_TEST_BREAK_POINT_BOUND_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointBoundBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointBoundBuiltinTestVtable {
         destroy: DebugTestBreakPointBoundBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2452,11 +2370,7 @@ impl DebugTestBreakPointConstructorBuiltinTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2471,7 +2385,7 @@ impl DebugTestBreakPointConstructorBuiltinTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let mut bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
+        let mut bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
         TestWithIsolate::expect_string(
             this as *mut TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
@@ -2492,7 +2406,7 @@ impl DebugTestBreakPointConstructorBuiltinTest {
         compile_run_str(c"new Object()".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         compile_run_str(c"new Object()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Run without breakpoints.
@@ -2505,14 +2419,14 @@ impl DebugTestBreakPointConstructorBuiltinTest {
         compile_run_str(c"new Number()".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         compile_run_str(c"new Number()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
         compile_run_str(c"new Number()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2521,7 +2435,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONSTRUCTOR_BUILTIN_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_break_point_constructor_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_CONSTRUCTOR_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConstructorBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 755)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), UniquePtrDebugTestBreakPointConstructorBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointConstructorBuiltinTest>, UniquePtrDebugTestBreakPointConstructorBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointConstructorBuiltinTest>::new_debug_test_break_point_constructor_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConstructorBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 755)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), UniquePtrDebugTestBreakPointConstructorBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointConstructorBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointConstructorBuiltinTest>::new_debug_test_break_point_constructor_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2553,7 +2467,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONSTRUCTOR_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointConstructorBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointConstructorBuiltinTestVtable {
         destroy: DebugTestBreakPointConstructorBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2578,11 +2492,7 @@ impl DebugTestBreakPointInlinedBuiltinTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2597,7 +2507,7 @@ impl DebugTestBreakPointInlinedBuiltinTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
         compile_run_str(c"Math.sin(0.1);".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"test(0.2);".as_ptr());
@@ -2610,7 +2520,7 @@ impl DebugTestBreakPointInlinedBuiltinTest {
         clear_break_point(bp);
         compile_run_str(c"test(0.3);".as_ptr());
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2619,7 +2529,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINED_BUILTIN_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_break_point_inlined_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_INLINED_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlinedBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 818)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), UniquePtrDebugTestBreakPointInlinedBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointInlinedBuiltinTest>, UniquePtrDebugTestBreakPointInlinedBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlinedBuiltinTest>::new_debug_test_break_point_inlined_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlinedBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 818)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), UniquePtrDebugTestBreakPointInlinedBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointInlinedBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlinedBuiltinTest>::new_debug_test_break_point_inlined_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2651,7 +2561,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINED_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointInlinedBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointInlinedBuiltinTestVtable {
         destroy: DebugTestBreakPointInlinedBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2676,11 +2586,7 @@ impl DebugTestBreakPointInlineBoundBuiltinTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2697,7 +2603,7 @@ impl DebugTestBreakPointInlineBoundBuiltinTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
         compile_run_str(c"'a'.repeat(2);".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"test(7);".as_ptr());
@@ -2710,7 +2616,7 @@ impl DebugTestBreakPointInlineBoundBuiltinTest {
         clear_break_point(bp);
         compile_run_str(c"test(9);".as_ptr());
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2719,7 +2625,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINE_BOUND_BUILTIN_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_break_point_inline_bound_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_INLINE_BOUND_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlineBoundBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 863)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), UniquePtrDebugTestBreakPointInlineBoundBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointInlineBoundBuiltinTest>, UniquePtrDebugTestBreakPointInlineBoundBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlineBoundBuiltinTest>::new_debug_test_break_point_inline_bound_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlineBoundBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 863)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), UniquePtrDebugTestBreakPointInlineBoundBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointInlineBoundBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlineBoundBuiltinTest>::new_debug_test_break_point_inline_bound_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2751,7 +2657,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINE_BOUND_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointInlineBoundBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointInlineBoundBuiltinTestVtable {
         destroy: DebugTestBreakPointInlineBoundBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2776,11 +2682,7 @@ impl DebugTestBreakPointInlinedConstructorBuiltinTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2795,7 +2697,7 @@ impl DebugTestBreakPointInlinedConstructorBuiltinTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this != 1".as_ptr()));
         compile_run_str(c"new Promise(()=>{});".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"test(7);".as_ptr());
@@ -2808,7 +2710,7 @@ impl DebugTestBreakPointInlinedConstructorBuiltinTest {
         clear_break_point(bp);
         compile_run_str(c"test(9);".as_ptr());
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2818,7 +2720,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINED_CONSTRUCTOR_BUILTIN_TEST_TEST_INFO: rt
 
 pub unsafe fn start_debug_test_break_point_inlined_constructor_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_INLINED_CONSTRUCTOR_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlinedConstructorBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 912)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), UniquePtrDebugTestBreakPointInlinedConstructorBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointInlinedConstructorBuiltinTest>, UniquePtrDebugTestBreakPointInlinedConstructorBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlinedConstructorBuiltinTest>::new_debug_test_break_point_inlined_constructor_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlinedConstructorBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 912)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), UniquePtrDebugTestBreakPointInlinedConstructorBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointInlinedConstructorBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointInlinedConstructorBuiltinTest>::new_debug_test_break_point_inlined_constructor_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2850,7 +2752,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINED_CONSTRUCTOR_BUILTIN_TEST_VTABLE: rt::C
     rt::VTable<DebugTestBreakPointInlinedConstructorBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointInlinedConstructorBuiltinTestVtable {
         destroy: DebugTestBreakPointInlinedConstructorBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -2875,11 +2777,7 @@ impl DebugTestBreakPointBuiltinConcurrentOptTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2891,7 +2789,7 @@ impl DebugTestBreakPointBuiltinConcurrentOptTest {
         compile_run_str(c"%PrepareFunctionForOptimization(test);test(0.5); test(0.6);%DisableOptimizationFinalization();%OptimizeFunctionOnNextCall(test, 'concurrent');test(0.7);".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         // Have the concurrent compile job finish now.
         compile_run_str(c"%FinalizeOptimization();%GetOptimizationStatus(test);".as_ptr());
         compile_run_str(c"test(0.2);".as_ptr());
@@ -2900,7 +2798,7 @@ impl DebugTestBreakPointBuiltinConcurrentOptTest {
         clear_break_point(bp);
         compile_run_str(c"test(0.3);".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -2909,7 +2807,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_CONCURRENT_OPT_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_break_point_builtin_concurrent_opt_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_BUILTIN_CONCURRENT_OPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinConcurrentOpt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), UniquePtrDebugTestBreakPointBuiltinConcurrentOptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointBuiltinConcurrentOptTest>, UniquePtrDebugTestBreakPointBuiltinConcurrentOptTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinConcurrentOptTest>::new_debug_test_break_point_builtin_concurrent_opt_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinConcurrentOpt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), UniquePtrDebugTestBreakPointBuiltinConcurrentOptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointBuiltinConcurrentOptTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinConcurrentOptTest>::new_debug_test_break_point_builtin_concurrent_opt_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2941,7 +2839,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_CONCURRENT_OPT_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestBreakPointBuiltinConcurrentOptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointBuiltinConcurrentOptTestVtable {
         destroy: DebugTestBreakPointBuiltinConcurrentOptTest::destroy,
         delete: |p0| unsafe {
@@ -2966,11 +2864,7 @@ impl DebugTestBreakPointBuiltinTFOperatorTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -2985,7 +2879,7 @@ impl DebugTestBreakPointBuiltinTFOperatorTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         compile_run_str(c"'bar'.indexOf('x');".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"test('d');".as_ptr());
@@ -2998,7 +2892,7 @@ impl DebugTestBreakPointBuiltinTFOperatorTest {
         clear_break_point(bp);
         compile_run_str(c"test('f');".as_ptr());
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3007,7 +2901,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_TF_OPERATOR_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_break_point_builtin_tf_operator_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_BUILTIN_TF_OPERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinTFOperator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 999)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), UniquePtrDebugTestBreakPointBuiltinTFOperatorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointBuiltinTFOperatorTest>, UniquePtrDebugTestBreakPointBuiltinTFOperatorTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinTFOperatorTest>::new_debug_test_break_point_builtin_tf_operator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinTFOperator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 999)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), UniquePtrDebugTestBreakPointBuiltinTFOperatorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointBuiltinTFOperatorTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinTFOperatorTest>::new_debug_test_break_point_builtin_tf_operator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3039,7 +2933,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_TF_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointBuiltinTFOperatorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointBuiltinTFOperatorTestVtable {
         destroy: DebugTestBreakPointBuiltinTFOperatorTest::destroy,
         delete: |p0| unsafe {
@@ -3063,11 +2957,7 @@ impl DebugTestBreakPointBuiltinNewContextTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -3078,19 +2968,19 @@ impl DebugTestBreakPointBuiltinNewContextTest {
         compile_run_str(c"'a'.repeat(10)".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Set breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(builtin, 0, ptr::null()));
         {
             // Create and use new context after breakpoint has been set.
             let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
             let new_context = Context::make(
                 LocalContext::isolate(env),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(new_context));
             // Run with breakpoint.
@@ -3103,7 +2993,7 @@ impl DebugTestBreakPointBuiltinNewContextTest {
             compile_run_str(c"'b'.repeat(10)".as_ptr());
             check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         }
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3112,7 +3002,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_NEW_CONTEXT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_break_point_builtin_new_context_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_BUILTIN_NEW_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinNewContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1044)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), UniquePtrDebugTestBreakPointBuiltinNewContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointBuiltinNewContextTest>, UniquePtrDebugTestBreakPointBuiltinNewContextTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinNewContextTest>::new_debug_test_break_point_builtin_new_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointBuiltinNewContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1044)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), UniquePtrDebugTestBreakPointBuiltinNewContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointBuiltinNewContextTest>(TestFactoryImpl::<DebugTestBreakPointBuiltinNewContextTest>::new_debug_test_break_point_builtin_new_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3144,7 +3034,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_NEW_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointBuiltinNewContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointBuiltinNewContextTestVtable {
         destroy: DebugTestBreakPointBuiltinNewContextTest::destroy,
         delete: |p0| unsafe {
@@ -3160,7 +3050,7 @@ pub static DEBUG_TEST_BREAK_POINT_BUILTIN_NEW_CONTEXT_TEST_VTABLE: rt::Const<(
 
 pub unsafe fn no_op_function_callback(info: *const FunctionCallbackInfo<Value>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    ReturnValue::<Value>::set_local::<Number>(&mut FunctionCallbackInfo::<Value>::get_return_value(info), v8_num(2.0));
+    ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), v8_num(2.0));
 }
 
 #[repr(C)]
@@ -3172,11 +3062,7 @@ pub struct DebugTestBreakPointApiFunctionTest {
 impl DebugTestBreakPointApiFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -3184,48 +3070,48 @@ impl DebugTestBreakPointApiFunctionTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
         // === Test simple builtin ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, c"this != 1".as_ptr()));
         expect_int32(c"f()".as_ptr(), 2);
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         expect_int32(c"f()".as_ptr(), 2);
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Direct call through API does not trigger breakpoint.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const function),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const function),
             LocalContext::local(env),
-            Local::<Value>::from_local_primitive(undefined(LocalContext::isolate(env))),
+            Local::from_local_primitive(undefined(LocalContext::isolate(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Run without breakpoints.
         clear_break_point(bp);
         expect_int32(c"f()".as_ptr(), 2);
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3235,12 +3121,12 @@ pub static DEBUG_TEST_BREAK_POINT_API_FUNCTION_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_debug_test_break_point_api_function_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_FUNCTION_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointApiFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3258,10 +3144,7 @@ pub unsafe fn start_debug_test_break_point_api_function_test_test_info() {
                 1091,
             ),
             UniquePtrDebugTestBreakPointApiFunctionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointApiFunctionTest>,
-                    UniquePtrDebugTestBreakPointApiFunctionTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiFunctionTest>(
                     TestFactoryImpl::<DebugTestBreakPointApiFunctionTest>::new_debug_test_break_point_api_function_test(
                     ),
                 ))
@@ -3299,7 +3182,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiFunctionTestVtable {
         destroy: DebugTestBreakPointApiFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -3322,11 +3205,7 @@ pub struct DebugTestBreakPointApiConstructorTest {
 impl DebugTestBreakPointApiConstructorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -3334,37 +3213,37 @@ impl DebugTestBreakPointApiConstructorTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
         // === Test simple builtin ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, c"this != 1".as_ptr()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, c"this != 1".as_ptr()));
         compile_run_str(c"new f()".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"new f()".as_ptr());
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Direct call through API does not trigger breakpoint.
-        MaybeLocal::<Object>::to_local_checked(&mut Function::new_instance(
-            Local::<Function>::arrow(&raw const function),
+        MaybeLocal::to_local_checked(&mut Function::new_instance(
+            Local::arrow(&raw const function),
             LocalContext::local(env),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
@@ -3372,7 +3251,7 @@ impl DebugTestBreakPointApiConstructorTest {
         clear_break_point(bp);
         compile_run_str(c"new f()".as_ptr());
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3381,7 +3260,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_break_point_api_constructor_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_CONSTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointApiConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1133)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), UniquePtrDebugTestBreakPointApiConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointApiConstructorTest>, UniquePtrDebugTestBreakPointApiConstructorTest>(TestFactoryImpl::<DebugTestBreakPointApiConstructorTest>::new_debug_test_break_point_api_constructor_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointApiConstructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1133)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), UniquePtrDebugTestBreakPointApiConstructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiConstructorTest>(TestFactoryImpl::<DebugTestBreakPointApiConstructorTest>::new_debug_test_break_point_api_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3413,7 +3292,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiConstructorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiConstructorTestVtable {
         destroy: DebugTestBreakPointApiConstructorTest::destroy,
         delete: |p0| unsafe {
@@ -3429,10 +3308,10 @@ pub static DEBUG_TEST_BREAK_POINT_API_CONSTRUCTOR_TEST_VTABLE: rt::Const<(
 
 pub unsafe fn get_wrapper_callback(info: *const FunctionCallbackInfo<Value>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    ReturnValue::<Value>::set_local::<Value>(
+    ReturnValue::set_local(
         &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0).as_()),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0).as_()),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
             FunctionCallbackInfo::<Value>::index(info, 1),
         )),
@@ -3448,11 +3327,7 @@ pub struct DebugTestBreakPointApiGetterTest {
 impl DebugTestBreakPointApiGetterTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -3460,12 +3335,12 @@ impl DebugTestBreakPointApiGetterTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -3473,41 +3348,41 @@ impl DebugTestBreakPointApiGetterTest {
         let get_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(get_wrapper_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        let get = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const get_template),
+        let get = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const get_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"get_wrapper".as_ptr())),
-            Local::<Value>::from_local_function(get),
+            Local::from_local(v8_str(c"get_wrapper".as_ptr())),
+            Local::from_local_function(get),
         ));
         compile_run_str(c"var o = {};Object.defineProperty(o, 'f', { get: f, enumerable: true });".as_ptr());
         // === Test API builtin as getter ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, ptr::null()));
         compile_run_str(c"get_wrapper(o, 'f')".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         compile_run_str(c"o.f".as_ptr());
@@ -3517,7 +3392,7 @@ impl DebugTestBreakPointApiGetterTest {
         compile_run_str(c"get_wrapper(o, 'f', 2)".as_ptr());
         compile_run_str(c"o.f".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3527,12 +3402,12 @@ pub static DEBUG_TEST_BREAK_POINT_API_GETTER_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_debug_test_break_point_api_getter_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_GETTER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointApiGetter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3550,10 +3425,7 @@ pub unsafe fn start_debug_test_break_point_api_getter_test_test_info() {
                 1182,
             ),
             UniquePtrDebugTestBreakPointApiGetterTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointApiGetterTest>,
-                    UniquePtrDebugTestBreakPointApiGetterTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiGetterTest>(
                     TestFactoryImpl::<DebugTestBreakPointApiGetterTest>::new_debug_test_break_point_api_getter_test(),
                 ))
                 .0,
@@ -3590,7 +3462,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_GETTER_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiGetterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiGetterTestVtable {
         destroy: DebugTestBreakPointApiGetterTest::destroy,
         delete: |p0| unsafe {
@@ -3607,8 +3479,8 @@ pub static DEBUG_TEST_BREAK_POINT_API_GETTER_TEST_VTABLE: rt::Const<(
 pub unsafe fn set_wrapper_callback(info: *const FunctionCallbackInfo<Value>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
     check!(
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0).as_()),
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0).as_()),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
             FunctionCallbackInfo::<Value>::index(info, 1),
             FunctionCallbackInfo::<Value>::index(info, 2)
@@ -3626,11 +3498,7 @@ pub struct DebugTestBreakPointApiSetterTest {
 impl DebugTestBreakPointApiSetterTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -3638,12 +3506,12 @@ impl DebugTestBreakPointApiSetterTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -3651,41 +3519,41 @@ impl DebugTestBreakPointApiSetterTest {
         let set_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(set_wrapper_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        let set = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const set_template),
+        let set = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const set_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"set_wrapper".as_ptr())),
-            Local::<Value>::from_local_function(set),
+            Local::from_local(v8_str(c"set_wrapper".as_ptr())),
+            Local::from_local_function(set),
         ));
         compile_run_str(c"var o = {};Object.defineProperty(o, 'f', { set: f, enumerable: true });".as_ptr());
         // === Test API builtin as setter ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        let mut bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, std::ptr::null::<i8>()));
+        let mut bp = DirectHandle::from_handle(set_break_point(function, 0, ptr::null()));
         compile_run_str(c"o.f = 3".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"set_wrapper(o, 'f', 2)".as_ptr());
@@ -3697,7 +3565,7 @@ impl DebugTestBreakPointApiSetterTest {
         // === Test API builtin as setter, with condition ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, c"arguments[0] == 3".as_ptr()));
+        bp = DirectHandle::from_handle(set_break_point(function, 0, c"arguments[0] == 3".as_ptr()));
         compile_run_str(c"set_wrapper(o, 'f', 2)".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         compile_run_str(c"set_wrapper(o, 'f', 3)".as_ptr());
@@ -3709,7 +3577,7 @@ impl DebugTestBreakPointApiSetterTest {
         compile_run_str(c"set_wrapper(o, 'f', 2)".as_ptr());
         compile_run_str(c"o.f = 3".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3719,12 +3587,12 @@ pub static DEBUG_TEST_BREAK_POINT_API_SETTER_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_debug_test_break_point_api_setter_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_SETTER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointApiSetter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3742,10 +3610,7 @@ pub unsafe fn start_debug_test_break_point_api_setter_test_test_info() {
                 1236,
             ),
             UniquePtrDebugTestBreakPointApiSetterTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointApiSetterTest>,
-                    UniquePtrDebugTestBreakPointApiSetterTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiSetterTest>(
                     TestFactoryImpl::<DebugTestBreakPointApiSetterTest>::new_debug_test_break_point_api_setter_test(),
                 ))
                 .0,
@@ -3782,7 +3647,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_SETTER_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiSetterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiSetterTestVtable {
         destroy: DebugTestBreakPointApiSetterTest::destroy,
         delete: |p0| unsafe {
@@ -3805,46 +3670,42 @@ pub struct DebugTestBreakPointApiAccessorTest {
 impl DebugTestBreakPointApiAccessorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // Create 'foo' class, with a hidden property.
-        let obj_template = ObjectTemplate::make(LocalContext::isolate(env), Local::<FunctionTemplate>::new());
+        let obj_template = ObjectTemplate::make(LocalContext::isolate(env), Local::new());
         let accessor_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const obj_template) as *mut Template,
-            Local::<Name>::from_local(v8_str(c"f".as_ptr())),
+            Local::arrow(&raw const obj_template) as *mut Template,
+            Local::from_local(v8_str(c"f".as_ptr())),
             accessor_template,
             accessor_template,
             NONE,
         );
-        let obj = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const obj_template),
+        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const obj_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"o".as_ptr())),
-            Local::<Value>::from_local_object(obj),
+            Local::from_local(v8_str(c"o".as_ptr())),
+            Local::from_local_object(obj),
         ));
         let function = compile_run_str(c"Object.getOwnPropertyDescriptor(o, 'f').set".as_ptr()).as_function();
         // === Test API accessor ===
@@ -3853,7 +3714,7 @@ impl DebugTestBreakPointApiAccessorTest {
         compile_run_str(c"function set_loop() { for (var i = 0; i < 10; i++) o.f = 2 }".as_ptr());
         compile_run_str(c"get_loop(); set_loop();".as_ptr()); // Initialize ICs.
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, ptr::null()));
         compile_run_str(c"o.f = 3".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"o.f".as_ptr());
@@ -3868,23 +3729,23 @@ impl DebugTestBreakPointApiAccessorTest {
         check_eq!(42, *BREAK_POINT_HIT_COUNT.p(), c"42 == break_point_hit_count");
         // Test that the break point also works when we install the function
         // template on a new property (with a fresh AccessorPair instance).
-        let baz_template = ObjectTemplate::make(LocalContext::isolate(env), Local::<FunctionTemplate>::new());
+        let baz_template = ObjectTemplate::make(LocalContext::isolate(env), Local::new());
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const baz_template) as *mut Template,
-            Local::<Name>::from_local(v8_str(c"g".as_ptr())),
+            Local::arrow(&raw const baz_template) as *mut Template,
+            Local::from_local(v8_str(c"g".as_ptr())),
             accessor_template,
             accessor_template,
             NONE,
         );
-        let baz = MaybeLocal::<Object>::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::<ObjectTemplate>::arrow(&raw const baz_template),
+        let baz = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+            Local::arrow(&raw const baz_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"b".as_ptr())),
-            Local::<Value>::from_local_object(baz),
+            Local::from_local(v8_str(c"b".as_ptr())),
+            Local::from_local_object(baz),
         ));
         compile_run_str(c"b.g = 4".as_ptr());
         check_eq!(43, *BREAK_POINT_HIT_COUNT.p(), c"43 == break_point_hit_count");
@@ -3895,7 +3756,7 @@ impl DebugTestBreakPointApiAccessorTest {
         compile_run_str(c"o.f = 3".as_ptr());
         compile_run_str(c"o.f".as_ptr());
         check_eq!(44, *BREAK_POINT_HIT_COUNT.p(), c"44 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -3905,12 +3766,12 @@ pub static DEBUG_TEST_BREAK_POINT_API_ACCESSOR_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_debug_test_break_point_api_accessor_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_API_ACCESSOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointApiAccessor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3928,10 +3789,7 @@ pub unsafe fn start_debug_test_break_point_api_accessor_test_test_info() {
                 1303,
             ),
             UniquePtrDebugTestBreakPointApiAccessorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointApiAccessorTest>,
-                    UniquePtrDebugTestBreakPointApiAccessorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointApiAccessorTest>(
                     TestFactoryImpl::<DebugTestBreakPointApiAccessorTest>::new_debug_test_break_point_api_accessor_test(
                     ),
                 ))
@@ -3969,7 +3827,7 @@ pub static DEBUG_TEST_BREAK_POINT_API_ACCESSOR_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointApiAccessorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointApiAccessorTestVtable {
         destroy: DebugTestBreakPointApiAccessorTest::destroy,
         delete: |p0| unsafe {
@@ -3992,11 +3850,7 @@ pub struct DebugTestRegress1163547Test {
 impl DebugTestRegress1163547Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -4004,47 +3858,46 @@ impl DebugTestRegress1163547Test {
         let constructor_tmpl = FunctionTemplate::make(
             LocalContext::isolate(env),
             None,
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let prototype_tmpl =
-            FunctionTemplate::prototype_template(Local::<FunctionTemplate>::arrow(&raw const constructor_tmpl));
+        let prototype_tmpl = FunctionTemplate::prototype_template(Local::arrow(&raw const constructor_tmpl));
         let accessor_tmpl = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const prototype_tmpl) as *mut Template,
-            Local::<Name>::from_local(v8_str(c"f".as_ptr())),
+            Local::arrow(&raw const prototype_tmpl) as *mut Template,
+            Local::from_local(v8_str(c"f".as_ptr())),
             accessor_tmpl,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
-        let constructor = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const constructor_tmpl),
+        let constructor = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const constructor_tmpl),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"C".as_ptr())),
-            Local::<Value>::from_local_function(constructor),
+            Local::from_local(v8_str(c"C".as_ptr())),
+            Local::from_local_function(constructor),
         ));
         compile_run_str(c"o = new C();".as_ptr());
         let function = compile_run_str(c"Object.getOwnPropertyDescriptor(C.prototype, 'f').get".as_ptr()).as_function();
@@ -4052,23 +3905,21 @@ impl DebugTestRegress1163547Test {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // At this point, the C.prototype - which holds the "f" accessor - is in
         // dictionary mode.
-        let constructor_fun = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_handle_function(Local::<Function>::deref(&raw const constructor)),
-        );
+        let constructor_fun = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
+            Local::deref(&raw const constructor),
+        ));
         check!(
             !JSReceiver::has_fast_properties(
-                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(JSFunction::prototype(
-                    constructor_fun.arrow().arrow()
-                ))
-                .arrow() as *const JSReceiver
+                cast::<JSObject, JSAny, _, Tagged<JSObject>>(JSFunction::prototype(constructor_fun.arrow().arrow()))
+                    .arrow() as *const JSReceiver
             ),
             c"!i::Cast<i::JSObject>(constructor_fun->prototype())->HasFastProperties()"
         );
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, ptr::null()));
         compile_run_str(c"o.f".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4078,12 +3929,12 @@ pub static DEBUG_TEST_REGRESS1163547_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_debug_test_regress1163547_test_test_info() {
     *DEBUG_TEST_REGRESS1163547_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress1163547".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4101,11 +3952,8 @@ pub unsafe fn start_debug_test_regress1163547_test_test_info() {
                 1382,
             ),
             UniquePtrDebugTestRegress1163547Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestRegress1163547Test>,
-                    UniquePtrDebugTestRegress1163547Test,
-                >(
-                    TestFactoryImpl::<DebugTestRegress1163547Test>::new_debug_test_regress1163547_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestRegress1163547Test>(
+                    TestFactoryImpl::<DebugTestRegress1163547Test>::new_debug_test_regress1163547_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -4140,7 +3988,7 @@ pub struct DebugTestRegress1163547TestVtable {
 pub static DEBUG_TEST_REGRESS1163547_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestRegress1163547TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestRegress1163547TestVtable {
             destroy: DebugTestRegress1163547Test::destroy,
             delete: |p0| unsafe {
@@ -4165,7 +4013,7 @@ impl DebugTestBreakPointOnLazyAccessorInNewContextsTest {
         // Check that breakpoints on a lazy accessor still get hit after creating new
         // contexts.
         // Regression test for parts of http://crbug.com/1368554.
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4174,55 +4022,53 @@ impl DebugTestBreakPointOnLazyAccessorInNewContextsTest {
         let accessor_tmpl = FunctionTemplate::make(
             isolate,
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        FunctionTemplate::set_class_name(
-            Local::<FunctionTemplate>::arrow(&raw const accessor_tmpl),
-            v8_str(c"get f".as_ptr()),
-        );
-        let object_tmpl = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+        FunctionTemplate::set_class_name(Local::arrow(&raw const accessor_tmpl), v8_str(c"get f".as_ptr()));
+        let object_tmpl = ObjectTemplate::make(isolate, Local::new());
         Template::set_accessor_property(
-            Local::<ObjectTemplate>::arrow(&raw const object_tmpl) as *mut Template,
-            Local::<Name>::from_local(v8_str(c"f".as_ptr())),
+            Local::arrow(&raw const object_tmpl) as *mut Template,
+            Local::from_local(v8_str(c"f".as_ptr())),
             accessor_tmpl,
-            Local::<FunctionTemplate>::new(),
+            Local::new(),
             NONE,
         );
         {
             let context1 = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
-            Maybe::<bool>::to_checked(&Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context1))),
+            Maybe::to_checked(&Object::set(
+                Local::arrow(&Context::global(Local::arrow(&raw const context1))),
                 context1,
-                Local::<Value>::from_local(v8_str(c"o".as_ptr())),
-                Local::<Value>::from_local_object(MaybeLocal::<Object>::to_local_checked(
-                    &mut ObjectTemplate::new_instance(Local::<ObjectTemplate>::arrow(&raw const object_tmpl), context1),
-                )),
+                Local::from_local(v8_str(c"o".as_ptr())),
+                Local::from_local_object(MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+                    Local::arrow(&raw const object_tmpl),
+                    context1,
+                ))),
             ));
             rt::object!(context_scope = ContextScope::construct(context1));
             // 1. Set the breakpoint
-            let function = MaybeLocal::<Value>::to_local_checked(&mut compile_run_context(
+            let function = MaybeLocal::<Value>::to_local_checked_value(&mut compile_run_context(
                 context1,
                 c"Object.getOwnPropertyDescriptor(o, 'f').get".as_ptr(),
             ))
             .as_function();
-            set_break_point(function, 0, std::ptr::null::<i8>());
+            set_break_point(function, 0, ptr::null());
             // 2. Run and check that we hit the breakpoint
             *BREAK_POINT_HIT_COUNT.p() = 0;
             compile_run_context(context1, c"o.f".as_ptr());
@@ -4233,21 +4079,22 @@ impl DebugTestBreakPointOnLazyAccessorInNewContextsTest {
             // without setting it again.
             let context2 = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
-            Maybe::<bool>::to_checked(&Object::set(
-                Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context2))),
+            Maybe::to_checked(&Object::set(
+                Local::arrow(&Context::global(Local::arrow(&raw const context2))),
                 context2,
-                Local::<Value>::from_local(v8_str(c"o".as_ptr())),
-                Local::<Value>::from_local_object(MaybeLocal::<Object>::to_local_checked(
-                    &mut ObjectTemplate::new_instance(Local::<ObjectTemplate>::arrow(&raw const object_tmpl), context2),
-                )),
+                Local::from_local(v8_str(c"o".as_ptr())),
+                Local::from_local_object(MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
+                    Local::arrow(&raw const object_tmpl),
+                    context2,
+                ))),
             ));
             rt::object!(context_scope = ContextScope::construct(context2));
             compile_run_context(context2, c"o.f".as_ptr());
@@ -4256,28 +4103,28 @@ impl DebugTestBreakPointOnLazyAccessorInNewContextsTest {
         {
             // Create a third context, but this time we use a global template instead
             // and let the bootstrapper initialize "o" instead.
-            let global_tmpl = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
+            let global_tmpl = ObjectTemplate::make(isolate, Local::new());
             Template::set(
-                Local::<ObjectTemplate>::arrow(&raw const global_tmpl) as *mut Template,
-                Local::<Name>::from_local(v8_str(c"o".as_ptr())),
-                Local::<Data>::from_local_object_template(object_tmpl),
+                Local::arrow(&raw const global_tmpl) as *mut Template,
+                Local::from_local(v8_str(c"o".as_ptr())),
+                Local::from_local_object_template(object_tmpl),
                 NONE,
             );
             let context3 = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::from_local(global_tmpl),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::from_local(global_tmpl),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(context3));
             compile_run_context(context3, c"o.f".as_ptr());
             check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
         }
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4287,7 +4134,7 @@ pub static DEBUG_TEST_BREAK_POINT_ON_LAZY_ACCESSOR_IN_NEW_CONTEXTS_TEST_TEST_INF
 
 pub unsafe fn start_debug_test_break_point_on_lazy_accessor_in_new_contexts_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_ON_LAZY_ACCESSOR_IN_NEW_CONTEXTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointOnLazyAccessorInNewContexts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1426)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), UniquePtrDebugTestBreakPointOnLazyAccessorInNewContextsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointOnLazyAccessorInNewContextsTest>, UniquePtrDebugTestBreakPointOnLazyAccessorInNewContextsTest>(TestFactoryImpl::<DebugTestBreakPointOnLazyAccessorInNewContextsTest>::new_debug_test_break_point_on_lazy_accessor_in_new_contexts_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointOnLazyAccessorInNewContexts".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1426)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), UniquePtrDebugTestBreakPointOnLazyAccessorInNewContextsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointOnLazyAccessorInNewContextsTest>(TestFactoryImpl::<DebugTestBreakPointOnLazyAccessorInNewContextsTest>::new_debug_test_break_point_on_lazy_accessor_in_new_contexts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4320,7 +4167,7 @@ pub static DEBUG_TEST_BREAK_POINT_ON_LAZY_ACCESSOR_IN_NEW_CONTEXTS_TEST_VTABLE: 
     rt::VTable<DebugTestBreakPointOnLazyAccessorInNewContextsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointOnLazyAccessorInNewContextsTestVtable {
         destroy: DebugTestBreakPointOnLazyAccessorInNewContextsTest::destroy,
         delete: |p0| unsafe {
@@ -4344,11 +4191,7 @@ impl DebugTestBreakPointInlineApiFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -4356,31 +4199,31 @@ impl DebugTestBreakPointInlineApiFunctionTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(no_op_function_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
         compile_run_str(c"function g() { return 1 +  f(); };%PrepareFunctionForOptimization(g);".as_ptr());
         // === Test simple builtin ===
         *BREAK_POINT_HIT_COUNT.p() = 0;
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(function, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(function, 0, ptr::null()));
         expect_int32(c"g()".as_ptr(), 3);
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         expect_int32(c"g()".as_ptr(), 3);
@@ -4392,7 +4235,7 @@ impl DebugTestBreakPointInlineApiFunctionTest {
         clear_break_point(bp);
         expect_int32(c"g()".as_ptr(), 3);
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4401,7 +4244,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINE_API_FUNCTION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_break_point_inline_api_function_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_INLINE_API_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlineApiFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1493)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), UniquePtrDebugTestBreakPointInlineApiFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointInlineApiFunctionTest>, UniquePtrDebugTestBreakPointInlineApiFunctionTest>(TestFactoryImpl::<DebugTestBreakPointInlineApiFunctionTest>::new_debug_test_break_point_inline_api_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointInlineApiFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1493)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), UniquePtrDebugTestBreakPointInlineApiFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointInlineApiFunctionTest>(TestFactoryImpl::<DebugTestBreakPointInlineApiFunctionTest>::new_debug_test_break_point_inline_api_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4433,7 +4276,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINE_API_FUNCTION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointInlineApiFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointInlineApiFunctionTestVtable {
         destroy: DebugTestBreakPointInlineApiFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -4459,11 +4302,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -4475,8 +4314,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"'a'.repeat(10)".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let mut bp =
-            DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"condition == true".as_ptr()));
+        let mut bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"condition == true".as_ptr()));
         compile_run_str(c"'b'.repeat(10)".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         compile_run_str(c"condition = true".as_ptr());
@@ -4492,7 +4330,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"function f(x) { return 'a'.repeat(x * 2); }".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"arguments[0] == 20".as_ptr()));
+        bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"arguments[0] == 20".as_ptr()));
         TestWithIsolate::expect_string(this as *mut TestWithIsolate, c"f(5)".as_ptr(), c"aaaaaaaaaa".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         TestWithIsolate::expect_string(
@@ -4515,7 +4353,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"function f(x) { return 'a'.repeat(x * 2, x); }".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(
+        bp = DirectHandle::from_handle(set_break_point(
             builtin,
             0,
             c"arguments[1] == 10 && arguments[2] == undefined".as_ptr(),
@@ -4542,7 +4380,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"function f() { return String.fromCharCode(1, 2, 3); }".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(
+        bp = DirectHandle::from_handle(set_break_point(
             builtin,
             0,
             c"arguments.length == 3 && arguments[1] == 2".as_ptr(),
@@ -4559,7 +4397,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"function f(...info) { return String.fromCharCode(...info); }".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(
+        bp = DirectHandle::from_handle(set_break_point(
             builtin,
             0,
             c"arguments.length == 3 && arguments[1] == 2".as_ptr(),
@@ -4579,7 +4417,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         compile_run_str(c"function f(x) { return x.repeat(10); }".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(builtin, 0, c"this == 'a'".as_ptr()));
+        bp = DirectHandle::from_handle(set_break_point(builtin, 0, c"this == 'a'".as_ptr()));
         TestWithIsolate::expect_string(this as *mut TestWithIsolate, c"f('b')".as_ptr(), c"bbbbbbbbbb".as_ptr());
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         TestWithIsolate::expect_string(this as *mut TestWithIsolate, c"f('a')".as_ptr(), c"aaaaaaaaaa".as_ptr());
@@ -4588,7 +4426,7 @@ impl DebugTestBreakPointConditionBuiltinTest {
         clear_break_point(bp);
         TestWithIsolate::expect_string(this as *mut TestWithIsolate, c"f('a')".as_ptr(), c"aaaaaaaaaa".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4597,7 +4435,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONDITION_BUILTIN_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_break_point_condition_builtin_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_CONDITION_BUILTIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConditionBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1539)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), UniquePtrDebugTestBreakPointConditionBuiltinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakPointConditionBuiltinTest>, UniquePtrDebugTestBreakPointConditionBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointConditionBuiltinTest>::new_debug_test_break_point_condition_builtin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakPointConditionBuiltin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1539)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), UniquePtrDebugTestBreakPointConditionBuiltinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointConditionBuiltinTest>(TestFactoryImpl::<DebugTestBreakPointConditionBuiltinTest>::new_debug_test_break_point_condition_builtin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4630,7 +4468,7 @@ pub static DEBUG_TEST_BREAK_POINT_CONDITION_BUILTIN_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointConditionBuiltinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointConditionBuiltinTestVtable {
         destroy: DebugTestBreakPointConditionBuiltinTest::destroy,
         delete: |p0| unsafe {
@@ -4655,11 +4493,7 @@ impl DebugTestBreakPointInliningTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -4673,7 +4507,7 @@ impl DebugTestBreakPointInliningTest {
         );
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Run with breakpoint.
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(inlinee, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(inlinee, 0, ptr::null()));
         compile_run_str(c"f(0.1);".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         compile_run_str(c"test(0.2);".as_ptr());
@@ -4686,7 +4520,7 @@ impl DebugTestBreakPointInliningTest {
         clear_break_point(bp);
         compile_run_str(c"test(0.3);".as_ptr());
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4696,12 +4530,12 @@ pub static DEBUG_TEST_BREAK_POINT_INLINING_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_debug_test_break_point_inlining_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_INLINING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointInlining".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4719,10 +4553,7 @@ pub unsafe fn start_debug_test_break_point_inlining_test_test_info() {
                 1669,
             ),
             UniquePtrDebugTestBreakPointInliningTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointInliningTest>,
-                    UniquePtrDebugTestBreakPointInliningTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointInliningTest>(
                     TestFactoryImpl::<DebugTestBreakPointInliningTest>::new_debug_test_break_point_inlining_test(),
                 ))
                 .0,
@@ -4759,7 +4590,7 @@ pub static DEBUG_TEST_BREAK_POINT_INLINING_TEST_VTABLE: rt::Const<
     (rt::VTable<DebugTestBreakPointInliningTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointInliningTestVtable {
         destroy: DebugTestBreakPointInliningTest::destroy,
         delete: |p0| unsafe {
@@ -4782,12 +4613,12 @@ pub unsafe fn call_with_break_points(
 ) {
     *BREAK_POINT_HIT_COUNT.p() = 0;
     for i in 0..call_count {
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(recv),
+            Local::from_local_object(recv),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(
             (i + 1).wrapping_mul(break_point_count),
@@ -4808,11 +4639,7 @@ impl DebugTestGCDuringBreakPointProcessingTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
@@ -4820,25 +4647,25 @@ impl DebugTestGCDuringBreakPointProcessingTest {
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // Test IC store break point with garbage collection.
         let mut foo = compile_function_local_context(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_with_break_points(context, Context::global(LocalContext::arrow(env)), foo, 1, 10);
         // Test IC load break point with garbage collection.
         foo = compile_function_local_context(env, c"bar=1;function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_with_break_points(context, Context::global(LocalContext::arrow(env)), foo, 1, 10);
         // Test IC call break point with garbage collection.
         foo = compile_function_local_context(env, c"function bar(){};function foo(){bar();}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_with_break_points(context, Context::global(LocalContext::arrow(env)), foo, 1, 10);
         // Test return break point with garbage collection.
         foo = compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_with_break_points(context, Context::global(LocalContext::arrow(env)), foo, 1, 25);
         // Test debug break slot break point with garbage collection.
         foo = compile_function_local_context(env, c"function foo(){var a;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_with_break_points(context, Context::global(LocalContext::arrow(env)), foo, 1, 25);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4847,7 +4674,7 @@ pub static DEBUG_TEST_GC_DURING_BREAK_POINT_PROCESSING_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_gc_during_break_point_processing_test_test_info() {
     *DEBUG_TEST_GC_DURING_BREAK_POINT_PROCESSING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GCDuringBreakPointProcessing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1723)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), UniquePtrDebugTestGCDuringBreakPointProcessingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGCDuringBreakPointProcessingTest>, UniquePtrDebugTestGCDuringBreakPointProcessingTest>(TestFactoryImpl::<DebugTestGCDuringBreakPointProcessingTest>::new_debug_test_gc_during_break_point_processing_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GCDuringBreakPointProcessing".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1723)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), UniquePtrDebugTestGCDuringBreakPointProcessingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGCDuringBreakPointProcessingTest>(TestFactoryImpl::<DebugTestGCDuringBreakPointProcessingTest>::new_debug_test_gc_during_break_point_processing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4880,7 +4707,7 @@ pub static DEBUG_TEST_GC_DURING_BREAK_POINT_PROCESSING_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestGCDuringBreakPointProcessingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGCDuringBreakPointProcessingTestVtable {
         destroy: DebugTestGCDuringBreakPointProcessingTest::destroy,
         delete: |p0| unsafe {
@@ -4900,32 +4727,32 @@ pub unsafe fn call_and_gc(context: Local<Context>, recv: Local<Object>, f: Local
     *BREAK_POINT_HIT_COUNT.p() = 0;
     for i in 0..3i32 {
         // Call function.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(recv),
+            Local::from_local_object(recv),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1 + i * 3, *BREAK_POINT_HIT_COUNT.p(), c"1 + i * 3 == break_point_hit_count");
         // Scavenge and call function.
         invoke_minor_gc(isolate::Isolate::Current());
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(recv),
+            Local::from_local_object(recv),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2 + i * 3, *BREAK_POINT_HIT_COUNT.p(), c"2 + i * 3 == break_point_hit_count");
         // Mark sweep (and perhaps compact) and call function.
         invoke_major_gc(isolate::Isolate::Current());
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(recv),
+            Local::from_local_object(recv),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(3 + i * 3, *BREAK_POINT_HIT_COUNT.p(), c"3 + i * 3 == break_point_hit_count");
     }
@@ -4942,11 +4769,7 @@ impl DebugTestBreakPointSurviveGCTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
@@ -4955,29 +4778,29 @@ impl DebugTestBreakPointSurviveGCTest {
         // Test IC store break point with garbage collection.
         compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         let mut foo = compile_function_local_context(env, c"function foo(){bar=0;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_and_gc(context, Context::global(LocalContext::arrow(env)), foo);
         // Test IC load break point with garbage collection.
         compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         foo = compile_function_local_context(env, c"bar=1;function foo(){var x=bar;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_and_gc(context, Context::global(LocalContext::arrow(env)), foo);
         // Test IC call break point with garbage collection.
         compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         foo = compile_function_local_context(env, c"function bar(){};function foo(){bar();}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_and_gc(context, Context::global(LocalContext::arrow(env)), foo);
         // Test return break point with garbage collection.
         compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         foo = compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_and_gc(context, Context::global(LocalContext::arrow(env)), foo);
         // Test non IC break point with garbage collection.
         compile_function_local_context(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         foo = compile_function_local_context(env, c"function foo(){var bar=0;}".as_ptr(), c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         call_and_gc(context, Context::global(LocalContext::arrow(env)), foo);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -4987,12 +4810,12 @@ pub static DEBUG_TEST_BREAK_POINT_SURVIVE_GC_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_debug_test_break_point_survive_gc_test_test_info() {
     *DEBUG_TEST_BREAK_POINT_SURVIVE_GC_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakPointSurviveGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5010,10 +4833,7 @@ pub unsafe fn start_debug_test_break_point_survive_gc_test_test_info() {
                 1786,
             ),
             UniquePtrDebugTestBreakPointSurviveGCTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakPointSurviveGCTest>,
-                    UniquePtrDebugTestBreakPointSurviveGCTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakPointSurviveGCTest>(
                     TestFactoryImpl::<DebugTestBreakPointSurviveGCTest>::new_debug_test_break_point_survive_gc_test(),
                 ))
                 .0,
@@ -5051,7 +4871,7 @@ pub static DEBUG_TEST_BREAK_POINT_SURVIVE_GC_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakPointSurviveGCTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakPointSurviveGCTestVtable {
         destroy: DebugTestBreakPointSurviveGCTest::destroy,
         delete: |p0| unsafe {
@@ -5076,61 +4896,57 @@ impl DebugTestDebuggerStatementTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let context = LocalContext::local(env);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), c"function bar(){debugger}".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), c"function foo(){debugger;debugger;}".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
-        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
         )));
-        let bar = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let bar = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"bar".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"bar".as_ptr())),
         )));
         // Run function with debugger statement
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const bar),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const bar),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Run function with two debugger statement
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5140,12 +4956,12 @@ pub static DEBUG_TEST_DEBUGGER_STATEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_debugger_statement_test_test_info() {
     *DEBUG_TEST_DEBUGGER_STATEMENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebuggerStatement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5163,10 +4979,7 @@ pub unsafe fn start_debug_test_debugger_statement_test_test_info() {
                 1842,
             ),
             UniquePtrDebugTestDebuggerStatementTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebuggerStatementTest>,
-                    UniquePtrDebugTestDebuggerStatementTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebuggerStatementTest>(
                     TestFactoryImpl::<DebugTestDebuggerStatementTest>::new_debug_test_debugger_statement_test(),
                 ))
                 .0,
@@ -5203,7 +5016,7 @@ pub struct DebugTestDebuggerStatementTestVtable {
 pub static DEBUG_TEST_DEBUGGER_STATEMENT_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebuggerStatementTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebuggerStatementTestVtable {
             destroy: DebugTestDebuggerStatementTest::destroy,
             delete: |p0| unsafe {
@@ -5228,50 +5041,46 @@ impl DebugTestDebuggerStatementBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), c"function foo(){debugger;}".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
-        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
         )));
         // The debugger statement triggers breakpoint hit
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, std::ptr::null::<i8>()));
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, ptr::null()));
         // Set breakpoint does not duplicate hits
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         clear_break_point(bp);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5280,7 +5089,7 @@ pub static DEBUG_TEST_DEBUGGER_STATEMENT_BREAKPOINT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debugger_statement_breakpoint_test_test_info() {
     *DEBUG_TEST_DEBUGGER_STATEMENT_BREAKPOINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebuggerStatementBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1881)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), UniquePtrDebugTestDebuggerStatementBreakpointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebuggerStatementBreakpointTest>, UniquePtrDebugTestDebuggerStatementBreakpointTest>(TestFactoryImpl::<DebugTestDebuggerStatementBreakpointTest>::new_debug_test_debugger_statement_breakpoint_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebuggerStatementBreakpoint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1881)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), UniquePtrDebugTestDebuggerStatementBreakpointTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebuggerStatementBreakpointTest>(TestFactoryImpl::<DebugTestDebuggerStatementBreakpointTest>::new_debug_test_debugger_statement_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5313,7 +5122,7 @@ pub static DEBUG_TEST_DEBUGGER_STATEMENT_BREAKPOINT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebuggerStatementBreakpointTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebuggerStatementBreakpointTestVtable {
         destroy: DebugTestDebuggerStatementBreakpointTest::destroy,
         delete: |p0| unsafe {
@@ -5338,11 +5147,7 @@ pub struct DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest {
 impl DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -5357,15 +5162,15 @@ impl DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest {
         set_break_point(foo, 4, c"true".as_ptr());
         *BREAK_POINT_HIT_COUNT.p() = 0;
         Context::allow_code_generation_from_strings(LocalContext::arrow(env), false);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5375,42 +5180,7 @@ pub static DEBUG_TEST_CONDITIONAL_BREAKPOINT_WITH_CODE_GENERATION_DISALLOWED_TES
 
 pub unsafe fn start_debug_test_conditional_breakpoint_with_code_generation_disallowed_test_test_info() {
     *DEBUG_TEST_CONDITIONAL_BREAKPOINT_WITH_CODE_GENERATION_DISALLOWED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConditionalBreakpointWithCodeGenerationDisallowed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                1915,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                1915,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                1915,
-            ),
-            UniquePtrDebugTestConditionalBreakpointWithCodeGenerationDisallowedTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest>,
-                        UniquePtrDebugTestConditionalBreakpointWithCodeGenerationDisallowedTest,
-                    >(TestFactoryImpl::<
-                        DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest,
-                    >::new_debug_test_conditional_breakpoint_with_code_generation_disallowed_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConditionalBreakpointWithCodeGenerationDisallowed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1915)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1915), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1915), UniquePtrDebugTestConditionalBreakpointWithCodeGenerationDisallowedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestConditionalBreakpointWithCodeGenerationDisallowedTest>(TestFactoryImpl::<DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest>::new_debug_test_conditional_breakpoint_with_code_generation_disallowed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5447,7 +5217,7 @@ pub static DEBUG_TEST_CONDITIONAL_BREAKPOINT_WITH_CODE_GENERATION_DISALLOWED_TES
     rt::VTable<DebugTestConditionalBreakpointWithCodeGenerationDisallowedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestConditionalBreakpointWithCodeGenerationDisallowedTestVtable {
         destroy: DebugTestConditionalBreakpointWithCodeGenerationDisallowedTest::destroy,
         delete: |p0| unsafe {
@@ -5471,11 +5241,7 @@ pub struct DebugTestDebugStepLinearTest {
 impl DebugTestDebugStepLinearTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -5485,20 +5251,20 @@ impl DebugTestDebugStepLinearTest {
         // Register a debug event listener which steps and counts.
         let mut run_step = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
-        set_break_point(foo, 3, std::ptr::null::<i8>());
+        set_break_point(foo, 3, ptr::null());
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let context = LocalContext::local(env);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // With stepping all break locations are hit.
         check_eq!(4, *BREAK_POINT_HIT_COUNT.p(), c"4 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5508,12 +5274,12 @@ pub static DEBUG_TEST_DEBUG_STEP_LINEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_debug_step_linear_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_LINEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepLinear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5531,10 +5297,7 @@ pub unsafe fn start_debug_test_debug_step_linear_test_test_info() {
                 1943,
             ),
             UniquePtrDebugTestDebugStepLinearTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepLinearTest>,
-                    UniquePtrDebugTestDebugStepLinearTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepLinearTest>(
                     TestFactoryImpl::<DebugTestDebugStepLinearTest>::new_debug_test_debug_step_linear_test(),
                 ))
                 .0,
@@ -5571,7 +5334,7 @@ pub struct DebugTestDebugStepLinearTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_LINEAR_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepLinearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepLinearTestVtable {
             destroy: DebugTestDebugStepLinearTest::destroy,
             delete: |p0| unsafe {
@@ -5594,11 +5357,7 @@ pub struct DebugTestDebugCountLinearTest {
 impl DebugTestDebugCountLinearTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -5608,19 +5367,19 @@ impl DebugTestDebugCountLinearTest {
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        set_break_point(foo, 3, std::ptr::null::<i8>());
+        set_break_point(foo, 3, ptr::null());
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let context = LocalContext::local(env);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only active break points are hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5630,12 +5389,12 @@ pub static DEBUG_TEST_DEBUG_COUNT_LINEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_debug_count_linear_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_LINEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugCountLinear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -5653,10 +5412,7 @@ pub unsafe fn start_debug_test_debug_count_linear_test_test_info() {
                 1972,
             ),
             UniquePtrDebugTestDebugCountLinearTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugCountLinearTest>,
-                    UniquePtrDebugTestDebugCountLinearTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountLinearTest>(
                     TestFactoryImpl::<DebugTestDebugCountLinearTest>::new_debug_test_debug_count_linear_test(),
                 ))
                 .0,
@@ -5692,7 +5448,7 @@ pub struct DebugTestDebugCountLinearTestVtable {
 pub static DEBUG_TEST_DEBUG_COUNT_LINEAR_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugCountLinearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugCountLinearTestVtable {
             destroy: DebugTestDebugCountLinearTest::destroy,
             delete: |p0| unsafe {
@@ -5716,11 +5472,7 @@ pub struct DebugTestDebugStepKeyedLoadLoopTest {
 impl DebugTestDebugStepKeyedLoadLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -5734,11 +5486,11 @@ impl DebugTestDebugStepKeyedLoadLoopTest {
         let a = Array::make(LocalContext::isolate(env), 10);
         for i in 0..10i32 {
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Array>::arrow(&raw const a) as *mut Object,
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&raw const a) as *mut Object,
                     context,
-                    Local::<Value>::from_local_number(Number::make_i32(LocalContext::isolate(env), i)),
-                    Local::<Value>::from_local_number(Number::make_i32(LocalContext::isolate(env), i))
+                    Local::from_local_number(Number::make_i32(LocalContext::isolate(env), i)),
+                    Local::from_local_number(Number::make_i32(LocalContext::isolate(env), i))
                 )),
                 c"a->Set(context, v8::Number::New(env.isolate(), i), v8::Number::New(env.isolate(), i)) .FromJust()"
             );
@@ -5746,27 +5498,27 @@ impl DebugTestDebugStepKeyedLoadLoopTest {
         // Call function without any break points to ensure inlining is in place.
         let argc: i32 = 1;
         let mut args: [Local<Value>; 1] = [Local::<Value>::from_local_array(a)];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut args as *mut Local<Value>,
         ));
         // Set up break point and step through the function.
-        set_break_point(foo, 3, std::ptr::null::<i8>());
+        set_break_point(foo, 3, ptr::null());
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepOver);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut args as *mut Local<Value>,
         ));
         // With stepping all break locations are hit.
         check_eq!(44, *BREAK_POINT_HIT_COUNT.p(), c"44 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5775,7 +5527,7 @@ pub static DEBUG_TEST_DEBUG_STEP_KEYED_LOAD_LOOP_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_debug_step_keyed_load_loop_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_KEYED_LOAD_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepKeyedLoadLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2000)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), UniquePtrDebugTestDebugStepKeyedLoadLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepKeyedLoadLoopTest>, UniquePtrDebugTestDebugStepKeyedLoadLoopTest>(TestFactoryImpl::<DebugTestDebugStepKeyedLoadLoopTest>::new_debug_test_debug_step_keyed_load_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepKeyedLoadLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2000)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), UniquePtrDebugTestDebugStepKeyedLoadLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepKeyedLoadLoopTest>(TestFactoryImpl::<DebugTestDebugStepKeyedLoadLoopTest>::new_debug_test_debug_step_keyed_load_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5808,7 +5560,7 @@ pub static DEBUG_TEST_DEBUG_STEP_KEYED_LOAD_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepKeyedLoadLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepKeyedLoadLoopTestVtable {
         destroy: DebugTestDebugStepKeyedLoadLoopTest::destroy,
         delete: |p0| unsafe {
@@ -5832,11 +5584,7 @@ pub struct DebugTestDebugStepKeyedStoreLoopTest {
 impl DebugTestDebugStepKeyedStoreLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -5850,11 +5598,11 @@ impl DebugTestDebugStepKeyedStoreLoopTest {
         let a = Array::make(LocalContext::isolate(env), 10);
         for i in 0..10i32 {
             check!(
-                Maybe::<bool>::from_just_move(&mut Object::set(
-                    Local::<Array>::arrow(&raw const a) as *mut Object,
+                Maybe::from_just_move(&mut Object::set(
+                    Local::arrow(&raw const a) as *mut Object,
                     context,
-                    Local::<Value>::from_local_number(Number::make_i32(LocalContext::isolate(env), i)),
-                    Local::<Value>::from_local_number(Number::make_i32(LocalContext::isolate(env), i))
+                    Local::from_local_number(Number::make_i32(LocalContext::isolate(env), i)),
+                    Local::from_local_number(Number::make_i32(LocalContext::isolate(env), i))
                 )),
                 c"a->Set(context, v8::Number::New(env.isolate(), i), v8::Number::New(env.isolate(), i)) .FromJust()"
             );
@@ -5862,27 +5610,27 @@ impl DebugTestDebugStepKeyedStoreLoopTest {
         // Call function without any break points to ensure inlining is in place.
         let argc: i32 = 1;
         let mut args: [Local<Value>; 1] = [Local::<Value>::from_local_array(a)];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut args as *mut Local<Value>,
         ));
         // Set up break point and step through the function.
-        set_break_point(foo, 3, std::ptr::null::<i8>());
+        set_break_point(foo, 3, ptr::null());
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepOver);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut args as *mut Local<Value>,
         ));
         // With stepping all break locations are hit.
         check_eq!(44, *BREAK_POINT_HIT_COUNT.p(), c"44 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5891,7 +5639,7 @@ pub static DEBUG_TEST_DEBUG_STEP_KEYED_STORE_LOOP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_debug_step_keyed_store_loop_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_KEYED_STORE_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepKeyedStoreLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2051)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), UniquePtrDebugTestDebugStepKeyedStoreLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepKeyedStoreLoopTest>, UniquePtrDebugTestDebugStepKeyedStoreLoopTest>(TestFactoryImpl::<DebugTestDebugStepKeyedStoreLoopTest>::new_debug_test_debug_step_keyed_store_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepKeyedStoreLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2051)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), UniquePtrDebugTestDebugStepKeyedStoreLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepKeyedStoreLoopTest>(TestFactoryImpl::<DebugTestDebugStepKeyedStoreLoopTest>::new_debug_test_debug_step_keyed_store_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5924,7 +5672,7 @@ pub static DEBUG_TEST_DEBUG_STEP_KEYED_STORE_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepKeyedStoreLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepKeyedStoreLoopTestVtable {
         destroy: DebugTestDebugStepKeyedStoreLoopTest::destroy,
         delete: |p0| unsafe {
@@ -5948,11 +5696,7 @@ pub struct DebugTestDebugStepNamedLoadLoopTest {
 impl DebugTestDebugStepNamedLoadLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -5964,27 +5708,27 @@ impl DebugTestDebugStepNamedLoadLoopTest {
         // Special case: string length.
         let foo = compile_function_local_context(env, c"function foo() {\n  var a = [];\n  var s = \"\";\n  for (var i = 0; i < 10; i++) {\n    var v = new V(i, i + 1);\n    v.y;\n    a.length;\n    s.length;\n  }\n}\nfunction V(x, y) {\n  this.x = x;\n  this.y = y;\n}\n".as_ptr(), c"foo".as_ptr());
         // Call function without any break points to ensure inlining is in place.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Set up break point and step through the function.
-        set_break_point(foo, 4, std::ptr::null::<i8>());
+        set_break_point(foo, 4, ptr::null());
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepOver);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // With stepping all break locations are hit.
         check_eq!(65, *BREAK_POINT_HIT_COUNT.p(), c"65 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -5993,7 +5737,7 @@ pub static DEBUG_TEST_DEBUG_STEP_NAMED_LOAD_LOOP_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_debug_step_named_load_loop_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_NAMED_LOAD_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepNamedLoadLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2101)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), UniquePtrDebugTestDebugStepNamedLoadLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepNamedLoadLoopTest>, UniquePtrDebugTestDebugStepNamedLoadLoopTest>(TestFactoryImpl::<DebugTestDebugStepNamedLoadLoopTest>::new_debug_test_debug_step_named_load_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepNamedLoadLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2101)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), UniquePtrDebugTestDebugStepNamedLoadLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepNamedLoadLoopTest>(TestFactoryImpl::<DebugTestDebugStepNamedLoadLoopTest>::new_debug_test_debug_step_named_load_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6026,7 +5770,7 @@ pub static DEBUG_TEST_DEBUG_STEP_NAMED_LOAD_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepNamedLoadLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepNamedLoadLoopTestVtable {
         destroy: DebugTestDebugStepNamedLoadLoopTest::destroy,
         delete: |p0| unsafe {
@@ -6041,13 +5785,7 @@ pub static DEBUG_TEST_DEBUG_STEP_NAMED_LOAD_LOOP_TEST_VTABLE: rt::Const<(
 },));
 
 pub unsafe fn do_debug_step_named_store_loop(expected: i32) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     // Register a debug event listener which steps and counts.
     let mut run_step = DebugEventCounter::new();
@@ -6060,27 +5798,27 @@ pub unsafe fn do_debug_step_named_store_loop(expected: i32) {
         c"foo".as_ptr(),
     );
     // Call function without any break points to ensure inlining is in place.
-    MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-        Local::<Function>::arrow(&raw const foo),
+    MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+        Local::arrow(&raw const foo),
         context,
-        Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+        Local::from_local_object(Context::global(LocalContext::arrow(env))),
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
     ));
     // Set up break point and step through the function.
-    set_break_point(foo, 3, std::ptr::null::<i8>());
+    set_break_point(foo, 3, ptr::null());
     DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepOver);
     *BREAK_POINT_HIT_COUNT.p() = 0;
-    MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-        Local::<Function>::arrow(&raw const foo),
+    MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+        Local::arrow(&raw const foo),
         context,
-        Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+        Local::from_local_object(Context::global(LocalContext::arrow(env))),
         0,
-        std::ptr::null_mut::<Local<Value>>(),
+        ptr::null_mut(),
     ));
     // With stepping all expected break locations are hit.
     check_eq!(expected, *BREAK_POINT_HIT_COUNT.p(), c"expected == break_point_hit_count");
-    set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+    set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     debug_unittest_check_debugger_unloaded();
 }
 
@@ -6099,7 +5837,7 @@ pub static DEBUG_TEST_DEBUG_STEP_NAMED_STORE_LOOP_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_debug_step_named_store_loop_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_NAMED_STORE_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepNamedStoreLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2182)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), UniquePtrDebugTestDebugStepNamedStoreLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepNamedStoreLoopTest>, UniquePtrDebugTestDebugStepNamedStoreLoopTest>(TestFactoryImpl::<DebugTestDebugStepNamedStoreLoopTest>::new_debug_test_debug_step_named_store_loop_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepNamedStoreLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2182)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), UniquePtrDebugTestDebugStepNamedStoreLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepNamedStoreLoopTest>(TestFactoryImpl::<DebugTestDebugStepNamedStoreLoopTest>::new_debug_test_debug_step_named_store_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6132,7 +5870,7 @@ pub static DEBUG_TEST_DEBUG_STEP_NAMED_STORE_LOOP_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepNamedStoreLoopTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepNamedStoreLoopTestVtable {
         destroy: DebugTestDebugStepNamedStoreLoopTest::destroy,
         delete: |p0| unsafe {
@@ -6156,11 +5894,7 @@ pub struct DebugTestDebugStepLinearMixedICsTest {
 impl DebugTestDebugStepLinearMixedICsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -6171,19 +5905,19 @@ impl DebugTestDebugStepLinearMixedICsTest {
         let foo = compile_function_local_context(env, c"function bar() {};function foo() {  var x;  var index='name';  var y = {};  a=1;b=2;x=a;y[index]=3;x=y[index];bar();}".as_ptr(), c"foo".as_ptr());
         // Run functions to allow them to get optimized.
         compile_run_str(c"a=0; b=0; bar(); foo();".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // With stepping all break locations are hit.
         check_eq!(10, *BREAK_POINT_HIT_COUNT.p(), c"10 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6192,7 +5926,7 @@ pub static DEBUG_TEST_DEBUG_STEP_LINEAR_MIXED_ICS_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_debug_step_linear_mixed_ics_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_LINEAR_MIXED_ICS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepLinearMixedICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2185)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), UniquePtrDebugTestDebugStepLinearMixedICsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepLinearMixedICsTest>, UniquePtrDebugTestDebugStepLinearMixedICsTest>(TestFactoryImpl::<DebugTestDebugStepLinearMixedICsTest>::new_debug_test_debug_step_linear_mixed_ics_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepLinearMixedICs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2185)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), UniquePtrDebugTestDebugStepLinearMixedICsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepLinearMixedICsTest>(TestFactoryImpl::<DebugTestDebugStepLinearMixedICsTest>::new_debug_test_debug_step_linear_mixed_ics_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6225,7 +5959,7 @@ pub static DEBUG_TEST_DEBUG_STEP_LINEAR_MIXED_ICS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepLinearMixedICsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepLinearMixedICsTestVtable {
         destroy: DebugTestDebugStepLinearMixedICsTest::destroy,
         delete: |p0| unsafe {
@@ -6248,11 +5982,7 @@ pub struct DebugTestDebugCountLinearMixedICsTest {
 impl DebugTestDebugCountLinearMixedICsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
@@ -6263,18 +5993,18 @@ impl DebugTestDebugCountLinearMixedICsTest {
         // Register a debug event listener which just counts.
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only active break points are hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6283,7 +6013,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_LINEAR_MIXED_ICS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_debug_test_debug_count_linear_mixed_ics_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_LINEAR_MIXED_ICS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountLinearMixedICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2221)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), UniquePtrDebugTestDebugCountLinearMixedICsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCountLinearMixedICsTest>, UniquePtrDebugTestDebugCountLinearMixedICsTest>(TestFactoryImpl::<DebugTestDebugCountLinearMixedICsTest>::new_debug_test_debug_count_linear_mixed_ics_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountLinearMixedICs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2221)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), UniquePtrDebugTestDebugCountLinearMixedICsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountLinearMixedICsTest>(TestFactoryImpl::<DebugTestDebugCountLinearMixedICsTest>::new_debug_test_debug_count_linear_mixed_ics_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6315,7 +6045,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_LINEAR_MIXED_ICS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugCountLinearMixedICsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCountLinearMixedICsTestVtable {
         destroy: DebugTestDebugCountLinearMixedICsTest::destroy,
         delete: |p0| unsafe {
@@ -6338,11 +6068,7 @@ pub struct DebugTestDebugStepDeclarationsTest {
 impl DebugTestDebugStepDeclarationsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -6355,20 +6081,20 @@ impl DebugTestDebugStepDeclarationsTest {
             c"function foo() {   var a;  var b = 1;  var c = foo;  var d = Math.floor;  var e = b + d(1.2);}foo()"
                 .as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         // Stepping through the declarations.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(5, *BREAK_POINT_HIT_COUNT.p(), c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6378,12 +6104,12 @@ pub static DEBUG_TEST_DEBUG_STEP_DECLARATIONS_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_debug_test_debug_step_declarations_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_DECLARATIONS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepDeclarations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6401,10 +6127,7 @@ pub unsafe fn start_debug_test_debug_step_declarations_test_test_info() {
                 2255,
             ),
             UniquePtrDebugTestDebugStepDeclarationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepDeclarationsTest>,
-                    UniquePtrDebugTestDebugStepDeclarationsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepDeclarationsTest>(
                     TestFactoryImpl::<DebugTestDebugStepDeclarationsTest>::new_debug_test_debug_step_declarations_test(
                     ),
                 ))
@@ -6442,7 +6165,7 @@ pub static DEBUG_TEST_DEBUG_STEP_DECLARATIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepDeclarationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepDeclarationsTestVtable {
         destroy: DebugTestDebugStepDeclarationsTest::destroy,
         delete: |p0| unsafe {
@@ -6465,11 +6188,7 @@ pub struct DebugTestDebugStepLocalsTest {
 impl DebugTestDebugStepLocalsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -6481,20 +6200,20 @@ impl DebugTestDebugStepLocalsTest {
         let src: *const i8 =
             c"function foo() {   var a,b;  a = 1;  b = a + 2;  b = 1 + 2 + 3;  a = Math.floor(b);}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         // Stepping through the declarations.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(5, *BREAK_POINT_HIT_COUNT.p(), c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6504,12 +6223,12 @@ pub static DEBUG_TEST_DEBUG_STEP_LOCALS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_debug_step_locals_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_LOCALS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepLocals".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6527,10 +6246,7 @@ pub unsafe fn start_debug_test_debug_step_locals_test_test_info() {
                 2290,
             ),
             UniquePtrDebugTestDebugStepLocalsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepLocalsTest>,
-                    UniquePtrDebugTestDebugStepLocalsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepLocalsTest>(
                     TestFactoryImpl::<DebugTestDebugStepLocalsTest>::new_debug_test_debug_step_locals_test(),
                 ))
                 .0,
@@ -6566,7 +6282,7 @@ pub struct DebugTestDebugStepLocalsTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_LOCALS_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepLocalsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepLocalsTestVtable {
             destroy: DebugTestDebugStepLocalsTest::destroy,
             delete: |p0| unsafe {
@@ -6589,11 +6305,7 @@ pub struct DebugTestDebugStepIfTest {
 impl DebugTestDebugStepIfTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -6606,15 +6318,15 @@ impl DebugTestDebugStepIfTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   a = 1;  if (x) {    b = 1;  } else {    c = 1;    d = 1;  }}a=0; b=0; c=0; d=0; foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         // Stepping through the true part.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_true: [Local<Value>; 1] = [Local::<Value>::from_local_boolean(true_(isolate))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_true as *mut Local<Value>,
         ));
@@ -6623,16 +6335,16 @@ impl DebugTestDebugStepIfTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_false: [Local<Value>; 1] = [Local::<Value>::from_local_boolean(false_(isolate))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_false as *mut Local<Value>,
         ));
         check_eq!(5, *BREAK_POINT_HIT_COUNT.p(), c"5 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6642,12 +6354,12 @@ pub static DEBUG_TEST_DEBUG_STEP_IF_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_debug_test_debug_step_if_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_IF_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepIf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6665,12 +6377,10 @@ pub unsafe fn start_debug_test_debug_step_if_test_test_info() {
                 2325,
             ),
             UniquePtrDebugTestDebugStepIfTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepIfTest>,
-                    UniquePtrDebugTestDebugStepIfTest,
-                >(
-                    TestFactoryImpl::<DebugTestDebugStepIfTest>::new_debug_test_debug_step_if_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepIfTest>(TestFactoryImpl::<
+                    DebugTestDebugStepIfTest,
+                >::new_debug_test_debug_step_if_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -6704,7 +6414,7 @@ pub struct DebugTestDebugStepIfTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_IF_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepIfTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepIfTestVtable {
             destroy: DebugTestDebugStepIfTest::destroy,
             delete: |p0| unsafe {
@@ -6727,11 +6437,7 @@ pub struct DebugTestDebugStepSwitchTest {
 impl DebugTestDebugStepSwitchTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -6744,15 +6450,15 @@ impl DebugTestDebugStepSwitchTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   a = 1;  switch (x) {    case 1:      b = 1;    case 2:      c = 1;      break;    case 3:      d = 1;      e = 1;      f = 1;      break;  }}a=0; b=0; c=0; d=0; e=0; f=0; foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>());
+        set_break_point(foo, 0, ptr::null());
         // One case with fall-through.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_1: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 1))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_1 as *mut Local<Value>,
         ));
@@ -6761,10 +6467,10 @@ impl DebugTestDebugStepSwitchTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_2: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 2))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_2 as *mut Local<Value>,
         ));
@@ -6773,16 +6479,16 @@ impl DebugTestDebugStepSwitchTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_3: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 3))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_3 as *mut Local<Value>,
         ));
         check_eq!(7, *BREAK_POINT_HIT_COUNT.p(), c"7 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6792,12 +6498,12 @@ pub static DEBUG_TEST_DEBUG_STEP_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_debug_step_switch_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_SWITCH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepSwitch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6815,10 +6521,7 @@ pub unsafe fn start_debug_test_debug_step_switch_test_test_info() {
                 2371,
             ),
             UniquePtrDebugTestDebugStepSwitchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepSwitchTest>,
-                    UniquePtrDebugTestDebugStepSwitchTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepSwitchTest>(
                     TestFactoryImpl::<DebugTestDebugStepSwitchTest>::new_debug_test_debug_step_switch_test(),
                 ))
                 .0,
@@ -6854,7 +6557,7 @@ pub struct DebugTestDebugStepSwitchTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_SWITCH_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepSwitchTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepSwitchTestVtable {
             destroy: DebugTestDebugStepSwitchTest::destroy,
             delete: |p0| unsafe {
@@ -6877,11 +6580,7 @@ pub struct DebugTestDebugStepWhileTest {
 impl DebugTestDebugStepWhileTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -6894,15 +6593,15 @@ impl DebugTestDebugStepWhileTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  while (a < x) {    a++;  }}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        set_break_point(foo, 8, ptr::null()); // "var a = 0;"
         // Looping 0 times.  We still should break at the while-condition once.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_0: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 0))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local<Value>,
         ));
@@ -6911,10 +6610,10 @@ impl DebugTestDebugStepWhileTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_10: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 10))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local<Value>,
         ));
@@ -6923,16 +6622,16 @@ impl DebugTestDebugStepWhileTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_100: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 100))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local<Value>,
         ));
         check_eq!(203, *BREAK_POINT_HIT_COUNT.p(), c"203 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -6942,12 +6641,12 @@ pub static DEBUG_TEST_DEBUG_STEP_WHILE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_debug_test_debug_step_while_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_WHILE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepWhile".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6965,10 +6664,7 @@ pub unsafe fn start_debug_test_debug_step_while_test_test_info() {
                 2430,
             ),
             UniquePtrDebugTestDebugStepWhileTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepWhileTest>,
-                    UniquePtrDebugTestDebugStepWhileTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepWhileTest>(
                     TestFactoryImpl::<DebugTestDebugStepWhileTest>::new_debug_test_debug_step_while_test(),
                 ))
                 .0,
@@ -7004,7 +6700,7 @@ pub struct DebugTestDebugStepWhileTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_WHILE_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepWhileTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepWhileTestVtable {
             destroy: DebugTestDebugStepWhileTest::destroy,
             delete: |p0| unsafe {
@@ -7027,11 +6723,7 @@ pub struct DebugTestDebugStepDoWhileTest {
 impl DebugTestDebugStepDoWhileTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -7044,15 +6736,15 @@ impl DebugTestDebugStepDoWhileTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  do {    a++;  } while (a < x)}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        set_break_point(foo, 8, ptr::null()); // "var a = 0;"
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_0: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 0))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local<Value>,
         ));
@@ -7061,10 +6753,10 @@ impl DebugTestDebugStepDoWhileTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_10: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 10))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local<Value>,
         ));
@@ -7073,16 +6765,16 @@ impl DebugTestDebugStepDoWhileTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_100: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 100))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local<Value>,
         ));
         check_eq!(202, *BREAK_POINT_HIT_COUNT.p(), c"202 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7092,12 +6784,12 @@ pub static DEBUG_TEST_DEBUG_STEP_DO_WHILE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_debug_step_do_while_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_DO_WHILE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepDoWhile".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7115,10 +6807,7 @@ pub unsafe fn start_debug_test_debug_step_do_while_test_test_info() {
                 2480,
             ),
             UniquePtrDebugTestDebugStepDoWhileTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepDoWhileTest>,
-                    UniquePtrDebugTestDebugStepDoWhileTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepDoWhileTest>(
                     TestFactoryImpl::<DebugTestDebugStepDoWhileTest>::new_debug_test_debug_step_do_while_test(),
                 ))
                 .0,
@@ -7154,7 +6843,7 @@ pub struct DebugTestDebugStepDoWhileTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_DO_WHILE_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepDoWhileTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepDoWhileTestVtable {
             destroy: DebugTestDebugStepDoWhileTest::destroy,
             delete: |p0| unsafe {
@@ -7177,11 +6866,7 @@ pub struct DebugTestDebugStepForTest {
 impl DebugTestDebugStepForTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -7195,15 +6880,15 @@ impl DebugTestDebugStepForTest {
         let src: *const i8 =
             c"function foo(x) {   a = 1;  for (i = 0; i < x; i++) {    b = 1;  }}a=0; b=0; i=0; foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "a = 1;"
+        set_break_point(foo, 8, ptr::null()); // "a = 1;"
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_0: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 0))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_0 as *mut Local<Value>,
         ));
@@ -7212,10 +6897,10 @@ impl DebugTestDebugStepForTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_10: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 10))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local<Value>,
         ));
@@ -7224,16 +6909,16 @@ impl DebugTestDebugStepForTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_100: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 100))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local<Value>,
         ));
         check_eq!(304, *BREAK_POINT_HIT_COUNT.p(), c"304 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7243,12 +6928,12 @@ pub static DEBUG_TEST_DEBUG_STEP_FOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_debug_test_debug_step_for_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepFor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7266,11 +6951,8 @@ pub unsafe fn start_debug_test_debug_step_for_test_test_info() {
                 2530,
             ),
             UniquePtrDebugTestDebugStepForTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepForTest>,
-                    UniquePtrDebugTestDebugStepForTest,
-                >(
-                    TestFactoryImpl::<DebugTestDebugStepForTest>::new_debug_test_debug_step_for_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepForTest>(
+                    TestFactoryImpl::<DebugTestDebugStepForTest>::new_debug_test_debug_step_for_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -7305,7 +6987,7 @@ pub struct DebugTestDebugStepForTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_FOR_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepForTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepForTestVtable {
             destroy: DebugTestDebugStepForTest::destroy,
             delete: |p0| unsafe {
@@ -7328,11 +7010,7 @@ pub struct DebugTestDebugStepForContinueTest {
 impl DebugTestDebugStepForContinueTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -7345,23 +7023,23 @@ impl DebugTestDebugStepForContinueTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < x; i++) {    a++;    if (a % 2 == 0) continue;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        set_break_point(foo, 8, ptr::null()); // "var a = 0;"
         // Each loop generates 4 or 5 steps depending on whether a is equal.
 
         // Looping 10 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_10: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 10))];
-        let mut result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let mut result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local<Value>,
         ));
         check_eq!(
             5,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+            Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&raw const result), context)),
             c"5 == result->Int32Value(context).FromJust()"
         );
         check_eq!(62, *BREAK_POINT_HIT_COUNT.p(), c"62 == break_point_hit_count");
@@ -7369,21 +7047,21 @@ impl DebugTestDebugStepForContinueTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_100: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 100))];
-        result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local<Value>,
         ));
         check_eq!(
             50,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+            Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&raw const result), context)),
             c"50 == result->Int32Value(context).FromJust()"
         );
         check_eq!(557, *BREAK_POINT_HIT_COUNT.p(), c"557 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7393,12 +7071,12 @@ pub static DEBUG_TEST_DEBUG_STEP_FOR_CONTINUE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_debug_test_debug_step_for_continue_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FOR_CONTINUE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepForContinue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7416,10 +7094,7 @@ pub unsafe fn start_debug_test_debug_step_for_continue_test_test_info() {
                 2581,
             ),
             UniquePtrDebugTestDebugStepForContinueTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepForContinueTest>,
-                    UniquePtrDebugTestDebugStepForContinueTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepForContinueTest>(
                     TestFactoryImpl::<DebugTestDebugStepForContinueTest>::new_debug_test_debug_step_for_continue_test(),
                 ))
                 .0,
@@ -7456,7 +7131,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FOR_CONTINUE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepForContinueTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepForContinueTestVtable {
         destroy: DebugTestDebugStepForContinueTest::destroy,
         delete: |p0| unsafe {
@@ -7479,11 +7154,7 @@ pub struct DebugTestDebugStepForBreakTest {
 impl DebugTestDebugStepForBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -7496,7 +7167,7 @@ impl DebugTestDebugStepForBreakTest {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < 1000; i++) {    a++;    if (a == x) break;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        set_break_point(foo, 8, ptr::null()); // "var a = 0;"
         // Each loop generates 5 steps except for the last (when break is executed)
         // which only generates 4.
 
@@ -7504,16 +7175,16 @@ impl DebugTestDebugStepForBreakTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_10: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 10))];
-        let mut result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let mut result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_10 as *mut Local<Value>,
         ));
         check_eq!(
             9,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+            Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&raw const result), context)),
             c"9 == result->Int32Value(context).FromJust()"
         );
         check_eq!(64, *BREAK_POINT_HIT_COUNT.p(), c"64 == break_point_hit_count");
@@ -7521,21 +7192,21 @@ impl DebugTestDebugStepForBreakTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut argv_100: [Local<Value>; 1] = [Local::<Value>::from_local_number(Number::make_i32(isolate, 100))];
-        result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_100 as *mut Local<Value>,
         ));
         check_eq!(
             99,
-            Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&raw const result), context)),
+            Maybe::from_just_move(&mut Value::int32_value(Local::arrow(&raw const result), context)),
             c"99 == result->Int32Value(context).FromJust()"
         );
         check_eq!(604, *BREAK_POINT_HIT_COUNT.p(), c"604 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7545,12 +7216,12 @@ pub static DEBUG_TEST_DEBUG_STEP_FOR_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_debug_test_debug_step_for_break_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FOR_BREAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepForBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7568,10 +7239,7 @@ pub unsafe fn start_debug_test_debug_step_for_break_test_test_info() {
                 2635,
             ),
             UniquePtrDebugTestDebugStepForBreakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepForBreakTest>,
-                    UniquePtrDebugTestDebugStepForBreakTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepForBreakTest>(
                     TestFactoryImpl::<DebugTestDebugStepForBreakTest>::new_debug_test_debug_step_for_break_test(),
                 ))
                 .0,
@@ -7607,7 +7275,7 @@ pub struct DebugTestDebugStepForBreakTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_FOR_BREAK_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepForBreakTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepForBreakTestVtable {
             destroy: DebugTestDebugStepForBreakTest::destroy,
             delete: |p0| unsafe {
@@ -7630,11 +7298,7 @@ pub struct DebugTestDebugStepForInTest {
 impl DebugTestDebugStepForInTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -7648,15 +7312,15 @@ impl DebugTestDebugStepForInTest {
             c"function foo() {   var a = [1, 2];  for (x in a) {    b = 0;  }}foo()".as_ptr(),
             c"foo".as_ptr(),
         );
-        set_break_point(foo, 0, std::ptr::null::<i8>()); // "var a = ..."
+        set_break_point(foo, 0, ptr::null()); // "var a = ..."
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(7, *BREAK_POINT_HIT_COUNT.p(), c"7 == break_point_hit_count");
         // Create a function for testing stepping. Run it to allow it to get
@@ -7666,19 +7330,19 @@ impl DebugTestDebugStepForInTest {
             c"function foo() {   var a = {a:[1, 2, 3]};  for (x in a.a) {    b = 0;  }}foo()".as_ptr(),
             c"foo".as_ptr(),
         );
-        set_break_point(foo, 0, std::ptr::null::<i8>()); // "var a = ..."
+        set_break_point(foo, 0, ptr::null()); // "var a = ..."
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(9, *BREAK_POINT_HIT_COUNT.p(), c"9 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7688,12 +7352,12 @@ pub static DEBUG_TEST_DEBUG_STEP_FOR_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_debug_step_for_in_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FOR_IN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepForIn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7711,10 +7375,7 @@ pub unsafe fn start_debug_test_debug_step_for_in_test_test_info() {
                 2690,
             ),
             UniquePtrDebugTestDebugStepForInTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepForInTest>,
-                    UniquePtrDebugTestDebugStepForInTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepForInTest>(
                     TestFactoryImpl::<DebugTestDebugStepForInTest>::new_debug_test_debug_step_for_in_test(),
                 ))
                 .0,
@@ -7750,7 +7411,7 @@ pub struct DebugTestDebugStepForInTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_FOR_IN_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepForInTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepForInTestVtable {
             destroy: DebugTestDebugStepForInTest::destroy,
             delete: |p0| unsafe {
@@ -7773,11 +7434,7 @@ pub struct DebugTestDebugStepWithTest {
 impl DebugTestDebugStepWithTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which steps and counts.
@@ -7788,28 +7445,28 @@ impl DebugTestDebugStepWithTest {
         // optimized.
         let src: *const i8 = c"function foo(x) {   var a = {};  with (a) {}  with (b) {}}foo()".as_ptr();
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"b".as_ptr())),
-                Local::<Value>::from_local_object(Object::make(LocalContext::isolate(env)))
+                Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"b".as_ptr())),
+                Local::from_local_object(Object::make(LocalContext::isolate(env)))
             )),
             c"env->Global() ->Set(context, v8_str(env.isolate(), \"b\"), v8::Object::New(env.isolate())) .FromJust()"
         );
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 8, std::ptr::null::<i8>()); // "var a = {};"
+        set_break_point(foo, 8, ptr::null()); // "var a = {};"
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(4, *BREAK_POINT_HIT_COUNT.p(), c"4 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7819,12 +7476,12 @@ pub static DEBUG_TEST_DEBUG_STEP_WITH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_debug_test_debug_step_with_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_WITH_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepWith".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7842,11 +7499,8 @@ pub unsafe fn start_debug_test_debug_step_with_test_test_info() {
                 2741,
             ),
             UniquePtrDebugTestDebugStepWithTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepWithTest>,
-                    UniquePtrDebugTestDebugStepWithTest,
-                >(
-                    TestFactoryImpl::<DebugTestDebugStepWithTest>::new_debug_test_debug_step_with_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepWithTest>(
+                    TestFactoryImpl::<DebugTestDebugStepWithTest>::new_debug_test_debug_step_with_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -7881,7 +7535,7 @@ pub struct DebugTestDebugStepWithTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_WITH_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepWithTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepWithTestVtable {
             destroy: DebugTestDebugStepWithTest::destroy,
             delete: |p0| unsafe {
@@ -7904,11 +7558,7 @@ pub struct DebugTestDebugConditionalTest {
 impl DebugTestDebugConditionalTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -7920,31 +7570,31 @@ impl DebugTestDebugConditionalTest {
         // optimized.
         let src: *const i8 = c"function foo(x) {   return x ? 1 : 2;}foo()".as_ptr();
         let foo = compile_function_local_context(env, src, c"foo".as_ptr());
-        set_break_point(foo, 0, std::ptr::null::<i8>()); // "var a;"
+        set_break_point(foo, 0, ptr::null()); // "var a;"
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let argc: i32 = 1;
         let mut argv_true: [Local<Value>; 1] = [Local::<Value>::from_local_boolean(true_(isolate))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv_true as *mut Local<Value>,
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -7954,12 +7604,12 @@ pub static DEBUG_TEST_DEBUG_CONDITIONAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_debug_conditional_test_test_info() {
     *DEBUG_TEST_DEBUG_CONDITIONAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugConditional".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -7977,10 +7627,7 @@ pub unsafe fn start_debug_test_debug_conditional_test_test_info() {
                 2776,
             ),
             UniquePtrDebugTestDebugConditionalTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugConditionalTest>,
-                    UniquePtrDebugTestDebugConditionalTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugConditionalTest>(
                     TestFactoryImpl::<DebugTestDebugConditionalTest>::new_debug_test_debug_conditional_test(),
                 ))
                 .0,
@@ -8016,7 +7663,7 @@ pub struct DebugTestDebugConditionalTestVtable {
 pub static DEBUG_TEST_DEBUG_CONDITIONAL_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugConditionalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugConditionalTestVtable {
             destroy: DebugTestDebugConditionalTest::destroy,
             delete: |p0| unsafe {
@@ -8040,11 +7687,7 @@ pub struct DebugTestDebugStepNativesTest {
 impl DebugTestDebugStepNativesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -8056,16 +7699,16 @@ impl DebugTestDebugStepNativesTest {
         let context = LocalContext::local(env);
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // With stepping all break locations are hit.
         check_eq!(3, *BREAK_POINT_HIT_COUNT.p(), c"3 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8075,12 +7718,12 @@ pub static DEBUG_TEST_DEBUG_STEP_NATIVES_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_debug_step_natives_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_NATIVES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepNatives".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8098,10 +7741,7 @@ pub unsafe fn start_debug_test_debug_step_natives_test_test_info() {
                 2814,
             ),
             UniquePtrDebugTestDebugStepNativesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepNativesTest>,
-                    UniquePtrDebugTestDebugStepNativesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepNativesTest>(
                     TestFactoryImpl::<DebugTestDebugStepNativesTest>::new_debug_test_debug_step_natives_test(),
                 ))
                 .0,
@@ -8138,7 +7778,7 @@ pub struct DebugTestDebugStepNativesTestVtable {
 pub static DEBUG_TEST_DEBUG_STEP_NATIVES_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugStepNativesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugStepNativesTestVtable {
             destroy: DebugTestDebugStepNativesTest::destroy,
             delete: |p0| unsafe {
@@ -8161,11 +7801,7 @@ pub struct DebugTestDebugCountNativesTest {
 impl DebugTestDebugCountNativesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -8176,16 +7812,16 @@ impl DebugTestDebugCountNativesTest {
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only active break points are hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8195,12 +7831,12 @@ pub static DEBUG_TEST_DEBUG_COUNT_NATIVES_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_debug_count_natives_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_NATIVES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugCountNatives".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8218,10 +7854,7 @@ pub unsafe fn start_debug_test_debug_count_natives_test_test_info() {
                 2838,
             ),
             UniquePtrDebugTestDebugCountNativesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugCountNativesTest>,
-                    UniquePtrDebugTestDebugCountNativesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountNativesTest>(
                     TestFactoryImpl::<DebugTestDebugCountNativesTest>::new_debug_test_debug_count_natives_test(),
                 ))
                 .0,
@@ -8257,7 +7890,7 @@ pub struct DebugTestDebugCountNativesTestVtable {
 pub static DEBUG_TEST_DEBUG_COUNT_NATIVES_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugCountNativesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugCountNativesTestVtable {
             destroy: DebugTestDebugCountNativesTest::destroy,
             delete: |p0| unsafe {
@@ -8281,11 +7914,7 @@ pub struct DebugTestDebugStepFunctionApplyTest {
 impl DebugTestDebugStepFunctionApplyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -8296,16 +7925,16 @@ impl DebugTestDebugStepFunctionApplyTest {
         let context = LocalContext::local(env);
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // With stepping all break locations are hit.
         check_eq!(7, *BREAK_POINT_HIT_COUNT.p(), c"7 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8314,7 +7943,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_APPLY_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_debug_test_debug_step_function_apply_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FUNCTION_APPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepFunctionApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2863)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), UniquePtrDebugTestDebugStepFunctionApplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepFunctionApplyTest>, UniquePtrDebugTestDebugStepFunctionApplyTest>(TestFactoryImpl::<DebugTestDebugStepFunctionApplyTest>::new_debug_test_debug_step_function_apply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepFunctionApply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2863)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), UniquePtrDebugTestDebugStepFunctionApplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepFunctionApplyTest>(TestFactoryImpl::<DebugTestDebugStepFunctionApplyTest>::new_debug_test_debug_step_function_apply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8347,7 +7976,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_APPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepFunctionApplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepFunctionApplyTestVtable {
         destroy: DebugTestDebugStepFunctionApplyTest::destroy,
         delete: |p0| unsafe {
@@ -8371,11 +8000,7 @@ pub struct DebugTestDebugCountFunctionApplyTest {
 impl DebugTestDebugCountFunctionApplyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Create a function for testing stepping.
@@ -8385,16 +8010,16 @@ impl DebugTestDebugCountFunctionApplyTest {
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let context = LocalContext::local(env);
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only the debugger statement is hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8403,7 +8028,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_APPLY_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_debug_count_function_apply_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_FUNCTION_APPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2891)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), UniquePtrDebugTestDebugCountFunctionApplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCountFunctionApplyTest>, UniquePtrDebugTestDebugCountFunctionApplyTest>(TestFactoryImpl::<DebugTestDebugCountFunctionApplyTest>::new_debug_test_debug_count_function_apply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionApply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2891)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), UniquePtrDebugTestDebugCountFunctionApplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountFunctionApplyTest>(TestFactoryImpl::<DebugTestDebugCountFunctionApplyTest>::new_debug_test_debug_count_function_apply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8436,7 +8061,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_APPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugCountFunctionApplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCountFunctionApplyTestVtable {
         destroy: DebugTestDebugCountFunctionApplyTest::destroy,
         delete: |p0| unsafe {
@@ -8460,11 +8085,7 @@ pub struct DebugTestDebugStepFunctionCallTest {
 impl DebugTestDebugStepFunctionCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8477,27 +8098,27 @@ impl DebugTestDebugStepFunctionCallTest {
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         // Check stepping where the if condition in bar is false.
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(6, *BREAK_POINT_HIT_COUNT.p(), c"6 == break_point_hit_count");
         // Check stepping where the if condition in bar is true.
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let argc: i32 = 1;
         let mut argv: [Local<Value>; 1] = [Local::<Value>::from_local_boolean(true_(isolate))];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             argc,
             &raw mut argv as *mut Local<Value>,
         ));
         check_eq!(8, *BREAK_POINT_HIT_COUNT.p(), c"8 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8507,12 +8128,12 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_debug_test_debug_step_function_call_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugStepFunctionCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8530,10 +8151,7 @@ pub unsafe fn start_debug_test_debug_step_function_call_test_test_info() {
                 2918,
             ),
             UniquePtrDebugTestDebugStepFunctionCallTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepFunctionCallTest>,
-                    UniquePtrDebugTestDebugStepFunctionCallTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepFunctionCallTest>(
                     TestFactoryImpl::<DebugTestDebugStepFunctionCallTest>::new_debug_test_debug_step_function_call_test(
                     ),
                 ))
@@ -8572,7 +8190,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepFunctionCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepFunctionCallTestVtable {
         destroy: DebugTestDebugStepFunctionCallTest::destroy,
         delete: |p0| unsafe {
@@ -8595,11 +8213,7 @@ pub struct DebugTestDebugCountFunctionCallTest {
 impl DebugTestDebugCountFunctionCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8610,16 +8224,16 @@ impl DebugTestDebugCountFunctionCallTest {
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only the debugger statement is hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8628,7 +8242,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_debug_test_debug_count_function_call_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2958)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), UniquePtrDebugTestDebugCountFunctionCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCountFunctionCallTest>, UniquePtrDebugTestDebugCountFunctionCallTest>(TestFactoryImpl::<DebugTestDebugCountFunctionCallTest>::new_debug_test_debug_count_function_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2958)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), UniquePtrDebugTestDebugCountFunctionCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountFunctionCallTest>(TestFactoryImpl::<DebugTestDebugCountFunctionCallTest>::new_debug_test_debug_count_function_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8660,7 +8274,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugCountFunctionCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCountFunctionCallTestVtable {
         destroy: DebugTestDebugCountFunctionCallTest::destroy,
         delete: |p0| unsafe {
@@ -8684,11 +8298,7 @@ pub struct DebugTestDebugStepFunctionCallApplyTest {
 impl DebugTestDebugStepFunctionCallApplyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8700,15 +8310,15 @@ impl DebugTestDebugStepFunctionCallApplyTest {
         set_debug_delegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         DebugEventCounter::set_step_action(&raw mut run_step, StepAction::StepInto);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(6, *BREAK_POINT_HIT_COUNT.p(), c"6 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8717,7 +8327,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_APPLY_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_debug_test_debug_step_function_call_apply_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_APPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepFunctionCallApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2992)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), UniquePtrDebugTestDebugStepFunctionCallApplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugStepFunctionCallApplyTest>, UniquePtrDebugTestDebugStepFunctionCallApplyTest>(TestFactoryImpl::<DebugTestDebugStepFunctionCallApplyTest>::new_debug_test_debug_step_function_call_apply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepFunctionCallApply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2992)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), UniquePtrDebugTestDebugStepFunctionCallApplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepFunctionCallApplyTest>(TestFactoryImpl::<DebugTestDebugStepFunctionCallApplyTest>::new_debug_test_debug_step_function_call_apply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8750,7 +8360,7 @@ pub static DEBUG_TEST_DEBUG_STEP_FUNCTION_CALL_APPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugStepFunctionCallApplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepFunctionCallApplyTestVtable {
         destroy: DebugTestDebugStepFunctionCallApplyTest::destroy,
         delete: |p0| unsafe {
@@ -8773,11 +8383,7 @@ pub struct DebugTestDebugCountFunctionCallApplyTest {
 impl DebugTestDebugCountFunctionCallApplyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8788,16 +8394,16 @@ impl DebugTestDebugCountFunctionCallApplyTest {
         let mut delegate = DebugEventCounter::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Without stepping only the debugger statement is hit.
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8806,7 +8412,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_APPLY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_debug_count_function_call_apply_test_test_info() {
     *DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_APPLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionCallApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3022)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), UniquePtrDebugTestDebugCountFunctionCallApplyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCountFunctionCallApplyTest>, UniquePtrDebugTestDebugCountFunctionCallApplyTest>(TestFactoryImpl::<DebugTestDebugCountFunctionCallApplyTest>::new_debug_test_debug_count_function_call_apply_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCountFunctionCallApply".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3022)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), UniquePtrDebugTestDebugCountFunctionCallApplyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCountFunctionCallApplyTest>(TestFactoryImpl::<DebugTestDebugCountFunctionCallApplyTest>::new_debug_test_debug_count_function_call_apply_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8838,7 +8444,7 @@ pub static DEBUG_TEST_DEBUG_COUNT_FUNCTION_CALL_APPLY_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugCountFunctionCallApplyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCountFunctionCallApplyTestVtable {
         destroy: DebugTestDebugCountFunctionCallApplyTest::destroy,
         delete: |p0| unsafe {
@@ -8862,11 +8468,7 @@ pub struct DebugTestPauseInScriptTest {
 impl DebugTestPauseInScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let isolate = LocalContext::isolate(env) as *mut isolate::Isolate;
@@ -8891,16 +8493,16 @@ impl DebugTestPauseInScriptTest {
                 Local::<Data>::new()
             )
         );
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str_isolate(LocalContext::isolate(env), src),
             origin,
         ));
         // Set breakpoint in the script.
-        let i_script = Handle::<script::Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(SharedFunctionInfo::script(
+        let i_script = Handle::with_object(
+            cast::<script::Script, HeapObject, _, Tagged<script::Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(
-                    Utils::open_direct_handle_script(Local::<Script>::deref(&raw const script)).arrow().arrow().arrow(),
+                    Utils::open_direct_handle_script(Local::deref(&raw const script)).arrow().arrow().arrow(),
                 )
                 .arrow(),
             )),
@@ -8919,12 +8521,11 @@ impl DebugTestPauseInScriptTest {
             &raw mut id,
         );
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        let r =
-            MaybeLocal::<Value>::to_local_checked(&mut Script::run(Local::<Script>::arrow(&raw const script), context));
-        check!(Value::is_function(Local::<Value>::arrow(&raw const r)), c"r->IsFunction()");
+        let r = MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context));
+        check!(Value::is_function(Local::arrow(&raw const r)), c"r->IsFunction()");
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Get rid of the debug delegate.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -8934,12 +8535,12 @@ pub static DEBUG_TEST_PAUSE_IN_SCRIPT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_debug_test_pause_in_script_test_test_info() {
     *DEBUG_TEST_PAUSE_IN_SCRIPT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PauseInScript".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -8957,11 +8558,8 @@ pub unsafe fn start_debug_test_pause_in_script_test_test_info() {
                 3054,
             ),
             UniquePtrDebugTestPauseInScriptTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestPauseInScriptTest>,
-                    UniquePtrDebugTestPauseInScriptTest,
-                >(
-                    TestFactoryImpl::<DebugTestPauseInScriptTest>::new_debug_test_pause_in_script_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestPauseInScriptTest>(
+                    TestFactoryImpl::<DebugTestPauseInScriptTest>::new_debug_test_pause_in_script_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -8997,7 +8595,7 @@ pub struct DebugTestPauseInScriptTestVtable {
 pub static DEBUG_TEST_PAUSE_IN_SCRIPT_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestPauseInScriptTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestPauseInScriptTestVtable {
             destroy: DebugTestPauseInScriptTest::destroy,
             delete: |p0| unsafe {
@@ -9023,11 +8621,7 @@ impl DebugTestDebugBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_compaction, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -9050,33 +8644,33 @@ impl DebugTestDebugBreakTest {
             Local::<Value>::from_local_number(Number::make_i32(isolate, 1)),
         ];
         // Call all functions to make sure that they are compiled.
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f0),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f0),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f1),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f1),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f2),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f2),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f3),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f3),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Set the debug break flag.
         set_break_on_next_function_call(LocalContext::isolate(env));
@@ -9084,31 +8678,31 @@ impl DebugTestDebugBreakTest {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         let mut i: u32 = 0;
         while (i as usize) < arraysize!(argv) {
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f0),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f0),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local<Value>,
             ));
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f1),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f1),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local<Value>,
             ));
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f2),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f2),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local<Value>,
             ));
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f3),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f3),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 i as i32,
                 &raw mut argv as *mut Local<Value>,
             ));
@@ -9118,7 +8712,7 @@ impl DebugTestDebugBreakTest {
         let _cmp = cmp_eq_impl_i32_lhs::<usize>(4 * rt::len(&raw const argv), *BREAK_POINT_HIT_COUNT.p());
         rt::check!(_cmp, v8_fatal, c"4 * (sizeof(ArraySizeHelper(argv))) == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -9128,12 +8722,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_debug_test_debug_break_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -9151,12 +8745,10 @@ pub unsafe fn start_debug_test_debug_break_test_test_info() {
                 3096,
             ),
             UniquePtrDebugTestDebugBreakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakTest>,
-                    UniquePtrDebugTestDebugBreakTest,
-                >(
-                    TestFactoryImpl::<DebugTestDebugBreakTest>::new_debug_test_debug_break_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakTest>(TestFactoryImpl::<
+                    DebugTestDebugBreakTest,
+                >::new_debug_test_debug_break_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -9190,7 +8782,7 @@ pub struct DebugTestDebugBreakTestVtable {
 pub static DEBUG_TEST_DEBUG_BREAK_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugBreakTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugBreakTestVtable {
             destroy: DebugTestDebugBreakTest::destroy,
             delete: |p0| unsafe {
@@ -9295,7 +8887,7 @@ pub struct DebugScopingListenerVtable {
 pub static DEBUG_SCOPING_LISTENER_VTABLE: rt::Const<(rt::VTable<DebugScopingListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugScopingListenerVtable {
             destroy: DebugScopingListener::destroy,
             delete: |p0| unsafe {
@@ -9357,11 +8949,7 @@ impl DebugTestDebugBreakInWrappedScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_compaction, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -9373,41 +8961,38 @@ impl DebugTestDebugBreakInWrappedScriptTest {
         {
             rt::scoped!(
                 ScriptCompilerSource,
-                script_source = ScriptCompilerSource::new(
-                    v8_str(*TEST_BODY_SOURCE.p()),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
-                )
+                script_source =
+                    ScriptCompilerSource::new(v8_str(*TEST_BODY_SOURCE.p()), ptr::null_mut(), ptr::null_mut())
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 LocalContext::local(env),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
-            let result = MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const fun),
+            let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const fun),
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
-            check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
+            check!(Value::is_string(Local::arrow(&raw const result)), c"result->IsString()");
             check!(
-                Maybe::<bool>::from_just_move(&mut Value::equals(
-                    Local::<v8_primitive::String>::arrow(&Local::<v8_primitive::String>::cast(result)) as *const Value,
+                Maybe::from_just_move(&mut Value::equals(
+                    Local::arrow(&Local::<v8_primitive::String>::cast(result)) as *const Value,
                     LocalContext::local(env),
-                    Local::<Value>::from_local(v8_str(*TEST_BODY_EXPECT.p()))
+                    Local::from_local(v8_str(*TEST_BODY_EXPECT.p()))
                 )),
                 c"v8::Local<v8::String>::Cast(result) ->Equals(env.local(), v8_str(expect)) .FromJust()"
             );
         }
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         let _cmp = cmp_eq_impl_i32_2(1, DebugScopingListener::break_count(&raw const delegate));
         rt::check!(_cmp, v8_fatal, c"1 == delegate.break_count()");
         debug_unittest_check_debugger_unloaded();
@@ -9418,7 +9003,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WRAPPED_SCRIPT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_break_in_wrapped_script_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_WRAPPED_SCRIPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWrappedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3187)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), UniquePtrDebugTestDebugBreakInWrappedScriptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInWrappedScriptTest>, UniquePtrDebugTestDebugBreakInWrappedScriptTest>(TestFactoryImpl::<DebugTestDebugBreakInWrappedScriptTest>::new_debug_test_debug_break_in_wrapped_script_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWrappedScript".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3187)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), UniquePtrDebugTestDebugBreakInWrappedScriptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInWrappedScriptTest>(TestFactoryImpl::<DebugTestDebugBreakInWrappedScriptTest>::new_debug_test_debug_break_in_wrapped_script_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9455,7 +9040,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WRAPPED_SCRIPT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInWrappedScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInWrappedScriptTestVtable {
         destroy: DebugTestDebugBreakInWrappedScriptTest::destroy,
         delete: |p0| unsafe {
@@ -9483,10 +9068,7 @@ pub struct ScopeTypesListener {
 impl ScopeTypesListener {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: DebugDelegate::new(),
-            scope_types: vector::<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>::new(),
-        };
+        let mut this = Self { base: DebugDelegate::new(), scope_types: vector::new() };
         this.base.vptr = rt::table!(SCOPE_TYPES_LISTENER_VTABLE);
         this
     }
@@ -9494,7 +9076,7 @@ impl ScopeTypesListener {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SCOPE_TYPES_LISTENER_VTABLE);
-        vector::<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>::destroy(&raw mut (*this).scope_types);
+        vector::destroy(&raw mut (*this).scope_types);
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
 
@@ -9509,10 +9091,7 @@ impl ScopeTypesListener {
         {
             rt::scoped!(unique_ptr<ScopeIterator, default_delete<ScopeIterator>>, scopes = DebugStackTraceIterator::get_scope_iterator(stack_traces.arrow() as *const DebugStackTraceIterator));
             while !ScopeIterator::done(scopes.arrow()) {
-                vector::<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>::push_back_move(
-                    &raw mut (*this).scope_types,
-                    ScopeIterator::get_type(scopes.arrow()),
-                );
+                vector::push_back(&raw mut (*this).scope_types, ScopeIterator::get_type(scopes.arrow()));
                 ScopeIterator::advance(scopes.arrow());
             }
         }
@@ -9549,7 +9128,7 @@ impl rt::Destroy for ScopeTypesListener {
 pub static SCOPE_TYPES_LISTENER_VTABLE: rt::Const<(rt::VTable<ScopeTypesListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScopeTypesListenerVtable {
             destroy: ScopeTypesListener::destroy,
             delete: |p0| unsafe {
@@ -9605,11 +9184,7 @@ pub struct DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest {
 impl DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -9621,43 +9196,43 @@ impl DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest {
                 v8_str(
                     *DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WRAPPED_FUNCTION_WITH_CONTEXT_EXTENSION_TEST_TEST_BODY_SOURCE.p()
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         let mut extension = Object::make(isolate);
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&raw const extension),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&raw const extension),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"ext".as_ptr())),
-                Local::<Value>::from_local_number(v8_num(3.0))
+                Local::from_local(v8_str(c"ext".as_ptr())),
+                Local::from_local_number(v8_num(3.0))
             )),
             c"extension->Set(env.local(), v8_str(\"ext\"), v8_num(3)).FromJust()"
         );
-        let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+        let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
             LocalContext::local(env),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             1,
             &raw mut extension,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const fun),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const fun),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
-        rt::scoped!(vector<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>, expected = vector::<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>::from_initializer_list(initializer_list::of(&[ScopeIteratorScopeType::ScopeTypeLocal, ScopeIteratorScopeType::ScopeTypeBlock, ScopeIteratorScopeType::ScopeTypeClosure, ScopeIteratorScopeType::ScopeTypeWith, ScopeIteratorScopeType::ScopeTypeGlobal])));
+        rt::scoped!(vector<ScopeIteratorScopeType, allocator<ScopeIteratorScopeType>>, expected = vector::from_initializer_list(initializer_list::of(&[ScopeIteratorScopeType::ScopeTypeLocal, ScopeIteratorScopeType::ScopeTypeBlock, ScopeIteratorScopeType::ScopeTypeClosure, ScopeIteratorScopeType::ScopeTypeWith, ScopeIteratorScopeType::ScopeTypeGlobal])));
         check!(
-            eq::<ScopeIteratorScopeType>(ScopeTypesListener::scope_types(&raw const delegate), &raw const expected),
+            eq(ScopeTypesListener::scope_types(&raw const delegate), &raw const expected),
             c"delegate.scope_types() == expected"
         );
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -9668,7 +9243,7 @@ pub static DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WRAPPED_FUNCTION_WITH_CONTEXT_EXTENSI
 
 pub unsafe fn start_debug_test_debug_scope_iterator_wrapped_function_with_context_extension_test_test_info() {
     *DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WRAPPED_FUNCTION_WITH_CONTEXT_EXTENSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScopeIteratorWrappedFunctionWithContextExtension".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3257)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), UniquePtrDebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest>, UniquePtrDebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest>(TestFactoryImpl::<DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest>::new_debug_test_debug_scope_iterator_wrapped_function_with_context_extension_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScopeIteratorWrappedFunctionWithContextExtension".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3257)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), UniquePtrDebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest>(TestFactoryImpl::<DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest>::new_debug_test_debug_scope_iterator_wrapped_function_with_context_extension_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9707,7 +9282,7 @@ pub static DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WRAPPED_FUNCTION_WITH_CONTEXT_EXTENSI
     rt::VTable<DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTestVtable {
         destroy: DebugTestDebugScopeIteratorWrappedFunctionWithContextExtensionTest::destroy,
         delete: |p0| unsafe {
@@ -9730,19 +9305,15 @@ pub struct DebugTestDebugScopeIteratorWithFunctionTemplateTest {
 impl DebugTestDebugScopeIteratorWithFunctionTemplateTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let isolate = LocalContext::isolate(env);
         enable_debugger(isolate);
-        let func = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let func = MaybeLocal::to_local_checked(&mut Function::make(
             LocalContext::local(env),
             Some(empty_handler),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
@@ -9758,40 +9329,7 @@ pub static DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WITH_FUNCTION_TEMPLATE_TEST_TEST_INFO
 
 pub unsafe fn start_debug_test_debug_scope_iterator_with_function_template_test_test_info() {
     *DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WITH_FUNCTION_TEMPLATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DebugScopeIteratorWithFunctionTemplate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3291,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3291,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3291,
-            ),
-            UniquePtrDebugTestDebugScopeIteratorWithFunctionTemplateTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugScopeIteratorWithFunctionTemplateTest>,
-                    UniquePtrDebugTestDebugScopeIteratorWithFunctionTemplateTest,
-                >(TestFactoryImpl::<
-                    DebugTestDebugScopeIteratorWithFunctionTemplateTest,
-                >::new_debug_test_debug_scope_iterator_with_function_template_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScopeIteratorWithFunctionTemplate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3291)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3291), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3291), UniquePtrDebugTestDebugScopeIteratorWithFunctionTemplateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugScopeIteratorWithFunctionTemplateTest>(TestFactoryImpl::<DebugTestDebugScopeIteratorWithFunctionTemplateTest>::new_debug_test_debug_scope_iterator_with_function_template_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9825,7 +9363,7 @@ pub static DEBUG_TEST_DEBUG_SCOPE_ITERATOR_WITH_FUNCTION_TEMPLATE_TEST_VTABLE: r
     rt::VTable<DebugTestDebugScopeIteratorWithFunctionTemplateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugScopeIteratorWithFunctionTemplateTestVtable {
         destroy: DebugTestDebugScopeIteratorWithFunctionTemplateTest::destroy,
         delete: |p0| unsafe {
@@ -9849,11 +9387,7 @@ impl DebugTestDebugBreakWithoutJSTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_compaction, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -9864,18 +9398,17 @@ impl DebugTestDebugBreakWithoutJSTest {
         // Set the debug break flag.
         set_break_on_next_function_call(LocalContext::isolate(env));
         let json = v8_str(c"[1]".as_ptr());
-        let parsed = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
+        let parsed = MaybeLocal::<Value>::to_local_checked_value(&mut JSON::parse(
             context,
             json,
             OptionalScriptOrigin::from_nullopt_t(NULLOPT),
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
-                    &mut JSON::stringify(context, parsed, Local::<v8_primitive::String>::new())
-                )) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&MaybeLocal::to_local_checked(&mut JSON::stringify(context, parsed, Local::new())))
+                    as *const Value,
                 context,
-                Local::<Value>::from_local(json)
+                Local::from_local(json)
             )),
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
@@ -9883,7 +9416,7 @@ impl DebugTestDebugBreakWithoutJSTest {
         compile_run_str(rt::EMPTY.as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -9893,12 +9426,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_WITHOUT_JS_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_debug_test_debug_break_without_js_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_WITHOUT_JS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreakWithoutJS".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -9916,10 +9449,7 @@ pub unsafe fn start_debug_test_debug_break_without_js_test_test_info() {
                 3304,
             ),
             UniquePtrDebugTestDebugBreakWithoutJSTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakWithoutJSTest>,
-                    UniquePtrDebugTestDebugBreakWithoutJSTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakWithoutJSTest>(
                     TestFactoryImpl::<DebugTestDebugBreakWithoutJSTest>::new_debug_test_debug_break_without_js_test(),
                 ))
                 .0,
@@ -9956,7 +9486,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_WITHOUT_JS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakWithoutJSTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakWithoutJSTestVtable {
         destroy: DebugTestDebugBreakWithoutJSTest::destroy,
         delete: |p0| unsafe {
@@ -9981,11 +9511,7 @@ pub struct DebugTestDisableBreakTest {
 impl DebugTestDisableBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which sets the break flag and counts.
@@ -10002,37 +9528,37 @@ impl DebugTestDisableBreakTest {
         set_break_on_next_function_call(LocalContext::isolate(env));
         // Call all functions with different argument count.
         *BREAK_POINT_HIT_COUNT.p() = 0;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         {
             set_break_on_next_function_call(LocalContext::isolate(env));
             let isolate = LocalContext::isolate(env) as *mut isolate::Isolate;
             let _disable_break = rt::scoped(DisableBreak::new(isolate::Isolate::debug(isolate), true));
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         }
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -10042,12 +9568,12 @@ pub static DEBUG_TEST_DISABLE_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_debug_test_disable_break_test_test_info() {
     *DEBUG_TEST_DISABLE_BREAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DisableBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -10065,11 +9591,8 @@ pub unsafe fn start_debug_test_disable_break_test_test_info() {
                 3338,
             ),
             UniquePtrDebugTestDisableBreakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDisableBreakTest>,
-                    UniquePtrDebugTestDisableBreakTest,
-                >(
-                    TestFactoryImpl::<DebugTestDisableBreakTest>::new_debug_test_disable_break_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDisableBreakTest>(
+                    TestFactoryImpl::<DebugTestDisableBreakTest>::new_debug_test_disable_break_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -10106,7 +9629,7 @@ pub struct DebugTestDisableBreakTestVtable {
 pub static DEBUG_TEST_DISABLE_BREAK_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDisableBreakTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDisableBreakTestVtable {
             destroy: DebugTestDisableBreakTest::destroy,
             delete: |p0| unsafe {
@@ -10129,11 +9652,7 @@ pub struct DebugTestDisableDebuggerStatementTest {
 impl DebugTestDisableDebuggerStatementTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Register a debug event listener which sets the break flag and counts.
@@ -10146,7 +9665,7 @@ impl DebugTestDisableDebuggerStatementTest {
         Debug::set_break_points_active(isolate::Isolate::debug(isolate), false);
         compile_run_str(c"debugger;".as_ptr());
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     }
 }
 
@@ -10154,7 +9673,7 @@ pub static DEBUG_TEST_DISABLE_DEBUGGER_STATEMENT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_disable_debugger_statement_test_test_info() {
     *DEBUG_TEST_DISABLE_DEBUGGER_STATEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisableDebuggerStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3379)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), UniquePtrDebugTestDisableDebuggerStatementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDisableDebuggerStatementTest>, UniquePtrDebugTestDisableDebuggerStatementTest>(TestFactoryImpl::<DebugTestDisableDebuggerStatementTest>::new_debug_test_disable_debugger_statement_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisableDebuggerStatement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3379)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), UniquePtrDebugTestDisableDebuggerStatementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDisableDebuggerStatementTest>(TestFactoryImpl::<DebugTestDisableDebuggerStatementTest>::new_debug_test_disable_debugger_statement_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10186,7 +9705,7 @@ pub static DEBUG_TEST_DISABLE_DEBUGGER_STATEMENT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDisableDebuggerStatementTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDisableDebuggerStatementTestVtable {
         destroy: DebugTestDisableDebuggerStatementTest::destroy,
         delete: |p0| unsafe {
@@ -10213,7 +9732,7 @@ pub struct DebugTestNoBreakWhenBootstrappingTest {
 
 impl DebugTestNoBreakWhenBootstrappingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -10230,7 +9749,7 @@ impl DebugTestNoBreakWhenBootstrappingTest {
                 c"simpletest".as_ptr(),
                 *SIMPLE_EXTENSION_SOURCE.p(),
                 0,
-                std::ptr::null_mut::<*const i8>(),
+                ptr::null_mut(),
                 -1,
             ));
             let mut extension_names: [*const i8; 1] = [c"simpletest".as_ptr()];
@@ -10239,18 +9758,18 @@ impl DebugTestNoBreakWhenBootstrappingTest {
             Context::make(
                 isolate,
                 &raw mut extensions,
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
         }
         // Check that no DebugBreak events occurred during the context creation.
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -10259,7 +9778,7 @@ pub static DEBUG_TEST_NO_BREAK_WHEN_BOOTSTRAPPING_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_debug_test_no_break_when_bootstrapping_test_test_info() {
     *DEBUG_TEST_NO_BREAK_WHEN_BOOTSTRAPPING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakWhenBootstrapping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3406)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), UniquePtrDebugTestNoBreakWhenBootstrappingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestNoBreakWhenBootstrappingTest>, UniquePtrDebugTestNoBreakWhenBootstrappingTest>(TestFactoryImpl::<DebugTestNoBreakWhenBootstrappingTest>::new_debug_test_no_break_when_bootstrapping_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakWhenBootstrapping".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3406)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), UniquePtrDebugTestNoBreakWhenBootstrappingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestNoBreakWhenBootstrappingTest>(TestFactoryImpl::<DebugTestNoBreakWhenBootstrappingTest>::new_debug_test_no_break_when_bootstrapping_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10293,7 +9812,7 @@ pub static DEBUG_TEST_NO_BREAK_WHEN_BOOTSTRAPPING_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestNoBreakWhenBootstrappingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestNoBreakWhenBootstrappingTestVtable {
         destroy: DebugTestNoBreakWhenBootstrappingTest::destroy,
         delete: |p0| unsafe {
@@ -10315,13 +9834,10 @@ pub struct DebugTestSetDebugEventListenerOnUninitializedVMTest {
 
 impl DebugTestSetDebugEventListenerOnUninitializedVMTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
-        enable_debugger(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        enable_debugger(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         ));
     }
@@ -10332,40 +9848,7 @@ pub static DEBUG_TEST_SET_DEBUG_EVENT_LISTENER_ON_UNINITIALIZED_VM_TEST_TEST_INF
 
 pub unsafe fn start_debug_test_set_debug_event_listener_on_uninitialized_vm_test_test_info() {
     *DEBUG_TEST_SET_DEBUG_EVENT_LISTENER_ON_UNINITIALIZED_VM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SetDebugEventListenerOnUninitializedVM".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3435,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3435,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3435,
-            ),
-            UniquePtrDebugTestSetDebugEventListenerOnUninitializedVMTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestSetDebugEventListenerOnUninitializedVMTest>,
-                    UniquePtrDebugTestSetDebugEventListenerOnUninitializedVMTest,
-                >(TestFactoryImpl::<
-                    DebugTestSetDebugEventListenerOnUninitializedVMTest,
-                >::new_debug_test_set_debug_event_listener_on_uninitialized_vm_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetDebugEventListenerOnUninitializedVM".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3435)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3435), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3435), UniquePtrDebugTestSetDebugEventListenerOnUninitializedVMTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestSetDebugEventListenerOnUninitializedVMTest>(TestFactoryImpl::<DebugTestSetDebugEventListenerOnUninitializedVMTest>::new_debug_test_set_debug_event_listener_on_uninitialized_vm_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10399,7 +9882,7 @@ pub static DEBUG_TEST_SET_DEBUG_EVENT_LISTENER_ON_UNINITIALIZED_VM_TEST_VTABLE: 
     rt::VTable<DebugTestSetDebugEventListenerOnUninitializedVMTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestSetDebugEventListenerOnUninitializedVMTestVtable {
         destroy: DebugTestSetDebugEventListenerOnUninitializedVMTest::destroy,
         delete: |p0| unsafe {
@@ -10424,11 +9907,7 @@ pub struct DebugTestDebuggerUnloadTest {
 impl DebugTestDebuggerUnloadTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // Check debugger is unloaded before it is used.
@@ -10444,32 +9923,32 @@ impl DebugTestDebuggerUnloadTest {
             let foo = compile_function_local_context(env, c"function foo(){x=1}".as_ptr(), c"foo".as_ptr());
             let bar = compile_function_local_context(env, c"function bar(){y=2}".as_ptr(), c"bar".as_ptr());
             // Set some break points.
-            set_break_point(foo, 0, std::ptr::null::<i8>());
-            set_break_point(foo, 4, std::ptr::null::<i8>());
-            set_break_point(bar, 0, std::ptr::null::<i8>());
-            set_break_point(bar, 4, std::ptr::null::<i8>());
+            set_break_point(foo, 0, ptr::null());
+            set_break_point(foo, 4, ptr::null());
+            set_break_point(bar, 0, ptr::null());
+            set_break_point(bar, 4, ptr::null());
             // Make sure that the break points are there.
             *BREAK_POINT_HIT_COUNT.p() = 0;
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const foo),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const bar),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const bar),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
             check_eq!(4, *BREAK_POINT_HIT_COUNT.p(), c"4 == break_point_hit_count");
         }
         // Remove the debug event listener without clearing breakpoints. Do this
         // outside a handle scope.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -10479,12 +9958,12 @@ pub static DEBUG_TEST_DEBUGGER_UNLOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_debug_test_debugger_unload_test_test_info() {
     *DEBUG_TEST_DEBUGGER_UNLOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebuggerUnload".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -10502,10 +9981,7 @@ pub unsafe fn start_debug_test_debugger_unload_test_test_info() {
                 3442,
             ),
             UniquePtrDebugTestDebuggerUnloadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebuggerUnloadTest>,
-                    UniquePtrDebugTestDebuggerUnloadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebuggerUnloadTest>(
                     TestFactoryImpl::<DebugTestDebuggerUnloadTest>::new_debug_test_debugger_unload_test(),
                 ))
                 .0,
@@ -10543,7 +10019,7 @@ pub struct DebugTestDebuggerUnloadTestVtable {
 pub static DEBUG_TEST_DEBUGGER_UNLOAD_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebuggerUnloadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebuggerUnloadTestVtable {
             destroy: DebugTestDebuggerUnloadTest::destroy,
             delete: |p0| unsafe {
@@ -10568,11 +10044,7 @@ pub struct DebugTestDebugScriptLineEndsAreAscendingTest {
 impl DebugTestDebugScriptLineEndsAreAscendingTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -10581,18 +10053,18 @@ impl DebugTestDebugScriptLineEndsAreAscendingTest {
         let mut origin1 = rt::room!(ScriptOrigin);
         ScriptOrigin::construct(
             &raw mut origin1,
-            Local::<Value>::from_local(v8_str_isolate(isolate, c"name".as_ptr())),
+            Local::from_local(v8_str_isolate(isolate, c"name".as_ptr())),
             0,
             0,
             false,
             -1,
-            Local::<Value>::new(),
+            Local::new(),
             false,
             false,
             false,
-            Local::<Data>::new(),
+            Local::new(),
         );
-        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             LocalContext::local(env),
             script_source,
             &raw mut origin1,
@@ -10602,10 +10074,10 @@ impl DebugTestDebugScriptLineEndsAreAscendingTest {
         let instances_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             instances.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
-        check_gt_4!(instances_len, 0, c"instances_len > 0");
+        check_gt_2!(instances_len, 0, c"instances_len > 0");
         for i in 0..instances_len {
-            let new_script = DirectHandle::<script::Script>::with_object(
-                cast::<TaggedObject, Tagged<script::Script>, script::Script, objects::Object>(<TaggedArrayBase<
+            let new_script = DirectHandle::with_object(
+                cast::<script::Script, objects::Object, _, Tagged<script::Script>>(<TaggedArrayBase<
                     FixedArray,
                     objects::Object,
                 >>::get(
@@ -10615,15 +10087,12 @@ impl DebugTestDebugScriptLineEndsAreAscendingTest {
                 TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             script::Script::init_line_ends(TestWithIsolate::i_isolate(this as *const TestWithIsolate), new_script);
-            let ends = cast::<
-                TaggedUnion<Union<Smi, FixedArray>, TaggedObject>,
-                Tagged<FixedArray>,
-                FixedArray,
-                Union<Smi, FixedArray>,
-            >(script::Script::line_ends(new_script.arrow().arrow().arrow()));
+            let ends = cast::<FixedArray, Union<Smi, FixedArray>, _, Tagged<FixedArray>>(script::Script::line_ends(
+                new_script.arrow().arrow().arrow(),
+            ));
             let ends_len =
                 *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(ends.arrow() as *const FixedArrayBase));
-            check_gt_4!(ends_len, 0, c"ends_len > 0");
+            check_gt_2!(ends_len, 0, c"ends_len > 0");
             let mut prev_end: i32 = -1;
             for j in 0..ends_len {
                 let curr_end = Smi::to_int(<TaggedArrayBase<FixedArray, objects::Object>>::get(
@@ -10641,7 +10110,7 @@ pub static DEBUG_TEST_DEBUG_SCRIPT_LINE_ENDS_ARE_ASCENDING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_debug_test_debug_script_line_ends_are_ascending_test_test_info() {
     *DEBUG_TEST_DEBUG_SCRIPT_LINE_ENDS_ARE_ASCENDING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScriptLineEndsAreAscending".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3497)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), UniquePtrDebugTestDebugScriptLineEndsAreAscendingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugScriptLineEndsAreAscendingTest>, UniquePtrDebugTestDebugScriptLineEndsAreAscendingTest>(TestFactoryImpl::<DebugTestDebugScriptLineEndsAreAscendingTest>::new_debug_test_debug_script_line_ends_are_ascending_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugScriptLineEndsAreAscending".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3497)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), UniquePtrDebugTestDebugScriptLineEndsAreAscendingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugScriptLineEndsAreAscendingTest>(TestFactoryImpl::<DebugTestDebugScriptLineEndsAreAscendingTest>::new_debug_test_debug_script_line_ends_are_ascending_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10673,7 +10142,7 @@ pub static DEBUG_TEST_DEBUG_SCRIPT_LINE_ENDS_ARE_ASCENDING_TEST_VTABLE: rt::Cons
     rt::VTable<DebugTestDebugScriptLineEndsAreAscendingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugScriptLineEndsAreAscendingTestVtable {
         destroy: DebugTestDebugScriptLineEndsAreAscendingTest::destroy,
         delete: |p0| unsafe {
@@ -10757,15 +10226,12 @@ impl ContextCheckEventListener {
     #[inline]
     pub unsafe fn check_context(this: *mut Self) {
         let context = Isolate::get_current_context(Isolate::get_current());
-        let _cmp = cmp_eq_impl_local::<Context, Context>(
+        let _cmp = cmp_eq_impl_local(
             &raw const context,
-            &PersistentBase::<Context>::get(
-                EXPECTED_CONTEXT_GLOBAL.p() as *const PersistentBase<Context>,
-                Isolate::get_current(),
-            ),
+            &PersistentBase::get(EXPECTED_CONTEXT_GLOBAL.p() as *const PersistentBase<Context>, Isolate::get_current()),
         );
         rt::check!(_cmp, v8_fatal, c"context == expected_context_global.Get(v8::Isolate::GetCurrent())");
-        check!(Value::strict_equals(Local::<Value>::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(Local::<Context>::arrow(&raw const context), 0))), PersistentBase::<Value>::get(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *const PersistentBase<Value>, Isolate::get_current())), c"v8::Local<v8::Value>::Cast(context->GetEmbedderDataV2(0)) ->StrictEquals( expected_context_data_global.Get(v8::Isolate::GetCurrent()))");
+        check!(Value::strict_equals(Local::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(Local::arrow(&raw const context), 0))), PersistentBase::get(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *const PersistentBase<Value>, Isolate::get_current())), c"v8::Local<v8::Value>::Cast(context->GetEmbedderDataV2(0)) ->StrictEquals( expected_context_data_global.Get(v8::Isolate::GetCurrent()))");
         *EVENT_LISTENER_HIT_COUNT.p() = (*EVENT_LISTENER_HIT_COUNT.p()).wrapping_add(1);
     }
 }
@@ -10791,7 +10257,7 @@ pub struct ContextCheckEventListenerVtable {
 pub static CONTEXT_CHECK_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ContextCheckEventListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContextCheckEventListenerVtable {
             destroy: ContextCheckEventListener::destroy,
             delete: |p0| unsafe {
@@ -10849,7 +10315,7 @@ pub struct DebugTestContextDataTest {
 
 impl DebugTestContextDataTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -10858,68 +10324,56 @@ impl DebugTestContextDataTest {
         let global_object = Local::<Value>::new();
         let context_1 = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::from_local(global_object),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::from_local(global_object),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         let context_2 = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::from_local(global_object),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::from_local(global_object),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         let mut delegate = ContextCheckEventListener::new();
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         // Default data value is undefined.
-        let _cmp = cmp_eq_impl_i32_2(
-            5,
-            Context::get_number_of_embedder_data_fields(Local::<Context>::arrow(&raw const context_1)),
-        );
+        let _cmp =
+            cmp_eq_impl_i32_2(5, Context::get_number_of_embedder_data_fields(Local::arrow(&raw const context_1)));
         rt::check!(_cmp, v8_fatal, c"5 == context_1->GetNumberOfEmbedderDataFields()");
-        let _cmp = cmp_eq_impl_i32_2(
-            5,
-            Context::get_number_of_embedder_data_fields(Local::<Context>::arrow(&raw const context_2)),
-        );
+        let _cmp =
+            cmp_eq_impl_i32_2(5, Context::get_number_of_embedder_data_fields(Local::arrow(&raw const context_2)));
         rt::check!(_cmp, v8_fatal, c"5 == context_2->GetNumberOfEmbedderDataFields()");
         // Set and check different data values.
         let data_1 = v8_str_isolate(isolate, c"1".as_ptr());
         let data_2 = v8_str_isolate(isolate, c"2".as_ptr());
         // TODO(b/570436596): Migrate to V3.
-        Context::set_embedder_data_v2(
-            Local::<Context>::arrow(&raw const context_1),
-            0,
-            Local::<Data>::from_local(data_1),
-        );
-        Context::set_embedder_data_v2(
-            Local::<Context>::arrow(&raw const context_2),
-            0,
-            Local::<Data>::from_local(data_2),
-        );
+        Context::set_embedder_data_v2(Local::arrow(&raw const context_1), 0, Local::from_local(data_1));
+        Context::set_embedder_data_v2(Local::arrow(&raw const context_2), 0, Local::from_local(data_2));
         check!(
             Value::strict_equals(
-                Local::<Value>::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
-                    Local::<Context>::arrow(&raw const context_1),
+                Local::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
+                    Local::arrow(&raw const context_1),
                     0
                 ))),
-                Local::<Value>::from_local(data_1)
+                Local::from_local(data_1)
             ),
             c"v8::Local<v8::Value>::Cast(context_1->GetEmbedderDataV2(0)) ->StrictEquals(data_1)"
         );
         check!(
             Value::strict_equals(
-                Local::<Value>::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
-                    Local::<Context>::arrow(&raw const context_2),
+                Local::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
+                    Local::arrow(&raw const context_2),
                     0
                 ))),
-                Local::<Value>::from_local(data_2)
+                Local::from_local(data_2)
             ),
             c"v8::Local<v8::Value>::Cast(context_2->GetEmbedderDataV2(0)) ->StrictEquals(data_2)"
         );
@@ -10928,53 +10382,53 @@ impl DebugTestContextDataTest {
         // Enter and run function in the first context.
         {
             rt::object!(context_scope = ContextScope::construct(context_1));
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>,
                 isolate,
                 &raw const context_1,
             );
-            PersistentBase::<Value>::reset_with_isolate_2::<v8_primitive::String>(
+            PersistentBase::reset_with_isolate_2(
                 EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>,
                 isolate,
                 &raw const data_1,
             );
             let f = compile_function(isolate, source, c"f".as_ptr());
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f),
                 context_1,
-                Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context_1))),
+                Local::from_local_object(Context::global(Local::arrow(&raw const context_1))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
         }
         // Enter and run function in the second context.
         {
             rt::object!(context_scope = ContextScope::construct(context_2));
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>,
                 isolate,
                 &raw const context_2,
             );
-            PersistentBase::<Value>::reset_with_isolate_2::<v8_primitive::String>(
+            PersistentBase::reset_with_isolate_2(
                 EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>,
                 isolate,
                 &raw const data_2,
             );
             let f = compile_function(isolate, source, c"f".as_ptr());
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f),
                 context_2,
-                Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context_2))),
+                Local::from_local_object(Context::global(Local::arrow(&raw const context_2))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
         }
         // Two times compile event and two times break event.
         check_gt!(*EVENT_LISTENER_HIT_COUNT.p(), 3, c"event_listener_hit_count > 3");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
-        PersistentBase::<Context>::reset(EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>);
-        PersistentBase::<Value>::reset(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>);
+        PersistentBase::reset(EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>);
+        PersistentBase::reset(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>);
     }
 }
 
@@ -10983,12 +10437,12 @@ pub static DEBUG_TEST_CONTEXT_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_debug_test_context_data_test_test_info() {
     *DEBUG_TEST_CONTEXT_DATA_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -11006,12 +10460,10 @@ pub unsafe fn start_debug_test_context_data_test_test_info() {
                 3585,
             ),
             UniquePtrDebugTestContextDataTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestContextDataTest>,
-                    UniquePtrDebugTestContextDataTest,
-                >(
-                    TestFactoryImpl::<DebugTestContextDataTest>::new_debug_test_context_data_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestContextDataTest>(TestFactoryImpl::<
+                    DebugTestContextDataTest,
+                >::new_debug_test_context_data_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -11048,7 +10500,7 @@ pub struct DebugTestContextDataTestVtable {
 pub static DEBUG_TEST_CONTEXT_DATA_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestContextDataTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestContextDataTestVtable {
             destroy: DebugTestContextDataTest::destroy,
             delete: |p0| unsafe {
@@ -11074,43 +10526,37 @@ pub struct DebugTestEvalContextDataTest {
 
 impl DebugTestEvalContextDataTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let global_template = Local::<ObjectTemplate>::new();
         let context_1 = Context::make(
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(global_template),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(global_template),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         let mut delegate = ContextCheckEventListener::new();
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         // Contexts initially do not have embedder data fields.
-        let _cmp = cmp_eq_impl_i32_2(
-            5,
-            Context::get_number_of_embedder_data_fields(Local::<Context>::arrow(&raw const context_1)),
-        );
+        let _cmp =
+            cmp_eq_impl_i32_2(5, Context::get_number_of_embedder_data_fields(Local::arrow(&raw const context_1)));
         rt::check!(_cmp, v8_fatal, c"5 == context_1->GetNumberOfEmbedderDataFields()");
         // Set and check a data value.
         let data_1 = v8_str_isolate(isolate, c"1".as_ptr());
-        Context::set_embedder_data_v3(
-            Local::<Context>::arrow(&raw const context_1),
-            0,
-            Local::<Data>::from_local(data_1),
-        );
+        Context::set_embedder_data_v3(Local::arrow(&raw const context_1), 0, Local::from_local(data_1));
         check!(
             Value::strict_equals(
-                Local::<Value>::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
-                    Local::<Context>::arrow(&raw const context_1),
+                Local::arrow(&Local::<Value>::cast_data(Context::get_embedder_data_v2(
+                    Local::arrow(&raw const context_1),
                     0
                 ))),
-                Local::<Value>::from_local(data_1)
+                Local::from_local(data_1)
             ),
             c"v8::Local<v8::Value>::Cast(context_1->GetEmbedderDataV2(0)) ->StrictEquals(data_1)"
         );
@@ -11119,31 +10565,31 @@ impl DebugTestEvalContextDataTest {
         // Enter and run function in the context.
         {
             rt::object!(context_scope = ContextScope::construct(context_1));
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>,
                 isolate,
                 &raw const context_1,
             );
-            PersistentBase::<Value>::reset_with_isolate_2::<v8_primitive::String>(
+            PersistentBase::reset_with_isolate_2(
                 EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>,
                 isolate,
                 &raw const data_1,
             );
             let f = compile_function(isolate, source, c"f".as_ptr());
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const f),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const f),
                 context_1,
-                Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context_1))),
+                Local::from_local_object(Context::global(Local::arrow(&raw const context_1))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
         }
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         // One time compile event and one time break event.
         check_gt!(*EVENT_LISTENER_HIT_COUNT.p(), 2, c"event_listener_hit_count > 2");
         debug_unittest_check_debugger_unloaded();
-        PersistentBase::<Context>::reset(EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>);
-        PersistentBase::<Value>::reset(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>);
+        PersistentBase::reset(EXPECTED_CONTEXT_GLOBAL.p() as *mut PersistentBase<Context>);
+        PersistentBase::reset(EXPECTED_CONTEXT_DATA_GLOBAL.p() as *mut PersistentBase<Value>);
     }
 }
 
@@ -11152,12 +10598,12 @@ pub static DEBUG_TEST_EVAL_CONTEXT_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_debug_test_eval_context_data_test_test_info() {
     *DEBUG_TEST_EVAL_CONTEXT_DATA_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EvalContextData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -11175,10 +10621,7 @@ pub unsafe fn start_debug_test_eval_context_data_test_test_info() {
                 3657,
             ),
             UniquePtrDebugTestEvalContextDataTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestEvalContextDataTest>,
-                    UniquePtrDebugTestEvalContextDataTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestEvalContextDataTest>(
                     TestFactoryImpl::<DebugTestEvalContextDataTest>::new_debug_test_eval_context_data_test(),
                 ))
                 .0,
@@ -11218,7 +10661,7 @@ pub struct DebugTestEvalContextDataTestVtable {
 pub static DEBUG_TEST_EVAL_CONTEXT_DATA_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestEvalContextDataTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestEvalContextDataTestVtable {
             destroy: DebugTestEvalContextDataTest::destroy,
             delete: |p0| unsafe {
@@ -11280,7 +10723,7 @@ pub struct ScriptCompiledDelegateVtable {
 pub static SCRIPT_COMPILED_DELEGATE_VTABLE: rt::Const<(rt::VTable<ScriptCompiledDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScriptCompiledDelegateVtable {
             destroy: ScriptCompiledDelegate::destroy,
             delete: |p0| unsafe {
@@ -11343,38 +10786,34 @@ pub struct DebugTestAfterCompileEventWhenEventListenerIsResetTest {
 impl DebugTestAfterCompileEventWhenEventListenerIsResetTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
         let script: *const i8 = c"var a=1".as_ptr();
         let mut delegate = ScriptCompiledDelegate::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), script),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         set_break_on_next_function_call(LocalContext::isolate(env));
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), script),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
         // Setting listener to nullptr should cause debugger unload.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
         // Compilation cache should be disabled when debugger is active.
         check_eq!(2, delegate.after_compile_event_count, c"2 == delegate.after_compile_event_count");
@@ -11386,7 +10825,7 @@ pub static DEBUG_TEST_AFTER_COMPILE_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_TEST
 
 pub unsafe fn start_debug_test_after_compile_event_when_event_listener_is_reset_test_test_info() {
     *DEBUG_TEST_AFTER_COMPILE_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AfterCompileEventWhenEventListenerIsReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3719)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), UniquePtrDebugTestAfterCompileEventWhenEventListenerIsResetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestAfterCompileEventWhenEventListenerIsResetTest>, UniquePtrDebugTestAfterCompileEventWhenEventListenerIsResetTest>(TestFactoryImpl::<DebugTestAfterCompileEventWhenEventListenerIsResetTest>::new_debug_test_after_compile_event_when_event_listener_is_reset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AfterCompileEventWhenEventListenerIsReset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3719)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), UniquePtrDebugTestAfterCompileEventWhenEventListenerIsResetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestAfterCompileEventWhenEventListenerIsResetTest>(TestFactoryImpl::<DebugTestAfterCompileEventWhenEventListenerIsResetTest>::new_debug_test_after_compile_event_when_event_listener_is_reset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11422,7 +10861,7 @@ pub static DEBUG_TEST_AFTER_COMPILE_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_VTAB
     rt::VTable<DebugTestAfterCompileEventWhenEventListenerIsResetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestAfterCompileEventWhenEventListenerIsResetTestVtable {
         destroy: DebugTestAfterCompileEventWhenEventListenerIsResetTest::destroy,
         delete: |p0| unsafe {
@@ -11447,11 +10886,7 @@ pub struct DebugTestSyntaxErrorEventOnSyntaxExceptionTest {
 impl DebugTestSyntaxErrorEventOnSyntaxExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         // For this test, we want to break on uncaught exceptions:
@@ -11463,12 +10898,8 @@ impl DebugTestSyntaxErrorEventOnSyntaxExceptionTest {
         check_eq!(0, delegate.compile_error_event_count, c"0 == delegate.compile_error_event_count");
         // Throws syntax_error: Unexpected end of input
         check!(
-            Script::compile(
-                context,
-                v8_str_isolate(LocalContext::isolate(env), c"+++".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>()
-            )
-            .is_empty(),
+            Script::compile(context, v8_str_isolate(LocalContext::isolate(env), c"+++".as_ptr()), ptr::null_mut())
+                .is_empty(),
             c"v8::Script::Compile(context, v8_str(env.isolate(), \"+++\")).IsEmpty()"
         );
         check_eq!(1, delegate.compile_error_event_count, c"1 == delegate.compile_error_event_count");
@@ -11476,33 +10907,30 @@ impl DebugTestSyntaxErrorEventOnSyntaxExceptionTest {
             Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), c"/sel\\/: \\".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>()
+                ptr::null_mut()
             )
             .is_empty(),
             c"v8::Script::Compile(context, v8_str(env.isolate(), \"/sel\\\\/: \\\\\")) .IsEmpty()"
         );
         check_eq!(2, delegate.compile_error_event_count, c"2 == delegate.compile_error_event_count");
-        let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str_isolate(LocalContext::isolate(env), c"JSON.parse('1234:')".as_ptr()),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
         check_eq!(2, delegate.compile_error_event_count, c"2 == delegate.compile_error_event_count");
-        check!(
-            Script::run(Local::<Script>::arrow(&raw const script), context).is_empty(),
-            c"script->Run(context).IsEmpty()"
-        );
+        check!(Script::run(Local::arrow(&raw const script), context).is_empty(), c"script->Run(context).IsEmpty()");
         check_eq!(3, delegate.compile_error_event_count, c"3 == delegate.compile_error_event_count");
-        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str_isolate(LocalContext::isolate(env), c"new RegExp('/\\/\\\\');".as_ptr()),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
         check_eq!(3, delegate.compile_error_event_count, c"3 == delegate.compile_error_event_count");
-        MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str_isolate(LocalContext::isolate(env), c"throw 1;".as_ptr()),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
         check_eq!(3, delegate.compile_error_event_count, c"3 == delegate.compile_error_event_count");
     }
@@ -11513,7 +10941,7 @@ pub static DEBUG_TEST_SYNTAX_ERROR_EVENT_ON_SYNTAX_EXCEPTION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_debug_test_syntax_error_event_on_syntax_exception_test_test_info() {
     *DEBUG_TEST_SYNTAX_ERROR_EVENT_ON_SYNTAX_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SyntaxErrorEventOnSyntaxException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3750)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), UniquePtrDebugTestSyntaxErrorEventOnSyntaxExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestSyntaxErrorEventOnSyntaxExceptionTest>, UniquePtrDebugTestSyntaxErrorEventOnSyntaxExceptionTest>(TestFactoryImpl::<DebugTestSyntaxErrorEventOnSyntaxExceptionTest>::new_debug_test_syntax_error_event_on_syntax_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SyntaxErrorEventOnSyntaxException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3750)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), UniquePtrDebugTestSyntaxErrorEventOnSyntaxExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestSyntaxErrorEventOnSyntaxExceptionTest>(TestFactoryImpl::<DebugTestSyntaxErrorEventOnSyntaxExceptionTest>::new_debug_test_syntax_error_event_on_syntax_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11547,7 +10975,7 @@ pub static DEBUG_TEST_SYNTAX_ERROR_EVENT_ON_SYNTAX_EXCEPTION_TEST_VTABLE: rt::Co
     rt::VTable<DebugTestSyntaxErrorEventOnSyntaxExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestSyntaxErrorEventOnSyntaxExceptionTestVtable {
         destroy: DebugTestSyntaxErrorEventOnSyntaxExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -11610,7 +11038,7 @@ pub struct ExceptionEventCounterVtable {
 pub static EXCEPTION_EVENT_COUNTER_VTABLE: rt::Const<(rt::VTable<ExceptionEventCounterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExceptionEventCounterVtable {
             destroy: ExceptionEventCounter::destroy,
             delete: |p0| unsafe {
@@ -11681,7 +11109,7 @@ impl DebugUninitializedTestNoBreakOnStackOverflowTest {
             rt::object!(
                 env = LocalContext::construct_with_isolate(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    ptr::null_mut(),
                     Local::<ObjectTemplate>::new(),
                     Local::<Value>::new()
                 )
@@ -11704,7 +11132,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TEST_TEST_INFO: r
 
 pub unsafe fn start_debug_uninitialized_test_no_break_on_stack_overflow_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakOnStackOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3799)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3799), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3799), UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugUninitializedTestNoBreakOnStackOverflowTest>, UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTest>(TestFactoryImpl::<DebugUninitializedTestNoBreakOnStackOverflowTest>::new_debug_uninitialized_test_no_break_on_stack_overflow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakOnStackOverflow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3799)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3799), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3799), UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTest>(TestFactoryImpl::<DebugUninitializedTestNoBreakOnStackOverflowTest>::new_debug_uninitialized_test_no_break_on_stack_overflow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11734,7 +11162,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TEST_VTABLE: rt::
     rt::VTable<DebugUninitializedTestNoBreakOnStackOverflowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestNoBreakOnStackOverflowTestVtable {
         destroy: DebugUninitializedTestNoBreakOnStackOverflowTest::destroy,
         delete: |p0| unsafe {
@@ -11767,7 +11195,7 @@ impl DebugUninitializedTestNoBreakOnStackOverflowMaglevTest {
             rt::object!(
                 env = LocalContext::construct_with_isolate(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    ptr::null_mut(),
                     Local::<ObjectTemplate>::new(),
                     Local::<Value>::new()
                 )
@@ -11790,40 +11218,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_MAGLEV_TEST_TEST_
 
 pub unsafe fn start_debug_uninitialized_test_no_break_on_stack_overflow_maglev_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_MAGLEV_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NoBreakOnStackOverflowMaglev".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3828,
-            ))
-            .0,
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3828,
-            ),
-            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3828,
-            ),
-            UniquePtrDebugUninitializedTestNoBreakOnStackOverflowMaglevTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugUninitializedTestNoBreakOnStackOverflowMaglevTest>,
-                    UniquePtrDebugUninitializedTestNoBreakOnStackOverflowMaglevTest,
-                >(TestFactoryImpl::<
-                    DebugUninitializedTestNoBreakOnStackOverflowMaglevTest,
-                >::new_debug_uninitialized_test_no_break_on_stack_overflow_maglev_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakOnStackOverflowMaglev".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3828)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3828), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3828), UniquePtrDebugUninitializedTestNoBreakOnStackOverflowMaglevTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestNoBreakOnStackOverflowMaglevTest>(TestFactoryImpl::<DebugUninitializedTestNoBreakOnStackOverflowMaglevTest>::new_debug_uninitialized_test_no_break_on_stack_overflow_maglev_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11854,7 +11249,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_MAGLEV_TEST_VTABL
     rt::VTable<DebugUninitializedTestNoBreakOnStackOverflowMaglevTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestNoBreakOnStackOverflowMaglevTestVtable {
         destroy: DebugUninitializedTestNoBreakOnStackOverflowMaglevTest::destroy,
         delete: |p0| unsafe {
@@ -11887,7 +11282,7 @@ impl DebugUninitializedTestNoBreakOnStackOverflowTurbofanTest {
             rt::object!(
                 env = LocalContext::construct_with_isolate(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    ptr::null_mut(),
                     Local::<ObjectTemplate>::new(),
                     Local::<Value>::new()
                 )
@@ -11910,7 +11305,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TURBOFAN_TEST_TES
 
 pub unsafe fn start_debug_uninitialized_test_no_break_on_stack_overflow_turbofan_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TURBOFAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakOnStackOverflowTurbofan".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3863)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3863), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3863), UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTurbofanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugUninitializedTestNoBreakOnStackOverflowTurbofanTest>, UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTurbofanTest>(TestFactoryImpl::<DebugUninitializedTestNoBreakOnStackOverflowTurbofanTest>::new_debug_uninitialized_test_no_break_on_stack_overflow_turbofan_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoBreakOnStackOverflowTurbofan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3863)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3863), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3863), UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTurbofanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestNoBreakOnStackOverflowTurbofanTest>(TestFactoryImpl::<DebugUninitializedTestNoBreakOnStackOverflowTurbofanTest>::new_debug_uninitialized_test_no_break_on_stack_overflow_turbofan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11941,7 +11336,7 @@ pub static DEBUG_UNINITIALIZED_TEST_NO_BREAK_ON_STACK_OVERFLOW_TURBOFAN_TEST_VTA
     rt::VTable<DebugUninitializedTestNoBreakOnStackOverflowTurbofanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestNoBreakOnStackOverflowTurbofanTestVtable {
         destroy: DebugUninitializedTestNoBreakOnStackOverflowTurbofanTest::destroy,
         delete: |p0| unsafe {
@@ -11965,42 +11360,38 @@ pub struct DebugTestBreakEventWhenEventListenerIsResetTest {
 impl DebugTestBreakEventWhenEventListenerIsResetTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
         let script: *const i8 = c"function f() {};".as_ptr();
         let mut delegate = ScriptCompiledDelegate::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 v8_str_isolate(LocalContext::isolate(env), script),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             context,
         ));
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         set_break_on_next_function_call(LocalContext::isolate(env));
-        let f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"f".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"f".as_ptr())),
         )));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // Setting event listener to nullptr should cause debugger unload.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
         // Compilation cache should be disabled when debugger is active.
         check_eq!(1, delegate.after_compile_event_count, c"1 == delegate.after_compile_event_count");
@@ -12012,7 +11403,7 @@ pub static DEBUG_TEST_BREAK_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_TEST_INFO: r
 
 pub unsafe fn start_debug_test_break_event_when_event_listener_is_reset_test_test_info() {
     *DEBUG_TEST_BREAK_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakEventWhenEventListenerIsReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3899)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), UniquePtrDebugTestBreakEventWhenEventListenerIsResetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestBreakEventWhenEventListenerIsResetTest>, UniquePtrDebugTestBreakEventWhenEventListenerIsResetTest>(TestFactoryImpl::<DebugTestBreakEventWhenEventListenerIsResetTest>::new_debug_test_break_event_when_event_listener_is_reset_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BreakEventWhenEventListenerIsReset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3899)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), UniquePtrDebugTestBreakEventWhenEventListenerIsResetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakEventWhenEventListenerIsResetTest>(TestFactoryImpl::<DebugTestBreakEventWhenEventListenerIsResetTest>::new_debug_test_break_event_when_event_listener_is_reset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12045,7 +11436,7 @@ pub static DEBUG_TEST_BREAK_EVENT_WHEN_EVENT_LISTENER_IS_RESET_TEST_VTABLE: rt::
     rt::VTable<DebugTestBreakEventWhenEventListenerIsResetTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakEventWhenEventListenerIsResetTestVtable {
         destroy: DebugTestBreakEventWhenEventListenerIsResetTest::destroy,
         delete: |p0| unsafe {
@@ -12069,11 +11460,7 @@ pub struct DebugTestAfterCompileEventOnBindToContextTest {
 impl DebugTestAfterCompileEventOnBindToContextTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -12082,25 +11469,25 @@ impl DebugTestAfterCompileEventOnBindToContextTest {
         rt::scoped!(
             ScriptCompilerSource,
             script_source = ScriptCompilerSource::new(
-                v8_primitive::String::new_from_utf8_literal_with_type::<8, 8>(
+                v8_primitive::String::new_from_utf8_literal_with_type::<8, _>(
                     isolate,
                     rt::literal(b"var a=1\0"),
                     NewStringType::Normal
                 ),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let unbound = MaybeLocal::<UnboundScript>::to_local_checked(&mut ScriptCompiler::compile_unbound_script(
+        let unbound = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_unbound_script(
             isolate,
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
         check_eq!(delegate.after_compile_event_count, 0, c"delegate.after_compile_event_count == 0");
-        UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(&raw const unbound));
+        UnboundScript::bind_to_current_context(Local::arrow(&raw const unbound));
         check_eq!(delegate.after_compile_event_count, 1, c"delegate.after_compile_event_count == 1");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -12109,7 +11496,7 @@ pub static DEBUG_TEST_AFTER_COMPILE_EVENT_ON_BIND_TO_CONTEXT_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_debug_test_after_compile_event_on_bind_to_context_test_test_info() {
     *DEBUG_TEST_AFTER_COMPILE_EVENT_ON_BIND_TO_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AfterCompileEventOnBindToContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3928)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), UniquePtrDebugTestAfterCompileEventOnBindToContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestAfterCompileEventOnBindToContextTest>, UniquePtrDebugTestAfterCompileEventOnBindToContextTest>(TestFactoryImpl::<DebugTestAfterCompileEventOnBindToContextTest>::new_debug_test_after_compile_event_on_bind_to_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AfterCompileEventOnBindToContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3928)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), UniquePtrDebugTestAfterCompileEventOnBindToContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestAfterCompileEventOnBindToContextTest>(TestFactoryImpl::<DebugTestAfterCompileEventOnBindToContextTest>::new_debug_test_after_compile_event_on_bind_to_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12142,7 +11529,7 @@ pub static DEBUG_TEST_AFTER_COMPILE_EVENT_ON_BIND_TO_CONTEXT_TEST_VTABLE: rt::Co
     rt::VTable<DebugTestAfterCompileEventOnBindToContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestAfterCompileEventOnBindToContextTestVtable {
         destroy: DebugTestAfterCompileEventOnBindToContextTest::destroy,
         delete: |p0| unsafe {
@@ -12167,11 +11554,7 @@ pub struct DebugTestNoDebugBreakInAfterCompileEventListenerTest {
 impl DebugTestNoDebugBreakInAfterCompileEventListenerTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
@@ -12187,17 +11570,17 @@ impl DebugTestNoDebugBreakInAfterCompileEventListenerTest {
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         // Set the debug break flag again.
         set_break_on_next_function_call(LocalContext::isolate(env));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const f),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const f),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // There should be one more break event when the script is evaluated in 'f'.
         check_eq!(2, *BREAK_POINT_HIT_COUNT.p(), c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -12207,40 +11590,7 @@ pub static DEBUG_TEST_NO_DEBUG_BREAK_IN_AFTER_COMPILE_EVENT_LISTENER_TEST_TEST_I
 
 pub unsafe fn start_debug_test_no_debug_break_in_after_compile_event_listener_test_test_info() {
     *DEBUG_TEST_NO_DEBUG_BREAK_IN_AFTER_COMPILE_EVENT_LISTENER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NoDebugBreakInAfterCompileEventListener".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                3950,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3950,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                3950,
-            ),
-            UniquePtrDebugTestNoDebugBreakInAfterCompileEventListenerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestNoDebugBreakInAfterCompileEventListenerTest>,
-                    UniquePtrDebugTestNoDebugBreakInAfterCompileEventListenerTest,
-                >(TestFactoryImpl::<
-                    DebugTestNoDebugBreakInAfterCompileEventListenerTest,
-                >::new_debug_test_no_debug_break_in_after_compile_event_listener_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoDebugBreakInAfterCompileEventListener".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 3950)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3950), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3950), UniquePtrDebugTestNoDebugBreakInAfterCompileEventListenerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestNoDebugBreakInAfterCompileEventListenerTest>(TestFactoryImpl::<DebugTestNoDebugBreakInAfterCompileEventListenerTest>::new_debug_test_no_debug_break_in_after_compile_event_listener_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12276,7 +11626,7 @@ pub static DEBUG_TEST_NO_DEBUG_BREAK_IN_AFTER_COMPILE_EVENT_LISTENER_TEST_VTABLE
     rt::VTable<DebugTestNoDebugBreakInAfterCompileEventListenerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestNoDebugBreakInAfterCompileEventListenerTestVtable {
         destroy: DebugTestNoDebugBreakInAfterCompileEventListenerTest::destroy,
         delete: |p0| unsafe {
@@ -12301,11 +11651,7 @@ impl DebugTestRepeatDebugBreakTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test that we can repeatedly set a break without JS execution continuing.
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
@@ -12319,12 +11665,12 @@ impl DebugTestRepeatDebugBreakTest {
         // Trigger a break by calling into foo().
         *BREAK_POINT_HIT_COUNT.p() = 0;
         *MAX_BREAK_POINT_HIT_COUNT.p() = 10000;
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             context,
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         // When keeping the debug break several break will happen.
         check_eq!(
@@ -12332,7 +11678,7 @@ impl DebugTestRepeatDebugBreakTest {
             *MAX_BREAK_POINT_HIT_COUNT.p(),
             c"break_point_hit_count == max_break_point_hit_count"
         );
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -12342,12 +11688,12 @@ pub static DEBUG_TEST_REPEAT_DEBUG_BREAK_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_repeat_debug_break_test_test_info() {
     *DEBUG_TEST_REPEAT_DEBUG_BREAK_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RepeatDebugBreak".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -12365,10 +11711,7 @@ pub unsafe fn start_debug_test_repeat_debug_break_test_test_info() {
                 3981,
             ),
             UniquePtrDebugTestRepeatDebugBreakTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestRepeatDebugBreakTest>,
-                    UniquePtrDebugTestRepeatDebugBreakTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestRepeatDebugBreakTest>(
                     TestFactoryImpl::<DebugTestRepeatDebugBreakTest>::new_debug_test_repeat_debug_break_test(),
                 ))
                 .0,
@@ -12405,7 +11748,7 @@ pub struct DebugTestRepeatDebugBreakTestVtable {
 pub static DEBUG_TEST_REPEAT_DEBUG_BREAK_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestRepeatDebugBreakTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestRepeatDebugBreakTestVtable {
             destroy: DebugTestRepeatDebugBreakTest::destroy,
             delete: |p0| unsafe {
@@ -12429,12 +11772,12 @@ pub unsafe fn test_debug_break_in_loop(loop_head: *const i8, loop_bodies: *mut *
             // have been hit.
 
             rt::local!(buffer, array<i8, 1024>);
-            sn_print_f(
-                <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(buffer),
+            snprintf(
+                <span<i8>>::from_array_mut::<1024, _>(buffer),
                 c"function f() {%s%s%s}".as_ptr(),
                 rt::va!(loop_head, *loop_bodies.offset(i as isize), loop_tail),
             );
-            print_f(c"%s\n".as_ptr(), rt::va!(array::<i8, 1024>::data_mut(buffer)));
+            printf(c"%s\n".as_ptr(), rt::va!(array::data_mut(buffer)));
             for j in 0..3i32 {
                 *BREAK_POINT_HIT_COUNT_DEOPTIMIZE.p() = j;
                 if j == 2 {
@@ -12444,7 +11787,7 @@ pub unsafe fn test_debug_break_in_loop(loop_head: *const i8, loop_bodies: *mut *
                 *MAX_BREAK_POINT_HIT_COUNT.p() = BREAKS_PER_TEST;
                 *TERMINATE_AFTER_MAX_BREAK_POINT_HIT.p() = true;
                 // Function with infinite loop.
-                compile_run_str(array::<i8, 1024>::data_mut(buffer));
+                compile_run_str(array::data_mut(buffer));
                 // Set the debug break to enter the debugger as soon as possible.
                 set_break_on_next_function_call(Isolate::get_current());
                 // Call function with infinite loop.
@@ -12471,7 +11814,7 @@ pub static LOOP_BODIES_1: rt::Global<[*const i8; 7]> = rt::Global::new([
     c"if (a == 1) { g() }".as_ptr(),
     c"if (a == 0) { g() } else { h() }".as_ptr(),
     c"if (a == 0) { continue }".as_ptr(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
 ]);
 
 pub static LOOP_BODIES_2: rt::Global<[*const i8; 6]> = rt::Global::new([
@@ -12480,17 +11823,11 @@ pub static LOOP_BODIES_2: rt::Global<[*const i8; 6]> = rt::Global::new([
     c"switch (a) { case 1: continue; }".as_ptr(),
     c"switch (a) { case 1: g(); break; default: h() }".as_ptr(),
     c"switch (a) { case 1: continue; break; default: h() }".as_ptr(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
 ]);
 
 pub unsafe fn debug_break_loop(loop_header: *const i8, loop_bodies: *mut *const i8, loop_footer: *const i8) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
     // Register a debug delegate which repeatedly sets the break flag and counts.
     let mut delegate = DebugEventBreakMax::new();
@@ -12498,11 +11835,11 @@ pub unsafe fn debug_break_loop(loop_header: *const i8, loop_bodies: *mut *const 
     compile_run_str(c"var a = 1;\nfunction g() { }\nfunction h() { }".as_ptr());
     test_debug_break_in_loop(loop_header, loop_bodies, loop_footer);
     // Also test with "Scheduled" break reason.
-    *BREAK_RIGHT_NOW_REASONS.p() = BreakReasons { bits: 128, _of: std::marker::PhantomData };
+    *BREAK_RIGHT_NOW_REASONS.p() = BreakReasons { bits: 128, _of: PhantomData };
     test_debug_break_in_loop(loop_header, loop_bodies, loop_footer);
     *BREAK_RIGHT_NOW_REASONS.p() = BreakReasons::new();
     // Get rid of the debug event listener.
-    set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+    set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     debug_unittest_check_debugger_unloaded();
 }
 
@@ -12522,7 +11859,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE1_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_debug_break_in_while_true1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileTrue1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4095)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), UniquePtrDebugTestDebugBreakInWhileTrue1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInWhileTrue1Test>, UniquePtrDebugTestDebugBreakInWhileTrue1Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileTrue1Test>::new_debug_test_debug_break_in_while_true1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileTrue1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4095)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), UniquePtrDebugTestDebugBreakInWhileTrue1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInWhileTrue1Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileTrue1Test>::new_debug_test_debug_break_in_while_true1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12554,7 +11891,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE1_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInWhileTrue1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInWhileTrue1TestVtable {
         destroy: DebugTestDebugBreakInWhileTrue1Test::destroy,
         delete: |p0| unsafe {
@@ -12584,7 +11921,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE2_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_debug_break_in_while_true2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileTrue2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4099)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), UniquePtrDebugTestDebugBreakInWhileTrue2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInWhileTrue2Test>, UniquePtrDebugTestDebugBreakInWhileTrue2Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileTrue2Test>::new_debug_test_debug_break_in_while_true2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileTrue2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4099)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), UniquePtrDebugTestDebugBreakInWhileTrue2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInWhileTrue2Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileTrue2Test>::new_debug_test_debug_break_in_while_true2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12616,7 +11953,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_TRUE2_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInWhileTrue2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInWhileTrue2TestVtable {
         destroy: DebugTestDebugBreakInWhileTrue2Test::destroy,
         delete: |p0| unsafe {
@@ -12646,7 +11983,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION1_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_debug_break_in_while_condition1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4103)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), UniquePtrDebugTestDebugBreakInWhileCondition1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInWhileCondition1Test>, UniquePtrDebugTestDebugBreakInWhileCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileCondition1Test>::new_debug_test_debug_break_in_while_condition1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileCondition1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4103)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), UniquePtrDebugTestDebugBreakInWhileCondition1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInWhileCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileCondition1Test>::new_debug_test_debug_break_in_while_condition1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12678,7 +12015,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION1_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInWhileCondition1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInWhileCondition1TestVtable {
         destroy: DebugTestDebugBreakInWhileCondition1Test::destroy,
         delete: |p0| unsafe {
@@ -12708,7 +12045,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION2_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_debug_break_in_while_condition2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4107)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), UniquePtrDebugTestDebugBreakInWhileCondition2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInWhileCondition2Test>, UniquePtrDebugTestDebugBreakInWhileCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileCondition2Test>::new_debug_test_debug_break_in_while_condition2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInWhileCondition2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4107)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), UniquePtrDebugTestDebugBreakInWhileCondition2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInWhileCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInWhileCondition2Test>::new_debug_test_debug_break_in_while_condition2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12740,7 +12077,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_WHILE_CONDITION2_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInWhileCondition2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInWhileCondition2TestVtable {
         destroy: DebugTestDebugBreakInWhileCondition2Test::destroy,
         delete: |p0| unsafe {
@@ -12770,7 +12107,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_break_in_do_while_true1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileTrue1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4111)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), UniquePtrDebugTestDebugBreakInDoWhileTrue1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInDoWhileTrue1Test>, UniquePtrDebugTestDebugBreakInDoWhileTrue1Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileTrue1Test>::new_debug_test_debug_break_in_do_while_true1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileTrue1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4111)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), UniquePtrDebugTestDebugBreakInDoWhileTrue1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInDoWhileTrue1Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileTrue1Test>::new_debug_test_debug_break_in_do_while_true1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12802,7 +12139,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE1_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInDoWhileTrue1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInDoWhileTrue1TestVtable {
         destroy: DebugTestDebugBreakInDoWhileTrue1Test::destroy,
         delete: |p0| unsafe {
@@ -12832,7 +12169,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_break_in_do_while_true2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileTrue2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4115)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), UniquePtrDebugTestDebugBreakInDoWhileTrue2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInDoWhileTrue2Test>, UniquePtrDebugTestDebugBreakInDoWhileTrue2Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileTrue2Test>::new_debug_test_debug_break_in_do_while_true2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileTrue2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4115)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), UniquePtrDebugTestDebugBreakInDoWhileTrue2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInDoWhileTrue2Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileTrue2Test>::new_debug_test_debug_break_in_do_while_true2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12864,7 +12201,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_TRUE2_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInDoWhileTrue2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInDoWhileTrue2TestVtable {
         destroy: DebugTestDebugBreakInDoWhileTrue2Test::destroy,
         delete: |p0| unsafe {
@@ -12894,7 +12231,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION1_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_debug_break_in_do_while_condition1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4119)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), UniquePtrDebugTestDebugBreakInDoWhileCondition1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInDoWhileCondition1Test>, UniquePtrDebugTestDebugBreakInDoWhileCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileCondition1Test>::new_debug_test_debug_break_in_do_while_condition1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileCondition1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4119)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), UniquePtrDebugTestDebugBreakInDoWhileCondition1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInDoWhileCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileCondition1Test>::new_debug_test_debug_break_in_do_while_condition1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12926,7 +12263,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION1_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestDebugBreakInDoWhileCondition1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInDoWhileCondition1TestVtable {
         destroy: DebugTestDebugBreakInDoWhileCondition1Test::destroy,
         delete: |p0| unsafe {
@@ -12956,7 +12293,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION2_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_debug_break_in_do_while_condition2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4123)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), UniquePtrDebugTestDebugBreakInDoWhileCondition2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInDoWhileCondition2Test>, UniquePtrDebugTestDebugBreakInDoWhileCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileCondition2Test>::new_debug_test_debug_break_in_do_while_condition2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInDoWhileCondition2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4123)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), UniquePtrDebugTestDebugBreakInDoWhileCondition2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInDoWhileCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInDoWhileCondition2Test>::new_debug_test_debug_break_in_do_while_condition2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12988,7 +12325,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_DO_WHILE_CONDITION2_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestDebugBreakInDoWhileCondition2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInDoWhileCondition2TestVtable {
         destroy: DebugTestDebugBreakInDoWhileCondition2Test::destroy,
         delete: |p0| unsafe {
@@ -13019,12 +12356,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR1_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_debug_break_in_for1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_FOR1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreakInFor1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -13042,10 +12379,7 @@ pub unsafe fn start_debug_test_debug_break_in_for1_test_test_info() {
                 4127,
             ),
             UniquePtrDebugTestDebugBreakInFor1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakInFor1Test>,
-                    UniquePtrDebugTestDebugBreakInFor1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInFor1Test>(
                     TestFactoryImpl::<DebugTestDebugBreakInFor1Test>::new_debug_test_debug_break_in_for1_test(),
                 ))
                 .0,
@@ -13081,7 +12415,7 @@ pub struct DebugTestDebugBreakInFor1TestVtable {
 pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR1_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugBreakInFor1TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugBreakInFor1TestVtable {
             destroy: DebugTestDebugBreakInFor1Test::destroy,
             delete: |p0| unsafe {
@@ -13112,12 +12446,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR2_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_debug_test_debug_break_in_for2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_FOR2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreakInFor2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -13135,10 +12469,7 @@ pub unsafe fn start_debug_test_debug_break_in_for2_test_test_info() {
                 4131,
             ),
             UniquePtrDebugTestDebugBreakInFor2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakInFor2Test>,
-                    UniquePtrDebugTestDebugBreakInFor2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInFor2Test>(
                     TestFactoryImpl::<DebugTestDebugBreakInFor2Test>::new_debug_test_debug_break_in_for2_test(),
                 ))
                 .0,
@@ -13174,7 +12505,7 @@ pub struct DebugTestDebugBreakInFor2TestVtable {
 pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR2_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugBreakInFor2TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugBreakInFor2TestVtable {
             destroy: DebugTestDebugBreakInFor2Test::destroy,
             delete: |p0| unsafe {
@@ -13204,7 +12535,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_break_in_for_condition1_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInForCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4135)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), UniquePtrDebugTestDebugBreakInForCondition1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInForCondition1Test>, UniquePtrDebugTestDebugBreakInForCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInForCondition1Test>::new_debug_test_debug_break_in_for_condition1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInForCondition1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4135)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), UniquePtrDebugTestDebugBreakInForCondition1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInForCondition1Test>(TestFactoryImpl::<DebugTestDebugBreakInForCondition1Test>::new_debug_test_debug_break_in_for_condition1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13236,7 +12567,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION1_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInForCondition1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInForCondition1TestVtable {
         destroy: DebugTestDebugBreakInForCondition1Test::destroy,
         delete: |p0| unsafe {
@@ -13266,7 +12597,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_break_in_for_condition2_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInForCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4139)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), UniquePtrDebugTestDebugBreakInForCondition2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakInForCondition2Test>, UniquePtrDebugTestDebugBreakInForCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInForCondition2Test>::new_debug_test_debug_break_in_for_condition2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakInForCondition2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4139)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), UniquePtrDebugTestDebugBreakInForCondition2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInForCondition2Test>(TestFactoryImpl::<DebugTestDebugBreakInForCondition2Test>::new_debug_test_debug_break_in_for_condition2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13298,7 +12629,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_IN_FOR_CONDITION2_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakInForCondition2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakInForCondition2TestVtable {
         destroy: DebugTestDebugBreakInForCondition2Test::destroy,
         delete: |p0| unsafe {
@@ -13375,7 +12706,7 @@ pub struct DebugBreakInlineListenerVtable {
 pub static DEBUG_BREAK_INLINE_LISTENER_VTABLE: rt::Const<(rt::VTable<DebugBreakInlineListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugBreakInlineListenerVtable {
             destroy: DebugBreakInlineListener::destroy,
             delete: |p0| unsafe {
@@ -13432,27 +12763,20 @@ impl DebugTestDebugBreakInlineTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let context = LocalContext::local(env);
         let source: *const i8 = c"function debug(b) {                 \n  if (b) debugger;                  \n}                                   \nfunction f(b) {                     \n  debug(b)                          \n};                                  \nfunction g(b) {                     \n  f(b);                             \n};                                  \n%PrepareFunctionForOptimization(g); \ng(false);                           \ng(false);                           \n%OptimizeFunctionOnNextCall(g);     \ng(true);".as_ptr();
         let mut delegate = DebugBreakInlineListener::new();
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
-        let inline_script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let inline_script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             context,
             v8_str_isolate(LocalContext::isolate(env), source),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&raw const inline_script),
-            context,
-        ));
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const inline_script), context));
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     }
 }
 
@@ -13461,12 +12785,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_INLINE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_debug_break_inline_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_INLINE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreakInline".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -13484,10 +12808,7 @@ pub unsafe fn start_debug_test_debug_break_inline_test_test_info() {
                 4163,
             ),
             UniquePtrDebugTestDebugBreakInlineTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakInlineTest>,
-                    UniquePtrDebugTestDebugBreakInlineTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakInlineTest>(
                     TestFactoryImpl::<DebugTestDebugBreakInlineTest>::new_debug_test_debug_break_inline_test(),
                 ))
                 .0,
@@ -13523,7 +12844,7 @@ pub struct DebugTestDebugBreakInlineTestVtable {
 pub static DEBUG_TEST_DEBUG_BREAK_INLINE_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugBreakInlineTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugBreakInlineTestVtable {
             destroy: DebugTestDebugBreakInlineTest::destroy,
             delete: |p0| unsafe {
@@ -13560,11 +12881,7 @@ impl DebugTestRegress131642Test {
         // recorded frame pointer from the first script and fail when not finding it
         // on the stack.
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugEventCounter::new();
@@ -13578,7 +12895,7 @@ impl DebugTestRegress131642Test {
         // The second script uses forEach.
         let script_2: *const i8 = c"[0].forEach(function() { });".as_ptr();
         compile_run_str(script_2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     }
 }
 
@@ -13587,12 +12904,12 @@ pub static DEBUG_TEST_REGRESS131642_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_debug_test_regress131642_test_test_info() {
     *DEBUG_TEST_REGRESS131642_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress131642".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -13610,11 +12927,8 @@ pub unsafe fn start_debug_test_regress131642_test_test_info() {
                 4198,
             ),
             UniquePtrDebugTestRegress131642Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestRegress131642Test>,
-                    UniquePtrDebugTestRegress131642Test,
-                >(
-                    TestFactoryImpl::<DebugTestRegress131642Test>::new_debug_test_regress131642_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestRegress131642Test>(
+                    TestFactoryImpl::<DebugTestRegress131642Test>::new_debug_test_regress131642_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -13649,7 +12963,7 @@ pub struct DebugTestRegress131642TestVtable {
 pub static DEBUG_TEST_REGRESS131642_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestRegress131642TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestRegress131642TestVtable {
             destroy: DebugTestRegress131642Test::destroy,
             delete: |p0| unsafe {
@@ -13712,7 +13026,7 @@ pub struct DebugBreakStackTraceListenerVtable {
 pub static DEBUG_BREAK_STACK_TRACE_LISTENER_VTABLE: rt::Const<(rt::VTable<DebugBreakStackTraceListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugBreakStackTraceListenerVtable {
             destroy: DebugBreakStackTraceListener::destroy,
             delete: |p0| unsafe {
@@ -13773,11 +13087,7 @@ pub struct DebugTestDebugBreakStackTraceTest {
 impl DebugTestDebugBreakStackTraceTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = DebugBreakStackTraceListener::new();
@@ -13786,26 +13096,26 @@ impl DebugTestDebugBreakStackTraceTest {
         let add_debug_break_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(self::add_debug_break),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let add_debug_break = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const add_debug_break_template),
+        let add_debug_break = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const add_debug_break_template),
             context,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str(c"add_debug_break".as_ptr())),
-                Local::<Value>::from_local_function(add_debug_break)
+                Local::from_local(v8_str(c"add_debug_break".as_ptr())),
+                Local::from_local_function(add_debug_break)
             )),
             c"env->Global() ->Set(context, v8_str(\"add_debug_break\"), add_debug_break) .FromJust()"
         );
@@ -13818,12 +13128,12 @@ pub static DEBUG_TEST_DEBUG_BREAK_STACK_TRACE_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_debug_test_debug_break_stack_trace_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_STACK_TRACE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugBreakStackTrace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -13841,10 +13151,7 @@ pub unsafe fn start_debug_test_debug_break_stack_trace_test_test_info() {
                 4241,
             ),
             UniquePtrDebugTestDebugBreakStackTraceTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugBreakStackTraceTest>,
-                    UniquePtrDebugTestDebugBreakStackTraceTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakStackTraceTest>(
                     TestFactoryImpl::<DebugTestDebugBreakStackTraceTest>::new_debug_test_debug_break_stack_trace_test(),
                 ))
                 .0,
@@ -13881,7 +13188,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_STACK_TRACE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakStackTraceTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakStackTraceTestVtable {
         destroy: DebugTestDebugBreakStackTraceTest::destroy,
         delete: |p0| unsafe {
@@ -13968,7 +13275,7 @@ pub struct DebugBreakTriggerTerminateVtable {
 pub static DEBUG_BREAK_TRIGGER_TERMINATE_VTABLE: rt::Const<(rt::VTable<DebugBreakTriggerTerminateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugBreakTriggerTerminateVtable {
             destroy: DebugBreakTriggerTerminate::destroy,
             delete: |p0| unsafe {
@@ -14062,7 +13369,7 @@ impl rt::Destroy for TerminationThread {
 pub static TERMINATION_THREAD_VTABLE: rt::Const<(rt::VTable<TerminationThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TerminationThreadVtable {
             destroy: TerminationThread::destroy,
             delete: |p0| unsafe {
@@ -14084,11 +13391,7 @@ pub struct DebugTestDebugBreakOffThreadTerminateTest {
 impl DebugTestDebugBreakOffThreadTerminateTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -14097,11 +13400,7 @@ impl DebugTestDebugBreakOffThreadTerminateTest {
         rt::object!(terminator = TerminationThread::construct(isolate));
         check!(Thread::start(&raw mut (*terminator).base.base), c"terminator.Start()");
         rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(env)));
-        Isolate::request_interrupt(
-            LocalContext::isolate(env),
-            Some(break_right_now),
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        Isolate::request_interrupt(LocalContext::isolate(env), Some(break_right_now), ptr::null_mut());
         compile_run_str(c"while (true);".as_ptr());
         check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
     }
@@ -14111,7 +13410,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_OFF_THREAD_TERMINATE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_debug_break_off_thread_terminate_test_test_info() {
     *DEBUG_TEST_DEBUG_BREAK_OFF_THREAD_TERMINATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakOffThreadTerminate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4301)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), UniquePtrDebugTestDebugBreakOffThreadTerminateTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugBreakOffThreadTerminateTest>, UniquePtrDebugTestDebugBreakOffThreadTerminateTest>(TestFactoryImpl::<DebugTestDebugBreakOffThreadTerminateTest>::new_debug_test_debug_break_off_thread_terminate_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugBreakOffThreadTerminate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4301)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), UniquePtrDebugTestDebugBreakOffThreadTerminateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugBreakOffThreadTerminateTest>(TestFactoryImpl::<DebugTestDebugBreakOffThreadTerminateTest>::new_debug_test_debug_break_off_thread_terminate_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14143,7 +13442,7 @@ pub static DEBUG_TEST_DEBUG_BREAK_OFF_THREAD_TERMINATE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugBreakOffThreadTerminateTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugBreakOffThreadTerminateTestVtable {
         destroy: DebugTestDebugBreakOffThreadTerminateTest::destroy,
         delete: |p0| unsafe {
@@ -14202,44 +13501,44 @@ impl ArchiveRestoreThread {
             let _scope = rt::scoped(HandleScope::new((*this).isolate));
             let context = Context::make(
                 (*this).isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
             let callback = ArchiveRestoreThreadRunClosure { _empty: 0 };
             let fun = FunctionTemplate::make(
                 (*this).isolate,
                 ArchiveRestoreThreadRunClosure::to_fn(&raw const callback),
-                Local::<Data>::from_local_external(External::make(
+                Local::from_local_external(External::make(
                     (*this).isolate,
                     this as *mut rt::c_void,
                     ARCHIVE_RESTORE_THREAD_TAG,
                 )),
-                Local::<Signature>::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
             );
-            check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))), context, Local::<Value>::from_local(v8_str(c"maybeSpawnChildThread".as_ptr())), Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const fun), context))))), c"context->Global() ->Set(context, v8_str(\"maybeSpawnChildThread\"), fun->GetFunction(context).ToLocalChecked()) .FromJust()");
+            check!(Maybe::from_just_move(&mut Object::set(Local::arrow(&Context::global(Local::arrow(&raw const context))), context, Local::from_local(v8_str(c"maybeSpawnChildThread".as_ptr())), Local::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(Local::arrow(&raw const fun), context))))), c"context->Global() ->Set(context, v8_str(\"maybeSpawnChildThread\"), fun->GetFunction(context).ToLocalChecked()) .FromJust()");
             let test = compile_function((*this).isolate, c"function test(n) {\n  debugger;\n  nest();\n  middle();\n  return n + 1;\n  function middle() {\n     debugger;\n     nest();\n     Date.now();\n  }\n  function nest() {\n    maybeSpawnChildThread();\n  }\n}\n".as_ptr(), c"test".as_ptr());
             Debug::set_debug_delegate((*this).debug, rt::base_after::<SandboxableThread, _, _>(this));
             let _enable_break = rt::scoped(DisableBreak::new((*this).debug, false));
             let mut args: [Local<Value>; 1] =
                 [Local::<Value>::from_local_integer(Integer::make((*this).isolate, (*this).spawn_count))];
-            let result = Maybe::<i32>::from_just_move(&mut Value::int32_value(
-                Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                    Local::<Function>::arrow(&raw const test),
+            let result = Maybe::from_just_move(&mut Value::int32_value(
+                Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                    Local::arrow(&raw const test),
                     context,
-                    Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context))),
+                    Local::from_local_object(Context::global(Local::arrow(&raw const context))),
                     1,
                     &raw mut args as *mut Local<Value>,
                 ))),
@@ -14259,7 +13558,7 @@ pub struct ArchiveRestoreThreadRunClosure {
 
 impl ArchiveRestoreThreadRunClosure {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(ptr::null(), info); }
 
     #[inline]
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
@@ -14269,8 +13568,8 @@ impl ArchiveRestoreThreadRunClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         let value = FunctionCallbackInfo::<Value>::data_v2(info).as_value();
-        check!(Value::is_external(Local::<Value>::arrow(&raw const value)), c"value->IsExternal()");
-        let art = External::value(Local::<External>::arrow(&Local::<External>::cast(value)), ARCHIVE_RESTORE_THREAD_TAG)
+        check!(Value::is_external(Local::arrow(&raw const value)), c"value->IsExternal()");
+        let art = External::value(Local::arrow(&Local::<External>::cast(value)), ARCHIVE_RESTORE_THREAD_TAG)
             as *mut ArchiveRestoreThread;
         ArchiveRestoreThread::maybe_spawn_child_thread(art);
     }
@@ -14288,7 +13587,7 @@ impl ArchiveRestoreThread {
         if !DebugStackTraceIterator::done(stack_traces.arrow() as *const DebugStackTraceIterator) {
             let location =
                 DebugStackTraceIterator::get_source_location(stack_traces.arrow() as *const DebugStackTraceIterator);
-            print_f(
+            printf(
                 c"ArchiveRestoreThread #%d hit breakpoint at line %d\n".as_ptr(),
                 rt::va!((*this).spawn_count, Location::get_line_number(&raw const location)),
             );
@@ -14397,7 +13696,7 @@ pub static ARCHIVE_RESTORE_THREAD_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ArchiveRestoreThreadVtable {
             destroy: ArchiveRestoreThread::destroy,
             delete: |p0| unsafe {
@@ -14414,7 +13713,7 @@ pub static ARCHIVE_RESTORE_THREAD_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ArchiveRestoreThread, base_debug_delegate) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugDelegateVtable {
             destroy: |p0| unsafe {
                 ArchiveRestoreThread::destroy(
@@ -14482,7 +13781,7 @@ pub struct DebugTestDebugArchiveRestoreTest {
 
 impl DebugTestDebugArchiveRestoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         // This test uses the multi-threaded model and v8::Locker, so the main
@@ -14504,12 +13803,12 @@ pub static DEBUG_TEST_DEBUG_ARCHIVE_RESTORE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_debug_test_debug_archive_restore_test_test_info() {
     *DEBUG_TEST_DEBUG_ARCHIVE_RESTORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugArchiveRestore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -14527,10 +13826,7 @@ pub unsafe fn start_debug_test_debug_archive_restore_test_test_info() {
                 4486,
             ),
             UniquePtrDebugTestDebugArchiveRestoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugArchiveRestoreTest>,
-                    UniquePtrDebugTestDebugArchiveRestoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugArchiveRestoreTest>(
                     TestFactoryImpl::<DebugTestDebugArchiveRestoreTest>::new_debug_test_debug_archive_restore_test(),
                 ))
                 .0,
@@ -14570,7 +13866,7 @@ pub static DEBUG_TEST_DEBUG_ARCHIVE_RESTORE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugArchiveRestoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugArchiveRestoreTestVtable {
         destroy: DebugTestDebugArchiveRestoreTest::destroy,
         delete: |p0| unsafe {
@@ -14629,7 +13925,7 @@ impl rt::Destroy for ThreadJustUsingV8Locker {
 pub static THREAD_JUST_USING_V8_LOCKER_VTABLE: rt::Const<(rt::VTable<ThreadJustUsingV8LockerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadJustUsingV8LockerVtable {
             destroy: ThreadJustUsingV8Locker::destroy,
             delete: |p0| unsafe {
@@ -14659,17 +13955,17 @@ impl DebugUninitializedTestBug1511649UnlockerRestoreDebugTest {
             let _scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
             let test = compile_function(isolate, c"function test() {}".as_ptr(), c"test".as_ptr());
-            let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(test, 0, std::ptr::null::<i8>()));
+            let bp = DirectHandle::from_handle(set_break_point(test, 0, ptr::null()));
             {
                 Isolate::exit(isolate);
                 rt::object!(unlocker = Unlocker::construct(isolate));
@@ -14691,40 +13987,7 @@ pub static DEBUG_UNINITIALIZED_TEST_BUG1511649_UNLOCKER_RESTORE_DEBUG_TEST_TEST_
 
 pub unsafe fn start_debug_uninitialized_test_bug1511649_unlocker_restore_debug_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_BUG1511649_UNLOCKER_RESTORE_DEBUG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Bug1511649UnlockerRestoreDebug".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                4523,
-            ))
-            .0,
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4523,
-            ),
-            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4523,
-            ),
-            UniquePtrDebugUninitializedTestBug1511649UnlockerRestoreDebugTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugUninitializedTestBug1511649UnlockerRestoreDebugTest>,
-                    UniquePtrDebugUninitializedTestBug1511649UnlockerRestoreDebugTest,
-                >(TestFactoryImpl::<
-                    DebugUninitializedTestBug1511649UnlockerRestoreDebugTest,
-                >::new_debug_uninitialized_test_bug1511649_unlocker_restore_debug_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Bug1511649UnlockerRestoreDebug".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4523)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4523), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4523), UniquePtrDebugUninitializedTestBug1511649UnlockerRestoreDebugTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestBug1511649UnlockerRestoreDebugTest>(TestFactoryImpl::<DebugUninitializedTestBug1511649UnlockerRestoreDebugTest>::new_debug_uninitialized_test_bug1511649_unlocker_restore_debug_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14755,7 +14018,7 @@ pub static DEBUG_UNINITIALIZED_TEST_BUG1511649_UNLOCKER_RESTORE_DEBUG_TEST_VTABL
     rt::VTable<DebugUninitializedTestBug1511649UnlockerRestoreDebugTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestBug1511649UnlockerRestoreDebugTestVtable {
         destroy: DebugUninitializedTestBug1511649UnlockerRestoreDebugTest::destroy,
         delete: |p0| unsafe {
@@ -14820,7 +14083,7 @@ pub struct DebugEventExpectNoExceptionVtable {
 pub static DEBUG_EVENT_EXPECT_NO_EXCEPTION_VTABLE: rt::Const<(rt::VTable<DebugEventExpectNoExceptionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugEventExpectNoExceptionVtable {
             destroy: DebugEventExpectNoException::destroy,
             delete: |p0| unsafe {
@@ -14888,11 +14151,7 @@ pub struct DebugTestDebugPromiseInterceptedByTryCatchTest {
 impl DebugTestDebugPromiseInterceptedByTryCatchTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -14903,24 +14162,25 @@ impl DebugTestDebugPromiseInterceptedByTryCatchTest {
         let fun = FunctionTemplate::make(
             isolate,
             Some(try_catch_wrapped_throw_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str(c"fun".as_ptr())),
-                Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(
-                    &mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const fun), context)
-                ))
+                Local::from_local(v8_str(c"fun".as_ptr())),
+                Local::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+                    Local::arrow(&raw const fun),
+                    context
+                )))
             )),
             c"env->Global() ->Set(context, v8_str(\"fun\"), fun->GetFunction(context).ToLocalChecked()) .FromJust()"
         );
@@ -14929,10 +14189,10 @@ impl DebugTestDebugPromiseInterceptedByTryCatchTest {
             c"var r;p.then(function() { r = 'resolved'; },       function() { r = 'rejected'; });".as_ptr(),
         );
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<Value>::arrow(&compile_run_str(c"r".as_ptr())),
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&compile_run_str(c"r".as_ptr())),
                 context,
-                Local::<Value>::from_local(v8_str(c"resolved".as_ptr()))
+                Local::from_local(v8_str(c"resolved".as_ptr()))
             )),
             c"CompileRun(\"r\")->Equals(context, v8_str(\"resolved\")).FromJust()"
         );
@@ -14944,7 +14204,7 @@ pub static DEBUG_TEST_DEBUG_PROMISE_INTERCEPTED_BY_TRY_CATCH_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_debug_test_debug_promise_intercepted_by_try_catch_test_test_info() {
     *DEBUG_TEST_DEBUG_PROMISE_INTERCEPTED_BY_TRY_CATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugPromiseInterceptedByTryCatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4574)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), UniquePtrDebugTestDebugPromiseInterceptedByTryCatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugPromiseInterceptedByTryCatchTest>, UniquePtrDebugTestDebugPromiseInterceptedByTryCatchTest>(TestFactoryImpl::<DebugTestDebugPromiseInterceptedByTryCatchTest>::new_debug_test_debug_promise_intercepted_by_try_catch_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugPromiseInterceptedByTryCatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4574)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), UniquePtrDebugTestDebugPromiseInterceptedByTryCatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugPromiseInterceptedByTryCatchTest>(TestFactoryImpl::<DebugTestDebugPromiseInterceptedByTryCatchTest>::new_debug_test_debug_promise_intercepted_by_try_catch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14976,7 +14236,7 @@ pub static DEBUG_TEST_DEBUG_PROMISE_INTERCEPTED_BY_TRY_CATCH_TEST_VTABLE: rt::Co
     rt::VTable<DebugTestDebugPromiseInterceptedByTryCatchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugPromiseInterceptedByTryCatchTestVtable {
         destroy: DebugTestDebugPromiseInterceptedByTryCatchTest::destroy,
         delete: |p0| unsafe {
@@ -15048,7 +14308,7 @@ pub struct NoInterruptsOnDebugEventVtable {
 pub static NO_INTERRUPTS_ON_DEBUG_EVENT_VTABLE: rt::Const<(rt::VTable<NoInterruptsOnDebugEventVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NoInterruptsOnDebugEventVtable {
             destroy: NoInterruptsOnDebugEvent::destroy,
             delete: |p0| unsafe {
@@ -15109,11 +14369,7 @@ pub struct DebugTestNoInterruptsInDebugListenerTest {
 impl DebugTestNoInterruptsInDebugListenerTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = NoInterruptsOnDebugEvent::new();
@@ -15126,7 +14382,7 @@ pub static DEBUG_TEST_NO_INTERRUPTS_IN_DEBUG_LISTENER_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_no_interrupts_in_debug_listener_test_test_info() {
     *DEBUG_TEST_NO_INTERRUPTS_IN_DEBUG_LISTENER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoInterruptsInDebugListener".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4621)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), UniquePtrDebugTestNoInterruptsInDebugListenerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestNoInterruptsInDebugListenerTest>, UniquePtrDebugTestNoInterruptsInDebugListenerTest>(TestFactoryImpl::<DebugTestNoInterruptsInDebugListenerTest>::new_debug_test_no_interrupts_in_debug_listener_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoInterruptsInDebugListener".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4621)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), UniquePtrDebugTestNoInterruptsInDebugListenerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestNoInterruptsInDebugListenerTest>(TestFactoryImpl::<DebugTestNoInterruptsInDebugListenerTest>::new_debug_test_no_interrupts_in_debug_listener_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15158,7 +14414,7 @@ pub static DEBUG_TEST_NO_INTERRUPTS_IN_DEBUG_LISTENER_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestNoInterruptsInDebugListenerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestNoInterruptsInDebugListenerTestVtable {
         destroy: DebugTestNoInterruptsInDebugListenerTest::destroy,
         delete: |p0| unsafe {
@@ -15181,11 +14437,7 @@ pub struct DebugTestBreakLocationIteratorTest {
 impl DebugTestBreakLocationIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut isolate::Isolate;
@@ -15193,11 +14445,9 @@ impl DebugTestBreakLocationIteratorTest {
         let result = compile_run_str(
             c"function f() {\n  debugger;   \n  f();        \n  debugger;   \n}             \nf".as_ptr(),
         );
-        let function_obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data);
-        let function =
-            cast::<DirectHandle<objects::Object>, DirectHandle<JSFunction>, JSFunction, objects::Object>(function_obj);
-        let shared =
-            Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow().arrow()), i_isolate);
+        let function_obj = Utils::open_direct_handle_data(Local::deref(&raw const result) as *const Data);
+        let function = cast::<JSFunction, objects::Object, _, DirectHandle<JSFunction>>(function_obj);
+        let shared = Handle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), i_isolate);
         enable_debugger(isolate);
         check!(
             Debug::ensure_break_info(isolate::Isolate::debug(i_isolate), shared),
@@ -15205,12 +14455,10 @@ impl DebugTestBreakLocationIteratorTest {
         );
         Debug::prepare_function_for_debug_execution(
             isolate::Isolate::debug(i_isolate),
-            DirectHandle::<SharedFunctionInfo>::from_handle(shared),
+            DirectHandle::from_handle(shared),
         );
-        let debug_info = Handle::<DebugInfo>::with_object(
-            SharedFunctionInfo::get_debug_info(shared.arrow().arrow(), i_isolate),
-            i_isolate,
-        );
+        let debug_info =
+            Handle::with_object(SharedFunctionInfo::get_debug_info(shared.arrow().arrow(), i_isolate), i_isolate);
         {
             rt::object!(iterator = BreakIterator::construct(debug_info));
             check!(
@@ -15274,12 +14522,12 @@ pub static DEBUG_TEST_BREAK_LOCATION_ITERATOR_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_debug_test_break_location_iterator_test_test_info() {
     *DEBUG_TEST_BREAK_LOCATION_ITERATOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BreakLocationIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -15297,10 +14545,7 @@ pub unsafe fn start_debug_test_break_location_iterator_test_test_info() {
                 4629,
             ),
             UniquePtrDebugTestBreakLocationIteratorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestBreakLocationIteratorTest>,
-                    UniquePtrDebugTestBreakLocationIteratorTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestBreakLocationIteratorTest>(
                     TestFactoryImpl::<DebugTestBreakLocationIteratorTest>::new_debug_test_break_location_iterator_test(
                     ),
                 ))
@@ -15338,7 +14583,7 @@ pub static DEBUG_TEST_BREAK_LOCATION_ITERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestBreakLocationIteratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestBreakLocationIteratorTestVtable {
         destroy: DebugTestBreakLocationIteratorTest::destroy,
         delete: |p0| unsafe {
@@ -15361,21 +14606,15 @@ pub struct DebugTestEnsureBreakInfoFailedSourcePositionsTest {
 impl DebugTestEnsureBreakInfoFailedSourcePositionsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
         let result = compile_run_str(c"function f() { return 42; } f(); f".as_ptr());
-        let function_obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data);
-        let function =
-            cast::<DirectHandle<objects::Object>, DirectHandle<JSFunction>, JSFunction, objects::Object>(function_obj);
-        let shared =
-            Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow().arrow()), i_isolate);
+        let function_obj = Utils::open_direct_handle_data(Local::deref(&raw const result) as *const Data);
+        let function = cast::<JSFunction, objects::Object, _, DirectHandle<JSFunction>>(function_obj);
+        let shared = Handle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), i_isolate);
         // Clear source position table if any so it needs collection.
         BytecodeArray::clear_source_position_table(
             SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), i_isolate).arrow(),
@@ -15405,10 +14644,10 @@ impl DebugTestEnsureBreakInfoFailedSourcePositionsTest {
             c"!shared->HasBreakInfo(i_isolate)"
         );
         // Verify set_breakpoint also fails gracefully when stack is exhausted.
-        let breakpoint = DirectHandle::<BreakPoint>::from_handle(Factory::new_break_point(
+        let breakpoint = DirectHandle::from_handle(Factory::new_break_point(
             isolate::Isolate::factory(i_isolate),
             1,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
                 isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             )),
         ));
@@ -15440,10 +14679,8 @@ impl DebugTestEnsureBreakInfoFailedSourcePositionsTest {
             c"i_isolate->debug()->SetBreakpoint(shared, breakpoint, &position)"
         );
         // Verify BreakIterator works without crash.
-        let debug_info = Handle::<DebugInfo>::with_object(
-            SharedFunctionInfo::get_debug_info(shared.arrow().arrow(), i_isolate),
-            i_isolate,
-        );
+        let debug_info =
+            Handle::with_object(SharedFunctionInfo::get_debug_info(shared.arrow().arrow(), i_isolate), i_isolate);
         rt::object!(iterator = BreakIterator::construct(debug_info));
         check!(!BreakIterator::done(iterator), c"!iterator.Done()");
         disable_debugger(isolate);
@@ -15455,7 +14692,7 @@ pub static DEBUG_TEST_ENSURE_BREAK_INFO_FAILED_SOURCE_POSITIONS_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_test_ensure_break_info_failed_source_positions_test_test_info() {
     *DEBUG_TEST_ENSURE_BREAK_INFO_FAILED_SOURCE_POSITIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureBreakInfoFailedSourcePositions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4675)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), UniquePtrDebugTestEnsureBreakInfoFailedSourcePositionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestEnsureBreakInfoFailedSourcePositionsTest>, UniquePtrDebugTestEnsureBreakInfoFailedSourcePositionsTest>(TestFactoryImpl::<DebugTestEnsureBreakInfoFailedSourcePositionsTest>::new_debug_test_ensure_break_info_failed_source_positions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnsureBreakInfoFailedSourcePositions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4675)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), UniquePtrDebugTestEnsureBreakInfoFailedSourcePositionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestEnsureBreakInfoFailedSourcePositionsTest>(TestFactoryImpl::<DebugTestEnsureBreakInfoFailedSourcePositionsTest>::new_debug_test_ensure_break_info_failed_source_positions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15487,7 +14724,7 @@ pub static DEBUG_TEST_ENSURE_BREAK_INFO_FAILED_SOURCE_POSITIONS_TEST_VTABLE: rt:
     rt::VTable<DebugTestEnsureBreakInfoFailedSourcePositionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestEnsureBreakInfoFailedSourcePositionsTestVtable {
         destroy: DebugTestEnsureBreakInfoFailedSourcePositionsTest::destroy,
         delete: |p0| unsafe {
@@ -15570,7 +14807,7 @@ pub static DEBUG_STEP_OVER_FUNCTION_WITH_CAUGHT_EXCEPTION_LISTENER_VTABLE: rt::C
     rt::VTable<DebugStepOverFunctionWithCaughtExceptionListenerVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugStepOverFunctionWithCaughtExceptionListenerVtable {
         destroy: DebugStepOverFunctionWithCaughtExceptionListener::destroy,
         delete: |p0| unsafe {
@@ -15632,11 +14869,7 @@ impl DebugTestDebugStepOverFunctionWithCaughtExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -15645,7 +14878,7 @@ impl DebugTestDebugStepOverFunctionWithCaughtExceptionTest {
         compile_run_str(
             c"function foo() {\n  try { throw new Error(); } catch (e) {}\n}\ndebugger;\nfoo();\nfoo();\n".as_ptr(),
         );
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         check_eq!(3, delegate.break_point_hit_count, c"3 == delegate.break_point_hit_count");
     }
 }
@@ -15655,40 +14888,7 @@ pub static DEBUG_TEST_DEBUG_STEP_OVER_FUNCTION_WITH_CAUGHT_EXCEPTION_TEST_TEST_I
 
 pub unsafe fn start_debug_test_debug_step_over_function_with_caught_exception_test_test_info() {
     *DEBUG_TEST_DEBUG_STEP_OVER_FUNCTION_WITH_CAUGHT_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DebugStepOverFunctionWithCaughtException".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                4744,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4744,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4744,
-            ),
-            UniquePtrDebugTestDebugStepOverFunctionWithCaughtExceptionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugStepOverFunctionWithCaughtExceptionTest>,
-                    UniquePtrDebugTestDebugStepOverFunctionWithCaughtExceptionTest,
-                >(TestFactoryImpl::<
-                    DebugTestDebugStepOverFunctionWithCaughtExceptionTest,
-                >::new_debug_test_debug_step_over_function_with_caught_exception_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugStepOverFunctionWithCaughtException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4744)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4744), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4744), UniquePtrDebugTestDebugStepOverFunctionWithCaughtExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugStepOverFunctionWithCaughtExceptionTest>(TestFactoryImpl::<DebugTestDebugStepOverFunctionWithCaughtExceptionTest>::new_debug_test_debug_step_over_function_with_caught_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15722,7 +14922,7 @@ pub static DEBUG_TEST_DEBUG_STEP_OVER_FUNCTION_WITH_CAUGHT_EXCEPTION_TEST_VTABLE
     rt::VTable<DebugTestDebugStepOverFunctionWithCaughtExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugStepOverFunctionWithCaughtExceptionTestVtable {
         destroy: DebugTestDebugStepOverFunctionWithCaughtExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -15770,16 +14970,12 @@ impl DebugUninitializedTestDebugSetOutOfMemoryListenerTest {
             rt::object!(
                 context = LocalContext::construct_with_isolate(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    ptr::null_mut(),
                     Local::<ObjectTemplate>::new(),
                     Local::<Value>::new()
                 )
             );
-            Isolate::add_near_heap_limit_callback(
-                isolate,
-                Some(near_heap_limit_callback),
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            Isolate::add_near_heap_limit_callback(isolate, Some(near_heap_limit_callback), ptr::null_mut());
             check!(!*NEAR_HEAP_LIMIT_CALLBACK_CALLED.p(), c"!near_heap_limit_callback_called");
             // The following allocation fails unless the out-of-memory callback
             // increases the heap limit.
@@ -15802,40 +14998,7 @@ pub static DEBUG_UNINITIALIZED_TEST_DEBUG_SET_OUT_OF_MEMORY_LISTENER_TEST_TEST_I
 
 pub unsafe fn start_debug_uninitialized_test_debug_set_out_of_memory_listener_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_DEBUG_SET_OUT_OF_MEMORY_LISTENER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DebugSetOutOfMemoryListener".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                4772,
-            ))
-            .0,
-            get_type_id_test_with_platform_with_default_platform_mixin(),
-            SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4772,
-            ),
-            SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4772,
-            ),
-            UniquePtrDebugUninitializedTestDebugSetOutOfMemoryListenerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugUninitializedTestDebugSetOutOfMemoryListenerTest>,
-                    UniquePtrDebugUninitializedTestDebugSetOutOfMemoryListenerTest,
-                >(TestFactoryImpl::<
-                    DebugUninitializedTestDebugSetOutOfMemoryListenerTest,
-                >::new_debug_uninitialized_test_debug_set_out_of_memory_listener_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugSetOutOfMemoryListener".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4772)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4772), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4772), UniquePtrDebugUninitializedTestDebugSetOutOfMemoryListenerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestDebugSetOutOfMemoryListenerTest>(TestFactoryImpl::<DebugUninitializedTestDebugSetOutOfMemoryListenerTest>::new_debug_uninitialized_test_debug_set_out_of_memory_listener_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15866,7 +15029,7 @@ pub static DEBUG_UNINITIALIZED_TEST_DEBUG_SET_OUT_OF_MEMORY_LISTENER_TEST_VTABLE
     rt::VTable<DebugUninitializedTestDebugSetOutOfMemoryListenerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestDebugSetOutOfMemoryListenerTestVtable {
         destroy: DebugUninitializedTestDebugSetOutOfMemoryListenerTest::destroy,
         delete: |p0| unsafe {
@@ -15889,11 +15052,7 @@ pub struct DebugTestDebugCoverageTest {
 impl DebugTestDebugCoverageTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -15907,13 +15066,11 @@ impl DebugTestDebugCoverageTest {
         let script = CoverageScriptData::get_script(&raw const script_data);
         check!(
             Value::equals(
-                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
-                    &mut ScriptSource::java_script_code(Local::<ScriptSource>::arrow(
-                        &debug_interface::Script::source(Local::<debug_interface::Script>::arrow(&raw const script))
-                    ))
-                )) as *const Value,
+                Local::arrow(&MaybeLocal::to_local_checked(&mut ScriptSource::java_script_code(Local::arrow(
+                    &debug_interface::Script::source(Local::arrow(&raw const script))
+                )))) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local(source)
+                Local::from_local(source)
             )
             .from_maybe(&false),
             c"script->Source() ->JavaScriptCode() .ToLocalChecked() ->Equals(env.local(), source) .FromMaybe(false)"
@@ -15925,11 +15082,11 @@ impl DebugTestDebugCoverageTest {
             function_data = CoverageScriptData::get_function_data(&raw const script_data, 0)
         );
         let mut start = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::start_offset(&raw const function_data),
         );
         let mut end = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::end_offset(&raw const function_data),
         );
         check_eq!(0, Location::get_line_number(&raw const start), c"0 == start.GetLineNumber()");
@@ -15943,11 +15100,11 @@ impl DebugTestDebugCoverageTest {
             &mut rt::scoped(CoverageScriptData::get_function_data(&raw const script_data, 1)).0,
         );
         start = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::start_offset(&raw const function_data),
         );
         end = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::end_offset(&raw const function_data),
         );
         check_eq!(0, Location::get_line_number(&raw const start), c"0 == start.GetLineNumber()");
@@ -15964,12 +15121,12 @@ pub static DEBUG_TEST_DEBUG_COVERAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_debug_test_debug_coverage_test_test_info() {
     *DEBUG_TEST_DEBUG_COVERAGE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DebugCoverage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -15987,11 +15144,8 @@ pub unsafe fn start_debug_test_debug_coverage_test_test_info() {
                 4795,
             ),
             UniquePtrDebugTestDebugCoverageTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugCoverageTest>,
-                    UniquePtrDebugTestDebugCoverageTest,
-                >(
-                    TestFactoryImpl::<DebugTestDebugCoverageTest>::new_debug_test_debug_coverage_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCoverageTest>(
+                    TestFactoryImpl::<DebugTestDebugCoverageTest>::new_debug_test_debug_coverage_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -16026,7 +15180,7 @@ pub struct DebugTestDebugCoverageTestVtable {
 pub static DEBUG_TEST_DEBUG_COVERAGE_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestDebugCoverageTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestDebugCoverageTestVtable {
             destroy: DebugTestDebugCoverageTest::destroy,
             delete: |p0| unsafe {
@@ -16056,11 +15210,7 @@ pub struct DebugTestDebugCoverageWithCoverageOutOfScopeTest {
 impl DebugTestDebugCoverageWithCoverageOutOfScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -16071,13 +15221,11 @@ impl DebugTestDebugCoverageWithCoverageOutOfScopeTest {
         let script = CoverageScriptData::get_script(&raw const script_data);
         check!(
             Value::equals(
-                Local::<v8_primitive::String>::arrow(&MaybeLocal::<v8_primitive::String>::to_local_checked(
-                    &mut ScriptSource::java_script_code(Local::<ScriptSource>::arrow(
-                        &debug_interface::Script::source(Local::<debug_interface::Script>::arrow(&raw const script))
-                    ))
-                )) as *const Value,
+                Local::arrow(&MaybeLocal::to_local_checked(&mut ScriptSource::java_script_code(Local::arrow(
+                    &debug_interface::Script::source(Local::arrow(&raw const script))
+                )))) as *const Value,
                 LocalContext::local(env),
-                Local::<Value>::from_local(source)
+                Local::from_local(source)
             )
             .from_maybe(&false),
             c"script->Source() ->JavaScriptCode() .ToLocalChecked() ->Equals(env.local(), source) .FromMaybe(false)"
@@ -16091,11 +15239,11 @@ impl DebugTestDebugCoverageWithCoverageOutOfScopeTest {
         check_eq!(0, CoverageFunctionData::start_offset(&raw const function_data), c"0 == function_data.StartOffset()");
         check_eq!(26, CoverageFunctionData::end_offset(&raw const function_data), c"26 == function_data.EndOffset()");
         let mut start = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::start_offset(&raw const function_data),
         );
         let mut end = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::end_offset(&raw const function_data),
         );
         check_eq!(0, Location::get_line_number(&raw const start), c"0 == start.GetLineNumber()");
@@ -16109,11 +15257,11 @@ impl DebugTestDebugCoverageWithCoverageOutOfScopeTest {
             &mut rt::scoped(CoverageScriptData::get_function_data(&raw const script_data, 1)).0,
         );
         start = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::start_offset(&raw const function_data),
         );
         end = debug_interface::Script::get_source_location(
-            Local::<debug_interface::Script>::arrow(&raw const script),
+            Local::arrow(&raw const script),
             CoverageFunctionData::end_offset(&raw const function_data),
         );
         check_eq!(0, CoverageFunctionData::start_offset(&raw const function_data), c"0 == function_data.StartOffset()");
@@ -16132,7 +15280,7 @@ pub static DEBUG_TEST_DEBUG_COVERAGE_WITH_COVERAGE_OUT_OF_SCOPE_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_test_debug_coverage_with_coverage_out_of_scope_test_test_info() {
     *DEBUG_TEST_DEBUG_COVERAGE_WITH_COVERAGE_OUT_OF_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCoverageWithCoverageOutOfScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4849)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), UniquePtrDebugTestDebugCoverageWithCoverageOutOfScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCoverageWithCoverageOutOfScopeTest>, UniquePtrDebugTestDebugCoverageWithCoverageOutOfScopeTest>(TestFactoryImpl::<DebugTestDebugCoverageWithCoverageOutOfScopeTest>::new_debug_test_debug_coverage_with_coverage_out_of_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCoverageWithCoverageOutOfScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4849)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), UniquePtrDebugTestDebugCoverageWithCoverageOutOfScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCoverageWithCoverageOutOfScopeTest>(TestFactoryImpl::<DebugTestDebugCoverageWithCoverageOutOfScopeTest>::new_debug_test_debug_coverage_with_coverage_out_of_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16164,7 +15312,7 @@ pub static DEBUG_TEST_DEBUG_COVERAGE_WITH_COVERAGE_OUT_OF_SCOPE_TEST_VTABLE: rt:
     rt::VTable<DebugTestDebugCoverageWithCoverageOutOfScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCoverageWithCoverageOutOfScopeTestVtable {
         destroy: DebugTestDebugCoverageWithCoverageOutOfScopeTest::destroy,
         delete: |p0| unsafe {
@@ -16204,11 +15352,7 @@ pub struct DebugTestDebugCoverageWithScriptDataOutOfScopeTest {
 impl DebugTestDebugCoverageWithScriptDataOutOfScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -16228,7 +15372,7 @@ pub static DEBUG_TEST_DEBUG_COVERAGE_WITH_SCRIPT_DATA_OUT_OF_SCOPE_TEST_TEST_INF
 
 pub unsafe fn start_debug_test_debug_coverage_with_script_data_out_of_scope_test_test_info() {
     *DEBUG_TEST_DEBUG_COVERAGE_WITH_SCRIPT_DATA_OUT_OF_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCoverageWithScriptDataOutOfScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4919)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), UniquePtrDebugTestDebugCoverageWithScriptDataOutOfScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugCoverageWithScriptDataOutOfScopeTest>, UniquePtrDebugTestDebugCoverageWithScriptDataOutOfScopeTest>(TestFactoryImpl::<DebugTestDebugCoverageWithScriptDataOutOfScopeTest>::new_debug_test_debug_coverage_with_script_data_out_of_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugCoverageWithScriptDataOutOfScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4919)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), UniquePtrDebugTestDebugCoverageWithScriptDataOutOfScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugCoverageWithScriptDataOutOfScopeTest>(TestFactoryImpl::<DebugTestDebugCoverageWithScriptDataOutOfScopeTest>::new_debug_test_debug_coverage_with_script_data_out_of_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16261,7 +15405,7 @@ pub static DEBUG_TEST_DEBUG_COVERAGE_WITH_SCRIPT_DATA_OUT_OF_SCOPE_TEST_VTABLE: 
     rt::VTable<DebugTestDebugCoverageWithScriptDataOutOfScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugCoverageWithScriptDataOutOfScopeTestVtable {
         destroy: DebugTestDebugCoverageWithScriptDataOutOfScopeTest::destroy,
         delete: |p0| unsafe {
@@ -16284,11 +15428,7 @@ pub struct DebugTestDebugGetPossibleBreakpointsReturnLocationsTest {
 impl DebugTestDebugGetPossibleBreakpointsReturnLocationsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -16296,13 +15436,13 @@ impl DebugTestDebugGetPossibleBreakpointsReturnLocationsTest {
         compile_run(source);
         rt::scoped!(VectorScriptGlobal, scripts = VectorScriptGlobal::new());
         get_loaded_scripts(isolate, &raw mut scripts);
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(VectorScriptGlobal::size(&raw const scripts), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(VectorScriptGlobal::size(&raw const scripts), 1);
         rt::check!(_cmp, v8_fatal, c"scripts.size() == 1");
         rt::scoped!(vector<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>, locations = vector::<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>::new());
         rt::check!(!{
             rt::local!(t, Location);
             rt::local!(t_2, Location);
-            !debug_interface::Script::get_possible_breakpoints(Local::<debug_interface::Script>::arrow(&PersistentBase::<debug_interface::Script>::get(VectorScriptGlobal::index_mut(&raw mut scripts, 0) as *const PersistentBase<debug_interface::Script>, isolate)), {
+            !debug_interface::Script::get_possible_breakpoints(Local::arrow(&PersistentBase::get(VectorScriptGlobal::index_mut(&raw mut scripts, 0) as *const PersistentBase<debug_interface::Script>, isolate)), {
                 Location::construct_with_line_number(t, 0, 17);
                 t
             }, {
@@ -16311,17 +15451,8 @@ impl DebugTestDebugGetPossibleBreakpointsReturnLocationsTest {
             }, true, &raw mut locations)
         }, v8_fatal, c"scripts[0].Get(isolate)->GetPossibleBreakpoints( v8::debug::Location(0, 17), v8::debug::Location(), true, &locations)");
         let mut returns_count: i32 = 0;
-        for i in 0..vector::<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>::size(
-            &raw const locations,
-        ) {
-            if matches!(
-                (*vector::<interface_types::BreakLocation, allocator<interface_types::BreakLocation>>::index_mut(
-                    &raw mut locations,
-                    i
-                ))
-                .type_(),
-                BreakLocationType::ReturnBreakLocation
-            ) {
+        for i in 0..vector::size(&raw const locations) {
+            if matches!((*vector::index_mut(&raw mut locations, i)).type_(), BreakLocationType::ReturnBreakLocation) {
                 returns_count = returns_count.wrapping_add(1);
             }
         }
@@ -16336,40 +15467,7 @@ pub static DEBUG_TEST_DEBUG_GET_POSSIBLE_BREAKPOINTS_RETURN_LOCATIONS_TEST_TEST_
 
 pub unsafe fn start_debug_test_debug_get_possible_breakpoints_return_locations_test_test_info() {
     *DEBUG_TEST_DEBUG_GET_POSSIBLE_BREAKPOINTS_RETURN_LOCATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DebugGetPossibleBreakpointsReturnLocations".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                4939,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4939,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                4939,
-            ),
-            UniquePtrDebugTestDebugGetPossibleBreakpointsReturnLocationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestDebugGetPossibleBreakpointsReturnLocationsTest>,
-                    UniquePtrDebugTestDebugGetPossibleBreakpointsReturnLocationsTest,
-                >(TestFactoryImpl::<
-                    DebugTestDebugGetPossibleBreakpointsReturnLocationsTest,
-                >::new_debug_test_debug_get_possible_breakpoints_return_locations_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugGetPossibleBreakpointsReturnLocations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4939)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4939), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4939), UniquePtrDebugTestDebugGetPossibleBreakpointsReturnLocationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugGetPossibleBreakpointsReturnLocationsTest>(TestFactoryImpl::<DebugTestDebugGetPossibleBreakpointsReturnLocationsTest>::new_debug_test_debug_get_possible_breakpoints_return_locations_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16403,7 +15501,7 @@ pub static DEBUG_TEST_DEBUG_GET_POSSIBLE_BREAKPOINTS_RETURN_LOCATIONS_TEST_VTABL
     rt::VTable<DebugTestDebugGetPossibleBreakpointsReturnLocationsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugGetPossibleBreakpointsReturnLocationsTestVtable {
         destroy: DebugTestDebugGetPossibleBreakpointsReturnLocationsTest::destroy,
         delete: |p0| unsafe {
@@ -16426,11 +15524,7 @@ pub struct DebugTestDebugEvaluateNoSideEffectTest {
 impl DebugTestDebugEvaluateNoSideEffectTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         enable_debugger(LocalContext::isolate(env));
@@ -16449,12 +15543,12 @@ impl DebugTestDebugEvaluateNoSideEffectTest {
                     if !is_js_function_heap_object(obj) {
                         break 'next;
                     }
-                    let fun = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(obj);
-                    VectorJSFunctionHandle::emplace_back::<
-                        Tagged<JSFunction>,
-                        *mut isolate::Isolate,
+                    let fun = cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(obj);
+                    VectorJSFunctionHandle::emplace_back_with_2_args::<
                         *mut Tagged<JSFunction>,
                         *mut *mut isolate::Isolate,
+                        Tagged<JSFunction>,
+                        *mut isolate::Isolate,
                     >(&raw mut all_functions, fun, isolate);
                 }
                 obj = HeapObjectIterator::next(iterator);
@@ -16464,15 +15558,15 @@ impl DebugTestDebugEvaluateNoSideEffectTest {
         // itself contains additional sanity checks.
         let mut begin = VectorJSFunctionHandle::begin_mut(&raw mut all_functions);
         let end = VectorJSFunctionHandle::end_mut(&raw mut all_functions);
-        while !eq_wrap_iter::<Handle<JSFunction>>(begin, end) {
-            let fun = DirectHandle::<JSFunction>::from_handle(*begin.deref());
+        while !eq_wrap_iter(begin, end) {
+            let fun = DirectHandle::from_handle(*begin.deref());
             Debug::start_side_effect_check_mode(isolate::Isolate::debug(isolate));
             let failed = !Debug::perform_side_effect_check(
                 isolate::Isolate::debug(isolate),
                 fun,
-                DirectHandle::<objects::Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
-                    Local::<Object>::deref(&Context::global(LocalContext::arrow(env))),
-                )),
+                DirectHandle::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::deref(
+                    &Context::global(LocalContext::arrow(env)),
+                ))),
             );
             Debug::stop_side_effect_check_mode(isolate::Isolate::debug(isolate));
             if failed {
@@ -16488,7 +15582,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_NO_SIDE_EFFECT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_evaluate_no_side_effect_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_NO_SIDE_EFFECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4968)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), UniquePtrDebugTestDebugEvaluateNoSideEffectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateNoSideEffectTest>, UniquePtrDebugTestDebugEvaluateNoSideEffectTest>(TestFactoryImpl::<DebugTestDebugEvaluateNoSideEffectTest>::new_debug_test_debug_evaluate_no_side_effect_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateNoSideEffect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4968)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), UniquePtrDebugTestDebugEvaluateNoSideEffectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateNoSideEffectTest>(TestFactoryImpl::<DebugTestDebugEvaluateNoSideEffectTest>::new_debug_test_debug_evaluate_no_side_effect_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16520,7 +15614,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_NO_SIDE_EFFECT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugEvaluateNoSideEffectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateNoSideEffectTestVtable {
         destroy: DebugTestDebugEvaluateNoSideEffectTest::destroy,
         delete: |p0| unsafe {
@@ -16543,11 +15637,7 @@ pub struct DebugTestDebugEvaluateGlobalSharedCrossOriginTest {
 impl DebugTestDebugEvaluateGlobalSharedCrossOriginTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -16562,7 +15652,7 @@ impl DebugTestDebugEvaluateGlobalSharedCrossOriginTest {
         check!(result.is_empty(), c"result.IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"tryCatch.HasCaught()");
         check!(
-            Message::is_shared_cross_origin(Local::<Message>::arrow(&TryCatch::message(try_catch))),
+            Message::is_shared_cross_origin(Local::arrow(&TryCatch::message(try_catch))),
             c"tryCatch.Message()->IsSharedCrossOrigin()"
         );
     }
@@ -16573,7 +15663,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_GLOBAL_SHARED_CROSS_ORIGIN_TEST_TEST_INFO: 
 
 pub unsafe fn start_debug_test_debug_evaluate_global_shared_cross_origin_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_GLOBAL_SHARED_CROSS_ORIGIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateGlobalSharedCrossOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4997)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), UniquePtrDebugTestDebugEvaluateGlobalSharedCrossOriginTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateGlobalSharedCrossOriginTest>, UniquePtrDebugTestDebugEvaluateGlobalSharedCrossOriginTest>(TestFactoryImpl::<DebugTestDebugEvaluateGlobalSharedCrossOriginTest>::new_debug_test_debug_evaluate_global_shared_cross_origin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateGlobalSharedCrossOrigin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 4997)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), UniquePtrDebugTestDebugEvaluateGlobalSharedCrossOriginTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateGlobalSharedCrossOriginTest>(TestFactoryImpl::<DebugTestDebugEvaluateGlobalSharedCrossOriginTest>::new_debug_test_debug_evaluate_global_shared_cross_origin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16605,7 +15695,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_GLOBAL_SHARED_CROSS_ORIGIN_TEST_VTABLE: rt:
     rt::VTable<DebugTestDebugEvaluateGlobalSharedCrossOriginTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateGlobalSharedCrossOriginTestVtable {
         destroy: DebugTestDebugEvaluateGlobalSharedCrossOriginTest::destroy,
         delete: |p0| unsafe {
@@ -16629,24 +15719,20 @@ impl DebugTestDebugEvaluateLocalSharedCrossOriginTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut delegate = DebugTestDebugEvaluateLocalSharedCrossOriginTestTestBodyBreakProgramDelegate::new();
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 LocalContext::local(env),
                 v8_str_isolate(isolate, c"debugger;".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             LocalContext::local(env),
         ));
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -16655,7 +15741,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_LOCAL_SHARED_CROSS_ORIGIN_TEST_TEST_INFO: r
 
 pub unsafe fn start_debug_test_debug_evaluate_local_shared_cross_origin_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_LOCAL_SHARED_CROSS_ORIGIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateLocalSharedCrossOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5011)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), UniquePtrDebugTestDebugEvaluateLocalSharedCrossOriginTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateLocalSharedCrossOriginTest>, UniquePtrDebugTestDebugEvaluateLocalSharedCrossOriginTest>(TestFactoryImpl::<DebugTestDebugEvaluateLocalSharedCrossOriginTest>::new_debug_test_debug_evaluate_local_shared_cross_origin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateLocalSharedCrossOrigin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5011)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), UniquePtrDebugTestDebugEvaluateLocalSharedCrossOriginTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateLocalSharedCrossOriginTest>(TestFactoryImpl::<DebugTestDebugEvaluateLocalSharedCrossOriginTest>::new_debug_test_debug_evaluate_local_shared_cross_origin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16698,7 +15784,7 @@ impl DebugTestDebugEvaluateLocalSharedCrossOriginTestTestBodyBreakProgramDelegat
         check!(result.is_empty(), c"result.IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"tryCatch.HasCaught()");
         check!(
-            Message::is_shared_cross_origin(Local::<Message>::arrow(&TryCatch::message(try_catch))),
+            Message::is_shared_cross_origin(Local::arrow(&TryCatch::message(try_catch))),
             c"tryCatch.Message()->IsSharedCrossOrigin()"
         );
     }
@@ -16758,7 +15844,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_LOCAL_SHARED_CROSS_ORIGIN_TEST_TEST_BODY_BR
     (rt::VTable<DebugTestDebugEvaluateLocalSharedCrossOriginTestTestBodyBreakProgramDelegateVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateLocalSharedCrossOriginTestTestBodyBreakProgramDelegateVtable {
         destroy: DebugTestDebugEvaluateLocalSharedCrossOriginTestTestBodyBreakProgramDelegate::destroy,
         delete: |p0| unsafe {
@@ -16838,7 +15924,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_LOCAL_SHARED_CROSS_ORIGIN_TEST_VTABLE: rt::
     rt::VTable<DebugTestDebugEvaluateLocalSharedCrossOriginTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateLocalSharedCrossOriginTestVtable {
         destroy: DebugTestDebugEvaluateLocalSharedCrossOriginTest::destroy,
         delete: |p0| unsafe {
@@ -16862,24 +15948,20 @@ impl DebugTestDebugEvaluateImportMetaInScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut delegate = DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegate::new();
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 LocalContext::local(env),
                 v8_str_isolate(isolate, c"debugger;".as_ptr()),
-                std::ptr::null_mut::<ScriptOrigin>(),
+                ptr::null_mut(),
             ))),
             LocalContext::local(env),
         ));
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -16887,7 +15969,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_SCRIPT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_debug_test_debug_evaluate_import_meta_in_script_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_SCRIPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateImportMetaInScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5039)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), UniquePtrDebugTestDebugEvaluateImportMetaInScriptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateImportMetaInScriptTest>, UniquePtrDebugTestDebugEvaluateImportMetaInScriptTest>(TestFactoryImpl::<DebugTestDebugEvaluateImportMetaInScriptTest>::new_debug_test_debug_evaluate_import_meta_in_script_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateImportMetaInScript".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5039)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), UniquePtrDebugTestDebugEvaluateImportMetaInScriptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateImportMetaInScriptTest>(TestFactoryImpl::<DebugTestDebugEvaluateImportMetaInScriptTest>::new_debug_test_debug_evaluate_import_meta_in_script_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16920,7 +16002,7 @@ impl DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegate {
         rt::object!(try_catch = TryCatch::construct(isolate));
         TryCatch::set_capture_message(try_catch, true);
         rt::scoped!(unique_ptr<StackTraceIterator, default_delete<StackTraceIterator>>, it = StackTraceIterator::create(isolate, 0));
-        let result = MaybeLocal::<Value>::to_local_checked(&mut DebugStackTraceIterator::evaluate(
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut DebugStackTraceIterator::evaluate(
             it.arrow() as *mut DebugStackTraceIterator,
             v8_str_isolate(isolate, c"import.meta".as_ptr()),
             false,
@@ -16929,7 +16011,7 @@ impl DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegate {
         // Within the context of a devtools evaluation, import.meta is
         // always permitted, and will return `undefined` when outside of a
         // module.
-        check!(Value::is_undefined(Local::<Value>::arrow(&raw const result)), c"result->IsUndefined()");
+        check!(Value::is_undefined(Local::arrow(&raw const result)), c"result->IsUndefined()");
         check!(!TryCatch::has_caught(try_catch), c"!tryCatch.HasCaught()");
     }
 }
@@ -16988,7 +16070,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_SCRIPT_TEST_TEST_BODY_BREAK_
     rt::VTable<DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegateVtable {
         destroy: DebugTestDebugEvaluateImportMetaInScriptTestTestBodyBreakProgramDelegate::destroy,
         delete: |p0| unsafe {
@@ -17068,7 +16150,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_SCRIPT_TEST_VTABLE: rt::Cons
     rt::VTable<DebugTestDebugEvaluateImportMetaInScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateImportMetaInScriptTestVtable {
         destroy: DebugTestDebugEvaluateImportMetaInScriptTest::destroy,
         delete: |p0| unsafe {
@@ -17111,11 +16193,7 @@ impl DebugTestDebugEvaluateImportMetaInModuleTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut delegate = DebugTestDebugEvaluateImportMetaInModuleTestTestBodyBreakProgramDelegate::new();
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -17139,19 +16217,19 @@ impl DebugTestDebugEvaluateImportMetaInModuleTest {
             script_compiler_source = ScriptCompilerSource::with_origin(
                 v8_str(c"debugger;".as_ptr()),
                 script_origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
-        let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+        let module = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
             isolate,
             &raw mut script_compiler_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         ));
         check_eq_4!(
-            Maybe::<bool>::to_checked(&Module::instantiate_module_2(
-                Local::<Module>::arrow(&raw const module),
+            Maybe::to_checked(&Module::instantiate_module_2(
+                Local::arrow(&raw const module),
                 LocalContext::local(env),
                 Some(unexpected_module_resolve_callback_plain),
                 None
@@ -17159,11 +16237,11 @@ impl DebugTestDebugEvaluateImportMetaInModuleTest {
             true,
             c"module->InstantiateModule(env.local(), UnexpectedModuleResolveCallback) .ToChecked() == true"
         );
-        MaybeLocal::<Promise>::to_local_checked(&mut Module::evaluate(
-            Local::<Module>::arrow(&raw const module),
+        MaybeLocal::<Promise>::to_local_checked_promise(&mut Module::evaluate(
+            Local::arrow(&raw const module),
             LocalContext::local(env),
         ));
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -17171,7 +16249,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_MODULE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_debug_test_debug_evaluate_import_meta_in_module_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_MODULE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateImportMetaInModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5077)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), UniquePtrDebugTestDebugEvaluateImportMetaInModuleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateImportMetaInModuleTest>, UniquePtrDebugTestDebugEvaluateImportMetaInModuleTest>(TestFactoryImpl::<DebugTestDebugEvaluateImportMetaInModuleTest>::new_debug_test_debug_evaluate_import_meta_in_module_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateImportMetaInModule".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5077)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), UniquePtrDebugTestDebugEvaluateImportMetaInModuleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateImportMetaInModuleTest>(TestFactoryImpl::<DebugTestDebugEvaluateImportMetaInModuleTest>::new_debug_test_debug_evaluate_import_meta_in_module_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17204,13 +16282,13 @@ impl DebugTestDebugEvaluateImportMetaInModuleTestTestBodyBreakProgramDelegate {
         rt::object!(try_catch = TryCatch::construct(isolate));
         TryCatch::set_capture_message(try_catch, true);
         rt::scoped!(unique_ptr<StackTraceIterator, default_delete<StackTraceIterator>>, it = StackTraceIterator::create(isolate, 0));
-        let result = MaybeLocal::<Value>::to_local_checked(&mut DebugStackTraceIterator::evaluate(
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut DebugStackTraceIterator::evaluate(
             it.arrow() as *mut DebugStackTraceIterator,
             v8_str_isolate(isolate, c"import.meta".as_ptr()),
             false,
             0,
         ));
-        check!(Value::is_object(Local::<Value>::arrow(&raw const result)), c"result->IsObject()");
+        check!(Value::is_object(Local::arrow(&raw const result)), c"result->IsObject()");
         check!(!TryCatch::has_caught(try_catch), c"!tryCatch.HasCaught()");
     }
 }
@@ -17269,7 +16347,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_MODULE_TEST_TEST_BODY_BREAK_
     rt::VTable<DebugTestDebugEvaluateImportMetaInModuleTestTestBodyBreakProgramDelegateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateImportMetaInModuleTestTestBodyBreakProgramDelegateVtable {
         destroy: DebugTestDebugEvaluateImportMetaInModuleTestTestBodyBreakProgramDelegate::destroy,
         delete: |p0| unsafe {
@@ -17349,7 +16427,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IMPORT_META_IN_MODULE_TEST_VTABLE: rt::Cons
     rt::VTable<DebugTestDebugEvaluateImportMetaInModuleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateImportMetaInModuleTestVtable {
         destroy: DebugTestDebugEvaluateImportMetaInModuleTest::destroy,
         delete: |p0| unsafe {
@@ -17368,7 +16446,7 @@ pub unsafe fn find_script(
     scripts: *const VectorScriptHandle,
     name: *const i8,
 ) -> MaybeHandle<script::Script> {
-    let i_name = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+    let i_name = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
         isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         name,
         AllocationType::Young,
@@ -17379,11 +16457,9 @@ pub unsafe fn find_script(
         }
         if String::equals(
             i_name.arrow().arrow().arrow(),
-            cast::<TaggedObject, Tagged<String>, String, objects::Object>(script::Script::name(
-                (*script).arrow().arrow(),
-            )),
+            cast::<String, objects::Object, _, _>(script::Script::name((*script).arrow().arrow())),
         ) {
-            return MaybeHandle::from_handle::<script::Script>(*script);
+            return MaybeHandle::from_handle(*script);
         }
     }
     MaybeHandle::new()
@@ -17408,7 +16484,7 @@ impl DebugUninitializedTestLoadedAtStartupScriptsTest {
             rt::object!(
                 context = LocalContext::construct_with_isolate(
                     isolate,
-                    std::ptr::null_mut::<ExtensionConfiguration>(),
+                    ptr::null_mut(),
                     Local::<ObjectTemplate>::new(),
                     Local::<Value>::new()
                 )
@@ -17427,44 +16503,44 @@ impl DebugUninitializedTestLoadedAtStartupScriptsTest {
                             break 'next;
                         }
                         let mut t = script::Script::type_(script.arrow());
-                        let p = UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &raw mut t);
+                        let p = UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &raw mut t);
                         *p = (*p).wrapping_add(1);
-                        VectorScriptHandle::emplace_back::<
-                            Tagged<script::Script>,
-                            *mut isolate::Isolate,
+                        VectorScriptHandle::emplace_back_with_2_args::<
                             *mut Tagged<script::Script>,
                             *mut *mut isolate::Isolate,
+                            Tagged<script::Script>,
+                            *mut isolate::Isolate,
                         >(&raw mut scripts, script, i_isolate);
                     }
                     script = ScriptIterator::next(iterator);
                 }
             }
             check_eq!(
-                *UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &mut ScriptType::Native),
+                *UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &mut ScriptType::Native),
                 0,
                 c"count_by_type[i::Script::Type::kNative] == 0"
             );
             check_eq!(
-                *UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &mut ScriptType::Extension),
+                *UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &mut ScriptType::Extension),
                 1,
                 c"count_by_type[i::Script::Type::kExtension] == 1"
             );
             check_eq!(
-                *UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &mut ScriptType::Normal),
+                *UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &mut ScriptType::Normal),
                 1,
                 c"count_by_type[i::Script::Type::kNormal] == 1"
             );
             check_eq!(
-                *UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &mut ScriptType::Wasm),
+                *UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &mut ScriptType::Wasm),
                 0,
                 c"count_by_type[i::Script::Type::kWasm] == 0"
             );
             check_eq!(
-                *UnorderedMapI32ScriptType::index_move_3(&raw mut count_by_type, &mut ScriptType::Inspector),
+                *UnorderedMapI32ScriptType::index_move_2(&raw mut count_by_type, &mut ScriptType::Inspector),
                 0,
                 c"count_by_type[i::Script::Type::kInspector] == 0"
             );
-            let gc_script = DirectHandle::<script::Script>::from_handle(
+            let gc_script = DirectHandle::from_handle(
                 find_script(i_isolate, &raw const scripts, c"v8/gc".as_ptr()).to_handle_checked(),
             );
             let _cmp = cmp_eq_impl_script_type(
@@ -17472,7 +16548,7 @@ impl DebugUninitializedTestLoadedAtStartupScriptsTest {
                 ScriptType::Extension,
             );
             rt::check!(_cmp, v8_fatal, c"gc_script->type() == i::Script::Type::kExtension");
-            let normal_script = DirectHandle::<script::Script>::from_handle(
+            let normal_script = DirectHandle::from_handle(
                 find_script(i_isolate, &raw const scripts, c"normal.js".as_ptr()).to_handle_checked(),
             );
             let _cmp = cmp_eq_impl_script_type(
@@ -17490,7 +16566,7 @@ pub static DEBUG_UNINITIALIZED_TEST_LOADED_AT_STARTUP_SCRIPTS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_debug_uninitialized_test_loaded_at_startup_scripts_test_test_info() {
     *DEBUG_UNINITIALIZED_TEST_LOADED_AT_STARTUP_SCRIPTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadedAtStartupScripts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5129)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5129), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5129), UniquePtrDebugUninitializedTestLoadedAtStartupScriptsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugUninitializedTestLoadedAtStartupScriptsTest>, UniquePtrDebugUninitializedTestLoadedAtStartupScriptsTest>(TestFactoryImpl::<DebugUninitializedTestLoadedAtStartupScriptsTest>::new_debug_uninitialized_test_loaded_at_startup_scripts_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadedAtStartupScripts".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5129)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5129), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5129), UniquePtrDebugUninitializedTestLoadedAtStartupScriptsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugUninitializedTestLoadedAtStartupScriptsTest>(TestFactoryImpl::<DebugUninitializedTestLoadedAtStartupScriptsTest>::new_debug_uninitialized_test_loaded_at_startup_scripts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17520,7 +16596,7 @@ pub static DEBUG_UNINITIALIZED_TEST_LOADED_AT_STARTUP_SCRIPTS_TEST_VTABLE: rt::C
     rt::VTable<DebugUninitializedTestLoadedAtStartupScriptsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugUninitializedTestLoadedAtStartupScriptsTestVtable {
         destroy: DebugUninitializedTestLoadedAtStartupScriptsTest::destroy,
         delete: |p0| unsafe {
@@ -17543,45 +16619,32 @@ pub struct DebugTestSourceInfoTest {
 impl DebugTestSourceInfoTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let source: *const i8 = c"//\nfunction a() { b(); };\nfunction    b() {\n  c(true);\n};\n  function c(x) {\n    if (x) {\n      return 1;\n    } else {\n      return 1;\n    }\n  };\nfunction d(x) {\n  x = 1 ;\n  x = 2 ;\n  x = 3 ;\n  x = 4 ;\n  x = 5 ;\n  x = 6 ;\n  x = 7 ;\n  x = 8 ;\n  x = 9 ;\n  x = 10;\n  x = 11;\n  x = 12;\n  x = 13;\n  x = 14;\n  x = 15;\n}\n".as_ptr();
-        let v8_script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        let v8_script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
             LocalContext::local(env),
             v8_str(source),
-            std::ptr::null_mut::<ScriptOrigin>(),
+            ptr::null_mut(),
         ));
-        let i_script = DirectHandle::<script::Script>::with_object(
-            cast::<TaggedHeapObject, Tagged<script::Script>, script::Script, HeapObject>(SharedFunctionInfo::script(
+        let i_script = DirectHandle::with_object(
+            cast::<script::Script, HeapObject, _, Tagged<script::Script>>(SharedFunctionInfo::script(
                 JSFunction::shared(
-                    Utils::open_direct_handle_script(Local::<Script>::deref(&raw const v8_script))
-                        .arrow()
-                        .arrow()
-                        .arrow(),
+                    Utils::open_direct_handle_script(Local::deref(&raw const v8_script)).arrow().arrow().arrow(),
                 )
                 .arrow(),
             )),
             TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
-        let script = to_api_handle::<debug_interface::Script>(
-            DirectHandle::<objects::Object>::from_direct_handle_script(i_script),
-        );
+        let script = to_api_handle::<debug_interface::Script>(DirectHandle::from_direct_handle_script(i_script));
         // Test that when running through source positions the position, line and
         // column progresses as expected.
-        let mut prev_location =
-            debug_interface::Script::get_source_location(Local::<debug_interface::Script>::arrow(&raw const script), 0);
+        let mut prev_location = debug_interface::Script::get_source_location(Local::arrow(&raw const script), 0);
         check_eq!(Location::get_line_number(&raw const prev_location), 0, c"prev_location.GetLineNumber() == 0");
         check_eq!(Location::get_column_number(&raw const prev_location), 0, c"prev_location.GetColumnNumber() == 0");
         for offset in 1..100i32 {
-            let location = debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
-                offset,
-            );
+            let location = debug_interface::Script::get_source_location(Local::arrow(&raw const script), offset);
             if Location::get_line_number(&raw const prev_location) == Location::get_line_number(&raw const location) {
                 check_eq!(
                     Location::get_column_number(&raw const location),
@@ -17608,10 +16671,7 @@ impl DebugTestSourceInfoTest {
         let mut p = start_code_d;
         for line in 0..num_lines_d {
             for column in 0..line_length_d {
-                let location = debug_interface::Script::get_source_location(
-                    Local::<debug_interface::Script>::arrow(&raw const script),
-                    p,
-                );
+                let location = debug_interface::Script::get_source_location(Local::arrow(&raw const script), p);
                 check_eq!(
                     Location::get_line_number(&raw const location),
                     start_line_d + line,
@@ -17628,7 +16688,7 @@ impl DebugTestSourceInfoTest {
         // Test first position.
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 0
             )),
             0,
@@ -17636,7 +16696,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 0
             )),
             0,
@@ -17645,7 +16705,7 @@ impl DebugTestSourceInfoTest {
         // Test second position.
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 1
             )),
             0,
@@ -17653,7 +16713,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 1
             )),
             1,
@@ -17663,7 +16723,7 @@ impl DebugTestSourceInfoTest {
         let start_a = (rt::ptr_diff(strstr_str(source, c"function a".as_ptr()), source) as i32).wrapping_add(10);
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_a
             )),
             1,
@@ -17671,7 +16731,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_a
             )),
             10,
@@ -17681,7 +16741,7 @@ impl DebugTestSourceInfoTest {
         let start_b = (rt::ptr_diff(strstr_str(source, c"function    b".as_ptr()), source) as i32).wrapping_add(13);
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_b
             )),
             2,
@@ -17689,7 +16749,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_b
             )),
             13,
@@ -17699,7 +16759,7 @@ impl DebugTestSourceInfoTest {
         let start_c = (rt::ptr_diff(strstr_str(source, c"function c".as_ptr()), source) as i32).wrapping_add(10);
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_c
             )),
             5,
@@ -17707,7 +16767,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_c
             )),
             12,
@@ -17717,7 +16777,7 @@ impl DebugTestSourceInfoTest {
         let start_d = (rt::ptr_diff(strstr_str(source, c"function d".as_ptr()), source) as i32).wrapping_add(10);
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_d
             )),
             12,
@@ -17725,7 +16785,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 start_d
             )),
             10,
@@ -17735,188 +16795,188 @@ impl DebugTestSourceInfoTest {
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 1, 10);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just_copy::<i32>(start_a),
+            just_copy(start_a),
             c"script->GetSourceOffset(v8::debug::Location(1, 10)) == v8::Just(start_a)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 2, 13);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just_copy::<i32>(start_b),
+            just_copy(start_b),
             c"script->GetSourceOffset(v8::debug::Location(2, 13)) == v8::Just(start_b)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 3, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_b.wrapping_add(5)),
+            just(start_b.wrapping_add(5)),
             c"script->GetSourceOffset(v8::debug::Location(3, 0)) == v8::Just(start_b + 5)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 3, 2);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_b.wrapping_add(7)),
+            just(start_b.wrapping_add(7)),
             c"script->GetSourceOffset(v8::debug::Location(3, 2)) == v8::Just(start_b + 7)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 4, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_b.wrapping_add(16)),
+            just(start_b.wrapping_add(16)),
             c"script->GetSourceOffset(v8::debug::Location(4, 0)) == v8::Just(start_b + 16)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 5, 12);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just_copy::<i32>(start_c),
+            just_copy(start_c),
             c"script->GetSourceOffset(v8::debug::Location(5, 12)) == v8::Just(start_c)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 6, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(6)),
+            just(start_c.wrapping_add(6)),
             c"script->GetSourceOffset(v8::debug::Location(6, 0)) == v8::Just(start_c + 6)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 7, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(19)),
+            just(start_c.wrapping_add(19)),
             c"script->GetSourceOffset(v8::debug::Location(7, 0)) == v8::Just(start_c + 19)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 8, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(35)),
+            just(start_c.wrapping_add(35)),
             c"script->GetSourceOffset(v8::debug::Location(8, 0)) == v8::Just(start_c + 35)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 9, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(48)),
+            just(start_c.wrapping_add(48)),
             c"script->GetSourceOffset(v8::debug::Location(9, 0)) == v8::Just(start_c + 48)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 10, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(64)),
+            just(start_c.wrapping_add(64)),
             c"script->GetSourceOffset(v8::debug::Location(10, 0)) == v8::Just(start_c + 64)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 11, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_c.wrapping_add(70)),
+            just(start_c.wrapping_add(70)),
             c"script->GetSourceOffset(v8::debug::Location(11, 0)) == v8::Just(start_c + 70)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 12, 10);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just_copy::<i32>(start_d),
+            just_copy(start_d),
             c"script->GetSourceOffset(v8::debug::Location(12, 10)) == v8::Just(start_d)"
         );
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, 13, 0);
                     t
                 },
                 GetSourceOffsetMode::Strict
             ),
-            just::<i32>(start_d.wrapping_add(6)),
+            just(start_d.wrapping_add(6)),
             c"script->GetSourceOffset(v8::debug::Location(13, 0)) == v8::Just(start_d + 6)"
         );
         let mut i: i32 = 1;
         while i <= num_lines_d {
-            check_eq!(t, debug_interface::Script::get_source_offset(Local::<debug_interface::Script>::arrow(&raw const script), {
+            check_eq!(t, debug_interface::Script::get_source_offset(Local::arrow(&raw const script), {
                     Location::construct_with_line_number(t, start_line_d + i, 0);
                     t
                 }, GetSourceOffsetMode::Strict), just::<i32>(6i32.wrapping_add(i.wrapping_mul(line_length_d)).wrapping_add(start_d)), c"script->GetSourceOffset(v8::debug::Location(start_line_d + i, 0)) == v8::Just(6 + (i * line_length_d) + start_d)");
@@ -17925,7 +16985,7 @@ impl DebugTestSourceInfoTest {
         check_eq!(
             t,
             debug_interface::Script::get_source_offset(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 {
                     Location::construct_with_line_number(t, start_line_d + 17, 0);
                     t
@@ -17939,7 +16999,7 @@ impl DebugTestSourceInfoTest {
         let last_position = (rt::strlen(source) as i32).wrapping_sub(1);
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 -1
             )),
             0,
@@ -17947,7 +17007,7 @@ impl DebugTestSourceInfoTest {
         );
         let _cmp = cmp_eq_impl_i32(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 last_position.wrapping_add(2),
             )),
             NO_SOURCE_POSITION,
@@ -17960,7 +17020,7 @@ impl DebugTestSourceInfoTest {
         // Test last position.
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 last_position
             )),
             28,
@@ -17968,7 +17028,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 last_position
             )),
             1,
@@ -17976,7 +17036,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_line_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 last_position.wrapping_add(1)
             )),
             29,
@@ -17984,7 +17044,7 @@ impl DebugTestSourceInfoTest {
         );
         check_eq!(
             Location::get_column_number(&debug_interface::Script::get_source_location(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 last_position.wrapping_add(1)
             )),
             0,
@@ -17998,12 +17058,12 @@ pub static DEBUG_TEST_SOURCE_INFO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_debug_test_source_info_test_test_info() {
     *DEBUG_TEST_SOURCE_INFO_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SourceInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -18021,12 +17081,10 @@ pub unsafe fn start_debug_test_source_info_test_test_info() {
                 5176,
             ),
             UniquePtrDebugTestSourceInfoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestSourceInfoTest>,
-                    UniquePtrDebugTestSourceInfoTest,
-                >(
-                    TestFactoryImpl::<DebugTestSourceInfoTest>::new_debug_test_source_info_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestSourceInfoTest>(TestFactoryImpl::<
+                    DebugTestSourceInfoTest,
+                >::new_debug_test_source_info_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -18060,7 +17118,7 @@ pub struct DebugTestSourceInfoTestVtable {
 pub static DEBUG_TEST_SOURCE_INFO_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestSourceInfoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestSourceInfoTestVtable {
             destroy: DebugTestSourceInfoTest::destroy,
             delete: |p0| unsafe {
@@ -18096,17 +17154,14 @@ impl SetBreakpointOnScriptCompiled {
     #[inline]
     pub unsafe fn script_compiled(this: *mut Self, script: Local<debug_interface::Script>, has_compile_error: bool) {
         let mut name = Local::<v8_primitive::String>::new();
-        if !MaybeLocal::<v8_primitive::String>::to_local(
-            &debug_interface::Script::source_url(Local::<debug_interface::Script>::arrow(&raw const script)),
-            &raw mut name,
-        ) {
+        if !MaybeLocal::to_local(&debug_interface::Script::source_url(Local::arrow(&raw const script)), &raw mut name) {
             return;
         }
         let context = Isolate::get_current_context(Isolate::get_current());
-        if !Maybe::<bool>::from_just_move(&mut Value::equals(
-            Local::<v8_primitive::String>::arrow(&raw const name) as *const Value,
+        if !Maybe::from_just_move(&mut Value::equals(
+            Local::arrow(&raw const name) as *const Value,
             context,
-            Local::<Value>::from_local(v8_str(c"test".as_ptr())),
+            Local::from_local(v8_str(c"test".as_ptr())),
         )) {
             return;
         }
@@ -18114,7 +17169,7 @@ impl SetBreakpointOnScriptCompiled {
         rt::local!(loc = Location::construct_with_line_number(1, 2));
         check!(
             debug_interface::Script::set_breakpoint(
-                Local::<debug_interface::Script>::arrow(&raw const script),
+                Local::arrow(&raw const script),
                 v8_str(rt::EMPTY.as_ptr()),
                 loc,
                 &raw mut (*this).id
@@ -18133,11 +17188,7 @@ impl SetBreakpointOnScriptCompiled {
         break_reasons: BreakReasons,
     ) {
         (*this).break_count = (*this).break_count.wrapping_add(1);
-        check_eq!(
-            *vector::<i32, allocator<i32>>::index(inspector_break_points_hit, 0),
-            (*this).id,
-            c"inspector_break_points_hit[0] == id_"
-        );
+        check_eq!(*vector::index(inspector_break_points_hit, 0), (*this).id, c"inspector_break_points_hit[0] == id_");
     }
 
     #[inline]
@@ -18165,7 +17216,7 @@ pub struct SetBreakpointOnScriptCompiledVtable {
 pub static SET_BREAKPOINT_ON_SCRIPT_COMPILED_VTABLE: rt::Const<(rt::VTable<SetBreakpointOnScriptCompiledVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetBreakpointOnScriptCompiledVtable {
             destroy: SetBreakpointOnScriptCompiled::destroy,
             delete: |p0| unsafe {
@@ -18221,11 +17272,7 @@ pub struct DebugTestRegress517592Test {
 impl DebugTestRegress517592Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _handle_scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetBreakpointOnScriptCompiled::new();
@@ -18236,7 +17283,7 @@ impl DebugTestRegress517592Test {
         check_eq!(SetBreakpointOnScriptCompiled::break_count(&raw const delegate), 0, c"delegate.break_count() == 0");
         compile_run(v8_str(c"foo()".as_ptr()));
         check_eq!(SetBreakpointOnScriptCompiled::break_count(&raw const delegate), 1, c"delegate.break_count() == 1");
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
     }
 }
 
@@ -18245,12 +17292,12 @@ pub static DEBUG_TEST_REGRESS517592_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_debug_test_regress517592_test_test_info() {
     *DEBUG_TEST_REGRESS517592_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress517592".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -18268,11 +17315,8 @@ pub unsafe fn start_debug_test_regress517592_test_test_info() {
                 5366,
             ),
             UniquePtrDebugTestRegress517592Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestRegress517592Test>,
-                    UniquePtrDebugTestRegress517592Test,
-                >(
-                    TestFactoryImpl::<DebugTestRegress517592Test>::new_debug_test_regress517592_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestRegress517592Test>(
+                    TestFactoryImpl::<DebugTestRegress517592Test>::new_debug_test_regress517592_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -18307,7 +17351,7 @@ pub struct DebugTestRegress517592TestVtable {
 pub static DEBUG_TEST_REGRESS517592_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestRegress517592TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestRegress517592TestVtable {
             destroy: DebugTestRegress517592Test::destroy,
             delete: |p0| unsafe {
@@ -18323,7 +17367,7 @@ pub static DEBUG_TEST_REGRESS517592_TEST_VTABLE: rt::Const<(rt::VTable<DebugTest
 
 pub unsafe fn from_string(ret: *mut string, isolate: *mut Isolate, str_: Local<v8_primitive::String>) {
     rt::object!(utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(str_)));
-    *ret = string::with_s(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>));
+    *ret = string::with_value(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
@@ -18335,13 +17379,9 @@ pub struct DebugTestGetPrivateFieldsTest {
 impl DebugTestGetPrivateFieldsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
@@ -18350,10 +17390,10 @@ impl DebugTestGetPrivateFieldsTest {
             c"var X = class {\n  #field_number = 1;\n  #field_function = function() {};\n}\nvar x = new X()".as_ptr(),
         );
         compile_run(source);
-        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(v8_isolate));
         rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(v8_isolate));
@@ -18362,104 +17402,104 @@ impl DebugTestGetPrivateFieldsTest {
             get_private_members(context, object, filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 2);
         rt::check!(_cmp, v8_fatal, c"names.size() == 2");
         for i in 0..2i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             if eq_str(name_str, c"#field_number".as_ptr()) {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
-                        Local::<Value>::from_local_number(v8_num(1.0))
+                        Local::from_local_number(v8_num(1.0))
                     )),
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#field_function\"");
-                check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+                check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
             }
         }
         source = v8_str(c"var Y = class {\n  #base_field_number = 2;\n}\nvar X = class extends Y{\n  #field_number = 1;\n  #field_function = function() {};\n}\nvar x = new X()".as_ptr());
         compile_run(source);
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         check!(
             get_private_members(context, object, filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             if eq_str(name_str, c"#base_field_number".as_ptr()) {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
-                        Local::<Value>::from_local_number(v8_num(2.0))
+                        Local::from_local_number(v8_num(2.0))
                     )),
                     c"value->Equals(context, v8_num(2)).FromJust()"
                 );
             } else if eq_str(name_str, c"#field_number".as_ptr()) {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
-                        Local::<Value>::from_local_number(v8_num(1.0))
+                        Local::from_local_number(v8_num(1.0))
                     )),
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#field_function\"");
-                check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+                check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
             }
         }
         source = v8_str(c"var Y = class {\n  constructor() {    return new Proxy({}, {});  }}\nvar X = class extends Y{\n  #field_number = 1;\n  #field_function = function() {};\n}\nvar x = new X()".as_ptr());
         compile_run(source);
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         check!(
             get_private_members(context, object, filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 2);
         rt::check!(_cmp, v8_fatal, c"names.size() == 2");
         for i in 0..2i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             if eq_str(name_str, c"#field_number".as_ptr()) {
                 check!(
-                    Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&raw const value),
+                    Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&raw const value),
                         context,
-                        Local::<Value>::from_local_number(v8_num(1.0))
+                        Local::from_local_number(v8_num(1.0))
                     )),
                     c"value->Equals(context, v8_num(1)).FromJust()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#field_function".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#field_function\"");
-                check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+                check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
             }
         }
     }
@@ -18470,12 +17510,12 @@ pub static DEBUG_TEST_GET_PRIVATE_FIELDS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_debug_test_get_private_fields_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_FIELDS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetPrivateFields".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -18493,10 +17533,7 @@ pub unsafe fn start_debug_test_get_private_fields_test_test_info() {
                 5389,
             ),
             UniquePtrDebugTestGetPrivateFieldsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestGetPrivateFieldsTest>,
-                    UniquePtrDebugTestGetPrivateFieldsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateFieldsTest>(
                     TestFactoryImpl::<DebugTestGetPrivateFieldsTest>::new_debug_test_get_private_fields_test(),
                 ))
                 .0,
@@ -18532,7 +17569,7 @@ pub struct DebugTestGetPrivateFieldsTestVtable {
 pub static DEBUG_TEST_GET_PRIVATE_FIELDS_TEST_VTABLE: rt::Const<(rt::VTable<DebugTestGetPrivateFieldsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugTestGetPrivateFieldsTestVtable {
             destroy: DebugTestGetPrivateFieldsTest::destroy,
             delete: |p0| unsafe {
@@ -18555,23 +17592,19 @@ pub struct DebugTestGetPrivateMethodsAndAccessorsTest {
 impl DebugTestGetPrivateMethodsAndAccessorsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let mut source = v8_str(c"var X = class {\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()".as_ptr());
         compile_run(source);
-        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(v8_isolate));
         rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(v8_isolate));
@@ -18581,74 +17614,62 @@ impl DebugTestGetPrivateMethodsAndAccessorsTest {
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#method\")->Equals(context, name.As<v8::String>()).FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#accessor".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else if eq_str(name_str, c"#readOnly".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsNull()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#writeOnly\"");
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsNull()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
@@ -18657,83 +17678,71 @@ impl DebugTestGetPrivateMethodsAndAccessorsTest {
         compile_run(source);
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         check!(
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#method\")->Equals(context, name.As<v8::String>()).FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#accessor".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else if eq_str(name_str, c"#readOnly".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsNull()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#writeOnly\"");
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsNull()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
@@ -18742,60 +17751,56 @@ impl DebugTestGetPrivateMethodsAndAccessorsTest {
         compile_run(source);
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         check!(
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#method\")->Equals(context, name.As<v8::String>()).FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#accessor".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#accessor".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#accessor\")->Equals(context, name.As<v8::String>()).FromJust()"
         );
         check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
         let accessors = value.as_accessor_pair();
         check!(
-            Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                &raw const accessors
-            )))),
+            Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
             c"accessors->getter()->IsFunction()"
         );
         check!(
-            Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                &raw const accessors
-            )))),
+            Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
             c"accessors->setter()->IsFunction()"
         );
     }
@@ -18805,7 +17810,7 @@ pub static DEBUG_TEST_GET_PRIVATE_METHODS_AND_ACCESSORS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_test_get_private_methods_and_accessors_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_METHODS_AND_ACCESSORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5486)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), UniquePtrDebugTestGetPrivateMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGetPrivateMethodsAndAccessorsTest>, UniquePtrDebugTestGetPrivateMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateMethodsAndAccessorsTest>::new_debug_test_get_private_methods_and_accessors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateMethodsAndAccessors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5486)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), UniquePtrDebugTestGetPrivateMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateMethodsAndAccessorsTest>::new_debug_test_get_private_methods_and_accessors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18837,7 +17842,7 @@ pub static DEBUG_TEST_GET_PRIVATE_METHODS_AND_ACCESSORS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestGetPrivateMethodsAndAccessorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGetPrivateMethodsAndAccessorsTestVtable {
         destroy: DebugTestGetPrivateMethodsAndAccessorsTest::destroy,
         delete: |p0| unsafe {
@@ -18860,23 +17865,19 @@ pub struct DebugTestGetPrivateStaticMethodsAndAccessorsTest {
 impl DebugTestGetPrivateStaticMethodsAndAccessorsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n}\n".as_ptr());
         compile_run(source);
-        let object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
         )));
         rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(v8_isolate));
         rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(v8_isolate));
@@ -18886,74 +17887,62 @@ impl DebugTestGetPrivateStaticMethodsAndAccessorsTest {
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#staticMethod".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#staticMethod".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#staticMethod\") ->Equals(context, name.As<v8::String>()) .FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#staticAccessor".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else if eq_str(name_str, c"#staticReadOnly".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsNull()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#staticWriteOnly".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#staticWriteOnly\"");
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsNull()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
@@ -18966,7 +17955,7 @@ pub static DEBUG_TEST_GET_PRIVATE_STATIC_METHODS_AND_ACCESSORS_TEST_TEST_INFO: r
 
 pub unsafe fn start_debug_test_get_private_static_methods_and_accessors_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_STATIC_METHODS_AND_ACCESSORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateStaticMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5651)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), UniquePtrDebugTestGetPrivateStaticMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGetPrivateStaticMethodsAndAccessorsTest>, UniquePtrDebugTestGetPrivateStaticMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateStaticMethodsAndAccessorsTest>::new_debug_test_get_private_static_methods_and_accessors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateStaticMethodsAndAccessors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5651)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), UniquePtrDebugTestGetPrivateStaticMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateStaticMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateStaticMethodsAndAccessorsTest>::new_debug_test_get_private_static_methods_and_accessors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18998,7 +17987,7 @@ pub static DEBUG_TEST_GET_PRIVATE_STATIC_METHODS_AND_ACCESSORS_TEST_VTABLE: rt::
     rt::VTable<DebugTestGetPrivateStaticMethodsAndAccessorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGetPrivateStaticMethodsAndAccessorsTestVtable {
         destroy: DebugTestGetPrivateStaticMethodsAndAccessorsTest::destroy,
         delete: |p0| unsafe {
@@ -19021,23 +18010,19 @@ pub struct DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest {
 impl DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()\n".as_ptr());
         compile_run(source);
-        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
         )));
         rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(v8_isolate));
         rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(v8_isolate));
@@ -19047,157 +18032,133 @@ impl DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest {
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#staticMethod".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#staticMethod".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#staticMethod\") ->Equals(context, name.As<v8::String>()) .FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#staticAccessor".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else if eq_str(name_str, c"#staticReadOnly".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsNull()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#staticWriteOnly".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#staticWriteOnly\"");
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsNull()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
         }
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         check!(
             get_private_members(context, object, method_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, method_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        let name = *LocalVector::<Value>::index(&raw mut names, 0);
-        let value = *LocalVector::<Value>::index(&raw mut values, 0);
-        check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+        let name = *LocalVector::index(&raw mut names, 0);
+        let value = *LocalVector::index(&raw mut values, 0);
+        check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
         check!(
-            Maybe::<bool>::from_just_move(&mut Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
+            Maybe::from_just_move(&mut Value::equals(
+                Local::arrow(&v8_str(c"#method".as_ptr())) as *const Value,
                 context,
-                Local::<Value>::from_local(name.as_string())
+                Local::from_local(name.as_string())
             )),
             c"v8_str(\"#method\")->Equals(context, name.As<v8::String>()).FromJust()"
         );
-        check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
+        check!(Value::is_function(Local::arrow(&raw const value)), c"value->IsFunction()");
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
         check!(
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 3);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 3);
         rt::check!(_cmp, v8_fatal, c"names.size() == 3");
         for i in 0..3i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#accessor".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else if eq_str(name_str, c"#readOnly".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsNull()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#writeOnly".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#writeOnly\"");
                 check!(
-                    Value::is_null(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_null(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsNull()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
@@ -19210,7 +18171,7 @@ pub static DEBUG_TEST_GET_PRIVATE_STATIC_AND_INSTANCE_METHODS_AND_ACCESSORS_TEST
 
 pub unsafe fn start_debug_test_get_private_static_and_instance_methods_and_accessors_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_STATIC_AND_INSTANCE_METHODS_AND_ACCESSORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateStaticAndInstanceMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5716)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), UniquePtrDebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest>, UniquePtrDebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest>::new_debug_test_get_private_static_and_instance_methods_and_accessors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateStaticAndInstanceMethodsAndAccessors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5716)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), UniquePtrDebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest>::new_debug_test_get_private_static_and_instance_methods_and_accessors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19245,7 +18206,7 @@ pub static DEBUG_TEST_GET_PRIVATE_STATIC_AND_INSTANCE_METHODS_AND_ACCESSORS_TEST
     rt::VTable<DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTestVtable {
         destroy: DebugTestGetPrivateStaticAndInstanceMethodsAndAccessorsTest::destroy,
         delete: |p0| unsafe {
@@ -19269,13 +18230,9 @@ impl DebugTestGetPrivateAutoAccessorsTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_decorators, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
@@ -19284,10 +18241,10 @@ impl DebugTestGetPrivateAutoAccessorsTest {
         compile_run(source);
         let field_filter = private_member_filter::PRIVATE_FIELDS;
         let accessor_filter = private_member_filter::PRIVATE_ACCESSORS;
-        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        let mut object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"Y".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"Y".as_ptr())),
         )));
         rt::scoped!(LocalVector<Value>, names = LocalVector::<Value>::new(v8_isolate));
         rt::scoped!(LocalVector<Value>, values = LocalVector::<Value>::new(v8_isolate));
@@ -19295,24 +18252,21 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, field_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, field_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             let _cmp = cmp_eq_impl_string_2(name_str, c".accessor-storage-0".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \".accessor-storage-0\"");
             check!(
-                Maybe::<bool>::from_just_move(&mut Value::equals(
-                    Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut values, 0)),
+                Maybe::from_just_move(&mut Value::equals(
+                    Local::arrow(LocalVector::index(&raw mut values, 0)),
                     context,
-                    Local::<Value>::from_local_number(v8_num(4.0))
+                    Local::from_local_number(v8_num(4.0))
                 )),
                 c"values[0]->Equals(context, v8_num(4)).FromJust()"
             );
@@ -19323,41 +18277,34 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             check!(
-                AccessorPair::is_accessor_pair(*LocalVector::<Value>::index(&raw mut values, 0)),
+                AccessorPair::is_accessor_pair(*LocalVector::index(&raw mut values, 0)),
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
-            let accessors = (*LocalVector::<Value>::index(&raw mut values, 0)).as_accessor_pair();
+            let accessors = (*LocalVector::index(&raw mut values, 0)).as_accessor_pair();
             let _cmp = cmp_eq_impl_string_2(name_str, c"#static_base_field".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \"#static_base_field\"");
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                 c"accessors->getter()->IsFunction()"
             );
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                 c"accessors->setter()->IsFunction()"
             );
         }
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"y".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"y".as_ptr())),
         )));
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
@@ -19365,24 +18312,21 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, field_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, field_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             let _cmp = cmp_eq_impl_string_2(name_str, c".accessor-storage-1".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \".accessor-storage-1\"");
             check!(
-                Maybe::<bool>::from_just_move(&mut Value::equals(
-                    Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut values, 0)),
+                Maybe::from_just_move(&mut Value::equals(
+                    Local::arrow(LocalVector::index(&raw mut values, 0)),
                     context,
-                    Local::<Value>::from_local_number(v8_num(3.0))
+                    Local::from_local_number(v8_num(3.0))
                 )),
                 c"values[0]->Equals(context, v8_num(3)).FromJust()"
             );
@@ -19393,41 +18337,34 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             check!(
-                AccessorPair::is_accessor_pair(*LocalVector::<Value>::index(&raw mut values, 0)),
+                AccessorPair::is_accessor_pair(*LocalVector::index(&raw mut values, 0)),
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
-            let accessors = (*LocalVector::<Value>::index(&raw mut values, 0)).as_accessor_pair();
+            let accessors = (*LocalVector::index(&raw mut values, 0)).as_accessor_pair();
             let _cmp = cmp_eq_impl_string_2(name_str, c"#base_field".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \"#base_field\"");
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                 c"accessors->getter()->IsFunction()"
             );
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                 c"accessors->setter()->IsFunction()"
             );
         }
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"X".as_ptr())),
         )));
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
@@ -19435,24 +18372,21 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, field_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, field_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             let _cmp = cmp_eq_impl_string_2(name_str, c".accessor-storage-0".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \".accessor-storage-0\"");
             check!(
-                Maybe::<bool>::from_just_move(&mut Value::equals(
-                    Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut values, 0)),
+                Maybe::from_just_move(&mut Value::equals(
+                    Local::arrow(LocalVector::index(&raw mut values, 0)),
                     context,
-                    Local::<Value>::from_local_number(v8_num(2.0))
+                    Local::from_local_number(v8_num(2.0))
                 )),
                 c"values[0]->Equals(context, v8_num(2)).FromJust()"
             );
@@ -19463,41 +18397,34 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 1);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 1);
         rt::check!(_cmp, v8_fatal, c"names.size() == 1");
-        check!(
-            Value::is_string(Local::<Value>::arrow(LocalVector::<Value>::index(&raw mut names, 0))),
-            c"names[0]->IsString()"
-        );
+        check!(Value::is_string(Local::arrow(LocalVector::index(&raw mut names, 0))), c"names[0]->IsString()");
         {
             rt::object!(
                 string,
-                name_str = from_string(v8_isolate, (*LocalVector::<Value>::index(&raw mut names, 0)).as_string())
+                name_str = from_string(v8_isolate, (*LocalVector::index(&raw mut names, 0)).as_string())
             );
             check!(
-                AccessorPair::is_accessor_pair(*LocalVector::<Value>::index(&raw mut values, 0)),
+                AccessorPair::is_accessor_pair(*LocalVector::index(&raw mut values, 0)),
                 c"v8::debug::AccessorPair::IsAccessorPair(values[0])"
             );
-            let accessors = (*LocalVector::<Value>::index(&raw mut values, 0)).as_accessor_pair();
+            let accessors = (*LocalVector::index(&raw mut values, 0)).as_accessor_pair();
             let _cmp = cmp_eq_impl_string_2(name_str, c"#static_field".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \"#static_field\"");
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                 c"accessors->getter()->IsFunction()"
             );
             check!(
-                Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                    &raw const accessors
-                )))),
+                Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                 c"accessors->setter()->IsFunction()"
             );
         }
-        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        object = Local::<Object>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             context,
-            Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
+            Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"x".as_ptr())),
         )));
         LocalVector::<Value>::clear(&raw mut names);
         LocalVector::<Value>::clear(&raw mut values);
@@ -19505,23 +18432,21 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, field_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, field_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 2);
         rt::check!(_cmp, v8_fatal, c"names.size() == 2");
         let mut expected: [i32; 2] = [/* #base_field= */ 3, /* #field= */ 1];
         for i in 0..2i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             let _cmp = cmp_eq_impl_string_2(name_str, c".accessor-storage-1".as_ptr());
             rt::check!(_cmp, v8_fatal, c"name_str == \".accessor-storage-1\"");
             check!(
-                Maybe::<bool>::from_just_move(&mut Value::equals(
-                    Local::<Value>::arrow(&raw const value),
+                Maybe::from_just_move(&mut Value::equals(
+                    Local::arrow(&raw const value),
                     context,
-                    Local::<Value>::from_local_number(v8_num(
-                        *(&raw mut expected as *mut i32).offset(i as isize) as f64
-                    ))
+                    Local::from_local_number(v8_num(*(&raw mut expected as *mut i32).offset(i as isize) as f64))
                 )),
                 c"value->Equals(context, v8_num(expected[i])).FromJust()"
             );
@@ -19532,41 +18457,33 @@ impl DebugTestGetPrivateAutoAccessorsTest {
             get_private_members(context, object, accessor_filter, &raw mut names, &raw mut values),
             c"v8::debug::GetPrivateMembers(context, object, accessor_filter, &names, &values)"
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 2);
         rt::check!(_cmp, v8_fatal, c"names.size() == 2");
         for i in 0..2i32 {
-            let name = *LocalVector::<Value>::index(&raw mut names, i as usize);
-            let value = *LocalVector::<Value>::index(&raw mut values, i as usize);
-            check!(Value::is_string(Local::<Value>::arrow(&raw const name)), c"name->IsString()");
+            let name = *LocalVector::index(&raw mut names, i as usize);
+            let value = *LocalVector::index(&raw mut values, i as usize);
+            check!(Value::is_string(Local::arrow(&raw const name)), c"name->IsString()");
             rt::object!(string, name_str = from_string(v8_isolate, name.as_string()));
             check!(AccessorPair::is_accessor_pair(value), c"v8::debug::AccessorPair::IsAccessorPair(value)");
             let accessors = value.as_accessor_pair();
             if eq_str(name_str, c"#base_field".as_ptr()) {
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             } else {
                 let _cmp = cmp_eq_impl_string_2(name_str, c"#field".as_ptr());
                 rt::check!(_cmp, v8_fatal, c"name_str == \"#field\"");
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::getter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::getter(Local::arrow(&raw const accessors)))),
                     c"accessors->getter()->IsFunction()"
                 );
                 check!(
-                    Value::is_function(Local::<Value>::arrow(&AccessorPair::setter(Local::<AccessorPair>::arrow(
-                        &raw const accessors
-                    )))),
+                    Value::is_function(Local::arrow(&AccessorPair::setter(Local::arrow(&raw const accessors)))),
                     c"accessors->setter()->IsFunction()"
                 );
             }
@@ -19578,7 +18495,7 @@ pub static DEBUG_TEST_GET_PRIVATE_AUTO_ACCESSORS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_debug_test_get_private_auto_accessors_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_AUTO_ACCESSORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateAutoAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5827)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), UniquePtrDebugTestGetPrivateAutoAccessorsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGetPrivateAutoAccessorsTest>, UniquePtrDebugTestGetPrivateAutoAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateAutoAccessorsTest>::new_debug_test_get_private_auto_accessors_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateAutoAccessors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 5827)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), UniquePtrDebugTestGetPrivateAutoAccessorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateAutoAccessorsTest>(TestFactoryImpl::<DebugTestGetPrivateAutoAccessorsTest>::new_debug_test_get_private_auto_accessors_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19610,7 +18527,7 @@ pub static DEBUG_TEST_GET_PRIVATE_AUTO_ACCESSORS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestGetPrivateAutoAccessorsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGetPrivateAutoAccessorsTestVtable {
         destroy: DebugTestGetPrivateAutoAccessorsTest::destroy,
         delete: |p0| unsafe {
@@ -19636,7 +18553,7 @@ pub unsafe fn deferred_module_resolve_callback(
     import_attributes: Local<v8_data::FixedArray>,
     referrer: Local<Module>,
 ) -> MaybeLocal<Module> {
-    MaybeLocal::from_local(PersistentBase::<Module>::get(
+    MaybeLocal::from_local(PersistentBase::get(
         DEFERRED_MODULE_DEPENDENCY.p() as *const PersistentBase<Module>,
         Isolate::get_current(),
     ))
@@ -19670,14 +18587,14 @@ pub unsafe fn set_up_deferred_module_namespace(context: Local<Context>, dependen
         compiled_dependency_source = ScriptCompilerSource::with_origin(
             v8_str(dependency_source),
             dependency_origin,
-            std::ptr::null_mut::<CachedData>(),
-            std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            ptr::null_mut(),
+            ptr::null_mut()
         )
     );
-    PersistentBase::<Module>::reset_with_isolate(
+    PersistentBase::reset_with_isolate(
         DEFERRED_MODULE_DEPENDENCY.p() as *mut PersistentBase<Module>,
         v8_isolate,
-        &MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+        &MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
             v8_isolate,
             &raw mut compiled_dependency_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
@@ -19703,39 +18620,39 @@ pub unsafe fn set_up_deferred_module_namespace(context: Local<Context>, dependen
         script_compiler_source = ScriptCompilerSource::with_origin(
             v8_str(c"import defer * as ns from 'dependency';\nglobalThis.ns = ns;".as_ptr()),
             script_origin,
-            std::ptr::null_mut::<CachedData>(),
-            std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            ptr::null_mut(),
+            ptr::null_mut()
         )
     );
-    let module = MaybeLocal::<Module>::to_local_checked(&mut ScriptCompiler::compile_module(
+    let module = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_module(
         v8_isolate,
         &raw mut script_compiler_source,
         ScriptCompiler::NO_COMPILE_OPTIONS,
         NoCacheReason::NoCacheNoReason,
     ));
     check!(
-        Maybe::<bool>::to_checked(&Module::instantiate_module_2(
-            Local::<Module>::arrow(&raw const module),
+        Maybe::to_checked(&Module::instantiate_module_2(
+            Local::arrow(&raw const module),
             context,
             Some(deferred_module_resolve_callback_plain),
             None
         )),
         c"module->InstantiateModule(context, DeferredModuleResolveCallback) .ToChecked()"
     );
-    MaybeLocal::<Promise>::to_local_checked(&mut Module::evaluate(Local::<Module>::arrow(&raw const module), context));
+    MaybeLocal::<Promise>::to_local_checked_promise(&mut Module::evaluate(Local::arrow(&raw const module), context));
     // Importing the module namespace does not evaluate the deferred module.
     check!(
-        Value::is_undefined(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        Value::is_undefined(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(v8_str(c"evaluated".as_ptr()))
+            Local::from_local(v8_str(c"evaluated".as_ptr()))
         )))),
         c"context->Global() ->Get(context, v8_str(\"evaluated\")) .ToLocalChecked() ->IsUndefined()"
     );
-    MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-        Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+    MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+        Local::arrow(&Context::global(Local::arrow(&raw const context))),
         context,
-        Local::<Value>::from_local(v8_str(c"ns".as_ptr())),
+        Local::from_local(v8_str(c"ns".as_ptr())),
     ))
     .as_()
 }
@@ -19753,13 +18670,9 @@ impl DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_defer_import_eval, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
@@ -19779,17 +18692,17 @@ impl DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest {
                 c"v8::debug::GetPrivateMembers(context, object, filter, &names, &values)"
             );
         }
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(LocalVector::<Value>::size(&raw const names), 0);
+        let _cmp = cmp_eq_impl_i32_lhs(LocalVector::size(&raw const names), 0);
         rt::check!(_cmp, v8_fatal, c"names.size() == 0");
         check!(
-            Value::is_undefined(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Value::is_undefined(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str(c"evaluated".as_ptr()))
+                Local::from_local(v8_str(c"evaluated".as_ptr()))
             )))),
             c"env->Global() ->Get(context, v8_str(\"evaluated\")) .ToLocalChecked() ->IsUndefined()"
         );
-        PersistentBase::<Module>::reset(DEFERRED_MODULE_DEPENDENCY.p() as *mut PersistentBase<Module>);
+        PersistentBase::reset(DEFERRED_MODULE_DEPENDENCY.p() as *mut PersistentBase<Module>);
     }
 }
 
@@ -19798,7 +18711,7 @@ pub static DEBUG_TEST_GET_PRIVATE_MEMBERS_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST
 
 pub unsafe fn start_debug_test_get_private_members_does_not_evaluate_deferred_module_test_test_info() {
     *DEBUG_TEST_GET_PRIVATE_MEMBERS_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateMembersDoesNotEvaluateDeferredModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6045)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), UniquePtrDebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest>, UniquePtrDebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest>(TestFactoryImpl::<DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest>::new_debug_test_get_private_members_does_not_evaluate_deferred_module_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetPrivateMembersDoesNotEvaluateDeferredModule".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6045)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), UniquePtrDebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest>(TestFactoryImpl::<DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest>::new_debug_test_get_private_members_does_not_evaluate_deferred_module_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -19836,7 +18749,7 @@ pub static DEBUG_TEST_GET_PRIVATE_MEMBERS_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST
     rt::VTable<DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTestVtable {
         destroy: DebugTestGetPrivateMembersDoesNotEvaluateDeferredModuleTest::destroy,
         delete: |p0| unsafe {
@@ -19865,13 +18778,9 @@ impl DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_defer_import_eval, true);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
-        let v8_isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+        let v8_isolate = WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
@@ -19888,29 +18797,25 @@ impl DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest {
             check!(DebugPropertyIterator::done(iterator.arrow() as *const DebugPropertyIterator), c"iterator->Done()");
         }
         check!(
-            Value::is_undefined(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Value::is_undefined(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str(c"evaluated".as_ptr()))
+                Local::from_local(v8_str(c"evaluated".as_ptr()))
             )))),
             c"env->Global() ->Get(context, v8_str(\"evaluated\")) .ToLocalChecked() ->IsUndefined()"
         );
         // Reading an export still evaluates the module, and the namespace then
         // enumerates like any other one.
         check!(
-            !Object::get(
-                Local::<Object>::arrow(&raw const object),
-                context,
-                Local::<Value>::from_local(v8_str(c"constExport".as_ptr()))
-            )
-            .is_empty(),
+            !Object::get(Local::arrow(&raw const object), context, Local::from_local(v8_str(c"constExport".as_ptr())))
+                .is_empty(),
             c"!object->Get(context, v8_str(\"constExport\")).IsEmpty()"
         );
         check!(
-            Value::is_true(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Value::is_true(Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str(c"evaluated".as_ptr()))
+                Local::from_local(v8_str(c"evaluated".as_ptr()))
             )))),
             c"env->Global() ->Get(context, v8_str(\"evaluated\")) .ToLocalChecked() ->IsTrue()"
         );
@@ -19919,45 +18824,42 @@ impl DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest {
         rt::check!(iterator.to_bool(), v8_fatal, c"iterator");
         while !DebugPropertyIterator::done(iterator.arrow() as *const DebugPropertyIterator) {
             let name = DebugPropertyIterator::name(iterator.arrow() as *const DebugPropertyIterator);
-            if Value::is_string(Local::<Name>::arrow(&raw const name) as *const Value) {
+            if Value::is_string(Local::arrow(&raw const name) as *const Value) {
                 rt::object!(utf8 = Utf8Value::construct(v8_isolate, Local::<Value>::from_local_name(name)));
-                vector::<string, allocator<string>>::push_back(
+                vector::<string, allocator<string>>::push_back_string_basic_string(
                     &raw mut names,
-                    &mut rt::scoped(string::with_s(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>))).0,
                 );
             }
             check!(
-                Maybe::<bool>::from_just_move(&mut DebugPropertyIterator::advance(
+                Maybe::from_just_move(&mut DebugPropertyIterator::advance(
                     iterator.arrow() as *mut DebugPropertyIterator
                 )),
                 c"iterator->Advance().FromJust()"
             );
         }
-        sort_string(
-            vector::<string, allocator<string>>::begin_mut(&raw mut names),
-            vector::<string, allocator<string>>::end_mut(&raw mut names),
+        sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
+            vector::begin_mut(&raw mut names),
+            vector::end_mut(&raw mut names),
         );
-        vector::<string, allocator<string>>::erase_wrap_iter_ptr___wrap_iter(
+        vector::erase_wrap_iter_ptr___wrap_iter(
             &raw mut names,
-            __wrap_iter::<*const string>::from_ptr(unique::<__wrap_iter<*mut string>>(
-                vector::<string, allocator<string>>::begin_mut(&raw mut names),
-                vector::<string, allocator<string>>::end_mut(&raw mut names),
-            )),
-            __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(&raw mut names)),
+            __wrap_iter::from_ptr(unique(vector::begin_mut(&raw mut names), vector::end_mut(&raw mut names))),
+            __wrap_iter::from_ptr(vector::end_mut(&raw mut names)),
         );
-        let _cmp = cmp_eq_impl_i32_lhs::<usize>(vector::<string, allocator<string>>::size(&raw const names), 2);
+        let _cmp = cmp_eq_impl_i32_lhs(vector::<string, allocator<string>>::size_string(&raw const names), 2);
         rt::check!(_cmp, v8_fatal, c"names.size() == 2");
         let _cmp = cmp_eq_impl_string_2(
-            vector::<string, allocator<string>>::index_mut(&raw mut names, 0),
+            vector::<string, allocator<string>>::index_mut_string(&raw mut names, 0),
             c"constExport".as_ptr(),
         );
         rt::check!(_cmp, v8_fatal, c"names[0] == \"constExport\"");
         let _cmp = cmp_eq_impl_string_2(
-            vector::<string, allocator<string>>::index_mut(&raw mut names, 1),
+            vector::<string, allocator<string>>::index_mut_string(&raw mut names, 1),
             c"letExport".as_ptr(),
         );
         rt::check!(_cmp, v8_fatal, c"names[1] == \"letExport\"");
-        PersistentBase::<Module>::reset(DEFERRED_MODULE_DEPENDENCY.p() as *mut PersistentBase<Module>);
+        PersistentBase::reset(DEFERRED_MODULE_DEPENDENCY.p() as *mut PersistentBase<Module>);
     }
 }
 
@@ -19966,7 +18868,7 @@ pub static DEBUG_TEST_PROPERTY_ITERATOR_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST_T
 
 pub unsafe fn start_debug_test_property_iterator_does_not_evaluate_deferred_module_test_test_info() {
     *DEBUG_TEST_PROPERTY_ITERATOR_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyIteratorDoesNotEvaluateDeferredModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6085)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), UniquePtrDebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest>, UniquePtrDebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest>(TestFactoryImpl::<DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest>::new_debug_test_property_iterator_does_not_evaluate_deferred_module_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyIteratorDoesNotEvaluateDeferredModule".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6085)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), UniquePtrDebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest>(TestFactoryImpl::<DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest>::new_debug_test_property_iterator_does_not_evaluate_deferred_module_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20006,7 +18908,7 @@ pub static DEBUG_TEST_PROPERTY_ITERATOR_DOES_NOT_EVALUATE_DEFERRED_MODULE_TEST_V
     rt::VTable<DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTestVtable {
         destroy: DebugTestPropertyIteratorDoesNotEvaluateDeferredModuleTest::destroy,
         delete: |p0| unsafe {
@@ -20109,7 +19011,7 @@ pub struct SetTerminateOnResumeDelegateVtable {
 pub static SET_TERMINATE_ON_RESUME_DELEGATE_VTABLE: rt::Const<(rt::VTable<SetTerminateOnResumeDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetTerminateOnResumeDelegateVtable {
             destroy: SetTerminateOnResumeDelegate::destroy,
             delete: |p0| unsafe {
@@ -20166,11 +19068,7 @@ impl DebugTestTerminateOnResumeAtBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegateOptions::None);
@@ -20180,25 +19078,25 @@ impl DebugTestTerminateOnResumeAtBreakpointTest {
             rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(env)));
             // If the delegate doesn't request termination on resume from breakpoint,
             // foo diverges.
-            MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+            MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+                Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                     context,
                     v8_str_isolate(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
-                    std::ptr::null_mut::<ScriptOrigin>(),
+                    ptr::null_mut(),
                 ))),
                 context,
             ));
-            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
+                Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
             )));
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -20211,7 +19109,7 @@ impl DebugTestTerminateOnResumeAtBreakpointTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20220,7 +19118,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAKPOINT_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_breakpoint_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAKPOINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6184)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), UniquePtrDebugTestTerminateOnResumeAtBreakpointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtBreakpointTest>, UniquePtrDebugTestTerminateOnResumeAtBreakpointTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakpointTest>::new_debug_test_terminate_on_resume_at_breakpoint_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakpoint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6184)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), UniquePtrDebugTestTerminateOnResumeAtBreakpointTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtBreakpointTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakpointTest>::new_debug_test_terminate_on_resume_at_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20252,7 +19150,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAKPOINT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestTerminateOnResumeAtBreakpointTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtBreakpointTestVtable {
         destroy: DebugTestTerminateOnResumeAtBreakpointTest::destroy,
         delete: |p0| unsafe {
@@ -20294,11 +19192,7 @@ pub struct DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest {
 impl DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(
@@ -20309,14 +19203,13 @@ impl DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest {
         {
             rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(env)));
             // Enqueue a microtask that gets run while we are paused at the breakpoint.
-            microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
-                Context::get_microtask_queue(Local::<Context>::arrow(&raw const context))
-                    as *mut microtask_queue::MicrotaskQueue,
+            MicrotaskQueue::enqueue_microtask_isolate(
+                Context::get_microtask_queue(Local::arrow(&raw const context)) as *mut MicrotaskQueue,
                 LocalContext::isolate(env),
-                MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+                MaybeLocal::to_local_checked(&mut Function::make(
                     context,
                     Some(microtask_one),
-                    Local::<Data>::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
@@ -20324,25 +19217,25 @@ impl DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest {
             );
             // If the delegate doesn't request termination on resume from breakpoint,
             // foo diverges.
-            MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+            MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+                Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                     context,
                     v8_str_isolate(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
-                    std::ptr::null_mut::<ScriptOrigin>(),
+                    ptr::null_mut(),
                 ))),
                 context,
             ));
-            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
+                Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
             )));
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -20356,7 +19249,7 @@ impl DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20366,40 +19259,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_RUN_MICROTASK_AT_BREAKPOINT_TEST_TEST_
 
 pub unsafe fn start_debug_test_terminate_on_resume_run_microtask_at_breakpoint_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_RUN_MICROTASK_AT_BREAKPOINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TerminateOnResumeRunMicrotaskAtBreakpoint".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                6232,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                6232,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                6232,
-            ),
-            UniquePtrDebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest>,
-                    UniquePtrDebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest,
-                >(TestFactoryImpl::<
-                    DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest,
-                >::new_debug_test_terminate_on_resume_run_microtask_at_breakpoint_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeRunMicrotaskAtBreakpoint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6232)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6232), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6232), UniquePtrDebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest>(TestFactoryImpl::<DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest>::new_debug_test_terminate_on_resume_run_microtask_at_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20433,7 +19293,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_RUN_MICROTASK_AT_BREAKPOINT_TEST_VTABL
     rt::VTable<DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTestVtable {
         destroy: DebugTestTerminateOnResumeRunMicrotaskAtBreakpointTest::destroy,
         delete: |p0| unsafe {
@@ -20456,11 +19316,7 @@ pub struct DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest {
 impl DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         compile_run_str(c"var globalVariable = 0;".as_ptr());
@@ -20472,25 +19328,25 @@ impl DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest {
             rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(env)));
             // If the delegate doesn't request termination on resume from breakpoint,
             // foo diverges.
-            MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-                Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+            MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+                Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                     context,
                     v8_str_isolate(LocalContext::isolate(env), c"function foo(){debugger; while(true){}}".as_ptr()),
-                    std::ptr::null_mut::<ScriptOrigin>(),
+                    ptr::null_mut(),
                 ))),
                 context,
             ));
-            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 context,
-                Local::<Value>::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
+                Local::from_local(v8_str_isolate(LocalContext::isolate(env), c"foo".as_ptr())),
             )));
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -20504,7 +19360,7 @@ impl DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest {
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
         expect_int32(c"globalVariable".as_ptr(), 1);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20514,7 +19370,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_RUN_JAVA_SCRIPT_AT_BREAKPOINT_TEST_TES
 
 pub unsafe fn start_debug_test_terminate_on_resume_run_java_script_at_breakpoint_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_RUN_JAVA_SCRIPT_AT_BREAKPOINT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeRunJavaScriptAtBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6273)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), UniquePtrDebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest>, UniquePtrDebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest>(TestFactoryImpl::<DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest>::new_debug_test_terminate_on_resume_run_java_script_at_breakpoint_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeRunJavaScriptAtBreakpoint".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6273)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), UniquePtrDebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest>(TestFactoryImpl::<DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest>::new_debug_test_terminate_on_resume_run_java_script_at_breakpoint_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20548,7 +19404,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_RUN_JAVA_SCRIPT_AT_BREAKPOINT_TEST_VTA
     rt::VTable<DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTestVtable {
         destroy: DebugTestTerminateOnResumeRunJavaScriptAtBreakpointTest::destroy,
         delete: |p0| unsafe {
@@ -20571,11 +19427,7 @@ pub struct DebugTestTerminateOnResumeAtExceptionTest {
 impl DebugTestTerminateOnResumeAtExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(LocalContext::isolate(env), true, true);
@@ -20587,28 +19439,24 @@ impl DebugTestTerminateOnResumeAtExceptionTest {
             let source: *const i8 = c"throw new Error(); while(true){};".as_ptr();
             rt::scoped!(
                 ScriptCompilerSource,
-                script_source = ScriptCompilerSource::new(
-                    v8_str(source),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
-                )
+                script_source = ScriptCompilerSource::new(v8_str(source), ptr::null_mut(), ptr::null_mut())
             );
-            let foo = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let foo = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 LocalContext::local(env),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -20626,7 +19474,7 @@ impl DebugTestTerminateOnResumeAtExceptionTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20635,7 +19483,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_EXCEPTION_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_exception_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6310)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), UniquePtrDebugTestTerminateOnResumeAtExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtExceptionTest>, UniquePtrDebugTestTerminateOnResumeAtExceptionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtExceptionTest>::new_debug_test_terminate_on_resume_at_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6310)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), UniquePtrDebugTestTerminateOnResumeAtExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtExceptionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtExceptionTest>::new_debug_test_terminate_on_resume_at_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20667,7 +19515,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_EXCEPTION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestTerminateOnResumeAtExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtExceptionTestVtable {
         destroy: DebugTestTerminateOnResumeAtExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -20691,11 +19539,7 @@ impl DebugTestTerminateOnResumeAtBreakOnEntryTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).verify_get_js_builtin_state, false);
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegateOptions::None);
@@ -20703,7 +19547,7 @@ impl DebugTestTerminateOnResumeAtBreakOnEntryTest {
         {
             rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(env)));
             let builtin = compile_run_str(c"String.prototype.repeat".as_ptr()).as_function();
-            set_break_point(builtin, 0, std::ptr::null::<i8>());
+            set_break_point(builtin, 0, ptr::null());
             let val = compile_run_str(c"'b'.repeat(10)".as_ptr());
             check_eq!(
                 SetTerminateOnResumeDelegate::break_count(&raw const delegate),
@@ -20721,7 +19565,7 @@ impl DebugTestTerminateOnResumeAtBreakOnEntryTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20731,7 +19575,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_break_on_entry_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakOnEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6340)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtBreakOnEntryTest>, UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakOnEntryTest>::new_debug_test_terminate_on_resume_at_break_on_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakOnEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6340)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakOnEntryTest>::new_debug_test_terminate_on_resume_at_break_on_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20763,7 +19607,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_TEST_VTABLE: rt::Con
     rt::VTable<DebugTestTerminateOnResumeAtBreakOnEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtBreakOnEntryTestVtable {
         destroy: DebugTestTerminateOnResumeAtBreakOnEntryTest::destroy,
         delete: |p0| unsafe {
@@ -20786,11 +19630,7 @@ pub struct DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest {
 impl DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegateOptions::None);
@@ -20806,7 +19646,7 @@ impl DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest {
                 0,
                 c"delegate.break_count() == 0"
             );
-            set_break_point(foo, 0, std::ptr::null::<i8>());
+            set_break_point(foo, 0, ptr::null());
             let val = compile_run_str(c"foo(1)".as_ptr());
             check_eq!(
                 SetTerminateOnResumeDelegate::break_count(&raw const delegate),
@@ -20824,7 +19664,7 @@ impl DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20835,7 +19675,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_USER_DEFINED_FUNCTIO
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_break_on_entry_user_defined_function_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_USER_DEFINED_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakOnEntryUserDefinedFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6364)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest>, UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest>::new_debug_test_terminate_on_resume_at_break_on_entry_user_defined_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtBreakOnEntryUserDefinedFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6364)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest>::new_debug_test_terminate_on_resume_at_break_on_entry_user_defined_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20870,7 +19710,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_BREAK_ON_ENTRY_USER_DEFINED_FUNCTIO
     rt::VTable<DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTestVtable {
         destroy: DebugTestTerminateOnResumeAtBreakOnEntryUserDefinedFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -20893,11 +19733,7 @@ pub struct DebugTestTerminateOnResumeAtUnhandledRejectionTest {
 impl DebugTestTerminateOnResumeAtUnhandledRejectionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(LocalContext::isolate(env), true, true);
@@ -20912,11 +19748,11 @@ impl DebugTestTerminateOnResumeAtUnhandledRejectionTest {
                 c"foo".as_ptr(),
             );
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -20934,7 +19770,7 @@ impl DebugTestTerminateOnResumeAtUnhandledRejectionTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -20944,7 +19780,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_unhandled_rejection_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtUnhandledRejection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6392)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtUnhandledRejectionTest>, UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtUnhandledRejectionTest>::new_debug_test_terminate_on_resume_at_unhandled_rejection_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtUnhandledRejection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6392)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtUnhandledRejectionTest>::new_debug_test_terminate_on_resume_at_unhandled_rejection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -20977,7 +19813,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_TEST_VTABLE: rt
     rt::VTable<DebugTestTerminateOnResumeAtUnhandledRejectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtUnhandledRejectionTestVtable {
         destroy: DebugTestTerminateOnResumeAtUnhandledRejectionTest::destroy,
         delete: |p0| unsafe {
@@ -20997,32 +19833,26 @@ pub const DATA_TAG: u16 = 21;
 
 pub unsafe fn reject_promise_through_cpp_internal(info: *const FunctionCallbackInfo<Value>, silent: bool) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    let data = External::value(
-        Local::<External>::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()),
-        DATA_TAG,
-    ) as *mut pair<*mut Isolate, *mut LocalContext>;
-    let value1 = v8_primitive::String::new_from_utf8_literal_with_type::<4, 4>(
+    let data = External::value(Local::arrow(&FunctionCallbackInfo::<Value>::data_v2(info).as_external()), DATA_TAG)
+        as *mut pair<*mut Isolate, *mut LocalContext>;
+    let value1 = v8_primitive::String::new_from_utf8_literal_with_type::<4, _>(
         (*data).first,
         rt::literal(b"foo\0"),
         NewStringType::Normal,
     );
-    let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(LocalContext::local(
-        (*data).second,
-    )));
-    let promise = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver));
-    let _cmp =
-        cmp_eq_impl_promise_state(Promise::state(Local::<Promise>::arrow(&raw const promise)), PromiseState::Pending);
+    let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(LocalContext::local((*data).second)));
+    let promise = PromiseResolver::get_promise(Local::arrow(&raw const resolver));
+    let _cmp = cmp_eq_impl_promise_state(Promise::state(Local::arrow(&raw const promise)), PromiseState::Pending);
     rt::check!(_cmp, v8_fatal, c"promise->State() == v8::Promise::PromiseState::kPending");
     if silent {
-        Promise::mark_as_silent(Local::<Promise>::arrow(&raw const promise));
+        Promise::mark_as_silent(Local::arrow(&raw const promise));
     }
-    Maybe::<bool>::to_checked(&PromiseResolver::reject(
-        Local::<PromiseResolver>::arrow(&raw const resolver),
+    Maybe::to_checked(&PromiseResolver::reject(
+        Local::arrow(&raw const resolver),
         LocalContext::local((*data).second),
-        Local::<Value>::from_local(value1),
+        Local::from_local(value1),
     ));
-    let _cmp =
-        cmp_eq_impl_promise_state(Promise::state(Local::<Promise>::arrow(&raw const promise)), PromiseState::Rejected);
+    let _cmp = cmp_eq_impl_promise_state(Promise::state(Local::arrow(&raw const promise)), PromiseState::Rejected);
     rt::check!(_cmp, v8_fatal, c"promise->State() == v8::Promise::PromiseState::kRejected");
 }
 
@@ -21043,34 +19873,30 @@ pub struct DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest {
 impl DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(isolate, true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegateOptions::None);
-        let mut data = make_pair::<*mut Isolate, *mut LocalContext>(isolate, env);
+        let mut data = make_pair(isolate, env);
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // We want to trigger a breakpoint upon Promise rejection, but we will only
         // get the callback if there is at least one JavaScript frame in the stack.
-        let func = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let func = MaybeLocal::to_local_checked(&mut Function::make(
             LocalContext::local(env),
             Some(reject_promise_through_cpp),
-            Local::<Data>::from_local_external(External::make(isolate, &raw mut data as *mut rt::c_void, DATA_TAG)),
+            Local::from_local_external(External::make(isolate, &raw mut data as *mut rt::c_void, DATA_TAG)),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
-                Local::<Value>::from_local_function(func)
+                Local::from_local(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
+                Local::from_local_function(func)
             )),
             c"env->Global() ->Set(env.local(), v8_str(\"RejectPromiseThroughCpp\"), func) .FromJust()"
         );
@@ -21082,7 +19908,7 @@ impl DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest {
             c"delegate.exception_thrown_count() == 1"
         );
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -21092,7 +19918,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_CPP_IMPL_TEST_T
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_unhandled_rejection_cpp_impl_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_CPP_IMPL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtUnhandledRejectionCppImpl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6457)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest>, UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest>::new_debug_test_terminate_on_resume_at_unhandled_rejection_cpp_impl_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtUnhandledRejectionCppImpl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6457)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest>::new_debug_test_terminate_on_resume_at_unhandled_rejection_cpp_impl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21126,7 +19952,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_UNHANDLED_REJECTION_CPP_IMPL_TEST_V
     rt::VTable<DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTestVtable {
         destroy: DebugTestTerminateOnResumeAtUnhandledRejectionCppImplTest::destroy,
         delete: |p0| unsafe {
@@ -21149,36 +19975,32 @@ pub struct DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest {
 impl DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(isolate, true, true);
         let mut delegate = SetTerminateOnResumeDelegate::new(SetTerminateOnResumeDelegateOptions::None);
-        let mut data = make_pair::<*mut Isolate, *mut LocalContext>(isolate, env);
+        let mut data = make_pair(isolate, env);
         set_debug_delegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         // We want to reject in a way that would trigger a breakpoint if it were
         // not silenced (as in TerminateOnResumeAtUnhandledRejectionCppImpl), but
         // that would also require that there is at least one JavaScript frame
         // on the stack.
-        let func = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let func = MaybeLocal::to_local_checked(&mut Function::make(
             LocalContext::local(env),
             Some(silent_reject_promise_through_cpp),
-            Local::<Data>::from_local_external(External::make(isolate, &raw mut data as *mut rt::c_void, DATA_TAG)),
+            Local::from_local_external(External::make(isolate, &raw mut data as *mut rt::c_void, DATA_TAG)),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
         check!(
-            Maybe::<bool>::from_just_move(&mut Object::set(
-                Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+            Maybe::from_just_move(&mut Object::set(
+                Local::arrow(&Context::global(LocalContext::arrow(env))),
                 LocalContext::local(env),
-                Local::<Value>::from_local(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
-                Local::<Value>::from_local_function(func)
+                Local::from_local(v8_str(c"RejectPromiseThroughCpp".as_ptr())),
+                Local::from_local_function(func)
             )),
             c"env->Global() ->Set(env.local(), v8_str(\"RejectPromiseThroughCpp\"), func) .FromJust()"
         );
@@ -21190,7 +20012,7 @@ impl DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest {
             c"delegate.exception_thrown_count() == 0"
         );
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -21201,7 +20023,7 @@ pub static DEBUG_TEST_NO_TERMINATE_ON_RESUME_AT_SILENT_UNHANDLED_REJECTION_CPP_I
 
 pub unsafe fn start_debug_test_no_terminate_on_resume_at_silent_unhandled_rejection_cpp_impl_test_test_info() {
     *DEBUG_TEST_NO_TERMINATE_ON_RESUME_AT_SILENT_UNHANDLED_REJECTION_CPP_IMPL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6485)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), UniquePtrDebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest>, UniquePtrDebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest>(TestFactoryImpl::<DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest>::new_debug_test_no_terminate_on_resume_at_silent_unhandled_rejection_cpp_impl_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6485)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), UniquePtrDebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest>(TestFactoryImpl::<DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest>::new_debug_test_no_terminate_on_resume_at_silent_unhandled_rejection_cpp_impl_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21236,7 +20058,7 @@ pub static DEBUG_TEST_NO_TERMINATE_ON_RESUME_AT_SILENT_UNHANDLED_REJECTION_CPP_I
     rt::VTable<DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTestVtable {
         destroy: DebugTestNoTerminateOnResumeAtSilentUnhandledRejectionCppImplTest::destroy,
         delete: |p0| unsafe {
@@ -21261,11 +20083,7 @@ pub struct DebugTestTerminateOnResumeFromMicrotaskTest {
 impl DebugTestTerminateOnResumeFromMicrotaskTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         let mut delegate = SetTerminateOnResumeDelegate::new(
@@ -21281,19 +20099,19 @@ impl DebugTestTerminateOnResumeFromMicrotaskTest {
                 c"function foo(){ Promise.reject(); while (true) {} }".as_ptr(),
                 c"foo".as_ptr(),
             );
-            let microtask_queue = Context::get_microtask_queue(Local::<Context>::arrow(&LocalContext::local(env)));
-            microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
-                microtask_queue as *mut microtask_queue::MicrotaskQueue,
+            let microtask_queue = Context::get_microtask_queue(Local::arrow(&LocalContext::local(env)));
+            MicrotaskQueue::enqueue_microtask_isolate(
+                microtask_queue as *mut MicrotaskQueue,
                 LocalContext::isolate(env),
                 foo,
             );
-            microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
-                microtask_queue as *mut microtask_queue::MicrotaskQueue,
+            MicrotaskQueue::enqueue_microtask_isolate(
+                microtask_queue as *mut MicrotaskQueue,
                 LocalContext::isolate(env),
-                MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+                MaybeLocal::to_local_checked(&mut Function::make(
                     LocalContext::local(env),
                     Some(unreachable_microtask),
-                    Local::<Data>::new(),
+                    Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
@@ -21301,7 +20119,7 @@ impl DebugTestTerminateOnResumeFromMicrotaskTest {
             );
             let _cmp = cmp_eq_impl_isize_3(
                 2,
-                microtask_queue::MicrotaskQueue::size(NativeContext::microtask_queue(
+                MicrotaskQueue::size(NativeContext::microtask_queue(
                     isolate::Isolate::native_context(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                         .arrow()
                         .arrow(),
@@ -21311,7 +20129,7 @@ impl DebugTestTerminateOnResumeFromMicrotaskTest {
             MicrotasksScope::perform_checkpoint(LocalContext::isolate(env));
             let _cmp = cmp_eq_impl_isize_3(
                 0,
-                microtask_queue::MicrotaskQueue::size(NativeContext::microtask_queue(
+                MicrotaskQueue::size(NativeContext::microtask_queue(
                     isolate::Isolate::native_context(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                         .arrow()
                         .arrow(),
@@ -21331,7 +20149,7 @@ impl DebugTestTerminateOnResumeFromMicrotaskTest {
             );
         }
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -21340,7 +20158,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_FROM_MICROTASK_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_terminate_on_resume_from_microtask_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_FROM_MICROTASK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeFromMicrotask".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6522)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), UniquePtrDebugTestTerminateOnResumeFromMicrotaskTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeFromMicrotaskTest>, UniquePtrDebugTestTerminateOnResumeFromMicrotaskTest>(TestFactoryImpl::<DebugTestTerminateOnResumeFromMicrotaskTest>::new_debug_test_terminate_on_resume_from_microtask_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeFromMicrotask".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6522)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), UniquePtrDebugTestTerminateOnResumeFromMicrotaskTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeFromMicrotaskTest>(TestFactoryImpl::<DebugTestTerminateOnResumeFromMicrotaskTest>::new_debug_test_terminate_on_resume_from_microtask_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21372,7 +20190,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_FROM_MICROTASK_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestTerminateOnResumeFromMicrotaskTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeFromMicrotaskTestVtable {
         destroy: DebugTestTerminateOnResumeFromMicrotaskTest::destroy,
         delete: |p0| unsafe {
@@ -21434,7 +20252,7 @@ impl rt::Destroy for FutexInterruptionThread {
 pub static FUTEX_INTERRUPTION_THREAD_VTABLE: rt::Const<(rt::VTable<FutexInterruptionThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FutexInterruptionThreadVtable {
             destroy: FutexInterruptionThread::destroy,
             delete: |p0| unsafe {
@@ -21521,7 +20339,7 @@ impl rt::Destroy for SemaphoreTriggerOnBreak {
 pub static SEMAPHORE_TRIGGER_ON_BREAK_VTABLE: rt::Const<(rt::VTable<SemaphoreTriggerOnBreakVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemaphoreTriggerOnBreakVtable {
             destroy: SemaphoreTriggerOnBreak::destroy,
             delete: |p0| unsafe {
@@ -21577,11 +20395,7 @@ pub struct DebugTestTerminateOnResumeFromOtherThreadTest {
 impl DebugTestTerminateOnResumeFromOtherThreadTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(LocalContext::isolate(env), true, true);
@@ -21601,28 +20415,24 @@ impl DebugTestTerminateOnResumeFromOtherThreadTest {
             let source: *const i8 = c"debugger; while(true){};".as_ptr();
             rt::scoped!(
                 ScriptCompilerSource,
-                script_source = ScriptCompilerSource::new(
-                    v8_str(source),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
-                )
+                script_source = ScriptCompilerSource::new(v8_str(source), ptr::null_mut(), ptr::null_mut())
             );
-            let foo = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let foo = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 LocalContext::local(env),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -21631,7 +20441,7 @@ impl DebugTestTerminateOnResumeFromOtherThreadTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -21641,7 +20451,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_FROM_OTHER_THREAD_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_debug_test_terminate_on_resume_from_other_thread_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6600)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), UniquePtrDebugTestTerminateOnResumeFromOtherThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeFromOtherThreadTest>, UniquePtrDebugTestTerminateOnResumeFromOtherThreadTest>(TestFactoryImpl::<DebugTestTerminateOnResumeFromOtherThreadTest>::new_debug_test_terminate_on_resume_from_other_thread_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeFromOtherThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6600)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), UniquePtrDebugTestTerminateOnResumeFromOtherThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeFromOtherThreadTest>(TestFactoryImpl::<DebugTestTerminateOnResumeFromOtherThreadTest>::new_debug_test_terminate_on_resume_from_other_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21673,7 +20483,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_FROM_OTHER_THREAD_TEST_VTABLE: rt::Con
     rt::VTable<DebugTestTerminateOnResumeFromOtherThreadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeFromOtherThreadTestVtable {
         destroy: DebugTestTerminateOnResumeFromOtherThreadTest::destroy,
         delete: |p0| unsafe {
@@ -21709,7 +20519,7 @@ impl InterruptionBreakRightNow {
     pub unsafe fn run(this: *mut Self) {
         // Wait a bit before terminating.
         OS::sleep(TimeDelta::from_milliseconds(100));
-        Isolate::request_interrupt((*this).isolate, Some(Self::break_right_now), std::ptr::null_mut::<rt::c_void>());
+        Isolate::request_interrupt((*this).isolate, Some(Self::break_right_now), ptr::null_mut());
     }
 
     #[inline]
@@ -21736,7 +20546,7 @@ impl rt::Destroy for InterruptionBreakRightNow {
 pub static INTERRUPTION_BREAK_RIGHT_NOW_VTABLE: rt::Const<(rt::VTable<InterruptionBreakRightNowVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InterruptionBreakRightNowVtable {
             destroy: InterruptionBreakRightNow::destroy,
             delete: |p0| unsafe {
@@ -21758,11 +20568,7 @@ pub struct DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest {
 impl DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         change_break_on_exception(LocalContext::isolate(env), true, true);
@@ -21775,29 +20581,25 @@ impl DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest {
             let source: *const i8 = c"while(true){}".as_ptr();
             rt::scoped!(
                 ScriptCompilerSource,
-                script_source = ScriptCompilerSource::new(
-                    v8_str(source),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
-                )
+                script_source = ScriptCompilerSource::new(v8_str(source), ptr::null_mut(), ptr::null_mut())
             );
-            let foo = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let foo = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 LocalContext::local(env),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
             check!(Thread::start(timeout_thread as *mut Thread), c"timeout_thread.Start()");
             let val = Function::call(
-                Local::<Function>::arrow(&raw const foo),
+                Local::arrow(&raw const foo),
                 context,
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             );
             check!(val.is_empty(), c"val.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
@@ -21810,7 +20612,7 @@ impl DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest {
         // Exiting the TryCatch brought the isolate back to a state where JavaScript
         // can be executed.
         expect_int32(c"1 + 1".as_ptr(), 2);
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -21820,7 +20622,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_INTERRUPT_FROM_OTHER_THREAD_TEST_TE
 
 pub unsafe fn start_debug_test_terminate_on_resume_at_interrupt_from_other_thread_test_test_info() {
     *DEBUG_TEST_TERMINATE_ON_RESUME_AT_INTERRUPT_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtInterruptFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6656)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), UniquePtrDebugTestTerminateOnResumeAtInterruptFromOtherThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest>, UniquePtrDebugTestTerminateOnResumeAtInterruptFromOtherThreadTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest>::new_debug_test_terminate_on_resume_at_interrupt_from_other_thread_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnResumeAtInterruptFromOtherThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6656)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), UniquePtrDebugTestTerminateOnResumeAtInterruptFromOtherThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestTerminateOnResumeAtInterruptFromOtherThreadTest>(TestFactoryImpl::<DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest>::new_debug_test_terminate_on_resume_at_interrupt_from_other_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21854,7 +20656,7 @@ pub static DEBUG_TEST_TERMINATE_ON_RESUME_AT_INTERRUPT_FROM_OTHER_THREAD_TEST_VT
     rt::VTable<DebugTestTerminateOnResumeAtInterruptFromOtherThreadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestTerminateOnResumeAtInterruptFromOtherThreadTestVtable {
         destroy: DebugTestTerminateOnResumeAtInterruptFromOtherThreadTest::destroy,
         delete: |p0| unsafe {
@@ -21877,11 +20679,7 @@ pub struct DebugTestCreateMessageFromOldExceptionTest {
 impl DebugTestCreateMessageFromOldExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            context = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            context = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
         Isolate::set_capture_stack_trace_for_uncaught_exceptions(
@@ -21896,37 +20694,37 @@ impl DebugTestCreateMessageFromOldExceptionTest {
             check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
             TryCatch::exception(try_catch)
         };
-        check!(Value::is_object(Local::<Value>::arrow(&raw const error)), c"error->IsObject()");
+        check!(Value::is_object(Local::arrow(&raw const error)), c"error->IsObject()");
         let message = create_message_from_exception(LocalContext::isolate(context), error);
         check!(!message.base.base.is_empty(), c"!message.IsEmpty()");
         check_eq!(
             3,
-            Maybe::<i32>::from_just_move(&mut Message::get_line_number(
-                Local::<Message>::arrow(&raw const message),
+            Maybe::from_just_move(&mut Message::get_line_number(
+                Local::arrow(&raw const message),
                 LocalContext::local(context)
             )),
             c"3 == message->GetLineNumber(context.local()).FromJust()"
         );
         check_eq!(
             16,
-            Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
-                Local::<Message>::arrow(&raw const message),
+            Maybe::from_just_move(&mut Message::get_start_column_with_context(
+                Local::arrow(&raw const message),
                 LocalContext::local(context)
             )),
             c"16 == message->GetStartColumn(context.local()).FromJust()"
         );
-        let mut stack_trace = Message::get_stack_trace(Local::<Message>::arrow(&raw const message));
+        let mut stack_trace = Message::get_stack_trace(Local::arrow(&raw const message));
         check!(!stack_trace.base.base.is_empty(), c"!stackTrace.IsEmpty()");
         check_eq!(
             2,
-            StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack_trace)),
+            StackTrace::get_frame_count(Local::arrow(&raw const stack_trace)),
             c"2 == stackTrace->GetFrameCount()"
         );
         stack_trace = Exception::get_stack_trace(error);
         check!(!stack_trace.base.base.is_empty(), c"!stackTrace.IsEmpty()");
         check_eq!(
             2,
-            StackTrace::get_frame_count(Local::<StackTrace>::arrow(&raw const stack_trace)),
+            StackTrace::get_frame_count(Local::arrow(&raw const stack_trace)),
             c"2 == stackTrace->GetFrameCount()"
         );
     }
@@ -21936,7 +20734,7 @@ pub static DEBUG_TEST_CREATE_MESSAGE_FROM_OLD_EXCEPTION_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_test_create_message_from_old_exception_test_test_info() {
     *DEBUG_TEST_CREATE_MESSAGE_FROM_OLD_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateMessageFromOldException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6696)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), UniquePtrDebugTestCreateMessageFromOldExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCreateMessageFromOldExceptionTest>, UniquePtrDebugTestCreateMessageFromOldExceptionTest>(TestFactoryImpl::<DebugTestCreateMessageFromOldExceptionTest>::new_debug_test_create_message_from_old_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateMessageFromOldException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6696)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), UniquePtrDebugTestCreateMessageFromOldExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCreateMessageFromOldExceptionTest>(TestFactoryImpl::<DebugTestCreateMessageFromOldExceptionTest>::new_debug_test_create_message_from_old_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -21968,7 +20766,7 @@ pub static DEBUG_TEST_CREATE_MESSAGE_FROM_OLD_EXCEPTION_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCreateMessageFromOldExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCreateMessageFromOldExceptionTestVtable {
         destroy: DebugTestCreateMessageFromOldExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -21991,11 +20789,7 @@ pub struct DebugTestCreateMessageDoesNotInspectStackTest {
 impl DebugTestCreateMessageDoesNotInspectStackTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            context = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            context = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
         // Do not enable Isolate::set_capture_stack_trace_for_uncaught_exceptions.
@@ -22007,7 +20801,7 @@ impl DebugTestCreateMessageDoesNotInspectStackTest {
             TryCatch::exception(try_catch)
         };
         // The caught error should not have a stack trace attached.
-        check!(Value::is_object(Local::<Value>::arrow(&raw const error)), c"error->IsObject()");
+        check!(Value::is_object(Local::arrow(&raw const error)), c"error->IsObject()");
         check!(
             Exception::get_stack_trace(error).base.base.is_empty(),
             c"v8::Exception::GetStackTrace(error).IsEmpty()"
@@ -22016,7 +20810,7 @@ impl DebugTestCreateMessageDoesNotInspectStackTest {
         let message = create_message_from_exception(LocalContext::isolate(context), error);
         check!(!message.base.base.is_empty(), c"!message.IsEmpty()");
         check!(
-            Message::get_stack_trace(Local::<Message>::arrow(&raw const message)).base.base.is_empty(),
+            Message::get_stack_trace(Local::arrow(&raw const message)).base.base.is_empty(),
             c"message->GetStackTrace().IsEmpty()"
         );
     }
@@ -22027,7 +20821,7 @@ pub static DEBUG_TEST_CREATE_MESSAGE_DOES_NOT_INSPECT_STACK_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_debug_test_create_message_does_not_inspect_stack_test_test_info() {
     *DEBUG_TEST_CREATE_MESSAGE_DOES_NOT_INSPECT_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateMessageDoesNotInspectStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6732)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), UniquePtrDebugTestCreateMessageDoesNotInspectStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCreateMessageDoesNotInspectStackTest>, UniquePtrDebugTestCreateMessageDoesNotInspectStackTest>(TestFactoryImpl::<DebugTestCreateMessageDoesNotInspectStackTest>::new_debug_test_create_message_does_not_inspect_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateMessageDoesNotInspectStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6732)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), UniquePtrDebugTestCreateMessageDoesNotInspectStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCreateMessageDoesNotInspectStackTest>(TestFactoryImpl::<DebugTestCreateMessageDoesNotInspectStackTest>::new_debug_test_create_message_does_not_inspect_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22059,7 +20853,7 @@ pub static DEBUG_TEST_CREATE_MESSAGE_DOES_NOT_INSPECT_STACK_TEST_VTABLE: rt::Con
     rt::VTable<DebugTestCreateMessageDoesNotInspectStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCreateMessageDoesNotInspectStackTestVtable {
         destroy: DebugTestCreateMessageDoesNotInspectStackTest::destroy,
         delete: |p0| unsafe {
@@ -22082,10 +20876,10 @@ pub unsafe fn start_message_from_rethrow_callback() {
 pub unsafe fn rethrow_callback(info: *const FunctionCallbackInfo<Value>) {
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
     rt::object!(try_catch = TryCatch::construct(isolate));
-    Isolate::throw_error::<6, 6>(isolate, rt::literal(b"Error\0"));
+    Isolate::throw_error::<6, _>(isolate, rt::literal(b"Error\0"));
     check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     check!(!TryCatch::message(try_catch).base.base.is_empty(), c"!try_catch.Message().IsEmpty()");
-    PersistentBase::<Message>::reset_with_isolate(
+    PersistentBase::reset_with_isolate(
         MESSAGE_FROM_RETHROW_CALLBACK.p() as *mut PersistentBase<Message>,
         isolate,
         &TryCatch::message(try_catch),
@@ -22145,7 +20939,7 @@ pub static CLEAR_PENDING_MESSAGE_ON_EXCEPTION_DELEGATE_VTABLE: rt::Const<(
     rt::VTable<ClearPendingMessageOnExceptionDelegateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ClearPendingMessageOnExceptionDelegateVtable {
         destroy: ClearPendingMessageOnExceptionDelegate::destroy,
         delete: |p0| unsafe {
@@ -22201,11 +20995,7 @@ pub struct DebugTestDebugRethrowMessageClobberTest {
 impl DebugTestDebugRethrowMessageClobberTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -22215,36 +21005,35 @@ impl DebugTestDebugRethrowMessageClobberTest {
         let function_template = FunctionTemplate::make(
             LocalContext::isolate(env),
             Some(rethrow_callback),
-            Local::<Data>::new(),
-            Local::<Signature>::new(),
+            Local::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
         );
-        let function = MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::<FunctionTemplate>::arrow(&raw const function_template),
+        let function = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
+            Local::arrow(&raw const function_template),
             LocalContext::local(env),
         ));
-        Maybe::<bool>::to_checked(&Object::set(
-            Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
+        Maybe::to_checked(&Object::set(
+            Local::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
-            Local::<Value>::from_local(v8_str(c"f".as_ptr())),
-            Local::<Value>::from_local_function(function),
+            Local::from_local(v8_str(c"f".as_ptr())),
+            Local::from_local_function(function),
         ));
         rt::object!(try_catch = TryCatch::construct(isolate));
         compile_run_str(c"f();".as_ptr());
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         check!(!TryCatch::message(try_catch).base.base.is_empty(), c"!try_catch.Message().IsEmpty()");
-        let expected_msg =
-            Utils::open_persistent::<Message>(MESSAGE_FROM_RETHROW_CALLBACK.p() as *const PersistentBase<Message>);
-        let caught_msg = Utils::open_handle_message(Local::<Message>::deref(&TryCatch::message(try_catch)));
-        let _cmp = cmp_eq_impl_object_2::<JSMessageObject>(expected_msg.deref_object(), caught_msg.deref());
+        let expected_msg = Utils::open_persistent(MESSAGE_FROM_RETHROW_CALLBACK.p() as *const PersistentBase<Message>);
+        let caught_msg = Utils::open_handle_message(Local::deref(&TryCatch::message(try_catch)));
+        let _cmp = cmp_eq_impl_object_2(expected_msg.deref_object(), caught_msg.deref());
         rt::check!(_cmp, v8_fatal, c"*expected_msg == *caught_msg");
-        PersistentBase::<Message>::reset(MESSAGE_FROM_RETHROW_CALLBACK.p() as *mut PersistentBase<Message>);
+        PersistentBase::reset(MESSAGE_FROM_RETHROW_CALLBACK.p() as *mut PersistentBase<Message>);
     }
 }
 
@@ -22252,7 +21041,7 @@ pub static DEBUG_TEST_DEBUG_RETHROW_MESSAGE_CLOBBER_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_debug_rethrow_message_clobber_test_test_info() {
     *DEBUG_TEST_DEBUG_RETHROW_MESSAGE_CLOBBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugRethrowMessageClobber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6786)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), UniquePtrDebugTestDebugRethrowMessageClobberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugRethrowMessageClobberTest>, UniquePtrDebugTestDebugRethrowMessageClobberTest>(TestFactoryImpl::<DebugTestDebugRethrowMessageClobberTest>::new_debug_test_debug_rethrow_message_clobber_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugRethrowMessageClobber".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6786)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), UniquePtrDebugTestDebugRethrowMessageClobberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugRethrowMessageClobberTest>(TestFactoryImpl::<DebugTestDebugRethrowMessageClobberTest>::new_debug_test_debug_rethrow_message_clobber_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22284,7 +21073,7 @@ pub static DEBUG_TEST_DEBUG_RETHROW_MESSAGE_CLOBBER_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugRethrowMessageClobberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugRethrowMessageClobberTestVtable {
         destroy: DebugTestDebugRethrowMessageClobberTest::destroy,
         delete: |p0| unsafe {
@@ -22358,7 +21147,7 @@ pub struct ScopeListenerVtable {
 
 pub static SCOPE_LISTENER_VTABLE: rt::Const<(rt::VTable<ScopeListenerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScopeListenerVtable {
         destroy: ScopeListener::destroy,
         delete: |p0| unsafe {
@@ -22414,11 +21203,7 @@ pub struct DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest {
 impl DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -22427,7 +21212,7 @@ impl DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest {
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         compile_run_str(c"\n    function foo() { debugger; }\n    foo();\n  ".as_ptr());
         // Get rid of the debug event listener.
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -22438,7 +21223,7 @@ pub static DEBUG_TEST_SCOPE_ITERATOR_DOES_NOT_CREATE_BLOCKLIST_FOR_SCRIPT_SCOPE_
 
 pub unsafe fn start_debug_test_scope_iterator_does_not_create_blocklist_for_script_scope_test_test_info() {
     *DEBUG_TEST_SCOPE_ITERATOR_DOES_NOT_CREATE_BLOCKLIST_FOR_SCRIPT_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeIteratorDoesNotCreateBlocklistForScriptScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6838)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), UniquePtrDebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest>, UniquePtrDebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest>(TestFactoryImpl::<DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest>::new_debug_test_scope_iterator_does_not_create_blocklist_for_script_scope_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScopeIteratorDoesNotCreateBlocklistForScriptScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6838)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), UniquePtrDebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest>(TestFactoryImpl::<DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest>::new_debug_test_scope_iterator_does_not_create_blocklist_for_script_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22473,7 +21258,7 @@ pub static DEBUG_TEST_SCOPE_ITERATOR_DOES_NOT_CREATE_BLOCKLIST_FOR_SCRIPT_SCOPE_
     rt::VTable<DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTestVtable {
         destroy: DebugTestScopeIteratorDoesNotCreateBlocklistForScriptScopeTest::destroy,
         delete: |p0| unsafe {
@@ -22513,7 +21298,7 @@ impl DebugEvaluateListener {
     ) {
         let isolate = Isolate::get_current();
         rt::scoped!(unique_ptr<StackTraceIterator, default_delete<StackTraceIterator>>, it = StackTraceIterator::create(isolate, 0));
-        let result = MaybeLocal::<Value>::to_local_checked(&mut DebugStackTraceIterator::evaluate(
+        let result = MaybeLocal::<Value>::to_local_checked_value(&mut DebugStackTraceIterator::evaluate(
             it.arrow() as *mut DebugStackTraceIterator,
             v8_str_isolate(isolate, c"x".as_ptr()),
             /* throw_on_side_effect */ false,
@@ -22521,8 +21306,8 @@ impl DebugEvaluateListener {
         ));
         let _cmp = cmp_eq_impl_isize_3(
             42,
-            Integer::value(Local::<Integer>::arrow(&MaybeLocal::<Integer>::to_local_checked(&mut Value::to_integer(
-                Local::<Value>::arrow(&raw const result),
+            Integer::value(Local::arrow(&MaybeLocal::to_local_checked(&mut Value::to_integer(
+                Local::arrow(&raw const result),
                 context,
             )))),
         );
@@ -22548,7 +21333,7 @@ pub struct DebugEvaluateListenerVtable {
 pub static DEBUG_EVALUATE_LISTENER_VTABLE: rt::Const<(rt::VTable<DebugEvaluateListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DebugEvaluateListenerVtable {
             destroy: DebugEvaluateListener::destroy,
             delete: |p0| unsafe {
@@ -22608,11 +21393,7 @@ pub struct DebugTestDebugEvaluateInWrappedScriptTest {
 impl DebugTestDebugEvaluateInWrappedScriptTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -22624,30 +21405,30 @@ impl DebugTestDebugEvaluateInWrappedScriptTest {
                 ScriptCompilerSource,
                 script_source = ScriptCompilerSource::new(
                     v8_str(*DEBUG_TEST_DEBUG_EVALUATE_IN_WRAPPED_SCRIPT_TEST_TEST_BODY_SOURCE.p()),
-                    std::ptr::null_mut::<CachedData>(),
-                    std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                    ptr::null_mut(),
+                    ptr::null_mut()
                 )
             );
-            let fun = MaybeLocal::<Function>::to_local_checked(&mut ScriptCompiler::compile_function(
+            let fun = MaybeLocal::to_local_checked(&mut ScriptCompiler::compile_function(
                 LocalContext::local(env),
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<v8_primitive::String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ));
-            MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-                Local::<Function>::arrow(&raw const fun),
+            MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+                Local::arrow(&raw const fun),
                 LocalContext::local(env),
-                Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+                Local::from_local_object(Context::global(LocalContext::arrow(env))),
                 0,
-                std::ptr::null_mut::<Local<Value>>(),
+                ptr::null_mut(),
             ));
         }
         // Get rid of the debug event listener.
-        set_debug_delegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(LocalContext::isolate(env), ptr::null_mut());
         debug_unittest_check_debugger_unloaded();
     }
 }
@@ -22656,7 +21437,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IN_WRAPPED_SCRIPT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_debug_evaluate_in_wrapped_script_test_test_info() {
     *DEBUG_TEST_DEBUG_EVALUATE_IN_WRAPPED_SCRIPT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateInWrappedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6879)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), UniquePtrDebugTestDebugEvaluateInWrappedScriptTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugEvaluateInWrappedScriptTest>, UniquePtrDebugTestDebugEvaluateInWrappedScriptTest>(TestFactoryImpl::<DebugTestDebugEvaluateInWrappedScriptTest>::new_debug_test_debug_evaluate_in_wrapped_script_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugEvaluateInWrappedScript".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6879)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), UniquePtrDebugTestDebugEvaluateInWrappedScriptTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugEvaluateInWrappedScriptTest>(TestFactoryImpl::<DebugTestDebugEvaluateInWrappedScriptTest>::new_debug_test_debug_evaluate_in_wrapped_script_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22695,7 +21476,7 @@ pub static DEBUG_TEST_DEBUG_EVALUATE_IN_WRAPPED_SCRIPT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestDebugEvaluateInWrappedScriptTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugEvaluateInWrappedScriptTestVtable {
         destroy: DebugTestDebugEvaluateInWrappedScriptTest::destroy,
         delete: |p0| unsafe {
@@ -22721,12 +21502,8 @@ pub struct ConditionListener {
 impl ConditionListener {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self {
-            base: DebugDelegate::new(),
-            breakpoint_id: 0,
-            exception_thrown: false,
-            exception: Local::<Value>::new(),
-        };
+        let mut this =
+            Self { base: DebugDelegate::new(), breakpoint_id: 0, exception_thrown: false, exception: Local::new() };
         this.base.vptr = rt::table!(CONDITION_LISTENER_VTABLE);
         this
     }
@@ -22776,7 +21553,7 @@ pub struct ConditionListenerVtable {
 pub static CONDITION_LISTENER_VTABLE: rt::Const<(rt::VTable<ConditionListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConditionListenerVtable {
             destroy: ConditionListener::destroy,
             delete: |p0| unsafe {
@@ -22827,24 +21604,20 @@ impl DebugTestSuccessfulBreakpointConditionEvaluationEventTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ConditionListener::new();
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         let foo = compile_function_local_context(env, c"function foo() { const x = 5; }".as_ptr(), c"foo".as_ptr());
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, c"true".as_ptr()));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, c"true".as_ptr()));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(1, *BREAK_POINT_HIT_COUNT.p(), c"1 == break_point_hit_count");
         check_eq!(
@@ -22862,7 +21635,7 @@ pub static DEBUG_TEST_SUCCESSFUL_BREAKPOINT_CONDITION_EVALUATION_EVENT_TEST_TEST
 
 pub unsafe fn start_debug_test_successful_breakpoint_condition_evaluation_event_test_test_info() {
     *DEBUG_TEST_SUCCESSFUL_BREAKPOINT_CONDITION_EVALUATION_EVENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SuccessfulBreakpointConditionEvaluationEvent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6929)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), UniquePtrDebugTestSuccessfulBreakpointConditionEvaluationEventTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestSuccessfulBreakpointConditionEvaluationEventTest>, UniquePtrDebugTestSuccessfulBreakpointConditionEvaluationEventTest>(TestFactoryImpl::<DebugTestSuccessfulBreakpointConditionEvaluationEventTest>::new_debug_test_successful_breakpoint_condition_evaluation_event_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SuccessfulBreakpointConditionEvaluationEvent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6929)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), UniquePtrDebugTestSuccessfulBreakpointConditionEvaluationEventTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestSuccessfulBreakpointConditionEvaluationEventTest>(TestFactoryImpl::<DebugTestSuccessfulBreakpointConditionEvaluationEventTest>::new_debug_test_successful_breakpoint_condition_evaluation_event_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22896,7 +21669,7 @@ pub static DEBUG_TEST_SUCCESSFUL_BREAKPOINT_CONDITION_EVALUATION_EVENT_TEST_VTAB
     rt::VTable<DebugTestSuccessfulBreakpointConditionEvaluationEventTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestSuccessfulBreakpointConditionEvaluationEventTestVtable {
         destroy: DebugTestSuccessfulBreakpointConditionEvaluationEventTest::destroy,
         delete: |p0| unsafe {
@@ -22922,24 +21695,20 @@ impl DebugTestFailedBreakpointConditoinEvaluationEventTest {
     pub unsafe fn test_body(this: *mut Self) {
         *BREAK_POINT_HIT_COUNT.p() = 0;
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = ConditionListener::new();
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         let foo = compile_function_local_context(env, c"function foo() { const x = 5; }".as_ptr(), c"foo".as_ptr());
-        let bp = DirectHandle::<BreakPoint>::from_handle(set_break_point(foo, 0, c"bar().".as_ptr()));
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow(&raw const foo),
+        let bp = DirectHandle::from_handle(set_break_point(foo, 0, c"bar().".as_ptr()));
+        MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
+            Local::arrow(&raw const foo),
             LocalContext::local(env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            Local::from_local_object(Context::global(LocalContext::arrow(env))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         ));
         check_eq!(0, *BREAK_POINT_HIT_COUNT.p(), c"0 == break_point_hit_count");
         check_eq!(
@@ -22957,40 +21726,7 @@ pub static DEBUG_TEST_FAILED_BREAKPOINT_CONDITOIN_EVALUATION_EVENT_TEST_TEST_INF
 
 pub unsafe fn start_debug_test_failed_breakpoint_conditoin_evaluation_event_test_test_info() {
     *DEBUG_TEST_FAILED_BREAKPOINT_CONDITOIN_EVALUATION_EVENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FailedBreakpointConditoinEvaluationEvent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                6951,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                6951,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                6951,
-            ),
-            UniquePtrDebugTestFailedBreakpointConditoinEvaluationEventTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestFailedBreakpointConditoinEvaluationEventTest>,
-                    UniquePtrDebugTestFailedBreakpointConditoinEvaluationEventTest,
-                >(TestFactoryImpl::<
-                    DebugTestFailedBreakpointConditoinEvaluationEventTest,
-                >::new_debug_test_failed_breakpoint_conditoin_evaluation_event_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FailedBreakpointConditoinEvaluationEvent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 6951)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6951), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6951), UniquePtrDebugTestFailedBreakpointConditoinEvaluationEventTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestFailedBreakpointConditoinEvaluationEventTest>(TestFactoryImpl::<DebugTestFailedBreakpointConditoinEvaluationEventTest>::new_debug_test_failed_breakpoint_conditoin_evaluation_event_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23026,7 +21762,7 @@ pub static DEBUG_TEST_FAILED_BREAKPOINT_CONDITOIN_EVALUATION_EVENT_TEST_VTABLE: 
     rt::VTable<DebugTestFailedBreakpointConditoinEvaluationEventTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestFailedBreakpointConditoinEvaluationEventTestVtable {
         destroy: DebugTestFailedBreakpointConditoinEvaluationEventTest::destroy,
         delete: |p0| unsafe {
@@ -23075,9 +21811,8 @@ impl ExceptionCatchPredictionChecker {
         // Check that exception is the string 'f' so we know that we are
         // only throwing the intended exception.
         check!(
-            Maybe::<bool>::to_checked(&Value::equals(
-                Local::<v8_primitive::String>::arrow(&v8_str_isolate(Isolate::get_current(), c"f".as_ptr()))
-                    as *const Value,
+            Maybe::to_checked(&Value::equals(
+                Local::arrow(&v8_str_isolate(Isolate::get_current(), c"f".as_ptr())) as *const Value,
                 paused_context,
                 exception
             )),
@@ -23107,7 +21842,7 @@ pub struct ExceptionCatchPredictionCheckerVtable {
 pub static EXCEPTION_CATCH_PREDICTION_CHECKER_VTABLE: rt::Const<(rt::VTable<ExceptionCatchPredictionCheckerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExceptionCatchPredictionCheckerVtable {
             destroy: ExceptionCatchPredictionChecker::destroy,
             delete: |p0| unsafe {
@@ -23161,13 +21896,7 @@ pub static EXCEPTION_CATCH_PREDICTION_CHECKER_VTABLE: rt::Const<(rt::VTable<Exce
 
 pub unsafe fn run_exception_catch_prediction_test(predict_uncaught: bool, code: *const i8) {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut delegate = ExceptionCatchPredictionChecker::new();
@@ -23257,7 +21986,7 @@ pub struct FunctionBlackboxedCheckCounterVtable {
 pub static FUNCTION_BLACKBOXED_CHECK_COUNTER_VTABLE: rt::Const<(rt::VTable<FunctionBlackboxedCheckCounterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FunctionBlackboxedCheckCounterVtable {
             destroy: FunctionBlackboxedCheckCounter::destroy,
             delete: |p0| unsafe {
@@ -23310,21 +22039,15 @@ pub static FUNCTION_BLACKBOXED_CHECK_COUNTER_VTABLE: rt::Const<(rt::VTable<Funct
     },));
 
 pub unsafe fn run_and_ignore(script: Local<Script>, context: Local<Context>) {
-    let mut result = Script::run(Local::<Script>::arrow(&raw const script), context);
+    let mut result = Script::run(Local::arrow(&raw const script), context);
     if !result.is_empty() {
-        MaybeLocal::<Value>::to_local_checked(&raw mut result);
+        MaybeLocal::<Value>::to_local_checked_value(&raw mut result);
     }
 }
 
 pub unsafe fn run_exception_blackbox_check_test(functions_checked: i32, code: *const i8) {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut delegate = FunctionBlackboxedCheckCounter::new();
@@ -23336,10 +22059,10 @@ pub unsafe fn run_exception_blackbox_check_test(functions_checked: i32, code: *c
     // Need to compile this script once and run it multiple times so the call
     // stack doesn't change.
     let context = LocalContext::local(env);
-    let test_script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+    let test_script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
         context,
         v8_str_isolate(isolate, c"test();\n".as_ptr()),
-        std::ptr::null_mut::<ScriptOrigin>(),
+        ptr::null_mut(),
     ));
     run_and_ignore(test_script, context);
     check_eq!(functions_checked, delegate.functions_checked, c"functions_checked == delegate.functions_checked");
@@ -23385,7 +22108,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_WITH_LONG_STAR_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_catch_prediction_with_long_star_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_WITH_LONG_STAR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionWithLongStar".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7093)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), UniquePtrDebugTestCatchPredictionWithLongStarTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionWithLongStarTest>, UniquePtrDebugTestCatchPredictionWithLongStarTest>(TestFactoryImpl::<DebugTestCatchPredictionWithLongStarTest>::new_debug_test_catch_prediction_with_long_star_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionWithLongStar".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7093)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), UniquePtrDebugTestCatchPredictionWithLongStarTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionWithLongStarTest>(TestFactoryImpl::<DebugTestCatchPredictionWithLongStarTest>::new_debug_test_catch_prediction_with_long_star_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23417,7 +22140,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_WITH_LONG_STAR_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCatchPredictionWithLongStarTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionWithLongStarTestVtable {
         destroy: DebugTestCatchPredictionWithLongStarTest::destroy,
         delete: |p0| unsafe {
@@ -23450,7 +22173,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_CAUGHT_TEST_TEST_INFO: r
 
 pub unsafe fn start_debug_test_catch_prediction_inline_exception_caught_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_CAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionInlineExceptionCaught".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7120)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), UniquePtrDebugTestCatchPredictionInlineExceptionCaughtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionInlineExceptionCaughtTest>, UniquePtrDebugTestCatchPredictionInlineExceptionCaughtTest>(TestFactoryImpl::<DebugTestCatchPredictionInlineExceptionCaughtTest>::new_debug_test_catch_prediction_inline_exception_caught_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionInlineExceptionCaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7120)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), UniquePtrDebugTestCatchPredictionInlineExceptionCaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionInlineExceptionCaughtTest>(TestFactoryImpl::<DebugTestCatchPredictionInlineExceptionCaughtTest>::new_debug_test_catch_prediction_inline_exception_caught_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23482,7 +22205,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_CAUGHT_TEST_VTABLE: rt::
     rt::VTable<DebugTestCatchPredictionInlineExceptionCaughtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionInlineExceptionCaughtTestVtable {
         destroy: DebugTestCatchPredictionInlineExceptionCaughtTest::destroy,
         delete: |p0| unsafe {
@@ -23515,40 +22238,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_UNCAUGHT_TEST_TEST_INFO:
 
 pub unsafe fn start_debug_test_catch_prediction_inline_exception_uncaught_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_UNCAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CatchPredictionInlineExceptionUncaught".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                7148,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                7148,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                7148,
-            ),
-            UniquePtrDebugTestCatchPredictionInlineExceptionUncaughtTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestCatchPredictionInlineExceptionUncaughtTest>,
-                    UniquePtrDebugTestCatchPredictionInlineExceptionUncaughtTest,
-                >(TestFactoryImpl::<
-                    DebugTestCatchPredictionInlineExceptionUncaughtTest,
-                >::new_debug_test_catch_prediction_inline_exception_uncaught_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionInlineExceptionUncaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7148)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7148), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7148), UniquePtrDebugTestCatchPredictionInlineExceptionUncaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionInlineExceptionUncaughtTest>(TestFactoryImpl::<DebugTestCatchPredictionInlineExceptionUncaughtTest>::new_debug_test_catch_prediction_inline_exception_uncaught_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23582,7 +22272,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_INLINE_EXCEPTION_UNCAUGHT_TEST_VTABLE: rt
     rt::VTable<DebugTestCatchPredictionInlineExceptionUncaughtTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionInlineExceptionUncaughtTestVtable {
         destroy: DebugTestCatchPredictionInlineExceptionUncaughtTest::destroy,
         delete: |p0| unsafe {
@@ -23618,40 +22308,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_TEST_TEST_INF
 
 pub unsafe fn start_debug_test_catch_prediction_exception_caught_as_promise_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CatchPredictionExceptionCaughtAsPromise".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                7169,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                7169,
-            ),
-            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
-                7169,
-            ),
-            UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<DebugTestCatchPredictionExceptionCaughtAsPromiseTest>,
-                    UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseTest,
-                >(TestFactoryImpl::<
-                    DebugTestCatchPredictionExceptionCaughtAsPromiseTest,
-                >::new_debug_test_catch_prediction_exception_caught_as_promise_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionExceptionCaughtAsPromise".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7169)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7169), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7169), UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseTest>(TestFactoryImpl::<DebugTestCatchPredictionExceptionCaughtAsPromiseTest>::new_debug_test_catch_prediction_exception_caught_as_promise_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23685,7 +22342,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_TEST_VTABLE: 
     rt::VTable<DebugTestCatchPredictionExceptionCaughtAsPromiseTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionExceptionCaughtAsPromiseTestVtable {
         destroy: DebugTestCatchPredictionExceptionCaughtAsPromiseTest::destroy,
         delete: |p0| unsafe {
@@ -23720,7 +22377,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_ASYNC_FUNC
 
 pub unsafe fn start_debug_test_catch_prediction_exception_caught_as_promise_in_async_function_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_ASYNC_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionExceptionCaughtAsPromiseInAsyncFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7215)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest>, UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest>(TestFactoryImpl::<DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest>::new_debug_test_catch_prediction_exception_caught_as_promise_in_async_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionExceptionCaughtAsPromiseInAsyncFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7215)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest>(TestFactoryImpl::<DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest>::new_debug_test_catch_prediction_exception_caught_as_promise_in_async_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23755,7 +22412,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_ASYNC_FUNC
     rt::VTable<DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTestVtable {
         destroy: DebugTestCatchPredictionExceptionCaughtAsPromiseInAsyncFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -23790,7 +22447,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_CATCHING_F
 
 pub unsafe fn start_debug_test_catch_prediction_exception_caught_as_promise_in_catching_function_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_CATCHING_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionExceptionCaughtAsPromiseInCatchingFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7242)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest>, UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest>(TestFactoryImpl::<DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest>::new_debug_test_catch_prediction_exception_caught_as_promise_in_catching_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionExceptionCaughtAsPromiseInCatchingFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7242)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest>(TestFactoryImpl::<DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest>::new_debug_test_catch_prediction_exception_caught_as_promise_in_catching_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23825,7 +22482,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_EXCEPTION_CAUGHT_AS_PROMISE_IN_CATCHING_F
     rt::VTable<DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTestVtable {
         destroy: DebugTestCatchPredictionExceptionCaughtAsPromiseInCatchingFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -23857,7 +22514,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_TOP_LEVEL_EVAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_catch_prediction_top_level_eval_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_TOP_LEVEL_EVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionTopLevelEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7271)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), UniquePtrDebugTestCatchPredictionTopLevelEvalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionTopLevelEvalTest>, UniquePtrDebugTestCatchPredictionTopLevelEvalTest>(TestFactoryImpl::<DebugTestCatchPredictionTopLevelEvalTest>::new_debug_test_catch_prediction_top_level_eval_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionTopLevelEval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7271)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), UniquePtrDebugTestCatchPredictionTopLevelEvalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionTopLevelEvalTest>(TestFactoryImpl::<DebugTestCatchPredictionTopLevelEvalTest>::new_debug_test_catch_prediction_top_level_eval_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23889,7 +22546,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_TOP_LEVEL_EVAL_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCatchPredictionTopLevelEvalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionTopLevelEvalTestVtable {
         destroy: DebugTestCatchPredictionTopLevelEvalTest::destroy,
         delete: |p0| unsafe {
@@ -23921,7 +22578,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_CLOSURE_CAPTURE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_catch_prediction_closure_capture_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_CLOSURE_CAPTURE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionClosureCapture".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7282)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), UniquePtrDebugTestCatchPredictionClosureCaptureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionClosureCaptureTest>, UniquePtrDebugTestCatchPredictionClosureCaptureTest>(TestFactoryImpl::<DebugTestCatchPredictionClosureCaptureTest>::new_debug_test_catch_prediction_closure_capture_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionClosureCapture".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7282)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), UniquePtrDebugTestCatchPredictionClosureCaptureTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionClosureCaptureTest>(TestFactoryImpl::<DebugTestCatchPredictionClosureCaptureTest>::new_debug_test_catch_prediction_closure_capture_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -23953,7 +22610,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_CLOSURE_CAPTURE_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCatchPredictionClosureCaptureTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionClosureCaptureTestVtable {
         destroy: DebugTestCatchPredictionClosureCaptureTest::destroy,
         delete: |p0| unsafe {
@@ -23985,7 +22642,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_NESTED_CONTEXT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_debug_test_catch_prediction_nested_context_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_NESTED_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionNestedContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7294)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), UniquePtrDebugTestCatchPredictionNestedContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionNestedContextTest>, UniquePtrDebugTestCatchPredictionNestedContextTest>(TestFactoryImpl::<DebugTestCatchPredictionNestedContextTest>::new_debug_test_catch_prediction_nested_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionNestedContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7294)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), UniquePtrDebugTestCatchPredictionNestedContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionNestedContextTest>(TestFactoryImpl::<DebugTestCatchPredictionNestedContextTest>::new_debug_test_catch_prediction_nested_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24017,7 +22674,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_NESTED_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCatchPredictionNestedContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionNestedContextTestVtable {
         destroy: DebugTestCatchPredictionNestedContextTest::destroy,
         delete: |p0| unsafe {
@@ -24049,7 +22706,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_WITH_CONTEXT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_debug_test_catch_prediction_with_context_test_test_info() {
     *DEBUG_TEST_CATCH_PREDICTION_WITH_CONTEXT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionWithContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7310)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), UniquePtrDebugTestCatchPredictionWithContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestCatchPredictionWithContextTest>, UniquePtrDebugTestCatchPredictionWithContextTest>(TestFactoryImpl::<DebugTestCatchPredictionWithContextTest>::new_debug_test_catch_prediction_with_context_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchPredictionWithContext".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7310)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), UniquePtrDebugTestCatchPredictionWithContextTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestCatchPredictionWithContextTest>(TestFactoryImpl::<DebugTestCatchPredictionWithContextTest>::new_debug_test_catch_prediction_with_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24081,7 +22738,7 @@ pub static DEBUG_TEST_CATCH_PREDICTION_WITH_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestCatchPredictionWithContextTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestCatchPredictionWithContextTestVtable {
         destroy: DebugTestCatchPredictionWithContextTest::destroy,
         delete: |p0| unsafe {
@@ -24107,30 +22764,26 @@ impl FailedScriptCompiledDelegate {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(FAILED_SCRIPT_COMPILED_DELEGATE_VTABLE);
-        Global::<debug_interface::Script>::destroy(&raw mut (*this).script);
+        Global::destroy(&raw mut (*this).script);
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { base: DebugDelegate::new(), isolate, script: Global::<debug_interface::Script>::new() };
+        let mut this = Self { base: DebugDelegate::new(), isolate, script: Global::new() };
         this.base.vptr = rt::table!(FAILED_SCRIPT_COMPILED_DELEGATE_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn script_compiled(this: *mut Self, script: Local<debug_interface::Script>, p2: bool) {
-        PersistentBase::<debug_interface::Script>::reset_with_isolate(
-            &raw mut (*this).script.base,
-            (*this).isolate,
-            &raw const script,
-        );
-        PersistentBase::<debug_interface::Script>::set_weak(&raw mut (*this).script.base);
+        PersistentBase::reset_with_isolate(&raw mut (*this).script.base, (*this).isolate, &raw const script);
+        PersistentBase::set_weak(&raw mut (*this).script.base);
     }
 
     #[inline]
     pub unsafe fn script(this: *mut Self) -> Local<debug_interface::Script> {
-        PersistentBase::<debug_interface::Script>::get(&raw const (*this).script.base, (*this).isolate)
+        PersistentBase::get(&raw const (*this).script.base, (*this).isolate)
     }
 }
 
@@ -24160,7 +22813,7 @@ impl rt::Destroy for FailedScriptCompiledDelegate {
 pub static FAILED_SCRIPT_COMPILED_DELEGATE_VTABLE: rt::Const<(rt::VTable<FailedScriptCompiledDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FailedScriptCompiledDelegateVtable {
             destroy: FailedScriptCompiledDelegate::destroy,
             delete: |p0| unsafe {
@@ -24221,11 +22874,7 @@ pub struct DebugTestDebugSetBreakpointWrappedScriptFailCompileTest {
 impl DebugTestDebugSetBreakpointWrappedScriptFailCompileTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut isolate::Isolate;
@@ -24236,28 +22885,28 @@ impl DebugTestDebugSetBreakpointWrappedScriptFailCompileTest {
             ScriptCompilerSource,
             script_source = ScriptCompilerSource::new(
                 v8_str(*DEBUG_TEST_DEBUG_SET_BREAKPOINT_WRAPPED_SCRIPT_FAIL_COMPILE_TEST_TEST_BODY_SOURCE.p()),
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+                ptr::null_mut(),
+                ptr::null_mut()
             )
         );
         let fn_ = ScriptCompiler::compile_function(
             LocalContext::local(env),
             &raw mut script_source,
             0,
-            std::ptr::null_mut::<Local<v8_primitive::String>>(),
+            ptr::null_mut(),
             0,
-            std::ptr::null_mut::<Local<Object>>(),
+            ptr::null_mut(),
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
         );
         check!(fn_.is_empty(), c"fn.IsEmpty()");
-        let condition = Utils::to_local::<InternalizedString, v8_primitive::String>(
-            FactoryBase::<Factory>::empty_string(isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>),
-        );
+        let condition = Utils::to_local::<_, v8_primitive::String>(FactoryBase::<Factory>::empty_string(
+            isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
+        ));
         let mut id: i32 = 0;
         rt::local!(location = Location::construct_with_line_number(0, 0));
         debug_interface::Script::set_breakpoint(
-            Local::<debug_interface::Script>::arrow(&FailedScriptCompiledDelegate::script(&raw mut delegate)),
+            Local::arrow(&FailedScriptCompiledDelegate::script(&raw mut delegate)),
             condition,
             location,
             &raw mut id,
@@ -24270,7 +22919,7 @@ pub static DEBUG_TEST_DEBUG_SET_BREAKPOINT_WRAPPED_SCRIPT_FAIL_COMPILE_TEST_TEST
 
 pub unsafe fn start_debug_test_debug_set_breakpoint_wrapped_script_fail_compile_test_test_info() {
     *DEBUG_TEST_DEBUG_SET_BREAKPOINT_WRAPPED_SCRIPT_FAIL_COMPILE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugSetBreakpointWrappedScriptFailCompile".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7342)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), UniquePtrDebugTestDebugSetBreakpointWrappedScriptFailCompileTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestDebugSetBreakpointWrappedScriptFailCompileTest>, UniquePtrDebugTestDebugSetBreakpointWrappedScriptFailCompileTest>(TestFactoryImpl::<DebugTestDebugSetBreakpointWrappedScriptFailCompileTest>::new_debug_test_debug_set_breakpoint_wrapped_script_fail_compile_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DebugSetBreakpointWrappedScriptFailCompile".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7342)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), UniquePtrDebugTestDebugSetBreakpointWrappedScriptFailCompileTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestDebugSetBreakpointWrappedScriptFailCompileTest>(TestFactoryImpl::<DebugTestDebugSetBreakpointWrappedScriptFailCompileTest>::new_debug_test_debug_set_breakpoint_wrapped_script_fail_compile_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24307,7 +22956,7 @@ pub static DEBUG_TEST_DEBUG_SET_BREAKPOINT_WRAPPED_SCRIPT_FAIL_COMPILE_TEST_VTAB
     rt::VTable<DebugTestDebugSetBreakpointWrappedScriptFailCompileTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestDebugSetBreakpointWrappedScriptFailCompileTestVtable {
         destroy: DebugTestDebugSetBreakpointWrappedScriptFailCompileTest::destroy,
         delete: |p0| unsafe {
@@ -24338,7 +22987,7 @@ impl PromiseAllExceptionDelegate {
             base: DebugDelegate::new(),
             exception_count: 0,
             uncaught_count: 0,
-            last_promise: Global::<Value>::new(),
+            last_promise: Global::new(),
             last_exception_message: string::new(),
         };
         this.base.vptr = rt::table!(PROMISE_ALL_EXCEPTION_DELEGATE_VTABLE);
@@ -24349,7 +22998,7 @@ impl PromiseAllExceptionDelegate {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(PROMISE_ALL_EXCEPTION_DELEGATE_VTABLE);
         string::destroy(&raw mut (*this).last_exception_message);
-        Global::<Value>::destroy(&raw mut (*this).last_promise);
+        Global::destroy(&raw mut (*this).last_promise);
         DebugDelegate::destroy(this as *mut DebugDelegate);
     }
 
@@ -24367,21 +23016,21 @@ impl PromiseAllExceptionDelegate {
             (*this).uncaught_count = (*this).uncaught_count.wrapping_add(1);
         }
         let isolate = Isolate::get_current();
-        PersistentBase::<Value>::reset_with_isolate(&raw mut (*this).last_promise.base, isolate, &raw const promise);
-        if !exception.base.base.is_empty() && Value::is_object(Local::<Value>::arrow(&raw const exception)) {
+        PersistentBase::reset_with_isolate(&raw mut (*this).last_promise.base, isolate, &raw const promise);
+        if !exception.base.base.is_empty() && Value::is_object(Local::arrow(&raw const exception)) {
             let exc_obj = exception.as_();
             let mut maybe_msg = Object::get(
-                Local::<Object>::arrow(&raw const exc_obj),
+                Local::arrow(&raw const exc_obj),
                 paused_context,
-                Local::<Value>::from_local(v8_str_isolate(isolate, c"message".as_ptr())),
+                Local::from_local(v8_str_isolate(isolate, c"message".as_ptr())),
             );
             if !maybe_msg.is_empty() {
-                let msg = MaybeLocal::<Value>::to_local_checked(&raw mut maybe_msg);
-                if Value::is_string(Local::<Value>::arrow(&raw const msg)) {
+                let msg = MaybeLocal::<Value>::to_local_checked_value(&raw mut maybe_msg);
+                if Value::is_string(Local::arrow(&raw const msg)) {
                     rt::object!(utf8 = Utf8Value::construct(isolate, msg));
                     string::assign_move(
                         &raw mut (*this).last_exception_message,
-                        &mut rt::scoped(string::with_s(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_value(Utf8Value::deref_mut(utf8), rt::zeroed!(allocator<i8>))).0,
                     );
                 }
             }
@@ -24415,7 +23064,7 @@ impl rt::Destroy for PromiseAllExceptionDelegate {
 pub static PROMISE_ALL_EXCEPTION_DELEGATE_VTABLE: rt::Const<(rt::VTable<PromiseAllExceptionDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PromiseAllExceptionDelegateVtable {
             destroy: PromiseAllExceptionDelegate::destroy,
             delete: |p0| unsafe {
@@ -24480,11 +23129,7 @@ pub struct DebugTestPerformPromiseAllUncaughtDebugTest {
 impl DebugTestPerformPromiseAllUncaughtDebugTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut isolate::Isolate;
@@ -24493,37 +23138,35 @@ impl DebugTestPerformPromiseAllUncaughtDebugTest {
         set_debug_delegate(isolate, &raw mut delegate as *mut DebugDelegate);
         change_break_on_exception(isolate, false, true);
         let context = LocalContext::local(env);
-        let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
-        let p1 = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
+        let p1 = PromiseResolver::get_promise(Local::arrow(&raw const resolver));
+        Maybe::to_checked(&PromiseResolver::resolve(
+            Local::arrow(&raw const resolver),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
         ));
         let expected_message: *const i8 = c"uncaught".as_ptr();
         let handler_source: *const i8 = c"function handler() { throw new Error('uncaught'); }".as_ptr();
         let throwing_handler = compile_function(isolate, handler_source, c"handler".as_ptr());
-        let p2 = MaybeLocal::<Promise>::to_local_checked(&mut Promise::then(
-            Local::<Promise>::arrow(&raw const p1),
+        let p2 = MaybeLocal::<Promise>::to_local_checked_promise(&mut Promise::then(
+            Local::arrow(&raw const p1),
             context,
             throwing_handler,
         ));
-        let i_p2 = Utils::open_handle_promise(Local::<Promise>::deref(&raw const p2));
+        let i_p2 = Utils::open_handle_promise(Local::deref(&raw const p2));
         rt::scoped!(DirectHandleVector<JSPromise>, promises = DirectHandleVector::<JSPromise>::new(i_isolate));
-        DirectHandleVector::<JSPromise>::push_back(&raw mut promises, DirectHandle::<JSPromise>::from_handle(i_p2));
+        DirectHandleVector::push_back(&raw mut promises, DirectHandle::from_handle(i_p2));
         let aggregate = JSPromise::perform_promise_all(i_isolate, &raw const promises).to_handle_checked();
-        let v8_aggregate = Utils::to_local::<JSPromise, Promise>(aggregate);
+        let v8_aggregate = Utils::to_local::<_, Promise>(aggregate);
         MicrotasksScope::perform_checkpoint(isolate);
         check_eq!(1, delegate.exception_count, c"1 == delegate.exception_count");
         check_eq!(1, delegate.uncaught_count, c"1 == delegate.uncaught_count");
         let _cmp = cmp_eq_impl_str(expected_message, &raw const delegate.last_exception_message);
         rt::check!(_cmp, v8_fatal, c"expected_message == delegate.last_exception_message");
-        let _cmp = cmp_eq_impl_promise_state(
-            PromiseState::Rejected,
-            Promise::state(Local::<Promise>::arrow(&raw const v8_aggregate)),
-        );
+        let _cmp =
+            cmp_eq_impl_promise_state(PromiseState::Rejected, Promise::state(Local::arrow(&raw const v8_aggregate)));
         rt::check!(_cmp, v8_fatal, c"v8::Promise::kRejected == v8_aggregate->State()");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -24531,7 +23174,7 @@ pub static DEBUG_TEST_PERFORM_PROMISE_ALL_UNCAUGHT_DEBUG_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_debug_test_perform_promise_all_uncaught_debug_test_test_info() {
     *DEBUG_TEST_PERFORM_PROMISE_ALL_UNCAUGHT_DEBUG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PerformPromiseAllUncaughtDebug".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7400)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), UniquePtrDebugTestPerformPromiseAllUncaughtDebugTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestPerformPromiseAllUncaughtDebugTest>, UniquePtrDebugTestPerformPromiseAllUncaughtDebugTest>(TestFactoryImpl::<DebugTestPerformPromiseAllUncaughtDebugTest>::new_debug_test_perform_promise_all_uncaught_debug_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PerformPromiseAllUncaughtDebug".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7400)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), UniquePtrDebugTestPerformPromiseAllUncaughtDebugTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestPerformPromiseAllUncaughtDebugTest>(TestFactoryImpl::<DebugTestPerformPromiseAllUncaughtDebugTest>::new_debug_test_perform_promise_all_uncaught_debug_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24565,7 +23208,7 @@ pub static DEBUG_TEST_PERFORM_PROMISE_ALL_UNCAUGHT_DEBUG_TEST_VTABLE: rt::Const<
     rt::VTable<DebugTestPerformPromiseAllUncaughtDebugTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestPerformPromiseAllUncaughtDebugTestVtable {
         destroy: DebugTestPerformPromiseAllUncaughtDebugTest::destroy,
         delete: |p0| unsafe {
@@ -24590,11 +23233,7 @@ pub struct DebugTestPerformPromiseAllCaughtDebugTest {
 impl DebugTestPerformPromiseAllCaughtDebugTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            env = LocalContext::construct(
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new())
         );
         let isolate = LocalContext::isolate(env);
         let i_isolate = isolate as *mut isolate::Isolate;
@@ -24604,49 +23243,47 @@ impl DebugTestPerformPromiseAllCaughtDebugTest {
         change_break_on_exception(isolate, true, true);
         let expected_message: *const i8 = c"caught".as_ptr();
         let context = LocalContext::local(env);
-        let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(context));
-        let p1 = PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver));
+        let resolver = MaybeLocal::to_local_checked(&mut PromiseResolver::make(context));
+        let p1 = PromiseResolver::get_promise(Local::arrow(&raw const resolver));
         let handler_source: *const i8 = c"function handler() { throw new Error('caught'); }".as_ptr();
         let throwing_handler = compile_function(isolate, handler_source, c"handler".as_ptr());
-        let p2 = MaybeLocal::<Promise>::to_local_checked(&mut Promise::then(
-            Local::<Promise>::arrow(&raw const p1),
+        let p2 = MaybeLocal::<Promise>::to_local_checked_promise(&mut Promise::then(
+            Local::arrow(&raw const p1),
             context,
             throwing_handler,
         ));
-        let i_p2 = Utils::open_handle_promise(Local::<Promise>::deref(&raw const p2));
+        let i_p2 = Utils::open_handle_promise(Local::deref(&raw const p2));
         rt::scoped!(DirectHandleVector<JSPromise>, promises = DirectHandleVector::<JSPromise>::new(i_isolate));
-        DirectHandleVector::<JSPromise>::push_back(&raw mut promises, DirectHandle::<JSPromise>::from_handle(i_p2));
+        DirectHandleVector::push_back(&raw mut promises, DirectHandle::from_handle(i_p2));
         let aggregate = JSPromise::perform_promise_all(i_isolate, &raw const promises).to_handle_checked();
-        let v8_aggregate = Utils::to_local::<JSPromise, Promise>(aggregate);
-        let catch_handler = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let v8_aggregate = Utils::to_local::<_, Promise>(aggregate);
+        let catch_handler = MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(empty_promise_catch_handler),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
-        use_!(Use::new::<Local<Promise>>(&mut MaybeLocal::<Promise>::to_local_checked(&mut Promise::catch(
-            Local::<Promise>::arrow(&raw const v8_aggregate),
+        use_!(Use::new(&mut MaybeLocal::<Promise>::to_local_checked_promise(&mut Promise::catch(
+            Local::arrow(&raw const v8_aggregate),
             context,
             catch_handler
         ))));
-        Maybe::<bool>::to_checked(&PromiseResolver::resolve(
-            Local::<PromiseResolver>::arrow(&raw const resolver),
+        Maybe::to_checked(&PromiseResolver::resolve(
+            Local::arrow(&raw const resolver),
             context,
-            Local::<Value>::from_local_primitive(undefined(isolate)),
+            Local::from_local_primitive(undefined(isolate)),
         ));
         MicrotasksScope::perform_checkpoint(isolate);
         check_eq!(1, delegate.exception_count, c"1 == delegate.exception_count");
         check_eq!(0, delegate.uncaught_count, c"0 == delegate.uncaught_count");
         let _cmp = cmp_eq_impl_str(expected_message, &raw const delegate.last_exception_message);
         rt::check!(_cmp, v8_fatal, c"expected_message == delegate.last_exception_message");
-        let _cmp = cmp_eq_impl_promise_state(
-            PromiseState::Rejected,
-            Promise::state(Local::<Promise>::arrow(&raw const v8_aggregate)),
-        );
+        let _cmp =
+            cmp_eq_impl_promise_state(PromiseState::Rejected, Promise::state(Local::arrow(&raw const v8_aggregate)));
         rt::check!(_cmp, v8_fatal, c"v8::Promise::kRejected == v8_aggregate->State()");
-        set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        set_debug_delegate(isolate, ptr::null_mut());
     }
 }
 
@@ -24654,7 +23291,7 @@ pub static DEBUG_TEST_PERFORM_PROMISE_ALL_CAUGHT_DEBUG_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_debug_test_perform_promise_all_caught_debug_test_test_info() {
     *DEBUG_TEST_PERFORM_PROMISE_ALL_CAUGHT_DEBUG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PerformPromiseAllCaughtDebug".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7444)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), UniquePtrDebugTestPerformPromiseAllCaughtDebugTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestPerformPromiseAllCaughtDebugTest>, UniquePtrDebugTestPerformPromiseAllCaughtDebugTest>(TestFactoryImpl::<DebugTestPerformPromiseAllCaughtDebugTest>::new_debug_test_perform_promise_all_caught_debug_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PerformPromiseAllCaughtDebug".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7444)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), UniquePtrDebugTestPerformPromiseAllCaughtDebugTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestPerformPromiseAllCaughtDebugTest>(TestFactoryImpl::<DebugTestPerformPromiseAllCaughtDebugTest>::new_debug_test_perform_promise_all_caught_debug_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24688,7 +23325,7 @@ pub static DEBUG_TEST_PERFORM_PROMISE_ALL_CAUGHT_DEBUG_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestPerformPromiseAllCaughtDebugTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestPerformPromiseAllCaughtDebugTestVtable {
         destroy: DebugTestPerformPromiseAllCaughtDebugTest::destroy,
         delete: |p0| unsafe {
@@ -24755,22 +23392,22 @@ impl StepOverEnterFunctionsDelegate {
             rt::temp!(t_7, string);
             rt::temp!(t_2, string);
             rt::temp!(t_8, string);
-            add_str_string(
+            add_string(
                 t_8.p(),
                 {
-                    add(
+                    add_string_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
-                                    add(
+                                    add_string_string(
                                         t_4.p(),
                                         {
-                                            add_str_string(
+                                            add_string(
                                                 t_5.p(),
                                                 {
-                                                    *t.p() = string::with_s(
+                                                    *t.p() = string::with_value(
                                                         Utf8Value::deref_mut(name),
                                                         rt::zeroed!(allocator<i8>),
                                                     );
@@ -24849,7 +23486,7 @@ impl rt::Destroy for StepOverEnterFunctionsDelegate {
 pub static STEP_OVER_ENTER_FUNCTIONS_DELEGATE_VTABLE: rt::Const<(rt::VTable<StepOverEnterFunctionsDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StepOverEnterFunctionsDelegateVtable {
             destroy: StepOverEnterFunctionsDelegate::destroy,
             delete: |p0| unsafe {
@@ -24897,13 +23534,7 @@ pub static STEP_OVER_ENTER_FUNCTIONS_DELEGATE_VTABLE: rt::Const<(rt::VTable<Step
     },));
 
 pub unsafe fn run_step_over_enter_functions(ret: *mut string, enter_functions: bool) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::scoped!(
@@ -24925,7 +23556,7 @@ pub unsafe fn run_step_over_enter_functions(ret: *mut string, enter_functions: b
     // 11
     compile_run_str(c"function T() {\n  return G();\n}\nfunction G() {\n  return 2;\n}\nfunction F() {\n  debugger;\n  T();\n  G();\n  [1, 2].forEach(T);\n  return 0;\n}\n".as_ptr()); // 12
     compile_run_str(c"F()".as_ptr());
-    set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+    set_debug_delegate(isolate, ptr::null_mut());
     debug_unittest_check_debugger_unloaded();
     *ret = string::new_copy(StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
 }
@@ -24957,7 +23588,7 @@ pub static DEBUG_TEST_STEP_OVER_WITHOUT_ENTER_FUNCTIONS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_debug_test_step_over_without_enter_functions_test_test_info() {
     *DEBUG_TEST_STEP_OVER_WITHOUT_ENTER_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverWithoutEnterFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7551)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), UniquePtrDebugTestStepOverWithoutEnterFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestStepOverWithoutEnterFunctionsTest>, UniquePtrDebugTestStepOverWithoutEnterFunctionsTest>(TestFactoryImpl::<DebugTestStepOverWithoutEnterFunctionsTest>::new_debug_test_step_over_without_enter_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverWithoutEnterFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7551)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), UniquePtrDebugTestStepOverWithoutEnterFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestStepOverWithoutEnterFunctionsTest>(TestFactoryImpl::<DebugTestStepOverWithoutEnterFunctionsTest>::new_debug_test_step_over_without_enter_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24989,7 +23620,7 @@ pub static DEBUG_TEST_STEP_OVER_WITHOUT_ENTER_FUNCTIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestStepOverWithoutEnterFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestStepOverWithoutEnterFunctionsTestVtable {
         destroy: DebugTestStepOverWithoutEnterFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -25030,7 +23661,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_debug_test_step_over_enter_functions_test_test_info() {
     *DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7556)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), UniquePtrDebugTestStepOverEnterFunctionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestStepOverEnterFunctionsTest>, UniquePtrDebugTestStepOverEnterFunctionsTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsTest>::new_debug_test_step_over_enter_functions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7556)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), UniquePtrDebugTestStepOverEnterFunctionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestStepOverEnterFunctionsTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsTest>::new_debug_test_step_over_enter_functions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25062,7 +23693,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<DebugTestStepOverEnterFunctionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestStepOverEnterFunctionsTestVtable {
         destroy: DebugTestStepOverEnterFunctionsTest::destroy,
         delete: |p0| unsafe {
@@ -25077,13 +23708,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_TEST_VTABLE: rt::Const<(
 },));
 
 pub unsafe fn run_step_over_enter_functions_implicit_call(ret: *mut string) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::scoped!(StepOverEnterFunctionsDelegate, delegate = StepOverEnterFunctionsDelegate::new(isolate, true));
@@ -25101,7 +23726,7 @@ pub unsafe fn run_step_over_enter_functions_implicit_call(ret: *mut string) {
     // 10
     compile_run_str(c"var o = { get t() {\n    return 1;\n  }, get g() {\n    return 2;\n  }\n};\n\nfunction F() {\n  debugger;\n  var r = o.t + o.g;\n  return r;\n}\n".as_ptr()); // 11
     compile_run_str(c"F()".as_ptr());
-    set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+    set_debug_delegate(isolate, ptr::null_mut());
     debug_unittest_check_debugger_unloaded();
     *ret = string::new_copy(StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
 }
@@ -25134,7 +23759,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_IMPLICIT_CALL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_debug_test_step_over_enter_functions_implicit_call_test_test_info() {
     *DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_IMPLICIT_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctionsImplicitCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7589)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), UniquePtrDebugTestStepOverEnterFunctionsImplicitCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestStepOverEnterFunctionsImplicitCallTest>, UniquePtrDebugTestStepOverEnterFunctionsImplicitCallTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsImplicitCallTest>::new_debug_test_step_over_enter_functions_implicit_call_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctionsImplicitCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7589)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), UniquePtrDebugTestStepOverEnterFunctionsImplicitCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestStepOverEnterFunctionsImplicitCallTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsImplicitCallTest>::new_debug_test_step_over_enter_functions_implicit_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25166,7 +23791,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_IMPLICIT_CALL_TEST_VTABLE: rt::C
     rt::VTable<DebugTestStepOverEnterFunctionsImplicitCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestStepOverEnterFunctionsImplicitCallTestVtable {
         destroy: DebugTestStepOverEnterFunctionsImplicitCallTest::destroy,
         delete: |p0| unsafe {
@@ -25181,13 +23806,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_IMPLICIT_CALL_TEST_VTABLE: rt::C
 },));
 
 pub unsafe fn run_step_over_enter_functions_generator(ret: *mut string) {
-    rt::object!(
-        env = LocalContext::construct(
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local::<ObjectTemplate>::new(),
-            Local::<Value>::new()
-        )
-    );
+    rt::object!(env = LocalContext::construct(ptr::null_mut(), Local::<ObjectTemplate>::new(), Local::<Value>::new()));
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::scoped!(StepOverEnterFunctionsDelegate, delegate = StepOverEnterFunctionsDelegate::new(isolate, true));
@@ -25207,7 +23826,7 @@ pub unsafe fn run_step_over_enter_functions_generator(ret: *mut string) {
     // 12
     compile_run_str(c"function T() {\n  return 1;\n}\nfunction* G() {\n  debugger;\n  yield 1;\n  return 2;\n}\nfunction F() {\n  var g = G();\n  g.next();\n  g.next();\n  return 0;\n}\n".as_ptr()); // 13
     compile_run_str(c"F()".as_ptr());
-    set_debug_delegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+    set_debug_delegate(isolate, ptr::null_mut());
     debug_unittest_check_debugger_unloaded();
     *ret = string::new_copy(StepOverEnterFunctionsDelegate::pauses(&raw const delegate));
 }
@@ -25239,7 +23858,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_GENERATOR_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_debug_test_step_over_enter_functions_generator_test_test_info() {
     *DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_GENERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctionsGenerator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7621)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), UniquePtrDebugTestStepOverEnterFunctionsGeneratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugTestStepOverEnterFunctionsGeneratorTest>, UniquePtrDebugTestStepOverEnterFunctionsGeneratorTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsGeneratorTest>::new_debug_test_step_over_enter_functions_generator_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StepOverEnterFunctionsGenerator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 7621)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), UniquePtrDebugTestStepOverEnterFunctionsGeneratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugTestStepOverEnterFunctionsGeneratorTest>(TestFactoryImpl::<DebugTestStepOverEnterFunctionsGeneratorTest>::new_debug_test_step_over_enter_functions_generator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25271,7 +23890,7 @@ pub static DEBUG_TEST_STEP_OVER_ENTER_FUNCTIONS_GENERATOR_TEST_VTABLE: rt::Const
     rt::VTable<DebugTestStepOverEnterFunctionsGeneratorTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DebugTestStepOverEnterFunctionsGeneratorTestVtable {
         destroy: DebugTestStepOverEnterFunctionsGeneratorTest::destroy,
         delete: |p0| unsafe {

@@ -17,7 +17,7 @@ pub unsafe fn add(ret: *mut string, __lhs: i8, __rhs: *const string) {
     __concatenate_strings(
         ret,
         string::get_allocator(__rhs),
-        string_view::with_s(&raw const __lhs, 1),
-        string::to_string_view(__rhs),
+        string_view::with_value(&raw const __lhs, 1),
+        string::to_basic_string_view(__rhs),
     );
 }

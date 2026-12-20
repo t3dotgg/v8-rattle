@@ -18,7 +18,6 @@ use crate::lib::type_traits::{CallWithArgs, CallWithRet};
 use crate::lib::utility::make_pair;
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_101,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_102,
@@ -35,27 +34,27 @@ use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATIO
 use crate::src::codegen::code_stub_assembler::{
     CodeStubArguments, CodeStubAssembler, IndexAdvanceMode, ToDirectStringAssembler,
 };
-use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_64, ArrayIncludesHoleyDoublesDescriptorParameterIndices_65,
 };
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{
-    BoolT, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF, TNode, Uint8T, Word32T, WordT,
+    BoolT, Int32T, IntPtrT, IntegralT, MachineTypeOf, PHI_MACHINE_REPRESENTATION_OF, TNode, Uint16T, Uint8T, Word32T,
 };
 use crate::src::common::globals::{CHAR_SIZE, GotoHint};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, TypedCodeAssemblerVariable, cast_2,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable,
+    TypedCodeAssemblerVariable, cast, cast_3,
 };
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::intl_objects::CASE_MAPPING_SPECIAL_LOCALES;
 use crate::src::objects::js_list_format::JSListFormat;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
-use crate::src::objects::union::{JSAny, MaybeObject};
+use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 use rt::offset_of;
@@ -96,7 +95,7 @@ impl IntlBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::bitcast_tagged_to_word(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Object>::from_t_node_string(seq_string),
+                TNode::from_t_node_string(seq_string),
             ),
             CodeAssembler::int_ptr_constant(
                 &raw mut (*this).base.base_code_assembler,
@@ -110,10 +109,10 @@ impl IntlBuiltinsAssembler {
         let effective_offset = (SeqOneByteString::offset_of_data_start() as usize)
             .wrapping_add(size_of::<u8>() * index as usize)
             .wrapping_sub(HEAP_OBJECT_TAG as usize);
-        CodeAssembler::load_with_offset_uint8_t(
+        CodeAssembler::load_with_offset::<Uint8T, MachineTypeOf<Uint8T>>(
             &raw mut (*this).base.base_code_assembler,
             seq_string.to_node_ptr(),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                 &raw mut (*this).base.base_code_assembler,
                 effective_offset as isize,
             )),
@@ -130,25 +129,26 @@ impl IntlBuiltinsAssembler {
         target: *mut CodeAssemblerLabel,
     ) {
         let effective_offset = SeqOneByteString::offset_of_data_start().wrapping_sub(HEAP_OBJECT_TAG) as usize;
-        let raw = CodeAssembler::load_with_offset_uint16_t(
+        let raw = CodeAssembler::load_with_offset::<Uint16T, MachineTypeOf<Uint16T>>(
             &raw mut (*this).base.base_code_assembler,
             seq_string.to_node_ptr(),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                 &raw mut (*this).base.base_code_assembler,
                 effective_offset as isize,
             )),
         );
+        // DCHECK_EQ(pattern.length(), 2);
         let raw_pattern = (*pattern.index(0) as i32).wrapping_add((*pattern.index(1) as i32) << 8);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_or(
+                TNode::from_t_node_int32_t(CodeAssembler::word32_or(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Int32T>::from_t_node_uint16_t(raw),
+                    TNode::from_t_node_uint16_t(raw),
                     CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0x2020),
                 )),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     raw_pattern,
                 )),
@@ -162,16 +162,16 @@ impl IntlBuiltinsAssembler {
     pub unsafe fn is_non_alpha(this: *mut Self, character: TNode<Uint8T>) -> TNode<BoolT> {
         CodeAssembler::uint32_greater_than(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_sub(
+            TNode::from_t_node_int32_t(CodeAssembler::int32_sub(
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::word32_or(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Int32T>::from_t_node_uint8_t(character),
+                    TNode::from_t_node_uint8_t(character),
                     CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0x20),
                 ),
                 CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, b'a' as i32),
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                 &raw mut (*this).base.base_code_assembler,
                 b'z' as i32 - b'a' as i32,
             )),
@@ -217,13 +217,14 @@ impl StringToLowerCaseIntlAssembler {
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
-                TNode::<Object>::new(),
+                TNode::new(),
                 context,
                 ToLowerCaseKind::ToLowerCase,
                 {
-                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
-                        GenerateStringToLowerCaseIntlImplClosure,
-                    >(t.p(), GenerateStringToLowerCaseIntlImplClosure { this_: this });
+                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct(
+                        t.p(),
+                        GenerateStringToLowerCaseIntlImplClosure { this_: this },
+                    );
                     t.live()
                 },
             );
@@ -253,11 +254,8 @@ impl StringToLowerCaseIntlAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_64,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -311,13 +309,14 @@ impl WasmStringToLowerCaseIntlAssembler {
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
-                TNode::<Object>::new(),
+                TNode::new(),
                 context,
                 ToLowerCaseKind::ToLowerCase,
                 {
-                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
-                        GenerateWasmStringToLowerCaseIntlImplClosure,
-                    >(t.p(), GenerateWasmStringToLowerCaseIntlImplClosure { this_: this });
+                    function::<*const __policy_storage, *mut TNode<JSAny>>::construct(
+                        t.p(),
+                        GenerateWasmStringToLowerCaseIntlImplClosure { this_: this },
+                    );
                     t.live()
                 },
             );
@@ -347,11 +346,8 @@ impl WasmStringToLowerCaseIntlAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_65,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -414,10 +410,10 @@ impl StringPrototypeToLowerCaseIntlAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            CodeAssembler::call_builtin_object::<String>(
+            CodeAssembler::call_builtin_with_arg(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::StringToLowerCaseIntl,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 string,
             ),
         );
@@ -431,12 +427,9 @@ impl StringPrototypeToLowerCaseIntlAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_120,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-string.prototype.tolowercase
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -501,9 +494,10 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
         );
         {
             rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
-            function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
-                GenerateStringPrototypeToLocaleLowerCaseImplClosure,
-            >(t.p(), GenerateStringPrototypeToLocaleLowerCaseImplClosure { args });
+            function::<*const __policy_storage, *mut TNode<JSAny>>::construct(
+                t.p(),
+                GenerateStringPrototypeToLocaleLowerCaseImplClosure { args },
+            );
             IntlBuiltinsAssembler::to_lower_case_impl(
                 this as *mut IntlBuiltinsAssembler,
                 string,
@@ -538,7 +532,7 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -601,7 +595,7 @@ impl IntlBuiltinsAssembler {
             to_direct = ToDirectStringAssembler::construct(
                 CodeAssembler::state(&raw mut (*this).base.base_code_assembler),
                 string,
-                Flags::<u32, u32, u32>::from_flag(ToDirectStringAssembler::DONT_UNPACK_SLICED_STRINGS)
+                Flags::from_flag(ToDirectStringAssembler::DONT_UNPACK_SLICED_STRINGS)
             )
         );
         ToDirectStringAssembler::try_to_direct(to_direct, runtime);
@@ -627,7 +621,7 @@ impl IntlBuiltinsAssembler {
             // Check for fast locales.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
+                TNode::from_t_node(CodeStubAssembler::is_undefined(
                     this as *mut CodeStubAssembler,
                     maybe_locales,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1362_VALUE.p() }),
@@ -640,48 +634,42 @@ impl IntlBuiltinsAssembler {
             // it until a valid locale is found.
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(maybe_locales),
+                    TNode::from_t_node_object(maybe_locales),
                 )),
                 runtime,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string(
+                TNode::from_t_node(CodeStubAssembler::is_string(
                     this as *mut CodeStubAssembler,
-                    cast_2!(this, maybe_locales),
+                    cast!(&raw mut (*this).base.base_code_assembler, maybe_locales, HeapObject),
                 )),
                 runtime,
                 GotoHint::None,
             );
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_seq_one_byte_string(
+                TNode::from_t_node(CodeStubAssembler::is_seq_one_byte_string(
                     this as *mut CodeStubAssembler,
-                    cast_2!(this, maybe_locales),
+                    cast!(&raw mut (*this).base.base_code_assembler, maybe_locales, HeapObject),
                 )),
                 runtime,
                 GotoHint::None,
             );
-            let locale = <CodeAssemblerCheckedNode<Object, true>>::to_seq_one_byte_string_t_node(
-                &mut CodeAssembler::cast_t_node::<Object>(
-                    &raw mut (*this).base.base_code_assembler,
-                    maybe_locales,
-                    rt::EMPTY.as_ptr(),
-                ),
-            );
+            let locale = cast!(&raw mut (*this).base.base_code_assembler, maybe_locales, SeqOneByteString);
             let locale_length = CodeStubAssembler::load_string_length_as_word32(
                 this as *mut CodeStubAssembler,
                 TNode::<String>::from_t_node_seq_one_byte_string(locale),
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+                TNode::from_t_node(CodeAssembler::int32_less_than(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(locale_length),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint32_t(locale_length),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         2,
                     )),
@@ -691,22 +679,22 @@ impl IntlBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 0))),
+                TNode::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 0))),
                 runtime,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 1))),
+                TNode::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 1))),
                 runtime,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(locale_length),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint32_t(locale_length),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         2,
                     )),
@@ -716,10 +704,10 @@ impl IntlBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                TNode::from_t_node(CodeAssembler::word32_not_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint32_t(locale_length),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint32_t(locale_length),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         5,
                     )),
@@ -729,10 +717,10 @@ impl IntlBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                TNode::from_t_node(CodeAssembler::word32_not_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint8_t(Self::get_char(this, locale, 2)),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint8_t(Self::get_char(this, locale, 2)),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         b'-' as i32,
                     )),
@@ -742,13 +730,13 @@ impl IntlBuiltinsAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 3))),
+                TNode::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 3))),
                 runtime,
                 GotoHint::None,
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 4))),
+                TNode::from_t_node(Self::is_non_alpha(this, Self::get_char(this, locale, 4))),
                 runtime,
                 GotoHint::None,
             );
@@ -756,9 +744,9 @@ impl IntlBuiltinsAssembler {
             CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_undefined);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                TNode::from_t_node(CodeAssembler::word32_not_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint8_t(CodeAssembler::load_uint8_t(
+                    TNode::from_t_node_uint8_t(CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
                         &raw mut (*this).base.base_code_assembler,
                         CodeAssembler::isolate_field(
                             &raw mut (*this).base.base_code_assembler,
@@ -766,7 +754,7 @@ impl IntlBuiltinsAssembler {
                         )
                         .to_node_ptr(),
                     )),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         0,
                     )),
@@ -786,10 +774,10 @@ impl IntlBuiltinsAssembler {
         let length = CodeStubAssembler::load_string_length_as_word32(this as *mut CodeStubAssembler, string);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(length),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
+                TNode::from_t_node_uint32_t(length),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -800,7 +788,7 @@ impl IntlBuiltinsAssembler {
         let is_one_byte = ToDirectStringAssembler::is_one_byte(to_direct);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(is_one_byte),
+            TNode::from_t_node(is_one_byte),
             runtime,
             GotoHint::None,
         );
@@ -815,10 +803,10 @@ impl IntlBuiltinsAssembler {
         let max_short_string_length: i32 = 24; // Determined empirically.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::uint32_greater_than(
+            TNode::from_t_node(CodeAssembler::uint32_greater_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(length),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
+                TNode::from_t_node_uint32_t(length),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     max_short_string_length as u32,
                 )),
@@ -850,10 +838,10 @@ impl IntlBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 CodeAssembler::int_ptr_add_word_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<WordT>::from_t_node_int_ptr_t(start_address),
-                    TNode::<WordT>::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
+                    TNode::from_t_node_int_ptr_t(start_address),
+                    TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_uint32_t(length),
+                        TNode::from_t_node_uint32_t(length),
                     )),
                 ),
             );
@@ -882,7 +870,7 @@ impl IntlBuiltinsAssembler {
             );
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<ToLowerCaseImplClosure>(
+                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
                     t.p(),
                     ToLowerCaseImplClosure {
                         this_: this,
@@ -893,7 +881,7 @@ impl IntlBuiltinsAssembler {
                     },
                 );
                 CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                    IntPtrT,
+                    _,
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
                 >(
                     this as *mut CodeStubAssembler,
@@ -911,7 +899,7 @@ impl IntlBuiltinsAssembler {
             // hash) on the source string.
             CodeAssembler::goto_if_not(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node_word32_t(TypedCodeAssemblerVariable::<Word32T>::value(var_did_change)),
+                TNode::<IntegralT>::from_t_node_word32_t(TypedCodeAssemblerVariable::value(var_did_change)),
                 return_string,
                 GotoHint::None,
             );
@@ -922,52 +910,53 @@ impl IntlBuiltinsAssembler {
         }
         // Call into C for case conversion. The signature is:
         // String convert_one_byte_to_lower(String src, String dst);
-        bind!(this, call_c);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_c);
         let src = ToDirectStringAssembler::string(to_direct);
         let function_addr = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::intl_convert_one_byte_to_lower(),
         );
         let type_tagged = MachineType::AnyTagged();
-        let result = <CodeAssemblerCheckedNode<Object, false>>::to_string_t_node(&mut CodeAssembler::cast(
+        let result = cast_3!(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_node::<String, String>(
+            CodeAssembler::call_c_function_with_2_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 function_addr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_tagged),
-                make_pair::<MachineType, TNode<String>>(type_tagged, src),
-                make_pair::<MachineType, TNode<String>>(type_tagged, dst),
+                optional::from_value_ref(type_tagged),
+                make_pair(type_tagged, src),
+                make_pair(type_tagged, dst)
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            String
+        );
         function::<*const __policy_storage, *mut TNode<JSAny>>::call(
             return_fct,
             TNode::<JSAny>::from_t_node_string(result),
         );
-        bind!(this, return_string);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_string);
         function::<*const __policy_storage, *mut TNode<JSAny>>::call(
             return_fct,
             TNode::<JSAny>::from_t_node_string(string),
         );
-        bind!(this, runtime);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
         if matches!(kind, ToLowerCaseKind::ToLocaleLowerCase) {
             function::<*const __policy_storage, *mut TNode<JSAny>>::call(
                 return_fct,
-                CodeAssembler::call_runtime_function_id_2::<String, JSAny>(
+                CodeAssembler::call_runtime_object_t_node::<JSAny, _>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StringToLocaleLowerCase,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     string,
                     maybe_locales,
                 ),
             );
         } else {
+            rt::dcheck!(matches!(kind, ToLowerCaseKind::ToLowerCase));
             function::<*const __policy_storage, *mut TNode<JSAny>>::call(
                 return_fct,
-                CodeAssembler::call_runtime_object_function_id::<String, JSAny>(
+                CodeAssembler::call_runtime_with_arg_2::<JSAny, _>(
                     &raw mut (*this).base.base_code_assembler,
                     FunctionId::StringToLowerCaseIntl,
-                    TNode::<Object>::from_t_node_context(context),
+                    TNode::from_t_node_context(context),
                     string,
                 ),
             );
@@ -988,35 +977,38 @@ pub struct ToLowerCaseImplClosure {
 impl ToLowerCaseImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, current: TNode<IntPtrT>) {
-        let c = CodeAssembler::load_uint8_t(&raw mut (*(*this).this_).base.base_code_assembler, current.to_node_ptr());
-        let lower = CodeAssembler::load_with_offset_uint8_t(
+        let c = CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
+            &raw mut (*(*this).this_).base.base_code_assembler,
+            current.to_node_ptr(),
+        );
+        let lower = CodeAssembler::load_with_offset::<Uint8T, MachineTypeOf<Uint8T>>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             (*(*this).to_lower_table_addr).to_node_ptr(),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::change_int32_to_int_ptr(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::change_int32_to_int_ptr(
                 &raw mut (*(*this).this_).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint8_t(c),
+                TNode::from_t_node_uint8_t(c),
             )),
         );
         CodeAssembler::store_no_write_barrier_with_value(
             &raw mut (*(*this).this_).base.base_code_assembler,
             MachineRepresentation::Word8,
             (*(*this).dst_ptr).to_node_ptr(),
-            TypedCodeAssemblerVariable::<IntPtrT>::value((*this).var_cursor).to_node_ptr(),
+            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t((*this).var_cursor).to_node_ptr(),
             lower.to_node_ptr(),
         );
-        TypedCodeAssemblerVariable::<Word32T>::assign(
+        TypedCodeAssemblerVariable::assign(
             (*this).var_did_change,
             CodeAssembler::word32_or_word32_t(
                 &raw mut (*(*this).this_).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node(CodeAssembler::word32_not_equal(
+                TNode::from_t_node(CodeAssembler::word32_not_equal(
                     &raw mut (*(*this).this_).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint8_t(c),
-                    TNode::<Word32T>::from_t_node_uint8_t(lower),
+                    TNode::from_t_node_uint8_t(c),
+                    TNode::from_t_node_uint8_t(lower),
                 )),
-                TypedCodeAssemblerVariable::<Word32T>::value((*this).var_did_change),
+                TypedCodeAssemblerVariable::value((*this).var_did_change),
             ),
         );
-        CodeStubAssembler::increment::<IntPtrT>((*this).this_ as *mut CodeStubAssembler, (*this).var_cursor, 1);
+        CodeStubAssembler::increment((*this).this_ as *mut CodeStubAssembler, (*this).var_cursor, 1);
     }
 }
 
@@ -1044,28 +1036,22 @@ impl IntlBuiltinsAssembler {
             instance_types::JS_LIST_FORMAT_TYPE,
             method_name,
         );
-        let list_format = <CodeAssemblerCheckedNode<Object, true>>::to_js_list_format_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            ),
-        );
+        let list_format = cast!(&raw mut (*this).base.base_code_assembler, receiver, JSListFormat);
         let list = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_optional_argument_value_i32(args, 0));
         // 4. Let stringList be ? StringListFromIterable(list).
-        let string_list = CodeAssembler::call_builtin_object::<Object>(
+        let string_list = CodeAssembler::call_builtin_with_arg(
             &raw mut (*this).base.base_code_assembler,
             builtin::StringListFromIterable,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             list,
         );
         // 6. Return ? FormatList(lf, stringList).
         CodeStubArguments::pop_and_return(
             args,
-            CodeAssembler::call_runtime_function_id_2::<JSListFormat, JSAny>(
+            CodeAssembler::call_runtime_object_t_node::<JSAny, _>(
                 &raw mut (*this).base.base_code_assembler,
                 format_func_id,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 list_format,
                 string_list,
             ),
@@ -1129,7 +1115,7 @@ impl ListFormatPrototypeFormatAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -1208,7 +1194,7 @@ impl ListFormatPrototypeFormatToPartsAssembler {
         loc: SourceLocation,
     ) -> TNode<Context> {
         // https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]

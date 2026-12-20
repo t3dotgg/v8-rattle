@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/local-heap-unittest.cc
 
+use std::ptr;
 use crate::include::v8_callbacks::GCType;
 use crate::include::v8_isolate::IsolateScope;
 use crate::lib::array::array;
@@ -69,12 +70,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Initialize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -92,10 +93,7 @@ pub unsafe fn start_test_info() {
                 24,
             ),
             UniquePtrLocalHeapTestInitializeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LocalHeapTestInitializeTest>,
-                    UniquePtrLocalHeapTestInitializeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLocalHeapTestInitializeTest>(
                     TestFactoryImpl::<LocalHeapTestInitializeTest>::new_local_heap_test_initialize_test(),
                 ))
                 .0,
@@ -135,7 +133,7 @@ pub struct LocalHeapTestInitializeTestVtable {
 pub static LOCAL_HEAP_TEST_INITIALIZE_TEST_VTABLE: rt::Const<(rt::VTable<LocalHeapTestInitializeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalHeapTestInitializeTestVtable {
             destroy: LocalHeapTestInitializeTest::destroy,
             delete: |p0| unsafe {
@@ -157,7 +155,7 @@ pub struct LocalHeapTestCurrentTest {
 
 impl LocalHeapTestCurrentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _cmp = cmp_eq_impl_ptr::<LocalHeap>(
+        let _cmp = cmp_eq_impl_ptr(
             LocalHeap::current(),
             Isolate::main_thread_local_heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
@@ -171,12 +169,12 @@ pub static LOCAL_HEAP_TEST_CURRENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_local_heap_test_current_test_test_info() {
     *LOCAL_HEAP_TEST_CURRENT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Current".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -194,12 +192,10 @@ pub unsafe fn start_local_heap_test_current_test_test_info() {
                 29,
             ),
             UniquePtrLocalHeapTestCurrentTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LocalHeapTestCurrentTest>,
-                    UniquePtrLocalHeapTestCurrentTest,
-                >(
-                    TestFactoryImpl::<LocalHeapTestCurrentTest>::new_local_heap_test_current_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrLocalHeapTestCurrentTest>(TestFactoryImpl::<
+                    LocalHeapTestCurrentTest,
+                >::new_local_heap_test_current_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -237,7 +233,7 @@ pub struct LocalHeapTestCurrentTestVtable {
 pub static LOCAL_HEAP_TEST_CURRENT_TEST_VTABLE: rt::Const<(rt::VTable<LocalHeapTestCurrentTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalHeapTestCurrentTestVtable {
             destroy: LocalHeapTestCurrentTest::destroy,
             delete: |p0| unsafe {
@@ -284,13 +280,11 @@ impl BackgroundThread {
                 lh = LocalHeap::construct(
                     (*this).heap,
                     ThreadKind::Background,
-                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                        std::ptr::null_mut::<rt::c_void>()
-                    ),
+                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                     Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
                 )
             );
-            let _cmp = cmp_eq_impl_ptr::<LocalHeap>(lh, LocalHeap::current());
+            let _cmp = cmp_eq_impl_ptr(lh, LocalHeap::current());
             rt::check!(_cmp, v8_fatal, c"&lh == LocalHeap::Current()");
         }
         check_null!(LocalHeap::try_get_current(), c"(LocalHeap::TryGetCurrent()) == nullptr");
@@ -309,7 +303,7 @@ pub struct BackgroundThreadVtable {
 
 pub static BACKGROUND_THREAD_VTABLE: rt::Const<(rt::VTable<BackgroundThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BackgroundThreadVtable {
         destroy: BackgroundThread::destroy,
         delete: |p0| unsafe {
@@ -333,7 +327,7 @@ pub struct LocalHeapTestCurrentBackgroundTest {
 impl LocalHeapTestCurrentBackgroundTest {
     pub unsafe fn test_body(this: *mut Self) {
         let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        rt::scoped!(unique_ptr<BackgroundThread, default_delete<BackgroundThread>>, thread = make_unique_5::<Heap, BackgroundThread>(heap));
+        rt::scoped!(unique_ptr<BackgroundThread, default_delete<BackgroundThread>>, thread = make_unique_5::<BackgroundThread, _>(heap));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Thread::join(thread.arrow() as *mut Thread);
     }
@@ -344,12 +338,12 @@ pub static LOCAL_HEAP_TEST_CURRENT_BACKGROUND_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_local_heap_test_current_background_test_test_info() {
     *LOCAL_HEAP_TEST_CURRENT_BACKGROUND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CurrentBackground".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -367,10 +361,7 @@ pub unsafe fn start_local_heap_test_current_background_test_test_info() {
                 54,
             ),
             UniquePtrLocalHeapTestCurrentBackgroundTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LocalHeapTestCurrentBackgroundTest>,
-                    UniquePtrLocalHeapTestCurrentBackgroundTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLocalHeapTestCurrentBackgroundTest>(
                     TestFactoryImpl::<LocalHeapTestCurrentBackgroundTest>::new_local_heap_test_current_background_test(
                     ),
                 ))
@@ -412,7 +403,7 @@ pub static LOCAL_HEAP_TEST_CURRENT_BACKGROUND_TEST_VTABLE: rt::Const<(
     rt::VTable<LocalHeapTestCurrentBackgroundTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalHeapTestCurrentBackgroundTestVtable {
         destroy: LocalHeapTestCurrentBackgroundTest::destroy,
         delete: |p0| unsafe {
@@ -528,20 +519,18 @@ impl BackgroundThreadForGCEpilogue {
             lh = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
         rt::scoped!(OptionalUnparkedScope, unparked_scope = OptionalUnparkedScope::new());
         if !(*this).parked {
-            OptionalUnparkedScope::emplace::<LocalHeap>(&raw mut unparked_scope, &mut { lh });
+            OptionalUnparkedScope::emplace_with_arg::<LocalHeap>(&raw mut unparked_scope, &mut { lh });
         }
         {
             rt::scoped!(OptionalUnparkedScope, nested_unparked_scope = OptionalUnparkedScope::new());
             if (*this).parked {
-                OptionalUnparkedScope::emplace::<LocalHeap>(&raw mut nested_unparked_scope, &mut { lh });
+                OptionalUnparkedScope::emplace_with_arg::<LocalHeap>(&raw mut nested_unparked_scope, &mut { lh });
             }
             LocalHeap::add_gc_epilogue_callback(
                 lh,
@@ -557,7 +546,7 @@ impl BackgroundThreadForGCEpilogue {
         {
             rt::scoped!(OptionalUnparkedScope, nested_unparked_scope = OptionalUnparkedScope::new());
             if (*this).parked {
-                OptionalUnparkedScope::emplace::<LocalHeap>(&raw mut nested_unparked_scope, &mut { lh });
+                OptionalUnparkedScope::emplace_with_arg::<LocalHeap>(&raw mut nested_unparked_scope, &mut { lh });
             }
             LocalHeap::remove_gc_epilogue_callback(lh, Some(GCEpilogue::callback), (*this).epilogue as *mut rt::c_void);
         }
@@ -577,7 +566,7 @@ pub struct BackgroundThreadForGCEpilogueVtable {
 pub static BACKGROUND_THREAD_FOR_GC_EPILOGUE_VTABLE: rt::Const<(rt::VTable<BackgroundThreadForGCEpilogueVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BackgroundThreadForGCEpilogueVtable {
             destroy: BackgroundThreadForGCEpilogue::destroy,
             delete: |p0| unsafe {
@@ -604,28 +593,26 @@ impl LocalHeapTestGCEpilogueTest {
         LocalHeap::add_gc_epilogue_callback(
             lh,
             Some(GCEpilogue::callback),
-            array::<GCEpilogue, 3>::index_mut(epilogue, 0) as *mut rt::c_void,
+            array::index_mut(epilogue, 0) as *mut rt::c_void,
             GCCallbacksInSafepoint::ALL,
         );
-        rt::scoped!(unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>, thread1 = make_unique_0_background_thread_for_gc_epilogue(heap, true, array::<GCEpilogue, 3>::index_mut(epilogue, 1)));
-        rt::scoped!(unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>, thread2 = make_unique_0_background_thread_for_gc_epilogue(heap, false, array::<GCEpilogue, 3>::index_mut(epilogue, 2)));
+        rt::scoped!(unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>, thread1 = make_unique_0_background_thread_for_gc_epilogue(heap, true, array::index_mut(epilogue, 1)));
+        rt::scoped!(unique_ptr<BackgroundThreadForGCEpilogue, default_delete<BackgroundThreadForGCEpilogue>>, thread2 = make_unique_0_background_thread_for_gc_epilogue(heap, false, array::index_mut(epilogue, 2)));
         check!(Thread::start(thread1.arrow() as *mut Thread), c"thread1->Start()");
         check!(Thread::start(thread2.arrow() as *mut Thread), c"thread2->Start()");
-        GCEpilogue::wait_until_started(array::<GCEpilogue, 3>::index_mut(epilogue, 1));
-        GCEpilogue::wait_until_started(array::<GCEpilogue, 3>::index_mut(epilogue, 2));
+        GCEpilogue::wait_until_started(array::index_mut(epilogue, 1));
+        GCEpilogue::wait_until_started(array::index_mut(epilogue, 2));
         invoke_atomic_major_gc(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        GCEpilogue::request_stop(array::<GCEpilogue, 3>::index_mut(epilogue, 1));
-        GCEpilogue::request_stop(array::<GCEpilogue, 3>::index_mut(epilogue, 2));
+        GCEpilogue::request_stop(array::index_mut(epilogue, 1));
+        GCEpilogue::request_stop(array::index_mut(epilogue, 2));
         Thread::join(thread1.arrow() as *mut Thread);
         Thread::join(thread2.arrow() as *mut Thread);
         LocalHeap::remove_gc_epilogue_callback(
             lh,
             Some(GCEpilogue::callback),
-            array::<GCEpilogue, 3>::index_mut(epilogue, 0) as *mut rt::c_void,
+            array::index_mut(epilogue, 0) as *mut rt::c_void,
         );
-        for e in
-            rt::each(array::<GCEpilogue, 3>::begin_mut(epilogue).__i, array::<GCEpilogue, 3>::end_mut(epilogue).__i)
-        {
+        for e in rt::each(array::begin_mut(epilogue).__i, array::end_mut(epilogue).__i) {
             check!(GCEpilogue::was_invoked(e), c"e.WasInvoked()");
         }
     }
@@ -636,12 +623,12 @@ pub static LOCAL_HEAP_TEST_GC_EPILOGUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_local_heap_test_gc_epilogue_test_test_info() {
     *LOCAL_HEAP_TEST_GC_EPILOGUE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GCEpilogue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -659,10 +646,7 @@ pub unsafe fn start_local_heap_test_gc_epilogue_test_test_info() {
                 139,
             ),
             UniquePtrLocalHeapTestGCEpilogueTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LocalHeapTestGCEpilogueTest>,
-                    UniquePtrLocalHeapTestGCEpilogueTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLocalHeapTestGCEpilogueTest>(
                     TestFactoryImpl::<LocalHeapTestGCEpilogueTest>::new_local_heap_test_gc_epilogue_test(),
                 ))
                 .0,
@@ -702,7 +686,7 @@ pub struct LocalHeapTestGCEpilogueTestVtable {
 pub static LOCAL_HEAP_TEST_GC_EPILOGUE_TEST_VTABLE: rt::Const<(rt::VTable<LocalHeapTestGCEpilogueTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalHeapTestGCEpilogueTestVtable {
             destroy: LocalHeapTestGCEpilogueTest::destroy,
             delete: |p0| unsafe {
@@ -736,7 +720,7 @@ rt::forward!(DirectPointerUser as Delete<(), (), ()>: delete(this: *mut Self) = 
 impl DirectPointerUser {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: GCRootsProvider::new(), array: <Tagged<FixedArray>>::new() };
+        let mut this = Self { base: GCRootsProvider::new(), array: Tagged::new() };
         this.base.vptr = rt::table!(DIRECT_POINTER_USER_VTABLE);
         this
     }
@@ -752,7 +736,7 @@ impl DirectPointerUser {
         RootVisitor::dyn_visit_root_pointer(
             v,
             Root::StrongRoots,
-            std::ptr::null::<i8>(),
+            ptr::null(),
             FullObjectSlot::with_object(&raw mut (*this).array.base.base),
         );
     }
@@ -770,7 +754,7 @@ pub struct DirectPointerUserVtable {
 pub static DIRECT_POINTER_USER_VTABLE: rt::Const<(rt::VTable<DirectPointerUserVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DirectPointerUserVtable {
             destroy: DirectPointerUser::destroy,
             delete: |p0| unsafe {
@@ -793,10 +777,7 @@ pub struct LocalHeapTestRootsProviderTest {
 impl LocalHeapTestRootsProviderTest {
     pub unsafe fn test_body(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new(WithIsolateMixin::<
-            TestWithPlatform,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _isolate_scope = rt::scoped(IsolateScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         )));
         let _global_handle_scope =
@@ -806,23 +787,21 @@ impl LocalHeapTestRootsProviderTest {
         );
         let lh =
             Heap::main_thread_local_heap(Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-        rt::scoped!(unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>>, data = make_unique::<DirectPointerUser, unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>>>(DirectPointerUser::new()));
+        rt::scoped!(unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>>, data = make_unique::<_, unique_ptr<DirectPointerUser, default_delete<DirectPointerUser>>>(DirectPointerUser::new()));
         let _roots_provider_scope = rt::scoped(GCRootsProviderScope::new(lh, data.get() as *mut GCRootsProvider));
         {
             let _handle_scope =
                 rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
-            let mut value = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
+            let mut value = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                 factory as *mut FactoryBase<Factory>,
                 101.0,
             ));
-            let array = cast::<Handle<FixedArray>, Handle<FixedArray>, FixedArray, FixedArray>(
-                FactoryBase::<Factory>::new_fixed_array(
-                    factory as *mut FactoryBase<Factory>,
-                    3,
-                    AllocationType::Young,
-                    AllocationHint::new(),
-                ),
-            );
+            let array = cast::<FixedArray, FixedArray, _, Handle<FixedArray>>(FactoryBase::<Factory>::new_fixed_array(
+                factory as *mut FactoryBase<Factory>,
+                3,
+                AllocationType::Young,
+                AllocationHint::new(),
+            ));
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 array.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 2,
@@ -840,7 +819,7 @@ impl LocalHeapTestRootsProviderTest {
             2,
             RELAXED_LOAD,
         );
-        let mut number = cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(value);
+        let mut number = cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(value);
         let _cmp = cmp_eq_impl_f64_i32(HeapNumber::value(number.arrow()), 101);
         rt::check!(_cmp, v8_fatal, c"number->value() == 101");
         TestWithIsolate::invoke_major_gc(
@@ -852,7 +831,7 @@ impl LocalHeapTestRootsProviderTest {
             2,
             RELAXED_LOAD,
         );
-        number = cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(value);
+        number = cast::<HeapNumber, Object, _, Tagged<HeapNumber>>(value);
         let _cmp = cmp_eq_impl_f64_i32(HeapNumber::value(number.arrow()), 101);
         rt::check!(_cmp, v8_fatal, c"number->value() == 101");
     }
@@ -863,12 +842,12 @@ pub static LOCAL_HEAP_TEST_ROOTS_PROVIDER_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_local_heap_test_roots_provider_test_test_info() {
     *LOCAL_HEAP_TEST_ROOTS_PROVIDER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"LocalHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RootsProvider".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/local-heap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -886,10 +865,7 @@ pub unsafe fn start_local_heap_test_roots_provider_test_test_info() {
                 178,
             ),
             UniquePtrLocalHeapTestRootsProviderTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<LocalHeapTestRootsProviderTest>,
-                    UniquePtrLocalHeapTestRootsProviderTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrLocalHeapTestRootsProviderTest>(
                     TestFactoryImpl::<LocalHeapTestRootsProviderTest>::new_local_heap_test_roots_provider_test(),
                 ))
                 .0,
@@ -929,7 +905,7 @@ pub struct LocalHeapTestRootsProviderTestVtable {
 pub static LOCAL_HEAP_TEST_ROOTS_PROVIDER_TEST_VTABLE: rt::Const<(rt::VTable<LocalHeapTestRootsProviderTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalHeapTestRootsProviderTestVtable {
             destroy: LocalHeapTestRootsProviderTest::destroy,
             delete: |p0| unsafe {

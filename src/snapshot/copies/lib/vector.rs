@@ -14,7 +14,5 @@ use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
 impl rt::Destroy for vector<LabelInfo, allocator<LabelInfo>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<LabelInfo, allocator<LabelInfo>>) {
-        vector::<LabelInfo, allocator<LabelInfo>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut vector<LabelInfo, allocator<LabelInfo>>) { vector::destroy_2(this) }
 }

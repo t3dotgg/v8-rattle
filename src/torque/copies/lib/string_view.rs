@@ -27,7 +27,7 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn starts_with_str(self, __s: *const i8) -> bool { self.starts_with(Self::from_s_i8(__s)) }
+    pub unsafe fn starts_with_str(self, __s: *const i8) -> bool { self.starts_with(Self::from_value_i8(__s)) }
 }
 
 // [string.view.comparison]

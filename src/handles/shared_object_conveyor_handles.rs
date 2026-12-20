@@ -4,12 +4,14 @@
 //
 // From src/handles/shared-object-conveyor-handles.cc, src/handles/shared-object-conveyor-handles.h
 
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{ConstructWithIsolate, default_delete, unique_ptr};
 use crate::lib::vector::VectorHeapObjectHandle;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::tagged::TaggedHeapObject;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::object_predicates::is_shared, src::objects::tagged::TaggedObject};
 
 /// Wrapper around PersistentHandles that is used to convey shared objects
 /// (i.e. keep them alive) from a ValueSerializer to a ValueDeserializer for APIs
@@ -39,10 +41,11 @@ impl SharedObjectConveyorHandles {
     }
 }
 
-rt::forward!(SharedObjectConveyorHandles as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(SharedObjectConveyorHandles as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl SharedObjectConveyorHandles {
     #[inline]
+    // DCHECK(HasPersisted(object_id));
     pub unsafe fn get_persisted(this: *const Self, object_id: u32) -> TaggedHeapObject {
         (*VectorHeapObjectHandle::index(&raw const (*this).shared_objects, object_id as usize)).deref_heap_object()
     }
@@ -59,8 +62,9 @@ rt::forward!(SharedObjectConveyorHandles as ConstructWithIsolate<Isolate>: const
 
 impl SharedObjectConveyorHandles {
     pub unsafe fn persist(this: *mut Self, shared_object: TaggedHeapObject) -> u32 {
+        rt::dcheck!(is_shared(TaggedObject::from_tagged_impl(shared_object.base)));
         let id = VectorHeapObjectHandle::size(&raw const (*this).shared_objects) as u32;
-        VectorHeapObjectHandle::push_back_move(
+        VectorHeapObjectHandle::push_back(
             &raw mut (*this).shared_objects,
             PersistentHandles::new_handle_heap_object((*this).persistent_handles.arrow(), shared_object),
         );

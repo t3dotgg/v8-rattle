@@ -5,7 +5,7 @@
 // From src/base/once.h
 
 use crate::include::v8_platform::PageAllocator;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, __atomic_base, atomic};
 use crate::lib::functional::function_6;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::once::{ONCE_STATE_DONE, call_once_impl};
@@ -14,12 +14,10 @@ use crate::src::heap::code_range::CodeRange;
 #[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn call_once_u8(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_func: Option<unsafe fn()>) {
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-        != ONCE_STATE_DONE
-    {
+    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
             rt::temp!(t, function_6);
-            function_6::construct::<CallOnceClosure>(t.p(), CallOnceClosure { init_func });
+            function_6::construct(t.p(), CallOnceClosure { init_func });
             call_once_impl(once, t.live());
         }
     }
@@ -36,15 +34,10 @@ pub unsafe fn call_once_code_range(
     args_3: usize,
     args_4: bool,
 ) {
-    if __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE)
-        != ONCE_STATE_DONE
-    {
+    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
         {
             rt::temp!(t, function_6);
-            function_6::construct::<CallOnceClosureCodeRange>(
-                t.p(),
-                CallOnceClosureCodeRange { init_func, args_1: args, args_2, args_3, args_4 },
-            );
+            function_6::construct(t.p(), CallOnceClosureCodeRange { init_func, args_1: args, args_2, args_3, args_4 });
             call_once_impl(once, t.live());
         }
     }

@@ -29,7 +29,8 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-assertion-result.cc
 
-use crate::lib::memory::{default_delete, eq_unique_ptr, swap, unique_ptr};
+use std::ptr;
+use crate::lib::memory::{eq_unique_ptr, swap, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::utility::swap_mut;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
@@ -46,41 +47,36 @@ impl AssertionResult {
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         (*this).success = (*other).success;
-        (*this).message = unique_ptr::<string, default_delete<string>>::with_p(
-            if !eq_unique_ptr::<string, default_delete<string>>((*other).message, std::ptr::null_mut::<rt::c_void>()) {
-                rt::new_at(
-                    rt::operator_new(size_of::<string>()) as *mut string,
-                    string::new_copy((*other).message.deref()),
-                )
-            } else {
-                std::ptr::null_mut::<string>()
-            },
-        );
+        (*this).message = unique_ptr::with_ptr(if !eq_unique_ptr((*other).message, ptr::null_mut()) {
+            rt::new_at(rt::operator_new(size_of::<string>()) as *mut string, string::new_copy((*other).message.deref()))
+        } else {
+            ptr::null_mut()
+        });
     }
 
     /// Swap the contents of this AssertionResult with other.
     /// Swaps two AssertionResults.
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        swap_mut::<bool>(&raw mut (*this).success, &raw mut (*other).success);
-        swap::<string>(&raw mut (*this).message, &raw mut (*other).message);
+        swap_mut(&raw mut (*this).success, &raw mut (*other).success);
+        swap(&raw mut (*this).message, &raw mut (*other).message);
     }
 
     /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
     pub unsafe fn not(ret: *mut Self, this: *const Self) {
-        *ret = Self::from_bool(!(*this).success);
+        *ret = Self::from_bool_2(!(*this).success);
         let _negation = rt::guard(ret);
-        if !eq_unique_ptr::<string, default_delete<string>>((*this).message, std::ptr::null_mut::<rt::c_void>()) {
-            Self::shl::<string>(ret, (*this).message.deref());
+        if !eq_unique_ptr((*this).message, ptr::null_mut()) {
+            Self::shl(ret, (*this).message.deref());
         }
         core::mem::forget(_negation);
     }
 }
 
 /// Makes a successful assertion result.
-pub unsafe fn assertion_success(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool(true); }
+pub unsafe fn assertion_success(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool_2(true); }
 
 /// Makes a failed assertion result.
-pub unsafe fn assertion_failure(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool(false); }
+pub unsafe fn assertion_failure(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool_2(false); }
 
 /// Makes a failed assertion result with the given failure message.
 /// Deprecated; use assertion_failure() << message.
@@ -88,6 +84,6 @@ pub unsafe fn assertion_failure_with_message(ret: *mut AssertionResult, message:
     {
         rt::temp!(t, AssertionResult);
         assertion_failure(t.p());
-        AssertionResult::construct_copy(ret, AssertionResult::shl_2::<Message>(t.live(), message));
+        AssertionResult::construct_copy(ret, AssertionResult::shl_2(t.live(), message));
     }
 }

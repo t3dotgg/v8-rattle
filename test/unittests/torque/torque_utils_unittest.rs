@@ -4,6 +4,7 @@
 //
 // From test/unittests/torque/torque-utils-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrTorqueUtilsFileUriDecodeIllegalTest, UniquePtrTorqueUtilsFileUriDecodeTest, allocator, make_unique,
 };
@@ -169,7 +170,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FileUriDecodeIllegal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), 14), UniquePtrTorqueUtilsFileUriDecodeIllegalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TorqueUtilsFileUriDecodeIllegalTest>, UniquePtrTorqueUtilsFileUriDecodeIllegalTest>(TestFactoryImpl::<TorqueUtilsFileUriDecodeIllegalTest>::new_torque_utils_file_uri_decode_illegal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FileUriDecodeIllegal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(), 14), UniquePtrTorqueUtilsFileUriDecodeIllegalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTorqueUtilsFileUriDecodeIllegalTest>(TestFactoryImpl::<TorqueUtilsFileUriDecodeIllegalTest>::new_torque_utils_file_uri_decode_illegal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -199,7 +200,7 @@ pub static TORQUE_UTILS_FILE_URI_DECODE_ILLEGAL_TEST_VTABLE: rt::Const<(
     rt::VTable<TorqueUtilsFileUriDecodeIllegalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TorqueUtilsFileUriDecodeIllegalTestVtable {
         destroy: TorqueUtilsFileUriDecodeIllegalTest::destroy,
         delete: |p0| unsafe {
@@ -225,7 +226,7 @@ impl TorqueUtilsFileUriDecodeTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, OptionalStringBasicString);
-                EqHelper::compare::<string, [i8; 18]>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file:///some/src/file.tq\").value()".as_ptr(),
                     c"\"/some/src/file.tq\"".as_ptr(),
@@ -262,12 +263,12 @@ pub static TORQUE_UTILS_FILE_URI_DECODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_torque_utils_file_uri_decode_test_test_info() {
     *TORQUE_UTILS_FILE_URI_DECODE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FileUriDecode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -285,10 +286,7 @@ pub unsafe fn start_torque_utils_file_uri_decode_test_test_info() {
                 21,
             ),
             UniquePtrTorqueUtilsFileUriDecodeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<TorqueUtilsFileUriDecodeTest>,
-                    UniquePtrTorqueUtilsFileUriDecodeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrTorqueUtilsFileUriDecodeTest>(
                     TestFactoryImpl::<TorqueUtilsFileUriDecodeTest>::new_torque_utils_file_uri_decode_test(),
                 ))
                 .0,
@@ -322,7 +320,7 @@ pub struct TorqueUtilsFileUriDecodeTestVtable {
 pub static TORQUE_UTILS_FILE_URI_DECODE_TEST_VTABLE: rt::Const<(rt::VTable<TorqueUtilsFileUriDecodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TorqueUtilsFileUriDecodeTestVtable {
             destroy: TorqueUtilsFileUriDecodeTest::destroy,
             delete: |p0| unsafe {

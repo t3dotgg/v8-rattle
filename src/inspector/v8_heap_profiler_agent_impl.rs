@@ -17,12 +17,12 @@ use crate::include::v8_inspector::V8InspectorSessionInspectable;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::{Platform, Task, TaskRunner};
 use crate::include::v8_profiler::{
-    ActivityControl, AllocationProfile, AllocationProfileAllocation, AllocationProfileNode, AllocationProfileSample,
-    ControlOption, HeapProfiler, HeapProfilerContextNameResolver, HeapSnapshot, HeapSnapshotMode, HeapSnapshotOptions,
+    ActivityControl, AllocationProfile, AllocationProfileNode, ControlOption, HeapProfiler,
+    HeapProfilerContextNameResolver, HeapSnapshot, HeapSnapshotMode, HeapSnapshotOptions,
     HeapSnapshotSerializationFormat, HeapStatsUpdate, NumericsMode, OutputStream, SamplingFlags, WriteResult,
 };
 use crate::include::v8_source_location::SourceLocation;
@@ -31,7 +31,7 @@ use crate::lib::algorithm::{find_wrap_iter, max};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{
     Construct_2, Delete, NewWithIsolateAndToken, UniquePtrI32VectorDefaultDelete, allocator, default_delete,
-    make_shared_2, make_unique, make_unique_with_args_ref, shared_ptr, unique_ptr, weak_ptr,
+    make_shared, make_unique, make_unique_with_args_ref, shared_ptr, unique_ptr, weak_ptr,
 };
 use crate::lib::optional::{NULLOPT, OptionalString16, optional};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_17_VALUE, SOURCE_LOCATION_IMPL_793_VALUE, source_location};
@@ -51,6 +51,7 @@ use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_inspector::V8InspectorClient;
 #[cfg(not(feature = "libv8.so"))]
@@ -112,7 +113,7 @@ pub struct V8HeapProfilerAgentImplVtable {
 pub static V8_HEAP_PROFILER_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8HeapProfilerAgentImplVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8HeapProfilerAgentImplVtable {
             destroy: V8HeapProfilerAgentImpl::destroy,
             delete: |p0| unsafe {
@@ -216,7 +217,7 @@ impl HeapSnapshotProgress {
                 (*this).m_frontend,
                 total as i32,
                 total as i32,
-                optional::<bool>::from_v(true),
+                optional::from_value(true),
             );
         }
         Frontend::flush((*this).m_frontend);
@@ -237,7 +238,7 @@ pub struct HeapSnapshotProgressVtable {
 pub static HEAP_SNAPSHOT_PROGRESS_VTABLE: rt::Const<(rt::VTable<HeapSnapshotProgressVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapSnapshotProgressVtable {
             destroy: HeapSnapshotProgress::destroy,
             delete: |p0| unsafe {
@@ -262,7 +263,7 @@ pub struct ContextNameResolver {
 impl ContextNameResolver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i8, allocator<i8>>::destroy(&raw mut (*this).m_strings);
+        vector::destroy(&raw mut (*this).m_strings);
         HeapProfilerContextNameResolver::destroy(this as *mut HeapProfilerContextNameResolver);
     }
 
@@ -271,7 +272,7 @@ impl ContextNameResolver {
         let mut this = Self {
             base: HeapProfilerContextNameResolver::new(),
             m_offset: 0,
-            m_strings: vector::<i8, allocator<i8>>::with_n_usize(10000),
+            m_strings: vector::with_n(10000),
             m_session: session,
         };
         this.base.vptr = rt::table!(CONTEXT_NAME_RESOLVER_VTABLE);
@@ -289,24 +290,22 @@ impl ContextNameResolver {
             )
         );
         if !inspected_context.to_bool() {
-            return std::ptr::null::<i8>();
+            return ptr::null();
         }
         let mut name = rt::room!(String16);
         InspectedContext::origin(&raw mut name, inspected_context.arrow());
         let _name = rt::guard(&raw mut name);
         let length = String16::length(&raw const name);
-        if (*this).m_offset.wrapping_add(length).wrapping_add(1)
-            >= vector::<i8, allocator<i8>>::size(&raw const (*this).m_strings)
-        {
-            return std::ptr::null::<i8>();
+        if (*this).m_offset.wrapping_add(length).wrapping_add(1) >= vector::size(&raw const (*this).m_strings) {
+            return ptr::null();
         }
         for i in 0..length {
             let ch = String16::index(&raw const name, i);
-            *vector::<i8, allocator<i8>>::index_mut(&raw mut (*this).m_strings, (*this).m_offset.wrapping_add(i)) =
+            *vector::index_mut(&raw mut (*this).m_strings, (*this).m_offset.wrapping_add(i)) =
                 if ch > 0xFF { b'?' as i8 } else { ch as i8 };
         }
-        *vector::<i8, allocator<i8>>::index_mut(&raw mut (*this).m_strings, (*this).m_offset.wrapping_add(length)) = 0;
-        let result = vector::<i8, allocator<i8>>::begin_mut(&raw mut (*this).m_strings).deref().add((*this).m_offset);
+        *vector::index_mut(&raw mut (*this).m_strings, (*this).m_offset.wrapping_add(length)) = 0;
+        let result = vector::begin_mut(&raw mut (*this).m_strings).deref().add((*this).m_offset);
         (*this).m_offset = (*this).m_offset.wrapping_add(length.wrapping_add(1));
         result
     }
@@ -330,7 +329,7 @@ impl rt::Destroy for ContextNameResolver {
 pub static CONTEXT_NAME_RESOLVER_VTABLE: rt::Const<(rt::VTable<ContextNameResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ContextNameResolverVtable {
             get_name: |p0, p1| unsafe { ContextNameResolver::get_name(p0, rt::same_bytes(p1)) },
             destroy: ContextNameResolver::destroy,
@@ -395,7 +394,7 @@ pub struct HeapSnapshotOutputStreamVtable {
 pub static HEAP_SNAPSHOT_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<HeapSnapshotOutputStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: HeapSnapshotOutputStreamVtable {
             destroy: HeapSnapshotOutputStream::destroy,
             delete: |p0| unsafe {
@@ -414,7 +413,7 @@ pub static HEAP_SNAPSHOT_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<HeapSnapsho
 pub unsafe fn object_by_heap_object_id(isolate: *mut Isolate, id: i32) -> Local<Object> {
     let profiler = Isolate::get_heap_profiler(isolate);
     let value = HeapProfiler::find_object_by_id(profiler, id as u32);
-    if value.base.base.is_empty() || !Value::is_object(Local::<Value>::arrow(&raw const value)) {
+    if value.base.base.is_empty() || !Value::is_object(Local::arrow(&raw const value)) {
         return Local::new();
     }
     value.as_()
@@ -451,7 +450,7 @@ impl InspectableHeapObject {
 
     #[inline]
     pub unsafe fn get(this: *mut Self, context: Local<Context>) -> Local<Value> {
-        Local::<Value>::from_local_object(object_by_heap_object_id(Isolate::get_current(), (*this).m_heap_object_id))
+        Local::from_local_object(object_by_heap_object_id(Isolate::get_current(), (*this).m_heap_object_id))
     }
 }
 
@@ -468,7 +467,7 @@ pub struct InspectableHeapObjectVtable {
 pub static INSPECTABLE_HEAP_OBJECT_VTABLE: rt::Const<(rt::VTable<InspectableHeapObjectVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: InspectableHeapObjectVtable {
             get: |p0, p1| unsafe { InspectableHeapObject::get(p0, rt::same_bytes(p1)) },
             destroy: InspectableHeapObject::destroy,
@@ -501,6 +500,7 @@ impl HeapStatsStream {
     pub unsafe fn end_of_stream(this: *mut Self) {}
 
     #[inline]
+    // DCHECK(false);
     pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult { WriteResult::Abort }
 
     #[inline]
@@ -509,18 +509,24 @@ impl HeapStatsStream {
         update_data: *mut HeapStatsUpdate,
         count: i32,
     ) -> WriteResult {
+        rt::dcheck!(count > 0);
         rt::scoped!(
             UniquePtrI32VectorDefaultDelete,
-            stats_diff = make_unique::<vector<i32, allocator<i32>>, UniquePtrI32VectorDefaultDelete>(vector::<
-                i32,
-                allocator<i32>,
-            >::new(
-            ))
+            stats_diff = make_unique::<_, UniquePtrI32VectorDefaultDelete>(vector::<i32, allocator<i32>>::new())
         );
         for i in 0..count {
-            vector::<i32, allocator<i32>>::emplace_back_17(stats_diff.arrow(), (*update_data.offset(i as isize)).index);
-            vector::<i32, allocator<i32>>::emplace_back_17(stats_diff.arrow(), (*update_data.offset(i as isize)).count);
-            vector::<i32, allocator<i32>>::emplace_back_17(stats_diff.arrow(), (*update_data.offset(i as isize)).size);
+            vector::<i32, allocator<i32>>::emplace_back_with_arg_7(
+                stats_diff.arrow(),
+                (*update_data.offset(i as isize)).index,
+            );
+            vector::<i32, allocator<i32>>::emplace_back_with_arg_7(
+                stats_diff.arrow(),
+                (*update_data.offset(i as isize)).count,
+            );
+            vector::<i32, allocator<i32>>::emplace_back_with_arg_7(
+                stats_diff.arrow(),
+                (*update_data.offset(i as isize)).size,
+            );
         }
         Frontend::heap_stats_update((*this).m_frontend, UniquePtrI32VectorDefaultDelete::new_move(&raw mut stats_diff));
         WriteResult::Continue
@@ -542,7 +548,7 @@ pub struct HeapStatsStreamVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static HEAP_STATS_STREAM_VTABLE: rt::Const<(rt::VTable<HeapStatsStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapStatsStreamVtable {
         destroy: HeapStatsStream::destroy,
         delete: |p0| unsafe {
@@ -571,21 +577,19 @@ impl AsyncCallbacks {
         Mutex::construct(&raw mut (*this).m_mutex);
         (*this).m_canceled = false;
         (*this).m_gc_callbacks = VectorCollectGarbageCallback::new();
-        (*this).m_heap_snapshot_tasks = vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::new();
+        (*this).m_heap_snapshot_tasks = vector::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::destroy(
-            &raw mut (*this).m_heap_snapshot_tasks,
-        );
+        vector::destroy(&raw mut (*this).m_heap_snapshot_tasks);
         VectorCollectGarbageCallback::destroy_2(&raw mut (*this).m_gc_callbacks);
         Mutex::destroy(&raw mut (*this).m_mutex);
     }
 }
 
 rt::forward!(AsyncCallbacks as Construct_2<0>: construct(this: *mut Self) = Self::construct);
-rt::forward!(AsyncCallbacks as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(AsyncCallbacks as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -605,7 +609,7 @@ impl V8HeapProfilerAgentImplGCTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(V8_HEAP_PROFILER_AGENT_IMPL_GC_TASK_VTABLE);
-        weak_ptr::<AsyncCallbacks>::destroy(&raw mut (*this).m_async_callbacks);
+        weak_ptr::destroy(&raw mut (*this).m_async_callbacks);
         Task::destroy(this as *mut Task);
     }
 }
@@ -620,7 +624,7 @@ impl V8HeapProfilerAgentImplGCTask {
         let mut this = Self {
             base: Task::new(),
             m_isolate: isolate,
-            m_async_callbacks: weak_ptr::<AsyncCallbacks>::from_shared_ptr(async_callbacks),
+            m_async_callbacks: weak_ptr::from_shared_ptr(async_callbacks),
         };
         this.base.vptr = rt::table!(V8_HEAP_PROFILER_AGENT_IMPL_GC_TASK_VTABLE);
         this
@@ -628,10 +632,7 @@ impl V8HeapProfilerAgentImplGCTask {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        rt::scoped!(
-            shared_ptr<AsyncCallbacks>,
-            async_callbacks = weak_ptr::<AsyncCallbacks>::lock(&raw const (*this).m_async_callbacks)
-        );
+        rt::scoped!(shared_ptr<AsyncCallbacks>, async_callbacks = weak_ptr::lock(&raw const (*this).m_async_callbacks));
         if !async_callbacks.to_bool() {
             return;
         }
@@ -664,7 +665,7 @@ pub struct V8HeapProfilerAgentImplGCTaskVtable {
 pub static V8_HEAP_PROFILER_AGENT_IMPL_GC_TASK_VTABLE: rt::Const<(rt::VTable<V8HeapProfilerAgentImplGCTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: V8HeapProfilerAgentImplGCTaskVtable {
             destroy: V8HeapProfilerAgentImplGCTask::destroy,
             delete: |p0| unsafe {
@@ -695,13 +696,10 @@ impl HeapSnapshotProtocolOptions {
         expose_internals: optional<bool>,
     ) -> Self {
         Self {
-            m_report_progress: optional::<bool>::value_or(&raw const report_progress, &mut false),
-            m_treat_global_objects_as_roots: optional::<bool>::value_or(
-                &raw const treat_global_objects_as_roots,
-                &mut true,
-            ),
-            m_capture_numeric_value: optional::<bool>::value_or(&raw const capture_numeric_value, &mut false),
-            m_expose_internals: optional::<bool>::value_or(&raw const expose_internals, &mut false),
+            m_report_progress: optional::value_or(&raw const report_progress, &mut false),
+            m_treat_global_objects_as_roots: optional::value_or(&raw const treat_global_objects_as_roots, &mut true),
+            m_capture_numeric_value: optional::value_or(&raw const capture_numeric_value, &mut false),
+            m_expose_internals: optional::value_or(&raw const expose_internals, &mut false),
         }
     }
 }
@@ -724,10 +722,8 @@ impl HeapSnapshotTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(HEAP_SNAPSHOT_TASK_VTABLE);
-        unique_ptr::<TakeHeapSnapshotCallback, default_delete<TakeHeapSnapshotCallback>>::destroy::<(), (), ()>(
-            &raw mut (*this).m_callback,
-        );
-        weak_ptr::<AsyncCallbacks>::destroy(&raw mut (*this).m_async_callbacks);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).m_callback);
+        weak_ptr::destroy(&raw mut (*this).m_async_callbacks);
         Task::destroy(this as *mut Task);
     }
 }
@@ -748,11 +744,9 @@ impl HeapSnapshotTask {
         let mut this = Self {
             base: Task::new(),
             m_agent: agent,
-            m_async_callbacks: weak_ptr::<AsyncCallbacks>::from_shared_ptr(async_callbacks),
+            m_async_callbacks: weak_ptr::from_shared_ptr(async_callbacks),
             m_protocol_options: protocol_options,
-            m_callback: unique_ptr::<TakeHeapSnapshotCallback, default_delete<TakeHeapSnapshotCallback>>::new_move(
-                &raw mut callback,
-            ),
+            m_callback: unique_ptr::new_move(&raw mut callback),
         };
         this.base.vptr = rt::table!(HEAP_SNAPSHOT_TASK_VTABLE);
         this
@@ -770,7 +764,7 @@ impl HeapSnapshotTask {
             // snapshot.
             rt::scoped!(
                 shared_ptr<AsyncCallbacks>,
-                async_callbacks = weak_ptr::<AsyncCallbacks>::lock(&raw const (*this).m_async_callbacks)
+                async_callbacks = weak_ptr::lock(&raw const (*this).m_async_callbacks)
             );
             if !async_callbacks.to_bool() {
                 return;
@@ -780,21 +774,18 @@ impl HeapSnapshotTask {
                 return;
             }
             let heap_snapshot_tasks = &raw mut (*async_callbacks.arrow()).m_heap_snapshot_tasks;
-            let it = find_wrap_iter::<*mut *mut Self, *mut Self>(
-                vector::<*mut Self, allocator<*mut Self>>::begin_mut(heap_snapshot_tasks),
-                vector::<*mut Self, allocator<*mut Self>>::end_mut(heap_snapshot_tasks),
+            let it = find_wrap_iter::<*mut Self, _>(
+                vector::begin_mut(heap_snapshot_tasks),
+                vector::end_mut(heap_snapshot_tasks),
                 &{ this },
             );
-            if eq_wrap_iter::<*mut Self>(it, vector::<*mut Self, allocator<*mut Self>>::end_mut(heap_snapshot_tasks)) {
+            if eq_wrap_iter(it, vector::end_mut(heap_snapshot_tasks)) {
                 // This task must have already been run. This can happen because the
                 // task was queued with post_non_nestable_task but then got run early by
                 // takePendingHeapSnapshots.
                 return;
             }
-            vector::<*mut Self, allocator<*mut Self>>::erase_ptr(
-                heap_snapshot_tasks,
-                __wrap_iter::<*const *mut Self>::from_ptr(it),
-            );
+            vector::erase_ptr(heap_snapshot_tasks, __wrap_iter::from_ptr(it));
             {
                 rt::temp!(t, DispatchResponse);
                 V8HeapProfilerAgentImpl::take_heap_snapshot_now(
@@ -835,7 +826,7 @@ pub struct HeapSnapshotTaskVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static HEAP_SNAPSHOT_TASK_VTABLE: rt::Const<(rt::VTable<HeapSnapshotTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapSnapshotTaskVtable {
         destroy: HeapSnapshotTask::destroy,
         delete: |p0| unsafe {
@@ -860,7 +851,7 @@ impl V8HeapProfilerAgentImpl {
         (*this).m_frontend = Frontend::new(frontend_channel);
         (*this).m_state = state;
         (*this).m_has_timer = false;
-        (*this).m_async_callbacks = make_shared_2::<AsyncCallbacks>();
+        (*this).m_async_callbacks = make_shared();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -869,11 +860,9 @@ impl V8HeapProfilerAgentImpl {
             let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).m_async_callbacks.arrow()).m_mutex));
             (*(*this).m_async_callbacks.arrow()).m_canceled = true;
             VectorCollectGarbageCallback::clear_2(&raw mut (*(*this).m_async_callbacks.arrow()).m_gc_callbacks);
-            vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::clear(
-                &raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks,
-            );
+            vector::clear(&raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks);
         }
-        <shared_ptr<AsyncCallbacks>>::destroy(&raw mut (*this).m_async_callbacks);
+        shared_ptr::destroy(&raw mut (*this).m_async_callbacks);
         Backend::destroy(this as *mut Backend);
     }
 
@@ -939,6 +928,7 @@ impl V8HeapProfilerAgentImpl {
                     -1.0,
                 )
             };
+            rt::dcheck!(sampling_interval >= 0.0);
             let stack_depth: f64 = {
                 rt::temp!(t, String16);
                 DictionaryValue::double_property(
@@ -950,6 +940,7 @@ impl V8HeapProfilerAgentImpl {
                     -1.0,
                 )
             };
+            rt::dcheck!(stack_depth >= 0.0);
             let flags: i32 = {
                 rt::temp!(t, String16);
                 DictionaryValue::integer_property(
@@ -966,12 +957,12 @@ impl V8HeapProfilerAgentImpl {
                 Self::start_sampling(
                     t.p(),
                     this,
-                    optional::<f64>::from_v_ref(sampling_interval),
-                    optional::<f64>::from_v_ref(stack_depth),
-                    optional::<bool>::from_v_i32(
+                    optional::from_value_ref(sampling_interval),
+                    optional::from_value_ref(stack_depth),
+                    optional::<bool>::from_value_i32(
                         flags & HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MAJOR_GC as i32,
                     ),
-                    optional::<bool>::from_v_i32(
+                    optional::<bool>::from_value_i32(
                         flags & HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MINOR_GC as i32,
                     ),
                 );
@@ -986,20 +977,17 @@ impl V8HeapProfilerAgentImpl {
     ) {
         let _callback = rt::guard(&raw mut callback);
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).m_async_callbacks.arrow()).m_mutex));
-        VectorCollectGarbageCallback::push_back(
+        VectorCollectGarbageCallback::push_back_move(
             &raw mut (*(*this).m_async_callbacks.arrow()).m_gc_callbacks,
             &raw mut callback,
         );
         TaskRunner::post_non_nestable_task(
             rt::scoped(Platform::get_foreground_task_runner(get_current_platform(), (*this).m_isolate)).0.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<V8HeapProfilerAgentImplGCTask, default_delete<V8HeapProfilerAgentImplGCTask>>,
-                V8HeapProfilerAgentImplGCTask,
-            >(
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
                 &mut rt::scoped(make_unique_with_args_ref::<
-                    *mut Isolate,
-                    shared_ptr<AsyncCallbacks>,
                     V8HeapProfilerAgentImplGCTask,
+                    _,
+                    _,
                     shared_ptr<AsyncCallbacks>,
                 >((*this).m_isolate, (*this).m_async_callbacks))
                 .0,
@@ -1024,7 +1012,7 @@ impl V8HeapProfilerAgentImpl {
                 true,
             );
         }
-        let allocation_tracking_enabled = optional::<bool>::value_or(&raw const track_allocations, &mut false);
+        let allocation_tracking_enabled = optional::value_or(&raw const track_allocations, &mut false);
         {
             rt::temp!(t, String16);
             DictionaryValue::set_boolean(
@@ -1090,6 +1078,7 @@ impl V8HeapProfilerAgentImpl {
     pub unsafe fn disable(ret: *mut DispatchResponse, this: *mut Self) {
         Self::stop_tracking_heap_objects_internal(this);
         let profiler = Isolate::get_heap_profiler((*this).m_isolate);
+        rt::dcheck!(!profiler.is_null());
         if {
             rt::temp!(t, String16);
             DictionaryValue::boolean_property(
@@ -1165,21 +1154,14 @@ impl V8HeapProfilerAgentImpl {
             return;
         }
         rt::scoped!(unique_ptr<HeapSnapshotTask, default_delete<HeapSnapshotTask>>, task = make_unique_heap_snapshot_task(this, (*this).m_async_callbacks, &raw mut protocol_options, &raw mut callback));
-        vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::push_back_move(
-            &raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks,
-            task.get(),
-        );
+        vector::push_back(&raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks, task.get());
         TaskRunner::post_non_nestable_task(
             task_runner.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                unique_ptr<HeapSnapshotTask, default_delete<HeapSnapshotTask>>,
-                HeapSnapshotTask,
-            >(&raw mut task),
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_17_VALUE.p() }),
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn take_heap_snapshot_now(
         ret: *mut DispatchResponse,
         this: *mut Self,
@@ -1187,6 +1169,7 @@ impl V8HeapProfilerAgentImpl {
         stack_state: EmbedderStackState,
     ) {
         let profiler = Isolate::get_heap_profiler((*this).m_isolate);
+        rt::dcheck!(!profiler.is_null());
         rt::scoped!(unique_ptr<HeapSnapshotProgress, default_delete<HeapSnapshotProgress>>, progress = unique_ptr::<HeapSnapshotProgress, default_delete<HeapSnapshotProgress>>::new());
         if (*protocol_options).m_report_progress {
             unique_ptr::<HeapSnapshotProgress, default_delete<HeapSnapshotProgress>>::reset_ptr::<(), (), ()>(
@@ -1219,7 +1202,11 @@ impl V8HeapProfilerAgentImpl {
         if snapshot.is_null() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Failed to take heap snapshot".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(
+                    c"Failed to take heap snapshot".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             );
             return;
         }
@@ -1242,7 +1229,7 @@ impl V8HeapProfilerAgentImpl {
         if !ok {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"Invalid heap snapshot object id".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1255,7 +1242,7 @@ impl V8HeapProfilerAgentImpl {
         if heap_object.base.base.is_empty() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -1265,21 +1252,18 @@ impl V8HeapProfilerAgentImpl {
         ) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
         let mut creation_context = Local::<Context>::new();
-        if !MaybeLocal::<Context>::to_local(
-            &Object::get_creation_context_with_isolate(
-                Local::<Object>::arrow(&raw const heap_object),
-                (*this).m_isolate,
-            ),
+        if !MaybeLocal::to_local(
+            &Object::get_creation_context_with_isolate(Local::arrow(&raw const heap_object), (*this).m_isolate),
             &raw mut creation_context,
         ) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -1289,19 +1273,19 @@ impl V8HeapProfilerAgentImpl {
             *t_2.p() = V8InspectorSessionImpl::wrap_object_string16(
                 (*this).m_session,
                 creation_context,
-                Local::<Value>::from_local_object(heap_object),
+                Local::from_local_object(heap_object),
                 {
                     OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                     t.live()
                 },
                 false,
             );
-            unique_ptr::<RemoteObject, default_delete<RemoteObject>>::assign_move::<(), (), ()>(result, t_2.live());
+            unique_ptr::assign_move::<(), (), ()>(result, t_2.live());
         }
         if !(*result).to_bool() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -1312,13 +1296,9 @@ impl V8HeapProfilerAgentImpl {
     /// called by the debugger when pausing execution on this thread.
     pub unsafe fn take_pending_heap_snapshots(this: *mut Self) {
         // Each task will remove itself from m_heapSnapshotTasks.
-        while !vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::empty(
-            &raw const (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks,
-        ) {
+        while !vector::empty(&raw const (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks) {
             HeapSnapshotTask::run_with_stack_state(
-                *vector::<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>::front_mut(
-                    &raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks,
-                ),
+                *vector::front_mut(&raw mut (*(*this).m_async_callbacks.arrow()).m_heap_snapshot_tasks),
                 EmbedderStackState::MayContainHeapPointers,
             );
         }
@@ -1335,7 +1315,7 @@ impl V8HeapProfilerAgentImpl {
         if !ok {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"Invalid heap snapshot object id".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1348,7 +1328,7 @@ impl V8HeapProfilerAgentImpl {
         if heap_object.base.base.is_empty() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -1358,17 +1338,14 @@ impl V8HeapProfilerAgentImpl {
         ) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
         V8InspectorSessionImpl::add_inspected_object(
             (*this).m_session,
-            unique_ptr::<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>::from_unique_ptr::<
-                unique_ptr<InspectableHeapObject, default_delete<InspectableHeapObject>>,
-                InspectableHeapObject,
-            >(
-                &mut rt::scoped(unique_ptr::<InspectableHeapObject, default_delete<InspectableHeapObject>>::with_p(
+            unique_ptr::<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>::from_unique_ptr(
+                &mut rt::scoped(unique_ptr::<InspectableHeapObject, default_delete<InspectableHeapObject>>::with_ptr(
                     rt::new_at(
                         rt::operator_new(size_of::<InspectableHeapObject>()) as *mut InspectableHeapObject,
                         InspectableHeapObject::new(id),
@@ -1396,14 +1373,14 @@ impl V8HeapProfilerAgentImpl {
                 object_id,
                 &raw mut value,
                 &raw mut context,
-                std::ptr::null_mut::<String16>()
+                ptr::null_mut()
             )
         );
         if !DispatchResponse::is_success(response) {
             *ret = DispatchResponse::new_move(response);
             return;
         }
-        if Value::is_undefined(Local::<Value>::arrow(&raw const value)) {
+        if Value::is_undefined(Local::arrow(&raw const value)) {
             DispatchResponse::internal_error(ret);
             return;
         }
@@ -1422,7 +1399,7 @@ impl V8HeapProfilerAgentImpl {
         let last_seen_object_id = HeapProfiler::get_heap_stats(
             Isolate::get_heap_profiler((*this).m_isolate),
             &raw mut stream as *mut OutputStream,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         );
         Frontend::last_seen_object_id(
             &raw mut (*this).m_frontend,
@@ -1450,9 +1427,9 @@ impl V8HeapProfilerAgentImpl {
             // requestHeapStatsUpdate can take a long time on large heaps. To ensure
             // that there is still some time for the thread to make progress on running
             // JavaScript or doing other useful work, we'll adjust the timer delay here.
-            let min_acceptable_delay = *max::<TimeDelta>(&elapsed.mul(2), DEFAULT_TIMER_DELAY_STATIC.p());
-            let ideal_delay = *max::<TimeDelta>(&elapsed.mul(3), DEFAULT_TIMER_DELAY_STATIC.p());
-            let max_acceptable_delay = *max::<TimeDelta>(&elapsed.mul(4), DEFAULT_TIMER_DELAY_STATIC.p());
+            let min_acceptable_delay = *max(&elapsed.mul(2), DEFAULT_TIMER_DELAY_STATIC.p());
+            let ideal_delay = *max(&elapsed.mul(3), DEFAULT_TIMER_DELAY_STATIC.p());
+            let max_acceptable_delay = *max(&elapsed.mul(4), DEFAULT_TIMER_DELAY_STATIC.p());
             if (*this).m_timer_delay_in_seconds < TimeDelta::in_seconds_f(&raw const min_acceptable_delay)
                 || (*this).m_timer_delay_in_seconds > TimeDelta::in_seconds_f(&raw const max_acceptable_delay)
             {
@@ -1531,13 +1508,15 @@ impl V8HeapProfilerAgentImpl {
         include_objects_collected_by_minor_gc: optional<bool>,
     ) {
         let profiler = Isolate::get_heap_profiler((*this).m_isolate);
+        rt::dcheck!(!profiler.is_null());
         let default_sampling_interval: u32 = 1 << 15;
         let sampling_interval_value =
             optional::<f64>::value_or_f64(&raw const sampling_interval, &raw const default_sampling_interval);
         if sampling_interval_value < 1.0 {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
             );
             return;
         }
@@ -1557,7 +1536,7 @@ impl V8HeapProfilerAgentImpl {
         if stack_depth_value < 1.0 {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(c"Invalid stack depth".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"Invalid stack depth".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             return;
         }
@@ -1584,10 +1563,10 @@ impl V8HeapProfilerAgentImpl {
             );
         }
         let mut flags = HeapProfiler::SAMPLING_FORCE_GC as i32;
-        if optional::<bool>::value_or(&raw const include_objects_collected_by_major_gc, &mut false) {
+        if optional::value_or(&raw const include_objects_collected_by_major_gc, &mut false) {
             flags |= HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MAJOR_GC as i32;
         }
-        if optional::<bool>::value_or(&raw const include_objects_collected_by_minor_gc, &mut false) {
+        if optional::value_or(&raw const include_objects_collected_by_minor_gc, &mut false) {
             flags |= HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MINOR_GC as i32;
         }
         {
@@ -1616,29 +1595,20 @@ pub unsafe fn build_samping_heap_profile_node(
     isolate: *mut Isolate,
     node: *const AllocationProfileNode,
 ) -> unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>> {
-    rt::scoped!(unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>, children = make_unique::<VectorSamplingHeapProfileNode, unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>>(VectorSamplingHeapProfileNode::new()));
-    let mut begin =
-        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::begin(&raw const (*node).children);
-    let end =
-        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::end(&raw const (*node).children);
-    while !eq_wrap_iter_wrap_iter::<*mut AllocationProfileNode>(begin, end) {
+    rt::scoped!(unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>, children = make_unique::<_, unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>>(VectorSamplingHeapProfileNode::new()));
+    let mut begin = vector::begin(&raw const (*node).children);
+    let end = vector::end(&raw const (*node).children);
+    while !eq_wrap_iter_wrap_iter(begin, end) {
         let child = *begin.deref() as *const AllocationProfileNode;
-        VectorSamplingHeapProfileNode::emplace_back_10::<
+        VectorSamplingHeapProfileNode::emplace_back_with_arg::<
             *mut unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>,
         >(children.arrow(), &mut rt::scoped(build_samping_heap_profile_node(isolate, child)).0);
         __wrap_iter::<*const *mut AllocationProfileNode>::inc(&raw mut begin);
     }
     let mut self_size: usize = 0;
-    for allocation in rt::each(
-        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::begin(
-            &raw const (*node).allocations,
-        )
-        .__i,
-        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::end(
-            &raw const (*node).allocations,
-        )
-        .__i,
-    ) {
+    for allocation in
+        rt::each(vector::begin(&raw const (*node).allocations).__i, vector::end(&raw const (*node).allocations).__i)
+    {
         self_size = self_size.wrapping_add((*allocation).size.wrapping_mul((*allocation).count as usize));
     }
     rt::scoped!(unique_ptr<CallFrame, default_delete<CallFrame>>, call_frame = {
@@ -1663,13 +1633,11 @@ pub unsafe fn build_samping_heap_profile_node(
             SamplingHeapProfileNodeBuilder::<2>::set_self_size(
                 SamplingHeapProfileNodeBuilder::<0>::set_call_frame(
                     &mut rt::scoped(SamplingHeapProfileNode::create()).0,
-                    unique_ptr::<CallFrame, default_delete<CallFrame>>::new_move(&raw mut call_frame),
+                    unique_ptr::new_move(&raw mut call_frame),
                 ),
                 self_size as f64,
             ),
-            unique_ptr::<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>::new_move(
-                &raw mut children,
-            ),
+            unique_ptr::new_move(&raw mut children),
         ),
         (*node).node_id as i32,
     ));
@@ -1712,11 +1680,11 @@ impl V8HeapProfilerAgentImpl {
         let profiler = Isolate::get_heap_profiler((*this).m_isolate);
         // Need a scope as v8::AllocationProfile contains Local handles.
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, v8_profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(profiler)));
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, v8_profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_ptr(HeapProfiler::get_allocation_profile(profiler)));
         if !v8_profile.to_bool() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"V8 sampling heap profiler was not started.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1727,15 +1695,12 @@ impl V8HeapProfilerAgentImpl {
         let root = sampling_heap_profiler::AllocationProfile::get_root_node(
             v8_profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         );
-        rt::scoped!(unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>, samples = make_unique::<VectorSamplingHeapProfileSample, unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>>(VectorSamplingHeapProfileSample::new()));
+        rt::scoped!(unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>, samples = make_unique::<_, unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>>(VectorSamplingHeapProfileSample::new()));
         let range = sampling_heap_profiler::AllocationProfile::get_samples(
             v8_profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         );
-        for sample in rt::each(
-            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(range).__i,
-            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(range).__i,
-        ) {
-            VectorSamplingHeapProfileSample::emplace_back_10::<
+        for sample in rt::each(vector::begin(range).__i, vector::end(range).__i) {
+            VectorSamplingHeapProfileSample::emplace_back_with_arg::<
                 *mut unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>,
             >(
                 samples.arrow(),
@@ -1754,7 +1719,17 @@ impl V8HeapProfilerAgentImpl {
                 .0,
             );
         }
-        unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::assign_move::<(), (), ()>(profile, &mut rt::scoped(SamplingHeapProfileBuilder::<6>::build(SamplingHeapProfileBuilder::<2>::set_samples(SamplingHeapProfileBuilder::<0>::set_head(&mut rt::scoped(SamplingHeapProfile::create()).0, build_samping_heap_profile_node((*this).m_isolate, root)), unique_ptr::<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>::new_move(&raw mut samples)))).0);
+        unique_ptr::assign_move::<(), (), ()>(
+            profile,
+            &mut rt::scoped(SamplingHeapProfileBuilder::<6>::build(SamplingHeapProfileBuilder::<2>::set_samples(
+                SamplingHeapProfileBuilder::<0>::set_head(
+                    &mut rt::scoped(SamplingHeapProfile::create()).0,
+                    build_samping_heap_profile_node((*this).m_isolate, root),
+                ),
+                unique_ptr::new_move(&raw mut samples),
+            )))
+            .0,
+        );
         DispatchResponse::success(ret);
     }
 }

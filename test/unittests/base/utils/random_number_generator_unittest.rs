@@ -4,10 +4,12 @@
 //
 // From test/unittests/base/utils/random-number-generator-unittest.cc
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::algorithm::sort_wrap_iter;
+use crate::lib::functional::__hash_impl;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
     UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations0Test,
     UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations10Test,
@@ -56,7 +58,7 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::copies::base::logging::cmp_eq_impl_isize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::lib::algorithm::adjacent_find;
 use crate::test_::unittests::copies::src::base::logging::cmp_le_impl;
@@ -74,7 +76,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_3;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_with_9_args;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
     DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
@@ -129,7 +131,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestVtable {
             destroy: RandomNumberGeneratorTest::destroy,
             delete: |p0| unsafe {
@@ -144,7 +146,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(RandomNumberGeneratorTest, base.base_with_param_interface) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTest::destroy(
@@ -162,7 +164,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_VTABLE: rt::Const<(
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -172,11 +174,11 @@ pub const MAX_RUNS: i32 = 12345;
 pub unsafe fn check_sample(sample: *mut vector<usize, allocator<usize>>, max: usize, size: usize) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"sample.size()".as_ptr(),
             c"size".as_ptr(),
-            &vector::<usize, allocator<usize>>::size(sample),
+            &vector::size(sample),
             &raw const size,
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -198,21 +200,15 @@ pub unsafe fn check_sample(sample: *mut vector<usize, allocator<usize>>, max: us
         }
     }
     // Check if values are unique.
-    sort_wrap_iter::<usize>(
-        vector::<usize, allocator<usize>>::begin_mut(sample),
-        vector::<usize, allocator<usize>>::end_mut(sample),
-    );
+    sort_wrap_iter(vector::begin_mut(sample), vector::end_mut(sample));
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<__wrap_iter<*mut usize>, __wrap_iter<*mut usize>>(
+        EqHelper::compare(
             &raw mut gtest_ar,
             c"std::adjacent_find(sample.begin(), sample.end())".as_ptr(),
             c"sample.end()".as_ptr(),
-            &adjacent_find(
-                vector::<usize, allocator<usize>>::begin_mut(sample),
-                vector::<usize, allocator<usize>>::end_mut(sample),
-            ),
-            &vector::<usize, allocator<usize>>::end_mut(sample),
+            &adjacent_find(vector::begin_mut(sample), vector::end_mut(sample)),
+            &vector::end_mut(sample),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -232,10 +228,7 @@ pub unsafe fn check_sample(sample: *mut vector<usize, allocator<usize>>, max: us
             }
         }
     }
-    for x in rt::values(
-        vector::<usize, allocator<usize>>::begin_mut(sample).__i,
-        vector::<usize, allocator<usize>>::end_mut(sample).__i,
-    ) {
+    for x in rt::values(vector::begin_mut(sample).__i, vector::end_mut(sample).__i) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_lt_usize_usize(&raw mut gtest_ar, c"x".as_ptr(), c"max".as_ptr(), &raw const x, &raw const max);
@@ -266,16 +259,13 @@ pub unsafe fn check_slow_sample(
     size: usize,
     excluded: *const UnorderedSetUsize,
 ) {
-    check_sample(&mut rt::scoped(vector::<usize, allocator<usize>>::new_copy(sample)).0, max, size);
-    for i in rt::values(
-        vector::<usize, allocator<usize>>::begin(sample).__i,
-        vector::<usize, allocator<usize>>::end(sample).__i,
-    ) {
+    check_sample(&mut rt::scoped(vector::new_copy(sample)).0, max, size);
+    for i in rt::values(vector::begin(sample).__i, vector::end(sample).__i) {
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_usize_2(UnorderedSetUsize::count(excluded, &raw const i)),
+                    assertion_result: AssertionResult::from_usize(UnorderedSetUsize::count_2(excluded, &raw const i)),
                     expected_result: false
                 }
             );
@@ -291,7 +281,7 @@ pub unsafe fn check_slow_sample(
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/utils/random-number-generator-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -323,7 +313,7 @@ pub unsafe fn test_next_sample(rng: *mut RandomNumberGenerator, max: usize, size
         RandomNumberGenerator::next_sample(&raw mut sample, rng, max, size);
     }
     let _sample = rt::guard(&raw mut sample);
-    check_sample(&mut rt::scoped(vector::<usize, allocator<usize>>::new_copy(&raw const sample)).0, max, size);
+    check_sample(&mut rt::scoped(vector::new_copy(&raw const sample)).0, max, size);
 }
 
 #[repr(C)]
@@ -399,12 +389,13 @@ impl RandomNumberGeneratorTestNextIntWithMaxValueTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -420,7 +411,7 @@ impl RandomNumberGeneratorTestNextIntWithMaxValueTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -458,7 +449,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_INT_WITH_MAX_VALUE_TEST_VTABLE: rt:
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextIntWithMaxValueTestVtable {
             destroy: RandomNumberGeneratorTestNextIntWithMaxValueTest::destroy,
             delete: |p0| unsafe {
@@ -476,7 +467,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_INT_WITH_MAX_VALUE_TEST_VTABLE: rt:
             RandomNumberGeneratorTestNextIntWithMaxValueTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextIntWithMaxValueTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -496,7 +487,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_INT_WITH_MAX_VALUE_TEST_VTABLE: rt:
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -516,7 +507,7 @@ impl RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(b == false || b == true),
+                        assertion_result: AssertionResult::from_bool_2(b == false || b == true),
                         expected_result: true
                     }
                 );
@@ -532,7 +523,7 @@ impl RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/base/utils/random-number-generator-unittest.cc"),
                             69,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -568,12 +559,13 @@ impl RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -589,7 +581,7 @@ impl RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -630,7 +622,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_BOOLEAN_RETURNS_FALSE_OR_TRUE_TEST_
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTestVtable {
             destroy: RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest::destroy,
             delete: |p0| unsafe {
@@ -648,7 +640,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_BOOLEAN_RETURNS_FALSE_OR_TRUE_TEST_
             RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -668,7 +660,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_BOOLEAN_RETURNS_FALSE_OR_TRUE_TEST_
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -747,12 +739,13 @@ impl RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -768,7 +761,7 @@ impl RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -809,7 +802,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_DOUBLE_RETURNS_VALUE_BETWEEN0_AND1_
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1TestVtable {
             destroy: RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test::destroy,
             delete: |p0| unsafe {
@@ -827,7 +820,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_DOUBLE_RETURNS_VALUE_BETWEEN0_AND1_
             RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test::destroy((p0 as *mut u8).sub(
@@ -851,7 +844,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_DOUBLE_RETURNS_VALUE_BETWEEN0_AND1_
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -872,7 +865,7 @@ impl RandomNumberGeneratorNextSampleInvalidParamTest {
         rt::scoped!(vector<usize, allocator<usize>>, sample = vector::<usize, allocator<usize>>::new());
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -891,7 +884,7 @@ impl RandomNumberGeneratorNextSampleInvalidParamTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -908,7 +901,7 @@ impl RandomNumberGeneratorNextSampleInvalidParamTest {
                                 {
                                     rt::temp!(t, vector<usize, allocator<usize>>);
                                     RandomNumberGenerator::next_sample(t.p(), rng, 10, 11);
-                                    vector::<usize, allocator<usize>>::assign_move(&raw mut sample, t.live());
+                                    vector::assign_move(&raw mut sample, t.live());
                                 }
                             }
                             DeathTestImpl::abort(
@@ -945,7 +938,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NextSampleInvalidParam".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 90), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 90), UniquePtrRandomNumberGeneratorNextSampleInvalidParamTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorNextSampleInvalidParamTest>, UniquePtrRandomNumberGeneratorNextSampleInvalidParamTest>(TestFactoryImpl::<RandomNumberGeneratorNextSampleInvalidParamTest>::new_random_number_generator_next_sample_invalid_param_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NextSampleInvalidParam".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 90), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 90), UniquePtrRandomNumberGeneratorNextSampleInvalidParamTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorNextSampleInvalidParamTest>(TestFactoryImpl::<RandomNumberGeneratorNextSampleInvalidParamTest>::new_random_number_generator_next_sample_invalid_param_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -977,7 +970,7 @@ pub static RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_INVALID_PARAM_TEST_VTABLE: rt::Co
     rt::VTable<RandomNumberGeneratorNextSampleInvalidParamTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorNextSampleInvalidParamTestVtable {
         destroy: RandomNumberGeneratorNextSampleInvalidParamTest::destroy,
         delete: |p0| unsafe {
@@ -1004,7 +997,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam1Test {
         rt::scoped!(vector<usize, allocator<usize>>, sample = vector::<usize, allocator<usize>>::new());
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -1023,7 +1016,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam1Test {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1044,7 +1037,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam1Test {
                                         *t.p() = UnorderedSetUsize::new();
                                         t.live()
                                     });
-                                    vector::<usize, allocator<usize>>::assign_move(&raw mut sample, t_2.live());
+                                    vector::assign_move(&raw mut sample, t_2.live());
                                 }
                             }
                             DeathTestImpl::abort(
@@ -1082,40 +1075,7 @@ pub static RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM1_TEST_TEST_INF
 
 pub unsafe fn start_random_number_generator_next_sample_slow_invalid_param1_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NextSampleSlowInvalidParam1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                97,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RandomNumberGeneratorNextSampleSlowInvalidParam1Test>,
-                    UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam1Test,
-                >(TestFactoryImpl::<
-                    RandomNumberGeneratorNextSampleSlowInvalidParam1Test,
-                >::new_random_number_generator_next_sample_slow_invalid_param1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NextSampleSlowInvalidParam1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 97), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 97), UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam1Test>(TestFactoryImpl::<RandomNumberGeneratorNextSampleSlowInvalidParam1Test>::new_random_number_generator_next_sample_slow_invalid_param1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1146,7 +1106,7 @@ pub static RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM1_TEST_VTABLE: 
     rt::VTable<RandomNumberGeneratorNextSampleSlowInvalidParam1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorNextSampleSlowInvalidParam1TestVtable {
         destroy: RandomNumberGeneratorNextSampleSlowInvalidParam1Test::destroy,
         delete: |p0| unsafe {
@@ -1173,7 +1133,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam2Test {
         rt::scoped!(vector<usize, allocator<usize>>, sample = vector::<usize, allocator<usize>>::new());
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -1192,7 +1152,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam2Test {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -1211,7 +1171,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam2Test {
                                     rt::temp!(t_3, UnorderedSetUsize);
                                     rt::temp!(t_2, vector<usize, allocator<usize>>);
                                     RandomNumberGenerator::next_sample_slow(t_2.p(), rng, 5, 3, {
-                                        UnorderedSetUsize::construct(
+                                        UnorderedSetUsize::construct::<__hash_impl<usize>>(
                                             t_3.p(),
                                             initializer_list::<usize>::of({
                                                 t = [0, 2, 3];
@@ -1220,7 +1180,7 @@ impl RandomNumberGeneratorNextSampleSlowInvalidParam2Test {
                                         );
                                         t_3.live()
                                     });
-                                    vector::<usize, allocator<usize>>::assign_move(&raw mut sample, t_2.live());
+                                    vector::assign_move(&raw mut sample, t_2.live());
                                 }
                             }
                             DeathTestImpl::abort(
@@ -1258,40 +1218,7 @@ pub static RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM2_TEST_TEST_INF
 
 pub unsafe fn start_random_number_generator_next_sample_slow_invalid_param2_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NextSampleSlowInvalidParam2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                104,
-            ))
-            .0,
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                104,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
-                104,
-            ),
-            UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RandomNumberGeneratorNextSampleSlowInvalidParam2Test>,
-                    UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam2Test,
-                >(TestFactoryImpl::<
-                    RandomNumberGeneratorNextSampleSlowInvalidParam2Test,
-                >::new_random_number_generator_next_sample_slow_invalid_param2_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NextSampleSlowInvalidParam2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 104), UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorNextSampleSlowInvalidParam2Test>(TestFactoryImpl::<RandomNumberGeneratorNextSampleSlowInvalidParam2Test>::new_random_number_generator_next_sample_slow_invalid_param2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1322,7 +1249,7 @@ pub static RANDOM_NUMBER_GENERATOR_NEXT_SAMPLE_SLOW_INVALID_PARAM2_TEST_VTABLE: 
     rt::VTable<RandomNumberGeneratorNextSampleSlowInvalidParam2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorNextSampleSlowInvalidParam2TestVtable {
         destroy: RandomNumberGeneratorNextSampleSlowInvalidParam2Test::destroy,
         delete: |p0| unsafe {
@@ -1366,12 +1293,13 @@ impl RandomNumberGeneratorTestNextSample0Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1387,7 +1315,7 @@ impl RandomNumberGeneratorTestNextSample0Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1425,7 +1353,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE0_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSample0TestVtable {
             destroy: RandomNumberGeneratorTestNextSample0Test::destroy,
             delete: |p0| unsafe {
@@ -1441,7 +1369,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE0_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(RandomNumberGeneratorTestNextSample0Test, base.base.base_with_param_interface)
             as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSample0Test::destroy(
@@ -1462,7 +1390,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE0_TEST_VTABLE: rt::Const<(
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -1497,12 +1425,13 @@ impl RandomNumberGeneratorTestNextSampleSlow0Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1518,7 +1447,7 @@ impl RandomNumberGeneratorTestNextSampleSlow0Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1557,7 +1486,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW0_TEST_VTABLE: rt::Const
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RandomNumberGeneratorTestNextSampleSlow0TestVtable {
                 destroy: RandomNumberGeneratorTestNextSampleSlow0Test::destroy,
                 delete: |p0| unsafe {
@@ -1575,7 +1504,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW0_TEST_VTABLE: rt::Const
                 RandomNumberGeneratorTestNextSampleSlow0Test,
                 base.base.base_with_param_interface
             ) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WithParamInterfaceVtable::<i32> {
                 destroy: |p0| unsafe {
                     RandomNumberGeneratorTestNextSampleSlow0Test::destroy((p0 as *mut u8).sub(offset_of!(
@@ -1595,7 +1524,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW0_TEST_VTABLE: rt::Const
                         base.base.base_with_param_interface
                     )) as *mut rt::c_void);
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     ));
@@ -1632,12 +1561,13 @@ impl RandomNumberGeneratorTestNextSample1Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1653,7 +1583,7 @@ impl RandomNumberGeneratorTestNextSample1Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1691,7 +1621,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE1_TEST_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSample1TestVtable {
             destroy: RandomNumberGeneratorTestNextSample1Test::destroy,
             delete: |p0| unsafe {
@@ -1707,7 +1637,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE1_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(RandomNumberGeneratorTestNextSample1Test, base.base.base_with_param_interface)
             as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSample1Test::destroy(
@@ -1728,7 +1658,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE1_TEST_VTABLE: rt::Const<(
                         as *mut rt::c_void,
                 );
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -1765,12 +1695,13 @@ impl RandomNumberGeneratorTestNextSampleSlow1Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1786,7 +1717,7 @@ impl RandomNumberGeneratorTestNextSampleSlow1Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1825,7 +1756,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW1_TEST_VTABLE: rt::Const
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RandomNumberGeneratorTestNextSampleSlow1TestVtable {
                 destroy: RandomNumberGeneratorTestNextSampleSlow1Test::destroy,
                 delete: |p0| unsafe {
@@ -1843,7 +1774,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW1_TEST_VTABLE: rt::Const
                 RandomNumberGeneratorTestNextSampleSlow1Test,
                 base.base.base_with_param_interface
             ) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WithParamInterfaceVtable::<i32> {
                 destroy: |p0| unsafe {
                     RandomNumberGeneratorTestNextSampleSlow1Test::destroy((p0 as *mut u8).sub(offset_of!(
@@ -1863,7 +1794,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW1_TEST_VTABLE: rt::Const
                         base.base.base_with_param_interface
                     )) as *mut rt::c_void);
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     ));
@@ -1900,12 +1831,13 @@ impl RandomNumberGeneratorTestNextSampleMaxTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -1921,7 +1853,7 @@ impl RandomNumberGeneratorTestNextSampleMaxTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1960,7 +1892,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MAX_TEST_VTABLE: rt::Const<(
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RandomNumberGeneratorTestNextSampleMaxTestVtable {
                 destroy: RandomNumberGeneratorTestNextSampleMaxTest::destroy,
                 delete: |p0| unsafe {
@@ -1976,7 +1908,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MAX_TEST_VTABLE: rt::Const<(
         rt::VTable {
             offset_to_top: -(offset_of!(RandomNumberGeneratorTestNextSampleMaxTest, base.base.base_with_param_interface)
                 as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WithParamInterfaceVtable::<i32> {
                 destroy: |p0| unsafe {
                     RandomNumberGeneratorTestNextSampleMaxTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -1996,7 +1928,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MAX_TEST_VTABLE: rt::Const<(
                         base.base.base_with_param_interface
                     )) as *mut rt::c_void);
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     ));
@@ -2033,12 +1965,13 @@ impl RandomNumberGeneratorTestNextSampleSlowMaxTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2054,7 +1987,7 @@ impl RandomNumberGeneratorTestNextSampleSlowMaxTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2092,7 +2025,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MAX_TEST_VTABLE: rt::Co
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowMaxTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowMaxTest::destroy,
             delete: |p0| unsafe {
@@ -2108,7 +2041,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MAX_TEST_VTABLE: rt::Co
     rt::VTable {
         offset_to_top: -(offset_of!(RandomNumberGeneratorTestNextSampleSlowMaxTest, base.base.base_with_param_interface)
             as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowMaxTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2128,7 +2061,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MAX_TEST_VTABLE: rt::Co
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2166,12 +2099,13 @@ impl RandomNumberGeneratorTestNextSampleHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2187,7 +2121,7 @@ impl RandomNumberGeneratorTestNextSampleHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2226,7 +2160,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_HALF_TEST_VTABLE: rt::Const<
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: RandomNumberGeneratorTestNextSampleHalfTestVtable {
                 destroy: RandomNumberGeneratorTestNextSampleHalfTest::destroy,
                 delete: |p0| unsafe {
@@ -2244,7 +2178,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_HALF_TEST_VTABLE: rt::Const<
                 RandomNumberGeneratorTestNextSampleHalfTest,
                 base.base.base_with_param_interface
             ) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: WithParamInterfaceVtable::<i32> {
                 destroy: |p0| unsafe {
                     RandomNumberGeneratorTestNextSampleHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2264,7 +2198,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_HALF_TEST_VTABLE: rt::Const<
                         base.base.base_with_param_interface
                     )) as *mut rt::c_void);
                 },
-                _of: std::marker::PhantomData,
+                _of: PhantomData,
             },
         },
     ));
@@ -2302,12 +2236,13 @@ impl RandomNumberGeneratorTestNextSampleSlowHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2323,7 +2258,7 @@ impl RandomNumberGeneratorTestNextSampleSlowHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2361,7 +2296,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_HALF_TEST_VTABLE: rt::C
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowHalfTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowHalfTest::destroy,
             delete: |p0| unsafe {
@@ -2379,7 +2314,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_HALF_TEST_VTABLE: rt::C
             RandomNumberGeneratorTestNextSampleSlowHalfTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2399,7 +2334,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_HALF_TEST_VTABLE: rt::C
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2437,12 +2372,13 @@ impl RandomNumberGeneratorTestNextSampleMoreThanHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2458,7 +2394,7 @@ impl RandomNumberGeneratorTestNextSampleMoreThanHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2498,7 +2434,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MORE_THAN_HALF_TEST_VTABLE: 
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleMoreThanHalfTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleMoreThanHalfTest::destroy,
             delete: |p0| unsafe {
@@ -2516,7 +2452,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MORE_THAN_HALF_TEST_VTABLE: 
             RandomNumberGeneratorTestNextSampleMoreThanHalfTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleMoreThanHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2536,7 +2472,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_MORE_THAN_HALF_TEST_VTABLE: 
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2574,12 +2510,13 @@ impl RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2595,7 +2532,7 @@ impl RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2635,7 +2572,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MORE_THAN_HALF_TEST_VTA
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest::destroy,
             delete: |p0| unsafe {
@@ -2653,7 +2590,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MORE_THAN_HALF_TEST_VTA
             RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2673,7 +2610,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_MORE_THAN_HALF_TEST_VTA
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2711,12 +2648,13 @@ impl RandomNumberGeneratorTestNextSampleLessThanHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2732,7 +2670,7 @@ impl RandomNumberGeneratorTestNextSampleLessThanHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2772,7 +2710,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_LESS_THAN_HALF_TEST_VTABLE: 
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleLessThanHalfTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleLessThanHalfTest::destroy,
             delete: |p0| unsafe {
@@ -2790,7 +2728,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_LESS_THAN_HALF_TEST_VTABLE: 
             RandomNumberGeneratorTestNextSampleLessThanHalfTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleLessThanHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2810,7 +2748,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_LESS_THAN_HALF_TEST_VTABLE: 
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2848,12 +2786,13 @@ impl RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -2869,7 +2808,7 @@ impl RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2909,7 +2848,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_LESS_THAN_HALF_TEST_VTA
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowLessThanHalfTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest::destroy,
             delete: |p0| unsafe {
@@ -2927,7 +2866,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_LESS_THAN_HALF_TEST_VTA
             RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -2947,7 +2886,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_LESS_THAN_HALF_TEST_VTA
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -2962,7 +2901,10 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n: usize = 2;
         let m: usize = 10;
-        rt::object!(excluded = UnorderedSetUsize::construct(initializer_list::<usize>::of(&[2, 4, 5, 9])));
+        rt::object!(
+            UnorderedSetUsize,
+            excluded = UnorderedSetUsize::construct::<__hash_impl<usize>>(initializer_list::<usize>::of(&[2, 4, 5, 9]))
+        );
         rt::local!(rng = RandomNumberGenerator::construct_with_seed(*WithParamInterface::<i32>::get_param() as isize));
         for _ in 0..MAX_RUNS {
             rt::object!(vector<usize, allocator<usize>>, sample = RandomNumberGenerator::next_sample_slow(rng, m, n, excluded));
@@ -2987,12 +2929,13 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -3008,7 +2951,7 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedTest {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3048,7 +2991,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_TEST_VTABLE: r
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowExcludedTestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowExcludedTest::destroy,
             delete: |p0| unsafe {
@@ -3066,7 +3009,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_TEST_VTABLE: r
             RandomNumberGeneratorTestNextSampleSlowExcludedTest,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowExcludedTest::destroy((p0 as *mut u8).sub(offset_of!(
@@ -3086,7 +3029,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_TEST_VTABLE: r
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -3101,7 +3044,10 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test {
     pub unsafe fn test_body(this: *mut Self) {
         let n: usize = 1;
         let m: usize = 5;
-        rt::object!(excluded = UnorderedSetUsize::construct(initializer_list::<usize>::of(&[0, 2, 3, 4])));
+        rt::object!(
+            UnorderedSetUsize,
+            excluded = UnorderedSetUsize::construct::<__hash_impl<usize>>(initializer_list::<usize>::of(&[0, 2, 3, 4]))
+        );
         rt::local!(rng = RandomNumberGenerator::construct_with_seed(*WithParamInterface::<i32>::get_param() as isize));
         for _ in 0..MAX_RUNS {
             rt::object!(vector<usize, allocator<usize>>, sample = RandomNumberGenerator::next_sample_slow(rng, m, n, excluded));
@@ -3126,12 +3072,13 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -3147,7 +3094,7 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3187,7 +3134,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX1_TEST_VTAB
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowExcludedMax1TestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test::destroy,
             delete: |p0| unsafe {
@@ -3205,7 +3152,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX1_TEST_VTAB
             RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test::destroy((p0 as *mut u8).sub(offset_of!(
@@ -3225,7 +3172,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX1_TEST_VTAB
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -3240,7 +3187,10 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test {
     pub unsafe fn test_body(this: *mut Self) {
         let n: usize = 7;
         let m: usize = 10;
-        rt::object!(excluded = UnorderedSetUsize::construct(initializer_list::<usize>::of(&[0, 4, 8])));
+        rt::object!(
+            UnorderedSetUsize,
+            excluded = UnorderedSetUsize::construct::<__hash_impl<usize>>(initializer_list::<usize>::of(&[0, 4, 8]))
+        );
         rt::local!(rng = RandomNumberGenerator::construct_with_seed(*WithParamInterface::<i32>::get_param() as isize));
         for _ in 0..MAX_RUNS {
             rt::object!(vector<usize, allocator<usize>>, sample = RandomNumberGenerator::next_sample_slow(rng, m, n, excluded));
@@ -3265,12 +3215,13 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_pattern(
+        ParameterizedTestSuiteInfo::add_test_pattern(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -3286,7 +3237,7 @@ impl RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test {
                 TestMetaFactory::<Self, i32>::new(),
             ) as *mut TestMetaFactoryBase<i32>,
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3326,7 +3277,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX2_TEST_VTAB
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RandomNumberGeneratorTestNextSampleSlowExcludedMax2TestVtable {
             destroy: RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test::destroy,
             delete: |p0| unsafe {
@@ -3344,7 +3295,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX2_TEST_VTAB
             RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test,
             base.base.base_with_param_interface
         ) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
                 RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test::destroy((p0 as *mut u8).sub(offset_of!(
@@ -3364,7 +3315,7 @@ pub static RANDOM_NUMBER_GENERATOR_TEST_NEXT_SAMPLE_SLOW_EXCLUDED_MAX2_TEST_VTAB
                     base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },
 ));
@@ -3374,13 +3325,13 @@ pub unsafe fn gtest_random_seeds_random_number_generator_test_eval_generate_name
     info: *const TestParamInfo<i32>,
 ) {
     always_false();
-    default_param_name_2::<i32>(ret, *info);
+    default_param_name_2(ret, *info);
 }
 
 pub unsafe fn gtest_random_seeds_random_number_generator_test_eval_generator_(ret: *mut ParamGenerator<i32>) {
-    ValueArray::<FlatTuple9<i32, i32>>::to_i32_param_generator(
+    ValueArray::<FlatTuple9<i32, i32>>::to_param_generator(
         ret,
-        &values_3::<i32, i32>(-2147483647 - 1, -1, 0, 1, 42, 100, 1234567890, 987654321, i32::MAX),
+        &values_with_9_args::<i32, i32>(-2147483647 - 1, -1, 0, 1, 42, 100, 1234567890, 987654321, i32::MAX),
     );
 }
 
@@ -3388,12 +3339,13 @@ pub static GTEST_RANDOM_SEEDS_RANDOM_NUMBER_GENERATOR_TEST_DUMMY: rt::Global<i32
 
 pub unsafe fn start_gtest_random_seeds_random_number_generator_test_dummy() {
     *GTEST_RANDOM_SEEDS_RANDOM_NUMBER_GENERATOR_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_random_number_generator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_s(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
                 &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -3402,7 +3354,7 @@ pub unsafe fn start_gtest_random_seeds_random_number_generator_test_dummy() {
                 ))
                 .0,
             ),
-            &mut rt::scoped(string::with_s(c"RandomSeeds".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RandomSeeds".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_random_seeds_random_number_generator_test_eval_generator_),
             Some(gtest_random_seeds_random_number_generator_test_eval_generate_name_),
             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
@@ -3448,7 +3400,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_SEED_FLAG_IS_USED_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_seed_flag_is_used_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_SEED_FLAG_IS_USED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomSeedFlagIsUsed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 276)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 276), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 276), UniquePtrRandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest>, UniquePtrRandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest>::new_random_number_generator_isolate_test_random_seed_flag_is_used_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomSeedFlagIsUsed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 276)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 276), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 276), UniquePtrRandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest>::new_random_number_generator_isolate_test_random_seed_flag_is_used_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3479,7 +3431,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_SEED_FLAG_IS_USED_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomSeedFlagIsUsedTest::destroy,
         delete: |p0| unsafe {
@@ -3525,15 +3477,14 @@ pub unsafe fn random_bit_correlation(random_bit: i32) {
             // Enter the new random value into the history
             let mut i = ago;
             while i >= 0 {
-                *(history_2 as *mut u32).offset(i as isize) =
-                    bit_cast::<i32, u32>(&RandomNumberGenerator::next_int(rng));
+                *(history_2 as *mut u32).offset(i as isize) = bit_cast(&RandomNumberGenerator::next_int(rng));
                 i -= 1;
             }
             // Find out how many of the bits are the same as the prediction bit.
             let mut m: i32 = 0;
             for _ in 0..repeats {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let random = bit_cast::<i32, u32>(&RandomNumberGenerator::next_int(rng));
+                let random = bit_cast::<u32, _>(&RandomNumberGenerator::next_int(rng));
                 let mut j = ago - 1;
                 while j >= 0 {
                     *(history_2 as *mut u32).offset(j.wrapping_add(1) as isize) =
@@ -3559,12 +3510,12 @@ pub unsafe fn random_bit_correlation(random_bit: i32) {
             if chi_squared > 24.0 {
                 let percent: i32 = rt::f64_to_i32(m as f64 * 100.0 / repeats as f64);
                 if predictor_bit < 0 {
-                    print_f(
+                    printf(
                         c"Bit %d is %d %d%% of the time\n".as_ptr(),
                         rt::va!(random_bit, if predictor_bit == -2 { 0i32 } else { 1i32 }, percent),
                     );
                 } else {
-                    print_f(
+                    printf(
                         c"Bit %d is the same as bit %d %d ago %d%% of the time\n".as_ptr(),
                         rt::va!(random_bit, predictor_bit, ago, percent),
                     );
@@ -3598,7 +3549,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS0_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations0_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 373)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 373), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 373), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations0Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations0Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations0Test>::new_random_number_generator_isolate_test_random_bit_correlations0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 373)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 373), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 373), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations0Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations0Test>::new_random_number_generator_isolate_test_random_bit_correlations0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3630,7 +3581,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS0_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations0TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations0Test::destroy,
         delete: |p0| unsafe {
@@ -3659,7 +3610,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS1_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations1_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 374)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 374), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 374), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations1Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations1Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations1Test>::new_random_number_generator_isolate_test_random_bit_correlations1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 374)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 374), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 374), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations1Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations1Test>::new_random_number_generator_isolate_test_random_bit_correlations1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3691,7 +3642,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS1_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations1TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations1Test::destroy,
         delete: |p0| unsafe {
@@ -3720,7 +3671,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS2_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations2_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 375)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 375), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 375), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations2Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations2Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations2Test>::new_random_number_generator_isolate_test_random_bit_correlations2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 375)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 375), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 375), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations2Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations2Test>::new_random_number_generator_isolate_test_random_bit_correlations2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3752,7 +3703,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS2_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations2TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations2Test::destroy,
         delete: |p0| unsafe {
@@ -3781,7 +3732,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS3_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations3_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 376), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 376), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations3Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations3Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations3Test>::new_random_number_generator_isolate_test_random_bit_correlations3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 376), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 376), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations3Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations3Test>::new_random_number_generator_isolate_test_random_bit_correlations3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3813,7 +3764,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS3_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations3TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations3Test::destroy,
         delete: |p0| unsafe {
@@ -3842,7 +3793,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS4_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations4_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 377), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 377), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations4Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations4Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations4Test>::new_random_number_generator_isolate_test_random_bit_correlations4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 377), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 377), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations4Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations4Test>::new_random_number_generator_isolate_test_random_bit_correlations4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3874,7 +3825,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS4_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations4TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations4Test::destroy,
         delete: |p0| unsafe {
@@ -3903,7 +3854,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS5_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations5_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 378), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations5Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations5Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations5Test>::new_random_number_generator_isolate_test_random_bit_correlations5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 378), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations5Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations5Test>::new_random_number_generator_isolate_test_random_bit_correlations5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3935,7 +3886,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS5_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations5TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations5Test::destroy,
         delete: |p0| unsafe {
@@ -3964,7 +3915,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS6_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations6_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 379)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 379), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 379), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations6Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations6Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations6Test>::new_random_number_generator_isolate_test_random_bit_correlations6_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 379)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 379), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 379), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations6Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations6Test>::new_random_number_generator_isolate_test_random_bit_correlations6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3996,7 +3947,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS6_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations6TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations6Test::destroy,
         delete: |p0| unsafe {
@@ -4025,7 +3976,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS7_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations7_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 380), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 380), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations7Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations7Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations7Test>::new_random_number_generator_isolate_test_random_bit_correlations7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 380), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 380), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations7Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations7Test>::new_random_number_generator_isolate_test_random_bit_correlations7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4057,7 +4008,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS7_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations7TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations7Test::destroy,
         delete: |p0| unsafe {
@@ -4086,7 +4037,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS8_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations8_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 381), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 381), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations8Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations8Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations8Test>::new_random_number_generator_isolate_test_random_bit_correlations8_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 381), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 381), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations8Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations8Test>::new_random_number_generator_isolate_test_random_bit_correlations8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4118,7 +4069,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS8_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations8TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations8Test::destroy,
         delete: |p0| unsafe {
@@ -4147,7 +4098,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS9_TEST_TE
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations9_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS9_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 382), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 382), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations9Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations9Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations9Test>::new_random_number_generator_isolate_test_random_bit_correlations9_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations9".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 382), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 382), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations9Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations9Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations9Test>::new_random_number_generator_isolate_test_random_bit_correlations9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4179,7 +4130,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS9_TEST_VT
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations9TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations9TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations9Test::destroy,
         delete: |p0| unsafe {
@@ -4208,7 +4159,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS10_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations10_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 383)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 383), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 383), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations10Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations10Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations10Test>::new_random_number_generator_isolate_test_random_bit_correlations10_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 383)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 383), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 383), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations10Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations10Test>::new_random_number_generator_isolate_test_random_bit_correlations10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4240,7 +4191,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS10_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations10TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations10Test::destroy,
         delete: |p0| unsafe {
@@ -4269,7 +4220,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS11_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations11_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS11_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations11".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 384)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 384), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 384), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations11Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations11Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations11Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations11Test>::new_random_number_generator_isolate_test_random_bit_correlations11_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations11".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 384)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 384), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 384), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations11Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations11Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations11Test>::new_random_number_generator_isolate_test_random_bit_correlations11_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4301,7 +4252,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS11_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations11TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations11TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations11Test::destroy,
         delete: |p0| unsafe {
@@ -4330,7 +4281,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS12_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations12_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS12_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations12".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 385)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 385), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 385), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations12Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations12Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations12Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations12Test>::new_random_number_generator_isolate_test_random_bit_correlations12_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations12".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 385)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 385), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 385), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations12Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations12Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations12Test>::new_random_number_generator_isolate_test_random_bit_correlations12_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4362,7 +4313,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS12_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations12TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations12TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations12Test::destroy,
         delete: |p0| unsafe {
@@ -4391,7 +4342,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS13_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations13_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS13_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations13".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 386), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 386), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations13Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations13Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations13Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations13Test>::new_random_number_generator_isolate_test_random_bit_correlations13_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations13".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 386)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 386), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 386), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations13Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations13Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations13Test>::new_random_number_generator_isolate_test_random_bit_correlations13_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4423,7 +4374,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS13_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations13TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations13TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations13Test::destroy,
         delete: |p0| unsafe {
@@ -4452,7 +4403,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS14_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations14_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS14_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations14".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 387), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations14Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations14Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations14Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations14Test>::new_random_number_generator_isolate_test_random_bit_correlations14_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations14".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 387), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations14Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations14Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations14Test>::new_random_number_generator_isolate_test_random_bit_correlations14_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4484,7 +4435,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS14_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations14TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations14TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations14Test::destroy,
         delete: |p0| unsafe {
@@ -4513,7 +4464,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS15_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations15_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS15_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations15".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 388)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 388), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 388), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations15Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations15Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations15Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations15Test>::new_random_number_generator_isolate_test_random_bit_correlations15_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations15".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 388)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 388), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 388), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations15Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations15Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations15Test>::new_random_number_generator_isolate_test_random_bit_correlations15_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4545,7 +4496,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS15_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations15TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations15TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations15Test::destroy,
         delete: |p0| unsafe {
@@ -4574,7 +4525,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS16_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations16_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS16_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 389), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 389), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations16Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations16Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations16Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations16Test>::new_random_number_generator_isolate_test_random_bit_correlations16_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations16".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 389), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 389), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations16Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations16Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations16Test>::new_random_number_generator_isolate_test_random_bit_correlations16_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4606,7 +4557,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS16_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations16TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations16TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations16Test::destroy,
         delete: |p0| unsafe {
@@ -4635,7 +4586,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS17_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations17_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS17_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations17".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 390), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations17Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations17Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations17Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations17Test>::new_random_number_generator_isolate_test_random_bit_correlations17_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations17".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 390)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 390), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 390), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations17Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations17Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations17Test>::new_random_number_generator_isolate_test_random_bit_correlations17_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4667,7 +4618,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS17_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations17TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations17TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations17Test::destroy,
         delete: |p0| unsafe {
@@ -4696,7 +4647,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS18_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations18_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS18_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations18".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 391), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 391), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations18Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations18Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations18Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations18Test>::new_random_number_generator_isolate_test_random_bit_correlations18_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations18".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 391), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 391), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations18Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations18Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations18Test>::new_random_number_generator_isolate_test_random_bit_correlations18_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4728,7 +4679,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS18_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations18TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations18TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations18Test::destroy,
         delete: |p0| unsafe {
@@ -4757,7 +4708,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS19_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations19_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS19_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations19".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 392)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 392), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 392), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations19Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations19Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations19Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations19Test>::new_random_number_generator_isolate_test_random_bit_correlations19_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations19".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 392)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 392), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 392), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations19Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations19Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations19Test>::new_random_number_generator_isolate_test_random_bit_correlations19_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4789,7 +4740,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS19_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations19TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations19TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations19Test::destroy,
         delete: |p0| unsafe {
@@ -4818,7 +4769,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS20_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations20_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS20_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations20".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 393)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 393), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 393), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations20Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations20Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations20Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations20Test>::new_random_number_generator_isolate_test_random_bit_correlations20_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations20".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 393)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 393), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 393), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations20Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations20Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations20Test>::new_random_number_generator_isolate_test_random_bit_correlations20_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4850,7 +4801,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS20_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations20TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations20TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations20Test::destroy,
         delete: |p0| unsafe {
@@ -4879,7 +4830,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS21_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations21_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS21_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations21".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 394)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 394), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 394), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations21Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations21Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations21Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations21Test>::new_random_number_generator_isolate_test_random_bit_correlations21_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations21".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 394)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 394), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 394), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations21Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations21Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations21Test>::new_random_number_generator_isolate_test_random_bit_correlations21_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4911,7 +4862,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS21_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations21TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations21TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations21Test::destroy,
         delete: |p0| unsafe {
@@ -4940,7 +4891,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS22_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations22_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS22_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations22".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 395), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations22Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations22Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations22Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations22Test>::new_random_number_generator_isolate_test_random_bit_correlations22_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations22".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 395), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations22Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations22Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations22Test>::new_random_number_generator_isolate_test_random_bit_correlations22_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4972,7 +4923,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS22_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations22TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations22TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations22Test::destroy,
         delete: |p0| unsafe {
@@ -5001,7 +4952,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS23_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations23_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS23_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations23".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 396), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations23Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations23Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations23Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations23Test>::new_random_number_generator_isolate_test_random_bit_correlations23_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations23".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 396), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations23Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations23Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations23Test>::new_random_number_generator_isolate_test_random_bit_correlations23_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5033,7 +4984,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS23_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations23TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations23TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations23Test::destroy,
         delete: |p0| unsafe {
@@ -5062,7 +5013,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS24_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations24_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS24_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations24".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 397), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 397), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations24Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations24Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations24Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations24Test>::new_random_number_generator_isolate_test_random_bit_correlations24_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations24".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 397), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 397), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations24Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations24Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations24Test>::new_random_number_generator_isolate_test_random_bit_correlations24_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5094,7 +5045,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS24_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations24TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations24TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations24Test::destroy,
         delete: |p0| unsafe {
@@ -5123,7 +5074,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS25_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations25_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS25_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations25".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 398), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 398), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations25Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations25Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations25Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations25Test>::new_random_number_generator_isolate_test_random_bit_correlations25_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations25".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 398), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 398), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations25Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations25Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations25Test>::new_random_number_generator_isolate_test_random_bit_correlations25_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5155,7 +5106,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS25_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations25TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations25TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations25Test::destroy,
         delete: |p0| unsafe {
@@ -5184,7 +5135,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS26_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations26_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS26_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations26".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 399), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 399), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations26Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations26Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations26Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations26Test>::new_random_number_generator_isolate_test_random_bit_correlations26_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations26".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 399), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 399), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations26Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations26Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations26Test>::new_random_number_generator_isolate_test_random_bit_correlations26_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5216,7 +5167,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS26_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations26TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations26TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations26Test::destroy,
         delete: |p0| unsafe {
@@ -5245,7 +5196,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS27_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations27_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS27_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations27".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 400), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 400), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations27Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations27Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations27Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations27Test>::new_random_number_generator_isolate_test_random_bit_correlations27_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations27".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 400), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 400), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations27Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations27Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations27Test>::new_random_number_generator_isolate_test_random_bit_correlations27_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5277,7 +5228,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS27_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations27TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations27TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations27Test::destroy,
         delete: |p0| unsafe {
@@ -5306,7 +5257,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS28_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations28_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS28_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations28".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 401), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 401), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations28Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations28Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations28Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations28Test>::new_random_number_generator_isolate_test_random_bit_correlations28_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations28".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 401), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 401), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations28Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations28Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations28Test>::new_random_number_generator_isolate_test_random_bit_correlations28_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5338,7 +5289,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS28_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations28TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations28TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations28Test::destroy,
         delete: |p0| unsafe {
@@ -5367,7 +5318,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS29_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations29_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS29_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations29".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 402)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 402), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 402), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations29Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations29Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations29Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations29Test>::new_random_number_generator_isolate_test_random_bit_correlations29_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations29".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 402)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 402), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 402), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations29Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations29Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations29Test>::new_random_number_generator_isolate_test_random_bit_correlations29_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5399,7 +5350,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS29_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations29TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations29TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations29Test::destroy,
         delete: |p0| unsafe {
@@ -5428,7 +5379,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS30_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations30_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS30_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations30".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 403)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 403), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 403), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations30Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations30Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations30Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations30Test>::new_random_number_generator_isolate_test_random_bit_correlations30_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations30".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 403)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 403), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 403), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations30Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations30Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations30Test>::new_random_number_generator_isolate_test_random_bit_correlations30_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5460,7 +5411,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS30_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations30TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations30TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations30Test::destroy,
         delete: |p0| unsafe {
@@ -5489,7 +5440,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS31_TEST_T
 
 pub unsafe fn start_random_number_generator_isolate_test_random_bit_correlations31_test_test_info() {
     *RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS31_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations31".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 404), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 404), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations31Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RandomNumberGeneratorIsolateTestRandomBitCorrelations31Test>, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations31Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations31Test>::new_random_number_generator_isolate_test_random_bit_correlations31_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomBitCorrelations31".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 404)).0, get_type_id_test_with_platform_with_default_platform_mixin(), SuiteApiResolver::<TestWithPlatform>::get_set_up_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 404), SuiteApiResolver::<TestWithPlatform>::get_tear_down_case_or_suite(c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(), 404), UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations31Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRandomNumberGeneratorIsolateTestRandomBitCorrelations31Test>(TestFactoryImpl::<RandomNumberGeneratorIsolateTestRandomBitCorrelations31Test>::new_random_number_generator_isolate_test_random_bit_correlations31_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5521,7 +5472,7 @@ pub static RANDOM_NUMBER_GENERATOR_ISOLATE_TEST_RANDOM_BIT_CORRELATIONS31_TEST_V
     rt::VTable<RandomNumberGeneratorIsolateTestRandomBitCorrelations31TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RandomNumberGeneratorIsolateTestRandomBitCorrelations31TestVtable {
         destroy: RandomNumberGeneratorIsolateTestRandomBitCorrelations31Test::destroy,
         delete: |p0| unsafe {

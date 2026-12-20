@@ -4,9 +4,9 @@
 //
 // From src/runtime/runtime.cc, src/runtime/runtime.h
 
+use std::ptr;
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::memory::UniquePtrArray_2;
-use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashmap::{
     CustomMatcherHashMap, DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy,
@@ -14,7 +14,7 @@ use crate::src::base::hashmap::{
 };
 use crate::src::base::logging::check_3;
 use crate::src::codegen::external_reference::ExternalReference;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::once::call_once_u8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
@@ -1869,9 +1869,7 @@ pub struct RuntimeState {
 impl RuntimeState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArray_2::<[RuntimeFunction; 0], *mut RuntimeFunction>::destroy(
-            &raw mut (*this).redirected_intrinsic_functions,
-        );
+        UniquePtrArray_2::destroy(&raw mut (*this).redirected_intrinsic_functions);
     }
 
     #[inline]
@@ -8492,17 +8490,12 @@ impl IntrinsicFunctionIdentifier {
         if (*lhs).length != (*rhs).length {
             return false;
         }
-        compare_chars_equal::<u8, u8>((*lhs).data, (*rhs).data, (*rhs).length as usize)
+        compare_chars_equal((*lhs).data, (*rhs).data, (*rhs).length as usize)
     }
 
     #[inline]
     pub unsafe fn hash(this: *mut Self) -> u32 {
-        StringHasher::hash_sequential_string::<u8>(
-            (*this).data,
-            (*this).length as u32,
-            HashSeed::default(),
-            std::ptr::null_mut::<optional<bool>>(),
-        )
+        StringHasher::hash_sequential_string((*this).data, (*this).length as u32, HashSeed::default(), ptr::null_mut())
     }
 }
 
@@ -8655,7 +8648,7 @@ impl Runtime {
         // (e.g. functions such as %has_fast_properties). To avoid having to maintain a
         // large denylist of such functions, we instead use an allowlist for
         // differential fuzzing.
-        let is_differential_fuzzing = V8_FLAGS.allow_natives_for_differential_fuzzing.to_bool();
+        let is_differential_fuzzing = V8_FLAGS.allow_natives_for_differential_fuzzing.to_value();
         if is_differential_fuzzing {
             match id {
                 FunctionId::ArrayBufferDetach
@@ -8730,13 +8723,13 @@ impl Runtime {
             | FunctionId::SerializeDeserializeNow
             | FunctionId::CompleteInobjectSlackTracking
             | FunctionId::ForceFlush => return false,
-            FunctionId::LeakHole => return V8_FLAGS.hole_fuzzing.to_bool(),
+            FunctionId::LeakHole => return V8_FLAGS.hole_fuzzing.to_value(),
             FunctionId::GetBytecode => {
                 // %get_bytecode is designed for sandbox fuzzing. It is not safe to be
                 // used during regular fuzzing as it exposes the objects in the
                 // BytecodeArray's constant pool (which may be internal objects such
                 // as ScopeInfo) to the caller.
-                return V8_FLAGS.sandbox_testing.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool();
+                return V8_FLAGS.sandbox_testing.to_value() || FlagValues::SANDBOX_FUZZING.to_value();
             }
             FunctionId::InstallBytecode => {
                 // %InstallBytecode exposes a threat model more powerful than the sandbox
@@ -8747,8 +8740,8 @@ impl Runtime {
             FunctionId::GetCodeCache | FunctionId::ConsumeCodeCache => {
                 // These consume code caches with a replaced untrusted section, which
                 // only makes sense with the sandbox crash filter.
-                return (V8_FLAGS.sandbox_testing.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool())
-                    && FlagValues::CODE_CACHE_FUZZING.to_bool();
+                return (V8_FLAGS.sandbox_testing.to_value() || FlagValues::SANDBOX_FUZZING.to_value())
+                    && FlagValues::CODE_CACHE_FUZZING.to_value();
             }
             FunctionId::IsSmi => {
                 // Enabled when not performing differential fuzzing.
@@ -8983,7 +8976,7 @@ impl Runtime {
         if !entry.is_null() {
             return (*entry).value as *const RuntimeFunction;
         }
-        std::ptr::null::<RuntimeFunction>()
+        ptr::null()
     }
 
     /// Get the intrinsic function with the given function entry address.
@@ -8993,7 +8986,7 @@ impl Runtime {
                 return (INTRINSIC_FUNCTIONS.p() as *const RuntimeFunction).add(i);
             }
         }
-        std::ptr::null::<RuntimeFunction>()
+        ptr::null()
     }
 
     pub unsafe fn function_for_id(id: FunctionId) -> *const RuntimeFunction {
@@ -9030,7 +9023,7 @@ pub unsafe fn print_function_id(os: *mut ostream, id: FunctionId) -> *mut ostrea
     print_str(os, (*Runtime::function_for_id(id)).name)
 }
 
-rt::forward!(*mut ostream as PrintOpcode<FunctionId>: print_opcode(os: Self, id: FunctionId) -> Self = print_function_id);
+rt::forward!(*mut ostream as OpShl<FunctionId>: op_shl(os: Self, id: FunctionId) -> Self = print_function_id);
 
 pub static G_NUM_ISOLATES_FOR_TESTING: rt::Global<i32> = rt::Global::new(1);
 

@@ -58,14 +58,10 @@ impl InlinedVectorFormatArgImpl {
         allocator: allocator<FormatArgImpl>,
     ) {
         (*this).storage = StorageFormatArgImpl::with_allocator(allocator);
-        let s = distance::<*const FormatArgImpl>(first, last) as usize;
+        let s = distance(first, last) as usize;
         if s > Self::max_size(this) {
             throw_std_length_error(c"InlinedVector::InlinedVector failed length check".as_ptr());
         }
-        StorageFormatArgImpl::initialize(
-            &raw mut (*this).storage,
-            IteratorValueAdapter::<allocator<FormatArgImpl>, *const FormatArgImpl>::new(first),
-            s,
-        );
+        StorageFormatArgImpl::initialize(&raw mut (*this).storage, IteratorValueAdapter::new(first), s);
     }
 }

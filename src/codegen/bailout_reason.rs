@@ -6,7 +6,7 @@
 
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::v8_fatal;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::logging::cmp_lt_impl_lhs_bailout_reason;
 
 #[repr(u8)]
@@ -189,7 +189,7 @@ pub unsafe fn print_abort_reason(os: *mut ostream, reason: AbortReason) -> *mut 
     print_str(os, get_abort_reason(reason))
 }
 
-rt::forward!(*mut ostream as PrintOpcode<AbortReason>: print_opcode(os: Self, reason: AbortReason) -> Self = print_abort_reason);
+rt::forward!(*mut ostream as OpShl<AbortReason>: op_shl(os: Self, reason: AbortReason) -> Self = print_abort_reason);
 
 pub unsafe fn get_bailout_reason(reason: BailoutReason) -> *const i8 {
     // Currently, the BailoutReason is read from the SharedFunctionInfo object
@@ -197,6 +197,7 @@ pub unsafe fn get_bailout_reason(reason: BailoutReason) -> *const i8 {
     // needs to be validated here.
     let _cmp = cmp_lt_impl_lhs_bailout_reason(reason, BailoutReason::LastErrorMessage);
     rt::check!(_cmp, v8_fatal, c"reason < BailoutReason::kLastErrorMessage");
+    rt::dcheck!(reason as u8 >= BailoutReason::NoReason as u8);
     *(ERROR_MESSAGES.p() as *mut *const i8).offset(reason as isize)
 }
 
@@ -216,6 +217,8 @@ pub static ERROR_MESSAGES: rt::Global<[*const i8; 13]> = rt::Global::new([
     c"Job got cancelled".as_ptr(),
 ]);
 
+// DCHECK_LT(reason, AbortReason::LastErrorMessage);
+// DCHECK_GE(reason, AbortReason::NoReason);
 pub unsafe fn get_abort_reason(reason: AbortReason) -> *const i8 {
     *(GET_ABORT_REASON_ERROR_MESSAGES.p() as *mut *const i8).offset(reason as isize)
 }

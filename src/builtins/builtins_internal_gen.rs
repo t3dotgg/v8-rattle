@@ -56,7 +56,7 @@ use crate::src::codegen::code_stub_assembler::{
     AllocationFlag, CodeStubArguments, CodeStubAssembler, ExpectedReceiverMode, HasPropertyLookupMode,
     IndexAdvanceMode, LookupMode, SameValueMode, SlackTrackingMode, extract_fixed_array_flag,
 };
-use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2, bind_3, bind_4};
+use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
     AbortDescriptorParameterIndices, AllocateDescriptorParameterIndices,
@@ -77,8 +77,8 @@ use crate::src::codegen::interface_descriptors::{
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{
     BoolT, Float64T, Int32T, IntPtrT, IntegralT, JSDispatchHandleT, MachineTypeOf, MachineTypeOfExternalReference,
-    PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeFixedArrayBase, Uint32T, Word32T,
-    WordT,
+    MachineTypeOfHeapObject, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode,
+    TNodeFixedArrayBase, Uint8T, Word32T, WordT,
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{
@@ -89,7 +89,7 @@ use crate::src::common::globals::{
 use crate::src::compiler::code_assembler::{
     CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeJSReceiver, CodeAssemblerLabel,
     CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation,
-    TypedCodeAssemblerVariable, cast_2,
+    TypedCodeAssemblerVariable, cast, cast_3,
 };
 use crate::src::copies::base::flags::bitor;
 use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
@@ -105,14 +105,16 @@ use crate::src::ic::accessor_assembler::AccessorAssembler;
 use crate::src::ic::keyed_store_generic::KeyedStoreGenericGenerator;
 use crate::src::logging::counters::Counters;
 use crate::src::maglev::maglev_node_type::{NodeType, node_type};
+use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode};
 use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::{Hole, TheHole};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
@@ -123,11 +125,13 @@ use crate::src::objects::property_details::PropertyDetails;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::struct_::{ForInEnumeratorHolder, Tuple2};
+use crate::src::objects::struct_::ForInEnumeratorHolder;
 use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union, Union4, UnionHeapObject};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, Union};
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::roots::roots::RootIndex, src::roots::roots::RootsTable};
 
 impl Generate {
     // -----------------------------------------------------------------------------
@@ -166,33 +170,27 @@ impl CopyFastSmiOrObjectElementsAssembler {
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1999_VALUE.p() }),
         );
         // Load the {object}s elements.
-        let source =
-            <CodeAssemblerCheckedNode<Object, true>>::to_fixed_array_base_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::load_object_field(
-                    this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_js_object(js_object),
-                    offset_of!(JSObject, elements) as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let source = cast!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::load_object_field(
+                this as *mut CodeStubAssembler,
+                TNode::from_t_node_js_object(js_object),
+                offset_of!(JSObject, elements) as i32
+            ),
+            FixedArrayBase
+        );
         let target = CodeStubAssembler::clone_fixed_array(
             this as *mut CodeStubAssembler,
             source,
-            Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
+            Flags::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
         );
         CodeStubAssembler::store_object_field_object(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_object(js_object),
+            TNode::from_t_node_js_object(js_object),
             offset_of!(JSObject, elements) as i32,
-            TNode::<Object>::from_t_node_fixed_array_base(target),
+            TNode::from_t_node_fixed_array_base(target),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array_base(target),
-        );
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_fixed_array_base(target));
     }
 
     #[inline]
@@ -214,7 +212,7 @@ impl CopyFastSmiOrObjectElementsAssembler {
         // -----------------------------------------------------------------------------
         // TurboFan support builtins.
 
-        CodeAssembler::parameter_js_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<JSObject>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -266,7 +264,7 @@ impl GrowFastDoubleElementsAssembler {
         let mut elements = CodeStubAssembler::load_elements(this as *mut CodeStubAssembler, object);
         elements = CodeStubAssembler::try_grow_elements_capacity(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_object(object),
+            TNode::from_t_node_js_object(object),
             elements,
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, key),
@@ -274,13 +272,13 @@ impl GrowFastDoubleElementsAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array_base(elements),
+            TNode::from_t_node_fixed_array_base(elements),
         );
-        bind!(this, runtime);
-        CodeAssembler::tail_call_runtime::<JSObject, Smi>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GrowArrayElements,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             object,
             key,
         );
@@ -356,7 +354,7 @@ impl GrowFastSmiOrObjectElementsAssembler {
         let mut elements = CodeStubAssembler::load_elements(this as *mut CodeStubAssembler, object);
         elements = CodeStubAssembler::try_grow_elements_capacity(
             this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_object(object),
+            TNode::from_t_node_js_object(object),
             elements,
             ElementsKind::PACKED_ELEMENTS,
             CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, key),
@@ -364,13 +362,13 @@ impl GrowFastSmiOrObjectElementsAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array_base(elements),
+            TNode::from_t_node_fixed_array_base(elements),
         );
-        bind!(this, runtime);
-        CodeAssembler::tail_call_runtime::<JSObject, Smi>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GrowArrayElements,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             object,
             key,
         );
@@ -431,10 +429,7 @@ impl ReturnReceiverAssembler {
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_126::Receiver,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_53_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_js_any(receiver),
-        );
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_any(receiver));
     }
 
     #[inline]
@@ -446,7 +441,7 @@ impl ReturnReceiverAssembler {
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_126,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
-        CodeAssembler::parameter_js_any(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<JSAny>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -516,41 +511,34 @@ impl DebugBreakTrampolineAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::isolate_address(),
         );
-        let shared = <CodeAssemblerCheckedNode<Object, true>>::to_shared_function_info_t_node(
-            &mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::load_object_field(
-                    this as *mut CodeStubAssembler,
-                    TNode::<HeapObject>::from_t_node_js_function(function),
-                    offset_of!(JSFunction, shared_function_info) as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ),
-        );
-        let result = <CodeAssemblerCheckedNode<Object, false>>::to_object_t_node(&mut CodeAssembler::cast(
+        let shared = cast!(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_c_function_node::<ExternalReference, SharedFunctionInfo>(
+            CodeStubAssembler::load_object_field(
+                this as *mut CodeStubAssembler,
+                TNode::from_t_node_js_function(function),
+                offset_of!(JSFunction, shared_function_info) as i32
+            ),
+            SharedFunctionInfo
+        );
+        let result = cast_3!(
+            &raw mut (*this).base.base_code_assembler,
+            CodeAssembler::call_c_function_with_2_cargs(
                 &raw mut (*this).base.base_code_assembler,
                 f.to_node_ptr(),
-                optional::<MachineType>::from_v(MachineType::AnyTagged()),
-                make_pair::<MachineType, TNode<ExternalReference>>(MachineType::Pointer(), isolate_ptr),
-                make_pair::<MachineType, TNode<SharedFunctionInfo>>(MachineType::TaggedPointer(), shared),
+                optional::from_value(MachineType::AnyTagged()),
+                make_pair(MachineType::Pointer(), isolate_ptr),
+                make_pair(MachineType::TaggedPointer(), shared)
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Object
+        );
         let code: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Object>>);
             rt::temp!(t_2, function_2<TNode<Object>>);
             CodeStubAssembler::select::<Object, { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
                 this as *mut CodeStubAssembler,
-                CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(result),
-                ),
+                CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, TNode::from_t_node_object(result)),
                 {
-                    function_2::<TNode<Object>>::construct::<
-                        DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure,
-                    >(
+                    function_2::<TNode<Object>>::construct(
                         t.p(),
                         DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure {
                             this_: this,
@@ -561,10 +549,9 @@ impl DebugBreakTrampolineAssembler {
                     t.live()
                 },
                 {
-                    function_2::<TNode<Object>>::construct::<
-                        DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2,
-                    >(
-                        t_2.p(), DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2 { result }
+                    function_2::<TNode<Object>>::construct(
+                        t_2.p(),
+                        DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2 { result },
                     );
                     t_2.live()
                 },
@@ -573,7 +560,7 @@ impl DebugBreakTrampolineAssembler {
         };
         CodeStubAssembler::tail_call_js_code_code(
             this as *mut CodeStubAssembler,
-            CodeAssembler::trusted_cast::<Object>(
+            CodeAssembler::trusted_cast::<Code, _>(
                 &raw mut (*this).base.base_code_assembler,
                 code,
                 c"used in a call which will be checked via dispatch table".as_ptr(),
@@ -603,10 +590,10 @@ pub struct DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure 
 impl DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
-        CodeAssembler::call_runtime_object_function_id::<JSFunction, Object>(
+        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             FunctionId::DebugBreakAtEntry,
-            TNode::<Object>::from_t_node_context((*this).context),
+            TNode::from_t_node_context((*this).context),
             (*this).function,
         )
     }
@@ -634,11 +621,8 @@ impl DebugBreakTrampolineAssembler {
         this: *mut Self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_21,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -655,8 +639,8 @@ impl rt::Destroy for DebugBreakTrampolineAssembler {
     unsafe fn destroy(this: *mut DebugBreakTrampolineAssembler) { DebugBreakTrampolineAssembler::destroy(this) }
 }
 
-rt::forward!(DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
-rt::forward!(DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2 as Call<TNode<Object>, 0, (), ()>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
+rt::forward!(DebugBreakTrampolineAssemblerGenerateDebugBreakTrampolineImplClosure_2 as Call<TNode<Object>, 0>: call(this: *const Self) -> TNode<Object> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -683,14 +667,11 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::word32_not_equal(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint8_t(CodeAssembler::load_uint8_t(
+            TNode::from_t_node_uint8_t(CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
                 &raw mut (*this).base.base_code_assembler,
                 is_marking_addr.to_node_ptr(),
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0)),
         )
     }
 
@@ -704,9 +685,9 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::word32_not_equal(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::word32_and(
+            TNode::from_t_node_int32_t(CodeAssembler::word32_and(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Int32T>::from_t_node_uint8_t(CodeAssembler::load_uint8_t(
+                TNode::from_t_node_uint8_t(CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
                     &raw mut (*this).base.base_code_assembler,
                     is_marking_addr.to_node_ptr(),
                 )),
@@ -715,10 +696,7 @@ impl WriteBarrierCodeStubAssembler {
                     IsolateMarkingFlag::LocalMinorMarking as i32,
                 ),
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0)),
         )
     }
 
@@ -732,14 +710,11 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::word32_not_equal(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint8_t(CodeAssembler::load_uint8_t(
+            TNode::from_t_node_uint8_t(CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
                 &raw mut (*this).base.base_code_assembler,
                 is_shared_space_isolate_addr.to_node_ptr(),
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0)),
         )
     }
 
@@ -749,14 +724,11 @@ impl WriteBarrierCodeStubAssembler {
             CodeAssembler::isolate_field(&raw mut (*this).base.base_code_assembler, IsolateFieldId::UsesSharedHeapFlag);
         CodeAssembler::word32_not_equal(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_uint8_t(CodeAssembler::load_uint8_t(
+            TNode::from_t_node_uint8_t(CodeAssembler::load::<Uint8T, MachineTypeOf<Uint8T>>(
                 &raw mut (*this).base.base_code_assembler,
                 uses_shared_heap_addr.to_node_ptr(),
             )),
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 0)),
         )
     }
 
@@ -768,15 +740,15 @@ impl WriteBarrierCodeStubAssembler {
         // Marked only requires checking a single bit here.
         CodeAssembler::word_equal(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::word_and(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::word_and(
                 &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::load_int_ptr_t(&raw mut (*this).base.base_code_assembler, cell.to_node_ptr()),
+                CodeAssembler::load::<IntPtrT, MachineTypeOf<IntPtrT>>(
+                    &raw mut (*this).base.base_code_assembler,
+                    cell.to_node_ptr(),
+                ),
                 mask,
             )),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                &raw mut (*this).base.base_code_assembler,
-                0,
-            )),
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0)),
         )
     }
 
@@ -819,17 +791,12 @@ impl WriteBarrierCodeStubAssembler {
             ),
         );
         // Load bucket
-        let bucket = Self::load_bucket(
-            this,
-            slot_set,
-            TNode::<WordT>::from_t_node_int_ptr_t(slot_offset),
-            num_buckets,
-            slow_path,
-        );
+        let bucket =
+            Self::load_bucket(this, slot_set, TNode::from_t_node_int_ptr_t(slot_offset), num_buckets, slow_path);
         // Update cell
-        Self::set_bit_in_cell(this, bucket, TNode::<WordT>::from_t_node_int_ptr_t(slot_offset));
+        Self::set_bit_in_cell(this, bucket, TNode::from_t_node_int_ptr_t(slot_offset));
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-        bind!(this, slow_path);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_path);
         let function = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::insert_remembered_set_function(),
@@ -839,11 +806,11 @@ impl WriteBarrierCodeStubAssembler {
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, page),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot_offset),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, page),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot_offset),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
-        bind!(this, next);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
     }
 
     #[inline]
@@ -867,10 +834,10 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(slot_set),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(slot_set),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -899,7 +866,7 @@ impl WriteBarrierCodeStubAssembler {
             CodeAssembler::int_ptr_less_than(
                 &raw mut (*this).base.base_code_assembler,
                 bucket_index,
-                TNode::<WordT>::from_t_node_int_ptr_t(num_buckets),
+                TNode::from_t_node_int_ptr_t(num_buckets),
             ),
         );
         let bucket = CodeAssembler::unchecked_cast::<IntPtrT>(
@@ -918,10 +885,10 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word_equal(
+            TNode::from_t_node(CodeAssembler::word_equal(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(bucket),
-                TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+                TNode::from_t_node_int_ptr_t(bucket),
+                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -942,22 +909,22 @@ impl WriteBarrierCodeStubAssembler {
                 slot_offset,
                 BITS_PER_CELL_LOG2 + TAGGED_SIZE_LOG2 - BasicSlotSet::<4>::CELL_SIZE_BYTES_LOG2,
             ),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                 &raw mut (*this).base.base_code_assembler,
                 ((CELLS_PER_BUCKET - 1) << BasicSlotSet::<4>::CELL_SIZE_BYTES_LOG2) as isize,
             )),
         );
-        let cell_address = CodeAssembler::unchecked_cast_t_node::<WordT, IntPtrT>(
+        let cell_address = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::int_ptr_add_word_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(bucket),
+                TNode::from_t_node_int_ptr_t(bucket),
                 cell_offset,
             ),
         );
         let old_cell_value = CodeAssembler::change_int32_to_int_ptr(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::load_int32_t(
+            TNode::from_t_node_int32_t(CodeAssembler::load::<Int32T, MachineTypeOf<Int32T>>(
                 &raw mut (*this).base.base_code_assembler,
                 cell_address.to_node_ptr(),
             )),
@@ -970,12 +937,12 @@ impl WriteBarrierCodeStubAssembler {
                 slot_offset,
                 TAGGED_SIZE_LOG2,
             ),
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
                 &raw mut (*this).base.base_code_assembler,
                 (BITS_PER_CELL - 1) as isize,
             )),
         );
-        let new_cell_value = CodeAssembler::unchecked_cast_t_node::<IntPtrT, IntPtrT>(
+        let new_cell_value = CodeAssembler::unchecked_cast_t_node::<IntPtrT, _>(
             &raw mut (*this).base.base_code_assembler,
             CodeAssembler::word_or(
                 &raw mut (*this).base.base_code_assembler,
@@ -1022,16 +989,16 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::is_marking(this)),
+            TNode::from_t_node(Self::is_marking(this)),
             marking_is_on,
             marking_is_off,
             BranchHint::None,
         );
-        bind!(this, marking_is_off);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, marking_is_off);
         Self::generational_or_shared_barrier_slow(this, slot, next, fp_mode);
-        bind!(this, marking_is_on);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, marking_is_on);
         Self::write_barrier_during_marking(this, slot, next, fp_mode);
-        bind!(this, next);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
     }
 
     #[inline]
@@ -1059,14 +1026,14 @@ impl WriteBarrierCodeStubAssembler {
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::write_barrier_trusted_pointer_marking_from_code_function(),
         );
-        CodeAssembler::call_c_function_with_caller_saved_registers_machine_type::<IntPtrT, IntPtrT, IntPtrT>(
+        CodeAssembler::call_c_function_with_caller_saved_registers_machine_type(
             &raw mut (*this).base.base_code_assembler,
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, tag),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, tag),
         );
     }
 
@@ -1094,19 +1061,19 @@ impl WriteBarrierCodeStubAssembler {
         );
         let value = CodeAssembler::bitcast_tagged_to_word(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(CodeAssembler::load_heap_object(
+            TNode::from_t_node_heap_object(CodeAssembler::load::<HeapObject, MachineTypeOfHeapObject>(
                 &raw mut (*this).base.base_code_assembler,
                 slot.to_node_ptr(),
             )),
         );
         Self::in_young_generation(this, value, generational_barrier, shared_barrier);
-        bind!(this, generational_barrier);
-        if !FlagValues::STICKY_MARK_BITS.to_bool() {}
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, generational_barrier);
+        if !FlagValues::STICKY_MARK_BITS.to_value() {}
         Self::generational_barrier_slow(this, slot, next, fp_mode);
         // TODO(333906585): With sticky-mark bits and without the shared barrier
         // support, we actually never jump here. Don't put it under the flag though,
         // since the assert below has been useful.
-        bind!(this, shared_barrier);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, shared_barrier);
         Self::shared_barrier_slow(this, slot, next, fp_mode);
     }
 
@@ -1151,8 +1118,8 @@ impl WriteBarrierCodeStubAssembler {
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
     }
@@ -1173,7 +1140,7 @@ impl WriteBarrierCodeStubAssembler {
             )
         );
         Self::generational_or_shared_barrier_during_marking(this, slot, incremental_barrier, fp_mode);
-        bind!(this, incremental_barrier);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, incremental_barrier);
         Self::incremental_write_barrier(this, slot, fp_mode);
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
     }
@@ -1218,31 +1185,31 @@ impl WriteBarrierCodeStubAssembler {
                 WriteBarrierDescriptorParameterIndices::Object as i32,
             ),
         );
-        if !FlagValues::STICKY_MARK_BITS.to_bool() {
+        if !FlagValues::STICKY_MARK_BITS.to_value() {
             // With sticky markbits we know everything will be old after the GC so no
             // need to check the age.
             Self::in_young_generation_or_shared_heap(this, object, next, generational_barrier_check);
         } else {
             Self::in_shared_heap(this, object, next, generational_barrier_check);
         }
-        bind!(this, generational_barrier_check);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, generational_barrier_check);
         let value = CodeAssembler::bitcast_tagged_to_word(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(CodeAssembler::load_heap_object(
+            TNode::from_t_node_heap_object(CodeAssembler::load::<HeapObject, MachineTypeOfHeapObject>(
                 &raw mut (*this).base.base_code_assembler,
                 slot.to_node_ptr(),
             )),
         );
-        if !FlagValues::STICKY_MARK_BITS.to_bool() {
+        if !FlagValues::STICKY_MARK_BITS.to_value() {
             // With sticky markbits we know everything will be old after the GC so no
             // need to track old-to-new references.
             Self::in_young_generation(this, value, generational_barrier_slow, shared_barrier_check);
-            bind!(this, generational_barrier_slow);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, generational_barrier_slow);
             Self::generational_barrier_slow(this, slot, next, fp_mode);
-            bind!(this, shared_barrier_check);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, shared_barrier_check);
         }
         Self::in_shared_heap(this, value, shared_barrier_slow, next);
-        bind!(this, shared_barrier_slow);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, shared_barrier_slow);
         Self::shared_barrier_slow(this, slot, next, fp_mode);
     }
 
@@ -1256,11 +1223,11 @@ impl WriteBarrierCodeStubAssembler {
         let object_is_young = CodeStubAssembler::is_page_flag_set(
             this as *mut CodeStubAssembler,
             object,
-            MemoryChunk::IS_IN_YOUNG_GENERATION_MASK.to_usize() as i32,
+            MemoryChunk::IS_IN_YOUNG_GENERATION_MASK.to_mask_type() as i32,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(object_is_young),
+            TNode::from_t_node(object_is_young),
             true_label,
             false_label,
             BranchHint::None,
@@ -1274,14 +1241,15 @@ impl WriteBarrierCodeStubAssembler {
         true_label: *mut CodeAssemblerLabel,
         false_label: *mut CodeAssemblerLabel,
     ) {
+        // DCHECK(!v8_flags.sticky_mark_bits);
         let object_is_young_or_shared = CodeStubAssembler::is_page_flag_set(
             this as *mut CodeStubAssembler,
             object,
-            bitor(MemoryChunk::IS_IN_YOUNG_GENERATION_MASK, MemoryChunk::IN_SHARED_HEAP).to_usize() as i32,
+            bitor(MemoryChunk::IS_IN_YOUNG_GENERATION_MASK, MemoryChunk::IN_SHARED_HEAP).to_mask_type() as i32,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(object_is_young_or_shared),
+            TNode::from_t_node(object_is_young_or_shared),
             true_label,
             false_label,
             BranchHint::None,
@@ -1298,11 +1266,11 @@ impl WriteBarrierCodeStubAssembler {
         let object_is_shared = CodeStubAssembler::is_page_flag_set(
             this as *mut CodeStubAssembler,
             object,
-            MemoryChunk::IN_SHARED_HEAP.to_usize() as i32,
+            MemoryChunk::IN_SHARED_HEAP.to_mask_type() as i32,
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(object_is_shared),
+            TNode::from_t_node(object_is_shared),
             true_label,
             false_label,
             BranchHint::None,
@@ -1323,15 +1291,15 @@ impl WriteBarrierCodeStubAssembler {
                 CodeAssemblerLabelType::Deferred
             )
         );
-        if !FlagValues::STICKY_MARK_BITS.to_bool() {
+        if !FlagValues::STICKY_MARK_BITS.to_value() {
             // With sticky markbits, in_young_generation and is_unmarked below are
             // equivalent.
             Self::in_young_generation(this, value, check_is_unmarked, next);
-            bind!(this, check_is_unmarked);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_is_unmarked);
         }
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::is_unmarked(this, value)),
+            TNode::from_t_node(Self::is_unmarked(this, value)),
             next,
             GotoHint::None,
         );
@@ -1351,8 +1319,8 @@ impl WriteBarrierCodeStubAssembler {
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
     }
@@ -1372,7 +1340,7 @@ impl WriteBarrierCodeStubAssembler {
             )
         );
         Self::is_value_unmarked_or_record_slot(this, value, marking_cpp_slow_path, next);
-        bind!(this, marking_cpp_slow_path);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, marking_cpp_slow_path);
         let function = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::write_barrier_marking_from_code_function(),
@@ -1389,8 +1357,8 @@ impl WriteBarrierCodeStubAssembler {
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
     }
@@ -1410,7 +1378,7 @@ impl WriteBarrierCodeStubAssembler {
         // 1) is_unmarked(value) || ....
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::is_unmarked(this, value)),
+            TNode::from_t_node(Self::is_unmarked(this, value)),
             true_label,
             GotoHint::None,
         );
@@ -1418,10 +1386,10 @@ impl WriteBarrierCodeStubAssembler {
         //    !SkipEvacuationCandidateRecording(value)
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_page_flag_set(
+            TNode::from_t_node(CodeStubAssembler::is_page_flag_set(
                 this as *mut CodeStubAssembler,
                 value,
-                MemoryChunk::EVACUATION_CANDIDATE_MASK.to_usize() as i32,
+                MemoryChunk::EVACUATION_CANDIDATE_MASK.to_mask_type() as i32,
             )),
             false_label,
             GotoHint::None,
@@ -1435,10 +1403,10 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_page_flag_set(
+            TNode::from_t_node(CodeStubAssembler::is_page_flag_set(
                 this as *mut CodeStubAssembler,
                 object,
-                MemoryChunk::SKIP_EVACUATION_SLOTS_RECORDING_MASK.to_usize() as i32,
+                MemoryChunk::SKIP_EVACUATION_SLOTS_RECORDING_MASK.to_mask_type() as i32,
             )),
             false_label,
             true_label,
@@ -1481,7 +1449,7 @@ impl WriteBarrierCodeStubAssembler {
         );
         let value = CodeAssembler::bitcast_tagged_to_word(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_heap_object(CodeAssembler::load_heap_object(
+            TNode::from_t_node_heap_object(CodeAssembler::load::<HeapObject, MachineTypeOfHeapObject>(
                 &raw mut (*this).base.base_code_assembler,
                 slot.to_node_ptr(),
             )),
@@ -1490,7 +1458,7 @@ impl WriteBarrierCodeStubAssembler {
         // always used when no shared heap exists.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::uses_shared_heap(this)),
+            TNode::from_t_node(Self::uses_shared_heap(this)),
             local_object_and_value,
             GotoHint::None,
         );
@@ -1498,7 +1466,7 @@ impl WriteBarrierCodeStubAssembler {
         // shared heap objects are just local objects.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::is_shared_space_isolate(this)),
+            TNode::from_t_node(Self::is_shared_space_isolate(this)),
             local_object_and_value,
             GotoHint::None,
         );
@@ -1508,10 +1476,10 @@ impl WriteBarrierCodeStubAssembler {
         // enabled for either local or shared objects on client isolates.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_page_flag_set(
+            TNode::from_t_node(CodeStubAssembler::is_page_flag_set(
                 this as *mut CodeStubAssembler,
                 object,
-                MemoryChunk::INCREMENTAL_MARKING.to_usize() as i32,
+                MemoryChunk::INCREMENTAL_MARKING.to_mask_type() as i32,
             )),
             next,
             GotoHint::None,
@@ -1519,18 +1487,18 @@ impl WriteBarrierCodeStubAssembler {
         // We now know that incremental marking is enabled for the given object.
         // Decide whether to run the shared or local incremental marking barrier.
         Self::in_shared_heap(this, object, write_into_shared_object, write_into_local_object);
-        bind!(this, write_into_shared_object);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, write_into_shared_object);
         // Run the shared incremental marking barrier.
         Self::incremental_write_barrier_shared(this, object, slot, value, fp_mode, next);
-        bind!(this, write_into_local_object);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, write_into_local_object);
         // When writing into a local object we can ignore stores of shared object
         // values since for those no slot recording or marking is required.
         Self::in_shared_heap(this, value, next, local_object_and_value);
         // Both object and value are now guaranteed to be local objects, run the
         // local incremental marking barrier.
-        bind!(this, local_object_and_value);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, local_object_and_value);
         Self::incremental_write_barrier_local(this, slot, value, fp_mode, next);
-        bind!(this, next);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
     }
 
     #[inline]
@@ -1549,7 +1517,7 @@ impl WriteBarrierCodeStubAssembler {
             )
         );
         Self::is_value_unmarked_or_record_slot(this, value, shared_marking_cpp_slow_path, next);
-        bind!(this, shared_marking_cpp_slow_path);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, shared_marking_cpp_slow_path);
         let function = CodeAssembler::external_constant(
             &raw mut (*this).base.base_code_assembler,
             ExternalReference::write_barrier_shared_marking_from_code_function(),
@@ -1559,8 +1527,8 @@ impl WriteBarrierCodeStubAssembler {
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, slot),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, slot),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next);
     }
@@ -1587,14 +1555,14 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(Self::is_minor_marking(this)),
+            TNode::from_t_node(Self::is_minor_marking(this)),
             is_minor,
             is_major,
             BranchHint::None,
         );
-        bind!(this, is_minor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_minor);
         Self::incremental_write_barrier_minor(this, slot, value, fp_mode, next);
-        bind!(this, is_major);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_major);
         Self::incremental_write_barrier_major(this, slot, value, fp_mode, next);
     }
 
@@ -1610,9 +1578,7 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -1632,9 +1598,7 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -1662,14 +1626,14 @@ impl WriteBarrierCodeStubAssembler {
                 WriteBarrierDescriptorParameterIndices::Object as i32,
             ),
         );
-        CodeAssembler::call_c_function_with_caller_saved_registers_machine_type::<IntPtrT, IntPtrT, ExternalReference>(
+        CodeAssembler::call_c_function_with_caller_saved_registers_machine_type(
             &raw mut (*this).base.base_code_assembler,
             function.to_node_ptr(),
             MachineTypeOf::<Int32T>::VALUE,
             fp_mode,
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, object),
-            make_pair::<MachineType, TNode<IntPtrT>>(MachineTypeOf::<IntPtrT>::VALUE, address),
-            make_pair::<MachineType, TNode<ExternalReference>>(MachineTypeOfExternalReference::VALUE, isolate_constant),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, object),
+            make_pair(MachineTypeOf::<IntPtrT>::VALUE, address),
+            make_pair(MachineTypeOfExternalReference::VALUE, isolate_constant),
         );
         CodeStubAssembler::increment_counter(
             this as *mut CodeStubAssembler,
@@ -1680,9 +1644,7 @@ impl WriteBarrierCodeStubAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
     }
 }
@@ -1986,9 +1948,10 @@ impl DeletePropertyBaseAssembler {
         let filler = TNode::<Hole>::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
             &raw mut (*this).base.base,
         ));
-        CodeStubAssembler::store_fixed_array_element_t_node_object::<IntPtrT>(
+        rt::dcheck!(RootsTable::is_immortal_immovable(RootIndex::TheHoleValue));
+        CodeStubAssembler::store_fixed_array_element_t_node_object(
             &raw mut (*this).base.base,
-            TNode::<FixedArray>::from_t_node_name_dictionary(properties),
+            TNode::from_t_node_name_dictionary(properties),
             key_index,
             TNode::<Object>::from_t_node_hole(filler),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -2009,7 +1972,7 @@ impl DeletePropertyBaseAssembler {
             CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 0),
         );
         // Update bookkeeping information (see NameDictionary::element_removed).
-        let nof = CodeStubAssembler::get_number_of_elements::<NameDictionary>(&raw mut (*this).base.base, properties);
+        let nof = CodeStubAssembler::get_number_of_elements(&raw mut (*this).base.base, properties);
         let new_nof = CodeStubAssembler::smi_sub(
             &raw mut (*this).base.base,
             nof,
@@ -2030,10 +1993,10 @@ impl DeletePropertyBaseAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let capacity = CodeStubAssembler::get_capacity::<NameDictionary>(&raw mut (*this).base.base, properties);
+        let capacity = CodeStubAssembler::get_capacity(&raw mut (*this).base.base, properties);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_greater_than(
+            TNode::from_t_node(CodeStubAssembler::smi_greater_than(
                 &raw mut (*this).base.base,
                 new_nof,
                 CodeStubAssembler::smi_shr(&raw mut (*this).base.base, capacity, 2),
@@ -2043,7 +2006,7 @@ impl DeletePropertyBaseAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_less_than(
+            TNode::from_t_node(CodeStubAssembler::smi_less_than(
                 &raw mut (*this).base.base,
                 new_nof,
                 CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, 16),
@@ -2051,26 +2014,23 @@ impl DeletePropertyBaseAssembler {
             shrinking_done,
             GotoHint::None,
         );
-        let new_properties =
-            <CodeAssemblerCheckedNode<Object, true>>::to_name_dictionary_t_node(&mut CodeAssembler::cast_t_node::<
-                Object,
-            >(
+        let new_properties = cast!(
+            &raw mut (*this).base.base.base_code_assembler,
+            CodeAssembler::call_runtime_with_arg_2::<Object, _>(
                 &raw mut (*this).base.base.base_code_assembler,
-                CodeAssembler::call_runtime_object_function_id::<NameDictionary, Object>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::ShrinkNameDictionary,
-                    TNode::<Object>::from_t_node_context(context),
-                    properties,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                FunctionId::ShrinkNameDictionary,
+                TNode::from_t_node_context(context),
+                properties
+            ),
+            NameDictionary
+        );
         TorqueGeneratedExportedMacrosAssembler::StoreJSReceiverPropertiesOrHash(
             &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
             receiver,
             TNodeFixedArrayBase::from_t_node_name_dictionary(new_properties),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, shrinking_done);
-        bind_2!(this, shrinking_done);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, shrinking_done);
     }
 
     #[inline]
@@ -2097,7 +2057,7 @@ impl DeletePropertyBaseAssembler {
             )
         );
         CodeStubAssembler::name_dictionary_lookup::<
-            NameDictionary,
+            _,
             { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
             { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
@@ -2110,17 +2070,17 @@ impl DeletePropertyBaseAssembler {
             notfound,
             LookupMode::FindExisting,
         );
-        bind_2!(this, dictionary_found);
-        let key_index = TypedCodeAssemblerVariable::<IntPtrT>::value(var_name_index);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, dictionary_found);
+        let key_index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index);
         let details = CodeStubAssembler::load_details_by_key_index_container::<
-            NameDictionary,
+            _,
             { NameDictionary::ENTRY_DETAILS_INDEX },
         >(&raw mut (*this).base.base, properties, key_index);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+            TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                 &raw mut (*this).base.base,
-                TNode::<Word32T>::from_t_node_uint32_t(details),
+                TNode::from_t_node_uint32_t(details),
                 PropertyDetails::ATTRIBUTES_DONT_DELETE_MASK as u32,
             )),
             dont_delete,
@@ -2129,7 +2089,7 @@ impl DeletePropertyBaseAssembler {
         Self::dictionary_specific_delete(this, receiver, properties, key_index, context);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base)),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base)),
         );
     }
 }
@@ -2227,27 +2187,23 @@ impl DeletePropertyAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<MaybeObject>::from_t_node_object(receiver),
+                TNode::from_t_node_object(receiver),
             )),
             slow,
             GotoHint::None,
         );
         let receiver_map = CodeStubAssembler::load_map(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                receiver,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, HeapObject),
         );
         let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base.base, receiver_map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::instance_type_equal(
+            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::JS_PROXY_TYPE as i32,
             )),
             if_proxy,
@@ -2255,9 +2211,9 @@ impl DeletePropertyAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
                 &raw mut (*this).base.base.base,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             slow,
             GotoHint::None,
@@ -2272,7 +2228,7 @@ impl DeletePropertyAssembler {
             slow,
             if_notunique,
         );
-        bind_3!(this, if_index);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_index);
         CodeAssembler::comment_message_with_source_location(
             &raw mut (*this).base.base.base.base_code_assembler,
             MessageWithSourceLocation::new(
@@ -2281,7 +2237,7 @@ impl DeletePropertyAssembler {
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, slow); // TODO(jkummerow): Implement more smarts here.
-        bind_3!(this, if_unique_name);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_unique_name);
         {
             CodeAssembler::comment_message_with_source_location(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -2292,7 +2248,7 @@ impl DeletePropertyAssembler {
             );
             CodeStubAssembler::check_for_associated_protector(
                 &raw mut (*this).base.base.base,
-                TypedCodeAssemblerVariable::<Name>::value(var_unique),
+                TypedCodeAssemblerVariable::value(var_unique),
                 slow,
             );
             rt::object!(
@@ -2309,58 +2265,41 @@ impl DeletePropertyAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_dictionary_map(
-                    &raw mut (*this).base.base.base,
-                    receiver_map,
-                )),
+                TNode::from_t_node(CodeStubAssembler::is_dictionary_map(&raw mut (*this).base.base.base, receiver_map)),
                 dictionary,
                 GotoHint::None,
             );
             // Fast properties need to clear recorded slots and mark the deleted
             // property as mutable, which can only be done in C++.
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, slow);
-            bind_3!(this, dictionary);
+            CodeStubAssembler::bind(&raw mut (*this).base.base.base, dictionary);
             AccessorAssembler::invalidate_validity_cell_if_prototype(
                 &raw mut (*this).base.base,
                 receiver_map,
-                optional::<TNode<Uint32T>>::from_nullopt_t(NULLOPT),
+                optional::from_nullopt_t(NULLOPT),
             );
-            let properties = <CodeAssemblerCheckedNode<HeapObject, true>>::to_name_dictionary_t_node(
-                &mut CodeAssembler::cast_t_node::<HeapObject>(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    CodeStubAssembler::load_slow_properties(
-                        &raw mut (*this).base.base.base,
-                        <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(
-                            &mut CodeAssembler::cast_t_node::<Object>(
-                                &raw mut (*this).base.base.base.base_code_assembler,
-                                receiver,
-                                rt::EMPTY.as_ptr(),
-                            ),
-                        ),
-                    ),
-                    rt::EMPTY.as_ptr(),
+            let properties = cast!(
+                &raw mut (*this).base.base.base.base_code_assembler,
+                CodeStubAssembler::load_slow_properties(
+                    &raw mut (*this).base.base.base,
+                    cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, JSReceiver)
                 ),
+                NameDictionary
             );
             DeletePropertyBaseAssembler::delete_dictionary_property(
                 this as *mut DeletePropertyBaseAssembler,
-                <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                    Object,
-                >(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    receiver,
-                    rt::EMPTY.as_ptr(),
-                )),
+                cast!(&raw mut (*this).base.base.base.base_code_assembler, receiver, JSReceiver),
                 properties,
-                TypedCodeAssemblerVariable::<Name>::value(var_unique),
+                TypedCodeAssemblerVariable::value(var_unique),
                 context,
                 dont_delete,
                 if_notfound,
             );
-            bind_3!(this, dont_delete);
+            CodeStubAssembler::bind(&raw mut (*this).base.base.base, dont_delete);
             const { assert!(LANGUAGE_MODE_SIZE == 2) };
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::smi_not_equal(
+                TNode::from_t_node(CodeStubAssembler::smi_not_equal(
                     &raw mut (*this).base.base.base,
                     language_mode,
                     CodeAssembler::smi_constant_language_mode(
@@ -2373,21 +2312,15 @@ impl DeletePropertyAssembler {
             );
             CodeAssembler::return_(
                 &raw mut (*this).base.base.base.base_code_assembler,
-                TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                    &raw mut (*this).base.base.base,
-                )),
+                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base.base)),
             );
         }
-        bind_3!(this, if_notunique);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_notunique);
         // If the string was not found in the string table, then no object can
         // have a property with that name.
         CodeStubAssembler::try_internalize_string(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base.base.base_code_assembler,
-                key,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base.base.base_code_assembler, key, String),
             if_index,
             var_index,
             if_unique_name,
@@ -2395,46 +2328,44 @@ impl DeletePropertyAssembler {
             if_notfound,
             slow,
         );
-        bind_3!(this, if_notfound);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_notfound);
         CodeAssembler::return_(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                &raw mut (*this).base.base.base,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(&raw mut (*this).base.base.base)),
         );
-        bind_3!(this, if_proxy);
-        let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, if_proxy);
+        let name = cast!(
             &raw mut (*this).base.base.base.base_code_assembler,
-            CodeAssembler::call_builtin_object::<Object>(
+            CodeAssembler::call_builtin_with_arg(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::ToName,
-                TNode::<Object>::from_t_node_context(context),
-                key,
+                TNode::from_t_node_context(context),
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Name
+        );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                 &raw mut (*this).base.base.base.base_torque_generated_exported_macros_assembler,
-                TNode::<HeapObject>::from_t_node_name(name),
+                TNode::from_t_node_name(name),
             )),
             slow,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_builtin_t_node_t_node::<Object, Name, Smi>(
+        CodeAssembler::tail_call_builtin_with_3_args(
             &raw mut (*this).base.base.base.base_code_assembler,
             builtin::ProxyDeleteProperty,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             name,
             language_mode,
         );
-        bind_3!(this, slow);
+        CodeStubAssembler::bind(&raw mut (*this).base.base.base, slow);
         CodeAssembler::tail_call_runtime_smi(
             &raw mut (*this).base.base.base.base_code_assembler,
             FunctionId::DeleteProperty,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
             language_mode,
@@ -2491,19 +2422,16 @@ impl SetOrCopyDataPropertiesAssembler {
     #[inline]
     pub unsafe fn allocate_js_object_target(this: *mut Self, context: TNode<Context>) -> TNode<JSObject> {
         let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
-        let object_function =
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    TNode::<Context>::from_t_node_native_context(native_context),
-                    ContextField::OBJECT_FUNCTION_INDEX as i32,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
-        let map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-            Union4<JSReceiver, Map, Tuple2, TheHole>,
-        >(
+        let object_function = CodeAssemblerCheckedNode::to_t_node::<JSFunction>(&mut CodeAssembler::cast_t_node(
+            &raw mut (*this).base.base_code_assembler,
+            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
+                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+                TNode::from_t_node_native_context(native_context),
+                ContextField::OBJECT_FUNCTION_INDEX as i32,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
+        let map = CodeAssemblerCheckedNodeJSReceiver::to_t_node::<Map>(&mut CodeAssembler::cast_t_node(
             &raw mut (*this).base.base_code_assembler,
             CodeStubAssembler::load_js_function_prototype_or_initial_map(
                 this as *mut CodeStubAssembler,
@@ -2514,8 +2442,8 @@ impl SetOrCopyDataPropertiesAssembler {
         let target = CodeStubAssembler::allocate_js_object_from_map(
             this as *mut CodeStubAssembler,
             map,
-            optional::<TNode<HeapObject>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             SlackTrackingMode::NoSlackTracking,
         );
@@ -2556,40 +2484,39 @@ impl SetOrCopyDataPropertiesAssembler {
         // a Smi.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(source),
+                TNode::from_t_node_object(source),
             )),
             if_done,
             GotoHint::None,
         );
         // Otherwise check if {source} is a proper JSObject, and if not, defer
         // to testing for non-empty strings below.
-        let source_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, cast_2!(this, source));
+        let source_map = CodeStubAssembler::load_map(
+            this as *mut CodeStubAssembler,
+            cast!(&raw mut (*this).base.base_code_assembler, source, HeapObject),
+        );
         let source_instance_type =
             CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, source_map);
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_object_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_js_object_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(source_instance_type),
+                TNode::from_t_node_uint16_t(source_instance_type),
             )),
             if_sourcenotjsobject,
             GotoHint::None,
         );
         let source_elements = CodeStubAssembler::load_elements(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                source,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, source, JSObject),
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_fixed_array(
+            TNode::from_t_node(CodeStubAssembler::is_empty_fixed_array(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_fixed_array_base(source_elements),
+                TNode::from_t_node_fixed_array_base(source_elements),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_527_VALUE.p() }),
             )),
             if_noelements,
@@ -2597,30 +2524,25 @@ impl SetOrCopyDataPropertiesAssembler {
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_slow_element_dictionary(
+            TNode::from_t_node(CodeStubAssembler::is_empty_slow_element_dictionary(
                 this as *mut CodeStubAssembler,
-                TNode::<Object>::from_t_node_fixed_array_base(source_elements),
+                TNode::from_t_node_fixed_array_base(source_elements),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_250_VALUE.p() }),
             )),
             if_noelements,
             if_runtime,
             BranchHint::None,
         );
-        bind!(this, if_noelements);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_noelements);
         // If the target is deprecated, the object will be updated on first
         // store. If the source for that store equals the target, this will
         // invalidate the cached representation of the source. Handle this case
         // in runtime.
-        let target_map = CodeStubAssembler::load_map(
-            this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_receiver(target),
-        );
+        let target_map =
+            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_receiver(target));
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_deprecated_map(
-                this as *mut CodeStubAssembler,
-                target_map,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_deprecated_map(this as *mut CodeStubAssembler, target_map)),
             if_runtime,
             GotoHint::None,
         );
@@ -2635,16 +2557,10 @@ impl SetOrCopyDataPropertiesAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     source_map,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        source,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, source, JSObject),
                     PropertiesEnumerationMode::EnumerationOrder,
                     {
-                        function_35::construct::<SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure>(
+                        function_35::construct(
                             t.p(),
                             SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure {
                                 this_: this,
@@ -2665,16 +2581,10 @@ impl SetOrCopyDataPropertiesAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     source_map,
-                    <CodeAssemblerCheckedNode<Object, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<
-                        Object,
-                    >(
-                        &raw mut (*this).base.base_code_assembler,
-                        source,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    cast!(&raw mut (*this).base.base_code_assembler, source, JSObject),
                     PropertiesEnumerationMode::EnumerationOrder,
                     {
-                        function_35::construct::<SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2>(
+                        function_35::construct(
                             t.p(),
                             SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2 {
                                 this_: this,
@@ -2691,13 +2601,13 @@ impl SetOrCopyDataPropertiesAssembler {
             }
         }
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, if_done);
-        bind!(this, if_sourcenotjsobject);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_sourcenotjsobject);
         // Handle other JSReceivers in the runtime.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(source_instance_type),
+                TNode::from_t_node_uint16_t(source_instance_type),
             )),
             if_runtime,
             GotoHint::None,
@@ -2706,27 +2616,23 @@ impl SetOrCopyDataPropertiesAssembler {
         // handled explicitly by Object.assign() and copy_data_properties.
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_string_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(source_instance_type),
+                TNode::from_t_node_uint16_t(source_instance_type),
             )),
             if_done,
             GotoHint::None,
         );
         let source_length = CodeStubAssembler::load_string_length_as_word32(
             this as *mut CodeStubAssembler,
-            <CodeAssemblerCheckedNode<Object, true>>::to_string_t_node(&mut CodeAssembler::cast_t_node::<Object>(
-                &raw mut (*this).base.base_code_assembler,
-                source,
-                rt::EMPTY.as_ptr(),
-            )),
+            cast!(&raw mut (*this).base.base_code_assembler, source, String),
         );
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint32_t(source_length),
-                TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::uint32_constant(
+                TNode::from_t_node_uint32_t(source_length),
+                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     0,
                 )),
@@ -2735,7 +2641,7 @@ impl SetOrCopyDataPropertiesAssembler {
             if_runtime,
             BranchHint::None,
         );
-        bind!(this, if_done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_done);
         TNode::from_t_node_js_receiver(target)
     }
 }
@@ -2758,7 +2664,7 @@ impl SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure {
             (*this).target,
             (*this).target_is_simple_receiver,
             key,
-            function_2::<TNode<Object>>::call(value),
+            function_2::call(value),
             LanguageMode::Strict,
         );
     }
@@ -2789,11 +2695,9 @@ impl SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2 {
                 CodeStubAssembler::build_fast_loop(
                     (*this).this_ as *mut CodeStubAssembler,
                     CodeAssembler::int_ptr_constant(&raw mut (*(*this).this_).base.base_code_assembler, 0),
-                    *optional::<TNode<IntPtrT>>::value(&raw const (*this).excluded_property_count),
+                    *optional::value(&raw const (*this).excluded_property_count),
                     {
-                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
-                            SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3,
-                        >(
+                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(
                             t.p(),
                             SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3 {
                                 this_: (*this).this_,
@@ -2810,13 +2714,13 @@ impl SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_2 {
                 );
             }
         }
-        CodeAssembler::call_builtin_t_node_object::<JSReceiver, Name, Object, Object>(
+        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
             &raw mut (*(*this).this_).base.base_code_assembler,
             builtin::CreateDataProperty,
-            TNode::<Object>::from_t_node_context((*this).context),
+            TNode::from_t_node_context((*this).context),
             (*this).target,
             key,
-            function_2::<TNode<Object>>::call(value),
+            function_2::call(value),
         );
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, skip);
         CodeStubAssembler::bind((*this).this_ as *mut CodeStubAssembler, skip);
@@ -2837,16 +2741,16 @@ impl SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3 {
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
         let offset = CodeAssembler::signed_word_t(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::times_system_pointer_size(
+            TNode::from_t_node_int_ptr_t(CodeStubAssembler::times_system_pointer_size(
                 (*this).this_ as *mut CodeStubAssembler,
                 index,
             )),
         );
         let location = CodeAssembler::signed_word_t(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::int_ptr_sub(
+            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_sub(
                 &raw mut (*(*this).this_).base.base_code_assembler,
-                *optional::<TNode<IntPtrT>>::value((*this).excluded_property_base),
+                *optional::value((*this).excluded_property_base),
                 offset,
             )),
         );
@@ -2860,7 +2764,7 @@ impl SetOrCopyDataPropertiesAssemblerSetOrCopyDataPropertiesClosure_3 {
         );
         CodeStubAssembler::branch_if_same_value(
             (*this).this_ as *mut CodeStubAssembler,
-            TNode::<Object>::from_t_node_name(*(*this).key),
+            TNode::from_t_node_name(*(*this).key),
             property,
             (*this).skip,
             continue_label,
@@ -2925,10 +2829,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_null_or_undefined(
-                &raw mut (*this).base.base,
-                source,
-            )),
+            TNode::from_t_node(CodeStubAssembler::is_null_or_undefined(&raw mut (*this).base.base, source)),
             if_runtime,
             GotoHint::None,
         );
@@ -2945,24 +2846,24 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackAssembler {
                 target,
                 source,
                 if_runtime,
-                optional::<TNode<IntPtrT>>::from_v_ref(excluded_property_count),
-                optional::<TNode<IntPtrT>>::from_v_ref(excluded_properties),
+                optional::from_value_ref(excluded_property_count),
+                optional::from_value_ref(excluded_properties),
                 false,
             ),
         );
-        bind_2!(this, if_runtime);
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_runtime);
         // The excluded_property_base is passed as a raw stack pointer, but is
         // bitcasted to a Smi . This is safe because the stack pointer is aligned, so
         // it looks like a Smi to the GC.
-        CodeAssembler::tail_call_runtime_t_node_object::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_t_node_object(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::CopyDataPropertiesWithExcludedPropertiesOnStack,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             source,
             CodeStubAssembler::smi_tag(&raw mut (*this).base.base, excluded_property_count),
             CodeAssembler::bitcast_word_to_tagged_signed(
                 &raw mut (*this).base.base.base_code_assembler,
-                TNode::<WordT>::from_t_node_int_ptr_t(excluded_properties),
+                TNode::from_t_node_int_ptr_t(excluded_properties),
             ),
         );
     }
@@ -2983,7 +2884,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackAssembler {
         index: CopyDataPropertiesWithExcludedPropertiesOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3059,10 +2960,10 @@ impl CopyDataPropertiesWithExcludedPropertiesAssembler {
         );
         CodeStubArguments::pop_and_return(
             arguments,
-            CodeAssembler::call_builtin_t_node_object::<Object, IntPtrT, IntPtrT, JSAny>(
+            CodeAssembler::call_builtin_with_3_args::<JSAny, _, _, _>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::CopyDataPropertiesWithExcludedPropertiesOnStack,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 source,
                 excluded_property_count,
                 excluded_properties,
@@ -3086,7 +2987,7 @@ impl CopyDataPropertiesWithExcludedPropertiesAssembler {
         index: CopyDataPropertiesWithExcludedPropertiesDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
-        CodeAssembler::parameter_context(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Context>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3153,24 +3054,22 @@ impl CopyDataPropertiesAssembler {
         SetOrCopyDataPropertiesAssembler::set_or_copy_data_properties(
             this as *mut SetOrCopyDataPropertiesAssembler,
             context,
-            TNode::<JSReceiver>::from_t_node_js_object(target),
+            TNode::from_t_node_js_object(target),
             source,
             if_runtime,
-            optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             false,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
         );
-        bind_2!(this, if_runtime);
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSObject>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_runtime);
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::CopyDataProperties,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             target,
             source,
         );
@@ -3192,12 +3091,9 @@ impl CopyDataPropertiesAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_27,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-copydataproperties
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -3256,21 +3152,19 @@ impl SetDataPropertiesAssembler {
             target,
             source,
             if_runtime,
-            optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-            optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
+            optional::from_nullopt_t(NULLOPT),
             true,
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                &raw mut (*this).base.base,
-            )),
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
         );
-        bind_2!(this, if_runtime);
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSReceiver>(
+        CodeStubAssembler::bind(&raw mut (*this).base.base, if_runtime);
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base.base_code_assembler,
             FunctionId::SetDataProperties,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             target,
             source,
         );
@@ -3286,11 +3180,8 @@ impl SetDataPropertiesAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_46,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3350,22 +3241,19 @@ impl ForInEnumerateAssembler {
         );
         let receiver_map =
             CodeStubAssembler::check_enum_cache(this as *mut CodeStubAssembler, receiver, if_empty, if_runtime);
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_map(receiver_map));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_empty);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_map(receiver_map),
-        );
-        bind!(this, if_empty);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_fixed_array_read_only(CodeStubAssembler::empty_fixed_array_constant(
+            TNode::from_t_node_fixed_array_read_only(CodeStubAssembler::empty_fixed_array_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
-        bind!(this, if_runtime);
-        CodeAssembler::tail_call_runtime_object_function_id::<JSReceiver>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_runtime);
+        CodeAssembler::tail_call_runtime_with_arg_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ForInEnumerate,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
         );
     }
@@ -3383,11 +3271,8 @@ impl ForInEnumerateAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_57,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -3436,7 +3321,7 @@ impl ForInPrepareAssembler {
         );
         let vector_index = CodeAssembler::unsigned_word_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<WordT>::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
+            TNode::from_t_node_int_ptr_t(CodeStubAssembler::tagged_index_to_int_ptr(
                 this as *mut CodeStubAssembler,
                 index,
             )),
@@ -3447,7 +3332,7 @@ impl ForInPrepareAssembler {
             this as *mut CodeStubAssembler,
             enumerator,
             vector_index,
-            TNode::<HeapObject>::from_t_node_feedback_vector(feedback_vector),
+            TNode::from_t_node_feedback_vector(feedback_vector),
             &raw mut cache_array,
             &raw mut cache_length,
             UpdateFeedbackMode::GuaranteedFeedback,
@@ -3455,7 +3340,7 @@ impl ForInPrepareAssembler {
         CodeAssembler::return_with_value2(
             &raw mut (*this).base.base_code_assembler,
             TNode::<Object>::from_t_node_fixed_array_union_object(cache_array),
-            TNode::<Object>::from_t_node_smi(cache_length),
+            TNode::from_t_node_smi(cache_length),
         );
     }
 
@@ -3472,11 +3357,8 @@ impl ForInPrepareAssembler {
         this: *mut Self,
         index: ForInPrepareDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -3537,13 +3419,13 @@ impl ForInFilterAssembler {
         let result = TNode::<Oddball>::from_t_node_boolean(CodeStubAssembler::has_property(
             this as *mut CodeStubAssembler,
             context,
-            TNode::<JSAny>::from_t_node_js_any_not_smi(object),
-            TNode::<Object>::from_t_node_string(key),
+            TNode::from_t_node_js_any_not_smi(object),
+            TNode::from_t_node_string(key),
             HasPropertyLookupMode::ForInHasProperty,
         ));
         CodeAssembler::branch_integral_t(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_true(
+            TNode::from_t_node(CodeStubAssembler::is_true(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::from_t_node_oddball(result),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1100_VALUE.p() }),
@@ -3552,12 +3434,12 @@ impl ForInFilterAssembler {
             if_false,
             BranchHint::None,
         );
-        bind!(this, if_true);
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::<Object>::from_t_node_string(key));
-        bind!(this, if_false);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
+        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_string(key));
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
@@ -3576,11 +3458,8 @@ impl ForInFilterAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_37,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -3641,19 +3520,15 @@ impl SameValueAssembler {
             if_false,
             SameValueMode::Full,
         );
-        bind!(this, if_true);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
-        bind!(this, if_false);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -3666,7 +3541,7 @@ impl SameValueAssembler {
         index: CompareNoContextDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3732,19 +3607,15 @@ impl SameValueNumbersOnlyAssembler {
             if_false,
             SameValueMode::NumbersOnly,
         );
-        bind!(this, if_true);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
         );
-        bind!(this, if_false);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
         );
     }
 
@@ -3757,7 +3628,7 @@ impl SameValueNumbersOnlyAssembler {
         index: CompareNoContextDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter_object(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -3787,17 +3658,17 @@ impl CppBuiltinsAdaptorAssembler {
     }
 
     pub unsafe fn generate_adaptor(this: *mut Self, formal_parameter_count: i32) {
-        let context = CodeAssembler::parameter_context(
+        let context = CodeAssembler::parameter::<Context>(
             &raw mut (*this).base.base_code_assembler,
             CppBuiltinAdaptorDescriptorParameterIndices::CONTEXT as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_482_VALUE.p() }),
         );
-        let target = CodeAssembler::parameter_js_function(
+        let target = CodeAssembler::parameter::<JSFunction>(
             &raw mut (*this).base.base_code_assembler,
             CppBuiltinAdaptorDescriptorParameterIndices::Target as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1424_VALUE.p() }),
         );
-        let new_target = CodeAssembler::parameter_object(
+        let new_target = CodeAssembler::parameter::<Object>(
             &raw mut (*this).base.base_code_assembler,
             CppBuiltinAdaptorDescriptorParameterIndices::NewTarget as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_636_VALUE.p() }),
@@ -3826,6 +3697,7 @@ impl CppBuiltinsAdaptorAssembler {
         // It's guaranteed that the receiver is pushed to the stack, thus both
         // kDontAdaptArgumentsSentinel and JSParameterCount(0) cases don't require
         // arguments adaptation. Just use the latter version for consistency.
+        rt::dcheck!(kDontAdaptArgumentsSentinel as i32 != formal_parameter_count);
         if formal_parameter_count > js_parameter_count(0) {
             let formal_count =
                 CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, formal_parameter_count);
@@ -3839,18 +3711,18 @@ impl CppBuiltinsAdaptorAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::int32_greater_than_or_equal(
+                TNode::from_t_node(CodeAssembler::int32_greater_than_or_equal(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_int32_t(TypedCodeAssemblerVariable::<Int32T>::value(pushed_argc)),
-                    TNode::<Word32T>::from_t_node_int32_t(formal_count),
+                    TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(pushed_argc)),
+                    TNode::from_t_node_int32_t(formal_count),
                 )),
                 done_argc,
                 GotoHint::None,
             );
             // Update pushed args.
-            TypedCodeAssemblerVariable::<Int32T>::assign(pushed_argc, formal_count);
+            TypedCodeAssemblerVariable::assign(pushed_argc, formal_count);
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done_argc);
-            bind!(this, done_argc);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, done_argc);
         }
         // Update arguments count for c_entry to contain the number of arguments
         // including the receiver and the extra arguments.
@@ -3859,7 +3731,7 @@ impl CppBuiltinsAdaptorAssembler {
         // (Int32Constant uses cached nodes).
         let argc = CodeAssembler::int32_add(
             &raw mut (*this).base.base_code_assembler,
-            TypedCodeAssemblerVariable::<Int32T>::value(pushed_argc),
+            TypedCodeAssemblerVariable::value(pushed_argc),
             CodeAssembler::unique_int32_constant(
                 &raw mut (*this).base.base_code_assembler,
                 BuiltinExitFrameConstants::NUM_EXTRA_ARGS,
@@ -3874,10 +3746,10 @@ impl CppBuiltinsAdaptorAssembler {
         // Unconditionally push argc, target and new target as extra stack arguments.
         // They will be used by stack frame iterators when constructing stack trace.
         // additional stack arguments
-        CodeAssembler::tail_call_builtin_t_node_object::<Int32T, WordT, Object, JSFunction, Smi>(
+        CodeAssembler::tail_call_builtin_with_5_args(
             &raw mut (*this).base.base_code_assembler,
             centry,
-            TNode::<Object>::from_t_node_context(/* standard arguments for TailCallBuiltin */ context),
+            TNode::from_t_node_context(/* standard arguments for TailCallBuiltin */ context),
             argc,
             /* register arguments */ c_function,
             /* sp[0] */ new_target,
@@ -4182,10 +4054,7 @@ impl NewHeapNumberAssembler {
         let val = Self::unchecked_parameter(this, NewHeapNumberDescriptorParameterIndices::Value);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
-                this as *mut CodeStubAssembler,
-                val,
-            )),
+            TNode::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(this as *mut CodeStubAssembler, val)),
         );
     }
 
@@ -4228,10 +4097,10 @@ impl AllocateInYoungGenerationAssembler {
             &raw mut (*this).base.base_code_assembler,
             Smi::from_int(AllocationAlignment::TaggedAligned as i32),
         );
-        CodeAssembler::tail_call_runtime::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AllocateInYoungGeneration,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::smi_from_int_ptr(this as *mut CodeStubAssembler, requested_size),
             allocation_flags,
         );
@@ -4291,10 +4160,10 @@ impl AllocateInOldGenerationAssembler {
             &raw mut (*this).base.base_code_assembler,
             Smi::from_int(AllocationAlignment::TaggedAligned as i32),
         );
-        CodeAssembler::tail_call_runtime::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AllocateInOldGeneration,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::smi_from_int_ptr(this as *mut CodeStubAssembler, requested_size),
             runtime_flags,
         );
@@ -4369,10 +4238,10 @@ impl WasmAllocateInYoungGenerationAssembler {
             &raw mut (*this).base.base_code_assembler,
             Smi::from_int(AllocationAlignment::TaggedAligned as i32),
         );
-        CodeAssembler::tail_call_runtime::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AllocateInYoungGeneration,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::smi_from_int_ptr(this as *mut CodeStubAssembler, requested_size),
             allocation_flags,
         );
@@ -4433,10 +4302,10 @@ impl WasmAllocateInOldGenerationAssembler {
             &raw mut (*this).base.base_code_assembler,
             Smi::from_int(AllocationAlignment::TaggedAligned as i32),
         );
-        CodeAssembler::tail_call_runtime::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AllocateInOldGeneration,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::smi_from_int_ptr(this as *mut CodeStubAssembler, requested_size),
             runtime_flags,
         );
@@ -4496,10 +4365,10 @@ impl WasmAllocateInSharedHeapAssembler {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::is_valid_positive_smi(this as *mut CodeStubAssembler, requested_size),
         );
-        CodeAssembler::tail_call_runtime::<Smi, Smi>(
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AllocateInSharedHeap,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             CodeStubAssembler::smi_from_int_ptr(this as *mut CodeStubAssembler, requested_size),
             alignment,
         );
@@ -4514,7 +4383,7 @@ impl WasmAllocateInSharedHeapAssembler {
         index: WasmAllocateSharedDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Smi> {
-        CodeAssembler::parameter::<Smi>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter_2::<Smi>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -4549,10 +4418,10 @@ impl AbortAssembler {
             AbortDescriptorParameterIndices::MessageOrMessageId,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_610_VALUE.p() }),
         );
-        CodeAssembler::tail_call_runtime_object_function_id::<Smi>(
+        CodeAssembler::tail_call_runtime_with_arg_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::Abort,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             message_id,
         );
     }
@@ -4587,7 +4456,7 @@ impl AbortAssembler {
         index: AbortDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Smi> {
-        CodeAssembler::parameter::<Smi>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter_2::<Smi>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -4609,10 +4478,10 @@ impl AbortCSADcheckAssembler {
             AbortDescriptorParameterIndices::MessageOrMessageId,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1366_VALUE.p() }),
         );
-        CodeAssembler::tail_call_runtime_object_function_id::<String>(
+        CodeAssembler::tail_call_runtime_with_arg_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::AbortCSADcheck,
-            TNode::<Object>::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
+            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
             message,
         );
     }
@@ -4647,7 +4516,7 @@ impl AbortCSADcheckAssembler {
         index: AbortDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<String> {
-        CodeAssembler::parameter_string(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<String>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -4777,36 +4646,36 @@ impl GetPropertyAssembler {
             if_proxy,
             false,
         );
-        bind!(this, if_notfound);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notfound);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
-        bind!(this, if_slow);
-        CodeAssembler::tail_call_runtime_function_id_t_node::<JSAny>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_slow);
+        CodeAssembler::tail_call_runtime_function_id(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GetProperty,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             object,
             key,
         );
-        bind!(this, if_proxy);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_proxy);
         // Convert the {key} to a Name first.
-        let name = CodeAssembler::call_builtin_object::<Object>(
+        let name = CodeAssembler::call_builtin_with_arg(
             &raw mut (*this).base.base_code_assembler,
             builtin::ToName,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             key,
         );
         // The {object} is a JSProxy instance, look up the {name} on it, passing
         // {object} both as receiver and holder. If {name} is absent we can safely
         // return undefined from here.
-        CodeAssembler::tail_call_builtin::<JSAny, Object, JSAny, Smi>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ProxyGetProperty,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             object,
             name,
             object,
@@ -4857,10 +4726,8 @@ impl GetPropertyAssemblerGenerateGetPropertyImplClosure {
         CodeStubAssembler::try_get_own_property(
             (*this).this_ as *mut CodeStubAssembler,
             (*this).context,
-            TNode::<JSAny>::from_t_node_js_any_not_smi(receiver),
-            <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                JSAnyNotSmi,
-            >(
+            TNode::from_t_node_js_any_not_smi(receiver),
+            CodeAssemblerCheckedNode::to_t_node::<JSReceiver>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 holder,
                 rt::EMPTY.as_ptr(),
@@ -4874,10 +4741,10 @@ impl GetPropertyAssemblerGenerateGetPropertyImplClosure {
             if_bailout,
             ExpectedReceiverMode::ExpectingJSReceiver,
         );
-        bind_4!(this, if_found);
+        bind!(this, if_found);
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
         );
     }
 }
@@ -4918,12 +4785,9 @@ impl GetPropertyAssembler {
         this: *mut Self,
         index: GetPropertyDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // ES6 [[Get]] operation.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5030,7 +4894,7 @@ impl GetPropertyWithReceiverAssembler {
             if_proxy,
             false,
         );
-        bind!(this, if_notfound);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notfound);
         rt::object!(
             throw_reference_error = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base_code_assembler,
@@ -5039,10 +4903,10 @@ impl GetPropertyWithReceiverAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+            TNode::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(on_non_existent),
-                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_on_non_existent(
+                TNode::from_t_node_object(on_non_existent),
+                TNode::from_t_node_smi(CodeAssembler::smi_constant_on_non_existent(
                     &raw mut (*this).base.base_code_assembler,
                     OnNonExistent::ThrowReferenceError,
                 )),
@@ -5053,48 +4917,48 @@ impl GetPropertyWithReceiverAssembler {
         );
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                 this as *mut CodeStubAssembler,
             )),
         );
-        bind!(this, throw_reference_error);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_reference_error);
         CodeAssembler::return_(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_runtime_object_function_id_2::<Object>(
+            CodeAssembler::call_runtime_with_arg::<Object>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::ThrowReferenceError,
-                TNode::<Object>::from_t_node_context(context),
+                TNode::from_t_node_context(context),
                 key,
             ),
         );
-        bind!(this, if_slow);
-        CodeAssembler::tail_call_runtime_object_js_any_object(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_slow);
+        CodeAssembler::tail_call_runtime_js_any_js_any(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GetPropertyWithReceiver,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             object,
             key,
             receiver,
             on_non_existent,
         );
-        bind!(this, if_proxy);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_proxy);
         // Convert the {key} to a Name first.
-        let name = <CodeAssemblerCheckedNode<Object, true>>::to_name_t_node(&mut CodeAssembler::cast_t_node::<Object>(
+        let name = cast!(
             &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_builtin_object::<Object>(
+            CodeAssembler::call_builtin_with_arg(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ToName,
-                TNode::<Object>::from_t_node_context(context),
-                key,
+                TNode::from_t_node_context(context),
+                key
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+            Name
+        );
         // Proxy cannot handle private symbol so bailout.
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
+            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
                 &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                TNode::<HeapObject>::from_t_node_name(name),
+                TNode::from_t_node_name(name),
             )),
             if_slow,
             GotoHint::None,
@@ -5102,10 +4966,10 @@ impl GetPropertyWithReceiverAssembler {
         // The {object} is a JSProxy instance, look up the {name} on it, passing
         // {object} both as receiver and holder. If {name} is absent we can safely
         // return undefined from here.
-        CodeAssembler::tail_call_builtin::<JSAny, Name, JSAny, Object>(
+        CodeAssembler::tail_call_builtin_with_4_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::ProxyGetProperty,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             object,
             name,
             receiver,
@@ -5151,10 +5015,8 @@ impl GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure 
         CodeStubAssembler::try_get_own_property(
             (*this).this_ as *mut CodeStubAssembler,
             (*this).context,
-            TNode::<JSAny>::from_t_node_js_any_not_smi(receiver),
-            <CodeAssemblerCheckedNode<JSAnyNotSmi, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<
-                JSAnyNotSmi,
-            >(
+            TNode::from_t_node_js_any_not_smi(receiver),
+            CodeAssemblerCheckedNode::to_t_node::<JSReceiver>(&mut CodeAssembler::cast_t_node(
                 &raw mut (*(*this).this_).base.base_code_assembler,
                 holder,
                 rt::EMPTY.as_ptr(),
@@ -5168,10 +5030,10 @@ impl GetPropertyWithReceiverAssemblerGenerateGetPropertyWithReceiverImplClosure 
             if_bailout,
             ExpectedReceiverMode::ExpectingAnyReceiver,
         );
-        bind_4!(this, if_found);
+        bind!(this, if_found);
         CodeAssembler::return_(
             &raw mut (*(*this).this_).base.base_code_assembler,
-            TypedCodeAssemblerVariable::<Object>::value(var_value),
+            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
         );
     }
 }
@@ -5212,12 +5074,9 @@ impl GetPropertyWithReceiverAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_8,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // ES6 [[Get]] operation with Receiver.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5291,12 +5150,9 @@ impl SetPropertyAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_19,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // ES6 [[Set]] operation.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 
     #[inline]
@@ -5387,15 +5243,12 @@ impl CreateDataPropertyAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_17,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // ES6 CreateDataProperty(), specialized for the case where objects are still
         // being initialized, and have not yet been made accessible to the user. Thus,
         // any operation here should be unobservable until after the object has been
         // returned.
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5473,30 +5326,26 @@ impl FindNonDefaultConstructorOrConstructAssembler {
             found_default_base_ctor,
             found_something_else,
         );
-        bind!(this, found_default_base_ctor);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, found_default_base_ctor);
         // Create an object directly, without calling the default base ctor.
-        let instance = CodeAssembler::call_builtin::<Object, Object, Object>(
+        let instance = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
             &raw mut (*this).base.base_code_assembler,
             builtin::FastNewObject,
-            TNode::<Object>::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value(constructor),
+            TNode::from_t_node_context(context),
+            TypedCodeAssemblerVariable::<Object>::value_object(constructor),
             new_target,
         );
         CodeAssembler::return_with_value2(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
             instance,
         );
-        bind!(this, found_something_else);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, found_something_else);
         // Not a base ctor (or bailed out).
         CodeAssembler::return_with_value2(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<Object>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
-            TypedCodeAssemblerVariable::<Object>::value(constructor),
+            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
+            TypedCodeAssemblerVariable::<Object>::value_object(constructor),
         );
     }
 
@@ -5513,11 +5362,8 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         this: *mut Self,
         index: FindNonDefaultConstructorOrConstructDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+    ) -> TNode<T> {
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5577,32 +5423,29 @@ impl GetOwnPropertyDescriptorAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let map = CodeStubAssembler::load_map(
-            this as *mut CodeStubAssembler,
-            TNode::<HeapObject>::from_t_node_js_receiver(receiver),
-        );
+        let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_receiver(receiver));
         let instance_type = CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_special_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_special_receiver_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             call_runtime,
             GotoHint::None,
         );
-        CodeAssembler::tail_call_builtin_builtin::<JSReceiver, Name>(
+        CodeAssembler::tail_call_builtin_with_2_args(
             &raw mut (*this).base.base_code_assembler,
             builtin::OrdinaryGetOwnPropertyDescriptor,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
         );
-        bind!(this, call_runtime);
-        CodeAssembler::tail_call_runtime::<JSReceiver, Name>(
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
+        CodeAssembler::tail_call_runtime_with_2_args_2(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::GetOwnPropertyDescriptorObject,
-            TNode::<Object>::from_t_node_context(context),
+            TNode::from_t_node_context(context),
             receiver,
             key,
         );
@@ -5624,14 +5467,11 @@ impl GetOwnPropertyDescriptorAssembler {
         this: *mut Self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_38,
         loc: SourceLocation,
-    ) -> TNode<T>
-    where
-        CodeAssembler: Parameter<T>,
-    {
+    ) -> TNode<T> {
         // Dispatcher for different implementations of the [[GetOwnProperty]] internal
         // method, returning a PropertyDescriptorObject (a Struct representation of the
         // spec PropertyDescriptor concept)
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
     }
 }
 
@@ -5735,23 +5575,23 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
+            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<MaybeObject>::from_t_node_object(object),
+                TNode::from_t_node_object(object),
             )),
             is_smi,
             GotoHint::None,
         );
-        let heap_object = cast_2!(this, object);
+        let heap_object = cast!(&raw mut (*this).base.base_code_assembler, object, HeapObject);
         let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, heap_object);
         let instance_type = CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, map);
         let bit_field = CodeStubAssembler::load_map_bit_field(this as *mut CodeStubAssembler, map);
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     instance_types::HEAP_NUMBER_TYPE as i32,
                 )),
@@ -5761,10 +5601,10 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::int32_less_than(
+            TNode::from_t_node(CodeAssembler::int32_less_than(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     instance_types::FIRST_NONSTRING_TYPE as i32,
                 )),
@@ -5774,10 +5614,10 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     instance_types::SYMBOL_TYPE as i32,
                 )),
@@ -5787,10 +5627,10 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     instance_types::BIGINT_TYPE as i32,
                 )),
@@ -5800,10 +5640,10 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                TNode::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     instance_types::ODDBALL_TYPE as i32,
                 )),
@@ -5813,9 +5653,9 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_in_range_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_in_range_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Word32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
                 instance_types::FIRST_CONTEXT_TYPE,
                 instance_types::LAST_CONTEXT_TYPE,
             )),
@@ -5824,9 +5664,9 @@ impl CheckMaglevTypeAssembler {
         );
         CodeAssembler::goto_if(
             &raw mut (*this).base.base_code_assembler,
-            TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
+            TNode::from_t_node(CodeStubAssembler::is_js_receiver_instance_type(
                 this as *mut CodeStubAssembler,
-                TNode::<Int32T>::from_t_node_uint16_t(instance_type),
+                TNode::from_t_node_uint16_t(instance_type),
             )),
             is_js_receiver,
             GotoHint::None,
@@ -5839,20 +5679,22 @@ impl CheckMaglevTypeAssembler {
             move |actual_type: NodeType| {
                 // The actual type is accurate (only 1 bit set) unless it's a string (see
                 // TODO below).
+                // DCHECK_IMPLIES(actual_type != maglev::NodeType::kString, std::popcount(static_cast<unsigned>(actual_type))
+                //     == 1);
                 let actual_type_int32 = TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
                     &raw mut (*this).base.base_code_assembler,
                     actual_type as i32,
                 ));
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_not_equal(
+                    TNode::from_t_node(CodeAssembler::word32_not_equal(
                         &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::word32_and_word32_t_word32_t(
+                        CodeAssembler::word32_and_2_word32_ts(
                             &raw mut (*this).base.base_code_assembler,
-                            TNode::<Word32T>::from_t_node_int32_t(*expected_type),
+                            TNode::from_t_node_int32_t(*expected_type),
                             actual_type_int32,
                         ),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             0,
                         )),
@@ -5861,19 +5703,16 @@ impl CheckMaglevTypeAssembler {
                     GotoHint::None,
                 );
                 CodeStubAssembler::print_str(this as *mut CodeStubAssembler, c"CheckMaglevType failed".as_ptr());
-                CodeStubAssembler::print(
-                    this as *mut CodeStubAssembler,
-                    TNode::<MaybeObject>::from_t_node_object(*object),
-                );
+                CodeStubAssembler::print(this as *mut CodeStubAssembler, TNode::from_t_node_object(*object));
                 CodeStubAssembler::print_str_with_tagged_value(
                     this as *mut CodeStubAssembler,
                     c"Expected type: ".as_ptr(),
-                    TNode::<MaybeObject>::from_t_node_smi(*expected_type_smi),
+                    TNode::from_t_node_smi(*expected_type_smi),
                 );
                 CodeStubAssembler::print_str_with_tagged_value(
                     this as *mut CodeStubAssembler,
                     c"Actual type: ".as_ptr(),
-                    TNode::<MaybeObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                    TNode::from_t_node_smi(CodeAssembler::smi_constant_smi(
                         &raw mut (*this).base.base_code_assembler,
                         Smi::from_enum_node_type(actual_type),
                     )),
@@ -5881,18 +5720,18 @@ impl CheckMaglevTypeAssembler {
                 CodeAssembler::unreachable(&raw mut (*this).base.base_code_assembler);
             }
         };
-        bind!(this, is_smi);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_smi);
         check_type(node_type::SMI);
-        bind!(this, is_heap_number);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_heap_number);
         check_type(node_type::HEAP_NUMBER);
-        bind!(this, is_string);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_string);
         // TODO(477184397): Check String subtypes
         check_type(node_type::STRING);
-        bind!(this, is_symbol);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_symbol);
         check_type(node_type::SYMBOL);
-        bind!(this, is_big_int);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_big_int);
         check_type(node_type::BIGINT);
-        bind!(this, is_oddball);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_oddball);
         {
             rt::object!(
                 is_null = CodeAssemblerLabel::construct(
@@ -5908,12 +5747,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(object),
-                    TNode::<UnionHeapObject>::from_t_node_null_read_only(CodeStubAssembler::null_constant(
-                        this as *mut CodeStubAssembler,
-                    )),
+                    TNode::from_t_node_object(object),
+                    TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_144_VALUE.p() }),
                 )),
                 is_null,
@@ -5921,10 +5758,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
+                TNode::from_t_node(CodeStubAssembler::tagged_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(object),
-                    TNode::<UnionHeapObject>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+                    TNode::from_t_node_object(object),
+                    TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
                         this as *mut CodeStubAssembler,
                     )),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1025_VALUE.p() }),
@@ -5933,14 +5770,14 @@ impl CheckMaglevTypeAssembler {
                 GotoHint::None,
             );
             check_type(node_type::BOOLEAN);
-            bind!(this, is_null);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_null);
             check_type(node_type::NULL);
-            bind!(this, is_undefined);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_undefined);
             check_type(node_type::UNDEFINED);
         }
-        bind!(this, is_context);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_context);
         check_type(node_type::CONTEXT);
-        bind!(this, is_js_receiver);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_js_receiver);
         {
             rt::object!(
                 is_js_array = CodeAssemblerLabel::construct(
@@ -5986,10 +5823,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint16_t(instance_type),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         instance_types::JS_ARRAY_TYPE as i32,
                     )),
@@ -5999,10 +5836,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint16_t(instance_type),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         instance_types::JS_DATA_VIEW_TYPE as i32,
                     )),
@@ -6012,10 +5849,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint16_t(instance_type),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32,
                     )),
@@ -6025,10 +5862,10 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(instance_type),
-                    TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                    TNode::from_t_node_uint16_t(instance_type),
+                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                         &raw mut (*this).base.base_code_assembler,
                         instance_types::JS_GENERATOR_OBJECT_TYPE as i32,
                     )),
@@ -6038,9 +5875,9 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_in_range_instance_type(
+                TNode::from_t_node(CodeStubAssembler::is_in_range_instance_type(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_uint16_t(instance_type),
+                    TNode::from_t_node_uint16_t(instance_type),
                     instance_types::FIRST_JS_FUNCTION_TYPE,
                     instance_types::LAST_JS_FUNCTION_TYPE,
                 )),
@@ -6049,20 +5886,20 @@ impl CheckMaglevTypeAssembler {
             );
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
+                TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
                     this as *mut CodeStubAssembler,
-                    TNode::<Word32T>::from_t_node_int32_t(bit_field),
+                    TNode::from_t_node_int32_t(bit_field),
                     BitField::<bool, 0, 1, u8>::MASK_BOOL as u32,
                 )),
                 is_other_callable,
                 GotoHint::None,
             );
             check_type(node_type::OTHER_JS_RECEIVER);
-            bind!(this, is_js_array);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_js_array);
             check_type(node_type::JS_ARRAY);
-            bind!(this, is_js_data_view);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_js_data_view);
             check_type(node_type::JS_DATA_VIEW);
-            bind!(this, is_primitive_wrapper);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_primitive_wrapper);
             {
                 let kind = CodeStubAssembler::load_map_elements_kind(this as *mut CodeStubAssembler, map);
                 rt::object!(
@@ -6073,10 +5910,10 @@ impl CheckMaglevTypeAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(kind),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(kind),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             ElementsKind::FAST_STRING_WRAPPER_ELEMENTS as i32,
                         )),
@@ -6086,10 +5923,10 @@ impl CheckMaglevTypeAssembler {
                 );
                 CodeAssembler::goto_if(
                     &raw mut (*this).base.base_code_assembler,
-                    TNode::<IntegralT>::from_t_node(CodeAssembler::word32_equal_word32_t(
+                    TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
                         &raw mut (*this).base.base_code_assembler,
-                        TNode::<Word32T>::from_t_node_int32_t(kind),
-                        TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(
+                        TNode::from_t_node_int32_t(kind),
+                        TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
                             &raw mut (*this).base.base_code_assembler,
                             ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS as i32,
                         )),
@@ -6098,21 +5935,21 @@ impl CheckMaglevTypeAssembler {
                     GotoHint::None,
                 );
                 CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, check_wrapper);
-                bind!(this, check_wrapper);
+                CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_wrapper);
                 check_type(node_type::OTHER_JS_RECEIVER);
             }
-            bind!(this, is_js_function);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_js_function);
             check_type(node_type::JS_FUNCTION);
-            bind!(this, is_string_wrapper);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_string_wrapper);
             check_type(node_type::STRING_WRAPPER);
-            bind!(this, is_js_generator_object);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_js_generator_object);
             check_type(node_type::JS_GENERATOR_OBJECT);
-            bind!(this, is_other_callable);
+            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_other_callable);
             check_type(node_type::OTHER_CALLABLE);
         }
-        bind!(this, is_other_heap_object);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_other_heap_object);
         check_type(node_type::OTHER_HEAP_OBJECT);
-        bind!(this, done);
+        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
         CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, object);
     }
 

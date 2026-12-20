@@ -1,5 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainDateTime.hpp
 
+use std::ptr;
 use crate::opaque;
 use crate::imports::{
     temporal_rs_plain_date_time_add, temporal_rs_plain_date_time_calendar, temporal_rs_plain_date_time_clone,
@@ -330,9 +331,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -353,10 +356,7 @@ impl PlainDateTime {
         let mut result = temporal_rs_plain_date_time_from_partial(
             PartialDateTime::as_ffi(&raw const partial),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -364,9 +364,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -384,9 +386,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -409,10 +413,7 @@ impl PlainDateTime {
             Self::as_ffi(this),
             PartialDateTime::as_ffi(&raw const partial),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -420,9 +421,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -442,14 +445,16 @@ impl PlainDateTime {
     pub unsafe fn with_time(ret: *mut ResultPlainDateTime, this: *const Self, time: *const PlainTime) {
         let mut result = temporal_rs_plain_date_time_with_time(
             Self::as_ffi(this),
-            if !time.is_null() { PlainTime::as_ffi(time) } else { std::ptr::null::<opaque::PlainTime>() },
+            if !time.is_null() { PlainTime::as_ffi(time) } else { ptr::null() },
         );
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -467,7 +472,7 @@ impl PlainDateTime {
         calendar: AnyCalendarKind,
     ) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_plain_date_time_with_calendar(Self::as_ffi(this), calendar.as_ffi());
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
@@ -596,7 +601,7 @@ impl PlainDateTime {
         let result: TemporalRsPlainDateTimeWeekOfYearResult =
             rt::same_bytes(temporal_rs_plain_date_time_week_of_year(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<u8>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -607,7 +612,7 @@ impl PlainDateTime {
         let result: TemporalRsPlainDateTimeYearOfWeekResult =
             rt::same_bytes(temporal_rs_plain_date_time_year_of_week(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<i32>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -657,7 +662,7 @@ impl PlainDateTime {
         let result: TemporalRsPlainDateTimeEraYearResult =
             rt::same_bytes(temporal_rs_plain_date_time_era_year(Self::as_ffi(this)));
         if result.is_ok {
-            optional::<i32>::from_v_ref(result.ok)
+            optional::from_value_ref(result.ok)
         } else {
             optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
         }
@@ -674,10 +679,7 @@ impl PlainDateTime {
             Self::as_ffi(this),
             Duration::as_ffi(duration),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -685,9 +687,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -710,10 +714,7 @@ impl PlainDateTime {
             Self::as_ffi(this),
             Duration::as_ffi(duration),
             rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption {
-                    ok: (*optional::<ArithmeticOverflow>::value_mut(&raw mut overflow)).as_ffi(),
-                    is_ok: true,
-                }
+                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
@@ -721,9 +722,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -745,10 +748,10 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -769,10 +772,10 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultDuration::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
-                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
-                            *result.ok(),
-                        )))
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
+                            Duration::from_ffi(*result.ok()),
+                        ))
                         .0,
                     ))
                     .0,
@@ -802,9 +805,11 @@ impl PlainDateTime {
         *ret = {
             if result.is_ok {
                 ResultPlainDateTime::new(
-                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
-                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
-                            .0,
+                    &mut rt::scoped(Ok::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
@@ -819,13 +824,13 @@ impl PlainDateTime {
     #[inline]
     pub unsafe fn to_plain_date(this: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
         let result = temporal_rs_plain_date_time_to_plain_date(Self::as_ffi(this));
-        unique_ptr::with_p(PlainDate::from_ffi(result))
+        unique_ptr::with_ptr(PlainDate::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_plain_time(this: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
         let result = temporal_rs_plain_date_time_to_plain_time(Self::as_ffi(this));
-        unique_ptr::with_p(PlainTime::from_ffi(result))
+        unique_ptr::with_ptr(PlainTime::from_ffi(result))
     }
 
     #[inline]
@@ -844,7 +849,7 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                ResultZonedDateTime::new(&mut rt::scoped(Ok::<unique_ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>>::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_p(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
+                ResultZonedDateTime::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
             } else {
                 ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
                     *result.err(),
@@ -857,7 +862,7 @@ impl PlainDateTime {
     pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result<isize, TemporalError, VariantIsize> {
         let mut result = temporal_rs_plain_date_time_epoch_ms_for_utc(Self::as_ffi(this));
         if result.is_ok {
-            result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::<isize>::from_copy(*result.ok()))
+            result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
             result::<isize, TemporalError, VariantIsize>::from_err(&mut Err::<TemporalError>::new(
                 &mut TemporalError::from_ffi(*result.err()),
@@ -882,9 +887,7 @@ impl PlainDateTime {
         );
         *ret = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(
-                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
-                )
+                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
             } else {
                 result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
                     &mut TemporalError::from_ffi(result.err),
@@ -896,7 +899,7 @@ impl PlainDateTime {
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_plain_date_time_clone(Self::as_ffi(this));
-        unique_ptr::with_p(Self::from_ffi(result))
+        unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]

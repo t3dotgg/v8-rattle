@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/local-handles-unittest.cc
 
+use std::ptr;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{
     Delete, UniquePtrLocalHandlesTestCreateLocalHandlesTest,
@@ -33,7 +34,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedSmi};
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
@@ -88,9 +89,7 @@ impl LocalHandlesThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>()
-                ),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::from_mutrtcvoid(ptr::null_mut()),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -99,23 +98,18 @@ impl LocalHandlesThread {
         rt::scoped!(VectorHeapNumberHandle, handles = VectorHeapNumberHandle::new());
         VectorHeapNumberHandle::reserve(&raw mut handles, NUM_HANDLES as usize);
         for _ in 0..NUM_HANDLES {
-            let number = handle_local_heap::<Tagged<HeapNumber>, HeapNumber>(
-                cast::<TaggedHeapObject, Tagged<HeapNumber>, HeapNumber, HeapObject>(HeapObject::from_address(
-                    (*this).object,
-                )),
+            let number = handle_local_heap::<HeapNumber, Tagged<HeapNumber>>(
+                cast::<HeapNumber, HeapObject, _, Tagged<HeapNumber>>(HeapObject::from_address((*this).object)),
                 local_heap,
             );
             VectorHeapNumberHandle::push_back_copy(&raw mut handles, number);
         }
         Semaphore::signal((*this).sema_started);
-        LocalHeap::execute_while_parked::<LocalHandlesThreadRunClosure>(
-            local_heap,
-            LocalHandlesThreadRunClosure { this_: this },
-        );
+        LocalHeap::execute_while_parked(local_heap, LocalHandlesThreadRunClosure { this_: this });
         let mut begin = VectorHeapNumberHandle::begin_mut(&raw mut handles);
         let end = VectorHeapNumberHandle::end_mut(&raw mut handles);
-        while !eq_wrap_iter::<Handle<HeapNumber>>(begin, end) {
-            let handle = DirectHandle::<HeapNumber>::from_handle(*begin.deref());
+        while !eq_wrap_iter(begin, end) {
+            let handle = DirectHandle::from_handle(*begin.deref());
             let _cmp = cmp_eq_impl_f64(42.0, HeapNumber::value(handle.arrow().arrow().arrow()));
             rt::check!(_cmp, v8_fatal, c"42.0 == handle->value()");
             __wrap_iter::<*mut Handle<HeapNumber>>::inc(&raw mut begin);
@@ -149,7 +143,7 @@ pub struct LocalHandlesThreadVtable {
 pub static LOCAL_HANDLES_THREAD_VTABLE: rt::Const<(rt::VTable<LocalHandlesThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LocalHandlesThreadVtable {
             destroy: LocalHandlesThread::destroy,
             delete: |p0| unsafe {
@@ -175,7 +169,7 @@ impl LocalHandlesTestCreateLocalHandlesTest {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let object: usize = {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            let number = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
+            let number = DirectHandle::from_handle(FactoryBase::<Factory>::new_heap_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 42.0,
             ));
@@ -185,10 +179,10 @@ impl LocalHandlesTestCreateLocalHandlesTest {
         rt::object!(sema_gc_finished = Semaphore::construct(0));
         let p = rt::operator_new(size_of::<LocalHandlesThread>()) as *mut LocalHandlesThread;
         LocalHandlesThread::construct(p, Isolate::heap_mut(isolate), object, sema_started, sema_gc_finished);
-        rt::scoped!(unique_ptr<LocalHandlesThread, default_delete<LocalHandlesThread>>, thread = unique_ptr::<LocalHandlesThread, default_delete<LocalHandlesThread>>::with_p(p));
+        rt::scoped!(unique_ptr<LocalHandlesThread, default_delete<LocalHandlesThread>>, thread = unique_ptr::<LocalHandlesThread, default_delete<LocalHandlesThread>>::with_ptr(p));
         check!(Thread::start(thread.arrow() as *mut Thread), c"thread->Start()");
         Semaphore::wait(sema_started);
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
         Semaphore::signal(sema_gc_finished);
         Thread::join(thread.arrow() as *mut Thread);
     }
@@ -198,7 +192,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateLocalHandles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 70), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 70), UniquePtrLocalHandlesTestCreateLocalHandlesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LocalHandlesTestCreateLocalHandlesTest>, UniquePtrLocalHandlesTestCreateLocalHandlesTest>(TestFactoryImpl::<LocalHandlesTestCreateLocalHandlesTest>::new_local_handles_test_create_local_handles_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateLocalHandles".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 70), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 70), UniquePtrLocalHandlesTestCreateLocalHandlesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLocalHandlesTestCreateLocalHandlesTest>(TestFactoryImpl::<LocalHandlesTestCreateLocalHandlesTest>::new_local_handles_test_create_local_handles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -234,7 +228,7 @@ pub static LOCAL_HANDLES_TEST_CREATE_LOCAL_HANDLES_TEST_VTABLE: rt::Const<(
     rt::VTable<LocalHandlesTestCreateLocalHandlesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalHandlesTestCreateLocalHandlesTestVtable {
         destroy: LocalHandlesTestCreateLocalHandlesTest::destroy,
         delete: |p0| unsafe {
@@ -258,7 +252,7 @@ impl LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest {
     pub unsafe fn test_body(this: *mut Self) {
         let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        handle_local_heap::<TaggedSmi, Smi>(Smi::from_int(17), Isolate::main_thread_local_heap(isolate));
+        handle_local_heap::<Smi, TaggedSmi>(Smi::from_int(17), Isolate::main_thread_local_heap(isolate));
     }
 }
 
@@ -267,42 +261,7 @@ pub static LOCAL_HANDLES_TEST_CREATE_LOCAL_HANDLES_WITHOUT_LOCAL_HANDLE_SCOPE_TE
 
 pub unsafe fn start_local_handles_test_create_local_handles_without_local_handle_scope_test_test_info() {
     *LOCAL_HANDLES_TEST_CREATE_LOCAL_HANDLES_WITHOUT_LOCAL_HANDLE_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CreateLocalHandlesWithoutLocalHandleScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                96,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                96,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                96,
-            ),
-            UniquePtrLocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest>,
-                        UniquePtrLocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest,
-                    >(TestFactoryImpl::<
-                        LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest,
-                    >::new_local_handles_test_create_local_handles_without_local_handle_scope_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CreateLocalHandlesWithoutLocalHandleScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 96), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 96), UniquePtrLocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest>(TestFactoryImpl::<LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest>::new_local_handles_test_create_local_handles_without_local_handle_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -341,7 +300,7 @@ pub static LOCAL_HANDLES_TEST_CREATE_LOCAL_HANDLES_WITHOUT_LOCAL_HANDLE_SCOPE_TE
     rt::VTable<LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTestVtable {
         destroy: LocalHandlesTestCreateLocalHandlesWithoutLocalHandleScopeTest::destroy,
         delete: |p0| unsafe {
@@ -373,20 +332,20 @@ impl LocalHandlesTestDereferenceLocalHandleTest {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 42.0,
             );
-            PersistentHandles::new_handle_handle::<HeapNumber>(phs.arrow(), number)
+            PersistentHandles::new_handle_handle(phs.arrow(), number)
         };
         {
             rt::object!(
                 local_heap = LocalHeap::construct(
                     Isolate::heap_mut(isolate),
                     ThreadKind::Background,
-                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut phs),
+                    unique_ptr::new_move(&raw mut phs),
                     Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
                 )
             );
             let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
             rt::object!(scope = LocalHandleScope::construct_from_local_heap(local_heap));
-            let local_number = direct_handle_tagged_local_heap::<HeapNumber>(ph.deref(), local_heap);
+            let local_number = direct_handle_tagged_local_heap(ph.deref(), local_heap);
             let _cmp = logging::cmp_eq_impl_f64(42, HeapNumber::value(local_number.arrow().arrow().arrow()));
             rt::check!(_cmp, v8_fatal, c"42 == local_number->value()");
         }
@@ -397,7 +356,7 @@ pub static LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_local_handles_test_dereference_local_handle_test_test_info() {
     *LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferenceLocalHandle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 103), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 103), UniquePtrLocalHandlesTestDereferenceLocalHandleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LocalHandlesTestDereferenceLocalHandleTest>, UniquePtrLocalHandlesTestDereferenceLocalHandleTest>(TestFactoryImpl::<LocalHandlesTestDereferenceLocalHandleTest>::new_local_handles_test_dereference_local_handle_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferenceLocalHandle".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 103), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 103), UniquePtrLocalHandlesTestDereferenceLocalHandleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLocalHandlesTestDereferenceLocalHandleTest>(TestFactoryImpl::<LocalHandlesTestDereferenceLocalHandleTest>::new_local_handles_test_dereference_local_handle_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -433,7 +392,7 @@ pub static LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_TEST_VTABLE: rt::Const<(
     rt::VTable<LocalHandlesTestDereferenceLocalHandleTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalHandlesTestDereferenceLocalHandleTestVtable {
         destroy: LocalHandlesTestDereferenceLocalHandleTest::destroy,
         delete: |p0| unsafe {
@@ -465,20 +424,20 @@ impl LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 42.0,
             );
-            PersistentHandles::new_handle_handle::<HeapNumber>(phs.arrow(), number)
+            PersistentHandles::new_handle_handle(phs.arrow(), number)
         };
         {
             rt::object!(
                 local_heap = LocalHeap::construct(
                     Isolate::heap_mut(isolate),
                     ThreadKind::Background,
-                    unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut phs),
+                    unique_ptr::new_move(&raw mut phs),
                     Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
                 )
             );
             let _unparked_scope = rt::scoped(UnparkedScope::from_local_heap(local_heap));
             rt::object!(scope = LocalHandleScope::construct_from_local_heap(local_heap));
-            let local_number = direct_handle_tagged_local_heap::<HeapNumber>(ph.deref(), local_heap);
+            let local_number = direct_handle_tagged_local_heap(ph.deref(), local_heap);
             let _cmp = logging::cmp_eq_impl_f64(42, HeapNumber::value(local_number.arrow().arrow().arrow()));
             rt::check!(_cmp, v8_fatal, c"42 == local_number->value()");
         }
@@ -490,42 +449,7 @@ pub static LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_FAILS_WHEN_DISALLOWED_TES
 
 pub unsafe fn start_local_handles_test_dereference_local_handle_fails_when_disallowed_test_test_info() {
     *LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_FAILS_WHEN_DISALLOWED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DereferenceLocalHandleFailsWhenDisallowed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                125,
-            ))
-            .0,
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                125,
-            ),
-            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(),
-                125,
-            ),
-            UniquePtrLocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest>,
-                        UniquePtrLocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest,
-                    >(TestFactoryImpl::<
-                        LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest,
-                    >::new_local_handles_test_dereference_local_handle_fails_when_disallowed_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LocalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DereferenceLocalHandleFailsWhenDisallowed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 125)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 125), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/heap/local-handles-unittest.cc".as_ptr(), 125), UniquePtrLocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest>(TestFactoryImpl::<LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest>::new_local_handles_test_dereference_local_handle_fails_when_disallowed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -564,7 +488,7 @@ pub static LOCAL_HANDLES_TEST_DEREFERENCE_LOCAL_HANDLE_FAILS_WHEN_DISALLOWED_TES
     rt::VTable<LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTestVtable {
         destroy: LocalHandlesTestDereferenceLocalHandleFailsWhenDisallowedTest::destroy,
         delete: |p0| unsafe {

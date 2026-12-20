@@ -4,6 +4,7 @@
 //
 // From src/snapshot/snapshot-empty.cc
 
+use std::ptr;
 use crate::include::v8_snapshot::StartupData;
 use crate::src::base::logging::unreachable;
 use crate::src::snapshot::snapshot::Snapshot;
@@ -25,7 +26,7 @@ pub unsafe fn dispose_natives() {}
 
 impl Snapshot {
     /// To be implemented by the snapshot source.
-    pub unsafe fn default_snapshot_blob() -> *const StartupData { std::ptr::null::<StartupData>() }
+    pub unsafe fn default_snapshot_blob() -> *const StartupData { ptr::null() }
 
     pub unsafe fn should_verify_checksum(data: *const StartupData) -> bool { false }
 }

@@ -15,7 +15,7 @@ use crate::lib::string::string;
 
 impl stack<string, deque<string>> {
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { deque::<string>::destroy_3::<21>(&raw mut (*this).c); }
+    pub unsafe fn destroy_string(this: *mut Self) { deque::destroy_3::<21>(&raw mut (*this).c); }
 
     #[inline]
     pub unsafe fn top_mut_string(this: *mut Self) -> *mut string {

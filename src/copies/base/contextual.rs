@@ -36,15 +36,13 @@ impl ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>
 /// any older scope is destructed.
 impl rt::Destroy for ContextualVariableScope<Tracing, Tracing> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextualVariableScope<Tracing, Tracing>) {
-        ContextualVariableScope::<Tracing, Tracing>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut ContextualVariableScope<Tracing, Tracing>) { ContextualVariableScope::destroy_2(this) }
 }
 
 impl rt::Destroy for ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariableScope<TypeInferenceReducerArgs, TypeInferenceReducerArgs>) {
-        ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::destroy_2(this)
+        ContextualVariableScope::destroy_2(this)
     }
 }
 

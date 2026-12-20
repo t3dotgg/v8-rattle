@@ -7,6 +7,7 @@
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::vector::VectorCustomSpaceBase;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -124,8 +125,8 @@ impl HeapOptions {
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
             resource_constraints: HeapResourceConstraints { initial_heap_size_bytes: 0 },
-            stack_start_marker: optional::<StackStartMarker>::from_nullopt_t(NULLOPT),
-            allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
+            stack_start_marker: optional::from_nullopt_t(NULLOPT),
+            allocation_sampler: ptr::null_mut(),
         };
     }
 }
@@ -149,8 +150,8 @@ impl HeapOptions {
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
             resource_constraints: HeapResourceConstraints::new(),
-            stack_start_marker: optional::<StackStartMarker>::from_nullopt_t(NULLOPT),
-            allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
+            stack_start_marker: optional::from_nullopt_t(NULLOPT),
+            allocation_sampler: ptr::null_mut(),
         }
     }
 
@@ -167,7 +168,6 @@ impl HeapOptions {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { VectorCustomSpaceBase::destroy_2(&raw mut (*this).custom_spaces); }
 }
@@ -195,7 +195,7 @@ pub struct HeapVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static HEAP_VTABLE: rt::Const<(rt::VTable<HeapVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HeapVtable {
         destroy: Heap::destroy,
         delete: |p0| unsafe {

@@ -4,9 +4,9 @@
 //
 // From test/inspector/tasks.cc, test/inspector/tasks.h
 
+use std::ptr;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_inspector::StringView;
@@ -14,13 +14,11 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
-use crate::include::v8_object::{NONE, Object, SideEffectType};
+use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, Number, String};
-use crate::include::v8_script::{
-    CachedData, ConsumeCodeCacheTask, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource,
-};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_primitive::{Boolean, Int32, Integer, Number, String};
+use crate::include::v8_script::{NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::memory::{
@@ -50,7 +48,7 @@ impl SendMessageToBackendTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SEND_MESSAGE_TO_BACKEND_TASK_VTABLE);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).message);
+        vector::destroy(&raw mut (*this).message);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 }
@@ -60,8 +58,7 @@ rt::forward!(SendMessageToBackendTask as Delete<(), (), ()>: delete(this: *mut S
 impl SendMessageToBackendTask {
     #[inline]
     pub unsafe fn new(session_id: i32, message: *const vector<u16, allocator<u16>>) -> Self {
-        let mut this =
-            Self { base: TaskRunnerTask::new(), session_id, message: vector::<u16, allocator<u16>>::new_copy(message) };
+        let mut this = Self { base: TaskRunnerTask::new(), session_id, message: vector::new_copy(message) };
         this.base.vptr = rt::table!(SEND_MESSAGE_TO_BACKEND_TASK_VTABLE);
         this
     }
@@ -72,8 +69,8 @@ impl SendMessageToBackendTask {
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut InspectorIsolateData) {
         let message_view = StringView::with_characters_u16(
-            vector::<u16, allocator<u16>>::data_mut(&raw mut (*this).message),
-            vector::<u16, allocator<u16>>::size(&raw const (*this).message),
+            vector::data_mut(&raw mut (*this).message),
+            vector::size(&raw const (*this).message),
         );
         InspectorIsolateData::send_message(data, (*this).session_id, &raw const message_view);
     }
@@ -91,7 +88,7 @@ pub struct SendMessageToBackendTaskVtable {
 pub static SEND_MESSAGE_TO_BACKEND_TASK_VTABLE: rt::Const<(rt::VTable<SendMessageToBackendTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SendMessageToBackendTaskVtable {
             destroy: SendMessageToBackendTask::destroy,
             delete: |p0| unsafe {
@@ -118,16 +115,8 @@ pub unsafe fn run_async_task(
     );
     TaskRunner::append(
         task_runner,
-        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
-            unique_ptr<AsyncTask, default_delete<AsyncTask>>,
-            AsyncTask,
-        >(
-            &mut rt::scoped(make_unique_with_args_2::<
-                *mut unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>,
-                AsyncTask,
-                unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>,
-            >(&raw mut task))
-            .0,
+        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_with_args_2::<AsyncTask, _, _>(&raw mut task)).0,
         ),
     );
 }
@@ -143,10 +132,7 @@ impl AsyncTask {
     #[inline]
     pub unsafe fn new(mut inner: unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>) -> Self {
         let _inner = rt::guard(&raw mut inner);
-        let mut this = Self {
-            base: TaskRunnerTask::new(),
-            inner: unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new_move(&raw mut inner),
-        };
+        let mut this = Self { base: TaskRunnerTask::new(), inner: unique_ptr::new_move(&raw mut inner) };
         this.base.vptr = rt::table!(ASYNC_TASK_VTABLE);
         this
     }
@@ -157,7 +143,7 @@ impl AsyncTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(ASYNC_TASK_VTABLE);
-        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::destroy::<(), (), ()>(&raw mut (*this).inner);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).inner);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -183,7 +169,7 @@ pub struct AsyncTaskVtable {
 
 pub static ASYNC_TASK_VTABLE: rt::Const<(rt::VTable<AsyncTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AsyncTaskVtable {
         destroy: AsyncTask::destroy,
         delete: |p0| unsafe {
@@ -226,7 +212,7 @@ impl ExecuteStringTask {
     ) -> Self {
         let mut this = Self {
             base: TaskRunnerTask::new(),
-            expression: vector::<u16, allocator<u16>>::new_copy(expression),
+            expression: vector::new_copy(expression),
             expression_utf8: string::new(),
             name: rt::room!(vector<u16, allocator<u16>>),
             line_offset: 0,
@@ -237,9 +223,9 @@ impl ExecuteStringTask {
         };
         this.base.vptr = rt::table!(EXECUTE_STRING_TASK_VTABLE);
         to_vector(&raw mut this.name, isolate, name);
-        this.line_offset = Int32::value(Local::<Int32>::arrow(&line_offset.as_int32()));
-        this.column_offset = Int32::value(Local::<Int32>::arrow(&column_offset.as_int32()));
-        this.is_module = Boolean::value(Local::<Boolean>::arrow(&raw const is_module));
+        this.line_offset = Int32::value(Local::arrow(&line_offset.as_int32()));
+        this.column_offset = Int32::value(Local::arrow(&column_offset.as_int32()));
+        this.is_module = Boolean::value(Local::arrow(&raw const is_module));
         this.evaluate = evaluate;
         this.context_group_id = context_group_id;
         this
@@ -249,9 +235,9 @@ impl ExecuteStringTask {
     pub unsafe fn new(expression: *const string, context_group_id: i32) -> Self {
         let mut this = Self {
             base: TaskRunnerTask::new(),
-            expression: vector::<u16, allocator<u16>>::new(),
+            expression: vector::new(),
             expression_utf8: string::new_copy(expression),
-            name: vector::<u16, allocator<u16>>::new(),
+            name: vector::new(),
             line_offset: 0,
             column_offset: 0,
             is_module: false,
@@ -268,9 +254,9 @@ impl ExecuteStringTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(EXECUTE_STRING_TASK_VTABLE);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).name);
+        vector::destroy(&raw mut (*this).name);
         string::destroy(&raw mut (*this).expression_utf8);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).expression);
+        vector::destroy(&raw mut (*this).expression);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -295,7 +281,7 @@ impl rt::Destroy for ExecuteStringTask {
 pub static EXECUTE_STRING_TASK_VTABLE: rt::Const<(rt::VTable<ExecuteStringTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExecuteStringTaskVtable {
             destroy: ExecuteStringTask::destroy,
             delete: |p0| unsafe {
@@ -328,7 +314,7 @@ impl ExecuteWrappedStringTask {
     ) -> Self {
         let mut this = Self {
             base: TaskRunnerTask::new(),
-            expression: vector::<u16, allocator<u16>>::new_copy(expression),
+            expression: vector::new_copy(expression),
             name: rt::room!(vector<u16, allocator<u16>>),
             context_group_id: 0,
         };
@@ -344,8 +330,8 @@ impl ExecuteWrappedStringTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(EXECUTE_WRAPPED_STRING_TASK_VTABLE);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).name);
-        vector::<u16, allocator<u16>>::destroy(&raw mut (*this).expression);
+        vector::destroy(&raw mut (*this).name);
+        vector::destroy(&raw mut (*this).expression);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -365,7 +351,7 @@ pub struct ExecuteWrappedStringTaskVtable {
 pub static EXECUTE_WRAPPED_STRING_TASK_VTABLE: rt::Const<(rt::VTable<ExecuteWrappedStringTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ExecuteWrappedStringTaskVtable {
             destroy: ExecuteWrappedStringTask::destroy,
             delete: |p0| unsafe {
@@ -390,11 +376,8 @@ pub struct SetTimeoutTask {
 impl SetTimeoutTask {
     #[inline]
     pub unsafe fn new(context_group_id: i32, isolate: *mut Isolate, function: Local<Function>) -> Self {
-        let mut this = Self {
-            base: TaskRunnerTask::new(),
-            function: Global::<Function>::with_isolate(isolate, function),
-            context_group_id,
-        };
+        let mut this =
+            Self { base: TaskRunnerTask::new(), function: Global::with_isolate(isolate, function), context_group_id };
         this.base.vptr = rt::table!(SET_TIMEOUT_TASK_VTABLE);
         this
     }
@@ -405,7 +388,7 @@ impl SetTimeoutTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SET_TIMEOUT_TASK_VTABLE);
-        Global::<Function>::destroy(&raw mut (*this).function);
+        Global::destroy(&raw mut (*this).function);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -418,14 +401,16 @@ impl SetTimeoutTask {
         let context = InspectorIsolateData::get_default_context(data, (*this).context_group_id);
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::RunMicrotasks));
         rt::object!(context_scope = ContextScope::construct(context));
-        let function =
-            PersistentBase::<Function>::get(&raw const (*this).function.base, InspectorIsolateData::isolate(data));
+        let function = PersistentBase::<Function>::get_function(
+            &raw const (*this).function.base,
+            InspectorIsolateData::isolate(data),
+        );
         let result = Function::call(
-            Local::<Function>::arrow(&raw const function),
+            Local::arrow(&raw const function),
             context,
-            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context))),
+            Local::from_local_object(Context::global(Local::arrow(&raw const context))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         );
     }
 }
@@ -441,7 +426,7 @@ pub struct SetTimeoutTaskVtable {
 
 pub static SET_TIMEOUT_TASK_VTABLE: rt::Const<(rt::VTable<SetTimeoutTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SetTimeoutTaskVtable {
         destroy: SetTimeoutTask::destroy,
         delete: |p0| unsafe {
@@ -475,17 +460,17 @@ impl SetTimeoutExtension {
     #[inline]
     pub unsafe fn run(this: *mut Self, isolate: *mut Isolate, global: Local<ObjectTemplate>) {
         Template::set(
-            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
-            Local::<Name>::from_local(to_v8_string(isolate, c"setTimeout".as_ptr())),
+            Local::arrow(&raw const global) as *mut Template,
+            Local::from_local(to_v8_string(isolate, c"setTimeout".as_ptr())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(Self::set_timeout),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -497,10 +482,10 @@ impl SetTimeoutExtension {
     #[inline]
     pub unsafe fn set_timeout(info: *const FunctionCallbackInfo<Value>) {
         if FunctionCallbackInfo::<Value>::length(info) != 2
-            || !Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
-            || (!Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-                && !Value::is_string(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))))
-            || Number::value(Local::<Number>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1).as_number())) != 0.0
+            || !Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
+            || (!Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
+                && !Value::is_string(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))))
+            || Number::value(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1).as_number())) != 0.0
         {
             return;
         }
@@ -510,22 +495,18 @@ impl SetTimeoutExtension {
         let context_group_id = InspectorIsolateData::get_context_group_id(data, context);
         let task_name: *const i8 = c"setTimeout".as_ptr();
         let task_name_view = StringView::with_characters(task_name as *const u8, rt::strlen(task_name));
-        if Value::is_function(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+        if Value::is_function(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
             run_async_task(
                 InspectorIsolateData::task_runner(data),
                 &raw const task_name_view,
-                unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
-                    unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>,
-                    SetTimeoutTask,
-                >(
-                    &mut rt::scoped(make_unique::<
-                        SetTimeoutTask,
-                        unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>,
-                    >(SetTimeoutTask::new(
-                        context_group_id,
-                        isolate,
-                        Local::<Function>::cast(FunctionCallbackInfo::<Value>::index(info, 0)),
-                    )))
+                unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>>(
+                        SetTimeoutTask::new(
+                            context_group_id,
+                            isolate,
+                            Local::cast(FunctionCallbackInfo::<Value>::index(info, 0)),
+                        ),
+                    ))
                     .0,
                 ),
             );
@@ -537,14 +518,11 @@ impl SetTimeoutExtension {
                     InspectorIsolateData::task_runner(data),
                     &raw const task_name_view,
                     unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
-                        unique_ptr<ExecuteStringTask, default_delete<ExecuteStringTask>>,
                         ExecuteStringTask,
+                        unique_ptr<ExecuteStringTask, default_delete<ExecuteStringTask>>,
                     >({
                         to_vector(t.p(), isolate, FunctionCallbackInfo::<Value>::index(info, 0).as_string());
-                        *t_2.p() = make_unique::<
-                            ExecuteStringTask,
-                            unique_ptr<ExecuteStringTask, default_delete<ExecuteStringTask>>,
-                        >(ExecuteStringTask::with_isolate(
+                        *t_2.p() = make_unique(ExecuteStringTask::with_isolate(
                             isolate,
                             context_group_id,
                             t.live(),
@@ -573,7 +551,7 @@ pub struct SetTimeoutExtensionVtable {
 pub static SET_TIMEOUT_EXTENSION_VTABLE: rt::Const<(rt::VTable<SetTimeoutExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SetTimeoutExtensionVtable {
             destroy: SetTimeoutExtension::destroy,
             delete: |p0| unsafe {
@@ -591,10 +569,9 @@ pub unsafe fn run_sync_task(
     rt::object!(ready_semaphore = Semaphore::construct(0));
     TaskRunner::append(
         task_runner,
-        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
-            unique_ptr<SyncTask, default_delete<SyncTask>>,
-            SyncTask,
-        >(&mut rt::scoped(make_unique_sync_task(ready_semaphore, callback)).0),
+        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_sync_task(ready_semaphore, callback)).0,
+        ),
     );
     Semaphore::wait(ready_semaphore);
 }
@@ -613,11 +590,7 @@ impl SyncTask {
         ready_semaphore: *mut Semaphore,
         callback: *mut function<*const __policy_storage, *mut InspectorIsolateData>,
     ) -> Self {
-        let mut this = Self {
-            base: TaskRunnerTask::new(),
-            ready_semaphore,
-            callback: function::<*const __policy_storage, *mut InspectorIsolateData>::new_copy(callback),
-        };
+        let mut this = Self { base: TaskRunnerTask::new(), ready_semaphore, callback: function::new_copy(callback) };
         this.base.vptr = rt::table!(SYNC_TASK_VTABLE);
         this
     }
@@ -628,7 +601,7 @@ impl SyncTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SYNC_TASK_VTABLE);
-        function::<*const __policy_storage, *mut InspectorIsolateData>::destroy(&raw mut (*this).callback);
+        function::destroy(&raw mut (*this).callback);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -637,7 +610,7 @@ impl SyncTask {
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut InspectorIsolateData) {
-        function::<*const __policy_storage, *mut InspectorIsolateData>::call_2(&raw const (*this).callback, data);
+        function::call_2(&raw const (*this).callback, data);
         if !(*this).ready_semaphore.is_null() {
             Semaphore::signal((*this).ready_semaphore);
         }
@@ -655,7 +628,7 @@ pub struct SyncTaskVtable {
 
 pub static SYNC_TASK_VTABLE: rt::Const<(rt::VTable<SyncTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SyncTaskVtable {
         destroy: SyncTask::destroy,
         delete: |p0| unsafe {
@@ -676,14 +649,11 @@ pub unsafe fn run_simple_async_task(
 ) {
     let context = Isolate::get_current_context(Isolate::get_current());
     let mut response_task_runner = InspectorIsolateData::task_runner(InspectorIsolateData::from_context(context));
-    rt::scoped!(unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>, response_task = make_unique::<DispatchResponseTask, unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>>(DispatchResponseTask::new(callback)));
+    rt::scoped!(unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>, response_task = make_unique::<_, unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>>(DispatchResponseTask::new(callback)));
     TaskRunner::append(
         task_runner,
-        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
-            unique_ptr<TaskWrapper, default_delete<TaskWrapper>>,
-            TaskWrapper,
-        >(
-            &mut rt::scoped(make_unique_task_wrapper(task, &raw mut response_task_runner, &raw mut response_task)).0
+        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr(
+            &mut rt::scoped(make_unique_task_wrapper(task, &raw mut response_task_runner, &raw mut response_task)).0,
         ),
     );
 }
@@ -701,11 +671,8 @@ impl DispatchResponseTask {
     pub unsafe fn new(callback: Local<Function>) -> Self {
         let mut this = Self {
             base: TaskRunnerTask::new(),
-            context: Global::<Context>::with_isolate(
-                Isolate::get_current(),
-                Isolate::get_current_context(Isolate::get_current()),
-            ),
-            client_callback: Global::<Function>::with_isolate(Isolate::get_current(), callback),
+            context: Global::with_isolate(Isolate::get_current(), Isolate::get_current_context(Isolate::get_current())),
+            client_callback: Global::with_isolate(Isolate::get_current(), callback),
         };
         this.base.vptr = rt::table!(DISPATCH_RESPONSE_TASK_VTABLE);
         this
@@ -717,8 +684,8 @@ impl DispatchResponseTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TASK_VTABLE);
-        Global::<Function>::destroy(&raw mut (*this).client_callback);
-        Global::<Context>::destroy(&raw mut (*this).context);
+        Global::destroy(&raw mut (*this).client_callback);
+        Global::destroy(&raw mut (*this).context);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -728,19 +695,18 @@ impl DispatchResponseTask {
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut InspectorIsolateData) {
         let _handle_scope = rt::scoped(HandleScope::new(InspectorIsolateData::isolate(data)));
-        let context =
-            PersistentBase::<Context>::get(&raw const (*this).context.base, InspectorIsolateData::isolate(data));
+        let context = PersistentBase::get(&raw const (*this).context.base, InspectorIsolateData::isolate(data));
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::RunMicrotasks));
         rt::object!(context_scope = ContextScope::construct(context));
-        use_2!(Use::new::<MaybeLocal<Value>>(&mut Function::call(
-            Local::<Function>::arrow(&PersistentBase::<Function>::get(
+        use_2!(Use::new(&mut Function::call(
+            Local::arrow(&PersistentBase::<Function>::get_function(
                 &raw const (*this).client_callback.base,
                 InspectorIsolateData::isolate(data)
             )),
             context,
-            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context))),
+            Local::<Value>::from_local_object(Context::global(Local::arrow(&raw const context))),
             0,
-            std::ptr::null_mut::<Local<Value>>()
+            ptr::null_mut()
         )));
     }
 }
@@ -757,7 +723,7 @@ pub struct DispatchResponseTaskVtable {
 pub static DISPATCH_RESPONSE_TASK_VTABLE: rt::Const<(rt::VTable<DispatchResponseTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DispatchResponseTaskVtable {
             destroy: DispatchResponseTask::destroy,
             delete: |p0| unsafe {
@@ -788,11 +754,9 @@ impl TaskWrapper {
         let _response_task = rt::guard(&raw mut response_task);
         let mut this = Self {
             base: TaskRunnerTask::new(),
-            task: function::<*const __policy_storage, *mut InspectorIsolateData>::new_move(task),
+            task: function::new_move(task),
             client_task_runner,
-            response_task: unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new_move(
-                &raw mut response_task,
-            ),
+            response_task: unique_ptr::new_move(&raw mut response_task),
         };
         this.base.vptr = rt::table!(TASK_WRAPPER_VTABLE);
         this
@@ -804,10 +768,8 @@ impl TaskWrapper {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(TASK_WRAPPER_VTABLE);
-        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::destroy::<(), (), ()>(
-            &raw mut (*this).response_task,
-        );
-        function::<*const __policy_storage, *mut InspectorIsolateData>::destroy(&raw mut (*this).task);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).response_task);
+        function::destroy(&raw mut (*this).task);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
 
@@ -816,11 +778,8 @@ impl TaskWrapper {
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut InspectorIsolateData) {
-        function::<*const __policy_storage, *mut InspectorIsolateData>::call_2(&raw const (*this).task, data);
-        TaskRunner::append(
-            (*this).client_task_runner,
-            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::new_move(&raw mut (*this).response_task),
-        );
+        function::call_2(&raw const (*this).task, data);
+        TaskRunner::append((*this).client_task_runner, unique_ptr::new_move(&raw mut (*this).response_task));
     }
 }
 
@@ -835,7 +794,7 @@ pub struct TaskWrapperVtable {
 
 pub static TASK_WRAPPER_VTABLE: rt::Const<(rt::VTable<TaskWrapperVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskWrapperVtable {
         destroy: TaskWrapper::destroy,
         delete: |p0| unsafe {
@@ -873,23 +832,18 @@ impl ExecuteStringTask {
                 Local::<Data>::new()
             )
         );
-        let source: Local<String> = if vector::<u16, allocator<u16>>::size(&raw const (*this).expression) != 0 {
+        let source: Local<String> = if vector::size(&raw const (*this).expression) != 0 {
             to_v8_string_u16(InspectorIsolateData::isolate(data), &raw const (*this).expression)
         } else {
             to_v8_string_string(InspectorIsolateData::isolate(data), &raw const (*this).expression_utf8)
         };
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::with_origin(
-                source,
-                origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::with_origin(source, origin, ptr::null_mut(), ptr::null_mut())
         );
         if !(*this).is_module {
             let mut script = Local::<Script>::new();
-            if !MaybeLocal::<Script>::to_local(
+            if !MaybeLocal::to_local(
                 &ScriptCompiler::compile(
                     context,
                     &raw mut script_source,
@@ -900,12 +854,12 @@ impl ExecuteStringTask {
             ) {
                 return;
             }
-            let result = Script::run(Local::<Script>::arrow(&raw const script), context);
+            let result = Script::run(Local::arrow(&raw const script), context);
         } else {
             InspectorIsolateData::register_module(
                 data,
                 context,
-                &mut rt::scoped(vector::<u16, allocator<u16>>::new_copy(&raw const (*this).name)).0,
+                &mut rt::scoped(vector::new_copy(&raw const (*this).name)).0,
                 &raw mut script_source,
                 (*this).evaluate,
             );
@@ -939,22 +893,17 @@ impl ExecuteWrappedStringTask {
         let source = to_v8_string_u16(InspectorIsolateData::isolate(data), &raw const (*this).expression);
         rt::scoped!(
             ScriptCompilerSource,
-            script_source = ScriptCompilerSource::with_origin(
-                source,
-                origin,
-                std::ptr::null_mut::<CachedData>(),
-                std::ptr::null_mut::<ConsumeCodeCacheTask>()
-            )
+            script_source = ScriptCompilerSource::with_origin(source, origin, ptr::null_mut(), ptr::null_mut())
         );
         let mut function = Local::<Function>::new();
-        if !MaybeLocal::<Function>::to_local(
+        if !MaybeLocal::to_local(
             &ScriptCompiler::compile_function(
                 context,
                 &raw mut script_source,
                 0,
-                std::ptr::null_mut::<Local<String>>(),
+                ptr::null_mut(),
                 0,
-                std::ptr::null_mut::<Local<Object>>(),
+                ptr::null_mut(),
                 ScriptCompiler::NO_COMPILE_OPTIONS,
                 NoCacheReason::NoCacheNoReason,
             ),
@@ -963,11 +912,11 @@ impl ExecuteWrappedStringTask {
             return;
         }
         Function::call(
-            Local::<Function>::arrow(&raw const function),
+            Local::arrow(&raw const function),
             context,
-            Local::<Value>::from_local_object(Context::global(Local::<Context>::arrow(&raw const context))),
+            Local::from_local_object(Context::global(Local::arrow(&raw const context))),
             0,
-            std::ptr::null_mut::<Local<Value>>(),
+            ptr::null_mut(),
         );
     }
 }

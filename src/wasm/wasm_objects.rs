@@ -9,31 +9,31 @@
 //
 // From src/wasm/wasm-objects-inl.h, src/wasm/wasm-objects.cc, src/wasm/wasm-objects.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     CppHeapPointerTagRange, HEAP_OBJECT_TAG, KB, NULL_ADDRESS, PlatformSmiTagging, WASM_STACK_MEMORY_TAG,
 };
-use crate::include::v8_maybe::{Destroy, New};
-use crate::lib::algorithm::{clamp, min};
+use crate::include::v8_maybe::{Dtor, New};
+use crate::lib::algorithm::{any_of_ptr, clamp, min};
 use crate::lib::array::array;
 use crate::lib::atomic::{
     AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
 use crate::lib::bit::bit_ceil;
 use crate::lib::fwd::DYNAMIC_EXTENT;
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, eq_x, shared_ptr, unique_ptr};
+use crate::lib::memory::{UniquePtrArray_2, default_delete, eq_value, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT, OptionalMoveBaseWasmWrapperHandle, optional, optional_2};
 use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::{UnorderedMapWasmWrapperHandleSharedPtr, eq_hash_const_iterator};
 use crate::lib::vector::vector;
-use crate::opaque::{ResizableFlagTag, SharedFlagTag};
 use crate::src::base::atomicops::{acquire_load_i32, release_store_i32};
 use crate::src::base::bit_field::BitField;
 use crate::src::base::bounds::{is_in_bounds_u32, is_in_bounds_usize};
 use crate::src::base::build_config::MINIMUM_OS_PAGE_SIZE;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_le, check_le_3, check_lt_2, cmp_eq_impl_10, cmp_eq_impl_8, cmp_eq_impl_i32_lhs,
+    check, check_eq, check_eq_3, check_le, check_le_3, check_lt_2, cmp_eq_impl_10, cmp_eq_impl_14, cmp_eq_impl_i32_lhs,
     cmp_ge_impl, cmp_ne_impl_usize, fatal_no_security_impact, unimplemented, unreachable, v8_fatal,
 };
 use crate::src::base::macros::is_aligned;
@@ -46,10 +46,9 @@ use crate::src::codegen::external_reference::{ExternalReference, ExternalReferen
 use crate::src::codegen::signature::{FunctionSig, Signature};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    ADAPT, AcquireLoadTag, AllocationAlignment, AllocationHint, AllocationType, DOUBLE_SIZE, HeapObjectReferenceType,
-    MAX_INT, MAX_UINT32, NewJSObjectType, OBJECT_ALIGNMENT_BITS, POINTER_ALIGNMENT_MASK, PtrComprCageBase,
-    RELEASE_STORE, SYSTEM_POINTER_SIZE, ShouldThrow, StoreOrigin, TAGGED_SIZE, UINT32_SIZE, UINT8_SIZE,
-    WasmCodePointer,
+    ADAPT, AcquireLoadTag, AllocationAlignment, AllocationHint, AllocationType, DOUBLE_SIZE, MAX_INT, MAX_UINT32,
+    NewJSObjectType, OBJECT_ALIGNMENT_BITS, POINTER_ALIGNMENT_MASK, PtrComprCageBase, RELEASE_STORE,
+    SYSTEM_POINTER_SIZE, ShouldThrow, StoreOrigin, TAGGED_SIZE, UINT32_SIZE, UINT8_SIZE, WasmCodePointer,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::{
@@ -57,9 +56,9 @@ use crate::src::common::ptr_compr::{
 };
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::base::logging::{cmp_lt_impl_lhs_u32_u32, cmp_lt_impl_lhs_usize};
-use crate::src::copies::base::macros::{round_down_with_m_u32, round_up_x_i32};
+use crate::src::copies::base::macros::{round_down_with_isize_u32, round_up_value_i32};
 use crate::src::copies::include::v8_maybe::nothing_should_throw;
-use crate::src::copies::lib::algorithm::{any_of_wasm_memory, fill_u8};
+use crate::src::copies::lib::algorithm::fill_u8;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::debug_wasm_objects::GetFieldValue;
 use crate::src::execution::isolate::Isolate;
@@ -77,8 +76,8 @@ use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::backing_store::{BackingStore, GlobalBackingStoreRegistry, GrowMode, WasmMemoryFlag};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{
-    CastTraitsImpl, cast, checked_cast, checked_cast_tagged, is, trusted_cast, try_cast_tagged, try_cast_tagged_union,
-    try_cast_union_direct_handle, unchecked_cast_heap_object,
+    CastTraitsImpl, cast, checked_cast, checked_cast_tagged, is, trusted_cast, try_cast_direct_handle_union,
+    try_cast_tagged, try_cast_tagged_union, unchecked_cast_heap_object,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
@@ -107,7 +106,6 @@ use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, CppGCManagedPtr, TrustedManaged, TypeIdForManaged};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_macros::field_addr;
 use crate::src::objects::object_predicates::{is_js_object_that_can_be_tracked_as_prototype_heap_object, is_smi_object};
 use crate::src::objects::objects::{
@@ -130,9 +128,8 @@ use crate::src::objects::tagged::{
     TaggedUnionMapWeak, TaggedUnionTrustedObject, Weak, make_weak,
 };
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember, TaggedMemberHeapNumber, UnalignedValueMember};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
-use crate::src::objects::union::{JSAny, JSObjectOrUndefined, JSPrototype, MaybeObject, Union, Union3, Union4};
+use crate::src::objects::union::{JSObjectOrUndefined, JSPrototype, Union, Union3, Union4};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::sandbox;
 use crate::src::sandbox::check::{sbxcheck, sbxcheck_bounds, sbxcheck_le};
@@ -167,14 +164,19 @@ use crate::src::wasm::wasm_limits::{
     max_mem64_bytes,
 };
 use crate::src::wasm::wasm_module::{
-    AddressType, BoundsCheckStrategy, LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmDataSegment,
-    WasmFunction, WasmGlobal, WasmMemory, WasmModule, WasmTag, WireBytesRef, print_signature,
+    AddressType, BoundsCheckStrategy, LazilyGeneratedNames, ModuleWireBytes, TypeDefinition, WasmFunction, WasmGlobal,
+    WasmMemory, WasmModule, WasmTag, WireBytesRef, print_signature,
 };
 use crate::src::wasm::wasm_opcodes::is_js_compatible_signature;
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{
+    src::objects::heap_object::is_bigint, src::objects::heap_object::is_fixed_array,
+    src::objects::object_predicates::is_number, src::wasm::value_type::numeric_kind,
+};
 
 impl OnResume {
     // The one with this number. There has to be one.
@@ -751,7 +753,7 @@ impl WasmDispatchTableData {
 }
 
 rt::forward!(WasmDispatchTableData as New: new() -> Self = Self::new);
-rt::forward!(WasmDispatchTableData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WasmDispatchTableData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -809,11 +811,13 @@ impl WasmDispatchTable {
     pub const MAX_LENGTH: i32 = ((MAX_INT as usize - Self::ENTRIES_OFFSET) / Self::ENTRY_SIZE) as i32;
 
     #[inline]
+    // DCHECK_LE(length, MAX_LENGTH);
     pub unsafe fn size_for(length: i32) -> i32 {
         Self::ENTRIES_OFFSET.wrapping_add((length as usize).wrapping_mul(Self::ENTRY_SIZE)) as i32
     }
 
     #[inline]
+    // DCHECK_LT(index, MAX_LENGTH);
     pub unsafe fn offset_of(index: i32) -> i32 { Self::size_for(index) }
 }
 
@@ -856,11 +860,13 @@ impl WasmDispatchTableForImports {
     pub const MAX_LENGTH: i32 = ((MAX_INT as usize - Self::ENTRIES_OFFSET) / Self::ENTRY_SIZE) as i32;
 
     #[inline]
+    // DCHECK_LE(length, MAX_LENGTH);
     pub unsafe fn size_for(length: i32) -> i32 {
         Self::ENTRIES_OFFSET.wrapping_add((length as usize).wrapping_mul(Self::ENTRY_SIZE)) as i32
     }
 
     #[inline]
+    // DCHECK_LT(index, MAX_LENGTH);
     pub unsafe fn offset_of(index: i32) -> i32 { Self::size_for(index) }
 }
 
@@ -1063,6 +1069,11 @@ impl WasmStruct {
         // Object size must fit into a Smi (because of runtime functions), and its
         // computation must not overflow.
         const { assert!(Smi::MAX_VALUE <= MAX_INT) };
+        rt::dcheck!(
+            StructTypeBase::total_fields_size(type_ as *const StructTypeBase)
+                <= (Smi::MAX_VALUE - Self::HEADER_SIZE) as u32
+        );
+        // DCHECK_IMPLIES(v8_flags.wasm_merged_descriptors, !type->is_descriptor());
         Self::HEADER_SIZE
             .wrapping_add(StructTypeBase::total_fields_size(type_ as *const StructTypeBase) as i32)
             .max(Heap::MIN_OBJECT_SIZE_IN_TAGGED_WORDS * TAGGED_SIZE)
@@ -1073,6 +1084,11 @@ impl WasmStruct {
         // Object size must fit into a Smi (because of runtime functions), and its
         // computation must not overflow.
         const { assert!(Smi::MAX_VALUE <= MAX_INT) };
+        rt::dcheck!(
+            StructTypeBase::total_fields_size(type_ as *const StructTypeBase)
+                <= (Smi::MAX_VALUE - Self::HEADER_SIZE) as u32
+        );
+        // DCHECK_IMPLIES(v8_flags.wasm_merged_descriptors, !type->is_descriptor());
         Self::HEADER_SIZE
             .wrapping_add(StructTypeBase::total_fields_size(type_ as *const StructTypeBase) as i32)
             .max(Heap::MIN_OBJECT_SIZE_IN_TAGGED_WORDS * TAGGED_SIZE)
@@ -1101,7 +1117,7 @@ impl WasmStruct {
     #[inline]
     pub unsafe fn field_offset(type_: *const StructType, field_index: i32) -> i32 {
         let header_size: i32 = if StructTypeBase::is_descriptor(type_ as *const StructTypeBase)
-            && V8_FLAGS.wasm_merged_descriptors.to_bool()
+            && V8_FLAGS.wasm_merged_descriptors.to_value()
         {
             WasmCustomMap::HEADER_SIZE
         } else {
@@ -1119,6 +1135,11 @@ impl WasmCustomMap {
         // computation must not overflow.
         const { assert!(Smi::MAX_VALUE <= MAX_INT) };
         const { assert!(Heap::MIN_OBJECT_SIZE_IN_TAGGED_WORDS * TAGGED_SIZE <= Self::HEADER_SIZE) };
+        rt::dcheck!(
+            StructTypeBase::total_fields_size(type_ as *const StructTypeBase)
+                <= (Smi::MAX_VALUE - Self::HEADER_SIZE) as u32
+        );
+        rt::dcheck!(StructTypeBase::is_descriptor(type_ as *const StructTypeBase));
         Self::HEADER_SIZE.wrapping_add(StructTypeBase::total_fields_size(type_ as *const StructTypeBase) as i32)
     }
 
@@ -1128,6 +1149,11 @@ impl WasmCustomMap {
         // computation must not overflow.
         const { assert!(Smi::MAX_VALUE <= MAX_INT) };
         const { assert!(Heap::MIN_OBJECT_SIZE_IN_TAGGED_WORDS * TAGGED_SIZE <= Self::HEADER_SIZE) };
+        rt::dcheck!(
+            StructTypeBase::total_fields_size(type_ as *const StructTypeBase)
+                <= (Smi::MAX_VALUE - Self::HEADER_SIZE) as u32
+        );
+        rt::dcheck!(StructTypeBase::is_descriptor(type_ as *const StructTypeBase));
         Self::HEADER_SIZE.wrapping_add(StructTypeBase::total_fields_size(type_ as *const StructTypeBase) as i32)
     }
 }
@@ -1164,8 +1190,8 @@ impl WasmArray {
     /// for atomic 8-byte-wide accesses on some platforms.
     #[inline]
     pub unsafe fn header_size_with_is_shared(is_shared: SharedFlag) -> i32 {
-        (if *SharedFlag::to_bool(&raw const is_shared) {
-            round_up_x_i32(size_of::<Self>() as i32, DOUBLE_SIZE as isize) as usize
+        (if *SharedFlag::to_ref(&raw const is_shared) {
+            round_up_value_i32(size_of::<Self>() as i32, DOUBLE_SIZE as isize) as usize
         } else {
             size_of::<Self>()
         }) as i32
@@ -1178,7 +1204,7 @@ impl WasmArray {
         // we hard-code the smaller of the two supported ranges. We use the larger
         // shared header size so that the maximum length is independent of
         // sharedness.
-        round_down_with_m_u32(
+        round_down_with_isize_u32(
             rt::div(
                 (PlatformSmiTagging::SMI_MAX_VALUE as i32)
                     .wrapping_sub(Self::header_size_with_is_shared(SharedFlag::new(true))) as u32,
@@ -1299,12 +1325,7 @@ impl WasmModuleObject {
         value: Tagged<CppGCManaged<NativeModule>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<CppGCManaged<NativeModule>>>::store(
-            &raw mut (*this).managed_native_module,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).managed_native_module, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -1312,12 +1333,12 @@ impl WasmModuleObject {
 
     #[inline]
     pub unsafe fn set_script(this: *mut Self, value: Tagged<Script>, mode: WriteBarrierMode) {
-        <TaggedMember<Script>>::store(&raw mut (*this).script, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).script, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn native_module(this: *mut Self) -> CppGCManagedPtr<NativeModule> {
-        CppGCManaged::<NativeModule>::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
+        CppGCManaged::ptr::<{ TypeIdForManaged::<NativeModule>::VALUE as u32 }>(
             Self::managed_native_module(this).arrow(),
         )
     }
@@ -1336,7 +1357,7 @@ impl WasmMemoryObject {
         value: TaggedUnion<Union<JSArrayBuffer, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<JSArrayBuffer, Undefined>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).array_buffer,
             &raw mut (*this).base.base.base,
             value,
@@ -1355,12 +1376,7 @@ impl WasmMemoryObject {
         value: Tagged<CppGCManaged<BackingStore>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<CppGCManaged<BackingStore>>>::store(
-            &raw mut (*this).managed_backing_store,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).managed_backing_store, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -1381,7 +1397,7 @@ impl WasmMemoryObject {
 
     #[inline]
     pub unsafe fn set_instances(this: *mut Self, value: Tagged<WeakArrayList>, mode: WriteBarrierMode) {
-        <TaggedMember<WeakArrayList>>::store(&raw mut (*this).instances, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).instances, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -1392,7 +1408,7 @@ impl WasmMemoryObject {
 
     #[inline]
     pub unsafe fn backing_store(this: *const Self) -> CppGCManagedPtr<BackingStore> {
-        CppGCManaged::<BackingStore>::ptr::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
+        CppGCManaged::ptr::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
             Self::managed_backing_store(this).arrow(),
         )
     }
@@ -1409,12 +1425,7 @@ impl WasmGlobalObject {
         value: TaggedUnion<Union<ByteArray, FixedArray>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<ByteArray, FixedArray>>>::store_heap_object_ptr(
-            &raw mut (*this).buffer,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).buffer, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -1458,7 +1469,7 @@ impl WasmGlobalObject {
 
     #[inline]
     pub unsafe fn trusted_data(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmTrustedInstanceData> {
-        TrustedPointerMember::<WasmTrustedInstanceData>::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+        TrustedPointerMember::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
             &raw const (*this).trusted_data,
             isolate,
         )
@@ -1466,23 +1477,22 @@ impl WasmGlobalObject {
 
     #[inline]
     pub unsafe fn set_trusted_data(this: *mut Self, value: Tagged<WasmTrustedInstanceData>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::store::<
-            Tagged<WasmTrustedInstanceData>,
-            { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base, value, mode);
+        TrustedPointerMember::store::<_, { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).trusted_data,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn has_trusted_data(this: *const Self) -> bool {
-        !TrustedPointerMember::<WasmTrustedInstanceData>::is_empty(&raw const (*this).trusted_data)
+        !TrustedPointerMember::is_empty(&raw const (*this).trusted_data)
     }
 
     #[inline]
     pub unsafe fn clear_trusted_data(this: *mut Self) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::clear(
-            &raw mut (*this).trusted_data,
-            &raw mut (*this).base.base.base,
-        );
+        TrustedPointerMember::clear(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base);
     }
 
     #[inline]
@@ -1504,16 +1514,24 @@ impl WasmGlobalObject {
     }
 
     #[inline]
-    pub unsafe fn get_i32(this: *const Self) -> i32 { read_unaligned_value::<i32>(Self::storage(this)) }
+    // DCHECK(unsafe_type().is_numeric());
+    // DCHECK_EQ(unsafe_type().numeric_kind(), wasm::NumericKind::kI32);
+    pub unsafe fn get_i32(this: *const Self) -> i32 { read_unaligned_value(Self::storage(this)) }
 
     #[inline]
-    pub unsafe fn get_i64(this: *const Self) -> isize { read_unaligned_value::<isize>(Self::storage(this)) }
+    // DCHECK(unsafe_type().is_numeric());
+    // DCHECK_EQ(unsafe_type().numeric_kind(), wasm::NumericKind::I64);
+    pub unsafe fn get_i64(this: *const Self) -> isize { read_unaligned_value(Self::storage(this)) }
 
     #[inline]
-    pub unsafe fn get_f32(this: *const Self) -> f32 { read_unaligned_value::<f32>(Self::storage(this)) }
+    // DCHECK(unsafe_type().is_numeric());
+    // DCHECK_EQ(unsafe_type().numeric_kind(), wasm::NumericKind::F32);
+    pub unsafe fn get_f32(this: *const Self) -> f32 { read_unaligned_value(Self::storage(this)) }
 
     #[inline]
-    pub unsafe fn get_f64(this: *const Self) -> f64 { read_unaligned_value::<f64>(Self::storage(this)) }
+    // DCHECK(unsafe_type().is_numeric());
+    // DCHECK_EQ(unsafe_type().numeric_kind(), wasm::NumericKind::F64);
+    pub unsafe fn get_f64(this: *const Self) -> f64 { read_unaligned_value(Self::storage(this)) }
 
     #[inline]
     pub unsafe fn get_s128_raw_bytes(this: *const Self) -> *mut u8 { Self::storage(this) as *mut u8 }
@@ -1521,35 +1539,49 @@ impl WasmGlobalObject {
     #[inline]
     pub unsafe fn get_ref(this: *const Self) -> DirectHandle<Object> {
         // We use this getter for externref, funcref, and stringref.
-        direct_handle_tagged::<TaggedObject, Object>(
+        rt::dcheck!(Self::unsafe_type(this).base.is_ref());
+        direct_handle_tagged::<Object, TaggedObject>(
             CompressedObjectSlot::new(Self::storage(this)).load(),
             Isolate::Current(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_i32(this: *mut Self, value: i32) { write_unaligned_value::<i32>(Self::storage(this), value); }
+    pub unsafe fn set_i32(this: *mut Self, value: i32) {
+        rt::dcheck!(Self::unsafe_type(this).base.is_numeric());
+        rt::dcheck!(Self::unsafe_type(this).base.numeric_kind() == numeric_kind::I32);
+        write_unaligned_value(Self::storage(this), value);
+    }
 
     #[inline]
-    pub unsafe fn set_i64(this: *mut Self, value: isize) { write_unaligned_value::<isize>(Self::storage(this), value); }
+    pub unsafe fn set_i64(this: *mut Self, value: isize) {
+        rt::dcheck!(Self::unsafe_type(this).base.is_numeric());
+        rt::dcheck!(Self::unsafe_type(this).base.numeric_kind() == numeric_kind::I64);
+        write_unaligned_value(Self::storage(this), value);
+    }
 
     #[inline]
-    pub unsafe fn set_f32(this: *mut Self, value: f32) { write_unaligned_value::<f32>(Self::storage(this), value); }
+    pub unsafe fn set_f32(this: *mut Self, value: f32) {
+        rt::dcheck!(Self::unsafe_type(this).base.is_numeric());
+        rt::dcheck!(Self::unsafe_type(this).base.numeric_kind() == numeric_kind::F32);
+        write_unaligned_value(Self::storage(this), value);
+    }
 
     #[inline]
-    pub unsafe fn set_f64(this: *mut Self, value: f64) { write_unaligned_value::<f64>(Self::storage(this), value); }
+    pub unsafe fn set_f64(this: *mut Self, value: f64) {
+        rt::dcheck!(Self::unsafe_type(this).base.is_numeric());
+        rt::dcheck!(Self::unsafe_type(this).base.numeric_kind() == numeric_kind::F64);
+        write_unaligned_value(Self::storage(this), value);
+    }
 
     /// {value} must be an object in Wasm representation.
     #[inline]
     pub unsafe fn set_ref(this: *mut Self, value: DirectHandle<Object>) {
+        rt::dcheck!(Self::unsafe_type(this).base.is_ref());
         let slot = CompressedMaybeObjectSlot::new(Self::storage(this));
         // Use relaxed store (like `FixedArray::set`) to avoid races with concurrent
         // marking.
-        slot.relaxed_store(
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
-                value.deref_object(),
-            ),
-        );
+        slot.relaxed_store(TaggedUnion::from_tagged_object(value.deref_object()));
         WriteBarrier::for_value_object(
             Self::buffer(this).base,
             slot,
@@ -1562,6 +1594,14 @@ impl WasmGlobalObject {
     #[inline]
     pub unsafe fn storage(this: *const Self) -> usize {
         // Quick verification that the returned pointer is within the buffer's data.
+        // DCHECK_LE(unsafe_type().is_ref() ? FixedArray::OffsetOfElementAt(0) : ByteArray::OffsetOfElementAt(0),
+        //     offset() + HEAP_OBJECT_TAG);
+        rt::dcheck!(
+            Self::offset(this)
+                .wrapping_add(HEAP_OBJECT_TAG)
+                .wrapping_add(Self::unsafe_type(this).base.value_kind_size() as i32)
+                <= HeapObject::size(Self::buffer(this).base.arrow())
+        );
         HeapObject::ptr(Self::buffer(this).base.arrow()).wrapping_add(Self::offset(this) as usize)
     }
 }
@@ -1573,7 +1613,7 @@ impl WasmTrustedInstanceData {
     pub unsafe fn set_memory0_start(this: *mut Self, value: *mut u8) {
         // WasmTrustedInstanceData
 
-        write_maybe_unaligned_value::<*mut u8>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::MEMORY0_START_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1585,7 +1625,7 @@ impl WasmTrustedInstanceData {
     /// stores the address of the atomic byte length (std::atomic<size_t>*).
     #[inline]
     pub unsafe fn set_memory0_size_or_address(this: *mut Self, value: usize) {
-        write_maybe_unaligned_value::<usize>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::MEMORY0_SIZE_OR_ADDRESS_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1594,6 +1634,7 @@ impl WasmTrustedInstanceData {
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn managed_native_module(this: *const Self) -> Tagged<TrustedManaged<NativeModule>> {
         TrustedObject::read_protected_pointer_field::<TrustedManaged<NativeModule>>(
             &raw const (*this).base.base,
@@ -1610,15 +1651,16 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_MANAGED_NATIVE_MODULE_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<NativeModule>>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_MANAGED_NATIVE_MODULE_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<NativeModule>>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
@@ -1630,7 +1672,7 @@ impl WasmTrustedInstanceData {
     /// single data structure (for faster access).
     #[inline]
     pub unsafe fn imported_mutable_globals_buffers(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 16>>::load::<Tagged<FixedArray>, 16>(
+        <TaggedField<FixedArray, 16>>::load::<_, 16>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1646,10 +1688,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::IMPORTED_MUTABLE_GLOBALS_BUFFERS_OFFSET as i32,
             ),
             value,
@@ -1664,7 +1707,7 @@ impl WasmTrustedInstanceData {
     /// offset from the buffer's (tagged, uncompressed) pointer.
     #[inline]
     pub unsafe fn imported_mutable_globals_offsets(this: *const Self) -> Tagged<FixedUInt32Array> {
-        <TaggedField<FixedUInt32Array, 20>>::load::<Tagged<FixedUInt32Array>, 20>(
+        <TaggedField<FixedUInt32Array, 20>>::load::<_, 20>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1680,10 +1723,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedUInt32Array>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::IMPORTED_MUTABLE_GLOBALS_OFFSETS_OFFSET as i32,
             ),
             value,
@@ -1693,7 +1737,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn set_jump_table_start(this: *mut Self, value: usize) {
-        write_maybe_unaligned_value::<usize>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::JUMP_TABLE_START_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1703,7 +1747,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn set_hook_on_function_call_address(this: *mut Self, value: usize) {
-        write_maybe_unaligned_value::<usize>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::HOOK_ON_FUNCTION_CALL_ADDRESS_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1713,7 +1757,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn set_tiering_budget_array(this: *mut Self, value: *mut atomic<u32, AtomicBaseTrue<u32>>) {
-        write_maybe_unaligned_value::<*mut atomic<u32, AtomicBaseTrue<u32>>>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::TIERING_BUDGET_ARRAY_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1731,6 +1775,7 @@ impl WasmTrustedInstanceData {
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn memory_bases_and_sizes(this: *const Self) -> Tagged<TrustedFixedAddressArray> {
         TrustedObject::read_protected_pointer_field::<TrustedFixedAddressArray>(
             &raw const (*this).base.base,
@@ -1747,15 +1792,16 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_MEMORY_BASES_AND_SIZES_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedFixedAddressArray>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_MEMORY_BASES_AND_SIZES_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedFixedAddressArray>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
@@ -1774,20 +1820,22 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_SHARED_MEMORY_BACKING_STORES_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedFixedArray>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_SHARED_MEMORY_BACKING_STORES_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedFixedArray>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn shared_memory_backing_stores(this: *const Self) -> Tagged<ProtectedFixedArray> {
         TrustedObject::read_protected_pointer_field::<ProtectedFixedArray>(
             &raw const (*this).base.base,
@@ -1796,6 +1844,7 @@ impl WasmTrustedInstanceData {
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn data_segments(this: *const Self) -> Tagged<TrustedPodArray<WireBytesRef>> {
         TrustedObject::read_protected_pointer_field::<TrustedPodArray<WireBytesRef>>(
             &raw const (*this).base.base,
@@ -1812,22 +1861,23 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_DATA_SEGMENTS_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedPodArray<WireBytesRef>>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_DATA_SEGMENTS_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedPodArray<WireBytesRef>>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn element_segments(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 76>>::load::<Tagged<FixedArray>, 76>(
+        <TaggedField<FixedArray, 76>>::load::<_, 76>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1839,10 +1889,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::ELEMENT_SEGMENTS_OFFSET as i32,
             ),
             value,
@@ -1852,7 +1903,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn set_break_on_entry(this: *mut Self, value: u8) {
-        write_maybe_unaligned_value::<u8>(
+        write_maybe_unaligned_value(
             HeapObject::ptr(&raw const (*this).base.base.base)
                 .wrapping_add(Self::BREAK_ON_ENTRY_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
@@ -1870,8 +1921,9 @@ impl WasmTrustedInstanceData {
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn instance_object(this: *const Self) -> Tagged<WasmInstanceObject> {
-        <TaggedField<WasmInstanceObject, 80>>::load::<Tagged<WasmInstanceObject>, 80>(
+        <TaggedField<WasmInstanceObject, 80>>::load::<_, 80>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1883,10 +1935,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<WasmInstanceObject>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::INSTANCE_OBJECT_OFFSET as i32,
             ),
             value,
@@ -1895,8 +1948,9 @@ impl WasmTrustedInstanceData {
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> {
-        <TaggedField<NativeContext, 84>>::load::<Tagged<NativeContext>, 84>(
+        <TaggedField<NativeContext, 84>>::load::<_, 84>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1908,10 +1962,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<NativeContext>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::NATIVE_CONTEXT_OFFSET as i32,
             ),
             value,
@@ -1921,7 +1976,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn memory_objects(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 88>>::load::<Tagged<FixedArray>, 88>(
+        <TaggedField<FixedArray, 88>>::load::<_, 88>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1933,10 +1988,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::MEMORY_OBJECTS_OFFSET as i32,
             ),
             value,
@@ -1951,10 +2007,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<ByteArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::UNTAGGED_GLOBALS_BUFFER_OFFSET as i32,
             ),
             value,
@@ -1964,7 +2021,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn untagged_globals_buffer(this: *const Self) -> Tagged<ByteArray> {
-        <TaggedField<ByteArray, 92>>::load::<Tagged<ByteArray>, 92>(
+        <TaggedField<ByteArray, 92>>::load::<_, 92>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -1977,10 +2034,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::TAGGED_GLOBALS_BUFFER_OFFSET as i32,
             ),
             value,
@@ -1990,7 +2048,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn tagged_globals_buffer(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 96>>::load::<Tagged<FixedArray>, 96>(
+        <TaggedField<FixedArray, 96>>::load::<_, 96>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -2003,10 +2061,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::TABLES_OFFSET as i32,
             ),
             value,
@@ -2016,13 +2075,14 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn tables(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 100>>::load::<Tagged<FixedArray>, 100>(
+        <TaggedField<FixedArray, 100>>::load::<_, 100>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn dispatch_table0(this: *const Self) -> Tagged<WasmDispatchTable> {
         TrustedObject::read_protected_pointer_field::<WasmDispatchTable>(
             &raw const (*this).base.base,
@@ -2035,20 +2095,22 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_DISPATCH_TABLE0_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<WasmDispatchTable>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_DISPATCH_TABLE0_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<WasmDispatchTable>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn dispatch_tables(this: *const Self) -> Tagged<ProtectedFixedArray> {
         TrustedObject::read_protected_pointer_field::<ProtectedFixedArray>(
             &raw const (*this).base.base,
@@ -2061,20 +2123,22 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_DISPATCH_TABLES_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedFixedArray>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_DISPATCH_TABLES_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedFixedArray>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn dispatch_table_for_imports(this: *const Self) -> Tagged<WasmDispatchTableForImports> {
         TrustedObject::read_protected_pointer_field::<WasmDispatchTableForImports>(
             &raw const (*this).base.base,
@@ -2091,15 +2155,16 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_DISPATCH_TABLE_FOR_IMPORTS_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<WasmDispatchTableForImports>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_DISPATCH_TABLE_FOR_IMPORTS_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<WasmDispatchTableForImports>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
@@ -2117,20 +2182,22 @@ impl WasmTrustedInstanceData {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_TAGS_TABLE_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedFixedArray>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_TAGS_TABLE_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedFixedArray>(value),
+            Tagged::from_tagged(value),
             mode,
         );
     }
 
     #[inline]
+    // DCHECK(has##name());
     pub unsafe fn tags_table(this: *const Self) -> Tagged<TrustedFixedArray> {
         TrustedObject::read_protected_pointer_field::<TrustedFixedArray>(
             &raw const (*this).base.base,
@@ -2140,7 +2207,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn func_refs(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 112>>::load::<Tagged<FixedArray>, 112>(
+        <TaggedField<FixedArray, 112>>::load::<_, 112>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -2152,10 +2219,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::FUNC_REFS_OFFSET as i32,
             ),
             value,
@@ -2165,7 +2233,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn managed_object_maps(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 116>>::load::<Tagged<FixedArray>, 116>(
+        <TaggedField<FixedArray, 116>>::load::<_, 116>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -2177,10 +2245,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::MANAGED_OBJECT_MAPS_OFFSET as i32,
             ),
             value,
@@ -2190,7 +2259,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn feedback_vectors(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 120>>::load::<Tagged<FixedArray>, 120>(
+        <TaggedField<FixedArray, 120>>::load::<_, 120>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -2202,10 +2271,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::FEEDBACK_VECTORS_OFFSET as i32,
             ),
             value,
@@ -2219,10 +2289,11 @@ impl WasmTrustedInstanceData {
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::for_value::<FixedArray>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
+            Tagged::from_ptr(this).base,
             HeapObject::raw_maybe_weak_field(
-                <Tagged<Self>>::from_ptr(this).arrow() as *const HeapObject,
+                Tagged::from_ptr(this).arrow() as *const HeapObject,
                 Self::WELL_KNOWN_IMPORTS_OFFSET as i32,
             ),
             value,
@@ -2232,7 +2303,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn well_known_imports(this: *const Self) -> Tagged<FixedArray> {
-        <TaggedField<FixedArray, 124>>::load::<Tagged<FixedArray>, 124>(
+        <TaggedField<FixedArray, 124>>::load::<_, 124>(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             0,
         )
@@ -2240,27 +2311,24 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn memory_object(this: *const Self, memory_index: i32) -> Tagged<WasmMemoryObject> {
-        cast::<TaggedObject, Tagged<WasmMemoryObject>, WasmMemoryObject, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                Self::memory_objects(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                memory_index as u32,
-            ),
-        )
+        cast::<WasmMemoryObject, Object, _, _>(<TaggedArrayBase<FixedArray, Object>>::get(
+            Self::memory_objects(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            memory_index as u32,
+        ))
     }
 
     #[inline]
     pub unsafe fn memory_base(this: *const Self, memory_index: u32) -> *mut u8 {
-        let bases_and_sizes_length = *SafeHeapObjectSize::value_move(&mut FixedIntegerArrayBase::<
-            usize,
-            TrustedByteArray,
-        >::length::<TrustedFixedArrayBase>(
-            Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
-        ));
-        let _cmp = cmp_eq_impl_8(bases_and_sizes_length % 2, 0);
+        let bases_and_sizes_length =
+            *SafeHeapObjectSize::value_move(&mut FixedIntegerArrayBase::length::<TrustedFixedArrayBase>(
+                Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
+            ));
+        let _cmp = cmp_eq_impl_10(bases_and_sizes_length % 2, 0);
         rt::check!(_cmp, v8_fatal, c"bases_and_sizes_length % 2u == 0u");
         let _cmp = cmp_lt_impl_lhs_u32_u32(memory_index, bases_and_sizes_length / 2);
         rt::check!(_cmp, v8_fatal, c"memory_index < bases_and_sizes_length / 2u");
-        FixedIntegerArrayBase::<usize, TrustedByteArray>::get(
+        // DCHECK_EQ(memory0_start(), reinterpret_cast<uint8_t*>(memory_bases_and_sizes()->get(0)));
+        FixedIntegerArrayBase::get(
             Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
             2u32.wrapping_mul(memory_index),
         ) as *mut u8
@@ -2268,31 +2336,26 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn memory_size(this: *const Self, memory_index: u32) -> usize {
-        let bases_and_sizes_length = *SafeHeapObjectSize::value_move(&mut FixedIntegerArrayBase::<
-            usize,
-            TrustedByteArray,
-        >::length::<TrustedFixedArrayBase>(
-            Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
-        ));
-        let _cmp = cmp_eq_impl_8(bases_and_sizes_length % 2, 0);
+        let bases_and_sizes_length =
+            *SafeHeapObjectSize::value_move(&mut FixedIntegerArrayBase::length::<TrustedFixedArrayBase>(
+                Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
+            ));
+        let _cmp = cmp_eq_impl_10(bases_and_sizes_length % 2, 0);
         rt::check!(_cmp, v8_fatal, c"bases_and_sizes_length % 2u == 0u");
         let _cmp = cmp_lt_impl_lhs_u32_u32(memory_index, bases_and_sizes_length / 2);
         rt::check!(_cmp, v8_fatal, c"memory_index < bases_and_sizes_length / 2u");
-        let size_or_address = FixedIntegerArrayBase::<usize, TrustedByteArray>::get(
+        // DCHECK_EQ(memory0_size_or_address(), memory_bases_and_sizes()->get(1));
+        let size_or_address = FixedIntegerArrayBase::get(
             Self::memory_bases_and_sizes(this).arrow() as *const FixedIntegerArrayBase<usize, TrustedByteArray>,
             2u32.wrapping_mul(memory_index).wrapping_add(1),
         );
-        if *SharedFlag::to_bool(
-            &raw const (*vector::<WasmMemory, allocator<WasmMemory>>::index(
-                &raw const (*Self::module(this)).memories,
-                memory_index as usize,
-            ))
-            .is_shared,
+        if *SharedFlag::to_ref(
+            &raw const (*vector::index(&raw const (*Self::module(this)).memories, memory_index as usize)).is_shared,
         ) {
             if size_or_address == NULL_ADDRESS {
                 return 0;
             }
-            return __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            return __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*(size_or_address as *const atomic<usize, AtomicBaseTrue<usize>>)).base.base,
                 MEMORY_ORDER_SEQ_CST,
             );
@@ -2302,7 +2365,7 @@ impl WasmTrustedInstanceData {
 
     #[inline]
     pub unsafe fn native_module(this: *const Self) -> *mut NativeModule {
-        TrustedManaged::<NativeModule>::unsafe_raw(Self::managed_native_module(this).arrow())
+        TrustedManaged::unsafe_raw(Self::managed_native_module(this).arrow())
     }
 
     #[inline]
@@ -2318,12 +2381,7 @@ impl WasmTrustedInstanceData {
         if i == 0 {
             return Self::dispatch_table0(this);
         }
-        trusted_cast::<
-            TaggedUnion<Union<Smi, TrustedObject>, TaggedObject>,
-            Tagged<WasmDispatchTable>,
-            WasmDispatchTable,
-            Union<Smi, TrustedObject>,
-        >(TaggedArrayBaseProtectedFixedArray::get(
+        trusted_cast::<WasmDispatchTable, Union<Smi, TrustedObject>, _, _>(TaggedArrayBaseProtectedFixedArray::get(
             Self::dispatch_tables(this).arrow() as *const TaggedArrayBaseProtectedFixedArray,
             i,
         ))
@@ -2334,7 +2392,7 @@ impl WasmInstanceObject {
     /// WasmInstanceObject
     #[inline]
     pub unsafe fn trusted_data(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmTrustedInstanceData> {
-        TrustedPointerMember::<WasmTrustedInstanceData>::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+        TrustedPointerMember::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
             &raw const (*this).trusted_data,
             isolate,
         )
@@ -2342,10 +2400,12 @@ impl WasmInstanceObject {
 
     #[inline]
     pub unsafe fn set_trusted_data(this: *mut Self, value: Tagged<WasmTrustedInstanceData>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::store::<
-            Tagged<WasmTrustedInstanceData>,
-            { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base, value, mode);
+        TrustedPointerMember::store::<_, { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).trusted_data,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -2361,7 +2421,7 @@ impl WasmInstanceObject {
             ),
             isolate,
         );
-        trusted_cast::<TaggedObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, Object>(obj)
+        trusted_cast::<WasmTrustedInstanceData, Object, _, _>(obj)
     }
 
     #[inline]
@@ -2369,12 +2429,7 @@ impl WasmInstanceObject {
 
     #[inline]
     pub unsafe fn set_module_object(this: *mut Self, value: Tagged<WasmModuleObject>, mode: WriteBarrierMode) {
-        <TaggedMember<WasmModuleObject>>::store(
-            &raw mut (*this).module_object,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).module_object, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -2382,12 +2437,14 @@ impl WasmInstanceObject {
 
     #[inline]
     pub unsafe fn set_exports_object(this: *mut Self, value: Tagged<JSObject>, mode: WriteBarrierMode) {
-        <TaggedMember<JSObject>>::store(&raw mut (*this).exports_object, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).exports_object, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
 impl ImportedFunctionEntry {
     #[inline]
+    // DCHECK_GE(index, 0);
+    // DCHECK_LT(index, importing_instance_data->module()->num_imported_functions);
     pub unsafe fn new(importing_instance_data: DirectHandle<WasmTrustedInstanceData>, index: i32) -> Self {
         Self { importing_instance_data, index }
     }
@@ -2402,6 +2459,7 @@ impl WasmDispatchTable {
     /// needs a Tagged<T>-wrapped self; spell the accessors out until the barrier
     /// macro is updated.
     #[inline]
+    // DCHECK(has_protected_offheap_data());
     pub unsafe fn protected_offheap_data(this: *const Self) -> Tagged<TrustedManaged<WasmDispatchTableData>> {
         TrustedObject::read_protected_pointer_field::<TrustedManaged<WasmDispatchTableData>>(
             &raw const (*this).base.base,
@@ -2418,15 +2476,15 @@ impl WasmDispatchTable {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_OFFHEAP_DATA_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<WasmDispatchTableData>>(value),
+            Tagged::from_tagged(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_OFFHEAP_DATA_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<WasmDispatchTableData>>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -2455,6 +2513,7 @@ impl WasmDispatchTableForImports {
     /// work on a V8_OBJECT holder; spell the accessors out until the barrier
     /// macro is updated.
     #[inline]
+    // DCHECK(has_protected_offheap_data());
     pub unsafe fn protected_offheap_data(this: *const Self) -> Tagged<TrustedManaged<WasmDispatchTableData>> {
         TrustedObject::read_protected_pointer_field::<TrustedManaged<WasmDispatchTableData>>(
             this as *const TrustedObject,
@@ -2471,15 +2530,16 @@ impl WasmDispatchTableForImports {
         TrustedObject::write_protected_pointer_field(
             this as *mut TrustedObject,
             Self::PROTECTED_OFFHEAP_DATA_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<WasmDispatchTableData>>(value),
+            Tagged::from_tagged(value),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(this as *const TrustedObject),
+            Tagged::from_ptr(this as *const TrustedObject),
             TrustedObject::raw_protected_pointer_field(
                 this as *const TrustedObject,
                 Self::PROTECTED_OFFHEAP_DATA_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<TrustedManaged<WasmDispatchTableData>>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -2497,9 +2557,9 @@ impl WasmDispatchTable {
     #[inline]
     pub unsafe fn offheap_data(this: *const Self) -> *mut WasmDispatchTableData {
         if !Self::has_protected_offheap_data(this) {
-            return std::ptr::null_mut::<WasmDispatchTableData>();
+            return ptr::null_mut();
         }
-        TrustedManaged::<WasmDispatchTableData>::unsafe_raw(Self::protected_offheap_data(this).arrow())
+        TrustedManaged::unsafe_raw(Self::protected_offheap_data(this).arrow())
     }
 }
 
@@ -2507,15 +2567,16 @@ impl WasmDispatchTableForImports {
     #[inline]
     pub unsafe fn offheap_data(this: *const Self) -> *mut WasmDispatchTableData {
         if !Self::has_protected_offheap_data(this) {
-            return std::ptr::null_mut::<WasmDispatchTableData>();
+            return ptr::null_mut();
         }
-        TrustedManaged::<WasmDispatchTableData>::unsafe_raw(Self::protected_offheap_data(this).arrow())
+        TrustedManaged::unsafe_raw(Self::protected_offheap_data(this).arrow())
     }
 }
 
 impl WasmDispatchTable {
     /// Stores all WasmTrustedInstanceData that refer to this WasmDispatchTable.
     #[inline]
+    // DCHECK(has_protected_uses());
     pub unsafe fn protected_uses(this: *const Self) -> Tagged<ProtectedWeakFixedArray> {
         TrustedObject::read_protected_pointer_field::<ProtectedWeakFixedArray>(
             &raw const (*this).base.base,
@@ -2529,15 +2590,15 @@ impl WasmDispatchTable {
         TrustedObject::write_protected_pointer_field(
             &raw mut (*this).base.base,
             Self::PROTECTED_USES_OFFSET as i32,
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedWeakFixedArray>(value),
+            Tagged::from_tagged(value),
         );
         WriteBarrier::for_protected_pointer(
-            <Tagged<TrustedObject>>::from_ptr(&raw const (*this).base.base),
+            Tagged::from_ptr(&raw const (*this).base.base),
             TrustedObject::raw_protected_pointer_field(
                 &raw const (*this).base.base,
                 Self::PROTECTED_USES_OFFSET as i32,
             ),
-            <Tagged<TrustedObject>>::from_tagged::<ProtectedWeakFixedArray>(value),
+            <Tagged<TrustedObject>>::from_tagged(value),
             mode,
         );
     }
@@ -2554,11 +2615,8 @@ impl WasmDispatchTable {
     /// Stores the canonical type of the table.
     #[inline]
     pub unsafe fn set_table_type(this: *mut Self, type_: CanonicalValueType) {
-        HeapObject::write_field::<u32>(
-            &raw const (*this).base.base.base,
-            Self::TABLE_TYPE_OFFSET,
-            type_.base.raw_bit_field(),
-        );
+        rt::dcheck!(type_.is_function_type());
+        HeapObject::write_field(&raw const (*this).base.base.base, Self::TABLE_TYPE_OFFSET, type_.base.raw_bit_field());
     }
 
     #[inline]
@@ -2610,6 +2668,7 @@ impl WasmDispatchTable {
     /// Smi::zero() (if the entry was cleared).
     #[inline]
     pub unsafe fn implicit_arg(this: *const Self, index: i32) -> TaggedObject {
+        rt::dcheck!(index < Self::length(this));
         let implicit_arg = TaggedObject::from_tagged_impl(
             TrustedObject::read_protected_pointer_field::<TrustedObject>(
                 &raw const (*this).base.base,
@@ -2618,6 +2677,8 @@ impl WasmDispatchTable {
             .base
             .base,
         );
+        // DCHECK(is_wasm_trusted_instance_data(implicit_arg) || is_wasm_import_data(implicit_arg) || implicit_arg ==
+        //     Smi::zero());
         implicit_arg
     }
 }
@@ -2627,6 +2688,7 @@ impl WasmDispatchTableForImports {
     /// Smi::zero() (if the entry was cleared).
     #[inline]
     pub unsafe fn implicit_arg(this: *const Self, index: i32) -> TaggedObject {
+        rt::dcheck!(index < Self::length(this));
         let implicit_arg = TaggedObject::from_tagged_impl(
             TrustedObject::read_protected_pointer_field::<TrustedObject>(
                 this as *const TrustedObject,
@@ -2635,6 +2697,8 @@ impl WasmDispatchTableForImports {
             .base
             .base,
         );
+        // DCHECK(is_wasm_trusted_instance_data(implicit_arg) || is_wasm_import_data(implicit_arg) || implicit_arg ==
+        //     Smi::zero());
         implicit_arg
     }
 }
@@ -2642,7 +2706,8 @@ impl WasmDispatchTableForImports {
 impl WasmDispatchTable {
     #[inline]
     pub unsafe fn target(this: *const Self, index: i32) -> WasmCodePointer {
-        if FlagValues::WASM_JITLESS.to_bool() {
+        rt::dcheck!(index < Self::length(this));
+        if FlagValues::WASM_JITLESS.to_value() {
             return INVALID_WASM_CODE_POINTER;
         }
         const { assert!(size_of::<WasmCodePointer>() == size_of::<u32>()) };
@@ -2656,7 +2721,8 @@ impl WasmDispatchTable {
 impl WasmDispatchTableForImports {
     #[inline]
     pub unsafe fn target(this: *const Self, index: i32) -> WasmCodePointer {
-        if FlagValues::WASM_JITLESS.to_bool() {
+        rt::dcheck!(index < Self::length(this));
+        if FlagValues::WASM_JITLESS.to_value() {
             return INVALID_WASM_CODE_POINTER;
         }
         const { assert!(size_of::<WasmCodePointer>() == size_of::<u32>()) };
@@ -2669,6 +2735,7 @@ impl WasmDispatchTableForImports {
 
 impl WasmDispatchTable {
     #[inline]
+    // DCHECK_LT(index, length());
     pub unsafe fn sig(this: *const Self, index: i32) -> CanonicalTypeIndex {
         CanonicalTypeIndex {
             base: TypeIndex {
@@ -2688,6 +2755,7 @@ impl WasmImportData {
     /// start/size for fast API calls, and for tier-up of wasm-to-js wrappers.
     /// This field is null for C-API functions (WasmCapiFunctionData).
     #[inline]
+    // DCHECK(has_importing_instance_data());
     pub unsafe fn importing_instance_data(this: *const Self) -> Tagged<WasmTrustedInstanceData> {
         (*this).protected_importing_instance_data.load()
     }
@@ -2701,7 +2769,7 @@ impl WasmImportData {
         value: Tagged<WasmTrustedInstanceData>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::<WasmTrustedInstanceData, TrustedSpaceCompressionScheme>::store(
+        TaggedMember::store(
             &raw mut (*this).protected_importing_instance_data,
             &raw mut (*this).base.base,
             value,
@@ -2722,7 +2790,7 @@ impl WasmImportData {
     /// This field is null for C-API functions (WasmCapiFunctionData).
     #[inline]
     pub unsafe fn clear_importing_instance_data(this: *mut Self) {
-        TaggedMember::<WasmTrustedInstanceData, TrustedSpaceCompressionScheme>::store(
+        TaggedMember::store(
             &raw mut (*this).protected_importing_instance_data,
             &raw mut (*this).base.base,
             <Tagged<WasmTrustedInstanceData>>::new(),
@@ -2735,7 +2803,7 @@ impl WasmImportData {
 
     #[inline]
     pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
-        <TaggedMember<NativeContext>>::store(&raw mut (*this).native_context, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).native_context, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -2747,22 +2815,17 @@ impl WasmImportData {
         value: TaggedUnion<Union<JSReceiver, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<JSReceiver, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).callable,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).callable, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn set_wrapper_budget(this: *mut Self, value: Tagged<Cell>, mode: WriteBarrierMode) {
-        <TaggedMember<Cell>>::store(&raw mut (*this).wrapper_budget, &raw mut (*this).base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).wrapper_budget, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn sig(this: *const Self) -> *const CanonicalSig {
-        UnalignedValueMember::<usize, 8>::value(&raw const (*this).sig) as *const CanonicalSig
+        UnalignedValueMember::value(&raw const (*this).sig) as *const CanonicalSig
     }
 
     #[inline]
@@ -2802,14 +2865,14 @@ impl WasmInternalFunction {
             this as *mut ExposedTrustedObject,
             AllocationWitness::roots(witness).wasm_internal_function_map(),
         );
-        TaggedMember::<Union<WasmTrustedInstanceData, WasmImportData>, TrustedSpaceCompressionScheme>::construct_with_witness::<TaggedUnion<Union<WasmTrustedInstanceData, WasmImportData>>>(&raw mut (*this).protected_implicit_arg, witness, implicit_arg);
-        <TaggedMember<Union<JSFunction, Undefined>>>::construct_from_read_only::<
-            Undefined,
-            TaggedUnion<Union<JSFunction, Undefined>>,
-        >(&raw mut (*this).external, AllocationWitness::roots(witness).undefined_value());
+        TaggedMember::construct_with_witness(&raw mut (*this).protected_implicit_arg, witness, implicit_arg);
+        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<JSFunction, Undefined>>>(
+            &raw mut (*this).external,
+            AllocationWitness::roots(witness).undefined_value(),
+        );
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).function_index, Smi::from_int(function_index));
         (*this).call_target = call_target;
-        UnalignedValueMember::<usize, 8>::construct(&raw mut (*this).sig, sig as usize);
+        UnalignedValueMember::construct(&raw mut (*this).sig, sig as usize);
         ExposedTrustedObject::init_and_publish(this as *mut ExposedTrustedObject, isolate);
     }
 
@@ -2829,19 +2892,12 @@ impl WasmInternalFunction {
     /// If it is a WasmImportData, its importing_instance_data is returned.
     #[inline]
     pub unsafe fn instance_data(this: *const Self) -> Tagged<WasmTrustedInstanceData> {
-        let arg = <Tagged<TrustedObject>>::from_tagged_union::<Union<WasmTrustedInstanceData, WasmImportData>>(
-            Self::implicit_arg(this),
-        );
+        let arg = <Tagged<TrustedObject>>::from_tagged_union(Self::implicit_arg(this));
         if is_wasm_trusted_instance_data(arg.base) {
-            return trusted_cast::<
-                Tagged<TrustedObject>,
-                Tagged<WasmTrustedInstanceData>,
-                WasmTrustedInstanceData,
-                TrustedObject,
-            >(arg);
+            return trusted_cast::<WasmTrustedInstanceData, TrustedObject, _, _>(arg);
         }
         WasmImportData::importing_instance_data(
-            trusted_cast::<Tagged<TrustedObject>, Tagged<WasmImportData>, WasmImportData, TrustedObject>(arg).arrow(),
+            trusted_cast::<WasmImportData, TrustedObject, _, Tagged<WasmImportData>>(arg).arrow(),
         )
     }
 
@@ -2854,12 +2910,7 @@ impl WasmInternalFunction {
         value: TaggedUnion<Union<JSFunction, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<JSFunction, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).external,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).external, &raw mut (*this).base.base.base, value, mode);
     }
 
     /// For exported Wasm functions: the function index in the defining module;
@@ -2872,7 +2923,7 @@ impl WasmInternalFunction {
 
     #[inline]
     pub unsafe fn sig(this: *const Self) -> *const CanonicalSig {
-        UnalignedValueMember::<usize, 8>::value(&raw const (*this).sig) as *const CanonicalSig
+        UnalignedValueMember::value(&raw const (*this).sig) as *const CanonicalSig
     }
 
     /// The call target (a permanent `WasmCodePointer` table index).
@@ -2890,7 +2941,9 @@ impl WasmFuncRef {
         rtt: Tagged<Map>,
     ) {
         HeapObject::construct_with_witness(this as *mut HeapObject, witness, rtt);
-        TrustedPointerMember::<WasmInternalFunction>::construct(&raw mut (*this).trusted_internal, witness, internal);
+        TrustedPointerMember::construct(&raw mut (*this).trusted_internal, witness, internal);
+        // DCHECK_EQ(WASM_FUNC_REF_TYPE, rtt->instance_type());
+        // DCHECK_EQ(WasmFuncRef::SIZE, rtt->instance_size());
     }
 }
 
@@ -2899,23 +2952,19 @@ rt::forward!(WasmFuncRef as ConstructWithInternal<Tagged<WasmInternalFunction>, 
 impl WasmFuncRef {
     #[inline]
     pub unsafe fn internal(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmInternalFunction> {
-        TrustedPointerMember::<WasmInternalFunction>::load_2::<3>(&raw const (*this).trusted_internal, isolate)
+        TrustedPointerMember::load_2::<3>(&raw const (*this).trusted_internal, isolate)
     }
 }
 
 impl WasmFunctionData {
     /// WasmFunctionData
     #[inline]
+    // DCHECK(has_internal());
     pub unsafe fn internal(this: *const Self) -> Tagged<WasmInternalFunction> { (*this).protected_internal.load() }
 
     #[inline]
     pub unsafe fn set_internal(this: *mut Self, value: Tagged<WasmInternalFunction>, mode: WriteBarrierMode) {
-        TaggedMember::<WasmInternalFunction, TrustedSpaceCompressionScheme>::store(
-            &raw mut (*this).protected_internal,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).protected_internal, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -2923,7 +2972,7 @@ impl WasmFunctionData {
 
     #[inline]
     pub unsafe fn set_func_ref(this: *mut Self, value: Tagged<WasmFuncRef>, mode: WriteBarrierMode) {
-        <TaggedMember<WasmFuncRef>>::store(&raw mut (*this).func_ref, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).func_ref, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -2931,23 +2980,21 @@ impl WasmFunctionData {
 
     #[inline]
     pub unsafe fn set_js_promise_flags(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
-            &raw mut (*this).js_promise_flags,
-            Smi::from_int(value),
-        );
+        TaggedMember::store_no_write_barrier(&raw mut (*this).js_promise_flags, Smi::from_int(value));
     }
 }
 
 impl WasmExportedFunctionData {
     /// WasmExportedFunctionData
     #[inline]
+    // DCHECK(has_instance_data());
     pub unsafe fn instance_data(this: *const Self) -> Tagged<WasmTrustedInstanceData> {
         (*this).protected_instance_data.load()
     }
 
     #[inline]
     pub unsafe fn set_instance_data(this: *mut Self, value: Tagged<WasmTrustedInstanceData>, mode: WriteBarrierMode) {
-        TaggedMember::<WasmTrustedInstanceData, TrustedSpaceCompressionScheme>::store(
+        TaggedMember::store(
             &raw mut (*this).protected_instance_data,
             &raw mut (*this).base.base.base.base,
             value,
@@ -2975,7 +3022,7 @@ impl WasmExportedFunctionData {
 
     #[inline]
     pub unsafe fn set_function_index(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(&raw mut (*this).function_index, Smi::from_int(value));
+        TaggedMember::store_no_write_barrier(&raw mut (*this).function_index, Smi::from_int(value));
     }
 
     #[inline]
@@ -2983,7 +3030,7 @@ impl WasmExportedFunctionData {
 
     #[inline]
     pub unsafe fn set_wrapper_budget(this: *mut Self, value: Tagged<Cell>, mode: WriteBarrierMode) {
-        <TaggedMember<Cell>>::store(&raw mut (*this).wrapper_budget, &raw mut (*this).base.base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).wrapper_budget, &raw mut (*this).base.base.base.base, value, mode);
     }
 
     #[inline]
@@ -2991,10 +3038,7 @@ impl WasmExportedFunctionData {
 
     #[inline]
     pub unsafe fn set_packed_args_size(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_no_write_barrier::<TaggedSmi>(
-            &raw mut (*this).packed_args_size,
-            Smi::from_int(value),
-        );
+        TaggedMember::store_no_write_barrier(&raw mut (*this).packed_args_size, Smi::from_int(value));
     }
 
     #[inline]
@@ -3016,12 +3060,7 @@ impl WasmCapiFunctionData {
 
     #[inline]
     pub unsafe fn set_embedder_data(this: *mut Self, value: Tagged<CppGCManagedBase>, mode: WriteBarrierMode) {
-        <TaggedMember<CppGCManagedBase>>::store(
-            &raw mut (*this).embedder_data,
-            &raw mut (*this).base.base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).embedder_data, &raw mut (*this).base.base.base.base, value, mode);
     }
 }
 
@@ -3062,12 +3101,16 @@ impl WasmTypeInfo {
     }
 
     #[inline]
-    pub unsafe fn supertypes_with_i(this: *const Self, i: i32) -> TaggedObject {
+    // DCHECK_GE(i, 0);
+    // DCHECK_LT(i, supertypes_length());
+    pub unsafe fn supertypes_with_i32(this: *const Self, i: i32) -> TaggedObject {
         (*(Self::supertypes(this) as *const TaggedMember<Object>).offset(i as isize)).load_object()
     }
 
     #[inline]
     pub unsafe fn set_supertypes(this: *mut Self, i: i32, value: TaggedObject, mode: WriteBarrierMode) {
+        rt::dcheck!(i >= 0);
+        rt::dcheck!(i < Self::supertypes_length(this));
         <TaggedMember<Object>>::store_object(
             (Self::supertypes_mut(this) as *mut TaggedMember<Object>).offset(i as isize),
             this as *mut HeapObject,
@@ -3097,7 +3140,7 @@ impl WasmTypeInfo {
 impl WasmContinuationObject {
     #[inline]
     pub unsafe fn set_stack_obj(this: *mut Self, value: Tagged<WasmStackObject>, mode: WriteBarrierMode) {
-        <TaggedMember<WasmStackObject>>::store(&raw mut (*this).stack_obj, this as *mut HeapObject, value, mode);
+        TaggedMember::store(&raw mut (*this).stack_obj, this as *mut HeapObject, value, mode);
     }
 }
 
@@ -3108,7 +3151,7 @@ impl WasmTableObject {
 
     #[inline]
     pub unsafe fn set_entries(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        <TaggedMember<FixedArray>>::store(&raw mut (*this).entries, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).entries, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -3158,7 +3201,7 @@ impl WasmTableObject {
 
     #[inline]
     pub unsafe fn trusted_data(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmTrustedInstanceData> {
-        TrustedPointerMember::<WasmTrustedInstanceData>::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+        TrustedPointerMember::load::<{ WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
             &raw const (*this).trusted_data,
             isolate,
         )
@@ -3166,28 +3209,27 @@ impl WasmTableObject {
 
     #[inline]
     pub unsafe fn set_trusted_data(this: *mut Self, value: Tagged<WasmTrustedInstanceData>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::store::<
-            Tagged<WasmTrustedInstanceData>,
-            { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base, value, mode);
-    }
-
-    #[inline]
-    pub unsafe fn has_trusted_data(this: *const Self) -> bool {
-        !TrustedPointerMember::<WasmTrustedInstanceData>::is_empty(&raw const (*this).trusted_data)
-    }
-
-    #[inline]
-    pub unsafe fn clear_trusted_data(this: *mut Self) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::clear(
+        TrustedPointerMember::store::<_, { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
             &raw mut (*this).trusted_data,
             &raw mut (*this).base.base.base,
+            value,
+            mode,
         );
     }
 
     #[inline]
+    pub unsafe fn has_trusted_data(this: *const Self) -> bool {
+        !TrustedPointerMember::is_empty(&raw const (*this).trusted_data)
+    }
+
+    #[inline]
+    pub unsafe fn clear_trusted_data(this: *mut Self) {
+        TrustedPointerMember::clear(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base);
+    }
+
+    #[inline]
     pub unsafe fn trusted_dispatch_table(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmDispatchTable> {
-        TrustedPointerMember::<WasmDispatchTable>::load::<{ WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG }>(
+        TrustedPointerMember::load::<{ WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG }>(
             &raw const (*this).trusted_dispatch_table,
             isolate,
         )
@@ -3199,10 +3241,12 @@ impl WasmTableObject {
         value: Tagged<WasmDispatchTable>,
         mode: WriteBarrierMode,
     ) {
-        TrustedPointerMember::<WasmDispatchTable>::store::<
-            Tagged<WasmDispatchTable>,
-            { WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_dispatch_table, &raw mut (*this).base.base.base, value, mode);
+        TrustedPointerMember::store::<_, { WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).trusted_dispatch_table,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -3210,7 +3254,7 @@ impl WasmResumeData {
     /// WasmResumeData
     #[inline]
     pub unsafe fn trusted_suspender(this: *const Self, isolate: IsolateForSandbox) -> Tagged<WasmSuspenderObject> {
-        TrustedPointerMember::<WasmSuspenderObject>::load::<{ WASM_SUSPENDER_TRUSTED_POINTER_TAG }>(
+        TrustedPointerMember::load::<{ WASM_SUSPENDER_TRUSTED_POINTER_TAG }>(
             &raw const (*this).trusted_suspender,
             isolate,
         )
@@ -3218,10 +3262,12 @@ impl WasmResumeData {
 
     #[inline]
     pub unsafe fn set_trusted_suspender(this: *mut Self, value: Tagged<WasmSuspenderObject>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<WasmSuspenderObject>::store::<
-            Tagged<WasmSuspenderObject>,
-            { WASM_SUSPENDER_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_suspender, this as *mut HeapObject, value, mode);
+        TrustedPointerMember::store::<_, { WASM_SUSPENDER_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).trusted_suspender,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -3240,16 +3286,12 @@ impl WasmResumeData {
 
 impl WasmSuspenderObject {
     #[inline]
+    // DCHECK(has_parent());
     pub unsafe fn parent(this: *const Self) -> Tagged<Self> { (*this).parent.load() }
 
     #[inline]
     pub unsafe fn set_parent(this: *mut Self, value: Tagged<Self>, mode: WriteBarrierMode) {
-        TaggedMember::<Self, TrustedSpaceCompressionScheme>::store(
-            &raw mut (*this).parent,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).parent, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -3257,7 +3299,7 @@ impl WasmSuspenderObject {
 
     #[inline]
     pub unsafe fn clear_parent(this: *mut Self) {
-        TaggedMember::<Self, TrustedSpaceCompressionScheme>::store(
+        TaggedMember::store(
             &raw mut (*this).parent,
             &raw mut (*this).base.base.base,
             <Tagged<Self>>::new(),
@@ -3274,12 +3316,7 @@ impl WasmSuspenderObject {
         value: TaggedUnion<Union<JSPromise, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<JSPromise, Undefined>>>::store_heap_object_ptr(
-            &raw mut (*this).promise,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).promise, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
@@ -3287,22 +3324,12 @@ impl WasmSuspenderObject {
 
     #[inline]
     pub unsafe fn set_resume(this: *mut Self, value: TaggedUnion<JSObjectOrUndefined>, mode: WriteBarrierMode) {
-        <TaggedMember<JSObjectOrUndefined>>::store_heap_object_ptr(
-            &raw mut (*this).resume,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).resume, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn set_reject(this: *mut Self, value: TaggedUnion<JSObjectOrUndefined>, mode: WriteBarrierMode) {
-        <TaggedMember<JSObjectOrUndefined>>::store_heap_object_ptr(
-            &raw mut (*this).reject,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).reject, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
@@ -3362,16 +3389,20 @@ impl WasmTableObject {
             return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         }
         if Self::is_table64(this) {
-            return optional::from_v(BigInt::as_uint64(
-                cast::<TaggedUnionHeapNumber, Tagged<BigInt>, BigInt, Union4<Smi, HeapNumber, BigInt, Undefined>>(
-                    Self::maximum_length(this),
-                )
+            rt::dcheck!(is_bigint(max));
+            return optional::from_value(BigInt::as_uint64(
+                cast::<BigInt, Union4<Smi, HeapNumber, BigInt, Undefined>, _, Tagged<BigInt>>(Self::maximum_length(
+                    this,
+                ))
                 .arrow(),
-                std::ptr::null_mut::<bool>(),
+                ptr::null_mut(),
             ));
         }
+        rt::dcheck!(is_number(max));
         let value = Object::number_value_object(max);
-        optional::<usize>::from_v_f64(value)
+        rt::dcheck!(0.0 <= value);
+        rt::dcheck!(usize::MAX as f64 >= value);
+        optional::<usize>::from_value_f64(value)
     }
 }
 
@@ -3397,14 +3428,14 @@ impl WasmObject {
         match type_.base.kind() {
             ValueKind::I8 => {
                 let value = *memory::<i8>(field_address);
-                DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                     Smi::from_int(value as i32),
                     isolate,
                 ))
             }
             ValueKind::I16 => {
                 let value = *memory::<i16>(field_address);
-                DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                     Smi::from_int(value as i32),
                     isolate,
                 ))
@@ -3451,7 +3482,7 @@ impl WasmObject {
             }
             ValueKind::Ref | ValueKind::RefNull => {
                 let slot = CompressedObjectSlot::new(field_address);
-                direct_handle_tagged::<TaggedObject, Object>(
+                direct_handle_tagged::<Object, TaggedObject>(
                     slot.load_with_cage_base(PtrComprCageBase::from_isolate(isolate)),
                     isolate,
                 )
@@ -3486,7 +3517,7 @@ impl WasmStruct {
     #[inline]
     pub unsafe fn raw_field_address(this: *mut Self, raw_offset: i32) -> usize {
         let offset = Self::HEADER_SIZE.wrapping_add(raw_offset);
-        field_addr!(<Tagged<Self>>::from_ptr(this), offset as usize)
+        field_addr!(Tagged::from_ptr(this), offset as usize)
     }
 
     /// Returns the ObjectSlot for tagged value at given offset.
@@ -3498,14 +3529,21 @@ impl WasmStruct {
 
     #[inline]
     pub unsafe fn described_rtt(this: *const Self) -> Tagged<Map> {
-        let value = <TaggedField<Map, 8>>::load::<Tagged<Map>, 8>(<Tagged<Self>>::from_ptr(this).base, 0);
+        let value = <TaggedField<Map, 8>>::load::<Tagged<Map>, 8>(Tagged::from_ptr(this).base, 0);
+        rt::dcheck!(StructTypeBase::is_descriptor(
+            Self::gc_safe_type(HeapObject::map(&raw const (*this).base.base.base)) as *const StructTypeBase
+        ));
         value
     }
 
     #[inline]
     pub unsafe fn set_described_rtt(this: *mut Self, value: Tagged<Map>, mode: WriteBarrierMode) {
-        <TaggedField<Map, 8>>::store::<8>(<Tagged<Self>>::from_ptr(this).base, value);
-        WriteBarrier::for_value::<Map>(
+        rt::dcheck!(StructTypeBase::is_descriptor(
+            Self::gc_safe_type(HeapObject::map(&raw const (*this).base.base.base)) as *const StructTypeBase
+        ));
+        <TaggedField<Map, 8>>::store::<8>(Tagged::from_ptr(this).base, value);
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
+        WriteBarrier::for_value(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             HeapObject::raw_maybe_weak_field(
                 TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base).arrow(),
@@ -3522,7 +3560,7 @@ impl WasmCustomMap {
     #[inline]
     pub unsafe fn raw_field_address(this: *mut Self, raw_offset: i32) -> usize {
         let offset = Self::HEADER_SIZE.wrapping_add(raw_offset);
-        field_addr!(<Tagged<Self>>::from_ptr(this), offset as usize)
+        field_addr!(Tagged::from_ptr(this), offset as usize)
     }
 
     /// Returns the ObjectSlot for tagged value at given offset.
@@ -3543,12 +3581,7 @@ impl WasmCustomMap {
         wrapper: TaggedUnion<Union<WasmCustomMapWrapper, Null>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<WasmCustomMapWrapper, Null>>>::store_heap_object_ptr(
-            &raw mut (*this).js_wrapper,
-            &raw mut (*this).base.base,
-            wrapper,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).js_wrapper, &raw mut (*this).base.base, wrapper, mode);
     }
 
     #[inline]
@@ -3562,12 +3595,7 @@ impl WasmCustomMap {
         context: Tagged<NativeContext>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<NativeContext>>::store(
-            &raw mut (*this).native_context_for_wrapper,
-            &raw mut (*this).base.base,
-            context,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).native_context_for_wrapper, &raw mut (*this).base.base, context, mode);
     }
 }
 
@@ -3577,12 +3605,7 @@ impl WasmCustomMapWrapper {
 
     #[inline]
     pub unsafe fn set_wrapped(this: *mut Self, custom_map: Tagged<WasmCustomMap>, mode: WriteBarrierMode) {
-        <TaggedMember<WasmCustomMap>>::store(
-            &raw mut (*this).wrapped,
-            &raw mut (*this).base.base.base,
-            custom_map,
-            mode,
-        );
+        TaggedMember::store(&raw mut (*this).wrapped, &raw mut (*this).base.base.base, custom_map, mode);
     }
 }
 
@@ -3595,8 +3618,8 @@ impl WasmArray {
 
     #[inline]
     pub unsafe fn gc_safe_element_type(map: Tagged<Map>) -> CanonicalValueType {
-        let raw =
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Map::constructor_or_back_pointer(map.arrow()));
+        // DCHECK_EQ(WASM_ARRAY_TYPE, map->instance_type());
+        let raw = cast::<HeapObject, Object, _, TaggedHeapObject>(Map::constructor_or_back_pointer(map.arrow()));
         // The {WasmTypeInfo} might be in the middle of being moved, which is why we
         // can't read its map for a checked cast. But we can rely on its native type
         // pointer being intact in the old location.
@@ -3605,11 +3628,13 @@ impl WasmArray {
     }
 
     #[inline]
+    // DCHECK(!HeapLayout::in_read_only_space(map));
     pub unsafe fn header_size_with_map(map: Tagged<Map>) -> i32 {
         Self::header_size_with_is_shared(SharedFlag::new(HeapLayout::in_writable_shared_space(map.base)))
     }
 
     #[inline]
+    // DCHECK(!HeapLayout::in_read_only_space(this));
     pub unsafe fn header_size(this: *const Self) -> i32 {
         Self::header_size_with_is_shared(SharedFlag::new(HeapLayout::in_writable_shared_space(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
@@ -3620,18 +3645,19 @@ impl WasmArray {
     pub unsafe fn size_for(map: Tagged<Map>, length: i32) -> i32 {
         let element_size = Self::decode_element_size_from_map(map);
         Self::header_size_with_map(map)
-            .wrapping_add(round_up_x_i32(element_size.wrapping_mul(length), TAGGED_SIZE as isize))
+            .wrapping_add(round_up_value_i32(element_size.wrapping_mul(length), TAGGED_SIZE as isize))
     }
 
     #[inline]
     pub unsafe fn size_for_i32(element_size: i32, length: i32, is_shared: SharedFlag) -> i32 {
         Self::header_size_with_is_shared(is_shared)
-            .wrapping_add(round_up_x_i32(element_size.wrapping_mul(length), TAGGED_SIZE as isize))
+            .wrapping_add(round_up_value_i32(element_size.wrapping_mul(length), TAGGED_SIZE as isize))
     }
 
     /// Returns the offset/Address of the element at {index}.
     #[inline]
     pub unsafe fn element_offset(this: *mut Self, index: u32) -> u32 {
+        rt::dcheck!(index <= Self::length(this));
         let element_size = Self::decode_element_size_from_map(HeapObject::map(&raw const (*this).base.base.base));
         (Self::header_size(this) as u32).wrapping_add(index.wrapping_mul(element_size as u32))
     }
@@ -3646,6 +3672,8 @@ impl WasmArray {
     /// Get the {ObjectSlot} corresponding to the element at {index}. Requires that
     /// this is a reference array.
     #[inline]
+    // DCHECK_LE(index, length());
+    // DCHECK(map()->wasm_type_info()->element_type().is_ref());
     pub unsafe fn element_slot(this: *mut Self, index: u32) -> CompressedObjectSlot {
         HeapObject::raw_field(
             &raw const (*this).base.base.base,
@@ -3670,7 +3698,7 @@ impl WasmArray {
         );
         WasmObject::read_value_at(
             isolate,
-            DirectHandle::<HeapObject>::from_direct_handle_wasm_array(array),
+            DirectHandle::from_direct_handle_wasm_array(array),
             element_type,
             Self::element_offset(array.arrow().arrow().arrow(), index),
         )
@@ -3688,7 +3716,7 @@ impl WasmArray {
 impl WasmSuspenderObject {
     #[inline]
     pub unsafe fn stack(this: *const Self) -> *mut StackMemory {
-        UnalignedValueMember::<usize, 8>::value(&raw const (*this).stack) as *mut StackMemory
+        UnalignedValueMember::value(&raw const (*this).stack) as *mut StackMemory
     }
 
     #[inline]
@@ -3747,18 +3775,17 @@ impl WasmTagObject {
 
     #[inline]
     pub unsafe fn set_trusted_data(this: *mut Self, value: Tagged<WasmTrustedInstanceData>, mode: WriteBarrierMode) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::store::<
-            Tagged<WasmTrustedInstanceData>,
-            { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG },
-        >(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base, value, mode);
+        TrustedPointerMember::store::<_, { WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG }>(
+            &raw mut (*this).trusted_data,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn clear_trusted_data(this: *mut Self) {
-        TrustedPointerMember::<WasmTrustedInstanceData>::clear(
-            &raw mut (*this).trusted_data,
-            &raw mut (*this).base.base.base,
-        );
+        TrustedPointerMember::clear(&raw mut (*this).trusted_data, &raw mut (*this).base.base.base);
     }
 }
 
@@ -3778,7 +3805,7 @@ impl WasmSuspendingObject {
 
     #[inline]
     pub unsafe fn set_callable(this: *mut Self, value: Tagged<JSReceiver>, mode: WriteBarrierMode) {
-        <TaggedMember<JSReceiver>>::store(&raw mut (*this).callable, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).callable, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
@@ -3795,12 +3822,7 @@ impl WasmFastApiCallData {
 
     #[inline]
     pub unsafe fn set_cached_map(this: *mut Self, value: TaggedUnionMapWeak, mode: WriteBarrierMode) {
-        <TaggedMember<Union<Null, Weak<Map>>>>::store_heap_object_ptr_3(
-            &raw mut (*this).cached_map,
-            this as *mut HeapObject,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr_3(&raw mut (*this).cached_map, this as *mut HeapObject, value, mode);
     }
 }
 
@@ -3824,7 +3846,7 @@ pub unsafe fn get_used_length(uses: Tagged<ProtectedWeakFixedArray>) -> i32 {
     {
         return 0;
     }
-    cast::<TaggedUnionTrustedObject, TaggedSmi, Smi, Union3<Smi, TrustedObject, Weak<TrustedObject>>>(
+    cast::<Smi, Union3<Smi, TrustedObject, Weak<TrustedObject>>, _, TaggedSmi>(
         TaggedArrayBaseProtectedWeakFixedArray::get(uses.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray, 0),
     )
     .value()
@@ -3836,12 +3858,11 @@ pub unsafe fn set_entry(
     user: Tagged<WasmTrustedInstanceData>,
     table_index: i32,
 ) {
+    rt::dcheck!((slot_index & 1) != 0);
     TaggedArrayBaseProtectedWeakFixedArray::set_value(
         uses.arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
         slot_index as u32,
-        TaggedUnionTrustedObject::from_tagged_weak::<WasmTrustedInstanceData>(make_weak::<WasmTrustedInstanceData>(
-            user,
-        )),
+        TaggedUnionTrustedObject::from_tagged_weak(make_weak(user)),
         DEFAULT_MODE,
     );
     TaggedArrayBaseProtectedWeakFixedArray::set(
@@ -3853,8 +3874,9 @@ pub unsafe fn set_entry(
 
 /// These are two separate functions because GCMole produces bogus warnings
 /// when we return a std::pair<A, B> and call it as `auto [a, b] = ...`.
+// DCHECK(slot_index & 1);
 pub unsafe fn get_instance(uses: Tagged<ProtectedWeakFixedArray>, slot_index: i32) -> Tagged<WasmTrustedInstanceData> {
-    trusted_cast::<TaggedHeapObject, Tagged<WasmTrustedInstanceData>, WasmTrustedInstanceData, HeapObject>(
+    trusted_cast::<WasmTrustedInstanceData, HeapObject, _, _>(
         TaggedArrayBaseProtectedWeakFixedArray::get(
             uses.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
             slot_index as u32,
@@ -3864,8 +3886,9 @@ pub unsafe fn get_instance(uses: Tagged<ProtectedWeakFixedArray>, slot_index: i3
     )
 }
 
+// DCHECK(slot_index & 1);
 pub unsafe fn get_table_index(uses: Tagged<ProtectedWeakFixedArray>, slot_index: i32) -> i32 {
-    cast::<TaggedUnionTrustedObject, TaggedSmi, Smi, Union3<Smi, TrustedObject, Weak<TrustedObject>>>(
+    cast::<Smi, Union3<Smi, TrustedObject, Weak<TrustedObject>>, _, TaggedSmi>(
         TaggedArrayBaseProtectedWeakFixedArray::get(
             uses.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
             slot_index.wrapping_add(1) as u32,
@@ -3880,7 +3903,11 @@ pub unsafe fn copy_entry(
     src: Tagged<ProtectedWeakFixedArray>,
     src_index: i32,
 ) {
+    rt::dcheck!((dst_index & 1) != 0);
+    rt::dcheck!((src_index & 1) != 0);
     // There shouldn't be a reason to copy cleared entries.
+    // DCHECK(is_wasm_trusted_instance_data(src->get(src_index).GetHeapObjectAssumeWeak()));
+    // DCHECK(is_smi(src->get(src_index + 1)));
     TaggedArrayBaseProtectedWeakFixedArray::set_value(
         dst.arrow() as *mut TaggedArrayBaseProtectedWeakFixedArray,
         dst_index as u32,
@@ -3912,7 +3939,7 @@ pub unsafe fn new_wasm_js_object(
 ) -> DirectHandle<JSObject> {
     let mut map = DirectHandle::<Map>::new();
     if !maybe_map.to_handle(&raw mut map) {
-        map = direct_handle_tagged::<Tagged<Map>, Map>(
+        map = direct_handle_tagged::<Map, Tagged<Map>>(
             JSFunction::initial_map(default_constructor.arrow().arrow().arrow()),
             isolate,
         );
@@ -3921,7 +3948,7 @@ pub unsafe fn new_wasm_js_object(
         Isolate::factory(isolate),
         map,
         allocation,
-        MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+        MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ))
 }
@@ -3932,17 +3959,18 @@ impl WasmModuleObject {
         script: DirectHandle<Script>,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
-        let module_object = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(new_wasm_js_object(
+        // DCHECK_EQ(script->type(), Script::Type::Wasm);
+        let module_object = cast::<Self, JSObject, _, DirectHandle<Self>>(new_wasm_js_object(
             isolate,
             maybe_map,
-            DirectHandle::<JSFunction>::from_handle(Isolate::wasm_module_constructor(isolate)),
+            DirectHandle::from_handle(Isolate::wasm_module_constructor(isolate)),
             AllocationType::Young,
         ));
         Self::set_managed_native_module(
             module_object.arrow().arrow().arrow(),
-            cast::<TaggedObject, Tagged<CppGCManaged<NativeModule>>, CppGCManaged<NativeModule>, Object>(
-                Script::wasm_managed_native_module(script.arrow().arrow().arrow()),
-            ),
+            cast::<CppGCManaged<NativeModule>, Object, _, _>(Script::wasm_managed_native_module(
+                script.arrow().arrow().arrow(),
+            )),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_script(module_object.arrow().arrow().arrow(), script.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
@@ -3961,11 +3989,13 @@ impl WasmModuleObject {
     ) -> DirectHandle<String> {
         let name_vec = wire_bytes.sub_vector(ref_.offset() as usize, ref_.end_offset() as usize);
         // UTF8 validation happens at decode time.
+        // DCHECK(unibrow::Utf8::validate_encoding(name_vec.begin(), name_vec.size()));
         let factory = Isolate::factory(isolate);
+        // DCHECK_IMPLIES(shared, !internalize);
         DirectHandle::from_handle(if !matches!(internalize, InternalizeString::NoInternalize) {
             Factory::internalize_utf8_string(
                 factory,
-                string_view::with_s(name_vec.begin() as *const i8, name_vec.size()),
+                string_view::with_value(name_vec.begin() as *const i8, name_vec.size()),
             )
         } else {
             Factory::new_string_from_utf8_u8_unicode_config(
@@ -3987,13 +4017,13 @@ impl WasmModuleObject {
             CppGCManagedPtr<NativeModule>,
             native_module = Self::native_module(module_object.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
         if !(*module).name.is_set() {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_direct_handle(Self::extract_utf8_string_from_module_bytes(
             isolate,
-            NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
+            NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)),
             (*module).name,
             InternalizeString::NoInternalize,
             SharedFlag::new(false),
@@ -4012,12 +4042,11 @@ impl WasmModuleObject {
             CppGCManagedPtr<NativeModule>,
             native_module = Self::native_module(module_object.arrow().arrow().arrow())
         );
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+        // DCHECK_LT(func_index, module->functions.size());
         let name = LazilyGeneratedNames::lookup_function_name(
             &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
-            ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
-                &raw mut native_module,
-            ))),
+            ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module))),
             func_index,
         );
         if !name.is_set() {
@@ -4025,7 +4054,7 @@ impl WasmModuleObject {
         }
         MaybeDirectHandle::from_direct_handle(Self::extract_utf8_string_from_module_bytes(
             isolate,
-            NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module)),
+            NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module)),
             name,
             InternalizeString::NoInternalize,
             SharedFlag::new(false),
@@ -4038,20 +4067,20 @@ impl WasmModuleObject {
     /// Does not allocate, hence gc-safe.
     pub unsafe fn get_raw_function_name(this: *mut Self, func_index: i32) -> ConstVector<u8> {
         if func_index == ANONYMOUS_FUNC_INDEX {
-            return ConstVector::with_data(std::ptr::null::<u8>(), 0);
+            return ConstVector::with_data(ptr::null(), 0);
         }
         rt::scoped!(CppGCManagedPtr<NativeModule>, native_mod = Self::native_module(this));
-        let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_mod));
-        let wire_bytes = ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
-            &raw mut native_mod,
-        )));
+        let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_mod));
+        // DCHECK_GT(module->functions.size(), func_index);
+        let wire_bytes =
+            ModuleWireBytes::new(NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_mod)));
         let name_ref = LazilyGeneratedNames::lookup_function_name(
             &raw mut (*(module as *mut WasmModule)).lazily_generated_names,
             wire_bytes,
             func_index as u32,
         );
         let name = ModuleWireBytes::get_name_or_null(&raw const wire_bytes, name_ref);
-        ConstVector::cast::<i8>(name)
+        ConstVector::cast(name)
     }
 }
 
@@ -4064,18 +4093,12 @@ pub unsafe fn update_dispatch_table_multiple(
 ) {
     let func_index = WasmInternalFunction::function_index(internal.arrow().arrow().arrow());
     if func_index >= 0 {
-        let target_instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-            WasmInternalFunction::instance_data(internal.arrow().arrow().arrow()),
-            isolate,
-        );
+        let target_instance_data =
+            DirectHandle::with_object(WasmInternalFunction::instance_data(internal.arrow().arrow().arrow()), isolate);
         let module = WasmTrustedInstanceData::module(target_instance_data.arrow().arrow().arrow());
-        let _cmp = cmp_lt_impl_lhs_usize(
-            func_index as u32,
-            vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions),
-        );
+        let _cmp = cmp_lt_impl_lhs_usize(func_index as u32, vector::size(&raw const (*module).functions));
         rt::check!(_cmp, v8_fatal, c"static_cast<std::make_unsigned_t<decltype(func_index)>>(func_index) < static_cast<std::make_unsigned_t<decltype(module->functions.size())>>(module->functions.size())");
-        let wasm_function = vector::<WasmFunction, allocator<WasmFunction>>::data(&raw const (*module).functions)
-            .offset(func_index as isize);
+        let wasm_function = vector::data(&raw const (*module).functions).offset(func_index as isize);
         for i in 0..count {
             // V8_ENABLE_DRUMBRAKE
             WasmTableObject::update_dispatch_table_wasm_function(
@@ -4087,13 +4110,11 @@ pub unsafe fn update_dispatch_table_multiple(
             );
         }
     } else {
-        let capi_function = DirectHandle::<WasmCapiFunction>::with_object(
-            cast::<
-                TaggedUnion<Union<JSFunction, Undefined>>,
-                Tagged<WasmCapiFunction>,
-                WasmCapiFunction,
-                Union<JSFunction, Undefined>,
-            >(WasmInternalFunction::external(internal.arrow().arrow().arrow())),
+        rt::dcheck!(-1 == func_index);
+        let capi_function = DirectHandle::with_object(
+            cast::<WasmCapiFunction, Union<JSFunction, Undefined>, _, Tagged<WasmCapiFunction>>(
+                WasmInternalFunction::external(internal.arrow().arrow().arrow()),
+            ),
             isolate,
         );
         for i in 0..count {
@@ -4117,7 +4138,8 @@ impl WasmTableObject {
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
         check!(type_.base.is_ref(), c"type.is_ref()");
-        let entries = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        rt::dcheck!(initial <= max_table_size());
+        let entries = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             initial,
             AllocationType::Young,
@@ -4135,20 +4157,17 @@ impl WasmTableObject {
         let dispatch_table: DirectHandle<WasmDispatchTable> = if is_function_table {
             Factory::new_wasm_dispatch_table(Isolate::factory(isolate), initial as i32, canonical_type)
         } else {
-            DirectHandle::<WasmDispatchTable>::from_handle(Factory::empty_wasm_dispatch_table(Isolate::factory(
-                isolate,
-            )))
+            DirectHandle::from_handle(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate)))
         };
         if is_function_table
             && initial > 0
             && !is_wasm_null(initial_value.deref_object())
             && is_wasm_func_ref(initial_value.deref_object())
         {
-            let internal = DirectHandle::<WasmInternalFunction>::with_object(
+            let internal = DirectHandle::with_object(
                 WasmFuncRef::internal(
-                    cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(initial_value.deref_object())
-                        .arrow(),
-                    IsolateForSandbox::new::<Isolate>(isolate),
+                    cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(initial_value.deref_object()).arrow(),
+                    IsolateForSandbox::new(isolate),
                 ),
                 isolate,
             );
@@ -4161,6 +4180,7 @@ impl WasmTableObject {
         ));
         if has_maximum {
             if matches!(address_type, AddressType::I32) {
+                rt::dcheck!(MAX_UINT32 as usize >= maximum);
                 max = DirectHandleSmi::from_handle_number(FactoryBase::<Factory>::new_number_young(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     maximum as f64,
@@ -4173,11 +4193,11 @@ impl WasmTableObject {
                 ));
             }
         }
-        let table_ctor = DirectHandle::<JSFunction>::with_object(
+        let table_ctor = DirectHandle::with_object(
             Context::wasm_table_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        let table_obj = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(new_wasm_js_object(
+        let table_obj = cast::<Self, JSObject, _, DirectHandle<Self>>(new_wasm_js_object(
             isolate,
             maybe_map,
             table_ctor,
@@ -4196,7 +4216,7 @@ impl WasmTableObject {
         Self::set_current_length(table_obj.arrow().arrow().arrow(), initial as i32);
         Self::set_maximum_length(
             table_obj.arrow().arrow().arrow(),
-            TaggedUnionHeapNumber::from_tagged_union::<Union4<Smi, Undefined, HeapNumber, BigInt>>(max.deref_2()),
+            TaggedUnionHeapNumber::from_tagged_union(max.deref_2()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_raw_type(table_obj.arrow().arrow().arrow(), type_.base.raw_bit_field() as i32);
@@ -4229,9 +4249,9 @@ impl WasmTableObject {
         // Check if growing by {count} is valid.
         const { assert!(V8_MAX_WASM_TABLE_SIZE <= MAX_UINT32 as usize) };
         let mut static_max_size = max_table_size() as usize;
-        let max_size = *min::<usize>(
+        let max_size = *min(
             &raw const static_max_size,
-            &optional::<usize>::value_or_move(
+            &optional::value_or_move(
                 &mut Self::maximum_length_u64(table.arrow().arrow().arrow()),
                 &raw mut static_max_size,
             ),
@@ -4243,6 +4263,7 @@ impl WasmTableObject {
         let new_size = old_size.wrapping_add(count);
         // Even with 2x over-allocation, there should not be an integer overflow.
         const { assert!(V8_MAX_WASM_TABLE_SIZE <= (MAX_INT / 2) as usize) };
+        rt::dcheck!(MAX_INT as u32 >= new_size);
         let old_capacity = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             Self::entries(table.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
@@ -4254,7 +4275,7 @@ impl WasmTableObject {
             grow = grow.min(max_size.wrapping_sub(old_capacity));
             let new_store = Factory::copy_fixed_array_and_grow(
                 Isolate::factory(isolate),
-                direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+                direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
                     Self::entries(table.arrow().arrow().arrow()),
                     isolate,
                 ),
@@ -4263,11 +4284,10 @@ impl WasmTableObject {
             );
             Self::set_entries(table.arrow().arrow().arrow(), new_store.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
-        let has_dispatch_table = !dispatch_table
-            .is_identical_to::<WasmDispatchTable>(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate)));
+        let has_dispatch_table =
+            !dispatch_table.is_identical_to(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate)));
         if has_dispatch_table {
-            let _cmp =
-                cmp_eq_impl_i32_lhs::<u32>(old_size, WasmDispatchTable::length(dispatch_table.arrow().arrow().arrow()));
+            let _cmp = cmp_eq_impl_i32_lhs(old_size, WasmDispatchTable::length(dispatch_table.arrow().arrow().arrow()));
             rt::check!(_cmp, v8_fatal, c"old_size == dispatch_table->length()");
             dispatch_table = WasmDispatchTable::grow(isolate, dispatch_table, new_size);
             Self::set_trusted_dispatch_table(
@@ -4275,6 +4295,7 @@ impl WasmTableObject {
                 dispatch_table.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
+            // DCHECK_EQ(new_size, table->trusted_dispatch_table(isolate)->length());
         }
         // Only update the current length after all allocations of sub-objects
         // (in particular: the new dispatch table) are done, so that heap verification
@@ -4294,10 +4315,10 @@ impl WasmTableObject {
         error_message: *mut *const i8,
     ) -> MaybeDirectHandle<Object> {
         let module: *const WasmModule = if !Self::has_trusted_data(table.arrow().arrow().arrow()) {
-            std::ptr::null::<WasmModule>()
+            ptr::null()
         } else {
             WasmTrustedInstanceData::module(
-                Self::trusted_data(table.arrow().arrow().arrow(), IsolateForSandbox::new::<Isolate>(isolate)).arrow(),
+                Self::trusted_data(table.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
             )
         };
         js_to_wasm_object_wasm_module(
@@ -4331,13 +4352,11 @@ impl WasmTableObject {
             );
             return;
         }
-        let internal = DirectHandle::<WasmInternalFunction>::with_object(
+        let internal = DirectHandle::with_object(
             WasmFuncRef::internal(
-                checked_cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object, (), (), (), (), (), (), false>(
-                    entry.deref_object(),
-                )
-                .arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                checked_cast::<WasmFuncRef, _, _, Tagged<WasmFuncRef>, _, _, _, _, _, _, _>(entry.deref_object())
+                    .arrow(),
+                IsolateForSandbox::new(isolate),
             ),
             isolate,
         );
@@ -4359,10 +4378,11 @@ impl WasmTableObject {
         entry: DirectHandle<Object>,
     ) {
         // Callers need to perform bounds checks, type check, and error handling.
+        // DCHECK(table->is_in_bounds(index));
         // The FixedArray is addressed with int's.
         let entry_index = index as i32;
-        let has_dispatch_table = !dispatch_table
-            .is_identical_to::<WasmDispatchTable>(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate)));
+        let has_dispatch_table =
+            !dispatch_table.is_identical_to(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate)));
         if has_dispatch_table {
             Self::set_function_table_entry(isolate, table, dispatch_table, entry_index, entry);
         } else {
@@ -4376,8 +4396,9 @@ impl WasmTableObject {
     }
 
     pub unsafe fn get(isolate: *mut Isolate, table: DirectHandle<Self>, index: u32) -> DirectHandle<Object> {
-        let entries = DirectHandle::<FixedArray>::with_object(Self::entries(table.arrow().arrow().arrow()), isolate);
+        let entries = DirectHandle::with_object(Self::entries(table.arrow().arrow().arrow()), isolate);
         // Callers need to perform bounds checks and error handling.
+        // DCHECK(table->is_in_bounds(index));
         // The FixedArray is addressed with int's.
         let entry_index = index as i32;
         let entry = DirectHandle::<Object>::with_object_object(
@@ -4397,30 +4418,20 @@ impl WasmTableObject {
             return entry;
         }
         // {entry} is a placeholder for lazy initialization.
-        let tuple = cast::<DirectHandle<Object>, DirectHandle<Tuple2>, Tuple2, Object>(entry);
-        let trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
+        let tuple = cast::<Tuple2, Object, _, DirectHandle<Tuple2>>(entry);
+        let trusted_instance_data = DirectHandle::with_object(
             WasmInstanceObject::trusted_data(
-                checked_cast::<
-                    TaggedObject,
-                    Tagged<WasmInstanceObject>,
-                    WasmInstanceObject,
-                    Object,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    false,
-                >(Tuple2::value1(tuple.arrow().arrow().arrow()))
+                checked_cast::<WasmInstanceObject, _, _, Tagged<WasmInstanceObject>, _, _, _, _, _, _, _>(
+                    Tuple2::value1(tuple.arrow().arrow().arrow()),
+                )
                 .arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                IsolateForSandbox::new(isolate),
             ),
             isolate,
         );
-        let function_index = checked_cast::<TaggedObject, TaggedSmi, Smi, Object, (), (), (), (), (), (), false>(
-            Tuple2::value2(tuple.arrow().arrow().arrow()),
-        )
+        let function_index = checked_cast::<Smi, Object, _, TaggedSmi, _, _, _, _, _, _, _>(Tuple2::value2(
+            tuple.arrow().arrow().arrow(),
+        ))
         .value();
         // Create a WasmInternalFunction and WasmFuncRef for the function if it does
         // not exist yet, and store it in the table.
@@ -4448,6 +4459,9 @@ impl WasmTableObject {
         count: u32,
     ) {
         // Bounds checks must be done by the caller.
+        // DCHECK_LE(start, table->current_length());
+        // DCHECK_LE(count, table->current_length());
+        // DCHECK_LE(start + count, table->current_length());
         for i in 0..count {
             Self::set(isolate, table, dispatch_table, start.wrapping_add(i), entry);
         }
@@ -4456,7 +4470,9 @@ impl WasmTableObject {
 
 /// This should be checked on all code paths that write into WasmDispatchTables.
 pub unsafe fn function_sig_matches_table(sig_id: CanonicalTypeIndex, table_type: CanonicalValueType) -> bool {
+    rt::dcheck!(table_type.base.is_ref());
     // This code will need updating.
+    // DCHECK_EQ(table_type.is_shared(), SharedFlag{false});
     // When in-sandbox data is corrupted, we can't trust the statically
     // checked types; to prevent sandbox escapes, we have to verify actual
     // types before installing the dispatch table entry. There are three
@@ -4487,8 +4503,8 @@ impl WasmTableObject {
         // table to look up the ref.
         // For wasm functions, just pass the target instance data.
         let implicit_arg: DirectHandle<TrustedObject> = if (*func).imported {
-            direct_handle_tagged::<Tagged<TrustedObject>, TrustedObject>(
-                trusted_cast::<TaggedObject, Tagged<TrustedObject>, TrustedObject, Object>(
+            direct_handle_tagged::<TrustedObject, Tagged<TrustedObject>>(
+                trusted_cast::<TrustedObject, Object, _, Tagged<TrustedObject>>(
                     WasmDispatchTableForImports::implicit_arg(
                         WasmTrustedInstanceData::dispatch_table_for_imports(
                             target_instance_data.arrow().arrow().arrow(),
@@ -4520,17 +4536,12 @@ impl WasmTableObject {
             WasmDispatchTable::set_for_wrapper(
                 dispatch_table.arrow().arrow().arrow(),
                 entry_index,
-                checked_cast_tagged::<
-                    TrustedObject,
-                    Tagged<WasmImportData>,
-                    WasmImportData,
-                    CastTraitsWasmImportData,
-                    (),
-                >(implicit_arg.deref()),
-                <shared_ptr<WasmWrapperHandle>>::new_copy(*optional_2::<
-                    shared_ptr<WasmWrapperHandle>,
-                    OptionalMoveBaseWasmWrapperHandle,
-                >::deref_mut(maybe_wrapper)),
+                checked_cast_tagged::<WasmImportData, _, _, CastTraitsWasmImportData, _>(implicit_arg.deref()),
+                shared_ptr::new_copy(
+                    *optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::deref_mut(
+                        maybe_wrapper,
+                    ),
+                ),
                 sig_id,
                 NewOrExistingEntry::ExistingEntry,
             );
@@ -4538,13 +4549,9 @@ impl WasmTableObject {
             WasmDispatchTable::set_for_non_wrapper(
                 dispatch_table.arrow().arrow().arrow(),
                 entry_index,
-                checked_cast_tagged::<
-                    TrustedObject,
-                    Tagged<WasmTrustedInstanceData>,
-                    WasmTrustedInstanceData,
-                    CastTraitsWasmTrustedInstanceData,
-                    (),
-                >(implicit_arg.deref()),
+                checked_cast_tagged::<WasmTrustedInstanceData, _, _, CastTraitsWasmTrustedInstanceData, _>(
+                    implicit_arg.deref(),
+                ),
                 WasmTrustedInstanceData::get_call_target(
                     target_instance_data.arrow().arrow().arrow(),
                     (*func).func_index,
@@ -4561,7 +4568,7 @@ impl WasmTableObject {
         entry_index: i32,
         capi_function: DirectHandle<WasmCapiFunction>,
     ) {
-        let func_data = DirectHandle::<WasmCapiFunctionData>::with_object(
+        let func_data = DirectHandle::with_object(
             SharedFunctionInfo::wasm_capi_function_data(
                 JSFunction::shared(capi_function.arrow().arrow().arrow() as *const JSFunction).arrow(),
             ),
@@ -4570,10 +4577,10 @@ impl WasmTableObject {
         let sig = WasmInternalFunction::sig(
             WasmFunctionData::internal(func_data.arrow().arrow().arrow() as *const WasmFunctionData).arrow(),
         );
+        // DCHECK(wasm::get_type_canonicalizer()->Contains(sig));
         let cache = get_wasm_import_wrapper_cache();
         let kind = ImportCallKind::WasmToCapi;
-        let param_count =
-            Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32;
+        let param_count = Signature::parameter_count(sig as *const Signature<CanonicalValueType>) as i32;
         rt::scoped!(
             shared_ptr<WasmWrapperHandle>,
             wrapper_handle = <WasmWrapperCache<ImportWrapperCacheKey>>::get_compiled(
@@ -4582,14 +4589,12 @@ impl WasmTableObject {
                 ImportWrapperCacheKey::new(kind, sig, param_count, Suspend::NoSuspend)
             )
         );
-        let implicit_arg = trusted_cast::<
-            TaggedUnion<Union<WasmTrustedInstanceData, WasmImportData>>,
-            Tagged<WasmImportData>,
-            WasmImportData,
-            Union<WasmTrustedInstanceData, WasmImportData>,
-        >(WasmInternalFunction::implicit_arg(
-            WasmFunctionData::internal(func_data.arrow().arrow().arrow() as *const WasmFunctionData).arrow(),
-        ));
+        let implicit_arg =
+            trusted_cast::<WasmImportData, Union<WasmTrustedInstanceData, WasmImportData>, _, Tagged<WasmImportData>>(
+                WasmInternalFunction::implicit_arg(
+                    WasmFunctionData::internal(func_data.arrow().arrow().arrow() as *const WasmFunctionData).arrow(),
+                ),
+            );
         sbxcheck!(
             function_sig_matches_table(
                 CanonicalSig::index(sig),
@@ -4602,10 +4607,11 @@ impl WasmTableObject {
             dispatch_table.arrow().arrow().arrow(),
             entry_index,
             implicit_arg,
-            <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+            shared_ptr::new_copy(wrapper_handle),
             CanonicalSig::index(sig),
             NewOrExistingEntry::ExistingEntry,
         );
+        // DCHECK(!v8_flags.wasm_jitless);
     }
 
     pub unsafe fn set_function_table_placeholder(
@@ -4627,14 +4633,14 @@ impl WasmTableObject {
         );
         let tuple = Factory::new_tuple2(
             Isolate::factory(isolate),
-            DirectHandle::<Object>::from_direct_handle_wasm_instance_object(direct_handle_tagged::<
-                Tagged<WasmInstanceObject>,
+            DirectHandle::from_direct_handle_wasm_instance_object(direct_handle_tagged::<
                 WasmInstanceObject,
+                Tagged<WasmInstanceObject>,
             >(
                 WasmTrustedInstanceData::instance_object(trusted_instance_data.arrow().arrow().arrow()),
                 isolate,
             )),
-            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
                 Smi::from_int(func_index),
                 isolate,
             )),
@@ -4655,11 +4661,11 @@ impl WasmSuspendingObject {
         callable: DirectHandle<JSReceiver>,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
-        let suspending_ctor = DirectHandle::<JSFunction>::with_object(
+        let suspending_ctor = DirectHandle::with_object(
             Context::wasm_suspending_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        let suspending_obj = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(new_wasm_js_object(
+        let suspending_obj = cast::<Self, JSObject, _, DirectHandle<Self>>(new_wasm_js_object(
             isolate,
             maybe_map,
             suspending_ctor,
@@ -4681,15 +4687,10 @@ pub unsafe fn set_instance_memory(
 ) {
     let _backing_store = rt::guard(&raw mut backing_store);
     let module = WasmTrustedInstanceData::module(trusted_instance_data.arrow());
-    let memory =
-        vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*module).memories, memory_index as usize);
+    let memory = vector::index(&raw const (*module).memories, memory_index as usize);
     let use_trap_handler = matches!((*memory).bounds_checks, BoundsCheckStrategy::TrapHandler);
     // ArrayBuffers allocated for Wasm do always have a BackingStore.
-    rt::check!(
-        !eq_x::<BackingStore>(backing_store, std::ptr::null_mut::<rt::c_void>()),
-        v8_fatal,
-        c"(backing_store) != nullptr"
-    );
+    rt::check!(!eq_value(backing_store, ptr::null_mut()), v8_fatal, c"(backing_store) != nullptr");
     check!(BackingStore::is_wasm_memory(backing_store.arrow()), c"backing_store->is_wasm_memory()");
     // Wasm modules compiled to use the trap handler don't have bounds checks,
     // so they must have a memory that has guard regions.
@@ -4698,7 +4699,7 @@ pub unsafe fn set_instance_memory(
     // corrupt the contents of other Wasm memories or ArrayBuffers, but having
     // this CHECK in release mode is nice as an additional layer of defense.
     rt::check!(
-        !use_trap_handler || *HasGuardRegions::to_bool(&BackingStore::has_guard_regions(backing_store.arrow())),
+        !use_trap_handler || *HasGuardRegions::to_ref(&BackingStore::has_guard_regions(backing_store.arrow())),
         v8_fatal,
         c"use_trap_handler implies backing_store->has_guard_regions()"
     );
@@ -4713,11 +4714,11 @@ pub unsafe fn set_instance_memory(
     rt::check!(_cmp, v8_fatal, c"byte_length >= memory.min_memory_size");
     let p = &raw const (*memory).is_shared;
     let a = BackingStore::is_shared(backing_store.arrow());
-    let _cmp = cmp_eq_impl_10::<SharedFlagTag, bool>(*p, a);
+    let _cmp = cmp_eq_impl_14(*p, a);
     rt::check!(_cmp, v8_fatal, c"memory.is_shared == backing_store->is_shared()");
     // For shared memories, store the address of the atomic byte_length so that
     // JIT bounds checks and memory.size can observe dynamic growth atomically.
-    let size_or_address: usize = if *SharedFlag::to_bool(&raw const (*memory).is_shared) {
+    let size_or_address: usize = if *SharedFlag::to_ref(&raw const (*memory).is_shared) {
         BackingStore::byte_length_address(backing_store.arrow()) as usize
     } else {
         byte_length
@@ -4735,8 +4736,17 @@ impl WasmMemoryObject {
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
         let _backing_store = rt::guard(&raw mut backing_store);
+        rt::dcheck!(maximum == Self::NO_MAXIMUM || maximum >= 0);
         const { assert!(SPEC_MAX_MEMORY32_PAGES <= MAX_INT as usize) };
         const { assert!(SPEC_MAX_MEMORY64_PAGES <= MAX_INT as usize) };
+        rt::dcheck!(
+            maximum as i128
+                <= if matches!(address_type, AddressType::I64) {
+                    SPEC_MAX_MEMORY64_PAGES
+                } else {
+                    SPEC_MAX_MEMORY32_PAGES
+                } as i128
+        );
         // Note: On serialization, we set up a `WasmMemoryObject` without AB and
         // without backing store; they are created and linked later.
         let byte_size: usize = if backing_store.to_bool() {
@@ -4746,18 +4756,17 @@ impl WasmMemoryObject {
         } else {
             0
         };
-        let managed_backing_store =
-            DirectHandle::<CppGCManaged<BackingStore>>::from_handle(CppGCManaged::<BackingStore>::create(
-                isolate,
-                byte_size,
-                <shared_ptr<BackingStore>>::new_copy(backing_store),
-                AllocationType::Old,
-            ));
-        let memory_ctor = DirectHandle::<JSFunction>::with_object(
+        let managed_backing_store = DirectHandle::from_handle(CppGCManaged::<BackingStore>::create(
+            isolate,
+            byte_size,
+            shared_ptr::new_copy(backing_store),
+            AllocationType::Old,
+        ));
+        let memory_ctor = DirectHandle::with_object(
             Context::wasm_memory_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        let memory_object = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(new_wasm_js_object(
+        let memory_object = cast::<Self, JSObject, _, DirectHandle<Self>>(new_wasm_js_object(
             isolate,
             maybe_map,
             memory_ctor,
@@ -4765,9 +4774,7 @@ impl WasmMemoryObject {
         ));
         Self::set_array_buffer(
             memory_object.arrow().arrow().arrow(),
-            <TaggedUnion<Union<JSArrayBuffer, Undefined>>>::from_tagged_read_only::<Undefined>(
-                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-            ),
+            TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_managed_backing_store(
@@ -4781,19 +4788,20 @@ impl WasmMemoryObject {
         Self::set_padding_for_flags_1(memory_object.arrow().arrow().arrow(), 0);
         Self::set_instances(
             memory_object.arrow().arrow().arrow(),
-            <Tagged<WeakArrayList>>::from_tagged_read_only(
-                ReadOnlyRoots::from_isolate(isolate).empty_weak_array_list(),
-            ),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).empty_weak_array_list()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let mut buffer = DirectHandle::<JSArrayBuffer>::new();
         if maybe_buffer.to_handle(&raw mut buffer) {
+            // DCHECK_EQ(backing_store, buffer->get_backing_store());
+            // DCHECK(!backing_store || buffer->is_shared() == backing_store->is_shared());
             Self::set_new_buffer(isolate, memory_object, buffer);
-        } else if backing_store.to_bool() && *SharedFlag::to_bool(&BackingStore::is_shared(backing_store.arrow())) {
+        } else if backing_store.to_bool() && *SharedFlag::to_ref(&BackingStore::is_shared(backing_store.arrow())) {
             // Only Wasm memory can be shared (in contrast to asm.js memory).
+            // DCHECK(backing_store->is_wasm_memory());
             GlobalBackingStoreRegistry::add_shared_wasm_memory_object(
                 isolate,
-                <shared_ptr<BackingStore>>::new_copy(backing_store),
+                shared_ptr::new_copy(backing_store),
                 memory_object,
             );
         }
@@ -4821,7 +4829,7 @@ impl WasmMemoryObject {
         }
         MaybeDirectHandle::from_direct_handle(Self::make(
             isolate,
-            MaybeDirectHandle::<JSArrayBuffer>::new(),
+            MaybeDirectHandle::new(),
             <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store),
             maximum,
             address_type,
@@ -4837,12 +4845,12 @@ impl WasmMemoryObject {
     ) {
         rt::scoped!(
             shared_ptr<BackingStore>,
-            backing_store = CppGCManagedPtr::<BackingStore>::as_shared_ptr_move(
+            backing_store = CppGCManagedPtr::as_shared_ptr_move(
                 &mut rt::scoped(Self::backing_store(memory.arrow().arrow().arrow())).0
             )
         );
-        if *SharedFlag::to_bool(
-            &raw const (*vector::<WasmMemory, allocator<WasmMemory>>::index(
+        if *SharedFlag::to_ref(
+            &raw const (*vector::index(
                 &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow().arrow().arrow())).memories,
                 memory_index_in_instance as usize,
             ))
@@ -4854,21 +4862,18 @@ impl WasmMemoryObject {
             // Pass 0 as estimated_size because the WasmMemoryObject's
             // CppGCManaged<BackingStore> already accounts for external memory.
             let managed_backing_store =
-                TrustedManaged::<BackingStore>::from(isolate, 0, <shared_ptr<BackingStore>>::new_copy(backing_store));
+                TrustedManaged::<BackingStore>::from(isolate, 0, shared_ptr::new_copy(backing_store));
             TaggedArrayBaseProtectedFixedArray::set_value(
                 WasmTrustedInstanceData::shared_memory_backing_stores(trusted_instance_data.arrow().arrow().arrow())
                     .arrow() as *mut TaggedArrayBaseProtectedFixedArray,
                 memory_index_in_instance,
-                TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<TrustedManaged<BackingStore>>(
-                    managed_backing_store.deref(),
-                ),
+                TaggedUnion::from_tagged(managed_backing_store.deref()),
                 DEFAULT_MODE,
             );
         } else {
             // Shared memories always grow in place, so only non-shared memories need to
             // track their using instances for updating on grow.
-            let mut instances =
-                DirectHandle::<WeakArrayList>::with_object(Self::instances(memory.arrow().arrow().arrow()), isolate);
+            let mut instances = DirectHandle::with_object(Self::instances(memory.arrow().arrow().arrow()), isolate);
             let weak_instance_object = MaybeObjectDirectHandle::weak_tagged(
                 TaggedObject::from_tagged_impl(
                     WasmTrustedInstanceData::instance_object(trusted_instance_data.arrow().arrow().arrow()).base.base,
@@ -4898,8 +4903,8 @@ impl WasmMemoryObject {
     ) {
         let is_shared = JSArrayBuffer::is_shared(new_buffer.arrow().arrow().arrow());
         let is_resizable = JSArrayBuffer::is_resizable_by_js(new_buffer.arrow().arrow().arrow());
-        if *SharedFlag::to_bool(&raw const is_shared) {
-            if *ResizableFlag::to_bool(&raw const is_resizable) {
+        if *SharedFlag::to_ref(&raw const is_shared) {
+            if *ResizableFlag::to_ref(&raw const is_resizable) {
                 // GSABs read the byte length from the backing store. Fix this before
                 // doing any allocation, as allocations can trigger GC and GC will fail
                 // with a DCHECK if a byte length is still set.
@@ -4908,7 +4913,7 @@ impl WasmMemoryObject {
             // Per spec, freeze the buffer. This cannot fail.
             JSReceiver::set_integrity_level(
                 isolate,
-                DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(new_buffer),
+                DirectHandle::from_direct_handle_js_array_buffer(new_buffer),
                 FROZEN,
                 ShouldThrow::DontThrow,
             )
@@ -4918,31 +4923,31 @@ impl WasmMemoryObject {
                 shared_ptr<BackingStore>,
                 backing_store = JSArrayBuffer::get_backing_store(new_buffer.arrow().arrow().arrow())
             );
+            // DCHECK(backing_store->is_wasm_memory());
             GlobalBackingStoreRegistry::add_shared_wasm_memory_object(
                 isolate,
-                <shared_ptr<BackingStore>>::new_copy(backing_store),
+                shared_ptr::new_copy(backing_store),
                 memory,
             );
         }
-        if *ResizableFlag::to_bool(&raw const is_resizable) {
+        if *ResizableFlag::to_ref(&raw const is_resizable) {
             Self::fix_up_resizable_array_buffer(memory.arrow().arrow().arrow(), new_buffer.deref());
         }
         Self::set_array_buffer(
             memory.arrow().arrow().arrow(),
-            <TaggedUnion<Union<JSArrayBuffer, Undefined>>>::from_tagged::<JSArrayBuffer>(new_buffer.deref()),
+            TaggedUnion::from_tagged(new_buffer.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // Memorize a link from the JSArrayBuffer to its owning WasmMemoryObject
         // instance.
-        let symbol =
-            DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+        let symbol = DirectHandle::from_handle(FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_array_buffer(new_buffer),
-            DirectHandle::<Name>::from_direct_handle_symbol(symbol),
-            DirectHandle::<Object>::from_direct_handle_wasm_memory_object(memory),
+            DirectHandle::from_direct_handle_js_array_buffer(new_buffer),
+            DirectHandle::from_direct_handle_symbol(symbol),
+            DirectHandle::from_direct_handle_wasm_memory_object(memory),
             StoreOrigin::MaybeKeyed,
             nothing_should_throw(),
         )
@@ -4954,6 +4959,7 @@ impl WasmMemoryObject {
     /// their buffer start and byte_length address never change.
     pub unsafe fn update_instances(this: *mut Self, isolate: *mut Isolate) {
         // set_instance_memory has an SBXCHECK for this later.
+        // DCHECK(!backing_store()->is_shared());
         let instances = Self::instances(this);
         let instances_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(instances.arrow()));
         for i in 0..instances_len {
@@ -4961,11 +4967,11 @@ impl WasmMemoryObject {
             if elem.base.is_cleared_weak() {
                 continue;
             }
-            let instance_object = cast::<TaggedHeapObject, Tagged<WasmInstanceObject>, WasmInstanceObject, HeapObject>(
+            let instance_object = cast::<WasmInstanceObject, HeapObject, _, Tagged<WasmInstanceObject>>(
                 elem.base.get_heap_object_assume_weak_weak(),
             );
             let trusted_data =
-                WasmInstanceObject::trusted_data(instance_object.arrow(), IsolateForSandbox::new::<Isolate>(isolate));
+                WasmInstanceObject::trusted_data(instance_object.arrow(), IsolateForSandbox::new(isolate));
             // TODO(clemensb): Avoid the iteration by also remembering the memory index
             // if we ever see larger numbers of memories.
             let memory_objects = WasmTrustedInstanceData::memory_objects(trusted_data.arrow());
@@ -4978,13 +4984,11 @@ impl WasmMemoryObject {
                     mem_idx,
                 )
                 .base
-                .eq(<Tagged<Self>>::from_ptr(this).base.base)
+                .eq(Tagged::from_ptr(this).base.base)
                 {
                     set_instance_memory(
                         trusted_data,
-                        CppGCManagedPtr::<BackingStore>::as_shared_ptr_move(
-                            &mut rt::scoped(Self::backing_store(this)).0,
-                        ),
+                        CppGCManagedPtr::as_shared_ptr_move(&mut rt::scoped(Self::backing_store(this)).0),
                         mem_idx,
                     );
                 }
@@ -5008,6 +5012,9 @@ impl WasmMemoryObject {
     ///
     /// Both divergences are impossible for JS-created buffers.
     pub unsafe fn fix_up_resizable_array_buffer(this: *mut Self, new_buffer: Tagged<JSArrayBuffer>) {
+        rt::dcheck!(Self::has_maximum_pages(this));
+        // DCHECK(new_buffer->is_resizable_by_js());
+        // DCHECK_IMPLIES(new_buffer->is_shared(), new_buffer->byte_length_unchecked() == 0);
         // Unlike JS-created resizable buffers, Wasm memories' backing store maximum
         // may differ from the exposed maximum.
         let max_byte_length = (Self::maximum_pages(this) as usize).wrapping_mul(WASM_PAGE_SIZE);
@@ -5025,23 +5032,25 @@ impl WasmMemoryObject {
         mut override_resizable: optional<ResizableFlag>,
     ) -> DirectHandle<JSArrayBuffer> {
         let _backing_store = rt::guard(&raw mut backing_store);
-        let bs_shared = BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store));
+        // DCHECK_EQ(backing_store.raw(), memory_object->backing_store().raw());
+        let bs_shared = BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store));
+        // DCHECK_IMPLIES(override_resizable.has_value(), bs_shared);
         let new_buffer: DirectHandle<JSArrayBuffer>;
-        if *SharedFlag::to_bool(&raw const bs_shared) {
-            new_buffer = DirectHandle::<JSArrayBuffer>::from_handle(Factory::new_js_shared_array_buffer(
+        if *SharedFlag::to_ref(&raw const bs_shared) {
+            new_buffer = DirectHandle::from_handle(Factory::new_js_shared_array_buffer(
                 Isolate::factory(isolate),
-                CppGCManagedPtr::<BackingStore>::as_shared_ptr(&raw mut backing_store),
+                CppGCManagedPtr::as_shared_ptr(&raw mut backing_store),
             ));
             if override_resizable.base.base.base.base.base.has_value() {
                 JSArrayBuffer::set_is_resizable_by_js(
                     new_buffer.arrow().arrow().arrow(),
-                    *optional::<ResizableFlag>::deref_mut(&raw mut override_resizable),
+                    *optional::deref_mut(&raw mut override_resizable),
                 );
             }
         } else {
-            new_buffer = DirectHandle::<JSArrayBuffer>::from_handle(Factory::new_js_array_buffer(
+            new_buffer = DirectHandle::from_handle(Factory::new_js_array_buffer(
                 Isolate::factory(isolate),
-                CppGCManagedPtr::<BackingStore>::as_shared_ptr_move(&raw mut backing_store),
+                CppGCManagedPtr::as_shared_ptr_move(&raw mut backing_store),
                 AllocationType::Young,
             ));
         }
@@ -5059,24 +5068,23 @@ impl WasmMemoryObject {
             CppGCManagedPtr<BackingStore>,
             backing_store = Self::backing_store(memory_object.arrow().arrow().arrow())
         );
+        // DCHECK_NOT_NULL(backing_store);
         let mut maybe_old_buffer = DirectHandle::<JSArrayBuffer>::new();
-        let has_old_buffer =
-            try_cast_union_direct_handle::<Union<JSArrayBuffer, Undefined>, JSArrayBuffer, CastTraitsJSArrayBuffer>(
-                direct_handle_tagged::<TaggedUnion<Union<JSArrayBuffer, Undefined>>, Union<JSArrayBuffer, Undefined>>(
-                    Self::array_buffer(memory_object.arrow().arrow().arrow()),
-                    isolate,
-                ),
-                &raw mut maybe_old_buffer,
-            );
+        let has_old_buffer = try_cast_direct_handle_union::<_, _, TaggedHeapObject, CastTraitsJSArrayBuffer>(
+            direct_handle_tagged::<Union<JSArrayBuffer, Undefined>, TaggedUnion<Union<JSArrayBuffer, Undefined>>>(
+                Self::array_buffer(memory_object.arrow().arrow().arrow()),
+                isolate,
+            ),
+            &raw mut maybe_old_buffer,
+        );
         // Check for maximum memory size.
         // Note: The {wasm::max_mem_pages()} limit is already checked in
         // {BackingStore::copy_wasm_memory}, and is irrelevant for
         // {grow_wasm_memory_in_place} because memory is never allocated with more
         // capacity than that limit.
-        let old_size = BackingStore::byte_length(
-            CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
-            MEMORY_ORDER_SEQ_CST,
-        );
+        let old_size =
+            BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut backing_store), MEMORY_ORDER_SEQ_CST);
+        rt::dcheck!(0 == old_size % WASM_PAGE_SIZE);
         let mut old_pages = old_size / WASM_PAGE_SIZE;
         let mut max_pages = if Self::is_memory64(memory_object.arrow().arrow().arrow()) {
             max_mem64_pages()
@@ -5086,6 +5094,7 @@ impl WasmMemoryObject {
         if Self::has_maximum_pages(memory_object.arrow().arrow().arrow()) {
             max_pages = max_pages.min(Self::maximum_pages(memory_object.arrow().arrow().arrow()) as usize);
         }
+        rt::dcheck!(max_pages >= old_pages);
         if if matches!(mode, GrowMode::GrowTo) {
             pages as usize > max_pages
         } else {
@@ -5094,13 +5103,14 @@ impl WasmMemoryObject {
             return -1;
         }
         let must_grow_in_place =
-            *SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-                &raw mut backing_store,
-            ))) || *HasGuardRegions::to_bool(&BackingStore::has_guard_regions(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
-            )) || *ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
-            )) || pages == 0;
+            *SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store)))
+                || *HasGuardRegions::to_ref(&BackingStore::has_guard_regions(CppGCManagedPtr::arrow_mut(
+                    &raw mut backing_store,
+                )))
+                || *ResizableFlag::to_ref(&BackingStore::is_resizable_by_js(CppGCManagedPtr::arrow_mut(
+                    &raw mut backing_store,
+                )))
+                || pages == 0;
         // Disallow growing unshared memories during API interrupts (such as
         // inspector pauses or debugger stepping). Growing and relocating the memory
         // backing store at this point would invalidate cached memory base pointers in
@@ -5108,17 +5118,15 @@ impl WasmMemoryObject {
         // of unshared memories would invalidate cached memory sizes in compiled loop
         // code.
         if Isolate::is_executing_api_interrupt(isolate)
-            && !*SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-                &raw mut backing_store,
-            )))
+            && !*SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store)))
             && if matches!(mode, GrowMode::GrowTo) { pages as usize > old_pages } else { pages != 0 }
         {
             return -1;
         }
-        let try_grow_in_place = must_grow_in_place || !V8_FLAGS.stress_wasm_memory_moving.to_bool();
+        let try_grow_in_place = must_grow_in_place || !V8_FLAGS.stress_wasm_memory_moving.to_value();
         let mut result_inplace: optional<usize> = if try_grow_in_place {
             BackingStore::grow_wasm_memory_in_place(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
+                CppGCManagedPtr::arrow_mut(&raw mut backing_store),
                 isolate,
                 pages as usize,
                 max_pages,
@@ -5130,29 +5138,29 @@ impl WasmMemoryObject {
         if must_grow_in_place && !result_inplace.base.base.base.base.base.has_value() {
             // There are different limits per platform, thus crash if the correctness
             // fuzzer is running.
-            if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
                 fatal_no_security_impact(c"could not grow wasm memory".as_ptr(), rt::va!());
             }
             return -1;
         }
         if matches!(mode, GrowMode::GrowTo) {
-            old_pages = *optional::<usize>::value_mut(&raw mut result_inplace);
+            // DCHECK(result_inplace.has_value());
+            old_pages = *optional::value_mut(&raw mut result_inplace);
             if old_pages > pages as usize {
                 return old_pages as i32;
             }
             pages = pages.wrapping_sub(old_pages as u32);
         }
         // Handle shared memory first.
-        if *SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-            &raw mut backing_store,
-        ))) {
+        if *SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))) {
+            // DCHECK(result_inplace.has_value());
             BackingStore::broadcast_shared_wasm_memory_grow(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
+                CppGCManagedPtr::arrow_mut(&raw mut backing_store),
                 isolate,
             );
             if pages > 0 {
                 if has_old_buffer
-                    && !*ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(
+                    && !*ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(
                         maybe_old_buffer.arrow().arrow().arrow(),
                     ))
                 {
@@ -5169,8 +5177,8 @@ impl WasmMemoryObject {
                 // avoid triggering too many GCs when growing memory in a loop.
                 CppGCManaged::<BackingStore>::update_estimated_size(
                     Self::managed_backing_store(memory_object.arrow().arrow().arrow()).arrow(),
-                    bit_ceil::<usize>(BackingStore::byte_length(
-                        CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
+                    bit_ceil(BackingStore::byte_length(
+                        CppGCManagedPtr::arrow_mut(&raw mut backing_store),
                         MEMORY_ORDER_RELAXED,
                     )),
                     isolate,
@@ -5180,46 +5188,48 @@ impl WasmMemoryObject {
             // value provided by {grow_wasm_memory_in_place}, to provide the atomic
             // read-modify-write behavior required by the spec.
             // success
-            return *optional::<usize>::value_mut(&raw mut result_inplace) as i32;
+            return *optional::value_mut(&raw mut result_inplace) as i32;
         }
         let new_pages = old_pages.wrapping_add(pages as usize);
         // Check for overflow (should be excluded via {max_pages} above).
+        rt::dcheck!(old_pages <= new_pages);
         // Check if the non-shared memory could grow in-place.
         if result_inplace.base.base.base.base.base.has_value() {
             if has_old_buffer
-                && *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(maybe_old_buffer.arrow().arrow().arrow()))
+                && *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(maybe_old_buffer.arrow().arrow().arrow()))
             {
                 JSArrayBuffer::set_byte_length(
                     maybe_old_buffer.arrow().arrow().arrow(),
                     new_pages.wrapping_mul(WASM_PAGE_SIZE),
                 );
             } else if has_old_buffer {
-                JSArrayBuffer::detach(maybe_old_buffer, true, DirectHandle::<Object>::new()).check();
+                JSArrayBuffer::detach(maybe_old_buffer, true, DirectHandle::new()).check();
                 Self::set_array_buffer(
                     memory_object.arrow().arrow().arrow(),
-                    <TaggedUnion<Union<JSArrayBuffer, Undefined>>>::from_tagged_read_only::<Undefined>(
-                        ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-                    ),
+                    TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
             Self::update_instances(memory_object.arrow().arrow().arrow(), isolate);
+            // DCHECK_EQ(result_inplace.value(), old_pages);
             if pages > 0 {
                 // Report the grown memory size rounded up to the next power of two to
                 // avoid triggering too many GCs when growing memory in a loop.
                 CppGCManaged::<BackingStore>::update_estimated_size(
                     Self::managed_backing_store(memory_object.arrow().arrow().arrow()).arrow(),
-                    bit_ceil::<usize>(BackingStore::byte_length(
-                        CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
+                    bit_ceil(BackingStore::byte_length(
+                        CppGCManagedPtr::arrow_mut(&raw mut backing_store),
                         MEMORY_ORDER_RELAXED,
                     )),
                     isolate,
                 );
             }
             // success
-            return *optional::<usize>::value_mut(&raw mut result_inplace) as i32;
+            return *optional::value_mut(&raw mut result_inplace) as i32;
         }
+        // DCHECK(!has_old_buffer || !maybe_old_buffer->is_resizable_by_js());
         // We should only try growing by copying if we actually grow.
+        rt::dcheck!(old_pages < new_pages);
         // Try allocating a new backing store and copying.
         // To avoid overall quadratic complexity of many small grow operations, we
         // grow by at least 0.5 MB + 12.5% of the existing memory size.
@@ -5230,32 +5240,32 @@ impl WasmMemoryObject {
         // {min_growth} can be bigger than {max_pages}, and in that case we want to
         // cap to {max_pages}.
         let new_capacity = max_pages.min(new_pages.max(min_growth));
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, new_backing_store = BackingStore::copy_wasm_memory(CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store), isolate, new_pages, new_capacity, if Self::is_memory64(memory_object.arrow().arrow().arrow()) { WasmMemoryFlag::WasmMemory64 } else { WasmMemoryFlag::WasmMemory32 }));
+        rt::dcheck!(new_pages <= new_capacity);
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, new_backing_store = BackingStore::copy_wasm_memory(CppGCManagedPtr::arrow_mut(&raw mut backing_store), isolate, new_pages, new_capacity, if Self::is_memory64(memory_object.arrow().arrow().arrow()) { WasmMemoryFlag::WasmMemory64 } else { WasmMemoryFlag::WasmMemory32 }));
         if !new_backing_store.to_bool() {
             // Crash on out-of-memory if the correctness fuzzer is running.
-            if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            if V8_FLAGS.correctness_fuzzer_suppressions.to_value() {
                 fatal_no_security_impact(c"could not grow wasm memory".as_ptr(), rt::va!());
             }
             // Set the non-determinism flag in the WasmEngine.
             WasmEngine::set_had_nondeterminism();
             return -1;
         }
+        // DCHECK_EQ(backing_store.raw(), memory_object->backing_store().raw());
         let new_byte_length = BackingStore::byte_length(new_backing_store.arrow(), MEMORY_ORDER_RELAXED);
         // Report the grown memory size rounded up to the next power of two to avoid
         // triggering too many GCs when growing memory in a loop.
-        CppGCManaged::<BackingStore>::set_managed_object::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
+        CppGCManaged::set_managed_object::<{ TypeIdForManaged::<BackingStore>::VALUE as u32 }>(
             Self::managed_backing_store(memory_object.arrow().arrow().arrow()).arrow(),
             <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut new_backing_store),
             isolate,
-            bit_ceil::<usize>(new_byte_length),
+            bit_ceil(new_byte_length),
         );
         if has_old_buffer {
-            JSArrayBuffer::detach(maybe_old_buffer, true, DirectHandle::<Object>::new()).check();
+            JSArrayBuffer::detach(maybe_old_buffer, true, DirectHandle::new()).check();
             Self::set_array_buffer(
                 memory_object.arrow().arrow().arrow(),
-                <TaggedUnion<Union<JSArrayBuffer, Undefined>>>::from_tagged_read_only::<Undefined>(
-                    ReadOnlyRoots::from_isolate(isolate).undefined_value(),
-                ),
+                TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -5274,19 +5284,20 @@ impl WasmMemoryObject {
                     isolate,
                     memory_object,
                     Self::backing_store(memory_object.arrow().arrow().arrow()),
-                    optional::<ResizableFlag>::new(),
+                    optional::new(),
                 )
             } else {
-                DirectHandle::<JSArrayBuffer>::from_handle(handle::<Tagged<JSArrayBuffer>, JSArrayBuffer>(
-                    cast::<
-                        TaggedUnion<Union<JSArrayBuffer, Undefined>>,
-                        Tagged<JSArrayBuffer>,
-                        JSArrayBuffer,
-                        Union<JSArrayBuffer, Undefined>,
-                    >(Self::array_buffer(memory_object.arrow().arrow().arrow())),
+                DirectHandle::from_handle(handle::<JSArrayBuffer, Tagged<JSArrayBuffer>>(
+                    cast::<JSArrayBuffer, Union<JSArrayBuffer, Undefined>, _, Tagged<JSArrayBuffer>>(
+                        Self::array_buffer(memory_object.arrow().arrow().arrow()),
+                    ),
                     isolate,
                 ))
             };
+        // DCHECK_EQ(memory_object->backing_store(), buffer->get_backing_store());
+        // DCHECK_EQ(memory_object->backing_store()->is_shared(), buffer->is_shared());
+        // DCHECK_EQ(memory_object->backing_store()->is_resizable_by_js().value(), !buffer->is_shared() &&
+        //     buffer->is_resizable_by_js());
         buffer
     }
 
@@ -5298,16 +5309,14 @@ impl WasmMemoryObject {
         new_resizability: ResizableFlag,
     ) -> DirectHandle<JSArrayBuffer> {
         let mut buffer = DirectHandle::<JSArrayBuffer>::new();
-        if try_cast_union_direct_handle::<Union<JSArrayBuffer, Undefined>, JSArrayBuffer, CastTraitsJSArrayBuffer>(
-            direct_handle_tagged::<TaggedUnion<Union<JSArrayBuffer, Undefined>>, Union<JSArrayBuffer, Undefined>>(
+        if try_cast_direct_handle_union::<_, _, TaggedHeapObject, CastTraitsJSArrayBuffer>(
+            direct_handle_tagged::<Union<JSArrayBuffer, Undefined>, TaggedUnion<Union<JSArrayBuffer, Undefined>>>(
                 Self::array_buffer(memory_object.arrow().arrow().arrow()),
                 isolate,
             ),
             &raw mut buffer,
-        ) && eq::<ResizableFlagTag>(
-            JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()),
-            new_resizability,
-        ) {
+        ) && eq(JSArrayBuffer::is_resizable_by_js(buffer.arrow().arrow().arrow()), new_resizability)
+        {
             // The existing AB meets the requirement.
             return buffer;
         }
@@ -5318,37 +5327,28 @@ impl WasmMemoryObject {
         // For shared memory the flag on the backing store is not authoritative.
         // Since the AB is never detached, we just update the AB and use that as the
         // authoritative source of resizability.
-        if *SharedFlag::to_bool(&BackingStore::is_shared(CppGCManagedPtr::<BackingStore>::arrow_mut(
-            &raw mut backing_store,
-        ))) {
+        // DCHECK_IMPLIES(backing_store->is_shared(), !backing_store->is_resizable_by_js());
+        if *SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))) {
             return Self::refresh_buffer(
                 isolate,
                 memory_object,
-                CppGCManagedPtr::<BackingStore>::new_move(&raw mut backing_store),
-                optional::<ResizableFlag>::from_v_ref(new_resizability),
+                CppGCManagedPtr::new_move(&raw mut backing_store),
+                optional::from_value_ref(new_resizability),
             );
         }
         // Potentially update the bit on the backing store and detach the old buffer.
-        if !eq::<ResizableFlagTag>(
-            BackingStore::is_resizable_by_js(CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store)),
-            new_resizability,
-        ) {
+        if !eq(BackingStore::is_resizable_by_js(CppGCManagedPtr::arrow_mut(&raw mut backing_store)), new_resizability) {
             BackingStore::make_wasm_memory_resizable_by_js(
-                CppGCManagedPtr::<BackingStore>::arrow_mut(&raw mut backing_store),
+                CppGCManagedPtr::arrow_mut(&raw mut backing_store),
                 new_resizability,
             );
             if !buffer.is_null() {
-                JSArrayBuffer::detach(buffer, true, DirectHandle::<Object>::new()).check();
+                JSArrayBuffer::detach(buffer, true, DirectHandle::new()).check();
             }
         }
         // Finally make a new buffer which uses the potentially updated bit on the
         // backing store.
-        Self::refresh_buffer(
-            isolate,
-            memory_object,
-            CppGCManagedPtr::<BackingStore>::new_move(&raw mut backing_store),
-            optional::<ResizableFlag>::new(),
-        )
+        Self::refresh_buffer(isolate, memory_object, CppGCManagedPtr::new_move(&raw mut backing_store), optional::new())
     }
 }
 
@@ -5362,7 +5362,7 @@ impl WasmGlobalObject {
         is_mutable: bool,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> MaybeDirectHandle<Self> {
-        let global_ctor = DirectHandle::<JSFunction>::with_object(
+        let global_ctor = DirectHandle::with_object(
             Context::wasm_global_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
@@ -5382,7 +5382,7 @@ impl WasmGlobalObject {
                 );
             } else {
                 offset = MIN_NUM_OFFSET_FROM_TAGGED_BUFFER;
-                let byte_buffer = DirectHandle::<ByteArray>::from_handle(FactoryBase::<Factory>::new_byte_array(
+                let byte_buffer = DirectHandle::from_handle(FactoryBase::<Factory>::new_byte_array(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     type_.base.value_kind_size() as u32,
                     AllocationType::Old,
@@ -5392,7 +5392,7 @@ impl WasmGlobalObject {
                     <PrimitiveArrayBase<ByteArray, u8>>::begin(
                         byte_buffer.arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
                     ),
-                    <PrimitiveArrayBase<ByteArray, u8>>::end(
+                    PrimitiveArrayBase::end(
                         byte_buffer.arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
                     ),
                     &0,
@@ -5401,7 +5401,12 @@ impl WasmGlobalObject {
             }
         }
         // `offset` needs to be within the data part of `buffer`.
-        let global_obj = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(new_wasm_js_object(
+        rt::dcheck!(
+            if type_.base.is_ref() { MIN_REF_OFFSET_FROM_TAGGED_BUFFER } else { MIN_NUM_OFFSET_FROM_TAGGED_BUFFER }
+                <= offset
+        );
+        // DCHECK_LE(offset + type.value_kind_size(), buffer->Size() - HEAP_OBJECT_TAG);
+        let global_obj = cast::<Self, JSObject, _, DirectHandle<Self>>(new_wasm_js_object(
             isolate,
             maybe_map,
             global_ctor,
@@ -5444,9 +5449,9 @@ impl ImportedFunctionEntry {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let import_data = Factory::new_wasm_import_data(
             Isolate::factory(isolate),
-            DirectHandle::<HeapObject>::from_direct_handle_js_receiver(callable),
+            DirectHandle::from_direct_handle_js_receiver(callable),
             suspend,
-            MaybeDirectHandle::<WasmTrustedInstanceData>::from_direct_handle((*this).importing_instance_data),
+            MaybeDirectHandle::from_direct_handle((*this).importing_instance_data),
             sig,
         );
         let dispatch_table = WasmTrustedInstanceData::dispatch_table_for_imports(
@@ -5470,6 +5475,8 @@ impl ImportedFunctionEntry {
         mut wrapper_handle: shared_ptr<WasmWrapperHandle>,
     ) {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+        // DCHECK(!v8_flags.wasm_jitless);
+        // DCHECK_NOT_NULL(wrapper_handle);
         // V8_ENABLE_DRUMBRAKE
         WasmDispatchTableForImports::set_for_wrapper(
             WasmTrustedInstanceData::dispatch_table_for_imports(
@@ -5507,35 +5514,32 @@ impl ImportedFunctionEntry {
     pub unsafe fn maybe_callable(this: *mut Self) -> TaggedObject {
         let data = Self::implicit_arg(this);
         if !is::<
-            TaggedObject,
-            CastTraitsImpl<WasmImportData>,
             Object,
+            _,
+            CastTraitsImpl<WasmImportData>,
             CastTraitsWasmImportData,
             (),
             false,
             (),
             CastTraitsWasmImportData,
             (),
-            false,
-            (),
-            (),
-            (),
-            (),
+            _,
+            _,
+            _,
+            _,
+            _,
         >(data)
         {
             return TaggedObject::new();
         }
-        let import_data = trusted_cast::<TaggedObject, Tagged<WasmImportData>, WasmImportData, Object>(data);
+        let import_data = trusted_cast::<WasmImportData, Object, _, Tagged<WasmImportData>>(data);
         TaggedObject::from_tagged_impl(WasmImportData::callable(import_data.arrow()).base.base)
     }
 
     pub unsafe fn callable(this: *mut Self) -> Tagged<JSReceiver> {
-        cast::<TaggedUnion<Union<JSReceiver, Undefined>>, Tagged<JSReceiver>, JSReceiver, Union<JSReceiver, Undefined>>(
-            WasmImportData::callable(
-                trusted_cast::<TaggedObject, Tagged<WasmImportData>, WasmImportData, Object>(Self::implicit_arg(this))
-                    .arrow(),
-            ),
-        )
+        cast::<JSReceiver, Union<JSReceiver, Undefined>, _, _>(WasmImportData::callable(
+            trusted_cast::<WasmImportData, Object, _, Tagged<WasmImportData>>(Self::implicit_arg(this)).arrow(),
+        ))
     }
 
     pub unsafe fn implicit_arg(this: *mut Self) -> TaggedObject {
@@ -5568,19 +5572,12 @@ impl WasmTrustedInstanceData {
     /// {memory_index}. To read the actual byte length, callers must use
     /// memory_size(index).
     pub unsafe fn set_raw_memory(this: *mut Self, memory_index: u32, mem_start: *mut u8, size_or_address: usize) {
-        let _cmp = cmp_lt_impl_lhs_usize(
-            memory_index,
-            vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*Self::module(this)).memories),
-        );
+        let _cmp = cmp_lt_impl_lhs_usize(memory_index, vector::size(&raw const (*Self::module(this)).memories));
         rt::check!(_cmp, v8_fatal, c"memory_index < module()->memories.size()");
-        if !*SharedFlag::to_bool(
-            &raw const (*vector::<WasmMemory, allocator<WasmMemory>>::index(
-                &raw const (*Self::module(this)).memories,
-                memory_index as usize,
-            ))
-            .is_shared,
+        if !*SharedFlag::to_ref(
+            &raw const (*vector::index(&raw const (*Self::module(this)).memories, memory_index as usize)).is_shared,
         ) {
-            check_le!(size_or_address, (if WasmMemory::is_memory64(vector::<WasmMemory, allocator<WasmMemory>>::index(&raw const (*Self::module(this)).memories, memory_index as usize)) { max_mem64_bytes() } else { max_mem32_bytes() }), c"size_or_address <= module()->memories[memory_index].is_memory64() ? wasm::max_mem64_bytes() : wasm::max_mem32_bytes()");
+            check_le!(size_or_address, (if WasmMemory::is_memory64(vector::index(&raw const (*Self::module(this)).memories, memory_index as usize)) { max_mem64_bytes() } else { max_mem32_bytes() }), c"size_or_address <= module()->memories[memory_index].is_memory64() ? wasm::max_mem64_bytes() : wasm::max_mem32_bytes()");
         } else {
             let _cmp = cmp_ne_impl_usize(size_or_address, NULL_ADDRESS);
             rt::check!(_cmp, v8_fatal, c"size_or_address != kNullAddress");
@@ -5598,17 +5595,17 @@ impl WasmTrustedInstanceData {
                 memory_index,
             )
             .base;
-            check_eq_3!(size_or_address, BackingStore::byte_length_address(TrustedManaged::<BackingStore>::raw(trusted_cast::<TaggedObject, Tagged<TrustedManaged<BackingStore>>, TrustedManaged<BackingStore>, Object>(backing_store_obj).arrow(), DisallowGarbageCollection::new())) as usize, c"size_or_address == reinterpret_cast<Address>( TrustedCast<TrustedManaged<BackingStore>>(backing_store_obj) ->raw(DisallowGarbageCollection{}) ->byte_length_address())");
+            check_eq_3!(size_or_address, BackingStore::byte_length_address(TrustedManaged::raw(trusted_cast::<TrustedManaged<BackingStore>, Object, _, Tagged<TrustedManaged<BackingStore>>>(backing_store_obj).arrow(), DisallowGarbageCollection::new())) as usize, c"size_or_address == reinterpret_cast<Address>( TrustedCast<TrustedManaged<BackingStore>>(backing_store_obj) ->raw(DisallowGarbageCollection{}) ->byte_length_address())");
         }
         // All memory bases and sizes (or addresses of atomic sizes for shared
         // memories) are stored in a TrustedFixedAddressArray.
         let bases_and_sizes = Self::memory_bases_and_sizes(this);
-        FixedIntegerArrayBase::<usize, TrustedByteArray>::set(
+        FixedIntegerArrayBase::set(
             bases_and_sizes.arrow() as *mut FixedIntegerArrayBase<usize, TrustedByteArray>,
             memory_index.wrapping_mul(2),
             mem_start as usize,
         );
-        FixedIntegerArrayBase::<usize, TrustedByteArray>::set(
+        FixedIntegerArrayBase::set(
             bases_and_sizes.arrow() as *mut FixedIntegerArrayBase<usize, TrustedByteArray>,
             memory_index.wrapping_mul(2).wrapping_add(1),
             size_or_address,
@@ -5629,6 +5626,7 @@ impl WasmTrustedInstanceData {
         let _native_module = rt::guard(&raw mut native_module);
         // We don't read the NativeModule from the WasmModuleObject here to guard
         // against swapping attacks.
+        // DCHECK_EQ(native_module.get(), module_object->native_module().raw());
         // Do first allocate all objects that will be stored in instance fields,
         // because otherwise we would have to allocate when the instance is not fully
         // initialized yet, which can lead to heap verification errors.
@@ -5636,7 +5634,7 @@ impl WasmTrustedInstanceData {
         let num_imported_functions = (*module).num_imported_functions;
         let dispatch_table_for_imports =
             Factory::new_wasm_dispatch_table_for_imports(Isolate::factory(isolate), num_imported_functions as i32);
-        let well_known_imports = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let well_known_imports = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             num_imported_functions,
             AllocationType::Young,
@@ -5644,25 +5642,25 @@ impl WasmTrustedInstanceData {
         ));
         let func_refs = FactoryBase::<Factory>::new_fixed_array_with_zeroes::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions) as u32,
+            vector::size(&raw const (*module).functions) as u32,
             AllocationType::Young,
         );
         let num_imported_mutable_globals = (*module).num_imported_mutable_globals;
-        let imported_mutable_globals_buffers = DirectHandle::<FixedArray>::from_handle(FixedArray::make_isolate(
+        let imported_mutable_globals_buffers = DirectHandle::from_handle(FixedArray::make_isolate(
             isolate,
             num_imported_mutable_globals,
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let imported_mutable_globals_offsets = DirectHandle::<FixedUInt32Array>::from_handle(FixedUInt32Array::make(
+        let imported_mutable_globals_offsets = DirectHandle::from_handle(FixedUInt32Array::make(
             isolate,
             num_imported_mutable_globals,
             &mut AllocationType::Young,
         ));
         let data_segments = TrustedPodArray::<WireBytesRef>::make(isolate, (*module).num_declared_data_segments);
         const { assert!(V8_MAX_WASM_MEMORIES < (MAX_INT / 2) as usize) };
-        let num_memories = vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*module).memories) as u32;
-        let memory_objects = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let num_memories = vector::size(&raw const (*module).memories) as u32;
+        let memory_objects = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             num_memories,
             AllocationType::Young,
@@ -5676,19 +5674,15 @@ impl WasmTrustedInstanceData {
             0,
             WASM_FUNC_REF.base.to_canonical_value_type(),
         );
-        let empty_protected_fixed_array = DirectHandle::<ProtectedFixedArray>::from_handle(
-            Factory::empty_protected_fixed_array(Isolate::factory(isolate)),
-        );
-        let has_shared_memory = any_of_wasm_memory(
-            vector::<WasmMemory, allocator<WasmMemory>>::begin(&raw const (*module).memories),
-            vector::<WasmMemory, allocator<WasmMemory>>::end(&raw const (*module).memories),
+        let empty_protected_fixed_array =
+            DirectHandle::from_handle(Factory::empty_protected_fixed_array(Isolate::factory(isolate)));
+        let has_shared_memory = any_of_ptr(
+            vector::begin(&raw const (*module).memories),
+            vector::end(&raw const (*module).memories),
             |mem: *const WasmMemory| *SharedFlag::value(&raw const (*mem).is_shared),
         );
         let shared_memory_backing_stores: DirectHandle<ProtectedFixedArray> = if has_shared_memory {
-            DirectHandle::<ProtectedFixedArray>::from_handle(FactoryBase::<Factory>::new_protected_fixed_array::<
-                Isolate,
-                Heap,
-            >(
+            DirectHandle::from_handle(FactoryBase::<Factory>::new_protected_fixed_array::<Isolate, Heap>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 num_memories,
             ))
@@ -5702,11 +5696,8 @@ impl WasmTrustedInstanceData {
             WasmModuleObject::managed_native_module(module_object.arrow().arrow().arrow()).arrow()
                 as *const CppGCManagedBase,
         );
-        let trusted_managed_native_module = TrustedManaged::<NativeModule>::from(
-            isolate,
-            estimated_size,
-            <shared_ptr<NativeModule>>::new_copy(native_module),
-        );
+        let trusted_managed_native_module =
+            TrustedManaged::<NativeModule>::from(isolate, estimated_size, shared_ptr::new_copy(native_module));
         // Now allocate the WasmTrustedInstanceData.
         // During this step, no more allocations should happen because the instance is
         // incomplete yet, so we should not trigger heap verification at this point.
@@ -5714,20 +5705,20 @@ impl WasmTrustedInstanceData {
         // Some constants:
         let empty_backing_store_buffer = sandbox::empty_backing_store_buffer() as *mut u8;
         let ro_roots = ReadOnlyRoots::from_isolate(isolate);
-        let empty_fixed_array = <Tagged<FixedArray>>::from_tagged_read_only(ro_roots.empty_fixed_array());
+        let empty_fixed_array = Tagged::from_tagged_read_only(ro_roots.empty_fixed_array());
         Self::set_untagged_globals_buffer(
             trusted_data.arrow().arrow().arrow(),
-            <Tagged<ByteArray>>::from_tagged_read_only(ro_roots.empty_byte_array()),
+            Tagged::from_tagged_read_only(ro_roots.empty_byte_array()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_tagged_globals_buffer(
             trusted_data.arrow().arrow().arrow(),
-            <Tagged<FixedArray>>::from_tagged_read_only(ro_roots.empty_fixed_array()),
+            Tagged::from_tagged_read_only(ro_roots.empty_fixed_array()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_tables(
             trusted_data.arrow().arrow().arrow(),
-            <Tagged<FixedArray>>::from_tagged_read_only(ro_roots.empty_fixed_array()),
+            Tagged::from_tagged_read_only(ro_roots.empty_fixed_array()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_dispatch_table_for_imports(
@@ -5830,12 +5821,12 @@ impl WasmTrustedInstanceData {
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         for i in 0..num_memories {
-            FixedIntegerArrayBase::<usize, TrustedByteArray>::set(
+            FixedIntegerArrayBase::set(
                 memory_bases_and_sizes.arrow().arrow().arrow() as *mut FixedIntegerArrayBase<usize, TrustedByteArray>,
                 2u32.wrapping_mul(i),
                 empty_backing_store_buffer as usize,
             );
-            FixedIntegerArrayBase::<usize, TrustedByteArray>::set(
+            FixedIntegerArrayBase::set(
                 memory_bases_and_sizes.arrow().arrow().arrow() as *mut FixedIntegerArrayBase<usize, TrustedByteArray>,
                 2u32.wrapping_mul(i).wrapping_add(1),
                 0,
@@ -5845,14 +5836,13 @@ impl WasmTrustedInstanceData {
         // initialized.
         ExposedTrustedObject::publish(trusted_data.arrow().arrow().arrow() as *mut ExposedTrustedObject, isolate);
         // Allocate the WasmInstanceObject (JS wrapper).
-        let instance_cons = DirectHandle::<JSFunction>::with_object(
+        let instance_cons = DirectHandle::with_object(
             Context::wasm_instance_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
-        let instance_object =
-            cast::<DirectHandle<JSObject>, DirectHandle<WasmInstanceObject>, WasmInstanceObject, JSObject>(
-                new_wasm_js_object(isolate, maybe_instance_map, instance_cons, AllocationType::Old),
-            );
+        let instance_object = cast::<WasmInstanceObject, JSObject, _, DirectHandle<WasmInstanceObject>>(
+            new_wasm_js_object(isolate, maybe_instance_map, instance_cons, AllocationType::Old),
+        );
         WasmInstanceObject::set_trusted_data(
             instance_object.arrow().arrow().arrow(),
             trusted_data.deref(),
@@ -5879,16 +5869,14 @@ impl WasmTrustedInstanceData {
         // since they cannot be used (since the validator checks that number of
         // declared data segments when validating the memory.init and memory.drop
         // instructions).
+        // DCHECK(num_data_segments == 0 || num_data_segments == module->data_segments.size());
         for i in 0..num_data_segments {
-            let segment = vector::<WasmDataSegment, allocator<WasmDataSegment>>::index(
-                &raw const (*module).data_segments,
-                i as usize,
-            );
+            let segment = vector::index(&raw const (*module).data_segments, i as usize);
             // Set the active segments to being already dropped, since memory.init on
             // a dropped passive segment and an active segment have the same
             // behavior.
             let length: u32 = if (*segment).active { 0 } else { (*segment).source.length() };
-            PodArrayBase::<WireBytesRef, TrustedByteArray>::set(
+            PodArrayBase::set(
                 Self::data_segments(this).arrow() as *mut PodArrayBase<WireBytesRef, TrustedByteArray>,
                 i,
                 &WireBytesRef::with_offset((*segment).source.offset(), length),
@@ -5905,7 +5893,7 @@ impl WasmTrustedInstanceData {
                 func_index as i32,
             );
         }
-        if FlagValues::WASM_JITLESS.to_bool() {
+        if FlagValues::WASM_JITLESS.to_value() {
             return INVALID_WASM_CODE_POINTER;
         }
         NativeModule::get_code_pointer_handle(native_module, func_index as i32)
@@ -5926,24 +5914,20 @@ impl WasmTrustedInstanceData {
         ));
         check_lt_2!(table_dst_index, table_len, c"table_dst_index < table_len");
         check_lt_2!(table_src_index, table_len, c"table_src_index < table_len");
-        let table_dst = direct_handle_tagged::<Tagged<WasmTableObject>, WasmTableObject>(
-            cast::<TaggedObject, Tagged<WasmTableObject>, WasmTableObject, Object>(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    table_dst_index,
-                ),
-            ),
+        let table_dst = direct_handle_tagged::<WasmTableObject, Tagged<WasmTableObject>>(
+            cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                table_dst_index,
+            )),
             isolate,
         );
-        let table_src = direct_handle_tagged::<Tagged<WasmTableObject>, WasmTableObject>(
-            cast::<TaggedObject, Tagged<WasmTableObject>, WasmTableObject, Object>(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    table_src_index,
-                ),
-            ),
+        let table_src = direct_handle_tagged::<WasmTableObject, Tagged<WasmTableObject>>(
+            cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                table_src_index,
+            )),
             isolate,
         );
         let max_dst = WasmTableObject::current_length(table_dst.arrow().arrow().arrow()) as u32;
@@ -5956,7 +5940,7 @@ impl WasmTrustedInstanceData {
         if (dst == src && table_dst_index == table_src_index) || count == 0 {
             return true;
         }
-        let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
+        let dispatch_table = DirectHandle::with_object(
             Self::dispatch_table(trusted_instance_data.arrow().arrow().arrow(), table_dst_index),
             isolate,
         );
@@ -5989,14 +5973,12 @@ impl WasmTrustedInstanceData {
         src: u32,
         count: u32,
     ) -> optional<MessageTemplate> {
-        let table_object = DirectHandle::<WasmTableObject>::with_object(
-            cast::<TaggedObject, Tagged<WasmTableObject>, WasmTableObject, Object>(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
-                        as *const TaggedArrayBase<FixedArray, Object>,
-                    table_index,
-                ),
-            ),
+        let table_object = DirectHandle::with_object(
+            cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
+                Self::tables(trusted_instance_data.arrow().arrow().arrow()).arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
+                table_index,
+            )),
             isolate,
         );
         // If needed, try to lazily initialize the element segment.
@@ -6009,8 +5991,8 @@ impl WasmTrustedInstanceData {
         if opt_error.base.base.base.base.base.has_value() {
             return opt_error;
         }
-        let elem_segment = DirectHandle::<FixedArray>::with_object(
-            cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let elem_segment = DirectHandle::with_object(
+            cast::<FixedArray, Object, _, Tagged<FixedArray>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 Self::element_segments(trusted_instance_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 segment_index,
@@ -6022,7 +6004,7 @@ impl WasmTrustedInstanceData {
             count as usize,
             WasmTableObject::current_length(table_object.arrow().arrow().arrow()) as usize,
         ) {
-            return optional::from_v(MessageTemplate::WasmTrapTableOutOfBounds);
+            return optional::from_value(MessageTemplate::WasmTrapTableOutOfBounds);
         }
         if !is_in_bounds_usize(
             src as usize,
@@ -6031,9 +6013,9 @@ impl WasmTrustedInstanceData {
                 elem_segment.arrow().arrow().arrow() as *const FixedArrayBase
             )) as usize,
         ) {
-            return optional::from_v(MessageTemplate::WasmTrapElementSegmentOutOfBounds);
+            return optional::from_value(MessageTemplate::WasmTrapElementSegmentOutOfBounds);
         }
-        let dispatch_table = DirectHandle::<WasmDispatchTable>::with_object(
+        let dispatch_table = DirectHandle::with_object(
             Self::dispatch_table(trusted_instance_data.arrow().arrow().arrow(), table_index),
             isolate,
         );
@@ -6043,7 +6025,7 @@ impl WasmTrustedInstanceData {
                 table_object,
                 dispatch_table,
                 (dst as usize + i) as u32,
-                direct_handle_tagged::<TaggedObject, Object>(
+                direct_handle_tagged::<Object, TaggedObject>(
                     <TaggedArrayBase<FixedArray, Object>>::get(
                         elem_segment.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         (src as usize + i) as u32,
@@ -6066,7 +6048,7 @@ impl WasmTrustedInstanceData {
         if HeapObject::is_smi_object(val) {
             return false;
         }
-        *result = cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(val);
+        *result = cast::<WasmFuncRef, Object, _, _>(val);
         true
     }
 }
@@ -6079,9 +6061,10 @@ pub unsafe fn create_exported_function(
     internal_function: DirectHandle<WasmInternalFunction>,
     trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
 ) -> DirectHandle<WasmExportedFunction> {
+    // DCHECK_EQ(func_ref->internal(isolate), *internal_function);
     let sig = WasmInternalFunction::sig(internal_function.arrow().arrow().arrow());
     let wrapper_code = WasmExportedFunction::get_wrapper(isolate, sig);
-    let arity = Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32;
+    let arity = Signature::parameter_count(sig as *const Signature<CanonicalValueType>) as i32;
     WasmExportedFunction::make(
         isolate,
         trusted_instance_data,
@@ -6109,9 +6092,7 @@ impl WasmTrustedInstanceData {
     ) -> DirectHandle<WasmFuncRef> {
         let _cmp = cmp_lt_impl_lhs_usize(
             function_index as u32,
-            vector::<WasmFunction, allocator<WasmFunction>>::size(
-                &raw const (*Self::module(trusted_instance_data.arrow().arrow().arrow())).functions,
-            ),
+            vector::size(&raw const (*Self::module(trusted_instance_data.arrow().arrow().arrow())).functions),
         );
         rt::check!(_cmp, v8_fatal, c"static_cast<std::make_unsigned_t<decltype(function_index)>>(function_index) < static_cast<std::make_unsigned_t<decltype(trusted_instance_data->module()->functions.size())>>(trusted_instance_data->module()->functions.size())");
         let mut existing_func_ref = <Tagged<WasmFuncRef>>::new();
@@ -6123,18 +6104,14 @@ impl WasmTrustedInstanceData {
             // Note: if {precreate_external}, we could add a check here that the
             // WasmExportedFunction exists as well. It's fine to skip that check on
             // this fast path, as {get_or_create_external} will do what's necessary.
-            return direct_handle_tagged::<Tagged<WasmFuncRef>, WasmFuncRef>(existing_func_ref, isolate);
+            return direct_handle_tagged::<WasmFuncRef, Tagged<WasmFuncRef>>(existing_func_ref, isolate);
         }
         let module = Self::module(trusted_instance_data.arrow().arrow().arrow());
         let is_import = function_index < (*module).num_imported_functions as i32;
-        let sig_id = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
-            &raw const (*module).functions,
-            function_index as usize,
-        ))
-        .sig_index;
+        let sig_id = (*vector::index(&raw const (*module).functions, function_index as usize)).sig_index;
         let implicit_arg: DirectHandle<TrustedObject> = if is_import {
-            direct_handle_tagged::<Tagged<TrustedObject>, TrustedObject>(
-                trusted_cast::<TaggedObject, Tagged<TrustedObject>, TrustedObject, Object>(
+            direct_handle_tagged::<TrustedObject, Tagged<TrustedObject>>(
+                trusted_cast::<TrustedObject, Object, _, Tagged<TrustedObject>>(
                     WasmDispatchTableForImports::implicit_arg(
                         Self::dispatch_table_for_imports(trusted_instance_data.arrow().arrow().arrow()).arrow(),
                         function_index,
@@ -6154,11 +6131,11 @@ impl WasmTrustedInstanceData {
         // another `WasmTrustedInstanceData`.
         if is_import {
             let mut import_data = <Tagged<WasmImportData>>::new();
-            sbxcheck!(try_cast_tagged::<TrustedObject, TaggedHeapObject, Tagged<WasmImportData>, WasmImportData, CastTraitsWasmImportData, ()>(implicit_arg.deref(), &raw mut import_data) && WasmImportData::has_importing_instance_data(import_data.arrow()) && WasmImportData::importing_instance_data(import_data.arrow()).base.base.eq(trusted_instance_data.deref().base.base) && WasmImportData::sig(import_data.arrow()) == sig, c"TryCast<WasmImportData>(*implicit_arg, &import_data) && import_data->has_importing_instance_data() && import_data->importing_instance_data() == *trusted_instance_data && import_data->sig() == sig");
+            sbxcheck!(try_cast_tagged::<WasmImportData, _, _, _, CastTraitsWasmImportData, _>(implicit_arg.deref(), &raw mut import_data) && WasmImportData::has_importing_instance_data(import_data.arrow()) && WasmImportData::importing_instance_data(import_data.arrow()).base.base.eq(trusted_instance_data.deref().base.base) && WasmImportData::sig(import_data.arrow()) == sig, c"TryCast<WasmImportData>(*implicit_arg, &import_data) && import_data->has_importing_instance_data() && import_data->importing_instance_data() == *trusted_instance_data && import_data->sig() == sig");
         }
         // TODO(14034): Create funcref RTTs lazily?
-        let rtt = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 Self::managed_object_maps(trusted_instance_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 sig_id.base.index,
@@ -6197,12 +6174,7 @@ impl WasmInternalFunction {
         if is_undefined(Self::external(this).base) {
             return false;
         }
-        *result = cast::<
-            TaggedUnion<Union<JSFunction, Undefined>>,
-            Tagged<JSFunction>,
-            JSFunction,
-            Union<JSFunction, Undefined>,
-        >(Self::external(this));
+        *result = cast::<JSFunction, Union<JSFunction, Undefined>, _, _>(Self::external(this));
         true
     }
 
@@ -6210,7 +6182,7 @@ impl WasmInternalFunction {
         let isolate = Isolate::Current();
         let mut existing_external = <Tagged<JSFunction>>::new();
         if Self::try_get_external(internal.arrow().arrow().arrow(), &raw mut existing_external) {
-            return direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(existing_external, isolate);
+            return direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(existing_external, isolate);
         }
         // {this} can either be:
         // - a declared function, i.e. {implicit_arg()} is a WasmTrustedInstanceData,
@@ -6218,13 +6190,10 @@ impl WasmInternalFunction {
         //   refers to the importing instance.
         // It cannot be a C API function as for those, the external function is set at
         // creation.
-        let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-            Self::instance_data(internal.arrow().arrow().arrow()),
-            isolate,
-        );
+        let instance_data = DirectHandle::with_object(Self::instance_data(internal.arrow().arrow().arrow()), isolate);
         let function_index = Self::function_index(internal.arrow().arrow().arrow());
-        let func_ref = DirectHandle::<WasmFuncRef>::with_object(
-            cast::<TaggedObject, Tagged<WasmFuncRef>, WasmFuncRef, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let func_ref = DirectHandle::with_object(
+            cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::func_refs(instance_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 function_index as u32,
@@ -6247,10 +6216,10 @@ impl WasmExportedFunction {
     pub unsafe fn get_wrapper(isolate: *mut Isolate, sig: *const CanonicalSig) -> DirectHandle<Code> {
         let entry = WasmExportWrapperCache::get(isolate, CanonicalSig::index(sig));
         if !entry.base.is_null() {
-            return direct_handle_tagged::<Tagged<Code>, Code>(entry, isolate);
+            return direct_handle_tagged::<Code, Tagged<Code>>(entry, isolate);
         }
         if can_use_generic_js_to_wasm_wrapper(sig) {
-            if V8_FLAGS.stress_wasm_stack_switching.to_bool() {
+            if V8_FLAGS.stress_wasm_stack_switching.to_value() {
                 return DirectHandle::from_handle(Builtins::code_handle(
                     Isolate::builtins(isolate),
                     builtin::WasmStressSwitch,
@@ -6264,6 +6233,7 @@ impl WasmExportedFunction {
         // Otherwise compile a wrapper.
         let compiled = JSToWasmWrapperCompilationUnit::compile_js_to_wasm_wrapper(isolate, sig);
         // This should have added an entry in the per-isolate cache.
+        // DCHECK_EQ(*compiled, wasm::WasmExportWrapperCache::Get(isolate, sig->index()));
         compiled
     }
 }
@@ -6276,14 +6246,12 @@ impl WasmTrustedInstanceData {
         p2: *const DisallowGarbageCollection,
     ) -> usize {
         if (*global).mutability && (*global).imported {
-            let buffer =
-                cast::<TaggedObject, TaggedUnion<Union<ByteArray, FixedArray>>, Union<ByteArray, FixedArray>, Object>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        Self::imported_mutable_globals_buffers(this).arrow()
-                            as *const TaggedArrayBase<FixedArray, Object>,
-                        (*global).mutable_imported_global_index,
-                    ),
-                );
+            let buffer = cast::<Union<ByteArray, FixedArray>, Object, _, TaggedUnion<Union<ByteArray, FixedArray>>>(
+                <TaggedArrayBase<FixedArray, Object>>::get(
+                    Self::imported_mutable_globals_buffers(this).arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                    (*global).mutable_imported_global_index,
+                ),
+            );
             let offset = FixedUInt32Array::get(
                 Self::imported_mutable_globals_offsets(this).arrow(),
                 (*global).mutable_imported_global_index,
@@ -6347,8 +6315,8 @@ impl WasmTrustedInstanceData {
 
 impl WasmStruct {
     pub unsafe fn gc_safe_type(map: Tagged<Map>) -> *const CanonicalStructType {
-        let raw =
-            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Map::constructor_or_back_pointer(map.arrow()));
+        // DCHECK(map->instance_type() == WASM_STRUCT_TYPE || map->instance_type() == WASM_CUSTOM_MAP_TYPE);
+        let raw = cast::<HeapObject, Object, _, TaggedHeapObject>(Map::constructor_or_back_pointer(map.arrow()));
         // The {WasmTypeInfo} might be in the middle of being moved, which is why we
         // can't read its map for a checked cast. But we can rely on its native type
         // pointer being intact in the old location.
@@ -6396,25 +6364,27 @@ impl WasmStruct {
         map: DirectHandle<Map>,
         first_field: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
+        // DCHECK(!v8_flags.wasm_merged_descriptors);
         let module = WasmTrustedInstanceData::module(trusted_data.arrow().arrow().arrow());
         let type_ = WasmModule::type_(module, index);
+        rt::dcheck!(TypeDefinition::is_descriptor(type_));
         // TODO(jkummerow): Figure out support for shared objects.
-        if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+        if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
             unimplemented!();
         }
         let described_index = WasmModule::canonical_type_id(module, (*type_).describes);
-        let rtt_parent = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt_parent = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::managed_object_maps(trusted_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 (*type_).describes.base.index,
             )),
             isolate,
         );
-        let context = DirectHandle::<NativeContext>::with_object(
-            cast::<Tagged<NativeContext>, Tagged<NativeContext>, NativeContext, NativeContext>(
-                WasmTrustedInstanceData::native_context(trusted_data.arrow().arrow().arrow()),
-            ),
+        let context = DirectHandle::with_object(
+            cast::<NativeContext, NativeContext, _, Tagged<NativeContext>>(WasmTrustedInstanceData::native_context(
+                trusted_data.arrow().arrow().arrow(),
+            )),
             isolate,
         );
         // There's always at least one supertype for {rtt_parent}.
@@ -6425,22 +6395,20 @@ impl WasmStruct {
             rtt_parent.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        if V8_FLAGS.wasm_js_interop.to_bool()
+        if V8_FLAGS.wasm_js_interop.to_value()
             && !HeapObject::is_smi_object(first_field.deref_object())
-            && is_js_receiver_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                first_field.deref_object(),
-            ))
+            && is_js_receiver_heap_object(cast::<HeapObject, Object, _, _>(first_field.deref_object()))
         {
             let prototype = DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(direct_handle_tagged::<
-                Tagged<JSReceiver>,
                 JSReceiver,
+                Tagged<JSReceiver>,
             >(
-                cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(first_field.deref_object()),
+                cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(first_field.deref_object()),
                 isolate,
             ));
             Map::set_prototype_isolate(isolate, rtt, prototype, true);
         }
-        let descriptor = DirectHandle::<Self>::from_handle(Factory::new_wasm_struct_uninitialized(
+        let descriptor = DirectHandle::from_handle(Factory::new_wasm_struct_uninitialized(
             Isolate::factory(isolate),
             *(*type_).struct_type(),
             map,
@@ -6498,45 +6466,43 @@ impl WasmCustomMap {
         map: DirectHandle<Map>,
         first_field: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
+        // DCHECK(v8_flags.wasm_merged_descriptors);
         let module = WasmTrustedInstanceData::module(trusted_data.arrow().arrow().arrow());
         let type_ = WasmModule::type_(module, index);
+        rt::dcheck!(TypeDefinition::is_descriptor(type_));
         // TODO(jkummerow): Figure out support for shared objects.
-        if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
+        if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
             unimplemented!();
         }
         let described_index = WasmModule::canonical_type_id(module, (*type_).describes);
-        let rtt_parent = DirectHandle::<Map>::with_object(
-            cast::<TaggedObject, Tagged<Map>, Map, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        let rtt_parent = DirectHandle::with_object(
+            cast::<Map, Object, _, Tagged<Map>>(<TaggedArrayBase<FixedArray, Object>>::get(
                 WasmTrustedInstanceData::managed_object_maps(trusted_data.arrow().arrow().arrow()).arrow()
                     as *const TaggedArrayBase<FixedArray, Object>,
                 (*type_).describes.base.index,
             )),
             isolate,
         );
+        // DCHECK_EQ(trusted_data->native_context(), isolate->raw_native_context());
         // There's always at least one supertype for {rtt_parent}.
         let described_type = WasmModule::type_(module, (*type_).describes);
         let num_supertypes = (*described_type).subtyping_depth as i32 + 1;
         let mut prototype = DirectHandle::<JSPrototype>::new();
-        if V8_FLAGS.wasm_js_interop.to_bool()
+        if V8_FLAGS.wasm_js_interop.to_value()
             && !HeapObject::is_smi_object(first_field.deref_object())
-            && is_js_receiver_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                first_field.deref_object(),
-            ))
+            && is_js_receiver_heap_object(cast::<HeapObject, Object, _, _>(first_field.deref_object()))
         {
             prototype = DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(direct_handle_tagged::<
-                Tagged<JSReceiver>,
                 JSReceiver,
+                Tagged<JSReceiver>,
             >(
-                cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(first_field.deref_object()),
+                cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(first_field.deref_object()),
                 isolate,
             ));
             // Optimize {prototype} as prototype, so that {Map::set_prototype} below
             // won't allocate while trying to do that implicitly.
             if is_js_object_that_can_be_tracked_as_prototype_heap_object(prototype.deref_3().base) {
-                JSObject::optimize_as_prototype(
-                    cast::<DirectHandle<JSPrototype>, DirectHandle<JSObject>, JSObject, JSPrototype>(prototype),
-                    true,
-                );
+                JSObject::optimize_as_prototype(cast::<JSObject, JSPrototype, _, _>(prototype), true);
             }
         }
         let described_size: i32 = if TypeDefinition::is_descriptor(described_type) {
@@ -6549,7 +6515,7 @@ impl WasmCustomMap {
         } else {
             instance_types::WASM_STRUCT_TYPE
         };
-        let descriptor = DirectHandle::<Self>::from_handle(Factory::new_wasm_custom_map_uninitialized(
+        let descriptor = DirectHandle::from_handle(Factory::new_wasm_custom_map_uninitialized(
             Isolate::factory(isolate),
             *(*type_).struct_type(),
             described_index,
@@ -6559,6 +6525,7 @@ impl WasmCustomMap {
             num_supertypes,
             map,
         ));
+        // DCHECK(!type.is_shared);
         // TODO(manoskouk): If the above check is violated (i.e. we have shared custom
         // descriptors), remove it and add a publish guard:
         // SharedObjectConditionalSafePublishGuard publish_guard(*descriptor,
@@ -6566,7 +6533,7 @@ impl WasmCustomMap {
         if !prototype.is_null() {
             Map::set_prototype_isolate(
                 isolate,
-                DirectHandle::<Map>::from_direct_handle_wasm_custom_map(descriptor),
+                DirectHandle::from_direct_handle_wasm_custom_map(descriptor),
                 prototype,
                 true,
             );
@@ -6621,7 +6588,7 @@ pub unsafe fn get_field_value_impl(obj: *mut HeapObject, index: u32, header_size
         }
         ValueKind::Ref | ValueKind::RefNull => {
             let ref_ = DirectHandle::<Object>::with_object_object(
-                <TaggedField<Object>>::load_2::<TaggedObject>(TaggedHeapObject::from_heap_object(obj), field_offset),
+                <TaggedField<Object>>::load_2(TaggedHeapObject::from_heap_object(obj), field_offset),
                 Isolate::Current(),
             );
             {
@@ -6658,6 +6625,7 @@ impl WasmCustomMap {
         isolate: *mut Isolate,
         wasm_custom_map: DirectHandle<Self>,
     ) -> DirectHandle<WasmCustomMapWrapper> {
+        // DCHECK(IsNull(wasm_custom_map->js_wrapper()));
         let shared =
             WasmTypeInfo::type_(Map::wasm_type_info(wasm_custom_map.arrow().arrow().arrow() as *const Map).arrow())
                 .base
@@ -6665,10 +6633,10 @@ impl WasmCustomMap {
         // Create a fresh map because WasmCustomMaps are conceptually tied to
         // prototypes and shouldn't share their maps.
         let map_allocation: AllocationType =
-            if *SharedFlag::to_bool(&raw const shared) { AllocationType::SharedMap } else { AllocationType::Map };
+            if *SharedFlag::to_ref(&raw const shared) { AllocationType::SharedMap } else { AllocationType::Map };
         let obj_allocation: AllocationType =
-            if *SharedFlag::to_bool(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old };
-        let meta_map = DirectHandle::<Map>::with_object(
+            if *SharedFlag::to_ref(&raw const shared) { AllocationType::SharedOld } else { AllocationType::Old };
+        let meta_map = DirectHandle::with_object(
             Context::meta_map(
                 Self::native_context_for_wrapper(wasm_custom_map.arrow().arrow().arrow()).arrow() as *const Context
             ),
@@ -6685,18 +6653,15 @@ impl WasmCustomMap {
             num_properties,
             map_allocation,
         );
-        let wrapper = DirectHandle::<WasmCustomMapWrapper>::from_handle(cast::<
-            Handle<JSObject>,
-            Handle<WasmCustomMapWrapper>,
-            WasmCustomMapWrapper,
-            JSObject,
-        >(Factory::new_js_object_from_map(
-            Isolate::factory(isolate),
-            map,
-            obj_allocation,
-            MaybeDirectHandle::<AllocationSite>::from_direct_handle(DirectHandle::<AllocationSite>::null()),
-            NewJSObjectType::NoEmbedderFieldsAndNoApiWrapper,
-        )));
+        let wrapper = DirectHandle::from_handle(
+            cast::<WasmCustomMapWrapper, JSObject, _, Handle<WasmCustomMapWrapper>>(Factory::new_js_object_from_map(
+                Isolate::factory(isolate),
+                map,
+                obj_allocation,
+                MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+                NewJSObjectType::NoEmbedderFieldsAndNoApiWrapper,
+            )),
+        );
         WasmCustomMapWrapper::set_wrapped(
             wrapper.arrow().arrow().arrow(),
             wasm_custom_map.deref(),
@@ -6714,7 +6679,7 @@ impl WasmCustomMap {
         Map::set_is_extensible(HeapObject::map(wrapper.arrow().arrow().arrow() as *const HeapObject).arrow(), false);
         Self::set_js_wrapper(
             wasm_custom_map.arrow().arrow().arrow(),
-            <TaggedUnion<Union<WasmCustomMapWrapper, Null>>>::from_tagged::<WasmCustomMapWrapper>(wrapper.deref()),
+            TaggedUnion::from_tagged(wrapper.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         wrapper
@@ -6767,7 +6732,7 @@ impl WasmArray {
             }
             ValueKind::Ref | ValueKind::RefNull => {
                 let ref_ = DirectHandle::<Object>::with_object_object(
-                    <TaggedField<Object>>::load_2::<TaggedObject>(
+                    <TaggedField<Object>>::load_2(
                         TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
                         element_offset,
                     ),
@@ -6783,11 +6748,13 @@ impl WasmArray {
     }
 
     pub unsafe fn set_tagged_element(this: *mut Self, index: u32, value: DirectHandle<Object>, mode: WriteBarrierMode) {
-        <TaggedField<Object>>::store_i32::<TaggedObject>(
-            <Tagged<Self>>::from_ptr(this).base,
+        // DCHECK(map()->wasm_type_info()->element_type().is_ref());
+        <TaggedField<Object>>::store_i32(
+            Tagged::from_ptr(this).base,
             Self::element_offset(this, index) as i32,
             value.deref_object(),
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_value_object(
             TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base),
             HeapObject::raw_maybe_weak_field(
@@ -6809,12 +6776,12 @@ impl WasmTagObject {
         trusted_data: DirectHandle<WasmTrustedInstanceData>,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
-        let tag_cons = DirectHandle::<JSFunction>::with_object(
+        let tag_cons = DirectHandle::with_object(
             Context::wasm_tag_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
         let tag_object = new_wasm_js_object(isolate, maybe_map, tag_cons, AllocationType::Old);
-        let tag_wrapper = cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(tag_object);
+        let tag_wrapper = cast::<Self, JSObject, _, DirectHandle<Self>>(tag_object);
         Self::set_canonical_type_index(tag_wrapper.arrow().arrow().arrow(), type_index.base.index as i32);
         Self::set_tag(
             tag_wrapper.arrow().arrow().arrow(),
@@ -6859,34 +6826,26 @@ impl WasmDispatchTableData {
         this: *const Self,
         index: i32,
     ) {
-        let it = UnorderedMapWasmWrapperHandleSharedPtr::find(&raw const (*this).wrappers, &raw const index);
-        if eq_hash_const_iterator::<i32, shared_ptr<WasmWrapperHandle>>(
-            it,
-            UnorderedMapWasmWrapperHandleSharedPtr::end(&raw const (*this).wrappers),
-        ) {
-            *ret =
-                optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::from_nullopt_t(NULLOPT);
+        let it = UnorderedMapWasmWrapperHandleSharedPtr::find_2(&raw const (*this).wrappers, &raw const index);
+        if eq_hash_const_iterator(it, UnorderedMapWasmWrapperHandleSharedPtr::end(&raw const (*this).wrappers)) {
+            *ret = optional_2::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::from_v_2(
-            (*it.arrow()).second,
-        );
+        *ret = optional_2::from_value_3((*it.arrow()).second);
     }
 
     pub unsafe fn add(this: *mut Self, mut index: i32, mut wrapper_handle: shared_ptr<WasmWrapperHandle>) {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
-        UnorderedMapWasmWrapperHandleSharedPtr::emplace::<
-            *mut i32,
-            *mut shared_ptr<WasmWrapperHandle>,
-            *mut i32,
-            shared_ptr<WasmWrapperHandle>,
-            *mut i32,
-            *mut shared_ptr<WasmWrapperHandle>,
-        >(&raw mut (*this).wrappers, &raw mut index, &raw mut wrapper_handle);
+        UnorderedMapWasmWrapperHandleSharedPtr::emplace_move_ref(
+            &raw mut (*this).wrappers,
+            &raw mut index,
+            &raw mut wrapper_handle,
+        );
+        // DCHECK(was_inserted);
     }
 
     pub unsafe fn remove(this: *mut Self, index: i32) {
-        UnorderedMapWasmWrapperHandleSharedPtr::erase_k(&raw mut (*this).wrappers, &raw const index);
+        UnorderedMapWasmWrapperHandleSharedPtr::erase_value_2(&raw mut (*this).wrappers, &raw const index);
     }
 }
 
@@ -6899,28 +6858,27 @@ pub unsafe fn set_for_non_wrapper_wasm_dispatch_table(
     new_or_existing: NewOrExistingEntry,
 ) {
     sbxcheck_bounds!(index as u32, WasmDispatchTable::length(dispatch_table.arrow()) as u32, c"static_cast<std::make_unsigned_t<decltype(index)>>(index) < static_cast<std::make_unsigned_t<decltype(dispatch_table->length())>>(dispatch_table->length())");
+    // DCHECK(is_wasm_trusted_instance_data(implicit_arg));
     let offset = WasmDispatchTable::offset_of(index);
-    if !FlagValues::WASM_JITLESS.to_bool() {
+    if !FlagValues::WASM_JITLESS.to_value() {
         // When overwriting an existing entry, we must decrement the refcount
         // of any overwritten wrappers. When initializing an entry, we must not
         // read uninitialized memory.
         if matches!(new_or_existing, NewOrExistingEntry::ExistingEntry) {
             WasmDispatchTableData::remove(WasmDispatchTable::offheap_data(dispatch_table.arrow()), index);
         }
-        HeapObject::write_field::<u32>(
+        HeapObject::write_field(
             dispatch_table.arrow() as *const HeapObject,
-            offset as usize + WasmDispatchTable::TARGET_BIAS,
+            (offset as usize).wrapping_add(WasmDispatchTable::TARGET_BIAS),
             call_target.value(),
         );
     }
     TrustedObject::write_protected_pointer_field(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTable::IMPLICIT_ARG_BIAS as i32),
-        trusted_cast::<Tagged<WasmTrustedInstanceData>, Tagged<TrustedObject>, TrustedObject, WasmTrustedInstanceData>(
-            implicit_arg,
-        ),
+        trusted_cast::<TrustedObject, WasmTrustedInstanceData, _, _>(implicit_arg),
     );
-    WriteBarrier::for_value::<WasmTrustedInstanceData>(
+    WriteBarrier::for_value(
         dispatch_table.base,
         HeapObject::raw_maybe_weak_field(
             dispatch_table.arrow() as *const HeapObject,
@@ -6930,7 +6888,8 @@ pub unsafe fn set_for_non_wrapper_wasm_dispatch_table(
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
-    HeapObject::write_field::<u32>(
+    // DCHECK(sig_id.valid());
+    HeapObject::write_field(
         dispatch_table.arrow() as *const HeapObject,
         (offset as usize).wrapping_add(WasmDispatchTable::SIG_BIAS),
         sig_id.base.index,
@@ -6946,28 +6905,27 @@ pub unsafe fn set_for_non_wrapper_wasm_dispatch_table_for_imports(
     new_or_existing: NewOrExistingEntry,
 ) {
     sbxcheck_bounds!(index as u32, WasmDispatchTableForImports::length(dispatch_table.arrow()) as u32, c"static_cast<std::make_unsigned_t<decltype(index)>>(index) < static_cast<std::make_unsigned_t<decltype(dispatch_table->length())>>(dispatch_table->length())");
+    // DCHECK(is_wasm_trusted_instance_data(implicit_arg));
     let offset = WasmDispatchTableForImports::offset_of(index);
-    if !FlagValues::WASM_JITLESS.to_bool() {
+    if !FlagValues::WASM_JITLESS.to_value() {
         // When overwriting an existing entry, we must decrement the refcount
         // of any overwritten wrappers. When initializing an entry, we must not
         // read uninitialized memory.
         if matches!(new_or_existing, NewOrExistingEntry::ExistingEntry) {
             WasmDispatchTableData::remove(WasmDispatchTableForImports::offheap_data(dispatch_table.arrow()), index);
         }
-        HeapObject::write_field::<u32>(
+        HeapObject::write_field(
             dispatch_table.arrow() as *const HeapObject,
-            offset as usize + WasmDispatchTableForImports::TARGET_BIAS,
+            (offset as usize).wrapping_add(WasmDispatchTableForImports::TARGET_BIAS),
             call_target.value(),
         );
     }
     TrustedObject::write_protected_pointer_field(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTableForImports::IMPLICIT_ARG_BIAS as i32),
-        trusted_cast::<Tagged<WasmTrustedInstanceData>, Tagged<TrustedObject>, TrustedObject, WasmTrustedInstanceData>(
-            implicit_arg,
-        ),
+        trusted_cast::<TrustedObject, WasmTrustedInstanceData, _, _>(implicit_arg),
     );
-    WriteBarrier::for_value::<WasmTrustedInstanceData>(
+    WriteBarrier::for_value(
         dispatch_table.base,
         HeapObject::raw_maybe_weak_field(
             dispatch_table.arrow() as *const HeapObject,
@@ -6977,6 +6935,7 @@ pub unsafe fn set_for_non_wrapper_wasm_dispatch_table_for_imports(
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
+    // DCHECK(!sig_id.valid());
 }
 
 impl WasmDispatchTable {
@@ -6992,7 +6951,7 @@ impl WasmDispatchTable {
         new_or_existing: NewOrExistingEntry,
     ) {
         set_for_non_wrapper_wasm_dispatch_table(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             index,
             implicit_arg,
             call_target,
@@ -7014,7 +6973,7 @@ impl WasmDispatchTableForImports {
         new_or_existing: NewOrExistingEntry,
     ) {
         set_for_non_wrapper_wasm_dispatch_table_for_imports(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             index,
             implicit_arg,
             call_target,
@@ -7033,8 +6992,9 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table(
     new_or_existing: NewOrExistingEntry,
 ) {
     let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+    // DCHECK_NE(implicit_arg, Smi::zero());
     sbxcheck!(
-        FlagValues::WASM_JITLESS.to_bool()
+        FlagValues::WASM_JITLESS.to_value()
             || !WasmWrapperHandle::has_code(wrapper_handle.arrow())
             || !WasmCode::is_dying(WasmWrapperHandle::code(wrapper_handle.arrow())),
         c"v8_flags.wasm_jitless || !wrapper_handle->has_code() || !wrapper_handle->code()->is_dying()"
@@ -7044,9 +7004,9 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table(
     TrustedObject::write_protected_pointer_field(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTable::IMPLICIT_ARG_BIAS as i32),
-        trusted_cast::<Tagged<WasmImportData>, Tagged<TrustedObject>, TrustedObject, WasmImportData>(implicit_arg),
+        trusted_cast::<TrustedObject, WasmImportData, _, _>(implicit_arg),
     );
-    WriteBarrier::for_value::<WasmImportData>(
+    WriteBarrier::for_value(
         dispatch_table.base,
         HeapObject::raw_maybe_weak_field(
             dispatch_table.arrow() as *const HeapObject,
@@ -7055,16 +7015,16 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table(
         implicit_arg,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    if !FlagValues::WASM_JITLESS.to_bool() {
+    if !FlagValues::WASM_JITLESS.to_value() {
         // When overwriting an existing entry, we must decrement the refcount
         // of any overwritten wrappers. When initializing an entry, we must not
         // read uninitialized memory.
         if matches!(new_or_existing, NewOrExistingEntry::ExistingEntry) {
             WasmDispatchTableData::remove(WasmDispatchTable::offheap_data(dispatch_table.arrow()), index);
         }
-        HeapObject::write_field::<u32>(
+        HeapObject::write_field(
             dispatch_table.arrow() as *const HeapObject,
-            offset as usize + WasmDispatchTable::TARGET_BIAS,
+            (offset as usize).wrapping_add(WasmDispatchTable::TARGET_BIAS),
             WasmWrapperHandle::code_pointer(wrapper_handle.arrow()).value(),
         );
         WasmDispatchTableData::add(
@@ -7074,7 +7034,8 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table(
         );
     }
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
-    HeapObject::write_field::<u32>(
+    // DCHECK(sig_id.valid());
+    HeapObject::write_field(
         dispatch_table.arrow() as *const HeapObject,
         (offset as usize).wrapping_add(WasmDispatchTable::SIG_BIAS),
         sig_id.base.index,
@@ -7090,8 +7051,9 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table_for_imports(
     new_or_existing: NewOrExistingEntry,
 ) {
     let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
+    // DCHECK_NE(implicit_arg, Smi::zero());
     sbxcheck!(
-        FlagValues::WASM_JITLESS.to_bool()
+        FlagValues::WASM_JITLESS.to_value()
             || !WasmWrapperHandle::has_code(wrapper_handle.arrow())
             || !WasmCode::is_dying(WasmWrapperHandle::code(wrapper_handle.arrow())),
         c"v8_flags.wasm_jitless || !wrapper_handle->has_code() || !wrapper_handle->code()->is_dying()"
@@ -7101,9 +7063,9 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table_for_imports(
     TrustedObject::write_protected_pointer_field(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTableForImports::IMPLICIT_ARG_BIAS as i32),
-        trusted_cast::<Tagged<WasmImportData>, Tagged<TrustedObject>, TrustedObject, WasmImportData>(implicit_arg),
+        trusted_cast::<TrustedObject, WasmImportData, _, _>(implicit_arg),
     );
-    WriteBarrier::for_value::<WasmImportData>(
+    WriteBarrier::for_value(
         dispatch_table.base,
         HeapObject::raw_maybe_weak_field(
             dispatch_table.arrow() as *const HeapObject,
@@ -7112,16 +7074,16 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table_for_imports(
         implicit_arg,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    if !FlagValues::WASM_JITLESS.to_bool() {
+    if !FlagValues::WASM_JITLESS.to_value() {
         // When overwriting an existing entry, we must decrement the refcount
         // of any overwritten wrappers. When initializing an entry, we must not
         // read uninitialized memory.
         if matches!(new_or_existing, NewOrExistingEntry::ExistingEntry) {
             WasmDispatchTableData::remove(WasmDispatchTableForImports::offheap_data(dispatch_table.arrow()), index);
         }
-        HeapObject::write_field::<u32>(
+        HeapObject::write_field(
             dispatch_table.arrow() as *const HeapObject,
-            offset as usize + WasmDispatchTableForImports::TARGET_BIAS,
+            (offset as usize).wrapping_add(WasmDispatchTableForImports::TARGET_BIAS),
             WasmWrapperHandle::code_pointer(wrapper_handle.arrow()).value(),
         );
         WasmDispatchTableData::add(
@@ -7131,6 +7093,7 @@ pub unsafe fn set_for_wrapper_wasm_dispatch_table_for_imports(
         );
     }
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
+    // DCHECK(!sig_id.valid());
 }
 
 impl WasmDispatchTable {
@@ -7146,10 +7109,10 @@ impl WasmDispatchTable {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         // V8_ENABLE_DRUMBRAKE
         set_for_wrapper_wasm_dispatch_table(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             index,
             implicit_arg,
-            <shared_ptr<WasmWrapperHandle>>::new_copy(wrapper_handle),
+            shared_ptr::new_copy(wrapper_handle),
             sig_id,
             new_or_existing,
         );
@@ -7168,7 +7131,7 @@ impl WasmDispatchTableForImports {
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         // V8_ENABLE_DRUMBRAKE
         set_for_wrapper_wasm_dispatch_table_for_imports(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             index,
             implicit_arg,
             <shared_ptr<WasmWrapperHandle>>::new_move(&raw mut wrapper_handle),
@@ -7195,13 +7158,13 @@ pub unsafe fn dispatch_table_clear_wasm_dispatch_table(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTable::IMPLICIT_ARG_BIAS as i32),
     );
-    HeapObject::write_field::<u32>(
+    HeapObject::write_field(
         dispatch_table.arrow() as *const HeapObject,
-        offset as usize + WasmDispatchTable::TARGET_BIAS,
+        (offset as usize).wrapping_add(WasmDispatchTable::TARGET_BIAS),
         INVALID_WASM_CODE_POINTER.value(),
     );
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
-    HeapObject::write_field::<i32>(
+    HeapObject::write_field(
         dispatch_table.arrow() as *const HeapObject,
         (offset as usize).wrapping_add(WasmDispatchTable::SIG_BIAS),
         -1,
@@ -7225,9 +7188,9 @@ pub unsafe fn dispatch_table_clear_wasm_dispatch_table_for_imports(
         dispatch_table.arrow() as *mut TrustedObject,
         offset.wrapping_add(WasmDispatchTableForImports::IMPLICIT_ARG_BIAS as i32),
     );
-    HeapObject::write_field::<u32>(
+    HeapObject::write_field(
         dispatch_table.arrow() as *const HeapObject,
-        offset as usize + WasmDispatchTableForImports::TARGET_BIAS,
+        (offset as usize).wrapping_add(WasmDispatchTableForImports::TARGET_BIAS),
         INVALID_WASM_CODE_POINTER.value(),
     );
     // WasmDispatchTableForImports does not store signatures (no SIG_BIAS).
@@ -7238,13 +7201,13 @@ impl WasmDispatchTable {
         if matches!(new_or_existing, NewOrExistingEntry::ExistingEntry) {
             sbxcheck!(Self::table_type(this).base.is_nullable(), c"table_type().is_nullable()");
         }
-        dispatch_table_clear_wasm_dispatch_table(<Tagged<Self>>::from_ptr(this), index, new_or_existing);
+        dispatch_table_clear_wasm_dispatch_table(Tagged::from_ptr(this), index, new_or_existing);
     }
 }
 
 impl WasmDispatchTableForImports {
     pub unsafe fn clear(this: *mut Self, index: i32, new_or_existing: NewOrExistingEntry) {
-        dispatch_table_clear_wasm_dispatch_table_for_imports(<Tagged<Self>>::from_ptr(this), index, new_or_existing);
+        dispatch_table_clear_wasm_dispatch_table_for_imports(Tagged::from_ptr(this), index, new_or_existing);
     }
 
     pub unsafe fn maybe_get_wrapper_handle(
@@ -7285,12 +7248,11 @@ impl WasmDispatchTable {
         ));
         if capacity == 0 {
             let initial_length: u32 = 3; // 1 slot + 1 pair.
-            let new_uses = DirectHandle::<ProtectedWeakFixedArray>::from_handle(
-                FactoryBase::<Factory>::new_protected_weak_fixed_array::<Isolate, Heap>(
+            let new_uses =
+                DirectHandle::from_handle(FactoryBase::<Factory>::new_protected_weak_fixed_array::<Isolate, Heap>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     initial_length,
-                ),
-            );
+                ));
             set_used_length(new_uses.deref(), RESERVED_SLOT_OFFSET);
             Self::set_protected_uses(
                 dispatch_table.arrow().arrow().arrow(),
@@ -7300,6 +7262,7 @@ impl WasmDispatchTable {
             return new_uses.deref();
         }
         let int_used_length = get_used_length(uses);
+        rt::dcheck!(int_used_length >= 0);
         let mut used_length = int_used_length as u32;
         if used_length < capacity {
             return uses;
@@ -7310,6 +7273,7 @@ impl WasmDispatchTable {
         let mut i = RESERVED_SLOT_OFFSET as u32;
         while i < capacity {
             'next: {
+                // DCHECK(uses->get(i).IsWeakOrCleared());
                 if TaggedArrayBaseProtectedWeakFixedArray::get(
                     uses.arrow() as *const TaggedArrayBaseProtectedWeakFixedArray,
                     i,
@@ -7335,17 +7299,16 @@ impl WasmDispatchTable {
             return uses;
         }
         // Grow by 50%, at least one entry.
-        let uses_handle = DirectHandle::<ProtectedWeakFixedArray>::with_object(uses, isolate);
+        let uses_handle = DirectHandle::with_object(uses, isolate);
         uses = <Tagged<ProtectedWeakFixedArray>>::new();
         let old_entries = capacity >> 1; // Two slots per entry.
         let new_entries = (old_entries + 1).max(old_entries + (old_entries >> 1));
         let new_capacity = new_entries.wrapping_mul(2).wrapping_add(RESERVED_SLOT_OFFSET as u32);
-        let new_uses = DirectHandle::<ProtectedWeakFixedArray>::from_handle(
-            FactoryBase::<Factory>::new_protected_weak_fixed_array::<Isolate, Heap>(
+        let new_uses =
+            DirectHandle::from_handle(FactoryBase::<Factory>::new_protected_weak_fixed_array::<Isolate, Heap>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 new_capacity,
-            ),
-        );
+            ));
         // The allocation could have triggered GC, freeing more entries.
         // The previous compaction's {write_cursor} is the new upper bound on
         // existing entries.
@@ -7388,7 +7351,7 @@ impl WasmDispatchTable {
         // We should never try to grow the empty dispatch table; it has a too generic
         // type.
         sbxcheck!(
-            !old_table.is_identical_to::<Self>(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate))),
+            !old_table.is_identical_to(Factory::empty_wasm_dispatch_table(Isolate::factory(isolate))),
             c"!old_table.is_identical_to( isolate->factory()->empty_wasm_dispatch_table())"
         );
         let old_capacity = Self::capacity(old_table.arrow().arrow().arrow()) as u32;
@@ -7396,6 +7359,8 @@ impl WasmDispatchTable {
         sbxcheck_le!(new_length, max_table_size(), c"new_length <= wasm::max_table_size()");
         // {old_length} and {old_capacity} are read from trusted space, so we trust
         // them. The DCHECKs give fuzzers a chance to catch potential bugs.
+        rt::dcheck!(old_length <= max_table_size());
+        rt::dcheck!(old_capacity <= max_table_size());
         if new_length < old_capacity {
             release_store_i32(
                 HeapObject::ptr(old_table.arrow().arrow().arrow() as *const HeapObject)
@@ -7414,8 +7379,9 @@ impl WasmDispatchTable {
         check_le_3!(min_grow, max_grow, c"min_grow <= max_grow");
         // Grow by old capacity, and at least by 8. Clamp to min_grow and max_grow.
         let exponential_grow = old_capacity.max(8);
-        let grow = *clamp::<u32>(&raw const exponential_grow, &raw const min_grow, &raw const max_grow);
+        let grow = *clamp(&raw const exponential_grow, &raw const min_grow, &raw const max_grow);
         let new_capacity = old_capacity.wrapping_add(grow);
+        rt::dcheck!(new_capacity <= limit);
         let new_table = Factory::new_wasm_dispatch_table(
             Isolate::factory(isolate),
             new_capacity as i32,
@@ -7423,7 +7389,7 @@ impl WasmDispatchTable {
         );
         // Writing non-atomically is fine here because this is a freshly allocated
         // object.
-        HeapObject::write_field::<i32>(
+        HeapObject::write_field(
             new_table.arrow().arrow().arrow() as *const HeapObject,
             Self::LENGTH_OFFSET,
             new_length as i32,
@@ -7436,8 +7402,8 @@ impl WasmDispatchTable {
                 continue;
             }
             let offset = Self::offset_of(i as i32);
-            if !FlagValues::WASM_JITLESS.to_bool() {
-                HeapObject::write_field::<u32>(
+            if !FlagValues::WASM_JITLESS.to_value() {
+                HeapObject::write_field(
                     new_table.arrow().arrow().arrow() as *const HeapObject,
                     offset as usize + Self::TARGET_BIAS,
                     call_target.value(),
@@ -7446,8 +7412,9 @@ impl WasmDispatchTable {
             TrustedObject::write_protected_pointer_field(
                 new_table.arrow().arrow().arrow() as *mut TrustedObject,
                 offset.wrapping_add(Self::IMPLICIT_ARG_BIAS as i32),
-                trusted_cast::<TaggedObject, Tagged<TrustedObject>, TrustedObject, Object>(implicit_arg),
+                trusted_cast::<TrustedObject, Object, _, _>(implicit_arg),
             );
+            // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
             WriteBarrier::for_value_object(
                 new_table.deref().base,
                 HeapObject::raw_maybe_weak_field(
@@ -7457,7 +7424,7 @@ impl WasmDispatchTable {
                 implicit_arg,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            HeapObject::write_field::<u32>(
+            HeapObject::write_field(
                 new_table.arrow().arrow().arrow() as *const HeapObject,
                 (offset as usize).wrapping_add(Self::SIG_BIAS),
                 Self::sig(old_table.arrow().arrow().arrow(), i as i32).base.index,
@@ -7487,14 +7454,16 @@ impl WasmDispatchTable {
                 }
                 let instance = get_instance(uses, i);
                 let table_index = get_table_index(uses, i);
+                // DCHECK_EQ(instance->dispatch_tables()->get(table_index), *old_table);
                 TaggedArrayBaseProtectedFixedArray::set_value(
                     WasmTrustedInstanceData::dispatch_tables(instance.arrow()).arrow()
                         as *mut TaggedArrayBaseProtectedFixedArray,
                     table_index as u32,
-                    TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<Self>(new_table.deref()),
+                    TaggedUnion::from_tagged(new_table.deref()),
                     DEFAULT_MODE,
                 );
                 if table_index == 0 {
+                    // DCHECK_EQ(instance->dispatch_table0(), *old_table);
                     WasmTrustedInstanceData::set_dispatch_table0(
                         instance.arrow(),
                         new_table.deref(),
@@ -7508,7 +7477,7 @@ impl WasmDispatchTable {
         // corruption.
         ExposedTrustedObject::unpublish(
             old_table.arrow().arrow().arrow() as *mut ExposedTrustedObject,
-            IsolateForSandbox::new::<Isolate>(isolate),
+            IsolateForSandbox::new(isolate),
         );
         // As an additional layer of defense against stale pointers from other
         // trusted objects, we also clear the old table.
@@ -7550,7 +7519,7 @@ impl WasmExceptionPackage {
         size: i32,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
-        let values = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+        let values = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             size as u32,
             AllocationType::Young,
@@ -7565,7 +7534,7 @@ impl WasmExceptionPackage {
         values: DirectHandle<FixedArray>,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> DirectHandle<Self> {
-        let exception_cons = DirectHandle::<JSFunction>::with_object(
+        let exception_cons = DirectHandle::with_object(
             Context::wasm_exception_constructor(Isolate::native_context(isolate).arrow().arrow() as *const Context),
             isolate,
         );
@@ -7582,7 +7551,7 @@ impl WasmExceptionPackage {
             TaggedObject::from_tagged_impl(values.deref().base.base),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        cast::<DirectHandle<JSObject>, DirectHandle<Self>, Self, JSObject>(exception)
+        cast::<Self, JSObject, _, _>(exception)
     }
 
     /// The below getters return {undefined} in case the given exception package
@@ -7594,8 +7563,8 @@ impl WasmExceptionPackage {
         let mut tag = DirectHandle::<Object>::new();
         if JSReceiver::get_property(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_wasm_exception_package(exception_package),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_exception_tag_symbol::<Isolate>(
+            DirectHandle::from_direct_handle_wasm_exception_package(exception_package),
+            DirectHandle::from_handle_symbol(FactoryBase::wasm_exception_tag_symbol::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         )
@@ -7615,13 +7584,15 @@ impl WasmExceptionPackage {
         let mut values = DirectHandle::<Object>::new();
         if JSReceiver::get_property(
             isolate,
-            DirectHandle::<JSReceiver>::from_direct_handle_wasm_exception_package(exception_package),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::wasm_exception_values_symbol::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
+            DirectHandle::from_direct_handle_wasm_exception_package(exception_package),
+            DirectHandle::from_handle_symbol(FactoryBase::wasm_exception_values_symbol::<Isolate>(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
         )
         .to_handle_direct_handle(&raw mut values)
         {
+            rt::dcheck!(!!is_undefined_object(values.deref_object()) || is_fixed_array(values.deref_object()));
             return values;
         }
         DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
@@ -7669,7 +7640,7 @@ pub unsafe fn decode_i32_exception_value(
     encoded_index: *mut u32,
     value: *mut u32,
 ) {
-    let msb = cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+    let msb = cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
         encoded_values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
         {
             let v = *encoded_index;
@@ -7678,7 +7649,7 @@ pub unsafe fn decode_i32_exception_value(
         },
     ))
     .value() as u32;
-    let lsb = cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+    let lsb = cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
         encoded_values.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
         {
             let v = *encoded_index;
@@ -7706,10 +7677,11 @@ pub unsafe fn use_generic_wasm_to_js_wrapper(kind: ImportCallKind, sig: *const C
     if !matches!(kind, ImportCallKind::JSFunction) {
         return false;
     }
+    rt::dcheck!(is_js_compatible_signature(sig));
     if !matches!(suspend, Suspend::NoSuspend) {
         return false;
     }
-    V8_FLAGS.wasm_generic_wrapper.to_bool()
+    V8_FLAGS.wasm_generic_wrapper.to_value()
 }
 
 impl WasmExceptionPackage {
@@ -7722,16 +7694,18 @@ impl WasmExceptionPackage {
 
     pub unsafe fn get_encoded_size(sig: *const CanonicalSig) -> u32 {
         let mut encoded_size: u32 = 0;
-        for i in 0..Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) {
-            match Signature::<CanonicalValueType>::get_param(sig as *const Signature<CanonicalValueType>, i).base.kind()
-            {
+        for i in 0..Signature::parameter_count(sig as *const Signature<CanonicalValueType>) {
+            match Signature::get_param(sig as *const Signature<CanonicalValueType>, i).base.kind() {
                 ValueKind::I32 | ValueKind::F32 => {
+                    // DCHECK_EQ(2, ComputeEncodedElementSize(sig->GetParam(i)));
                     encoded_size = encoded_size.wrapping_add(2);
                 }
                 ValueKind::I64 | ValueKind::F64 => {
+                    // DCHECK_EQ(4, ComputeEncodedElementSize(sig->GetParam(i)));
                     encoded_size = encoded_size.wrapping_add(4);
                 }
                 ValueKind::S128 => {
+                    // DCHECK_EQ(8, ComputeEncodedElementSize(sig->GetParam(i)));
                     encoded_size = encoded_size.wrapping_add(8);
                 }
                 ValueKind::Ref | ValueKind::RefNull => {
@@ -7756,7 +7730,7 @@ impl WasmExportedFunction {
         if !is_js_function(object) {
             return false;
         }
-        let js_function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(object);
+        let js_function = cast::<JSFunction, Object, _, Tagged<JSFunction>>(object);
         let isolate = get_current_isolate_for_sandbox();
         let code = JSFunction::code(js_function.arrow(), isolate);
         // V8_ENABLE_DRUMBRAKE
@@ -7767,17 +7741,11 @@ impl WasmExportedFunction {
             return false;
         }
         let mut function_data = <Tagged<WasmExportedFunctionData>>::new();
-        let has_function_data = try_cast_tagged_union::<
-            Union<Smi, TrustedObject>,
-            TaggedObject,
-            Tagged<WasmExportedFunctionData>,
-            WasmExportedFunctionData,
-            CastTraitsWasmExportedFunctionData,
-            (),
-        >(
-            SharedFunctionInfo::get_trusted_data(JSFunction::shared(js_function.arrow()).arrow(), isolate),
-            &raw mut function_data,
-        );
+        let has_function_data =
+            try_cast_tagged_union::<WasmExportedFunctionData, _, _, _, CastTraitsWasmExportedFunctionData, _>(
+                SharedFunctionInfo::get_trusted_data(JSFunction::shared(js_function.arrow()).arrow(), isolate),
+                &raw mut function_data,
+            );
         sbxcheck!(has_function_data, c"has_function_data");
         !WasmExportedFunctionData::is_promising(function_data.arrow())
     }
@@ -7788,7 +7756,7 @@ impl WasmCapiFunction {
         if !is_js_function(object) {
             return false;
         }
-        let js_function = cast::<TaggedObject, Tagged<JSFunction>, JSFunction, Object>(object);
+        let js_function = cast::<JSFunction, Object, _, Tagged<JSFunction>>(object);
         // TODO(jkummerow): Enable this when there is a JavaScript wrapper
         // able to call this function.
         // if (js_function->code()->kind() != CodeKind::WASM_TO_CAPI_FUNCTION) {
@@ -7819,8 +7787,8 @@ impl WasmCapiFunction {
             call_target,
             ExternalReferenceType::BUILTIN_CALL,
         ));
-        let rtt = DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::wasm_func_ref_map::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        let rtt = DirectHandle::from_handle(FactoryBase::wasm_func_ref_map::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         let fun_data =
             Factory::new_wasm_capi_function_data(Isolate::factory(isolate), call_target, embedder_data, rtt, sig);
@@ -7833,17 +7801,17 @@ impl WasmCapiFunction {
                     DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate))
                 )
             );
-            DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_code(
+            DirectHandle::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_code(
                 t,
-                DirectHandle::<Code>::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::Illegal)),
+                DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::Illegal)),
             )))
         };
         WasmInternalFunction::set_external(
             WasmFunctionData::internal(fun_data.arrow().arrow().arrow() as *const WasmFunctionData).arrow(),
-            <TaggedUnion<Union<JSFunction, Undefined>>>::from_tagged::<JSFunction>(result.deref()),
+            TaggedUnion::from_tagged(result.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        cast::<DirectHandle<JSFunction>, DirectHandle<Self>, Self, JSFunction>(result)
+        cast::<Self, JSFunction, _, _>(result)
     }
 }
 
@@ -7857,20 +7825,24 @@ pub unsafe fn create_js_function_for_wasm_wrapper(
     func_index: i32,
     promise: Promise,
 ) -> DirectHandle<JSFunction> {
+    // DCHECK(CodeKind::JS_TO_WASM_FUNCTION == wrapper->kind() || (wrapper->is_builtin() && (wrapper->builtin_id()
+    //     == Builtin::kJSToWasmWrapper || #if V8_ENABLE_DRUMBRAKE wrapper->builtin_id() ==
+    //     Builtin::kJSToWasmInterpreterWrapper || #endif (promise == wasm::kPromise && wrapper->builtin_id() ==
+    //     Builtin::kWasmPromising) || wrapper->builtin_id() == Builtin::kWasmStressSwitch)));
     let factory = Isolate::factory(isolate);
     let function_data = Factory::new_wasm_exported_function_data(
         factory,
         instance_data,
         func_ref,
         internal_function,
-        V8_FLAGS.wasm_wrapper_tiering_budget.to_i32(),
+        V8_FLAGS.wasm_wrapper_tiering_budget.to_value(),
         promise,
     );
-    let name = DirectHandle::<String>::from_handle(Factory::size_to_string(factory, func_index as usize, true));
+    let name = DirectHandle::from_handle(Factory::size_to_string(factory, func_index as usize, true));
     let shared =
         Factory::new_shared_function_info_for_wasm_exported_function(factory, name, function_data, arity, ADAPT);
-    let function_map = DirectHandle::<Map>::from_handle(Isolate::wasm_exported_function_map(isolate));
-    let context = DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate));
+    let function_map = DirectHandle::from_handle(Isolate::wasm_exported_function_map(isolate));
+    let context = DirectHandle::from_handle(Isolate::native_context(isolate));
     let js_function: DirectHandle<JSFunction> = {
         rt::local!(
             t = JSFunctionBuilder::construct(
@@ -7879,13 +7851,14 @@ pub unsafe fn create_js_function_for_wasm_wrapper(
                 DirectHandle::<Context>::from_direct_handle_native_context(context)
             )
         );
-        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_code(
+        DirectHandle::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_code(
             JSFunctionBuilder::set_map(t, function_map),
             wrapper,
         )))
     };
     // According to the spec, exported and promising functions should not have a
     // [[Construct]] method.
+    // DCHECK(!IsConstructor(*js_function));
     if WasmTrustedInstanceData::has_instance_object(instance_data.arrow().arrow().arrow()) {
         SharedFunctionInfo::set_script(
             shared.arrow().arrow().arrow(),
@@ -7931,10 +7904,10 @@ impl WasmExportedFunction {
         );
         WasmInternalFunction::set_external(
             internal_function.arrow().arrow().arrow(),
-            <TaggedUnion<Union<JSFunction, Undefined>>>::from_tagged::<JSFunction>(js_function.deref()),
+            TaggedUnion::from_tagged(js_function.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        cast::<DirectHandle<JSFunction>, DirectHandle<Self>, Self, JSFunction>(js_function)
+        cast::<Self, JSFunction, _, _>(js_function)
     }
 }
 
@@ -7945,21 +7918,19 @@ pub unsafe fn new_promising_wasm_function(
     isolate: *mut Isolate,
     data: DirectHandle<WasmExportedFunctionData>,
 ) -> DirectHandle<JSFunction> {
-    let instance_data = DirectHandle::<WasmTrustedInstanceData>::with_object(
-        WasmExportedFunctionData::instance_data(data.arrow().arrow().arrow()),
-        isolate,
-    );
-    let func_ref = DirectHandle::<WasmFuncRef>::with_object(
+    let instance_data =
+        DirectHandle::with_object(WasmExportedFunctionData::instance_data(data.arrow().arrow().arrow()), isolate);
+    let func_ref = DirectHandle::with_object(
         WasmFunctionData::func_ref(data.arrow().arrow().arrow() as *const WasmFunctionData),
         isolate,
     );
-    let internal_function = DirectHandle::<WasmInternalFunction>::with_object(
+    let internal_function = DirectHandle::with_object(
         WasmFunctionData::internal(data.arrow().arrow().arrow() as *const WasmFunctionData),
         isolate,
     );
     let sig = WasmInternalFunction::sig(internal_function.arrow().arrow().arrow());
     let wrapper: DirectHandle<Code> = if is_js_compatible_signature(sig) {
-        DirectHandle::<Code>::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::WasmPromising))
+        DirectHandle::from_handle(Builtins::code_handle(Isolate::builtins(isolate), builtin::WasmPromising))
     } else {
         WasmExportedFunction::get_wrapper(isolate, sig)
     };
@@ -7968,7 +7939,7 @@ pub unsafe fn new_promising_wasm_function(
         instance_data,
         func_ref,
         internal_function,
-        Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32,
+        Signature::parameter_count(sig as *const Signature<CanonicalValueType>) as i32,
         wrapper,
         WasmExportedFunctionData::function_index(data.arrow().arrow().arrow()),
         Promise::Promise,
@@ -7980,23 +7951,22 @@ impl WasmExportedFunction {
     /// 'js-to-wasm:<sig>'.
     pub unsafe fn get_debug_name(sig: *const CanonicalSig) -> UniquePtrArray_2<[i8; 0], *mut i8> {
         // prefix + parameters + delimiter + returns + zero byte
-        let len: usize = 11usize
-            .wrapping_add(Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>).size())
-            .wrapping_add(2);
+        let len: usize =
+            11usize.wrapping_add(Signature::all(sig as *const Signature<CanonicalValueType>).size()).wrapping_add(2);
         let mut buffer = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::make(&raw mut buffer, len);
+        UniqueArray::make(&raw mut buffer, len);
         let _buffer = rt::guard(&raw mut buffer);
         rt::memcpy_inline(
-            <UniqueArray<i8>>::begin(&raw const buffer) as *mut rt::c_void,
+            <UniqueArray<i8>>::begin_i8(&raw const buffer) as *mut rt::c_void,
             GET_DEBUG_NAME_PREFIX.p() as *const rt::c_void,
             11usize,
         );
         print_signature(
-            Vector::<i8>::from_span(<UniqueArray<i8>>::subspan(&raw const buffer, 11, DYNAMIC_EXTENT)),
+            Vector::from_span(UniqueArray::subspan(&raw const buffer, 11, DYNAMIC_EXTENT)),
             sig,
             b':' as i8,
         );
-        <UniqueArray<i8>>::release_data(&raw mut buffer)
+        UniqueArray::release_data(&raw mut buffer)
     }
 }
 
@@ -8017,7 +7987,7 @@ pub unsafe fn create_struct_map(
     let map_instance_size = VARIABLE_SIZE_SENTINEL;
     let real_instance_size: i32;
     let instance_type: InstanceType;
-    if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) && V8_FLAGS.wasm_merged_descriptors.to_bool() {
+    if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) && V8_FLAGS.wasm_merged_descriptors.to_value() {
         instance_type = instance_types::WASM_CUSTOM_MAP_TYPE;
         real_instance_size = WasmCustomMap::size_canonical_struct_type(type_);
     } else {
@@ -8038,10 +8008,10 @@ pub unsafe fn create_struct_map(
         shared,
     );
     // TODO(manoskouk): Combine `shared` with contextful maps.
-    let map: DirectHandle<Map> = if *SharedFlag::to_bool(&raw const shared) {
+    let map: DirectHandle<Map> = if *SharedFlag::to_ref(&raw const shared) {
         Factory::new_map_with_meta_map(
             Isolate::factory(isolate),
-            DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::meta_map::<Isolate>(
+            DirectHandle::from_handle(FactoryBase::meta_map::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
             instance_type,
@@ -8051,7 +8021,7 @@ pub unsafe fn create_struct_map(
             AllocationType::SharedMap,
         )
     } else if opt_native_context.is_null() {
-        DirectHandle::<Map>::from_handle(Factory::new_contextless_map(
+        DirectHandle::from_handle(Factory::new_contextless_map(
             Isolate::factory(isolate),
             instance_type,
             map_instance_size,
@@ -8060,6 +8030,7 @@ pub unsafe fn create_struct_map(
             AllocationType::Map,
         ))
     } else {
+        // DCHECK(!v8_flags.wasm_merged_descriptors);
         Factory::new_contextful_map_native_context(
             Isolate::factory(isolate),
             opt_native_context,
@@ -8099,10 +8070,10 @@ pub unsafe fn create_array_map(
         num_supertypes,
         shared,
     );
-    let map: DirectHandle<Map> = if *SharedFlag::to_bool(&raw const shared) {
+    let map: DirectHandle<Map> = if *SharedFlag::to_ref(&raw const shared) {
         Factory::new_map_with_meta_map(
             Isolate::factory(isolate),
-            DirectHandle::<Map>::from_handle(FactoryBase::<Factory>::meta_map::<Isolate>(
+            DirectHandle::from_handle(FactoryBase::meta_map::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
             instance_type,
@@ -8112,7 +8083,7 @@ pub unsafe fn create_array_map(
             AllocationType::SharedMap,
         )
     } else {
-        DirectHandle::<Map>::from_handle(Factory::new_contextless_map(
+        DirectHandle::from_handle(Factory::new_contextless_map(
             Isolate::factory(isolate),
             instance_type,
             map_instance_size,
@@ -8125,10 +8096,7 @@ pub unsafe fn create_array_map(
     Map::set_wasm_type_info(map.arrow().arrow().arrow(), type_info.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     Map::set_instance_descriptors_i32(
         map.arrow().arrow().arrow(),
-        FactoryBase::<Factory>::empty_descriptor_array::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        )
-        .deref(),
+        FactoryBase::empty_descriptor_array::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         0,
         WriteBarrierMode::SKIP_WRITE_BARRIER,
     );
@@ -8157,7 +8125,8 @@ pub unsafe fn create_func_ref_map(
         SharedFlag::new(false),
     );
     let instance_size = WasmFuncRef::SIZE;
-    let map = DirectHandle::<Map>::from_handle(Factory::new_contextless_map(
+    // DCHECK_EQ(kInstanceSize, Cast<Map>(isolate->root(RootIndex::WasmFuncRefMap))->instance_size());
+    let map = DirectHandle::from_handle(Factory::new_contextless_map(
         Isolate::factory(isolate),
         instance_type,
         instance_size,
@@ -8179,12 +8148,13 @@ pub unsafe fn create_cont_ref_map(isolate: *mut Isolate, type_: CanonicalTypeInd
         Isolate::factory(isolate),
         heaptype,
         no_array_element,
-        DirectHandle::<Map>::new(),
+        DirectHandle::new(),
         0,
         SharedFlag::new(false),
     );
     let instance_size = WasmContinuationObject::SIZE;
-    let map = DirectHandle::<Map>::from_handle(Factory::new_contextless_map(
+    // DCHECK_EQ(kInstanceSize, Cast<Map>(isolate->root(RootIndex::WasmContinuationObjectMap)) ->instance_size());
+    let map = DirectHandle::from_handle(Factory::new_contextless_map(
         Isolate::factory(isolate),
         instance_type,
         instance_size,
@@ -8204,7 +8174,7 @@ impl WasmExternalFunction {
 
 impl WasmExceptionTag {
     pub unsafe fn make(isolate: *mut Isolate, mut index: i32) -> DirectHandle<Self> {
-        FactoryBase::<Factory>::make_3::<i32, Self, { AllocationType::Old as u8 }>(
+        FactoryBase::make_3::<_, { AllocationType::Old as u8 }, _>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             &raw mut index,
         )
@@ -8218,19 +8188,19 @@ pub unsafe fn canonicalize_heap_number(
     isolate: *mut Isolate,
     is_shared: SharedFlag,
 ) -> DirectHandle<Object> {
-    let heap_number = cast::<DirectHandle<Object>, DirectHandle<HeapNumber>, HeapNumber, Object>(number);
+    let heap_number = cast::<HeapNumber, Object, _, DirectHandle<HeapNumber>>(number);
     let double_value = HeapNumber::value(heap_number.arrow().arrow().arrow());
     if double_value >= INT31_MIN_VALUE as f64
         && double_value <= INT31_MAX_VALUE as f64
         && !is_minus_zero(double_value)
         && double_value == fast_i2_d(fast_d2_i(double_value))
     {
-        return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+        return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<Smi, TaggedSmi>(
             Smi::from_int(fast_d2_i(double_value)),
             isolate,
         ));
     }
-    if *SharedFlag::to_bool(&raw const is_shared) && !HeapLayout::in_any_shared_space(heap_number.deref().base) {
+    if *SharedFlag::to_ref(&raw const is_shared) && !HeapLayout::in_any_shared_space(heap_number.deref().base) {
         return DirectHandle::from_handle_heap_number(FactoryBase::<Factory>::new_heap_number_shared_old(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             double_value,
@@ -8256,12 +8226,12 @@ pub unsafe fn check_expected_sharedness(
     expected: CanonicalValueType,
     error_message: *mut *const i8,
 ) -> bool {
-    if V8_FLAGS.wasm_shared.to_bool() && value.deref_object().base.is_heap_object_strong() {
+    if V8_FLAGS.wasm_shared.to_value() && value.deref_object().base.is_heap_object_strong() {
         let heap_obj = value.deref_object().base.cast();
-        if *SharedFlag::to_bool(&expected.base.is_shared()) && !HeapLayout::in_any_shared_space(heap_obj) {
+        if *SharedFlag::to_ref(&expected.base.is_shared()) && !HeapLayout::in_any_shared_space(heap_obj) {
             *error_message = c"unshared object is not allowed for shared heap types".as_ptr();
             return false;
-        } else if !*SharedFlag::to_bool(&expected.base.is_shared()) && HeapLayout::in_writable_shared_space(heap_obj) {
+        } else if !*SharedFlag::to_ref(&expected.base.is_shared()) && HeapLayout::in_writable_shared_space(heap_obj) {
             *error_message = c"shared object is not allowed for unshared heap types".as_ptr();
             return false;
         }
@@ -8276,8 +8246,8 @@ pub unsafe fn convert_to_shared_if_expected(
     expected: CanonicalValueType,
     error_message: *mut *const i8,
 ) -> bool {
-    if V8_FLAGS.wasm_shared.to_bool()
-        && *SharedFlag::to_bool(&expected.base.is_shared())
+    if V8_FLAGS.wasm_shared.to_value()
+        && *SharedFlag::to_ref(&expected.base.is_shared())
         && (*value).deref_object().base.is_heap_object_strong()
     {
         let heap_obj = (*value).deref_object().base.cast();
@@ -8293,8 +8263,9 @@ pub unsafe fn convert_to_shared_if_expected(
 
 #[inline]
 pub unsafe fn unwrap_custom_map(isolate: *mut Isolate, value: DirectHandle<Object>) -> DirectHandle<WasmCustomMap> {
-    let obj = cast::<DirectHandle<Object>, DirectHandle<WasmCustomMapWrapper>, WasmCustomMapWrapper, Object>(value);
-    direct_handle_tagged::<Tagged<WasmCustomMap>, WasmCustomMap>(
+    rt::dcheck!(is_wasm_custom_map_wrapper(value.deref_object()));
+    let obj = cast::<WasmCustomMapWrapper, Object, _, DirectHandle<WasmCustomMapWrapper>>(value);
+    direct_handle_tagged::<WasmCustomMap, Tagged<WasmCustomMap>>(
         WasmCustomMapWrapper::wrapped(obj.arrow().arrow().arrow()),
         isolate,
     )
@@ -8309,6 +8280,7 @@ pub unsafe fn js_to_wasm_object(
     expected: CanonicalValueType,
     error_message: *mut *const i8,
 ) -> MaybeDirectHandle<Object> {
+    rt::dcheck!(expected.base.is_ref());
     if expected.base.is_nullable() && is_null_object(value.deref_object()) {
         if expected.base.is_abstract_ref() {
             match expected.base.generic_kind() {
@@ -8359,8 +8331,7 @@ pub unsafe fn js_to_wasm_object(
         let canonical_index = expected.ref_index();
         let type_canonicalizer = WasmEngine::type_canonicalizer(get_wasm_engine());
         if WasmExportedFunction::is_wasm_exported_function(value.deref_object()) {
-            let function =
-                cast::<TaggedObject, Tagged<WasmExportedFunction>, WasmExportedFunction, Object>(value.deref_object());
+            let function = cast::<WasmExportedFunction, Object, _, Tagged<WasmExportedFunction>>(value.deref_object());
             let real_type_index = CanonicalSig::index(WasmInternalFunction::sig(
                 WasmFunctionData::internal(
                     SharedFunctionInfo::wasm_exported_function_data(
@@ -8375,39 +8346,33 @@ pub unsafe fn js_to_wasm_object(
                 return MaybeDirectHandle::new();
             }
             return MaybeDirectHandle::<Object>::from_direct_handle_wasm_func_ref(direct_handle_tagged::<
-                Tagged<WasmFuncRef>,
                 WasmFuncRef,
+                Tagged<WasmFuncRef>,
             >(
                 WasmExternalFunction::func_ref(
-                    cast::<TaggedObject, Tagged<WasmExternalFunction>, WasmExternalFunction, Object>(
-                        value.deref_object(),
-                    )
-                    .arrow(),
+                    cast::<WasmExternalFunction, Object, _, Tagged<WasmExternalFunction>>(value.deref_object()).arrow(),
                 ),
                 isolate,
             ));
         } else if WasmCapiFunction::is_wasm_capi_function(value.deref_object()) {
             if !WasmCapiFunction::matches_signature(
-                cast::<TaggedObject, Tagged<WasmCapiFunction>, WasmCapiFunction, Object>(value.deref_object()).arrow(),
+                cast::<WasmCapiFunction, Object, _, Tagged<WasmCapiFunction>>(value.deref_object()).arrow(),
                 canonical_index,
             ) {
                 *error_message = c"assigned C API function has to be a subtype of the expected type".as_ptr();
                 return MaybeDirectHandle::new();
             }
             return MaybeDirectHandle::<Object>::from_direct_handle_wasm_func_ref(direct_handle_tagged::<
-                Tagged<WasmFuncRef>,
                 WasmFuncRef,
+                Tagged<WasmFuncRef>,
             >(
                 WasmExternalFunction::func_ref(
-                    cast::<TaggedObject, Tagged<WasmExternalFunction>, WasmExternalFunction, Object>(
-                        value.deref_object(),
-                    )
-                    .arrow(),
+                    cast::<WasmExternalFunction, Object, _, Tagged<WasmExternalFunction>>(value.deref_object()).arrow(),
                 ),
                 isolate,
             ));
         } else if is_wasm_struct(value.deref_object()) || is_wasm_array(value.deref_object()) {
-            let wasm_obj = cast::<DirectHandle<Object>, DirectHandle<WasmObject>, WasmObject, Object>(value);
+            let wasm_obj = cast::<WasmObject, Object, _, DirectHandle<WasmObject>>(value);
             let type_info =
                 Map::wasm_type_info(HeapObject::map(wasm_obj.arrow().arrow().arrow() as *const HeapObject).arrow());
             let actual_type = WasmTypeInfo::type_index(type_info.arrow());
@@ -8438,14 +8403,11 @@ pub unsafe fn js_to_wasm_object(
                 return MaybeDirectHandle::new();
             }
             return MaybeDirectHandle::<Object>::from_direct_handle_wasm_func_ref(direct_handle_tagged::<
-                Tagged<WasmFuncRef>,
                 WasmFuncRef,
+                Tagged<WasmFuncRef>,
             >(
                 WasmExternalFunction::func_ref(
-                    cast::<TaggedObject, Tagged<WasmExternalFunction>, WasmExternalFunction, Object>(
-                        value.deref_object(),
-                    )
-                    .arrow(),
+                    cast::<WasmExternalFunction, Object, _, Tagged<WasmExternalFunction>>(value.deref_object()).arrow(),
                 ),
                 isolate,
             ));
@@ -8638,28 +8600,25 @@ pub unsafe fn wasm_to_js_object(
 ) -> DirectHandle<Object> {
     if is_wasm_null(value.deref_object()) {
         return DirectHandle::<Object>::from_direct_handle_null_read_only(direct_handle_tagged::<
-            TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>,
             ReadOnly<Null>,
+            TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>,
         >(
             ReadOnlyRoots::from_isolate(isolate).null_value(),
             isolate,
         ));
     }
     if is_wasm_func_ref(value.deref_object()) {
-        let internal = DirectHandle::<WasmInternalFunction>::with_object(
+        let internal = DirectHandle::with_object(
             WasmFuncRef::internal(
-                cast::<DirectHandle<Object>, DirectHandle<WasmFuncRef>, WasmFuncRef, Object>(value)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
-                IsolateForSandbox::new::<Isolate>(isolate),
+                cast::<WasmFuncRef, Object, _, DirectHandle<WasmFuncRef>>(value).arrow().arrow().arrow(),
+                IsolateForSandbox::new(isolate),
             ),
             isolate,
         );
         let mut external = <Tagged<JSFunction>>::new();
         if WasmInternalFunction::try_get_external(internal.arrow().arrow().arrow(), &raw mut external) {
             return DirectHandle::from_direct_handle_js_function(
-                direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(external, isolate),
+                direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(external, isolate),
             );
         }
         // Slow path:
@@ -8667,17 +8626,17 @@ pub unsafe fn wasm_to_js_object(
     }
     if is_string(value.deref_object()) {
         if !matches!(unshare_strings, UnshareStringsMode::KeepSharedStrings) {
-            let string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(value);
+            let string = cast::<String, Object, _, DirectHandle<String>>(value);
             if HeapLayout::in_writable_shared_space(string.deref().base) {
                 return DirectHandle::from_direct_handle(String::unshare(isolate, string));
             }
         }
     } else if is_wasm_custom_map(value.deref_object()) {
-        let map = cast::<DirectHandle<Object>, DirectHandle<WasmCustomMap>, WasmCustomMap, Object>(value);
+        let map = cast::<WasmCustomMap, Object, _, DirectHandle<WasmCustomMap>>(value);
         let maybe_wrapper =
             TaggedObject::from_tagged_impl(WasmCustomMap::js_wrapper(map.arrow().arrow().arrow()).base.base);
         if !is_null_object(maybe_wrapper) {
-            return direct_handle_tagged::<TaggedObject, Object>(maybe_wrapper, isolate);
+            return direct_handle_tagged::<Object, TaggedObject>(maybe_wrapper, isolate);
         }
         return DirectHandle::<Object>::from_direct_handle_wasm_custom_map_wrapper(WasmCustomMap::create_js_wrapper(
             isolate, map,

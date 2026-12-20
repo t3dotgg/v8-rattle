@@ -20,6 +20,8 @@ use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::Union;
 use crate::src::utils::utils::BytecodeOffset;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::instance_type::is_bytecode_array_map};
 
 /// AbstractCode is a helper wrapper around {Code|BytecodeArray}.
 /// TODO(jgruber): Consider removing this wrapper as it's mainly used for
@@ -93,6 +95,7 @@ impl AbstractCode {
         if is_code_map(map_object) {
             Code::instruction_end(Self::get_code(this).arrow())
         } else {
+            rt::dcheck!(is_bytecode_array_map(map_object));
             let bytecode_array = Self::get_bytecode_array(this);
             BytecodeArray::get_first_bytecode_address(bytecode_array.arrow())
                 .wrapping_add(BytecodeArray::length(bytecode_array.arrow()) as usize)
@@ -127,35 +130,31 @@ impl AbstractCode {
     }
 
     #[inline]
+    // DCHECK(InstanceTypeChecker::IsCode(map()));
     pub unsafe fn has_instruction_stream(this: *mut Self) -> bool {
         Code::has_instruction_stream(Self::get_code(this).arrow())
     }
 
     #[inline]
     pub unsafe fn get_code(this: *mut Self) -> Tagged<Code> {
-        sbx_cast::<TrustedObject, Code, CastTraitsCode>(trusted_cast_ptr::<
-            Self,
-            Tagged<TrustedObject>,
-            Tagged<Self>,
-            TrustedObject,
-        >(this))
+        sbx_cast::<_, _, CastTraitsCode>(trusted_cast_ptr::<TrustedObject, _, Tagged<TrustedObject>, Tagged<Self>>(
+            this,
+        ))
     }
 
     #[inline]
     pub unsafe fn get_bytecode_array(this: *mut Self) -> Tagged<BytecodeArray> {
-        sbx_cast::<TrustedObject, BytecodeArray, CastTraitsBytecodeArray>(trusted_cast_ptr::<
-            Self,
+        sbx_cast::<_, _, CastTraitsBytecodeArray>(trusted_cast_ptr::<
+            TrustedObject,
+            _,
             Tagged<TrustedObject>,
             Tagged<Self>,
-            TrustedObject,
         >(this))
     }
 
     #[inline]
     pub unsafe fn to_union_type(this: *mut Self) -> TaggedUnion<Union<Code, BytecodeArray>> {
-        trusted_cast_ptr::<Self, TaggedUnion<Union<Code, BytecodeArray>>, Tagged<Self>, Union<Code, BytecodeArray>>(
-            this,
-        )
+        trusted_cast_ptr::<Union<Code, BytecodeArray>, _, _, Tagged<Self>>(this)
     }
 
     pub unsafe fn source_position(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {

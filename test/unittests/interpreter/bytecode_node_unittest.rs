@@ -4,6 +4,7 @@
 //
 // From test/unittests/interpreter/bytecode-node-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrBytecodeNodeTestConstructor1Test, UniquePtrBytecodeNodeTestConstructor2Test,
     UniquePtrBytecodeNodeTestConstructor3Test, UniquePtrBytecodeNodeTestConstructor4Test,
@@ -12,7 +13,7 @@ use crate::lib::memory::{
     UniquePtrBytecodeNodeTestNoEqualityWithDifferentSourceInfoTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check, check_eq, check_eq_2, cmp_eq_impl_4, cmp_ne_impl, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_eq_2, cmp_eq_impl_7, cmp_ne_impl, v8_fatal};
 use crate::src::copies::base::logging::cmp_eq_impl_bytecode;
 use crate::src::interpreter::bytecode_node::BytecodeNode;
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
@@ -51,12 +52,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -74,10 +75,7 @@ pub unsafe fn start_test_info() {
                 16,
             ),
             UniquePtrBytecodeNodeTestConstructor1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestConstructor1Test>,
-                    UniquePtrBytecodeNodeTestConstructor1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestConstructor1Test>(
                     TestFactoryImpl::<BytecodeNodeTestConstructor1Test>::new_bytecode_node_test_constructor1_test(),
                 ))
                 .0,
@@ -112,7 +110,7 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR1_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestConstructor1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestConstructor1TestVtable {
         destroy: BytecodeNodeTestConstructor1Test::destroy,
         delete: |p0| unsafe {
@@ -149,12 +147,12 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR2_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_bytecode_node_test_constructor2_test_test_info() {
     *BYTECODE_NODE_TEST_CONSTRUCTOR2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -172,10 +170,7 @@ pub unsafe fn start_bytecode_node_test_constructor2_test_test_info() {
                 23,
             ),
             UniquePtrBytecodeNodeTestConstructor2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestConstructor2Test>,
-                    UniquePtrBytecodeNodeTestConstructor2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestConstructor2Test>(
                     TestFactoryImpl::<BytecodeNodeTestConstructor2Test>::new_bytecode_node_test_constructor2_test(),
                 ))
                 .0,
@@ -210,7 +205,7 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR2_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestConstructor2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestConstructor2TestVtable {
         destroy: BytecodeNodeTestConstructor2Test::destroy,
         delete: |p0| unsafe {
@@ -255,12 +250,12 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR3_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_bytecode_node_test_constructor3_test_test_info() {
     *BYTECODE_NODE_TEST_CONSTRUCTOR3_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -278,10 +273,7 @@ pub unsafe fn start_bytecode_node_test_constructor3_test_test_info() {
                 32,
             ),
             UniquePtrBytecodeNodeTestConstructor3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestConstructor3Test>,
-                    UniquePtrBytecodeNodeTestConstructor3Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestConstructor3Test>(
                     TestFactoryImpl::<BytecodeNodeTestConstructor3Test>::new_bytecode_node_test_constructor3_test(),
                 ))
                 .0,
@@ -316,7 +308,7 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR3_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestConstructor3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestConstructor3TestVtable {
         destroy: BytecodeNodeTestConstructor3Test::destroy,
         delete: |p0| unsafe {
@@ -363,12 +355,12 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR4_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_bytecode_node_test_constructor4_test_test_info() {
     *BYTECODE_NODE_TEST_CONSTRUCTOR4_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -386,10 +378,7 @@ pub unsafe fn start_bytecode_node_test_constructor4_test_test_info() {
                 42,
             ),
             UniquePtrBytecodeNodeTestConstructor4Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestConstructor4Test>,
-                    UniquePtrBytecodeNodeTestConstructor4Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestConstructor4Test>(
                     TestFactoryImpl::<BytecodeNodeTestConstructor4Test>::new_bytecode_node_test_constructor4_test(),
                 ))
                 .0,
@@ -424,7 +413,7 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR4_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestConstructor4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestConstructor4TestVtable {
         destroy: BytecodeNodeTestConstructor4Test::destroy,
         delete: |p0| unsafe {
@@ -473,12 +462,12 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR5_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_bytecode_node_test_constructor5_test_test_info() {
     *BYTECODE_NODE_TEST_CONSTRUCTOR5_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constructor5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -496,10 +485,7 @@ pub unsafe fn start_bytecode_node_test_constructor5_test_test_info() {
                 54,
             ),
             UniquePtrBytecodeNodeTestConstructor5Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestConstructor5Test>,
-                    UniquePtrBytecodeNodeTestConstructor5Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestConstructor5Test>(
                     TestFactoryImpl::<BytecodeNodeTestConstructor5Test>::new_bytecode_node_test_constructor5_test(),
                 ))
                 .0,
@@ -534,7 +520,7 @@ pub static BYTECODE_NODE_TEST_CONSTRUCTOR5_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestConstructor5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestConstructor5TestVtable {
         destroy: BytecodeNodeTestConstructor5Test::destroy,
         delete: |p0| unsafe {
@@ -567,7 +553,7 @@ impl BytecodeNodeTestEqualityTest {
                 &mut BytecodeSourceInfo::new()
             )
         );
-        let _cmp = cmp_eq_impl_4::<BytecodeNode, *const BytecodeNode>(node, node);
+        let _cmp = cmp_eq_impl_7::<_, *const BytecodeNode>(node, node);
         rt::check!(_cmp, v8_fatal, c"node == node");
         rt::local!(
             other = BytecodeNode::construct_with_operand1_and_operand2_and_operand3(
@@ -579,7 +565,7 @@ impl BytecodeNodeTestEqualityTest {
                 &mut BytecodeSourceInfo::new()
             )
         );
-        let _cmp = cmp_eq_impl_4::<BytecodeNode, *const BytecodeNode>(node, other);
+        let _cmp = cmp_eq_impl_7::<_, *const BytecodeNode>(node, other);
         rt::check!(_cmp, v8_fatal, c"node == other");
     }
 }
@@ -589,12 +575,12 @@ pub static BYTECODE_NODE_TEST_EQUALITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_bytecode_node_test_equality_test_test_info() {
     *BYTECODE_NODE_TEST_EQUALITY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Equality".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -612,10 +598,7 @@ pub unsafe fn start_bytecode_node_test_equality_test_test_info() {
                 67,
             ),
             UniquePtrBytecodeNodeTestEqualityTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestEqualityTest>,
-                    UniquePtrBytecodeNodeTestEqualityTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestEqualityTest>(
                     TestFactoryImpl::<BytecodeNodeTestEqualityTest>::new_bytecode_node_test_equality_test(),
                 ))
                 .0,
@@ -649,7 +632,7 @@ pub struct BytecodeNodeTestEqualityTestVtable {
 pub static BYTECODE_NODE_TEST_EQUALITY_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeNodeTestEqualityTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BytecodeNodeTestEqualityTestVtable {
             destroy: BytecodeNodeTestEqualityTest::destroy,
             delete: |p0| unsafe {
@@ -683,7 +666,7 @@ impl BytecodeNodeTestEqualityWithSourceInfoTest {
                 &mut { first_source_info }
             )
         );
-        let _cmp = cmp_eq_impl_4::<BytecodeNode, *const BytecodeNode>(node, node);
+        let _cmp = cmp_eq_impl_7::<_, *const BytecodeNode>(node, node);
         rt::check!(_cmp, v8_fatal, c"node == node");
         let second_source_info = BytecodeSourceInfo::with_source_position(3, true, true);
         rt::local!(
@@ -696,7 +679,7 @@ impl BytecodeNodeTestEqualityWithSourceInfoTest {
                 &mut { second_source_info }
             )
         );
-        let _cmp = cmp_eq_impl_4::<BytecodeNode, *const BytecodeNode>(node, other);
+        let _cmp = cmp_eq_impl_7::<_, *const BytecodeNode>(node, other);
         rt::check!(_cmp, v8_fatal, c"node == other");
     }
 }
@@ -705,7 +688,7 @@ pub static BYTECODE_NODE_TEST_EQUALITY_WITH_SOURCE_INFO_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_bytecode_node_test_equality_with_source_info_test_test_info() {
     *BYTECODE_NODE_TEST_EQUALITY_WITH_SOURCE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityWithSourceInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 77), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 77), UniquePtrBytecodeNodeTestEqualityWithSourceInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeNodeTestEqualityWithSourceInfoTest>, UniquePtrBytecodeNodeTestEqualityWithSourceInfoTest>(TestFactoryImpl::<BytecodeNodeTestEqualityWithSourceInfoTest>::new_bytecode_node_test_equality_with_source_info_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EqualityWithSourceInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 77), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 77), UniquePtrBytecodeNodeTestEqualityWithSourceInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestEqualityWithSourceInfoTest>(TestFactoryImpl::<BytecodeNodeTestEqualityWithSourceInfoTest>::new_bytecode_node_test_equality_with_source_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -735,7 +718,7 @@ pub static BYTECODE_NODE_TEST_EQUALITY_WITH_SOURCE_INFO_TEST_VTABLE: rt::Const<(
     rt::VTable<BytecodeNodeTestEqualityWithSourceInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestEqualityWithSourceInfoTestVtable {
         destroy: BytecodeNodeTestEqualityWithSourceInfoTest::destroy,
         delete: |p0| unsafe {
@@ -779,7 +762,7 @@ impl BytecodeNodeTestNoEqualityWithDifferentSourceInfoTest {
                 &mut BytecodeSourceInfo::new()
             )
         );
-        let _cmp = cmp_ne_impl::<BytecodeNode>(node, other);
+        let _cmp = cmp_ne_impl(node, other);
         rt::check!(_cmp, v8_fatal, c"node != other");
     }
 }
@@ -789,40 +772,7 @@ pub static BYTECODE_NODE_TEST_NO_EQUALITY_WITH_DIFFERENT_SOURCE_INFO_TEST_TEST_I
 
 pub unsafe fn start_bytecode_node_test_no_equality_with_different_source_info_test_test_info() {
     *BYTECODE_NODE_TEST_NO_EQUALITY_WITH_DIFFERENT_SOURCE_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NoEqualityWithDifferentSourceInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                89,
-            ))
-            .0,
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
-                89,
-            ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
-                89,
-            ),
-            UniquePtrBytecodeNodeTestNoEqualityWithDifferentSourceInfoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<BytecodeNodeTestNoEqualityWithDifferentSourceInfoTest>,
-                    UniquePtrBytecodeNodeTestNoEqualityWithDifferentSourceInfoTest,
-                >(TestFactoryImpl::<
-                    BytecodeNodeTestNoEqualityWithDifferentSourceInfoTest,
-                >::new_bytecode_node_test_no_equality_with_different_source_info_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoEqualityWithDifferentSourceInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 89), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(), 89), UniquePtrBytecodeNodeTestNoEqualityWithDifferentSourceInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeNodeTestNoEqualityWithDifferentSourceInfoTest>(TestFactoryImpl::<BytecodeNodeTestNoEqualityWithDifferentSourceInfoTest>::new_bytecode_node_test_no_equality_with_different_source_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -854,7 +804,7 @@ pub static BYTECODE_NODE_TEST_NO_EQUALITY_WITH_DIFFERENT_SOURCE_INFO_TEST_VTABLE
     rt::VTable<BytecodeNodeTestNoEqualityWithDifferentSourceInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: BytecodeNodeTestNoEqualityWithDifferentSourceInfoTestVtable {
         destroy: BytecodeNodeTestNoEqualityWithDifferentSourceInfoTest::destroy,
         delete: |p0| unsafe {

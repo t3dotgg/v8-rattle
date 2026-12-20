@@ -4,7 +4,8 @@
 //
 // From include/cppgc/persistent.h
 
-use crate::include::cppgc::internal::persistent_node::{PersistentNode, PersistentRegion};
+use std::ptr;
+use crate::include::cppgc::internal::persistent_node::PersistentRegion;
 use crate::include::cppgc::internal::pointer_policies::{KeepLocationPolicy, StrongPersistentPolicy, WeakPersistentPolicy};
 use crate::include::cppgc::persistent::{BasicPersistent, PersistentBase};
 use crate::include::cppgc::sentinel_pointer::SENTINEL_POINTER;
@@ -97,7 +98,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut GCed) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr::<GCed>() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<GCed>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -106,7 +107,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -171,7 +172,7 @@ impl BasicPersistent<GCed, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut GCed) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr::<GCed>() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<GCed>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -180,7 +181,7 @@ impl BasicPersistent<GCed, WeakPersistentPolicy> {
                 WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -221,7 +222,7 @@ impl BasicPersistent<GCedWithMembers, WeakPersistentPolicy> {
     /// Historically we allow implicit conversions to T*.
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn to_g_ced_with_members_ptr(this: *const Self) -> *const GCedWithMembers { Self::get_2(this) }
+    pub unsafe fn to_ptr_g_ced_with_members(this: *const Self) -> *const GCedWithMembers { Self::get_2(this) }
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_members_const(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
@@ -253,7 +254,7 @@ impl BasicPersistent<MovableSampledHolder, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_movable_sampled_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<MovableSampledHolder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -277,7 +278,7 @@ impl BasicPersistent<Child, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_child(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Child>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -376,7 +377,7 @@ impl BasicPersistent<Cloner, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_cloner_persistent(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Cloner>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
@@ -400,7 +401,7 @@ impl BasicPersistent<Cloner, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Cloner) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_cloner_ptr_cloner_cloner() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<Cloner>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -409,7 +410,7 @@ impl BasicPersistent<Cloner, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -446,7 +447,7 @@ impl BasicPersistent<CompactableHolder<10, 10>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_compactable_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<CompactableHolder<10, 10>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -470,7 +471,7 @@ impl BasicPersistent<CompactableHolder<1, 1>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_compactable_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<CompactableHolder<1, 1>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -494,7 +495,7 @@ impl BasicPersistent<CompactableHolder<3, 3>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_compactable_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<CompactableHolder<3, 3>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -518,7 +519,7 @@ impl BasicPersistent<DerivedGCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_derived_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<DerivedGCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -546,7 +547,7 @@ impl BasicPersistent<persistent_family_unittest::DerivedGCed, StrongPersistentPo
 
     #[inline]
     pub unsafe fn trace_as_root_derived_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<persistent_family_unittest::DerivedGCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -622,7 +623,7 @@ impl BasicPersistent<DestructionCounter, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_destruction_counter(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<DestructionCounter>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -650,7 +651,7 @@ impl BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_dynamically_sized_object(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<DynamicallySizedObject>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -674,7 +675,7 @@ impl BasicPersistent<EphemeronHolder, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_ephemeron_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<EphemeronHolder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -702,7 +703,7 @@ impl BasicPersistent<EphemeronHolderWithMixins, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_ephemeron_holder_with_mixins(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<EphemeronHolderWithMixins>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -726,7 +727,7 @@ impl BasicPersistent<Foo, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_foo(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Foo>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -750,7 +751,7 @@ impl BasicPersistent<marker_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<marker_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -774,7 +775,7 @@ impl BasicPersistent<marking_visitor_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<marking_visitor_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -802,7 +803,7 @@ impl BasicPersistent<cross_thread_persistent_unittest::GCed, StrongPersistentPol
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<cross_thread_persistent_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -826,7 +827,7 @@ impl BasicPersistent<marking_verifier_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<marking_verifier_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -850,7 +851,7 @@ impl BasicPersistent<member_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<member_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -874,7 +875,7 @@ impl BasicPersistent<prefinalizer_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<prefinalizer_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -998,7 +999,7 @@ impl BasicPersistent<heap_statistics_collector_unittest::GCed<1>, StrongPersiste
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<heap_statistics_collector_unittest::GCed<1>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1022,7 +1023,7 @@ impl BasicPersistent<sweeper_unittest::GCed<240>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<sweeper_unittest::GCed<240>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1046,7 +1047,7 @@ impl BasicPersistent<sweeper_unittest::GCed<256>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<sweeper_unittest::GCed<256>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1074,7 +1075,7 @@ impl BasicPersistent<GCedHolder<ConcurrentlyTraceable>, StrongPersistentPolicy> 
 
     #[inline]
     pub unsafe fn trace_as_root_concurrently_traceable(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedHolder<ConcurrentlyTraceable>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1102,7 +1103,7 @@ impl BasicPersistent<GCedHolder<concurrent_marking_unittest::GCed>, StrongPersis
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_g_ced_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedHolder<concurrent_marking_unittest::GCed>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1130,7 +1131,7 @@ impl BasicPersistent<GCedHolder<GCedWithCallback>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_callback(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedHolder<GCedWithCallback>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1154,7 +1155,7 @@ impl BasicPersistent<GCedHolder<Mixin>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_mixin_g_ced_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedHolder<Mixin>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1182,7 +1183,7 @@ impl BasicPersistent<GCedHolder<NotConcurrentlyTraceable>, StrongPersistentPolic
 
     #[inline]
     pub unsafe fn trace_as_root_not_concurrently_traceable(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedHolder<NotConcurrentlyTraceable>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1210,7 +1211,7 @@ impl BasicPersistent<GCedWithConstWeakMember, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_const_weak_member(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithConstWeakMember>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1241,7 +1242,7 @@ impl BasicPersistent<GCedWithCustomWeakCallback, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<GCedWithCustomWeakCallback>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1272,7 +1273,7 @@ impl BasicPersistent<GCedWithInConstructionCallback, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<GCedWithInConstructionCallback>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1296,7 +1297,7 @@ impl BasicPersistent<GCedWithInlinedArray<Large>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_large_g_ced_with_inlined_array(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithInlinedArray<Large>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1320,7 +1321,7 @@ impl BasicPersistent<GCedWithInlinedArray<Small>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_small_g_ced_with_inlined_array(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithInlinedArray<Small>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1368,7 +1369,7 @@ impl BasicPersistent<GCedWithMixin, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_mixin(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithMixin>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1392,7 +1393,7 @@ impl BasicPersistent<Holder, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Holder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1420,7 +1421,7 @@ impl BasicPersistent<marking_verifier_unittest::Holder, StrongPersistentPolicy> 
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_callback_and_child(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<marking_verifier_unittest::Holder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1451,7 +1452,7 @@ impl BasicPersistent<InConstructionWithYoungRef<{ GCType::Major as i32 }>, Stron
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1482,7 +1483,7 @@ impl BasicPersistent<InConstructionWithYoungRef<{ GCType::Minor as i32 }>, Stron
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1505,11 +1506,8 @@ impl BasicPersistent<LargeSampledObject, StrongPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn to_large_sampled_object_ptr(this: *const Self) -> *mut LargeSampledObject { Self::get(this) }
-
-    #[inline]
     pub unsafe fn trace_as_root_large_sampled_object(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<LargeSampledObject>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1533,7 +1531,7 @@ impl BasicPersistent<LinkedNode, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_linked_node(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<LinkedNode>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1557,7 +1555,7 @@ impl BasicPersistent<marking_visitor_unittest::Mixin, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_mixin(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_basic_persistent::<marking_visitor_unittest::Mixin>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_persistent(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1612,7 +1610,7 @@ impl BasicPersistent<MixinWithInConstructionCallback, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace_basic_persistent::<MixinWithInConstructionCallback>(root_visitor, ptr as *const Self);
+        RootVisitor::trace_basic_persistent(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1639,7 +1637,7 @@ impl BasicPersistent<NestedInConstructionWithYoungRef, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<NestedInConstructionWithYoungRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1667,7 +1665,7 @@ impl BasicPersistent<ObjectWithEphemeronPair, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_object_with_ephemeron_pair(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<ObjectWithEphemeronPair>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1691,7 +1689,7 @@ impl BasicPersistent<Parent, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_parent(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Parent>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1738,11 +1736,8 @@ impl BasicPersistent<PointsBack, StrongPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn to_points_back_ptr(this: *const Self) -> *mut PointsBack { Self::get(this) }
-
-    #[inline]
     pub unsafe fn trace_as_root_points_back(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<PointsBack>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1766,13 +1761,13 @@ impl BasicPersistent<Large, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_large_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Large>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Large) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_large_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<Large>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -1781,7 +1776,7 @@ impl BasicPersistent<Large, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -1818,13 +1813,13 @@ impl BasicPersistent<SimpleGCed<16>, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SimpleGCed<16>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCed<16>) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_simple_g_ced_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<SimpleGCed<16>>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -1833,7 +1828,7 @@ impl BasicPersistent<SimpleGCed<16>, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -1870,13 +1865,13 @@ impl BasicPersistent<Small, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_small_simple_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Small>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Small) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_small_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<Small>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -1885,7 +1880,7 @@ impl BasicPersistent<Small, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -1921,11 +1916,8 @@ impl BasicPersistent<SubClass, StrongPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn to_sub_class_ptr(this: *const Self) -> *mut SubClass { Self::get(this) }
-
-    #[inline]
     pub unsafe fn trace_as_root_sub_class(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SubClass>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1948,11 +1940,8 @@ impl BasicPersistent<SuperClass, StrongPersistentPolicy> {
     }
 
     #[inline]
-    pub unsafe fn to_super_class_ptr(this: *const Self) -> *mut SuperClass { Self::get(this) }
-
-    #[inline]
     pub unsafe fn trace_as_root_super_class(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<SuperClass>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -1976,7 +1965,7 @@ impl BasicPersistent<TraceCounter, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_trace_counter(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<TraceCounter>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2024,7 +2013,7 @@ impl BasicPersistent<WeakTableHolder, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_weak_table_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<WeakTableHolder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2048,7 +2037,7 @@ impl BasicPersistent<BaseWithoutName, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_base_without_name(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<BaseWithoutName>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2076,7 +2065,7 @@ impl BasicPersistent<ExternalDataWithJSRef, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_external_data_with_js_ref(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<ExternalDataWithJSRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2100,7 +2089,7 @@ impl BasicPersistent<unified_heap_unittest::GCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<unified_heap_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2128,7 +2117,7 @@ impl BasicPersistent<unified_heap_snapshot_unittest::GCed, StrongPersistentPolic
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<unified_heap_snapshot_unittest::GCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2159,7 +2148,7 @@ impl BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<GCedWithCppHeapExternalJSRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2187,7 +2176,7 @@ impl BasicPersistent<GCedWithDynamicName, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_dynamic_name(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithDynamicName>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2211,7 +2200,7 @@ impl BasicPersistent<GCedWithHeapRef, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_heap_ref(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithHeapRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2235,7 +2224,7 @@ impl BasicPersistent<GCedWithJSRef, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_js_ref(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithJSRef>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2259,13 +2248,13 @@ impl BasicPersistent<Wrappable, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_wrappable(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<Wrappable>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Wrappable) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_wrappable_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<Wrappable>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2274,7 +2263,7 @@ impl BasicPersistent<Wrappable, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2315,7 +2304,7 @@ impl BasicPersistent<young_unified_heap_unittest::Wrappable, StrongPersistentPol
 
     #[inline]
     pub unsafe fn trace_as_root_wrappable(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<young_unified_heap_unittest::Wrappable>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2363,7 +2352,7 @@ impl BasicPersistent<WrappedContext, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_wrapped_context(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<WrappedContext>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2387,7 +2376,7 @@ impl BasicPersistent<CompactableGCed, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_compactable_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<CompactableGCed>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2415,7 +2404,7 @@ impl BasicPersistent<unified_heap_snapshot_unittest::CompactableHolder, StrongPe
 
     #[inline]
     pub unsafe fn trace_as_root_compactable_holder(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<unified_heap_snapshot_unittest::CompactableHolder>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2439,7 +2428,7 @@ impl BasicPersistent<EphemeronContainer, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_ephemeron_container(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<EphemeronContainer>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2463,7 +2452,7 @@ impl BasicPersistent<EphemeronKey, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_ephemeron_key(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<EphemeronKey>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2487,7 +2476,7 @@ impl BasicPersistent<GCedWithWeakMember, StrongPersistentPolicy> {
 
     #[inline]
     pub unsafe fn trace_as_root_g_ced_with_weak_member(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<GCedWithWeakMember>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 }
 
@@ -2519,7 +2508,7 @@ impl BasicPersistent<Cloner, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut Cloner) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_cloner_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<Cloner>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2528,7 +2517,7 @@ impl BasicPersistent<Cloner, WeakPersistentPolicy> {
                 WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2554,7 +2543,7 @@ impl BasicPersistent<DestructionCounter, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut DestructionCounter) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_destruction_counter_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<DestructionCounter>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2563,7 +2552,7 @@ impl BasicPersistent<DestructionCounter, WeakPersistentPolicy> {
                 WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2586,13 +2575,13 @@ impl BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy> 
         root_visitor: *mut RootVisitor,
         ptr: *const rt::c_void,
     ) {
-        RootVisitor::trace::<EphemeronHolderForKeyWithCallback>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut EphemeronHolderForKeyWithCallback) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ephemeron_holder_for_key_with_callback_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<EphemeronHolderForKeyWithCallback>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2601,7 +2590,7 @@ impl BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy> 
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2621,13 +2610,13 @@ impl BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy> 
 impl BasicPersistent<heap_page_unittest::GCed<131072>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<heap_page_unittest::GCed<131072>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<131072>) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr_g_ced_g_ced() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<heap_page_unittest::GCed<131072>>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2636,7 +2625,7 @@ impl BasicPersistent<heap_page_unittest::GCed<131072>, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2656,13 +2645,13 @@ impl BasicPersistent<heap_page_unittest::GCed<131072>, StrongPersistentPolicy> {
 impl BasicPersistent<heap_page_unittest::GCed<8>, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<heap_page_unittest::GCed<8>>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<8>) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_g_ced_ptr_g_ced_g_ced_2() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<heap_page_unittest::GCed<8>>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2671,7 +2660,7 @@ impl BasicPersistent<heap_page_unittest::GCed<8>, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2691,13 +2680,13 @@ impl BasicPersistent<heap_page_unittest::GCed<8>, StrongPersistentPolicy> {
 impl BasicPersistent<WrappedData, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_wrapped_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace::<WrappedData>(root_visitor, ptr as *const Self);
+        RootVisitor::trace(root_visitor, ptr as *const Self);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut WrappedData) {
         if Self::is_valid(this) {
-            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_wrapped_data_ptr() {
+            if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<WrappedData>() {
                 // Simply assign the pointer reusing the existing node.
                 PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
                 return;
@@ -2706,7 +2695,7 @@ impl BasicPersistent<WrappedData, StrongPersistentPolicy> {
                 StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
                 PersistentBase::get_node(this as *const PersistentBase),
             );
-            PersistentBase::set_node(this as *mut PersistentBase, std::ptr::null_mut::<PersistentNode>());
+            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
         }
         PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
         if !Self::is_valid(this) {
@@ -2727,6 +2716,5 @@ pub unsafe fn eq(
     p1: *const BasicPersistent<SuperClass, StrongPersistentPolicy>,
     p2: *const BasicPersistent<SubClass, StrongPersistentPolicy>,
 ) -> bool {
-    BasicPersistent::<SuperClass, StrongPersistentPolicy>::get(p1)
-        == BasicPersistent::<SubClass, StrongPersistentPolicy>::get(p2) as *mut SuperClass
+    BasicPersistent::get(p1) == BasicPersistent::get(p2) as *mut SuperClass
 }

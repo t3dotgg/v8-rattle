@@ -4,8 +4,9 @@
 //
 // From src/objects/off-heap-hash-table-inl.h, src/objects/off-heap-hash-table.h
 
+use std::ptr;
 use crate::lib::bit::bit_ceil;
-use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase};
+use crate::src::common::globals::PtrComprCageBase;
 use crate::src::objects::compressed_slots::OffHeapObjectSlot;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::slots::memset_tagged_slot_base;
@@ -13,8 +14,6 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::string_table::{OffHeapStringHashSet, StringTableData};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
 
@@ -95,12 +94,12 @@ impl OffHeapHashTableBase {
     pub unsafe fn number_of_deleted_elements(self) -> i32 { self.number_of_deleted_elements }
 
     #[inline]
+    // DCHECK_LT(offset, Derived::ENTRY_SIZE);
     pub unsafe fn slot(this: *const Self, index: InternalIndex, offset: i32) -> OffHeapObjectSlot {
-        OffHeapObjectSlot::from_u32(
-            (&raw const (*this).elements as *const u32).offset(
-                (index.as_uint32() * OffHeapStringHashSet::ENTRY_SIZE as u32).wrapping_add(offset as u32) as isize,
-            ),
-        )
+        OffHeapObjectSlot::from_u32((&raw const (*this).elements as *const u32).offset(
+            index.as_uint32().wrapping_mul(OffHeapStringHashSet::ENTRY_SIZE as u32).wrapping_add(offset as u32)
+                as isize,
+        ))
     }
 
     #[inline]
@@ -111,7 +110,10 @@ impl OffHeapHashTableBase {
         args: Tagged<InternalizedString>,
     ) {
         let derived_this = this as *mut OffHeapStringHashSet;
-        OffHeapStringHashSet::set(derived_this, entry, <Tagged<String>>::from_tagged::<InternalizedString>(args));
+        // DCHECK_EQ(derived_this->GetKey(cage_base, entry), empty_element());
+        // DCHECK_LT(number_of_elements + 1, capacity());
+        // DCHECK(has_sufficient_capacity_to_add(1));
+        OffHeapStringHashSet::set(derived_this, entry, Tagged::from_tagged(args));
         (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
     }
 
@@ -123,6 +125,9 @@ impl OffHeapHashTableBase {
         args: Tagged<String>,
     ) {
         let derived_this = this as *mut OffHeapStringHashSet;
+        // DCHECK_EQ(derived_this->GetKey(cage_base, entry), empty_element());
+        // DCHECK_LT(number_of_elements + 1, capacity());
+        // DCHECK(has_sufficient_capacity_to_add(1));
         OffHeapStringHashSet::set(derived_this, entry, args);
         (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
     }
@@ -135,13 +140,17 @@ impl OffHeapHashTableBase {
         args: Tagged<InternalizedString>,
     ) {
         let derived_this = this as *mut OffHeapStringHashSet;
-        OffHeapStringHashSet::set(derived_this, entry, <Tagged<String>>::from_tagged::<InternalizedString>(args));
+        // DCHECK_EQ(derived_this->GetKey(cage_base, entry), deleted_element());
+        // DCHECK_LT(number_of_elements + 1, capacity());
+        // DCHECK(has_sufficient_capacity_to_add(capacity(), number_of_elements(), number_of_deleted_elements() - 1, 1));
+        OffHeapStringHashSet::set(derived_this, entry, Tagged::from_tagged(args));
         (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
         (*this).number_of_deleted_elements = (*this).number_of_deleted_elements.wrapping_sub(1);
     }
 
     #[inline]
     pub unsafe fn elements_removed(this: *mut Self, count: i32) {
+        // DCHECK_LE(count, number_of_elements);
         (*this).number_of_elements = (*this).number_of_elements.wrapping_sub(count);
         (*this).number_of_deleted_elements = (*this).number_of_deleted_elements.wrapping_add(count);
     }
@@ -176,7 +185,9 @@ impl OffHeapHashTableBase {
     pub unsafe fn get_size_excluding_header_with_capacity(capacity: i32) -> usize {
         // Subtract sizeof(Tagged_t) from the result, as the member elements
         // already supplies the storage for the first element.
-        ((capacity as usize).wrapping_mul(size_of::<u32>()) * OffHeapStringHashSet::ENTRY_SIZE as usize)
+        (capacity as usize)
+            .wrapping_mul(size_of::<u32>())
+            .wrapping_mul(OffHeapStringHashSet::ENTRY_SIZE as usize)
             .wrapping_sub(size_of::<u32>())
     }
 
@@ -186,17 +197,17 @@ impl OffHeapHashTableBase {
         (*this).number_of_elements = 0;
         (*this).number_of_deleted_elements = 0;
         (*this).capacity = capacity;
-        memset_tagged_slot_base::<OffHeapObjectSlot>(
+        memset_tagged_slot_base(
             Self::slot(this, InternalIndex::new(0), 0).base.base,
-            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
-                Self::empty_element(),
-            ),
-            (capacity * OffHeapStringHashSet::ENTRY_SIZE) as usize,
+            TaggedUnion::from_tagged_smi(Self::empty_element()),
+            capacity.wrapping_mul(OffHeapStringHashSet::ENTRY_SIZE) as usize,
         );
     }
 
     #[inline]
     pub unsafe fn rehash_into(this: *mut Self, cage_base: PtrComprCageBase, new_table: *mut OffHeapStringHashSet) {
+        // DCHECK_LT(number_of_elements(), new_table->capacity());
+        // DCHECK(new_table->has_sufficient_capacity_to_add(number_of_elements()));
         let derived_this = this as *mut OffHeapStringHashSet;
         // Rehash the elements and copy them into new_table.
         let mut range = InternalIndexRange::new((*this).capacity() as usize);
@@ -220,6 +231,7 @@ impl OffHeapHashTableBase {
 
     #[inline]
     pub unsafe fn should_resize_to_add(this: *mut Self, additional_elements: i32, new_capacity: *mut i32) -> bool {
+        // DCHECK_NOT_NULL(new_capacity);
         // Grow or shrink table if needed. We first try to shrink the table, if it
         // is sufficiently empty; otherwise we make sure to grow it so that it has
         // enough space.
@@ -228,6 +240,7 @@ impl OffHeapHashTableBase {
             (*this).number_of_elements.wrapping_add(additional_elements),
         );
         if capacity_after_shrinking < (*this).capacity {
+            // DCHECK(has_sufficient_capacity_to_add(capacity_after_shrinking, number_of_elements, 0, additional_elements));
             *new_capacity = capacity_after_shrinking;
             true
         } else if !(*this).has_sufficient_capacity_to_add(additional_elements) {
@@ -264,18 +277,20 @@ impl OffHeapHashTableBase {
         // Add 50% slack to make slot collisions sufficiently unlikely.
         // See matching computation in has_sufficient_capacity_to_add().
         let raw_capacity = at_least_space_for.wrapping_add(at_least_space_for >> 1);
-        let capacity = bit_ceil::<u32>(raw_capacity as u32) as i32;
+        let capacity = bit_ceil(raw_capacity as u32) as i32;
         capacity.max(OffHeapStringHashSet::MIN_CAPACITY)
     }
 
     #[inline]
     pub unsafe fn compute_capacity_with_shrink(current_capacity: i32, at_least_space_for: i32) -> i32 {
         // Only shrink if the table is very empty to avoid performance penalty.
+        // DCHECK_GE(current_capacity, Derived::MIN_CAPACITY);
         if at_least_space_for > current_capacity / OffHeapStringHashSet::MAX_EMPTY_FACTOR {
             return current_capacity;
         }
         // Recalculate the smaller capacity actually needed.
         let new_capacity = Self::compute_capacity(at_least_space_for);
+        // DCHECK_GE(new_capacity, at_least_space_for);
         // Don't go lower than room for {MIN_CAPACITY} elements.
         if new_capacity < OffHeapStringHashSet::MIN_CAPACITY {
             return current_capacity;
@@ -287,14 +302,17 @@ impl OffHeapHashTableBase {
     pub unsafe fn iterate_elements(this: *mut Self, root: Root, visitor: *mut RootVisitor) {
         let first_slot = Self::slot(this, InternalIndex::new(0), 0);
         let end_slot = Self::slot(this, InternalIndex::new((*this).capacity as usize), 0);
-        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, std::ptr::null::<i8>(), first_slot, end_slot);
+        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, ptr::null(), first_slot, end_slot);
     }
 
     #[inline]
     pub unsafe fn iterate_elements_range(this: *mut Self, root: Root, visitor: *mut RootVisitor, start: i32, end: i32) {
+        // DCHECK_LE(0, start);
+        // DCHECK_LE(start, end);
+        // DCHECK_LE(end, capacity);
         let first_slot = Self::slot(this, InternalIndex::new(start as usize), 0);
         let end_slot = Self::slot(this, InternalIndex::new(end as usize), 0);
-        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, std::ptr::null::<i8>(), first_slot, end_slot);
+        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, ptr::null(), first_slot, end_slot);
     }
 
     #[inline]
@@ -338,6 +356,7 @@ impl OffHeapHashTableBase {
     #[inline]
     pub unsafe fn find_insertion_entry(this: *const Self, cage_base: PtrComprCageBase, hash: u32) -> InternalIndex {
         // The derived class must guarantee the hash table is never full.
+        // DCHECK(has_sufficient_capacity_to_add(1));
         let derived_this = this as *const OffHeapStringHashSet;
         let mut count: u32 = 1;
         let mut entry = Self::first_probe(hash, (*this).capacity as u32);
@@ -365,6 +384,7 @@ impl OffHeapHashTableBase {
         OffHeapStringHashSet: KeyIsMatch<IsolateT, T, U>,
     {
         // The derived class must guarantee the hash table is never full.
+        // DCHECK(has_sufficient_capacity_to_add(1));
         let derived_this = this as *const OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::not_found();
         let mut count: u32 = 1;

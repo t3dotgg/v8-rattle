@@ -9,17 +9,6 @@
 use super::*;
 use crate::include::v8_platform::PageAllocatorVtable;
 
-impl EmbeddedData {
-    /// Padded with CODE_ALIGNMENT.
-    #[inline]
-    pub unsafe fn padded_instruction_size_of(this: *const Self, builtin: Builtin) -> u32 {
-        let size = Self::instruction_size_of(this, builtin);
-        let _cmp = cmp_ne_impl_u32::<u32>(size, 0);
-        rt::check!(_cmp, v8_fatal, c"size != 0");
-        Self::pad_and_align_code(size as i32) as u32
-    }
-}
-
 impl OffHeapInstructionStream {
     /// During snapshot creation, we first create an executable off-heap area
     /// containing all off-heap code. The area is guaranteed to be contiguous.
@@ -42,7 +31,7 @@ impl OffHeapInstructionStream {
             ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as u32;
         let requested_allocation_code_address =
             aligned_address(Heap::get_random_mmap_addr(Isolate::heap_mut(isolate)), alignment as usize);
-        let allocation_code_size = round_up_x_u32(EmbeddedData::code_size(&raw const d), alignment as isize);
+        let allocation_code_size = round_up_value_u32(EmbeddedData::code_size(&raw const d), alignment as isize);
         let allocated_code_bytes = allocate_pages(
             page_allocator,
             allocation_code_size as usize,
@@ -53,7 +42,7 @@ impl OffHeapInstructionStream {
         check_not_null!(allocated_code_bytes, c"(allocated_code_bytes) != nullptr");
         let requested_allocation_data_address =
             aligned_address(Heap::get_random_mmap_addr(Isolate::heap_mut(isolate)), alignment as usize);
-        let allocation_data_size = round_up_x_u32(EmbeddedData::data_size(&raw const d), alignment as isize);
+        let allocation_data_size = round_up_value_u32(EmbeddedData::data_size(&raw const d), alignment as isize);
         let allocated_data_bytes = allocate_pages(
             page_allocator,
             allocation_data_size as usize,
@@ -75,7 +64,7 @@ impl OffHeapInstructionStream {
             EmbeddedData::code(&raw const d) as *const rt::c_void,
             EmbeddedData::code_size(&raw const d) as usize,
         );
-        if V8_FLAGS.experimental_flush_embedded_blob_icache.to_bool() {
+        if V8_FLAGS.experimental_flush_embedded_blob_icache.to_value() {
             flush_instruction_cache_void(
                 allocated_code_bytes as *mut rt::c_void,
                 EmbeddedData::code_size(&raw const d) as usize,
@@ -120,7 +109,7 @@ impl OffHeapInstructionStream {
         let page_allocator = get_platform_page_allocator();
         let page_size =
             ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as u32;
-        free_pages(page_allocator, code as *mut rt::c_void, round_up_x_u32(code_size, page_size as isize) as usize);
-        free_pages(page_allocator, data as *mut rt::c_void, round_up_x_u32(data_size, page_size as isize) as usize);
+        free_pages(page_allocator, code as *mut rt::c_void, round_up_value_u32(code_size, page_size as isize) as usize);
+        free_pages(page_allocator, data as *mut rt::c_void, round_up_value_u32(data_size, page_size as isize) as usize);
     }
 }

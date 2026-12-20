@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/platform/semaphore-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrSemaphoreProducerConsumerTest, UniquePtrSemaphoreWaitAndSignalTest, UniquePtrSemaphoreWaitForTest,
     allocator, make_unique,
@@ -87,7 +88,7 @@ impl rt::Destroy for ProducerThread {
 
 pub static PRODUCER_THREAD_VTABLE: rt::Const<(rt::VTable<ProducerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ProducerThreadVtable {
         destroy: ProducerThread::destroy,
         delete: |p0| unsafe {
@@ -133,7 +134,7 @@ impl ConsumerThread {
             Semaphore::wait((*this).used_space);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i8, i8>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"kAlphabet[n % kAlphabetSize]".as_ptr(),
                     c"buffer_[n % kBufferSize]".as_ptr(),
@@ -180,7 +181,7 @@ impl rt::Destroy for ConsumerThread {
 
 pub static CONSUMER_THREAD_VTABLE: rt::Const<(rt::VTable<ConsumerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConsumerThreadVtable {
         destroy: ConsumerThread::destroy,
         delete: |p0| unsafe {
@@ -219,7 +220,7 @@ impl WaitAndSignalThread {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                        assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                             (*this).semaphore,
                             &TimeDelta::from_microseconds(1)
                         )),
@@ -238,7 +239,7 @@ impl WaitAndSignalThread {
                             TestPartResultType::FatalFailure,
                             string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                             78,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -277,7 +278,7 @@ impl rt::Destroy for WaitAndSignalThread {
 pub static WAIT_AND_SIGNAL_THREAD_VTABLE: rt::Const<(rt::VTable<WaitAndSignalThreadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WaitAndSignalThreadVtable {
             destroy: WaitAndSignalThread::destroy,
             delete: |p0| unsafe {
@@ -316,12 +317,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ProducerConsumer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -339,10 +340,7 @@ pub unsafe fn start_test_info() {
                 90,
             ),
             UniquePtrSemaphoreProducerConsumerTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SemaphoreProducerConsumerTest>,
-                    UniquePtrSemaphoreProducerConsumerTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreProducerConsumerTest>(
                     TestFactoryImpl::<SemaphoreProducerConsumerTest>::new_semaphore_producer_consumer_test(),
                 ))
                 .0,
@@ -376,7 +374,7 @@ pub struct SemaphoreProducerConsumerTestVtable {
 pub static SEMAPHORE_PRODUCER_CONSUMER_TEST_VTABLE: rt::Const<(rt::VTable<SemaphoreProducerConsumerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemaphoreProducerConsumerTestVtable {
             destroy: SemaphoreProducerConsumerTest::destroy,
             delete: |p0| unsafe {
@@ -412,7 +410,7 @@ impl SemaphoreWaitAndSignalTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(1)
                     )),
@@ -431,7 +429,7 @@ impl SemaphoreWaitAndSignalTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         120,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -454,12 +452,12 @@ pub static SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_semaphore_wait_and_signal_test_test_info() {
     *SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WaitAndSignal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -477,11 +475,8 @@ pub unsafe fn start_semaphore_wait_and_signal_test_test_info() {
                 104,
             ),
             UniquePtrSemaphoreWaitAndSignalTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<SemaphoreWaitAndSignalTest>,
-                    UniquePtrSemaphoreWaitAndSignalTest,
-                >(
-                    TestFactoryImpl::<SemaphoreWaitAndSignalTest>::new_semaphore_wait_and_signal_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreWaitAndSignalTest>(
+                    TestFactoryImpl::<SemaphoreWaitAndSignalTest>::new_semaphore_wait_and_signal_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -514,7 +509,7 @@ pub struct SemaphoreWaitAndSignalTestVtable {
 pub static SEMAPHORE_WAIT_AND_SIGNAL_TEST_VTABLE: rt::Const<(rt::VTable<SemaphoreWaitAndSignalTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemaphoreWaitAndSignalTestVtable {
             destroy: SemaphoreWaitAndSignalTest::destroy,
             delete: |p0| unsafe {
@@ -542,7 +537,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(0)
                     )),
@@ -561,7 +556,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         128,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -581,7 +576,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(100)
                     )),
@@ -600,7 +595,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         129,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -620,7 +615,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(1000)
                     )),
@@ -639,7 +634,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -661,7 +656,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(0)
                     )),
@@ -680,7 +675,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         134,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -701,7 +696,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(100)
                     )),
@@ -720,7 +715,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         136,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -741,7 +736,7 @@ impl SemaphoreWaitForTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Semaphore::wait_for(
+                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
                         semaphore,
                         &TimeDelta::from_microseconds(1000)
                     )),
@@ -760,7 +755,7 @@ impl SemaphoreWaitForTest {
                         TestPartResultType::FatalFailure,
                         string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
                         138,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -784,12 +779,12 @@ pub static SEMAPHORE_WAIT_FOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 pub unsafe fn start_semaphore_wait_for_test_test_info() {
     *SEMAPHORE_WAIT_FOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WaitFor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -807,7 +802,7 @@ pub unsafe fn start_semaphore_wait_for_test_test_info() {
                 124,
             ),
             UniquePtrSemaphoreWaitForTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<SemaphoreWaitForTest>, UniquePtrSemaphoreWaitForTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreWaitForTest>(
                     TestFactoryImpl::<SemaphoreWaitForTest>::new_semaphore_wait_for_test(),
                 ))
                 .0,
@@ -841,7 +836,7 @@ pub struct SemaphoreWaitForTestVtable {
 pub static SEMAPHORE_WAIT_FOR_TEST_VTABLE: rt::Const<(rt::VTable<SemaphoreWaitForTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SemaphoreWaitForTestVtable {
             destroy: SemaphoreWaitForTest::destroy,
             delete: |p0| unsafe {

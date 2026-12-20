@@ -5,11 +5,14 @@
 //
 // From src/heap/memory-chunk-inl.h, src/heap/memory-chunk.cc, src/heap/memory-chunk.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::{PTR_COMPR_CAGE_BASE_ALIGNMENT, PTR_COMPR_CAGE_RESERVATION_SIZE};
 use crate::src::base::flags;
 use crate::src::base::atomicops::seq_cst_memory_fence;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::hashing::Call;
 use crate::src::base::logging::{cmp_eq_impl_ptr_5, unreachable, v8_fatal};
 use crate::src::common::globals::{CLEARED_WEAK_HEAP_OBJECT_LOWER32, CONTIGUOUS_READ_ONLY_SPACE_MASK};
 use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
@@ -79,48 +82,46 @@ pub enum MemoryChunkFlag {
 
 impl MemoryChunk {
     pub const ALL_FLAGS_MASK: Flags<MemoryChunkFlag, usize> =
-        Flags::<MemoryChunkFlag, usize, usize> { mask: usize::MAX, _of: std::marker::PhantomData };
+        Flags::<MemoryChunkFlag, usize, usize> { mask: usize::MAX, _of: PhantomData };
 
     pub const POINTERS_TO_HERE_ARE_INTERESTING_MASK: Flags<MemoryChunkFlag, usize> =
         Flags::<MemoryChunkFlag, usize, usize> {
             mask: MemoryChunkFlag::POINTERS_TO_HERE_ARE_INTERESTING as usize,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
 
     pub const POINTERS_FROM_HERE_ARE_INTERESTING_MASK: Flags<MemoryChunkFlag, usize> =
         Flags::<MemoryChunkFlag, usize, usize> {
             mask: MemoryChunkFlag::POINTERS_FROM_HERE_ARE_INTERESTING as usize,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
 
     pub const EVACUATION_CANDIDATE_MASK: Flags<MemoryChunkFlag, usize> = Flags::<MemoryChunkFlag, usize, usize> {
         mask: MemoryChunkFlag::EVACUATION_CANDIDATE as usize,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     };
 
     pub const IS_IN_YOUNG_GENERATION_MASK: Flags<MemoryChunkFlag, usize> =
-        Flags::<MemoryChunkFlag, usize, usize> { mask: 24, _of: std::marker::PhantomData };
+        Flags::<MemoryChunkFlag, usize, usize> { mask: 24, _of: PhantomData };
 
-    pub const IS_LARGE_PAGE_MASK: Flags<MemoryChunkFlag, usize> = Flags::<MemoryChunkFlag, usize, usize> {
-        mask: MemoryChunkFlag::LARGE_PAGE as usize,
-        _of: std::marker::PhantomData,
-    };
+    pub const IS_LARGE_PAGE_MASK: Flags<MemoryChunkFlag, usize> =
+        Flags::<MemoryChunkFlag, usize, usize> { mask: MemoryChunkFlag::LARGE_PAGE as usize, _of: PhantomData };
 
     pub const IN_SHARED_HEAP: Flags<MemoryChunkFlag, usize> = Flags::<MemoryChunkFlag, usize, usize> {
         mask: MemoryChunkFlag::IN_WRITABLE_SHARED_SPACE as usize,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     };
 
     pub const INCREMENTAL_MARKING: Flags<MemoryChunkFlag, usize> = Flags::<MemoryChunkFlag, usize, usize> {
         mask: MemoryChunkFlag::INCREMENTAL_MARKING as usize,
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     };
 
     pub const SKIP_EVACUATION_SLOTS_RECORDING_MASK: Flags<MemoryChunkFlag, usize> =
-        Flags::<MemoryChunkFlag, usize, usize> { mask: 280, _of: std::marker::PhantomData };
+        Flags::<MemoryChunkFlag, usize, usize> { mask: 280, _of: PhantomData };
 
     pub const IS_BLACK_ALLOCATED_OR_WRITEABLE_SHARED_MASK: Flags<MemoryChunkFlag, usize> =
-        Flags::<MemoryChunkFlag, usize, usize> { mask: 65, _of: std::marker::PhantomData };
+        Flags::<MemoryChunkFlag, usize, usize> { mask: 65, _of: PhantomData };
 
     #[inline]
     pub unsafe fn base_address(a: usize) -> usize {
@@ -181,7 +182,8 @@ impl MemoryChunk {
 
     #[inline(always)]
     pub unsafe fn is_black_allocated_or_writable_shared(self) -> bool {
-        bitand_memory_chunk_flag(self.get_flags(), Self::IS_BLACK_ALLOCATED_OR_WRITEABLE_SHARED_MASK).to_usize() != 0
+        bitand_memory_chunk_flag(self.get_flags(), Self::IS_BLACK_ALLOCATED_OR_WRITEABLE_SHARED_MASK).to_mask_type()
+            != 0
     }
 
     #[inline(always)]
@@ -190,7 +192,7 @@ impl MemoryChunk {
     #[inline(always)]
     pub unsafe fn in_young_generation(self) -> bool {
         let young_generation_mask = MemoryChunkFlag::FROM_PAGE as usize | MemoryChunkFlag::TO_PAGE as usize;
-        (self.get_flags().to_usize() & young_generation_mask) != 0
+        (self.get_flags().to_mask_type() & young_generation_mask) != 0
     }
 
     /// Checks whether chunk is either in young gen or shared heap.
@@ -199,12 +201,12 @@ impl MemoryChunk {
         let young_or_shared_chunk_mask = MemoryChunkFlag::FROM_PAGE as usize
             | MemoryChunkFlag::TO_PAGE as usize
             | MemoryChunkFlag::IN_WRITABLE_SHARED_SPACE as usize;
-        (self.get_flags().to_usize() & young_or_shared_chunk_mask) != 0
+        (self.get_flags().to_mask_type() & young_or_shared_chunk_mask) != 0
     }
 
     #[inline]
     pub unsafe fn should_skip_evacuation_slot_recording(self) -> bool {
-        bitand_memory_chunk_flag(self.get_flags(), Self::SKIP_EVACUATION_SLOTS_RECORDING_MASK).to_usize() != 0
+        bitand_memory_chunk_flag(self.get_flags(), Self::SKIP_EVACUATION_SLOTS_RECORDING_MASK).to_mask_type() != 0
     }
 
     #[inline]
@@ -272,13 +274,13 @@ impl MemoryChunk {
 
     #[inline(always)]
     pub unsafe fn is_flag_set(this: *const Self, flag: MemoryChunkFlag) -> bool {
-        bitand_4::<MemoryChunkFlag, usize>((*this).untrusted_main_thread_flags, flag).to_usize() != 0
+        bitand_4((*this).untrusted_main_thread_flags, flag).to_mask_type() != 0
     }
 }
 
 #[inline]
 pub unsafe fn bitor(lhs: MemoryChunkFlag, rhs: MemoryChunkFlag) -> Flags<MemoryChunkFlag, usize> {
-    flags::bitor::<MemoryChunkFlag, usize>(<Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(lhs), rhs)
+    flags::bitor(<Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(lhs), rhs)
 }
 
 #[inline]
@@ -303,6 +305,8 @@ impl HashMemoryChunk {
     pub unsafe fn call(self, chunk: *const MemoryChunk) -> usize { (chunk as usize as u32 >> PAGE_SIZE_BITS) as usize }
 }
 
+rt::forward!(HashMemoryChunk as Call<*const MemoryChunk, ()>: call(this: Self, chunk: *const MemoryChunk) -> usize = Self::call);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashMemoryChunk_2 {
@@ -319,6 +323,7 @@ impl MemoryChunk {
 
     /// LINT.IfChange(base_page_from_memory_chunk)
     pub unsafe fn metadata_impl_no_check_isolate(this: *mut Self, isolate: *const Isolate) -> *mut BasePage {
+        // DCHECK_LT(metadata_index, MemoryChunkConstants::METADATA_POINTER_TABLE_SIZE_MASK);
         let metadata_pointer_table = IsolateGroup::metadata_pointer_table(IsolateGroup::current());
         let metadata_entry = *metadata_pointer_table
             .add((*this).metadata_index as usize & MemoryChunkConstants::METADATA_POINTER_TABLE_SIZE_MASK);
@@ -328,12 +333,13 @@ impl MemoryChunk {
         // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
         // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
         // access in the condition so this replacement is fine.
-        let _cmp = cmp_eq_impl_ptr_5::<Self>(BasePage::chunk_mut(metadata), this);
+        let _cmp = cmp_eq_impl_ptr_5(BasePage::chunk_mut(metadata), this);
         rt::check!(_cmp, v8_fatal, c"metadata->Chunk() == this");
         metadata
     }
 
     pub unsafe fn metadata_impl_check_isolate(this: *mut Self, isolate: *const Isolate) -> *mut BasePage {
+        // DCHECK_LT(metadata_index, MemoryChunkConstants::METADATA_POINTER_TABLE_SIZE_MASK);
         let metadata_pointer_table = IsolateGroup::metadata_pointer_table(IsolateGroup::current());
         let metadata_entry = *metadata_pointer_table
             .add((*this).metadata_index as usize & MemoryChunkConstants::METADATA_POINTER_TABLE_SIZE_MASK);
@@ -344,7 +350,7 @@ impl MemoryChunk {
         // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
         // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
         // access in the condition so this replacement is fine.
-        let _cmp = cmp_eq_impl_ptr_5::<Self>(BasePage::chunk_mut(metadata), this);
+        let _cmp = cmp_eq_impl_ptr_5(BasePage::chunk_mut(metadata), this);
         rt::check!(_cmp, v8_fatal, c"metadata->Chunk() == this");
         metadata
     }
@@ -366,12 +372,12 @@ impl MemoryChunk {
 
     #[inline(always)]
     pub unsafe fn metadata_no_isolate_check_mut(this: *mut Self) -> *mut BasePage {
-        Self::metadata_impl_no_check_isolate(this, std::ptr::null::<Isolate>())
+        Self::metadata_impl_no_check_isolate(this, ptr::null())
     }
 
     #[inline(always)]
     pub unsafe fn metadata_no_isolate_check(this: *const Self) -> *const BasePage {
-        Self::metadata_impl_no_check_isolate(this as *mut Self, std::ptr::null::<Isolate>())
+        Self::metadata_impl_no_check_isolate(this as *mut Self, ptr::null())
     }
 
     #[inline(always)]
@@ -384,6 +390,7 @@ impl MemoryChunk {
         // This is needed because TSAN does not process the memory fence
         // emitted after page initialization.
         let ro_via_address = (this as usize & CONTIGUOUS_READ_ONLY_SPACE_MASK) == 0;
+        // DCHECK_IMPLIES(ro_via_address, metadata()->is_read_only_page());
         ro_via_address
     }
 }
@@ -402,6 +409,10 @@ impl MemoryChunk {
         (*this).untrusted_main_thread_flags = flags;
         let metadata_index = Self::metadata_table_index(Self::address(this));
         let metadata_pointer_table = Self::metadata_table_address();
+        rt::dcheck!(
+            !!(*metadata_pointer_table.offset(metadata_index as isize)).metadata().is_null()
+                || (*metadata_pointer_table.offset(metadata_index as isize)).metadata() == metadata
+        );
         BasePageTableEntry::set_metadata(
             metadata_pointer_table.offset(metadata_index as isize),
             metadata,
@@ -415,14 +426,15 @@ impl MemoryChunk {
         let metadata_pointer_table = Self::metadata_table_address();
         let chunk_metadata = metadata_pointer_table.offset(metadata_index as isize);
         if (*chunk_metadata).metadata().is_null() {
+            // DCHECK_EQ(chunk_metadata.isolate(), nullptr);
             return;
         }
-        let _cmp = cmp_eq_impl_ptr_5::<BasePage>((*chunk_metadata).metadata(), metadata);
+        let _cmp = cmp_eq_impl_ptr_5((*chunk_metadata).metadata(), metadata);
         rt::check!(_cmp, v8_fatal, c"chunk_metadata.metadata() == metadata");
         BasePageTableEntry::set_metadata(
             metadata_pointer_table.offset(metadata_index as isize),
-            std::ptr::null_mut::<BasePage>(),
-            std::ptr::null_mut::<Isolate>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
     }
 
@@ -432,18 +444,23 @@ impl MemoryChunk {
         {
             const { assert!(PTR_COMPR_CAGE_RESERVATION_SIZE == PTR_COMPR_CAGE_BASE_ALIGNMENT) };
             let offset = V8HeapCompressionScheme::compress_any(chunk_address);
+            rt::dcheck!(((offset >> PAGE_SIZE_BITS) as usize) < MemoryChunkConstants::PAGES_IN_MAIN_CAGE);
             (MemoryChunkConstants::MAIN_CAGE_METADATA_OFFSET as u32).wrapping_add(offset >> PAGE_SIZE_BITS)
         } else if VirtualMemoryCage::region(IsolateGroup::get_trusted_ptr_compr_cage(IsolateGroup::current()))
             .contains(chunk_address)
         {
             let offset = TrustedSpaceCompressionScheme::compress_any(chunk_address);
+            rt::dcheck!(((offset >> PAGE_SIZE_BITS) as usize) < MemoryChunkConstants::PAGES_IN_TRUSTED_CAGE);
             (MemoryChunkConstants::TRUSTED_SPACE_METADATA_OFFSET as u32).wrapping_add(offset >> PAGE_SIZE_BITS)
         } else {
             let code_range = IsolateGroup::get_code_range(IsolateGroup::current());
+            rt::dcheck!(VirtualMemoryCage::region(code_range as *const VirtualMemoryCage).contains(chunk_address));
             let offset =
                 chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
+            // DCHECK_LT(offset >> PAGE_SIZE_BITS, MemoryChunkConstants::kPagesInCodeCage);
             (MemoryChunkConstants::CODE_RANGE_METADATA_OFFSET as u32).wrapping_add(offset >> PAGE_SIZE_BITS)
         };
+        rt::dcheck!((index as usize) < MemoryChunkConstants::METADATA_POINTER_TABLE_SIZE);
         index
     }
 

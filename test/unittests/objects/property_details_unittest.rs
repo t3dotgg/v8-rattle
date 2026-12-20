@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/property-details-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrPropertyDetailsTestAsByteTest, UniquePtrPropertyDetailsTestExceedMaxEnumerationIndexTest, allocator,
@@ -11,11 +12,10 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::base::logging::v8_fatal;
+use crate::src::base::logging::{cmp_eq_impl_4, v8_fatal};
 use crate::src::objects::property_details::{
     NONE, PropertyAttributes, PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind,
 };
-use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_property_details;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -36,7 +36,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 };
 
 pub unsafe fn make_details(ret: *mut vector<PropertyDetails, allocator<PropertyDetails>>) {
-    *ret = vector::<PropertyDetails, allocator<PropertyDetails>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     {
         let mut t = rt::room!([PropertyKind; 2]);
@@ -63,7 +63,7 @@ pub unsafe fn make_details(ret: *mut vector<PropertyDetails, allocator<PropertyD
                                 let attributes = attrs as PropertyAttributes;
                                 let mut details = PropertyDetails::with_kind(kind, attributes, cell_type, 0);
                                 details = details.copy_with_constness(constness);
-                                vector::<PropertyDetails, allocator<PropertyDetails>>::push_back_copy(ret, details);
+                                vector::push_back_copy(ret, details);
                             }
                         }
                     }
@@ -91,7 +91,7 @@ impl PropertyDetailsTestExceedMaxEnumerationIndexTest {
         let mut details = PropertyDetails::with_kind(PropertyKind::Data, NONE, PropertyCellType::NO_CELL, 0);
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t, MatcherString);
                     !DeathTest::create(
@@ -110,7 +110,7 @@ impl PropertyDetailsTestExceedMaxEnumerationIndexTest {
                 }
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
                     match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
@@ -159,7 +159,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExceedMaxEnumerationIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), 42), UniquePtrPropertyDetailsTestExceedMaxEnumerationIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PropertyDetailsTestExceedMaxEnumerationIndexTest>, UniquePtrPropertyDetailsTestExceedMaxEnumerationIndexTest>(TestFactoryImpl::<PropertyDetailsTestExceedMaxEnumerationIndexTest>::new_property_details_test_exceed_max_enumeration_index_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExceedMaxEnumerationIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(), 42), UniquePtrPropertyDetailsTestExceedMaxEnumerationIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPropertyDetailsTestExceedMaxEnumerationIndexTest>(TestFactoryImpl::<PropertyDetailsTestExceedMaxEnumerationIndexTest>::new_property_details_test_exceed_max_enumeration_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -190,7 +190,7 @@ pub static PROPERTY_DETAILS_TEST_EXCEED_MAX_ENUMERATION_INDEX_TEST_VTABLE: rt::C
     rt::VTable<PropertyDetailsTestExceedMaxEnumerationIndexTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PropertyDetailsTestExceedMaxEnumerationIndexTestVtable {
         destroy: PropertyDetailsTestExceedMaxEnumerationIndexTest::destroy,
         delete: |p0| unsafe {
@@ -214,16 +214,13 @@ impl PropertyDetailsTestAsByteTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             rt::object!(vector<PropertyDetails, allocator<PropertyDetails>>, range = make_details());
-            for mut original in rt::values(
-                vector::<PropertyDetails, allocator<PropertyDetails>>::begin_mut(range).__i,
-                vector::<PropertyDetails, allocator<PropertyDetails>>::end_mut(range).__i,
-            ) {
+            for mut original in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
                 if !matches!(original.cell_type(), PropertyCellType::NO_CELL) {
                     continue;
                 }
                 let as_byte = PropertyDetails::to_byte(&raw mut original);
                 let from_byte = PropertyDetails::from_byte(as_byte);
-                let _cmp = cmp_eq_impl_property_details(original, from_byte);
+                let _cmp = cmp_eq_impl_4(original, from_byte);
                 rt::check!(_cmp, v8_fatal, c"original == from_byte");
             }
         }
@@ -235,12 +232,12 @@ pub static PROPERTY_DETAILS_TEST_AS_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_property_details_test_as_byte_test_test_info() {
     *PROPERTY_DETAILS_TEST_AS_BYTE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -258,10 +255,7 @@ pub unsafe fn start_property_details_test_as_byte_test_test_info() {
                 53,
             ),
             UniquePtrPropertyDetailsTestAsByteTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<PropertyDetailsTestAsByteTest>,
-                    UniquePtrPropertyDetailsTestAsByteTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrPropertyDetailsTestAsByteTest>(
                     TestFactoryImpl::<PropertyDetailsTestAsByteTest>::new_property_details_test_as_byte_test(),
                 ))
                 .0,
@@ -295,7 +289,7 @@ pub struct PropertyDetailsTestAsByteTestVtable {
 pub static PROPERTY_DETAILS_TEST_AS_BYTE_TEST_VTABLE: rt::Const<(rt::VTable<PropertyDetailsTestAsByteTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PropertyDetailsTestAsByteTestVtable {
             destroy: PropertyDetailsTestAsByteTest::destroy,
             delete: |p0| unsafe {

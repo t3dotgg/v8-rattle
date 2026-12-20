@@ -34,7 +34,7 @@ use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::copies::lib::ostream::endl;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     HAS_NEW_FATAL_FAILURE_HELPER_VTABLE, HasNewFatalFailureHelper, TestPartResult, TestPartResultArray,
@@ -55,7 +55,7 @@ impl TestPartResult {
     /// in it.
     pub unsafe fn extract_summary(ret: *mut string, message: string_view) {
         let stack_trace = message.find_str_2(STACK_TRACE_MARKER.p() as *const i8, 0);
-        *ret = string::with_t(message.substr_i8(0, stack_trace), rt::zeroed!(allocator<i8>));
+        *ret = string::with_string_view(message.substr_i8(0, stack_trace), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -86,13 +86,13 @@ pub unsafe fn print_test_part_result(os: *mut ostream, result: *const TestPartRe
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const TestPartResult>: print_opcode(os: Self, result: *const TestPartResult) -> Self = print_test_part_result);
+rt::forward!(*mut ostream as OpShl<*const TestPartResult>: op_shl(os: Self, result: *const TestPartResult) -> Self = print_test_part_result);
 
 impl TestPartResultArray {
     /// Appends the given TestPartResult to the array.
     /// Appends a TestPartResult to the array.
     pub unsafe fn append(this: *mut Self, result: *const TestPartResult) {
-        vector::<TestPartResult, allocator<TestPartResult>>::push_back_copy_3(&raw mut (*this).array, result);
+        vector::push_back_copy_3(&raw mut (*this).array, result);
     }
 
     /// Returns the TestPartResult at the given index (0-based).
@@ -101,13 +101,11 @@ impl TestPartResultArray {
             rt::printf(c"\nInvalid index (%d) into TestPartResultArray.\n".as_ptr(), rt::va!(index));
             abort();
         }
-        vector::<TestPartResult, allocator<TestPartResult>>::index(&raw const (*this).array, index as usize)
+        vector::index(&raw const (*this).array, index as usize)
     }
 
     /// Returns the number of TestPartResult objects in the array.
-    pub unsafe fn size(this: *const Self) -> i32 {
-        vector::<TestPartResult, allocator<TestPartResult>>::size(&raw const (*this).array) as i32
-    }
+    pub unsafe fn size(this: *const Self) -> i32 { vector::size(&raw const (*this).array) as i32 }
 }
 
 impl HasNewFatalFailureHelper {

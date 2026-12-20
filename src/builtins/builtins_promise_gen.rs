@@ -41,11 +41,11 @@ impl PromiseBuiltinsAssembler {
         let mut offset = size_of::<JSPromise>() as i32;
         while offset < size_of::<JSPromise>() as i32 + Promise::EMBEDDER_FIELD_COUNT * EMBEDDER_DATA_SLOT_SIZE {
             CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-                Smi,
+                _,
                 { MachineRepresentationOf::<Smi>::VALUE as u8 },
             >(
                 this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_js_promise(promise),
+                TNode::from_t_node_js_promise(promise),
                 offset,
                 CodeAssembler::smi_constant_smi(&raw mut (*this).base.base_code_assembler, Smi::zero()),
             );

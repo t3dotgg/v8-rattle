@@ -4,6 +4,7 @@
 //
 // From test/unittests/regress/regress-crbug-1056054-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrEnumIndexOverflowTestGlobalObjectTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -37,7 +38,7 @@ pub struct EnumIndexOverflowTestGlobalObjectTest {
 
 impl EnumIndexOverflowTestGlobalObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let dictionary = DirectHandle::<GlobalDictionary>::with_object(
+        let dictionary = DirectHandle::with_object(
             JSGlobalObject::global_dictionary(
                 Isolate::global_object(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
                     .arrow()
@@ -46,7 +47,7 @@ impl EnumIndexOverflowTestGlobalObjectTest {
             ),
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         );
-        BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::set_next_enumeration_index(
+        BaseNameDictionary::set_next_enumeration_index(
             dictionary.arrow().arrow().arrow() as *mut BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape>,
             BitField::<u32, 8, 23, u32>::MAX as i32,
         );
@@ -60,9 +61,9 @@ impl EnumIndexOverflowTestGlobalObjectTest {
         ));
         JSObject::add_property(
             TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            DirectHandle::<JSObject>::from_handle_js_global_object(Isolate::global_object(
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            )),
+            DirectHandle::from_handle_js_global_object(Isolate::global_object(TestWithNativeContext::isolate(
+                this as *const TestWithNativeContext,
+            ))),
             name,
             value,
             NONE,
@@ -74,7 +75,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EnumIndexOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 15)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), UniquePtrEnumIndexOverflowTestGlobalObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EnumIndexOverflowTestGlobalObjectTest>, UniquePtrEnumIndexOverflowTestGlobalObjectTest>(TestFactoryImpl::<EnumIndexOverflowTestGlobalObjectTest>::new_enum_index_overflow_test_global_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"EnumIndexOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 15)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), UniquePtrEnumIndexOverflowTestGlobalObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrEnumIndexOverflowTestGlobalObjectTest>(TestFactoryImpl::<EnumIndexOverflowTestGlobalObjectTest>::new_enum_index_overflow_test_global_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -106,7 +107,7 @@ pub static ENUM_INDEX_OVERFLOW_TEST_GLOBAL_OBJECT_TEST_VTABLE: rt::Const<(
     rt::VTable<EnumIndexOverflowTestGlobalObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EnumIndexOverflowTestGlobalObjectTestVtable {
         destroy: EnumIndexOverflowTestGlobalObjectTest::destroy,
         delete: |p0| unsafe {

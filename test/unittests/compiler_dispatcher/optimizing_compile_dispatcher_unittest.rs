@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrOptimizingCompileDispatcherTestConstructTest,
     UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest, allocator, default_delete, make_unique, unique_ptr,
@@ -68,8 +69,7 @@ impl BlockingCompilationJob {
             CompilationJobState::ReadyToExecute,
         );
         *(this as *mut *const rt::Table) = rt::table!(BLOCKING_COMPILATION_JOB_VTABLE);
-        (*this).shared =
-            Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
+        (*this).shared = Handle::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
         Zone::construct(&raw mut (*this).zone, Isolate::allocator(isolate), c"BlockingCompilationJob".as_ptr());
         OptimizedCompilationInfo::construct_with_zone(
             &raw mut (*this).info,
@@ -79,7 +79,7 @@ impl BlockingCompilationJob {
             function,
             CodeKind::TURBOFAN_JS,
         );
-        (*this).blocking = AtomicValue::<bool>::new::<AtomicValueCastHelper<bool>>(false);
+        (*this).blocking = AtomicValue::new::<AtomicValueCastHelper<bool>>(false);
         Semaphore::construct(&raw mut (*this).semaphore, 0);
     }
 
@@ -93,7 +93,7 @@ impl BlockingCompilationJob {
     }
 
     #[inline]
-    pub unsafe fn is_blocking(this: *const Self) -> bool { AtomicValue::<bool>::value_2(&raw const (*this).blocking) }
+    pub unsafe fn is_blocking(this: *const Self) -> bool { AtomicValue::value_2(&raw const (*this).blocking) }
 
     #[inline]
     pub unsafe fn signal(this: *mut Self) { Semaphore::signal(&raw mut (*this).semaphore); }
@@ -108,9 +108,9 @@ impl BlockingCompilationJob {
         stats: *mut RuntimeCallStats,
         local_isolate: *mut LocalIsolate,
     ) -> CompilationJobStatus {
-        AtomicValue::<bool>::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*this).blocking, true);
+        AtomicValue::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*this).blocking, true);
         Semaphore::wait(&raw mut (*this).semaphore);
-        AtomicValue::<bool>::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*this).blocking, false);
+        AtomicValue::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*this).blocking, false);
         CompilationJobStatus::SUCCEEDED
     }
 
@@ -134,7 +134,7 @@ pub struct BlockingCompilationJobVtable {
 pub static BLOCKING_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<BlockingCompilationJobVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BlockingCompilationJobVtable {
             destroy: BlockingCompilationJob::destroy,
             delete: |p0| unsafe {
@@ -167,7 +167,7 @@ impl OptimizingCompileDispatcherTestConstructTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OptimizingCompileDispatcher::enabled()),
+                    assertion_result: AssertionResult::from_bool_2(OptimizingCompileDispatcher::enabled()),
                     expected_result: true
                 }
             );
@@ -185,7 +185,7 @@ impl OptimizingCompileDispatcherTestConstructTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -205,7 +205,7 @@ impl OptimizingCompileDispatcherTestConstructTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OptimizingCompileDispatcher::is_queue_available(
+                    assertion_result: AssertionResult::from_bool_2(OptimizingCompileDispatcher::is_queue_available(
                         dispatcher
                     )),
                     expected_result: true
@@ -225,7 +225,7 @@ impl OptimizingCompileDispatcherTestConstructTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -248,7 +248,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), UniquePtrOptimizingCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OptimizingCompileDispatcherTestConstructTest>, UniquePtrOptimizingCompileDispatcherTestConstructTest>(TestFactoryImpl::<OptimizingCompileDispatcherTestConstructTest>::new_optimizing_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), UniquePtrOptimizingCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOptimizingCompileDispatcherTestConstructTest>(TestFactoryImpl::<OptimizingCompileDispatcherTestConstructTest>::new_optimizing_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -280,7 +280,7 @@ pub static OPTIMIZING_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(
     rt::VTable<OptimizingCompileDispatcherTestConstructTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OptimizingCompileDispatcherTestConstructTestVtable {
         destroy: OptimizingCompileDispatcherTestConstructTest::destroy,
         delete: |p0| unsafe {
@@ -311,9 +311,9 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Compiler::compile(
+                    assertion_result: AssertionResult::from_bool_2(Compiler::compile(
                         TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                        DirectHandle::<JSFunction>::from_handle(fun),
+                        DirectHandle::from_handle(fun),
                         ClearExceptionFlag::CLEAR_EXCEPTION,
                         &raw mut is_compiled_scope
                     )),
@@ -334,7 +334,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         82,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -369,7 +369,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OptimizingCompileDispatcher::enabled()),
+                    assertion_result: AssertionResult::from_bool_2(OptimizingCompileDispatcher::enabled()),
                     expected_result: true
                 }
             );
@@ -387,7 +387,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         90,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -407,7 +407,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(OptimizingCompileDispatcher::is_queue_available(
+                    assertion_result: AssertionResult::from_bool_2(OptimizingCompileDispatcher::is_queue_available(
                         dispatcher
                     )),
                     expected_result: true
@@ -427,7 +427,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         91,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -443,12 +443,12 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                 return;
             }
         }
-        rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, compilation_job = unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::with_p(job as *mut TurbofanCompilationJob));
+        rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, compilation_job = unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::with_ptr(job as *mut TurbofanCompilationJob));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(
+                    assertion_result: AssertionResult::from_bool_2(
                         OptimizingCompileDispatcher::try_queue_for_optimization(dispatcher, &raw mut compilation_job)
                     ),
                     expected_result: true
@@ -468,7 +468,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                             c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
                         ),
                         93,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -505,40 +505,7 @@ pub static OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_TEST_INFO:
 
 pub unsafe fn start_optimizing_compile_dispatcher_test_non_blocking_flush_test_test_info() {
     *OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NonBlockingFlush".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                77,
-            ))
-            .0,
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
-                77,
-            ),
-            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
-                77,
-            ),
-            UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<OptimizingCompileDispatcherTestNonBlockingFlushTest>,
-                    UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest,
-                >(TestFactoryImpl::<
-                    OptimizingCompileDispatcherTestNonBlockingFlushTest,
-                >::new_optimizing_compile_dispatcher_test_non_blocking_flush_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonBlockingFlush".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 77), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 77), UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest>(TestFactoryImpl::<OptimizingCompileDispatcherTestNonBlockingFlushTest>::new_optimizing_compile_dispatcher_test_non_blocking_flush_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -572,7 +539,7 @@ pub static OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_VTABLE: rt
     rt::VTable<OptimizingCompileDispatcherTestNonBlockingFlushTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: OptimizingCompileDispatcherTestNonBlockingFlushTestVtable {
         destroy: OptimizingCompileDispatcherTestNonBlockingFlushTest::destroy,
         delete: |p0| unsafe {

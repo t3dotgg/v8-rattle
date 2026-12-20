@@ -47,19 +47,19 @@ impl V8 {
         // Before initializing internals, freeze the flags such that further changes
         // are not allowed. Global initialization of the Isolate or the WasmEngine
         // already reads flags, so they should not be changed afterwards.
-        if V8_FLAGS.freeze_flags_after_init.to_bool() {
+        if V8_FLAGS.freeze_flags_after_init.to_value() {
             FlagList::freeze_flags();
         }
         // Verify the abort mode was not changed by flag implications.
-        if V8_FLAGS.trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_value() {
             // Create an empty file shared by the process (e.g. the wasm engine).
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, ofstream);
-                ofstream::construct_with_s(
+                ofstream::construct_with_c_str(
                     t_2.p(),
-                    string::c_str({
-                        Isolate::get_turbo_cfg_file_name(t.p(), std::ptr::null_mut::<Isolate>());
+                    string::c_str_i8({
+                        Isolate::get_turbo_cfg_file_name(t.p(), ptr::null_mut());
                         t.live()
                     }),
                     ios_base::TRUNC,
@@ -71,23 +71,23 @@ impl V8 {
         // since the latter requires code generation while the former prohibits code
         // generation.
         check!(
-            !V8_FLAGS.interpreted_frames_native_stack.to_bool() || !V8_FLAGS.jitless.to_bool(),
+            !V8_FLAGS.interpreted_frames_native_stack.to_value() || !V8_FLAGS.jitless.to_value(),
             c"!v8_flags.interpreted_frames_native_stack || !v8_flags.jitless"
         );
-        OS::initialize(V8_FLAGS.gc_fake_mmap.to_str());
-        if V8_FLAGS.random_seed.to_i32() != 0 {
+        OS::initialize(V8_FLAGS.gc_fake_mmap.to_value());
+        if V8_FLAGS.random_seed.to_value() != 0 {
             let object = get_platform_page_allocator();
             ((**(object as *const *const PageAllocatorVtable)).set_random_mmap_seed)(
                 object,
-                V8_FLAGS.random_seed.to_i32() as isize,
+                V8_FLAGS.random_seed.to_value() as isize,
             );
             let object_2 = get_platform_virtual_address_space();
             ((**(object_2 as *const *const VirtualAddressSpaceVtable)).set_random_seed)(
                 object_2,
-                V8_FLAGS.random_seed.to_i32() as isize,
+                V8_FLAGS.random_seed.to_value() as isize,
             );
         }
-        if V8_FLAGS.print_flag_values.to_bool() {
+        if V8_FLAGS.print_flag_values.to_value() {
             FlagList::print_values();
         }
         // Fetch the ThreadIsolatedAllocator once since we need to keep the pointer in
@@ -111,8 +111,8 @@ impl V8 {
         // Note: this should happen before the Wasm trap handler is installed, so that
         // the wasm trap handler is invoked first (and can handle Wasm OOB accesses),
         // then forwards all "real" crashes to the sandbox crash filter.
-        if V8_FLAGS.sandbox_testing.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
-            let mode: SandboxTestingMode = if V8_FLAGS.sandbox_testing.to_bool() {
+        if V8_FLAGS.sandbox_testing.to_value() || FlagValues::SANDBOX_FUZZING.to_value() {
+            let mode: SandboxTestingMode = if V8_FLAGS.sandbox_testing.to_value() {
                 SandboxTestingMode::ForTesting
             } else {
                 SandboxTestingMode::ForFuzzing

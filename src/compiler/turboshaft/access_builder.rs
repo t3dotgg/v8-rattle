@@ -17,6 +17,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::oddball::Oddball;
 #[cfg(not(feature = "libv8.so"))]
@@ -28,12 +29,12 @@ use crate::src::objects::union::Union;
 #[derive(Clone, Copy)]
 pub struct FieldAccessTS<Class, T> {
     pub base: FieldAccess,
-    pub _of: std::marker::PhantomData<(Class, T)>,
+    pub _of: PhantomData<(Class, T)>,
 }
 
 impl<Class: Copy, T: Copy> FieldAccessTS<Class, T> {
     #[inline]
-    pub unsafe fn new(base: *const FieldAccess) -> Self { Self { base: *base, _of: std::marker::PhantomData } }
+    pub unsafe fn new(base: *const FieldAccess) -> Self { Self { base: *base, _of: PhantomData } }
 }
 
 /// TODO(nicohartmann): Rename this to `ElementAccess` and rely on proper
@@ -52,7 +53,7 @@ pub struct ElementAccessTS<Class, T> {
     /// write barrier hint.
     pub write_barrier_kind: WriteBarrierKind,
     pub is_array_buffer_load: bool,
-    pub _of: std::marker::PhantomData<(Class, T)>,
+    pub _of: PhantomData<(Class, T)>,
 }
 
 impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
@@ -65,7 +66,7 @@ impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
             machine_type: rt::room!(MachineType),
             write_barrier_kind: WriteBarrierKind::NoWriteBarrier,
             is_array_buffer_load: false,
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         *(&raw mut this as *mut ElementAccess) = *base;
         this.is_array_buffer_load = is_array_buffer_load;
@@ -84,42 +85,42 @@ pub struct AccessBuilderTS {
 impl AccessBuilderTS {
     #[inline]
     pub unsafe fn for_string_length() -> FieldAccessTS<String, Word32> {
-        FieldAccessTS::<String, Word32>::new(&AccessBuilder::for_string_length())
+        FieldAccessTS::new(&AccessBuilder::for_string_length())
     }
 
     #[inline]
     pub unsafe fn for_name_raw_hash_field() -> FieldAccessTS<Name, Word32> {
-        FieldAccessTS::<Name, Word32>::new(&AccessBuilder::for_name_raw_hash_field())
+        FieldAccessTS::new(&AccessBuilder::for_name_raw_hash_field())
     }
 
     #[inline]
     pub unsafe fn for_heap_number_value() -> FieldAccessTS<HeapNumber, Float64> {
-        FieldAccessTS::<HeapNumber, Float64>::new(&AccessBuilder::for_heap_number_value())
+        FieldAccessTS::new(&AccessBuilder::for_heap_number_value())
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn for_heap_number_or_oddball_value() -> FieldAccessTS<Union<HeapNumber, Oddball>, Float64> {
-        FieldAccessTS::<Union<HeapNumber, Oddball>, Float64>::new(&AccessBuilder::for_heap_number_or_oddball_value())
+        FieldAccessTS::new(&AccessBuilder::for_heap_number_or_oddball_value())
     }
 
     #[inline]
     pub unsafe fn for_map(write_barrier: WriteBarrierKind) -> FieldAccessTS<Object, Map> {
-        FieldAccessTS::<Object, Map>::new(&AccessBuilder::for_map(write_barrier, SharedFlag::new(false)))
+        FieldAccessTS::new(&AccessBuilder::for_map(write_barrier, SharedFlag::new(false)))
     }
 
     #[inline]
     pub unsafe fn for_seq_one_byte_string_character() -> ElementAccessTS<SeqOneByteString, Word32> {
-        ElementAccessTS::<SeqOneByteString, Word32>::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
+        ElementAccessTS::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
     }
 
     #[inline]
     pub unsafe fn for_seq_two_byte_string_character() -> ElementAccessTS<SeqTwoByteString, Word32> {
-        ElementAccessTS::<SeqTwoByteString, Word32>::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
+        ElementAccessTS::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
     }
 
     #[inline]
     pub unsafe fn for_ordered_hash_map_entry_value() -> ElementAccessTS<Object, Object> {
-        ElementAccessTS::<Object, Object>::new(&AccessBuilder::for_ordered_hash_map_entry_value(), false)
+        ElementAccessTS::new(&AccessBuilder::for_ordered_hash_map_entry_value(), false)
     }
 }

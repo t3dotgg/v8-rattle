@@ -9,11 +9,26 @@ use crate::lib::memory::New;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::src::base::logging::check_le;
 use crate::src::base::vector::Vector;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::branch_elimination_reducer::KnownCondition;
 use crate::src::compiler::turboshaft::fast_hash::fast_hash;
 use crate::src::compiler::turboshaft::index::{V, Word32};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
+use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use std::ptr;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 
 // LayeredHashMap is a hash map whose elements are groupped into layers, such
 // that it's efficient to remove all of the items from the last inserted layer.
@@ -56,12 +71,7 @@ pub struct LayeredHashMapEntry<Value> {
 impl<T: Copy> LayeredHashMapEntry<KnownCondition<T>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            hash: 0,
-            key: V::<Word32>::new(),
-            value: KnownCondition::<T>::new(),
-            depth_neighboring_entry: std::ptr::null_mut::<Self>(),
-        }
+        Self { hash: 0, key: V::new(), value: KnownCondition::new(), depth_neighboring_entry: ptr::null_mut() }
     }
 }
 
@@ -71,20 +81,20 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
 
     #[inline]
     pub unsafe fn compute_hash(this: *mut Self, key: V<Word32>) -> usize {
-        let hash = rt::zeroed!(fast_hash<V<Word32>>).call_word32(key);
+        let hash = rt::zeroed!(fast_hash<V<Word32>>).call(key);
         if hash == 0 { 1 } else { hash }
     }
 
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, mut initial_capacity: u32) {
         (*this).entry_count = 0;
-        (*this).table = Vector::<LayeredHashMapEntry<KnownCondition<T>>>::new();
-        (*this).depths_heads = ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::new(zone);
+        (*this).table = Vector::new();
+        (*this).depths_heads = ZoneVector::new(zone);
         (*this).zone = zone;
         // Setting the minimal capacity to 16
         initial_capacity = initial_capacity.max(16);
         // {initial_capacity} should be a power of 2, so that we can compute offset
         // in {table} with a mask rather than a modulo.
-        initial_capacity = bit_ceil::<u32>(initial_capacity);
+        initial_capacity = bit_ceil(initial_capacity);
         (*this).mask = initial_capacity.wrapping_sub(1) as usize;
         // Allocating the table
         (*this).table =
@@ -92,22 +102,22 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
     }
 
     pub unsafe fn start_layer(this: *mut Self) {
-        ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::push_back(
+        ZoneVector::push_back(
             &raw mut (*this).depths_heads,
-            &mut std::ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>(),
+            &mut ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>(),
         );
     }
 
     pub unsafe fn drop_last_layer(this: *mut Self) {
-        let mut entry =
-            *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(&raw mut (*this).depths_heads);
+        // DCHECK_GT(depths_heads.size(), 0);
+        let mut entry = *ZoneVector::back_mut(&raw mut (*this).depths_heads);
         while !entry.is_null() {
             (*this).entry_count = (*this).entry_count.wrapping_sub(1);
             let next = (*entry).depth_neighboring_entry;
-            *entry = LayeredHashMapEntry::<KnownCondition<T>>::new();
+            *entry = LayeredHashMapEntry::new();
             entry = next;
         }
-        ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::pop_back(&raw mut (*this).depths_heads);
+        ZoneVector::pop_back(&raw mut (*this).depths_heads);
     }
 
     pub unsafe fn find_entry_for_key(
@@ -127,20 +137,21 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
         }
     }
 
-    pub unsafe fn insert_new_key(this: *mut Self, key: V<Word32>, value: KnownCondition<T>) {
+    pub unsafe fn insert_new_key(this: *mut Self, key: V<Word32>, value: KnownCondition<T>)
+    where
+        Self: HasNeedResizePercentage,
+    {
         Self::resize_if_needed(this);
         let hash = Self::compute_hash(this, key);
         let destination = Self::find_entry_for_key(this, key, hash);
+        // DCHECK_EQ(destination->hash, 0);
         *destination = LayeredHashMapEntry::<KnownCondition<T>> {
             hash,
             key,
             value,
-            depth_neighboring_entry: *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(
-                &raw mut (*this).depths_heads,
-            ),
+            depth_neighboring_entry: *ZoneVector::back_mut(&raw mut (*this).depths_heads),
         };
-        *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::back_mut(&raw mut (*this).depths_heads) =
-            destination;
+        *ZoneVector::back_mut(&raw mut (*this).depths_heads) = destination;
         (*this).entry_count = (*this).entry_count.wrapping_add(1);
     }
 
@@ -149,15 +160,18 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
         if (*destination).hash == 0 {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v_ref((*destination).value)
+        optional::from_value_ref((*destination).value)
     }
 
     pub unsafe fn contains(this: *mut Self, key: V<Word32>) -> bool {
         Self::get(this, key).base.base.base.base.base.has_value()
     }
 
-    pub unsafe fn resize_if_needed(this: *mut Self) {
-        if (*this).table.size() as f64 * NEED_RESIZE_PERCENTAGE > (*this).entry_count as f64 {
+    pub unsafe fn resize_if_needed(this: *mut Self)
+    where
+        Self: HasNeedResizePercentage,
+    {
+        if (*this).table.size() as f64 * <Self as HasNeedResizePercentage>::value() > (*this).entry_count as f64 {
             return;
         }
         check_le!(
@@ -170,10 +184,9 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
             (*this).table.size().wrapping_mul(GROWTH_FACTOR as usize),
         );
         (*this).mask = (*this).table.size().wrapping_sub(1);
+        // DCHECK_EQ(base::bits::count_population(mask), sizeof(mask) * 8 - base::bits::count_leading_zeros(mask));
         let mut depth_idx: usize = 0;
-        while depth_idx
-            < ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::size(&raw const (*this).depths_heads)
-        {
+        while depth_idx < ZoneVector::size(&raw const (*this).depths_heads) {
             // It's important to fill the new hash by inserting data in increasing
             // depth order, in order to avoid holes when later calling drop_last_layer.
             // Consider for instance:
@@ -206,27 +219,15 @@ impl<T: Copy> LayeredHashMap<KnownCondition<T>> {
             //  ---+------+------+------+----
             //
             // Where we can still find a1 and a2.
-            let mut entry = *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
-                &raw mut (*this).depths_heads,
-                depth_idx,
-            );
-            *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
-                &raw mut (*this).depths_heads,
-                depth_idx,
-            ) = std::ptr::null_mut::<LayeredHashMapEntry<KnownCondition<T>>>();
+            let mut entry = *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx);
+            *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx) = ptr::null_mut();
             while !entry.is_null() {
                 let new_entry_loc = Self::find_entry_for_key(this, (*entry).key, (*entry).hash);
                 *new_entry_loc = *entry;
                 let next_entry = (*entry).depth_neighboring_entry;
                 (*new_entry_loc).depth_neighboring_entry =
-                    *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
-                        &raw mut (*this).depths_heads,
-                        depth_idx,
-                    );
-                *ZoneVector::<*mut LayeredHashMapEntry<KnownCondition<T>>>::index_mut(
-                    &raw mut (*this).depths_heads,
-                    depth_idx,
-                ) = new_entry_loc;
+                    *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx);
+                *ZoneVector::index_mut(&raw mut (*this).depths_heads, depth_idx) = new_entry_loc;
                 entry = next_entry;
             }
             depth_idx += 1;
@@ -241,4 +242,16 @@ pub const GROWTH_FACTOR: i32 = 2;
 impl<T: Copy> New for LayeredHashMapEntry<KnownCondition<T>> {
     #[inline(always)]
     unsafe fn new() -> Self { LayeredHashMapEntry::<KnownCondition<T>>::new() }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(LayeredHashMap<KnownCondition<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>> as HasNeedResizePercentage: value() -> f64 = const NEED_RESIZE_PERCENTAGE);
+rt::forward!(LayeredHashMap<KnownCondition<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>> as HasNeedResizePercentage: value() -> f64 = const NEED_RESIZE_PERCENTAGE);
+rt::forward!(LayeredHashMap<KnownCondition<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>> as HasNeedResizePercentage: value() -> f64 = const NEED_RESIZE_PERCENTAGE);
+rt::forward!(LayeredHashMap<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>> as HasNeedResizePercentage: value() -> f64 = const NEED_RESIZE_PERCENTAGE);
+#[cfg(feature = "unittests")]
+rt::forward!(LayeredHashMap<KnownCondition<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>> as HasNeedResizePercentage: value() -> f64 = const NEED_RESIZE_PERCENTAGE);
+
+pub trait HasNeedResizePercentage: Sized {
+    unsafe fn value() -> f64;
 }

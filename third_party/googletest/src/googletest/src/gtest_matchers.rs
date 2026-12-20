@@ -32,11 +32,12 @@
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::ConstructWithValue;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::eq;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::ConstructWithValueAndValue;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     EqMatcher, MATCHER_STRING_BASIC_STRING_VTABLE, MATCHER_STRING_VIEW_BASIC_STRING_VIEW_VTABLE,
     MATCHER_STRING_VIEW_VTABLE, MATCHER_STRING_VTABLE, MatcherBase, MatcherString, MatcherStringBasicString,
-    MatcherStringView, MatcherStringViewBasicStringView, eq_string,
+    MatcherStringView, MatcherStringViewBasicStringView,
 };
 
 impl MatcherString {
@@ -57,8 +58,8 @@ impl MatcherString {
             rt::temp!(t, string);
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
-            Self::construct_from_m::<*mut EqMatcher<string>, EqMatcher<string>>(t_3.p(), {
-                eq_string(t_2.p(), {
+            Self::construct_from_value::<EqMatcher<string>, *mut EqMatcher<string>>(t_3.p(), {
+                eq(t_2.p(), {
                     *t.p() = string::new_copy(s);
                     t.live()
                 });
@@ -69,7 +70,7 @@ impl MatcherString {
     }
 }
 
-rt::forward!(MatcherString as ConstructWithValue<*const string>: construct(this: *mut Self, s: *const string) = Self::construct_from_string);
+rt::forward!(MatcherString as ConstructWithValueAndValue<*const string>: construct(this: *mut Self, s: *const string) = Self::construct_from_string);
 
 impl MatcherString {
     /// Allows the user to write "foo" instead of Eq("foo") sometimes.
@@ -83,9 +84,9 @@ impl MatcherString {
             rt::temp!(t, string);
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
-            Self::construct_from_m::<*mut EqMatcher<string>, EqMatcher<string>>(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
+            Self::construct_from_value::<EqMatcher<string>, *mut EqMatcher<string>>(t_3.p(), {
+                eq(t_2.p(), {
+                    *t.p() = string::with_value(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -95,7 +96,7 @@ impl MatcherString {
     }
 }
 
-rt::forward!(MatcherString as ConstructWithValue<*const i8>: construct(this: *mut Self, s: *const i8) = Self::construct_from_str);
+rt::forward!(MatcherString as ConstructWithValueAndValue<*const i8>: construct(this: *mut Self, s: *const i8) = Self::construct_from_str);
 
 impl MatcherStringBasicString {
     /// Allows the user to write str instead of Eq(str) sometimes, where
@@ -111,7 +112,7 @@ impl MatcherStringBasicString {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
+                eq(t_2.p(), {
                     *t.p() = string::new_copy(s);
                     t.live()
                 });
@@ -133,8 +134,8 @@ impl MatcherStringBasicString {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
+                eq(t_2.p(), {
+                    *t.p() = string::with_value(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -159,7 +160,7 @@ impl MatcherStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
+                eq(t_2.p(), {
                     *t.p() = string::new_copy(s);
                     t.live()
                 });
@@ -182,8 +183,8 @@ impl MatcherStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
+                eq(t_2.p(), {
+                    *t.p() = string::with_value(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -205,8 +206,8 @@ impl MatcherStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_t(s, rt::zeroed!(allocator<i8>));
+                eq(t_2.p(), {
+                    *t.p() = string::with_string_view(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -230,7 +231,7 @@ impl MatcherStringViewBasicStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
+                eq(t_2.p(), {
                     *t.p() = string::new_copy(s);
                     t.live()
                 });
@@ -252,8 +253,8 @@ impl MatcherStringViewBasicStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_s(s, rt::zeroed!(allocator<i8>));
+                eq(t_2.p(), {
+                    *t.p() = string::with_value(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
@@ -274,8 +275,8 @@ impl MatcherStringViewBasicStringView {
             rt::temp!(t_2, EqMatcher<string>);
             rt::temp!(t_3, Self);
             Self::construct(t_3.p(), {
-                eq_string(t_2.p(), {
-                    *t.p() = string::with_t(s, rt::zeroed!(allocator<i8>));
+                eq(t_2.p(), {
+                    *t.p() = string::with_string_view(s, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()

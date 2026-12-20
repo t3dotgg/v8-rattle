@@ -4,6 +4,7 @@
 //
 // From src/diagnostics/code-tracer.h
 
+use std::ptr;
 use crate::imports::stdout;
 use crate::lib::array::array;
 use crate::lib::memory::Destroy;
@@ -16,7 +17,7 @@ use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::wrappers::fclose;
-use crate::src::base::strings::{sn_print_f, str_n_cpy};
+use crate::src::base::strings::{snprintf, str_n_cpy};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::write_chars;
@@ -80,7 +81,7 @@ impl StreamScope {
         OptionalOFStream::construct(&raw mut (*this).file_stream);
         let mut file = CodeTracerScope::file(this as *const CodeTracerScope);
         if file == *stdout.p() {
-            OptionalStdoutStream::emplace_0_4(&raw mut (*this).stdout_stream);
+            OptionalStdoutStream::emplace_0_3(&raw mut (*this).stdout_stream);
         } else {
             OptionalOFStream::emplace_io_file(&raw mut (*this).file_stream, &raw mut file);
         }
@@ -106,32 +107,32 @@ impl CodeTracer {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate_id: i32) {
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).file = std::ptr::null_mut::<IOFILE>();
+        (*this).file = ptr::null_mut();
         (*this).scope_depth = 0;
         if !Self::should_redirect() {
             (*this).file = *stdout.p();
             return;
         }
-        if !V8_FLAGS.redirect_code_traces_to.to_str().is_null() {
+        if !V8_FLAGS.redirect_code_traces_to.to_value().is_null() {
             str_n_cpy(
-                <span<i8>>::from_array_mut::<array<i8, 128>, 128>(&raw mut (*this).filename),
-                V8_FLAGS.redirect_code_traces_to.to_str(),
-                checked_cast_u32_usize(array::<i8, 128>::size_2(&raw const (*this).filename)),
+                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
+                V8_FLAGS.redirect_code_traces_to.to_value(),
+                checked_cast_u32_usize(array::size_2(&raw const (*this).filename)),
             );
         } else if isolate_id >= 0 {
-            sn_print_f(
-                <span<i8>>::from_array_mut::<array<i8, 128>, 128>(&raw mut (*this).filename),
+            snprintf(
+                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
                 c"code-%d-%d.asm".as_ptr(),
                 rt::va!(OS::get_current_process_id(), isolate_id),
             );
         } else {
-            sn_print_f(
-                <span<i8>>::from_array_mut::<array<i8, 128>, 128>(&raw mut (*this).filename),
+            snprintf(
+                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
                 c"code-%d.asm".as_ptr(),
                 rt::va!(OS::get_current_process_id()),
             );
         }
-        write_chars(array::<i8, 128>::data_mut(&raw mut (*this).filename), rt::EMPTY.as_ptr(), 0, false);
+        write_chars(array::data_mut(&raw mut (*this).filename), rt::EMPTY.as_ptr(), 0, false);
     }
 }
 
@@ -152,7 +153,7 @@ impl CodeTracer {
         }
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).file.is_null() {
-            (*this).file = OS::f_open(array::<i8, 128>::data_mut(&raw mut (*this).filename), c"ab".as_ptr());
+            (*this).file = OS::f_open(array::data_mut(&raw mut (*this).filename), c"ab".as_ptr());
             check_with_msg!(!(*this).file.is_null(), c"could not open file. If on Android, try passing --redirect-code-traces-to=/sdcard/Download/<file-name>");
         }
         (*this).scope_depth = (*this).scope_depth.wrapping_add(1);
@@ -166,8 +167,9 @@ impl CodeTracer {
         let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).scope_depth = (*this).scope_depth.wrapping_sub(1);
         if (*this).scope_depth == 0 {
+            rt::dcheck!(!(*this).file.is_null());
             fclose((*this).file);
-            (*this).file = std::ptr::null_mut::<IOFILE>();
+            (*this).file = ptr::null_mut();
         }
     }
 
@@ -175,5 +177,5 @@ impl CodeTracer {
     pub unsafe fn file(this: *const Self) -> *mut IOFILE { (*this).file }
 
     #[inline]
-    pub unsafe fn should_redirect() -> bool { V8_FLAGS.redirect_code_traces.to_bool() }
+    pub unsafe fn should_redirect() -> bool { V8_FLAGS.redirect_code_traces.to_value() }
 }

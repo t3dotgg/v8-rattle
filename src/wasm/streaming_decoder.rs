@@ -4,15 +4,16 @@
 //
 // From src/wasm/streaming-decoder.cc, src/wasm/streaming-decoder.h
 
+use std::ptr;
 use crate::include::v8_internal::KB;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_wasm::ModuleCachingInterface;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    ConstructWithImpl, Delete, NewWithIsolateAndState, allocator, default_delete, eq_unique_ptr, make_shared_2,
-    make_shared_3, make_unique, make_unique_with_args_move_2, shared_ptr, unique_ptr, weak_ptr,
+    ConstructWithImpl, Delete, NewWithIsolateAndState, allocator, default_delete, eq_unique_ptr, make_shared,
+    make_shared_with_4_args, make_unique, make_unique_with_args_move_2, shared_ptr, unique_ptr, weak_ptr,
 };
 use crate::lib::optional::optional;
 use crate::lib::span::span;
@@ -22,7 +23,7 @@ use crate::lib::vector::{VectorSectionBuffer, VectorU8Vector, vector};
 use crate::src::base::logging::{check_eq_4, check_le, fatal, v8_fatal};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{
-    ConstVector, Vector, array_vector, vector_of, vector_of_ref, vector_of_u8, vector_of_with_size,
+    ConstVector, Vector, array_vector, vector_of, vector_of_ref, vector_of_ref_2, vector_of_with_size,
 };
 use crate::src::copies::base::logging::{cmp_eq_impl_stream_state, cmp_ne_impl_stream_state};
 use crate::src::copies::lib::memory::{
@@ -31,7 +32,7 @@ use crate::src::copies::lib::memory::{
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::compilation_environment::{
     CompilationEvent, CompilationEventCallback, CompilationState, ReleaseAfterFinalEvent, WireBytesStorage,
 };
@@ -43,6 +44,8 @@ use crate::src::wasm::wasm_constants::{CODE_SECTION_CODE, SectionCode};
 use crate::src::wasm::wasm_engine::max_module_size;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_FUNCTION_SIZE;
 use crate::src::wasm::wasm_module::{ModuleWireBytes, WireBytesRef};
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_INT};
 
 /// This class is an interface for the StreamingDecoder to start the processing
 /// of the incoming module bytes. The StreamingDecoder will call the methods
@@ -180,7 +183,7 @@ pub struct StreamingProcessorVtable {
 pub static STREAMING_PROCESSOR_VTABLE: rt::Const<(rt::VTable<StreamingProcessorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StreamingProcessorVtable {
             destroy: StreamingProcessor::destroy,
             delete: |p0| unsafe {
@@ -201,6 +204,7 @@ pub static STREAMING_PROCESSOR_VTABLE: rt::Const<(rt::VTable<StreamingProcessorV
 
 rt::forward!(StreamingProcessor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
+#[cfg(not(feature = "libv8.so"))]
 /// The StreamingDecoder takes a sequence of byte arrays, each received by a call
 /// of {OnBytesReceived}, and extracts the bytes which belong to section payloads
 /// and function bodies.
@@ -234,6 +238,7 @@ impl StreamingDecoder {
     #[inline(always)]
     pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StreamingDecoderVtable)).delete)(this) }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_more_functions_can_be_serialized_callback(
         this: *mut Self,
@@ -270,12 +275,8 @@ impl StreamingDecoder {
     }
 
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool {
-        !eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-            (*this).processor,
-            std::ptr::null_mut::<rt::c_void>(),
-        )
-    }
+    // DCHECK_EQ(processor == nullptr, failed_processor != nullptr);
+    pub unsafe fn ok(this: *const Self) -> bool { !eq_unique_ptr((*this).processor, ptr::null_mut()) }
 
     #[inline]
     pub unsafe fn module_offset(this: *const Self) -> u32 { (*this).module_offset }
@@ -290,7 +291,7 @@ pub struct StreamingDecoderVtable {
 
 pub static STREAMING_DECODER_VTABLE: rt::Const<(rt::VTable<StreamingDecoderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: StreamingDecoderVtable {
         destroy: StreamingDecoder::destroy,
         delete: |p0| unsafe {
@@ -304,13 +305,13 @@ rt::forward!(StreamingDecoder as Delete<(), (), ()>: delete(this: *mut Self) = S
 
 macro_rules! trace_streaming {
     ($a:expr, $a_2:expr) => {
-        if crate::src::flags::flags::FlagValues::TRACE_WASM_STREAMING.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!($a_2));
+        if crate::src::flags::flags::FlagValues::TRACE_WASM_STREAMING.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!($a_2));
         }
     };
     ($a:expr) => {
-        if crate::src::flags::flags::FlagValues::TRACE_WASM_STREAMING.to_bool() {
-            crate::src::utils::utils::print_f($a, rt::va!());
+        if crate::src::flags::flags::FlagValues::TRACE_WASM_STREAMING.to_value() {
+            crate::src::utils::utils::printf($a, rt::va!());
         }
     };
 }
@@ -335,12 +336,12 @@ impl SectionBuffer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(SECTION_BUFFER_VTABLE);
-        <UniqueArray<u8>>::destroy(&raw mut (*this).bytes);
+        UniqueArray::destroy(&raw mut (*this).bytes);
         WireBytesStorage::destroy(this as *mut WireBytesStorage);
     }
 }
 
-rt::forward!(SectionBuffer as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(SectionBuffer as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl SectionBuffer {
     /// id: The section id.
@@ -351,14 +352,14 @@ impl SectionBuffer {
         let mut this =
             Self { base: WireBytesStorage::new(), module_offset, bytes: rt::room!(UniqueArray<u8>), payload_offset: 0 };
         this.base.vptr = rt::table!(SECTION_BUFFER_VTABLE);
-        <UniqueArray<u8>>::new_for_overwrite(
+        UniqueArray::new_for_overwrite(
             &raw mut this.bytes,
             1usize.wrapping_add(length_bytes.size()).wrapping_add(payload_length),
         );
         this.payload_offset = 1usize.wrapping_add(length_bytes.size());
-        *<UniqueArray<u8>>::begin(&raw const this.bytes).add(0) = id;
+        *<UniqueArray<u8>>::begin_u8(&raw const this.bytes).add(0) = id;
         rt::memcpy(
-            <UniqueArray<u8>>::begin(&raw const this.bytes).add(1) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin_u8(&raw const this.bytes).add(1) as *mut rt::c_void,
             length_bytes.front() as *const rt::c_void,
             length_bytes.size(),
         );
@@ -367,35 +368,34 @@ impl SectionBuffer {
 
     #[inline]
     pub unsafe fn section_code(this: *const Self) -> SectionCode {
-        *<UniqueArray<u8>>::begin(&raw const (*this).bytes).add(0) as SectionCode
+        *<UniqueArray<u8>>::begin_u8(&raw const (*this).bytes).add(0) as SectionCode
     }
 
     #[inline]
     pub unsafe fn get_code(this: *const Self, ref_: WireBytesRef) -> ConstVector<u8> {
+        rt::dcheck!((*this).module_offset <= ref_.offset());
         let offset_in_code_buffer = ref_.offset().wrapping_sub((*this).module_offset);
         Self::bytes(this)
             .sub_vector(offset_in_code_buffer as usize, offset_in_code_buffer.wrapping_add(ref_.length()) as usize)
-            .to_u8_vector()
+            .to_vector()
     }
 
     #[inline]
-    pub unsafe fn get_module_bytes(this: *const Self) -> optional<ModuleWireBytes> {
-        optional::<ModuleWireBytes>::new()
-    }
+    pub unsafe fn get_module_bytes(this: *const Self) -> optional<ModuleWireBytes> { optional::new() }
 
     #[inline]
     pub unsafe fn module_offset(this: *const Self) -> u32 { (*this).module_offset }
 
     #[inline]
     pub unsafe fn bytes(this: *const Self) -> Vector<u8> {
-        Vector::<u8>::from_span(<UniqueArray<u8>>::as_span(&raw const (*this).bytes))
+        Vector::from_span(<UniqueArray<u8>>::as_span_u8(&raw const (*this).bytes))
     }
 
     #[inline]
     pub unsafe fn payload(this: *const Self) -> Vector<u8> { Self::bytes(this).add((*this).payload_offset) }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { <UniqueArray<u8>>::size(&raw const (*this).bytes) }
+    pub unsafe fn length(this: *const Self) -> usize { <UniqueArray<u8>>::size_u8(&raw const (*this).bytes) }
 
     #[inline]
     pub unsafe fn payload_offset(this: *const Self) -> usize { (*this).payload_offset }
@@ -412,7 +412,7 @@ pub struct SectionBufferVtable {
 
 pub static SECTION_BUFFER_VTABLE: rt::Const<(rt::VTable<SectionBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SectionBufferVtable {
         destroy: SectionBuffer::destroy,
         delete: |p0| unsafe {
@@ -519,7 +519,7 @@ pub struct DecodingStateVtable {
 
 pub static DECODING_STATE_VTABLE: rt::Const<(rt::VTable<DecodingStateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DecodingStateVtable {
         destroy: DecodingState::destroy,
         delete: |p0| unsafe {
@@ -570,7 +570,7 @@ impl DecodeVarInt32 {
     }
 
     #[inline]
-    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { array_vector::<u8, 5>(&raw mut (*this).byte_buffer) }
+    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { array_vector(&raw mut (*this).byte_buffer) }
 
     #[inline(always)]
     pub unsafe fn next_with_value(
@@ -601,7 +601,7 @@ pub struct DecodeVarInt32Vtable {
 
 pub static DECODE_VAR_INT32_VTABLE: rt::Const<(rt::VTable<DecodeVarInt32Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DecodeVarInt32Vtable {
         destroy: DecodeVarInt32::destroy,
         delete: |p0| unsafe {
@@ -635,7 +635,7 @@ impl DecodeModuleHeader {
     pub unsafe fn destroy(this: *mut Self) { DecodingState::destroy(this as *mut DecodingState); }
 
     #[inline]
-    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { array_vector::<u8, 8>(&raw mut (*this).byte_buffer) }
+    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { array_vector(&raw mut (*this).byte_buffer) }
 
     /// The size of the module header.
     pub const MODULE_HEADER_SIZE: usize = 8;
@@ -658,7 +658,7 @@ pub struct DecodeModuleHeaderVtable {
 pub static DECODE_MODULE_HEADER_VTABLE: rt::Const<(rt::VTable<DecodeModuleHeaderVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeModuleHeaderVtable {
             destroy: DecodeModuleHeader::destroy,
             delete: |p0| unsafe {
@@ -700,7 +700,7 @@ impl DecodeSectionID {
     }
 
     #[inline]
-    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { Vector::<u8>::with_data(&raw mut (*this).id, 1) }
+    pub unsafe fn buffer(this: *mut Self) -> Vector<u8> { Vector::with_data(&raw mut (*this).id, 1) }
 
     #[inline]
     pub unsafe fn is_finishing_allowed(this: *const Self) -> bool { true }
@@ -722,7 +722,7 @@ pub struct DecodeSectionIDVtable {
 
 pub static DECODE_SECTION_ID_VTABLE: rt::Const<(rt::VTable<DecodeSectionIDVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DecodeSectionIDVtable {
         destroy: DecodeSectionID::destroy,
         delete: |p0| unsafe {
@@ -789,7 +789,7 @@ pub struct DecodeSectionLengthVtable {
 pub static DECODE_SECTION_LENGTH_VTABLE: rt::Const<(rt::VTable<DecodeSectionLengthVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeSectionLengthVtable {
             destroy: DecodeSectionLength::destroy,
             delete: |p0| unsafe {
@@ -850,7 +850,7 @@ pub struct DecodeSectionPayloadVtable {
 pub static DECODE_SECTION_PAYLOAD_VTABLE: rt::Const<(rt::VTable<DecodeSectionPayloadVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeSectionPayloadVtable {
             destroy: DecodeSectionPayload::destroy,
             delete: |p0| unsafe {
@@ -885,7 +885,7 @@ impl DecodeNumberOfFunctions {
     #[inline]
     pub unsafe fn new(section_buffer: *mut SectionBuffer) -> Self {
         let mut this = Self {
-            base: DecodeVarInt32::new(V8_FLAGS.max_wasm_functions.to_i32() as usize, c"functions count".as_ptr()),
+            base: DecodeVarInt32::new(V8_FLAGS.max_wasm_functions.to_value() as usize, c"functions count".as_ptr()),
             section_buffer,
         };
         this.base.base.vptr = rt::table!(DECODE_NUMBER_OF_FUNCTIONS_VTABLE);
@@ -914,7 +914,7 @@ pub struct DecodeNumberOfFunctionsVtable {
 pub static DECODE_NUMBER_OF_FUNCTIONS_VTABLE: rt::Const<(rt::VTable<DecodeNumberOfFunctionsVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeNumberOfFunctionsVtable {
             destroy: DecodeNumberOfFunctions::destroy,
             delete: |p0| unsafe {
@@ -961,6 +961,7 @@ impl DecodeFunctionLength {
         (*this).section_buffer = section_buffer;
         (*this).buffer_offset = buffer_offset;
         (*this).num_remaining_functions = num_remaining_functions.wrapping_sub(1);
+        rt::dcheck!(num_remaining_functions > 0);
     }
 }
 
@@ -985,7 +986,7 @@ pub struct DecodeFunctionLengthVtable {
 pub static DECODE_FUNCTION_LENGTH_VTABLE: rt::Const<(rt::VTable<DecodeFunctionLengthVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeFunctionLengthVtable {
             destroy: DecodeFunctionLength::destroy,
             delete: |p0| unsafe {
@@ -1066,7 +1067,7 @@ pub struct DecodeFunctionBodyVtable {
 pub static DECODE_FUNCTION_BODY_VTABLE: rt::Const<(rt::VTable<DecodeFunctionBodyVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DecodeFunctionBodyVtable {
             destroy: DecodeFunctionBody::destroy,
             delete: |p0| unsafe {
@@ -1101,45 +1102,44 @@ impl StreamingDecoder {
         let mut copied_bytes: [ConstVector<u8>; 2] = [ConstVector::<u8>::new(), ConstVector::<u8>::new()];
         // Fill the previous vector, growing up to 16kB. After that, allocate new
         // vectors on overflow.
+        // DCHECK(!full_wire_bytes.empty());
         let mut last_wire_byte_vector = VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes);
-        let existing_vector_size = vector::<u8, allocator<u8>>::size(last_wire_byte_vector);
-        let remaining_capacity = vector::<u8, allocator<u8>>::capacity(last_wire_byte_vector)
-            .max(16 * KB as usize)
-            .wrapping_sub(existing_vector_size);
+        let existing_vector_size = vector::size(last_wire_byte_vector);
+        let remaining_capacity =
+            vector::capacity(last_wire_byte_vector).max(16 * KB as usize).wrapping_sub(existing_vector_size);
         let bytes_for_existing_vector = remaining_capacity.min(bytes.size());
-        vector::<u8, allocator<u8>>::insert_copy_with_last_str_u8_2(
+        vector::insert_copy_with_last_wrap_iter(
             last_wire_byte_vector,
-            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(last_wire_byte_vector)),
+            __wrap_iter::from_ptr(vector::end_mut(last_wire_byte_vector)),
             bytes.data(),
             bytes.data().add(bytes_for_existing_vector),
         );
-        copied_bytes[0] = vector_of_with_size::<*mut u8, Vector<u8>>(
-            vector::<u8, allocator<u8>>::data_mut(last_wire_byte_vector).add(existing_vector_size),
+        copied_bytes[0] = vector_of_with_size::<_, Vector<u8>>(
+            vector::data_mut(last_wire_byte_vector).add(existing_vector_size),
             bytes_for_existing_vector,
         )
-        .to_u8_vector();
+        .to_vector();
         if bytes.size() > bytes_for_existing_vector {
             // The previous vector's capacity is not enough to hold all new bytes, and
             // it's bigger than 16kB, so expensive to copy. Allocate a new vector for
             // the remaining bytes, growing exponentially.
-            let new_capacity = bytes.size().wrapping_sub(bytes_for_existing_vector).max(2usize.wrapping_mul(vector::<
-                u8,
-                allocator<u8>,
-            >::capacity(
-                last_wire_byte_vector,
-            )));
-            VectorU8Vector::emplace_back_2(&raw mut (*this).full_wire_bytes);
+            let new_capacity = bytes
+                .size()
+                .wrapping_sub(bytes_for_existing_vector)
+                .max(2usize.wrapping_mul(vector::capacity(last_wire_byte_vector)));
+            VectorU8Vector::emplace_back(&raw mut (*this).full_wire_bytes);
             last_wire_byte_vector = VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes);
-            vector::<u8, allocator<u8>>::reserve_4(last_wire_byte_vector, new_capacity);
-            vector::<u8, allocator<u8>>::insert_copy_with_last_str_u8_2(
+            vector::reserve(last_wire_byte_vector, new_capacity);
+            vector::insert_copy_with_last_wrap_iter(
                 last_wire_byte_vector,
-                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(last_wire_byte_vector)),
+                __wrap_iter::from_ptr(vector::end_mut(last_wire_byte_vector)),
                 bytes.data().add(bytes_for_existing_vector),
                 bytes.end(),
             );
-            copied_bytes[1] = vector_of::<vector<u8, allocator<u8>>, u8>(last_wire_byte_vector).to_u8_vector();
+            copied_bytes[1] = vector_of(last_wire_byte_vector).to_vector();
         }
         // Do not access `bytes` any more after copying.
+        // DCHECK_EQ(bytes.size(), copied_bytes[0].size() + copied_bytes[1].size());
         bytes = ConstVector::<u8>::new();
         // Skip processing the bytes if we assume that we can deserialize the module
         // in the end.
@@ -1154,7 +1154,7 @@ impl StreamingDecoder {
                 current = current.wrapping_add(num_bytes);
                 (*this).module_offset = (*this).module_offset.wrapping_add(num_bytes as u32);
                 if DecodingState::offset((*this).state.arrow()) == DecodingState::buffer((*this).state.arrow()).size() {
-                    unique_ptr::<DecodingState, default_delete<DecodingState>>::assign_move::<(), (), ()>(
+                    unique_ptr::assign_move::<(), (), ()>(
                         &raw mut (*this).state,
                         &mut rt::scoped(DecodingState::next((*this).state.arrow(), this)).0,
                     );
@@ -1210,14 +1210,8 @@ impl StreamingDecoder {
         let _cmp = cmp_eq_impl_stream_state(StreamState::ReceivingBytes, (*this).stream_state);
         rt::check!(_cmp, v8_fatal, c"StreamState::kReceivingBytes == stream_state_");
         check_eq_4!(
-            eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-                (*this).processor,
-                std::ptr::null_mut::<rt::c_void>()
-            ),
-            !eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-                (*this).failed_processor,
-                std::ptr::null_mut::<rt::c_void>()
-            ),
+            eq_unique_ptr((*this).processor, ptr::null_mut()),
+            !eq_unique_ptr((*this).failed_processor, ptr::null_mut()),
             c"processor_ == nullptr == failed_processor_ != nullptr"
         );
         // If we just finished actual decoding and the byte stream ended too early,
@@ -1233,53 +1227,48 @@ impl StreamingDecoder {
         // Create a final copy of the overall wire bytes; this will finally be
         // transferred and stored in the NativeModule.
         rt::scoped!(UniqueArray<u8, *const u8>, bytes_copy = UniqueArray::<u8, *const u8>::new());
+        // DCHECK_IMPLIES(full_wire_bytes.back().empty(), full_wire_bytes.size() == 1);
         let mut total_length: usize = 0;
-        if !vector::<u8, allocator<u8>>::empty(VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes)) {
+        if !vector::empty(VectorU8Vector::back_mut(&raw mut (*this).full_wire_bytes)) {
             for bytes in rt::each(
                 VectorU8Vector::begin_mut(&raw mut (*this).full_wire_bytes).__i,
                 VectorU8Vector::end_mut(&raw mut (*this).full_wire_bytes).__i,
             ) {
-                total_length = total_length.wrapping_add(vector::<u8, allocator<u8>>::size(bytes));
+                total_length = total_length.wrapping_add(vector::size(bytes));
             }
             if Self::ok(this) {
                 // {DecodeSectionLength} enforces this with graceful error reporting.
                 check_le!(total_length, max_module_size(), c"total_length <= max_module_size()");
             }
             let mut all_bytes = rt::room!(UniqueArray<u8>);
-            <UniqueArray<u8>>::new_for_overwrite(&raw mut all_bytes, total_length);
+            UniqueArray::new_for_overwrite(&raw mut all_bytes, total_length);
             let _all_bytes = rt::guard(&raw mut all_bytes);
-            let mut ptr = <UniqueArray<u8>>::begin(&raw const all_bytes);
+            let mut ptr = <UniqueArray<u8>>::begin_u8(&raw const all_bytes);
             for bytes in rt::each(
                 VectorU8Vector::begin_mut(&raw mut (*this).full_wire_bytes).__i,
                 VectorU8Vector::end_mut(&raw mut (*this).full_wire_bytes).__i,
             ) {
-                rt::memcpy(
-                    ptr as *mut rt::c_void,
-                    vector::<u8, allocator<u8>>::data_mut(bytes) as *const rt::c_void,
-                    vector::<u8, allocator<u8>>::size(bytes),
-                );
-                ptr = ptr.add(vector::<u8, allocator<u8>>::size(bytes));
+                rt::memcpy(ptr as *mut rt::c_void, vector::data_mut(bytes) as *const rt::c_void, vector::size(bytes));
+                ptr = ptr.add(vector::size(bytes));
             }
+            // DCHECK_EQ(all_bytes.end(), ptr);
             UniqueArray::<u8, *const u8>::assign_2(&raw mut bytes_copy, &raw mut all_bytes);
         }
         // If we have a caching callback, then get the serialized module now via the
         // callback and try to deserialize it.
-        if Self::ok(this) && function::<*const __policy_storage, *mut ModuleCachingInterface>::to_bool(caching_callback)
-        {
+        if Self::ok(this) && function::to_bool(caching_callback) {
             // Check that the embedder did call `set_has_compiled_module_bytes` before.
             if !(*this).has_compiled_module_bytes {
                 fatal!(c"When passing a caching callback, you should have called SetHasCompiledModuleBytes before to avoid compilation during streaming");
             }
             let mut caching_interface = CachingInterface::new(this, &raw mut bytes_copy, can_finish_synchronously);
             // Call the embedder.
-            function::<*const __policy_storage, *mut ModuleCachingInterface>::call_2(
-                caching_callback,
-                &raw mut caching_interface.base,
-            );
+            function::call_2(caching_callback, &raw mut caching_interface.base);
             if caching_interface.did_deserialize {
                 return;
             }
             // If we did not deserialize then `wire_bytes` still holds our owned copy.
+            // DCHECK_EQ(total_length, bytes_copy.size());
             // The embedder did not provide a cached module or deserialization failed.
             // Restart decoding using |bytes_copy|.
             // Reset {full_wire_bytes} to a single empty vector.
@@ -1288,10 +1277,7 @@ impl StreamingDecoder {
                 initializer_list::<vector<u8, allocator<u8>>>::of(&rt::scoped([vector::<u8, allocator<u8>>::new()]).0),
             );
             (*this).has_compiled_module_bytes = false;
-            Self::on_bytes_received(
-                this,
-                vector_of_ref::<UniqueArray<u8, *const u8>, ConstVector<u8>, *const u8>(&raw mut bytes_copy),
-            );
+            Self::on_bytes_received(this, vector_of_ref(&raw mut bytes_copy));
             // The decoder has received all wire bytes; fall through and finish.
         }
         // Update the stream state now to disallow further calls to {Finish} or
@@ -1313,7 +1299,7 @@ impl StreamingDecoder {
             StreamingProcessor::on_finished_stream(
                 processor.arrow(),
                 {
-                    UniqueArray::<u8, *const u8>::construct(t.p(), &raw mut bytes_copy);
+                    UniqueArray::construct(t.p(), &raw mut bytes_copy);
                     t.live()
                 },
                 failed,
@@ -1355,7 +1341,7 @@ impl CachingInterface {
     /// Public API:
     #[inline]
     pub unsafe fn get_wire_bytes(this: *const Self) -> span<u8, *const u8> {
-        span::<u8, *const u8>::from_r_u8_unique_array((*this).wire_bytes)
+        span::<u8, *const u8>::from_value_u8_unique_array((*this).wire_bytes)
     }
 
     #[inline]
@@ -1373,10 +1359,10 @@ impl CachingInterface {
         // embedder's {StreamingDecoder} reference), and destroy the
         // {AsyncCompileJob} (dropping its {StreamingDecoder} reference).
         (*(*this).decoder).stream_state = StreamState::Finished;
-        rt::scoped!(unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>, processor = unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::new_move(&raw mut (*(*this).decoder).processor));
+        rt::scoped!(unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>, processor = unique_ptr::new_move(&raw mut (*(*this).decoder).processor));
         (*this).did_deserialize = StreamingProcessor::deserialize(
             processor.arrow(),
-            vector_of_u8(module_bytes),
+            vector_of_ref_2(module_bytes),
             (*this).wire_bytes,
             (*this).can_finish_synchronously,
         );
@@ -1385,10 +1371,7 @@ impl CachingInterface {
             // so {Finish} can fall back to decoding and compiling the wire bytes.
             let _cmp = cmp_eq_impl_stream_state(StreamState::Finished, (*(*this).decoder).stream_state);
             rt::check!(_cmp, v8_fatal, c"StreamState::kFinished == decoder->stream_state_");
-            unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::assign_move::<(), (), ()>(
-                &raw mut (*(*this).decoder).processor,
-                &raw mut processor,
-            );
+            unique_ptr::assign_move::<(), (), ()>(&raw mut (*(*this).decoder).processor, &raw mut processor);
             (*(*this).decoder).stream_state = StreamState::ReceivingBytes;
         }
         (*this).did_deserialize
@@ -1406,7 +1389,7 @@ pub struct CachingInterfaceVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static CACHING_INTERFACE_VTABLE: rt::Const<(rt::VTable<CachingInterfaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CachingInterfaceVtable {
         get_wire_bytes: CachingInterface::get_wire_bytes,
         set_cached_compiled_module_bytes: CachingInterface::set_cached_compiled_module_bytes,
@@ -1425,11 +1408,12 @@ impl StreamingDecoder {
         StreamingProcessor::on_abort((*this).failed_processor.arrow());
         unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).failed_processor,
-            std::ptr::null_mut::<StreamingProcessor>(),
+            ptr::null_mut(),
         );
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallMoreFunctionsCanBeSerializedCallback {
@@ -1448,8 +1432,8 @@ impl CallMoreFunctionsCanBeSerializedCallback {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(CALL_MORE_FUNCTIONS_CAN_BE_SERIALIZED_CALLBACK_VTABLE);
-        function::<*const __policy_storage, *const shared_ptr<NativeModule>>::destroy(&raw mut (*this).callback);
-        weak_ptr::<NativeModule>::destroy(&raw mut (*this).native_module);
+        function::destroy(&raw mut (*this).callback);
+        weak_ptr::destroy(&raw mut (*this).native_module);
         CompilationEventCallback::destroy(this as *mut CompilationEventCallback);
     }
 }
@@ -1457,6 +1441,7 @@ impl CallMoreFunctionsCanBeSerializedCallback {
 rt::forward!(CallMoreFunctionsCanBeSerializedCallback as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl CallMoreFunctionsCanBeSerializedCallback {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -1466,16 +1451,13 @@ impl CallMoreFunctionsCanBeSerializedCallback {
         let _native_module = rt::guard(&raw mut native_module);
         *(this as *mut CompilationEventCallback) = CompilationEventCallback::new();
         (*this).base.vptr = rt::table!(CALL_MORE_FUNCTIONS_CAN_BE_SERIALIZED_CALLBACK_VTABLE);
-        (*this).native_module = weak_ptr::<NativeModule>::new_move(&raw mut native_module);
-        (*this).callback = function::<*const __policy_storage, *const shared_ptr<NativeModule>>::new_move(callback);
+        (*this).native_module = weak_ptr::new_move(&raw mut native_module);
+        (*this).callback = function::new_move(callback);
         (*this).cache_count = 0;
         // As a baseline we also count the modules that could be cached but
         // never reach the threshold.
         {
-            rt::scoped!(
-                shared_ptr<NativeModule>,
-                module = weak_ptr::<NativeModule>::lock(&raw const (*this).native_module)
-            );
+            rt::scoped!(shared_ptr<NativeModule>, module = weak_ptr::lock(&raw const (*this).native_module));
             if module.to_bool() {
                 DelayedCounterUpdates::add_sample(
                     NativeModule::counter_updates(module.arrow()),
@@ -1494,10 +1476,7 @@ impl CallMoreFunctionsCanBeSerializedCallback {
         // If the native module is still alive, get back a shared ptr and call the
         // callback.
         {
-            rt::scoped!(
-                shared_ptr<NativeModule>,
-                native_module = weak_ptr::<NativeModule>::lock(&raw const (*this).native_module)
-            );
+            rt::scoped!(shared_ptr<NativeModule>, native_module = weak_ptr::lock(&raw const (*this).native_module));
             if native_module.to_bool() {
                 DelayedCounterUpdates::add_sample(
                     NativeModule::counter_updates(native_module.arrow()),
@@ -1507,10 +1486,7 @@ impl CallMoreFunctionsCanBeSerializedCallback {
                         (*this).cache_count
                     },
                 );
-                function::<*const __policy_storage, *const shared_ptr<NativeModule>>::call_2(
-                    &raw const (*this).callback,
-                    &raw const native_module,
-                );
+                function::call_2(&raw const (*this).callback, &raw const native_module);
             }
         }
     }
@@ -1534,7 +1510,7 @@ pub static CALL_MORE_FUNCTIONS_CAN_BE_SERIALIZED_CALLBACK_VTABLE: rt::Const<(
     rt::VTable<CallMoreFunctionsCanBeSerializedCallbackVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CallMoreFunctionsCanBeSerializedCallbackVtable {
         destroy: CallMoreFunctionsCanBeSerializedCallback::destroy,
         delete: |p0| unsafe {
@@ -1550,21 +1526,13 @@ pub static CALL_MORE_FUNCTIONS_CAN_BE_SERIALIZED_CALLBACK_VTABLE: rt::Const<(
 
 impl StreamingDecoder {
     pub unsafe fn notify_native_module_created(this: *mut Self, native_module: *const shared_ptr<NativeModule>) {
-        if !function::<*const __policy_storage, *const shared_ptr<NativeModule>>::to_bool(
-            &raw const (*this).more_functions_can_be_serialized_callback,
-        ) {
+        if !function::to_bool(&raw const (*this).more_functions_can_be_serialized_callback) {
             return;
         }
         let comp_state = NativeModule::compilation_state((*native_module).arrow());
         CompilationState::add_callback(
             comp_state,
-            unique_ptr::<CompilationEventCallback, default_delete<CompilationEventCallback>>::from_unique_ptr::<
-                unique_ptr<
-                    CallMoreFunctionsCanBeSerializedCallback,
-                    default_delete<CallMoreFunctionsCanBeSerializedCallback>,
-                >,
-                CallMoreFunctionsCanBeSerializedCallback,
-            >(
+            unique_ptr::<CompilationEventCallback, default_delete<CompilationEventCallback>>::from_unique_ptr(
                 &mut rt::scoped(make_unique_call_more_functions_can_be_serialized_callback(
                     *native_module,
                     &raw mut (*this).more_functions_can_be_serialized_callback,
@@ -1572,10 +1540,7 @@ impl StreamingDecoder {
                 .0,
             ),
         );
-        function::<*const __policy_storage, *const shared_ptr<NativeModule>>::assign_mutrtcvoid(
-            &raw mut (*this).more_functions_can_be_serialized_callback,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        function::assign_mutrtcvoid(&raw mut (*this).more_functions_can_be_serialized_callback, ptr::null_mut());
     }
 }
 
@@ -1586,14 +1551,11 @@ impl DecodeVarInt32 {
         let mut new_bytes = bytes.size().min(remaining_buf.size());
         trace_streaming!(c"ReadBytes of a VarInt\n".as_ptr());
         rt::memcpy(remaining_buf.begin() as *mut rt::c_void, bytes.front() as *const rt::c_void, new_bytes);
-        Vector::<u8>::truncate(
-            &raw mut buf,
-            DecodingState::offset(this as *const DecodingState).wrapping_add(new_bytes),
-        );
+        Vector::truncate(&raw mut buf, DecodingState::offset(this as *const DecodingState).wrapping_add(new_bytes));
         rt::scoped!(
             Decoder,
             decoder = Decoder::new(
-                buf.to_u8_vector(),
+                buf.to_vector(),
                 StreamingDecoder::module_offset(streaming)
                     .wrapping_sub(DecodingState::offset(this as *const DecodingState) as u32)
             )
@@ -1611,9 +1573,11 @@ impl DecodeVarInt32 {
             return new_bytes;
         }
         // The number of bytes we actually needed to read.
+        // DCHECK_GT(decoder.pc(), buffer().begin());
         (*this).bytes_consumed = rt::ptr_diff(Decoder::pc(&raw const decoder), buf.begin()) as usize;
         trace_streaming!(c"  ==> %zu bytes consumed\n".as_ptr(), (*this).bytes_consumed);
         // We read all the bytes we needed.
+        rt::dcheck!((*this).bytes_consumed > DecodingState::offset(this as *const DecodingState));
         new_bytes = (*this).bytes_consumed.wrapping_sub(DecodingState::offset(this as *const DecodingState));
         // Set the offset to the buffer size to signal that we are at the end of this
         // section.
@@ -1626,7 +1590,7 @@ impl DecodeVarInt32 {
         streaming: *mut StreamingDecoder,
     ) -> unique_ptr<DecodingState, default_delete<DecodingState>> {
         if !StreamingDecoder::ok(streaming) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         if (*this).value > (*this).max_value {
             return StreamingDecoder::to_error_state(streaming);
@@ -1643,17 +1607,12 @@ impl DecodeModuleHeader {
         trace_streaming!(c"DecodeModuleHeader\n".as_ptr());
         StreamingDecoder::process_module_header(streaming);
         if !StreamingDecoder::ok(streaming) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-            DecodeSectionID,
-        >(
-            &mut rt::scoped(
-                make_unique::<DecodeSectionID, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
-                    DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
-                ),
-            )
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
+                DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
+            ))
             .0,
         )
     }
@@ -1664,8 +1623,8 @@ impl DecodeSectionID {
         this: *mut Self,
         streaming: *mut StreamingDecoder,
     ) -> unique_ptr<DecodingState, default_delete<DecodingState>> {
-        if FlagValues::TRACE_WASM_STREAMING.to_bool() {
-            print_f(
+        if FlagValues::TRACE_WASM_STREAMING.to_value() {
+            printf(
                 c"DecodeSectionID: %u (%s)\n".as_ptr(),
                 rt::va!((*this).id as i32, section_name((*this).id as SectionCode)),
             );
@@ -1682,10 +1641,9 @@ impl DecodeSectionID {
             (*streaming).code_section_processed = true;
         }
         unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr_decode_section_length(
-            &mut rt::scoped(make_unique::<
-                DecodeSectionLength,
-                unique_ptr<DecodeSectionLength, default_delete<DecodeSectionLength>>,
-            >(DecodeSectionLength::new((*this).id, (*this).module_offset)))
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionLength, default_delete<DecodeSectionLength>>>(
+                DecodeSectionLength::new((*this).id, (*this).module_offset),
+            ))
             .0,
         )
     }
@@ -1714,10 +1672,9 @@ impl DecodeSectionLength {
             (*this).module_offset,
             (*this).section_id,
             (*this).base.value,
-            DecodeVarInt32::buffer(this as *mut DecodeVarInt32)
-                .sub_vector(0, (*this).base.bytes_consumed)
-                .to_u8_vector(),
+            DecodeVarInt32::buffer(this as *mut DecodeVarInt32).sub_vector(0, (*this).base.bytes_consumed).to_vector(),
         );
+        rt::dcheck!(!buf.is_null());
         if (*this).base.value == 0 {
             if (*this).section_id as i32 == CODE_SECTION_CODE as i32 {
                 return StreamingDecoder::to_error_state(streaming);
@@ -1726,33 +1683,25 @@ impl DecodeSectionLength {
             // other feature checks specific to each individual section.
             StreamingDecoder::process_section(streaming, buf);
             if !StreamingDecoder::ok(streaming) {
-                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(ptr::null_mut());
             }
             // There is no payload, we go to the next section immediately.
-            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-                unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-                DecodeSectionID,
-            >(
-                &mut rt::scoped(make_unique::<
-                    DecodeSectionID,
-                    unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-                >(DecodeSectionID::new((*streaming).module_offset)))
+            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
+                    DecodeSectionID::new((*streaming).module_offset),
+                ))
                 .0,
             );
         }
         if (*this).section_id as i32 == CODE_SECTION_CODE as i32 {
             // We reached the code section. All functions of the code section are put
             // into the same SectionBuffer.
-            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr_decode_number_of_functions(&mut rt::scoped(make_unique::<DecodeNumberOfFunctions, unique_ptr<DecodeNumberOfFunctions, default_delete<DecodeNumberOfFunctions>>>(DecodeNumberOfFunctions::new(buf))).0);
+            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr_decode_number_of_functions(&mut rt::scoped(make_unique::<_, unique_ptr<DecodeNumberOfFunctions, default_delete<DecodeNumberOfFunctions>>>(DecodeNumberOfFunctions::new(buf))).0);
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeSectionPayload, default_delete<DecodeSectionPayload>>,
-            DecodeSectionPayload,
-        >(
-            &mut rt::scoped(make_unique::<
-                DecodeSectionPayload,
-                unique_ptr<DecodeSectionPayload, default_delete<DecodeSectionPayload>>,
-            >(DecodeSectionPayload::new(buf)))
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionPayload, default_delete<DecodeSectionPayload>>>(
+                DecodeSectionPayload::new(buf),
+            ))
             .0,
         )
     }
@@ -1766,17 +1715,12 @@ impl DecodeSectionPayload {
         trace_streaming!(c"DecodeSectionPayload\n".as_ptr());
         StreamingDecoder::process_section(streaming, (*this).section_buffer);
         if !StreamingDecoder::ok(streaming) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-            DecodeSectionID,
-        >(
-            &mut rt::scoped(
-                make_unique::<DecodeSectionID, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
-                    DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
-                ),
-            )
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
+                DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
+            ))
             .0,
         )
     }
@@ -1801,38 +1745,32 @@ impl DecodeNumberOfFunctions {
         let code_section_start = (SectionBuffer::module_offset((*this).section_buffer) as usize)
             .wrapping_add(SectionBuffer::payload_offset((*this).section_buffer));
         let code_section_len = payload_buf.size();
+        rt::dcheck!(MAX_INT as usize >= (*this).base.value);
         StreamingDecoder::start_code_section(
             streaming,
             (*this).base.value as i32,
-            <shared_ptr<WireBytesStorage>>::from_shared_ptr_copy::<SectionBuffer>(*VectorSectionBuffer::back_mut(
+            <shared_ptr<WireBytesStorage>>::from_shared_ptr_copy(*VectorSectionBuffer::back_mut(
                 &raw mut (*streaming).section_buffers,
             )),
             code_section_start,
             code_section_len,
         );
         if !StreamingDecoder::ok(streaming) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         // {value} is the number of functions.
         if (*this).base.value == 0 {
             if payload_buf.size() != (*this).base.bytes_consumed {
                 return StreamingDecoder::to_error_state(streaming);
             }
-            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-                unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-                DecodeSectionID,
-            >(
-                &mut rt::scoped(make_unique::<
-                    DecodeSectionID,
-                    unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-                >(DecodeSectionID::new(StreamingDecoder::module_offset(streaming))))
+            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+                &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
+                    DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
+                ))
                 .0,
             );
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeFunctionLength, default_delete<DecodeFunctionLength>>,
-            DecodeFunctionLength,
-        >(
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
             &mut rt::scoped(make_unique_decode_function_length(
                 (*this).section_buffer,
                 SectionBuffer::payload_offset((*this).section_buffer).wrapping_add((*this).base.bytes_consumed),
@@ -1868,20 +1806,16 @@ impl DecodeFunctionLength {
         {
             return StreamingDecoder::to_error_state(streaming);
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeFunctionBody, default_delete<DecodeFunctionBody>>,
-            DecodeFunctionBody,
-        >(
-            &mut rt::scoped(make_unique::<
-                DecodeFunctionBody,
-                unique_ptr<DecodeFunctionBody, default_delete<DecodeFunctionBody>>,
-            >(DecodeFunctionBody::new(
-                (*this).section_buffer,
-                (*this).buffer_offset.wrapping_add((*this).base.bytes_consumed),
-                (*this).base.value,
-                (*this).num_remaining_functions,
-                StreamingDecoder::module_offset(streaming),
-            )))
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeFunctionBody, default_delete<DecodeFunctionBody>>>(
+                DecodeFunctionBody::new(
+                    (*this).section_buffer,
+                    (*this).buffer_offset.wrapping_add((*this).base.bytes_consumed),
+                    (*this).base.value,
+                    (*this).num_remaining_functions,
+                    StreamingDecoder::module_offset(streaming),
+                ),
+            ))
             .0,
         )
     }
@@ -1893,16 +1827,13 @@ impl DecodeFunctionBody {
         streaming: *mut StreamingDecoder,
     ) -> unique_ptr<DecodingState, default_delete<DecodingState>> {
         trace_streaming!(c"DecodeFunctionBody\n".as_ptr());
-        StreamingDecoder::process_function_body(streaming, Self::buffer(this).to_u8_vector(), (*this).module_offset);
+        StreamingDecoder::process_function_body(streaming, Self::buffer(this).to_vector(), (*this).module_offset);
         if !StreamingDecoder::ok(streaming) {
-            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
         }
         let end_offset = (*this).buffer_offset.wrapping_add((*this).function_body_length);
         if (*this).num_remaining_functions > 0 {
-            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-                unique_ptr<DecodeFunctionLength, default_delete<DecodeFunctionLength>>,
-                DecodeFunctionLength,
-            >(
+            return unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
                 &mut rt::scoped(make_unique_decode_function_length(
                     (*this).section_buffer,
                     end_offset,
@@ -1915,15 +1846,10 @@ impl DecodeFunctionBody {
         if end_offset != SectionBuffer::length((*this).section_buffer) {
             return StreamingDecoder::to_error_state(streaming);
         }
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr::<
-            unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>,
-            DecodeSectionID,
-        >(
-            &mut rt::scoped(
-                make_unique::<DecodeSectionID, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
-                    DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
-                ),
-            )
+        unique_ptr::<DecodingState, default_delete<DecodingState>>::from_unique_ptr(
+            &mut rt::scoped(make_unique::<_, unique_ptr<DecodeSectionID, default_delete<DecodeSectionID>>>(
+                DecodeSectionID::new(StreamingDecoder::module_offset(streaming)),
+            ))
             .0,
         )
     }
@@ -1937,26 +1863,23 @@ impl StreamingDecoder {
         let _processor = rt::guard(&raw mut processor);
         (*this).vptr = rt::table!(STREAMING_DECODER_VTABLE);
         (*this).stream_state = StreamState::ReceivingBytes;
-        (*this).processor =
-            unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::new_move(&raw mut processor);
-        (*this).failed_processor = unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::new();
-        (*this).state = unique_ptr::<DecodingState, default_delete<DecodingState>>::with_p(rt::new_at(
+        (*this).processor = unique_ptr::new_move(&raw mut processor);
+        (*this).failed_processor = unique_ptr::new();
+        (*this).state = unique_ptr::with_ptr(rt::new_at(
             rt::operator_new(size_of::<DecodeModuleHeader>()) as *mut DecodeModuleHeader,
             DecodeModuleHeader::new(),
-        )
-            as *mut DecodingState);
+        ) as *mut DecodingState);
         (*this).section_buffers = VectorSectionBuffer::new();
         (*this).code_section_processed = false;
         (*this).module_offset = 0;
         (*this).full_wire_bytes = {
-            VectorU8Vector::from_initializer_list_u8(initializer_list::<vector<u8, allocator<u8>>>::of(
+            VectorU8Vector::from_initializer_list_vector(initializer_list::<vector<u8, allocator<u8>>>::of(
                 &rt::scoped([vector::<u8, allocator<u8>>::new()]).0,
             ))
         };
         (*this).has_compiled_module_bytes = false;
-        (*this).url = make_shared_2::<string>();
-        (*this).more_functions_can_be_serialized_callback =
-            function::<*const __policy_storage, *const shared_ptr<NativeModule>>::new();
+        (*this).url = make_shared();
+        (*this).more_functions_can_be_serialized_callback = function::new();
     }
 }
 
@@ -1965,19 +1888,13 @@ rt::forward!(StreamingDecoder as ConstructWithImpl<unique_ptr<StreamingProcessor
 impl StreamingDecoder {
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = rt::table!(STREAMING_DECODER_VTABLE);
-        function::<*const __policy_storage, *const shared_ptr<NativeModule>>::destroy(
-            &raw mut (*this).more_functions_can_be_serialized_callback,
-        );
-        <shared_ptr<string>>::destroy(&raw mut (*this).url);
+        function::destroy(&raw mut (*this).more_functions_can_be_serialized_callback);
+        shared_ptr::destroy(&raw mut (*this).url);
         VectorU8Vector::destroy_2(&raw mut (*this).full_wire_bytes);
         VectorSectionBuffer::destroy_2(&raw mut (*this).section_buffers);
-        unique_ptr::<DecodingState, default_delete<DecodingState>>::destroy::<(), (), ()>(&raw mut (*this).state);
-        unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::destroy::<(), (), ()>(
-            &raw mut (*this).failed_processor,
-        );
-        unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::destroy::<(), (), ()>(
-            &raw mut (*this).processor,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).state);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).failed_processor);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).processor);
     }
 
     /// Initialize anything isolate-specific in this decoder. This can happen late
@@ -1992,7 +1909,7 @@ impl StreamingDecoder {
     pub unsafe fn set_has_compiled_module_bytes(this: *mut Self) {
         let has_wire_bytes = VectorU8Vector::size(&raw const (*this).full_wire_bytes) > 1
             || (VectorU8Vector::size(&raw const (*this).full_wire_bytes) == 1
-                && !vector::<u8, allocator<u8>>::empty(VectorU8Vector::index_mut(&raw mut (*this).full_wire_bytes, 0)));
+                && !vector::empty(VectorU8Vector::index_mut(&raw mut (*this).full_wire_bytes, 0)));
         if has_wire_bytes {
             fatal!(c"SetHasCompiledModuleBytes has to be called before OnBytesReceived");
         }
@@ -2009,18 +1926,18 @@ impl StreamingDecoder {
     ) -> *mut SectionBuffer {
         // Section buffers are allocated in the same order they appear in the module,
         // they will be processed and later on concatenated in that same order.
-        VectorSectionBuffer::emplace_back_10::<*mut shared_ptr<SectionBuffer>>(
+        VectorSectionBuffer::emplace_back_with_arg::<*mut shared_ptr<SectionBuffer>>(
             &raw mut (*this).section_buffers,
-            &mut rt::scoped(make_shared_3::<
-                u32,
-                u8,
-                usize,
-                ConstVector<u8>,
+            &mut rt::scoped(make_shared_with_4_args::<
                 SectionBuffer,
-                u32,
                 *mut u8,
                 *mut usize,
                 *mut ConstVector<u8>,
+                _,
+                _,
+                _,
+                _,
+                u32,
             >(module_offset, section_id, length, length_bytes))
             .0,
         );
@@ -2029,7 +1946,7 @@ impl StreamingDecoder {
 
     pub unsafe fn to_error_state(this: *mut Self) -> unique_ptr<DecodingState, default_delete<DecodingState>> {
         Self::fail(this);
-        unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        unique_ptr::from_mutrtcvoid(ptr::null_mut())
     }
 
     pub unsafe fn process_module_header(this: *mut Self) {
@@ -2038,7 +1955,7 @@ impl StreamingDecoder {
         }
         if !StreamingProcessor::process_module_header(
             (*this).processor.arrow(),
-            DecodingState::buffer((*this).state.arrow()).to_u8_vector(),
+            DecodingState::buffer((*this).state.arrow()).to_vector(),
         ) {
             Self::fail(this);
         }
@@ -2051,7 +1968,7 @@ impl StreamingDecoder {
         if !StreamingProcessor::process_section(
             (*this).processor.arrow(),
             SectionBuffer::section_code(buffer),
-            SectionBuffer::payload(buffer).to_u8_vector(),
+            SectionBuffer::payload(buffer).to_vector(),
             SectionBuffer::module_offset(buffer).wrapping_add(SectionBuffer::payload_offset(buffer) as u32),
         ) {
             Self::fail(this);
@@ -2096,22 +2013,19 @@ impl StreamingDecoder {
         // {Fail} is called as part of {Finish} and {Abort}, so we can be in any
         // state. But we must still have a processor, i.e.  {Abort} or {Finish} have
         // not completed yet.
-        if !eq_unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>(
-            (*this).processor,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::assign_move::<(), (), ()>(
-                &raw mut (*this).failed_processor,
-                &raw mut (*this).processor,
-            );
+        // DCHECK_EQ(processor == nullptr, failed_processor != nullptr);
+        if !eq_unique_ptr((*this).processor, ptr::null_mut()) {
+            unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).failed_processor, &raw mut (*this).processor);
         }
+        // DCHECK_NULL(processor);
+        // DCHECK_NOT_NULL(failed_processor);
     }
 
     /// Notify the StreamingDecoder that the job is finished and the
     /// StreamingProcessor should not be called anymore.
     pub unsafe fn notify_compilation_stopped(this: *mut Self) {
         // This is safe to happen in pretty much any state.
-        // Update `ReceivingBytes` to `Discarded`, but keep `Aborted` or
+        // Update `ReceivingBytes` to `Discarded`, but keep `kAborted` or
         // `Finished`.
         if matches!((*this).stream_state, StreamState::ReceivingBytes) {
             (*this).stream_state = StreamState::Discarded;
@@ -2120,17 +2034,17 @@ impl StreamingDecoder {
             if (*this).processor.to_bool() { &raw mut (*this).processor } else { &raw mut (*this).failed_processor };
         unique_ptr::<StreamingProcessor, default_delete<StreamingProcessor>>::reset_ptr::<(), (), ()>(
             active_processor,
-            std::ptr::null_mut::<StreamingProcessor>(),
+            ptr::null_mut(),
         );
+        // DCHECK_NULL(processor);
+        // DCHECK_NULL(failed_processor);
     }
 
     pub unsafe fn create(
         mut processor: unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>,
     ) -> unique_ptr<Self, default_delete<Self>> {
         let _processor = rt::guard(&raw mut processor);
-        make_unique_with_args_move_2::<unique_ptr<StreamingProcessor, default_delete<StreamingProcessor>>, Self>(
-            &raw mut processor,
-        )
+        make_unique_with_args_move_2(&raw mut processor)
     }
 }
 

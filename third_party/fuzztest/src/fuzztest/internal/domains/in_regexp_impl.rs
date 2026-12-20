@@ -14,14 +14,13 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.cc, third_party/fuzztest/src/fuzztest/internal/domains/in_regexp_impl.h
 
-use crate::imports::{construct_with_file_and_failure_msg, str_cat_with_c};
+use crate::imports::{construct_with_file_and_failure_msg, str_cat_with_alpha_num};
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref, uniform_bit_gen_ref_u32};
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::absl::strings::str_cat::AlphaNum;
-use crate::lib::absl::types::span::Span;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, OptionalRegexpDFAEdge, optional};
@@ -36,7 +35,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBaseInRegexpImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{RegexpDFA, RegexpDFAEdge};
-use crate::third_party::fuzztest::src::fuzztest::internal::printer::GetPrinter_5;
+use crate::third_party::fuzztest::src::fuzztest::internal::printer::GetPrinter_4;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::StringPrinter;
@@ -68,23 +67,21 @@ impl InRegexpImpl {
 
     pub unsafe fn construct(this: *mut Self, regex_str: string_view) {
         *(this as *mut DomainBaseInRegexpImpl) = DomainBaseInRegexpImpl::new_2();
-        (*this).regex_str = string::with_t(regex_str, rt::zeroed!(allocator<i8>));
-        RegexpDFA::create(&raw mut (*this).dfa, string::to_string_view(&raw const (*this).regex_str));
+        (*this).regex_str = string::with_string_view(regex_str, rt::zeroed!(allocator<i8>));
+        RegexpDFA::create(&raw mut (*this).dfa, string::to_basic_string_view(&raw const (*this).regex_str));
     }
 
     pub unsafe fn init(ret: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, this: *mut Self, prng: BitGenRef) {
         {
             let mut seed = rt::room!(OptionalRegexpDFAEdge);
-            DomainBaseInRegexpImpl::maybe_get_random_seed_bit_gen_ref_5::<()>(
+            DomainBaseInRegexpImpl::maybe_get_random_seed_bit_gen_ref_8(
                 &raw mut seed,
                 this as *mut DomainBaseInRegexpImpl,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalRegexpDFAEdge::to_bool(&raw const seed) {
-                *ret = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new_copy(OptionalRegexpDFAEdge::deref_mut(
-                    &raw mut seed,
-                ));
+                *ret = vector::new_copy(OptionalRegexpDFAEdge::deref_mut(&raw mut seed));
                 return;
             }
         }
@@ -92,7 +89,7 @@ impl InRegexpImpl {
         {
             rt::temp!(t, string);
             RegexpDFA::generate_string(t.p(), &raw mut (*this).dfa, prng);
-            RegexpDFA::string_to_path(path, &raw const (*this).dfa, string::to_string_view(t.live()));
+            RegexpDFA::string_to_path(path, &raw const (*this).dfa, string::to_basic_string_view(t.live()));
         }
         let _path = rt::guard(path);
         {
@@ -104,8 +101,8 @@ impl InRegexpImpl {
                     48,
                     c"path.ok()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<33>(
-                    LogMessage::shl_i8::<40>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
+                    LogMessage::shl_i8(
                         LogMessage::internal_stream(t.live() as *mut LogMessage),
                         rt::literal(b"[Failed precondition] Incorrect usage: \0"),
                     ),
@@ -113,9 +110,7 @@ impl InRegexpImpl {
                 ));
             }
         }
-        *ret = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new_copy(OperatorBase::<
-            vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
-        >::deref_mut(
+        *ret = vector::new_copy(OperatorBase::deref_mut(
             path as *mut OperatorBase<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
         ));
     }
@@ -146,8 +141,7 @@ impl InRegexpImpl {
             }
             return;
         }
-        let rand_offset =
-            uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path));
+        let rand_offset = uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(path));
         // Maps states to the path index of their first appearance. We want the
         // mutation to be minimal, so if a state appears multiple times in the path,
         // we only keep the index of its first appearance.
@@ -156,9 +150,9 @@ impl InRegexpImpl {
             sink_states_first_appearance = VectorI32Optional::with_n(RegexpDFA::state_count(&raw const (*this).dfa))
         );
         let mut i = rand_offset;
-        while i < vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path) {
+        while i < vector::size(path) {
             'next: {
-                let state_id = (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, i)).from_state_id;
+                let state_id = (*vector::index_mut(path, i)).from_state_id;
                 if (*VectorI32Optional::index_mut(&raw mut sink_states_first_appearance, state_id as usize))
                     .base
                     .base
@@ -169,29 +163,23 @@ impl InRegexpImpl {
                 {
                     break 'next;
                 }
-                optional::<i32>::assign_v_i32(
+                optional::<i32>::assign_value_i32(
                     VectorI32Optional::index_mut(&raw mut sink_states_first_appearance, state_id as usize),
                     i,
                 );
             }
             i = i.wrapping_add(1);
         }
-        rt::object!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_subpath = RegexpDFA::find_path(&raw mut (*this).dfa, (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, rand_offset)).from_state_id, &raw const sink_states_first_appearance, prng));
-        let to_state_id = (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::back_mut(new_subpath)).from_state_id;
-        vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::pop_back(new_subpath);
+        rt::object!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_subpath = RegexpDFA::find_path(&raw mut (*this).dfa, (*vector::index_mut(path, rand_offset)).from_state_id, &raw const sink_states_first_appearance, prng));
+        let to_state_id = (*vector::back_mut(new_subpath)).from_state_id;
+        vector::pop_back(new_subpath);
         rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_path = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new());
         for i in 0..rand_offset {
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_copy(
-                &raw mut new_path,
-                *vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, i),
-            );
+            vector::push_back_copy(&raw mut new_path, *vector::index_mut(path, i));
         }
         let mut i: usize = 0;
-        while i < vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(new_subpath) {
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_copy(
-                &raw mut new_path,
-                *vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(new_subpath, i),
-            );
+        while i < vector::size(new_subpath) {
+            vector::push_back_copy(&raw mut new_path, *vector::index_mut(new_subpath, i));
             i += 1;
         }
         // Found a node in the original path, so we append the remaining substring
@@ -204,20 +192,17 @@ impl InRegexpImpl {
             .base
             .has_value()
         {
-            let mut i = *optional::<i32>::deref_mut(VectorI32Optional::index_mut(
+            let mut i = *optional::deref_mut(VectorI32Optional::index_mut(
                 &raw mut sink_states_first_appearance,
                 to_state_id as usize,
             )) as usize;
-            while i < vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path) {
-                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_copy(
-                    &raw mut new_path,
-                    *vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, i),
-                );
+            while i < vector::size(path) {
+                vector::push_back_copy(&raw mut new_path, *vector::index_mut(path, i));
                 i += 1;
             }
         }
         Self::validate_path_roundtrip(this, &raw const new_path);
-        vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::assign_move(path, &raw mut new_path);
+        vector::assign_move(path, &raw mut new_path);
     }
 }
 
@@ -227,7 +212,7 @@ impl InRegexpImpl {
     pub unsafe fn get_printer(this: *const Self) -> StringPrinter { StringPrinter { _empty: 0 } }
 }
 
-rt::forward!(InRegexpImpl as GetPrinter_5: get_printer(this: *const Self) -> StringPrinter = Self::get_printer);
+rt::forward!(InRegexpImpl as GetPrinter_4: get_printer(this: *const Self) -> StringPrinter = Self::get_printer);
 
 impl InRegexpImpl {
     pub unsafe fn get_value(
@@ -245,66 +230,62 @@ impl InRegexpImpl {
                     105,
                     c"val.ok()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<19>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"Corpus is invalid!\0"),
                 ));
             }
         }
-        *ret = string::new_copy(OperatorBase::<string>::deref_mut(val as *mut OperatorBase<string>));
+        *ret = string::new_copy(OperatorBase::deref_mut(val as *mut OperatorBase<string>));
     }
 }
 
-rt::forward!(InRegexpImpl as GetValue<string, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, ()>: get_value(ret: *mut string, this: *const Self, v: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>) = Self::get_value);
+rt::forward!(InRegexpImpl as GetValue<string, *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, ()>: get_value(ret: *mut string, this: *const Self, v: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>) = Self::get_value);
 
 impl InRegexpImpl {
     pub unsafe fn from_value(ret: *mut OptionalRegexpDFAEdge, this: *const Self, v: *const string) {
         rt::object!(
             StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
-            path = RegexpDFA::string_to_path(&raw const (*this).dfa, string::to_string_view(v))
+            path = RegexpDFA::string_to_path(&raw const (*this).dfa, string::to_basic_string_view(v))
         );
         if !<StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::ok(path) {
             *ret = OptionalRegexpDFAEdge::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = OptionalRegexpDFAEdge::from_v_vector_ref(
-            OperatorBase::<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>::deref_mut(
-                path as *mut OperatorBase<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
-            ),
-        );
+        *ret = OptionalRegexpDFAEdge::from_value_vector_ref(OperatorBase::deref_mut(
+            path as *mut OperatorBase<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
+        ));
     }
 
     pub unsafe fn parse_corpus(ret: *mut OptionalRegexpDFAEdge, this: *const Self, obj: *const IRObject) {
         let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
+        if !optional::to_bool_2(&raw const subs) {
             *ret = OptionalRegexpDFAEdge::from_nullopt_t(NULLOPT);
             return;
         }
-        if (*optional::<Span<IRObject>>::arrow_mut(&raw mut subs)).size() % 2 != 0 {
+        if (*optional::arrow_mut(&raw mut subs)).size() % 2 != 0 {
             *ret = OptionalRegexpDFAEdge::from_nullopt_t(NULLOPT);
             return;
         }
         rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, corpus_value = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new());
         let mut i: usize = 0;
-        while i < (*optional::<Span<IRObject>>::arrow_mut(&raw mut subs)).size() {
-            let mut from_state_id =
-                IRObject::to_corpus_i32((*optional::<Span<IRObject>>::deref_mut_2(&raw mut subs)).index(i));
-            let mut edge_index =
-                IRObject::to_corpus_i32((*optional::<Span<IRObject>>::deref_mut_2(&raw mut subs)).index(i + 1));
+        while i < (*optional::arrow_mut(&raw mut subs)).size() {
+            let mut from_state_id = IRObject::to_corpus_i32((*optional::deref_mut_2(&raw mut subs)).index(i));
+            let mut edge_index = IRObject::to_corpus_i32((*optional::deref_mut_2(&raw mut subs)).index(i + 1));
             if !from_state_id.base.base.base.base.base.has_value() || !edge_index.base.base.base.base.base.has_value() {
                 *ret = OptionalRegexpDFAEdge::from_nullopt_t(NULLOPT);
                 return;
             }
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_move(
+            vector::push_back(
                 &raw mut corpus_value,
                 RegexpDFAEdge {
-                    from_state_id: *optional::<i32>::deref_mut(&raw mut from_state_id),
-                    edge_index: *optional::<i32>::deref_mut(&raw mut edge_index),
+                    from_state_id: *optional::deref_mut(&raw mut from_state_id),
+                    edge_index: *optional::deref_mut(&raw mut edge_index),
                 },
             );
             i = i.wrapping_add(2);
         }
-        *ret = OptionalRegexpDFAEdge::from_v(&raw mut corpus_value);
+        *ret = OptionalRegexpDFAEdge::from_value(&raw mut corpus_value);
     }
 
     pub unsafe fn serialize_corpus(
@@ -315,19 +296,16 @@ impl InRegexpImpl {
         *ret = IRObject::new();
         let _obj = rt::guard(ret);
         let subs = IRObject::mutable_subs(ret);
-        for edge in rt::each(
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin(path).__i,
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::end(path).__i,
-        ) {
+        for edge in rt::each(vector::begin(path).__i, vector::end(path).__i) {
             {
                 rt::temp!(t, IRObject);
-                IRObject::from_corpus::<i32>(t.p(), (*edge).from_state_id);
-                vector::<IRObject, allocator<IRObject>>::push_back_move_2(subs, t.live());
+                IRObject::from_corpus(t.p(), (*edge).from_state_id);
+                vector::push_back_move_2(subs, t.live());
             }
             {
                 rt::temp!(t, IRObject);
-                IRObject::from_corpus::<i32>(t.p(), (*edge).edge_index);
-                vector::<IRObject, allocator<IRObject>>::push_back_move_2(subs, t.live());
+                IRObject::from_corpus(t.p(), (*edge).edge_index);
+                vector::push_back_move_2(subs, t.live());
             }
         }
         core::mem::forget(_obj);
@@ -351,9 +329,9 @@ impl InRegexpImpl {
             rt::temp!(t_4, string);
             prefix(
                 ret,
-                <StatusOr<string>>::status(str_),
-                string::to_string_view({
-                    str_cat_with_c(
+                StatusOr::status(str_),
+                string::to_basic_string_view({
+                    str_cat_with_alpha_num(
                         t_4.p(),
                         {
                             t = AlphaNum::new(c"Invalid value for InRegexp(\"".as_ptr());
@@ -388,7 +366,7 @@ impl InRegexpImpl {
                     153,
                     c"str.ok()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<25>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"Invalid path in the DFA!\0"),
                 ));
@@ -398,7 +376,7 @@ impl InRegexpImpl {
             StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
             new_path = RegexpDFA::string_to_path(
                 &raw const (*this).dfa,
-                string::to_string_view(OperatorBase::<string>::deref_mut(str_ as *mut OperatorBase<string>))
+                string::to_basic_string_view(OperatorBase::deref_mut(str_ as *mut OperatorBase<string>))
             )
         );
         {
@@ -410,7 +388,7 @@ impl InRegexpImpl {
                     155,
                     c"new_path.ok()".as_ptr(),
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<25>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                     rt::literal(b"Invalid path in the DFA!\0"),
                 ));
@@ -431,12 +409,11 @@ impl InRegexpImpl {
             state_appearances = VectorI32Vector::with_n(RegexpDFA::state_count(&raw const (*this).dfa))
         );
         let mut i: i32 = 0;
-        while (i as usize) < vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path) {
-            vector::<i32, allocator<i32>>::push_back_copy(
+        while (i as usize) < vector::size(path) {
+            vector::push_back_copy(
                 VectorI32Vector::index_mut(
                     &raw mut state_appearances,
-                    (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, i as usize)).from_state_id
-                        as usize,
+                    (*vector::index_mut(path, i as usize)).from_state_id as usize,
                 ),
                 i,
             );
@@ -445,44 +422,30 @@ impl InRegexpImpl {
         rt::scoped!(vector<i32, allocator<i32>>, states_with_loop = vector::<i32, allocator<i32>>::new());
         let mut i: i32 = 0;
         while (i as usize) < RegexpDFA::state_count(&raw const (*this).dfa) {
-            if vector::<i32, allocator<i32>>::size(VectorI32Vector::index_mut(&raw mut state_appearances, i as usize))
-                > 1
-            {
-                vector::<i32, allocator<i32>>::push_back_copy(&raw mut states_with_loop, i);
+            if vector::size(VectorI32Vector::index_mut(&raw mut state_appearances, i as usize)) > 1 {
+                vector::push_back_copy(&raw mut states_with_loop, i);
             }
             i = i.wrapping_add(1);
         }
-        if !vector::<i32, allocator<i32>>::empty(&raw const states_with_loop) {
-            let rand_state_id = *vector::<i32, allocator<i32>>::index_mut(
+        if !vector::empty(&raw const states_with_loop) {
+            let rand_state_id = *vector::index_mut(
                 &raw mut states_with_loop,
-                uniform_bit_gen_ref_u32(
-                    &raw mut prng,
-                    0,
-                    vector::<i32, allocator<i32>>::size(&raw const states_with_loop),
-                ),
+                uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(&raw const states_with_loop)),
             ) as usize;
             let loop_indexes = VectorI32Vector::index_mut(&raw mut state_appearances, rand_state_id);
-            let loop_start = uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<i32, allocator<i32>>::size(loop_indexes).wrapping_sub(1),
-            );
-            let loop_end = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+            let loop_start = uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(loop_indexes).wrapping_sub(1));
+            let loop_end = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
                 &raw mut prng,
                 loop_start.wrapping_add(1),
-                vector::<i32, allocator<i32>>::size(loop_indexes),
+                vector::size(loop_indexes),
             );
             // Delete the detected loop.
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::erase_wrap_iter(
+            vector::erase_wrap_iter(
                 path,
-                __wrap_iter::<*const RegexpDFAEdge>::from_ptr(
-                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(path)
-                        .add(*vector::<i32, allocator<i32>>::index_mut(loop_indexes, loop_start) as isize),
+                __wrap_iter::from_ptr(
+                    vector::begin_mut(path).add(*vector::index_mut(loop_indexes, loop_start) as isize),
                 ),
-                __wrap_iter::<*const RegexpDFAEdge>::from_ptr(
-                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(path)
-                        .add(*vector::<i32, allocator<i32>>::index_mut(loop_indexes, loop_end) as isize),
-                ),
+                __wrap_iter::from_ptr(vector::begin_mut(path).add(*vector::index_mut(loop_indexes, loop_end) as isize)),
             );
             Self::validate_path_roundtrip(this, path);
             return true;
@@ -498,7 +461,7 @@ impl InRegexpImpl {
         mut prng: BitGenRef,
         path: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
     ) -> bool {
-        if vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path) <= 1 {
+        if vector::size(path) <= 1 {
             return false;
         }
         let n_trial: i32 = 40;
@@ -506,13 +469,8 @@ impl InRegexpImpl {
         for i in 0..n_trial {
             // Pick any state in `path` as the start of the subpath, *except* the one
             // in the last element.
-            let from_index = uniform_bit_gen_ref_u32(
-                &raw mut prng,
-                0,
-                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path).wrapping_sub(1),
-            );
-            let from_state_id =
-                (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, from_index)).from_state_id;
+            let from_index = uniform_bit_gen_ref_u32(&raw mut prng, 0, vector::size(path).wrapping_sub(1));
+            let from_state_id = (*vector::index_mut(path, from_index)).from_state_id;
             // Pick a state after the "from state" as the end of the subpath.
             let to_index: usize;
             let length: usize;
@@ -520,21 +478,18 @@ impl InRegexpImpl {
             if i <= 40 / 2 {
                 // Pick any state in `path` after the "from state" as the end of the
                 // subpath; this excludes the "end state".
-                to_index = uniform_bit_gen_ref::<usize, uniform_int_distribution<usize>>(
+                to_index = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(
                     &raw mut prng,
                     from_index.wrapping_add(1),
-                    from_index
-                        .wrapping_add(max_exploration_length as usize)
-                        .min(vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path)),
+                    from_index.wrapping_add(max_exploration_length as usize).min(vector::size(path)),
                 );
-                to_state_id =
-                    (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, to_index)).from_state_id;
+                to_state_id = (*vector::index_mut(path, to_index)).from_state_id;
                 length = to_index.wrapping_sub(from_index);
             } else {
                 // If failing too many times, try to find a shorter path to the
                 // end_state as a fall back. In this case, to_index isn't the index of
                 // a valid element in `path`.
-                to_index = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path);
+                to_index = vector::size(path);
                 to_state_id = RegexpDFA::end_state_id(&raw const (*this).dfa);
                 length = to_index.wrapping_sub(from_index);
             }
@@ -543,28 +498,23 @@ impl InRegexpImpl {
             }
             rt::object!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_subpath = RegexpDFA::find_path_within_length_dfs(&raw mut (*this).dfa, from_state_id, to_state_id, length as i32, prng));
             // If the size is unchanged, keep trying.
-            if vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(new_subpath) == length {
+            if vector::size(new_subpath) == length {
                 continue;
             }
-            rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_path = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::with_first_first::<__wrap_iter<*mut RegexpDFAEdge>, *mut RegexpDFAEdge>(vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(path), vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(path).add(from_index as isize)));
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::insert_copy_with_last(
+            rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, new_path = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::with_first_first(vector::begin_mut(path), vector::begin_mut(path).add(from_index as isize)));
+            vector::insert_copy_with_last(
                 &raw mut new_path,
-                __wrap_iter::<*const RegexpDFAEdge>::from_ptr(
-                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::end_mut(&raw mut new_path),
-                ),
-                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(new_subpath),
-                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::end_mut(new_subpath),
+                __wrap_iter::from_ptr(vector::end_mut(&raw mut new_path)),
+                vector::begin_mut(new_subpath),
+                vector::end_mut(new_subpath),
             );
             let mut idx = to_index;
-            while idx < vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(path) {
-                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_copy(
-                    &raw mut new_path,
-                    *vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::index_mut(path, idx),
-                );
+            while idx < vector::size(path) {
+                vector::push_back_copy(&raw mut new_path, *vector::index_mut(path, idx));
                 idx += 1;
             }
             Self::validate_path_roundtrip(this, &raw const new_path);
-            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::assign_move(path, &raw mut new_path);
+            vector::assign_move(path, &raw mut new_path);
             return true;
         }
         false

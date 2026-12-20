@@ -4,18 +4,20 @@
 //
 // From test/fuzzer/wasm/async.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
 use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::include::v8_maybe::Destroy;
-use crate::lib::memory::{make_shared_0_2, shared_ptr};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::memory::{make_shared_with_2_args, shared_ptr};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of_with_size};
+use crate::src::codegen::compiler::New;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, New};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::union::JSAny;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
@@ -45,7 +47,7 @@ impl AsyncFuzzerResolver {
     }
 }
 
-rt::forward!(AsyncFuzzerResolver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(AsyncFuzzerResolver as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl AsyncFuzzerResolver {
     #[inline]
@@ -83,7 +85,7 @@ pub struct AsyncFuzzerResolverVtable {
 pub static ASYNC_FUZZER_RESOLVER_VTABLE: rt::Const<(rt::VTable<AsyncFuzzerResolverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AsyncFuzzerResolverVtable {
             on_compilation_succeeded: |p0, p1| unsafe {
                 AsyncFuzzerResolver::on_compilation_succeeded(p0, rt::same_bytes(p1))
@@ -133,16 +135,13 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     rt::local!(bytes, UniqueArray<u8, *const u8>);
     {
         rt::temp!(t, UniqueArray<u8>);
-        unique_copy_of_with_size::<u8>(t.p(), data, size);
-        UniqueArray::<u8, *const u8>::construct_2(bytes, t.live());
+        unique_copy_of_with_size(t.p(), data, size);
+        UniqueArray::construct_2(bytes, t.live());
     }
     let _bytes = rt::guard(bytes);
     rt::scoped!(
         shared_ptr<AsyncFuzzerResolver>,
-        resolver = make_shared_0_2::<*mut Isolate, *mut bool, AsyncFuzzerResolver, *mut *mut Isolate, *mut bool>(
-            i_isolate,
-            &raw mut done
-        )
+        resolver = make_shared_with_2_args::<AsyncFuzzerResolver, _, _, _, _>(i_isolate, &raw mut done)
     );
     {
         rt::temp!(t, CompileTimeImports);
@@ -155,9 +154,9 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<AsyncFuzzerResolver>(resolver),
+            <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy(resolver),
             {
-                UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
+                UniqueArray::construct(t_2.p(), bytes);
                 t_2.live()
             },
             api_method_name,

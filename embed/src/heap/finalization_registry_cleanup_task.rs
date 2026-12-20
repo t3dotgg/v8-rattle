@@ -36,7 +36,7 @@ pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FinalizationRegistryCleanupTaskVtable {
             destroy: FinalizationRegistryCleanupTask::destroy,
             delete: |p0| unsafe {
@@ -49,7 +49,7 @@ pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(FinalizationRegistryCleanupTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: finalization_registry_cleanup_task_vtable_destroy,
             delete: finalization_registry_cleanup_task_vtable_delete,

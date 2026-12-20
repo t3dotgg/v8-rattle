@@ -4,7 +4,8 @@
 //
 // From src/heap/minor-gc-job.cc, src/heap/minor-gc-job.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{Task, TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
@@ -45,13 +46,11 @@ pub struct MinorGCJob {
 impl MinorGCJob {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<AllocationObserver, default_delete<AllocationObserver>>::destroy::<(), (), ()>(
-            &raw mut (*this).minor_gc_task_observer,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).minor_gc_task_observer);
     }
 }
 
-rt::forward!(MinorGCJob as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MinorGCJob as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MinorGCJob {
     #[inline]
@@ -61,18 +60,18 @@ impl MinorGCJob {
 }
 
 pub unsafe fn young_generation_task_trigger_size(heap: *mut Heap) -> usize {
-    let young_capacity: usize = if FlagValues::STICKY_MARK_BITS.to_bool() {
+    let young_capacity: usize = if FlagValues::STICKY_MARK_BITS.to_value() {
         // TODO(333906585): Adjust parameters.
         PagedSpaceBase::capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
             .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)))
     } else {
         NewSpace::total_capacity(Heap::new_space(heap))
     };
-    young_capacity.wrapping_mul(V8_FLAGS.minor_gc_task_trigger.to_u32() as usize) / 100
+    young_capacity.wrapping_mul(V8_FLAGS.minor_gc_task_trigger.to_value() as usize) / 100
 }
 
 pub unsafe fn young_generation_size(heap: *mut Heap) -> usize {
-    if FlagValues::STICKY_MARK_BITS.to_bool() {
+    if FlagValues::STICKY_MARK_BITS.to_value() {
         StickySpace::young_objects_size(Heap::sticky_space(heap))
     } else {
         BaseSpace::size(Heap::new_space(heap) as *const BaseSpace)
@@ -153,6 +152,7 @@ impl ScheduleMinorGCTaskObserver {
             HeapAllocator::new_space_allocator(Heap::allocator((*this).heap)),
             this as *mut AllocationObserver,
         );
+        rt::dcheck!((*this).was_added_to_space);
         (*this).was_added_to_space = false;
     }
 
@@ -165,6 +165,8 @@ impl ScheduleMinorGCTaskObserver {
 
     #[inline]
     pub unsafe fn add_to_new_space(this: *mut Self) {
+        rt::dcheck!(!(*this).was_added_to_space);
+        // DCHECK_IMPLIES(v8_flags.minor_ms, !heap->allocator()->new_space_allocator()->is_lab_valid());
         MainAllocator::add_allocation_observer(
             HeapAllocator::new_space_allocator(Heap::allocator((*this).heap)),
             this as *mut AllocationObserver,
@@ -197,7 +199,7 @@ pub struct ScheduleMinorGCTaskObserverVtable {
 pub static SCHEDULE_MINOR_GC_TASK_OBSERVER_VTABLE: rt::Const<(rt::VTable<ScheduleMinorGCTaskObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ScheduleMinorGCTaskObserverVtable {
             destroy: ScheduleMinorGCTaskObserver::destroy,
             delete: |p0| unsafe {
@@ -255,7 +257,7 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: MinorGCJobTaskVtable {
                 destroy: MinorGCJobTask::destroy,
                 delete: |p0| unsafe {
@@ -268,7 +270,7 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
         },
         rt::VTable {
             offset_to_top: -(offset_of!(MinorGCJobTask, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: |p0| unsafe {
                     MinorGCJobTask::destroy(
@@ -298,17 +300,16 @@ impl MinorGCJob {
         (*this).current_task_id = CancelableTaskManager::INVALID_TASK_ID;
         let p = rt::operator_new(size_of::<ScheduleMinorGCTaskObserver>()) as *mut ScheduleMinorGCTaskObserver;
         ScheduleMinorGCTaskObserver::construct(p, this, heap);
-        (*this).minor_gc_task_observer =
-            unique_ptr::<AllocationObserver, default_delete<AllocationObserver>>::with_p(p as *mut AllocationObserver);
+        (*this).minor_gc_task_observer = unique_ptr::with_ptr(p as *mut AllocationObserver);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Tries to schedule a new minor GC task.
     pub unsafe fn try_schedule_task(this: *mut Self) {
-        if !V8_FLAGS.minor_gc_task.to_bool() || Self::is_scheduled(this) || Heap::is_tearing_down((*this).heap) {
+        if !V8_FLAGS.minor_gc_task.to_value() || Self::is_scheduled(this) || Heap::is_tearing_down((*this).heap) {
             return;
         }
-        let priority: TaskPriority = if V8_FLAGS.minor_gc_task_with_lower_priority.to_bool() {
+        let priority: TaskPriority = if V8_FLAGS.minor_gc_task_with_lower_priority.to_value() {
             TaskPriority::UserVisible
         } else {
             TaskPriority::UserBlocking
@@ -344,6 +345,7 @@ impl MinorGCJobTask {
     /// CancelableTask overrides.
     pub unsafe fn run_internal(this: *mut Self) {
         let _state = rt::scoped(VMState::<{ StateTag::GC as u16 }>::new(Self::isolate(this)));
+        rt::dcheck!((*(*this).job).current_task_id == Cancelable::id(&raw mut (*this).base.base_cancelable));
         (*(*this).job).current_task_id = CancelableTaskManager::INVALID_TASK_ID;
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.

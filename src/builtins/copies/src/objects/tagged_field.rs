@@ -15,6 +15,6 @@ impl TaggedMember<MaybeObject> {
     pub unsafe fn construct_from_cleared_weak_value(this: *mut Self, value: TaggedClearedWeakValue) {
         *(this as *mut TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>) =
             TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, u32>::new();
-        Self::store_no_write_barrier::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(value));
+        Self::store_no_write_barrier(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(value));
     }
 }

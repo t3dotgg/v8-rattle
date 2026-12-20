@@ -4,10 +4,11 @@
 //
 // From test/unittests/heap/index-generator-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrIndexGeneratorTestEmptyTest, UniquePtrIndexGeneratorTestGetNextTest, allocator, make_unique,
 };
-use crate::lib::optional::{NULLOPT_STATIC, nullopt_t, optional};
+use crate::lib::optional::{NULLOPT_STATIC, nullopt_t};
 use crate::lib::string::string;
 use crate::src::heap::index_generator::IndexGenerator;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -32,7 +33,7 @@ impl IndexGeneratorTestEmptyTest {
         rt::object!(gen_ = IndexGenerator::construct(0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<nullopt_t, optional<usize>>(
+            EqHelper::compare::<nullopt_t, _>(
                 &raw mut gtest_ar,
                 c"std::nullopt".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -65,12 +66,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -88,10 +89,7 @@ pub unsafe fn start_test_info() {
                 14,
             ),
             UniquePtrIndexGeneratorTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IndexGeneratorTestEmptyTest>,
-                    UniquePtrIndexGeneratorTestEmptyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIndexGeneratorTestEmptyTest>(
                     TestFactoryImpl::<IndexGeneratorTestEmptyTest>::new_index_generator_test_empty_test(),
                 ))
                 .0,
@@ -125,7 +123,7 @@ pub struct IndexGeneratorTestEmptyTestVtable {
 pub static INDEX_GENERATOR_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<IndexGeneratorTestEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IndexGeneratorTestEmptyTestVtable {
             destroy: IndexGeneratorTestEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -150,7 +148,7 @@ impl IndexGeneratorTestGetNextTest {
         rt::object!(gen_ = IndexGenerator::construct(11));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"0U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -177,7 +175,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"5U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -204,7 +202,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"2U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -231,7 +229,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"8U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -258,7 +256,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"1U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -285,7 +283,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"3U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -312,7 +310,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"6U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -339,7 +337,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"9U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -366,7 +364,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"4U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -393,7 +391,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"7U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -420,7 +418,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_optional::<u32, usize>(
+            EqHelper::compare_optional::<u32, _>(
                 &raw mut gtest_ar,
                 c"10U".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -447,7 +445,7 @@ impl IndexGeneratorTestGetNextTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<nullopt_t, optional<usize>>(
+            EqHelper::compare::<nullopt_t, _>(
                 &raw mut gtest_ar,
                 c"std::nullopt".as_ptr(),
                 c"gen.GetNext()".as_ptr(),
@@ -480,12 +478,12 @@ pub static INDEX_GENERATOR_TEST_GET_NEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_index_generator_test_get_next_test_test_info() {
     *INDEX_GENERATOR_TEST_GET_NEXT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetNext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -503,10 +501,7 @@ pub unsafe fn start_index_generator_test_get_next_test_test_info() {
                 20,
             ),
             UniquePtrIndexGeneratorTestGetNextTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IndexGeneratorTestGetNextTest>,
-                    UniquePtrIndexGeneratorTestGetNextTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrIndexGeneratorTestGetNextTest>(
                     TestFactoryImpl::<IndexGeneratorTestGetNextTest>::new_index_generator_test_get_next_test(),
                 ))
                 .0,
@@ -540,7 +535,7 @@ pub struct IndexGeneratorTestGetNextTestVtable {
 pub static INDEX_GENERATOR_TEST_GET_NEXT_TEST_VTABLE: rt::Const<(rt::VTable<IndexGeneratorTestGetNextTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IndexGeneratorTestGetNextTestVtable {
             destroy: IndexGeneratorTestGetNextTest::destroy,
             delete: |p0| unsafe {

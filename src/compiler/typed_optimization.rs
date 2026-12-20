@@ -4,6 +4,7 @@
 //
 // From src/compiler/typed-optimization.cc, src/compiler/typed-optimization.h
 
+use std::ptr;
 use crate::include::v8_maybe::Maybe;
 use crate::lib::optional::optional;
 use crate::src::base::flags::{BytecodeGraphBuilderFlags, bitand_4};
@@ -24,23 +25,18 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
-    CheckBoundsFlag, CheckBoundsParameters, CheckMapsParameters, CheckParameters,
-    ElementsTransitionWithMultipleSources, NumberOperationHint, SimplifiedOperatorBuilder, check_bounds_flag,
-    check_bounds_parameters_of, check_maps_parameters_of, elements_transition_with_multiple_sources_of,
-    field_access_of, number_operation_hint_of,
+    CheckBoundsParameters, CheckMapsParameters, CheckParameters, ElementsTransitionWithMultipleSources,
+    NumberOperationHint, SimplifiedOperatorBuilder, check_bounds_flag, check_bounds_parameters_of,
+    check_maps_parameters_of, elements_transition_with_multiple_sources_of, field_access_of, number_operation_hint_of,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::{elements_kind_to_shift_size, is_rab_gsab_typed_array_elements_kind};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::oddball::Null;
-use crate::src::objects::string::String;
-use crate::src::objects::union::Number;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use rt::offset_of;
 
@@ -88,7 +84,7 @@ impl rt::Destroy for TypedOptimization {
 pub static TYPED_OPTIMIZATION_VTABLE: rt::Const<(rt::VTable<TypedOptimizationVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TypedOptimizationVtable {
             destroy: TypedOptimization::destroy,
             delete: |p0| unsafe {
@@ -228,8 +224,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 value,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(value);
         } else if Type::is(&raw const value_type, Type::null_or_undefined()) {
@@ -237,8 +233,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 global_proxy,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(global_proxy);
         }
@@ -253,8 +249,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -275,8 +271,8 @@ impl TypedOptimization {
             && !length_type.is_none()
             && Type::max(&raw const index_type) < Type::min(&raw const length_type)
         {
-            if FlagValues::TURBO_TYPER_HARDENING.to_bool() {
-                let check_bounds = TFGraph::new_node_node_node_node_16(
+            if FlagValues::TURBO_TYPER_HARDENING.to_value() {
+                let check_bounds = TFGraph::new_node_with_4_nodes(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::check_bounds(
                         Self::simplified(this),
@@ -293,7 +289,7 @@ impl TypedOptimization {
                     node,
                     elements,
                     check_bounds,
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
                 );
                 return AdvancedReducer::replace(check_bounds);
             } else {
@@ -308,11 +304,7 @@ impl TypedOptimization {
         let p = check_bounds_parameters_of(Node::op(node));
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
-        if bitand_4::<CheckBoundsFlag, u8>(
-            CheckBoundsParameters::flags(p),
-            check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO,
-        )
-        .to_u8()
+        if bitand_4(CheckBoundsParameters::flags(p), check_bounds_flag::CONVERT_STRING_AND_MINUS_ZERO).to_mask_type()
             != 0
             && !Type::maybe(&raw const input_type, Type::string())
             && !Type::maybe(&raw const input_type, Type::minus_zero())
@@ -341,8 +333,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -366,7 +358,7 @@ pub unsafe fn check_maps_helper(
         while begin.ne(end) {
             let map = begin.deref();
             if ObjectRef::equals(&raw const map.base.base, object_map.deref().base.base) {
-                if MapRef::can_transition(ArrowOperatorHelper::<MapRef>::arrow(&mut object_map.arrow())) {
+                if MapRef::can_transition(ArrowOperatorHelper::arrow(&mut object_map.arrow())) {
                     CompilationDependencies::depend_on_stable_map(dependencies, object_map.deref());
                 }
                 return true;
@@ -414,8 +406,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -430,8 +422,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -446,8 +438,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -462,8 +454,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -520,8 +512,8 @@ impl TypedOptimization {
                     this as *mut AdvancedReducer,
                     node,
                     value,
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
                 return AdvancedReducer::replace(value);
             }
@@ -556,11 +548,11 @@ impl TypedOptimization {
                 //
                 //   unsigned32_divide(lhs, rhs)
                 //
-                // and have the new node typed to [0...lhs.Max],
+                // and have the new node typed to [0...lhs.max],
                 // as the truncated result must be lower than {lhs}'s maximum
                 // value (note that {rhs} cannot be less than 1 due to the
                 // plain-number type constraint on the {node}).
-                node = TFGraph::new_node_node_operator_node(
+                node = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::unsigned32_divide(Self::simplified(this)),
                     lhs,
@@ -603,6 +595,7 @@ impl TypedOptimization {
         // Try to narrow the type of the Phi {node}, which might be more precise now
         // after lowering based on types, i.e. a speculative_number_add has a more
         // precise type than the JSAdd that was in the graph when the Typer was run.
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Phi));
         // Prevent new types from being propagated through loop-related Phis for now.
         // This is to avoid slow convergence of type narrowing when we learn very
         // precise information about loop variables.
@@ -628,6 +621,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_reference_equal(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::ReferenceEqual));
         let lhs = NodeProperties::get_value_input(node, 0);
         let rhs = NodeProperties::get_value_input(node, 1);
         let lhs_type = NodeProperties::get_type(lhs);
@@ -648,7 +642,7 @@ impl TypedOptimization {
                 Self::broker(this),
             );
             if maybe_result.base.base.base.base.base.has_value() {
-                if *optional::<bool>::value_mut(&raw mut maybe_result) {
+                if *optional::value_mut(&raw mut maybe_result) {
                     return AdvancedReducer::replace(Node::input_at(node, 0));
                 } else {
                     Node::trim_input_count(node, 1);
@@ -717,6 +711,7 @@ impl TypedOptimization {
         constant_type: Type,
         inverted: bool,
     ) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(from_char_code), IrOpcodeValue::StringFromSingleCharCode));
         if !constant_type.is_heap_constant() {
             return Reducer::no_change();
         }
@@ -737,12 +732,12 @@ impl TypedOptimization {
         let from_char_code_repl_type = NodeProperties::get_type(from_char_code_repl);
         if !Type::is(&raw const from_char_code_repl_type, (*(*this).type_cache).uint16) {
             // Convert to signed int32 to satisfy type of {number_bitwise_and}.
-            from_char_code_repl = TFGraph::new_node_operator_node(
+            from_char_code_repl = TFGraph::new_node_with_node(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::number_to_int32(Self::simplified(this)),
                 from_char_code_repl,
             );
-            from_char_code_repl = TFGraph::new_node_node_operator_node(
+            from_char_code_repl = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                 from_char_code_repl,
@@ -754,7 +749,7 @@ impl TypedOptimization {
         }
         let constant_repl = JSGraph::constant_no_hole(
             Self::jsgraph(this),
-            *optional::<u16>::value_move(&mut StringRef::get_first_char(&raw const string, Self::broker(this))) as f64,
+            *optional::value_move(&mut StringRef::get_first_char(&raw const string, Self::broker(this))) as f64,
         );
         let number_comparison: *mut Node = if inverted {
             // "x..." <= String.fromCharCode(z) is true if x < z.
@@ -763,7 +758,7 @@ impl TypedOptimization {
             {
                 comparison_op = SimplifiedOperatorBuilder::number_less_than(Self::simplified(this));
             }
-            TFGraph::new_node_node_operator_node(Self::graph(this), comparison_op, constant_repl, from_char_code_repl)
+            TFGraph::new_node_with_2_nodes(Self::graph(this), comparison_op, constant_repl, from_char_code_repl)
         } else {
             // String.fromCharCode(z) < "x..." is true if z <= x.
             if StringRef::length(&raw const string) > 1
@@ -771,19 +766,25 @@ impl TypedOptimization {
             {
                 comparison_op = SimplifiedOperatorBuilder::number_less_than_or_equal(Self::simplified(this));
             }
-            TFGraph::new_node_node_operator_node(Self::graph(this), comparison_op, from_char_code_repl, constant_repl)
+            TFGraph::new_node_with_2_nodes(Self::graph(this), comparison_op, from_char_code_repl, constant_repl)
         };
         AdvancedReducer::replace_with_value(
             this as *mut AdvancedReducer,
             comparison,
             number_comparison,
-            std::ptr::null_mut::<Node>(),
-            std::ptr::null_mut::<Node>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
         AdvancedReducer::replace(number_comparison)
     }
 
     pub unsafe fn reduce_string_comparison(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(
+            matches!(Node::opcode(node), IrOpcodeValue::StringEqual)
+                || matches!(Node::opcode(node), IrOpcodeValue::StringLessThan)
+                || matches!(Node::opcode(node), IrOpcodeValue::StringLessThanOrEqual)
+                || matches!(Node::opcode(node), IrOpcodeValue::StringOrOddballStrictEqual)
+        );
         let lhs = NodeProperties::get_value_input(node, 0);
         let rhs = NodeProperties::get_value_input(node, 1);
         let lhs_type = NodeProperties::get_type(lhs);
@@ -796,12 +797,12 @@ impl TypedOptimization {
                 let right_type = NodeProperties::get_type(right);
                 if !Type::is(&raw const left_type, (*(*this).type_cache).uint16) {
                     // Convert to signed int32 to satisfy type of {number_bitwise_and}.
-                    left = TFGraph::new_node_operator_node(
+                    left = TFGraph::new_node_with_node(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::number_to_int32(Self::simplified(this)),
                         left,
                     );
-                    left = TFGraph::new_node_node_operator_node(
+                    left = TFGraph::new_node_with_2_nodes(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                         left,
@@ -810,19 +811,19 @@ impl TypedOptimization {
                 }
                 if !Type::is(&raw const right_type, (*(*this).type_cache).uint16) {
                     // Convert to signed int32 to satisfy type of {number_bitwise_and}.
-                    right = TFGraph::new_node_operator_node(
+                    right = TFGraph::new_node_with_node(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::number_to_int32(Self::simplified(this)),
                         right,
                     );
-                    right = TFGraph::new_node_node_operator_node(
+                    right = TFGraph::new_node_with_2_nodes(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::number_bitwise_and(Self::simplified(this)),
                         right,
                         JSGraph::constant_no_hole(Self::jsgraph(this), u16::MAX as f64),
                     );
                 }
-                let equal = TFGraph::new_node_node_operator_node(
+                let equal = TFGraph::new_node_with_2_nodes(
                     Self::graph(this),
                     Self::number_comparison_for(this, Node::op(node)),
                     left,
@@ -832,8 +833,8 @@ impl TypedOptimization {
                     this as *mut AdvancedReducer,
                     node,
                     equal,
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
                 return AdvancedReducer::replace(equal);
             } else {
@@ -848,6 +849,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_string_length(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::StringLength));
         let input = NodeProperties::get_value_input(node, 0);
         match Node::opcode(input) {
             IrOpcodeValue::HeapConstant => {
@@ -876,6 +878,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_same_value(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::SameValue));
         let lhs = NodeProperties::get_value_input(node, 0);
         let rhs = NodeProperties::get_value_input(node, 1);
         let lhs_type = NodeProperties::get_type(lhs);
@@ -925,6 +928,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_select(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Select));
         let condition = NodeProperties::get_value_input(node, 0);
         let condition_type = NodeProperties::get_type(condition);
         let vtrue = NodeProperties::get_value_input(node, 1);
@@ -962,6 +966,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_speculative_to_number(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::SpeculativeToNumber));
         let input = NodeProperties::get_value_input(node, 0);
         let input_type = NodeProperties::get_type(input);
         if Type::is(&raw const input_type, Type::number()) {
@@ -970,8 +975,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 input,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(input);
         }
@@ -1034,12 +1039,12 @@ impl TypedOptimization {
     }
 
     pub unsafe fn reduce_typed_array_length(this: *mut Self, node: *mut Node) -> Reduction {
+        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::TypedArrayLength));
         let input = NodeProperties::get_value_input(node, 0);
         // Constant-fold the length of the {input} if possible.
         let m = HeapObjectMatcher::new(input);
-        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-            &raw const m.base,
-        ) && ObjectRef::is_js_typed_array(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
+        if ValueMatcher::has_resolved_value(&raw const m.base)
+            && ObjectRef::is_js_typed_array(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
         {
             let typed_array =
                 ObjectRef::as_js_typed_array(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
@@ -1054,8 +1059,8 @@ impl TypedOptimization {
                     this as *mut AdvancedReducer,
                     node,
                     value,
-                    std::ptr::null_mut::<Node>(),
-                    std::ptr::null_mut::<Node>(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
                 );
                 return AdvancedReducer::replace(value);
             }
@@ -1074,7 +1079,7 @@ impl TypedOptimization {
             Node::replace_input(
                 node,
                 0,
-                TFGraph::new_node::<Number>(
+                TFGraph::new_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::number_equal(Self::simplified(this)),
                     input,
@@ -1095,7 +1100,7 @@ impl TypedOptimization {
             Node::replace_input(
                 node,
                 0,
-                TFGraph::new_node::<Null>(
+                TFGraph::new_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     input,
@@ -1111,7 +1116,7 @@ impl TypedOptimization {
             Node::replace_input(
                 node,
                 0,
-                TFGraph::new_node_operator_node(
+                TFGraph::new_node_with_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::object_is_undetectable(Self::simplified(this)),
                     input,
@@ -1125,7 +1130,7 @@ impl TypedOptimization {
             Node::replace_input(
                 node,
                 0,
-                TFGraph::new_node::<String>(
+                TFGraph::new_node(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::reference_equal(Self::simplified(this)),
                     input,
@@ -1193,7 +1198,7 @@ impl TypedOptimization {
             //     NumberAdd(ToNumber(x), ToNumber(y))
             let to_num_lhs = Self::convert_plain_primitive_to_number(this, lhs);
             let to_num_rhs = Self::convert_plain_primitive_to_number(this, rhs);
-            let value = TFGraph::new_node_node_operator_node(
+            let value = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::number_add(Self::simplified(this)),
                 to_num_lhs,
@@ -1203,8 +1208,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 value,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(value);
         }
@@ -1216,9 +1221,8 @@ impl TypedOptimization {
         let input_type = NodeProperties::get_type(input);
         if Type::is(&raw const input_type, Type::string()) {
             let m = HeapObjectMatcher::new(input);
-            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
-                &raw const m.base,
-            ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
+            if ValueMatcher::has_resolved_value(&raw const m.base)
+                && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
             {
                 let mut input_value =
                     ObjectRef::as_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base);
@@ -1228,17 +1232,15 @@ impl TypedOptimization {
                 }
                 return AdvancedReducer::replace(JSGraph::constant_no_hole(
                     Self::jsgraph(this),
-                    *optional::<f64>::value_mut(&raw mut number),
+                    *optional::value_mut(&raw mut number),
                 ));
             }
         }
         if input_type.is_heap_constant() {
             let mut input_value = HeapConstantType::ref_(Type::as_heap_constant(&raw const input_type));
             let mut value = 0.0f64;
-            if Maybe::<f64>::to(
-                &ObjectRef::oddball_to_number(&raw const input_value.base, Self::broker(this)),
-                &raw mut value,
-            ) {
+            if Maybe::to(&ObjectRef::oddball_to_number(&raw const input_value.base, Self::broker(this)), &raw mut value)
+            {
                 return AdvancedReducer::replace(JSGraph::constant_no_hole(Self::jsgraph(this), value));
             }
         }
@@ -1258,6 +1260,7 @@ impl TypedOptimization {
     }
 
     pub unsafe fn convert_plain_primitive_to_number(this: *mut Self, node: *mut Node) -> *mut Node {
+        rt::dcheck!(Type::is(&NodeProperties::get_type(node), Type::plain_primitive()));
         // Avoid inserting too many eager ToNumber() operations.
         let reduction = Self::reduce_js_to_number_input(this, node);
         if reduction.changed() {
@@ -1266,7 +1269,7 @@ impl TypedOptimization {
         if Type::is(&NodeProperties::get_type(node), Type::number()) {
             return node;
         }
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             Self::graph(this),
             SimplifiedOperatorBuilder::plain_primitive_to_number(Self::simplified(this)),
             node,
@@ -1287,7 +1290,7 @@ impl TypedOptimization {
             // reductions in the other cases.
             let to_num_lhs = Self::convert_plain_primitive_to_number(this, lhs);
             let to_num_rhs = Self::convert_plain_primitive_to_number(this, rhs);
-            let value = TFGraph::new_node_node_operator_node(
+            let value = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 number_op_from_speculative_number_op(Self::simplified(this), Node::op(node)),
                 to_num_lhs,
@@ -1297,8 +1300,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 value,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(value);
         }
@@ -1311,7 +1314,7 @@ impl TypedOptimization {
         let lhs_type = NodeProperties::get_type(lhs);
         let rhs_type = NodeProperties::get_type(rhs);
         if both_are(lhs_type, rhs_type, Type::signed32()) || both_are(lhs_type, rhs_type, Type::unsigned32()) {
-            let value = TFGraph::new_node_node_operator_node(
+            let value = TFGraph::new_node_with_2_nodes(
                 Self::graph(this),
                 number_op_from_speculative_number_op(Self::simplified(this), Node::op(node)),
                 lhs,
@@ -1321,8 +1324,8 @@ impl TypedOptimization {
                 this as *mut AdvancedReducer,
                 node,
                 value,
-                std::ptr::null_mut::<Node>(),
-                std::ptr::null_mut::<Node>(),
+                ptr::null_mut(),
+                ptr::null_mut(),
             );
             return AdvancedReducer::replace(value);
         }

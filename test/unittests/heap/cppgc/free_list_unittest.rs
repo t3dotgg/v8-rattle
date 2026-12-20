@@ -4,7 +4,8 @@
 //
 // From test/unittests/heap/cppgc/free-list-unittest.cc
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
 use crate::lib::memory::{
     UniquePtrFreeListTestAddTest, UniquePtrFreeListTestAddWastedTest, UniquePtrFreeListTestAllocateTest,
@@ -48,7 +49,7 @@ impl Block {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         let this = Self { address: (*other).address, size: (*other).size };
-        (*other).address = std::ptr::null_mut::<rt::c_void>();
+        (*other).address = ptr::null_mut();
         (*other).size = 0;
         this
     }
@@ -65,14 +66,14 @@ impl Block {
 
 rt::forward!(Block as NewWithZone<usize, (), false, (), (), false>: new(size: usize) -> Self = Self::new);
 rt::forward!(Block as NewWithZone<*mut Block, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Block as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Block as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub unsafe fn create_entries(ret: *mut vector<Block, allocator<Block>>) {
-    *ret = vector::<Block, allocator<Block>>::new();
+    *ret = vector::new();
     let _vector = rt::guard(ret);
-    vector::<Block, allocator<Block>>::reserve_2(ret, PAGE_SIZE_LOG2);
+    vector::reserve_2(ret, PAGE_SIZE_LOG2);
     for i in FREE_LIST_ENTRY_SIZE_LOG2..PAGE_SIZE_LOG2 {
-        vector::<Block, allocator<Block>>::emplace_back_15::<usize, usize>(ret, &mut (1 << i));
+        vector::emplace_back_with_arg_6::<usize, usize>(ret, &mut (1 << i));
     }
     core::mem::forget(_vector);
 }
@@ -81,10 +82,7 @@ pub const FREE_LIST_ENTRY_SIZE_LOG2: usize = 4;
 
 pub unsafe fn create_populated_free_list(ret: *mut FreeList, blocks: *const vector<Block, allocator<Block>>) {
     FreeList::construct(ret);
-    for block in rt::each(
-        vector::<Block, allocator<Block>>::begin(blocks).__i,
-        vector::<Block, allocator<Block>>::end(blocks).__i,
-    ) {
+    for block in rt::each(vector::begin(blocks).__i, vector::end(blocks).__i) {
         FreeList::add(ret, FreeListBlock { address: Block::address(block), size: Block::size(block) });
     }
 }
@@ -102,7 +100,7 @@ impl FreeListTestEmptyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list)),
                     expected_result: true
                 }
             );
@@ -118,7 +116,7 @@ impl FreeListTestEmptyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -135,7 +133,7 @@ impl FreeListTestEmptyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.Size()".as_ptr(),
@@ -163,11 +161,11 @@ impl FreeListTestEmptyTest {
         let block = FreeList::allocate(list, 16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<rt::c_void>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"block.address".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 block.address,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -190,7 +188,7 @@ impl FreeListTestEmptyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"block.size".as_ptr(),
@@ -223,12 +221,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -246,9 +244,10 @@ pub unsafe fn start_test_info() {
                 71,
             ),
             UniquePtrFreeListTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<FreeListTestEmptyTest>, UniquePtrFreeListTestEmptyTest>(
-                    TestFactoryImpl::<FreeListTestEmptyTest>::new_free_list_test_empty_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestEmptyTest>(TestFactoryImpl::<
+                    FreeListTestEmptyTest,
+                >::new_free_list_test_empty_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -280,7 +279,7 @@ pub struct FreeListTestEmptyTestVtable {
 pub static FREE_LIST_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestEmptyTestVtable {
             destroy: FreeListTestEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -308,7 +307,7 @@ impl FreeListTestAddTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list)),
                     expected_result: false
                 }
             );
@@ -324,7 +323,7 @@ impl FreeListTestAddTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         84,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -339,15 +338,13 @@ impl FreeListTestAddTest {
                 }
             }
         }
-        let allocated_size = accumulate_block(
-            vector::<Block, allocator<Block>>::cbegin(blocks),
-            vector::<Block, allocator<Block>>::cend(blocks),
-            0,
-            |acc: usize, b: *const Block| acc.wrapping_add(Block::size(b)),
-        ) as usize;
+        let allocated_size =
+            accumulate_block(vector::cbegin(blocks), vector::cend(blocks), 0, |acc: usize, b: *const Block| {
+                acc.wrapping_add(Block::size(b))
+            }) as usize;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"allocated_size".as_ptr(),
                 c"list.Size()".as_ptr(),
@@ -380,12 +377,12 @@ pub static FREE_LIST_TEST_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 pub unsafe fn start_free_list_test_add_test_test_info() {
     *FREE_LIST_TEST_ADD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Add".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -403,7 +400,7 @@ pub unsafe fn start_free_list_test_add_test_test_info() {
                 81,
             ),
             UniquePtrFreeListTestAddTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<FreeListTestAddTest>, UniquePtrFreeListTestAddTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestAddTest>(
                     TestFactoryImpl::<FreeListTestAddTest>::new_free_list_test_add_test(),
                 ))
                 .0,
@@ -437,7 +434,7 @@ pub struct FreeListTestAddTestVtable {
 pub static FREE_LIST_TEST_ADD_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestAddTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestAddTestVtable {
             destroy: FreeListTestAddTest::destroy,
             delete: |p0| unsafe {
@@ -470,7 +467,7 @@ impl FreeListTestAddWastedTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.Size()".as_ptr(),
@@ -499,7 +496,7 @@ impl FreeListTestAddWastedTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list)),
                     expected_result: true
                 }
             );
@@ -515,7 +512,7 @@ impl FreeListTestAddWastedTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         96,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -538,12 +535,12 @@ pub static FREE_LIST_TEST_ADD_WASTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_free_list_test_add_wasted_test_test_info() {
     *FREE_LIST_TEST_ADD_WASTED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddWasted".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -561,11 +558,8 @@ pub unsafe fn start_free_list_test_add_wasted_test_test_info() {
                 91,
             ),
             UniquePtrFreeListTestAddWastedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FreeListTestAddWastedTest>,
-                    UniquePtrFreeListTestAddWastedTest,
-                >(
-                    TestFactoryImpl::<FreeListTestAddWastedTest>::new_free_list_test_add_wasted_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestAddWastedTest>(
+                    TestFactoryImpl::<FreeListTestAddWastedTest>::new_free_list_test_add_wasted_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -598,7 +592,7 @@ pub struct FreeListTestAddWastedTestVtable {
 pub static FREE_LIST_TEST_ADD_WASTED_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestAddWastedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestAddWastedTestVtable {
             destroy: FreeListTestAddWastedTest::destroy,
             delete: |p0| unsafe {
@@ -625,7 +619,7 @@ impl FreeListTestClearTest {
         FreeList::clear(list);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.Size()".as_ptr(),
@@ -654,7 +648,7 @@ impl FreeListTestClearTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list)),
                     expected_result: true
                 }
             );
@@ -670,7 +664,7 @@ impl FreeListTestClearTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         104,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -693,12 +687,12 @@ pub static FREE_LIST_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 pub unsafe fn start_free_list_test_clear_test_test_info() {
     *FREE_LIST_TEST_CLEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -716,9 +710,10 @@ pub unsafe fn start_free_list_test_clear_test_test_info() {
                 99,
             ),
             UniquePtrFreeListTestClearTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<FreeListTestClearTest>, UniquePtrFreeListTestClearTest>(
-                    TestFactoryImpl::<FreeListTestClearTest>::new_free_list_test_clear_test(),
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestClearTest>(TestFactoryImpl::<
+                    FreeListTestClearTest,
+                >::new_free_list_test_clear_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -750,7 +745,7 @@ pub struct FreeListTestClearTestVtable {
 pub static FREE_LIST_TEST_CLEAR_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestClearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestClearTestVtable {
             destroy: FreeListTestClearTest::destroy,
             delete: |p0| unsafe {
@@ -779,7 +774,7 @@ impl FreeListTestMoveTest {
             rt::local!(list2 = FreeList::construct_move(list1));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_size".as_ptr(),
                     c"list2.Size()".as_ptr(),
@@ -811,7 +806,7 @@ impl FreeListTestMoveTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0u".as_ptr(),
                     c"list1.Size()".as_ptr(),
@@ -840,7 +835,7 @@ impl FreeListTestMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(FreeList::is_empty(list1)),
+                        assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list1)),
                         expected_result: true
                     }
                 );
@@ -856,7 +851,7 @@ impl FreeListTestMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                             116,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -881,7 +876,7 @@ impl FreeListTestMoveTest {
             FreeList::assign_move(list2, list1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_size".as_ptr(),
                     c"list2.Size()".as_ptr(),
@@ -913,7 +908,7 @@ impl FreeListTestMoveTest {
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
+                EqHelper::compare::<u32, _>(
                     &raw mut gtest_ar,
                     c"0u".as_ptr(),
                     c"list1.Size()".as_ptr(),
@@ -942,7 +937,7 @@ impl FreeListTestMoveTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(FreeList::is_empty(list1)),
+                        assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list1)),
                         expected_result: true
                     }
                 );
@@ -958,7 +953,7 @@ impl FreeListTestMoveTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                             130,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -982,12 +977,12 @@ pub static FREE_LIST_TEST_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 pub unsafe fn start_free_list_test_move_test_test_info() {
     *FREE_LIST_TEST_MOVE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Move".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1005,7 +1000,7 @@ pub unsafe fn start_free_list_test_move_test_test_info() {
                 107,
             ),
             UniquePtrFreeListTestMoveTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<FreeListTestMoveTest>, UniquePtrFreeListTestMoveTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestMoveTest>(
                     TestFactoryImpl::<FreeListTestMoveTest>::new_free_list_test_move_test(),
                 ))
                 .0,
@@ -1039,7 +1034,7 @@ pub struct FreeListTestMoveTestVtable {
 pub static FREE_LIST_TEST_MOVE_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestMoveTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestMoveTestVtable {
             destroy: FreeListTestMoveTest::destroy,
             delete: |p0| unsafe {
@@ -1070,7 +1065,7 @@ impl FreeListTestAppendTest {
         FreeList::append(list2, list1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"list1_size + list2_size".as_ptr(),
                 c"list2.Size()".as_ptr(),
@@ -1099,7 +1094,7 @@ impl FreeListTestAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list2)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list2)),
                     expected_result: false
                 }
             );
@@ -1115,7 +1110,7 @@ impl FreeListTestAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1132,7 +1127,7 @@ impl FreeListTestAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list1.Size()".as_ptr(),
@@ -1161,7 +1156,7 @@ impl FreeListTestAppendTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list1)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list1)),
                     expected_result: true
                 }
             );
@@ -1177,7 +1172,7 @@ impl FreeListTestAppendTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         147,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1200,12 +1195,12 @@ pub static FREE_LIST_TEST_APPEND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 pub unsafe fn start_free_list_test_append_test_test_info() {
     *FREE_LIST_TEST_APPEND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Append".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1223,11 +1218,10 @@ pub unsafe fn start_free_list_test_append_test_test_info() {
                 134,
             ),
             UniquePtrFreeListTestAppendTest::release(
-                &mut rt::scoped(
-                    make_unique::<TestFactoryImpl<FreeListTestAppendTest>, UniquePtrFreeListTestAppendTest>(
-                        TestFactoryImpl::<FreeListTestAppendTest>::new_free_list_test_append_test(),
-                    ),
-                )
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestAppendTest>(TestFactoryImpl::<
+                    FreeListTestAppendTest,
+                >::new_free_list_test_append_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1259,7 +1253,7 @@ pub struct FreeListTestAppendTestVtable {
 pub static FREE_LIST_TEST_APPEND_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestAppendTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestAppendTestVtable {
             destroy: FreeListTestAppendTest::destroy,
             delete: |p0| unsafe {
@@ -1283,15 +1277,12 @@ impl FreeListTestContainsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(vector<Block, allocator<Block>>, blocks = create_entries());
         rt::local!(FreeList, list = create_populated_free_list(blocks));
-        for block in rt::each(
-            vector::<Block, allocator<Block>>::begin_mut(blocks).__i,
-            vector::<Block, allocator<Block>>::end_mut(blocks).__i,
-        ) {
+        for block in rt::each(vector::begin_mut(blocks).__i, vector::end_mut(blocks).__i) {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(FreeList::contains_for_testing(
+                        assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
                             list,
                             FreeListBlock { address: Block::address(block), size: Block::size(block) }
                         )),
@@ -1310,7 +1301,7 @@ impl FreeListTestContainsTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                             164,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1334,12 +1325,12 @@ pub static FREE_LIST_TEST_CONTAINS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_free_list_test_contains_test_test_info() {
     *FREE_LIST_TEST_CONTAINS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1357,12 +1348,10 @@ pub unsafe fn start_free_list_test_contains_test_test_info() {
                 159,
             ),
             UniquePtrFreeListTestContainsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FreeListTestContainsTest>,
-                    UniquePtrFreeListTestContainsTest,
-                >(
-                    TestFactoryImpl::<FreeListTestContainsTest>::new_free_list_test_contains_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestContainsTest>(TestFactoryImpl::<
+                    FreeListTestContainsTest,
+                >::new_free_list_test_contains_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1394,7 +1383,7 @@ pub struct FreeListTestContainsTestVtable {
 pub static FREE_LIST_TEST_CONTAINS_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestContainsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestContainsTestVtable {
             destroy: FreeListTestContainsTest::destroy,
             delete: |p0| unsafe {
@@ -1417,25 +1406,21 @@ pub struct FreeListTestAllocateTest {
 impl FreeListTestAllocateTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(vector<Block, allocator<Block>>, blocks = vector::<Block, allocator<Block>>::new());
-        vector::<Block, allocator<Block>>::reserve_2(&raw mut blocks, PAGE_SIZE_LOG2);
+        vector::reserve_2(&raw mut blocks, PAGE_SIZE_LOG2);
         for i in TEST_BODY_FREE_LIST_ENTRY_SIZE_LOG2..PAGE_SIZE_LOG2 {
-            vector::<Block, allocator<Block>>::emplace_back_15::<usize, usize>(&raw mut blocks, &mut (1 << i));
+            vector::emplace_back_with_arg_6::<usize, usize>(&raw mut blocks, &mut (1 << i));
         }
         rt::local!(FreeList, list = create_populated_free_list(&raw const blocks));
         // Try allocate from the biggest block.
-        let range = reversed::<
-            *mut vector<Block, allocator<Block>>,
-            reverse_iterator<__wrap_iter<*mut Block>>,
-            vector<Block, allocator<Block>>,
-        >(&raw mut blocks);
+        let range = reversed::<_, __wrap_iter<*mut Block>, _>(&raw mut blocks);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_wrap_iter::<*mut Block>(begin, end) {
-            let block = begin.deref() as *const Block;
+        while ne_wrap_iter(begin, end) {
+            let block = begin.deref_2::<*mut Block, 0>() as *const Block;
             let result = FreeList::allocate(list, Block::size(block));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut rt::c_void, *mut rt::c_void>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"block.Address()".as_ptr(),
                     c"result.address".as_ptr(),
@@ -1462,7 +1447,7 @@ impl FreeListTestAllocateTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"block.Size()".as_ptr(),
                     c"result.size".as_ptr(),
@@ -1487,11 +1472,11 @@ impl FreeListTestAllocateTest {
                     }
                 }
             }
-            reverse_iterator::<__wrap_iter<*mut Block>>::inc_2(&raw mut begin);
+            reverse_iterator::inc(&raw mut begin);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"list.Size()".as_ptr(),
@@ -1520,7 +1505,7 @@ impl FreeListTestAllocateTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(FreeList::is_empty(list)),
+                    assertion_result: AssertionResult::from_bool_2(FreeList::is_empty(list)),
                     expected_result: true
                 }
             );
@@ -1536,7 +1521,7 @@ impl FreeListTestAllocateTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/free-list-unittest.cc"),
                         188,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1555,11 +1540,11 @@ impl FreeListTestAllocateTest {
         let empty_block = FreeList::allocate(list, 8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid::<rt::c_void>(
+            EqHelper::compare_mutrtcvoid(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"empty_block.address".as_ptr(),
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
                 empty_block.address,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1582,7 +1567,7 @@ impl FreeListTestAllocateTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"empty_block.size".as_ptr(),
@@ -1615,12 +1600,12 @@ pub static FREE_LIST_TEST_ALLOCATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 pub unsafe fn start_free_list_test_allocate_test_test_info() {
     *FREE_LIST_TEST_ALLOCATE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Allocate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1638,12 +1623,10 @@ pub unsafe fn start_free_list_test_allocate_test_test_info() {
                 168,
             ),
             UniquePtrFreeListTestAllocateTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<FreeListTestAllocateTest>,
-                    UniquePtrFreeListTestAllocateTest,
-                >(
-                    TestFactoryImpl::<FreeListTestAllocateTest>::new_free_list_test_allocate_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrFreeListTestAllocateTest>(TestFactoryImpl::<
+                    FreeListTestAllocateTest,
+                >::new_free_list_test_allocate_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1677,7 +1660,7 @@ pub struct FreeListTestAllocateTestVtable {
 pub static FREE_LIST_TEST_ALLOCATE_TEST_VTABLE: rt::Const<(rt::VTable<FreeListTestAllocateTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: FreeListTestAllocateTestVtable {
             destroy: FreeListTestAllocateTest::destroy,
             delete: |p0| unsafe {

@@ -100,7 +100,7 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_2, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_p = (bit_cast::<usize, _>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
     let k_m = -k_p;
     let hi_m = k_m >> EXP_N_BITS;
     let idx_m = (k_m & EXP_MASK) as u32;

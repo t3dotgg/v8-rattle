@@ -5,7 +5,6 @@
 //
 // From src/strings/string-builder-inl.h, src/strings/string-builder.cc, src/strings/string-builder.h
 
-use crate::include::v8_maybe::NULL_MAYBE;
 use crate::lib::string_view::string_view;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_11, BitField};
 use crate::src::base::logging::dcheck;
@@ -13,7 +12,7 @@ use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::array_vector;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, MAX_INT, ShouldThrow};
-use crate::src::execution::isolate::{Isolate, throw_new_error_3};
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_3, throw_new_error};
 use crate::src::handles::handles::{DirectHandle, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
@@ -30,13 +29,14 @@ use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{Object, is_sequential_one_byte, usual_characters};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ConsString, InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, SlicedString, String,
-    StringEncoding, ThinString,
+    ConsString, SeqOneByteString, SeqString, SeqTwoByteString, SlicedString, String, StringEncoding, ThinString,
 };
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::memcopy::{BLOCK, copy_block, is_on_one_page};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::object_predicates::is_smi_smi};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -107,7 +107,7 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn set_accumulator(this: *mut Self, string: DirectHandle<String>) {
-        DirectHandle::<String>::set_value::<Tagged<String>>(&raw mut (*this).accumulator, string.deref());
+        DirectHandle::set_value(&raw mut (*this).accumulator, string.deref());
     }
 
     #[inline(always)]
@@ -115,7 +115,7 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn set_current_part(this: *mut Self, string: DirectHandle<String>) {
-        DirectHandle::<String>::set_value::<Tagged<String>>(&raw mut (*this).current_part, string.deref());
+        DirectHandle::set_value(&raw mut (*this).current_part, string.deref());
     }
 
     pub const INITIAL_PART_LENGTH: i32 = 32;
@@ -132,7 +132,9 @@ impl ReplacementStringBuilder {
     /// Caution: Callers must ensure the builder has enough capacity.
     #[inline]
     pub unsafe fn add_subject_slice_fixed_array_builder(builder: *mut FixedArrayBuilder, from: i32, to: i32) {
+        rt::dcheck!(from >= 0);
         let length = to.wrapping_sub(from);
+        rt::dcheck!(length > 0);
         if <BitField<i32, 0, 11>>::is_valid::<{ <BitField<i32, 0, 11>>::MAX }>(length)
             && <BitField<i32, 11, 19>>::is_valid::<{ <BitField<i32, 11, 19>>::MAX }>(from)
         {
@@ -159,12 +161,11 @@ impl ReplacementStringBuilder {
 impl IncrementalStringBuilder {
     #[inline(always)]
     pub unsafe fn append_i8<DestChar: Copy>(this: *mut Self, c: i8) {
+        // DCHECK_EQ(encoding == String::ONE_BYTE_ENCODING, sizeof(DestChar) == 1);
         if size_of::<DestChar>() == 1 {
+            // DCHECK_EQ(String::ONE_BYTE_ENCODING, encoding);
             SeqOneByteString::seq_one_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -173,11 +174,9 @@ impl IncrementalStringBuilder {
                 c as u16,
             );
         } else {
+            // DCHECK_EQ(String::TWO_BYTE_ENCODING, encoding);
             SeqTwoByteString::seq_two_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqTwoByteString>, SeqTwoByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqTwoByteString, String, _, Tagged<SeqTwoByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -189,16 +188,16 @@ impl IncrementalStringBuilder {
         if (*this).current_index == (*this).part_length {
             Self::extend(this);
         }
+        // DCHECK(has_valid_current_index());
     }
 
     #[inline(always)]
     pub unsafe fn append<DestChar: Copy>(this: *mut Self, c: u8) {
+        // DCHECK_EQ(encoding == String::ONE_BYTE_ENCODING, sizeof(DestChar) == 1);
         if size_of::<DestChar>() == 1 {
+            // DCHECK_EQ(String::ONE_BYTE_ENCODING, encoding);
             SeqOneByteString::seq_one_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -207,11 +206,9 @@ impl IncrementalStringBuilder {
                 c as u16,
             );
         } else {
+            // DCHECK_EQ(String::TWO_BYTE_ENCODING, encoding);
             SeqTwoByteString::seq_two_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqTwoByteString>, SeqTwoByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqTwoByteString, String, _, Tagged<SeqTwoByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -223,10 +220,11 @@ impl IncrementalStringBuilder {
         if (*this).current_index == (*this).part_length {
             Self::extend(this);
         }
+        // DCHECK(has_valid_current_index());
     }
 
     #[inline(always)]
-    pub unsafe fn append_c_string_literal<const N: usize, const N_2: i32>(this: *mut Self, literal: *const [i8; N]) {
+    pub unsafe fn append_c_string_literal<const N_2: i32, const N: usize>(this: *mut Self, literal: *const [i8; N]) {
         // Note that the literal contains the zero char.
         let length: i32 = N_2 - 1;
         if length == 1 {
@@ -236,10 +234,7 @@ impl IncrementalStringBuilder {
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) && Self::current_part_can_fit(this, N_2) {
             let chars = literal as *const u8;
             SeqOneByteString::seq_one_byte_string_set_chars(
-                cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>((*this).current_part.deref()).arrow(),
                 (*this).current_index as u32,
                 chars,
                 length as u32,
@@ -248,6 +243,7 @@ impl IncrementalStringBuilder {
             if (*this).current_index == (*this).part_length {
                 Self::extend(this);
             }
+            // DCHECK(has_valid_current_index());
             return;
         }
         Self::append_c_string(this, literal as *const i8);
@@ -255,12 +251,11 @@ impl IncrementalStringBuilder {
 
     #[inline(always)]
     pub unsafe fn append_u16(this: *mut Self, c: u16) {
+        // DCHECK_EQ(encoding == String::ONE_BYTE_ENCODING, sizeof(DestChar) == 1);
         if size_of::<u16>() == 1 {
+            // DCHECK_EQ(String::ONE_BYTE_ENCODING, encoding);
             SeqOneByteString::seq_one_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -269,11 +264,9 @@ impl IncrementalStringBuilder {
                 c,
             );
         } else {
+            // DCHECK_EQ(String::TWO_BYTE_ENCODING, encoding);
             SeqTwoByteString::seq_two_byte_string_set(
-                cast::<Tagged<String>, Tagged<SeqTwoByteString>, SeqTwoByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqTwoByteString, String, _, Tagged<SeqTwoByteString>>((*this).current_part.deref()).arrow(),
                 {
                     let v = (*this).current_index;
                     (*this).current_index = v.wrapping_add(1);
@@ -285,6 +278,7 @@ impl IncrementalStringBuilder {
         if (*this).current_index == (*this).part_length {
             Self::extend(this);
         }
+        // DCHECK(has_valid_current_index());
     }
 
     #[inline(always)]
@@ -318,10 +312,7 @@ impl IncrementalStringBuilder {
             && Self::current_part_can_fit(this, length as i32)
         {
             SeqOneByteString::seq_one_byte_string_set_chars(
-                cast::<Tagged<String>, Tagged<SeqOneByteString>, SeqOneByteString, String>(
-                    (*this).current_part.deref(),
-                )
-                .arrow(),
+                cast::<SeqOneByteString, String, _, Tagged<SeqOneByteString>>((*this).current_part.deref()).arrow(),
                 (*this).current_index as u32,
                 str_.data() as *const u8,
                 length,
@@ -330,6 +321,7 @@ impl IncrementalStringBuilder {
             if (*this).current_index == (*this).part_length {
                 Self::extend(this);
             }
+            rt::dcheck!(Self::has_valid_current_index(this));
         } else {
             for i in 0..str_.length() {
                 Self::append_character(this, *str_.index(i) as u8);
@@ -340,13 +332,14 @@ impl IncrementalStringBuilder {
     #[inline(always)]
     pub unsafe fn append_int(this: *mut Self, i: i32) {
         rt::local!(buffer, [i8; Self::INT_TO_STRING_VIEW_BUFFER_SIZE as usize]);
-        let str_ = int_to_string_view(i, array_vector::<i8, 11>(buffer));
+        let str_ = int_to_string_view(i, array_vector(buffer));
         Self::append_string(this, str_);
     }
 
     /// Change encoding to two-byte.
     #[inline(always)]
     pub unsafe fn change_encoding(this: *mut Self) {
+        rt::dcheck!(matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING));
         Self::shrink_current_part(this);
         (*this).encoding = StringEncoding::TWO_BYTE_ENCODING;
         Self::extend(this);
@@ -358,12 +351,13 @@ impl IncrementalStringBuilder {
     /// Shrink current part to the right size.
     #[inline(always)]
     pub unsafe fn shrink_current_part(this: *mut Self) {
+        rt::dcheck!((*this).current_index < (*this).part_length);
         Self::set_current_part(
             this,
-            DirectHandle::<String>::from_handle(SeqString::truncate(
+            DirectHandle::from_handle(SeqString::truncate(
                 (*this).isolate,
-                indirect_handle_with_isolate::<SeqString>(
-                    cast::<DirectHandle<String>, DirectHandle<SeqString>, SeqString, String>(Self::current_part(this)),
+                indirect_handle_with_isolate(
+                    cast::<SeqString, String, _, DirectHandle<SeqString>>(Self::current_part(this)),
                     (*this).isolate,
                 ),
                 (*this).current_index as u32,
@@ -458,15 +452,16 @@ pub unsafe fn string_builder_concat_helper_u16(
                     fixed_array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
+                // DCHECK(is_smi(obj));
                 pos = Smi::to_int(obj);
                 len = encoded_slice.wrapping_neg();
             }
-            String::write_to_flat::<u16>(special, sink.offset(position as isize), pos as u32, len as u32);
+            String::write_to_flat(special, sink.offset(position as isize), pos as u32, len as u32);
             position = position.wrapping_add(len);
         } else {
-            let string = cast::<TaggedObject, Tagged<String>, String, Object>(element);
+            let string = cast::<String, Object, _, Tagged<String>>(element);
             let element_length = String::length(string.arrow()) as i32;
-            String::write_to_flat::<u16>(string, sink.offset(position as isize), 0, element_length as u32);
+            String::write_to_flat(string, sink.offset(position as isize), 0, element_length as u32);
             position = position.wrapping_add(element_length);
         }
         i = i.wrapping_add(1);
@@ -522,12 +517,14 @@ pub unsafe fn string_builder_concat_length(
                     return -1;
                 }
             }
+            rt::dcheck!(pos >= 0);
+            rt::dcheck!(len >= 0);
             if pos > special_length || len > special_length.wrapping_sub(pos) {
                 return -1;
             }
             increment = len as u32;
         } else if is_string(elt) {
-            let element = cast::<TaggedObject, Tagged<String>, String, Object>(elt);
+            let element = cast::<String, Object, _, Tagged<String>>(elt);
             let element_length = String::length(element.arrow()) as i32;
             increment = element_length as u32;
             if *one_byte && !String::is_one_byte_representation(element.arrow()) {
@@ -548,16 +545,16 @@ pub unsafe fn string_builder_concat_length(
 
 impl FixedArrayBuilder {
     pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) {
-        (*this).array =
-            DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                initial_capacity,
-                AllocationType::Young,
-            ));
+        (*this).array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            initial_capacity,
+            AllocationType::Young,
+        ));
         (*this).length = 0;
         (*this).has_non_smi_elements = false;
         // Require a non-zero initial size. Ensures that doubling the size to
         // extend the array will work.
+        rt::dcheck!(initial_capacity > 0);
     }
 
     pub unsafe fn construct(this: *mut Self, backing_store: DirectHandle<FixedArray>) {
@@ -566,11 +563,12 @@ impl FixedArrayBuilder {
         (*this).has_non_smi_elements = false;
         // Require a non-zero initial size. Ensures that doubling the size to
         // extend the array will work.
+        // DCHECK_GT(backing_store->ulength().value(), 0);
     }
 
     pub unsafe fn construct_from_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        (*this).array = DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ));
         (*this).length = 0;
         (*this).has_non_smi_elements = false;
@@ -600,9 +598,7 @@ impl FixedArrayBuilder {
             if length == 0 {
                 let initial_capacity_for_lazy: u32 = 16;
                 (*this).array =
-                    DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<
-                        Isolate,
-                    >(
+                    DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         initial_capacity_for_lazy.max(elements),
                         AllocationType::Young,
@@ -617,7 +613,7 @@ impl FixedArrayBuilder {
                 }
             }
             let extended_array =
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
+                DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array_with_holes::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                     new_length,
                     AllocationType::Young,
@@ -636,6 +632,7 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn add(this: *mut Self, value: TaggedObject) {
+        rt::dcheck!(!is_smi_object(value));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             (*this).array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (*this).length,
@@ -647,6 +644,7 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn add_smi(this: *mut Self, value: TaggedSmi) {
+        rt::dcheck!(is_smi_smi(value));
         <TaggedArrayBase<FixedArray, Object>>::set(
             (*this).array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             (*this).length,
@@ -678,6 +676,7 @@ impl ReplacementStringBuilder {
         (*this).is_one_byte = String::is_one_byte_representation(subject.arrow().arrow().arrow());
         // Require a non-zero initial size. Ensures that doubling the size to
         // extend the array will work.
+        rt::dcheck!(estimated_part_count > 0);
     }
 
     pub unsafe fn ensure_capacity(this: *mut Self, elements: u32) {
@@ -686,7 +685,7 @@ impl ReplacementStringBuilder {
 
     pub unsafe fn add_string(this: *mut Self, string: DirectHandle<String>) {
         let length = String::length(string.arrow().arrow().arrow());
-        Self::add_element(this, DirectHandle::<Object>::from_direct_handle(string));
+        Self::add_element(this, DirectHandle::from_direct_handle(string));
         if !String::is_one_byte_representation(string.arrow().arrow().arrow()) {
             (*this).is_one_byte = false;
         }
@@ -698,22 +697,21 @@ impl ReplacementStringBuilder {
         let array_builder_len =
             *SafeHeapObjectSize::value_move(&mut FixedArrayBuilder::length(&raw mut (*this).array_builder));
         if array_builder_len == 0 {
-            return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ));
         }
         let joined_string: DirectHandle<String> = if (*this).is_one_byte {
             let mut seq = DirectHandle::<SeqOneByteString>::new();
-            if !FactoryBase::<Factory>::new_raw_one_byte_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                (*this).character_count,
-                AllocationType::Young,
-                AllocationHint::new(),
-            )
-            .to_direct_handle(&raw mut seq)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_3!(
+                &raw mut seq,
+                FactoryBase::new_raw_one_byte_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    (*this).character_count,
+                    AllocationType::Young,
+                    AllocationHint::new()
+                )
+            );
             let no_gc = DisallowGarbageCollection::new();
             let char_buffer = SeqOneByteString::get_chars(seq.arrow().arrow().arrow(), no_gc);
             string_builder_concat_helper(
@@ -722,20 +720,19 @@ impl ReplacementStringBuilder {
                 FixedArrayBuilder::array(&raw mut (*this).array_builder).deref(),
                 array_builder_len,
             );
-            cast::<DirectHandle<SeqOneByteString>, DirectHandle<String>, String, SeqOneByteString>(seq)
+            cast::<String, SeqOneByteString, _, DirectHandle<String>>(seq)
         } else {
             // Two-byte.
             let mut seq = DirectHandle::<SeqTwoByteString>::new();
-            if !FactoryBase::<Factory>::new_raw_two_byte_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                (*this).character_count,
-                AllocationType::Young,
-                AllocationHint::new(),
-            )
-            .to_direct_handle(&raw mut seq)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_3!(
+                &raw mut seq,
+                FactoryBase::new_raw_two_byte_string(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    (*this).character_count,
+                    AllocationType::Young,
+                    AllocationHint::new()
+                )
+            );
             let no_gc = DisallowGarbageCollection::new();
             let char_buffer = SeqTwoByteString::get_chars(seq.arrow().arrow().arrow(), no_gc);
             string_builder_concat_helper_u16(
@@ -744,12 +741,13 @@ impl ReplacementStringBuilder {
                 FixedArrayBuilder::array(&raw mut (*this).array_builder).deref(),
                 array_builder_len,
             );
-            cast::<DirectHandle<SeqTwoByteString>, DirectHandle<String>, String, SeqTwoByteString>(seq)
+            cast::<String, SeqTwoByteString, _, DirectHandle<String>>(seq)
         };
         MaybeDirectHandle::from_direct_handle(joined_string)
     }
 
     pub unsafe fn add_element(this: *mut Self, element: DirectHandle<Object>) {
+        rt::dcheck!(is_smi_object(element.deref_object()) || is_string(element.deref_object()));
         Self::ensure_capacity(this, 1);
         FixedArrayBuilder::add(&raw mut (*this).array_builder, element.deref_object());
     }
@@ -762,15 +760,15 @@ impl IncrementalStringBuilder {
         (*this).overflowed = false;
         (*this).part_length = Self::INITIAL_PART_LENGTH;
         (*this).current_index = 0;
-        (*this).accumulator = DirectHandle::<String>::new();
-        (*this).current_part = DirectHandle::<String>::new();
+        (*this).accumulator = DirectHandle::new();
+        (*this).current_part = DirectHandle::new();
         // Create an accumulator handle starting with the empty string.
-        (*this).accumulator = DirectHandle::<String>::make(
+        (*this).accumulator = DirectHandle::make(
             <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).empty_string()),
             isolate,
         );
         (*this).current_part = DirectHandle::<String>::from_handle_seq_one_byte_string(
-            FactoryBase::<Factory>::new_raw_one_byte_string(
+            FactoryBase::new_raw_one_byte_string(
                 Self::factory(this) as *mut FactoryBase<Factory>,
                 (*this).part_length as u32,
                 AllocationType::Young,
@@ -799,11 +797,11 @@ impl IncrementalStringBuilder {
             );
             (*this).overflowed = true;
         } else {
-            new_accumulator = DirectHandle::<String>::from_handle(
+            new_accumulator = DirectHandle::from_handle(
                 FactoryBase::<Factory>::new_cons_string_left_handle(
                     Self::factory(this) as *mut FactoryBase<Factory>,
-                    indirect_handle_with_isolate::<String>(Self::accumulator(this), (*this).isolate),
-                    indirect_handle_with_isolate::<String>(new_part, (*this).isolate),
+                    indirect_handle_with_isolate(Self::accumulator(this), (*this).isolate),
+                    indirect_handle_with_isolate(new_part, (*this).isolate),
                     AllocationType::Young,
                 )
                 .to_handle_checked(),
@@ -814,13 +812,14 @@ impl IncrementalStringBuilder {
 
     /// Finish the current part and allocate a new part.
     pub unsafe fn extend(this: *mut Self) {
+        // DCHECK_EQ(current_index, current_part()->length());
         Self::accumulate(this, Self::current_part(this));
         if (*this).part_length <= Self::MAX_PART_LENGTH / Self::PART_LENGTH_GROWTH_FACTOR {
             (*this).part_length = (*this).part_length.wrapping_mul(Self::PART_LENGTH_GROWTH_FACTOR);
         }
         let new_part: DirectHandle<String> = if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             DirectHandle::<String>::from_handle_seq_one_byte_string(
-                FactoryBase::<Factory>::new_raw_one_byte_string(
+                FactoryBase::new_raw_one_byte_string(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                     (*this).part_length as u32,
                     AllocationType::Young,
@@ -830,7 +829,7 @@ impl IncrementalStringBuilder {
             )
         } else {
             DirectHandle::<String>::from_handle_seq_two_byte_string(
-                FactoryBase::<Factory>::new_raw_two_byte_string(
+                FactoryBase::new_raw_two_byte_string(
                     Self::factory(this) as *mut FactoryBase<Factory>,
                     (*this).part_length as u32,
                     AllocationType::Young,
@@ -849,14 +848,14 @@ impl IncrementalStringBuilder {
         Self::accumulate(this, Self::current_part(this));
         if (*this).overflowed {
             if matches!(should_throw, ShouldThrow::ThrowOnError) {
-                throw_new_error_3!((*this).isolate);
+                throw_new_error!((*this).isolate, new_invalid_string_length_error());
             }
             return MaybeDirectHandle::new();
         }
         if Isolate::serializer_enabled(Self::isolate(this)) {
-            return MaybeDirectHandle::from_handle::<String>(Factory::internalize_string_string(
+            return MaybeDirectHandle::from_handle(Factory::internalize_string_string(
                 Self::factory(this),
-                indirect_handle_with_isolate::<String>(Self::accumulator(this), (*this).isolate),
+                indirect_handle_with_isolate(Self::accumulator(this), (*this).isolate),
             ));
         }
         MaybeDirectHandle::from_direct_handle(Self::accumulator(this))
@@ -874,17 +873,16 @@ impl IncrementalStringBuilder {
     }
 
     pub unsafe fn append_string_by_copy(this: *mut Self, string: DirectHandle<String>) {
+        rt::dcheck!(Self::can_append_by_copy(this, string));
         let no_gc = DisallowGarbageCollection::new();
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
-            String::write_to_flat::<u8>(
+            String::write_to_flat(
                 string.deref(),
                 SeqOneByteString::get_chars(
-                    cast::<DirectHandle<String>, DirectHandle<SeqOneByteString>, SeqOneByteString, String>(
-                        Self::current_part(this),
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                    cast::<SeqOneByteString, String, _, DirectHandle<SeqOneByteString>>(Self::current_part(this))
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                     no_gc,
                 )
                 .offset((*this).current_index as isize),
@@ -892,15 +890,13 @@ impl IncrementalStringBuilder {
                 String::length(string.arrow().arrow().arrow()),
             );
         } else {
-            String::write_to_flat::<u16>(
+            String::write_to_flat(
                 string.deref(),
                 SeqTwoByteString::get_chars(
-                    cast::<DirectHandle<String>, DirectHandle<SeqTwoByteString>, SeqTwoByteString, String>(
-                        Self::current_part(this),
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow(),
+                    cast::<SeqTwoByteString, String, _, DirectHandle<SeqTwoByteString>>(Self::current_part(this))
+                        .arrow()
+                        .arrow()
+                        .arrow(),
                     no_gc,
                 )
                 .offset((*this).current_index as isize),
@@ -910,6 +906,7 @@ impl IncrementalStringBuilder {
         }
         (*this).current_index =
             (*this).current_index.wrapping_add(String::length(string.arrow().arrow().arrow()) as i32);
+        rt::dcheck!((*this).current_index <= (*this).part_length);
         if (*this).current_index == (*this).part_length {
             Self::extend(this);
         }
@@ -933,14 +930,14 @@ impl IncrementalStringBuilder {
             Self::append_string_string(this, string);
             return;
         }
-        string = DirectHandle::<String>::from_handle(Factory::new_proper_sub_string(
+        string = DirectHandle::from_handle(Factory::new_proper_sub_string(
             Isolate::factory((*this).isolate),
             string,
             0,
             max_length,
         ));
         Self::append_string_string(this, string);
-        Self::append_c_string_literal::<6, 6>(this, rt::literal(b"<...>\0"));
+        Self::append_c_string_literal::<6, _>(this, rt::literal(b"<...>\0"));
     }
 }
 

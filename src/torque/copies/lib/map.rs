@@ -14,11 +14,11 @@ use crate::lib::map::{
     JsonObject, LazySynthThreeWayComparatorStringBasicStringExternMacro, MapAggregateType, MapAnnotationParameter,
     MapBitFieldStructDeclaration, MapClassType, MapConstIteratorJsonValue, MapDeclarable, MapExternMacro,
     MapInstanceTypeTree, MapIteratorInstanceTypeTreeI32, MapIteratorInstanceTypeTreeInstanceTypeTree,
-    MapIteratorJsonValue, MapIteratorStringBasicStringDefinitionLocation, MapIteratorSymbol, MapJsonObject,
-    MapLocalValue, MapPerFileStreams, MapPublishDiagnosticsNotification, MapSourceId, MapSourceIdSet,
-    MapSourcePosition, MapSourcePositionPair, MapStringBasicStringDefinitionLocation, MapStringBasicStringExternMacro,
-    MapStringBasicStringString, MapStringMapSourcePosition, MapSymbolFn, MapSymbolString,
-    MapValueCompareStringVoidExternMacro, MapVisitResult, MultimapInstanceTypeTree, ne_tree_const_iterator,
+    MapIteratorJsonValue, MapIteratorSymbol, MapJsonObject, MapLocalValue, MapPerFileStreams,
+    MapPublishDiagnosticsNotification, MapSourceId, MapSourceIdSet, MapSourcePosition, MapSourcePositionPair,
+    MapStringBasicStringDefinitionLocation, MapStringBasicStringExternMacro, MapStringBasicStringString,
+    MapStringMapSourcePosition, MapSymbolFn, MapSymbolString, MapValueCompareStringVoidExternMacro, MapVisitResult,
+    MultimapInstanceTypeTree, ne_tree_const_iterator,
 };
 use crate::lib::memory::{UniquePtrStringValueTypeString, __static_fancy_pointer_cast, allocator, unique_ptr_2};
 use crate::lib::stdexcept::__throw_out_of_range;
@@ -26,18 +26,15 @@ use crate::lib::string::string;
 use crate::lib::tree::{
     TreeAnnotationParameter, TreeClassType, TreeExternMacro, TreeInstanceTypeTreeI32,
     TreeInstanceTypeTreeInstanceTypeTree, TreeJsonObject, TreeJsonValue, TreeNodeJsonValue,
-    TreeNodeStringBasicStringDefinitionLocation, TreeNodeStringBasicStringExternMacro, TreeNodeStringConst,
-    TreeNodeStringMapSourcePosition, TreeNodeSymbolString, TreeNodeVisitResult, TreeSourceIdSet,
-    TreeStringBasicStringDefinitionLocation, TreeStringBasicStringExternMacro, TreeStringBasicStringString,
-    TreeStringMapSourcePosition, TreeVisitResult, __tree_const_iterator, __tree_iterator, __tree_node,
-    __tree_node_base, __tree_node_destructor,
+    TreeNodeStringBasicStringExternMacro, TreeNodeStringConst, TreeNodeSymbolString, TreeNodeVisitResult,
+    TreeSourceIdSet, TreeStringBasicStringExternMacro, TreeStringBasicStringString, TreeStringMapSourcePosition,
+    TreeVisitResult, __tree_const_iterator, __tree_iterator, __tree_node_destructor,
 };
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_9, forward_as_tuple_move, tuple_1, tuple_1_2};
-use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, PairI32ConstInstanceTypeTree, PairInstanceTypeTree, pair};
-use crate::opaque::{ValueTypeInstanceTypeTreeInstanceTypeTree, __value_type};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, PairI32ConstInstanceTypeTree, pair};
+use crate::opaque::__value_type;
 use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::earley_parser::Symbol;
-use crate::src::torque::instructions::DefinitionLocation;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::types::VisitResult;
 
@@ -46,6 +43,52 @@ impl MapIteratorSymbol {
     pub unsafe fn dec_string(this: *mut Self) -> *mut Self {
         __tree_iterator::<__value_type<string, Symbol>, *mut TreeNodeSymbolString>::dec_string(&raw mut (*this).__i);
         this
+    }
+}
+
+impl MapStringBasicStringString {
+    #[inline]
+    pub unsafe fn construct_copy_string(this: *mut Self, __m: *const Self) {
+        TreeStringBasicStringString::construct_copy_3(&raw mut (*this).__tree, &raw const (*__m).__tree);
+    }
+
+    #[inline]
+    pub unsafe fn contains(this: *const Self, __k: *const string) -> bool {
+        ne_tree_const_iterator::<string, string, TreeNodeStringConst>(Self::find_string(this, __k), Self::end_2(this))
+    }
+
+    pub unsafe fn index_copy_string_basic_string_basic_string(this: *mut Self, __k: *const string) -> *mut string {
+        &raw mut (*__tree_iterator::arrow(
+            &TreeStringBasicStringString::__emplace_unique_tuple_tuple::<
+                tuple_1<*const string>,
+                UniquePtrStringValueTypeString,
+                *const string,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
+    }
+
+    pub unsafe fn index_string(this: *mut Self, __k: *mut string) -> *mut string {
+        &raw mut (*__tree_iterator::arrow(
+            &TreeStringBasicStringString::__emplace_unique_tuple_tuple::<
+                tuple_1_2<*mut string>,
+                UniquePtrStringValueTypeString,
+                *mut string,
+            >(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
     }
 }
 
@@ -63,8 +106,17 @@ impl MapStringMapSourcePosition {
         TreeStringMapSourcePosition::destroy_string(&raw mut (*this).__tree);
     }
 
-    pub unsafe fn index_copy_string_map(this: *mut Self, __k: *const string) -> *mut MapSourcePosition {
-        &raw mut (*__tree_iterator::<__value_type<string, MapSourcePosition>, *mut TreeNodeStringMapSourcePosition>::arrow(&TreeStringMapSourcePosition::__emplace_unique_string_tuple_string_map(&raw mut (*this).__tree, PIECEWISE_CONSTRUCT_STATIC.p(), &mut forward_as_tuple_9::<*const string, tuple_1<*const string>>(__k), &mut forward_as_tuple()).first)).second
+    pub unsafe fn index_copy_string_basic_string_map(this: *mut Self, __k: *const string) -> *mut MapSourcePosition {
+        &raw mut (*__tree_iterator::arrow(
+            &TreeStringMapSourcePosition::__emplace_unique_string_tuple_string(
+                &raw mut (*this).__tree,
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
+                &mut forward_as_tuple(),
+            )
+            .first,
+        ))
+        .second
     }
 }
 
@@ -89,22 +141,6 @@ impl MapInstanceTypeTree {
     }
 
     #[inline]
-    pub unsafe fn insert_pair(
-        this: *mut Self,
-        __p: *mut PairInstanceTypeTree,
-    ) -> pair<MapIteratorInstanceTypeTreeInstanceTypeTree, bool> {
-        pair::<MapIteratorInstanceTypeTreeInstanceTypeTree, bool>::from_pair::<
-            __tree_iterator<
-                ValueTypeInstanceTypeTreeInstanceTypeTree,
-                *mut __tree_node<ValueTypeInstanceTypeTreeInstanceTypeTree, PairInstanceTypeTree>,
-            >,
-        >(TreeInstanceTypeTreeInstanceTypeTree::__emplace_unique_instance_type_tree(
-            &raw mut (*this).__tree,
-            __p,
-        ))
-    }
-
-    #[inline]
     pub unsafe fn erase_tree_iterator(
         this: *mut Self,
         __p: MapIteratorInstanceTypeTreeInstanceTypeTree,
@@ -112,10 +148,7 @@ impl MapInstanceTypeTree {
         MapIteratorInstanceTypeTreeInstanceTypeTree::from___value_type(
             TreeInstanceTypeTreeInstanceTypeTree::erase_instance_type_tree(
                 &raw mut (*this).__tree,
-                __tree_const_iterator::<
-                    ValueTypeInstanceTypeTreeInstanceTypeTree,
-                    *mut __tree_node<ValueTypeInstanceTypeTreeInstanceTypeTree, PairInstanceTypeTree>,
-                >::from___tree_iterator(__p.__i),
+                __tree_const_iterator::from___tree_iterator(__p.__i),
             ),
         )
     }
@@ -135,51 +168,42 @@ impl MapSymbolString {
 
 impl JsonObject {
     #[inline]
-    pub unsafe fn insert_pair(this: *mut Self, __p: *mut pair<string, JsonValue>) -> pair<MapIteratorJsonValue, bool> {
+    pub unsafe fn insert_pair_string_basic_string(
+        this: *mut Self,
+        __p: *mut pair<string, JsonValue>,
+    ) -> pair<MapIteratorJsonValue, bool> {
         pair::<MapIteratorJsonValue, bool>::from_pair::<
             __tree_iterator<__value_type<string, JsonValue>, *mut TreeNodeJsonValue>,
-        >(TreeJsonValue::__emplace_unique::<
-            *mut pair<string, JsonValue>,
+        >(TreeJsonValue::__emplace_unique_6::<
             pair<string, JsonValue>,
+            _,
             unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
         >(&raw mut (*this).__tree, __p))
     }
 
     #[inline]
     pub unsafe fn find_less_i8(this: *const Self, __k: *const [i8; 7]) -> MapConstIteratorJsonValue {
-        MapConstIteratorJsonValue::from___value_type(TreeJsonValue::find_value_type(&raw const (*this).__tree, __k))
+        MapConstIteratorJsonValue::from___value_type(TreeJsonValue::find_string_value_type(
+            &raw const (*this).__tree,
+            __k,
+        ))
     }
 
     pub unsafe fn index_json_value(this: *mut Self, __k: *mut string) -> *mut JsonValue {
-        &raw mut (*__tree_iterator::<__value_type<string, JsonValue>, *mut TreeNodeJsonValue>::arrow(
-            &TreeJsonValue::__emplace_unique_tuple::<
+        &raw mut (*__tree_iterator::arrow(
+            &TreeJsonValue::__emplace_unique_tuple_tuple::<
                 tuple_1_2<*mut string>,
                 unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
                 *mut string,
             >(
                 &raw mut (*this).__tree,
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_move::<*mut string, tuple_1_2<*mut string>, string>(__k),
+                &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
         ))
         .second
-    }
-}
-
-impl MapStringBasicStringDefinitionLocation {
-    #[inline]
-    pub unsafe fn insert_pair(
-        this: *mut Self,
-        __p: *mut pair<DefinitionLocation, string>,
-    ) -> pair<MapIteratorStringBasicStringDefinitionLocation, bool> {
-        pair::<MapIteratorStringBasicStringDefinitionLocation, bool>::from_pair::<
-            __tree_iterator<__value_type<DefinitionLocation, string>, *mut TreeNodeStringBasicStringDefinitionLocation>,
-        >(TreeStringBasicStringDefinitionLocation::__emplace_unique_definition_location(
-            &raw mut (*this).__tree,
-            __p,
-        ))
     }
 }
 
@@ -187,47 +211,6 @@ impl MapClassType {
     #[inline]
     pub unsafe fn count_string(this: *const Self, __k: *const string) -> usize {
         TreeClassType::__count_unique_string_value_type(&raw const (*this).__tree, __k)
-    }
-}
-
-impl MapStringBasicStringString {
-    #[inline]
-    pub unsafe fn contains(this: *const Self, __k: *const string) -> bool {
-        ne_tree_const_iterator::<string, string, TreeNodeStringConst>(Self::find_string(this, __k), Self::end_2(this))
-    }
-
-    pub unsafe fn index_copy_string_basic_string_string(this: *mut Self, __k: *const string) -> *mut string {
-        &raw mut (*__tree_iterator::<__value_type<string, string>, *mut TreeNodeStringConst>::arrow(
-            &TreeStringBasicStringString::__emplace_unique_tuple::<
-                tuple_1<*const string>,
-                UniquePtrStringValueTypeString,
-                *const string,
-            >(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_9::<*const string, tuple_1<*const string>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-
-    pub unsafe fn index_string(this: *mut Self, __k: *mut string) -> *mut string {
-        &raw mut (*__tree_iterator::<__value_type<string, string>, *mut TreeNodeStringConst>::arrow(
-            &TreeStringBasicStringString::__emplace_unique_tuple::<
-                tuple_1_2<*mut string>,
-                UniquePtrStringValueTypeString,
-                *mut string,
-            >(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_move::<*mut string, tuple_1_2<*mut string>, string>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
     }
 }
 
@@ -346,9 +329,9 @@ impl rt::Destroy for MapPublishDiagnosticsNotification {
 }
 
 impl MapStringBasicStringExternMacro {
-    pub unsafe fn at_k(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
+    pub unsafe fn at_value_extern_macro(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
         let __child = TreeStringBasicStringExternMacro::__find_equal_mut_8::<
-            *const ExternMacro,
+            _,
             MapValueCompareStringVoidExternMacro,
             LazySynthThreeWayComparatorStringBasicStringExternMacro,
         >(&raw mut (*this).__tree, __k)
@@ -360,7 +343,7 @@ impl MapStringBasicStringExternMacro {
             };
         }
         &raw mut (*TreeNodeStringBasicStringExternMacro::__get_value(__static_fancy_pointer_cast::<
-            __tree_node_base,
+            _,
             TreeNodeStringBasicStringExternMacro,
         >(*__child)))
         .second
@@ -376,11 +359,8 @@ impl MapVisitResult {
                 return rt::nothing();
             };
         }
-        &raw const (*TreeNodeVisitResult::__get_value(__static_fancy_pointer_cast::<
-            __tree_node_base,
-            TreeNodeVisitResult,
-        >(*__child)))
-        .second
+        &raw const (*TreeNodeVisitResult::__get_value(__static_fancy_pointer_cast::<_, TreeNodeVisitResult>(*__child)))
+            .second
     }
 }
 
@@ -390,7 +370,7 @@ impl MultimapInstanceTypeTree {
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, __p: *mut PairI32ConstInstanceTypeTree) -> MapIteratorInstanceTypeTreeI32 {
-        MapIteratorInstanceTypeTreeI32::from___value_type(TreeInstanceTypeTreeI32::__emplace_multi(
+        MapIteratorInstanceTypeTreeI32::from___value_type(TreeInstanceTypeTreeI32::__emplace_multi_i32(
             &raw mut (*this).__tree,
             __p,
         ))

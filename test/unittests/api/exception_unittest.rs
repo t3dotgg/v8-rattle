@@ -4,19 +4,18 @@
 //
 // From test/unittests/api/exception-unittest.cc
 
+use std::ptr;
 use crate::imports::strcmp;
 use crate::include::v8_message;
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{GarbageCollectionType, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value, undefined};
@@ -24,7 +23,7 @@ use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrAPIExceptionTestExceptionMessageDoesNotKeepContextAliveTest,
@@ -36,7 +35,7 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{add_str, add_str_string, string, strstr};
+use crate::lib::string::{add_str, add_string, string, strstr};
 use crate::lib::string_view::string_view;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::logging::check;
@@ -89,8 +88,8 @@ impl APIExceptionTest {
         let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::get_isolate(info)));
         TestWithIsolate::try_run_js_isolate(
             FunctionCallbackInfo::<Value>::get_isolate(info),
-            MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            MaybeLocal::to_local_checked(&mut Value::to_string(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
             )),
         );
@@ -100,20 +99,20 @@ impl APIExceptionTest {
     pub unsafe fn c_catcher(info: *const FunctionCallbackInfo<Value>) {
         check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
         if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            ReturnValue::<Value>::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), false);
+            ReturnValue::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), false);
             return;
         }
         let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::get_isolate(info)));
         rt::object!(try_catch = TryCatch::construct(FunctionCallbackInfo::<Value>::get_isolate(info)));
         let result = TestWithIsolate::try_run_js_isolate(
             FunctionCallbackInfo::<Value>::get_isolate(info),
-            MaybeLocal::<String>::to_local_checked(&mut Value::to_string(
-                Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
+            MaybeLocal::to_local_checked(&mut Value::to_string(
+                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
             )),
         );
         check!(!TryCatch::has_caught(try_catch) || result.is_empty(), c"!try_catch.HasCaught() || result.IsEmpty()");
-        ReturnValue::<Value>::set_bool(
+        ReturnValue::set_bool(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
             TryCatch::has_caught(try_catch),
         );
@@ -133,7 +132,7 @@ pub struct APIExceptionTestVtable {
 
 pub static API_EXCEPTION_TEST_VTABLE: rt::Const<(rt::VTable<APIExceptionTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestVtable {
         destroy: APIExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -156,7 +155,7 @@ pub struct ScopedExposeGc {
 impl ScopedExposeGc {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { was_exposed: V8_FLAGS.expose_gc.to_bool() };
+        let this = Self { was_exposed: V8_FLAGS.expose_gc.to_value() };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).expose_gc, true);
         this
     }
@@ -191,27 +190,25 @@ impl APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest {
             let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let context = Context::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
-                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                std::ptr::null_mut::<MicrotaskQueue>(),
-                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                ptr::null_mut(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+                ptr::null_mut(),
+                DeserializeContextDataCallback::new(None, ptr::null_mut()),
+                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
             );
-            PersistentBase::<Context>::reset_with_isolate(
+            PersistentBase::reset_with_isolate(
                 &raw mut weak_context.base,
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const context,
             );
-            PersistentBase::<Context>::set_weak(&raw mut weak_context.base);
+            PersistentBase::set_weak(&raw mut weak_context.base);
             rt::object!(context_scope = ContextScope::construct(context));
             rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             Isolate::throw_exception(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Local::<Value>::from_local_primitive(undefined(TestWithIsolate::isolate(
-                    this as *const TestWithIsolate,
-                ))),
+                Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
             );
         }
         Isolate::request_garbage_collection_for_testing(
@@ -222,7 +219,7 @@ impl APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(weak_context.base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(weak_context.base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -238,7 +235,7 @@ impl APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         79,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -260,7 +257,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExceptionMessageDoesNotKeepContextAlive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 62), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 62), UniquePtrAPIExceptionTestExceptionMessageDoesNotKeepContextAliveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest>, UniquePtrAPIExceptionTestExceptionMessageDoesNotKeepContextAliveTest>(TestFactoryImpl::<APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest>::new_api_exception_test_exception_message_does_not_keep_context_alive_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExceptionMessageDoesNotKeepContextAlive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 62), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 62), UniquePtrAPIExceptionTestExceptionMessageDoesNotKeepContextAliveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestExceptionMessageDoesNotKeepContextAliveTest>(TestFactoryImpl::<APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest>::new_api_exception_test_exception_message_does_not_keep_context_alive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -293,7 +290,7 @@ pub static API_EXCEPTION_TEST_EXCEPTION_MESSAGE_DOES_NOT_KEEP_CONTEXT_ALIVE_TEST
     rt::VTable<APIExceptionTestExceptionMessageDoesNotKeepContextAliveTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestExceptionMessageDoesNotKeepContextAliveTestVtable {
         destroy: APIExceptionTestExceptionMessageDoesNotKeepContextAliveTest::destroy,
         delete: |p0| unsafe {
@@ -318,13 +315,13 @@ impl APIExceptionTestTryCatchCustomExceptionTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -336,7 +333,7 @@ impl APIExceptionTestTryCatchCustomExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -352,7 +349,7 @@ impl APIExceptionTestTryCatchCustomExceptionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         90,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -371,23 +368,17 @@ impl APIExceptionTestTryCatchCustomExceptionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(&mut Value::equals(
-                        Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-                            Local::<Object>::arrow(&MaybeLocal::<Object>::to_local_checked(&mut Value::to_object(
-                                Local::<Value>::arrow(&TryCatch::exception(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(Maybe::from_just_move(&mut Value::equals(
+                        Local::arrow(&MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
+                            Local::arrow(&MaybeLocal::to_local_checked(&mut Value::to_object(
+                                Local::arrow(&TryCatch::exception(try_catch)),
                                 context
                             ))),
                             context,
-                            Local::<Value>::from_local(TestWithIsolate::new_string(
-                                this as *mut TestWithIsolate,
-                                c"a".as_ptr()
-                            ))
+                            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"a".as_ptr()))
                         ))),
                         context,
-                        Local::<Value>::from_local(TestWithIsolate::new_string(
-                            this as *mut TestWithIsolate,
-                            c"b".as_ptr()
-                        ))
+                        Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"b".as_ptr()))
                     ))),
                     expected_result: true
                 }
@@ -404,7 +395,7 @@ impl APIExceptionTestTryCatchCustomExceptionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         97,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"try_catch.Exception() ->ToObject(context) .ToLocalChecked() ->Get(context, NewString(\"a\")) .ToLocalChecked() ->Equals(context, NewString(\"b\")) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -420,7 +411,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_CUSTOM_EXCEPTION_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_api_exception_test_try_catch_custom_exception_test_test_info() {
     *API_EXCEPTION_TEST_TRY_CATCH_CUSTOM_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchCustomException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 82), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 82), UniquePtrAPIExceptionTestTryCatchCustomExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestTryCatchCustomExceptionTest>, UniquePtrAPIExceptionTestTryCatchCustomExceptionTest>(TestFactoryImpl::<APIExceptionTestTryCatchCustomExceptionTest>::new_api_exception_test_try_catch_custom_exception_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchCustomException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 82), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 82), UniquePtrAPIExceptionTestTryCatchCustomExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestTryCatchCustomExceptionTest>(TestFactoryImpl::<APIExceptionTestTryCatchCustomExceptionTest>::new_api_exception_test_try_catch_custom_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -450,7 +441,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_CUSTOM_EXCEPTION_TEST_VTABLE: rt::Const<
     rt::VTable<APIExceptionTestTryCatchCustomExceptionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestTryCatchCustomExceptionTestVtable {
         destroy: APIExceptionTestTryCatchCustomExceptionTest::destroy,
         delete: |p0| unsafe {
@@ -492,7 +483,7 @@ impl TryCatchNestedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -508,7 +499,7 @@ impl TryCatchNestedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             107,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -527,7 +518,7 @@ impl TryCatchNestedTest {
         } else {
             Isolate::throw_exception(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"E1".as_ptr())),
+                Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"E1".as_ptr())),
             );
         }
     }
@@ -542,7 +533,7 @@ impl TryCatchNestedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -558,7 +549,7 @@ impl TryCatchNestedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             119,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -594,7 +585,7 @@ pub struct TryCatchNestedTestVtable {
 pub static TRY_CATCH_NESTED_TEST_VTABLE: rt::Const<(rt::VTable<TryCatchNestedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TryCatchNestedTestVtable {
             destroy: TryCatchNestedTest::destroy,
             delete: |p0| unsafe {
@@ -619,13 +610,13 @@ impl TryCatchNestedTestTryCatchNestedTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
@@ -636,7 +627,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -652,7 +643,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             136,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -671,7 +662,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
                     rt::temp!(t, Utf8Value);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare::<i32, _>(
                         &raw mut gtest_ar,
                         c"0".as_ptr(),
                         c"strcmp(*v8::String::Utf8Value(isolate(), try_catch.Exception()), \"E1\")".as_ptr(),
@@ -716,7 +707,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -732,7 +723,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             146,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -751,7 +742,7 @@ impl TryCatchNestedTestTryCatchNestedTest {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
                     rt::temp!(t, Utf8Value);
-                    EqHelper::compare::<i32, i32>(
+                    EqHelper::compare::<i32, _>(
                         &raw mut gtest_ar,
                         c"0".as_ptr(),
                         c"strcmp(*v8::String::Utf8Value(isolate(), try_catch.Exception()), \"E2\")".as_ptr(),
@@ -795,7 +786,7 @@ pub static TRY_CATCH_NESTED_TEST_TRY_CATCH_NESTED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_try_catch_nested_test_try_catch_nested_test_test_info() {
     *TRY_CATCH_NESTED_TEST_TRY_CATCH_NESTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TryCatchNestedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_try_catch_nested_test(), SuiteApiResolver::<TryCatchNestedTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 127), SuiteApiResolver::<TryCatchNestedTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 127), UniquePtrTryCatchNestedTestTryCatchNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TryCatchNestedTestTryCatchNestedTest>, UniquePtrTryCatchNestedTestTryCatchNestedTest>(TestFactoryImpl::<TryCatchNestedTestTryCatchNestedTest>::new_try_catch_nested_test_try_catch_nested_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TryCatchNestedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchNested".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_try_catch_nested_test(), SuiteApiResolver::<TryCatchNestedTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 127), SuiteApiResolver::<TryCatchNestedTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 127), UniquePtrTryCatchNestedTestTryCatchNestedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTryCatchNestedTestTryCatchNestedTest>(TestFactoryImpl::<TryCatchNestedTestTryCatchNestedTest>::new_try_catch_nested_test_try_catch_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -825,7 +816,7 @@ pub static TRY_CATCH_NESTED_TEST_TRY_CATCH_NESTED_TEST_VTABLE: rt::Const<(
     rt::VTable<TryCatchNestedTestTryCatchNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TryCatchNestedTestTryCatchNestedTestVtable {
         destroy: TryCatchNestedTestTryCatchNestedTest::destroy,
         delete: |p0| unsafe {
@@ -850,13 +841,13 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -865,7 +856,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(!TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -881,7 +872,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         159,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -901,7 +892,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -917,7 +908,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         161,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -941,7 +932,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(!TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -957,7 +948,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         167,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -980,7 +971,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -996,7 +987,7 @@ impl APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         172,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1019,7 +1010,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_FINALLY_USING_TRY_CATCH_HANDLER_TEST_TES
 
 pub unsafe fn start_api_exception_test_try_catch_finally_using_try_catch_handler_test_test_info() {
     *API_EXCEPTION_TEST_TRY_CATCH_FINALLY_USING_TRY_CATCH_HANDLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchFinallyUsingTryCatchHandler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 153), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 153), UniquePtrAPIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest>, UniquePtrAPIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest>(TestFactoryImpl::<APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest>::new_api_exception_test_try_catch_finally_using_try_catch_handler_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchFinallyUsingTryCatchHandler".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 153), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 153), UniquePtrAPIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest>(TestFactoryImpl::<APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest>::new_api_exception_test_try_catch_finally_using_try_catch_handler_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1051,7 +1042,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_FINALLY_USING_TRY_CATCH_HANDLER_TEST_VTA
     rt::VTable<APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTestVtable {
         destroy: APIExceptionTestTryCatchFinallyUsingTryCatchHandlerTest::destroy,
         delete: |p0| unsafe {
@@ -1076,13 +1067,13 @@ impl APIExceptionTestTryFinallyMessageTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
@@ -1097,7 +1088,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -1113,7 +1104,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             192,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1133,7 +1124,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!message.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(!message.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -1149,7 +1140,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             194,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1166,13 +1157,13 @@ impl APIExceptionTestTryFinallyMessageTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"2".as_ptr(),
                     c"message->GetLineNumber(context).FromJust()".as_ptr(),
                     &2,
-                    &Maybe::<i32>::from_just_move(&mut v8_message::Message::get_line_number(
-                        Local::<v8_message::Message>::arrow(&raw const message),
+                    &Maybe::from_just_move(&mut v8_message::Message::get_line_number(
+                        Local::arrow(&raw const message),
                         context,
                     )),
                 );
@@ -1206,7 +1197,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -1222,7 +1213,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             211,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1242,7 +1233,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(!message.base.base.is_empty()),
+                        assertion_result: AssertionResult::from_bool_2(!message.base.base.is_empty()),
                         expected_result: true
                     }
                 );
@@ -1258,7 +1249,7 @@ impl APIExceptionTestTryFinallyMessageTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             213,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1275,13 +1266,13 @@ impl APIExceptionTestTryFinallyMessageTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare::<i32, _>(
                     &raw mut gtest_ar,
                     c"6".as_ptr(),
                     c"message->GetLineNumber(context).FromJust()".as_ptr(),
                     &6,
-                    &Maybe::<i32>::from_just_move(&mut v8_message::Message::get_line_number(
-                        Local::<v8_message::Message>::arrow(&raw const message),
+                    &Maybe::from_just_move(&mut v8_message::Message::get_line_number(
+                        Local::arrow(&raw const message),
                         context,
                     )),
                 );
@@ -1311,7 +1302,7 @@ pub static API_EXCEPTION_TEST_TRY_FINALLY_MESSAGE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_api_exception_test_try_finally_message_test_test_info() {
     *API_EXCEPTION_TEST_TRY_FINALLY_MESSAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryFinallyMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 175), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 175), UniquePtrAPIExceptionTestTryFinallyMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestTryFinallyMessageTest>, UniquePtrAPIExceptionTestTryFinallyMessageTest>(TestFactoryImpl::<APIExceptionTestTryFinallyMessageTest>::new_api_exception_test_try_finally_message_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryFinallyMessage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 175), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 175), UniquePtrAPIExceptionTestTryFinallyMessageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestTryFinallyMessageTest>(TestFactoryImpl::<APIExceptionTestTryFinallyMessageTest>::new_api_exception_test_try_finally_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1341,7 +1332,7 @@ pub static API_EXCEPTION_TEST_TRY_FINALLY_MESSAGE_TEST_VTABLE: rt::Const<(
     rt::VTable<APIExceptionTestTryFinallyMessageTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestTryFinallyMessageTestVtable {
         destroy: APIExceptionTestTryFinallyMessageTest::destroy,
         delete: |p0| unsafe {
@@ -1371,23 +1362,20 @@ pub struct APIExceptionTestTryCatchInTryFinallyTest {
 impl APIExceptionTestTryCatchInTryFinallyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
+            Local::arrow(&raw const templ) as *mut Template,
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"CCatcher".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(APIExceptionTest::c_catcher),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -1396,13 +1384,13 @@ impl APIExceptionTestTryCatchInTryFinallyTest {
         );
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(templ),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(templ),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let result = TestWithIsolate::run_js(
@@ -1413,9 +1401,7 @@ impl APIExceptionTestTryCatchInTryFinallyTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Value::is_true(Local::<Value>::arrow(
-                        &raw const result
-                    ))),
+                    assertion_result: AssertionResult::from_bool_2(Value::is_true(Local::arrow(&raw const result))),
                     expected_result: true
                 }
             );
@@ -1431,7 +1417,7 @@ impl APIExceptionTestTryCatchInTryFinallyTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         240,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1453,7 +1439,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_IN_TRY_FINALLY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_api_exception_test_try_catch_in_try_finally_test_test_info() {
     *API_EXCEPTION_TEST_TRY_CATCH_IN_TRY_FINALLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchInTryFinally".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 225), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 225), UniquePtrAPIExceptionTestTryCatchInTryFinallyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestTryCatchInTryFinallyTest>, UniquePtrAPIExceptionTestTryCatchInTryFinallyTest>(TestFactoryImpl::<APIExceptionTestTryCatchInTryFinallyTest>::new_api_exception_test_try_catch_in_try_finally_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchInTryFinally".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 225), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 225), UniquePtrAPIExceptionTestTryCatchInTryFinallyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestTryCatchInTryFinallyTest>(TestFactoryImpl::<APIExceptionTestTryCatchInTryFinallyTest>::new_api_exception_test_try_catch_in_try_finally_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1490,7 +1476,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_IN_TRY_FINALLY_TEST_VTABLE: rt::Const<(
     rt::VTable<APIExceptionTestTryCatchInTryFinallyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestTryCatchInTryFinallyTestVtable {
         destroy: APIExceptionTestTryCatchInTryFinallyTest::destroy,
         delete: |p0| unsafe {
@@ -1513,23 +1499,20 @@ pub struct APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest 
 impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let templ = ObjectTemplate::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::<FunctionTemplate>::new(),
-        );
+        let templ = ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
         Template::set_isolate(
-            Local::<ObjectTemplate>::arrow(&raw const templ) as *mut Template,
+            Local::arrow(&raw const templ) as *mut Template,
             TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"CEvaluate".as_ptr(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(APIExceptionTest::c_evaluate),
-                Local::<Data>::new(),
-                Local::<Signature>::new(),
+                Local::new(),
+                Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                std::ptr::null::<CFunction>(),
+                ptr::null(),
                 0,
                 0,
                 0,
@@ -1538,13 +1521,13 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
         );
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::from_local(templ),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::from_local(templ),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
@@ -1556,7 +1539,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -1572,7 +1555,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         256,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1591,7 +1574,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!TryCatch::message(try_catch).base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!TryCatch::message(try_catch).base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -1607,7 +1590,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         257,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1630,7 +1613,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(*exception_value, \"1\")".as_ptr(),
@@ -1664,7 +1647,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                    assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                     expected_result: true
                 }
             );
@@ -1680,7 +1663,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         267,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1699,7 +1682,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!TryCatch::message(try_catch).base.base.is_empty()),
+                    assertion_result: AssertionResult::from_bool_2(!TryCatch::message(try_catch).base.base.is_empty()),
                     expected_result: true
                 }
             );
@@ -1715,7 +1698,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                         268,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1738,7 +1721,7 @@ impl APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"strcmp(*finally_exception_value, \"2\")".as_ptr(),
@@ -1772,7 +1755,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_FINALLY_STORES_MESSAGE_USING_TRY_CATCH_H
 
 pub unsafe fn start_api_exception_test_try_catch_finally_stores_message_using_try_catch_handler_test_test_info() {
     *API_EXCEPTION_TEST_TRY_CATCH_FINALLY_STORES_MESSAGE_USING_TRY_CATCH_HANDLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchFinallyStoresMessageUsingTryCatchHandler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 243), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 243), UniquePtrAPIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest>, UniquePtrAPIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest>(TestFactoryImpl::<APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest>::new_api_exception_test_try_catch_finally_stores_message_using_try_catch_handler_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryCatchFinallyStoresMessageUsingTryCatchHandler".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 243), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 243), UniquePtrAPIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest>(TestFactoryImpl::<APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest>::new_api_exception_test_try_catch_finally_stores_message_using_try_catch_handler_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1805,7 +1788,7 @@ pub static API_EXCEPTION_TEST_TRY_CATCH_FINALLY_STORES_MESSAGE_USING_TRY_CATCH_H
     rt::VTable<APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTestVtable {
         destroy: APIExceptionTestTryCatchFinallyStoresMessageUsingTryCatchHandlerTest::destroy,
         delete: |p0| unsafe {
@@ -1828,11 +1811,11 @@ pub unsafe fn print_stack_callback(info: *const FunctionCallbackInfo<Value>) {
     );
     {
         rt::temp!(t, string);
-        ReturnValue::<Value>::set_local::<String>(
+        ReturnValue::set_local(
             &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
                 FunctionCallbackInfo::<Value>::get_isolate(info),
-                string::c_str({
+                string::c_str_i8({
                     ostringstream::str(t.p(), out);
                     t.live()
                 }),
@@ -1855,13 +1838,13 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
         let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
             TestWithIsolate::isolate(this as *const TestWithIsolate),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            ptr::null_mut(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
+            ptr::null_mut(),
+            DeserializeContextDataCallback::new(None, ptr::null_mut()),
+            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
         // Build a ConsString close to String::MAX_LENGTH without flattening 512MB.
@@ -1873,27 +1856,27 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 to_string(t.p(), String::MAX_LENGTH - 10);
                 t.live()
             });
-            add_str_string(&raw mut make_name, t_2.live(), c")".as_ptr());
+            add_string(&raw mut make_name, t_2.live(), c")".as_ptr());
         }
         let _make_name = rt::guard(&raw mut make_name);
         let huge_name =
-            TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str(&raw const make_name)).as_string();
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, string::c_str_i8(&raw const make_name)).as_string();
         // 1. Native/API JSFunction with an overflowing NativeCodeFunctionSourceString
         // ("function " + name + "() { [native code] }").
-        let api_fn = MaybeLocal::<Function>::to_local_checked(&mut Function::make(
+        let api_fn = MaybeLocal::to_local_checked(&mut Function::make(
             context,
             Some(print_stack_callback),
-            Local::<Data>::new(),
+            Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
         ));
-        Function::set_name(Local::<Function>::arrow(&raw const api_fn), huge_name);
-        Maybe::<bool>::from_just_move(&mut Object::set(
-            Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
+        Function::set_name(Local::arrow(&raw const api_fn), huge_name);
+        Maybe::from_just_move(&mut Object::set(
+            Local::arrow(&Context::global(Local::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"apiFn".as_ptr())),
-            Local::<Value>::from_local_function(api_fn),
+            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"apiFn".as_ptr())),
+            Local::from_local_function(api_fn),
         ));
         // Function.prototype.toString throws range_error.
         {
@@ -1902,7 +1885,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"apiFn.toString()".as_ptr())
                                 .is_empty()
                         ),
@@ -1921,7 +1904,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             304,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1940,7 +1923,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -1956,7 +1939,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             305,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1979,7 +1962,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TestWithIsolate::try_run_js(
                                 this as *mut TestWithIsolate,
                                 c"Promise.prototype.then.call(apiFn)".as_ptr()
@@ -2001,7 +1984,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             311,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2020,7 +2003,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -2036,7 +2019,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             312,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2063,7 +2046,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"strstr(*msg, \"[object Function]\")".as_ptr(),
-                    &std::ptr::null_mut::<rt::c_void>(),
+                    &ptr::null_mut::<rt::c_void>(),
                     &strstr(Utf8Value::deref_mut(msg), c"[object Function]".as_ptr()),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2137,8 +2120,8 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 Local::<Data>::new()
             )
         );
-        MaybeLocal::<Value>::to_local_checked(&mut Script::run(
-            Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
+        MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(
+            Local::arrow(&MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
                 context,
                 TestWithIsolate::new_string(
                     this as *mut TestWithIsolate,
@@ -2155,7 +2138,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TestWithIsolate::try_run_js(
                                 this as *mut TestWithIsolate,
                                 c"frames[0].getEvalOrigin()".as_ptr()
@@ -2177,7 +2160,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             339,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2196,7 +2179,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -2212,7 +2195,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             340,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2234,7 +2217,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"frames[0].toString()".as_ptr())
                                 .is_empty()
                         ),
@@ -2253,7 +2236,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             344,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2272,7 +2255,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -2288,7 +2271,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             345,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2310,7 +2293,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(
+                        assertion_result: AssertionResult::from_bool_2(
                             TestWithIsolate::try_run_js(
                                 this as *mut TestWithIsolate,
                                 c"Error.stackTraceLimit = 1; evalFn('new Error()').stack".as_ptr()
@@ -2332,7 +2315,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             351,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2352,7 +2335,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(TryCatch::has_caught(try_catch)),
+                        assertion_result: AssertionResult::from_bool_2(TryCatch::has_caught(try_catch)),
                         expected_result: true
                     }
                 );
@@ -2368,7 +2351,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                             TestPartResultType::NonFatalFailure,
                             string_view::of(c"../../test/unittests/api/exception-unittest.cc"),
                             352,
-                            string::to_string_view({
+                            string::to_basic_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2399,7 +2382,7 @@ impl APIExceptionTestHugeFunctionNameOverflowTest {
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"strstr(*printed_utf8, \"<error>\")".as_ptr(),
-                &std::ptr::null_mut::<rt::c_void>(),
+                &ptr::null_mut::<rt::c_void>(),
                 &strstr(Utf8Value::deref_mut(printed_utf8), c"<error>".as_ptr()),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2427,7 +2410,7 @@ pub static API_EXCEPTION_TEST_HUGE_FUNCTION_NAME_OVERFLOW_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_api_exception_test_huge_function_name_overflow_test_test_info() {
     *API_EXCEPTION_TEST_HUGE_FUNCTION_NAME_OVERFLOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HugeFunctionNameOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 284), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 284), UniquePtrAPIExceptionTestHugeFunctionNameOverflowTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<APIExceptionTestHugeFunctionNameOverflowTest>, UniquePtrAPIExceptionTestHugeFunctionNameOverflowTest>(TestFactoryImpl::<APIExceptionTestHugeFunctionNameOverflowTest>::new_api_exception_test_huge_function_name_overflow_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HugeFunctionNameOverflow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_api_exception_test(), SuiteApiResolver::<APIExceptionTest>::get_set_up_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 284), SuiteApiResolver::<APIExceptionTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/exception-unittest.cc".as_ptr(), 284), UniquePtrAPIExceptionTestHugeFunctionNameOverflowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAPIExceptionTestHugeFunctionNameOverflowTest>(TestFactoryImpl::<APIExceptionTestHugeFunctionNameOverflowTest>::new_api_exception_test_huge_function_name_overflow_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2458,7 +2441,7 @@ pub static API_EXCEPTION_TEST_HUGE_FUNCTION_NAME_OVERFLOW_TEST_VTABLE: rt::Const
     rt::VTable<APIExceptionTestHugeFunctionNameOverflowTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: APIExceptionTestHugeFunctionNameOverflowTestVtable {
         destroy: APIExceptionTestHugeFunctionNameOverflowTest::destroy,
         delete: |p0| unsafe {

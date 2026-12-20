@@ -4,6 +4,7 @@
 //
 // From test/common/node-observer-tester.h
 
+use std::ptr;
 use crate::lib::functional::{__policy_storage, function, function_4};
 use crate::src::base::logging::check;
 use crate::src::compiler::node::Node;
@@ -22,19 +23,22 @@ impl ObserveNodeScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, node_observer: *mut NodeObserver) -> Self {
         let this = Self { isolate };
+        rt::dcheck!(!this.isolate.is_null());
+        rt::dcheck!(Isolate::node_observer(this.isolate).is_null());
         Isolate::set_node_observer(this.isolate, node_observer);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!(!Isolate::node_observer((*this).isolate).is_null());
         // Checks that the code wrapped by %ObserveNode() was actually compiled in
         // the test.
         check!(
             NodeObserver::has_observed_changes(Isolate::node_observer((*this).isolate)),
             c"isolate_->node_observer()->has_observed_changes()"
         );
-        Isolate::set_node_observer((*this).isolate, std::ptr::null_mut::<NodeObserver>());
+        Isolate::set_node_observer((*this).isolate, ptr::null_mut());
     }
 }
 
@@ -54,23 +58,21 @@ impl CreationObserver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
-        function::<*const __policy_storage, *const Node>::destroy(&raw mut (*this).handler);
+        function::destroy(&raw mut (*this).handler);
         NodeObserver::destroy(this as *mut NodeObserver);
     }
 
     #[inline]
     pub unsafe fn new(handler: *mut function<*const __policy_storage, *const Node>) -> Self {
-        let mut this = Self {
-            base: NodeObserver::new(),
-            handler: function::<*const __policy_storage, *const Node>::new_copy(handler),
-        };
+        let mut this = Self { base: NodeObserver::new(), handler: function::new_copy(handler) };
         this.base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
+        // DCHECK(handler);
         this
     }
 
     #[inline]
     pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::<*const __policy_storage, *const Node>::call_2(&raw const (*this).handler, node);
+        function::call_2(&raw const (*this).handler, node);
         NodeObserverObservation::Stop
     }
 }
@@ -86,7 +88,7 @@ pub struct CreationObserverVtable {
 
 pub static CREATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<CreationObserverVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CreationObserverVtable {
         destroy: CreationObserver::destroy,
         delete: |p0| unsafe {
@@ -112,8 +114,8 @@ impl ModificationObserver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
-        function_4::<*const Node, *const ObservableNodeState, i32>::destroy(&raw mut (*this).on_changed_handler);
-        function::<*const __policy_storage, *const Node>::destroy(&raw mut (*this).on_created_handler);
+        function_4::destroy(&raw mut (*this).on_changed_handler);
+        function::destroy(&raw mut (*this).on_created_handler);
         NodeObserver::destroy(this as *mut NodeObserver);
     }
 
@@ -125,14 +127,15 @@ impl ModificationObserver {
     ) {
         *(this as *mut NodeObserver) = NodeObserver::new();
         (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
-        (*this).on_created_handler = function::<*const __policy_storage, *const Node>::new_copy(on_created_handler);
-        (*this).on_changed_handler =
-            function_4::<*const Node, *const ObservableNodeState, i32>::new_copy(on_changed_handler);
+        (*this).on_created_handler = function::new_copy(on_created_handler);
+        (*this).on_changed_handler = function_4::new_copy(on_changed_handler);
+        // DCHECK(on_created_handler);
+        // DCHECK(on_changed_handler);
     }
 
     #[inline]
     pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::<*const __policy_storage, *const Node>::call_2(&raw const (*this).on_created_handler, node);
+        function::call_2(&raw const (*this).on_created_handler, node);
         NodeObserverObservation::Continue
     }
 
@@ -169,7 +172,7 @@ impl rt::Destroy for ModificationObserver {
 pub static MODIFICATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<ModificationObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ModificationObserverVtable {
             destroy: ModificationObserver::destroy,
             delete: |p0| unsafe {

@@ -4,6 +4,8 @@
 //
 // From src/base/timezone-cache.h
 
+use std::ptr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimezoneCache {
@@ -94,7 +96,7 @@ pub struct TimezoneCacheVtable {
 
 pub static TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<TimezoneCacheVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TimezoneCacheVtable {
         local_timezone: |p0, p1| rt::pure_virtual(),
         daylight_savings_offset: |p0, p1| rt::pure_virtual(),

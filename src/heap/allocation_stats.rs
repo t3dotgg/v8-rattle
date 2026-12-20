@@ -6,6 +6,8 @@
 
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::src::heap::base_page::BasePage;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::OBJECT_ALIGNMENT8_GB_HEAP, src::copies::base::macros::is_aligned_usize_isize};
 
 /// An abstraction of the accounting statistics of a page-structured space.
 ///
@@ -30,22 +32,22 @@ pub struct AllocationStats {
 impl AllocationStats {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).capacity = atomic::<usize, AtomicBaseTrue<usize>>::new();
-        (*this).size = atomic::<usize, AtomicBaseTrue<usize>>::new();
+        (*this).capacity = atomic::new();
+        (*this).size = atomic::new();
         Self::clear(this);
     }
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, stats: *const Self) -> *mut Self {
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(
+        atomic::assign(
             &raw mut (*this).capacity,
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*stats).capacity.base.base,
                 MEMORY_ORDER_SEQ_CST,
             ),
         );
         (*this).max_capacity = (*stats).max_capacity;
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        __atomic_base::store(
             &raw mut (*this).size.base.base,
             __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*stats).size.base.base),
             MEMORY_ORDER_SEQ_CST,
@@ -56,15 +58,13 @@ impl AllocationStats {
     /// Zero out all the allocation statistics (i.e., no capacity).
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).capacity, 0);
+        atomic::assign(&raw mut (*this).capacity, 0);
         (*this).max_capacity = 0;
         Self::clear_size(this);
     }
 
     #[inline]
-    pub unsafe fn clear_size(this: *mut Self) {
-        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).size, 0);
-    }
+    pub unsafe fn clear_size(this: *mut Self) { atomic::assign(&raw mut (*this).size, 0); }
 
     /// Accessors for the allocation statistics.
     #[inline]
@@ -79,21 +79,41 @@ impl AllocationStats {
 
     #[inline]
     pub unsafe fn increase_allocated_bytes(this: *mut Self, bytes: usize, page: *const BasePage) {
-        AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
+        rt::dcheck!(!false || is_aligned_usize_isize(bytes, OBJECT_ALIGNMENT8_GB_HEAP));
+        AtomicBaseTrue::fetch_add(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
     }
 
     #[inline]
     pub unsafe fn decrease_allocated_bytes(this: *mut Self, bytes: usize, page: *const BasePage) {
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).size.base.base) >= bytes
+        );
+        AtomicBaseTrue::fetch_sub(&raw mut (*this).size.base, bytes, MEMORY_ORDER_SEQ_CST);
     }
 
     #[inline]
     pub unsafe fn decrease_capacity(this: *mut Self, bytes: usize) {
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).capacity.base.base)
+                >= bytes
+        );
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).capacity.base.base)
+                .wrapping_sub(bytes)
+                >= __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).size.base.base)
+        );
         AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).capacity.base, bytes);
     }
 
     #[inline]
     pub unsafe fn increase_capacity(this: *mut Self, bytes: usize) {
+        rt::dcheck!(
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).capacity.base.base)
+                .wrapping_add(bytes)
+                >= __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
+                    &raw const (*this).capacity.base.base
+                )
+        );
         AtomicBaseTrue::<usize>::add_assign(&raw mut (*this).capacity.base, bytes);
         if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).capacity.base.base)
             > (*this).max_capacity

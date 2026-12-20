@@ -27,6 +27,7 @@
 //
 // From test/unittests/objects/weakmaps-unittest.cc
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::{v8_local_handle, v8_object};
 use crate::include::v8_local_handle::Local;
@@ -56,20 +57,18 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::paged_spaces::{PagedSpace, PagedSpaceBase};
-use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase};
+use crate::src::objects::hash_table::{
+    ELEMENTS_START_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase,
+};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
-use crate::src::objects::js_collection::{JSWeakCollection, JSWeakMap};
-use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals_and_context;
 use crate::test_::unittests::heap::heap_utils::{HeapInternalsBase, ManualGCScope, TestWithHeapInternals, WithCppHeap};
@@ -87,10 +86,10 @@ use crate::third_party::googletest::src::googletest::src::gtest::make_and_regist
 pub static NUMBER_OF_WEAK_CALLS: rt::Global<i32> = rt::Global::new(0);
 
 pub unsafe fn weak_pointer_callback(data: *const WeakCallbackInfo<(), rt::c_void>) {
-    let p = WeakCallbackInfo::<(), rt::c_void>::get_parameter(data) as *mut pair<*mut Persistent<Value>, i32>;
+    let p = WeakCallbackInfo::get_parameter(data) as *mut pair<*mut Persistent<Value>, i32>;
     check_eq!(1234, (*p).second, c"1234 == p->second");
     *NUMBER_OF_WEAK_CALLS.p() = (*NUMBER_OF_WEAK_CALLS.p()).wrapping_add(1);
-    PersistentBase::<Value>::reset((*p).first as *mut PersistentBase<Value>);
+    PersistentBase::reset((*p).first as *mut PersistentBase<Value>);
 }
 
 #[repr(C)]
@@ -102,9 +101,7 @@ pub struct WeakMapsTestWeaknessTest {
 impl WeakMapsTestWeaknessTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).incremental_marking, false);
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -116,7 +113,7 @@ impl WeakMapsTestWeaknessTest {
         // Keep global reference to the key.
         let mut key: Handle<Object> = {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 factory,
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::HEADER_SIZE,
@@ -124,20 +121,20 @@ impl WeakMapsTestWeaknessTest {
                 0,
                 AllocationType::Map,
             ));
-            let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
+            let object = DirectHandle::from_handle(Factory::new_js_object_from_map(
                 factory,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            Handle::<Object>::from_handle::<JSObject>(GlobalHandles::create::<JSObject>(global_handles, object.deref()))
+            Handle::<Object>::from_handle(GlobalHandles::create(global_handles, object.deref()))
         };
         check!(!GlobalHandles::is_weak(key.base.location()), c"!global_handles->IsWeak(key.location())");
         // Put two chained entries into weak map.
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 factory,
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::HEADER_SIZE,
@@ -145,46 +142,46 @@ impl WeakMapsTestWeaknessTest {
                 0,
                 AllocationType::Map,
             ));
-            let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
+            let object = DirectHandle::from_handle(Factory::new_js_object_from_map(
                 factory,
                 map,
                 AllocationType::Young,
-                MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
             let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(23), isolate);
             let hash = Object::get_or_create_hash(key.deref_object(), isolate).value();
             JSWeakCollection::set(
                 DirectHandle::<JSWeakCollection>::from_handle_js_weak_map(weakmap),
-                DirectHandle::<Object>::from_handle(key),
-                DirectHandle::<Object>::from_direct_handle_js_object(object),
+                DirectHandle::from_handle(key),
+                DirectHandle::from_direct_handle_js_object(object),
                 hash,
             );
             let object_hash =
                 Object::get_or_create_hash(TaggedObject::from_tagged_impl(object.deref().base.base), isolate).value();
             JSWeakCollection::set(
                 DirectHandle::<JSWeakCollection>::from_handle_js_weak_map(weakmap),
-                DirectHandle::<Object>::from_direct_handle_js_object(object),
-                DirectHandle::<Object>::from_direct_handle_smi(smi),
+                DirectHandle::from_direct_handle_js_object(object),
+                DirectHandle::from_direct_handle_smi(smi),
                 object_hash,
             );
         }
         // Put a symbol key into weak map.
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
-            let symbol = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(factory, AllocationType::Old));
+            let symbol = DirectHandle::from_handle(Factory::new_symbol(factory, AllocationType::Old));
             let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(23), isolate);
             JSWeakCollection::set(
                 DirectHandle::<JSWeakCollection>::from_handle_js_weak_map(weakmap),
-                DirectHandle::<Object>::from_direct_handle_symbol(symbol),
-                DirectHandle::<Object>::from_direct_handle_smi(smi),
+                DirectHandle::from_direct_handle_symbol(symbol),
+                DirectHandle::from_direct_handle_smi(smi),
                 Name::hash(symbol.arrow().arrow().arrow() as *const Name) as i32,
             );
         }
         let _cmp = cmp_eq_impl_i32_2(
             3,
             HashTableBase::number_of_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -206,7 +203,7 @@ impl WeakMapsTestWeaknessTest {
         let _cmp = cmp_eq_impl_i32_2(
             2,
             HashTableBase::number_of_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -216,7 +213,7 @@ impl WeakMapsTestWeaknessTest {
         let _cmp = cmp_eq_impl_i32_2(
             1,
             HashTableBase::number_of_deleted_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -245,7 +242,7 @@ impl WeakMapsTestWeaknessTest {
         let _cmp = cmp_eq_impl_i32_2(
             0,
             HashTableBase::number_of_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -255,7 +252,7 @@ impl WeakMapsTestWeaknessTest {
         let _cmp = cmp_eq_impl_i32_2(
             3,
             HashTableBase::number_of_deleted_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -270,12 +267,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Weakness".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -293,12 +290,10 @@ pub unsafe fn start_test_info() {
                 58,
             ),
             UniquePtrWeakMapsTestWeaknessTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestWeaknessTest>,
-                    UniquePtrWeakMapsTestWeaknessTest,
-                >(
-                    TestFactoryImpl::<WeakMapsTestWeaknessTest>::new_weak_maps_test_weakness_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestWeaknessTest>(TestFactoryImpl::<
+                    WeakMapsTestWeaknessTest,
+                >::new_weak_maps_test_weakness_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -334,7 +329,7 @@ pub struct WeakMapsTestWeaknessTestVtable {
 pub static WEAK_MAPS_TEST_WEAKNESS_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTestWeaknessTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapsTestWeaknessTestVtable {
             destroy: WeakMapsTestWeaknessTest::destroy,
             delete: |p0| unsafe {
@@ -356,9 +351,7 @@ pub struct WeakMapsTestShrinkingTest {
 
 impl WeakMapsTestShrinkingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -368,12 +361,12 @@ impl WeakMapsTestShrinkingTest {
             no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(isolate))
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
+        let weakmap = DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
         // Check initial capacity.
         let _cmp = cmp_eq_impl_i32_2(
             32,
             HashTableBase::capacity(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -383,7 +376,7 @@ impl WeakMapsTestShrinkingTest {
         // Fill up weak map to trigger capacity change.
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
-            let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+            let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
                 factory,
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::HEADER_SIZE,
@@ -392,11 +385,11 @@ impl WeakMapsTestShrinkingTest {
                 AllocationType::Map,
             ));
             for i in 0..32i32 {
-                let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
+                let object = DirectHandle::from_handle(Factory::new_js_object_from_map(
                     factory,
                     map,
                     AllocationType::Young,
-                    MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                    MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                     NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                 ));
                 let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
@@ -405,8 +398,8 @@ impl WeakMapsTestShrinkingTest {
                         .value();
                 JSWeakCollection::set(
                     DirectHandle::<JSWeakCollection>::from_direct_handle_js_weak_map(weakmap),
-                    DirectHandle::<Object>::from_direct_handle_js_object(object),
-                    DirectHandle::<Object>::from_direct_handle_smi(smi),
+                    DirectHandle::from_direct_handle_js_object(object),
+                    DirectHandle::from_direct_handle_smi(smi),
                     object_hash,
                 );
             }
@@ -415,7 +408,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             128,
             HashTableBase::capacity(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -426,7 +419,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             32,
             HashTableBase::number_of_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -436,7 +429,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             0,
             HashTableBase::number_of_deleted_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -447,7 +440,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             0,
             HashTableBase::number_of_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -457,7 +450,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             32,
             HashTableBase::number_of_deleted_elements(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -468,7 +461,7 @@ impl WeakMapsTestShrinkingTest {
         let _cmp = cmp_eq_impl_i32_2(
             32,
             HashTableBase::capacity(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, Tagged<EphemeronHashTable>>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection,
                 ))
                 .arrow() as *const HashTableBase,
@@ -483,12 +476,12 @@ pub static WEAK_MAPS_TEST_SHRINKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_weak_maps_test_shrinking_test_test_info() {
     *WEAK_MAPS_TEST_SHRINKING_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Shrinking".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -506,11 +499,8 @@ pub unsafe fn start_weak_maps_test_shrinking_test_test_info() {
                 132,
             ),
             UniquePtrWeakMapsTestShrinkingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestShrinkingTest>,
-                    UniquePtrWeakMapsTestShrinkingTest,
-                >(
-                    TestFactoryImpl::<WeakMapsTestShrinkingTest>::new_weak_maps_test_shrinking_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestShrinkingTest>(
+                    TestFactoryImpl::<WeakMapsTestShrinkingTest>::new_weak_maps_test_shrinking_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -547,7 +537,7 @@ pub struct WeakMapsTestShrinkingTestVtable {
 pub static WEAK_MAPS_TEST_SHRINKING_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTestShrinkingTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapsTestShrinkingTestVtable {
             destroy: WeakMapsTestShrinkingTest::destroy,
             delete: |p0| unsafe {
@@ -567,7 +557,7 @@ pub unsafe fn ephemeron_hash_table_contains_key(table: Tagged<EphemeronHashTable
     let end = InternalIndexRange::end(&raw mut range);
     while begin.ne(end) {
         let i = InternalIndex::deref(&raw mut begin);
-        if HashTable::<EphemeronHashTable, EphemeronHashTableShape>::key_at(
+        if HashTable::key_at::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>(
             table.arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>,
             i,
         )
@@ -589,9 +579,7 @@ pub struct WeakMapsTestWeakMapPromotionMarkCompactTest {
 
 impl WeakMapsTestWeakMapPromotionMarkCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -599,7 +587,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
+        let weakmap = DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
         TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(
             !HeapLayout::in_young_generation(JSWeakCollection::table(
@@ -607,7 +595,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
             )),
             c"!HeapLayout::InYoungGeneration(weakmap->table())"
         );
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
             instance_types::JS_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
@@ -615,11 +603,11 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
             0,
             AllocationType::Map,
         ));
-        let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object_from_map(
+        let object = DirectHandle::from_handle(Factory::new_js_object_from_map(
             factory,
             map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
@@ -627,13 +615,13 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
             Object::get_or_create_hash(TaggedObject::from_tagged_impl(object.deref().base.base), isolate).value();
         JSWeakCollection::set(
             DirectHandle::<JSWeakCollection>::from_direct_handle_js_weak_map(weakmap),
-            DirectHandle::<Object>::from_direct_handle_js_object(object),
-            DirectHandle::<Object>::from_direct_handle_smi(smi),
+            DirectHandle::from_direct_handle_js_object(object),
+            DirectHandle::from_direct_handle_smi(smi),
             object_hash,
         );
         check!(
             ephemeron_hash_table_contains_key(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection
                 )),
                 object.deref().base
@@ -653,7 +641,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
         );
         check!(
             ephemeron_hash_table_contains_key(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection
                 )),
                 object.deref().base
@@ -673,7 +661,7 @@ impl WeakMapsTestWeakMapPromotionMarkCompactTest {
         );
         check!(
             ephemeron_hash_table_contains_key(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
                     weakmap.arrow().arrow().arrow() as *const JSWeakCollection
                 )),
                 object.deref().base
@@ -687,7 +675,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_weak_maps_test_weak_map_promotion_mark_compact_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapPromotionMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakMapsTestWeakMapPromotionMarkCompactTest>, UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest>(TestFactoryImpl::<WeakMapsTestWeakMapPromotionMarkCompactTest>::new_weak_maps_test_weak_map_promotion_mark_compact_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapPromotionMarkCompact".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 183), UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestWeakMapPromotionMarkCompactTest>(TestFactoryImpl::<WeakMapsTestWeakMapPromotionMarkCompactTest>::new_weak_maps_test_weak_map_promotion_mark_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -721,7 +709,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_PROMOTION_MARK_COMPACT_TEST_VTABLE: rt::Const
     rt::VTable<WeakMapsTestWeakMapPromotionMarkCompactTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapsTestWeakMapPromotionMarkCompactTestVtable {
         destroy: WeakMapsTestWeakMapPromotionMarkCompactTest::destroy,
         delete: |p0| unsafe {
@@ -743,19 +731,17 @@ pub struct WeakMapsTestWeakMapScavengeTest {
 
 impl WeakMapsTestWeakMapScavengeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if FlagValues::SINGLE_GENERATION.to_bool() {
+        if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
-        if V8_FLAGS.stress_incremental_marking.to_bool() {
+        if V8_FLAGS.stress_incremental_marking.to_value() {
             return;
         }
-        if V8_FLAGS.scavenger_chaos_mode.to_bool() {
+        if V8_FLAGS.scavenger_chaos_mode.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).scavenger_precise_object_pinning, false);
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -771,7 +757,7 @@ impl WeakMapsTestWeakMapScavengeTest {
             ),
             c"HeapLayout::InYoungGeneration(weakmap->table())"
         );
-        let map = DirectHandle::<Map>::from_handle(Factory::new_contextful_map_for_current_context(
+        let map = DirectHandle::from_handle(Factory::new_contextful_map_for_current_context(
             factory,
             instance_types::JS_OBJECT_TYPE,
             JSObject::HEADER_SIZE,
@@ -783,7 +769,7 @@ impl WeakMapsTestWeakMapScavengeTest {
             factory,
             map,
             AllocationType::Young,
-            MaybeDirectHandle::<AllocationSite>::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+            MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         );
         let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(1), isolate);
@@ -791,20 +777,20 @@ impl WeakMapsTestWeakMapScavengeTest {
             Object::get_or_create_hash(TaggedObject::from_tagged_impl(object.deref().base.base), isolate).value();
         JSWeakCollection::set(
             DirectHandle::<JSWeakCollection>::from_handle_js_weak_map(weakmap),
-            DirectHandle::<Object>::from_handle_js_object(object),
-            DirectHandle::<Object>::from_direct_handle_smi(smi),
+            DirectHandle::from_handle_js_object(object),
+            DirectHandle::from_direct_handle_smi(smi),
             object_hash,
         );
         check!(
             ephemeron_hash_table_contains_key(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection
                 )),
                 object.deref().base
             ),
             c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
         );
-        if !V8_FLAGS.minor_ms.to_bool() {
+        if !V8_FLAGS.minor_ms.to_value() {
             // CSS prevents promoting objects to the old generation.
             rt::object!(
                 no_stack_scanning =
@@ -823,9 +809,9 @@ impl WeakMapsTestWeakMapScavengeTest {
             );
             check!(
                 ephemeron_hash_table_contains_key(
-                    cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(
-                        JSWeakCollection::table(weakmap.arrow().arrow() as *const JSWeakCollection)
-                    ),
+                    cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
+                        weakmap.arrow().arrow() as *const JSWeakCollection
+                    )),
                     object.deref().base
                 ),
                 c"EphemeronHashTableContainsKey( Cast<EphemeronHashTable>(weakmap->table()), *object)"
@@ -844,7 +830,7 @@ impl WeakMapsTestWeakMapScavengeTest {
         );
         check!(
             ephemeron_hash_table_contains_key(
-                cast::<TaggedObject, Tagged<EphemeronHashTable>, EphemeronHashTable, Object>(JSWeakCollection::table(
+                cast::<EphemeronHashTable, Object, _, _>(JSWeakCollection::table(
                     weakmap.arrow().arrow() as *const JSWeakCollection
                 )),
                 object.deref().base
@@ -859,12 +845,12 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_weak_maps_test_weak_map_scavenge_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WeakMapScavenge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -882,10 +868,7 @@ pub unsafe fn start_weak_maps_test_weak_map_scavenge_test_test_info() {
                 217,
             ),
             UniquePtrWeakMapsTestWeakMapScavengeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestWeakMapScavengeTest>,
-                    UniquePtrWeakMapsTestWeakMapScavengeTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestWeakMapScavengeTest>(
                     TestFactoryImpl::<WeakMapsTestWeakMapScavengeTest>::new_weak_maps_test_weak_map_scavenge_test(),
                 ))
                 .0,
@@ -924,7 +907,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAP_SCAVENGE_TEST_VTABLE: rt::Const<(
     rt::VTable<WeakMapsTestWeakMapScavengeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapsTestWeakMapScavengeTestVtable {
         destroy: WeakMapsTestWeakMapScavengeTest::destroy,
         delete: |p0| unsafe {
@@ -948,14 +931,12 @@ pub struct WeakMapsTestRegress2060aTest {
 
 impl WeakMapsTestRegress2060aTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.compact.to_bool() {
+        if !V8_FLAGS.compact.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).compact_on_every_full_gc, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -964,19 +945,19 @@ impl WeakMapsTestRegress2060aTest {
         let factory = Isolate::factory(isolate);
         let heap = Isolate::heap_mut(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::function_string_2::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::function_string_2::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         ));
-        let key = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let key = DirectHandle::from_handle(Factory::new_js_object(
             factory,
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
+        let weakmap = DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
         // Start second old-space page so that values land on evacuation candidate.
         let first_page = PagedSpaceBase::first_page_mut(Heap::old_space(heap) as *mut PagedSpaceBase);
         TestWithHeapInternals::simulate_full_space(Heap::old_space(heap) as *mut PagedSpace);
@@ -984,7 +965,7 @@ impl WeakMapsTestRegress2060aTest {
         {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
             for _ in 0..32i32 {
-                let object = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+                let object = DirectHandle::from_handle(Factory::new_js_object(
                     factory,
                     function,
                     AllocationType::Old,
@@ -1005,8 +986,8 @@ impl WeakMapsTestRegress2060aTest {
                     Object::get_or_create_hash(TaggedObject::from_tagged_impl(key.deref().base.base), isolate).value();
                 JSWeakCollection::set(
                     DirectHandle::<JSWeakCollection>::from_direct_handle_js_weak_map(weakmap),
-                    DirectHandle::<Object>::from_direct_handle_js_object(key),
-                    DirectHandle::<Object>::from_direct_handle_js_object(object),
+                    DirectHandle::from_direct_handle_js_object(key),
+                    DirectHandle::from_direct_handle_js_object(object),
                     hash,
                 );
             }
@@ -1022,12 +1003,12 @@ pub static WEAK_MAPS_TEST_REGRESS2060A_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_weak_maps_test_regress2060a_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS2060A_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress2060a".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1045,10 +1026,7 @@ pub unsafe fn start_weak_maps_test_regress2060a_test_test_info() {
                 261,
             ),
             UniquePtrWeakMapsTestRegress2060aTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestRegress2060aTest>,
-                    UniquePtrWeakMapsTestRegress2060aTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestRegress2060aTest>(
                     TestFactoryImpl::<WeakMapsTestRegress2060aTest>::new_weak_maps_test_regress2060a_test(),
                 ))
                 .0,
@@ -1088,7 +1066,7 @@ pub struct WeakMapsTestRegress2060aTestVtable {
 pub static WEAK_MAPS_TEST_REGRESS2060A_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTestRegress2060aTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapsTestRegress2060aTestVtable {
             destroy: WeakMapsTestRegress2060aTest::destroy,
             delete: |p0| unsafe {
@@ -1112,14 +1090,12 @@ pub struct WeakMapsTestRegress2060bTest {
 
 impl WeakMapsTestRegress2060bTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.compact.to_bool() {
+        if !V8_FLAGS.compact.to_value() {
             return;
         }
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).compact_on_every_full_gc, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -1128,11 +1104,11 @@ impl WeakMapsTestRegress2060bTest {
         let factory = Isolate::factory(isolate);
         let heap = Isolate::heap_mut(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
+        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::function_string_2::<Isolate>(factory as *mut FactoryBase<Factory>),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::function_string_2::<Isolate>(
+                factory as *mut FactoryBase<Factory>,
+            )),
         ));
         // Start second old-space page so that keys land on evacuation candidate.
         let first_page = PagedSpaceBase::first_page_mut(Heap::old_space(heap) as *mut PagedSpaceBase);
@@ -1163,7 +1139,7 @@ impl WeakMapsTestRegress2060bTest {
                 c"!first_page->Contains(keys[i]->address())"
             );
         }
-        let weakmap = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
+        let weakmap = DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(isolate)));
         for i in 0..32i32 {
             let smi = DirectHandle::<Smi>::with_object_smi(Smi::from_int(i), isolate);
             let hash = Object::get_or_create_hash(
@@ -1173,8 +1149,8 @@ impl WeakMapsTestRegress2060bTest {
             .value();
             JSWeakCollection::set(
                 DirectHandle::<JSWeakCollection>::from_direct_handle_js_weak_map(weakmap),
-                DirectHandle::<Object>::from_handle_js_object(*(keys as *mut Handle<JSObject>).offset(i as isize)),
-                DirectHandle::<Object>::from_direct_handle_smi(smi),
+                DirectHandle::from_handle_js_object(*(keys as *mut Handle<JSObject>).offset(i as isize)),
+                DirectHandle::from_direct_handle_smi(smi),
                 hash,
             );
         }
@@ -1192,12 +1168,12 @@ pub static WEAK_MAPS_TEST_REGRESS2060B_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_weak_maps_test_regress2060b_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS2060B_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress2060b".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1215,10 +1191,7 @@ pub unsafe fn start_weak_maps_test_regress2060b_test_test_info() {
                 299,
             ),
             UniquePtrWeakMapsTestRegress2060bTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestRegress2060bTest>,
-                    UniquePtrWeakMapsTestRegress2060bTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestRegress2060bTest>(
                     TestFactoryImpl::<WeakMapsTestRegress2060bTest>::new_weak_maps_test_regress2060b_test(),
                 ))
                 .0,
@@ -1258,7 +1231,7 @@ pub struct WeakMapsTestRegress2060bTestVtable {
 pub static WEAK_MAPS_TEST_REGRESS2060B_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTestRegress2060bTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapsTestRegress2060bTestVtable {
             destroy: WeakMapsTestRegress2060bTest::destroy,
             delete: |p0| unsafe {
@@ -1280,18 +1253,13 @@ pub struct WeakMapsTestRegress399527Test {
 
 impl WeakMapsTestRegress399527Test {
     pub unsafe fn test_body(this: *mut Self) {
-        if !V8_FLAGS.incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::<
-            WithCppHeap<TestWithPlatform>,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
+        let _scope = rt::scoped(v8_local_handle::HandleScope::new(WithIsolateMixin::v8_isolate(
             this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let isolate = WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let isolate = WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
@@ -1314,12 +1282,12 @@ pub static WEAK_MAPS_TEST_REGRESS399527_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_weak_maps_test_regress399527_test_test_info() {
     *WEAK_MAPS_TEST_REGRESS399527_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Regress399527".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1337,10 +1305,7 @@ pub unsafe fn start_weak_maps_test_regress399527_test_test_info() {
                 341,
             ),
             UniquePtrWeakMapsTestRegress399527Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<WeakMapsTestRegress399527Test>,
-                    UniquePtrWeakMapsTestRegress399527Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestRegress399527Test>(
                     TestFactoryImpl::<WeakMapsTestRegress399527Test>::new_weak_maps_test_regress399527_test(),
                 ))
                 .0,
@@ -1378,7 +1343,7 @@ pub struct WeakMapsTestRegress399527TestVtable {
 pub static WEAK_MAPS_TEST_REGRESS399527_TEST_VTABLE: rt::Const<(rt::VTable<WeakMapsTestRegress399527TestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WeakMapsTestRegress399527TestVtable {
             destroy: WeakMapsTestRegress399527Test::destroy,
             delete: |p0| unsafe {
@@ -1401,81 +1366,61 @@ pub struct WeakMapsTestWeakMapsWithChainedEntriesTest {
 impl WeakMapsTestWeakMapsWithChainedEntriesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >
             ))
         );
-        let isolate =
-            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            );
+        let isolate = WithIsolateMixin::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        );
         rt::object!(
-            no_stack_scanning =
-                DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >
-                )))
+                )
+            ))
         );
         let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-        let initial_gc_count = Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::<
-            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-        >::i_isolate(
+        let initial_gc_count = Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<
                 WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >,
         )));
-        let weakmap1 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(
-            Isolate::factory(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+        let weakmap1 =
+            DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
-            )),
-        ));
-        let weakmap2 = DirectHandle::<JSWeakMap>::from_handle(Factory::new_js_weak_map(
-            Isolate::factory(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            ))));
+        let weakmap2 =
+            DirectHandle::from_handle(Factory::new_js_weak_map(Isolate::factory(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
-            )),
-        ));
+            ))));
         rt::scoped!(Global<v8_object::Object>, g1 = Global::<v8_object::Object>::new());
         rt::scoped!(Global<v8_object::Object>, g2 = Global::<v8_object::Object>::new());
         {
             let _inner_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
             let o1 = v8_object::Object::make(isolate);
-            PersistentBase::<v8_object::Object>::reset_with_isolate(&raw mut g1.base, isolate, &raw const o1);
-            PersistentBase::<v8_object::Object>::set_weak(&raw mut g1.base);
+            PersistentBase::reset_with_isolate(&raw mut g1.base, isolate, &raw const o1);
+            PersistentBase::set_weak(&raw mut g1.base);
             let o2 = v8_object::Object::make(isolate);
-            PersistentBase::<v8_object::Object>::reset_with_isolate(&raw mut g2.base, isolate, &raw const o2);
-            PersistentBase::<v8_object::Object>::set_weak(&raw mut g2.base);
-            let i_o1 =
-                DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
-                    v8_object::Object,
-                >::deref(
-                    &raw const o1,
-                )));
-            let i_o2 =
-                DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(Local::<
-                    v8_object::Object,
-                >::deref(
-                    &raw const o2,
-                )));
+            PersistentBase::reset_with_isolate(&raw mut g2.base, isolate, &raw const o2);
+            PersistentBase::set_weak(&raw mut g2.base);
+            let i_o1 = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
+                Local::deref(&raw const o1),
+            ));
+            let i_o2 = DirectHandle::<Object>::from_direct_handle_js_receiver(Utils::open_direct_handle_object(
+                Local::deref(&raw const o2),
+            ));
             let hash1 = Object::get_or_create_hash(
                 i_o1.deref_object(),
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -1484,9 +1429,7 @@ impl WeakMapsTestWeakMapsWithChainedEntriesTest {
             .value();
             let hash2 = Object::get_or_create_hash(
                 i_o2.deref_object(),
-                WithIsolateScopeMixin::<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >::i_isolate(
+                WithIsolateScopeMixin::i_isolate(
                     this as *const WithIsolateScopeMixin<
                         WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                     >,
@@ -1511,9 +1454,7 @@ impl WeakMapsTestWeakMapsWithChainedEntriesTest {
         check!(g2.base.base.is_empty(), c"g2.IsEmpty()");
         let _cmp = cmp_eq_impl_i32_2(
             1,
-            (*GCEpoch::value_move(&mut Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::<
-                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            >::i_isolate(
+            (*GCEpoch::value_move(&mut Heap::gc_count(Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
                 this as *const WithIsolateScopeMixin<
                     WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >,
@@ -1528,7 +1469,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_weak_maps_test_weak_maps_with_chained_entries_test_test_info() {
     *WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapsWithChainedEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 357)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakMapsTestWeakMapsWithChainedEntriesTest>, UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest>(TestFactoryImpl::<WeakMapsTestWeakMapsWithChainedEntriesTest>::new_weak_maps_test_weak_maps_with_chained_entries_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WeakMapsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMapsWithChainedEntries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 357)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakmaps-unittest.cc".as_ptr(), 357), UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWeakMapsTestWeakMapsWithChainedEntriesTest>(TestFactoryImpl::<WeakMapsTestWeakMapsWithChainedEntriesTest>::new_weak_maps_test_weak_maps_with_chained_entries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1562,7 +1503,7 @@ pub static WEAK_MAPS_TEST_WEAK_MAPS_WITH_CHAINED_ENTRIES_TEST_VTABLE: rt::Const<
     rt::VTable<WeakMapsTestWeakMapsWithChainedEntriesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: WeakMapsTestWeakMapsWithChainedEntriesTestVtable {
         destroy: WeakMapsTestWeakMapsWithChainedEntriesTest::destroy,
         delete: |p0| unsafe {

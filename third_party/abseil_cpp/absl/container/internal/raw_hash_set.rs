@@ -160,7 +160,7 @@
 
 use crate::imports::{raw_log, raw_log_3};
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::absl::base::internal::endian::{load64, store64};
 use crate::lib::absl::base::internal::unaligned_access::{unaligned_load64, unaligned_store64};
 use crate::lib::absl::base::log_severity::log_severity;
@@ -171,8 +171,8 @@ use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::bit::countl_zero;
 use crate::lib::format::Sub;
 use crate::lib::functional::equal_to;
-use crate::lib::iterator::{Ne, __wrap_iter, distance_2};
-use crate::lib::memory::{ConstructAt, allocator, default_delete, unique_ptr};
+use crate::lib::iterator::{NeWithValue, __wrap_iter, distance_2};
+use crate::lib::memory::{ConstructAt, ConstructAtI32Pair, allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
@@ -184,22 +184,18 @@ use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::baseline::baseline_compiler;
 use crate::src::common::globals::WasmCodePointer;
-use crate::src::handles::handles::Handle;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::abseil_cpp::absl::container::{flat_hash_map, flat_hash_set};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    ConstructBasicBlock, DecomposePair, DecomposePairEmplaceDecomposable, Destroy, FlatHashMapPolicy,
-    FlatHashMapPolicyBase,
+    ConstructBasicBlock, DecomposePairEmplaceDecomposable, Destroy, FlatHashMapPolicy, FlatHashMapPolicyBase,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    ConstructCopy, DecomposeValue, FlatHashSetPolicy, NewMove,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{ConstructCopy, FlatHashSetPolicy, NewMove};
 use crate::third_party::abseil_cpp::absl::container::internal::{container_memory, raw_hash_map};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{Element, common_policy_traits};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType, CallBasePage, CallWith2Args, CallWithArgs, CallWithArgsCopy, EqualElement, HashElement, HashKey,
-    HashKeyI32I32, HashKeyU32, HashKeyUsize, HashtableTypeInfo, allocate, deallocate, hashtable_soo_capacity,
-    map_slot_policy, map_slot_type,
+    AlignedType, CallHeapObjectHeader, CallHeapObjectHeaderCopy, CallWithLhs, CallWithLhsHeapObjectHeader,
+    CallWithValue, EqualElement, HashElement, HashKey, HashKeyI32I32, HashKeyU32, HashKeyUsize, HashtableTypeInfo,
+    allocate, deallocate, hashtable_soo_capacity, map_slot_policy, map_slot_type,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{Apply, hash_policy_traits};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
@@ -210,14 +206,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sample
     HashtablezInfoHandle, forced_try_sample, should_sample_next_table,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
-    AssignMove, End, End_2, Find, FindInstruction, NonIterableIteratorAtSlot, UncheckedDeref,
-    UncheckedDerefConstIterator, UncheckedEquals, UncheckedEqualsConstIterator,
+    AssignMove, End, End_2, Find, FindInstruction, NonIterableIteratorAtSlot, UncheckedDerefConstIterator,
+    UncheckedEqualsConstIterator,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set_resize_impl::{
     ProbedItem16Bytes, ProbedItem4Bytes, ProbedItem8Bytes,
 };
 use crate::third_party::abseil_cpp::absl::hash::hash::hash_of;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed, HashWithSeed_2};
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     GET_POLICY_FUNCTIONS_VALUE_BINDING, GET_POLICY_FUNCTIONS_VALUE_BINDING_2,
@@ -226,7 +224,7 @@ use crate::experimental::redline::copies::third_party::abseil_cpp::absl::contain
     GET_POLICY_FUNCTIONS_VALUE_STRING_VIEW_FLAT_HASH_SET_POLICY, R_P,
 };
 #[cfg(feature = "redline")]
-use crate::experimental::redline::fast::ast::{Identifier, Node};
+use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 #[cfg(feature = "redline")]
@@ -251,8 +249,6 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapP
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy;
 #[cfg(feature = "unittests")]
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
-#[cfg(feature = "unittests")]
-use crate::lib::functional::{EqualToI32, EqualToU16};
 #[cfg(feature = "unittests")]
 use crate::lib::utility::{PairI32VectorDictionaryEntryBool, PairU16DictionaryEntryBool, PairU8VectorDictionaryEntryBool};
 #[cfg(feature = "unittests")]
@@ -284,11 +280,11 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyStringBasicString, MapSlotTypeASTNode, MapSlotTypeMoveOnlyAny,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashI32, HashU16};
-#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::MoveOnlyAny;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::dfa::{DFAState, StateEqual, StateHash};
 #[cfg(feature = "unittests")]
@@ -304,7 +300,7 @@ use crate::lib::optional::OptionalVariable;
 #[cfg(feature = "v8")]
 use crate::lib::utility::{
     PairBasicBlock, PairDeoptFrame, PairHeapObject, PairI32MapSlotType, PairNodeBase, PairOpIndexMapSlotType,
-    PairOpIndexPair, PairRawHashSetIteratorBool, PairStringV,
+    PairOpIndexPair, PairStringV,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
@@ -334,9 +330,7 @@ use crate::src::compiler::turboshaft::snapshot_table::{
     SnapshotTableSnapshot,
 };
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
-    ElidedStringPart, StringEscapeAnalysisReducerDeduplicator,
-};
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducerDeduplicator;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
 #[cfg(feature = "v8")]
@@ -398,6 +392,8 @@ use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_
 };
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
@@ -545,22 +541,20 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
 use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle};
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKeyAllocateOp, HashKeyBasicBlock_2, HashKeyHeapObjectHeader, HashKeyInlinedAllocation, HashKeyIsolate,
-    HashKeyOpIndex, HashKeyPhi, HashKeyValueNode, MapSlotTypeElidedStringPart, MapSlotTypePhi, MapSlotTypeTypedSlots,
+    CallCppGcManagedBase, HashKeyAllocateOp, HashKeyBasicBlock_2, HashKeyHeapObjectHeader, HashKeyInlinedAllocation,
+    HashKeyIsolate, HashKeyOpIndex, HashKeyPhi, HashKeyValueNode, MapSlotTypeElidedStringPart, MapSlotTypePhi,
+    MapSlotTypeTypedSlots,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
     HashEqEq, HashEqHash, StringEq, StringHash,
 };
 #[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::iterator::eq_wrap_iter_wrap_iter;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::ConstructAtI32Pair;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::tuple::tuple_2;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 /// A sentinel value for empty generations. Using 0 makes it easy to constexpr
 /// initialize an array of this value.
@@ -671,7 +665,7 @@ pub unsafe fn is_capacity_valid_for_blocked_elements(cap: usize) -> bool { !is_s
 /// Converts `n` into the next valid capacity, per `IsValidCapacity`.
 #[inline]
 pub unsafe fn normalize_capacity(n: usize) -> usize {
-    if n != 0 { (!0usize).wrapping_shr(countl_zero::<usize>(n) as u32) } else { 1 }
+    if n != 0 { (!0usize).wrapping_shr(countl_zero(n) as u32) } else { 1 }
 }
 
 /// Returns the next valid capacity after `n`.
@@ -719,7 +713,7 @@ pub unsafe fn size_to_capacity(size: usize) -> usize {
     // Shifting right `~size_t{}` by `leading_zeros` yields
     // normalize_capacity(size).
     // Tables larger than half a group require at least one empty slot.
-    let mut leading_zeros = countl_zero::<usize>(size.wrapping_add((size >= GroupSse2Impl::WIDTH / 2) as usize));
+    let mut leading_zeros = countl_zero(size.wrapping_add((size >= GroupSse2Impl::WIDTH / 2) as usize));
     if size < MAX_CAPACITY_FOR_LOAD_FACTOR_ONE {
         return (!0usize).wrapping_shr(leading_zeros as u32);
     }
@@ -767,7 +761,7 @@ impl HashtableCapacity {
 
     #[inline]
     pub unsafe fn from_usize(capacity: usize) -> Self {
-        Self { capacity_data: trailing_zeros::<usize>(capacity.wrapping_add(1)) as u8 }
+        Self { capacity_data: trailing_zeros(capacity.wrapping_add(1)) as u8 }
     }
 
     /// Creates capacity from the value that was returned by `to_raw_data()`.
@@ -1243,7 +1237,7 @@ impl CommonFieldsGenerationInfoDisabled {
     pub unsafe fn should_rehash_for_bug_detection_on_move(self, p1: usize) -> bool { false }
 
     #[inline]
-    pub unsafe fn generation_ptr(self) -> *mut u8 { std::ptr::null_mut::<u8>() }
+    pub unsafe fn generation_ptr(self) -> *mut u8 { ptr::null_mut() }
 }
 
 #[repr(C)]
@@ -1260,7 +1254,7 @@ impl HashSetIteratorGenerationInfoDisabled {
     pub unsafe fn generation(self) -> u8 { 0 }
 
     #[inline]
-    pub unsafe fn generation_ptr(self) -> *const u8 { std::ptr::null::<u8>() }
+    pub unsafe fn generation_ptr(self) -> *const u8 { ptr::null() }
 }
 
 /// Returns the number of "cloned control bytes".
@@ -1711,8 +1705,8 @@ where
     if reservation_size != 0 {
         return reservation_size;
     }
-    if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-        return distance_2::<__wrap_iter<T>, T>(first, last) as usize;
+    if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
+        return distance_2::<_, T>(first, last) as usize;
     }
     0
 }
@@ -1779,13 +1773,13 @@ pub unsafe fn assert_is_full(
         rt::trap();
     }
     if swisstable_generations_enabled() {
-        if generation != crash_if_iterator_is_invalid::<u8>(generation_ptr) {
+        if generation != crash_if_iterator_is_invalid(generation_ptr) {
             let absl_raw_log_internal_basename: *const i8 =
                 c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
             raw_log_3(log_severity::FATAL, absl_raw_log_internal_basename, 1732, c"%s called on invalid iterator. The table could have rehashed or moved since this iterator was initialized.".as_ptr(), operation);
             rt::trap();
         }
-        if !is_full(crash_if_iterator_is_invalid::<ctrl_t>(*ctrl)) {
+        if !is_full(crash_if_iterator_is_invalid(*ctrl)) {
             let absl_raw_log_internal_basename: *const i8 =
                 c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
             raw_log_3(
@@ -1797,7 +1791,7 @@ pub unsafe fn assert_is_full(
             );
             rt::trap();
         }
-    } else if !is_full(crash_if_iterator_is_invalid::<ctrl_t>(*ctrl)) {
+    } else if !is_full(crash_if_iterator_is_invalid(*ctrl)) {
         let absl_raw_log_internal_basename: *const i8 =
             c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
         raw_log_3(log_severity::FATAL, absl_raw_log_internal_basename, 1747, c"%s called on invalid iterator. The element might have been erased or the table might have rehashed. Consider running with --config=asan to diagnose rehashing issues.".as_ptr(), operation);
@@ -1818,9 +1812,9 @@ pub unsafe fn assert_is_valid_for_comparison(
     }
     let ctrl_is_valid_for_comparison = slot.is_null()
         || slot == default_iter_slot() as *const rt::c_void
-        || is_full(crash_if_iterator_is_invalid::<ctrl_t>(*ctrl));
+        || is_full(crash_if_iterator_is_invalid(*ctrl));
     if swisstable_generations_enabled() {
-        if generation != crash_if_iterator_is_invalid::<u8>(generation_ptr) {
+        if generation != crash_if_iterator_is_invalid(generation_ptr) {
             // Note: in the case of a rehash, we would expect to see a sanitizer crash
             // in crash_if_iterator_is_invalid so this assertion will only catch moved
             // table cases, unless we're using a custom allocator that does not
@@ -1866,8 +1860,8 @@ pub unsafe fn are_iters_from_same_container(
     let mut low_ctrl = *ctrl_a as *const rt::c_void;
     let mut hi_ctrl = *ctrl_b as *const rt::c_void;
     if *ctrl_a > *ctrl_b {
-        swap_mut::<*const rt::c_void>(&raw mut low_ctrl, &raw mut hi_ctrl);
-        swap_mut::<*const rt::c_void>(&raw mut slot_a, &raw mut slot_b);
+        swap_mut(&raw mut low_ctrl, &raw mut hi_ctrl);
+        swap_mut(&raw mut slot_a, &raw mut slot_b);
     }
     hi_ctrl < slot_a && slot_a <= slot_b
 }
@@ -2007,7 +2001,7 @@ impl probe_seq {
     pub unsafe fn offset(this: *const Self) -> usize { (*this).offset }
 
     #[inline]
-    pub unsafe fn offset_with_i(this: *const Self, i: usize) -> usize {
+    pub unsafe fn offset_with_usize(this: *const Self, i: usize) -> usize {
         (*this).offset.wrapping_add(i) & (*this).capacity
     }
 
@@ -2065,13 +2059,14 @@ pub unsafe fn try_find_new_index_without_probing(
     PROBED_ELEMENT_INDEX_SENTINEL
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// Allocates `n` bytes for a backing array.
 pub unsafe fn allocate_backing_array(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    allocate::<allocator<i8>, allocator<AlignedType<8>>, i8, AlignedType<8>>(alloc_ as *mut allocator<i8>, n)
+    allocate::<_, allocator<AlignedType<8>>, _, _>(alloc_ as *mut allocator<i8>, n)
 }
 
 pub unsafe fn deallocate_backing_array(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    deallocate::<i8, AlignedType<8>>(alloc_ as *mut allocator<i8>, backing_array, n);
+    deallocate::<_, AlignedType<8>>(alloc_ as *mut allocator<i8>, backing_array, n);
 }
 
 pub static STANDARD_DEALLOC_BACKING_ARRAY_FN: rt::Const<Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)>> =
@@ -2258,9 +2253,9 @@ rt::forward!(DtorPolicy as ROf<48, 8>: r() -> *const Self = Self::r_48);
 #[cfg(feature = "v8")]
 rt::forward!(DtorPolicy as ROf<4, 4>: r() -> *const Self = Self::r_4);
 #[cfg(feature = "v8")]
-rt::forward!(DtorPolicy as ROf<8, 4>: r() -> *const Self = Self::r_8_4);
+rt::forward!(DtorPolicy as ROf<8, 4>: r() -> *const Self = Self::r_12_);
 #[cfg(feature = "v8")]
-rt::forward!(DtorPolicy as ROf<8, 8>: r() -> *const Self = Self::r_8_8);
+rt::forward!(DtorPolicy as ROf<8, 8>: r() -> *const Self = Self::r_16_);
 
 pub trait POf: Sized {
     unsafe fn value() -> &'static rt::Const<DtorPolicy>;
@@ -2401,7 +2396,7 @@ pub unsafe fn max_storable_size() -> usize { (1 << HashtableInlineData::SIZE_BIT
 #[inline]
 pub unsafe fn max_valid_size_for_key_size(key_size: usize) -> usize {
     if key_size < 8 {
-        return 1usize.wrapping_shl((8 * key_size) as u32);
+        return 1usize.wrapping_shl(8usize.wrapping_mul(key_size) as u32);
     }
     usize::MAX
 }
@@ -2478,7 +2473,7 @@ pub struct raw_hash_set_2<Policy> {
     /// `common` must be the first member: type erased functions cast
     /// `CommonFields*` to `raw_hash_set*`.
     pub common: CommonFields,
-    pub _of: std::marker::PhantomData<Policy>,
+    pub _of: PhantomData<Policy>,
 }
 
 #[cfg(feature = "unittests")]
@@ -2494,7 +2489,7 @@ pub struct raw_hash_set<Policy, Params0, Params1, Params2> {
     /// `CommonFields*` to `raw_hash_set*`.
     pub common: CommonFields,
     pub alloc_: ZoneAllocator<i8>,
-    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+    pub _of: PhantomData<(Policy, Params0, Params1, Params2)>,
 }
 
 #[cfg(feature = "v8")]
@@ -2543,7 +2538,7 @@ pub struct RawHashSetHash<Policy, Params0> {
     /// `common` must be the first member: type erased functions cast
     /// `CommonFields*` to `raw_hash_set*`.
     pub common: CommonFields,
-    pub _of: std::marker::PhantomData<(Policy, Params0)>,
+    pub _of: PhantomData<(Policy, Params0)>,
 }
 
 #[cfg(feature = "v8")]
@@ -2578,7 +2573,7 @@ pub struct raw_hash_set_2_2<Policy, Params0, Params1> {
     /// `common` must be the first member: type erased functions cast
     /// `CommonFields*` to `raw_hash_set*`.
     pub common: CommonFields,
-    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+    pub _of: PhantomData<(Policy, Params0, Params1)>,
 }
 
 #[cfg(feature = "v8")]
@@ -2832,7 +2827,7 @@ pub type RawHashSetUsize = RawHashSetHash<NodeHashMapPolicy, hash<pair<usize, *m
 pub struct raw_hash_set_iterator<Policy, T> {
     pub ctrl: *mut ctrl_t,
     pub slot: *mut T,
-    pub _of: std::marker::PhantomData<Policy>,
+    pub _of: PhantomData<Policy>,
 }
 
 #[repr(C)]
@@ -2840,7 +2835,7 @@ pub struct raw_hash_set_iterator<Policy, T> {
 pub struct RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, Params2, T> {
     pub ctrl: *mut ctrl_t,
     pub slot: *mut T,
-    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+    pub _of: PhantomData<(Policy, Params0, Params1, Params2)>,
 }
 
 #[repr(C)]
@@ -2848,7 +2843,7 @@ pub struct RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, Params2, T>
 pub struct RawHashSetIteratorHash<Policy, Params0, T> {
     pub ctrl: *mut ctrl_t,
     pub slot: *mut T,
-    pub _of: std::marker::PhantomData<(Policy, Params0)>,
+    pub _of: PhantomData<(Policy, Params0)>,
 }
 
 #[repr(C)]
@@ -2856,75 +2851,18 @@ pub struct RawHashSetIteratorHash<Policy, Params0, T> {
 pub struct raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
     pub ctrl: *mut ctrl_t,
     pub slot: *mut T,
-    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+    pub _of: PhantomData<(Policy, Params0, Params1)>,
 }
 
-impl<T: Copy, U: Copy> raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>> {
+impl<Policy: Copy, T: Copy> raw_hash_set_iterator<Policy, T> {
     /// PRECONDITION: not an end() iterator.
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut pair<T, U> {
+    pub unsafe fn deref<U: Copy>(this: *const Self) -> U
+    where
+        Self: UncheckedDeref<U>,
+    {
         Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    /// PRECONDITION: not an end() iterator.
-    #[inline]
-    pub unsafe fn arrow(this: *const Self) -> *mut pair<T, U> {
-        Self::assert_is_full(this, c"operator->".as_ptr());
-        Self::deref(this)
-    }
-
-    /// Dereferences the iterator without ABSL Hardening iterator invalidation
-    /// checks.
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *mut pair<T, U> {
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::element::<
-            map_slot_type<T, U>,
-            pair<T, U>,
-            FlatHashMapPolicy<T, U>,
-        >(self.slot)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
-    RawHashSetIteratorZoneAllocator<
-        FlatHashMapPolicy<T, U>,
-        Params0,
-        Params1,
-        ZoneAllocator<pair<T, U>>,
-        map_slot_type<T, U>,
-    >
-{
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut pair<T, U> {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    #[inline]
-    pub unsafe fn arrow(this: *const Self) -> *mut pair<T, U> {
-        Self::assert_is_full(this, c"operator->".as_ptr());
-        Self::deref(this)
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *mut pair<T, U> {
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::element::<
-            map_slot_type<T, U>,
-            pair<T, U>,
-            FlatHashMapPolicy<T, U>,
-        >(self.slot)
-    }
-}
-
-impl<T: Copy, U: Copy, Params0: Copy>
-    RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
-{
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut pair<*mut T, U> {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref::<*mut T, U, FlatHashMapPolicy<*mut T, U>>()
+        <Self as UncheckedDeref<U>>::unchecked_deref(*this)
     }
 
     /// PRECONDITION: not an end() iterator.
@@ -2935,9 +2873,36 @@ impl<T: Copy, U: Copy, Params0: Copy>
         (*this).slot = (*this).slot.add(1);
         Self::skip_empty_or_deleted(this);
         if *(*this).ctrl == ctrl_t_::SENTINEL {
-            (*this).slot = std::ptr::null_mut::<map_slot_type<*mut T, U>>();
+            (*this).slot = ptr::null_mut();
         }
         this
+    }
+
+    #[inline]
+    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        let this = Self { ctrl, slot, _of: PhantomData };
+        // This assumption helps the compiler know that any non-end iterator is
+        // not equal to any end iterator.
+        this
+    }
+
+    /// For end() iterators.
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl: ptr::null_mut(), slot: ptr::null_mut(), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        assert_is_full(
+            &raw const (*this).ctrl as *const *const ctrl_t,
+            (*this).slot as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
     }
 
     /// Fixes up `ctrl` to point to a full or sentinel by advancing `ctrl` and
@@ -2949,181 +2914,11 @@ impl<T: Copy, U: Copy, Params0: Copy>
             (*this).slot = (*this).slot.add(1);
         }
     }
-}
-
-impl<T: Copy> raw_hash_set_iterator<FlatHashSetPolicy<T>, T> {
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const T {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const T {
-        common_policy_traits::<FlatHashSetPolicy<T>>::element::<T, T, FlatHashSetPolicy<T>>(self.slot)
-    }
-}
-
-impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T> {
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const T {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        Self::assert_is_full(this, c"operator++".as_ptr());
-        (*this).ctrl = (*this).ctrl.add(1);
-        (*this).slot = (*this).slot.add(1);
-        Self::skip_empty_or_deleted(this);
-        if *(*this).ctrl == ctrl_t_::SENTINEL {
-            (*this).slot = std::ptr::null_mut::<T>();
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
-        while is_empty_or_deleted(*(*this).ctrl) {
-            (*this).ctrl = (*this).ctrl.add(1);
-            (*this).slot = (*this).slot.add(1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const T {
-        common_policy_traits::<FlatHashSetPolicy<T>>::element::<T, T, FlatHashSetPolicy<T>>(self.slot)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    RawHashSetIteratorZoneAllocator<
-        FlatHashSetPolicy<*mut T>,
-        HashEqHash<*mut T>,
-        HashEqEq<*mut T>,
-        ZoneAllocator<*mut T>,
-        *mut T,
-    >
-{
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const *mut T {
-        Self::assert_is_full(this, c"operator*()".as_ptr());
-        (*this).unchecked_deref()
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_deref(self) -> *const *mut T {
-        common_policy_traits::<FlatHashSetPolicy<*mut T>>::element::<*mut T, *mut T, FlatHashSetPolicy<*mut T>>(
-            self.slot,
-        )
-    }
-}
-
-impl<Policy: Copy, Params0: Copy, T: Copy> RawHashSetIteratorHash<Policy, Params0, T> {
-    #[inline]
-    pub unsafe fn arrow<U: Copy>(this: *const Self) -> U
-    where
-        Self: Deref_2<U>,
-    {
-        Self::assert_is_full(this, c"operator->".as_ptr());
-        <Self as Deref_2<U>>::deref(this)
-    }
-
-    #[inline]
-    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        let this = Self { ctrl, slot, _of: std::marker::PhantomData };
-        // This assumption helps the compiler know that any non-end iterator is
-        // not equal to any end iterator.
-        this
-    }
-
-    /// For end() iterators.
-    #[inline]
-    pub unsafe fn new(generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        Self { ctrl: std::ptr::null_mut::<ctrl_t>(), slot: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
-        assert_is_full(
-            &raw const (*this).ctrl as *const *const ctrl_t,
-            (*this).slot as *const rt::c_void,
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
-            operation,
-        );
-    }
 
     /// An equality check which skips ABSL Hardening iterator invalidation
     /// checks.
     /// Should be used when the lifetimes of the iterators are well-enough
     /// understood to prove that they cannot be invalid.
-    #[inline]
-    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot == b.slot() }
-
-    #[inline]
-    pub unsafe fn unchecked_deref<U: Copy, V: Copy, W: Copy>(self) -> *mut pair<U, V>
-    where
-        W: Element<T, pair<U, V>>,
-    {
-        common_policy_traits::<Policy>::element::<T, pair<U, V>, W>(self.slot)
-    }
-
-    #[inline]
-    pub unsafe fn slot(self) -> *mut T { self.slot }
-}
-
-impl<Policy: Copy, T: Copy> raw_hash_set_iterator<Policy, T> {
-    #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        Self::assert_is_full(this, c"operator++".as_ptr());
-        (*this).ctrl = (*this).ctrl.add(1);
-        (*this).slot = (*this).slot.add(1);
-        Self::skip_empty_or_deleted(this);
-        if *(*this).ctrl == ctrl_t_::SENTINEL {
-            (*this).slot = std::ptr::null_mut::<T>();
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        let this = Self { ctrl, slot, _of: std::marker::PhantomData };
-        // This assumption helps the compiler know that any non-end iterator is
-        // not equal to any end iterator.
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new(generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        Self { ctrl: std::ptr::null_mut::<ctrl_t>(), slot: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
-        assert_is_full(
-            &raw const (*this).ctrl as *const *const ctrl_t,
-            (*this).slot as *const rt::c_void,
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
-            operation,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
-        while is_empty_or_deleted(*(*this).ctrl) {
-            (*this).ctrl = (*this).ctrl.add(1);
-            (*this).slot = (*this).slot.add(1);
-        }
-    }
-
     #[inline]
     pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot == b.slot() }
 
@@ -3136,13 +2931,22 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
     RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
 {
     #[inline]
+    pub unsafe fn deref<V: Copy>(this: *const Self) -> V
+    where
+        Self: UncheckedDeref<V>,
+    {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        <Self as UncheckedDeref<V>>::unchecked_deref(*this)
+    }
+
+    #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
         Self::assert_is_full(this, c"operator++".as_ptr());
         (*this).ctrl = (*this).ctrl.add(1);
         (*this).slot = (*this).slot.add(1);
         Self::skip_empty_or_deleted(this);
         if *(*this).ctrl == ctrl_t_::SENTINEL {
-            (*this).slot = std::ptr::null_mut::<U>();
+            (*this).slot = ptr::null_mut();
         }
         this
     }
@@ -3150,7 +2954,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
     #[inline]
     pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut U, generation_ptr: *const u8) -> Self {
         _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        let this = Self { ctrl, slot, _of: std::marker::PhantomData };
+        let this = Self { ctrl, slot, _of: PhantomData };
         // This assumption helps the compiler know that any non-end iterator is
         // not equal to any end iterator.
         this
@@ -3159,7 +2963,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
     #[inline]
     pub unsafe fn new(generation_ptr: *const u8) -> Self {
         _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        Self { ctrl: std::ptr::null_mut::<ctrl_t>(), slot: std::ptr::null_mut::<U>(), _of: std::marker::PhantomData }
+        Self { ctrl: ptr::null_mut(), slot: ptr::null_mut(), _of: PhantomData }
     }
 
     #[inline]
@@ -3186,6 +2990,198 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
 
     #[inline]
     pub unsafe fn slot(self) -> *mut U { self.slot }
+}
+
+impl<Policy: Copy, Params0: Copy, T: Copy> RawHashSetIteratorHash<Policy, Params0, T> {
+    #[inline]
+    pub unsafe fn deref<U: Copy, V: Copy>(this: *const Self) -> U
+    where
+        Self: UncheckedDeref_2<U, V>,
+    {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        <Self as UncheckedDeref_2<U, V>>::unchecked_deref(*this)
+    }
+
+    /// PRECONDITION: not an end() iterator.
+    #[inline]
+    pub unsafe fn arrow<U: Copy, V: Copy>(this: *const Self) -> U
+    where
+        Self: UncheckedDeref_2<U, V>,
+    {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::deref::<U, V>(this)
+    }
+
+    #[inline]
+    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        let this = Self { ctrl, slot, _of: PhantomData };
+        // This assumption helps the compiler know that any non-end iterator is
+        // not equal to any end iterator.
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl: ptr::null_mut(), slot: ptr::null_mut(), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        assert_is_full(
+            &raw const (*this).ctrl as *const *const ctrl_t,
+            (*this).slot as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot == b.slot() }
+
+    /// Dereferences the iterator without ABSL Hardening iterator invalidation
+    /// checks.
+    #[inline]
+    pub unsafe fn unchecked_deref<U: Copy, V: Copy, W: Copy>(self) -> *mut pair<U, V>
+    where
+        W: Element<T, pair<U, V>>,
+    {
+        common_policy_traits::<Policy>::element::<_, pair<U, V>, W>(self.slot)
+    }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.slot }
+}
+
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
+    #[inline]
+    pub unsafe fn deref<U: Copy>(this: *const Self) -> U
+    where
+        Self: UncheckedDeref_3<U>,
+    {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        <Self as UncheckedDeref_3<U>>::unchecked_deref(*this)
+    }
+
+    #[inline]
+    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        let this = Self { ctrl, slot, _of: PhantomData };
+        // This assumption helps the compiler know that any non-end iterator is
+        // not equal to any end iterator.
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl: ptr::null_mut(), slot: ptr::null_mut(), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        assert_is_full(
+            &raw const (*this).ctrl as *const *const ctrl_t,
+            (*this).slot as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot == b.slot() }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.slot }
+}
+
+impl<T: Copy, U: Copy> raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>> {
+    #[inline]
+    pub unsafe fn arrow(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::deref::<*mut pair<T, U>>(this)
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_deref(self) -> *mut pair<T, U> {
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::element::<_, pair<T, U>, FlatHashMapPolicy<T, U>>(self.slot)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
+    RawHashSetIteratorZoneAllocator<
+        FlatHashMapPolicy<T, U>,
+        Params0,
+        Params1,
+        ZoneAllocator<pair<T, U>>,
+        map_slot_type<T, U>,
+    >
+{
+    #[inline]
+    pub unsafe fn arrow(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::deref::<*mut pair<T, U>>(this)
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_deref(self) -> *mut pair<T, U> {
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::element::<_, pair<T, U>, FlatHashMapPolicy<T, U>>(self.slot)
+    }
+}
+
+impl<T: Copy, U: Copy, Params0: Copy>
+    RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+{
+    #[inline]
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl = (*this).ctrl.add(1);
+        (*this).slot = (*this).slot.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl == ctrl_t_::SENTINEL {
+            (*this).slot = ptr::null_mut();
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while is_empty_or_deleted(*(*this).ctrl) {
+            (*this).ctrl = (*this).ctrl.add(1);
+            (*this).slot = (*this).slot.add(1);
+        }
+    }
+}
+
+impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T> {
+    #[inline]
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl = (*this).ctrl.add(1);
+        (*this).slot = (*this).slot.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl == ctrl_t_::SENTINEL {
+            (*this).slot = ptr::null_mut();
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while is_empty_or_deleted(*(*this).ctrl) {
+            (*this).ctrl = (*this).ctrl.add(1);
+            (*this).slot = (*this).slot.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_deref(self) -> *const T {
+        common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(self.slot)
+    }
 }
 
 #[inline]
@@ -3306,7 +3302,7 @@ pub unsafe fn ne_3<Policy: Copy, Params0: Copy, T: Copy>(
     a: *const RawHashSetIteratorHash<Policy, Params0, T>,
     b: *const RawHashSetIteratorHash<Policy, Params0, T>,
 ) -> bool {
-    !eq_3::<Policy, Params0, T>(a, b)
+    !eq_3(a, b)
 }
 
 #[cfg(feature = "v8")]
@@ -3315,7 +3311,7 @@ pub unsafe fn ne_2<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
     a: *const RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>,
     b: *const RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>,
 ) -> bool {
-    !eq::<Policy, Params0, Params1, T, U>(a, b)
+    !eq(a, b)
 }
 
 #[inline]
@@ -3323,7 +3319,7 @@ pub unsafe fn ne<Policy: Copy, T: Copy>(
     a: *const raw_hash_set_iterator<Policy, T>,
     b: *const raw_hash_set_iterator<Policy, T>,
 ) -> bool {
-    !eq_2::<Policy, T>(a, b)
+    !eq_2(a, b)
 }
 
 #[inline]
@@ -3331,41 +3327,30 @@ pub unsafe fn ne_4<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>(
     a: *const raw_hash_set_iterator_2<Policy, Params0, Params1, T>,
     b: *const raw_hash_set_iterator_2<Policy, Params0, Params1, T>,
 ) -> bool {
-    !eq_4::<Policy, Params0, Params1, T>(a, b)
+    !eq_4(a, b)
 }
 
-impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
+impl<T: Copy> raw_hash_set_iterator<FlatHashSetPolicy<T>, T> {
     #[inline]
-    pub unsafe fn with_ctrl(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        let this = Self { ctrl, slot, _of: std::marker::PhantomData };
-        // This assumption helps the compiler know that any non-end iterator is
-        // not equal to any end iterator.
-        this
+    pub unsafe fn unchecked_deref(self) -> *const T {
+        common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(self.slot)
     }
+}
 
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    RawHashSetIteratorZoneAllocator<
+        FlatHashSetPolicy<*mut T>,
+        HashEqHash<*mut T>,
+        HashEqEq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    >
+{
     #[inline]
-    pub unsafe fn new(generation_ptr: *const u8) -> Self {
-        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
-        Self { ctrl: std::ptr::null_mut::<ctrl_t>(), slot: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
+    pub unsafe fn unchecked_deref(self) -> *const *mut T {
+        common_policy_traits::<FlatHashSetPolicy<*mut T>>::element::<_, *mut T, FlatHashSetPolicy<*mut T>>(self.slot)
     }
-
-    #[inline]
-    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
-        assert_is_full(
-            &raw const (*this).ctrl as *const *const ctrl_t,
-            (*this).slot as *const rt::c_void,
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
-            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
-            operation,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot == b.slot() }
-
-    #[inline]
-    pub unsafe fn slot(self) -> *mut T { self.slot }
 }
 
 #[repr(C)]
@@ -3383,17 +3368,17 @@ impl<T: Copy> raw_hash_set_const_iterator<T> {
     #[inline]
     pub unsafe fn deref_2<U: Copy, V: Copy>(this: *const Self) -> *const pair<U, V>
     where
-        T: Deref_3<U, V>,
+        T: Deref<*mut pair<U, V>>,
     {
-        <T as Deref_3<U, V>>::deref(&raw const (*this).inner)
+        <T as Deref<*mut pair<U, V>>>::deref(&raw const (*this).inner)
     }
 
     #[inline]
     pub unsafe fn deref<U: Copy>(this: *const Self) -> *const U
     where
-        T: Deref<U>,
+        T: Deref<*const U>,
     {
-        <T as Deref<U>>::deref(&raw const (*this).inner)
+        <T as Deref<*const U>>::deref(&raw const (*this).inner)
     }
 
     #[inline]
@@ -3412,6 +3397,30 @@ impl<T: Copy> raw_hash_set_const_iterator<T> {
         <T as Inc>::inc(&raw mut (*this).inner);
         this
     }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool
+    where
+        T: UncheckedEquals,
+    {
+        <T as UncheckedEquals>::unchecked_equals(self.inner, b.inner)
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_deref<U: Copy, V: Copy>(self) -> *const pair<U, V>
+    where
+        T: UncheckedDeref<*mut pair<U, V>>,
+    {
+        <T as UncheckedDeref<*mut pair<U, V>>>::unchecked_deref(self.inner)
+    }
+
+    #[inline]
+    pub unsafe fn slot<U: Copy>(self) -> *mut U
+    where
+        T: Slot<U>,
+    {
+        <T as Slot<U>>::slot(self.inner)
+    }
 }
 
 #[inline]
@@ -3419,7 +3428,7 @@ pub unsafe fn eq_const_iterator_2<Policy: Copy, T: Copy>(
     a: *const raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>>,
     b: *const raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>>,
 ) -> bool {
-    eq_2::<Policy, T>(&raw const (*a).inner, &raw const (*b).inner)
+    eq_2(&raw const (*a).inner, &raw const (*b).inner)
 }
 
 #[cfg(feature = "v8")]
@@ -3432,7 +3441,7 @@ pub unsafe fn eq_const_iterator<Policy: Copy, Params0: Copy, Params1: Copy, T: C
         RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>,
     >,
 ) -> bool {
-    eq::<Policy, Params0, Params1, T, U>(&raw const (*a).inner, &raw const (*b).inner)
+    eq(&raw const (*a).inner, &raw const (*b).inner)
 }
 
 #[inline]
@@ -3444,25 +3453,6 @@ where
     *const raw_hash_set_const_iterator<T>: Eq,
 {
     !<*const raw_hash_set_const_iterator<T> as Eq>::eq(a, b)
-}
-
-#[cfg(feature = "v8")]
-impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
-    raw_hash_set_const_iterator<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>
-{
-    #[inline]
-    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.inner.unchecked_equals(b.inner) }
-
-    #[inline]
-    pub unsafe fn slot(self) -> *mut U { self.inner.slot() }
-}
-
-impl<Policy: Copy, T: Copy> raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>> {
-    #[inline]
-    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.inner.unchecked_equals(b.inner) }
-
-    #[inline]
-    pub unsafe fn slot(self) -> *mut T { self.inner.slot() }
 }
 
 #[repr(C)]
@@ -3480,16 +3470,17 @@ impl<T: Copy> EmplaceDecomposable<T> {
         args_2: *mut W,
     ) -> pair<X, bool>
     where
-        T: raw_hash_map::FindOrPrepareInsert<U, map_slot_type<U, Y>, (), T2_2>
-            + EmplaceAtAstRawString<U, Y, V, W, Z, T2>
+        T: raw_hash_map::FindOrPrepareInsert<U, map_slot_type<U, Y>, (), Z, (), (), ()>
+            + EmplaceAtAstRawString<U, Y, V, W, T2, T2_2>
             + NonIterableIteratorAtSlot<map_slot_type<U, Y>, X>,
     {
-        let res = <T as raw_hash_map::FindOrPrepareInsert<U, map_slot_type<U, Y>, (), T2_2>>::find_or_prepare_insert(
-            (*this).s,
-            key,
-        );
+        let res =
+            <T as raw_hash_map::FindOrPrepareInsert<U, map_slot_type<U, Y>, (), Z, (), (), ()>>::find_or_prepare_insert(
+                (*this).s,
+                key,
+            );
         if res.second {
-            <T as EmplaceAtAstRawString<U, Y, V, W, Z, T2>>::emplace_at((*this).s, res.first, args, args_2);
+            <T as EmplaceAtAstRawString<U, Y, V, W, T2, T2_2>>::emplace_at((*this).s, res.first, args, args_2);
         }
         pair::with_u1(
             <T as NonIterableIteratorAtSlot<map_slot_type<U, Y>, X>>::non_iterable_iterator_at_slot(
@@ -3500,17 +3491,19 @@ impl<T: Copy> EmplaceDecomposable<T> {
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn call_3<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+    pub unsafe fn call_3<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *const Self,
         key: *const U,
         args: *mut U,
     ) -> pair<V, bool>
     where
-        T: raw_hash_map::FindOrPrepareInsert<U, U, Z, T2> + EmplaceAt<U, U, W> + NonIterableIteratorAtSlot<U, V>,
+        T: raw_hash_map::FindOrPrepareInsert<U, U, X, Y, (), Z, ()>
+            + EmplaceAt<U, U, W>
+            + NonIterableIteratorAtSlot<U, V>,
     {
-        let res = <T as raw_hash_map::FindOrPrepareInsert<U, U, Z, T2>>::find_or_prepare_insert((*this).s, key);
+        let res =
+            <T as raw_hash_map::FindOrPrepareInsert<U, U, X, Y, (), Z, ()>>::find_or_prepare_insert((*this).s, key);
         if res.second {
             <T as EmplaceAt<U, U, W>>::emplace_at((*this).s, res.first, *args);
         }
@@ -3527,9 +3520,11 @@ impl<T: Copy> EmplaceDecomposable<T> {
         args: *const U,
     ) -> pair<V, bool>
     where
-        T: raw_hash_map::FindOrPrepareInsert<U, W, X, Z> + EmplaceAt<W, U, *const U> + NonIterableIteratorAtSlot<W, V>,
+        T: raw_hash_map::FindOrPrepareInsert<U, W, X, Y, X, X, Z>
+            + EmplaceAt<W, U, *const U>
+            + NonIterableIteratorAtSlot<W, V>,
     {
-        let res = <T as raw_hash_map::FindOrPrepareInsert<U, W, X, Z>>::find_or_prepare_insert((*this).s, key);
+        let res = <T as raw_hash_map::FindOrPrepareInsert<U, W, X, Y, X, X, Z>>::find_or_prepare_insert((*this).s, key);
         if res.second {
             <T as EmplaceAt<W, U, *const U>>::emplace_at((*this).s, res.first, *args);
         }
@@ -3551,13 +3546,16 @@ impl<T: Copy, U: Copy> EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*con
     ) -> pair<raw_hash_set_iterator<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>, bool>
     where
         raw_hash_set_2<FlatHashMapPolicy<*const T, U>>:
-            raw_hash_map::FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), ()>,
+            raw_hash_map::FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), (), (), (), ()>,
         *mut pair<*const T, U>:
             ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
     {
         let res = <raw_hash_set_2<FlatHashMapPolicy<*const T, U>> as raw_hash_map::FindOrPrepareInsert<
             *const T,
             map_slot_type<*const T, U>,
+            (),
+            (),
+            (),
             (),
             (),
         >>::find_or_prepare_insert((*this).s, key);
@@ -3569,23 +3567,16 @@ impl<T: Copy, U: Copy> EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*con
                 args_2,
             );
         }
-        pair::with_u1(
-            raw_hash_set_2::<FlatHashMapPolicy<*const T, U>>::non_iterable_iterator_at_slot::<map_slot_type<*const T, U>>(
-                (*this).s,
-                res.first,
-            ),
-            res.second,
-        )
+        pair::with_u1(raw_hash_set_2::non_iterable_iterator_at_slot((*this).s, res.first), res.second)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<K: Copy, Args1: Copy, Params0: Copy, Params1: Copy>
     EmplaceDecomposable<raw_hash_set<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>>
 {
     #[inline]
-    pub unsafe fn call_move<Args0: Copy>(
+    pub unsafe fn call_move<Args0: Copy, T: Copy>(
         this: *const Self,
         key: *const K,
         args: *mut K,
@@ -3602,19 +3593,20 @@ impl<K: Copy, Args1: Copy, Params0: Copy, Params1: Copy>
     >
     where
         raw_hash_set<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>:
-            FindOrPrepareInsertSmall<K, map_slot_type<K, Args1>, ()> + ToSlot<map_slot_type<K, Args1>>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
-        EqualElement<K, Params1>: CallWith2Args<K, *const K, Args1, bool, K, *const K, *mut Args1, (), ()>,
+            FindOrPrepareInsertSmall<K, map_slot_type<K, Args1>, ()>
+                + EqualToAstRawString<K, map_slot_type<K, Args1>, K, T>
+                + ToSlot<map_slot_type<K, Args1>>,
+        HashElement<Params0, true, 0>: Call<K, K>,
         FlatHashMapPolicy<K, Args1>: Value_2<Params0, Params1, ZoneAllocator<pair<K, Args1>>>,
-        *mut pair<K, Args1>: ConstructAt<K, *mut Args1, Args0, Args1> + ConstructAt<K, *mut Args1, Args0, Args1>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, K, true, 0>, HashKey<Params0, K, true, 0>>,
+        *mut pair<K, Args1>: ConstructAt<K, *mut Args1, Args0, Args1> + ConstructAt<K, *mut Args1, Args0, Args1>,
     {
-        let res = raw_hash_set::<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>::find_or_prepare_insert::<K, map_slot_type<K, Args1>, (), FlatHashMapPolicyBase>((*this).s, key);
+        let res = raw_hash_set::<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>::find_or_prepare_insert::<K, map_slot_type<K, Args1>, (), T>((*this).s, key);
         if res.second {
-            raw_hash_set::<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>::emplace_at_move::<Args1, Args0>((*this).s, res.first, args, args_2);
+            raw_hash_set::<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>::emplace_at_move::<Args0, Args1>((*this).s, res.first, args, args_2);
         }
-        pair::with_u1(raw_hash_set::<FlatHashMapPolicy<K, Args1>, Params0, Params1, ZoneAllocator<pair<K, Args1>>>::non_iterable_iterator_at_slot::<map_slot_type<K, Args1>>((*this).s, res.first), res.second)
+        pair::with_u1(raw_hash_set::non_iterable_iterator_at_slot((*this).s, res.first), res.second)
     }
 }
 
@@ -3646,36 +3638,26 @@ impl<T: Copy> EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*mut Isolate,
                 *mut Isolate,
             >((*this).s, res.first, args, args_2);
         }
-        pair::with_u1(
-            raw_hash_set_2::<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>::non_iterable_iterator_at_slot::<
-                map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-            >((*this).s, res.first),
-            res.second,
-        )
+        pair::with_u1(raw_hash_set_2::non_iterable_iterator_at_slot((*this).s, res.first), res.second)
     }
 }
 
 impl<K: Copy> EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<K>>> {
     #[inline]
-    pub unsafe fn call_2<Args0: Copy, T: Copy, U: Copy>(
+    pub unsafe fn call_2<Args0: Copy>(
         this: *const Self,
         key: *const K,
         args: Args0,
     ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<K>, K>, bool>
     where
-        raw_hash_set_2<FlatHashSetPolicy<K>>: FindOrPrepareInsert<K, K, T, U> + Construct<K, Args0, Args0>,
+        raw_hash_set_2<FlatHashSetPolicy<K>>: FindOrPrepareInsert<K, K> + Construct<K, Args0, Args0>,
     {
-        let res = <raw_hash_set_2<FlatHashSetPolicy<K>> as FindOrPrepareInsert<K, K, T, U>>::find_or_prepare_insert(
-            (*this).s,
-            key,
-        );
+        let res =
+            <raw_hash_set_2<FlatHashSetPolicy<K>> as FindOrPrepareInsert<K, K>>::find_or_prepare_insert((*this).s, key);
         if res.second {
             raw_hash_set_2::<FlatHashSetPolicy<K>>::emplace_at::<Args0, Args0>((*this).s, res.first, args);
         }
-        pair::with_u1(
-            raw_hash_set_2::<FlatHashSetPolicy<K>>::non_iterable_iterator_at_slot::<K>((*this).s, res.first),
-            res.second,
-        )
+        pair::with_u1(raw_hash_set_2::non_iterable_iterator_at_slot((*this).s, res.first), res.second)
     }
 }
 
@@ -3710,7 +3692,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     where
         CommonFields: CreateDefault<N>,
     {
-        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: std::marker::PhantomData }
+        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: PhantomData }
     }
 
     #[inline(never)]
@@ -3727,7 +3709,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
                     (*Self::common_mut(that)).soo_has_tried_sampling(),
                 )
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         _ = *Self::hash_ref_mut::<U>(that);
         _ = *Self::eq_ref_mut::<V>(that);
@@ -3785,25 +3767,25 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             Self::slot_array::<T>(this, Self::capacity(this)),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         );
-        raw_hash_set_iterator::<Policy, T>::skip_empty_or_deleted(&raw mut it);
+        raw_hash_set_iterator::skip_empty_or_deleted(&raw mut it);
         it
     }
 
     #[inline]
     pub unsafe fn end_mut<T: Copy>(this: *mut Self) -> raw_hash_set_iterator<Policy, T> {
-        raw_hash_set_iterator::<Policy, T>::new(
+        raw_hash_set_iterator::new(
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         )
     }
 
     #[inline]
     pub unsafe fn begin<T: Copy>(this: *const Self) -> raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>> {
-        raw_hash_set_const_iterator::<raw_hash_set_iterator<Policy, T>>::new(Self::begin_mut::<T>(this as *mut Self))
+        raw_hash_set_const_iterator::new(Self::begin_mut::<T>(this as *mut Self))
     }
 
     #[inline]
     pub unsafe fn end<T: Copy>(this: *const Self) -> raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>> {
-        raw_hash_set_const_iterator::<raw_hash_set_iterator<Policy, T>>::new(Self::end_mut::<T>(this as *mut Self))
+        raw_hash_set_const_iterator::new(Self::end_mut::<T>(this as *mut Self))
     }
 
     #[inline]
@@ -3846,7 +3828,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     ///   // Creates no std::string copies and makes no heap allocations.
     ///   m.emplace("abc", "xyz");
     #[inline]
-    pub unsafe fn emplace_2<T: Copy, U: Copy, V: Copy, Args0: Copy, W: Copy>(
+    pub unsafe fn emplace_0<Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
         args: T,
     ) -> pair<raw_hash_set_iterator<Policy, U>, bool>
@@ -3858,24 +3840,23 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
                 EmplaceDecomposable<Self>,
                 Args0,
                 W,
-                (),
-                (),
-                (),
+                X,
+                X,
+                Y,
             >,
     {
         hash_policy_traits::<Policy>::apply::<
+            EmplaceDecomposable<raw_hash_set_2<Policy>>,
+            Args0,
             *mut EmplaceDecomposable<raw_hash_set_2<Policy>>,
             T,
             pair<raw_hash_set_iterator<Policy, U>, bool>,
             V,
-            EmplaceDecomposable<raw_hash_set_2<Policy>>,
-            Args0,
             W,
-            (),
-            (),
-            (),
+            X,
+            X,
+            Y,
             W,
-            (),
         >(&mut EmplaceDecomposable::<raw_hash_set_2<Policy>> { s: this }, args)
     }
 
@@ -3889,12 +3870,12 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     ///   // Uses "abc" directly without copying it into std::string.
     ///   s.erase("abc");
     #[inline]
-    pub unsafe fn erase<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(this: *mut Self, key: *const K) -> usize
+    pub unsafe fn erase<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, key: *const K) -> usize
     where
-        Self: EqualTo<K, T, K, U, V> + Erase<Policy, T>,
-        HashElement<W, true, 0>: container_memory::Call<K, K>,
+        Self: EqualTo<K, T, K, U, V, W> + Erase<Policy, T>,
+        HashElement<X, true, 0>: Call<K, K>,
     {
-        let it = Self::find_mut::<K, T, U, V, W>(this, key);
+        let it = Self::find_mut::<K, T, U, V, W, X>(this, key);
         if it.unchecked_equals(Self::end_mut::<T>(this)) {
             return 0;
         }
@@ -3906,81 +3887,65 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     /// a better match if non-const iterator is passed as an argument.
     #[inline]
     pub unsafe fn erase_raw_hash_set_iterator<T: Copy>(this: *mut Self, it: raw_hash_set_iterator<Policy, T>) {
-        raw_hash_set_iterator::<Policy, T>::assert_is_full(&raw const it, c"erase()".as_ptr());
-        Self::erase_meta_only::<T>(this, raw_hash_set_const_iterator::<raw_hash_set_iterator<Policy, T>>::new(it));
+        raw_hash_set_iterator::assert_is_full(&raw const it, c"erase()".as_ptr());
+        Self::erase_meta_only(this, raw_hash_set_const_iterator::new(it));
     }
 
     /// The API of find() has one extension: the type of the key argument doesn't
     /// have to be key_type. This is so called heterogeneous key support.
     #[inline]
-    pub unsafe fn find_mut<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn find_mut<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> raw_hash_set_iterator<Policy, T>
     where
-        Self: EqualTo<K, T, K, U, V>,
-        HashElement<W, true, 0>: container_memory::Call<K, K>,
+        Self: EqualTo<K, T, K, U, V, W>,
+        HashElement<X, true, 0>: Call<K, K>,
     {
         if Self::is_small(this) {
-            return Self::find_small_2::<K, T, U, V>(this, key);
+            return Self::find_small_2::<K, T, U, V, W>(this, key);
         }
-        Self::find_large::<K, T, W, U, V>(this, *key)
+        Self::find_large::<K, T, X, U, V, W>(this, *key)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn find_mut_string<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        key: *const string,
-    ) -> raw_hash_set_iterator<Policy, T>
+    pub unsafe fn find_mut_string<T: Copy>(this: *mut Self, key: *const string) -> raw_hash_set_iterator<Policy, T>
     where
-        Self: EqualTo<*const string, T, string, (), ()>,
-        Policy: Element<T, U>,
-        V: Apply<
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                bool,
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                (),
-                (),
-                (),
-                (),
-            >,
+        Self: EqualTo<*const string, T, string, (), (), ()> + EqualTo<string_view, T, string_view, (), (), ()>,
     {
         if Self::is_small(this) {
             return Self::find_small::<string, T>(this, key);
         }
-        Self::find_large::<string_view, T, StringHash, U, V>(this, string::to_string_view(key))
+        Self::find_large::<string_view, T, StringHash, (), (), ()>(this, string::to_basic_string_view(key))
     }
 
     #[inline]
-    pub unsafe fn find<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn find<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *const Self,
         key: *const K,
     ) -> raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>>
     where
-        Self: EqualTo<K, T, K, U, V>,
-        HashElement<W, true, 0>: container_memory::Call<K, K>,
+        Self: EqualTo<K, T, K, U, V, W>,
+        HashElement<X, true, 0>: Call<K, K>,
     {
-        raw_hash_set_const_iterator::<raw_hash_set_iterator<Policy, T>>::new(Self::find_mut::<K, T, U, V, W>(
-            this as *mut Self,
-            key,
-        ))
+        raw_hash_set_const_iterator::new(Self::find_mut::<K, T, U, V, W, X>(this as *mut Self, key))
     }
 
     #[inline]
-    pub unsafe fn contains<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(this: *const Self, key: *const K) -> bool
+    pub unsafe fn contains<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+        this: *const Self,
+        key: *const K,
+    ) -> bool
     where
-        Self: EqualTo<K, T, K, U, V>,
-        HashElement<W, true, 0>: container_memory::Call<K, K>,
+        Self: EqualTo<K, T, K, U, V, W>,
+        HashElement<X, true, 0>: Call<K, K>,
     {
         // Here neither the iterator returned by `find()` nor `end()` can be invalid
         // outside of potential thread-safety issues.
         // `find()`'s return value is constructed, used, and then destructed
         // all in this context.
-        !Self::find::<K, T, U, V, W>(this, key).unchecked_equals(Self::end::<T>(this))
+        !Self::find::<K, T, U, V, W, X>(this, key).unchecked_equals(Self::end::<T>(this))
     }
 
     #[inline]
@@ -3988,24 +3953,24 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     where
         Policy: Destroy<allocator<U>, T>,
     {
-        let mut alloc_ = allocator::<U>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<U>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<Policy>::destroy::<allocator<U>, T>(&raw mut alloc_, slot);
     }
 
     /// TODO(b/289225379): consider having a helper class that has the impls for
     /// SOO functionality.
     #[inline(always)]
-    pub unsafe fn find_small_2<K: Copy, T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_small_2<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> raw_hash_set_iterator<Policy, T>
     where
-        Self: EqualTo<K, T, K, U, V>,
+        Self: EqualTo<K, T, K, U, V, W>,
     {
         if Self::empty_when_small(this)
             || !{
                 let a = Self::single_slot::<T>(this);
-                <Self as EqualTo<K, T, K, U, V>>::equal_to(this, *key, a)
+                <Self as EqualTo<K, T, K, U, V, W>>::equal_to(this, *key, a)
             }
         {
             Self::end_mut::<T>(this)
@@ -4017,10 +3982,10 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     #[inline(always)]
     pub unsafe fn find_small<K: Copy, T: Copy>(this: *mut Self, key: *const K) -> raw_hash_set_iterator<Policy, T>
     where
-        Self: EqualTo<*const K, T, K, (), ()>,
+        Self: EqualTo<*const K, T, K, (), (), ()>,
     {
         if Self::empty_when_small(this)
-            || !<Self as EqualTo<*const K, T, K, (), ()>>::equal_to(this, key, Self::single_slot::<T>(this))
+            || !<Self as EqualTo<*const K, T, K, (), (), ()>>::equal_to(this, key, Self::single_slot::<T>(this))
         {
             Self::end_mut::<T>(this)
         } else {
@@ -4029,16 +3994,16 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     }
 
     #[inline]
-    pub unsafe fn find_large<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn find_large<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         key: K,
     ) -> raw_hash_set_iterator<Policy, T>
     where
-        HashElement<U, true, 0>: container_memory::Call<K, K>,
-        Self: EqualTo<K, T, K, V, W>,
+        HashElement<U, true, 0>: Call<K, K>,
+        Self: EqualTo<K, T, K, V, W, X>,
     {
         Self::prefetch_heap_block(this);
-        let hash = Self::hash_of::<K, U, K>(this, key);
+        let hash = Self::hash_of::<K, _, U>(this, key);
         let cap = (*Self::common_mut(this)).capacity();
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -4052,8 +4017,8 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
-                    if <Self as EqualTo<K, T, K, V, W>>::equal_to(this, key, slot_array.add(offset)) {
+                    let offset = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
+                    if <Self as EqualTo<K, T, K, V, W, X>>::equal_to(this, key, slot_array.add(offset)) {
                         return Self::iterator_at_ptr::<T>(
                             this,
                             ctrl.add(offset),
@@ -4143,7 +4108,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             Self::erase_meta_only_small::<T>(this);
             return;
         }
-        Self::erase_meta_only_large::<T>(this, it);
+        Self::erase_meta_only_large(this, it);
     }
 
     #[inline]
@@ -4160,13 +4125,13 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         // it.control().
         erase_meta_only_large(
             Self::common_mut(this),
-            rt::ptr_diff(it.slot(), Self::slot_array::<T>(this, Self::capacity(this))) as usize,
+            rt::ptr_diff(it.slot::<T>(), Self::slot_array::<T>(this, Self::capacity(this))) as usize,
             size_of::<T>(),
         );
     }
 
     #[inline(always)]
-    pub unsafe fn equal_to<T: Copy, U: Copy, K: Copy, V: Copy, W: Copy, X: Copy>(
+    pub unsafe fn equal_to<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *const Self,
         key: T,
         slot: *mut U,
@@ -4176,13 +4141,12 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         X: Apply<*mut EqualElement<K, V, T>, *mut W, bool, EqualElement<K, V, T>, *mut W, (), (), (), ()>,
     {
         hash_policy_traits::<Policy>::apply::<
-            *mut EqualElement<K, V, T>,
-            *mut W,
-            bool,
-            X,
             EqualElement<K, V, T>,
             *mut W,
-            (),
+            *mut EqualElement<K, V, T>,
+            _,
+            bool,
+            X,
             (),
             (),
             (),
@@ -4195,29 +4159,24 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
                 _ = *Self::eq_ref::<V>(this);
                 v
             },
-            common_policy_traits::<Policy>::element::<U, W, Policy>(slot),
+            common_policy_traits::<Policy>::element::<_, W, Policy>(slot),
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn equal_to_2<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *const Self,
-        key: K,
-        slot: *mut T,
-    ) -> bool
+    pub unsafe fn equal_to_4<K: Copy, T: Copy, U: Copy, V: Copy>(this: *const Self, key: K, slot: *mut T) -> bool
     where
-        Policy: Element<T, V>,
-        W: Apply<EqualElement<K, U>, *mut V, bool, EqualElement<K, U>, *mut V, (), (), (), ()>,
+        Policy: Element<T, U>,
+        V: Apply<EqualElement<K, StringEq>, *mut U, bool, EqualElement<K, StringEq>, *mut U, (), (), (), ()>,
     {
         hash_policy_traits::<Policy>::apply::<
-            EqualElement<K, U>,
-            *mut V,
+            EqualElement<K, StringEq>,
+            *mut U,
+            EqualElement<K, StringEq>,
+            *mut U,
             bool,
-            W,
-            EqualElement<K, U>,
-            *mut V,
-            (),
+            V,
             (),
             (),
             (),
@@ -4225,21 +4184,21 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             (),
         >(
             {
-                let mut v = rt::room::<EqualElement<K, U>>();
+                let mut v = rt::room::<EqualElement<K, StringEq>>();
                 v.rhs = key;
-                _ = *Self::eq_ref::<U>(this);
+                _ = *Self::eq_ref::<StringEq>(this);
                 v
             },
-            common_policy_traits::<Policy>::element::<T, V, Policy>(slot),
+            common_policy_traits::<Policy>::element::<_, U, Policy>(slot),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of<T: Copy, U: Copy, K: Copy>(this: *const Self, key: T) -> usize
+    pub unsafe fn hash_of<K: Copy, T: Copy, U: Copy>(this: *const Self, key: T) -> usize
     where
-        HashElement<U, true, 0>: container_memory::Call<T, K>,
+        HashElement<U, true, 0>: Call<T, K>,
     {
-        <HashElement<U, true, 0> as container_memory::Call<T, K>>::call(
+        <HashElement<U, true, 0> as Call<T, K>>::call(
             &HashElement::<U, true, 0>::new(*Self::hash_ref::<U>(this), (*Self::common(this)).seed().seed()),
             key,
         )
@@ -4252,13 +4211,12 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         Policy: Element<T, V>,
     {
         hash_policy_traits::<Policy>::apply::<
-            *mut HashElement<U, true, 0>,
-            *mut V,
-            usize,
-            W,
             HashElement<U, true, 0>,
             *mut V,
-            (),
+            *mut HashElement<U, true, 0>,
+            _,
+            _,
+            W,
             (),
             (),
             (),
@@ -4266,7 +4224,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             (),
         >(
             &mut HashElement::<U, true, 0>::new(*Self::hash_ref::<U>(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<Policy>::element::<T, V, Policy>(slot),
+            common_policy_traits::<Policy>::element::<_, V, Policy>(slot),
         )
     }
 
@@ -4310,8 +4268,8 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<i32, T, i32, equal_to<i32>, U, V>(this, *key, slot) {
-            return pair::<*mut T, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<i32, i32, T, equal_to<i32>, U, V>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -4349,11 +4307,15 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         key: *const string,
     ) -> pair<*mut T, bool>
     where
-        Self: EqualTo<*const string, T, string, (), ()>,
+        Self: EqualTo<*const string, T, string, (), (), ()>,
         Policy: Value,
     {
         if !Self::empty_when_small(this) {
-            if <Self as EqualTo<*const string, T, string, (), ()>>::equal_to(this, key, Self::single_slot::<T>(this)) {
+            if <Self as EqualTo<*const string, T, string, (), (), ()>>::equal_to(
+                this,
+                key,
+                Self::single_slot::<T>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<T>(this), false);
             }
         }
@@ -4374,30 +4336,19 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_small_string_view<T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_or_prepare_insert_small_string_view<T: Copy>(
         this: *mut Self,
         key: *const string_view,
     ) -> pair<*mut T, bool>
     where
-        Policy: Element<T, U> + Value,
-        V: Apply<
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                bool,
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                (),
-                (),
-                (),
-                (),
-            >,
+        Self: EqualTo<string_view, T, string_view, (), (), ()>,
+        Policy: Value,
     {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<T>(this);
-            if Self::equal_to_2::<string_view, T, StringEq, U, V>(this, *key, a) {
+            if <Self as EqualTo<string_view, T, string_view, (), (), ()>>::equal_to(this, *key, a) {
                 return pair::with_u1(Self::single_slot::<T>(this), false);
             }
         }
@@ -4419,19 +4370,28 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
     }
 
     #[inline]
-    pub unsafe fn find_or_prepare_insert_large<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+    pub unsafe fn find_or_prepare_insert_large<
+        K: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+    >(
         this: *mut Self,
         key: K,
     ) -> pair<*mut T, bool>
     where
-        HashElement<U, true, 0>: container_memory::Call<K, V>,
-        Self: EqualTo<K, T, V, W, X>,
+        Self: HashOfWithKey<K, U, V> + EqualTo<K, T, U, W, Z, T2>,
         Policy: Value,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
-            function_ref::New<*mut HashKey<U, V, true, 0, K>, HashKey<U, V, true, 0, K>>,
+            function_ref::New<*mut HashKey<Y, U, true, 0, K>, HashKey<Y, U, true, 0, K>>,
     {
         Self::prefetch_heap_block(this);
-        let hash = Self::hash_of::<K, U, V>(this, key);
+        let hash = <Self as HashOfWithKey<K, U, V>>::hash_of(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -4445,8 +4405,8 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
-                    if <Self as EqualTo<K, T, V, W, X>>::equal_to(this, key, slot) {
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
+                    if <Self as EqualTo<K, T, U, W, Z, T2>>::equal_to(this, key, slot) {
                         return pair::with_u1(slot, false);
                     }
                     if !(*<BitMask<u32, 16>>::inc(&raw mut match_)).base.to_bool() {
@@ -4465,11 +4425,11 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
                         mask_empty,
                         target_group_offset,
                         FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<
-                            *mut HashKey<U, V, true, 0, K>,
-                            HashKey<U, V, true, 0, K>,
+                            HashKey<Y, U, true, 0, K>,
+                            *mut HashKey<Y, U, true, 0, K>,
                         >(&mut {
-                            let mut v = rt::room::<HashKey<U, V, true, 0, K>>();
-                            _ = *Self::hash_ref_mut::<U>(this);
+                            let mut v = rt::room::<HashKey<Y, U, true, 0, K>>();
+                            _ = *Self::hash_ref_mut::<Y>(this);
                             v.key = key;
                             v
                         }),
@@ -4489,85 +4449,71 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Attempts to find `key` in the table; if it isn't found, returns an iterator
     /// where the value can be inserted into, with the control byte already set to
     /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
     #[inline]
-    pub unsafe fn find_or_prepare_insert<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn find_or_prepare_insert<
+        K: Copy,
+        T: Copy,
+        U: Copy,
+        V: Copy,
+        W: Copy,
+        X: Copy,
+        Y: Copy,
+        Z: Copy,
+        T2: Copy,
+        T2_2: Copy,
+    >(
         this: *mut Self,
         key: *const K,
     ) -> pair<*mut T, bool>
     where
-        Self: FindOrPrepareInsertSoo<K, T, U, X> + EqualTo<K, T, K, W, Y>,
-        HashElement<V, true, 0>: container_memory::Call<K, K>,
+        Self: FindOrPrepareInsertSoo<K, T, U, Z> + HashOfWithKey<K, K, V> + EqualTo<K, T, K, W, T2, T2_2>,
         Policy: Value,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
-            function_ref::New<*mut HashKey<V, K, true, 0>, HashKey<V, K, true, 0>>,
+            function_ref::New<*mut HashKey<Y, K, true, 0>, HashKey<Y, K, true, 0>>,
     {
         if Self::is_small(this) {
-            Self::find_or_prepare_insert_small::<K, T, U, X>(this, key)
+            Self::find_or_prepare_insert_small::<K, T, U, Z>(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<K, T, V, K, W, Y>(this, *key)
+            Self::find_or_prepare_insert_large::<K, T, K, V, W, X, Y, T2, T2_2>(this, *key)
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn find_or_prepare_insert_string<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        key: *const string,
-    ) -> pair<*mut T, bool>
+    pub unsafe fn find_or_prepare_insert_string<T: Copy>(this: *mut Self, key: *const string) -> pair<*mut T, bool>
     where
-        Self: EqualTo<*const string, T, string, (), ()>,
-        Policy: Value + Element<T, U>,
-        V: Apply<
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                bool,
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                (),
-                (),
-                (),
-                (),
-            >,
+        Self: EqualTo<*const string, T, string, (), (), ()> + EqualTo<string_view, T, string_view, (), (), ()>,
+        Policy: Value,
     {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_string::<T>(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<string_view, T, StringHash, string_view, U, V>(
+            Self::find_or_prepare_insert_large::<string_view, T, string_view, (), (), (), StringHash, (), ()>(
                 this,
-                string::to_string_view(key),
+                string::to_basic_string_view(key),
             )
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn find_or_prepare_insert_string_view<T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_or_prepare_insert_string_view<T: Copy>(
         this: *mut Self,
         key: *const string_view,
     ) -> pair<*mut T, bool>
     where
-        Policy: Element<T, U> + Value,
-        V: Apply<
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                bool,
-                EqualElement<string_view, StringEq>,
-                *mut U,
-                (),
-                (),
-                (),
-                (),
-            >,
+        Self: EqualTo<string_view, T, string_view, (), (), ()>,
+        Policy: Value,
     {
         if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_string_view::<T, U, V>(this, key)
+            Self::find_or_prepare_insert_small_string_view::<T>(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<string_view, T, StringHash, string_view, U, V>(this, *key)
+            Self::find_or_prepare_insert_large::<string_view, T, string_view, (), (), (), StringHash, (), ()>(
+                this, *key,
+            )
         }
     }
 
@@ -4601,7 +4547,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
         ctrl: *mut ctrl_t,
         slot: *mut rt::c_void,
     ) -> raw_hash_set_iterator<Policy, T> {
-        raw_hash_set_iterator::<Policy, T>::with_ctrl(
+        raw_hash_set_iterator::with_ctrl(
             ctrl,
             Self::to_slot::<T>(slot),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -4674,7 +4620,7 @@ impl<Policy: Copy> raw_hash_set_2<Policy> {
 
     #[inline]
     pub unsafe fn single_iterator<T: Copy>(this: *mut Self) -> raw_hash_set_iterator<Policy, T> {
-        raw_hash_set_iterator::<Policy, T>::with_ctrl(
+        raw_hash_set_iterator::with_ctrl(
             soo_control(),
             Self::single_slot::<T>(this),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -4913,7 +4859,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         Policy: Value_2<Params0, Params1, ZoneAllocator<T>>,
     {
         (*this).common = <CommonFields as CreateDefault<N>>::create_default();
-        (*this).alloc_ = ZoneAllocator::<i8>::from_other::<T>(alloc_);
+        (*this).alloc_ = ZoneAllocator::from_other(alloc_);
         if reservation_size > Self::default_capacity::<U>() {
             reserve_table_to_fit_new_size(Self::common_mut(this), Self::get_policy_functions(), reservation_size);
         }
@@ -4931,7 +4877,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
                 )
             },
             alloc_: rt::room!(ZoneAllocator<i8>),
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         };
         _ = *Self::hash_ref_mut(that);
         _ = *Self::eq_ref_mut(that);
@@ -4958,9 +4904,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             Self::slot_array::<U>(this, Self::capacity(this)),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         );
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::skip_empty_or_deleted(
-            &raw mut it,
-        );
+        RawHashSetIteratorZoneAllocator::skip_empty_or_deleted(&raw mut it);
         it
     }
 
@@ -4968,7 +4912,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
     pub unsafe fn end_mut<U: Copy>(
         this: *mut Self,
     ) -> RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U> {
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new(
+        RawHashSetIteratorZoneAllocator::new(
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         )
     }
@@ -4978,7 +4922,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         this: *const Self,
     ) -> raw_hash_set_const_iterator<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>
     {
-        raw_hash_set_const_iterator::<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>::new(Self::end_mut::<U>(this as *mut Self))
+        raw_hash_set_const_iterator::new(Self::end_mut::<U>(this as *mut Self))
     }
 
     #[inline]
@@ -5012,7 +4956,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
     }
 
     #[inline]
-    pub unsafe fn emplace_2<U: Copy, V: Copy, W: Copy, Args0: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+    pub unsafe fn emplace_2<Args0: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(
         this: *mut Self,
         args: U,
     ) -> pair<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, V>, bool>
@@ -5024,41 +4968,39 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
                 EmplaceDecomposable<Self>,
                 Args0,
                 Z,
-                T2,
                 (),
                 Y,
+                (),
             >,
     {
         hash_policy_traits::<Policy>::apply::<
+            EmplaceDecomposable<raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>>,
+            Args0,
             *mut EmplaceDecomposable<raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>>,
             U,
             pair<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, V>, bool>,
             W,
-            EmplaceDecomposable<raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>>,
-            Args0,
             X,
             (),
-            (),
             Y,
+            (),
             Z,
-            T2,
         >(&mut EmplaceDecomposable::<raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>> { s: this }, args)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn erase<K: Copy, U: Copy, V: Copy>(this: *mut Self, key: *const K) -> usize
+    pub unsafe fn erase<K: Copy, U: Copy, V: Copy, W: Copy>(this: *mut Self, key: *const K) -> usize
     where
         V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
         Policy: Element<U, T>,
-        Self: ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+        Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+        HashElement<Params0, true, 0>: Call<K, K>,
     {
-        let it = Self::find_mut::<K, U, V>(this, key);
+        let it = Self::find_mut::<K, U, V, W>(this, key);
         if it.unchecked_equals(Self::end_mut::<U>(this)) {
             return 0;
         }
-        Self::erase_raw_hash_set_iterator::<U>(this, it);
+        Self::erase_raw_hash_set_iterator(this, it);
         1
     }
 
@@ -5067,14 +5009,10 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         this: *mut Self,
         it: RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>,
     ) {
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::assert_is_full(
-            &raw const it,
-            c"erase()".as_ptr(),
-        );
-        Self::erase_meta_only::<U>(this, raw_hash_set_const_iterator::<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>::new(it));
+        RawHashSetIteratorZoneAllocator::assert_is_full(&raw const it, c"erase()".as_ptr());
+        Self::erase_meta_only(this, raw_hash_set_const_iterator::new(it));
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Extension API: support for heterogeneous keys.
     ///
     ///   std::unordered_set<std::string> s;
@@ -5085,66 +5023,62 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
     ///   // Uses "abc" directly without copying it into std::string.
     ///   s.count("abc");
     #[inline]
-    pub unsafe fn count<K: Copy, U: Copy, V: Copy>(this: *const Self, key: *const K) -> usize
+    pub unsafe fn count<K: Copy, U: Copy, V: Copy, W: Copy>(this: *const Self, key: *const K) -> usize
     where
         V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
         Policy: Element<U, T>,
-        Self: ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+        Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+        HashElement<Params0, true, 0>: Call<K, K>,
     {
-        (if Self::contains::<K, U, V>(this, key) { 1i32 } else { 0i32 }) as usize
+        (if Self::contains::<K, U, V, W>(this, key) { 1i32 } else { 0i32 }) as usize
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn find_mut<K: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_mut<K: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
     where
         V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
         Policy: Element<U, T>,
-        Self: ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+        Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+        HashElement<Params0, true, 0>: Call<K, K>,
     {
         if Self::is_small(this) {
             return Self::find_small::<K, U, V>(this, key);
         }
-        Self::find_large::<K, U, K, V>(this, *key)
+        Self::find_large::<K, U, K, W>(this, *key)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn find<K: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find<K: Copy, U: Copy, V: Copy, W: Copy>(
         this: *const Self,
         key: *const K,
     ) -> raw_hash_set_const_iterator<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>
     where
         V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
         Policy: Element<U, T>,
-        Self: ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+        Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+        HashElement<Params0, true, 0>: Call<K, K>,
     {
-        raw_hash_set_const_iterator::<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>::new(Self::find_mut::<K, U, V>(this as *mut Self, key))
+        raw_hash_set_const_iterator::new(Self::find_mut::<K, U, V, W>(this as *mut Self, key))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn contains<K: Copy, U: Copy, V: Copy>(this: *const Self, key: *const K) -> bool
+    pub unsafe fn contains<K: Copy, U: Copy, V: Copy, W: Copy>(this: *const Self, key: *const K) -> bool
     where
         V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
         Policy: Element<U, T>,
-        Self: ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+        Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+        HashElement<Params0, true, 0>: Call<K, K>,
     {
         // Here neither the iterator returned by `find()` nor `end()` can be invalid
         // outside of potential thread-safety issues.
         // `find()`'s return value is constructed, used, and then destructed
         // all in this context.
-        !Self::find::<K, U, V>(this, key).unchecked_equals(Self::end::<U>(this))
+        !Self::find::<K, U, V, W>(this, key).unchecked_equals(Self::end::<U>(this))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn find_small<K: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -5155,27 +5089,24 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         Policy: Element<U, T>,
         Self: ToSlot<U>,
     {
-        if Self::empty_when_small(this) || !Self::equal_to::<K, U, K, V>(this, *key, Self::single_slot::<U>(this)) {
+        if Self::empty_when_small(this) || !Self::equal_to::<K, U, V>(this, *key, Self::single_slot::<U>(this)) {
             Self::end_mut::<U>(this)
         } else {
             Self::single_iterator::<U>(this)
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn find_large<K: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         key: K,
     ) -> RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
     where
-        HashElement<Params0, true, 0>: container_memory::Call<K, V>,
-        W: Apply<*mut EqualElement<V, Params1, K>, *mut T, bool, EqualElement<V, Params1, K>, *mut T, (), (), (), ()>,
-        Policy: Element<U, T>,
-        Self: ToSlot<U>,
+        HashElement<Params0, true, 0>: Call<K, V>,
+        Self: EqualToAstRawString<K, U, V, W> + ToSlot<U>,
     {
         Self::prefetch_heap_block(this);
-        let hash = Self::hash_of::<K, V>(this, key);
+        let hash = Self::hash_of::<V, K>(this, key);
         let cap = (*Self::common_mut(this)).capacity();
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -5189,8 +5120,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
-                    if Self::equal_to::<K, U, V, W>(this, key, slot_array.add(offset)) {
+                    let offset = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
+                    if <Self as EqualToAstRawString<K, U, V, W>>::equal_to(this, key, slot_array.add(offset)) {
                         return Self::iterator_at_ptr::<U>(
                             this,
                             ctrl.add(offset),
@@ -5221,7 +5152,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             Self::erase_meta_only_small::<U>(this);
             return;
         }
-        Self::erase_meta_only_large::<U>(this, it);
+        Self::erase_meta_only_large(this, it);
     }
 
     #[inline]
@@ -5238,26 +5169,24 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         // it.control().
         erase_meta_only_large(
             Self::common_mut(this),
-            rt::ptr_diff(it.slot(), Self::slot_array::<U>(this, Self::capacity(this))) as usize,
+            rt::ptr_diff(it.slot::<U>(), Self::slot_array::<U>(this, Self::capacity(this))) as usize,
             size_of::<U>(),
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn equal_to<U: Copy, V: Copy, K: Copy, W: Copy>(this: *const Self, key: U, slot: *mut V) -> bool
+    pub unsafe fn equal_to<K: Copy, U: Copy, V: Copy>(this: *const Self, key: K, slot: *mut U) -> bool
     where
-        W: Apply<*mut EqualElement<K, Params1, U>, *mut T, bool, EqualElement<K, Params1, U>, *mut T, (), (), (), ()>,
-        Policy: Element<V, T>,
+        V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
+        Policy: Element<U, T>,
     {
         hash_policy_traits::<Policy>::apply::<
-            *mut EqualElement<K, Params1, U>,
+            EqualElement<K, Params1>,
+            *mut T,
+            *mut EqualElement<K, Params1>,
             *mut T,
             bool,
-            W,
-            EqualElement<K, Params1, U>,
-            *mut T,
-            (),
+            V,
             (),
             (),
             (),
@@ -5265,21 +5194,21 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             (),
         >(
             &mut {
-                let mut v = rt::room::<EqualElement<K, Params1, U>>();
+                let mut v = rt::room::<EqualElement<K, Params1>>();
                 v.rhs = key;
                 _ = *Self::eq_ref(this);
                 v
             },
-            common_policy_traits::<Policy>::element::<V, T, Policy>(slot),
+            common_policy_traits::<Policy>::element::<_, T, Policy>(slot),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of<U: Copy, K: Copy>(this: *const Self, key: U) -> usize
+    pub unsafe fn hash_of<K: Copy, U: Copy>(this: *const Self, key: U) -> usize
     where
-        HashElement<Params0, true, 0>: container_memory::Call<U, K>,
+        HashElement<Params0, true, 0>: Call<U, K>,
     {
-        <HashElement<Params0, true, 0> as container_memory::Call<U, K>>::call(
+        <HashElement<Params0, true, 0> as Call<U, K>>::call(
             &HashElement::<Params0, true, 0>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
             key,
         )
@@ -5302,13 +5231,12 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         Policy: Element<U, T>,
     {
         hash_policy_traits::<Policy>::apply::<
-            *mut HashElement<Params0, true, 0>,
-            *mut T,
-            usize,
-            V,
             HashElement<Params0, true, 0>,
             *mut T,
-            (),
+            *mut HashElement<Params0, true, 0>,
+            _,
+            _,
+            V,
             (),
             (),
             (),
@@ -5316,7 +5244,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             (),
         >(
             &mut HashElement::<Params0, true, 0>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<Policy>::element::<U, T, Policy>(slot),
+            common_policy_traits::<Policy>::element::<_, T, Policy>(slot),
         )
     }
 
@@ -5331,22 +5259,20 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         <Self as FindOrPrepareInsertSooU32<K, U, V>>::find_or_prepare_insert_soo(this, key)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn find_or_prepare_insert_large<K: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         key: K,
     ) -> pair<*mut U, bool>
     where
-        HashElement<Params0, true, 0>: container_memory::Call<K, V>,
-        W: Apply<*mut EqualElement<V, Params1, K>, *mut T, bool, EqualElement<V, Params1, K>, *mut T, (), (), (), ()>,
-        Policy: Element<U, T> + Value_2<Params0, Params1, ZoneAllocator<T>>,
-        Self: ToSlot<U>,
+        HashElement<Params0, true, 0>: Call<K, V>,
+        Self: EqualToAstRawString<K, U, V, W> + ToSlot<U>,
+        Policy: Value_2<Params0, Params1, ZoneAllocator<T>>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, V, true, 0, K>, HashKey<Params0, V, true, 0, K>>,
     {
         Self::prefetch_heap_block(this);
-        let hash = Self::hash_of::<K, V>(this, key);
+        let hash = Self::hash_of::<V, K>(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -5360,8 +5286,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
-                    if Self::equal_to::<K, U, V, W>(this, key, slot) {
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
+                    if <Self as EqualToAstRawString<K, U, V, W>>::equal_to(this, key, slot) {
                         return pair::with_u1(slot, false);
                     }
                     if !(*<BitMask<u32, 16>>::inc(&raw mut match_)).base.to_bool() {
@@ -5380,8 +5306,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
                         mask_empty,
                         target_group_offset,
                         FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<
-                            *mut HashKey<Params0, V, true, 0, K>,
                             HashKey<Params0, V, true, 0, K>,
+                            *mut HashKey<Params0, V, true, 0, K>,
                         >(&mut {
                             let mut v = rt::room::<HashKey<Params0, V, true, 0, K>>();
                             _ = *Self::hash_ref_mut(this);
@@ -5404,17 +5330,15 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn find_or_prepare_insert<K: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> pair<*mut U, bool>
     where
-        Self: FindOrPrepareInsertSmall<K, U, V> + ToSlot<U>,
-        HashElement<Params0, true, 0>: container_memory::Call<K, K>,
-        W: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
-        Policy: Element<U, T> + Value_2<Params0, Params1, ZoneAllocator<T>>,
+        Self: FindOrPrepareInsertSmall<K, U, V> + EqualToAstRawString<K, U, K, W> + ToSlot<U>,
+        HashElement<Params0, true, 0>: Call<K, K>,
+        Policy: Value_2<Params0, Params1, ZoneAllocator<T>>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, K, true, 0>, HashKey<Params0, K, true, 0>>,
     {
@@ -5430,7 +5354,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
         this: *mut Self,
         slot: *mut U,
     ) -> RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U> {
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::with_ctrl(
+        RawHashSetIteratorZoneAllocator::with_ctrl(
             insert_iterator_control(),
             slot,
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -5446,7 +5370,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
     where
         Self: ToSlot<U>,
     {
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::with_ctrl(
+        RawHashSetIteratorZoneAllocator::with_ctrl(
             ctrl,
             <Self as ToSlot<U>>::to_slot(slot),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -5506,7 +5430,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> raw_hash_set<Policy, P
     where
         Self: ToSlot<U>,
     {
-        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::with_ctrl(
+        RawHashSetIteratorZoneAllocator::with_ctrl(
             soo_control(),
             Self::single_slot::<U>(this),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -5632,34 +5556,33 @@ impl<Policy: Copy, Params0: Copy> RawHashSetHash<Policy, Params0> {
     where
         CommonFields: CreateDefault<N>,
     {
-        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: std::marker::PhantomData }
+        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn end<T: Copy>(this: *mut Self) -> RawHashSetIteratorHash<Policy, Params0, T> {
-        RawHashSetIteratorHash::<Policy, Params0, T>::new(
+        RawHashSetIteratorHash::new(
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn equal_to<T: Copy, U: Copy, K: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    pub unsafe fn equal_to<K: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *const Self,
         key: T,
         slot: *mut U,
     ) -> bool
     where
-        X: Element<U, W>,
-        Y: Apply<*mut EqualElement<K, V, T>, *mut W, bool, EqualElement<K, V, T>, *mut W, (), (), (), ()>,
+        X: Apply<*mut EqualElement<K, V, T>, *mut W, bool, EqualElement<K, V, T>, *mut W, (), (), (), ()>,
+        Y: Element<U, W>,
     {
         hash_policy_traits::<Policy>::apply::<
+            EqualElement<K, V, T>,
+            *mut W,
             *mut EqualElement<K, V, T>,
             *mut W,
             bool,
-            Y,
-            EqualElement<K, V, T>,
-            *mut W,
-            (),
+            X,
             (),
             (),
             (),
@@ -5672,7 +5595,7 @@ impl<Policy: Copy, Params0: Copy> RawHashSetHash<Policy, Params0> {
                 _ = *Self::eq_ref::<V>(this);
                 v
             },
-            common_policy_traits::<Policy>::element::<U, W, X>(slot),
+            common_policy_traits::<Policy>::element::<_, W, Y>(slot),
         )
     }
 
@@ -5719,7 +5642,7 @@ impl<Policy: Copy, Params0: Copy> RawHashSetHash<Policy, Params0> {
         ctrl: *mut ctrl_t,
         slot: *mut rt::c_void,
     ) -> RawHashSetIteratorHash<Policy, Params0, T> {
-        RawHashSetIteratorHash::<Policy, Params0, T>::with_ctrl(
+        RawHashSetIteratorHash::with_ctrl(
             ctrl,
             Self::to_slot::<T>(slot),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -5781,7 +5704,7 @@ impl<Policy: Copy, Params0: Copy> RawHashSetHash<Policy, Params0> {
     where
         Self: Control,
     {
-        RawHashSetIteratorHash::<Policy, Params0, T>::with_ctrl(
+        RawHashSetIteratorHash::with_ctrl(
             soo_control(),
             Self::single_slot::<T>(this),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -5834,7 +5757,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     where
         CommonFields: CreateDefault<N>,
     {
-        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: std::marker::PhantomData }
+        Self { common: <CommonFields as CreateDefault<N>>::create_default(), _of: PhantomData }
     }
 
     #[inline]
@@ -5847,7 +5770,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
 
     #[inline]
     pub unsafe fn end_mut<T: Copy>(this: *mut Self) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
-        raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::new(
+        raw_hash_set_iterator_2::new(
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         )
     }
@@ -5874,34 +5797,31 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     }
 
     #[inline]
-    pub unsafe fn find<K: Copy, T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find<K: Copy, T: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T>
     where
-        Policy: Element<T, U>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
-        Self: HashOfWithKey<K>,
+        Self: EqualToDfaState<K, T> + HashOfWithKeyHeapObject<K>,
     {
         if Self::is_small(this) {
-            return Self::find_small::<K, T, U, V>(this, key);
+            return Self::find_small::<K, T>(this, key);
         }
-        Self::find_large::<K, T, U, V>(this, *key)
+        Self::find_large::<K, T>(this, *key)
     }
 
     #[inline(always)]
-    pub unsafe fn find_small<K: Copy, T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_small<K: Copy, T: Copy>(
         this: *mut Self,
         key: *const K,
     ) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T>
     where
-        Policy: Element<T, U>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
+        Self: EqualToDfaState<K, T>,
     {
         if Self::empty_when_small(this)
             || !{
                 let a = Self::single_slot::<T>(this);
-                Self::equal_to::<K, T, U, V>(this, *key, a)
+                <Self as EqualToDfaState<K, T>>::equal_to(this, *key, a)
             }
         {
             Self::end_mut::<T>(this)
@@ -5911,17 +5831,15 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     }
 
     #[inline]
-    pub unsafe fn find_large<K: Copy, T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn find_large<K: Copy, T: Copy>(
         this: *mut Self,
         key: K,
     ) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T>
     where
-        Self: HashOfWithKey<K>,
-        Policy: Element<T, U>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
+        Self: HashOfWithKeyHeapObject<K> + EqualToDfaState<K, T>,
     {
         Self::prefetch_heap_block(this);
-        let hash = <Self as HashOfWithKey<K>>::hash_of(this, key);
+        let hash = <Self as HashOfWithKeyHeapObject<K>>::hash_of(this, key);
         let cap = (*Self::common_mut(this)).capacity();
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -5935,8 +5853,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
-                    if Self::equal_to::<K, T, U, V>(this, key, slot_array.add(offset)) {
+                    let offset = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
+                    if <Self as EqualToDfaState<K, T>>::equal_to(this, key, slot_array.add(offset)) {
                         return Self::iterator_at_ptr::<T>(
                             this,
                             ctrl.add(offset),
@@ -5956,52 +5874,18 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     }
 
     #[inline(always)]
-    pub unsafe fn equal_to<K: Copy, T: Copy, U: Copy, V: Copy>(this: *const Self, key: K, slot: *mut T) -> bool
-    where
-        Policy: Element<T, U>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
-    {
-        hash_policy_traits::<Policy>::apply::<
-            EqualElement<K, Params1>,
-            *mut U,
-            bool,
-            V,
-            EqualElement<K, Params1>,
-            *mut U,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
-            {
-                let mut v = rt::room::<EqualElement<K, Params1>>();
-                v.rhs = key;
-                _ = *Self::eq_ref(this);
-                v
-            },
-            common_policy_traits::<Policy>::element::<T, U, Policy>(slot),
-        )
-    }
-
-    #[inline(always)]
     pub unsafe fn to_slot<T: Copy>(buf: *mut rt::c_void) -> *mut T { buf as *mut T }
 
     #[inline]
-    pub unsafe fn find_or_prepare_insert_large<K: Copy, T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        key: K,
-    ) -> pair<*mut T, bool>
+    pub unsafe fn find_or_prepare_insert_large<K: Copy, T: Copy>(this: *mut Self, key: K) -> pair<*mut T, bool>
     where
-        Self: HashOfWithKey<K>,
-        Policy: Element<T, U> + Value_3<Params0, Params1>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
+        Self: HashOfWithKeyHeapObject<K> + EqualToDfaState<K, T>,
+        Policy: Value_3<Params0, Params1>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, K, false, 8>, HashKey<Params0, K, false, 8>>,
     {
         Self::prefetch_heap_block(this);
-        let hash = <Self as HashOfWithKey<K>>::hash_of(this, key);
+        let hash = <Self as HashOfWithKeyHeapObject<K>>::hash_of(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -6015,8 +5899,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
-                    if Self::equal_to::<K, T, U, V>(this, key, slot) {
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
+                    if <Self as EqualToDfaState<K, T>>::equal_to(this, key, slot) {
                         return pair::with_u1(slot, false);
                     }
                     if !(*<BitMask<u32, 16>>::inc(&raw mut match_)).base.to_bool() {
@@ -6035,8 +5919,8 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
                         mask_empty,
                         target_group_offset,
                         FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<
-                            *mut HashKey<Params0, K, false, 8>,
                             HashKey<Params0, K, false, 8>,
+                            *mut HashKey<Params0, K, false, 8>,
                         >(&mut {
                             let mut v = rt::room::<HashKey<Params0, K, false, 8>>();
                             _ = *Self::hash_ref_mut(this);
@@ -6060,21 +5944,17 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     }
 
     #[inline]
-    pub unsafe fn find_or_prepare_insert<K: Copy, T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        key: *const K,
-    ) -> pair<*mut T, bool>
+    pub unsafe fn find_or_prepare_insert<K: Copy, T: Copy>(this: *mut Self, key: *const K) -> pair<*mut T, bool>
     where
-        Self: FindOrPrepareInsertSmallDfaState<K, T> + HashOfWithKey<K>,
-        Policy: Element<T, U> + Value_3<Params0, Params1>,
-        V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
+        Self: FindOrPrepareInsertSmallDfaState<K, T> + HashOfWithKeyHeapObject<K> + EqualToDfaState<K, T>,
+        Policy: Value_3<Params0, Params1>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, K, false, 8>, HashKey<Params0, K, false, 8>>,
     {
         if Self::is_small(this) {
             <Self as FindOrPrepareInsertSmallDfaState<K, T>>::find_or_prepare_insert_small(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<K, T, U, V>(this, *key)
+            Self::find_or_prepare_insert_large::<K, T>(this, *key)
         }
     }
 
@@ -6106,7 +5986,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
         ctrl: *mut ctrl_t,
         slot: *mut rt::c_void,
     ) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
-        raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::with_ctrl(
+        raw_hash_set_iterator_2::with_ctrl(
             ctrl,
             Self::to_slot::<T>(slot),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -6174,7 +6054,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
 
     #[inline]
     pub unsafe fn single_iterator<T: Copy>(this: *mut Self) -> raw_hash_set_iterator_2<Policy, Params0, Params1, T> {
-        raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::with_ctrl(
+        raw_hash_set_iterator_2::with_ctrl(
             soo_control(),
             Self::single_slot::<T>(this),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
@@ -6196,7 +6076,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
     }
 
     #[inline]
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn<T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn<T: Copy>(
         common: *mut CommonFields,
         old_ctrl: *const ctrl_t,
         probed_storage: *mut rt::c_void,
@@ -6204,7 +6084,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
         old_capacity: usize,
         encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) where
-        Self: HashOfHeapObject<T, U, V> + TransferDfaState<T>,
+        Self: HashOfString<T> + TransferDfaState<T>,
     {
         let new_capacity = next_capacity(old_capacity);
         let set = common as *mut Self;
@@ -6236,7 +6116,7 @@ impl<Policy: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<Policy, Params
                     let old_slot = old_slots_ptr.add(old_index);
                     // TODO(b/382423690): try to avoid entire hash calculation since we need
                     // only one new bit of h1.
-                    let hash = <Self as HashOfHeapObject<T, U, V>>::hash_of(set, old_slot);
+                    let hash = <Self as HashOfString<T>>::hash_of(set, old_slot);
                     let new_index = try_find_new_index_without_probing(hash, old_index, old_capacity, new_capacity);
                     // Note that encode_probed_element is allowed to use old_ctrl buffer
                     // till and included the old_index.
@@ -6284,7 +6164,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
         FlatHashSetPolicy<T>: Value,
     {
         (*this).common = <CommonFields as CreateDefault<N>>::create_default();
-        _ = allocator::<i8>::new::<T>(alloc_);
+        _ = allocator::<i8>::new(alloc_);
         if reservation_size > Self::default_capacity::<T>() {
             reserve_table_to_fit_new_size(Self::common_mut(this), Self::get_policy_functions(), reservation_size);
         }
@@ -6307,7 +6187,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
     {
         Self::construct_with_reservation_size::<V, W, N>(
             this,
-            select_reservation_size_for_iter_range::<U>(first, last, reservation_size),
+            select_reservation_size_for_iter_range(first, last, reservation_size),
             hash,
             eq,
             alloc_,
@@ -6330,14 +6210,14 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
     ///   const char* p = "hello";
     ///   s.insert(p);
     #[inline]
-    pub unsafe fn insert_0<T_2: Copy>(
+    pub unsafe fn insert_0<T_2: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         value: *const T_2,
     ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<T>, T>, bool>
     where
-        Self: raw_hash_map::FindOrPrepareInsert<T_2, T, (), ()> + Construct<T, T_2, *const T_2>,
+        Self: raw_hash_map::FindOrPrepareInsert<T_2, T, U, U, U, U, V> + Construct<T, T_2, *const T_2>,
     {
-        Self::emplace_2::<*const T_2, T, FlatHashSetPolicy<T>, *const T_2, T>(this, value)
+        Self::emplace_0::<*const T_2, _, T, FlatHashSetPolicy<T>, T, U, V>(this, value)
     }
 
     /// This overload kicks in when the argument is an rvalue of init_type. Its
@@ -6348,9 +6228,9 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
     #[inline]
     pub unsafe fn insert(this: *mut Self, mut value: T) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<T>, T>, bool>
     where
-        Self: raw_hash_map::FindOrPrepareInsert<T, T, (), ()> + Construct<T, T, T>,
+        Self: raw_hash_map::FindOrPrepareInsert<T, T, (), (), (), (), ()> + Construct<T, T, T>,
     {
-        Self::emplace::<(), ()>(this, &raw mut value)
+        Self::emplace::<(), (), ()>(this, &raw mut value)
     }
 
     #[inline]
@@ -6364,10 +6244,10 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
     #[inline]
     pub unsafe fn count<K: Copy, U: Copy, V: Copy, W: Copy>(this: *const Self, key: *const K) -> usize
     where
-        Self: EqualTo<K, T, K, U, V>,
-        HashElement<W, true, 0>: container_memory::Call<K, K>,
+        Self: EqualTo<K, T, K, U, U, V>,
+        HashElement<W, true, 0>: Call<K, K>,
     {
-        (if Self::contains::<K, T, U, V, W>(this, key) { 1i32 } else { 0i32 }) as usize
+        (if Self::contains::<K, T, U, U, V, W>(this, key) { 1i32 } else { 0i32 }) as usize
     }
 
     #[cfg(feature = "v8")]
@@ -6377,26 +6257,16 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
         key: *const string,
     ) -> raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<T>, T>>
     where
-        Self: EqualTo<*const string, T, string, (), ()>,
-        EqualElement<string_view, StringEq>:
-            DecomposeValue<*mut T, bool, EqualElement<string_view, StringEq>, *mut T, (), (), (), ()>,
+        Self: EqualTo<*const string, T, string, (), (), ()> + EqualTo<string_view, T, string_view, (), (), ()>,
     {
-        raw_hash_set_const_iterator::<raw_hash_set_iterator<FlatHashSetPolicy<T>, T>>::new(Self::find_mut_string::<
-            T,
-            T,
-            FlatHashSetPolicy<T>,
-        >(
-            this as *mut Self, key
-        ))
+        raw_hash_set_const_iterator::new(Self::find_mut_string::<T>(this as *mut Self, key))
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn contains_string(this: *const Self, key: *const string) -> bool
     where
-        Self: EqualTo<*const string, T, string, (), ()>,
-        EqualElement<string_view, StringEq>:
-            DecomposeValue<*mut T, bool, EqualElement<string_view, StringEq>, *mut T, (), (), (), ()>,
+        Self: EqualTo<*const string, T, string, (), (), ()> + EqualTo<string_view, T, string_view, (), (), ()>,
     {
         // Here neither the iterator returned by `find()` nor `end()` can be invalid
         // outside of potential thread-safety issues.
@@ -6407,8 +6277,8 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
 
     #[inline]
     pub unsafe fn construct_ptr<Args0: Copy>(this: *mut Self, slot: *mut T, args: T) {
-        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<allocator<T>, T, T, FlatHashSetPolicy<T>, Args0>(
+        let mut alloc_ = allocator::<T>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<_, Args0, _, _, FlatHashSetPolicy<T>>(
             &raw mut alloc_,
             slot,
             args,
@@ -6417,16 +6287,17 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
 
     #[inline]
     pub unsafe fn transfer(this: *mut Self, to: *mut T, from: *mut T) {
-        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::transfer_2::<allocator<T>>(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<T>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_2(&raw mut alloc_, to, from);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn transfer_2(this: *mut Self, to: *mut T, from: *mut T)
     where
-        T: NewWithZone<*mut T, (), false, (), (), false> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<T>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashSetPolicy<T>>::transfer_ptr(&raw mut alloc_, to, from);
     }
 
@@ -6445,23 +6316,37 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
         destruct::<true>(Self::common_mut(this), Self::get_dtor_policy::<8, 8>());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn equal_to_3<K: Copy, U: Copy>(this: *const Self, key: K, slot: *mut T) -> bool
+    where
+        EqualElement<K, U>: CallWithLhs<T, bool, *mut T>,
+    {
+        hash_policy_traits::<FlatHashSetPolicy<T>>::apply_ref::<EqualElement<K, U>, bool>(
+            {
+                let mut v = rt::room::<EqualElement<K, U>>();
+                v.rhs = key;
+                _ = *Self::eq_ref::<U>(this);
+                v
+            },
+            common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(slot),
+        )
+    }
+
     #[inline(always)]
     pub unsafe fn hash_of_ptr_ptr<U: Copy>(this: *const Self, slot: *mut T) -> usize
     where
-        HashElement<U, true, 0>: CallWithArgs<*const T, T, usize, *mut T, (), (), (), ()>,
+        HashElement<U, true, 0>: CallHeapObjectHeader<*const T, T, usize, *mut T, (), (), ()>,
     {
         hash_policy_traits::<FlatHashSetPolicy<T>>::apply_flat_hash_set_policy::<
             HashElement<U, true, 0>,
-            usize,
             *mut T,
-            (),
+            usize,
             (),
             (),
             (),
         >(
             &mut HashElement::<U, true, 0>::new(*Self::hash_ref::<U>(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<FlatHashSetPolicy<T>>::element::<T, T, FlatHashSetPolicy<T>>(slot),
+            common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(slot),
         )
     }
 
@@ -6474,7 +6359,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<T>> {
     /// find_or_prepare_insert(k) was true.
     /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
-    pub unsafe fn emplace_at<U: Copy, Args0: Copy>(this: *mut Self, slot: *mut T, args: U)
+    pub unsafe fn emplace_at<Args0: Copy, U: Copy>(this: *mut Self, slot: *mut T, args: U)
     where
         Self: Construct<T, U, Args0>,
     {
@@ -6497,7 +6382,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     }
 
     #[inline]
-    pub unsafe fn insert_move<V: Copy, W: Copy>(
+    pub unsafe fn insert_move<V: Copy>(
         this: *mut Self,
         value: *mut pair<T, U>,
     ) -> pair<
@@ -6511,30 +6396,16 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
         bool,
     >
     where
-        EmplaceDecomposable<Self>: CallWith2Args<
-                *const T,
-                *mut T,
-                U,
-                pair<
-                    RawHashSetIteratorZoneAllocator<
-                        FlatHashMapPolicy<T, U>,
-                        Params0,
-                        Params1,
-                        ZoneAllocator<pair<T, U>>,
-                        map_slot_type<T, U>,
-                    >,
-                    bool,
-                >,
-                T,
-                T,
-                U,
-                V,
-                W,
-            >,
+        Self: FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
+            + EqualToAstRawString<T, map_slot_type<T, U>, T, V>
+            + ToSlot<map_slot_type<T, U>>,
+        HashElement<Params0, true, 0>: Call<T, T>,
+        FlatHashMapPolicy<T, U>: Value_2<Params0, Params1, ZoneAllocator<pair<T, U>>>,
+        *mut pair<T, U>: ConstructAt<T, U, T, U> + ConstructAt<T, U, T, U>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Params0, T, true, 0>, HashKey<Params0, T, true, 0>>,
     {
-        Self::emplace_2::<*mut pair<T, U>, map_slot_type<T, U>, FlatHashMapPolicyBase, pair<T, U>, (), (), V, W>(
-            this, value,
-        )
+        Self::emplace_2::<pair<T, U>, _, map_slot_type<T, U>, FlatHashMapPolicyBase, (), (), V>(this, value)
     }
 
     #[inline]
@@ -6553,28 +6424,18 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
         bool,
     >
     where
-        EmplaceDecomposable<Self>: CallWith2Args<
-                *const T,
-                *mut T,
-                U,
-                pair<
-                    RawHashSetIteratorZoneAllocator<
-                        FlatHashMapPolicy<T, U>,
-                        Params0,
-                        Params1,
-                        ZoneAllocator<pair<T, U>>,
-                        map_slot_type<T, U>,
-                    >,
-                    bool,
-                >,
-                T,
-                *mut T,
-                Args1,
-                V,
-                (),
-            >,
+        Self: FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
+            + EqualToAstRawString<T, map_slot_type<T, U>, T, V>
+            + ToSlot<map_slot_type<T, U>>,
+        HashElement<Params0, true, 0>: Call<T, T>,
+        FlatHashMapPolicy<T, U>: Value_2<Params0, Params1, ZoneAllocator<pair<T, U>>>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Params0, T, true, 0>, HashKey<Params0, T, true, 0>>,
+        *mut pair<T, U>: ConstructAt<T, U, *mut T, Args1> + ConstructAt<T, U, *mut T, Args1>,
     {
         hash_policy_traits::<FlatHashMapPolicy<T, U>>::apply_emplace_decomposable::<
+            *mut T,
+            Args1,
             raw_hash_set<FlatHashMapPolicy<T, U>, Params0, Params1, ZoneAllocator<pair<T, U>>>,
             *mut T,
             U,
@@ -6585,8 +6446,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
                 ZoneAllocator<pair<T, U>>,
                 map_slot_type<T, U>,
             >,
-            *mut T,
-            Args1,
+            U,
             V,
         >(
             &mut EmplaceDecomposable::<
@@ -6600,7 +6460,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     }
 
     #[inline]
-    pub unsafe fn construct_ptr<V: Copy, W: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn construct_ptr<Args0: Copy, Args1: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: V,
@@ -6608,8 +6468,8 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         map_slot_policy<T, U>: flat_hash_map::Construct<ZoneAllocator<pair<T, U>>, T, U, V, W, Args0, Args1>,
     {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_2::<ZoneAllocator<pair<T, U>>, V, W, Args0, Args1>(
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_2::<ZoneAllocator<pair<T, U>>, Args0, Args1, V, W>(
             &raw mut alloc_,
             slot,
             args,
@@ -6617,7 +6477,6 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct_ptr_tuple<Args1: Copy>(
         this: *mut Self,
@@ -6628,22 +6487,22 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         map_slot_policy<T, U>: ConstructBasicBlock<ZoneAllocator<pair<T, U>>, T, U, Args1, tuple_0, ()>,
     {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_tuple::<
-            ZoneAllocator<pair<T, U>>,
-            map_slot_type<T, U>,
-            *const piecewise_construct_t,
-            *mut Args1,
-            *mut tuple_0,
-            FlatHashMapPolicy<T, U>,
+            _,
             Args1,
             tuple_0,
+            _,
+            _,
+            _,
+            _,
+            FlatHashMapPolicy<T, U>,
             (),
         >(&raw mut alloc_, slot, args, args_2, args_3);
     }
 
     #[inline]
-    pub unsafe fn construct_ptr_2<Args1: Copy, Args0: Copy>(
+    pub unsafe fn construct_ptr_2<Args0: Copy, Args1: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: *mut T,
@@ -6651,8 +6510,8 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         *mut pair<T, U>: ConstructAt<T, *mut Args1, Args0, Args1> + ConstructAt<T, *mut Args1, Args0, Args1>,
     {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_zone_allocator::<Args1, Args0>(
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_zone_allocator::<Args0, Args1>(
             &raw mut alloc_,
             slot,
             args,
@@ -6670,7 +6529,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         pair<T, U>: NewPiecewiseConstructT<Args1, V> + NewPiecewiseConstructT<Args1, V>,
     {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_tuple_pair_zone_allocator::<Args1, V>(
             &raw mut alloc_,
             slot,
@@ -6686,25 +6545,23 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
         to: *mut map_slot_type<T, U>,
         from: *mut map_slot_type<T, U>,
     ) {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::transfer::<
-            ZoneAllocator<pair<T, U>>,
-            map_slot_type<T, U>,
-            FlatHashMapPolicy<T, U>,
-            N,
-        >(&raw mut alloc_, to, from);
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::transfer::<_, _, FlatHashMapPolicy<T, U>, N>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn transfer_map_slot_type_ptr(
         this: *mut Self,
         to: *mut map_slot_type<T, U>,
         from: *mut map_slot_type<T, U>,
     ) where
-        U: ConstructMove<*mut U, 0, (), (), (), (), (), (), (), (), (), ()>,
+        U: Ctor<*mut U, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, U>>::transfer_zone_allocator(&raw mut alloc_, to, from);
     }
 
@@ -6728,7 +6585,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     }
 
     #[inline]
-    pub unsafe fn emplace_at<V: Copy, W: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn emplace_at<Args0: Copy, Args1: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: V,
@@ -6736,12 +6593,11 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         map_slot_policy<T, U>: flat_hash_map::Construct<ZoneAllocator<pair<T, U>>, T, U, V, W, Args0, Args1>,
     {
-        Self::construct_ptr::<V, W, Args0, Args1>(this, slot, args, args_2);
+        Self::construct_ptr::<Args0, Args1, V, W>(this, slot, args, args_2);
         // When is_small, find calls find_small and if size is 0, then it will
         // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn emplace_at_piecewise_construct_t<Args1: Copy>(
         this: *mut Self,
@@ -6758,7 +6614,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     }
 
     #[inline]
-    pub unsafe fn emplace_at_move<Args1: Copy, Args0: Copy>(
+    pub unsafe fn emplace_at_move<Args0: Copy, Args1: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: *mut T,
@@ -6766,7 +6622,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
     ) where
         *mut pair<T, U>: ConstructAt<T, *mut Args1, Args0, Args1> + ConstructAt<T, *mut Args1, Args0, Args1>,
     {
-        Self::construct_ptr_2::<Args1, Args0>(this, slot, args, args_2);
+        Self::construct_ptr_2::<Args0, Args1>(this, slot, args, args_2);
         // When is_small, find calls find_small and if size is 0, then it will
         // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
@@ -6866,7 +6722,7 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
                 Self::slot_array::<map_slot_type<*mut T, U>>(this, Self::capacity(this)),
                 (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
             );
-        RawHashSetIteratorHash::<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>::skip_empty_or_deleted(&raw mut it);
+        RawHashSetIteratorHash::skip_empty_or_deleted(&raw mut it);
         it
     }
 
@@ -6906,8 +6762,7 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
         key: *const *mut T,
     ) -> RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
     where
-        EqualElement<*mut T, HashEqEq<*mut T>>:
-            CallWith2Args<*mut T, *const *mut T, U, bool, *mut T, *const *mut T, *mut U, (), ()>,
+        HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
         Self: HashOfWithKeyBasePage<*mut T, *mut T>,
     {
         if Self::is_small(this) {
@@ -6923,20 +6778,19 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
         key: *const *mut T,
     ) -> RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
     where
-        EqualElement<*mut T, HashEqEq<*mut T>>:
-            CallWith2Args<*mut T, *const *mut T, U, bool, *mut T, *const *mut T, *mut U, (), ()>,
+        HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
     {
         if Self::empty_when_small(this)
             || !{
                 let a = Self::single_slot::<map_slot_type<*mut T, U>>(this);
                 Self::equal_to::<
                     *mut T,
-                    map_slot_type<*mut T, U>,
-                    *mut T,
+                    _,
+                    _,
                     HashEqEq<*mut T>,
                     pair<*mut T, U>,
-                    FlatHashMapPolicy<*mut T, U>,
                     FlatHashMapPolicyBase,
+                    FlatHashMapPolicy<*mut T, U>,
                 >(this, *key, a)
             }
         {
@@ -6954,8 +6808,7 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
     ) -> RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
     where
         Self: HashOfWithKeyBasePage<*mut T, *mut T>,
-        EqualElement<*mut T, HashEqEq<*mut T>>:
-            CallWith2Args<*mut T, *const *mut T, U, bool, *mut T, *const *mut T, *mut U, (), ()>,
+        HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
     {
         Self::prefetch_heap_block(this);
         let hash = <Self as HashOfWithKeyBasePage<*mut T, *mut T>>::hash_of(this, key);
@@ -6972,15 +6825,15 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
+                    let offset = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
                     if Self::equal_to::<
                         *mut T,
-                        map_slot_type<*mut T, U>,
-                        *mut T,
+                        _,
+                        _,
                         HashEqEq<*mut T>,
                         pair<*mut T, U>,
-                        FlatHashMapPolicy<*mut T, U>,
                         FlatHashMapPolicyBase,
+                        FlatHashMapPolicy<*mut T, U>,
                     >(this, key, slot_array.add(offset))
                     {
                         return Self::iterator_at_ptr::<map_slot_type<*mut T, U>>(
@@ -7024,8 +6877,7 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
     where
         Self: HashOfWithKeyBasePage<*mut T, *mut T>,
         FlatHashMapPolicy<*mut T, U>: Value_4<Params0>,
-        EqualElement<*mut T, HashEqEq<*mut T>>:
-            CallWith2Args<*mut T, *const *mut T, U, bool, *mut T, *const *mut T, *mut U, (), ()>,
+        HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, *mut T, false, 8>, HashKey<Params0, *mut T, false, 8>>,
     {
@@ -7044,15 +6896,15 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let slot = slot_array.add(probe_seq::offset_with_i(&raw const seq, match_.deref() as usize));
+                    let slot = slot_array.add(probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize));
                     if Self::equal_to::<
                         *mut T,
-                        map_slot_type<*mut T, U>,
-                        *mut T,
+                        _,
+                        _,
                         HashEqEq<*mut T>,
                         pair<*mut T, U>,
-                        FlatHashMapPolicy<*mut T, U>,
                         FlatHashMapPolicyBase,
+                        FlatHashMapPolicy<*mut T, U>,
                     >(this, key, slot)
                     {
                         return pair::with_u1(slot, false);
@@ -7073,8 +6925,8 @@ impl<T: Copy, U: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, U
                         mask_empty,
                         target_group_offset,
                         FunctionRef::<unsafe fn(usize, usize) -> usize>::new::<
-                            *mut HashKey<Params0, *mut T, false, 8>,
                             HashKey<Params0, *mut T, false, 8>,
+                            *mut HashKey<Params0, *mut T, false, 8>,
                         >(&mut {
                             let mut v = rt::room::<HashKey<Params0, *mut T, false, 8>>();
                             _ = *Self::hash_ref_mut(this);
@@ -7272,15 +7124,15 @@ impl<Policy: Copy, T: Copy> RawHashSetHash<Policy, hash<T>> {
     where
         Policy: DeleteElement<U, allocator<U>>,
     {
-        let mut alloc_: allocator<U> = allocator::<U>::new::<i8>(*Self::char_alloc_ref(this));
+        let mut alloc_: allocator<U> = allocator::<U>::new(*Self::char_alloc_ref(this));
         common_policy_traits::<Policy>::destroy_allocator::<U>(&raw mut alloc_, slot);
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn transfer<U: Copy>(this: *mut Self, to: *mut *mut U, from: *mut *mut U) {
-        let mut alloc_: allocator<U> = allocator::<U>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<Policy>::transfer::<allocator<U>, *mut U, node_slot_policy<*mut U, Policy>, false>(
+        let mut alloc_: allocator<U> = allocator::<U>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::<Policy>::transfer::<_, _, node_slot_policy<*mut U, Policy>, _>(
             &raw mut alloc_,
             to,
             from,
@@ -7323,13 +7175,12 @@ impl<Policy: Copy, T: Copy> RawHashSetHash<Policy, hash<T>> {
         X: Element<U, V>,
     {
         hash_policy_traits::<Policy>::apply::<
-            *mut HashElement<hash<T>, false, 8>,
-            *mut V,
-            usize,
-            W,
             HashElement<hash<T>, false, 8>,
             *mut V,
-            (),
+            *mut HashElement<hash<T>, false, 8>,
+            *mut V,
+            _,
+            W,
             (),
             (),
             (),
@@ -7337,7 +7188,7 @@ impl<Policy: Copy, T: Copy> RawHashSetHash<Policy, hash<T>> {
             (),
         >(
             &mut HashElement::<hash<T>, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<Policy>::element::<U, V, X>(slot),
+            common_policy_traits::<Policy>::element::<_, V, X>(slot),
         )
     }
 
@@ -7376,7 +7227,7 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<T
             Self::slot_array::<T>(this, Self::capacity(this)),
             (*(Self::common_mut(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
         );
-        raw_hash_set_iterator_2::<FlatHashSetPolicy<T>, Params0, Params1, T>::skip_empty_or_deleted(&raw mut it);
+        raw_hash_set_iterator_2::skip_empty_or_deleted(&raw mut it);
         it
     }
 
@@ -7395,43 +7246,37 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<T
         mut value: T,
     ) -> pair<raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T>, bool>
     where
-        Self: FindOrPrepareInsertSooDfaState<T, T> + HashOfWithKey<T> + ConstructJsObject<T, T, T>,
+        Self: FindOrPrepareInsertSooDfaState<T, T> + HashOfWithKeyHeapObject<T> + ConstructJsObject<T, T, T>,
+        EqualElement<T, Params1>: CallWithLhs<T, bool, *mut T>,
         FlatHashSetPolicy<T>: Value_3<Params0, Params1>,
-        EqualElement<T, Params1>: DecomposeValue<*mut T, bool, EqualElement<T, Params1>, *mut T, (), (), (), ()>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, T, false, 8>, HashKey<Params0, T, false, 8>>,
     {
         Self::emplace::<T>(this, &raw mut value)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn emplace<Args0: Copy>(
         this: *mut Self,
         args: *mut T,
     ) -> pair<raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T>, bool>
     where
-        Self: FindOrPrepareInsertSooDfaState<T, T> + HashOfWithKey<T> + ConstructJsObject<T, T, Args0>,
+        Self: FindOrPrepareInsertSooDfaState<T, T> + HashOfWithKeyHeapObject<T> + ConstructJsObject<T, T, Args0>,
+        EqualElement<T, Params1>: CallWithLhs<T, bool, *mut T>,
         FlatHashSetPolicy<T>: Value_3<Params0, Params1>,
-        EqualElement<T, Params1>: DecomposeValue<*mut T, bool, EqualElement<T, Params1>, *mut T, (), (), (), ()>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, T, false, 8>, HashKey<Params0, T, false, 8>>,
     {
-        hash_policy_traits::<FlatHashSetPolicy<T>>::apply_flat_hash_set_policy::<
-            EmplaceDecomposable<raw_hash_set_2_2<FlatHashSetPolicy<T>, Params0, Params1>>,
-            pair<raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T>, bool>,
-            Args0,
-            T,
-            FlatHashSetPolicy<T>,
-            T,
-            FlatHashSetPolicy<T>,
-        >(&mut EmplaceDecomposable::<raw_hash_set_2_2<FlatHashSetPolicy<T>, Params0, Params1>> { s: this }, args)
+        hash_policy_traits::apply_flat_hash_set_policy::<_, Args0, _, (), (), ()>(
+            &mut EmplaceDecomposable::<raw_hash_set_2_2<FlatHashSetPolicy<T>, Params0, Params1>> { s: this },
+            args,
+        )
     }
 
     #[inline]
     pub unsafe fn construct<Args0: Copy>(this: *mut Self, slot: *mut T, args: T) {
-        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<allocator<T>, T, T, FlatHashSetPolicy<T>, Args0>(
+        let mut alloc_ = allocator::<T>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<_, Args0, _, _, FlatHashSetPolicy<T>>(
             &raw mut alloc_,
             slot,
             args,
@@ -7457,6 +7302,22 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<T
     }
 
     #[inline(always)]
+    pub unsafe fn equal_to<K: Copy>(this: *const Self, key: K, slot: *mut T) -> bool
+    where
+        EqualElement<K, Params1>: CallWithLhs<T, bool, *mut T>,
+    {
+        hash_policy_traits::<FlatHashSetPolicy<T>>::apply_ref::<EqualElement<K, Params1>, bool>(
+            {
+                let mut v = rt::room::<EqualElement<K, Params1>>();
+                v.rhs = key;
+                _ = *Self::eq_ref(this);
+                v
+            },
+            common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(slot),
+        )
+    }
+
+    #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small<K: Copy>(this: *mut Self, key: *const K) -> pair<*mut T, bool>
     where
         Self: FindOrPrepareInsertSooDfaState<K, T>,
@@ -7465,7 +7326,7 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<T
     }
 
     #[inline]
-    pub unsafe fn emplace_at<U: Copy, Args0: Copy>(this: *mut Self, slot: *mut T, args: U)
+    pub unsafe fn emplace_at<Args0: Copy, U: Copy>(this: *mut Self, slot: *mut T, args: U)
     where
         Self: ConstructJsObject<T, U, Args0>,
     {
@@ -7490,9 +7351,7 @@ impl<Policy: Copy, T: Copy, U: Copy> raw_hash_set<Policy, HashEqHash<*mut T>, Ha
     where
         Self: ToSlot<V>,
     {
-        raw_hash_set_const_iterator::<
-            RawHashSetIteratorZoneAllocator<Policy, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<U>, V>,
-        >::new(Self::begin_mut::<V>(this as *mut Self))
+        raw_hash_set_const_iterator::new(Self::begin_mut::<V>(this as *mut Self))
     }
 }
 
@@ -7507,7 +7366,7 @@ impl RawHashSetJSObject {
                 HashKey<ObjectHasher, Tagged<T>, false, 8>,
             >,
     {
-        Self::emplace_tagged::<T>(this, value)
+        Self::emplace_tagged(this, value)
     }
 
     #[inline]
@@ -7523,17 +7382,16 @@ impl RawHashSetJSObject {
             >,
     {
         hash_policy_traits::<FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>>::apply::<
-            *mut EmplaceDecomposable<RawHashSetJSObject>,
-            *const Tagged<T>,
-            pair<RawHashSetIteratorJSObject, bool>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
             EmplaceDecomposable<RawHashSetJSObject>,
             *const Tagged<T>,
-            TaggedUnion<UnionCppGCManagedBase>,
-            TaggedUnion<UnionCppGCManagedBase>,
+            *mut EmplaceDecomposable<RawHashSetJSObject>,
+            _,
+            _,
             FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
-            FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>,
             TaggedUnion<UnionCppGCManagedBase>,
+            (),
+            (),
+            (),
             TaggedUnion<UnionCppGCManagedBase>,
         >(&mut EmplaceDecomposable::<Self> { s: this }, args)
     }
@@ -7544,44 +7402,36 @@ impl RawHashSetJSObject {
         slot: *mut TaggedUnion<UnionCppGCManagedBase>,
         args: Tagged<T>,
     ) {
-        let mut alloc_ = allocator::<TaggedUnion<UnionCppGCManagedBase>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<TaggedUnion<UnionCppGCManagedBase>>>::construct_js_object::<T>(
-            &raw mut alloc_,
-            slot,
-            args,
-        );
+        let mut alloc_ = allocator::<TaggedUnion<UnionCppGCManagedBase>>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::construct_js_object(&raw mut alloc_, slot, args);
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set<FlatHashSetPolicy<T>, Params0, Params1, ZoneAllocator<T>> {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn insert_value(
         this: *mut Self,
         value: *const T,
     ) -> pair<RawHashSetIteratorZoneAllocator<FlatHashSetPolicy<T>, Params0, Params1, ZoneAllocator<T>, T>, bool>
     where
-        Self: FindOrPrepareInsertSooU32<T, T, ()>,
-        HashElement<Params0, true, 0>: container_memory::Call<T, T>,
-        EqualElement<T, Params1>: CallWithArgs<T, T, bool, *mut T, (), (), (), ()>,
+        Self: FindOrPrepareInsertSooU32<T, T, ()> + EqualToAstRawString<T, T, T, FlatHashSetPolicy<T>>,
+        HashElement<Params0, true, 0>: Call<T, T>,
         FlatHashSetPolicy<T>: Value_2<Params0, Params1, ZoneAllocator<T>>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, T, true, 0>, HashKey<Params0, T, true, 0>>,
     {
-        Self::emplace_2::<*const T, T, FlatHashSetPolicy<T>, *const T, T, FlatHashSetPolicy<T>, T, ()>(this, value)
+        Self::emplace_2::<*const T, _, T, FlatHashSetPolicy<T>, T, FlatHashSetPolicy<T>, T>(this, value)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn insert_move<U: Copy>(
         this: *mut Self,
         value: *mut T,
     ) -> pair<RawHashSetIteratorZoneAllocator<FlatHashSetPolicy<T>, Params0, Params1, ZoneAllocator<T>, T>, bool>
     where
-        Self: FindOrPrepareInsertSooU32<T, T, U>,
-        HashElement<Params0, true, 0>: container_memory::Call<T, T>,
-        EqualElement<T, Params1>: CallWithArgs<T, T, bool, *mut T, (), (), (), ()>,
+        Self: FindOrPrepareInsertSooU32<T, T, U> + EqualToAstRawString<T, T, T, FlatHashSetPolicy<T>>,
+        HashElement<Params0, true, 0>: Call<T, T>,
         FlatHashSetPolicy<T>: Value_2<Params0, Params1, ZoneAllocator<T>>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, T, true, 0>, HashKey<Params0, T, true, 0>>,
@@ -7591,8 +7441,8 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set<FlatHashSetPolicy<T>, P
 
     #[inline]
     pub unsafe fn construct_ptr<Args0: Copy>(this: *mut Self, slot: *mut T, args: T) {
-        let mut alloc_ = ZoneAllocator::<T>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<ZoneAllocator<T>, T, T, FlatHashSetPolicy<T>, Args0>(
+        let mut alloc_ = ZoneAllocator::<T>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::construct::<_, Args0, _, _, FlatHashSetPolicy<T>>(
             &raw mut alloc_,
             slot,
             args,
@@ -7601,8 +7451,8 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set<FlatHashSetPolicy<T>, P
 
     #[inline]
     pub unsafe fn transfer(this: *mut Self, to: *mut T, from: *mut T) {
-        let mut alloc_ = ZoneAllocator::<T>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::transfer_2::<ZoneAllocator<T>>(&raw mut alloc_, to, from);
+        let mut alloc_ = ZoneAllocator::<T>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_2(&raw mut alloc_, to, from);
     }
 
     #[inline(always)]
@@ -7616,9 +7466,108 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set<FlatHashSetPolicy<T>, P
     }
 }
 
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>> {
+    #[inline]
+    pub unsafe fn insert_move_pair_move(
+        this: *mut Self,
+        value: *mut pair<T, U>,
+    ) -> pair<
+        RawHashSetIteratorZoneAllocator<
+            FlatHashMapPolicy<T, U>,
+            Hash<T>,
+            equal_to<T>,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+        bool,
+    >
+    where
+        Self: FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
+            + EqualToAstRawString<T, map_slot_type<T, U>, T, ()>
+            + ToSlot<map_slot_type<T, U>>,
+        HashWithSeed: container_memory::Hash<T, T, Hash<T>>,
+        FlatHashMapPolicy<T, U>: Value_2<Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Hash<T>, T, true, 0>, HashKey<Hash<T>, T, true, 0>>,
+        *mut pair<T, U>: ConstructAt<T, *mut U, T, U> + ConstructAt<T, *mut U, T, U>,
+    {
+        Self::emplace_pair(this, value)
+    }
+
+    #[inline]
+    pub unsafe fn emplace_pair(
+        this: *mut Self,
+        args: *mut pair<T, U>,
+    ) -> pair<
+        RawHashSetIteratorZoneAllocator<
+            FlatHashMapPolicy<T, U>,
+            Hash<T>,
+            equal_to<T>,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+        bool,
+    >
+    where
+        Self: FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
+            + EqualToAstRawString<T, map_slot_type<T, U>, T, ()>
+            + ToSlot<map_slot_type<T, U>>,
+        HashWithSeed: container_memory::Hash<T, T, Hash<T>>,
+        FlatHashMapPolicy<T, U>: Value_2<Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Hash<T>, T, true, 0>, HashKey<Hash<T>, T, true, 0>>,
+        *mut pair<T, U>: ConstructAt<T, *mut U, T, U> + ConstructAt<T, *mut U, T, U>,
+    {
+        hash_policy_traits::<FlatHashMapPolicy<T, U>>::apply_pair(
+            &mut EmplaceDecomposable::<
+                raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+            > {
+                s: this,
+            },
+            args,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn transfer_map_slot_type_ptr_2<const N: bool>(
+        this: *mut Self,
+        to: *mut map_slot_type<T, U>,
+        from: *mut map_slot_type<T, U>,
+    ) {
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_zone_allocator_2::<N>(&raw mut alloc_, to, from);
+    }
+}
+
+impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<*const T>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_ptr(
+        this: *mut Self,
+        mut value: *const T,
+    ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<*const T>, *const T>, bool>
+    where
+        Self: FindOrPrepareInsertSoo<*const T, *const T, (), ()> + EqualTo<*const T, *const T, *const T, (), (), ()>,
+        FlatHashSetPolicy<*const T>: Value,
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+                *mut HashKey<HashEqHash<*const T>, *const T, true, 0>,
+                HashKey<HashEqHash<*const T>, *const T, true, 0>,
+            >,
+    {
+        Self::emplace::<HashEqHash<*const T>, (), ()>(this, &raw mut value)
+    }
+
+    #[inline]
+    pub unsafe fn construct_ptr_ptr(this: *mut Self, slot: *mut *const T, args: *mut T) {
+        let mut alloc_ = allocator::<*const T>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::construct_ptr(&raw mut alloc_, slot, args);
+    }
+}
+
 impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
     #[inline]
-    pub unsafe fn emplace<V: Copy, W: Copy, Args0: Copy, Args1: Copy, X: Copy>(
+    pub unsafe fn emplace<Args0: Copy, Args1: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         args: V,
         args_2: *mut W,
@@ -7631,21 +7580,23 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
                 Args0,
                 Args1,
                 X,
+                (),
             >,
     {
         hash_policy_traits::<FlatHashMapPolicy<T, U>>::apply_emplace_decomposable::<
+            Args0,
+            Args1,
             raw_hash_set_2<FlatHashMapPolicy<T, U>>,
             V,
             W,
             raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>,
-            Args0,
-            Args1,
             X,
+            (),
         >(&mut EmplaceDecomposable::<raw_hash_set_2<FlatHashMapPolicy<T, U>>> { s: this }, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn construct_ptr_2<V: Copy, W: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn construct_ptr_2<Args0: Copy, Args1: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: V,
@@ -7653,8 +7604,8 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
     ) where
         map_slot_policy<T, U>: flat_hash_map::Construct<allocator<pair<T, U>>, T, U, V, W, Args0, Args1>,
     {
-        let mut alloc_ = allocator::<pair<T, U>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_2::<allocator<pair<T, U>>, V, W, Args0, Args1>(
+        let mut alloc_ = allocator::<pair<T, U>>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_2::<allocator<pair<T, U>>, Args0, Args1, V, W>(
             &raw mut alloc_,
             slot,
             args,
@@ -7662,7 +7613,6 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
         );
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn construct_ptr<Args1: Copy, Args2: Copy, V: Copy>(
@@ -7675,16 +7625,16 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
         *mut pair<T, U>: ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, V, 0>
             + ConstructAtI32Pair<piecewise_construct_t, Args1, Args2, *const piecewise_construct_t, Args1, Args2, V, 0>,
     {
-        let mut alloc_ = allocator::<pair<T, U>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<T, U>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, U>>::construct_tuple::<
-            allocator<pair<T, U>>,
-            map_slot_type<T, U>,
-            *const piecewise_construct_t,
-            *mut Args1,
-            *mut Args2,
-            FlatHashMapPolicy<T, U>,
+            _,
             Args1,
             Args2,
+            _,
+            _,
+            _,
+            _,
+            FlatHashMapPolicy<T, U>,
             V,
         >(&raw mut alloc_, slot, args, args_2, args_3);
     }
@@ -7692,12 +7642,12 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn transfer(this: *mut Self, to: *mut map_slot_type<T, U>, from: *mut map_slot_type<T, U>) {
-        let mut alloc_ = allocator::<pair<T, U>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::transfer_allocator_2(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<pair<T, U>>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_allocator_2(&raw mut alloc_, to, from);
     }
 
     #[inline]
-    pub unsafe fn emplace_at<V: Copy, W: Copy, Args0: Copy, Args1: Copy>(
+    pub unsafe fn emplace_at<Args0: Copy, Args1: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         slot: *mut map_slot_type<T, U>,
         args: V,
@@ -7705,12 +7655,11 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
     ) where
         map_slot_policy<T, U>: flat_hash_map::Construct<allocator<pair<T, U>>, T, U, V, W, Args0, Args1>,
     {
-        Self::construct_ptr_2::<V, W, Args0, Args1>(this, slot, args, args_2);
+        Self::construct_ptr_2::<Args0, Args1, V, W>(this, slot, args, args_2);
         // When is_small, find calls find_small and if size is 0, then it will
         // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn emplace_at_2<Args1: Copy, Args2: Copy>(
         this: *mut Self,
@@ -7734,7 +7683,76 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, U>> {
     }
 }
 
+impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<*const T, U>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_ptr<Args1: Copy>(
+        this: *mut Self,
+        args: *mut *const T,
+        args_2: *mut U,
+    ) -> pair<raw_hash_set_iterator<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>, bool>
+    where
+        Self: raw_hash_map::FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), (), (), (), ()>,
+        *mut pair<*const T, U>:
+            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+    {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::apply_ptr::<Args1>(
+            &mut EmplaceDecomposable::<raw_hash_set_2<FlatHashMapPolicy<*const T, U>>> { s: this },
+            args,
+            args_2,
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_ptr_ptr_ref<Args1: Copy>(
+        this: *mut Self,
+        slot: *mut map_slot_type<*const T, U>,
+        args: *mut *const T,
+        args_2: *mut U,
+    ) where
+        *mut pair<*const T, U>:
+            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+    {
+        let mut alloc_ = allocator::<pair<*const T, U>>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::<FlatHashMapPolicy<*const T, U>>::construct_pair::<Args1>(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_2,
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn transfer_map_slot_type(
+        this: *mut Self,
+        to: *mut map_slot_type<*const T, U>,
+        from: *mut map_slot_type<*const T, U>,
+    ) {
+        let mut alloc_ = allocator::<pair<*const T, U>>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_pair(&raw mut alloc_, to, from);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_at_ptr<Args1: Copy>(
+        this: *mut Self,
+        slot: *mut map_slot_type<*const T, U>,
+        args: *mut *const T,
+        args_2: *mut U,
+    ) where
+        *mut pair<*const T, U>:
+            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+    {
+        Self::construct_ptr_ptr_ref::<Args1>(this, slot, args, args_2);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
+    }
+}
+
 impl<T: Copy, Args1: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut T, Args1>, Params0> {
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace(
         this: *mut Self,
@@ -7742,28 +7760,22 @@ impl<T: Copy, Args1: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut 
         args_2: *mut Args1,
     ) -> pair<RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, Args1>, Params0, map_slot_type<*mut T, Args1>>, bool>
     where
-        EmplaceDecomposable<Self>: CallWith2Args<
-                *const *mut T,
-                *const *mut T,
-                Args1,
-                pair<
-                    RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, Args1>, Params0, map_slot_type<*mut T, Args1>>,
-                    bool,
-                >,
-                *mut T,
-                *const *mut T,
-                Args1,
-                (),
-                (),
-            >,
+        Self: FindOrPrepareInsertSmallUsize<*mut T, map_slot_type<*mut T, Args1>>
+            + HashOfWithKeyBasePage<*mut T, *mut T>
+            + ConstructBasePage<T, Args1, *const *mut T>,
+        FlatHashMapPolicy<*mut T, Args1>: Value_4<Params0>,
+        HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
+        FunctionRef<unsafe fn(usize, usize) -> usize>:
+            function_ref::New<*mut HashKey<Params0, *mut T, false, 8>, HashKey<Params0, *mut T, false, 8>>,
     {
         hash_policy_traits::<FlatHashMapPolicy<*mut T, Args1>>::apply_emplace_decomposable::<
+            *const *mut T,
+            Args1,
             RawHashSetHash<FlatHashMapPolicy<*mut T, Args1>, Params0>,
             *const *mut T,
             Args1,
             RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, Args1>, Params0, map_slot_type<*mut T, Args1>>,
-            *const *mut T,
-            Args1,
+            (),
             (),
         >(
             &mut EmplaceDecomposable::<RawHashSetHash<FlatHashMapPolicy<*mut T, Args1>, Params0>> { s: this },
@@ -7787,48 +7799,39 @@ impl<T: Copy, Args1: Copy, Params0: Copy> RawHashSetHash<FlatHashMapPolicy<*mut 
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Args0: Copy> raw_hash_set_2<FlatHashSetPolicy<Args0>> {
     #[inline]
-    pub unsafe fn emplace<T: Copy, U: Copy>(
+    pub unsafe fn emplace<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
         args: *mut Args0,
     ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<Args0>, Args0>, bool>
     where
-        Self: raw_hash_map::FindOrPrepareInsert<Args0, Args0, T, U> + Construct<Args0, Args0, Args0>,
+        Self: raw_hash_map::FindOrPrepareInsert<Args0, Args0, T, U, (), V, ()> + Construct<Args0, Args0, Args0>,
     {
-        hash_policy_traits::<FlatHashSetPolicy<Args0>>::apply_flat_hash_set_policy::<
-            EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<Args0>>>,
-            pair<raw_hash_set_iterator<FlatHashSetPolicy<Args0>, Args0>, bool>,
-            Args0,
-            T,
-            U,
-            T,
-            U,
-        >(&mut EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<Args0>>> { s: this }, args)
+        hash_policy_traits::apply_flat_hash_set_policy::<_, Args0, _, T, U, V>(
+            &mut EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<Args0>>> { s: this },
+            args,
+        )
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn emplace_dictionary_entry(
         this: *mut Self,
         args: *const DictionaryEntry<T>,
     ) -> pair<raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>, bool>
     where
-        Self: FindOrPrepareInsertSmallString<T>
-            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
-            + Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>,
-        HashElement<Hash<DictionaryEntry<T>>, true, 0>:
-            container_memory::Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+        Self: FindOrPrepareInsertSmallString<T>,
+        HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
+        *const DictionaryEntry<T>: functional::Eq<T>,
         FlatHashSetPolicy<DictionaryEntry<T>>: Value,
         FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
                 *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
                 HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
             >,
+        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
     {
         hash_policy_traits::<FlatHashSetPolicy<DictionaryEntry<T>>>::apply_dictionary_entry(
             &mut EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>> { s: this },
@@ -7836,7 +7839,6 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_ptr_dictionary_entry(
         this: *mut Self,
@@ -7845,7 +7847,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
     ) where
         DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
     {
-        let mut alloc_ = allocator::<DictionaryEntry<T>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<DictionaryEntry<T>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<T>>>::construct_allocator::<*const DictionaryEntry<T>>(
             &raw mut alloc_,
             slot,
@@ -7853,41 +7855,37 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
         );
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn insert_range(
         this: *mut Self,
         mut first: __wrap_iter<*const DictionaryEntry<T>>,
         last: __wrap_iter<*const DictionaryEntry<T>>,
     ) where
-        Self: FindOrPrepareInsertSmallString<T>
-            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
-            + Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>,
-        HashElement<Hash<DictionaryEntry<T>>, true, 0>:
-            container_memory::Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+        Self: FindOrPrepareInsertSmallString<T>,
+        HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
+        *const DictionaryEntry<T>: functional::Eq<T>,
         FlatHashSetPolicy<DictionaryEntry<T>>: Value,
         FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
                 *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
                 HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
             >,
+        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
     {
-        while !eq_wrap_iter_wrap_iter::<DictionaryEntry<T>>(first, last) {
+        while !eq_wrap_iter_wrap_iter(first, last) {
             Self::emplace_dictionary_entry(this, first.deref());
             __wrap_iter::<*const DictionaryEntry<T>>::inc(&raw mut first);
         }
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn find_or_prepare_insert_dictionary_entry(
         this: *mut Self,
         key: *const DictionaryEntry<T>,
     ) -> pair<*mut DictionaryEntry<T>, bool>
     where
-        Self: FindOrPrepareInsertSmallString<T>
-            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>,
-        HashElement<Hash<DictionaryEntry<T>>, true, 0>:
-            container_memory::Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+        Self: FindOrPrepareInsertSmallString<T>,
+        HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
+        *const DictionaryEntry<T>: functional::Eq<T>,
         FlatHashSetPolicy<DictionaryEntry<T>>: Value,
         FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
                 *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
@@ -7900,8 +7898,11 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
             Self::find_or_prepare_insert_large::<
                 *const DictionaryEntry<T>,
                 DictionaryEntry<T>,
-                Hash<DictionaryEntry<T>>,
                 DictionaryEntry<T>,
+                Hash<DictionaryEntry<T>>,
+                (),
+                (),
+                Hash<DictionaryEntry<T>>,
                 (),
                 (),
             >(this, key)
@@ -7909,7 +7910,6 @@ impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>> {
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<Args0: Copy, Params0: Copy, Params1: Copy>
     raw_hash_set<FlatHashSetPolicy<Args0>, Params0, Params1, ZoneAllocator<Args0>>
@@ -7923,31 +7923,14 @@ impl<Args0: Copy, Params0: Copy, Params1: Copy>
         bool,
     >
     where
-        Self: FindOrPrepareInsertSooU32<Args0, Args0, T>,
-        HashElement<Params0, true, 0>: container_memory::Call<Args0, Args0>,
-        EqualElement<Args0, Params1>: CallWithArgs<Args0, Args0, bool, *mut Args0, (), (), (), ()>,
+        Self: FindOrPrepareInsertSooU32<Args0, Args0, T>
+            + EqualToAstRawString<Args0, Args0, Args0, FlatHashSetPolicy<Args0>>,
+        HashElement<Params0, true, 0>: Call<Args0, Args0>,
         FlatHashSetPolicy<Args0>: Value_2<Params0, Params1, ZoneAllocator<Args0>>,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
             function_ref::New<*mut HashKey<Params0, Args0, true, 0>, HashKey<Params0, Args0, true, 0>>,
     {
-        hash_policy_traits::<FlatHashSetPolicy<Args0>>::apply_flat_hash_set_policy::<
-            EmplaceDecomposable<raw_hash_set<FlatHashSetPolicy<Args0>, Params0, Params1, ZoneAllocator<Args0>>>,
-            pair<
-                RawHashSetIteratorZoneAllocator<
-                    FlatHashSetPolicy<Args0>,
-                    Params0,
-                    Params1,
-                    ZoneAllocator<Args0>,
-                    Args0,
-                >,
-                bool,
-            >,
-            Args0,
-            (),
-            (),
-            T,
-            FlatHashSetPolicy<Args0>,
-        >(
+        hash_policy_traits::apply_flat_hash_set_policy::<_, Args0, _, T, FlatHashSetPolicy<Args0>, ()>(
             &mut EmplaceDecomposable::<raw_hash_set<FlatHashSetPolicy<Args0>, Params0, Params1, ZoneAllocator<Args0>>> {
                 s: this,
             },
@@ -7958,10 +7941,11 @@ impl<Args0: Copy, Params0: Copy, Params1: Copy>
 
 #[cfg(feature = "v8")]
 impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn erase_mutrtcvoid(this: *mut Self, key: *const *mut rt::c_void) -> usize
     where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         let it = Self::find_mut_mutrtcvoid(this, key);
         if it.unchecked_equals(Self::end_mut::<map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(this)) {
@@ -7971,6 +7955,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         1
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn erase_raw_hash_set_iterator_2(
         this: *mut Self,
@@ -7979,25 +7964,11 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
             map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
         >,
     ) where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        raw_hash_set_iterator::<
-            FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
-            map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-        >::assert_is_full(&raw const it, c"erase()".as_ptr());
-        Self::destroy_with_slot::<
-            map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-            pair<*mut Isolate, vector<T, allocator<T>>>,
-        >(this, it.slot());
-        Self::erase_meta_only::<map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(
-            this,
-            raw_hash_set_const_iterator::<
-                raw_hash_set_iterator<
-                    FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
-                    map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-                >,
-            >::new(it),
-        );
+        raw_hash_set_iterator::assert_is_full(&raw const it, c"erase()".as_ptr());
+        Self::destroy_with_slot::<_, pair<*mut Isolate, vector<T, allocator<T>>>>(this, it.slot());
+        Self::erase_meta_only(this, raw_hash_set_const_iterator::new(it));
     }
 
     #[inline]
@@ -8009,11 +7980,9 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
     > {
         if Self::is_small(this) {
-            return Self::find_small::<*mut rt::c_void, map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(
-                this, key,
-            );
+            return Self::find_small::<_, map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(this, key);
         }
-        Self::find_large_mutrtcvoid(this, std::ptr::null_mut::<rt::c_void>())
+        Self::find_large_mutrtcvoid(this, ptr::null_mut())
     }
 
     #[inline]
@@ -8025,8 +7994,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
     > {
         Self::prefetch_heap_block(this);
-        let hash =
-            Self::hash_of::<*const *mut rt::c_void, HashEqHash<*mut Isolate>, *mut rt::c_void>(this, &raw const key);
+        let hash = Self::hash_of::<*mut rt::c_void, _, HashEqHash<*mut Isolate>>(this, &raw const key);
         let cap = (*Self::common_mut(this)).capacity();
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = self::h2(hash);
@@ -8040,7 +8008,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
             let mut match_ = g.match_(h2);
             if match_.base.to_bool() {
                 loop {
-                    let offset = probe_seq::offset_with_i(&raw const seq, match_.deref() as usize);
+                    let offset = probe_seq::offset_with_usize(&raw const seq, match_.deref() as usize);
                     if Self::equal_to_mutrtcvoid(this, &raw const key, slot_array.add(offset)) {
                         return Self::iterator_at_ptr::<map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(
                             this,
@@ -8066,34 +8034,22 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         key: *const *mut rt::c_void,
         slot: *mut map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
     ) -> bool {
-        hash_policy_traits::<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>::apply::<
-            *mut EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>,
-            *mut pair<*mut Isolate, vector<T, allocator<T>>>,
-            bool,
-            FlatHashMapPolicyBase,
-            EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>,
-            *mut pair<*mut Isolate, vector<T, allocator<T>>>,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        hash_policy_traits::apply_isolate(
             &mut {
                 let mut v = rt::room!(EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>);
-                v.rhs = std::ptr::null_mut::<rt::c_void>();
+                v.rhs = ptr::null_mut();
                 _ = *Self::eq_ref::<HashEqEq<*mut Isolate>>(this);
                 v
             },
             common_policy_traits::<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>::element::<
-                map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
+                _,
                 pair<*mut Isolate, vector<T, allocator<T>>>,
                 FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
             >(slot),
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Requires that lhs does not have a full SOO slot.
     #[inline]
     pub unsafe fn move_common(
@@ -8102,7 +8058,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         lhs: *mut CommonFields,
         rhs: *mut CommonFields,
     ) where
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         if common_policy_traits::<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>::transfer_uses_memcpy::<false>(
         ) || !rhs_is_full_soo
@@ -8111,8 +8067,8 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         } else {
             CommonFields::move_non_heap_or_soo_fields(lhs, rhs);
             common_policy_traits::<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>::transfer::<
-                allocator<i8>,
-                map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
+                _,
+                _,
                 FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
                 false,
             >(
@@ -8123,11 +8079,12 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn assign_impl(this: *mut Self, that: *mut Self) -> *mut Self
     where
         Self: POf,
-        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
         // We don't bother checking for this/that aliasing. We just need to avoid
         // breaking the invariants in that case.
@@ -8155,8 +8112,8 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
             let a = Self::single_slot::<map_slot_type<*mut Isolate, vector<T, allocator<T>>>>(this);
             if Self::equal_to::<
                 *mut Isolate,
-                map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-                *mut Isolate,
+                _,
+                _,
                 HashEqEq<*mut Isolate>,
                 pair<*mut Isolate, vector<T, allocator<T>>>,
                 FlatHashMapPolicyBase,
@@ -8199,10 +8156,13 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator
             Self::find_or_prepare_insert_large::<
                 *mut Isolate,
                 map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-                HashEqHash<*mut Isolate>,
                 *mut Isolate,
-                (),
-                (),
+                *mut Isolate,
+                *mut Isolate,
+                pair<*mut Isolate, vector<T, allocator<T>>>,
+                HashEqHash<*mut Isolate>,
+                pair<*mut Isolate, vector<T, allocator<T>>>,
+                FlatHashMapPolicyBase,
             >(this, *key)
         }
     }
@@ -8217,16 +8177,13 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
         position: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>>>,
     ) where
         node_handle<T>: rt::Destroy,
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
-        raw_hash_set_iterator::<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>>::assert_is_full(
-            &raw const position.inner,
-            c"extract()".as_ptr(),
-        );
-        let alloc_ = allocator::<pair<i32, T>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        CommonAccess::transfer::<T>(ret, alloc_, position.slot());
+        raw_hash_set_iterator::assert_is_full(&raw const position.inner, c"extract()".as_ptr());
+        let alloc_ = allocator::<pair<i32, T>>::new(*Self::char_alloc_ref_mut(this));
+        CommonAccess::transfer(ret, alloc_, position.slot::<map_slot_type<i32, T>>());
         let _node = rt::guard(ret);
-        Self::erase_meta_only::<map_slot_type<i32, T>>(this, position);
+        Self::erase_meta_only(this, position);
         core::mem::forget(_node);
     }
 
@@ -8235,13 +8192,13 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
     pub unsafe fn extract_i32(ret: *mut node_handle<T>, this: *mut Self, key: *const i32)
     where
         node_handle<T>: rt::Destroy,
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
-        let it = Self::find_mut::<i32, map_slot_type<i32, T>, (), (), Hash<i32>>(this, key);
+        let it = Self::find_mut::<_, map_slot_type<i32, T>, (), (), (), Hash<i32>>(this, key);
         if it.unchecked_equals(Self::end_mut::<map_slot_type<i32, T>>(this)) {
-            *ret = node_handle::<T>::new();
+            *ret = node_handle::new();
         } else {
-            Self::extract(ret, this, raw_hash_set_const_iterator::<raw_hash_set_iterator<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>>>::new(it));
+            Self::extract(ret, this, raw_hash_set_const_iterator::new(it));
         }
     }
 
@@ -8256,18 +8213,17 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
     ) where
         T: lazy_instance::Construct,
     {
-        let mut alloc_ = allocator::<pair<i32, T>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<i32, T>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<i32, T>>::construct_i32(&raw mut alloc_, slot, args, args_2, args_3);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn transfer_i32(this: *mut Self, to: *mut map_slot_type<i32, T>, from: *mut map_slot_type<i32, T>)
     where
-        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
     {
-        let mut alloc_ = allocator::<pair<i32, T>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<i32, T>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_allocator::<0>(&raw mut alloc_, to, from);
     }
 
@@ -8282,9 +8238,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
     {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<map_slot_type<i32, T>>(this);
-            if Self::equal_to::<i32, map_slot_type<i32, T>, i32, equal_to<i32>, pair<i32, T>, FlatHashMapPolicyBase>(
-                this, *key, a,
-            ) {
+            if Self::equal_to::<i32, _, _, equal_to<i32>, pair<i32, T>, FlatHashMapPolicyBase>(this, *key, a) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<i32, T>>(this), false);
             }
         }
@@ -8314,7 +8268,9 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_i32(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<i32, map_slot_type<i32, T>, Hash<i32>, i32, (), ()>(this, *key)
+            Self::find_or_prepare_insert_large::<i32, map_slot_type<i32, T>, i32, (), (), (), Hash<i32>, (), ()>(
+                this, *key,
+            )
         }
     }
 
@@ -8335,55 +8291,6 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
     }
 }
 
-impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<*const T, U>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn construct_ptr_ptr_ref<Args1: Copy>(
-        this: *mut Self,
-        slot: *mut map_slot_type<*const T, U>,
-        args: *mut *const T,
-        args_2: *mut U,
-    ) where
-        *mut pair<*const T, U>:
-            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
-    {
-        let mut alloc_ = allocator::<pair<*const T, U>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<*const T, U>>::construct_pair::<Args1>(
-            &raw mut alloc_,
-            slot,
-            args,
-            args_2,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn transfer_map_slot_type(
-        this: *mut Self,
-        to: *mut map_slot_type<*const T, U>,
-        from: *mut map_slot_type<*const T, U>,
-    ) {
-        let mut alloc_ = allocator::<pair<*const T, U>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<*const T, U>>::transfer_pair(&raw mut alloc_, to, from);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_at_ptr<Args1: Copy>(
-        this: *mut Self,
-        slot: *mut map_slot_type<*const T, U>,
-        args: *mut *const T,
-        args_2: *mut U,
-    ) where
-        *mut pair<*const T, U>:
-            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
-    {
-        Self::construct_ptr_ptr_ref::<Args1>(this, slot, args, args_2);
-        // When is_small, find calls find_small and if size is 0, then it will
-        // return an end iterator. This can happen in the raw_hash_set copy ctor.
-    }
-}
-
 impl<T: Copy, Args1: Copy> raw_hash_set_2<FlatHashMapPolicy<T, Args1>> {
     #[cfg(feature = "v8")]
     #[inline]
@@ -8395,7 +8302,7 @@ impl<T: Copy, Args1: Copy> raw_hash_set_2<FlatHashMapPolicy<T, Args1>> {
     ) where
         *mut pair<T, Args1>: ConstructAt<U, *mut Args1, *const U, Args1> + ConstructAt<U, *mut Args1, *const U, Args1>,
     {
-        let mut alloc_ = allocator::<pair<T, Args1>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<T, Args1>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, Args1>>::construct_allocator::<U>(
             &raw mut alloc_,
             slot,
@@ -8420,14 +8327,6 @@ impl<T: Copy, Args1: Copy> raw_hash_set_2<FlatHashMapPolicy<T, Args1>> {
     }
 }
 
-impl<T: Copy> raw_hash_set_2<FlatHashSetPolicy<*const T>> {
-    #[inline]
-    pub unsafe fn construct_ptr_ptr(this: *mut Self, slot: *mut *const T, args: *mut T) {
-        let mut alloc_ = allocator::<*const T>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<*const T>>::construct_ptr(&raw mut alloc_, slot, args);
-    }
-}
-
 impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, vector<U, allocator<U>>>> {
     #[cfg(feature = "v8")]
     #[inline]
@@ -8439,10 +8338,10 @@ impl<T: Copy, U: Copy> raw_hash_set_2<FlatHashMapPolicy<T, vector<U, allocator<U
         map_slot_policy<T, vector<U, allocator<U>>>:
             Destroy<allocator<pair<T, vector<U, allocator<U>>>>, map_slot_type<T, vector<U, allocator<U>>>>,
     {
-        let mut alloc_ = allocator::<pair<T, vector<U, allocator<U>>>>::new::<i8>(*Self::char_alloc_ref_mut(this));
+        let mut alloc_ = allocator::<pair<T, vector<U, allocator<U>>>>::new(*Self::char_alloc_ref_mut(this));
         common_policy_traits::<FlatHashMapPolicy<T, vector<U, allocator<U>>>>::transfer::<
-            allocator<pair<T, vector<U, allocator<U>>>>,
-            map_slot_type<T, vector<U, allocator<U>>>,
+            _,
+            _,
             FlatHashMapPolicy<T, vector<U, allocator<U>>>,
             false,
         >(&raw mut alloc_, to, from);
@@ -8457,25 +8356,20 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<string, T>> {
         to: *mut map_slot_type<string, T>,
         from: *mut map_slot_type<string, T>,
     ) {
-        let mut alloc_ = allocator::<pair<string, T>>::new::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<string, T>>::transfer_string_pair(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<pair<string, T>>::new(*Self::char_alloc_ref_mut(this));
+        common_policy_traits::transfer_string_pair(&raw mut alloc_, to, from);
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn hash_of_ptr_string(this: *const Self, slot: *mut map_slot_type<string, T>) -> usize {
-        hash_policy_traits::<FlatHashMapPolicy<string, T>>::apply_flat_hash_map_policy::<
-            HashElement<StringHash, true, 0>,
-            usize,
-            *const string,
-            *mut T,
-        >(
+        hash_policy_traits::apply_flat_hash_map_policy::<_, _, *const string, *mut T, ()>(
             &mut HashElement::<StringHash, true, 0>::new(
                 *Self::hash_ref::<StringHash>(this),
                 (*Self::common(this)).seed().seed(),
             ),
             common_policy_traits::<FlatHashMapPolicy<string, T>>::element::<
-                map_slot_type<string, T>,
+                _,
                 pair<string, T>,
                 FlatHashMapPolicy<string, T>,
             >(slot),
@@ -8483,51 +8377,36 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<string, T>> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>> {
-    #[inline]
-    pub unsafe fn transfer_map_slot_type_ptr_2<const N: bool>(
-        this: *mut Self,
-        to: *mut map_slot_type<T, U>,
-        from: *mut map_slot_type<T, U>,
-    ) {
-        let mut alloc_ = ZoneAllocator::<pair<T, U>>::from_other::<i8>(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicy<T, U>>::transfer_zone_allocator_2::<N>(&raw mut alloc_, to, from);
-    }
-}
-
 impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<*mut T>, Params0, Params1> {
     #[inline]
     pub unsafe fn transfer_ptr_ptr(this: *mut Self, to: *mut *mut T, from: *mut *mut T) {
-        let mut alloc_ = allocator::<*mut T>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<*mut T>>::transfer_2::<allocator<*mut T>>(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<*mut T>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::transfer_2(&raw mut alloc_, to, from);
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_ptr(this: *const Self, key: *mut T) -> usize
+    pub unsafe fn hash_of(this: *const Self, key: *mut T) -> usize
     where
-        HashElement<Params0, false, 8>: Call<T, *mut T>,
+        HashElement<Params0, false, 8>: CallDfaState<T, *mut T>,
     {
-        <HashElement<Params0, false, 8> as Call<T, *mut T>>::call(
+        <HashElement<Params0, false, 8> as CallDfaState<T, *mut T>>::call(
             &HashElement::<Params0, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
             key,
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn hash_of_ptr_2(this: *const Self, slot: *mut *mut T) -> usize
+    pub unsafe fn hash_of_ptr_ptr_ptr(this: *const Self, slot: *mut *mut T) -> usize
     where
-        HashElement<Params0, false, 8>: CallWithArgs<*mut T, *mut T, usize, *mut *mut T, (), (), (), ()>,
+        HashElement<Params0, false, 8>: CallHeapObjectHeader<*mut T, *mut T, usize, *mut *mut T, (), (), ()>,
     {
         hash_policy_traits::<FlatHashSetPolicy<*mut T>>::apply::<
-            *mut HashElement<Params0, false, 8>,
-            *mut *mut T,
-            usize,
-            FlatHashSetPolicy<*mut T>,
             HashElement<Params0, false, 8>,
             *mut *mut T,
-            (),
+            *mut HashElement<Params0, false, 8>,
+            _,
+            _,
+            FlatHashSetPolicy<*mut T>,
             (),
             (),
             (),
@@ -8535,9 +8414,7 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<*
             (),
         >(
             &mut HashElement::<Params0, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<FlatHashSetPolicy<*mut T>>::element::<*mut T, *mut T, FlatHashSetPolicy<*mut T>>(
-                slot,
-            ),
+            common_policy_traits::<FlatHashSetPolicy<*mut T>>::element::<_, *mut T, FlatHashSetPolicy<*mut T>>(slot),
         )
     }
 }
@@ -8546,29 +8423,32 @@ impl<T: Copy, Params0: Copy, Params1: Copy> raw_hash_set_2_2<FlatHashSetPolicy<*
 impl<T: Copy> raw_hash_set_2_2<FlatHashSetPolicy<T>, ObjectHasher, KeyEqualSafe> {
     #[inline]
     pub unsafe fn transfer(this: *mut Self, to: *mut T, from: *mut T) {
-        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<T>>::transfer_3::<allocator<T>>(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<T>::new(*Self::char_alloc_ref(this));
+        common_policy_traits::transfer_3(&raw mut alloc_, to, from);
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of<U: Copy>(this: *const Self, key: Tagged<U>) -> usize {
-        HashElement::<ObjectHasher, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed())
-            .call::<U>(key)
+    pub unsafe fn hash_of_ptr(this: *const Self, slot: *mut T) -> usize
+    where
+        HashElement<ObjectHasher, false, 8>: CallWithLhs<T, usize, *mut T>,
+    {
+        hash_policy_traits::<FlatHashSetPolicy<T>>::apply_ref::<HashElement<ObjectHasher, false, 8>, usize>(
+            HashElement::<ObjectHasher, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
+            common_policy_traits::<FlatHashSetPolicy<T>>::element::<_, T, FlatHashSetPolicy<T>>(slot),
+        )
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<K: Copy> raw_hash_set_2<FlatHashSetPolicy<K>> {
     #[inline(always)]
-    pub unsafe fn equal_to_3<T: Copy>(this: *const Self, key: *const K, slot: *mut K) -> bool
+    pub unsafe fn equal_to_2<T: Copy>(this: *const Self, key: *const K, slot: *mut K) -> bool
     where
-        EqualElement<K, T, *const K>: CallWithArgs<*const K, K, bool, *mut K, (), (), (), ()>,
+        EqualElement<K, T, *const K>: CallHeapObjectHeader<*const K, K, bool, *mut K, (), (), ()>,
     {
         hash_policy_traits::<FlatHashSetPolicy<K>>::apply_flat_hash_set_policy::<
             EqualElement<K, T, *const K>,
-            bool,
             *mut K,
-            (),
+            bool,
             (),
             (),
             (),
@@ -8579,7 +8459,7 @@ impl<K: Copy> raw_hash_set_2<FlatHashSetPolicy<K>> {
                 _ = *Self::eq_ref::<T>(this);
                 v
             },
-            common_policy_traits::<FlatHashSetPolicy<K>>::element::<K, K, FlatHashSetPolicy<K>>(slot),
+            common_policy_traits::<FlatHashSetPolicy<K>>::element::<_, K, FlatHashSetPolicy<K>>(slot),
         )
     }
 }
@@ -8588,9 +8468,9 @@ impl<Policy: Copy, K: Copy> RawHashSetHash<Policy, hash<K>> {
     #[inline(always)]
     pub unsafe fn hash_of<T: Copy>(this: *const Self, key: T) -> usize
     where
-        HashElement<hash<K>, false, 8>: CallBasePage<T>,
+        HashElement<hash<K>, false, 8>: container_memory::Call<T>,
     {
-        <HashElement<hash<K>, false, 8> as CallBasePage<T>>::call(
+        <HashElement<hash<K>, false, 8> as container_memory::Call<T>>::call(
             &HashElement::<hash<K>, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
             key,
         )
@@ -8608,49 +8488,23 @@ impl<Policy: Copy, K: Copy> RawHashSetHash<Policy, hash<K>> {
 #[cfg(feature = "v8")]
 impl<Policy: Copy> raw_hash_set_2_2<Policy, ObjectHasher, KeyEqualSafe> {
     #[inline(always)]
-    pub unsafe fn hash_of_ptr_ptr<T: Copy, U: Copy, V: Copy>(this: *const Self, slot: *mut T) -> usize
+    pub unsafe fn hash_of_tagged<K: Copy>(this: *const Self, key: K) -> usize
     where
-        V: Apply<
-                HashElement<ObjectHasher, false, 8>,
-                *mut U,
-                usize,
-                HashElement<ObjectHasher, false, 8>,
-                *mut U,
-                (),
-                (),
-                (),
-                (),
-            >,
-        Policy: Element<T, U>,
+        HashElement<ObjectHasher, false, 8>: CallCppGcManagedBase<K>,
     {
-        hash_policy_traits::<Policy>::apply::<
-            HashElement<ObjectHasher, false, 8>,
-            *mut U,
-            usize,
-            V,
-            HashElement<ObjectHasher, false, 8>,
-            *mut U,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(
+        <HashElement<ObjectHasher, false, 8> as CallCppGcManagedBase<K>>::call(
             HashElement::<ObjectHasher, false, 8>::new(*Self::hash_ref(this), (*Self::common(this)).seed().seed()),
-            common_policy_traits::<Policy>::element::<T, U, Policy>(slot),
+            key,
         )
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<Policy: Copy, T: Copy> raw_hash_set<Policy, Hash<u32>, equal_to<u32>, ZoneAllocator<T>> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_soo<U: Copy, V: Copy>(this: *mut Self, key: *const u32) -> pair<*mut U, bool>
     where
         Self: ToSlot<U>,
-        Policy: Value_2<Hash<u32>, equal_to<u32>, ZoneAllocator<T>> + Element<U, T>,
         V: Apply<
                 *mut EqualElement<u32, equal_to<u32>>,
                 *mut T,
@@ -8662,6 +8516,7 @@ impl<Policy: Copy, T: Copy> raw_hash_set<Policy, Hash<u32>, equal_to<u32>, ZoneA
                 (),
                 (),
             >,
+        Policy: Element<U, T> + Value_2<Hash<u32>, equal_to<u32>, ZoneAllocator<T>>,
     {
         let mut slot = Self::single_slot::<U>(this);
         let force_sampling: bool = if Self::empty_when_small(this) {
@@ -8670,8 +8525,8 @@ impl<Policy: Copy, T: Copy> raw_hash_set<Policy, Hash<u32>, equal_to<u32>, ZoneA
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<u32, U, u32, V>(this, *key, slot) {
-            return pair::<*mut U, bool>::with_u1(slot, false);
+        } else if Self::equal_to::<u32, U, V>(this, *key, slot) {
+            return pair::with_u1(slot, false);
         } else {
             false
         };
@@ -8706,8 +8561,8 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, T>> {
             let a = Self::single_slot::<map_slot_type<*const HeapObjectHeader, T>>(this);
             if Self::equal_to::<
                 *const HeapObjectHeader,
-                map_slot_type<*const HeapObjectHeader, T>,
-                *const HeapObjectHeader,
+                _,
+                _,
                 HashEqEq<*const HeapObjectHeader>,
                 pair<*const HeapObjectHeader, T>,
                 FlatHashMapPolicyBase,
@@ -8747,10 +8602,13 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, T>> {
             Self::find_or_prepare_insert_large::<
                 *const HeapObjectHeader,
                 map_slot_type<*const HeapObjectHeader, T>,
-                HashEqHash<*const HeapObjectHeader>,
                 *const HeapObjectHeader,
+                HashEqHash<*const HeapObjectHeader>,
                 pair<*const HeapObjectHeader, T>,
+                (),
+                HashEqHash<*const HeapObjectHeader>,
                 FlatHashMapPolicyBase,
+                (),
             >(this, *key)
         }
     }
@@ -8779,13 +8637,11 @@ impl<T: Copy>
             >,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *const AllocateOp,
-                map_slot_type<*const AllocateOp, T>,
-                *const AllocateOp,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*const AllocateOp, T>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*const AllocateOp, T>>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<*const AllocateOp, T>>(this), false);
             }
         }
@@ -8819,9 +8675,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<u32, T>> {
     {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<map_slot_type<u32, T>>(this);
-            if Self::equal_to::<u32, map_slot_type<u32, T>, u32, equal_to<u32>, pair<u32, T>, FlatHashMapPolicyBase>(
-                this, *key, a,
-            ) {
+            if Self::equal_to::<u32, _, _, equal_to<u32>, pair<u32, T>, FlatHashMapPolicyBase>(this, *key, a) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<u32, T>>(this), false);
             }
         }
@@ -8854,10 +8708,13 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<u32, T>> {
             Self::find_or_prepare_insert_large::<
                 u32,
                 map_slot_type<u32, T>,
-                Hash<u32>,
                 u32,
+                (),
                 pair<u32, T>,
+                (),
+                Hash<u32>,
                 FlatHashMapPolicyBase,
+                (),
             >(this, *key)
         }
     }
@@ -8875,15 +8732,7 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<usize, T>> {
     {
         if !Self::empty_when_small(this) {
             let a = Self::single_slot::<map_slot_type<usize, T>>(this);
-            if Self::equal_to::<
-                usize,
-                map_slot_type<usize, T>,
-                usize,
-                equal_to<usize>,
-                pair<usize, T>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
+            if Self::equal_to::<usize, _, _, equal_to<usize>, pair<usize, T>, FlatHashMapPolicyBase>(this, *key, a) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<usize, T>>(this), false);
             }
         }
@@ -8916,7 +8765,9 @@ impl<T: Copy> raw_hash_set_2<FlatHashMapPolicy<usize, T>> {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_usize(this, key)
         } else {
-            Self::find_or_prepare_insert_large::<usize, map_slot_type<usize, T>, Hash<usize>, usize, (), ()>(this, *key)
+            Self::find_or_prepare_insert_large::<usize, map_slot_type<usize, T>, usize, (), (), (), Hash<usize>, (), ()>(
+                this, *key,
+            )
         }
     }
 }
@@ -8935,7 +8786,7 @@ impl<T: Copy>
         FlatHashMapPolicy<OpIndex, T>: Value_2<Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, T>>>,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<OpIndex, map_slot_type<OpIndex, T>, OpIndex, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<OpIndex, T>>(this),
@@ -8981,13 +8832,11 @@ impl<T: Copy>
             Value_2<HashEqHash<*mut BasicBlock>, HashEqEq<*mut BasicBlock>, ZoneAllocator<pair<*mut BasicBlock, T>>>,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut BasicBlock,
-                map_slot_type<*mut BasicBlock, T>,
-                *mut BasicBlock,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*mut BasicBlock, T>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*mut BasicBlock, T>>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<*mut BasicBlock, T>>(this), false);
             }
         }
@@ -9032,13 +8881,11 @@ impl<T: Copy>
             >,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<
-                *mut InlinedAllocation,
-                map_slot_type<*mut InlinedAllocation, T>,
-                *mut InlinedAllocation,
-                FlatHashMapPolicyBase,
-            >(this, *key, Self::single_slot::<map_slot_type<*mut InlinedAllocation, T>>(this))
-            {
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*mut InlinedAllocation, T>>(this),
+            ) {
                 return pair::with_u1(Self::single_slot::<map_slot_type<*mut InlinedAllocation, T>>(this), false);
             }
         }
@@ -9080,7 +8927,7 @@ impl<T: Copy>
             Value_2<HashEqHash<*mut Phi>, HashEqEq<*mut Phi>, ZoneAllocator<pair<*mut Phi, T>>>,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<*mut Phi, map_slot_type<*mut Phi, T>, *mut Phi, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut Phi, T>>(this),
@@ -9126,7 +8973,7 @@ impl<T: Copy>
             Value_2<HashEqHash<*mut ValueNode>, HashEqEq<*mut ValueNode>, ZoneAllocator<pair<*mut ValueNode, T>>>,
     {
         if !Self::empty_when_small(this) {
-            if Self::equal_to::<*mut ValueNode, map_slot_type<*mut ValueNode, T>, *mut ValueNode, FlatHashMapPolicyBase>(
+            if Self::equal_to::<_, _, FlatHashMapPolicyBase>(
                 this,
                 *key,
                 Self::single_slot::<map_slot_type<*mut ValueNode, T>>(this),
@@ -9682,85 +9529,45 @@ pub type RawHashSetIteratorUsizePair = RawHashSetIteratorHash<
     *mut pair<pair<usize, *mut Symbol>, SetItem>,
 >;
 
-impl<T: Copy, U: Copy> Deref_3<T, U> for raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>> {
+pub trait UncheckedDeref<T>: Sized {
+    unsafe fn unchecked_deref(this: Self) -> T;
+}
+
+pub trait UncheckedDeref_2<T, U>: Sized {
+    unsafe fn unchecked_deref(this: Self) -> T;
+}
+
+pub trait UncheckedDeref_3<T>: Sized {
+    unsafe fn unchecked_deref(this: Self) -> T;
+}
+
+impl<U: Copy, Policy: Copy, T: Copy> Deref<U> for raw_hash_set_iterator<Policy, T>
+where
+    Self: UncheckedDeref<U>,
+{
     #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *mut pair<T, U> {
-        raw_hash_set_iterator::<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>::deref(this)
-    }
+    unsafe fn deref(this: *const Self) -> U { raw_hash_set_iterator::<Policy, T>::deref::<U>(this) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy> Deref_3<T, U>
-    for RawHashSetIteratorZoneAllocator<
-        FlatHashMapPolicy<T, U>,
-        Params0,
-        Params1,
-        ZoneAllocator<pair<T, U>>,
-        map_slot_type<T, U>,
-    >
+impl<V: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy> Deref<V>
+    for RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
+where
+    Self: UncheckedDeref<V>,
 {
     #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *mut pair<T, U> {
-        RawHashSetIteratorZoneAllocator::<
-            FlatHashMapPolicy<T, U>,
-            Params0,
-            Params1,
-            ZoneAllocator<pair<T, U>>,
-            map_slot_type<T, U>,
-        >::deref(this)
+    unsafe fn deref(this: *const Self) -> V {
+        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::deref::<V>(this)
     }
 }
 
-impl<T: Copy, U: Copy, Params0: Copy> Deref_2<*mut pair<*mut T, U>>
-    for RawHashSetIteratorHash<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+impl<U: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> Deref<U>
+    for raw_hash_set_iterator_2<Policy, Params0, Params1, T>
+where
+    Self: UncheckedDeref_3<U>,
 {
     #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *mut pair<*mut T, U> {
-        RawHashSetIteratorHash::<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>::deref(this)
-    }
-}
-
-impl<T: Copy> Deref<T> for raw_hash_set_iterator<FlatHashSetPolicy<T>, T> {
-    #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *const T { raw_hash_set_iterator::<FlatHashSetPolicy<T>, T>::deref(this) }
-}
-
-impl<T: Copy, Params0: Copy, Params1: Copy> Deref<T>
-    for raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T>
-{
-    #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *const T {
-        raw_hash_set_iterator_2::<FlatHashSetPolicy<T>, Params0, Params1, T>::deref(this)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Deref<*mut T>
-    for RawHashSetIteratorZoneAllocator<
-        FlatHashSetPolicy<*mut T>,
-        HashEqHash<*mut T>,
-        HashEqEq<*mut T>,
-        ZoneAllocator<*mut T>,
-        *mut T,
-    >
-{
-    #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *const *mut T {
-        RawHashSetIteratorZoneAllocator::<
-            FlatHashSetPolicy<*mut T>,
-            HashEqHash<*mut T>,
-            HashEqEq<*mut T>,
-            ZoneAllocator<*mut T>,
-            *mut T,
-        >::deref(this)
-    }
-}
-
-#[cfg(feature = "torque_base")]
-rt::forward!(RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item> as Deref_2<*const Item>: deref(this: *const Self) -> *const Item = RawHashSetIteratorHash::<NodeHashSetPolicy, hash<Item>, *mut Item>::deref);
-
-pub trait Deref_2<T>: Sized {
-    unsafe fn deref(this: *const Self) -> T;
+    unsafe fn deref(this: *const Self) -> U { raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::deref::<U>(this) }
 }
 
 impl<T: Copy, U: Copy> Arrow<T, U> for raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>> {
@@ -9814,17 +9621,147 @@ impl<T: Copy, Params0: Copy, Params1: Copy> Inc for raw_hash_set_iterator_2<Flat
     }
 }
 
-impl<Policy: Copy, T: Copy> Ne for *const raw_hash_set_iterator<Policy, T> {
+impl<Policy: Copy, T: Copy> NeWithValue for *const raw_hash_set_iterator<Policy, T> {
     #[inline(always)]
     unsafe fn ne(a: Self, b: Self) -> bool { ne::<Policy, T>(a, b) }
 }
 
-pub trait Deref_3<T, U>: Sized {
-    unsafe fn deref(this: *const Self) -> *mut pair<T, U>;
+impl<Policy: Copy, T: Copy> UncheckedEquals for raw_hash_set_iterator<Policy, T> {
+    #[inline(always)]
+    unsafe fn unchecked_equals(this: Self, b: Self) -> bool {
+        raw_hash_set_iterator::<Policy, T>::unchecked_equals(this, b)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy> UncheckedEquals
+    for RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
+{
+    #[inline(always)]
+    unsafe fn unchecked_equals(this: Self, b: Self) -> bool {
+        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::unchecked_equals(this, b)
+    }
+}
+
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> UncheckedEquals
+    for raw_hash_set_iterator_2<Policy, Params0, Params1, T>
+{
+    #[inline(always)]
+    unsafe fn unchecked_equals(this: Self, b: Self) -> bool {
+        raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::unchecked_equals(this, b)
+    }
+}
+
+impl<T: Copy, U: Copy> UncheckedDeref<*mut pair<T, U>>
+    for raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>
+{
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *mut pair<T, U> {
+        raw_hash_set_iterator::<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>::unchecked_deref(this)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy> UncheckedDeref<*mut pair<T, U>>
+    for RawHashSetIteratorZoneAllocator<
+        FlatHashMapPolicy<T, U>,
+        Params0,
+        Params1,
+        ZoneAllocator<pair<T, U>>,
+        map_slot_type<T, U>,
+    >
+{
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *mut pair<T, U> {
+        RawHashSetIteratorZoneAllocator::<
+            FlatHashMapPolicy<T, U>,
+            Params0,
+            Params1,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >::unchecked_deref(this)
+    }
+}
+
+impl<U: Copy, V: Copy, Policy: Copy, Params0: Copy, T: Copy, W: Copy> UncheckedDeref_2<*mut pair<U, V>, W>
+    for RawHashSetIteratorHash<Policy, Params0, T>
+where
+    W: Element<T, pair<U, V>>,
+{
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *mut pair<U, V> {
+        RawHashSetIteratorHash::<Policy, Params0, T>::unchecked_deref::<U, V, W>(this)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetIteratorHeapObject as UncheckedDeref_3<*mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: unchecked_deref(this: Self) -> *mut pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> = Self::unchecked_deref);
+
+impl<T: Copy> UncheckedDeref<*const T> for raw_hash_set_iterator<FlatHashSetPolicy<T>, T> {
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *const T {
+        raw_hash_set_iterator::<FlatHashSetPolicy<T>, T>::unchecked_deref(this)
+    }
+}
+
+impl<T: Copy, Params0: Copy, Params1: Copy> UncheckedDeref_3<*const T>
+    for raw_hash_set_iterator_2<FlatHashSetPolicy<T>, Params0, Params1, T>
+{
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *const T {
+        raw_hash_set_iterator_2::<FlatHashSetPolicy<T>, Params0, Params1, T>::unchecked_deref(this)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> UncheckedDeref<*const *mut T>
+    for RawHashSetIteratorZoneAllocator<
+        FlatHashSetPolicy<*mut T>,
+        HashEqHash<*mut T>,
+        HashEqEq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    >
+{
+    #[inline(always)]
+    unsafe fn unchecked_deref(this: Self) -> *const *mut T {
+        RawHashSetIteratorZoneAllocator::<
+            FlatHashSetPolicy<*mut T>,
+            HashEqHash<*mut T>,
+            HashEqEq<*mut T>,
+            ZoneAllocator<*mut T>,
+            *mut T,
+        >::unchecked_deref(this)
+    }
+}
+
+#[cfg(feature = "torque_base")]
+rt::forward!(RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item> as UncheckedDeref_2<*const Item, ()>: unchecked_deref(this: Self) -> *const Item = Self::unchecked_deref_item);
+
+impl<T: Copy, Policy: Copy> Slot<T> for raw_hash_set_iterator<Policy, T> {
+    #[inline(always)]
+    unsafe fn slot(this: Self) -> *mut T { raw_hash_set_iterator::<Policy, T>::slot(this) }
+}
+
+#[cfg(feature = "v8")]
+impl<U: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy> Slot<U>
+    for RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>
+{
+    #[inline(always)]
+    unsafe fn slot(this: Self) -> *mut U {
+        RawHashSetIteratorZoneAllocator::<Policy, Params0, Params1, ZoneAllocator<T>, U>::slot(this)
+    }
+}
+
+impl<T: Copy, Policy: Copy, Params0: Copy, Params1: Copy> Slot<T>
+    for raw_hash_set_iterator_2<Policy, Params0, Params1, T>
+{
+    #[inline(always)]
+    unsafe fn slot(this: Self) -> *mut T { raw_hash_set_iterator_2::<Policy, Params0, Params1, T>::slot(this) }
 }
 
 pub trait Deref<T>: Sized {
-    unsafe fn deref(this: *const Self) -> *const T;
+    unsafe fn deref(this: *const Self) -> T;
 }
 
 pub trait Arrow<T, U>: Sized {
@@ -9865,12 +9802,20 @@ pub trait Eq: Sized {
     unsafe fn eq(a: Self, b: Self) -> bool;
 }
 
-impl<T: Copy> Ne for *const raw_hash_set_const_iterator<T>
+impl<T: Copy> NeWithValue for *const raw_hash_set_const_iterator<T>
 where
     Self: Eq,
 {
     #[inline(always)]
     unsafe fn ne(a: Self, b: Self) -> bool { ne_const_iterator::<T>(a, b) }
+}
+
+pub trait UncheckedEquals: Sized {
+    unsafe fn unchecked_equals(this: Self, b: Self) -> bool;
+}
+
+pub trait Slot<T>: Sized {
+    unsafe fn slot(this: Self) -> *mut T;
 }
 
 pub trait CreateDefault<const SOO_ENABLED: bool>: Sized {
@@ -9933,9 +9878,9 @@ where
 }
 
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as flat_hash_set::Construct<raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, *const StringHash, *const StringEq, *const allocator<string_view>, false>: construct(this: *mut Self, first: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, last: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, reservation_size: usize, hash: *const StringHash, eq: *const StringEq, alloc_: *const allocator<string_view>) = raw_hash_set_2::<FlatHashSetPolicy<string_view>>::construct_with_first_const_iterator);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as flat_hash_set::Construct<raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, *const StringHash, *const StringEq, *const allocator<string_view>, false>: construct(this: *mut Self, first: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, last: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, reservation_size: usize, hash: *const StringHash, eq: *const StringEq, alloc_: *const allocator<string_view>) = Self::construct_with_first_const_iterator);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as ConstructCopy: construct_copy(this: *mut Self, that: *const Self) = raw_hash_set_2::<FlatHashSetPolicy<i32>>::construct_copy);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as ConstructCopy: construct_copy(this: *mut Self, that: *const Self) = Self::construct_copy);
 #[cfg(feature = "unittests")]
 rt::forward!(RawHashSetU32U32FlatHashSetPolicy as ConstructCopy: construct_copy(this: *mut Self, that: *const Self) = Self::construct_copy);
 
@@ -10106,6 +10051,7 @@ impl<T: Copy> Erase<FlatHashSetPolicy<T>, T> for raw_hash_set_2<FlatHashSetPolic
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy>
     Erase<
@@ -10113,7 +10059,7 @@ impl<T: Copy>
         map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
     > for raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>
 where
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn erase(
@@ -10129,60 +10075,58 @@ where
     }
 }
 
-impl<K: Copy, Policy: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Find<K, raw_hash_set_iterator<Policy, T>, U, V, W>
-    for raw_hash_set_2<Policy>
+impl<K: Copy, Policy: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+    Find<K, raw_hash_set_iterator<Policy, T>, U, V, W, X> for raw_hash_set_2<Policy>
 where
-    Self: EqualTo<K, T, K, U, V>,
-    HashElement<W, true, 0>: container_memory::Call<K, K>,
+    Self: EqualTo<K, T, K, U, V, W>,
+    HashElement<X, true, 0>: Call<K, K>,
 {
     #[inline(always)]
     unsafe fn find(this: *mut Self, key: *const K) -> raw_hash_set_iterator<Policy, T> {
-        raw_hash_set_2::<Policy>::find_mut::<K, T, U, V, W>(this, key)
+        raw_hash_set_2::<Policy>::find_mut::<K, T, U, V, W, X>(this, key)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<K: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy, V: Copy>
-    Find<K, RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>, V, (), ()>
+impl<K: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    Find<K, RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>, V, W, (), ()>
     for raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>
 where
     V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
     Policy: Element<U, T>,
-    Self: ToSlot<U>,
-    HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+    Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+    HashElement<Params0, true, 0>: Call<K, K>,
 {
     #[inline(always)]
     unsafe fn find(
         this: *mut Self,
         key: *const K,
     ) -> RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U> {
-        raw_hash_set::<Policy, Params0, Params1, ZoneAllocator<T>>::find_mut::<K, U, V>(this, key)
+        raw_hash_set::<Policy, Params0, Params1, ZoneAllocator<T>>::find_mut::<K, U, V, W>(this, key)
     }
 }
 
-impl<K: Copy, Policy: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
-    FindInstruction<K, raw_hash_set_iterator<Policy, T>, U, V, W> for raw_hash_set_2<Policy>
+impl<K: Copy, Policy: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+    FindInstruction<K, raw_hash_set_iterator<Policy, T>, U, V, W, X> for raw_hash_set_2<Policy>
 where
-    Self: EqualTo<K, T, K, U, V>,
-    HashElement<W, true, 0>: container_memory::Call<K, K>,
+    Self: EqualTo<K, T, K, U, V, W>,
+    HashElement<X, true, 0>: Call<K, K>,
 {
     #[inline(always)]
     unsafe fn find(this: *const Self, key: *const K) -> raw_hash_set_const_iterator<raw_hash_set_iterator<Policy, T>> {
-        raw_hash_set_2::<Policy>::find::<K, T, U, V, W>(this, key)
+        raw_hash_set_2::<Policy>::find::<K, T, U, V, W, X>(this, key)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<K: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy, V: Copy>
-    FindInstruction<K, RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>, V, (), ()>
+impl<K: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    FindInstruction<K, RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>, V, W, (), ()>
     for raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>
 where
     V: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
     Policy: Element<U, T>,
-    Self: ToSlot<U>,
-    HashElement<Params0, true, 0>: container_memory::Call<K, K>,
+    Self: ToSlot<U> + EqualToAstRawString<K, U, K, W>,
+    HashElement<Params0, true, 0>: Call<K, K>,
 {
     #[inline(always)]
     unsafe fn find(
@@ -10190,7 +10134,7 @@ where
         key: *const K,
     ) -> raw_hash_set_const_iterator<RawHashSetIteratorZoneAllocator<Policy, Params0, Params1, ZoneAllocator<T>, U>>
     {
-        raw_hash_set::<Policy, Params0, Params1, ZoneAllocator<T>>::find::<K, U, V>(this, key)
+        raw_hash_set::<Policy, Params0, Params1, ZoneAllocator<T>>::find::<K, U, V, W>(this, key)
     }
 }
 
@@ -10209,7 +10153,7 @@ pub type EmplaceDecomposableDFAState =
 pub type EmplaceDecomposablePrefilter =
     EmplaceDecomposable<raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>>;
 
-pub trait FindOrPrepareInsert<K, T, U, V>: Sized {
+pub trait FindOrPrepareInsert<K, T>: Sized {
     unsafe fn find_or_prepare_insert(this: *mut Self, key: *const K) -> pair<*mut T, bool>;
 }
 
@@ -10221,227 +10165,36 @@ pub trait EmplaceAt<T, U, Args0>: Sized {
     unsafe fn emplace_at(this: *mut Self, slot: *mut T, args: U);
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    CallWith2Args<*const *const T, *mut *const T, U, pair<V, bool>, *const T, *const T, W, Y, ()>
-    for EmplaceDecomposable<X>
+impl<U: Copy, V: Copy, W: Copy, X: Copy, T2: Copy, T2_2: Copy, T: Copy, Y: Copy, Z: Copy>
+    CallWithLhsHeapObjectHeader<*const U, V, W, pair<X, bool>, U, T2, T2_2, Y, Z> for EmplaceDecomposable<T>
 where
-    X: raw_hash_map::FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), Y>
-        + EmplaceAtAstRawString<*const T, U, *mut *const T, U, *const T, W>
-        + NonIterableIteratorAtSlot<map_slot_type<*const T, U>, V>,
+    T: raw_hash_map::FindOrPrepareInsert<U, map_slot_type<U, Y>, (), Z, (), (), ()>
+        + EmplaceAtAstRawString<U, Y, V, W, T2, T2_2>
+        + NonIterableIteratorAtSlot<map_slot_type<U, Y>, X>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const *const T, args: *mut *const T, args_2: *mut U) -> pair<V, bool> {
-        EmplaceDecomposable::<X>::call::<*const T, *mut *const T, U, V, U, *const T, W, Y>(this, key, args, args_2)
+    unsafe fn call(this: *const Self, key: *const U, args: V, args_2: *mut W) -> pair<X, bool> {
+        EmplaceDecomposable::<T>::call::<U, V, W, X, Y, Z, T2, T2_2>(this, key, args, args_2)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    CallWith2Args<*const T, *mut T, i32, pair<U, bool>, T, *mut T, V, X, ()> for EmplaceDecomposable<W>
+impl<U: Copy, V: Copy, W: Copy, T: Copy, X: Copy, Y: Copy, Z: Copy>
+    CallHeapObjectHeader<*const U, U, pair<V, bool>, W, X, Y, Z> for EmplaceDecomposable<T>
 where
-    W: raw_hash_map::FindOrPrepareInsert<T, map_slot_type<T, i32>, (), X>
-        + EmplaceAtAstRawString<T, i32, *mut T, i32, *mut T, V>
-        + NonIterableIteratorAtSlot<map_slot_type<T, i32>, U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const T, args: *mut T, args_2: *mut i32) -> pair<U, bool> {
-        EmplaceDecomposable::<W>::call::<T, *mut T, i32, U, i32, *mut T, V, X>(this, key, args, args_2)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetBasePage> as CallWith2Args<*const *mut BasePage, *const *mut BasePage, isize, pair<RawHashSetIteratorBasePage, bool>, *mut BasePage, *const *mut BasePage, isize, (), ()>: call(this: *const Self, key: *const *mut BasePage, args: *const *mut BasePage, args_2: *mut isize) -> pair<RawHashSetIteratorBasePage, bool> = Self::call::<*mut BasePage, *const *mut BasePage, isize, RawHashSetIteratorBasePage, isize, *const *mut BasePage, isize, ()>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<i32, *mut HeapEntry>>> as CallWith2Args<*const i32, *mut i32, *mut HeapEntry, pair<RawHashSetIteratorI32FlatHashMapPolicyHeapEntry, bool>, i32, i32, *mut HeapEntry, (), ()>: call(this: *const Self, key: *const i32, args: *mut i32, args_2: *mut *mut HeapEntry) -> pair<RawHashSetIteratorI32FlatHashMapPolicyHeapEntry, bool> = Self::call::<i32, *mut i32, *mut HeapEntry, RawHashSetIteratorI32FlatHashMapPolicyHeapEntry, *mut HeapEntry, i32, *mut HeapEntry, ()>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetStoreObservability> as CallWith2Args<*const pair<OpIndex, i32>, *mut pair<OpIndex, i32>, SnapshotTableKeyStoreObservability, pair<RawHashSetIteratorOpIndexPair, bool>, pair<OpIndex, i32>, *mut pair<OpIndex, i32>, *mut SnapshotTableKeyStoreObservability, (), ()>: call(this: *const Self, key: *const pair<OpIndex, i32>, args: *mut pair<OpIndex, i32>, args_2: *mut SnapshotTableKeyStoreObservability) -> pair<RawHashSetIteratorOpIndexPair, bool> = Self::call::<pair<OpIndex, i32>, *mut pair<OpIndex, i32>, SnapshotTableKeyStoreObservability, RawHashSetIteratorOpIndexPair, SnapshotTableKeyStoreObservability, *mut pair<OpIndex, i32>, *mut SnapshotTableKeyStoreObservability, FlatHashMapPolicyBase>);
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    CallWith2Args<*const u32, *mut u32, T, pair<U, bool>, u32, u32, T, W, X> for EmplaceDecomposable<V>
-where
-    V: raw_hash_map::FindOrPrepareInsert<u32, map_slot_type<u32, W>, (), X>
-        + EmplaceAtAstRawString<u32, W, *mut u32, T, u32, T>
-        + NonIterableIteratorAtSlot<map_slot_type<u32, W>, U>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: *const u32, args: *mut u32, args_2: *mut T) -> pair<U, bool> {
-        EmplaceDecomposable::<V>::call::<u32, *mut u32, T, U, W, u32, T, X>(this, key, args, args_2)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposableUsize as CallWith2Args<*const usize, *mut usize, Handle<HeapNumber>, pair<RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, bool>, usize, usize, Handle<HeapNumber>, (), ()>: call(this: *const Self, key: *const usize, args: *mut usize, args_2: *mut Handle<HeapNumber>) -> pair<RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, bool> = Self::call::<usize, *mut usize, Handle<HeapNumber>, RawHashSetIteratorUsizeFlatHashMapPolicyHeapNumber, Handle<HeapNumber>, usize, Handle<HeapNumber>, ()>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage>> as CallWith2Args<*const *mut MutablePage, *const *mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, PairRawHashSetIteratorBool, *mut MutablePage, *const *mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, (), ()>: call(this: *const Self, key: *const *mut MutablePage, args: *const *mut MutablePage, args_2: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>) -> PairRawHashSetIteratorBool = Self::call::<*mut MutablePage, *const *mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, RawHashSetIteratorHash<FlatHashMapPolicyTypedSlots, HashMutablePage, MapSlotTypeTypedSlots>, unique_ptr<TypedSlots, default_delete<TypedSlots>>, *const *mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, ()>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>>> as CallWith2Args<*const WasmCodePointer, *mut WasmCodePointer, u32, pair<RawHashSetIteratorWasmCodePointer, bool>, WasmCodePointer, WasmCodePointer, *mut u32, (), ()>: call(this: *const Self, key: *const WasmCodePointer, args: *mut WasmCodePointer, args_2: *mut u32) -> pair<RawHashSetIteratorWasmCodePointer, bool> = Self::call::<WasmCodePointer, *mut WasmCodePointer, u32, RawHashSetIteratorWasmCodePointer, u32, WasmCodePointer, *mut u32, ()>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetBlockIndex> as CallWith2Args<*const OpIndex, *const OpIndex, BlockIndex, pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, bool>, OpIndex, OpIndex, BlockIndex, (), ()>: call(this: *const Self, key: *const OpIndex, args: *const OpIndex, args_2: *mut BlockIndex) -> pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, bool> = Self::call::<OpIndex, *const OpIndex, BlockIndex, RawHashSetIteratorOpIndexFlatHashMapPolicyBlockIndex, BlockIndex, OpIndex, BlockIndex, FlatHashMapPolicyBase>);
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    CallWith2Args<
-        *const OpIndex,
-        *mut OpIndex,
-        SnapshotTableKey<T, NoKeyData>,
-        pair<
-            RawHashSetIteratorZoneAllocator<
-                FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-                Hash<OpIndex>,
-                equal_to<OpIndex>,
-                ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-                map_slot_type<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-            >,
-            bool,
-        >,
-        OpIndex,
-        OpIndex,
-        SnapshotTableKey<T, NoKeyData>,
-        (),
-        (),
-    >
-    for EmplaceDecomposable<
-        raw_hash_set<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-        >,
-    >
-where
-    raw_hash_set<
-        FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-        Hash<OpIndex>,
-        equal_to<OpIndex>,
-        ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-    >: ToSlot<map_slot_type<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>:
-        Value_2<Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: *const OpIndex,
-        args: *mut OpIndex,
-        args_2: *mut SnapshotTableKey<T, NoKeyData>,
-    ) -> pair<
-        RawHashSetIteratorZoneAllocator<
-            FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-            Hash<OpIndex>,
-            equal_to<OpIndex>,
-            ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-            map_slot_type<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-        >,
-        bool,
-    > {
-        EmplaceDecomposable::<
-            raw_hash_set<
-                FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-                Hash<OpIndex>,
-                equal_to<OpIndex>,
-                ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-            >,
-        >::call::<
-            OpIndex,
-            *mut OpIndex,
-            SnapshotTableKey<T, NoKeyData>,
-            RawHashSetIteratorZoneAllocator<
-                FlatHashMapPolicy<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-                Hash<OpIndex>,
-                equal_to<OpIndex>,
-                ZoneAllocator<pair<OpIndex, SnapshotTableKey<T, NoKeyData>>>,
-                map_slot_type<OpIndex, SnapshotTableKey<T, NoKeyData>>,
-            >,
-            SnapshotTableKey<T, NoKeyData>,
-            OpIndex,
-            SnapshotTableKey<T, NoKeyData>,
-            FlatHashMapPolicyBase,
-        >(this, key, args, args_2)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetElidedStringPart> as CallWith2Args<*const V<String>, *mut V<String>, pair<ElidedStringPart, ElidedStringPart>, pair<RawHashSetIteratorStringV, bool>, V<String>, V<String>, pair<ElidedStringPart, ElidedStringPart>, (), ()>: call(this: *const Self, key: *const V<String>, args: *mut V<String>, args_2: *mut pair<ElidedStringPart, ElidedStringPart>) -> pair<RawHashSetIteratorStringV, bool> = Self::call::<V<String>, *mut V<String>, pair<ElidedStringPart, ElidedStringPart>, RawHashSetIteratorStringV, pair<ElidedStringPart, ElidedStringPart>, V<String>, pair<ElidedStringPart, ElidedStringPart>, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetRegister> as CallWith2Args<*const *mut DeoptFrame, *mut *mut DeoptFrame, pair<bytecode_register::Register, i32>, pair<RawHashSetIteratorDeoptFrameFlatHashMapPolicy, bool>, *mut DeoptFrame, *mut *mut DeoptFrame, pair<bytecode_register::Register, i32>, (), ()>: call(this: *const Self, key: *const *mut DeoptFrame, args: *mut *mut DeoptFrame, args_2: *mut pair<bytecode_register::Register, i32>) -> pair<RawHashSetIteratorDeoptFrameFlatHashMapPolicy, bool> = Self::call::<*mut DeoptFrame, *mut *mut DeoptFrame, pair<bytecode_register::Register, i32>, RawHashSetIteratorDeoptFrameFlatHashMapPolicy, pair<bytecode_register::Register, i32>, *mut *mut DeoptFrame, pair<bytecode_register::Register, i32>, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetCandidateStatus> as CallWith2Args<*const *mut InlinedAllocation, *mut *mut InlinedAllocation, CandidateStatus, pair<RawHashSetIteratorInlinedAllocationCandidateStatus, bool>, *mut InlinedAllocation, *mut InlinedAllocation, CandidateStatus, (), ()>: call(this: *const Self, key: *const *mut InlinedAllocation, args: *mut *mut InlinedAllocation, args_2: *mut CandidateStatus) -> pair<RawHashSetIteratorInlinedAllocationCandidateStatus, bool> = Self::call::<*mut InlinedAllocation, *mut *mut InlinedAllocation, CandidateStatus, RawHashSetIteratorInlinedAllocationCandidateStatus, CandidateStatus, *mut InlinedAllocation, CandidateStatus, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetKey> as CallWith2Args<*const ObjectField, *mut ObjectField, Key, pair<RawHashSetIteratorObjectField, bool>, ObjectField, ObjectField, Key, (), ()>: call(this: *const Self, key: *const ObjectField, args: *mut ObjectField, args_2: *mut Key) -> pair<RawHashSetIteratorObjectField, bool> = Self::call::<ObjectField, *mut ObjectField, Key, RawHashSetIteratorObjectField, Key, ObjectField, Key, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetIsize> as CallWith2Args<*const *mut ValueNode, *mut *mut ValueNode, isize, pair<RawHashSetIteratorValueNodeFlatHashMapPolicyIsize, bool>, *mut ValueNode, *mut *mut ValueNode, *mut isize, (), ()>: call(this: *const Self, key: *const *mut ValueNode, args: *mut *mut ValueNode, args_2: *mut isize) -> pair<RawHashSetIteratorValueNodeFlatHashMapPolicyIsize, bool> = Self::call::<*mut ValueNode, *mut *mut ValueNode, isize, RawHashSetIteratorValueNodeFlatHashMapPolicyIsize, isize, *mut *mut ValueNode, *mut isize, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetBasicBlockValueNode> as CallWith2Args<*const *mut ValueNode, *mut *mut ValueNode, *mut BasicBlock, pair<RawHashSetIteratorValueNodeFlatHashMapPolicyBasicBlock, bool>, *mut ValueNode, *mut *mut ValueNode, *mut BasicBlock, (), ()>: call(this: *const Self, key: *const *mut ValueNode, args: *mut *mut ValueNode, args_2: *mut *mut BasicBlock) -> pair<RawHashSetIteratorValueNodeFlatHashMapPolicyBasicBlock, bool> = Self::call::<*mut ValueNode, *mut *mut ValueNode, *mut BasicBlock, RawHashSetIteratorValueNodeFlatHashMapPolicyBasicBlock, *mut BasicBlock, *mut *mut ValueNode, *mut BasicBlock, FlatHashMapPolicyBase>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>> as CallWith2Args<*const *const HeapObjectHeader, *mut *const HeapObjectHeader, WrapperInfo, pair<RawHashSetIteratorHeapObjectHeaderWrapperInfo, bool>, *const HeapObjectHeader, *mut *const HeapObjectHeader, *mut WrapperInfo, (), ()>: call(this: *const Self, key: *const *const HeapObjectHeader, args: *mut *const HeapObjectHeader, args_2: *mut WrapperInfo) -> pair<RawHashSetIteratorHeapObjectHeaderWrapperInfo, bool> = Self::call_ptr::<*mut WrapperInfo>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>> as CallWith2Args<*const *const NodeBase, *mut *const NodeBase, MaglevGraphLabellerNodeInfo, pair<RawHashSetIteratorNodeBaseNodeBase, bool>, *const NodeBase, *mut *const NodeBase, MaglevGraphLabellerNodeInfo, (), ()>: call(this: *const Self, key: *const *const NodeBase, args: *mut *const NodeBase, args_2: *mut MaglevGraphLabellerNodeInfo) -> pair<RawHashSetIteratorNodeBaseNodeBase, bool> = Self::call_ptr::<MaglevGraphLabellerNodeInfo>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetOpIndexDoublyThreadedList> as CallWith2Args<*const i32, *mut i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>, pair<RawHashSetIteratorI32FlatHashMapPolicyI32EqualTo, bool>, i32, i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>, (), ()>: call(this: *const Self, key: *const i32, args: *mut i32, args_2: *mut DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>) -> pair<RawHashSetIteratorI32FlatHashMapPolicyI32EqualTo, bool> = Self::call_move::<i32>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetBlockPhis> as CallWith2Args<*const *mut Block, *mut *mut Block, BlockPhis, pair<RawHashSetIteratorBlock, bool>, *mut Block, *mut *mut Block, BlockPhis, (), ()>: call(this: *const Self, key: *const *mut Block, args: *mut *mut Block, args_2: *mut BlockPhis) -> pair<RawHashSetIteratorBlock, bool> = Self::call_move::<*mut *mut Block>);
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetBaseData> as CallWith2Args<*const OpIndex, *mut OpIndex, BaseData, pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBaseData, bool>, OpIndex, OpIndex, BaseData, (), ()>: call(this: *const Self, key: *const OpIndex, args: *mut OpIndex, args_2: *mut BaseData) -> pair<RawHashSetIteratorOpIndexFlatHashMapPolicyBaseData, bool> = Self::call_move::<OpIndex>);
-
-#[cfg(feature = "v8")]
-impl<T: Copy>
-    CallWith2Args<
-        *const *mut Isolate,
-        *const *mut Isolate,
-        vector<T, allocator<T>>,
-        pair<
-            raw_hash_set_iterator<
-                FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
-                map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-            >,
-            bool,
-        >,
-        *mut Isolate,
-        *const *mut Isolate,
-        vector<T, allocator<T>>,
-        (),
-        (),
-    > for EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>>
-where
-    FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>: Value,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: *const *mut Isolate,
-        args: *const *mut Isolate,
-        args_2: *mut vector<T, allocator<T>>,
-    ) -> pair<
-        raw_hash_set_iterator<
-            FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>,
-            map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
-        >,
-        bool,
-    > {
-        EmplaceDecomposable::<raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>>::call_isolate(
-            this, key, args, args_2,
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey> as CallWith2Args<*const MemoryAddress, *mut MemoryAddress, SnapshotTableKeyOpIndex, pair<RawHashSetIteratorMemoryAddress, bool>, MemoryAddress, MemoryAddress, SnapshotTableKeyOpIndex, (), ()>: call(this: *const Self, key: *const MemoryAddress, args: *mut MemoryAddress, args_2: *mut SnapshotTableKeyOpIndex) -> pair<RawHashSetIteratorMemoryAddress, bool> = EmplaceDecomposable::<RawHashSetOpIndexSnapshotTableKey>::call_memory_address);
-
-#[cfg(not(feature = "libv8.so"))]
-impl<U: Copy, V: Copy, W: Copy, T: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
-    CallWithArgs<*const U, U, pair<V, bool>, W, X, Y, Z, T2> for EmplaceDecomposable<T>
-where
-    T: raw_hash_map::FindOrPrepareInsert<U, U, Z, T2> + EmplaceAt<U, U, W> + NonIterableIteratorAtSlot<U, V>,
+    T: raw_hash_map::FindOrPrepareInsert<U, U, X, Y, (), Z, ()> + EmplaceAt<U, U, W> + NonIterableIteratorAtSlot<U, V>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *const U, args: *mut U) -> pair<V, bool> {
-        EmplaceDecomposable::<T>::call_3::<U, V, W, X, Y, Z, T2>(this, key, args)
+        EmplaceDecomposable::<T>::call_3::<U, V, W, X, Y, Z>(this, key, args)
     }
 }
 
-impl<U: Copy, V: Copy, T: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> CallWithArgsCopy<U, V, *const U, W, X, Y, Z>
+impl<U: Copy, V: Copy, T: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> CallHeapObjectHeaderCopy<U, V, *const U, W, X, Y, Z>
     for EmplaceDecomposable<T>
 where
-    T: raw_hash_map::FindOrPrepareInsert<U, W, X, Z> + EmplaceAt<W, U, *const U> + NonIterableIteratorAtSlot<W, V>,
+    T: raw_hash_map::FindOrPrepareInsert<U, W, X, Y, X, X, Z>
+        + EmplaceAt<W, U, *const U>
+        + NonIterableIteratorAtSlot<W, V>,
 {
     #[inline(always)]
     unsafe fn call(this: *const Self, key: *const U, args: *const U) -> pair<V, bool> {
@@ -10450,9 +10203,8 @@ where
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>> as CallWithArgsCopy<Item, RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item>, Item, (), (), (), ()>: call(this: *const Self, key: *const Item, args: *const Item) -> PairRawHashSetIteratorBool_18 = EmplaceDecomposable::<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>::call_item);
+rt::forward!(EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>> as CallHeapObjectHeaderCopy<Item, RawHashSetIteratorHash<NodeHashSetPolicy, hash<Item>, *mut Item>, Item, (), (), (), ()>: call(this: *const Self, key: *const Item, args: *const Item) -> PairRawHashSetIteratorBool_18 = Self::call_item);
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> ConstructNodeBase<T, U, tuple_1<*const T>, tuple_0> for raw_hash_set_2<FlatHashMapPolicy<T, U>>
 where
@@ -10477,9 +10229,9 @@ rt::forward!(RawHashSetI8 as ConstructNodeBase<string, pair<Option<unsafe fn()>,
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetBasePage as ConstructBasePage<BasePage, isize, *const *mut BasePage>: construct(this: *mut Self, slot: *mut map_slot_type<*mut BasePage, isize>, args: *const *mut BasePage, args_2: *mut isize) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> as ConstructNodeBase<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>, tuple_1_2<*mut string_view>, tuple_0>: construct(this: *mut Self, slot: *mut MapSlotTypeMoveOnlyAny, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut string_view>, args_3: *mut tuple_0) = raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::construct_ptr_string_view);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> as ConstructNodeBase<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>, tuple_1_2<*mut string_view>, tuple_0>: construct(this: *mut Self, slot: *mut MapSlotTypeMoveOnlyAny, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut string_view>, args_3: *mut tuple_0) = Self::construct_ptr_string_view);
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as ConstructBasePage<MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, *const *mut MutablePage>: construct(this: *mut Self, slot: *mut MapSlotTypeTypedSlots, args: *const *mut MutablePage, args_2: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>) = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::construct);
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as ConstructBasePage<MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>, *const *mut MutablePage>: construct(this: *mut Self, slot: *mut MapSlotTypeTypedSlots, args: *const *mut MutablePage, args_2: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>) = Self::construct);
 
 impl<T: Copy> Construct<*const T, *const T, *const T> for raw_hash_set_2<FlatHashSetPolicy<*const T>> {
     #[inline(always)]
@@ -10521,13 +10273,16 @@ impl<T: Copy> Construct<*const T, *mut T, *const *mut T> for raw_hash_set_2<Flat
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> as Construct<DictionaryEntry<string>, *const DictionaryEntry<string>, *const DictionaryEntry<string>>: construct(this: *mut Self, slot: *mut DictionaryEntry<string>, args: *const DictionaryEntry<string>) = Self::construct_ptr_dictionary_entry);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyI32> as Construct<DictionaryEntry<vector<i32, allocator<i32>>>, *const DictionaryEntry<vector<i32, allocator<i32>>>, *const DictionaryEntry<vector<i32, allocator<i32>>>>: construct(this: *mut Self, slot: *mut DictionaryEntry<vector<i32, allocator<i32>>>, args: *const DictionaryEntry<vector<i32, allocator<i32>>>) = Self::construct_ptr_dictionary_entry);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU16> as Construct<DictionaryEntry<vector<u16, allocator<u16>>>, *const DictionaryEntry<vector<u16, allocator<u16>>>, *const DictionaryEntry<vector<u16, allocator<u16>>>>: construct(this: *mut Self, slot: *mut DictionaryEntry<vector<u16, allocator<u16>>>, args: *const DictionaryEntry<vector<u16, allocator<u16>>>) = Self::construct_ptr_dictionary_entry);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU8> as Construct<DictionaryEntry<vector<u8, allocator<u8>>>, *const DictionaryEntry<vector<u8, allocator<u8>>>, *const DictionaryEntry<vector<u8, allocator<u8>>>>: construct(this: *mut Self, slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>, args: *const DictionaryEntry<vector<u8, allocator<u8>>>) = raw_hash_set_2::<FlatHashSetPolicyU8>::construct_ptr_u8_vector);
+impl<T: Copy> Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>
+    for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
+where
+    DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+{
+    #[inline(always)]
+    unsafe fn construct(this: *mut Self, slot: *mut DictionaryEntry<T>, args: *const DictionaryEntry<T>) {
+        raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<T>>>::construct_ptr_dictionary_entry(this, slot, args)
+    }
+}
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy> ConstructJsObject<*mut T, *mut T, *mut U>
     for raw_hash_set_2_2<FlatHashSetPolicy<*mut T>, V, W>
@@ -10541,11 +10296,11 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy> ConstructJsObject<*mut T, *mut T, *mut 
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetObjectHasher as ConstructJsObject<Tagged<String>, Tagged<String>, Tagged<String>>: construct(this: *mut Self, slot: *mut Tagged<String>, args: Tagged<String>) = Self::construct::<Tagged<String>>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as Construct<string, *mut string, *mut string>: construct(this: *mut Self, slot: *mut string, args: *mut string) = raw_hash_set_2::<FlatHashSetPolicy<string>>::construct_ptr_string);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as Construct<string, *mut string, *mut string>: construct(this: *mut Self, slot: *mut string, args: *mut string) = Self::construct_ptr_string);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as Construct<u8, i8, *const i8>: construct(this: *mut Self, slot: *mut u8, args: i8) = raw_hash_set_2::<FlatHashSetPolicy<u8>>::construct_ptr_u8_flat_hash_set_policy);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as Construct<u8, i8, *const i8>: construct(this: *mut Self, slot: *mut u8, args: i8) = Self::construct_ptr_u8);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as Construct<u32, i32, *const i32>: construct(this: *mut Self, slot: *mut u32, args: i32) = raw_hash_set_2::<FlatHashSetPolicy<u32>>::construct_ptr_u32);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as Construct<u32, i32, *const i32>: construct(this: *mut Self, slot: *mut u32, args: i32) = Self::construct_ptr_u32);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> ConstructJsObject<TaggedUnion<UnionCppGCManagedBase>, Tagged<T>, *const Tagged<T>>
@@ -10589,7 +10344,7 @@ rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, WrapperIn
 #[cfg(feature = "v8")]
 rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>> as Transfer<map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>>: transfer(this: *mut Self, to: *mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, from: *mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>) = Self::transfer_map_slot_type);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>> as Transfer<map_slot_type<*const Node, *mut Node>>: transfer(this: *mut Self, to: *mut map_slot_type<*const Node, *mut Node>, from: *mut map_slot_type<*const Node, *mut Node>) = raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::transfer_node);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>> as Transfer<map_slot_type<*const Node, *mut Node>>: transfer(this: *mut Self, to: *mut map_slot_type<*const Node, *mut Node>, from: *mut map_slot_type<*const Node, *mut Node>) = Self::transfer_node);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetI32 as TransferAstRawString<map_slot_type<*const AstRawString, i32>>: transfer(this: *mut Self, to: *mut map_slot_type<*const AstRawString, i32>, from: *mut map_slot_type<*const AstRawString, i32>) = Self::transfer::<true>);
 #[cfg(feature = "v8")]
@@ -10726,19 +10481,19 @@ impl<T: Copy> Transfer<map_slot_type<i32, GapMoveTargets<T>>>
 #[cfg(feature = "v8")]
 rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>> as Transfer<map_slot_type<i32, GapMoveTargetsRegister>>: transfer(this: *mut Self, to: *mut map_slot_type<i32, GapMoveTargetsRegister>, from: *mut map_slot_type<i32, GapMoveTargetsRegister>) = Self::transfer_i32);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> as Transfer<map_slot_type<*mut Scope, FlatHashSetStringView>>: transfer(this: *mut Self, to: *mut map_slot_type<*mut Scope, FlatHashSetStringView>, from: *mut map_slot_type<*mut Scope, FlatHashSetStringView>) = raw_hash_set_2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>::transfer_scope);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> as Transfer<map_slot_type<*mut Scope, FlatHashSetStringView>>: transfer(this: *mut Self, to: *mut map_slot_type<*mut Scope, FlatHashSetStringView>, from: *mut map_slot_type<*mut Scope, FlatHashSetStringView>) = Self::transfer_scope);
 #[cfg(feature = "unittests")]
 rt::forward!(RawHashSetI8 as Transfer<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>: transfer(this: *mut Self, to: *mut map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>, from: *mut map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>) = Self::transfer_string_map_slot_type);
 #[cfg(feature = "v8")]
 rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> as Transfer<map_slot_type<string, *mut HeapEntry>>: transfer(this: *mut Self, to: *mut map_slot_type<string, *mut HeapEntry>, from: *mut map_slot_type<string, *mut HeapEntry>) = Self::transfer_string_map_slot_type);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> as Transfer<MapSlotTypeMoveOnlyAny>: transfer(this: *mut Self, to: *mut MapSlotTypeMoveOnlyAny, from: *mut MapSlotTypeMoveOnlyAny) = raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::transfer_string_flat_hash_map_policy);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> as Transfer<MapSlotTypeMoveOnlyAny>: transfer(this: *mut Self, to: *mut MapSlotTypeMoveOnlyAny, from: *mut MapSlotTypeMoveOnlyAny) = Self::transfer_string_flat_hash_map_policy);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>> as Transfer<map_slot_type<string_view, *mut Binding>>: transfer(this: *mut Self, to: *mut map_slot_type<string_view, *mut Binding>, from: *mut map_slot_type<string_view, *mut Binding>) = raw_hash_set_2::<FlatHashMapPolicy<string_view, *mut Binding>>::transfer_string_view_flat_hash_map_policy);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>> as Transfer<map_slot_type<string_view, *mut Binding>>: transfer(this: *mut Self, to: *mut map_slot_type<string_view, *mut Binding>, from: *mut map_slot_type<string_view, *mut Binding>) = Self::transfer_string_view_flat_hash_map_policy);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<u32, RegallocLoopInfo>> as Transfer<map_slot_type<u32, RegallocLoopInfo>>: transfer(this: *mut Self, to: *mut map_slot_type<u32, RegallocLoopInfo>, from: *mut map_slot_type<u32, RegallocLoopInfo>) = raw_hash_set_2::<FlatHashMapPolicy<u32, RegallocLoopInfo>>::transfer_u32);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<u32, RegallocLoopInfo>> as Transfer<map_slot_type<u32, RegallocLoopInfo>>: transfer(this: *mut Self, to: *mut map_slot_type<u32, RegallocLoopInfo>, from: *mut map_slot_type<u32, RegallocLoopInfo>) = Self::transfer_u32);
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as TransferBasePage<MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>: transfer(this: *mut Self, to: *mut MapSlotTypeTypedSlots, from: *mut MapSlotTypeTypedSlots) = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::transfer);
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as TransferBasePage<MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>: transfer(this: *mut Self, to: *mut MapSlotTypeTypedSlots, from: *mut MapSlotTypeTypedSlots) = Self::transfer);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetHeapObject as TransferDfaState<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: transfer(this: *mut Self, to: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>, from: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) = Self::transfer);
 #[cfg(feature = "v8")]
@@ -10772,7 +10527,7 @@ rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as Transfer<u16>: transfer(t
 #[cfg(feature = "unittests")]
 impl<T: Copy> Transfer<DictionaryEntry<T>> for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
 where
-    T: NewWithZone<*mut T, (), false, (), (), false> + v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn transfer(this: *mut Self, to: *mut DictionaryEntry<T>, from: *mut DictionaryEntry<T>) {
@@ -10792,7 +10547,7 @@ impl<T: Copy, Params0: Copy, Params1: Copy> TransferDfaState<*mut T>
 }
 
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as Transfer<string_view>: transfer(this: *mut Self, to: *mut string_view, from: *mut string_view) = raw_hash_set_2::<FlatHashSetPolicy<string_view>>::transfer_string_view_flat_hash_set_policy);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as Transfer<string_view>: transfer(this: *mut Self, to: *mut string_view, from: *mut string_view) = Self::transfer_string_view_flat_hash_set_policy);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetU32U32FlatHashSetPolicy as TransferAstRawString<u32>: transfer(this: *mut Self, to: *mut u32, from: *mut u32) = Self::transfer);
 
@@ -10815,7 +10570,15 @@ rt::forward!(RawHashSetJSObject as TransferDfaState<TaggedUnion<UnionCppGCManage
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetNone as TransferAstRawString<V<None_>>: transfer(this: *mut Self, to: *mut V<None_>, from: *mut V<None_>) = Self::transfer_none);
 
-pub trait EqualTo<T, U, K, V, W>: Sized {
+pub trait EqualTo<T, U, K, V, W, X>: Sized {
+    unsafe fn equal_to(this: *const Self, key: T, slot: *mut U) -> bool;
+}
+
+pub trait EqualToDfaState<K, T>: Sized {
+    unsafe fn equal_to(this: *const Self, key: K, slot: *mut T) -> bool;
+}
+
+pub trait EqualToAstRawString<T, U, K, V>: Sized {
     unsafe fn equal_to(this: *const Self, key: T, slot: *mut U) -> bool;
 }
 
@@ -10823,7 +10586,7 @@ pub trait HashOfWithKeyBasePage<T, K>: Sized {
     unsafe fn hash_of(this: *const Self, key: T) -> usize;
 }
 
-pub trait HashOfWithKey<K>: Sized {
+pub trait HashOfWithKeyHeapObject<K>: Sized {
     unsafe fn hash_of(this: *const Self, key: K) -> usize;
 }
 
@@ -10849,10 +10612,10 @@ impl<T: Copy, Params0: Copy, Params1: Copy> DestructorImpl
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(RawHashSetFastTypeIdType as EqualTo<FastTypeIdType, map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FastTypeIdType, (), ()>: equal_to(this: *const Self, key: FastTypeIdType, slot: *mut map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>) -> bool = Self::equal_to::<FastTypeIdType, map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FastTypeIdType, equal_to<FastTypeIdType>, pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FlatHashMapPolicyBase>);
+rt::forward!(RawHashSetFastTypeIdType as EqualTo<FastTypeIdType, map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FastTypeIdType, (), (), ()>: equal_to(this: *const Self, key: FastTypeIdType, slot: *mut map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>) -> bool = Self::equal_to::<FastTypeIdType, FastTypeIdType, map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, equal_to<FastTypeIdType>, pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FlatHashMapPolicyBase>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualTo<*const HeapObjectHeader, T, *const HeapObjectHeader, V, W>
+impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualTo<*const HeapObjectHeader, T, *const HeapObjectHeader, V, W, ()>
     for raw_hash_set_2<U>
 where
     U: Element<T, V>,
@@ -10872,8 +10635,8 @@ where
     unsafe fn equal_to(this: *const Self, key: *const HeapObjectHeader, slot: *mut T) -> bool {
         raw_hash_set_2::<U>::equal_to::<
             *const HeapObjectHeader,
-            T,
             *const HeapObjectHeader,
+            T,
             HashEqEq<*const HeapObjectHeader>,
             V,
             W,
@@ -10882,34 +10645,37 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy> EqualTo<*mut T, map_slot_type<U, V>, *mut T, (), ()>
-    for raw_hash_set_2<FlatHashMapPolicy<U, V>>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> EqualTo<*mut T, U, *mut T, W, X, Y> for raw_hash_set_2<V>
 where
-    EqualElement<*mut T, HashEqEq<U>>: CallWith2Args<U, *const U, V, bool, U, *const U, *mut V, (), ()>,
+    V: Element<U, X>,
+    Y: Apply<
+            *mut EqualElement<*mut T, HashEqEq<W>>,
+            *mut X,
+            bool,
+            EqualElement<*mut T, HashEqEq<W>>,
+            *mut X,
+            (),
+            (),
+            (),
+            (),
+        >,
 {
     #[inline(always)]
-    unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut map_slot_type<U, V>) -> bool {
-        raw_hash_set_2::<FlatHashMapPolicy<U, V>>::equal_to::<
-            *mut T,
-            map_slot_type<U, V>,
-            *mut T,
-            HashEqEq<U>,
-            pair<U, V>,
-            FlatHashMapPolicyBase,
-        >(this, key, slot)
+    unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut U) -> bool {
+        raw_hash_set_2::<V>::equal_to::<*mut T, *mut T, U, HashEqEq<W>, X, Y>(this, key, slot)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>> as EqualTo<*const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, *const NodeBase, (), ()>: equal_to(this: *const Self, key: *const NodeBase, slot: *mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>) -> bool = Self::equal_to::<*const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, *const NodeBase, HashEqEq<*const NodeBase>, pair<*const NodeBase, MaglevGraphLabellerNodeInfo>, FlatHashMapPolicyBase>);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>> as EqualTo<*const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, *const NodeBase, (), (), ()>: equal_to(this: *const Self, key: *const NodeBase, slot: *mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>) -> bool = Self::equal_to::<*const NodeBase, *const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, HashEqEq<*const NodeBase>, pair<*const NodeBase, MaglevGraphLabellerNodeInfo>, FlatHashMapPolicyBase>);
 
-impl<T: Copy> EqualTo<i32, map_slot_type<i32, T>, i32, (), ()> for raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
+impl<T: Copy> EqualTo<i32, map_slot_type<i32, T>, i32, (), (), ()> for raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
     #[inline(always)]
     unsafe fn equal_to(this: *const Self, key: i32, slot: *mut map_slot_type<i32, T>) -> bool {
         raw_hash_set_2::<FlatHashMapPolicy<i32, T>>::equal_to::<
             i32,
-            map_slot_type<i32, T>,
             i32,
+            map_slot_type<i32, T>,
             equal_to<i32>,
             pair<i32, T>,
             FlatHashMapPolicyBase,
@@ -10917,7 +10683,7 @@ impl<T: Copy> EqualTo<i32, map_slot_type<i32, T>, i32, (), ()> for raw_hash_set_
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualTo<u32, T, u32, V, W> for raw_hash_set_2<U>
+impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualTo<u32, T, u32, V, W, ()> for raw_hash_set_2<U>
 where
     U: Element<T, V>,
     W: Apply<
@@ -10934,17 +10700,19 @@ where
 {
     #[inline(always)]
     unsafe fn equal_to(this: *const Self, key: u32, slot: *mut T) -> bool {
-        raw_hash_set_2::<U>::equal_to::<u32, T, u32, equal_to<u32>, V, W>(this, key, slot)
+        raw_hash_set_2::<U>::equal_to::<u32, u32, T, equal_to<u32>, V, W>(this, key, slot)
     }
 }
 
-impl<T: Copy> EqualTo<usize, map_slot_type<usize, T>, usize, (), ()> for raw_hash_set_2<FlatHashMapPolicy<usize, T>> {
+impl<T: Copy> EqualTo<usize, map_slot_type<usize, T>, usize, (), (), ()>
+    for raw_hash_set_2<FlatHashMapPolicy<usize, T>>
+{
     #[inline(always)]
     unsafe fn equal_to(this: *const Self, key: usize, slot: *mut map_slot_type<usize, T>) -> bool {
         raw_hash_set_2::<FlatHashMapPolicy<usize, T>>::equal_to::<
             usize,
-            map_slot_type<usize, T>,
             usize,
+            map_slot_type<usize, T>,
             equal_to<usize>,
             pair<usize, T>,
             FlatHashMapPolicyBase,
@@ -10953,79 +10721,159 @@ impl<T: Copy> EqualTo<usize, map_slot_type<usize, T>, usize, (), ()> for raw_has
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> as EqualTo<SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, SnapshotScopeId, (), ()>: equal_to(this: *const Self, key: SnapshotScopeId, slot: *mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>) -> bool = Self::equal_to::<SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, SnapshotScopeId, equal_to<SnapshotScopeId>, pair<SnapshotScopeId, *mut SnapshotSourceScopeData>, FlatHashMapPolicyBase>);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> as EqualTo<SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, SnapshotScopeId, (), (), ()>: equal_to(this: *const Self, key: SnapshotScopeId, slot: *mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>) -> bool = Self::equal_to::<SnapshotScopeId, SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, equal_to<SnapshotScopeId>, pair<SnapshotScopeId, *mut SnapshotSourceScopeData>, FlatHashMapPolicyBase>);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as EqualTo<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, WasmCodePointer, (), (), ()>: equal_to(this: *const Self, key: WasmCodePointer, slot: *mut map_slot_type<WasmCodePointer, u32>) -> bool = Self::equal_to::<WasmCodePointer, WasmCodePointer, map_slot_type<WasmCodePointer, u32>, equal_to<WasmCodePointer>, pair<WasmCodePointer, u32>, FlatHashMapPolicyBase>);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as EqualTo<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, WasmCodePointer, (), ()>: equal_to(this: *const Self, key: WasmCodePointer, slot: *mut map_slot_type<WasmCodePointer, u32>) -> bool = Self::equal_to::<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, WasmCodePointer, equal_to<WasmCodePointer>, pair<WasmCodePointer, u32>, FlatHashMapPolicyBase>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>> as EqualTo<*const AstRawString, *const AstRawString, *const AstRawString, (), (), ()>: equal_to(this: *const Self, key: *const AstRawString, slot: *mut *const AstRawString) -> bool = Self::equal_to::<*const AstRawString, *const AstRawString, *const AstRawString, HashEqEq<*const AstRawString>, *const AstRawString, FlatHashSetPolicy<*const AstRawString>>);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> as EqualTo<*mut HeapObjectHeader, *const HeapObjectHeader, *mut HeapObjectHeader, (), ()>: equal_to(this: *const Self, key: *mut HeapObjectHeader, slot: *mut *const HeapObjectHeader) -> bool = Self::equal_to::<*mut HeapObjectHeader, *const HeapObjectHeader, *mut HeapObjectHeader, HashEqEq<*const HeapObjectHeader>, *const HeapObjectHeader, FlatHashSetPolicy<*const HeapObjectHeader>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const PackNode>> as EqualTo<*const PackNode, *const PackNode, *const PackNode, (), (), ()>: equal_to(this: *const Self, key: *const PackNode, slot: *mut *const PackNode) -> bool = Self::equal_to::<*const PackNode, *const PackNode, *const PackNode, HashEqEq<*const PackNode>, *const PackNode, FlatHashSetPolicy<*const PackNode>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as EqualTo<i32, i32, i32, (), (), ()>: equal_to(this: *const Self, key: i32, slot: *mut i32) -> bool = Self::equal_to::<i32, i32, i32, equal_to<i32>, i32, FlatHashSetPolicy<i32>>);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Binding>> as EqualTo<*mut Binding, *const Binding, *mut Binding, (), ()>: equal_to(this: *const Self, key: *mut Binding, slot: *mut *const Binding) -> bool = Self::equal_to::<*mut Binding, *const Binding, *mut Binding, HashEqEq<*const Binding>, *const Binding, FlatHashSetPolicy<*const Binding>>);
-#[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Node>> as EqualTo<*mut Node, *const Node, *mut Node, (), ()>: equal_to(this: *const Self, key: *mut Node, slot: *mut *const Node) -> bool = Self::equal_to::<*mut Node, *const Node, *mut Node, HashEqEq<*const Node>, *const Node, FlatHashSetPolicy<*const Node>>);
-#[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>> as EqualTo<*const AstRawString, *const AstRawString, *const AstRawString, (), ()>: equal_to(this: *const Self, key: *const AstRawString, slot: *mut *const AstRawString) -> bool = Self::equal_to::<*const AstRawString, *const AstRawString, *const AstRawString, HashEqEq<*const AstRawString>, *const AstRawString, FlatHashSetPolicy<*const AstRawString>>);
-#[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const PackNode>> as EqualTo<*const PackNode, *const PackNode, *const PackNode, (), ()>: equal_to(this: *const Self, key: *const PackNode, slot: *mut *const PackNode) -> bool = Self::equal_to::<*const PackNode, *const PackNode, *const PackNode, HashEqEq<*const PackNode>, *const PackNode, FlatHashSetPolicy<*const PackNode>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as EqualTo<*const string, string_view, string, (), (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut string_view) -> bool = Self::equal_to::<string, *const string, string_view, StringEq, string_view, FlatHashSetPolicy<string_view>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as EqualTo<u8, u8, u8, (), (), ()>: equal_to(this: *const Self, key: u8, slot: *mut u8) -> bool = Self::equal_to::<u8, u8, u8, equal_to<u8>, u8, FlatHashSetPolicy<u8>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as EqualTo<u16, u16, u16, (), (), ()>: equal_to(this: *const Self, key: u16, slot: *mut u16) -> bool = Self::equal_to::<u16, u16, u16, equal_to<u16>, u16, FlatHashSetPolicy<u16>>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> EqualTo<*mut T, *mut T, *mut T, (), ()> for raw_hash_set_2<FlatHashSetPolicy<*mut T>> {
+impl<T: Copy, U: Copy> EqualToAstRawString<*const T, map_slot_type<*const T, U>, *const T, ()>
+    for raw_hash_set<
+        FlatHashMapPolicy<*const T, U>,
+        HashEqHash<*const T>,
+        HashEqEq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+    >
+{
     #[inline(always)]
-    unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut *mut T) -> bool {
-        raw_hash_set_2::<FlatHashSetPolicy<*mut T>>::equal_to::<
-            *mut T,
-            *mut T,
-            *mut T,
-            HashEqEq<*mut T>,
-            *mut T,
-            FlatHashSetPolicy<*mut T>,
-        >(this, key, slot)
+    unsafe fn equal_to(this: *const Self, key: *const T, slot: *mut map_slot_type<*const T, U>) -> bool {
+        raw_hash_set::<
+            FlatHashMapPolicy<*const T, U>,
+            HashEqHash<*const T>,
+            HashEqEq<*const T>,
+            ZoneAllocator<pair<*const T, U>>,
+        >::equal_to::<*const T, map_slot_type<*const T, U>, FlatHashMapPolicyBase>(this, key, slot)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as EqualTo<i32, i32, i32, (), ()>: equal_to(this: *const Self, key: i32, slot: *mut i32) -> bool = Self::equal_to::<i32, i32, i32, equal_to<i32>, i32, FlatHashSetPolicy<i32>>);
-#[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as EqualTo<*const string, string_view, string, (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut string_view) -> bool = Self::equal_to::<*const string, string_view, string, StringEq, string_view, FlatHashSetPolicy<string_view>>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as EqualTo<u8, u8, u8, (), ()>: equal_to(this: *const Self, key: u8, slot: *mut u8) -> bool = Self::equal_to::<u8, u8, u8, equal_to<u8>, u8, FlatHashSetPolicy<u8>>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as EqualTo<u16, u16, u16, (), ()>: equal_to(this: *const Self, key: u16, slot: *mut u16) -> bool = Self::equal_to::<u16, u16, u16, equal_to<u16>, u16, FlatHashSetPolicy<u16>>);
-#[cfg(feature = "unittests")]
-rt::forward!(RawHashSetI8 as EqualTo<*const string, map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>, string, (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>) -> bool = Self::equal_to_string);
-
-#[cfg(not(feature = "libv8.so"))]
+rt::forward!(RawHashSetOpIndexDoublyThreadedList as EqualToAstRawString<i32, map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>, i32, ()>: equal_to(this: *const Self, key: i32, slot: *mut map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>) -> bool = Self::equal_to::<i32, map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>, FlatHashMapPolicyBase>);
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualTo<string_view, T, string_view, V, W> for raw_hash_set_2<U>
+rt::forward!(RawHashSetStoreObservability as EqualToAstRawString<pair<OpIndex, i32>, map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>, pair<OpIndex, i32>, ()>: equal_to(this: *const Self, key: pair<OpIndex, i32>, slot: *mut map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>) -> bool = Self::equal_to::<pair<OpIndex, i32>, map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>, FlatHashMapPolicyBase>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy> EqualToAstRawString<u32, T, u32, W>
+    for raw_hash_set<U, Hash<u32>, equal_to<u32>, ZoneAllocator<V>>
 where
-    U: Element<T, V>,
     W: Apply<
-            EqualElement<string_view, StringEq>,
+            *mut EqualElement<u32, equal_to<u32>>,
             *mut V,
             bool,
-            EqualElement<string_view, StringEq>,
+            EqualElement<u32, equal_to<u32>>,
             *mut V,
             (),
             (),
             (),
             (),
         >,
+    U: Element<T, V>,
 {
     #[inline(always)]
-    unsafe fn equal_to(this: *const Self, key: string_view, slot: *mut T) -> bool {
-        raw_hash_set_2::<U>::equal_to_2::<string_view, T, StringEq, V, W>(this, key, slot)
+    unsafe fn equal_to(this: *const Self, key: u32, slot: *mut T) -> bool {
+        raw_hash_set::<U, Hash<u32>, equal_to<u32>, ZoneAllocator<V>>::equal_to::<u32, T, W>(this, key, slot)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> as EqualTo<*const i8, map_slot_type<string, *mut HeapEntry>, *const i8, (), ()>: equal_to(this: *const Self, key: *const i8, slot: *mut map_slot_type<string, *mut HeapEntry>) -> bool = Self::equal_to_2::<*const i8, map_slot_type<string, *mut HeapEntry>, StringEq, pair<string, *mut HeapEntry>, FlatHashMapPolicyBase>);
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> EqualToAstRawString<*mut T, U, *mut T, Y>
+    for raw_hash_set<V, HashEqHash<*mut W>, HashEqEq<*mut W>, ZoneAllocator<X>>
+where
+    Y: Apply<
+            *mut EqualElement<*mut T, HashEqEq<*mut W>>,
+            *mut X,
+            bool,
+            EqualElement<*mut T, HashEqEq<*mut W>>,
+            *mut X,
+            (),
+            (),
+            (),
+            (),
+        >,
+    V: Element<U, X>,
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut U) -> bool {
+        raw_hash_set::<V, HashEqHash<*mut W>, HashEqEq<*mut W>, ZoneAllocator<X>>::equal_to::<*mut T, U, Y>(
+            this, key, slot,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetVariable as EqualToAstRawString<BlockIndex, map_slot_type<BlockIndex, OptionalVariable>, BlockIndex, ()>: equal_to(this: *const Self, key: BlockIndex, slot: *mut map_slot_type<BlockIndex, OptionalVariable>) -> bool = Self::equal_to::<BlockIndex, map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> EqualToAstRawString<OpIndex, map_slot_type<OpIndex, T>, OpIndex, ()>
+    for raw_hash_set<FlatHashMapPolicy<OpIndex, T>, Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, T>>>
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: OpIndex, slot: *mut map_slot_type<OpIndex, T>) -> bool {
+        raw_hash_set::<FlatHashMapPolicy<OpIndex, T>, Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, T>>>::equal_to::<OpIndex, map_slot_type<OpIndex, T>, FlatHashMapPolicyBase>(this, key, slot)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> EqualToAstRawString<index::V<T>, U, index::V<T>, X>
+    for raw_hash_set<V, Hash<index::V<T>>, equal_to<index::V<T>>, ZoneAllocator<W>>
+where
+    X: Apply<
+            *mut EqualElement<index::V<T>, equal_to<index::V<T>>>,
+            *mut W,
+            bool,
+            EqualElement<index::V<T>, equal_to<index::V<T>>>,
+            *mut W,
+            (),
+            (),
+            (),
+            (),
+        >,
+    V: Element<U, W>,
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: index::V<T>, slot: *mut U) -> bool {
+        raw_hash_set::<V, Hash<index::V<T>>, equal_to<index::V<T>>, ZoneAllocator<W>>::equal_to::<index::V<T>, U, X>(
+            this, key, slot,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetKey as EqualToAstRawString<ObjectField, map_slot_type<ObjectField, Key>, ObjectField, ()>: equal_to(this: *const Self, key: ObjectField, slot: *mut map_slot_type<ObjectField, Key>) -> bool = Self::equal_to::<ObjectField, map_slot_type<ObjectField, Key>, FlatHashMapPolicyBase>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as EqualTo<i8, u8, i8, (), ()>: equal_to(this: *const Self, key: i8, slot: *mut u8) -> bool = Self::equal_to_2::<i8, u8, equal_to<u8>, u8, FlatHashSetPolicy<u8>>);
+rt::forward!(RawHashSetI8 as EqualTo<*const string, map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>, string, (), (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>) -> bool = Self::equal_to_string);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> EqualTo<string_view, map_slot_type<string, T>, string_view, (), (), ()>
+    for raw_hash_set_2<FlatHashMapPolicy<string, T>>
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: string_view, slot: *mut map_slot_type<string, T>) -> bool {
+        raw_hash_set_2::<FlatHashMapPolicy<string, T>>::equal_to_4::<
+            string_view,
+            map_slot_type<string, T>,
+            pair<string, T>,
+            FlatHashMapPolicyBase,
+        >(this, key, slot)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>> as EqualTo<*const i8, map_slot_type<string, *mut HeapEntry>, *const i8, (), (), ()>: equal_to(this: *const Self, key: *const i8, slot: *mut map_slot_type<string, *mut HeapEntry>) -> bool = Self::equal_to_4::<*const i8, map_slot_type<string, *mut HeapEntry>, pair<string, *mut HeapEntry>, FlatHashMapPolicyBase>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as EqualTo<i32, u32, i32, (), ()>: equal_to(this: *const Self, key: i32, slot: *mut u32) -> bool = Self::equal_to_2::<i32, u32, equal_to<u32>, u32, FlatHashSetPolicy<u32>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as EqualTo<string_view, string, string_view, (), (), ()>: equal_to(this: *const Self, key: string_view, slot: *mut string) -> bool = Self::equal_to_4::<string_view, string, string, FlatHashSetPolicy<string>>);
+#[cfg(feature = "redline")]
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>> as EqualTo<string_view, map_slot_type<string_view, *mut Binding>, string_view, (), (), ()>: equal_to(this: *const Self, key: string_view, slot: *mut map_slot_type<string_view, *mut Binding>) -> bool = Self::equal_to_string_view);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    EqualTo<*const *mut rt::c_void, map_slot_type<*mut Isolate, vector<T, allocator<T>>>, *mut rt::c_void, (), ()>
+    EqualTo<*const *mut rt::c_void, map_slot_type<*mut Isolate, vector<T, allocator<T>>>, *mut rt::c_void, (), (), ()>
     for raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>
 {
     #[inline(always)]
@@ -11038,55 +10886,151 @@ impl<T: Copy>
     }
 }
 
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetHeapObject as EqualToDfaState<TaggedHeapObject, map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: equal_to(this: *const Self, key: TaggedHeapObject, slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) -> bool = Self::equal_to);
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetOpIndexSnapshotTableKey as EqualToAstRawString<*const MemoryAddress, map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, MemoryAddress, ()>: equal_to(this: *const Self, key: *const MemoryAddress, slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>) -> bool = Self::equal_to_memory_address);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), (), ()>
+    for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
+where
+    *const DictionaryEntry<T>: functional::Eq<T>,
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: *const DictionaryEntry<T>, slot: *mut DictionaryEntry<T>) -> bool {
+        raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<T>>>::equal_to_2::<equal_to<DictionaryEntry<T>>>(
+            this, key, slot,
+        )
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as EqualTo<*const string, string, string, (), (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut string) -> bool = Self::equal_to_2::<StringEq>);
+
+impl<K: Copy, T: Copy, Params0: Copy, Params1: Copy> EqualToDfaState<K, T>
+    for raw_hash_set_2_2<FlatHashSetPolicy<T>, Params0, Params1>
+where
+    EqualElement<K, Params1>: CallWithLhs<T, bool, *mut T>,
+{
+    #[inline(always)]
+    unsafe fn equal_to(this: *const Self, key: K, slot: *mut T) -> bool {
+        raw_hash_set_2_2::<FlatHashSetPolicy<T>, Params0, Params1>::equal_to::<K>(this, key, slot)
+    }
+}
+
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Node>> as EqualTo<*mut Identifier, *const Node, *mut Identifier, (), ()>: equal_to(this: *const Self, key: *mut Identifier, slot: *mut *const Node) -> bool = raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::equal_to_identifier);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as EqualTo<string_view, string_view, string_view, (), (), ()>: equal_to(this: *const Self, key: string_view, slot: *mut string_view) -> bool = Self::equal_to_3::<string_view, StringEq>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> as EqualTo<*const DictionaryEntry<string>, DictionaryEntry<string>, DictionaryEntry<string>, (), ()>: equal_to(this: *const Self, key: *const DictionaryEntry<string>, slot: *mut DictionaryEntry<string>) -> bool = Self::equal_to_3::<equal_to<DictionaryEntry<string>>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as EqualTo<i8, u8, i8, (), (), ()>: equal_to(this: *const Self, key: i8, slot: *mut u8) -> bool = Self::equal_to_3::<i8, equal_to<u8>>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyI32> as EqualTo<*const DictionaryEntry<vector<i32, allocator<i32>>>, DictionaryEntry<vector<i32, allocator<i32>>>, DictionaryEntry<vector<i32, allocator<i32>>>, (), ()>: equal_to(this: *const Self, key: *const DictionaryEntry<vector<i32, allocator<i32>>>, slot: *mut DictionaryEntry<vector<i32, allocator<i32>>>) -> bool = Self::equal_to_3::<EqualToI32>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU16> as EqualTo<*const DictionaryEntry<vector<u16, allocator<u16>>>, DictionaryEntry<vector<u16, allocator<u16>>>, DictionaryEntry<vector<u16, allocator<u16>>>, (), ()>: equal_to(this: *const Self, key: *const DictionaryEntry<vector<u16, allocator<u16>>>, slot: *mut DictionaryEntry<vector<u16, allocator<u16>>>) -> bool = Self::equal_to_3::<EqualToU16>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as EqualTo<*const string, string, string, (), ()>: equal_to(this: *const Self, key: *const string, slot: *mut string) -> bool = Self::equal_to_3::<StringEq>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU8> as EqualTo<*const DictionaryEntry<vector<u8, allocator<u8>>>, DictionaryEntry<vector<u8, allocator<u8>>>, DictionaryEntry<vector<u8, allocator<u8>>>, (), ()>: equal_to(this: *const Self, key: *const DictionaryEntry<vector<u8, allocator<u8>>>, slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>) -> bool = raw_hash_set_2::<FlatHashSetPolicyU8>::equal_to_u8);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as EqualTo<i32, u32, i32, (), (), ()>: equal_to(this: *const Self, key: i32, slot: *mut u32) -> bool = Self::equal_to_3::<i32, equal_to<u32>>);
 
 pub trait Call<T, K>: Sized {
+    unsafe fn call(this: *const Self, key: T) -> usize;
+}
+
+pub trait CallDfaState<T, K>: Sized {
     unsafe fn call(this: *const Self, key: K) -> usize;
 }
 
+#[cfg(feature = "unittests")]
+rt::forward!(RawHashSetFastTypeIdType as HashOfWithKey<FastTypeIdType, FastTypeIdType, ()>: hash_of(this: *const Self, key: FastTypeIdType) -> usize = Self::hash_of::<FastTypeIdType, FastTypeIdType, Hash<FastTypeIdType>>);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy> HashOfWithKey<*const T, U, W> for raw_hash_set_2<V>
+where
+    HashElement<W, true, 0>: Call<*const T, U>,
+{
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: *const T) -> usize {
+        raw_hash_set_2::<V>::hash_of::<U, *const T, W>(this, key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, V: Copy> HashOfWithKey<*mut T, *mut T, V> for raw_hash_set_2<U>
+where
+    HashEqHash<V>: HashWithSeed_2<*mut T, *mut T>,
+{
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: *mut T) -> usize {
+        raw_hash_set_2::<U>::hash_of::<*mut T, *mut T, HashEqHash<V>>(this, key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashOfWithKey<i32, i32, ()> for raw_hash_set_2<FlatHashMapPolicy<i32, T>> {
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: i32) -> usize {
+        raw_hash_set_2::<FlatHashMapPolicy<i32, T>>::hash_of::<i32, i32, Hash<i32>>(this, key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashOfWithKey<string_view, string_view, ()> for raw_hash_set_2<T> {
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: string_view) -> usize {
+        raw_hash_set_2::<T>::hash_of::<string_view, string_view, StringHash>(this, key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashOfWithKey<u32, u32, ()> for raw_hash_set_2<T> {
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: u32) -> usize {
+        raw_hash_set_2::<T>::hash_of::<u32, u32, Hash<u32>>(this, key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> HashOfWithKey<usize, usize, ()> for raw_hash_set_2<FlatHashMapPolicy<usize, T>> {
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, key: usize) -> usize {
+        raw_hash_set_2::<FlatHashMapPolicy<usize, T>>::hash_of::<usize, usize, Hash<usize>>(this, key)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> as HashOfWithKey<SnapshotScopeId, SnapshotScopeId, ()>: hash_of(this: *const Self, key: SnapshotScopeId) -> usize = Self::hash_of::<SnapshotScopeId, SnapshotScopeId, Hash<SnapshotScopeId>>);
+#[cfg(feature = "v8")]
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as HashOfWithKey<WasmCodePointer, WasmCodePointer, ()>: hash_of(this: *const Self, key: WasmCodePointer) -> usize = Self::hash_of::<WasmCodePointer, WasmCodePointer, Hash<WasmCodePointer>>);
+#[cfg(feature = "v8")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as HashOfWithKey<i32, i32, ()>: hash_of(this: *const Self, key: i32) -> usize = Self::hash_of::<i32, i32, Hash<i32>>);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as HashOfWithKey<u8, u8, ()>: hash_of(this: *const Self, key: u8) -> usize = Self::hash_of::<u8, u8, Hash<u8>>);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as HashOfWithKey<u16, u16, ()>: hash_of(this: *const Self, key: u16) -> usize = Self::hash_of::<u16, u16, Hash<u16>>);
+
 impl<T: Copy, K: Copy, Policy: Copy> HashOfWithKeyBasePage<T, K> for RawHashSetHash<Policy, hash<K>>
 where
-    HashElement<hash<K>, false, 8>: CallBasePage<T>,
+    HashElement<hash<K>, false, 8>: container_memory::Call<T>,
 {
     #[inline(always)]
     unsafe fn hash_of(this: *const Self, key: T) -> usize { RawHashSetHash::<Policy, hash<K>>::hash_of::<T>(this, key) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as HashOfWithKeyBasePage<*mut MutablePage, *mut MutablePage>: hash_of(this: *const Self, key: *mut MutablePage) -> usize = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::hash_of);
-#[cfg(feature = "v8")]
-rt::forward!(RawHashSetHeapObject as HashOfWithKey<TaggedHeapObject>: hash_of(this: *const Self, key: TaggedHeapObject) -> usize = Self::hash_of);
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as HashOfWithKeyBasePage<*mut MutablePage, *mut MutablePage>: hash_of(this: *const Self, key: *mut MutablePage) -> usize = Self::hash_of);
 
-impl<T: Copy, Params0: Copy, Params1: Copy> HashOfWithKey<*mut T>
-    for raw_hash_set_2_2<FlatHashSetPolicy<*mut T>, Params0, Params1>
+#[cfg(feature = "v8")]
+impl<K: Copy, Policy: Copy> HashOfWithKeyHeapObject<K> for raw_hash_set_2_2<Policy, ObjectHasher, KeyEqualSafe>
 where
-    HashElement<Params0, false, 8>: Call<T, *mut T>,
+    HashElement<ObjectHasher, false, 8>: CallCppGcManagedBase<K>,
 {
     #[inline(always)]
-    unsafe fn hash_of(this: *const Self, key: *mut T) -> usize {
-        raw_hash_set_2_2::<FlatHashSetPolicy<*mut T>, Params0, Params1>::hash_of_ptr(this, key)
+    unsafe fn hash_of(this: *const Self, key: K) -> usize {
+        raw_hash_set_2_2::<Policy, ObjectHasher, KeyEqualSafe>::hash_of_tagged::<K>(this, key)
     }
 }
 
-#[cfg(feature = "v8")]
-impl<U: Copy, T: Copy> HashOfWithKey<Tagged<U>> for raw_hash_set_2_2<FlatHashSetPolicy<T>, ObjectHasher, KeyEqualSafe> {
-    #[inline(always)]
-    unsafe fn hash_of(this: *const Self, key: Tagged<U>) -> usize {
-        raw_hash_set_2_2::<FlatHashSetPolicy<T>, ObjectHasher, KeyEqualSafe>::hash_of::<U>(this, key)
-    }
-}
-
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as HashOfWithKeyHeapObject<*mut DFAState>: hash_of(this: *const Self, key: *mut DFAState) -> usize = Self::hash_of);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual> as HashOfWithKeyHeapObject<*mut Prefilter>: hash_of(this: *const Self, key: *mut Prefilter) -> usize = Self::hash_of);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as HashOfWithKey<i8, i8, ()>: hash_of(this: *const Self, key: i8) -> usize = Self::hash_of_i8);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as HashOfWithKey<i32, i32, ()>: hash_of(this: *const Self, key: i32) -> usize = Self::hash_of_i32);
 #[cfg(feature = "unittests")]
 rt::forward!(RawHashSetFastTypeIdType as HashOf<map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>>: hash_of(this: *const Self, slot: *mut map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>) -> usize = Self::hash_of_ptr::<map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, Hash<FastTypeIdType>, pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, FlatHashMapPolicyBase>);
 
@@ -11117,7 +11061,10 @@ impl<T: Copy> HashOf<map_slot_type<i32, T>> for raw_hash_set_2<FlatHashMapPolicy
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> HashOf<map_slot_type<*mut T, U>> for raw_hash_set_2<FlatHashMapPolicy<*mut T, U>> {
+impl<T: Copy, U: Copy> HashOf<map_slot_type<*mut T, U>> for raw_hash_set_2<FlatHashMapPolicy<*mut T, U>>
+where
+    HashEqHash<*mut T>: HashWithSeed_2<*mut T, *mut T>,
+{
     #[inline(always)]
     unsafe fn hash_of(this: *const Self, slot: *mut map_slot_type<*mut T, U>) -> usize {
         raw_hash_set_2::<FlatHashMapPolicy<*mut T, U>>::hash_of_ptr::<
@@ -11177,7 +11124,10 @@ impl<T: Copy> HashOf<*const T> for raw_hash_set_2<FlatHashSetPolicy<*const T>> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> HashOf<*mut T> for raw_hash_set_2<FlatHashSetPolicy<*mut T>> {
+impl<T: Copy> HashOf<*mut T> for raw_hash_set_2<FlatHashSetPolicy<*mut T>>
+where
+    HashEqHash<*mut T>: HashWithSeed_2<*mut T, *mut T>,
+{
     #[inline(always)]
     unsafe fn hash_of(this: *const Self, slot: *mut *mut T) -> usize {
         raw_hash_set_2::<FlatHashSetPolicy<*mut T>>::hash_of_ptr::<
@@ -11189,8 +11139,16 @@ impl<T: Copy> HashOf<*mut T> for raw_hash_set_2<FlatHashSetPolicy<*mut T>> {
     }
 }
 
+#[cfg(feature = "v8")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as HashOf<i32>: hash_of(this: *const Self, slot: *mut i32) -> usize = Self::hash_of_ptr::<i32, Hash<i32>, i32, FlatHashSetPolicy<i32>>);
 #[cfg(feature = "redline")]
 rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as HashOf<string_view>: hash_of(this: *const Self, slot: *mut string_view) -> usize = Self::hash_of_ptr::<string_view, StringHash, string_view, FlatHashSetPolicy<string_view>>);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as HashOf<u8>: hash_of(this: *const Self, slot: *mut u8) -> usize = Self::hash_of_ptr::<u8, Hash<u8>, u8, FlatHashSetPolicy<u8>>);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as HashOf<u32>: hash_of(this: *const Self, slot: *mut u32) -> usize = Self::hash_of_ptr::<u32, Hash<u32>, u32, FlatHashSetPolicy<u32>>);
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as HashOf<u16>: hash_of(this: *const Self, slot: *mut u16) -> usize = Self::hash_of_ptr::<u16, Hash<u16>, u16, FlatHashSetPolicy<u16>>);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> HashOfAstRawString<T, X>
@@ -11219,8 +11177,30 @@ where
 rt::forward!(RawHashSetOpIndexDoublyThreadedList as HashOfAstRawString<map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>) -> usize = Self::hash_of_ptr::<map_slot_type<i32, DoublyThreadedList<SnapshotTableKeyOpIndex, OffsetListTraits>>, FlatHashMapPolicyBase>);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetStoreObservability as HashOfAstRawString<map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>) -> usize = Self::hash_of_ptr::<map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>, FlatHashMapPolicyBase>);
+
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetU32U32FlatHashMapPolicy as HashOfAstRawString<map_slot_type<u32, u32>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<u32, u32>) -> usize = Self::hash_of_ptr::<map_slot_type<u32, u32>, FlatHashMapPolicyBase>);
+impl<T: Copy, U: Copy, V: Copy, W: Copy> HashOfAstRawString<T, W>
+    for raw_hash_set<U, Hash<u32>, equal_to<u32>, ZoneAllocator<V>>
+where
+    W: Apply<
+            *mut HashElement<Hash<u32>, true, 0>,
+            *mut V,
+            usize,
+            HashElement<Hash<u32>, true, 0>,
+            *mut V,
+            (),
+            (),
+            (),
+            (),
+        >,
+    U: Element<T, V>,
+{
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, slot: *mut T) -> usize {
+        raw_hash_set::<U, Hash<u32>, equal_to<u32>, ZoneAllocator<V>>::hash_of_ptr::<T, W>(this, slot)
+    }
+}
+
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetVariable as HashOfAstRawString<map_slot_type<BlockIndex, OptionalVariable>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<BlockIndex, OptionalVariable>) -> usize = Self::hash_of_ptr::<map_slot_type<BlockIndex, OptionalVariable>, FlatHashMapPolicyBase>);
 
@@ -11291,57 +11271,41 @@ impl<T: Copy> HashOf<map_slot_type<string, T>> for raw_hash_set_2<FlatHashMapPol
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as HashOfBasePage<MapSlotTypeTypedSlots, (), (), ()>: hash_of(this: *const Self, slot: *mut MapSlotTypeTypedSlots) -> usize = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::hash_of_ptr);
-
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as HashOfBasePage<MapSlotTypeTypedSlots, (), (), ()>: hash_of(this: *const Self, slot: *mut MapSlotTypeTypedSlots) -> usize = Self::hash_of_ptr);
 #[cfg(feature = "v8")]
-impl<T: Copy, Policy: Copy, U: Copy, V: Copy> HashOfHeapObject<T, U, V>
-    for raw_hash_set_2_2<Policy, ObjectHasher, KeyEqualSafe>
+rt::forward!(RawHashSetHeapObject as HashOfString<map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: hash_of(this: *const Self, slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>) -> usize = Self::hash_of_ptr);
+#[cfg(feature = "v8")]
+rt::forward!(RawHashSetOpIndexSnapshotTableKey as HashOfAstRawString<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>) -> usize = Self::hash_of_ptr_memory_address);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> HashOf<DictionaryEntry<T>> for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
 where
-    V: Apply<
-            HashElement<ObjectHasher, false, 8>,
-            *mut U,
-            usize,
-            HashElement<ObjectHasher, false, 8>,
-            *mut U,
-            (),
-            (),
-            (),
-            (),
-        >,
-    Policy: Element<T, U>,
+    HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
 {
     #[inline(always)]
-    unsafe fn hash_of(this: *const Self, slot: *mut T) -> usize {
-        raw_hash_set_2_2::<Policy, ObjectHasher, KeyEqualSafe>::hash_of_ptr_ptr::<T, U, V>(this, slot)
+    unsafe fn hash_of(this: *const Self, slot: *mut DictionaryEntry<T>) -> usize {
+        raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<T>>>::hash_of_ptr_ptr::<Hash<DictionaryEntry<T>>>(this, slot)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as HashOf<string>: hash_of(this: *const Self, slot: *mut string) -> usize = Self::hash_of_ptr_ptr::<StringHash>);
+
+impl<T: Copy, Params0: Copy, Params1: Copy> HashOfString<*mut T>
+    for raw_hash_set_2_2<FlatHashSetPolicy<*mut T>, Params0, Params1>
+where
+    HashElement<Params0, false, 8>: CallHeapObjectHeader<*mut T, *mut T, usize, *mut *mut T, (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn hash_of(this: *const Self, slot: *mut *mut T) -> usize {
+        raw_hash_set_2_2::<FlatHashSetPolicy<*mut T>, Params0, Params1>::hash_of_ptr_ptr_ptr(this, slot)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetOpIndexSnapshotTableKey as HashOfAstRawString<map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>, ()>: hash_of(this: *const Self, slot: *mut map_slot_type<MemoryAddress, SnapshotTableKeyOpIndex>) -> usize = Self::hash_of_ptr_memory_address);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> as HashOf<DictionaryEntry<string>>: hash_of(this: *const Self, slot: *mut DictionaryEntry<string>) -> usize = Self::hash_of_ptr_ptr::<Hash<DictionaryEntry<string>>>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyI32> as HashOf<DictionaryEntry<vector<i32, allocator<i32>>>>: hash_of(this: *const Self, slot: *mut DictionaryEntry<vector<i32, allocator<i32>>>) -> usize = Self::hash_of_ptr_ptr::<HashI32>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU16> as HashOf<DictionaryEntry<vector<u16, allocator<u16>>>>: hash_of(this: *const Self, slot: *mut DictionaryEntry<vector<u16, allocator<u16>>>) -> usize = Self::hash_of_ptr_ptr::<HashU16>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as HashOf<string>: hash_of(this: *const Self, slot: *mut string) -> usize = Self::hash_of_ptr_ptr::<StringHash>);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU8> as HashOf<DictionaryEntry<vector<u8, allocator<u8>>>>: hash_of(this: *const Self, slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>) -> usize = raw_hash_set_2::<FlatHashSetPolicyU8>::hash_of_ptr_u8_vector);
+rt::forward!(RawHashSetObjectHasher as HashOfString<Tagged<String>>: hash_of(this: *const Self, slot: *mut Tagged<String>) -> usize = Self::hash_of_ptr);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as HashOf<i32>: hash_of(this: *const Self, slot: *mut i32) -> usize = raw_hash_set_2::<FlatHashSetPolicy<i32>>::hash_of_ptr_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as HashOfHeapObject<*mut DFAState, (), ()>: hash_of(this: *const Self, slot: *mut *mut DFAState) -> usize = Self::hash_of_ptr_2);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual> as HashOfHeapObject<*mut Prefilter, (), ()>: hash_of(this: *const Self, slot: *mut *mut Prefilter) -> usize = Self::hash_of_ptr_2);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as HashOf<u8>: hash_of(this: *const Self, slot: *mut u8) -> usize = raw_hash_set_2::<FlatHashSetPolicy<u8>>::hash_of_ptr_u8_flat_hash_set_policy);
-#[cfg(feature = "v8")]
-rt::forward!(RawHashSetU32U32FlatHashSetPolicy as HashOfAstRawString<u32, ()>: hash_of(this: *const Self, slot: *mut u32) -> usize = Self::hash_of_ptr_u32);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as HashOf<u32>: hash_of(this: *const Self, slot: *mut u32) -> usize = raw_hash_set_2::<FlatHashSetPolicy<u32>>::hash_of_ptr_u32);
-#[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as HashOf<u16>: hash_of(this: *const Self, slot: *mut u16) -> usize = raw_hash_set_2::<FlatHashSetPolicy<u16>>::hash_of_ptr_u16);
+rt::forward!(RawHashSetJSObject as HashOfString<TaggedUnion<UnionCppGCManagedBase>>: hash_of(this: *const Self, slot: *mut TaggedUnion<UnionCppGCManagedBase>) -> usize = Self::hash_of_ptr);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetI32 as ToSlot<map_slot_type<*const AstRawString, i32>>: to_slot(buf: *mut rt::c_void) -> *mut map_slot_type<*const AstRawString, i32> = Self::to_slot);
 #[cfg(feature = "v8")]
@@ -11419,11 +11383,12 @@ impl<T: Copy, Params0: Copy, Params1: Copy> ToSlot<T>
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy> AssignImpl for raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>
 where
     Self: POf,
-    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Dtor<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn assign_impl(this: *mut Self, that: *mut Self) -> *mut Self {
@@ -11432,7 +11397,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as AssignImpl: assign_impl(this: *mut Self, that: *mut Self) -> *mut Self = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::assign_impl);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as AssignImpl: assign_impl(this: *mut Self, that: *mut Self) -> *mut Self = Self::assign_impl);
 
 pub trait AssignImpl: Sized {
     unsafe fn assign_impl(this: *mut Self, that: *mut Self) -> *mut Self;
@@ -11464,13 +11429,11 @@ where
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<U: Copy, Policy: Copy, T: Copy, V: Copy> FindOrPrepareInsertSooU32<u32, U, V>
     for raw_hash_set<Policy, Hash<u32>, equal_to<u32>, ZoneAllocator<T>>
 where
     Self: ToSlot<U>,
-    Policy: Value_2<Hash<u32>, equal_to<u32>, ZoneAllocator<T>> + Element<U, T>,
     V: Apply<
             *mut EqualElement<u32, equal_to<u32>>,
             *mut T,
@@ -11482,6 +11445,7 @@ where
             (),
             (),
         >,
+    Policy: Element<U, T> + Value_2<Hash<u32>, equal_to<u32>, ZoneAllocator<T>>,
 {
     #[inline(always)]
     unsafe fn find_or_prepare_insert_soo(this: *mut Self, key: *const u32) -> pair<*mut U, bool> {
@@ -11492,41 +11456,41 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as FindOrPrepareInsertSoo<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const WasmCodePointer) -> pair<*mut map_slot_type<WasmCodePointer, u32>, bool> = raw_hash_set_2::<FlatHashMapPolicy<WasmCodePointer, u32>>::find_or_prepare_insert_soo_wasm_code_pointer);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as FindOrPrepareInsertSoo<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const WasmCodePointer) -> pair<*mut map_slot_type<WasmCodePointer, u32>, bool> = Self::find_or_prepare_insert_soo_wasm_code_pointer);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetBlockIndex as FindOrPrepareInsertSooU32<OpIndex, map_slot_type<OpIndex, BlockIndex>, ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const OpIndex) -> pair<*mut map_slot_type<OpIndex, BlockIndex>, bool> = Self::find_or_prepare_insert_soo);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> as FindOrPrepareInsertSoo<*const HeapObjectHeader, *const HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const HeapObjectHeader) -> pair<*mut *const HeapObjectHeader, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::find_or_prepare_insert_soo_heap_object_header);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> as FindOrPrepareInsertSoo<*const HeapObjectHeader, *const HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const HeapObjectHeader) -> pair<*mut *const HeapObjectHeader, bool> = Self::find_or_prepare_insert_soo_heap_object_header);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> as FindOrPrepareInsertSoo<*mut HeapObjectHeader, *const HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut HeapObjectHeader) -> pair<*mut *const HeapObjectHeader, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::find_or_prepare_insert_soo_heap_object_header_2);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const HeapObjectHeader>> as FindOrPrepareInsertSoo<*mut HeapObjectHeader, *const HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut HeapObjectHeader) -> pair<*mut *const HeapObjectHeader, bool> = Self::find_or_prepare_insert_soo_heap_object_header_2);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Binding>> as FindOrPrepareInsertSoo<*mut Binding, *const Binding, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Binding) -> pair<*mut *const Binding, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const Binding>>::find_or_prepare_insert_soo_binding);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Binding>> as FindOrPrepareInsertSoo<*mut Binding, *const Binding, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Binding) -> pair<*mut *const Binding, bool> = Self::find_or_prepare_insert_soo_binding);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Node>> as FindOrPrepareInsertSoo<*mut Node, *const Node, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Node) -> pair<*mut *const Node, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const Node>>::find_or_prepare_insert_soo_node);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Node>> as FindOrPrepareInsertSoo<*mut Node, *const Node, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Node) -> pair<*mut *const Node, bool> = Self::find_or_prepare_insert_soo_node);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>> as FindOrPrepareInsertSoo<*const AstRawString, *const AstRawString, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const AstRawString) -> pair<*mut *const AstRawString, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const AstRawString>>::find_or_prepare_insert_soo_ast_raw_string);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const AstRawString>> as FindOrPrepareInsertSoo<*const AstRawString, *const AstRawString, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const AstRawString) -> pair<*mut *const AstRawString, bool> = Self::find_or_prepare_insert_soo_ast_raw_string);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const PackNode>> as FindOrPrepareInsertSoo<*const PackNode, *const PackNode, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const PackNode) -> pair<*mut *const PackNode, bool> = raw_hash_set_2::<FlatHashSetPolicy<*const PackNode>>::find_or_prepare_insert_soo_pack_node);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const PackNode>> as FindOrPrepareInsertSoo<*const PackNode, *const PackNode, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *const PackNode) -> pair<*mut *const PackNode, bool> = Self::find_or_prepare_insert_soo_pack_node);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as FindOrPrepareInsertSoo<*mut HeapObjectHeader, *mut HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut HeapObjectHeader) -> pair<*mut *mut HeapObjectHeader, bool> = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::find_or_prepare_insert_soo_heap_object_header);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as FindOrPrepareInsertSoo<*mut HeapObjectHeader, *mut HeapObjectHeader, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut HeapObjectHeader) -> pair<*mut *mut HeapObjectHeader, bool> = Self::find_or_prepare_insert_soo_heap_object_header);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as FindOrPrepareInsertSooDfaState<*mut DFAState, *mut DFAState>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut DFAState) -> pair<*mut *mut DFAState, bool> = raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::find_or_prepare_insert_soo_dfa_state);
+rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as FindOrPrepareInsertSooDfaState<*mut DFAState, *mut DFAState>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut DFAState) -> pair<*mut *mut DFAState, bool> = Self::find_or_prepare_insert_soo_dfa_state);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual> as FindOrPrepareInsertSooDfaState<*mut Prefilter, *mut Prefilter>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Prefilter) -> pair<*mut *mut Prefilter, bool> = raw_hash_set_2_2::<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>::find_or_prepare_insert_soo_prefilter);
+rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual> as FindOrPrepareInsertSooDfaState<*mut Prefilter, *mut Prefilter>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Prefilter) -> pair<*mut *mut Prefilter, bool> = Self::find_or_prepare_insert_soo_prefilter);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut Binding>> as FindOrPrepareInsertSoo<*mut Binding, *mut Binding, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Binding) -> pair<*mut *mut Binding, bool> = raw_hash_set_2::<FlatHashSetPolicy<*mut Binding>>::find_or_prepare_insert_soo_binding);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut Binding>> as FindOrPrepareInsertSoo<*mut Binding, *mut Binding, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Binding) -> pair<*mut *mut Binding, bool> = Self::find_or_prepare_insert_soo_binding);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as FindOrPrepareInsertSoo<i8, u8, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const i8) -> pair<*mut u8, bool> = raw_hash_set_2::<FlatHashSetPolicy<u8>>::find_or_prepare_insert_soo_i8);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as FindOrPrepareInsertSoo<i8, u8, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const i8) -> pair<*mut u8, bool> = Self::find_or_prepare_insert_soo_i8);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as FindOrPrepareInsertSoo<u8, u8, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u8) -> pair<*mut u8, bool> = raw_hash_set_2::<FlatHashSetPolicy<u8>>::find_or_prepare_insert_soo_u8);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as FindOrPrepareInsertSoo<u8, u8, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u8) -> pair<*mut u8, bool> = Self::find_or_prepare_insert_soo_u8);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as FindOrPrepareInsertSoo<u32, u32, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u32) -> pair<*mut u32, bool> = raw_hash_set_2::<FlatHashSetPolicy<u32>>::find_or_prepare_insert_soo_u32);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as FindOrPrepareInsertSoo<u32, u32, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u32) -> pair<*mut u32, bool> = Self::find_or_prepare_insert_soo_u32);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as FindOrPrepareInsertSoo<u16, u16, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u16) -> pair<*mut u16, bool> = raw_hash_set_2::<FlatHashSetPolicy<u16>>::find_or_prepare_insert_soo_u16);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as FindOrPrepareInsertSoo<u16, u16, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const u16) -> pair<*mut u16, bool> = Self::find_or_prepare_insert_soo_u16);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut Isolate>> as FindOrPrepareInsertSoo<*mut Isolate, *mut Isolate, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Isolate) -> pair<*mut *mut Isolate, bool> = raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::find_or_prepare_insert_soo_isolate);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut Isolate>> as FindOrPrepareInsertSoo<*mut Isolate, *mut Isolate, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut Isolate) -> pair<*mut *mut Isolate, bool> = Self::find_or_prepare_insert_soo_isolate);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>> as FindOrPrepareInsertSoo<*mut NormalPage, *mut NormalPage, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut NormalPage) -> pair<*mut *mut NormalPage, bool> = raw_hash_set_2::<FlatHashSetPolicy<*mut NormalPage>>::find_or_prepare_insert_soo_normal_page);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>> as FindOrPrepareInsertSoo<*mut NormalPage, *mut NormalPage, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut NormalPage) -> pair<*mut *mut NormalPage, bool> = Self::find_or_prepare_insert_soo_normal_page);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetObjectHasher as FindOrPrepareInsertSooDfaState<Tagged<String>, Tagged<String>>: find_or_prepare_insert_soo(this: *mut Self, key: *const Tagged<String>) -> pair<*mut Tagged<String>, bool> = Self::find_or_prepare_insert_soo_string);
 #[cfg(feature = "v8")]
@@ -11550,11 +11514,11 @@ rt::forward!(RawHashSetValueNodeValueNodeFlatHashSetPolicy as FindOrPrepareInser
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetValueNodeValueNodeFlatHashSetPolicy as FindOrPrepareInsertSooU32<*mut ValueNode, *mut ValueNode, ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut ValueNode) -> pair<*mut *mut ValueNode, bool> = Self::find_or_prepare_insert_soo_value_node);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut VirtualObject>> as FindOrPrepareInsertSoo<*mut VirtualObject, *mut VirtualObject, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut VirtualObject) -> pair<*mut *mut VirtualObject, bool> = raw_hash_set_2::<FlatHashSetPolicy<*mut VirtualObject>>::find_or_prepare_insert_soo_virtual_object);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut VirtualObject>> as FindOrPrepareInsertSoo<*mut VirtualObject, *mut VirtualObject, (), ()>: find_or_prepare_insert_soo(this: *mut Self, key: *const *mut VirtualObject) -> pair<*mut *mut VirtualObject, bool> = Self::find_or_prepare_insert_soo_virtual_object);
 #[cfg(feature = "torque_base")]
 rt::forward!(RawHashSetUsize as FindOrPrepareInsertSooUsize<pair<usize, *mut Symbol>, pair<pair<usize, *mut Symbol>, SetItem>>: find_or_prepare_insert_soo(this: *mut Self, key: *const pair<usize, *mut Symbol>) -> PairUsizePairPtr = Self::find_or_prepare_insert_soo);
 #[cfg(feature = "torque_base")]
-rt::forward!(RawHashSetHash<NodeHashSetPolicy, hash<Item>> as FindOrPrepareInsertSooUsize<Item, Item>: find_or_prepare_insert_soo(this: *mut Self, key: *const Item) -> pair<*mut *mut Item, bool> = RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::find_or_prepare_insert_soo);
+rt::forward!(RawHashSetHash<NodeHashSetPolicy, hash<Item>> as FindOrPrepareInsertSooUsize<Item, Item>: find_or_prepare_insert_soo(this: *mut Self, key: *const Item) -> pair<*mut *mut Item, bool> = Self::find_or_prepare_insert_soo);
 
 pub trait FindOrPrepareInsertSoo<K, T, U, V>: Sized {
     unsafe fn find_or_prepare_insert_soo(this: *mut Self, key: *const K) -> pair<*mut T, bool>;
@@ -11630,7 +11594,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as FindOrPrepareInsertSmallUsize<*mut MutablePage, MapSlotTypeTypedSlots>: find_or_prepare_insert_small(this: *mut Self, key: *const *mut MutablePage) -> pair<*mut MapSlotTypeTypedSlots, bool> = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::find_or_prepare_insert_small);
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as FindOrPrepareInsertSmallUsize<*mut MutablePage, MapSlotTypeTypedSlots>: find_or_prepare_insert_small(this: *mut Self, key: *const *mut MutablePage) -> pair<*mut MapSlotTypeTypedSlots, bool> = Self::find_or_prepare_insert_small);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetHeapObject as FindOrPrepareInsertSmallDfaState<TaggedHeapObject, map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>>: find_or_prepare_insert_small(this: *mut Self, key: *const TaggedHeapObject) -> PairHeapObject = Self::find_or_prepare_insert_small);
 #[cfg(feature = "v8")]
@@ -12553,13 +12517,13 @@ where
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetValueNodeValueNodeFlatHashMapPolicy as FindOrPrepareInsertSmall<*mut Phi, map_slot_type<*mut ValueNode, *mut ValueNode>, ()>: find_or_prepare_insert_small(this: *mut Self, key: *const *mut Phi) -> pair<*mut map_slot_type<*mut ValueNode, *mut ValueNode>, bool> = Self::find_or_prepare_insert_small_phi);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> as FindOrPrepareInsertSmallString<string>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<string>) -> pair<*mut DictionaryEntry<string>, bool> = raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::find_or_prepare_insert_small_string_dictionary_entry);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> as FindOrPrepareInsertSmallString<string>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<string>) -> pair<*mut DictionaryEntry<string>, bool> = Self::find_or_prepare_insert_small_string_dictionary_entry);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyI32> as FindOrPrepareInsertSmallString<vector<i32, allocator<i32>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<i32, allocator<i32>>>) -> PairI32VectorDictionaryEntryBool = raw_hash_set_2::<FlatHashSetPolicyI32>::find_or_prepare_insert_small_i32_vector);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicyI32> as FindOrPrepareInsertSmallString<vector<i32, allocator<i32>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<i32, allocator<i32>>>) -> PairI32VectorDictionaryEntryBool = Self::find_or_prepare_insert_small_i32_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU8> as FindOrPrepareInsertSmallString<vector<u8, allocator<u8>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<u8, allocator<u8>>>) -> PairU8VectorDictionaryEntryBool = raw_hash_set_2::<FlatHashSetPolicyU8>::find_or_prepare_insert_small_u8);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicyU8> as FindOrPrepareInsertSmallString<vector<u8, allocator<u8>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<u8, allocator<u8>>>) -> PairU8VectorDictionaryEntryBool = Self::find_or_prepare_insert_small_u8);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicyU16> as FindOrPrepareInsertSmallString<vector<u16, allocator<u16>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<u16, allocator<u16>>>) -> PairU16DictionaryEntryBool = raw_hash_set_2::<FlatHashSetPolicyU16>::find_or_prepare_insert_small_u16);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicyU16> as FindOrPrepareInsertSmallString<vector<u16, allocator<u16>>>: find_or_prepare_insert_small(this: *mut Self, key: *const DictionaryEntry<vector<u16, allocator<u16>>>) -> PairU16DictionaryEntryBool = Self::find_or_prepare_insert_small_u16);
 
 impl<K: Copy, T: Copy, Params0: Copy, Params1: Copy> FindOrPrepareInsertSmallDfaState<K, T>
     for raw_hash_set_2_2<FlatHashSetPolicy<T>, Params0, Params1>
@@ -12582,14 +12546,17 @@ where
     }
 }
 
+pub trait HashOfWithKey<T, K, U>: Sized {
+    unsafe fn hash_of(this: *const Self, key: T) -> usize;
+}
+
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, Params0: Copy> FindOrPrepareInsertLarge<*mut T, map_slot_type<*mut T, U>>
     for RawHashSetHash<FlatHashMapPolicy<*mut T, U>, Params0>
 where
     Self: HashOfWithKeyBasePage<*mut T, *mut T>,
     FlatHashMapPolicy<*mut T, U>: Value_4<Params0>,
-    EqualElement<*mut T, HashEqEq<*mut T>>:
-        CallWith2Args<*mut T, *const *mut T, U, bool, *mut T, *const *mut T, *mut U, (), ()>,
+    HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
     FunctionRef<unsafe fn(usize, usize) -> usize>:
         function_ref::New<*mut HashKey<Params0, *mut T, false, 8>, HashKey<Params0, *mut T, false, 8>>,
 {
@@ -12602,22 +12569,21 @@ where
 #[cfg(feature = "torque_base")]
 rt::forward!(RawHashSetUsize as FindOrPrepareInsertLarge<pair<usize, *mut Symbol>, *mut pair<pair<usize, *mut Symbol>, SetItem>>: find_or_prepare_insert_large(this: *mut Self, key: pair<usize, *mut Symbol>) -> PairUsizePairPtr = Self::find_or_prepare_insert_large);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Binding>> as InsertRange<__wrap_iter<*const *mut Binding>>: insert_range(this: *mut Self, first: __wrap_iter<*const *mut Binding>, last: __wrap_iter<*const *mut Binding>) = raw_hash_set_2::<FlatHashSetPolicy<*const Binding>>::insert_range);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*const Binding>> as InsertRange<__wrap_iter<*const *mut Binding>>: insert_range(this: *mut Self, first: __wrap_iter<*const *mut Binding>, last: __wrap_iter<*const *mut Binding>) = Self::insert_range);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> InsertRange<__wrap_iter<*const DictionaryEntry<T>>>
     for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
 where
-    Self: FindOrPrepareInsertSmallString<T>
-        + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
-        + Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>,
-    HashElement<Hash<DictionaryEntry<T>>, true, 0>:
-        container_memory::Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+    Self: FindOrPrepareInsertSmallString<T>,
+    HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
+    *const DictionaryEntry<T>: functional::Eq<T>,
     FlatHashSetPolicy<DictionaryEntry<T>>: Value,
     FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
             *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
             HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
         >,
+    DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
 {
     #[inline(always)]
     unsafe fn insert_range(
@@ -12630,9 +12596,9 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as InsertRange<__wrap_iter<*mut string>>: insert_range(this: *mut Self, first: __wrap_iter<*mut string>, last: __wrap_iter<*mut string>) = raw_hash_set_2::<FlatHashSetPolicy<string>>::insert_range);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string>> as InsertRange<__wrap_iter<*mut string>>: insert_range(this: *mut Self, first: __wrap_iter<*mut string>, last: __wrap_iter<*mut string>) = Self::insert_range);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as InsertRange<raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>>: insert_range(this: *mut Self, first: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, last: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>) = raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert_range);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as InsertRange<raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>>: insert_range(this: *mut Self, first: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>, last: raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>) = Self::insert_range);
 
 pub trait FindOrPrepareInsertSmall<K, T, U>: Sized {
     unsafe fn find_or_prepare_insert_small(this: *mut Self, key: *const K) -> pair<*mut T, bool>;
@@ -12660,8 +12626,15 @@ pub trait FindOrPrepareInsertLarge<K, T>: Sized {
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    raw_hash_map::FindOrPrepareInsert<*const HeapObjectHeader, map_slot_type<*const HeapObjectHeader, T>, (), ()>
-    for raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, T>>
+    raw_hash_map::FindOrPrepareInsert<
+        *const HeapObjectHeader,
+        map_slot_type<*const HeapObjectHeader, T>,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, T>>
 where
     FlatHashMapPolicy<*const HeapObjectHeader, T>: Value,
 {
@@ -12677,17 +12650,16 @@ where
 }
 
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>> as raw_hash_map::FindOrPrepareInsert<*mut Node, map_slot_type<*const Node, *mut Node>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut Node) -> pair<*mut map_slot_type<*const Node, *mut Node>, bool> = raw_hash_set_2::<FlatHashMapPolicy<*const Node, *mut Node>>::find_or_prepare_insert_node);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>> as raw_hash_map::FindOrPrepareInsert<*mut Node, map_slot_type<*const Node, *mut Node>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut Node) -> pair<*mut map_slot_type<*const Node, *mut Node>, bool> = Self::find_or_prepare_insert_node);
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<K: Copy, U: Copy, Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, V: Copy, W: Copy>
-    raw_hash_map::FindOrPrepareInsert<K, U, V, W> for raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>
+    raw_hash_map::FindOrPrepareInsert<K, U, V, W, (), (), ()>
+    for raw_hash_set<Policy, Params0, Params1, ZoneAllocator<T>>
 where
-    Self: FindOrPrepareInsertSmall<K, U, V> + ToSlot<U>,
-    HashElement<Params0, true, 0>: container_memory::Call<K, K>,
-    W: Apply<*mut EqualElement<K, Params1>, *mut T, bool, EqualElement<K, Params1>, *mut T, (), (), (), ()>,
-    Policy: Element<U, T> + Value_2<Params0, Params1, ZoneAllocator<T>>,
+    Self: FindOrPrepareInsertSmall<K, U, V> + EqualToAstRawString<K, U, K, W> + ToSlot<U>,
+    HashElement<Params0, true, 0>: Call<K, K>,
+    Policy: Value_2<Params0, Params1, ZoneAllocator<T>>,
     FunctionRef<unsafe fn(usize, usize) -> usize>:
         function_ref::New<*mut HashKey<Params0, K, true, 0>, HashKey<Params0, K, true, 0>>,
 {
@@ -12698,9 +12670,9 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>> as raw_hash_map::FindOrPrepareInsert<*const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *const NodeBase) -> pair<*mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, bool> = raw_hash_set_2::<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>::find_or_prepare_insert_node_base);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>> as raw_hash_map::FindOrPrepareInsert<*const NodeBase, map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *const NodeBase) -> pair<*mut map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>, bool> = Self::find_or_prepare_insert_node_base);
 
-impl<K: Copy, T: Copy, Policy: Copy, Params0: Copy> raw_hash_map::FindOrPrepareInsert<K, T, (), ()>
+impl<K: Copy, T: Copy, Policy: Copy, Params0: Copy> raw_hash_map::FindOrPrepareInsert<K, T, (), (), (), (), ()>
     for RawHashSetHash<Policy, Params0>
 where
     Self: FindOrPrepareInsertSmallUsize<K, T> + FindOrPrepareInsertLarge<K, T>,
@@ -12712,17 +12684,15 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, i32>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, i32>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, i32>, bool> = Self::find_or_prepare_insert::<i32, map_slot_type<i32, i32>, pair<i32, i32>, Hash<i32>, (), FlatHashMapPolicyBase, ()>);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, i32>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, i32>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, i32>, bool> = Self::find_or_prepare_insert::<i32, map_slot_type<i32, i32>, pair<i32, i32>, (), (), (), Hash<i32>, FlatHashMapPolicyBase, (), ()>);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as raw_hash_map::FindOrPrepareInsert<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const WasmCodePointer) -> pair<*mut map_slot_type<WasmCodePointer, u32>, bool> = Self::find_or_prepare_insert::<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), Hash<WasmCodePointer>, (), (), ()>);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as raw_hash_map::FindOrPrepareInsert<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const WasmCodePointer) -> pair<*mut map_slot_type<WasmCodePointer, u32>, bool> = Self::find_or_prepare_insert::<WasmCodePointer, map_slot_type<WasmCodePointer, u32>, (), (), (), (), Hash<WasmCodePointer>, (), (), ()>);
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy> raw_hash_map::FindOrPrepareInsert<T, *const U, V, W>
-    for raw_hash_set_2<FlatHashSetPolicy<*const U>>
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
+    raw_hash_map::FindOrPrepareInsert<T, *const U, V, W, X, Y, Z> for raw_hash_set_2<FlatHashSetPolicy<*const U>>
 where
-    Self: FindOrPrepareInsertSoo<T, *const U, (), ()> + EqualTo<T, *const U, T, V, W>,
-    HashElement<HashEqHash<*const U>, true, 0>: container_memory::Call<T, T>,
+    Self: FindOrPrepareInsertSoo<T, *const U, (), ()> + HashOfWithKey<T, T, V> + EqualTo<T, *const U, T, W, Y, Z>,
     FlatHashSetPolicy<*const U>: Value,
     FunctionRef<unsafe fn(usize, usize) -> usize>:
         function_ref::New<*mut HashKey<HashEqHash<*const U>, T, true, 0>, HashKey<HashEqHash<*const U>, T, true, 0>>,
@@ -12733,19 +12703,24 @@ where
             T,
             *const U,
             (),
-            HashEqHash<*const U>,
             V,
-            (),
             W,
+            X,
+            HashEqHash<*const U>,
+            (),
+            Y,
+            Z,
         >(this, key)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> raw_hash_map::FindOrPrepareInsert<*mut T, *mut T, (), ()> for raw_hash_set_2<FlatHashSetPolicy<*mut T>>
+impl<T: Copy> raw_hash_map::FindOrPrepareInsert<*mut T, *mut T, (), (), (), (), ()>
+    for raw_hash_set_2<FlatHashSetPolicy<*mut T>>
 where
     Self: FindOrPrepareInsertSoo<*mut T, *mut T, (), ()>,
-    HashElement<HashEqHash<*mut T>, true, 0>: container_memory::Call<*mut T, *mut T>,
+    HashEqHash<*mut T>: HashWithSeed_2<*mut T, *mut T>,
+    HashEqEq<*mut T>: CallWithValue<*mut T, *mut T>,
     FlatHashSetPolicy<*mut T>: Value,
     FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
             *mut HashKey<HashEqHash<*mut T>, *mut T, true, 0>,
@@ -12758,43 +12733,46 @@ where
             *mut T,
             *mut T,
             (),
+            *mut T,
+            *mut T,
+            *mut T,
             HashEqHash<*mut T>,
             (),
-            (),
-            (),
+            *mut T,
+            FlatHashSetPolicy<*mut T>,
         >(this, key)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as raw_hash_map::FindOrPrepareInsert<i32, i32, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut i32, bool> = Self::find_or_prepare_insert::<i32, i32, i32, Hash<i32>, (), FlatHashSetPolicy<i32>, ()>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as raw_hash_map::FindOrPrepareInsert<i32, i32, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut i32, bool> = Self::find_or_prepare_insert::<i32, i32, i32, (), (), (), Hash<i32>, FlatHashSetPolicy<i32>, (), ()>);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> raw_hash_map::FindOrPrepareInsert<T, u8, (), ()> for raw_hash_set_2<FlatHashSetPolicy<u8>>
+impl<T: Copy> raw_hash_map::FindOrPrepareInsert<T, u8, (), (), (), (), ()> for raw_hash_set_2<FlatHashSetPolicy<u8>>
 where
-    Self: FindOrPrepareInsertSoo<T, u8, (), ()> + EqualTo<T, u8, T, (), ()>,
-    HashElement<Hash<u8>, true, 0>: container_memory::Call<T, T>,
+    Self: FindOrPrepareInsertSoo<T, u8, (), ()> + HashOfWithKey<T, T, ()> + EqualTo<T, u8, T, (), (), ()>,
     FunctionRef<unsafe fn(usize, usize) -> usize>:
         function_ref::New<*mut HashKey<Hash<u8>, T, true, 0>, HashKey<Hash<u8>, T, true, 0>>,
 {
     #[inline(always)]
     unsafe fn find_or_prepare_insert(this: *mut Self, key: *const T) -> pair<*mut u8, bool> {
-        raw_hash_set_2::<FlatHashSetPolicy<u8>>::find_or_prepare_insert::<T, u8, (), Hash<u8>, (), (), ()>(this, key)
+        raw_hash_set_2::<FlatHashSetPolicy<u8>>::find_or_prepare_insert::<T, u8, (), (), (), (), Hash<u8>, (), (), ()>(
+            this, key,
+        )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as raw_hash_map::FindOrPrepareInsert<u32, u32, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const u32) -> pair<*mut u32, bool> = Self::find_or_prepare_insert::<u32, u32, (), Hash<u32>, u32, (), FlatHashSetPolicy<u32>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as raw_hash_map::FindOrPrepareInsert<u32, u32, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const u32) -> pair<*mut u32, bool> = Self::find_or_prepare_insert::<u32, u32, (), (), u32, (), Hash<u32>, (), FlatHashSetPolicy<u32>, ()>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as raw_hash_map::FindOrPrepareInsert<u16, u16, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const u16) -> pair<*mut u16, bool> = Self::find_or_prepare_insert::<u16, u16, (), Hash<u16>, (), (), ()>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as raw_hash_map::FindOrPrepareInsert<u16, u16, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const u16) -> pair<*mut u16, bool> = Self::find_or_prepare_insert::<u16, u16, (), (), (), (), Hash<u16>, (), (), ()>);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicyASTNode> as raw_hash_map::FindOrPrepareInsert<i32, MapSlotTypeASTNode, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut MapSlotTypeASTNode, bool> = Self::find_or_prepare_insert_i32);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicyASTNode> as raw_hash_map::FindOrPrepareInsert<i32, MapSlotTypeASTNode, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut MapSlotTypeASTNode, bool> = Self::find_or_prepare_insert_i32);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, *mut HeapEntry>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, *mut HeapEntry>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, *mut HeapEntry>, bool> = Self::find_or_prepare_insert_i32);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, *mut HeapEntry>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, *mut HeapEntry>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, *mut HeapEntry>, bool> = Self::find_or_prepare_insert_i32);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, GapMoveTargets<T>>, (), ()>
+impl<T: Copy> raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, GapMoveTargets<T>>, (), (), (), (), ()>
     for raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargets<T>>>
 where
     FlatHashMapPolicy<i32, GapMoveTargets<T>>: Value,
@@ -12809,58 +12787,42 @@ where
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, GapMoveTargetsRegister>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, GapMoveTargetsRegister>, bool> = Self::find_or_prepare_insert_i32);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<i32, GapMoveTargetsRegister>> as raw_hash_map::FindOrPrepareInsert<i32, map_slot_type<i32, GapMoveTargetsRegister>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut map_slot_type<i32, GapMoveTargetsRegister>, bool> = Self::find_or_prepare_insert_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>> as raw_hash_map::FindOrPrepareInsert<*mut DFAState, map_slot_type<*mut DFAState, i32>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut DFAState) -> pair<*mut map_slot_type<*mut DFAState, i32>, bool> = raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::find_or_prepare_insert_dfa_state);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>> as raw_hash_map::FindOrPrepareInsert<*mut DFAState, map_slot_type<*mut DFAState, i32>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut DFAState) -> pair<*mut map_slot_type<*mut DFAState, i32>, bool> = Self::find_or_prepare_insert_dfa_state);
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> as raw_hash_map::FindOrPrepareInsert<*mut Scope, map_slot_type<*mut Scope, FlatHashSetStringView>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut Scope) -> pair<*mut map_slot_type<*mut Scope, FlatHashSetStringView>, bool> = raw_hash_set_2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>::find_or_prepare_insert_scope);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> as raw_hash_map::FindOrPrepareInsert<*mut Scope, map_slot_type<*mut Scope, FlatHashSetStringView>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const *mut Scope) -> pair<*mut map_slot_type<*mut Scope, FlatHashSetStringView>, bool> = Self::find_or_prepare_insert_scope);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, Policy: Copy, U: Copy, V: Copy> FindOrPrepareInsert<string, T, U, V> for raw_hash_set_2<Policy>
+impl<T: Copy, Policy: Copy> FindOrPrepareInsert<string, T> for raw_hash_set_2<Policy>
 where
-    Self: EqualTo<*const string, T, string, (), ()>,
-    Policy: Value + Element<T, U>,
-    V: Apply<
-            EqualElement<string_view, StringEq>,
-            *mut U,
-            bool,
-            EqualElement<string_view, StringEq>,
-            *mut U,
-            (),
-            (),
-            (),
-            (),
-        >,
+    Self: EqualTo<*const string, T, string, (), (), ()> + EqualTo<string_view, T, string_view, (), (), ()>,
+    Policy: Value,
 {
     #[inline(always)]
     unsafe fn find_or_prepare_insert(this: *mut Self, key: *const string) -> pair<*mut T, bool> {
-        raw_hash_set_2::<Policy>::find_or_prepare_insert_string::<T, U, V>(this, key)
+        raw_hash_set_2::<Policy>::find_or_prepare_insert_string::<T>(this, key)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> raw_hash_map::FindOrPrepareInsert<string_view, map_slot_type<T, U>, (), ()>
+impl<T: Copy, U: Copy> raw_hash_map::FindOrPrepareInsert<string_view, map_slot_type<T, U>, (), (), (), (), ()>
     for raw_hash_set_2<FlatHashMapPolicy<T, U>>
 where
+    Self: EqualTo<string_view, map_slot_type<T, U>, string_view, (), (), ()>,
     FlatHashMapPolicy<T, U>: Value,
-    EqualElement<string_view, StringEq>:
-        DecomposePair<T, U, bool, EqualElement<string_view, StringEq>, *mut pair<T, U>, (), ()>,
 {
     #[inline(always)]
     unsafe fn find_or_prepare_insert(this: *mut Self, key: *const string_view) -> pair<*mut map_slot_type<T, U>, bool> {
-        raw_hash_set_2::<FlatHashMapPolicy<T, U>>::find_or_prepare_insert_string_view::<
-            map_slot_type<T, U>,
-            pair<T, U>,
-            FlatHashMapPolicyBase,
-        >(this, key)
+        raw_hash_set_2::<FlatHashMapPolicy<T, U>>::find_or_prepare_insert_string_view::<map_slot_type<T, U>>(this, key)
     }
 }
 
 #[cfg(feature = "redline")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as raw_hash_map::FindOrPrepareInsert<string_view, string_view, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const string_view) -> pair<*mut string_view, bool> = Self::find_or_prepare_insert_string_view::<string_view, string_view, FlatHashSetPolicy<string_view>>);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<string_view>> as raw_hash_map::FindOrPrepareInsert<string_view, string_view, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const string_view) -> pair<*mut string_view, bool> = Self::find_or_prepare_insert_string_view::<string_view>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> raw_hash_map::FindOrPrepareInsert<u32, map_slot_type<u32, T>, (), ()>
+impl<T: Copy> raw_hash_map::FindOrPrepareInsert<u32, map_slot_type<u32, T>, (), (), (), (), ()>
     for raw_hash_set_2<FlatHashMapPolicy<u32, T>>
 where
     FlatHashMapPolicy<u32, T>: Value,
@@ -12872,7 +12834,7 @@ where
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> raw_hash_map::FindOrPrepareInsert<usize, map_slot_type<usize, T>, (), ()>
+impl<T: Copy> raw_hash_map::FindOrPrepareInsert<usize, map_slot_type<usize, T>, (), (), (), (), ()>
     for raw_hash_set_2<FlatHashMapPolicy<usize, T>>
 where
     FlatHashMapPolicy<usize, T>: Value,
@@ -12884,12 +12846,19 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> as raw_hash_map::FindOrPrepareInsert<SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const SnapshotScopeId) -> pair<*mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, bool> = raw_hash_set_2::<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>::find_or_prepare_insert_snapshot_scope_id);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> as raw_hash_map::FindOrPrepareInsert<SnapshotScopeId, map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const SnapshotScopeId) -> pair<*mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, bool> = Self::find_or_prepare_insert_snapshot_scope_id);
 
 #[cfg(feature = "v8")]
 impl<T: Copy>
-    raw_hash_map::FindOrPrepareInsert<*mut Isolate, map_slot_type<*mut Isolate, vector<T, allocator<T>>>, (), ()>
-    for raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>
+    raw_hash_map::FindOrPrepareInsert<
+        *mut Isolate,
+        map_slot_type<*mut Isolate, vector<T, allocator<T>>>,
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for raw_hash_set_2<FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>>
 where
     FlatHashMapPolicy<*mut Isolate, vector<T, allocator<T>>>: Value,
 {
@@ -12904,29 +12873,27 @@ where
     }
 }
 
-impl<K: Copy, T: Copy, Policy: Copy, Params0: Copy, Params1: Copy, U: Copy, V: Copy>
-    raw_hash_map::FindOrPrepareInsert<K, T, U, V> for raw_hash_set_2_2<Policy, Params0, Params1>
+impl<K: Copy, T: Copy, Policy: Copy, Params0: Copy, Params1: Copy>
+    raw_hash_map::FindOrPrepareInsert<K, T, (), (), (), (), ()> for raw_hash_set_2_2<Policy, Params0, Params1>
 where
-    Self: FindOrPrepareInsertSmallDfaState<K, T> + HashOfWithKey<K>,
-    Policy: Element<T, U> + Value_3<Params0, Params1>,
-    V: Apply<EqualElement<K, Params1>, *mut U, bool, EqualElement<K, Params1>, *mut U, (), (), (), ()>,
+    Self: FindOrPrepareInsertSmallDfaState<K, T> + HashOfWithKeyHeapObject<K> + EqualToDfaState<K, T>,
+    Policy: Value_3<Params0, Params1>,
     FunctionRef<unsafe fn(usize, usize) -> usize>:
         function_ref::New<*mut HashKey<Params0, K, false, 8>, HashKey<Params0, K, false, 8>>,
 {
     #[inline(always)]
     unsafe fn find_or_prepare_insert(this: *mut Self, key: *const K) -> pair<*mut T, bool> {
-        raw_hash_set_2_2::<Policy, Params0, Params1>::find_or_prepare_insert::<K, T, U, V>(this, key)
+        raw_hash_set_2_2::<Policy, Params0, Params1>::find_or_prepare_insert::<K, T>(this, key)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> FindOrPrepareInsert<DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
+impl<T: Copy> FindOrPrepareInsert<DictionaryEntry<T>, DictionaryEntry<T>>
     for raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>
 where
-    Self: FindOrPrepareInsertSmallString<T>
-        + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>,
-    HashElement<Hash<DictionaryEntry<T>>, true, 0>:
-        container_memory::Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
+    Self: FindOrPrepareInsertSmallString<T>,
+    HashWithSeed: container_memory::Hash<DictionaryEntry<T>, *const DictionaryEntry<T>, Hash<DictionaryEntry<T>>>,
+    *const DictionaryEntry<T>: functional::Eq<T>,
     FlatHashSetPolicy<DictionaryEntry<T>>: Value,
     FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
             *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
@@ -12943,9 +12910,8 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as raw_hash_map::FindOrPrepareInsert<i32, u32, (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut u32, bool> = raw_hash_set_2::<FlatHashSetPolicy<u32>>::find_or_prepare_insert_u32_flat_hash_set_policy);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as raw_hash_map::FindOrPrepareInsert<i32, u32, (), (), (), (), ()>: find_or_prepare_insert(this: *mut Self, key: *const i32) -> pair<*mut u32, bool> = Self::find_or_prepare_insert_u32_flat_hash_set_policy);
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait ConstructNodeBase<T, U, Args1, Args2>: Sized {
     unsafe fn construct(
         this: *mut Self,
@@ -12975,7 +12941,7 @@ where
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, slot: *mut map_slot_type<T, U>, args: V, args_2: *mut W) {
-        raw_hash_set_2::<FlatHashMapPolicy<T, U>>::emplace_at::<V, W, Args0, Args1>(this, slot, args, args_2)
+        raw_hash_set_2::<FlatHashMapPolicy<T, U>>::emplace_at::<Args0, Args1, V, W>(this, slot, args, args_2)
     }
 }
 
@@ -12989,10 +12955,10 @@ where
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, slot: *mut map_slot_type<T, U>, args: V, args_2: *mut W) {
         raw_hash_set::<FlatHashMapPolicy<T, U>, Params0, Params1, ZoneAllocator<pair<T, U>>>::emplace_at::<
-            V,
-            W,
             Args0,
             Args1,
+            V,
+            W,
         >(this, slot, args, args_2)
     }
 }
@@ -13004,7 +12970,6 @@ rt::forward!(RawHashSetU32AllocateOp as raw_hash_map::EmplaceAt<*const AllocateO
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetStringEscapeAnalysisReducerDeduplicator as raw_hash_map::EmplaceAt<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator, tuple_1<*const OpIndex>, tuple_0>: emplace_at(this: *mut Self, slot: *mut map_slot_type<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>, args: *const piecewise_construct_t, args_2: *mut tuple_1<*const OpIndex>, args_3: *mut tuple_0) = Self::emplace_at_piecewise_construct_t::<tuple_1<*const OpIndex>>);
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> raw_hash_map::EmplaceAt<*mut T, *mut BasicBlock, U, tuple_0>
     for raw_hash_set<
@@ -13037,7 +13002,6 @@ where
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetCandidateStatus as raw_hash_map::EmplaceAt<*mut InlinedAllocation, CandidateStatus, tuple_1_2<*mut *mut InlinedAllocation>, tuple_0>: emplace_at(this: *mut Self, slot: *mut map_slot_type<*mut InlinedAllocation, CandidateStatus>, args: *const piecewise_construct_t, args_2: *mut tuple_1_2<*mut *mut InlinedAllocation>, args_3: *mut tuple_0) = Self::emplace_at_piecewise_construct_t::<tuple_1_2<*mut *mut InlinedAllocation>>);
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy> raw_hash_map::EmplaceAt<*mut Phi, *mut Phi, T, tuple_0> for RawHashSetPhiFlatHashMapPolicy
 where
@@ -13156,7 +13120,7 @@ where
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, slot: *mut T, args: U) {
-        raw_hash_set_2::<FlatHashSetPolicy<T>>::emplace_at::<U, Args0>(this, slot, args)
+        raw_hash_set_2::<FlatHashSetPolicy<T>>::emplace_at::<Args0, U>(this, slot, args)
     }
 }
 
@@ -13167,7 +13131,7 @@ where
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, slot: *mut T, args: U) {
-        raw_hash_set_2_2::<FlatHashSetPolicy<T>, Params0, Params1>::emplace_at::<U, Args0>(this, slot, args)
+        raw_hash_set_2_2::<FlatHashSetPolicy<T>, Params0, Params1>::emplace_at::<Args0, U>(this, slot, args)
     }
 }
 
@@ -13227,7 +13191,8 @@ impl<T: Copy, Policy: Copy, Params0: Copy, Params1: Copy>
     }
 }
 
-impl<T: Copy, U: Copy> UncheckedDeref<raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>, T, U>
+impl<T: Copy, U: Copy>
+    raw_hash_map::UncheckedDeref<raw_hash_set_iterator<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>, T, U>
     for raw_hash_set_2<FlatHashMapPolicy<T, U>>
 {
     #[inline(always)]
@@ -13240,7 +13205,7 @@ impl<T: Copy, U: Copy> UncheckedDeref<raw_hash_set_iterator<FlatHashMapPolicy<T,
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
-    UncheckedDeref<
+    raw_hash_map::UncheckedDeref<
         RawHashSetIteratorZoneAllocator<
             FlatHashMapPolicy<T, U>,
             Params0,
@@ -13267,15 +13232,15 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as UncheckedDerefConstIterator<RawHashSetIteratorWasmCodePointer, WasmCodePointer, u32>: unchecked_deref(it: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>) -> *const pair<WasmCodePointer, u32> = raw_hash_set_2::<FlatHashMapPolicy<WasmCodePointer, u32>>::unchecked_deref_const_iterator);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as UncheckedDerefConstIterator<RawHashSetIteratorWasmCodePointer, WasmCodePointer, u32>: unchecked_deref(it: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>) -> *const pair<WasmCodePointer, u32> = Self::unchecked_deref_const_iterator);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetValueNodeSnapshotTableKey as UncheckedDerefConstIterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode, *mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>: unchecked_deref(it: raw_hash_set_const_iterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode>) -> *const pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>> = Self::unchecked_deref_const_iterator);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<u32, SnapshotTableSnapshot<*mut ValueNode>>> as UncheckedEquals<RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot>: unchecked_equals(a: RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot, b: RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot) -> bool = raw_hash_set_2::<FlatHashMapPolicy<u32, SnapshotTableSnapshot<*mut ValueNode>>>::unchecked_equals);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<u32, SnapshotTableSnapshot<*mut ValueNode>>> as raw_hash_map::UncheckedEquals<RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot>: unchecked_equals(a: RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot, b: RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot) -> bool = Self::unchecked_equals);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
-    UncheckedEquals<
+    raw_hash_map::UncheckedEquals<
         RawHashSetIteratorZoneAllocator<
             FlatHashMapPolicy<T, U>,
             Params0,
@@ -13307,7 +13272,7 @@ impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as UncheckedEqualsConstIterator<RawHashSetIteratorWasmCodePointer>: unchecked_equals(a: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>, b: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>) -> bool = raw_hash_set_2::<FlatHashMapPolicy<WasmCodePointer, u32>>::unchecked_equals_const_iterator);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>> as UncheckedEqualsConstIterator<RawHashSetIteratorWasmCodePointer>: unchecked_equals(a: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>, b: raw_hash_set_const_iterator<RawHashSetIteratorWasmCodePointer>) -> bool = Self::unchecked_equals_const_iterator);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetValueNodeSnapshotTableKey as UncheckedEqualsConstIterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode>: unchecked_equals(a: raw_hash_set_const_iterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode>, b: raw_hash_set_const_iterator<RawHashSetIteratorPhiFlatHashMapPolicyValueNode>) -> bool = Self::unchecked_equals_const_iterator);
 
@@ -13338,27 +13303,27 @@ pub trait TransferAstRawString<T>: Sized {
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetBasePage as GetDestroySlotFn_3: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicy<usize, i32>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicy<usize, i32>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicyPooledVirtualMemory> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashMapPolicyPooledVirtualMemory>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicyPooledVirtualMemory> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashMapPolicyPooledPage> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashMapPolicyPooledPage>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashMapPolicyPooledPage> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
-rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as GetDestroySlotFn_3: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = RawHashSetHash::<FlatHashMapPolicyTypedSlots, HashMutablePage>::get_destroy_slot_fn);
+rt::forward!(RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage> as GetDestroySlotFn_3: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetHeapObject as GetDestroySlotFn_4: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetRegister as GetDestroySlotFn_2: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut HeapObjectHeader>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as GetDestroySlotFn_4: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> as GetDestroySlotFn_4: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetU32U32FlatHashSetPolicy as GetDestroySlotFn_2: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = raw_hash_set_2::<FlatHashSetPolicy<*mut NormalPage>>::get_destroy_slot_fn);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<*mut NormalPage>> as GetDestroySlotFn: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetDeoptFrame as GetDestroySlotFn_2: get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> = Self::get_destroy_slot_fn);
 #[cfg(feature = "v8")]
@@ -13384,7 +13349,7 @@ pub trait HashOfBasePage<T, U, V, W>: Sized {
     unsafe fn hash_of(this: *const Self, slot: *mut T) -> usize;
 }
 
-pub trait HashOfHeapObject<T, U, V>: Sized {
+pub trait HashOfString<T>: Sized {
     unsafe fn hash_of(this: *const Self, slot: *mut T) -> usize;
 }
 
@@ -13401,9 +13366,9 @@ rt::forward!(raw_hash_set_2<FlatHashSetPolicy<i32>> as GetDeallocBackingArrayFn:
 #[cfg(feature = "unittests")]
 rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u32>> as GetDeallocBackingArrayFn: get_dealloc_backing_array_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> = Self::get_dealloc_backing_array_fn);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as GetDeallocBackingArrayFn: get_dealloc_backing_array_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> = raw_hash_set_2::<FlatHashSetPolicy<u8>>::get_dealloc_backing_array_fn_u8);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u8>> as GetDeallocBackingArrayFn: get_dealloc_backing_array_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> = Self::get_dealloc_backing_array_fn_u8);
 #[cfg(feature = "unittests")]
-rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as GetDeallocBackingArrayFn: get_dealloc_backing_array_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> = raw_hash_set_2::<FlatHashSetPolicy<u16>>::get_dealloc_backing_array_fn_u16);
+rt::forward!(raw_hash_set_2<FlatHashSetPolicy<u16>> as GetDeallocBackingArrayFn: get_dealloc_backing_array_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> = Self::get_dealloc_backing_array_fn_u16);
 #[cfg(feature = "v8")]
 rt::forward!(RawHashSetBasePage as GetDtorPolicy: get_dtor_policy() -> *const DtorPolicy = Self::get_dtor_policy_base_page);
 #[cfg(feature = "v8")]
@@ -13703,7 +13668,7 @@ pub unsafe fn empty_generation() -> *mut u8 {
         let num_empty_generations: usize = 1024;
         return (EMPTY_GENERATIONS.p() as *const u8).add(random_seed() % num_empty_generations) as *mut u8;
     }
-    std::ptr::null_mut::<u8>()
+    ptr::null_mut()
 }
 
 pub static EMPTY_GENERATIONS: rt::Const<[u8; 1024]> = rt::Const::new(rt::zeroed());
@@ -13756,7 +13721,7 @@ pub unsafe fn find_first_non_full_from_h1(cap: usize, ctrl: *const ctrl_t, h1: u
     }
     let mask = probe_till_first_non_full_group(ctrl, &raw mut seq, cap);
     FindInfo {
-        offset: probe_seq::offset_with_i(&raw const seq, mask.lowest_bit_set() as usize),
+        offset: probe_seq::offset_with_usize(&raw const seq, mask.lowest_bit_set() as usize),
         probe_length: probe_seq::index(&raw const seq),
     }
 }
@@ -14752,7 +14717,7 @@ pub unsafe fn assert_hash_eq_consistent_impl(
         // kSooEnabled=
         AssertHashEqConsistentImplClosure::call(
             &raw const assert_consistent,
-            /* unused */ std::ptr::null::<ctrl_t>(),
+            /* unused */ ptr::null(),
             if soo_enabled {
                 single_slot_address_soo_enabled(common)
             } else {
@@ -14768,10 +14733,7 @@ pub unsafe fn assert_hash_eq_consistent_impl(
     iterate_over_full_slots(
         common,
         slot_size,
-        FunctionRef::<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)>::new::<
-            *const AssertHashEqConsistentImplClosure,
-            *const AssertHashEqConsistentImplClosure,
-        >(&raw const assert_consistent),
+        FunctionRef::new::<*const AssertHashEqConsistentImplClosure, _>(&raw const assert_consistent),
     );
 }
 
@@ -15115,7 +15077,7 @@ pub unsafe fn resize_table_with_seed_change_impl(
     let old_capacity = (*common).capacity();
     let was_soo = old_capacity == (*alloc_policy).base.soo_capacity() as usize;
     // `old_ctrl` is not used for SOO tables.
-    let old_ctrl: *mut ctrl_t = if was_soo { std::ptr::null_mut::<ctrl_t>() } else { (*common).control() };
+    let old_ctrl: *mut ctrl_t = if was_soo { ptr::null_mut() } else { (*common).control() };
     let old_slots: *mut rt::c_void = if was_soo {
         CommonFields::soo_data_mut(common)
     } else if is_small_capacity(old_capacity) {
@@ -15803,7 +15765,7 @@ where
     }
 }
 
-rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, true, 128> as DecodeAndInsertToTable<0>: decode_and_insert_to_table(this: *const Self) -> usize = ProbedItemEncoder::<ProbedItem4Bytes, true, 128>::decode_and_insert_to_table);
+rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, true, 128> as DecodeAndInsertToTable<0>: decode_and_insert_to_table(this: *const Self) -> usize = Self::decode_and_insert_to_table);
 
 pub trait ProcessEncodeWithOverflow<ProbedItemType>: Sized {
     unsafe fn process_encode_with_overflow(this: *mut Self, item: ProbedItemType);
@@ -15819,10 +15781,10 @@ where
     }
 }
 
-rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, true, 128> as EncodeItem<ProbedItem4Bytes>: encode_item(this: *mut Self, item: ProbedItem4Bytes) = ProbedItemEncoder::<ProbedItem4Bytes, true, 128>::encode_item);
-rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, false, 128> as ProcessEncodeWithOverflow<ProbedItem4Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem4Bytes) = ProbedItemEncoder::<ProbedItem4Bytes, false, 128>::process_encode_with_overflow);
-rt::forward!(ProbedItemEncoder<ProbedItem16Bytes, false, 32> as ProcessEncodeWithOverflow<ProbedItem16Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem16Bytes) = ProbedItemEncoder::<ProbedItem16Bytes, false, 32>::process_encode_with_overflow);
-rt::forward!(ProbedItemEncoder<ProbedItem8Bytes, false, 64> as ProcessEncodeWithOverflow<ProbedItem8Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem8Bytes) = ProbedItemEncoder::<ProbedItem8Bytes, false, 64>::process_encode_with_overflow);
+rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, true, 128> as EncodeItem<ProbedItem4Bytes>: encode_item(this: *mut Self, item: ProbedItem4Bytes) = Self::encode_item);
+rt::forward!(ProbedItemEncoder<ProbedItem4Bytes, false, 128> as ProcessEncodeWithOverflow<ProbedItem4Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem4Bytes) = Self::process_encode_with_overflow);
+rt::forward!(ProbedItemEncoder<ProbedItem16Bytes, false, 32> as ProcessEncodeWithOverflow<ProbedItem16Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem16Bytes) = Self::process_encode_with_overflow);
+rt::forward!(ProbedItemEncoder<ProbedItem8Bytes, false, 64> as ProcessEncodeWithOverflow<ProbedItem8Bytes>: process_encode_with_overflow(this: *mut Self, item: ProbedItem8Bytes) = Self::process_encode_with_overflow);
 
 pub trait DecodeAndInsertToTable<const N: usize>: Sized {
     unsafe fn decode_and_insert_to_table(this: *const Self) -> usize;
@@ -15870,7 +15832,7 @@ pub unsafe fn grow_to_next_capacity_that_fits_in_local_buffer(
     new_capacity: usize,
 ) -> usize {
     // kGuaranteedFitToBuffer=
-    grow_to_next_capacity::<ProbedItem4Bytes, true, 128, { BUFFER_SIZE }, 0>(
+    grow_to_next_capacity::<ProbedItem4Bytes, true, 128, { BUFFER_SIZE }, _>(
         common,
         policy,
         old_ctrl,

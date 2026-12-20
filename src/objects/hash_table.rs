@@ -4,6 +4,8 @@
 //
 // From src/objects/hash-table-inl.h, src/objects/hash-table.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::bit::bit_ceil;
 use crate::src::common::globals::{
     AllocationType, HeapObjectReferenceType, MAX_REGULAR_HEAP_OBJECT_SIZE, RelaxedLoadTag, TAGGED_SIZE,
@@ -17,8 +19,8 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::compilation_cache_table::{CompilationCacheShape, CompilationCacheTable};
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::dictionary::{
-    DO_HASH_SPREADING, EntryToIndex, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape,
-    NumberDictionary, NumberDictionaryShape, SimpleNameDictionary, SimpleNameDictionaryShape, SimpleNumberDictionary,
+    DO_HASH_SPREADING, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape, NumberDictionary,
+    NumberDictionaryShape, SimpleNameDictionary, SimpleNameDictionaryShape, SimpleNumberDictionary,
     SimpleNumberDictionaryShape,
 };
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
@@ -34,7 +36,7 @@ use crate::src::objects::oddball_predicates::{
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::string_set::{StringSet, StringSetShape};
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::{EarlyReadOnlyRoots, ReadOnlyRoots, RootsTable, get_read_only_roots};
@@ -83,7 +85,7 @@ use rt::offset_of;
 #[derive(Clone, Copy)]
 pub struct BaseShape<KeyT> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<KeyT>,
+    pub _of: PhantomData<KeyT>,
 }
 
 impl<KeyT: Copy> BaseShape<KeyT> {
@@ -129,7 +131,7 @@ impl HashTableBase {
 #[derive(Clone, Copy)]
 pub struct HashTable<Derived, ShapeT> {
     pub base: HashTableBase,
-    pub _of: std::marker::PhantomData<(Derived, ShapeT)>,
+    pub _of: PhantomData<(Derived, ShapeT)>,
 }
 
 impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
@@ -142,7 +144,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         // If the hash only has N bits and size is large, the hashes will all be
         // clustered at the beginning of the hash table. This distributes the
         // items more evenly and makes the lookup chains shorter.
-        let coefficient = size >> M;
+        // DCHECK_GE(TodoShape::HASH_BITS, 1);
+        // DCHECK_LE(TodoShape::HASH_BITS, 32);
+        let coefficient = size.wrapping_shr(M);
+        // DCHECK_GE(coefficient, 2);
         InternalIndex::new((hash.wrapping_mul(coefficient) & (size - 1)) as usize)
     }
 
@@ -150,11 +155,6 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     #[inline]
     pub unsafe fn entry_to_index<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
         entry.as_int().wrapping_mul(N).wrapping_add(M)
-    }
-
-    #[inline]
-    pub unsafe fn entry_to_index_2<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
-        (entry.as_int() * N).wrapping_add(M)
     }
 
     /// Returns the entry for an index (of the key)
@@ -176,63 +176,64 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     #[inline]
     pub unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> {
-        DirectHandle::<Map>::from_handle_read_only(RootsTable::hash_table_map(roots))
+        DirectHandle::from_handle_read_only(RootsTable::hash_table_map(roots))
     }
 
     #[inline]
-    pub unsafe fn find_entry<T: Copy, const N: bool, U: Copy, V: Copy>(
+    pub unsafe fn find_entry<T: Copy, const N: i32, const M: i32, const K: bool, U: Copy, V: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
         key: T,
     ) -> InternalIndex
     where
-        Self: FirstProbe + EntryToIndex,
+        Self: FirstProbe,
         U: IsMatch<T>,
         V: Hash<T>,
     {
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        Self::find_entry_read_only_roots::<T, N, U>(this, roots, key, <V as Hash<T>>::hash(roots, key) as i32)
+        Self::find_entry_read_only_roots::<T, N, M, K, U>(this, roots, key, <V as Hash<T>>::hash(roots, key) as i32)
     }
 
     #[inline]
-    pub unsafe fn find_entry_local_isolate<T: Copy, const N: bool, U: Copy>(
+    pub unsafe fn find_entry_local_isolate<T: Copy, const N: i32, const M: i32, const K: bool, U: Copy>(
         this: *mut Self,
         isolate: *mut LocalIsolate,
         key: T,
     ) -> InternalIndex
     where
-        Self: FirstProbe + EntryToIndex,
+        Self: FirstProbe,
         U: IsMatch<T> + Hash<T>,
     {
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        Self::find_entry_read_only_roots::<T, N, U>(this, roots, key, <U as Hash<T>>::hash(roots, key) as i32)
+        Self::find_entry_read_only_roots::<T, N, M, K, U>(this, roots, key, <U as Hash<T>>::hash(roots, key) as i32)
     }
 
     /// Find entry for key otherwise return kNotFound.
     #[inline]
-    pub unsafe fn find_entry_read_only_roots<T: Copy, const N: bool, U: Copy>(
+    pub unsafe fn find_entry_read_only_roots<T: Copy, const N: i32, const M: i32, const K: bool, U: Copy>(
         this: *mut Self,
         roots: ReadOnlyRoots,
         key: T,
         hash: i32,
     ) -> InternalIndex
     where
-        Self: FirstProbe + EntryToIndex,
+        Self: FirstProbe,
         U: IsMatch<T>,
     {
         let capacity = HashTableBase::capacity(this as *const HashTableBase);
         let mut count: u32 = 1;
+        // DCHECK_EQ(TodoShape::Hash(roots, key), static_cast<uint32_t>(hash));
         // ensure_capacity will guarantee the hash table is never full.
         let mut entry = <Self as FirstProbe>::first_probe(hash as u32, capacity);
         loop {
             'next: {
-                let element = Self::key_at(this, entry);
+                let element = Self::key_at::<N, M>(this, entry);
                 // Empty entry. Uses raw unchecked accessors because it is called by the
                 // string table during bootstrapping.
                 if is_undefined_object(element) {
                     return InternalIndex::not_found();
                 }
-                if N && is_the_hole_object(element) {
+                if K && is_the_hole_object(element) {
                     break 'next;
                 }
                 if <U as IsMatch<T>>::is_match(key, element) {
@@ -244,11 +245,15 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
     }
 
-    pub unsafe fn find_insertion_entry(this: *mut Self, isolate: *mut Isolate, hash: u32) -> InternalIndex
+    pub unsafe fn find_insertion_entry<const N: i32, const M: i32>(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        hash: u32,
+    ) -> InternalIndex
     where
-        Self: FirstProbe + EntryToIndex,
+        Self: FirstProbe,
     {
-        Self::find_insertion_entry_read_only_roots(this, ReadOnlyRoots::from_isolate(isolate), hash)
+        Self::find_insertion_entry_read_only_roots::<N, M>(this, ReadOnlyRoots::from_isolate(isolate), hash)
     }
 
     /// Returns whether k is a real key.  The hole and undefined are not allowed as
@@ -266,17 +271,16 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     #[inline]
-    pub unsafe fn to_key_read_only_roots<T: Copy>(
+    pub unsafe fn to_key_read_only_roots<const N: i32, const M: i32, T: Copy>(
         this: *mut Self,
         roots: ReadOnlyRoots,
         entry: InternalIndex,
         out_k: *mut TaggedObject,
     ) -> bool
     where
-        Self: EntryToIndex,
         T: Unwrap,
     {
-        let k = Self::key_at(this, entry);
+        let k = Self::key_at::<N, M>(this, entry);
         if !Self::is_key(roots, k) {
             return false;
         }
@@ -285,12 +289,15 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     }
 
     #[inline]
-    pub unsafe fn to_key<T: Copy>(this: *mut Self, entry: InternalIndex, out_k: *mut TaggedObject) -> bool
+    pub unsafe fn to_key<const N: i32, const M: i32, T: Copy>(
+        this: *mut Self,
+        entry: InternalIndex,
+        out_k: *mut TaggedObject,
+    ) -> bool
     where
-        Self: EntryToIndex,
         T: Unwrap,
     {
-        let k = Self::key_at(this, entry);
+        let k = Self::key_at::<N, M>(this, entry);
         if !Self::is_key(get_read_only_roots(), k) {
             return false;
         }
@@ -300,38 +307,39 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     /// Returns the key at entry.
     #[inline]
-    pub unsafe fn key_at(this: *mut Self, entry: InternalIndex) -> TaggedObject
-    where
-        Self: EntryToIndex,
-    {
+    pub unsafe fn key_at<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> TaggedObject {
         <TaggedArrayBase<FixedArray, Object>>::get(
             &raw const (*this).base.base.base,
-            (<Self as EntryToIndex>::entry_to_index(entry) + ENTRY_KEY_INDEX) as u32,
+            (Self::entry_to_index::<N, M>(entry) + ENTRY_KEY_INDEX) as u32,
         )
     }
 
     #[inline]
-    pub unsafe fn key_at_with_tag(this: *mut Self, entry: InternalIndex, tag: RelaxedLoadTag) -> TaggedObject
-    where
-        Self: EntryToIndex,
-    {
+    pub unsafe fn key_at_with_tag<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+        tag: RelaxedLoadTag,
+    ) -> TaggedObject {
         <TaggedArrayBase<FixedArray, Object>>::get_with_relaxed_load_tag(
             &raw const (*this).base.base.base,
-            (<Self as EntryToIndex>::entry_to_index(entry) + ENTRY_KEY_INDEX) as u32,
+            (Self::entry_to_index::<N, M>(entry) + ENTRY_KEY_INDEX) as u32,
             tag,
         )
     }
 
     #[inline]
-    pub unsafe fn set_key_at(this: *mut Self, entry: InternalIndex, value: TaggedObject, mode: WriteBarrierMode)
-    where
-        Self: EntryToIndex,
-    {
-        Self::set_key_with_mode(this, <Self as EntryToIndex>::entry_to_index(entry), value, mode);
+    pub unsafe fn set_key_at<const N: i32, const M: i32>(
+        this: *mut Self,
+        entry: InternalIndex,
+        value: TaggedObject,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_key_with_mode(this, Self::entry_to_index::<N, M>(entry), value, mode);
     }
 
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: TaggedObject) {
+        // DCHECK(!Is<EphemeronHashTable>(this));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             &raw mut (*this).base.base as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
@@ -342,6 +350,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     #[inline]
     pub unsafe fn set_key_with_mode(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
+        // DCHECK(!Is<EphemeronHashTable>(this));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             &raw mut (*this).base.base as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
@@ -356,6 +365,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         // To scale a computed hash code to fit within the hash table, we
         // use bit-wise AND with a mask, so the capacity must be positive
         // and non-zero.
+        // DCHECK_GT(capacity, 0);
+        // DCHECK_LE(capacity, kMaxCapacity);
         <TaggedArrayBase<FixedArray, Object>>::set(
             &raw mut (*this).base.base.base,
             HashTableBase::CAPACITY_INDEX as u32,
@@ -367,13 +378,16 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
     #[inline]
     pub unsafe fn first_probe_ephemeron_hash_table(hash: u32, size: u32) -> InternalIndex {
-        if !EphemeronHashTableShape::DO_HASH_SPREADING || size <= 1 << *HASH_BITS.p() {
+        if !EphemeronHashTableShape::DO_HASH_SPREADING || size <= 1u32.wrapping_shl(*HASH_BITS.p()) {
             return InternalIndex::new((hash & size.wrapping_sub(1)) as usize);
         }
         // If the hash only has N bits and size is large, the hashes will all be
         // clustered at the beginning of the hash table. This distributes the
         // items more evenly and makes the lookup chains shorter.
-        let coefficient = size >> *HASH_BITS.p();
+        // DCHECK_GE(TodoShape::HASH_BITS, 1);
+        // DCHECK_LE(TodoShape::HASH_BITS, 32);
+        let coefficient = size.wrapping_shr(*HASH_BITS.p());
+        // DCHECK_GE(coefficient, 2);
         InternalIndex::new((hash.wrapping_mul(coefficient) & (size - 1)) as usize)
     }
 
@@ -425,7 +439,11 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         isolate: *mut LocalIsolate,
         hash: u32,
     ) -> InternalIndex {
-        Self::find_insertion_entry_read_only_roots(this, ReadOnlyRoots::from_local_isolate(isolate), hash)
+        Self::find_insertion_entry_read_only_roots::<{ Self::ENTRY_SIZE }, { Self::ELEMENTS_START_INDEX }>(
+            this,
+            ReadOnlyRoots::from_local_isolate(isolate),
+            hash,
+        )
     }
 }
 
@@ -503,7 +521,7 @@ impl HashTable<ObjectHashTable, ObjectHashTableShape> {
 }
 
 /// Maximal capacity of HashTable. Based on maximal length of underlying
-/// FixedArray. Staying below kMaxCapacity also ensures that EntryToIndex
+/// FixedArray. Staying below kMaxCapacity also ensures that entry_to_index
 /// cannot overflow.
 pub const MAX_CAPACITY: u32 = 33554432;
 
@@ -527,27 +545,13 @@ rt::forward!(HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> as Fir
 rt::forward!(HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> as FirstProbe: first_probe(hash: u32, size: u32) -> InternalIndex = Self::first_probe::<{ DO_HASH_SPREADING }, { dictionary::HASH_BITS }>);
 rt::forward!(HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> as FirstProbe: first_probe(hash: u32, size: u32) -> InternalIndex = Self::first_probe::<{ DO_HASH_SPREADING }, { dictionary::HASH_BITS }>);
 rt::forward!(HashTable<StringSet, StringSetShape> as FirstProbe: first_probe(hash: u32, size: u32) -> InternalIndex = Self::first_probe::<{ StringSetShape::DO_HASH_SPREADING }, { StringSetShape::HASH_BITS }>);
-rt::forward!(HashTable<EphemeronHashTable, EphemeronHashTableShape> as FirstProbe: first_probe(hash: u32, size: u32) -> InternalIndex = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::first_probe_ephemeron_hash_table);
+rt::forward!(HashTable<EphemeronHashTable, EphemeronHashTableShape> as FirstProbe: first_probe(hash: u32, size: u32) -> InternalIndex = Self::first_probe_ephemeron_hash_table);
 
 const _: () = assert!(HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE > 0);
 
 const _: () = assert!(HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE > 0);
 
 const _: () = assert!(HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE > 0);
-
-rt::forward!(HashTable<CompilationCacheTable, CompilationCacheShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<CompilationCacheTable, CompilationCacheShape>::ENTRY_SIZE }, { HashTable::<CompilationCacheTable, CompilationCacheShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<EphemeronHashTable, EphemeronHashTableShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<NameDictionary, NameDictionaryShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE }, { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<NameToIndexHashTable, NameToIndexShape>::ENTRY_SIZE }, { HashTable::<NameToIndexHashTable, NameToIndexShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<NumberDictionary, NumberDictionaryShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<NumberDictionary, NumberDictionaryShape>::ENTRY_SIZE }, { HashTable::<NumberDictionary, NumberDictionaryShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<ObjectHashTable, ObjectHashTableShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ ENTRY_SIZE }, { ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<ObjectTwoHashTable, ObjectMultiHashTableShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape>::ENTRY_SIZE }, { ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ENTRY_SIZE }, { HashTable::<RegisteredSymbolTable, RegisteredSymbolTableShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<SimpleNameDictionary, SimpleNameDictionaryShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ENTRY_SIZE }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index::<{ HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ENTRY_SIZE }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<GlobalDictionary, GlobalDictionaryShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index_2::<{ HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE }, { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<ObjectHashSet, ObjectHashSetShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index_2::<{ HashTable::<ObjectHashSet, ObjectHashSetShape>::ENTRY_SIZE }, { HashTable::<ObjectHashSet, ObjectHashSetShape>::ELEMENTS_START_INDEX }>);
-rt::forward!(HashTable<StringSet, StringSetShape> as EntryToIndex: entry_to_index(entry: InternalIndex) -> i32 = Self::entry_to_index_2::<{ HashTable::<StringSet, StringSetShape>::ENTRY_SIZE }, { HashTable::<StringSet, StringSetShape>::ELEMENTS_START_INDEX }>);
 
 /// HashTableKey is an abstract superclass for virtual key behavior.
 #[repr(C)]
@@ -586,7 +590,7 @@ pub struct HashTableKeyVtable {
 
 pub static HASH_TABLE_KEY_VTABLE: rt::Const<(rt::VTable<HashTableKeyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HashTableKeyVtable {
         is_match: |p0, p1| rt::pure_virtual(),
         destroy: HashTableKey::destroy,
@@ -644,7 +648,7 @@ impl EphemeronHashTableShape {
 #[derive(Clone, Copy)]
 pub struct ObjectHashTableBase<Derived, Shape> {
     pub base: HashTable<Derived, Shape>,
-    pub _of: std::marker::PhantomData<(Derived, Shape)>,
+    pub _of: PhantomData<(Derived, Shape)>,
 }
 
 impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
@@ -809,13 +813,18 @@ impl EphemeronHashTable {
 
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: TaggedObject) {
+        // DCHECK_NE(get_read_only_roots().fixed_cow_array_map(), map());
+        // DCHECK(Is<EphemeronHashTable>(this));
+        rt::dcheck!(index >= 0);
+        // DCHECK_LT(static_cast<uint32_t>(index), this->ulength().value());
         <TaggedMember<Object>>::relaxed_store_no_write_barrier_object(
             (FixedArray::objects_mut(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             value,
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(this));
         WriteBarrier::for_ephemeron_hash_table(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             CompressedObjectSlot::from_tagged_impl(
                 (FixedArray::objects_mut(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                     .offset(index as isize)
@@ -828,13 +837,18 @@ impl EphemeronHashTable {
 
     #[inline]
     pub unsafe fn set_key_with_mode(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
+        // DCHECK_NE(get_read_only_roots().fixed_cow_array_map(), map());
+        // DCHECK(Is<EphemeronHashTable>(this));
+        rt::dcheck!(index >= 0);
+        // DCHECK_LT(static_cast<uint32_t>(index), this->ulength().value());
         <TaggedMember<Object>>::relaxed_store_no_write_barrier_object(
             (FixedArray::objects_mut(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             value,
         );
+        // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(this));
         WriteBarrier::for_ephemeron_hash_table(
-            <Tagged<Self>>::from_ptr(this),
+            Tagged::from_ptr(this),
             CompressedObjectSlot::from_tagged_impl(
                 (FixedArray::objects_mut(&raw mut (*this).base.base.base.base) as *mut TaggedMember<Object>)
                     .offset(index as isize)
@@ -850,7 +864,7 @@ impl HashTableBase {
     /// Returns the number of elements in the hash table.
     #[inline]
     pub unsafe fn number_of_elements(this: *const Self) -> u32 {
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             &raw const (*this).base.base,
             Self::NUMBER_OF_ELEMENTS_INDEX as u32,
         ))
@@ -860,7 +874,7 @@ impl HashTableBase {
     /// Returns the number of deleted elements in the hash table.
     #[inline]
     pub unsafe fn number_of_deleted_elements(this: *const Self) -> u32 {
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             &raw const (*this).base.base,
             Self::NUMBER_OF_DELETED_ELEMENTS_INDEX as u32,
         ))
@@ -870,7 +884,7 @@ impl HashTableBase {
     /// Returns the capacity of the hash table.
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> u32 {
-        cast::<TaggedObject, TaggedSmi, Smi, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
+        cast::<Smi, Object, _, TaggedSmi>(<TaggedArrayBase<FixedArray, Object>>::get(
             &raw const (*this).base.base,
             Self::CAPACITY_INDEX as u32,
         ))
@@ -911,7 +925,7 @@ impl HashTableBase {
         // See matching computation in HashTable::has_sufficient_capacity_to_add().
         // Must be kept in sync with CodeStubAssembler::hash_table_compute_capacity().
         let raw_cap = at_least_space_for.wrapping_add(at_least_space_for >> 1);
-        let capacity = bit_ceil::<u32>(raw_cap);
+        let capacity = bit_ceil(raw_cap);
         capacity.max(Self::MIN_CAPACITY)
     }
 
@@ -919,6 +933,7 @@ impl HashTableBase {
     /// added.
     #[inline]
     pub unsafe fn set_initial_number_of_elements(this: *mut Self, nof: i32) {
+        rt::dcheck!(Self::number_of_elements(this) == 0);
         <TaggedArrayBase<FixedArray, Object>>::set(
             &raw mut (*this).base.base,
             Self::NUMBER_OF_ELEMENTS_INDEX as u32,
@@ -955,7 +970,7 @@ impl<Derived: Copy, ShapeT: Copy> GetMap for HashTable<Derived, ShapeT> {
 impl NameToIndexHashTable {
     #[inline]
     pub unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> {
-        DirectHandle::<Map>::from_handle_read_only(RootsTable::name_to_index_hash_table_map(roots))
+        DirectHandle::from_handle_read_only(RootsTable::name_to_index_hash_table_map(roots))
     }
 }
 
@@ -964,7 +979,7 @@ rt::forward!(NameToIndexHashTable as GetMap: get_map(roots: *mut RootsTable) -> 
 impl RegisteredSymbolTable {
     #[inline]
     pub unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> {
-        DirectHandle::<Map>::from_handle_read_only(RootsTable::registered_symbol_table_map(roots))
+        DirectHandle::from_handle_read_only(RootsTable::registered_symbol_table_map(roots))
     }
 }
 
@@ -973,7 +988,7 @@ rt::forward!(RegisteredSymbolTable as GetMap: get_map(roots: *mut RootsTable) ->
 impl EphemeronHashTable {
     #[inline]
     pub unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map> {
-        Handle::<Map>::from_handle::<ReadOnly<Map>>(RootsTable::ephemeron_hash_table_map(roots))
+        Handle::from_handle(RootsTable::ephemeron_hash_table_map(roots))
     }
 }
 
@@ -981,28 +996,28 @@ pub trait Hash<T>: Sized {
     unsafe fn hash(roots: ReadOnlyRoots, key: T) -> u32;
 }
 
-impl<T: Copy, Derived: Copy, ShapeT: Copy, const N: bool, U: Copy, V: Copy> FindEntry<Isolate, T, N, U, V>
-    for HashTable<Derived, ShapeT>
+impl<T: Copy, Derived: Copy, ShapeT: Copy, const N: i32, const M: i32, const K: bool, U: Copy, V: Copy>
+    FindEntry<Isolate, T, N, M, K, U, V> for HashTable<Derived, ShapeT>
 where
-    Self: FirstProbe + EntryToIndex,
+    Self: FirstProbe,
     U: IsMatch<T>,
     V: Hash<T>,
 {
     #[inline(always)]
     unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: T) -> InternalIndex {
-        HashTable::<Derived, ShapeT>::find_entry::<T, N, U, V>(this, isolate, key)
+        HashTable::<Derived, ShapeT>::find_entry::<T, N, M, K, U, V>(this, isolate, key)
     }
 }
 
-impl<T: Copy, Derived: Copy, ShapeT: Copy, const N: bool, U: Copy> FindEntry<LocalIsolate, T, N, U, ()>
-    for HashTable<Derived, ShapeT>
+impl<T: Copy, Derived: Copy, ShapeT: Copy, const N: i32, const M: i32, const K: bool, U: Copy>
+    FindEntry<LocalIsolate, T, N, M, K, U, ()> for HashTable<Derived, ShapeT>
 where
-    Self: FirstProbe + EntryToIndex,
+    Self: FirstProbe,
     U: IsMatch<T> + Hash<T>,
 {
     #[inline(always)]
     unsafe fn find_entry(this: *mut Self, isolate: *mut LocalIsolate, key: T) -> InternalIndex {
-        HashTable::<Derived, ShapeT>::find_entry_local_isolate::<T, N, U>(this, isolate, key)
+        HashTable::<Derived, ShapeT>::find_entry_local_isolate::<T, N, M, K, U>(this, isolate, key)
     }
 }
 
@@ -1014,17 +1029,18 @@ pub trait FirstProbe: Sized {
     unsafe fn first_probe(hash: u32, size: u32) -> InternalIndex;
 }
 
-impl<Derived: Copy, ShapeT: Copy> FindInsertionEntry<Isolate> for HashTable<Derived, ShapeT>
+impl<Derived: Copy, ShapeT: Copy, const N: i32, const M: i32> FindInsertionEntry<Isolate, N, M>
+    for HashTable<Derived, ShapeT>
 where
-    Self: FirstProbe + EntryToIndex,
+    Self: FirstProbe,
 {
     #[inline(always)]
     unsafe fn find_insertion_entry(this: *mut Self, isolate: *mut Isolate, hash: u32) -> InternalIndex {
-        HashTable::<Derived, ShapeT>::find_insertion_entry(this, isolate, hash)
+        HashTable::<Derived, ShapeT>::find_insertion_entry::<N, M>(this, isolate, hash)
     }
 }
 
-rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as FindInsertionEntry<LocalIsolate>: find_insertion_entry(this: *mut Self, isolate: *mut LocalIsolate, hash: u32) -> InternalIndex = HashTable::<NameToIndexHashTable, NameToIndexShape>::find_insertion_entry_local_isolate);
+rt::forward!(HashTable<NameToIndexHashTable, NameToIndexShape> as FindInsertionEntry<LocalIsolate, 0, 0>: find_insertion_entry(this: *mut Self, isolate: *mut LocalIsolate, hash: u32) -> InternalIndex = Self::find_insertion_entry_local_isolate);
 
 pub trait Unwrap: Sized {
     unsafe fn unwrap(key: TaggedObject) -> TaggedObject;
@@ -1033,8 +1049,10 @@ pub trait Unwrap: Sized {
 impl ObjectHashSet {
     #[inline]
     pub unsafe fn has_with_hash(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>, hash: i32) -> bool {
-        HashTable::<Self, ObjectHashSetShape>::find_entry_read_only_roots::<
-            DirectHandle<Object>,
+        HashTable::find_entry_read_only_roots::<
+            _,
+            { HashTable::<Self, ObjectHashSetShape>::ENTRY_SIZE },
+            { HashTable::<Self, ObjectHashSetShape>::ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(this as *mut HashTable<Self, ObjectHashSetShape>, ReadOnlyRoots::from_isolate(isolate), key, hash)
@@ -1047,8 +1065,10 @@ impl ObjectHashSet {
         if !HeapObject::is_smi_object(hash) {
             return false;
         }
-        HashTable::<Self, ObjectHashSetShape>::find_entry_read_only_roots::<
-            DirectHandle<Object>,
+        HashTable::find_entry_read_only_roots::<
+            _,
+            { HashTable::<Self, ObjectHashSetShape>::ENTRY_SIZE },
+            { HashTable::<Self, ObjectHashSetShape>::ELEMENTS_START_INDEX },
             { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
             ObjectHashTableShapeBase,
         >(
@@ -1072,8 +1092,9 @@ rt::forward!(ObjectHashTableShapeBase as IsMatch<DirectHandle<Object>>: is_match
 
 impl RegisteredSymbolTableShape {
     #[inline]
+    // DCHECK(IsString(value));
     pub unsafe fn is_match(key: DirectHandle<String>, value: TaggedObject) -> bool {
-        String::equals(key.arrow().arrow().arrow(), cast::<TaggedObject, Tagged<String>, String, Object>(value))
+        String::equals(key.arrow().arrow().arrow(), cast::<String, Object, _, _>(value))
     }
 }
 
@@ -1091,7 +1112,7 @@ rt::forward!(RegisteredSymbolTableShape as Hash<DirectHandle<String>>: hash(root
 impl RegisteredSymbolTableShape {
     #[inline]
     pub unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
-        Name::ensure_hash(cast::<TaggedObject, Tagged<String>, String, Object>(object).arrow() as *mut Name)
+        Name::ensure_hash(cast::<String, Object, _, Tagged<String>>(object).arrow() as *mut Name)
     }
 }
 
@@ -1107,7 +1128,7 @@ rt::forward!(NameToIndexShape as IsMatch<Tagged<Name>>: is_match(key: Tagged<Nam
 impl NameToIndexShape {
     #[inline]
     pub unsafe fn hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 {
-        Name::hash(cast::<TaggedObject, Tagged<Name>, Name, Object>(other).arrow())
+        Name::hash(cast::<Name, Object, _, Tagged<Name>>(other).arrow())
     }
 }
 
@@ -1136,27 +1157,28 @@ impl ObjectHashTableShapeBase {
 
 rt::forward!(ObjectHashTableShapeBase as HashForObject: hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 = Self::hash_for_object);
 
-pub trait FindInsertionEntry<IsolateT>: Sized {
+pub trait FindInsertionEntry<IsolateT, const N: i32, const M: i32>: Sized {
     unsafe fn find_insertion_entry(this: *mut Self, isolate: *mut IsolateT, hash: u32) -> InternalIndex;
 }
 
 impl NameToIndexHashTable {
-    pub unsafe fn add<IsolateT: Copy>(
+    pub unsafe fn add<IsolateT: Copy, const N: i32, const M: i32>(
         isolate: *mut IsolateT,
         mut table: Handle<Self>,
         key: DirectHandle<Name>,
         index: i32,
     ) -> Handle<Self>
     where
-        HashTable<Self, NameToIndexShape>: Make<IsolateT, Self> + FindInsertionEntry<IsolateT>,
+        HashTable<Self, NameToIndexShape>: Make<IsolateT, Self> + FindInsertionEntry<IsolateT, N, M>,
     {
+        // DCHECK_GE(index, 0);
         // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         table =
             HashTable::<Self, NameToIndexShape>::ensure_capacity::<IsolateT>(isolate, table, 1, AllocationType::Young);
         let raw_table = table.deref();
         // Compute the key object.
-        let entry = <HashTable<Self, NameToIndexShape> as FindInsertionEntry<IsolateT>>::find_insertion_entry(
+        let entry = <HashTable<Self, NameToIndexShape> as FindInsertionEntry<IsolateT, N, M>>::find_insertion_entry(
             raw_table.arrow() as *mut HashTable<Self, NameToIndexShape>,
             isolate,
             Name::hash(key.arrow().arrow().arrow()),

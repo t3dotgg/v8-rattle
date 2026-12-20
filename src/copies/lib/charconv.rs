@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/__charconv/to_chars_base_10.h, third_party/libc++/src/include/__charconv/to_chars_integral.h, third_party/libc++/src/include/__charconv/traits.h
 
+use std::marker::PhantomData;
 use crate::lib::charconv::{
     TraitsBaseU32, TraitsBaseUsize, __append2_2, __append8_2, __base_10_u32_2, __base_10_u64_2, __complement,
     __complement_usize, __to_chars_result, to_chars_result,
@@ -94,7 +95,7 @@ pub unsafe fn to_chars_i32(__first: *mut i8, __last: *mut i8, __value: i32) -> t
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -104,7 +105,7 @@ pub unsafe fn to_chars_isize(__first: *mut i8, __last: *mut i8, __value: isize) 
         __first,
         __last,
         __value,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 
@@ -114,7 +115,7 @@ pub unsafe fn to_chars_u8(__first: *mut i8, __last: *mut i8, __value: u8) -> to_
         __first,
         __last,
         __value as u32,
-        false_type { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: PhantomData },
     ))
 }
 

@@ -4,6 +4,7 @@
 //
 // From src/trap-handler/handler-outside-posix.cc
 
+use std::ptr;
 use crate::imports::sigemptyset;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
@@ -76,7 +77,7 @@ impl RegisterDefaultTrapHandlerClosure {
 
 pub unsafe fn remove_trap_handler() {
     if *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() {
-        if rt::sigaction(OOB_SIGNAL, G_OLD_HANDLER.p() as *const rt::c_void, std::ptr::null_mut::<rt::c_void>()) == 0 {
+        if rt::sigaction(OOB_SIGNAL, G_OLD_HANDLER.p() as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0 {
             *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() = false;
         }
     }

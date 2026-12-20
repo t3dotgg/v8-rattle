@@ -5,11 +5,13 @@
 //
 // From src/compiler/operator.cc, src/compiler/operator.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::functional::equal_to;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::CharTraitsI8;
 use crate::src::base::flags::Flags;
-use crate::src::base::hashing::{BitEqualToF32, BitEqualToF64, BitHashF32, BitHashF64, hash, hash_combine};
+use crate::src::base::hashing::{BitEqualToF32, BitEqualToF64, BitHashF32, BitHashF64, hash, hash_combine_with_2_args};
 use crate::src::base::logging::{cmp_le_impl_usize, v8_fatal};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -108,15 +110,15 @@ impl Operator1<bool> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<bool> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<bool> { _empty: 0, _of: PhantomData }
+            .call_bool(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_bool(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<bool> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<bool> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -160,15 +162,15 @@ impl Operator1<*const i8> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<*const i8> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<*const i8> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_str(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<*const i8> { _empty: 0, _of: std::marker::PhantomData }.call_3::<i8>(*Self::parameter(this)),
+            hash::<*const i8> { _empty: 0, _of: PhantomData }.call_3::<i8>(*Self::parameter(this)),
         )
     }
 }
@@ -212,15 +214,15 @@ impl Operator1<*const CallDescriptor> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<*const CallDescriptor> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<*const CallDescriptor> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_call_descriptor(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<*const CallDescriptor> { _empty: 0, _of: std::marker::PhantomData }
+            hash::<*const CallDescriptor> { _empty: 0, _of: PhantomData }
                 .call_3::<CallDescriptor>(*Self::parameter(this)),
         )
     }
@@ -276,16 +278,15 @@ impl Operator1<*const ArrayType> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<*const ArrayType> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<*const ArrayType> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_array_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<*const ArrayType> { _empty: 0, _of: std::marker::PhantomData }
-                .call_3::<ArrayType>(*Self::parameter(this)),
+            hash::<*const ArrayType> { _empty: 0, _of: PhantomData }.call_3::<ArrayType>(*Self::parameter(this)),
         )
     }
 
@@ -340,7 +341,7 @@ impl Operator1<f64, OpEqualToF64, OpHashF64> {
 
     #[inline]
     pub unsafe fn hash_code_f64(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
             BitHashF64 { _empty: 0 }.call(*Self::parameter(this)),
         )
@@ -391,7 +392,7 @@ impl Operator1<f32, OpEqualToF32, OpHashF32> {
 
     #[inline]
     pub unsafe fn hash_code_f32(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
             BitHashF32 { _empty: 0 }.call(*Self::parameter(this)),
         )
@@ -470,8 +471,8 @@ impl Operator1<i32> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<i32> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
@@ -479,23 +480,23 @@ impl Operator1<i32> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<i32> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_i32(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_i32(*Self::parameter(this)),
+            hash::<i32> { _empty: 0, _of: PhantomData }.call_i32(*Self::parameter(this)),
         )
     }
 
     #[inline]
     pub unsafe fn hash_code_trap_id(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<i32> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -539,15 +540,15 @@ impl Operator1<isize> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<isize> { _empty: 0, _of: PhantomData }
+            .call_isize(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_isize(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<isize> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<isize> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -624,8 +625,8 @@ impl Operator1<u32> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<u32> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
@@ -633,23 +634,23 @@ impl Operator1<u32> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<u32> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_u32(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<u32> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 
     #[inline]
     pub unsafe fn hash_code_external_array_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_external_array_type(*Self::parameter(this)),
+            hash::<u32> { _empty: 0, _of: PhantomData }.call_external_array_type(*Self::parameter(this)),
         )
     }
 
@@ -710,15 +711,15 @@ impl Operator1<usize> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<usize> { _empty: 0, _of: PhantomData }
+            .call_usize(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_usize(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<usize> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -762,15 +763,15 @@ impl Operator1<AtomicMemoryOrder> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<u8> { _empty: 0, _of: PhantomData }
+            .call_2(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_atomic_memory_order(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<u8> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<u8> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -814,16 +815,15 @@ impl Operator1<BranchHint> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<BranchHint> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<BranchHint> { _empty: 0, _of: PhantomData }
+            .call_branch_hint(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_branch_hint(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<BranchHint> { _empty: 0, _of: std::marker::PhantomData }
-                .call_3::<BranchHint>(*Self::parameter(this)),
+            hash::<BranchHint> { _empty: 0, _of: PhantomData }.call_3::<BranchHint>(*Self::parameter(this)),
         )
     }
 }
@@ -867,15 +867,15 @@ impl Operator1<ConvertReceiverMode> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ConvertReceiverMode> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ConvertReceiverMode> { _empty: 0, _of: PhantomData }
+            .call_convert_receiver_mode(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_convert_receiver_mode(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ConvertReceiverMode> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<ConvertReceiverMode> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -919,15 +919,15 @@ impl Operator1<CreateArgumentsType> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateArgumentsType> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<CreateArgumentsType> { _empty: 0, _of: PhantomData }
+            .call_create_arguments_type(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_arguments_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateArgumentsType> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<CreateArgumentsType> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -971,16 +971,15 @@ impl Operator1<ElementsKind> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ElementsKind> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ElementsKind> { _empty: 0, _of: PhantomData }
+            .call_elements_kind(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_elements_kind(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ElementsKind> { _empty: 0, _of: std::marker::PhantomData }
-                .call_3::<ElementsKind>(*Self::parameter(this)),
+            hash::<ElementsKind> { _empty: 0, _of: PhantomData }.call_3::<ElementsKind>(*Self::parameter(this)),
         )
     }
 }
@@ -1024,15 +1023,15 @@ impl Operator1<ExternalReference> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ExternalReference> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ExternalReference> { _empty: 0, _of: PhantomData }
+            .call_external_reference(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_external_reference(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ExternalReference> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<ExternalReference> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1076,15 +1075,15 @@ impl Operator1<Float64> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<Float64> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<Float64> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_float64(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<Float64> { _empty: 0, _of: std::marker::PhantomData }.call_3::<Float64>(*Self::parameter(this)),
+            hash::<Float64> { _empty: 0, _of: PhantomData }.call_8(*Self::parameter(this)),
         )
     }
 }
@@ -1128,15 +1127,15 @@ impl Operator1FeedbackCell {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        HandleEqualTo::<FeedbackCell> { _empty: 0, _of: std::marker::PhantomData }
+        HandleEqualTo::<FeedbackCell> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_feedback_cell(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            HandleHash::<FeedbackCell> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            HandleHash::<FeedbackCell> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1180,15 +1179,15 @@ impl Operator1HeapObject {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        HandleEqualTo::<HeapObject> { _empty: 0, _of: std::marker::PhantomData }
+        HandleEqualTo::<HeapObject> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_heap_object(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            HandleHash::<HeapObject> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            HandleHash::<HeapObject> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1232,15 +1231,15 @@ impl Operator1<MachineRepresentation> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<MachineRepresentation> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<MachineRepresentation> { _empty: 0, _of: PhantomData }
+            .call_machine_representation(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_machine_representation(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<MachineRepresentation> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<MachineRepresentation> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1284,15 +1283,15 @@ impl Operator1<MachineType> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<MachineType> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<MachineType> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_machine_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<MachineType> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<MachineType> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1336,16 +1335,15 @@ impl Operator1<SilenceNanMode> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SilenceNanMode> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<SilenceNanMode> { _empty: 0, _of: PhantomData }
+            .call_silence_nan_mode(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_silence_nan_mode(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SilenceNanMode> { _empty: 0, _of: std::marker::PhantomData }
-                .call_3::<SilenceNanMode>(*Self::parameter(this)),
+            hash::<SilenceNanMode> { _empty: 0, _of: PhantomData }.call_3::<SilenceNanMode>(*Self::parameter(this)),
         )
     }
 }
@@ -1389,16 +1387,15 @@ impl Operator1<ZoneCompactSet<MapRef>> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ZoneCompactSet<MapRef>> { _empty: 0, _of: std::marker::PhantomData }
-            .call_4::<ZoneCompactSet<MapRef>, MapRef>(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ZoneCompactSet<MapRef>> { _empty: 0, _of: PhantomData }
+            .call_4(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_map_ref(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ZoneCompactSet<MapRef>> { _empty: 0, _of: std::marker::PhantomData }
-                .call_3::<MapRef>(*Self::parameter(this)),
+            hash::<ZoneCompactSet<MapRef>> { _empty: 0, _of: PhantomData }.call_3::<MapRef>(*Self::parameter(this)),
         )
     }
 }
@@ -1444,16 +1441,15 @@ impl Operator1<TransitionAndStoreElementParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TransitionAndStoreElementParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<TransitionAndStoreElementParameters> { _empty: 0, _of: PhantomData }
+            .call_transition_and_store_element_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_transition_and_store_element_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TransitionAndStoreElementParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call(*Self::parameter(this)),
+            hash::<TransitionAndStoreElementParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1502,15 +1498,18 @@ impl Operator1<TransitionAndStoreNonNumberElementParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TransitionAndStoreNonNumberElementParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<TransitionAndStoreNonNumberElementParameters> { _empty: 0, _of: PhantomData }
+            .call_transition_and_store_non_number_element_parameters(
+                Self::parameter(this),
+                Self::parameter(Self::cast(other)),
+            )
     }
 
     #[inline]
     pub unsafe fn hash_code_transition_and_store_non_number_element_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TransitionAndStoreNonNumberElementParameters> { _empty: 0, _of: std::marker::PhantomData }
+            hash::<TransitionAndStoreNonNumberElementParameters> { _empty: 0, _of: PhantomData }
                 .call(*Self::parameter(this)),
         )
     }
@@ -1560,15 +1559,18 @@ impl Operator1<TransitionAndStoreNumberElementParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TransitionAndStoreNumberElementParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<TransitionAndStoreNumberElementParameters> { _empty: 0, _of: PhantomData }
+            .call_transition_and_store_number_element_parameters(
+                *Self::parameter(this),
+                *Self::parameter(Self::cast(other)),
+            )
     }
 
     #[inline]
     pub unsafe fn hash_code_transition_and_store_number_element_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TransitionAndStoreNumberElementParameters> { _empty: 0, _of: std::marker::PhantomData }
+            hash::<TransitionAndStoreNumberElementParameters> { _empty: 0, _of: PhantomData }
                 .call(*Self::parameter(this)),
         )
     }
@@ -1613,15 +1615,15 @@ impl Operator1<AllocateParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AllocateParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<AllocateParameters> { _empty: 0, _of: PhantomData }
+            .call_allocate_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_allocate_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AllocateParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<AllocateParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1665,15 +1667,15 @@ impl Operator1<AssertNotNullParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AssertNotNullParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<AssertNotNullParameters> { _empty: 0, _of: PhantomData }
+            .call_assert_not_null_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_assert_not_null_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AssertNotNullParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<AssertNotNullParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -1717,15 +1719,15 @@ impl Operator1<AssertParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AssertParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<AssertParameters> { _empty: 0, _of: PhantomData }
+            .call_assert_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_assert_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AssertParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<AssertParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -1769,15 +1771,15 @@ impl Operator1<AtomicLoadParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AtomicLoadParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<AtomicLoadParameters> { _empty: 0, _of: PhantomData }
+            .call_atomic_load_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_atomic_load_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AtomicLoadParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<AtomicLoadParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1821,15 +1823,15 @@ impl Operator1<AtomicOpParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AtomicOpParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<AtomicOpParameters> { _empty: 0, _of: PhantomData }
+            .call_atomic_op_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_atomic_op_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AtomicOpParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<AtomicOpParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1873,15 +1875,15 @@ impl Operator1<AtomicStoreParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<AtomicStoreParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<AtomicStoreParameters> { _empty: 0, _of: PhantomData }
+            .call_atomic_store_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_atomic_store_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<AtomicStoreParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<AtomicStoreParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1925,15 +1927,15 @@ impl Operator1<BigIntOperationHint> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<BigIntOperationHint> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<BigIntOperationHint> { _empty: 0, _of: PhantomData }
+            .call_bigint_operation_hint(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_bigint_operation_hint(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<BigIntOperationHint> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<BigIntOperationHint> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -1977,16 +1979,15 @@ impl Operator1<BigIntOperationParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<BigIntOperationParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<BigIntOperationParameters> { _empty: 0, _of: PhantomData }
+            .call_bigint_operation_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_bigint_operation_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<BigIntOperationParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<BigIntOperationParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2030,15 +2031,15 @@ impl Operator1<BranchParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<BranchParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<BranchParameters> { _empty: 0, _of: PhantomData }
+            .call_branch_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_branch_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<BranchParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<BranchParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2082,16 +2083,15 @@ impl Operator1<CallForwardVarargsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CallForwardVarargsParameters> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<CallForwardVarargsParameters> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_call_forward_varargs_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CallForwardVarargsParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call(*Self::parameter(this)),
+            hash::<CallForwardVarargsParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -2135,15 +2135,15 @@ impl Operator1<CallParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CallParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call_2(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CallParameters> { _empty: 0, _of: PhantomData }
+            .call_3(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_call_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CallParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CallParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2187,15 +2187,15 @@ impl Operator1<CallRuntimeParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CallRuntimeParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CallRuntimeParameters> { _empty: 0, _of: PhantomData }
+            .call_call_runtime_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_call_runtime_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CallRuntimeParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CallRuntimeParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2239,15 +2239,15 @@ impl Operator1<CheckBoundsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckBoundsParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckBoundsParameters> { _empty: 0, _of: PhantomData }
+            .call_check_bounds_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_bounds_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckBoundsParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CheckBoundsParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2291,16 +2291,15 @@ impl Operator1<CheckFloat64HoleParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckFloat64HoleParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckFloat64HoleParameters> { _empty: 0, _of: PhantomData }
+            .call_check_float64_hole_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_float64_hole_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckFloat64HoleParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CheckFloat64HoleParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2344,15 +2343,15 @@ impl Operator1<CheckForMinusZeroMode> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckForMinusZeroMode> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<CheckForMinusZeroMode> { _empty: 0, _of: PhantomData }
+            .call_check_for_minus_zero_mode(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_for_minus_zero_mode(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckForMinusZeroMode> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<CheckForMinusZeroMode> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -2396,16 +2395,15 @@ impl Operator1<CheckHomomorphicParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckHomomorphicParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckHomomorphicParameters> { _empty: 0, _of: PhantomData }
+            .call_check_homomorphic_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_homomorphic_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckHomomorphicParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CheckHomomorphicParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2449,15 +2447,15 @@ impl Operator1<CheckIfParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckIfParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckIfParameters> { _empty: 0, _of: PhantomData }
+            .call_check_if_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_if_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckIfParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CheckIfParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2501,15 +2499,15 @@ impl Operator1<CheckMapsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckMapsParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckMapsParameters> { _empty: 0, _of: PhantomData }
+            .call_check_maps_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_maps_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckMapsParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CheckMapsParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2553,15 +2551,15 @@ impl Operator1<CheckMinusZeroParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckMinusZeroParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckMinusZeroParameters> { _empty: 0, _of: PhantomData }
+            .call_check_minus_zero_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_minus_zero_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckMinusZeroParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CheckMinusZeroParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2605,15 +2603,15 @@ impl Operator1<CheckParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckParameters> { _empty: 0, _of: PhantomData }
+            .call_check_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CheckParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2657,16 +2655,15 @@ impl Operator1<CheckTaggedInputParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CheckTaggedInputParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CheckTaggedInputParameters> { _empty: 0, _of: PhantomData }
+            .call_check_tagged_input_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_check_tagged_input_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CheckTaggedInputParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CheckTaggedInputParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2710,15 +2707,15 @@ impl Operator1<CloneObjectParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CloneObjectParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CloneObjectParameters> { _empty: 0, _of: PhantomData }
+            .call_clone_object_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_clone_object_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CloneObjectParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CloneObjectParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2764,16 +2761,15 @@ impl Operator1<ConstructForwardVarargsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ConstructForwardVarargsParameters> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<ConstructForwardVarargsParameters> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_construct_forward_varargs_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ConstructForwardVarargsParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call(*Self::parameter(this)),
+            hash::<ConstructForwardVarargsParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -2817,15 +2813,15 @@ impl Operator1<ConstructParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ConstructParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ConstructParameters> { _empty: 0, _of: PhantomData }
+            .call_construct_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_construct_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ConstructParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ConstructParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2869,15 +2865,15 @@ impl Operator1<ContextAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ContextAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ContextAccess> { _empty: 0, _of: PhantomData }
+            .call_context_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_context_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ContextAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ContextAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2923,16 +2919,15 @@ impl Operator1<CreateArrayIteratorParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateArrayIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateArrayIteratorParameters> { _empty: 0, _of: PhantomData }
+            .call_create_array_iterator_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_array_iterator_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateArrayIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CreateArrayIteratorParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -2976,15 +2971,15 @@ impl Operator1<CreateArrayParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateArrayParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateArrayParameters> { _empty: 0, _of: PhantomData }
+            .call_create_array_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_array_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateArrayParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CreateArrayParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3030,16 +3025,15 @@ impl Operator1<CreateBoundFunctionParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateBoundFunctionParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateBoundFunctionParameters> { _empty: 0, _of: PhantomData }
+            .call_create_bound_function_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_bound_function_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateBoundFunctionParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CreateBoundFunctionParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3085,16 +3079,15 @@ impl Operator1<CreateCollectionIteratorParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateCollectionIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateCollectionIteratorParameters> { _empty: 0, _of: PhantomData }
+            .call_create_collection_iterator_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_collection_iterator_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateCollectionIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CreateCollectionIteratorParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3140,16 +3133,15 @@ impl Operator1<CreateFunctionContextParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateFunctionContextParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateFunctionContextParameters> { _empty: 0, _of: PhantomData }
+            .call_create_function_context_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_function_context_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateFunctionContextParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CreateFunctionContextParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3195,16 +3187,15 @@ impl Operator1<CreateGeneratorObjectParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateGeneratorObjectParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateGeneratorObjectParameters> { _empty: 0, _of: PhantomData }
+            .call_create_generator_object_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_generator_object_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateGeneratorObjectParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<CreateGeneratorObjectParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3248,15 +3239,15 @@ impl Operator1<CreateLiteralParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<CreateLiteralParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<CreateLiteralParameters> { _empty: 0, _of: PhantomData }
+            .call_create_literal_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_create_literal_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<CreateLiteralParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<CreateLiteralParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3302,16 +3293,15 @@ impl Operator1<DefineNamedOwnPropertyParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<DefineNamedOwnPropertyParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<DefineNamedOwnPropertyParameters> { _empty: 0, _of: PhantomData }
+            .call_define_named_own_property_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_define_named_own_property_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<DefineNamedOwnPropertyParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<DefineNamedOwnPropertyParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3355,15 +3345,15 @@ impl Operator1<DeoptimizeParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<DeoptimizeParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<DeoptimizeParameters> { _empty: 0, _of: PhantomData }
+            .call_deoptimize_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_deoptimize_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<DeoptimizeParameters> { _empty: 0, _of: std::marker::PhantomData }.call_5(Self::parameter(this)),
+            hash::<DeoptimizeParameters> { _empty: 0, _of: PhantomData }.call_5(Self::parameter(this)),
         )
     }
 }
@@ -3407,15 +3397,15 @@ impl Operator1<ElementAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ElementAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ElementAccess> { _empty: 0, _of: PhantomData }
+            .call_element_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_element_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ElementAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ElementAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3459,15 +3449,15 @@ impl Operator1<ElementsTransition> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ElementsTransition> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ElementsTransition> { _empty: 0, _of: PhantomData }
+            .call_elements_transition(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_elements_transition(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ElementsTransition> { _empty: 0, _of: std::marker::PhantomData }.call_5(Self::parameter(this)),
+            hash::<ElementsTransition> { _empty: 0, _of: PhantomData }.call_5(Self::parameter(this)),
         )
     }
 }
@@ -3513,16 +3503,15 @@ impl Operator1<ElementsTransitionWithMultipleSources> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ElementsTransitionWithMultipleSources> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ElementsTransitionWithMultipleSources> { _empty: 0, _of: PhantomData }
+            .call_elements_transition_with_multiple_sources(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_elements_transition_with_multiple_sources(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ElementsTransitionWithMultipleSources> { _empty: 0, _of: std::marker::PhantomData }
-                .call_5(Self::parameter(this)),
+            hash::<ElementsTransitionWithMultipleSources> { _empty: 0, _of: PhantomData }.call_5(Self::parameter(this)),
         )
     }
 }
@@ -3566,15 +3555,15 @@ impl Operator1<EmbeddedHintParameter> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<EmbeddedHintParameter> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<EmbeddedHintParameter> { _empty: 0, _of: PhantomData }
+            .call_embedded_hint_parameter(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_embedded_hint_parameter(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<EmbeddedHintParameter> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<EmbeddedHintParameter> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3618,16 +3607,15 @@ impl Operator1<ExitMachineGraphParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ExitMachineGraphParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ExitMachineGraphParameters> { _empty: 0, _of: PhantomData }
+            .call_exit_machine_graph_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_exit_machine_graph_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ExitMachineGraphParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<ExitMachineGraphParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3671,15 +3659,15 @@ impl Operator1<FastApiCallParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<FastApiCallParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<FastApiCallParameters> { _empty: 0, _of: PhantomData }
+            .call_fast_api_call_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_fast_api_call_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<FastApiCallParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<FastApiCallParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3723,15 +3711,15 @@ impl Operator1<FeedbackParameter> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<FeedbackParameter> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<FeedbackParameter> { _empty: 0, _of: PhantomData }
+            .call_feedback_parameter(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_feedback_parameter(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<FeedbackParameter> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<FeedbackParameter> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3775,15 +3763,15 @@ impl Operator1<FeedbackSource> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<FeedbackSource> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<FeedbackSource> { _empty: 0, _of: PhantomData }
+            .call_feedback_source(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_feedback_source(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<FeedbackSource> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<FeedbackSource> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3827,15 +3815,15 @@ impl Operator1<FieldAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<FieldAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<FieldAccess> { _empty: 0, _of: PhantomData }
+            .call_field_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_field_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<FieldAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<FieldAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 
@@ -3885,15 +3873,15 @@ impl Operator1<ForInParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ForInParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ForInParameters> { _empty: 0, _of: PhantomData }
+            .call_for_in_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_for_in_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ForInParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ForInParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3937,15 +3925,15 @@ impl Operator1<ForOfNextParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ForOfNextParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ForOfNextParameters> { _empty: 0, _of: PhantomData }
+            .call_for_of_next_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_for_of_next_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ForOfNextParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ForOfNextParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -3989,15 +3977,15 @@ impl Operator1<FrameStateInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<FrameStateInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<FrameStateInfo> { _empty: 0, _of: PhantomData }
+            .call_frame_state_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_frame_state_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<FrameStateInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<FrameStateInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4041,15 +4029,15 @@ impl Operator1<GetIteratorParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<GetIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<GetIteratorParameters> { _empty: 0, _of: PhantomData }
+            .call_get_iterator_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_get_iterator_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<GetIteratorParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<GetIteratorParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4093,16 +4081,15 @@ impl Operator1<GetTemplateObjectParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<GetTemplateObjectParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<GetTemplateObjectParameters> { _empty: 0, _of: PhantomData }
+            .call_get_template_object_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_get_template_object_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<GetTemplateObjectParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<GetTemplateObjectParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4146,16 +4133,15 @@ impl Operator1<GrowFastElementsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<GrowFastElementsParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<GrowFastElementsParameters> { _empty: 0, _of: PhantomData }
+            .call_grow_fast_elements_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_grow_fast_elements_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<GrowFastElementsParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<GrowFastElementsParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4199,15 +4185,15 @@ impl Operator1<IfValueParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<IfValueParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<IfValueParameters> { _empty: 0, _of: PhantomData }
+            .call_if_value_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_if_value_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<IfValueParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<IfValueParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4251,15 +4237,15 @@ impl Operator1<JSWasmCallParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<JSWasmCallParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<JSWasmCallParameters> { _empty: 0, _of: PhantomData }
+            .call_js_wasm_call_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_js_wasm_call_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<JSWasmCallParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<JSWasmCallParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4305,16 +4291,15 @@ impl Operator1<LoadDictionaryFieldParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<LoadDictionaryFieldParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<LoadDictionaryFieldParameters> { _empty: 0, _of: PhantomData }
+            .call_load_dictionary_field_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_load_dictionary_field_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<LoadDictionaryFieldParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<LoadDictionaryFieldParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4358,15 +4343,15 @@ impl Operator1<LoadGlobalParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<LoadGlobalParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<LoadGlobalParameters> { _empty: 0, _of: PhantomData }
+            .call_load_global_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_load_global_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<LoadGlobalParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<LoadGlobalParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4410,15 +4395,15 @@ impl Operator1<LoadLaneParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<LoadLaneParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<LoadLaneParameters> { _empty: 0, _of: PhantomData }
+            .call_load_lane_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_load_lane_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<LoadLaneParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<LoadLaneParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -4462,15 +4447,15 @@ impl Operator1<LoadTransformParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<LoadTransformParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<LoadTransformParameters> { _empty: 0, _of: PhantomData }
+            .call_load_transform_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_load_transform_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<LoadTransformParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<LoadTransformParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -4514,16 +4499,15 @@ impl Operator1<LoadTrustedPointerParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<LoadTrustedPointerParameters> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<LoadTrustedPointerParameters> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_load_trusted_pointer_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<LoadTrustedPointerParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<LoadTrustedPointerParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4567,15 +4551,15 @@ impl Operator1<NamedAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<NamedAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<NamedAccess> { _empty: 0, _of: PhantomData }
+            .call_named_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_named_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<NamedAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<NamedAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4621,16 +4605,15 @@ impl Operator1<NewArgumentsElementsParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<NewArgumentsElementsParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<NewArgumentsElementsParameters> { _empty: 0, _of: PhantomData }
+            .call_new_arguments_elements_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_new_arguments_elements_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<NewArgumentsElementsParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<NewArgumentsElementsParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4674,15 +4657,15 @@ impl Operator1<NumberOperationHint> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<NumberOperationHint> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<NumberOperationHint> { _empty: 0, _of: PhantomData }
+            .call_number_operation_hint(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_number_operation_hint(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<NumberOperationHint> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<NumberOperationHint> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -4726,16 +4709,15 @@ impl Operator1<NumberOperationParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<NumberOperationParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<NumberOperationParameters> { _empty: 0, _of: PhantomData }
+            .call_number_operation_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_number_operation_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<NumberOperationParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<NumberOperationParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4779,15 +4761,15 @@ impl Operator1<ObjectAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ObjectAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ObjectAccess> { _empty: 0, _of: PhantomData }
+            .call_object_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_object_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ObjectAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ObjectAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4831,15 +4813,15 @@ impl Operator1<ObjectStateInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ObjectStateInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ObjectStateInfo> { _empty: 0, _of: PhantomData }
+            .call_object_state_info(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_object_state_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ObjectStateInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ObjectStateInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4883,15 +4865,15 @@ impl Operator1<ParameterInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ParameterInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<ParameterInfo> { _empty: 0, _of: PhantomData }
+            .call_parameter_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_parameter_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ParameterInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<ParameterInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4935,15 +4917,15 @@ impl Operator1<PropertyAccess> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<PropertyAccess> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<PropertyAccess> { _empty: 0, _of: PhantomData }
+            .call_property_access(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_property_access(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<PropertyAccess> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<PropertyAccess> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -4987,15 +4969,15 @@ impl Operator1<RegionObservability> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<RegionObservability> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<RegionObservability> { _empty: 0, _of: PhantomData }
+            .call_region_observability(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_region_observability(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<RegionObservability> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<RegionObservability> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5039,16 +5021,15 @@ impl Operator1<RelocatablePtrConstantInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<RelocatablePtrConstantInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<RelocatablePtrConstantInfo> { _empty: 0, _of: PhantomData }
+            .call_relocatable_ptr_constant_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_relocatable_ptr_constant_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<RelocatablePtrConstantInfo> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<RelocatablePtrConstantInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5092,15 +5073,15 @@ impl Operator1<SLVerifierHintParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SLVerifierHintParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<SLVerifierHintParameters> { _empty: 0, _of: PhantomData }
+            .call_sl_verifier_hint_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_sl_verifier_hint_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SLVerifierHintParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<SLVerifierHintParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5144,15 +5125,15 @@ impl Operator1<ScopeInfoRef> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ScopeInfoRef> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ScopeInfoRef> { _empty: 0, _of: PhantomData }
+            .call_scope_info_ref(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_scope_info_ref(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ScopeInfoRef> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<ScopeInfoRef> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5196,15 +5177,15 @@ impl Operator1<SelectParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SelectParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<SelectParameters> { _empty: 0, _of: PhantomData }
+            .call_select_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_select_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SelectParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<SelectParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5250,16 +5231,15 @@ impl Operator1<SetPrototypePropertiesParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SetPrototypePropertiesParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<SetPrototypePropertiesParameters> { _empty: 0, _of: PhantomData }
+            .call_set_prototype_properties_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_set_prototype_properties_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SetPrototypePropertiesParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<SetPrototypePropertiesParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5303,15 +5283,15 @@ impl Operator1<SharedFunctionInfoRef> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SharedFunctionInfoRef> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<SharedFunctionInfoRef> { _empty: 0, _of: PhantomData }
+            .call_shared_function_info_ref(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_shared_function_info_ref(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SharedFunctionInfoRef> { _empty: 0, _of: std::marker::PhantomData }.call_7(Self::parameter(this)),
+            hash::<SharedFunctionInfoRef> { _empty: 0, _of: PhantomData }.call_7(Self::parameter(this)),
         )
     }
 
@@ -5370,15 +5350,15 @@ impl Operator1<ShiftKind> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ShiftKind> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ShiftKind> { _empty: 0, _of: PhantomData }
+            .call_shift_kind(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_shift_kind(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ShiftKind> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<ShiftKind> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5422,15 +5402,15 @@ impl Operator1<S128ImmediateParameter> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<S128ImmediateParameter> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<S128ImmediateParameter> { _empty: 0, _of: PhantomData }
+            .call_s128_immediate_parameter(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_s128_immediate_parameter(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<S128ImmediateParameter> { _empty: 0, _of: std::marker::PhantomData }
+            hash::<S128ImmediateParameter> { _empty: 0, _of: PhantomData }
                 .call_s128_immediate_parameter(Self::parameter(this)),
         )
     }
@@ -5490,15 +5470,15 @@ impl Operator1<SparseInputMask> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SparseInputMask> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<SparseInputMask> { _empty: 0, _of: PhantomData }
+            .call_sparse_input_mask(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_sparse_input_mask(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SparseInputMask> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<SparseInputMask> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5544,16 +5524,15 @@ impl Operator1<SpeculativeBigIntAsNParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<SpeculativeBigIntAsNParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<SpeculativeBigIntAsNParameters> { _empty: 0, _of: PhantomData }
+            .call_speculative_bigint_as_n_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_speculative_bigint_as_n_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<SpeculativeBigIntAsNParameters> { _empty: 0, _of: std::marker::PhantomData }
-                .call_2(Self::parameter(this)),
+            hash::<SpeculativeBigIntAsNParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5597,15 +5576,15 @@ impl Operator1<StackCheckKind> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StackCheckKind> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<StackCheckKind> { _empty: 0, _of: PhantomData }
+            .call_stack_check_kind(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_stack_check_kind(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StackCheckKind> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<StackCheckKind> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5649,15 +5628,15 @@ impl Operator1<StackSlotRepresentation> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StackSlotRepresentation> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<StackSlotRepresentation> { _empty: 0, _of: PhantomData }
+            .call_stack_slot_representation(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_stack_slot_representation(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StackSlotRepresentation> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<StackSlotRepresentation> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5701,15 +5680,15 @@ impl Operator1<StoreGlobalParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StoreGlobalParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<StoreGlobalParameters> { _empty: 0, _of: PhantomData }
+            .call_store_global_parameters(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_store_global_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StoreGlobalParameters> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<StoreGlobalParameters> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -5753,15 +5732,15 @@ impl Operator1<StoreLaneParameters> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StoreLaneParameters> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<StoreLaneParameters> { _empty: 0, _of: PhantomData }
+            .call_store_lane_parameters(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_store_lane_parameters(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StoreLaneParameters> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<StoreLaneParameters> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5805,15 +5784,15 @@ impl Operator1<StorePairRepresentation> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StorePairRepresentation> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<StorePairRepresentation> { _empty: 0, _of: PhantomData }
+            .call_store_pair_representation(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_store_pair_representation(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StorePairRepresentation> { _empty: 0, _of: std::marker::PhantomData }
+            hash::<StorePairRepresentation> { _empty: 0, _of: PhantomData }
                 .call_store_pair_representation(Self::parameter(this)),
         )
     }
@@ -5858,15 +5837,15 @@ impl Operator1<StoreRepresentation> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<StoreRepresentation> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<StoreRepresentation> { _empty: 0, _of: PhantomData }
+            .call_store_representation(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_store_representation(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<StoreRepresentation> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<StoreRepresentation> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5910,15 +5889,15 @@ impl Operator1<ToObjectMode> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ToObjectMode> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<ToObjectMode> { _empty: 0, _of: PhantomData }
+            .call_to_object_mode(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_to_object_mode(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ToObjectMode> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<ToObjectMode> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -5962,15 +5941,15 @@ impl Operator1<TruncateKind> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TruncateKind> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<TruncateKind> { _empty: 0, _of: PhantomData }
+            .call_truncate_kind(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_truncate_kind(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TruncateKind> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<TruncateKind> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -6014,15 +5993,15 @@ impl Operator1<Type> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<Type> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<Type> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<Type> { _empty: 0, _of: std::marker::PhantomData }.call(*Self::parameter(this)),
+            hash::<Type> { _empty: 0, _of: PhantomData }.call(*Self::parameter(this)),
         )
     }
 }
@@ -6066,15 +6045,15 @@ impl Operator1<TypedObjectStateInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TypedObjectStateInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<TypedObjectStateInfo> { _empty: 0, _of: PhantomData }
+            .call_typed_object_state_info(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_typed_object_state_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TypedObjectStateInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<TypedObjectStateInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6118,15 +6097,15 @@ impl Operator1<TypedStateValueInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<TypedStateValueInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<TypedStateValueInfo> { _empty: 0, _of: PhantomData }
+            .call_typed_state_value_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_typed_state_value_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<TypedStateValueInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<TypedStateValueInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6170,15 +6149,15 @@ impl Operator1<UseInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<UseInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<UseInfo> { _empty: 0, _of: PhantomData }
+            .call_use_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_use_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<UseInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<UseInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6222,15 +6201,15 @@ impl Operator1<WasmElementInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<WasmElementInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<WasmElementInfo> { _empty: 0, _of: PhantomData }
+            .call_wasm_element_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_wasm_element_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<WasmElementInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<WasmElementInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6274,15 +6253,15 @@ impl Operator1<WasmFieldInfo> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<WasmFieldInfo> { _empty: 0, _of: std::marker::PhantomData }
-            .call(Self::parameter(this), Self::parameter(Self::cast(other)))
+        equal_to::<WasmFieldInfo> { _empty: 0, _of: PhantomData }
+            .call_wasm_field_info(Self::parameter(this), Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_wasm_field_info(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<WasmFieldInfo> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<WasmFieldInfo> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6326,15 +6305,15 @@ impl Operator1<WasmTypeCheckConfig> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<WasmTypeCheckConfig> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
+        equal_to::<WasmTypeCheckConfig> { _empty: 0, _of: PhantomData }
+            .call_wasm_type_check_config(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_wasm_type_check_config(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<WasmTypeCheckConfig> { _empty: 0, _of: std::marker::PhantomData }.call_2(Self::parameter(this)),
+            hash::<WasmTypeCheckConfig> { _empty: 0, _of: PhantomData }.call_2(Self::parameter(this)),
         )
     }
 }
@@ -6378,15 +6357,15 @@ impl Operator1<ValueType> {
         if Operator::opcode(this as *const Operator) != Operator::opcode(other) {
             return false;
         }
-        equal_to::<ValueType> { _empty: 0, _of: std::marker::PhantomData }
+        equal_to::<ValueType> { _empty: 0, _of: PhantomData }
             .call(*Self::parameter(this), *Self::parameter(Self::cast(other)))
     }
 
     #[inline]
     pub unsafe fn hash_code_value_type(this: *const Self) -> usize {
-        hash_combine::<u16, usize, u16, usize>(
+        hash_combine_with_2_args::<u16, usize, usize>(
             Operator::opcode(this as *const Operator),
-            hash::<ValueType> { _empty: 0, _of: std::marker::PhantomData }.call_3::<ValueType>(*Self::parameter(this)),
+            hash::<ValueType> { _empty: 0, _of: PhantomData }.call_3::<ValueType>(*Self::parameter(this)),
         )
     }
 }
@@ -6395,7 +6374,7 @@ impl Operator1<ValueType> {
 /// type {T} with the proper default equality and hashing functions.
 pub static OPERATOR1_BOOL_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<bool>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<bool, OpEqualTo<bool>, OpHash<bool>> {
         destroy: <Operator1<bool>>::destroy_bool,
         delete: |p0| unsafe {
@@ -6404,19 +6383,17 @@ pub static OPERATOR1_BOOL_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<bool>>,)
         },
         equals: <Operator1<bool>>::equals_bool,
         hash_code: <Operator1<bool>>::hash_code_bool,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<bool>>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<bool>>::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_STR_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<*const i8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<*const i8, OpEqualTo<*const i8>, OpHash<*const i8>> {
         destroy: <Operator1<*const i8>>::destroy_str,
         delete: |p0| unsafe {
@@ -6426,19 +6403,19 @@ pub static OPERATOR1_STR_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<*const i8
         equals: <Operator1<*const i8>>::equals_str,
         hash_code: <Operator1<*const i8>>::hash_code_str,
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<*const i8>>::print_to_impl_ostream_3::<CharTraitsI8>(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_to_impl_ostream_3::<CharTraitsI8>(p0, p1, PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<*const i8>>::print_parameter_ostream_3::<CharTraitsI8>(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_3::<CharTraitsI8>(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CALL_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<*const CallDescriptor>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             *const CallDescriptor,
             OpEqualTo<*const CallDescriptor>,
@@ -6455,16 +6432,16 @@ pub static OPERATOR1_CALL_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<Operator1Vtab
                 <Operator1<*const CallDescriptor>>::print_to_impl_call_descriptor(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<*const CallDescriptor>>::print_parameter_ostream_4(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream_4(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ARRAY_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<*const ArrayType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<*const ArrayType, OpEqualTo<*const ArrayType>, OpHash<*const ArrayType>> {
             destroy: <Operator1<*const ArrayType>>::destroy_array_type,
             delete: |p0| unsafe {
@@ -6477,16 +6454,16 @@ pub static OPERATOR1_ARRAY_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<*c
                 <Operator1<*const ArrayType>>::print_to_impl_array_type(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<*const ArrayType>>::print_parameter_ostream_4(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream_4(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_F64_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<f64, OpEqualToF64, OpHashF64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<f64, OpEqualToF64, OpHashF64> {
             destroy: Operator1::<f64, OpEqualToF64, OpHashF64>::destroy_f64,
             delete: |p0| unsafe {
@@ -6499,23 +6476,19 @@ pub static OPERATOR1_F64_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<f64, OpEq
             equals: Operator1::<f64, OpEqualToF64, OpHashF64>::equals_f64,
             hash_code: Operator1::<f64, OpEqualToF64, OpHashF64>::hash_code_f64,
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::<f64, OpEqualToF64, OpHashF64>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::<f64, OpEqualToF64, OpHashF64>::print_parameter_ostream_2(
-                    p0,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_F32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<f32, OpEqualToF32, OpHashF32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<f32, OpEqualToF32, OpHashF32> {
             destroy: Operator1::<f32, OpEqualToF32, OpHashF32>::destroy_f32,
             delete: |p0| unsafe {
@@ -6528,22 +6501,18 @@ pub static OPERATOR1_F32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<f32, OpEq
             equals: Operator1::<f32, OpEqualToF32, OpHashF32>::equals_f32,
             hash_code: Operator1::<f32, OpEqualToF32, OpHashF32>::hash_code_f32,
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::<f32, OpEqualToF32, OpHashF32>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::<f32, OpEqualToF32, OpHashF32>::print_parameter_ostream_2(
-                    p0,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_I32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<i32, OpEqualTo<i32>, OpHash<i32>> {
         destroy: <Operator1<i32>>::destroy_i32,
         delete: |p0| unsafe {
@@ -6552,19 +6521,17 @@ pub static OPERATOR1_I32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<i32>>,)> 
         },
         equals: <Operator1<i32>>::equals_i32,
         hash_code: <Operator1<i32>>::hash_code_i32,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<i32>>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<i32>>::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_ISIZE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<isize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<isize, OpEqualTo<isize>, OpHash<isize>> {
         destroy: <Operator1<isize>>::destroy_isize,
         delete: |p0| unsafe {
@@ -6573,19 +6540,17 @@ pub static OPERATOR1_ISIZE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<isize>>
         },
         equals: <Operator1<isize>>::equals_isize,
         hash_code: <Operator1<isize>>::hash_code_isize,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<isize>>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<isize>>::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_U32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<u32, OpEqualTo<u32>, OpHash<u32>> {
         destroy: <Operator1<u32>>::destroy_u32,
         delete: |p0| unsafe {
@@ -6594,19 +6559,17 @@ pub static OPERATOR1_U32_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<u32>>,)> 
         },
         equals: <Operator1<u32>>::equals_u32,
         hash_code: <Operator1<u32>>::hash_code_u32,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<u32>>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<u32>>::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_USIZE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<usize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<usize, OpEqualTo<usize>, OpHash<usize>> {
         destroy: <Operator1<usize>>::destroy_usize,
         delete: |p0| unsafe {
@@ -6615,20 +6578,18 @@ pub static OPERATOR1_USIZE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<usize>>
         },
         equals: <Operator1<usize>>::equals_usize,
         hash_code: <Operator1<usize>>::hash_code_usize,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<usize>>::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream_2(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<usize>>::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream_2(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_ATOMIC_MEMORY_ORDER_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AtomicMemoryOrder>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<AtomicMemoryOrder, OpEqualTo<AtomicMemoryOrder>, OpHash<AtomicMemoryOrder>> {
             destroy: <Operator1<AtomicMemoryOrder>>::destroy_atomic_memory_order,
             delete: |p0| unsafe {
@@ -6637,20 +6598,16 @@ pub static OPERATOR1_ATOMIC_MEMORY_ORDER_VTABLE: rt::Const<(rt::VTable<Operator1
             },
             equals: <Operator1<AtomicMemoryOrder>>::equals_atomic_memory_order,
             hash_code: <Operator1<AtomicMemoryOrder>>::hash_code_atomic_memory_order,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AtomicMemoryOrder>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AtomicMemoryOrder>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_BRANCH_HINT_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<BranchHint>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<BranchHint, OpEqualTo<BranchHint>, OpHash<BranchHint>> {
             destroy: <Operator1<BranchHint>>::destroy_branch_hint,
             delete: |p0| unsafe {
@@ -6659,20 +6616,16 @@ pub static OPERATOR1_BRANCH_HINT_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<B
             },
             equals: <Operator1<BranchHint>>::equals_branch_hint,
             hash_code: <Operator1<BranchHint>>::hash_code_branch_hint,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<BranchHint>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<BranchHint>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CONVERT_RECEIVER_MODE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ConvertReceiverMode>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ConvertReceiverMode, OpEqualTo<ConvertReceiverMode>, OpHash<ConvertReceiverMode>> {
             destroy: <Operator1<ConvertReceiverMode>>::destroy_convert_receiver_mode,
             delete: |p0| unsafe {
@@ -6681,20 +6634,16 @@ pub static OPERATOR1_CONVERT_RECEIVER_MODE_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<ConvertReceiverMode>>::equals_convert_receiver_mode,
             hash_code: <Operator1<ConvertReceiverMode>>::hash_code_convert_receiver_mode,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ConvertReceiverMode>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ConvertReceiverMode>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CREATE_ARGUMENTS_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CreateArgumentsType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<CreateArgumentsType, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>> {
             destroy: <Operator1<CreateArgumentsType>>::destroy_create_arguments_type,
             delete: |p0| unsafe {
@@ -6703,20 +6652,16 @@ pub static OPERATOR1_CREATE_ARGUMENTS_TYPE_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<CreateArgumentsType>>::equals_create_arguments_type,
             hash_code: <Operator1<CreateArgumentsType>>::hash_code_create_arguments_type,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CreateArgumentsType>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CreateArgumentsType>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ELEMENTS_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ElementsKind>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ElementsKind, OpEqualTo<ElementsKind>, OpHash<ElementsKind>> {
             destroy: <Operator1<ElementsKind>>::destroy_elements_kind,
             delete: |p0| unsafe {
@@ -6725,20 +6670,16 @@ pub static OPERATOR1_ELEMENTS_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable
             },
             equals: <Operator1<ElementsKind>>::equals_elements_kind,
             hash_code: <Operator1<ElementsKind>>::hash_code_elements_kind,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ElementsKind>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ElementsKind>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_EXTERNAL_ARRAY_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<u32, OpEqualTo<u32>, OpHash<u32>> {
             destroy: <Operator1<u32>>::destroy_external_array_type,
             delete: |p0| unsafe {
@@ -6753,14 +6694,14 @@ pub static OPERATOR1_EXTERNAL_ARRAY_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1
             print_parameter: |p0, p1, p2| unsafe {
                 <Operator1<u32>>::print_parameter_external_array_type(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_EXTERNAL_REFERENCE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ExternalReference>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ExternalReference, OpEqualTo<ExternalReference>, OpHash<ExternalReference>> {
             destroy: <Operator1<ExternalReference>>::destroy_external_reference,
             delete: |p0| unsafe {
@@ -6769,20 +6710,16 @@ pub static OPERATOR1_EXTERNAL_REFERENCE_VTABLE: rt::Const<(rt::VTable<Operator1V
             },
             equals: <Operator1<ExternalReference>>::equals_external_reference,
             hash_code: <Operator1<ExternalReference>>::hash_code_external_reference,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ExternalReference>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ExternalReference>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FLOAT64_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Float64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<Float64, OpEqualTo<Float64>, OpHash<Float64>> {
             destroy: <Operator1<Float64>>::destroy_float64,
             delete: |p0| unsafe {
@@ -6792,19 +6729,19 @@ pub static OPERATOR1_FLOAT64_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Float
             equals: <Operator1<Float64>>::equals_float64,
             hash_code: <Operator1<Float64>>::hash_code_float64,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<Float64>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<Float64>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FEEDBACK_CELL_VTABLE: rt::Const<(rt::VTable<Operator1VtableFeedbackCell>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1VtableFeedbackCell {
             destroy: Operator1FeedbackCell::destroy_feedback_cell,
             delete: |p0| unsafe {
@@ -6819,14 +6756,14 @@ pub static OPERATOR1_FEEDBACK_CELL_VTABLE: rt::Const<(rt::VTable<Operator1Vtable
             print_parameter: |p0, p1, p2| unsafe {
                 Operator1FeedbackCell::print_parameter_ostream_3::<FeedbackCell>(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_HEAP_OBJECT_VTABLE: rt::Const<(rt::VTable<Operator1VtableHeapObject>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1VtableHeapObject {
             destroy: Operator1HeapObject::destroy_heap_object,
             delete: |p0| unsafe {
@@ -6841,14 +6778,14 @@ pub static OPERATOR1_HEAP_OBJECT_VTABLE: rt::Const<(rt::VTable<Operator1VtableHe
             print_parameter: |p0, p1, p2| unsafe {
                 Operator1HeapObject::print_parameter_ostream_3::<HeapObject>(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_MACHINE_REPRESENTATION_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<MachineRepresentation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             MachineRepresentation,
             OpEqualTo<MachineRepresentation>,
@@ -6861,20 +6798,16 @@ pub static OPERATOR1_MACHINE_REPRESENTATION_VTABLE: rt::Const<(rt::VTable<Operat
             },
             equals: <Operator1<MachineRepresentation>>::equals_machine_representation,
             hash_code: <Operator1<MachineRepresentation>>::hash_code_machine_representation,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<MachineRepresentation>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<MachineRepresentation>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_MACHINE_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<MachineType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<MachineType, OpEqualTo<MachineType>, OpHash<MachineType>> {
             destroy: <Operator1<MachineType>>::destroy_machine_type,
             delete: |p0| unsafe {
@@ -6883,20 +6816,16 @@ pub static OPERATOR1_MACHINE_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<
             },
             equals: <Operator1<MachineType>>::equals_machine_type,
             hash_code: <Operator1<MachineType>>::hash_code_machine_type,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<MachineType>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<MachineType>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_SILENCE_NAN_MODE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<SilenceNanMode>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<SilenceNanMode, OpEqualTo<SilenceNanMode>, OpHash<SilenceNanMode>> {
             destroy: <Operator1<SilenceNanMode>>::destroy_silence_nan_mode,
             delete: |p0| unsafe {
@@ -6905,20 +6834,16 @@ pub static OPERATOR1_SILENCE_NAN_MODE_VTABLE: rt::Const<(rt::VTable<Operator1Vta
             },
             equals: <Operator1<SilenceNanMode>>::equals_silence_nan_mode,
             hash_code: <Operator1<SilenceNanMode>>::hash_code_silence_nan_mode,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<SilenceNanMode>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<SilenceNanMode>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_MAP_REF_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ZoneCompactSet<MapRef>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             ZoneCompactSet<MapRef>,
             OpEqualTo<ZoneCompactSet<MapRef>>,
@@ -6932,20 +6857,12 @@ pub static OPERATOR1_MAP_REF_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ZoneC
             equals: <Operator1<ZoneCompactSet<MapRef>>>::equals_map_ref,
             hash_code: <Operator1<ZoneCompactSet<MapRef>>>::hash_code_map_ref,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ZoneCompactSet<MapRef>>>::print_to_impl_ostream_3::<MapRef>(
-                    p0,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_to_impl_ostream_3::<MapRef>(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ZoneCompactSet<MapRef>>>::print_parameter_ostream_3::<MapRef>(
-                    p0,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Operator1::print_parameter_ostream_3::<MapRef>(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -6953,7 +6870,7 @@ pub static OPERATOR1_TRANSITION_AND_STORE_ELEMENT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<TransitionAndStoreElementParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         TransitionAndStoreElementParameters,
         OpEqualTo<TransitionAndStoreElementParameters>,
@@ -6969,34 +6886,30 @@ pub static OPERATOR1_TRANSITION_AND_STORE_ELEMENT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<TransitionAndStoreElementParameters>>::equals_transition_and_store_element_parameters,
         hash_code: <Operator1<TransitionAndStoreElementParameters>>::hash_code_transition_and_store_element_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<TransitionAndStoreElementParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<TransitionAndStoreElementParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_TRANSITION_AND_STORE_NON_NUMBER_ELEMENT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<TransitionAndStoreNonNumberElementParameters>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: Operator1Vtable::<TransitionAndStoreNonNumberElementParameters, OpEqualTo<TransitionAndStoreNonNumberElementParameters>, OpHash<TransitionAndStoreNonNumberElementParameters>> { destroy: <Operator1<TransitionAndStoreNonNumberElementParameters>>::destroy_transition_and_store_non_number_element_parameters, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: Operator1Vtable::<TransitionAndStoreNonNumberElementParameters, OpEqualTo<TransitionAndStoreNonNumberElementParameters>, OpHash<TransitionAndStoreNonNumberElementParameters>> { destroy: <Operator1<TransitionAndStoreNonNumberElementParameters>>::destroy_transition_and_store_non_number_element_parameters, delete: |p0| unsafe {
         <Operator1<TransitionAndStoreNonNumberElementParameters>>::destroy_transition_and_store_non_number_element_parameters(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Operator1<TransitionAndStoreNonNumberElementParameters>>());
-    }, equals: <Operator1<TransitionAndStoreNonNumberElementParameters>>::equals_transition_and_store_non_number_element_parameters, hash_code: <Operator1<TransitionAndStoreNonNumberElementParameters>>::hash_code_transition_and_store_non_number_element_parameters, print_to_impl: |p0, p1, p2| unsafe { <Operator1<TransitionAndStoreNonNumberElementParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<TransitionAndStoreNonNumberElementParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) }, _of: std::marker::PhantomData } },
+    }, equals: <Operator1<TransitionAndStoreNonNumberElementParameters>>::equals_transition_and_store_non_number_element_parameters, hash_code: <Operator1<TransitionAndStoreNonNumberElementParameters>>::hash_code_transition_and_store_non_number_element_parameters, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) }, _of: PhantomData } },
 ));
 
 pub static OPERATOR1_TRANSITION_AND_STORE_NUMBER_ELEMENT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<TransitionAndStoreNumberElementParameters>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: Operator1Vtable::<TransitionAndStoreNumberElementParameters, OpEqualTo<TransitionAndStoreNumberElementParameters>, OpHash<TransitionAndStoreNumberElementParameters>> { destroy: <Operator1<TransitionAndStoreNumberElementParameters>>::destroy_transition_and_store_number_element_parameters, delete: |p0| unsafe {
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: Operator1Vtable::<TransitionAndStoreNumberElementParameters, OpEqualTo<TransitionAndStoreNumberElementParameters>, OpHash<TransitionAndStoreNumberElementParameters>> { destroy: <Operator1<TransitionAndStoreNumberElementParameters>>::destroy_transition_and_store_number_element_parameters, delete: |p0| unsafe {
         <Operator1<TransitionAndStoreNumberElementParameters>>::destroy_transition_and_store_number_element_parameters(p0);
         ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Operator1<TransitionAndStoreNumberElementParameters>>());
-    }, equals: <Operator1<TransitionAndStoreNumberElementParameters>>::equals_transition_and_store_number_element_parameters, hash_code: <Operator1<TransitionAndStoreNumberElementParameters>>::hash_code_transition_and_store_number_element_parameters, print_to_impl: |p0, p1, p2| unsafe { <Operator1<TransitionAndStoreNumberElementParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { <Operator1<TransitionAndStoreNumberElementParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) }, _of: std::marker::PhantomData } },
+    }, equals: <Operator1<TransitionAndStoreNumberElementParameters>>::equals_transition_and_store_number_element_parameters, hash_code: <Operator1<TransitionAndStoreNumberElementParameters>>::hash_code_transition_and_store_number_element_parameters, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) }, _of: PhantomData } },
 ));
 
 pub static OPERATOR1_ALLOCATE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AllocateParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<AllocateParameters, OpEqualTo<AllocateParameters>, OpHash<AllocateParameters>> {
             destroy: <Operator1<AllocateParameters>>::destroy_allocate_parameters,
             delete: |p0| unsafe {
@@ -7005,13 +6918,9 @@ pub static OPERATOR1_ALLOCATE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1
             },
             equals: <Operator1<AllocateParameters>>::equals_allocate_parameters,
             hash_code: <Operator1<AllocateParameters>>::hash_code_allocate_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AllocateParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AllocateParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -7019,7 +6928,7 @@ pub static OPERATOR1_ASSERT_NOT_NULL_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<AssertNotNullParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         AssertNotNullParameters,
         OpEqualTo<AssertNotNullParameters>,
@@ -7032,20 +6941,18 @@ pub static OPERATOR1_ASSERT_NOT_NULL_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<AssertNotNullParameters>>::equals_assert_not_null_parameters,
         hash_code: <Operator1<AssertNotNullParameters>>::hash_code_assert_not_null_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<AssertNotNullParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<AssertNotNullParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_ASSERT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AssertParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<AssertParameters, OpEqualTo<AssertParameters>, OpHash<AssertParameters>> {
             destroy: <Operator1<AssertParameters>>::destroy_assert_parameters,
             delete: |p0| unsafe {
@@ -7055,19 +6962,19 @@ pub static OPERATOR1_ASSERT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<AssertParameters>>::equals_assert_parameters,
             hash_code: <Operator1<AssertParameters>>::hash_code_assert_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AssertParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AssertParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ATOMIC_LOAD_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AtomicLoadParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<AtomicLoadParameters, OpEqualTo<AtomicLoadParameters>, OpHash<AtomicLoadParameters>> {
             destroy: <Operator1<AtomicLoadParameters>>::destroy_atomic_load_parameters,
             delete: |p0| unsafe {
@@ -7076,20 +6983,16 @@ pub static OPERATOR1_ATOMIC_LOAD_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operat
             },
             equals: <Operator1<AtomicLoadParameters>>::equals_atomic_load_parameters,
             hash_code: <Operator1<AtomicLoadParameters>>::hash_code_atomic_load_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AtomicLoadParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AtomicLoadParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ATOMIC_OP_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AtomicOpParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<AtomicOpParameters, OpEqualTo<AtomicOpParameters>, OpHash<AtomicOpParameters>> {
             destroy: <Operator1<AtomicOpParameters>>::destroy_atomic_op_parameters,
             delete: |p0| unsafe {
@@ -7098,20 +7001,16 @@ pub static OPERATOR1_ATOMIC_OP_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator
             },
             equals: <Operator1<AtomicOpParameters>>::equals_atomic_op_parameters,
             hash_code: <Operator1<AtomicOpParameters>>::hash_code_atomic_op_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AtomicOpParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AtomicOpParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ATOMIC_STORE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<AtomicStoreParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             AtomicStoreParameters,
             OpEqualTo<AtomicStoreParameters>,
@@ -7124,20 +7023,16 @@ pub static OPERATOR1_ATOMIC_STORE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             },
             equals: <Operator1<AtomicStoreParameters>>::equals_atomic_store_parameters,
             hash_code: <Operator1<AtomicStoreParameters>>::hash_code_atomic_store_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<AtomicStoreParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<AtomicStoreParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_BIGINT_OPERATION_HINT_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<BigIntOperationHint>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<BigIntOperationHint, OpEqualTo<BigIntOperationHint>, OpHash<BigIntOperationHint>> {
             destroy: <Operator1<BigIntOperationHint>>::destroy_bigint_operation_hint,
             delete: |p0| unsafe {
@@ -7146,13 +7041,9 @@ pub static OPERATOR1_BIGINT_OPERATION_HINT_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<BigIntOperationHint>>::equals_bigint_operation_hint,
             hash_code: <Operator1<BigIntOperationHint>>::hash_code_bigint_operation_hint,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<BigIntOperationHint>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<BigIntOperationHint>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -7160,7 +7051,7 @@ pub static OPERATOR1_BIGINT_OPERATION_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<BigIntOperationParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         BigIntOperationParameters,
         OpEqualTo<BigIntOperationParameters>,
@@ -7173,20 +7064,18 @@ pub static OPERATOR1_BIGINT_OPERATION_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<BigIntOperationParameters>>::equals_bigint_operation_parameters,
         hash_code: <Operator1<BigIntOperationParameters>>::hash_code_bigint_operation_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<BigIntOperationParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_BRANCH_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<BranchParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<BranchParameters, OpEqualTo<BranchParameters>, OpHash<BranchParameters>> {
             destroy: <Operator1<BranchParameters>>::destroy_branch_parameters,
             delete: |p0| unsafe {
@@ -7196,12 +7085,12 @@ pub static OPERATOR1_BRANCH_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<BranchParameters>>::equals_branch_parameters,
             hash_code: <Operator1<BranchParameters>>::hash_code_branch_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<BranchParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<BranchParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7209,7 +7098,7 @@ pub static OPERATOR1_CALL_FORWARD_VARARGS_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CallForwardVarargsParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CallForwardVarargsParameters,
         OpEqualTo<CallForwardVarargsParameters>,
@@ -7222,20 +7111,18 @@ pub static OPERATOR1_CALL_FORWARD_VARARGS_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CallForwardVarargsParameters>>::equals_call_forward_varargs_parameters,
         hash_code: <Operator1<CallForwardVarargsParameters>>::hash_code_call_forward_varargs_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CallForwardVarargsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CallForwardVarargsParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CallParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<CallParameters, OpEqualTo<CallParameters>, OpHash<CallParameters>> {
             destroy: <Operator1<CallParameters>>::destroy_call_parameters,
             delete: |p0| unsafe {
@@ -7245,19 +7132,19 @@ pub static OPERATOR1_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtab
             equals: <Operator1<CallParameters>>::equals_call_parameters,
             hash_code: <Operator1<CallParameters>>::hash_code_call_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CallParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CallParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CALL_RUNTIME_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CallRuntimeParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             CallRuntimeParameters,
             OpEqualTo<CallRuntimeParameters>,
@@ -7271,19 +7158,19 @@ pub static OPERATOR1_CALL_RUNTIME_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<CallRuntimeParameters>>::equals_call_runtime_parameters,
             hash_code: <Operator1<CallRuntimeParameters>>::hash_code_call_runtime_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CallRuntimeParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CallRuntimeParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CHECK_BOUNDS_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CheckBoundsParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             CheckBoundsParameters,
             OpEqualTo<CheckBoundsParameters>,
@@ -7297,12 +7184,12 @@ pub static OPERATOR1_CHECK_BOUNDS_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<CheckBoundsParameters>>::equals_check_bounds_parameters,
             hash_code: <Operator1<CheckBoundsParameters>>::hash_code_check_bounds_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckBoundsParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7310,7 +7197,7 @@ pub static OPERATOR1_CHECK_FLOAT64_HOLE_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CheckFloat64HoleParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CheckFloat64HoleParameters,
         OpEqualTo<CheckFloat64HoleParameters>,
@@ -7323,13 +7210,11 @@ pub static OPERATOR1_CHECK_FLOAT64_HOLE_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CheckFloat64HoleParameters>>::equals_check_float64_hole_parameters,
         hash_code: <Operator1<CheckFloat64HoleParameters>>::hash_code_check_float64_hole_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckFloat64HoleParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7337,7 +7222,7 @@ pub static OPERATOR1_CHECK_FOR_MINUS_ZERO_MODE_VTABLE: rt::Const<
     (rt::VTable<Operator1Vtable<CheckForMinusZeroMode>>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<CheckForMinusZeroMode, OpEqualTo<CheckForMinusZeroMode>, OpHash<CheckForMinusZeroMode>> {
         destroy: <Operator1<CheckForMinusZeroMode>>::destroy_check_for_minus_zero_mode,
         delete: |p0| unsafe {
@@ -7346,13 +7231,9 @@ pub static OPERATOR1_CHECK_FOR_MINUS_ZERO_MODE_VTABLE: rt::Const<
         },
         equals: <Operator1<CheckForMinusZeroMode>>::equals_check_for_minus_zero_mode,
         hash_code: <Operator1<CheckForMinusZeroMode>>::hash_code_check_for_minus_zero_mode,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckForMinusZeroMode>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckForMinusZeroMode>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
@@ -7360,7 +7241,7 @@ pub static OPERATOR1_CHECK_HOMOMORPHIC_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CheckHomomorphicParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CheckHomomorphicParameters,
         OpEqualTo<CheckHomomorphicParameters>,
@@ -7373,20 +7254,18 @@ pub static OPERATOR1_CHECK_HOMOMORPHIC_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CheckHomomorphicParameters>>::equals_check_homomorphic_parameters,
         hash_code: <Operator1<CheckHomomorphicParameters>>::hash_code_check_homomorphic_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckHomomorphicParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckHomomorphicParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CHECK_IF_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CheckIfParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<CheckIfParameters, OpEqualTo<CheckIfParameters>, OpHash<CheckIfParameters>> {
             destroy: <Operator1<CheckIfParameters>>::destroy_check_if_parameters,
             delete: |p0| unsafe {
@@ -7396,19 +7275,19 @@ pub static OPERATOR1_CHECK_IF_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1
             equals: <Operator1<CheckIfParameters>>::equals_check_if_parameters,
             hash_code: <Operator1<CheckIfParameters>>::hash_code_check_if_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckIfParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckIfParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CHECK_MAPS_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CheckMapsParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<CheckMapsParameters, OpEqualTo<CheckMapsParameters>, OpHash<CheckMapsParameters>> {
             destroy: <Operator1<CheckMapsParameters>>::destroy_check_maps_parameters,
             delete: |p0| unsafe {
@@ -7418,12 +7297,12 @@ pub static OPERATOR1_CHECK_MAPS_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operato
             equals: <Operator1<CheckMapsParameters>>::equals_check_maps_parameters,
             hash_code: <Operator1<CheckMapsParameters>>::hash_code_check_maps_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckMapsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckMapsParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7431,7 +7310,7 @@ pub static OPERATOR1_CHECK_MINUS_ZERO_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CheckMinusZeroParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CheckMinusZeroParameters,
         OpEqualTo<CheckMinusZeroParameters>,
@@ -7444,20 +7323,18 @@ pub static OPERATOR1_CHECK_MINUS_ZERO_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CheckMinusZeroParameters>>::equals_check_minus_zero_parameters,
         hash_code: <Operator1<CheckMinusZeroParameters>>::hash_code_check_minus_zero_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckMinusZeroParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckMinusZeroParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CHECK_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CheckParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<CheckParameters, OpEqualTo<CheckParameters>, OpHash<CheckParameters>> {
             destroy: <Operator1<CheckParameters>>::destroy_check_parameters,
             delete: |p0| unsafe {
@@ -7467,12 +7344,12 @@ pub static OPERATOR1_CHECK_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vta
             equals: <Operator1<CheckParameters>>::equals_check_parameters,
             hash_code: <Operator1<CheckParameters>>::hash_code_check_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CheckParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7480,7 +7357,7 @@ pub static OPERATOR1_CHECK_TAGGED_INPUT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CheckTaggedInputParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CheckTaggedInputParameters,
         OpEqualTo<CheckTaggedInputParameters>,
@@ -7493,20 +7370,18 @@ pub static OPERATOR1_CHECK_TAGGED_INPUT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CheckTaggedInputParameters>>::equals_check_tagged_input_parameters,
         hash_code: <Operator1<CheckTaggedInputParameters>>::hash_code_check_tagged_input_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CheckTaggedInputParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CLONE_OBJECT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CloneObjectParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             CloneObjectParameters,
             OpEqualTo<CloneObjectParameters>,
@@ -7520,12 +7395,12 @@ pub static OPERATOR1_CLONE_OBJECT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<CloneObjectParameters>>::equals_clone_object_parameters,
             hash_code: <Operator1<CloneObjectParameters>>::hash_code_clone_object_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CloneObjectParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CloneObjectParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7533,7 +7408,7 @@ pub static OPERATOR1_CONSTRUCT_FORWARD_VARARGS_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<ConstructForwardVarargsParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         ConstructForwardVarargsParameters,
         OpEqualTo<ConstructForwardVarargsParameters>,
@@ -7549,24 +7424,18 @@ pub static OPERATOR1_CONSTRUCT_FORWARD_VARARGS_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<ConstructForwardVarargsParameters>>::equals_construct_forward_varargs_parameters,
         hash_code: <Operator1<ConstructForwardVarargsParameters>>::hash_code_construct_forward_varargs_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ConstructForwardVarargsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ConstructForwardVarargsParameters>>::print_parameter_ostream(
-                p0,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CONSTRUCT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ConstructParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ConstructParameters, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>> {
             destroy: <Operator1<ConstructParameters>>::destroy_construct_parameters,
             delete: |p0| unsafe {
@@ -7576,19 +7445,19 @@ pub static OPERATOR1_CONSTRUCT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator
             equals: <Operator1<ConstructParameters>>::equals_construct_parameters,
             hash_code: <Operator1<ConstructParameters>>::hash_code_construct_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ConstructParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ConstructParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_CONTEXT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ContextAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ContextAccess, OpEqualTo<ContextAccess>, OpHash<ContextAccess>> {
             destroy: <Operator1<ContextAccess>>::destroy_context_access,
             delete: |p0| unsafe {
@@ -7598,12 +7467,12 @@ pub static OPERATOR1_CONTEXT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtabl
             equals: <Operator1<ContextAccess>>::equals_context_access,
             hash_code: <Operator1<ContextAccess>>::hash_code_context_access,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ContextAccess>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ContextAccess>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7611,7 +7480,7 @@ pub static OPERATOR1_CREATE_ARRAY_ITERATOR_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateArrayIteratorParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateArrayIteratorParameters,
         OpEqualTo<CreateArrayIteratorParameters>,
@@ -7624,20 +7493,18 @@ pub static OPERATOR1_CREATE_ARRAY_ITERATOR_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateArrayIteratorParameters>>::equals_create_array_iterator_parameters,
         hash_code: <Operator1<CreateArrayIteratorParameters>>::hash_code_create_array_iterator_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateArrayIteratorParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateArrayIteratorParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_CREATE_ARRAY_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<CreateArrayParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             CreateArrayParameters,
             OpEqualTo<CreateArrayParameters>,
@@ -7651,12 +7518,12 @@ pub static OPERATOR1_CREATE_ARRAY_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<CreateArrayParameters>>::equals_create_array_parameters,
             hash_code: <Operator1<CreateArrayParameters>>::hash_code_create_array_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<CreateArrayParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<CreateArrayParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7664,7 +7531,7 @@ pub static OPERATOR1_CREATE_BOUND_FUNCTION_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateBoundFunctionParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateBoundFunctionParameters,
         OpEqualTo<CreateBoundFunctionParameters>,
@@ -7677,13 +7544,11 @@ pub static OPERATOR1_CREATE_BOUND_FUNCTION_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateBoundFunctionParameters>>::equals_create_bound_function_parameters,
         hash_code: <Operator1<CreateBoundFunctionParameters>>::hash_code_create_bound_function_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateBoundFunctionParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateBoundFunctionParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7691,7 +7556,7 @@ pub static OPERATOR1_CREATE_COLLECTION_ITERATOR_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateCollectionIteratorParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateCollectionIteratorParameters,
         OpEqualTo<CreateCollectionIteratorParameters>,
@@ -7707,17 +7572,11 @@ pub static OPERATOR1_CREATE_COLLECTION_ITERATOR_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateCollectionIteratorParameters>>::equals_create_collection_iterator_parameters,
         hash_code: <Operator1<CreateCollectionIteratorParameters>>::hash_code_create_collection_iterator_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateCollectionIteratorParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateCollectionIteratorParameters>>::print_parameter_ostream(
-                p0,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7725,7 +7584,7 @@ pub static OPERATOR1_CREATE_FUNCTION_CONTEXT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateFunctionContextParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateFunctionContextParameters,
         OpEqualTo<CreateFunctionContextParameters>,
@@ -7738,13 +7597,11 @@ pub static OPERATOR1_CREATE_FUNCTION_CONTEXT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateFunctionContextParameters>>::equals_create_function_context_parameters,
         hash_code: <Operator1<CreateFunctionContextParameters>>::hash_code_create_function_context_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateFunctionContextParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateFunctionContextParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7752,7 +7609,7 @@ pub static OPERATOR1_CREATE_GENERATOR_OBJECT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateGeneratorObjectParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateGeneratorObjectParameters,
         OpEqualTo<CreateGeneratorObjectParameters>,
@@ -7765,13 +7622,11 @@ pub static OPERATOR1_CREATE_GENERATOR_OBJECT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateGeneratorObjectParameters>>::equals_create_generator_object_parameters,
         hash_code: <Operator1<CreateGeneratorObjectParameters>>::hash_code_create_generator_object_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateGeneratorObjectParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateGeneratorObjectParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7779,7 +7634,7 @@ pub static OPERATOR1_CREATE_LITERAL_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<CreateLiteralParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         CreateLiteralParameters,
         OpEqualTo<CreateLiteralParameters>,
@@ -7792,13 +7647,11 @@ pub static OPERATOR1_CREATE_LITERAL_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<CreateLiteralParameters>>::equals_create_literal_parameters,
         hash_code: <Operator1<CreateLiteralParameters>>::hash_code_create_literal_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<CreateLiteralParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<CreateLiteralParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -7806,7 +7659,7 @@ pub static OPERATOR1_DEFINE_NAMED_OWN_PROPERTY_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<DefineNamedOwnPropertyParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         DefineNamedOwnPropertyParameters,
         OpEqualTo<DefineNamedOwnPropertyParameters>,
@@ -7822,20 +7675,18 @@ pub static OPERATOR1_DEFINE_NAMED_OWN_PROPERTY_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<DefineNamedOwnPropertyParameters>>::equals_define_named_own_property_parameters,
         hash_code: <Operator1<DefineNamedOwnPropertyParameters>>::hash_code_define_named_own_property_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<DefineNamedOwnPropertyParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<DefineNamedOwnPropertyParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_DEOPTIMIZE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<DeoptimizeParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<DeoptimizeParameters, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>> {
             destroy: <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters,
             delete: |p0| unsafe {
@@ -7844,20 +7695,16 @@ pub static OPERATOR1_DEOPTIMIZE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters,
             hash_code: <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<DeoptimizeParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<DeoptimizeParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ELEMENT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ElementAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ElementAccess, OpEqualTo<ElementAccess>, OpHash<ElementAccess>> {
             destroy: <Operator1<ElementAccess>>::destroy_element_access,
             delete: |p0| unsafe {
@@ -7867,19 +7714,19 @@ pub static OPERATOR1_ELEMENT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtabl
             equals: <Operator1<ElementAccess>>::equals_element_access,
             hash_code: <Operator1<ElementAccess>>::hash_code_element_access,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ElementAccess>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ElementAccess>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_ELEMENTS_TRANSITION_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ElementsTransition>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ElementsTransition, OpEqualTo<ElementsTransition>, OpHash<ElementsTransition>> {
             destroy: <Operator1<ElementsTransition>>::destroy_elements_transition,
             delete: |p0| unsafe {
@@ -7888,13 +7735,9 @@ pub static OPERATOR1_ELEMENTS_TRANSITION_VTABLE: rt::Const<(rt::VTable<Operator1
             },
             equals: <Operator1<ElementsTransition>>::equals_elements_transition,
             hash_code: <Operator1<ElementsTransition>>::hash_code_elements_transition,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ElementsTransition>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ElementsTransition>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -7902,7 +7745,7 @@ pub static OPERATOR1_ELEMENTS_TRANSITION_WITH_MULTIPLE_SOURCES_VTABLE: rt::Const
     rt::VTable<Operator1Vtable<ElementsTransitionWithMultipleSources>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         ElementsTransitionWithMultipleSources,
         OpEqualTo<ElementsTransitionWithMultipleSources>,
@@ -7919,20 +7762,16 @@ pub static OPERATOR1_ELEMENTS_TRANSITION_WITH_MULTIPLE_SOURCES_VTABLE: rt::Const
         equals: <Operator1<ElementsTransitionWithMultipleSources>>::equals_elements_transition_with_multiple_sources,
         hash_code:
             <Operator1<ElementsTransitionWithMultipleSources>>::hash_code_elements_transition_with_multiple_sources,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ElementsTransitionWithMultipleSources>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ElementsTransitionWithMultipleSources>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_EMBEDDED_HINT_PARAMETER_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<EmbeddedHintParameter>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             EmbeddedHintParameter,
             OpEqualTo<EmbeddedHintParameter>,
@@ -7946,12 +7785,12 @@ pub static OPERATOR1_EMBEDDED_HINT_PARAMETER_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<EmbeddedHintParameter>>::equals_embedded_hint_parameter,
             hash_code: <Operator1<EmbeddedHintParameter>>::hash_code_embedded_hint_parameter,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<EmbeddedHintParameter>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<EmbeddedHintParameter>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -7959,7 +7798,7 @@ pub static OPERATOR1_EXIT_MACHINE_GRAPH_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<ExitMachineGraphParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         ExitMachineGraphParameters,
         OpEqualTo<ExitMachineGraphParameters>,
@@ -7972,20 +7811,18 @@ pub static OPERATOR1_EXIT_MACHINE_GRAPH_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<ExitMachineGraphParameters>>::equals_exit_machine_graph_parameters,
         hash_code: <Operator1<ExitMachineGraphParameters>>::hash_code_exit_machine_graph_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<ExitMachineGraphParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<ExitMachineGraphParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_FAST_API_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<FastApiCallParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             FastApiCallParameters,
             OpEqualTo<FastApiCallParameters>,
@@ -7999,19 +7836,19 @@ pub static OPERATOR1_FAST_API_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Oper
             equals: <Operator1<FastApiCallParameters>>::equals_fast_api_call_parameters,
             hash_code: <Operator1<FastApiCallParameters>>::hash_code_fast_api_call_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<FastApiCallParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<FastApiCallParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FEEDBACK_PARAMETER_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<FeedbackParameter>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<FeedbackParameter, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>> {
             destroy: <Operator1<FeedbackParameter>>::destroy_feedback_parameter,
             delete: |p0| unsafe {
@@ -8021,19 +7858,19 @@ pub static OPERATOR1_FEEDBACK_PARAMETER_VTABLE: rt::Const<(rt::VTable<Operator1V
             equals: <Operator1<FeedbackParameter>>::equals_feedback_parameter,
             hash_code: <Operator1<FeedbackParameter>>::hash_code_feedback_parameter,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<FeedbackParameter>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<FeedbackParameter>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FEEDBACK_SOURCE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<FeedbackSource>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<FeedbackSource, OpEqualTo<FeedbackSource>, OpHash<FeedbackSource>> {
             destroy: <Operator1<FeedbackSource>>::destroy_feedback_source,
             delete: |p0| unsafe {
@@ -8043,19 +7880,19 @@ pub static OPERATOR1_FEEDBACK_SOURCE_VTABLE: rt::Const<(rt::VTable<Operator1Vtab
             equals: <Operator1<FeedbackSource>>::equals_feedback_source,
             hash_code: <Operator1<FeedbackSource>>::hash_code_feedback_source,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<FeedbackSource>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<FeedbackSource>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FIELD_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<FieldAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<FieldAccess, OpEqualTo<FieldAccess>, OpHash<FieldAccess>> {
             destroy: <Operator1<FieldAccess>>::destroy_field_access,
             delete: |p0| unsafe {
@@ -8070,14 +7907,14 @@ pub static OPERATOR1_FIELD_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<
             print_parameter: |p0, p1, p2| unsafe {
                 <Operator1<FieldAccess>>::print_parameter_2(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FOR_IN_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ForInParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ForInParameters, OpEqualTo<ForInParameters>, OpHash<ForInParameters>> {
             destroy: <Operator1<ForInParameters>>::destroy_for_in_parameters,
             delete: |p0| unsafe {
@@ -8087,19 +7924,19 @@ pub static OPERATOR1_FOR_IN_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<ForInParameters>>::equals_for_in_parameters,
             hash_code: <Operator1<ForInParameters>>::hash_code_for_in_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ForInParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ForInParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FOR_OF_NEXT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ForOfNextParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ForOfNextParameters, OpEqualTo<ForOfNextParameters>, OpHash<ForOfNextParameters>> {
             destroy: <Operator1<ForOfNextParameters>>::destroy_for_of_next_parameters,
             delete: |p0| unsafe {
@@ -8109,19 +7946,19 @@ pub static OPERATOR1_FOR_OF_NEXT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operat
             equals: <Operator1<ForOfNextParameters>>::equals_for_of_next_parameters,
             hash_code: <Operator1<ForOfNextParameters>>::hash_code_for_of_next_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ForOfNextParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ForOfNextParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_FRAME_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<FrameStateInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<FrameStateInfo, OpEqualTo<FrameStateInfo>, OpHash<FrameStateInfo>> {
             destroy: <Operator1<FrameStateInfo>>::destroy_frame_state_info,
             delete: |p0| unsafe {
@@ -8131,19 +7968,19 @@ pub static OPERATOR1_FRAME_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vta
             equals: <Operator1<FrameStateInfo>>::equals_frame_state_info,
             hash_code: <Operator1<FrameStateInfo>>::hash_code_frame_state_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<FrameStateInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<FrameStateInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_GET_ITERATOR_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<GetIteratorParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             GetIteratorParameters,
             OpEqualTo<GetIteratorParameters>,
@@ -8157,12 +7994,12 @@ pub static OPERATOR1_GET_ITERATOR_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<GetIteratorParameters>>::equals_get_iterator_parameters,
             hash_code: <Operator1<GetIteratorParameters>>::hash_code_get_iterator_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<GetIteratorParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<GetIteratorParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -8170,7 +8007,7 @@ pub static OPERATOR1_GET_TEMPLATE_OBJECT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<GetTemplateObjectParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         GetTemplateObjectParameters,
         OpEqualTo<GetTemplateObjectParameters>,
@@ -8183,13 +8020,11 @@ pub static OPERATOR1_GET_TEMPLATE_OBJECT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<GetTemplateObjectParameters>>::equals_get_template_object_parameters,
         hash_code: <Operator1<GetTemplateObjectParameters>>::hash_code_get_template_object_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<GetTemplateObjectParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<GetTemplateObjectParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -8197,7 +8032,7 @@ pub static OPERATOR1_GROW_FAST_ELEMENTS_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<GrowFastElementsParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         GrowFastElementsParameters,
         OpEqualTo<GrowFastElementsParameters>,
@@ -8210,20 +8045,18 @@ pub static OPERATOR1_GROW_FAST_ELEMENTS_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<GrowFastElementsParameters>>::equals_grow_fast_elements_parameters,
         hash_code: <Operator1<GrowFastElementsParameters>>::hash_code_grow_fast_elements_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<GrowFastElementsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<GrowFastElementsParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_IF_VALUE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<IfValueParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<IfValueParameters, OpEqualTo<IfValueParameters>, OpHash<IfValueParameters>> {
             destroy: <Operator1<IfValueParameters>>::destroy_if_value_parameters,
             delete: |p0| unsafe {
@@ -8233,19 +8066,19 @@ pub static OPERATOR1_IF_VALUE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1
             equals: <Operator1<IfValueParameters>>::equals_if_value_parameters,
             hash_code: <Operator1<IfValueParameters>>::hash_code_if_value_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<IfValueParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<IfValueParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_JS_WASM_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<JSWasmCallParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<JSWasmCallParameters, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>> {
             destroy: <Operator1<JSWasmCallParameters>>::destroy_js_wasm_call_parameters,
             delete: |p0| unsafe {
@@ -8255,12 +8088,12 @@ pub static OPERATOR1_JS_WASM_CALL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<JSWasmCallParameters>>::equals_js_wasm_call_parameters,
             hash_code: <Operator1<JSWasmCallParameters>>::hash_code_js_wasm_call_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<JSWasmCallParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<JSWasmCallParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -8268,7 +8101,7 @@ pub static OPERATOR1_LOAD_DICTIONARY_FIELD_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<LoadDictionaryFieldParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         LoadDictionaryFieldParameters,
         OpEqualTo<LoadDictionaryFieldParameters>,
@@ -8281,20 +8114,18 @@ pub static OPERATOR1_LOAD_DICTIONARY_FIELD_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<LoadDictionaryFieldParameters>>::equals_load_dictionary_field_parameters,
         hash_code: <Operator1<LoadDictionaryFieldParameters>>::hash_code_load_dictionary_field_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<LoadDictionaryFieldParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<LoadDictionaryFieldParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_LOAD_GLOBAL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<LoadGlobalParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<LoadGlobalParameters, OpEqualTo<LoadGlobalParameters>, OpHash<LoadGlobalParameters>> {
             destroy: <Operator1<LoadGlobalParameters>>::destroy_load_global_parameters,
             delete: |p0| unsafe {
@@ -8304,19 +8135,19 @@ pub static OPERATOR1_LOAD_GLOBAL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operat
             equals: <Operator1<LoadGlobalParameters>>::equals_load_global_parameters,
             hash_code: <Operator1<LoadGlobalParameters>>::hash_code_load_global_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<LoadGlobalParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<LoadGlobalParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_LOAD_LANE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<LoadLaneParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<LoadLaneParameters, OpEqualTo<LoadLaneParameters>, OpHash<LoadLaneParameters>> {
             destroy: <Operator1<LoadLaneParameters>>::destroy_load_lane_parameters,
             delete: |p0| unsafe {
@@ -8325,13 +8156,9 @@ pub static OPERATOR1_LOAD_LANE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator
             },
             equals: <Operator1<LoadLaneParameters>>::equals_load_lane_parameters,
             hash_code: <Operator1<LoadLaneParameters>>::hash_code_load_lane_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<LoadLaneParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<LoadLaneParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8339,7 +8166,7 @@ pub static OPERATOR1_LOAD_TRANSFORM_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<LoadTransformParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         LoadTransformParameters,
         OpEqualTo<LoadTransformParameters>,
@@ -8352,13 +8179,9 @@ pub static OPERATOR1_LOAD_TRANSFORM_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<LoadTransformParameters>>::equals_load_transform_parameters,
         hash_code: <Operator1<LoadTransformParameters>>::hash_code_load_transform_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<LoadTransformParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<LoadTransformParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
@@ -8366,7 +8189,7 @@ pub static OPERATOR1_LOAD_TRUSTED_POINTER_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<LoadTrustedPointerParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         LoadTrustedPointerParameters,
         OpEqualTo<LoadTrustedPointerParameters>,
@@ -8379,20 +8202,16 @@ pub static OPERATOR1_LOAD_TRUSTED_POINTER_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<LoadTrustedPointerParameters>>::equals_load_trusted_pointer_parameters,
         hash_code: <Operator1<LoadTrustedPointerParameters>>::hash_code_load_trusted_pointer_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<LoadTrustedPointerParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<LoadTrustedPointerParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_NAMED_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<NamedAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<NamedAccess, OpEqualTo<NamedAccess>, OpHash<NamedAccess>> {
             destroy: <Operator1<NamedAccess>>::destroy_named_access,
             delete: |p0| unsafe {
@@ -8402,12 +8221,12 @@ pub static OPERATOR1_NAMED_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<
             equals: <Operator1<NamedAccess>>::equals_named_access,
             hash_code: <Operator1<NamedAccess>>::hash_code_named_access,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<NamedAccess>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<NamedAccess>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -8415,7 +8234,7 @@ pub static OPERATOR1_NEW_ARGUMENTS_ELEMENTS_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<NewArgumentsElementsParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         NewArgumentsElementsParameters,
         OpEqualTo<NewArgumentsElementsParameters>,
@@ -8428,20 +8247,18 @@ pub static OPERATOR1_NEW_ARGUMENTS_ELEMENTS_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<NewArgumentsElementsParameters>>::equals_new_arguments_elements_parameters,
         hash_code: <Operator1<NewArgumentsElementsParameters>>::hash_code_new_arguments_elements_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NewArgumentsElementsParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NewArgumentsElementsParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_NUMBER_OPERATION_HINT_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<NumberOperationHint>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<NumberOperationHint, OpEqualTo<NumberOperationHint>, OpHash<NumberOperationHint>> {
             destroy: <Operator1<NumberOperationHint>>::destroy_number_operation_hint,
             delete: |p0| unsafe {
@@ -8450,13 +8267,9 @@ pub static OPERATOR1_NUMBER_OPERATION_HINT_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<NumberOperationHint>>::equals_number_operation_hint,
             hash_code: <Operator1<NumberOperationHint>>::hash_code_number_operation_hint,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<NumberOperationHint>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<NumberOperationHint>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8464,7 +8277,7 @@ pub static OPERATOR1_NUMBER_OPERATION_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<NumberOperationParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         NumberOperationParameters,
         OpEqualTo<NumberOperationParameters>,
@@ -8477,20 +8290,18 @@ pub static OPERATOR1_NUMBER_OPERATION_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<NumberOperationParameters>>::equals_number_operation_parameters,
         hash_code: <Operator1<NumberOperationParameters>>::hash_code_number_operation_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<NumberOperationParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_OBJECT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ObjectAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ObjectAccess, OpEqualTo<ObjectAccess>, OpHash<ObjectAccess>> {
             destroy: <Operator1<ObjectAccess>>::destroy_object_access,
             delete: |p0| unsafe {
@@ -8500,19 +8311,19 @@ pub static OPERATOR1_OBJECT_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable
             equals: <Operator1<ObjectAccess>>::equals_object_access,
             hash_code: <Operator1<ObjectAccess>>::hash_code_object_access,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ObjectAccess>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ObjectAccess>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_OBJECT_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ObjectStateInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ObjectStateInfo, OpEqualTo<ObjectStateInfo>, OpHash<ObjectStateInfo>> {
             destroy: <Operator1<ObjectStateInfo>>::destroy_object_state_info,
             delete: |p0| unsafe {
@@ -8522,19 +8333,19 @@ pub static OPERATOR1_OBJECT_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<ObjectStateInfo>>::equals_object_state_info,
             hash_code: <Operator1<ObjectStateInfo>>::hash_code_object_state_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ObjectStateInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ObjectStateInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_PARAMETER_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ParameterInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ParameterInfo, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>> {
             destroy: <Operator1<ParameterInfo>>::destroy_parameter_info,
             delete: |p0| unsafe {
@@ -8544,19 +8355,19 @@ pub static OPERATOR1_PARAMETER_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtabl
             equals: <Operator1<ParameterInfo>>::equals_parameter_info,
             hash_code: <Operator1<ParameterInfo>>::hash_code_parameter_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ParameterInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ParameterInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_PROPERTY_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<PropertyAccess>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<PropertyAccess, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>> {
             destroy: <Operator1<PropertyAccess>>::destroy_property_access,
             delete: |p0| unsafe {
@@ -8566,19 +8377,19 @@ pub static OPERATOR1_PROPERTY_ACCESS_VTABLE: rt::Const<(rt::VTable<Operator1Vtab
             equals: <Operator1<PropertyAccess>>::equals_property_access,
             hash_code: <Operator1<PropertyAccess>>::hash_code_property_access,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<PropertyAccess>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<PropertyAccess>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_REGION_OBSERVABILITY_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<RegionObservability>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<RegionObservability, OpEqualTo<RegionObservability>, OpHash<RegionObservability>> {
             destroy: <Operator1<RegionObservability>>::destroy_region_observability,
             delete: |p0| unsafe {
@@ -8587,13 +8398,9 @@ pub static OPERATOR1_REGION_OBSERVABILITY_VTABLE: rt::Const<(rt::VTable<Operator
             },
             equals: <Operator1<RegionObservability>>::equals_region_observability,
             hash_code: <Operator1<RegionObservability>>::hash_code_region_observability,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<RegionObservability>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<RegionObservability>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8601,7 +8408,7 @@ pub static OPERATOR1_RELOCATABLE_PTR_CONSTANT_INFO_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<RelocatablePtrConstantInfo>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         RelocatablePtrConstantInfo,
         OpEqualTo<RelocatablePtrConstantInfo>,
@@ -8614,13 +8421,11 @@ pub static OPERATOR1_RELOCATABLE_PTR_CONSTANT_INFO_VTABLE: rt::Const<(
         },
         equals: <Operator1<RelocatablePtrConstantInfo>>::equals_relocatable_ptr_constant_info,
         hash_code: <Operator1<RelocatablePtrConstantInfo>>::hash_code_relocatable_ptr_constant_info,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<RelocatablePtrConstantInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<RelocatablePtrConstantInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -8628,7 +8433,7 @@ pub static OPERATOR1_SL_VERIFIER_HINT_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<SLVerifierHintParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         SLVerifierHintParameters,
         OpEqualTo<SLVerifierHintParameters>,
@@ -8641,20 +8446,18 @@ pub static OPERATOR1_SL_VERIFIER_HINT_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<SLVerifierHintParameters>>::equals_sl_verifier_hint_parameters,
         hash_code: <Operator1<SLVerifierHintParameters>>::hash_code_sl_verifier_hint_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<SLVerifierHintParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<SLVerifierHintParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_SCOPE_INFO_REF_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ScopeInfoRef>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ScopeInfoRef, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>> {
             destroy: <Operator1<ScopeInfoRef>>::destroy_scope_info_ref,
             delete: |p0| unsafe {
@@ -8663,20 +8466,16 @@ pub static OPERATOR1_SCOPE_INFO_REF_VTABLE: rt::Const<(rt::VTable<Operator1Vtabl
             },
             equals: <Operator1<ScopeInfoRef>>::equals_scope_info_ref,
             hash_code: <Operator1<ScopeInfoRef>>::hash_code_scope_info_ref,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ScopeInfoRef>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ScopeInfoRef>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_SELECT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<SelectParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<SelectParameters, OpEqualTo<SelectParameters>, OpHash<SelectParameters>> {
             destroy: <Operator1<SelectParameters>>::destroy_select_parameters,
             delete: |p0| unsafe {
@@ -8686,12 +8485,12 @@ pub static OPERATOR1_SELECT_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<SelectParameters>>::equals_select_parameters,
             hash_code: <Operator1<SelectParameters>>::hash_code_select_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<SelectParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<SelectParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -8699,7 +8498,7 @@ pub static OPERATOR1_SET_PROTOTYPE_PROPERTIES_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<SetPrototypePropertiesParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         SetPrototypePropertiesParameters,
         OpEqualTo<SetPrototypePropertiesParameters>,
@@ -8715,20 +8514,18 @@ pub static OPERATOR1_SET_PROTOTYPE_PROPERTIES_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<SetPrototypePropertiesParameters>>::equals_set_prototype_properties_parameters,
         hash_code: <Operator1<SetPrototypePropertiesParameters>>::hash_code_set_prototype_properties_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<SetPrototypePropertiesParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<SetPrototypePropertiesParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_SHARED_FUNCTION_INFO_REF_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<SharedFunctionInfoRef>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             SharedFunctionInfoRef,
             OpEqualTo<SharedFunctionInfoRef>,
@@ -8755,14 +8552,14 @@ pub static OPERATOR1_SHARED_FUNCTION_INFO_REF_VTABLE: rt::Const<(rt::VTable<Oper
                     PrintVerbosity::from_raw(p2),
                 )
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_SHIFT_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ShiftKind>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ShiftKind, OpEqualTo<ShiftKind>, OpHash<ShiftKind>> {
             destroy: <Operator1<ShiftKind>>::destroy_shift_kind,
             delete: |p0| unsafe {
@@ -8771,13 +8568,9 @@ pub static OPERATOR1_SHIFT_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Sh
             },
             equals: <Operator1<ShiftKind>>::equals_shift_kind,
             hash_code: <Operator1<ShiftKind>>::hash_code_shift_kind,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ShiftKind>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ShiftKind>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8785,7 +8578,7 @@ pub static OPERATOR1_S128_IMMEDIATE_PARAMETER_VTABLE: rt::Const<
     (rt::VTable<Operator1Vtable<S128ImmediateParameter>>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<S128ImmediateParameter, OpEqualTo<S128ImmediateParameter>, OpHash<S128ImmediateParameter>> {
         destroy: <Operator1<S128ImmediateParameter>>::destroy_s128_immediate_parameter,
         delete: |p0| unsafe {
@@ -8808,14 +8601,14 @@ pub static OPERATOR1_S128_IMMEDIATE_PARAMETER_VTABLE: rt::Const<
                 PrintVerbosity::from_raw(p2),
             )
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_SPARSE_INPUT_MASK_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<SparseInputMask>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<SparseInputMask, OpEqualTo<SparseInputMask>, OpHash<SparseInputMask>> {
             destroy: <Operator1<SparseInputMask>>::destroy_sparse_input_mask,
             delete: |p0| unsafe {
@@ -8825,12 +8618,12 @@ pub static OPERATOR1_SPARSE_INPUT_MASK_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<SparseInputMask>>::equals_sparse_input_mask,
             hash_code: <Operator1<SparseInputMask>>::hash_code_sparse_input_mask,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<SparseInputMask>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<SparseInputMask>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
@@ -8838,7 +8631,7 @@ pub static OPERATOR1_SPECULATIVE_BIGINT_AS_N_PARAMETERS_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<SpeculativeBigIntAsNParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         SpeculativeBigIntAsNParameters,
         OpEqualTo<SpeculativeBigIntAsNParameters>,
@@ -8851,20 +8644,18 @@ pub static OPERATOR1_SPECULATIVE_BIGINT_AS_N_PARAMETERS_VTABLE: rt::Const<(
         },
         equals: <Operator1<SpeculativeBigIntAsNParameters>>::equals_speculative_bigint_as_n_parameters,
         hash_code: <Operator1<SpeculativeBigIntAsNParameters>>::hash_code_speculative_bigint_as_n_parameters,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<SpeculativeBigIntAsNParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2)) },
         print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<SpeculativeBigIntAsNParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+            Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
         },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_STACK_CHECK_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<StackCheckKind>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<StackCheckKind, OpEqualTo<StackCheckKind>, OpHash<StackCheckKind>> {
             destroy: <Operator1<StackCheckKind>>::destroy_stack_check_kind,
             delete: |p0| unsafe {
@@ -8873,13 +8664,9 @@ pub static OPERATOR1_STACK_CHECK_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vta
             },
             equals: <Operator1<StackCheckKind>>::equals_stack_check_kind,
             hash_code: <Operator1<StackCheckKind>>::hash_code_stack_check_kind,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<StackCheckKind>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<StackCheckKind>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8887,7 +8674,7 @@ pub static OPERATOR1_STACK_SLOT_REPRESENTATION_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<StackSlotRepresentation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         StackSlotRepresentation,
         OpEqualTo<StackSlotRepresentation>,
@@ -8900,20 +8687,16 @@ pub static OPERATOR1_STACK_SLOT_REPRESENTATION_VTABLE: rt::Const<(
         },
         equals: <Operator1<StackSlotRepresentation>>::equals_stack_slot_representation,
         hash_code: <Operator1<StackSlotRepresentation>>::hash_code_stack_slot_representation,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<StackSlotRepresentation>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<StackSlotRepresentation>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_STORE_GLOBAL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<StoreGlobalParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<
             StoreGlobalParameters,
             OpEqualTo<StoreGlobalParameters>,
@@ -8927,19 +8710,19 @@ pub static OPERATOR1_STORE_GLOBAL_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<StoreGlobalParameters>>::equals_store_global_parameters,
             hash_code: <Operator1<StoreGlobalParameters>>::hash_code_store_global_parameters,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<StoreGlobalParameters>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<StoreGlobalParameters>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_STORE_LANE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<StoreLaneParameters>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<StoreLaneParameters, OpEqualTo<StoreLaneParameters>, OpHash<StoreLaneParameters>> {
             destroy: <Operator1<StoreLaneParameters>>::destroy_store_lane_parameters,
             delete: |p0| unsafe {
@@ -8948,13 +8731,9 @@ pub static OPERATOR1_STORE_LANE_PARAMETERS_VTABLE: rt::Const<(rt::VTable<Operato
             },
             equals: <Operator1<StoreLaneParameters>>::equals_store_lane_parameters,
             hash_code: <Operator1<StoreLaneParameters>>::hash_code_store_lane_parameters,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<StoreLaneParameters>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<StoreLaneParameters>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -8962,7 +8741,7 @@ pub static OPERATOR1_STORE_PAIR_REPRESENTATION_VTABLE: rt::Const<(
     rt::VTable<Operator1Vtable<StorePairRepresentation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<
         StorePairRepresentation,
         OpEqualTo<StorePairRepresentation>,
@@ -8975,20 +8754,16 @@ pub static OPERATOR1_STORE_PAIR_REPRESENTATION_VTABLE: rt::Const<(
         },
         equals: <Operator1<StorePairRepresentation>>::equals_store_pair_representation,
         hash_code: <Operator1<StorePairRepresentation>>::hash_code_store_pair_representation,
-        print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<StorePairRepresentation>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<StorePairRepresentation>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_STORE_REPRESENTATION_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<StoreRepresentation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<StoreRepresentation, OpEqualTo<StoreRepresentation>, OpHash<StoreRepresentation>> {
             destroy: <Operator1<StoreRepresentation>>::destroy_store_representation,
             delete: |p0| unsafe {
@@ -8997,20 +8772,16 @@ pub static OPERATOR1_STORE_REPRESENTATION_VTABLE: rt::Const<(rt::VTable<Operator
             },
             equals: <Operator1<StoreRepresentation>>::equals_store_representation,
             hash_code: <Operator1<StoreRepresentation>>::hash_code_store_representation,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<StoreRepresentation>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<StoreRepresentation>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_TO_OBJECT_MODE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ToObjectMode>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ToObjectMode, OpEqualTo<ToObjectMode>, OpHash<ToObjectMode>> {
             destroy: <Operator1<ToObjectMode>>::destroy_to_object_mode,
             delete: |p0| unsafe {
@@ -9019,19 +8790,15 @@ pub static OPERATOR1_TO_OBJECT_MODE_VTABLE: rt::Const<(rt::VTable<Operator1Vtabl
             },
             equals: <Operator1<ToObjectMode>>::equals_to_object_mode,
             hash_code: <Operator1<ToObjectMode>>::hash_code_to_object_mode,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ToObjectMode>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ToObjectMode>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_TRAP_ID_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<i32, OpEqualTo<i32>, OpHash<i32>> {
         destroy: <Operator1<i32>>::destroy_trap_id,
         delete: |p0| unsafe {
@@ -9040,18 +8807,16 @@ pub static OPERATOR1_TRAP_ID_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<i32>>
         },
         equals: <Operator1<i32>>::equals_trap_id,
         hash_code: <Operator1<i32>>::hash_code_trap_id,
-        print_to_impl: |p0, p1, p2| unsafe { <Operator1<i32>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<i32>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_TRUNCATE_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<TruncateKind>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<TruncateKind, OpEqualTo<TruncateKind>, OpHash<TruncateKind>> {
             destroy: <Operator1<TruncateKind>>::destroy_truncate_kind,
             delete: |p0| unsafe {
@@ -9060,19 +8825,15 @@ pub static OPERATOR1_TRUNCATE_KIND_VTABLE: rt::Const<(rt::VTable<Operator1Vtable
             },
             equals: <Operator1<TruncateKind>>::equals_truncate_kind,
             hash_code: <Operator1<TruncateKind>>::hash_code_truncate_kind,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<TruncateKind>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<TruncateKind>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Type>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: Operator1Vtable::<Type, OpEqualTo<Type>, OpHash<Type>> {
         destroy: <Operator1<Type>>::destroy_type,
         delete: |p0| unsafe {
@@ -9081,18 +8842,16 @@ pub static OPERATOR1_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Type>>,)
         },
         equals: <Operator1<Type>>::equals_type,
         hash_code: <Operator1<Type>>::hash_code_type,
-        print_to_impl: |p0, p1, p2| unsafe { <Operator1<Type>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
-        print_parameter: |p0, p1, p2| unsafe {
-            <Operator1<Type>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
-        _of: std::marker::PhantomData,
+        print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        _of: PhantomData,
     },
 },));
 
 pub static OPERATOR1_TYPED_OBJECT_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<TypedObjectStateInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<TypedObjectStateInfo, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>> {
             destroy: <Operator1<TypedObjectStateInfo>>::destroy_typed_object_state_info,
             delete: |p0| unsafe {
@@ -9102,19 +8861,19 @@ pub static OPERATOR1_TYPED_OBJECT_STATE_INFO_VTABLE: rt::Const<(rt::VTable<Opera
             equals: <Operator1<TypedObjectStateInfo>>::equals_typed_object_state_info,
             hash_code: <Operator1<TypedObjectStateInfo>>::hash_code_typed_object_state_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<TypedObjectStateInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<TypedObjectStateInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_TYPED_STATE_VALUE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<TypedStateValueInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<TypedStateValueInfo, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>> {
             destroy: <Operator1<TypedStateValueInfo>>::destroy_typed_state_value_info,
             delete: |p0| unsafe {
@@ -9124,19 +8883,19 @@ pub static OPERATOR1_TYPED_STATE_VALUE_INFO_VTABLE: rt::Const<(rt::VTable<Operat
             equals: <Operator1<TypedStateValueInfo>>::equals_typed_state_value_info,
             hash_code: <Operator1<TypedStateValueInfo>>::hash_code_typed_state_value_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<TypedStateValueInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<TypedStateValueInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_USE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<UseInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<UseInfo, OpEqualTo<UseInfo>, OpHash<UseInfo>> {
             destroy: <Operator1<UseInfo>>::destroy_use_info,
             delete: |p0| unsafe {
@@ -9146,19 +8905,19 @@ pub static OPERATOR1_USE_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<UseI
             equals: <Operator1<UseInfo>>::equals_use_info,
             hash_code: <Operator1<UseInfo>>::hash_code_use_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<UseInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<UseInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_WASM_ELEMENT_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<WasmElementInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<WasmElementInfo, OpEqualTo<WasmElementInfo>, OpHash<WasmElementInfo>> {
             destroy: <Operator1<WasmElementInfo>>::destroy_wasm_element_info,
             delete: |p0| unsafe {
@@ -9168,19 +8927,19 @@ pub static OPERATOR1_WASM_ELEMENT_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vt
             equals: <Operator1<WasmElementInfo>>::equals_wasm_element_info,
             hash_code: <Operator1<WasmElementInfo>>::hash_code_wasm_element_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<WasmElementInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<WasmElementInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_WASM_FIELD_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<WasmFieldInfo>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>> {
             destroy: <Operator1<WasmFieldInfo>>::destroy_wasm_field_info,
             delete: |p0| unsafe {
@@ -9190,19 +8949,19 @@ pub static OPERATOR1_WASM_FIELD_INFO_VTABLE: rt::Const<(rt::VTable<Operator1Vtab
             equals: <Operator1<WasmFieldInfo>>::equals_wasm_field_info,
             hash_code: <Operator1<WasmFieldInfo>>::hash_code_wasm_field_info,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<WasmFieldInfo>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<WasmFieldInfo>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_WASM_TYPE_CHECK_CONFIG_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<WasmTypeCheckConfig>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>> {
             destroy: <Operator1<WasmTypeCheckConfig>>::destroy_wasm_type_check_config,
             delete: |p0| unsafe {
@@ -9212,19 +8971,19 @@ pub static OPERATOR1_WASM_TYPE_CHECK_CONFIG_VTABLE: rt::Const<(rt::VTable<Operat
             equals: <Operator1<WasmTypeCheckConfig>>::equals_wasm_type_check_config,
             hash_code: <Operator1<WasmTypeCheckConfig>>::hash_code_wasm_type_check_config,
             print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<WasmTypeCheckConfig>>::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_to_impl_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<WasmTypeCheckConfig>>::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
+                Operator1::print_parameter_ostream(p0, p1, PrintVerbosity::from_raw(p2))
             },
-            _of: std::marker::PhantomData,
+            _of: PhantomData,
         },
     },));
 
 pub static OPERATOR1_VALUE_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<ValueType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: Operator1Vtable::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>> {
             destroy: <Operator1<ValueType>>::destroy_value_type,
             delete: |p0| unsafe {
@@ -9233,13 +8992,9 @@ pub static OPERATOR1_VALUE_TYPE_VTABLE: rt::Const<(rt::VTable<Operator1Vtable<Va
             },
             equals: <Operator1<ValueType>>::equals_value_type,
             hash_code: <Operator1<ValueType>>::hash_code_value_type,
-            print_to_impl: |p0, p1, p2| unsafe {
-                <Operator1<ValueType>>::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            print_parameter: |p0, p1, p2| unsafe {
-                <Operator1<ValueType>>::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-            },
-            _of: std::marker::PhantomData,
+            print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl(p0, p1, PrintVerbosity::from_raw(p2)) },
+            print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+            _of: PhantomData,
         },
     },));
 

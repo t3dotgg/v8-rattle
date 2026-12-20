@@ -4,6 +4,7 @@
 //
 // From test/unittests/base/cpu-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrCPUTestFeatureImplicationsTest, UniquePtrCPUTestRequiredFeaturesTest, allocator, make_unique,
 };
@@ -39,7 +40,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_sse(cpu) || CPU::has_mmx(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_sse(cpu) || CPU::has_mmx(cpu)),
                     expected_result: true
                 }
             );
@@ -55,7 +56,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         41,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -74,7 +75,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_sse2(cpu) || CPU::has_sse(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_sse2(cpu) || CPU::has_sse(cpu)),
                     expected_result: true
                 }
             );
@@ -90,7 +91,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         42,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -109,7 +110,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_sse3(cpu) || CPU::has_sse2(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_sse3(cpu) || CPU::has_sse2(cpu)),
                     expected_result: true
                 }
             );
@@ -125,7 +126,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         43,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -144,7 +145,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_ssse3(cpu) || CPU::has_sse3(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_ssse3(cpu) || CPU::has_sse3(cpu)),
                     expected_result: true
                 }
             );
@@ -160,7 +161,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         44,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -179,7 +180,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_sse41(cpu) || CPU::has_sse3(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_sse41(cpu) || CPU::has_sse3(cpu)),
                     expected_result: true
                 }
             );
@@ -195,7 +196,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         45,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -214,7 +215,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_sse42(cpu) || CPU::has_sse41(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_sse42(cpu) || CPU::has_sse41(cpu)),
                     expected_result: true
                 }
             );
@@ -230,7 +231,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         46,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -249,7 +250,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_avx(cpu) || CPU::has_sse2(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_avx(cpu) || CPU::has_sse2(cpu)),
                     expected_result: true
                 }
             );
@@ -265,7 +266,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         47,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -284,7 +285,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_fma3(cpu) || CPU::has_avx(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_fma3(cpu) || CPU::has_avx(cpu)),
                     expected_result: true
                 }
             );
@@ -300,7 +301,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         48,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -319,7 +320,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_avx2(cpu) || CPU::has_avx(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_avx2(cpu) || CPU::has_avx(cpu)),
                     expected_result: true
                 }
             );
@@ -335,7 +336,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         49,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -354,7 +355,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_avx10_1(cpu) || CPU::has_avx2(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_avx10_1(cpu) || CPU::has_avx2(cpu)),
                     expected_result: true
                 }
             );
@@ -370,7 +371,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         50,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -390,7 +391,7 @@ impl CPUTestFeatureImplicationsTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!CPU::has_vfp3_d32(cpu) || CPU::has_vfp3(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(!CPU::has_vfp3_d32(cpu) || CPU::has_vfp3(cpu)),
                     expected_result: true
                 }
             );
@@ -406,7 +407,7 @@ impl CPUTestFeatureImplicationsTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         53,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -429,12 +430,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FeatureImplications".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -452,10 +453,7 @@ pub unsafe fn start_test_info() {
                 37,
             ),
             UniquePtrCPUTestFeatureImplicationsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CPUTestFeatureImplicationsTest>,
-                    UniquePtrCPUTestFeatureImplicationsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCPUTestFeatureImplicationsTest>(
                     TestFactoryImpl::<CPUTestFeatureImplicationsTest>::new_cpu_test_feature_implications_test(),
                 ))
                 .0,
@@ -489,7 +487,7 @@ pub struct CPUTestFeatureImplicationsTestVtable {
 pub static CPU_TEST_FEATURE_IMPLICATIONS_TEST_VTABLE: rt::Const<(rt::VTable<CPUTestFeatureImplicationsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CPUTestFeatureImplicationsTestVtable {
             destroy: CPUTestFeatureImplicationsTest::destroy,
             delete: |p0| unsafe {
@@ -516,7 +514,7 @@ impl CPUTestRequiredFeaturesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CPU::has_fpu(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(CPU::has_fpu(cpu)),
                     expected_result: true
                 }
             );
@@ -532,7 +530,7 @@ impl CPUTestRequiredFeaturesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         70,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -551,7 +549,7 @@ impl CPUTestRequiredFeaturesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CPU::has_cmov(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(CPU::has_cmov(cpu)),
                     expected_result: true
                 }
             );
@@ -567,7 +565,7 @@ impl CPUTestRequiredFeaturesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         71,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -586,7 +584,7 @@ impl CPUTestRequiredFeaturesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CPU::has_mmx(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(CPU::has_mmx(cpu)),
                     expected_result: true
                 }
             );
@@ -602,7 +600,7 @@ impl CPUTestRequiredFeaturesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         72,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -621,7 +619,7 @@ impl CPUTestRequiredFeaturesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CPU::has_sse(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(CPU::has_sse(cpu)),
                     expected_result: true
                 }
             );
@@ -637,7 +635,7 @@ impl CPUTestRequiredFeaturesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         73,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -656,7 +654,7 @@ impl CPUTestRequiredFeaturesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CPU::has_sse2(cpu)),
+                    assertion_result: AssertionResult::from_bool_2(CPU::has_sse2(cpu)),
                     expected_result: true
                 }
             );
@@ -672,7 +670,7 @@ impl CPUTestRequiredFeaturesTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/base/cpu-unittest.cc"),
                         74,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -695,12 +693,12 @@ pub static CPU_TEST_REQUIRED_FEATURES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_cpu_test_required_features_test_test_info() {
     *CPU_TEST_REQUIRED_FEATURES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"CPUTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RequiredFeatures".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/base/cpu-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -718,10 +716,7 @@ pub unsafe fn start_cpu_test_required_features_test_test_info() {
                 57,
             ),
             UniquePtrCPUTestRequiredFeaturesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<CPUTestRequiredFeaturesTest>,
-                    UniquePtrCPUTestRequiredFeaturesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrCPUTestRequiredFeaturesTest>(
                     TestFactoryImpl::<CPUTestRequiredFeaturesTest>::new_cpu_test_required_features_test(),
                 ))
                 .0,
@@ -755,7 +750,7 @@ pub struct CPUTestRequiredFeaturesTestVtable {
 pub static CPU_TEST_REQUIRED_FEATURES_TEST_VTABLE: rt::Const<(rt::VTable<CPUTestRequiredFeaturesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CPUTestRequiredFeaturesTestVtable {
             destroy: CPUTestRequiredFeaturesTest::destroy,
             delete: |p0| unsafe {

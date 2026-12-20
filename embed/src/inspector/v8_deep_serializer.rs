@@ -18,11 +18,8 @@ impl V8DeepSerializer {
         duplicate_tracker: *mut V8SerializationDuplicateTracker,
         result: *mut unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
     ) {
-        if v8_value::Value::is_undefined(Local::<v8_value::Value>::arrow(&raw const value)) {
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+        if v8_value::Value::is_undefined(Local::arrow(&raw const value)) {
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -41,11 +38,8 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_null(Local::<v8_value::Value>::arrow(&raw const value)) {
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+        if v8_value::Value::is_null(Local::arrow(&raw const value)) {
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -64,11 +58,8 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_boolean(Local::<v8_value::Value>::arrow(&raw const value)) {
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+        if v8_value::Value::is_boolean(Local::arrow(&raw const value)) {
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -92,17 +83,14 @@ impl V8DeepSerializer {
                         String16::construct_from_str(t.p(), c"value".as_ptr());
                         t.live()
                     },
-                    Boolean::value(Local::<Boolean>::arrow(&value.as_boolean())),
+                    Boolean::value(Local::arrow(&value.as_boolean())),
                 );
             }
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_number(Local::<v8_value::Value>::arrow(&raw const value)) {
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+        if v8_value::Value::is_number(Local::arrow(&raw const value)) {
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -119,7 +107,7 @@ impl V8DeepSerializer {
                 );
             }
             let number = value.as_number();
-            let raw_value = Number::value(Local::<Number>::arrow(&raw const number));
+            let raw_value = Number::value(Local::arrow(&raw const number));
             if isnan_f64(raw_value) {
                 {
                     rt::temp!(t, String16);
@@ -131,8 +119,8 @@ impl V8DeepSerializer {
                             t.live()
                         },
                         unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                            unique_ptr<StringValue, default_delete<StringValue>>,
                             StringValue,
+                            unique_ptr<StringValue, default_delete<StringValue>>,
                         >({
                             *t_2.p() = StringValue::create_str(c"NaN".as_ptr());
                             t_2.live()
@@ -150,8 +138,8 @@ impl V8DeepSerializer {
                             t.live()
                         },
                         unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                            unique_ptr<StringValue, default_delete<StringValue>>,
                             StringValue,
+                            unique_ptr<StringValue, default_delete<StringValue>>,
                         >({
                             *t_2.p() = StringValue::create_str(c"-0".as_ptr());
                             t_2.live()
@@ -169,8 +157,8 @@ impl V8DeepSerializer {
                             t.live()
                         },
                         unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                            unique_ptr<StringValue, default_delete<StringValue>>,
                             StringValue,
+                            unique_ptr<StringValue, default_delete<StringValue>>,
                         >({
                             *t_2.p() = StringValue::create_str(if signbit_f64(raw_value) {
                                 c"-Infinity".as_ptr()
@@ -192,8 +180,8 @@ impl V8DeepSerializer {
                             t.live()
                         },
                         unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                            unique_ptr<FundamentalValue, default_delete<FundamentalValue>>,
                             FundamentalValue,
+                            unique_ptr<FundamentalValue, default_delete<FundamentalValue>>,
                         >({
                             *t_2.p() = FundamentalValue::create_f64(raw_value);
                             t_2.live()
@@ -204,13 +192,13 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_bigint(Local::<v8_value::Value>::arrow(&raw const value)) {
+        if v8_value::Value::is_bigint(Local::arrow(&raw const value)) {
             let big_int = value.as_bigint();
             let string_value = get_bigint_string_value(Isolate::get_current(), big_int);
             if !V8SerializationDuplicateTracker::take_characters(duplicate_tracker, string_value) {
                 DispatchResponse::server_error(
                     ret,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"Object is too large to be returned by value".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -218,10 +206,7 @@ impl V8DeepSerializer {
                 );
                 return;
             }
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -248,8 +233,8 @@ impl V8DeepSerializer {
                         t.live()
                     },
                     unique_ptr::<Value, default_delete<Value>>::from_unique_ptr::<
-                        unique_ptr<StringValue, default_delete<StringValue>>,
                         StringValue,
+                        unique_ptr<StringValue, default_delete<StringValue>>,
                     >({
                         to_protocol_string(t_2.p(), Isolate::get_current(), string_value);
                         *t_3.p() = StringValue::create(t_2.live());
@@ -260,12 +245,12 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_string(Local::<v8_value::Value>::arrow(&raw const value)) {
+        if v8_value::Value::is_string(Local::arrow(&raw const value)) {
             let string_value = value.as_string();
             if !V8SerializationDuplicateTracker::take_characters(duplicate_tracker, string_value) {
                 DispatchResponse::server_error(
                     ret,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"Object is too large to be returned by value".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -273,10 +258,7 @@ impl V8DeepSerializer {
                 );
                 return;
             }
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
-                result,
-                &mut rt::scoped(DictionaryValue::create()).0,
-            );
+            unique_ptr::assign_move::<(), (), ()>(result, &mut rt::scoped(DictionaryValue::create()).0);
             {
                 rt::temp!(t, String16);
                 rt::temp!(t_2, String16);
@@ -310,9 +292,9 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_symbol(Local::<v8_value::Value>::arrow(&raw const value)) {
+        if v8_value::Value::is_symbol(Local::arrow(&raw const value)) {
             let mut is_known = false;
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 result,
                 &mut rt::scoped(V8SerializationDuplicateTracker::link_existing_or_create(
                     duplicate_tracker,
@@ -324,7 +306,7 @@ impl V8DeepSerializer {
             if !(*result).to_bool() {
                 DispatchResponse::server_error(
                     ret,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"exception during deep serialization".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -354,15 +336,15 @@ impl V8DeepSerializer {
             DispatchResponse::success(ret);
             return;
         }
-        if v8_value::Value::is_object(Local::<v8_value::Value>::arrow(&raw const value)) {
+        if v8_value::Value::is_object(Local::arrow(&raw const value)) {
             let object = value.as_();
             max_depth = MAX_PROTOCOL_DEPTH.min(max_depth);
             let mut is_known = false;
-            unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 result,
                 &mut rt::scoped(V8SerializationDuplicateTracker::link_existing_or_create(
                     duplicate_tracker,
-                    Local::<v8_value::Value>::from_local_object(object),
+                    Local::from_local_object(object),
                     &raw mut is_known,
                 ))
                 .0,
@@ -370,7 +352,7 @@ impl V8DeepSerializer {
             if !(*result).to_bool() {
                 DispatchResponse::server_error(
                     ret,
-                    &mut rt::scoped(string::with_s(
+                    &mut rt::scoped(string::with_value(
                         c"exception during deep serialization".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     ))
@@ -427,10 +409,10 @@ impl V8DeepSerializer {
                     );
                 }
                 let mut v8_value = Local::<v8_value::Value>::new();
-                if MaybeLocal::<v8_value::Value>::to_local(
+                if MaybeLocal::to_local(
                     &raw const (*(*embedder_deep_serialized_result.arrow()).serialized_value.arrow()).value,
                     &raw mut v8_value,
-                ) && !v8_value::Value::is_undefined(Local::<v8_value::Value>::arrow(&raw const v8_value))
+                ) && !v8_value::Value::is_undefined(Local::arrow(&raw const v8_value))
                 {
                     rt::scoped!(unique_ptr<Value, default_delete<Value>>, protocol_value = unique_ptr::<Value, default_delete<Value>>::new());
                     to_protocol_value_context_i32_protocol_value_budget(
@@ -454,7 +436,7 @@ impl V8DeepSerializer {
                                 String16::construct_from_str(t.p(), c"value".as_ptr());
                                 t.live()
                             },
-                            unique_ptr::<Value, default_delete<Value>>::new_move(&raw mut protocol_value),
+                            unique_ptr::new_move(&raw mut protocol_value),
                         );
                     }
                 }
@@ -475,7 +457,7 @@ impl V8DeepSerializer {
         }
         // Fallback in case of unexpected type.
         let mut is_known = false;
-        unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::assign_move::<(), (), ()>(
+        unique_ptr::assign_move::<(), (), ()>(
             result,
             &mut rt::scoped(V8SerializationDuplicateTracker::link_existing_or_create(
                 duplicate_tracker,
@@ -487,7 +469,7 @@ impl V8DeepSerializer {
         if !(*result).to_bool() {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"exception during deep serialization".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))

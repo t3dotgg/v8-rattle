@@ -49,7 +49,7 @@ use crate::lib::absl::flags::internal::flag::{
 ///   // FLAGS_firstname is a Flag of type `std::string`
 ///   std::string first_name = absl::get_flag(FLAGS_firstname);
 pub unsafe fn get_flag_2<T: Copy>(flag: *const Flag<T, FlagValueSequenceLocked<T>>) -> T {
-    FlagImplPeer::invoke_get_2::<T>(flag)
+    FlagImplPeer::invoke_get_2(flag)
 }
 
 pub unsafe fn get_flag_bool(flag: *const Flag<bool>) -> bool { FlagImplPeer::invoke_get_bool(flag) }
@@ -60,12 +60,12 @@ where
     U: GetWithSequenceLock<T>,
     FlagImpl: Read<T>,
 {
-    FlagImplPeer::invoke_get::<T, U>(flag)
+    FlagImplPeer::invoke_get(flag)
 }
 
 pub unsafe fn get_flag<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValue<T>>)
 where
     Flag<T, FlagValue<T>>: Get<T>,
 {
-    FlagImplPeer::invoke_get_3::<T>(ret, flag);
+    FlagImplPeer::invoke_get_3(ret, flag);
 }

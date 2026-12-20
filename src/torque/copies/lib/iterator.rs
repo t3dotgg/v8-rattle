@@ -28,7 +28,7 @@ impl back_insert_iterator<vector<ClassFieldExpression, allocator<ClassFieldExpre
         this: *mut Self,
         __value: *const ClassFieldExpression,
     ) -> *mut Self {
-        vector::<ClassFieldExpression, allocator<ClassFieldExpression>>::push_back_copy_9((*this).container, __value);
+        vector::push_back_copy_8((*this).container, __value);
         this
     }
 }
@@ -36,7 +36,7 @@ impl back_insert_iterator<vector<ClassFieldExpression, allocator<ClassFieldExpre
 impl back_insert_iterator<vector<*mut Method, allocator<*mut Method>>> {
     #[inline]
     pub unsafe fn assign_copy_method(this: *mut Self, __value: *mut Method) -> *mut Self {
-        vector::<*mut Method, allocator<*mut Method>>::push_back_copy_5((*this).container, __value);
+        vector::push_back_copy_4((*this).container, __value);
         this
     }
 }
@@ -44,7 +44,7 @@ impl back_insert_iterator<vector<*mut Method, allocator<*mut Method>>> {
 impl back_insert_iterator<VectorTypePtr> {
     #[inline]
     pub unsafe fn assign_type(this: *mut Self, __value: optional<*const Type>) -> *mut Self {
-        VectorTypePtr::push_back_move_7((*this).container, __value);
+        VectorTypePtr::push_back_move_6((*this).container, __value);
         this
     }
 }
@@ -52,7 +52,7 @@ impl back_insert_iterator<VectorTypePtr> {
 impl back_insert_iterator<vector<string, allocator<string>>> {
     #[inline]
     pub unsafe fn assign_string(this: *mut Self, __value: *mut string) -> *mut Self {
-        vector::<string, allocator<string>>::push_back_move_5((*this).container, __value);
+        vector::push_back_move_4((*this).container, __value);
         this
     }
 }

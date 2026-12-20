@@ -4,6 +4,7 @@
 //
 // From src/codegen/tick-counter.cc, src/codegen/tick-counter.h
 
+use std::ptr;
 use crate::src::heap::local_heap::LocalHeap;
 
 /// This method generates a tick. Also makes the current thread to enter a
@@ -20,13 +21,14 @@ pub struct TickCounter {
 
 impl TickCounter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ticks: 0, local_heap: std::ptr::null_mut::<LocalHeap>() } }
+    pub unsafe fn new() -> Self { Self { ticks: 0, local_heap: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn tick_and_maybe_enter_safepoint(this: *mut Self) {
         (*this).ticks = (*this).ticks.wrapping_add(1);
         // Magical number to detect performance bugs or compiler divergence.
         // Selected as being roughly 10x of what's needed frequently.
+        // DCHECK_LT(ticks, kMaxTicks);
         if !(*this).local_heap.is_null() {
             LocalHeap::safepoint((*this).local_heap);
         }
@@ -35,7 +37,11 @@ impl TickCounter {
     #[inline]
     pub unsafe fn current_ticks(self) -> usize { self.ticks }
 
-    pub unsafe fn attach_local_heap(this: *mut Self, local_heap: *mut LocalHeap) { (*this).local_heap = local_heap; }
+    pub unsafe fn attach_local_heap(this: *mut Self, local_heap: *mut LocalHeap) {
+        rt::dcheck!((*this).local_heap.is_null());
+        (*this).local_heap = local_heap;
+        rt::dcheck!(!(*this).local_heap.is_null());
+    }
 
-    pub unsafe fn detach_local_heap(this: *mut Self) { (*this).local_heap = std::ptr::null_mut::<LocalHeap>(); }
+    pub unsafe fn detach_local_heap(this: *mut Self) { (*this).local_heap = ptr::null_mut(); }
 }

@@ -17,8 +17,7 @@ use crate::src::base::logging::{check, check_3};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::strong_alias::{ClearFreedMemoryMode, PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck};
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationSpace, AllocationType, GarbageCollectionReason, GarbageCollector,
-    HeapObjectReferenceType, TAGGED_SIZE,
+    AllocationAlignment, AllocationSpace, AllocationType, GarbageCollectionReason, GarbageCollector, TAGGED_SIZE,
 };
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
@@ -53,11 +52,8 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
 #[cfg(feature = "testing")]
@@ -88,8 +84,6 @@ use crate::src::base::logging::{check_eq_2, check_ge};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{AllocationHint, MAX_REGULAR_HEAP_OBJECT_SIZE};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::Handle;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::allocation_observer::PauseAllocationObserversScope;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::factory_base::FactoryBase;
@@ -105,6 +99,10 @@ use crate::src::heap::spaces::Space;
 use crate::src::objects::free_space::FreeSpace;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged::TaggedObject;
+#[cfg(not(feature = "libv8.so"))]
+use std::ptr;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::fixed_primitive_array::MAX_LENGTH};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -228,14 +226,14 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn invoke_major_gc(this: *mut Self) {
-        invoke_major_gc(WithIsolateScopeMixin::<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>::i_isolate(
+        invoke_major_gc(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
         ));
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>::i_isolate(
+        Isolate::heap_mut(WithIsolateScopeMixin::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
         ))
     }
@@ -254,13 +252,9 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn invoke_minor_gc(this: *mut Self) {
-        invoke_minor_gc(
-            WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<T>, { CountersMode::NoCounters as u32 }>>::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<T>, { CountersMode::NoCounters as u32 }>,
-                >,
-            ),
-        );
+        invoke_minor_gc(WithIsolateScopeMixin::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>, { CountersMode::NoCounters as u32 }>>,
+        ));
     }
 
     #[inline]
@@ -381,7 +375,7 @@ pub static TEST_WITH_PLATFORM_AND_HEAP_INTERNALS_VTABLE: rt::Const<(
     rt::VTable<TestWithPlatformAndHeapInternalsVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestWithPlatformAndHeapInternalsVtable {
         destroy: TestWithPlatformAndHeapInternals::destroy,
         delete: |p0| unsafe {
@@ -425,9 +419,7 @@ where
 {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let tmp = <T as Get<Object>>::get(global as *const T, isolate);
-    is_new_object_in_correct_generation(
-        Utils::open_direct_handle_object(Local::<Object>::deref(&raw const tmp)).deref().base,
-    )
+    is_new_object_in_correct_generation(Utils::open_direct_handle_object(Local::deref(&raw const tmp)).deref().base)
 }
 
 /// ManualGCScope allows for disabling GC heuristics. This is useful for tests
@@ -463,12 +455,14 @@ impl ManualEvacuationCandidatesSelectionScope {
     #[inline]
     pub unsafe fn new(p1: *mut ManualGCScope) -> Self {
         let this = Self { _empty: 0 };
+        // DCHECK(!v8_flags.manual_evacuation_candidates_selection);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).manual_evacuation_candidates_selection, true);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        // DCHECK(v8_flags.manual_evacuation_candidates_selection);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).manual_evacuation_candidates_selection, false);
     }
 }
@@ -567,6 +561,7 @@ pub unsafe fn fixed_array_len_from_size(size: i32) -> i32 {
 pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut VectorFixedArrayHandle) {
     let heap = BasePage::heap(page as *const BasePage);
     rt::object!(manual_gc_scope = ManualGCScope::construct(Heap::isolate(heap)));
+    rt::dcheck!(MutablePage::sweeping_done(page as *const MutablePage));
     let paged_space = MutablePage::owner(page as *const MutablePage) as *mut PagedSpaceBase;
     Heap::free_linear_allocation_areas(heap);
     rt::object!(no_observers_scope = PauseAllocationObserversScope::construct(heap));
@@ -583,6 +578,7 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     // If min_block_size is larger than OFFSET_OF_DATA_START(FixedArray), all
     // blocks in the free list can be used to allocate a fixed array. This
     // guarantees that we can fill the whole page.
+    // DCHECK_LT(OFFSET_OF_DATA_START(FixedArray), paged_space->free_list()->min_block_size());
     rt::scoped!(vector<i32, allocator<i32>>, available_sizes = vector::<i32, allocator<i32>>::new());
     // Collect all free list block sizes
     NormalPage::for_all_free_list_categories(page, {
@@ -591,7 +587,7 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
             FreeListCategory::iterate_nodes_for_testing(category, move |node: Tagged<FreeSpace>| {
                 let node_size = FreeSpace::size(node.arrow());
                 if node_size >= MAX_REGULAR_HEAP_OBJECT_SIZE {
-                    vector::<i32, allocator<i32>>::push_back_copy(available_sizes, node_size);
+                    vector::push_back_copy(available_sizes, node_size);
                 }
             });
         }
@@ -601,8 +597,8 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     // leave behind a block too small to fit a FixedArray.
     let max_array_length = fixed_array_len_from_size(MAX_REGULAR_HEAP_OBJECT_SIZE);
     let mut i: usize = 0;
-    while i < vector::<i32, allocator<i32>>::size(&raw const available_sizes) {
-        let mut available_size = *vector::<i32, allocator<i32>>::index_mut(&raw mut available_sizes, i);
+    while i < vector::size(&raw const available_sizes) {
+        let mut available_size = *vector::index_mut(&raw mut available_sizes, i);
         while available_size > MAX_REGULAR_HEAP_OBJECT_SIZE {
             let fixed_array = FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -624,25 +620,26 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
     NormalPage::for_all_free_list_categories(page, {
         let remaining_sizes = &raw mut remaining_sizes;
         move |category: *mut FreeListCategory| {
-            VectorI32Vector::push_back(remaining_sizes, &mut rt::scoped(vector::<i32, allocator<i32>>::new()).0);
+            VectorI32Vector::push_back_move(remaining_sizes, &mut rt::scoped(vector::<i32, allocator<i32>>::new()).0);
             let sizes_in_category =
                 VectorI32Vector::index_mut(remaining_sizes, VectorI32Vector::size(remaining_sizes).wrapping_sub(1));
             FreeListCategory::iterate_nodes_for_testing(category, move |node: Tagged<FreeSpace>| {
                 let node_size = FreeSpace::size(node.arrow());
-                vector::<i32, allocator<i32>>::push_back_copy(sizes_in_category, node_size);
+                rt::dcheck!(0 < fixed_array_len_from_size(node_size));
+                vector::push_back_copy(sizes_in_category, node_size);
             });
         }
     });
-    let range = reversed::<*mut VectorI32Vector, ReverseIteratorI32, VectorI32Vector>(&raw mut remaining_sizes);
+    let range = reversed::<_, __wrap_iter<*mut vector<i32, allocator<i32>>>, _>(&raw mut remaining_sizes);
     let mut begin_2 = range.begin();
     let end_2 = range.end();
-    while ne_wrap_iter::<*mut vector<i32, allocator<i32>>>(begin_2, end_2) {
-        let sizes_in_category = begin_2.deref() as *const vector<i32, allocator<i32>>;
-        for size in rt::values(
-            vector::<i32, allocator<i32>>::begin(sizes_in_category).__i,
-            vector::<i32, allocator<i32>>::end(sizes_in_category).__i,
-        ) {
+    while ne_wrap_iter(begin_2, end_2) {
+        let sizes_in_category =
+            begin_2.deref_2::<*mut vector<i32, allocator<i32>>, 0>() as *const vector<i32, allocator<i32>>;
+        for size in rt::values(vector::begin(sizes_in_category).__i, vector::end(sizes_in_category).__i) {
+            rt::dcheck!(size <= MAX_REGULAR_HEAP_OBJECT_SIZE);
             let array_length = fixed_array_len_from_size(size);
+            rt::dcheck!(0 < array_length);
             let fixed_array = FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 array_length as u32,
@@ -653,7 +650,7 @@ pub unsafe fn fill_page_in_paged_space(page: *mut NormalPage, out_handles: *mut 
                 VectorFixedArrayHandle::push_back_copy(out_handles, fixed_array);
             }
         }
-        ReverseIteratorI32::inc_2(&raw mut begin_2);
+        ReverseIteratorI32::inc(&raw mut begin_2);
     }
     let mut begin_3 = PagedSpaceBase::begin_mut(paged_space);
     let end_3 = PagedSpaceBase::end_mut(paged_space);
@@ -687,13 +684,13 @@ impl HeapInternalsBase {
         // If you see this check failing, disable the flag at the start of your test:
         // v8_flags.stress_concurrent_allocation.Set(false);
         // Background thread allocating concurrently interferes with this function.
-        check!(!V8_FLAGS.stress_concurrent_allocation.to_bool(), c"!v8_flags.stress_concurrent_allocation");
+        check!(!V8_FLAGS.stress_concurrent_allocation.to_value(), c"!v8_flags.stress_concurrent_allocation");
         Heap::ensure_sweeping_completed(
             BaseSpace::heap(new_space as *const BaseSpace),
             SweepingForcedFinalizationMode::UnifiedHeap,
             CompleteSweepingReason::Testing,
         );
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             let space = PagedNewSpace::paged_space_mut(Heap::paged_new_space(heap));
             PagedSpaceForNewSpace::allocate_page_up_to_capacity_for_testing(space);
             let mut begin = PagedSpaceBase::begin_mut(space as *mut PagedSpaceBase);
@@ -726,7 +723,7 @@ impl HeapInternalsBase {
         // If you see this check failing, disable the flag at the start of your test:
         // v8_flags.stress_concurrent_allocation.Set(false);
         // Background thread allocating concurrently interferes with this function.
-        check!(!V8_FLAGS.stress_concurrent_allocation.to_bool(), c"!v8_flags.stress_concurrent_allocation");
+        check!(!V8_FLAGS.stress_concurrent_allocation.to_value(), c"!v8_flags.stress_concurrent_allocation");
         Heap::ensure_sweeping_completed(
             heap,
             SweepingForcedFinalizationMode::UnifiedHeap,
@@ -795,7 +792,7 @@ pub unsafe fn create_padding(
                 break;
             }
         }
-        VectorFixedArrayHandle::push_back_move(
+        VectorFixedArrayHandle::push_back(
             ret,
             FactoryBase::<Factory>::new_fixed_array(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -804,7 +801,7 @@ pub unsafe fn create_padding(
                 AllocationHint::new(),
             ),
         );
-        check!((matches!(allocation, AllocationType::Young) && NewSpace::contains(Heap::new_space(heap), (*VectorFixedArrayHandle::back_mut(ret)).deref().base)) || (matches!(allocation, AllocationType::Old) && Heap::in_old_space(heap, TaggedObject::from_tagged_impl((*VectorFixedArrayHandle::back_mut(ret)).deref().base.base))) || FlagValues::SINGLE_GENERATION.to_bool(), c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*handles.back())) || (allocation == AllocationType::kOld && heap->InOldSpace(*handles.back())) || v8_flags.single_generation");
+        check!((matches!(allocation, AllocationType::Young) && NewSpace::contains(Heap::new_space(heap), (*VectorFixedArrayHandle::back_mut(ret)).deref().base)) || (matches!(allocation, AllocationType::Old) && Heap::in_old_space(heap, TaggedObject::from_tagged_impl((*VectorFixedArrayHandle::back_mut(ret)).deref().base.base))) || FlagValues::SINGLE_GENERATION.to_value(), c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*handles.back())) || (allocation == AllocationType::kOld && heap->InOldSpace(*handles.back())) || v8_flags.single_generation");
         free_memory = free_memory.wrapping_sub(HeapObject::size(
             (*VectorFixedArrayHandle::back_mut(ret)).arrow().arrow() as *const HeapObject,
         ));
@@ -822,6 +819,11 @@ pub unsafe fn fill_current_semi_space_page_but_n_bytes(
     // We cannot rely on `space->limit()` to point to the end of the current page
     // in the case where inline allocations are disabled, it actually points to
     // the current allocation pointer.
+    rt::dcheck!(
+        !!Heap::is_inline_allocation_enabled(BaseSpace::heap(space as *const BaseSpace))
+            || Heap::new_space_top(BaseSpace::heap(space as *const BaseSpace))
+                == Heap::new_space_limit(BaseSpace::heap(space as *const BaseSpace))
+    );
     let space_remaining = SemiSpaceNewSpace::get_space_remaining_on_current_page_for_testing(space);
     check_ge!(space_remaining, extra_bytes, c"space_remaining >= extra_bytes");
     let new_linear_size = space_remaining.wrapping_sub(extra_bytes);
@@ -840,7 +842,7 @@ pub unsafe fn fill_current_semi_space_page_but_n_bytes(
     if !out_handles.is_null() {
         VectorFixedArrayHandle::insert_copy_with_last(
             out_handles,
-            __wrap_iter::<*const Handle<FixedArray>>::from_ptr(VectorFixedArrayHandle::end_mut(out_handles)),
+            __wrap_iter::from_ptr(VectorFixedArrayHandle::end_mut(out_handles)),
             VectorFixedArrayHandle::begin_mut(handles),
             VectorFixedArrayHandle::end_mut(handles),
         );
@@ -898,7 +900,7 @@ impl HeapInternalsBase {
         rt::object!(
             pause_observers = PauseAllocationObserversScope::construct(BaseSpace::heap(space as *const BaseSpace))
         );
-        if V8_FLAGS.minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_value() {
             fill_current_paged_space_page(space, top, out_handles);
         } else {
             fill_current_semi_space_page(SemiSpaceNewSpace::from(space), out_handles);
@@ -923,7 +925,7 @@ impl HeapInternalsBase {
 }
 
 pub unsafe fn is_new_object_in_correct_generation(object: TaggedHeapObject) -> bool {
-    if FlagValues::SINGLE_GENERATION.to_bool() {
+    if FlagValues::SINGLE_GENERATION.to_value() {
         !HeapLayout::in_young_generation_heap_object(object)
     } else {
         HeapLayout::in_young_generation_heap_object(object)
@@ -933,14 +935,15 @@ pub unsafe fn is_new_object_in_correct_generation(object: TaggedHeapObject) -> b
 impl ManualGCScope {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).flag_concurrent_marking = V8_FLAGS.concurrent_marking.to_bool();
-        (*this).flag_concurrent_sweeping = V8_FLAGS.concurrent_sweeping.to_bool();
-        (*this).flag_concurrent_minor_ms_marking = V8_FLAGS.concurrent_minor_ms_marking.to_bool();
-        (*this).flag_stress_concurrent_allocation = V8_FLAGS.stress_concurrent_allocation.to_bool();
-        (*this).flag_stress_incremental_marking = V8_FLAGS.stress_incremental_marking.to_bool();
-        (*this).flag_parallel_marking = V8_FLAGS.parallel_marking.to_bool();
-        (*this).flag_detect_ineffective_gcs_near_heap_limit = V8_FLAGS.detect_ineffective_gcs_near_heap_limit.to_bool();
-        (*this).flag_cppheap_concurrent_marking = V8_FLAGS.cppheap_concurrent_marking.to_bool();
+        (*this).flag_concurrent_marking = V8_FLAGS.concurrent_marking.to_value();
+        (*this).flag_concurrent_sweeping = V8_FLAGS.concurrent_sweeping.to_value();
+        (*this).flag_concurrent_minor_ms_marking = V8_FLAGS.concurrent_minor_ms_marking.to_value();
+        (*this).flag_stress_concurrent_allocation = V8_FLAGS.stress_concurrent_allocation.to_value();
+        (*this).flag_stress_incremental_marking = V8_FLAGS.stress_incremental_marking.to_value();
+        (*this).flag_parallel_marking = V8_FLAGS.parallel_marking.to_value();
+        (*this).flag_detect_ineffective_gcs_near_heap_limit =
+            V8_FLAGS.detect_ineffective_gcs_near_heap_limit.to_value();
+        (*this).flag_cppheap_concurrent_marking = V8_FLAGS.cppheap_concurrent_marking.to_value();
         // Some tests run threaded (back-to-back) and thus the GC may already be
         // running by the time a ManualGCScope is created. Finalizing existing marking
         // prevents any undefined/unexpected behavior.
@@ -1026,7 +1029,7 @@ pub unsafe fn allocate_aligned(
     let allocation =
         MainAllocator::allocate_raw_force_alignment_for_testing(allocator, size, alignment, AllocationOrigin::Runtime);
     let mut obj = TaggedHeapObject::new();
-    allocation.to::<TaggedHeapObject, HeapObject>(&raw mut obj);
+    allocation.to::<HeapObject, _>(&raw mut obj);
     Heap::create_filler_object_at(
         heap,
         obj.address(),
@@ -1088,6 +1091,7 @@ impl HeapInternalsBase {
         length: u32,
         allocation_type: AllocationType,
     ) -> AllocationResult {
+        rt::dcheck!(length <= MAX_LENGTH);
         let size = <PrimitiveArrayBase<ByteArray, u8>>::size_for(length as i32);
         let mut result = TaggedHeapObject::new();
         let allocation = Heap::allocate_raw(
@@ -1097,17 +1101,17 @@ impl HeapInternalsBase {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !allocation.to::<TaggedHeapObject, HeapObject>(&raw mut result) {
+        if !allocation.to::<HeapObject, _>(&raw mut result) {
             return allocation;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             result.arrow(),
             Heap::isolate(heap),
-            <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).byte_array_map()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).byte_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            cast::<TaggedHeapObject, Tagged<ByteArray>, ByteArray, HeapObject>(result).arrow() as *mut FixedArrayBase,
+            cast::<ByteArray, HeapObject, _, Tagged<ByteArray>>(result).arrow() as *mut FixedArrayBase,
             length,
         );
         AllocationResult::from_object(result)
@@ -1119,22 +1123,30 @@ impl HeapInternalsBase {
         length: u32,
         allocation: AllocationType,
     ) -> AllocationResult {
+        rt::dcheck!(length <= FixedArray::MAX_LENGTH);
         let size = <TaggedArrayBase<FixedArray, objects::Object>>::size_for(length as i32);
         let mut obj = TaggedHeapObject::new();
         let result =
             Heap::allocate_raw(heap, size, allocation, AllocationOrigin::Runtime, AllocationAlignment::TaggedAligned);
-        if !result.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !result.to::<HeapObject, _>(&raw mut obj) {
             return result;
         }
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             Heap::isolate(heap),
-            <Tagged<Map>>::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).fixed_array_map()),
+            Tagged::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).fixed_array_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let array = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(obj);
+        let array = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(obj);
         FixedArrayBase::set_length(array.arrow() as *mut FixedArrayBase, length);
-        memset_tagged_slot_base::<CompressedObjectSlot>(<TaggedArrayBase<FixedArray, objects::Object>>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(array.arrow() as *const TaggedArrayBase<FixedArray, objects::Object>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_heap(heap).undefined_value()), length as usize);
+        memset_tagged_slot_base(
+            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
+                array.arrow() as *const TaggedArrayBase<FixedArray, objects::Object>
+            )
+            .base,
+            TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_heap(heap).undefined_value()),
+            length as usize,
+        );
         AllocationResult::from_object(array.base)
     }
 
@@ -1150,11 +1162,11 @@ impl HeapInternalsBase {
             AllocationOrigin::Runtime,
             AllocationAlignment::TaggedAligned,
         );
-        if !alloc_.to::<TaggedHeapObject, HeapObject>(&raw mut obj) {
+        if !alloc_.to::<HeapObject, _>(&raw mut obj) {
             return alloc_;
         }
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        HeapObject::set_map_after_allocation::<Isolate>(
+        HeapObject::set_map_after_allocation(
             obj.arrow(),
             isolate,
             Isolate::meta_map(isolate).deref(),
@@ -1163,7 +1175,7 @@ impl HeapInternalsBase {
         AllocationResult::from_object(
             Factory::initialize_map(
                 Isolate::factory(isolate),
-                cast::<TaggedHeapObject, Tagged<Map>, Map, HeapObject>(obj),
+                cast::<Map, HeapObject, _, _>(obj),
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::HEADER_SIZE,
                 ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,

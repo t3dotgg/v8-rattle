@@ -14,8 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/random/zipf_distribution.h
 
-use crate::imports::{exp, log_with_x};
-use crate::lib::absl::random::internal::fast_uniform_bits;
+use crate::imports::{exp, log_with_f64};
+use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, Generate};
 use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
@@ -74,7 +74,7 @@ impl<IntType: Copy> zipf_distribution_param_type<IntType> {
         if (*this).one_minus_q == -1.0 {
             -1.0 / x
         } else {
-            exp(log_with_x(x) * (*this).one_minus_q) * (*this).one_minus_q_inv
+            exp(log_with_f64(x) * (*this).one_minus_q) * (*this).one_minus_q_inv
         }
     }
 
@@ -86,7 +86,7 @@ impl<IntType: Copy> zipf_distribution_param_type<IntType> {
             + if (*this).one_minus_q == -1.0 {
                 -1.0 / x
             } else {
-                exp((*this).one_minus_q_inv * log_with_x((*this).one_minus_q * x))
+                exp((*this).one_minus_q_inv * log_with_f64((*this).one_minus_q * x))
             }
     }
 
@@ -99,7 +99,7 @@ impl<IntType: Copy> zipf_distribution_param_type<IntType> {
     #[inline]
     pub unsafe fn pow_negative_q(this: *const Self, x: f64) -> f64 {
         // std::exp(std::log(x) * -q_);
-        if (*this).q == 2.0 { 1.0 / (x * x) } else { exp(log_with_x(x) * -(*this).q) }
+        if (*this).q == 2.0 { 1.0 / (x * x) } else { exp(log_with_f64(x) * -(*this).q) }
     }
 }
 
@@ -458,18 +458,18 @@ impl Construct<i8> for zipf_distribution_param_type<i8> {
     }
 }
 
-rt::forward!(zipf_distribution_param_type<i32> as Construct<i32>: construct(this: *mut Self, k: i32, q: f64, v: f64) = zipf_distribution_param_type::<i32>::construct);
-rt::forward!(zipf_distribution_param_type<i64> as Construct<i64>: construct(this: *mut Self, k: i64, q: f64, v: f64) = zipf_distribution_param_type::<i64>::construct);
-rt::forward!(zipf_distribution_param_type<isize> as Construct<isize>: construct(this: *mut Self, k: isize, q: f64, v: f64) = zipf_distribution_param_type::<isize>::construct);
-rt::forward!(zipf_distribution_param_type<i16> as Construct<i16>: construct(this: *mut Self, k: i16, q: f64, v: f64) = zipf_distribution_param_type::<i16>::construct);
-rt::forward!(zipf_distribution_param_type<u8> as Construct<u8>: construct(this: *mut Self, k: u8, q: f64, v: f64) = zipf_distribution_param_type::<u8>::construct);
-rt::forward!(zipf_distribution_param_type<u32> as Construct<u32>: construct(this: *mut Self, k: u32, q: f64, v: f64) = zipf_distribution_param_type::<u32>::construct);
-rt::forward!(zipf_distribution_param_type<u64> as Construct<u64>: construct(this: *mut Self, k: u64, q: f64, v: f64) = zipf_distribution_param_type::<u64>::construct);
-rt::forward!(zipf_distribution_param_type<usize> as Construct<usize>: construct(this: *mut Self, k: usize, q: f64, v: f64) = zipf_distribution_param_type::<usize>::construct);
-rt::forward!(zipf_distribution_param_type<u16> as Construct<u16>: construct(this: *mut Self, k: u16, q: f64, v: f64) = zipf_distribution_param_type::<u16>::construct);
+rt::forward!(zipf_distribution_param_type<i32> as Construct<i32>: construct(this: *mut Self, k: i32, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<i64> as Construct<i64>: construct(this: *mut Self, k: i64, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<isize> as Construct<isize>: construct(this: *mut Self, k: isize, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<i16> as Construct<i16>: construct(this: *mut Self, k: i16, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<u8> as Construct<u8>: construct(this: *mut Self, k: u8, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<u32> as Construct<u32>: construct(this: *mut Self, k: u32, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<u64> as Construct<u64>: construct(this: *mut Self, k: u64, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<usize> as Construct<usize>: construct(this: *mut Self, k: usize, q: f64, v: f64) = Self::construct);
+rt::forward!(zipf_distribution_param_type<u16> as Construct<u16>: construct(this: *mut Self, k: u16, q: f64, v: f64) = Self::construct);
 
 impl zipf_distribution<i8> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<i8>,
@@ -478,19 +478,19 @@ impl zipf_distribution<i8> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<i8>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<i8>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<i8>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<i8>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -501,31 +501,31 @@ impl zipf_distribution<i8> {
 }
 
 impl zipf_distribution<i32> {
-    pub unsafe fn call_with_p<URBG: Copy>(
+    pub unsafe fn call_with_param_type<URBG: Copy>(
         this: *mut Self,
         g: *mut URBG,
         p: *const zipf_distribution_param_type<i32>,
     ) -> i32
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<usize>: Generate<URBG, usize>,
     {
         // NOLINT(runtime/references)
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<URBG>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<i32>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<i32>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<i32>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<i32>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -536,7 +536,7 @@ impl zipf_distribution<i32> {
 }
 
 impl zipf_distribution<i64> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<i64>,
@@ -545,19 +545,19 @@ impl zipf_distribution<i64> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<i64>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<i64>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<i64>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<i64>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -568,7 +568,7 @@ impl zipf_distribution<i64> {
 }
 
 impl zipf_distribution<isize> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<isize>,
@@ -577,19 +577,19 @@ impl zipf_distribution<isize> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<isize>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<isize>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<isize>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<isize>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -600,7 +600,7 @@ impl zipf_distribution<isize> {
 }
 
 impl zipf_distribution<i16> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<i16>,
@@ -609,19 +609,19 @@ impl zipf_distribution<i16> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<i16>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<i16>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<i16>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<i16>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -632,7 +632,7 @@ impl zipf_distribution<i16> {
 }
 
 impl zipf_distribution<u8> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<u8>,
@@ -641,19 +641,19 @@ impl zipf_distribution<u8> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<u8>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<u8>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<u8>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<u8>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -664,7 +664,7 @@ impl zipf_distribution<u8> {
 }
 
 impl zipf_distribution<u32> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<u32>,
@@ -673,19 +673,19 @@ impl zipf_distribution<u32> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<u32>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<u32>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<u32>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<u32>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -696,7 +696,7 @@ impl zipf_distribution<u32> {
 }
 
 impl zipf_distribution<u64> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<u64>,
@@ -705,19 +705,19 @@ impl zipf_distribution<u64> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<u64>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<u64>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<u64>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<u64>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -728,31 +728,31 @@ impl zipf_distribution<u64> {
 }
 
 impl zipf_distribution<usize> {
-    pub unsafe fn call_with_p<URBG: Copy>(
+    pub unsafe fn call_with_param_type<URBG: Copy>(
         this: *mut Self,
         g: *mut URBG,
         p: *const zipf_distribution_param_type<usize>,
     ) -> usize
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<usize>: Generate<URBG, usize>,
     {
         // NOLINT(runtime/references)
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<URBG>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<usize>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<usize>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<usize>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<usize>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -763,7 +763,7 @@ impl zipf_distribution<usize> {
 }
 
 impl zipf_distribution<u16> {
-    pub unsafe fn call_with_p(
+    pub unsafe fn call_with_param_type(
         this: *mut Self,
         g: *mut FuzzingMockStream,
         p: *const zipf_distribution_param_type<u16>,
@@ -772,19 +772,19 @@ impl zipf_distribution<u16> {
         let mut uniform_double = uniform_real_distribution::<f64>::new();
         let mut k = 0.0f64;
         loop {
-            let v = uniform_real_distribution::<f64>::call::<FuzzingMockStream>(&raw mut uniform_double, g);
+            let v = uniform_real_distribution::call(&raw mut uniform_double, g);
             let u = (*p).hxm + v * (*p).hx0_minus_hxm;
-            let x = zipf_distribution_param_type::<u16>::hinv(p, u);
+            let x = zipf_distribution_param_type::hinv(p, u);
             k = rt::math::rint(x); // std::floor(x + 0.5);
-            if k > zipf_distribution_param_type::<u16>::k(p) as f64 {
+            if k > zipf_distribution_param_type::k(p) as f64 {
                 // reject k > max_k
                 continue;
             }
             if k - x <= (*p).s {
                 break;
             }
-            let h = zipf_distribution_param_type::<u16>::h(p, k + 0.5);
-            let r = zipf_distribution_param_type::<u16>::pow_negative_q(p, (*p).v + k);
+            let h = zipf_distribution_param_type::h(p, k + 0.5);
+            let r = zipf_distribution_param_type::pow_negative_q(p, (*p).v + k);
             if u >= h - r {
                 break;
             }
@@ -797,35 +797,35 @@ impl zipf_distribution<u16> {
 impl Call<FuzzingMockStream, i8> for zipf_distribution<i8> {
     #[inline(always)]
     unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<i8>) -> i8 {
-        zipf_distribution::<i8>::call_with_p(this, g, p)
+        zipf_distribution::<i8>::call_with_param_type(this, g, p)
     }
 }
 
 impl<URBG: Copy> Call<URBG, i32> for zipf_distribution<i32>
 where
-    URBG: fast_uniform_bits::Call,
+    FastUniformBits<usize>: Generate<URBG, usize>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, g: *mut URBG, p: *const zipf_distribution_param_type<i32>) -> i32 {
-        zipf_distribution::<i32>::call_with_p::<URBG>(this, g, p)
+        zipf_distribution::<i32>::call_with_param_type::<URBG>(this, g, p)
     }
 }
 
-rt::forward!(zipf_distribution<i64> as Call<FuzzingMockStream, i64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<i64>) -> i64 = zipf_distribution::<i64>::call_with_p);
-rt::forward!(zipf_distribution<isize> as Call<FuzzingMockStream, isize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<isize>) -> isize = zipf_distribution::<isize>::call_with_p);
-rt::forward!(zipf_distribution<i16> as Call<FuzzingMockStream, i16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<i16>) -> i16 = zipf_distribution::<i16>::call_with_p);
-rt::forward!(zipf_distribution<u8> as Call<FuzzingMockStream, u8>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u8>) -> u8 = zipf_distribution::<u8>::call_with_p);
-rt::forward!(zipf_distribution<u32> as Call<FuzzingMockStream, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u32>) -> u32 = zipf_distribution::<u32>::call_with_p);
-rt::forward!(zipf_distribution<u64> as Call<FuzzingMockStream, u64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u64>) -> u64 = zipf_distribution::<u64>::call_with_p);
+rt::forward!(zipf_distribution<i64> as Call<FuzzingMockStream, i64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<i64>) -> i64 = Self::call_with_param_type);
+rt::forward!(zipf_distribution<isize> as Call<FuzzingMockStream, isize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<isize>) -> isize = Self::call_with_param_type);
+rt::forward!(zipf_distribution<i16> as Call<FuzzingMockStream, i16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<i16>) -> i16 = Self::call_with_param_type);
+rt::forward!(zipf_distribution<u8> as Call<FuzzingMockStream, u8>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u8>) -> u8 = Self::call_with_param_type);
+rt::forward!(zipf_distribution<u32> as Call<FuzzingMockStream, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u32>) -> u32 = Self::call_with_param_type);
+rt::forward!(zipf_distribution<u64> as Call<FuzzingMockStream, u64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u64>) -> u64 = Self::call_with_param_type);
 
 impl<URBG: Copy> Call<URBG, usize> for zipf_distribution<usize>
 where
-    URBG: fast_uniform_bits::Call,
+    FastUniformBits<usize>: Generate<URBG, usize>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, g: *mut URBG, p: *const zipf_distribution_param_type<usize>) -> usize {
-        zipf_distribution::<usize>::call_with_p::<URBG>(this, g, p)
+        zipf_distribution::<usize>::call_with_param_type::<URBG>(this, g, p)
     }
 }
 
-rt::forward!(zipf_distribution<u16> as Call<FuzzingMockStream, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u16>) -> u16 = zipf_distribution::<u16>::call_with_p);
+rt::forward!(zipf_distribution<u16> as Call<FuzzingMockStream, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const zipf_distribution_param_type<u16>) -> u16 = Self::call_with_param_type);

@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc/object-size-trait-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, New, make_garbage_collected, make_garbage_collected_allocation_handle,
 };
@@ -61,7 +62,7 @@ pub struct ObjectSizeTraitTestVtable {
 pub static OBJECT_SIZE_TRAIT_TEST_VTABLE: rt::Const<(rt::VTable<ObjectSizeTraitTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ObjectSizeTraitTestVtable {
             destroy: ObjectSizeTraitTest::destroy,
             delete: |p0| unsafe {
@@ -104,7 +105,7 @@ pub struct MixinVtable {
 
 pub static MIXIN_VTABLE: rt::Const<(rt::VTable<MixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -133,7 +134,7 @@ pub struct UnmanagedMixinWithDoubleVtable {
 pub static UNMANAGED_MIXIN_WITH_DOUBLE_VTABLE: rt::Const<(rt::VTable<UnmanagedMixinWithDoubleVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: UnmanagedMixinWithDoubleVtable { force_v_table: UnmanagedMixinWithDouble::force_v_table },
     },));
 
@@ -167,7 +168,7 @@ pub static G_CED_WITH_MIXIN_VTABLE: rt::Const<(rt::VTable<GCedWithMixinVtable>, 
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: GCedWithMixinVtable {
                 force_v_table: |p0| unsafe {
                     UnmanagedMixinWithDouble::force_v_table(p0 as *mut UnmanagedMixinWithDouble)
@@ -176,7 +177,7 @@ pub static G_CED_WITH_MIXIN_VTABLE: rt::Const<(rt::VTable<GCedWithMixinVtable>, 
         },
         rt::VTable {
             offset_to_top: -(offset_of!(GCedWithMixin, base_mixin) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: MixinVtable {
                 trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
             },
@@ -230,7 +231,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_object_size_trait_test(), SuiteApiResolver::<ObjectSizeTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 37), SuiteApiResolver::<ObjectSizeTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 37), UniquePtrObjectSizeTraitTestGarbageCollectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectSizeTraitTestGarbageCollectedTest>, UniquePtrObjectSizeTraitTestGarbageCollectedTest>(TestFactoryImpl::<ObjectSizeTraitTestGarbageCollectedTest>::new_object_size_trait_test_garbage_collected_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollected".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_object_size_trait_test(), SuiteApiResolver::<ObjectSizeTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 37), SuiteApiResolver::<ObjectSizeTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 37), UniquePtrObjectSizeTraitTestGarbageCollectedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectSizeTraitTestGarbageCollectedTest>(TestFactoryImpl::<ObjectSizeTraitTestGarbageCollectedTest>::new_object_size_trait_test_garbage_collected_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -260,7 +261,7 @@ pub static OBJECT_SIZE_TRAIT_TEST_GARBAGE_COLLECTED_TEST_VTABLE: rt::Const<(
     rt::VTable<ObjectSizeTraitTestGarbageCollectedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectSizeTraitTestGarbageCollectedTestVtable {
         destroy: ObjectSizeTraitTestGarbageCollectedTest::destroy,
         delete: |p0| unsafe {
@@ -287,10 +288,10 @@ impl ObjectSizeTraitTestGarbageCollectedMixinTest {
             AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let mixin = &raw mut (*obj).base_mixin;
+        let mixin: *mut Mixin = rt::base_after::<UnmanagedMixinWithDouble, _, _>(obj);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_void::<GCedWithMixin>(
+            cmp_helper_ne_void(
                 &raw mut gtest_ar,
                 c"static_cast<void*>(&mixin)".as_ptr(),
                 c"obj".as_ptr(),
@@ -349,7 +350,7 @@ pub static OBJECT_SIZE_TRAIT_TEST_GARBAGE_COLLECTED_MIXIN_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_object_size_trait_test_garbage_collected_mixin_test_test_info() {
     *OBJECT_SIZE_TRAIT_TEST_GARBAGE_COLLECTED_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_object_size_trait_test(), SuiteApiResolver::<ObjectSizeTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 42), SuiteApiResolver::<ObjectSizeTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 42), UniquePtrObjectSizeTraitTestGarbageCollectedMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ObjectSizeTraitTestGarbageCollectedMixinTest>, UniquePtrObjectSizeTraitTestGarbageCollectedMixinTest>(TestFactoryImpl::<ObjectSizeTraitTestGarbageCollectedMixinTest>::new_object_size_trait_test_garbage_collected_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_object_size_trait_test(), SuiteApiResolver::<ObjectSizeTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 42), SuiteApiResolver::<ObjectSizeTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(), 42), UniquePtrObjectSizeTraitTestGarbageCollectedMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrObjectSizeTraitTestGarbageCollectedMixinTest>(TestFactoryImpl::<ObjectSizeTraitTestGarbageCollectedMixinTest>::new_object_size_trait_test_garbage_collected_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -379,7 +380,7 @@ pub static OBJECT_SIZE_TRAIT_TEST_GARBAGE_COLLECTED_MIXIN_TEST_VTABLE: rt::Const
     rt::VTable<ObjectSizeTraitTestGarbageCollectedMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ObjectSizeTraitTestGarbageCollectedMixinTestVtable {
         destroy: ObjectSizeTraitTestGarbageCollectedMixinTest::destroy,
         delete: |p0| unsafe {

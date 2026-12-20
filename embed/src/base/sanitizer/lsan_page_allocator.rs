@@ -232,7 +232,7 @@ unsafe extern "C" fn lsan_page_allocator_vtable_can_allocate_shared_pages(p0: *m
 pub static LSAN_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<LsanPageAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LsanPageAllocatorVtable {
             destroy: lsan_page_allocator_vtable_destroy,
             delete: lsan_page_allocator_vtable_delete,

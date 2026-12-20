@@ -176,17 +176,17 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloa
         // 64-bit shifts below are strictly in [1, 63] (no undefined behavior).
         let shr: i32 = 64i32.wrapping_sub(shift); // in [49, 63]
         // k = floor(|z| * 2^4)
-        k = (*array::<2>::index(&raw const (*z).mantissa.val, 1)).wrapping_shr(shr as u32) as i32; // lsb = 2^-4
+        k = (*array::index(&raw const (*z).mantissa.val, 1)).wrapping_shr(shr as u32) as i32; // lsb = 2^-4
         // Shift z.mantissa left by shift and fill the low shift bits from lo:
         {
             let mut t = rt::room!(BigInt<128, 2>);
             let t_2: [usize; 2] = [
-                (*array::<2>::index(&raw const (*z).mantissa.val, 0)).wrapping_shl(shift as u32)
+                (*array::index(&raw const (*z).mantissa.val, 0)).wrapping_shl(shift as u32)
                     | lo.wrapping_shr(shr as u32),
-                (*array::<2>::index(&raw const (*z).mantissa.val, 1)).wrapping_shl(shift as u32)
-                    | (*array::<2>::index(&raw const (*z).mantissa.val, 0)).wrapping_shr(shr as u32),
+                (*array::index(&raw const (*z).mantissa.val, 1)).wrapping_shl(shift as u32)
+                    | (*array::index(&raw const (*z).mantissa.val, 0)).wrapping_shr(shr as u32),
             ];
-            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
+            BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
             t
         }
     } else {
@@ -194,7 +194,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloa
         (*z).mantissa.shr(shift.wrapping_neg() as usize)
     };
     if (*z).sign.is_neg() {
-        if BigInt::<128, 2>::is_zero(&raw const frac) {
+        if BigInt::is_zero(&raw const frac) {
             k = k.wrapping_neg();
         } else {
             // One's-complement negation on frac (differs from two's-complement by
@@ -235,7 +235,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloa
     rt::local!(DyadicFloat<128, 2>, r = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
     (*r).sign = Sign::POS;
     (*r).exponent = hi - 127;
-    (*r).mantissa = BigInt::<128, 2>::new(m_final.base.val);
+    (*r).mantissa = BigInt::new(m_final.base.val);
     *r
 }
 
@@ -259,29 +259,28 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
         //   p = mant_x * log2_base->log2_b has lsb = 2^(exp_x + base_exp - 254)
         let mut p: BigInt<256, 4> = {
             let mut t = rt::room!(BigInt<64, 1>);
-            BigInt::<64, 1>::construct_from_v_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
-            BigInt::<192, 3>::ful_mul::<256, 4>(&raw const (*log2_base).log2_b, &raw mut t)
+            BigInt::construct_from_value_usize::<{ BigInt::<64, 1>::WORD_COUNT }>(&raw mut t, mant_x);
+            BigInt::ful_mul::<256, 4>(&raw const (*log2_base).log2_b, &raw mut t)
         };
         // Extract the top 192 bits (p.val[3], p.val[2], p.val[1]) as
         // (z.mantissa, w0):
         (*z).exponent = exp_x.wrapping_add((*log2_base).base_exp).wrapping_sub(126);
         {
             let mut t = rt::room!(BigInt<128, 2>);
-            let t_2: [usize; 2] =
-                [*array::<4>::index_mut(&raw mut p.val, 2), *array::<4>::index_mut(&raw mut p.val, 3)];
-            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
+            let t_2: [usize; 2] = [*array::index_mut(&raw mut p.val, 2), *array::index_mut(&raw mut p.val, 3)];
+            BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
             (*z).mantissa = t;
         } // lsb = 2^z.exponent
-        w0 = *array::<4>::index_mut(&raw mut p.val, 1); // lsb = 2^(z.exponent - 64)
+        w0 = *array::index_mut(&raw mut p.val, 1); // lsb = 2^(z.exponent - 64)
     } else {
         // For b = 2, log2(b) = 1, so z = x directly:
         (*z).exponent = exp_x.wrapping_sub(127);
         {
             let mut t = rt::room!(BigInt<128, 2>);
             let t_2: [usize; 2] = [0, mant_x];
-            BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
+            BigInt::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
             (*z).mantissa = t;
         } // lsb = 2^(exp_x - 127)
     }
-    DyadicFloat::<128, 2>::to_f64(&exp2_df128(z, w0))
+    DyadicFloat::to_value(&exp2_df128(z, w0))
 }

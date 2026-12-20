@@ -20,12 +20,3 @@ pub struct LocalizedNumberRangeFormatter {
     pub f_atomic_formatter:
         AtomicPtr<*mut NumberRangeFormatterImpl, __cxx_atomic_base_impl<*mut NumberRangeFormatterImpl>>,
 }
-
-impl LocalizedNumberRangeFormatter {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NumberRangeFormatterSettings::<Self>::construct(this as *mut NumberRangeFormatterSettings<Self>);
-        (*this).f_atomic_formatter =
-            AtomicPtr::<*mut NumberRangeFormatterImpl, __cxx_atomic_base_impl<*mut NumberRangeFormatterImpl>>::new();
-    }
-}

@@ -4,14 +4,13 @@
 //
 // From src/regexp/regexp-utils.cc, src/regexp/regexp-utils.h
 
-use crate::include::v8_maybe::{NULL_MAYBE, just};
+use crate::include::v8_maybe::just;
 use crate::lib::array::array;
 use crate::src::base::vector::vector_of_array_ref_2;
 use crate::src::common::globals::{AllocationType, ShouldThrow, StoreOrigin};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{Isolate, assign_return_on_exception_3, throw_new_error};
 use crate::src::execution::protectors::Protectors;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
@@ -26,16 +25,17 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_callable};
 use crate::src::objects::oddball_predicates::{is_null_object, is_undefined_object};
 use crate::src::objects::property_details::PropertyConstness;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAX_SAFE_INTEGER};
 
 /// Helper methods for C++ regexp builtins.
 #[repr(C)]
@@ -57,10 +57,9 @@ impl Utils {
             if !ok.is_null() {
                 *ok = false;
             }
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<Factory>));
+            return Handle::from_handle(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ));
         }
         let capture_end_index = RegExpMatchInfo::capture_end_index(capture);
         let match_start = RegExpMatchInfo::capture(match_info.arrow().arrow().arrow(), capture_start_index);
@@ -69,16 +68,15 @@ impl Utils {
             if !ok.is_null() {
                 *ok = false;
             }
-            return Handle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<Factory>));
+            return Handle::from_handle(FactoryBase::<Factory>::empty_string(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ));
         }
         if !ok.is_null() {
             *ok = true;
         }
         let last_subject =
-            Handle::<String>::with_object(RegExpMatchInfo::last_subject(match_info.arrow().arrow().arrow()), isolate);
+            Handle::with_object(RegExpMatchInfo::last_subject(match_info.arrow().arrow().arrow()), isolate);
         Factory::new_sub_string_handle(Isolate::factory(isolate), last_subject, match_start as u32, match_end as u32)
     }
 
@@ -118,51 +116,45 @@ impl Utils {
     ) -> MaybeDirectHandle<Object> {
         let value_as_object =
             DirectHandle::<Object>::from_direct_handle_number(FactoryBase::<Factory>::new_number_from_int64::<
-                Isolate,
                 { AllocationType::Young as u8 },
+                Isolate,
             >(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 value as isize,
             ));
         if has_initial_regexp_map(isolate, recv.deref()) {
             JSRegExp::set_last_index(
-                cast::<Tagged<JSReceiver>, Tagged<JSRegExp>, JSRegExp, JSReceiver>(recv.deref()).arrow(),
+                cast::<JSRegExp, JSReceiver, _, Tagged<JSRegExp>>(recv.deref()).arrow(),
                 value_as_object.deref_object(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             MaybeDirectHandle::<Object>::from_direct_handle_js_receiver(recv)
         } else {
-            MaybeDirectHandle::<Object>::from_maybe_handle(Object::set_property_isolate(
+            MaybeDirectHandle::from_maybe_handle(Object::set_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(recv),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::last_index_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_receiver(recv),
+                DirectHandle::from_handle_internalized_string(FactoryBase::last_index_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 value_as_object,
                 StoreOrigin::MaybeKeyed,
-                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just(ShouldThrow::ThrowOnError),
             ))
         }
     }
 
     pub unsafe fn get_last_index(isolate: *mut Isolate, recv: DirectHandle<JSReceiver>) -> MaybeDirectHandle<Object> {
         if has_initial_regexp_map(isolate, recv.deref()) {
-            MaybeDirectHandle::<Object>::from_direct_handle(direct_handle_tagged::<TaggedObject, Object>(
-                JSRegExp::last_index(
-                    cast::<Tagged<JSReceiver>, Tagged<JSRegExp>, JSRegExp, JSReceiver>(recv.deref()).arrow(),
-                ),
+            MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Object, TaggedObject>(
+                JSRegExp::last_index(cast::<JSRegExp, JSReceiver, _, Tagged<JSRegExp>>(recv.deref()).arrow()),
                 isolate,
             ))
         } else {
-            MaybeDirectHandle::<Object>::from_maybe_handle(Object::get_property_isolate(
+            MaybeDirectHandle::from_maybe_handle(Object::get_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(recv),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::last_index_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                DirectHandle::from_direct_handle_js_receiver(recv),
+                DirectHandle::from_handle_internalized_string(FactoryBase::last_index_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
             ))
         }
@@ -179,82 +171,58 @@ impl Utils {
         mut exec_: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSAny> {
         if is_undefined_object(exec_.deref_object()) {
-            if !Object::get_property_isolate(
-                isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(regexp),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::exec_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
-            )
-            .to_direct_handle(&raw mut exec_)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
+            assign_return_on_exception_3!(
+                &raw mut exec_,
+                Object::get_property_isolate(
+                    isolate,
+                    DirectHandle::from_direct_handle_js_receiver(regexp),
+                    DirectHandle::from_handle_internalized_string(FactoryBase::exec_string::<Isolate>(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ))
+                )
+            );
         }
         if is_callable(exec_.deref_object()) {
             let mut args =
                 array::<DirectHandle<Object>, 1> { __elems: [DirectHandle::<Object>::from_direct_handle(string)] };
             let mut result = DirectHandle::<JSAny>::new();
-            if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Execution::call(
-                isolate,
-                exec_,
-                DirectHandle::<Object>::from_direct_handle_js_receiver(regexp),
-                vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut args)
-                    .to_object_direct_handle_vector(),
-            ))
-            .to_direct_handle(&raw mut result)
-            {
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            }
-            if !is_js_receiver(result.deref_2().base) && !is_null_object(result.deref_2().base) {
-                Isolate::throw(
+            assign_return_on_exception_3!(
+                &raw mut result,
+                cast::<JSAny, Object, MaybeHandle<Object>, MaybeHandle<JSAny>>(Execution::call(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::InvalidRegExpExecResult)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                    exec_,
+                    DirectHandle::from_direct_handle_js_receiver(regexp),
+                    vector_of_array_ref_2(&raw mut args).to_vector()
+                ))
+            );
+            if !is_js_receiver(result.deref_2().base) && !is_null_object(result.deref_2().base) {
+                throw_new_error!(isolate, new_type_error(MessageTemplate::InvalidRegExpExecResult));
             }
             return MaybeDirectHandle::from_direct_handle(result);
         }
         if !is_js_regexp_heap_object(regexp.deref().base) {
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_2_args_string::<DirectHandle<JSReceiver>, JSReceiver>(
-                        Isolate::factory(isolate),
-                        MessageTemplate::IncompatibleMethodReceiver,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            c"RegExp.prototype.exec".as_ptr(),
-                            AllocationType::Young,
-                        ),
-                        regexp,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_2_args_js_receiver_direct_handle(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"RegExp.prototype.exec".as_ptr(),
+                        AllocationType::Young
+                    ),
+                    regexp
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let regexp_exec = DirectHandle::<JSFunction>::from_handle(Isolate::regexp_exec_function(isolate));
+        let regexp_exec = DirectHandle::from_handle(Isolate::regexp_exec_function(isolate));
         let mut args =
             array::<DirectHandle<Object>, 1> { __elems: [DirectHandle::<Object>::from_direct_handle(string)] };
-        MaybeDirectHandle::from_maybe_handle(cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(
+        MaybeDirectHandle::from_maybe_handle(cast::<JSAny, Object, MaybeHandle<Object>, MaybeHandle<JSAny>>(
             Execution::call(
                 isolate,
-                DirectHandle::<Object>::from_direct_handle_js_function(regexp_exec),
-                DirectHandle::<Object>::from_direct_handle_js_receiver(regexp),
-                vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut args)
-                    .to_object_direct_handle_vector(),
+                DirectHandle::from_direct_handle_js_function(regexp_exec),
+                DirectHandle::from_direct_handle_js_receiver(regexp),
+                vector_of_array_ref_2(&raw mut args).to_vector(),
             ),
         ))
     }
@@ -272,7 +240,7 @@ impl Utils {
         if !is_js_receiver(obj.deref_object()) {
             return false;
         }
-        let recv = cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(obj.deref_object());
+        let recv = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(obj.deref_object());
         if !has_initial_regexp_map(isolate, recv) {
             return false;
         }
@@ -283,10 +251,9 @@ impl Utils {
         if !is_js_receiver(proto) {
             return false;
         }
-        let initial_proto_initial_map = DirectHandle::<Map>::from_handle(Isolate::regexp_prototype_map(isolate));
-        let proto_map = HeapObject::map(
-            cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(proto).arrow() as *const HeapObject
-        );
+        let initial_proto_initial_map = DirectHandle::from_handle(Isolate::regexp_prototype_map(isolate));
+        let proto_map =
+            HeapObject::map(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(proto).arrow() as *const HeapObject);
         if proto_map.base.base.ne(initial_proto_initial_map.deref().base.base) {
             return false;
         }
@@ -294,6 +261,7 @@ impl Utils {
         // Check that the index refers to "exec" method (this has to be consistent
         // with the init order in the bootstrapper).
         let exec_index = InternalIndex::new(JSRegExp::EXEC_FUNCTION_DESCRIPTOR_INDEX as usize);
+        // DCHECK_EQ(*(isolate->factory()->exec_string()), proto_map->instance_descriptors()->GetKey(kExecIndex));
         if !matches!(
             DescriptorArray::get_details(Map::instance_descriptors(proto_map.arrow()).arrow(), exec_index).constness(),
             PropertyConstness::Const
@@ -311,18 +279,19 @@ impl Utils {
         }
         // The smi check is required to omit to_length(lastIndex) calls with possible
         // user-code execution on the fast path.
-        let last_index =
-            JSRegExp::last_index(cast::<Tagged<JSReceiver>, Tagged<JSRegExp>, JSRegExp, JSReceiver>(recv).arrow());
+        let last_index = JSRegExp::last_index(cast::<JSRegExp, JSReceiver, _, Tagged<JSRegExp>>(recv).arrow());
         is_smi_object(last_index) && Smi::to_int(last_index) >= 0
     }
 
     /// https://tc39.es/ecma262/#sec-advancestringindex
     /// advance_string_index ( S, index, unicode )
     pub unsafe fn advance_string_index(string: Tagged<String>, index: usize, unicode: bool) -> usize {
+        rt::dcheck!(index as f64 <= MAX_SAFE_INTEGER);
         let string_length = String::length(string.arrow()) as usize;
         if unicode && index < string_length {
             let first = String::get(string.arrow(), index as u32);
             if first >= 0xD800 && first <= 0xDBFF && index + 1 < string_length {
+                rt::dcheck!(index < usize::MAX);
                 let second = String::get(string.arrow(), (index + 1) as u32);
                 if second >= 0xDC00 && second <= 0xDFFF {
                     return index + 2;
@@ -339,19 +308,17 @@ impl Utils {
         unicode: bool,
     ) -> MaybeDirectHandle<Object> {
         let mut last_index_obj = DirectHandle::<Object>::new();
-        assign_return_on_exception!(
+        assign_return_on_exception_3!(
             &raw mut last_index_obj,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<JSAny>::from_direct_handle_js_receiver(regexp),
-                DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::last_index_string::<
-                    Isolate,
-                >(
+                DirectHandle::from_direct_handle_js_receiver(regexp),
+                DirectHandle::from_handle_internalized_string(FactoryBase::last_index_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ))
             )
         );
-        assign_return_on_exception!(&raw mut last_index_obj, Object::to_length(isolate, last_index_obj));
+        assign_return_on_exception_3!(&raw mut last_index_obj, Object::to_length(isolate, last_index_obj));
         let last_index = positive_number_to_uint64(last_index_obj.deref_object());
         let new_last_index = Self::advance_string_index(string.deref(), last_index, unicode);
         Self::set_last_index(isolate, regexp, new_last_index)

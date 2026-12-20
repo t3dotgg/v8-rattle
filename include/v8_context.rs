@@ -4,10 +4,11 @@
 //
 // From include/v8-context.h
 
+use std::ptr;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, VALUE_HELPER_EMPTY, ValueHelper};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_object::Object;
 
 // Defined using gn arg `v8_embedder_data_array_size`.
@@ -22,7 +23,7 @@ pub struct ExtensionConfiguration {
 
 impl ExtensionConfiguration {
     #[inline]
-    pub unsafe fn new() -> Self { Self { name_count: 0, names: std::ptr::null_mut::<*const i8>() } }
+    pub unsafe fn new() -> Self { Self { name_count: 0, names: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn with_name_count(name_count: i32, names: *mut *const i8) -> Self { Self { name_count, names } }
@@ -93,11 +94,11 @@ impl ContextScope {
     #[inline(always)]
     pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
         (*this).context = context;
-        Context::enter(Local::<Context>::arrow(&raw const (*this).context));
+        Context::enter(Local::arrow(&raw const (*this).context));
     }
 
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) { Context::exit(Local::<Context>::arrow(&raw const (*this).context)); }
+    pub unsafe fn destroy(this: *mut Self) { Context::exit(Local::arrow(&raw const (*this).context)); }
 }
 
 impl rt::Destroy for ContextScope {
@@ -137,18 +138,18 @@ impl DeepFreezeDelegate {
 pub static DEEP_FREEZE_DELEGATE_VTABLE: rt::Const<(rt::VTable<DeepFreezeDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: DeepFreezeDelegateVtable { freeze_embedder_object_and_get_children: |p0, p1, p2| rt::pure_virtual() },
     },));
 
-rt::forward!(ContextScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ContextScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Context {
     /// Gets the embedder data with the given index, which must have been set by a
     /// previous call to set_embedder_data with the same index.
     #[inline(always)]
     pub unsafe fn get_embedder_data_v2(this: *mut Self, index: i32) -> Local<Data> {
-        let ctx = ValueHelper::value_as_address::<Self>(this);
+        let ctx = ValueHelper::value_as_address(this);
         let embedder_data = Internals::read_tagged_pointer_field(ctx, Internals::NATIVE_CONTEXT_EMBEDDER_DATA_OFFSET);
         let value_offset = Internals::EMBEDDER_DATA_ARRAY_HEADER_SIZE
             .wrapping_add(Internals::EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(index));

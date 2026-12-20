@@ -26,7 +26,7 @@ pub static CPP_HEAP_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CppHeapVtable {
             on_move: |p0, p1, p2, p3| unsafe { HeapBase::on_move(p0 as *mut HeapBase, p1, p2, p3) },
             destroy: CppHeap::destroy,
@@ -62,12 +62,12 @@ pub static CPP_HEAP_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CppHeap, base_cpp_heap) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: v8_cppgc::CppHeapVtable { destroy: cpp_heap_vtable_destroy, delete: cpp_heap_vtable_delete },
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CppHeap, base_allocation_observer) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StatsCollectorAllocationObserverVtable {
             allocated_object_size_increased: |p0, p1| unsafe {
                 CppHeap::allocated_object_size_increased(
@@ -97,7 +97,7 @@ pub static CPP_HEAP_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(CppHeap, base_garbage_collector) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GarbageCollectorVtable {
             collect_garbage: |p0, p1| unsafe {
                 CppHeap::collect_garbage(
@@ -224,7 +224,7 @@ impl CppgcPlatformAdapter {
             } else {
                 get_global_page_allocator()
             },
-            isolate: std::ptr::null_mut::<v8_isolate::Isolate>(),
+            isolate: ptr::null_mut(),
             is_in_detached_mode: false,
         };
         this.base.vptr = rt::table!(CPPGC_PLATFORM_ADAPTER_VTABLE);
@@ -242,7 +242,7 @@ impl CppgcPlatformAdapter {
         // foreground tasks. In detached mode the original platform handles the
         // task runner retrieval.
         if (*this).isolate.is_null() && !(*this).is_in_detached_mode {
-            return <shared_ptr<TaskRunner>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return <shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut());
         }
         ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)(
             (*this).platform,
@@ -315,7 +315,7 @@ unsafe extern "C" fn cppgc_platform_adapter_vtable_get_tracing_controller(
 pub static CPPGC_PLATFORM_ADAPTER_VTABLE: rt::Const<(rt::VTable<CppgcPlatformAdapterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: CppgcPlatformAdapterVtable {
             destroy: cppgc_platform_adapter_vtable_destroy,
             delete: cppgc_platform_adapter_vtable_delete,
@@ -329,55 +329,6 @@ pub static CPPGC_PLATFORM_ADAPTER_VTABLE: rt::Const<(rt::VTable<CppgcPlatformAda
     },));
 
 impl MetricRecorderAdapter {
-    pub unsafe fn add_main_thread_event_main_thread_incremental_mark(
-        this: *mut Self,
-        cppgc_event: *const MainThreadIncrementalMark,
-    ) {
-        // Incremental marking steps might be nested in V8 marking steps. In such
-        // cases, stash the relevant values and delegate to V8 to report them. For
-        // non-nested steps, report to the Recorder directly.
-        if (*(*this).cpp_heap).is_in_v8_marking_step {
-            optional::<MainThreadIncrementalMark>::assign_v(&raw mut (*this).last_incremental_mark_event, *cppgc_event);
-            return;
-        }
-        // This is a standalone incremental marking step.
-        let recorder = Isolate::metrics_recorder(Self::get_isolate(this));
-        if !Recorder::has_embedder_recorder((*recorder).arrow()) {
-            return;
-        }
-        vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::emplace_back_2(&raw mut (*this).incremental_mark_batched_events.events);
-        (*vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::back_mut(&raw mut (*this).incremental_mark_batched_events.events))
-        .cpp_wall_clock_duration_in_us = (*cppgc_event).duration_us;
-        if vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::size(&raw const (*this).incremental_mark_batched_events.events)
-            == Self::MAX_BATCHED_EVENTS as usize
-        {
-            Recorder::add_main_thread_event(
-                (*recorder).arrow(),
-                &raw const (*this).incremental_mark_batched_events,
-                Self::get_context_id(this),
-            );
-            GarbageCollectionFullMainThreadBatchedIncrementalMark::assign_move(
-                &raw mut (*this).incremental_mark_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalMark,
-                        allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-                    >::new(),
-                })
-                .0,
-            );
-        }
-    }
-
     pub unsafe fn add_main_thread_event_main_thread_incremental_sweep(
         this: *mut Self,
         cppgc_event: *const MainThreadIncrementalSweep,
@@ -388,20 +339,10 @@ impl MetricRecorderAdapter {
         if !Recorder::has_embedder_recorder((*recorder).arrow()) {
             return;
         }
-        vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::emplace_back_2(&raw mut (*this).incremental_sweep_batched_events.events);
-        (*vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::back_mut(&raw mut (*this).incremental_sweep_batched_events.events))
-        .cpp_wall_clock_duration_in_us = (*cppgc_event).duration_us;
-        if vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::size(&raw const (*this).incremental_sweep_batched_events.events)
-            == Self::MAX_BATCHED_EVENTS as usize
+        vector::emplace_back(&raw mut (*this).incremental_sweep_batched_events.events);
+        (*vector::back_mut(&raw mut (*this).incremental_sweep_batched_events.events)).cpp_wall_clock_duration_in_us =
+            (*cppgc_event).duration_us;
+        if vector::size(&raw const (*this).incremental_sweep_batched_events.events) == Self::MAX_BATCHED_EVENTS as usize
         {
             Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
                 (*recorder).arrow(),
@@ -410,24 +351,14 @@ impl MetricRecorderAdapter {
             );
             GarbageCollectionFullMainThreadBatchedIncrementalSweep::assign_move(
                 &raw mut (*this).incremental_sweep_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalSweep,
-                        allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-                    >::new(),
-                })
-                .0,
+                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep { events: vector::new() }).0,
             );
         }
     }
 
     pub unsafe fn flush_batched_incremental_events(this: *mut Self) {
         let recorder = Isolate::metrics_recorder(Self::get_isolate(this));
-        if !vector::<
-            GarbageCollectionFullMainThreadIncrementalMark,
-            allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-        >::empty(&raw const (*this).incremental_mark_batched_events.events)
-        {
+        if !vector::empty(&raw const (*this).incremental_mark_batched_events.events) {
             Recorder::add_main_thread_event(
                 (*recorder).arrow(),
                 &raw const (*this).incremental_mark_batched_events,
@@ -435,20 +366,10 @@ impl MetricRecorderAdapter {
             );
             GarbageCollectionFullMainThreadBatchedIncrementalMark::assign_move(
                 &raw mut (*this).incremental_mark_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalMark,
-                        allocator<GarbageCollectionFullMainThreadIncrementalMark>,
-                    >::new(),
-                })
-                .0,
+                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark { events: vector::new() }).0,
             );
         }
-        if !vector::<
-            GarbageCollectionFullMainThreadIncrementalSweep,
-            allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-        >::empty(&raw const (*this).incremental_sweep_batched_events.events)
-        {
+        if !vector::empty(&raw const (*this).incremental_sweep_batched_events.events) {
             Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
                 (*recorder).arrow(),
                 &raw const (*this).incremental_sweep_batched_events,
@@ -456,13 +377,7 @@ impl MetricRecorderAdapter {
             );
             GarbageCollectionFullMainThreadBatchedIncrementalSweep::assign_move(
                 &raw mut (*this).incremental_sweep_batched_events,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep {
-                    events: vector::<
-                        GarbageCollectionFullMainThreadIncrementalSweep,
-                        allocator<GarbageCollectionFullMainThreadIncrementalSweep>,
-                    >::new(),
-                })
-                .0,
+                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep { events: vector::new() }).0,
             );
         }
     }
@@ -474,10 +389,7 @@ pub unsafe fn report_custom_space_statistics(
     mut receiver: unique_ptr<CustomSpaceStatisticsReceiver, default_delete<CustomSpaceStatisticsReceiver>>,
 ) {
     let _receiver = rt::guard(&raw mut receiver);
-    for custom_space_index in rt::values(
-        vector::<CustomSpaceIndex, allocator<CustomSpaceIndex>>::begin_mut(custom_spaces).__i,
-        vector::<CustomSpaceIndex, allocator<CustomSpaceIndex>>::end_mut(custom_spaces).__i,
-    ) {
+    for custom_space_index in rt::values(vector::begin_mut(custom_spaces).__i, vector::end_mut(custom_spaces).__i) {
         let space = RawHeap::custom_space(raw_heap, custom_space_index) as *const BaseSpace;
         let allocated_bytes = accumulate_base_page(
             BaseSpace::begin(space),
@@ -496,15 +408,6 @@ pub unsafe fn report_custom_space_statistics(
 
 impl CollectCustomSpaceStatisticsAtLastGCTask {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<CustomSpaceStatisticsReceiver, default_delete<CustomSpaceStatisticsReceiver>>::destroy_custom_space_statistics_receiver(&raw mut (*this).receiver);
-        vector::<CustomSpaceIndex, allocator<CustomSpaceIndex>>::destroy(&raw mut (*this).custom_spaces);
-        Task::destroy(this as *mut Task);
-    }
-}
-
-impl CollectCustomSpaceStatisticsAtLastGCTask {
-    #[inline]
     pub unsafe fn run(this: *mut Self) {
         let sweeper = HeapBase::sweeper_mut((*this).heap);
         if Sweeper::perform_sweep_on_mutator_thread(
@@ -515,13 +418,8 @@ impl CollectCustomSpaceStatisticsAtLastGCTask {
             // Sweeping is done.
             report_custom_space_statistics(
                 HeapBase::raw_heap_mut((*this).heap),
-                &mut rt::scoped(vector::<CustomSpaceIndex, allocator<CustomSpaceIndex>>::new_move(
-                    &raw mut (*this).custom_spaces,
-                ))
-                .0,
-                unique_ptr::<CustomSpaceStatisticsReceiver, default_delete<CustomSpaceStatisticsReceiver>>::new_move(
-                    &raw mut (*this).receiver,
-                ),
+                &mut rt::scoped(vector::new_move(&raw mut (*this).custom_spaces)).0,
+                unique_ptr::new_move(&raw mut (*this).receiver),
             );
         } else {
             let object = HeapBase::platform((*this).heap);
@@ -529,7 +427,7 @@ impl CollectCustomSpaceStatisticsAtLastGCTask {
                 rt::scoped(((**(object as *const *const platform::PlatformVtable)).get_foreground_task_runner)(object))
                     .0
                     .arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
                     &mut rt::scoped(make_unique_collect_custom_space_statistics_at_last_gc_task(
                         (*this).heap,
                         &raw mut (*this).custom_spaces,
@@ -575,7 +473,7 @@ pub static COLLECT_CUSTOM_SPACE_STATISTICS_AT_LAST_GC_TASK_VTABLE: rt::Const<(
     rt::VTable<CollectCustomSpaceStatisticsAtLastGCTaskVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CollectCustomSpaceStatisticsAtLastGCTaskVtable {
         destroy: collect_custom_space_statistics_at_last_gc_task_vtable_destroy,
         delete: collect_custom_space_statistics_at_last_gc_task_vtable_delete,
@@ -596,13 +494,7 @@ impl CppHeap {
                 rt::scoped(((**(object as *const *const platform::PlatformVtable)).get_foreground_task_runner)(object))
                     .0
                     .arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<
-                    unique_ptr<
-                        CollectCustomSpaceStatisticsAtLastGCTask,
-                        default_delete<CollectCustomSpaceStatisticsAtLastGCTask>,
-                    >,
-                    CollectCustomSpaceStatisticsAtLastGCTask,
-                >(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
                     &mut rt::scoped(make_unique_collect_custom_space_statistics_at_last_gc_task(
                         Self::as_base(this),
                         custom_spaces,
@@ -617,10 +509,8 @@ impl CppHeap {
         }
         report_custom_space_statistics(
             HeapBase::raw_heap_mut(this as *mut HeapBase),
-            &mut rt::scoped(vector::<CustomSpaceIndex, allocator<CustomSpaceIndex>>::new_move(custom_spaces)).0,
-            unique_ptr::<CustomSpaceStatisticsReceiver, default_delete<CustomSpaceStatisticsReceiver>>::new_move(
-                &raw mut receiver,
-            ),
+            &mut rt::scoped(vector::new_move(custom_spaces)).0,
+            unique_ptr::new_move(&raw mut receiver),
         );
     }
 }

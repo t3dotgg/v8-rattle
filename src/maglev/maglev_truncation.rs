@@ -4,13 +4,13 @@
 //
 // From src/maglev/maglev-truncation.cc, src/maglev/maglev-truncation.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, OptionalOpProperties, eq, optional};
+use crate::lib::optional::{NULLOPT, OptionalOpProperties, eq_i32, optional};
 use crate::lib::ostream::{ostream, shl, shl_2, shl_3, shl_4};
 use crate::lib::ranges::{eq_iterator, transform_view, transform_view_iterator};
-use crate::lib::string::CharTraitsI8;
 use crate::src::base::logging::{check_not_null, unreachable};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::common::globals::{MAX_SAFE_INTEGER_UINT64, MAX_UINT32, MIN_ADDITIVE_SAFE_INTEGER_FEEDBACK};
@@ -20,7 +20,6 @@ use crate::src::copies::base::small_vector::INLINE_SIZE_16;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, PrintNodeBrief};
 use crate::src::maglev::maglev_graph_processor::{
@@ -29,11 +28,11 @@ use crate::src::maglev::maglev_graph_processor::{
 use crate::src::maglev::maglev_ir::{
     ChangeInt32ToFloat64, CheckCacheIndicesNotCleared, ControlNode, Dead, DeoptFrame, DeoptInfo, EagerDeoptInfo,
     FixedInputNodeTMixinFloat64SpeculateSafeAdd, Float64Add, Float64BinaryNode, Float64Constant, Float64Divide,
-    Float64Multiply, Float64SpeculateSafeAdd, Float64Subtract, INPUT_COUNT_2, Identity, Input, Int32Add,
-    Int32AddWithOverflow, Int32BitwiseAnd, Int32BitwiseOr, Int32BitwiseXor, Int32Divide, Int32Multiply,
-    Int32MultiplyWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical, Int32Subtract,
-    Int32SubtractWithOverflow, LazyDeoptInfo, MaybeGrowFastElements, Node, NodeBase, NodeBaseInputsClosure, NodeTMixin,
-    Opcode, Phi, ReduceInterruptBudgetForLoop, ReturnedValue, TruncateCheckedNumberAsSafeIntToInt32,
+    Float64Multiply, Float64SpeculateSafeAdd, Float64Subtract, HasProperties, INPUT_COUNT_2, Identity, Input, Int32Add,
+    Int32AddWithOverflow, Int32BinaryNode, Int32BitwiseAnd, Int32BitwiseOr, Int32BitwiseXor, Int32Divide,
+    Int32Multiply, Int32MultiplyWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical, Int32Subtract,
+    Int32SubtractWithOverflow, LazyDeoptInfo, MaybeGrowFastElements, Node, NodeBase, NodeTMixin, Opcode, Phi,
+    ReduceInterruptBudgetForLoop, ReturnedValue, TruncateCheckedNumberAsSafeIntToInt32,
     TruncateFloat64AsSafeIntToInt32, TruncateFloat64ToInt32, TruncateHoleyFloat64ToInt32,
     TruncateUnsafeNumberAsSafeIntToInt32, UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToInt32, UpdateJSArrayLength,
     ValueNode, ValueRepresentation, int32_identity_with_opcode, is_commutative_node,
@@ -52,6 +51,19 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetIsize, RawHashSetIteratorValueNodeFlatHashMapPolicyIsize,
 };
 
+macro_rules! trace_truncation {
+    ($this:expr, $node:expr, $text:literal, $text_2:literal) => {
+        if crate::src::flags::flags::V8_FLAGS.trace_maglev_truncation.to_value() && crate::src::maglev::maglev_truncation::TruncationProcessor::is_tracing_enabled($this) {
+            {
+                rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
+                crate::src::utils::ostreams::StdoutStream::construct(t.p());
+                crate::lib::ostream::ostream::shl(crate::lib::ostream::shl(crate::lib::ostream::shl_3::<_, *const crate::src::maglev::maglev_graph_labeller::PrintNodeBrief>(crate::lib::ostream::shl(crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>(t.live(), rt::literal(b"[maglev-truncation] \0")), rt::literal($text)), &crate::src::maglev::maglev_graph_labeller::PrintNodeBrief::new($node as *const crate::src::maglev::maglev_ir::NodeBase)), rt::literal($text_2)) as *mut crate::lib::ostream::ostream, Some(crate::src::copies::lib::ostream::endl));
+            }
+        }
+    };
+}
+pub(crate) use trace_truncation;
+
 /// Truncating an operation to Int32 replaces a rounded Number result by an
 /// exact wrapping one, so it is only value equivalent while every intermediate
 /// it is computed from stays exactly representable as a double. One past
@@ -68,8 +80,8 @@ pub unsafe fn refined_input_range(mut node: *mut ValueNode) -> Range {
         Opcode::Int32BitwiseAnd => {
             for i in 0..2i32 {
                 let mut mask = NodeBase::try_get_int32_constant_input(&raw mut (*node).base.base, i);
-                if mask.to_bool() && *optional::<i32>::deref_mut(&raw mut mask) >= 0 {
-                    refined = Range::with_max(0, *optional::<i32>::deref_mut(&raw mut mask) as isize);
+                if mask.to_bool() && *optional::deref_mut(&raw mut mask) >= 0 {
+                    refined = Range::with_max(0, *optional::deref_mut(&raw mut mask) as isize);
                     break;
                 }
             }
@@ -77,14 +89,14 @@ pub unsafe fn refined_input_range(mut node: *mut ValueNode) -> Range {
         Opcode::Int32ShiftRight => {
             let mut shift = NodeBase::try_get_int32_constant_input(&raw mut (*node).base.base, 1);
             if shift.to_bool() {
-                let s = *optional::<i32>::deref_mut(&raw mut shift) & 0x1f;
+                let s = *optional::deref_mut(&raw mut shift) & 0x1f;
                 refined = Range::with_max((-2147483647i32 - 1) as isize >> s, 2147483647 >> s);
             }
         }
         Opcode::Int32ShiftRightLogical => {
             let mut shift = NodeBase::try_get_int32_constant_input(&raw mut (*node).base.base, 1);
             if shift.to_bool() {
-                let s = *optional::<i32>::deref_mut(&raw mut shift) & 0x1f;
+                let s = *optional::deref_mut(&raw mut shift) & 0x1f;
                 refined = Range::with_max(0, 4294967295 >> s);
             }
         }
@@ -103,12 +115,12 @@ pub unsafe fn get_max_exact_value_of_range(range: Range) -> isize {
     if !min.base.base.base.base.base.has_value() || !max.base.base.base.base.base.has_value() {
         return MAX_SATURATED_VALUE;
     }
-    if *optional::<isize>::deref_mut(&raw mut min) < -MAX_EXACTLY_REPRESENTABLE_VALUE
-        || *optional::<isize>::deref_mut(&raw mut max) > MAX_EXACTLY_REPRESENTABLE_VALUE
+    if *optional::deref_mut(&raw mut min) < -MAX_EXACTLY_REPRESENTABLE_VALUE
+        || *optional::deref_mut(&raw mut max) > MAX_EXACTLY_REPRESENTABLE_VALUE
     {
         return MAX_SATURATED_VALUE;
     }
-    (*optional::<isize>::deref_mut(&raw mut min)).wrapping_neg().max(*optional::<isize>::deref_mut(&raw mut max))
+    (*optional::deref_mut(&raw mut min)).wrapping_neg().max(*optional::deref_mut(&raw mut max))
 }
 
 #[inline]
@@ -158,13 +170,13 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -178,15 +190,13 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs_2::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_2(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_2<NodeT: Copy, T: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<T, NodeT>::opcode::<N>(
-            node as *const NodeTMixin<T, NodeT>,
-        )) {
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(node as *const NodeTMixin<T, NodeT>)) {
             return ProcessResult::Continue;
         }
         // An addition composes linearly with its operands, so a truncatable result
@@ -208,19 +218,19 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        LazyDeoptInfo::for_each_input(
+        LazyDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -239,7 +249,7 @@ impl PropagateTruncationProcessor {
 
     #[inline]
     pub unsafe fn process_3<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -253,13 +263,13 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs_2::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_2(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_7<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -273,19 +283,19 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs_3::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_3(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        LazyDeoptInfo::for_each_input(
+        LazyDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -309,13 +319,13 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -334,7 +344,7 @@ impl PropagateTruncationProcessor {
 
     #[inline]
     pub unsafe fn process_10<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -347,19 +357,19 @@ impl PropagateTruncationProcessor {
         if ValueNode::can_truncate_to_int32(node as *const ValueNode) {
             if Self::get_max_exact_value(this, node as *mut ValueNode) > MAX_EXACTLY_REPRESENTABLE_VALUE {
                 ValueNode::set_can_truncate_to_int32(node as *mut ValueNode, false);
-                Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+                Self::unset_can_truncate_to_int32_inputs(this, node);
                 return ProcessResult::Continue;
             }
             // Otherwise don't unset truncation...
             return ProcessResult::Continue;
         }
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_5<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -373,7 +383,7 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
@@ -384,13 +394,13 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -403,25 +413,25 @@ impl PropagateTruncationProcessor {
         if ValueNode::can_truncate_to_int32(node as *const ValueNode) {
             if Self::get_max_exact_value(this, node as *mut ValueNode) > MAX_EXACTLY_REPRESENTABLE_VALUE {
                 ValueNode::set_can_truncate_to_int32(node as *mut ValueNode, false);
-                Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+                Self::unset_can_truncate_to_int32_inputs(this, node);
                 return ProcessResult::Continue;
             }
             // Otherwise don't unset truncation...
             return ProcessResult::Continue;
         }
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_13<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        LazyDeoptInfo::for_each_input(
+        LazyDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -435,7 +445,7 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs_2::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_2(this, node);
         ProcessResult::Continue
     }
 
@@ -446,13 +456,13 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -466,13 +476,13 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
     #[inline]
     pub unsafe fn process_8<NodeT: Copy, const N: u16>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<N>(
             node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>,
         )) {
             return ProcessResult::Continue;
@@ -486,7 +496,7 @@ impl PropagateTruncationProcessor {
         // one of the operands is a constant and thus we can be sure the result
         // stays in the safe range.
 
-        Self::unset_can_truncate_to_int32_inputs_4::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_4(this, node);
         ProcessResult::Continue
     }
 
@@ -502,7 +512,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_20<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
@@ -510,7 +520,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_16<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        Self::unset_can_truncate_to_int32_inputs_2::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_2(this, node);
         ProcessResult::Continue
     }
 
@@ -518,7 +528,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_15<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
@@ -531,13 +541,13 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_18<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        Self::unset_can_truncate_to_int32_inputs_2::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_2(this, node);
         ProcessResult::Continue
     }
 
@@ -545,13 +555,13 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_22<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        Self::unset_can_truncate_to_int32_inputs::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs(this, node);
         ProcessResult::Continue
     }
 
@@ -559,7 +569,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_17<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        LazyDeoptInfo::for_each_input(
+        LazyDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
@@ -572,7 +582,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_23<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        Self::unset_can_truncate_to_int32_inputs_5::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_5(this, node);
         ProcessResult::Continue
     }
 
@@ -580,7 +590,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_21<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        Self::unset_can_truncate_to_int32_inputs_4::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_4(this, node);
         ProcessResult::Continue
     }
 
@@ -588,7 +598,7 @@ impl PropagateTruncationProcessor {
     pub unsafe fn process_19<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        Self::unset_can_truncate_to_int32_inputs_3::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_3(this, node);
         ProcessResult::Continue
     }
 
@@ -606,7 +616,7 @@ impl PropagateTruncationProcessor {
         node: *mut NodeT,
     ) {
         ValueNode::set_can_truncate_to_int32(NodeBase::input_mut(node as *mut NodeBase, I).node(), false);
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<NodeT, N>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<_, N>(this, node);
     }
 
     #[inline]
@@ -614,7 +624,7 @@ impl PropagateTruncationProcessor {
         this: *mut Self,
         node: *mut NodeT,
     ) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<NodeT, N>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<_, N>(this, node);
     }
 
     #[inline]
@@ -622,43 +632,43 @@ impl PropagateTruncationProcessor {
         this: *mut Self,
         node: *mut NodeT,
     ) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<NodeT, N, M>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<_, N, M>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_for_fixed_input_nodes_0<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_1::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_1(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_for_fixed_input_nodes_1<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
         ValueNode::set_can_truncate_to_int32(NodeBase::input_mut(node as *mut NodeBase, 1).node(), false);
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<NodeT, 2, 3>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<_, 2, 3>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_inputs_2<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<NodeT, 0>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes::<_, 0>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_inputs<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<NodeT, 0, 1>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_2::<_, 0, 1>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_inputs_3<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_3::<NodeT, 1>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_3::<_, 1>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_inputs_4<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_4::<NodeT, 1, 2>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_4::<_, 1, 2>(this, node);
     }
 
     #[inline]
     pub unsafe fn unset_can_truncate_to_int32_inputs_5<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_0::<NodeT>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_0(this, node);
     }
 
     #[inline]
@@ -668,16 +678,15 @@ impl PropagateTruncationProcessor {
         // eventually be used, in which case it must prevent truncations of its
         // inputs (which is why we check `has_eager_deopt_info` rather than
         // `can_eager_deopt` in the condition above).
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<
-            NodeTMixin<ValueNode, MaybeGrowFastElements>,
-            MaybeGrowFastElements,
-        >::opcode::<{ NodeBase::OPCODE_OF_MAYBE_GROW_FAST_ELEMENTS as u16 }>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<
+            { NodeBase::OPCODE_OF_MAYBE_GROW_FAST_ELEMENTS as u16 },
+        >(
             node as *const NodeTMixin<NodeTMixin<ValueNode, MaybeGrowFastElements>, MaybeGrowFastElements>,
         )) {
             return ProcessResult::Continue;
@@ -697,10 +706,9 @@ impl PropagateTruncationProcessor {
 
     #[inline]
     pub unsafe fn process_update_js_array_length(this: *mut Self, node: *mut UpdateJSArrayLength) -> ProcessResult {
-        if is_int32_bitwise_binary_operation_node(NodeTMixin::<
-            NodeTMixin<ValueNode, UpdateJSArrayLength>,
-            UpdateJSArrayLength,
-        >::opcode::<{ NodeBase::OPCODE_OF_UPDATE_JS_ARRAY_LENGTH as u16 }>(
+        if is_int32_bitwise_binary_operation_node(NodeTMixin::opcode::<
+            { NodeBase::OPCODE_OF_UPDATE_JS_ARRAY_LENGTH as u16 },
+        >(
             node as *const NodeTMixin<NodeTMixin<ValueNode, UpdateJSArrayLength>, UpdateJSArrayLength>,
         )) {
             return ProcessResult::Continue;
@@ -721,7 +729,7 @@ impl PropagateTruncationProcessor {
     #[inline]
     pub unsafe fn process_change_int32_to_float64(this: *mut Self, node: *mut ChangeInt32ToFloat64) -> ProcessResult {
         if !ValueNode::can_truncate_to_int32(&raw const (*node).base.base.base.base) {
-            Self::unset_can_truncate_to_int32_inputs_2::<ChangeInt32ToFloat64>(this, node);
+            Self::unset_can_truncate_to_int32_inputs_2(this, node);
         }
         ProcessResult::Continue
     }
@@ -733,13 +741,13 @@ impl PropagateTruncationProcessor {
     ) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        Self::unset_can_truncate_to_int32_inputs_3::<CheckCacheIndicesNotCleared>(this, node);
+        Self::unset_can_truncate_to_int32_inputs_3(this, node);
         ProcessResult::Continue
     }
 
@@ -750,13 +758,13 @@ impl PropagateTruncationProcessor {
     ) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
         // propagate that we do not want to truncate its inputs.
-        EagerDeoptInfo::for_each_input(
+        EagerDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::eager_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
             },
         );
-        LazyDeoptInfo::for_each_input(
+        LazyDeoptInfo::for_each_input::<ValueNode>(
             NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
             move |node: *mut ValueNode| {
                 Self::unset_can_truncate_to_int32_for_deopt_frame_input(this, node);
@@ -891,13 +899,16 @@ impl PropagateTruncationProcessor {
                 rt::zeroed!(allocator<*mut ValueNode>)
             )
         );
-        while !<SmallVector<*mut ValueNode, 16>>::empty(stack) {
-            let mut node = *<SmallVector<*mut ValueNode, 16>>::back_mut(stack);
-            if RawHashSetIsize::contains::<*mut ValueNode, map_slot_type<*mut ValueNode, isize>, FlatHashMapPolicyBase>(
-                &raw const (*this).max_exact_value.base.base.base,
-                &raw const node,
-            ) {
-                <SmallVector<*mut ValueNode, 16>>::pop_back(stack, 1);
+        while !SmallVector::empty(stack) {
+            let mut node = *SmallVector::back_mut(stack);
+            if RawHashSetIsize::contains::<
+                _,
+                map_slot_type<*mut ValueNode, isize>,
+                FlatHashMapPolicyBase,
+                FlatHashMapPolicyBase,
+            >(&raw const (*this).max_exact_value.base.base.base, &raw const node)
+            {
+                SmallVector::pop_back(stack, 1);
                 continue;
             }
             // Resolve first: queue up every operand still missing a bound, and come
@@ -908,12 +919,13 @@ impl PropagateTruncationProcessor {
                 let input = Self::unwrap_for_truncation(NodeBase::input_node_mut(&raw mut (*node).base.base, i));
                 if Self::is_truncatable_additive_operation(input)
                     && !RawHashSetIsize::contains::<
-                        *mut ValueNode,
+                        _,
                         map_slot_type<*mut ValueNode, isize>,
+                        FlatHashMapPolicyBase,
                         FlatHashMapPolicyBase,
                     >(&raw const (*this).max_exact_value.base.base.base, &raw const input)
                 {
-                    <SmallVector<*mut ValueNode, 16>>::push_back(stack, input);
+                    SmallVector::push_back(stack, input);
                     has_pending_input = true;
                 }
                 i += 1;
@@ -929,12 +941,12 @@ impl PropagateTruncationProcessor {
                 max_abs_value = add_saturated(
                     max_abs_value,
                     if Self::is_truncatable_additive_operation(input) {
-                        *raw_hash_map::<RawHashSetIsize>::at_mut::<
-                            *mut ValueNode,
+                        *raw_hash_map::at_mut::<
+                            _,
                             isize,
                             RawHashSetIteratorValueNodeFlatHashMapPolicyIsize,
                             FlatHashMapPolicyBase,
-                            (),
+                            FlatHashMapPolicyBase,
                             (),
                             *mut ValueNode,
                         >(&raw mut (*this).max_exact_value.base.base, &raw const input)
@@ -944,19 +956,19 @@ impl PropagateTruncationProcessor {
                 );
                 i += 1;
             }
-            <SmallVector<*mut ValueNode, 16>>::pop_back(stack, 1);
-            RawHashSetIsize::emplace::<*mut isize, ()>(
+            SmallVector::pop_back(stack, 1);
+            RawHashSetIsize::emplace::<*mut isize, FlatHashMapPolicyBase>(
                 &raw mut (*this).max_exact_value.base.base.base,
                 &raw mut node,
                 &raw mut max_abs_value,
             );
         }
-        *raw_hash_map::<RawHashSetIsize>::at_mut::<
-            *mut ValueNode,
+        *raw_hash_map::at_mut::<
+            _,
             isize,
             RawHashSetIteratorValueNodeFlatHashMapPolicyIsize,
             FlatHashMapPolicyBase,
-            (),
+            FlatHashMapPolicyBase,
             (),
             *mut ValueNode,
         >(&raw mut (*this).max_exact_value.base.base, &raw const root)
@@ -967,7 +979,7 @@ impl PropagateTruncationProcessor {
         this: *mut Self,
         node: *mut MaybeGrowFastElements,
     ) {
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_4::<MaybeGrowFastElements, 2, 3>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_4::<_, 2, 3>(this, node);
     }
 
     #[inline]
@@ -976,7 +988,7 @@ impl PropagateTruncationProcessor {
         node: *mut UpdateJSArrayLength,
     ) {
         ValueNode::set_can_truncate_to_int32(NodeBase::input_mut(node as *mut NodeBase, 0).node(), false);
-        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_3::<UpdateJSArrayLength, 2>(this, node);
+        Self::unset_can_truncate_to_int32_for_fixed_input_nodes_3::<_, 2>(this, node);
     }
 
     #[inline]
@@ -1042,17 +1054,12 @@ impl TruncationProcessor {
     pub unsafe fn destroy(this: *mut Self) { MaglevReducerTruncationProcessor::destroy(&raw mut (*this).reducer); }
 }
 
-rt::forward!(TruncationProcessor as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TruncationProcessor as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl TruncationProcessor {
     #[inline]
     pub unsafe fn construct(this: *mut Self, graph: *mut Graph) {
-        MaglevReducerTruncationProcessor::construct(
-            &raw mut (*this).reducer,
-            this,
-            graph,
-            std::ptr::null_mut::<MaglevCompilationUnit>(),
-        );
+        MaglevReducerTruncationProcessor::construct(&raw mut (*this).reducer, this, graph, ptr::null_mut());
         (*this).current_node_index = 0;
     }
 
@@ -1071,10 +1078,12 @@ impl TruncationProcessor {
     }
 
     #[inline]
-    pub unsafe fn process_float64_binary_op<InputNodeT: Copy, const N: u16, NodeT: Copy, const M: u8>(
+    pub unsafe fn process_float64_binary_op<NodeT: Copy, InputNodeT: Copy, const N: u16, const M: u8>(
         this: *mut Self,
         node: *mut InputNodeT,
-    ) {
+    ) where
+        Int32BinaryNode<NodeT, M>: HasProperties,
+    {
         if !ValueNode::can_truncate_to_int32(node as *const ValueNode) {
             return;
         }
@@ -1083,16 +1092,16 @@ impl TruncationProcessor {
             0 => {
                 // All inputs are Int32, truncate node.
                 Self::ensure_truncated_int32_inputs(this, node as *mut ValueNode);
-                if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+                if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
                         ostream::shl(
-                            shl_4::<StdoutStream, *const i8, CharTraitsI8>(
-                                shl::<StdoutStream, 5>(
-                                    shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                        shl::<StdoutStream, 12>(
-                                            shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
+                            shl_4(
+                                shl(
+                                    shl_3::<_, *const PrintNodeBrief>(
+                                        shl(
+                                            shl::<StdoutStream, _>(t.live(), rt::literal(b"[maglev-truncation] \0")),
                                             rt::literal(b"truncating \0"),
                                         ),
                                         &PrintNodeBrief::new(node as *const NodeBase),
@@ -1105,7 +1114,7 @@ impl TruncationProcessor {
                         );
                     }
                 }
-                NodeBase::overwrite_with_2::<NodeT, N>(node as *mut NodeBase);
+                NodeBase::overwrite_with::<NodeT, N, Int32BinaryNode<NodeT, M>>(node as *mut NodeBase);
             }
             1 | 2 => {
                 if on == 1 {
@@ -1118,10 +1127,7 @@ impl TruncationProcessor {
                 // invalidating the pre-truncation range cached on this node during
                 // graph building. Since at least one input is not Int32, the new static
                 // range would be wider than Int32 anyway, so reset it.
-                Float64BinaryNode::<InputNodeT, M>::set_range(
-                    node as *mut Float64BinaryNode<InputNodeT, M>,
-                    Range::all(),
-                );
+                Float64BinaryNode::set_range(node as *mut Float64BinaryNode<InputNodeT, M>, Range::all());
             }
             _ => {
                 unreachable!();
@@ -1138,55 +1144,18 @@ impl TruncationProcessor {
             return;
         }
         if matches!(
-            NodeTMixin::<NodeTMixin<ValueNode, NodeT>, NodeT>::opcode::<N>(
-                node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>
-            ),
+            NodeTMixin::opcode::<N>(node as *const NodeTMixin<NodeTMixin<ValueNode, NodeT>, NodeT>),
             Opcode::Int32AddWithOverflow
         ) {
-            if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 13>(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 12>(
-                                    shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
-                                    rt::literal(b"truncating \0"),
-                                ),
-                                &PrintNodeBrief::new(node as *const NodeBase),
-                            ),
-                            rt::literal(b" to Int32Add\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            trace_truncation!(this, node, b"truncating \0", b" to Int32Add\0");
             NodeBase::overwrite_with_with_new_opcode(
                 node as *mut NodeBase,
                 Opcode::Int32Add,
                 OptionalOpProperties::from_nullopt_t(NULLOPT),
             );
         } else {
-            if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 18>(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 12>(
-                                    shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
-                                    rt::literal(b"truncating \0"),
-                                ),
-                                &PrintNodeBrief::new(node as *const NodeBase),
-                            ),
-                            rt::literal(b" to Int32Subtract\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+            // DCHECK_EQ(node->opcode(), Opcode::Int32SubtractWithOverflow);
+            trace_truncation!(this, node, b"truncating \0", b" to Int32Subtract\0");
             NodeBase::overwrite_with_with_new_opcode(
                 node as *mut NodeBase,
                 Opcode::Int32Subtract,
@@ -1204,26 +1173,8 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         if is_commutative_node(Opcode::from_raw(N)) {
             let left = NodeBase::try_get_int32_constant_input(node as *mut NodeBase, 0);
-            if left.to_bool() && eq(&raw const left, &int32_identity_with_opcode(Opcode::from_raw(N))) {
-                if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
-                    {
-                        rt::temp!(t, StdoutStream);
-                        StdoutStream::construct(t.p());
-                        ostream::shl(
-                            shl::<StdoutStream, 17>(
-                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                    shl::<StdoutStream, 18>(
-                                        shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
-                                        rt::literal(b"eliding identity \0"),
-                                    ),
-                                    &PrintNodeBrief::new(node as *const NodeBase),
-                                ),
-                                rt::literal(b" with left input\0"),
-                            ) as *mut ostream,
-                            Some(endl),
-                        );
-                    }
-                }
+            if left.to_bool() && eq_i32(&raw const left, &int32_identity_with_opcode(Opcode::from_raw(N))) {
+                trace_truncation!(this, node, b"eliding identity \0", b" with left input\0");
                 NodeBase::overwrite_with_identity_to(
                     node as *mut NodeBase,
                     NodeBase::input_node_mut(node as *mut NodeBase, 1),
@@ -1232,26 +1183,8 @@ impl TruncationProcessor {
             }
         }
         let right = NodeBase::try_get_int32_constant_input(node as *mut NodeBase, 1);
-        if right.to_bool() && eq(&raw const right, &int32_identity_with_opcode(Opcode::from_raw(N))) {
-            if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl::<StdoutStream, 18>(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 18>(
-                                    shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
-                                    rt::literal(b"eliding identity \0"),
-                                ),
-                                &PrintNodeBrief::new(node as *const NodeBase),
-                            ),
-                            rt::literal(b" with right input\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
+        if right.to_bool() && eq_i32(&raw const right, &int32_identity_with_opcode(Opcode::from_raw(N))) {
+            trace_truncation!(this, node, b"eliding identity \0", b" with right input\0");
             NodeBase::overwrite_with_identity_to(
                 node as *mut NodeBase,
                 NodeBase::input_node_mut(node as *mut NodeBase, 0),
@@ -1276,9 +1209,9 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_float64_binary_op::<
-            Float64Add,
-            { NodeBase::OPCODE_OF_INT32_ADD as u16 },
             Int32Add,
+            _,
+            { NodeBase::OPCODE_OF_INT32_ADD as u16 },
             { Operation::Add as u8 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1293,9 +1226,9 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_float64_binary_op::<
-            Float64Subtract,
-            { NodeBase::OPCODE_OF_INT32_SUBTRACT as u16 },
             Int32Subtract,
+            _,
+            { NodeBase::OPCODE_OF_INT32_SUBTRACT as u16 },
             { Operation::Subtract as u8 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1310,9 +1243,9 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_float64_binary_op::<
-            Float64Multiply,
-            { NodeBase::OPCODE_OF_INT32_MULTIPLY as u16 },
             Int32Multiply,
+            _,
+            { NodeBase::OPCODE_OF_INT32_MULTIPLY as u16 },
             { Operation::Multiply as u8 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1327,9 +1260,9 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_float64_binary_op::<
-            Float64Divide,
-            { NodeBase::OPCODE_OF_INT32_DIVIDE as u16 },
             Int32Divide,
+            _,
+            { NodeBase::OPCODE_OF_INT32_DIVIDE as u16 },
             { Operation::Divide as u8 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1392,7 +1325,7 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_int32_arithmetic_operation_with_overflow::<
-            Int32AddWithOverflow,
+            _,
             { NodeBase::OPCODE_OF_INT32_ADD_WITH_OVERFLOW as u16 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1407,7 +1340,7 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
         Self::process_int32_arithmetic_operation_with_overflow::<
-            Int32SubtractWithOverflow,
+            _,
             { NodeBase::OPCODE_OF_INT32_SUBTRACT_WITH_OVERFLOW as u16 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
@@ -1433,10 +1366,9 @@ impl TruncationProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
-        let result = Self::process_int32_bitwise_binary_operation::<
-            Int32BitwiseAnd,
-            { NodeBase::OPCODE_OF_INT32_BITWISE_AND as u16 },
-        >(this, node);
+        let result = Self::process_int32_bitwise_binary_operation::<_, { NodeBase::OPCODE_OF_INT32_BITWISE_AND as u16 }>(
+            this, node,
+        );
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
         result
     }
@@ -1448,10 +1380,9 @@ impl TruncationProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
-        let result = Self::process_int32_bitwise_binary_operation::<
-            Int32BitwiseOr,
-            { NodeBase::OPCODE_OF_INT32_BITWISE_OR as u16 },
-        >(this, node);
+        let result = Self::process_int32_bitwise_binary_operation::<_, { NodeBase::OPCODE_OF_INT32_BITWISE_OR as u16 }>(
+            this, node,
+        );
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
         result
     }
@@ -1463,10 +1394,9 @@ impl TruncationProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
-        let result = Self::process_int32_bitwise_binary_operation::<
-            Int32ShiftLeft,
-            { NodeBase::OPCODE_OF_INT32_SHIFT_LEFT as u16 },
-        >(this, node);
+        let result = Self::process_int32_bitwise_binary_operation::<_, { NodeBase::OPCODE_OF_INT32_SHIFT_LEFT as u16 }>(
+            this, node,
+        );
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
         result
     }
@@ -1478,10 +1408,9 @@ impl TruncationProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
-        let result = Self::process_int32_bitwise_binary_operation::<
-            Int32BitwiseXor,
-            { NodeBase::OPCODE_OF_INT32_BITWISE_XOR as u16 },
-        >(this, node);
+        let result = Self::process_int32_bitwise_binary_operation::<_, { NodeBase::OPCODE_OF_INT32_BITWISE_XOR as u16 }>(
+            this, node,
+        );
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
         result
     }
@@ -1493,10 +1422,9 @@ impl TruncationProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base.base, state);
-        let result = Self::process_int32_bitwise_binary_operation::<
-            Int32ShiftRight,
-            { NodeBase::OPCODE_OF_INT32_SHIFT_RIGHT as u16 },
-        >(this, node);
+        let result = Self::process_int32_bitwise_binary_operation::<_, { NodeBase::OPCODE_OF_INT32_SHIFT_RIGHT as u16 }>(
+            this, node,
+        );
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base.base);
         result
     }
@@ -1509,7 +1437,7 @@ impl TruncationProcessor {
     ) -> ProcessResult {
         Self::pre_process_node(this, &raw mut (*node).base.base.base.base.base, state);
         let result = Self::process_int32_bitwise_binary_operation::<
-            Int32ShiftRightLogical,
+            _,
             { NodeBase::OPCODE_OF_INT32_SHIFT_RIGHT_LOGICAL as u16 },
         >(this, node);
         Self::post_process_node(this, &raw mut (*node).base.base.base.base.base);
@@ -1522,7 +1450,7 @@ impl TruncationProcessor {
         node: *mut Float64SpeculateSafeAdd,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let _current_node = rt::scoped(ScopedModification::<*mut NodeBase>::new(
+        let _current_node = rt::scoped(ScopedModification::new(
             &raw mut (*this).current_node,
             &raw mut (*node).base.base.base.base.base.base.base,
         ));
@@ -1533,6 +1461,7 @@ impl TruncationProcessor {
     }
 
     #[inline]
+    // DCHECK(CanEagerDeopt());
     pub unsafe fn get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame {
         DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(Self::current_node(this)) as *mut DeoptInfo)
     }
@@ -1559,19 +1488,22 @@ impl TruncationProcessor {
     pub unsafe fn process_float64_speculate_safe_add(this: *mut Self, node: *mut Float64SpeculateSafeAdd) {
         if !ValueNode::can_truncate_to_int32(&raw const (*node).base.base.base.base.base) {
             // Don't truncate this node.
-            NodeBase::overwrite_with_float64_add(&raw mut (*node).base.base.base.base.base.base.base);
+            NodeBase::overwrite_with::<
+                Float64Add,
+                { NodeBase::OPCODE_OF_FLOAT64_ADD as u16 },
+                Float64BinaryNode<Float64Add, { Operation::Add as u8 }>,
+            >(&raw mut (*node).base.base.base.base.base.base.base);
             return;
         }
-        if Float64BinaryNode::<Float64SpeculateSafeAdd, { Operation::Add as u8 }>::range(
-            node as *const Float64BinaryNode<Float64SpeculateSafeAdd, { Operation::Add as u8 }>,
-        )
-        .is_safe_int()
+        // DCHECK(!IsUnsafeIntConstant(node, 0) && !IsUnsafeIntConstant(node, 1));
+        if Float64BinaryNode::range(node as *const Float64BinaryNode<Float64SpeculateSafeAdd, { Operation::Add as u8 }>)
+            .is_safe_int()
         {
             // Non-speculating truncation.
             Self::process_float64_binary_op::<
-                Float64SpeculateSafeAdd,
-                { NodeBase::OPCODE_OF_INT32_ADD as u16 },
                 Int32Add,
+                _,
+                { NodeBase::OPCODE_OF_INT32_ADD as u16 },
                 { Operation::Add as u8 },
             >(this, node);
             return;
@@ -1583,7 +1515,11 @@ impl TruncationProcessor {
             && !Self::is_safe_int_input_or_phi(this, &raw mut (*node).base.base.base.base.base, 1)
         {
             // Don't truncate this node.
-            NodeBase::overwrite_with_float64_add(&raw mut (*node).base.base.base.base.base.base.base);
+            NodeBase::overwrite_with::<
+                Float64Add,
+                { NodeBase::OPCODE_OF_FLOAT64_ADD as u16 },
+                Float64BinaryNode<Float64Add, { Operation::Add as u8 }>,
+            >(&raw mut (*node).base.base.base.base.base.base.base);
             return;
         }
         // Speculating truncation.
@@ -1599,9 +1535,11 @@ impl TruncationProcessor {
             );
             i += 1;
         }
-        NodeBase::overwrite_with_2::<Int32Add, { NodeBase::OPCODE_OF_INT32_ADD as u16 }>(
-            &raw mut (*node).base.base.base.base.base.base.base,
-        );
+        NodeBase::overwrite_with::<
+            Int32Add,
+            { NodeBase::OPCODE_OF_INT32_ADD as u16 },
+            Int32BinaryNode<Int32Add, { Operation::Add as u8 }>,
+        >(&raw mut (*node).base.base.base.base.base.base.base);
     }
 
     /// The product provably fits the safe-integer range, so the wrapping Int32
@@ -1620,15 +1558,15 @@ impl TruncationProcessor {
         if !product.is_safe_int() {
             return;
         }
-        if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+        if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl::<StdoutStream, 18>(
-                        shl_3::<StdoutStream, *const PrintNodeBrief>(
-                            shl::<StdoutStream, 12>(
-                                shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
+                    shl(
+                        shl_3::<_, *const PrintNodeBrief>(
+                            shl(
+                                shl::<StdoutStream, _>(t.live(), rt::literal(b"[maglev-truncation] \0")),
                                 rt::literal(b"truncating \0"),
                             ),
                             &PrintNodeBrief::new(&raw const (*node).base.base.base.base.base.base.base),
@@ -1680,20 +1618,20 @@ impl TruncationProcessor {
                 }
                 let unwrapped = ValueNode::unwrap_identities_mut(input);
                 if unwrapped != input {
-                    if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+                    if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
                         {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
                             ostream::shl(
-                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                    shl::<StdoutStream, 5>(
-                                        shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                            shl::<StdoutStream, 7>(
-                                                shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                                    shl::<StdoutStream, 5>(
-                                                        shl_2::<StdoutStream, i32>(
-                                                            shl::<StdoutStream, 18>(
-                                                                shl::<StdoutStream, 21>(
+                                shl_3::<_, *const PrintNodeBrief>(
+                                    shl(
+                                        shl_3::<_, *const PrintNodeBrief>(
+                                            shl(
+                                                shl_3::<_, *const PrintNodeBrief>(
+                                                    shl(
+                                                        shl_2(
+                                                            shl(
+                                                                shl::<StdoutStream, _>(
                                                                     t.live(),
                                                                     rt::literal(b"[maglev-truncation] \0"),
                                                                 ),
@@ -1793,9 +1731,9 @@ impl TruncationProcessor {
     pub unsafe fn non_int32_input_count(this: *mut Self, node: *mut ValueNode) -> i32 {
         let mut non_int32_input_count: i32 = 0;
         let mut range = NodeBase::inputs_mut(&raw mut (*node).base.base);
-        let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
-        let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
-        while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
+        let mut begin = transform_view::begin(&raw mut range);
+        let end = transform_view::end(&raw mut range);
+        while !eq_iterator(begin, end) {
             'next: {
                 let input = begin.deref::<Input, 0>();
                 let input_node = input.node();
@@ -1817,7 +1755,7 @@ impl TruncationProcessor {
                     non_int32_input_count = non_int32_input_count.wrapping_add(1);
                 }
             }
-            transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
+            transform_view_iterator::inc(&raw mut begin);
         }
         non_int32_input_count
     }
@@ -1832,18 +1770,18 @@ impl TruncationProcessor {
                         &raw mut (*this).reducer,
                         initializer_list::of(&[input]),
                     ) as *mut ValueNode;
-                if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+                if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
                         ostream::shl(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 5>(
-                                    shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                        shl::<StdoutStream, 5>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 18>(
-                                                    shl::<StdoutStream, 21>(
+                            shl_3::<_, *const PrintNodeBrief>(
+                                shl(
+                                    shl_3::<_, *const PrintNodeBrief>(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl::<StdoutStream, _>(
                                                         t.live(),
                                                         rt::literal(b"[maglev-truncation] \0"),
                                                     ),
@@ -1875,11 +1813,13 @@ impl TruncationProcessor {
             &raw mut (*input).base.base,
         );
         if !f64_cst.is_null() {
+            rt::dcheck!(ValueNode::get_static_range(input).is_safe_int());
             input = Self::get_truncated_int32_constant(this, Float64::get_scalar(&Float64Constant::value(f64_cst)));
         } else if NodeBase::is::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*input).base.base)
         {
             input = NodeBase::input_mut(&raw mut (*input).base.base, 0).node();
         }
+        rt::dcheck!(ValueNode::is_int32(input));
         input
     }
 
@@ -1893,6 +1833,7 @@ impl TruncationProcessor {
             &raw mut (*input).base.base,
         );
         if !f64_cst.is_null() {
+            rt::dcheck!(ValueNode::get_static_range(input).is_safe_int());
             input = Self::get_truncated_int32_constant(this, Float64::get_scalar(&Float64Constant::value(f64_cst)));
         } else if NodeBase::is::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*input).base.base)
         {
@@ -1901,6 +1842,7 @@ impl TruncationProcessor {
         {
             input = MaglevReducerTruncationProcessor::add_new_node_no_input_conversion::<
                 TruncateUnsafeNumberAsSafeIntToInt32,
+                { NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_AS_SAFE_INT_TO_INT32 as u16 },
             >(
                 &raw mut (*this).reducer,
                 initializer_list::of(&[NodeBase::input_node_mut(&raw mut (*input).base.base, 0)]),
@@ -1910,16 +1852,18 @@ impl TruncationProcessor {
         ) {
             input = MaglevReducerTruncationProcessor::add_new_node_no_input_conversion::<
                 TruncateCheckedNumberAsSafeIntToInt32,
+                { NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_AS_SAFE_INT_TO_INT32 as u16 },
             >(
                 &raw mut (*this).reducer,
                 initializer_list::of(&[NodeBase::input_node_mut(&raw mut (*input).base.base, 0)]),
             ) as *mut ValueNode;
         } else if ValueNode::is_float64(input) {
-            input = MaglevReducerTruncationProcessor::add_new_node_no_input_conversion::<TruncateFloat64AsSafeIntToInt32>(
-                &raw mut (*this).reducer,
-                initializer_list::of(&[input]),
-            ) as *mut ValueNode;
+            input = MaglevReducerTruncationProcessor::add_new_node_no_input_conversion::<
+                TruncateFloat64AsSafeIntToInt32,
+                { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_AS_SAFE_INT_TO_INT32 as u16 },
+            >(&raw mut (*this).reducer, initializer_list::of(&[input])) as *mut ValueNode;
         }
+        rt::dcheck!(ValueNode::is_int32(input));
         input
     }
 
@@ -1929,18 +1873,18 @@ impl TruncationProcessor {
             let input = NodeBase::input_node_mut(&raw mut (*node).base.base, i);
             let truncated = Self::get_truncated_int32_input(this, node, i);
             if input != truncated {
-                if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+                if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
                     {
                         rt::temp!(t, StdoutStream);
                         StdoutStream::construct(t.p());
                         ostream::shl(
-                            shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                shl::<StdoutStream, 5>(
-                                    shl_3::<StdoutStream, *const PrintNodeBrief>(
-                                        shl::<StdoutStream, 5>(
-                                            shl_2::<StdoutStream, i32>(
-                                                shl::<StdoutStream, 18>(
-                                                    shl::<StdoutStream, 21>(
+                            shl_3::<_, *const PrintNodeBrief>(
+                                shl(
+                                    shl_3::<_, *const PrintNodeBrief>(
+                                        shl(
+                                            shl_2(
+                                                shl(
+                                                    shl::<StdoutStream, _>(
                                                         t.live(),
                                                         rt::literal(b"[maglev-truncation] \0"),
                                                     ),
@@ -1968,14 +1912,14 @@ impl TruncationProcessor {
 
     pub unsafe fn process_truncated_conversion(this: *mut Self, node: *mut ValueNode) -> ProcessResult {
         if Self::non_int32_input_count(this, node) == 0 {
-            if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+            if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
                 {
                     rt::temp!(t, StdoutStream);
                     StdoutStream::construct(t.p());
                     ostream::shl(
-                        shl_3::<StdoutStream, *const PrintNodeBrief>(
-                            shl::<StdoutStream, 30>(
-                                shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
+                        shl_3::<_, *const PrintNodeBrief>(
+                            shl(
+                                shl::<StdoutStream, _>(t.live(), rt::literal(b"[maglev-truncation] \0")),
                                 rt::literal(b"eliding truncated conversion \0"),
                             ),
                             &PrintNodeBrief::new(&raw const (*node).base.base),
@@ -1994,14 +1938,14 @@ impl TruncationProcessor {
     }
 
     pub unsafe fn get_truncated_int32_constant(this: *mut Self, constant: f64) -> *mut ValueNode {
-        if V8_FLAGS.trace_maglev_truncation.to_bool() && Self::is_tracing_enabled(this) {
+        if V8_FLAGS.trace_maglev_truncation.to_value() && Self::is_tracing_enabled(this) {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 ostream::shl(
-                    shl_2::<StdoutStream, i32>(
-                        shl::<StdoutStream, 24>(
-                            shl::<StdoutStream, 21>(t.live(), rt::literal(b"[maglev-truncation] \0")),
+                    shl_2(
+                        shl(
+                            shl::<StdoutStream, _>(t.live(), rt::literal(b"[maglev-truncation] \0")),
                             rt::literal(b"created int32 constant \0"),
                         ),
                         double_to_int32(constant),

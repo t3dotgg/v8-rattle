@@ -4,6 +4,7 @@
 //
 // From experimental/redline/mutators/mutator.h
 
+use std::ptr;
 use crate::experimental::redline::core_::adaptive_selector::Weight;
 use crate::experimental::redline::core_::builder::Builder;
 use crate::experimental::redline::core_::component::Component;
@@ -11,7 +12,7 @@ use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::selection::Selector;
 use crate::experimental::redline::generators::generator::GeneratorSet;
 use crate::experimental::redline::mutators::explore::ExploreProbe;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{Delete, ProgramPtr, UniquePtrMutatorSelector, allocator};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -136,7 +137,7 @@ pub struct MutatorVtable {
 
 pub static MUTATOR_VTABLE: rt::Const<(rt::VTable<MutatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MutatorVtable {
         destroy: Mutator::destroy,
         delete: |p0| unsafe {
@@ -167,22 +168,18 @@ pub struct MutatorSet {
 impl MutatorSet {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            mutators: VectorMutator::new(),
-            candidates: vector::<*mut Mutator, allocator<*mut Mutator>>::new(),
-            selector: UniquePtrMutatorSelector::new(),
-        }
+        Self { mutators: VectorMutator::new(), candidates: vector::new(), selector: UniquePtrMutatorSelector::new() }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UniquePtrMutatorSelector::destroy::<*mut Mutator, (), ()>(&raw mut (*this).selector);
-        vector::<*mut Mutator, allocator<*mut Mutator>>::destroy(&raw mut (*this).candidates);
+        vector::destroy(&raw mut (*this).candidates);
         VectorMutator::destroy_2(&raw mut (*this).mutators);
     }
 }
 
-rt::forward!(MutatorSet as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MutatorSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MutatorSet {
     #[inline]

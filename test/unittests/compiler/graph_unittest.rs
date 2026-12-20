@@ -4,7 +4,8 @@
 //
 // From test/unittests/compiler/graph-unittest.cc, test/unittests/compiler/graph-unittest.h
 
-use crate::include::v8_maybe::Destroy;
+use std::ptr;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{UniquePtrGraphTestNewNodeTest, allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::optional::OptionalPersistentHandlesScope;
 use crate::lib::string::string;
@@ -28,13 +29,8 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::is_any_hole_heap_object;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
@@ -92,12 +88,12 @@ impl GraphTest {
 
     #[inline]
     pub unsafe fn uint32_constant(this: *mut Self, value: u32) -> *mut Node {
-        Self::int32_constant(this, bit_cast::<u32, i32>(&raw const value))
+        Self::int32_constant(this, bit_cast::<i32, _>(&raw const value))
     }
 
     #[inline]
     pub unsafe fn uint64_constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::int64_constant(this, bit_cast::<usize, isize>(&raw const value))
+        Self::int64_constant(this, bit_cast::<isize, _>(&raw const value))
     }
 
     #[inline]
@@ -130,12 +126,12 @@ impl GraphTest {
 
     #[inline]
     pub unsafe fn canonical_handle<T: Copy>(this: *mut Self, object: Tagged<T>) -> Handle<T> {
-        JSHeapBroker::canonical_persistent_handle::<T>(Self::broker(this), object)
+        JSHeapBroker::canonical_persistent_handle(Self::broker(this), object)
     }
 
     #[inline]
     pub unsafe fn canonical_handle_handle<T: Copy>(this: *mut Self, handle: Handle<T>) -> Handle<T> {
-        Self::canonical_handle::<T>(this, handle.deref())
+        Self::canonical_handle(this, handle.deref())
     }
 
     #[inline]
@@ -155,7 +151,7 @@ pub struct GraphTestVtable {
 
 pub static GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<GraphTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GraphTestVtable {
         destroy: GraphTest::destroy,
         delete: |p0| unsafe {
@@ -189,7 +185,7 @@ pub struct TypedGraphTestVtable {
 
 pub static TYPED_GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<TypedGraphTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TypedGraphTestVtable {
         destroy: TypedGraphTest::destroy,
         delete: |p0| unsafe {
@@ -216,12 +212,9 @@ impl GraphTest {
 
     pub unsafe fn reset(this: *mut Self) {
         let num_parameters = (*(*this).data.arrow()).num_parameters;
-        unique_ptr::<GraphTestData, default_delete<GraphTestData>>::assign_mutrtcvoid_mutrtcvoid(
-            &raw mut (*this).data,
-            std::ptr::null_mut::<rt::c_void>(),
-        );
+        unique_ptr::assign_mutrtcvoid_mutrtcvoid(&raw mut (*this).data, ptr::null_mut());
         Zone::reset(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
-        unique_ptr::<GraphTestData, default_delete<GraphTestData>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).data,
             &mut rt::scoped(make_unique_0_graph_test_data(
                 TestWithNativeContext::isolate(this as *const TestWithNativeContext),
@@ -246,7 +239,7 @@ impl GraphTestData {
         (*this).tick_counter = TickCounter::new();
         (*this).num_parameters = num_parameters;
         if !PersistentHandlesScope::is_active(isolate) {
-            OptionalPersistentHandlesScope::emplace_3::<Isolate>(&raw mut (*this).persistent_scope, &raw mut isolate);
+            OptionalPersistentHandlesScope::emplace_with_arg_2(&raw mut (*this).persistent_scope, &raw mut isolate);
         }
         TFGraph::set_start(
             &raw mut (*this).graph,
@@ -257,7 +250,7 @@ impl GraphTestData {
         );
         TFGraph::set_end(
             &raw mut (*this).graph,
-            TFGraph::new_node_operator_node(
+            TFGraph::new_node_with_node(
                 &raw mut (*this).graph,
                 CommonOperatorBuilder::end(&raw mut (*this).common, 1),
                 TFGraph::start(&raw const (*this).graph),
@@ -265,7 +258,7 @@ impl GraphTestData {
         );
         JSHeapBroker::set_target_native_context_ref(
             &raw mut (*this).broker,
-            DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+            DirectHandle::from_handle(Isolate::native_context(isolate)),
         );
     }
 
@@ -282,13 +275,13 @@ impl GraphTestData {
     }
 }
 
-rt::forward!(GraphTestData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GraphTestData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl GraphTest {
     pub unsafe fn parameter(this: *mut Self, index: i32) -> *mut Node {
-        TFGraph::new_node_operator_node(
+        TFGraph::new_node_with_node(
             Self::graph(this),
-            CommonOperatorBuilder::parameter(Self::common(this), index, std::ptr::null::<i8>()),
+            CommonOperatorBuilder::parameter(Self::common(this), index, ptr::null()),
             TFGraph::start(Self::graph(this)),
         )
     }
@@ -325,7 +318,7 @@ impl GraphTest {
             TFGraph::new_node_2(Self::graph(this), CommonOperatorBuilder::heap_constant(Self::common(this), value));
         let type_ = Type::constant_js_heap_broker(
             Self::broker(this),
-            Handle::<Object>::from_handle::<HeapObject>(*value),
+            Handle::from_handle(*value),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         NodeProperties::set_type(node, type_);
@@ -338,7 +331,7 @@ impl GraphTest {
             TFGraph::new_node_2(Self::graph(this), CommonOperatorBuilder::heap_constant(Self::common(this), value));
         let type_ = Type::constant_js_heap_broker(
             Self::broker(this),
-            Handle::<Object>::from_handle::<HeapObject>(*value),
+            Handle::from_handle(*value),
             TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         NodeProperties::set_type(node, type_);
@@ -348,25 +341,27 @@ impl GraphTest {
     pub unsafe fn false_constant(this: *mut Self) -> *mut Node {
         Self::heap_constant_no_hole(
             this,
-            &Handle::<HeapObject>::from_handle::<False>(FactoryBase::<Factory>::false_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            &Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::false_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            )
+                as *mut FactoryBase<Factory>)),
         )
     }
 
     pub unsafe fn true_constant(this: *mut Self) -> *mut Node {
         Self::heap_constant_no_hole(
             this,
-            &Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            &Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::true_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            )
+                as *mut FactoryBase<Factory>)),
         )
     }
 
     pub unsafe fn undefined_constant(this: *mut Self) -> *mut Node {
         Self::heap_constant_no_hole(
             this,
-            &Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            &Handle::<HeapObject>::from_handle(FactoryBase::<Factory>::undefined_value(
                 TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
             )),
         )
@@ -383,10 +378,10 @@ impl GraphTest {
             0,
             0,
             0,
-            Handle::<SharedFunctionInfo>::new(),
-            Handle::<BytecodeArray>::new(),
+            Handle::new(),
+            Handle::new(),
         );
-        TFGraph::new_node_node_node_node_14(
+        TFGraph::new_node_with_6_nodes(
             Self::graph(this),
             CommonOperatorBuilder::frame_state(
                 Self::common(this),
@@ -406,36 +401,36 @@ impl GraphTest {
     pub unsafe fn is_false_constant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         is_heap_constant(
             ret,
-            Handle::<HeapObject>::from_handle::<False>(FactoryBase::<Factory>::false_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::<Factory>::false_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            ) as *mut FactoryBase<Factory>)),
         );
     }
 
     pub unsafe fn is_true_constant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         is_heap_constant(
             ret,
-            Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::<Factory>::true_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            ) as *mut FactoryBase<Factory>)),
         );
     }
 
     pub unsafe fn is_null_constant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         is_heap_constant(
             ret,
-            Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::<Factory>::null_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            ) as *mut FactoryBase<Factory>)),
         );
     }
 
     pub unsafe fn is_undefined_constant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         is_heap_constant(
             ret,
-            Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
-            )),
+            Handle::from_handle(FactoryBase::<Factory>::undefined_value(TestWithNativeContext::factory(
+                this as *const TestWithNativeContext,
+            ) as *mut FactoryBase<Factory>)),
         );
     }
 }
@@ -489,13 +484,7 @@ impl GraphTestNewNodeTest {
         let n1 = TFGraph::new_node_2(GraphTest::graph(this as *mut GraphTest), DUMMY_OPERATOR.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr::<Node>(
-                &raw mut gtest_ar,
-                c"n0".as_ptr(),
-                c"n1".as_ptr(),
-                &raw const n0,
-                &raw const n1,
-            );
+            cmp_helper_ne_ptr_ptr(&raw mut gtest_ar, c"n0".as_ptr(), c"n1".as_ptr(), &raw const n0, &raw const n1);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -585,7 +574,7 @@ impl GraphTestNewNodeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const Operator, *const Operator>(
+            EqHelper::compare::<*const Operator, _>(
                 &raw mut gtest_ar,
                 c"&kDummyOperator".as_ptr(),
                 c"n0->op()".as_ptr(),
@@ -612,7 +601,7 @@ impl GraphTestNewNodeTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const Operator, *const Operator>(
+            EqHelper::compare::<*const Operator, _>(
                 &raw mut gtest_ar,
                 c"&kDummyOperator".as_ptr(),
                 c"n1->op()".as_ptr(),
@@ -645,12 +634,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GraphTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GraphTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NewNode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/graph-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -668,7 +657,7 @@ pub unsafe fn start_test_info() {
                 157,
             ),
             UniquePtrGraphTestNewNodeTest::release(
-                &mut rt::scoped(make_unique::<TestFactoryImpl<GraphTestNewNodeTest>, UniquePtrGraphTestNewNodeTest>(
+                &mut rt::scoped(make_unique::<_, UniquePtrGraphTestNewNodeTest>(
                     TestFactoryImpl::<GraphTestNewNodeTest>::new_graph_test_new_node_test(),
                 ))
                 .0,
@@ -702,7 +691,7 @@ pub struct GraphTestNewNodeTestVtable {
 pub static GRAPH_TEST_NEW_NODE_TEST_VTABLE: rt::Const<(rt::VTable<GraphTestNewNodeTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GraphTestNewNodeTestVtable {
             destroy: GraphTestNewNodeTest::destroy,
             delete: |p0| unsafe {

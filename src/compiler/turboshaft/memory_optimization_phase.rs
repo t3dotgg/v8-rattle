@@ -37,15 +37,15 @@ impl MemoryOptimizationPhase {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
             )
         );
         CopyingPhaseValueNumberingReducer::run::<
             AssemblerIfElseCascadeToSwitchReducer,
             IfElseCascadeToSwitchReducer,
             LateEscapeAnalysisReducerGraphEmitter,
-            (),
-            (),
+            _,
+            _,
         >(data, temp_zone);
     }
 }

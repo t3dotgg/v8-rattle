@@ -4,20 +4,17 @@
 //
 // From src/compiler/escape-analysis.cc, src/compiler/escape-analysis.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::include::v8_maybe::{Maybe, New, just_copy, nothing, nothing_8};
-use crate::lib::functional::{__policy_storage, equal_to, function_5};
-use crate::lib::hash_table::{
-    FindBlock, HashNodeVariableTrackerState, HashNodeVirtualObjectU32, HashTableZoneAllocator, __hash_const_iterator,
-};
+use crate::lib::compare::Lt;
+use crate::lib::functional::{__policy_storage, function_5};
 use crate::lib::ostream::print_str;
 use crate::lib::stack::stack;
 use crate::lib::unordered_map::{
-    UnorderedMapBoolNode, UnorderedMapPairZoneAllocator, __hash_map_const_iterator, __unordered_map_equal,
-    __unordered_map_hasher, eq, eq_hash_const_iterator,
+    UnorderedMapBoolNode, UnorderedMapPairZoneAllocator, __hash_map_const_iterator, eq, eq_hash_const_iterator,
 };
-use crate::lib::utility::{make_pair, make_pair_4, pair};
-use crate::opaque::__hash_value_type;
+use crate::lib::utility::{make_pair, make_pair_4};
 use crate::src::base::hashing::{HashValueWithId, hash, hash_value_i32};
 use crate::src::base::logging::check;
 use crate::src::base::numerics::checked_math::{CheckedNumeric, add, shl};
@@ -53,15 +50,16 @@ use crate::src::copies::include::v8_maybe::nothing_i32;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::map::Map;
-use crate::src::objects::union::Number;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use crate::src::zone::zone_containers::{
     NodeDeque, NodeVector, ZoneDeque, ZoneStack, ZoneUnorderedMap, ZoneUnorderedMapBool, ZoneVector,
 };
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::TAGGED_SIZE_LOG2};
 
+#[cfg(not(feature = "libv8.so"))]
 /// {EffectGraphReducer} reduces up to a fixed point. It distinguishes changes to
 /// the effect output of a node from changes to the value output to reduce the
 /// number of revisitations.
@@ -80,11 +78,9 @@ pub struct EffectGraphReducer {
 impl EffectGraphReducer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        function_5::<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>::destroy(
-            &raw mut (*this).reduce,
-        );
-        ZoneStack::<EffectGraphReducerNodeState>::destroy::<32, 32>(&raw mut (*this).stack);
-        ZoneStack::<*mut Node>::destroy::<64, 64>(&raw mut (*this).revisit);
+        function_5::destroy(&raw mut (*this).reduce);
+        ZoneStack::destroy::<32, 32>(&raw mut (*this).stack);
+        ZoneStack::destroy::<64, 64>(&raw mut (*this).revisit);
     }
 }
 
@@ -139,6 +135,10 @@ impl EffectGraphReducer {
     /// part of the graph.
     #[inline]
     pub unsafe fn add_root(this: *mut Self, node: *mut Node) {
+        rt::dcheck!(matches!(
+            NodeMarker::<EffectGraphReducerState>::get(&raw mut (*this).state, node),
+            EffectGraphReducerState::Unvisited
+        ));
         NodeMarker::<EffectGraphReducerState>::set(&raw mut (*this).state, node, EffectGraphReducerState::Revisit);
         stack::<*mut Node, NodeDeque>::push_copy::<64>(&raw mut (*this).revisit.base, &raw const node);
     }
@@ -194,6 +194,7 @@ impl Variable {
 }
 
 rt::forward!(Variable as New: new() -> Self = Self::new);
+rt::forward!(Variable as Lt: lt(this: Self, other: Self) -> bool = Self::lt);
 rt::forward!(Variable as HashValueWithId: hash_value(v: Self) -> usize = hash_value);
 
 /// An object that can track the nodes in the graph whose current reduction
@@ -246,16 +247,16 @@ impl VirtualObject {
             // code. In this case, we have to mark the object as escaping to avoid
             // dead nodes in the graph. This is a workaround that should be removed
             // once we can handle dead nodes everywhere.
-            return nothing::<Variable>();
+            return nothing();
         }
-        just_copy::<Variable>(*ZoneVector::<Variable>::at(&raw const (*this).fields, (offset / TAGGED_SIZE) as usize))
+        just_copy(*ZoneVector::at(&raw const (*this).fields, (offset / TAGGED_SIZE) as usize))
     }
 
     #[inline]
     pub unsafe fn field_at_maybe(this: *const Self, maybe_offset: Maybe<i32>) -> Maybe<Variable> {
         let mut offset: i32 = 0;
-        if !Maybe::<i32>::to(&raw const maybe_offset, &raw mut offset) {
-            return nothing::<Variable>();
+        if !Maybe::<i32>::to_i32(&raw const maybe_offset, &raw mut offset) {
+            return nothing();
         }
         Self::field_at(this, offset)
     }
@@ -265,7 +266,7 @@ impl VirtualObject {
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> i32 {
-        TAGGED_SIZE.wrapping_mul(ZoneVector::<Variable>::size(&raw const (*this).fields) as i32)
+        TAGGED_SIZE.wrapping_mul(ZoneVector::size(&raw const (*this).fields) as i32)
     }
 
     /// Escaped might mean that the object escaped to untracked memory or that it
@@ -277,12 +278,10 @@ impl VirtualObject {
     pub unsafe fn has_escaped(this: *const Self) -> bool { (*this).escaped }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const Variable {
-        ZoneVector::<Variable>::begin(&raw const (*this).fields)
-    }
+    pub unsafe fn begin(this: *const Self) -> *const Variable { ZoneVector::begin(&raw const (*this).fields) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const Variable { ZoneVector::<Variable>::end(&raw const (*this).fields) }
+    pub unsafe fn end(this: *const Self) -> *const Variable { ZoneVector::end(&raw const (*this).fields) }
 }
 
 #[repr(C)]
@@ -309,6 +308,7 @@ impl EscapeAnalysis {
     pub unsafe fn destroy(this: *mut Self) { EffectGraphReducer::destroy(this as *mut EffectGraphReducer); }
 
     #[inline]
+    // DCHECK(Complete());
     pub unsafe fn analysis_result(this: *mut Self) -> EscapeAnalysisResult {
         EscapeAnalysisResult::new((*this).tracker)
     }
@@ -336,7 +336,7 @@ impl Sidetable {
     pub unsafe fn index(this: *mut Self, node: *const Node) -> *mut *mut Node {
         let id = Node::id(node);
         if id as usize >= NodeVector::size(&raw const (*this).map) {
-            NodeVector::resize(&raw mut (*this).map, id.wrapping_add(1) as usize);
+            NodeVector::resize_usize(&raw mut (*this).map, id.wrapping_add(1) as usize);
         }
         NodeVector::index_mut(&raw mut (*this).map, id as usize)
     }
@@ -353,25 +353,35 @@ impl<T: Copy> SparseSidetable<T> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, def_value: T) {
         (*this).def_value = def_value;
-        <ZoneUnorderedMap<u32, T, hash<u32>>>::construct(&raw mut (*this).map, zone, 0);
+        ZoneUnorderedMap::construct(&raw mut (*this).map, zone, 0);
+    }
+}
+
+impl SparseSidetable<VariableTrackerState> {
+    #[inline]
+    pub unsafe fn set(this: *mut Self, node: *const Node, mut value: VariableTrackerState) {
+        let iter = <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::find_mut(
+            &raw mut (*this).map.base,
+            &Node::id(node),
+        );
+        if !eq(iter, UnorderedMapPairZoneAllocator::end_mut(&raw mut (*this).map.base)) {
+            (*iter.arrow()).second = value;
+        } else if VariableTrackerState::ne(&raw const value, &raw const (*this).def_value) {
+            <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::insert_u32(
+                &raw mut (*this).map.base,
+                __hash_map_const_iterator::from___hash_value_type_hash_iterator(iter),
+                &mut make_pair_4(Node::id(node), &raw mut value),
+            );
+        }
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self, node: *const Node) -> *const T
-    where
-        HashTableZoneAllocator<
-            __hash_value_type<u32, T>,
-            __unordered_map_hasher<u32, pair<u32, T>, hash<u32>, equal_to<u32>>,
-            __unordered_map_equal<u32, pair<u32, T>, equal_to<u32>, hash<u32>>,
-            pair<u32, T>,
-        >: FindBlock<u32, __hash_value_type<u32, T>, pair<u32, T>>,
-    {
-        let iter =
-            <UnorderedMapPairZoneAllocator<u32, T, hash<u32>>>::find(&raw const (*this).map.base, &Node::id(node));
-        if !eq_hash_const_iterator::<u32, T>(
-            iter,
-            <UnorderedMapPairZoneAllocator<u32, T, hash<u32>>>::end(&raw const (*this).map.base),
-        ) {
+    pub unsafe fn get(this: *const Self, node: *const Node) -> *const VariableTrackerState {
+        let iter = <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::find(
+            &raw const (*this).map.base,
+            &Node::id(node),
+        );
+        if !eq_hash_const_iterator(iter, UnorderedMapPairZoneAllocator::end(&raw const (*this).map.base)) {
             &raw const (*iter.arrow()).second
         } else {
             &raw const (*this).def_value
@@ -379,38 +389,34 @@ impl<T: Copy> SparseSidetable<T> {
     }
 }
 
-impl SparseSidetable<VariableTrackerState> {
-    #[inline]
-    pub unsafe fn set(this: *mut Self, node: *const Node, mut value: VariableTrackerState) {
-        let iter = <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::find_mut_u32(
-            &raw mut (*this).map.base,
-            &Node::id(node),
-        );
-        if !eq::<u32, VariableTrackerState>(
-            iter,
-            <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::end_mut(&raw mut (*this).map.base),
-        ) {
-            (*iter.arrow()).second = value;
-        } else if VariableTrackerState::ne(&raw const value, &raw const (*this).def_value) {
-            <UnorderedMapPairZoneAllocator<u32, VariableTrackerState, hash<u32>>>::insert_u32(&raw mut (*this).map.base, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeVariableTrackerState>>::from___hash_value_type_hash_iterator(iter), &mut make_pair_4::<u32, VariableTrackerState>(Node::id(node), &raw mut value));
-        }
-    }
-}
-
 impl SparseSidetable<*mut VirtualObject> {
     #[inline]
     pub unsafe fn set(this: *mut Self, node: *const Node, value: *mut VirtualObject) {
-        let iter = <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::find_mut(
+        let iter = <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::find_mut_2(
             &raw mut (*this).map.base,
             &Node::id(node),
         );
-        if !eq::<u32, *mut VirtualObject>(
-            iter,
-            <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::end_mut(&raw mut (*this).map.base),
-        ) {
+        if !eq(iter, UnorderedMapPairZoneAllocator::end_mut(&raw mut (*this).map.base)) {
             (*iter.arrow()).second = value;
         } else if value != (*this).def_value {
-            <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::insert_u32(&raw mut (*this).map.base, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeVirtualObjectU32>>::from___hash_value_type_hash_iterator(iter), &mut make_pair::<u32, *mut VirtualObject>(Node::id(node), value));
+            <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::insert_u32(
+                &raw mut (*this).map.base,
+                __hash_map_const_iterator::from___hash_value_type_hash_iterator(iter),
+                &mut make_pair(Node::id(node), value),
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self, node: *const Node) -> *const *mut VirtualObject {
+        let iter = <UnorderedMapPairZoneAllocator<u32, *mut VirtualObject, hash<u32>>>::find_2(
+            &raw const (*this).map.base,
+            &Node::id(node),
+        );
+        if !eq_hash_const_iterator(iter, UnorderedMapPairZoneAllocator::end(&raw const (*this).map.base)) {
+            &raw const (*iter.arrow()).second
+        } else {
+            &raw const (*this).def_value
         }
     }
 }
@@ -475,19 +481,19 @@ pub struct VariableTrackerState {
 impl VariableTrackerState {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { map: PersistentMap::<Variable, *mut Node>::new(zone, std::ptr::null_mut::<Node>()) }
+        Self { map: PersistentMap::<Variable, *mut Node>::new(zone, ptr::null_mut()) }
     }
 
     #[inline]
     pub unsafe fn get(this: *const Self, var: Variable) -> *mut Node {
         check!(var.ne(Variable::invalid()), c"var != Variable::Invalid()");
-        *PersistentMap::<Variable, *mut Node>::get_2(&raw const (*this).map, &raw const var)
+        *PersistentMap::get_2(&raw const (*this).map, &raw const var)
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, var: Variable, node: *mut Node) {
         check!(var.ne(Variable::invalid()), c"var != Variable::Invalid()");
-        PersistentMap::<Variable, *mut Node>::set(&raw mut (*this).map, var, node);
+        PersistentMap::set(&raw mut (*this).map, var, node);
     }
 
     #[inline]
@@ -497,12 +503,12 @@ impl VariableTrackerState {
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> PersistentMapIterator<Variable, *mut Node> {
-        PersistentMap::<Variable, *mut Node>::end(&raw const (*this).map)
+        PersistentMap::end(&raw const (*this).map)
     }
 
     #[inline]
     pub unsafe fn ne(this: *const Self, other: *const Self) -> bool {
-        PersistentMap::<Variable, *mut Node>::ne(&raw const (*this).map, &raw const (*other).map)
+        PersistentMap::ne(&raw const (*this).map, &raw const (*other).map)
     }
 }
 
@@ -524,9 +530,9 @@ impl VariableTrackerScope {
             // this case, we have to mark the object as escaping to avoid dead nodes
             // in the graph. This is a workaround that should be removed once we can
             // handle dead nodes everywhere.
-            return nothing_8::<Node>();
+            return nothing_8();
         }
-        just_copy::<*mut Node>(node)
+        just_copy(node)
     }
 
     #[inline]
@@ -594,8 +600,8 @@ impl EscapeAnalysisTrackerScope {
         );
         (*this).tracker = tracker;
         (*this).reducer = reducer;
-        (*this).vobject = std::ptr::null_mut::<VirtualObject>();
-        (*this).replacement = std::ptr::null_mut::<Node>();
+        (*this).vobject = ptr::null_mut();
+        (*this).replacement = ptr::null_mut();
     }
 
     #[inline]
@@ -610,6 +616,7 @@ impl EscapeAnalysisTrackerScope {
     /// Create or retrieve a virtual object for the current node.
     #[inline]
     pub unsafe fn init_virtual_object(this: *mut Self, size: i32) -> *const VirtualObject {
+        rt::dcheck!(matches!(Node::opcode((*this).base.base.current_node()), IrOpcodeValue::Allocate));
         let mut vobject = *SparseSidetable::<*mut VirtualObject>::get(
             &raw const (*(*this).tracker).virtual_objects,
             (*this).base.base.current_node(),
@@ -664,6 +671,7 @@ impl EscapeAnalysisTrackerScope {
 
     /// Accessing the current node is fine for `FrameState nodes.
     #[inline]
+    // DCHECK_EQ(current_node()->opcode(), IrOpcode::FrameState);
     pub unsafe fn current_node(this: *mut Self) -> *mut Node { (*this).base.base.current_node() }
 
     #[inline]
@@ -672,7 +680,7 @@ impl EscapeAnalysisTrackerScope {
         (*this).vobject = if !replacement.is_null() {
             *SparseSidetable::<*mut VirtualObject>::get(&raw const (*(*this).tracker).virtual_objects, replacement)
         } else {
-            std::ptr::null_mut::<VirtualObject>()
+            ptr::null_mut()
         };
         if !replacement.is_null() {}
     }
@@ -684,14 +692,12 @@ impl EscapeAnalysisTrackerScope {
 
     #[inline]
     pub unsafe fn frame_state_might_lazy_deopt(this: *mut Self, framestate: *mut Node) -> bool {
-        let it = UnorderedMapBoolNode::find_mut(
+        rt::dcheck!(matches!(Node::opcode(framestate), IrOpcodeValue::FrameState));
+        let it = UnorderedMapBoolNode::find_mut_2(
             &raw mut (*(*this).tracker).framestate_might_lazy_deopt.base,
             &raw const framestate,
         );
-        if !eq::<*mut Node, bool>(
-            it,
-            UnorderedMapBoolNode::end_mut(&raw mut (*(*this).tracker).framestate_might_lazy_deopt.base),
-        ) {
+        if !eq(it, UnorderedMapBoolNode::end_mut(&raw mut (*(*this).tracker).framestate_might_lazy_deopt.base)) {
             return (*it.arrow()).second;
         }
         let range = Node::uses(framestate);
@@ -759,11 +765,7 @@ impl rt::Destroy for EscapeAnalysisTrackerScope {
 impl EscapeAnalysisTracker {
     #[inline]
     pub unsafe fn construct(this: *mut Self, jsgraph: *mut JSGraph, reducer: *mut EffectGraphReducer, zone: *mut Zone) {
-        SparseSidetable::<*mut VirtualObject>::construct(
-            &raw mut (*this).virtual_objects,
-            zone,
-            std::ptr::null_mut::<VirtualObject>(),
-        );
+        SparseSidetable::<*mut VirtualObject>::construct(&raw mut (*this).virtual_objects, zone, ptr::null_mut());
         (*this).replacements = Sidetable::new(zone);
         ZoneUnorderedMapBool::construct(&raw mut (*this).framestate_might_lazy_deopt, zone, 0);
         VariableTracker::construct(&raw mut (*this).variable_states, jsgraph, reducer, zone);
@@ -792,10 +794,10 @@ impl EscapeAnalysisTracker {
     #[inline]
     pub unsafe fn new_virtual_object(this: *mut Self, size: i32) -> *mut VirtualObject {
         if (*this).number_of_tracked_bytes.wrapping_add(size) >= Self::TRACKING_BUDGET {
-            if V8_FLAGS.trace_turbo_bailouts.to_bool() {
+            if V8_FLAGS.trace_turbo_bailouts.to_value() {
                 print_str(cout.p(), c"Bailing out in Escape Analysis because of kTrackingBudget\n".as_ptr());
             }
-            return std::ptr::null_mut::<VirtualObject>();
+            return ptr::null_mut();
         }
         (*this).number_of_tracked_bytes = (*this).number_of_tracked_bytes.wrapping_add(size);
         Zone::make_virtual_object(
@@ -812,6 +814,7 @@ impl EscapeAnalysisTracker {
 }
 
 impl EffectGraphReducer {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         graph: *mut TFGraph,
@@ -821,11 +824,10 @@ impl EffectGraphReducer {
     ) {
         (*this).num_states = (EffectGraphReducerState::Visited as u8).wrapping_add(1);
         (*this).graph = graph;
-        NodeMarker::<EffectGraphReducerState>::construct(&raw mut (*this).state, graph, (*this).num_states as u32);
-        (*this).revisit = ZoneStack::<*mut Node>::new(zone);
-        (*this).stack = ZoneStack::<EffectGraphReducerNodeState>::new(zone);
-        (*this).reduce =
-            function_5::<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>::new_move(reduce);
+        NodeMarker::construct(&raw mut (*this).state, graph, (*this).num_states as u32);
+        (*this).revisit = ZoneStack::new(zone);
+        (*this).stack = ZoneStack::new(zone);
+        (*this).reduce = function_5::new_move(reduce);
         (*this).tick_counter = tick_counter;
     }
 
@@ -833,6 +835,7 @@ impl EffectGraphReducer {
         // Perform DFS and eagerly trigger revisitation as soon as possible.
         // A stack element {node, i} indicates that input i of node should be visited
         // next.
+        // DCHECK(stack.empty());
         stack::<EffectGraphReducerNodeState, ZoneDeque<EffectGraphReducerNodeState>>::push::<32>(
             &raw mut (*this).stack.base,
             &mut EffectGraphReducerNodeState { node, input_index: 0 },
@@ -841,11 +844,8 @@ impl EffectGraphReducer {
             &raw const (*this).stack.base,
         ) {
             TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
-            let current = (*stack::<EffectGraphReducerNodeState, ZoneDeque<EffectGraphReducerNodeState>>::top_mut_2::<
-                32,
-            >(&raw mut (*this).stack.base))
-            .node;
-            let input_index = &raw mut (*stack::<EffectGraphReducerNodeState, ZoneDeque<EffectGraphReducerNodeState>>::top_mut_2::<32>(&raw mut (*this).stack.base)).input_index;
+            let current = (*stack::top_mut_2::<32>(&raw mut (*this).stack.base)).node;
+            let input_index = &raw mut (*stack::top_mut_2::<32>(&raw mut (*this).stack.base)).input_index;
             if *input_index < Node::input_count(current) {
                 let input = Node::input_at(current, *input_index);
                 *input_index = (*input_index).wrapping_add(1);
@@ -874,11 +874,7 @@ impl EffectGraphReducer {
                     &raw mut (*this).stack.base,
                 );
                 let mut reduction = EffectGraphReducerReduction::new();
-                function_5::<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>::call_2(
-                    &raw const (*this).reduce,
-                    current,
-                    &raw mut reduction,
-                );
+                function_5::call_2(&raw const (*this).reduce, current, &raw mut reduction);
                 let range = Node::use_edges(current);
                 let mut begin = range.begin();
                 let end = range.end();
@@ -904,7 +900,7 @@ impl EffectGraphReducer {
                 // of escape analysis. Using a stack for {revisit} reverses the order in
                 // which the revisitation happens. This also seems to improve performance.
                 while !stack::<*mut Node, NodeDeque>::empty(&raw const (*this).revisit.base) {
-                    let revisit = *stack::<*mut Node, NodeDeque>::top_mut_2::<64>(&raw mut (*this).revisit.base);
+                    let revisit = *stack::top_mut_2::<64>(&raw mut (*this).revisit.base);
                     if matches!(
                         NodeMarker::<EffectGraphReducerState>::get(&raw mut (*this).state, revisit),
                         EffectGraphReducerState::Revisit
@@ -941,11 +937,7 @@ impl VariableTracker {
     pub unsafe fn construct(this: *mut Self, graph: *mut JSGraph, reducer: *mut EffectGraphReducer, zone: *mut Zone) {
         (*this).zone = zone;
         (*this).graph = graph;
-        SparseSidetable::<VariableTrackerState>::construct(
-            &raw mut (*this).table,
-            zone,
-            VariableTrackerState::new(zone),
-        );
+        SparseSidetable::construct(&raw mut (*this).table, zone, VariableTrackerState::new(zone));
         (*this).buffer = NodeVector::new(zone);
         (*this).reducer = reducer;
         (*this).next_variable = 0;
@@ -974,6 +966,7 @@ impl VariableTrackerScope {
                         &raw const (*(*this).states).table,
                         NodeProperties::get_effect_input(node, 0),
                     );
+                    // DCHECK_EQ(0, effect_inputs);
                 }
             }
         }
@@ -1009,6 +1002,7 @@ impl VariableTracker {
         // as long as the first input of the loop has nullptr for this variable. For
         // non-loop effect phis, we can even keep it nullptr as long as any input has
         // nullptr.
+        rt::dcheck!(matches!(Node::opcode(effect_phi), IrOpcodeValue::EffectPhi));
         let arity = Operator::effect_input_count(Node::op(effect_phi));
         let control = NodeProperties::get_control_input(effect_phi, 0);
         let is_loop = matches!(Node::opcode(control), IrOpcodeValue::Loop);
@@ -1020,8 +1014,8 @@ impl VariableTracker {
         let mut result = first_input;
         let mut begin = VariableTrackerState::begin(&raw const first_input);
         let end = VariableTrackerState::end(&raw const first_input);
-        while <PersistentMapIterator<Variable, *mut Node>>::ne(&raw const begin, &raw const end) {
-            let var_value = <PersistentMapIterator<Variable, *mut Node>>::deref_2(&raw const begin);
+        while PersistentMapIterator::ne(&raw const begin, &raw const end) {
+            let var_value = PersistentMapIterator::deref_2(&raw const begin);
             TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
             let value = var_value.second;
             if !value.is_null() {
@@ -1076,12 +1070,15 @@ impl VariableTracker {
                 } else if num_defined_inputs == 1 && is_loop {
                     // For loop effect phis, the variable initialization dominates iff it
                     // dominates the first input.
+                    rt::dcheck!(2 == arity);
+                    // DCHECK_EQ(value, buffer[0]);
                     VariableTrackerState::set(&raw mut result, var, value);
                 } else if num_defined_inputs < arity {
                     // If the variable is undefined on some input of this non-loop effect
                     // phi, then its initialization does not dominate this point.
-                    VariableTrackerState::set(&raw mut result, var, std::ptr::null_mut::<Node>());
+                    VariableTrackerState::set(&raw mut result, var, ptr::null_mut());
                 } else {
+                    rt::dcheck!(num_defined_inputs == arity);
                     // We only create a phi if the values are different.
                     if identical_inputs {
                         VariableTrackerState::set(&raw mut result, var, value);
@@ -1114,6 +1111,10 @@ impl VariableTracker {
 }
 
 pub unsafe fn offset_of_field_access(op: *const Operator) -> i32 {
+    rt::dcheck!(
+        Operator::opcode(op) as i32 == IrOpcodeValue::LoadField as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::StoreField as i32
+    );
     let access = *field_access_of(op);
     access.offset
 }
@@ -1124,16 +1125,22 @@ pub unsafe fn offset_of_element_at(access: *const ElementAccess, index: i32) -> 
     if matches!(representation, MachineRepresentation::Float64) {
         return nothing_i32();
     }
-    let byte_index = shl(CheckedNumeric::<i32>::from_value(index), element_size_log2_of(representation));
+    rt::dcheck!(index >= 0);
+    rt::dcheck!(element_size_log2_of(representation) >= TAGGED_SIZE_LOG2);
+    let byte_index = shl(CheckedNumeric::from_value(index), element_size_log2_of(representation));
     let offset = add(byte_index, (*access).header_size);
     let mut result: i32 = 0;
     if !offset.assign_if_valid::<{ IntegerRepresentation::Signed as i32 }>(&raw mut result) {
         return nothing_i32();
     }
-    just_copy::<i32>(result)
+    just_copy(result)
 }
 
 pub unsafe fn offset_of_elements_access(op: *const Operator, index_node: *mut Node) -> Maybe<i32> {
+    rt::dcheck!(
+        Operator::opcode(op) as i32 == IrOpcodeValue::LoadElement as i32
+            || Operator::opcode(op) as i32 == IrOpcodeValue::StoreElement as i32
+    );
     let index_type = NodeProperties::get_type(index_node);
     if !Type::is(&raw const index_type, Type::ordered_number()) {
         return nothing_i32();
@@ -1143,10 +1150,10 @@ pub unsafe fn offset_of_elements_access(op: *const Operator, index_node: *mut No
     if min < 0.0
         || min != max
         || !is_value_in_range_for_numeric_type::<
-            f64,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, f64>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl<i32, f64>,
         >(min)
     {
@@ -1175,13 +1182,10 @@ pub unsafe fn lower_compare_maps_without_load(
         // as we cannot do the CHECK(object is hole) here as the compile thread is
         // parked during EscapeAnalysis for performance reasons, see pipeline.cc.
         // TODO(cffsmith): do manual checking against hole values here.
-        let map_node = JSGraph::heap_constant_maybe_hole(
-            jsgraph,
-            Handle::<HeapObject>::from_handle::<Map>(MapRef::object(&raw const map)),
-        );
+        let map_node = JSGraph::heap_constant_maybe_hole(jsgraph, Handle::from_handle(MapRef::object(&raw const map)));
         // We cannot create a HeapConstant type here as we are off-thread.
         NodeProperties::set_type(map_node, Type::internal());
-        let comparison = TFGraph::new_node_node_operator_node(
+        let comparison = TFGraph::new_node_with_2_nodes(
             MachineGraph::graph(jsgraph as *const MachineGraph),
             SimplifiedOperatorBuilder::reference_equal(JSGraph::simplified(jsgraph)),
             checked_map,
@@ -1191,7 +1195,7 @@ pub unsafe fn lower_compare_maps_without_load(
         if replacement == false_node {
             replacement = comparison;
         } else {
-            replacement = TFGraph::new_node_node_node_operator_3(
+            replacement = TFGraph::new_node_with_3_nodes(
                 MachineGraph::graph(jsgraph as *const MachineGraph),
                 CommonOperatorBuilder::select(
                     MachineGraph::common(jsgraph as *const MachineGraph),
@@ -1217,17 +1221,11 @@ pub unsafe fn check_maps_helper(
 ) -> bool {
     let vobject = EscapeAnalysisTrackerScope::get_virtual_object(current, checked);
     let mut map_field = Variable::new();
-    let mut map = std::ptr::null_mut::<Node>();
+    let mut map = ptr::null_mut::<Node>();
     if !vobject.is_null()
         && !VirtualObject::has_escaped(vobject)
-        && Maybe::<Variable>::to(
-            &VirtualObject::field_at(vobject, offset_of!(HeapObject, map) as i32),
-            &raw mut map_field,
-        )
-        && Maybe::<*mut Node>::to(
-            &VariableTrackerScope::get(current as *mut VariableTrackerScope, map_field),
-            &raw mut map,
-        )
+        && Maybe::to(&VirtualObject::field_at(vobject, offset_of!(HeapObject, map) as i32), &raw mut map_field)
+        && Maybe::to(&VariableTrackerScope::get(current as *mut VariableTrackerScope, map_field), &raw mut map)
     {
         if !map.is_null() {
             let map_type = NodeProperties::get_type(map);
@@ -1253,16 +1251,11 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
     match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
         Some(IrOpcodeValue::Allocate) => 'switch: {
             let size = NumberMatcher::new(EscapeAnalysisTrackerScope::value_input(current, 0));
-            if !ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::has_resolved_value(&raw const size.base)
-            {
+            if !ValueMatcher::has_resolved_value(&raw const size.base) {
                 break 'switch;
             }
-            let size_int: i32 = rt::f64_to_i32(
-                *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(&raw const size.base),
-            );
-            if size_int as f64
-                != *ValueMatcher::<f64, { IrOpcodeValue::NumberConstant as u32 }>::resolved_value(&raw const size.base)
-            {
+            let size_int: i32 = rt::f64_to_i32(*ValueMatcher::resolved_value(&raw const size.base));
+            if size_int as f64 != *ValueMatcher::resolved_value(&raw const size.base) {
                 break 'switch;
             }
             let vobject = EscapeAnalysisTrackerScope::init_virtual_object(current, size_int);
@@ -1302,7 +1295,7 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             // so we must not dematerialze them.
             if !vobject.is_null()
                 && !VirtualObject::has_escaped(vobject)
-                && Maybe::<Variable>::to(&VirtualObject::field_at(vobject, offset_of_field_access(op)), &raw mut var)
+                && Maybe::to(&VirtualObject::field_at(vobject, offset_of_field_access(op)), &raw mut var)
                 && !(*field_access_of(op)).is_bounded_size_access
             {
                 VariableTrackerScope::set(current as *mut VariableTrackerScope, var, value);
@@ -1321,8 +1314,8 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             let mut var = Variable::new();
             if !vobject.is_null()
                 && !VirtualObject::has_escaped(vobject)
-                && Maybe::<i32>::to(&offset_of_elements_access(op, index), &raw mut offset)
-                && Maybe::<Variable>::to(&VirtualObject::field_at(vobject, offset), &raw mut var)
+                && Maybe::<i32>::to_i32(&offset_of_elements_access(op, index), &raw mut offset)
+                && Maybe::to(&VirtualObject::field_at(vobject, offset), &raw mut var)
             {
                 VariableTrackerScope::set(current as *mut VariableTrackerScope, var, value);
                 EscapeAnalysisTrackerScope::mark_for_deletion(current);
@@ -1335,14 +1328,11 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             let object = EscapeAnalysisTrackerScope::value_input(current, 0);
             let vobject = EscapeAnalysisTrackerScope::get_virtual_object(current, object);
             let mut var = Variable::new();
-            let mut value = std::ptr::null_mut::<Node>();
+            let mut value = ptr::null_mut::<Node>();
             if !vobject.is_null()
                 && !VirtualObject::has_escaped(vobject)
-                && Maybe::<Variable>::to(&VirtualObject::field_at(vobject, offset_of_field_access(op)), &raw mut var)
-                && Maybe::<*mut Node>::to(
-                    &VariableTrackerScope::get(current as *mut VariableTrackerScope, var),
-                    &raw mut value,
-                )
+                && Maybe::to(&VirtualObject::field_at(vobject, offset_of_field_access(op)), &raw mut var)
+                && Maybe::to(&VariableTrackerScope::get(current as *mut VariableTrackerScope, var), &raw mut value)
             {
                 EscapeAnalysisTrackerScope::set_replacement(current, value);
             } else {
@@ -1355,15 +1345,12 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             let vobject = EscapeAnalysisTrackerScope::get_virtual_object(current, object);
             let mut offset: i32 = 0;
             let mut var = Variable::new();
-            let mut value = std::ptr::null_mut::<Node>();
+            let mut value = ptr::null_mut::<Node>();
             if !vobject.is_null()
                 && !VirtualObject::has_escaped(vobject)
-                && Maybe::<i32>::to(&offset_of_elements_access(op, index), &raw mut offset)
-                && Maybe::<Variable>::to(&VirtualObject::field_at(vobject, offset), &raw mut var)
-                && Maybe::<*mut Node>::to(
-                    &VariableTrackerScope::get(current as *mut VariableTrackerScope, var),
-                    &raw mut value,
-                )
+                && Maybe::<i32>::to_i32(&offset_of_elements_access(op, index), &raw mut offset)
+                && Maybe::to(&VirtualObject::field_at(vobject, offset), &raw mut var)
+                && Maybe::to(&VariableTrackerScope::get(current as *mut VariableTrackerScope, var), &raw mut value)
             {
                 EscapeAnalysisTrackerScope::set_replacement(current, value);
                 break 'switch;
@@ -1376,17 +1363,11 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
                     .wrapping_shr(element_size_log2_of((*access).machine_type.representation()) as u32);
                 let mut var0 = Variable::new();
                 let mut var1 = Variable::new();
-                let mut value0 = std::ptr::null_mut::<Node>();
-                let mut value1 = std::ptr::null_mut::<Node>();
+                let mut value0 = ptr::null_mut::<Node>();
+                let mut value1 = ptr::null_mut::<Node>();
                 if length == 1
-                    && Maybe::<Variable>::to(
-                        &VirtualObject::field_at_maybe(vobject, offset_of_element_at(access, 0)),
-                        &raw mut var,
-                    )
-                    && Maybe::<*mut Node>::to(
-                        &VariableTrackerScope::get(current as *mut VariableTrackerScope, var),
-                        &raw mut value,
-                    )
+                    && Maybe::to(&VirtualObject::field_at_maybe(vobject, offset_of_element_at(access, 0)), &raw mut var)
+                    && Maybe::to(&VariableTrackerScope::get(current as *mut VariableTrackerScope, var), &raw mut value)
                     && (value.is_null() || Type::is(&NodeProperties::get_type(value), (*access).type_))
                 {
                     // The {object} has no elements, and we know that the load_element
@@ -1395,20 +1376,20 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
                     EscapeAnalysisTrackerScope::set_replacement(current, value);
                     break 'switch;
                 } else if length == 2
-                    && Maybe::<Variable>::to(
+                    && Maybe::to(
                         &VirtualObject::field_at_maybe(vobject, offset_of_element_at(access, 0)),
                         &raw mut var0,
                     )
-                    && Maybe::<*mut Node>::to(
+                    && Maybe::to(
                         &VariableTrackerScope::get(current as *mut VariableTrackerScope, var0),
                         &raw mut value0,
                     )
                     && (value0.is_null() || Type::is(&NodeProperties::get_type(value0), (*access).type_))
-                    && Maybe::<Variable>::to(
+                    && Maybe::to(
                         &VirtualObject::field_at_maybe(vobject, offset_of_element_at(access, 1)),
                         &raw mut var1,
                     )
-                    && Maybe::<*mut Node>::to(
+                    && Maybe::to(
                         &VariableTrackerScope::get(current as *mut VariableTrackerScope, var1),
                         &raw mut value1,
                     )
@@ -1421,14 +1402,14 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
                         // into a Select operation instead (still allowing the {object}
                         // to be scalar replaced). We must however mark the elements
                         // of the {object} itself as escaping.
-                        let check = TFGraph::new_node::<Number>(
+                        let check = TFGraph::new_node(
                             MachineGraph::graph(jsgraph as *const MachineGraph),
                             SimplifiedOperatorBuilder::number_equal(JSGraph::simplified(jsgraph)),
                             index,
                             JSGraph::zero_constant(jsgraph),
                         );
                         NodeProperties::set_type(check, Type::boolean());
-                        let select = TFGraph::new_node_node_node_operator_3(
+                        let select = TFGraph::new_node_with_3_nodes(
                             MachineGraph::graph(jsgraph as *const MachineGraph),
                             CommonOperatorBuilder::select(
                                 MachineGraph::common(jsgraph as *const MachineGraph),
@@ -1465,7 +1446,7 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             let right = EscapeAnalysisTrackerScope::value_input(current, 1);
             let left_object = EscapeAnalysisTrackerScope::get_virtual_object(current, left);
             let right_object = EscapeAnalysisTrackerScope::get_virtual_object(current, right);
-            let mut replacement: *mut Node = std::ptr::null_mut::<Node>();
+            let mut replacement: *mut Node = ptr::null_mut();
             if !left_object.is_null() && !VirtualObject::has_escaped(left_object) {
                 if !right_object.is_null()
                     && !VirtualObject::has_escaped(right_object)
@@ -1518,14 +1499,11 @@ pub unsafe fn reduce_node(op: *const Operator, current: *mut EscapeAnalysisTrack
             let object = EscapeAnalysisTrackerScope::value_input(current, 0);
             let vobject = EscapeAnalysisTrackerScope::get_virtual_object(current, object);
             let mut map_field = Variable::new();
-            let mut object_map = std::ptr::null_mut::<Node>();
+            let mut object_map = ptr::null_mut::<Node>();
             if !vobject.is_null()
                 && !VirtualObject::has_escaped(vobject)
-                && Maybe::<Variable>::to(
-                    &VirtualObject::field_at(vobject, offset_of!(HeapObject, map) as i32),
-                    &raw mut map_field,
-                )
-                && Maybe::<*mut Node>::to(
+                && Maybe::to(&VirtualObject::field_at(vobject, offset_of!(HeapObject, map) as i32), &raw mut map_field)
+                && Maybe::to(
                     &VariableTrackerScope::get(current as *mut VariableTrackerScope, map_field),
                     &raw mut object_map,
                 )
@@ -1626,6 +1604,7 @@ impl EscapeAnalysis {
         reduce_node(op, current, Self::jsgraph(this));
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self, jsgraph: *mut JSGraph, tick_counter: *mut TickCounter, zone: *mut Zone) {
         {
             rt::temp!(t, function_5<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>);
@@ -1633,9 +1612,10 @@ impl EscapeAnalysis {
                 this as *mut EffectGraphReducer,
                 MachineGraph::graph(jsgraph as *const MachineGraph),
                 {
-                    function_5::<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>::construct::<
-                        EscapeAnalysisClosure,
-                    >(t.p(), EscapeAnalysisClosure { this_: this });
+                    function_5::<*const __policy_storage, *mut Node, *mut EffectGraphReducerReduction>::construct(
+                        t.p(),
+                        EscapeAnalysisClosure { this_: this },
+                    );
                     t.live()
                 },
                 tick_counter,
@@ -1668,6 +1648,7 @@ impl EscapeAnalysisResult {
         // Replacements cannot have replacements. This is important to ensure
         // re-visitation: If a replacement is replaced, then all nodes accessing
         // the replacement have to be updated.
+        // DCHECK_NULL(tracker->get_replacement_of(replacement));
         if !replacement.is_null() {}
         replacement
     }
@@ -1680,7 +1661,7 @@ impl EscapeAnalysisResult {
     ) -> *mut Node {
         VariableTracker::get(
             &raw mut (*(*this).tracker).variable_states,
-            Maybe::<Variable>::from_just_move(&mut VirtualObject::field_at(vobject, field)),
+            Maybe::from_just_move(&mut VirtualObject::field_at(vobject, field)),
             effect,
         )
     }
@@ -1695,11 +1676,18 @@ impl VirtualObject {
         *(this as *mut Dependable) = Dependable::new(VariableTracker::zone(var_states));
         (*this).escaped = false;
         (*this).id = id;
-        (*this).fields = ZoneVector::<Variable>::new(VariableTracker::zone(var_states));
+        (*this).fields = ZoneVector::new(VariableTracker::zone(var_states));
+        rt::dcheck!(is_aligned_i32_i32(size, TAGGED_SIZE));
         let num_fields = size / TAGGED_SIZE;
-        ZoneVector::<Variable>::reserve(&raw mut (*this).fields, num_fields as usize);
+        ZoneVector::reserve(&raw mut (*this).fields, num_fields as usize);
         for _ in 0..num_fields {
-            ZoneVector::<Variable>::push_back(&raw mut (*this).fields, &mut VariableTracker::new_variable(var_states));
+            ZoneVector::push_back(&raw mut (*this).fields, &mut VariableTracker::new_variable(var_states));
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/compiler/escape_analysis.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/node-properties-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest,
     UniquePtrNodePropertiesTestCollectControlProjectionsCallTest,
@@ -23,14 +24,14 @@ use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_node_properties_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, IsNullMatcher, PredicateFormatterFromMatcher, VariadicMatcher, any_of, elements_are_3, is_null,
-    make_predicate_formatter_from_matcher_2,
+    ElementsAreMatcher, IsNullMatcher, PredicateFormatterFromMatcher, VariadicMatcher, any_of,
+    elements_are_with_matcher, is_null, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{Matcher, PolymorphicMatcher};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -56,7 +57,7 @@ impl NodePropertiesTest {
 
     #[inline]
     pub unsafe fn new_mock_node(this: *mut Self, op: *const Operator) -> *mut Node {
-        Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, op, 0, std::ptr::null::<*mut Node>(), false)
+        Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, op, 0, ptr::null(), false)
     }
 
     #[inline]
@@ -105,7 +106,7 @@ pub struct NodePropertiesTestVtable {
 pub static NODE_PROPERTIES_TEST_VTABLE: rt::Const<(rt::VTable<NodePropertiesTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NodePropertiesTestVtable {
             destroy: NodePropertiesTest::destroy,
             delete: |p0| unsafe {
@@ -192,7 +193,7 @@ impl NodePropertiesTestReplaceUsesTest {
         NodeProperties::replace_uses(node, r_value, r_effect, r_success, r_exception);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"r_value".as_ptr(),
                 c"use_value->InputAt(0)".as_ptr(),
@@ -219,7 +220,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"r_effect".as_ptr(),
                 c"use_effect->InputAt(0)".as_ptr(),
@@ -246,7 +247,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"r_success".as_ptr(),
                 c"use_success->InputAt(0)".as_ptr(),
@@ -273,7 +274,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"r_exception".as_ptr(),
                 c"use_exception->InputAt(1)".as_ptr(),
@@ -300,7 +301,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"0".as_ptr(),
                 c"node->UseCount()".as_ptr(),
@@ -327,7 +328,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"r_value->UseCount()".as_ptr(),
@@ -354,7 +355,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"r_effect->UseCount()".as_ptr(),
@@ -381,7 +382,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"r_success->UseCount()".as_ptr(),
@@ -408,7 +409,7 @@ impl NodePropertiesTestReplaceUsesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
+            EqHelper::compare::<i32, _>(
                 &raw mut gtest_ar,
                 c"1".as_ptr(),
                 c"r_exception->UseCount()".as_ptr(),
@@ -438,15 +439,13 @@ impl NodePropertiesTestReplaceUsesTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                0,
-                (),
+                Matcher<*const *mut Node, *mut Node>,
+                1,
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    use_value
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
+                    use_value,
                 )),
                 c"r_value->uses()".as_ptr(),
                 &Node::uses(r_value),
@@ -474,15 +473,13 @@ impl NodePropertiesTestReplaceUsesTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                0,
-                (),
+                Matcher<*const *mut Node, *mut Node>,
+                1,
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    use_effect
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
+                    use_effect,
                 )),
                 c"r_effect->uses()".as_ptr(),
                 &Node::uses(r_effect),
@@ -510,15 +507,13 @@ impl NodePropertiesTestReplaceUsesTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                0,
-                (),
+                Matcher<*const *mut Node, *mut Node>,
+                1,
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    use_success
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
+                    use_success,
                 )),
                 c"r_success->uses()".as_ptr(),
                 &Node::uses(r_success),
@@ -546,15 +541,13 @@ impl NodePropertiesTestReplaceUsesTest {
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
                 ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                0,
-                (),
+                Matcher<*const *mut Node, *mut Node>,
+                1,
+                *mut Node,
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
-                    *mut Node,
-                    tuple_1_2<*mut Node>,
-                >(
-                    use_exception
+                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
+                    use_exception,
                 )),
                 c"r_exception->uses()".as_ptr(),
                 &Node::uses(r_exception),
@@ -585,12 +578,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReplaceUses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -608,10 +601,7 @@ pub unsafe fn start_test_info() {
                 47,
             ),
             UniquePtrNodePropertiesTestReplaceUsesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodePropertiesTestReplaceUsesTest>,
-                    UniquePtrNodePropertiesTestReplaceUsesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestReplaceUsesTest>(
                     TestFactoryImpl::<NodePropertiesTestReplaceUsesTest>::new_node_properties_test_replace_uses_test(),
                 ))
                 .0,
@@ -646,7 +636,7 @@ pub static NODE_PROPERTIES_TEST_REPLACE_USES_TEST_VTABLE: rt::Const<(
     rt::VTable<NodePropertiesTestReplaceUsesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodePropertiesTestReplaceUsesTestVtable {
         destroy: NodePropertiesTestReplaceUsesTest::destroy,
         delete: |p0| unsafe {
@@ -683,7 +673,7 @@ impl NodePropertiesTestFindProjectionTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"proj0".as_ptr(),
                 c"NodeProperties::FindProjection(start, 0)".as_ptr(),
@@ -710,7 +700,7 @@ impl NodePropertiesTestFindProjectionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"proj1".as_ptr(),
                 c"NodeProperties::FindProjection(start, 1)".as_ptr(),
@@ -740,11 +730,12 @@ impl NodePropertiesTestFindProjectionTest {
             PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
                 *mut Node,
                 PolymorphicMatcher<IsNullMatcher>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<IsNullMatcher>>(is_null()),
+                &make_predicate_formatter_from_matcher_2(is_null()),
                 c"NodeProperties::FindProjection(start, 2)".as_ptr(),
                 &NodeProperties::find_projection(start, 2),
             );
@@ -771,11 +762,12 @@ impl NodePropertiesTestFindProjectionTest {
             PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
                 *mut Node,
                 PolymorphicMatcher<IsNullMatcher>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<IsNullMatcher>>(is_null()),
+                &make_predicate_formatter_from_matcher_2(is_null()),
                 c"NodeProperties::FindProjection(start, 1234567890)".as_ptr(),
                 &NodeProperties::find_projection(start, 1234567890),
             );
@@ -804,7 +796,7 @@ pub static NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_node_properties_test_find_projection_test_test_info() {
     *NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindProjection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), UniquePtrNodePropertiesTestFindProjectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodePropertiesTestFindProjectionTest>, UniquePtrNodePropertiesTestFindProjectionTest>(TestFactoryImpl::<NodePropertiesTestFindProjectionTest>::new_node_properties_test_find_projection_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindProjection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), UniquePtrNodePropertiesTestFindProjectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestFindProjectionTest>(TestFactoryImpl::<NodePropertiesTestFindProjectionTest>::new_node_properties_test_find_projection_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -834,7 +826,7 @@ pub static NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_VTABLE: rt::Const<(
     rt::VTable<NodePropertiesTestFindProjectionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodePropertiesTestFindProjectionTestVtable {
         destroy: NodePropertiesTestFindProjectionTest::destroy,
         delete: |p0| unsafe {
@@ -875,7 +867,7 @@ impl NodePropertiesTestCollectControlProjectionsBranchTest {
         NodeProperties::collect_control_projections(branch, &raw mut result as *mut *mut Node, arraysize!(result));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"if_true".as_ptr(),
                 c"result[0]".as_ptr(),
@@ -902,7 +894,7 @@ impl NodePropertiesTestCollectControlProjectionsBranchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"if_false".as_ptr(),
                 c"result[1]".as_ptr(),
@@ -935,40 +927,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INF
 
 pub unsafe fn start_node_properties_test_collect_control_projections_branch_test_test_info() {
     *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CollectControlProjections_Branch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                88,
-            ))
-            .0,
-            get_type_id_node_properties_test(),
-            SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                88,
-            ),
-            SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                88,
-            ),
-            UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodePropertiesTestCollectControlProjectionsBranchTest>,
-                    UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest,
-                >(TestFactoryImpl::<
-                    NodePropertiesTestCollectControlProjectionsBranchTest,
-                >::new_node_properties_test_collect_control_projections_branch_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Branch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 88), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 88), UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsBranchTest>::new_node_properties_test_collect_control_projections_branch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1000,7 +959,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_VTABLE: 
     rt::VTable<NodePropertiesTestCollectControlProjectionsBranchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsBranchTestVtable {
         destroy: NodePropertiesTestCollectControlProjectionsBranchTest::destroy,
         delete: |p0| unsafe {
@@ -1039,7 +998,7 @@ impl NodePropertiesTestCollectControlProjectionsCallTest {
         NodeProperties::collect_control_projections(call, &raw mut result as *mut *mut Node, arraysize!(result));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"if_ok".as_ptr(),
                 c"result[0]".as_ptr(),
@@ -1066,7 +1025,7 @@ impl NodePropertiesTestCollectControlProjectionsCallTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"if_ex".as_ptr(),
                 c"result[1]".as_ptr(),
@@ -1099,40 +1058,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO:
 
 pub unsafe fn start_node_properties_test_collect_control_projections_call_test_test_info() {
     *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CollectControlProjections_Call".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                100,
-            ))
-            .0,
-            get_type_id_node_properties_test(),
-            SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                100,
-            ),
-            UniquePtrNodePropertiesTestCollectControlProjectionsCallTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodePropertiesTestCollectControlProjectionsCallTest>,
-                    UniquePtrNodePropertiesTestCollectControlProjectionsCallTest,
-                >(TestFactoryImpl::<
-                    NodePropertiesTestCollectControlProjectionsCallTest,
-                >::new_node_properties_test_collect_control_projections_call_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Call".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 100), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 100), UniquePtrNodePropertiesTestCollectControlProjectionsCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsCallTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsCallTest>::new_node_properties_test_collect_control_projections_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1164,7 +1090,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_VTABLE: rt
     rt::VTable<NodePropertiesTestCollectControlProjectionsCallTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsCallTestVtable {
         destroy: NodePropertiesTestCollectControlProjectionsCallTest::destroy,
         delete: |p0| unsafe {
@@ -1213,14 +1139,12 @@ impl NodePropertiesTestCollectControlProjectionsSwitchTest {
             PredicateFormatterFromMatcher::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 *mut Node,
                 VariadicMatcher<tuple_2<*mut Node, *mut Node>>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>(any_of::<
-                    *mut Node,
-                    tuple_2<*mut Node, *mut Node>,
-                >(
+                &make_predicate_formatter_from_matcher_2(any_of::<_, tuple_2<*mut Node, *mut Node>>(
                     if_value1, if_value2,
                 )),
                 c"result[0]".as_ptr(),
@@ -1249,14 +1173,12 @@ impl NodePropertiesTestCollectControlProjectionsSwitchTest {
             PredicateFormatterFromMatcher::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 *mut Node,
                 VariadicMatcher<tuple_2<*mut Node, *mut Node>>,
+                (),
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>(any_of::<
-                    *mut Node,
-                    tuple_2<*mut Node, *mut Node>,
-                >(
+                &make_predicate_formatter_from_matcher_2(any_of::<_, tuple_2<*mut Node, *mut Node>>(
                     if_value1, if_value2,
                 )),
                 c"result[1]".as_ptr(),
@@ -1282,7 +1204,7 @@ impl NodePropertiesTestCollectControlProjectionsSwitchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut Node, *mut Node>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"if_default".as_ptr(),
                 c"result[2]".as_ptr(),
@@ -1315,40 +1237,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INF
 
 pub unsafe fn start_node_properties_test_collect_control_projections_switch_test_test_info() {
     *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CollectControlProjections_Switch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                112,
-            ))
-            .0,
-            get_type_id_node_properties_test(),
-            SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                112,
-            ),
-            UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NodePropertiesTestCollectControlProjectionsSwitchTest>,
-                    UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest,
-                >(TestFactoryImpl::<
-                    NodePropertiesTestCollectControlProjectionsSwitchTest,
-                >::new_node_properties_test_collect_control_projections_switch_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Switch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 112), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 112), UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsSwitchTest>::new_node_properties_test_collect_control_projections_switch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1380,7 +1269,7 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_VTABLE: 
     rt::VTable<NodePropertiesTestCollectControlProjectionsSwitchTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsSwitchTestVtable {
         destroy: NodePropertiesTestCollectControlProjectionsSwitchTest::destroy,
         delete: |p0| unsafe {

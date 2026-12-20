@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/turboshaft/control-flow-unittest.cc
 
+use std::ptr;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
@@ -38,7 +39,6 @@ use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::copies::lib::tuple::TupleBool;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::MaybeObject;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call, ReducerTest, TestInstance};
@@ -90,7 +90,7 @@ pub struct ControlFlowTestVtable {
 
 pub static CONTROL_FLOW_TEST_VTABLE: rt::Const<(rt::VTable<ControlFlowTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestVtable {
         destroy: ControlFlowTest::destroy,
         delete: |p0| unsafe {
@@ -126,8 +126,8 @@ impl ControlFlowTestDefaultBlockInliningTest {
         TestInstance::run::<
             AssemblerGraphVisitor,
             EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -164,7 +164,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultBlockInlining".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 30), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 30), UniquePtrControlFlowTestDefaultBlockInliningTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ControlFlowTestDefaultBlockInliningTest>, UniquePtrControlFlowTestDefaultBlockInliningTest>(TestFactoryImpl::<ControlFlowTestDefaultBlockInliningTest>::new_control_flow_test_default_block_inlining_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultBlockInlining".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 30), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 30), UniquePtrControlFlowTestDefaultBlockInliningTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestDefaultBlockInliningTest>(TestFactoryImpl::<ControlFlowTestDefaultBlockInliningTest>::new_control_flow_test_default_block_inlining_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -187,18 +187,12 @@ impl ControlFlowTestDefaultBlockInliningTestTestBodyClosure {
                     SourceLocation::current_if_debug()
                 )
             );
-            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
-                LabelBase_2<false>,
-                tuple_0,
-                tuple_0,
-                tuple_0,
-                (),
-                (),
-                (),
-                (),
-                (),
-            >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), l, rt::zeroed!(tuple_0));
-            AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<LabelBase_2<false>, TupleBool, (), ()>(
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                l,
+                rt::zeroed!(tuple_0),
+            );
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<_, TupleBool, ()>(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 l,
                 SourceLocation::current_if_debug(),
@@ -241,7 +235,7 @@ pub static CONTROL_FLOW_TEST_DEFAULT_BLOCK_INLINING_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlFlowTestDefaultBlockInliningTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestDefaultBlockInliningTestVtable {
         destroy: ControlFlowTestDefaultBlockInliningTest::destroy,
         delete: |p0| unsafe {
@@ -300,7 +294,7 @@ impl ControlFlowTestBranchEliminationTest {
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kBranch)".as_ptr(),
                 c"0u".as_ptr(),
@@ -330,8 +324,8 @@ impl ControlFlowTestBranchEliminationTest {
         TestInstance::run::<
             AssemblerGraphVisitor,
             EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorGraphVisitor>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         // The graph should now contain 2 blocks per case (1 edge-split + 1 merge),
         // and a few blocks before and after (the switch and the return for
@@ -373,7 +367,7 @@ pub static CONTROL_FLOW_TEST_BRANCH_ELIMINATION_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_control_flow_test_branch_elimination_test_test_info() {
     *CONTROL_FLOW_TEST_BRANCH_ELIMINATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchElimination".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 60)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 60), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 60), UniquePtrControlFlowTestBranchEliminationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ControlFlowTestBranchEliminationTest>, UniquePtrControlFlowTestBranchEliminationTest>(TestFactoryImpl::<ControlFlowTestBranchEliminationTest>::new_control_flow_test_branch_elimination_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchElimination".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 60)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 60), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 60), UniquePtrControlFlowTestBranchEliminationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestBranchEliminationTest>(TestFactoryImpl::<ControlFlowTestBranchEliminationTest>::new_control_flow_test_branch_elimination_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -390,14 +384,14 @@ impl ControlFlowTestBranchEliminationTestTestBodyClosure {
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let cond = AssemblerOpInterfaceVariableReducer::tagged_equal(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            V::<MaybeObject>::from_v::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
-            V::<MaybeObject>::from_v::<Smi>(AssemblerOpInterfaceVariableReducer::smi_constant_3(
+            V::from_v(TestInstance::get_parameter::<Object>(asm, 0)),
+            V::from_v(AssemblerOpInterfaceVariableReducer::smi_constant_3(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 Smi::from_int(0),
             )),
         );
         let end = AssemblerVariableReducer::new_block(TestInstance::call(asm));
-        let cst1 = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+        let cst1 = AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         );
@@ -406,36 +400,26 @@ impl ControlFlowTestBranchEliminationTestTestBodyClosure {
             destinations = vector::<*mut Block, allocator<*mut Block>>::new()
         );
         for _ in 0..TEST_BODY_SIZE {
-            vector::<*mut Block, allocator<*mut Block>>::push_back_move(
-                &raw mut destinations,
-                AssemblerVariableReducer::new_block(TestInstance::call(asm)),
-            );
+            vector::push_back(&raw mut destinations, AssemblerVariableReducer::new_block(TestInstance::call(asm)));
         }
-        let cases = Zone::make::<ZoneVector<SwitchOpCase>>(
+        let cases = Zone::make(
             Graph::graph_zone(TestInstance::graph(asm)),
             ZoneVector::<SwitchOpCase>::new(Graph::graph_zone(TestInstance::graph(asm))),
         );
         for i in 0..TEST_BODY_SIZE {
-            ZoneVector::<SwitchOpCase>::push_back(
+            ZoneVector::push_back(
                 cases,
-                &mut SwitchOpCase::new(
-                    i,
-                    *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut destinations, i as usize),
-                    BranchHint::None,
-                ),
+                &mut SwitchOpCase::new(i, *vector::index_mut(&raw mut destinations, i as usize), BranchHint::None),
             );
         }
         AssemblerOpInterfaceVariableReducer::switch_assembler(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             cond,
-            vector_of::<ZoneVector<SwitchOpCase>, SwitchOpCase>(cases),
+            vector_of(cases),
             end,
             BranchHint::None,
         );
-        AssemblerVariableReducer::bind(
-            TestInstance::call(asm),
-            *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut destinations, 0),
-        );
+        AssemblerVariableReducer::bind(TestInstance::call(asm), *vector::index_mut(&raw mut destinations, 0));
         let b = AssemblerVariableReducer::new_block(TestInstance::call(asm));
         AssemblerOpInterfaceVariableReducer::branch_word32(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
@@ -446,7 +430,7 @@ impl ControlFlowTestBranchEliminationTestTestBodyClosure {
         );
         AssemblerVariableReducer::bind(TestInstance::call(asm), b);
         for i in 1..TEST_BODY_SIZE {
-            let cst2 = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            let cst2 = AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1,
             );
@@ -455,11 +439,11 @@ impl ControlFlowTestBranchEliminationTestTestBodyClosure {
                 AssemblerOpInterfaceVariableReducer,
             >(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut destinations, i as usize),
+                *vector::index_mut(&raw mut destinations, i as usize),
             );
             AssemblerVariableReducer::bind(
                 TestInstance::call(asm),
-                *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut destinations, i as usize),
+                *vector::index_mut(&raw mut destinations, i as usize),
             );
             let phi = V::<Word32>::from_op_index(AssemblerOpInterfaceVariableReducer::phi_op_index_initializer_list(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
@@ -528,7 +512,7 @@ pub static CONTROL_FLOW_TEST_BRANCH_ELIMINATION_TEST_VTABLE: rt::Const<(
     rt::VTable<ControlFlowTestBranchEliminationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestBranchEliminationTestVtable {
         destroy: ControlFlowTestBranchEliminationTest::destroy,
         delete: |p0| unsafe {
@@ -563,7 +547,7 @@ impl ControlFlowTestLoopPeelingSingleInputPhiTest {
                 &ControlFlowTestLoopPeelingSingleInputPhiTestTestBodyClosure { _empty: 0 }
             )
         );
-        TestInstance::run::<AssemblerLoopPeelingReducer, LoopPeelingReducerAssembler, (), ()>(test);
+        TestInstance::run::<AssemblerLoopPeelingReducer, LoopPeelingReducerAssembler, _, _>(test);
     }
 }
 
@@ -571,7 +555,7 @@ pub static CONTROL_FLOW_TEST_LOOP_PEELING_SINGLE_INPUT_PHI_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_control_flow_test_loop_peeling_single_input_phi_test_test_info() {
     *CONTROL_FLOW_TEST_LOOP_PEELING_SINGLE_INPUT_PHI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopPeelingSingleInputPhi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 121), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 121), UniquePtrControlFlowTestLoopPeelingSingleInputPhiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ControlFlowTestLoopPeelingSingleInputPhiTest>, UniquePtrControlFlowTestLoopPeelingSingleInputPhiTest>(TestFactoryImpl::<ControlFlowTestLoopPeelingSingleInputPhiTest>::new_control_flow_test_loop_peeling_single_input_phi_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopPeelingSingleInputPhi".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 121), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 121), UniquePtrControlFlowTestLoopPeelingSingleInputPhiTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestLoopPeelingSingleInputPhiTest>(TestFactoryImpl::<ControlFlowTestLoopPeelingSingleInputPhiTest>::new_control_flow_test_loop_peeling_single_input_phi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -592,7 +576,7 @@ impl ControlFlowTestLoopPeelingSingleInputPhiTestTestBodyClosure {
             AssemblerOpInterfaceVariableReducer,
         >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), loop_);
         AssemblerVariableReducer::bind(TestInstance::call(asm), loop_);
-        let cst = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+        let cst = AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         );
@@ -619,7 +603,7 @@ impl ControlFlowTestLoopPeelingSingleInputPhiTestTestBodyClosure {
         AssemblerVariableReducer::bind(TestInstance::call(asm), outside);
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 17,
             )
@@ -657,7 +641,7 @@ pub static CONTROL_FLOW_TEST_LOOP_PEELING_SINGLE_INPUT_PHI_TEST_VTABLE: rt::Cons
     rt::VTable<ControlFlowTestLoopPeelingSingleInputPhiTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestLoopPeelingSingleInputPhiTestVtable {
         destroy: ControlFlowTestLoopPeelingSingleInputPhiTest::destroy,
         delete: |p0| unsafe {
@@ -731,12 +715,12 @@ pub static CONTROL_FLOW_TEST_DCE_GOTO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_control_flow_test_dce_goto_test_test_info() {
     *CONTROL_FLOW_TEST_DCE_GOTO_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DCEGoto".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -754,11 +738,8 @@ pub unsafe fn start_control_flow_test_dce_goto_test_test_info() {
                 142,
             ),
             UniquePtrControlFlowTestDCEGotoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlFlowTestDCEGotoTest>,
-                    UniquePtrControlFlowTestDCEGotoTest,
-                >(
-                    TestFactoryImpl::<ControlFlowTestDCEGotoTest>::new_control_flow_test_dce_goto_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestDCEGotoTest>(
+                    TestFactoryImpl::<ControlFlowTestDCEGotoTest>::new_control_flow_test_dce_goto_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -782,7 +763,7 @@ impl ControlFlowTestDCEGotoTestTestBodyClosure {
         let b3 = AssemblerVariableReducer::new_block(TestInstance::call(asm));
         let b4 = AssemblerVariableReducer::new_block(TestInstance::call(asm));
         AssemblerVariableReducer::bind(TestInstance::call(asm), b1);
-        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+        AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             71,
         );
@@ -794,60 +775,48 @@ impl ControlFlowTestDCEGotoTestTestBodyClosure {
         let cond = TestInstance::get_parameter::<Object>(asm, 0).base;
         {
             let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-            let mut iteration: i32 = 0;
-            let mut bound = false as i32;
-            while iteration < 3 {
-                if iteration == 2 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        ConditionWithHint::new_op_index(cond, BranchHint::None),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        47,
-                    );
-                    AssemblerOpInterfaceVariableReducer::goto_2::<
-                        EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
-                        AssemblerOpInterfaceVariableReducer,
-                    >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), b2);
-                    AssemblerVariableReducer::bind(TestInstance::call(asm), b2);
-                    AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        53,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
-                {
-                    AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        19,
-                    );
-                }
-                if bound != 0 {
-                    AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                        &raw mut state,
-                    );
-                }
-                bound = false as i32;
-                iteration += 1;
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConditionWithHint::new_op_index(cond, BranchHint::None),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    47,
+                );
+                AssemblerOpInterfaceVariableReducer::goto_2::<
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                    AssemblerOpInterfaceVariableReducer,
+                >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), b2);
+                AssemblerVariableReducer::bind(TestInstance::call(asm), b2);
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    53,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
             }
+            if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            ) {
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    19,
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    &raw mut state,
+                );
+            }
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                &raw mut state,
+            );
         }
-        AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+        AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         );
@@ -858,7 +827,7 @@ impl ControlFlowTestDCEGotoTestTestBodyClosure {
         AssemblerVariableReducer::bind(TestInstance::call(asm), b3);
         AssemblerOpInterfaceVariableReducer::return_(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 17,
             )
@@ -894,7 +863,7 @@ pub struct ControlFlowTestDCEGotoTestVtable {
 pub static CONTROL_FLOW_TEST_DCE_GOTO_TEST_VTABLE: rt::Const<(rt::VTable<ControlFlowTestDCEGotoTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlFlowTestDCEGotoTestVtable {
             destroy: ControlFlowTestDCEGotoTest::destroy,
             delete: |p0| unsafe {
@@ -928,7 +897,7 @@ impl ControlFlowTestLoopVarTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"test.CountOp(Opcode::kPendingLoopPhi)".as_ptr(),
@@ -962,12 +931,12 @@ pub static CONTROL_FLOW_TEST_LOOP_VAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_control_flow_test_loop_var_test_test_info() {
     *CONTROL_FLOW_TEST_LOOP_VAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopVar".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -985,11 +954,8 @@ pub unsafe fn start_control_flow_test_loop_var_test_test_info() {
                 175,
             ),
             UniquePtrControlFlowTestLoopVarTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlFlowTestLoopVarTest>,
-                    UniquePtrControlFlowTestLoopVarTest,
-                >(
-                    TestFactoryImpl::<ControlFlowTestLoopVarTest>::new_control_flow_test_loop_var_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestLoopVarTest>(
+                    TestFactoryImpl::<ControlFlowTestLoopVarTest>::new_control_flow_test_loop_var_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1037,23 +1003,21 @@ impl ControlFlowTestLoopVarTestTestBodyClosure {
             )
         );
         AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_loop_label_ref::<
-            LabelBase<true, Word32>,
-            LabelBaseBlockData<true, Word32>,
-            optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
+            _,
+            _,
+            _,
             *const TupleConstOrV<ConstOrV<Word32, u32>>,
             TupleV<V<Word32>>,
             TupleConstOrV<ConstOrV<Word32, u32>>,
             (),
-            (),
-            (),
-            (),
+            List1_3,
             List1_3,
         >(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             loop_,
             &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
         );
-        let (mut run_loop_186, iter) = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_loop::<
+        let (run_loop_186, iter) = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_loop::<
             LabelBase<true, Word32>,
             LabelBaseBlockData<true, Word32>,
             optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
@@ -1069,24 +1033,22 @@ impl ControlFlowTestLoopVarTestTestBodyClosure {
             SourceLocation::current_if_debug(),
         )
         .parts();
-        while run_loop_186 {
+        if run_loop_186 {
             AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_if::<
-                LabelBase<false, Word32>,
+                _,
                 *const TupleConstOrV<ConstOrV<Word32, u32>>,
                 TupleV<V<Word32>>,
                 TupleConstOrV<ConstOrV<Word32, u32>>,
                 (),
-                (),
-                (),
-                (),
+                List1_3,
                 List1_3,
             >(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 ConditionWithHint::new(
-                    AssemblerOpInterfaceVariableReducer::word32_equal(
+                    AssemblerOpInterfaceVariableReducer::word32_equal_assembler_op_interface(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                         ConstOrV::<Word32, u32>::from_v(iter),
-                        ConstOrV::<Word32, u32>::new(42),
+                        ConstOrV::new(42),
                     ),
                     BranchHint::None,
                 ),
@@ -1105,44 +1067,38 @@ impl ControlFlowTestLoopVarTestTestBodyClosure {
                 .base,
             );
             AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_loop_label_ref::<
-                LabelBase<true, Word32>,
-                LabelBaseBlockData<true, Word32>,
-                optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
+                _,
+                _,
+                _,
                 *const TupleConstOrV<ConstOrV<Word32, u32>>,
                 TupleV<V<Word32>>,
                 TupleConstOrV<ConstOrV<Word32, u32>>,
                 (),
-                (),
-                (),
-                (),
+                List1_3,
                 List1_3,
             >(
                 rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 loop_,
-                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceVariableReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                    ConstOrV::<Word32, u32>::from_v(iter),
-                    ConstOrV::<Word32, u32>::new(1),
-                )),
+                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                    AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                        ConstOrV::<Word32, u32>::from_v(iter),
+                        ConstOrV::<Word32, u32>::new(1),
+                    ),
+                ),
             );
-            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_loop::<
-                LabelBase<true, Word32>,
-                LabelBaseBlockData<true, Word32>,
-                optional_2<TupleV<V<Word32>>, OptionalMoveBaseWord32Tuple>,
-            >(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), loop_);
-            run_loop_186 = false;
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_end_loop::<_, _, _, List1_3>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                loop_,
+            );
         }
-        let ret_ =
-            AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<
-                LabelBase<false, Word32>,
-                TupleBoolV<V<Word32>>,
-                List1_3,
-                (),
-            >(
-                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), end, SourceLocation::current_if_debug()
-            )
-            .parts()
-            .1;
+        let ret_ = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            end,
+            SourceLocation::current_if_debug(),
+        )
+        .parts()
+        .1;
         let t = AssemblerOpInterfaceVariableReducer::word32_mul(
             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             ConstOrV::<Word32, u32>::from_v(ret_),
@@ -1196,7 +1152,7 @@ pub struct ControlFlowTestLoopVarTestVtable {
 pub static CONTROL_FLOW_TEST_LOOP_VAR_TEST_VTABLE: rt::Const<(rt::VTable<ControlFlowTestLoopVarTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ControlFlowTestLoopVarTestVtable {
             destroy: ControlFlowTestLoopVarTest::destroy,
             delete: |p0| unsafe {
@@ -1241,92 +1197,45 @@ impl ControlFlowTestSelectLoweringMergeFoldingTest {
                     );
                     {
                         let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-                        let mut iteration: i32 = 0;
-                        let mut bound = false as i32;
-                        while iteration < 3 {
-                            if iteration == 2 {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                );
-                            } else if iteration == 0 && {
-                                bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    ConditionWithHint::new(c1, BranchHint::None),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
-                            {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
-                                    LabelBase<false, Word32>,
-                                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    TupleV<V<Word32>>,
-                                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    (),
-                                    (),
-                                    (),
-                                    (),
-                                    List1_3,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    done,
-                                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(10),
-                                );
-                            } else if iteration == 1 && {
-                                bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
-                            {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
-                                    LabelBase<false, Word32>,
-                                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    TupleV<V<Word32>>,
-                                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    (),
-                                    (),
-                                    (),
-                                    (),
-                                    List1_3,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    done,
-                                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                                        AssemblerOpInterfaceVariableReducer::conditional_word32(
-                                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                            ConstOrV::<Word32, u32>::from_v(c2),
-                                            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                                20,
-                                            ),
-                                            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                                30,
-                                            ),
-                                            BranchHint::None,
-                                        ),
-                                    ),
-                                );
-                            }
-                            if bound != 0 {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                );
-                            }
-                            bound = false as i32;
-                            iteration += 1;
+                        if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            ConditionWithHint::new(c1, BranchHint::None),
+                            &raw mut state,
+                        ) {
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                                _,
+                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                                TupleV<V<Word32>>,
+                                TupleConstOrV<ConstOrV<Word32, u32>>,
+                                (),
+                                List1_3,
+                                List1_3,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                done,
+                                &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(10),
+                            );
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                &raw mut state,
+                            );
                         }
+                        if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            &raw mut state,
+                        ) {
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_3, List1_3>(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), done, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceVariableReducer::conditional_word32(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), ConstOrV::<Word32, u32>::from_v(c2), AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 20), AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 30), BranchHint::None)));
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                &raw mut state,
+                            );
+                        }
+                        AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            &raw mut state,
+                        );
                     }
-                    let result = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<
-                        LabelBase<false, Word32>,
-                        TupleBoolV<V<Word32>>,
-                        List1_3,
-                        (),
-                    >(
+                    let result = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_word32(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                         done,
                         SourceLocation::current_if_debug(),
@@ -1337,10 +1246,10 @@ impl ControlFlowTestSelectLoweringMergeFoldingTest {
                     // tail-duplication (MAX_OP_COUNT_FOR_CLONING = 13).
                     let mut acc = result;
                     for i in 0..50i32 {
-                        acc = AssemblerOpInterfaceVariableReducer::word32_add(
+                        acc = AssemblerOpInterfaceVariableReducer::word32_add_variable_reducer(
                             rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                             ConstOrV::<Word32, u32>::from_v(acc),
-                            ConstOrV::<Word32, u32>::new(i as u32),
+                            ConstOrV::new(i as u32),
                         );
                     }
                     AssemblerOpInterfaceVariableReducer::return_(
@@ -1353,12 +1262,12 @@ impl ControlFlowTestSelectLoweringMergeFoldingTest {
         TestInstance::run::<
             AssemblerSelectLoweringReducer,
             SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kPhi)".as_ptr(),
                 c"2u".as_ptr(),
@@ -1391,7 +1300,7 @@ impl ControlFlowTestSelectLoweringMergeFoldingTest {
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kPhi)".as_ptr(),
                 c"1u".as_ptr(),
@@ -1424,7 +1333,7 @@ pub static CONTROL_FLOW_TEST_SELECT_LOWERING_MERGE_FOLDING_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_control_flow_test_select_lowering_merge_folding_test_test_info() {
     *CONTROL_FLOW_TEST_SELECT_LOWERING_MERGE_FOLDING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectLoweringMergeFolding".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 205), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 205), UniquePtrControlFlowTestSelectLoweringMergeFoldingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ControlFlowTestSelectLoweringMergeFoldingTest>, UniquePtrControlFlowTestSelectLoweringMergeFoldingTest>(TestFactoryImpl::<ControlFlowTestSelectLoweringMergeFoldingTest>::new_control_flow_test_select_lowering_merge_folding_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectLoweringMergeFolding".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 205), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 205), UniquePtrControlFlowTestSelectLoweringMergeFoldingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestSelectLoweringMergeFoldingTest>(TestFactoryImpl::<ControlFlowTestSelectLoweringMergeFoldingTest>::new_control_flow_test_select_lowering_merge_folding_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1459,7 +1368,7 @@ pub static CONTROL_FLOW_TEST_SELECT_LOWERING_MERGE_FOLDING_TEST_VTABLE: rt::Cons
     rt::VTable<ControlFlowTestSelectLoweringMergeFoldingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestSelectLoweringMergeFoldingTestVtable {
         destroy: ControlFlowTestSelectLoweringMergeFoldingTest::destroy,
         delete: |p0| unsafe {
@@ -1504,92 +1413,45 @@ impl ControlFlowTestSelectLoweringReturnMergeFoldingTest {
                     );
                     {
                         let mut state = rt::room!(ControlFlowHelperIfStateVariableReducer);
-                        let mut iteration: i32 = 0;
-                        let mut bound = false as i32;
-                        while iteration < 3 {
-                            if iteration == 2 {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                );
-                            } else if iteration == 0 && {
-                                bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    ConditionWithHint::new(c1, BranchHint::None),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
-                            {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
-                                    LabelBase<false, Word32>,
-                                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    TupleV<V<Word32>>,
-                                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    (),
-                                    (),
-                                    (),
-                                    (),
-                                    List1_3,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    done,
-                                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(10),
-                                );
-                            } else if iteration == 1 && {
-                                bound = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                ) as i32;
-                                bound
-                            } != 0
-                            {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
-                                    LabelBase<false, Word32>,
-                                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    TupleV<V<Word32>>,
-                                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                                    (),
-                                    (),
-                                    (),
-                                    (),
-                                    List1_3,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    done,
-                                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                                        AssemblerOpInterfaceVariableReducer::conditional_word32(
-                                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                            ConstOrV::<Word32, u32>::from_v(c2),
-                                            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                                20,
-                                            ),
-                                            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
-                                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                                30,
-                                            ),
-                                            BranchHint::None,
-                                        ),
-                                    ),
-                                );
-                            }
-                            if bound != 0 {
-                                AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
-                                    &raw mut state,
-                                );
-                            }
-                            bound = false as i32;
-                            iteration += 1;
+                        if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_if(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            ConditionWithHint::new(c1, BranchHint::None),
+                            &raw mut state,
+                        ) {
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                                _,
+                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                                TupleV<V<Word32>>,
+                                TupleConstOrV<ConstOrV<Word32, u32>>,
+                                (),
+                                List1_3,
+                                List1_3,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                done,
+                                &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(10),
+                            );
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                &raw mut state,
+                            );
                         }
+                        if AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_else(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            &raw mut state,
+                        ) {
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_3, List1_3>(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), done, &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceVariableReducer::conditional_word32(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), ConstOrV::<Word32, u32>::from_v(c2), AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 20), AssemblerOpInterfaceVariableReducer::word32_constant_i32_emit_projection_reducer(rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 30), BranchHint::None)));
+                            AssemblerOpInterfaceVariableReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                                &raw mut state,
+                            );
+                        }
+                        AssemblerOpInterfaceVariableReducer::control_flow_helper_end_if(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            &raw mut state,
+                        );
                     }
-                    let result = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<
-                        LabelBase<false, Word32>,
-                        TupleBoolV<V<Word32>>,
-                        List1_3,
-                        (),
-                    >(
+                    let result = AssemblerOpInterfaceVariableReducer::control_flow_helper_bind_word32(
                         rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                         done,
                         SourceLocation::current_if_debug(),
@@ -1606,12 +1468,12 @@ impl ControlFlowTestSelectLoweringReturnMergeFoldingTest {
         TestInstance::run::<
             AssemblerSelectLoweringReducer,
             SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
-            (),
-            (),
+            _,
+            _,
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kPhi)".as_ptr(),
                 c"2u".as_ptr(),
@@ -1644,7 +1506,7 @@ impl ControlFlowTestSelectLoweringReturnMergeFoldingTest {
         >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
+            EqHelper::compare::<_, u32>(
                 &raw mut gtest_ar,
                 c"test.CountOp(Opcode::kPhi)".as_ptr(),
                 c"0u".as_ptr(),
@@ -1678,40 +1540,7 @@ pub static CONTROL_FLOW_TEST_SELECT_LOWERING_RETURN_MERGE_FOLDING_TEST_TEST_INFO
 
 pub unsafe fn start_control_flow_test_select_lowering_return_merge_folding_test_test_info() {
     *CONTROL_FLOW_TEST_SELECT_LOWERING_RETURN_MERGE_FOLDING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SelectLoweringReturnMergeFolding".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                240,
-            ))
-            .0,
-            get_type_id_control_flow_test(),
-            SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
-                240,
-            ),
-            SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
-                240,
-            ),
-            UniquePtrControlFlowTestSelectLoweringReturnMergeFoldingTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<ControlFlowTestSelectLoweringReturnMergeFoldingTest>,
-                    UniquePtrControlFlowTestSelectLoweringReturnMergeFoldingTest,
-                >(TestFactoryImpl::<
-                    ControlFlowTestSelectLoweringReturnMergeFoldingTest,
-                >::new_control_flow_test_select_lowering_return_merge_folding_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelectLoweringReturnMergeFolding".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_control_flow_test(), SuiteApiResolver::<ControlFlowTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 240), SuiteApiResolver::<ControlFlowTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(), 240), UniquePtrControlFlowTestSelectLoweringReturnMergeFoldingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrControlFlowTestSelectLoweringReturnMergeFoldingTest>(TestFactoryImpl::<ControlFlowTestSelectLoweringReturnMergeFoldingTest>::new_control_flow_test_select_lowering_return_merge_folding_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1750,7 +1579,7 @@ pub static CONTROL_FLOW_TEST_SELECT_LOWERING_RETURN_MERGE_FOLDING_TEST_VTABLE: r
     rt::VTable<ControlFlowTestSelectLoweringReturnMergeFoldingTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ControlFlowTestSelectLoweringReturnMergeFoldingTestVtable {
         destroy: ControlFlowTestSelectLoweringReturnMergeFoldingTest::destroy,
         delete: |p0| unsafe {

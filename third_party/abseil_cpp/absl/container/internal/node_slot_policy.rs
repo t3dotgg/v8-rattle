@@ -32,6 +32,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/node_slot_policy.h
 
+use std::marker::PhantomData;
 use crate::lib::memory::{AllocatorUsizePairItem, allocator};
 use crate::lib::set::SetItem;
 use crate::lib::tuple::{tuple_0, tuple_1_2};
@@ -48,7 +49,7 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetP
 #[derive(Clone, Copy)]
 pub struct node_slot_policy<Reference, Policy> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Reference, Policy)>,
+    pub _of: PhantomData<(Reference, Policy)>,
 }
 
 pub type NodeSlotPolicyUsize = node_slot_policy<*mut pair<pair<usize, *mut Symbol>, SetItem>, NodeHashMapPolicy>;
@@ -86,7 +87,7 @@ impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
     #[inline]
     pub unsafe fn transfer(p1: *mut allocator<T>, new_slot: *mut *mut T, old_slot: *mut *mut T) -> false_type {
         *new_slot = *old_slot;
-        false_type { _empty: 0, _of: std::marker::PhantomData }
+        false_type { _empty: 0, _of: PhantomData }
     }
 
     #[inline]
@@ -94,7 +95,7 @@ impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
 }
 
 rt::forward!(NodeSlotPolicyUsize as ConstructAllocateOp<AllocatorUsizePairItem, *mut pair<pair<usize, *mut Symbol>, SetItem>, piecewise_construct_t, tuple_1_2<*mut pair<usize, *mut Symbol>>, tuple_0, tuple_1_2<*mut pair<usize, *mut Symbol>>, tuple_0, ()>: construct(alloc_: *mut AllocatorUsizePairItem, slot: *mut *mut pair<pair<usize, *mut Symbol>, SetItem>, args: piecewise_construct_t, args_2: tuple_1_2<*mut pair<usize, *mut Symbol>>, args_3: tuple_0) = Self::construct);
-rt::forward!(node_slot_policy<*mut Item, NodeHashSetPolicy> as Construct<allocator<Item>, *mut Item, *const Item, Item>: construct(alloc_: *mut allocator<Item>, slot: *mut *mut Item, args: *const Item) = node_slot_policy::<*mut Item, NodeHashSetPolicy>::construct);
+rt::forward!(node_slot_policy<*mut Item, NodeHashSetPolicy> as Construct<allocator<Item>, *mut Item, *const Item, Item>: construct(alloc_: *mut allocator<Item>, slot: *mut *mut Item, args: *const Item) = Self::construct);
 
 pub trait DeleteElement<T, Allocator>: Sized {
     unsafe fn delete_element(alloc_: *mut Allocator, pair: *mut T);

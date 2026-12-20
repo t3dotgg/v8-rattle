@@ -45,31 +45,37 @@ impl Smi {
     #[inline]
     pub unsafe fn to_uint(object: TaggedObject) -> u32 {
         let value = Self::to_int(object);
+        rt::dcheck!(value >= 0);
         value as u32
     }
 
     /// Returns whether value can be represented in a Smi.
     #[inline]
+    // DCHECK_EQ(Internals::IsValidSmi(value), value >= MIN_VALUE && value <= MAX_VALUE);
     pub unsafe fn is_valid<T: Copy>(value: T) -> bool
     where
         PlatformSmiTagging: IsValidSmi<T>,
     {
-        Internals::is_valid_smi::<T>(value)
+        Internals::is_valid_smi(value)
     }
 
     #[inline]
-    pub unsafe fn is_valid_u32(value: u32) -> bool { Internals::is_valid_smi::<u32>(value) }
+    // DCHECK_EQ(Internals::IsValidSmi(value), value <= MAX_VALUE);
+    pub unsafe fn is_valid_u32(value: u32) -> bool { Internals::is_valid_smi(value) }
 
     /// Convert a value to a Smi object.
     #[inline]
+    // DCHECK(Smi::is_valid(value));
     pub unsafe fn from_int(value: i32) -> TaggedSmi { TaggedSmi::with_ptr(Internals::integral_to_smi_i32(value)) }
 
     /// Convert a value from [0, SMI_MAX_VALUE] range to a Smi object.
     #[inline]
+    // DCHECK(Smi::is_valid(value));
     pub unsafe fn from_uint(value: u32) -> TaggedSmi { TaggedSmi::with_ptr(Internals::integral_to_smi_u32(value)) }
 
     #[inline]
     pub unsafe fn from_intptr(value: isize) -> TaggedSmi {
+        // DCHECK(Smi::is_valid(value));
         let smi_shift_bits = SMI_TAG_SIZE + SMI_SHIFT_SIZE;
         TaggedSmi::with_ptr(((value as usize) << smi_shift_bits) | SMI_TAG as usize)
     }

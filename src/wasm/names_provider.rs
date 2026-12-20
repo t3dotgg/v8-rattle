@@ -4,22 +4,22 @@
 //
 // From src/wasm/names-provider.cc, src/wasm/names-provider.h
 
-use crate::include::v8_maybe::Destroy;
-use crate::lib::atomic::{AtomicBool, __atomic_base, __cxx_atomic_base_impl};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::atomic::{AtomicBool, __atomic_base};
 use crate::lib::map::{
     MapConstIteratorI8, MapConstIteratorStringBasicString, MapI8, MapIteratorI8, MapIteratorStringBasicStringU32,
     MapStringBasicStringU32, ne, ne_tree_const_iterator,
 };
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
-use crate::lib::tree::{TreeNodeI8UniqueArray, TreeNodeStringBasicStringU32};
+use crate::lib::tree::TreeNodeStringBasicStringU32;
 use crate::lib::vector::{VectorI8UniqueArray, vector};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::strings::unicode_decoder::{DecoderTraitsUtf8Decoder, Utf8Decoder, Utf8DecoderBase};
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
 use crate::src::wasm::module_decoder::{DecodedNameSection, decode_canonical_type_names};
 use crate::src::wasm::std_object_sizes::content_size_map;
@@ -125,7 +125,7 @@ impl NamesProvider {
         (*this).has_computed_import_names = false;
         (*this).module = module;
         (*this).wire_bytes = wire_bytes;
-        (*this).name_section_names = unique_ptr::<DecodedNameSection, default_delete<DecodedNameSection>>::new();
+        (*this).name_section_names = unique_ptr::new();
         MapStringBasicStringU32::construct(&raw mut (*this).import_export_function_names);
         MapStringBasicStringU32::construct(&raw mut (*this).import_export_table_names);
         MapStringBasicStringU32::construct(&raw mut (*this).import_export_memory_names);
@@ -154,7 +154,7 @@ impl NamesProvider {
     }
 }
 
-rt::forward!(NamesProvider as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(NamesProvider as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl NamesProvider {
     pub unsafe fn decode_names_if_not_yet_done(this: *mut Self) {
@@ -177,14 +177,15 @@ impl NamesProvider {
     /// names, in which case also computing fallback names from imports and exports
     /// must happen separately.
     pub unsafe fn compute_function_names_from_imports_exports(this: *mut Self) {
+        rt::dcheck!(!(*this).has_computed_function_import_names);
         (*this).has_computed_function_import_names = true;
         // When tracing streaming compilations, we might not yet have wire bytes.
         if (*this).wire_bytes.empty() {
             return;
         }
         for import in rt::each(
-            vector::<WasmImport, allocator<WasmImport>>::begin(&raw const (*(*this).module).import_table).__i,
-            vector::<WasmImport, allocator<WasmImport>>::end(&raw const (*(*this).module).import_table).__i,
+            vector::begin(&raw const (*(*this).module).import_table).__i,
+            vector::end(&raw const (*(*this).module).import_table).__i,
         ) {
             if (*import).kind != EXTERNAL_FUNCTION && (*import).kind != EXTERNAL_EXACT_FUNCTION {
                 continue;
@@ -198,8 +199,8 @@ impl NamesProvider {
             Self::compute_import_name(this, import, &raw mut (*this).import_export_function_names);
         }
         for ex in rt::each(
-            vector::<WasmExport, allocator<WasmExport>>::begin(&raw const (*(*this).module).export_table).__i,
-            vector::<WasmExport, allocator<WasmExport>>::end(&raw const (*(*this).module).export_table).__i,
+            vector::begin(&raw const (*(*this).module).export_table).__i,
+            vector::end(&raw const (*(*this).module).export_table).__i,
         ) {
             if (*ex).kind != EXTERNAL_FUNCTION {
                 continue;
@@ -215,14 +216,16 @@ impl NamesProvider {
     }
 
     pub unsafe fn compute_names_from_imports_exports(this: *mut Self) {
+        rt::dcheck!(!(*this).has_computed_import_names);
         (*this).has_computed_import_names = true;
         // When tracing streaming compilations, we might not yet have wire bytes.
         if (*this).wire_bytes.empty() {
             return;
         }
+        rt::dcheck!((*this).has_decoded);
         for import in rt::values(
-            vector::<WasmImport, allocator<WasmImport>>::begin(&raw const (*(*this).module).import_table).__i,
-            vector::<WasmImport, allocator<WasmImport>>::end(&raw const (*(*this).module).import_table).__i,
+            vector::begin(&raw const (*(*this).module).import_table).__i,
+            vector::end(&raw const (*(*this).module).import_table).__i,
         ) {
             match import.kind {
                 EXTERNAL_FUNCTION | EXTERNAL_EXACT_FUNCTION => {
@@ -256,8 +259,8 @@ impl NamesProvider {
             }
         }
         for ex in rt::each(
-            vector::<WasmExport, allocator<WasmExport>>::begin(&raw const (*(*this).module).export_table).__i,
-            vector::<WasmExport, allocator<WasmExport>>::end(&raw const (*(*this).module).export_table).__i,
+            vector::begin(&raw const (*(*this).module).export_table).__i,
+            vector::end(&raw const (*(*this).module).export_table).__i,
         ) {
             match (*ex).kind {
                 EXTERNAL_FUNCTION | EXTERNAL_EXACT_FUNCTION => {
@@ -308,20 +311,15 @@ pub unsafe fn sanitize_unicode_name(out: *mut StringBuilder, utf8_src: *const u8
         // Illegal nullptrs arise below when length == 0.
         return;
     }
-    let utf8_data = ConstVector::<u8>::with_data(utf8_src, length);
+    let utf8_data = ConstVector::with_data(utf8_src, length);
     rt::local!(decoder = Utf8Decoder::construct(utf8_data));
     rt::scoped!(vector<u16, allocator<u16>>, utf16 = vector::<u16, allocator<u16>>::with_n((*decoder).base.utf16_length() as usize));
-    Utf8DecoderBase::<Utf8Decoder>::decode_u16::<
+    Utf8DecoderBase::decode_u16::<
         { Utf8DfaDecoder::ACCEPT },
         Utf8DfaDecoder,
         { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
-    >(
-        decoder as *mut Utf8DecoderBase<Utf8Decoder>, vector::<u16, allocator<u16>>::data_mut(&raw mut utf16), utf8_data
-    );
-    for c in rt::values(
-        vector::<u16, allocator<u16>>::begin_mut(&raw mut utf16).__i,
-        vector::<u16, allocator<u16>>::end_mut(&raw mut utf16).__i,
-    ) {
+    >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, vector::data_mut(&raw mut utf16), utf8_data);
+    for c in rt::values(vector::begin_mut(&raw mut utf16).__i, vector::end_mut(&raw mut utf16).__i) {
         if c < 32 || c >= 127 {
             shl_i8(out, b'_' as i8);
         } else {
@@ -347,22 +345,19 @@ impl NamesProvider {
         sanitize_unicode_name(buffer, field_start, field_length);
         {
             rt::temp!(t, string);
-            *t.p() = string::with_s_and_n(
+            *t.p() = string::with_value_and_n(
                 StringBuilder::start(buffer),
                 StringBuilder::length(buffer),
                 rt::zeroed!(allocator<i8>),
             );
             let a = t.live();
-            string::assign_move(
-                MapStringBasicStringU32::index_copy_string_basic_string_u32(target, &raw const (*import).index),
-                a,
-            );
+            string::assign_move(MapStringBasicStringU32::index_copy(target, &raw const (*import).index), a);
         }
     }
 
     pub unsafe fn compute_export_name(this: *mut Self, ex: *const WasmExport, target: *mut MapStringBasicStringU32) {
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            MapStringBasicStringU32::find_mut_3(target, &raw const (*ex).index),
+        if ne(
+            MapStringBasicStringU32::find_mut(target, &raw const (*ex).index),
             MapStringBasicStringU32::end_mut(target),
         ) {
             return;
@@ -376,16 +371,13 @@ impl NamesProvider {
         sanitize_unicode_name(buffer, (*this).wire_bytes.begin().offset((*ex).name.offset() as isize), length);
         {
             rt::temp!(t, string);
-            *t.p() = string::with_s_and_n(
+            *t.p() = string::with_value_and_n(
                 StringBuilder::start(buffer),
                 StringBuilder::length(buffer),
                 rt::zeroed!(allocator<i8>),
             );
             let a = t.live();
-            string::assign_move(
-                MapStringBasicStringU32::index_copy_string_basic_string_u32(target, &raw const (*ex).index),
-                a,
-            );
+            string::assign_move(MapStringBasicStringU32::index_copy(target, &raw const (*ex).index), a);
         }
     }
 }
@@ -436,14 +428,9 @@ impl NamesProvider {
                 Self::compute_function_names_from_imports_exports(this);
             }
         }
-        let it = MapStringBasicStringU32::find_mut_3(
-            &raw mut (*this).import_export_function_names,
-            &raw const function_index,
-        );
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            it,
-            MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_function_names),
-        ) {
+        let it =
+            MapStringBasicStringU32::find_mut(&raw mut (*this).import_export_function_names, &raw const function_index);
+        if ne(it, MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_function_names)) {
             shl_string(out, &raw const (*MapIteratorStringBasicStringU32::arrow(&raw const it)).second);
             maybe_add_comment(out, function_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
         } else {
@@ -543,12 +530,8 @@ impl NamesProvider {
             maybe_add_comment(out, table_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
         }
-        let it =
-            MapStringBasicStringU32::find_mut_3(&raw mut (*this).import_export_table_names, &raw const table_index);
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            it,
-            MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_table_names),
-        ) {
+        let it = MapStringBasicStringU32::find_mut(&raw mut (*this).import_export_table_names, &raw const table_index);
+        if ne(it, MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_table_names)) {
             shl_string(out, &raw const (*MapIteratorStringBasicStringU32::arrow(&raw const it)).second);
             maybe_add_comment(out, table_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
@@ -571,11 +554,8 @@ impl NamesProvider {
             return;
         }
         let it =
-            MapStringBasicStringU32::find_mut_3(&raw mut (*this).import_export_memory_names, &raw const memory_index);
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            it,
-            MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_memory_names),
-        ) {
+            MapStringBasicStringU32::find_mut(&raw mut (*this).import_export_memory_names, &raw const memory_index);
+        if ne(it, MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_memory_names)) {
             shl_string(out, &raw const (*MapIteratorStringBasicStringU32::arrow(&raw const it)).second);
             maybe_add_comment(out, memory_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
@@ -598,11 +578,8 @@ impl NamesProvider {
             return;
         }
         let it =
-            MapStringBasicStringU32::find_mut_3(&raw mut (*this).import_export_global_names, &raw const global_index);
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            it,
-            MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_global_names),
-        ) {
+            MapStringBasicStringU32::find_mut(&raw mut (*this).import_export_global_names, &raw const global_index);
+        if ne(it, MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_global_names)) {
             shl_string(out, &raw const (*MapIteratorStringBasicStringU32::arrow(&raw const it)).second);
             maybe_add_comment(out, global_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
@@ -680,11 +657,8 @@ impl NamesProvider {
             maybe_add_comment(out, tag_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
         }
-        let it = MapStringBasicStringU32::find_mut_3(&raw mut (*this).import_export_tag_names, &raw const tag_index);
-        if ne::<u32, string, TreeNodeStringBasicStringU32>(
-            it,
-            MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_tag_names),
-        ) {
+        let it = MapStringBasicStringU32::find_mut(&raw mut (*this).import_export_tag_names, &raw const tag_index);
+        if ne(it, MapStringBasicStringU32::end_mut(&raw mut (*this).import_export_tag_names)) {
             shl_string(out, &raw const (*MapIteratorStringBasicStringU32::arrow(&raw const it)).second);
             maybe_add_comment(out, tag_index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
             return;
@@ -726,10 +700,10 @@ impl NamesProvider {
 }
 
 pub unsafe fn string_map_size(map: *const MapStringBasicStringU32) -> usize {
-    let mut result = content_size_map::<u32, string>(map);
+    let mut result = content_size_map(map);
     let mut begin = MapStringBasicStringU32::begin(map);
     let end = MapStringBasicStringU32::end(map);
-    while ne_tree_const_iterator::<u32, string, TreeNodeStringBasicStringU32>(begin, end) {
+    while ne_tree_const_iterator(begin, end) {
         let entry = MapConstIteratorStringBasicString::deref(&raw const begin);
         result = result.wrapping_add(string::size(&raw const (*entry).second));
         MapConstIteratorStringBasicString::inc(&raw mut begin);
@@ -775,8 +749,8 @@ impl NamesProvider {
             result = result.wrapping_add(string_map_size(&raw const (*this).import_export_global_names));
             result = result.wrapping_add(string_map_size(&raw const (*this).import_export_tag_names));
         }
-        if V8_FLAGS.trace_wasm_offheap_memory.to_bool() {
-            print_f(c"NamesProvider: %zu\n".as_ptr(), rt::va!(result));
+        if V8_FLAGS.trace_wasm_offheap_memory.to_value() {
+            printf(c"NamesProvider: %zu\n".as_ptr(), rt::va!(result));
         }
         result
     }
@@ -789,17 +763,17 @@ impl CanonicalTypeNamesProvider {
         result = result.wrapping_add(
             VectorI8UniqueArray::capacity(&raw const (*this).type_names).wrapping_mul(size_of::<UniqueArray<i8>>()),
         );
-        result = result.wrapping_add(content_size_map::<u32, VectorI8UniqueArray>(&raw const (*this).field_names));
+        result = result.wrapping_add(content_size_map(&raw const (*this).field_names));
         let mut begin = MapI8::begin(&raw const (*this).field_names);
         let end = MapI8::end(&raw const (*this).field_names);
-        while ne_tree_const_iterator::<u32, VectorI8UniqueArray, TreeNodeI8UniqueArray>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let entry = MapConstIteratorI8::deref(&raw const begin);
             let vec = &raw const (*entry).second;
             result = result.wrapping_add(VectorI8UniqueArray::capacity(vec).wrapping_mul(size_of::<UniqueArray<i8>>()));
             MapConstIteratorI8::inc(&raw mut begin);
         }
-        if V8_FLAGS.trace_wasm_offheap_memory.to_bool() {
-            print_f(c"CanonicalTypeNamesProvider: %zu\n".as_ptr(), rt::va!(result));
+        if V8_FLAGS.trace_wasm_offheap_memory.to_value() {
+            printf(c"CanonicalTypeNamesProvider: %zu\n".as_ptr(), rt::va!(result));
         }
         result
     }
@@ -814,9 +788,7 @@ impl CanonicalTypeNamesProvider {
             return;
         }
         let module = NativeModule::module(native_module);
-        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(
-            &raw const (*(module as *mut WasmModule)).canonical_typenames_decoded.base,
-        ) {
+        if __atomic_base::to_value(&raw const (*(module as *mut WasmModule)).canonical_typenames_decoded.base) {
             return;
         }
         AtomicBool::assign(&raw mut (*(module as *mut WasmModule)).canonical_typenames_decoded, true);
@@ -852,21 +824,21 @@ impl CanonicalTypeNamesProvider {
         let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let index = type_index.base.index;
         if index as usize >= VectorI8UniqueArray::size(&raw const (*this).type_names)
-            || <UniqueArray<i8>>::empty(VectorI8UniqueArray::index_mut(&raw mut (*this).type_names, index as usize))
+            || UniqueArray::empty(VectorI8UniqueArray::index_mut(&raw mut (*this).type_names, index as usize))
         {
             Self::decode_name_sections(this);
         }
         // {index} should now always be in range, but let's be robust towards
         // invalid parameter values.
         if index as usize >= VectorI8UniqueArray::size(&raw const (*this).type_names)
-            || <UniqueArray<i8>>::empty(VectorI8UniqueArray::index_mut(&raw mut (*this).type_names, index as usize))
+            || UniqueArray::empty(VectorI8UniqueArray::index_mut(&raw mut (*this).type_names, index as usize))
         {
             shl_u32(shl(out, c"$canon".as_ptr()), index);
             return;
         }
         let name = VectorI8UniqueArray::index_mut(&raw mut (*this).type_names, index as usize);
         shl_i8(out, b'$' as i8);
-        StringBuilder::write_2(out, <UniqueArray<i8>>::data(name), <UniqueArray<i8>>::size(name));
+        StringBuilder::write_2(out, <UniqueArray<i8>>::data(name), UniqueArray::size(name));
         maybe_add_comment(out, index, !matches!(index_as_comment, IndexAsComment::DontPrintIndex));
     }
 
@@ -898,16 +870,15 @@ impl CanonicalTypeNamesProvider {
         if index as usize >= VectorI8UniqueArray::size(&raw const (*this).type_names) {
             Self::decode_name_sections(this);
         }
-        let per_type = MapI8::find_mut_3(&raw mut (*this).field_names, &raw const index);
-        if ne::<u32, VectorI8UniqueArray, TreeNodeI8UniqueArray>(per_type, MapI8::end_mut(&raw mut (*this).field_names))
-        {
+        let per_type = MapI8::find_mut(&raw mut (*this).field_names, &raw const index);
+        if ne(per_type, MapI8::end_mut(&raw mut (*this).field_names)) {
             let field_names = &raw mut (*MapIteratorI8::arrow(&raw const per_type)).second;
             if (field_index as usize) < VectorI8UniqueArray::size(field_names)
-                && !<UniqueArray<i8>>::empty(VectorI8UniqueArray::index_mut(field_names, field_index as usize))
+                && !UniqueArray::empty(VectorI8UniqueArray::index_mut(field_names, field_index as usize))
             {
                 let name = VectorI8UniqueArray::index_mut(field_names, field_index as usize) as *const UniqueArray<i8>;
                 shl_i8(out, b'$' as i8);
-                StringBuilder::write_2(out, <UniqueArray<i8>>::data(name), <UniqueArray<i8>>::size(name));
+                StringBuilder::write_2(out, <UniqueArray<i8>>::data(name), UniqueArray::size(name));
                 return;
             }
         }

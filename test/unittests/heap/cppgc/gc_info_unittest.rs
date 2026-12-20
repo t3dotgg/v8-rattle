@@ -4,7 +4,8 @@
 //
 // From test/unittests/heap/cppgc/gc-info-unittest.cc
 
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use std::ptr;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::gc_info::{
     GCInfo, GCInfoTrait, MAX_GC_INFO_INDEX_STATIC, MIN_GC_INFO_INDEX_STATIC, START_GC_INFO_SECTION,
     STOP_GC_INFO_SECTION,
@@ -66,7 +67,7 @@ pub struct GCInfoTraitTestVtable {
 
 pub static GC_INFO_TRAIT_TEST_VTABLE: rt::Const<(rt::VTable<GCInfoTraitTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestVtable {
         destroy: GCInfoTraitTest::destroy,
         delete: |p0| unsafe {
@@ -163,12 +164,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IndexInBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -186,10 +187,7 @@ pub unsafe fn start_test_info() {
                 162,
             ),
             UniquePtrGCInfoTraitTestIndexInBoundsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCInfoTraitTestIndexInBoundsTest>,
-                    UniquePtrGCInfoTraitTestIndexInBoundsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGCInfoTraitTestIndexInBoundsTest>(
                     TestFactoryImpl::<GCInfoTraitTestIndexInBoundsTest>::new_gc_info_trait_test_index_in_bounds_test(),
                 ))
                 .0,
@@ -224,7 +222,7 @@ pub static GC_INFO_TRAIT_TEST_INDEX_IN_BOUNDS_TEST_VTABLE: rt::Const<(
     rt::VTable<GCInfoTraitTestIndexInBoundsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestIndexInBoundsTestVtable {
         destroy: GCInfoTraitTestIndexInBoundsTest::destroy,
         delete: |p0| unsafe {
@@ -250,7 +248,7 @@ impl GCInfoTraitTestTraitReturnsSameIndexForSameTypeTest {
         let index2 = GCInfoTrait::<BasicType>::index();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"index1".as_ptr(),
                 c"index2".as_ptr(),
@@ -283,40 +281,7 @@ pub static GC_INFO_TRAIT_TEST_TRAIT_RETURNS_SAME_INDEX_FOR_SAME_TYPE_TEST_TEST_I
 
 pub unsafe fn start_gc_info_trait_test_trait_returns_same_index_for_same_type_test_test_info() {
     *GC_INFO_TRAIT_TEST_TRAIT_RETURNS_SAME_INDEX_FOR_SAME_TYPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TraitReturnsSameIndexForSameType".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                168,
-            ))
-            .0,
-            get_type_id_gc_info_trait_test(),
-            SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                168,
-            ),
-            SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
-                168,
-            ),
-            UniquePtrGCInfoTraitTestTraitReturnsSameIndexForSameTypeTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCInfoTraitTestTraitReturnsSameIndexForSameTypeTest>,
-                    UniquePtrGCInfoTraitTestTraitReturnsSameIndexForSameTypeTest,
-                >(TestFactoryImpl::<
-                    GCInfoTraitTestTraitReturnsSameIndexForSameTypeTest,
-                >::new_gc_info_trait_test_trait_returns_same_index_for_same_type_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraitReturnsSameIndexForSameType".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_gc_info_trait_test(), SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 168), SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 168), UniquePtrGCInfoTraitTestTraitReturnsSameIndexForSameTypeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInfoTraitTestTraitReturnsSameIndexForSameTypeTest>(TestFactoryImpl::<GCInfoTraitTestTraitReturnsSameIndexForSameTypeTest>::new_gc_info_trait_test_trait_returns_same_index_for_same_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -348,7 +313,7 @@ pub static GC_INFO_TRAIT_TEST_TRAIT_RETURNS_SAME_INDEX_FOR_SAME_TYPE_TEST_VTABLE
     rt::VTable<GCInfoTraitTestTraitReturnsSameIndexForSameTypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestTraitReturnsSameIndexForSameTypeTestVtable {
         destroy: GCInfoTraitTestTraitReturnsSameIndexForSameTypeTest::destroy,
         delete: |p0| unsafe {
@@ -408,7 +373,7 @@ pub static GC_INFO_TRAIT_TEST_TRAIT_RETURNS_DIFFERENT_INDEX_FOR_DIFFERENT_TYPES_
 
 pub unsafe fn start_gc_info_trait_test_trait_returns_different_index_for_different_types_test_test_info() {
     *GC_INFO_TRAIT_TEST_TRAIT_RETURNS_DIFFERENT_INDEX_FOR_DIFFERENT_TYPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraitReturnsDifferentIndexForDifferentTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_gc_info_trait_test(), SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 174), SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 174), UniquePtrGCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest>, UniquePtrGCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest>(TestFactoryImpl::<GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest>::new_gc_info_trait_test_trait_returns_different_index_for_different_types_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraitReturnsDifferentIndexForDifferentTypes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_gc_info_trait_test(), SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 174), SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 174), UniquePtrGCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest>(TestFactoryImpl::<GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest>::new_gc_info_trait_test_trait_returns_different_index_for_different_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -441,7 +406,7 @@ pub static GC_INFO_TRAIT_TEST_TRAIT_RETURNS_DIFFERENT_INDEX_FOR_DIFFERENT_TYPES_
     rt::VTable<GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTestVtable {
         destroy: GCInfoTraitTestTraitReturnsDifferentIndexForDifferentTypesTest::destroy,
         delete: |p0| unsafe {
@@ -598,7 +563,7 @@ pub static GC_INFO_TRAIT_TEST_SECTION_BOUNDARIES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_gc_info_trait_test_section_boundaries_test_test_info() {
     *GC_INFO_TRAIT_TEST_SECTION_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SectionBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_gc_info_trait_test(), SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 181), SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 181), UniquePtrGCInfoTraitTestSectionBoundariesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GCInfoTraitTestSectionBoundariesTest>, UniquePtrGCInfoTraitTestSectionBoundariesTest>(TestFactoryImpl::<GCInfoTraitTestSectionBoundariesTest>::new_gc_info_trait_test_section_boundaries_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SectionBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 181)).0, get_type_id_gc_info_trait_test(), SuiteApiResolver::<GCInfoTraitTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 181), SuiteApiResolver::<GCInfoTraitTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(), 181), UniquePtrGCInfoTraitTestSectionBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCInfoTraitTestSectionBoundariesTest>(TestFactoryImpl::<GCInfoTraitTestSectionBoundariesTest>::new_gc_info_trait_test_section_boundaries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -628,7 +593,7 @@ pub static GC_INFO_TRAIT_TEST_SECTION_BOUNDARIES_TEST_VTABLE: rt::Const<(
     rt::VTable<GCInfoTraitTestSectionBoundariesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestSectionBoundariesTestVtable {
         destroy: GCInfoTraitTestSectionBoundariesTest::destroy,
         delete: |p0| unsafe {
@@ -669,7 +634,7 @@ pub struct BaseWithVirtualDestructorVtable {
     pub delete: unsafe fn(*mut BaseWithVirtualDestructor),
 }
 
-rt::forward!(BaseWithVirtualDestructor as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(BaseWithVirtualDestructor as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -691,7 +656,7 @@ pub struct ChildOfBaseWithVirtualDestructorVtable {
     pub delete: unsafe fn(*mut ChildOfBaseWithVirtualDestructor),
 }
 
-rt::forward!(ChildOfBaseWithVirtualDestructor as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(ChildOfBaseWithVirtualDestructor as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -736,12 +701,12 @@ pub static GC_INFO_TRAIT_TEST_FOLDING_MATCHES_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_gc_info_trait_test_folding_matches_test_test_info() {
     *GC_INFO_TRAIT_TEST_FOLDING_MATCHES_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FoldingMatches".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -759,10 +724,7 @@ pub unsafe fn start_gc_info_trait_test_folding_matches_test_test_info() {
                 339,
             ),
             UniquePtrGCInfoTraitTestFoldingMatchesTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<GCInfoTraitTestFoldingMatchesTest>,
-                    UniquePtrGCInfoTraitTestFoldingMatchesTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrGCInfoTraitTestFoldingMatchesTest>(
                     TestFactoryImpl::<GCInfoTraitTestFoldingMatchesTest>::new_gc_info_trait_test_folding_matches_test(),
                 ))
                 .0,
@@ -797,7 +759,7 @@ pub static GC_INFO_TRAIT_TEST_FOLDING_MATCHES_TEST_VTABLE: rt::Const<(
     rt::VTable<GCInfoTraitTestFoldingMatchesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInfoTraitTestFoldingMatchesTestVtable {
         destroy: GCInfoTraitTestFoldingMatchesTest::destroy,
         delete: |p0| unsafe {

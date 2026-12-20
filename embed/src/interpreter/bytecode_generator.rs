@@ -7,7 +7,9 @@
 
 use super::*;
 use crate::include::v8_extension::ExtensionVtable;
-use crate::src::handles::handles::{New, indirect_handle_with_isolate};
+use crate::include::v8_template::FunctionTemplate;
+use crate::src::codegen::compiler::New;
+use crate::src::handles::handles::indirect_handle_with_isolate;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory;
 use crate::src::objects::name::Name;
@@ -31,7 +33,7 @@ impl TopLevelDeclarationsBuilder {
             + NewRawStringWithMap<SeqTwoByteString>,
         IsolateT: Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId,
         Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
-        DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        DirectHandle<UncompiledData>: New<Tagged<UncompiledData>, *mut IsolateT>,
         Tagged<String>: modules::Handle<IsolateT, String>,
         ProducedPreparseData: Serialize<IsolateT>,
         ExposedTrustedObject: InitAndPublish<IsolateT>,
@@ -50,11 +52,11 @@ impl TopLevelDeclarationsBuilder {
         let mut array_index: u32 = 0;
         if Scope::is_module_scope(UnoptimizedCompilationInfo::scope(info) as *const Scope) {
             let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = <ThreadedListBase<Declaration>>::begin_mut(range);
-            let end = <ThreadedListBase<Declaration>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
                 'next: {
-                    let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
+                    let decl = *ThreadedListBaseIterator::deref(&raw mut begin);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -66,7 +68,7 @@ impl TopLevelDeclarationsBuilder {
                         let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
                         let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
                             f,
-                            DirectHandle::<Script>::from_handle(script),
+                            DirectHandle::from_handle(script),
                             isolate,
                         );
                         // Return a null handle if any initial values can't be created. Caller
@@ -103,15 +105,15 @@ impl TopLevelDeclarationsBuilder {
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                <ThreadedListBaseIterator<Declaration>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         } else {
             let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = <ThreadedListBase<Declaration>>::begin_mut(range);
-            let end = <ThreadedListBase<Declaration>>::end_mut(range);
+            let mut begin = ThreadedListBase::begin_mut(range);
+            let end = ThreadedListBase::end_mut(range);
             while !begin.eq(end) {
                 'next: {
-                    let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
+                    let decl = *ThreadedListBaseIterator::deref(&raw mut begin);
                     let var = Declaration::var(decl);
                     if !Variable::is_used(var) {
                         break 'next;
@@ -133,7 +135,7 @@ impl TopLevelDeclarationsBuilder {
                         let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
                         let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
                             f,
-                            DirectHandle::<Script>::from_handle(script),
+                            DirectHandle::from_handle(script),
                             isolate,
                         );
                         // Return a null handle if any initial values can't be created. Caller
@@ -157,7 +159,7 @@ impl TopLevelDeclarationsBuilder {
                         array_index = array_index.wrapping_add(1);
                     }
                 }
-                <ThreadedListBaseIterator<Declaration>>::inc(&raw mut begin);
+                ThreadedListBaseIterator::inc(&raw mut begin);
             }
         }
         data
@@ -205,7 +207,7 @@ impl BytecodeGenerator {
                 BlockCoverageBuilder::slots((*this).block_coverage_builder),
             );
             UnoptimizedCompilationInfo::set_coverage_info(Self::info(this), coverage_info);
-            if V8_FLAGS.trace_block_coverage.to_bool() {
+            if V8_FLAGS.trace_block_coverage.to_value() {
                 rt::object!(os = StdoutStream::construct());
                 CoverageInfo::coverage_info_print(
                     coverage_info.arrow().arrow(),
@@ -255,18 +257,18 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 TopLevelDeclarationsBuilder::constant_pool_entry(Self::top_level_builder(this)),
-                Handle::<Object>::from_handle::<FixedArray>(declarations),
+                Handle::from_handle(declarations),
             );
         }
         // Find or build shared function infos.
         for literal in rt::values(
-            ZoneVector::<pair<*mut FunctionLiteral, usize>>::begin_mut(&raw mut (*this).function_literals),
-            ZoneVector::<pair<*mut FunctionLiteral, usize>>::end_mut(&raw mut (*this).function_literals),
+            ZoneVector::begin_mut(&raw mut (*this).function_literals),
+            ZoneVector::end_mut(&raw mut (*this).function_literals),
         ) {
             let expr = literal.first;
             let shared_info = Compiler::get_shared_function_info::<isolate::Isolate, factory::Factory>(
                 expr,
-                DirectHandle::<Script>::from_handle(script),
+                DirectHandle::from_handle(script),
                 isolate,
             );
             if shared_info.is_null() {
@@ -276,15 +278,13 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<SharedFunctionInfo>(
-                    indirect_handle_with_isolate::<SharedFunctionInfo>(shared_info, isolate),
-                ),
+                Handle::from_handle(indirect_handle_with_isolate(shared_info, isolate)),
             );
         }
         // Find or build shared function infos for the native function templates.
         for literal in rt::values(
-            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::begin_mut(&raw mut (*this).native_function_literals),
-            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::end_mut(&raw mut (*this).native_function_literals),
+            ZoneVector::begin_mut(&raw mut (*this).native_function_literals),
+            ZoneVector::end_mut(&raw mut (*this).native_function_literals),
         ) {
             // This should only happen for main-thread compilations.
             let expr = literal.first;
@@ -299,22 +299,22 @@ impl BytecodeGenerator {
             ));
             let shared_info = FunctionTemplateInfo::get_or_create_shared_function_info_isolate(
                 isolate,
-                Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const info)),
+                Utils::open_direct_handle_function_template(Local::deref(&raw const info)),
                 MaybeDirectHandle::<Name>::from_direct_handle_internalized_string(NativeFunctionLiteral::name(expr)),
             );
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<SharedFunctionInfo>(shared_info),
+                Handle::from_handle(shared_info),
             );
         }
         for call in rt::values(
-            ZoneVector::<pair<*mut Call, *mut Scope>>::begin_mut(&raw mut (*this).eval_calls),
-            ZoneVector::<pair<*mut Call, *mut Scope>>::end_mut(&raw mut (*this).eval_calls),
+            ZoneVector::begin_mut(&raw mut (*this).eval_calls),
+            ZoneVector::end_mut(&raw mut (*this).eval_calls),
         ) {
             let mut current = <Tagged<ScopeInfo>>::new();
             let index = Call::eval_scope_info_index(call.first) as i32;
-            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+            if TaggedArrayBase::get_with_acquire_load_tag::<
                 TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
             >(
                 Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -324,18 +324,16 @@ impl BytecodeGenerator {
             .base
             .get_heap_object_if_weak_weak(&raw mut current as *mut TaggedHeapObject)
             {
-                let _cmp = cmp_eq_impl_tagged::<ScopeInfo, ScopeInfo>(current, Scope::scope_info(call.second).deref());
+                let _cmp = cmp_eq_impl_tagged(current, Scope::scope_info(call.second).deref());
                 rt::check!(_cmp, v8_fatal, c"current == *call.second->scope_info()");
             } else {
-                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value_release_store_tag::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<ScopeInfo>(make_weak::<ScopeInfo>(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
+                TaggedArrayBase::set_value_release_store_tag(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak(make_weak(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
             }
         }
         // Build object literal constant properties
         for literal in rt::values(
-            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::begin_mut(
-                &raw mut (*this).object_literals,
-            ),
-            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).object_literals),
+            ZoneVector::begin_mut(&raw mut (*this).object_literals),
+            ZoneVector::end_mut(&raw mut (*this).object_literals),
         ) {
             let object_literal_builder = literal.first;
             if ObjectLiteralBoilerplateBuilder::properties_count(object_literal_builder) > 0 {
@@ -348,55 +346,54 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                     Self::builder(this),
                     literal.second,
-                    Handle::<Object>::from_handle::<ObjectBoilerplateDescription>(constant_properties),
+                    Handle::from_handle(constant_properties),
                 );
             }
         }
         // Build array literal constant elements
         for literal in rt::values(
-            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::begin_mut(&raw mut (*this).array_literals),
-            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).array_literals),
+            ZoneVector::begin_mut(&raw mut (*this).array_literals),
+            ZoneVector::end_mut(&raw mut (*this).array_literals),
         ) {
             let array_literal_builder = literal.first;
-            let constant_elements = ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description::<
-                isolate::Isolate,
-            >(array_literal_builder, isolate);
+            let constant_elements =
+                ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description(array_literal_builder, isolate);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<ArrayBoilerplateDescription>(constant_elements),
+                Handle::from_handle(constant_elements),
             );
         }
         // Build class literal boilerplates.
         for literal in rt::values(
-            ZoneVector::<pair<*mut ClassLiteral, usize>>::begin_mut(&raw mut (*this).class_literals),
-            ZoneVector::<pair<*mut ClassLiteral, usize>>::end_mut(&raw mut (*this).class_literals),
+            ZoneVector::begin_mut(&raw mut (*this).class_literals),
+            ZoneVector::end_mut(&raw mut (*this).class_literals),
         ) {
             let class_literal = literal.first;
             let class_boilerplate = ClassBoilerplate::make_isolate(isolate, class_literal, AllocationType::Old);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<ClassBoilerplate>(class_boilerplate),
+                Handle::from_handle(class_boilerplate),
             );
         }
         // Build template literals.
         for literal in rt::values(
-            ZoneVector::<pair<*mut GetTemplateObject, usize>>::begin_mut(&raw mut (*this).template_objects),
-            ZoneVector::<pair<*mut GetTemplateObject, usize>>::end_mut(&raw mut (*this).template_objects),
+            ZoneVector::begin_mut(&raw mut (*this).template_objects),
+            ZoneVector::end_mut(&raw mut (*this).template_objects),
         ) {
             let get_template_object = literal.first;
             let description = GetTemplateObject::get_or_build_description_isolate(get_template_object, isolate);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<TemplateObjectDescription>(description),
+                Handle::from_handle(description),
             );
         }
         // Build sequence proto object literal constant properties
         for literal in rt::each(
-            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::begin_mut(&raw mut (*this).proto_assign_seq),
-            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::end_mut(&raw mut (*this).proto_assign_seq),
+            ZoneVector::begin_mut(&raw mut (*this).proto_assign_seq),
+            ZoneVector::end_mut(&raw mut (*this).proto_assign_seq),
         ) {
             // If constant properties is an empty fixed array, we've already added it
             // to the constant pool when visiting the object literal.
@@ -407,7 +404,7 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 (*literal).second,
-                Handle::<Object>::from_handle::<ObjectBoilerplateDescription>(constant_properties),
+                Handle::from_handle(constant_properties),
             );
         }
     }
@@ -433,18 +430,18 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 TopLevelDeclarationsBuilder::constant_pool_entry(Self::top_level_builder(this)),
-                Handle::<Object>::from_handle::<FixedArray>(declarations),
+                Handle::from_handle(declarations),
             );
         }
         // Find or build shared function infos.
         for literal in rt::values(
-            ZoneVector::<pair<*mut FunctionLiteral, usize>>::begin_mut(&raw mut (*this).function_literals),
-            ZoneVector::<pair<*mut FunctionLiteral, usize>>::end_mut(&raw mut (*this).function_literals),
+            ZoneVector::begin_mut(&raw mut (*this).function_literals),
+            ZoneVector::end_mut(&raw mut (*this).function_literals),
         ) {
             let expr = literal.first;
             let shared_info = Compiler::get_shared_function_info::<LocalIsolate, LocalFactory>(
                 expr,
-                DirectHandle::<Script>::from_handle(script),
+                DirectHandle::from_handle(script),
                 isolate,
             );
             if shared_info.is_null() {
@@ -454,15 +451,13 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<SharedFunctionInfo>(indirect_handle_with_isolate_local_isolate::<
-                    SharedFunctionInfo,
-                >(shared_info, isolate)),
+                Handle::from_handle(indirect_handle_with_isolate_local_isolate(shared_info, isolate)),
             );
         }
         // Find or build shared function infos for the native function templates.
         for literal in rt::values(
-            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::begin_mut(&raw mut (*this).native_function_literals),
-            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::end_mut(&raw mut (*this).native_function_literals),
+            ZoneVector::begin_mut(&raw mut (*this).native_function_literals),
+            ZoneVector::end_mut(&raw mut (*this).native_function_literals),
         ) {
             // This should only happen for main-thread compilations.
             let expr = literal.first;
@@ -477,22 +472,22 @@ impl BytecodeGenerator {
             ));
             let shared_info = FunctionTemplateInfo::get_or_create_shared_function_info(
                 isolate,
-                Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const info)),
-                DirectHandle::<Name>::from_direct_handle_internalized_string(NativeFunctionLiteral::name(expr)),
+                Utils::open_direct_handle_function_template(Local::deref(&raw const info)),
+                DirectHandle::from_direct_handle_internalized_string(NativeFunctionLiteral::name(expr)),
             );
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<SharedFunctionInfo>(shared_info),
+                Handle::from_handle(shared_info),
             );
         }
         for call in rt::values(
-            ZoneVector::<pair<*mut Call, *mut Scope>>::begin_mut(&raw mut (*this).eval_calls),
-            ZoneVector::<pair<*mut Call, *mut Scope>>::end_mut(&raw mut (*this).eval_calls),
+            ZoneVector::begin_mut(&raw mut (*this).eval_calls),
+            ZoneVector::end_mut(&raw mut (*this).eval_calls),
         ) {
             let mut current = <Tagged<ScopeInfo>>::new();
             let index = Call::eval_scope_info_index(call.first) as i32;
-            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+            if TaggedArrayBase::get_with_acquire_load_tag::<
                 TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
             >(
                 Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
@@ -502,18 +497,16 @@ impl BytecodeGenerator {
             .base
             .get_heap_object_if_weak_weak(&raw mut current as *mut TaggedHeapObject)
             {
-                let _cmp = cmp_eq_impl_tagged::<ScopeInfo, ScopeInfo>(current, Scope::scope_info(call.second).deref());
+                let _cmp = cmp_eq_impl_tagged(current, Scope::scope_info(call.second).deref());
                 rt::check!(_cmp, v8_fatal, c"current == *call.second->scope_info()");
             } else {
-                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value_release_store_tag::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<ScopeInfo>(make_weak::<ScopeInfo>(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
+                TaggedArrayBase::set_value_release_store_tag(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak(make_weak(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
             }
         }
         // Build object literal constant properties
         for literal in rt::values(
-            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::begin_mut(
-                &raw mut (*this).object_literals,
-            ),
-            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).object_literals),
+            ZoneVector::begin_mut(&raw mut (*this).object_literals),
+            ZoneVector::end_mut(&raw mut (*this).object_literals),
         ) {
             let object_literal_builder = literal.first;
             if ObjectLiteralBoilerplateBuilder::properties_count(object_literal_builder) > 0 {
@@ -526,56 +519,54 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                     Self::builder(this),
                     literal.second,
-                    Handle::<Object>::from_handle::<ObjectBoilerplateDescription>(constant_properties),
+                    Handle::from_handle(constant_properties),
                 );
             }
         }
         // Build array literal constant elements
         for literal in rt::values(
-            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::begin_mut(&raw mut (*this).array_literals),
-            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).array_literals),
+            ZoneVector::begin_mut(&raw mut (*this).array_literals),
+            ZoneVector::end_mut(&raw mut (*this).array_literals),
         ) {
             let array_literal_builder = literal.first;
-            let constant_elements = ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description::<LocalIsolate>(
-                array_literal_builder,
-                isolate,
-            );
+            let constant_elements =
+                ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description(array_literal_builder, isolate);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<ArrayBoilerplateDescription>(constant_elements),
+                Handle::from_handle(constant_elements),
             );
         }
         // Build class literal boilerplates.
         for literal in rt::values(
-            ZoneVector::<pair<*mut ClassLiteral, usize>>::begin_mut(&raw mut (*this).class_literals),
-            ZoneVector::<pair<*mut ClassLiteral, usize>>::end_mut(&raw mut (*this).class_literals),
+            ZoneVector::begin_mut(&raw mut (*this).class_literals),
+            ZoneVector::end_mut(&raw mut (*this).class_literals),
         ) {
             let class_literal = literal.first;
             let class_boilerplate = ClassBoilerplate::make_local_isolate(isolate, class_literal, AllocationType::Old);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<ClassBoilerplate>(class_boilerplate),
+                Handle::from_handle(class_boilerplate),
             );
         }
         // Build template literals.
         for literal in rt::values(
-            ZoneVector::<pair<*mut GetTemplateObject, usize>>::begin_mut(&raw mut (*this).template_objects),
-            ZoneVector::<pair<*mut GetTemplateObject, usize>>::end_mut(&raw mut (*this).template_objects),
+            ZoneVector::begin_mut(&raw mut (*this).template_objects),
+            ZoneVector::end_mut(&raw mut (*this).template_objects),
         ) {
             let get_template_object = literal.first;
             let description = GetTemplateObject::get_or_build_description_local_isolate(get_template_object, isolate);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
-                Handle::<Object>::from_handle::<TemplateObjectDescription>(description),
+                Handle::from_handle(description),
             );
         }
         // Build sequence proto object literal constant properties
         for literal in rt::each(
-            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::begin_mut(&raw mut (*this).proto_assign_seq),
-            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::end_mut(&raw mut (*this).proto_assign_seq),
+            ZoneVector::begin_mut(&raw mut (*this).proto_assign_seq),
+            ZoneVector::end_mut(&raw mut (*this).proto_assign_seq),
         ) {
             // If constant properties is an empty fixed array, we've already added it
             // to the constant pool when visiting the object literal.
@@ -586,7 +577,7 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 (*literal).second,
-                Handle::<Object>::from_handle::<ObjectBoilerplateDescription>(constant_properties),
+                Handle::from_handle(constant_properties),
             );
         }
     }

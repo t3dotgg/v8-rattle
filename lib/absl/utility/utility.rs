@@ -33,7 +33,7 @@ where
     T: CallWithTest<*mut T, W, V, (), (), (), (), (), (), (), (), (), ()>,
     *mut U: Get<W>,
 {
-    tuple::apply_ref_2::<T, U, V, W>(f, t)
+    tuple::apply_ref_2::<_, _, _, W>(f, t)
 }
 
 #[inline]
@@ -42,7 +42,7 @@ where
     T: CallWithMin<*mut T, V, V>,
     *mut U: regexp_bytecode_generator::Get<V, 0, V, V> + regexp_bytecode_generator::Get<V, 1, V, V>,
 {
-    tuple::apply_ref::<T, U, V>(f, t)
+    tuple::apply_ref(f, t)
 }
 
 #[inline]
@@ -52,7 +52,7 @@ where
     *mut U:
         assembler::Get<*mut W, 0, W, X, X> + assembler::Get<*mut X, 1, W, X, X> + assembler::Get<*mut X, 2, W, X, X>,
 {
-    apply_5::<*mut T, *mut U, V, *mut T, W, X, 0, 0, 0, 0, 0, 0, 0, 0, 0>(f, t)
+    apply_5::<_, _, _, _, W, X, _, _, _, _, _, _, _, _, _>(f, t)
 }
 
 #[inline]
@@ -60,5 +60,5 @@ pub unsafe fn apply_impl_uniform<T: Copy>(f: *mut ImplUniform<T>, t: tuple_0) ->
 where
     ImplUniform<T>: backing_store::Call<*mut ImplUniform<T>, T>,
 {
-    tuple::apply_impl_uniform::<T>(f, t)
+    tuple::apply_impl_uniform(f, t)
 }

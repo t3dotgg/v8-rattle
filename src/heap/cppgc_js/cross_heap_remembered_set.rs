@@ -50,6 +50,7 @@ impl CrossHeapRememberedSet {
         host_obj: TaggedUnion<UnionCppGCManagedBase>,
         cppgc_object: *mut rt::c_void,
     ) {
+        rt::dcheck!(!cppgc_object.is_null());
         // Any in-cage pointer must point to a vaild, not freed cppgc object.
         let page = BasePage::from_inner_address_mut((*this).heap_base, cppgc_object);
         // TODO(v8:13475): Better filter with on-cage check.
@@ -61,9 +62,9 @@ impl CrossHeapRememberedSet {
         if !HeapObjectHeader::is_young(value_hoh) {
             return;
         }
-        VectorJSObjectUnion::push_back_move(
+        VectorJSObjectUnion::push_back(
             &raw mut (*this).remembered_v8_to_cppgc_references,
-            GlobalHandles::create_union::<UnionCppGCManagedBase>(Isolate::global_handles(isolate), host_obj),
+            GlobalHandles::create_union(Isolate::global_handles(isolate), host_obj),
         );
     }
 

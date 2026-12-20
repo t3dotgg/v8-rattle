@@ -7,7 +7,7 @@
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::TAGGED_SIZE;
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
@@ -84,7 +84,7 @@ pub unsafe fn print_representation(os: *mut ostream, representation: *const Repr
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<*const Representation>: print_opcode(os: Self, representation: *const Representation) -> Self = print_representation);
+rt::forward!(*mut ostream as OpShl<*const Representation>: op_shl(os: Self, representation: *const Representation) -> Self = print_representation);
 
 pub unsafe fn print_property_attributes(os: *mut ostream, attributes: *const PropertyAttributes) -> *mut ostream {
     print_str(os, c"[".as_ptr());
@@ -107,7 +107,7 @@ pub unsafe fn print_property_constness(os: *mut ostream, constness: PropertyCons
 
 impl Descriptor {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).key = DirectHandle::<Name>::new();
+        (*this).key = DirectHandle::new();
         (*this).value = MaybeObjectDirectHandle::new();
         (*this).details = PropertyDetails::from_smi(Smi::zero());
     }
@@ -135,6 +135,8 @@ impl Descriptor {
             field_offset,
             in_object,
         );
+        // DCHECK(is_unique_name(*key));
+        // DCHECK_IMPLIES(key->is_any_private(), !details.is_enumerable());
     }
 
     pub unsafe fn construct_with_key(
@@ -146,6 +148,8 @@ impl Descriptor {
         (*this).key = key;
         (*this).value = *value;
         (*this).details = details;
+        // DCHECK(is_unique_name(*key));
+        // DCHECK_IMPLIES(key->is_any_private(), !details.is_enumerable());
     }
 
     pub unsafe fn data_field_isolate(
@@ -178,6 +182,7 @@ impl Descriptor {
         wrapped_field_type: *const MaybeObjectDirectHandle,
         in_object: bool,
     ) -> Self {
+        // DCHECK(is_smi(*wrapped_field_type) || IsWeak(*wrapped_field_type));
         let details = PropertyDetails::with_kind_and_location_and_field_offset(
             PropertyKind::Data,
             attributes,

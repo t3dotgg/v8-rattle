@@ -4,6 +4,7 @@
 //
 // From src/snapshot/roots-serializer.cc, src/snapshot/roots-serializer.h
 
+use std::ptr;
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::bit_reference::__bit_reference;
 use crate::lib::bitset::{__bitset, bitset};
@@ -48,7 +49,7 @@ impl RootsSerializer {
 
     #[inline]
     pub unsafe fn root_has_been_serialized(this: *const Self, root_index: RootIndex) -> bool {
-        bitset::<1146, __bitset<18, 1146>>::test(&raw const (*this).root_has_been_serialized, root_index as usize)
+        bitset::test(&raw const (*this).root_has_been_serialized, root_index as usize)
     }
 
     #[inline]
@@ -80,7 +81,7 @@ pub struct RootsSerializerVtable {
 
 pub static ROOTS_SERIALIZER_VTABLE: rt::Const<(rt::VTable<RootsSerializerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootsSerializerVtable {
         destroy: RootsSerializer::destroy,
         delete: |p0| unsafe {
@@ -134,14 +135,11 @@ impl RootsSerializer {
         Serializer::construct(this as *mut Serializer, isolate, flags);
         *(this as *mut *const rt::Table) = rt::table!(ROOTS_SERIALIZER_VTABLE);
         (*this).first_root_to_be_serialized = first_root_to_be_serialized;
-        bitset::<1146, __bitset<18, 1146>>::construct(&raw mut (*this).root_has_been_serialized);
+        bitset::construct(&raw mut (*this).root_has_been_serialized);
         (*this).object_cache_index_map = ObjectCacheIndexMap::new(Isolate::heap_mut(isolate));
         (*this).can_be_rehashed = true;
         for i in 0..first_root_to_be_serialized as usize {
-            __bit_reference::<__bitset<18, 1146>>::assign(
-                &mut bitset::<1146, __bitset<18, 1146>>::index_mut(&raw mut (*this).root_has_been_serialized, i),
-                true,
-            );
+            __bit_reference::assign(&mut bitset::index_mut(&raw mut (*this).root_has_been_serialized, i), true);
         }
     }
 
@@ -172,7 +170,11 @@ impl RootsSerializer {
         end: FullObjectSlot,
     ) {
         let roots_table = Isolate::roots_table(Serializer::isolate(this as *const Serializer));
-        if start.base.eq(RootsTable::begin(roots_table).base.add((*this).first_root_to_be_serialized as u32).base) {
+        if start.base.eq(RootsTable::begin(roots_table)
+            .base
+            .add::<{ SLOT_DATA_SIZE_USIZE }>((*this).first_root_to_be_serialized as u32)
+            .base)
+        {
             // Serializing the root list needs special handling:
             // - Only root list elements that have been fully serialized can be
             //   referenced using ROOT_ARRAY bytecodes.
@@ -180,12 +182,8 @@ impl RootsSerializer {
             while current.base.lt(end.base) {
                 Serializer::serialize_root_object(this as *mut Serializer, current);
                 let root_index = current.base.sub::<{ SLOT_DATA_SIZE_USIZE }>(RootsTable::begin(roots_table).base);
-                bitset::<1146, __bitset<18, 1146>>::set_with_pos(
-                    &raw mut (*this).root_has_been_serialized,
-                    root_index,
-                    true,
-                );
-                SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut current.base);
+                bitset::set_with_pos(&raw mut (*this).root_has_been_serialized, root_index, true);
+                SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut current.base);
             }
         } else {
             Serializer::visit_root_pointers(this as *mut Serializer, root, description, start, end);

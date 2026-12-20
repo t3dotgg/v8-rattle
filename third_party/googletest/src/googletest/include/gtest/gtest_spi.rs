@@ -29,6 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-spi.h
 
+use std::ptr;
 use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResultType,
@@ -74,7 +75,7 @@ pub static SCOPED_FAKE_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
     rt::VTable<ScopedFakeTestPartResultReporterVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ScopedFakeTestPartResultReporterVtable {
         destroy: ScopedFakeTestPartResultReporter::destroy,
         delete: |p0| unsafe {

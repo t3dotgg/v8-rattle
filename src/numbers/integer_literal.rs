@@ -37,6 +37,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_i32(self) -> i32 {
+        // DCHECK(is_representable_as<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -46,6 +47,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_usize(self) -> usize {
+        // DCHECK(is_representable_as<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -94,11 +96,15 @@ rt::forward!(IntegerLiteral as New<usize>: new(value: usize, perform_dcheck: boo
 pub unsafe fn eq(x: IntegerLiteral, y: IntegerLiteral) -> bool { x.compare(y) == 0 }
 
 #[inline]
+// DCHECK(!x.is_negative());
+// DCHECK(!y.is_negative());
 pub unsafe fn bitor(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
     IntegerLiteral::with_negative(false, x.absolute_value() | y.absolute_value())
 }
 
 #[inline]
+// DCHECK(!y.is_negative());
+// DCHECK_LT(y.absolute_value(), sizeof(uint64_t) * BITS_PER_BYTE);
 pub unsafe fn shl(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
     IntegerLiteral::with_negative(x.is_negative(), x.absolute_value().wrapping_shl(y.absolute_value() as u32))
 }
@@ -106,6 +112,7 @@ pub unsafe fn shl(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
 #[inline]
 pub unsafe fn add(x: IntegerLiteral, y: IntegerLiteral) -> IntegerLiteral {
     if x.is_negative() == y.is_negative() {
+        rt::dcheck!(x.absolute_value().wrapping_add(y.absolute_value()) >= x.absolute_value());
         return IntegerLiteral::with_negative(x.is_negative(), x.absolute_value().wrapping_add(y.absolute_value()));
     }
     if x.absolute_value() >= y.absolute_value() {

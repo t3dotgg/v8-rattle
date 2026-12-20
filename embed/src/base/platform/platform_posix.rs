@@ -37,10 +37,10 @@ impl OS {
 
     /// Safe formatting print. Ensures that str is always null-terminated.
     /// Returns the number of chars written, or -1 if output was truncated.
-    pub unsafe fn sn_print_f(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
+    pub unsafe fn snprintf(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let result = Self::vsn_print_f(str_, length, format, &raw mut args as *mut __va_list_tag);
+        let result = Self::vsnprintf(str_, length, format, &raw mut args as *mut __va_list_tag);
         result
     }
 }

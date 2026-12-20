@@ -4,33 +4,34 @@
 //
 // From src/torque/types.cc, src/torque/types.h
 
-use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
 use crate::lib::set;
-use crate::lib::algorithm::{Eq, __unwrap_iter_impl, reverse_ptr_ptr___wrap_iter, sort};
+use crate::lib::algorithm::{Eq, __unwrap_iter_impl, reverse_ptr___wrap_iter, sort};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, back_inserter};
 use crate::lib::map::{MapAggregateType, MapIteratorAggregateType, ne};
 use crate::lib::memory::{Delete, allocator};
 use crate::lib::optional::{
-    MaybeSpecializationKey, NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseI32Pair, OptionalNameAndType,
-    OptionalStringBasicString, OptionalUsizeTuple, __optional_destruct_base, __optional_storage_base, eq_x, optional,
-    optional_2,
+    MaybeSpecializationKey, NULLOPT, OptionalMoveBaseI32Pair, OptionalNameAndType, OptionalStringBasicString,
+    OptionalUsizeTuple, __optional_destruct_base, __optional_storage_base, eq_optional, optional, optional_2,
 };
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::{SetStringString, SetType};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{add, add_copy, add_str, add_str_copy, add_str_string, eq_str, string};
-use crate::lib::tree::{TreeNodeAggregateType, __tree_const_iterator, __tree_node, ne_tree_const_iterator};
-use crate::lib::tuple::{IGNORE_STATIC, __ignore_type, make_tuple_3, tie, tuple_2_4};
+use crate::lib::string::{add_str, add_str_copy, add_string, add_string_string, add_string_string_copy, eq_str, string};
+use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::tuple::{IGNORE_STATIC, __ignore_type, make_tuple_with_2_args_2, tie_with_2_args, tuple_2_4};
 use crate::lib::utility::pair;
 use crate::lib::vector::{LabelDeclarationVector, NameVector, TypeVector, vector};
 use crate::src::base::bits::which_power_of_two;
 use crate::src::base::contextual::ContextualVariableScope;
 use crate::src::base::flags::{AbstractTypeFlags, ClassFlags, Flags, bitand_4};
-use crate::src::base::hashing::{HashValueWithP, hash_value_v_const};
+use crate::src::base::hashing::{HashValueWithCreateArrayParameters, hash_value_value_const};
 use crate::src::base::logging::unreachable;
+use crate::src::base::small_map::Call;
 use crate::src::common::globals::{DOUBLE_SIZE, INT32_SIZE, INT64_SIZE, UINT16_SIZE, UINT64_SIZE, UINT8_SIZE};
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::ast::{
     AssignmentExpression, AstNode, BitFieldStructDeclaration, BlockStatement, ClassDeclaration, ClassFieldIndexInfo,
@@ -62,10 +63,10 @@ use crate::src::torque::source_positions::{CurrentSourcePosition, SourceFileMap,
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::type_visitor::TypeVisitor;
 use crate::src::torque::utils::{
-    BottomOffset, MessageBuilder, PrintType, ResidueClass, StackRange, camelify_string, erase_if, error, error_i8,
-    error_i8_6, error_i8_7, print_comma_separated_list_type_vector, report_error, report_error_2, report_error_3,
-    report_error_4, report_error_5, report_error_i8_2, report_error_i8_4, report_error_i8_5, string_literal_quote,
-    string_starts_with, to_string_type,
+    BottomOffset, MessageBuilder, OpShlWithValue, ResidueClass, StackRange, camelify_string, erase_if, error, error_3,
+    error_i8_i8, error_with_arg, print_comma_separated_list_type_vector, report_error, report_error_2, report_error_4,
+    report_error_i8, report_error_with_2_args, report_error_with_6_args, report_error_with_8_args,
+    report_error_with_arg, string_literal_quote, string_starts_with, to_string_type,
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
 use rt::offset_of;
@@ -191,17 +192,17 @@ impl SpecializationKey<GenericType> {
     }
 }
 
-impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for SpecializationKey<T> {
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for SpecializationKey<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SpecializationKey::<T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { SpecializationKey::<T>::destroy(this) }
 }
 
-rt::forward!(SpecializationKey<GenericType> as NewWithZone<*const SpecializationKey<GenericType>, (), false, (), (), false>: new(other: *const Self) -> Self = SpecializationKey::<GenericType>::new_copy);
-rt::forward!(SpecializationKey<GenericType> as NewWithZone<*mut SpecializationKey<GenericType>, (), false, (), (), false>: new(other: *mut Self) -> Self = SpecializationKey::<GenericType>::new_move);
+rt::forward!(SpecializationKey<GenericType> as NewWithZone<*const SpecializationKey<GenericType>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(SpecializationKey<GenericType> as NewWithZone<*mut SpecializationKey<GenericType>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
 
 impl<T: Copy> rt::Destroy for SpecializationKey<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SpecializationKey<T>) { SpecializationKey::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut SpecializationKey<T>) { SpecializationKey::destroy(this) }
 }
 
 #[repr(C)]
@@ -256,9 +257,9 @@ impl TypeChecker {
 
 rt::forward!(TypeChecker as NewWithZone<*const TypeChecker, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(TypeChecker as NewWithZone<*mut TypeChecker, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TypeChecker as AssignMove<*const TypeChecker, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(TypeChecker as AssignMove<*mut TypeChecker, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(TypeChecker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TypeChecker as OpAssign<*const TypeChecker, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(TypeChecker as OpAssign<*mut TypeChecker, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(TypeChecker as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for TypeChecker {
     #[inline(always)]
@@ -310,19 +311,25 @@ impl Type {
 
     #[inline]
     pub unsafe fn is_void(this: *const Self) -> bool {
-        Self::is_abstract_name(this, &rt::scoped(string::with_s(*VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0)
+        Self::is_abstract_name(
+            this,
+            &rt::scoped(string::with_value(*VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
+        )
     }
 
     #[inline]
     pub unsafe fn is_never(this: *const Self) -> bool {
-        Self::is_abstract_name(this, &rt::scoped(string::with_s(*NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0)
+        Self::is_abstract_name(
+            this,
+            &rt::scoped(string::with_value(*NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
+        )
     }
 
     #[inline]
     pub unsafe fn is_constexpr_bool(this: *const Self) -> bool {
         Self::is_abstract_name(
             this,
-            &rt::scoped(string::with_s(*CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
         )
     }
 
@@ -333,7 +340,7 @@ impl Type {
     pub unsafe fn is_float32(this: *const Self) -> bool {
         Self::is_abstract_name(
             this,
-            &rt::scoped(string::with_s(*FLOAT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*FLOAT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
         )
     }
 
@@ -341,7 +348,7 @@ impl Type {
     pub unsafe fn is_float64(this: *const Self) -> bool {
         Self::is_abstract_name(
             this,
-            &rt::scoped(string::with_s(*FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(*FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>))).0,
         )
     }
 
@@ -352,6 +359,7 @@ impl Type {
 
     #[inline]
     pub unsafe fn is_constexpr(this: *const Self) -> bool {
+        // DCHECK(!parent()->is_constexpr());
         if !Self::parent(this).is_null() {}
         false
     }
@@ -384,7 +392,7 @@ impl Type {
 
     #[inline]
     pub unsafe fn get_type_checkers(ret: *mut vector<TypeChecker, allocator<TypeChecker>>, this: *const Self) {
-        *ret = vector::<TypeChecker, allocator<TypeChecker>>::new();
+        *ret = vector::new();
     }
 
     #[inline(always)]
@@ -399,7 +407,7 @@ impl Type {
 
     #[inline]
     pub unsafe fn add_alias(this: *const Self, alias: *mut string) {
-        SetStringString::insert(&raw mut (*(this as *mut Self)).aliases, alias);
+        SetStringString::insert_string(&raw mut (*(this as *mut Self)).aliases, alias);
     }
 
     #[inline]
@@ -436,7 +444,7 @@ impl Type {
         if !Self::parent(this).is_null() {
             return Self::dyn_constexpr_version(Self::parent(this));
         }
-        std::ptr::null::<Self>()
+        ptr::null()
     }
 
     #[inline]
@@ -531,7 +539,7 @@ pub unsafe fn hash_value(types: *const TypeVector) -> usize {
     hash
 }
 
-rt::forward!(*const TypeVector as HashValueWithP: hash_value(types: Self) -> usize = hash_value);
+rt::forward!(*const TypeVector as HashValueWithCreateArrayParameters: hash_value(types: Self) -> usize = hash_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -570,7 +578,7 @@ impl NameAndType {
 }
 
 rt::forward!(NameAndType as NewWithZone<*const NameAndType, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(NameAndType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(NameAndType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for NameAndType {
     #[inline(always)]
@@ -662,9 +670,9 @@ impl Field {
 
 rt::forward!(Field as NewWithZone<*const Field, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(Field as NewWithZone<*mut Field, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Field as AssignMove<*const Field, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(Field as AssignMove<*mut Field, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(Field as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Field as OpAssign<*const Field, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(Field as OpAssign<*mut Field, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Field as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for Field {
     #[inline(always)]
@@ -696,15 +704,16 @@ impl TopType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_top_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
@@ -745,7 +754,7 @@ impl TopType {
         Type::construct(
             this as *mut Type,
             TypeBaseKind::TopType,
-            std::ptr::null::<Type>(),
+            ptr::null(),
             &mut rt::scoped(MaybeSpecializationKey::from_nullopt_t(NULLOPT)).0,
         );
 
@@ -756,7 +765,7 @@ impl TopType {
 
     #[inline]
     pub unsafe fn simple_name_impl(ret: *mut string, this: *const Self) {
-        *ret = string::with_s(c"TopType".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"TopType".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -844,6 +853,7 @@ rt::forward!(AbstractType as Delete<(), (), ()>: delete(this: *mut Self) = Self:
 
 impl AbstractType {
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
@@ -854,7 +864,8 @@ impl AbstractType {
 
     #[inline]
     pub unsafe fn is_constexpr(this: *const Self) -> bool {
-        let is_constexpr = bitand_4::<AbstractTypeFlag, i32>((*this).flags, AbstractTypeFlag::Constexpr).to_i32() != 0;
+        let is_constexpr = bitand_4((*this).flags, AbstractTypeFlag::Constexpr).to_mask_type() != 0;
+        rt::dcheck!(!!(*this).non_constexpr_version.is_null() || is_constexpr);
         is_constexpr
     }
 
@@ -869,7 +880,7 @@ impl AbstractType {
         if !Type::parent(this as *const Type).is_null() {
             return Type::dyn_non_constexpr_version(Type::parent(this as *const Type));
         }
-        std::ptr::null::<Type>()
+        ptr::null()
     }
 
     #[inline]
@@ -896,7 +907,11 @@ impl AbstractType {
 
         (*this).generated_type = string::new_copy(generated_type);
         (*this).non_constexpr_version = non_constexpr_version;
+        // DCHECK_EQ(parent->is_constexpr(), is_constexpr());
         if !parent.is_null() {}
+        // DCHECK_EQ(is_constexpr_name(name), is_constexpr());
+        // DCHECK_IMPLIES(non_constexpr_version != nullptr, is_constexpr());
+        // DCHECK(!(is_constexpr() && (flags & AbstractTypeFlag::Transient)));
     }
 
     #[inline]
@@ -905,10 +920,7 @@ impl AbstractType {
             let non_constexpr_version: *const Type = Self::non_constexpr_version(this);
             if non_constexpr_version.is_null() {
                 {
-                    report_error_5::<[i8; 49], Self>(
-                        rt::literal(b"Cannot find non-constexpr type corresponding to \0"),
-                        this,
-                    );
+                    report_error_with_2_args(rt::literal(b"Cannot find non-constexpr type corresponding to \0"), this);
                     return rt::nothing();
                 };
             }
@@ -926,12 +938,12 @@ impl AbstractType {
 
     #[inline]
     pub unsafe fn is_transient(this: *const Self) -> bool {
-        bitand_4::<AbstractTypeFlag, i32>((*this).flags, AbstractTypeFlag::Transient).to_i32() != 0
+        bitand_4((*this).flags, AbstractTypeFlag::Transient).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn use_parent_type_checker(this: *const Self) -> bool {
-        bitand_4::<AbstractTypeFlag, i32>((*this).flags, AbstractTypeFlag::UseParentTypeChecker).to_i32() != 0
+        bitand_4((*this).flags, AbstractTypeFlag::UseParentTypeChecker).to_mask_type() != 0
     }
 }
 
@@ -1020,22 +1032,23 @@ impl BuiltinPointerType {
     }
 }
 
-rt::forward!(BuiltinPointerType as ConstructMove<*mut BuiltinPointerType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BuiltinPointerType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BuiltinPointerType as Ctor<*mut BuiltinPointerType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(BuiltinPointerType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BuiltinPointerType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_builtin_pointer_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
@@ -1057,7 +1070,7 @@ impl BuiltinPointerType {
 
 #[inline]
 pub unsafe fn hash_value_builtin_pointer_type(p: *const BuiltinPointerType) -> usize {
-    let mut result: usize = hash_value_v_const::<Type>((*p).return_type);
+    let mut result: usize = hash_value_value_const((*p).return_type);
     for parameter in rt::values(
         TypeVector::begin(&raw const (*p).parameter_types).__i,
         TypeVector::end(&raw const (*p).parameter_types).__i,
@@ -1080,12 +1093,12 @@ impl BuiltinPointerType {
     #[inline]
     pub unsafe fn get_type_checkers(ret: *mut vector<TypeChecker, allocator<TypeChecker>>, this: *const Self) {
         *ret = {
-            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_3(initializer_list::<
+            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_2(initializer_list::<
                 TypeChecker,
             >::of(
                 &rt::scoped([TypeChecker {
-                    type_: string::with_s(c"Smi".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    weak_ref_to: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                    type_: string::with_value(c"Smi".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    weak_ref_to: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
                 }])
                 .0,
             ))
@@ -1177,7 +1190,7 @@ pub static BUILTIN_POINTER_TYPE_VTABLE: rt::Const<(rt::VTable<BuiltinPointerType
         },
     },));
 
-rt::forward!(*const BuiltinPointerType as HashValueWithP: hash_value(p: Self) -> usize = hash_value_builtin_pointer_type);
+rt::forward!(*const BuiltinPointerType as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_builtin_pointer_type);
 rt::forward!(BuiltinPointerType as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
@@ -1190,6 +1203,8 @@ impl TypeLess {
     #[inline]
     pub unsafe fn call(self, a: *const Type, b: *const Type) -> bool { lt(a, b) }
 }
+
+rt::forward!(TypeLess as Call<*const Type, *const Type>: call(this: Self, a: *const Type, b: *const Type) -> bool = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1204,7 +1219,7 @@ impl UnionType {
         Type::construct_copy(this as *mut Type, other as *const Type);
 
         (*this).base.base.vptr = rt::table!(UNION_TYPE_VTABLE);
-        SetType::construct_copy(&raw mut (*this).types, &raw const (*other).types);
+        SetType::construct_copy_type(&raw mut (*this).types, &raw const (*other).types);
     }
 
     #[inline]
@@ -1221,17 +1236,17 @@ impl UnionType {
     }
 }
 
-rt::forward!(UnionType as ConstructMove<*mut UnionType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(UnionType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(UnionType as Ctor<*mut UnionType, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(UnionType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl UnionType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_union_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
@@ -1241,7 +1256,7 @@ impl UnionType {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str(t_2.p(), c"TNode<".as_ptr(), {
@@ -1263,12 +1278,10 @@ pub unsafe fn hash_value_union_type(p: *const UnionType) -> usize {
         SetType::begin(&raw const (*p).types);
     let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
         SetType::end(&raw const (*p).types);
-    while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-        let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<*const Type>(
-            &raw const begin,
-        );
+    while ne_tree_const_iterator(begin, end) {
+        let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
         result = hash_combine_usize(result, &raw const t);
-        __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+        __tree_const_iterator::inc(&raw mut begin);
     }
     result
 }
@@ -1276,20 +1289,19 @@ pub unsafe fn hash_value_union_type(p: *const UnionType) -> usize {
 impl UnionType {
     #[inline]
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        set::eq::<*const Type, TypeLess, __tree_node<*const Type, *const Type>>(
-            &raw const (*this).types,
-            &raw const (*other).types,
-        )
+        set::eq(&raw const (*this).types, &raw const (*other).types)
     }
 
     #[inline]
     pub unsafe fn get_single_member(this: *const Self) -> optional<*const Type> {
         if SetType::size(&raw const (*this).types) == 1 {
-            return optional::from_v_2(
-                *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<*const Type>(
-                    &SetType::begin(&raw const (*this).types),
-                ),
-            );
+            // DCHECK_EQ(*types.begin(), parent());
+            return optional::from_value_2(*__tree_const_iterator::<
+                *const Type,
+                *mut __tree_node<*const Type, *const Type>,
+            >::deref::<*const Type>(&SetType::begin(
+                &raw const (*this).types,
+            )));
         }
         optional::<*const Type>::from_nullopt_t_nullopt_t(NULLOPT)
     }
@@ -1300,14 +1312,12 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let member = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let member = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if !Type::dyn_is_subtype_of(member, other) {
                 return false;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         true
     }
@@ -1318,14 +1328,12 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let member = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let member = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if Type::dyn_is_subtype_of(other, member) {
                 return true;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         false
     }
@@ -1336,14 +1344,12 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let member = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let member = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if Type::dyn_is_transient(member) {
                 return true;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         false
     }
@@ -1367,12 +1373,10 @@ impl UnionType {
                 SetType::begin(&raw const (*union_type).types);
             let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
                 SetType::end(&raw const (*union_type).types);
-            while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-                let member = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                    *const Type,
-                >(&raw const begin);
+            while ne_tree_const_iterator(begin, end) {
+                let member = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
                 rt::ok!(Self::extend(this, member));
-                __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+                __tree_const_iterator::inc(&raw mut begin);
             }
         } else {
             if Type::dyn_is_subtype_of(t, this as *const Type) {
@@ -1380,7 +1384,7 @@ impl UnionType {
             }
             Type::set_parent(this as *mut Type, rt::ok!(Type::common_supertype(Type::parent(this as *const Type), t)));
             erase_if(&raw mut (*this).types, ExtendClosure { t: &raw mut t });
-            SetType::insert_copy_type(&raw mut (*this).types, &raw const t);
+            SetType::insert_copy_5::<__tree_node<*const Type, *const Type>>(&raw mut (*this).types, &raw const t);
         }
     }
 }
@@ -1409,30 +1413,31 @@ impl UnionType {
 
     #[inline]
     pub unsafe fn get_type_checkers(ret: *mut vector<TypeChecker, allocator<TypeChecker>>, this: *const Self) {
-        *ret = vector::<TypeChecker, allocator<TypeChecker>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         let mut begin: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             {
-                let member = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                    *const Type,
-                >(&raw const begin);
+                let member = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
                 let mut sub_result = rt::room!(vector<TypeChecker, allocator<TypeChecker>>);
                 Type::dyn_get_type_checkers(&raw mut sub_result, member);
                 let _sub_result = rt::guard(&raw mut sub_result);
-                vector::<TypeChecker, allocator<TypeChecker>>::insert_copy_with_last_wrap_iter_ptr_3(
+                vector::insert_copy_with_last_ptr::<
+                    __wrap_iter<*mut TypeChecker>,
+                    _,
+                    __unwrap_iter_impl<__wrap_iter<*mut TypeChecker>>,
+                    _,
+                >(
                     ret,
-                    __wrap_iter::<*const TypeChecker>::from_ptr(
-                        vector::<TypeChecker, allocator<TypeChecker>>::end_mut(ret),
-                    ),
-                    vector::<TypeChecker, allocator<TypeChecker>>::begin_mut(&raw mut sub_result),
-                    vector::<TypeChecker, allocator<TypeChecker>>::end_mut(&raw mut sub_result),
+                    __wrap_iter::<*const TypeChecker>::from_ptr(vector::end_mut(ret)),
+                    vector::begin_mut(&raw mut sub_result),
+                    vector::end_mut(&raw mut sub_result),
                 );
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         core::mem::forget(_result);
     }
@@ -1447,7 +1452,7 @@ impl UnionType {
         );
 
         (*this).base.base.vptr = rt::table!(UNION_TYPE_VTABLE);
-        SetType::construct_with_il_type(&raw mut (*this).types, initializer_list::of(&[t]), rt::zeroed!(TypeLess));
+        SetType::construct_with_il(&raw mut (*this).types, initializer_list::of(&[t]), rt::zeroed!(TypeLess));
     }
 }
 
@@ -1511,7 +1516,7 @@ pub static UNION_TYPE_VTABLE: rt::Const<(rt::VTable<UnionTypeVtable>,)> = rt::Co
     },
 },));
 
-rt::forward!(*const UnionType as HashValueWithP: hash_value(p: Self) -> usize = hash_value_union_type);
+rt::forward!(*const UnionType as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_union_type);
 rt::forward!(UnionType as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
@@ -1568,8 +1573,8 @@ impl BitField {
 
 rt::forward!(BitField as NewWithZone<*const BitField, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(BitField as NewWithZone<*mut BitField, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(BitField as AssignMove<*mut BitField, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(BitField as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BitField as OpAssign<*mut BitField, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(BitField as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for BitField {
     #[inline(always)]
@@ -1591,7 +1596,7 @@ impl BitFieldStructType {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<BitField, allocator<BitField>>::destroy_4(&raw mut (*this).fields);
+        vector::destroy_4(&raw mut (*this).fields);
         Type::destroy(this as *mut Type);
     }
 }
@@ -1602,15 +1607,16 @@ impl BitFieldStructType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_bit_field_struct_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
@@ -1638,7 +1644,7 @@ impl BitFieldStructType {
 
     #[inline]
     pub unsafe fn register_field(this: *mut Self, field: *mut BitField) {
-        vector::<BitField, allocator<BitField>>::push_back_move_8(&raw mut (*this).fields, field);
+        vector::push_back_move_7(&raw mut (*this).fields, field);
     }
 
     #[inline]
@@ -1674,7 +1680,7 @@ impl BitFieldStructType {
         (*this).base.base.vptr = rt::table!(BIT_FIELD_STRUCT_TYPE_VTABLE);
         (*this).namespace = nspace;
         (*this).decl = decl;
-        (*this).fields = vector::<BitField, allocator<BitField>>::new();
+        (*this).fields = vector::new();
     }
 
     #[inline]
@@ -1757,9 +1763,9 @@ impl AggregateType {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(AGGREGATE_TYPE_VTABLE);
-        vector::<*mut Method, allocator<*mut Method>>::destroy_3(&raw mut (*this).methods);
+        vector::destroy_3(&raw mut (*this).methods);
         string::destroy(&raw mut (*this).name);
-        vector::<Field, allocator<Field>>::destroy_4(&raw mut (*this).fields);
+        vector::destroy_4(&raw mut (*this).fields);
         Type::destroy(this as *mut Type);
     }
 }
@@ -1770,10 +1776,10 @@ impl AggregateType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_aggregate_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
@@ -1805,24 +1811,24 @@ impl AggregateType {
 
     #[inline]
     pub unsafe fn register_field(this: *mut Self, field: *mut Field) -> *const Field {
-        vector::<Field, allocator<Field>>::push_back_copy_9(&raw mut (*this).fields, field);
-        vector::<Field, allocator<Field>>::back_mut(&raw mut (*this).fields)
+        vector::push_back_copy_8(&raw mut (*this).fields, field);
+        vector::<Field, allocator<Field>>::back_mut_field(&raw mut (*this).fields)
     }
 
     #[inline]
     pub unsafe fn register_method(this: *mut Self, method: *mut Method) {
-        vector::<*mut Method, allocator<*mut Method>>::push_back_copy_5(&raw mut (*this).methods, method);
+        vector::push_back_copy_4(&raw mut (*this).methods, method);
     }
 
     #[inline]
     pub unsafe fn get_type_checkers(ret: *mut vector<TypeChecker, allocator<TypeChecker>>, this: *const Self) {
         *ret = {
-            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_3(initializer_list::<
+            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_2(initializer_list::<
                 TypeChecker,
             >::of(
                 &rt::scoped([TypeChecker {
                     type_: string::new_copy(&raw const (*this).name),
-                    weak_ref_to: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                    weak_ref_to: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
                 }])
                 .0,
             ))
@@ -1848,12 +1854,12 @@ impl AggregateType {
 
         (*this).base.base.vptr = rt::table!(AGGREGATE_TYPE_VTABLE);
         (*this).is_finalized = false;
-        (*this).fields = vector::<Field, allocator<Field>>::new();
+        (*this).fields = vector::new();
 
         (*this).namespace = nspace;
         (*this).name = string::new_copy(name);
 
-        (*this).methods = vector::<*mut Method, allocator<*mut Method>>::new();
+        (*this).methods = vector::new();
     }
 
     #[inline]
@@ -1962,10 +1968,10 @@ impl StructType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_struct_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
@@ -1973,15 +1979,16 @@ impl StructType {
     #[inline]
     pub unsafe fn dynamic_cast_mut(declarable: *mut TypeBase) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !TypeBase::is_struct_type(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 }
 
@@ -2088,10 +2095,10 @@ impl ClassType {
     #[inline]
     pub unsafe fn dynamic_cast(declarable: *const TypeBase) -> *const Self {
         if declarable.is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if !TypeBase::is_class_type(declarable) {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         declarable as *const Self
     }
@@ -2099,63 +2106,62 @@ impl ClassType {
     #[inline]
     pub unsafe fn dynamic_cast_mut(declarable: *mut TypeBase) -> *mut Self {
         if declarable.is_null() {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         if !TypeBase::is_class_type(declarable) {
-            return std::ptr::null_mut::<Self>();
+            return ptr::null_mut();
         }
         declarable as *mut Self
     }
 
     #[inline]
+    // DCHECK(declarable->Is##x());
     pub unsafe fn cast(declarable: *const TypeBase) -> *const Self { declarable as *const Self }
 
     #[inline]
     pub unsafe fn is_extern(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::Extern).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::Extern).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn do_not_generate_instance_type_check(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::DoNotGenerateInstanceTypeCheck).to_i32()
-            != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::DoNotGenerateInstanceTypeCheck).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn is_transient(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::Transient).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::Transient).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn is_abstract(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::Abstract).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::Abstract).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn is_layout_defined_in_cpp(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::CppObjectLayoutDefinition).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::CppObjectLayoutDefinition).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn has_same_instance_type_as_parent(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::HasSameInstanceTypeAsParent).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::HasSameInstanceTypeAsParent).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn should_generate_cpp_object_layout_definition_asserts(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::CppObjectLayoutDefinition).to_i32() != 0
-            && bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::GenerateCppClassDefinitions).to_i32()
-                != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::CppObjectLayoutDefinition).to_mask_type() != 0
+            && bitand_4((*(this as *mut Self)).flags, ClassFlag::GenerateCppClassDefinitions).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn should_export(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::Export).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::Export).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn is_shape(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::IsShape).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::IsShape).to_mask_type() != 0
     }
 
     #[inline]
@@ -2177,12 +2183,12 @@ impl ClassType {
     #[inline]
     pub unsafe fn get_super_class(this: *const Self) -> *const Self {
         if Type::parent(this as *const Type).is_null() {
-            return std::ptr::null::<Self>();
+            return ptr::null();
         }
         if TypeBase::is_class_type(Type::parent(this as *const Type) as *const TypeBase) {
             Self::dynamic_cast(Type::parent(this as *const Type) as *const TypeBase)
         } else {
-            std::ptr::null::<Self>()
+            ptr::null()
         }
     }
 
@@ -2198,19 +2204,17 @@ impl ClassType {
 
     #[inline]
     pub unsafe fn is_highest_instance_type_within_parent(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::HighestInstanceTypeWithinParent).to_i32()
-            != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::HighestInstanceTypeWithinParent).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn is_lowest_instance_type_within_parent(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::LowestInstanceTypeWithinParent).to_i32()
-            != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::LowestInstanceTypeWithinParent).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn has_undefined_layout(this: *const Self) -> bool {
-        bitand_4::<ClassFlag, i32>((*(this as *mut Self)).flags, ClassFlag::UndefinedLayout).to_i32() != 0
+        bitand_4((*(this as *mut Self)).flags, ClassFlag::UndefinedLayout).to_mask_type() != 0
     }
 
     #[inline]
@@ -2290,7 +2294,7 @@ pub unsafe fn print_type(os: *mut ostream, t: *const Type) -> *mut ostream {
     os
 }
 
-rt::forward!(*mut ostream as PrintType<Type>: print_type(os: Self, t: *const Type) -> Self = print_type);
+rt::forward!(*mut ostream as OpShlWithValue<Type>: op_shl(os: Self, t: *const Type) -> Self = print_type);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2347,28 +2351,25 @@ impl VisitResult {
     pub unsafe fn destroy(this: *mut Self) { OptionalStringBasicString::destroy(&raw mut (*this).constexpr_value); }
 }
 
-rt::forward!(VisitResult as ConstructMove<*const VisitResult, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(VisitResult as ConstructMove<*mut VisitResult, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(VisitResult as AssignMove<*const VisitResult, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(VisitResult as AssignMove<*mut VisitResult, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(VisitResult as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(VisitResult as Ctor<*const VisitResult, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(VisitResult as Ctor<*mut VisitResult, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(VisitResult as OpAssign<*const VisitResult, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(VisitResult as OpAssign<*mut VisitResult, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(VisitResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl VisitResult {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            type_: std::ptr::null::<Type>(),
-            constexpr_value: OptionalStringBasicString::new(),
-            stack_range: optional::<StackRange>::new(),
-        }
+        Self { type_: ptr::null(), constexpr_value: OptionalStringBasicString::new(), stack_range: optional::new() }
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, type_: *const Type, constexpr_value: *const string) {
         (*this).type_ = type_;
-        (*this).constexpr_value = OptionalStringBasicString::from_v_3(constexpr_value);
+        (*this).constexpr_value = OptionalStringBasicString::from_value_2(constexpr_value);
 
-        (*this).stack_range = optional::<StackRange>::new();
+        (*this).stack_range = optional::new();
+        rt::dcheck!(Type::dyn_is_constexpr(type_));
     }
 
     #[inline]
@@ -2376,7 +2377,8 @@ impl VisitResult {
         (*this).type_ = type_;
         (*this).constexpr_value = OptionalStringBasicString::new();
 
-        (*this).stack_range = optional::<StackRange>::from_v_ref(stack_range);
+        (*this).stack_range = optional::from_value_ref(stack_range);
+        rt::dcheck!(!Type::dyn_is_constexpr(type_));
     }
 
     #[inline]
@@ -2389,16 +2391,14 @@ impl VisitResult {
 
     #[inline]
     pub unsafe fn stack_range(this: *const Self) -> *const StackRange {
-        optional::<StackRange>::deref_2(&raw const (*this).stack_range)
+        optional::deref_2(&raw const (*this).stack_range)
     }
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, new_type: *const Type) { (*this).type_ = new_type; }
 
     #[inline]
-    pub unsafe fn is_on_stack(this: *const Self) -> bool {
-        !eq_x::<optional<StackRange>>(&raw const (*this).stack_range, NULLOPT)
-    }
+    pub unsafe fn is_on_stack(this: *const Self) -> bool { !eq_optional(&raw const (*this).stack_range, NULLOPT) }
 
     #[inline]
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
@@ -2433,16 +2433,12 @@ impl VisitResultVector {
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            base: vector::<VisitResult, allocator<VisitResult>>::new_move(
-                other as *mut vector<VisitResult, allocator<VisitResult>>,
-            ),
-        }
+        Self { base: vector::new_move(other as *mut vector<VisitResult, allocator<VisitResult>>) }
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::<VisitResult, allocator<VisitResult>>::assign_move_vector(
+        vector::assign_move_vector(
             this as *mut vector<VisitResult, allocator<VisitResult>>,
             other as *mut vector<VisitResult, allocator<VisitResult>>,
         );
@@ -2451,13 +2447,11 @@ impl VisitResultVector {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<VisitResult, allocator<VisitResult>>::destroy_4(
-            this as *mut vector<VisitResult, allocator<VisitResult>>,
-        );
+        vector::destroy_4(this as *mut vector<VisitResult, allocator<VisitResult>>);
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: vector::<VisitResult, allocator<VisitResult>>::new() } }
+    pub unsafe fn new() -> Self { Self { base: vector::new() } }
 
     #[inline]
     pub unsafe fn from_visit_result(init: initializer_list<VisitResult>) -> Self {
@@ -2469,16 +2463,10 @@ impl VisitResultVector {
         *ret = TypeVector::new();
         let _result = rt::guard(ret);
         for visit_result in rt::each(
-            vector::<VisitResult, allocator<VisitResult>>::begin(
-                this as *const vector<VisitResult, allocator<VisitResult>>,
-            )
-            .__i,
-            vector::<VisitResult, allocator<VisitResult>>::end(
-                this as *const vector<VisitResult, allocator<VisitResult>>,
-            )
-            .__i,
+            vector::begin(this as *const vector<VisitResult, allocator<VisitResult>>).__i,
+            vector::end(this as *const vector<VisitResult, allocator<VisitResult>>).__i,
         ) {
-            TypeVector::push_back_move_7(ret, VisitResult::type_(visit_result));
+            TypeVector::push_back_move_6(ret, VisitResult::type_(visit_result));
         }
         core::mem::forget(_result);
     }
@@ -2513,7 +2501,7 @@ impl LabelDeclaration {
 
 rt::forward!(LabelDeclaration as NewWithZone<*const LabelDeclaration, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(LabelDeclaration as NewWithZone<*mut LabelDeclaration, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(LabelDeclaration as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(LabelDeclaration as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for LabelDeclaration {
     #[inline(always)]
@@ -2543,7 +2531,7 @@ impl ParameterTypes {
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        TypeVector::assign_x_2(&raw mut (*this).types, &raw const (*other).types);
+        TypeVector::assign_value_2(&raw mut (*this).types, &raw const (*other).types);
         (*this).var_args = (*other).var_args;
         this
     }
@@ -2617,9 +2605,9 @@ impl Signature {
     }
 }
 
-rt::forward!(Signature as ConstructMove<*const Signature, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(Signature as ConstructMove<*mut Signature, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(Signature as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Signature as Ctor<*const Signature, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(Signature as Ctor<*mut Signature, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(Signature as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl Signature {
     #[inline]
@@ -2704,7 +2692,7 @@ impl Type {
 
         (*this).id = TypeOracle::fresh_type_id();
         MaybeSpecializationKey::construct_copy(&raw mut (*this).specialized_from, specialized_from);
-        (*this).constexpr_version = std::ptr::null::<Self>();
+        (*this).constexpr_version = ptr::null();
     }
 
     /// Default rendering for error messages etc.
@@ -2743,10 +2731,8 @@ impl Type {
                 SetStringString::begin_mut(&raw mut (*(this as *mut Self)).aliases);
             let end: __tree_const_iterator<string, *mut __tree_node<string, string>> =
                 SetStringString::end_mut(&raw mut (*(this as *mut Self)).aliases);
-            while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin, end) {
-                let alias: *const string = __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<
-                    string,
-                >(&raw const begin);
+            while ne_tree_const_iterator(begin, end) {
+                let alias: *const string = __tree_const_iterator::deref::<string>(&raw const begin);
                 if i == 0 {
                     print_str(
                         print_string((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, alias),
@@ -2764,7 +2750,7 @@ impl Type {
                     );
                 }
                 i = i.wrapping_add(1);
-                __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin);
+                __tree_const_iterator::inc(&raw mut begin);
             }
         }
         print_str((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c")".as_ptr());
@@ -2821,7 +2807,7 @@ impl Type {
         match kind {
             HandleKind::Indirect => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"Handle<".as_ptr(), type_name);
@@ -2832,7 +2818,7 @@ impl Type {
             }
             HandleKind::Direct => {
                 rt::temp!(t, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"DirectHandle<".as_ptr(), type_name);
@@ -2848,7 +2834,7 @@ impl Type {
     /// where the C++ type of a Torque object is required.
     pub unsafe fn handlified_cpp_type_name(ret: *mut string, this: *const Self, kind: HandleKind) {
         if Self::dyn_is_subtype_of(this, TypeOracle::get_smi_type()) {
-            *ret = string::with_s(c"int".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"int".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if Self::dyn_is_subtype_of(this, TypeOracle::get_tagged_type()) {
@@ -2866,14 +2852,14 @@ impl Type {
 
     pub unsafe fn tagglified_cpp_type_name(ret: *mut string, this: *const Self) {
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_smi_type())) {
-            *ret = string::with_s(c"int".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"int".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_tagged_type())) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str(t_2.p(), c"Tagged<".as_ptr(), {
@@ -2917,7 +2903,7 @@ impl Type {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
-                error_i8_6::<7, *mut string, 38, string>(
+                error::<string, _, *mut string, _>(
                     t_2.p(),
                     rt::literal(b"Type '\0"),
                     {
@@ -2928,7 +2914,7 @@ impl Type {
                 );
                 t_2.live();
             }
-            *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         rt::ok!(Self::get_generated_type_name(ret, constexpr_version));
@@ -2939,7 +2925,7 @@ impl Type {
         while !t.is_null() {
             let class_type: *const ClassType = ClassType::dynamic_cast(t as *const TypeBase);
             if !class_type.is_null() {
-                return optional::from_v(class_type);
+                return optional::from_value(class_type);
             }
             t = Self::parent(t);
         }
@@ -2951,7 +2937,7 @@ impl Type {
         while !t.is_null() {
             let struct_type: *const StructType = StructType::dynamic_cast(t as *const TypeBase);
             if !struct_type.is_null() {
-                return optional::from_v(struct_type);
+                return optional::from_value(struct_type);
             }
             t = Self::parent(t);
         }
@@ -2963,7 +2949,7 @@ impl Type {
         while !t.is_null() {
             let aggregate_type: *const AggregateType = AggregateType::dynamic_cast(t as *const TypeBase);
             if !aggregate_type.is_null() {
-                return optional::from_v(aggregate_type);
+                return optional::from_value(aggregate_type);
             }
             t = Self::parent(t);
         }
@@ -2997,14 +2983,14 @@ impl Type {
             rt::temp!(t_2, string);
             rt::temp!(t_6, string);
             {
-                report_error::<*mut string, string>({
-                    add_str_string(
+                report_error_with_arg::<string, *mut string>({
+                    add_string(
                         t_6.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_2.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_3.p(),
                                         {
                                             add_str(t_4.p(), c"types ".as_ptr(), {
@@ -3057,7 +3043,7 @@ impl Type {
             {
                 rt::temp!(t, string);
                 {
-                    report_error_i8_5::<38, *mut string, 41, string>(
+                    report_error::<string, _, *mut string, _>(
                         rt::literal(b"Generated type is required for type '\0"),
                         {
                             rt::ok!(Self::to_string(t.p(), this));
@@ -3079,7 +3065,7 @@ impl Type {
             {
                 rt::temp!(t, string);
                 {
-                    report_error_i8_5::<44, *mut string, 41, string>(
+                    report_error::<string, _, *mut string, _>(
                         rt::literal(b"Generated TNode type is required for type '\0"),
                         {
                             rt::ok!(Self::to_string(t.p(), this));
@@ -3103,16 +3089,17 @@ impl AbstractType {
         let mut type_wrapped_in_lazy: optional<*const Type> =
             Type::match_unary_generic(this as *const Type, rt::ok!(TypeOracle::get_lazy_generic()));
         if type_wrapped_in_lazy.to_bool() {
+            rt::dcheck!(!Self::is_constexpr(this));
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str(t_2.p(), c"std::function<".as_ptr(), {
                             rt::ok!(Type::get_generated_type_name(
                                 t.p(),
-                                *optional::<*const Type>::deref_mut(&raw mut type_wrapped_in_lazy)
+                                *optional::deref_mut(&raw mut type_wrapped_in_lazy)
                             ));
                             t.live()
                         });
@@ -3132,7 +3119,7 @@ impl AbstractType {
             if Self::is_constexpr(this) {
                 *ret = string::new_copy(&raw const (*this).generated_type);
             } else {
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str_copy(t.p(), c"TNode<".as_ptr(), &raw const (*this).generated_type);
@@ -3162,20 +3149,18 @@ impl AbstractType {
             Type::match_unary_generic(this as *const Type, TypeOracle::get_weak_generic());
         if strong_type.to_bool() {
             let mut strong_runtime_types = rt::room!(vector<TypeChecker, allocator<TypeChecker>>);
-            Type::dyn_get_type_checkers(
-                &raw mut strong_runtime_types,
-                *optional::<*const Type>::deref_mut(&raw mut strong_type),
-            );
+            Type::dyn_get_type_checkers(&raw mut strong_runtime_types, *optional::deref_mut(&raw mut strong_type));
             let _strong_runtime_types = rt::guard(&raw mut strong_runtime_types);
-            *ret = vector::<TypeChecker, allocator<TypeChecker>>::new();
+            *ret = vector::new();
             let _result = rt::guard(ret);
             for type_ in rt::each(
-                vector::<TypeChecker, allocator<TypeChecker>>::begin_mut(&raw mut strong_runtime_types).__i,
-                vector::<TypeChecker, allocator<TypeChecker>>::end_mut(&raw mut strong_runtime_types).__i,
+                vector::begin_mut(&raw mut strong_runtime_types).__i,
+                vector::end_mut(&raw mut strong_runtime_types).__i,
             ) {
                 // Generic parameter in Weak<T> should have already been checked to
                 // extend HeapObject, so it couldn't itself be another weak type.
-                vector::<TypeChecker, allocator<TypeChecker>>::push_back_move_8(
+                // DCHECK(type.weak_ref_to.empty());
+                vector::push_back_move_7(
                     ret,
                     &mut rt::scoped(TypeChecker {
                         type_: string::new_copy(&raw const type_name),
@@ -3188,12 +3173,12 @@ impl AbstractType {
             return;
         }
         *ret = {
-            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_3(initializer_list::<
+            vector::<TypeChecker, allocator<TypeChecker>>::from_initializer_list_initializer_list_2(initializer_list::<
                 TypeChecker,
             >::of(
                 &rt::scoped([TypeChecker {
                     type_: string::new_copy(&raw const type_name),
-                    weak_ref_to: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                    weak_ref_to: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
                 }])
                 .0,
             ))
@@ -3272,10 +3257,8 @@ impl UnionType {
                 SetType::begin(&raw const (*this).types);
             let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
                 SetType::end(&raw const (*this).types);
-            while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-                let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                    *const Type,
-                >(&raw const begin);
+            while ne_tree_const_iterator(begin, end) {
+                let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
                 if !first {
                     print_str(
                         (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -3284,7 +3267,7 @@ impl UnionType {
                 }
                 first = false;
                 rt::ok!(print_type((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, t));
-                __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+                __tree_const_iterator::inc(&raw mut begin);
             }
         }
         print_str((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c")".as_ptr());
@@ -3300,10 +3283,8 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if !first {
                 print_str((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"_OR_".as_ptr());
             }
@@ -3315,7 +3296,7 @@ impl UnionType {
                     t_2.live()
                 });
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         stringstream::str(ret, result);
     }
@@ -3327,23 +3308,21 @@ impl UnionType {
                 SetType::begin(range);
             let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
                 SetType::end(range);
-            while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-                let u = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                    *const Type,
-                >(&raw const begin);
+            while ne_tree_const_iterator(begin, end) {
+                let u = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
                 {
                     rt::temp!(t_2, string);
-                    SetStringString::insert(names, {
+                    SetStringString::insert_string(names, {
                         rt::ok!(Type::get_generated_t_node_type_name(t_2.p(), u));
                         t_2.live()
                     });
                 }
-                __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+                __tree_const_iterator::inc(&raw mut begin);
             }
         } else {
             {
                 rt::temp!(t_2, string);
-                SetStringString::insert(names, {
+                SetStringString::insert_string(names, {
                     rt::ok!(Type::get_generated_t_node_type_name(t_2.p(), t));
                     t_2.live()
                 });
@@ -3357,15 +3336,13 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if !Type::dyn_is_subtype_of(t, rt::ok!(TypeOracle::get_tagged_type())) {
                 rt::ok!(Type::get_generated_t_node_type_name(ret, Type::parent(this as *const Type)));
                 return;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         rt::local!(simple_name, string);
         rt::ok!(Type::simple_name(simple_name, this as *const Type));
@@ -3397,12 +3374,10 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end_2: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin_2, end_2) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin_2);
+        while ne_tree_const_iterator(begin_2, end_2) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin_2);
             rt::ok!(Self::insert_generated_t_node_type_name(names, t));
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin_2);
+            __tree_const_iterator::inc(&raw mut begin_2);
         }
         rt::local!(result, stringstream);
         stringstream::construct(result);
@@ -3414,10 +3389,8 @@ impl UnionType {
                 SetStringString::begin_mut(names);
             let end_3: __tree_const_iterator<string, *mut __tree_node<string, string>> =
                 SetStringString::end_mut(names);
-            while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin_3, end_3) {
-                let name: *const string = __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<
-                    string,
-                >(&raw const begin_3);
+            while ne_tree_const_iterator(begin_3, end_3) {
+                let name: *const string = __tree_const_iterator::deref::<string>(&raw const begin_3);
                 if !first {
                     print_str(
                         (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -3426,7 +3399,7 @@ impl UnionType {
                 }
                 first = false;
                 print_string((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, name);
-                __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin_3);
+                __tree_const_iterator::inc(&raw mut begin_3);
             }
         }
         print_str((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c">".as_ptr());
@@ -3438,20 +3411,18 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if !Type::dyn_is_subtype_of(t, rt::ok!(TypeOracle::get_tagged_type())) {
                 rt::ok!(Type::dyn_get_runtime_type(ret, Type::parent(this as *const Type)));
                 return;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 ret,
                 {
                     add_str(t_2.p(), c"Tagged<".as_ptr(), {
@@ -3472,23 +3443,21 @@ impl UnionType {
                 SetType::begin(range);
             let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
                 SetType::end(range);
-            while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-                let u = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                    *const Type,
-                >(&raw const begin);
+            while ne_tree_const_iterator(begin, end) {
+                let u = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
                 {
                     rt::temp!(t_2, string);
-                    SetStringString::insert(names, {
+                    SetStringString::insert_string(names, {
                         rt::ok!(Type::dyn_get_constexpr_generated_type_name(t_2.p(), u));
                         t_2.live()
                     });
                 }
-                __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+                __tree_const_iterator::inc(&raw mut begin);
             }
         } else {
             {
                 rt::temp!(t_2, string);
-                SetStringString::insert(names, {
+                SetStringString::insert_string(names, {
                     rt::ok!(Type::dyn_get_constexpr_generated_type_name(t_2.p(), t));
                     t_2.live()
                 });
@@ -3502,15 +3471,13 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if !Type::dyn_is_subtype_of(t, rt::ok!(TypeOracle::get_tagged_type())) {
                 rt::ok!(Type::get_constexpr_generated_type_name(ret, this as *const Type));
                 return;
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         // Allow some aliased simple names to be used as-is.
         rt::local!(simple_name, string);
@@ -3544,12 +3511,10 @@ impl UnionType {
             SetType::begin(&raw const (*this).types);
         let end_2: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end(&raw const (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin_2, end_2) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin_2);
+        while ne_tree_const_iterator(begin_2, end_2) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin_2);
             rt::ok!(Self::insert_constexpr_generated_type_name(names, t));
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin_2);
+            __tree_const_iterator::inc(&raw mut begin_2);
         }
         rt::local!(result, stringstream);
         stringstream::construct(result);
@@ -3561,10 +3526,8 @@ impl UnionType {
                 SetStringString::begin_mut(names);
             let end_3: __tree_const_iterator<string, *mut __tree_node<string, string>> =
                 SetStringString::end_mut(names);
-            while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin_3, end_3) {
-                let name: *const string = __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<
-                    string,
-                >(&raw const begin_3);
+            while ne_tree_const_iterator(begin_3, end_3) {
+                let name: *const string = __tree_const_iterator::deref::<string>(&raw const begin_3);
                 if !first {
                     print_str(
                         (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
@@ -3573,7 +3536,7 @@ impl UnionType {
                 }
                 first = false;
                 print_string((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, name);
-                __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin_3);
+                __tree_const_iterator::inc(&raw mut begin_3);
             }
         }
         print_str((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c">".as_ptr());
@@ -3585,21 +3548,19 @@ impl UnionType {
     }
 
     pub unsafe fn recompute_parent(this: *mut Self) {
-        let mut parent: *const Type = std::ptr::null::<Type>();
+        let mut parent: *const Type = ptr::null();
         let mut begin: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::begin_mut(&raw mut (*this).types);
         let end: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::end_mut(&raw mut (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(begin, end) {
-            let t = *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<
-                *const Type,
-            >(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let t = *__tree_const_iterator::deref::<*const Type>(&raw const begin);
             if parent.is_null() {
                 parent = t;
             } else {
                 parent = rt::ok!(Type::common_supertype(parent, t));
             }
-            __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut begin);
+            __tree_const_iterator::inc(&raw mut begin);
         }
         Type::set_parent(this as *mut Type, parent);
     }
@@ -3607,23 +3568,18 @@ impl UnionType {
     pub unsafe fn subtract(this: *mut Self, t: *const Type) {
         let mut it: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
             SetType::begin_mut(&raw mut (*this).types);
-        while ne_tree_const_iterator::<*const Type, __tree_node<*const Type, *const Type>>(
-            it,
-            SetType::end_mut(&raw mut (*this).types),
-        ) {
-            if Type::dyn_is_subtype_of(
-                *__tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::deref::<*const Type>(
-                    &raw const it,
-                ),
-                t,
-            ) {
+        while ne_tree_const_iterator(it, SetType::end_mut(&raw mut (*this).types)) {
+            if Type::dyn_is_subtype_of(*__tree_const_iterator::deref::<*const Type>(&raw const it), t) {
                 it = SetType::erase_type(&raw mut (*this).types, it);
             } else {
-                __tree_const_iterator::<*const Type, *mut __tree_node<*const Type, *const Type>>::inc(&raw mut it);
+                __tree_const_iterator::inc(&raw mut it);
             }
         }
         if SetType::empty(&raw const (*this).types) {
-            SetType::insert(&raw mut (*this).types, &mut rt::ok!(TypeOracle::get_never_type()));
+            SetType::insert_move_3::<__tree_node<*const Type, *const Type>>(
+                &raw mut (*this).types,
+                &mut rt::ok!(TypeOracle::get_never_type()),
+            );
         }
         rt::ok!(Self::recompute_parent(this));
     }
@@ -3649,16 +3605,14 @@ impl BitFieldStructType {
     }
 
     pub unsafe fn lookup_field(this: *const Self, name: *const string) -> *const BitField {
-        for field in rt::each(
-            vector::<BitField, allocator<BitField>>::begin(&raw const (*this).fields).__i,
-            vector::<BitField, allocator<BitField>>::end(&raw const (*this).fields).__i,
-        ) {
+        for field in rt::each(vector::begin(&raw const (*this).fields).__i, vector::end(&raw const (*this).fields).__i)
+        {
             if crate::lib::string::eq(&raw const (*field).name_and_type.name, name) {
                 return field;
             }
         }
         {
-            report_error_i8_4::<24, *const string, *const string>(rt::literal(b"Couldn't find bitfield \0"), name);
+            report_error_2::<*const string, _, _>(rt::literal(b"Couldn't find bitfield \0"), name);
             return rt::nothing();
         }
     }
@@ -3674,18 +3628,12 @@ impl AggregateType {
         rt::local!(field_names, MapAggregateType);
         MapAggregateType::construct(field_names);
         let _field_names = rt::guard(field_names);
-        for aggregate_type in rt::values(
-            vector::<*const Self, allocator<*const Self>>::begin_mut(hierarchy).__i,
-            vector::<*const Self, allocator<*const Self>>::end_mut(hierarchy).__i,
-        ) {
+        for aggregate_type in rt::values(vector::begin_mut(hierarchy).__i, vector::end_mut(hierarchy).__i) {
             let range: *const vector<Field, allocator<Field>> = rt::ok!(Self::fields(aggregate_type));
-            for field in rt::each(
-                vector::<Field, allocator<Field>>::begin(range).__i,
-                vector::<Field, allocator<Field>>::end(range).__i,
-            ) {
+            for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
                 let field_name = &raw const (*field).name_and_type.name;
-                let i: MapIteratorAggregateType = MapAggregateType::find_mut_string_2(field_names, field_name);
-                if ne::<string, *const Self, TreeNodeAggregateType>(i, MapAggregateType::end_mut(field_names)) {
+                let i: MapIteratorAggregateType = MapAggregateType::find_mut_string(field_names, field_name);
+                if ne(i, MapAggregateType::end_mut(field_names)) {
                     rt::local!(current_source_position, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                     ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct_from_source_position(
                         current_source_position,
@@ -3694,7 +3642,7 @@ impl AggregateType {
                     let _current_source_position = rt::guard(current_source_position);
                     rt::scoped!(
                         string,
-                        aggregate_type_name = string::with_s(
+                        aggregate_type_name = string::with_value(
                             if TypeBase::is_class_type(aggregate_type as *const TypeBase) {
                                 c"class".as_ptr()
                             } else {
@@ -3705,15 +3653,7 @@ impl AggregateType {
                     );
                     if (*MapIteratorAggregateType::arrow(&raw const i)).second == this {
                         {
-                            report_error_3::<
-                                *mut string,
-                                *const [i8; 3],
-                                string,
-                                [i8; 35],
-                                *const string,
-                                *const [i8; 17],
-                                *const [i8; 17],
-                            >(
+                            report_error_with_6_args::<_, _, _, *const [i8; 17], string, _, _>(
                                 &raw mut aggregate_type_name,
                                 rt::literal(b" '\0"),
                                 Self::name(this),
@@ -3725,16 +3665,7 @@ impl AggregateType {
                         };
                     } else {
                         {
-                            report_error_2::<
-                                *mut string,
-                                *const [i8; 3],
-                                string,
-                                [i8; 35],
-                                string,
-                                [i8; 45],
-                                string,
-                                *const [i8; 2],
-                            >(
+                            report_error_with_8_args::<_, _, _, string, _, _, _, string>(
                                 &raw mut aggregate_type_name,
                                 rt::literal(b" '\0"),
                                 Self::name(this),
@@ -3748,7 +3679,7 @@ impl AggregateType {
                         };
                     }
                 }
-                *MapAggregateType::index_copy_string_2(field_names, field_name) = aggregate_type;
+                *MapAggregateType::index_copy_string_4(field_names, field_name) = aggregate_type;
             }
         }
     }
@@ -3757,21 +3688,18 @@ impl AggregateType {
         if !(*(this as *mut Self)).is_finalized {
             rt::ok!(Self::finalize(this));
         }
-        *ret = vector::<*const Self, allocator<*const Self>>::new();
+        *ret = vector::new();
         let _hierarchy = rt::guard(ret);
         let mut current_container_type = this;
         while !current_container_type.is_null() {
-            vector::<*const Self, allocator<*const Self>>::push_back_copy_5(ret, current_container_type);
+            vector::push_back_copy_4(ret, current_container_type);
             current_container_type = if TypeBase::is_class_type(current_container_type as *const TypeBase) {
                 ClassType::get_super_class(ClassType::cast(current_container_type as *const TypeBase))
             } else {
-                std::ptr::null::<ClassType>()
+                ptr::null::<ClassType>()
             } as *const Self;
         }
-        reverse_ptr_ptr___wrap_iter::<Self>(
-            vector::<*const Self, allocator<*const Self>>::begin_mut(ret),
-            vector::<*const Self, allocator<*const Self>>::end_mut(ret),
-        );
+        reverse_ptr___wrap_iter::<*const Self>(vector::begin_mut(ret), vector::end_mut(ret));
         core::mem::forget(_hierarchy);
     }
 
@@ -3779,10 +3707,8 @@ impl AggregateType {
         if !(*(this as *mut Self)).is_finalized {
             rt::ok!(Self::finalize(this));
         }
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(&raw const (*this).fields).__i,
-            vector::<Field, allocator<Field>>::end(&raw const (*this).fields).__i,
-        ) {
+        for field in rt::each(vector::begin(&raw const (*this).fields).__i, vector::end(&raw const (*this).fields).__i)
+        {
             if crate::lib::string::eq(&raw const (*field).name_and_type.name, name) {
                 return true;
             }
@@ -3799,10 +3725,8 @@ impl AggregateType {
 
     /// Use this lookup if you do not want to trigger finalization on this type.
     pub unsafe fn lookup_field_internal(this: *const Self, name: *const string) -> *const Field {
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(&raw const (*this).fields).__i,
-            vector::<Field, allocator<Field>>::end(&raw const (*this).fields).__i,
-        ) {
+        for field in rt::each(vector::begin(&raw const (*this).fields).__i, vector::end(&raw const (*this).fields).__i)
+        {
             if crate::lib::string::eq(&raw const (*field).name_and_type.name, name) {
                 return field;
             }
@@ -3817,7 +3741,7 @@ impl AggregateType {
         {
             rt::temp!(t, string);
             {
-                report_error_4::<10, *const string, 11, *mut string, string>(
+                report_error_4::<_, string, _, _, *mut string>(
                     rt::literal(b"no field \0"),
                     name,
                     rt::literal(b" found in \0"),
@@ -3851,7 +3775,7 @@ impl StructType {
             AggregateType::construct(
                 this as *mut AggregateType,
                 TypeBaseKind::StructType,
-                std::ptr::null::<Type>(),
+                ptr::null(),
                 nspace,
                 &raw const (*(*decl).base.name).value,
                 {
@@ -3865,7 +3789,7 @@ impl StructType {
         (*this).decl = decl;
         (*this).generated_type_name = string::new();
         let _part_2 = rt::part(&raw mut (*this).generated_type_name);
-        if bitand_4::<StructFlag, i32>((*decl).flags, StructFlag::Export).to_i32() != 0 {
+        if bitand_4((*decl).flags, StructFlag::Export).to_mask_type() != 0 {
             {
                 rt::temp!(t, string);
                 string::assign_move(&raw mut (*this).generated_type_name, {
@@ -3901,10 +3825,7 @@ impl StructType {
         let mut result: usize = 0;
         let range: *const vector<Field, allocator<Field>> =
             rt::ok!(AggregateType::fields(this as *const AggregateType));
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(range).__i,
-            vector::<Field, allocator<Field>>::end(range).__i,
-        ) {
+        for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             {
                 rt::temp!(t, TupleUsizeString);
                 result = result.wrapping_add(*get_usize({
@@ -3922,24 +3843,21 @@ impl StructType {
             <Flags<ClassificationFlag, i32>>::from_flag_classification_flag(ClassificationFlag::Empty);
         let range: *const vector<Field, allocator<Field>> =
             rt::ok!(AggregateType::fields(this as *const AggregateType));
-        for struct_field in rt::each(
-            vector::<Field, allocator<Field>>::begin(range).__i,
-            vector::<Field, allocator<Field>>::end(range).__i,
-        ) {
+        for struct_field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             let field_type = (*struct_field).name_and_type.type_;
             if Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_strong_tagged_type())) {
-                <Flags<ClassificationFlag, i32>>::bitor_assign(&raw mut result, ClassificationFlag::StrongTagged);
+                Flags::bitor_assign(&raw mut result, ClassificationFlag::StrongTagged);
             } else if Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_tagged_type())) {
-                <Flags<ClassificationFlag, i32>>::bitor_assign(&raw mut result, ClassificationFlag::WeakTagged);
+                Flags::bitor_assign(&raw mut result, ClassificationFlag::WeakTagged);
             } else {
                 let mut field_as_struct: optional<*const Self> = Type::struct_supertype(field_type);
                 if field_as_struct.to_bool() {
                     <Flags<ClassificationFlag, i32>>::bitor_assign_2(
                         &raw mut result,
-                        rt::ok!(Self::classify_contents(*optional::<*const Self>::deref_mut(&raw mut field_as_struct))),
+                        rt::ok!(Self::classify_contents(*optional::deref_mut(&raw mut field_as_struct))),
                     );
                 } else {
-                    <Flags<ClassificationFlag, i32>>::bitor_assign(&raw mut result, ClassificationFlag::Untagged);
+                    Flags::bitor_assign(&raw mut result, ClassificationFlag::Untagged);
                 }
             }
         }
@@ -3960,7 +3878,7 @@ impl Type {
         if (*MaybeSpecializationKey::arrow_mut_2(specialized_from)).generic
             == rt::ok!(TypeOracle::get_const_reference_generic())
         {
-            rt::ok!(to_string_type::<8>(
+            rt::ok!(to_string_type(
                 ret,
                 rt::literal(b"const &\0"),
                 *TypeVector::index_mut(
@@ -3973,7 +3891,7 @@ impl Type {
         if (*MaybeSpecializationKey::arrow_mut_2(specialized_from)).generic
             == rt::ok!(TypeOracle::get_mutable_reference_generic())
         {
-            rt::ok!(to_string_type::<2>(
+            rt::ok!(to_string_type(
                 ret,
                 rt::literal(b"&\0"),
                 *TypeVector::index_mut(
@@ -4020,6 +3938,7 @@ impl StructType {
 
 impl Type {
     pub unsafe fn match_unary_generic(type_: *const Self, generic: *mut GenericType) -> optional<*const Self> {
+        // DCHECK_EQ(generic->generic_parameters().size(), 1);
         if !MaybeSpecializationKey::to_bool(Self::get_specialized_from(type_)) {
             return optional::<*const Self>::from_nullopt_t_nullopt_t(NULLOPT);
         }
@@ -4028,7 +3947,7 @@ impl Type {
         if (*key).generic != generic || TypeVector::size(&raw const (*key).specialized_types) != 1 {
             return optional::<*const Self>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        optional::from_v_2(*TypeVector::index(&raw const (*key).specialized_types, 0))
+        optional::from_value_2(*TypeVector::index(&raw const (*key).specialized_types, 0))
     }
 }
 
@@ -4046,22 +3965,20 @@ impl AggregateType {
             result = vector::<*mut Method, allocator<*mut Method>>::new()
         );
         copy_if_method(
-            vector::<*mut Method, allocator<*mut Method>>::begin(&raw const (*this).methods),
-            vector::<*mut Method, allocator<*mut Method>>::end(&raw const (*this).methods),
-            back_inserter::<vector<*mut Method, allocator<*mut Method>>>(&raw mut result),
+            vector::begin(&raw const (*this).methods),
+            vector::end(&raw const (*this).methods),
+            back_inserter(&raw mut result),
             &mut rt::scoped(MethodsClosure { name: string::new_copy(name) }).0,
         );
-        if vector::<*mut Method, allocator<*mut Method>>::empty(&raw const result)
-            && !Type::parent(this as *const Type).is_null()
-        {
+        if vector::empty(&raw const result) && !Type::parent(this as *const Type).is_null() {
             let mut aggregate_parent: optional<*const Self> =
                 Type::aggregate_supertype(Type::parent(this as *const Type));
             if aggregate_parent.to_bool() {
-                rt::ok!(Self::methods(ret, *optional::<*const Self>::deref_mut(&raw mut aggregate_parent), name));
+                rt::ok!(Self::methods(ret, *optional::deref_mut(&raw mut aggregate_parent), name));
                 return;
             }
         }
-        *ret = vector::<*mut Method, allocator<*mut Method>>::new_move(&raw mut result);
+        *ret = vector::new_move(&raw mut result);
     }
 }
 
@@ -4143,7 +4060,7 @@ impl ClassType {
         (*this).decl = decl;
         (*this).alias = alias;
         (*this).own_instance_type = optional::<i32>::new_2();
-        (*this).instance_type_range = optional_2::<pair<i32, i32>, OptionalMoveBaseI32Pair>::new();
+        (*this).instance_type_range = optional_2::new();
     }
 
     pub unsafe fn get_generated_t_node_type_name_impl(ret: *mut string, this: *const Self) {
@@ -4157,7 +4074,7 @@ impl ClassType {
             if Type::is_constexpr(this as *const Type) {
                 rt::ok!(Type::get_generated_t_node_type_name(ret, this as *const Type));
             } else {
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str(t_2.p(), c"TNode<".as_ptr(), {
@@ -4203,13 +4120,13 @@ impl ClassType {
     }
 
     pub unsafe fn compute_all_fields(ret: *mut vector<Field, allocator<Field>>, this: *const Self) {
-        *ret = vector::<Field, allocator<Field>>::new();
+        *ret = vector::new();
         let _all_fields = rt::guard(ret);
         let super_class: *const Self = Self::get_super_class(this);
         if !super_class.is_null() {
             {
                 rt::temp!(t, vector<Field, allocator<Field>>);
-                vector::<Field, allocator<Field>>::assign_move_vector(ret, {
+                vector::assign_move_vector(ret, {
                     rt::ok!(Self::compute_all_fields(t.p(), super_class));
                     t.live()
                 });
@@ -4219,52 +4136,46 @@ impl ClassType {
             rt::ok!(AggregateType::fields(this as *const AggregateType));
         vector::<Field, allocator<Field>>::insert_copy_with_last_field(
             ret,
-            __wrap_iter::<*const Field>::from_ptr(vector::<Field, allocator<Field>>::end_mut(ret)),
-            vector::<Field, allocator<Field>>::begin(fields),
-            vector::<Field, allocator<Field>>::end(fields),
+            __wrap_iter::from_ptr(vector::end_mut(ret)),
+            vector::begin(fields),
+            vector::end(fields),
         );
         core::mem::forget(_all_fields);
     }
 
     pub unsafe fn compute_header_fields(ret: *mut vector<Field, allocator<Field>>, this: *const Self) {
-        *ret = vector::<Field, allocator<Field>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         {
             rt::local!(range, vector<Field, allocator<Field>>);
             Self::compute_all_fields(range, this);
             let _range = rt::guard(range);
-            for field in rt::each(
-                vector::<Field, allocator<Field>>::begin_mut(range).__i,
-                vector::<Field, allocator<Field>>::end_mut(range).__i,
-            ) {
-                if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index) && !(*field).index_is_constant
-                {
+            for field in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                if optional::to_bool_2(&raw const (*field).index) && !(*field).index_is_constant {
                     break;
                 }
                 // The header is allowed to end with an optional padding field of size 0.
-                vector::<Field, allocator<Field>>::push_back_move_8(ret, field);
+                // DCHECK(std::get<0>(field.get_field_size_information()) == 0 || *field.offset < header_size());
+                vector::push_back_move_7(ret, field);
             }
         }
         core::mem::forget(_result);
     }
 
     pub unsafe fn compute_array_fields(ret: *mut vector<Field, allocator<Field>>, this: *const Self) {
-        *ret = vector::<Field, allocator<Field>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         {
             rt::local!(range, vector<Field, allocator<Field>>);
             Self::compute_all_fields(range, this);
             let _range = rt::guard(range);
-            for field in rt::each(
-                vector::<Field, allocator<Field>>::begin_mut(range).__i,
-                vector::<Field, allocator<Field>>::end_mut(range).__i,
-            ) {
-                if !optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index) || (*field).index_is_constant
-                {
+            for field in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                if !optional::to_bool_2(&raw const (*field).index) || (*field).index_is_constant {
                     // The header is allowed to end with an optional padding field of size 0.
+                    // DCHECK(std::get<0>(field.get_field_size_information()) == 0 || *field.offset < header_size());
                     continue;
                 }
-                vector::<Field, allocator<Field>>::push_back_move_8(ret, field);
+                vector::push_back_move_7(ret, field);
             }
         }
         core::mem::forget(_result);
@@ -4278,15 +4189,16 @@ impl ClassType {
         own: optional<i32>,
         range: optional_2<pair<i32, i32>, OptionalMoveBaseI32Pair>,
     ) {
+        // DCHECK(!own_instance_type.has_value());
+        // DCHECK(!instance_type_range.has_value());
         (*(this as *mut Self)).own_instance_type = own;
-        optional_2::<pair<i32, i32>, OptionalMoveBaseI32Pair>::assign_optional(
-            &raw mut (*(this as *mut Self)).instance_type_range,
-            &raw const range,
-        );
+        optional_2::assign_optional(&raw mut (*(this as *mut Self)).instance_type_range, &raw const range);
     }
 
+    // DCHECK(GlobalContext::IsInstanceTypesInitialized());
     pub unsafe fn own_instance_type(this: *const Self) -> optional<i32> { (*(this as *mut Self)).own_instance_type }
 
+    // DCHECK(GlobalContext::IsInstanceTypesInitialized());
     pub unsafe fn instance_type_range(this: *const Self) -> optional_2<pair<i32, i32>, OptionalMoveBaseI32Pair> {
         (*(this as *mut Self)).instance_type_range
     }
@@ -4298,10 +4210,7 @@ pub unsafe fn compute_slot_kinds_helper(
     fields: *const vector<Field, allocator<Field>>,
 ) {
     let mut offset = start_offset;
-    for field in rt::each(
-        vector::<Field, allocator<Field>>::begin(fields).__i,
-        vector::<Field, allocator<Field>>::end(fields).__i,
-    ) {
+    for field in rt::each(vector::begin(fields).__i, vector::end(fields).__i) {
         let field_size: usize = {
             rt::temp!(t, TupleUsizeString);
             *get_usize({
@@ -4320,11 +4229,8 @@ pub unsafe fn compute_slot_kinds_helper(
             offset.wrapping_add(field_size).wrapping_add(TargetArchitecture::tagged_size()).wrapping_sub(1),
             TargetArchitecture::tagged_size(),
         );
-        while used_slots > vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::size(slots) {
-            vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::push_back_object_slot_kind(
-                slots,
-                ObjectSlotKind::NoPointer,
-            );
+        while used_slots > vector::size(slots) {
+            vector::push_back_move_6(slots, ObjectSlotKind::NoPointer);
         }
         let type_ = (*field).name_and_type.type_;
         let mut struct_type: optional<*const StructType> = Type::struct_supertype(type_);
@@ -4332,9 +4238,7 @@ pub unsafe fn compute_slot_kinds_helper(
             compute_slot_kinds_helper(
                 slots,
                 offset,
-                AggregateType::fields(
-                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-                ),
+                AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType),
             );
         } else {
             let mut kind = ObjectSlotKind::NoPointer;
@@ -4345,11 +4249,13 @@ pub unsafe fn compute_slot_kinds_helper(
                     kind = ObjectSlotKind::StrongPointer;
                 }
             } else if Type::dyn_is_subtype_of(type_, TypeOracle::get_tagged_type()) {
+                rt::dcheck!(!(*field).custom_weak_marking);
                 kind = ObjectSlotKind::MaybeObjectPointer;
             } else {
                 kind = ObjectSlotKind::NoPointer;
             }
-            *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::at_mut_2(slots, slot_index) = kind;
+            // DCHECK(slots->at(slot_index) == ObjectSlotKind::NoPointer);
+            *vector::at_mut_usize(slots, slot_index) = kind;
         }
         offset = offset.wrapping_add(field_size);
     }
@@ -4363,12 +4269,13 @@ impl ClassType {
         ret: *mut vector<ObjectSlotKind, allocator<ObjectSlotKind>>,
         this: *const Self,
     ) {
-        *ret = vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::new();
+        *ret = vector::new();
         let _result = rt::guard(ret);
         rt::local!(header_fields, vector<Field, allocator<Field>>);
         Self::compute_header_fields(header_fields, this);
         let _header_fields = rt::guard(header_fields);
         compute_slot_kinds_helper(ret, 0, header_fields);
+        // DCHECK_EQ(std::ceil(static_cast<double>(header_size()) / TargetArchitecture::tagged_size()), result.size());
         core::mem::forget(_result);
     }
 
@@ -4381,38 +4288,33 @@ impl ClassType {
                 t.live()
             });
         }
-        if vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::empty(&raw const kinds) {
+        if vector::empty(&raw const kinds) {
             return optional::<ObjectSlotKind>::from_nullopt_t_object_slot_kind(NULLOPT);
         }
         sort::<
             __wrap_iter<*mut ObjectSlotKind>,
             *mut ObjectSlotKind,
+            _,
             __unwrap_iter_impl<__wrap_iter<*mut ObjectSlotKind>>,
-        >(
-            vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::begin_mut(&raw mut kinds),
-            vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::end_mut(&raw mut kinds),
-        );
-        if *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::front_mut(&raw mut kinds)
-            == *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::back_mut(&raw mut kinds)
+        >(vector::begin_mut(&raw mut kinds), vector::end_mut(&raw mut kinds));
+        if *vector::front_mut(&raw mut kinds)
+            == *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::back_mut_object_slot_kind(&raw mut kinds)
         {
-            return optional::from_v_ref(*vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::front_mut(
-                &raw mut kinds,
-            ));
+            return optional::from_value_ref(*vector::front_mut(&raw mut kinds));
         }
-        if matches!(
-            *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::front_mut(&raw mut kinds),
-            ObjectSlotKind::StrongPointer
-        ) && matches!(
-            *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::back_mut(&raw mut kinds),
-            ObjectSlotKind::MaybeObjectPointer
-        ) {
-            return optional::from_v(ObjectSlotKind::MaybeObjectPointer);
+        if matches!(*vector::front_mut(&raw mut kinds), ObjectSlotKind::StrongPointer)
+            && matches!(
+                *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::back_mut_object_slot_kind(&raw mut kinds),
+                ObjectSlotKind::MaybeObjectPointer
+            )
+        {
+            return optional::from_value(ObjectSlotKind::MaybeObjectPointer);
         }
         {
             rt::temp!(t, MessageBuilder);
             {
                 MessageBuilder::throw({
-                    error::<*const [i8; 66], *const [i8; 66]>(
+                    error_with_arg::<*const [i8; 66], _>(
                         t.p(),
                         rt::literal(b"Array fields mix types with different GC visitation requirements.\0"),
                     );
@@ -4427,17 +4329,16 @@ impl ClassType {
         rt::local!(header_slot_kinds, vector<ObjectSlotKind, allocator<ObjectSlotKind>>);
         Self::compute_header_slot_kinds(header_slot_kinds, this);
         let _header_slot_kinds = rt::guard(header_slot_kinds);
-        for i in 1..vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::size(header_slot_kinds) {
-            if !matches!(
-                *vector::<ObjectSlotKind, allocator<ObjectSlotKind>>::index(header_slot_kinds, i),
-                ObjectSlotKind::NoPointer
-            ) {
+        // DCHECK_GE(header_slot_kinds.size(), 1);
+        // DCHECK_EQ(compute_header_fields()[0].name_and_type.type, TypeOracle::GetMapType());
+        for i in 1..vector::size(header_slot_kinds) {
+            if !matches!(*vector::index(header_slot_kinds, i), ObjectSlotKind::NoPointer) {
                 return false;
             }
         }
         let mut slot: optional<ObjectSlotKind> = Self::compute_array_slot_kind(this);
         if slot.to_bool() {
-            if !matches!(*optional::<ObjectSlotKind>::deref_mut(&raw mut slot), ObjectSlotKind::NoPointer) {
+            if !matches!(*optional::deref_mut(&raw mut slot), ObjectSlotKind::NoPointer) {
                 return false;
             }
         }
@@ -4445,11 +4346,12 @@ impl ClassType {
     }
 
     pub unsafe fn has_dynamic_indexed_fields_including_in_parents(this: *const Self) -> bool {
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(&raw const (*this).base.fields).__i,
-            vector::<Field, allocator<Field>>::end(&raw const (*this).base.fields).__i,
-        ) {
-            if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) && !(*field).index_is_constant {
+        for field in
+            rt::each(vector::begin(&raw const (*this).base.fields).__i, vector::end(&raw const (*this).base.fields).__i)
+        {
+            if __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+                && !(*field).index_is_constant
+            {
                 return true;
             }
         }
@@ -4462,25 +4364,21 @@ impl ClassType {
 
     pub unsafe fn get_field_preceding(this: *const Self, field_index: usize) -> *const Field {
         if field_index > 0 {
-            return vector::<Field, allocator<Field>>::index(&raw const (*this).base.fields, field_index - 1);
+            return vector::index(&raw const (*this).base.fields, field_index - 1);
         }
         let parent: *const Self = Self::get_super_class(this);
         if !parent.is_null() {
-            return Self::get_field_preceding(
-                parent,
-                vector::<Field, allocator<Field>>::size(&raw const (*parent).base.fields),
-            );
+            return Self::get_field_preceding(parent, vector::size(&raw const (*parent).base.fields));
         }
-        std::ptr::null::<Field>()
+        ptr::null()
     }
 
     /// Given that the field exists in this class or a superclass, returns the
     /// specific class that declared the field.
     pub unsafe fn get_class_declaring_field(this: *const Self, f: *const Field) -> *const Self {
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(&raw const (*this).base.fields).__i,
-            vector::<Field, allocator<Field>>::end(&raw const (*this).base.fields).__i,
-        ) {
+        for field in
+            rt::each(vector::begin(&raw const (*this).base.fields).__i, vector::end(&raw const (*this).base.fields).__i)
+        {
             if crate::lib::string::eq(&raw const (*f).name_and_type.name, &raw const (*field).name_and_type.name) {
                 return this;
             }
@@ -4493,7 +4391,7 @@ impl ClassType {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add(
+            add_string_string(
                 ret,
                 {
                     add_str_copy(t.p(), c"FieldSlice".as_ptr(), AggregateType::name(declarer as *const AggregateType));
@@ -4516,20 +4414,15 @@ impl ClassType {
         // For each field, construct AST snippets that implement a CSA accessor
         // function. The implementation iterator will turn the snippets into code.
         let mut field_index: usize = 0;
-        while field_index < vector::<Field, allocator<Field>>::size(&raw const (*this).base.fields) {
+        while field_index < vector::size(&raw const (*this).base.fields) {
             'next: {
-                let field: *mut Field =
-                    vector::<Field, allocator<Field>>::index_mut(&raw mut (*this).base.fields, field_index);
+                let field: *mut Field = vector::index_mut(&raw mut (*this).base.fields, field_index);
                 if (*field).name_and_type.type_ == rt::ok!(TypeOracle::get_void_type()) {
                     break 'next;
                 }
-                at_or_after_dynamic_indexed_field =
-                    at_or_after_dynamic_indexed_field
-                        || (__optional_storage_base::<
-                            ClassFieldIndexInfo,
-                            OptionalDestructBaseTrue<ClassFieldIndexInfo>,
-                        >::has_value_2(&raw const (*field).index.base.base.base.base.base)
-                            && !(*field).index_is_constant);
+                at_or_after_dynamic_indexed_field = at_or_after_dynamic_indexed_field
+                    || (__optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+                        && !(*field).index_is_constant);
                 rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                 ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                     position_activator,
@@ -4537,35 +4430,44 @@ impl ClassType {
                 );
                 let _position_activator = rt::guard(position_activator);
                 let parameter: *mut IdentifierExpression = make_identifier_expression(
-                    &mut rt::scoped(string::with_s(c"o".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(c"o".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
                 let index: *mut IdentifierExpression = make_identifier_expression(
-                    &mut rt::scoped(string::with_s(c"i".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(c"i".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 );
                 rt::local!(camel_field_name, string);
                 camelify_string(camel_field_name, &raw const (*field).name_and_type.name);
                 let _camel_field_name = rt::guard(camel_field_name);
-                if at_or_after_dynamic_indexed_field || __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) {
-                    if !__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) {
+                if at_or_after_dynamic_indexed_field
+                    || __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+                {
+                    if !__optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base) {
                         // There's no fundamental reason we couldn't generate functions to get
                         // references instead of slices, but it's not yet implemented.
-                        { report_error::<*const [i8; 67], *const [i8; 67]>(rt::literal(b"Torque doesn't yet support non-indexed fields after indexed fields\0")); return rt::nothing() };
+                        {
+                            report_error_with_arg::<*const [i8; 67], _>(rt::literal(
+                                b"Torque doesn't yet support non-indexed fields after indexed fields\0",
+                            ));
+                            return rt::nothing();
+                        };
                     }
                     rt::ok!(Self::generate_slice_accessor(this, field_index));
                 }
                 // For now, only generate indexed accessors for simple types
-                if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*field).index.base.base.base.base.base) && TypeBase::is_struct_type((*field).name_and_type.type_ as *const TypeBase) {
+                if __optional_storage_base::has_value_2(&raw const (*field).index.base.base.base.base.base)
+                    && TypeBase::is_struct_type((*field).name_and_type.type_ as *const TypeBase)
+                {
                     break 'next;
                 }
                 // An explicit index is only used for indexed fields not marked as optional.
                 // Optional fields implicitly load or store item zero.
-                let use_index = optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*field).index)
-                    && !(*optional::<ClassFieldIndexInfo>::arrow_mut(&raw mut (*field).index)).optional;
+                let use_index = optional::to_bool_2(&raw const (*field).index)
+                    && !(*optional::arrow_mut(&raw mut (*field).index)).optional;
                 // Load accessor
                 let mut load_macro_name = rt::room!(string);
                 {
                     rt::temp!(t, string);
-                    add_copy(
+                    add_string_string_copy(
                         &raw mut load_macro_name,
                         {
                             add_str_copy(t.p(), c"Load".as_ptr(), AggregateType::name(this as *const AggregateType));
@@ -4578,17 +4480,17 @@ impl ClassType {
                 rt::local!(load_signature, Signature);
                 Signature::construct(load_signature);
                 let _load_signature = rt::guard(load_signature);
-                NameVector::push_back_move_7(
+                NameVector::push_back_move_6(
                     &raw mut (*load_signature).parameter_names,
                     make_node_identifier_str(c"o".as_ptr()),
                 );
-                TypeVector::push_back_move_7(&raw mut (*load_signature).parameter_types.types, this as *const Type);
+                TypeVector::push_back_move_6(&raw mut (*load_signature).parameter_types.types, this as *const Type);
                 if use_index {
-                    NameVector::push_back_move_7(
+                    NameVector::push_back_move_6(
                         &raw mut (*load_signature).parameter_names,
                         make_node_identifier_str(c"i".as_ptr()),
                     );
-                    TypeVector::push_back_move_7(
+                    TypeVector::push_back_move_6(
                         &raw mut (*load_signature).parameter_types.types,
                         rt::ok!(TypeOracle::get_int_ptr_type()),
                     );
@@ -4611,7 +4513,7 @@ impl ClassType {
                     true,
                     &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
                     load_signature,
-                    optional::<*mut Statement>::from_v_ref(load_body),
+                    optional::from_value_ref(load_body),
                     &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
                     true
                 ));
@@ -4622,12 +4524,12 @@ impl ClassType {
                 // Store accessor
                 if !(*field).const_qualified {
                     let value: *mut IdentifierExpression = make_identifier_expression(
-                        &mut rt::scoped(string::with_s(c"v".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_value(c"v".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                     );
                     let mut store_macro_name = rt::room!(string);
                     {
                         rt::temp!(t, string);
-                        add_copy(
+                        add_string_string_copy(
                             &raw mut store_macro_name,
                             {
                                 add_str_copy(
@@ -4644,29 +4546,29 @@ impl ClassType {
                     rt::local!(store_signature, Signature);
                     Signature::construct(store_signature);
                     let _store_signature = rt::guard(store_signature);
-                    NameVector::push_back_move_7(
+                    NameVector::push_back_move_6(
                         &raw mut (*store_signature).parameter_names,
                         make_node_identifier_str(c"o".as_ptr()),
                     );
-                    TypeVector::push_back_move_7(
+                    TypeVector::push_back_move_6(
                         &raw mut (*store_signature).parameter_types.types,
                         this as *const Type,
                     );
                     if use_index {
-                        NameVector::push_back_move_7(
+                        NameVector::push_back_move_6(
                             &raw mut (*store_signature).parameter_names,
                             make_node_identifier_str(c"i".as_ptr()),
                         );
-                        TypeVector::push_back_move_7(
+                        TypeVector::push_back_move_6(
                             &raw mut (*store_signature).parameter_types.types,
                             rt::ok!(TypeOracle::get_int_ptr_type()),
                         );
                     }
-                    NameVector::push_back_move_7(
+                    NameVector::push_back_move_6(
                         &raw mut (*store_signature).parameter_names,
                         make_node_identifier_str(c"v".as_ptr()),
                     );
-                    TypeVector::push_back_copy_5(
+                    TypeVector::push_back_copy_4(
                         &raw mut (*store_signature).parameter_types.types,
                         (*field).name_and_type.type_,
                     );
@@ -4692,7 +4594,7 @@ impl ClassType {
                         true,
                         &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
                         store_signature,
-                        optional::<*mut Statement>::from_v_ref(store_body),
+                        optional::from_value_ref(store_body),
                         &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
                         false
                     ));
@@ -4733,8 +4635,7 @@ impl ClassType {
         //                     o, "field_name")
         //   );
         // }
-        let field =
-            vector::<Field, allocator<Field>>::index_mut(&raw mut (*this).base.fields, field_index) as *const Field;
+        let field = vector::index_mut(&raw mut (*this).base.fields, field_index) as *const Field;
         rt::local!(macro_name, string);
         Self::get_slice_macro_name(macro_name, this, field);
         let _macro_name = rt::guard(macro_name);
@@ -4742,8 +4643,8 @@ impl ClassType {
         Signature::construct(signature);
         let _signature = rt::guard(signature);
         let parameter_identifier: *mut Identifier = make_node_identifier_str(c"o".as_ptr());
-        NameVector::push_back_copy_5(&raw mut (*signature).parameter_names, parameter_identifier);
-        TypeVector::push_back_move_7(&raw mut (*signature).parameter_types.types, this as *const Type);
+        NameVector::push_back_copy_4(&raw mut (*signature).parameter_names, parameter_identifier);
+        TypeVector::push_back_move_6(&raw mut (*signature).parameter_types.types, this as *const Type);
         (*signature).parameter_types.var_args = false;
         (*signature).return_type = if (*field).const_qualified {
             rt::ok!(TypeOracle::get_const_slice_type((*field).name_and_type.type_))
@@ -4757,11 +4658,12 @@ impl ClassType {
         let parameter: *mut IdentifierExpression = make_node_identifier_expression_identifier(parameter_identifier);
         let mut offset_expression: *mut Expression;
         if (*field).offset.base.base.base.base.base.has_value() {
-            offset_expression = make_node_integer_literal_expression(IntegerLiteral::new::<usize>(
-                *optional::<usize>::deref(&raw const (*field).offset),
-            )) as *mut Expression;
+            offset_expression =
+                make_node_integer_literal_expression(IntegerLiteral::new(*optional::deref(&raw const (*field).offset)))
+                    as *mut Expression;
         } else {
             let previous: *const Field = Self::get_field_preceding(this, field_index);
+            rt::dcheck!(!previous.is_null());
             let previous_slice_type: *const Type = if (*previous).const_qualified {
                 rt::ok!(TypeOracle::get_const_slice_type((*previous).name_and_type.type_))
             } else {
@@ -4779,33 +4681,34 @@ impl ClassType {
                 make_call_expression(
                     make_identifier_expression_vector(
                         {
-                            *t_2.p() = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
-                                initializer_list::<string>::of({
-                                    *t.p() = [string::with_s(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            *t_2.p() =
+                                vector::from_initializer_list_initializer_list_2(initializer_list::<string>::of({
+                                    *t.p() =
+                                        [string::with_value(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>))];
                                     t.live()
-                                }),
-                            );
+                                }));
                             t_2.live()
                         },
                         {
-                            *t_3.p() = string::with_s(c"%FieldSlice".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_3.p() = string::with_value(c"%FieldSlice".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            *t_4.p() = vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::from_initializer_list_ptr(initializer_list::of(&[make_node_precomputed_type_expression_class_type(this) as *mut TypeExpression, make_node_precomputed_type_expression_type(previous_slice_type) as *mut TypeExpression]));
+                            *t_4.p() = vector::from_initializer_list_ptr(initializer_list::of(&[
+                                make_node_precomputed_type_expression_class_type(this) as *mut TypeExpression,
+                                make_node_precomputed_type_expression_type(previous_slice_type) as *mut TypeExpression,
+                            ]));
                             t_4.live()
                         },
                     ),
                     {
-                        *t_6.p() = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list_ptr(
-                            initializer_list::of(&[
-                                parameter as *mut Expression,
-                                make_node_string_literal_expression({
-                                    string_literal_quote(t_5.p(), &raw const (*previous).name_and_type.name);
-                                    t_5.live()
-                                }) as *mut Expression,
-                            ]),
-                        );
+                        *t_6.p() = vector::from_initializer_list_ptr(initializer_list::of(&[
+                            parameter as *mut Expression,
+                            make_node_string_literal_expression({
+                                string_literal_quote(t_5.p(), &raw const (*previous).name_and_type.name);
+                                t_5.live()
+                            }) as *mut Expression,
+                        ]));
                         t_6.live()
                     },
                     {
@@ -4816,10 +4719,10 @@ impl ClassType {
             };
             // const previous = %FieldSlice<ClassName, MutableSlice<PType>>(o, "p");
             let define_previous = make_const_declaration_statement(
-                &mut rt::scoped(string::with_s(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 previous_expression,
             ) as *mut Statement;
-            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy_5(&raw mut statements, define_previous);
+            vector::push_back_copy_4(&raw mut statements, define_previous);
             // 4
             let mut previous_element_size: usize = 0;
             {
@@ -4829,7 +4732,7 @@ impl ClassType {
                     t.live()
                 });
                 tuple_2_4::<*mut usize, *const __ignore_type>::assign(
-                    &mut tie::<*mut usize, *const __ignore_type, tuple_2_4<*mut usize, *const __ignore_type>>(
+                    &mut tie_with_2_args::<_, *const __ignore_type, tuple_2_4<*mut usize, *const __ignore_type>>(
                         &raw mut previous_element_size,
                         IGNORE_STATIC.p(),
                     ),
@@ -4837,23 +4740,22 @@ impl ClassType {
                 );
             }
             let previous_element_size_expression =
-                make_node_integer_literal_expression(IntegerLiteral::new::<usize>(previous_element_size))
-                    as *mut Expression;
+                make_node_integer_literal_expression(IntegerLiteral::new(previous_element_size)) as *mut Expression;
             // previous.length
             let previous_length_expression = &raw mut (*make_field_access_expression(
                 make_identifier_expression(
-                    &mut rt::scoped(string::with_s(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 ) as *mut Expression,
-                &mut rt::scoped(string::with_s(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             ))
             .base
             .base;
             // previous.offset
             let previous_offset_expression = &raw mut (*make_field_access_expression(
                 make_identifier_expression(
-                    &mut rt::scoped(string::with_s(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_value(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 ) as *mut Expression,
-                &mut rt::scoped(string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             ))
             .base
             .base;
@@ -4861,7 +4763,7 @@ impl ClassType {
             // In contrast to the code used for allocation, we don't need overflow
             // checks here because we already know all the offsets fit into memory.
             offset_expression = make_call_expression_string(
-                &mut rt::scoped(string::with_s(c"*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"*".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list_ptr(
                     initializer_list::of(&[previous_element_size_expression, previous_length_expression]),
                 ))
@@ -4870,7 +4772,7 @@ impl ClassType {
             ) as *mut Expression;
             // previous.offset + 4 * previous.length
             offset_expression = make_call_expression_string(
-                &mut rt::scoped(string::with_s(c"+".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"+".as_ptr(), rt::zeroed!(allocator<i8>))).0,
                 &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list_ptr(
                     initializer_list::of(&[previous_offset_expression, offset_expression]),
                 ))
@@ -4890,38 +4792,31 @@ impl ClassType {
             make_call_expression(
                 make_identifier_expression_vector(
                     {
-                        *t_2.p() = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
-                            initializer_list::<string>::of({
-                                *t.p() = [string::with_s(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>))];
-                                t.live()
-                            }),
-                        );
+                        *t_2.p() = vector::from_initializer_list_initializer_list_2(initializer_list::<string>::of({
+                            *t.p() = [string::with_value(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            t.live()
+                        }));
                         t_2.live()
                     },
                     {
-                        *t_3.p() = string::with_s(c"%IndexedFieldLength".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_3.p() = string::with_value(c"%IndexedFieldLength".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     {
-                        *t_4.p() =
-                            vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::from_initializer_list_ptr(
-                                initializer_list::of(&[
-                                    make_node_precomputed_type_expression_class_type(this) as *mut TypeExpression
-                                ]),
-                            );
+                        *t_4.p() = vector::from_initializer_list_ptr(initializer_list::of(&[
+                            make_node_precomputed_type_expression_class_type(this) as *mut TypeExpression,
+                        ]));
                         t_4.live()
                     },
                 ),
                 {
-                    *t_6.p() = vector::<*mut Expression, allocator<*mut Expression>>::from_initializer_list_ptr(
-                        initializer_list::of(&[
-                            parameter as *mut Expression,
-                            make_node_string_literal_expression({
-                                string_literal_quote(t_5.p(), &raw const (*field).name_and_type.name);
-                                t_5.live()
-                            }) as *mut Expression,
-                        ]),
-                    );
+                    *t_6.p() = vector::from_initializer_list_ptr(initializer_list::of(&[
+                        parameter as *mut Expression,
+                        make_node_string_literal_expression({
+                            string_literal_quote(t_5.p(), &raw const (*field).name_and_type.name);
+                            t_5.live()
+                        }) as *mut Expression,
+                    ]));
                     t_6.live()
                 },
                 {
@@ -4937,17 +4832,17 @@ impl ClassType {
         //                   o, "field_name")
         // )
         let new_struct: *mut IdentifierExpression = make_identifier_expression_vector(
-            &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+            &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_s(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"torque_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"unsafe".as_ptr(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
             ))
             .0,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 if (*field).const_qualified { c"NewConstSlice".as_ptr() } else { c"NewMutableSlice".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             ))
@@ -4967,20 +4862,20 @@ impl ClassType {
             .0,
             &mut rt::scoped(NameVector::new()).0,
         ) as *mut Expression;
-        vector::<*mut Statement, allocator<*mut Statement>>::push_back_move_7(
+        vector::push_back_move_6(
             &raw mut statements,
             make_node_return_statement_expression(slice_expression) as *mut Statement,
         );
-        let block = make_node_vector_2::<bool, *mut Statement, BlockStatement>(
+        let block = make_node_vector_2::<BlockStatement, _, _>(
             /* deferred= */ false,
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_move(&raw mut statements)).0,
+            &mut rt::scoped(vector::new_move(&raw mut statements)).0,
         ) as *mut Statement;
         let macro_: *mut Macro = rt::ok!(Declarations::declare_macro(
             macro_name,
             true,
             &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
             signature,
-            optional::<*mut Statement>::from_v_ref(block),
+            optional::from_value_ref(block),
             &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
             true
         ));
@@ -5019,7 +4914,7 @@ impl ClassType {
                     t.live()
                 },
                 {
-                    *t_2.p() = string::with_s(c"test/".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_value(c"test/".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             )
@@ -5028,8 +4923,11 @@ impl ClassType {
             return Self::get_position(this).source;
         }
         SourceFileMap::get_source_id(
-            &rt::scoped(string::with_s(c"src/objects/torque-defined-classes.tq".as_ptr(), rt::zeroed!(allocator<i8>)))
-                .0,
+            &rt::scoped(string::with_value(
+                c"src/objects/torque-defined-classes.tq".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            ))
+            .0,
         )
     }
 }
@@ -5206,10 +5104,7 @@ pub unsafe fn project_struct_field(ret: *mut VisitResult, structure: *mut VisitR
     // Check constructor this super classes for fields.
     let type_ = *optional::<*const StructType>::deref_move(&mut Type::struct_supertype(VisitResult::type_(structure)));
     let fields: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(type_ as *const AggregateType));
-    for field in rt::each(
-        vector::<Field, allocator<Field>>::begin(fields).__i,
-        vector::<Field, allocator<Field>>::end(fields).__i,
-    ) {
+    for field in rt::each(vector::begin(fields).__i, vector::end(fields).__i) {
         let end: BottomOffset = begin.add(rt::ok!(lowered_slot_count((*field).name_and_type.type_)));
         if crate::lib::string::eq(&raw const (*field).name_and_type.name, fieldname) {
             VisitResult::construct_with_stack_range(ret, (*field).name_and_type.type_, StackRange::new(begin, end));
@@ -5218,7 +5113,7 @@ pub unsafe fn project_struct_field(ret: *mut VisitResult, structure: *mut VisitR
         begin = end;
     }
     {
-        report_error_i8_2::<9, *const string, 28, *const string, 2, *const string, *const string>(
+        report_error_i8::<*const string, *const string, _, *const string, _, _, _>(
             rt::literal(b"struct '\0"),
             AggregateType::name(type_ as *const AggregateType),
             rt::literal(b"' doesn't contain a field '\0"),
@@ -5238,17 +5133,13 @@ pub unsafe fn append_lowered_types(type_: *const Type, result: *mut TypeVector) 
     }
     let mut s: optional<*const StructType> = Type::struct_supertype(type_);
     if s.to_bool() {
-        let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(
-            *optional::<*const StructType>::deref_mut(&raw mut s) as *const AggregateType
-        ));
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(range).__i,
-            vector::<Field, allocator<Field>>::end(range).__i,
-        ) {
+        let range: *const vector<Field, allocator<Field>> =
+            rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut s) as *const AggregateType));
+        for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             rt::ok!(append_lowered_types((*field).name_and_type.type_, result));
         }
     } else {
-        TypeVector::push_back_copy_5(result, type_);
+        TypeVector::push_back_copy_4(result, type_);
     }
 }
 
@@ -5285,6 +5176,7 @@ pub unsafe fn lower_parameter_types_parameter_types(
     let _result = rt::guard(ret);
     let mut i: usize = TypeVector::size(&raw const (*parameter_types).types);
     while i < arg_count {
+        rt::dcheck!((*parameter_types).var_args);
         rt::ok!(append_lowered_types(rt::ok!(TypeOracle::get_object_type()), ret));
         i += 1;
     }
@@ -5327,7 +5219,7 @@ impl Field {
             {
                 MessageBuilder::throw(MessageBuilder::position(
                     {
-                        rt::ok!(error_i8_7::<16, Type, 25>(
+                        rt::ok!(error_i8_i8(
                             t.p(),
                             rt::literal(b"fields of type \0"),
                             (*this).name_and_type.type_,
@@ -5411,10 +5303,7 @@ impl StructType {
         let mut alignment_log_2: usize = 0;
         let range: *const vector<Field, allocator<Field>> =
             rt::ok!(AggregateType::fields(this as *const AggregateType));
-        for field in rt::each(
-            vector::<Field, allocator<Field>>::begin(range).__i,
-            vector::<Field, allocator<Field>>::end(range).__i,
-        ) {
+        for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
             alignment_log_2 = alignment_log_2.max(rt::ok!(Type::dyn_alignment_log2((*field).name_and_type.type_)));
         }
         alignment_log_2
@@ -5428,13 +5317,9 @@ impl Field {
         if struct_type.to_bool()
             && ne_struct_type(&raw const struct_type, &rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type()))
         {
-            let range: *const vector<Self, allocator<Self>> = rt::ok!(AggregateType::fields(
-                *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-            ));
-            for field in rt::each(
-                vector::<Self, allocator<Self>>::begin(range).__i,
-                vector::<Self, allocator<Self>>::end(range).__i,
-            ) {
+            let range: *const vector<Self, allocator<Self>> =
+                rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType));
+            for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
                 rt::ok!(Self::validate_alignment(field, at_offset));
                 let field_size: usize = {
                     rt::temp!(t, TupleUsizeString);
@@ -5456,7 +5341,7 @@ impl Field {
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error_i8::<7, *const string, 12, ResidueClass, 9, *mut usize, 15, *mut ResidueClass, usize>(
+                            error_3::<_, *mut ResidueClass, usize, _, _, _, _, *mut usize, _>(
                                 t_2.p(),
                                 rt::literal(b"field \0"),
                                 &raw const (*this).name_and_type.name,
@@ -5543,8 +5428,7 @@ pub unsafe fn size_of_(ret: *mut OptionalUsizeTuple, type_: *const Type) {
                 size = DOUBLE_SIZE as usize;
                 string::assign_str_2(&raw mut size_string, c"kDoubleSize".as_ptr());
             } else {
-                size =
-                    rt::ok!(StructType::packed_size(*optional::<*const StructType>::deref_mut(&raw mut struct_type)));
+                size = rt::ok!(StructType::packed_size(*optional::deref_mut(&raw mut struct_type)));
                 {
                     rt::temp!(t, string);
                     string::assign_move(&raw mut size_string, {
@@ -5560,8 +5444,8 @@ pub unsafe fn size_of_(ret: *mut OptionalUsizeTuple, type_: *const Type) {
     }
     *ret = {
         rt::temp!(t, TupleUsizeString);
-        OptionalUsizeTuple::from_v({
-            make_tuple_3::<TupleUsizeString, usize, *mut string, *mut usize, *mut string>(
+        OptionalUsizeTuple::from_value({
+            make_tuple_with_2_args_2::<*mut usize, *mut string, TupleUsizeString, _, _>(
                 t.p(),
                 size,
                 &raw mut size_string,
@@ -5609,10 +5493,8 @@ pub unsafe fn extract_simple_field_array_size(
 ) {
     let identifier: *mut IdentifierExpression = IdentifierExpression::dynamic_cast(array_size as *mut AstNode);
     if identifier.is_null()
-        || !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
-            &raw const (*identifier).generic_arguments,
-        )
-        || !vector::<string, allocator<string>>::empty(&raw const (*identifier).namespace_qualification)
+        || !vector::empty(&raw const (*identifier).generic_arguments)
+        || !vector::empty(&raw const (*identifier).namespace_qualification)
     {
         *ret = OptionalNameAndType::new();
         return;
@@ -5621,7 +5503,7 @@ pub unsafe fn extract_simple_field_array_size(
         *ret = OptionalNameAndType::new();
         return;
     }
-    *ret = OptionalNameAndType::from_v_3(
+    *ret = OptionalNameAndType::from_value_2(
         &raw const (*AggregateType::lookup_field(
             class_type as *const AggregateType,
             &raw const (*(*identifier).name).value,
@@ -5633,14 +5515,14 @@ pub unsafe fn extract_simple_field_array_size(
 impl Type {
     pub unsafe fn get_runtime_type(ret: *mut string, this: *const Self) {
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_smi_type())) {
-            *ret = string::with_s(c"Tagged<Smi>".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"Tagged<Smi>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_tagged_type())) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                add_str_string(
+                add_string(
                     ret,
                     {
                         add_str(t_2.p(), c"Tagged<".as_ptr(), {
@@ -5666,10 +5548,7 @@ impl Type {
             let mut first = true;
             {
                 rt::local!(range, TypeVector);
-                rt::ok!(lower_type(
-                    range,
-                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const Self
-                ));
+                rt::ok!(lower_type(range, *optional::deref_mut(&raw mut struct_type) as *const Self));
                 let _range = rt::guard(range);
                 for field_type in rt::values(TypeVector::begin_mut(range).__i, TypeVector::end_mut(range).__i) {
                     if !first {
@@ -5697,11 +5576,11 @@ impl Type {
 
     pub unsafe fn get_debug_type(ret: *mut string, this: *const Self) {
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_smi_type())) {
-            *ret = string::with_s(c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if Self::dyn_is_subtype_of(this, rt::ok!(TypeOracle::get_tagged_type())) {
-            *ret = string::with_s(c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"uintptr_t".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         let mut struct_type: optional<*const StructType> = Self::struct_supertype(this);
@@ -5716,10 +5595,7 @@ impl Type {
             let mut first = true;
             {
                 rt::local!(range, TypeVector);
-                rt::ok!(lower_type(
-                    range,
-                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const Self
-                ));
+                rt::ok!(lower_type(range, *optional::deref_mut(&raw mut struct_type) as *const Self));
                 let _range = rt::guard(range);
                 for field_type in rt::values(TypeVector::begin_mut(range).__i, TypeVector::end_mut(range).__i) {
                     if !first {

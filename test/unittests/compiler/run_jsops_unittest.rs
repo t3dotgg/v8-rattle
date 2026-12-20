@@ -4,6 +4,7 @@
 //
 // From test/unittests/compiler/run-jsops-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrRunJSOpsTestArrayLiteralTest, UniquePtrRunJSOpsTestBinopAddTest, UniquePtrRunJSOpsTestBinopAndTest,
     UniquePtrRunJSOpsTestBinopDivideTest, UniquePtrRunJSOpsTestBinopEqualTest,
@@ -29,7 +30,6 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
@@ -59,41 +59,41 @@ impl RunJSOpsTestBinopAddTest {
         FunctionTester::check_call_f64(t, 3.0, 1.0, 2.0);
         FunctionTester::check_call_f64(t, -11.0, -2.0, -9.0);
         FunctionTester::check_call_f64(t, -11.0, -1.5, -9.5);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"AB".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"A".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"AB".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"A".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"A11".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"A".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 11.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"A11".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"A".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 11.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"12B".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 12.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"12B".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 12.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"38".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"38".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"31".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"31".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3[object Object]".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3[object Object]".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
     }
 }
@@ -103,12 +103,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -126,11 +126,8 @@ pub unsafe fn start_test_info() {
                 15,
             ),
             UniquePtrRunJSOpsTestBinopAddTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopAddTest>,
-                    UniquePtrRunJSOpsTestBinopAddTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestBinopAddTest>::new_run_js_ops_test_binop_add_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopAddTest>(
+                    TestFactoryImpl::<RunJSOpsTestBinopAddTest>::new_run_js_ops_test_binop_add_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -165,7 +162,7 @@ pub struct RunJSOpsTestBinopAddTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_ADD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopAddTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopAddTestVtable {
             destroy: RunJSOpsTestBinopAddTest::destroy,
             delete: |p0| unsafe {
@@ -196,41 +193,41 @@ impl RunJSOpsTestBinopSubtractTest {
         );
         FunctionTester::check_call_f64(t, 3.0, 4.0, 1.0);
         FunctionTester::check_call_f64(t, 3.0, 4.5, 1.5);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, -9.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"0".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 9.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, -9.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"0".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 9.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, -9.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"9".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, -9.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"9".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
     }
 }
@@ -240,12 +237,12 @@ pub static RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_run_js_ops_test_binop_subtract_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopSubtract".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -263,10 +260,7 @@ pub unsafe fn start_run_js_ops_test_binop_subtract_test_test_info() {
                 30,
             ),
             UniquePtrRunJSOpsTestBinopSubtractTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopSubtractTest>,
-                    UniquePtrRunJSOpsTestBinopSubtractTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopSubtractTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopSubtractTest>::new_run_js_ops_test_binop_subtract_test(),
                 ))
                 .0,
@@ -302,7 +296,7 @@ pub struct RunJSOpsTestBinopSubtractTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopSubtractTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopSubtractTestVtable {
             destroy: RunJSOpsTestBinopSubtractTest::destroy,
             delete: |p0| unsafe {
@@ -333,41 +327,41 @@ impl RunJSOpsTestBinopMultiplyTest {
         );
         FunctionTester::check_call_f64(t, 6.0, 3.0, 2.0);
         FunctionTester::check_call_f64(t, 4.5, 2.0, 2.25);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.5)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2.25".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.5)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2.25".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
     }
 }
@@ -377,12 +371,12 @@ pub static RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_run_js_ops_test_binop_multiply_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopMultiply".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -400,10 +394,7 @@ pub unsafe fn start_run_js_ops_test_binop_multiply_test_test_info() {
                 43,
             ),
             UniquePtrRunJSOpsTestBinopMultiplyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopMultiplyTest>,
-                    UniquePtrRunJSOpsTestBinopMultiplyTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopMultiplyTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopMultiplyTest>::new_run_js_ops_test_binop_multiply_test(),
                 ))
                 .0,
@@ -439,7 +430,7 @@ pub struct RunJSOpsTestBinopMultiplyTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopMultiplyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopMultiplyTestVtable {
             destroy: RunJSOpsTestBinopMultiplyTest::destroy,
             delete: |p0| unsafe {
@@ -472,41 +463,41 @@ impl RunJSOpsTestBinopDivideTest {
         FunctionTester::check_call_f64(t, 2.1, 8.4, 4.0);
         FunctionTester::check_call_f64(t, f64::INFINITY, 8.0, 0.0);
         FunctionTester::check_call_f64(t, -f64::INFINITY, -8.0, 0.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
             FunctionTester::infinity(t),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"0".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"0".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
             FunctionTester::minus_infinity(t),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"-8".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"-8".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.5)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.5)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.5)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([2])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.5)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([2])".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
     }
 }
@@ -516,12 +507,12 @@ pub static RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_run_js_ops_test_binop_divide_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopDivide".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -539,10 +530,7 @@ pub unsafe fn start_run_js_ops_test_binop_divide_test_test_info() {
                 56,
             ),
             UniquePtrRunJSOpsTestBinopDivideTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopDivideTest>,
-                    UniquePtrRunJSOpsTestBinopDivideTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopDivideTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopDivideTest>::new_run_js_ops_test_binop_divide_test(),
                 ))
                 .0,
@@ -578,7 +566,7 @@ pub struct RunJSOpsTestBinopDivideTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopDivideTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopDivideTestVtable {
             destroy: RunJSOpsTestBinopDivideTest::destroy,
             delete: |p0| unsafe {
@@ -608,41 +596,41 @@ impl RunJSOpsTestBinopModulusTest {
             )
         );
         FunctionTester::check_call_f64(t, 3.0, 8.0, 5.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 5.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"5".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"5".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"B".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([2])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([2])".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
     }
 }
@@ -652,12 +640,12 @@ pub static RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_run_js_ops_test_binop_modulus_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopModulus".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -675,10 +663,7 @@ pub unsafe fn start_run_js_ops_test_binop_modulus_test_test_info() {
                 71,
             ),
             UniquePtrRunJSOpsTestBinopModulusTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopModulusTest>,
-                    UniquePtrRunJSOpsTestBinopModulusTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopModulusTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopModulusTest>::new_run_js_ops_test_binop_modulus_test(),
                 ))
                 .0,
@@ -714,7 +699,7 @@ pub struct RunJSOpsTestBinopModulusTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopModulusTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopModulusTestVtable {
             destroy: RunJSOpsTestBinopModulusTest::destroy,
             delete: |p0| unsafe {
@@ -744,17 +729,17 @@ impl RunJSOpsTestBinopShiftLeftTest {
             )
         );
         FunctionTester::check_call_f64(t, 4.0, 2.0, 1.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
         );
     }
 }
@@ -764,12 +749,12 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_run_js_ops_test_binop_shift_left_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopShiftLeft".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -787,10 +772,7 @@ pub unsafe fn start_run_js_ops_test_binop_shift_left_test_test_info() {
                 83,
             ),
             UniquePtrRunJSOpsTestBinopShiftLeftTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopShiftLeftTest>,
-                    UniquePtrRunJSOpsTestBinopShiftLeftTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopShiftLeftTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopShiftLeftTest>::new_run_js_ops_test_binop_shift_left_test(),
                 ))
                 .0,
@@ -827,7 +809,7 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_VTABLE: rt::Const<
     (rt::VTable<RunJSOpsTestBinopShiftLeftTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopShiftLeftTestVtable {
         destroy: RunJSOpsTestBinopShiftLeftTest::destroy,
         delete: |p0| unsafe {
@@ -858,17 +840,17 @@ impl RunJSOpsTestBinopShiftRightTest {
         );
         FunctionTester::check_call_f64(t, 4.0, 8.0, 1.0);
         FunctionTester::check_call_f64(t, -4.0, -8.0, 1.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
         );
     }
 }
@@ -878,12 +860,12 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_run_js_ops_test_binop_shift_right_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopShiftRight".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -901,10 +883,7 @@ pub unsafe fn start_run_js_ops_test_binop_shift_right_test_test_info() {
                 91,
             ),
             UniquePtrRunJSOpsTestBinopShiftRightTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopShiftRightTest>,
-                    UniquePtrRunJSOpsTestBinopShiftRightTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopShiftRightTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopShiftRightTest>::new_run_js_ops_test_binop_shift_right_test(),
                 ))
                 .0,
@@ -941,7 +920,7 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopShiftRightTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopShiftRightTestVtable {
         destroy: RunJSOpsTestBinopShiftRightTest::destroy,
         delete: |p0| unsafe {
@@ -972,17 +951,17 @@ impl RunJSOpsTestBinopShiftRightLogicalTest {
         );
         FunctionTester::check_call_f64(t, 4.0, 8.0, 1.0);
         FunctionTester::check_call_f64(t, 2147483644.0, -8.0, 1.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"1".as_ptr())),
         );
     }
 }
@@ -991,7 +970,7 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_js_ops_test_binop_shift_right_logical_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), UniquePtrRunJSOpsTestBinopShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopShiftRightLogicalTest>, UniquePtrRunJSOpsTestBinopShiftRightLogicalTest>(TestFactoryImpl::<RunJSOpsTestBinopShiftRightLogicalTest>::new_run_js_ops_test_binop_shift_right_logical_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopShiftRightLogical".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), UniquePtrRunJSOpsTestBinopShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopShiftRightLogicalTest>(TestFactoryImpl::<RunJSOpsTestBinopShiftRightLogicalTest>::new_run_js_ops_test_binop_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1023,7 +1002,7 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopShiftRightLogicalTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopShiftRightLogicalTestVtable {
         destroy: RunJSOpsTestBinopShiftRightLogicalTest::destroy,
         delete: |p0| unsafe {
@@ -1054,17 +1033,17 @@ impl RunJSOpsTestBinopAndTest {
         );
         FunctionTester::check_call_f64(t, 7.0, 7.0, 15.0);
         FunctionTester::check_call_f64(t, 7.0, 15.0, 7.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"15".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"15".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 15.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 15.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
         );
     }
 }
@@ -1074,12 +1053,12 @@ pub static RUN_JS_OPS_TEST_BINOP_AND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_run_js_ops_test_binop_and_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_AND_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1097,11 +1076,8 @@ pub unsafe fn start_run_js_ops_test_binop_and_test_test_info() {
                 109,
             ),
             UniquePtrRunJSOpsTestBinopAndTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopAndTest>,
-                    UniquePtrRunJSOpsTestBinopAndTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestBinopAndTest>::new_run_js_ops_test_binop_and_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopAndTest>(
+                    TestFactoryImpl::<RunJSOpsTestBinopAndTest>::new_run_js_ops_test_binop_and_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1136,7 +1112,7 @@ pub struct RunJSOpsTestBinopAndTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_AND_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopAndTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopAndTestVtable {
             destroy: RunJSOpsTestBinopAndTest::destroy,
             delete: |p0| unsafe {
@@ -1167,17 +1143,17 @@ impl RunJSOpsTestBinopOrTest {
         );
         FunctionTester::check_call_f64(t, 6.0, 4.0, 2.0);
         FunctionTester::check_call_f64(t, 6.0, 2.0, 4.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"2".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"4".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"4".as_ptr())),
         );
     }
 }
@@ -1187,12 +1163,12 @@ pub static RUN_JS_OPS_TEST_BINOP_OR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_run_js_ops_test_binop_or_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_OR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopOr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1210,12 +1186,10 @@ pub unsafe fn start_run_js_ops_test_binop_or_test_test_info() {
                 118,
             ),
             UniquePtrRunJSOpsTestBinopOrTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopOrTest>,
-                    UniquePtrRunJSOpsTestBinopOrTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestBinopOrTest>::new_run_js_ops_test_binop_or_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopOrTest>(TestFactoryImpl::<
+                    RunJSOpsTestBinopOrTest,
+                >::new_run_js_ops_test_binop_or_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -1249,7 +1223,7 @@ pub struct RunJSOpsTestBinopOrTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_OR_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopOrTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopOrTestVtable {
             destroy: RunJSOpsTestBinopOrTest::destroy,
             delete: |p0| unsafe {
@@ -1280,17 +1254,17 @@ impl RunJSOpsTestBinopXorTest {
         );
         FunctionTester::check_call_f64(t, 7.0, 15.0, 8.0);
         FunctionTester::check_call_f64(t, 7.0, 8.0, 15.0);
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 15.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 15.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"15".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"15".as_ptr())),
         );
     }
 }
@@ -1300,12 +1274,12 @@ pub static RUN_JS_OPS_TEST_BINOP_XOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_run_js_ops_test_binop_xor_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_XOR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopXor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1323,11 +1297,8 @@ pub unsafe fn start_run_js_ops_test_binop_xor_test_test_info() {
                 127,
             ),
             UniquePtrRunJSOpsTestBinopXorTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopXorTest>,
-                    UniquePtrRunJSOpsTestBinopXorTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestBinopXorTest>::new_run_js_ops_test_binop_xor_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopXorTest>(
+                    TestFactoryImpl::<RunJSOpsTestBinopXorTest>::new_run_js_ops_test_binop_xor_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -1362,7 +1333,7 @@ pub struct RunJSOpsTestBinopXorTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_XOR_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopXorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopXorTestVtable {
             destroy: RunJSOpsTestBinopXorTest::destroy,
             delete: |p0| unsafe {
@@ -1395,41 +1366,41 @@ impl RunJSOpsTestBinopStrictEqualTest {
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 7.1, 7.1);
         FunctionTester::check_false_f64(t, 7.1, 8.1);
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
         );
     }
 }
@@ -1439,12 +1410,12 @@ pub static RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_js_ops_test_binop_strict_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopStrictEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1462,10 +1433,7 @@ pub unsafe fn start_run_js_ops_test_binop_strict_equal_test_test_info() {
                 136,
             ),
             UniquePtrRunJSOpsTestBinopStrictEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopStrictEqualTest>,
-                    UniquePtrRunJSOpsTestBinopStrictEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopStrictEqualTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopStrictEqualTest>::new_run_js_ops_test_binop_strict_equal_test(),
                 ))
                 .0,
@@ -1502,7 +1470,7 @@ pub static RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopStrictEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopStrictEqualTestVtable {
         destroy: RunJSOpsTestBinopStrictEqualTest::destroy,
         delete: |p0| unsafe {
@@ -1535,31 +1503,31 @@ impl RunJSOpsTestBinopEqualTest {
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 7.1, 7.1);
         FunctionTester::check_false_f64(t, 7.1, 8.1);
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
         );
     }
 }
@@ -1569,12 +1537,12 @@ pub static RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_run_js_ops_test_binop_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1592,10 +1560,7 @@ pub unsafe fn start_run_js_ops_test_binop_equal_test_test_info() {
                 155,
             ),
             UniquePtrRunJSOpsTestBinopEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopEqualTest>,
-                    UniquePtrRunJSOpsTestBinopEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopEqualTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopEqualTest>::new_run_js_ops_test_binop_equal_test(),
                 ))
                 .0,
@@ -1631,7 +1596,7 @@ pub struct RunJSOpsTestBinopEqualTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopEqualTestVtable {
             destroy: RunJSOpsTestBinopEqualTest::destroy,
             delete: |p0| unsafe {
@@ -1664,31 +1629,31 @@ impl RunJSOpsTestBinopNotEqualTest {
         FunctionTester::check_true_f64(t, 7.0, 8.0);
         FunctionTester::check_false_f64(t, 7.1, 7.1);
         FunctionTester::check_true_f64(t, 7.1, 8.1);
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
         );
     }
 }
@@ -1698,12 +1663,12 @@ pub static RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_run_js_ops_test_binop_not_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopNotEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1721,10 +1686,7 @@ pub unsafe fn start_run_js_ops_test_binop_not_equal_test_test_info() {
                 172,
             ),
             UniquePtrRunJSOpsTestBinopNotEqualTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopNotEqualTest>,
-                    UniquePtrRunJSOpsTestBinopNotEqualTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopNotEqualTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopNotEqualTest>::new_run_js_ops_test_binop_not_equal_test(),
                 ))
                 .0,
@@ -1760,7 +1722,7 @@ pub struct RunJSOpsTestBinopNotEqualTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopNotEqualTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopNotEqualTestVtable {
             destroy: RunJSOpsTestBinopNotEqualTest::destroy,
             delete: |p0| unsafe {
@@ -1794,25 +1756,25 @@ impl RunJSOpsTestBinopLessThanTest {
         FunctionTester::check_true_f64(t, -8.1, -8.0);
         FunctionTester::check_false_f64(t, -8.0, -8.1);
         FunctionTester::check_false_f64(t, 0.111, 0.111);
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
         );
     }
 }
@@ -1822,12 +1784,12 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_run_js_ops_test_binop_less_than_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopLessThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1845,10 +1807,7 @@ pub unsafe fn start_run_js_ops_test_binop_less_than_test_test_info() {
                 189,
             ),
             UniquePtrRunJSOpsTestBinopLessThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopLessThanTest>,
-                    UniquePtrRunJSOpsTestBinopLessThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopLessThanTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopLessThanTest>::new_run_js_ops_test_binop_less_than_test(),
                 ))
                 .0,
@@ -1884,7 +1843,7 @@ pub struct RunJSOpsTestBinopLessThanTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopLessThanTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopLessThanTestVtable {
             destroy: RunJSOpsTestBinopLessThanTest::destroy,
             delete: |p0| unsafe {
@@ -1918,25 +1877,25 @@ impl RunJSOpsTestBinopLessThanOrEqualTest {
         FunctionTester::check_true_f64(t, -8.1, -8.0);
         FunctionTester::check_false_f64(t, -8.0, -8.1);
         FunctionTester::check_true_f64(t, 0.111, 0.111);
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
         );
     }
 }
@@ -1945,7 +1904,7 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_js_ops_test_binop_less_than_or_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 204)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), UniquePtrRunJSOpsTestBinopLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopLessThanOrEqualTest>, UniquePtrRunJSOpsTestBinopLessThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopLessThanOrEqualTest>::new_run_js_ops_test_binop_less_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopLessThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 204)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), UniquePtrRunJSOpsTestBinopLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopLessThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopLessThanOrEqualTest>::new_run_js_ops_test_binop_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1977,7 +1936,7 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopLessThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopLessThanOrEqualTestVtable {
         destroy: RunJSOpsTestBinopLessThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -2011,25 +1970,25 @@ impl RunJSOpsTestBinopGreaterThanTest {
         FunctionTester::check_false_f64(t, -8.1, -8.0);
         FunctionTester::check_true_f64(t, -8.0, -8.1);
         FunctionTester::check_false_f64(t, 0.111, 0.111);
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
         );
     }
 }
@@ -2039,12 +1998,12 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_run_js_ops_test_binop_greater_than_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopGreaterThan".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2062,10 +2021,7 @@ pub unsafe fn start_run_js_ops_test_binop_greater_than_test_test_info() {
                 219,
             ),
             UniquePtrRunJSOpsTestBinopGreaterThanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopGreaterThanTest>,
-                    UniquePtrRunJSOpsTestBinopGreaterThanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopGreaterThanTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopGreaterThanTest>::new_run_js_ops_test_binop_greater_than_test(),
                 ))
                 .0,
@@ -2102,7 +2058,7 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopGreaterThanTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopGreaterThanTestVtable {
         destroy: RunJSOpsTestBinopGreaterThanTest::destroy,
         delete: |p0| unsafe {
@@ -2136,25 +2092,25 @@ impl RunJSOpsTestBinopGreaterThanOrEqualTest {
         FunctionTester::check_false_f64(t, -8.1, -8.0);
         FunctionTester::check_true_f64(t, -8.0, -8.1);
         FunctionTester::check_true_f64(t, 0.111, 0.111);
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"6.1".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.1)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"8.1".as_ptr())),
         );
     }
 }
@@ -2163,7 +2119,7 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_run_js_ops_test_binop_greater_than_or_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopGreaterThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopGreaterThanOrEqualTest>, UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopGreaterThanOrEqualTest>::new_run_js_ops_test_binop_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopGreaterThanOrEqual".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopGreaterThanOrEqualTest>::new_run_js_ops_test_binop_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2195,7 +2151,7 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopGreaterThanOrEqualTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopGreaterThanOrEqualTestVtable {
         destroy: RunJSOpsTestBinopGreaterThanOrEqualTest::destroy,
         delete: |p0| unsafe {
@@ -2224,25 +2180,25 @@ impl RunJSOpsTestBinopInTest {
                 0
             )
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 123.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:65})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 123.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:65})".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1,2,3])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([1,2,3])".as_ptr())),
         );
     }
 }
@@ -2252,12 +2208,12 @@ pub static RUN_JS_OPS_TEST_BINOP_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_run_js_ops_test_binop_in_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_IN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopIn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2275,12 +2231,10 @@ pub unsafe fn start_run_js_ops_test_binop_in_test_test_info() {
                 249,
             ),
             UniquePtrRunJSOpsTestBinopInTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopInTest>,
-                    UniquePtrRunJSOpsTestBinopInTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestBinopInTest>::new_run_js_ops_test_binop_in_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopInTest>(TestFactoryImpl::<
+                    RunJSOpsTestBinopInTest,
+                >::new_run_js_ops_test_binop_in_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2314,7 +2268,7 @@ pub struct RunJSOpsTestBinopInTestVtable {
 pub static RUN_JS_OPS_TEST_BINOP_IN_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestBinopInTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestBinopInTestVtable {
             destroy: RunJSOpsTestBinopInTest::destroy,
             delete: |p0| unsafe {
@@ -2343,54 +2297,54 @@ impl RunJSOpsTestBinopInstanceOfTest {
                 0
             )
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new Number(23))".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new Number(23))".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new Number(23))".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new Number(23))".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new String('a'))".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new String('a'))".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new String('b'))".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new String('b'))".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
         );
         TestWithIsolate::try_run_js(
             this as *mut TestWithIsolate,
             c"var bound = (function() {}).bind(undefined)".as_ptr(),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"bound".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"bound".as_ptr())),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"Object".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"Object".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(new bound())".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"Number".as_ptr())),
         );
     }
 }
@@ -2400,12 +2354,12 @@ pub static RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_TEST_INFO: rt::Late<*mut TestI
 pub unsafe fn start_run_js_ops_test_binop_instance_of_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopInstanceOf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2423,10 +2377,7 @@ pub unsafe fn start_run_js_ops_test_binop_instance_of_test_test_info() {
                 258,
             ),
             UniquePtrRunJSOpsTestBinopInstanceOfTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBinopInstanceOfTest>,
-                    UniquePtrRunJSOpsTestBinopInstanceOfTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBinopInstanceOfTest>(
                     TestFactoryImpl::<RunJSOpsTestBinopInstanceOfTest>::new_run_js_ops_test_binop_instance_of_test(),
                 ))
                 .0,
@@ -2463,7 +2414,7 @@ pub static RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBinopInstanceOfTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBinopInstanceOfTestVtable {
         destroy: RunJSOpsTestBinopInstanceOfTest::destroy,
         delete: |p0| unsafe {
@@ -2492,47 +2443,47 @@ impl RunJSOpsTestUnopNotTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 123.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 123.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -2542,12 +2493,12 @@ pub static RUN_JS_OPS_TEST_UNOP_NOT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_run_js_ops_test_unop_not_test_test_info() {
     *RUN_JS_OPS_TEST_UNOP_NOT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnopNot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2565,12 +2516,10 @@ pub unsafe fn start_run_js_ops_test_unop_not_test_test_info() {
                 274,
             ),
             UniquePtrRunJSOpsTestUnopNotTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestUnopNotTest>,
-                    UniquePtrRunJSOpsTestUnopNotTest,
-                >(
-                    TestFactoryImpl::<RunJSOpsTestUnopNotTest>::new_run_js_ops_test_unop_not_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestUnopNotTest>(TestFactoryImpl::<
+                    RunJSOpsTestUnopNotTest,
+                >::new_run_js_ops_test_unop_not_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -2604,7 +2553,7 @@ pub struct RunJSOpsTestUnopNotTestVtable {
 pub static RUN_JS_OPS_TEST_UNOP_NOT_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestUnopNotTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestUnopNotTestVtable {
             destroy: RunJSOpsTestUnopNotTest::destroy,
             delete: |p0| unsafe {
@@ -2633,59 +2582,59 @@ impl RunJSOpsTestUnopCountPostTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.3)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.3)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.3)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.3)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 123.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 123.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 123.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 123.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -2695,12 +2644,12 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_run_js_ops_test_unop_count_post_test_test_info() {
     *RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnopCountPost".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2718,10 +2667,7 @@ pub unsafe fn start_run_js_ops_test_unop_count_post_test_test_info() {
                 286,
             ),
             UniquePtrRunJSOpsTestUnopCountPostTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestUnopCountPostTest>,
-                    UniquePtrRunJSOpsTestUnopCountPostTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestUnopCountPostTest>(
                     TestFactoryImpl::<RunJSOpsTestUnopCountPostTest>::new_run_js_ops_test_unop_count_post_test(),
                 ))
                 .0,
@@ -2757,7 +2703,7 @@ pub struct RunJSOpsTestUnopCountPostTestVtable {
 pub static RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestUnopCountPostTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestUnopCountPostTestVtable {
             destroy: RunJSOpsTestUnopCountPostTest::destroy,
             delete: |p0| unsafe {
@@ -2786,59 +2732,59 @@ impl RunJSOpsTestUnopCountPreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 0.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.3)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.3)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.3)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.3)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 124.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 123.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 124.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 123.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 8.0)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 8.0)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"7".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::true_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::false_value(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::nan(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::nan(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -2848,12 +2794,12 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_run_js_ops_test_unop_count_pre_test_test_info() {
     *RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnopCountPre".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2871,10 +2817,7 @@ pub unsafe fn start_run_js_ops_test_unop_count_pre_test_test_info() {
                 300,
             ),
             UniquePtrRunJSOpsTestUnopCountPreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestUnopCountPreTest>,
-                    UniquePtrRunJSOpsTestUnopCountPreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestUnopCountPreTest>(
                     TestFactoryImpl::<RunJSOpsTestUnopCountPreTest>::new_run_js_ops_test_unop_count_pre_test(),
                 ))
                 .0,
@@ -2910,7 +2853,7 @@ pub struct RunJSOpsTestUnopCountPreTestVtable {
 pub static RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestUnopCountPreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestUnopCountPreTestVtable {
             destroy: RunJSOpsTestUnopCountPreTest::destroy,
             delete: |p0| unsafe {
@@ -2939,17 +2882,17 @@ impl RunJSOpsTestPropertyNamedLoadTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({y:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({y:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -2959,12 +2902,12 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_run_js_ops_test_property_named_load_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PropertyNamedLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -2982,10 +2925,7 @@ pub unsafe fn start_run_js_ops_test_property_named_load_test_test_info() {
                 314,
             ),
             UniquePtrRunJSOpsTestPropertyNamedLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestPropertyNamedLoadTest>,
-                    UniquePtrRunJSOpsTestPropertyNamedLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyNamedLoadTest>(
                     TestFactoryImpl::<RunJSOpsTestPropertyNamedLoadTest>::new_run_js_ops_test_property_named_load_test(
                     ),
                 ))
@@ -3023,7 +2963,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyNamedLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyNamedLoadTestVtable {
         destroy: RunJSOpsTestPropertyNamedLoadTest::destroy,
         delete: |p0| unsafe {
@@ -3052,29 +2992,29 @@ impl RunJSOpsTestPropertyKeyedLoadTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([23,42,65])".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([23,42,65])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([23,42,65])".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([23,42,65])".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
         );
     }
 }
@@ -3084,12 +3024,12 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_run_js_ops_test_property_keyed_load_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PropertyKeyedLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3107,10 +3047,7 @@ pub unsafe fn start_run_js_ops_test_property_keyed_load_test_test_info() {
                 321,
             ),
             UniquePtrRunJSOpsTestPropertyKeyedLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestPropertyKeyedLoadTest>,
-                    UniquePtrRunJSOpsTestPropertyKeyedLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyKeyedLoadTest>(
                     TestFactoryImpl::<RunJSOpsTestPropertyKeyedLoadTest>::new_run_js_ops_test_property_keyed_load_test(
                     ),
                 ))
@@ -3148,7 +3085,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyKeyedLoadTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyKeyedLoadTestVtable {
         destroy: RunJSOpsTestPropertyKeyedLoadTest::destroy,
         delete: |p0| unsafe {
@@ -3177,17 +3114,17 @@ impl RunJSOpsTestPropertyNamedStoreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -3196,7 +3133,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_ops_test_property_named_store_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), UniquePtrRunJSOpsTestPropertyNamedStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyNamedStoreTest>, UniquePtrRunJSOpsTestPropertyNamedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedStoreTest>::new_run_js_ops_test_property_named_store_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedStore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), UniquePtrRunJSOpsTestPropertyNamedStoreTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyNamedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedStoreTest>::new_run_js_ops_test_property_named_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3228,7 +3165,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyNamedStoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyNamedStoreTestVtable {
         destroy: RunJSOpsTestPropertyNamedStoreTest::destroy,
         delete: |p0| unsafe {
@@ -3257,23 +3194,23 @@ impl RunJSOpsTestPropertyKeyedStoreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 7.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 9.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:9})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 9.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:9})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
         );
     }
 }
@@ -3282,7 +3219,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_ops_test_property_keyed_store_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), UniquePtrRunJSOpsTestPropertyKeyedStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyKeyedStoreTest>, UniquePtrRunJSOpsTestPropertyKeyedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedStoreTest>::new_run_js_ops_test_property_keyed_store_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedStore".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), UniquePtrRunJSOpsTestPropertyKeyedStoreTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyKeyedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedStoreTest>::new_run_js_ops_test_property_keyed_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3314,7 +3251,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyKeyedStoreTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyKeyedStoreTestVtable {
         destroy: RunJSOpsTestPropertyKeyedStoreTest::destroy,
         delete: |p0| unsafe {
@@ -3347,20 +3284,20 @@ impl RunJSOpsTestPropertyNamedDeleteTest {
             this as *mut TestWithIsolate,
             c"var o = Object.create({}, { x: { value:23 } });".as_ptr(),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -3369,7 +3306,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_property_named_delete_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), UniquePtrRunJSOpsTestPropertyNamedDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyNamedDeleteTest>, UniquePtrRunJSOpsTestPropertyNamedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedDeleteTest>::new_run_js_ops_test_property_named_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), UniquePtrRunJSOpsTestPropertyNamedDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyNamedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedDeleteTest>::new_run_js_ops_test_property_named_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3401,7 +3338,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyNamedDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyNamedDeleteTestVtable {
         destroy: RunJSOpsTestPropertyNamedDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -3435,20 +3372,20 @@ impl RunJSOpsTestPropertyKeyedDeleteTest {
             this as *mut TestWithIsolate,
             c"var o = Object.create({}, { x: { value:23 } });".as_ptr(),
         );
-        FunctionTester::check_true_with_b(
+        FunctionTester::check_true_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:42})".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
         );
-        FunctionTester::check_false_with_b(
+        FunctionTester::check_false_with_object(
             t,
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({toString:getX})".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"(o)".as_ptr())),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({toString:getX})".as_ptr())),
         );
     }
 }
@@ -3457,7 +3394,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_property_keyed_delete_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), UniquePtrRunJSOpsTestPropertyKeyedDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyKeyedDeleteTest>, UniquePtrRunJSOpsTestPropertyKeyedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedDeleteTest>::new_run_js_ops_test_property_keyed_delete_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedDelete".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), UniquePtrRunJSOpsTestPropertyKeyedDeleteTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestPropertyKeyedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedDeleteTest>::new_run_js_ops_test_property_keyed_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3489,7 +3426,7 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestPropertyKeyedDeleteTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestPropertyKeyedDeleteTestVtable {
         destroy: RunJSOpsTestPropertyKeyedDeleteTest::destroy,
         delete: |p0| unsafe {
@@ -3518,13 +3455,13 @@ impl RunJSOpsTestGlobalLoadTest {
                 0
             )
         );
-        FunctionTester::check_throws_with_b(
+        FunctionTester::check_throws_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var g = 23;".as_ptr());
-        FunctionTester::check_call(t, DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)));
+        FunctionTester::check_call(t, DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)));
     }
 }
 
@@ -3533,12 +3470,12 @@ pub static RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_run_js_ops_test_global_load_test_test_info() {
     *RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3556,10 +3493,7 @@ pub unsafe fn start_run_js_ops_test_global_load_test_test_info() {
                 364,
             ),
             UniquePtrRunJSOpsTestGlobalLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestGlobalLoadTest>,
-                    UniquePtrRunJSOpsTestGlobalLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestGlobalLoadTest>(
                     TestFactoryImpl::<RunJSOpsTestGlobalLoadTest>::new_run_js_ops_test_global_load_test(),
                 ))
                 .0,
@@ -3595,7 +3529,7 @@ pub struct RunJSOpsTestGlobalLoadTestVtable {
 pub static RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestGlobalLoadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestGlobalLoadTestVtable {
             destroy: RunJSOpsTestGlobalLoadTest::destroy,
             delete: |p0| unsafe {
@@ -3624,17 +3558,17 @@ impl RunJSOpsTestGlobalStoreStrictTest {
                 0
             )
         );
-        FunctionTester::check_throws_with_b(
+        FunctionTester::check_throws_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 22.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 11.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 22.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 11.0)),
         );
         TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var g = 'a global variable';".as_ptr());
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 33.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 22.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 11.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 33.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 22.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 11.0)),
         );
     }
 }
@@ -3644,12 +3578,12 @@ pub static RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_run_js_ops_test_global_store_strict_test_test_info() {
     *RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalStoreStrict".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3667,10 +3601,7 @@ pub unsafe fn start_run_js_ops_test_global_store_strict_test_test_info() {
                 372,
             ),
             UniquePtrRunJSOpsTestGlobalStoreStrictTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestGlobalStoreStrictTest>,
-                    UniquePtrRunJSOpsTestGlobalStoreStrictTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestGlobalStoreStrictTest>(
                     TestFactoryImpl::<RunJSOpsTestGlobalStoreStrictTest>::new_run_js_ops_test_global_store_strict_test(
                     ),
                 ))
@@ -3708,7 +3639,7 @@ pub static RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestGlobalStoreStrictTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestGlobalStoreStrictTestVtable {
         destroy: RunJSOpsTestGlobalStoreStrictTest::destroy,
         delete: |p0| unsafe {
@@ -3737,17 +3668,17 @@ impl RunJSOpsTestContextLoadTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -3757,12 +3688,12 @@ pub static RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_run_js_ops_test_context_load_test_test_info() {
     *RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3780,10 +3711,7 @@ pub unsafe fn start_run_js_ops_test_context_load_test_test_info() {
                 381,
             ),
             UniquePtrRunJSOpsTestContextLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestContextLoadTest>,
-                    UniquePtrRunJSOpsTestContextLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestContextLoadTest>(
                     TestFactoryImpl::<RunJSOpsTestContextLoadTest>::new_run_js_ops_test_context_load_test(),
                 ))
                 .0,
@@ -3819,7 +3747,7 @@ pub struct RunJSOpsTestContextLoadTestVtable {
 pub static RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestContextLoadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestContextLoadTestVtable {
             destroy: RunJSOpsTestContextLoadTest::destroy,
             delete: |p0| unsafe {
@@ -3848,17 +3776,17 @@ impl RunJSOpsTestContextStoreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -3868,12 +3796,12 @@ pub static RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_run_js_ops_test_context_store_test_test_info() {
     *RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -3891,10 +3819,7 @@ pub unsafe fn start_run_js_ops_test_context_store_test_test_info() {
                 389,
             ),
             UniquePtrRunJSOpsTestContextStoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestContextStoreTest>,
-                    UniquePtrRunJSOpsTestContextStoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestContextStoreTest>(
                     TestFactoryImpl::<RunJSOpsTestContextStoreTest>::new_run_js_ops_test_context_store_test(),
                 ))
                 .0,
@@ -3930,7 +3855,7 @@ pub struct RunJSOpsTestContextStoreTestVtable {
 pub static RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestContextStoreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestContextStoreTestVtable {
             destroy: RunJSOpsTestContextStoreTest::destroy,
             delete: |p0| unsafe {
@@ -3959,35 +3884,29 @@ impl RunJSOpsTestLookupLoadTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 24.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 24.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 32.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23, b:9})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 32.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23, b:9})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 45.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(
-                t,
-                c"({__proto__:{x:42}})".as_ptr(),
-            )),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 45.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({__proto__:{x:42}})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 69.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(
-                t,
-                c"({get x() { return 65; }})".as_ptr(),
-            )),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 69.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({get x() { return 65; }})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
         );
     }
 }
@@ -3997,12 +3916,12 @@ pub static RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 pub unsafe fn start_run_js_ops_test_lookup_load_test_test_info() {
     *RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LookupLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4020,10 +3939,7 @@ pub unsafe fn start_run_js_ops_test_lookup_load_test_test_info() {
                 397,
             ),
             UniquePtrRunJSOpsTestLookupLoadTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestLookupLoadTest>,
-                    UniquePtrRunJSOpsTestLookupLoadTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestLookupLoadTest>(
                     TestFactoryImpl::<RunJSOpsTestLookupLoadTest>::new_run_js_ops_test_lookup_load_test(),
                 ))
                 .0,
@@ -4059,7 +3975,7 @@ pub struct RunJSOpsTestLookupLoadTestVtable {
 pub static RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestLookupLoadTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestLookupLoadTestVtable {
             destroy: RunJSOpsTestLookupLoadTest::destroy,
             delete: |p0| unsafe {
@@ -4088,32 +4004,29 @@ impl RunJSOpsTestLookupStoreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({y:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({y:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({b:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({b:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(
-                t,
-                c"({__proto__:{x:42}})".as_ptr(),
-            )),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 4.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({__proto__:{x:42}})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
         );
     }
 }
@@ -4123,12 +4036,12 @@ pub static RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_run_js_ops_test_lookup_store_test_test_info() {
     *RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LookupStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4146,10 +4059,7 @@ pub unsafe fn start_run_js_ops_test_lookup_store_test_test_info() {
                 409,
             ),
             UniquePtrRunJSOpsTestLookupStoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestLookupStoreTest>,
-                    UniquePtrRunJSOpsTestLookupStoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestLookupStoreTest>(
                     TestFactoryImpl::<RunJSOpsTestLookupStoreTest>::new_run_js_ops_test_lookup_store_test(),
                 ))
                 .0,
@@ -4185,7 +4095,7 @@ pub struct RunJSOpsTestLookupStoreTestVtable {
 pub static RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestLookupStoreTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestLookupStoreTestVtable {
             destroy: RunJSOpsTestLookupStoreTest::destroy,
             delete: |p0| unsafe {
@@ -4214,15 +4124,15 @@ impl RunJSOpsTestBlockLoadStoreTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 46.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 46.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
         );
-        FunctionTester::check_call_with_a(
+        FunctionTester::check_call_with_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"aa".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"aa".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
         );
     }
 }
@@ -4232,12 +4142,12 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_run_js_ops_test_block_load_store_test_test_info() {
     *RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BlockLoadStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4255,10 +4165,7 @@ pub unsafe fn start_run_js_ops_test_block_load_store_test_test_info() {
                 420,
             ),
             UniquePtrRunJSOpsTestBlockLoadStoreTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestBlockLoadStoreTest>,
-                    UniquePtrRunJSOpsTestBlockLoadStoreTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBlockLoadStoreTest>(
                     TestFactoryImpl::<RunJSOpsTestBlockLoadStoreTest>::new_run_js_ops_test_block_load_store_test(),
                 ))
                 .0,
@@ -4295,7 +4202,7 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_VTABLE: rt::Const<
     (rt::VTable<RunJSOpsTestBlockLoadStoreTestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBlockLoadStoreTestVtable {
         destroy: RunJSOpsTestBlockLoadStoreTest::destroy,
         delete: |p0| unsafe {
@@ -4320,17 +4227,17 @@ impl RunJSOpsTestBlockLoadStoreNestedTest {
         let src: *const i8 =
             c"(function(a,b) {'use strict';{ let x = a, y = a;  { let y = b;    return x + y;  }}})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -4339,7 +4246,7 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_run_js_ops_test_block_load_store_nested_test_test_info() {
     *RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BlockLoadStoreNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), UniquePtrRunJSOpsTestBlockLoadStoreNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBlockLoadStoreNestedTest>, UniquePtrRunJSOpsTestBlockLoadStoreNestedTest>(TestFactoryImpl::<RunJSOpsTestBlockLoadStoreNestedTest>::new_run_js_ops_test_block_load_store_nested_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BlockLoadStoreNested".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), UniquePtrRunJSOpsTestBlockLoadStoreNestedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestBlockLoadStoreNestedTest>(TestFactoryImpl::<RunJSOpsTestBlockLoadStoreNestedTest>::new_run_js_ops_test_block_load_store_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4371,7 +4278,7 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestBlockLoadStoreNestedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestBlockLoadStoreNestedTestVtable {
         destroy: RunJSOpsTestBlockLoadStoreNestedTest::destroy,
         delete: |p0| unsafe {
@@ -4400,17 +4307,17 @@ impl RunJSOpsTestObjectLiteralComputedTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -4419,7 +4326,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_run_js_ops_test_object_literal_computed_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralComputed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), UniquePtrRunJSOpsTestObjectLiteralComputedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralComputedTest>, UniquePtrRunJSOpsTestObjectLiteralComputedTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralComputedTest>::new_run_js_ops_test_object_literal_computed_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralComputed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), UniquePtrRunJSOpsTestObjectLiteralComputedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestObjectLiteralComputedTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralComputedTest>::new_run_js_ops_test_object_literal_computed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4451,7 +4358,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestObjectLiteralComputedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestObjectLiteralComputedTestVtable {
         destroy: RunJSOpsTestObjectLiteralComputedTest::destroy,
         delete: |p0| unsafe {
@@ -4480,17 +4387,17 @@ impl RunJSOpsTestObjectLiteralNonStringTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -4499,7 +4406,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_js_ops_test_object_literal_non_string_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralNonString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), UniquePtrRunJSOpsTestObjectLiteralNonStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralNonStringTest>, UniquePtrRunJSOpsTestObjectLiteralNonStringTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralNonStringTest>::new_run_js_ops_test_object_literal_non_string_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralNonString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), UniquePtrRunJSOpsTestObjectLiteralNonStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestObjectLiteralNonStringTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralNonStringTest>::new_run_js_ops_test_object_literal_non_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4531,7 +4438,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestObjectLiteralNonStringTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestObjectLiteralNonStringTestVtable {
         destroy: RunJSOpsTestObjectLiteralNonStringTest::destroy,
         delete: |p0| unsafe {
@@ -4560,17 +4467,17 @@ impl RunJSOpsTestObjectLiteralPrototypeTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({x:23})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"({y:42})".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({y:42})".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -4579,7 +4486,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_js_ops_test_object_literal_prototype_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), UniquePtrRunJSOpsTestObjectLiteralPrototypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralPrototypeTest>, UniquePtrRunJSOpsTestObjectLiteralPrototypeTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralPrototypeTest>::new_run_js_ops_test_object_literal_prototype_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralPrototype".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), UniquePtrRunJSOpsTestObjectLiteralPrototypeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestObjectLiteralPrototypeTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralPrototypeTest>::new_run_js_ops_test_object_literal_prototype_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4611,7 +4518,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestObjectLiteralPrototypeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestObjectLiteralPrototypeTestVtable {
         destroy: RunJSOpsTestObjectLiteralPrototypeTest::destroy,
         delete: |p0| unsafe {
@@ -4640,17 +4547,17 @@ impl RunJSOpsTestObjectLiteralGetterTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -4659,7 +4566,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_object_literal_getter_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralGetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), UniquePtrRunJSOpsTestObjectLiteralGetterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralGetterTest>, UniquePtrRunJSOpsTestObjectLiteralGetterTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralGetterTest>::new_run_js_ops_test_object_literal_getter_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralGetter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), UniquePtrRunJSOpsTestObjectLiteralGetterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestObjectLiteralGetterTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralGetterTest>::new_run_js_ops_test_object_literal_getter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4691,7 +4598,7 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_VTABLE: rt::Const<(
     rt::VTable<RunJSOpsTestObjectLiteralGetterTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunJSOpsTestObjectLiteralGetterTestVtable {
         destroy: RunJSOpsTestObjectLiteralGetterTest::destroy,
         delete: |p0| unsafe {
@@ -4720,17 +4627,17 @@ impl RunJSOpsTestArrayLiteralTest {
                 0
             )
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -4740,12 +4647,12 @@ pub static RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_run_js_ops_test_array_literal_test_test_info() {
     *RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArrayLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4763,10 +4670,7 @@ pub unsafe fn start_run_js_ops_test_array_literal_test_test_info() {
                 475,
             ),
             UniquePtrRunJSOpsTestArrayLiteralTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestArrayLiteralTest>,
-                    UniquePtrRunJSOpsTestArrayLiteralTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestArrayLiteralTest>(
                     TestFactoryImpl::<RunJSOpsTestArrayLiteralTest>::new_run_js_ops_test_array_literal_test(),
                 ))
                 .0,
@@ -4802,7 +4706,7 @@ pub struct RunJSOpsTestArrayLiteralTestVtable {
 pub static RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestArrayLiteralTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestArrayLiteralTestVtable {
             destroy: RunJSOpsTestArrayLiteralTest::destroy,
             delete: |p0| unsafe {
@@ -4831,13 +4735,10 @@ impl RunJSOpsTestRegExpLiteralTest {
                 0
             )
         );
-        FunctionTester::check_true(
-            t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())),
-        );
+        FunctionTester::check_true(t, DirectHandle::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())));
         FunctionTester::check_false(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"xyz".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xyz".as_ptr())),
         );
     }
 }
@@ -4847,12 +4748,12 @@ pub static RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo
 pub unsafe fn start_run_js_ops_test_regexp_literal_test_test_info() {
     *RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RegExpLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4870,10 +4771,7 @@ pub unsafe fn start_run_js_ops_test_regexp_literal_test_test_info() {
                 483,
             ),
             UniquePtrRunJSOpsTestRegExpLiteralTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestRegExpLiteralTest>,
-                    UniquePtrRunJSOpsTestRegExpLiteralTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestRegExpLiteralTest>(
                     TestFactoryImpl::<RunJSOpsTestRegExpLiteralTest>::new_run_js_ops_test_regexp_literal_test(),
                 ))
                 .0,
@@ -4909,7 +4807,7 @@ pub struct RunJSOpsTestRegExpLiteralTestVtable {
 pub static RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestRegExpLiteralTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestRegExpLiteralTestVtable {
             destroy: RunJSOpsTestRegExpLiteralTest::destroy,
             delete: |p0| unsafe {
@@ -4933,17 +4831,17 @@ impl RunJSOpsTestClassLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  class C {    x() { return a; }    static y() { return b; }    get z() { return 0; }    constructor() {}  }  return new C().x() + C.y();})".as_ptr();
         rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 42.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 65.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
+            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
         );
-        FunctionTester::check_call_with_a_and_b(
+        FunctionTester::check_call_with_object_and_object(
             t,
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"ab".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
+            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
         );
     }
 }
@@ -4953,12 +4851,12 @@ pub static RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 pub unsafe fn start_run_js_ops_test_class_literal_test_test_info() {
     *RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -4976,10 +4874,7 @@ pub unsafe fn start_run_js_ops_test_class_literal_test_test_info() {
                 490,
             ),
             UniquePtrRunJSOpsTestClassLiteralTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunJSOpsTestClassLiteralTest>,
-                    UniquePtrRunJSOpsTestClassLiteralTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRunJSOpsTestClassLiteralTest>(
                     TestFactoryImpl::<RunJSOpsTestClassLiteralTest>::new_run_js_ops_test_class_literal_test(),
                 ))
                 .0,
@@ -5015,7 +4910,7 @@ pub struct RunJSOpsTestClassLiteralTestVtable {
 pub static RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsTestClassLiteralTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RunJSOpsTestClassLiteralTestVtable {
             destroy: RunJSOpsTestClassLiteralTest::destroy,
             delete: |p0| unsafe {

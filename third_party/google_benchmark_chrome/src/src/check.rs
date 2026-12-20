@@ -30,13 +30,13 @@ impl CheckHandler {
     #[inline]
     pub unsafe fn construct(this: *mut Self, check: string_view, file: string_view, func: string_view, line: i32) {
         (*this).log = get_error_log_instance();
-        shl_i8_array::<11>(
+        shl_i8_array(
             shl_string_view(
-                shl_i8_array::<10>(
+                shl_i8_array(
                     shl_string_view(
-                        shl_i8_array::<3>(
-                            shl::<i32>(
-                                shl_i8_array::<2>(shl_string_view((*this).log, &raw const file), rt::literal(b":\0")),
+                        shl_i8_array(
+                            shl(
+                                shl_i8_array(shl_string_view((*this).log, &raw const file), rt::literal(b":\0")),
                                 &raw const line,
                             ),
                             rt::literal(b": \0"),

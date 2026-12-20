@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-register-frame-array.h
 
+use std::ptr;
 use crate::lib::memory::uninitialized_fill_n;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_compilation_unit::{ContextScopeInfo, MaglevCompilationUnit};
@@ -26,7 +27,7 @@ pub struct RegisterFrameArray<T> {
 impl RegisterFrameArray<ContextScopeInfo> {
     #[inline]
     pub unsafe fn new(info: *const MaglevCompilationUnit) -> Self {
-        let mut this = Self { frame_start: std::ptr::null_mut::<ContextScopeInfo>() };
+        let mut this = Self { frame_start: ptr::null_mut() };
         // The first local is at index zero, parameters are behind it with
         // negative indices, and the unoptimized frame header is between the two,
         // so the entire frame state including parameters is the number of locals
@@ -35,7 +36,7 @@ impl RegisterFrameArray<ContextScopeInfo> {
         let size = (MaglevCompilationUnit::parameter_count(info) as i32 + frame_size_between_params_and_locals)
             .wrapping_add(MaglevCompilationUnit::register_count(info));
         let frame = Zone::allocate_array::<ContextScopeInfo>(MaglevCompilationUnit::zone(info), size as usize);
-        uninitialized_fill_n::<ContextScopeInfo, i32>(frame, size, &ContextScopeInfo::new());
+        uninitialized_fill_n(frame, size, &ContextScopeInfo::new());
         // Set frame_start to a "butterfly" pointer into the middle of the above
         // Zone-allocated array, so that locals start at zero.
         this.frame_start = frame
@@ -48,7 +49,7 @@ impl RegisterFrameArray<ContextScopeInfo> {
 impl RegisterFrameArray<*mut ValueNode> {
     #[inline]
     pub unsafe fn new(info: *const MaglevCompilationUnit) -> Self {
-        let mut this = Self { frame_start: std::ptr::null_mut::<*mut ValueNode>() };
+        let mut this = Self { frame_start: ptr::null_mut() };
         // The first local is at index zero, parameters are behind it with
         // negative indices, and the unoptimized frame header is between the two,
         // so the entire frame state including parameters is the number of locals
@@ -57,7 +58,7 @@ impl RegisterFrameArray<*mut ValueNode> {
         let size = (MaglevCompilationUnit::parameter_count(info) as i32 + frame_size_between_params_and_locals)
             .wrapping_add(MaglevCompilationUnit::register_count(info));
         let frame = Zone::allocate_array::<*mut ValueNode>(MaglevCompilationUnit::zone(info), size as usize);
-        uninitialized_fill_n::<*mut ValueNode, i32>(frame, size, &std::ptr::null_mut::<ValueNode>());
+        uninitialized_fill_n(frame, size, &ptr::null_mut::<ValueNode>());
         // Set frame_start to a "butterfly" pointer into the middle of the above
         // Zone-allocated array, so that locals start at zero.
         this.frame_start = frame

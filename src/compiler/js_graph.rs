@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-graph.cc, src/compiler/js-graph.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::macros::bit_cast;
@@ -29,18 +30,17 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::hole::{
-    HashTableHole, Hole, OptimizedOut, PromiseHole, PropertyCellHole, StaleRegister, TdzHole, TheHole,
-    UninitializedHole,
-};
+use crate::src::objects::hole::Hole;
 use crate::src::objects::map::Map;
 use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::{is_any_hole_heap_object, is_true_object};
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::String;
 use crate::src::objects::union::Number;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeVector, ZoneVector};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_trusted_object_heap_object};
 
 /// Implements a facade on a TFGraph, enhancing the graph with JS-specific
 /// notions, including various builders for operators, canonicalized global
@@ -114,47 +114,47 @@ impl JSGraph {
         (*this).isolate = isolate;
         (*this).javascript = javascript;
         (*this).simplified = simplified;
-        (*this).allocate_in_young_generation_stub_constant = std::ptr::null_mut::<Node>();
-        (*this).allocate_in_old_generation_stub_constant = std::ptr::null_mut::<Node>();
-        (*this).wasm_allocate_in_young_generation_stub_constant = std::ptr::null_mut::<Node>();
-        (*this).wasm_allocate_in_old_generation_stub_constant = std::ptr::null_mut::<Node>();
-        (*this).array_constructor_stub_constant = std::ptr::null_mut::<Node>();
-        (*this).bigint_map_constant = std::ptr::null_mut::<Node>();
-        (*this).boolean_map_constant = std::ptr::null_mut::<Node>();
-        (*this).to_number_builtin_constant = std::ptr::null_mut::<Node>();
-        (*this).plain_primitive_to_number_builtin_constant = std::ptr::null_mut::<Node>();
-        (*this).empty_fixed_array_constant = std::ptr::null_mut::<Node>();
-        (*this).empty_string_constant = std::ptr::null_mut::<Node>();
-        (*this).fixed_array_map_constant = std::ptr::null_mut::<Node>();
-        (*this).property_array_map_constant = std::ptr::null_mut::<Node>();
-        (*this).fixed_double_array_map_constant = std::ptr::null_mut::<Node>();
-        (*this).weak_fixed_array_map_constant = std::ptr::null_mut::<Node>();
-        (*this).heap_number_map_constant = std::ptr::null_mut::<Node>();
-        (*this).undefined_constant = std::ptr::null_mut::<Node>();
-        (*this).the_hole_constant = std::ptr::null_mut::<Node>();
-        (*this).property_cell_hole_constant = std::ptr::null_mut::<Node>();
-        (*this).hash_table_hole_constant = std::ptr::null_mut::<Node>();
-        (*this).promise_hole_constant = std::ptr::null_mut::<Node>();
-        (*this).tdz_hole_constant = std::ptr::null_mut::<Node>();
-        (*this).uninitialized_constant = std::ptr::null_mut::<Node>();
-        (*this).optimized_out_constant = std::ptr::null_mut::<Node>();
-        (*this).stale_register_constant = std::ptr::null_mut::<Node>();
-        (*this).true_constant = std::ptr::null_mut::<Node>();
-        (*this).false_constant = std::ptr::null_mut::<Node>();
-        (*this).null_constant = std::ptr::null_mut::<Node>();
-        (*this).zero_constant = std::ptr::null_mut::<Node>();
-        (*this).minus_zero_constant = std::ptr::null_mut::<Node>();
-        (*this).one_constant = std::ptr::null_mut::<Node>();
-        (*this).minus_one_constant = std::ptr::null_mut::<Node>();
-        (*this).nan_constant = std::ptr::null_mut::<Node>();
-        (*this).empty_state_values = std::ptr::null_mut::<Node>();
-        (*this).single_dead_typed_state_values = std::ptr::null_mut::<Node>();
-        (*this).external_object_map_constant = std::ptr::null_mut::<Node>();
-        (*this).context_cell_map_constant = std::ptr::null_mut::<Node>();
-        (*this).c_entry_stub1_constant = std::ptr::null_mut::<Node>();
-        (*this).c_entry_stub2_constant = std::ptr::null_mut::<Node>();
-        (*this).c_entry_stub3_constant = std::ptr::null_mut::<Node>();
-        (*this).c_entry_stub1_with_builtin_exit_frame_constant = std::ptr::null_mut::<Node>();
+        (*this).allocate_in_young_generation_stub_constant = ptr::null_mut();
+        (*this).allocate_in_old_generation_stub_constant = ptr::null_mut();
+        (*this).wasm_allocate_in_young_generation_stub_constant = ptr::null_mut();
+        (*this).wasm_allocate_in_old_generation_stub_constant = ptr::null_mut();
+        (*this).array_constructor_stub_constant = ptr::null_mut();
+        (*this).bigint_map_constant = ptr::null_mut();
+        (*this).boolean_map_constant = ptr::null_mut();
+        (*this).to_number_builtin_constant = ptr::null_mut();
+        (*this).plain_primitive_to_number_builtin_constant = ptr::null_mut();
+        (*this).empty_fixed_array_constant = ptr::null_mut();
+        (*this).empty_string_constant = ptr::null_mut();
+        (*this).fixed_array_map_constant = ptr::null_mut();
+        (*this).property_array_map_constant = ptr::null_mut();
+        (*this).fixed_double_array_map_constant = ptr::null_mut();
+        (*this).weak_fixed_array_map_constant = ptr::null_mut();
+        (*this).heap_number_map_constant = ptr::null_mut();
+        (*this).undefined_constant = ptr::null_mut();
+        (*this).the_hole_constant = ptr::null_mut();
+        (*this).property_cell_hole_constant = ptr::null_mut();
+        (*this).hash_table_hole_constant = ptr::null_mut();
+        (*this).promise_hole_constant = ptr::null_mut();
+        (*this).tdz_hole_constant = ptr::null_mut();
+        (*this).uninitialized_constant = ptr::null_mut();
+        (*this).optimized_out_constant = ptr::null_mut();
+        (*this).stale_register_constant = ptr::null_mut();
+        (*this).true_constant = ptr::null_mut();
+        (*this).false_constant = ptr::null_mut();
+        (*this).null_constant = ptr::null_mut();
+        (*this).zero_constant = ptr::null_mut();
+        (*this).minus_zero_constant = ptr::null_mut();
+        (*this).one_constant = ptr::null_mut();
+        (*this).minus_one_constant = ptr::null_mut();
+        (*this).nan_constant = ptr::null_mut();
+        (*this).empty_state_values = ptr::null_mut();
+        (*this).single_dead_typed_state_values = ptr::null_mut();
+        (*this).external_object_map_constant = ptr::null_mut();
+        (*this).context_cell_map_constant = ptr::null_mut();
+        (*this).c_entry_stub1_constant = ptr::null_mut();
+        (*this).c_entry_stub2_constant = ptr::null_mut();
+        (*this).c_entry_stub3_constant = ptr::null_mut();
+        (*this).c_entry_stub1_with_builtin_exit_frame_constant = ptr::null_mut();
     }
 
     /// Used for stubs and runtime functions with no context. (alias: SMI zero)
@@ -172,6 +172,7 @@ impl JSGraph {
     }
 
     #[inline]
+    // DCHECK(Smi::is_valid(immediate));
     pub unsafe fn smi_constant(this: *mut Self, immediate: i32) -> *mut Node {
         Self::constant_no_hole(this, immediate as f64)
     }
@@ -204,6 +205,7 @@ impl JSGraph {
         builtin_exit_frame: bool,
     ) -> *mut Node {
         if matches!(argv_mode, ArgvMode::Stack) {
+            rt::dcheck!(result_size >= 1 && result_size <= 3);
             if !builtin_exit_frame {
                 let ptr: *mut *mut Node = if result_size == 1 {
                     &raw mut (*this).c_entry_stub1_constant
@@ -217,7 +219,7 @@ impl JSGraph {
                 } else {
                     *ptr = Self::heap_constant_no_hole(
                         this,
-                        Handle::<HeapObject>::from_handle::<Code>(CodeFactory::c_entry(
+                        Handle::from_handle(CodeFactory::c_entry(
                             Self::isolate(this),
                             result_size,
                             argv_mode,
@@ -238,7 +240,7 @@ impl JSGraph {
             } else {
                 *ptr = Self::heap_constant_no_hole(
                     this,
-                    Handle::<HeapObject>::from_handle::<Code>(CodeFactory::c_entry(
+                    Handle::from_handle(CodeFactory::c_entry(
                         Self::isolate(this),
                         result_size,
                         argv_mode,
@@ -251,7 +253,7 @@ impl JSGraph {
         }
         Self::heap_constant_no_hole(
             this,
-            Handle::<HeapObject>::from_handle::<Code>(CodeFactory::c_entry(
+            Handle::from_handle(CodeFactory::c_entry(
                 Self::isolate(this),
                 result_size,
                 argv_mode,
@@ -350,7 +352,7 @@ impl JSGraph {
 
     /// Creates a number_constant node, usually canonicalized.
     pub unsafe fn constant_no_hole(this: *mut Self, value: f64) -> *mut Node {
-        Self::constant_no_hole_float64(this, Float64::from_bits(bit_cast::<f64, usize>(&raw const value)))
+        Self::constant_no_hole_float64(this, Float64::from_bits(bit_cast::<usize, _>(&raw const value)))
     }
 
     pub unsafe fn constant_no_hole_float64(this: *mut Self, value: Float64) -> *mut Node {
@@ -420,6 +422,7 @@ impl JSGraph {
     /// This is only used to emit hole values. Use this if you are sure that you
     /// only emit a Hole value.
     pub unsafe fn heap_constant_hole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
+        rt::dcheck!(is_any_hole_heap_object(value.deref_heap_object()));
         let loc = CommonNodeCache::find_heap_constant(&raw mut (*this).base.cache, value);
         if (*loc).is_null() {
             *loc = TFGraph::new_node_2(
@@ -437,6 +440,7 @@ impl JSGraph {
     /// This is similar to HeapConstant, but for constants that live in trusted
     /// space (having a different cage base) and therefore shouldn't be compressed.
     pub unsafe fn trusted_heap_constant(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
+        rt::dcheck!(is_trusted_object_heap_object(value.deref_heap_object()));
         // TODO(pthier): Consider also caching trusted constants. Right now they are
         // only used for RegExp data as part of RegExp literals and it should be
         // uncommon for the same literal to appear multiple times.
@@ -583,7 +587,7 @@ impl JSGraph {
         } else {
             (*this).allocate_in_young_generation_stub_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::AllocateInYoungGeneration,
                 )),
@@ -598,7 +602,7 @@ impl JSGraph {
         } else {
             (*this).allocate_in_old_generation_stub_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::AllocateInOldGeneration,
                 )),
@@ -613,7 +617,7 @@ impl JSGraph {
         } else {
             (*this).wasm_allocate_in_young_generation_stub_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::WasmAllocateInYoungGeneration,
                 )),
@@ -628,7 +632,7 @@ impl JSGraph {
         } else {
             (*this).wasm_allocate_in_old_generation_stub_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::WasmAllocateInOldGeneration,
                 )),
@@ -643,7 +647,7 @@ impl JSGraph {
         } else {
             (*this).array_constructor_stub_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::ArrayConstructorImpl,
                 )),
@@ -658,10 +662,9 @@ impl JSGraph {
         } else {
             (*this).bigint_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::bigint_map::<Isolate>(Self::factory(
-                    this,
-                )
-                    as *mut FactoryBase<Factory>)),
+                Handle::from_handle(FactoryBase::<Factory>::bigint_map(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                )),
             );
             (*this).bigint_map_constant
         })
@@ -673,8 +676,8 @@ impl JSGraph {
         } else {
             (*this).boolean_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::boolean_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::boolean_map::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).boolean_map_constant
@@ -687,7 +690,7 @@ impl JSGraph {
         } else {
             (*this).to_number_builtin_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::ToNumber,
                 )),
@@ -702,7 +705,7 @@ impl JSGraph {
         } else {
             (*this).plain_primitive_to_number_builtin_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Code>(Builtins::code_handle(
+                Handle::<HeapObject>::from_handle(Builtins::code_handle(
                     Isolate::builtins(Self::isolate(this)),
                     builtin::PlainPrimitiveToNumber,
                 )),
@@ -717,8 +720,8 @@ impl JSGraph {
         } else {
             (*this).empty_fixed_array_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<FixedArray>(FactoryBase::<Factory>::empty_fixed_array(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).empty_fixed_array_constant
@@ -731,8 +734,8 @@ impl JSGraph {
         } else {
             (*this).empty_string_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::empty_string(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).empty_string_constant
@@ -745,7 +748,7 @@ impl JSGraph {
         } else {
             (*this).fixed_array_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::fixed_array_map(
+                Handle::from_handle(FactoryBase::<Factory>::fixed_array_map(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -759,8 +762,8 @@ impl JSGraph {
         } else {
             (*this).property_array_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::property_array_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::property_array_map::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).property_array_map_constant
@@ -773,8 +776,8 @@ impl JSGraph {
         } else {
             (*this).fixed_double_array_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::fixed_double_array_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::fixed_double_array_map::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).fixed_double_array_map_constant
@@ -787,8 +790,8 @@ impl JSGraph {
         } else {
             (*this).weak_fixed_array_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::weak_fixed_array_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::weak_fixed_array_map::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).weak_fixed_array_map_constant
@@ -801,7 +804,7 @@ impl JSGraph {
         } else {
             (*this).heap_number_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::heap_number_map(
+                Handle::from_handle(FactoryBase::<Factory>::heap_number_map(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -815,10 +818,9 @@ impl JSGraph {
         } else {
             (*this).undefined_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Self::factory(
-                    this,
-                )
-                    as *mut FactoryBase<Factory>)),
+                Handle::from_handle(FactoryBase::<Factory>::undefined_value(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                )),
             );
             (*this).undefined_constant
         })
@@ -830,8 +832,8 @@ impl JSGraph {
         } else {
             (*this).the_hole_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<TheHole>(FactoryBase::<Factory>::the_hole_value(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::the_hole_value(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).the_hole_constant
@@ -844,11 +846,9 @@ impl JSGraph {
         } else {
             (*this).property_cell_hole_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<PropertyCellHole>(
-                    FactoryBase::<Factory>::property_cell_hole_value::<Isolate>(
-                        Self::factory(this) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                Handle::from_handle(FactoryBase::property_cell_hole_value::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                )),
             );
             (*this).property_cell_hole_constant
         })
@@ -860,9 +860,7 @@ impl JSGraph {
         } else {
             (*this).hash_table_hole_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<HashTableHole>(FactoryBase::<Factory>::hash_table_hole_value::<
-                    Isolate,
-                >(
+                Handle::from_handle(FactoryBase::<Factory>::hash_table_hole_value(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -876,11 +874,9 @@ impl JSGraph {
         } else {
             (*this).promise_hole_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<PromiseHole>(
-                    FactoryBase::<Factory>::promise_hole_value::<Isolate>(
-                        Self::factory(this) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                Handle::from_handle(FactoryBase::promise_hole_value::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
+                )),
             );
             (*this).promise_hole_constant
         })
@@ -892,8 +888,8 @@ impl JSGraph {
         } else {
             (*this).tdz_hole_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<TdzHole>(FactoryBase::<Factory>::tdz_hole_value::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::tdz_hole_value::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).tdz_hole_constant
@@ -906,8 +902,8 @@ impl JSGraph {
         } else {
             (*this).uninitialized_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<UninitializedHole>(FactoryBase::<Factory>::uninitialized_value(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::uninitialized_value(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).uninitialized_constant
@@ -920,8 +916,8 @@ impl JSGraph {
         } else {
             (*this).optimized_out_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<OptimizedOut>(FactoryBase::<Factory>::optimized_out::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::optimized_out::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).optimized_out_constant
@@ -934,8 +930,8 @@ impl JSGraph {
         } else {
             (*this).stale_register_constant = Self::heap_constant_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<StaleRegister>(FactoryBase::<Factory>::stale_register::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::stale_register::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).stale_register_constant
@@ -948,7 +944,7 @@ impl JSGraph {
         } else {
             (*this).true_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<True>(FactoryBase::<Factory>::true_value(
+                Handle::from_handle(FactoryBase::<Factory>::true_value(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -962,7 +958,7 @@ impl JSGraph {
         } else {
             (*this).false_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<False>(FactoryBase::<Factory>::false_value(
+                Handle::from_handle(FactoryBase::<Factory>::false_value(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -976,7 +972,7 @@ impl JSGraph {
         } else {
             (*this).null_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Null>(FactoryBase::<Factory>::null_value(
+                Handle::from_handle(FactoryBase::<Factory>::null_value(
                     Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
@@ -1053,7 +1049,7 @@ impl JSGraph {
                 MachineGraph::graph(this as *const MachineGraph),
                 CommonOperatorBuilder::typed_state_values(
                     MachineGraph::common(this as *const MachineGraph),
-                    Zone::make::<ZoneVector<MachineType>>(
+                    Zone::make(
                         TFGraph::zone(MachineGraph::graph(this as *const MachineGraph)),
                         ZoneVector::<MachineType>::with_size(
                             0,
@@ -1073,8 +1069,8 @@ impl JSGraph {
         } else {
             (*this).external_object_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::external_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::external_map::<Isolate>(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).external_object_map_constant
@@ -1087,8 +1083,8 @@ impl JSGraph {
         } else {
             (*this).context_cell_map_constant = Self::heap_constant_no_hole(
                 this,
-                Handle::<HeapObject>::from_handle::<Map>(FactoryBase::<Factory>::context_cell_map::<Isolate>(
-                    Self::factory(this) as *mut FactoryBase<Factory>,
+                Handle::from_handle(FactoryBase::<Factory>::context_cell_map(
+                    Self::factory(this) as *mut FactoryBase<Factory>
                 )),
             );
             (*this).context_cell_map_constant

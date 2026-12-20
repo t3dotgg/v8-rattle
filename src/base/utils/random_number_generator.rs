@@ -4,7 +4,6 @@
 //
 // From src/base/utils/random-number-generator.cc, src/base/utils/random-number-generator.h
 
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
 use crate::lib::memory::allocator;
 use crate::lib::unordered_set::UnorderedSetUsize;
 use crate::lib::utility::swap_mut;
@@ -163,6 +162,7 @@ impl RandomNumberGenerator {
     /// returned. All max possible int values are produced with (approximately)
     /// equal probability.
     pub unsafe fn next_int_with_max(this: *mut Self, max: i32) -> i32 {
+        rt::dcheck!(0 < max);
         // Fast path if max is a power of 2.
         if is_power_of_two_i32(max) {
             return ((max as isize * Self::next(this, 31) as isize) >> 31) as i32;
@@ -191,7 +191,7 @@ impl RandomNumberGenerator {
     /// All 2^64 possible integer values are produced with (approximately) equal
     /// probability.
     pub unsafe fn next_int64(this: *mut Self) -> isize {
-        bit_cast::<usize, isize>(&Self::xor_shift128(&raw mut (*this).state0, &raw mut (*this).state1))
+        bit_cast(&Self::xor_shift128(&raw mut (*this).state0, &raw mut (*this).state1))
     }
 
     /// Fills the elements of a specified array of bytes with random numbers.
@@ -203,12 +203,12 @@ impl RandomNumberGenerator {
 }
 
 pub unsafe fn complement_sample(ret: *mut vector<usize, allocator<usize>>, set: *const UnorderedSetUsize, max: usize) {
-    *ret = vector::<usize, allocator<usize>>::new();
+    *ret = vector::new();
     let _result = rt::guard(ret);
     vector::<usize, allocator<usize>>::reserve_usize(ret, max.wrapping_sub(UnorderedSetUsize::size(set)));
     let mut i: usize = 0;
     while i < max {
-        if UnorderedSetUsize::count(set, &raw const i) == 0 {
+        if UnorderedSetUsize::count_2(set, &raw const i) == 0 {
             vector::<usize, allocator<usize>>::push_back_copy_usize_2(ret, i);
         }
         i = i.wrapping_add(1);
@@ -223,7 +223,7 @@ impl RandomNumberGenerator {
     pub unsafe fn next_sample(ret: *mut vector<usize, allocator<usize>>, this: *mut Self, max: usize, n: usize) {
         check_le!(n, max, c"n <= max");
         if n == 0 {
-            *ret = vector::<usize, allocator<usize>>::new();
+            *ret = vector::new();
             return;
         }
         // Choose to select or exclude, whatever needs fewer generator calls.
@@ -233,7 +233,7 @@ impl RandomNumberGenerator {
         while UnorderedSetUsize::size(&raw const selected) != smaller_part && counter / 3 < smaller_part {
             let x: usize = rt::f64_to_usize(Self::next_double(this) * max as f64);
             check_lt_3!(x, max, c"x < max");
-            UnorderedSetUsize::insert_copy(&raw mut selected, &raw const x);
+            UnorderedSetUsize::insert_copy_2(&raw mut selected, &raw const x);
             counter = counter.wrapping_add(1);
         }
         if UnorderedSetUsize::size(&raw const selected) == smaller_part {
@@ -241,11 +241,9 @@ impl RandomNumberGenerator {
                 complement_sample(ret, &raw const selected, max);
                 return;
             }
-            *ret = vector::<usize, allocator<usize>>::with_first_first_4::<
-                __hash_const_iterator<*mut __hash_node<usize, usize>>,
-                *mut __hash_node<usize, usize>,
-            >(
-                UnorderedSetUsize::begin_mut(&raw mut selected), UnorderedSetUsize::end_mut(&raw mut selected)
+            *ret = vector::with_first_first_3(
+                UnorderedSetUsize::begin_mut(&raw mut selected),
+                UnorderedSetUsize::end_mut(&raw mut selected),
             );
             return;
         }
@@ -275,7 +273,7 @@ impl RandomNumberGenerator {
         );
         let mut i: usize = 0;
         while i < max {
-            if UnorderedSetUsize::count(excluded, &raw const i) == 0 {
+            if UnorderedSetUsize::count_2(excluded, &raw const i) == 0 {
                 vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut result, i);
             }
             i = i.wrapping_add(1);
@@ -285,35 +283,30 @@ impl RandomNumberGenerator {
         let larger_part = max.wrapping_sub(n).max(n);
         // Excluded set may cause that initial result is already smaller than
         // larget_part.
-        while vector::<usize, allocator<usize>>::size(&raw const result) != larger_part
-            && vector::<usize, allocator<usize>>::size(&raw const result) > n
-        {
-            let x: usize = rt::f64_to_usize(
-                Self::next_double(this) * vector::<usize, allocator<usize>>::size(&raw const result) as f64,
-            );
-            check_lt_3!(x, vector::<usize, allocator<usize>>::size(&raw const result), c"x < result.size()");
-            swap_mut::<usize>(
-                vector::<usize, allocator<usize>>::index_mut(&raw mut result, x),
-                vector::<usize, allocator<usize>>::back_mut(&raw mut result),
-            );
-            vector::<usize, allocator<usize>>::pop_back(&raw mut result);
+        while vector::size(&raw const result) != larger_part && vector::size(&raw const result) > n {
+            let x: usize = rt::f64_to_usize(Self::next_double(this) * vector::size(&raw const result) as f64);
+            check_lt_3!(x, vector::size(&raw const result), c"x < result.size()");
+            swap_mut(vector::index_mut(&raw mut result, x), vector::back_mut(&raw mut result));
+            vector::pop_back(&raw mut result);
         }
-        if vector::<usize, allocator<usize>>::size(&raw const result) != n {
+        if vector::size(&raw const result) != n {
             {
                 rt::temp!(t, UnorderedSetUsize);
                 UnorderedSetUsize::construct_with_first(
                     t.p(),
-                    vector::<usize, allocator<usize>>::begin_mut(&raw mut result),
-                    vector::<usize, allocator<usize>>::end_mut(&raw mut result),
+                    vector::begin_mut(&raw mut result),
+                    vector::end_mut(&raw mut result),
                 );
                 complement_sample(ret, t.live(), max);
             }
             return;
         }
-        *ret = vector::<usize, allocator<usize>>::new_move(&raw mut result);
+        *ret = vector::new_move(&raw mut result);
     }
 
     pub unsafe fn next(this: *mut Self, bits: i32) -> i32 {
+        rt::dcheck!(0 < bits);
+        rt::dcheck!(32 >= bits);
         let random = Self::xor_shift128(&raw mut (*this).state0, &raw mut (*this).state1);
         random.wrapping_shr(64i32.wrapping_sub(bits) as u32) as i32
     }
@@ -321,7 +314,7 @@ impl RandomNumberGenerator {
     /// Override the current ssed.
     pub unsafe fn set_seed(this: *mut Self, seed: isize) {
         (*this).initial_seed = seed;
-        (*this).state0 = Self::murmur_hash3(bit_cast::<isize, usize>(&raw const seed));
+        (*this).state0 = Self::murmur_hash3(bit_cast::<usize, _>(&raw const seed));
         (*this).state1 = Self::murmur_hash3(!(*this).state0);
         check!((*this).state0 != 0 || (*this).state1 != 0, c"state0_ != 0 || state1_ != 0");
     }

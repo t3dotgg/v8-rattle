@@ -4,12 +4,14 @@
 //
 // From src/wasm/fuzzing/random-module-generation.cc, src/wasm/fuzzing/random-module-generation.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use std::marker::PhantomData;
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::map;
-use crate::lib::algorithm::{all_of_value_type, copy_n_ptr};
+use crate::lib::algorithm::{all_of, copy_n_usize};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{ne_2, reverse_iterator};
+use crate::lib::iterator::{ne_3, reverse_iterator};
 use crate::lib::map::{MapConstIteratorU8, MapU8};
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
@@ -17,17 +19,19 @@ use crate::lib::optional::{
 };
 use crate::lib::set::SetU32Allocator;
 use crate::lib::span::span;
-use crate::lib::string::{add, string};
+use crate::lib::string::{add_string_string, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeU8, __tree_const_iterator, __tree_node_2, ne_tree_const_iterator};
+use crate::lib::tree::{TreeNodeU8, __tree_const_iterator, ne_tree_const_iterator};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorValueType, vector};
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check, check_ge, cmp_eq_impl_i32_lhs, fatal, unimplemented, unreachable, v8_fatal};
+use crate::src::base::iterator::reversed_ref;
+use crate::src::base::logging::{
+    check, check_ge, cmp_eq_impl_12, cmp_eq_impl_i32_lhs, fatal, unimplemented, unreachable, v8_fatal,
+};
 use crate::src::base::macros::arraysize;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{
@@ -35,7 +39,6 @@ use crate::src::base::vector::{
 };
 use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig, SignatureBuilder};
 use crate::src::common::globals::{MAX_UINT32, SIMD128_SIZE};
-use crate::src::copies::base::logging::cmp_eq_impl_module_type_index;
 use crate::src::copies::base::small_vector::INLINE_SIZE_32;
 use crate::src::copies::lib::tuple::TupleValueTypeVector;
 use crate::src::flags::flags::V8_FLAGS;
@@ -217,7 +220,7 @@ impl ExportData {
 }
 
 rt::forward!(ExportData as NewWithZone<*mut ExportData, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ExportData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(ExportData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ExportData {
     #[inline]
@@ -260,19 +263,15 @@ impl WasmModuleGenerationOptions {
     pub unsafe fn mvp() -> Self { Self::new(<EnumSet<WasmModuleGenerationOption>>::new()) }
 
     #[inline]
-    pub unsafe fn simd() -> Self {
-        Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 1, _of: std::marker::PhantomData })
-    }
+    pub unsafe fn simd() -> Self { Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 1, _of: PhantomData }) }
 
     #[inline]
     pub unsafe fn wasm_gc() -> Self {
-        Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 2, _of: std::marker::PhantomData })
+        Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 2, _of: PhantomData })
     }
 
     #[inline]
-    pub unsafe fn all() -> Self {
-        Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: std::marker::PhantomData })
-    }
+    pub unsafe fn all() -> Self { Self::new(EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: PhantomData }) }
 }
 
 // This whole compilation unit should only be included in non-official builds to
@@ -371,7 +370,7 @@ impl DataRange {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         let this = Self { data: (*other).data, rng: (*other).rng };
-        (*other).data = ConstVector::<u8>::new();
+        (*other).data = ConstVector::new();
         this
     }
 
@@ -388,7 +387,7 @@ impl DataRange {
         let new_seed = RandomNumberGenerator::initial_seed(&raw const (*this).rng)
             ^ RandomNumberGenerator::next_int64(&raw mut (*this).rng);
         Self::construct(ret, (*this).data.sub_vector(0, num_bytes as usize), new_seed);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes as usize);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes as usize);
     }
 
     #[inline]
@@ -503,7 +502,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<isize>().min((*this).data.size());
         let mut result: isize = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data.begin() as *const rt::c_void, num_bytes);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes);
         result
     }
 
@@ -517,7 +516,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u8>().min((*this).data.size());
         let mut result: u8 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data.begin() as *const rt::c_void, num_bytes);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes);
         result
     }
 
@@ -531,7 +530,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u32>().min((*this).data.size());
         let mut result: u32 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data.begin() as *const rt::c_void, num_bytes);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes);
         result
     }
 
@@ -545,7 +544,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<usize>().min((*this).data.size());
         let mut result: usize = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data.begin() as *const rt::c_void, num_bytes);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes);
         result
     }
 
@@ -559,7 +558,7 @@ impl DataRange {
         let num_bytes: usize = size_of::<u16>().min((*this).data.size());
         let mut result: u16 = 0;
         rt::memcpy(&raw mut result as *mut rt::c_void, (*this).data.begin() as *const rt::c_void, num_bytes);
-        ConstVector::<u8>::add_assign(&raw mut (*this).data, num_bytes);
+        ConstVector::add_assign(&raw mut (*this).data, num_bytes);
         result
     }
 
@@ -623,9 +622,9 @@ pub unsafe fn get_value_type_helper(
     if !matches!(include_numeric_types, IncludeNumericTypes::ExcludeNumericTypes) {
         // Many "general-purpose" instructions return i32, so give that a higher
         // probability (such as 3x).
-        <SmallVector<ValueType, 32>>::insert_initializer_list(
+        SmallVector::insert_initializer_list(
             types,
-            <SmallVector<ValueType, 32>>::end_mut(types),
+            SmallVector::end_mut(types),
             initializer_list::of(&[
                 WASM_I32.to_value_type(),
                 WASM_I32.to_value_type(),
@@ -637,7 +636,7 @@ pub unsafe fn get_value_type_helper(
         );
         // SIMD type.
         if options.generate_simd() && !matches!(include_s128, IncludeS128::ExcludeS128) {
-            <SmallVector<ValueType, 32>>::push_back(types, WASM_S128.to_value_type());
+            SmallVector::push_back(types, WASM_S128.to_value_type());
         }
     }
     // The MVP types: apart from numeric types, contains only the non-nullable
@@ -645,25 +644,25 @@ pub unsafe fn get_value_type_helper(
     // initialiser expressions where we need wasmGC types. Also, externRef is not
     // really useful for the MVP fuzzer, as there is nothing that we could
     // generate.
-    <SmallVector<ValueType, 32>>::push_back(types, WASM_FUNC_REF.base.to_value_type());
+    SmallVector::push_back(types, WASM_FUNC_REF.base.to_value_type());
     // wasm_gc types (including user-defined types).
     // Decide if the return type will be nullable or not.
     let nullable: bool = if options.generate_wasm_gc() { DataRange::get_bool(data) } else { false };
     if options.generate_wasm_gc() {
-        <SmallVector<ValueType, 32>>::push_back(types, WASM_I31_REF.base.to_value_type());
+        SmallVector::push_back(types, WASM_I31_REF.base.to_value_type());
         if !matches!(include_numeric_types, IncludeNumericTypes::ExcludeNumericTypes)
             && !matches!(include_packed_types, IncludePackedTypes::ExcludePackedTypes)
         {
-            <SmallVector<ValueType, 32>>::insert_initializer_list(
+            SmallVector::insert_initializer_list(
                 types,
-                <SmallVector<ValueType, 32>>::end_mut(types),
+                SmallVector::end_mut(types),
                 initializer_list::of(&[WASM_I8.to_value_type(), WASM_I16.to_value_type()]),
             );
         }
         if nullable {
-            <SmallVector<ValueType, 32>>::insert_initializer_list(
+            SmallVector::insert_initializer_list(
                 types,
-                <SmallVector<ValueType, 32>>::end_mut(types),
+                SmallVector::end_mut(types),
                 initializer_list::of(&[
                     WASM_NULL_REF.base.to_value_type(),
                     WASM_NULL_EXTERN_REF.base.to_value_type(),
@@ -672,9 +671,9 @@ pub unsafe fn get_value_type_helper(
             );
         }
         if nullable || !matches!(include_all_generics, IncludeAllGenerics::ExcludeSomeGenerics) {
-            <SmallVector<ValueType, 32>>::insert_initializer_list(
+            SmallVector::insert_initializer_list(
                 types,
-                <SmallVector<ValueType, 32>>::end_mut(types),
+                SmallVector::end_mut(types),
                 initializer_list::of(&[
                     WASM_STRUCT_REF.base.to_value_type(),
                     WASM_ARRAY_REF.base.to_value_type(),
@@ -693,30 +692,28 @@ pub unsafe fn get_value_type_helper(
     // random one among them.
     let chosen_id = rt::rem(
         DataRange::get_u8(data) as usize,
-        <SmallVector<ValueType, 32>>::size(types).wrapping_add(num_user_defined_types as usize),
+        SmallVector::size(types).wrapping_add(num_user_defined_types as usize),
     ) as u32;
     let nullability: Nullability = if nullable { Nullability::Nullable } else { Nullability::NonNullable };
-    if chosen_id as usize >= <SmallVector<ValueType, 32>>::size(types) {
+    if chosen_id as usize >= SmallVector::size(types) {
         // Return user-defined type.
         // unknown
         return ValueType::ref_maybe_null_module_type_index(
-            ModuleTypeIndex {
-                base: TypeIndex { index: chosen_id.wrapping_sub(<SmallVector<ValueType, 32>>::size(types) as u32) },
-            },
+            ModuleTypeIndex { base: TypeIndex { index: chosen_id.wrapping_sub(SmallVector::size(types) as u32) } },
             nullability,
             SharedFlag::new(false),
             RefTypeKind::Other,
         );
     }
     // If returning a reference type, fix its nullability according to {nullable}.
-    if (*<SmallVector<ValueType, 32>>::index_mut(types, chosen_id as usize)).base.is_ref() {
+    if (*SmallVector::index_mut(types, chosen_id as usize)).base.is_ref() {
         return ValueType::ref_maybe_null(
-            (*<SmallVector<ValueType, 32>>::index_mut(types, chosen_id as usize)).heap_type(),
+            (*SmallVector::index_mut(types, chosen_id as usize)).heap_type(),
             nullability,
         );
     }
     // Otherwise, just return the picked type.
-    *<SmallVector<ValueType, 32>>::index_mut(types, chosen_id as usize)
+    *SmallVector::index_mut(types, chosen_id as usize)
 }
 
 pub unsafe fn get_value_type(options: WasmModuleGenerationOptions, data: *mut DataRange, num_types: u32) -> ValueType {
@@ -736,12 +733,12 @@ pub unsafe fn generate_passive_data_segment(range: *mut DataRange, builder: *mut
     let length = DataRange::get_u8(range) as i32 % 65;
     let mut data = ZoneVector::<u8>::with_size_u8(length as usize, WasmModuleBuilder::zone(builder));
     for i in 0..length {
-        *ZoneVector::<u8>::index_mut(&raw mut data, i as usize) = DataRange::get_pseudo_random_u8(range);
+        *ZoneVector::index_mut(&raw mut data, i as usize) = DataRange::get_pseudo_random_u8(range);
     }
     WasmModuleBuilder::add_passive_data_segment(
         builder,
-        ZoneVector::<u8>::data_mut(&raw mut data),
-        ZoneVector::<u8>::size(&raw const data) as u32,
+        ZoneVector::data_mut(&raw mut data),
+        ZoneVector::size(&raw const data) as u32,
     );
 }
 
@@ -750,6 +747,8 @@ pub unsafe fn generate_ref_type_element_segment(
     builder: *mut WasmModuleBuilder,
     element_type: ValueType,
 ) -> u32 {
+    rt::dcheck!(element_type.base.is_ref());
+    rt::dcheck!(element_type.base.has_index());
     rt::local!(
         segment = WasmModuleBuilderWasmElemSegment::construct_with_declarative(
             WasmModuleBuilder::zone(builder),
@@ -760,7 +759,7 @@ pub unsafe fn generate_ref_type_element_segment(
     );
     let element_count = (DataRange::get_u8(range) as i32 % 11) as usize;
     for _ in 0..element_count {
-        ZoneVector::<WasmElemSegmentEntry>::emplace_back_3::<WasmElemSegmentEntryKind, u32>(
+        ZoneVector::emplace_back_3(
             &raw mut (*segment).entries,
             &mut WasmElemSegmentEntryKind::RefNullEntry,
             &mut element_type.ref_index().base.index,
@@ -778,12 +777,12 @@ pub unsafe fn generate_types(
     data: *mut DataRange,
     num_ref_types: u32,
 ) {
-    *ret = vector::<ValueType, allocator<ValueType>>::new();
+    *ret = vector::new();
     let _types = rt::guard(ret);
     let num_params = DataRange::get_u8(data) as i32 % (MAX_PARAMETERS + 1);
-    vector::<ValueType, allocator<ValueType>>::reserve(ret, num_params as usize);
+    vector::reserve(ret, num_params as usize);
     for _ in 0..num_params {
-        vector::<ValueType, allocator<ValueType>>::push_back_move(ret, get_value_type(options, data, num_ref_types));
+        vector::push_back(ret, get_value_type(options, data, num_ref_types));
     }
     core::mem::forget(_types);
 }
@@ -795,12 +794,12 @@ pub unsafe fn create_signature(
 ) -> *mut FunctionSig {
     let mut builder = SignatureBuilder::<FunctionSig, ValueType>::new(zone, return_types.size(), param_types.size());
     for type_ in rt::each(param_types.begin(), param_types.end()) {
-        SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, *type_);
+        SignatureBuilder::add_param(&raw mut builder, *type_);
     }
     for type_ in rt::each(return_types.begin(), return_types.end()) {
-        SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, *type_);
+        SignatureBuilder::add_return(&raw mut builder, *type_);
     }
-    SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder)
+    SignatureBuilder::get(&raw const builder)
 }
 
 /// Updates generated ValueTypes to have the right RefTypeKind (which isn't
@@ -814,27 +813,24 @@ pub struct TypesFixer {
 
 impl TypesFixer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { kinds: vector::<RefTypeKind, allocator<RefTypeKind>>::new() } }
+    pub unsafe fn new() -> Self { Self { kinds: vector::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<RefTypeKind, allocator<RefTypeKind>>::destroy(&raw mut (*this).kinds);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).kinds); }
 
     #[inline]
     pub unsafe fn init(this: *mut Self, builder: *mut WasmModuleBuilder) {
         let num_types = WasmModuleBuilder::num_types(builder) as u32;
-        vector::<RefTypeKind, allocator<RefTypeKind>>::resize_usize(&raw mut (*this).kinds, num_types as usize);
+        vector::resize(&raw mut (*this).kinds, num_types as usize);
         const { assert!(RefTypeKind::Array as u8 == RefTypeKind::Array as u8) };
         const { assert!(RefTypeKind::Struct as u8 == RefTypeKind::Struct as u8) };
         const { assert!(RefTypeKind::Function as u8 == RefTypeKind::Function as u8) };
         const { assert!(RefTypeKind::Cont as u8 == RefTypeKind::Cont as u8) };
         for i in 0..num_types {
-            *vector::<RefTypeKind, allocator<RefTypeKind>>::index_mut(&raw mut (*this).kinds, i as usize) =
-                RefTypeKind::from_raw(
-                    (*WasmModuleBuilder::get_type_unsafe(builder, ModuleTypeIndex { base: TypeIndex { index: i } }))
-                        .kind as u8,
-                );
+            *vector::index_mut(&raw mut (*this).kinds, i as usize) = RefTypeKind::from_raw(
+                (*WasmModuleBuilder::get_type_unsafe(builder, ModuleTypeIndex { base: TypeIndex { index: i } })).kind
+                    as u8,
+            );
         }
     }
 
@@ -846,13 +842,11 @@ impl TypesFixer {
         if !matches!((*type_).base.ref_type_kind(), RefTypeKind::Other) {
             return;
         }
+        // DCHECK(type->ref_index().index < kinds.size());
         ValueTypeBase::populate(
             type_ as *mut ValueTypeBase,
             SharedFlag::new(false),
-            *vector::<RefTypeKind, allocator<RefTypeKind>>::index(
-                &raw const (*this).kinds,
-                (*type_).ref_index().base.index as usize,
-            ),
+            *vector::index(&raw const (*this).kinds, (*type_).ref_index().base.index as usize),
         );
     }
 
@@ -935,41 +929,13 @@ impl<
     ) -> ConstVector<rt::MemberFn> {
         match options.base.to_integral() {
             // 0
-            0 => {
-                return vector_of_2::<
-                    *const array<rt::MemberFn, NUM_MVP>,
-                    ConstVector<rt::MemberFn>,
-                    *const rt::MemberFn,
-                    array<rt::MemberFn, NUM_MVP>,
-                >(&raw const (*this).mvp);
-            }
+            0 => return vector_of_2(&raw const (*this).mvp),
             // 1
-            1 => {
-                return vector_of_2::<
-                    *const array<rt::MemberFn, N>,
-                    ConstVector<rt::MemberFn>,
-                    *const rt::MemberFn,
-                    array<rt::MemberFn, N>,
-                >(&raw const (*this).simd);
-            }
+            1 => return vector_of_2(&raw const (*this).simd),
             // 2
-            2 => {
-                return vector_of_2::<
-                    *const array<rt::MemberFn, M>,
-                    ConstVector<rt::MemberFn>,
-                    *const rt::MemberFn,
-                    array<rt::MemberFn, M>,
-                >(&raw const (*this).wasmgc);
-            }
+            2 => return vector_of_2(&raw const (*this).wasmgc),
             // 3
-            3 => {
-                return vector_of_2::<
-                    *const array<rt::MemberFn, K>,
-                    ConstVector<rt::MemberFn>,
-                    *const rt::MemberFn,
-                    array<rt::MemberFn, K>,
-                >(&raw const (*this).all);
-            }
+            3 => return vector_of_2(&raw const (*this).all),
             _ => {}
         }
         unreachable!()
@@ -1005,13 +971,12 @@ impl BodyGen {
         (*this).builder = (*other).builder;
         (*this).blocks = VectorValueType::new_copy_vector_vector(&raw const (*other).blocks);
         (*this).functions = (*other).functions;
-        (*this).function_types =
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::new_copy(&raw const (*other).function_types);
-        (*this).locals = vector::<ValueType, allocator<ValueType>>::new_copy(&raw const (*other).locals);
-        (*this).globals = vector::<ValueType, allocator<ValueType>>::new_copy(&raw const (*other).globals);
-        (*this).mutable_globals = vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).mutable_globals);
+        (*this).function_types = vector::new_copy(&raw const (*other).function_types);
+        (*this).locals = vector::new_copy(&raw const (*other).locals);
+        (*this).globals = vector::new_copy(&raw const (*other).globals);
+        (*this).mutable_globals = vector::new_copy(&raw const (*other).mutable_globals);
         (*this).recursion_depth = (*other).recursion_depth;
-        (*this).catch_blocks = vector::<i32, allocator<i32>>::new_copy(&raw const (*other).catch_blocks);
+        (*this).catch_blocks = vector::new_copy(&raw const (*other).catch_blocks);
         (*this).structs = (*other).structs;
         (*this).arrays = (*other).arrays;
         (*this).string_imports = (*other).string_imports;
@@ -1022,11 +987,11 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).catch_blocks);
-        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).mutable_globals);
-        vector::<ValueType, allocator<ValueType>>::destroy(&raw mut (*this).globals);
-        vector::<ValueType, allocator<ValueType>>::destroy(&raw mut (*this).locals);
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::destroy(&raw mut (*this).function_types);
+        vector::destroy(&raw mut (*this).catch_blocks);
+        vector::destroy(&raw mut (*this).mutable_globals);
+        vector::destroy(&raw mut (*this).globals);
+        vector::destroy(&raw mut (*this).locals);
+        vector::destroy(&raw mut (*this).function_types);
         VectorValueType::destroy_2(&raw mut (*this).blocks);
     }
 }
@@ -1049,11 +1014,12 @@ impl BlockScope {
         emit_end: bool,
     ) -> Self {
         let this = Self { gen_, emit_end };
-        VectorValueType::emplace_back_9::<*const ValueType, *const ValueType, *const ValueType, *const ValueType>(
-            &raw mut (*gen_).blocks,
-            &mut br_types.begin(),
-            &mut br_types.end(),
-        );
+        VectorValueType::emplace_back_with_2_args_2::<
+            *const ValueType,
+            *const ValueType,
+            *const ValueType,
+            *const ValueType,
+        >(&raw mut (*gen_).blocks, &mut br_types.begin(), &mut br_types.end());
         WasmFunctionBuilder::emit_byte((*gen_).builder, block_type as u8);
         if param_types.size() == 0 && result_types.size() == 0 {
             WasmFunctionBuilder::emit_value_type((*gen_).builder, WASM_VOID.base.to_value_type());
@@ -1068,12 +1034,14 @@ impl BlockScope {
         let mut builder =
             SignatureBuilder::<FunctionSig, ValueType>::new(zone, result_types.size(), param_types.size());
         for type_ in rt::each(param_types.begin(), param_types.end()) {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, *type_);
+            rt::dcheck!(!WASM_VOID.base.eq(*type_));
+            SignatureBuilder::add_param(&raw mut builder, *type_);
         }
         for type_ in rt::each(result_types.begin(), result_types.end()) {
-            SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, *type_);
+            rt::dcheck!(!WASM_VOID.base.eq(*type_));
+            SignatureBuilder::add_return(&raw mut builder, *type_);
         }
-        let sig = SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder);
+        let sig = SignatureBuilder::get(&raw const builder);
         let is_final = true;
         let sig_id = WasmModuleBuilder::add_signature(
             WasmFunctionBuilder::builder((*gen_).builder),
@@ -1150,11 +1118,13 @@ impl GeneratorRecursionScope {
     pub unsafe fn new(gen_: *mut BodyGen) -> Self {
         let this = Self { gen_ };
         (*gen_).recursion_depth = (*gen_).recursion_depth.wrapping_add(1);
+        rt::dcheck!((*gen_).recursion_depth <= MAX_RECURSION_DEPTH);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
+        rt::dcheck!((*(*this).gen_).recursion_depth > 0);
         (*(*this).gen_).recursion_depth = (*(*this).gen_).recursion_depth.wrapping_sub(1);
     }
 }
@@ -1836,10 +1806,8 @@ impl BodyGen {
     pub unsafe fn block_f32(this: *mut Self, data: *mut DataRange) {
         Self::block_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F32)])),
             data,
         );
     }
@@ -1848,10 +1816,8 @@ impl BodyGen {
     pub unsafe fn block_f64(this: *mut Self, data: *mut DataRange) {
         Self::block_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F64)])),
             data,
         );
     }
@@ -1860,10 +1826,8 @@ impl BodyGen {
     pub unsafe fn block_i32(this: *mut Self, data: *mut DataRange) {
         Self::block_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I32)])),
             data,
         );
     }
@@ -1872,17 +1836,15 @@ impl BodyGen {
     pub unsafe fn block_i64(this: *mut Self, data: *mut DataRange) {
         Self::block_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I64)])),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn block_void(this: *mut Self, data: *mut DataRange) {
-        Self::block_value_type(this, ConstVector::<ValueType>::new(), ConstVector::<ValueType>::new(), data);
+        Self::block_value_type(this, ConstVector::new(), ConstVector::new(), data);
     }
 
     #[inline]
@@ -1900,10 +1862,8 @@ impl BodyGen {
     pub unsafe fn loop_f32(this: *mut Self, data: *mut DataRange) {
         Self::loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F32)])),
             data,
         );
     }
@@ -1912,10 +1872,8 @@ impl BodyGen {
     pub unsafe fn loop_f64(this: *mut Self, data: *mut DataRange) {
         Self::loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F64)])),
             data,
         );
     }
@@ -1924,10 +1882,8 @@ impl BodyGen {
     pub unsafe fn loop_i32(this: *mut Self, data: *mut DataRange) {
         Self::loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I32)])),
             data,
         );
     }
@@ -1936,17 +1892,15 @@ impl BodyGen {
     pub unsafe fn loop_i64(this: *mut Self, data: *mut DataRange) {
         Self::loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I64)])),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn loop_void(this: *mut Self, data: *mut DataRange) {
-        Self::loop_value_type(this, ConstVector::<ValueType>::new(), ConstVector::<ValueType>::new(), data);
+        Self::loop_value_type(this, ConstVector::new(), ConstVector::new(), data);
     }
 
     #[inline]
@@ -1967,15 +1921,14 @@ impl BodyGen {
         //   Resetting locals in each iteration can create interesting loop-phis.
         // TODO(evih): Iterate through existing locals and try to reuse them instead
         // of creating new locals.
-        let range =
-            reversed::<ConstVector<ValueType>, reverse_iterator<*const ValueType>, ConstVector<ValueType>>(param_types);
+        let range = reversed_ref(param_types);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_2::<ValueType>(begin, end) {
+        while ne_3(begin, end) {
             let type_ = *begin.deref();
             let local = WasmFunctionBuilder::add_local((*this).builder, type_);
             WasmFunctionBuilder::emit_set_local((*this).builder, local);
-            reverse_iterator::<*const ValueType>::inc(&raw mut begin);
+            reverse_iterator::<*const ValueType>::inc_2(&raw mut begin);
         }
         //   Loop body.
         Self::generate_value_type(this, WASM_VOID.base.to_value_type(), data);
@@ -1990,9 +1943,9 @@ impl BodyGen {
             let _if_scope = rt::scoped(BlockScope::new(
                 this,
                 EXPR_IF,
-                ConstVector::<ValueType>::new(),
-                ConstVector::<ValueType>::new(),
-                ConstVector::<ValueType>::new(),
+                ConstVector::new(),
+                ConstVector::new(),
+                ConstVector::new(),
                 true,
             ));
             Self::generate_value_type_vector(this, param_types, data);
@@ -2007,10 +1960,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_f32(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F32)])),
             data,
         );
     }
@@ -2019,10 +1970,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_f64(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::F64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::F64)])),
             data,
         );
     }
@@ -2031,10 +1980,8 @@ impl BodyGen {
     pub unsafe fn finite_loop_i32(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I32,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I32)])),
             data,
         );
     }
@@ -2043,17 +1990,15 @@ impl BodyGen {
     pub unsafe fn finite_loop_i64(this: *mut Self, data: *mut DataRange) {
         Self::finite_loop_value_type(
             this,
-            ConstVector::<ValueType>::new(),
-            vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType::primitive_value_kind(
-                ValueKind::I64,
-            )])),
+            ConstVector::new(),
+            vector_of_initializer_list(initializer_list::of(&[ValueType::primitive_value_kind(ValueKind::I64)])),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn finite_loop_void(this: *mut Self, data: *mut DataRange) {
-        Self::finite_loop_value_type(this, ConstVector::<ValueType>::new(), ConstVector::<ValueType>::new(), data);
+        Self::finite_loop_value_type(this, ConstVector::new(), ConstVector::new(), data);
     }
 }
 
@@ -2078,6 +2023,7 @@ impl BodyGen {
         data: *mut DataRange,
     ) {
         // One-armed "if" are only valid if the input and output types are the same.
+        // DCHECK_IMPLIES(type == If, param_types == return_types);
         Self::generate_value_type(this, WASM_I32.to_value_type(), data);
         let _block_scope = rt::scoped(BlockScope::new(this, EXPR_IF, param_types, return_types, return_types, true));
         Self::consume_and_generate(this, param_types, return_types, data);
@@ -2093,12 +2039,12 @@ impl BodyGen {
             let mut t = rt::room!([ValueType; 1]);
             Self::if__value_type(
                 this,
-                ConstVector::<ValueType>::new(),
+                ConstVector::new(),
                 if T == ValueKind::Void as u8 {
-                    Vector::<ValueType>::new().to_value_type_vector()
+                    Vector::<ValueType>::new().to_vector()
                 } else {
                     t = [ValueType::primitive_value_kind(ValueKind::from_raw(T))];
-                    vector_of_initializer_list::<ValueType>(initializer_list::<ValueType>::of(&raw const t))
+                    vector_of_initializer_list(initializer_list::<ValueType>::of(&raw const t))
                 },
                 IfType::from_raw(TYPE),
                 data,
@@ -2108,7 +2054,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn try_block<const T: u8>(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_legacy_eh.to_bool() {
+        if !V8_FLAGS.wasm_legacy_eh.to_value() {
             Self::generate_value_type(this, ValueType::primitive_value_kind(ValueKind::from_raw(T)), data);
             return;
         }
@@ -2118,13 +2064,11 @@ impl BodyGen {
     #[inline]
     pub unsafe fn br_if<const WANTED_KIND: u8>(this: *mut Self, data: *mut DataRange) {
         // There is always at least the block representing the function body.
+        // DCHECK(!blocks.empty());
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, VectorValueType::size(&raw const (*this).blocks)) as u32;
-        let break_types = vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(VectorValueType::index_mut(
-            &raw mut (*this).blocks,
-            target_block as usize,
-        ));
-        Self::generate_value_type_vector(this, break_types.to_value_type_vector(), data);
+        let break_types = vector_of(VectorValueType::index_mut(&raw mut (*this).blocks, target_block as usize));
+        Self::generate_value_type_vector(this, break_types.to_vector(), data);
         Self::generate_value_type(this, WASM_I32.to_value_type(), data);
         WasmFunctionBuilder::emit_with_i32_v(
             (*this).builder,
@@ -2135,12 +2079,12 @@ impl BodyGen {
             let mut t = rt::room!([ValueType; 1]);
             Self::consume_and_generate(
                 this,
-                break_types.to_value_type_vector(),
+                break_types.to_vector(),
                 if WANTED_KIND == ValueKind::Void as u8 {
-                    Vector::<ValueType>::new().to_value_type_vector()
+                    Vector::<ValueType>::new().to_vector()
                 } else {
                     t = [ValueType::primitive_value_kind(ValueKind::from_raw(WANTED_KIND))];
-                    vector_of_initializer_list::<ValueType>(initializer_list::<ValueType>::of(&raw const t))
+                    vector_of_initializer_list(initializer_list::<ValueType>::of(&raw const t))
                 },
                 data,
             );
@@ -2149,13 +2093,11 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn br_on_null<const WANTED_KIND: u8>(this: *mut Self, data: *mut DataRange) {
+        // DCHECK(!blocks.empty());
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, VectorValueType::size(&raw const (*this).blocks)) as u32;
-        let break_types = vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(VectorValueType::index_mut(
-            &raw mut (*this).blocks,
-            target_block as usize,
-        ));
-        Self::generate_value_type_vector(this, break_types.to_value_type_vector(), data);
+        let break_types = vector_of(VectorValueType::index_mut(&raw mut (*this).blocks, target_block as usize));
+        Self::generate_value_type_vector(this, break_types.to_vector(), data);
         Self::generate_ref(this, data);
         WasmFunctionBuilder::emit_with_i32_v(
             (*this).builder,
@@ -2167,12 +2109,12 @@ impl BodyGen {
             let mut t = rt::room!([ValueType; 1]);
             Self::consume_and_generate(
                 this,
-                break_types.to_value_type_vector(),
+                break_types.to_vector(),
                 if WANTED_KIND == ValueKind::Void as u8 {
-                    Vector::<ValueType>::new().to_value_type_vector()
+                    Vector::<ValueType>::new().to_vector()
                 } else {
                     t = [ValueType::primitive_value_kind(ValueKind::from_raw(WANTED_KIND))];
-                    vector_of_initializer_list::<ValueType>(initializer_list::<ValueType>::of(&raw const t))
+                    vector_of_initializer_list(initializer_list::<ValueType>::of(&raw const t))
                 },
                 data,
             );
@@ -2181,18 +2123,16 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn br_on_non_null<const WANTED_KIND: u8>(this: *mut Self, data: *mut DataRange) {
+        // DCHECK(!blocks.empty());
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, VectorValueType::size(&raw const (*this).blocks)) as u32;
-        let break_types = vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(VectorValueType::index_mut(
-            &raw mut (*this).blocks,
-            target_block as usize,
-        ));
+        let break_types = vector_of(VectorValueType::index_mut(&raw mut (*this).blocks, target_block as usize));
         if break_types.empty() || !(*break_types.index(break_types.size().wrapping_sub(1))).base.is_ref() {
             // Invalid break_types for br_on_non_null.
             Self::generate::<WANTED_KIND>(this, data);
             return;
         }
-        Self::generate_value_type_vector(this, break_types.to_value_type_vector(), data);
+        Self::generate_value_type_vector(this, break_types.to_vector(), data);
         WasmFunctionBuilder::emit_with_i32_v(
             (*this).builder,
             EXPR_BR_ON_NON_NULL,
@@ -2202,12 +2142,12 @@ impl BodyGen {
             let mut t = rt::room!([ValueType; 1]);
             Self::consume_and_generate(
                 this,
-                break_types.sub_vector(0, break_types.size().wrapping_sub(1)).to_value_type_vector(),
+                break_types.sub_vector(0, break_types.size().wrapping_sub(1)).to_vector(),
                 if WANTED_KIND == ValueKind::Void as u8 {
-                    Vector::<ValueType>::new().to_value_type_vector()
+                    Vector::<ValueType>::new().to_vector()
                 } else {
                     t = [ValueType::primitive_value_kind(ValueKind::from_raw(WANTED_KIND))];
-                    vector_of_initializer_list::<ValueType>(initializer_list::<ValueType>::of(&raw const t))
+                    vector_of_initializer_list(initializer_list::<ValueType>::of(&raw const t))
                 },
                 data,
             );
@@ -2245,7 +2185,7 @@ impl BodyGen {
         }
         let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
-        if is_atomic && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if is_atomic && V8_FLAGS.wasm_acquire_release.to_value() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
@@ -2264,6 +2204,7 @@ impl BodyGen {
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
         if WasmOpcodes::is_prefix_opcode((MEMORY_OP as i32 >> 8) as WasmOpcode) {
+            // DCHECK(memory_op >> 8 == ATOMIC_PREFIX || memory_op >> 8 == SIMD_PREFIX);
             WasmFunctionBuilder::emit_with_prefix((*this).builder, MEMORY_OP);
         } else {
             WasmFunctionBuilder::emit((*this).builder, MEMORY_OP);
@@ -2311,7 +2252,7 @@ impl BodyGen {
         }
         let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
-        if is_atomic && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if is_atomic && V8_FLAGS.wasm_acquire_release.to_value() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
@@ -2330,6 +2271,7 @@ impl BodyGen {
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
         if WasmOpcodes::is_prefix_opcode((MEMORY_OP as i32 >> 8) as WasmOpcode) {
+            // DCHECK(memory_op >> 8 == ATOMIC_PREFIX || memory_op >> 8 == SIMD_PREFIX);
             WasmFunctionBuilder::emit_with_prefix((*this).builder, MEMORY_OP);
         } else {
             WasmFunctionBuilder::emit((*this).builder, MEMORY_OP);
@@ -2347,7 +2289,7 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop<const MEMORY_OP: u32, const N: u8, const ARG_KINDS0: u8>(
+    pub unsafe fn memop<const MEMORY_OP: u32, const ARG_KINDS0: u8, const N: u8>(
         this: *mut Self,
         data: *mut DataRange,
     ) {
@@ -2376,7 +2318,7 @@ impl BodyGen {
         }
         let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
-        if is_atomic && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if is_atomic && V8_FLAGS.wasm_acquire_release.to_value() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
@@ -2395,6 +2337,7 @@ impl BodyGen {
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
         if WasmOpcodes::is_prefix_opcode((MEMORY_OP as i32 >> 8) as WasmOpcode) {
+            // DCHECK(memory_op >> 8 == ATOMIC_PREFIX || memory_op >> 8 == SIMD_PREFIX);
             WasmFunctionBuilder::emit_with_prefix((*this).builder, MEMORY_OP);
         } else {
             WasmFunctionBuilder::emit((*this).builder, MEMORY_OP);
@@ -2412,7 +2355,7 @@ impl BodyGen {
     }
 
     #[inline]
-    pub unsafe fn memop_4<const MEMORY_OP: u32, const N: u8, const ARG_KINDS0: u8>(
+    pub unsafe fn memop_4<const MEMORY_OP: u32, const ARG_KINDS0: u8, const N: u8>(
         this: *mut Self,
         data: *mut DataRange,
     ) {
@@ -2441,7 +2384,7 @@ impl BodyGen {
         }
         let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
-        if is_atomic && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if is_atomic && V8_FLAGS.wasm_acquire_release.to_value() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
@@ -2460,6 +2403,7 @@ impl BodyGen {
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
         if WasmOpcodes::is_prefix_opcode((MEMORY_OP as i32 >> 8) as WasmOpcode) {
+            // DCHECK(memory_op >> 8 == ATOMIC_PREFIX || memory_op >> 8 == SIMD_PREFIX);
             WasmFunctionBuilder::emit_with_prefix((*this).builder, MEMORY_OP);
         } else {
             WasmFunctionBuilder::emit((*this).builder, MEMORY_OP);
@@ -2503,7 +2447,7 @@ impl BodyGen {
         }
         let mut emit_acq_rel = false;
         let mut order_imm: u8 = 0;
-        if is_atomic && V8_FLAGS.wasm_acquire_release.to_bool() {
+        if is_atomic && V8_FLAGS.wasm_acquire_release.to_value() {
             let acq_rel_randomness = DataRange::get_u8(data);
             emit_acq_rel = (acq_rel_randomness & 1) != 0;
             if emit_acq_rel {
@@ -2522,6 +2466,7 @@ impl BodyGen {
         // Format of the instruction (supports multi-memory):
         // memory_op (align | 0x40 [ | 0x10 ]) memory_index [order_imm] offset
         if WasmOpcodes::is_prefix_opcode((MEMORY_OP as i32 >> 8) as WasmOpcode) {
+            // DCHECK(memory_op >> 8 == ATOMIC_PREFIX || memory_op >> 8 == SIMD_PREFIX);
             WasmFunctionBuilder::emit_with_prefix((*this).builder, MEMORY_OP);
         } else {
             WasmFunctionBuilder::emit((*this).builder, MEMORY_OP);
@@ -2540,9 +2485,8 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call<const WANTED_KIND: u8>(this: *mut Self, data: *mut DataRange) {
-        let use_imported_call = !(*this).module_imports.is_null()
-            && !vector::<ExportData, allocator<ExportData>>::empty((*this).module_imports)
-            && DataRange::get_bool(data);
+        let use_imported_call =
+            !(*this).module_imports.is_null() && !vector::empty((*this).module_imports) && DataRange::get_bool(data);
         if use_imported_call {
             Self::call_import(this, data, ValueType::primitive_value_kind(ValueKind::from_raw(WANTED_KIND)));
         } else {
@@ -2622,7 +2566,11 @@ impl BodyGen {
         >,
         data: *mut DataRange,
     ) {
-        Self::generate_one_of_vector(this, &GeneratorAlternativesPerOption::<ALTERNATIVES_SIZES0, ALTERNATIVES_SIZES1, ALTERNATIVES_SIZES2, N, M, K>::get_alternatives(alternatives_per_option, (*this).options), data);
+        Self::generate_one_of_vector(
+            this,
+            &GeneratorAlternativesPerOption::get_alternatives(alternatives_per_option, (*this).options),
+            data,
+        );
     }
 
     /// Returns true if it had successfully generated a randomly chosen expression
@@ -2635,16 +2583,16 @@ impl BodyGen {
         data: *mut DataRange,
         nullability: Nullability,
     ) -> bool {
-        let index: usize =
-            rt::rem(DataRange::get_u8(data) as usize, array::<rt::MemberFn, N>::size_2(alternatives).wrapping_add(1));
-        if !matches!(nullability, Nullability::NonNullable) && index == array::<rt::MemberFn, N>::size_2(alternatives) {
+        // DCHECK_LT(alternatives.size(), std::numeric_limits<uint8_t>::max());
+        let index: usize = rt::rem(DataRange::get_u8(data) as usize, array::size_2(alternatives).wrapping_add(1));
+        if !matches!(nullability, Nullability::NonNullable) && index == array::size_2(alternatives) {
             Self::ref_null(this, type_, data);
             return true;
         }
         let mut i = index;
-        while i < array::<rt::MemberFn, N>::size_2(alternatives) {
+        while i < array::size_2(alternatives) {
             if {
-                let f = *array::<rt::MemberFn, N>::index(alternatives, i);
+                let f = *array::index(alternatives, i);
                 f.get::<unsafe fn(*mut Self, u32, *mut DataRange, u8) -> bool, _>(this)(
                     f.adjust(this),
                     rt::same_bytes(type_),
@@ -2658,7 +2606,7 @@ impl BodyGen {
         }
         for i in 0..index {
             if {
-                let f = *array::<rt::MemberFn, N>::index(alternatives, i);
+                let f = *array::index(alternatives, i);
                 f.get::<unsafe fn(*mut Self, u32, *mut DataRange, u8) -> bool, _>(this)(
                     f.adjust(this),
                     rt::same_bytes(type_),
@@ -2773,20 +2721,20 @@ impl BodyGen {
         let return_type_vec = (if matches!(return_type.base.kind(), ValueKind::Void) {
             Vector::<ValueType>::new()
         } else {
-            vector_of_with_size::<*mut ValueType, Vector<ValueType>>(&raw mut return_type, 1)
+            vector_of_with_size::<_, Vector<ValueType>>(&raw mut return_type, 1)
         })
-        .to_value_type_vector();
+        .to_vector();
         let _block_scope = rt::scoped(BlockScope::new(
             this,
             EXPR_TRY,
-            ConstVector::<ValueType>::new(),
+            ConstVector::new(),
             return_type_vec,
             return_type_vec,
             !is_delegate,
         ));
         let control_depth = (VectorValueType::size(&raw const (*this).blocks) as i32).wrapping_sub(1);
         Self::generate_value_type(this, return_type, data);
-        vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).catch_blocks, control_depth);
+        vector::push_back_copy(&raw mut (*this).catch_blocks, control_depth);
         for i in 0..num_catch as i32 {
             let exception_type = WasmModuleBuilder::get_tag_type(WasmFunctionBuilder::builder((*this).builder), i);
             WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_CATCH, i as u32);
@@ -2806,7 +2754,7 @@ impl BodyGen {
             ) as i32;
             WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_DELEGATE, delegate_depth as u32);
         }
-        vector::<i32, allocator<i32>>::pop_back(&raw mut (*this).catch_blocks);
+        vector::pop_back(&raw mut (*this).catch_blocks);
     }
 
     pub unsafe fn try_block_by_pointer(this: *mut Self, data: *mut DataRange) {
@@ -2843,11 +2791,12 @@ impl BodyGen {
         if i == catch_cases.size() {
             // Base case: emit the try-table itself.
             WasmFunctionBuilder::emit((*this).builder, EXPR_TRY_TABLE);
-            VectorValueType::emplace_back_9::<*const ValueType, *const ValueType, *const ValueType, *const ValueType>(
-                &raw mut (*this).blocks,
-                &mut return_types.begin(),
-                &mut return_types.end(),
-            );
+            VectorValueType::emplace_back_with_2_args_2::<
+                *const ValueType,
+                *const ValueType,
+                *const ValueType,
+                *const ValueType,
+            >(&raw mut (*this).blocks, &mut return_types.begin(), &mut return_types.end());
             let is_final = true;
             let try_sig_index = WasmModuleBuilder::add_signature(
                 WasmFunctionBuilder::builder((*this).builder),
@@ -2890,16 +2839,16 @@ impl BodyGen {
         let has_tag = ((*catch_cases.index(i)).kind == CATCH_REF || (*catch_cases.index(i)).kind == CATCH) as i32;
         let has_ref =
             ((*catch_cases.index(i)).kind == CATCH_ALL_REF || (*catch_cases.index(i)).kind == CATCH_REF) as i32;
-        let return_count: usize = (if has_tag != 0 { FunctionSig::parameter_count(type_) } else { 0usize })
+        let return_count: usize = (if has_tag != 0 { FunctionSig::parameter_count_value_type(type_) } else { 0usize })
             .wrapping_add(if has_ref != 0 { 1i32 } else { 0i32 } as usize);
         let block_returns = Zone::allocate_vector::<ValueType>(
             WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder)),
             return_count,
         );
         if has_tag != 0 {
-            copy_n_ptr::<*const ValueType, ValueType, *const ValueType>(
+            copy_n_usize(
                 FunctionSig::parameters(type_).begin(),
-                FunctionSig::parameter_count(type_),
+                FunctionSig::parameter_count_value_type(type_),
                 block_returns.begin(),
             );
         }
@@ -2911,15 +2860,15 @@ impl BodyGen {
                 this,
                 EXPR_BLOCK,
                 param_types,
-                block_returns.to_value_type_vector(),
-                block_returns.to_value_type_vector(),
+                block_returns.to_vector(),
+                block_returns.to_vector(),
                 true,
             ));
             Self::try_table_rec(this, param_types, return_types, catch_cases, i.wrapping_add(1), data);
         }
         // Catch label. Consume the unpacked values and exnref (if any), produce
         // values that match the outer scope, and branch to it.
-        Self::consume_and_generate(this, block_returns.to_value_type_vector(), return_types, data);
+        Self::consume_and_generate(this, block_returns.to_vector(), return_types, data);
         WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_BR, i as u32);
     }
 
@@ -2950,51 +2899,51 @@ impl BodyGen {
     #[inline]
     pub unsafe fn try_table_block_f32(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::primitive_value_kind(ValueKind::F32)];
-        let return_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(
+        let return_types = vector_of_with_size::<_, Vector<ValueType>>(
             &raw mut return_types_arr as *mut ValueType,
             if ValueKind::F32 == ValueKind::Void { 0i32 } else { 1i32 } as usize,
         );
-        Self::try_table_block_helper(this, ConstVector::<ValueType>::new(), return_types.to_value_type_vector(), data);
+        Self::try_table_block_helper(this, ConstVector::new(), return_types.to_vector(), data);
     }
 
     #[inline]
     pub unsafe fn try_table_block_f64(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::primitive_value_kind(ValueKind::F64)];
-        let return_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(
+        let return_types = vector_of_with_size::<_, Vector<ValueType>>(
             &raw mut return_types_arr as *mut ValueType,
             if ValueKind::F64 == ValueKind::Void { 0i32 } else { 1i32 } as usize,
         );
-        Self::try_table_block_helper(this, ConstVector::<ValueType>::new(), return_types.to_value_type_vector(), data);
+        Self::try_table_block_helper(this, ConstVector::new(), return_types.to_vector(), data);
     }
 
     #[inline]
     pub unsafe fn try_table_block_i32(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::primitive_value_kind(ValueKind::I32)];
-        let return_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(
+        let return_types = vector_of_with_size::<_, Vector<ValueType>>(
             &raw mut return_types_arr as *mut ValueType,
             if ValueKind::I32 == ValueKind::Void { 0i32 } else { 1i32 } as usize,
         );
-        Self::try_table_block_helper(this, ConstVector::<ValueType>::new(), return_types.to_value_type_vector(), data);
+        Self::try_table_block_helper(this, ConstVector::new(), return_types.to_vector(), data);
     }
 
     #[inline]
     pub unsafe fn try_table_block_i64(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::primitive_value_kind(ValueKind::I64)];
-        let return_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(
+        let return_types = vector_of_with_size::<_, Vector<ValueType>>(
             &raw mut return_types_arr as *mut ValueType,
             if ValueKind::I64 == ValueKind::Void { 0i32 } else { 1i32 } as usize,
         );
-        Self::try_table_block_helper(this, ConstVector::<ValueType>::new(), return_types.to_value_type_vector(), data);
+        Self::try_table_block_helper(this, ConstVector::new(), return_types.to_vector(), data);
     }
 
     #[inline]
     pub unsafe fn try_table_block_void(this: *mut Self, data: *mut DataRange) {
         let mut return_types_arr: [ValueType; 1] = [ValueType::primitive_value_kind(ValueKind::Void)];
-        let return_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(
+        let return_types = vector_of_with_size::<_, Vector<ValueType>>(
             &raw mut return_types_arr as *mut ValueType,
             if ValueKind::Void == ValueKind::Void { 0i32 } else { 1i32 } as usize,
         );
-        Self::try_table_block_helper(this, ConstVector::<ValueType>::new(), return_types.to_value_type_vector(), data);
+        Self::try_table_block_helper(this, ConstVector::new(), return_types.to_vector(), data);
     }
 
     #[inline]
@@ -3018,14 +2967,8 @@ impl BodyGen {
             }
             3 | 4 => {
                 if block_type == 3 {
-                    if param_types.eq_vector(return_types) {
-                        Self::if__value_type(
-                            this,
-                            ConstVector::<ValueType>::new(),
-                            ConstVector::<ValueType>::new(),
-                            IfType::If,
-                            data,
-                        );
+                    if param_types.eq(return_types) {
+                        Self::if__value_type(this, ConstVector::new(), ConstVector::new(), IfType::If, data);
                         return;
                     }
                 }
@@ -3041,13 +2984,11 @@ impl BodyGen {
     #[inline]
     pub unsafe fn br(this: *mut Self, data: *mut DataRange) {
         // There is always at least the block representing the function body.
+        // DCHECK(!blocks.empty());
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, VectorValueType::size(&raw const (*this).blocks)) as u32;
-        let break_types = vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(VectorValueType::index_mut(
-            &raw mut (*this).blocks,
-            target_block as usize,
-        ));
-        Self::generate_value_type_vector(this, break_types.to_value_type_vector(), data);
+        let break_types = vector_of(VectorValueType::index_mut(&raw mut (*this).blocks, target_block as usize));
+        Self::generate_value_type_vector(this, break_types.to_vector(), data);
         WasmFunctionBuilder::emit_with_i32_v(
             (*this).builder,
             EXPR_BR,
@@ -3124,12 +3065,9 @@ impl BodyGen {
         for _ in 0..block_count as usize {
             WasmFunctionBuilder::emit((*this).builder, EXPR_BLOCK);
             WasmFunctionBuilder::emit_value_type((*this).builder, result_type);
-            VectorValueType::emplace_back_2(&raw mut (*this).blocks);
+            VectorValueType::emplace_back(&raw mut (*this).blocks);
             if !WASM_VOID.base.eq(result_type) {
-                vector::<ValueType, allocator<ValueType>>::push_back_copy(
-                    VectorValueType::back_mut(&raw mut (*this).blocks),
-                    result_type,
-                );
+                vector::push_back_copy(VectorValueType::back_mut(&raw mut (*this).blocks), result_type);
             }
             // There can be additional instructions in each block.
             // Only generate it with a 25% chance as it's otherwise quite unlikely to
@@ -3360,51 +3298,51 @@ impl BodyGen {
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_add(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_ADD }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_ADD }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_add16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_ADD16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_ADD16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_add8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_ADD8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_ADD8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_and(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_AND }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_AND }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_and16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_AND16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_AND16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_and8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_AND8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_AND8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_compare_exchange(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_compare_exchange16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_compare_exchange8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_exchange(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_exchange16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_exchange8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_EXCHANGE8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_load16_u(this: *mut Self, data: *mut DataRange) {
@@ -3420,51 +3358,51 @@ impl BodyGen {
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_or(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_OR }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_OR }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_or16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_OR16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_OR16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_or8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_OR8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_OR8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_store(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_STORE }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_STORE }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_store16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_STORE16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_STORE16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_store8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_STORE8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_STORE8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_sub(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_SUB }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_SUB }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_sub16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_SUB16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_SUB16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_sub8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_SUB8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_SUB8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_xor(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_XOR }, 2, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_XOR }, { ValueKind::I32 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_xor16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_XOR16_U }, 1, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_XOR16_U }, { ValueKind::I32 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_atomic_xor8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I32_ATOMIC_XOR8_U }, 0, { ValueKind::I32 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I32_ATOMIC_XOR8_U }, { ValueKind::I32 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i32_load_mem16_s(this: *mut Self, data: *mut DataRange) {
@@ -3500,67 +3438,67 @@ impl BodyGen {
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_add(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_ADD }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_ADD }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_add16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_ADD16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_ADD16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_add32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_ADD32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_ADD32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_add8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_ADD8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_ADD8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_and(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_AND }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_AND }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_and16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_AND16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_AND16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_and32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_AND32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_AND32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_and8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_AND8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_AND8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_compare_exchange(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_compare_exchange16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_compare_exchange32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_compare_exchange8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop_4::<{ EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_exchange(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_exchange16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_exchange32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_exchange8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_EXCHANGE8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_load16_u(this: *mut Self, data: *mut DataRange) {
@@ -3580,67 +3518,67 @@ impl BodyGen {
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_or(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_OR }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_OR }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_or16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_OR16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_OR16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_or32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_OR32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_OR32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_or8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_OR8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_OR8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_store(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_STORE }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_STORE }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_store16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_STORE16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_STORE16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_store32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_STORE32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_STORE32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_store8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_STORE8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_STORE8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_sub(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_SUB }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_SUB }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_sub16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_SUB16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_SUB16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_sub32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_SUB32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_SUB32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_sub8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_SUB8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_SUB8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_xor(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_XOR }, 3, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_XOR }, { ValueKind::I64 as u8 }, 3>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_xor16_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_XOR16_U }, 1, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_XOR16_U }, { ValueKind::I64 as u8 }, 1>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_xor32_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_XOR32_U }, 2, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_XOR32_U }, { ValueKind::I64 as u8 }, 2>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_atomic_xor8_u(this: *mut Self, data: *mut DataRange) {
-        Self::memop::<{ EXPR_I64_ATOMIC_XOR8_U }, 0, { ValueKind::I64 as u8 }>(this, data)
+        Self::memop::<{ EXPR_I64_ATOMIC_XOR8_U }, { ValueKind::I64 as u8 }, 0>(this, data)
     }
 
     pub unsafe fn memop_by_pointer_expr_i64_load_mem16_s(this: *mut Self, data: *mut DataRange) {
@@ -5115,7 +5053,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn wide_arithmetic_op_expr_i64_add128(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+        if !V8_FLAGS.wasm_wide_arithmetic.to_value() {
             Self::generate_i64(this, data);
             return;
         }
@@ -5123,15 +5061,15 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_I64_ADD128);
         Self::consume_and_generate(
             this,
-            vector_of_array_2::<ValueType, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
-            vector_of_array_2::<ValueType, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_ADD128.p()),
+            vector_of_array_2::<_, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
+            vector_of_array_2::<_, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_ADD128.p()),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn wide_arithmetic_op_expr_i64_mul_wide_s(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+        if !V8_FLAGS.wasm_wide_arithmetic.to_value() {
             Self::generate_i64(this, data);
             return;
         }
@@ -5139,15 +5077,15 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_I64_MUL_WIDE_S);
         Self::consume_and_generate(
             this,
-            vector_of_array_2::<ValueType, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
-            vector_of_array_2::<ValueType, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_MUL_WIDE_S.p()),
+            vector_of_array_2::<_, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
+            vector_of_array_2::<_, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_MUL_WIDE_S.p()),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn wide_arithmetic_op_expr_i64_mul_wide_u(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+        if !V8_FLAGS.wasm_wide_arithmetic.to_value() {
             Self::generate_i64(this, data);
             return;
         }
@@ -5155,15 +5093,15 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_I64_MUL_WIDE_U);
         Self::consume_and_generate(
             this,
-            vector_of_array_2::<ValueType, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
-            vector_of_array_2::<ValueType, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_MUL_WIDE_U.p()),
+            vector_of_array_2::<_, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
+            vector_of_array_2::<_, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_MUL_WIDE_U.p()),
             data,
         );
     }
 
     #[inline]
     pub unsafe fn wide_arithmetic_op_expr_i64_sub128(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+        if !V8_FLAGS.wasm_wide_arithmetic.to_value() {
             Self::generate_i64(this, data);
             return;
         }
@@ -5171,8 +5109,8 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_I64_SUB128);
         Self::consume_and_generate(
             this,
-            vector_of_array_2::<ValueType, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
-            vector_of_array_2::<ValueType, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_SUB128.p()),
+            vector_of_array_2::<_, 2>(WIDE_ARITHMETIC_OP_RETURNS.p()),
+            vector_of_array_2::<_, 1>(WIDE_ARITHMETIC_OP_WANTED_EXPR_I64_SUB128.p()),
             data,
         );
     }
@@ -5372,10 +5310,9 @@ impl BodyGen {
         let mut type_ = get_value_type(
             (*this).options,
             data,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(&raw const (*this).function_types)
-                .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
-                .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays))
-                as u32,
+            vector::size(&raw const (*this).function_types)
+                .wrapping_add(vector::size((*this).structs))
+                .wrapping_add(vector::size((*this).arrays)) as u32,
         );
         TypesFixer::fixup_value_type((*this).types_fixer, &raw mut type_);
         Self::generate_value_type(this, type_, data);
@@ -5532,22 +5469,16 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn call_import(this: *mut Self, data: *mut DataRange, mut wanted_kind: ValueType) {
-        if (*this).module_imports.is_null()
-            || vector::<ExportData, allocator<ExportData>>::empty((*this).module_imports)
-        {
+        if (*this).module_imports.is_null() || vector::empty((*this).module_imports) {
             fatal!(c"Cannot call random imported function without module imports.");
         }
         let random_byte = DataRange::get_u8(data);
-        let func_index =
-            rt::rem(random_byte as usize, vector::<ExportData, allocator<ExportData>>::size((*this).module_imports))
-                as i32;
-        let export_data =
-            vector::<ExportData, allocator<ExportData>>::index_mut((*this).module_imports, func_index as usize)
-                as *const ExportData;
+        let func_index = rt::rem(random_byte as usize, vector::size((*this).module_imports)) as i32;
+        let export_data = vector::index_mut((*this).module_imports, func_index as usize) as *const ExportData;
         let sig = (*export_data).sig;
         // Generate arguments.
         let mut i: usize = 0;
-        while i < FunctionSig::parameter_count(sig) {
+        while i < FunctionSig::parameter_count_value_type(sig) {
             Self::generate_value_type(this, FunctionSig::get_param(sig, i), data);
             i += 1;
         }
@@ -5556,8 +5487,7 @@ impl BodyGen {
         // caller, generate a tail call.
         let use_return_call = random_byte > 127;
         if use_return_call
-            && FunctionSig::returns(sig)
-                .eq_vector(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder)))
+            && FunctionSig::returns(sig).eq(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder)))
         {
             WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_RETURN_CALL, (*export_data).index);
         } else {
@@ -5577,8 +5507,8 @@ impl BodyGen {
             }
             return;
         }
-        let wanted_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(&raw mut wanted_kind, 1);
-        Self::consume_and_generate(this, FunctionSig::returns(sig), wanted_types.to_value_type_vector(), data);
+        let wanted_types = vector_of_with_size::<_, Vector<ValueType>>(&raw mut wanted_kind, 1);
+        Self::consume_and_generate(this, FunctionSig::returns(sig), wanted_types.to_vector(), data);
     }
 
     #[inline]
@@ -5589,19 +5519,15 @@ impl BodyGen {
         call_kind: CallKind,
     ) {
         let random_byte = DataRange::get_u8(data);
-        let func_index = rt::rem(
-            random_byte as usize,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).functions),
-        ) as i32;
-        let sig_index =
-            *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).functions, func_index as usize);
+        let func_index = rt::rem(random_byte as usize, vector::size((*this).functions)) as i32;
+        let sig_index = *vector::index((*this).functions, func_index as usize);
         let sig = WasmModuleBuilder::get_signature_module_type_index(
             WasmFunctionBuilder::builder((*this).builder),
             sig_index,
         );
         // Generate arguments.
         let mut i: usize = 0;
-        while i < FunctionSig::parameter_count(sig) {
+        while i < FunctionSig::parameter_count_value_type(sig) {
             Self::generate_value_type(this, FunctionSig::get_param(sig, i), data);
             i += 1;
         }
@@ -5610,8 +5536,7 @@ impl BodyGen {
         // caller, generate a tail call.
         let use_return_call = random_byte > 127;
         if use_return_call
-            && FunctionSig::returns(sig)
-                .eq_vector(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder)))
+            && FunctionSig::returns(sig).eq(FunctionSig::returns(WasmFunctionBuilder::signature((*this).builder)))
         {
             if matches!(call_kind, CallKind::CallDirect) {
                 WasmFunctionBuilder::emit_with_u32_v_u32(
@@ -5680,8 +5605,8 @@ impl BodyGen {
             }
             return;
         }
-        let wanted_types = vector_of_with_size::<*mut ValueType, Vector<ValueType>>(&raw mut wanted_kind, 1);
-        Self::consume_and_generate(this, FunctionSig::returns(sig), wanted_types.to_value_type_vector(), data);
+        let wanted_types = vector_of_with_size::<_, Vector<ValueType>>(&raw mut wanted_kind, 1);
+        Self::consume_and_generate(this, FunctionSig::returns(sig), wanted_types.to_vector(), data);
     }
 
     #[inline]
@@ -5870,26 +5795,20 @@ impl BodyGen {
     #[inline]
     pub unsafe fn get_random_global(this: *mut Self, data: *mut DataRange, ensure_mutable: bool) -> BodyGenVar {
         let index: u32 = if ensure_mutable {
-            if vector::<u8, allocator<u8>>::empty(&raw const (*this).mutable_globals) {
+            if vector::empty(&raw const (*this).mutable_globals) {
                 return BodyGenVar::new();
             }
-            *vector::<u8, allocator<u8>>::index_mut(
+            *vector::index_mut(
                 &raw mut (*this).mutable_globals,
-                rt::rem(
-                    DataRange::get_u8(data) as usize,
-                    vector::<u8, allocator<u8>>::size(&raw const (*this).mutable_globals),
-                ),
+                rt::rem(DataRange::get_u8(data) as usize, vector::size(&raw const (*this).mutable_globals)),
             ) as u32
         } else {
-            if vector::<ValueType, allocator<ValueType>>::empty(&raw const (*this).globals) {
+            if vector::empty(&raw const (*this).globals) {
                 return BodyGenVar::new();
             }
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).globals),
-            ) as u32
+            rt::rem(DataRange::get_u8(data) as usize, vector::size(&raw const (*this).globals)) as u32
         };
-        let type_ = *vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut (*this).globals, index as usize);
+        let type_ = *vector::index_mut(&raw mut (*this).globals, index as usize);
         BodyGenVar::with_index(index, type_)
     }
 
@@ -5980,23 +5899,19 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn throw_or_rethrow(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_legacy_eh.to_bool() {
+        if !V8_FLAGS.wasm_legacy_eh.to_value() {
             return;
         }
         let rethrow = DataRange::get_bool(data);
-        if rethrow && !vector::<i32, allocator<i32>>::empty(&raw const (*this).catch_blocks) {
+        if rethrow && !vector::empty(&raw const (*this).catch_blocks) {
             let control_depth = VectorValueType::size(&raw const (*this).blocks).wrapping_sub(1) as i32;
-            let catch_index: i32 = rt::rem(
-                DataRange::get_u8(data) as i32,
-                vector::<i32, allocator<i32>>::size(&raw const (*this).catch_blocks) as i32,
-            );
+            let catch_index: i32 =
+                rt::rem(DataRange::get_u8(data) as i32, vector::size(&raw const (*this).catch_blocks) as i32);
             WasmFunctionBuilder::emit_with_u32_v_u32(
                 (*this).builder,
                 EXPR_RETHROW,
-                control_depth.wrapping_sub(*vector::<i32, allocator<i32>>::index_mut(
-                    &raw mut (*this).catch_blocks,
-                    catch_index as usize,
-                )) as u32,
+                control_depth.wrapping_sub(*vector::index_mut(&raw mut (*this).catch_blocks, catch_index as usize))
+                    as u32,
             );
         } else {
             let tag: i32 = rt::rem(
@@ -6154,13 +6069,14 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn new_object(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
+        rt::dcheck!(type_.base.has_index());
         let index = type_.ref_index();
         let new_default = DataRange::get_bool(data);
         let mbuilder = WasmFunctionBuilder::builder((*this).builder);
         if WasmModuleBuilder::is_struct_type_module_type_index(mbuilder, index) {
             let struct_gen = WasmModuleBuilder::get_struct_type_module_type_index(mbuilder, index);
             let field_count = StructTypeBase::field_count(struct_gen as *const StructTypeBase) as i32;
-            let can_be_defaultable = all_of_value_type(
+            let can_be_defaultable = all_of::<_, ValueType, _>(
                 StructType::fields(struct_gen).begin(),
                 StructType::fields(struct_gen).end(),
                 |type_: ValueType| type_.base.is_defaultable(),
@@ -6276,14 +6192,10 @@ impl BodyGen {
             // Map the type index to a function index.
             // TODO(14034): Consider choosing a random function from among those
             // matching the signature (including function subtyping?).
-            let mut declared_func_index = index.base.index.wrapping_sub(
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays).wrapping_add(vector::<
-                    ModuleTypeIndex,
-                    allocator<ModuleTypeIndex>,
-                >::size(
-                    (*this).structs,
-                )) as u32,
-            );
+            let mut declared_func_index = index
+                .base
+                .index
+                .wrapping_sub(vector::size((*this).arrays).wrapping_add(vector::size((*this).structs)) as u32);
             let num_functions = WasmModuleBuilder::num_declared_functions(mbuilder) as usize;
             let sig = WasmModuleBuilder::get_signature_module_type_index(mbuilder, index);
             for _ in 0..num_functions {
@@ -6317,21 +6229,23 @@ impl BodyGen {
         data: *mut DataRange,
         opcode: WasmOpcode,
     ) {
+        rt::dcheck!(
+            opcode == EXPR_TABLE_SET
+                || opcode == EXPR_TABLE_SIZE
+                || opcode == EXPR_TABLE_GROW
+                || opcode == EXPR_TABLE_FILL
+        );
         let mut i: usize = 0;
-        while i < vector::<ValueType, allocator<ValueType>>::size(types) {
+        while i < vector::size(types) {
             // When passing the reftype by default WASM_FUNC_REF is used.
             // Then the type is changed according to its table type.
-            if WASM_FUNC_REF.base.eq(*vector::<ValueType, allocator<ValueType>>::index_mut(types, i)) {
-                *vector::<ValueType, allocator<ValueType>>::index_mut(types, i) =
+            if WASM_FUNC_REF.base.eq(*vector::index_mut(types, i)) {
+                *vector::index_mut(types, i) =
                     WasmModuleBuilder::get_table_type(WasmFunctionBuilder::builder((*this).builder), index);
             }
             i += 1;
         }
-        Self::generate_value_type_vector(
-            this,
-            vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(types).to_value_type_vector(),
-            data,
-        );
+        Self::generate_value_type_vector(this, vector_of(types).to_vector(), data);
         if opcode == EXPR_TABLE_SET {
             WasmFunctionBuilder::emit((*this).builder, opcode);
         } else {
@@ -6360,6 +6274,7 @@ impl BodyGen {
     #[inline]
     pub unsafe fn select_random_table(this: *mut Self, data: *mut DataRange) -> pair<i32, ValueType> {
         let num_tables = WasmModuleBuilder::num_tables(WasmFunctionBuilder::builder((*this).builder));
+        rt::dcheck!(num_tables > 0);
         let index: i32 = rt::rem(DataRange::get_u8(data) as i32, num_tables);
         let address_type = Self::table_address_type(this, index);
         pair::with_u1(index, address_type)
@@ -6369,20 +6284,21 @@ impl BodyGen {
     pub unsafe fn table_get(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
         let needed_type = ValueType::ref_maybe_null(type_, nullable);
         let table_count = WasmModuleBuilder::num_tables(WasmFunctionBuilder::builder((*this).builder));
+        rt::dcheck!(table_count > 0);
         let mut table = ZoneVector::<u32>::new(WasmModuleBuilder::zone(WasmFunctionBuilder::builder((*this).builder)));
         for i in 0..table_count {
             if WasmModuleBuilder::get_table_type(WasmFunctionBuilder::builder((*this).builder), i as u32)
                 .eq(needed_type)
             {
-                ZoneVector::<u32>::push_back(&raw mut table, &mut (i as u32));
+                ZoneVector::push_back(&raw mut table, &mut (i as u32));
             }
         }
-        if ZoneVector::<u32>::empty(&raw const table) {
+        if ZoneVector::empty(&raw const table) {
             return false;
         }
-        let table_index = *ZoneVector::<u32>::index_mut(
+        let table_index = *ZoneVector::index_mut(
             &raw mut table,
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32) as usize,
+            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const table) as i32) as usize,
         ) as i32;
         let address_type = Self::table_address_type(this, table_index);
         Self::generate_value_type(this, address_type, data);
@@ -6401,7 +6317,7 @@ impl BodyGen {
         Self::table_op(
             this,
             table_index as u32,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 address_type,
                 WASM_FUNC_REF.base.to_value_type(),
             ])))
@@ -6429,7 +6345,7 @@ impl BodyGen {
         Self::table_op(
             this,
             table_index as u32,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 WASM_FUNC_REF.base.to_value_type(),
                 address_type,
             ])))
@@ -6445,7 +6361,7 @@ impl BodyGen {
         Self::table_op(
             this,
             table_index as u32,
-            &mut rt::scoped(vector::<ValueType, allocator<ValueType>>::from_initializer_list(initializer_list::of(&[
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 address_type,
                 WASM_FUNC_REF.base.to_value_type(),
                 address_type,
@@ -6468,20 +6384,18 @@ impl BodyGen {
             if WasmModuleBuilder::get_table_type(WasmFunctionBuilder::builder((*this).builder), i as u32)
                 .eq(needed_type)
             {
-                ZoneVector::<u32>::push_back(&raw mut table, &mut (i as u32));
+                ZoneVector::push_back(&raw mut table, &mut (i as u32));
             }
         }
-        if ZoneVector::<u32>::empty(&raw const table) {
+        if ZoneVector::empty(&raw const table) {
             return;
         }
-        let first_index: i32 =
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32);
-        let second_index: i32 =
-            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::<u32>::size(&raw const table) as i32);
+        let first_index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const table) as i32);
+        let second_index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const table) as i32);
         let first_addrtype =
-            Self::table_address_type(this, *ZoneVector::<u32>::index_mut(&raw mut table, first_index as usize) as i32);
+            Self::table_address_type(this, *ZoneVector::index_mut(&raw mut table, first_index as usize) as i32);
         let second_addrtype =
-            Self::table_address_type(this, *ZoneVector::<u32>::index_mut(&raw mut table, second_index as usize) as i32);
+            Self::table_address_type(this, *ZoneVector::index_mut(&raw mut table, second_index as usize) as i32);
         let result_addrtype: ValueType =
             if WASM_I32.eq(first_addrtype) { WASM_I32.to_value_type() } else { second_addrtype };
         Self::generate_value_type(this, first_addrtype, data);
@@ -6490,11 +6404,11 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_TABLE_COPY);
         WasmFunctionBuilder::emit_u32_v_u32(
             (*this).builder,
-            *ZoneVector::<u32>::index_mut(&raw mut table, first_index as usize),
+            *ZoneVector::index_mut(&raw mut table, first_index as usize),
         );
         WasmFunctionBuilder::emit_u32_v_u32(
             (*this).builder,
-            *ZoneVector::<u32>::index_mut(&raw mut table, second_index as usize),
+            *ZoneVector::index_mut(&raw mut table, second_index as usize),
         );
     }
 
@@ -6507,27 +6421,22 @@ impl BodyGen {
     ) -> optional<ModuleTypeIndex> {
         let builder = WasmFunctionBuilder::builder((*this).builder);
         let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
-        for i in rt::values(
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::begin((*this).arrays).__i,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::end((*this).arrays).__i,
-        ) {
+        for i in rt::values(vector::begin((*this).arrays).__i, vector::end((*this).arrays).__i) {
+            rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(builder, i));
             let result_type: ValueType = if allow_packed {
                 (*WasmModuleBuilder::get_array_type_module_type_index(builder, i)).element_type().unpacked()
             } else {
                 (*WasmModuleBuilder::get_array_type_module_type_index(builder, i)).element_type()
             };
             if result_type.eq(value_type) {
-                ZoneVector::<ModuleTypeIndex>::push_back_copy(&raw mut array_indices, &raw const i);
+                ZoneVector::push_back_copy(&raw mut array_indices, &raw const i);
             }
         }
-        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
+        if ZoneVector::empty(&raw const array_indices) {
             return optional::from_nullopt_t(NULLOPT);
         }
-        let index: i32 = rt::rem(
-            DataRange::get_u8(data) as i32,
-            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
-        );
-        optional::from_v_ref(*ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize))
+        let index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const array_indices) as i32);
+        optional::from_value_ref(*ZoneVector::index_mut(&raw mut array_indices, index as usize))
     }
 
     #[inline]
@@ -6537,7 +6446,7 @@ impl BodyGen {
         if !matching_array.to_bool() {
             return false;
         }
-        let array_index = *optional::<ModuleTypeIndex>::deref_mut(&raw mut matching_array);
+        let array_index = *optional::deref_mut(&raw mut matching_array);
         Self::generate_ref_heap_type(
             this,
             HeapType::index(array_index, SharedFlag::new(false), RefTypeKind::Array, Exactness::AnySubtype),
@@ -6602,7 +6511,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn array_atomic_get_helper(this: *mut Self, value_type: ValueType, data: *mut DataRange) -> bool {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return false;
         }
         let builder = WasmFunctionBuilder::builder((*this).builder);
@@ -6610,7 +6519,7 @@ impl BodyGen {
         if !matching_array.to_bool() {
             return false;
         }
-        let array_index = *optional::<ModuleTypeIndex>::deref_mut(&raw mut matching_array);
+        let array_index = *optional::deref_mut(&raw mut matching_array);
         Self::generate_ref_heap_type(
             this,
             HeapType::index(array_index, SharedFlag::new(false), RefTypeKind::Array, Exactness::AnySubtype),
@@ -6661,14 +6570,14 @@ impl BodyGen {
         value_type: ValueType,
         data: *mut DataRange,
     ) -> bool {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return false;
         }
         let mut matching_array = Self::find_suitable_array(this, value_type, false, data);
         if !matching_array.to_bool() {
             return false;
         }
-        let array_index = *optional::<ModuleTypeIndex>::deref_mut(&raw mut matching_array);
+        let array_index = *optional::deref_mut(&raw mut matching_array);
         Self::generate_ref_heap_type(
             this,
             HeapType::index(array_index, SharedFlag::new(false), RefTypeKind::Array, Exactness::AnySubtype),
@@ -6921,22 +6830,23 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn array_len(this: *mut Self, data: *mut DataRange) {
+        // DCHECK_NE(0, arrays.size());  // We always emit at least one array type.
         Self::generate_ref_heap_type(this, WASM_ARRAY_REF.to_heap_type(), data, Nullability::Nullable);
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_ARRAY_LEN);
     }
 
     #[inline]
     pub unsafe fn array_copy(this: *mut Self, data: *mut DataRange) {
+        // DCHECK_NE(0, arrays.size());  // We always emit at least one array type.
         // TODO(14034): The source element type only has to be a subtype of the
         // destination element type. Currently this only generates copy from same
         // typed arrays.
-        let array_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).arrays,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays),
-            ),
-        );
+        let array_index =
+            *vector::index((*this).arrays, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).arrays)));
+        rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(
+            WasmFunctionBuilder::builder((*this).builder),
+            array_index
+        ));
         Self::generate_ref_heap_type(
             this,
             HeapType::index(array_index, SharedFlag::new(false), RefTypeKind::Array, Exactness::AnySubtype),
@@ -6959,13 +6869,13 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn array_fill(this: *mut Self, data: *mut DataRange) {
-        let array_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).arrays,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays),
-            ),
-        );
+        // DCHECK_NE(0, arrays.size());  // We always emit at least one array type.
+        let array_index =
+            *vector::index((*this).arrays, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).arrays)));
+        rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(
+            WasmFunctionBuilder::builder((*this).builder),
+            array_index
+        ));
         let element_type = (*WasmModuleBuilder::get_array_type_module_type_index(
             WasmFunctionBuilder::builder((*this).builder),
             array_index,
@@ -6987,17 +6897,18 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn array_init_data(this: *mut Self, data: *mut DataRange) {
-        let array_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).arrays,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays),
-            ),
-        );
+        // DCHECK_NE(0, arrays.size());  // We always emit at least one array type.
+        let array_index =
+            *vector::index((*this).arrays, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).arrays)));
+        rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(
+            WasmFunctionBuilder::builder((*this).builder),
+            array_index
+        ));
         let array_type = WasmModuleBuilder::get_array_type_module_type_index(
             WasmFunctionBuilder::builder((*this).builder),
             array_index,
         );
+        rt::dcheck!((*array_type).base.mutability());
         let element_type = (*array_type).element_type().unpacked();
         if element_type.base.is_ref() {
             return;
@@ -7027,17 +6938,18 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn array_init_elem(this: *mut Self, data: *mut DataRange) {
-        let array_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).arrays,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays),
-            ),
-        );
+        // DCHECK_NE(0, arrays.size());  // We always emit at least one array type.
+        let array_index =
+            *vector::index((*this).arrays, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).arrays)));
+        rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(
+            WasmFunctionBuilder::builder((*this).builder),
+            array_index
+        ));
         let array_type = WasmModuleBuilder::get_array_type_module_type_index(
             WasmFunctionBuilder::builder((*this).builder),
             array_index,
         );
+        rt::dcheck!((*array_type).base.mutability());
         let element_type = (*array_type).element_type().unpacked();
         // This is more restrictive than it has to be.
         // TODO(14034): Also support nonnullable and non-index reference
@@ -7071,25 +6983,20 @@ impl BodyGen {
     pub unsafe fn array_set(this: *mut Self, data: *mut DataRange) {
         let builder = WasmFunctionBuilder::builder((*this).builder);
         let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
-        for i in rt::values(
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::begin((*this).arrays).__i,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::end((*this).arrays).__i,
-        ) {
+        for i in rt::values(vector::begin((*this).arrays).__i, vector::end((*this).arrays).__i) {
+            rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(builder, i));
             if (*WasmModuleBuilder::get_array_type_module_type_index(builder, i)).base.mutability() {
-                ZoneVector::<ModuleTypeIndex>::push_back_copy(&raw mut array_indices, &raw const i);
+                ZoneVector::push_back_copy(&raw mut array_indices, &raw const i);
             }
         }
-        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
+        if ZoneVector::empty(&raw const array_indices) {
             return;
         }
-        let index: i32 = rt::rem(
-            DataRange::get_u8(data) as i32,
-            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
-        );
+        let index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const array_indices) as i32);
         Self::generate_ref_heap_type(
             this,
             HeapType::index(
-                *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+                *ZoneVector::index_mut(&raw mut array_indices, index as usize),
                 SharedFlag::new(false),
                 RefTypeKind::Array,
                 Exactness::AnySubtype,
@@ -7102,7 +7009,7 @@ impl BodyGen {
             this,
             (*WasmModuleBuilder::get_array_type_module_type_index(
                 builder,
-                *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+                *ZoneVector::index_mut(&raw mut array_indices, index as usize),
             ))
             .element_type()
             .unpacked(),
@@ -7111,48 +7018,43 @@ impl BodyGen {
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_ARRAY_SET);
         WasmFunctionBuilder::emit_u32_v(
             (*this).builder,
-            *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+            *ZoneVector::index_mut(&raw mut array_indices, index as usize),
         );
     }
 
     #[inline]
     pub unsafe fn array_atomic_set(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return;
         }
         let builder = WasmFunctionBuilder::builder((*this).builder);
         let mut array_indices = ZoneVector::<ModuleTypeIndex>::new(WasmModuleBuilder::zone(builder));
-        for i in rt::values(
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::begin((*this).arrays).__i,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::end((*this).arrays).__i,
-        ) {
+        for i in rt::values(vector::begin((*this).arrays).__i, vector::end((*this).arrays).__i) {
+            rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(builder, i));
             let type_ = WasmModuleBuilder::get_array_type_module_type_index(builder, i);
             let element_type = (*type_).element_type();
             if (*type_).base.mutability() {
                 match element_type.base.kind() {
                     ValueKind::I8 | ValueKind::I16 | ValueKind::I32 | ValueKind::I64 => {
-                        ZoneVector::<ModuleTypeIndex>::push_back_copy(&raw mut array_indices, &raw const i);
+                        ZoneVector::push_back_copy(&raw mut array_indices, &raw const i);
                     }
                     ValueKind::Ref | ValueKind::RefNull => {
                         if Self::top_type(this, element_type.heap_type()).eq(WASM_ANY_REF.to_heap_type()) {
-                            ZoneVector::<ModuleTypeIndex>::push_back_copy(&raw mut array_indices, &raw const i);
+                            ZoneVector::push_back_copy(&raw mut array_indices, &raw const i);
                         }
                     }
                     _ => {}
                 }
             }
         }
-        if ZoneVector::<ModuleTypeIndex>::empty(&raw const array_indices) {
+        if ZoneVector::empty(&raw const array_indices) {
             return;
         }
-        let index: i32 = rt::rem(
-            DataRange::get_u8(data) as i32,
-            ZoneVector::<ModuleTypeIndex>::size(&raw const array_indices) as i32,
-        );
+        let index: i32 = rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const array_indices) as i32);
         Self::generate_ref_heap_type(
             this,
             HeapType::index(
-                *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+                *ZoneVector::index_mut(&raw mut array_indices, index as usize),
                 SharedFlag::new(false),
                 RefTypeKind::Array,
                 Exactness::AnySubtype,
@@ -7165,7 +7067,7 @@ impl BodyGen {
             this,
             (*WasmModuleBuilder::get_array_type_module_type_index(
                 builder,
-                *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+                *ZoneVector::index_mut(&raw mut array_indices, index as usize),
             ))
             .element_type()
             .unpacked(),
@@ -7178,7 +7080,7 @@ impl BodyGen {
         );
         WasmFunctionBuilder::emit_u32_v(
             (*this).builder,
-            *ZoneVector::<ModuleTypeIndex>::index_mut(&raw mut array_indices, index as usize),
+            *ZoneVector::index_mut(&raw mut array_indices, index as usize),
         );
     }
 
@@ -7191,10 +7093,8 @@ impl BodyGen {
     ) -> optional_2<pair<ModuleTypeIndex, u32>, OptionalMoveBaseModuleTypeIndex> {
         let builder = WasmFunctionBuilder::builder((*this).builder);
         let mut matching_fields = ZoneVector::<pair<ModuleTypeIndex, u32>>::new(WasmModuleBuilder::zone(builder));
-        for mut i in rt::values(
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::begin((*this).structs).__i,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::end((*this).structs).__i,
-        ) {
+        for mut i in rt::values(vector::begin((*this).structs).__i, vector::end((*this).structs).__i) {
+            rt::dcheck!(WasmModuleBuilder::is_struct_type_module_type_index(builder, i));
             let struct_type = WasmModuleBuilder::get_struct_type_module_type_index(builder, i);
             let field_count = StructTypeBase::field_count(struct_type as *const StructTypeBase) as i32;
             let mut index: i32 = 0;
@@ -7218,19 +7118,14 @@ impl BodyGen {
                 index = index.wrapping_add(1);
             }
         }
-        if ZoneVector::<pair<ModuleTypeIndex, u32>>::empty(&raw const matching_fields) {
-            return optional_2::<pair<ModuleTypeIndex, u32>, OptionalMoveBaseModuleTypeIndex>::from_nullopt_t(NULLOPT);
+        if ZoneVector::empty(&raw const matching_fields) {
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        let mut index: i32 = rt::rem(
-            DataRange::get_u8(data) as i32,
-            ZoneVector::<pair<ModuleTypeIndex, u32>>::size(&raw const matching_fields) as i32,
-        );
-        optional_2::<pair<ModuleTypeIndex, u32>, OptionalMoveBaseModuleTypeIndex>::from_v_ref(*ZoneVector::<
-            pair<ModuleTypeIndex, u32>,
-        >::index_mut(
-            &raw mut matching_fields,
-            index as usize,
-        ))
+        let mut index: i32 =
+            rt::rem(DataRange::get_u8(data) as i32, ZoneVector::size(&raw const matching_fields) as i32);
+        optional_2::<pair<ModuleTypeIndex, u32>, OptionalMoveBaseModuleTypeIndex>::from_value_ref(
+            *ZoneVector::index_mut(&raw mut matching_fields, index as usize),
+        )
     }
 
     #[inline]
@@ -7315,7 +7210,7 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn struct_atomic_get_helper(this: *mut Self, value_type: ValueType, data: *mut DataRange) -> bool {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return false;
         }
         let builder = WasmFunctionBuilder::builder((*this).builder);
@@ -7397,7 +7292,7 @@ impl BodyGen {
         value_type: ValueType,
         data: *mut DataRange,
     ) -> bool {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return false;
         }
         let mut field = Self::find_suitable_struct_and_field(this, value_type, true, data);
@@ -7746,23 +7641,17 @@ impl BodyGen {
                 if WasmModuleBuilder::get_super_type(WasmFunctionBuilder::builder((*this).builder), i)
                     .eq(type_.ref_index())
                 {
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
-                        &raw mut subtypes,
-                        ModuleTypeIndex { base: TypeIndex { index: i } },
-                    );
+                    vector::push_back(&raw mut subtypes, ModuleTypeIndex { base: TypeIndex { index: i } });
                 }
             }
-            if vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::empty(&raw const subtypes) {
+            if vector::empty(&raw const subtypes) {
                 // No downcast possible.
                 return type_;
             }
             return HeapType::index(
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
+                *vector::index_mut(
                     &raw mut subtypes,
-                    rt::rem(
-                        DataRange::get_u8(data) as usize,
-                        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(&raw const subtypes),
-                    ),
+                    rt::rem(DataRange::get_u8(data) as usize, vector::size(&raw const subtypes)),
                 ),
                 SharedFlag::new(false),
                 type_.base.ref_type_kind(),
@@ -7773,30 +7662,28 @@ impl BodyGen {
             generic_kind::ANY => {
                 let mut choice: usize = rt::rem(
                     DataRange::get_u8(data) as usize,
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays)
-                        .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
+                    vector::size((*this).arrays)
+                        .wrapping_add(vector::size((*this).structs))
                         .wrapping_add(rt::len(GENERIC_TYPES.p())),
                 );
-                if choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays) {
+                if choice < vector::size((*this).arrays) {
                     return HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, choice),
+                        *vector::index((*this).arrays, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Array,
                         Exactness::AnySubtype,
                     );
                 }
-                choice =
-                    choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
-                if choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
+                choice = choice.wrapping_sub(vector::size((*this).arrays));
+                if choice < vector::size((*this).structs) {
                     return HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, choice),
+                        *vector::index((*this).structs, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Struct,
                         Exactness::AnySubtype,
                     );
                 }
-                choice =
-                    choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs));
+                choice = choice.wrapping_sub(vector::size((*this).structs));
                 return HeapType::generic(
                     *(GENERIC_TYPES.p() as *const GenericKind).add(choice),
                     SharedFlag::new(false),
@@ -7805,37 +7692,35 @@ impl BodyGen {
             generic_kind::EQ => {
                 let mut choice: usize = rt::rem(
                     DataRange::get_u8(data) as usize,
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays)
-                        .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
+                    vector::size((*this).arrays)
+                        .wrapping_add(vector::size((*this).structs))
                         .wrapping_add(rt::len(CHOOSE_SUB_TYPE_GENERIC_TYPES.p())),
                 );
-                if choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays) {
+                if choice < vector::size((*this).arrays) {
                     return HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, choice),
+                        *vector::index((*this).arrays, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Array,
                         Exactness::AnySubtype,
                     );
                 }
-                choice =
-                    choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
-                if choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
+                choice = choice.wrapping_sub(vector::size((*this).arrays));
+                if choice < vector::size((*this).structs) {
                     return HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, choice),
+                        *vector::index((*this).structs, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Struct,
                         Exactness::AnySubtype,
                     );
                 }
-                choice =
-                    choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs));
+                choice = choice.wrapping_sub(vector::size((*this).structs));
                 return HeapType::generic(
                     *(CHOOSE_SUB_TYPE_GENERIC_TYPES.p() as *const GenericKind).add(choice),
                     SharedFlag::new(false),
                 );
             }
             generic_kind::STRUCT => {
-                let type_count = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs);
+                let type_count = vector::size((*this).structs);
                 let mut choice: usize = rt::rem(
                     DataRange::get_u8(data) as usize,
                     type_count.wrapping_add(rt::len(BODY_GEN_CHOOSE_SUB_TYPE_GENERIC_TYPES.p())),
@@ -7848,7 +7733,7 @@ impl BodyGen {
                     )
                 } else {
                     HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, choice),
+                        *vector::index((*this).structs, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Struct,
                         Exactness::AnySubtype,
@@ -7856,7 +7741,7 @@ impl BodyGen {
                 };
             }
             generic_kind::ARRAY => {
-                let type_count = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays);
+                let type_count = vector::size((*this).arrays);
                 let mut choice: usize = rt::rem(
                     DataRange::get_u8(data) as usize,
                     type_count.wrapping_add(rt::len(BODY_GEN_CHOOSE_SUB_TYPE_GENERIC_TYPES_2.p())),
@@ -7869,7 +7754,7 @@ impl BodyGen {
                     )
                 } else {
                     HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, choice),
+                        *vector::index((*this).arrays, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Array,
                         Exactness::AnySubtype,
@@ -7877,7 +7762,7 @@ impl BodyGen {
                 };
             }
             generic_kind::FUNC => {
-                let type_count = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).functions);
+                let type_count = vector::size((*this).functions);
                 let mut choice: usize = rt::rem(
                     DataRange::get_u8(data) as usize,
                     type_count.wrapping_add(rt::len(BODY_GEN_CHOOSE_SUB_TYPE_GENERIC_TYPES_3.p())),
@@ -7890,7 +7775,7 @@ impl BodyGen {
                     )
                 } else {
                     HeapType::index(
-                        *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).functions, choice),
+                        *vector::index((*this).functions, choice),
                         SharedFlag::new(false),
                         RefTypeKind::Function,
                         Exactness::AnySubtype,
@@ -7957,14 +7842,12 @@ pub static BODY_GEN_CHOOSE_SUB_TYPE_GENERIC_TYPES_3: rt::Const<[GenericKind; 2]>
 impl BodyGen {
     #[inline]
     pub unsafe fn br_on_cast(this: *mut Self, type_: HeapType, data: *mut DataRange, nullable: Nullability) -> bool {
+        // DCHECK(!blocks.empty());
         let target_block =
             rt::rem(DataRange::get_u8(data) as usize, VectorValueType::size(&raw const (*this).blocks)) as u32;
         let block_index =
             (VectorValueType::size(&raw const (*this).blocks) as u32).wrapping_sub(1).wrapping_sub(target_block);
-        let break_types = vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(VectorValueType::index_mut(
-            &raw mut (*this).blocks,
-            target_block as usize,
-        ));
+        let break_types = vector_of(VectorValueType::index_mut(&raw mut (*this).blocks, target_block as usize));
         if break_types.empty() {
             return false;
         }
@@ -7974,7 +7857,7 @@ impl BodyGen {
         }
         Self::generate_value_type_vector(
             this,
-            break_types.sub_vector(0, break_types.size().wrapping_sub(1)).to_value_type_vector(),
+            break_types.sub_vector(0, break_types.size().wrapping_sub(1)).to_vector(),
             data,
         );
         let config = DataRange::get_u8(data);
@@ -7982,7 +7865,7 @@ impl BodyGen {
         let use_descriptor = (config & 2) != 0;
         let source_is_nullable = (config & 4) != 0;
         let mut target_is_nullable = (config & 8) != 0;
-        rt::object!(SmallVector<ValueType, 32>, fallthrough_types = <SmallVector<ValueType, 32>>::construct_with_init_span::<{ INLINE_SIZE_32 }>(span::<ValueType, *const ValueType>::from_r(break_types), rt::zeroed!(allocator<ValueType>)));
+        rt::object!(SmallVector<ValueType, 32>, fallthrough_types = <SmallVector<ValueType, 32>>::construct_with_init_span_span::<{ INLINE_SIZE_32 }>(span::<ValueType, *const ValueType>::from_value(break_types), rt::zeroed!(allocator<ValueType>)));
         let mut opcode: WasmOpcode;
         let source_type: HeapType;
         let target_type: HeapType;
@@ -7994,7 +7877,7 @@ impl BodyGen {
             // Fallthrough: The type has been up-cast to the source type of the
             // br_on_cast instruction! (If the type on the stack was more specific,
             // this loses type information.)
-            *<SmallVector<ValueType, 32>>::back_mut(fallthrough_types) = ValueType::ref_maybe_null(
+            *SmallVector::back_mut(fallthrough_types) = ValueType::ref_maybe_null(
                 source_type,
                 if source_is_nullable { Nullability::Nullable } else { Nullability::NonNullable },
             );
@@ -8004,7 +7887,7 @@ impl BodyGen {
             target_is_nullable = source_is_nullable && (!break_type.base.is_nullable() || target_is_nullable);
             target_type = Self::choose_sub_type(this, source_type, data);
             // Fallthrough: The type has been cast to the target type.
-            *<SmallVector<ValueType, 32>>::back_mut(fallthrough_types) = ValueType::ref_maybe_null(
+            *SmallVector::back_mut(fallthrough_types) = ValueType::ref_maybe_null(
                 target_type,
                 if target_is_nullable { Nullability::Nullable } else { Nullability::NonNullable },
             );
@@ -8047,8 +7930,8 @@ impl BodyGen {
         WasmFunctionBuilder::emit_heap_type((*this).builder, target_type);
         Self::consume_and_generate(
             this,
-            vector_of::<SmallVector<ValueType, 32>, ValueType>(fallthrough_types).to_value_type_vector(),
-            ConstVector::<ValueType>::new(),
+            vector_of::<_, ValueType>(fallthrough_types).to_vector(),
+            ConstVector::new(),
             data,
         );
         // Generate the actually desired ref type.
@@ -8101,28 +7984,25 @@ impl BodyGen {
     #[inline]
     pub unsafe fn struct_set(this: *mut Self, data: *mut DataRange) {
         let builder = WasmFunctionBuilder::builder((*this).builder);
-        let struct_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).structs,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs),
-            ),
-        );
+        // DCHECK_NE(0, structs.size());  // We always emit at least one struct type.
+        let struct_index =
+            *vector::index((*this).structs, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).structs)));
+        rt::dcheck!(WasmModuleBuilder::is_struct_type_module_type_index(builder, struct_index));
         let struct_type = WasmModuleBuilder::get_struct_type_module_type_index(builder, struct_index);
         let mut field_indices = ZoneVector::<u32>::new(WasmModuleBuilder::zone(builder));
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(struct_type as *const StructTypeBase) {
             if StructTypeBase::mutability(struct_type as *const StructTypeBase, i) {
-                ZoneVector::<u32>::push_back_copy(&raw mut field_indices, &raw const i);
+                ZoneVector::push_back_copy(&raw mut field_indices, &raw const i);
             }
             i = i.wrapping_add(1);
         }
-        if ZoneVector::<u32>::empty(&raw const field_indices) {
+        if ZoneVector::empty(&raw const field_indices) {
             return;
         }
-        let field_index = *ZoneVector::<u32>::index_mut(
+        let field_index = *ZoneVector::index_mut(
             &raw mut field_indices,
-            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::<u32>::size(&raw const field_indices)),
+            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::size(&raw const field_indices)),
         ) as i32;
         Self::generate_ref_heap_type(
             this,
@@ -8138,17 +8018,14 @@ impl BodyGen {
 
     #[inline]
     pub unsafe fn struct_atomic_set(this: *mut Self, data: *mut DataRange) {
-        if !V8_FLAGS.wasm_shared.to_bool() {
+        if !V8_FLAGS.wasm_shared.to_value() {
             return;
         }
         let builder = WasmFunctionBuilder::builder((*this).builder);
-        let struct_index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-            (*this).structs,
-            rt::rem(
-                DataRange::get_u8(data) as usize,
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs),
-            ),
-        );
+        // DCHECK_NE(0, structs.size());  // We always emit at least one struct type.
+        let struct_index =
+            *vector::index((*this).structs, rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).structs)));
+        rt::dcheck!(WasmModuleBuilder::is_struct_type_module_type_index(builder, struct_index));
         let struct_type = WasmModuleBuilder::get_struct_type_module_type_index(builder, struct_index);
         let mut field_indices = ZoneVector::<u32>::new(WasmModuleBuilder::zone(builder));
         let mut i: u32 = 0;
@@ -8157,11 +8034,11 @@ impl BodyGen {
                 let field_type = StructType::field(struct_type, i);
                 match field_type.base.kind() {
                     ValueKind::I8 | ValueKind::I16 | ValueKind::I32 | ValueKind::I64 => {
-                        ZoneVector::<u32>::push_back_copy(&raw mut field_indices, &raw const i);
+                        ZoneVector::push_back_copy(&raw mut field_indices, &raw const i);
                     }
                     ValueKind::Ref | ValueKind::RefNull => {
                         if Self::top_type(this, field_type.heap_type()).eq(WASM_ANY_REF.to_heap_type()) {
-                            ZoneVector::<u32>::push_back_copy(&raw mut field_indices, &raw const i);
+                            ZoneVector::push_back_copy(&raw mut field_indices, &raw const i);
                         }
                     }
                     _ => {}
@@ -8169,12 +8046,12 @@ impl BodyGen {
             }
             i = i.wrapping_add(1);
         }
-        if ZoneVector::<u32>::empty(&raw const field_indices) {
+        if ZoneVector::empty(&raw const field_indices) {
             return;
         }
-        let field_index = *ZoneVector::<u32>::index_mut(
+        let field_index = *ZoneVector::index_mut(
             &raw mut field_indices,
-            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::<u32>::size(&raw const field_indices)),
+            rt::rem(DataRange::get_u8(data) as usize, ZoneVector::size(&raw const field_indices)),
         ) as i32;
         Self::generate_ref_heap_type(
             this,
@@ -8201,29 +8078,20 @@ impl BodyGen {
     #[inline]
     pub unsafe fn ref_test_expr_ref_test(this: *mut Self, data: *mut DataRange) {
         Self::generate_ref_heap_type(this, WASM_ANY_REF.to_heap_type(), data, Nullability::Nullable);
-        let num_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs)
-            .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
+        let num_types = vector::size((*this).structs).wrapping_add(vector::size((*this).arrays));
         let num_all_types = num_types.wrapping_add(rt::len(REF_TEST_GENERIC_TYPES.p()));
         let mut type_choice: usize = rt::rem(DataRange::get_u8(data) as usize, num_all_types);
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_REF_TEST);
-        if type_choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
-            WasmFunctionBuilder::emit_u32_v(
-                (*this).builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, type_choice),
-            );
+        if type_choice < vector::size((*this).structs) {
+            WasmFunctionBuilder::emit_u32_v((*this).builder, *vector::index((*this).structs, type_choice));
             return;
         }
-        type_choice =
-            type_choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs));
-        if type_choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays) {
-            WasmFunctionBuilder::emit_u32_v(
-                (*this).builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, type_choice),
-            );
+        type_choice = type_choice.wrapping_sub(vector::size((*this).structs));
+        if type_choice < vector::size((*this).arrays) {
+            WasmFunctionBuilder::emit_u32_v((*this).builder, *vector::index((*this).arrays, type_choice));
             return;
         }
-        type_choice =
-            type_choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
+        type_choice = type_choice.wrapping_sub(vector::size((*this).arrays));
         WasmFunctionBuilder::emit_u32_v_u32(
             (*this).builder,
             *(REF_TEST_GENERIC_TYPES.p() as *const i32).add(type_choice) as u32,
@@ -8233,29 +8101,20 @@ impl BodyGen {
     #[inline]
     pub unsafe fn ref_test_expr_ref_test_null(this: *mut Self, data: *mut DataRange) {
         Self::generate_ref_heap_type(this, WASM_ANY_REF.to_heap_type(), data, Nullability::Nullable);
-        let num_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs)
-            .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
+        let num_types = vector::size((*this).structs).wrapping_add(vector::size((*this).arrays));
         let num_all_types = num_types.wrapping_add(rt::len(REF_TEST_GENERIC_TYPES.p()));
         let mut type_choice: usize = rt::rem(DataRange::get_u8(data) as usize, num_all_types);
         WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_REF_TEST_NULL);
-        if type_choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
-            WasmFunctionBuilder::emit_u32_v(
-                (*this).builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, type_choice),
-            );
+        if type_choice < vector::size((*this).structs) {
+            WasmFunctionBuilder::emit_u32_v((*this).builder, *vector::index((*this).structs, type_choice));
             return;
         }
-        type_choice =
-            type_choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs));
-        if type_choice < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays) {
-            WasmFunctionBuilder::emit_u32_v(
-                (*this).builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, type_choice),
-            );
+        type_choice = type_choice.wrapping_sub(vector::size((*this).structs));
+        if type_choice < vector::size((*this).arrays) {
+            WasmFunctionBuilder::emit_u32_v((*this).builder, *vector::index((*this).arrays, type_choice));
             return;
         }
-        type_choice =
-            type_choice.wrapping_sub(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays));
+        type_choice = type_choice.wrapping_sub(vector::size((*this).arrays));
         WasmFunctionBuilder::emit_u32_v_u32(
             (*this).builder,
             *(REF_TEST_GENERIC_TYPES.p() as *const i32).add(type_choice) as u32,
@@ -8448,11 +8307,9 @@ impl BodyGen {
         alternatives: *const array<rt::MemberFn, 233>,
         data: *mut DataRange,
     ) {
+        // DCHECK_LT(alternatives.size(), std::numeric_limits<uint8_t>::max());
         let which = DataRange::get_u8(data);
-        let alternate = *array::<rt::MemberFn, 233>::index(
-            alternatives,
-            rt::rem(which as usize, array::<rt::MemberFn, 233>::size_2(alternatives)),
-        );
+        let alternate = *array::index(alternatives, rt::rem(which as usize, array::size_2(alternatives)));
         alternate.get::<unsafe fn(*mut Self, *mut DataRange), _>(this)(alternate.adjust(this), data);
     }
 
@@ -8462,6 +8319,7 @@ impl BodyGen {
         alternatives: *const ConstVector<rt::MemberFn>,
         data: *mut DataRange,
     ) {
+        // DCHECK_LT(alternatives.size(), std::numeric_limits<uint8_t>::max());
         let which = DataRange::get_u8(data);
         let alternate = *(*alternatives).index(rt::rem(which as usize, (*alternatives).size()));
         alternate.get::<unsafe fn(*mut Self, *mut DataRange), _>(this)(alternate.adjust(this), data);
@@ -8486,12 +8344,12 @@ impl BodyGen {
         (*this).builder = fn_;
         (*this).blocks = VectorValueType::new();
         (*this).functions = functions;
-        (*this).function_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::new();
-        (*this).locals = vector::<ValueType, allocator<ValueType>>::new();
-        (*this).globals = vector::<ValueType, allocator<ValueType>>::new_copy(globals);
-        (*this).mutable_globals = vector::<u8, allocator<u8>>::new_copy_vector(mutable_globals);
+        (*this).function_types = vector::new();
+        (*this).locals = vector::new();
+        (*this).globals = vector::new_copy(globals);
+        (*this).mutable_globals = vector::new_copy(mutable_globals);
         (*this).recursion_depth = 0;
-        (*this).catch_blocks = vector::<i32, allocator<i32>>::new();
+        (*this).catch_blocks = vector::new();
         (*this).structs = structs;
         (*this).arrays = arrays;
         (*this).string_imports = strings;
@@ -8499,45 +8357,31 @@ impl BodyGen {
         (*this).types_fixer = types_fixer;
         (*this).locals_initialized = false;
         let sig = WasmFunctionBuilder::signature(fn_);
-        VectorValueType::emplace_back_2(&raw mut (*this).blocks);
+        VectorValueType::emplace_back(&raw mut (*this).blocks);
         let mut i: usize = 0;
         while i < FunctionSig::return_count(sig) {
-            vector::<ValueType, allocator<ValueType>>::push_back_move(
-                VectorValueType::back_mut(&raw mut (*this).blocks),
-                FunctionSig::get_return(sig, i),
-            );
+            vector::push_back(VectorValueType::back_mut(&raw mut (*this).blocks), FunctionSig::get_return(sig, i));
             i += 1;
         }
-        vector::<ValueType, allocator<ValueType>>::resize(
-            &raw mut (*this).locals,
-            (DataRange::get_u8(data) as u32 % MAX_LOCALS) as usize,
-        );
+        vector::resize(&raw mut (*this).locals, (DataRange::get_u8(data) as u32 % MAX_LOCALS) as usize);
         // Deduplicate function types to get an accurate count of available types.
         rt::object!(function_types = SetU32Allocator::construct());
-        for type_ in rt::values(
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::begin((*this).functions).__i,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::end((*this).functions).__i,
-        ) {
-            SetU32Allocator::insert_copy_u32(function_types, &raw const type_.base.index);
+        for type_ in rt::values(vector::begin((*this).functions).__i, vector::end((*this).functions).__i) {
+            SetU32Allocator::insert_copy_2(function_types, &raw const type_.base.index);
         }
         let mut begin = SetU32Allocator::begin_mut_2(function_types);
         let end = SetU32Allocator::end_mut_2(function_types);
-        while ne_tree_const_iterator::<u32, __tree_node_2<u32>>(begin, end) {
-            let type_ = *__tree_const_iterator::<u32, *mut __tree_node_2<u32>>::deref::<u32>(&raw const begin);
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
-                &raw mut (*this).function_types,
-                ModuleTypeIndex { base: TypeIndex { index: type_ } },
-            );
-            __tree_const_iterator::<u32, *mut __tree_node_2<u32>>::inc(&raw mut begin);
+        while ne_tree_const_iterator(begin, end) {
+            let type_ = *__tree_const_iterator::deref::<u32>(&raw const begin);
+            vector::push_back(&raw mut (*this).function_types, ModuleTypeIndex { base: TypeIndex { index: type_ } });
+            __tree_const_iterator::inc(&raw mut begin);
         }
-        let num_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(&raw const (*this).function_types)
-            .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
-            .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays))
-            as u32;
-        for local in rt::each(
-            vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut (*this).locals).__i,
-            vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut (*this).locals).__i,
-        ) {
+        let num_types = vector::size(&raw const (*this).function_types)
+            .wrapping_add(vector::size((*this).structs))
+            .wrapping_add(vector::size((*this).arrays)) as u32;
+        for local in
+            rt::each(vector::begin_mut(&raw mut (*this).locals).__i, vector::end_mut(&raw mut (*this).locals).__i)
+        {
             *local = get_value_type(options, data, num_types);
             TypesFixer::fixup_value_type(types_fixer, local);
             WasmFunctionBuilder::add_local(fn_, *local);
@@ -8552,25 +8396,18 @@ impl BodyGen {
     /// Returns the number of locals including parameters.
     #[inline]
     pub unsafe fn all_locals_count(this: *const Self) -> usize {
-        FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder)).wrapping_add(vector::<
-            ValueType,
-            allocator<ValueType>,
-        >::size(
-            &raw const (*this).locals,
-        ))
+        FunctionSig::parameter_count_value_type(WasmFunctionBuilder::signature((*this).builder))
+            .wrapping_add(vector::size(&raw const (*this).locals))
     }
 
     /// Returns the type of the local with the given index.
     #[inline]
     pub unsafe fn local_type(this: *const Self, index: u32) -> ValueType {
-        let num_params = FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder));
+        let num_params = FunctionSig::parameter_count_value_type(WasmFunctionBuilder::signature((*this).builder));
         if (index as usize) < num_params {
             FunctionSig::get_param(WasmFunctionBuilder::signature((*this).builder), index as usize)
         } else {
-            *vector::<ValueType, allocator<ValueType>>::index(
-                &raw const (*this).locals,
-                (index as usize).wrapping_sub(num_params),
-            )
+            *vector::index(&raw const (*this).locals, (index as usize).wrapping_sub(num_params))
         }
     }
 
@@ -11760,7 +11597,7 @@ impl BodyGen {
     ) {
         rt::scoped!(OptionalGeneratorRecursionScope, rec_scope = OptionalGeneratorRecursionScope::new());
         if !matches!(nullability, Nullability::NonNullable) {
-            OptionalGeneratorRecursionScope::emplace::<Self>(&raw mut rec_scope, &mut { this });
+            OptionalGeneratorRecursionScope::emplace_with_arg::<Self>(&raw mut rec_scope, &mut { this });
         }
         if Self::recursion_limit_reached(this) || DataRange::size(data) == 0 {
             // For defaultable types, prefer to emit *.new_default, because that
@@ -11771,7 +11608,7 @@ impl BodyGen {
                     as *const TypeDefinition;
                 if (*type_def).kind == TypeDefinition::STRUCT && !TypeDefinition::has_descriptor(type_def) {
                     let struct_type = *(*type_def).struct_type();
-                    let is_defaultable = all_of_value_type(
+                    let is_defaultable = all_of::<_, ValueType, _>(
                         StructType::fields(struct_type).begin(),
                         StructType::fields(struct_type).end(),
                         |type_: ValueType| type_.base.is_defaultable(),
@@ -11783,6 +11620,7 @@ impl BodyGen {
                     }
                 } else if matches!(type_.base.ref_type_kind(), RefTypeKind::Array) {
                     if (*type_def).kind == TypeDefinition::ARRAY {
+                        rt::dcheck!(!TypeDefinition::has_descriptor(type_def)); // Spec doesn't allow this.
                         if (**(*type_def).array_type()).element_type().base.is_defaultable() {
                             WasmFunctionBuilder::emit_i32_const((*this).builder, 1); // Array length.
                             WasmFunctionBuilder::emit_with_prefix((*this).builder, EXPR_ARRAY_NEW_DEFAULT);
@@ -11820,9 +11658,7 @@ impl BodyGen {
                 // If there are D data types and F function types, the relative
                 // frequencies for dataref is D, for funcref F, and for i31ref and
                 // falling back to anyref 2.
-                let num_data_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs)
-                    .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays))
-                    as u8;
+                let num_data_types = vector::size((*this).structs).wrapping_add(vector::size((*this).arrays)) as u8;
                 let emit_i31ref: u8 = 2;
                 let fallback_to_anyref: u8 = 2;
                 let mut random = (DataRange::get_u8(data) as i32
@@ -11839,7 +11675,7 @@ impl BodyGen {
                     }
                     random = (DataRange::get_u8(data) as i32 % (num_data_types as i32 + emit_i31ref as i32)) as u8;
                 }
-                if (random as usize) < vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
+                if (random as usize) < vector::size((*this).structs) {
                     Self::generate_ref_heap_type(this, WASM_STRUCT_REF.to_heap_type(), data, nullability);
                 } else if random < num_data_types {
                     Self::generate_ref_heap_type(this, WASM_ARRAY_REF.to_heap_type(), data, nullability);
@@ -11852,22 +11688,21 @@ impl BodyGen {
                 let fallback_to_dataref: u8 = 1;
                 let mut random = rt::rem(
                     DataRange::get_u8(data) as usize,
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays)
-                        .wrapping_add(fallback_to_dataref as usize),
+                    vector::size((*this).arrays).wrapping_add(fallback_to_dataref as usize),
                 ) as u8;
                 // Try generating one of the alternatives and continue to the rest of
                 // the methods in case it fails.
-                if random as usize >= vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays) {
+                if random as usize >= vector::size((*this).arrays) {
                     if Self::generate_one_of_member::<12>(this, ALTERNATIVES_OTHER.p(), type_, data, nullability) {
                         return;
                     }
-                    random = rt::rem(
-                        DataRange::get_u8(data) as usize,
-                        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays),
-                    ) as u8;
+                    random = rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).arrays)) as u8;
                 }
-                let index =
-                    *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).arrays, random as usize);
+                let index = *vector::index((*this).arrays, random as usize);
+                rt::dcheck!(WasmModuleBuilder::is_array_type_module_type_index(
+                    WasmFunctionBuilder::builder((*this).builder),
+                    index
+                ));
                 Self::generate_ref_heap_type(
                     this,
                     HeapType::index(index, SharedFlag::new(false), RefTypeKind::Array, Exactness::AnySubtype),
@@ -11880,22 +11715,21 @@ impl BodyGen {
                 let fallback_to_dataref: u8 = 2;
                 let mut random = rt::rem(
                     DataRange::get_u8(data) as usize,
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs)
-                        .wrapping_add(fallback_to_dataref as usize),
+                    vector::size((*this).structs).wrapping_add(fallback_to_dataref as usize),
                 ) as u8;
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
-                if random as usize >= vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs) {
+                if random as usize >= vector::size((*this).structs) {
                     if Self::generate_one_of_member::<12>(this, ALTERNATIVES_OTHER.p(), type_, data, nullability) {
                         return;
                     }
-                    random = rt::rem(
-                        DataRange::get_u8(data) as usize,
-                        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs),
-                    ) as u8;
+                    random = rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).structs)) as u8;
                 }
-                let index =
-                    *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).structs, random as usize);
+                let index = *vector::index((*this).structs, random as usize);
+                rt::dcheck!(WasmModuleBuilder::is_struct_type_module_type_index(
+                    WasmFunctionBuilder::builder((*this).builder),
+                    index
+                ));
                 Self::generate_ref_heap_type(
                     this,
                     HeapType::index(index, SharedFlag::new(false), RefTypeKind::Struct, Exactness::AnySubtype),
@@ -11905,9 +11739,7 @@ impl BodyGen {
                 return;
             }
             generic_kind::EQ => {
-                let num_types = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays)
-                    .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
-                    as u8;
+                let num_types = vector::size((*this).arrays).wrapping_add(vector::size((*this).structs)) as u8;
                 let emit_i31ref: u8 = 2;
                 let fallback_to_eqref: u8 = 1;
                 let mut random = (DataRange::get_u8(data) as i32
@@ -11954,23 +11786,21 @@ impl BodyGen {
                 return;
             }
             generic_kind::FUNC => {
-                let mut random = rt::rem(
-                    DataRange::get_u8(data) as usize,
-                    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).functions).wrapping_add(1),
-                ) as u32;
+                let mut random =
+                    rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).functions).wrapping_add(1)) as u32;
                 // Try generating one of the alternatives
                 // and continue to the rest of the methods in case it fails.
-                if random as usize >= vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).functions) {
+                if random as usize >= vector::size((*this).functions) {
                     if Self::generate_one_of_member::<12>(this, ALTERNATIVES_FUNC_ANY.p(), type_, data, nullability) {
                         return;
                     }
-                    random = rt::rem(
-                        DataRange::get_u8(data) as usize,
-                        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).functions),
-                    ) as u32;
+                    random = rt::rem(DataRange::get_u8(data) as usize, vector::size((*this).functions)) as u32;
                 }
-                let signature_index =
-                    *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index((*this).functions, random as usize);
+                let signature_index = *vector::index((*this).functions, random as usize);
+                rt::dcheck!(WasmModuleBuilder::is_signature_module_type_index(
+                    WasmFunctionBuilder::builder((*this).builder),
+                    signature_index
+                ));
                 Self::generate_ref_heap_type(
                     this,
                     HeapType::index(
@@ -12193,10 +12023,9 @@ impl BodyGen {
             ret,
             (*this).options,
             data,
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(&raw const (*this).function_types)
-                .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).structs))
-                .wrapping_add(vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size((*this).arrays))
-                as u32,
+            vector::size(&raw const (*this).function_types)
+                .wrapping_add(vector::size((*this).structs))
+                .wrapping_add(vector::size((*this).arrays)) as u32,
         );
     }
 
@@ -12213,26 +12042,12 @@ impl BodyGen {
                 Self::generate_types(&raw mut param_types, this, data);
                 let _param_types = rt::guard(&raw mut param_types);
                 let mut i: usize = 0;
-                while i < vector::<ValueType, allocator<ValueType>>::size(&raw const param_types) {
-                    TypesFixer::fixup_value_type(
-                        (*this).types_fixer,
-                        vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut param_types, i),
-                    );
+                while i < vector::size(&raw const param_types) {
+                    TypesFixer::fixup_value_type((*this).types_fixer, vector::index_mut(&raw mut param_types, i));
                     i += 1;
                 }
-                Self::generate_value_type_vector(
-                    this,
-                    vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(&raw mut param_types)
-                        .to_value_type_vector(),
-                    data,
-                );
-                Self::any_block(
-                    this,
-                    vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(&raw mut param_types)
-                        .to_value_type_vector(),
-                    types,
-                    data,
-                );
+                Self::generate_value_type_vector(this, vector_of(&raw mut param_types).to_vector(), data);
+                Self::any_block(this, vector_of(&raw mut param_types).to_vector(), types, data);
                 return;
             }
         }
@@ -12261,10 +12076,8 @@ impl BodyGen {
         types: initializer_list<ValueTypeBase>,
         data: *mut DataRange,
     ) {
-        let cast_types = vector_of_with_size::<*const ValueType, ConstVector<ValueType>>(
-            types.begin() as *const ValueType,
-            types.size(),
-        );
+        let cast_types =
+            vector_of_with_size::<_, ConstVector<ValueType>>(types.begin() as *const ValueType, types.size());
         Self::generate_value_type_vector(this, cast_types, data);
     }
 
@@ -12273,12 +12086,10 @@ impl BodyGen {
         // Try to store the value in a local if there is a local with the same
         // type. TODO(14034): For reference types a local with a super type
         // would also be fine.
-        let num_params = FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder));
+        let num_params = FunctionSig::parameter_count_value_type(WasmFunctionBuilder::signature((*this).builder));
         let mut local_offset: u32 = 0;
-        while (local_offset as usize) < vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).locals) {
-            if (*vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut (*this).locals, local_offset as usize))
-                .eq(type_)
-            {
+        while (local_offset as usize) < vector::size(&raw const (*this).locals) {
+            if (*vector::index_mut(&raw mut (*this).locals, local_offset as usize)).eq(type_) {
                 let local_index = local_offset.wrapping_add(num_params as u32);
                 WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_LOCAL_SET, local_index);
                 return;
@@ -12315,15 +12126,13 @@ impl BodyGen {
             _ => false,
         };
         if return_types.size() == 0 || param_types.size() == 0 || !primitive(*return_types.index(0)) {
-            let range = reversed::<ConstVector<ValueType>, reverse_iterator<*const ValueType>, ConstVector<ValueType>>(
-                param_types,
-            );
+            let range = reversed_ref(param_types);
             let mut begin = range.begin();
             let end = range.end();
-            while ne_2::<ValueType>(begin, end) {
+            while ne_3(begin, end) {
                 let type_ = *begin.deref();
                 Self::consume(this, type_);
-                reverse_iterator::<*const ValueType>::inc(&raw mut begin);
+                reverse_iterator::<*const ValueType>::inc_2(&raw mut begin);
             }
             Self::generate_value_type_vector(this, return_types, data);
             return;
@@ -12347,6 +12156,7 @@ impl BodyGen {
             WasmFunctionBuilder::emit((*this).builder, EXPR_SELECT);
             i -= 1;
         }
+        // DCHECK(!return_types.empty());
         if return_index >= 0 {
             Self::convert(this, *param_types.index(0), *return_types.index(0));
             Self::generate_value_type_vector(this, return_types.add(1), data);
@@ -12358,19 +12168,21 @@ impl BodyGen {
     #[inline]
     pub unsafe fn initialize_non_defaultable_locals(this: *mut Self, data: *mut DataRange) {
         let mut i: u32 = 0;
-        while (i as usize) < vector::<ValueType, allocator<ValueType>>::size(&raw const (*this).locals) {
-            if !(*vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut (*this).locals, i as usize))
-                .base
-                .is_defaultable()
-            {
+        while (i as usize) < vector::size(&raw const (*this).locals) {
+            if !(*vector::index_mut(&raw mut (*this).locals, i as usize)).base.is_defaultable() {
                 Self::generate_ref_heap_type(
                     this,
-                    (*vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut (*this).locals, i as usize))
-                        .heap_type(),
+                    (*vector::index_mut(&raw mut (*this).locals, i as usize)).heap_type(),
                     data,
                     Nullability::NonNullable,
                 );
-                WasmFunctionBuilder::emit_with_u32_v_u32((*this).builder, EXPR_LOCAL_SET, i.wrapping_add(FunctionSig::parameter_count(WasmFunctionBuilder::signature((*this).builder)) as u32));
+                WasmFunctionBuilder::emit_with_u32_v_u32(
+                    (*this).builder,
+                    EXPR_LOCAL_SET,
+                    i.wrapping_add(FunctionSig::parameter_count_value_type(WasmFunctionBuilder::signature(
+                        (*this).builder,
+                    )) as u32),
+                );
             }
             i = i.wrapping_add(1);
         }
@@ -12387,7 +12199,7 @@ impl rt::Destroy for BodyGen {
 }
 
 rt::forward!(GeneratorRecursionScope as NewWithZone<*mut BodyGen, (), false, (), (), false>: new(gen_: *mut BodyGen) -> Self = Self::new);
-rt::forward!(GeneratorRecursionScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GeneratorRecursionScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -12436,7 +12248,7 @@ impl ModuleGen {
             num_structs,
             num_arrays,
             num_types: num_signatures.wrapping_add(num_structs).wrapping_add(num_arrays),
-            imports: std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+            imports: ptr::null_mut(),
         }
     }
 
@@ -12501,6 +12313,7 @@ impl ModuleGen {
                     as u8)
                     .wrapping_add(current_type_index)
             };
+            rt::dcheck!(group_start >= current_type_index);
             current_type_index = group_start;
             if (group_start as i32) < (*this).num_types {
                 // If we did not reach the end of the types, pick a random group size.
@@ -12513,9 +12326,10 @@ impl ModuleGen {
                 } else {
                     rt::rem(diceroll as i32, (*this).num_types.wrapping_sub(group_start as i32)).wrapping_add(1) as u8
                 };
+                rt::dcheck!(group_start as i32 + group_size as i32 <= (*this).num_types);
                 let mut i = group_start;
                 while (i as i32) < group_start as i32 + group_size as i32 {
-                    MapU8::emplace::<*mut u8, *mut i32, TreeNodeU8, *mut u8, i32, ()>(
+                    MapU8::emplace_ref::<i32, i32, TreeNodeU8>(
                         ret,
                         &raw mut i,
                         &mut (group_start as i32 + group_size as i32 - 1),
@@ -12544,12 +12358,12 @@ impl ModuleGen {
             let is_descriptor = !is_descriptor_for.eq(NO_TYPE);
             let mut next_parent_descriptor = NO_TYPE;
             let rec_group = MapU8::find_2(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if map::ne_tree_const_iterator::<u8, u8, TreeNodeU8>(rec_group, MapU8::end_3(explicit_rec_groups)) {
-                    (*MapConstIteratorU8::arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let current_rec_group_end: u8 = if map::ne_tree_const_iterator(rec_group, MapU8::end_3(explicit_rec_groups))
+            {
+                (*MapConstIteratorU8::arrow(&raw const rec_group)).second
+            } else {
+                current_type_index
+            };
             // Be frugal: only consume one byte of randomness for multiple decisions.
             // We only use two bits for the number of fields (so technically we
             // won't even reach 4 fields in one go, but subtypes will).
@@ -12561,8 +12375,7 @@ impl ModuleGen {
             let mut num_fields = ((config as i32 >> 4) & 3) as u8; // Bits 4-5
             let mut maybe_supertype = ((config as i32 >> 6) & 3) as u8; // Bits 6-7
             let mut supertype = NO_SUPER_TYPE;
-            let existing_struct_types =
-                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(struct_types) as u32;
+            let existing_struct_types = vector::size(struct_types) as u32;
             if is_descriptor {
                 // Supertypes of descriptors must be descriptors themselves. We ensure
                 // that by passing it along instead of picking it randomly.
@@ -12576,20 +12389,16 @@ impl ModuleGen {
                 // Described and descriptor types must have matching finality.
                 is_final = (*WasmModuleBuilder::get_type_unsafe((*this).builder, is_descriptor_for)).is_final;
             } else if existing_struct_types > 0 && have_supertype {
-                supertype = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                    struct_types,
-                    (maybe_supertype as u32 % existing_struct_types) as usize,
-                );
+                supertype = *vector::index_mut(struct_types, (maybe_supertype as u32 % existing_struct_types) as usize);
                 // A non-descriptor type can't inherit from a descriptor. Fix that
                 // if necessary by going back. Due to the way we generate descriptor
                 // types here, we know that there's always a non-descriptor right
                 // before a descriptor.
                 if TypeDefinition::is_descriptor(WasmModuleBuilder::get_type_unsafe((*this).builder, supertype)) {
+                    rt::dcheck!(maybe_supertype > 0);
                     maybe_supertype = maybe_supertype.wrapping_sub(1);
-                    supertype = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                        struct_types,
-                        (maybe_supertype as u32 % existing_struct_types) as usize,
-                    );
+                    supertype =
+                        *vector::index_mut(struct_types, (maybe_supertype as u32 % existing_struct_types) as usize);
                 }
                 // If the chosen supertype is final, it can't be a supertype.
                 if (*WasmModuleBuilder::get_type_unsafe((*this).builder, supertype)).is_final {
@@ -12598,7 +12407,7 @@ impl ModuleGen {
             }
             // Can't have a descriptor if this is the last type in the recgroup or
             // the last struct type, or if the chosen supertype has no descriptor.
-            let can_have_descriptor = V8_FLAGS.wasm_custom_descriptors.to_bool()
+            let can_have_descriptor = V8_FLAGS.wasm_custom_descriptors.to_value()
                 && current_type_index != current_rec_group_end
                 && (current_type_index as i32) < last_struct_type_index as i32 - 1
                 && (supertype.eq(NO_SUPER_TYPE)
@@ -12641,7 +12450,7 @@ impl ModuleGen {
                 while field_index < StructTypeBase::field_count(parent as *const StructTypeBase) {
                     // TODO(14034): This could also be any sub type of the supertype's
                     // element type.
-                    BuilderImpl::<StructType, ValueType, Zone>::add_field(
+                    BuilderImpl::add_field(
                         &raw mut struct_builder,
                         StructType::field(parent, field_index),
                         StructTypeBase::mutability(parent as *const StructTypeBase, field_index),
@@ -12679,7 +12488,7 @@ impl ModuleGen {
                     IncludeS128::IncludeS128,
                 );
                 let mutability = DataRange::get_bool((*this).module_range);
-                BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut struct_builder, type_, mutability, 0);
+                BuilderImpl::add_field(&raw mut struct_builder, type_, mutability, 0);
                 field_index += 1;
             }
             let struct_fuz = BuilderImpl::<StructType, ValueType, Zone>::build(
@@ -12687,7 +12496,8 @@ impl ModuleGen {
                 ComputeOffsets::ComputeOffsets,
             );
             let index = WasmModuleBuilder::add_struct_type((*this).builder, struct_fuz, is_final, supertype);
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(struct_types, index);
+            rt::dcheck!(index.base.index == current_type_index as u32);
+            vector::push_back_copy(struct_types, index);
             if have_descriptor {
                 (*WasmModuleBuilder::get_type_unsafe((*this).builder, index)).descriptor =
                     ModuleTypeIndex { base: TypeIndex { index: index.base.index.wrapping_add(1) } };
@@ -12714,12 +12524,12 @@ impl ModuleGen {
         let mut current_type_index = first_array_type_index as u8;
         while (current_type_index as i32) < (*this).num_structs.wrapping_add((*this).num_arrays) {
             let rec_group = MapU8::find_2(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if map::ne_tree_const_iterator::<u8, u8, TreeNodeU8>(rec_group, MapU8::end_3(explicit_rec_groups)) {
-                    (*MapConstIteratorU8::arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let current_rec_group_end: u8 = if map::ne_tree_const_iterator(rec_group, MapU8::end_3(explicit_rec_groups))
+            {
+                (*MapConstIteratorU8::arrow(&raw const rec_group)).second
+            } else {
+                current_type_index
+            };
             let mut type_ = get_value_type_helper(
                 (*this).options,
                 (*this).module_range,
@@ -12747,10 +12557,10 @@ impl ModuleGen {
                 type_ =
                     (*WasmModuleBuilder::get_array_type_module_type_index((*this).builder, supertype)).element_type();
             }
-            let array_fuz = Zone::make::<ArrayType>((*this).zone, ArrayType::new(type_, true, SharedFlag::new(false)));
+            let array_fuz = Zone::make((*this).zone, ArrayType::new(type_, true, SharedFlag::new(false)));
             // TODO(14034): Generate some final types too.
             let index = WasmModuleBuilder::add_array_type((*this).builder, array_fuz, false, supertype);
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(array_types, index);
+            vector::push_back_copy(array_types, index);
             current_type_index = current_type_index.wrapping_add(1);
         }
     }
@@ -12767,18 +12577,18 @@ impl ModuleGen {
         let mut builder =
             SignatureBuilder::<FunctionSig, ValueType>::new((*this).zone, num_returns as usize, num_params as usize);
         for _ in 0..num_returns {
-            SignatureBuilder::<FunctionSig, ValueType>::add_return(
+            SignatureBuilder::add_return(
                 &raw mut builder,
                 get_value_type((*this).options, (*this).module_range, num_types as u32),
             );
         }
         for _ in 0..num_params {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(
+            SignatureBuilder::add_param(
                 &raw mut builder,
                 get_value_type((*this).options, (*this).module_range, num_types as u32),
             );
         }
-        SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder)
+        SignatureBuilder::get(&raw const builder)
     }
 
     /// Creates and adds random function signatures.
@@ -12792,22 +12602,23 @@ impl ModuleGen {
     ) {
         // Recursive groups consist of recursive types that came with the wasm_gc
         // proposal.
+        // DCHECK_IMPLIES(!options.generate_wasm_gc(), explicit_rec_groups.empty());
         let mut current_type_index = WasmModuleBuilder::num_types((*this).builder) as u8;
         while (current_type_index as i32) < (*this).num_types {
             let rec_group = MapU8::find_2(explicit_rec_groups, &raw const current_type_index);
-            let current_rec_group_end: u8 =
-                if map::ne_tree_const_iterator::<u8, u8, TreeNodeU8>(rec_group, MapU8::end_3(explicit_rec_groups)) {
-                    (*MapConstIteratorU8::arrow(&raw const rec_group)).second
-                } else {
-                    current_type_index
-                };
+            let current_rec_group_end: u8 = if map::ne_tree_const_iterator(rec_group, MapU8::end_3(explicit_rec_groups))
+            {
+                (*MapConstIteratorU8::arrow(&raw const rec_group)).second
+            } else {
+                current_type_index
+            };
             let sig = Self::generate_sig(
                 this,
                 SigKind::FunctionSig,
                 if reference_existing_types { current_rec_group_end as i32 + 1 } else { 0 },
             );
             let signature_index = WasmModuleBuilder::force_add_signature((*this).builder, sig, is_final, NO_SUPER_TYPE);
-            vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(function_signatures, signature_index);
+            vector::push_back_copy(function_signatures, signature_index);
             current_type_index = current_type_index.wrapping_add(1);
         }
     }
@@ -12823,14 +12634,11 @@ impl ModuleGen {
     #[inline]
     pub unsafe fn add_imported_functions(this: *mut Self, imports: *mut vector<ExportData, allocator<ExportData>>) {
         let is_final = true;
-        for import in rt::each(
-            vector::<ExportData, allocator<ExportData>>::begin_mut(imports).__i,
-            vector::<ExportData, allocator<ExportData>>::end_mut(imports).__i,
-        ) {
+        for import in rt::each(vector::begin_mut(imports).__i, vector::end_mut(imports).__i) {
             (*import).sig_index =
                 WasmModuleBuilder::force_add_signature((*this).builder, (*import).sig, is_final, NO_SUPER_TYPE);
             let mut encoding = ImportEncoding::Regular;
-            if V8_FLAGS.wasm_compact_imports.to_bool() {
+            if V8_FLAGS.wasm_compact_imports.to_value() {
                 match DataRange::get_u8((*this).module_range) as i32 % 3 {
                     0 => {
                         encoding = ImportEncoding::CompactByModule;
@@ -12846,9 +12654,9 @@ impl ModuleGen {
             }
             let index = WasmModuleBuilder::add_import_function_sig(
                 (*this).builder,
-                string::to_string_view(&raw const (*import).name),
+                string::to_basic_string_view(&raw const (*import).name),
                 (*import).sig,
-                string::to_string_view(&raw const (*import).module_name),
+                string::to_basic_string_view(&raw const (*import).module_name),
                 /* force_new_sig= */ false,
                 encoding,
             );
@@ -12886,7 +12694,7 @@ impl ModuleGen {
         let sig_to_a8 = WasmModuleBuilder::force_add_signature((*this).builder, SIG_TO_A8.p(), IS_FINAL, NO_SUPER_TYPE);
         let sig_from_a8 =
             WasmModuleBuilder::force_add_signature((*this).builder, SIG_FROM_A8.p(), IS_FINAL, NO_SUPER_TYPE);
-        let compact_mode = if V8_FLAGS.wasm_compact_imports.to_bool() {
+        let compact_mode = if V8_FLAGS.wasm_compact_imports.to_value() {
             DataRange::get_u8((*this).module_range) as i32 % 4
         } else {
             4i32
@@ -13248,8 +13056,8 @@ impl ModuleGen {
         let num_globals = DataRange::get_u8((*this).module_range) as i32 % (MAX_GLOBALS + 1);
         rt::scoped!(vector<ValueType, allocator<ValueType>>, globals = vector::<ValueType, allocator<ValueType>>::new());
         rt::scoped!(vector<u8, allocator<u8>>, mutable_globals = vector::<u8, allocator<u8>>::new());
-        vector::<ValueType, allocator<ValueType>>::reserve(&raw mut globals, num_globals as usize);
-        vector::<u8, allocator<u8>>::reserve_4(&raw mut mutable_globals, num_globals as usize);
+        vector::reserve(&raw mut globals, num_globals as usize);
+        vector::reserve(&raw mut mutable_globals, num_globals as usize);
         for i in 0..num_globals {
             let mut type_ = get_value_type((*this).options, (*this).module_range, (*this).num_types as u32);
             TypesFixer::fixup_value_type(types_fixer, &raw mut type_);
@@ -13269,9 +13077,9 @@ impl ModuleGen {
                     0,
                 ),
             );
-            vector::<ValueType, allocator<ValueType>>::push_back_copy(&raw mut globals, type_);
+            vector::push_back_copy(&raw mut globals, type_);
             if mutability {
-                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut mutable_globals, i as u8);
+                vector::push_back(&raw mut mutable_globals, i as u8);
             }
         }
         *ret = TupleValueTypeVector::new(&raw mut globals, &raw mut mutable_globals);
@@ -13288,7 +13096,7 @@ pub unsafe fn generate_struct_new_init_expr(
     recursion_depth: u32,
 ) -> WasmInitExpr {
     let struct_type = WasmModuleBuilder::get_struct_type_module_type_index(builder, index);
-    let use_new_default = all_of_value_type(
+    let use_new_default = all_of::<_, ValueType, _>(
         StructType::fields(struct_type).begin(),
         StructType::fields(struct_type).end(),
         |type_: ValueType| type_.base.is_defaultable(),
@@ -13305,10 +13113,10 @@ pub unsafe fn generate_struct_new_init_expr(
         }
         WasmInitExpr::struct_new_default(index)
     } else {
-        let elements = Zone::make::<ZoneVector<WasmInitExpr>>(zone, ZoneVector::<WasmInitExpr>::new(zone));
+        let elements = Zone::make(zone, ZoneVector::<WasmInitExpr>::new(zone));
         let field_count = StructTypeBase::field_count(struct_type as *const StructTypeBase) as i32;
         for field_index in 0..field_count {
-            ZoneVector::<WasmInitExpr>::push_back(
+            ZoneVector::push_back(
                 elements,
                 &mut generate_init_expr(
                     zone,
@@ -13326,7 +13134,7 @@ pub unsafe fn generate_struct_new_init_expr(
             let type_ =
                 ValueType::ref_module_type_index((*struct_def).descriptor, SharedFlag::new(false), RefTypeKind::Struct)
                     .as_exact(Exactness::Exact);
-            ZoneVector::<WasmInitExpr>::push_back(
+            ZoneVector::push_back(
                 elements,
                 &mut generate_init_expr(zone, range, builder, type_, structs, arrays, recursion_depth.wrapping_add(1)),
             );
@@ -13357,9 +13165,9 @@ pub unsafe fn generate_array_init_expr(
             // in size very quickly.)
             element_count %= 2;
         }
-        let elements = Zone::make::<ZoneVector<WasmInitExpr>>(zone, ZoneVector::<WasmInitExpr>::new(zone));
+        let elements = Zone::make(zone, ZoneVector::<WasmInitExpr>::new(zone));
         for _ in 0..element_count {
-            ZoneVector::<WasmInitExpr>::push_back(
+            ZoneVector::push_back(
                 elements,
                 &mut generate_init_expr(
                     zone,
@@ -13530,6 +13338,7 @@ pub unsafe fn generate_init_expr(
                     } else if WasmModuleBuilder::is_array_type_module_type_index(builder, index) {
                         return generate_array_init_expr(zone, range, builder, index, structs, arrays, recursion_depth);
                     } else {
+                        rt::dcheck!(WasmModuleBuilder::is_signature_module_type_index(builder, index));
                         for i in 0..WasmModuleBuilder::num_declared_functions(builder) {
                             if WasmFunctionBuilder::sig_index(WasmModuleBuilder::get_function(builder, i as u32))
                                 .eq(index)
@@ -13548,13 +13357,8 @@ pub unsafe fn generate_init_expr(
                 let on_2 = type_.base.generic_kind();
                 match on_2 {
                     generic_kind::STRUCT => {
-                        let index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-                            structs,
-                            rt::rem(
-                                DataRange::get_u8(range) as usize,
-                                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(structs),
-                            ),
-                        );
+                        let index =
+                            *vector::index(structs, rt::rem(DataRange::get_u8(range) as usize, vector::size(structs)));
                         return generate_struct_new_init_expr(
                             zone,
                             range,
@@ -13648,13 +13452,8 @@ pub unsafe fn generate_init_expr(
                         );
                     }
                     generic_kind::ARRAY => {
-                        let index = *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index(
-                            arrays,
-                            rt::rem(
-                                DataRange::get_u8(range) as usize,
-                                vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::size(arrays),
-                            ),
-                        );
+                        let index =
+                            *vector::index(arrays, rt::rem(DataRange::get_u8(range) as usize, vector::size(arrays)));
                         return generate_array_init_expr(zone, range, builder, index, structs, arrays, recursion_depth);
                     }
                     // Handled above.
@@ -13741,26 +13540,20 @@ pub unsafe fn generate_random_wasm_module(
     rt::object!(explicit_rec_groups = MapU8::construct());
     if options.generate_wasm_gc() {
         // Add default array types.
-        let a8 = Zone::make::<ArrayType>(zone, ArrayType::new(WASM_I8.to_value_type(), true, SharedFlag::new(false)));
-        let _cmp = cmp_eq_impl_module_type_index(
+        let a8 = Zone::make(zone, ArrayType::new(WASM_I8.to_value_type(), true, SharedFlag::new(false)));
+        let _cmp = cmp_eq_impl_12(
             GENERATE_RANDOM_WASM_MODULE_ARRAY_I8,
             WasmModuleBuilder::add_array_type(builder, a8, true, NO_SUPER_TYPE),
         );
         rt::check!(_cmp, v8_fatal, c"kArrayI8 == builder.AddArrayType(a8, true, kNoSuperType)");
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-            &raw mut array_types,
-            GENERATE_RANDOM_WASM_MODULE_ARRAY_I8,
-        );
-        let a16 = Zone::make::<ArrayType>(zone, ArrayType::new(WASM_I16.to_value_type(), true, SharedFlag::new(false)));
-        let _cmp = cmp_eq_impl_module_type_index(
+        vector::push_back_copy(&raw mut array_types, GENERATE_RANDOM_WASM_MODULE_ARRAY_I8);
+        let a16 = Zone::make(zone, ArrayType::new(WASM_I16.to_value_type(), true, SharedFlag::new(false)));
+        let _cmp = cmp_eq_impl_12(
             GENERATE_RANDOM_WASM_MODULE_ARRAY_I16,
             WasmModuleBuilder::add_array_type(builder, a16, true, NO_SUPER_TYPE),
         );
         rt::check!(_cmp, v8_fatal, c"kArrayI16 == builder.AddArrayType(a16, true, kNoSuperType)");
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-            &raw mut array_types,
-            GENERATE_RANDOM_WASM_MODULE_ARRAY_I16,
-        );
+        vector::push_back_copy(&raw mut array_types, GENERATE_RANDOM_WASM_MODULE_ARRAY_I16);
         // Put the following types into random recursive groups.
         {
             rt::temp!(t, MapU8);
@@ -13776,20 +13569,19 @@ pub unsafe fn generate_random_wasm_module(
     let is_final = true;
     let main_sig = create_signature(
         zone,
-        vector_of_initializer_list::<ValueType>(initializer_list::of(&[
+        vector_of_initializer_list(initializer_list::of(&[
             ValueType { base: WASM_I32.base },
             ValueType { base: WASM_I32.base },
             ValueType { base: WASM_I32.base },
         ])),
-        vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
+        vector_of_initializer_list(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
     ) as *const FunctionSig;
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
+    vector::push_back(
         &raw mut function_signatures,
         WasmModuleBuilder::force_add_signature(builder, main_sig, is_final, NO_SUPER_TYPE),
     );
     // Add randomly generated signatures.
-    let reference_existing_types =
-        module_exports.is_null() || !vector::<ExportData, allocator<ExportData>>::empty(module_exports);
+    let reference_existing_types = module_exports.is_null() || !vector::empty(module_exports);
     ModuleGen::generate_random_function_sigs(
         &raw mut gen_module,
         explicit_rec_groups,
@@ -13815,14 +13607,12 @@ pub unsafe fn generate_random_wasm_module(
     ModuleGen::fixup_type_definitions(&raw mut gen_module, &raw mut types_fixer);
     // Generate function declarations before tables. This will be needed once we
     // have typed-function tables.
+    // DCHECK_EQ(num_functions, function_signatures.size());
     rt::scoped!(
         vector<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>,
         functions = vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::new()
     );
-    vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::reserve(
-        &raw mut functions,
-        num_functions as usize,
-    );
+    vector::reserve(&raw mut functions, num_functions as usize);
     let mut i: u8 = 0;
     while (i as i32) < num_functions {
         // If we are using wasm-gc, we cannot allow signature normalization
@@ -13831,14 +13621,11 @@ pub unsafe fn generate_random_wasm_module(
         // canonicalization.
         // TODO(14034): Relax this when we implement proper recursive-group
         // support.
-        vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::push_back_move(
+        vector::push_back(
             &raw mut functions,
             WasmModuleBuilder::add_function_module_type_index(
                 builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                    &raw mut function_signatures,
-                    i as usize,
-                ),
+                *vector::index_mut(&raw mut function_signatures, i as usize),
             ),
         );
         if !module_exports.is_null() {
@@ -13848,10 +13635,10 @@ pub unsafe fn generate_random_wasm_module(
                 rt::temp!(t_2, string);
                 rt::temp!(t_4, string);
                 rt::temp!(t_5, ExportData);
-                add(
+                add_string_string(
                     t_2.p(),
                     {
-                        *t.p() = string::with_s(c"fuzzer_exported_".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p() = string::with_value(c"fuzzer_exported_".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
@@ -13861,17 +13648,14 @@ pub unsafe fn generate_random_wasm_module(
                 );
                 *t_5.p() = ExportData::new(
                     t_2.live(),
-                    WasmFunctionBuilder::signature(*vector::<
-                        *mut WasmFunctionBuilder,
-                        allocator<*mut WasmFunctionBuilder>,
-                    >::back_mut(&raw mut functions)),
+                    WasmFunctionBuilder::signature(*vector::back_mut(&raw mut functions)),
                     {
-                        *t_4.p() = string::with_s(c"fuzzer_module".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t_4.p() = string::with_value(c"fuzzer_module".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     0,
                 );
-                vector::<ExportData, allocator<ExportData>>::push_back_move_6(module_exports, t_5.live());
+                vector::push_back_move_5(module_exports, t_5.live());
             }
         }
         i = i.wrapping_add(1);
@@ -13905,10 +13689,7 @@ pub unsafe fn generate_random_wasm_module(
     }
     // Generate function bodies.
     for i in 0..num_functions {
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            i as usize,
-        );
+        let f = *vector::index_mut(&raw mut functions, i as usize);
         // On the last function don't split the DataRange but just use the
         // existing DataRange.
         let mut function_range = rt::room!(DataRange);
@@ -13933,18 +13714,14 @@ pub unsafe fn generate_random_wasm_module(
             )
         );
         let sig = WasmFunctionBuilder::signature(f);
-        let return_types =
-            ConstVector::<ValueType>::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
+        let return_types = ConstVector::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
         BodyGen::initialize_non_defaultable_locals(gen_body, &raw mut function_range);
         BodyGen::generate_value_type_vector(gen_body, return_types, &raw mut function_range);
         WasmFunctionBuilder::emit(f, EXPR_END);
         if !module_exports.is_null() {
             WasmModuleBuilder::add_export(
                 builder,
-                string::to_string_view(
-                    &raw const (*vector::<ExportData, allocator<ExportData>>::index_mut(module_exports, i as usize))
-                        .name,
-                ),
+                string::to_basic_string_view(&raw const (*vector::index_mut(module_exports, i as usize)).name),
                 f,
             );
         } else if i == 0 {
@@ -13953,7 +13730,7 @@ pub unsafe fn generate_random_wasm_module(
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
     WasmModuleBuilder::write_to(builder, &raw mut buffer);
-    vector_of_with_size::<*mut u8, Vector<u8>>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    vector_of_with_size(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 /// Add default array types.
@@ -13968,9 +13745,8 @@ pub unsafe fn generate_wasm_module_for_init_expressions(
     count: *mut usize,
 ) -> Vector<u8> {
     // Don't limit expressions for the initializer expression fuzzer.
-    let options = WasmModuleGenerationOptions {
-        base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: std::marker::PhantomData },
-    };
+    let options =
+        WasmModuleGenerationOptions { base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: PhantomData } };
     rt::object!(builder = WasmModuleBuilder::construct(zone));
     rt::local!(module_range = DataRange::construct(data, -1));
     rt::scoped!(vector<ModuleTypeIndex, allocator<ModuleTypeIndex>>, function_signatures = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::new());
@@ -14008,7 +13784,7 @@ pub unsafe fn generate_wasm_module_for_init_expressions(
         if !supertype.eq(NO_SUPER_TYPE) {
             let parent = WasmModuleBuilder::get_struct_type_module_type_index(builder, supertype);
             while field_index < StructTypeBase::field_count(parent as *const StructTypeBase) {
-                BuilderImpl::<StructType, ValueType, Zone>::add_field(
+                BuilderImpl::add_field(
                     &raw mut struct_builder,
                     StructType::field(parent, field_index),
                     StructTypeBase::mutability(parent as *const StructTypeBase, field_index),
@@ -14035,13 +13811,13 @@ pub unsafe fn generate_wasm_module_for_init_expressions(
                 type_ = type_.as_nullable(Nullability::Nullable);
             }
             let mutability = DataRange::get_bool(module_range);
-            BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut struct_builder, type_, mutability, 0);
+            BuilderImpl::add_field(&raw mut struct_builder, type_, mutability, 0);
             field_index += 1;
         }
         let struct_fuz =
             BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut struct_builder, ComputeOffsets::ComputeOffsets);
         let index = WasmModuleBuilder::add_struct_type(builder, struct_fuz, false, supertype);
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(&raw mut struct_types, index);
+        vector::push_back_copy(&raw mut struct_types, index);
         current_type_index += 1;
     }
     while (current_type_index as i32) < num_structs as i32 + num_arrays as i32 {
@@ -14066,9 +13842,9 @@ pub unsafe fn generate_wasm_module_for_init_expressions(
             };
             type_ = (*WasmModuleBuilder::get_array_type_module_type_index(builder, supertype)).element_type();
         }
-        let array_fuz = Zone::make::<ArrayType>(zone, ArrayType::new(type_, true, SharedFlag::new(false)));
+        let array_fuz = Zone::make(zone, ArrayType::new(type_, true, SharedFlag::new(false)));
         let index = WasmModuleBuilder::add_array_type(builder, array_fuz, false, supertype);
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(&raw mut array_types, index);
+        vector::push_back_copy(&raw mut array_types, index);
         current_type_index += 1;
     }
     rt::scoped!(TypesFixer, types_fixer = TypesFixer::new());
@@ -14097,91 +13873,75 @@ pub unsafe fn generate_wasm_module_for_init_expressions(
             IncludeS128::ExcludeS128,
         );
         TypesFixer::fixup_value_type(&raw const types_fixer, &raw mut return_type);
-        vector::<ValueType, allocator<ValueType>>::push_back_copy(&raw mut globals, return_type);
+        vector::push_back_copy(&raw mut globals, return_type);
         // Create a new function signature for each global. These functions will be
         // used to compare against the initializer value of the global.
         let mut sig_builder = SignatureBuilder::<FunctionSig, ValueType>::new(zone, 1, 0);
-        SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut sig_builder, return_type);
+        SignatureBuilder::add_return(&raw mut sig_builder, return_type);
         let signature_index = WasmModuleBuilder::force_add_signature(
             builder,
-            SignatureBuilder::<FunctionSig, ValueType>::get(&raw const sig_builder),
+            SignatureBuilder::get(&raw const sig_builder),
             is_final,
             NO_SUPER_TYPE,
         );
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-            &raw mut function_signatures,
-            signature_index,
-        );
+        vector::push_back_copy(&raw mut function_signatures, signature_index);
         current_type_index += 1;
     }
     rt::scoped!(
         vector<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>,
         functions = vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::new()
     );
-    vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::reserve(
-        &raw mut functions,
-        num_functions as usize,
-    );
+    vector::reserve(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::push_back_move(
+        vector::push_back(
             &raw mut functions,
             WasmModuleBuilder::add_function_module_type_index(
                 builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                    &raw mut function_signatures,
-                    i as usize,
-                ),
+                *vector::index_mut(&raw mut function_signatures, i as usize),
             ),
         );
     }
     // Create globals.
     rt::scoped!(vector<u8, allocator<u8>>, mutable_globals = vector::<u8, allocator<u8>>::new());
     rt::scoped!(vector<WasmInitExpr, allocator<WasmInitExpr>>, init_exprs = vector::<WasmInitExpr, allocator<WasmInitExpr>>::new());
-    vector::<WasmInitExpr, allocator<WasmInitExpr>>::reserve(&raw mut init_exprs, num_globals as usize);
-    vector::<u8, allocator<u8>>::reserve_4(&raw mut mutable_globals, num_globals as usize);
-    let _cmp =
-        cmp_eq_impl_i32_lhs::<usize>(vector::<ValueType, allocator<ValueType>>::size(&raw const globals), num_globals);
+    vector::reserve(&raw mut init_exprs, num_globals as usize);
+    vector::reserve(&raw mut mutable_globals, num_globals as usize);
+    let _cmp = cmp_eq_impl_i32_lhs(vector::size(&raw const globals), num_globals);
     rt::check!(_cmp, v8_fatal, c"globals.size() == num_globals");
     let mut mutabilities = DataRange::get_usize(module_range);
     for i in 0..num_globals {
-        let mut type_ = *vector::<ValueType, allocator<ValueType>>::index_mut(&raw mut globals, i as usize);
+        let mut type_ = *vector::index_mut(&raw mut globals, i as usize);
         // 50% of globals are immutable.
         let mutability = (mutabilities & 1) != 0;
         mutabilities >>= 1;
         let init_expr =
             generate_init_expr(zone, module_range, builder, type_, &raw const struct_types, &raw const array_types, 0);
-        vector::<WasmInitExpr, allocator<WasmInitExpr>>::push_back_copy_6(&raw mut init_exprs, &raw const init_expr);
-        let mut buffer = Zone::allocate_vector_2::<i8>(zone, 8);
-        let len = sn_print_f(<span<i8>>::from_r(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
+        vector::push_back_copy_5(&raw mut init_exprs, &raw const init_expr);
+        let mut buffer = Zone::allocate_vector::<i8>(zone, 8);
+        let len = snprintf(<span<i8>>::from_value(buffer), c"g%i".as_ptr(), rt::va!(i)) as usize;
         WasmModuleBuilder::add_exported_global(
             builder,
             type_,
             mutability,
             init_expr,
-            string_view::with_s(buffer.begin(), len),
+            string_view::with_value(buffer.begin(), len),
         );
         if mutability {
-            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut mutable_globals, i as u8);
+            vector::push_back(&raw mut mutable_globals, i as u8);
         }
     }
     // Create functions containing the initializer of each global as its function
     // body.
     for i in 0..num_functions as i32 {
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            i as usize,
-        );
-        WasmFunctionBuilder::emit_from_initializer_expression(
-            f,
-            vector::<WasmInitExpr, allocator<WasmInitExpr>>::index_mut(&raw mut init_exprs, i as usize),
-        );
-        let mut buffer = Zone::allocate_vector_2::<i8>(zone, 8);
-        let len = sn_print_f(<span<i8>>::from_r(buffer), c"f%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::add_export(builder, string_view::with_s(buffer.begin(), len), f);
+        let f = *vector::index_mut(&raw mut functions, i as usize);
+        WasmFunctionBuilder::emit_from_initializer_expression(f, vector::index_mut(&raw mut init_exprs, i as usize));
+        let mut buffer = Zone::allocate_vector::<i8>(zone, 8);
+        let len = snprintf(<span<i8>>::from_value(buffer), c"f%i".as_ptr(), rt::va!(i)) as usize;
+        WasmModuleBuilder::add_export(builder, string_view::with_value(buffer.begin(), len), f);
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
     WasmModuleBuilder::write_to(builder, &raw mut buffer);
-    vector_of_with_size::<*mut u8, Vector<u8>>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    vector_of_with_size(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 pub unsafe fn has_same_returns(a: *const FunctionSig, b: *const FunctionSig) -> bool {
@@ -14340,9 +14100,8 @@ pub unsafe fn generate_wasm_module_for_deopt(
     inlinees: *mut vector<string, allocator<string>>,
 ) -> Vector<u8> {
     // Don't limit the features for the deopt fuzzer.
-    let options = WasmModuleGenerationOptions {
-        base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: std::marker::PhantomData },
-    };
+    let options =
+        WasmModuleGenerationOptions { base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 3, _of: PhantomData } };
     rt::object!(builder = WasmModuleBuilder::construct(zone));
     rt::local!(range = DataRange::construct(data, -1));
     rt::scoped!(vector<ModuleTypeIndex, allocator<ModuleTypeIndex>>, function_signatures = vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::new());
@@ -14379,26 +14138,20 @@ pub unsafe fn generate_wasm_module_for_deopt(
     );
     ModuleGen::generate_random_memories(&raw mut gen_module);
     // Add default array types.
-    let a8 = Zone::make::<ArrayType>(zone, ArrayType::new(WASM_I8.to_value_type(), true, SharedFlag::new(false)));
-    let _cmp = cmp_eq_impl_module_type_index(
+    let a8 = Zone::make(zone, ArrayType::new(WASM_I8.to_value_type(), true, SharedFlag::new(false)));
+    let _cmp = cmp_eq_impl_12(
         GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I8,
         WasmModuleBuilder::add_array_type(builder, a8, true, NO_SUPER_TYPE),
     );
     rt::check!(_cmp, v8_fatal, c"kArrayI8 == builder.AddArrayType(a8, true, kNoSuperType)");
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-        &raw mut array_types,
-        GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I8,
-    );
-    let a16 = Zone::make::<ArrayType>(zone, ArrayType::new(WASM_I16.to_value_type(), true, SharedFlag::new(false)));
-    let _cmp = cmp_eq_impl_module_type_index(
+    vector::push_back_copy(&raw mut array_types, GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I8);
+    let a16 = Zone::make(zone, ArrayType::new(WASM_I16.to_value_type(), true, SharedFlag::new(false)));
+    let _cmp = cmp_eq_impl_12(
         GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I16,
         WasmModuleBuilder::add_array_type(builder, a16, true, NO_SUPER_TYPE),
     );
     rt::check!(_cmp, v8_fatal, c"kArrayI16 == builder.AddArrayType(a16, true, kNoSuperType)");
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-        &raw mut array_types,
-        GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I16,
-    );
+    vector::push_back_copy(&raw mut array_types, GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I16);
     let mut explicit_rec_groups = rt::room!(MapU8);
     ModuleGen::generate_random_recursive_groups(&raw mut explicit_rec_groups, &raw mut gen_module);
     let _explicit_rec_groups = rt::guard(&raw mut explicit_rec_groups);
@@ -14412,26 +14165,20 @@ pub unsafe fn generate_wasm_module_for_deopt(
         rt::temp!(t, vector<ValueType, allocator<ValueType>>);
         create_signature(
             WasmModuleBuilder::zone(builder),
-            vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>({
+            vector_of::<vector<ValueType, allocator<ValueType>>, _>({
                 generate_types(t.p(), options, range, num_types as u32);
                 t.live()
             })
-            .to_value_type_vector(),
-            vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(return_types).to_value_type_vector(),
+            .to_vector(),
+            vector_of(return_types).to_vector(),
         )
     };
     let target_sig_index = WasmModuleBuilder::force_add_signature(builder, target_sig, is_final, NO_SUPER_TYPE);
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::reserve(
-        &raw mut function_signatures,
-        num_call_targets as usize,
-    );
+    vector::reserve(&raw mut function_signatures, num_call_targets as usize);
     for _ in 0..num_call_targets {
         // Simplification: All call targets of a call_ref / call_indirect have the
         // same signature.
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_copy(
-            &raw mut function_signatures,
-            target_sig_index,
-        );
+        vector::push_back_copy(&raw mut function_signatures, target_sig_index);
     }
     // Create signatures for inlinees.
     // Use the same return types with a certain chance. This increases the chance
@@ -14442,22 +14189,22 @@ pub unsafe fn generate_wasm_module_for_deopt(
             {
                 rt::temp!(t, vector<ValueType, allocator<ValueType>>);
                 generate_types(t.p(), options, range, num_types as u32);
-                vector::<ValueType, allocator<ValueType>>::assign_move(return_types, t.live());
+                vector::assign_move(return_types, t.live());
             }
         }
         let inlinee_sig: *const FunctionSig = {
             rt::temp!(t, vector<ValueType, allocator<ValueType>>);
             create_signature(
                 WasmModuleBuilder::zone(builder),
-                vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>({
+                vector_of::<vector<ValueType, allocator<ValueType>>, _>({
                     generate_types(t.p(), options, range, num_types as u32);
                     t.live()
                 })
-                .to_value_type_vector(),
-                vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>(return_types).to_value_type_vector(),
+                .to_vector(),
+                vector_of(return_types).to_vector(),
             )
         };
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
+        vector::push_back(
             &raw mut function_signatures,
             WasmModuleBuilder::force_add_signature(builder, inlinee_sig, is_final, NO_SUPER_TYPE),
         );
@@ -14465,13 +14212,14 @@ pub unsafe fn generate_wasm_module_for_deopt(
     // Create signature for main function.
     let main_sig = create_signature(
         WasmModuleBuilder::zone(builder),
-        vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
-        vector_of_initializer_list::<ValueType>(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
+        vector_of_initializer_list(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
+        vector_of_initializer_list(initializer_list::of(&[ValueType { base: WASM_I32.base }])),
     ) as *const FunctionSig;
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
+    vector::push_back(
         &raw mut function_signatures,
         WasmModuleBuilder::force_add_signature(builder, main_sig, is_final, NO_SUPER_TYPE),
     );
+    // DCHECK_EQ(function_signatures.back().index, num_structs + num_arrays + num_signatures - 1);
     // This needs to be done after the signatures are added.
     let num_exceptions: i32 = 1 + DataRange::get_u8(range) as i32 % MAX_EXCEPTIONS;
     ModuleGen::generate_random_exceptions(&raw mut gen_module, num_exceptions);
@@ -14483,19 +14231,14 @@ pub unsafe fn generate_wasm_module_for_deopt(
         vector<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>,
         functions = vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::new()
     );
-    vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::reserve(
-        &raw mut functions,
-        num_functions as usize,
-    );
+    // DCHECK_EQ(num_functions, function_signatures.size());
+    vector::reserve(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::push_back_move(
+        vector::push_back(
             &raw mut functions,
             WasmModuleBuilder::add_function_module_type_index(
                 builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                    &raw mut function_signatures,
-                    i as usize,
-                ),
+                *vector::index_mut(&raw mut function_signatures, i as usize),
             ),
         );
     }
@@ -14518,7 +14261,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
         )
     );
     for i in 0..num_entries {
-        ZoneVector::<WasmElemSegmentEntry>::emplace_back_3::<WasmElemSegmentEntryKind, u32>(
+        ZoneVector::emplace_back_3(
             &raw mut (*segment).entries,
             &mut WasmElemSegmentEntryKind::RefFuncEntry,
             &mut (WasmModuleBuilder::num_imported_functions(builder) as u32).wrapping_add(i),
@@ -14547,10 +14290,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
     // Create inlinee bodies.
     for i in 0..num_inlinees {
         let declared_func_index = (i + num_call_targets) as u32;
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            declared_func_index as usize,
-        );
+        let f = *vector::index_mut(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
         DataRange::split(&raw mut function_range, range);
         rt::object!(
@@ -14563,7 +14303,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
                 &raw const struct_types,
                 &raw const array_types,
                 &raw const strings,
-                std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+                ptr::null_mut(),
                 &raw mut function_range,
                 &raw mut types_fixer
             )
@@ -14594,10 +14334,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
                 emit_call_and_return_values(
                     t.live(),
                     f,
-                    *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-                        &raw mut functions,
-                        callee_declared_index as usize,
-                    ),
+                    *vector::index_mut(&raw mut functions, callee_declared_index as usize),
                     table_index,
                     use_table64,
                     &raw mut function_range,
@@ -14605,10 +14342,10 @@ pub unsafe fn generate_wasm_module_for_deopt(
             }
         }
         WasmFunctionBuilder::emit(f, EXPR_END);
-        let mut buffer = Zone::allocate_vector_2::<i8>(zone, 32);
-        let mut len = sn_print_f(<span<i8>>::from_r(buffer), c"inlinee_%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::add_export(builder, string_view::with_s(buffer.begin(), len), f);
-        vector::<string, allocator<string>>::emplace_back_9::<*mut i8, usize, *mut i8, *mut usize>(
+        let mut buffer = Zone::allocate_vector::<i8>(zone, 32);
+        let mut len = snprintf(<span<i8>>::from_value(buffer), c"inlinee_%i".as_ptr(), rt::va!(i)) as usize;
+        WasmModuleBuilder::add_export(builder, string_view::with_value(buffer.begin(), len), f);
+        vector::<string, allocator<string>>::emplace_back_move::<*mut i8, *mut usize>(
             inlinees,
             &mut buffer.begin(),
             &raw mut len,
@@ -14617,10 +14354,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
     // Create main function body.
     {
         let declared_func_index = (num_functions as u32).wrapping_sub(1);
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            declared_func_index as usize,
-        );
+        let f = *vector::index_mut(&raw mut functions, declared_func_index as usize);
         let mut function_range = rt::room!(DataRange);
         DataRange::split(&raw mut function_range, range);
         rt::object!(
@@ -14633,7 +14367,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
                 &raw const struct_types,
                 &raw const array_types,
                 &raw const strings,
-                std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+                ptr::null_mut(),
                 &raw mut function_range,
                 &raw mut types_fixer
             )
@@ -14668,10 +14402,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
                 emit_call_and_return_values(
                     t.live(),
                     f,
-                    *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-                        &raw mut functions,
-                        callee_declared_index as usize,
-                    ),
+                    *vector::index_mut(&raw mut functions, callee_declared_index as usize),
                     table_index,
                     use_table64,
                     &raw mut function_range,
@@ -14686,10 +14417,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
     // functions, so it's less of an issue if there aren't (m)any random bytes
     // left.
     for i in 0..num_call_targets {
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            i as usize,
-        );
+        let f = *vector::index_mut(&raw mut functions, i as usize);
         let mut function_range = rt::room!(DataRange);
         DataRange::split(&raw mut function_range, range);
         rt::object!(
@@ -14702,21 +14430,21 @@ pub unsafe fn generate_wasm_module_for_deopt(
                 &raw const struct_types,
                 &raw const array_types,
                 &raw const strings,
-                std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+                ptr::null_mut(),
                 &raw mut function_range,
                 &raw mut types_fixer
             )
         );
         let sig = WasmFunctionBuilder::signature(f);
         let target_return_types =
-            ConstVector::<ValueType>::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
+            ConstVector::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
         BodyGen::initialize_non_defaultable_locals(gen_body, &raw mut function_range);
         BodyGen::generate_value_type_vector(gen_body, target_return_types, &raw mut function_range);
         WasmFunctionBuilder::emit(f, EXPR_END);
-        let mut buffer = Zone::allocate_vector_2::<i8>(zone, 32);
-        let mut len = sn_print_f(<span<i8>>::from_r(buffer), c"callee_%i".as_ptr(), rt::va!(i)) as usize;
-        WasmModuleBuilder::add_export(builder, string_view::with_s(buffer.begin(), len), f);
-        vector::<string, allocator<string>>::emplace_back_9::<*mut i8, usize, *mut i8, *mut usize>(
+        let mut buffer = Zone::allocate_vector::<i8>(zone, 32);
+        let mut len = snprintf(<span<i8>>::from_value(buffer), c"callee_%i".as_ptr(), rt::va!(i)) as usize;
+        WasmModuleBuilder::add_export(builder, string_view::with_value(buffer.begin(), len), f);
+        vector::<string, allocator<string>>::emplace_back_move::<*mut i8, *mut usize>(
             callees,
             &mut buffer.begin(),
             &raw mut len,
@@ -14724,7 +14452,7 @@ pub unsafe fn generate_wasm_module_for_deopt(
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
     WasmModuleBuilder::write_to(builder, &raw mut buffer);
-    vector_of_with_size::<*mut u8, Vector<u8>>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    vector_of_with_size(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 /// Add default array types.
@@ -14733,9 +14461,8 @@ pub const GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I8: ModuleTypeIndex = ModuleTypeI
 pub const GENERATE_WASM_MODULE_FOR_DEOPT_ARRAY_I16: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 1 } };
 
 pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<u8>) -> Vector<u8> {
-    let options = WasmModuleGenerationOptions {
-        base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 1, _of: std::marker::PhantomData },
-    };
+    let options =
+        WasmModuleGenerationOptions { base: EnumSet::<WasmModuleGenerationOption, i32> { bits: 1, _of: PhantomData } };
     rt::object!(builder = WasmModuleBuilder::construct(zone));
     // Split input data in two parts:
     // - One for the "module" (types, globals, ..)
@@ -14772,8 +14499,8 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
     let mut main_fn_sig = rt::room!(FixedSizeSignature<ValueType, 1, 3, 4>);
     {
         let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-        FixedSizeSignature0::<ValueType>::returns_0_independent_value_type(&raw mut t, WASM_I32);
-        FixedSizeSignature::<ValueType, 1, 0, 1>::params_independent_value_type(
+        FixedSizeSignature0::<ValueType>::returns_with_return_type(&raw mut t, WASM_I32);
+        FixedSizeSignature::<ValueType, 1, 0, 1>::params_with_3_param_types(
             &raw mut main_fn_sig,
             &raw mut t,
             WASM_I32,
@@ -14781,7 +14508,7 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
             WASM_I32,
         );
     }
-    vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
+    vector::push_back(
         &raw mut function_signatures,
         WasmModuleBuilder::force_add_signature(
             builder,
@@ -14796,15 +14523,15 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
             rt::temp!(t, vector<ValueType, allocator<ValueType>>);
             create_signature(
                 WasmModuleBuilder::zone(builder),
-                vector_of::<vector<ValueType, allocator<ValueType>>, ValueType>({
+                vector_of::<vector<ValueType, allocator<ValueType>>, _>({
                     generate_types(t.p(), options, module_range, num_types as u32);
                     t.live()
                 })
-                .to_value_type_vector(),
+                .to_vector(),
                 *NO_RETURN_TYPE.p(),
             )
         };
-        vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::push_back_move(
+        vector::push_back(
             &raw mut function_signatures,
             WasmModuleBuilder::force_add_signature(builder, function_sig, is_final, NO_SUPER_TYPE),
         );
@@ -14821,19 +14548,13 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
         vector<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>,
         functions = vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::new()
     );
-    vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::reserve(
-        &raw mut functions,
-        num_functions as usize,
-    );
+    vector::reserve(&raw mut functions, num_functions as usize);
     for i in 0..num_functions {
-        vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::push_back_move(
+        vector::push_back(
             &raw mut functions,
             WasmModuleBuilder::add_function_module_type_index(
                 builder,
-                *vector::<ModuleTypeIndex, allocator<ModuleTypeIndex>>::index_mut(
-                    &raw mut function_signatures,
-                    i as usize,
-                ),
+                *vector::index_mut(&raw mut function_signatures, i as usize),
             ),
         );
     }
@@ -14866,10 +14587,7 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
     // stored should be generated from the same DataRange. The second offset is 16
     // bytes larger than the first offset.
     for i in 0..num_functions as i32 {
-        let f = *vector::<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>::index_mut(
-            &raw mut functions,
-            i as usize,
-        );
+        let f = *vector::index_mut(&raw mut functions, i as usize);
         // On the last function don't split the DataRange but just use the
         // existing DataRange.
         let mut function_range = rt::room!(DataRange);
@@ -14888,13 +14606,13 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
                 &raw const struct_types,
                 &raw const array_types,
                 &raw const strings,
-                std::ptr::null_mut::<vector<ExportData, allocator<ExportData>>>(),
+                ptr::null_mut(),
                 &raw mut function_range,
                 &raw mut types_fixer
             )
         );
         let sig = WasmFunctionBuilder::signature(f);
-        ConstVector::<ValueType>::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
+        ConstVector::with_data(FunctionSig::returns(sig).begin(), FunctionSig::return_count(sig));
         BodyGen::initialize_non_defaultable_locals(gen_body, &raw mut function_range);
         // Atomic operations need to be aligned exactly to their max alignment.
         let align = (DataRange::get_pseudo_random_u8(&raw mut function_range) as i32 % (4 + 1)) as u8;
@@ -15001,7 +14719,7 @@ pub unsafe fn generate_wasm_module_for_revec(zone: *mut Zone, data: ConstVector<
     }
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
     WasmModuleBuilder::write_to(builder, &raw mut buffer);
-    vector_of_with_size::<*mut u8, Vector<u8>>(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
+    vector_of_with_size(ZoneBuffer::data(&raw const buffer), ZoneBuffer::size(&raw const buffer))
 }
 
 /// Other function signatures: return void with random params.

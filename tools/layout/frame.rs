@@ -12,7 +12,7 @@
 //! All positions here count from where `rsp` is as the function starts, so those in the frame are negative.
 
 use crate::code::{Change, Function, Next, length};
-use crate::last::turn;
+use crate::garbage::fill;
 use crate::lift::{Circles, lift};
 use crate::object::Relocation;
 use crate::polish::{Instruction, Kind, NONE, RSP, read};
@@ -614,6 +614,16 @@ pub fn with_distance(own: &[u8], form: usize, base: u8, distance: i32) -> Vec<u8
     new
 }
 
+/// What becomes of the frames.
+pub enum Way {
+    /// They lose the bytes that nothing uses.
+    Smaller,
+    /// And functions that are called run over parts of them (lift.rs).
+    Lifted(Circles),
+    /// They stay as they are, for a test (garbage.rs).
+    Garbage(Circles),
+}
+
 /// What was done and what wasn't.
 #[derive(Default)]
 pub struct Sums {
@@ -624,26 +634,34 @@ pub struct Sums {
     names: Vec<String>,
     /// Functions, calls and bytes of lift.rs.
     lifted: (usize, usize, i64),
-    /// Calls that are jumps now (last.rs).
-    jumps: usize,
+    /// Words that garbage.rs writes.
+    garbage: usize,
 }
 
 impl Sums {
-    /// Whether it changed the function. With `circles` it also lets the functions run over the frame that come back to this one (lift.rs).
-    pub fn shrink(&mut self, function: &mut Function, map: Option<&Map>, name: &[u8], circles: Option<&Circles>, id: u64) -> bool {
+    /// Whether it changed the function.
+    pub fn shrink(&mut self, function: &mut Function, map: Option<&Map>, name: &[u8], way: &Way, id: u64) -> bool {
         let Some(map) = map else {
             return false;
         };
-        let jumps = circles.filter(|it| it.are_jumps).map_or(0, |it| turn(function, map, it, id));
-        self.jumps += jumps;
-        // If it refuses, the other one says why.
-        if let Some(Ok(Some(won))) = circles.filter(|it| it.are_lifted).map(|it| lift(function, map, it, id)) {
-            (self.functions, self.bytes) = (self.functions + 1, self.bytes + won.bytes as i64);
-            self.lifted = (self.lifted.0 + 1, self.lifted.1 + won.calls, self.lifted.2 + won.lifted);
-            return true;
+        match way {
+            Way::Smaller => {}
+            Way::Lifted(circles) => {
+                // If it refuses, the other one says why.
+                if let Ok(Some(won)) = lift(function, map, circles, id) {
+                    (self.functions, self.bytes) = (self.functions + 1, self.bytes + won.bytes as i64);
+                    self.lifted = (self.lifted.0 + 1, self.lifted.1 + won.calls, self.lifted.2 + won.lifted);
+                    return true;
+                }
+            }
+            Way::Garbage(circles) => {
+                let words = fill(function, map, circles, id);
+                self.garbage += words;
+                return words > 0;
+            }
         }
         match shrink(function, map) {
-            Ok(0) => jumps > 0,
+            Ok(0) => false,
             Ok(bytes) => {
                 (self.functions, self.bytes) = (self.functions + 1, self.bytes + bytes as i64);
                 true
@@ -654,7 +672,7 @@ impl Sums {
                 if why == Refusal::Used && self.names.len() < 8 {
                     self.names.push(String::from_utf8_lossy(name).to_string());
                 }
-                jumps > 0
+                false
             }
         }
     }
@@ -669,8 +687,8 @@ impl std::fmt::Display for Sums {
         if self.lifted.0 > 0 {
             write!(out, "; {} calls in {} functions that come back to them run over {} bytes of their frames", self.lifted.1, self.lifted.0, self.lifted.2)?;
         }
-        if self.jumps > 0 {
-            write!(out, "; {} last calls are jumps", self.jumps)?;
+        if self.garbage > 0 {
+            write!(out, "; garbage in {} words before calls", self.garbage)?;
         }
         if !self.names.is_empty() {
             write!(out, "; they take the address of what is no object: {}", self.names.join(", "))?;

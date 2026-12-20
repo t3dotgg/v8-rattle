@@ -9,11 +9,13 @@
 //
 // From third_party/libc++/src/include/__filesystem/copy_options.h, third_party/libc++/src/include/__filesystem/directory_entry.h, third_party/libc++/src/include/__filesystem/directory_iterator.h, third_party/libc++/src/include/__filesystem/directory_options.h, third_party/libc++/src/include/__filesystem/file_status.h, third_party/libc++/src/include/__filesystem/file_type.h, third_party/libc++/src/include/__filesystem/operations.h, third_party/libc++/src/include/__filesystem/path.h, third_party/libc++/src/include/__filesystem/perms.h, third_party/libc++/src/include/__filesystem/recursive_directory_iterator.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{
     __compare, __dereference, __extension, __filename, __increment, __libcpp_verbose_abort, __root_directory, __status,
     construct_with_path,
 };
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::chrono::{FilesystemClock, duration, time_point};
 use crate::lib::iomanip::print_i8_quoted_output_proxy;
 use crate::lib::memory::{allocator, eq_shared_ptr, shared_ptr};
@@ -25,11 +27,11 @@ use crate::lib::system_error::{errc_, error_code, make_error_code};
 use crate::lib::utility::__libcpp_unreachable;
 use crate::opaque::{__dir_stream, __shared_imp};
 use crate::test_::common::copies::lib::iomanip::quoted;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::PrintGcEpoch;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::OpShl;
 #[cfg(feature = "unittests")]
 use crate::imports::{
     __copy, __create_directories, __dereference_2, __increment_2, __parent_path, __remove, __remove_all, __rename,
-    __stem, __temp_directory_path, construct_with_p,
+    __stem, __temp_directory_path, construct_with_path_and_opt,
 };
 
 pub type copy_options = u16;
@@ -87,12 +89,12 @@ impl directory_entry {
 
     #[inline]
     pub unsafe fn is_directory(this: *const Self) -> bool {
-        Self::__get_ft(this, std::ptr::null_mut::<error_code>()) == file_type_::DIRECTORY
+        Self::__get_ft(this, ptr::null_mut()) == file_type_::DIRECTORY
     }
 
     #[inline]
     pub unsafe fn is_regular_file(this: *const Self) -> bool {
-        Self::__get_ft(this, std::ptr::null_mut::<error_code>()) == file_type_::REGULAR
+        Self::__get_ft(this, ptr::null_mut()) == file_type_::REGULAR
     }
 
     #[inline]
@@ -135,11 +137,11 @@ impl directory_iterator {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, __p: *const path) {
-        construct_with_path(this, __p, std::ptr::null_mut::<error_code>(), directory_options_::NONE);
+        construct_with_path(this, __p, ptr::null_mut(), directory_options_::NONE);
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: Self) -> Self { Self { __imp: <shared_ptr<__dir_stream>>::new_copy(other.__imp) } }
+    pub unsafe fn new_copy(other: Self) -> Self { Self { __imp: shared_ptr::new_copy(other.__imp) } }
 
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
@@ -147,7 +149,7 @@ impl directory_iterator {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<__dir_stream>>::destroy(&raw mut (*this).__imp); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).__imp); }
 
     #[inline]
     pub unsafe fn deref(this: *const Self) -> *const directory_entry {
@@ -157,7 +159,7 @@ impl directory_iterator {
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment(this, std::ptr::null_mut::<error_code>()) }
+    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment(this, ptr::null_mut()) }
 }
 
 impl rt::Destroy for directory_iterator {
@@ -167,7 +169,7 @@ impl rt::Destroy for directory_iterator {
 
 #[inline]
 pub unsafe fn eq(__lhs: directory_iterator, __rhs: directory_iterator) -> bool {
-    eq_shared_ptr::<__dir_stream>(__lhs.__imp, __rhs.__imp)
+    eq_shared_ptr(__lhs.__imp, __rhs.__imp)
 }
 
 #[inline]
@@ -232,9 +234,7 @@ pub unsafe fn copy(__from: *const path, __to: *const path, __opt: copy_options, 
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn create_directories(__p: *const path) -> bool {
-    __create_directories(__p, std::ptr::null_mut::<error_code>())
-}
+pub unsafe fn create_directories(__p: *const path) -> bool { __create_directories(__p, ptr::null_mut()) }
 
 #[cfg(feature = "unittests")]
 #[inline]
@@ -252,7 +252,7 @@ pub unsafe fn exists(__s: *mut file_status) -> bool {
 
 #[inline]
 pub unsafe fn exists_path(__p: *const path) -> bool {
-    rt::local!(file_status, t = __status(__p, std::ptr::null_mut::<error_code>()));
+    rt::local!(file_status, t = __status(__p, ptr::null_mut()));
     exists(t)
 }
 
@@ -261,7 +261,7 @@ pub unsafe fn is_directory(__s: *mut file_status) -> bool { file_status::type_(_
 
 #[inline]
 pub unsafe fn is_directory_path(__p: *const path) -> bool {
-    rt::local!(file_status, t = __status(__p, std::ptr::null_mut::<error_code>()));
+    rt::local!(file_status, t = __status(__p, ptr::null_mut()));
     is_directory(t)
 }
 
@@ -285,7 +285,7 @@ pub unsafe fn temp_directory_path(ret: *mut path, __ec: *mut error_code) { __tem
 #[derive(Clone, Copy)]
 pub struct __is_pathable_char_array<_Source, _DS = _Source> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(_Source, _DS)>,
+    pub _of: PhantomData<(_Source, _DS)>,
 }
 
 impl<_Source: Copy, _DS: Copy> __is_pathable_char_array<_Source, _DS> {
@@ -366,7 +366,7 @@ impl path {
     pub unsafe fn from_string(__s: *mut string) -> Self { Self { __pn: string::new_move(__s) } }
 
     #[inline]
-    pub unsafe fn construct<T: Copy, _Source: Copy>(this: *mut Self, __src: T)
+    pub unsafe fn construct<_Source: Copy, T: Copy>(this: *mut Self, __src: T)
     where
         PathCVT: AppendSource<T, _Source>,
     {
@@ -379,7 +379,7 @@ impl path {
     where
         PathCVT: AppendSource<_Source, _Source>,
     {
-        Self::assign::<_Source>(this, __src)
+        Self::assign(this, __src)
     }
 
     #[inline]
@@ -426,7 +426,7 @@ impl path {
 
 #[inline]
 pub unsafe fn eq_path(__lhs: *const path, __rhs: *const path) -> bool {
-    __compare(__lhs, string::to_string_view(&raw const (*__rhs).__pn)) == 0
+    __compare(__lhs, string::to_basic_string_view(&raw const (*__rhs).__pn)) == 0
 }
 
 #[inline]
@@ -443,7 +443,7 @@ impl path {
     pub unsafe fn native(this: *const Self) -> *const string { &raw const (*this).__pn }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).__pn) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).__pn) }
 
     #[inline]
     pub unsafe fn string(ret: *mut string, this: *const Self) { *ret = string::new_copy(&raw const (*this).__pn); }
@@ -451,19 +451,28 @@ impl path {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn parent_path(ret: *mut Self, this: *const Self) {
-        *ret =
-            { Self::from_string(&mut rt::scoped(string::with_t(__parent_path(this), rt::zeroed!(allocator<i8>))).0) };
+        *ret = {
+            Self::from_string(
+                &mut rt::scoped(string::with_string_view(__parent_path(this), rt::zeroed!(allocator<i8>))).0,
+            )
+        };
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn stem(ret: *mut Self, this: *const Self) {
-        *ret = { Self::from_string(&mut rt::scoped(string::with_t(__stem(this), rt::zeroed!(allocator<i8>))).0) };
+        *ret = {
+            Self::from_string(&mut rt::scoped(string::with_string_view(__stem(this), rt::zeroed!(allocator<i8>))).0)
+        };
     }
 
     #[inline]
     pub unsafe fn extension(ret: *mut Self, this: *const Self) {
-        *ret = { Self::from_string(&mut rt::scoped(string::with_t(__extension(this), rt::zeroed!(allocator<i8>))).0) };
+        *ret = {
+            Self::from_string(
+                &mut rt::scoped(string::with_string_view(__extension(this), rt::zeroed!(allocator<i8>))).0,
+            )
+        };
     }
 
     /// query
@@ -485,7 +494,7 @@ impl path {
 
 #[inline]
 pub unsafe fn print_path(__os: *mut ostream, __p: *const path) -> *mut ostream {
-    print_i8_quoted_output_proxy::<CharTraitsI8>(__os, &quoted(path::native(__p), b'"' as i8, 92));
+    print_i8_quoted_output_proxy(__os, &quoted(path::native(__p), b'"' as i8, 92));
     __os
 }
 
@@ -501,8 +510,8 @@ pub trait AppendSource<T, _Source>: Sized {
     unsafe fn __append_source(__dest: *mut string, __s: T);
 }
 
-rt::forward!(path as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(*mut ostream as PrintGcEpoch<path, i8, CharTraitsI8>: print_gc_epoch(__os: Self, __p: *const path) -> Self = print_path);
+rt::forward!(path as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(*mut ostream as OpShl<path, i8, CharTraitsI8>: op_shl(__os: Self, __p: *const path) -> Self = print_path);
 
 /// On Windows, these permission bits map to one single readonly flag per
 /// file, and the executable bit is always returned as set. When setting
@@ -548,12 +557,12 @@ impl recursive_directory_iterator {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, __p: *const path, __xoptions: directory_options) {
-        construct_with_p(this, __p, __xoptions, std::ptr::null_mut::<error_code>());
+        construct_with_path_and_opt(this, __p, __xoptions, ptr::null_mut());
     }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __imp: <shared_ptr<__shared_imp>>::new_copy((*other).__imp), __rec: (*other).__rec }
+        Self { __imp: shared_ptr::new_copy((*other).__imp), __rec: (*other).__rec }
     }
 
     #[inline]
@@ -562,13 +571,13 @@ impl recursive_directory_iterator {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <shared_ptr<__shared_imp>>::destroy(&raw mut (*this).__imp); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).__imp); }
 
     #[inline]
     pub unsafe fn deref(this: *const Self) -> *const directory_entry { __dereference_2(this) }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment_2(this, std::ptr::null_mut::<error_code>()) }
+    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment_2(this, ptr::null_mut()) }
 }
 
 #[cfg(feature = "unittests")]
@@ -583,7 +592,7 @@ pub unsafe fn eq_recursive_directory_iterator(
     __lhs: *const recursive_directory_iterator,
     __rhs: *const recursive_directory_iterator,
 ) -> bool {
-    eq_shared_ptr::<__shared_imp>((*__lhs).__imp, (*__rhs).__imp)
+    eq_shared_ptr((*__lhs).__imp, (*__rhs).__imp)
 }
 
 #[cfg(feature = "unittests")]

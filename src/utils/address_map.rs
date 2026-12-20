@@ -4,6 +4,7 @@
 //
 // From src/utils/address-map.cc, src/utils/address-map.h
 
+use std::marker::PhantomData;
 use crate::include::v8_maybe::{Maybe, just_copy, nothing_2};
 use crate::src::base::hashmap::{
     DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, KeyEqualityMatcher, TemplateHashMapImplIsizeUsize,
@@ -12,14 +13,16 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::roots::roots::{RootIndex, RootsTable, inc};
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::object_predicates::is_heap_object};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointerToIndexHashMap<Type> {
     pub base: TemplateHashMapImplIsizeUsize,
-    pub _of: std::marker::PhantomData<Type>,
+    pub _of: PhantomData<Type>,
 }
 
 impl<Type: Copy> PointerToIndexHashMap<Type> {
@@ -65,7 +68,7 @@ impl PointerToIndexHashMap<usize> {
         if entry.is_null() {
             return nothing_2();
         }
-        just_copy::<u32>((*entry).value)
+        just_copy((*entry).value)
     }
 }
 
@@ -92,7 +95,7 @@ impl PointerToIndexHashMap<TaggedHeapObject> {
         if entry.is_null() {
             return nothing_2();
         }
-        just_copy::<u32>((*entry).value)
+        just_copy((*entry).value)
     }
 
     #[inline]
@@ -108,12 +111,12 @@ pub struct AddressToIndexHashMap {
 impl AddressToIndexHashMap {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        PointerToIndexHashMap::<usize>::construct(this as *mut PointerToIndexHashMap<usize>);
+        PointerToIndexHashMap::construct(this as *mut PointerToIndexHashMap<usize>);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        PointerToIndexHashMap::<usize>::destroy(this as *mut PointerToIndexHashMap<usize>);
+        PointerToIndexHashMap::destroy(this as *mut PointerToIndexHashMap<usize>);
     }
 }
 
@@ -126,12 +129,12 @@ pub struct HeapObjectToIndexHashMap {
 impl HeapObjectToIndexHashMap {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        PointerToIndexHashMap::<TaggedHeapObject>::construct(this as *mut PointerToIndexHashMap<TaggedHeapObject>);
+        PointerToIndexHashMap::construct(this as *mut PointerToIndexHashMap<TaggedHeapObject>);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        PointerToIndexHashMap::<TaggedHeapObject>::destroy(this as *mut PointerToIndexHashMap<TaggedHeapObject>);
+        PointerToIndexHashMap::destroy(this as *mut PointerToIndexHashMap<TaggedHeapObject>);
     }
 }
 
@@ -149,7 +152,7 @@ impl RootIndexMap {
             obj,
         );
         if maybe_index.is_just() {
-            *out_root_list = RootIndex::from_raw(Maybe::<u32>::from_just(&raw const maybe_index) as u16);
+            *out_root_list = RootIndex::from_raw(Maybe::from_just(&raw const maybe_index) as u16);
             return true;
         }
         false
@@ -172,7 +175,8 @@ impl RootIndexMap {
             // raw address must be constant, i.e. the object must be immovable.
             if RootsTable::is_immortal_immovable(root_index) {
                 let root = Isolate::root(isolate, root_index);
-                let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(root);
+                rt::dcheck!(is_heap_object(root));
+                let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(root);
                 let maybe_index = PointerToIndexHashMap::<TaggedHeapObject>::get(
                     (*this).map as *const PointerToIndexHashMap<TaggedHeapObject>,
                     heap_object,
@@ -180,6 +184,7 @@ impl RootIndexMap {
                 let index = root_index as u32;
                 if maybe_index.is_just() {
                     // Some are initialized to a previous value in the root list.
+                    // DCHECK_LT(maybe_index.from_just(), index);
                 } else {
                     PointerToIndexHashMap::<TaggedHeapObject>::set(
                         (*this).map as *mut PointerToIndexHashMap<TaggedHeapObject>,

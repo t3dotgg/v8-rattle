@@ -54,9 +54,8 @@ pub mod logging;
 pub mod maglev;
 #[cfg(feature = "unittests")]
 pub mod numbers;
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub mod objects;
-#[cfg(feature = "unittests")]
 pub mod parser;
 #[cfg(feature = "unittests")]
 pub mod profiler;

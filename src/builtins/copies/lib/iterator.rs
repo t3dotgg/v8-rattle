@@ -15,10 +15,10 @@ use crate::src::codegen::x64::register_x64::Register;
 
 #[inline]
 pub unsafe fn rbegin(__il: initializer_list<Register>) -> reverse_iterator<*const Register> {
-    reverse_iterator::<*const Register>::new(__il.end())
+    reverse_iterator::new(__il.end())
 }
 
 #[inline]
 pub unsafe fn rend(__il: initializer_list<Register>) -> reverse_iterator<*const Register> {
-    reverse_iterator::<*const Register>::new(__il.begin())
+    reverse_iterator::new(__il.begin())
 }

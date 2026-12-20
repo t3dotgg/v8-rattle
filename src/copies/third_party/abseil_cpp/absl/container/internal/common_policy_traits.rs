@@ -14,6 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
+use std::marker::PhantomData;
 use crate::lib::memory::{AllocatorHeapObjectTagged, AllocatorU32, allocator};
 use crate::lib::optional::OptionalVariable;
 use crate::lib::string::string;
@@ -132,7 +133,7 @@ impl CommonPolicyTraitsU8 {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2U8 { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2U8 { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -143,7 +144,6 @@ impl CommonPolicyTraitsU8 {
         map_slot_policy::<u32, SmallVector<u8, 8>>::element(slot)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Use auto -> decltype as an enabler.
     /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
     /// node_slot_policy).
@@ -154,7 +154,7 @@ impl CommonPolicyTraitsU8 {
         old_slot: *mut map_slot_type<u32, SmallVector<u8, 8>>,
         p4: CommonPolicyTraitsRank2U8,
     ) -> false_type {
-        map_slot_policy::<u32, SmallVector<u8, 8>>::transfer::<0>(alloc_, new_slot, old_slot)
+        map_slot_policy::transfer::<0>(alloc_, new_slot, old_slot)
     }
 }
 
@@ -182,10 +182,7 @@ impl common_policy_traits<FlatHashMapPolicy<u32, RegallocLoopInfo>> {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<u32, RegallocLoopInfo>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<u32, RegallocLoopInfo>> { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -211,10 +208,7 @@ impl common_policy_traits<FlatHashMapPolicy<BlockIndex, OptionalVariable>> {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicy<BlockIndex, OptionalVariable>> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<BlockIndex, OptionalVariable>> { _empty: 0, _of: PhantomData },
         );
     }
 
@@ -228,9 +222,3 @@ impl common_policy_traits<FlatHashMapPolicy<BlockIndex, OptionalVariable>> {
         FlatHashMapPolicy::<BlockIndex, OptionalVariable>::transfer_block_index(alloc_, new_slot, old_slot)
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../../../../embed/src/copies/third_party/abseil_cpp/absl/container/internal/common_policy_traits.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

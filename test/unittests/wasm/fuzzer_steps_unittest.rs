@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/fuzzer-steps-unittest.cc
 
+use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrFuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest, UniquePtrFuzzerStepsTestFuzzerStepsPrefixedOpcodeTest,
@@ -77,7 +78,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzerStepsPrefixedOpcode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 14), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 14), UniquePtrFuzzerStepsTestFuzzerStepsPrefixedOpcodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuzzerStepsTestFuzzerStepsPrefixedOpcodeTest>, UniquePtrFuzzerStepsTestFuzzerStepsPrefixedOpcodeTest>(TestFactoryImpl::<FuzzerStepsTestFuzzerStepsPrefixedOpcodeTest>::new_fuzzer_steps_test_fuzzer_steps_prefixed_opcode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzerStepsPrefixedOpcode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 14), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 14), UniquePtrFuzzerStepsTestFuzzerStepsPrefixedOpcodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuzzerStepsTestFuzzerStepsPrefixedOpcodeTest>(TestFactoryImpl::<FuzzerStepsTestFuzzerStepsPrefixedOpcodeTest>::new_fuzzer_steps_test_fuzzer_steps_prefixed_opcode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -107,7 +108,7 @@ pub static FUZZER_STEPS_TEST_FUZZER_STEPS_PREFIXED_OPCODE_TEST_VTABLE: rt::Const
     rt::VTable<FuzzerStepsTestFuzzerStepsPrefixedOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuzzerStepsTestFuzzerStepsPrefixedOpcodeTestVtable {
         destroy: FuzzerStepsTestFuzzerStepsPrefixedOpcodeTest::destroy,
         delete: |p0| unsafe {
@@ -165,7 +166,7 @@ pub static FUZZER_STEPS_TEST_FUZZER_STEPS_NON_PREFIXED_OPCODE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_fuzzer_steps_test_fuzzer_steps_non_prefixed_opcode_test_test_info() {
     *FUZZER_STEPS_TEST_FUZZER_STEPS_NON_PREFIXED_OPCODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzerStepsNonPrefixedOpcode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 31), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 31), UniquePtrFuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest>, UniquePtrFuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest>(TestFactoryImpl::<FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest>::new_fuzzer_steps_test_fuzzer_steps_non_prefixed_opcode_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"FuzzerStepsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuzzerStepsNonPrefixedOpcode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 31), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/fuzzer-steps-unittest.cc".as_ptr(), 31), UniquePtrFuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrFuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest>(TestFactoryImpl::<FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest>::new_fuzzer_steps_test_fuzzer_steps_non_prefixed_opcode_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -195,7 +196,7 @@ pub static FUZZER_STEPS_TEST_FUZZER_STEPS_NON_PREFIXED_OPCODE_TEST_VTABLE: rt::C
     rt::VTable<FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTestVtable {
         destroy: FuzzerStepsTestFuzzerStepsNonPrefixedOpcodeTest::destroy,
         delete: |p0| unsafe {

@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/roots-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrRootsTestTestHeapNumberListTest, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest,
     UniquePtrRootsTestTestReadOnlyRootsTest, allocator, make_unique,
@@ -21,30 +22,16 @@ use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TrustedFixedArray, TrustedWeakFixedArray,
-    WeakArrayList, WeakFixedArray,
-};
-use crate::src::objects::fixed_primitive_array::TrustedByteArray;
-use crate::src::objects::hash_table::RegisteredSymbolTable;
 use crate::src::objects::heap_object::{
     HeapObject, is_accessor_info, is_function_template_info, is_function_template_rare_data, is_heap_number,
     is_shared_function_info, is_trusted_object,
 };
-use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_undefined_object;
-use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
-use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, inc};
-use crate::src::wasm::wasm_objects::WasmDispatchTable;
 use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_heap_object_object, cmp_ne_impl_allocation_space};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
@@ -57,8 +44,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 pub unsafe fn get_space_from_object(object: TaggedObject) -> AllocationSpace {
-    let chunk =
-        MemoryChunk::from_heap_object_heap_object(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(object));
+    rt::dcheck!(is_heap_object(object));
+    let chunk = MemoryChunk::from_heap_object_heap_object(cast::<HeapObject, Object, _, _>(object));
     if MemoryChunk::in_read_only_space(chunk) {
         return AllocationSpace::RO_SPACE;
     }
@@ -6300,12 +6287,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestReadOnlyRoots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -6323,10 +6310,7 @@ pub unsafe fn start_test_info() {
                 35,
             ),
             UniquePtrRootsTestTestReadOnlyRootsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RootsTestTestReadOnlyRootsTest>,
-                    UniquePtrRootsTestTestReadOnlyRootsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRootsTestTestReadOnlyRootsTest>(
                     TestFactoryImpl::<RootsTestTestReadOnlyRootsTest>::new_roots_test_test_read_only_roots_test(),
                 ))
                 .0,
@@ -6368,7 +6352,7 @@ pub struct RootsTestTestReadOnlyRootsTestVtable {
 pub static ROOTS_TEST_TEST_READ_ONLY_ROOTS_TEST_VTABLE: rt::Const<(rt::VTable<RootsTestTestReadOnlyRootsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: RootsTestTestReadOnlyRootsTestVtable {
             destroy: RootsTestTestReadOnlyRootsTest::destroy,
             delete: |p0| unsafe {
@@ -6470,24 +6454,18 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let arguments_iterator_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::arguments_iterator_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            arguments_iterator_accessor.deref_object(),
-            Heap::arguments_iterator_accessor(heap),
-        );
+        let arguments_iterator_accessor = Handle::<Object>::from_handle(Factory::arguments_iterator_accessor(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(arguments_iterator_accessor.deref_object(), Heap::arguments_iterator_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*arguments_iterator_accessor == heap->arguments_iterator_accessor()");
         if is_heap_object(arguments_iterator_accessor.deref_object())
             && !can_be_in_read_only_space(factory, arguments_iterator_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(arguments_iterator_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(arguments_iterator_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        arguments_iterator_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(arguments_iterator_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6496,44 +6474,36 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*arguments_iterator_accessor))"
             );
         }
-        let array_length_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::array_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            array_length_accessor.deref_object(),
-            Heap::array_length_accessor(heap),
-        );
+        let array_length_accessor = Handle::<Object>::from_handle(Factory::array_length_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(array_length_accessor.deref_object(), Heap::array_length_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*array_length_accessor == heap->array_length_accessor()");
         if is_heap_object(array_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, array_length_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(array_length_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_length_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(array_length_accessor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(array_length_accessor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_length_accessor))");
         }
         let bound_function_length_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::bound_function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            Handle::<Object>::from_handle(Factory::bound_function_length_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(
             bound_function_length_accessor.deref_object(),
             Heap::bound_function_length_accessor(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*bound_function_length_accessor == heap->bound_function_length_accessor()");
         if is_heap_object(bound_function_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, bound_function_length_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(bound_function_length_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(bound_function_length_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        bound_function_length_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(bound_function_length_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6543,23 +6513,18 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let bound_function_name_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::bound_function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            bound_function_name_accessor.deref_object(),
-            Heap::bound_function_name_accessor(heap),
-        );
+            Handle::<Object>::from_handle(Factory::bound_function_name_accessor(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(bound_function_name_accessor.deref_object(), Heap::bound_function_name_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*bound_function_name_accessor == heap->bound_function_name_accessor()");
         if is_heap_object(bound_function_name_accessor.deref_object())
             && !can_be_in_read_only_space(factory, bound_function_name_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(bound_function_name_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(bound_function_name_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        bound_function_name_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(bound_function_name_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6568,64 +6533,48 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*bound_function_name_accessor))"
             );
         }
-        let function_name_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            function_name_accessor.deref_object(),
-            Heap::function_name_accessor(heap),
-        );
+        let function_name_accessor = Handle::<Object>::from_handle(Factory::function_name_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(function_name_accessor.deref_object(), Heap::function_name_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*function_name_accessor == heap->function_name_accessor()");
         if is_heap_object(function_name_accessor.deref_object())
             && !can_be_in_read_only_space(factory, function_name_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(function_name_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(function_name_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(function_name_accessor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(function_name_accessor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*function_name_accessor))");
         }
-        let function_length_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            function_length_accessor.deref_object(),
-            Heap::function_length_accessor(heap),
-        );
+        let function_length_accessor = Handle::<Object>::from_handle(Factory::function_length_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(function_length_accessor.deref_object(), Heap::function_length_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*function_length_accessor == heap->function_length_accessor()");
         if is_heap_object(function_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, function_length_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(function_length_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(function_length_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(function_length_accessor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(function_length_accessor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*function_length_accessor))");
         }
-        let function_prototype_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_prototype_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            function_prototype_accessor.deref_object(),
-            Heap::function_prototype_accessor(heap),
-        );
+        let function_prototype_accessor = Handle::<Object>::from_handle(Factory::function_prototype_accessor(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(function_prototype_accessor.deref_object(), Heap::function_prototype_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*function_prototype_accessor == heap->function_prototype_accessor()");
         if is_heap_object(function_prototype_accessor.deref_object())
             && !can_be_in_read_only_space(factory, function_prototype_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(function_prototype_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(function_prototype_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        function_prototype_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(function_prototype_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6635,8 +6584,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let module_namespace_property_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::module_namespace_property_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            Handle::<Object>::from_handle(Factory::module_namespace_property_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(
             module_namespace_property_accessor.deref_object(),
             Heap::module_namespace_property_accessor(heap),
         );
@@ -6647,15 +6596,13 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(module_namespace_property_accessor.deref_object())
             && !can_be_in_read_only_space(factory, module_namespace_property_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(module_namespace_property_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(module_namespace_property_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        module_namespace_property_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(module_namespace_property_accessor.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -6664,44 +6611,33 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*module_namespace_property_accessor))"
             );
         }
-        let string_length_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::string_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            string_length_accessor.deref_object(),
-            Heap::string_length_accessor(heap),
-        );
+        let string_length_accessor = Handle::<Object>::from_handle(Factory::string_length_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(string_length_accessor.deref_object(), Heap::string_length_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*string_length_accessor == heap->string_length_accessor()");
         if is_heap_object(string_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, string_length_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(string_length_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(string_length_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(string_length_accessor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(string_length_accessor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*string_length_accessor))");
         }
-        let value_unavailable_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::value_unavailable_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            value_unavailable_accessor.deref_object(),
-            Heap::value_unavailable_accessor(heap),
-        );
+        let value_unavailable_accessor = Handle::<Object>::from_handle(Factory::value_unavailable_accessor(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(value_unavailable_accessor.deref_object(), Heap::value_unavailable_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*value_unavailable_accessor == heap->value_unavailable_accessor()");
         if is_heap_object(value_unavailable_accessor.deref_object())
             && !can_be_in_read_only_space(factory, value_unavailable_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(value_unavailable_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(value_unavailable_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        value_unavailable_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(value_unavailable_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6711,23 +6647,21 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let wrapped_function_length_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::wrapped_function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            Handle::<Object>::from_handle(Factory::wrapped_function_length_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(
             wrapped_function_length_accessor.deref_object(),
             Heap::wrapped_function_length_accessor(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*wrapped_function_length_accessor == heap->wrapped_function_length_accessor()");
         if is_heap_object(wrapped_function_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, wrapped_function_length_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(wrapped_function_length_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(wrapped_function_length_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        wrapped_function_length_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(wrapped_function_length_accessor.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -6737,23 +6671,20 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let wrapped_function_name_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::wrapped_function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            Handle::<Object>::from_handle(Factory::wrapped_function_name_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(
             wrapped_function_name_accessor.deref_object(),
             Heap::wrapped_function_name_accessor(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*wrapped_function_name_accessor == heap->wrapped_function_name_accessor()");
         if is_heap_object(wrapped_function_name_accessor.deref_object())
             && !can_be_in_read_only_space(factory, wrapped_function_name_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(wrapped_function_name_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(wrapped_function_name_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        wrapped_function_name_accessor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(wrapped_function_name_accessor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6762,115 +6693,97 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*wrapped_function_name_accessor))"
             );
         }
-        let lazy_closure_accessor =
-            Handle::<Object>::from_handle::<AccessorInfo>(Factory::lazy_closure_accessor(factory));
-        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
-            lazy_closure_accessor.deref_object(),
-            Heap::lazy_closure_accessor(heap),
-        );
+        let lazy_closure_accessor = Handle::<Object>::from_handle(Factory::lazy_closure_accessor(factory));
+        let _cmp = cmp_eq_impl_object_2(lazy_closure_accessor.deref_object(), Heap::lazy_closure_accessor(heap));
         rt::check!(_cmp, v8_fatal, c"*lazy_closure_accessor == heap->lazy_closure_accessor()");
         if is_heap_object(lazy_closure_accessor.deref_object())
             && !can_be_in_read_only_space(factory, lazy_closure_accessor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(lazy_closure_accessor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(lazy_closure_accessor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(lazy_closure_accessor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(lazy_closure_accessor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*lazy_closure_accessor))");
         }
-        let empty_script = Handle::<Object>::from_handle::<Script>(Factory::empty_script(factory));
-        let _cmp = cmp_eq_impl_object_2::<Script>(empty_script.deref_object(), Heap::empty_script(heap));
+        let empty_script = Handle::<Object>::from_handle(Factory::empty_script(factory));
+        let _cmp = cmp_eq_impl_object_2(empty_script.deref_object(), Heap::empty_script(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_script == heap->empty_script()");
         if is_heap_object(empty_script.deref_object())
             && !can_be_in_read_only_space(factory, empty_script)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_script))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_script))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(empty_script.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_script.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_script))");
         }
-        let no_elements_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::no_elements_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            no_elements_protector.deref_object(),
-            Heap::no_elements_protector(heap),
-        );
+        let no_elements_protector = Handle::<Object>::from_handle(Factory::no_elements_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(no_elements_protector.deref_object(), Heap::no_elements_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*no_elements_protector == heap->no_elements_protector()");
         if is_heap_object(no_elements_protector.deref_object())
             && !can_be_in_read_only_space(factory, no_elements_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(no_elements_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(no_elements_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(no_elements_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(no_elements_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*no_elements_protector))");
         }
-        let mega_dom_protector = Handle::<Object>::from_handle::<PropertyCell>(Factory::mega_dom_protector(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<PropertyCell>(mega_dom_protector.deref_object(), Heap::mega_dom_protector(heap));
+        let mega_dom_protector = Handle::<Object>::from_handle(Factory::mega_dom_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(mega_dom_protector.deref_object(), Heap::mega_dom_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*mega_dom_protector == heap->mega_dom_protector()");
         if is_heap_object(mega_dom_protector.deref_object())
             && !can_be_in_read_only_space(factory, mega_dom_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(mega_dom_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(mega_dom_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(mega_dom_protector.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(mega_dom_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*mega_dom_protector))");
         }
-        let no_profiling_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::no_profiling_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            no_profiling_protector.deref_object(),
-            Heap::no_profiling_protector(heap),
-        );
+        let no_profiling_protector = Handle::<Object>::from_handle(Factory::no_profiling_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(no_profiling_protector.deref_object(), Heap::no_profiling_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*no_profiling_protector == heap->no_profiling_protector()");
         if is_heap_object(no_profiling_protector.deref_object())
             && !can_be_in_read_only_space(factory, no_profiling_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(no_profiling_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(no_profiling_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(no_profiling_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(no_profiling_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*no_profiling_protector))");
         }
         let no_undetectable_objects_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::no_undetectable_objects_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::no_undetectable_objects_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             no_undetectable_objects_protector.deref_object(),
             Heap::no_undetectable_objects_protector(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*no_undetectable_objects_protector == heap->no_undetectable_objects_protector()");
         if is_heap_object(no_undetectable_objects_protector.deref_object())
             && !can_be_in_read_only_space(factory, no_undetectable_objects_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(no_undetectable_objects_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(no_undetectable_objects_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        no_undetectable_objects_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(no_undetectable_objects_protector.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -6880,23 +6793,20 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let is_concat_spreadable_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::is_concat_spreadable_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::is_concat_spreadable_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             is_concat_spreadable_protector.deref_object(),
             Heap::is_concat_spreadable_protector(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*is_concat_spreadable_protector == heap->is_concat_spreadable_protector()");
         if is_heap_object(is_concat_spreadable_protector.deref_object())
             && !can_be_in_read_only_space(factory, is_concat_spreadable_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(is_concat_spreadable_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(is_concat_spreadable_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        is_concat_spreadable_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(is_concat_spreadable_protector.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6905,44 +6815,36 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*is_concat_spreadable_protector))"
             );
         }
-        let array_species_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::array_species_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            array_species_protector.deref_object(),
-            Heap::array_species_protector(heap),
-        );
+        let array_species_protector = Handle::<Object>::from_handle(Factory::array_species_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(array_species_protector.deref_object(), Heap::array_species_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*array_species_protector == heap->array_species_protector()");
         if is_heap_object(array_species_protector.deref_object())
             && !can_be_in_read_only_space(factory, array_species_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(array_species_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_species_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(array_species_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(array_species_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_species_protector))");
         }
         let typed_array_species_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::typed_array_species_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::typed_array_species_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             typed_array_species_protector.deref_object(),
             Heap::typed_array_species_protector(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*typed_array_species_protector == heap->typed_array_species_protector()");
         if is_heap_object(typed_array_species_protector.deref_object())
             && !can_be_in_read_only_space(factory, typed_array_species_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(typed_array_species_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(typed_array_species_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        typed_array_species_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(typed_array_species_protector.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -6951,10 +6853,9 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*typed_array_species_protector))"
             );
         }
-        let no_date_time_configuration_change_protector = Handle::<Object>::from_handle::<PropertyCell>(
-            Factory::no_date_time_configuration_change_protector(factory),
-        );
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+        let no_date_time_configuration_change_protector =
+            Handle::<Object>::from_handle(Factory::no_date_time_configuration_change_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             no_date_time_configuration_change_protector.deref_object(),
             Heap::no_date_time_configuration_change_protector(heap),
         );
@@ -6965,12 +6866,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(no_date_time_configuration_change_protector.deref_object())
             && !can_be_in_read_only_space(factory, no_date_time_configuration_change_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(no_date_time_configuration_change_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(no_date_time_configuration_change_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         no_date_time_configuration_change_protector.deref_object(),
                     )
                     .base,
@@ -6982,106 +6883,83 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*no_date_time_configuration_change_protector))"
             );
         }
-        let promise_species_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_species_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            promise_species_protector.deref_object(),
-            Heap::promise_species_protector(heap),
-        );
+        let promise_species_protector = Handle::<Object>::from_handle(Factory::promise_species_protector(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(promise_species_protector.deref_object(), Heap::promise_species_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*promise_species_protector == heap->promise_species_protector()");
         if is_heap_object(promise_species_protector.deref_object())
             && !can_be_in_read_only_space(factory, promise_species_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_species_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_species_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        promise_species_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_species_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_species_protector))");
         }
-        let regexp_species_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::regexp_species_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            regexp_species_protector.deref_object(),
-            Heap::regexp_species_protector(heap),
-        );
+        let regexp_species_protector = Handle::<Object>::from_handle(Factory::regexp_species_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(regexp_species_protector.deref_object(), Heap::regexp_species_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*regexp_species_protector == heap->regexp_species_protector()");
         if is_heap_object(regexp_species_protector.deref_object())
             && !can_be_in_read_only_space(factory, regexp_species_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(regexp_species_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(regexp_species_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(regexp_species_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(regexp_species_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*regexp_species_protector))");
         }
-        let string_length_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::string_length_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            string_length_protector.deref_object(),
-            Heap::string_length_protector(heap),
-        );
+        let string_length_protector = Handle::<Object>::from_handle(Factory::string_length_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(string_length_protector.deref_object(), Heap::string_length_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*string_length_protector == heap->string_length_protector()");
         if is_heap_object(string_length_protector.deref_object())
             && !can_be_in_read_only_space(factory, string_length_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(string_length_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(string_length_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(string_length_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(string_length_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*string_length_protector))");
         }
-        let array_iterator_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::array_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            array_iterator_protector.deref_object(),
-            Heap::array_iterator_protector(heap),
-        );
+        let array_iterator_protector = Handle::<Object>::from_handle(Factory::array_iterator_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(array_iterator_protector.deref_object(), Heap::array_iterator_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*array_iterator_protector == heap->array_iterator_protector()");
         if is_heap_object(array_iterator_protector.deref_object())
             && !can_be_in_read_only_space(factory, array_iterator_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(array_iterator_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_iterator_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(array_iterator_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(array_iterator_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_iterator_protector))");
         }
         let array_buffer_detaching_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::array_buffer_detaching_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::array_buffer_detaching_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             array_buffer_detaching_protector.deref_object(),
             Heap::array_buffer_detaching_protector(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*array_buffer_detaching_protector == heap->array_buffer_detaching_protector()");
         if is_heap_object(array_buffer_detaching_protector.deref_object())
             && !can_be_in_read_only_space(factory, array_buffer_detaching_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(array_buffer_detaching_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_buffer_detaching_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        array_buffer_detaching_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(array_buffer_detaching_protector.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -7091,23 +6969,20 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let array_buffer_mutable_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::array_buffer_mutable_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::array_buffer_mutable_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             array_buffer_mutable_protector.deref_object(),
             Heap::array_buffer_mutable_protector(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*array_buffer_mutable_protector == heap->array_buffer_mutable_protector()");
         if is_heap_object(array_buffer_mutable_protector.deref_object())
             && !can_be_in_read_only_space(factory, array_buffer_mutable_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(array_buffer_mutable_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_buffer_mutable_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        array_buffer_mutable_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(array_buffer_mutable_protector.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -7116,133 +6991,101 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_buffer_mutable_protector))"
             );
         }
-        let promise_hook_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_hook_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            promise_hook_protector.deref_object(),
-            Heap::promise_hook_protector(heap),
-        );
+        let promise_hook_protector = Handle::<Object>::from_handle(Factory::promise_hook_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(promise_hook_protector.deref_object(), Heap::promise_hook_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*promise_hook_protector == heap->promise_hook_protector()");
         if is_heap_object(promise_hook_protector.deref_object())
             && !can_be_in_read_only_space(factory, promise_hook_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_hook_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_hook_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(promise_hook_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_hook_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_hook_protector))");
         }
-        let promise_resolve_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_resolve_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            promise_resolve_protector.deref_object(),
-            Heap::promise_resolve_protector(heap),
-        );
+        let promise_resolve_protector = Handle::<Object>::from_handle(Factory::promise_resolve_protector(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(promise_resolve_protector.deref_object(), Heap::promise_resolve_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*promise_resolve_protector == heap->promise_resolve_protector()");
         if is_heap_object(promise_resolve_protector.deref_object())
             && !can_be_in_read_only_space(factory, promise_resolve_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_resolve_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_resolve_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        promise_resolve_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_resolve_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_resolve_protector))");
         }
-        let map_iterator_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::map_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            map_iterator_protector.deref_object(),
-            Heap::map_iterator_protector(heap),
-        );
+        let map_iterator_protector = Handle::<Object>::from_handle(Factory::map_iterator_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(map_iterator_protector.deref_object(), Heap::map_iterator_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*map_iterator_protector == heap->map_iterator_protector()");
         if is_heap_object(map_iterator_protector.deref_object())
             && !can_be_in_read_only_space(factory, map_iterator_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(map_iterator_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(map_iterator_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(map_iterator_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(map_iterator_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*map_iterator_protector))");
         }
-        let promise_then_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_then_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            promise_then_protector.deref_object(),
-            Heap::promise_then_protector(heap),
-        );
+        let promise_then_protector = Handle::<Object>::from_handle(Factory::promise_then_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(promise_then_protector.deref_object(), Heap::promise_then_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*promise_then_protector == heap->promise_then_protector()");
         if is_heap_object(promise_then_protector.deref_object())
             && !can_be_in_read_only_space(factory, promise_then_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_then_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_then_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(promise_then_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_then_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_then_protector))");
         }
-        let set_iterator_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::set_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            set_iterator_protector.deref_object(),
-            Heap::set_iterator_protector(heap),
-        );
+        let set_iterator_protector = Handle::<Object>::from_handle(Factory::set_iterator_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(set_iterator_protector.deref_object(), Heap::set_iterator_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*set_iterator_protector == heap->set_iterator_protector()");
         if is_heap_object(set_iterator_protector.deref_object())
             && !can_be_in_read_only_space(factory, set_iterator_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(set_iterator_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(set_iterator_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(set_iterator_protector.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(set_iterator_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*set_iterator_protector))");
         }
-        let string_iterator_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::string_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
-            string_iterator_protector.deref_object(),
-            Heap::string_iterator_protector(heap),
-        );
+        let string_iterator_protector = Handle::<Object>::from_handle(Factory::string_iterator_protector(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(string_iterator_protector.deref_object(), Heap::string_iterator_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*string_iterator_protector == heap->string_iterator_protector()");
         if is_heap_object(string_iterator_protector.deref_object())
             && !can_be_in_read_only_space(factory, string_iterator_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(string_iterator_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(string_iterator_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        string_iterator_protector.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(string_iterator_protector.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*string_iterator_protector))");
         }
         let string_wrapper_to_primitive_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::string_wrapper_to_primitive_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::string_wrapper_to_primitive_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             string_wrapper_to_primitive_protector.deref_object(),
             Heap::string_wrapper_to_primitive_protector(heap),
         );
@@ -7253,12 +7096,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(string_wrapper_to_primitive_protector.deref_object())
             && !can_be_in_read_only_space(factory, string_wrapper_to_primitive_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(string_wrapper_to_primitive_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(string_wrapper_to_primitive_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         string_wrapper_to_primitive_protector.deref_object(),
                     )
                     .base,
@@ -7271,8 +7114,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let number_string_not_regexp_like_protector =
-            Handle::<Object>::from_handle::<PropertyCell>(Factory::number_string_not_regexp_like_protector(factory));
-        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            Handle::<Object>::from_handle(Factory::number_string_not_regexp_like_protector(factory));
+        let _cmp = cmp_eq_impl_object_2(
             number_string_not_regexp_like_protector.deref_object(),
             Heap::number_string_not_regexp_like_protector(heap),
         );
@@ -7283,12 +7126,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(number_string_not_regexp_like_protector.deref_object())
             && !can_be_in_read_only_space(factory, number_string_not_regexp_like_protector)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(number_string_not_regexp_like_protector))
+            && !is_uninitialized_hole(DirectHandle::from_handle(number_string_not_regexp_like_protector))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         number_string_not_regexp_like_protector.deref_object(),
                     )
                     .base,
@@ -7300,58 +7143,51 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*number_string_not_regexp_like_protector))"
             );
         }
-        let string_split_cache = Handle::<Object>::from_handle::<FixedArray>(Factory::string_split_cache(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<FixedArray>(string_split_cache.deref_object(), Heap::string_split_cache(heap));
+        let string_split_cache = Handle::<Object>::from_handle(Factory::string_split_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(string_split_cache.deref_object(), Heap::string_split_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*string_split_cache == heap->string_split_cache()");
         if is_heap_object(string_split_cache.deref_object())
             && !can_be_in_read_only_space(factory, string_split_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(string_split_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(string_split_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(string_split_cache.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(string_split_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*string_split_cache))");
         }
-        let regexp_multiple_cache =
-            Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_multiple_cache(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<FixedArray>(regexp_multiple_cache.deref_object(), Heap::regexp_multiple_cache(heap));
+        let regexp_multiple_cache = Handle::<Object>::from_handle(Factory::regexp_multiple_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(regexp_multiple_cache.deref_object(), Heap::regexp_multiple_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*regexp_multiple_cache == heap->regexp_multiple_cache()");
         if is_heap_object(regexp_multiple_cache.deref_object())
             && !can_be_in_read_only_space(factory, regexp_multiple_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(regexp_multiple_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(regexp_multiple_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(regexp_multiple_cache.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(regexp_multiple_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*regexp_multiple_cache))");
         }
         let regexp_match_global_atom_cache =
-            Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_match_global_atom_cache(factory));
-        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
+            Handle::<Object>::from_handle(Factory::regexp_match_global_atom_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(
             regexp_match_global_atom_cache.deref_object(),
             Heap::regexp_match_global_atom_cache(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*regexp_match_global_atom_cache == heap->regexp_match_global_atom_cache()");
         if is_heap_object(regexp_match_global_atom_cache.deref_object())
             && !can_be_in_read_only_space(factory, regexp_match_global_atom_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(regexp_match_global_atom_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(regexp_match_global_atom_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        regexp_match_global_atom_cache.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(regexp_match_global_atom_cache.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -7360,29 +7196,23 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*regexp_match_global_atom_cache))"
             );
         }
-        let builtins_constants_table =
-            Handle::<Object>::from_handle::<FixedArray>(Factory::builtins_constants_table(factory));
-        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
-            builtins_constants_table.deref_object(),
-            Heap::builtins_constants_table(heap),
-        );
+        let builtins_constants_table = Handle::<Object>::from_handle(Factory::builtins_constants_table(factory));
+        let _cmp = cmp_eq_impl_object_2(builtins_constants_table.deref_object(), Heap::builtins_constants_table(heap));
         rt::check!(_cmp, v8_fatal, c"*builtins_constants_table == heap->builtins_constants_table()");
         if is_heap_object(builtins_constants_table.deref_object())
             && !can_be_in_read_only_space(factory, builtins_constants_table)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(builtins_constants_table))
+            && !is_uninitialized_hole(DirectHandle::from_handle(builtins_constants_table))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(builtins_constants_table.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(builtins_constants_table.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*builtins_constants_table))");
         }
-        let source_text_module_execute_async_module_fulfilled_sfi = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::source_text_module_execute_async_module_fulfilled_sfi(factory),
-        );
+        let source_text_module_execute_async_module_fulfilled_sfi =
+            Handle::<Object>::from_handle(Factory::source_text_module_execute_async_module_fulfilled_sfi(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             source_text_module_execute_async_module_fulfilled_sfi.deref_object(),
             Heap::source_text_module_execute_async_module_fulfilled_sfi(heap),
@@ -7390,14 +7220,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*source_text_module_execute_async_module_fulfilled_sfi == heap->source_text_module_execute_async_module_fulfilled_sfi()");
         if is_heap_object(source_text_module_execute_async_module_fulfilled_sfi.deref_object())
             && !can_be_in_read_only_space(factory, source_text_module_execute_async_module_fulfilled_sfi)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                source_text_module_execute_async_module_fulfilled_sfi,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(source_text_module_execute_async_module_fulfilled_sfi))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         source_text_module_execute_async_module_fulfilled_sfi.deref_object(),
                     )
                     .base,
@@ -7405,9 +7233,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*source_text_module_execute_async_module_fulfilled_sfi))");
         }
-        let source_text_module_execute_async_module_rejected_sfi = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::source_text_module_execute_async_module_rejected_sfi(factory),
-        );
+        let source_text_module_execute_async_module_rejected_sfi =
+            Handle::<Object>::from_handle(Factory::source_text_module_execute_async_module_rejected_sfi(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             source_text_module_execute_async_module_rejected_sfi.deref_object(),
             Heap::source_text_module_execute_async_module_rejected_sfi(heap),
@@ -7415,14 +7242,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*source_text_module_execute_async_module_rejected_sfi == heap->source_text_module_execute_async_module_rejected_sfi()");
         if is_heap_object(source_text_module_execute_async_module_rejected_sfi.deref_object())
             && !can_be_in_read_only_space(factory, source_text_module_execute_async_module_rejected_sfi)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                source_text_module_execute_async_module_rejected_sfi,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(source_text_module_execute_async_module_rejected_sfi))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         source_text_module_execute_async_module_rejected_sfi.deref_object(),
                     )
                     .base,
@@ -7430,9 +7255,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*source_text_module_execute_async_module_rejected_sfi))");
         }
-        let async_disposable_stack_on_fulfilled_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_disposable_stack_on_fulfilled_shared_fun(factory),
-        );
+        let async_disposable_stack_on_fulfilled_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_disposable_stack_on_fulfilled_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_disposable_stack_on_fulfilled_shared_fun.deref_object(),
             Heap::async_disposable_stack_on_fulfilled_shared_fun(heap),
@@ -7440,14 +7264,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_disposable_stack_on_fulfilled_shared_fun == heap->async_disposable_stack_on_fulfilled_shared_fun()");
         if is_heap_object(async_disposable_stack_on_fulfilled_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_disposable_stack_on_fulfilled_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_disposable_stack_on_fulfilled_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_disposable_stack_on_fulfilled_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_disposable_stack_on_fulfilled_shared_fun.deref_object(),
                     )
                     .base,
@@ -7459,9 +7281,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_disposable_stack_on_fulfilled_shared_fun))"
             );
         }
-        let async_disposable_stack_on_rejected_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_disposable_stack_on_rejected_shared_fun(factory),
-        );
+        let async_disposable_stack_on_rejected_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_disposable_stack_on_rejected_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_disposable_stack_on_rejected_shared_fun.deref_object(),
             Heap::async_disposable_stack_on_rejected_shared_fun(heap),
@@ -7473,14 +7294,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(async_disposable_stack_on_rejected_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_disposable_stack_on_rejected_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_disposable_stack_on_rejected_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_disposable_stack_on_rejected_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_disposable_stack_on_rejected_shared_fun.deref_object(),
                     )
                     .base,
@@ -7492,9 +7311,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_disposable_stack_on_rejected_shared_fun))"
             );
         }
-        let async_dispose_from_sync_dispose_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_dispose_from_sync_dispose_shared_fun(factory),
-        );
+        let async_dispose_from_sync_dispose_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_dispose_from_sync_dispose_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_dispose_from_sync_dispose_shared_fun.deref_object(),
             Heap::async_dispose_from_sync_dispose_shared_fun(heap),
@@ -7506,12 +7324,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(async_dispose_from_sync_dispose_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_dispose_from_sync_dispose_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(async_dispose_from_sync_dispose_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_dispose_from_sync_dispose_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_dispose_from_sync_dispose_shared_fun.deref_object(),
                     )
                     .base,
@@ -7523,8 +7341,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_dispose_from_sync_dispose_shared_fun))"
             );
         }
-        let proxy_revoke_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(Factory::proxy_revoke_shared_fun(factory));
+        let proxy_revoke_shared_fun = Handle::<Object>::from_handle(Factory::proxy_revoke_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             proxy_revoke_shared_fun.deref_object(),
             Heap::proxy_revoke_shared_fun(heap),
@@ -7532,21 +7349,18 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*proxy_revoke_shared_fun == heap->proxy_revoke_shared_fun()");
         if is_heap_object(proxy_revoke_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, proxy_revoke_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(proxy_revoke_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(proxy_revoke_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(proxy_revoke_shared_fun.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(proxy_revoke_shared_fun.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*proxy_revoke_shared_fun))");
         }
         let async_from_sync_iterator_close_sync_and_rethrow_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(
-                Factory::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(factory),
-            );
+            Handle::<Object>::from_handle(Factory::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_from_sync_iterator_close_sync_and_rethrow_shared_fun.deref_object(),
             Heap::async_from_sync_iterator_close_sync_and_rethrow_shared_fun(heap),
@@ -7554,14 +7368,14 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_from_sync_iterator_close_sync_and_rethrow_shared_fun == heap->async_from_sync_iterator_close_sync_and_rethrow_shared_fun()");
         if is_heap_object(async_from_sync_iterator_close_sync_and_rethrow_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_from_sync_iterator_close_sync_and_rethrow_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
+            && !is_uninitialized_hole(DirectHandle::from_handle(
                 async_from_sync_iterator_close_sync_and_rethrow_shared_fun,
             ))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_from_sync_iterator_close_sync_and_rethrow_shared_fun.deref_object(),
                     )
                     .base,
@@ -7569,9 +7383,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_from_sync_iterator_close_sync_and_rethrow_shared_fun))");
         }
-        let async_function_await_reject_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_function_await_reject_closure_shared_fun(factory),
-        );
+        let async_function_await_reject_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_function_await_reject_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_function_await_reject_closure_shared_fun.deref_object(),
             Heap::async_function_await_reject_closure_shared_fun(heap),
@@ -7579,14 +7392,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_function_await_reject_closure_shared_fun == heap->async_function_await_reject_closure_shared_fun()");
         if is_heap_object(async_function_await_reject_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_function_await_reject_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_function_await_reject_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_function_await_reject_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_function_await_reject_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7598,9 +7409,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_function_await_reject_closure_shared_fun))"
             );
         }
-        let async_function_await_resolve_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_function_await_resolve_closure_shared_fun(factory),
-        );
+        let async_function_await_resolve_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_function_await_resolve_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_function_await_resolve_closure_shared_fun.deref_object(),
             Heap::async_function_await_resolve_closure_shared_fun(heap),
@@ -7608,14 +7418,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_function_await_resolve_closure_shared_fun == heap->async_function_await_resolve_closure_shared_fun()");
         if is_heap_object(async_function_await_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_function_await_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_function_await_resolve_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_function_await_resolve_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_function_await_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7627,9 +7435,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_function_await_resolve_closure_shared_fun))"
             );
         }
-        let async_generator_await_reject_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_generator_await_reject_closure_shared_fun(factory),
-        );
+        let async_generator_await_reject_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_generator_await_reject_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_await_reject_closure_shared_fun.deref_object(),
             Heap::async_generator_await_reject_closure_shared_fun(heap),
@@ -7637,14 +7444,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_await_reject_closure_shared_fun == heap->async_generator_await_reject_closure_shared_fun()");
         if is_heap_object(async_generator_await_reject_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_await_reject_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_generator_await_reject_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_generator_await_reject_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_await_reject_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7656,9 +7461,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_await_reject_closure_shared_fun))"
             );
         }
-        let async_generator_await_resolve_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_generator_await_resolve_closure_shared_fun(factory),
-        );
+        let async_generator_await_resolve_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_generator_await_resolve_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_await_resolve_closure_shared_fun.deref_object(),
             Heap::async_generator_await_resolve_closure_shared_fun(heap),
@@ -7666,14 +7470,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_await_resolve_closure_shared_fun == heap->async_generator_await_resolve_closure_shared_fun()");
         if is_heap_object(async_generator_await_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_await_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_generator_await_resolve_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_generator_await_resolve_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_await_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7685,10 +7487,9 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_await_resolve_closure_shared_fun))"
             );
         }
-        let async_generator_yield_with_await_resolve_closure_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(
-                Factory::async_generator_yield_with_await_resolve_closure_shared_fun(factory),
-            );
+        let async_generator_yield_with_await_resolve_closure_shared_fun = Handle::<Object>::from_handle(
+            Factory::async_generator_yield_with_await_resolve_closure_shared_fun(factory),
+        );
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_yield_with_await_resolve_closure_shared_fun.deref_object(),
             Heap::async_generator_yield_with_await_resolve_closure_shared_fun(heap),
@@ -7696,14 +7497,14 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_yield_with_await_resolve_closure_shared_fun == heap->async_generator_yield_with_await_resolve_closure_shared_fun()");
         if is_heap_object(async_generator_yield_with_await_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_yield_with_await_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
+            && !is_uninitialized_hole(DirectHandle::from_handle(
                 async_generator_yield_with_await_resolve_closure_shared_fun,
             ))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_yield_with_await_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7712,9 +7513,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_yield_with_await_resolve_closure_shared_fun))");
         }
         let async_generator_return_closed_resolve_closure_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(
-                Factory::async_generator_return_closed_resolve_closure_shared_fun(factory),
-            );
+            Handle::<Object>::from_handle(Factory::async_generator_return_closed_resolve_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_return_closed_resolve_closure_shared_fun.deref_object(),
             Heap::async_generator_return_closed_resolve_closure_shared_fun(heap),
@@ -7722,14 +7521,14 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_return_closed_resolve_closure_shared_fun == heap->async_generator_return_closed_resolve_closure_shared_fun()");
         if is_heap_object(async_generator_return_closed_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_return_closed_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
+            && !is_uninitialized_hole(DirectHandle::from_handle(
                 async_generator_return_closed_resolve_closure_shared_fun,
             ))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_return_closed_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7737,9 +7536,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_return_closed_resolve_closure_shared_fun))");
         }
-        let async_generator_return_closed_reject_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_generator_return_closed_reject_closure_shared_fun(factory),
-        );
+        let async_generator_return_closed_reject_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_generator_return_closed_reject_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_return_closed_reject_closure_shared_fun.deref_object(),
             Heap::async_generator_return_closed_reject_closure_shared_fun(heap),
@@ -7747,14 +7545,14 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_return_closed_reject_closure_shared_fun == heap->async_generator_return_closed_reject_closure_shared_fun()");
         if is_heap_object(async_generator_return_closed_reject_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_return_closed_reject_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
+            && !is_uninitialized_hole(DirectHandle::from_handle(
                 async_generator_return_closed_reject_closure_shared_fun,
             ))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_return_closed_reject_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7762,9 +7560,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_return_closed_reject_closure_shared_fun))");
         }
-        let async_generator_return_resolve_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_generator_return_resolve_closure_shared_fun(factory),
-        );
+        let async_generator_return_resolve_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_generator_return_resolve_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_generator_return_resolve_closure_shared_fun.deref_object(),
             Heap::async_generator_return_resolve_closure_shared_fun(heap),
@@ -7772,14 +7569,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_generator_return_resolve_closure_shared_fun == heap->async_generator_return_resolve_closure_shared_fun()");
         if is_heap_object(async_generator_return_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_generator_return_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                async_generator_return_resolve_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_generator_return_resolve_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_generator_return_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -7791,9 +7586,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_generator_return_resolve_closure_shared_fun))"
             );
         }
-        let async_iterator_value_unwrap_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::async_iterator_value_unwrap_shared_fun(factory),
-        );
+        let async_iterator_value_unwrap_shared_fun =
+            Handle::<Object>::from_handle(Factory::async_iterator_value_unwrap_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_iterator_value_unwrap_shared_fun.deref_object(),
             Heap::async_iterator_value_unwrap_shared_fun(heap),
@@ -7805,12 +7599,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(async_iterator_value_unwrap_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_iterator_value_unwrap_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(async_iterator_value_unwrap_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(async_iterator_value_unwrap_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_iterator_value_unwrap_shared_fun.deref_object(),
                     )
                     .base,
@@ -7822,9 +7616,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_iterator_value_unwrap_shared_fun))"
             );
         }
-        let array_from_async_array_like_on_fulfilled_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::array_from_async_array_like_on_fulfilled_shared_fun(factory),
-        );
+        let array_from_async_array_like_on_fulfilled_shared_fun =
+            Handle::<Object>::from_handle(Factory::array_from_async_array_like_on_fulfilled_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             array_from_async_array_like_on_fulfilled_shared_fun.deref_object(),
             Heap::array_from_async_array_like_on_fulfilled_shared_fun(heap),
@@ -7832,14 +7625,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*array_from_async_array_like_on_fulfilled_shared_fun == heap->array_from_async_array_like_on_fulfilled_shared_fun()");
         if is_heap_object(array_from_async_array_like_on_fulfilled_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, array_from_async_array_like_on_fulfilled_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                array_from_async_array_like_on_fulfilled_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_from_async_array_like_on_fulfilled_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         array_from_async_array_like_on_fulfilled_shared_fun.deref_object(),
                     )
                     .base,
@@ -7847,9 +7638,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_from_async_array_like_on_fulfilled_shared_fun))");
         }
-        let array_from_async_array_like_on_rejected_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::array_from_async_array_like_on_rejected_shared_fun(factory),
-        );
+        let array_from_async_array_like_on_rejected_shared_fun =
+            Handle::<Object>::from_handle(Factory::array_from_async_array_like_on_rejected_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             array_from_async_array_like_on_rejected_shared_fun.deref_object(),
             Heap::array_from_async_array_like_on_rejected_shared_fun(heap),
@@ -7857,14 +7647,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*array_from_async_array_like_on_rejected_shared_fun == heap->array_from_async_array_like_on_rejected_shared_fun()");
         if is_heap_object(array_from_async_array_like_on_rejected_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, array_from_async_array_like_on_rejected_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                array_from_async_array_like_on_rejected_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_from_async_array_like_on_rejected_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         array_from_async_array_like_on_rejected_shared_fun.deref_object(),
                     )
                     .base,
@@ -7872,9 +7660,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_from_async_array_like_on_rejected_shared_fun))");
         }
-        let array_from_async_iterable_on_fulfilled_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::array_from_async_iterable_on_fulfilled_shared_fun(factory),
-        );
+        let array_from_async_iterable_on_fulfilled_shared_fun =
+            Handle::<Object>::from_handle(Factory::array_from_async_iterable_on_fulfilled_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             array_from_async_iterable_on_fulfilled_shared_fun.deref_object(),
             Heap::array_from_async_iterable_on_fulfilled_shared_fun(heap),
@@ -7882,14 +7669,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*array_from_async_iterable_on_fulfilled_shared_fun == heap->array_from_async_iterable_on_fulfilled_shared_fun()");
         if is_heap_object(array_from_async_iterable_on_fulfilled_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, array_from_async_iterable_on_fulfilled_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                array_from_async_iterable_on_fulfilled_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_from_async_iterable_on_fulfilled_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         array_from_async_iterable_on_fulfilled_shared_fun.deref_object(),
                     )
                     .base,
@@ -7901,9 +7686,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_from_async_iterable_on_fulfilled_shared_fun))"
             );
         }
-        let array_from_async_iterable_on_rejected_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::array_from_async_iterable_on_rejected_shared_fun(factory),
-        );
+        let array_from_async_iterable_on_rejected_shared_fun =
+            Handle::<Object>::from_handle(Factory::array_from_async_iterable_on_rejected_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             array_from_async_iterable_on_rejected_shared_fun.deref_object(),
             Heap::array_from_async_iterable_on_rejected_shared_fun(heap),
@@ -7911,14 +7695,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*array_from_async_iterable_on_rejected_shared_fun == heap->array_from_async_iterable_on_rejected_shared_fun()");
         if is_heap_object(array_from_async_iterable_on_rejected_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, array_from_async_iterable_on_rejected_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                array_from_async_iterable_on_rejected_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(array_from_async_iterable_on_rejected_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         array_from_async_iterable_on_rejected_shared_fun.deref_object(),
                     )
                     .base,
@@ -7930,9 +7712,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*array_from_async_iterable_on_rejected_shared_fun))"
             );
         }
-        let promise_capability_default_resolve_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_capability_default_resolve_shared_fun(factory),
-        );
+        let promise_capability_default_resolve_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_capability_default_resolve_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_capability_default_resolve_shared_fun.deref_object(),
             Heap::promise_capability_default_resolve_shared_fun(heap),
@@ -7944,14 +7725,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_capability_default_resolve_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_capability_default_resolve_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                promise_capability_default_resolve_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_capability_default_resolve_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_capability_default_resolve_shared_fun.deref_object(),
                     )
                     .base,
@@ -7963,9 +7742,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_capability_default_resolve_shared_fun))"
             );
         }
-        let promise_capability_default_reject_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_capability_default_reject_shared_fun(factory),
-        );
+        let promise_capability_default_reject_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_capability_default_reject_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_capability_default_reject_shared_fun.deref_object(),
             Heap::promise_capability_default_reject_shared_fun(heap),
@@ -7977,12 +7755,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_capability_default_reject_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_capability_default_reject_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_capability_default_reject_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_capability_default_reject_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_capability_default_reject_shared_fun.deref_object(),
                     )
                     .base,
@@ -7994,9 +7772,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_capability_default_reject_shared_fun))"
             );
         }
-        let promise_get_capabilities_executor_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_get_capabilities_executor_shared_fun(factory),
-        );
+        let promise_get_capabilities_executor_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_get_capabilities_executor_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_get_capabilities_executor_shared_fun.deref_object(),
             Heap::promise_get_capabilities_executor_shared_fun(heap),
@@ -8008,12 +7785,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_get_capabilities_executor_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_get_capabilities_executor_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_get_capabilities_executor_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_get_capabilities_executor_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_get_capabilities_executor_shared_fun.deref_object(),
                     )
                     .base,
@@ -8025,9 +7802,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_get_capabilities_executor_shared_fun))"
             );
         }
-        let promise_all_settled_resolve_element_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_all_settled_resolve_element_closure_shared_fun(factory),
-        );
+        let promise_all_settled_resolve_element_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_all_settled_resolve_element_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_all_settled_resolve_element_closure_shared_fun.deref_object(),
             Heap::promise_all_settled_resolve_element_closure_shared_fun(heap),
@@ -8035,14 +7811,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*promise_all_settled_resolve_element_closure_shared_fun == heap->promise_all_settled_resolve_element_closure_shared_fun()");
         if is_heap_object(promise_all_settled_resolve_element_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_all_settled_resolve_element_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                promise_all_settled_resolve_element_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_all_settled_resolve_element_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_all_settled_resolve_element_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -8050,9 +7824,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_all_settled_resolve_element_closure_shared_fun))");
         }
-        let promise_all_settled_reject_element_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_all_settled_reject_element_closure_shared_fun(factory),
-        );
+        let promise_all_settled_reject_element_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_all_settled_reject_element_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_all_settled_reject_element_closure_shared_fun.deref_object(),
             Heap::promise_all_settled_reject_element_closure_shared_fun(heap),
@@ -8060,14 +7833,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*promise_all_settled_reject_element_closure_shared_fun == heap->promise_all_settled_reject_element_closure_shared_fun()");
         if is_heap_object(promise_all_settled_reject_element_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_all_settled_reject_element_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                promise_all_settled_reject_element_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_all_settled_reject_element_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_all_settled_reject_element_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -8075,9 +7846,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_all_settled_reject_element_closure_shared_fun))");
         }
-        let promise_all_resolve_element_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_all_resolve_element_closure_shared_fun(factory),
-        );
+        let promise_all_resolve_element_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_all_resolve_element_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_all_resolve_element_closure_shared_fun.deref_object(),
             Heap::promise_all_resolve_element_closure_shared_fun(heap),
@@ -8085,14 +7855,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*promise_all_resolve_element_closure_shared_fun == heap->promise_all_resolve_element_closure_shared_fun()");
         if is_heap_object(promise_all_resolve_element_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_all_resolve_element_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                promise_all_resolve_element_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_all_resolve_element_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_all_resolve_element_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -8104,9 +7872,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_all_resolve_element_closure_shared_fun))"
             );
         }
-        let promise_any_reject_element_closure_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_any_reject_element_closure_shared_fun(factory),
-        );
+        let promise_any_reject_element_closure_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_any_reject_element_closure_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_any_reject_element_closure_shared_fun.deref_object(),
             Heap::promise_any_reject_element_closure_shared_fun(heap),
@@ -8118,14 +7885,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_any_reject_element_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_any_reject_element_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                promise_any_reject_element_closure_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_any_reject_element_closure_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_any_reject_element_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -8138,7 +7903,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let promise_thrower_finally_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(Factory::promise_thrower_finally_shared_fun(factory));
+            Handle::<Object>::from_handle(Factory::promise_thrower_finally_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_thrower_finally_shared_fun.deref_object(),
             Heap::promise_thrower_finally_shared_fun(heap),
@@ -8150,15 +7915,13 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_thrower_finally_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_thrower_finally_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_thrower_finally_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_thrower_finally_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        promise_thrower_finally_shared_fun.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_thrower_finally_shared_fun.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -8167,9 +7930,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_thrower_finally_shared_fun))"
             );
         }
-        let promise_value_thunk_finally_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::promise_value_thunk_finally_shared_fun(factory),
-        );
+        let promise_value_thunk_finally_shared_fun =
+            Handle::<Object>::from_handle(Factory::promise_value_thunk_finally_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_value_thunk_finally_shared_fun.deref_object(),
             Heap::promise_value_thunk_finally_shared_fun(heap),
@@ -8181,12 +7943,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(promise_value_thunk_finally_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_value_thunk_finally_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_value_thunk_finally_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_value_thunk_finally_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         promise_value_thunk_finally_shared_fun.deref_object(),
                     )
                     .base,
@@ -8199,7 +7961,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let promise_then_finally_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(Factory::promise_then_finally_shared_fun(factory));
+            Handle::<Object>::from_handle(Factory::promise_then_finally_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_then_finally_shared_fun.deref_object(),
             Heap::promise_then_finally_shared_fun(heap),
@@ -8207,15 +7969,13 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*promise_then_finally_shared_fun == heap->promise_then_finally_shared_fun()");
         if is_heap_object(promise_then_finally_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_then_finally_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_then_finally_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_then_finally_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        promise_then_finally_shared_fun.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_then_finally_shared_fun.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -8225,7 +7985,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let promise_catch_finally_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(Factory::promise_catch_finally_shared_fun(factory));
+            Handle::<Object>::from_handle(Factory::promise_catch_finally_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             promise_catch_finally_shared_fun.deref_object(),
             Heap::promise_catch_finally_shared_fun(heap),
@@ -8233,15 +7993,13 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*promise_catch_finally_shared_fun == heap->promise_catch_finally_shared_fun()");
         if is_heap_object(promise_catch_finally_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, promise_catch_finally_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(promise_catch_finally_shared_fun))
+            && !is_uninitialized_hole(DirectHandle::from_handle(promise_catch_finally_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        promise_catch_finally_shared_fun.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(promise_catch_finally_shared_fun.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -8250,9 +8008,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*promise_catch_finally_shared_fun))"
             );
         }
-        let shadow_realm_import_value_fulfilled_shared_fun = Handle::<Object>::from_handle::<SharedFunctionInfo>(
-            Factory::shadow_realm_import_value_fulfilled_shared_fun(factory),
-        );
+        let shadow_realm_import_value_fulfilled_shared_fun =
+            Handle::<Object>::from_handle(Factory::shadow_realm_import_value_fulfilled_shared_fun(factory));
         let _cmp = cmp_eq_impl_shared_function_info_2(
             shadow_realm_import_value_fulfilled_shared_fun.deref_object(),
             Heap::shadow_realm_import_value_fulfilled_shared_fun(heap),
@@ -8260,14 +8017,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*shadow_realm_import_value_fulfilled_shared_fun == heap->shadow_realm_import_value_fulfilled_shared_fun()");
         if is_heap_object(shadow_realm_import_value_fulfilled_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, shadow_realm_import_value_fulfilled_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
-                shadow_realm_import_value_fulfilled_shared_fun,
-            ))
+            && !is_uninitialized_hole(DirectHandle::from_handle(shadow_realm_import_value_fulfilled_shared_fun))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         shadow_realm_import_value_fulfilled_shared_fun.deref_object(),
                     )
                     .base,
@@ -8279,10 +8034,9 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*shadow_realm_import_value_fulfilled_shared_fun))"
             );
         }
-        let async_iterator_prototype_async_dispose_resolve_closure_shared_fun =
-            Handle::<Object>::from_handle::<SharedFunctionInfo>(
-                Factory::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(factory),
-            );
+        let async_iterator_prototype_async_dispose_resolve_closure_shared_fun = Handle::<Object>::from_handle(
+            Factory::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(factory),
+        );
         let _cmp = cmp_eq_impl_shared_function_info_2(
             async_iterator_prototype_async_dispose_resolve_closure_shared_fun.deref_object(),
             Heap::async_iterator_prototype_async_dispose_resolve_closure_shared_fun(heap),
@@ -8290,14 +8044,14 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*async_iterator_prototype_async_dispose_resolve_closure_shared_fun == heap->async_iterator_prototype_async_dispose_resolve_closure_shared_fun()");
         if is_heap_object(async_iterator_prototype_async_dispose_resolve_closure_shared_fun.deref_object())
             && !can_be_in_read_only_space(factory, async_iterator_prototype_async_dispose_resolve_closure_shared_fun)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(
+            && !is_uninitialized_hole(DirectHandle::from_handle(
                 async_iterator_prototype_async_dispose_resolve_closure_shared_fun,
             ))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         async_iterator_prototype_async_dispose_resolve_closure_shared_fun.deref_object(),
                     )
                     .base,
@@ -8305,66 +8059,52 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*async_iterator_prototype_async_dispose_resolve_closure_shared_fun))");
         }
-        let empty_trusted_byte_array =
-            Handle::<Object>::from_handle::<TrustedByteArray>(Factory::empty_trusted_byte_array(factory));
-        let _cmp = cmp_eq_impl_object_2::<TrustedByteArray>(
-            empty_trusted_byte_array.deref_object(),
-            Heap::empty_trusted_byte_array(heap),
-        );
+        let empty_trusted_byte_array = Handle::<Object>::from_handle(Factory::empty_trusted_byte_array(factory));
+        let _cmp = cmp_eq_impl_object_2(empty_trusted_byte_array.deref_object(), Heap::empty_trusted_byte_array(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_trusted_byte_array == heap->empty_trusted_byte_array()");
         if is_heap_object(empty_trusted_byte_array.deref_object())
             && !can_be_in_read_only_space(factory, empty_trusted_byte_array)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_trusted_byte_array))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_trusted_byte_array))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(empty_trusted_byte_array.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_trusted_byte_array.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_trusted_byte_array))");
         }
-        let empty_trusted_fixed_array =
-            Handle::<Object>::from_handle::<TrustedFixedArray>(Factory::empty_trusted_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object_2::<TrustedFixedArray>(
-            empty_trusted_fixed_array.deref_object(),
-            Heap::empty_trusted_fixed_array(heap),
-        );
+        let empty_trusted_fixed_array = Handle::<Object>::from_handle(Factory::empty_trusted_fixed_array(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(empty_trusted_fixed_array.deref_object(), Heap::empty_trusted_fixed_array(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_trusted_fixed_array == heap->empty_trusted_fixed_array()");
         if is_heap_object(empty_trusted_fixed_array.deref_object())
             && !can_be_in_read_only_space(factory, empty_trusted_fixed_array)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_trusted_fixed_array))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_trusted_fixed_array))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        empty_trusted_fixed_array.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_trusted_fixed_array.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_trusted_fixed_array))");
         }
         let empty_trusted_weak_fixed_array =
-            Handle::<Object>::from_handle::<TrustedWeakFixedArray>(Factory::empty_trusted_weak_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object_2::<TrustedWeakFixedArray>(
+            Handle::<Object>::from_handle(Factory::empty_trusted_weak_fixed_array(factory));
+        let _cmp = cmp_eq_impl_object_2(
             empty_trusted_weak_fixed_array.deref_object(),
             Heap::empty_trusted_weak_fixed_array(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*empty_trusted_weak_fixed_array == heap->empty_trusted_weak_fixed_array()");
         if is_heap_object(empty_trusted_weak_fixed_array.deref_object())
             && !can_be_in_read_only_space(factory, empty_trusted_weak_fixed_array)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_trusted_weak_fixed_array))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_trusted_weak_fixed_array))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        empty_trusted_weak_fixed_array.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_trusted_weak_fixed_array.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8373,24 +8113,18 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_trusted_weak_fixed_array))"
             );
         }
-        let empty_protected_fixed_array =
-            Handle::<Object>::from_handle::<ProtectedFixedArray>(Factory::empty_protected_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object_2::<ProtectedFixedArray>(
-            empty_protected_fixed_array.deref_object(),
-            Heap::empty_protected_fixed_array(heap),
-        );
+        let empty_protected_fixed_array = Handle::<Object>::from_handle(Factory::empty_protected_fixed_array(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(empty_protected_fixed_array.deref_object(), Heap::empty_protected_fixed_array(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_protected_fixed_array == heap->empty_protected_fixed_array()");
         if is_heap_object(empty_protected_fixed_array.deref_object())
             && !can_be_in_read_only_space(factory, empty_protected_fixed_array)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_protected_fixed_array))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_protected_fixed_array))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        empty_protected_fixed_array.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_protected_fixed_array.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8399,25 +8133,22 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_protected_fixed_array))"
             );
         }
-        let empty_protected_weak_fixed_array = Handle::<Object>::from_handle::<ProtectedWeakFixedArray>(
-            Factory::empty_protected_weak_fixed_array(factory),
-        );
-        let _cmp = cmp_eq_impl_object_2::<ProtectedWeakFixedArray>(
+        let empty_protected_weak_fixed_array =
+            Handle::<Object>::from_handle(Factory::empty_protected_weak_fixed_array(factory));
+        let _cmp = cmp_eq_impl_object_2(
             empty_protected_weak_fixed_array.deref_object(),
             Heap::empty_protected_weak_fixed_array(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*empty_protected_weak_fixed_array == heap->empty_protected_weak_fixed_array()");
         if is_heap_object(empty_protected_weak_fixed_array.deref_object())
             && !can_be_in_read_only_space(factory, empty_protected_weak_fixed_array)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_protected_weak_fixed_array))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_protected_weak_fixed_array))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        empty_protected_weak_fixed_array.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_protected_weak_fixed_array.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -8426,75 +8157,63 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_protected_weak_fixed_array))"
             );
         }
-        let empty_wasm_dispatch_table =
-            Handle::<Object>::from_handle::<WasmDispatchTable>(Factory::empty_wasm_dispatch_table(factory));
-        let _cmp = cmp_eq_impl_object_2::<WasmDispatchTable>(
-            empty_wasm_dispatch_table.deref_object(),
-            Heap::empty_wasm_dispatch_table(heap),
-        );
+        let empty_wasm_dispatch_table = Handle::<Object>::from_handle(Factory::empty_wasm_dispatch_table(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(empty_wasm_dispatch_table.deref_object(), Heap::empty_wasm_dispatch_table(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_wasm_dispatch_table == heap->empty_wasm_dispatch_table()");
         if is_heap_object(empty_wasm_dispatch_table.deref_object())
             && !can_be_in_read_only_space(factory, empty_wasm_dispatch_table)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(empty_wasm_dispatch_table))
+            && !is_uninitialized_hole(DirectHandle::from_handle(empty_wasm_dispatch_table))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        empty_wasm_dispatch_table.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(empty_wasm_dispatch_table.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_wasm_dispatch_table))");
         }
-        let smi_string_cache = Handle::<Object>::from_handle::<SmiStringCache>(Factory::smi_string_cache(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<SmiStringCache>(smi_string_cache.deref_object(), Heap::smi_string_cache(heap));
+        let smi_string_cache = Handle::<Object>::from_handle(Factory::smi_string_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(smi_string_cache.deref_object(), Heap::smi_string_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*smi_string_cache == heap->smi_string_cache()");
         if is_heap_object(smi_string_cache.deref_object())
             && !can_be_in_read_only_space(factory, smi_string_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(smi_string_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(smi_string_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(smi_string_cache.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(smi_string_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*smi_string_cache))");
         }
-        let double_string_cache =
-            Handle::<Object>::from_handle::<DoubleStringCache>(Factory::double_string_cache(factory));
-        let _cmp = cmp_eq_impl_object_2::<DoubleStringCache>(
-            double_string_cache.deref_object(),
-            Heap::double_string_cache(heap),
-        );
+        let double_string_cache = Handle::<Object>::from_handle(Factory::double_string_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(double_string_cache.deref_object(), Heap::double_string_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*double_string_cache == heap->double_string_cache()");
         if is_heap_object(double_string_cache.deref_object())
             && !can_be_in_read_only_space(factory, double_string_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(double_string_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(double_string_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(double_string_cache.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(double_string_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*double_string_cache))");
         }
-        let regexp_split_cache = Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_split_cache(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<FixedArray>(regexp_split_cache.deref_object(), Heap::regexp_split_cache(heap));
+        let regexp_split_cache = Handle::<Object>::from_handle(Factory::regexp_split_cache(factory));
+        let _cmp = cmp_eq_impl_object_2(regexp_split_cache.deref_object(), Heap::regexp_split_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*regexp_split_cache == heap->regexp_split_cache()");
         if is_heap_object(regexp_split_cache.deref_object())
             && !can_be_in_read_only_space(factory, regexp_split_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(regexp_split_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(regexp_split_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(regexp_split_cache.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(regexp_split_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*regexp_split_cache))");
@@ -8504,13 +8223,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*cached_bigint_divisor == heap->cached_bigint_divisor()");
         if is_heap_object(cached_bigint_divisor.deref_object())
             && !can_be_in_read_only_space(factory, cached_bigint_divisor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(cached_bigint_divisor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(cached_bigint_divisor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(cached_bigint_divisor.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(cached_bigint_divisor.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*cached_bigint_divisor))");
@@ -8523,15 +8241,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*next_cached_bigint_divisor == heap->next_cached_bigint_divisor()");
         if is_heap_object(next_cached_bigint_divisor.deref_object())
             && !can_be_in_read_only_space(factory, next_cached_bigint_divisor)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(next_cached_bigint_divisor))
+            && !is_uninitialized_hole(DirectHandle::from_handle(next_cached_bigint_divisor))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        next_cached_bigint_divisor.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(next_cached_bigint_divisor.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8540,108 +8255,92 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*next_cached_bigint_divisor))"
             );
         }
-        let public_symbol_table =
-            Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::public_symbol_table(factory));
-        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
-            public_symbol_table.deref_object(),
-            Heap::public_symbol_table(heap),
-        );
+        let public_symbol_table = Handle::<Object>::from_handle(Factory::public_symbol_table(factory));
+        let _cmp = cmp_eq_impl_object_2(public_symbol_table.deref_object(), Heap::public_symbol_table(heap));
         rt::check!(_cmp, v8_fatal, c"*public_symbol_table == heap->public_symbol_table()");
         if is_heap_object(public_symbol_table.deref_object())
             && !can_be_in_read_only_space(factory, public_symbol_table)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(public_symbol_table))
+            && !is_uninitialized_hole(DirectHandle::from_handle(public_symbol_table))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(public_symbol_table.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(public_symbol_table.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*public_symbol_table))");
         }
-        let api_symbol_table =
-            Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::api_symbol_table(factory));
-        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
-            api_symbol_table.deref_object(),
-            Heap::api_symbol_table(heap),
-        );
+        let api_symbol_table = Handle::<Object>::from_handle(Factory::api_symbol_table(factory));
+        let _cmp = cmp_eq_impl_object_2(api_symbol_table.deref_object(), Heap::api_symbol_table(heap));
         rt::check!(_cmp, v8_fatal, c"*api_symbol_table == heap->api_symbol_table()");
         if is_heap_object(api_symbol_table.deref_object())
             && !can_be_in_read_only_space(factory, api_symbol_table)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(api_symbol_table))
+            && !is_uninitialized_hole(DirectHandle::from_handle(api_symbol_table))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(api_symbol_table.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(api_symbol_table.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*api_symbol_table))");
         }
-        let api_private_symbol_table =
-            Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::api_private_symbol_table(factory));
-        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
-            api_private_symbol_table.deref_object(),
-            Heap::api_private_symbol_table(heap),
-        );
+        let api_private_symbol_table = Handle::<Object>::from_handle(Factory::api_private_symbol_table(factory));
+        let _cmp = cmp_eq_impl_object_2(api_private_symbol_table.deref_object(), Heap::api_private_symbol_table(heap));
         rt::check!(_cmp, v8_fatal, c"*api_private_symbol_table == heap->api_private_symbol_table()");
         if is_heap_object(api_private_symbol_table.deref_object())
             && !can_be_in_read_only_space(factory, api_private_symbol_table)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(api_private_symbol_table))
+            && !is_uninitialized_hole(DirectHandle::from_handle(api_private_symbol_table))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(api_private_symbol_table.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(api_private_symbol_table.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*api_private_symbol_table))");
         }
-        let script_list = Handle::<Object>::from_handle::<WeakArrayList>(Factory::script_list(factory));
-        let _cmp = cmp_eq_impl_object_2::<WeakArrayList>(script_list.deref_object(), Heap::script_list(heap));
+        let script_list = Handle::<Object>::from_handle(Factory::script_list(factory));
+        let _cmp = cmp_eq_impl_object_2(script_list.deref_object(), Heap::script_list(heap));
         rt::check!(_cmp, v8_fatal, c"*script_list == heap->script_list()");
         if is_heap_object(script_list.deref_object())
             && !can_be_in_read_only_space(factory, script_list)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(script_list))
+            && !is_uninitialized_hole(DirectHandle::from_handle(script_list))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(script_list.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(script_list.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*script_list))");
         }
-        let materialized_objects = Handle::<Object>::from_handle::<FixedArray>(Factory::materialized_objects(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<FixedArray>(materialized_objects.deref_object(), Heap::materialized_objects(heap));
+        let materialized_objects = Handle::<Object>::from_handle(Factory::materialized_objects(factory));
+        let _cmp = cmp_eq_impl_object_2(materialized_objects.deref_object(), Heap::materialized_objects(heap));
         rt::check!(_cmp, v8_fatal, c"*materialized_objects == heap->materialized_objects()");
         if is_heap_object(materialized_objects.deref_object())
             && !can_be_in_read_only_space(factory, materialized_objects)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(materialized_objects))
+            && !is_uninitialized_hole(DirectHandle::from_handle(materialized_objects))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(materialized_objects.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(materialized_objects.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*materialized_objects))");
         }
-        let detached_contexts = Handle::<Object>::from_handle::<WeakArrayList>(Factory::detached_contexts(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<WeakArrayList>(detached_contexts.deref_object(), Heap::detached_contexts(heap));
+        let detached_contexts = Handle::<Object>::from_handle(Factory::detached_contexts(factory));
+        let _cmp = cmp_eq_impl_object_2(detached_contexts.deref_object(), Heap::detached_contexts(heap));
         rt::check!(_cmp, v8_fatal, c"*detached_contexts == heap->detached_contexts()");
         if is_heap_object(detached_contexts.deref_object())
             && !can_be_in_read_only_space(factory, detached_contexts)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(detached_contexts))
+            && !is_uninitialized_hole(DirectHandle::from_handle(detached_contexts))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(detached_contexts.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(detached_contexts.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*detached_contexts))");
@@ -8658,12 +8357,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(feedback_vectors_for_profiling_tools.deref_object())
             && !can_be_in_read_only_space(factory, feedback_vectors_for_profiling_tools)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(feedback_vectors_for_profiling_tools))
+            && !is_uninitialized_hole(DirectHandle::from_handle(feedback_vectors_for_profiling_tools))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         feedback_vectors_for_profiling_tools.deref_object(),
                     )
                     .base,
@@ -8675,39 +8374,36 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*feedback_vectors_for_profiling_tools))"
             );
         }
-        let serialized_objects = Handle::<Object>::from_handle::<HeapObject>(Factory::serialized_objects(factory));
+        let serialized_objects = Handle::<Object>::from_handle(Factory::serialized_objects(factory));
         let _cmp = cmp_eq_impl_heap_object_object(serialized_objects.deref_object(), Heap::serialized_objects(heap));
         rt::check!(_cmp, v8_fatal, c"*serialized_objects == heap->serialized_objects()");
         if is_heap_object(serialized_objects.deref_object())
             && !can_be_in_read_only_space(factory, serialized_objects)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(serialized_objects))
+            && !is_uninitialized_hole(DirectHandle::from_handle(serialized_objects))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(serialized_objects.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(serialized_objects.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*serialized_objects))");
         }
         let serialized_global_proxy_sizes =
-            Handle::<Object>::from_handle::<FixedArray>(Factory::serialized_global_proxy_sizes(factory));
-        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
+            Handle::<Object>::from_handle(Factory::serialized_global_proxy_sizes(factory));
+        let _cmp = cmp_eq_impl_object_2(
             serialized_global_proxy_sizes.deref_object(),
             Heap::serialized_global_proxy_sizes(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*serialized_global_proxy_sizes == heap->serialized_global_proxy_sizes()");
         if is_heap_object(serialized_global_proxy_sizes.deref_object())
             && !can_be_in_read_only_space(factory, serialized_global_proxy_sizes)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(serialized_global_proxy_sizes))
+            && !is_uninitialized_hole(DirectHandle::from_handle(serialized_global_proxy_sizes))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        serialized_global_proxy_sizes.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(serialized_global_proxy_sizes.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8716,38 +8412,37 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*serialized_global_proxy_sizes))"
             );
         }
-        let message_listeners = Handle::<Object>::from_handle::<ArrayList>(Factory::message_listeners(factory));
-        let _cmp = cmp_eq_impl_object_2::<ArrayList>(message_listeners.deref_object(), Heap::message_listeners(heap));
+        let message_listeners = Handle::<Object>::from_handle(Factory::message_listeners(factory));
+        let _cmp = cmp_eq_impl_object_2(message_listeners.deref_object(), Heap::message_listeners(heap));
         rt::check!(_cmp, v8_fatal, c"*message_listeners == heap->message_listeners()");
         if is_heap_object(message_listeners.deref_object())
             && !can_be_in_read_only_space(factory, message_listeners)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(message_listeners))
+            && !is_uninitialized_hole(DirectHandle::from_handle(message_listeners))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(message_listeners.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(message_listeners.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*message_listeners))");
         }
-        let current_microtask = Handle::<Object>::from_handle::<HeapObject>(Factory::current_microtask(factory));
+        let current_microtask = Handle::<Object>::from_handle(Factory::current_microtask(factory));
         let _cmp = cmp_eq_impl_heap_object_object(current_microtask.deref_object(), Heap::current_microtask(heap));
         rt::check!(_cmp, v8_fatal, c"*current_microtask == heap->current_microtask()");
         if is_heap_object(current_microtask.deref_object())
             && !can_be_in_read_only_space(factory, current_microtask)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(current_microtask))
+            && !is_uninitialized_hole(DirectHandle::from_handle(current_microtask))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(current_microtask.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(current_microtask.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*current_microtask))");
         }
-        let weak_refs_keep_during_job =
-            Handle::<Object>::from_handle::<HeapObject>(Factory::weak_refs_keep_during_job(factory));
+        let weak_refs_keep_during_job = Handle::<Object>::from_handle(Factory::weak_refs_keep_during_job(factory));
         let _cmp = cmp_eq_impl_heap_object_object(
             weak_refs_keep_during_job.deref_object(),
             Heap::weak_refs_keep_during_job(heap),
@@ -8755,15 +8450,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         rt::check!(_cmp, v8_fatal, c"*weak_refs_keep_during_job == heap->weak_refs_keep_during_job()");
         if is_heap_object(weak_refs_keep_during_job.deref_object())
             && !can_be_in_read_only_space(factory, weak_refs_keep_during_job)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(weak_refs_keep_during_job))
+            && !is_uninitialized_hole(DirectHandle::from_handle(weak_refs_keep_during_job))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        weak_refs_keep_during_job.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(weak_refs_keep_during_job.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*weak_refs_keep_during_job))");
@@ -8780,12 +8472,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(functions_marked_for_manual_optimization.deref_object())
             && !can_be_in_read_only_space(factory, functions_marked_for_manual_optimization)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(functions_marked_for_manual_optimization))
+            && !is_uninitialized_hole(DirectHandle::from_handle(functions_marked_for_manual_optimization))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         functions_marked_for_manual_optimization.deref_object(),
                     )
                     .base,
@@ -8810,12 +8502,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(functions_marked_for_disabled_eager_inlining.deref_object())
             && !can_be_in_read_only_space(factory, functions_marked_for_disabled_eager_inlining)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(functions_marked_for_disabled_eager_inlining))
+            && !is_uninitialized_hole(DirectHandle::from_handle(functions_marked_for_disabled_eager_inlining))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         functions_marked_for_disabled_eager_inlining.deref_object(),
                     )
                     .base,
@@ -8827,24 +8519,18 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*functions_marked_for_disabled_eager_inlining))"
             );
         }
-        let basic_block_profiling_data =
-            Handle::<Object>::from_handle::<ArrayList>(Factory::basic_block_profiling_data(factory));
-        let _cmp = cmp_eq_impl_object_2::<ArrayList>(
-            basic_block_profiling_data.deref_object(),
-            Heap::basic_block_profiling_data(heap),
-        );
+        let basic_block_profiling_data = Handle::<Object>::from_handle(Factory::basic_block_profiling_data(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(basic_block_profiling_data.deref_object(), Heap::basic_block_profiling_data(heap));
         rt::check!(_cmp, v8_fatal, c"*basic_block_profiling_data == heap->basic_block_profiling_data()");
         if is_heap_object(basic_block_profiling_data.deref_object())
             && !can_be_in_read_only_space(factory, basic_block_profiling_data)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(basic_block_profiling_data))
+            && !is_uninitialized_hole(DirectHandle::from_handle(basic_block_profiling_data))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        basic_block_profiling_data.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(basic_block_profiling_data.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8853,98 +8539,79 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*basic_block_profiling_data))"
             );
         }
-        let shared_wasm_memories =
-            Handle::<Object>::from_handle::<WeakArrayList>(Factory::shared_wasm_memories(factory));
-        let _cmp = cmp_eq_impl_object_2::<WeakArrayList>(
-            shared_wasm_memories.deref_object(),
-            Heap::shared_wasm_memories(heap),
-        );
+        let shared_wasm_memories = Handle::<Object>::from_handle(Factory::shared_wasm_memories(factory));
+        let _cmp = cmp_eq_impl_object_2(shared_wasm_memories.deref_object(), Heap::shared_wasm_memories(heap));
         rt::check!(_cmp, v8_fatal, c"*shared_wasm_memories == heap->shared_wasm_memories()");
         if is_heap_object(shared_wasm_memories.deref_object())
             && !can_be_in_read_only_space(factory, shared_wasm_memories)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(shared_wasm_memories))
+            && !is_uninitialized_hole(DirectHandle::from_handle(shared_wasm_memories))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(shared_wasm_memories.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(shared_wasm_memories.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*shared_wasm_memories))");
         }
-        let locals_block_list_cache =
-            Handle::<Object>::from_handle::<HeapObject>(Factory::locals_block_list_cache(factory));
+        let locals_block_list_cache = Handle::<Object>::from_handle(Factory::locals_block_list_cache(factory));
         let _cmp =
             cmp_eq_impl_heap_object_object(locals_block_list_cache.deref_object(), Heap::locals_block_list_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*locals_block_list_cache == heap->locals_block_list_cache()");
         if is_heap_object(locals_block_list_cache.deref_object())
             && !can_be_in_read_only_space(factory, locals_block_list_cache)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(locals_block_list_cache))
+            && !is_uninitialized_hole(DirectHandle::from_handle(locals_block_list_cache))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(locals_block_list_cache.deref_object())
-                        .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(locals_block_list_cache.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*locals_block_list_cache))");
         }
-        let js_to_wasm_wrappers =
-            Handle::<Object>::from_handle::<ProtectedWeakFixedArray>(Factory::js_to_wasm_wrappers(factory));
-        let _cmp = cmp_eq_impl_object_2::<ProtectedWeakFixedArray>(
-            js_to_wasm_wrappers.deref_object(),
-            Heap::js_to_wasm_wrappers(heap),
-        );
+        let js_to_wasm_wrappers = Handle::<Object>::from_handle(Factory::js_to_wasm_wrappers(factory));
+        let _cmp = cmp_eq_impl_object_2(js_to_wasm_wrappers.deref_object(), Heap::js_to_wasm_wrappers(heap));
         rt::check!(_cmp, v8_fatal, c"*js_to_wasm_wrappers == heap->js_to_wasm_wrappers()");
         if is_heap_object(js_to_wasm_wrappers.deref_object())
             && !can_be_in_read_only_space(factory, js_to_wasm_wrappers)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(js_to_wasm_wrappers))
+            && !is_uninitialized_hole(DirectHandle::from_handle(js_to_wasm_wrappers))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(js_to_wasm_wrappers.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(js_to_wasm_wrappers.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*js_to_wasm_wrappers))");
         }
-        let wasm_canonical_rtts =
-            Handle::<Object>::from_handle::<WeakFixedArray>(Factory::wasm_canonical_rtts(factory));
-        let _cmp =
-            cmp_eq_impl_object_2::<WeakFixedArray>(wasm_canonical_rtts.deref_object(), Heap::wasm_canonical_rtts(heap));
+        let wasm_canonical_rtts = Handle::<Object>::from_handle(Factory::wasm_canonical_rtts(factory));
+        let _cmp = cmp_eq_impl_object_2(wasm_canonical_rtts.deref_object(), Heap::wasm_canonical_rtts(heap));
         rt::check!(_cmp, v8_fatal, c"*wasm_canonical_rtts == heap->wasm_canonical_rtts()");
         if is_heap_object(wasm_canonical_rtts.deref_object())
             && !can_be_in_read_only_space(factory, wasm_canonical_rtts)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(wasm_canonical_rtts))
+            && !is_uninitialized_hole(DirectHandle::from_handle(wasm_canonical_rtts))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(wasm_canonical_rtts.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(wasm_canonical_rtts.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*wasm_canonical_rtts))");
         }
-        let wasm_shared_canonical_rtts =
-            Handle::<Object>::from_handle::<WeakFixedArray>(Factory::wasm_shared_canonical_rtts(factory));
-        let _cmp = cmp_eq_impl_object_2::<WeakFixedArray>(
-            wasm_shared_canonical_rtts.deref_object(),
-            Heap::wasm_shared_canonical_rtts(heap),
-        );
+        let wasm_shared_canonical_rtts = Handle::<Object>::from_handle(Factory::wasm_shared_canonical_rtts(factory));
+        let _cmp =
+            cmp_eq_impl_object_2(wasm_shared_canonical_rtts.deref_object(), Heap::wasm_shared_canonical_rtts(heap));
         rt::check!(_cmp, v8_fatal, c"*wasm_shared_canonical_rtts == heap->wasm_shared_canonical_rtts()");
         if is_heap_object(wasm_shared_canonical_rtts.deref_object())
             && !can_be_in_read_only_space(factory, wasm_shared_canonical_rtts)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(wasm_shared_canonical_rtts))
+            && !is_uninitialized_hole(DirectHandle::from_handle(wasm_shared_canonical_rtts))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        wasm_shared_canonical_rtts.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(wasm_shared_canonical_rtts.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -8954,23 +8621,21 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let error_stack_getter_fun_template =
-            Handle::<Object>::from_handle::<FunctionTemplateInfo>(Factory::error_stack_getter_fun_template(factory));
-        let _cmp = cmp_eq_impl_object_2::<FunctionTemplateInfo>(
+            Handle::<Object>::from_handle(Factory::error_stack_getter_fun_template(factory));
+        let _cmp = cmp_eq_impl_object_2(
             error_stack_getter_fun_template.deref_object(),
             Heap::error_stack_getter_fun_template(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*error_stack_getter_fun_template == heap->error_stack_getter_fun_template()");
         if is_heap_object(error_stack_getter_fun_template.deref_object())
             && !can_be_in_read_only_space(factory, error_stack_getter_fun_template)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(error_stack_getter_fun_template))
+            && !is_uninitialized_hole(DirectHandle::from_handle(error_stack_getter_fun_template))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        error_stack_getter_fun_template.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(error_stack_getter_fun_template.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -8980,23 +8645,21 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let error_stack_setter_fun_template =
-            Handle::<Object>::from_handle::<FunctionTemplateInfo>(Factory::error_stack_setter_fun_template(factory));
-        let _cmp = cmp_eq_impl_object_2::<FunctionTemplateInfo>(
+            Handle::<Object>::from_handle(Factory::error_stack_setter_fun_template(factory));
+        let _cmp = cmp_eq_impl_object_2(
             error_stack_setter_fun_template.deref_object(),
             Heap::error_stack_setter_fun_template(heap),
         );
         rt::check!(_cmp, v8_fatal, c"*error_stack_setter_fun_template == heap->error_stack_setter_fun_template()");
         if is_heap_object(error_stack_setter_fun_template.deref_object())
             && !can_be_in_read_only_space(factory, error_stack_setter_fun_template)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(error_stack_setter_fun_template))
+            && !is_uninitialized_hole(DirectHandle::from_handle(error_stack_setter_fun_template))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        error_stack_setter_fun_template.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(error_stack_setter_fun_template.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -9005,67 +8668,63 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
                 c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*error_stack_setter_fun_template))"
             );
         }
-        let last_script_id = Handle::<Object>::from_handle::<Smi>(Factory::last_script_id(factory));
+        let last_script_id = Handle::<Object>::from_handle(Factory::last_script_id(factory));
         let _cmp = cmp_eq_impl_object_smi(last_script_id.deref_object(), Heap::last_script_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_script_id == heap->last_script_id()");
         if is_heap_object(last_script_id.deref_object())
             && !can_be_in_read_only_space(factory, last_script_id)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(last_script_id))
+            && !is_uninitialized_hole(DirectHandle::from_handle(last_script_id))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(last_script_id.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(last_script_id.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*last_script_id))");
         }
-        let last_debugging_id = Handle::<Object>::from_handle::<Smi>(Factory::last_debugging_id(factory));
+        let last_debugging_id = Handle::<Object>::from_handle(Factory::last_debugging_id(factory));
         let _cmp = cmp_eq_impl_object_smi(last_debugging_id.deref_object(), Heap::last_debugging_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_debugging_id == heap->last_debugging_id()");
         if is_heap_object(last_debugging_id.deref_object())
             && !can_be_in_read_only_space(factory, last_debugging_id)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(last_debugging_id))
+            && !is_uninitialized_hole(DirectHandle::from_handle(last_debugging_id))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(last_debugging_id.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(last_debugging_id.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*last_debugging_id))");
         }
-        let last_stack_trace_id = Handle::<Object>::from_handle::<Smi>(Factory::last_stack_trace_id(factory));
+        let last_stack_trace_id = Handle::<Object>::from_handle(Factory::last_stack_trace_id(factory));
         let _cmp = cmp_eq_impl_object_smi(last_stack_trace_id.deref_object(), Heap::last_stack_trace_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_stack_trace_id == heap->last_stack_trace_id()");
         if is_heap_object(last_stack_trace_id.deref_object())
             && !can_be_in_read_only_space(factory, last_stack_trace_id)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(last_stack_trace_id))
+            && !is_uninitialized_hole(DirectHandle::from_handle(last_stack_trace_id))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(last_stack_trace_id.deref_object()).base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(last_stack_trace_id.deref_object()).base,
                 )),
             );
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*last_stack_trace_id))");
         }
-        let next_template_serial_number =
-            Handle::<Object>::from_handle::<Smi>(Factory::next_template_serial_number(factory));
+        let next_template_serial_number = Handle::<Object>::from_handle(Factory::next_template_serial_number(factory));
         let _cmp =
             cmp_eq_impl_object_smi(next_template_serial_number.deref_object(), Heap::next_template_serial_number(heap));
         rt::check!(_cmp, v8_fatal, c"*next_template_serial_number == heap->next_template_serial_number()");
         if is_heap_object(next_template_serial_number.deref_object())
             && !can_be_in_read_only_space(factory, next_template_serial_number)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(next_template_serial_number))
+            && !is_uninitialized_hole(DirectHandle::from_handle(next_template_serial_number))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        next_template_serial_number.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(next_template_serial_number.deref_object()).base,
                 )),
             );
             rt::check!(
@@ -9075,7 +8734,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let construct_stub_create_deopt_pc_offset =
-            Handle::<Object>::from_handle::<Smi>(Factory::construct_stub_create_deopt_pc_offset(factory));
+            Handle::<Object>::from_handle(Factory::construct_stub_create_deopt_pc_offset(factory));
         let _cmp = cmp_eq_impl_object_smi(
             construct_stub_create_deopt_pc_offset.deref_object(),
             Heap::construct_stub_create_deopt_pc_offset(heap),
@@ -9087,12 +8746,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(construct_stub_create_deopt_pc_offset.deref_object())
             && !can_be_in_read_only_space(factory, construct_stub_create_deopt_pc_offset)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(construct_stub_create_deopt_pc_offset))
+            && !is_uninitialized_hole(DirectHandle::from_handle(construct_stub_create_deopt_pc_offset))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         construct_stub_create_deopt_pc_offset.deref_object(),
                     )
                     .base,
@@ -9105,7 +8764,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let construct_stub_invoke_deopt_pc_offset =
-            Handle::<Object>::from_handle::<Smi>(Factory::construct_stub_invoke_deopt_pc_offset(factory));
+            Handle::<Object>::from_handle(Factory::construct_stub_invoke_deopt_pc_offset(factory));
         let _cmp = cmp_eq_impl_object_smi(
             construct_stub_invoke_deopt_pc_offset.deref_object(),
             Heap::construct_stub_invoke_deopt_pc_offset(heap),
@@ -9117,12 +8776,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(construct_stub_invoke_deopt_pc_offset.deref_object())
             && !can_be_in_read_only_space(factory, construct_stub_invoke_deopt_pc_offset)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(construct_stub_invoke_deopt_pc_offset))
+            && !is_uninitialized_hole(DirectHandle::from_handle(construct_stub_invoke_deopt_pc_offset))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         construct_stub_invoke_deopt_pc_offset.deref_object(),
                     )
                     .base,
@@ -9135,7 +8794,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let deopt_pc_offset_after_adapt_shadow_stack =
-            Handle::<Object>::from_handle::<Smi>(Factory::deopt_pc_offset_after_adapt_shadow_stack(factory));
+            Handle::<Object>::from_handle(Factory::deopt_pc_offset_after_adapt_shadow_stack(factory));
         let _cmp = cmp_eq_impl_object_smi(
             deopt_pc_offset_after_adapt_shadow_stack.deref_object(),
             Heap::deopt_pc_offset_after_adapt_shadow_stack(heap),
@@ -9147,12 +8806,12 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(deopt_pc_offset_after_adapt_shadow_stack.deref_object())
             && !can_be_in_read_only_space(factory, deopt_pc_offset_after_adapt_shadow_stack)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(deopt_pc_offset_after_adapt_shadow_stack))
+            && !is_uninitialized_hole(DirectHandle::from_handle(deopt_pc_offset_after_adapt_shadow_stack))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(
                         deopt_pc_offset_after_adapt_shadow_stack.deref_object(),
                     )
                     .base,
@@ -9165,7 +8824,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let interpreter_entry_return_pc_offset =
-            Handle::<Object>::from_handle::<Smi>(Factory::interpreter_entry_return_pc_offset(factory));
+            Handle::<Object>::from_handle(Factory::interpreter_entry_return_pc_offset(factory));
         let _cmp = cmp_eq_impl_object_smi(
             interpreter_entry_return_pc_offset.deref_object(),
             Heap::interpreter_entry_return_pc_offset(heap),
@@ -9177,15 +8836,13 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         );
         if is_heap_object(interpreter_entry_return_pc_offset.deref_object())
             && !can_be_in_read_only_space(factory, interpreter_entry_return_pc_offset)
-            && !is_uninitialized_hole(DirectHandle::<Object>::from_handle(interpreter_entry_return_pc_offset))
+            && !is_uninitialized_hole(DirectHandle::from_handle(interpreter_entry_return_pc_offset))
         {
             let _cmp = cmp_ne_impl_allocation_space(
                 AllocationSpace::RO_SPACE,
                 get_space_from_object(TaggedObject::from_tagged_impl(
-                    cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-                        interpreter_entry_return_pc_offset.deref_object(),
-                    )
-                    .base,
+                    cast::<HeapObject, Object, _, TaggedHeapObject>(interpreter_entry_return_pc_offset.deref_object())
+                        .base,
                 )),
             );
             rt::check!(
@@ -9201,7 +8858,7 @@ pub static ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_roots_test_test_heap_roots_not_read_only_test_test_info() {
     *ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestHeapRootsNotReadOnly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), UniquePtrRootsTestTestHeapRootsNotReadOnlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RootsTestTestHeapRootsNotReadOnlyTest>, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest>(TestFactoryImpl::<RootsTestTestHeapRootsNotReadOnlyTest>::new_roots_test_test_heap_roots_not_read_only_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestHeapRootsNotReadOnly".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), UniquePtrRootsTestTestHeapRootsNotReadOnlyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest>(TestFactoryImpl::<RootsTestTestHeapRootsNotReadOnlyTest>::new_roots_test_test_heap_roots_not_read_only_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9240,7 +8897,7 @@ pub static ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_VTABLE: rt::Const<(
     rt::VTable<RootsTestTestHeapRootsNotReadOnlyTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootsTestTestHeapRootsNotReadOnlyTestVtable {
         destroy: RootsTestTestHeapRootsNotReadOnlyTest::destroy,
         delete: |p0| unsafe {
@@ -9285,12 +8942,12 @@ pub static ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_roots_test_test_heap_number_list_test_test_info() {
     *ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestHeapNumberList".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -9308,10 +8965,7 @@ pub unsafe fn start_roots_test_test_heap_number_list_test_test_info() {
                 112,
             ),
             UniquePtrRootsTestTestHeapNumberListTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RootsTestTestHeapNumberListTest>,
-                    UniquePtrRootsTestTestHeapNumberListTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrRootsTestTestHeapNumberListTest>(
                     TestFactoryImpl::<RootsTestTestHeapNumberListTest>::new_roots_test_test_heap_number_list_test(),
                 ))
                 .0,
@@ -9352,7 +9006,7 @@ pub static ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_VTABLE: rt::Const<(
     rt::VTable<RootsTestTestHeapNumberListTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RootsTestTestHeapNumberListTestVtable {
         destroy: RootsTestTestHeapNumberListTest::destroy,
         delete: |p0| unsafe {

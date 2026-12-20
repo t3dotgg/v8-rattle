@@ -9,15 +9,15 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::{__get_deleter, construct_copy_locale};
-use crate::include::cppgc::platform::Platform;
 use crate::include::v8_array_buffer::BackingStore;
 use crate::include::v8_extension::Extension;
-use crate::include::v8_platform::TracingController;
 use crate::lib::locale_dir::locale;
 use crate::lib::memory::{
     AllocationGuardTestPlatform, SharedPtrEmplaceVtable, __shared_ptr_emplace, __shared_weak_count, allocator,
-    allocator_traits, default_delete, shared_ptr, unique_ptr,
+    allocator_traits, default_delete, unique_ptr,
 };
 use crate::lib::typeinfo::type_info;
 use crate::test_::common::streaming_helper::TestSourceStream;
@@ -58,12 +58,7 @@ impl allocator_traits<allocator<TestPlatform>> {
 
 #[inline]
 pub unsafe fn construct_at_test_platform(__location: *mut TestPlatform) -> *mut TestPlatform {
-    TestPlatform::construct(
-        __location,
-        unique_ptr::<TracingController, default_delete<TracingController>>::from_mutrtcvoid(std::ptr::null_mut::<
-            rt::c_void,
-        >()),
-    );
+    TestPlatform::construct(__location, unique_ptr::from_mutrtcvoid(ptr::null_mut()));
     __location
 }
 
@@ -89,21 +84,21 @@ impl __shared_ptr_emplace<TestPlatform> {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
         allocator_traits::<allocator<TestPlatform>>::construct_test_platform_ptr(
-            allocator::<TestPlatform> { _empty: 0, _of: std::marker::PhantomData },
+            allocator::<TestPlatform> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
         );
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_vtable_destroy(p0: *mut __shared_ptr_emplace<TestPlatform>) {
-    __shared_ptr_emplace::<TestPlatform>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable_delete(p0: *mut __shared_ptr_emplace<TestPlatform>) {
-    __shared_ptr_emplace::<TestPlatform>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<TestPlatform>) {
-    __shared_ptr_emplace::<TestPlatform>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TestPlatform>,
@@ -112,12 +107,12 @@ unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared_weak(p0: *mut __shared_ptr_emplace<TestPlatform>) {
-    __shared_ptr_emplace::<TestPlatform>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<TestPlatform>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<TestPlatform> {
             destroy: shared_ptr_emplace_vtable_destroy,
             delete: shared_ptr_emplace_vtable_delete,
@@ -127,28 +122,17 @@ pub static SHARED_PTR_EMPLACE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtab
         },
     },));
 
-impl shared_ptr<Platform> {
-    #[inline]
-    pub unsafe fn from_shared_ptr_test_platform(__r: *mut shared_ptr<TestPlatform>) -> Self {
-        let this =
-            Self { __ptr: &raw mut (*(*__r).__ptr).base.base, __cntrl: (*__r).__cntrl, _of: std::marker::PhantomData };
-        (*__r).__ptr = std::ptr::null_mut::<TestPlatform>();
-        (*__r).__cntrl = std::ptr::null_mut::<__shared_weak_count>();
-        this
-    }
-}
-
 impl rt::Destroy for unique_ptr<BackingStore, default_delete<BackingStore>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<BackingStore, default_delete<BackingStore>>) {
-        unique_ptr::<BackingStore, default_delete<BackingStore>>::destroy_6::<BackingStore>(this)
+        unique_ptr::destroy_6::<BackingStore>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<TestSourceStream, default_delete<TestSourceStream>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<TestSourceStream, default_delete<TestSourceStream>>) {
-        unique_ptr::<TestSourceStream, default_delete<TestSourceStream>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -162,5 +146,5 @@ pub unsafe fn make_unique(
 ) -> unique_ptr<Extension, default_delete<Extension>> {
     let p = rt::operator_new(size_of::<Extension>()) as *mut Extension;
     Extension::construct(p, name, source, dep_count, deps, source_length);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }

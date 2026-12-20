@@ -5,6 +5,7 @@
 //
 // From src/parsing/token.cc, src/parsing/token.h
 
+use std::ptr;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitField};
 use crate::src::base::bounds::is_in_range_token_value;
 use crate::src::common::globals::{LanguageMode, is_sloppy};
@@ -157,6 +158,7 @@ impl Token {
     /// Returns a string corresponding to the C++ token name
     /// (e.g. "kLessThan" for the token kLessThan).
     #[inline]
+    // DCHECK_GT(NumTokens, token);  // token is unsigned
     pub unsafe fn name(token: TokenValue) -> *const i8 { *(TOKEN_NAME.p() as *const *const i8).offset(token as isize) }
 
     #[inline]
@@ -265,8 +267,10 @@ impl Token {
 
     #[inline]
     pub unsafe fn binary_op_for_assignment(op: TokenValue) -> TokenValue {
+        rt::dcheck!(is_in_range_token_value(op, TokenValue::AssignNullish, TokenValue::AssignSub));
         let result =
             TokenValue::from_raw((op as i32 - TokenValue::AssignNullish as i32 + TokenValue::Nullish as i32) as u8);
+        rt::dcheck!(Self::is_binary_op(result));
         result
     }
 
@@ -293,6 +297,7 @@ impl Token {
     /// (.e., "<" for the token kLessThan) or nullptr if the token doesn't
     /// have a (unique) string (e.g. a Identifier).
     #[inline]
+    // DCHECK_GT(NumTokens, token);  // token is unsigned
     pub unsafe fn string(token: TokenValue) -> *const i8 {
         *(TOKEN_STRING.p() as *const *const i8).offset(token as isize)
     }
@@ -300,6 +305,7 @@ impl Token {
     /// Returns the precedence > 0 for binary and compare
     /// operators; returns 0 otherwise.
     #[inline]
+    // DCHECK_GT(NumTokens, token);  // token is unsigned
     pub unsafe fn precedence(token: TokenValue, accept_in: bool) -> i32 {
         *((&raw const (*TOKEN_PRECEDENCE.p())[0]).offset(accept_in as isize) as *const i8).offset(token as isize) as i32
     }
@@ -429,8 +435,8 @@ pub static TOKEN_NAME: rt::Const<[*const i8; TokenValue::NumTokens as usize]> = 
 ]);
 
 pub static TOKEN_STRING: rt::Const<[*const i8; TokenValue::NumTokens as usize]> = rt::Const::new([
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
+    ptr::null(),
     c".".as_ptr(),
     c"[".as_ptr(),
     c"?.".as_ptr(),
@@ -519,12 +525,12 @@ pub static TOKEN_STRING: rt::Const<[*const i8; TokenValue::NumTokens as usize]> 
     c"null".as_ptr(),
     c"true".as_ptr(),
     c"false".as_ptr(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
+    ptr::null(),
+    ptr::null(),
+    ptr::null(),
     c"super".as_ptr(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
     c"get".as_ptr(),
     c"set".as_ptr(),
     c"using".as_ptr(),
@@ -535,20 +541,20 @@ pub static TOKEN_STRING: rt::Const<[*const i8; TokenValue::NumTokens as usize]> 
     c"yield".as_ptr(),
     c"let".as_ptr(),
     c"static".as_ptr(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
+    ptr::null(),
     c"enum".as_ptr(),
     c"class".as_ptr(),
     c"const".as_ptr(),
     c"export".as_ptr(),
     c"extends".as_ptr(),
     c"import".as_ptr(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
     c"ILLEGAL".as_ptr(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
-    std::ptr::null::<i8>(),
+    ptr::null(),
+    ptr::null(),
+    ptr::null(),
+    ptr::null(),
 ]);
 
 pub static STRING_LENGTH: rt::Const<[u8; TokenValue::NumTokens as usize]> = rt::Const::new([

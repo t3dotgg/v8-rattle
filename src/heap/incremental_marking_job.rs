@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_callbacks::GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{Task, TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
@@ -29,6 +29,7 @@ use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::local_heap::SetCurrentLocalHeapScope;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::concurrent_marking::Construct;
 
@@ -49,11 +50,11 @@ impl IncrementalMarkingJob {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Mutex::destroy(&raw mut (*this).mutex);
-        <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).user_visible_task_runner);
+        shared_ptr::destroy(&raw mut (*this).user_visible_task_runner);
     }
 }
 
-rt::forward!(IncrementalMarkingJob as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(IncrementalMarkingJob as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -110,7 +111,7 @@ pub static INCREMENTAL_MARKING_JOB_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingJobTaskVtable {
             destroy: IncrementalMarkingJobTask::destroy,
             delete: |p0| unsafe {
@@ -123,7 +124,7 @@ pub static INCREMENTAL_MARKING_JOB_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(IncrementalMarkingJobTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: |p0| unsafe {
                 IncrementalMarkingJobTask::destroy(
@@ -187,7 +188,7 @@ impl IncrementalMarkingJob {
         }
         (*this).pending_task = true;
         (*this).scheduled_time = TimeTicks::now();
-        if V8_FLAGS.trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_value() {
             Isolate::print_with_timestamp(
                 Heap::isolate((*this).heap),
                 c"[IncrementalMarking] Job: Schedule\n".as_ptr(),
@@ -234,7 +235,7 @@ impl IncrementalMarkingJobTask {
                     GarbageCollector::MARK_COMPACTOR,
                     reason,
                 );
-            } else if V8_FLAGS.minor_ms.to_bool() && V8_FLAGS.concurrent_minor_ms_marking.to_bool() {
+            } else if V8_FLAGS.minor_ms.to_value() && V8_FLAGS.concurrent_minor_ms_marking.to_value() {
                 Heap::start_minor_ms_concurrent_marking_if_needed(heap);
             }
         }
@@ -242,7 +243,7 @@ impl IncrementalMarkingJobTask {
         // new task when starting incremental marking from a task.
         {
             let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).job).mutex));
-            if V8_FLAGS.trace_incremental_marking.to_bool() {
+            if V8_FLAGS.trace_incremental_marking.to_value() {
                 Isolate::print_with_timestamp(
                     Heap::isolate((*(*this).job).heap),
                     c"[IncrementalMarking] Job: Run\n".as_ptr(),
@@ -254,7 +255,7 @@ impl IncrementalMarkingJobTask {
         if IncrementalMarking::is_major_marking(incremental_marking) {
             IncrementalMarking::advance_and_finalize_if_complete(Heap::incremental_marking(heap));
             if IncrementalMarking::is_major_marking(incremental_marking) {
-                if V8_FLAGS.trace_incremental_marking.to_bool() {
+                if V8_FLAGS.trace_incremental_marking.to_value() {
                     Isolate::print_with_timestamp(
                         Self::isolate(this),
                         c"[IncrementalMarking] Using regular task based on flags\n".as_ptr(),
@@ -272,7 +273,8 @@ impl IncrementalMarkingJob {
         let mut current_time_to_task = optional::<TimeDelta>::new();
         if (*this).pending_task {
             let now = TimeTicks::now();
-            optional::<TimeDelta>::emplace(&raw mut current_time_to_task, &mut now.base.sub((*this).scheduled_time));
+            // DCHECK_GE(now, scheduled_time);
+            optional::emplace(&raw mut current_time_to_task, &mut now.base.sub((*this).scheduled_time));
         }
         current_time_to_task
     }

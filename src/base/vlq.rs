@@ -90,6 +90,7 @@ pub unsafe fn vlq_encode_unsigned_2(process_byte: impl Fn(u8) -> *mut u8 + Copy,
 #[inline]
 pub unsafe fn vlq_convert_to_unsigned(value: i32) -> u32 {
     // This wouldn't handle MIN_INT correctly if it ever encountered it.
+    rt::dcheck!(value != i32::MIN);
     let is_negative = value < 0;
     // Encode sign in least significant bit.
     let bits = ((if is_negative { value.wrapping_neg() } else { value } << 1) | is_negative as i32) as u32;
@@ -109,7 +110,7 @@ pub unsafe fn vlq_encode(process_byte: impl Fn(u8) -> *mut u8 + Copy, value: i32
 pub unsafe fn vlq_encode_unsigned_u8(data: *mut vector<u8, allocator<u8>>, value: u32) {
     vlq_encode_unsigned(
         move |value: u8| {
-            vector::<u8, allocator<u8>>::push_back_copy_4(data, value);
+            vector::push_back_copy(data, value);
         },
         value,
     );

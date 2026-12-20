@@ -4,6 +4,7 @@
 //
 // From test/unittests/wasm/run-wasm-js-unittest.cc
 
+use std::ptr;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
 use crate::lib::array::array;
@@ -79,7 +80,7 @@ use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check_le_2, check_lt};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strings::sn_print_f;
+use crate::src::base::strings::snprintf;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref, vector_of_with_size};
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::execution::isolate::Isolate;
@@ -133,28 +134,29 @@ impl PredictableInputValues {
 
 pub unsafe fn create_js_selector(sig: *mut FunctionSig, which: i32) -> ManuallyImportedJSFunction {
     let max_params: i32 = 11;
-    check_lt!(which, FunctionSig::parameter_count(sig) as i32, c"which < static_cast<int>(sig->parameter_count())");
     check_lt!(
-        FunctionSig::parameter_count(sig) as i32,
+        which,
+        FunctionSig::parameter_count_value_type(sig) as i32,
+        c"which < static_cast<int>(sig->parameter_count())"
+    );
+    check_lt!(
+        FunctionSig::parameter_count_value_type(sig) as i32,
         max_params,
         c"static_cast<int>(sig->parameter_count()) < kMaxParams"
     );
     rt::local!(source, array<i8, 256>);
     let param = (b'a' as i32).wrapping_add(which) as i8;
-    sn_print_f(
-        <span<i8>>::from_array_mut::<array<i8, 256>, 256>(source),
+    snprintf(
+        <span<i8>>::from_array_mut_i8(source),
         c"(function(%s) { return %c; })".as_ptr(),
         rt::va!(
-            *(CREATE_JS_SELECTOR_FORMALS.p() as *mut *const i8).add(FunctionSig::parameter_count(sig)),
+            *(CREATE_JS_SELECTOR_FORMALS.p() as *mut *const i8).add(FunctionSig::parameter_count_value_type(sig)),
             param as i32
         ),
     );
-    let js_function =
-        cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(
-                array::<i8, 256>::data_mut(source),
-            )))),
-        );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(array::<i8, 256>::data_mut_i8(source)))),
+    ));
     let import = ManuallyImportedJSFunction { sig: sig, js_function };
     import
 }
@@ -187,40 +189,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_Run_Int32Sub_jswrapped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                73,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                73,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                73,
-            ),
-            UniquePtrRunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest>,
-                    UniquePtrRunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest,
-                >::new_run_wasm_js_test_run_wasm_liftoff_run_int32_sub_jswrapped_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_Int32Sub_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 73), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 73), UniquePtrRunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_int32_sub_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -239,40 +208,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_INT32_SUB_JSWRAPPED_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_int32_sub_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_INT32_SUB_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_Int32Sub_jswrapped".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                73,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                73,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                73,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_int32_sub_jswrapped_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_Int32Sub_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 73), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 73), UniquePtrRunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_int32_sub_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -331,7 +267,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_INT32_SUB_JSWRAPPED_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunInt32SubJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -361,7 +297,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_INT32_SUB_JSWRAPPED_TEST_VTABL
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunInt32SubJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -390,7 +326,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT32_DIV_JSWRAPPED_TEST_TEST
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_float32_div_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT32_DIV_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_Float32Div_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest>, UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_float32_div_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_Float32Div_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_float32_div_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -409,7 +345,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT32_DIV_JSWRAPPED_TEST_TES
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_float32_div_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT32_DIV_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_Float32Div_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest>, UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_float32_div_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_Float32Div_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 81), UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_float32_div_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -473,7 +409,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT32_DIV_JSWRAPPED_TEST_VTAB
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunFloat32DivJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -503,7 +439,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT32_DIV_JSWRAPPED_TEST_VTA
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunFloat32DivJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -532,7 +468,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT64_ADD_JSWRAPPED_TEST_TEST
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_float64_add_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT64_ADD_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_Float64Add_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest>, UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_float64_add_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_Float64Add_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_float64_add_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -551,7 +487,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT64_ADD_JSWRAPPED_TEST_TES
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_float64_add_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT64_ADD_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_Float64Add_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest>, UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_float64_add_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_Float64Add_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 89), UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_float64_add_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -610,7 +546,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_FLOAT64_ADD_JSWRAPPED_TEST_VTAB
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunFloat64AddJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -640,7 +576,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_FLOAT64_ADD_JSWRAPPED_TEST_VTA
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunFloat64AddJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -669,7 +605,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_I32_POPCOUNT_JSWRAPPED_TEST_TES
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_i32_popcount_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_I32_POPCOUNT_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_I32Popcount_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), UniquePtrRunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest>, UniquePtrRunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_i32_popcount_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_I32Popcount_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), UniquePtrRunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_i32_popcount_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -688,7 +624,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_I32_POPCOUNT_JSWRAPPED_TEST_TE
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_i32_popcount_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_I32_POPCOUNT_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_I32Popcount_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), UniquePtrRunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest>, UniquePtrRunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_i32_popcount_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_I32Popcount_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 97), UniquePtrRunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_i32_popcount_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -698,9 +634,9 @@ pub unsafe fn run_wasm_run_i32_popcount_jswrapped(execution_tier: TestExecutionT
         r as *mut WasmRunnerBase,
         initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_I32_POPCNT as u8]),
     );
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 2.0, 9);
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 3.0, 11);
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 6.0, 0x3F);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 2.0, 9);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 3.0, 11);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 6.0, 0x3F);
 }
 
 impl RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest {
@@ -743,7 +679,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_I32_POPCOUNT_JSWRAPPED_TEST_VTA
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunI32PopcountJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -773,7 +709,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_I32_POPCOUNT_JSWRAPPED_TEST_VT
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunI32PopcountJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -802,7 +738,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_CALL_JS_ADD_JSWRAPPED_TEST_TEST
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_call_js_add_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_CALL_JS_ADD_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_CallJS_Add_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), UniquePtrRunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest>, UniquePtrRunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_call_js_add_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_CallJS_Add_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), UniquePtrRunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest>::new_run_wasm_js_test_run_wasm_liftoff_run_call_js_add_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -821,7 +757,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_CALL_JS_ADD_JSWRAPPED_TEST_TES
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_call_js_add_jswrapped_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_CALL_JS_ADD_JSWRAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_CallJS_Add_jswrapped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), UniquePtrRunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest>, UniquePtrRunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_call_js_add_jswrapped_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_CallJS_Add_jswrapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 106), UniquePtrRunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest>::new_run_wasm_js_test_run_wasm_turbofan_run_call_js_add_jswrapped_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -829,9 +765,9 @@ pub unsafe fn run_wasm_run_call_js_add_jswrapped(execution_tier: TestExecutionTi
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
     let source: *const i8 = c"(function(a) { return a + 99; })".as_ptr();
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(source)))),
-    );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(source))),
+    ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_i(), js_function };
     rt::object!(
         r = WasmRunner::<i32, i32>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import)
@@ -841,9 +777,9 @@ pub unsafe fn run_wasm_run_call_js_add_jswrapped(execution_tier: TestExecutionTi
         r as *mut WasmRunnerBase,
         initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_CALL_FUNCTION as u8, js_index as u8]),
     );
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 101.0, 2);
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 199.0, 100);
-    CommonWasmRunner::<i32, i32>::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, -666666801.0, -666666900);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 101.0, 2);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, 199.0, 100);
+    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<i32, i32>, -666666801.0, -666666900);
 }
 
 impl RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest {
@@ -886,7 +822,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_CALL_JS_ADD_JSWRAPPED_TEST_VTAB
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunCallJSAddJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -916,7 +852,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_CALL_JS_ADD_JSWRAPPED_TEST_VTA
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunCallJSAddJswrappedTest::destroy,
         delete: |p0| unsafe {
@@ -941,33 +877,31 @@ pub unsafe fn run_js_select_test(tier: TestExecutionTier, which: i32) {
         let mut import = create_js_selector(&raw mut sig, which);
         rt::object!(r = WasmRunner0::<()>::construct_manually_imported_js_function(tier, &mut &raw mut import));
         let js_index: u32 = 0;
-        let t =
-            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, ptr::null());
         {
             rt::scoped!(vector<u8, allocator<u8>>, code = vector::<u8, allocator<u8>>::new());
             for i in 0..num_params {
                 let mut buf: [u8; 9] = [
                     EXPR_F64_CONST as u8,
-                    bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 8) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 16) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 24) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 32) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 40) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 48) as u8,
-                    (bit_cast::<f64, usize>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 56) as u8,
+                    bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 8) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 16) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 24) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 32) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 40) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 48) as u8,
+                    (bit_cast::<usize, _>(&PredictableInputValues::arg_d(&raw mut inputs, i)) >> 56) as u8,
                 ];
                 for __i in 0..rt::len(&raw const buf) {
-                    vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+                    vector::push_back_copy(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
                 }
             }
             add_code!(&raw mut code, EXPR_CALL_FUNCTION as u8, js_index as u8);
-            let end = vector::<u8, allocator<u8>>::size(&raw const code);
-            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut code, 0);
+            let end = vector::size(&raw const code);
+            vector::push_back(&raw mut code, 0);
             WasmFunctionCompiler::build_vector(
                 t,
-                vector_of_with_size::<*mut u8, Vector<u8>>(vector::<u8, allocator<u8>>::data_mut(&raw mut code), end)
-                    .to_u8_vector(),
+                vector_of_with_size::<_, Vector<u8>>(vector::data_mut(&raw mut code), end).to_vector(),
             );
         }
         let expected = PredictableInputValues::arg_d(&raw mut inputs, which);
@@ -975,7 +909,7 @@ pub unsafe fn run_js_select_test(tier: TestExecutionTier, which: i32) {
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            ConstVector::<DirectHandle<Object>>::new(),
+            ConstVector::new(),
         );
     }
 }
@@ -995,7 +929,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_0_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect0Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1014,7 +948,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_0_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect0Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 158), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1060,7 +994,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT0_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect0TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect0Test::destroy,
         delete: |p0| unsafe {
@@ -1089,7 +1023,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT0_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect0TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect0Test::destroy,
         delete: |p0| unsafe {
@@ -1118,7 +1052,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_1_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect1Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1137,7 +1071,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_1_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect1Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 163), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1183,7 +1117,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT1_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect1TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect1Test::destroy,
         delete: |p0| unsafe {
@@ -1212,7 +1146,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT1_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect1TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect1Test::destroy,
         delete: |p0| unsafe {
@@ -1241,7 +1175,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_2_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect2Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1260,7 +1194,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_2_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect2Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 168), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1306,7 +1240,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT2_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect2TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect2Test::destroy,
         delete: |p0| unsafe {
@@ -1335,7 +1269,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT2_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect2TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect2Test::destroy,
         delete: |p0| unsafe {
@@ -1364,7 +1298,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_3_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect3Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1383,7 +1317,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_3_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect3Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 173)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 173), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1429,7 +1363,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT3_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect3TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect3Test::destroy,
         delete: |p0| unsafe {
@@ -1458,7 +1392,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT3_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect3TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect3Test::destroy,
         delete: |p0| unsafe {
@@ -1487,7 +1421,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_4_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect4Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1506,7 +1440,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_4_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect4Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 178), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1552,7 +1486,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT4_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect4TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect4Test::destroy,
         delete: |p0| unsafe {
@@ -1581,7 +1515,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT4_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect4TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect4Test::destroy,
         delete: |p0| unsafe {
@@ -1610,7 +1544,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_5_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_5_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect5Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect5Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect5Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1629,7 +1563,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_5_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_5_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect5Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect5Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 183), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect5Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1675,7 +1609,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT5_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect5TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect5Test::destroy,
         delete: |p0| unsafe {
@@ -1704,7 +1638,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT5_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect5TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect5Test::destroy,
         delete: |p0| unsafe {
@@ -1733,7 +1667,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_6_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_6_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect6Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect6Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_6_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect6Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1752,7 +1686,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_6_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_6_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect6Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect6Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_6_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 188), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect6Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1798,7 +1732,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT6_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect6TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect6Test::destroy,
         delete: |p0| unsafe {
@@ -1827,7 +1761,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT6_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect6TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect6Test::destroy,
         delete: |p0| unsafe {
@@ -1856,7 +1790,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_7_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelect7Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelect_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelect7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1875,7 +1809,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_7_TEST_TEST_INFO: rt
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelect7Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelect_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 193), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelect7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1921,7 +1855,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT7_TEST_VTABLE: rt::Con
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelect7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelect7TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelect7Test::destroy,
         delete: |p0| unsafe {
@@ -1950,7 +1884,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT7_TEST_VTABLE: rt::Co
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelect7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelect7TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelect7Test::destroy,
         delete: |p0| unsafe {
@@ -1973,8 +1907,7 @@ pub unsafe fn run_wasm_select_test(tier: TestExecutionTier, which: i32) {
         let mut types: [ValueType; 9] = [type_, type_, type_, type_, type_, type_, type_, type_, type_];
         let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
         rt::object!(r = WasmRunner0::<()>::construct(tier));
-        let t =
-            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, ptr::null());
         WasmFunctionCompiler::build(t, initializer_list::of(&[EXPR_LOCAL_GET as u8, which as u8]));
         let mut args: [DirectHandle<Object>; 8] = [
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -2015,10 +1948,7 @@ pub unsafe fn run_wasm_select_test(tier: TestExecutionTier, which: i32) {
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            ConstVector::<DirectHandle<Object>>::with_data(
-                &raw mut args as *const DirectHandle<Object>,
-                max_params as usize,
-            ),
+            ConstVector::with_data(&raw mut args as *const DirectHandle<Object>, max_params as usize),
         );
     }
 }
@@ -2038,7 +1968,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_0_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect0Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2057,7 +1987,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_0_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect0Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 228), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2103,7 +2033,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT0_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect0TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect0Test::destroy,
         delete: |p0| unsafe {
@@ -2132,7 +2062,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT0_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect0TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect0Test::destroy,
         delete: |p0| unsafe {
@@ -2161,7 +2091,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_1_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect1Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2180,7 +2110,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_1_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect1Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 233), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2226,7 +2156,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT1_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect1TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect1Test::destroy,
         delete: |p0| unsafe {
@@ -2255,7 +2185,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT1_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect1TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect1Test::destroy,
         delete: |p0| unsafe {
@@ -2284,7 +2214,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_2_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect2Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2303,7 +2233,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_2_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect2Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 238)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 238), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2349,7 +2279,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT2_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect2TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect2Test::destroy,
         delete: |p0| unsafe {
@@ -2378,7 +2308,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT2_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect2TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect2Test::destroy,
         delete: |p0| unsafe {
@@ -2407,7 +2337,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_3_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect3Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2426,7 +2356,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_3_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect3Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 243), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2472,7 +2402,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT3_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect3TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect3Test::destroy,
         delete: |p0| unsafe {
@@ -2501,7 +2431,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT3_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect3TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect3Test::destroy,
         delete: |p0| unsafe {
@@ -2530,7 +2460,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_4_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect4Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2549,7 +2479,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_4_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect4Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 248)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 248), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2595,7 +2525,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT4_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect4TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect4Test::destroy,
         delete: |p0| unsafe {
@@ -2624,7 +2554,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT4_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect4TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect4Test::destroy,
         delete: |p0| unsafe {
@@ -2653,7 +2583,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_5_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_5_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect5Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect5Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect5Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2672,7 +2602,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_5_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_5_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_5_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect5Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect5Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_5_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_5".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 253), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect5Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect5Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect5Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2718,7 +2648,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT5_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect5TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect5Test::destroy,
         delete: |p0| unsafe {
@@ -2747,7 +2677,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT5_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect5TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect5TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect5Test::destroy,
         delete: |p0| unsafe {
@@ -2776,7 +2706,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_6_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_6_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect6Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect6Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_6_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect6Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2795,7 +2725,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_6_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_6_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_6_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect6Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect6Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_6_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_6".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 258), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect6Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect6Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect6Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2841,7 +2771,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT6_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect6TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect6Test::destroy,
         delete: |p0| unsafe {
@@ -2870,7 +2800,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT6_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect6TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect6TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect6Test::destroy,
         delete: |p0| unsafe {
@@ -2899,7 +2829,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_7_TEST_TEST_INFO: r
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelect7Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelect_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelect7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2918,7 +2848,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_7_TEST_TEST_INFO: 
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelect7Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelect_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 263), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelect7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelect7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2964,7 +2894,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT7_TEST_VTABLE: rt::C
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelect7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelect7TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelect7Test::destroy,
         delete: |p0| unsafe {
@@ -2993,7 +2923,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT7_TEST_VTABLE: rt::
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelect7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelect7TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelect7Test::destroy,
         delete: |p0| unsafe {
@@ -3010,13 +2940,13 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT7_TEST_VTABLE: rt::
 pub unsafe fn run_wasm_select_align_test(tier: TestExecutionTier, num_args: i32, num_params: i32) {
     let mut inputs = PredictableInputValues::new(0x300);
     let isolate = WasmExecutionTestBase::init_isolate_once();
+    rt::dcheck!(num_args <= 10);
     let type_ = WASM_F64.to_value_type();
     let mut types: [ValueType; 11] = [type_, type_, type_, type_, type_, type_, type_, type_, type_, type_, type_];
     let sig = FunctionSig::new(1, num_params as usize, &raw mut types as *const ValueType);
     for which in 0..num_params {
         rt::object!(r = WasmRunner0::<()>::construct(tier));
-        let t =
-            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, ptr::null());
         WasmFunctionCompiler::build(t, initializer_list::of(&[EXPR_LOCAL_GET as u8, which as u8]));
         let mut args: [DirectHandle<Object>; 10] = [
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -3066,10 +2996,7 @@ pub unsafe fn run_wasm_select_align_test(tier: TestExecutionTier, num_args: i32,
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            ConstVector::<DirectHandle<Object>>::with_data(
-                &raw mut args as *const DirectHandle<Object>,
-                num_args as usize,
-            ),
+            ConstVector::with_data(&raw mut args as *const DirectHandle<Object>, num_args as usize),
         );
     }
 }
@@ -3089,7 +3016,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_0_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3108,40 +3035,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_0_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                303,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                303,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                303,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_0_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 303), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3190,7 +3084,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN0_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign0Test::destroy,
         delete: |p0| unsafe {
@@ -3220,7 +3114,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN0_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign0Test::destroy,
         delete: |p0| unsafe {
@@ -3249,7 +3143,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_1_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3268,40 +3162,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_1_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                309,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                309,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                309,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_1_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 309), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3350,7 +3211,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN1_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign1Test::destroy,
         delete: |p0| unsafe {
@@ -3380,7 +3241,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN1_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign1Test::destroy,
         delete: |p0| unsafe {
@@ -3409,7 +3270,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_2_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3428,40 +3289,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_2_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                315,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                315,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                315,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_2_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 315)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 315), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3510,7 +3338,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN2_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign2Test::destroy,
         delete: |p0| unsafe {
@@ -3540,7 +3368,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN2_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign2Test::destroy,
         delete: |p0| unsafe {
@@ -3569,7 +3397,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_3_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3588,40 +3416,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_3_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                321,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                321,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                321,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_3_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 321), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3670,7 +3465,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN3_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign3Test::destroy,
         delete: |p0| unsafe {
@@ -3700,7 +3495,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN3_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign3Test::destroy,
         delete: |p0| unsafe {
@@ -3729,7 +3524,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_4_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 327)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 327)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3748,40 +3543,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_4_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                327,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                327,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                327,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_4_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 327)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 327), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3830,7 +3592,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN4_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign4Test::destroy,
         delete: |p0| unsafe {
@@ -3860,7 +3622,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN4_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign4Test::destroy,
         delete: |p0| unsafe {
@@ -3889,7 +3651,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_7_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3908,40 +3670,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_7_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_7".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                333,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                333,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                333,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_7_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 333), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3991,7 +3720,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN7_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign7Test::destroy,
         delete: |p0| unsafe {
@@ -4021,7 +3750,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN7_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign7Test::destroy,
         delete: |p0| unsafe {
@@ -4050,7 +3779,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_8_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_8_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 340)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_8_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 340)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4069,40 +3798,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_8_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_8_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                340,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                340,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                340,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_8_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 340)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 340), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4153,7 +3849,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN8_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign8Test::destroy,
         delete: |p0| unsafe {
@@ -4183,7 +3879,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN8_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign8Test::destroy,
         delete: |p0| unsafe {
@@ -4212,7 +3908,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_9_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_9_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_9_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 348)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_9_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_9".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 348)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4231,40 +3927,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_9_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_9_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_9_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmTurbofan_Run_WASMSelectAlign_9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                348,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                348,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                348,
-            ),
-            UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test>,
-                    UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test,
-                >::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_9_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_9".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 348)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 348), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4315,7 +3978,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN9_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign9Test::destroy,
         delete: |p0| unsafe {
@@ -4345,7 +4008,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN9_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign9Test::destroy,
         delete: |p0| unsafe {
@@ -4374,40 +4037,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_10_TEST_TEST_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_10_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN_10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_Run_WASMSelectAlign_10".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                356,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                356,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                356,
-            ),
-            UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test>,
-                    UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test,
-                >(TestFactoryImpl::<
-                    RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test,
-                >::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_10_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_WASMSelectAlign_10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test>::new_run_wasm_js_test_run_wasm_liftoff_run_wasm_select_align_10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4426,7 +4056,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_10_TEST_TEST
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_10_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN_10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_10_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_WASMSelectAlign_10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 356), UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test>::new_run_wasm_js_test_run_wasm_turbofan_run_wasm_select_align_10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4478,7 +4108,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_WASM_SELECT_ALIGN10_TEST_VTABLE
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunWASMSelectAlign10Test::destroy,
         delete: |p0| unsafe {
@@ -4508,7 +4138,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_WASM_SELECT_ALIGN10_TEST_VTABL
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunWASMSelectAlign10Test::destroy,
         delete: |p0| unsafe {
@@ -4539,24 +4169,22 @@ pub unsafe fn run_js_select_align_test(tier: TestExecutionTier, num_args: i32, n
     for i in 0..num_params {
         let mut buf: [u8; 2] = [EXPR_LOCAL_GET as u8, i as u8];
         for __i in 0..rt::len(&raw const buf) {
-            vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
+            vector::push_back_copy(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
         }
     }
     let imported_js_index: u8 = 0;
     add_code!(&raw mut code, EXPR_CALL_FUNCTION as u8, imported_js_index);
-    let end = vector::<u8, allocator<u8>>::size(&raw const code);
-    vector::<u8, allocator<u8>>::push_back_move_3(&raw mut code, 0);
+    let end = vector::size(&raw const code);
+    vector::push_back(&raw mut code, 0);
     // Call different select JS functions.
     for which in 0..num_params {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut import = create_js_selector(&raw mut sig, which);
         rt::object!(r = WasmRunner0::<()>::construct_manually_imported_js_function(tier, &mut &raw mut import));
-        let t =
-            WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
+        let t = WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, &raw const sig, ptr::null());
         WasmFunctionCompiler::build_vector(
             t,
-            vector_of_with_size::<*mut u8, Vector<u8>>(vector::<u8, allocator<u8>>::data_mut(&raw mut code), end)
-                .to_u8_vector(),
+            vector_of_with_size::<_, Vector<u8>>(vector::data_mut(&raw mut code), end).to_vector(),
         );
         let mut args: [DirectHandle<Object>; 10] = [
             DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
@@ -4606,10 +4234,7 @@ pub unsafe fn run_js_select_align_test(tier: TestExecutionTier, num_args: i32, n
             r as *mut WasmRunnerBase,
             expected,
             WasmFunctionCompiler::function_index(t),
-            ConstVector::<DirectHandle<Object>>::with_data(
-                &raw mut args as *const DirectHandle<Object>,
-                num_args as usize,
-            ),
+            ConstVector::with_data(&raw mut args as *const DirectHandle<Object>, num_args as usize),
         );
     }
 }
@@ -4629,7 +4254,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_0_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4648,7 +4273,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_0_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_0_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_0_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_0_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_0".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 420), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4697,7 +4322,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN0_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign0Test::destroy,
         delete: |p0| unsafe {
@@ -4726,7 +4351,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN0_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign0Test::destroy,
         delete: |p0| unsafe {
@@ -4755,7 +4380,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_1_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4774,7 +4399,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_1_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_1_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_1_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 426), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4823,7 +4448,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN1_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign1Test::destroy,
         delete: |p0| unsafe {
@@ -4852,7 +4477,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN1_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign1Test::destroy,
         delete: |p0| unsafe {
@@ -4881,7 +4506,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_2_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 432)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 432)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4900,7 +4525,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_2_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_2_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 432)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_2_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 432)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 432), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4949,7 +4574,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN2_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign2Test::destroy,
         delete: |p0| unsafe {
@@ -4978,7 +4603,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN2_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign2Test::destroy,
         delete: |p0| unsafe {
@@ -5007,7 +4632,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_3_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5026,7 +4651,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_3_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_3_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_3_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 438)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 438), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5075,7 +4700,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN3_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign3Test::destroy,
         delete: |p0| unsafe {
@@ -5104,7 +4729,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN3_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign3Test::destroy,
         delete: |p0| unsafe {
@@ -5133,7 +4758,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_4_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5152,7 +4777,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_4_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_4_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_4_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_4_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_4".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 444)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 444), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5201,7 +4826,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN4_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign4Test::destroy,
         delete: |p0| unsafe {
@@ -5230,7 +4855,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN4_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign4Test::destroy,
         delete: |p0| unsafe {
@@ -5259,7 +4884,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_7_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5278,7 +4903,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_7_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_7_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_7_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_7_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_7".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 450), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5329,7 +4954,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN7_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign7Test::destroy,
         delete: |p0| unsafe {
@@ -5358,7 +4983,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN7_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign7Test::destroy,
         delete: |p0| unsafe {
@@ -5387,7 +5012,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_8_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_8_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_8_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5406,7 +5031,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_8_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_8_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_8_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_8_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_8".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 458), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5457,7 +5082,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN8_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign8Test::destroy,
         delete: |p0| unsafe {
@@ -5486,7 +5111,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN8_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign8Test::destroy,
         delete: |p0| unsafe {
@@ -5515,7 +5140,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_9_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_9_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_9_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_9_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_9".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5534,7 +5159,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_9_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_9_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_9_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_9_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_9".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 466)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 466), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5585,7 +5210,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN9_TEST_VTABLE: r
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign9Test::destroy,
         delete: |p0| unsafe {
@@ -5614,7 +5239,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN9_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign9Test::destroy,
         delete: |p0| unsafe {
@@ -5643,7 +5268,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_10_TEST_TEST_IN
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_10_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN_10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test>, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_10_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_JSSelectAlign_10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test>::new_run_wasm_js_test_run_wasm_liftoff_run_js_select_align_10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5662,7 +5287,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_10_TEST_TEST_I
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_10_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN_10_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test>, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_10_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_JSSelectAlign_10".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 474), UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test>::new_run_wasm_js_test_run_wasm_turbofan_run_js_select_align_10_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5713,7 +5338,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_JS_SELECT_ALIGN10_TEST_VTABLE: 
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10TestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunJSSelectAlign10Test::destroy,
         delete: |p0| unsafe {
@@ -5742,7 +5367,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_JS_SELECT_ALIGN10_TEST_VTABLE:
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10TestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunJSSelectAlign10Test::destroy,
         delete: |p0| unsafe {
@@ -5766,9 +5391,9 @@ pub unsafe fn run_picker_test(tier: TestExecutionTier, indirect: bool) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
     let source: *const i8 = c"(function(a,b,c) { if(c)return a; return b; })".as_ptr();
-    let js_function = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
-        Utils::open_direct_handle_function(Local::<Function>::deref(&Local::<Function>::cast(compile_run(source)))),
-    );
+    let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
+        Local::deref(&Local::<Function>::cast(compile_run(source))),
+    ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_iii(), js_function };
     rt::object!(r = WasmRunner::<i32, i32>::construct_manually_imported_js_function(tier, &mut &raw mut import));
     let js_index: u32 = 0;
@@ -5846,7 +5471,7 @@ pub unsafe fn run_picker_test(tier: TestExecutionTier, indirect: bool) {
         r as *mut WasmRunnerBase,
         left as f64,
         WasmFunctionCompiler::function_index(rc_fn),
-        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args_left).to_object_direct_handle_vector(),
+        vector_of_array_ref(&raw mut args_left).to_vector(),
     );
     let mut args_right: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_number(
         FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.0),
@@ -5855,7 +5480,7 @@ pub unsafe fn run_picker_test(tier: TestExecutionTier, indirect: bool) {
         r as *mut WasmRunnerBase,
         right as f64,
         WasmFunctionCompiler::function_index(rc_fn),
-        vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args_right).to_object_direct_handle_vector(),
+        vector_of_array_ref(&raw mut args_right).to_vector(),
     );
 }
 
@@ -5876,42 +5501,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_RETURN_CALL_IMPORTED_FUNCTION_T
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_liftoff_run_return_call_imported_function_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_RETURN_CALL_IMPORTED_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RunWasmLiftoff_Run_ReturnCallImportedFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                531,
-            ))
-            .0,
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                531,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
-                531,
-            ),
-            UniquePtrRunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest>,
-                        UniquePtrRunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest,
-                    >(TestFactoryImpl::<
-                        RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest,
-                    >::new_run_wasm_js_test_run_wasm_liftoff_run_return_call_imported_function_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_Run_ReturnCallImportedFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), UniquePtrRunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest>(TestFactoryImpl::<RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest>::new_run_wasm_js_test_run_wasm_liftoff_run_return_call_imported_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5933,7 +5523,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_RETURN_CALL_IMPORTED_FUNCTION_
 
 pub unsafe fn start_run_wasm_js_test_run_wasm_turbofan_run_return_call_imported_function_test_test_info() {
     *RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_RETURN_CALL_IMPORTED_FUNCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_ReturnCallImportedFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), UniquePtrRunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest>, UniquePtrRunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest>::new_run_wasm_js_test_run_wasm_turbofan_run_return_call_imported_function_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_Run_ReturnCallImportedFunction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(), 531), UniquePtrRunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest>(TestFactoryImpl::<RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest>::new_run_wasm_js_test_run_wasm_turbofan_run_return_call_imported_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5982,7 +5572,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_LIFTOFF_RUN_RETURN_CALL_IMPORTED_FUNCTION_T
     rt::VTable<RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTestVtable {
         destroy: RunWasmJsTestRunWasmLiftoffRunReturnCallImportedFunctionTest::destroy,
         delete: |p0| unsafe {
@@ -6013,7 +5603,7 @@ pub static RUN_WASM_JS_TEST_RUN_WASM_TURBOFAN_RUN_RETURN_CALL_IMPORTED_FUNCTION_
     rt::VTable<RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTestVtable {
         destroy: RunWasmJsTestRunWasmTurbofanRunReturnCallImportedFunctionTest::destroy,
         delete: |p0| unsafe {

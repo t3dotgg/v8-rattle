@@ -38,7 +38,7 @@ unsafe extern "C" fn gc_extension_vtable_get_native_function_template(
 
 pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCExtensionVtable {
         destroy: gc_extension_vtable_destroy,
         delete: gc_extension_vtable_delete,
@@ -62,7 +62,7 @@ unsafe extern "C" fn async_gc_vtable_run(p0: *mut Task) {
 pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<TaskVtable>)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AsyncGCVtable {
             destroy: AsyncGC::destroy,
             delete: |p0| unsafe {
@@ -75,7 +75,7 @@ pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<Tas
     },
     rt::VTable {
         offset_to_top: -(offset_of!(AsyncGC, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: async_gc_vtable_destroy,
             delete: async_gc_vtable_delete,
@@ -93,12 +93,12 @@ impl GCExtension {
         FunctionTemplate::make(
             isolate,
             Some(Self::gc_c),
-            Local::<Data>::from_local_value(Local::<Value>::new()),
-            Local::<Signature>::new(),
+            Local::<Data>::from_local_value(Local::new()),
+            Local::new(),
             0,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
-            std::ptr::null::<CFunction>(),
+            ptr::null(),
             0,
             0,
             0,
@@ -120,7 +120,7 @@ impl GCExtension {
         if {
             rt::temp!(t, Maybe<GCOptions>);
             parse(t.p(), isolate, info);
-            !Maybe::<GCOptions>::to_ptr_2(t.live(), &raw mut options)
+            !Maybe::to_ptr_2(t.live(), &raw mut options)
         } {
             // Parsing ran into an exception. Just bail out without GC in this case.
             return;
@@ -131,12 +131,11 @@ impl GCExtension {
             }
             ExecutionType::Async => {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let resolver = MaybeLocal::<PromiseResolver>::to_local_checked(&mut PromiseResolver::make(
-                    Isolate::get_current_context(isolate),
-                ));
-                ReturnValue::<Value>::set_local::<Promise>(
+                let resolver =
+                    MaybeLocal::to_local_checked(&mut PromiseResolver::make(Isolate::get_current_context(isolate)));
+                ReturnValue::set_local(
                     &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                    PromiseResolver::get_promise(Local::<PromiseResolver>::arrow(&raw const resolver)),
+                    PromiseResolver::get_promise(Local::arrow(&raw const resolver)),
                 );
                 rt::scoped!(
                     shared_ptr<TaskRunner>,

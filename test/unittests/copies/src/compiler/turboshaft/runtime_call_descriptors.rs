@@ -4,60 +4,13 @@
 //
 // From src/compiler/turboshaft/runtime-call-descriptors.h
 
-use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
-use crate::src::compiler::js_operator::JSWasmCallParameters;
-use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
-use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag0};
 use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V};
-use crate::src::compiler::turboshaft::operations::TSCallDescriptor;
-use crate::src::compiler::turboshaft::runtime_call_descriptors::{
-    RuntimeDescriptor, ThrowTypeError, ThrowTypeErrorArguments,
-};
+use crate::src::compiler::turboshaft::runtime_call_descriptors::ThrowTypeErrorArguments;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::zone::zone::Zone;
-
-impl RuntimeDescriptor<ThrowTypeError> {
-    #[inline]
-    pub unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        let descriptor = Linkage::get_runtime_call_descriptor(
-            zone,
-            ThrowTypeError::FUNCTION,
-            actual_argument_count as i32,
-            ThrowTypeError::PROPERTIES,
-            <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if ThrowTypeError::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
-                    CallDescriptorFlag::NeedsFrameState
-                } else {
-                    CallDescriptorFlag::NoFlags
-                },
-            ),
-            LazyDeoptOnThrow::new(false),
-        );
-        let can_throw: CanThrow =
-            if bitand_4::<OperatorProperty, u8>(ThrowTypeError::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                CanThrow::new(false)
-            } else {
-                CanThrow::new(true)
-            };
-        TSCallDescriptor::create(
-            descriptor,
-            can_throw,
-            lazy_deopt_on_throw,
-            zone,
-            std::ptr::null::<JSWasmCallParameters>(),
-        )
-    }
-}
 
 impl ThrowTypeErrorArguments {
     #[inline]
@@ -68,7 +21,7 @@ impl ThrowTypeErrorArguments {
         p3: bool,
         p4: IndexTag0,
     ) {
-        <SmallVector<OpIndex, 8>>::push_back(args, arg.base);
+        SmallVector::push_back(args, arg.base);
         Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
     }
 
@@ -86,7 +39,7 @@ impl ThrowTypeErrorArguments {
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
         if arg.base.has_value() {
-            <SmallVector<OpIndex, 8>>::push_back(args, arg.value().base);
+            SmallVector::push_back(args, arg.value().base);
             Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
         } else {
             Self::collect_arguments_3(this, args, true, IndexTag::<2> { _empty: 0 });
@@ -107,7 +60,7 @@ impl ThrowTypeErrorArguments {
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
         if arg.base.has_value() {
-            <SmallVector<OpIndex, 8>>::push_back(args, arg.value().base);
+            SmallVector::push_back(args, arg.value().base);
             Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
         } else {
             Self::collect_arguments_4(this, args, true, IndexTag::<3> { _empty: 0 });
@@ -128,7 +81,7 @@ impl ThrowTypeErrorArguments {
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
         if arg.base.has_value() {
-            <SmallVector<OpIndex, 8>>::push_back(args, arg.value().base);
+            SmallVector::push_back(args, arg.value().base);
         }
     }
 }

@@ -4,6 +4,7 @@
 //
 // From src/torque/declarable.h
 
+use std::marker::PhantomData;
 use crate::lib::optional::OptionalTypeConstraint;
 use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapCallable, UnorderedMapType};
@@ -48,6 +49,7 @@ impl GenericDeclarable<*const Type, *mut GenericTypeDeclaration> {
         (*this).specializations = UnorderedMapType::new();
 
         (*this).constraints = OptionalTypeConstraint::new();
+        // DCHECK(!generic_declaration->generic_parameters.empty());
     }
 }
 
@@ -90,6 +92,7 @@ impl GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> {
         (*this).specializations = UnorderedMapCallable::new();
 
         (*this).constraints = OptionalTypeConstraint::new();
+        // DCHECK(!generic_declaration->generic_parameters.empty());
     }
 }
 
@@ -124,7 +127,7 @@ pub static GENERIC_DECLARABLE_TYPE_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         type_name: |p0| unsafe { Declarable::type_name(p0 as *const Declarable) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));
 
@@ -147,6 +150,6 @@ pub static GENERIC_DECLARABLE_CALLABLE_VTABLE: rt::Const<(
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         type_name: |p0| unsafe { Declarable::type_name(p0 as *const Declarable) },
-        _of: std::marker::PhantomData,
+        _of: PhantomData,
     },
 },));

@@ -4,12 +4,13 @@
 //
 // From test/unittests/heap/cppgc/marking-visitor-unittest.cc
 
+use std::ptr;
 use crate::include::cppgc::allocation::{
     AllocationDispatcher, CanContainMixins, ConstructWithCallback, New, make_garbage_collected,
     make_garbage_collected_3, make_garbage_collected_allocation_handle,
 };
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
-use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::gc_info::GCInfoTrait;
 use crate::include::cppgc::internal::pointer_policies::{
     DijkstraWriteBarrierPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
@@ -93,9 +94,9 @@ impl MarkingVisitorTest {
             rt::temp!(t, shared_ptr<TestPlatform>);
             let p = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
             *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base);
-            make_unique_8::<HeapBase, *mut Platform, MarkingConfig, Marker>(
+            make_unique_8::<Marker, _, _, _>(
                 p as *mut HeapBase,
-                &raw mut (*(*t.live()).get()).base.base,
+                (*t.live()).get() as *mut Platform,
                 MarkingConfig::default(),
             )
         };
@@ -106,7 +107,7 @@ impl MarkingVisitorTest {
     pub unsafe fn destroy(this: *mut Self) {
         *(this as *mut *const rt::Table) = rt::table!(MARKING_VISITOR_TEST_VTABLE);
         MarkerBase::clear_all_worklists_for_testing((*this).marker.arrow() as *mut MarkerBase);
-        unique_ptr::<Marker, default_delete<Marker>>::destroy::<(), (), ()>(&raw mut (*this).marker);
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).marker);
         TestWithHeap::destroy(this as *mut TestWithHeap);
     }
 
@@ -128,7 +129,7 @@ pub struct MarkingVisitorTestVtable {
 pub static MARKING_VISITOR_TEST_VTABLE: rt::Const<(rt::VTable<MarkingVisitorTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MarkingVisitorTestVtable {
             destroy: MarkingVisitorTest::destroy,
             delete: |p0| unsafe {
@@ -171,7 +172,7 @@ pub struct MixinVtable {
 
 pub static MIXIN_VTABLE: rt::Const<(rt::VTable<MixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MixinVtable {
         trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
     },
@@ -207,7 +208,7 @@ pub struct GCedWithMixinVtable {
 
 pub static G_CED_WITH_MIXIN_VTABLE: rt::Const<(rt::VTable<GCedWithMixinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedWithMixinVtable { trace: GCedWithMixin::trace },
 },));
 
@@ -296,7 +297,7 @@ impl rt::Destroy for TestMarkingVisitor {
 pub static TEST_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<TestMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestMarkingVisitorVtable {
             destroy: TestMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -383,7 +384,7 @@ impl rt::Destroy for TestRootMarkingVisitor {
 pub static TEST_ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<TestRootMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestRootMarkingVisitorVtable {
             destroy: TestRootMarkingVisitor::destroy,
             delete: |p0| unsafe {
@@ -409,7 +410,7 @@ impl MarkingVisitorTestMarkedBytesAreInitiallyZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
+            EqHelper::compare::<u32, _>(
                 &raw mut gtest_ar,
                 c"0u".as_ptr(),
                 c"GetMarker()->MutatorMarkingStateForTesting().marked_bytes()".as_ptr(),
@@ -443,7 +444,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkedBytesAreInitiallyZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 71), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 71), UniquePtrMarkingVisitorTestMarkedBytesAreInitiallyZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkedBytesAreInitiallyZeroTest>, UniquePtrMarkingVisitorTestMarkedBytesAreInitiallyZeroTest>(TestFactoryImpl::<MarkingVisitorTestMarkedBytesAreInitiallyZeroTest>::new_marking_visitor_test_marked_bytes_are_initially_zero_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkedBytesAreInitiallyZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 71), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 71), UniquePtrMarkingVisitorTestMarkedBytesAreInitiallyZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkedBytesAreInitiallyZeroTest>(TestFactoryImpl::<MarkingVisitorTestMarkedBytesAreInitiallyZeroTest>::new_marking_visitor_test_marked_bytes_are_initially_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -473,7 +474,7 @@ pub static MARKING_VISITOR_TEST_MARKED_BYTES_ARE_INITIALLY_ZERO_TEST_VTABLE: rt:
     rt::VTable<MarkingVisitorTestMarkedBytesAreInitiallyZeroTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkedBytesAreInitiallyZeroTestVtable {
         destroy: MarkingVisitorTestMarkedBytesAreInitiallyZeroTest::destroy,
         delete: |p0| unsafe {
@@ -498,9 +499,7 @@ pub struct MarkingVisitorTestMarkMemberTest {
 impl MarkingVisitorTestMarkMemberTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, object = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected_allocation_handle::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))));
-        let header = HeapObjectHeader::from_object_mut(
-            <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(object) as *mut rt::c_void,
-        );
+        let header = HeapObjectHeader::from_object_mut(BasicMember::to_ptr(object) as *mut rt::c_void);
         rt::object!(
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
@@ -508,7 +507,7 @@ impl MarkingVisitorTestMarkMemberTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -526,7 +525,7 @@ impl MarkingVisitorTestMarkMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         83,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -541,12 +540,12 @@ impl MarkingVisitorTestMarkMemberTest {
                 }
             }
         }
-        Visitor::trace::<GCed>(&raw mut (*visitor).base.base.base.base, object);
+        Visitor::trace(&raw mut (*visitor).base.base.base.base, object);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -564,7 +563,7 @@ impl MarkingVisitorTestMarkMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         87,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -587,12 +586,12 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_TEST_TEST_INFO: rt::Late<*mut TestIn
 pub unsafe fn start_marking_visitor_test_mark_member_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_MEMBER_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MarkMember".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -610,10 +609,7 @@ pub unsafe fn start_marking_visitor_test_mark_member_test_test_info() {
                 77,
             ),
             UniquePtrMarkingVisitorTestMarkMemberTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingVisitorTestMarkMemberTest>,
-                    UniquePtrMarkingVisitorTestMarkMemberTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkMemberTest>(
                     TestFactoryImpl::<MarkingVisitorTestMarkMemberTest>::new_marking_visitor_test_mark_member_test(),
                 ))
                 .0,
@@ -649,7 +645,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingVisitorTestMarkMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkMemberTestVtable {
         destroy: MarkingVisitorTestMarkMemberTest::destroy,
         delete: |p0| unsafe {
@@ -685,7 +681,7 @@ impl MarkingVisitorTestMarkMemberMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -703,7 +699,7 @@ impl MarkingVisitorTestMarkMemberMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         98,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -718,12 +714,12 @@ impl MarkingVisitorTestMarkMemberMixinTest {
                 }
             }
         }
-        Visitor::trace_2::<Mixin>(&raw mut (*visitor).base.base.base.base, mixin);
+        Visitor::trace_2(&raw mut (*visitor).base.base.base.base, mixin);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -741,7 +737,7 @@ impl MarkingVisitorTestMarkMemberMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         102,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -763,7 +759,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_marking_visitor_test_mark_member_mixin_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkMemberMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 90), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 90), UniquePtrMarkingVisitorTestMarkMemberMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkMemberMixinTest>, UniquePtrMarkingVisitorTestMarkMemberMixinTest>(TestFactoryImpl::<MarkingVisitorTestMarkMemberMixinTest>::new_marking_visitor_test_mark_member_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkMemberMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 90), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 90), UniquePtrMarkingVisitorTestMarkMemberMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkMemberMixinTest>(TestFactoryImpl::<MarkingVisitorTestMarkMemberMixinTest>::new_marking_visitor_test_mark_member_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -793,7 +789,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingVisitorTestMarkMemberMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkMemberMixinTestVtable {
         destroy: MarkingVisitorTestMarkMemberMixinTest::destroy,
         delete: |p0| unsafe {
@@ -825,9 +821,7 @@ impl MarkingVisitorTestMarkPersistentTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_613_VALUE.p() })
             )
         );
-        let header = HeapObjectHeader::from_object_mut(BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(
-            object,
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(object) as *mut rt::c_void);
         rt::object!(
             visitor =
                 TestRootMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
@@ -836,7 +830,7 @@ impl MarkingVisitorTestMarkPersistentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -854,7 +848,7 @@ impl MarkingVisitorTestMarkPersistentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         111,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -869,12 +863,12 @@ impl MarkingVisitorTestMarkPersistentTest {
                 }
             }
         }
-        RootVisitor::trace::<GCed>(&raw mut (*visitor).base.base.base, object);
+        RootVisitor::trace(&raw mut (*visitor).base.base.base, object);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -892,7 +886,7 @@ impl MarkingVisitorTestMarkPersistentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         115,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -914,7 +908,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_marking_visitor_test_mark_persistent_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_PERSISTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 105), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 105), UniquePtrMarkingVisitorTestMarkPersistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkPersistentTest>, UniquePtrMarkingVisitorTestMarkPersistentTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentTest>::new_marking_visitor_test_mark_persistent_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 105), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 105), UniquePtrMarkingVisitorTestMarkPersistentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkPersistentTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentTest>::new_marking_visitor_test_mark_persistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -944,7 +938,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingVisitorTestMarkPersistentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkPersistentTestVtable {
         destroy: MarkingVisitorTestMarkPersistentTest::destroy,
         delete: |p0| unsafe {
@@ -986,7 +980,7 @@ impl MarkingVisitorTestMarkPersistentMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1004,7 +998,7 @@ impl MarkingVisitorTestMarkPersistentMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         126,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1019,12 +1013,12 @@ impl MarkingVisitorTestMarkPersistentMixinTest {
                 }
             }
         }
-        RootVisitor::trace_basic_persistent::<Mixin>(&raw mut (*visitor).base.base.base, mixin);
+        RootVisitor::trace_basic_persistent(&raw mut (*visitor).base.base.base, mixin);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -1042,7 +1036,7 @@ impl MarkingVisitorTestMarkPersistentMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         130,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1064,7 +1058,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_marking_visitor_test_mark_persistent_mixin_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistentMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 118), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 118), UniquePtrMarkingVisitorTestMarkPersistentMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkPersistentMixinTest>, UniquePtrMarkingVisitorTestMarkPersistentMixinTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentMixinTest>::new_marking_visitor_test_mark_persistent_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistentMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 118), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 118), UniquePtrMarkingVisitorTestMarkPersistentMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkPersistentMixinTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentMixinTest>::new_marking_visitor_test_mark_persistent_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1094,7 +1088,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingVisitorTestMarkPersistentMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkPersistentMixinTestVtable {
         destroy: MarkingVisitorTestMarkPersistentMixinTest::destroy,
         delete: |p0| unsafe {
@@ -1119,9 +1113,7 @@ pub struct MarkingVisitorTestDontMarkWeakMemberTest {
 impl MarkingVisitorTestDontMarkWeakMemberTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, object = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected_allocation_handle::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))));
-        let header = HeapObjectHeader::from_object_mut(
-            <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(object) as *mut rt::c_void,
-        );
+        let header = HeapObjectHeader::from_object_mut(BasicMember::to_ptr(object) as *mut rt::c_void);
         rt::object!(
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
@@ -1129,7 +1121,7 @@ impl MarkingVisitorTestDontMarkWeakMemberTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1147,7 +1139,7 @@ impl MarkingVisitorTestDontMarkWeakMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         141,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1167,7 +1159,7 @@ impl MarkingVisitorTestDontMarkWeakMemberTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1185,7 +1177,7 @@ impl MarkingVisitorTestDontMarkWeakMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         145,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1207,7 +1199,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_member_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMember".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 135), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 135), UniquePtrMarkingVisitorTestDontMarkWeakMemberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestDontMarkWeakMemberTest>, UniquePtrMarkingVisitorTestDontMarkWeakMemberTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberTest>::new_marking_visitor_test_dont_mark_weak_member_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMember".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 135), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 135), UniquePtrMarkingVisitorTestDontMarkWeakMemberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakMemberTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberTest>::new_marking_visitor_test_dont_mark_weak_member_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1238,7 +1230,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_TEST_VTABLE: rt::Const<(
     rt::VTable<MarkingVisitorTestDontMarkWeakMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakMemberTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakMemberTest::destroy,
         delete: |p0| unsafe {
@@ -1274,7 +1266,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1292,7 +1284,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         156,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1312,7 +1304,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1330,7 +1322,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         160,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1353,7 +1345,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_member_mixin_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMemberMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 148), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 148), UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestDontMarkWeakMemberMixinTest>, UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberMixinTest>::new_marking_visitor_test_dont_mark_weak_member_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMemberMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 148), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 148), UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberMixinTest>::new_marking_visitor_test_dont_mark_weak_member_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1383,7 +1375,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_TEST_VTABLE: rt::Con
     rt::VTable<MarkingVisitorTestDontMarkWeakMemberMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakMemberMixinTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakMemberMixinTest::destroy,
         delete: |p0| unsafe {
@@ -1415,9 +1407,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentTest {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() })
             )
         );
-        let header = HeapObjectHeader::from_object_mut(BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(
-            object,
-        ) as *mut rt::c_void);
+        let header = HeapObjectHeader::from_object_mut(BasicPersistent::to_ptr(object) as *mut rt::c_void);
         rt::object!(
             visitor =
                 TestRootMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
@@ -1426,7 +1416,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1444,7 +1434,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         170,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1464,7 +1454,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1482,7 +1472,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         174,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1504,7 +1494,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_persistent_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakPersistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 163), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 163), UniquePtrMarkingVisitorTestDontMarkWeakPersistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestDontMarkWeakPersistentTest>, UniquePtrMarkingVisitorTestDontMarkWeakPersistentTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakPersistentTest>::new_marking_visitor_test_dont_mark_weak_persistent_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakPersistent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 163), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 163), UniquePtrMarkingVisitorTestDontMarkWeakPersistentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakPersistentTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakPersistentTest>::new_marking_visitor_test_dont_mark_weak_persistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1534,7 +1524,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_TEST_VTABLE: rt::Const
     rt::VTable<MarkingVisitorTestDontMarkWeakPersistentTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakPersistentTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakPersistentTest::destroy,
         delete: |p0| unsafe {
@@ -1576,7 +1566,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1594,7 +1584,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         185,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1614,7 +1604,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentMixinTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1632,7 +1622,7 @@ impl MarkingVisitorTestDontMarkWeakPersistentMixinTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         189,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1655,7 +1645,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_MIXIN_TEST_TEST_INFO: 
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_persistent_mixin_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_MIXIN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakPersistentMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 177), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 177), UniquePtrMarkingVisitorTestDontMarkWeakPersistentMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestDontMarkWeakPersistentMixinTest>, UniquePtrMarkingVisitorTestDontMarkWeakPersistentMixinTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakPersistentMixinTest>::new_marking_visitor_test_dont_mark_weak_persistent_mixin_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakPersistentMixin".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 177), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 177), UniquePtrMarkingVisitorTestDontMarkWeakPersistentMixinTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakPersistentMixinTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakPersistentMixinTest>::new_marking_visitor_test_dont_mark_weak_persistent_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1685,7 +1675,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_PERSISTENT_MIXIN_TEST_VTABLE: rt:
     rt::VTable<MarkingVisitorTestDontMarkWeakPersistentMixinTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakPersistentMixinTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakPersistentMixinTest::destroy,
         delete: |p0| unsafe {
@@ -1758,7 +1748,7 @@ pub struct MixinWithInConstructionCallbackVtable {
 pub static MIXIN_WITH_IN_CONSTRUCTION_CALLBACK_VTABLE: rt::Const<(rt::VTable<MixinWithInConstructionCallbackVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MixinWithInConstructionCallbackVtable {
             trace: |p0, p1| unsafe { GarbageCollectedMixin::trace(p0 as *const GarbageCollectedMixin, p1) },
         },
@@ -1780,7 +1770,7 @@ impl GCedWithMixinWithInConstructionCallback {
     where
         Callback: Call,
     {
-        MixinWithInConstructionCallback::construct::<Callback>(this as *mut MixinWithInConstructionCallback, callback);
+        MixinWithInConstructionCallback::construct(this as *mut MixinWithInConstructionCallback, callback);
         (*this).base.base.vptr = rt::table!(G_CED_WITH_MIXIN_WITH_IN_CONSTRUCTION_CALLBACK_VTABLE);
     }
 
@@ -1798,7 +1788,7 @@ pub static G_CED_WITH_MIXIN_WITH_IN_CONSTRUCTION_CALLBACK_VTABLE: rt::Const<(
     rt::VTable<GCedWithMixinWithInConstructionCallbackVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCedWithMixinWithInConstructionCallbackVtable { trace: GCedWithMixinWithInConstructionCallback::trace },
 },));
 
@@ -1824,9 +1814,9 @@ impl MarkingVisitorTestMarkMemberInConstructionTest {
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestMarkMemberInConstructionTestTestBodyClosure,
             GCedWithInConstructionCallback,
-            MarkingVisitorTestMarkMemberInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestMarkMemberInConstructionTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -1837,7 +1827,7 @@ impl MarkingVisitorTestMarkMemberInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -1858,7 +1848,7 @@ impl MarkingVisitorTestMarkMemberInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         236,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1877,7 +1867,7 @@ impl MarkingVisitorTestMarkMemberInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -1895,7 +1885,7 @@ impl MarkingVisitorTestMarkMemberInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         237,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1918,7 +1908,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_IN_CONSTRUCTION_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_marking_visitor_test_mark_member_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_MEMBER_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkMemberInConstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 225), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 225), UniquePtrMarkingVisitorTestMarkMemberInConstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkMemberInConstructionTest>, UniquePtrMarkingVisitorTestMarkMemberInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkMemberInConstructionTest>::new_marking_visitor_test_mark_member_in_construction_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkMemberInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 225), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 225), UniquePtrMarkingVisitorTestMarkMemberInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkMemberInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkMemberInConstructionTest>::new_marking_visitor_test_mark_member_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1932,7 +1922,7 @@ impl MarkingVisitorTestMarkMemberInConstructionTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithInConstructionCallback) {
         rt::local!(BasicMember<GCedWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>, object = <BasicMember<GCedWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
-        Visitor::trace::<GCedWithInConstructionCallback>(&raw mut (*(*this).visitor).base.base.base.base, object);
+        Visitor::trace(&raw mut (*(*this).visitor).base.base.base.base, object);
     }
 }
 
@@ -1962,7 +1952,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_IN_CONSTRUCTION_TEST_VTABLE: rt::Con
     rt::VTable<MarkingVisitorTestMarkMemberInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkMemberInConstructionTestVtable {
         destroy: MarkingVisitorTestMarkMemberInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -1990,9 +1980,9 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTest {
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestMarkMemberMixinInConstructionTestTestBodyClosure,
             GCedWithMixinWithInConstructionCallback,
-            MarkingVisitorTestMarkMemberMixinInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestMarkMemberMixinInConstructionTestTestBodyClosure,
             { CanContainMixins::Yes as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2003,7 +1993,7 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -2024,7 +2014,7 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         251,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2043,7 +2033,7 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2061,7 +2051,7 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         252,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2084,40 +2074,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST_TEST_INFO
 
 pub unsafe fn start_marking_visitor_test_mark_member_mixin_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MarkMemberMixinInConstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                240,
-            ))
-            .0,
-            get_type_id_marking_visitor_test(),
-            SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                240,
-            ),
-            SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                240,
-            ),
-            UniquePtrMarkingVisitorTestMarkMemberMixinInConstructionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingVisitorTestMarkMemberMixinInConstructionTest>,
-                    UniquePtrMarkingVisitorTestMarkMemberMixinInConstructionTest,
-                >(TestFactoryImpl::<
-                    MarkingVisitorTestMarkMemberMixinInConstructionTest,
-                >::new_marking_visitor_test_mark_member_mixin_in_construction_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkMemberMixinInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 240), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 240), UniquePtrMarkingVisitorTestMarkMemberMixinInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkMemberMixinInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkMemberMixinInConstructionTest>::new_marking_visitor_test_mark_member_mixin_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2131,7 +2088,7 @@ impl MarkingVisitorTestMarkMemberMixinInConstructionTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut MixinWithInConstructionCallback) {
         rt::local!(BasicMember<MixinWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>, mixin = <BasicMember<MixinWithInConstructionCallback, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(obj));
-        Visitor::trace_2::<MixinWithInConstructionCallback>(&raw mut (*(*this).visitor).base.base.base.base, mixin);
+        Visitor::trace_2(&raw mut (*(*this).visitor).base.base.base.base, mixin);
     }
 }
 
@@ -2163,7 +2120,7 @@ pub static MARKING_VISITOR_TEST_MARK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST_VTABLE: r
     rt::VTable<MarkingVisitorTestMarkMemberMixinInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkMemberMixinInConstructionTestVtable {
         destroy: MarkingVisitorTestMarkMemberMixinInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2191,9 +2148,9 @@ impl MarkingVisitorTestDontMarkWeakMemberInConstructionTest {
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestDontMarkWeakMemberInConstructionTestTestBodyClosure,
             GCedWithInConstructionCallback,
-            MarkingVisitorTestDontMarkWeakMemberInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestDontMarkWeakMemberInConstructionTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2204,7 +2161,7 @@ impl MarkingVisitorTestDontMarkWeakMemberInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -2225,7 +2182,7 @@ impl MarkingVisitorTestDontMarkWeakMemberInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         267,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2244,7 +2201,7 @@ impl MarkingVisitorTestDontMarkWeakMemberInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2262,7 +2219,7 @@ impl MarkingVisitorTestDontMarkWeakMemberInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         268,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2285,40 +2242,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_IN_CONSTRUCTION_TEST_TEST_
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_member_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DontMarkWeakMemberInConstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                255,
-            ))
-            .0,
-            get_type_id_marking_visitor_test(),
-            SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                255,
-            ),
-            SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                255,
-            ),
-            UniquePtrMarkingVisitorTestDontMarkWeakMemberInConstructionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingVisitorTestDontMarkWeakMemberInConstructionTest>,
-                    UniquePtrMarkingVisitorTestDontMarkWeakMemberInConstructionTest,
-                >(TestFactoryImpl::<
-                    MarkingVisitorTestDontMarkWeakMemberInConstructionTest,
-                >::new_marking_visitor_test_dont_mark_weak_member_in_construction_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMemberInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 255), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 255), UniquePtrMarkingVisitorTestDontMarkWeakMemberInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakMemberInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberInConstructionTest>::new_marking_visitor_test_dont_mark_weak_member_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2364,7 +2288,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_IN_CONSTRUCTION_TEST_VTABL
     rt::VTable<MarkingVisitorTestDontMarkWeakMemberInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakMemberInConstructionTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakMemberInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2392,9 +2316,9 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest {
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTestTestBodyClosure,
             GCedWithMixinWithInConstructionCallback,
-            MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTestTestBodyClosure,
             { CanContainMixins::Yes as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2405,7 +2329,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -2426,7 +2350,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         283,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2445,7 +2369,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2463,7 +2387,7 @@ impl MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         284,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2486,7 +2410,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST
 
 pub unsafe fn start_marking_visitor_test_dont_mark_weak_member_mixin_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMemberMixinInConstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 271), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 271), UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest>, UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest>::new_marking_visitor_test_dont_mark_weak_member_mixin_in_construction_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontMarkWeakMemberMixinInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 271), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 271), UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest>::new_marking_visitor_test_dont_mark_weak_member_mixin_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2533,7 +2457,7 @@ pub static MARKING_VISITOR_TEST_DONT_MARK_WEAK_MEMBER_MIXIN_IN_CONSTRUCTION_TEST
     rt::VTable<MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTestVtable {
         destroy: MarkingVisitorTestDontMarkWeakMemberMixinInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2562,9 +2486,9 @@ impl MarkingVisitorTestMarkPersistentInConstructionTest {
                 TestRootMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestMarkPersistentInConstructionTestTestBodyClosure,
             GCedWithInConstructionCallback,
-            MarkingVisitorTestMarkPersistentInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestMarkPersistentInConstructionTestTestBodyClosure,
             { CanContainMixins::No as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2575,7 +2499,7 @@ impl MarkingVisitorTestMarkPersistentInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestRootMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -2596,7 +2520,7 @@ impl MarkingVisitorTestMarkPersistentInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         298,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2615,7 +2539,7 @@ impl MarkingVisitorTestMarkPersistentInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2633,7 +2557,7 @@ impl MarkingVisitorTestMarkPersistentInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         299,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2656,7 +2580,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_IN_CONSTRUCTION_TEST_TEST_INFO: 
 
 pub unsafe fn start_marking_visitor_test_mark_persistent_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_PERSISTENT_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistentInConstruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 287)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 287), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 287), UniquePtrMarkingVisitorTestMarkPersistentInConstructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestMarkPersistentInConstructionTest>, UniquePtrMarkingVisitorTestMarkPersistentInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentInConstructionTest>::new_marking_visitor_test_mark_persistent_in_construction_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistentInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 287)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 287), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 287), UniquePtrMarkingVisitorTestMarkPersistentInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkPersistentInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentInConstructionTest>::new_marking_visitor_test_mark_persistent_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2670,7 +2594,7 @@ impl MarkingVisitorTestMarkPersistentInConstructionTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut GCedWithInConstructionCallback) {
         rt::object!(object = BasicPersistent::<GCedWithInConstructionCallback, StrongPersistentPolicy>::construct_g_ced_with_in_construction_callback(obj, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_558_VALUE.p() })));
-        RootVisitor::trace::<GCedWithInConstructionCallback>(&raw mut (*(*this).visitor).base.base.base, object);
+        RootVisitor::trace(&raw mut (*(*this).visitor).base.base.base, object);
     }
 }
 
@@ -2700,7 +2624,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_IN_CONSTRUCTION_TEST_VTABLE: rt:
     rt::VTable<MarkingVisitorTestMarkPersistentInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkPersistentInConstructionTestVtable {
         destroy: MarkingVisitorTestMarkPersistentInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2729,9 +2653,9 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTest {
                 TestRootMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
         let gced = make_garbage_collected_3::<
-            *mut MarkingVisitorTestMarkPersistentMixinInConstructionTestTestBodyClosure,
             GCedWithMixinWithInConstructionCallback,
-            MarkingVisitorTestMarkPersistentMixinInConstructionTestTestBodyClosure,
+            _,
+            *mut MarkingVisitorTestMarkPersistentMixinInConstructionTestTestBodyClosure,
             { CanContainMixins::Yes as i32 },
         >(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2742,7 +2666,7 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ExternalMarkingWorklist::contains_non_atomic(
+                    assertion_result: AssertionResult::from_bool_2(ExternalMarkingWorklist::contains_non_atomic(
                         MarkingStateBase::not_fully_constructed_worklist(
                             TestRootMarkingVisitor::marking_state(visitor) as *mut MarkingStateBase
                         ),
@@ -2763,7 +2687,7 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         313,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2782,7 +2706,7 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2800,7 +2724,7 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         314,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2823,40 +2747,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_IN_CONSTRUCTION_TEST_TEST_
 
 pub unsafe fn start_marking_visitor_test_mark_persistent_mixin_in_construction_test_test_info() {
     *MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_IN_CONSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MarkPersistentMixinInConstruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                302,
-            ))
-            .0,
-            get_type_id_marking_visitor_test(),
-            SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                302,
-            ),
-            SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
-                302,
-            ),
-            UniquePtrMarkingVisitorTestMarkPersistentMixinInConstructionTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MarkingVisitorTestMarkPersistentMixinInConstructionTest>,
-                    UniquePtrMarkingVisitorTestMarkPersistentMixinInConstructionTest,
-                >(TestFactoryImpl::<
-                    MarkingVisitorTestMarkPersistentMixinInConstructionTest,
-                >::new_marking_visitor_test_mark_persistent_mixin_in_construction_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkPersistentMixinInConstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 302)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 302), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 302), UniquePtrMarkingVisitorTestMarkPersistentMixinInConstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestMarkPersistentMixinInConstructionTest>(TestFactoryImpl::<MarkingVisitorTestMarkPersistentMixinInConstructionTest>::new_marking_visitor_test_mark_persistent_mixin_in_construction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2870,10 +2761,7 @@ impl MarkingVisitorTestMarkPersistentMixinInConstructionTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: *mut MixinWithInConstructionCallback) {
         rt::object!(mixin = BasicPersistent::<MixinWithInConstructionCallback, StrongPersistentPolicy>::construct_mixin_with_in_construction_callback(obj, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_364_VALUE.p() })));
-        RootVisitor::trace_basic_persistent::<MixinWithInConstructionCallback>(
-            &raw mut (*(*this).visitor).base.base.base,
-            mixin,
-        );
+        RootVisitor::trace_basic_persistent(&raw mut (*(*this).visitor).base.base.base, mixin);
     }
 }
 
@@ -2905,7 +2793,7 @@ pub static MARKING_VISITOR_TEST_MARK_PERSISTENT_MIXIN_IN_CONSTRUCTION_TEST_VTABL
     rt::VTable<MarkingVisitorTestMarkPersistentMixinInConstructionTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestMarkPersistentMixinInConstructionTestVtable {
         destroy: MarkingVisitorTestMarkPersistentMixinInConstructionTest::destroy,
         delete: |p0| unsafe {
@@ -2930,9 +2818,7 @@ pub struct MarkingVisitorTestStrongTracingMarksWeakMemberTest {
 impl MarkingVisitorTestStrongTracingMarksWeakMemberTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, object = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected_allocation_handle::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))));
-        let header = HeapObjectHeader::from_object_mut(
-            <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::to_g_ced_ptr(object) as *mut rt::c_void,
-        );
+        let header = HeapObjectHeader::from_object_mut(BasicMember::to_ptr(object) as *mut rt::c_void);
         rt::object!(
             visitor = TestMarkingVisitor::construct(MarkingVisitorTest::get_marker(this as *mut MarkingVisitorTest))
         );
@@ -2940,7 +2826,7 @@ impl MarkingVisitorTestStrongTracingMarksWeakMemberTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: false
@@ -2958,7 +2844,7 @@ impl MarkingVisitorTestStrongTracingMarksWeakMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         323,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2973,12 +2859,12 @@ impl MarkingVisitorTestStrongTracingMarksWeakMemberTest {
                 }
             }
         }
-        Visitor::trace_strongly::<GCed>(&raw mut (*visitor).base.base.base.base, object);
+        Visitor::trace_strongly(&raw mut (*visitor).base.base.base.base, object);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                    assertion_result: AssertionResult::from_bool_2(HeapObjectHeader::is_marked::<
                         { AccessMode::NonAtomic as u8 },
                     >(header)),
                     expected_result: true
@@ -2996,7 +2882,7 @@ impl MarkingVisitorTestStrongTracingMarksWeakMemberTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc"),
                         327,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3019,7 +2905,7 @@ pub static MARKING_VISITOR_TEST_STRONG_TRACING_MARKS_WEAK_MEMBER_TEST_TEST_INFO:
 
 pub unsafe fn start_marking_visitor_test_strong_tracing_marks_weak_member_test_test_info() {
     *MARKING_VISITOR_TEST_STRONG_TRACING_MARKS_WEAK_MEMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StrongTracingMarksWeakMember".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 317), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 317), UniquePtrMarkingVisitorTestStrongTracingMarksWeakMemberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkingVisitorTestStrongTracingMarksWeakMemberTest>, UniquePtrMarkingVisitorTestStrongTracingMarksWeakMemberTest>(TestFactoryImpl::<MarkingVisitorTestStrongTracingMarksWeakMemberTest>::new_marking_visitor_test_strong_tracing_marks_weak_member_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StrongTracingMarksWeakMember".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_marking_visitor_test(), SuiteApiResolver::<MarkingVisitorTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 317), SuiteApiResolver::<MarkingVisitorTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 317), UniquePtrMarkingVisitorTestStrongTracingMarksWeakMemberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingVisitorTestStrongTracingMarksWeakMemberTest>(TestFactoryImpl::<MarkingVisitorTestStrongTracingMarksWeakMemberTest>::new_marking_visitor_test_strong_tracing_marks_weak_member_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3050,7 +2936,7 @@ pub static MARKING_VISITOR_TEST_STRONG_TRACING_MARKS_WEAK_MEMBER_TEST_VTABLE: rt
     rt::VTable<MarkingVisitorTestStrongTracingMarksWeakMemberTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MarkingVisitorTestStrongTracingMarksWeakMemberTestVtable {
         destroy: MarkingVisitorTestStrongTracingMarksWeakMemberTest::destroy,
         delete: |p0| unsafe {
@@ -3078,7 +2964,7 @@ impl GCedWithDestructor {
     pub unsafe fn destroy(this: *mut Self) { *G_FINALIZED.p() = (*G_FINALIZED.p()).wrapping_add(1); }
 }
 
-rt::forward!(GCedWithDestructor as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GCedWithDestructor as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static G_FINALIZED: rt::Global<usize> = rt::Global::new(0);
 
@@ -3094,7 +2980,7 @@ impl GCedWithInConstructionCallbackWithMember {
     pub unsafe fn destroy(this: *mut Self) { GCedWithDestructor::destroy(this as *mut GCedWithDestructor); }
 }
 
-rt::forward!(GCedWithInConstructionCallbackWithMember as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GCedWithInConstructionCallbackWithMember as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 impl GCedWithInConstructionCallbackWithMember {
     #[inline]
@@ -3103,7 +2989,7 @@ impl GCedWithInConstructionCallbackWithMember {
         callback: ConservativeTracerTestTraceConservativelyInConstructionObjectTestTestBodyClosure,
     ) {
         *(this as *mut GCedWithDestructor) = GCedWithDestructor::new(true);
-        (*this).member = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new();
+        (*this).member = BasicMember::new();
         ConservativeTracerTestTraceConservativelyInConstructionObjectTestTestBodyClosure::call(
             &raw const callback,
             this,
@@ -3112,7 +2998,7 @@ impl GCedWithInConstructionCallbackWithMember {
 
     #[inline]
     pub unsafe fn trace_after_dispatch(this: *const Self, v: *mut Visitor) {
-        Visitor::trace::<GCed>(v, &raw const (*this).member);
+        Visitor::trace(v, &raw const (*this).member);
     }
 }
 
@@ -3161,7 +3047,7 @@ pub struct ConservativeTracerTestVtable {
 pub static CONSERVATIVE_TRACER_TEST_VTABLE: rt::Const<(rt::VTable<ConservativeTracerTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConservativeTracerTestVtable {
             destroy: ConservativeTracerTest::destroy,
             delete: |p0| unsafe {
@@ -3183,14 +3069,13 @@ pub struct ConservativeTracerTestTraceConservativelyInConstructionObjectTest {
 
 impl ConservativeTracerTestTraceConservativelyInConstructionObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut gced: *mut GCedWithInConstructionCallbackWithMember =
-            std::ptr::null_mut::<GCedWithInConstructionCallbackWithMember>();
+        let mut gced: *mut GCedWithInConstructionCallbackWithMember = ptr::null_mut();
         rt::store_volatile(
             &raw mut gced,
             make_garbage_collected_3::<
-                *mut ConservativeTracerTestTraceConservativelyInConstructionObjectTestTestBodyClosure,
                 GCedWithInConstructionCallbackWithMember,
-                ConservativeTracerTestTraceConservativelyInConstructionObjectTestTestBodyClosure,
+                _,
+                *mut ConservativeTracerTestTraceConservativelyInConstructionObjectTestTestBodyClosure,
                 { CanContainMixins::No as i32 },
             >(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -3229,7 +3114,7 @@ impl ConservativeTracerTestTraceConservativelyInConstructionObjectTest {
         // stack variable.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"HeapObjectHeader::FromObject(gced).GetGCInfoIndex()".as_ptr(),
                 c"GCInfoTrait<GCedWithInConstructionCallbackWithMember>::Index()".as_ptr(),
@@ -3268,7 +3153,7 @@ pub static CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_IN_CONSTRUCTION_OBJECT_
 
 pub unsafe fn start_conservative_tracer_test_trace_conservatively_in_construction_object_test_test_info() {
     *CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_IN_CONSTRUCTION_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceConservativelyInConstructionObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_conservative_tracer_test(), SuiteApiResolver::<ConservativeTracerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 376), SuiteApiResolver::<ConservativeTracerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 376), UniquePtrConservativeTracerTestTraceConservativelyInConstructionObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConservativeTracerTestTraceConservativelyInConstructionObjectTest>, UniquePtrConservativeTracerTestTraceConservativelyInConstructionObjectTest>(TestFactoryImpl::<ConservativeTracerTestTraceConservativelyInConstructionObjectTest>::new_conservative_tracer_test_trace_conservatively_in_construction_object_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceConservativelyInConstructionObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_conservative_tracer_test(), SuiteApiResolver::<ConservativeTracerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 376), SuiteApiResolver::<ConservativeTracerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 376), UniquePtrConservativeTracerTestTraceConservativelyInConstructionObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeTracerTestTraceConservativelyInConstructionObjectTest>(TestFactoryImpl::<ConservativeTracerTestTraceConservativelyInConstructionObjectTest>::new_conservative_tracer_test_trace_conservatively_in_construction_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3343,7 +3228,7 @@ pub static CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_IN_CONSTRUCTION_OBJECT_
     rt::VTable<ConservativeTracerTestTraceConservativelyInConstructionObjectTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeTracerTestTraceConservativelyInConstructionObjectTestVtable {
         destroy: ConservativeTracerTestTraceConservativelyInConstructionObjectTest::destroy,
         delete: |p0| unsafe {
@@ -3405,16 +3290,12 @@ impl ConservativeTracerTestTraceConservativelyStackTest {
         rt::local!(BasicMember<GCedWithDestructor, StrongMemberTag, DijkstraWriteBarrierPolicy>, member = <BasicMember<GCedWithDestructor, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(array_16::index_mut(&raw mut members, 0)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u16, u16>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"HeapObjectHeader::FromObject(member.Get()).GetGCInfoIndex()".as_ptr(),
                 c"GCInfoTrait<GCedWithDestructor>::Index()".as_ptr(),
                 &HeapObjectHeader::get_gc_info_index::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(<BasicMember<
-                        GCedWithDestructor,
-                        StrongMemberTag,
-                        DijkstraWriteBarrierPolicy,
-                    >>::get(member) as *mut rt::c_void),
+                    HeapObjectHeader::from_object_mut(BasicMember::get(member) as *mut rt::c_void),
                 ),
                 &GCInfoTrait::<GCedWithDestructor>::index(),
             );
@@ -3444,7 +3325,7 @@ pub static CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_STACK_TEST_TEST_INFO: r
 
 pub unsafe fn start_conservative_tracer_test_trace_conservatively_stack_test_test_info() {
     *CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceConservativelyStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_conservative_tracer_test(), SuiteApiResolver::<ConservativeTracerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 398), SuiteApiResolver::<ConservativeTracerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 398), UniquePtrConservativeTracerTestTraceConservativelyStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConservativeTracerTestTraceConservativelyStackTest>, UniquePtrConservativeTracerTestTraceConservativelyStackTest>(TestFactoryImpl::<ConservativeTracerTestTraceConservativelyStackTest>::new_conservative_tracer_test_trace_conservatively_stack_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TraceConservativelyStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 398)).0, get_type_id_conservative_tracer_test(), SuiteApiResolver::<ConservativeTracerTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 398), SuiteApiResolver::<ConservativeTracerTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(), 398), UniquePtrConservativeTracerTestTraceConservativelyStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeTracerTestTraceConservativelyStackTest>(TestFactoryImpl::<ConservativeTracerTestTraceConservativelyStackTest>::new_conservative_tracer_test_trace_conservatively_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3496,7 +3377,7 @@ pub static CONSERVATIVE_TRACER_TEST_TRACE_CONSERVATIVELY_STACK_TEST_VTABLE: rt::
     rt::VTable<ConservativeTracerTestTraceConservativelyStackTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConservativeTracerTestTraceConservativelyStackTestVtable {
         destroy: ConservativeTracerTestTraceConservativelyStackTest::destroy,
         delete: |p0| unsafe {

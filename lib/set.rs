@@ -9,31 +9,35 @@
 //
 // From third_party/libc++/src/include/set
 
-use crate::include::v8_maybe;
-use crate::lib::algorithm::{Invoke, UnwrapIterImplFalse, __equal_to, equal};
+use crate::include::v8_maybe::Dtor;
+use crate::lib::{algorithm, memory};
+use crate::lib::algorithm::{UnwrapIterImplFalse, __equal_to, equal};
 use crate::lib::functional::{LessVoid, less};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{Rbegin_2, Rend_2, reverse_iterator};
+use crate::lib::iterator::{Rbegin_3, Rend_3, reverse_iterator};
 use crate::lib::map::{Begin, Begin_2, End, End_2, Erase, Size};
-use crate::lib::memory::{Call, allocator, shared_ptr};
+use crate::lib::memory::{ConstructWithNa, allocator, shared_ptr, unique_ptr_2};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tree::{
-    CopyConstructTreeU16, GetValue, Greater, Greater_2, Less, Less_2, TreeF32, TreeF64F64, TreeI16,
-    TreeI32I32Allocator, TreeI64, TreeI8, TreeI8CharTraitsString, TreeI8CharTraitsStringView, TreeIsize, TreeU16,
-    TreeU32U32Allocator, TreeU64, TreeU8, TreeUsizeUsize, TreeVoid, __tree, __tree_2, __tree_const_iterator,
-    __tree_deleter, __tree_iterator, __tree_node, __tree_node_2, ne_tree_const_iterator,
+    CallWithValue, ConstructFromTree, ConstructNode, FindEqual, FindEqualAstRawString, FindEqualWithHint, GetValue,
+    Greater, Less, TreeF32, TreeF64F64, TreeI16, TreeI32I32Allocator, TreeI64, TreeI8, TreeI8CharTraitsString,
+    TreeI8CharTraitsStringView, TreeIsize, TreeU16, TreeU32U32Allocator, TreeU64, TreeU8, TreeUsizeUsize, TreeVoid,
+    __tree, __tree_2, __tree_const_iterator, __tree_deleter, __tree_iterator, __tree_node, __tree_node_2,
+    __tree_node_destructor, ne_tree_const_iterator,
 };
 use crate::lib::utility::{
-    CallWithLhs, PairRegionAllocatorRegionTreeConstIterator, __default_three_way_comparator, __lazy_compare_result,
-    __lazy_synth_three_way_comparator_2, pair,
+    CallWithLhs, TryKeyExtractionImpl, TryKeyExtractionImplString, __default_three_way_comparator,
+    __lazy_compare_result, __lazy_synth_three_way_comparator_2, __priority_tag_1, pair,
 };
 use crate::src::base::lazy_instance;
 use crate::src::base::address_region::{AddressRegion, StartAddressLess};
 use crate::src::base::region_allocator::{AddressEndOrder, RegionAllocatorRegion, SizeAddressOrder};
-use crate::src::handles::handles::Handle;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::base::small_map::Call;
+use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_known_node_aspects;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithValue;
+use std::marker::PhantomData;
 #[cfg(feature = "shell")]
 use crate::lib::tree::TreeWorker;
 #[cfg(feature = "shell")]
@@ -64,13 +68,9 @@ use crate::lib::tree::{
     TreeNormalPage, TreeNotAssignable, TreeOpIndexAllocator, TreeSmi,
 };
 #[cfg(feature = "unittests")]
-use crate::lib::utility::{
-    PairCopyAssignableTreeConstIterator, PairMoveAssignableTreeConstIterator, PairNotAssignableTreeConstIterator,
-};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, Insert, MoveAssignable, NotAssignable};
+use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable};
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::prefilter::LengthThenLex;
 #[cfg(feature = "unittests")]
@@ -78,14 +78,12 @@ use crate::third_party::re2::src::re2::regexp::{RuneRange, RuneRangeLess};
 #[cfg(feature = "v8")]
 use crate::lib::tree::{
     TreeAccessorPair, TreeAstModuleRequest, TreeBasicBlockBasicBlock, TreeBlock, TreeCodeAssemblerVariableImpl,
-    TreeConstIteratorSegmentedTableSegment, TreeConstIteratorSegmentedTableSegment_2,
-    TreeConstIteratorSegmentedTableSegment_3, TreeConstIteratorSegmentedTableSegment_4, TreeElementsKind,
-    TreeHeapObjectHeader, TreeI32ValueNode, TreeI32ZoneIntAllocator, TreeInlinedAllocation, TreeInstructionOperand_2,
-    TreeJSInliningHeuristicCandidate, TreeLiveRange, TreeMemoryChunk, TreeNativeModuleSharedPtr, TreeNodeNodeAllocator,
-    TreeNodeNodeZoneAllocator, TreeOpIndexZoneAllocator, TreePropertyKey, TreeRpoNumberAllocator,
-    TreeRpoNumberZoneAllocator, TreeSegmentedTableSegment, TreeSegmentedTableSegment_2, TreeSegmentedTableSegment_3,
-    TreeSegmentedTableSegment_4, TreeSourceTextModule, TreeStoreOp, TreeString16, TreeU32U32ZoneAllocator,
-    TreeValueNode, TreeVariable,
+    TreeElementsKind, TreeHeapObjectHeader, TreeI32ValueNode, TreeI32ZoneIntAllocator, TreeInlinedAllocation,
+    TreeInstructionOperand_2, TreeJSInliningHeuristicCandidate, TreeLiveRange, TreeMemoryChunk,
+    TreeNativeModuleSharedPtr, TreeNodeNodeAllocator, TreeNodeNodeZoneAllocator, TreeOpIndexZoneAllocator,
+    TreePropertyKey, TreeRpoNumberAllocator, TreeRpoNumberZoneAllocator, TreeSegmentedTableSegment,
+    TreeSegmentedTableSegment_2, TreeSegmentedTableSegment_3, TreeSegmentedTableSegment_4, TreeSourceTextModule,
+    TreeStoreOp, TreeString16, TreeU32U32ZoneAllocator, TreeValueNode, TreeVariable,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::modules::{AstModuleRequest, ModuleRequestComparer};
@@ -116,6 +114,8 @@ use crate::src::compiler::turboshaft::wasm_revec_reducer::{StoreInfoCompare, Sto
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::tuple::TupleValueNode;
 #[cfg(feature = "v8")]
+use crate::src::handles::handles::Handle;
+#[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::marking_worklists::WeakCallbackItem;
@@ -138,8 +138,6 @@ use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged::Tagged;
 #[cfg(feature = "v8")]
-use crate::src::sandbox::external_entity_table;
-#[cfg(feature = "v8")]
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
@@ -154,7 +152,7 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneIntAllocator};
 #[cfg(not(feature = "libv8.so"))]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithX;
+use crate::lib::tree::ConstructNodeI32;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::source_position_table::PositionTableEntry;
@@ -184,7 +182,7 @@ use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 #[derive(Clone, Copy)]
 pub struct set<_Key, _Compare, _Allocator, T> {
     pub __tree: T,
-    pub _of: std::marker::PhantomData<(_Key, _Compare, _Allocator)>,
+    pub _of: PhantomData<(_Key, _Compare, _Allocator)>,
 }
 
 pub type SetU16 = set<u16, less<u16>, allocator<u16>, TreeU16>;
@@ -507,30 +505,120 @@ impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Ke
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, __s: *mut Self) {
-        __tree::<_Key, _Compare, allocator<_Key>>::construct_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
+        __tree::construct_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_with_il(this: *mut Self, __il: initializer_list<_Key>, __comp: _Compare)
+    pub unsafe fn construct_with_il_2(this: *mut Self, __il: initializer_list<_Key>, __comp: _Compare)
     where
-        __tree<_Key, _Compare, allocator<_Key>>: InsertRangeUnique<*const _Key>,
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, _Key>,
+        _Compare: Call<_Key, _Key>,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>,
     {
-        __tree::<_Key, _Compare, allocator<_Key>>::construct(&raw mut (*this).__tree, __comp);
-        Self::insert_copy_with_last::<*const _Key>(this, __il.begin(), __il.end());
+        __tree::construct(&raw mut (*this).__tree, __comp);
+        Self::insert_copy_with_last(this, __il.begin(), __il.end());
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        __tree::<_Key, _Compare, allocator<_Key>>::destroy_4::<_Key, allocator<__tree_node<_Key, _Key>>>(
-            &raw mut (*this).__tree,
-        );
+        __tree::destroy_4::<_Key, allocator<__tree_node<_Key, _Key>>>(&raw mut (*this).__tree);
     }
 
     #[inline]
-    pub unsafe fn destroy_5(this: *mut Self) {
-        __tree::<_Key, _Compare, allocator<_Key>>::destroy_5(&raw mut (*this).__tree);
+    pub unsafe fn destroy_5(this: *mut Self) { __tree::destroy_5(&raw mut (*this).__tree); }
+
+    #[inline]
+    pub unsafe fn insert_copy_3(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *const _Key,
+                _Key,
+                __tree_node<_Key, _Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>,
+                *const _Key,
+            >,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair(__tree::<
+            _Key,
+            _Compare,
+            allocator<_Key>,
+        >::__emplace_unique_5::<
+            __tree_node<_Key, _Key>,
+            _Key,
+            (),
+        >(
+            &raw mut (*this).__tree,
+            __v,
+        ))
     }
 
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn insert_copy_5<T: Copy>(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut T>, bool>
+    where
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNodeI32<_Key, unique_ptr_2<T, __tree_node_destructor<allocator<T>>>, *const _Key>,
+    {
+        pair::<__tree_const_iterator<_Key, *mut T>, bool>::from_pair::<__tree_iterator<_Key, *mut T>>(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_7::<T>(&raw mut (*this).__tree, __v),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy_4(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *const _Key,
+                _Key,
+                __tree_node_2<_Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node_2<_Key>>, bool>,
+                *const _Key,
+            >,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair(__tree::<
+            _Key,
+            _Compare,
+            allocator<_Key>,
+        >::__emplace_unique_5::<
+            __tree_node_2<_Key>,
+            _Key,
+            (),
+        >(
+            &raw mut (*this).__tree, __v
+        ))
+    }
+
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn insert_tree_const_iterator_copy(
         this: *mut Self,
@@ -538,18 +626,81 @@ impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Ke
         __v: *const _Key,
     ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
     where
-        __tree<_Key, _Compare, allocator<_Key>>: EmplaceHintUnique<_Key, *const _Key>,
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *const _Key,
+                _Key,
+                __tree_node<_Key, _Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>,
+                *const _Key,
+            >,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqualWithHint<_Key, __tree_node<_Key, _Key>, _Key, ()>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(
-            <__tree<_Key, _Compare, allocator<_Key>> as EmplaceHintUnique<_Key, *const _Key>>::__emplace_hint_unique(
-                &raw mut (*this).__tree,
-                __p,
-                __v,
-            )
-            .first,
+        __tree_const_iterator::from___tree_iterator(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_hint_unique_2(&raw mut (*this).__tree, __p, __v).first,
         )
     }
 
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn insert_move_3<T: Copy>(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut T>, bool>
+    where
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNodeI32<_Key, unique_ptr_2<T, __tree_node_destructor<allocator<T>>>, _Key>,
+    {
+        pair::<__tree_const_iterator<_Key, *mut T>, bool>::from_pair::<__tree_iterator<_Key, *mut T>>(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_unique_move::<T>(&raw mut (*this).__tree, __v),
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_move_4(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut _Key,
+                _Key,
+                __tree_node_2<_Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node_2<_Key>>, bool>,
+                _Key,
+            >,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair(__tree::<
+            _Key,
+            _Compare,
+            allocator<_Key>,
+        >::__emplace_unique::<
+            _Key,
+            _Key,
+            __tree_node_2<_Key>,
+            _Key,
+            (),
+            allocator<__tree_node_2<_Key>>,
+        >(
+            &raw mut (*this).__tree, __v
+        ))
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn insert_tree_const_iterator<T: Copy>(
         this: *mut Self,
@@ -557,10 +708,14 @@ impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Ke
         __v: *mut _Key,
     ) -> __tree_const_iterator<_Key, *mut T>
     where
-        __tree<_Key, _Compare, allocator<_Key>>: EmplaceHintUniqueI32<_Key, T>,
+        unique_ptr_2<T, __tree_node_destructor<allocator<T>>>: rt::Destroy,
+        __priority_tag_1:
+            TryKeyExtractionImpl<_Key, *mut _Key, _Key, T, _Key, pair<__tree_iterator<_Key, *mut T>, bool>, _Key>,
+        __tree<_Key, _Compare, allocator<_Key>>: FindEqualWithHint<_Key, T, _Key, ()>,
+        T: ConstructWithNa<allocator<T>, _Key, allocator<T>, _Key> + GetValue<_Key>,
     {
-        __tree_const_iterator::<_Key, *mut T>::from___tree_iterator(
-            <__tree<_Key, _Compare, allocator<_Key>> as EmplaceHintUniqueI32<_Key, T>>::__emplace_hint_unique(
+        __tree_const_iterator::from___tree_iterator(
+            __tree::<_Key, _Compare, allocator<_Key>>::__emplace_hint_unique_move::<T>(
                 &raw mut (*this).__tree,
                 __p,
                 __v,
@@ -570,39 +725,14 @@ impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Ke
     }
 
     #[inline]
-    pub unsafe fn clear_2(this: *mut Self) {
-        __tree::<_Key, _Compare, allocator<_Key>>::clear(&raw mut (*this).__tree);
-    }
+    pub unsafe fn clear_2(this: *mut Self) { __tree::clear(&raw mut (*this).__tree); }
 
     #[inline]
     pub unsafe fn clear<T: Copy>(this: *mut Self)
     where
-        __tree_deleter<_Key, _Compare, allocator<_Key>, allocator<T>>: Call<T, ()>,
+        __tree_deleter<_Key, _Compare, allocator<_Key>, allocator<T>>: memory::Call<T, ()>,
     {
         __tree::<_Key, _Compare, allocator<_Key>>::clear_2::<T>(&raw mut (*this).__tree);
-    }
-
-    /// set operations:
-    #[inline]
-    pub unsafe fn find_mut_3(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
-    where
-        __lazy_compare_result<_Compare, _Key>: Less + Greater,
-    {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(__tree::<
-            _Key,
-            _Compare,
-            allocator<_Key>,
-        >::find_mut_6::<
-            _Key,
-            __lazy_synth_three_way_comparator_2<_Compare, _Key>,
-            _Compare,
-        >(
-            &raw mut (*this).__tree,
-            __k,
-        ))
     }
 
     #[inline]
@@ -613,19 +743,12 @@ impl<_Key: Copy, _Compare: Copy> set<_Key, _Compare, allocator<_Key>, __tree<_Ke
     where
         __lazy_compare_result<_Compare, _Key>: Less + Greater,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(__tree::<
-            _Key,
-            _Compare,
-            allocator<_Key>,
-        >::__lower_bound_unique::<
-            _Key,
+        __tree_const_iterator::from___tree_iterator(__tree::__lower_bound_unique::<
+            _,
             _Key,
             __lazy_synth_three_way_comparator_2<_Compare, _Key>,
             _Compare,
-        >(
-            &raw mut (*this).__tree,
-            __k,
-        ))
+        >(&raw mut (*this).__tree, __k))
     }
 }
 
@@ -635,36 +758,75 @@ impl<_Key: Copy, _Compare: Copy, T: Copy>
 {
     #[inline]
     pub unsafe fn construct_with_comp_comp(this: *mut Self, __comp: _Compare, __a: ZoneAllocator<_Key>) {
-        __tree_2::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<T>>::construct_with_a(
-            &raw mut (*this).__tree,
-            __comp,
-            __a,
-        );
+        __tree_2::construct_with_value(&raw mut (*this).__tree, __comp, __a);
     }
 }
 
 impl<_Key: Copy> set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>, allocator<_Key>>> {
     #[inline]
-    pub unsafe fn construct_copy_2(this: *mut Self, __s: *const Self)
+    pub unsafe fn construct_copy_set(this: *mut Self, __s: *const Self)
     where
-        __tree<_Key, less<_Key>, allocator<_Key>>: CopyConstructTreeU16<_Key, _Key>,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructFromTree<
+                __tree_node_2<_Key>,
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+            > + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
     {
-        __tree::<_Key, less<_Key>, allocator<_Key>>::construct_copy_tree(
+        __tree::<_Key, less<_Key>, allocator<_Key>>::construct_copy::<_Key>(
             &raw mut (*this).__tree,
             &raw const (*__s).__tree,
         );
     }
 
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_with_il(this: *mut Self, __il: initializer_list<_Key>, __comp: less<_Key>)
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, _Key>,
+        less<_Key>: Call<_Key, _Key>,
+        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
+    {
+        __tree::construct(&raw mut (*this).__tree, __comp);
+        Self::insert_copy_with_last_ptr(this, __il.begin(), __il.end());
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct_with_il_less(this: *mut Self, __il: initializer_list<_Key>, __comp: less<_Key>)
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            > + FindEqual<_Key, (), ()>,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, _Key>,
+        less<_Key>: Call<_Key, _Key>,
+    {
+        __tree::construct(&raw mut (*this).__tree, __comp);
+        Self::insert_copy_with_last_ptr_2(this, __il.begin(), __il.end());
+    }
+
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, __s: *mut Self) -> *mut Self {
-        __tree::<_Key, less<_Key>, allocator<_Key>>::assign_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
+        __tree::assign_move(&raw mut (*this).__tree, &raw mut (*__s).__tree);
         this
     }
 
     #[inline]
     pub unsafe fn assign_move_set_move<T: Copy>(this: *mut Self, __s: *mut Self) -> *mut Self
     where
-        __tree_deleter<_Key, less<_Key>, allocator<_Key>, allocator<T>>: Call<T, ()>,
+        __tree_deleter<_Key, less<_Key>, allocator<_Key>, allocator<T>>: memory::Call<T, ()>,
     {
         __tree::<_Key, less<_Key>, allocator<_Key>>::assign_move_tree_move::<T>(
             &raw mut (*this).__tree,
@@ -673,10 +835,11 @@ impl<_Key: Copy> set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>,
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy_4(this: *mut Self)
     where
-        _Key: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        _Key: Dtor<(), (), (), 0, 0, 0>,
     {
         __tree::<_Key, less<_Key>, allocator<_Key>>::destroy(&raw mut (*this).__tree);
     }
@@ -688,56 +851,188 @@ impl<_Key: Copy> set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>,
 
     #[inline]
     pub unsafe fn begin_2(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
-        __tree::<_Key, less<_Key>, allocator<_Key>>::begin::<__tree_node_2<_Key>>(&raw const (*this).__tree)
+        __tree::begin(&raw const (*this).__tree)
     }
 
     #[inline]
     pub unsafe fn end_2(this: *const Self) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>> {
-        __tree::<_Key, less<_Key>, allocator<_Key>>::end::<__tree_node_2<_Key>>(&raw const (*this).__tree)
+        __tree::end(&raw const (*this).__tree)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_2(
+        this: *mut Self,
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *const _Key,
+                _Key,
+                __tree_node_2<_Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node_2<_Key>>, bool>,
+                *const _Key,
+            >,
+        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair(__tree::<
+            _Key,
+            less<_Key>,
+            allocator<_Key>,
+        >::__emplace_unique_3(
+            &raw mut (*this).__tree, __v
+        ))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_with_last_ptr(this: *mut Self, __first: *const _Key, __last: *const _Key)
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            >,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, _Key>,
+        less<_Key>: Call<_Key, _Key>,
+        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::__insert_range_unique_ptr_2(
+            &raw mut (*this).__tree,
+            __first,
+            __last,
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_with_last_ptr_2(this: *mut Self, __first: *const _Key, __last: *const _Key)
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                *const _Key,
+            > + FindEqual<_Key, (), ()>,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, _Key>,
+        less<_Key>: Call<_Key, _Key>,
+    {
+        __tree::<_Key, less<_Key>, allocator<_Key>>::__insert_range_unique::<_Key>(
+            &raw mut (*this).__tree,
+            __first,
+            __last,
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_move_2(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
+    where
+        unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut _Key,
+                _Key,
+                __tree_node_2<_Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node_2<_Key>>, bool>,
+                _Key,
+            >,
+        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
+        __tree<_Key, less<_Key>, allocator<_Key>>: ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node_2<_Key>, __tree_node_destructor<allocator<__tree_node_2<_Key>>>>,
+                _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair(__tree::<
+            _Key,
+            less<_Key>,
+            allocator<_Key>,
+        >::__emplace_unique_2::<_Key>(
+            &raw mut (*this).__tree, __v
+        ))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_move(
+        this: *mut Self,
+        __v: *mut _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>: rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *mut _Key,
+                _Key,
+                __tree_node<_Key, _Key>,
+                _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>,
+                _Key,
+            >,
+        __tree<_Key, less<_Key>, allocator<_Key>>: FindEqual<_Key, (), ()>
+            + ConstructNode<
+                _Key,
+                unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<allocator<__tree_node<_Key, _Key>>>>,
+                _Key,
+            >,
+    {
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair(__tree::<
+            _Key,
+            less<_Key>,
+            allocator<_Key>,
+        >::__emplace_unique::<
+            _Key,
+            _Key,
+            __tree_node<_Key, _Key>,
+            _Key,
+            (),
+            allocator<__tree_node<_Key, _Key>>,
+        >(
+            &raw mut (*this).__tree,
+            __v,
+        ))
     }
 
     #[inline]
-    pub unsafe fn erase_k(this: *mut Self, __k: *const _Key) -> usize
+    pub unsafe fn erase_value_2(this: *mut Self, __k: *const _Key) -> usize
     where
         __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
     {
         __tree::<_Key, less<_Key>, allocator<_Key>>::__erase_unique_3(&raw mut (*this).__tree, __k)
     }
 
+    /// set operations:
     #[inline]
-    pub unsafe fn find_mut_4(this: *mut Self, __k: *const _Key) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
+    pub unsafe fn find_mut_2(this: *mut Self, __k: *const _Key) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
     where
         __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(__tree::<
-            _Key,
-            less<_Key>,
-            allocator<_Key>,
-        >::find_mut_3(
-            &raw mut (*this).__tree, __k
+        __tree_const_iterator::from___tree_iterator(__tree::<_Key, less<_Key>, allocator<_Key>>::find_mut_2(
+            &raw mut (*this).__tree,
+            __k,
         ))
     }
 
     #[inline]
-    pub unsafe fn find_mut_2(
-        this: *mut Self,
-        __k: *const _Key,
-    ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+    pub unsafe fn find_2(this: *const Self, __k: *const _Key) -> __tree_const_iterator<_Key, *mut __tree_node_2<_Key>>
     where
-        __lazy_compare_result<LessVoid, _Key>: Less_2 + Greater_2,
+        __default_three_way_comparator<_Key>: CallWithLhs<_Key, _Key>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(__tree::<
-            _Key,
-            less<_Key>,
-            allocator<_Key>,
-        >::find_mut_2::<
-            _Key,
-            LessVoid,
-            __lazy_synth_three_way_comparator_2<LessVoid, _Key>,
-        >(
-            &raw mut (*this).__tree,
-            __k,
-        ))
+        __tree::<_Key, less<_Key>, allocator<_Key>>::find_2(&raw const (*this).__tree, __k)
     }
 
     #[inline]
@@ -751,11 +1046,11 @@ impl<_Key: Copy> set<_Key, less<_Key>, allocator<_Key>, __tree<_Key, less<_Key>,
 
 impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, _Allocator, T> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, __s: *const Self)
+    pub unsafe fn construct_copy<U: Copy, V: Copy>(this: *mut Self, __s: *const Self)
     where
-        T: ConstructCopy,
+        T: ConstructCopy<U, V>,
     {
-        <T as ConstructCopy>::construct_copy(&raw mut (*this).__tree, &raw const (*__s).__tree);
+        <T as ConstructCopy<U, V>>::construct_copy(&raw mut (*this).__tree, &raw const (*__s).__tree);
     }
 
     #[inline]
@@ -779,11 +1074,8 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     where
         T: Begin<_Key, __tree_node_2<_Key>>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(<T as Begin<
-            _Key,
-            __tree_node_2<_Key>,
-        >>::begin(
-            &raw mut (*this).__tree
+        __tree_const_iterator::from___tree_iterator(<T as Begin<_Key, __tree_node_2<_Key>>>::begin(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -792,11 +1084,8 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     where
         T: Begin<_Key, __tree_node<_Key, _Key>>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(<T as Begin<
-            _Key,
-            __tree_node<_Key, _Key>,
-        >>::begin(
-            &raw mut (*this).__tree
+        __tree_const_iterator::from___tree_iterator(<T as Begin<_Key, __tree_node<_Key, _Key>>>::begin(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -813,12 +1102,7 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     where
         T: End<_Key, __tree_node_2<_Key>>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node_2<_Key>>::from___tree_iterator(<T as End<
-            _Key,
-            __tree_node_2<_Key>,
-        >>::end(
-            &raw mut (*this).__tree
-        ))
+        __tree_const_iterator::from___tree_iterator(<T as End<_Key, __tree_node_2<_Key>>>::end(&raw mut (*this).__tree))
     }
 
     #[inline]
@@ -826,11 +1110,8 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     where
         T: End<_Key, __tree_node<_Key, _Key>>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(<T as End<
-            _Key,
-            __tree_node<_Key, _Key>,
-        >>::end(
-            &raw mut (*this).__tree
+        __tree_const_iterator::from___tree_iterator(<T as End<_Key, __tree_node<_Key, _Key>>>::end(
+            &raw mut (*this).__tree,
         ))
     }
 
@@ -867,18 +1148,25 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     }
 
     #[inline]
-    pub unsafe fn insert_copy(
+    pub unsafe fn insert_copy<U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         __v: *const _Key,
-    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    ) -> pair<__tree_const_iterator<_Key, *mut U>, bool>
     where
-        T: EmplaceUnique<*const _Key, _Key, _Key, *const _Key, ()>,
+        T: EmplaceUnique<*const _Key, _Key, U, *const _Key, _Key, V, W, X, ()>,
     {
-        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair::<
-            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
-        >(<T as EmplaceUnique<*const _Key, _Key, _Key, *const _Key, ()>>::__emplace_unique(
-            &raw mut (*this).__tree,
-            __v,
+        pair::<__tree_const_iterator<_Key, *mut U>, bool>::from_pair(<T as EmplaceUnique<
+            *const _Key,
+            _Key,
+            U,
+            *const _Key,
+            _Key,
+            V,
+            W,
+            X,
+            (),
+        >>::__emplace_unique(
+            &raw mut (*this).__tree, __v
         ))
     }
 
@@ -894,16 +1182,26 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     }
 
     #[inline]
-    pub unsafe fn insert(
+    pub unsafe fn insert<U: Copy, V: Copy, W: Copy, X: Copy>(
         this: *mut Self,
         __v: *mut _Key,
-    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
+    ) -> pair<__tree_const_iterator<_Key, *mut U>, bool>
     where
-        T: EmplaceUniqueAstModuleRequest<_Key>,
+        T: EmplaceUnique<*mut _Key, _Key, U, _Key, _Key, V, W, X, W>,
     {
-        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair::<
-            __tree_iterator<_Key, *mut __tree_node<_Key, _Key>>,
-        >(<T as EmplaceUniqueAstModuleRequest<_Key>>::__emplace_unique(&raw mut (*this).__tree, __v))
+        pair::<__tree_const_iterator<_Key, *mut U>, bool>::from_pair(<T as EmplaceUnique<
+            *mut _Key,
+            _Key,
+            U,
+            _Key,
+            _Key,
+            V,
+            W,
+            X,
+            W,
+        >>::__emplace_unique(
+            &raw mut (*this).__tree, __v
+        ))
     }
 
     #[inline]
@@ -914,21 +1212,26 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
     where
         T: Erase<_Key, U, V>,
     {
-        __tree_const_iterator::<_Key, *mut U>::from___tree_iterator(<T as Erase<_Key, U, V>>::erase(
-            &raw mut (*this).__tree,
-            __p,
-        ))
+        __tree_const_iterator::from___tree_iterator(<T as Erase<_Key, U, V>>::erase(&raw mut (*this).__tree, __p))
     }
 
     #[inline]
-    pub unsafe fn find_mut<U: Copy, V: Copy, W: Copy, X: Copy>(
+    pub unsafe fn erase_value<U: Copy, V: Copy>(this: *mut Self, __k: *const _Key) -> usize
+    where
+        T: EraseUnique<_Key, U, V>,
+    {
+        <T as EraseUnique<_Key, U, V>>::__erase_unique(&raw mut (*this).__tree, __k)
+    }
+
+    #[inline]
+    pub unsafe fn find_mut<U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         __k: *const _Key,
     ) -> __tree_const_iterator<_Key, *mut U>
     where
-        T: FindIsize<_Key, _Key, U, V, W, X>,
+        T: FindCopyAssignable<_Key, _Key, U, V, W>,
     {
-        __tree_const_iterator::<_Key, *mut U>::from___tree_iterator(<T as FindIsize<_Key, _Key, U, V, W, X>>::find(
+        __tree_const_iterator::from___tree_iterator(<T as FindCopyAssignable<_Key, _Key, U, V, W>>::find(
             &raw mut (*this).__tree,
             __k,
         ))
@@ -948,45 +1251,11 @@ impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> set<_Key, _Compare, 
 
 impl<_Key: Copy, _Allocator: Copy, T: Copy> set<_Key, less<_Key>, _Allocator, T> {
     #[inline]
-    pub unsafe fn construct_with_a<U: Copy>(this: *mut Self, __a: U)
+    pub unsafe fn construct_with_value<U: Copy>(this: *mut Self, __a: U)
     where
         T: Construct<U>,
     {
         <T as Construct<U>>::construct(&raw mut (*this).__tree, __a);
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_2(
-        this: *mut Self,
-        __v: *const _Key,
-    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
-    where
-        T: EmplaceUniqueI32<_Key, *const _Key>,
-    {
-        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair::<
-            __tree_iterator<_Key, *mut __tree_node_2<_Key>>,
-        >(<T as EmplaceUniqueI32<_Key, *const _Key>>::__emplace_unique(&raw mut (*this).__tree, __v))
-    }
-
-    #[inline]
-    pub unsafe fn insert_2(
-        this: *mut Self,
-        __v: *mut _Key,
-    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>
-    where
-        T: EmplaceUniqueU32<_Key>,
-    {
-        pair::<__tree_const_iterator<_Key, *mut __tree_node_2<_Key>>, bool>::from_pair::<
-            __tree_iterator<_Key, *mut __tree_node_2<_Key>>,
-        >(<T as EmplaceUniqueU32<_Key>>::__emplace_unique(&raw mut (*this).__tree, __v))
-    }
-
-    #[inline]
-    pub unsafe fn erase_k_2<U: Copy, V: Copy>(this: *mut Self, __k: *const _Key) -> usize
-    where
-        T: EraseUnique<_Key, U, V, ()>,
-    {
-        <T as EraseUnique<_Key, U, V, ()>>::__erase_unique(&raw mut (*this).__tree, __k)
     }
 
     #[inline]
@@ -1003,7 +1272,7 @@ impl<_Key: Copy, _Allocator: Copy, T: Copy> set<_Key, less<_Key>, _Allocator, T>
         T: Find<_Key, _Key, U, V, W>,
         Self: maglev_known_node_aspects::End<*const Self, __tree_const_iterator<_Key, *mut U>>,
     {
-        ne_tree_const_iterator::<_Key, U>(
+        ne_tree_const_iterator(
             Self::find::<U, V, W>(this, __k),
             <Self as maglev_known_node_aspects::End<*const Self, __tree_const_iterator<_Key, *mut U>>>::end(this),
         )
@@ -1013,26 +1282,8 @@ impl<_Key: Copy, _Allocator: Copy, T: Copy> set<_Key, less<_Key>, _Allocator, T>
 impl<_Compare: Copy> set<string, _Compare, allocator<string>, __tree<string, _Compare, allocator<string>>> {
     #[inline]
     pub unsafe fn assign_move_string(this: *mut Self, __s: *mut Self) -> *mut Self {
-        __tree::<string, _Compare, allocator<string>>::assign_move_string_tree(
-            &raw mut (*this).__tree,
-            &raw mut (*__s).__tree,
-        );
+        __tree::assign_move_string_tree(&raw mut (*this).__tree, &raw mut (*__s).__tree);
         this
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_string(
-        this: *mut Self,
-        __k: *const string,
-    ) -> __tree_const_iterator<string, *mut __tree_node<string, string>> {
-        __tree_const_iterator::<string, *mut __tree_node<string, string>>::from___tree_iterator(__tree::<
-            string,
-            _Compare,
-            allocator<string>,
-        >::find_mut_string(
-            &raw mut (*this).__tree,
-            __k,
-        ))
     }
 }
 
@@ -1046,11 +1297,7 @@ impl<_Key: Copy>
     >
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tree_2::<_Key, less<_Key>, ZoneAllocator<_Key>, ZoneAllocator<__tree_node_2<_Key>>>::destroy_2(
-            &raw mut (*this).__tree,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { __tree_2::destroy_2(&raw mut (*this).__tree); }
 }
 
 #[cfg(feature = "v8")]
@@ -1068,9 +1315,7 @@ impl<T: Copy, const N: usize>
     ) -> reverse_iterator<
         __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
     > {
-        reverse_iterator::<
-            __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
-        >::new(Self::end_mut_2(this))
+        reverse_iterator::new(Self::end_mut_2(this))
     }
 
     #[inline]
@@ -1079,34 +1324,7 @@ impl<T: Copy, const N: usize>
     ) -> reverse_iterator<
         __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
     > {
-        reverse_iterator::<
-            __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
-        >::new(Self::begin_mut_2(this))
-    }
-
-    #[inline]
-    pub unsafe fn erase_k_segmented_table_segment(this: *mut Self, __k: *const SegmentedTableSegment<T, N>) -> usize {
-        __tree::<SegmentedTableSegment<T, N>, less<SegmentedTableSegment<T, N>>, allocator<SegmentedTableSegment<T, N>>>::__erase_unique_2::<SegmentedTableSegment<T, N>, LessVoid, __lazy_synth_three_way_comparator_2<LessVoid, SegmentedTableSegment<T, N>>>(&raw mut (*this).__tree, __k)
-    }
-}
-
-impl<_Compare: Copy>
-    set<
-        *mut RegionAllocatorRegion,
-        _Compare,
-        allocator<*mut RegionAllocatorRegion>,
-        __tree<*mut RegionAllocatorRegion, _Compare, allocator<*mut RegionAllocatorRegion>>,
-    >
-{
-    #[inline]
-    pub unsafe fn insert_copy_region_allocator_region(
-        this: *mut Self,
-        __v: *const *mut RegionAllocatorRegion,
-    ) -> PairRegionAllocatorRegionTreeConstIterator
-    where
-        __lazy_compare_result<_Compare, *mut RegionAllocatorRegion>: Less + Greater,
-    {
-        PairRegionAllocatorRegionTreeConstIterator::from_pair::<__tree_iterator<*mut RegionAllocatorRegion, *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>>>(__tree::<*mut RegionAllocatorRegion, _Compare, allocator<*mut RegionAllocatorRegion>>::__emplace_unique_region_allocator_region(&raw mut (*this).__tree, __v))
+        reverse_iterator::new(Self::begin_mut_2(this))
     }
 }
 
@@ -1120,38 +1338,57 @@ impl<_Key: Copy, _Compare: Copy>
     >
 {
     #[inline]
-    pub unsafe fn erase_k(this: *mut Self, __k: *const _Key) -> usize
-    where
-        __lazy_compare_result<_Compare, _Key>: Less + Greater,
-    {
-        __tree_2::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>::__erase_unique_2::<
-            _Key,
-            __lazy_synth_three_way_comparator_2<_Compare, _Key>,
-            _Compare,
-        >(&raw mut (*this).__tree, __k)
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_2(
+    pub unsafe fn insert_copy_2(
         this: *mut Self,
-        __k: *const _Key,
-    ) -> __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>
+        __v: *const _Key,
+    ) -> pair<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>
     where
-        __lazy_compare_result<_Compare, _Key>: Less + Greater,
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<ZoneAllocator<__tree_node<_Key, _Key>>>>:
+            rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImpl<
+                _Key,
+                *const _Key,
+                _Key,
+                __tree_node<_Key, _Key>,
+                *const _Key,
+                pair<__tree_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>,
+                *const _Key,
+            >,
+        __tree_2<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>:
+            FindEqualAstRawString<_Key, (), ()>,
     {
-        __tree_const_iterator::<_Key, *mut __tree_node<_Key, _Key>>::from___tree_iterator(__tree_2::<
+        pair::<__tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>, bool>::from_pair(__tree_2::<
             _Key,
             _Compare,
             ZoneAllocator<_Key>,
             ZoneAllocator<__tree_node<_Key, _Key>>,
-        >::find_mut_2::<
+        >::__emplace_unique::<
+            *const _Key,
+            *const _Key,
             _Key,
-            __lazy_synth_three_way_comparator_2<_Compare, _Key>,
-            _Compare,
+            (),
+            (),
+            (),
         >(
             &raw mut (*this).__tree,
-            __k,
+            __v,
         ))
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy_with_last_tree_const_iterator<T: Copy>(
+        this: *mut Self,
+        __first: __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+        __last: __tree_const_iterator<_Key, *mut __tree_node<_Key, _Key>>,
+    ) where
+        unique_ptr_2<__tree_node<_Key, _Key>, __tree_node_destructor<ZoneAllocator<__tree_node<_Key, _Key>>>>:
+            rt::Destroy,
+        __priority_tag_1: TryKeyExtractionImplString<_Key, *const _Key, *const _Key>,
+        _Compare: CallWithValue<_Key, _Key>,
+        __tree_2<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>:
+            FindEqualAstRawString<_Key, T, ()>,
+    {
+        __tree_2::<_Key, _Compare, ZoneAllocator<_Key>, ZoneAllocator<__tree_node<_Key, _Key>>>::__insert_range_unique_2::<T>(&raw mut (*this).__tree, __first, __last);
     }
 }
 
@@ -1164,10 +1401,7 @@ impl SetRegionAllocatorRegionAddressEndOrder {
         *mut RegionAllocatorRegion,
         *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
     > {
-        __tree_const_iterator::<
-            *mut RegionAllocatorRegion,
-            *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
-        >::from___tree_iterator(__tree::<
+        __tree_const_iterator::from___tree_iterator(__tree::<
             *mut RegionAllocatorRegion,
             AddressEndOrder,
             allocator<*mut RegionAllocatorRegion>,
@@ -1193,12 +1427,12 @@ impl<_Key: Copy, _Compare: Copy> lazy_instance::Construct
     }
 }
 
-pub trait ConstructCopy: Sized {
+pub trait ConstructCopy<T, U>: Sized {
     unsafe fn construct_copy(this: *mut Self, __t: *const Self);
 }
 
 impl<_Key: Copy, _Compare: Copy>
-    ConstructMove<
+    Ctor<
         *mut set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
         0,
         (),
@@ -1214,7 +1448,7 @@ impl<_Key: Copy, _Compare: Copy>
     > for set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, __s: *mut Self) {
+    unsafe fn ctor(this: *mut Self, __s: *mut Self) {
         set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::construct_move(this, __s)
     }
 }
@@ -1227,13 +1461,13 @@ pub trait Destroy<T, U>: Sized {
     unsafe fn destroy(this: *mut Self);
 }
 
-impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
+impl<_Key: Copy, _Compare: Copy, _Allocator: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0>
     for set<_Key, _Compare, _Allocator, T>
 where
     T: Destroy<__tree_node_2<_Key>, ()>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { set::<_Key, _Compare, _Allocator, T>::destroy_2(this) }
+    unsafe fn dtor(this: *mut Self) { set::<_Key, _Compare, _Allocator, T>::destroy_2(this) }
 }
 
 impl<_Key: Copy>
@@ -1290,7 +1524,7 @@ where
 
 #[cfg(feature = "v8")]
 impl<T: Copy, const N: usize>
-    Rbegin_2<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
+    Rbegin_3<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
     for set<
         SegmentedTableSegment<T, N>,
         less<SegmentedTableSegment<T, N>>,
@@ -1319,7 +1553,7 @@ impl<T: Copy, const N: usize>
 
 #[cfg(feature = "v8")]
 impl<T: Copy, const N: usize>
-    Rend_2<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
+    Rend_3<__tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>>
     for set<
         SegmentedTableSegment<T, N>,
         less<SegmentedTableSegment<T, N>>,
@@ -1346,74 +1580,19 @@ impl<T: Copy, const N: usize>
     }
 }
 
-pub trait EmplaceUnique<T, _Tp, U, _Args0, V>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: T,
-    ) -> pair<__tree_iterator<_Tp, *mut __tree_node<_Tp, U>>, bool>;
-}
-
-pub trait EmplaceUniqueI32<_Tp, _Args0>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: _Args0,
-    ) -> pair<__tree_iterator<_Tp, *mut __tree_node_2<_Tp>>, bool>;
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(SetCopyAssignable as Insert<CopyAssignable>: insert(this: *mut Self, __v: *const *const CopyAssignable) -> PairCopyAssignableTreeConstIterator = Self::insert_copy_copy_assignable);
-#[cfg(feature = "unittests")]
-rt::forward!(SetMoveAssignable as Insert<MoveAssignable>: insert(this: *mut Self, __v: *const *const MoveAssignable) -> PairMoveAssignableTreeConstIterator = Self::insert_copy_move_assignable);
-#[cfg(feature = "unittests")]
-rt::forward!(SetNotAssignable as Insert<NotAssignable>: insert(this: *mut Self, __v: *const *const NotAssignable) -> PairNotAssignableTreeConstIterator = Self::insert_copy_not_assignable);
-#[cfg(feature = "v8")]
-rt::forward!(SetSegmentedTableSegment as external_entity_table::Insert<CppHeapPointerTableEntry, 536870912>: insert(this: *mut Self, __v: *const SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>) -> pair<TreeConstIteratorSegmentedTableSegment, bool> = Self::insert_copy_segmented_table_segment);
-#[cfg(feature = "v8")]
-rt::forward!(SetSegmentedTableSegment_2 as external_entity_table::Insert<ExternalPointerTableEntry, 536870912>: insert(this: *mut Self, __v: *const SegmentedTableSegment<ExternalPointerTableEntry, 536870912>) -> pair<TreeConstIteratorSegmentedTableSegment_2, bool> = Self::insert_copy_segmented_table_segment);
-#[cfg(feature = "v8")]
-rt::forward!(SetSegmentedTableSegment_3 as external_entity_table::Insert<JSDispatchEntry, 536870912>: insert(this: *mut Self, __v: *const SegmentedTableSegment<JSDispatchEntry, 536870912>) -> pair<TreeConstIteratorSegmentedTableSegment_3, bool> = Self::insert_copy_segmented_table_segment);
-#[cfg(feature = "v8")]
-rt::forward!(SetSegmentedTableSegment_4 as external_entity_table::Insert<TrustedPointerTableEntry, 67108864>: insert(this: *mut Self, __v: *const SegmentedTableSegment<TrustedPointerTableEntry, 67108864>) -> pair<TreeConstIteratorSegmentedTableSegment_4, bool> = Self::insert_copy_segmented_table_segment);
-
-pub trait EmplaceHintUnique<_Tp, _Args0>: Sized {
-    unsafe fn __emplace_hint_unique(
-        this: *mut Self,
-        __p: __tree_const_iterator<_Tp, *mut __tree_node<_Tp, _Tp>>,
-        __args: _Args0,
-    ) -> pair<__tree_iterator<_Tp, *mut __tree_node<_Tp, _Tp>>, bool>;
+pub trait EmplaceUnique<T, _Tp, U, _Args0, V, W, X, Y, Z>: Sized {
+    unsafe fn __emplace_unique(this: *mut Self, __args: T) -> pair<__tree_iterator<_Tp, *mut U>, bool>;
 }
 
 pub trait InsertRangeUnique<_InIter>: Sized {
     unsafe fn __insert_range_unique(this: *mut Self, __first: _InIter, __last: _InIter);
 }
 
-pub trait EmplaceUniqueAstModuleRequest<_Tp>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *mut _Tp,
-    ) -> pair<__tree_iterator<_Tp, *mut __tree_node<_Tp, _Tp>>, bool>;
-}
-
-pub trait EmplaceUniqueU32<_Tp>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *mut _Tp,
-    ) -> pair<__tree_iterator<_Tp, *mut __tree_node_2<_Tp>>, bool>;
-}
-
-pub trait EmplaceHintUniqueI32<_Tp, T>: Sized {
-    unsafe fn __emplace_hint_unique(
-        this: *mut Self,
-        __p: __tree_const_iterator<_Tp, *mut T>,
-        __args: *mut _Tp,
-    ) -> pair<__tree_iterator<_Tp, *mut T>, bool>;
-}
-
-pub trait EraseUnique<_Key, T, U, V>: Sized {
+pub trait EraseUnique<_Key, T, U>: Sized {
     unsafe fn __erase_unique(this: *mut Self, __k: *const _Key) -> usize;
 }
 
-pub trait FindIsize<_Key, _Tp, T, U, V, W>: Sized {
+pub trait FindCopyAssignable<_Key, _Tp, T, U, V>: Sized {
     unsafe fn find(this: *mut Self, __key: *const _Key) -> __tree_iterator<_Tp, *mut T>;
 }
 
@@ -1431,7 +1610,7 @@ pub unsafe fn eq<_Key: Copy, _Compare: Copy, T: Copy>(
     __y: *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
 ) -> bool
 where
-    __equal_to: Invoke<_Key, *const _Key, *const _Key>,
+    __equal_to: algorithm::CallWithLhs<_Key, _Key, bool, _Key, _Key>,
     T: GetValue<_Key>,
     set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>: maglev_known_node_aspects::Begin<
             *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
@@ -1441,12 +1620,11 @@ where
             __tree_const_iterator<_Key, *mut T>,
         >,
 {
-    set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::size(__x) == set::<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>::size(__y) && equal::<__tree_const_iterator<_Key, *mut T>, __tree_const_iterator<_Key, *mut T>, __tree_const_iterator<_Key, *mut T>, __tree_const_iterator<_Key, *mut T>, UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>, UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>>(<set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::Begin<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::begin(__x), <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::End<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::end(__x), <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::Begin<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::begin(__y))
+    set::size(__x) == set::size(__y) && equal::<__tree_const_iterator<_Key, *mut T>, __tree_const_iterator<_Key, *mut T>, __tree_const_iterator<_Key, *mut T>, _, UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>, UnwrapIterImplFalse<__tree_const_iterator<_Key, *mut T>>>(<set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::Begin<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::begin(__x), <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::End<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::end(__x), <set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>> as maglev_known_node_aspects::Begin<*const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>, __tree_const_iterator<_Key, *mut T>>>::begin(__y))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<_Key: Copy, _Compare: Copy, T: Copy>
-    EqWithX<
+    EqWithValue<
         set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>,
         _Key,
         _Compare,
@@ -1454,7 +1632,7 @@ impl<_Key: Copy, _Compare: Copy, T: Copy>
         T,
     > for *const set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>
 where
-    __equal_to: Invoke<_Key, *const _Key, *const _Key>,
+    __equal_to: algorithm::CallWithLhs<_Key, _Key, bool, _Key, _Key>,
     T: GetValue<_Key>,
     set<_Key, _Compare, allocator<_Key>, __tree<_Key, _Compare, allocator<_Key>>>: maglev_known_node_aspects::Begin<Self, __tree_const_iterator<_Key, *mut T>>
         + maglev_known_node_aspects::End<Self, __tree_const_iterator<_Key, *mut T>>,
@@ -1467,7 +1645,7 @@ where
 #[derive(Clone, Copy)]
 pub struct multiset<_Key, _Compare = less<_Key>, _Allocator = allocator<_Key>, T = __tree<_Key, _Compare, _Allocator>> {
     pub __tree: T,
-    pub _of: std::marker::PhantomData<(_Key, _Compare, _Allocator)>,
+    pub _of: PhantomData<(_Key, _Compare, _Allocator)>,
 }
 
 #[cfg(feature = "v8")]
@@ -1481,19 +1659,20 @@ impl<T: Copy, _Compare: Copy, _Allocator: Copy, U: Copy> multiset<*mut T, _Compa
         __v: V,
     ) -> __tree_const_iterator<*mut T, *mut __tree_node<*mut T, *mut T>>
     where
-        U: EmplaceMulti<V, T, *const *mut T>,
+        U: EmplaceMulti<V, *mut T, *mut T, *const *mut T>,
     {
-        __tree_const_iterator::<*mut T, *mut __tree_node<*mut T, *mut T>>::from___tree_iterator(<U as EmplaceMulti<
-            V,
-            T,
-            *const *mut T,
-        >>::__emplace_multi(
-            &raw mut (*this).__tree,
-            __v,
-        ))
+        __tree_const_iterator::from___tree_iterator(
+            <U as EmplaceMulti<V, *mut T, *mut T, *const *mut T>>::__emplace_multi(&raw mut (*this).__tree, __v),
+        )
     }
 }
 
-pub trait EmplaceMulti<T, U, _Args0>: Sized {
-    unsafe fn __emplace_multi(this: *mut Self, __args: T) -> __tree_iterator<*mut U, *mut __tree_node<*mut U, *mut U>>;
+pub trait EmplaceMulti<T, _Tp, U, _Args0>: Sized {
+    unsafe fn __emplace_multi(this: *mut Self, __args: T) -> __tree_iterator<_Tp, *mut __tree_node<_Tp, U>>;
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/set.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

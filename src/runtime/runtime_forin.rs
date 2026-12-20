@@ -9,7 +9,7 @@ use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AllocationType, WhereToStart};
 use crate::src::execution::arguments::RuntimeArguments;
-use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception};
+use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception, assign_return_on_exception};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
@@ -30,31 +30,32 @@ use crate::src::objects::keys::{FastKeyAccumulator, GetKeysConversion, KeyCollec
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState, PropertyKey};
 use crate::src::objects::map::Map;
 use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace};
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null_object, is_undefined_object};
-use crate::src::objects::property_details::{
-    ABSENT, DONT_ENUM, ENUMERABLE_STRINGS, INVALID_ENUM_CACHE_SENTINEL, PropertyAttributes,
-};
+use crate::src::objects::property_details::{ABSENT, DONT_ENUM, ENUMERABLE_STRINGS, INVALID_ENUM_CACHE_SENTINEL};
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String;
 use crate::src::objects::struct_::ForInEnumeratorHolder;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 pub unsafe fn try_create_enumerator_holder(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
     accumulator: *mut FastKeyAccumulator,
 ) -> MaybeDirectHandle<ForInEnumeratorHolder> {
-    if !V8_FLAGS.forin_enumerator_holder.to_bool() {
+    if !V8_FLAGS.forin_enumerator_holder.to_value() {
         return MaybeDirectHandle::new();
     }
     if !is_js_object_heap_object(receiver.deref().base) {
         return MaybeDirectHandle::new();
     }
-    let object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(receiver);
+    let object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(receiver);
     if !FastKeyAccumulator::has_empty_prototype(accumulator) {
         return MaybeDirectHandle::new();
     }
@@ -64,8 +65,7 @@ pub unsafe fn try_create_enumerator_holder(
     }
     let elem_len: u32;
     if is_js_array_heap_object(object.deref().base) {
-        let length =
-            JSArray::length(cast::<Tagged<JSObject>, Tagged<JSArray>, JSArray, JSObject>(object.deref()).arrow()).base;
+        let length = JSArray::length(cast::<JSArray, JSObject, _, Tagged<JSArray>>(object.deref()).arrow()).base;
         if !is_smi_object(length) || Smi::to_int(length) <= 0 {
             return MaybeDirectHandle::new();
         }
@@ -78,20 +78,18 @@ pub unsafe fn try_create_enumerator_holder(
             return MaybeDirectHandle::new();
         }
     }
-    let map =
-        DirectHandle::<Map>::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
+    let map = DirectHandle::with_object(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject), isolate);
     if !Map::only_has_simple_properties(map.arrow().arrow().arrow()) {
         return MaybeDirectHandle::new();
     }
+    // DCHECK(!map->is_dictionary_map());
     let mut enum_length = Map::enum_length(map.arrow().arrow().arrow());
     if enum_length == INVALID_ENUM_CACHE_SENTINEL {
         enum_length = Map::number_of_enumerable_properties(map.arrow().arrow().arrow());
         if enum_length > 0 {
-            let descriptors = DirectHandle::<DescriptorArray>::with_object(
-                Map::instance_descriptors(map.arrow().arrow().arrow()),
-                isolate,
-            );
-            let keys = DirectHandle::<FixedArray>::with_object(
+            let descriptors =
+                DirectHandle::with_object(Map::instance_descriptors(map.arrow().arrow().arrow()), isolate);
+            let keys = DirectHandle::with_object(
                 EnumCache::keys(DescriptorArray::enum_cache(descriptors.arrow().arrow().arrow()).arrow()),
                 isolate,
             );
@@ -112,14 +110,14 @@ pub unsafe fn try_create_enumerator_holder(
         return MaybeDirectHandle::new();
     }
     let named_keys: DirectHandle<FixedArray> = if enum_length > 0 {
-        direct_handle_tagged::<Tagged<FixedArray>, FixedArray>(
+        direct_handle_tagged::<FixedArray, Tagged<FixedArray>>(
             EnumCache::keys(
                 DescriptorArray::enum_cache(Map::instance_descriptors(map.arrow().arrow().arrow()).arrow()).arrow(),
             ),
             isolate,
         )
     } else {
-        DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::empty_fixed_array(
+        DirectHandle::from_handle(FactoryBase::<Factory>::empty_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     };
@@ -142,7 +140,7 @@ pub unsafe fn try_create_enumerator_holder(
 /// for-in.
 pub unsafe fn enumerate(isolate: *mut Isolate, receiver: DirectHandle<JSReceiver>) -> MaybeDirectHandle<HeapObject> {
     JSObject::make_prototypes_fast(
-        DirectHandle::<Object>::from_direct_handle_js_receiver(receiver),
+        DirectHandle::from_direct_handle_js_receiver(receiver),
         WhereToStart::StartAtReceiver,
         isolate,
     );
@@ -164,29 +162,29 @@ pub unsafe fn enumerate(isolate: *mut Isolate, receiver: DirectHandle<JSReceiver
         }
         let mut keys = Handle::<FixedArray>::new();
         let mut is_from_enum_cache = false;
-        if !FastKeyAccumulator::get_keys(
-            accumulator,
-            if FastKeyAccumulator::may_have_elements(accumulator) {
-                GetKeysConversion::ConvertToString
-            } else {
-                GetKeysConversion::NoNumbers
-            },
-            &raw mut is_from_enum_cache,
-        )
-        .to(&raw mut keys)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut keys,
+            FastKeyAccumulator::get_keys(
+                accumulator,
+                if FastKeyAccumulator::may_have_elements(accumulator) {
+                    GetKeysConversion::ConvertToString
+                } else {
+                    GetKeysConversion::NoNumbers
+                },
+                &raw mut is_from_enum_cache
+            )
+        );
         // Test again, since cache may have been built by get_keys() calls above.
         if !FastKeyAccumulator::has_initialized_and_usable_enum_cache(accumulator) {
             if is_from_enum_cache {
                 // Don't leak the enum cache.
                 keys = Factory::copy_fixed_array(Isolate::factory(isolate), keys);
             }
-            return MaybeDirectHandle::from_handle::<FixedArray>(keys);
+            return MaybeDirectHandle::from_handle(keys);
         }
     }
-    MaybeDirectHandle::<HeapObject>::from_direct_handle_map(direct_handle_tagged::<Tagged<Map>, Map>(
+    // DCHECK(!IsJSModuleNamespace(*receiver));
+    MaybeDirectHandle::<HeapObject>::from_direct_handle_map(direct_handle_tagged::<Map, Tagged<Map>>(
         HeapObject::map(receiver.arrow().arrow().arrow() as *const HeapObject),
         isolate,
     ))
@@ -200,13 +198,23 @@ pub unsafe fn has_enumerable_property(
     key: DirectHandle<Object>,
 ) -> MaybeDirectHandle<Object> {
     let mut success = false;
-    let mut result = just::<PropertyAttributes>(ABSENT);
-    rt::local!(lookup_key = PropertyKey::construct_with_success_direct_handle(isolate, key, &raw mut success));
+    let mut result = just(ABSENT);
+    rt::local!(
+        PropertyKey,
+        lookup_key = PropertyKey::construct_with_success::<
+            DirectHandle<Object>,
+            MaybeDirectHandle<Name>,
+            DirectHandle<Name>,
+            MaybeDirectHandle<Object>,
+            DirectHandle<JSReceiver>,
+            MaybeDirectHandle<String>,
+            DirectHandle<String>,
+        >(isolate, key, &raw mut success)
+    );
     if !success {
-        return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>));
+        return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ));
     }
     rt::local!(
         it = LookupIterator::construct_with_key(
@@ -228,28 +236,23 @@ pub unsafe fn has_enumerable_property(
                     if result.is_nothing() {
                         return MaybeDirectHandle::new();
                     }
-                    if Maybe::<u32>::from_just(&raw const result) == ABSENT {
+                    if Maybe::from_just(&raw const result) == ABSENT {
                         // Continue lookup on the proxy's prototype.
                         let proxy = LookupIterator::get_holder::<JSProxy>(it);
                         let mut prototype = DirectHandle::<Object>::new();
                         if !JSProxy::get_prototype(proxy).to_object(&raw mut prototype) {
+                            rt::dcheck!(Isolate::has_exception(isolate));
                             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                         }
                         if is_null_object(prototype.deref_object()) {
-                            return MaybeDirectHandle::from_handle::<Undefined>(
-                                FactoryBase::<Factory>::undefined_value(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                                ),
-                            );
+                            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
+                                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                            ));
                         }
                         // We already have a stack-check in JSProxy::get_prototype.
-                        return has_enumerable_property(
-                            isolate,
-                            cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(prototype),
-                            key,
-                        );
-                    } else if (Maybe::<u32>::from_just(&raw const result) & DONT_ENUM) as i32 != 0 {
-                        return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+                        return has_enumerable_property(isolate, cast::<JSReceiver, Object, _, _>(prototype), key);
+                    } else if (Maybe::from_just(&raw const result) & DONT_ENUM) as i32 != 0 {
+                        return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         ));
                     } else {
@@ -278,7 +281,7 @@ pub unsafe fn has_enumerable_property(
                     if result.is_nothing() {
                         return MaybeDirectHandle::new();
                     }
-                    if Maybe::<u32>::from_just(&raw const result) != ABSENT {
+                    if Maybe::from_just(&raw const result) != ABSENT {
                         return MaybeDirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(it));
                     }
                 }
@@ -290,18 +293,20 @@ pub unsafe fn has_enumerable_property(
                     if result.is_nothing() {
                         return MaybeDirectHandle::new();
                     }
-                    if Maybe::<u32>::from_just(&raw const result) != ABSENT {
+                    if Maybe::from_just(&raw const result) != ABSENT {
                         return MaybeDirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(it));
                     }
-                    return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    ));
+                    return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>));
                 }
                 LookupIteratorState::TYPED_ARRAY_INDEX_NOT_FOUND => {
                     // TypedArray out-of-bounds access.
-                    return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    ));
+                    return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>));
                 }
                 LookupIteratorState::ACCESSOR => {
                     if is_js_module_namespace(LookupIterator::get_holder::<Object>(it).deref_object()) {
@@ -309,6 +314,7 @@ pub unsafe fn has_enumerable_property(
                         if result.is_nothing() {
                             return MaybeDirectHandle::new();
                         }
+                        // DCHECK_EQ(0, result.from_just() & DONT_ENUM);
                     }
                     return MaybeDirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(it));
                 }
@@ -316,9 +322,10 @@ pub unsafe fn has_enumerable_property(
                     return MaybeDirectHandle::<Object>::from_direct_handle_name(LookupIterator::get_name(it));
                 }
                 LookupIteratorState::NOT_FOUND => {
-                    return MaybeDirectHandle::<Object>::from_handle::<Undefined>(
-                        FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-                    );
+                    return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>));
                 }
             }
         }
@@ -327,6 +334,8 @@ pub unsafe fn has_enumerable_property(
 }
 
 pub unsafe fn runtime_for_in_enumerate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_for_in_enumerate_impl(args, isolate).base.ptr()
 }
@@ -334,15 +343,20 @@ pub unsafe fn runtime_for_in_enumerate(args_length: i32, args_object: *mut usize
 #[inline(always)]
 pub unsafe fn runtime_for_in_enumerate_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
+    // DCHECK_EQ(1, args.length());
+    let receiver = DirectHandle::from_handle(args.at::<JSReceiver>(0));
     let mut result = DirectHandle::<HeapObject>::new();
     if !enumerate(isolate, receiver).to(&raw mut result) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
+    rt::dcheck!(!Isolate::has_exception(isolate));
     return TaggedObject::from_tagged_impl(result.deref_heap_object().base);
 }
 
 pub unsafe fn runtime_for_in_has_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_for_in_has_property_impl(args, isolate).base.ptr()
 }
@@ -350,10 +364,11 @@ pub unsafe fn runtime_for_in_has_property(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_for_in_has_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
-    let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(2, args.length());
+    let receiver = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let key = DirectHandle::from_handle(args.at::<Object>(1));
     let mut result = DirectHandle::<Object>::new();
-    assign_return_failure_on_exception!(&raw mut result, has_enumerable_property(isolate, receiver, key), isolate);
+    assign_return_failure_on_exception!(isolate, &raw mut result, has_enumerable_property(isolate, receiver, key));
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate).boolean_value(!is_undefined_object(result.deref_object())).base.base.base,
     )

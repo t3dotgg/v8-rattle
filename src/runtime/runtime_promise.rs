@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-promise.cc
 
+use std::ptr;
 use crate::include::v8_isolate;
 use crate::include::v8_data::Data;
 use crate::include::v8_microtask_queue::MicrotasksScope;
@@ -28,17 +29,20 @@ use crate::src::objects::heap_object::{is_foreign, is_js_promise_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::microtask::{CallableTask, Microtask};
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{Boolean, Undefined};
+use crate::src::objects::oddball::Boolean;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 pub unsafe fn runtime_promise_reject_event_from_stack(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_reject_event_from_stack_impl(args, isolate).base.ptr()
 }
@@ -48,25 +52,22 @@ pub unsafe fn runtime_promise_reject_event_from_stack_impl(
     args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
+    // DCHECK_EQ(2, args.length());
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
-    let value = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    let promise = DirectHandle::from_handle(args.at::<JSPromise>(0));
+    let value = DirectHandle::from_handle(args.at::<Object>(1));
     Isolate::run_all_promise_hooks(
         isolate,
         PromiseHookType::Resolve,
         promise,
-        DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         )),
     );
     if Isolate::check_termination_after_callback(isolate) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    Debug::on_promise_reject(
-        Isolate::debug(isolate),
-        DirectHandle::<Object>::from_direct_handle_js_promise(promise),
-        value,
-    );
+    Debug::on_promise_reject(Isolate::debug(isolate), DirectHandle::from_direct_handle_js_promise(promise), value);
     if Isolate::check_termination_after_callback(isolate) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
@@ -81,20 +82,23 @@ pub unsafe fn runtime_promise_reject_event_from_stack_impl(
 }
 
 pub unsafe fn runtime_promise_revoke_reject(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_revoke_reject_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_promise_revoke_reject_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+    // DCHECK_EQ(1, args.length());
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
+    let promise = DirectHandle::from_handle(args.at::<JSPromise>(0));
     // At this point, no revocation has been issued before
     check!(!JSPromise::has_handler(promise.arrow().arrow().arrow()), c"!promise->has_handler()");
     Isolate::report_promise_reject(
         isolate,
         promise,
-        DirectHandle::<Object>::new(),
+        DirectHandle::new(),
         PromiseRejectEvent::PromiseHandlerAddedAfterReject,
     );
     if Isolate::check_termination_after_callback(isolate) {
@@ -104,6 +108,8 @@ pub unsafe fn runtime_promise_revoke_reject_impl(args: RuntimeArguments, isolate
 }
 
 pub unsafe fn runtime_enqueue_microtask(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_enqueue_microtask_impl(args, isolate).base.ptr()
 }
@@ -111,11 +117,12 @@ pub unsafe fn runtime_enqueue_microtask(args_length: i32, args_object: *mut usiz
 #[inline(always)]
 pub unsafe fn runtime_enqueue_microtask_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
+    // DCHECK_EQ(1, args.length());
+    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
     let microtask = Factory::new_callable_task(
         Isolate::factory(isolate),
-        DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+        DirectHandle::from_direct_handle_js_function(function),
+        direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
             JSFunction::native_context(function.arrow().arrow().arrow()),
             isolate,
         ),
@@ -123,10 +130,7 @@ pub unsafe fn runtime_enqueue_microtask_impl(args: RuntimeArguments, isolate: *m
     let microtask_queue =
         NativeContext::microtask_queue(JSFunction::native_context(function.arrow().arrow().arrow()).arrow());
     if !microtask_queue.is_null() {
-        MicrotaskQueue::enqueue_microtask(
-            microtask_queue,
-            <Tagged<Microtask>>::from_tagged::<CallableTask>(microtask.deref()),
-        );
+        MicrotaskQueue::enqueue_microtask(microtask_queue, Tagged::from_tagged(microtask.deref()));
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
@@ -136,6 +140,8 @@ pub unsafe fn runtime_perform_microtask_checkpoint(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_perform_microtask_checkpoint_impl(args, isolate).base.ptr()
 }
@@ -143,6 +149,7 @@ pub unsafe fn runtime_perform_microtask_checkpoint(
 #[inline(always)]
 pub unsafe fn runtime_perform_microtask_checkpoint_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(0, args.length());
     MicrotasksScope::perform_checkpoint(isolate as *mut v8_isolate::Isolate);
     return_failure_if_exception!(isolate);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -153,6 +160,8 @@ pub unsafe fn runtime_run_microtask_callback(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_run_microtask_callback_impl(args, isolate).base.ptr()
 }
@@ -161,6 +170,7 @@ pub unsafe fn runtime_run_microtask_callback(
 #[inline(always)]
 pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(2, args.length());
     let microtask_callback = args.index(0);
     let microtask_data = args.index(1);
     let raw_callback: *mut rt::c_void;
@@ -174,9 +184,9 @@ pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolat
     } else {
         let callback = to_c_data_microtask_callback_tag::<usize>(isolate, microtask_callback);
         let local_data_cast =
-            Utils::convert::<Object, Data>(DirectHandle::<Object>::with_object_object(microtask_data, isolate));
+            Utils::convert::<_, Data>(DirectHandle::<Object>::with_object_object(microtask_data, isolate));
         raw_callback = rt::fn_address(callback) as *mut rt::c_void;
-        raw_data = std::ptr::null_mut::<rt::c_void>();
+        raw_data = ptr::null_mut();
         rt::known(callback)(rt::same_bytes(local_data_cast));
     }
     if Isolate::has_exception(isolate) {
@@ -209,9 +219,9 @@ pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolat
             raw_callback,
             raw_data,
             Isolate::exception(isolate).base.ptr() as *mut rt::c_void,
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
-            std::ptr::null_mut::<rt::c_void>(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
         );
         Isolate::clear_exception(isolate);
     }
@@ -219,6 +229,8 @@ pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolat
 }
 
 pub unsafe fn runtime_promise_hook_init(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_init_impl(args, isolate).base.ptr()
 }
@@ -226,8 +238,9 @@ pub unsafe fn runtime_promise_hook_init(args_length: i32, args_object: *mut usiz
 #[inline(always)]
 pub unsafe fn runtime_promise_hook_init_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
-    let parent = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(2, args.length());
+    let promise = DirectHandle::from_handle(args.at::<JSPromise>(0));
+    let parent = DirectHandle::from_handle(args.at::<Object>(1));
     Isolate::run_promise_hook(isolate, PromiseHookType::Init, promise, parent);
     if Isolate::check_termination_after_callback(isolate) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -236,6 +249,8 @@ pub unsafe fn runtime_promise_hook_init_impl(args: RuntimeArguments, isolate: *m
 }
 
 pub unsafe fn runtime_promise_hook_before(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_before_impl(args, isolate).base.ptr()
 }
@@ -243,12 +258,10 @@ pub unsafe fn runtime_promise_hook_before(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn runtime_promise_hook_before_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
+    // DCHECK_EQ(1, args.length());
+    let promise = DirectHandle::from_handle(args.at::<JSReceiver>(0));
     if is_js_promise_heap_object(promise.deref().base) {
-        Isolate::on_promise_before(
-            isolate,
-            cast::<DirectHandle<JSReceiver>, DirectHandle<JSPromise>, JSPromise, JSReceiver>(promise),
-        );
+        Isolate::on_promise_before(isolate, cast::<JSPromise, JSReceiver, _, _>(promise));
         if Isolate::check_termination_after_callback(isolate) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
@@ -257,6 +270,8 @@ pub unsafe fn runtime_promise_hook_before_impl(args: RuntimeArguments, isolate: 
 }
 
 pub unsafe fn runtime_promise_hook_after(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_after_impl(args, isolate).base.ptr()
 }
@@ -264,12 +279,10 @@ pub unsafe fn runtime_promise_hook_after(args_length: i32, args_object: *mut usi
 #[inline(always)]
 pub unsafe fn runtime_promise_hook_after_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
+    // DCHECK_EQ(1, args.length());
+    let promise = DirectHandle::from_handle(args.at::<JSReceiver>(0));
     if is_js_promise_heap_object(promise.deref().base) {
-        Isolate::on_promise_after(
-            isolate,
-            cast::<DirectHandle<JSReceiver>, DirectHandle<JSPromise>, JSPromise, JSReceiver>(promise),
-        );
+        Isolate::on_promise_after(isolate, cast::<JSPromise, JSReceiver, _, _>(promise));
         if Isolate::check_termination_after_callback(isolate) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
@@ -278,6 +291,8 @@ pub unsafe fn runtime_promise_hook_after_impl(args: RuntimeArguments, isolate: *
 }
 
 pub unsafe fn runtime_reject_promise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_reject_promise_impl(args, isolate).base.ptr()
 }
@@ -285,23 +300,26 @@ pub unsafe fn runtime_reject_promise(args_length: i32, args_object: *mut usize, 
 #[inline(always)]
 pub unsafe fn runtime_reject_promise_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
-    let reason = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
-    let debug_event = DirectHandle::<Boolean>::from_handle(args.at::<Boolean>(2));
+    // DCHECK_EQ(3, args.length());
+    let promise = DirectHandle::from_handle(args.at::<JSPromise>(0));
+    let reason = DirectHandle::from_handle(args.at::<Object>(1));
+    let debug_event = DirectHandle::from_handle(args.at::<Boolean>(2));
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_2!(
+        isolate,
         &raw mut result,
         JSPromise::reject(
             promise,
             reason,
-            Object::boolean_value::<Isolate>(TaggedObject::from_tagged_impl(debug_event.deref().base.base), isolate)
-        ),
-        isolate
+            Object::boolean_value(TaggedObject::from_tagged_impl(debug_event.deref().base.base), isolate)
+        )
     );
     result.deref_object()
 }
 
 pub unsafe fn runtime_resolve_promise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_resolve_promise_impl(args, isolate).base.ptr()
 }
@@ -309,10 +327,11 @@ pub unsafe fn runtime_resolve_promise(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn runtime_resolve_promise_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
-    let resolution = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
+    // DCHECK_EQ(2, args.length());
+    let promise = DirectHandle::from_handle(args.at::<JSPromise>(0));
+    let resolution = DirectHandle::from_handle(args.at::<Object>(1));
     let mut result = DirectHandle::<Object>::new();
-    assign_return_failure_on_exception_2!(&raw mut result, JSPromise::resolve(promise, resolution), isolate);
+    assign_return_failure_on_exception_2!(isolate, &raw mut result, JSPromise::resolve(promise, resolution));
     result.deref_object()
 }
 
@@ -325,6 +344,8 @@ pub unsafe fn runtime_construct_aggregate_error_helper(
 ) -> usize {
     // A helper function to be called when constructing AggregateError objects. This
     // takes care of the Error-related construction, e.g., stack traces.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_aggregate_error_helper_impl(args, isolate).base.ptr()
 }
@@ -335,15 +356,17 @@ pub unsafe fn runtime_construct_aggregate_error_helper_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
-    let new_target = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
-    let message = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
-    let options = DirectHandle::<Object>::from_handle(args.at::<Object>(3));
+    // DCHECK_EQ(4, args.length());
+    let target = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let new_target = DirectHandle::from_handle(args.at::<Object>(1));
+    let message = DirectHandle::from_handle(args.at::<Object>(2));
+    let options = DirectHandle::from_handle(args.at::<Object>(3));
+    // DCHECK_EQ(*target, *isolate->aggregate_error_function());
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_3!(
+        isolate,
         &raw mut result,
-        ErrorUtils::construct(isolate, target, new_target, message, options),
-        isolate
+        ErrorUtils::construct(isolate, target, new_target, message, options)
     );
     result.deref_object()
 }
@@ -357,6 +380,8 @@ pub unsafe fn runtime_construct_internal_aggregate_error_helper(
 ) -> usize {
     // A helper function to be called when constructing AggregateError objects. This
     // takes care of the Error-related construction, e.g., stack traces.
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_internal_aggregate_error_helper_impl(args, isolate).base.ptr()
 }
@@ -367,6 +392,7 @@ pub unsafe fn runtime_construct_internal_aggregate_error_helper_impl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_GE(args.length(), 1);
     let message_template_index = args.smi_value_at(0);
     let max_message_args: i32 = 3;
     let mut message_args = rt::room!([DirectHandle<Object>; 3]);
@@ -376,35 +402,35 @@ pub unsafe fn runtime_construct_internal_aggregate_error_helper_impl(
     let num_message_args: i32 = 0;
     while num_message_args < max_message_args && args.length() > num_message_args + 1 {
         *(&raw mut message_args as *mut DirectHandle<Object>).offset(num_message_args as isize) =
-            DirectHandle::<Object>::from_handle(args.at::<Object>(num_message_args + 1));
+            DirectHandle::from_handle(args.at::<Object>(num_message_args + 1));
     }
     let options = DirectHandle::<Object>::from_handle(if args.length() >= 5 {
         args.at::<Object>(4)
     } else {
-        Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+        Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     });
     let message_string = DirectHandle::<Object>::from_direct_handle(MessageFormatter::format(
         isolate,
         MessageTemplate::from_raw(message_template_index),
-        vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(
+        vector_of_with_size::<_, Vector<DirectHandle<Object>>>(
             &raw mut message_args as *mut DirectHandle<Object>,
             num_message_args as usize,
         )
-        .to_object_direct_handle_vector(),
+        .to_vector(),
     ));
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_3!(
+        isolate,
         &raw mut result,
         ErrorUtils::construct(
             isolate,
-            DirectHandle::<JSFunction>::from_handle(Isolate::aggregate_error_function(isolate)),
-            DirectHandle::<Object>::from_handle_js_function(Isolate::aggregate_error_function(isolate)),
+            DirectHandle::from_handle(Isolate::aggregate_error_function(isolate)),
+            DirectHandle::from_handle_js_function(Isolate::aggregate_error_function(isolate)),
             message_string,
             options
-        ),
-        isolate
+        )
     );
     result.deref_object()
 }
@@ -414,6 +440,8 @@ pub unsafe fn runtime_construct_suppressed_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+    rt::dcheck!(Isolate::is_on_central_stack(isolate));
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_suppressed_error_impl(args, isolate).base.ptr()
 }
@@ -421,23 +449,24 @@ pub unsafe fn runtime_construct_suppressed_error(
 #[inline(always)]
 pub unsafe fn runtime_construct_suppressed_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
-    let new_target = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
-    let message = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
+    // DCHECK_EQ(3, args.length());
+    let target = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let new_target = DirectHandle::from_handle(args.at::<Object>(1));
+    let message = DirectHandle::from_handle(args.at::<Object>(2));
+    // DCHECK_EQ(*target, *isolate->suppressed_error_function());
     let mut result = DirectHandle::<Object>::new();
     assign_return_failure_on_exception_3!(
+        isolate,
         &raw mut result,
         ErrorUtils::construct(
             isolate,
             target,
             new_target,
             message,
-            DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>))
-        ),
-        isolate
+            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ))
+        )
     );
     result.deref_object()
 }

@@ -4,6 +4,7 @@
 //
 // From src/libplatform/tracing/trace-writer.cc, src/libplatform/tracing/trace-writer.h
 
+use std::ptr;
 use crate::include::libplatform::v8_tracing::{ArgValue, TraceObject, TraceWriter, TracingController};
 use crate::include::v8_platform::ConvertableToTraceFormat;
 use crate::lib::ios::{dec, hex};
@@ -35,7 +36,7 @@ pub struct JSONTraceWriterVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static JSON_TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<JSONTraceWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSONTraceWriterVtable {
         destroy: JSONTraceWriter::destroy,
         delete: |p0| unsafe {
@@ -163,7 +164,7 @@ impl JSONTraceWriter {
         Self::construct_with_tag(
             this,
             stream,
-            &rt::scoped(string::with_s(c"traceEvents".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"traceEvents".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 

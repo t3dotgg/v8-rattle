@@ -4,6 +4,7 @@
 //
 // From src/flags/flag-definitions.h
 
+use std::ptr;
 use crate::include::v8_internal::{KB, MB};
 use crate::lib::optional::optional;
 use crate::src::common::globals::{DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB, MAX_COMMITTED_WASM_CODE_MB, MAX_UINT32};
@@ -60,7 +61,7 @@ pub const FLAGDEFAULT_DISALLOW_DEVELOPER_ONLY_FEATURES: bool = false;
 pub static FLAGDEFAULT_DISALLOW_DEVELOPER_ONLY_FEATURES_STATIC: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_DISALLOW_DEVELOPER_ONLY_FEATURES);
 
-pub static FLAGDEFAULT_FLAG_PROCESSING_MODE: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_FLAG_PROCESSING_MODE: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 /// Flags for language modes and experimental language features.
 pub const FLAGDEFAULT_USE_STRICT: bool = false;
@@ -756,7 +757,7 @@ pub static FLAGDEFAULT_EFFICIENCY_MODE_DELAY_TURBOFAN_MULTIPLY_STATIC: rt::Const
     rt::Const::new(FLAGDEFAULT_EFFICIENCY_MODE_DELAY_TURBOFAN_MULTIPLY);
 
 /// Flag to select wasm trace mark type
-pub static FLAGDEFAULT_WASM_TRACE_NATIVE: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_WASM_TRACE_NATIVE: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_JITLESS: bool = false;
 
@@ -1278,7 +1279,7 @@ pub const FLAGDEFAULT_TRACE_TURBO: bool = false;
 
 pub static FLAGDEFAULT_TRACE_TURBO_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_TRACE_TURBO);
 
-pub static FLAGDEFAULT_TRACE_TURBO_PATH: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TRACE_TURBO_PATH: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub static FLAGDEFAULT_TRACE_TURBO_FILTER: rt::Const<*const i8> = rt::Const::new(c"*".as_ptr());
 
@@ -1293,7 +1294,7 @@ pub static FLAGDEFAULT_TRACE_TURBO_SCHEDULED_STATIC: rt::Const<bool> =
 
 pub static FLAGDEFAULT_TRACE_TURBO_FILE_PREFIX: rt::Const<*const i8> = rt::Const::new(c"turbo".as_ptr());
 
-pub static FLAGDEFAULT_TRACE_TURBO_CFG_FILE: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TRACE_TURBO_CFG_FILE: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_TRACE_TURBO_TYPES: bool = true;
 
@@ -1388,7 +1389,7 @@ pub const FLAGDEFAULT_TURBO_VERIFY: bool = false;
 
 pub static FLAGDEFAULT_TURBO_VERIFY_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_TURBO_VERIFY);
 
-pub static FLAGDEFAULT_TURBO_VERIFY_MACHINE_GRAPH: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TURBO_VERIFY_MACHINE_GRAPH: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 /// Define the flag as read-only-false so that code still compiles even in the
 /// non-ENABLE_VERIFY_CSA configuration.
@@ -1404,9 +1405,9 @@ pub const FLAGDEFAULT_TRACE_VERIFY_CSA: bool = false;
 
 pub static FLAGDEFAULT_TRACE_VERIFY_CSA_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_TRACE_VERIFY_CSA);
 
-pub static FLAGDEFAULT_CSA_TRAP_ON_NODE: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_CSA_TRAP_ON_NODE: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_BUILTINS_EFFECTS_SRC: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_BUILTINS_EFFECTS_SRC: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_FIXED_ARRAY_BOUNDS_CHECKS: bool = true;
 
@@ -1603,7 +1604,7 @@ pub const FLAGDEFAULT_TURBO_PROFILING_VERBOSE: bool = false;
 pub static FLAGDEFAULT_TURBO_PROFILING_VERBOSE_STATIC: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_TURBO_PROFILING_VERBOSE);
 
-pub static FLAGDEFAULT_TURBO_PROFILING_OUTPUT: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TURBO_PROFILING_OUTPUT: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_REORDER_BUILTINS: bool = false;
 
@@ -1619,7 +1620,7 @@ pub const FLAGDEFAULT_WARN_ABOUT_BUILTIN_PROFILE_DATA: bool = false;
 pub static FLAGDEFAULT_WARN_ABOUT_BUILTIN_PROFILE_DATA_STATIC: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_WARN_ABOUT_BUILTIN_PROFILE_DATA);
 
-pub static FLAGDEFAULT_DUMP_BUILTINS_HASHES_TO_FILE: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_DUMP_BUILTINS_HASHES_TO_FILE: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_TURBO_VERIFY_ALLOCATION: bool = false;
 
@@ -2392,7 +2393,7 @@ impl FlagValues {
     pub const DUMP_WASM_MODULE: FlagValue<bool> = FlagValue::<bool> { value: false };
 }
 
-pub static FLAGDEFAULT_DUMP_WASM_MODULE_PATH: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_DUMP_WASM_MODULE_PATH: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_WASM_FAST_API: bool = false;
 
@@ -3587,7 +3588,7 @@ pub const FLAGDEFAULT_EXPOSE_GC: bool = false;
 
 pub static FLAGDEFAULT_EXPOSE_GC_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_EXPOSE_GC);
 
-pub static FLAGDEFAULT_EXPOSE_GC_AS: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_EXPOSE_GC_AS: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_EXPOSE_EXTERNALIZE_STRING: bool = false;
 
@@ -3626,7 +3627,7 @@ pub const FLAGDEFAULT_EXPOSE_ASYNC_HOOKS: bool = false;
 
 pub static FLAGDEFAULT_EXPOSE_ASYNC_HOOKS_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_EXPOSE_ASYNC_HOOKS);
 
-pub static FLAGDEFAULT_EXPOSE_CPUTRACEMARK_AS: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_EXPOSE_CPUTRACEMARK_AS: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_EXPERIMENTAL_REPORT_EXCEPTIONS_FROM_CALLBACKS: bool = true;
 
@@ -3869,7 +3870,7 @@ pub const FLAGDEFAULT_HEAP_SNAPSHOT_ON_OOM: bool = false;
 
 pub static FLAGDEFAULT_HEAP_SNAPSHOT_ON_OOM_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_HEAP_SNAPSHOT_ON_OOM);
 
-pub static FLAGDEFAULT_HEAP_SNAPSHOT_PATH: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_HEAP_SNAPSHOT_PATH: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_HEAP_SNAPSHOT_ON_GC: i32 = -1;
 
@@ -4402,25 +4403,25 @@ impl FlagValues {
 }
 
 /// mksnapshot.cc
-pub static FLAGDEFAULT_EMBEDDED_SRC: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_EMBEDDED_SRC: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_EMBEDDED_VARIANT: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_EMBEDDED_VARIANT: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_STARTUP_SRC: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_STARTUP_SRC: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_STARTUP_BLOB: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_STARTUP_BLOB: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_TARGET_ARCH: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TARGET_ARCH: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_TARGET_OS: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TARGET_OS: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_TARGET_IS_SIMULATOR: bool = false;
 
 pub static FLAGDEFAULT_TARGET_IS_SIMULATOR_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_TARGET_IS_SIMULATOR);
 
-pub static FLAGDEFAULT_TURBO_PROFILING_INPUT: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TURBO_PROFILING_INPUT: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
-pub static FLAGDEFAULT_TURBO_LOG_BUILTINS_COUNT_INPUT: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_TURBO_LOG_BUILTINS_COUNT_INPUT: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 /// On some platforms, the .text section only has execute permissions.
 pub const FLAGDEFAULT_TEXT_IS_READABLE: bool = true;
@@ -4846,7 +4847,7 @@ pub const FLAGDEFAULT_REDIRECT_CODE_TRACES: bool = false;
 
 pub static FLAGDEFAULT_REDIRECT_CODE_TRACES_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_REDIRECT_CODE_TRACES);
 
-pub static FLAGDEFAULT_REDIRECT_CODE_TRACES_TO: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
+pub static FLAGDEFAULT_REDIRECT_CODE_TRACES_TO: rt::Const<*const i8> = rt::Const::new(ptr::null());
 
 pub const FLAGDEFAULT_PRINT_OPT_SOURCE: bool = false;
 

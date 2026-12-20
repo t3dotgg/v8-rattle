@@ -6,6 +6,7 @@ use crate::lib::tuple::tuple;
 use crate::lib::vector::vector;
 use crate::src::base::small_map::{SmallMapMap, select_equal_key_equal_key};
 use crate::src::base::synchronization_point_support::SyncPointState;
+use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::probing::Hit;
 #[cfg(feature = "shell")]
@@ -188,7 +189,7 @@ pub struct StorageTagCheckedCompare {
 #[derive(Clone, Copy)]
 pub struct StorageTag<Ts0, Ts1> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<(Ts0, Ts1)>,
+    pub _of: PhantomData<(Ts0, Ts1)>,
 }
 
 #[repr(C)]
@@ -507,7 +508,7 @@ pub struct ThreadCache {
 #[derive(Clone, Copy)]
 pub struct __hash_value_type<_Key, _Tp> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<(_Key, _Tp)>,
+    pub _of: PhantomData<(_Key, _Tp)>,
 }
 
 #[cfg(feature = "v8")]
@@ -604,14 +605,14 @@ pub type HashValueTypeI32VectorString16 = __hash_value_type<String16, vector<i32
 #[derive(Clone, Copy)]
 pub struct __iterator_pair<A0> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<A0>,
+    pub _of: PhantomData<A0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __single_iterator<A0> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<A0>,
+    pub _of: PhantomData<A0>,
 }
 
 #[repr(C)]
@@ -624,7 +625,7 @@ pub struct __thread_struct_imp {
 #[derive(Clone, Copy)]
 pub struct __value_type<_Key, _Tp> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<(_Key, _Tp)>,
+    pub _of: PhantomData<(_Key, _Tp)>,
 }
 
 pub type ValueTypeTask = __value_type<f64, unique_ptr<Task, default_delete<Task>>>;
@@ -995,7 +996,7 @@ pub struct PerIsolateCompilerCache {
 #[derive(Clone, Copy)]
 pub struct Subgraph<BaseT> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<BaseT>,
+    pub _of: PhantomData<BaseT>,
 }
 
 #[repr(C)]
@@ -1104,14 +1105,14 @@ pub struct VerifyNoSlotsRecordedTag {
 #[derive(Clone, Copy)]
 pub struct MaglevReducerEagerDeoptFrameScope<BaseT> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<BaseT>,
+    pub _of: PhantomData<BaseT>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevReducerLazyDeoptFrameScope<BaseT> {
     _unknown: [u8; 0],
-    pub _of: std::marker::PhantomData<BaseT>,
+    pub _of: PhantomData<BaseT>,
 }
 
 #[cfg(feature = "libv8.so")]

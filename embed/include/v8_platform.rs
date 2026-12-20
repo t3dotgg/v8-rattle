@@ -26,7 +26,7 @@ unsafe extern "C" fn task_vtable_run(p0: *mut Task) { rt::pure_virtual() }
 
 pub static TASK_VTABLE: rt::Const<(rt::VTable<TaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskVtable { destroy: task_vtable_destroy, delete: task_vtable_delete, run: task_vtable_run },
 },));
 
@@ -49,7 +49,7 @@ unsafe extern "C" fn idle_task_vtable_run(p0: *mut IdleTask, p1: f64) { rt::pure
 
 pub static IDLE_TASK_VTABLE: rt::Const<(rt::VTable<IdleTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IdleTaskVtable {
         destroy: idle_task_vtable_destroy,
         delete: idle_task_vtable_delete,
@@ -71,7 +71,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         ((**(this as *const *const TaskRunnerVtable)).post_task_impl)(
             this,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -100,7 +100,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_task_impl)(
             this,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -120,7 +120,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         ((**(this as *const *const TaskRunnerVtable)).post_delayed_task_impl)(
             this,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -152,7 +152,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_delayed_task_impl)(
             this,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -175,7 +175,7 @@ impl TaskRunner {
         let _task = rt::guard(&raw mut task);
         ((**(this as *const *const TaskRunnerVtable)).post_idle_task_impl)(
             this,
-            rt::same_bytes(unique_ptr::<IdleTask, default_delete<IdleTask>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -249,7 +249,7 @@ unsafe extern "C" fn task_runner_vtable_post_idle_task_impl(p0: *mut TaskRunner,
 
 pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TaskRunnerVtable {
         idle_tasks_enabled: task_runner_vtable_idle_tasks_enabled,
         non_nestable_tasks_enabled: task_runner_vtable_non_nestable_tasks_enabled,
@@ -283,7 +283,7 @@ unsafe extern "C" fn job_delegate_vtable_is_joining_thread(p0: *const JobDelegat
 
 pub static JOB_DELEGATE_VTABLE: rt::Const<(rt::VTable<JobDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobDelegateVtable {
         should_yield: job_delegate_vtable_should_yield,
         notify_concurrency_increase: job_delegate_vtable_notify_concurrency_increase,
@@ -336,7 +336,7 @@ unsafe extern "C" fn job_handle_vtable_update_priority(p0: *mut JobHandle, p1: u
 
 pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobHandleVtable {
         destroy: job_handle_vtable_destroy,
         delete: job_handle_vtable_delete,
@@ -373,7 +373,7 @@ unsafe extern "C" fn job_task_vtable_get_max_concurrency(p0: *const JobTask, p1:
 
 pub static JOB_TASK_VTABLE: rt::Const<(rt::VTable<JobTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JobTaskVtable {
         destroy: job_task_vtable_destroy,
         delete: job_task_vtable_delete,
@@ -425,7 +425,7 @@ unsafe extern "C" fn convertable_to_trace_format_vtable_append_as_trace_format(
 pub static CONVERTABLE_TO_TRACE_FORMAT_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormatVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ConvertableToTraceFormatVtable {
             destroy: convertable_to_trace_format_vtable_destroy,
             delete: convertable_to_trace_format_vtable_delete,
@@ -458,7 +458,7 @@ unsafe extern "C" fn trace_state_observer_vtable_on_trace_disabled(p0: *mut Trac
 pub static TRACE_STATE_OBSERVER_VTABLE: rt::Const<(rt::VTable<TraceStateObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TraceStateObserverVtable {
             destroy: trace_state_observer_vtable_destroy,
             delete: trace_state_observer_vtable_delete,
@@ -586,7 +586,7 @@ unsafe extern "C" fn tracing_controller_vtable_remove_trace_state_observer(
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TracingControllerVtable {
             destroy: tracing_controller_vtable_destroy,
             delete: tracing_controller_vtable_delete,
@@ -658,7 +658,7 @@ pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
     rt::VTable<PageAllocatorSharedMemoryMappingVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorSharedMemoryMappingVtable {
         destroy: page_allocator_shared_memory_mapping_vtable_destroy,
         delete: page_allocator_shared_memory_mapping_vtable_delete,
@@ -695,7 +695,7 @@ unsafe extern "C" fn page_allocator_shared_memory_vtable_get_size(p0: *const Pag
 pub static PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<PageAllocatorSharedMemoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: PageAllocatorSharedMemoryVtable {
             destroy: page_allocator_shared_memory_vtable_destroy,
             delete: page_allocator_shared_memory_vtable_delete,
@@ -852,7 +852,7 @@ unsafe extern "C" fn page_allocator_vtable_can_allocate_shared_pages(p0: *mut Pa
 
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PageAllocatorVtable {
         destroy: page_allocator_vtable_destroy,
         delete: page_allocator_vtable_delete,
@@ -911,7 +911,7 @@ unsafe extern "C" fn allocator_vtable_free(p0: *mut Allocator, p1: *mut rt::c_vo
 
 pub static ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AllocatorVtable {
         destroy: allocator_vtable_destroy,
         delete: allocator_vtable_delete,
@@ -964,7 +964,7 @@ unsafe extern "C" fn thread_isolated_allocator_vtable_pkey(p0: *const ThreadIsol
 pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ThreadIsolatedAllocatorVtable {
             destroy: thread_isolated_allocator_vtable_destroy,
             delete: thread_isolated_allocator_vtable_delete,
@@ -1126,7 +1126,7 @@ unsafe extern "C" fn virtual_address_space_vtable_set_name(p0: *mut VirtualAddre
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: VirtualAddressSpaceVtable {
             destroy: virtual_address_space_vtable_destroy,
             delete: virtual_address_space_vtable_delete,
@@ -1172,7 +1172,7 @@ pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
     (rt::VTable<HighAllocationThroughputObserverVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: HighAllocationThroughputObserverVtable {
         enter_section: high_allocation_throughput_observer_vtable_enter_section,
         leave_section: high_allocation_throughput_observer_vtable_leave_section,
@@ -1206,7 +1206,7 @@ impl Platform {
         ((**(this as *const *const PlatformVtable)).post_task_on_worker_thread_impl)(
             this,
             priority as u8,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             &raw const location,
         );
     }
@@ -1227,7 +1227,7 @@ impl Platform {
         ((**(this as *const *const PlatformVtable)).post_delayed_task_on_worker_thread_impl)(
             this,
             priority as u8,
-            rt::same_bytes(unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
             delay_in_seconds,
             &raw const location,
         );
@@ -1284,12 +1284,7 @@ impl Platform {
         location: SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        let mut handle = Self::create_job(
-            this,
-            priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
-            location,
-        );
+        let mut handle = Self::create_job(this, priority, unique_ptr::new_move(&raw mut job_task), location);
         let _handle = rt::guard(&raw mut handle);
         let object = handle.arrow();
         ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
@@ -1321,7 +1316,7 @@ impl Platform {
         rt::same_bytes(((**(this as *const *const PlatformVtable)).create_job_impl)(
             this,
             priority as u8,
-            rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task)),
+            rt::same_bytes(unique_ptr::new_move(&raw mut job_task)),
             &raw const location,
         ))
     }
@@ -1478,7 +1473,7 @@ unsafe extern "C" fn platform_vtable_post_delayed_task_on_worker_thread_impl(
 
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: PlatformVtable {
         destroy: platform_vtable_destroy,
         delete: platform_vtable_delete,

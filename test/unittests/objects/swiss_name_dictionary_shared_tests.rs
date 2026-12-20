@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/swiss-name-dictionary-shared-tests.h
 
+use std::marker::PhantomData;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
@@ -13,13 +14,11 @@ use crate::lib::string_view::string_view;
 use crate::lib::type_traits::CallWithArgs;
 use crate::lib::vector::vector;
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::lib::string::add_string_copy_string;
+use crate::src::copies::lib::string::add_copy_string;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, handle};
+use crate::src::handles::handles::{DirectHandle, handle};
 use crate::src::heap::factory::Factory;
 use crate::src::objects::internal_index::InternalIndex;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::{DONT_DELETE, PropertyCellType, PropertyDetails, PropertyKind};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
@@ -45,7 +44,7 @@ use crate::third_party::libc__::src::src::string::{to_string, to_string_u32};
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTests<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 //
@@ -86,14 +85,14 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
         let _interesting_indices = rt::guard(&raw mut interesting_indices);
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_ref(capacity),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_ref(capacity),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
         let mut count: i32 = 0;
         for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut interesting_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut interesting_indices).__i,
+            vector::begin_mut(&raw mut interesting_indices).__i,
+            vector::end_mut(&raw mut interesting_indices).__i,
         ) {
             let mut key = rt::room!(string);
             {
@@ -119,18 +118,18 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(details),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(details),
             );
         }
         // We didn't want to cause a resize:
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_ref(capacity),
+            optional::from_value_ref(capacity),
             optional::<u32>::new_2(),
             optional::<u32>::new_2(),
         );
@@ -155,14 +154,14 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
             {
                 rt::temp!(t, string);
                 to_string_u32(t.p(), i);
-                add_string_copy_string(&raw mut key, key_prefix, t.live());
+                add_copy_string(&raw mut key, key_prefix, t.live());
             }
             let _key = rt::guard(&raw mut key);
             let mut value = rt::room!(string);
             {
                 rt::temp!(t, string);
                 to_string_u32(t.p(), i);
-                add_string_copy_string(&raw mut value, value_prefix, t.live());
+                add_copy_string(&raw mut value, value_prefix, t.live());
             }
             let _value = rt::guard(&raw mut value);
             let d = Self::distinct_details(i as i32, 0);
@@ -174,8 +173,8 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(d),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(d),
             );
         }
     }
@@ -192,13 +191,14 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
     ) where
         TestRunner: FindEntry + GetData + CheckEnumerationOrder,
     {
+        // DCHECK_LE(count, SwissNameDictionary::max_usable_capacity(s.initial_capacity));
         rt::scoped!(vector<string, allocator<string>>, expected_keys = vector::<string, allocator<string>>::new());
         for i in 0..count {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
                 to_string_u32(t.p(), i);
-                add_string_copy_string(&raw mut key, key_prefix, t.live());
+                add_copy_string(&raw mut key, key_prefix, t.live());
             }
             let _key = rt::guard(&raw mut key);
             vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
@@ -209,7 +209,7 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
             {
                 rt::temp!(t, string);
                 to_string_u32(t.p(), i);
-                add_string_copy_string(&raw mut value, value_prefix, t.live());
+                add_copy_string(&raw mut value, value_prefix, t.live());
             }
             let _value = rt::guard(&raw mut value);
             let details_index = rt::rem(
@@ -229,8 +229,8 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
                 })
                 .0,
                 *INDEX_UNKNOWN.p(),
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(d),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(d),
             );
         }
         TestSequence::<TestRunner>::check_enumeration_order(s, &raw const expected_keys);
@@ -245,9 +245,10 @@ impl SharedSwissTableTests<CSATestRunner> {
     pub unsafe fn test_allocation(isolate: *mut Isolate) {
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestAllocationClosure<CSATestRunner>,
-            >(t.p(), TestAllocationClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestAllocationClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
     }
@@ -263,9 +264,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestSimpleAddClosure<CSATestRunner>,
-            >(t.p(), TestSimpleAddClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestSimpleAddClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
     }
@@ -282,9 +284,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestSimpleUpdateClosure<CSATestRunner>,
-            >(t.p(), TestSimpleUpdateClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestSimpleUpdateClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
     }
@@ -301,9 +304,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestSimpleDeleteClosure<CSATestRunner>,
-            >(t.p(), TestSimpleDeleteClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestSimpleDeleteClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
     }
@@ -319,10 +323,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestAddAtBoundariesClosure<CSATestRunner>,
-            >(
-                t.p(), TestAddAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestAddAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -339,10 +342,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestUpdateAtBoundariesClosure<CSATestRunner>,
-            >(
-                t.p(), TestUpdateAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestUpdateAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -369,11 +371,9 @@ impl SharedSwissTableTests<CSATestRunner> {
 
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    TestDeleteAtBoundariesClosure<CSATestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                     t.p(),
-                    TestDeleteAtBoundariesClosure::<CSATestRunner> { i: &raw mut i, _of: std::marker::PhantomData },
+                    TestDeleteAtBoundariesClosure::<CSATestRunner> { i: &raw mut i, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
             }
@@ -392,11 +392,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestOverwritePresentAtBoundariesClosure<CSATestRunner>,
-            >(
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                 t.p(),
-                TestOverwritePresentAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData },
+                TestOverwritePresentAtBoundariesClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -412,13 +410,11 @@ impl SharedSwissTableTests<CSATestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            *t.p() = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[0]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[0]));
             TestSequence::<CSATestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure<CSATestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                     t_2.p(),
-                    SharedSwissTableTestsTestEmptyClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData },
+                    SharedSwissTableTestsTestEmptyClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
@@ -426,27 +422,20 @@ impl SharedSwissTableTests<CSATestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            *t.p() = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[0]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[0]));
             TestSequence::<CSATestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_2<CSATestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                     t_2.p(),
-                    SharedSwissTableTestsTestEmptyClosure_2::<CSATestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_2::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                SharedSwissTableTestsTestEmptyClosure_3<CSATestRunner>,
-            >(
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                 t.p(),
-                SharedSwissTableTestsTestEmptyClosure_3::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData },
+                SharedSwissTableTestsTestEmptyClosure_3::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 0, t.live());
         }
@@ -454,27 +443,17 @@ impl SharedSwissTableTests<CSATestRunner> {
         if TestSequence::<CSATestRunner>::is_runtime_test::<false>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_4<CSATestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                     t.p(),
-                    SharedSwissTableTestsTestEmptyClosure_4::<CSATestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_4::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 0, t.live());
             }
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_5<CSATestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
                     t.p(),
-                    SharedSwissTableTestsTestEmptyClosure_5::<CSATestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_5::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 0, t.live());
             }
@@ -492,9 +471,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestResize1Closure<CSATestRunner>,
-            >(t.p(), TestResize1Closure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestResize1Closure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 0, t.live());
         }
     }
@@ -510,13 +490,11 @@ impl SharedSwissTableTests<CSATestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            *t.p() =
-                vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128]));
             TestSequence::<CSATestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    TestResize2Closure<CSATestRunner>,
-                >(
-                    t_2.p(), TestResize2Closure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                    t_2.p(),
+                    TestResize2Closure::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
@@ -540,16 +518,16 @@ impl SharedSwissTableTests<CSATestRunner> {
         let mut c = SwissNameDictionary::INITIAL_CAPACITY;
         while c <= SwissNameDictionary::GROUP_WIDTH {
             if SwissNameDictionary::max_usable_capacity(c) == c {
-                vector::<u32, allocator<u32>>::push_back_copy(&raw mut capacities_allowing_full_utilization, c);
+                vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut capacities_allowing_full_utilization, c);
             }
             c = c.wrapping_mul(2);
         }
+        // DCHECK_IMPLIES(SwissNameDictionary::GROUP_WIDTH == 16, capacities_allowing_full_utilization.size() > 0);
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestAtFullCapacityClosure<CSATestRunner>,
-            >(
-                t.p(), TestAtFullCapacityClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestAtFullCapacityClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_initial_capacities(
                 isolate,
@@ -576,9 +554,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         let mut i: u32 = 0;
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestSameH2Closure<CSATestRunner>,
-            >(t.p(), TestSameH2Closure::<CSATestRunner> { i: &raw mut i, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestSameH2Closure::<CSATestRunner> { i: &raw mut i, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
     }
@@ -593,9 +572,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestReAddSameKeyClosure<CSATestRunner>,
-            >(t.p(), TestReAddSameKeyClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestReAddSameKeyClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
     }
@@ -612,10 +592,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestBeyondInitialGroupClosure<CSATestRunner>,
-            >(
-                t.p(), TestBeyondInitialGroupClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestBeyondInitialGroupClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 128, t.live());
         }
@@ -637,14 +616,13 @@ impl SharedSwissTableTests<CSATestRunner> {
         // This test may fully fill the table and hardly depends on the underlying
         // shape (e.g., meta table structure). Thus not testing overly large
         // capacities.
-        rt::scoped!(vector<u32, allocator<u32>>, capacities_to_test = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128, 1024])));
+        rt::scoped!(vector<u32, allocator<u32>>, capacities_to_test = vector::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128, 1024])));
         if TestSequence::<CSATestRunner>::is_runtime_test::<false>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    TestRehashInplaceClosure<CSATestRunner>,
-                >(
-                    t.p(), TestRehashInplaceClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                    t.p(),
+                    TestRehashInplaceClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_initial_capacities(
                     isolate,
@@ -660,10 +638,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         if TestSequence::<CSATestRunner>::is_runtime_test::<false>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    TestShrinkClosure<CSATestRunner>,
-                >(
-                    t.p(), TestShrinkClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                    t.p(),
+                    TestShrinkClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 32, t.live());
             }
@@ -676,10 +653,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         if TestSequence::<CSATestRunner>::is_runtime_test::<false>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                    TestShrinkToInitialClosure<CSATestRunner>,
-                >(
-                    t.p(), TestShrinkToInitialClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                    t.p(),
+                    TestShrinkToInitialClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 8, t.live());
             }
@@ -695,10 +671,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<CSATestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct::<
-                TestShrinkOnDeleteClosure<CSATestRunner>,
-            >(
-                t.p(), TestShrinkOnDeleteClosure::<CSATestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<CSATestRunner>>::construct(
+                t.p(),
+                TestShrinkOnDeleteClosure::<CSATestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<CSATestRunner>::with_initial_capacity(isolate, 32, t.live());
         }
@@ -716,10 +691,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
     pub unsafe fn test_allocation(isolate: *mut Isolate) {
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestAllocationClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestAllocationClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestAllocationClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -734,9 +708,10 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestSimpleAddClosure<RuntimeTestRunner>,
-            >(t.p(), TestSimpleAddClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestSimpleAddClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
     }
@@ -750,10 +725,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestSimpleUpdateClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestSimpleUpdateClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestSimpleUpdateClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
@@ -768,10 +742,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestSimpleDeleteClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestSimpleDeleteClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestSimpleDeleteClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
@@ -786,10 +759,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestAddAtBoundariesClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestAddAtBoundariesClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestAddAtBoundariesClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -804,10 +776,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestUpdateAtBoundariesClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestUpdateAtBoundariesClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestUpdateAtBoundariesClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -832,11 +803,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
 
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    TestDeleteAtBoundariesClosure<RuntimeTestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                     t.p(),
-                    TestDeleteAtBoundariesClosure::<RuntimeTestRunner> { i: &raw mut i, _of: std::marker::PhantomData },
+                    TestDeleteAtBoundariesClosure::<RuntimeTestRunner> { i: &raw mut i, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
             }
@@ -853,14 +822,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestOverwritePresentAtBoundariesClosure<RuntimeTestRunner>,
-            >(
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                 t.p(),
-                TestOverwritePresentAtBoundariesClosure::<RuntimeTestRunner> {
-                    _empty: 0,
-                    _of: std::marker::PhantomData,
-                },
+                TestOverwritePresentAtBoundariesClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -876,16 +840,11 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            *t.p() = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[0]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[0]));
             TestSequence::<RuntimeTestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure<RuntimeTestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                     t_2.p(),
-                    SharedSwissTableTestsTestEmptyClosure::<RuntimeTestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
@@ -893,30 +852,20 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            *t.p() = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[0]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[0]));
             TestSequence::<RuntimeTestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_2<RuntimeTestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                     t_2.p(),
-                    SharedSwissTableTestsTestEmptyClosure_2::<RuntimeTestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_2::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                SharedSwissTableTestsTestEmptyClosure_3<RuntimeTestRunner>,
-            >(
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                 t.p(),
-                SharedSwissTableTestsTestEmptyClosure_3::<RuntimeTestRunner> {
-                    _empty: 0,
-                    _of: std::marker::PhantomData,
-                },
+                SharedSwissTableTestsTestEmptyClosure_3::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 0, t.live());
         }
@@ -924,27 +873,17 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         if TestSequence::<RuntimeTestRunner>::is_runtime_test::<true>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_4<RuntimeTestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                     t.p(),
-                    SharedSwissTableTestsTestEmptyClosure_4::<RuntimeTestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_4::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 0, t.live());
             }
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    SharedSwissTableTestsTestEmptyClosure_5<RuntimeTestRunner>,
-                >(
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
                     t.p(),
-                    SharedSwissTableTestsTestEmptyClosure_5::<RuntimeTestRunner> {
-                        _empty: 0,
-                        _of: std::marker::PhantomData,
-                    },
+                    SharedSwissTableTestsTestEmptyClosure_5::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 0, t.live());
             }
@@ -960,9 +899,10 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestResize1Closure<RuntimeTestRunner>,
-            >(t.p(), TestResize1Closure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData });
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestResize1Closure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
+            );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 0, t.live());
         }
     }
@@ -977,13 +917,11 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         {
             rt::temp!(t, vector<u32, allocator<u32>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            *t.p() =
-                vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128]));
+            *t.p() = vector::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128]));
             TestSequence::<RuntimeTestRunner>::with_initial_capacities(isolate, t.live(), {
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    TestResize2Closure<RuntimeTestRunner>,
-                >(
-                    t_2.p(), TestResize2Closure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                    t_2.p(),
+                    TestResize2Closure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 t_2.live()
             });
@@ -1004,16 +942,16 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         let mut c = SwissNameDictionary::INITIAL_CAPACITY;
         while c <= SwissNameDictionary::GROUP_WIDTH {
             if SwissNameDictionary::max_usable_capacity(c) == c {
-                vector::<u32, allocator<u32>>::push_back_copy(&raw mut capacities_allowing_full_utilization, c);
+                vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut capacities_allowing_full_utilization, c);
             }
             c = c.wrapping_mul(2);
         }
+        // DCHECK_IMPLIES(SwissNameDictionary::GROUP_WIDTH == 16, capacities_allowing_full_utilization.size() > 0);
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestAtFullCapacityClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestAtFullCapacityClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestAtFullCapacityClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacities(
                 isolate,
@@ -1039,10 +977,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         let mut i: u32 = 0;
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestSameH2Closure<RuntimeTestRunner>,
-            >(
-                t.p(), TestSameH2Closure::<RuntimeTestRunner> { i: &raw mut i, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestSameH2Closure::<RuntimeTestRunner> { i: &raw mut i, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_all_interesting_initial_capacities(isolate, t.live());
         }
@@ -1057,10 +994,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestReAddSameKeyClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestReAddSameKeyClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestReAddSameKeyClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 4, t.live());
         }
@@ -1075,10 +1011,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestBeyondInitialGroupClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestBeyondInitialGroupClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestBeyondInitialGroupClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 128, t.live());
         }
@@ -1095,14 +1030,13 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         // This test may fully fill the table and hardly depends on the underlying
         // shape (e.g., meta table structure). Thus not testing overly large
         // capacities.
-        rt::scoped!(vector<u32, allocator<u32>>, capacities_to_test = vector::<u32, allocator<u32>>::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128, 1024])));
+        rt::scoped!(vector<u32, allocator<u32>>, capacities_to_test = vector::from_initializer_list(initializer_list::<u32>::of(&[4, 8, 16, 128, 1024])));
         if TestSequence::<RuntimeTestRunner>::is_runtime_test::<true>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    TestRehashInplaceClosure<RuntimeTestRunner>,
-                >(
-                    t.p(), TestRehashInplaceClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                    t.p(),
+                    TestRehashInplaceClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_initial_capacities(
                     isolate,
@@ -1118,10 +1052,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         if TestSequence::<RuntimeTestRunner>::is_runtime_test::<true>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    TestShrinkClosure<RuntimeTestRunner>,
-                >(
-                    t.p(), TestShrinkClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                    t.p(),
+                    TestShrinkClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 32, t.live());
             }
@@ -1134,10 +1067,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         if TestSequence::<RuntimeTestRunner>::is_runtime_test::<true>() {
             {
                 rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                    TestShrinkToInitialClosure<RuntimeTestRunner>,
-                >(
-                    t.p(), TestShrinkToInitialClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+                function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                    t.p(),
+                    TestShrinkToInitialClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
                 );
                 TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 8, t.live());
             }
@@ -1153,10 +1085,9 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         }
         {
             rt::temp!(t, function<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>);
-            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct::<
-                TestShrinkOnDeleteClosure<RuntimeTestRunner>,
-            >(
-                t.p(), TestShrinkOnDeleteClosure::<RuntimeTestRunner> { _empty: 0, _of: std::marker::PhantomData }
+            function::<*const __policy_storage, *mut TestSequence<RuntimeTestRunner>>::construct(
+                t.p(),
+                TestShrinkOnDeleteClosure::<RuntimeTestRunner> { _empty: 0, _of: PhantomData },
             );
             TestSequence::<RuntimeTestRunner>::with_initial_capacity(isolate, 32, t.live());
         }
@@ -1173,7 +1104,7 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestAllocationClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestAllocationClosure<TestRunner> {
@@ -1185,9 +1116,9 @@ impl<TestRunner: Copy> TestAllocationClosure<TestRunner> {
         // The test runner does the allocation automatically.
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_2((*s).initial_capacity),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_2((*s).initial_capacity),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
         TestSequence::<TestRunner>::verify_heap(s);
     }
@@ -1197,7 +1128,7 @@ impl<TestRunner: Copy> TestAllocationClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestSimpleAddClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestSimpleAddClosure<TestRunner> {
@@ -1206,7 +1137,7 @@ impl<TestRunner: Copy> TestSimpleAddClosure<TestRunner> {
     where
         TestRunner: CheckCounts + FindEntry + Add + VerifyHeap + GetData,
     {
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory((*s).isolate),
             string_view::of(c"foo"),
         ));
@@ -1214,55 +1145,52 @@ impl<TestRunner: Copy> TestSimpleAddClosure<TestRunner> {
         let details1 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
-        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::<Name>::from_direct_handle(key1));
+        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::from_direct_handle(key1));
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_handle_string(value1),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_handle_string(value1),
             details1,
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(key1),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<String>, String>(value1),
-            optional::<PropertyDetails>::from_v_ref(details1),
+            optional::from_value_3::<_, String>(value1),
+            optional::from_value_ref(details1),
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(1),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(1),
+            optional::<u32>::from_value_i32(0),
         );
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(
-            Isolate::factory((*s).isolate),
-            AllocationType::Old,
-        ));
-        let value2 = handle::<TaggedSmi, Smi>(Smi::from_int(123), (*s).isolate);
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(Isolate::factory((*s).isolate), AllocationType::Old));
+        let value2 = handle::<Smi, TaggedSmi>(Smi::from_int(123), (*s).isolate);
         let details2 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
-        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::<Name>::from_direct_handle_symbol(key2));
+        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::from_direct_handle_symbol(key2));
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_handle_smi(value2),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_handle_smi(value2),
             details2,
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle_symbol(key2),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<Smi>, Smi>(value2),
-            optional::<PropertyDetails>::from_v_ref(details2),
+            optional::from_value_3::<_, Smi>(value2),
+            optional::from_value_ref(details2),
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(2),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(2),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -1271,7 +1199,7 @@ impl<TestRunner: Copy> TestSimpleAddClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestSimpleUpdateClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestSimpleUpdateClosure<TestRunner> {
@@ -1280,85 +1208,82 @@ impl<TestRunner: Copy> TestSimpleUpdateClosure<TestRunner> {
     where
         TestRunner: Add + VerifyHeap + FindEntry + Put + GetData + CheckCounts,
     {
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory((*s).isolate),
             string_view::of(c"foo"),
         ));
-        let value1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory((*s).isolate),
             string_view::of(c"bar"),
         ));
         let details1 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value1),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value1),
             details1,
         );
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(
-            Isolate::factory((*s).isolate),
-            AllocationType::Old,
-        ));
-        let value2 = handle::<TaggedSmi, Smi>(Smi::from_int(123), (*s).isolate);
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(Isolate::factory((*s).isolate), AllocationType::Old));
+        let value2 = handle::<Smi, TaggedSmi>(Smi::from_int(123), (*s).isolate);
         let details2 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_handle_smi(value2),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_handle_smi(value2),
             details2,
         );
         // Until here same operations as in Test "Add".
 
-        let value1_updated = handle::<TaggedSmi, Smi>(Smi::from_int(456), (*s).isolate);
+        let value1_updated = handle::<Smi, TaggedSmi>(Smi::from_int(456), (*s).isolate);
         let value2_updated =
             Factory::internalize_utf8_string(Isolate::factory((*s).isolate), string_view::of(c"updated"));
         let details1_updated = details2;
         let details2_updated = details1;
         TestSequence::<TestRunner>::update_by_key(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_handle_smi(value1_updated),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_handle_smi(value1_updated),
             details1_updated,
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(key1),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<Smi>, Smi>(value1_updated),
-            optional::<PropertyDetails>::from_v_ref(details1_updated),
+            optional::from_value_3::<_, Smi>(value1_updated),
+            optional::from_value_ref(details1_updated),
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle_symbol(key2),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<Smi>, Smi>(value2),
-            optional::<PropertyDetails>::from_v_ref(details2),
+            optional::from_value_3::<_, Smi>(value2),
+            optional::from_value_ref(details2),
         );
         TestSequence::<TestRunner>::update_by_key(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_handle_string(value2_updated),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_handle_string(value2_updated),
             details2_updated,
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(key1),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<Smi>, Smi>(value1_updated),
-            optional::<PropertyDetails>::from_v_ref(details1_updated),
+            optional::from_value_3::<_, Smi>(value1_updated),
+            optional::from_value_ref(details1_updated),
         );
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle_symbol(key2),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<String>, String>(value2_updated),
-            optional::<PropertyDetails>::from_v_ref(details2_updated),
+            optional::from_value_3::<_, String>(value2_updated),
+            optional::from_value_ref(details2_updated),
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(2),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(2),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -1367,7 +1292,7 @@ impl<TestRunner: Copy> TestSimpleUpdateClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestSimpleDeleteClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestSimpleDeleteClosure<TestRunner> {
@@ -1376,58 +1301,55 @@ impl<TestRunner: Copy> TestSimpleDeleteClosure<TestRunner> {
     where
         TestRunner: Add + VerifyHeap + FindEntry + Delete + GetData + CheckCounts,
     {
-        let key1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let key1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory((*s).isolate),
             string_view::of(c"foo"),
         ));
-        let value1 = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
+        let value1 = DirectHandle::from_handle(Factory::internalize_utf8_string(
             Isolate::factory((*s).isolate),
             string_view::of(c"bar"),
         ));
         let details1 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle(key1),
-            DirectHandle::<Object>::from_direct_handle(value1),
+            DirectHandle::from_direct_handle(key1),
+            DirectHandle::from_direct_handle(value1),
             details1,
         );
-        let key2 = DirectHandle::<Symbol>::from_handle(Factory::new_symbol(
-            Isolate::factory((*s).isolate),
-            AllocationType::Old,
-        ));
-        let value2 = handle::<TaggedSmi, Smi>(Smi::from_int(123), (*s).isolate);
+        let key2 = DirectHandle::from_handle(Factory::new_symbol(Isolate::factory((*s).isolate), AllocationType::Old));
+        let value2 = handle::<Smi, TaggedSmi>(Smi::from_int(123), (*s).isolate);
         let details2 = PropertyDetails::with_kind(PropertyKind::Data, DONT_DELETE, PropertyCellType::NO_CELL, 0);
         TestSequence::<TestRunner>::add(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
-            DirectHandle::<Object>::from_handle_smi(value2),
+            DirectHandle::from_direct_handle_symbol(key2),
+            DirectHandle::from_handle_smi(value2),
             details2,
         );
         // Until here same operations as in Test "Add".
 
-        TestSequence::<TestRunner>::delete_by_key(s, DirectHandle::<Name>::from_direct_handle(key1));
-        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::<Name>::from_direct_handle(key1));
+        TestSequence::<TestRunner>::delete_by_key(s, DirectHandle::from_direct_handle(key1));
+        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::from_direct_handle(key1));
         TestSequence::<TestRunner>::check_data_at_key(
             s,
-            DirectHandle::<Name>::from_direct_handle_symbol(key2),
+            DirectHandle::from_direct_handle_symbol(key2),
             *INDEX_UNKNOWN.p(),
-            optional::<Handle<Object>>::from_v_3::<Handle<Smi>, Smi>(value2),
-            optional::<PropertyDetails>::from_v_ref(details2),
+            optional::from_value_3::<_, Smi>(value2),
+            optional::from_value_ref(details2),
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(1),
-            optional::<u32>::from_v_i32(1),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(1),
+            optional::<u32>::from_value_i32(1),
         );
-        TestSequence::<TestRunner>::delete_by_key(s, DirectHandle::<Name>::from_direct_handle_symbol(key2));
-        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::<Name>::from_direct_handle(key1));
-        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::<Name>::from_direct_handle_symbol(key2));
+        TestSequence::<TestRunner>::delete_by_key(s, DirectHandle::from_direct_handle_symbol(key2));
+        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::from_direct_handle(key1));
+        TestSequence::<TestRunner>::check_key_absent(s, DirectHandle::from_direct_handle_symbol(key2));
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -1436,7 +1358,7 @@ impl<TestRunner: Copy> TestSimpleDeleteClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestAddAtBoundariesClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestAddAtBoundariesClosure<TestRunner> {
@@ -1450,12 +1372,11 @@ impl<TestRunner: Copy> TestAddAtBoundariesClosure<TestRunner> {
         let mut boundary_indices = rt::room!(vector<u32, allocator<u32>>);
         TestSequence::<TestRunner>::boundary_indices(&raw mut boundary_indices, capacity);
         let _boundary_indices = rt::guard(&raw mut boundary_indices);
-        let size = vector::<u32, allocator<u32>>::size(&raw const boundary_indices) as u32;
+        let size = vector::<u32, allocator<u32>>::size_u32(&raw const boundary_indices) as u32;
         let mut count: i32 = 0;
-        for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for index in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
@@ -1480,20 +1401,20 @@ impl<TestRunner: Copy> TestAddAtBoundariesClosure<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                optional::<InternalIndex>::from_v(InternalIndex::new(index as usize)),
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(details),
+                optional::from_value(InternalIndex::new(index as usize)),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(details),
             );
         }
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_ref(capacity),
-            optional::<u32>::from_v_ref(size),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_ref(capacity),
+            optional::from_value_ref(size),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -1502,7 +1423,7 @@ impl<TestRunner: Copy> TestAddAtBoundariesClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestUpdateAtBoundariesClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
@@ -1516,12 +1437,11 @@ impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
         let mut boundary_indices = rt::room!(vector<u32, allocator<u32>>);
         TestSequence::<TestRunner>::boundary_indices(&raw mut boundary_indices, capacity);
         let _boundary_indices = rt::guard(&raw mut boundary_indices);
-        let size = vector::<u32, allocator<u32>>::size(&raw const boundary_indices) as i32;
+        let size = vector::<u32, allocator<u32>>::size_u32(&raw const boundary_indices) as i32;
         let mut count: i32 = 0;
-        for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for index in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
@@ -1547,7 +1467,7 @@ impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
@@ -1556,10 +1476,9 @@ impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
             );
         }
         count = 0;
-        for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for index in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
@@ -1584,13 +1503,13 @@ impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                optional::<InternalIndex>::from_v(InternalIndex::new(index as usize)),
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(details),
+                optional::from_value(InternalIndex::new(index as usize)),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(details),
             );
         }
     }
@@ -1600,7 +1519,7 @@ impl<TestRunner: Copy> TestUpdateAtBoundariesClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestDeleteAtBoundariesClosure<TestRunner> {
     pub i: *mut u32,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestDeleteAtBoundariesClosure<TestRunner> {
@@ -1612,13 +1531,15 @@ impl<TestRunner: Copy> TestDeleteAtBoundariesClosure<TestRunner> {
         let mut boundary_indices = rt::room!(vector<u32, allocator<u32>>);
         TestSequence::<TestRunner>::boundary_indices(&raw mut boundary_indices, (*s).initial_capacity);
         let _boundary_indices = rt::guard(&raw mut boundary_indices);
-        let number_of_entries = vector::<u32, allocator<u32>>::size(&raw const boundary_indices) as u32;
+        let number_of_entries = vector::<u32, allocator<u32>>::size_u32(&raw const boundary_indices) as u32;
+        // DCHECK_GE(count, number_of_entries);
         if *(*this).i >= number_of_entries {
             // Nothing to do.
             return;
         }
         SharedSwissTableTests::<TestRunner>::add_at_boundaries(s);
-        let entry_to_delete = *vector::<u32, allocator<u32>>::index_mut(&raw mut boundary_indices, *(*this).i as usize);
+        let entry_to_delete =
+            *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut boundary_indices, *(*this).i as usize);
         let h1 = entry_to_delete.wrapping_add(BIG_MODULUS);
         // We know that the key in question was added at bucket
         // |entry_to_delete| by add_at_boundaries.
@@ -1629,7 +1550,7 @@ impl<TestRunner: Copy> TestDeleteAtBoundariesClosure<TestRunner> {
                 to_string_u32(t.p(), entry_to_delete);
                 t.live()
             });
-            key.h1_override = FakeH1Opt::from_v(FakeH1::new(h1));
+            key.h1_override = FakeH1Opt::from_value(FakeH1::new(h1));
             key.h2_override = FakeH2Opt::new();
         }
         let _key = rt::guard(&raw mut key);
@@ -1643,8 +1564,8 @@ impl<TestRunner: Copy> TestDeleteAtBoundariesClosure<TestRunner> {
         };
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_ref(expected_capacity),
-            optional::<u32>::from_v(number_of_entries - 1),
+            optional::from_value_ref(expected_capacity),
+            optional::from_value(number_of_entries - 1),
             optional::<u32>::new_2(),
         );
     }
@@ -1654,7 +1575,7 @@ impl<TestRunner: Copy> TestDeleteAtBoundariesClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestOverwritePresentAtBoundariesClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestOverwritePresentAtBoundariesClosure<TestRunner> {
@@ -1672,10 +1593,9 @@ impl<TestRunner: Copy> TestOverwritePresentAtBoundariesClosure<TestRunner> {
         rt::scoped!(vector<string, allocator<string>>, values = vector::<string, allocator<string>>::new());
         rt::scoped!(vector<PropertyDetails, allocator<PropertyDetails>>, details = vector::<PropertyDetails, allocator<PropertyDetails>>::new());
         let mut count: i32 = 0;
-        for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for index in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
@@ -1701,56 +1621,59 @@ impl<TestRunner: Copy> TestOverwritePresentAtBoundariesClosure<TestRunner> {
                 &raw mut values,
                 &raw const value,
             );
-            vector::<PropertyDetails, allocator<PropertyDetails>>::push_back_copy(&raw mut details, d);
+            vector::push_back_copy(&raw mut details, d);
             TestSequence::<TestRunner>::add_key(
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(d),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(d),
             );
         }
         count = 0;
-        for entry in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for entry in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             rt::scoped!(
                 string,
-                key = string::new_copy(vector::<string, allocator<string>>::index_mut(&raw mut keys, count as usize))
+                key = string::new_copy(vector::<string, allocator<string>>::index_mut_string(
+                    &raw mut keys,
+                    count as usize
+                ))
             );
             rt::scoped!(
                 string,
-                value =
-                    string::new_copy(vector::<string, allocator<string>>::index_mut(&raw mut values, count as usize))
+                value = string::new_copy(vector::<string, allocator<string>>::index_mut_string(
+                    &raw mut values,
+                    count as usize
+                ))
             );
-            let d = *vector::<PropertyDetails, allocator<PropertyDetails>>::index_mut(&raw mut details, count as usize);
+            let d = *vector::index_mut(&raw mut details, count as usize);
             // We don't know the indices where the new entries will land.
             TestSequence::<TestRunner>::check_data_at_key_key(
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(entry.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(entry.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                optional::<InternalIndex>::new(),
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(d),
+                optional::new(),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(d),
             );
             count = count.wrapping_add(1);
         }
         // The entries added by add_at_boundaries must also still be there, at their
         // original indices.
         count = 0;
-        for index in rt::values(
-            vector::<u32, allocator<u32>>::begin_mut(&raw mut boundary_indices).__i,
-            vector::<u32, allocator<u32>>::end_mut(&raw mut boundary_indices).__i,
-        ) {
+        for index in
+            rt::values(vector::begin_mut(&raw mut boundary_indices).__i, vector::end_mut(&raw mut boundary_indices).__i)
+        {
             let mut key = rt::room!(string);
             {
                 rt::temp!(t, string);
@@ -1778,13 +1701,13 @@ impl<TestRunner: Copy> TestOverwritePresentAtBoundariesClosure<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(index.wrapping_add(BIG_MODULUS))),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                optional::<InternalIndex>::from_v(InternalIndex::new(index as usize)),
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                optional::<PropertyDetails>::from_v_ref(detail),
+                optional::from_value(InternalIndex::new(index as usize)),
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                optional::from_value_ref(detail),
             );
         }
     }
@@ -1794,7 +1717,7 @@ impl<TestRunner: Copy> TestOverwritePresentAtBoundariesClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTestsTestEmptyClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure<TestRunner> {
@@ -1807,7 +1730,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure<TestRunner> {
         TestSequence::<TestRunner>::check_key_absent_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some non-existing key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some non-existing key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
@@ -1820,7 +1743,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTestsTestEmptyClosure_2<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_2<TestRunner> {
@@ -1834,31 +1757,31 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_2<TestRunner> {
         TestSequence::<TestRunner>::add_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<11>(rt::literal(b"some value\0"))).0,
-            optional::<PropertyDetails>::from_v_ref(d),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"some value\0"))).0,
+            optional::from_value_ref(d),
         );
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
             *INDEX_UNKNOWN.p(),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<11>(rt::literal(b"some value\0"))).0,
-            optional::<PropertyDetails>::from_v_ref(d),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"some value\0"))).0,
+            optional::from_value_ref(d),
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_2(SwissNameDictionary::INITIAL_CAPACITY),
-            optional::<u32>::from_v_i32(1),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_2(SwissNameDictionary::INITIAL_CAPACITY),
+            optional::<u32>::from_value_i32(1),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -1867,7 +1790,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_2<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTestsTestEmptyClosure_3<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_3<TestRunner> {
@@ -1887,7 +1810,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_3<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTestsTestEmptyClosure_4<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_4<TestRunner> {
@@ -1899,9 +1822,9 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_4<TestRunner> {
         TestSequence::<TestRunner>::rehash_inplace(s);
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
         TestSequence::<TestRunner>::verify_heap(s);
     }
@@ -1911,7 +1834,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_4<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTestsTestEmptyClosure_5<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_5<TestRunner> {
@@ -1923,9 +1846,9 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_5<TestRunner> {
         TestSequence::<TestRunner>::shrink(s);
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
         TestSequence::<TestRunner>::verify_heap(s);
     }
@@ -1935,7 +1858,7 @@ impl<TestRunner: Copy> SharedSwissTableTestsTestEmptyClosure_5<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestResize1Closure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestResize1Closure<TestRunner> {
@@ -1984,10 +1907,8 @@ impl<TestRunner: Copy> TestResize1Closure<TestRunner> {
                         h2_override: FakeH2Opt::new(),
                     })
                     .0,
-                    &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                    optional::<PropertyDetails>::from_v(SharedSwissTableTests::<TestRunner>::distinct_details(
-                        i, offset,
-                    )),
+                    &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                    optional::from_value(SharedSwissTableTests::<TestRunner>::distinct_details(i, offset)),
                 );
                 added = added.wrapping_add(1);
             }
@@ -2022,13 +1943,16 @@ impl<TestRunner: Copy> TestResize1Closure<TestRunner> {
             TestSequence::<TestRunner>::check_counts(
                 s,
                 *NO_UINT32.p(),
-                optional::<u32>::from_v(added.wrapping_sub(deleted)),
+                optional::from_value(added.wrapping_sub(deleted)),
                 *NO_UINT32.p(),
             );
             offset = offset.wrapping_add(count);
             exponent += 1;
         }
         // Some internal consistency checks on the test itself:
+        // DCHECK_EQ((1 << (max_exponent + 1)) - 1, offset);
+        // DCHECK_EQ(static_cast<uint32_t>(offset), added);
+        // DCHECK_EQ(static_cast<uint32_t>(offset / 2), deleted);
         // Check that those entries that we expect are indeed present.
         let mut i: i32 = 0;
         while i < offset {
@@ -2060,8 +1984,8 @@ impl<TestRunner: Copy> TestResize1Closure<TestRunner> {
                     })
                     .0,
                     *INDEX_UNKNOWN.p(),
-                    &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
-                    optional::<PropertyDetails>::from_v(SharedSwissTableTests::<TestRunner>::distinct_details(i, 0)),
+                    &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
+                    optional::from_value(SharedSwissTableTests::<TestRunner>::distinct_details(i, 0)),
                 );
             }
             i = i.wrapping_add(2);
@@ -2074,7 +1998,7 @@ impl<TestRunner: Copy> TestResize1Closure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestResize2Closure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestResize2Closure<TestRunner> {
@@ -2087,21 +2011,21 @@ impl<TestRunner: Copy> TestResize2Closure<TestRunner> {
         SharedSwissTableTests::<TestRunner>::add_multiple(
             s,
             count,
-            &mut rt::scoped(string::with_s(c"resize2".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"resize2".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         // No resize:
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_2((*s).initial_capacity),
-            optional::<u32>::from_v_ref(count),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_2((*s).initial_capacity),
+            optional::from_value_ref(count),
+            optional::<u32>::from_value_i32(0),
         );
         {
             rt::temp!(t, Key);
             rt::temp!(t_2, OptionalStringBasicString);
             *t.p() = Key {
-                str_: string::with_s(c"key causing resize".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"key causing resize".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             };
@@ -2117,9 +2041,9 @@ impl<TestRunner: Copy> TestResize2Closure<TestRunner> {
         }
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v(2u32.wrapping_mul((*s).initial_capacity)),
-            optional::<u32>::from_v(count.wrapping_add(1)),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value(2u32.wrapping_mul((*s).initial_capacity)),
+            optional::from_value(count.wrapping_add(1)),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -2128,7 +2052,7 @@ impl<TestRunner: Copy> TestResize2Closure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestAtFullCapacityClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestAtFullCapacityClosure<TestRunner> {
@@ -2140,21 +2064,21 @@ impl<TestRunner: Copy> TestAtFullCapacityClosure<TestRunner> {
         SharedSwissTableTests::<TestRunner>::add_multiple(
             s,
             (*s).initial_capacity,
-            &mut rt::scoped(string::with_s(c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         // No resize must have happened.
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_2((*s).initial_capacity),
-            optional::<u32>::from_v_2((*s).initial_capacity),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_2((*s).initial_capacity),
+            optional::from_value_2((*s).initial_capacity),
+            optional::<u32>::from_value_i32(0),
         );
         SharedSwissTableTests::<TestRunner>::check_multiple(
             s,
             (*s).initial_capacity,
-            &mut rt::scoped(string::with_s(c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             0,
         );
         // Must make sure that the first |SwissNameDictionary::GROUP_WIDTH|
@@ -2165,9 +2089,9 @@ impl<TestRunner: Copy> TestAtFullCapacityClosure<TestRunner> {
         TestSequence::<TestRunner>::check_key_absent_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(0)),
-                h2_override: FakeH2Opt::from_v(FakeH2 { value: 1 }),
+                str_: string::with_value(c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(0)),
+                h2_override: FakeH2Opt::from_value(FakeH2 { value: 1 }),
             })
             .0,
         );
@@ -2178,7 +2102,7 @@ impl<TestRunner: Copy> TestAtFullCapacityClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestSameH2Closure<TestRunner> {
     pub i: *mut u32,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestSameH2Closure<TestRunner> {
@@ -2196,43 +2120,43 @@ impl<TestRunner: Copy> TestSameH2Closure<TestRunner> {
         rt::scoped!(
             Key,
             _1 = Key {
-                str_: string::with_s(c"first_key".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(first_h1)),
-                h2_override: FakeH2Opt::from_v(FakeH2 { value: 42 })
+                str_: string::with_value(c"first_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(first_h1)),
+                h2_override: FakeH2Opt::from_value(FakeH2 { value: 42 })
             }
         );
         rt::scoped!(
             Key,
             _2 = Key {
-                str_: string::with_s(c"second_key".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(second_h1)),
-                h2_override: FakeH2Opt::from_v(FakeH2 { value: 42 })
+                str_: string::with_value(c"second_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(second_h1)),
+                h2_override: FakeH2Opt::from_value(FakeH2 { value: 42 })
             }
         );
         TestSequence::<TestRunner>::add_key(
             s,
             &raw const _1,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<3>(rt::literal(b"v1\0"))).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"v1\0"))).0,
             *NO_DETAILS.p(),
         );
         TestSequence::<TestRunner>::add_key(
             s,
             &raw const _2,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<3>(rt::literal(b"v2\0"))).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"v2\0"))).0,
             *NO_DETAILS.p(),
         );
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &raw const _1,
-            optional::<InternalIndex>::from_v(InternalIndex::new(first_entry as usize)),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<3>(rt::literal(b"v1\0"))).0,
+            optional::from_value(InternalIndex::new(first_entry as usize)),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"v1\0"))).0,
             *NO_DETAILS.p(),
         );
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &raw const _2,
-            optional::<InternalIndex>::from_v(InternalIndex::new(second_entry as usize)),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<3>(rt::literal(b"v2\0"))).0,
+            optional::from_value(InternalIndex::new(second_entry as usize)),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"v2\0"))).0,
             *NO_DETAILS.p(),
         );
         // Deletion works, too.
@@ -2247,7 +2171,7 @@ impl<TestRunner: Copy> TestSameH2Closure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestReAddSameKeyClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestReAddSameKeyClosure<TestRunner> {
@@ -2259,18 +2183,18 @@ impl<TestRunner: Copy> TestReAddSameKeyClosure<TestRunner> {
         TestSequence::<TestRunner>::add_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<11>(rt::literal(b"some_value\0"))).0,
-            optional::<PropertyDetails>::from_v(SharedSwissTableTests::<TestRunner>::distinct_details(0, 0)),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"some_value\0"))).0,
+            optional::from_value(SharedSwissTableTests::<TestRunner>::distinct_details(0, 0)),
         );
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
@@ -2279,33 +2203,31 @@ impl<TestRunner: Copy> TestReAddSameKeyClosure<TestRunner> {
         TestSequence::<TestRunner>::add_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<10>(rt::literal(b"new_value\0"))).0,
-            optional::<PropertyDetails>::from_v(SharedSwissTableTests::<TestRunner>::distinct_details(1, 0)),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"new_value\0"))).0,
+            optional::from_value(SharedSwissTableTests::<TestRunner>::distinct_details(1, 0)),
         );
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
             *INDEX_UNKNOWN.p(),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<10>(rt::literal(b"new_value\0"))).0,
-            optional::<PropertyDetails>::from_v(SharedSwissTableTests::<TestRunner>::distinct_details(1, 0)),
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"new_value\0"))).0,
+            optional::from_value(SharedSwissTableTests::<TestRunner>::distinct_details(1, 0)),
         );
         TestSequence::<TestRunner>::check_enumeration_order(
             s,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([string::with_s(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
-                ),
-            ))
+            &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([string::with_value(c"some_key".as_ptr(), rt::zeroed!(allocator<i8>))]).0,
+            )))
             .0,
         );
     }
@@ -2315,7 +2237,7 @@ impl<TestRunner: Copy> TestReAddSameKeyClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestBeyondInitialGroupClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
@@ -2349,32 +2271,32 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
                 s,
                 &rt::scoped(Key {
                     str_: string::new_copy(&raw const key),
-                    h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                    h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
-                &mut rt::scoped(OptionalStringBasicString::from_v_ref(&raw mut value)).0,
+                &mut rt::scoped(OptionalStringBasicString::from_value_ref(&raw mut value)).0,
                 *NO_DETAILS.p(),
             );
         }
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key36".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key36".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
             *INDEX_UNKNOWN.p(),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<8>(rt::literal(b"value36\0"))).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"value36\0"))).0,
             *NO_DETAILS.p(),
         );
         // Deleting something shouldn't disturb further additions.
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key14".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key14".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
@@ -2382,8 +2304,8 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key15".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key15".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
@@ -2391,8 +2313,8 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key16".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key16".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
@@ -2400,8 +2322,8 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key17".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key17".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
@@ -2409,24 +2331,24 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
         TestSequence::<TestRunner>::add_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key37".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key37".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<8>(rt::literal(b"value37\0"))).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"value37\0"))).0,
             *NO_DETAILS.p(),
         );
         TestSequence::<TestRunner>::check_data_at_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key37".as_ptr(), rt::zeroed!(allocator<i8>)),
-                h1_override: FakeH1Opt::from_v(FakeH1::new(h1)),
+                str_: string::with_value(c"key37".as_ptr(), rt::zeroed!(allocator<i8>)),
+                h1_override: FakeH1Opt::from_value(FakeH1::new(h1)),
                 h2_override: FakeH2Opt::new(),
             })
             .0,
             *INDEX_UNKNOWN.p(),
-            &mut rt::scoped(OptionalStringBasicString::from_v_i8::<8>(rt::literal(b"value37\0"))).0,
+            &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"value37\0"))).0,
             *NO_DETAILS.p(),
         );
     }
@@ -2436,7 +2358,7 @@ impl<TestRunner: Copy> TestBeyondInitialGroupClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestRehashInplaceClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
@@ -2453,13 +2375,13 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
             SharedSwissTableTests::<TestRunner>::add_multiple(
                 s,
                 3,
-                &mut rt::scoped(string::with_s(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             TestSequence::<TestRunner>::delete_by_key_key(
                 s,
                 &rt::scoped(Key {
-                    str_: string::with_s(c"key0".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    str_: string::with_value(c"key0".as_ptr(), rt::zeroed!(allocator<i8>)),
                     h1_override: FakeH1Opt::new(),
                     h2_override: FakeH2Opt::new(),
                 })
@@ -2468,46 +2390,44 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
             // We shouldn't have done a resize on deletion or addition:
             TestSequence::<TestRunner>::check_counts(
                 s,
-                optional::<u32>::from_v_2((*s).initial_capacity),
-                optional::<u32>::from_v_i32(2),
-                optional::<u32>::from_v_i32(1),
+                optional::from_value_2((*s).initial_capacity),
+                optional::<u32>::from_value_i32(2),
+                optional::<u32>::from_value_i32(1),
             );
             TestSequence::<TestRunner>::rehash_inplace(s);
             TestSequence::<TestRunner>::check_data_at_key_key(
                 s,
                 &rt::scoped(Key {
-                    str_: string::with_s(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    str_: string::with_value(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
                     h1_override: FakeH1Opt::new(),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
                 *INDEX_UNKNOWN.p(),
-                &mut rt::scoped(OptionalStringBasicString::from_v_i8::<7>(rt::literal(b"value1\0"))).0,
+                &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"value1\0"))).0,
                 *NO_DETAILS.p(),
             );
             TestSequence::<TestRunner>::check_data_at_key_key(
                 s,
                 &rt::scoped(Key {
-                    str_: string::with_s(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    str_: string::with_value(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
                     h1_override: FakeH1Opt::new(),
                     h2_override: FakeH2Opt::new(),
                 })
                 .0,
                 *INDEX_UNKNOWN.p(),
-                &mut rt::scoped(OptionalStringBasicString::from_v_i8::<7>(rt::literal(b"value2\0"))).0,
+                &mut rt::scoped(OptionalStringBasicString::from_value_i8(rt::literal(b"value2\0"))).0,
                 *NO_DETAILS.p(),
             );
             TestSequence::<TestRunner>::check_enumeration_order(
                 s,
-                &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                    initializer_list::<string>::of(
-                        &rt::scoped([
-                            string::with_s(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_s(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        ])
-                        .0,
-                    ),
-                ))
+                &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_value(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                )))
                 .0,
             );
         } else {
@@ -2515,13 +2435,13 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
             SharedSwissTableTests::<TestRunner>::add_multiple(
                 s,
                 count,
-                &mut rt::scoped(string::with_s(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             );
             TestSequence::<TestRunner>::delete_by_key_key(
                 s,
                 &rt::scoped(Key {
-                    str_: string::with_s(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    str_: string::with_value(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
                     h1_override: FakeH1Opt::new(),
                     h2_override: FakeH2Opt::new(),
                 })
@@ -2530,7 +2450,7 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
             TestSequence::<TestRunner>::delete_by_key_key(
                 s,
                 &rt::scoped(Key {
-                    str_: string::with_s(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    str_: string::with_value(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
                     h1_override: FakeH1Opt::new(),
                     h2_override: FakeH2Opt::new(),
                 })
@@ -2551,9 +2471,9 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
             // We shouldn't have done a resize on deletion or addition:
             TestSequence::<TestRunner>::check_counts(
                 s,
-                optional::<u32>::from_v_2((*s).initial_capacity),
-                optional::<u32>::from_v(count.wrapping_sub(3)),
-                optional::<u32>::from_v_i32(3),
+                optional::from_value_2((*s).initial_capacity),
+                optional::from_value(count.wrapping_sub(3)),
+                optional::<u32>::from_value_i32(3),
             );
             TestSequence::<TestRunner>::rehash_inplace(s);
             rt::scoped!(vector<string, allocator<string>>, expected_enum_order = vector::<string, allocator<string>>::new());
@@ -2597,10 +2517,10 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
                                 to_string_u32(t_2.p(), i);
                                 t_2.live()
                             });
-                            *t_4.p() = OptionalStringBasicString::from_v(t_3.live());
+                            *t_4.p() = OptionalStringBasicString::from_value(t_3.live());
                             t_4.live()
                         },
-                        optional::<PropertyDetails>::from_v_ref(d),
+                        optional::from_value_ref(d),
                     );
                 }
                 vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
@@ -2617,7 +2537,7 @@ impl<TestRunner: Copy> TestRehashInplaceClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestShrinkClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestShrinkClosure<TestRunner> {
@@ -2631,38 +2551,36 @@ impl<TestRunner: Copy> TestShrinkClosure<TestRunner> {
         SharedSwissTableTests::<TestRunner>::add_multiple(
             s,
             count,
-            &mut rt::scoped(string::with_s(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         TestSequence::<TestRunner>::shrink(s);
         SharedSwissTableTests::<TestRunner>::check_multiple(
             s,
             count,
-            &mut rt::scoped(string::with_s(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             0,
         );
         // Shrink doesn't shrink to fit, but only halves the capacity.
         let expected_capacity = (*s).initial_capacity / 2;
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_ref(expected_capacity),
-            optional::<u32>::from_v_i32(4),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_ref(expected_capacity),
+            optional::<u32>::from_value_i32(4),
+            optional::<u32>::from_value_i32(0),
         );
         TestSequence::<TestRunner>::check_enumeration_order(
             s,
-            &rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
-                initializer_list::<string>::of(
-                    &rt::scoped([
-                        string::with_s(c"key0".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_s(c"key3".as_ptr(), rt::zeroed!(allocator<i8>)),
-                    ])
-                    .0,
-                ),
-            ))
+            &rt::scoped(vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
+                &rt::scoped([
+                    string::with_value(c"key0".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"key1".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"key2".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    string::with_value(c"key3".as_ptr(), rt::zeroed!(allocator<i8>)),
+                ])
+                .0,
+            )))
             .0,
         );
         TestSequence::<TestRunner>::verify_heap(s);
@@ -2673,7 +2591,7 @@ impl<TestRunner: Copy> TestShrinkClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestShrinkToInitialClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestShrinkToInitialClosure<TestRunner> {
@@ -2685,9 +2603,9 @@ impl<TestRunner: Copy> TestShrinkToInitialClosure<TestRunner> {
         TestSequence::<TestRunner>::shrink(s);
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_2(SwissNameDictionary::INITIAL_CAPACITY),
-            optional::<u32>::from_v_i32(0),
-            optional::<u32>::from_v_i32(0),
+            optional::from_value_2(SwissNameDictionary::INITIAL_CAPACITY),
+            optional::<u32>::from_value_i32(0),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }
@@ -2696,7 +2614,7 @@ impl<TestRunner: Copy> TestShrinkToInitialClosure<TestRunner> {
 #[derive(Clone, Copy)]
 pub struct TestShrinkOnDeleteClosure<TestRunner> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<TestRunner>,
+    pub _of: PhantomData<TestRunner>,
 }
 
 impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
@@ -2709,8 +2627,8 @@ impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
         SharedSwissTableTests::<TestRunner>::add_multiple(
             s,
             10,
-            &mut rt::scoped(string::with_s(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"key".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
         // We remove some entries. Each time less than a forth of the table is
         // used by present entries, it's shrunk to half.
@@ -2718,7 +2636,7 @@ impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key9".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"key9".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
@@ -2727,7 +2645,7 @@ impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"key8".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
@@ -2735,14 +2653,14 @@ impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
         );
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(32),
-            optional::<u32>::from_v_i32(8),
-            optional::<u32>::from_v_i32(2),
+            optional::<u32>::from_value_i32(32),
+            optional::<u32>::from_value_i32(8),
+            optional::<u32>::from_value_i32(2),
         );
         TestSequence::<TestRunner>::delete_by_key_key(
             s,
             &rt::scoped(Key {
-                str_: string::with_s(c"key7".as_ptr(), rt::zeroed!(allocator<i8>)),
+                str_: string::with_value(c"key7".as_ptr(), rt::zeroed!(allocator<i8>)),
                 h1_override: FakeH1Opt::new(),
                 h2_override: FakeH2Opt::new(),
             })
@@ -2751,9 +2669,9 @@ impl<TestRunner: Copy> TestShrinkOnDeleteClosure<TestRunner> {
         // Deleted count is 0 after rehash.
         TestSequence::<TestRunner>::check_counts(
             s,
-            optional::<u32>::from_v_i32(16),
-            optional::<u32>::from_v_i32(7),
-            optional::<u32>::from_v_i32(0),
+            optional::<u32>::from_value_i32(16),
+            optional::<u32>::from_value_i32(7),
+            optional::<u32>::from_value_i32(0),
         );
     }
 }

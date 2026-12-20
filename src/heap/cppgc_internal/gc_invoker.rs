@@ -7,7 +7,7 @@
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType, StackSupport};
 use crate::include::cppgc::platform::Platform;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{default_delete, make_unique, shared_ptr, unique_ptr};
@@ -18,6 +18,7 @@ use crate::src::copies::lib::memory::make_unique_gc_invoker_impl;
 use crate::src::heap::cppgc_internal::garbage_collector::GarbageCollector;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, FreeMemoryHandling, GCConfig, IsForcedGC};
 use crate::src::heap::cppgc_internal::task_handle::{NonEmptyTag, SingleThreadedHandle};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -58,7 +59,7 @@ impl rt::Destroy for GCInvoker {
 
 pub static GC_INVOKER_VTABLE: rt::Const<(rt::VTable<GCInvokerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerVtable {
         collect_garbage: GCInvoker::collect_garbage,
         start_incremental_garbage_collection: GCInvoker::start_incremental_garbage_collection,
@@ -100,14 +101,12 @@ impl GCInvokerImplGCTask {
         runner: *mut TaskRunner,
         config: GCConfig,
     ) -> SingleThreadedHandle {
-        rt::scoped!(unique_ptr<Self, default_delete<Self>>, task = make_unique::<Self, unique_ptr<Self, default_delete<Self>>>(Self::new(collector, config)));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, task = make_unique::<_, unique_ptr<Self, default_delete<Self>>>(Self::new(collector, config)));
         let mut handle = Self::get_handle(task.arrow());
         let _handle = rt::guard(&raw mut handle);
         TaskRunner::post_non_nestable_task(
             runner,
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
-                &raw mut task,
-            ),
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_693_VALUE.p() }),
         );
         core::mem::forget(_handle);
@@ -192,7 +191,7 @@ impl GCInvokerImplGCTask {
 pub static GC_INVOKER_IMPL_GC_TASK_VTABLE: rt::Const<(rt::VTable<GCInvokerImplGCTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: GCInvokerImplGCTaskVtable {
             destroy: GCInvokerImplGCTask::destroy,
             delete: |p0| unsafe {
@@ -218,7 +217,7 @@ pub struct GCInvokerImplVtable {
 
 pub static GC_INVOKER_IMPL_VTABLE: rt::Const<(rt::VTable<GCInvokerImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: GCInvokerImplVtable {
         collect_garbage: GCInvokerImpl::collect_garbage,
         start_incremental_garbage_collection: GCInvokerImpl::start_incremental_garbage_collection,
@@ -259,11 +258,12 @@ impl GCInvokerImpl {
     }
 }
 
-rt::forward!(GCInvokerImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GCInvokerImpl as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl GCInvokerImpl {
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn collect_garbage(this: *mut Self, mut config: GCConfig) {
+        rt::dcheck!(matches!(config.marking_type, HeapMarkingType::Atomic));
         if matches!(config.stack_state, EmbedderStackState::NoHeapPointers)
             || matches!((*this).stack_support, StackSupport::SupportsConservativeStackScan)
         {
@@ -284,6 +284,7 @@ impl GCInvokerImpl {
             if !(*this).gc_task_handle.to_bool() {
                 // Force a precise GC since it will run in a non-nestable task.
                 config.stack_state = EmbedderStackState::NoHeapPointers;
+                rt::dcheck!(!matches!((*this).stack_support, StackSupport::SupportsConservativeStackScan));
                 SingleThreadedHandle::assign_move(
                     &raw mut (*this).gc_task_handle,
                     &mut rt::scoped(GCInvokerImplGCTask::post(
@@ -299,6 +300,7 @@ impl GCInvokerImpl {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn start_incremental_garbage_collection(this: *mut Self, config: GCConfig) {
+        rt::dcheck!(!matches!(config.marking_type, HeapMarkingType::Atomic));
         if {
             rt::temp!(t, shared_ptr<TaskRunner>);
             rt::temp!(t_2, shared_ptr<TaskRunner>);

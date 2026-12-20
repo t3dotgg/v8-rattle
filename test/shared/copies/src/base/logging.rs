@@ -22,7 +22,7 @@ pub unsafe fn cmp_eq_impl_string_2(lhs: *const string, rhs: *const string) -> bo
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_string_view(lhs: string_view, rhs: *const i8) -> bool {
-    crate::lib::string_view::eq(lhs, string_view::from_s(rhs))
+    crate::lib::string_view::eq(lhs, string_view::from_value(rhs))
 }
 
 #[inline(always)]

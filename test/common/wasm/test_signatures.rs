@@ -6,8 +6,8 @@
 
 use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig, SignatureBuilder};
 use crate::src::wasm::value_type::{
-    IndependentHeapType, IndependentValueType, ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF, WASM_I32,
-    WASM_I64, WASM_S128, WASM_VOID,
+    IndependentValueType, ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF, WASM_I32, WASM_I64, WASM_S128,
+    WASM_VOID,
 };
 use crate::src::zone::zone::Zone;
 
@@ -33,7 +33,7 @@ impl TestSignatures {
     pub unsafe fn v_i() -> *mut FunctionSig {
         // Signatures with no return value.
         if V_I_SIG_GUARD.begin() {
-            Self::make_sig_no_return::<IndependentValueType>(V_I_SIG.p(), WASM_I32);
+            Self::make_sig_no_return(V_I_SIG.p(), WASM_I32);
             V_I_SIG_GUARD.end();
         }
         V_I_SIG.p() as *mut FunctionSig
@@ -67,7 +67,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn v_a() -> *mut FunctionSig {
         if V_A_SIG_GUARD.begin() {
-            Self::make_sig_no_return::<IndependentHeapType>(V_A_SIG.p(), WASM_EXTERN_REF);
+            Self::make_sig_no_return(V_A_SIG.p(), WASM_EXTERN_REF);
             V_A_SIG_GUARD.end();
         }
         V_A_SIG.p() as *mut FunctionSig
@@ -84,7 +84,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn v_c() -> *mut FunctionSig {
         if V_C_SIG_GUARD.begin() {
-            Self::make_sig_no_return::<IndependentHeapType>(V_C_SIG.p(), WASM_FUNC_REF);
+            Self::make_sig_no_return(V_C_SIG.p(), WASM_FUNC_REF);
             V_C_SIG_GUARD.end();
         }
         V_C_SIG.p() as *mut FunctionSig
@@ -101,7 +101,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn v_d() -> *mut FunctionSig {
         if V_D_SIG_GUARD.begin() {
-            Self::make_sig_no_return::<IndependentValueType>(V_D_SIG.p(), WASM_F64);
+            Self::make_sig_no_return(V_D_SIG.p(), WASM_F64);
             V_D_SIG_GUARD.end();
         }
         V_D_SIG.p() as *mut FunctionSig
@@ -136,7 +136,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_i() -> *mut FunctionSig {
         if I_I_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(I_I_SIG.p(), WASM_I32.to_value_type(), WASM_I32);
+            Self::make_sig1_return(I_I_SIG.p(), WASM_I32.to_value_type(), WASM_I32);
             I_I_SIG_GUARD.end();
         }
         I_I_SIG.p() as *mut FunctionSig
@@ -191,7 +191,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_f() -> *mut FunctionSig {
         if I_F_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(I_F_SIG.p(), WASM_I32.to_value_type(), WASM_F32);
+            Self::make_sig1_return(I_F_SIG.p(), WASM_I32.to_value_type(), WASM_F32);
             I_F_SIG_GUARD.end();
         }
         I_F_SIG.p() as *mut FunctionSig
@@ -225,7 +225,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_d() -> *mut FunctionSig {
         if I_D_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(I_D_SIG.p(), WASM_I32.to_value_type(), WASM_F64);
+            Self::make_sig1_return(I_D_SIG.p(), WASM_I32.to_value_type(), WASM_F64);
             I_D_SIG_GUARD.end();
         }
         I_D_SIG.p() as *mut FunctionSig
@@ -276,7 +276,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_a() -> *mut FunctionSig {
         if I_A_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(I_A_SIG.p(), WASM_I32.to_value_type(), WASM_EXTERN_REF);
+            Self::make_sig1_return(I_A_SIG.p(), WASM_I32.to_value_type(), WASM_EXTERN_REF);
             I_A_SIG_GUARD.end();
         }
         I_A_SIG.p() as *mut FunctionSig
@@ -293,7 +293,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_c() -> *mut FunctionSig {
         if I_C_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(I_C_SIG.p(), WASM_I32.to_value_type(), WASM_FUNC_REF);
+            Self::make_sig1_return(I_C_SIG.p(), WASM_I32.to_value_type(), WASM_FUNC_REF);
             I_C_SIG_GUARD.end();
         }
         I_C_SIG.p() as *mut FunctionSig
@@ -310,7 +310,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn i_s() -> *mut FunctionSig {
         if I_S_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(I_S_SIG.p(), WASM_I32.to_value_type(), WASM_S128);
+            Self::make_sig1_return(I_S_SIG.p(), WASM_I32.to_value_type(), WASM_S128);
             I_S_SIG_GUARD.end();
         }
         I_S_SIG.p() as *mut FunctionSig
@@ -362,7 +362,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn l_a() -> *mut FunctionSig {
         if L_A_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(L_A_SIG.p(), WASM_I64.to_value_type(), WASM_EXTERN_REF);
+            Self::make_sig1_return(L_A_SIG.p(), WASM_I64.to_value_type(), WASM_EXTERN_REF);
             L_A_SIG_GUARD.end();
         }
         L_A_SIG.p() as *mut FunctionSig
@@ -379,7 +379,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn l_c() -> *mut FunctionSig {
         if L_C_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(L_C_SIG.p(), WASM_I64.to_value_type(), WASM_FUNC_REF);
+            Self::make_sig1_return(L_C_SIG.p(), WASM_I64.to_value_type(), WASM_FUNC_REF);
             L_C_SIG_GUARD.end();
         }
         L_C_SIG.p() as *mut FunctionSig
@@ -396,7 +396,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn l_l() -> *mut FunctionSig {
         if L_L_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(L_L_SIG.p(), WASM_I64.to_value_type(), WASM_I64);
+            Self::make_sig1_return(L_L_SIG.p(), WASM_I64.to_value_type(), WASM_I64);
             L_L_SIG_GUARD.end();
         }
         L_L_SIG.p() as *mut FunctionSig
@@ -432,7 +432,7 @@ impl TestSignatures {
     pub unsafe fn f_f() -> *mut FunctionSig {
         // Returning one f32 value.
         if F_F_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(F_F_SIG.p(), WASM_F32.to_value_type(), WASM_F32);
+            Self::make_sig1_return(F_F_SIG.p(), WASM_F32.to_value_type(), WASM_F32);
             F_F_SIG_GUARD.end();
         }
         F_F_SIG.p() as *mut FunctionSig
@@ -484,7 +484,7 @@ impl TestSignatures {
     pub unsafe fn d_d() -> *mut FunctionSig {
         // Returning one f64 value.
         if D_D_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(D_D_SIG.p(), WASM_F64.to_value_type(), WASM_F64);
+            Self::make_sig1_return(D_D_SIG.p(), WASM_F64.to_value_type(), WASM_F64);
             D_D_SIG_GUARD.end();
         }
         D_D_SIG.p() as *mut FunctionSig
@@ -518,7 +518,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn d_i() -> *mut FunctionSig {
         if D_I_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(D_I_SIG.p(), WASM_F64.to_value_type(), WASM_I32);
+            Self::make_sig1_return(D_I_SIG.p(), WASM_F64.to_value_type(), WASM_I32);
             D_I_SIG_GUARD.end();
         }
         D_I_SIG.p() as *mut FunctionSig
@@ -584,11 +584,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn a_a() -> *mut FunctionSig {
         if A_A_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(
-                A_A_SIG.p(),
-                WASM_EXTERN_REF.base.to_value_type(),
-                WASM_EXTERN_REF,
-            );
+            Self::make_sig1_return(A_A_SIG.p(), WASM_EXTERN_REF.base.to_value_type(), WASM_EXTERN_REF);
             A_A_SIG_GUARD.end();
         }
         A_A_SIG.p() as *mut FunctionSig
@@ -605,11 +601,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn c_c() -> *mut FunctionSig {
         if C_C_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentHeapType>(
-                C_C_SIG.p(),
-                WASM_FUNC_REF.base.to_value_type(),
-                WASM_FUNC_REF,
-            );
+            Self::make_sig1_return(C_C_SIG.p(), WASM_FUNC_REF.base.to_value_type(), WASM_FUNC_REF);
             C_C_SIG_GUARD.end();
         }
         C_C_SIG.p() as *mut FunctionSig
@@ -626,7 +618,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn s_i() -> *mut FunctionSig {
         if S_I_SIG_GUARD.begin() {
-            Self::make_sig1_return::<IndependentValueType>(S_I_SIG.p(), WASM_S128.to_value_type(), WASM_I32);
+            Self::make_sig1_return(S_I_SIG.p(), WASM_S128.to_value_type(), WASM_I32);
             S_I_SIG_GUARD.end();
         }
         S_I_SIG.p() as *mut FunctionSig
@@ -644,7 +636,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn ii_v() -> *mut FunctionSig {
         if II_V_SIG_GUARD.begin() {
-            FixedSizeSignature0::<ValueType>::returns_value_type(II_V_SIG.p(), WASM_I32, WASM_I32);
+            FixedSizeSignature0::<ValueType>::returns_with_2_return_types(II_V_SIG.p(), WASM_I32, WASM_I32);
             II_V_SIG_GUARD.end();
         }
         II_V_SIG.p() as *mut FunctionSig
@@ -661,12 +653,7 @@ impl TestSignatures {
     #[inline]
     pub unsafe fn iii_v() -> *mut FunctionSig {
         if III_V_SIG_GUARD.begin() {
-            FixedSizeSignature0::<ValueType>::returns_independent_value_type(
-                III_V_SIG.p(),
-                WASM_I32,
-                WASM_I32,
-                WASM_I32,
-            );
+            FixedSizeSignature0::<ValueType>::returns_with_3_return_types(III_V_SIG.p(), WASM_I32, WASM_I32, WASM_I32);
             III_V_SIG_GUARD.end();
         }
         III_V_SIG.p() as *mut FunctionSig
@@ -687,12 +674,12 @@ impl TestSignatures {
             count as usize,
         );
         if !WASM_VOID.base.eq(ret_) {
-            SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut builder, ret_);
+            SignatureBuilder::add_return(&raw mut builder, ret_);
         }
         for _ in 0..count {
-            SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut builder, param);
+            SignatureBuilder::add_param(&raw mut builder, param);
         }
-        SignatureBuilder::<FunctionSig, ValueType>::get(&raw const builder)
+        SignatureBuilder::get(&raw const builder)
     }
 
     #[inline]
@@ -715,7 +702,7 @@ impl TestSignatures {
     {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
+            FixedSizeSignature0::returns(&raw mut t, return_type);
             <FixedSizeSignature<ValueType, 1, 0, 1> as Params_2<ParamTypes0>>::params(ret, &raw mut t, param_types);
         }
     }
@@ -730,8 +717,8 @@ impl TestSignatures {
     ) {
         {
             let mut t = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-            FixedSizeSignature0::<ValueType>::returns(&raw mut t, return_type);
-            FixedSizeSignature::<ValueType, 1, 0, 1>::params_independent_value_type(
+            FixedSizeSignature0::returns(&raw mut t, return_type);
+            FixedSizeSignature::<ValueType, 1, 0, 1>::params_with_3_param_types(
                 ret,
                 &raw mut t,
                 param_types,

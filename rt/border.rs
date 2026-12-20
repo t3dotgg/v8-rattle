@@ -4,9 +4,16 @@ use crate::{Signature, c_void, fn_address, function_of_stub, plain, stub, stub_w
 use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 /// A struct of at most 16 bytes in the registers that C has for it: `A` and `B` are `u64` or `f64`.
+#[cfg(feature = "rattle")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Words<A, B>(pub A, pub B);
+
+/// The same for rustc, which takes a word with bytes that nobody has written (the padding of a struct) as a proof that this code never runs.
+#[cfg(not(feature = "rattle"))]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Words<A: Copy, B: Copy>(core::mem::MaybeUninit<A>, core::mem::MaybeUninit<B>);
 
 /// A struct of more bytes, which C passes in memory. `T` is an array with its size and alignment.
 #[repr(C)]

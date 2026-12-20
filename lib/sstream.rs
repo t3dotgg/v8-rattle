@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/sstream
 
+use std::ptr;
 use crate::copies::lib::istream::iostream;
 use crate::imports::{basic_ostringstream_vtt, basic_stringbuf_vtable, basic_stringstream_vtt};
 use crate::lib::ios::{ios, ios_base};
@@ -45,22 +46,22 @@ impl stringbuf {
         (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
         (*this).__str = string::new();
 
-        (*this).__hm = std::ptr::null_mut::<i8>();
+        (*this).__hm = ptr::null_mut();
         (*this).__mode = __wch;
         // it is implementation-defined whether we initialize eback() & friends to nullptr, and libc++ doesn't
         Self::__init_buf_ptrs(this);
     }
 
     #[inline]
-    pub unsafe fn construct_with_s_copy(this: *mut Self, __s: *const string, __wch: u32) {
+    pub unsafe fn construct_with_value_copy(this: *mut Self, __s: *const string, __wch: u32) {
         streambuf::construct(this as *mut streambuf);
 
         (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*this).__str = string::with_a(string::get_allocator(__s));
+        (*this).__str = string::with_i8(string::get_allocator(__s));
 
-        (*this).__hm = std::ptr::null_mut::<i8>();
+        (*this).__hm = ptr::null_mut();
         (*this).__mode = __wch;
-        Self::str_with_s_copy(this, __s);
+        Self::str_with_string_copy(this, __s);
     }
 
     #[inline]
@@ -70,18 +71,18 @@ impl stringbuf {
 
     #[inline]
     pub unsafe fn str_with_sa(ret: *mut string, this: *const Self, __sa: *const allocator<i8>) {
-        *ret = string::with_t(Self::view(this), *__sa);
+        *ret = string::with_string_view(Self::view(this), *__sa);
     }
 
     #[inline]
-    pub unsafe fn str_with_s_copy(this: *mut Self, __s: *const string) {
+    pub unsafe fn str_with_string_copy(this: *mut Self, __s: *const string) {
         string::assign_str_str_2(&raw mut (*this).__str, __s);
         Self::__init_buf_ptrs(this);
     }
 
     pub unsafe fn __init_buf_ptrs(this: *mut Self) {
-        (*this).__hm = std::ptr::null_mut::<i8>();
-        let data: *mut i8 = string::data_mut(&raw mut (*this).__str);
+        (*this).__hm = ptr::null_mut();
+        let data: *mut i8 = string::data_mut_i8(&raw mut (*this).__str);
         let mut sz: usize = string::size(&raw const (*this).__str);
         if ((*this).__mode & ios_base::IN) != 0 {
             (*this).__hm = data.add(sz);
@@ -234,14 +235,14 @@ impl stringstream {
     }
 
     #[inline]
-    pub unsafe fn construct_with_s_copy(this: *mut Self, __s: *const string, __wch: u32) {
+    pub unsafe fn construct_with_string_copy(this: *mut Self, __s: *const string, __wch: u32) {
         ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
-        Self::construct_base_with_s_copy(this, basic_stringstream_vtt.p() as *const *const rt::Table, __s, __wch);
+        Self::construct_base_with_string_copy(this, basic_stringstream_vtt.p() as *const *const rt::Table, __s, __wch);
     }
 
     #[inline]
-    pub unsafe fn construct_base_with_s_copy(
+    pub unsafe fn construct_base_with_string_copy(
         this: *mut Self,
         vtt: *const *const rt::Table,
         __s: *const string,
@@ -255,7 +256,7 @@ impl stringstream {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
         (*this).vptr_16 = *vtt.add(9);
-        stringbuf::construct_with_s_copy(&raw mut (*this).__sb, __s, __wch);
+        stringbuf::construct_with_value_copy(&raw mut (*this).__sb, __s, __wch);
     }
 
     #[inline]

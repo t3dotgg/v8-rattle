@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-console.cc
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::LogEventStatus;
 use crate::include::v8_isolate::UseCounterFeature;
@@ -23,19 +24,16 @@ use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception_2, return_failure_if_exception};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::logging::log::V8FileLogger;
+use crate::src::logging::log::log;
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::function_kind::FunctionKind;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{is_native_context_heap_object, is_string, is_symbol};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -43,6 +41,8 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(feature = "dchecks")]
+use crate::{src::objects::heap_object::is_context_heap_object};
 
 /// 2.2 formatter(args) [https://console.spec.whatwg.org/#formatter]
 ///
@@ -69,20 +69,18 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
     }
     rt::scoped!(stack<FormatterState, deque<FormatterState>>, states = stack::<FormatterState, deque<FormatterState>>::new());
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let percent = FactoryBase::<Factory>::percent_sign_string_2::<Isolate>(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-    );
+    let percent = FactoryBase::percent_sign_string_2::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
     stack::<FormatterState, deque<FormatterState>>::push::<32>(
         &raw mut states,
         &mut FormatterState { str_: (*args).at::<String>(index), off: 0 },
     );
     index = index.wrapping_add(1);
     while !stack::<FormatterState, deque<FormatterState>>::empty(&raw const states) && index < (*args).length() {
-        let state = stack::<FormatterState, deque<FormatterState>>::top_mut::<32>(&raw mut states);
+        let state = stack::top_mut::<32>(&raw mut states);
         (*state).off = String::index_of_string(
             isolate,
-            DirectHandle::<String>::from_handle((*state).str_),
-            DirectHandle::<String>::from_handle_internalized_string(percent),
+            DirectHandle::from_handle((*state).str_),
+            DirectHandle::from_handle_internalized_string(percent),
             (*state).off as u32,
         );
         if (*state).off < 0 || (*state).off == (String::length((*state).str_.arrow().arrow()) as i32).wrapping_sub(1) {
@@ -94,12 +92,12 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             String::get_with_isolate((*state).str_.arrow().arrow(), (*state).off.wrapping_add(1) as u32, isolate);
         if specifier == b'd' as u16 || specifier == b'f' as u16 || specifier == b'i' as u16 {
             if is_symbol(current.deref_object()) {
-                current = Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::nan_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                current = Handle::<Object>::from_handle(FactoryBase::<Factory>::nan_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ));
             } else {
                 let mut params: [DirectHandle<Object>; 2] = [
-                    DirectHandle::<Object>::from_handle(current),
+                    DirectHandle::from_handle(current),
                     DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         10,
@@ -112,11 +110,12 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
                 };
                 if !Execution::call_builtin(
                     isolate,
-                    DirectHandle::<JSFunction>::from_handle(builtin),
-                    DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    )),
-                    vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut params).to_object_direct_handle_vector(),
+                    DirectHandle::from_handle(builtin),
+                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase<Factory>)),
+                    vector_of_array_ref(&raw mut params).to_vector(),
                 )
                 .to_handle(&raw mut current)
                 {
@@ -124,14 +123,14 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
                 }
             }
         } else if specifier == b's' as u16 {
-            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle(current)];
+            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::from_handle(current)];
             if !Execution::call_builtin(
                 isolate,
-                DirectHandle::<JSFunction>::from_handle(Isolate::string_function(isolate)),
-                DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                DirectHandle::from_handle(Isolate::string_function(isolate)),
+                DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut params).to_object_direct_handle_vector(),
+                vector_of_array_ref(&raw mut params).to_vector(),
             )
             .to_handle(&raw mut current)
             {
@@ -141,7 +140,7 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             // can themselves contain formatting specifiers.
             stack::<FormatterState, deque<FormatterState>>::push::<32>(
                 &raw mut states,
-                &mut FormatterState { str_: cast::<Handle<Object>, Handle<String>, String, Object>(current), off: 0 },
+                &mut FormatterState { str_: cast::<String, Object, _, _>(current), off: 0 },
             );
         } else if specifier == b'c' as u16
             || specifier == b'o' as u16
@@ -201,21 +200,21 @@ pub unsafe fn console_call(isolate: *mut Isolate, args: *const BuiltinArguments,
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut context_id: i32 = 0;
-    let mut context_name = DirectHandle::<String>::from_handle_internalized_string(
-        FactoryBase::<Factory>::anonymous_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-    );
+    let mut context_name =
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::anonymous_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
     if !is_native_context_heap_object(JSFunction::context((*args).target().arrow().arrow()).base) {
-        let context =
-            DirectHandle::<Context>::with_object(JSFunction::context((*args).target().arrow().arrow()), isolate);
-        let _cmp = cmp_eq_impl_i32_lhs::<Enum>(CONSOLE_CONTEXT_SLOTS, Context::length(context.arrow().arrow().arrow()));
+        let context = DirectHandle::with_object(JSFunction::context((*args).target().arrow().arrow()), isolate);
+        let _cmp = cmp_eq_impl_i32_lhs(CONSOLE_CONTEXT_SLOTS, Context::length(context.arrow().arrow().arrow()));
         rt::check!(_cmp, v8_fatal, c"CONSOLE_CONTEXT_SLOTS == context->length()");
-        context_id = cast::<TaggedObject, TaggedSmi, Smi, Object>(Context::get_no_cell(
+        context_id = cast::<Smi, Object, _, TaggedSmi>(Context::get_no_cell(
             context.arrow().arrow().arrow(),
             CONSOLE_CONTEXT_ID_INDEX as i32,
         ))
         .value();
-        context_name = direct_handle_tagged::<Tagged<String>, String>(
-            cast::<TaggedObject, Tagged<String>, String, Object>(Context::get_no_cell(
+        context_name = direct_handle_tagged::<String, Tagged<String>>(
+            cast::<String, Object, _, Tagged<String>>(Context::get_no_cell(
                 context.arrow().arrow().arrow(),
                 CONSOLE_CONTEXT_NAME_INDEX as i32,
             )),
@@ -240,7 +239,7 @@ pub unsafe fn console_call(isolate: *mut Isolate, args: *const BuiltinArguments,
 }
 
 pub unsafe fn log_timer_event(isolate: *mut Isolate, args: BuiltinArguments, se: LogEventStatus) {
-    if !V8_FLAGS.log_timer_events.to_bool() {
+    if !V8_FLAGS.log_timer_events.to_value() {
         return;
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -248,59 +247,66 @@ pub unsafe fn log_timer_event(isolate: *mut Isolate, args: BuiltinArguments, se:
     let mut raw_name: *const i8 = c"default".as_ptr();
     if args.length() > 1 && is_string(args.index(1)) {
         // Try converting the first argument to a string.
-        UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+        UniquePtrArray_2::assign_move(
             &raw mut name,
-            &mut rt::scoped(String::to_c_string(args.at::<String>(1).arrow().arrow(), std::ptr::null_mut::<usize>())).0,
+            &mut rt::scoped(String::to_c_string(args.at::<String>(1).arrow().arrow(), ptr::null_mut())).0,
         );
         raw_name = name.get();
     }
-    if V8_FLAGS.log.to_bool() {
-        V8FileLogger::timer_event(Isolate::v8_file_logger(isolate), se, raw_name);
-    }
+    log!(isolate, timer_event(se, raw_name));
 }
 
 impl CppBuiltin {
     pub unsafe fn ConsoleClear(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_clear(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleCount(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_count(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleCountReset(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_count_reset(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleDir(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_dir(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleDirXml(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_dir_xml(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleGroupEnd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_group_end(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleProfile(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_profile(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleProfileEnd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_profile_end(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleTable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_table(args, isolate).base.ptr()
     }
@@ -443,41 +449,49 @@ pub unsafe fn builtin_impl_console_table(args: BuiltinArguments, isolate: *mut I
 
 impl CppBuiltin {
     pub unsafe fn ConsoleDebug(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_debug(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_error(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleGroup(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_group(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleGroupCollapsed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_group_collapsed(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleInfo(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_info(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleLog(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_log(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleTrace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_trace(args, isolate).base.ptr()
     }
 
     pub unsafe fn ConsoleWarn(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_warn(args, isolate).base.ptr()
     }
@@ -629,6 +643,7 @@ pub unsafe fn builtin_impl_console_warn(mut args: BuiltinArguments, isolate: *mu
 
 impl CppBuiltin {
     pub unsafe fn ConsoleAssert(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_assert(args, isolate).base.ptr()
     }
@@ -654,6 +669,7 @@ pub unsafe fn builtin_impl_console_assert(mut args: BuiltinArguments, isolate: *
 
 impl CppBuiltin {
     pub unsafe fn ConsoleTime(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_time(args, isolate).base.ptr()
     }
@@ -675,6 +691,7 @@ pub unsafe fn builtin_impl_console_time(args: BuiltinArguments, isolate: *mut Is
 
 impl CppBuiltin {
     pub unsafe fn ConsoleTimeEnd(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_time_end(args, isolate).base.ptr()
     }
@@ -696,6 +713,7 @@ pub unsafe fn builtin_impl_console_time_end(args: BuiltinArguments, isolate: *mu
 
 impl CppBuiltin {
     pub unsafe fn ConsoleTimeLog(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_time_log(args, isolate).base.ptr()
     }
@@ -717,6 +735,7 @@ pub unsafe fn builtin_impl_console_time_log(args: BuiltinArguments, isolate: *mu
 
 impl CppBuiltin {
     pub unsafe fn ConsoleTimeStamp(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_time_stamp(args, isolate).base.ptr()
     }
@@ -743,12 +762,12 @@ pub unsafe fn install_context_function(
     context: DirectHandle<Context>,
 ) {
     let factory = Isolate::factory(isolate);
-    let map = DirectHandle::<Map>::from_handle(Isolate::function_without_prototype_map(isolate));
+    let map = DirectHandle::from_handle(Isolate::function_without_prototype_map(isolate));
     let name_string =
-        DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::from_s(name)));
-    let info = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
+        DirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::from_value(name)));
+    let info = DirectHandle::from_handle(Factory::new_shared_function_info_for_builtin(
         factory,
-        MaybeDirectHandle::<String>::from_direct_handle(name_string),
+        MaybeDirectHandle::from_direct_handle(name_string),
         builtin,
         1,
         DONT_ADAPT,
@@ -758,19 +777,20 @@ pub unsafe fn install_context_function(
     SharedFunctionInfo::set_native(info.arrow().arrow().arrow(), true);
     let fun: DirectHandle<JSFunction> = {
         rt::local!(t = JSFunctionBuilder::construct(isolate, info, context));
-        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_map(t, map)))
+        DirectHandle::from_handle(JSFunctionBuilder::build(JSFunctionBuilder::set_map(t, map)))
     };
     JSObject::add_property(
         isolate,
         target,
-        DirectHandle::<Name>::from_direct_handle(name_string),
-        DirectHandle::<Object>::from_direct_handle_js_function(fun),
+        DirectHandle::from_direct_handle(name_string),
+        DirectHandle::from_direct_handle_js_function(fun),
         NONE,
     );
 }
 
 impl CppBuiltin {
     pub unsafe fn ConsoleContext(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_console_context(args, isolate).base.ptr()
     }
@@ -783,24 +803,22 @@ pub unsafe fn builtin_impl_console_context(args: BuiltinArguments, isolate: *mut
     // Generate a unique ID for the new `console.context`
     // and convert the parameter to a string (defaults to
     // 'anonymous' if unspecified).
-    let mut context_name = DirectHandle::<String>::from_handle_internalized_string(
-        FactoryBase::<Factory>::anonymous_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-    );
+    let mut context_name =
+        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::anonymous_string::<Isolate>(
+            factory as *mut FactoryBase<Factory>,
+        ));
     if args.length() > 1 {
         assign_return_failure_on_exception_2!(
+            isolate,
             &raw mut context_name,
-            Object::to_string_object_handle(isolate, args.at::<Object>(1)),
-            isolate
+            Object::to_string::<_, MaybeHandle<String>, _>(isolate, args.at::<Object>(1))
         );
     }
     let context_id = Isolate::last_console_context_id(isolate).wrapping_add(1);
     Isolate::set_last_console_context_id(isolate, context_id);
-    let info = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
+    let info = DirectHandle::from_handle(Factory::new_shared_function_info_for_builtin(
         factory,
-        MaybeDirectHandle::<String>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            string_view::of(c"Context"),
-        )),
+        MaybeDirectHandle::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"Context"))),
         builtin::Illegal,
         0,
         DONT_ADAPT,
@@ -815,24 +833,25 @@ pub unsafe fn builtin_impl_console_context(args: BuiltinArguments, isolate: *mut
                 DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate))
             )
         );
-        DirectHandle::<JSFunction>::from_handle(JSFunctionBuilder::build(t))
+        DirectHandle::from_handle(JSFunctionBuilder::build(t))
     };
-    let prototype = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+    let prototype = DirectHandle::from_handle(Factory::new_js_object(
         factory,
-        DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+        DirectHandle::from_handle(Isolate::object_function(isolate)),
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    JSFunction::set_prototype(isolate, cons, DirectHandle::<Object>::from_direct_handle_js_object(prototype));
-    let console_context = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+    JSFunction::set_prototype(isolate, cons, DirectHandle::from_direct_handle_js_object(prototype));
+    let console_context = DirectHandle::from_handle(Factory::new_js_object(
         factory,
         cons,
         AllocationType::Old,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ));
+    // DCHECK(is_js_object(*console_context));
     let context = Factory::new_builtin_context(
         factory,
-        DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
+        DirectHandle::from_handle(Isolate::native_context(isolate)),
         CONSOLE_CONTEXT_SLOTS as i32,
     );
     Context::set_no_cell(

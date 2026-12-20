@@ -7,9 +7,9 @@
 use crate::lib::optional::optional;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceTypedOptimizationsReducer, AssemblerTypedOptimizationsReducer,
-    EmitProjectionReducer,
+    EmitProjectionReducer, New,
 };
-use crate::src::compiler::turboshaft::assert_types_reducer::{New, ReduceInputGraph};
+use crate::src::compiler::turboshaft::assert_types_reducer::ReduceInputGraph;
 use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
@@ -127,9 +127,15 @@ pub struct TypedOptimizationsReducer {
 impl TypedOptimizationsReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        UniformReducerAdapter::<
-            TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::construct::<AssemblerTypedOptimizationsReducer, (), AssemblerTypedOptimizationsReducer, (), (), (), ()>(
+        UniformReducerAdapter::construct::<
+            AssemblerTypedOptimizationsReducer,
+            (),
+            AssemblerTypedOptimizationsReducer,
+            (),
+            (),
+            (),
+            (),
+        >(
             this as *mut UniformReducerAdapter<
                 TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             >,
@@ -138,9 +144,7 @@ impl TypedOptimizationsReducer {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniformReducerAdapter::<
-            TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::destroy(
+        UniformReducerAdapter::destroy(
             this as *mut UniformReducerAdapter<
                 TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             >,
@@ -152,7 +156,6 @@ impl TypedOptimizationsReducer {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerTypedOptimizationsReducer
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_branch(this: *mut Self, ig_index: OpIndex, operation: *const BranchOp) -> OpIndex {
         if !should_skip_optimization_step() {
@@ -170,9 +173,10 @@ impl TypedOptimizationsReducer {
                     AssemblerTypedOptimizationsReducer::graph_zone(Self::asm(this)),
                 )
                 .base;
+                // DCHECK(condition_type.is_word32());
                 let mut c = Word32Type::try_get_constant(Type::as_word32(&raw const condition_type));
                 if c.to_bool() {
-                    let goto_target: *mut Block = if *optional::<u32>::deref_mut(&raw mut c) == 0 {
+                    let goto_target: *mut Block = if *optional::deref_mut(&raw mut c) == 0 {
                         (*operation).if_false
                     } else {
                         (*operation).if_true
@@ -180,13 +184,11 @@ impl TypedOptimizationsReducer {
                     AssemblerOpInterfaceTypedOptimizationsReducer::goto_4::<
                         Self,
                         TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-                        EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>,
-                        TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
                         (),
                         (),
                     >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        GraphVisitor::<Self>::map_to_new_graph(
+                        GraphVisitor::map_to_new_graph(
                             (Self::asm(this) as *const u8).add(size_of::<AssemblerData>()) as *const GraphVisitor<Self>,
                             goto_target,
                         ),
@@ -216,6 +218,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -232,9 +235,7 @@ impl TypedOptimizationsReducer {
         ReduceAbortCSADcheckContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAbortCSADcheckContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAbortCSADcheckContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -252,6 +253,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -268,9 +270,7 @@ impl TypedOptimizationsReducer {
         ReduceAllocateContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAllocateContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAllocateContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -288,6 +288,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -304,9 +305,7 @@ impl TypedOptimizationsReducer {
         ReduceAnyConvertExternContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAnyConvertExternContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAnyConvertExternContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -324,6 +323,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -340,9 +340,7 @@ impl TypedOptimizationsReducer {
         ReduceArgumentsLengthContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceArgumentsLengthContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceArgumentsLengthContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -360,6 +358,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -376,9 +375,7 @@ impl TypedOptimizationsReducer {
         ReduceArrayAtomicRMWContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceArrayAtomicRMWContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceArrayAtomicRMWContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -396,6 +393,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -412,9 +410,7 @@ impl TypedOptimizationsReducer {
         ReduceArrayGetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceArrayGetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceArrayGetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -432,6 +428,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -448,9 +445,7 @@ impl TypedOptimizationsReducer {
         ReduceArrayLengthContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceArrayLengthContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceArrayLengthContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -468,6 +463,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -484,9 +480,7 @@ impl TypedOptimizationsReducer {
         ReduceArraySetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceArraySetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceArraySetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -504,6 +498,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -520,9 +515,7 @@ impl TypedOptimizationsReducer {
         ReduceAssertNotNullContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAssertNotNullContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAssertNotNullContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -540,6 +533,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -556,9 +550,7 @@ impl TypedOptimizationsReducer {
         ReduceAssumeMapContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAssumeMapContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAssumeMapContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -576,6 +568,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -592,9 +585,7 @@ impl TypedOptimizationsReducer {
         ReduceAtomicRMWContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceAtomicRMWContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAtomicRMWContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -612,6 +603,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -628,9 +620,7 @@ impl TypedOptimizationsReducer {
         ReduceAtomicWord32PairContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceAtomicWord32PairContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceAtomicWord32PairContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -648,6 +638,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -664,9 +655,7 @@ impl TypedOptimizationsReducer {
         ReduceBigIntBinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceBigIntBinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceBigIntBinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -684,6 +673,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -700,9 +690,7 @@ impl TypedOptimizationsReducer {
         ReduceBigIntComparisonContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceBigIntComparisonContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceBigIntComparisonContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -720,6 +708,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -736,9 +725,7 @@ impl TypedOptimizationsReducer {
         ReduceBigIntUnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceBigIntUnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceBigIntUnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -756,6 +743,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -772,9 +760,7 @@ impl TypedOptimizationsReducer {
         ReduceBitcastWord32PairToFloat64Continuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceBitcastWord32PairToFloat64Continuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceBitcastWord32PairToFloat64Continuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -792,6 +778,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -808,9 +795,7 @@ impl TypedOptimizationsReducer {
         ReduceBranchContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceBranchContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceBranchContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -835,16 +820,13 @@ impl TypedOptimizationsReducer {
                 (),
                 (),
                 (),
-                (),
-                (),
-                (),
-                (),
             > + New<TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>>,
     {
         if !should_skip_optimization_step() {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -861,10 +843,6 @@ impl TypedOptimizationsReducer {
         <Continuation as ReduceInputGraph<
             Op,
             UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            (),
-            (),
-            (),
-            (),
             (),
             (),
             (),
@@ -893,6 +871,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -908,10 +887,8 @@ impl TypedOptimizationsReducer {
         // Otherwise just continue with reduction.
         ReduceCatchBlockBeginContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_input_graph_type_inference_reducer(
-            &mut ReduceCatchBlockBeginContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+        >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, (), ()>(
+            &mut ReduceCatchBlockBeginContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -929,6 +906,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -945,9 +923,7 @@ impl TypedOptimizationsReducer {
         ReduceChangeContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceChangeContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceChangeContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -965,6 +941,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -981,9 +958,7 @@ impl TypedOptimizationsReducer {
         ReduceChangeOrDeoptContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceChangeOrDeoptContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceChangeOrDeoptContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1001,6 +976,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1017,9 +993,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckEqualsInternalizedStringContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCheckEqualsInternalizedStringContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckEqualsInternalizedStringContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1037,6 +1011,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1053,9 +1028,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckExceptionContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, (), ()>(
-            &mut ReduceCheckExceptionContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckExceptionContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1073,6 +1046,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1089,9 +1063,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckHomomorphicContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCheckHomomorphicContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckHomomorphicContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1109,6 +1081,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1125,9 +1098,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckMaglevTypeContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCheckMaglevTypeContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckMaglevTypeContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1145,6 +1116,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1161,9 +1133,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckMapsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCheckMapsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckMapsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1181,6 +1151,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1196,10 +1167,8 @@ impl TypedOptimizationsReducer {
         // Otherwise just continue with reduction.
         ReduceCheckTurboshaftTypeOfContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_input_graph_assembler_type_inference_reducer(
-            &mut ReduceCheckTurboshaftTypeOfContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+        >::reduce_input_graph_typed_optimizations_reducer(
+            &mut ReduceCheckTurboshaftTypeOfContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1217,6 +1186,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1233,9 +1203,7 @@ impl TypedOptimizationsReducer {
         ReduceCheckedClosureContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCheckedClosureContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCheckedClosureContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1253,6 +1221,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1269,9 +1238,7 @@ impl TypedOptimizationsReducer {
         ReduceCommentContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceCommentContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCommentContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1289,6 +1256,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1305,9 +1273,7 @@ impl TypedOptimizationsReducer {
         ReduceCompareMapsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceCompareMapsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceCompareMapsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1325,6 +1291,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1341,9 +1308,7 @@ impl TypedOptimizationsReducer {
         ReduceComparisonContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceComparisonContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceComparisonContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1361,6 +1326,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1376,10 +1342,8 @@ impl TypedOptimizationsReducer {
         // Otherwise just continue with reduction.
         ReduceConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_input_graph_type_inference_reducer(
-            &mut ReduceConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+        >::reduce_input_graph_typed_optimizations_reducer(
+            &mut ReduceConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1397,6 +1361,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1413,9 +1378,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertJSPrimitiveToObjectContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceConvertJSPrimitiveToObjectContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertJSPrimitiveToObjectContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1433,6 +1396,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1449,9 +1413,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertJSPrimitiveToUntaggedContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceConvertJSPrimitiveToUntaggedContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertJSPrimitiveToUntaggedContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1469,6 +1431,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1485,9 +1448,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1505,6 +1466,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1521,9 +1483,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceConvertContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1541,6 +1501,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1557,9 +1518,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertUntaggedToJSPrimitiveContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceConvertUntaggedToJSPrimitiveContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertUntaggedToJSPrimitiveContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1577,6 +1536,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1593,9 +1553,7 @@ impl TypedOptimizationsReducer {
         ReduceConvertWordToSmiOrDeoptContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceConvertWordToSmiOrDeoptContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceConvertWordToSmiOrDeoptContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1613,6 +1571,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1629,9 +1588,7 @@ impl TypedOptimizationsReducer {
         ReduceDeadContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceDeadContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDeadContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1649,6 +1606,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1665,9 +1623,7 @@ impl TypedOptimizationsReducer {
         ReduceDebugBreakContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceDebugBreakContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDebugBreakContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1685,6 +1641,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1701,9 +1658,7 @@ impl TypedOptimizationsReducer {
         ReduceDebugPrintContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceDebugPrintContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDebugPrintContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1721,6 +1676,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1736,10 +1692,8 @@ impl TypedOptimizationsReducer {
         // Otherwise just continue with reduction.
         ReduceDeoptimizeIfContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceDeoptimizeIfContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+        >::reduce_input_graph_typed_optimizations_reducer(
+            &mut ReduceDeoptimizeIfContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1757,6 +1711,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1773,9 +1728,7 @@ impl TypedOptimizationsReducer {
         ReduceDeoptimizeContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceDeoptimizeContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDeoptimizeContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1793,6 +1746,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1809,9 +1763,7 @@ impl TypedOptimizationsReducer {
         ReduceDidntThrowContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, (), ()>(
-            &mut ReduceDidntThrowContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDidntThrowContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1829,6 +1781,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1845,9 +1798,7 @@ impl TypedOptimizationsReducer {
         ReduceDoubleArrayMinMaxContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceDoubleArrayMinMaxContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceDoubleArrayMinMaxContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1865,6 +1816,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1881,9 +1833,7 @@ impl TypedOptimizationsReducer {
         ReduceEnsureWritableFastElementsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceEnsureWritableFastElementsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceEnsureWritableFastElementsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1901,6 +1851,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1917,9 +1868,7 @@ impl TypedOptimizationsReducer {
         ReduceExternConvertAnyContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceExternConvertAnyContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceExternConvertAnyContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1937,6 +1886,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1953,9 +1903,7 @@ impl TypedOptimizationsReducer {
         ReduceFindOrderedHashEntryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceFindOrderedHashEntryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFindOrderedHashEntryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -1973,6 +1921,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -1989,9 +1938,7 @@ impl TypedOptimizationsReducer {
         ReduceFloat64SameValueContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceFloat64SameValueContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFloat64SameValueContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2009,6 +1956,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2025,9 +1973,7 @@ impl TypedOptimizationsReducer {
         ReduceFloatBinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_type_inference_reducer(
-            &mut ReduceFloatBinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFloatBinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2045,6 +1991,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2061,9 +2008,7 @@ impl TypedOptimizationsReducer {
         ReduceFloatIsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceFloatIsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFloatIsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2081,6 +2026,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2097,9 +2043,7 @@ impl TypedOptimizationsReducer {
         ReduceFloatUnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceFloatUnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFloatUnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2117,6 +2061,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2133,9 +2078,7 @@ impl TypedOptimizationsReducer {
         ReduceFrameConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceFrameConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFrameConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2153,6 +2096,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2169,9 +2113,7 @@ impl TypedOptimizationsReducer {
         ReduceFrameStateContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceFrameStateContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceFrameStateContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2189,6 +2131,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2205,9 +2148,7 @@ impl TypedOptimizationsReducer {
         ReduceGetContinuationPreservedEmbedderDataContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceGetContinuationPreservedEmbedderDataContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceGetContinuationPreservedEmbedderDataContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2225,6 +2166,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2241,9 +2183,7 @@ impl TypedOptimizationsReducer {
         ReduceGlobalGetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceGlobalGetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceGlobalGetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2261,6 +2201,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2277,9 +2218,7 @@ impl TypedOptimizationsReducer {
         ReduceGlobalSetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceGlobalSetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceGlobalSetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2287,7 +2226,6 @@ impl TypedOptimizationsReducer {
         )
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_input_graph_operation_goto_op(
         this: *mut Self,
@@ -2298,6 +2236,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2314,9 +2253,7 @@ impl TypedOptimizationsReducer {
         ReduceGotoContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceGotoContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceGotoContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2334,6 +2271,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2350,9 +2288,7 @@ impl TypedOptimizationsReducer {
         ReduceIsNullContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceIsNullContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceIsNullContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2370,6 +2306,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2386,9 +2323,7 @@ impl TypedOptimizationsReducer {
         ReduceIsRootConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceIsRootConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceIsRootConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2406,6 +2341,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2422,9 +2358,7 @@ impl TypedOptimizationsReducer {
         ReduceJSStackCheckContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceJSStackCheckContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceJSStackCheckContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2442,6 +2376,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2458,9 +2393,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadDataViewElementContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceLoadDataViewElementContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadDataViewElementContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2478,6 +2411,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2494,9 +2428,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadExternalPointerContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceLoadExternalPointerContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadExternalPointerContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2514,6 +2446,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2530,9 +2463,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadFieldByIndexContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceLoadFieldByIndexContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadFieldByIndexContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2550,6 +2481,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2566,9 +2498,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadMessageContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceLoadMessageContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadMessageContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2586,6 +2516,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2602,9 +2533,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceLoadContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2622,6 +2551,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2638,9 +2568,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadRootRegisterContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceLoadRootRegisterContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadRootRegisterContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2658,6 +2586,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2674,9 +2603,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadStackArgumentContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceLoadStackArgumentContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadStackArgumentContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2694,6 +2621,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2710,9 +2638,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadStackPointerContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceLoadStackPointerContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadStackPointerContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2730,6 +2656,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2746,9 +2673,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadTrustedPointerContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceLoadTrustedPointerContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadTrustedPointerContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2766,6 +2691,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2782,9 +2708,7 @@ impl TypedOptimizationsReducer {
         ReduceLoadTypedElementContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceLoadTypedElementContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceLoadTypedElementContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2802,6 +2726,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2818,9 +2743,7 @@ impl TypedOptimizationsReducer {
         ReduceMajorGCForCompilerTestingContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceMajorGCForCompilerTestingContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMajorGCForCompilerTestingContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2838,6 +2761,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2854,9 +2778,7 @@ impl TypedOptimizationsReducer {
         ReduceMakeTupleContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceMakeTupleContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMakeTupleContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2874,6 +2796,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2890,9 +2813,7 @@ impl TypedOptimizationsReducer {
         ReduceMaybeGrowFastElementsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceMaybeGrowFastElementsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMaybeGrowFastElementsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2910,6 +2831,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2926,9 +2848,7 @@ impl TypedOptimizationsReducer {
         ReduceMemoryBarrierContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceMemoryBarrierContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMemoryBarrierContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2946,6 +2866,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2962,9 +2883,7 @@ impl TypedOptimizationsReducer {
         ReduceMemoryCopyContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceMemoryCopyContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMemoryCopyContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -2982,6 +2901,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -2998,9 +2918,7 @@ impl TypedOptimizationsReducer {
         ReduceMemoryFillContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceMemoryFillContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceMemoryFillContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3018,6 +2936,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3034,9 +2953,7 @@ impl TypedOptimizationsReducer {
         ReduceNewArgumentsElementsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceNewArgumentsElementsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceNewArgumentsElementsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3054,6 +2971,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3070,9 +2988,7 @@ impl TypedOptimizationsReducer {
         ReduceNewArrayContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceNewArrayContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceNewArrayContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3090,6 +3006,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3106,9 +3023,7 @@ impl TypedOptimizationsReducer {
         ReduceNewConsStringContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceNewConsStringContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceNewConsStringContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3126,6 +3041,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3142,9 +3058,7 @@ impl TypedOptimizationsReducer {
         ReduceNullContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceNullContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceNullContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3162,6 +3076,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3178,9 +3093,7 @@ impl TypedOptimizationsReducer {
         ReduceObjectIsNumericValueContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceObjectIsNumericValueContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceObjectIsNumericValueContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3198,6 +3111,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3214,9 +3128,7 @@ impl TypedOptimizationsReducer {
         ReduceObjectIsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceObjectIsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceObjectIsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3234,6 +3146,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3250,9 +3163,7 @@ impl TypedOptimizationsReducer {
         ReduceOsrValueContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceOsrValueContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceOsrValueContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3270,6 +3181,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3285,10 +3197,8 @@ impl TypedOptimizationsReducer {
         // Otherwise just continue with reduction.
         ReduceOverflowCheckedBinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-        >::reduce_input_graph_assembler_type_inference_reducer(
-            &mut ReduceOverflowCheckedBinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+        >::reduce_input_graph_typed_optimizations_reducer(
+            &mut ReduceOverflowCheckedBinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3306,6 +3216,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3322,9 +3233,7 @@ impl TypedOptimizationsReducer {
         ReduceOverflowCheckedUnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceOverflowCheckedUnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceOverflowCheckedUnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3342,6 +3251,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3358,9 +3268,7 @@ impl TypedOptimizationsReducer {
         ReduceParameterContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceParameterContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceParameterContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3378,6 +3286,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3394,9 +3303,7 @@ impl TypedOptimizationsReducer {
         ReducePauseContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReducePauseContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReducePauseContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3414,6 +3321,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3430,9 +3338,7 @@ impl TypedOptimizationsReducer {
         ReducePendingLoopPhiContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, ()>(
-            &mut ReducePendingLoopPhiContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReducePendingLoopPhiContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3450,6 +3356,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3466,9 +3373,7 @@ impl TypedOptimizationsReducer {
         ReducePhiContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, ()>(
-            &mut ReducePhiContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReducePhiContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3486,6 +3391,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3502,9 +3408,7 @@ impl TypedOptimizationsReducer {
         ReducePrepareForLoopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReducePrepareForLoopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReducePrepareForLoopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3522,6 +3426,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3538,9 +3443,7 @@ impl TypedOptimizationsReducer {
         ReduceProcessWasmArgumentContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceProcessWasmArgumentContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceProcessWasmArgumentContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3558,6 +3461,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3574,9 +3478,7 @@ impl TypedOptimizationsReducer {
         ReduceProjectionContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_op_index::<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>, ()>(
-            &mut ReduceProjectionContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceProjectionContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3594,6 +3496,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3610,9 +3513,7 @@ impl TypedOptimizationsReducer {
         ReduceRetainContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceRetainContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceRetainContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3630,6 +3531,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3646,9 +3548,7 @@ impl TypedOptimizationsReducer {
         ReduceReturnContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceReturnContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceReturnContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3666,6 +3566,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3682,9 +3583,7 @@ impl TypedOptimizationsReducer {
         ReduceRootConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceRootConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceRootConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3702,6 +3601,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3718,9 +3618,7 @@ impl TypedOptimizationsReducer {
         ReduceRttCanonContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceRttCanonContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceRttCanonContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3738,6 +3636,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3754,9 +3653,7 @@ impl TypedOptimizationsReducer {
         ReduceRuntimeAbortContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceRuntimeAbortContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceRuntimeAbortContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3774,6 +3671,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3790,9 +3688,7 @@ impl TypedOptimizationsReducer {
         ReduceSameValueContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceSameValueContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSameValueContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3810,6 +3706,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3826,9 +3723,7 @@ impl TypedOptimizationsReducer {
         ReduceSelectContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSelectContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSelectContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3846,6 +3741,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3862,9 +3758,7 @@ impl TypedOptimizationsReducer {
         ReduceSetContinuationPreservedEmbedderDataContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceSetContinuationPreservedEmbedderDataContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSetContinuationPreservedEmbedderDataContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3882,6 +3776,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3898,9 +3793,7 @@ impl TypedOptimizationsReducer {
         ReduceSetStackPointerContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSetStackPointerContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSetStackPointerContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3918,6 +3811,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3934,9 +3828,7 @@ impl TypedOptimizationsReducer {
         ReduceShiftContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceShiftContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceShiftContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3954,6 +3846,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -3970,9 +3863,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128BinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceSimd128BinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128BinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -3990,6 +3881,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4006,9 +3898,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4026,6 +3916,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4042,9 +3933,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ExtractLaneContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ExtractLaneContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ExtractLaneContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4062,6 +3951,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4078,9 +3968,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128LaneMemoryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128LaneMemoryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128LaneMemoryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4098,6 +3986,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4114,9 +4003,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128LoadPairDeinterleaveContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128LoadPairDeinterleaveContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128LoadPairDeinterleaveContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4134,6 +4021,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4150,9 +4038,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128LoadTransformContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128LoadTransformContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128LoadTransformContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4170,6 +4056,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4186,9 +4073,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128MoveLaneContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128MoveLaneContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128MoveLaneContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4206,6 +4091,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4222,9 +4108,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ReduceContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ReduceContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ReduceContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4242,6 +4126,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4258,9 +4143,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ReplaceLaneContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ReplaceLaneContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ReplaceLaneContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4278,6 +4161,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4294,9 +4178,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ShiftContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ShiftContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ShiftContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4314,6 +4196,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4330,9 +4213,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128ShuffleContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128ShuffleContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128ShuffleContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4350,6 +4231,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4366,9 +4248,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128SplatContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128SplatContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128SplatContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4386,6 +4266,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4402,9 +4283,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128TernaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128TernaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128TernaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4422,6 +4301,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4438,9 +4318,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128TestContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128TestContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128TestContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4458,6 +4336,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4474,9 +4353,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd128UnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd128UnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd128UnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4494,6 +4371,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4510,9 +4388,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256BinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256BinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256BinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4530,6 +4406,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4546,9 +4423,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256ConstantContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256ConstantContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256ConstantContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4566,6 +4441,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4582,9 +4458,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256Extract128LaneContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256Extract128LaneContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256Extract128LaneContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4602,6 +4476,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4618,9 +4493,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256LoadTransformContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256LoadTransformContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256LoadTransformContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4638,6 +4511,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4654,9 +4528,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256ShiftContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256ShiftContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256ShiftContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4674,6 +4546,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4690,9 +4563,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256ShufdContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256ShufdContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256ShufdContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4710,6 +4581,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4726,9 +4598,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256ShufpsContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256ShufpsContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256ShufpsContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4746,6 +4616,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4762,9 +4633,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256SplatContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256SplatContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256SplatContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4782,6 +4651,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4798,9 +4668,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256TernaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256TernaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256TernaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4818,6 +4686,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4834,9 +4703,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256UnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256UnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256UnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4854,6 +4721,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4870,9 +4738,7 @@ impl TypedOptimizationsReducer {
         ReduceSimd256UnpackContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimd256UnpackContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimd256UnpackContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4890,6 +4756,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4906,9 +4773,7 @@ impl TypedOptimizationsReducer {
         ReduceSimdPack128To256Continuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSimdPack128To256Continuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSimdPack128To256Continuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4926,6 +4791,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4942,9 +4808,7 @@ impl TypedOptimizationsReducer {
         ReduceStackPointerGreaterThanContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStackPointerGreaterThanContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStackPointerGreaterThanContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4962,6 +4826,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -4978,9 +4843,7 @@ impl TypedOptimizationsReducer {
         ReduceStackSlotContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStackSlotContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStackSlotContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -4998,6 +4861,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5014,9 +4878,7 @@ impl TypedOptimizationsReducer {
         ReduceStaticAssertContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStaticAssertContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStaticAssertContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5034,6 +4896,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5050,9 +4913,7 @@ impl TypedOptimizationsReducer {
         ReduceStoreDataViewElementContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStoreDataViewElementContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStoreDataViewElementContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5070,6 +4931,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5086,9 +4948,7 @@ impl TypedOptimizationsReducer {
         ReduceStoreMessageContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStoreMessageContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStoreMessageContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5106,6 +4966,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5122,9 +4983,7 @@ impl TypedOptimizationsReducer {
         ReduceStoreContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStoreContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStoreContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5142,6 +5001,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5158,9 +5018,7 @@ impl TypedOptimizationsReducer {
         ReduceStoreTypedElementContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStoreTypedElementContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStoreTypedElementContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5178,6 +5036,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5194,9 +5053,7 @@ impl TypedOptimizationsReducer {
         ReduceStringAsWtf16Continuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStringAsWtf16Continuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringAsWtf16Continuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5214,6 +5071,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5230,9 +5088,7 @@ impl TypedOptimizationsReducer {
         ReduceStringAtContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringAtContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringAtContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5250,6 +5106,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5266,9 +5123,7 @@ impl TypedOptimizationsReducer {
         ReduceStringComparisonContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringComparisonContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringComparisonContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5286,6 +5141,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5302,9 +5158,7 @@ impl TypedOptimizationsReducer {
         ReduceStringConcatContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringConcatContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringConcatContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5322,6 +5176,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5338,9 +5193,7 @@ impl TypedOptimizationsReducer {
         ReduceStringFromCodePointAtContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringFromCodePointAtContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringFromCodePointAtContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5358,6 +5211,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5374,9 +5228,7 @@ impl TypedOptimizationsReducer {
         ReduceStringIndexOfContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringIndexOfContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringIndexOfContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5394,6 +5246,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5410,9 +5263,7 @@ impl TypedOptimizationsReducer {
         ReduceStringLengthContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringLengthContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringLengthContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5430,6 +5281,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5446,9 +5298,7 @@ impl TypedOptimizationsReducer {
         ReduceStringOrOddballStrictEqualContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringOrOddballStrictEqualContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringOrOddballStrictEqualContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5466,6 +5316,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5482,9 +5333,7 @@ impl TypedOptimizationsReducer {
         ReduceStringPrepareForGetCodeUnitContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStringPrepareForGetCodeUnitContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringPrepareForGetCodeUnitContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5502,6 +5351,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5518,9 +5368,7 @@ impl TypedOptimizationsReducer {
         ReduceStringSliceContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringSliceContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringSliceContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5538,6 +5386,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5554,9 +5403,7 @@ impl TypedOptimizationsReducer {
         ReduceStringSubstringContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceStringSubstringContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStringSubstringContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5574,6 +5421,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5590,9 +5438,7 @@ impl TypedOptimizationsReducer {
         ReduceStructAtomicRMWContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStructAtomicRMWContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStructAtomicRMWContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5610,6 +5456,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5626,9 +5473,7 @@ impl TypedOptimizationsReducer {
         ReduceStructGetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStructGetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStructGetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5646,6 +5491,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5662,9 +5508,7 @@ impl TypedOptimizationsReducer {
         ReduceStructSetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceStructSetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceStructSetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5682,6 +5526,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5698,9 +5543,7 @@ impl TypedOptimizationsReducer {
         ReduceSwitchContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceSwitchContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceSwitchContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5718,6 +5561,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5734,9 +5578,7 @@ impl TypedOptimizationsReducer {
         ReduceTaggedBitcastContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceTaggedBitcastContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTaggedBitcastContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5754,6 +5596,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5770,9 +5613,7 @@ impl TypedOptimizationsReducer {
         ReduceTailCallContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceTailCallContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTailCallContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5790,6 +5631,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5806,9 +5648,7 @@ impl TypedOptimizationsReducer {
         ReduceTransitionAndStoreArrayElementContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceTransitionAndStoreArrayElementContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTransitionAndStoreArrayElementContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5826,6 +5666,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5842,9 +5683,7 @@ impl TypedOptimizationsReducer {
         ReduceTransitionElementsKindContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceTransitionElementsKindContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTransitionElementsKindContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5862,6 +5701,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5878,9 +5718,7 @@ impl TypedOptimizationsReducer {
         ReduceTransitionElementsKindOrCheckMapContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceTransitionElementsKindOrCheckMapContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTransitionElementsKindOrCheckMapContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5898,6 +5736,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5914,9 +5753,7 @@ impl TypedOptimizationsReducer {
         ReduceTrapIfContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceTrapIfContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTrapIfContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5934,6 +5771,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5950,9 +5788,7 @@ impl TypedOptimizationsReducer {
         ReduceTruncateJSPrimitiveToUntaggedContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceTruncateJSPrimitiveToUntaggedContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTruncateJSPrimitiveToUntaggedContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -5970,6 +5806,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -5986,9 +5823,7 @@ impl TypedOptimizationsReducer {
         ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6006,6 +5841,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6022,9 +5858,7 @@ impl TypedOptimizationsReducer {
         ReduceTryChangeContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceTryChangeContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTryChangeContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6042,6 +5876,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6058,9 +5893,7 @@ impl TypedOptimizationsReducer {
         ReduceTypedArrayLengthContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceTypedArrayLengthContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceTypedArrayLengthContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6078,6 +5911,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6094,9 +5928,7 @@ impl TypedOptimizationsReducer {
         ReduceUnreachableContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceUnreachableContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceUnreachableContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6114,6 +5946,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6130,9 +5963,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmAllocateArrayContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmAllocateArrayContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmAllocateArrayContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6150,6 +5981,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6166,9 +5998,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmAllocateStructContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmAllocateStructContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmAllocateStructContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6186,6 +6016,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6202,9 +6033,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmFXArgBufferContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmFXArgBufferContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmFXArgBufferContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6222,6 +6051,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6238,9 +6068,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmIncCoverageCounterContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceWasmIncCoverageCounterContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmIncCoverageCounterContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6258,6 +6086,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6274,9 +6103,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmRefFuncContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmRefFuncContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmRefFuncContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6294,6 +6121,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6310,9 +6138,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmStackCheckContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmStackCheckContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmStackCheckContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6330,6 +6156,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6346,9 +6173,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmTrapContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceWasmTrapContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmTrapContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6366,6 +6191,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6382,9 +6208,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmTypeAnnotationContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmTypeAnnotationContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmTypeAnnotationContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6402,6 +6226,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6418,9 +6243,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmTypeCastContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmTypeCastContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmTypeCastContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6438,6 +6261,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6454,9 +6278,7 @@ impl TypedOptimizationsReducer {
         ReduceWasmTypeCheckContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWasmTypeCheckContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWasmTypeCheckContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6474,6 +6296,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6490,9 +6313,7 @@ impl TypedOptimizationsReducer {
         ReduceWeakCollectionGetContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_assembler_emit_projection_reducer(
-            &mut ReduceWeakCollectionGetContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWeakCollectionGetContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6510,6 +6331,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6526,9 +6348,7 @@ impl TypedOptimizationsReducer {
         ReduceWord32PairBinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWord32PairBinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWord32PairBinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6546,6 +6366,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6562,9 +6383,7 @@ impl TypedOptimizationsReducer {
         ReduceWord64Add3Continuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWord64Add3Continuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWord64Add3Continuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6582,6 +6401,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6598,9 +6418,7 @@ impl TypedOptimizationsReducer {
         ReduceWord64AddSub128BinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWord64AddSub128BinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWord64AddSub128BinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6618,6 +6436,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6634,9 +6453,7 @@ impl TypedOptimizationsReducer {
         ReduceWord64MulWideContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWord64MulWideContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWord64MulWideContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6654,6 +6471,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6670,9 +6488,7 @@ impl TypedOptimizationsReducer {
         ReduceWordBinopDeoptOnOverflowContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWordBinopDeoptOnOverflowContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWordBinopDeoptOnOverflowContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6690,6 +6506,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6706,9 +6523,7 @@ impl TypedOptimizationsReducer {
         ReduceWordBinopContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWordBinopContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWordBinopContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6726,6 +6541,7 @@ impl TypedOptimizationsReducer {
             let type_ = Self::get_type(this, ig_index);
             if Type::is_none(&raw const type_) {
                 // This operation is dead. Remove it.
+                // DCHECK(can_be_typed(operation));
                 AssemblerOpInterfaceTypedOptimizationsReducer::unreachable_typed_optimizations_reducer(
                     rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
@@ -6742,9 +6558,7 @@ impl TypedOptimizationsReducer {
         ReduceWordUnaryContinuation::<
             TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
         >::reduce_input_graph_typed_optimizations_reducer(
-            &mut ReduceWordUnaryContinuation::<
-                TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            >::new(
+            &mut ReduceWordUnaryContinuation::new(
                 this as *mut TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
             ),
             ig_index,
@@ -6762,9 +6576,13 @@ impl TypedOptimizationsReducer {
                 let w32 = *Type::as_word32(type_);
                 let mut c = Word32Type::try_get_constant(&raw const w32);
                 if c.to_bool() {
-                    return AssemblerOpInterfaceTypedOptimizationsReducer::word32_constant_graph_visitor(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        *optional::<u32>::deref_mut(&raw mut c),
+                    return AssemblerOpInterfaceTypedOptimizationsReducer::word32_constant_3::<
+                        TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), *optional::deref_mut(&raw mut c)
                     )
                     .base;
                 }
@@ -6773,9 +6591,13 @@ impl TypedOptimizationsReducer {
                 let w64 = *Type::as_word64(type_);
                 let mut c = Word64Type::try_get_constant(&raw const w64);
                 if c.to_bool() {
-                    return AssemblerOpInterfaceTypedOptimizationsReducer::word64_constant_graph_visitor(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        *optional::<usize>::deref_mut(&raw mut c),
+                    return AssemblerOpInterfaceTypedOptimizationsReducer::word64_constant_3::<
+                        TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
+                        (),
+                        (),
+                        (),
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), *optional::deref_mut(&raw mut c)
                     )
                     .base;
                 }
@@ -6797,7 +6619,7 @@ impl TypedOptimizationsReducer {
                     if c.to_bool() {
                         return AssemblerOpInterfaceTypedOptimizationsReducer::float32_constant_f32_graph_visitor(
                             rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            *optional::<f32>::deref_mut(&raw mut c),
+                            *optional::deref_mut(&raw mut c),
                         )
                         .base;
                     }
@@ -6810,7 +6632,7 @@ impl TypedOptimizationsReducer {
                     // without knowing the bit pattern.
                     break 'switch;
                 } else if Float64Type::is_only_minus_zero(&raw const f64_) {
-                    return AssemblerOpInterfaceTypedOptimizationsReducer::float64_constant_f64_graph_visitor(
+                    return AssemblerOpInterfaceTypedOptimizationsReducer::float64_constant_f64::<(), (), (), (), ()>(
                         rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                         -0.0,
                     )
@@ -6818,11 +6640,7 @@ impl TypedOptimizationsReducer {
                 } else {
                     let mut c = Float64Type::try_get_constant(&raw const f64_);
                     if c.to_bool() {
-                        return AssemblerOpInterfaceTypedOptimizationsReducer::float64_constant_f64_graph_visitor(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            *optional::<f64>::deref_mut(&raw mut c),
-                        )
-                        .base;
+                        return AssemblerOpInterfaceTypedOptimizationsReducer::float64_constant_f64::<(), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), *optional::deref_mut(&raw mut c)).base;
                     }
                 }
             }
@@ -6841,7 +6659,6 @@ impl TypedOptimizationsReducer {
 rt::forward!(TypedOptimizationsReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
 rt::forward!(TypedOptimizationsReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(not(feature = "libv8.so"))]
 impl<Op: Copy, Continuation: Copy>
     ReduceInputGraphOperation<
         Op,
@@ -6873,19 +6690,11 @@ impl<Op: Copy, Continuation: Copy>
         (),
         (),
         (),
-        (),
-        (),
-        (),
-        (),
     > for TypedOptimizationsReducer
 where
     Continuation: ReduceInputGraph<
             Op,
             UniformReducerAdapter<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
-            (),
-            (),
-            (),
-            (),
             (),
             (),
             (),
@@ -6900,9 +6709,3 @@ where
         TypedOptimizationsReducer::reduce_input_graph_operation::<Op, Continuation>(this, ig_index, operation)
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/typed_optimizations_reducer.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

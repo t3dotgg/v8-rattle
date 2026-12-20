@@ -29,14 +29,15 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-internal-inl.h
 
+use std::ptr;
 use crate::imports::{__errno_location, close, strtoull, write};
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::algorithm;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetStringString;
-use crate::lib::string::{add, add_copy_copy_str, add_str, add_str_string, eq_str, string};
+use crate::lib::string::{add_str, add_string, add_string_copy, add_string_string, eq_str, string};
 use crate::lib::type_traits::CallWithPrefix;
 use crate::lib::unordered_map::UnorderedMapTestSuite;
 use crate::lib::utility::swap_mut;
@@ -221,7 +222,7 @@ impl GTestFlagSaver {
     }
 }
 
-rt::forward!(GTestFlagSaver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(GTestFlagSaver as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 // STL container utilities.
 
@@ -235,8 +236,8 @@ pub unsafe fn count_if<T: Copy>(
     // Implemented as an explicit loop since std::count_if() in libCstd on
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
-    let mut it = vector::<*mut T, allocator<*mut T>>::begin(c);
-    while !eq_wrap_iter_wrap_iter::<*mut T>(it, vector::<*mut T, allocator<*mut T>>::end(c)) {
+    let mut it = vector::begin(c);
+    while !eq_wrap_iter_wrap_iter(it, vector::end(c)) {
         if rt::known(predicate)(*it.deref()) {
             count = count.wrapping_add(1);
         }
@@ -253,8 +254,8 @@ pub unsafe fn count_if_test_part_result(
     // Implemented as an explicit loop since std::count_if() in libCstd on
     // Solaris has a non-standard signature.
     let mut count: i32 = 0;
-    let mut it = vector::<TestPartResult, allocator<TestPartResult>>::begin(c);
-    while !eq_wrap_iter_wrap_iter::<TestPartResult>(it, vector::<TestPartResult, allocator<TestPartResult>>::end(c)) {
+    let mut it = vector::begin(c);
+    while !eq_wrap_iter_wrap_iter(it, vector::end(c)) {
         if rt::known(predicate)(it.deref()) {
             count = count.wrapping_add(1);
         }
@@ -265,22 +266,14 @@ pub unsafe fn count_if_test_part_result(
 
 /// Applies a function/functor to each element in the container.
 pub unsafe fn for_each<T: Copy>(c: *const vector<*mut T, allocator<*mut T>>, functor: Option<unsafe fn(*mut T)>) {
-    algorithm::for_each::<__wrap_iter<*const *mut T>, Option<unsafe fn(*mut T)>>(
-        vector::<*mut T, allocator<*mut T>>::begin(c),
-        vector::<*mut T, allocator<*mut T>>::end(c),
-        functor,
-    );
+    algorithm::for_each::<_, Option<unsafe fn(*mut T)>>(vector::begin(c), vector::end(c), functor);
 }
 
 /// Returns the i-th element of the vector, or default_value if i is not
 /// in range [0, v.size()).
 #[inline]
 pub unsafe fn get_element_or(v: *const vector<i32, allocator<i32>>, i: i32, default_value: i32) -> i32 {
-    if i < 0 || i >= vector::<i32, allocator<i32>>::size(v) as i32 {
-        default_value
-    } else {
-        *vector::<i32, allocator<i32>>::index(v, i as usize)
-    }
+    if i < 0 || i >= vector::size(v) as i32 { default_value } else { *vector::index(v, i as usize) }
 }
 
 /// Performs an in-place shuffle of a range of the vector's elements.
@@ -288,7 +281,7 @@ pub unsafe fn get_element_or(v: *const vector<i32, allocator<i32>>, i: i32, defa
 /// i.e. [begin, end) are shuffled, where 'end' == size() means to
 /// shuffle to the end of the vector.
 pub unsafe fn shuffle_range(random: *mut Random, begin: i32, end: i32, v: *mut vector<i32, allocator<i32>>) {
-    let size = vector::<i32, allocator<i32>>::size(v) as i32;
+    let size = vector::size(v) as i32;
     if !is_true(0 <= begin && begin <= size) {
         {
             rt::temp!(t, GTestLog);
@@ -361,10 +354,7 @@ pub unsafe fn shuffle_range(random: *mut Random, begin: i32, end: i32, v: *mut v
     while range_width >= 2 {
         let last_in_range = begin.wrapping_add(range_width).wrapping_sub(1);
         let selected = begin.wrapping_add(Random::generate(random, range_width as u32) as i32);
-        swap_mut::<i32>(
-            vector::<i32, allocator<i32>>::index_mut(v, selected as usize),
-            vector::<i32, allocator<i32>>::index_mut(v, last_in_range as usize),
-        );
+        swap_mut(vector::index_mut(v, selected as usize), vector::index_mut(v, last_in_range as usize));
         range_width -= 1;
     }
 }
@@ -372,7 +362,7 @@ pub unsafe fn shuffle_range(random: *mut Random, begin: i32, end: i32, v: *mut v
 /// Performs an in-place shuffle of the vector's elements.
 #[inline]
 pub unsafe fn shuffle(random: *mut Random, v: *mut vector<i32, allocator<i32>>) {
-    shuffle_range(random, 0, vector::<i32, allocator<i32>>::size(v) as i32, v);
+    shuffle_range(random, 0, vector::size(v) as i32, v);
 }
 
 /// A function for deleting an object.  Handy for being used as a
@@ -483,7 +473,7 @@ pub struct OsStackTraceGetterInterfaceVtable {
 pub static OS_STACK_TRACE_GETTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<OsStackTraceGetterInterfaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OsStackTraceGetterInterfaceVtable {
             destroy: OsStackTraceGetterInterface::destroy,
             delete: |p0| unsafe {
@@ -528,7 +518,7 @@ pub struct OsStackTraceGetterVtable {
 pub static OS_STACK_TRACE_GETTER_VTABLE: rt::Const<(rt::VTable<OsStackTraceGetterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: OsStackTraceGetterVtable {
             destroy: OsStackTraceGetter::destroy,
             delete: |p0| unsafe {
@@ -551,7 +541,7 @@ pub struct TraceInfo {
 
 impl TraceInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { file: std::ptr::null::<i8>(), line: 0, message: string::new() } }
+    pub unsafe fn new() -> Self { Self { file: ptr::null(), line: 0, message: string::new() } }
 
     #[inline]
     pub unsafe fn new_copy(other: *const Self) -> Self {
@@ -569,7 +559,7 @@ impl TraceInfo {
 
 rt::forward!(TraceInfo as NewWithZone<*const TraceInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(TraceInfo as NewWithZone<*mut TraceInfo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TraceInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TraceInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for TraceInfo {
     #[inline(always)]
@@ -604,7 +594,7 @@ pub static DEFAULT_GLOBAL_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
     rt::VTable<DefaultGlobalTestPartResultReporterVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultGlobalTestPartResultReporterVtable {
         destroy: DefaultGlobalTestPartResultReporter::destroy,
         delete: |p0| unsafe {
@@ -643,7 +633,7 @@ pub static DEFAULT_PER_THREAD_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
     rt::VTable<DefaultPerThreadTestPartResultReporterVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultPerThreadTestPartResultReporterVtable {
         destroy: DefaultPerThreadTestPartResultReporter::destroy,
         delete: |p0| unsafe {
@@ -784,11 +774,7 @@ impl UnitTestImpl {
     #[inline]
     pub unsafe fn get_test_suite(this: *const Self, i: i32) -> *const TestSuite {
         let index = get_element_or(&raw const (*this).test_suite_indices, i, -1);
-        if index < 0 {
-            std::ptr::null_mut::<TestSuite>()
-        } else {
-            *vector::<*mut TestSuite, allocator<*mut TestSuite>>::index(&raw const (*this).test_suites, index as usize)
-        }
+        if index < 0 { ptr::null_mut() } else { *vector::index(&raw const (*this).test_suites, index as usize) }
     }
 
     //  Legacy API is deprecated but still available
@@ -801,14 +787,7 @@ impl UnitTestImpl {
     #[inline]
     pub unsafe fn get_mutable_suite_case(this: *mut Self, i: i32) -> *mut TestSuite {
         let index = get_element_or(&raw const (*this).test_suite_indices, i, -1);
-        if index < 0 {
-            std::ptr::null_mut::<TestSuite>()
-        } else {
-            *vector::<*mut TestSuite, allocator<*mut TestSuite>>::index_mut(
-                &raw mut (*this).test_suites,
-                index as usize,
-            )
-        }
+        if index < 0 { ptr::null_mut() } else { *vector::index_mut(&raw mut (*this).test_suites, index as usize) }
     }
 
     /// Provides access to the event listener list.
@@ -899,7 +878,7 @@ impl UnitTestImpl {
     /// Clears the results of all tests, except the ad hoc tests.
     #[inline]
     pub unsafe fn clear_non_ad_hoc_test_result(this: *mut Self) {
-        for_each::<TestSuite>(&raw const (*this).test_suites, Some(TestSuite::clear_test_suite_result));
+        for_each(&raw const (*this).test_suites, Some(TestSuite::clear_test_suite_result));
     }
 
     #[inline]
@@ -921,9 +900,9 @@ impl UnitTestImpl {
     /// Getters for the per-thread Google Test trace stack.
     #[inline]
     pub unsafe fn gtest_trace_stack(this: *mut Self) -> *mut vector<TraceInfo, allocator<TraceInfo>> {
-        ThreadLocal::<vector<TraceInfo, allocator<TraceInfo>>>::pointer_mut::<
-            DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>>,
-        >(&raw mut (*this).gtest_trace_stack)
+        ThreadLocal::pointer_mut::<DefaultValueHolderFactory<vector<TraceInfo, allocator<TraceInfo>>>>(
+            &raw mut (*this).gtest_trace_stack,
+        )
     }
 
     #[inline]
@@ -989,7 +968,7 @@ pub struct UnitTestImplVtable {
 
 pub static UNIT_TEST_IMPL_VTABLE: rt::Const<(rt::VTable<UnitTestImplVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UnitTestImplVtable {
         destroy: UnitTestImpl::destroy,
         delete: |p0| unsafe {
@@ -1016,10 +995,10 @@ pub unsafe fn parse_natural_number(str_: *const string, number: *mut i32) -> boo
         return false;
     }
     *__errno_location() = 0;
-    let mut end = std::ptr::null_mut::<i8>();
+    let mut end = ptr::null_mut::<i8>();
     // BiggestConvertible is the largest integer type that system-provided
     // string-to-number conversion routines can return.
-    let parsed = strtoull(string::c_str(str_), &raw mut end, 10); // NOLINT
+    let parsed = strtoull(string::c_str_i8(str_), &raw mut end, 10); // NOLINT
     let parse_success = *end == 0 && *__errno_location() == 0;
     if !is_true(size_of::<i32>() <= size_of::<u64>()) {
         {
@@ -1054,9 +1033,7 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr = rt::table!(STREAMING_LISTENER_VTABLE);
-        unique_ptr::<AbstractSocketWriter, default_delete<AbstractSocketWriter>>::destroy::<(), (), ()>(
-            &raw mut (*this).socket_writer,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).socket_writer);
         EmptyTestEventListener::destroy(this as *mut EmptyTestEventListener);
     }
 }
@@ -1089,7 +1066,7 @@ impl AbstractSocketWriter {
     pub unsafe fn send_ln(this: *mut Self, message: *const string) {
         {
             rt::temp!(t, string);
-            add_copy_copy_str(t.p(), message, c"\n".as_ptr());
+            add_string_copy(t.p(), message, c"\n".as_ptr());
             SocketWriter::send(this as *mut SocketWriter, t.live());
         }
     }
@@ -1157,7 +1134,7 @@ impl SocketWriter {
             }
         }
         let len = string::length(message);
-        if write((*this).sockfd, string::c_str(message) as *const rt::c_void, len) != len as isize {
+        if write((*this).sockfd, string::c_str_i8(message) as *const rt::c_void, len) != len as isize {
             {
                 rt::temp!(t, GTestLog);
                 GTestLog::construct(
@@ -1223,7 +1200,7 @@ impl AbstractSocketWriter {
 pub static ABSTRACT_SOCKET_WRITER_VTABLE: rt::Const<(rt::VTable<AbstractSocketWriterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AbstractSocketWriterVtable {
             destroy: AbstractSocketWriter::destroy,
             delete: |p0| unsafe {
@@ -1237,7 +1214,7 @@ pub static ABSTRACT_SOCKET_WRITER_VTABLE: rt::Const<(rt::VTable<AbstractSocketWr
 
 pub static SOCKET_WRITER_VTABLE: rt::Const<(rt::VTable<SocketWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SocketWriterVtable {
         destroy: SocketWriter::destroy,
         delete: |p0| unsafe {
@@ -1254,12 +1231,11 @@ impl StreamingListener {
     pub unsafe fn new(host: *const string, port: *const string) -> Self {
         let mut this = Self {
             base: EmptyTestEventListener::new(),
-            socket_writer: unique_ptr::<AbstractSocketWriter, default_delete<AbstractSocketWriter>>::with_p({
+            socket_writer: unique_ptr::with_ptr({
                 let p = rt::operator_new(size_of::<SocketWriter>()) as *mut SocketWriter;
                 SocketWriter::construct(p, host, port);
                 p
-            }
-                as *mut AbstractSocketWriter),
+            } as *mut AbstractSocketWriter),
         };
         this.base.base.vptr = rt::table!(STREAMING_LISTENER_VTABLE);
         Self::start(&raw mut this);
@@ -1270,7 +1246,7 @@ impl StreamingListener {
     pub unsafe fn on_test_program_start(this: *mut Self, p1: *const UnitTest) {
         Self::send_ln(
             this,
-            &rt::scoped(string::with_s(c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         );
     }
 
@@ -1297,7 +1273,7 @@ impl StreamingListener {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             add_str(t_2.p(), c"event=TestIterationStart&iteration=".as_ptr(), {
-                streamable_to_string::<i32>(t.p(), &raw const iteration);
+                streamable_to_string(t.p(), &raw const iteration);
                 t.live()
             });
             Self::send_ln(this, t_2.live());
@@ -1314,13 +1290,13 @@ impl StreamingListener {
             rt::temp!(t_6, string);
             rt::temp!(t_2, string);
             rt::temp!(t_7, string);
-            add_str_string(
+            add_string(
                 t_7.p(),
                 {
-                    add(
+                    add_string_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_4.p(), c"event=TestIterationEnd&passed=".as_ptr(), {
@@ -1356,10 +1332,10 @@ impl StreamingListener {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
-                    *t.p() = string::with_s(c"event=TestCaseStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"event=TestCaseStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 TestSuite::name(test_suite),
@@ -1380,13 +1356,13 @@ impl StreamingListener {
             rt::temp!(t_6, string);
             rt::temp!(t_2, string);
             rt::temp!(t_7, string);
-            add_str_string(
+            add_string(
                 t_7.p(),
                 {
-                    add(
+                    add_string_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_4.p(), c"event=TestCaseEnd&passed=".as_ptr(), {
@@ -1420,10 +1396,10 @@ impl StreamingListener {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            add_str_string(
+            add_string(
                 t_2.p(),
                 {
-                    *t.p() = string::with_s(c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_value(c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 TestInfo::name(test_info),
@@ -1442,13 +1418,13 @@ impl StreamingListener {
             rt::temp!(t_6, string);
             rt::temp!(t_2, string);
             rt::temp!(t_7, string);
-            add_str_string(
+            add_string(
                 t_7.p(),
                 {
-                    add(
+                    add_string_string(
                         t_2.p(),
                         {
-                            add_str_string(
+                            add_string(
                                 t_3.p(),
                                 {
                                     add_str(t_4.p(), c"event=TestEnd&passed=".as_ptr(), {
@@ -1493,16 +1469,16 @@ impl StreamingListener {
             rt::temp!(t_2, string);
             rt::temp!(t_8, string);
             rt::temp!(t_9, string);
-            add(
+            add_string_string(
                 t_9.p(),
                 {
-                    add_str_string(
+                    add_string(
                         t_2.p(),
                         {
-                            add(
+                            add_string_string(
                                 t_3.p(),
                                 {
-                                    add_str_string(
+                                    add_string(
                                         t_4.p(),
                                         {
                                             add_str(t_5.p(), c"event=TestPartResult&file=".as_ptr(), {
@@ -1550,13 +1526,17 @@ impl StreamingListener {
     pub unsafe fn start(this: *mut Self) {
         Self::send_ln(
             this,
-            &rt::scoped(string::with_s(c"gtest_streaming_protocol_version=1.0".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &rt::scoped(string::with_value(
+                c"gtest_streaming_protocol_version=1.0".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            ))
+            .0,
         );
     }
 
     #[inline]
     pub unsafe fn format_bool(ret: *mut string, this: *mut Self, value: bool) {
-        *ret = string::with_s(
+        *ret = string::with_value(
             if value { rt::literal(b"1\0") } else { rt::literal(b"0\0") } as *const i8,
             rt::zeroed!(allocator<i8>),
         );
@@ -1589,7 +1569,7 @@ pub struct StreamingListenerVtable {
 pub static STREAMING_LISTENER_VTABLE: rt::Const<(rt::VTable<StreamingListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StreamingListenerVtable {
             destroy: StreamingListener::destroy,
             delete: |p0| unsafe {

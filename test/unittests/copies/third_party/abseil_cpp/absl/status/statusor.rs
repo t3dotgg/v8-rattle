@@ -192,7 +192,7 @@ impl StatusOr<CopyableAny> {
     /// ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
     /// `J` is convertible to `T`.
     #[inline]
-    pub unsafe fn construct_from_u_copyable_any(this: *mut Self, u: *mut CopyableAny) {
+    pub unsafe fn construct_from_value_copyable_any(this: *mut Self, u: *mut CopyableAny) {
         Self::construct_in_place_t_in_place_t(this, IN_PLACE, u);
     }
 
@@ -209,8 +209,8 @@ impl StatusOr<CopyableAny> {
 
 impl StatusOr<OptionalStringBasicString> {
     #[inline]
-    pub unsafe fn construct_from_u_string(this: *mut Self, u: nullopt_t) {
-        Self::construct_in_place_t::<nullopt_t>(this, IN_PLACE, u);
+    pub unsafe fn construct_from_value_string(this: *mut Self, u: nullopt_t) {
+        Self::construct_in_place_t(this, IN_PLACE, u);
     }
 }
 
@@ -243,8 +243,8 @@ impl StatusOr<string_view> {
 /// value of a function which may fail.
 ///
 /// An `absl::StatusOr<T>` can never hold an "OK" status (an
-/// `absl::StatusCode::Ok` value); instead, the presence of an object of type
-/// `T` indicates success. Instead of checking for a `Ok` value, use the
+/// `absl::StatusCode::OK` value); instead, the presence of an object of type
+/// `T` indicates success. Instead of checking for a `kOk` value, use the
 /// `absl::StatusOr<T>::ok()` member function. (It is for this reason, and code
 /// readability, that using the `ok()` function is preferred for `absl::Status`
 /// as well.)
@@ -298,116 +298,106 @@ impl StatusOr<string_view> {
 ///
 ///  StatusOr<Foo> FooFactory::MakeFoo(int arg) {
 ///    if (arg <= 0) {
-///      return absl::Status(absl::StatusCode::InvalidArgument,
+///      return absl::Status(absl::StatusCode::INVALID_ARGUMENT,
 ///                          "Arg must be positive");
 ///    }
 ///    return Foo(arg);
 ///  }
 impl rt::Destroy for StatusOr<Duration> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<Duration>) { <StatusOr<Duration>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<Duration>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<bool, StatusOrData_2<bool>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<bool, StatusOrData_2<bool>>) {
-        StatusOr::<bool, StatusOrData_2<bool>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<bool, StatusOrData_2<bool>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<i8, StatusOrData_2<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<i8, StatusOrData_2<i8>>) { StatusOr::<i8, StatusOrData_2<i8>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<i8, StatusOrData_2<i8>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<f64>) { <StatusOr<f64>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<f64>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<*mut LocalRemoteFile> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<*mut LocalRemoteFile>) { <StatusOr<*mut LocalRemoteFile>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<*mut LocalRemoteFile>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<CopyableAny>) { <StatusOr<CopyableAny>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<CopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<usize>) { <StatusOr<usize>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<usize>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<InputFileComponents> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<InputFileComponents>) { <StatusOr<InputFileComponents>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<InputFileComponents>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<*mut RemoteFile> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<*mut RemoteFile>) { <StatusOr<*mut RemoteFile>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<*mut RemoteFile>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TimeBudgetType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TimeBudgetType>) { <StatusOr<TimeBudgetType>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<TimeBudgetType>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<ASTNode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<ASTNode>) { <StatusOr<ASTNode>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<ASTNode>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<i32>) { <StatusOr<i32>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<i32>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<array<i32, 4>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<array<i32, 4>>) { <StatusOr<array<i32, 4>>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<array<i32, 4>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<array<u8, 16>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<array<u8, 16>>) { <StatusOr<array<u8, 16>>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<array<u8, 16>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<list<CopyableAny, allocator<CopyableAny>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<list<CopyableAny, allocator<CopyableAny>>>) {
-        <StatusOr<list<CopyableAny, allocator<CopyableAny>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<list<CopyableAny, allocator<CopyableAny>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<list<ElementOfImplCorpusType, allocator<usize>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<list<ElementOfImplCorpusType, allocator<usize>>>) {
-        <StatusOr<list<ElementOfImplCorpusType, allocator<usize>>>>::destroy_3(this)
+        StatusOr::destroy_3(this)
     }
 }
 
 impl rt::Destroy for StatusOr<list<i32, allocator<i32>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<list<i32, allocator<i32>>>) {
-        <StatusOr<list<i32, allocator<i32>>>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<list<i32, allocator<i32>>>) { StatusOr::destroy_3(this) }
 }
 
 impl rt::Destroy for StatusOr<list<TupleI8, allocator<TupleI8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<list<TupleI8, allocator<TupleI8>>>) {
-        <StatusOr<list<TupleI8, allocator<TupleI8>>>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<list<TupleI8, allocator<TupleI8>>>) { StatusOr::destroy_3(this) }
 }
 
 impl rt::Destroy for StatusOr<ListElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<ListElementOfImplCorpusType>) {
-        <StatusOr<ListElementOfImplCorpusType>>::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<ListElementOfImplCorpusType>) { StatusOr::destroy_3(this) }
 }
 
 impl rt::Destroy for StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>> {
@@ -415,15 +405,13 @@ impl rt::Destroy for StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<Tup
     unsafe fn destroy(
         this: *mut StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>,
     ) {
-        <StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>>::destroy_3(this)
+        StatusOr::destroy_3(this)
     }
 }
 
 impl rt::Destroy for StatusOr<list<TupleU8ListU8, allocator<TupleU8ListU8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<list<TupleU8ListU8, allocator<TupleU8ListU8>>>) {
-        <StatusOr<list<TupleU8ListU8, allocator<TupleU8ListU8>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<list<TupleU8ListU8, allocator<TupleU8ListU8>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>> {
@@ -431,14 +419,14 @@ impl rt::Destroy for StatusOr<list<TupleStringBasicStringCopyableAny, allocator<
     unsafe fn destroy(
         this: *mut StatusOr<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
     ) {
-        <StatusOr<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>::destroy(this)
+        StatusOr::destroy(this)
     }
 }
 
 impl rt::Destroy for StatusOr<list<TupleI8Variant, allocator<TupleI8Variant>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<list<TupleI8Variant, allocator<TupleI8Variant>>>) {
-        <StatusOr<list<TupleI8Variant, allocator<TupleI8Variant>>>>::destroy_3(this)
+        StatusOr::destroy_3(this)
     }
 }
 
@@ -449,9 +437,7 @@ impl rt::Destroy
     unsafe fn destroy(
         this: *mut StatusOr<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
     ) {
-        <StatusOr<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>>::destroy_3(
-            this,
-        )
+        StatusOr::destroy_3(this)
     }
 }
 
@@ -464,7 +450,7 @@ impl rt::Destroy
             list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
         >,
     ) {
-        <StatusOr<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>>::destroy(this)
+        StatusOr::destroy(this)
     }
 }
 
@@ -479,9 +465,7 @@ impl rt::Destroy
             list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
         >,
     ) {
-        <StatusOr<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >>::destroy_3(this)
+        StatusOr::destroy_3(this)
     }
 }
 
@@ -490,51 +474,43 @@ impl rt::Destroy for StatusOr<list<TupleU8ElementOfImplCorpusType, allocator<Tup
     unsafe fn destroy(
         this: *mut StatusOr<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>,
     ) {
-        <StatusOr<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>>::destroy_3(this)
+        StatusOr::destroy_3(this)
     }
 }
 
 impl rt::Destroy for StatusOr<list<VariantVariant, allocator<VariantVariant>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<list<VariantVariant, allocator<VariantVariant>>>) {
-        <StatusOr<list<VariantVariant, allocator<VariantVariant>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<list<VariantVariant, allocator<VariantVariant>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<OptionalStringBasicString> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<OptionalStringBasicString>) {
-        <StatusOr<OptionalStringBasicString>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<OptionalStringBasicString>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<string>) { <StatusOr<string>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<string>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<string_view> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<string_view>) { <StatusOr<string_view>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<string_view>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleBool, StatusOrData_2<TupleBool>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleBool, StatusOrData_2<TupleBool>>) {
-        StatusOr::<TupleBool, StatusOrData_2<TupleBool>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleBool, StatusOrData_2<TupleBool>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleI8, StatusOrData_2<TupleI8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleI8, StatusOrData_2<TupleI8>>) {
-        StatusOr::<TupleI8, StatusOrData_2<TupleI8>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleI8, StatusOrData_2<TupleI8>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleF64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleF64>) { <StatusOr<TupleF64>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleF64>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOrCopyableAnyTuple {
@@ -551,14 +527,12 @@ impl rt::Destroy for StatusOr<tuple<CopyableAny, CopyableAny, CopyableAny>> {
 
 impl rt::Destroy for StatusOr<TupleCopyableAnyCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleCopyableAnyCopyableAny>) {
-        <StatusOr<TupleCopyableAnyCopyableAny>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleCopyableAnyCopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleCopyableAny>) { <StatusOr<TupleCopyableAny>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleCopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>> {
@@ -570,9 +544,7 @@ impl rt::Destroy for StatusOr<tuple<ElementOfImplCorpusType, CopyableAny, Copyab
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeCopyableAny>) {
-        <StatusOr<TupleElementOfImplCorpusTypeCopyableAny>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeCopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOrElementOfImplCorpusTypeTupleCopyableAny {
@@ -585,14 +557,14 @@ impl rt::Destroy for StatusOrElementOfImplCorpusTypeTupleCopyableAny {
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>) {
-        <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>>::destroy(this)
+        StatusOr::destroy(this)
     }
 }
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>) {
-        <StatusOr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>>::destroy(this)
+        StatusOr::destroy(this)
     }
 }
 
@@ -605,15 +577,13 @@ impl rt::Destroy for StatusOrElementOfImplCorpusTypeTupleElementOfImplCorpusType
 
 impl rt::Destroy for StatusOr<tuple_13<ElementOfImplCorpusType, u8, bool>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple_13<ElementOfImplCorpusType, u8, bool>>) {
-        <StatusOr<tuple_13<ElementOfImplCorpusType, u8, bool>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<tuple_13<ElementOfImplCorpusType, u8, bool>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>) {
-        <StatusOr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>>::destroy_2(this)
+        StatusOr::destroy_2(this)
     }
 }
 
@@ -626,28 +596,22 @@ impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyab
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeU8>) {
-        <StatusOr<TupleElementOfImplCorpusTypeU8>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeU8>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple_1_4> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple_1_4>) { <StatusOr<tuple_1_4>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_1_4>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>>) {
-        <StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<tuple<ASTNode, CopyableAny, CopyableAny>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple<i32, i32, tuple_1_3>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple<i32, i32, tuple_1_3>>) {
-        <StatusOr<tuple<i32, i32, tuple_1_3>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<tuple<i32, i32, tuple_1_3>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleI32I32U8Allocator> {
@@ -664,14 +628,12 @@ impl rt::Destroy for StatusOr<TupleI32I32U8> {
 
 impl rt::Destroy for StatusOr<tuple_1_3> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple_1_3>) { <StatusOr<tuple_1_3>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_1_3>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleArray<array<i32, 4>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleArray<array<i32, 4>>>) {
-        <StatusOr<TupleArray<array<i32, 4>>>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleArray<array<i32, 4>>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOrCopyableAnyList {
@@ -703,7 +665,7 @@ impl rt::Destroy for StatusOrElementOfImplCorpusTypeTupleVariant {
 
 impl rt::Destroy for StatusOr<TupleVariant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleVariant>) { <StatusOr<TupleVariant>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleVariant>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOrTuple {
@@ -713,7 +675,7 @@ impl rt::Destroy for StatusOrTuple {
 
 impl rt::Destroy for StatusOr<TupleU8ListU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleU8ListU8>) { <StatusOr<TupleU8ListU8>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleU8ListU8>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOrVariant {
@@ -723,23 +685,17 @@ impl rt::Destroy for StatusOrVariant {
 
 impl rt::Destroy for StatusOr<TupleStringBasicStringCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringCopyableAny>) {
-        <StatusOr<TupleStringBasicStringCopyableAny>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringCopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleStringBasicStringString> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringString>) {
-        <StatusOr<TupleStringBasicStringString>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringString>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleStringBasicStringI8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringI8>) {
-        <StatusOr<TupleStringBasicStringI8>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleStringBasicStringI8>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleCopyableAnyTupleCopyableAny> {
@@ -751,45 +707,39 @@ impl rt::Destroy for StatusOr<TupleCopyableAnyTupleCopyableAny> {
 
 impl rt::Destroy for StatusOr<TupleTuple<TupleCopyableAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleTuple<TupleCopyableAny>>) {
-        <StatusOr<TupleTuple<TupleCopyableAny>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleTuple<TupleCopyableAny>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleTuple<tuple_1_4>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleTuple<tuple_1_4>>) { <StatusOr<TupleTuple<tuple_1_4>>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleTuple<tuple_1_4>>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleU8Tuple> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleU8Tuple>) { <StatusOr<TupleU8Tuple>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleU8Tuple>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeTuple> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeTuple>) {
-        <StatusOr<TupleElementOfImplCorpusTypeTuple>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeTuple>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleI8Variant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleI8Variant>) { <StatusOr<TupleI8Variant>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleI8Variant>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<crate::lib::tuple::TupleElementOfImplCorpusTypeVariant> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>) {
-        <StatusOr<crate::lib::tuple::TupleElementOfImplCorpusTypeVariant>>::destroy_2(this)
+        StatusOr::destroy_2(this)
     }
 }
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeVariant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeVariant>) {
-        <StatusOr<TupleElementOfImplCorpusTypeVariant>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeVariant>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeVariantList> {
@@ -801,31 +751,27 @@ impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeVariantList> {
 
 impl rt::Destroy for StatusOr<TupleElementOfImplCorpusTypeVariantVariant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>) {
-        <StatusOr<TupleElementOfImplCorpusTypeVariantVariant>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleElementOfImplCorpusTypeVariantVariant>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleFlagVariant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleFlagVariant>) { <StatusOr<TupleFlagVariant>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleFlagVariant>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleI32VectorI32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleI32VectorI32>) { <StatusOr<TupleI32VectorI32>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<TupleI32VectorI32>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<TupleU8ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<TupleU8ElementOfImplCorpusType>) {
-        <StatusOr<TupleU8ElementOfImplCorpusType>>::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<TupleU8ElementOfImplCorpusType>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<tuple_1_5> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<tuple_1_5>) { <StatusOr<tuple_1_5>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_1_5>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOrI8 {
@@ -835,13 +781,13 @@ impl rt::Destroy for StatusOrI8 {
 
 impl rt::Destroy for StatusOr<VariantCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<VariantCopyableAny>) { <StatusOr<VariantCopyableAny>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<VariantCopyableAny>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<variant<TraitsString, CopyConstructorStringTuple>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<variant<TraitsString, CopyConstructorStringTuple>>) {
-        <StatusOr<variant<TraitsString, CopyConstructorStringTuple>>>::destroy(this)
+        StatusOr::destroy(this)
     }
 }
 
@@ -850,7 +796,7 @@ impl rt::Destroy for StatusOr<variant<TraitsElementOfImplCorpusType, CopyConstru
     unsafe fn destroy(
         this: *mut StatusOr<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>,
     ) {
-        <StatusOr<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>>::destroy_2(this)
+        StatusOr::destroy_2(this)
     }
 }
 
@@ -863,12 +809,12 @@ impl rt::Destroy for StatusOrElementOfImplCorpusTypeVariantI32 {
 
 impl rt::Destroy for StatusOr<VariantI8TupleU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<VariantI8TupleU8>) { <StatusOr<VariantI8TupleU8>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<VariantI8TupleU8>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<VariantI8TupleU16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<VariantI8TupleU16>) { <StatusOr<VariantI8TupleU16>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<VariantI8TupleU16>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOrElementOfImplCorpusTypeVariantU32 {
@@ -881,26 +827,24 @@ impl rt::Destroy for StatusOrElementOfImplCorpusTypeVariantU32 {
 impl rt::Destroy for StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusType>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusType>>) {
-        <StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusType>>>::destroy_2(this)
+        StatusOr::destroy_2(this)
     }
 }
 
 impl rt::Destroy for StatusOr<VariantElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<VariantElementOfImplCorpusType>) {
-        <StatusOr<VariantElementOfImplCorpusType>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<VariantElementOfImplCorpusType>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<VariantVariant> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<VariantVariant>) { <StatusOr<VariantVariant>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<VariantVariant>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>) {
-        <StatusOr<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>>::destroy_2(this)
+        StatusOr::destroy_2(this)
     }
 }
 
@@ -911,16 +855,12 @@ impl rt::Destroy for StatusOrFlag {
 
 impl rt::Destroy for StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) {
-        <StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<vector<i32, allocator<i32>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<vector<i32, allocator<i32>>>) {
-        <StatusOr<vector<i32, allocator<i32>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<vector<i32, allocator<i32>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<vector<string, allocator<string>>> {
@@ -932,29 +872,25 @@ impl rt::Destroy for StatusOr<vector<string, allocator<string>>> {
 
 impl rt::Destroy for StatusOr<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<vector<u8, allocator<u8>>>) {
-        <StatusOr<vector<u8, allocator<u8>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<vector<u8, allocator<u8>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<vector<u16, allocator<u16>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<vector<u16, allocator<u16>>>) {
-        <StatusOr<vector<u16, allocator<u16>>>>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut StatusOr<vector<u16, allocator<u16>>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<u8, StatusOrData_2<u8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<u8, StatusOrData_2<u8>>) { StatusOr::<u8, StatusOrData_2<u8>>::destroy(this) }
+    unsafe fn destroy(this: *mut StatusOr<u8, StatusOrData_2<u8>>) { StatusOr::destroy(this) }
 }
 
 impl rt::Destroy for StatusOr<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<u32>) { <StatusOr<u32>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<u32>) { StatusOr::destroy_2(this) }
 }
 
 impl rt::Destroy for StatusOr<u16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr<u16>) { <StatusOr<u16>>::destroy_2(this) }
+    unsafe fn destroy(this: *mut StatusOr<u16>) { StatusOr::destroy_2(this) }
 }

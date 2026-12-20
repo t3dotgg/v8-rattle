@@ -45,10 +45,10 @@ use crate::include::v8_fast_api_calls::{
     CFunctionInfoImplUsizeCTypeInfoBuilderNumberBool, CFunctionInfoImplUsizeCTypeInfoBuilderNumberUsize,
     CFunctionInfoImplVoidCTypeInfoBuilderBigInt, CFunctionInfoImplVoidCTypeInfoBuilderNumber,
     CFunctionInfoImplVoidPtrBigIntFastApiCallbackOptions, CFunctionInfoImplVoidPtrNumberFastApiCallbackOptions,
-    CTypeInfoBuilderNone, CTypeInfoFlags, FastApiCallbackOptions, Int64Representation, TypeInfoHelperBool,
-    TypeInfoHelperF32, TypeInfoHelperF64, TypeInfoHelperFastApiCallbackOptions, TypeInfoHelperFastOneByteString,
-    TypeInfoHelperI32, TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperU32, TypeInfoHelperUsize,
-    TypeInfoHelperValue, TypeInfoHelperVoid, TypeInfoHelperVoidPtr,
+    CTypeInfoBuilderNone, FastApiCallbackOptions, Int64Representation, TypeInfoHelperBool, TypeInfoHelperF32,
+    TypeInfoHelperF64, TypeInfoHelperFastApiCallbackOptions, TypeInfoHelperFastOneByteString, TypeInfoHelperI32,
+    TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperU32, TypeInfoHelperUsize, TypeInfoHelperValue,
+    TypeInfoHelperVoid, TypeInfoHelperVoidPtr, c_type_info_flags,
 };
 
 impl CFunction {
@@ -376,11 +376,11 @@ impl CFunctionBuilderWithFunctionVoidCTypeInfoBuilder {
     }
 }
 
-impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>> {
+impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<i32, { c_type_info_flags::CLAMP_BIT }>> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_I32_GUARD.begin() {
-            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>>::construct::<TypeInfoHelperI32>(BUILD_INSTANCE_BOOL_I32.p());
+            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<i32, { c_type_info_flags::CLAMP_BIT }>>::construct::<TypeInfoHelperI32>(BUILD_INSTANCE_BOOL_I32.p());
             BUILD_INSTANCE_BOOL_I32_GUARD.end();
         }
         {
@@ -390,11 +390,11 @@ impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<i32, {
     }
 }
 
-impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>> {
+impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<isize, { c_type_info_flags::CLAMP_BIT }>> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_ISIZE_GUARD.begin() {
-            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>>::construct::<TypeInfoHelperIsize>(BUILD_INSTANCE_BOOL_ISIZE.p());
+            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<isize, { c_type_info_flags::CLAMP_BIT }>>::construct::<TypeInfoHelperIsize>(BUILD_INSTANCE_BOOL_ISIZE.p());
             BUILD_INSTANCE_BOOL_ISIZE_GUARD.end();
         }
         {
@@ -404,11 +404,11 @@ impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<isize,
     }
 }
 
-impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>> {
+impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<u32, { c_type_info_flags::CLAMP_BIT }>> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_U32_GUARD.begin() {
-            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>>::construct::<TypeInfoHelperU32>(BUILD_INSTANCE_BOOL_U32.p());
+            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<u32, { c_type_info_flags::CLAMP_BIT }>>::construct::<TypeInfoHelperU32>(BUILD_INSTANCE_BOOL_U32.p());
             BUILD_INSTANCE_BOOL_U32_GUARD.end();
         }
         {
@@ -418,11 +418,11 @@ impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<u32, {
     }
 }
 
-impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>> {
+impl CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<usize, { c_type_info_flags::CLAMP_BIT }>> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_USIZE_GUARD.begin() {
-            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>>::construct::<TypeInfoHelperUsize>(BUILD_INSTANCE_BOOL_USIZE.p());
+            CFunctionInfoImplF64CTypeInfoBuilder::<CTypeInfoBuilderNone<usize, { c_type_info_flags::CLAMP_BIT }>>::construct::<TypeInfoHelperUsize>(BUILD_INSTANCE_BOOL_USIZE.p());
             BUILD_INSTANCE_BOOL_USIZE_GUARD.end();
         }
         {
@@ -1063,7 +1063,7 @@ pub static BUILD_INSTANCE_USIZE_BIGINT: rt::Global<CFunctionInfoImplUsizeCTypeIn
 pub static BUILD_INSTANCE_F32: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF32Number_2> = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_BOOL_U32: rt::Global<
-    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>>,
+    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<u32, { c_type_info_flags::CLAMP_BIT }>>,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_VALUE_BIGINT_BOOL: rt::Global<CFunctionInfoImplFastApiCallbackOptionsValueBool> =
@@ -1132,7 +1132,7 @@ pub static BUILD_INSTANCE_ISIZE_NUMBER: rt::Global<CFunctionInfoImplIsizeCTypeIn
     rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_BOOL_I32: rt::Global<
-    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>>,
+    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<i32, { c_type_info_flags::CLAMP_BIT }>>,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_OBJECT_BIGINT_VOID: rt::Global<CFunctionInfoImplFastApiCallbackOptionsObjectBigInt_2> =
@@ -1141,7 +1141,7 @@ pub static BUILD_INSTANCE_OBJECT_BIGINT_VOID: rt::Global<CFunctionInfoImplFastAp
 pub static BUILD_INSTANCE_F64_U32: rt::Global<CFunctionInfoImplU32CTypeInfoBuilderNone> = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_BOOL_ISIZE: rt::Global<
-    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>>,
+    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<isize, { c_type_info_flags::CLAMP_BIT }>>,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER_I32: rt::Global<
@@ -1210,7 +1210,7 @@ pub static BUILD_INSTANCE_I32_U32_U32: rt::Global<
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_BOOL_USIZE: rt::Global<
-    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>>,
+    CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<usize, { c_type_info_flags::CLAMP_BIT }>>,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_VALUE_NUMBER_BOOL: rt::Global<CFunctionInfoImplFastApiCallbackOptionsValueBool_2> =

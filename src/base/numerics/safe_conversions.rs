@@ -16,6 +16,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     dst_range_relation_to_src_range, is_value_negative_i32,
 };
 use crate::src::builtins::builtins_iterator::{StrictCast, StrictCastF64};
+use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::numerics::safe_conversions;
 #[cfg(feature = "unittests")]
@@ -33,7 +34,7 @@ use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::CheckedCast;
 #[derive(Clone, Copy)]
 pub struct IsValueInRangeFastOp<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 pub const IS_SUPPORTED: bool = false;
@@ -56,7 +57,7 @@ impl<Src: Copy, Dst: Copy> Do_2<Src, 0> for IsValueInRangeFastOp<Dst, Src> {
 #[derive(Clone, Copy)]
 pub struct IsValueInRangeFastOp_3<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 pub const IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED: bool = true;
@@ -70,20 +71,20 @@ impl IsValueInRangeFastOp_3<i32, isize> {
     }
 }
 
-rt::forward!(IsValueInRangeFastOp_3<i32, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_3::<i32, isize>::do_);
+rt::forward!(IsValueInRangeFastOp_3<i32, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(IsValueInRangeFastOp_3<i16, i32> as Do_2<i32, 0>: do_(value: i32) -> bool = IsValueInRangeFastOp_3::<i16, i32>::do_);
+rt::forward!(IsValueInRangeFastOp_3<i16, i32> as Do_2<i32, 0>: do_(value: i32) -> bool = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(IsValueInRangeFastOp_3<i16, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_3::<i16, isize>::do_);
+rt::forward!(IsValueInRangeFastOp_3<i16, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(IsValueInRangeFastOp_3<i8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = IsValueInRangeFastOp_3::<i8, i16>::do_);
+rt::forward!(IsValueInRangeFastOp_3<i8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = Self::do_);
 
 /// Signed to unsigned range comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsValueInRangeFastOp_2<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 pub const IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2: bool = true;
@@ -111,9 +112,9 @@ impl<Dst: Copy, const N: i32> Do_2<i32, N> for IsValueInRangeFastOp_2<Dst, i32> 
     unsafe fn do_(value: i32) -> bool { IsValueInRangeFastOp_2::<Dst, i32>::do_::<N>(value) }
 }
 
-rt::forward!(IsValueInRangeFastOp_2<u8, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = IsValueInRangeFastOp_2::<u8, isize>::do_);
+rt::forward!(IsValueInRangeFastOp_2<u8, isize> as Do_2<isize, 0>: do_(value: isize) -> bool = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(IsValueInRangeFastOp_2<u8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = IsValueInRangeFastOp_2::<u8, i16>::do_);
+rt::forward!(IsValueInRangeFastOp_2<u8, i16> as Do_2<i16, 0>: do_(value: i16) -> bool = Self::do_);
 
 pub trait Do_2<Src, const N: i32>: Sized {
     unsafe fn do_(p1: Src) -> bool;
@@ -133,7 +134,7 @@ where
     if N {
         <T as Do_2<Src, M>>::do_(underlying_value)
     } else {
-        dst_range_relation_to_src_range::<Src, U>(underlying_value).is_valid()
+        dst_range_relation_to_src_range::<_, U>(underlying_value).is_valid()
     }
 }
 
@@ -145,10 +146,10 @@ pub unsafe fn checked_cast_i32_i32(value: i32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        i32,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<i32, i32>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }>,
     >(value)
     {
@@ -162,10 +163,10 @@ pub unsafe fn checked_cast_i32_isize(value: isize) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        isize,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED },
         IsValueInRangeFastOp_3<i32, isize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImpl<i32, isize>,
     >(value)
     {
@@ -179,10 +180,10 @@ pub unsafe fn checked_cast_i32_u32(value: u32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        u32,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<i32, u32>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplSigned<i32, u32>,
     >(value)
     {
@@ -196,10 +197,10 @@ pub unsafe fn checked_cast_i32_usize(value: usize) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        usize,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<i32, usize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplSigned<i32, usize>,
     >(value)
     {
@@ -213,10 +214,10 @@ pub unsafe fn checked_cast_isize(value: usize) -> isize {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        usize,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<isize, usize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplSigned<isize, usize>,
     >(value)
     {
@@ -230,7 +231,7 @@ pub unsafe fn checked_cast_u8_i32(value: i32) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        i32,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
         IsValueInRangeFastOp_2<u8, i32>,
         { COMMON_MAX_U8_I32 },
@@ -247,10 +248,10 @@ pub unsafe fn checked_cast_u8_isize(value: isize) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        isize,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
         IsValueInRangeFastOp_2<u8, isize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplUnsigned<u8, isize>,
     >(value)
     {
@@ -264,10 +265,10 @@ pub unsafe fn checked_cast_u8_usize(value: usize) -> u8 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        usize,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<u8, usize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplUnsignedUsize<u8>,
     >(value)
     {
@@ -281,7 +282,7 @@ pub unsafe fn checked_cast_u32_i32(value: i32) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        i32,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
         IsValueInRangeFastOp_2<u32, i32>,
         { COMMON_MAX_U32_I32 },
@@ -298,10 +299,10 @@ pub unsafe fn checked_cast_u32_usize(value: usize) -> u32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        usize,
+        _,
         { IS_SUPPORTED },
         IsValueInRangeFastOp<u32, usize>,
-        0,
+        _,
         DstRangeRelationToSrcRangeImplUnsignedUsize<u32>,
     >(value)
     {
@@ -315,7 +316,7 @@ pub unsafe fn checked_cast_usize(value: i32) -> usize {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        i32,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
         IsValueInRangeFastOp_2<usize, i32>,
         { COMMON_MAX_USIZE },
@@ -332,7 +333,7 @@ pub unsafe fn checked_cast(value: i32) -> u16 {
     // This throws a compile-time error on evaluating the constexpr if it can be
     // determined at compile-time as failing, otherwise it will CHECK at runtime.
     if is_value_in_range_for_numeric_type::<
-        i32,
+        _,
         { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
         IsValueInRangeFastOp_2<u16, i32>,
         { COMMON_MAX_U16 },
@@ -360,7 +361,7 @@ rt::forward!(f32 as CheckedCast<u32>: checked_cast(value: Self) -> u32 = checked
 #[derive(Clone, Copy)]
 pub struct SaturationDefaultLimits<T> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 impl SaturationDefaultLimits<i32> {
@@ -412,10 +413,10 @@ impl SaturationDefaultLimits<u32> {
     pub unsafe fn underflow() -> u32 { u32::MIN }
 }
 
-rt::forward!(SaturationDefaultLimits<u32> as Overflow<u32>: overflow() -> u32 = SaturationDefaultLimits::<u32>::overflow);
-rt::forward!(SaturationDefaultLimits<usize> as Overflow<usize>: overflow() -> usize = SaturationDefaultLimits::<usize>::overflow);
-rt::forward!(SaturationDefaultLimits<u32> as Underflow<u32>: underflow() -> u32 = SaturationDefaultLimits::<u32>::underflow);
-rt::forward!(SaturationDefaultLimits<usize> as Underflow<usize>: underflow() -> usize = SaturationDefaultLimits::<usize>::underflow);
+rt::forward!(SaturationDefaultLimits<u32> as Overflow<u32>: overflow() -> u32 = Self::overflow);
+rt::forward!(SaturationDefaultLimits<usize> as Overflow<usize>: overflow() -> usize = Self::overflow);
+rt::forward!(SaturationDefaultLimits<u32> as Underflow<u32>: underflow() -> u32 = Self::underflow);
+rt::forward!(SaturationDefaultLimits<usize> as Underflow<usize>: underflow() -> usize = Self::underflow);
 
 pub trait Overflow<T>: Sized {
     unsafe fn overflow() -> T;
@@ -562,7 +563,7 @@ rt::forward!(i32 as SaturatedCastImpl<u16>: saturated_cast_impl(value: Self, con
 #[derive(Clone, Copy)]
 pub struct SaturateFastOpF64<Dst> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Dst>,
+    pub _of: PhantomData<Dst>,
 }
 
 pub const SATURATE_FAST_OP_IS_SUPPORTED: bool = false;
@@ -584,7 +585,7 @@ impl<Dst: Copy> Do<f64, Dst> for SaturateFastOpF64<Dst> {
 #[derive(Clone, Copy)]
 pub struct SaturateFastOp<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 pub const SATURATE_FAST_OP_IS_SUPPORTED_2: bool = true;
@@ -597,10 +598,10 @@ impl SaturateFastOp<i32, u32> {
         // checking the emitted code.
         let saturated: i32 = i32::MAX;
         if is_value_in_range_for_numeric_type::<
-            u32,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, u32>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplSigned<i32, u32>,
         >(value)
         {
@@ -618,10 +619,10 @@ impl SaturateFastOp<i32, usize> {
         // checking the emitted code.
         let saturated: i32 = i32::MAX;
         if is_value_in_range_for_numeric_type::<
-            usize,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<i32, usize>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImplSigned<i32, usize>,
         >(value)
         {
@@ -641,7 +642,7 @@ impl SaturateFastOp<u8, i32> {
             IS_MAX_IN_RANGE_FOR_NUMERIC_TYPE_2 || (!IS_MIN_IN_RANGE_FOR_NUMERIC_TYPE && is_value_negative_i32(value)),
         );
         if is_value_in_range_for_numeric_type::<
-            i32,
+            _,
             { IS_VALUE_IN_RANGE_FAST_OP_IS_SUPPORTED_2 },
             IsValueInRangeFastOp_2<u8, i32>,
             { COMMON_MAX_U8_I32 },
@@ -662,10 +663,10 @@ impl SaturateFastOp<u32, u32> {
         // checking the emitted code.
         let saturated: u32 = 0;
         if is_value_in_range_for_numeric_type::<
-            u32,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<u32, u32>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }>,
         >(value)
         {
@@ -683,10 +684,10 @@ impl SaturateFastOp<usize, usize> {
         // checking the emitted code.
         let saturated: usize = 0;
         if is_value_in_range_for_numeric_type::<
-            usize,
+            _,
             { IS_SUPPORTED },
             IsValueInRangeFastOp<usize, usize>,
-            0,
+            _,
             DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned as i32 }>,
         >(value)
         {
@@ -696,21 +697,21 @@ impl SaturateFastOp<usize, usize> {
     }
 }
 
-rt::forward!(SaturateFastOp<i32, u32> as Do<u32, i32>: do_(value: u32) -> i32 = SaturateFastOp::<i32, u32>::do_);
-rt::forward!(SaturateFastOp<i32, usize> as Do<usize, i32>: do_(value: usize) -> i32 = SaturateFastOp::<i32, usize>::do_);
+rt::forward!(SaturateFastOp<i32, u32> as Do<u32, i32>: do_(value: u32) -> i32 = Self::do_);
+rt::forward!(SaturateFastOp<i32, usize> as Do<usize, i32>: do_(value: usize) -> i32 = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(SaturateFastOp<i16, i32> as Do<i32, i16>: do_(value: i32) -> i16 = SaturateFastOp::<i16, i32>::do_);
+rt::forward!(SaturateFastOp<i16, i32> as Do<i32, i16>: do_(value: i32) -> i16 = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(SaturateFastOp<i16, isize> as Do<isize, i16>: do_(value: isize) -> i16 = SaturateFastOp::<i16, isize>::do_);
+rt::forward!(SaturateFastOp<i16, isize> as Do<isize, i16>: do_(value: isize) -> i16 = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(SaturateFastOp<i8, i16> as Do<i16, i8>: do_(value: i16) -> i8 = SaturateFastOp::<i8, i16>::do_);
-rt::forward!(SaturateFastOp<u8, i32> as Do<i32, u8>: do_(value: i32) -> u8 = SaturateFastOp::<u8, i32>::do_);
+rt::forward!(SaturateFastOp<i8, i16> as Do<i16, i8>: do_(value: i16) -> i8 = Self::do_);
+rt::forward!(SaturateFastOp<u8, i32> as Do<i32, u8>: do_(value: i32) -> u8 = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(SaturateFastOp<u8, i16> as Do<i16, u8>: do_(value: i16) -> u8 = SaturateFastOp::<u8, i16>::do_);
-rt::forward!(SaturateFastOp<u32, u32> as Do<u32, u32>: do_(value: u32) -> u32 = SaturateFastOp::<u32, u32>::do_);
-rt::forward!(SaturateFastOp<usize, usize> as Do<usize, usize>: do_(value: usize) -> usize = SaturateFastOp::<usize, usize>::do_);
+rt::forward!(SaturateFastOp<u8, i16> as Do<i16, u8>: do_(value: i16) -> u8 = Self::do_);
+rt::forward!(SaturateFastOp<u32, u32> as Do<u32, u32>: do_(value: u32) -> u32 = Self::do_);
+rt::forward!(SaturateFastOp<usize, usize> as Do<usize, usize>: do_(value: usize) -> usize = Self::do_);
 #[cfg(feature = "unittests")]
-rt::forward!(SaturateFastOp<u16, i32> as Do<i32, u16>: do_(value: i32) -> u16 = SaturateFastOp::<u16, i32>::do_);
+rt::forward!(SaturateFastOp<u16, i32> as Do<i32, u16>: do_(value: i32) -> u16 = Self::do_);
 
 pub trait SaturatedCastImpl<Dst>: Sized {
     unsafe fn saturated_cast_impl(value: Self, constraint: RangeCheck) -> Dst;
@@ -725,7 +726,7 @@ pub trait Do<Src, Dst>: Sized {
 /// overflow or underflow, and NaN assignment to an integral will return 0.
 /// All boundary condition behaviors can be overridden with a custom handler.
 #[inline]
-pub unsafe fn saturated_cast<Src: Copy, Dst: Copy, const N: bool, T: Copy, U: Copy>(value: Src) -> Dst
+pub unsafe fn saturated_cast<Dst: Copy, Src: Copy, const N: bool, T: Copy, U: Copy>(value: Src) -> Dst
 where
     T: Do<Src, Dst>,
     Src: SaturatedCastImpl<Dst>,
@@ -737,7 +738,7 @@ where
     } else {
         <Src as SaturatedCastImpl<Dst>>::saturated_cast_impl(
             underlying_value,
-            dst_range_relation_to_src_range::<Src, U>(underlying_value),
+            dst_range_relation_to_src_range::<_, U>(underlying_value),
         )
     }
 }
@@ -797,9 +798,7 @@ impl<T: Copy> StrictNumeric<T> {
     /// numerics to StrictNumerics to make them easier to use.
     #[inline]
     pub unsafe fn new(value: T) -> Self { Self { value } }
-}
 
-impl StrictNumeric<i32> {
     /// If you got here from a compiler error, it's because you tried to assign
     /// from a source type to a destination type that has insufficient range.
     /// The solution may be to change the destination type you're assigning to,
@@ -813,15 +812,7 @@ impl StrictNumeric<i32> {
     /// If none of that works, you may be better served with the checked_cast<> or
     /// saturated_cast<> template functions for your particular use case.
     #[inline]
-    pub unsafe fn to_i32(self) -> i32 {
-        // NOLINT(runtime/explicit)
-        self.value
-    }
-}
-
-impl SizeT {
-    #[inline]
-    pub unsafe fn to_usize(self) -> usize {
+    pub unsafe fn to_value(self) -> T {
         // NOLINT(runtime/explicit)
         self.value
     }

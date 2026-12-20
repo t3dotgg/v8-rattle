@@ -57,6 +57,7 @@ impl DiscriminatedUnionExternalReferenceKind {
 
     /// Get union member by tag.
     #[inline]
+    // DCHECK_EQ(tag, this->tag());
     pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
 }
 
@@ -73,9 +74,11 @@ impl DiscriminatedUnionFrameType {
 
     /// Get union member by type.
     #[inline]
+    // DCHECK_EQ(static_cast<Tag>(index_of_type_v<T, Ts...>), this->tag());
     pub unsafe fn get<T: Copy>(this: *const Self) -> *const T { &raw const (*this).data as *const T }
 
     /// Get union member by type.
     #[inline]
+    // DCHECK_EQ(static_cast<Tag>(index_of_type_v<T, Ts...>), this->tag());
     pub unsafe fn get_mut<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
 }

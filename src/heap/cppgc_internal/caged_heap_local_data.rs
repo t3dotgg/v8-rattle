@@ -54,7 +54,7 @@ impl AgeTable {
     }
 
     pub unsafe fn reset_for_testing(this: *mut Self) {
-        fill::<*mut AgeTableAge, AgeTableAge>(
+        fill(
             (&raw mut (*this).table as *mut AgeTableAge).add(0),
             (&raw mut (*this).table as *mut AgeTableAge).add(CagedHeapBase::get_age_table_size()),
             &AgeTableAge::Old,

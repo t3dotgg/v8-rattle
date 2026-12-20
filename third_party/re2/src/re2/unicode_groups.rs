@@ -4,6 +4,8 @@
 //
 // From third_party/re2/src/re2/unicode_groups.cc, third_party/re2/src/re2/unicode_groups.h
 
+use std::ptr;
+
 // Unicode character groups.
 
 // The codes get split into ranges of 16-bit codes
@@ -6370,7 +6372,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Adlam".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: ADLAM_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -6378,7 +6380,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Ahom".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: AHOM_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -6386,7 +6388,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Anatolian_Hieroglyphs".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: ANATOLIAN_HIEROGLYPHS_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6404,13 +6406,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ARMENIAN_RANGE16.p() as *const URange16,
         nr16: 4,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Avestan".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: AVESTAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6420,7 +6422,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BALINESE_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6434,7 +6436,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Bassa_Vah".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: BASSA_VAH_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6444,7 +6446,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BATAK_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6452,13 +6454,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BENGALI_RANGE16.p() as *const URange16,
         nr16: 14,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Bhaiksuki".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: BHAIKSUKI_RANGE32.p() as *const URange32,
         nr32: 4,
@@ -6468,13 +6470,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BOPOMOFO_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Brahmi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: BRAHMI_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -6484,7 +6486,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BRAILLE_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6492,7 +6494,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BUGINESE_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6500,7 +6502,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: BUHID_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6522,7 +6524,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Carian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CARIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6530,7 +6532,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Caucasian_Albanian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CAUCASIAN_ALBANIAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6540,7 +6542,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: CC_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6554,7 +6556,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Chakma".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CHAKMA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6564,7 +6566,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: CHAM_RANGE16.p() as *const URange16,
         nr16: 4,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6572,13 +6574,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: CHEROKEE_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Chorasmian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CHORASMIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6604,7 +6606,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: COPTIC_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6612,13 +6614,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: CS_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Cuneiform".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CUNEIFORM_RANGE32.p() as *const URange32,
         nr32: 4,
@@ -6626,7 +6628,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Cypriot".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CYPRIOT_RANGE32.p() as *const URange32,
         nr32: 6,
@@ -6634,7 +6636,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Cypro_Minoan".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: CYPRO_MINOAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6650,7 +6652,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Deseret".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: DESERET_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6666,7 +6668,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Dives_Akuru".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: DIVES_AKURU_RANGE32.p() as *const URange32,
         nr32: 8,
@@ -6674,7 +6676,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Dogra".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: DOGRA_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6682,7 +6684,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Duployan".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: DUPLOYAN_RANGE32.p() as *const URange32,
         nr32: 5,
@@ -6690,7 +6692,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Egyptian_Hieroglyphs".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: EGYPTIAN_HIEROGLYPHS_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6698,7 +6700,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Elbasan".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: ELBASAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6706,7 +6708,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Elymaic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: ELYMAIC_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6724,7 +6726,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: GEORGIAN_RANGE16.p() as *const URange16,
         nr16: 10,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6738,7 +6740,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Gothic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: GOTHIC_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -6746,7 +6748,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Grantha".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: GRANTHA_RANGE32.p() as *const URange32,
         nr32: 15,
@@ -6764,13 +6766,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: GUJARATI_RANGE16.p() as *const URange16,
         nr16: 14,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Gunjala_Gondi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: GUNJALA_GONDI_RANGE32.p() as *const URange32,
         nr32: 6,
@@ -6780,7 +6782,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: GURMUKHI_RANGE16.p() as *const URange16,
         nr16: 16,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6796,13 +6798,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: HANGUL_RANGE16.p() as *const URange16,
         nr16: 14,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Hanifi_Rohingya".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: HANIFI_ROHINGYA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6812,13 +6814,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: HANUNOO_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Hatran".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: HATRAN_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -6828,7 +6830,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: HEBREW_RANGE16.p() as *const URange16,
         nr16: 9,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6842,7 +6844,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Imperial_Aramaic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: IMPERIAL_ARAMAIC_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6858,7 +6860,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Inscriptional_Pahlavi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: INSCRIPTIONAL_PAHLAVI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6866,7 +6868,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Inscriptional_Parthian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: INSCRIPTIONAL_PARTHIAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6876,13 +6878,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: JAVANESE_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Kaithi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KAITHI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6892,7 +6894,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: KANNADA_RANGE16.p() as *const URange16,
         nr16: 13,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6906,7 +6908,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Kawi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KAWI_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -6916,13 +6918,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: KAYAH_LI_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Kharoshthi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KHAROSHTHI_RANGE32.p() as *const URange32,
         nr32: 8,
@@ -6930,7 +6932,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Khitan_Small_Script".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KHITAN_SMALL_SCRIPT_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6940,13 +6942,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: KHMER_RANGE16.p() as *const URange16,
         nr16: 4,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Khojki".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KHOJKI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6954,7 +6956,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Khudawadi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: KHUDAWADI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -6972,7 +6974,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: LAO_RANGE16.p() as *const URange16,
         nr16: 11,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6988,7 +6990,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: LEPCHA_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -6996,13 +6998,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: LIMBU_RANGE16.p() as *const URange16,
         nr16: 5,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Linear_A".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: LINEAR_A_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7010,7 +7012,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Linear_B".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: LINEAR_B_RANGE32.p() as *const URange32,
         nr32: 7,
@@ -7052,7 +7054,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: LT_RANGE16.p() as *const URange16,
         nr16: 10,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7066,7 +7068,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Lycian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: LYCIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7074,7 +7076,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Lydian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: LYDIAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7090,7 +7092,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Mahajani".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MAHAJANI_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7098,7 +7100,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Makasar".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MAKASAR_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7108,7 +7110,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: MALAYALAM_RANGE16.p() as *const URange16,
         nr16: 7,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7116,13 +7118,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: MANDAIC_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Manichaean".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MANICHAEAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7130,7 +7132,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Marchen".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MARCHEN_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7138,7 +7140,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Masaram_Gondi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MASARAM_GONDI_RANGE32.p() as *const URange32,
         nr32: 7,
@@ -7156,13 +7158,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ME_RANGE16.p() as *const URange16,
         nr16: 5,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Medefaidrin".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MEDEFAIDRIN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7172,13 +7174,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: MEETEI_MAYEK_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Mende_Kikakui".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MENDE_KIKAKUI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7186,7 +7188,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Meroitic_Cursive".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MEROITIC_CURSIVE_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7194,7 +7196,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Meroitic_Hieroglyphs".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MEROITIC_HIEROGLYPHS_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7202,7 +7204,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Miao".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MIAO_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7218,7 +7220,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Modi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MODI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7234,7 +7236,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Mro".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MRO_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7242,7 +7244,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Multani".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: MULTANI_RANGE32.p() as *const URange32,
         nr32: 5,
@@ -7252,7 +7254,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: MYANMAR_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7266,7 +7268,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Nabataean".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NABATAEAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7274,7 +7276,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Nag_Mundari".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NAG_MUNDARI_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7282,7 +7284,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Nandinagari".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NANDINAGARI_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7300,13 +7302,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: NEW_TAI_LUE_RANGE16.p() as *const URange16,
         nr16: 4,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Newa".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NEWA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7316,7 +7318,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: NKO_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7338,7 +7340,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Nushu".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NUSHU_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7346,7 +7348,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Nyiakeng_Puachue_Hmong".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: NYIAKENG_PUACHUE_HMONG_RANGE32.p() as *const URange32,
         nr32: 4,
@@ -7356,7 +7358,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: OGHAM_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7364,13 +7366,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: OL_CHIKI_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Old_Hungarian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_HUNGARIAN_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7378,7 +7380,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Italic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_ITALIC_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7386,7 +7388,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_North_Arabian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_NORTH_ARABIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7394,7 +7396,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Permic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_PERMIC_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7402,7 +7404,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Persian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_PERSIAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7410,7 +7412,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Sogdian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_SOGDIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7418,7 +7420,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_South_Arabian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_SOUTH_ARABIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7426,7 +7428,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Turkic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_TURKIC_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7434,7 +7436,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Old_Uyghur".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OLD_UYGHUR_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7444,13 +7446,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ORIYA_RANGE16.p() as *const URange16,
         nr16: 14,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Osage".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OSAGE_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7458,7 +7460,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Osmanya".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: OSMANYA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7474,7 +7476,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Pahawh_Hmong".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: PAHAWH_HMONG_RANGE32.p() as *const URange32,
         nr32: 5,
@@ -7482,7 +7484,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Palmyrene".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: PALMYRENE_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7490,7 +7492,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Pau_Cin_Hau".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: PAU_CIN_HAU_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7500,7 +7502,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PC_RANGE16.p() as *const URange16,
         nr16: 6,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7516,7 +7518,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PE_RANGE16.p() as *const URange16,
         nr16: 76,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7524,7 +7526,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PF_RANGE16.p() as *const URange16,
         nr16: 10,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7532,13 +7534,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PHAGS_PA_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Phoenician".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: PHOENICIAN_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7548,7 +7550,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PI_RANGE16.p() as *const URange16,
         nr16: 11,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7564,13 +7566,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: PS_RANGE16.p() as *const URange16,
         nr16: 79,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Psalter_Pahlavi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: PSALTER_PAHLAVI_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7580,7 +7582,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: REJANG_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7588,7 +7590,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: RUNIC_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7604,7 +7606,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: SAMARITAN_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7612,7 +7614,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: SAURASHTRA_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7626,7 +7628,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Sharada".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SHARADA_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7634,7 +7636,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Shavian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SHAVIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7642,7 +7644,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Siddham".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SIDDHAM_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7650,7 +7652,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"SignWriting".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SIGN_WRITING_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7690,7 +7692,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Sogdian".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SOGDIAN_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7698,7 +7700,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Sora_Sompeng".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SORA_SOMPENG_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7706,7 +7708,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Soyombo".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: SOYOMBO_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7716,7 +7718,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: SUNDANESE_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7724,7 +7726,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: SYLOTI_NAGRI_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7732,7 +7734,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: SYRIAC_RANGE16.p() as *const URange16,
         nr16: 4,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7740,7 +7742,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TAGALOG_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7748,7 +7750,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TAGBANWA_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7756,7 +7758,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TAI_LE_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7764,7 +7766,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TAI_THAM_RANGE16.p() as *const URange16,
         nr16: 5,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7772,13 +7774,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TAI_VIET_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Takri".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: TAKRI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7794,7 +7796,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Tangsa".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: TANGSA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7802,7 +7804,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Tangut".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: TANGUT_RANGE32.p() as *const URange32,
         nr32: 4,
@@ -7812,7 +7814,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TELUGU_RANGE16.p() as *const URange16,
         nr16: 13,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7820,7 +7822,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: THAANA_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7828,7 +7830,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: THAI_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7836,7 +7838,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TIBETAN_RANGE16.p() as *const URange16,
         nr16: 7,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7844,13 +7846,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: TIFINAGH_RANGE16.p() as *const URange16,
         nr16: 3,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Tirhuta".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: TIRHUTA_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7858,7 +7860,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Toto".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: TOTO_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7866,7 +7868,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Ugaritic".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: UGARITIC_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7876,13 +7878,13 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: VAI_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
         name: c"Vithkuqi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: VITHKUQI_RANGE32.p() as *const URange32,
         nr32: 8,
@@ -7890,7 +7892,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Wancho".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: WANCHO_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7898,7 +7900,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Warang_Citi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: WARANG_CITI_RANGE32.p() as *const URange32,
         nr32: 2,
@@ -7906,7 +7908,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
     UGroup {
         name: c"Yezidi".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: YEZIDI_RANGE32.p() as *const URange32,
         nr32: 3,
@@ -7916,21 +7918,14 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: YI_RANGE16.p() as *const URange16,
         nr16: 2,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
-    UGroup {
-        name: c"Z".as_ptr(),
-        sign: 1,
-        r16: Z_RANGE16.p() as *const URange16,
-        nr16: 8,
-        r32: std::ptr::null::<URange32>(),
-        nr32: 0,
-    },
+    UGroup { name: c"Z".as_ptr(), sign: 1, r16: Z_RANGE16.p() as *const URange16, nr16: 8, r32: ptr::null(), nr32: 0 },
     UGroup {
         name: c"Zanabazar_Square".as_ptr(),
         sign: 1,
-        r16: std::ptr::null::<URange16>(),
+        r16: ptr::null(),
         nr16: 0,
         r32: ZANABAZAR_SQUARE_RANGE32.p() as *const URange32,
         nr32: 1,
@@ -7940,7 +7935,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ZL_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7948,7 +7943,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ZP_RANGE16.p() as *const URange16,
         nr16: 1,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
     UGroup {
@@ -7956,7 +7951,7 @@ pub static UNICODE_GROUPS: rt::Const<[UGroup; 199]> = rt::Const::new([
         sign: 1,
         r16: ZS_RANGE16.p() as *const URange16,
         nr16: 7,
-        r32: std::ptr::null::<URange32>(),
+        r32: ptr::null(),
         nr32: 0,
     },
 ]);

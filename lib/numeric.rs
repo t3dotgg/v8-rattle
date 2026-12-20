@@ -43,7 +43,7 @@ pub unsafe fn accumulate_deoptimization_literal(
     mut __init: usize,
     __binary_op: impl Fn(usize, *const DeoptimizationLiteral) -> usize + Copy,
 ) -> usize {
-    while !eq_2::<DeoptimizationLiteral>(__first, __last) {
+    while !eq_2(__first, __last) {
         __init = __binary_op(__init, __first.deref());
         __deque_iterator::<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>::inc::<32>(&raw mut __first);
     }
@@ -57,7 +57,7 @@ pub unsafe fn accumulate_base_page(
     mut __init: i32,
     __binary_op: ReportCustomSpaceStatisticsClosure,
 ) -> i32 {
-    while !eq_wrap_iter_wrap_iter::<*mut BasePage>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         __init =
             ReportCustomSpaceStatisticsClosure::call(&raw const __binary_op, __init as usize, *__first.deref()) as i32;
         __wrap_iter::<*const *mut BasePage>::inc(&raw mut __first);
@@ -72,7 +72,7 @@ pub unsafe fn accumulate_normal_page_space(
     mut __init: u32,
     __binary_op: impl Fn(usize, *const NormalPageSpace) -> usize + Copy,
 ) -> u32 {
-    while !eq_wrap_iter_wrap_iter::<*mut NormalPageSpace>(__first, __last) {
+    while !eq_wrap_iter_wrap_iter(__first, __last) {
         __init = __binary_op(__init as usize, *__first.deref()) as u32;
         __wrap_iter::<*const *mut NormalPageSpace>::inc(&raw mut __first);
     }

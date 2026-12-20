@@ -4,6 +4,7 @@
 //
 // From test/unittests/api/v8-memory-span-unittest.cc
 
+use std::ptr;
 use crate::lib::array::{array, array_0_3};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
@@ -32,11 +33,8 @@ pub struct MemorySpanTestSimpleTest {
 
 impl MemorySpanTestSimpleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(vector<i32, allocator<i32>>, v = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
-        let span = <span<i32>>::with_first_i32(
-            vector::<i32, allocator<i32>>::begin_mut(&raw mut v),
-            vector::<i32, allocator<i32>>::end_mut(&raw mut v),
-        );
+        rt::scoped!(vector<i32, allocator<i32>>, v = vector::from_initializer_list(initializer_list::<i32>::of(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
+        let span = <span<i32>>::with_first_i32(vector::begin_mut(&raw mut v), vector::end_mut(&raw mut v));
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
         for i in rt::values(span.begin().__i, span.end().__i) {
@@ -45,7 +43,7 @@ impl MemorySpanTestSimpleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"10".as_ptr(), c"count".as_ptr(), &10, &raw const count);
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"10".as_ptr(), c"count".as_ptr(), &10, &raw const count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -66,7 +64,7 @@ impl MemorySpanTestSimpleTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"55".as_ptr(), c"sum".as_ptr(), &55, &raw const sum);
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"55".as_ptr(), c"sum".as_ptr(), &55, &raw const sum);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -93,12 +91,12 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Simple".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -116,12 +114,10 @@ pub unsafe fn start_test_info() {
                 17,
             ),
             UniquePtrMemorySpanTestSimpleTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemorySpanTestSimpleTest>,
-                    UniquePtrMemorySpanTestSimpleTest,
-                >(
-                    TestFactoryImpl::<MemorySpanTestSimpleTest>::new_memory_span_test_simple_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrMemorySpanTestSimpleTest>(TestFactoryImpl::<
+                    MemorySpanTestSimpleTest,
+                >::new_memory_span_test_simple_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -153,7 +149,7 @@ pub struct MemorySpanTestSimpleTestVtable {
 pub static MEMORY_SPAN_TEST_SIMPLE_TEST_VTABLE: rt::Const<(rt::VTable<MemorySpanTestSimpleTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemorySpanTestSimpleTestVtable {
             destroy: MemorySpanTestSimpleTest::destroy,
             delete: |p0| unsafe {
@@ -176,17 +172,14 @@ pub struct MemorySpanTestEmptyTest {
 impl MemorySpanTestEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(vector<i32, allocator<i32>>, empty = vector::<i32, allocator<i32>>::new());
-        let span = <span<i32>>::with_first_i32(
-            vector::<i32, allocator<i32>>::begin_mut(&raw mut empty),
-            vector::<i32, allocator<i32>>::end_mut(&raw mut empty),
-        );
+        let span = <span<i32>>::with_first_i32(vector::begin_mut(&raw mut empty), vector::end_mut(&raw mut empty));
         let mut count: i32 = 0;
         for i in rt::values(span.begin().__i, span.end().__i) {
             count = count.wrapping_add(1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"0".as_ptr(), c"count".as_ptr(), &0, &raw const count);
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"count".as_ptr(), &0, &raw const count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -213,12 +206,12 @@ pub static MEMORY_SPAN_TEST_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 pub unsafe fn start_memory_span_test_empty_test_test_info() {
     *MEMORY_SPAN_TEST_EMPTY_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -236,12 +229,10 @@ pub unsafe fn start_memory_span_test_empty_test_test_info() {
                 31,
             ),
             UniquePtrMemorySpanTestEmptyTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemorySpanTestEmptyTest>,
-                    UniquePtrMemorySpanTestEmptyTest,
-                >(
-                    TestFactoryImpl::<MemorySpanTestEmptyTest>::new_memory_span_test_empty_test()
-                ))
+                &mut rt::scoped(make_unique::<_, UniquePtrMemorySpanTestEmptyTest>(TestFactoryImpl::<
+                    MemorySpanTestEmptyTest,
+                >::new_memory_span_test_empty_test(
+                )))
                 .0,
             ) as *mut TestFactoryBase,
         )
@@ -273,7 +264,7 @@ pub struct MemorySpanTestEmptyTestVtable {
 pub static MEMORY_SPAN_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<MemorySpanTestEmptyTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemorySpanTestEmptyTestVtable {
             destroy: MemorySpanTestEmptyTest::destroy,
             delete: |p0| unsafe {
@@ -296,18 +287,15 @@ pub struct MemorySpanTestReservedTest {
 impl MemorySpanTestReservedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(vector<i32, allocator<i32>>, ready = vector::<i32, allocator<i32>>::new());
-        vector::<i32, allocator<i32>>::reserve(&raw mut ready, 10);
-        let span = <span<i32>>::with_first_i32(
-            vector::<i32, allocator<i32>>::begin_mut(&raw mut ready),
-            vector::<i32, allocator<i32>>::end_mut(&raw mut ready),
-        );
+        vector::reserve(&raw mut ready, 10);
+        let span = <span<i32>>::with_first_i32(vector::begin_mut(&raw mut ready), vector::end_mut(&raw mut ready));
         let mut count: i32 = 0;
         for i in rt::values(span.begin().__i, span.end().__i) {
             count = count.wrapping_add(1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"0".as_ptr(), c"count".as_ptr(), &0, &raw const count);
+            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"count".as_ptr(), &0, &raw const count);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -334,12 +322,12 @@ pub static MEMORY_SPAN_TEST_RESERVED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 pub unsafe fn start_memory_span_test_reserved_test_test_info() {
     *MEMORY_SPAN_TEST_RESERVED_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Reserved".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -357,11 +345,8 @@ pub unsafe fn start_memory_span_test_reserved_test_test_info() {
                 43,
             ),
             UniquePtrMemorySpanTestReservedTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<MemorySpanTestReservedTest>,
-                    UniquePtrMemorySpanTestReservedTest,
-                >(
-                    TestFactoryImpl::<MemorySpanTestReservedTest>::new_memory_span_test_reserved_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrMemorySpanTestReservedTest>(
+                    TestFactoryImpl::<MemorySpanTestReservedTest>::new_memory_span_test_reserved_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -394,7 +379,7 @@ pub struct MemorySpanTestReservedTestVtable {
 pub static MEMORY_SPAN_TEST_RESERVED_TEST_VTABLE: rt::Const<(rt::VTable<MemorySpanTestReservedTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemorySpanTestReservedTestVtable {
             destroy: MemorySpanTestReservedTest::destroy,
             delete: |p0| unsafe {
@@ -425,7 +410,7 @@ impl MemorySpanTestImplicitConversionsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_count".as_ptr(),
                     c"count".as_ptr(),
@@ -452,7 +437,7 @@ impl MemorySpanTestImplicitConversionsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
+                EqHelper::compare(
                     &raw mut gtest_ar,
                     c"expected_sum".as_ptr(),
                     c"sum".as_ptr(),
@@ -480,26 +465,26 @@ impl MemorySpanTestImplicitConversionsTest {
         };
         {
             let mut a: [i32; 10] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-            test(&<span<i32>>::from_arr::<10>(&raw mut a), 10, 55);
+            test(&<span<i32>>::from_arr(&raw mut a), 10, 55);
         }
         let mut a = array::<i32, 10> { __elems: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
-        test(&<span<i32>>::from_array_mut::<array<i32, 10>, 10>(&raw mut a), 10, 55);
+        test(&<span<i32>>::from_array_mut::<10, _>(&raw mut a), 10, 55);
         {
-            rt::scoped!(vector<i32, allocator<i32>>, v = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
-            test(&<span<i32>>::from_r_ref::<vector<i32, allocator<i32>>>(&raw mut v), 10, 55);
+            rt::scoped!(vector<i32, allocator<i32>>, v = vector::from_initializer_list(initializer_list::<i32>::of(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10])));
+            test(&<span<i32>>::from_value_ref(&raw mut v), 10, 55);
         }
         {
             let mut empty = rt::room!(array_0_3<i32, 4>);
-            test(&<span<i32>>::from_array_mut::<array_0_3<i32, 4>, 0>(&raw mut empty), 0, 0);
+            test(&<span<i32>>::from_array_mut::<0, _>(&raw mut empty), 0, 0);
         }
         {
             rt::scoped!(vector<i32, allocator<i32>>, empty = vector::<i32, allocator<i32>>::new());
-            test(&<span<i32>>::from_r_ref::<vector<i32, allocator<i32>>>(&raw mut empty), 0, 0);
+            test(&<span<i32>>::from_value_ref(&raw mut empty), 0, 0);
         }
         {
             rt::scoped!(vector<i32, allocator<i32>>, ready = vector::<i32, allocator<i32>>::new());
-            vector::<i32, allocator<i32>>::reserve(&raw mut ready, 10);
-            test(&<span<i32>>::from_r_ref::<vector<i32, allocator<i32>>>(&raw mut ready), 0, 0);
+            vector::reserve(&raw mut ready, 10);
+            test(&<span<i32>>::from_value_ref(&raw mut ready), 0, 0);
         }
     }
 }
@@ -508,7 +493,7 @@ pub static MEMORY_SPAN_TEST_IMPLICIT_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_memory_span_test_implicit_conversions_test_test_info() {
     *MEMORY_SPAN_TEST_IMPLICIT_CONVERSIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ImplicitConversions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 56)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), 56), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), 56), UniquePtrMemorySpanTestImplicitConversionsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemorySpanTestImplicitConversionsTest>, UniquePtrMemorySpanTestImplicitConversionsTest>(TestFactoryImpl::<MemorySpanTestImplicitConversionsTest>::new_memory_span_test_implicit_conversions_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ImplicitConversions".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 56)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), 56), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(), 56), UniquePtrMemorySpanTestImplicitConversionsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemorySpanTestImplicitConversionsTest>(TestFactoryImpl::<MemorySpanTestImplicitConversionsTest>::new_memory_span_test_implicit_conversions_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -538,7 +523,7 @@ pub static MEMORY_SPAN_TEST_IMPLICIT_CONVERSIONS_TEST_VTABLE: rt::Const<(
     rt::VTable<MemorySpanTestImplicitConversionsTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: MemorySpanTestImplicitConversionsTestVtable {
         destroy: MemorySpanTestImplicitConversionsTest::destroy,
         delete: |p0| unsafe {

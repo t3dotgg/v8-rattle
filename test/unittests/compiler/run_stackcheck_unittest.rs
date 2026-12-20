@@ -4,12 +4,12 @@
 //
 // From test/unittests/compiler/run-stackcheck-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{UniquePtrRunStackCheckTestTerminateAtMethodEntryTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
@@ -36,12 +36,12 @@ impl RunStackCheckTestTerminateAtMethodEntryTest {
                 0
             )
         );
-        FunctionTester::check_call(t, DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)));
+        FunctionTester::check_call(t, DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)));
         StackGuard::request_terminate_execution(Isolate::stack_guard((*t).isolate));
-        FunctionTester::check_throws_with_b(
+        FunctionTester::check_throws_with_object(
             t,
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(FunctionTester::undefined(t)),
         );
     }
 }
@@ -50,7 +50,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunStackCheckTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateAtMethodEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), 13), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), 13), UniquePtrRunStackCheckTestTerminateAtMethodEntryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunStackCheckTestTerminateAtMethodEntryTest>, UniquePtrRunStackCheckTestTerminateAtMethodEntryTest>(TestFactoryImpl::<RunStackCheckTestTerminateAtMethodEntryTest>::new_run_stack_check_test_terminate_at_method_entry_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunStackCheckTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateAtMethodEntry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 13)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), 13), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-stackcheck-unittest.cc".as_ptr(), 13), UniquePtrRunStackCheckTestTerminateAtMethodEntryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunStackCheckTestTerminateAtMethodEntryTest>(TestFactoryImpl::<RunStackCheckTestTerminateAtMethodEntryTest>::new_run_stack_check_test_terminate_at_method_entry_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -82,7 +82,7 @@ pub static RUN_STACK_CHECK_TEST_TERMINATE_AT_METHOD_ENTRY_TEST_VTABLE: rt::Const
     rt::VTable<RunStackCheckTestTerminateAtMethodEntryTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: RunStackCheckTestTerminateAtMethodEntryTestVtable {
         destroy: RunStackCheckTestTerminateAtMethodEntryTest::destroy,
         delete: |p0| unsafe {

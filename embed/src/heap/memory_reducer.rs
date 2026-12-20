@@ -31,7 +31,7 @@ pub static MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryReducerTimerTaskVtable {
             destroy: MemoryReducerTimerTask::destroy,
             delete: |p0| unsafe {
@@ -44,7 +44,7 @@ pub static MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(MemoryReducerTimerTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: memory_reducer_timer_task_vtable_destroy,
             delete: memory_reducer_timer_task_vtable_delete,
@@ -80,7 +80,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: LimitBasedMemoryReducerTimerTaskVtable {
             destroy: LimitBasedMemoryReducerTimerTask::destroy,
             delete: |p0| unsafe {
@@ -93,7 +93,7 @@ pub static LIMIT_BASED_MEMORY_REDUCER_TIMER_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(LimitBasedMemoryReducerTimerTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: limit_based_memory_reducer_timer_task_vtable_destroy,
             delete: limit_based_memory_reducer_timer_task_vtable_delete,

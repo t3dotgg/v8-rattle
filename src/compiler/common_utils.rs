@@ -4,6 +4,7 @@
 //
 // From src/compiler/common-utils.cc
 
+use std::ptr;
 use crate::lib::string_view::string_view;
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
@@ -15,6 +16,7 @@ use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::string::{ConsString, SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String};
+use crate::src::objects::tagged::Tagged;
 
 /// Concatenates {left} and {right}. The result is fairly similar to creating a
 /// new ConsString with {left} and {right} and then flattening it, which we don't
@@ -29,10 +31,10 @@ pub unsafe fn concatenate_strings(
 ) -> MaybeHandle<String> {
     synchronization_point!(string_view::of(c"ConcurrentConcatenateStrings"));
     if String::length(left.arrow().arrow()) == 0 {
-        return MaybeHandle::from_handle::<String>(right);
+        return MaybeHandle::from_handle(right);
     }
     if String::length(right.arrow().arrow()) == 0 {
-        return MaybeHandle::from_handle::<String>(left);
+        return MaybeHandle::from_handle(left);
     }
     if String::length(left.arrow().arrow()).wrapping_add(String::length(right.arrow().arrow())) > String::MAX_LENGTH {
         return MaybeHandle::new();
@@ -53,7 +55,7 @@ pub unsafe fn concatenate_strings(
         // that code path won't handle ThinStrings. If we're on a background thread,
         // we cannot prevent the main thread from turning our strings thin.
         const { assert!(ConsString::MIN_LENGTH <= 100) };
-        return MaybeHandle::from_handle::<String>(
+        return MaybeHandle::from_handle(
             FactoryBase::<LocalFactory>::new_cons_string_left_handle(
                 LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>,
                 left,
@@ -80,9 +82,9 @@ pub unsafe fn concatenate_strings(
         // Note that we need a canonical handle, because some callers
         // (JSNativeContextSpecialization) use the handle's address,
         //  which is meaningless if the handle isn't canonical.
-        let flat = JSHeapBroker::canonical_persistent_handle_handle::<SeqOneByteString>(
+        let flat = JSHeapBroker::canonical_persistent_handle_handle::<_, Tagged<SeqOneByteString>>(
             broker,
-            FactoryBase::<LocalFactory>::new_raw_one_byte_string(
+            FactoryBase::new_raw_one_byte_string(
                 LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>,
                 length as u32,
                 AllocationType::Old,
@@ -95,17 +97,17 @@ pub unsafe fn concatenate_strings(
             access_guard = SharedStringAccessGuardIfNeeded::construct(if require_guard {
                 JSHeapBroker::local_isolate_or_isolate(broker)
             } else {
-                std::ptr::null_mut::<LocalIsolate>()
+                ptr::null_mut()
             })
         );
-        String::write_to_flat_with_access_guard::<u8>(
+        String::write_to_flat_with_access_guard(
             left.deref(),
             SeqOneByteString::get_chars_with_access_guard(flat.arrow().arrow(), no_gc, access_guard),
             0,
             String::length(left.arrow().arrow()),
             access_guard,
         );
-        String::write_to_flat_with_access_guard::<u8>(
+        String::write_to_flat_with_access_guard(
             right.deref(),
             SeqOneByteString::get_chars_with_access_guard(flat.arrow().arrow(), no_gc, access_guard)
                 .offset(String::length(left.arrow().arrow()) as isize),
@@ -113,13 +115,13 @@ pub unsafe fn concatenate_strings(
             String::length(right.arrow().arrow()),
             access_guard,
         );
-        return MaybeHandle::from_handle::<SeqOneByteString>(flat);
+        return MaybeHandle::from_handle(flat);
     }
     // One (or both) of {left} and {right} is 2-byte ==> the result will be
     // 2-byte.
-    let flat = JSHeapBroker::canonical_persistent_handle_handle::<SeqTwoByteString>(
+    let flat = JSHeapBroker::canonical_persistent_handle_handle::<_, Tagged<SeqTwoByteString>>(
         broker,
-        FactoryBase::<LocalFactory>::new_raw_two_byte_string(
+        FactoryBase::new_raw_two_byte_string(
             LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>,
             length as u32,
             AllocationType::Old,
@@ -132,17 +134,17 @@ pub unsafe fn concatenate_strings(
         access_guard = SharedStringAccessGuardIfNeeded::construct(if require_guard {
             JSHeapBroker::local_isolate_or_isolate(broker)
         } else {
-            std::ptr::null_mut::<LocalIsolate>()
+            ptr::null_mut()
         })
     );
-    String::write_to_flat_with_access_guard::<u16>(
+    String::write_to_flat_with_access_guard(
         left.deref(),
         SeqTwoByteString::get_chars_with_access_guard(flat.arrow().arrow(), no_gc, access_guard),
         0,
         String::length(left.arrow().arrow()),
         access_guard,
     );
-    String::write_to_flat_with_access_guard::<u16>(
+    String::write_to_flat_with_access_guard(
         right.deref(),
         SeqTwoByteString::get_chars_with_access_guard(flat.arrow().arrow(), no_gc, access_guard)
             .offset(String::length(left.arrow().arrow()) as isize),
@@ -150,5 +152,5 @@ pub unsafe fn concatenate_strings(
         String::length(right.arrow().arrow()),
         access_guard,
     );
-    MaybeHandle::from_handle::<SeqTwoByteString>(flat)
+    MaybeHandle::from_handle(flat)
 }

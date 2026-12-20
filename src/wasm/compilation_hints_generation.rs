@@ -4,7 +4,7 @@
 //
 // From src/wasm/compilation-hints-generation.cc
 
-use crate::imports::{fwrite, log2_with_x};
+use crate::imports::{fwrite, log2_with_f64};
 use crate::lib::array::array;
 use crate::lib::memory::allocator;
 use crate::lib::span::span;
@@ -16,15 +16,16 @@ use crate::src::base::logging::{check_3, check_eq_3};
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::wrappers::fclose;
-use crate::src::base::strings::sn_print_f;
-use crate::src::base::unique_array::{UniqueArray, unique_copy_of_2};
+use crate::src::base::strings::snprintf;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::{
     CALL_TARGETS_STRING, COMPILATION_PRIORITY_STRING, INSTRUCTION_FREQUENCIES_STRING, UNKNOWN_SECTION_CODE,
 };
-use crate::src::wasm::wasm_module::{CallSiteFeedback, FunctionTypeFeedback, WasmFunction, WasmModule, get_wire_bytes_hash};
+use crate::src::wasm::wasm_module::{CallSiteFeedback, FunctionTypeFeedback, WasmModule, get_wire_bytes_hash};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 
 pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_module: *mut NativeModule) {
@@ -41,18 +42,17 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
     ZoneBuffer::write_u8(buffer, UNKNOWN_SECTION_CODE as u8);
     let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
     let section_body_begin = ZoneBuffer::offset(buffer);
-    ZoneBuffer::write_string(buffer, string_view::from_s(COMPILATION_PRIORITY_STRING.p() as *const i8));
+    ZoneBuffer::write_string(buffer, string_view::from_value(COMPILATION_PRIORITY_STRING.p() as *const i8));
     let mut num_functions: u32 = 0;
     let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
     let mut func_index = (*module).num_imported_functions;
-    while (func_index as usize) < vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
-    {
+    while (func_index as usize) < vector::size(&raw const (*module).functions) {
         {
             rt::object!(code_ref_scope = WasmCodeRefScope::construct());
             let code = NativeModule::get_code(native_module, func_index);
             if !code.is_null() {
                 if !WasmCode::is_liftoff(code) {
-                    print_f(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
+                    printf(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
                     // Adapted version of "CrashUnlessFuzzing".
                     check_3!(V8_FLAGS.fuzzing, c"v8_flags.fuzzing");
                     return;
@@ -61,7 +61,7 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
                 num_functions = num_functions.wrapping_add(1);
                 ZoneBuffer::write_u32v(buffer, func_index);
                 ZoneBuffer::write_u8(buffer, 0); // Offset 0 for function-level hint.
-                if UnorderedSetU32::contains(
+                if UnorderedSetU32::contains_u32(
                     &raw const (*(module as *mut WasmModule)).marked_for_tierup,
                     &raw const func_index,
                 ) {
@@ -88,16 +88,15 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
     ZoneBuffer::write_u8(buffer, UNKNOWN_SECTION_CODE as u8);
     let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
     let section_body_begin = ZoneBuffer::offset(buffer);
-    ZoneBuffer::write_string(buffer, string_view::from_s(INSTRUCTION_FREQUENCIES_STRING.p() as *const i8));
+    ZoneBuffer::write_string(buffer, string_view::from_value(INSTRUCTION_FREQUENCIES_STRING.p() as *const i8));
     let mut num_functions: u32 = 0;
     let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
     let feedback = &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
     let mut func_index = (*module).num_imported_functions;
-    while (func_index as usize) < vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
-    {
+    while (func_index as usize) < vector::size(&raw const (*module).functions) {
         'next: {
-            let it = UnorderedMapFunctionTypeFeedback::find_mut_u32(feedback, &raw const func_index);
-            if eq::<u32, FunctionTypeFeedback>(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
+            let it = UnorderedMapFunctionTypeFeedback::find_mut_3(feedback, &raw const func_index);
+            if eq(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
                 // No feedback.
                 break 'next;
             }
@@ -106,21 +105,16 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
             let feedback_for_function = &raw mut (*it.arrow()).second;
             ZoneBuffer::write_u32v(
                 buffer,
-                <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector) as u32,
+                UniqueArray::size(&raw const (*feedback_for_function).feedback_vector) as u32,
             );
             let mut slot_index: usize = 0;
-            while slot_index
-                < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
-            {
-                let slot = <UniqueArray<CallSiteFeedback>>::index_2(
-                    &raw const (*feedback_for_function).feedback_vector,
-                    slot_index,
-                );
+            while slot_index < UniqueArray::size(&raw const (*feedback_for_function).feedback_vector) {
+                let slot = UniqueArray::index_2(&raw const (*feedback_for_function).feedback_vector, slot_index);
                 let mut total_count_at_slot: i32 = 0;
                 for call in 0..CallSiteFeedback::num_cases(slot) {
                     total_count_at_slot = total_count_at_slot.wrapping_add(CallSiteFeedback::call_count(slot, call));
                 }
-                let offset = *vector::<u32, allocator<u32>>::index_mut(
+                let offset = *vector::<u32, allocator<u32>>::index_mut_u32(
                     UnorderedMapU32Vector::index_copy_2(
                         &raw mut (*(module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
                         &raw const func_index,
@@ -128,7 +122,8 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
                     slot_index,
                 );
                 let relative_call_count = total_count_at_slot as f64 / (*feedback_for_function).num_invocations as f64;
-                let log_relative_call_count: u8 = rt::f64_to_u8(log2_with_x(relative_call_count) + 32.0).min(64).max(1);
+                let log_relative_call_count: u8 =
+                    rt::f64_to_u8(log2_with_f64(relative_call_count) + 32.0).min(64).max(1);
                 ZoneBuffer::write_u32v(buffer, offset);
                 ZoneBuffer::write_u32v(buffer, 1); // Hint length.
                 ZoneBuffer::write_u8(buffer, log_relative_call_count);
@@ -147,16 +142,15 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
     ZoneBuffer::write_u8(buffer, UNKNOWN_SECTION_CODE as u8);
     let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
     let section_body_begin = ZoneBuffer::offset(buffer);
-    ZoneBuffer::write_string(buffer, string_view::from_s(CALL_TARGETS_STRING.p() as *const i8));
+    ZoneBuffer::write_string(buffer, string_view::from_value(CALL_TARGETS_STRING.p() as *const i8));
     let mut num_functions: u32 = 0;
     let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
     let feedback = &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
     let mut func_index = (*module).num_imported_functions;
-    while (func_index as usize) < vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*module).functions)
-    {
+    while (func_index as usize) < vector::size(&raw const (*module).functions) {
         'next: {
-            let it = UnorderedMapFunctionTypeFeedback::find_mut_u32(feedback, &raw const func_index);
-            if eq::<u32, FunctionTypeFeedback>(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
+            let it = UnorderedMapFunctionTypeFeedback::find_mut_3(feedback, &raw const func_index);
+            if eq(it, UnorderedMapFunctionTypeFeedback::end_mut(feedback)) {
                 // No feedback.
                 break 'next;
             }
@@ -166,22 +160,17 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
             let mut num_hints: u32 = 0;
             let num_hints_offset = ZoneBuffer::reserve_u32v(buffer);
             let mut slot_index: usize = 0;
-            while slot_index
-                < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
-            {
+            while slot_index < UniqueArray::size(&raw const (*feedback_for_function).feedback_vector) {
                 'next2: {
-                    if *<UniqueArray<u32>>::index(&raw const (*feedback_for_function).call_targets, slot_index)
+                    if *UniqueArray::index(&raw const (*feedback_for_function).call_targets, slot_index)
                         != FunctionTypeFeedback::CALL_INDIRECT
-                        && *<UniqueArray<u32>>::index(&raw const (*feedback_for_function).call_targets, slot_index)
+                        && *UniqueArray::index(&raw const (*feedback_for_function).call_targets, slot_index)
                             != FunctionTypeFeedback::CALL_REF
                     {
                         // Direct call, do not emit call targets.
                         break 'next2;
                     }
-                    let slot = <UniqueArray<CallSiteFeedback>>::index_2(
-                        &raw const (*feedback_for_function).feedback_vector,
-                        slot_index,
-                    );
+                    let slot = UniqueArray::index_2(&raw const (*feedback_for_function).feedback_vector, slot_index);
                     if CallSiteFeedback::num_cases(slot) == 0 {
                         break 'next2;
                     }
@@ -191,7 +180,7 @@ pub unsafe fn emit_compilation_hints_to_buffer(buffer: *mut ZoneBuffer, native_m
                         total_count_at_slot =
                             total_count_at_slot.wrapping_add(CallSiteFeedback::call_count(slot, call));
                     }
-                    let offset = *vector::<u32, allocator<u32>>::index_mut(
+                    let offset = *vector::<u32, allocator<u32>>::index_mut_u32(
                         UnorderedMapU32Vector::index_copy_2(
                             &raw mut (*(module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
                             &raw const func_index,
@@ -236,24 +225,24 @@ pub unsafe fn write_compilation_hints_to_file(buffer: *mut ZoneBuffer, native_mo
     // Write compilation hints to file.
     let hash = get_wire_bytes_hash(NativeModule::wire_bytes(native_module)) as u32;
     rt::local!(filename, array<i8, 48>);
-    sn_print_f(
-        <span<i8>>::from_array_mut::<array<i8, 48>, 48>(filename),
+    snprintf(
+        <span<i8>>::from_array_mut::<48, _>(filename),
         c"compilation-hints-wasm-%08x.wasm-no-header".as_ptr(),
         rt::va!(hash),
     );
     let mut data = rt::room!(UniqueArray<u8>);
-    unique_copy_of_2::<u8, *const ZoneBuffer, ZoneBuffer>(&raw mut data, buffer);
+    unique_copy_of_zone_buffer(&raw mut data, buffer);
     let _data = rt::guard(&raw mut data);
-    let file = OS::f_open(array::<i8, 48>::data_mut(filename), c"wb".as_ptr());
+    let file = OS::f_open(array::data_mut(filename), c"wb".as_ptr());
     if !file.is_null() {
-        print_f(c"Emitting compilation hints to file '%s'\n".as_ptr(), rt::va!(array::<i8, 48>::data_mut(filename)));
+        printf(c"Emitting compilation hints to file '%s'\n".as_ptr(), rt::va!(array::data_mut(filename)));
         let written = fwrite(
-            <UniqueArray<u8>>::begin(&raw const data) as *const rt::c_void,
+            <UniqueArray<u8>>::begin_u8(&raw const data) as *const rt::c_void,
             1,
-            <UniqueArray<u8>>::size(&raw const data),
+            <UniqueArray<u8>>::size_u8(&raw const data),
             file,
         );
-        check_eq_3!(written, <UniqueArray<u8>>::size(&raw const data), c"written == data.size()");
+        check_eq_3!(written, <UniqueArray<u8>>::size_u8(&raw const data), c"written == data.size()");
         fclose(file);
     }
 }

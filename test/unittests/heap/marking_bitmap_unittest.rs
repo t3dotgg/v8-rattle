@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/marking-bitmap-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrAtomicBitmapTestClearRange1Test, UniquePtrAtomicBitmapTestClearRange2Test,
     UniquePtrAtomicBitmapTestClearTest, UniquePtrAtomicBitmapTestSetAndClearRangeTest,
@@ -78,7 +79,7 @@ pub struct TestWithMarkingBitmapVtable {
 pub static TEST_WITH_MARKING_BITMAP_VTABLE: rt::Const<(rt::VTable<TestWithMarkingBitmapVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestWithMarkingBitmapVtable {
             destroy: TestWithMarkingBitmap::destroy,
             delete: |p0| unsafe {
@@ -127,7 +128,7 @@ impl NonAtomicBitmapTestIsZeroInitializedTest {
         for i in 0..MarkingBitmap::SIZE {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, u8>(
+                EqHelper::compare::<_, u8>(
                     &raw mut gtest_ar,
                     c"raw_bitmap()[i]".as_ptr(),
                     c"kUnmarkedByte".as_ptr(),
@@ -160,7 +161,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsZeroInitialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 32), UniquePtrNonAtomicBitmapTestIsZeroInitializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NonAtomicBitmapTestIsZeroInitializedTest>, UniquePtrNonAtomicBitmapTestIsZeroInitializedTest>(TestFactoryImpl::<NonAtomicBitmapTestIsZeroInitializedTest>::new_non_atomic_bitmap_test_is_zero_initialized_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsZeroInitialized".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 32), UniquePtrNonAtomicBitmapTestIsZeroInitializedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestIsZeroInitializedTest>(TestFactoryImpl::<NonAtomicBitmapTestIsZeroInitializedTest>::new_non_atomic_bitmap_test_is_zero_initialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -190,7 +191,7 @@ pub static NON_ATOMIC_BITMAP_TEST_IS_ZERO_INITIALIZED_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestIsZeroInitializedTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestIsZeroInitializedTestVtable {
         destroy: NonAtomicBitmapTestIsZeroInitializedTest::destroy,
         delete: |p0| unsafe {
@@ -219,7 +220,7 @@ impl NonAtomicBitmapTestCellsTest {
         for i in 0..MarkingBitmap::BYTES_PER_CELL as usize {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, u8>(
+                EqHelper::compare::<_, u8>(
                     &raw mut gtest_ar,
                     c"raw[second_cell_base + i]".as_ptr(),
                     c"kMarkedByte".as_ptr(),
@@ -253,12 +254,12 @@ pub static NON_ATOMIC_BITMAP_TEST_CELLS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_non_atomic_bitmap_test_cells_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CELLS_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Cells".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -276,10 +277,7 @@ pub unsafe fn start_non_atomic_bitmap_test_cells_test_test_info() {
                 40,
             ),
             UniquePtrNonAtomicBitmapTestCellsTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestCellsTest>,
-                    UniquePtrNonAtomicBitmapTestCellsTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestCellsTest>(
                     TestFactoryImpl::<NonAtomicBitmapTestCellsTest>::new_non_atomic_bitmap_test_cells_test(),
                 ))
                 .0,
@@ -313,7 +311,7 @@ pub struct NonAtomicBitmapTestCellsTestVtable {
 pub static NON_ATOMIC_BITMAP_TEST_CELLS_TEST_VTABLE: rt::Const<(rt::VTable<NonAtomicBitmapTestCellsTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NonAtomicBitmapTestCellsTestVtable {
             destroy: NonAtomicBitmapTestCellsTest::destroy,
             delete: |p0| unsafe {
@@ -345,7 +343,7 @@ impl NonAtomicBitmapTestCellsCountTest {
             if i >= MarkingBitmap::SIZE - MarkingBitmap::BYTES_PER_CELL as usize {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u8, u8>(
+                    EqHelper::compare::<_, u8>(
                         &raw mut gtest_ar,
                         c"raw[i]".as_ptr(),
                         c"kMarkedByte".as_ptr(),
@@ -373,7 +371,7 @@ impl NonAtomicBitmapTestCellsCountTest {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<u8, u8>(
+                    EqHelper::compare::<_, u8>(
                         &raw mut gtest_ar,
                         c"raw[i]".as_ptr(),
                         c"kUnmarkedByte".as_ptr(),
@@ -408,12 +406,12 @@ pub static NON_ATOMIC_BITMAP_TEST_CELLS_COUNT_TEST_TEST_INFO: rt::Late<*mut Test
 pub unsafe fn start_non_atomic_bitmap_test_cells_count_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CELLS_COUNT_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CellsCount".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -431,10 +429,7 @@ pub unsafe fn start_non_atomic_bitmap_test_cells_count_test_test_info() {
                 50,
             ),
             UniquePtrNonAtomicBitmapTestCellsCountTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestCellsCountTest>,
-                    UniquePtrNonAtomicBitmapTestCellsCountTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestCellsCountTest>(
                     TestFactoryImpl::<NonAtomicBitmapTestCellsCountTest>::new_non_atomic_bitmap_test_cells_count_test(),
                 ))
                 .0,
@@ -469,7 +464,7 @@ pub static NON_ATOMIC_BITMAP_TEST_CELLS_COUNT_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestCellsCountTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestCellsCountTestVtable {
         destroy: NonAtomicBitmapTestCellsCountTest::destroy,
         delete: |p0| unsafe {
@@ -496,7 +491,7 @@ impl NonAtomicBitmapTestIsCleanTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingBitmap::is_clean(bm)),
+                    assertion_result: AssertionResult::from_bool_2(MarkingBitmap::is_clean(bm)),
                     expected_result: true
                 }
             );
@@ -512,7 +507,7 @@ impl NonAtomicBitmapTestIsCleanTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-bitmap-unittest.cc"),
                         67,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -532,7 +527,7 @@ impl NonAtomicBitmapTestIsCleanTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(MarkingBitmap::is_clean(bm)),
+                    assertion_result: AssertionResult::from_bool_2(MarkingBitmap::is_clean(bm)),
                     expected_result: false
                 }
             );
@@ -548,7 +543,7 @@ impl NonAtomicBitmapTestIsCleanTest {
                         TestPartResultType::NonFatalFailure,
                         string_view::of(c"../../test/unittests/heap/marking-bitmap-unittest.cc"),
                         69,
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -571,12 +566,12 @@ pub static NON_ATOMIC_BITMAP_TEST_IS_CLEAN_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_non_atomic_bitmap_test_is_clean_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_IS_CLEAN_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsClean".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -594,10 +589,7 @@ pub unsafe fn start_non_atomic_bitmap_test_is_clean_test_test_info() {
                 65,
             ),
             UniquePtrNonAtomicBitmapTestIsCleanTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestIsCleanTest>,
-                    UniquePtrNonAtomicBitmapTestIsCleanTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestIsCleanTest>(
                     TestFactoryImpl::<NonAtomicBitmapTestIsCleanTest>::new_non_atomic_bitmap_test_is_clean_test(),
                 ))
                 .0,
@@ -631,7 +623,7 @@ pub struct NonAtomicBitmapTestIsCleanTestVtable {
 pub static NON_ATOMIC_BITMAP_TEST_IS_CLEAN_TEST_VTABLE: rt::Const<(rt::VTable<NonAtomicBitmapTestIsCleanTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NonAtomicBitmapTestIsCleanTestVtable {
             destroy: NonAtomicBitmapTestIsCleanTest::destroy,
             delete: |p0| unsafe {
@@ -653,7 +645,7 @@ pub unsafe fn clear_test(raw_bitmap: *mut u8, bm: *mut MarkingBitmap) {
     for i in 0..MarkingBitmap::SIZE {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u8, i32>(
+            EqHelper::compare::<_, i32>(
                 &raw mut gtest_ar,
                 c"raw_bitmap[i]".as_ptr(),
                 c"0".as_ptr(),
@@ -691,7 +683,7 @@ where
     MarkingBitmap::clear_range::<ACCESS_MODE>(bm, 0, MarkingBitmap::BITS_PER_CELL + MarkingBitmap::BITS_PER_CELL / 2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[0]".as_ptr(),
             c"kWhiteCell".as_ptr(),
@@ -718,7 +710,7 @@ where
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[1]".as_ptr(),
             c"kHigherHalfMarkedCell".as_ptr(),
@@ -745,7 +737,7 @@ where
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[2]".as_ptr(),
             c"kMarkedCell".as_ptr(),
@@ -786,7 +778,7 @@ where
     );
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[0]".as_ptr(),
             c"kMarkedCell".as_ptr(),
@@ -813,7 +805,7 @@ where
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[1]".as_ptr(),
             c"kHigherHalfMarkedCell".as_ptr(),
@@ -840,7 +832,7 @@ where
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<usize, usize>(
+        EqHelper::compare::<_, usize>(
             &raw mut gtest_ar,
             c"bm->cells()[2]".as_ptr(),
             c"kMarkedCell".as_ptr(),
@@ -911,12 +903,12 @@ pub static ATOMIC_BITMAP_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 pub unsafe fn start_atomic_bitmap_test_clear_test_test_info() {
     *ATOMIC_BITMAP_TEST_CLEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -934,11 +926,8 @@ pub unsafe fn start_atomic_bitmap_test_clear_test_test_info() {
                 124,
             ),
             UniquePtrAtomicBitmapTestClearTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicBitmapTestClearTest>,
-                    UniquePtrAtomicBitmapTestClearTest,
-                >(
-                    TestFactoryImpl::<AtomicBitmapTestClearTest>::new_atomic_bitmap_test_clear_test()
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicBitmapTestClearTest>(
+                    TestFactoryImpl::<AtomicBitmapTestClearTest>::new_atomic_bitmap_test_clear_test(),
                 ))
                 .0,
             ) as *mut TestFactoryBase,
@@ -971,7 +960,7 @@ pub struct AtomicBitmapTestClearTestVtable {
 pub static ATOMIC_BITMAP_TEST_CLEAR_TEST_VTABLE: rt::Const<(rt::VTable<AtomicBitmapTestClearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: AtomicBitmapTestClearTestVtable {
             destroy: AtomicBitmapTestClearTest::destroy,
             delete: |p0| unsafe {
@@ -1005,12 +994,12 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 pub unsafe fn start_non_atomic_bitmap_test_clear_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CLEAR_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1028,10 +1017,7 @@ pub unsafe fn start_non_atomic_bitmap_test_clear_test_test_info() {
                 128,
             ),
             UniquePtrNonAtomicBitmapTestClearTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestClearTest>,
-                    UniquePtrNonAtomicBitmapTestClearTest,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestClearTest>(
                     TestFactoryImpl::<NonAtomicBitmapTestClearTest>::new_non_atomic_bitmap_test_clear_test(),
                 ))
                 .0,
@@ -1065,7 +1051,7 @@ pub struct NonAtomicBitmapTestClearTestVtable {
 pub static NON_ATOMIC_BITMAP_TEST_CLEAR_TEST_VTABLE: rt::Const<(rt::VTable<NonAtomicBitmapTestClearTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: NonAtomicBitmapTestClearTestVtable {
             destroy: NonAtomicBitmapTestClearTest::destroy,
             delete: |p0| unsafe {
@@ -1099,12 +1085,12 @@ pub static ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_atomic_bitmap_test_clear_range1_test_test_info() {
     *ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClearRange1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1122,10 +1108,7 @@ pub unsafe fn start_atomic_bitmap_test_clear_range1_test_test_info() {
                 132,
             ),
             UniquePtrAtomicBitmapTestClearRange1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicBitmapTestClearRange1Test>,
-                    UniquePtrAtomicBitmapTestClearRange1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicBitmapTestClearRange1Test>(
                     TestFactoryImpl::<AtomicBitmapTestClearRange1Test>::new_atomic_bitmap_test_clear_range1_test(),
                 ))
                 .0,
@@ -1160,7 +1143,7 @@ pub static ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_VTABLE: rt::Const<
     (rt::VTable<AtomicBitmapTestClearRange1TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AtomicBitmapTestClearRange1TestVtable {
         destroy: AtomicBitmapTestClearRange1Test::destroy,
         delete: |p0| unsafe {
@@ -1194,12 +1177,12 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_non_atomic_bitmap_test_clear_range1_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClearRange1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1217,10 +1200,7 @@ pub unsafe fn start_non_atomic_bitmap_test_clear_range1_test_test_info() {
                 136,
             ),
             UniquePtrNonAtomicBitmapTestClearRange1Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestClearRange1Test>,
-                    UniquePtrNonAtomicBitmapTestClearRange1Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestClearRange1Test>(
                     TestFactoryImpl::<NonAtomicBitmapTestClearRange1Test>::new_non_atomic_bitmap_test_clear_range1_test(
                     ),
                 ))
@@ -1256,7 +1236,7 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE1_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestClearRange1TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestClearRange1TestVtable {
         destroy: NonAtomicBitmapTestClearRange1Test::destroy,
         delete: |p0| unsafe {
@@ -1290,12 +1270,12 @@ pub static ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_TEST_INFO: rt::Late<*mut TestInf
 pub unsafe fn start_atomic_bitmap_test_clear_range2_test_test_info() {
     *ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClearRange2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1313,10 +1293,7 @@ pub unsafe fn start_atomic_bitmap_test_clear_range2_test_test_info() {
                 140,
             ),
             UniquePtrAtomicBitmapTestClearRange2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<AtomicBitmapTestClearRange2Test>,
-                    UniquePtrAtomicBitmapTestClearRange2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrAtomicBitmapTestClearRange2Test>(
                     TestFactoryImpl::<AtomicBitmapTestClearRange2Test>::new_atomic_bitmap_test_clear_range2_test(),
                 ))
                 .0,
@@ -1351,7 +1328,7 @@ pub static ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_VTABLE: rt::Const<
     (rt::VTable<AtomicBitmapTestClearRange2TestVtable>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AtomicBitmapTestClearRange2TestVtable {
         destroy: AtomicBitmapTestClearRange2Test::destroy,
         delete: |p0| unsafe {
@@ -1385,12 +1362,12 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_TEST_INFO: rt::Late<*mut Tes
 pub unsafe fn start_non_atomic_bitmap_test_clear_range2_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_TEST_INFO.start() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClearRange2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            ptr::null(),
+            ptr::null(),
             &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
+                &mut rt::scoped(string::with_value(
                     c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 ))
@@ -1408,10 +1385,7 @@ pub unsafe fn start_non_atomic_bitmap_test_clear_range2_test_test_info() {
                 144,
             ),
             UniquePtrNonAtomicBitmapTestClearRange2Test::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<NonAtomicBitmapTestClearRange2Test>,
-                    UniquePtrNonAtomicBitmapTestClearRange2Test,
-                >(
+                &mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestClearRange2Test>(
                     TestFactoryImpl::<NonAtomicBitmapTestClearRange2Test>::new_non_atomic_bitmap_test_clear_range2_test(
                     ),
                 ))
@@ -1447,7 +1421,7 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_RANGE2_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestClearRange2TestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestClearRange2TestVtable {
         destroy: NonAtomicBitmapTestClearRange2Test::destroy,
         delete: |p0| unsafe {
@@ -1480,7 +1454,7 @@ pub static ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_atomic_bitmap_test_set_and_clear_range_test_test_info() {
     *ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetAndClearRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 148), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 148), UniquePtrAtomicBitmapTestSetAndClearRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AtomicBitmapTestSetAndClearRangeTest>, UniquePtrAtomicBitmapTestSetAndClearRangeTest>(TestFactoryImpl::<AtomicBitmapTestSetAndClearRangeTest>::new_atomic_bitmap_test_set_and_clear_range_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetAndClearRange".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 148)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 148), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 148), UniquePtrAtomicBitmapTestSetAndClearRangeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicBitmapTestSetAndClearRangeTest>(TestFactoryImpl::<AtomicBitmapTestSetAndClearRangeTest>::new_atomic_bitmap_test_set_and_clear_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1510,7 +1484,7 @@ pub static ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_VTABLE: rt::Const<(
     rt::VTable<AtomicBitmapTestSetAndClearRangeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: AtomicBitmapTestSetAndClearRangeTestVtable {
         destroy: AtomicBitmapTestSetAndClearRangeTest::destroy,
         delete: |p0| unsafe {
@@ -1543,7 +1517,7 @@ pub static NON_ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_non_atomic_bitmap_test_set_and_clear_range_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetAndClearRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 152), UniquePtrNonAtomicBitmapTestSetAndClearRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NonAtomicBitmapTestSetAndClearRangeTest>, UniquePtrNonAtomicBitmapTestSetAndClearRangeTest>(TestFactoryImpl::<NonAtomicBitmapTestSetAndClearRangeTest>::new_non_atomic_bitmap_test_set_and_clear_range_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetAndClearRange".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 152), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 152), UniquePtrNonAtomicBitmapTestSetAndClearRangeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestSetAndClearRangeTest>(TestFactoryImpl::<NonAtomicBitmapTestSetAndClearRangeTest>::new_non_atomic_bitmap_test_set_and_clear_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1573,7 +1547,7 @@ pub static NON_ATOMIC_BITMAP_TEST_SET_AND_CLEAR_RANGE_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestSetAndClearRangeTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestSetAndClearRangeTestVtable {
         destroy: NonAtomicBitmapTestSetAndClearRangeTest::destroy,
         delete: |p0| unsafe {
@@ -1681,7 +1655,7 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_MULTIPLE_RANGES_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_non_atomic_bitmap_test_clear_multiple_ranges_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_CLEAR_MULTIPLE_RANGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClearMultipleRanges".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 159), UniquePtrNonAtomicBitmapTestClearMultipleRangesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NonAtomicBitmapTestClearMultipleRangesTest>, UniquePtrNonAtomicBitmapTestClearMultipleRangesTest>(TestFactoryImpl::<NonAtomicBitmapTestClearMultipleRangesTest>::new_non_atomic_bitmap_test_clear_multiple_ranges_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClearMultipleRanges".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 159), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 159), UniquePtrNonAtomicBitmapTestClearMultipleRangesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestClearMultipleRangesTest>(TestFactoryImpl::<NonAtomicBitmapTestClearMultipleRangesTest>::new_non_atomic_bitmap_test_clear_multiple_ranges_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1713,7 +1687,7 @@ pub static NON_ATOMIC_BITMAP_TEST_CLEAR_MULTIPLE_RANGES_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestClearMultipleRangesTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestClearMultipleRangesTestVtable {
         destroy: NonAtomicBitmapTestClearMultipleRangesTest::destroy,
         delete: |p0| unsafe {
@@ -1760,7 +1734,7 @@ pub static NON_ATOMIC_BITMAP_TEST_TRANSITION_MARK_BIT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_non_atomic_bitmap_test_transition_mark_bit_test_test_info() {
     *NON_ATOMIC_BITMAP_TEST_TRANSITION_MARK_BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionMarkBit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 199), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 199), UniquePtrNonAtomicBitmapTestTransitionMarkBitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NonAtomicBitmapTestTransitionMarkBitTest>, UniquePtrNonAtomicBitmapTestTransitionMarkBitTest>(TestFactoryImpl::<NonAtomicBitmapTestTransitionMarkBitTest>::new_non_atomic_bitmap_test_transition_mark_bit_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NonAtomicBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionMarkBit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_test_with_marking_bitmap(), SuiteApiResolver::<TestWithMarkingBitmap>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 199), SuiteApiResolver::<TestWithMarkingBitmap>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-bitmap-unittest.cc".as_ptr(), 199), UniquePtrNonAtomicBitmapTestTransitionMarkBitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNonAtomicBitmapTestTransitionMarkBitTest>(TestFactoryImpl::<NonAtomicBitmapTestTransitionMarkBitTest>::new_non_atomic_bitmap_test_transition_mark_bit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1790,7 +1764,7 @@ pub static NON_ATOMIC_BITMAP_TEST_TRANSITION_MARK_BIT_TEST_VTABLE: rt::Const<(
     rt::VTable<NonAtomicBitmapTestTransitionMarkBitTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NonAtomicBitmapTestTransitionMarkBitTestVtable {
         destroy: NonAtomicBitmapTestTransitionMarkBitTest::destroy,
         delete: |p0| unsafe {

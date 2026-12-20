@@ -13,8 +13,9 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::source_location::{SOURCE_LOCATION_IMPL_504_VALUE, source_location};
 use crate::src::libplatform::default_platform::new_default_platform;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 
 /// Platform provided by cppgc. Uses V8's DefaultPlatform provided by
 /// libplatform internally. Exception: `get_foreground_task_runner()`, see below.
@@ -25,23 +26,21 @@ pub struct DefaultPlatform {
     pub v8_platform: unique_ptr<v8_platform::Platform, default_delete<v8_platform::Platform>>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl DefaultPlatform {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const DefaultPlatformVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.vptr = rt::table!(DEFAULT_PLATFORM_VTABLE);
-        unique_ptr::<v8_platform::Platform, default_delete<v8_platform::Platform>>::destroy::<(), (), ()>(
-            &raw mut (*this).v8_platform,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).v8_platform);
         Platform::destroy(this as *mut Platform);
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(DefaultPlatform as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(DefaultPlatform as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::dyn_destroy);
 
 impl DefaultPlatform {
     #[inline]
@@ -57,9 +56,7 @@ impl DefaultPlatform {
                 thread_pool_size,
                 idle_task_support,
                 InProcessStackDumping::Disabled,
-                unique_ptr::<TracingController, default_delete<TracingController>>::new_move(
-                    &raw mut tracing_controller,
-                ),
+                unique_ptr::new_move(&raw mut tracing_controller),
                 PriorityMode::DontApply,
             ),
         };
@@ -102,7 +99,7 @@ impl DefaultPlatform {
         v8_platform::Platform::post_job(
             (*this).v8_platform.arrow(),
             priority,
-            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
+            unique_ptr::new_move(&raw mut job_task),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_504_VALUE.p() }),
         )
     }
@@ -117,7 +114,7 @@ impl DefaultPlatform {
     pub unsafe fn get_v8_platform(this: *const Self) -> *mut v8_platform::Platform { (*this).v8_platform.get() }
 }
 
-pub static NO_ISOLATE: rt::Const<*mut Isolate> = rt::Const::new(std::ptr::null_mut::<Isolate>());
+pub static NO_ISOLATE: rt::Const<*mut Isolate> = rt::Const::new(ptr::null_mut());
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -136,7 +133,7 @@ pub struct DefaultPlatformVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: DefaultPlatformVtable {
         destroy: DefaultPlatform::destroy,
         delete: |p0| unsafe {

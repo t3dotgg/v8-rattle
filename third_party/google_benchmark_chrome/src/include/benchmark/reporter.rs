@@ -14,14 +14,16 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/reporter.h
 
-use crate::include::v8_maybe::{AssignMove, Destroy, New};
+use std::ptr;
+use crate::include::v8_maybe::{Dtor, New, OpAssign};
 use crate::lib::map::UserCounters;
-use crate::lib::memory::{Delete, allocator};
+use crate::lib::memory::{Delete, allocator, unique_ptr_2};
 use crate::lib::ostream::ostream;
 use crate::lib::set::SetStringString;
 use crate::lib::string::string;
+use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManagerResult;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     BigO, Skipped, StatisticUnit, Statistics,
@@ -201,7 +203,7 @@ impl BenchmarkReporterRun {
         (*this).complexity = BigO::ONone;
         (*this).complexity_lambda = None;
         (*this).complexity_n = 0;
-        (*this).statistics = std::ptr::null::<vector<Statistics, allocator<Statistics>>>();
+        (*this).statistics = ptr::null();
         (*this).report_big_o = false;
         (*this).report_rms = false;
         UserCounters::construct(&raw mut (*this).counters);
@@ -225,13 +227,7 @@ pub struct PerFamilyRunReports {
 
 impl PerFamilyRunReports {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            num_runs_total: 0,
-            num_runs_done: 0,
-            runs: vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::new(),
-        }
-    }
+    pub unsafe fn new() -> Self { Self { num_runs_total: 0, num_runs_done: 0, runs: vector::new() } }
 }
 
 impl BenchmarkReporterRun {
@@ -261,7 +257,10 @@ impl BenchmarkReporterRun {
         (*this).statistics = (*other).statistics;
         (*this).report_big_o = (*other).report_big_o;
         (*this).report_rms = (*other).report_rms;
-        UserCounters::construct_copy(&raw mut (*this).counters, &raw const (*other).counters);
+        UserCounters::construct_copy::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+            &raw mut (*this).counters,
+            &raw const (*other).counters,
+        );
         (*this).memory_result = (*other).memory_result;
         (*this).allocs_per_iter = (*other).allocs_per_iter;
     }
@@ -323,7 +322,10 @@ impl BenchmarkReporterRun {
         (*this).statistics = (*other).statistics;
         (*this).report_big_o = (*other).report_big_o;
         (*this).report_rms = (*other).report_rms;
-        UserCounters::assign(&raw mut (*this).counters, &raw const (*other).counters);
+        UserCounters::assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+            &raw mut (*this).counters,
+            &raw const (*other).counters,
+        );
         (*this).memory_result = (*other).memory_result;
         (*this).allocs_per_iter = (*other).allocs_per_iter;
         this
@@ -373,9 +375,7 @@ impl BenchmarkReporterRun {
 
 impl PerFamilyRunReports {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::destroy_2(&raw mut (*this).runs);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).runs); }
 }
 
 impl BenchmarkReporter {
@@ -441,7 +441,7 @@ pub struct BenchmarkReporterVtable {
 pub static BENCHMARK_REPORTER_VTABLE: rt::Const<(rt::VTable<BenchmarkReporterVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: BenchmarkReporterVtable {
             report_context: |p0, p1| rt::pure_virtual(),
             report_runs_config: BenchmarkReporter::report_runs_config,
@@ -456,12 +456,12 @@ pub static BENCHMARK_REPORTER_VTABLE: rt::Const<(rt::VTable<BenchmarkReporterVta
         },
     },));
 
-rt::forward!(BenchmarkReporterRun as ConstructMove<*const BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(BenchmarkReporterRun as ConstructMove<*mut BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BenchmarkReporterRun as AssignMove<*const BenchmarkReporterRun, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(BenchmarkReporterRun as AssignMove<*mut BenchmarkReporterRun, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(BenchmarkReporterRun as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
-rt::forward!(PerFamilyRunReports as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(BenchmarkReporterRun as Ctor<*const BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(BenchmarkReporterRun as Ctor<*mut BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(BenchmarkReporterRun as OpAssign<*const BenchmarkReporterRun, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(BenchmarkReporterRun as OpAssign<*mut BenchmarkReporterRun, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(BenchmarkReporterRun as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(PerFamilyRunReports as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(PerFamilyRunReports as New: new() -> Self = Self::new);
 rt::forward!(BenchmarkReporter as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
@@ -537,7 +537,7 @@ pub struct ConsoleReporterVtable {
 
 pub static CONSOLE_REPORTER_VTABLE: rt::Const<(rt::VTable<ConsoleReporterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ConsoleReporterVtable {
         report_context: ConsoleReporter::report_context,
         report_runs_config: |p0, p1, p2, p3| unsafe {
@@ -589,7 +589,7 @@ pub struct JSONReporterVtable {
 
 pub static JSON_REPORTER_VTABLE: rt::Const<(rt::VTable<JSONReporterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: JSONReporterVtable {
         report_context: JSONReporter::report_context,
         report_runs_config: |p0, p1, p2, p3| unsafe {
@@ -645,7 +645,7 @@ pub struct CSVReporterVtable {
 
 pub static CSV_REPORTER_VTABLE: rt::Const<(rt::VTable<CSVReporterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: CSVReporterVtable {
         report_context: CSVReporter::report_context,
         report_runs_config: |p0, p1, p2, p3| unsafe {

@@ -8,12 +8,11 @@ use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::execution::embedder_state::EmbedderState;
 
 /// A StateTag represents a possible state of the embedder.
-#[repr(u8)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum EmbedderStateTag {
+pub type EmbedderStateTag = u8;
+pub mod embedder_state_tag {
     /// reserved
-    EMPTY = 0,
-    OTHER = 1,
+    pub const EMPTY: u8 = 0;
+    pub const OTHER: u8 = 1;
 }
 
 /// A stack-allocated class that manages an embedder state on the isolate.
@@ -29,9 +28,3 @@ impl rt::Destroy for EmbedderStateScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut EmbedderStateScope) { EmbedderStateScope::destroy(this) }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../embed/include/v8_embedder_state_scope.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

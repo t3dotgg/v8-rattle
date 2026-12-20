@@ -123,46 +123,40 @@ impl rt::Destroy for SplitBufferConstructTransactionF64 {
 ///    };
 impl rt::Destroy for __split_buffer<BenchmarkReporterRun> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BenchmarkReporterRun>) {
-        __split_buffer::<BenchmarkReporterRun>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<BenchmarkReporterRun>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<CacheInfo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<CacheInfo>) { __split_buffer::<CacheInfo>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<CacheInfo>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<BenchmarkInstance> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BenchmarkInstance>) {
-        __split_buffer::<BenchmarkInstance>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<BenchmarkInstance>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<BenchmarkRunner> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BenchmarkRunner>) {
-        __split_buffer::<BenchmarkRunner>::destroy_2::<()>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer<BenchmarkRunner>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<Statistics> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Statistics>) { __split_buffer::<Statistics>::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Statistics>) { __split_buffer::destroy_2::<()>(this) }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<Benchmark, default_delete<Benchmark>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Benchmark, default_delete<Benchmark>>>) {
-        __split_buffer::<unique_ptr<Benchmark, default_delete<Benchmark>>>::destroy_2::<()>(this)
+        __split_buffer::destroy_2::<()>(this)
     }
 }
 
 impl rt::Destroy for __split_buffer<vector<isize, allocator<isize>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<vector<isize, allocator<isize>>>) {
-        __split_buffer::<vector<isize, allocator<isize>>>::destroy_2::<()>(this)
+        __split_buffer::destroy_2::<()>(this)
     }
 }
 
@@ -177,14 +171,20 @@ impl __split_buffer<BenchmarkReporterRun> {
             SplitBufferConstructTransactionBenchmarkReporterRun,
             tx = SplitBufferConstructTransactionBenchmarkReporterRun::new(
                 this,
-                __split_buffer_size_layout::<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>::end(
+                __split_buffer_size_layout::end(
                     this as *mut __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>
                 ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<BenchmarkReporterRun>>::construct_allocator_11(*__split_buffer_size_layout::<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>::__get_allocator(this as *mut __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>), tx.__pos, __first.deref());
+            allocator_traits::construct_with_arg_allocator_6(
+                *__split_buffer_size_layout::__get_allocator(
+                    this as *mut __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>,
+                ),
+                tx.__pos,
+                __first.deref(),
+            );
             tx.__pos = tx.__pos.add(1);
             __wrap_iter::<*mut BenchmarkReporterRun>::inc(&raw mut __first);
         }

@@ -8,6 +8,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::api::api::{ValueDeserializerPrivateData, ValueSerializerPrivateData};
 use crate::src::handles::shared_object_conveyor_handles::SharedObjectConveyorHandles;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 #[cfg(not(feature = "libv8.so"))]
@@ -192,7 +193,7 @@ impl ValueSerializerDelegate {
 pub static VALUE_SERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueSerializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueSerializerDelegateVtable {
             destroy: ValueSerializerDelegate::destroy,
             delete: |p0| unsafe {
@@ -303,7 +304,7 @@ impl ValueDeserializerDelegate {
 pub static VALUE_DESERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueDeserializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ValueDeserializerDelegateVtable {
             destroy: ValueDeserializerDelegate::destroy,
             delete: |p0| unsafe {

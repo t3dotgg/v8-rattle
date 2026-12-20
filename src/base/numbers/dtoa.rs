@@ -52,6 +52,8 @@ pub unsafe fn double_to_ascii(
     length: *mut i32,
     point: *mut i32,
 ) {
+    rt::dcheck!(!Double::new(v).is_special());
+    rt::dcheck!(matches!(mode, DtoaMode::DTOA_SHORTEST) || requested_digits >= 0);
     if Double::new(v).sign() < 0 {
         *sign = 1;
         v = -v;

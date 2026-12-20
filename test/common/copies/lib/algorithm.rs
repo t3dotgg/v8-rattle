@@ -1,3 +1,11 @@
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
 // -*- C++ -*-
 //===----------------------------------------------------------------------===//
 //
@@ -7,53 +15,32 @@
 //
 //===----------------------------------------------------------------------===//
 //
-//===----------------------------------------------------------------------===//
-//
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
-// See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//===----------------------------------------------------------------------===//
-//
-// From third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/for_each.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/lexicographical_compare_three_way.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/make_heap.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/partition.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/upper_bound.h
+// From third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/for_each.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/lexicographical_compare_three_way.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/partition.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/remove.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/upper_bound.h
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::lib::algorithm;
 use crate::lib::algorithm::{
-    FindGenericClosure, IterOpsClassicAlgPolicy, __any_of_str_wrap_iter_2, __buffered_inplace_merge, __equal_to,
-    __half_positive, __in_out_result, __invert, __make_heap, __move_impl, __partial_sort, __rewrap_iter,
-    __rewrap_range, __rotate, __sort_heap_ptr_2, __unwrap_iter, __unwrap_iter_2, __unwrap_iter_impl, __unwrap_range,
-    find_wrap_iter_2, lower_bound_with_comp,
+    FindGenericClosure, IterOpsClassicAlgPolicy, __buffered_inplace_merge, __equal_to, __half_positive,
+    __in_out_result, __invert, __make_heap, __make_heap_ref, __move_3, __move_impl, __partial_sort,
+    __partial_sort_ref_classic_alg_policy_ptr, __rewrap_iter, __rewrap_range, __rotate, __sort_heap_pair,
+    __sort_heap_ptr, __sort_heap_ref_ptr, __unwrap_iter, __unwrap_iter_impl, __unwrap_range, find_wrap_iter_2,
+    lower_bound_with_comp,
 };
-use crate::lib::bit::__bit_log2;
 use crate::lib::compare::{Closure, CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::lib::functional::__identity;
 use crate::lib::iterator::{
     __wrap_iter, bidirectional_iterator_tag, eq_wrap_iter, eq_wrap_iter_wrap_iter, ne_wrap_iter,
     random_access_iterator_tag, reverse_iterator, sub_wrap_iter,
 };
-use crate::lib::memory::{__construct_at, __destruct_n, unique_ptr_2};
+use crate::lib::memory::{__construct_at_with_arg, __destruct_n, unique_ptr_2};
 use crate::lib::string::{eq, string};
-use crate::lib::type_traits::{
-    __invoke_equal_to, __invoke_fn_ref, __invoke_identity, __invoke_run_closure, __to_unsigned_like,
-};
+use crate::lib::type_traits::{__invoke, __invoke_fn_ref, __invoke_run_closure, __invoke_with_3_args};
 use crate::lib::utility::{make_pair, pair};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Environment, TestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest::TestSuiteRunClosure;
 use crate::tools::wasm::module_inspector::InstructionStatisticsEntry;
-
-#[inline]
-pub unsafe fn any_of(
-    __first: __wrap_iter<*const i8>,
-    __last: __wrap_iter<*const i8>,
-    __pred: impl Fn(i8) -> bool + Copy,
-) -> bool {
-    let proj = rt::room!(__identity);
-    __any_of_str_wrap_iter_2(__first, __last, __pred, proj)
-}
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters(
@@ -61,18 +48,11 @@ pub unsafe fn __copy_move_unwrap_iters(
     __last: *mut Global<Context>,
     __out_first: *mut Global<Context>,
 ) -> __in_out_result<*mut Global<Context>, *mut Global<Context>> {
-    let range = __unwrap_range::<*mut Global<Context>>(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_context(
-        range.first,
-        range.second,
-        __unwrap_iter::<*mut Global<Context>>(__out_first),
-    );
+    let range = __unwrap_range(__first, __last);
+    let result = rt::zeroed!(__move_impl).call_context(range.first, range.second, __unwrap_iter(__out_first));
     __in_out_result::<*mut Global<Context>, *mut Global<Context>> {
-        __in: __rewrap_range::<*mut Global<Context>, *mut Global<Context>, __unwrap_iter_impl<*mut Global<Context>>>(
-            __first,
-            result.__in,
-        ),
-        __out: __rewrap_iter::<*mut Global<Context>, *mut Global<Context>, __unwrap_iter_impl<*mut Global<Context>>>(
+        __in: __rewrap_range::<*mut Global<Context>, _, __unwrap_iter_impl<*mut Global<Context>>>(__first, result.__in),
+        __out: __rewrap_iter::<*mut Global<Context>, _, __unwrap_iter_impl<*mut Global<Context>>>(
             __out_first,
             result.__out,
         ),
@@ -91,9 +71,12 @@ pub unsafe fn __for_each(
     __func: *mut Option<unsafe fn(*mut Environment)>,
     __proj: *mut __identity,
 ) -> reverse_iterator<__wrap_iter<*mut *mut Environment>> {
-    while ne_wrap_iter::<*mut *mut Environment>(__first, __last) {
-        __invoke_fn_ref::<Environment>(*__func, *__invoke_identity::<*mut *mut Environment>(*__proj, __first.deref()));
-        reverse_iterator::<__wrap_iter<*mut *mut Environment>>::inc_2(&raw mut __first);
+    while ne_wrap_iter(__first, __last) {
+        __invoke_fn_ref::<Environment>(
+            *__func,
+            *__invoke::<*mut *mut Environment, _, _, _>(*__proj, __first.deref_2::<*mut *mut Environment, 0>()),
+        );
+        reverse_iterator::inc(&raw mut __first);
     }
     __first
 }
@@ -114,15 +97,24 @@ pub unsafe fn __half_inplace_merge(
     __comp: *mut TestSuiteRunClosure,
 ) {
     while __first1 != __last1 {
-        if eq_wrap_iter::<*mut TestInfo>(__first2, __last2) {
-            algorithm::__move::<*mut *mut TestInfo, __wrap_iter<*mut *mut TestInfo>>(__first1, __last1, __result);
+        if eq_wrap_iter(__first2, __last2) {
+            __move_3::<
+                _,
+                _,
+                _,
+                _,
+                _,
+                _,
+                __unwrap_iter_impl<__wrap_iter<*mut *mut TestInfo>>,
+                __unwrap_iter_impl<*mut *mut TestInfo>,
+            >(__first1, __last1, __result);
             return;
         }
         if TestSuiteRunClosure::call(__comp, *__first2.deref(), *__first1) {
-            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first2);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move_2(__first2);
             __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first2);
         } else {
-            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*mut TestInfo>(__first1);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move(__first1);
             __first1 = __first1.add(1);
         }
         __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __result);
@@ -146,9 +138,7 @@ pub unsafe fn __inplace_merge(
             return;
         }
         if __len1 <= __buff_size || __len2 <= __buff_size {
-            __buffered_inplace_merge::<*mut TestInfo, TestSuiteRunClosure>(
-                __first, __middle, __last, __comp, __len1, __len2, __buff,
-            );
+            __buffered_inplace_merge(__first, __middle, __last, __comp, __len1, __len2, __buff);
             return;
         }
         // shrink [__first, __middle) as much as possible (with no moves), returning if it shrinks to 0
@@ -179,33 +169,28 @@ pub unsafe fn __inplace_merge(
             // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
-            IterOpsClassicAlgPolicy::advance::<__wrap_iter<*mut *mut TestInfo>>(&raw mut m2, len21);
+            IterOpsClassicAlgPolicy::advance(&raw mut m2, len21);
             m1 = __upper_bound(__first, __middle, m2.deref(), __comp, &mut rt::zeroed!(__identity));
-            len11 = IterOpsClassicAlgPolicy::distance::<__wrap_iter<*mut *mut TestInfo>>(__first, m1);
+            len11 = IterOpsClassicAlgPolicy::distance(__first, m1);
         } else {
             if __len1 == 1 {
                 // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
-                IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut *mut TestInfo>>(__first, __middle);
+                IterOpsClassicAlgPolicy::iter_swap_ref(__first, __middle);
                 return;
             }
             // __len1 >= 2, __len2 >= 1
             len11 = __len1 / 2;
             m1 = __first;
-            IterOpsClassicAlgPolicy::advance::<__wrap_iter<*mut *mut TestInfo>>(&raw mut m1, len11);
-            m2 = lower_bound_with_comp::<__wrap_iter<*mut *mut TestInfo>, *mut TestInfo, TestSuiteRunClosure>(
-                __middle,
-                __last,
-                m1.deref(),
-                *__comp,
-            );
-            len21 = IterOpsClassicAlgPolicy::distance::<__wrap_iter<*mut *mut TestInfo>>(__middle, m2);
+            IterOpsClassicAlgPolicy::advance(&raw mut m1, len11);
+            m2 = lower_bound_with_comp(__middle, __last, m1.deref(), *__comp);
+            len21 = IterOpsClassicAlgPolicy::distance(__middle, m2);
         }
         let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
         let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
-        __middle = __rotate::<*mut TestInfo>(m1, __middle, m2).first;
+        __middle = __rotate(m1, __middle, m2).first;
         // __len12 and __len21 now have swapped meanings
         // merge smaller range with recursive call and larger with tail recursion elimination
         if len11.wrapping_add(len21) < len12.wrapping_add(len22) {
@@ -234,8 +219,8 @@ pub unsafe fn __lexicographical_compare_three_way_fast_path(
     __last2: __wrap_iter<*const u16>,
     __comp: *mut Closure,
 ) -> strong_ordering {
-    let len1 = sub_wrap_iter::<u16>(__last1, __first1);
-    let len2 = sub_wrap_iter::<u16>(__last2, __first2);
+    let len1 = sub_wrap_iter(__last1, __first1);
+    let len2 = sub_wrap_iter(__last2, __first2);
     let min_len = len1.min(len2);
     for _ in 0..min_len {
         let c = Closure::call_u16(__comp, *__first1.deref(), *__first2.deref());
@@ -277,8 +262,8 @@ pub unsafe fn __lower_bound_bisecting(
     while __len != 0 {
         let l2 = __half_positive(__len);
         let mut m = __first;
-        IterOpsClassicAlgPolicy::advance::<__wrap_iter<*mut *mut TestInfo>>(&raw mut m, l2);
-        if __invoke_run_closure(__comp, *__invoke_identity::<*mut *mut TestInfo>(*__proj, m.deref()), *__value) {
+        IterOpsClassicAlgPolicy::advance(&raw mut m, l2);
+        if __invoke_run_closure(__comp, *__invoke::<*mut *mut TestInfo, _, _, _>(*__proj, m.deref()), *__value) {
             __first = *__wrap_iter::<*mut *mut TestInfo>::inc(&raw mut m);
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
@@ -296,54 +281,8 @@ pub unsafe fn __lower_bound(
     __comp: *mut TestSuiteRunClosure,
     __proj: *mut __identity,
 ) -> __wrap_iter<*mut *mut TestInfo> {
-    let dist = IterOpsClassicAlgPolicy::distance::<__wrap_iter<*mut *mut TestInfo>>(__first, __last);
+    let dist = IterOpsClassicAlgPolicy::distance(__first, __last);
     __lower_bound_bisecting(__first, __value, dist, __comp, __proj)
-}
-
-#[inline]
-pub unsafe fn __make_heap_instruction_statistics_entry(
-    __first: *mut InstructionStatisticsEntry,
-    __last: *mut InstructionStatisticsEntry,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children = false;
-    // While it would be correct to always assume we have both children, in practice we observed this to be a performance
-    // improvement only for arithmetic types.
-    let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
-    if n > 1 {
-        // start from the first parent, there is no need to consider children
-
-        let mut start = sift_down_n.wrapping_sub(2) / 2;
-        while start >= 0 {
-            __sift_down_instruction_statistics_entry(__first, __comp_ref, sift_down_n, start);
-            start -= 1;
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __make_heap_i32(
-    __first: *mut pair<i32, i32>,
-    __last: *mut pair<i32, i32>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let n: isize = rt::ptr_diff(__last, __first);
-    let assume_both_children = false;
-    // While it would be correct to always assume we have both children, in practice we observed this to be a performance
-    // improvement only for arithmetic types.
-    let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
-    if n > 1 {
-        // start from the first parent, there is no need to consider children
-
-        let mut start = sift_down_n.wrapping_sub(2) / 2;
-        while start >= 0 {
-            __sift_down_i32(__first, __comp_ref, sift_down_n, start);
-            start -= 1;
-        }
-    }
 }
 
 impl __move_impl {
@@ -355,7 +294,7 @@ impl __move_impl {
         mut __result: *mut Global<Context>,
     ) -> __in_out_result<*mut Global<Context>, *mut Global<Context>> {
         while __first != __last {
-            Global::<Context>::assign(__result, IterOpsClassicAlgPolicy::__iter_move::<Global<Context>>(__first));
+            Global::assign(__result, IterOpsClassicAlgPolicy::__iter_move(__first));
             __first = __first.add(1);
             __result = __result.add(1);
         }
@@ -391,17 +330,17 @@ pub unsafe fn __partial_sort_impl_instruction_statistics_entry(
     if __first == __middle {
         return IterOpsClassicAlgPolicy::next::<*mut InstructionStatisticsEntry>(__middle, __last);
     }
-    __make_heap_instruction_statistics_entry(__first, __middle, __comp);
+    __make_heap(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
     let mut i = __middle;
     while i != __last {
         if __comp(*i, *__first) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(i, __first);
+            IterOpsClassicAlgPolicy::iter_swap(i, __first);
             __sift_down_instruction_statistics_entry(__first, __comp, len, 0);
         }
         i = i.add(1);
     }
-    __sort_heap_instruction_statistics_entry(__first, __middle, __comp);
+    __sort_heap_ptr(__first, __middle, __comp);
     i
 }
 
@@ -415,17 +354,17 @@ pub unsafe fn __partial_sort_impl_i32(
     if __first == __middle {
         return IterOpsClassicAlgPolicy::next::<*mut pair<i32, i32>>(__middle, __last);
     }
-    __make_heap_i32(__first, __middle, __comp);
+    __make_heap(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
     let mut i = __middle;
     while i != __last {
         if __comp(pair::<i32, u32>::from_pair_copy(*i), pair::<i32, u32>::from_pair_copy(*__first)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(i, __first);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(i, __first);
             __sift_down_i32(__first, __comp, len, 0);
         }
         i = i.add(1);
     }
-    __sort_heap_i32(__first, __middle, __comp);
+    __sort_heap_pair(__first, __middle, __comp);
     i
 }
 
@@ -439,46 +378,18 @@ pub unsafe fn __partial_sort_impl_fn(
     if __first == __middle {
         return IterOpsClassicAlgPolicy::next::<*mut pair<u32, u32>>(__middle, __last);
     }
-    __make_heap::<pair<u32, u32>, Option<unsafe fn(usize, usize) -> bool>>(__first, __middle, __comp);
+    __make_heap_ref(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
     let mut i = __middle;
     while i != __last {
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*__first)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(i, __first);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(i, __first);
             __sift_down_fn(__first, __comp, len, 0);
         }
         i = i.add(1);
     }
-    __sort_heap_ptr_2::<pair<u32, u32>, Option<unsafe fn(usize, usize) -> bool>>(__first, __middle, __comp);
+    __sort_heap_ref_ptr(__first, __middle, __comp);
     i
-}
-
-#[inline]
-pub unsafe fn __partial_sort_instruction_statistics_entry(
-    __first: *mut InstructionStatisticsEntry,
-    __middle: *mut InstructionStatisticsEntry,
-    __last: *mut InstructionStatisticsEntry,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) -> *mut InstructionStatisticsEntry {
-    if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut InstructionStatisticsEntry>(__middle, __last);
-    }
-    let last_iter = __partial_sort_impl_instruction_statistics_entry(__first, __middle, __last, __comp);
-    last_iter
-}
-
-#[inline]
-pub unsafe fn __partial_sort_i32(
-    __first: *mut pair<i32, i32>,
-    __middle: *mut pair<i32, i32>,
-    __last: *mut pair<i32, i32>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) -> *mut pair<i32, i32> {
-    if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut pair<i32, i32>>(__middle, __last);
-    }
-    let last_iter = __partial_sort_impl_i32(__first, __middle, __last, __comp);
-    last_iter
 }
 
 #[inline]
@@ -488,12 +399,12 @@ pub unsafe fn __partition_impl(
     __pred: *mut Option<unsafe fn(*const string) -> bool>,
     p4: bidirectional_iterator_tag,
 ) -> pair<__wrap_iter<*mut string>, __wrap_iter<*mut string>> {
-    let original_last = IterOpsClassicAlgPolicy::next::<__wrap_iter<*mut string>>(__first, __sentinel);
+    let original_last = IterOpsClassicAlgPolicy::next(__first, __sentinel);
     let mut last = original_last;
     loop {
         loop {
-            if eq_wrap_iter::<string>(__first, last) {
-                return make_pair::<__wrap_iter<*mut string>, __wrap_iter<*mut string>>(__first, original_last);
+            if eq_wrap_iter(__first, last) {
+                return make_pair(__first, original_last);
             }
             if !rt::known(*__pred)(__first.deref()) {
                 break;
@@ -502,14 +413,14 @@ pub unsafe fn __partition_impl(
         }
         loop {
             let p = __wrap_iter::<*mut string>::dec(&raw mut last) as *const __wrap_iter<*mut string>;
-            if eq_wrap_iter::<string>(__first, *p) {
-                return make_pair::<__wrap_iter<*mut string>, __wrap_iter<*mut string>>(__first, original_last);
+            if eq_wrap_iter(__first, *p) {
+                return make_pair(__first, original_last);
             }
             if rt::known(*__pred)(last.deref()) {
                 break;
             }
         }
-        IterOpsClassicAlgPolicy::iter_swap_string_wrap_iter(__first, last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, last);
         __wrap_iter::<*mut string>::inc(&raw mut __first);
     }
 }
@@ -535,56 +446,6 @@ pub unsafe fn partition(
 }
 
 #[inline]
-pub unsafe fn __pop_heap_instruction_statistics_entry(
-    __first: *mut InstructionStatisticsEntry,
-    mut __last: *mut InstructionStatisticsEntry,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-    __len: isize,
-) {
-    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
-    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let __comp_ref = __comp;
-    if __len > 1 {
-        let top = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__first); // create a hole at __first
-        let mut hole = __floyd_sift_down_instruction_statistics_entry(__first, __comp_ref, __len);
-        __last = __last.sub(1);
-        if hole == __last {
-            *hole = top;
-        } else {
-            *hole = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__last);
-            hole = hole.add(1);
-            *__last = top;
-            __sift_up_instruction_statistics_entry(__first, hole, __comp_ref, rt::ptr_diff(hole, __first));
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __pop_heap_i32(
-    __first: *mut pair<i32, i32>,
-    mut __last: *mut pair<i32, i32>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-    __len: isize,
-) {
-    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
-    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
-    let __comp_ref = __comp;
-    if __len > 1 {
-        let mut top = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__first); // create a hole at __first
-        let mut hole = __floyd_sift_down_i32(__first, __comp_ref, __len);
-        __last = __last.sub(1);
-        if hole == __last {
-            pair::<i32, i32>::assign_move(hole, &raw mut top);
-        } else {
-            pair::<i32, i32>::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__last));
-            hole = hole.add(1);
-            pair::<i32, i32>::assign_move(__last, &raw mut top);
-            __sift_up_i32(__first, hole, __comp_ref, rt::ptr_diff(hole, __first));
-        }
-    }
-}
-
-#[inline]
 pub unsafe fn __sift_up_instruction_statistics_entry(
     __first: *mut InstructionStatisticsEntry,
     mut __last: *mut InstructionStatisticsEntry,
@@ -598,9 +459,9 @@ pub unsafe fn __sift_up_instruction_statistics_entry(
         __last = __last.sub(1);
         let p_2 = __last as *const InstructionStatisticsEntry;
         if __comp(*p, *p_2) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__last);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(__last);
             loop {
-                *__last = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(ptr);
+                *__last = *IterOpsClassicAlgPolicy::__iter_move(ptr);
                 __last = ptr;
                 if __len == 0 {
                     break;
@@ -633,9 +494,9 @@ pub unsafe fn __sift_up_i32(
                 __last
             }),
         ) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__last);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(__last);
             loop {
-                pair::<i32, i32>::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(ptr));
+                pair::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
@@ -646,7 +507,7 @@ pub unsafe fn __sift_up_i32(
                     break;
                 }
             }
-            pair::<i32, i32>::assign_move(__last, &raw mut t);
+            pair::assign_move(__last, &raw mut t);
         }
     }
 }
@@ -668,9 +529,9 @@ pub unsafe fn __sift_up_fn(
                 __last
             }),
         ) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(__last);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(__last);
             loop {
-                pair::<u32, u32>::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(ptr));
+                pair::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
@@ -681,7 +542,7 @@ pub unsafe fn __sift_up_fn(
                     break;
                 }
             }
-            pair::<u32, u32>::assign_move(__last, &raw mut t);
+            pair::assign_move(__last, &raw mut t);
         }
     }
 }
@@ -692,12 +553,12 @@ pub unsafe fn remove(
     __last: __wrap_iter<*mut Global<Context>>,
     __value: *const Local<Context>,
 ) -> __wrap_iter<*mut Global<Context>> {
-    __first = find_wrap_iter_2::<Global<Context>, Local<Context>>(__first, __last, __value);
-    if !eq_wrap_iter::<Global<Context>>(__first, __last) {
+    __first = find_wrap_iter_2(__first, __last, __value);
+    if !eq_wrap_iter(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<Global<Context>>(*__wrap_iter::<*mut Global<Context>>::inc(&raw mut i), __last) {
-            if !PersistentBase::<Context>::eq_local(i.deref() as *const PersistentBase<Context>, __value) {
-                Global::<Context>::assign(__first.deref(), i.deref());
+        while !eq_wrap_iter(*__wrap_iter::<*mut Global<Context>>::inc(&raw mut i), __last) {
+            if !PersistentBase::eq_local(i.deref() as *const PersistentBase<Context>, __value) {
+                Global::assign(__first.deref(), i.deref());
                 __wrap_iter::<*mut Global<Context>>::inc(&raw mut __first);
             }
         }
@@ -720,14 +581,14 @@ pub unsafe fn __search_random_access_impl(
     let s = __first1.add(__size1).sub(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
-            if eq_wrap_iter_wrap_iter::<i8>(__first1, s) {
-                IterOpsClassicAlgPolicy::__advance_to::<__wrap_iter<*const i8>>(&raw mut __first1, __last1);
-                return make_pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>(__first1, __first1);
+            if eq_wrap_iter_wrap_iter(__first1, s) {
+                IterOpsClassicAlgPolicy::__advance_to(&raw mut __first1, __last1);
+                return make_pair(__first1, __first1);
             }
-            if __invoke_equal_to(
+            if __invoke_with_3_args::<_, i8, i8, _, _, _>(
                 *__pred,
-                *__invoke_identity::<*const i8>(*__proj1, __first1.deref()),
-                *__invoke_identity::<*mut i8>(*__proj2, __first2),
+                *__invoke::<*const i8, _, _, _>(*__proj1, __first1.deref()),
+                *__invoke::<*mut i8, _, _, _>(*__proj2, __first2),
             ) {
                 break;
             }
@@ -738,13 +599,13 @@ pub unsafe fn __search_random_access_impl(
         loop {
             m2 = m2.add(1);
             if m2 == __last2 {
-                return make_pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>(__first1, __first1.add(__size2));
+                return make_pair(__first1, __first1.add(__size2));
             }
             __wrap_iter::<*const i8>::inc(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
-            if !__invoke_equal_to(
+            if !__invoke_with_3_args::<_, i8, i8, _, _, _>(
                 *__pred,
-                *__invoke_identity::<*const i8>(*__proj1, m1.deref()),
-                *__invoke_identity::<*mut i8>(*__proj2, m2),
+                *__invoke::<*const i8, _, _, _>(*__proj1, m1.deref()),
+                *__invoke::<*mut i8, _, _, _>(*__proj2, m2),
             ) {
                 __wrap_iter::<*const i8>::inc(&raw mut __first1);
                 break;
@@ -765,11 +626,11 @@ pub unsafe fn __search_impl(
 ) -> pair<__wrap_iter<*const i8>, __wrap_iter<*const i8>> {
     let size2: isize = rt::ptr_diff(__last2, __first2);
     if size2 == 0 {
-        return make_pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>(__first1, __first1);
+        return make_pair(__first1, __first1);
     }
-    let size1 = sub_wrap_iter::<i8>(__last1, __first1);
+    let size1 = sub_wrap_iter(__last1, __first1);
     if size1 < size2 {
-        return make_pair::<__wrap_iter<*const i8>, __wrap_iter<*const i8>>(__last1, __last1);
+        return make_pair(__last1, __last1);
     }
     __search_random_access_impl(__first1, __last1, __first2, __last2, __pred, __proj1, __proj2, size1, size2)
 }
@@ -797,11 +658,10 @@ pub unsafe fn __sift_down_instruction_statistics_entry(
         // we are, __start is larger than its largest child
         return;
     }
-    let top = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__first.offset(__start));
+    let top = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        *__first.offset(__start) =
-            *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__first.offset(child));
+        *__first.offset(__start) = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(child));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -851,13 +711,10 @@ pub unsafe fn __sift_down_i32(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__first.offset(__start));
+    let mut top = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair::<i32, i32>::assign_move(
-            __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__first.offset(child)),
-        );
+        pair::assign_move(__first.offset(__start), IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -878,7 +735,7 @@ pub unsafe fn __sift_down_i32(
             break;
         }
     }
-    pair::<i32, i32>::assign_move(__first.offset(__start), &raw mut top);
+    pair::assign_move(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -909,13 +766,10 @@ pub unsafe fn __sift_down_fn(
         // we are, __start is larger than its largest child
         return;
     }
-    let mut top = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(__first.offset(__start));
+    let mut top = *IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair::<u32, u32>::assign_move(
-            __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(__first.offset(child)),
-        );
+        pair::assign_move(__first.offset(__start), IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -936,7 +790,7 @@ pub unsafe fn __sift_down_fn(
             break;
         }
     }
-    pair::<u32, u32>::assign_move(__first.offset(__start), &raw mut top);
+    pair::assign_move(__first.offset(__start), &raw mut top);
 }
 
 #[inline]
@@ -957,7 +811,7 @@ pub unsafe fn __floyd_sift_down_instruction_statistics_entry(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        *hole = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(child_i);
+        *hole = *IterOpsClassicAlgPolicy::__iter_move(child_i);
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -986,7 +840,7 @@ pub unsafe fn __floyd_sift_down_i32(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair::<i32, i32>::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(child_i));
+        pair::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1015,7 +869,7 @@ pub unsafe fn __floyd_sift_down_fn(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair::<u32, u32>::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(child_i));
+        pair::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1040,24 +894,24 @@ pub unsafe fn __sort3_instruction_statistics_entry(
             // x <= y && y > z
             return false;
         }
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__y, __z); // x <= z && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__y, __z); // x <= z && y < z
         // if x > y
         if __c(*__y, *__x) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x, __y); // x < y && y <= z
+            IterOpsClassicAlgPolicy::iter_swap(__x, __y); // x < y && y <= z
         }
         // x <= y && y < z
         return true;
     }
     // x > y, if y > z
     if __c(*__z, *__y) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x, __z); // x < y && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__x, __z); // x < y && y < z
         return true;
     }
-    IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x, __y); // x > y && y <= z
+    IterOpsClassicAlgPolicy::iter_swap(__x, __y); // x > y && y <= z
     // x < y && x <= z
     // if y > z
     if __c(*__z, *__y) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__y, __z); // x <= y && y < z
+        IterOpsClassicAlgPolicy::iter_swap(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1077,24 +931,24 @@ pub unsafe fn __sort3_i32(
             // x <= y && y > z
             return false;
         }
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__y, __z); // x <= z && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__y, __z); // x <= z && y < z
         // if x > y
         if __c(pair::<i32, u32>::from_pair_copy(*__y), pair::<i32, u32>::from_pair_copy(*__x)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x, __y); // x < y && y <= z
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __y); // x < y && y <= z
         }
         // x <= y && y < z
         return true;
     }
     // x > y, if y > z
     if __c(pair::<i32, u32>::from_pair_copy(*__z), pair::<i32, u32>::from_pair_copy(*__y)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x, __z); // x < y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __z); // x < y && y < z
         return true;
     }
-    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x, __y); // x > y && y <= z
+    IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __y); // x > y && y <= z
     // x < y && x <= z
     // if y > z
     if __c(pair::<i32, u32>::from_pair_copy(*__z), pair::<i32, u32>::from_pair_copy(*__y)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__y, __z); // x <= y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1114,24 +968,24 @@ pub unsafe fn __sort3_fn(
             // x <= y && y > z
             return false;
         }
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__y, __z); // x <= z && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__y, __z); // x <= z && y < z
         // if x > y
         if rt::known(*__c)(rt::same_bytes(*__y), rt::same_bytes(*__x)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x, __y); // x < y && y <= z
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __y); // x < y && y <= z
         }
         // x <= y && y < z
         return true;
     }
     // x > y, if y > z
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x, __z); // x < y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __z); // x < y && y < z
         return true;
     }
-    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x, __y); // x > y && y <= z
+    IterOpsClassicAlgPolicy::iter_swap_ptr(__x, __y); // x > y && y <= z
     // x < y && x <= z
     // if y > z
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__y, __z); // x <= y && y < z
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1146,11 +1000,11 @@ pub unsafe fn __sort4_instruction_statistics_entry(
 ) {
     __sort3_instruction_statistics_entry(__x1, __x2, __x3, __c);
     if __c(*__x4, *__x3) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x3, __x4);
+        IterOpsClassicAlgPolicy::iter_swap(__x3, __x4);
         if __c(*__x3, *__x2) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x2, __x3);
+            IterOpsClassicAlgPolicy::iter_swap(__x2, __x3);
             if __c(*__x2, *__x1) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x1, __x2);
+                IterOpsClassicAlgPolicy::iter_swap(__x1, __x2);
             }
         }
     }
@@ -1166,11 +1020,11 @@ pub unsafe fn __sort4_i32(
 ) {
     __sort3_i32(__x1, __x2, __x3, __c);
     if __c(pair::<i32, u32>::from_pair_copy(*__x4), pair::<i32, u32>::from_pair_copy(*__x3)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x3, __x4);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x3, __x4);
         if __c(pair::<i32, u32>::from_pair_copy(*__x3), pair::<i32, u32>::from_pair_copy(*__x2)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x2, __x3);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x2, __x3);
             if __c(pair::<i32, u32>::from_pair_copy(*__x2), pair::<i32, u32>::from_pair_copy(*__x1)) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x1, __x2);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__x1, __x2);
             }
         }
     }
@@ -1186,11 +1040,11 @@ pub unsafe fn __sort4_fn(
 ) {
     __sort3_fn(__x1, __x2, __x3, __c);
     if rt::known(*__c)(rt::same_bytes(*__x4), rt::same_bytes(*__x3)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x3, __x4);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x3, __x4);
         if rt::known(*__c)(rt::same_bytes(*__x3), rt::same_bytes(*__x2)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x2, __x3);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x2, __x3);
             if rt::known(*__c)(rt::same_bytes(*__x2), rt::same_bytes(*__x1)) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x1, __x2);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__x1, __x2);
             }
         }
     }
@@ -1207,13 +1061,13 @@ pub unsafe fn __sort5_instruction_statistics_entry(
 ) {
     __sort4_instruction_statistics_entry(__x1, __x2, __x3, __x4, __comp);
     if __comp(*__x5, *__x4) {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x4, __x5);
+        IterOpsClassicAlgPolicy::iter_swap(__x4, __x5);
         if __comp(*__x4, *__x3) {
-            IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x3, __x4);
+            IterOpsClassicAlgPolicy::iter_swap(__x3, __x4);
             if __comp(*__x3, *__x2) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x2, __x3);
+                IterOpsClassicAlgPolicy::iter_swap(__x2, __x3);
                 if __comp(*__x2, *__x1) {
-                    IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__x1, __x2);
+                    IterOpsClassicAlgPolicy::iter_swap(__x1, __x2);
                 }
             }
         }
@@ -1231,13 +1085,13 @@ pub unsafe fn __sort5_i32(
 ) {
     __sort4_i32(__x1, __x2, __x3, __x4, __comp);
     if __comp(pair::<i32, u32>::from_pair_copy(*__x5), pair::<i32, u32>::from_pair_copy(*__x4)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x4, __x5);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x4, __x5);
         if __comp(pair::<i32, u32>::from_pair_copy(*__x4), pair::<i32, u32>::from_pair_copy(*__x3)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x3, __x4);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x3, __x4);
             if __comp(pair::<i32, u32>::from_pair_copy(*__x3), pair::<i32, u32>::from_pair_copy(*__x2)) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x2, __x3);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__x2, __x3);
                 if __comp(pair::<i32, u32>::from_pair_copy(*__x2), pair::<i32, u32>::from_pair_copy(*__x1)) {
-                    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__x1, __x2);
+                    IterOpsClassicAlgPolicy::iter_swap_ptr(__x1, __x2);
                 }
             }
         }
@@ -1255,13 +1109,13 @@ pub unsafe fn __sort5_fn(
 ) {
     __sort4_fn(__x1, __x2, __x3, __x4, __comp);
     if rt::known(*__comp)(rt::same_bytes(*__x5), rt::same_bytes(*__x4)) {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x4, __x5);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__x4, __x5);
         if rt::known(*__comp)(rt::same_bytes(*__x4), rt::same_bytes(*__x3)) {
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x3, __x4);
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__x3, __x4);
             if rt::known(*__comp)(rt::same_bytes(*__x3), rt::same_bytes(*__x2)) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x2, __x3);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__x2, __x3);
                 if rt::known(*__comp)(rt::same_bytes(*__x2), rt::same_bytes(*__x1)) {
-                    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__x1, __x2);
+                    IterOpsClassicAlgPolicy::iter_swap_ptr(__x1, __x2);
                 }
             }
         }
@@ -1275,22 +1129,22 @@ pub unsafe fn __insertion_sort_run_closure(
     __last: __wrap_iter<*mut *mut TestInfo>,
     __comp: *mut TestSuiteRunClosure,
 ) {
-    if eq_wrap_iter::<*mut TestInfo>(__first, __last) {
+    if eq_wrap_iter(__first, __last) {
         return;
     }
     let mut i = __first;
     __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut i);
-    while !eq_wrap_iter::<*mut TestInfo>(i, __last) {
+    while !eq_wrap_iter(i, __last) {
         let mut j = i;
         __wrap_iter::<*mut *mut TestInfo>::dec(&raw mut j);
         if TestSuiteRunClosure::call(__comp, *i.deref(), *j.deref()) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move_2(i);
             let mut k = j;
             j = i;
             loop {
-                *j.deref() = *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(k);
+                *j.deref() = *IterOpsClassicAlgPolicy::__iter_move_2(k);
                 j = k;
-                if !(!eq_wrap_iter::<*mut TestInfo>(j, __first)
+                if !(!eq_wrap_iter(j, __first)
                     && TestSuiteRunClosure::call(
                         __comp,
                         t,
@@ -1320,11 +1174,11 @@ pub unsafe fn __insertion_sort_instruction_statistics_entry(
         let mut j = i;
         j = j.sub(1);
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
@@ -1354,11 +1208,11 @@ pub unsafe fn __insertion_sort_i32(
         let mut j = i;
         j = j.sub(1);
         if __comp(pair::<i32, u32>::from_pair_copy(*i), pair::<i32, u32>::from_pair_copy(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<i32, i32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && __comp(
@@ -1372,7 +1226,7 @@ pub unsafe fn __insertion_sort_i32(
                     break;
                 }
             }
-            pair::<i32, i32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1392,11 +1246,11 @@ pub unsafe fn __insertion_sort_fn(
         let mut j = i;
         j = j.sub(1);
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<u32, u32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && rt::known(*__comp)(
@@ -1410,7 +1264,7 @@ pub unsafe fn __insertion_sort_fn(
                     break;
                 }
             }
-            pair::<u32, u32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1434,11 +1288,11 @@ pub unsafe fn __insertion_sort_unguarded_instruction_statistics_entry(
     while i != __last {
         let mut j = i.sub(1);
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
@@ -1466,11 +1320,11 @@ pub unsafe fn __insertion_sort_unguarded_i32(
     while i != __last {
         let mut j = i.sub(1);
         if __comp(pair::<i32, u32>::from_pair_copy(*i), pair::<i32, u32>::from_pair_copy(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<i32, i32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 if !__comp(
@@ -1483,7 +1337,7 @@ pub unsafe fn __insertion_sort_unguarded_i32(
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            pair::<i32, i32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1502,11 +1356,11 @@ pub unsafe fn __insertion_sort_unguarded_fn(
     while i != __last {
         let mut j = i.sub(1);
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<u32, u32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 if !rt::known(*__comp)(
@@ -1519,7 +1373,7 @@ pub unsafe fn __insertion_sort_unguarded_fn(
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            pair::<u32, u32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
         }
         i = i.add(1);
     }
@@ -1537,7 +1391,7 @@ pub unsafe fn __insertion_sort_incomplete_instruction_statistics_entry(
             let p = __last as *const InstructionStatisticsEntry;
             let p_2 = __first as *const InstructionStatisticsEntry;
             if __comp(*p, *p_2) {
-                IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap(__first, __last);
             }
             return true;
         }
@@ -1589,11 +1443,11 @@ pub unsafe fn __insertion_sort_incomplete_instruction_statistics_entry(
     let mut i = j.add(1);
     while i != __last {
         if __comp(*i, *j) {
-            let t = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(i);
+            let t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                *j = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(k);
+                *j = *IterOpsClassicAlgPolicy::__iter_move(k);
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
@@ -1626,7 +1480,7 @@ pub unsafe fn __insertion_sort_incomplete_i32(
         2 => {
             __last = __last.sub(1);
             if __comp(pair::<i32, u32>::from_pair_copy(*__last), pair::<i32, u32>::from_pair_copy(*__first)) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
             }
             return true;
         }
@@ -1678,11 +1532,11 @@ pub unsafe fn __insertion_sort_incomplete_i32(
     let mut i = j.add(1);
     while i != __last {
         if __comp(pair::<i32, u32>::from_pair_copy(*i), pair::<i32, u32>::from_pair_copy(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<i32, i32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && __comp(
@@ -1696,7 +1550,7 @@ pub unsafe fn __insertion_sort_incomplete_i32(
                     break;
                 }
             }
-            pair::<i32, i32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1724,7 +1578,7 @@ pub unsafe fn __insertion_sort_incomplete_fn(
                 }),
                 rt::same_bytes(*__first),
             ) {
-                IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
             }
             return true;
         }
@@ -1776,11 +1630,11 @@ pub unsafe fn __insertion_sort_incomplete_fn(
     let mut i = j.add(1);
     while i != __last {
         if rt::known(*__comp)(rt::same_bytes(*i), rt::same_bytes(*j)) {
-            let mut t = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(i);
+            let mut t = *IterOpsClassicAlgPolicy::__iter_move(i);
             let mut k = j;
             j = i;
             loop {
-                pair::<u32, u32>::assign_move(j, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(k));
+                pair::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
                     && rt::known(*__comp)(
@@ -1794,7 +1648,7 @@ pub unsafe fn __insertion_sort_incomplete_fn(
                     break;
                 }
             }
-            pair::<u32, u32>::assign_move(j, &raw mut t);
+            pair::assign_move(j, &raw mut t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1819,7 +1673,7 @@ pub unsafe fn __partition_with_equals_on_right_i32(
 ) -> pair<*mut pair<i32, i32>, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__first);
+    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1859,7 +1713,7 @@ pub unsafe fn __partition_with_equals_on_right_i32(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1878,10 +1732,10 @@ pub unsafe fn __partition_with_equals_on_right_i32(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<i32, i32>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(pivot_pos));
+        pair::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::<i32, i32>::assign_move(pivot_pos, &raw mut pivot);
-    make_pair::<*mut pair<i32, i32>, bool>(pivot_pos, already_partitioned)
+    pair::assign_move(pivot_pos, &raw mut pivot);
+    make_pair(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_u32(
@@ -1891,7 +1745,7 @@ pub unsafe fn __partition_with_equals_on_right_u32(
 ) -> pair<*mut pair<u32, u32>, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(__first);
+    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1931,7 +1785,7 @@ pub unsafe fn __partition_with_equals_on_right_u32(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -1950,10 +1804,10 @@ pub unsafe fn __partition_with_equals_on_right_u32(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<u32, u32>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(pivot_pos));
+        pair::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::<u32, u32>::assign_move(pivot_pos, &raw mut pivot);
-    make_pair::<*mut pair<u32, u32>, bool>(pivot_pos, already_partitioned)
+    pair::assign_move(pivot_pos, &raw mut pivot);
+    make_pair(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_instruction_statistics_entry(
@@ -1963,7 +1817,7 @@ pub unsafe fn __partition_with_equals_on_right_instruction_statistics_entry(
 ) -> pair<*mut InstructionStatisticsEntry, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let pivot = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__first);
+    let pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -2000,7 +1854,7 @@ pub unsafe fn __partition_with_equals_on_right_instruction_statistics_entry(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2019,10 +1873,10 @@ pub unsafe fn __partition_with_equals_on_right_instruction_statistics_entry(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(pivot_pos);
+        *begin = *IterOpsClassicAlgPolicy::__iter_move(pivot_pos);
     }
     *pivot_pos = pivot;
-    make_pair::<*mut InstructionStatisticsEntry, bool>(pivot_pos, already_partitioned)
+    make_pair(pivot_pos, already_partitioned)
 }
 
 /// Similar to the above function.  Elements equivalent to the pivot are put to
@@ -2034,7 +1888,7 @@ pub unsafe fn __partition_with_equals_on_left_i32(
 ) -> *mut pair<i32, i32> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(__first);
+    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     if __comp(pair::<i32, u32>::from_pair_copy(pivot), pair::<i32, u32>::from_pair_copy(*__last.sub(1))) {
         // Guarded.
         loop {
@@ -2064,7 +1918,7 @@ pub unsafe fn __partition_with_equals_on_left_i32(
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2082,9 +1936,9 @@ pub unsafe fn __partition_with_equals_on_left_i32(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<i32, i32>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<pair<i32, i32>>(pivot_pos));
+        pair::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::<i32, i32>::assign_move(pivot_pos, &raw mut pivot);
+    pair::assign_move(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -2095,7 +1949,7 @@ pub unsafe fn __partition_with_equals_on_left_u32(
 ) -> *mut pair<u32, u32> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(__first);
+    let mut pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     if rt::known(*__comp)(rt::same_bytes(pivot), rt::same_bytes(*__last.sub(1))) {
         // Guarded.
         loop {
@@ -2125,7 +1979,7 @@ pub unsafe fn __partition_with_equals_on_left_u32(
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2143,9 +1997,9 @@ pub unsafe fn __partition_with_equals_on_left_u32(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<u32, u32>::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move::<pair<u32, u32>>(pivot_pos));
+        pair::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::<u32, u32>::assign_move(pivot_pos, &raw mut pivot);
+    pair::assign_move(pivot_pos, &raw mut pivot);
     __first
 }
 
@@ -2156,7 +2010,7 @@ pub unsafe fn __partition_with_equals_on_left_instruction_statistics_entry(
 ) -> *mut InstructionStatisticsEntry {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    let pivot = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(__first);
+    let pivot = *IterOpsClassicAlgPolicy::__iter_move(__first);
     if __comp(pivot, *__last.sub(1)) {
         // Guarded.
         loop {
@@ -2186,7 +2040,7 @@ pub unsafe fn __partition_with_equals_on_left_instruction_statistics_entry(
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
             rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -2204,7 +2058,7 @@ pub unsafe fn __partition_with_equals_on_left_instruction_statistics_entry(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        *begin = *IterOpsClassicAlgPolicy::__iter_move::<InstructionStatisticsEntry>(pivot_pos);
+        *begin = *IterOpsClassicAlgPolicy::__iter_move(pivot_pos);
     }
     *pivot_pos = pivot;
     __first
@@ -2237,7 +2091,7 @@ pub unsafe fn __introsort_instruction_statistics_entry(
                 let p = __last as *const InstructionStatisticsEntry;
                 let p_2 = __first as *const InstructionStatisticsEntry;
                 if __comp(*p, *p_2) {
-                    IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap(__first, __last);
                 }
                 return;
             }
@@ -2293,7 +2147,7 @@ pub unsafe fn __introsort_instruction_statistics_entry(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            __partial_sort_instruction_statistics_entry(__first, __last, __last, __comp);
+            __partial_sort(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -2310,7 +2164,7 @@ pub unsafe fn __introsort_instruction_statistics_entry(
                 __first.offset(half_len + 1),
                 __comp,
             );
-            IterOpsClassicAlgPolicy::iter_swap::<*mut InstructionStatisticsEntry>(__first, __first.offset(half_len));
+            IterOpsClassicAlgPolicy::iter_swap(__first, __first.offset(half_len));
         } else {
             __sort3_instruction_statistics_entry(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -2371,7 +2225,7 @@ pub unsafe fn __introsort_i32(
             2 => {
                 __last = __last.sub(1);
                 if __comp(pair::<i32, u32>::from_pair_copy(*__last), pair::<i32, u32>::from_pair_copy(*__first)) {
-                    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
                 }
                 return;
             }
@@ -2427,7 +2281,7 @@ pub unsafe fn __introsort_i32(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            __partial_sort_i32(__first, __last, __last, __comp);
+            __partial_sort(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -2439,7 +2293,7 @@ pub unsafe fn __introsort_i32(
             __sort3_i32(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
             __sort3_i32(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
             __sort3_i32(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<i32, i32>, i32, i32>(__first, __first.offset(half_len));
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __first.offset(half_len));
         } else {
             __sort3_i32(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -2507,7 +2361,7 @@ pub unsafe fn __introsort_fn(
                     }),
                     rt::same_bytes(*__first),
                 ) {
-                    IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__first, __last);
+                    IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __last);
                 }
                 return;
             }
@@ -2563,7 +2417,7 @@ pub unsafe fn __introsort_fn(
         }
         if __depth == 0 {
             // Fallback to heap sort as Introsort suggests.
-            __partial_sort::<pair<u32, u32>, Option<unsafe fn(usize, usize) -> bool>>(__first, __last, __last, __comp);
+            __partial_sort_ref_classic_alg_policy_ptr(__first, __last, __last, __comp);
             return;
         }
         __depth = __depth.wrapping_sub(1);
@@ -2575,7 +2429,7 @@ pub unsafe fn __introsort_fn(
             __sort3_fn(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
             __sort3_fn(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
             __sort3_fn(__first.offset(half_len - 1), __first.offset(half_len), __first.offset(half_len + 1), __comp);
-            IterOpsClassicAlgPolicy::iter_swap_ptr::<pair<u32, u32>, u32, u32>(__first, __first.offset(half_len));
+            IterOpsClassicAlgPolicy::iter_swap_ptr(__first, __first.offset(half_len));
         } else {
             __sort3_fn(__first.offset(half_len), __first, __last.sub(1), __comp);
         }
@@ -2618,151 +2472,24 @@ pub unsafe fn __introsort_fn(
     }
 }
 
-#[inline]
-pub unsafe fn __sort_dispatch_i32(
-    __first: *mut pair<i32, i32>,
-    __last: *mut pair<i32, i32>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) {
-    // log(0) is undefined, so don't try computing the depth
-    if __first == __last {
-        return;
-    }
-    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like(rt::ptr_diff(__last, __first)))) as isize;
-    // Only use bitset partitioning for arithmetic types.  We should also check
-    // that the default comparator is in use so that we are sure that there are no
-    // branches in the comparator.
-    __introsort_i32(__first, __last, __comp, depth_limit, true);
-}
-
-#[inline]
-pub unsafe fn __sort_dispatch_instruction_statistics_entry(
-    __first: *mut InstructionStatisticsEntry,
-    __last: *mut InstructionStatisticsEntry,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) {
-    // log(0) is undefined, so don't try computing the depth
-    if __first == __last {
-        return;
-    }
-    let depth_limit = 2usize.wrapping_mul(__bit_log2(__to_unsigned_like(rt::ptr_diff(__last, __first)))) as isize;
-    // Only use bitset partitioning for arithmetic types.  We should also check
-    // that the default comparator is in use so that we are sure that there are no
-    // branches in the comparator.
-    __introsort_instruction_statistics_entry(__first, __last, __comp, depth_limit, true);
-}
-
-#[inline]
-pub unsafe fn __sort_impl_i32(
-    __first: __wrap_iter<*mut pair<i32, i32>>,
-    __last: __wrap_iter<*mut pair<i32, i32>>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) {
-    __sort_dispatch_i32(
-        __unwrap_iter_2::<
-            __wrap_iter<*mut pair<i32, i32>>,
-            *mut pair<i32, i32>,
-            __unwrap_iter_impl<__wrap_iter<*mut pair<i32, i32>>>,
-        >(__first),
-        __unwrap_iter_2::<
-            __wrap_iter<*mut pair<i32, i32>>,
-            *mut pair<i32, i32>,
-            __unwrap_iter_impl<__wrap_iter<*mut pair<i32, i32>>>,
-        >(__last),
-        __comp,
-    );
-}
-
-#[inline]
-pub unsafe fn __sort_impl_instruction_statistics_entry(
-    __first: __wrap_iter<*mut InstructionStatisticsEntry>,
-    __last: __wrap_iter<*mut InstructionStatisticsEntry>,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) {
-    __sort_dispatch_instruction_statistics_entry(
-        __unwrap_iter_2::<
-            __wrap_iter<*mut InstructionStatisticsEntry>,
-            *mut InstructionStatisticsEntry,
-            __unwrap_iter_impl<__wrap_iter<*mut InstructionStatisticsEntry>>,
-        >(__first),
-        __unwrap_iter_2::<
-            __wrap_iter<*mut InstructionStatisticsEntry>,
-            *mut InstructionStatisticsEntry,
-            __unwrap_iter_impl<__wrap_iter<*mut InstructionStatisticsEntry>>,
-        >(__last),
-        __comp,
-    );
-}
-
-#[inline]
-pub unsafe fn sort_i32(
-    __first: __wrap_iter<*mut pair<i32, i32>>,
-    __last: __wrap_iter<*mut pair<i32, i32>>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) {
-    __sort_impl_i32(__first, __last, __comp);
-}
-
-#[inline]
-pub unsafe fn sort_instruction_statistics_entry(
-    __first: __wrap_iter<*mut InstructionStatisticsEntry>,
-    __last: __wrap_iter<*mut InstructionStatisticsEntry>,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) {
-    __sort_impl_instruction_statistics_entry(__first, __last, __comp);
-}
-
-#[inline]
-pub unsafe fn __sort_heap_instruction_statistics_entry(
-    __first: *mut InstructionStatisticsEntry,
-    mut __last: *mut InstructionStatisticsEntry,
-    __comp: impl Fn(InstructionStatisticsEntry, InstructionStatisticsEntry) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let mut n: isize = rt::ptr_diff(__last, __first);
-    while n > 1 {
-        __pop_heap_instruction_statistics_entry(__first, __last, __comp_ref, n);
-        __last = __last.sub(1);
-        n -= 1;
-    }
-}
-
-#[inline]
-pub unsafe fn __sort_heap_i32(
-    __first: *mut pair<i32, i32>,
-    mut __last: *mut pair<i32, i32>,
-    __comp: impl Fn(pair<i32, u32>, pair<i32, u32>) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let mut n: isize = rt::ptr_diff(__last, __first);
-    while n > 1 {
-        __pop_heap_i32(__first, __last, __comp_ref, n);
-        __last = __last.sub(1);
-        n -= 1;
-    }
-}
-
 pub unsafe fn __insertion_sort_move(
     mut __first1: __wrap_iter<*mut *mut TestInfo>,
     __last1: __wrap_iter<*mut *mut TestInfo>,
     __first2: *mut *mut TestInfo,
     __comp: *mut TestSuiteRunClosure,
 ) {
-    if !eq_wrap_iter::<*mut TestInfo>(__first1, __last1) {
+    if !eq_wrap_iter(__first1, __last1) {
         let mut d = __destruct_n::new_2(0);
-        rt::scoped!(
-            unique_ptr_2<*mut TestInfo, *mut __destruct_n>,
-            h = <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::with_p(__first2, &raw mut d)
-        );
+        rt::scoped!(unique_ptr_2<*mut TestInfo, *mut __destruct_n>, h = unique_ptr_2::with_ptr(__first2, &raw mut d));
         let mut last2 = __first2;
-        __construct_at::<*mut TestInfo>(last2, *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1));
+        __construct_at_with_arg::<*mut TestInfo>(last2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
         last2 = last2.add(1);
-        while !eq_wrap_iter::<*mut TestInfo>(*__wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first1), __last1) {
+        while !eq_wrap_iter(*__wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first1), __last1) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
             if TestSuiteRunClosure::call(__comp, *__first1.deref(), *i2) {
-                __construct_at::<*mut TestInfo>(j2, *i2);
+                __construct_at_with_arg(j2, *i2);
                 j2 = j2.sub(1);
                 while i2 != __first2
                     && TestSuiteRunClosure::call(__comp, *__first1.deref(), *{
@@ -2773,13 +2500,13 @@ pub unsafe fn __insertion_sort_move(
                     *j2 = *i2;
                     j2 = j2.sub(1);
                 }
-                *j2 = *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1);
+                *j2 = *IterOpsClassicAlgPolicy::__iter_move_2(__first1);
             } else {
-                __construct_at::<*mut TestInfo>(j2, *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1));
+                __construct_at_with_arg::<*mut TestInfo>(j2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             }
             last2 = last2.add(1);
         }
-        <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::release(&raw mut h);
+        unique_ptr_2::release(&raw mut h);
     }
 }
 
@@ -2792,46 +2519,31 @@ pub unsafe fn __merge_move_construct(
     __comp: *mut TestSuiteRunClosure,
 ) {
     let mut d = __destruct_n::new_2(0);
-    rt::scoped!(
-        unique_ptr_2<*mut TestInfo, *mut __destruct_n>,
-        h = <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::with_p(__result, &raw mut d)
-    );
+    rt::scoped!(unique_ptr_2<*mut TestInfo, *mut __destruct_n>, h = unique_ptr_2::with_ptr(__result, &raw mut d));
     loop {
-        if eq_wrap_iter::<*mut TestInfo>(__first1, __last1) {
-            while !eq_wrap_iter::<*mut TestInfo>(__first2, __last2) {
-                __construct_at::<*mut TestInfo>(
-                    __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first2),
-                );
+        if eq_wrap_iter(__first1, __last1) {
+            while !eq_wrap_iter(__first2, __last2) {
+                __construct_at_with_arg::<*mut TestInfo>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first2));
                 __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first2);
                 __result = __result.add(1);
             }
-            <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::release(&raw mut h);
+            unique_ptr_2::release(&raw mut h);
             return;
         }
-        if eq_wrap_iter::<*mut TestInfo>(__first2, __last2) {
-            while !eq_wrap_iter::<*mut TestInfo>(__first1, __last1) {
-                __construct_at::<*mut TestInfo>(
-                    __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1),
-                );
+        if eq_wrap_iter(__first2, __last2) {
+            while !eq_wrap_iter(__first1, __last1) {
+                __construct_at_with_arg::<*mut TestInfo>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
                 __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first1);
                 __result = __result.add(1);
             }
-            <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::release(&raw mut h);
+            unique_ptr_2::release(&raw mut h);
             return;
         }
         if TestSuiteRunClosure::call(__comp, *__first2.deref(), *__first1.deref()) {
-            __construct_at::<*mut TestInfo>(
-                __result,
-                *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first2),
-            );
+            __construct_at_with_arg::<*mut TestInfo>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first2));
             __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first2);
         } else {
-            __construct_at::<*mut TestInfo>(
-                __result,
-                *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1),
-            );
+            __construct_at_with_arg::<*mut TestInfo>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __first1);
         }
         __result = __result.add(1);
@@ -2849,23 +2561,23 @@ pub unsafe fn __merge_move_assign(
     while __first1 != __last1 {
         if __first2 == __last2 {
             while __first1 != __last1 {
-                *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*mut TestInfo>(__first1);
+                *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move(__first1);
                 __first1 = __first1.add(1);
                 __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __result);
             }
             return;
         }
         if TestSuiteRunClosure::call(__comp, *__first2, *__first1) {
-            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*mut TestInfo>(__first2);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move(__first2);
             __first2 = __first2.add(1);
         } else {
-            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*mut TestInfo>(__first1);
+            *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move(__first1);
             __first1 = __first1.add(1);
         }
         __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __result);
     }
     while __first2 != __last2 {
-        *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move::<*mut TestInfo>(__first2);
+        *__result.deref() = *IterOpsClassicAlgPolicy::__iter_move(__first2);
         __first2 = __first2.add(1);
         __wrap_iter::<*mut *mut TestInfo>::inc(&raw mut __result);
     }
@@ -2881,44 +2593,29 @@ pub unsafe fn __stable_sort_move(
     match __len {
         0 => return,
         1 => {
-            __construct_at::<*mut TestInfo>(
-                __first2,
-                *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1),
-            );
+            __construct_at_with_arg::<*mut TestInfo>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             return;
         }
         2 => {
             let mut d = __destruct_n::new_2(0);
             rt::scoped!(
                 unique_ptr_2<*mut TestInfo, *mut __destruct_n>,
-                h2 = <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::with_p(__first2, &raw mut d)
+                h2 = unique_ptr_2::with_ptr(__first2, &raw mut d)
             );
             if TestSuiteRunClosure::call(
                 __comp,
                 *(*__wrap_iter::<*mut *mut TestInfo>::dec(&raw mut __last1)).deref(),
                 *__first1.deref(),
             ) {
-                __construct_at::<*mut TestInfo>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__last1),
-                );
+                __construct_at_with_arg::<*mut TestInfo>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
                 __first2 = __first2.add(1);
-                __construct_at::<*mut TestInfo>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1),
-                );
+                __construct_at_with_arg::<*mut TestInfo>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             } else {
-                __construct_at::<*mut TestInfo>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__first1),
-                );
+                __construct_at_with_arg::<*mut TestInfo>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
                 __first2 = __first2.add(1);
-                __construct_at::<*mut TestInfo>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2::<*mut TestInfo>(__last1),
-                );
+                __construct_at_with_arg::<*mut TestInfo>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
             }
-            <unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::release(&raw mut h2);
+            unique_ptr_2::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -2950,7 +2647,7 @@ pub unsafe fn __stable_sort(
                 *(*__wrap_iter::<*mut *mut TestInfo>::dec(&raw mut __last)).deref(),
                 *__first.deref(),
             ) {
-                IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut *mut TestInfo>>(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap_ref(__first, __last);
             }
             return;
         }
@@ -2964,7 +2661,7 @@ pub unsafe fn __stable_sort(
     let m = __first.add(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::new_2(0);
-        let _h2 = rt::scoped(<unique_ptr_2<*mut TestInfo, *mut __destruct_n>>::with_p(__buff, &raw mut d));
+        let _h2 = rt::scoped(unique_ptr_2::with_ptr(__buff, &raw mut d));
         __stable_sort_move(__first, m, __comp, l2, __buff);
         __stable_sort_move(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -2988,11 +2685,11 @@ pub unsafe fn __upper_bound(
     __comp: *mut TestSuiteRunClosure,
     __proj: *mut __identity,
 ) -> __wrap_iter<*mut *mut TestInfo> {
-    let mut len = IterOpsClassicAlgPolicy::distance::<__wrap_iter<*mut *mut TestInfo>>(__first, __last);
+    let mut len = IterOpsClassicAlgPolicy::distance(__first, __last);
     while len != 0 {
         let half_len = __half_positive(len);
-        let mut mid = IterOpsClassicAlgPolicy::next_mut::<__wrap_iter<*mut *mut TestInfo>>(__first, half_len);
-        if __invoke_run_closure(__comp, *__value, *__invoke_identity::<*mut *mut TestInfo>(*__proj, mid.deref())) {
+        let mut mid = IterOpsClassicAlgPolicy::next_mut(__first, half_len);
+        if __invoke_run_closure(__comp, *__value, *__invoke::<*mut *mut TestInfo, _, _, _>(*__proj, mid.deref())) {
             len = half_len;
         } else {
             __first = *__wrap_iter::<*mut *mut TestInfo>::inc(&raw mut mid);

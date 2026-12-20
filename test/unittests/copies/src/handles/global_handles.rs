@@ -17,9 +17,6 @@ impl GlobalHandles {
     #[inline]
     pub unsafe fn create_heap_object(this: *mut Self, value: TaggedHeapObject) -> Handle<HeapObject> {
         // The compiler should only pick this method if T is not Object.
-        cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(Self::create_object(
-            this,
-            TaggedObject::from_tagged_impl(value.base),
-        ))
+        cast::<HeapObject, Object, _, _>(Self::create_object(this, TaggedObject::from_tagged_impl(value.base)))
     }
 }

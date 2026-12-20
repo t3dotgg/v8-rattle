@@ -242,15 +242,19 @@ impl DateToken {
     pub unsafe fn length(this: *mut Self) -> i32 { (*this).length }
 
     #[inline]
+    // DCHECK(is_number());
     pub unsafe fn number(this: *mut Self) -> i32 { (*this).value }
 
     #[inline]
+    // DCHECK(is_keyword());
     pub unsafe fn keyword_type(this: *mut Self) -> KeywordType { KeywordType::from_raw((*this).tag as u32) }
 
     #[inline]
+    // DCHECK(is_keyword());
     pub unsafe fn keyword_value(this: *mut Self) -> i32 { (*this).value }
 
     #[inline]
+    // DCHECK(is_symbol());
     pub unsafe fn symbol(this: *mut Self) -> i8 { (*this).value as i8 }
 
     #[inline]
@@ -272,6 +276,7 @@ impl DateToken {
     }
 
     #[inline]
+    // DCHECK(is_ascii_sign());
     pub unsafe fn ascii_sign(this: *mut Self) -> i32 { 44i32.wrapping_sub((*this).value) }
 
     #[inline]
@@ -354,13 +359,13 @@ impl<Char: Copy> DateStringTokenizer<Char> {
     where
         InputReader<Char>: Next,
     {
-        let pre_pos = InputReader::<Char>::position((*this).in_);
-        if InputReader::<Char>::is_end((*this).in_) {
+        let pre_pos = InputReader::position((*this).in_);
+        if InputReader::is_end((*this).in_) {
             return DateToken::end_of_input();
         }
-        if InputReader::<Char>::is_ascii_digit((*this).in_) {
+        if InputReader::is_ascii_digit((*this).in_) {
             let n = InputReader::<Char>::read_unsigned_numeral((*this).in_);
-            let length = InputReader::<Char>::position((*this).in_).wrapping_sub(pre_pos);
+            let length = InputReader::position((*this).in_).wrapping_sub(pre_pos);
             return DateToken::number_with_value(n, length);
         }
         if InputReader::<Char>::skip((*this).in_, b':' as u32) {
@@ -378,16 +383,15 @@ impl<Char: Copy> DateStringTokenizer<Char> {
         if InputReader::<Char>::skip((*this).in_, b')' as u32) {
             return DateToken::symbol_with_symbol(b')' as i8);
         }
-        if InputReader::<Char>::is_ascii_alpha_or_above((*this).in_)
-            && !InputReader::<Char>::is_white_space_char((*this).in_)
-        {
+        if InputReader::is_ascii_alpha_or_above((*this).in_) && !InputReader::is_white_space_char((*this).in_) {
+            // DCHECK_EQ(KeywordTable::PREFIX_LENGTH, 3);
             let mut buffer: [u32; 3] = [0, 0, 0];
             let length = InputReader::<Char>::read_word((*this).in_, &raw mut buffer as *mut u32, 3);
             let index = KeywordTable::lookup(&raw mut buffer as *const u32, length);
             return DateToken::keyword(KeywordTable::get_type(index), KeywordTable::get_value(index), length);
         }
         if InputReader::<Char>::skip_white_space((*this).in_) {
-            return DateToken::white_space(InputReader::<Char>::position((*this).in_).wrapping_sub(pre_pos));
+            return DateToken::white_space(InputReader::position((*this).in_).wrapping_sub(pre_pos));
         }
         if InputReader::<Char>::skip_parentheses((*this).in_) {
             return DateToken::unknown();
@@ -602,8 +606,8 @@ impl KeywordType {
     }
 }
 
-rt::forward!(InputReader<u8> as Next: next(this: *mut Self) = InputReader::<u8>::next);
-rt::forward!(InputReader<u16> as Next: next(this: *mut Self) = InputReader::<u16>::next);
+rt::forward!(InputReader<u8> as Next: next(this: *mut Self) = Self::next);
+rt::forward!(InputReader<u16> as Next: next(this: *mut Self) = Self::next);
 
 impl DateParser {
     // Include the non-inl header before the rest of the headers.
@@ -678,7 +682,7 @@ impl DateParser {
 
         // First try getting as far as possible with as ES5 Date Time String.
         let mut next_unhandled_token =
-            Self::parse_es5_date_time::<Char>(&raw mut scanner, &raw mut day, &raw mut time, &raw mut tz);
+            Self::parse_es5_date_time(&raw mut scanner, &raw mut day, &raw mut time, &raw mut tz);
         if DateToken::is_invalid(&raw mut next_unhandled_token) {
             return false;
         }
@@ -705,7 +709,7 @@ impl DateParser {
                             return false;
                         }
                         if DateToken::is_symbol_with_symbol(
-                            &mut DateStringTokenizer::<Char>::peek(&raw mut scanner),
+                            &mut DateStringTokenizer::peek(&raw mut scanner),
                             b'.' as i8,
                         ) {
                             DateStringTokenizer::<Char>::next(&raw mut scanner);
@@ -715,7 +719,7 @@ impl DateParser {
                     && TimeComposer::is_expecting(&raw const time, n)
                 {
                     TimeComposer::add(&raw mut time, n);
-                    if !DateToken::is_number(&mut DateStringTokenizer::<Char>::peek(&raw mut scanner)) {
+                    if !DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
                         return false;
                     }
                     let ms = Self::read_milliseconds(DateStringTokenizer::<Char>::next(&raw mut scanner));
@@ -729,7 +733,7 @@ impl DateParser {
                     TimeComposer::add_final(&raw mut time, n);
                     // Require end, white space, "Z", "+" or "-" immediately after
                     // finalizing time.
-                    let mut peek = DateStringTokenizer::<Char>::peek(&raw mut scanner);
+                    let mut peek = DateStringTokenizer::peek(&raw mut scanner);
                     if !DateToken::is_end_of_input(&raw mut peek)
                         && !DateToken::is_white_space(&raw mut peek)
                         && !DateToken::is_keyword_z(&raw mut peek)
@@ -762,7 +766,7 @@ impl DateParser {
                     }
                     // The first number has to be separated from garbage words by
                     // whitespace or other separators.
-                    if DateToken::is_number(&mut DateStringTokenizer::<Char>::peek(&raw mut scanner)) {
+                    if DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
                         return false;
                     }
                 }
@@ -775,16 +779,13 @@ impl DateParser {
                 // The following number may be empty.
                 let mut n: i32 = 0;
                 let mut length: i32 = 0;
-                if DateToken::is_number(&mut DateStringTokenizer::<Char>::peek(&raw mut scanner)) {
+                if DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
                     let mut next_token = DateStringTokenizer::<Char>::next(&raw mut scanner);
                     length = DateToken::length(&raw mut next_token);
                     n = DateToken::number(&raw mut next_token);
                 }
                 has_read_number = true;
-                if DateToken::is_symbol_with_symbol(
-                    &mut DateStringTokenizer::<Char>::peek(&raw mut scanner),
-                    b':' as i8,
-                ) {
+                if DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(&raw mut scanner), b':' as i8) {
                     TimeZoneComposer::set_absolute_hour(&raw mut tz, n);
                     // TODO(littledan): Use minutes as part of timezone?
                     TimeZoneComposer::set_absolute_minute(&raw mut tz, Self::NONE);
@@ -834,12 +835,15 @@ impl DateParser {
     where
         InputReader<Char>: Next,
     {
+        // DCHECK(day->IsEmpty());
+        // DCHECK(time->IsEmpty());
+        // DCHECK(tz->IsEmpty());
         // Parse mandatory date string: [('-'|'+')yy]yyyy[':'MM[':'DD]]
-        if DateToken::is_ascii_sign(&mut DateStringTokenizer::<Char>::peek(scanner)) {
+        if DateToken::is_ascii_sign(&mut DateStringTokenizer::peek(scanner)) {
             // Keep the sign token, so we can pass it back to the legacy
             // parser if we don't use it.
             let mut sign_token = DateStringTokenizer::<Char>::next(scanner);
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 6) {
+            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 6) {
                 return sign_token;
             }
             let sign = DateToken::ascii_sign(&raw mut sign_token);
@@ -848,21 +852,21 @@ impl DateParser {
                 return sign_token;
             }
             DayComposer::add(day, sign.wrapping_mul(year));
-        } else if DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 4) {
+        } else if DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 4) {
             DayComposer::add(day, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
         } else {
             return DateStringTokenizer::<Char>::next(scanner);
         }
         if DateStringTokenizer::<Char>::skip_symbol(scanner, b'-' as i8) {
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                || !DayComposer::is_month(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
+            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                || !DayComposer::is_month(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
             {
                 return DateStringTokenizer::<Char>::next(scanner);
             }
             DayComposer::add(day, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
             if DateStringTokenizer::<Char>::skip_symbol(scanner, b'-' as i8) {
-                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                    || !DayComposer::is_day(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
+                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                    || !DayComposer::is_day(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
                 {
                     return DateStringTokenizer::<Char>::next(scanner);
                 }
@@ -870,42 +874,42 @@ impl DateParser {
             }
         }
         // Check for optional time string: 'T'HH':'mm[':'ss['.'sss]]Z
-        if !DateToken::is_keyword_type(&mut DateStringTokenizer::<Char>::peek(scanner), KeywordType::TIME_SEPARATOR) {
-            if !DateToken::is_end_of_input(&mut DateStringTokenizer::<Char>::peek(scanner)) {
+        if !DateToken::is_keyword_type(&mut DateStringTokenizer::peek(scanner), KeywordType::TIME_SEPARATOR) {
+            if !DateToken::is_end_of_input(&mut DateStringTokenizer::peek(scanner)) {
                 return DateStringTokenizer::<Char>::next(scanner);
             }
         } else {
             // ES5 Date Time String time part is present.
             DateStringTokenizer::<Char>::next(scanner);
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                || !Self::between(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)), 0, 24)
+            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                || !Self::between(DateToken::number(&mut DateStringTokenizer::peek(scanner)), 0, 24)
             {
                 return DateToken::invalid();
             }
             // Allow 24:00[:00[.000]], but no other time starting with 24.
-            let hour_is_24 = DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)) == 24;
+            let hour_is_24 = DateToken::number(&mut DateStringTokenizer::peek(scanner)) == 24;
             TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
             if !DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
                 return DateToken::invalid();
             }
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
-                || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)) > 0)
+            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+                || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
             {
                 return DateToken::invalid();
             }
             TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
             if DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
-                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                    || !TimeComposer::is_second(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
-                    || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)) > 0)
+                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                    || !TimeComposer::is_second(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+                    || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
                 {
                     return DateToken::invalid();
                 }
                 TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
                 if DateStringTokenizer::<Char>::skip_symbol(scanner, b'.' as i8) {
-                    if !DateToken::is_number(&mut DateStringTokenizer::<Char>::peek(scanner))
-                        || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)) > 0)
+                    if !DateToken::is_number(&mut DateStringTokenizer::peek(scanner))
+                        || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
                     {
                         return DateToken::invalid();
                     }
@@ -914,11 +918,11 @@ impl DateParser {
                 }
             }
             // Check for optional timezone designation: 'Z' | ('+'|'-')hh':'mm
-            if DateToken::is_keyword_z(&mut DateStringTokenizer::<Char>::peek(scanner)) {
+            if DateToken::is_keyword_z(&mut DateStringTokenizer::peek(scanner)) {
                 DateStringTokenizer::<Char>::next(scanner);
                 TimeZoneComposer::set(tz, 0);
-            } else if DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::<Char>::peek(scanner), b'+' as i8)
-                || DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::<Char>::peek(scanner), b'-' as i8)
+            } else if DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(scanner), b'+' as i8)
+                || DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(scanner), b'-' as i8)
             {
                 TimeZoneComposer::set_sign(
                     tz,
@@ -928,7 +932,7 @@ impl DateParser {
                         -1
                     },
                 );
-                if DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 4) {
+                if DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 4) {
                     // hhmm extension syntax.
                     let hourmin = DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner));
                     let hour = hourmin / 100;
@@ -940,8 +944,8 @@ impl DateParser {
                     TimeZoneComposer::set_absolute_minute(tz, min);
                 } else {
                     // hh:mm standard syntax.
-                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                        || !TimeComposer::is_hour(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
+                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                        || !TimeComposer::is_hour(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
                     {
                         return DateToken::invalid();
                     }
@@ -952,8 +956,8 @@ impl DateParser {
                     if !DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
                         return DateToken::invalid();
                     }
-                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::<Char>::peek(scanner), 2)
-                        || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::<Char>::peek(scanner)))
+                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
+                        || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
                     {
                         return DateToken::invalid();
                     }
@@ -963,7 +967,7 @@ impl DateParser {
                     );
                 }
             }
-            if !DateToken::is_end_of_input(&mut DateStringTokenizer::<Char>::peek(scanner)) {
+            if !DateToken::is_end_of_input(&mut DateStringTokenizer::peek(scanner)) {
                 return DateToken::invalid();
             }
         }
@@ -1034,7 +1038,7 @@ impl DayComposer {
                 year = year.wrapping_add(1900);
             }
         }
-        if !Smi::is_valid::<i32>(year) || !Self::is_month(month) || !Self::is_day(day) {
+        if !Smi::is_valid(year) || !Self::is_month(month) || !Self::is_day(day) {
             return false;
         }
         *output.offset(DateParser::YEAR as isize) = year as f64;
@@ -1101,6 +1105,7 @@ impl TimeZoneComposer {
             if (*this).sign < 0 {
                 total_seconds = total_seconds.wrapping_neg();
             }
+            // DCHECK(Smi::is_valid(total_seconds));
             *output.offset(DateParser::UTC_OFFSET as isize) = total_seconds as f64;
         } else {
             *output.offset(DateParser::UTC_OFFSET as isize) = f64::NAN;
@@ -1198,6 +1203,7 @@ impl DateParser {
             // most significant digits.
             let mut factor: i32 = 1;
             loop {
+                rt::dcheck!(factor <= 100000000); // factor won't overflow.
                 factor = factor.wrapping_mul(10);
                 length = length.wrapping_sub(1);
                 if length <= 3 {

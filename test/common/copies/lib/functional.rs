@@ -9,11 +9,12 @@
 //
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/operations.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::lib::functional::{EqualToVoid, LessVoid, __is_null, __policy, __policy_func, __policy_storage, function};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::type_traits::{__invoke_r_void, false_type};
-use crate::lib::typeinfo::type_info;
+use crate::lib::type_traits::{__invoke_r_ref_void_2, false_type};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::common::copies::lib::type_traits::__invoke_r;
 use crate::test_::inspector::inspector_test::{
@@ -28,28 +29,28 @@ pub static CREATE_POLICY_DISCONNECT_SESSION_CLOSURE: rt::Const<__policy> = rt::C
     __clone: Some(__policy::__large_clone_c_disconnect_session_closure_2),
     __destroy: Some(__policy::__large_destroy_c_disconnect_session_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_SCHEDULE_PAUSE_ON_NEXT_STATEMENT_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_schedule_pause_on_next_statement_closure_2),
     __destroy: Some(__policy::__large_destroy_c_schedule_pause_on_next_statement_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_CONNECT_SESSION_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_connect_session_closure_2),
     __destroy: Some(__policy::__large_destroy_c_connect_session_closure_2),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 pub static CREATE_POLICY_CREATE_CONTEXT_CLOSURE: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_create_context_closure),
     __destroy: Some(__policy::__large_destroy_c_create_context_closure),
     __is_null: false,
-    __type_info: std::ptr::null::<type_info>(),
+    __type_info: ptr::null(),
 });
 
 impl __policy {
@@ -95,13 +96,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut InspectorTestMainClosure;
-        __invoke_r_void::<
-            *mut InspectorTestMainClosure,
-            *mut InspectorIsolateData,
-            InspectorTestMainClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, InspectorTestMainClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -110,13 +105,9 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = *(*__buf).__large() as *mut UtilsExtensionSchedulePauseOnNextStatementClosure;
-        __invoke_r_void::<
-            *mut UtilsExtensionSchedulePauseOnNextStatementClosure,
-            *mut InspectorIsolateData,
-            UtilsExtensionSchedulePauseOnNextStatementClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, UtilsExtensionSchedulePauseOnNextStatementClosure, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
@@ -126,21 +117,15 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut UtilsExtensionCancelPauseOnNextStatementClosure;
-        __invoke_r_void::<
-            *mut UtilsExtensionCancelPauseOnNextStatementClosure,
-            *mut InspectorIsolateData,
-            UtilsExtensionCancelPauseOnNextStatementClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, UtilsExtensionCancelPauseOnNextStatementClosure, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
     pub unsafe fn __call_func_stop_closure(__buf: *const __policy_storage, __args: *mut InspectorIsolateData) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut StopClosure;
-        __invoke_r_void::<*mut StopClosure, *mut InspectorIsolateData, StopClosure, *mut InspectorIsolateData, ()>(
-            func, __args,
-        );
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, StopClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -149,13 +134,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut SetAdditionalConsoleApiClosure;
-        __invoke_r_void::<
-            *mut SetAdditionalConsoleApiClosure,
-            *mut InspectorIsolateData,
-            SetAdditionalConsoleApiClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, SetAdditionalConsoleApiClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -164,13 +143,9 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut UtilsExtensionCreateContextGroupClosure;
-        __invoke_r_void::<
-            *mut UtilsExtensionCreateContextGroupClosure,
-            *mut InspectorIsolateData,
-            UtilsExtensionCreateContextGroupClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, UtilsExtensionCreateContextGroupClosure, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
@@ -179,13 +154,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = *(*__buf).__large() as *mut CreateContextClosure;
-        __invoke_r_void::<
-            *mut CreateContextClosure,
-            *mut InspectorIsolateData,
-            CreateContextClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, CreateContextClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -194,13 +163,9 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut UtilsExtensionResetContextGroupClosure;
-        __invoke_r_void::<
-            *mut UtilsExtensionResetContextGroupClosure,
-            *mut InspectorIsolateData,
-            UtilsExtensionResetContextGroupClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, UtilsExtensionResetContextGroupClosure, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
@@ -218,13 +183,9 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = *(*__buf).__large() as *mut UtilsExtensionDisconnectSessionClosure;
-        __invoke_r_void::<
-            *mut UtilsExtensionDisconnectSessionClosure,
-            *mut InspectorIsolateData,
-            UtilsExtensionDisconnectSessionClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, UtilsExtensionDisconnectSessionClosure, ()>(
+            func, __args,
+        );
     }
 
     #[inline]
@@ -233,13 +194,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         __args: *mut InspectorIsolateData,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut WaitForDebuggerClosure;
-        __invoke_r_void::<
-            *mut WaitForDebuggerClosure,
-            *mut InspectorIsolateData,
-            WaitForDebuggerClosure,
-            *mut InspectorIsolateData,
-            (),
-        >(func, __args);
+        __invoke_r_ref_void_2::<*mut InspectorIsolateData, _, _, WaitForDebuggerClosure, ()>(func, __args);
     }
 
     #[inline]
@@ -250,7 +205,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_inspector_test_main_closure);
         (*this).__policy = __policy::__create::<InspectorTestMainClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut InspectorTestMainClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -271,7 +226,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_schedule_pause_on_next_statement_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionSchedulePauseOnNextStatementClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UtilsExtensionSchedulePauseOnNextStatementClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -293,7 +248,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_cancel_pause_on_next_statement_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionCancelPauseOnNextStatementClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UtilsExtensionCancelPauseOnNextStatementClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -312,7 +267,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_stop_closure);
         (*this).__policy = __policy::__create::<StopClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut StopClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -331,7 +286,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_set_additional_console_api_closure);
         (*this).__policy = __policy::__create::<SetAdditionalConsoleApiClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut SetAdditionalConsoleApiClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -352,7 +307,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_create_context_group_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionCreateContextGroupClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UtilsExtensionCreateContextGroupClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -371,7 +326,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_create_context_closure);
         (*this).__policy = __policy::__create::<CreateContextClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut CreateContextClosure,
                 CreateContextClosure::new_move(__f),
@@ -395,7 +350,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_reset_context_group_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionResetContextGroupClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UtilsExtensionResetContextGroupClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -417,7 +372,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_connect_session_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionConnectSessionClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(
                 &raw mut (*this).__buf.__small as *mut UtilsExtensionConnectSessionClosure,
                 UtilsExtensionConnectSessionClosure::new_move(__f),
@@ -442,7 +397,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_disconnect_session_closure_2);
         (*this).__policy = __policy::__create::<UtilsExtensionDisconnectSessionClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut UtilsExtensionDisconnectSessionClosure, *__f);
         } else {
             *(*this).__buf.__large() = rt::new_at(
@@ -461,7 +416,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
         }
         (*this).__func = Some(Self::__call_func_wait_for_debugger_closure);
         (*this).__policy = __policy::__create::<WaitForDebuggerClosure>();
-        if (false_type { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
+        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
             rt::new_at(&raw mut (*this).__buf.__small as *mut WaitForDebuggerClosure, *__f);
         } else {
             *(*this).__buf.__large() =
@@ -500,7 +455,7 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut InspectorIsolateData)
 impl rt::Destroy for function<*const __policy_storage, *mut InspectorIsolateData> {
     #[inline(always)]
     unsafe fn destroy(this: *mut function<*const __policy_storage, *mut InspectorIsolateData>) {
-        function::<*const __policy_storage, *mut InspectorIsolateData>::destroy(this)
+        function::destroy(this)
     }
 }
 
@@ -510,7 +465,7 @@ impl EqualToVoid {
 
     #[inline]
     pub unsafe fn call_string(self, __t: string_view, __u: *const string) -> bool {
-        eq(__t, string::to_string_view(__u))
+        eq(__t, string::to_basic_string_view(__u))
     }
 }
 

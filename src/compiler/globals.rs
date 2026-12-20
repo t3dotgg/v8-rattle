@@ -13,7 +13,7 @@ use crate::src::common::globals::{
     EXTERNAL_FLOAT64_ARRAY, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY, EXTERNAL_INT8_ARRAY, EXTERNAL_UINT16_ARRAY,
     EXTERNAL_UINT32_ARRAY, EXTERNAL_UINT8_ARRAY, EXTERNAL_UINT8_CLAMPED_ARRAY, ExternalArrayType,
 };
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::js_objects::JSObject;
 
@@ -41,7 +41,7 @@ impl StackCheckKind {
 pub unsafe fn print_lazy_deopt_on_throw(os: *mut ostream, lazy_deopt_on_throw: LazyDeoptOnThrow) -> *mut ostream {
     print_str(
         os,
-        if *LazyDeoptOnThrow::to_bool(&raw const lazy_deopt_on_throw) {
+        if *LazyDeoptOnThrow::to_ref(&raw const lazy_deopt_on_throw) {
             c"LazyDeoptOnThrow".as_ptr()
         } else {
             c"DoNOTLazyDeoptOnThrow".as_ptr()
@@ -49,7 +49,7 @@ pub unsafe fn print_lazy_deopt_on_throw(os: *mut ostream, lazy_deopt_on_throw: L
     )
 }
 
-rt::forward!(*mut ostream as PrintOpcode<LazyDeoptOnThrow>: print_opcode(os: Self, lazy_deopt_on_throw: LazyDeoptOnThrow) -> Self = print_lazy_deopt_on_throw);
+rt::forward!(*mut ostream as OpShl<LazyDeoptOnThrow>: op_shl(os: Self, lazy_deopt_on_throw: LazyDeoptOnThrow) -> Self = print_lazy_deopt_on_throw);
 
 #[inline]
 pub unsafe fn print_stack_check_kind(os: *mut ostream, kind: StackCheckKind) -> *mut ostream {
@@ -61,7 +61,7 @@ pub unsafe fn print_stack_check_kind(os: *mut ostream, kind: StackCheckKind) -> 
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<StackCheckKind>: print_opcode(os: Self, kind: StackCheckKind) -> Self = print_stack_check_kind);
+rt::forward!(*mut ostream as OpShl<StackCheckKind>: op_shl(os: Self, kind: StackCheckKind) -> Self = print_stack_check_kind);
 
 #[inline]
 pub unsafe fn hash_value(kind: StackCheckKind) -> usize { kind as usize }
@@ -88,7 +88,7 @@ pub unsafe fn print_check_for_minus_zero_mode(os: *mut ostream, mode: CheckForMi
     }
 }
 
-rt::forward!(*mut ostream as PrintOpcode<CheckForMinusZeroMode>: print_opcode(os: Self, mode: CheckForMinusZeroMode) -> Self = print_check_for_minus_zero_mode);
+rt::forward!(*mut ostream as OpShl<CheckForMinusZeroMode>: op_shl(os: Self, mode: CheckForMinusZeroMode) -> Self = print_check_for_minus_zero_mode);
 
 impl CallFeedbackRelation {
     // The one with this number. There has to be one.

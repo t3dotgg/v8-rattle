@@ -4,6 +4,7 @@
 //
 // From src/compiler/machine-graph.cc, src/compiler/machine-graph.h
 
+use std::ptr;
 use crate::src::base::macros::bit_cast;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -53,17 +54,17 @@ impl MachineGraph {
         (*this).machine = machine;
         CommonNodeCache::construct(&raw mut (*this).cache, Self::zone(this));
         NodeAuxDataMap::construct(&raw mut (*this).call_counts, Self::zone(this));
-        (*this).dead = std::ptr::null_mut::<Node>();
+        (*this).dead = ptr::null_mut();
     }
 
     #[inline]
     pub unsafe fn uint32_constant(this: *mut Self, value: u32) -> *mut Node {
-        Self::int32_constant(this, bit_cast::<u32, i32>(&raw const value))
+        Self::int32_constant(this, bit_cast::<i32, _>(&raw const value))
     }
 
     #[inline]
     pub unsafe fn uint64_constant(this: *mut Self, value: usize) -> *mut Node {
-        Self::int64_constant(this, bit_cast::<usize, isize>(&raw const value))
+        Self::int64_constant(this, bit_cast::<isize, _>(&raw const value))
     }
 
     #[inline]
@@ -209,7 +210,7 @@ impl MachineGraph {
 
     /// Creates a float64_constant node, usually canonicalized.
     pub unsafe fn float64_constant(this: *mut Self, value: f64) -> *mut Node {
-        Self::float64_constant_float64(this, Float64::from_bits(bit_cast::<f64, usize>(&raw const value)))
+        Self::float64_constant_float64(this, Float64::from_bits(bit_cast::<usize, _>(&raw const value)))
     }
 
     pub unsafe fn float64_constant_float64(this: *mut Self, value: Float64) -> *mut Node {

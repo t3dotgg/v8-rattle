@@ -4,8 +4,9 @@
 //
 // From src/maglev/maglev-compilation-info.cc, src/maglev/maglev-compilation-info.h
 
+use std::ptr;
 use crate::include::v8_internal::is64;
-use crate::include::v8_maybe::Destroy;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::optional::{
     NULLOPT, OptionalStringBasicString, OptionalZone, __optional_destruct_base, __optional_storage_base, optional,
@@ -39,22 +40,22 @@ use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
 #[inline]
 pub unsafe fn flags_might_enable_maglev_tracing() -> bool {
-    FlagValues::CODE_COMMENTS.to_bool()
-        || V8_FLAGS.print_maglev_code.to_bool()
-        || V8_FLAGS.print_maglev_graph.to_bool()
-        || V8_FLAGS.print_maglev_graphs.to_bool()
-        || V8_FLAGS.trace_maglev_escape_analysis.to_bool()
-        || V8_FLAGS.trace_maglev_graph_building.to_bool()
-        || V8_FLAGS.trace_maglev_inlining.to_bool()
-        || V8_FLAGS.trace_turbo_inlining.to_bool()
-        || V8_FLAGS.trace_maglev_phi_untagging.to_bool()
-        || V8_FLAGS.trace_maglev_regalloc.to_bool()
-        || V8_FLAGS.trace_maglev_truncation.to_bool()
-        || V8_FLAGS.trace_maglev_kna.to_bool()
-        || V8_FLAGS.trace_maglev_graph_optimizer.to_bool()
-        || V8_FLAGS.trace_maglev_kna_processor.to_bool()
-        || V8_FLAGS.turbolev_trace_loop_peeling.to_bool()
-        || V8_FLAGS.trace_turbolev_escape_analysis.to_bool()
+    FlagValues::CODE_COMMENTS.to_value()
+        || V8_FLAGS.print_maglev_code.to_value()
+        || V8_FLAGS.print_maglev_graph.to_value()
+        || V8_FLAGS.print_maglev_graphs.to_value()
+        || V8_FLAGS.trace_maglev_escape_analysis.to_value()
+        || V8_FLAGS.trace_maglev_graph_building.to_value()
+        || V8_FLAGS.trace_maglev_inlining.to_value()
+        || V8_FLAGS.trace_turbo_inlining.to_value()
+        || V8_FLAGS.trace_maglev_phi_untagging.to_value()
+        || V8_FLAGS.trace_maglev_regalloc.to_value()
+        || V8_FLAGS.trace_maglev_truncation.to_value()
+        || V8_FLAGS.trace_maglev_kna.to_value()
+        || V8_FLAGS.trace_maglev_graph_optimizer.to_value()
+        || V8_FLAGS.trace_maglev_kna_processor.to_value()
+        || V8_FLAGS.turbolev_trace_loop_peeling.to_value()
+        || V8_FLAGS.trace_turbolev_escape_analysis.to_value()
 }
 
 #[repr(C)]
@@ -102,23 +103,23 @@ impl CompilationFlags {
         // enable_truncated_int32_phis
         Self {
             can_speculative_additive_safe_int: false,
-            trace_inlining: V8_FLAGS.trace_maglev_inlining.to_bool(),
+            trace_inlining: V8_FLAGS.trace_maglev_inlining.to_value(),
             trace_loop_peeling: false,
             trace_escape_analysis: false,
-            is_non_eager_inlining_enabled: V8_FLAGS.maglev_non_eager_inlining.to_bool(),
-            is_inline_api_calls_enabled: V8_FLAGS.maglev_inline_api_calls.to_bool(),
+            is_non_eager_inlining_enabled: V8_FLAGS.maglev_non_eager_inlining.to_value(),
+            is_inline_api_calls_enabled: V8_FLAGS.maglev_inline_api_calls.to_value(),
             enable_truncated_int32_phis: false,
-            max_eager_inlined_bytecode: V8_FLAGS.max_maglev_eager_inlined_bytecode_size.to_i32(),
-            max_inlined_bytecode_size: V8_FLAGS.max_maglev_inlined_bytecode_size.to_i32(),
-            max_inlined_bytecode_size_small: V8_FLAGS.max_maglev_inlined_bytecode_size_small.to_i32(),
+            max_eager_inlined_bytecode: V8_FLAGS.max_maglev_eager_inlined_bytecode_size.to_value(),
+            max_inlined_bytecode_size: V8_FLAGS.max_maglev_inlined_bytecode_size.to_value(),
+            max_inlined_bytecode_size_small: V8_FLAGS.max_maglev_inlined_bytecode_size_small.to_value(),
             max_inlined_bytecode_size_small_with_heapnum_in_out: V8_FLAGS
                 .max_maglev_inlined_bytecode_size_small_with_heapnum_in_out
-                .to_i32(),
-            max_inlined_bytecode_size_cumulative: V8_FLAGS.max_maglev_inlined_bytecode_size_cumulative.to_i32(),
-            max_inlined_bytecode_size_small_total: V8_FLAGS.max_maglev_inlined_bytecode_size_small_total.to_i32(),
-            max_inline_depth: V8_FLAGS.max_maglev_inline_depth.to_i32(),
-            max_inline_depth_small: V8_FLAGS.max_maglev_hard_inline_depth.to_i32(),
-            min_inlining_frequency: V8_FLAGS.min_maglev_inlining_frequency.to_f64(),
+                .to_value(),
+            max_inlined_bytecode_size_cumulative: V8_FLAGS.max_maglev_inlined_bytecode_size_cumulative.to_value(),
+            max_inlined_bytecode_size_small_total: V8_FLAGS.max_maglev_inlined_bytecode_size_small_total.to_value(),
+            max_inline_depth: V8_FLAGS.max_maglev_inline_depth.to_value(),
+            max_inline_depth_small: V8_FLAGS.max_maglev_hard_inline_depth.to_value(),
+            min_inlining_frequency: V8_FLAGS.min_maglev_inlining_frequency.to_value(),
         }
     }
 
@@ -130,25 +131,25 @@ impl CompilationFlags {
         // is_inline_api_calls_enabled
         Self {
             can_speculative_additive_safe_int: is64()
-                && V8_FLAGS.turbolev_additive_safe_int_feedback.to_bool()
-                && V8_FLAGS.turbolev_non_eager_inlining.to_bool(),
-            trace_inlining: V8_FLAGS.trace_turbo_inlining.to_bool(),
-            trace_loop_peeling: V8_FLAGS.turbolev_trace_loop_peeling.to_bool(),
-            trace_escape_analysis: V8_FLAGS.trace_turbolev_escape_analysis.to_bool(),
-            is_non_eager_inlining_enabled: V8_FLAGS.turbolev_non_eager_inlining.to_bool(),
+                && V8_FLAGS.turbolev_additive_safe_int_feedback.to_value()
+                && V8_FLAGS.turbolev_non_eager_inlining.to_value(),
+            trace_inlining: V8_FLAGS.trace_turbo_inlining.to_value(),
+            trace_loop_peeling: V8_FLAGS.turbolev_trace_loop_peeling.to_value(),
+            trace_escape_analysis: V8_FLAGS.trace_turbolev_escape_analysis.to_value(),
+            is_non_eager_inlining_enabled: V8_FLAGS.turbolev_non_eager_inlining.to_value(),
             is_inline_api_calls_enabled: false,
-            enable_truncated_int32_phis: V8_FLAGS.turbolev_truncated_int32_phis.to_bool(),
-            max_eager_inlined_bytecode: V8_FLAGS.max_turbolev_eager_inlined_bytecode_size.to_i32(),
-            max_inlined_bytecode_size: V8_FLAGS.max_inlined_bytecode_size.to_i32(),
-            max_inlined_bytecode_size_small: V8_FLAGS.max_inlined_bytecode_size_small.to_i32(),
+            enable_truncated_int32_phis: V8_FLAGS.turbolev_truncated_int32_phis.to_value(),
+            max_eager_inlined_bytecode: V8_FLAGS.max_turbolev_eager_inlined_bytecode_size.to_value(),
+            max_inlined_bytecode_size: V8_FLAGS.max_inlined_bytecode_size.to_value(),
+            max_inlined_bytecode_size_small: V8_FLAGS.max_inlined_bytecode_size_small.to_value(),
             max_inlined_bytecode_size_small_with_heapnum_in_out: V8_FLAGS
                 .max_inlined_bytecode_size_small_with_heapnum_in_out
-                .to_i32(),
-            max_inlined_bytecode_size_cumulative: V8_FLAGS.max_inlined_bytecode_size_cumulative.to_i32(),
-            max_inlined_bytecode_size_small_total: V8_FLAGS.max_inlined_bytecode_size_small_total.to_i32(),
-            max_inline_depth: V8_FLAGS.max_turbolev_inline_depth.to_i32(),
-            max_inline_depth_small: V8_FLAGS.max_turbolev_inline_depth.to_i32(),
-            min_inlining_frequency: V8_FLAGS.min_inlining_frequency.to_f64(),
+                .to_value(),
+            max_inlined_bytecode_size_cumulative: V8_FLAGS.max_inlined_bytecode_size_cumulative.to_value(),
+            max_inlined_bytecode_size_small_total: V8_FLAGS.max_inlined_bytecode_size_small_total.to_value(),
+            max_inline_depth: V8_FLAGS.max_turbolev_inline_depth.to_value(),
+            max_inline_depth_small: V8_FLAGS.max_turbolev_inline_depth.to_value(),
+            min_inlining_frequency: V8_FLAGS.min_inlining_frequency.to_value(),
         }
     }
 }
@@ -227,17 +228,17 @@ impl MaglevCompilationInfo {
             isolate,
             function,
             osr_offset,
-            optional::<*mut JSHeapBroker>::from_v_ref(broker),
-            optional::<bool>::from_v_ref(specialize_to_function_context),
+            optional::from_value_ref(broker),
+            optional::from_value_ref(specialize_to_function_context),
             /* is_turbolev= */ true,
             {
-                *t.p() = OptionalStringBasicString::from_v(function_name);
+                *t.p() = OptionalStringBasicString::from_value(function_name);
                 t.live()
             },
-            MaybeHandle::<SharedFunctionInfo>::from_handle::<SharedFunctionInfo>(shared),
-            MaybeHandle::<BytecodeArray>::from_handle::<BytecodeArray>(bytecode),
+            MaybeHandle::from_handle(shared),
+            MaybeHandle::from_handle(bytecode),
         );
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     #[inline]
@@ -261,10 +262,10 @@ impl MaglevCompilationInfo {
                 *t.p() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
                 t.live()
             },
-            MaybeHandle::<SharedFunctionInfo>::new(),
-            MaybeHandle::<BytecodeArray>::new(),
+            MaybeHandle::new(),
+            MaybeHandle::new(),
         );
-        unique_ptr::with_p(p)
+        unique_ptr::with_ptr(p)
     }
 
     #[inline]
@@ -291,12 +292,13 @@ impl MaglevCompilationInfo {
     pub unsafe fn toplevel_is_osr(this: *const Self) -> bool { (*this).osr_offset.ne(BytecodeOffset::none()) }
 
     #[inline]
-    pub unsafe fn set_code(this: *mut Self, code: Handle<Code>) { (*this).code = code; }
+    pub unsafe fn set_code(this: *mut Self, code: Handle<Code>) {
+        rt::dcheck!((*this).code.base.is_null());
+        (*this).code = code;
+    }
 
     #[inline]
-    pub unsafe fn get_code(this: *mut Self) -> MaybeHandle<Code> {
-        MaybeHandle::<Code>::from_handle::<Code>((*this).code)
-    }
+    pub unsafe fn get_code(this: *mut Self) -> MaybeHandle<Code> { MaybeHandle::from_handle((*this).code) }
 
     #[inline]
     pub unsafe fn is_turbolev(this: *const Self) -> bool { (*this).is_turbolev }
@@ -311,6 +313,7 @@ impl MaglevCompilationInfo {
     pub unsafe fn has_graph_labeller(this: *const Self) -> bool { (*this).graph_labeller.to_bool() }
 
     #[inline]
+    // DCHECK(has_graph_labeller());
     pub unsafe fn graph_labeller(this: *const Self) -> *mut MaglevGraphLabeller { (*this).graph_labeller.get() }
 
     #[inline]
@@ -394,11 +397,11 @@ pub unsafe fn specialize_to_function_context(
     if osr_offset.ne(BytecodeOffset::none()) {
         return false;
     }
-    if !V8_FLAGS.maglev_function_context_specialization.to_bool() {
+    if !V8_FLAGS.maglev_function_context_specialization.to_value() {
         return false;
     }
     if specialize_to_function_context_override.base.base.base.base.base.has_value() {
-        return *optional::<bool>::value_mut(&raw mut specialize_to_function_context_override);
+        return *optional::value_mut(&raw mut specialize_to_function_context_override);
     }
     if SharedFunctionInfo::function_context_independent_compiled(
         JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
@@ -432,19 +435,19 @@ impl MaglevCompilationInfo {
         );
         (*this).zone_ptr = OptionalZone::deref_mut_2(&raw mut (*this).zone);
         (*this).broker = if js_broker.base.base.base.base.base.has_value() {
-            *optional::<*mut JSHeapBroker>::value_mut(&raw mut js_broker)
+            *optional::value_mut(&raw mut js_broker)
         } else {
             let p = rt::operator_new(size_of::<JSHeapBroker>()) as *mut JSHeapBroker;
             JSHeapBroker::construct_with_tracing_enabled(
                 p,
                 isolate,
                 Self::zone(this),
-                V8_FLAGS.trace_heap_broker.to_bool(),
+                V8_FLAGS.trace_heap_broker.to_value(),
                 CodeKind::MAGLEV,
             );
             p
         };
-        (*this).toplevel_compilation_unit = std::ptr::null_mut::<MaglevCompilationUnit>();
+        (*this).toplevel_compilation_unit = ptr::null_mut();
         (*this).toplevel_function = function;
         (*this).function_name = {
             if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
@@ -452,7 +455,7 @@ impl MaglevCompilationInfo {
             ) {
                 string::new_move(OptionalStringBasicString::deref_mut(function_name))
             } else {
-                string::with_s(
+                string::with_value(
                     rt::scoped(SharedFunctionInfo::debug_name_c_str(
                         JSFunction::shared(function.arrow().arrow()).arrow(),
                     ))
@@ -462,7 +465,7 @@ impl MaglevCompilationInfo {
                 )
             }
         };
-        (*this).code = Handle::<Code>::new();
+        (*this).code = Handle::new();
         (*this).osr_offset = osr_offset;
         (*this).trace_id = (this as usize
             ^ function.base.address()
@@ -481,38 +484,41 @@ impl MaglevCompilationInfo {
         (*this).could_not_inline_all_candidates = false;
         (*this).is_tracing_enabled = false;
         (*this).trace_json_enabled = false;
-        (*this).graph_labeller = unique_ptr::<MaglevGraphLabeller, default_delete<MaglevGraphLabeller>>::new();
-        (*this).code_generator = unique_ptr::<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>::new();
+        (*this).graph_labeller = unique_ptr::new();
+        (*this).code_generator = unique_ptr::new();
         (*this).flags = if is_turbolev { CompilationFlags::for_turbolev() } else { CompilationFlags::for_maglev() };
         (*this).specialize_to_function_context = self::specialize_to_function_context(
             isolate,
             osr_offset,
-            DirectHandle::<JSFunction>::from_handle(function),
+            DirectHandle::from_handle(function),
             specialize_to_function_context,
         );
-        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
-        (*this).canonical_handles = unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::new();
+        (*this).ph = unique_ptr::new();
+        (*this).canonical_handles = unique_ptr::new();
+        rt::dcheck!((*this).owns_broker == shared.base.is_null());
+        rt::dcheck!((*this).owns_broker == bytecode.base.is_null());
         if (*this).owns_broker {
-            unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::assign_move::<(), (), ()>(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).canonical_handles,
-                &mut rt::scoped(make_unique::<
-                    CanonicalHandlesMap,
-                    unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>,
-                >(CanonicalHandlesMap::new(
-                    Isolate::heap_mut(isolate),
-                    ZoneAllocationPolicy::with_zone(Self::zone(this)),
-                )))
+                &mut rt::scoped(
+                    make_unique::<_, unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>>(
+                        CanonicalHandlesMap::new(
+                            Isolate::heap_mut(isolate),
+                            ZoneAllocationPolicy::with_zone(Self::zone(this)),
+                        ),
+                    ),
+                )
                 .0,
             );
             rt::object!(compilation = MaglevCompilationHandleScope::construct(isolate, this));
             Zone::make_compilation_dependencies(Self::zone(this), Self::broker(this), Self::zone(this));
             // The deps register themselves in the heap broker.
-            JSHeapBroker::attach_compilation_info::<Self>(Self::broker(this), this);
+            JSHeapBroker::attach_compilation_info(Self::broker(this), this);
             // Heap broker initialization may already use is_pending_allocation.
             Heap::publish_main_thread_pending_allocations(Isolate::heap_mut(isolate));
             JSHeapBroker::initialize_and_start_serializing(
                 Self::broker(this),
-                direct_handle_tagged::<Tagged<NativeContext>, NativeContext>(
+                direct_handle_tagged::<NativeContext, Tagged<NativeContext>>(
                     JSFunction::native_context(function.arrow().arrow()),
                     isolate,
                 ),
@@ -528,7 +534,7 @@ impl MaglevCompilationInfo {
             (*this).toplevel_compilation_unit = MaglevCompilationUnit::make_direct_handle(
                 Self::zone(this),
                 this,
-                DirectHandle::<JSFunction>::from_handle(function),
+                DirectHandle::from_handle(function),
                 shared.to_handle_checked(),
                 bytecode.to_handle_checked(),
             );
@@ -545,11 +551,11 @@ impl MaglevCompilationInfo {
                 } else {
                     &raw mut (*V8_FLAGS.p()).maglev_print_filter
                 })
-                .to_str(),
+                .to_value(),
             );
         }
         if (*if is_turbolev { &raw mut (*V8_FLAGS.p()).trace_turbo } else { &raw mut (*V8_FLAGS.p()).trace_maglev })
-            .to_bool()
+            .to_value()
         {
             (*this).trace_json_enabled = SharedFunctionInfo::passes_filter(
                 SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(
@@ -562,7 +568,7 @@ impl MaglevCompilationInfo {
                 } else {
                     &raw mut (*V8_FLAGS.p()).maglev_print_filter
                 })
-                .to_str(),
+                .to_value(),
             );
         }
         (*this).collect_source_positions = Isolate::needs_detailed_optimized_code_line_info(isolate);
@@ -575,9 +581,7 @@ impl MaglevCompilationInfo {
                 rt::operator_delete((*this).broker as *mut rt::c_void);
             }
         }
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::destroy::<(), (), ()>(
-            &raw mut (*this).canonical_handles,
-        );
+        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).canonical_handles);
         unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).ph);
         unique_ptr::<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>::destroy_2::<()>(
             &raw mut (*this).code_generator,
@@ -590,19 +594,20 @@ impl MaglevCompilationInfo {
     }
 }
 
-rt::forward!(MaglevCompilationInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(MaglevCompilationInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl MaglevCompilationInfo {
     pub unsafe fn release_broker_and_zone(this: *mut Self) {
+        // DCHECK_NULL(canonical_handles);
         unique_ptr::<MaglevGraphLabeller, default_delete<MaglevGraphLabeller>>::reset::<()>(
             &raw mut (*this).graph_labeller,
-            std::ptr::null_mut::<MaglevGraphLabeller>(),
+            ptr::null_mut(),
         );
         unique_ptr::<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>::reset::<()>(
             &raw mut (*this).code_generator,
-            std::ptr::null_mut::<MaglevCodeGenerator>(),
+            ptr::null_mut(),
         );
-        (*this).toplevel_compilation_unit = std::ptr::null_mut::<MaglevCompilationUnit>();
+        (*this).toplevel_compilation_unit = ptr::null_mut();
         if (*this).owns_broker {
             if !(*this).broker.is_null() {
                 JSHeapBroker::destroy((*this).broker);
@@ -610,11 +615,11 @@ impl MaglevCompilationInfo {
             }
             (*this).owns_broker = false;
         }
-        (*this).broker = std::ptr::null_mut::<JSHeapBroker>();
+        (*this).broker = ptr::null_mut();
         // Reset zone last; zone() and broker() return nullptr afterwards, and
         // failed-job disposal on the main thread must not dereference them.
-        (*this).zone_ptr = std::ptr::null_mut::<Zone>();
-        __optional_destruct_base::<Zone>::reset(&raw mut (*this).zone.base.base.base.base.base.base);
+        (*this).zone_ptr = ptr::null_mut();
+        __optional_destruct_base::reset(&raw mut (*this).zone.base.base.base.base.base.base);
     }
 
     pub unsafe fn set_graph_labeller(this: *mut Self, graph_labeller: *mut MaglevGraphLabeller) {
@@ -629,10 +634,7 @@ impl MaglevCompilationInfo {
         mut code_generator: unique_ptr<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>,
     ) {
         let _code_generator = rt::guard(&raw mut code_generator);
-        unique_ptr::<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>::assign_move_unique_ptr(
-            &raw mut (*this).code_generator,
-            &raw mut code_generator,
-        );
+        unique_ptr::assign_move_unique_ptr(&raw mut (*this).code_generator, &raw mut code_generator);
     }
 }
 
@@ -641,10 +643,12 @@ pub unsafe fn canonical_handle(
     object: Tagged<JSFunction>,
     isolate: *mut Isolate,
 ) -> Handle<JSFunction> {
+    // DCHECK_NOT_NULL(canonical_handles);
+    // DCHECK(PersistentHandlesScope::is_active(isolate));
     let find_result =
         CanonicalHandlesMap::find_or_insert_tagged(canonical_handles, TaggedObject::from_tagged_impl(object.base.base));
     if !find_result.already_exists {
-        *find_result.entry = Handle::<JSFunction>::with_object(object, isolate).base.location();
+        *find_result.entry = Handle::with_object(object, isolate).base.location();
     }
     Handle::with_location(*find_result.entry)
 }
@@ -663,12 +667,12 @@ impl MaglevCompilationInfo {
         this: *mut Self,
         persistent_handles: *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     ) {
-        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
-            &raw mut (*this).ph,
-            persistent_handles,
-        );
+        // DCHECK_NULL(ph);
+        unique_ptr::assign_move_unique_ptr(&raw mut (*this).ph, persistent_handles);
+        // DCHECK_NOT_NULL(ph);
     }
 
+    // DCHECK_NOT_NULL(ph);
     pub unsafe fn detach_persistent_handles(
         this: *mut Self,
     ) -> unique_ptr<PersistentHandles, default_delete<PersistentHandles>> {
@@ -679,10 +683,9 @@ impl MaglevCompilationInfo {
         this: *mut Self,
         canonical_handles: *mut unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>,
     ) {
-        unique_ptr::<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>::assign_move::<(), (), ()>(
-            &raw mut (*this).canonical_handles,
-            canonical_handles,
-        );
+        // DCHECK_NULL(canonical_handles);
+        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).canonical_handles, canonical_handles);
+        // DCHECK_NOT_NULL(canonical_handles);
     }
 
     pub unsafe fn is_detached(this: *mut Self) -> bool {

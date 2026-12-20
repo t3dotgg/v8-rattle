@@ -4,7 +4,7 @@
 //
 // From src/diagnostics/gdb-jit.h
 
-use crate::lib::string::{add, add_str_copy, add_str_string, string};
+use crate::lib::string::{add_str_copy, add_string, add_string_string, string};
 use crate::third_party::libc__::src::src::string::to_string;
 
 #[repr(C)]
@@ -22,10 +22,10 @@ pub unsafe fn get_maglev_graph_filename(ret: *mut string, func_name: *const stri
         rt::temp!(t_2, string);
         rt::temp!(t_3, string);
         rt::temp!(t_4, string);
-        add(
+        add_string_string(
             t_4.p(),
             {
-                add_str_string(
+                add_string(
                     t_2.p(),
                     {
                         add_str_copy(t.p(), c"maglev-".as_ptr(), func_name);
@@ -40,6 +40,6 @@ pub unsafe fn get_maglev_graph_filename(ret: *mut string, func_name: *const stri
                 t_3.live()
             },
         );
-        add_str_string(ret, t_4.live(), c".mgl".as_ptr());
+        add_string(ret, t_4.live(), c".mgl".as_ptr());
     }
 }

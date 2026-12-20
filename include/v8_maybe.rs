@@ -10,6 +10,7 @@ use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::utility::pair;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::Eq;
+use std::ptr;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::fmtable::Formattable;
 #[cfg(feature = "v8")]
@@ -41,8 +42,8 @@ pub struct NullMaybeType {
 
 pub const NULL_MAYBE: NullMaybeType = NullMaybeType { _empty: 0 };
 
-pub trait Destroy<T, U, V, const N: usize, const M: isize, const K: u32>: Sized {
-    unsafe fn destroy(this: *mut Self);
+pub trait Dtor<T, U, V, const N: usize, const M: isize, const K: u32>: Sized {
+    unsafe fn dtor(this: *mut Self);
 }
 
 /// A simple Maybe type, representing an object which may or may not have a
@@ -64,9 +65,9 @@ impl<T: Copy> Maybe<T> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0>,
     {
-        <T as Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).value);
+        <T as Dtor<(), (), (), 0, 0, 0>>::dtor(&raw mut (*this).value);
     }
 
     #[inline]
@@ -149,10 +150,10 @@ impl<T: Copy> Maybe<T> {
     #[inline(always)]
     pub unsafe fn to_ptr_2(this: *const Self, out: *mut T) -> bool
     where
-        T: AssignMove<*const T, (), (), ()>,
+        T: OpAssign<*const T, (), (), ()>,
     {
         if Self::is_just_2(this) {
-            <T as AssignMove<*const T, (), (), ()>>::assign_move(out, &raw const (*this).value);
+            <T as OpAssign<*const T, (), (), ()>>::op_assign(out, &raw const (*this).value);
         }
         Self::is_just_2(this)
     }
@@ -179,10 +180,10 @@ impl<T: Copy> Maybe<T> {
     #[inline(always)]
     pub unsafe fn move_to(this: *mut Self, out: *mut T) -> bool
     where
-        T: AssignMove<*mut T, (), (), ()>,
+        T: OpAssign<*mut T, (), (), ()>,
     {
         if Self::is_just_2(this) {
-            <T as AssignMove<*mut T, (), (), ()>>::assign_move(out, &raw mut (*this).value);
+            <T as OpAssign<*mut T, (), (), ()>>::op_assign(out, &raw mut (*this).value);
         }
         Self::is_just_2(this)
     }
@@ -200,23 +201,11 @@ impl<T: Copy> Maybe<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_just_3(this: *const Self) -> T {
+    pub unsafe fn from_just_2(this: *const Self) -> T {
         if !Self::is_just_2(this) {
             from_just_is_nothing();
         }
         (*this).value
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_just_2(ret: *mut T, this: *const Self)
-    where
-        T: NewWithZone<*const T, (), false, (), (), false>,
-    {
-        if !Self::is_just_2(this) {
-            from_just_is_nothing();
-        }
-        *ret = <T as NewWithZone<*const T, (), false, (), (), false>>::new(&raw const (*this).value);
     }
 
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
@@ -238,10 +227,10 @@ impl<T: Copy> Maybe<T> {
     }
 
     #[inline]
-    pub unsafe fn with_t_copy(t: T) -> Self { Self { has_value: true, value: t } }
+    pub unsafe fn with_value(t: T) -> Self { Self { has_value: true, value: t } }
 
     #[inline]
-    pub unsafe fn with_t_copy_3(t: *const T) -> Self
+    pub unsafe fn with_value_3(t: *const T) -> Self
     where
         T: NewWithZone<*const T, (), false, (), (), false>,
     {
@@ -249,19 +238,19 @@ impl<T: Copy> Maybe<T> {
     }
 
     #[inline]
-    pub unsafe fn with_t_copy_2(t: *const T) -> Self { Self { has_value: true, value: *t } }
+    pub unsafe fn with_value_2(t: *const T) -> Self { Self { has_value: true, value: *t } }
 
     #[inline]
-    pub unsafe fn construct_with_t_copy(this: *mut Self, t: *const T) {
+    pub unsafe fn construct_with_value(this: *mut Self, t: *const T) {
         (*this).has_value = true;
         (*this).value = *t;
     }
 
     #[inline]
-    pub unsafe fn with_t_move(t: T) -> Self { Self { has_value: true, value: t } }
+    pub unsafe fn with_move_move(t: T) -> Self { Self { has_value: true, value: t } }
 
     #[inline]
-    pub unsafe fn with_t(t: *mut T) -> Self
+    pub unsafe fn with_move(t: *mut T) -> Self
     where
         T: NewWithZone<*mut T, (), false, (), (), false>,
     {
@@ -269,10 +258,10 @@ impl<T: Copy> Maybe<T> {
     }
 
     #[inline]
-    pub unsafe fn with_t_move_2(t: *mut T) -> Self { Self { has_value: true, value: *t } }
+    pub unsafe fn with_move_move_2(t: *mut T) -> Self { Self { has_value: true, value: *t } }
 
     #[inline]
-    pub unsafe fn construct_with_t(this: *mut Self, t: *mut T)
+    pub unsafe fn construct_with_move(this: *mut Self, t: *mut T)
     where
         T: ConstructMove,
     {
@@ -292,7 +281,7 @@ impl<T: Copy> Maybe<unique_ptr<T, default_delete<T>>> {
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_null_maybe_type_2(p1: NullMaybeType) -> Self {
-        Self { has_value: false, value: unique_ptr::<T, default_delete<T>>::new() }
+        Self { has_value: false, value: unique_ptr::new() }
     }
 
     #[inline(always)]
@@ -314,7 +303,7 @@ impl Maybe<usize> {
 
 impl<T: Copy> Maybe<*mut T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: std::ptr::null_mut::<T>() } }
+    pub unsafe fn new() -> Self { Self { has_value: false, value: ptr::null_mut() } }
 }
 
 impl Maybe<u8> {
@@ -336,7 +325,7 @@ impl<T: Copy> Maybe<optional<T>> {
     #[inline(always)]
     pub unsafe fn to_optional(this: *const Self, out: *mut optional<T>) -> bool {
         if (*this).is_just() {
-            optional::<T>::assign_optional(out, &raw const (*this).value);
+            optional::assign_optional(out, &raw const (*this).value);
         }
         (*this).is_just()
     }
@@ -351,7 +340,7 @@ pub trait Construct_3: Sized {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<Locale> as Construct_2: construct(this: *mut Self) = Maybe::<Locale>::construct_locale);
+rt::forward!(Maybe<Locale> as Construct_2: construct(this: *mut Self) = Self::construct_locale);
 #[cfg(feature = "v8")]
 rt::forward!(Maybe<pair<MeasureUnit, MeasureUnit>> as Construct_2: construct(this: *mut Self) = Self::construct);
 #[cfg(feature = "v8")]
@@ -362,20 +351,20 @@ pub trait Construct: Sized {
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<bool> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Maybe::<bool>::from_null_maybe_type_bool);
+rt::forward!(Maybe<bool> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_bool);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<f64> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Maybe::<f64>::from_null_maybe_type_f64);
+rt::forward!(Maybe<f64> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_f64);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<i32> as New_2: new(p1: NullMaybeType) -> Self = Maybe::<i32>::from_null_maybe_type_i32);
+rt::forward!(Maybe<i32> as New_2: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_i32);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<isize> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Maybe::<isize>::from_null_maybe_type_isize);
+rt::forward!(Maybe<isize> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_isize);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<i8> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Maybe::<i8>::from_null_maybe_type_i8);
+rt::forward!(Maybe<i8> as js_temporal_objects::New: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_i8);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<u8> as New_2: new(p1: NullMaybeType) -> Self = Maybe::<u8>::from_null_maybe_type_u8);
+rt::forward!(Maybe<u8> as New_2: new(p1: NullMaybeType) -> Self = Self::from_null_maybe_type_u8);
 
-pub trait AssignMove<T, U, V, W>: Sized {
-    unsafe fn assign_move(this: *mut Self, __u: T) -> *mut Self;
+pub trait OpAssign<T, U, V, W>: Sized {
+    unsafe fn op_assign(this: *mut Self, __u: T) -> *mut Self;
 }
 
 #[cfg(feature = "v8")]
@@ -383,43 +372,43 @@ rt::forward!(Maybe<bool> as MoveTo<bool>: move_to(this: *mut Self, out: *mut boo
 #[cfg(feature = "v8")]
 rt::forward!(Maybe<f64> as MoveTo<f64>: move_to(this: *mut Self, out: *mut f64) -> bool = Self::move_to_ptr);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<TimeZone> as MoveTo<TimeZone>: move_to(this: *mut Self, out: *mut TimeZone) -> bool = Maybe::<TimeZone>::move_to_time_zone);
+rt::forward!(Maybe<TimeZone> as MoveTo<TimeZone>: move_to(this: *mut Self, out: *mut TimeZone) -> bool = Self::move_to_time_zone);
+#[cfg(feature = "v8")]
+rt::forward!(Maybe<bool> as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+#[cfg(feature = "unittests")]
+rt::forward!(Maybe<i32> as logging::Eq<*const Maybe<i32>>: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 pub trait NewWithZone<T, U, const N: bool, V, W, const M: bool>: Sized {
     unsafe fn new(zone: T) -> Self;
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<bool> as Eq: eq(this: *const Self, other: *const Self) -> bool = Maybe::<bool>::eq);
-#[cfg(feature = "unittests")]
-rt::forward!(Maybe<i32> as logging::Eq<*const Maybe<i32>>: eq(this: *const Self, other: *const Self) -> bool = Maybe::<i32>::eq);
+rt::forward!(Maybe<Formattable> as ConstructWithFormattable<Formattable>: construct(this: *mut Self, t: *const Formattable) = Self::construct_with_value_formattable);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<Formattable> as ConstructWithTFormattable<Formattable>: construct(this: *mut Self, t: *const Formattable) = Maybe::<Formattable>::construct_with_t_copy_formattable);
+rt::forward!(Maybe<Locale> as ConstructWithFormattable<Locale>: construct(this: *mut Self, t: *const Locale) = Self::construct_with_value_locale);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<Locale> as ConstructWithTFormattable<Locale>: construct(this: *mut Self, t: *const Locale) = Maybe::<Locale>::construct_with_t_copy_locale);
+rt::forward!(Maybe<UnicodeString> as ConstructWithFormattable<UnicodeString>: construct(this: *mut Self, t: *const UnicodeString) = Self::construct_with_value_unicode_string);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<UnicodeString> as ConstructWithTFormattable<UnicodeString>: construct(this: *mut Self, t: *const UnicodeString) = Maybe::<UnicodeString>::construct_with_t_copy_unicode_string);
+rt::forward!(Maybe<LocalizedNumberRangeFormatter> as ConstructWithFormattable<LocalizedNumberRangeFormatter>: construct(this: *mut Self, t: *const LocalizedNumberRangeFormatter) = Self::construct_with_value_localized_number_range_formatter);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<LocalizedNumberRangeFormatter> as ConstructWithTFormattable<LocalizedNumberRangeFormatter>: construct(this: *mut Self, t: *const LocalizedNumberRangeFormatter) = Maybe::<LocalizedNumberRangeFormatter>::construct_with_t_copy_localized_number_range_formatter);
-#[cfg(feature = "v8")]
-rt::forward!(Maybe<pair<MeasureUnit, MeasureUnit>> as ConstructWithTFormattable<pair<MeasureUnit, MeasureUnit>>: construct(this: *mut Self, t: *const pair<MeasureUnit, MeasureUnit>) = Maybe::<pair<MeasureUnit, MeasureUnit>>::construct_with_t_copy_measure_unit);
+rt::forward!(Maybe<pair<MeasureUnit, MeasureUnit>> as ConstructWithFormattable<pair<MeasureUnit, MeasureUnit>>: construct(this: *mut Self, t: *const pair<MeasureUnit, MeasureUnit>) = Self::construct_with_value_measure_unit);
 
 pub trait ConstructMove: Sized {
     unsafe fn construct_move(this: *mut Self, other: *mut Self);
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<Formattable> as ConstructWithT<Formattable>: construct(this: *mut Self, t: *mut Formattable) = Maybe::<Formattable>::construct_with_t_formattable);
+rt::forward!(Maybe<Formattable> as ConstructWithResolvedLocale<Formattable>: construct(this: *mut Self, t: *mut Formattable) = Self::construct_with_move_formattable);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<UnicodeString> as ConstructWithT<UnicodeString>: construct(this: *mut Self, t: *mut UnicodeString) = Maybe::<UnicodeString>::construct_with_t_unicode_string);
+rt::forward!(Maybe<UnicodeString> as ConstructWithResolvedLocale<UnicodeString>: construct(this: *mut Self, t: *mut UnicodeString) = Self::construct_with_move_unicode_string);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<FormattedNumber> as ConstructWithT<FormattedNumber>: construct(this: *mut Self, t: *mut FormattedNumber) = Maybe::<FormattedNumber>::construct_with_t_formatted_number);
+rt::forward!(Maybe<FormattedNumber> as ConstructWithResolvedLocale<FormattedNumber>: construct(this: *mut Self, t: *mut FormattedNumber) = Self::construct_with_move_formatted_number);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<FormattedNumberRange> as ConstructWithT<FormattedNumberRange>: construct(this: *mut Self, t: *mut FormattedNumberRange) = Maybe::<FormattedNumberRange>::construct_with_t_formatted_number_range);
+rt::forward!(Maybe<FormattedNumberRange> as ConstructWithResolvedLocale<FormattedNumberRange>: construct(this: *mut Self, t: *mut FormattedNumberRange) = Self::construct_with_move_formatted_number_range);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<ResolvedLocale> as ConstructWithT<ResolvedLocale>: construct(this: *mut Self, t: *mut ResolvedLocale) = Self::construct_with_t);
+rt::forward!(Maybe<ResolvedLocale> as ConstructWithResolvedLocale<ResolvedLocale>: construct(this: *mut Self, t: *mut ResolvedLocale) = Self::construct_with_move);
 #[cfg(feature = "v8")]
-rt::forward!(Maybe<CombinedRecord> as ConstructWithT<CombinedRecord>: construct(this: *mut Self, t: *mut CombinedRecord) = Self::construct_with_t);
+rt::forward!(Maybe<CombinedRecord> as ConstructWithResolvedLocale<CombinedRecord>: construct(this: *mut Self, t: *mut CombinedRecord) = Self::construct_with_move);
 
 pub trait Construct_2: Sized {
     unsafe fn construct(this: *mut Self);
@@ -463,41 +452,41 @@ pub unsafe fn nothing_7() -> Maybe<u8> { Maybe::<u8>::new() }
 pub unsafe fn nothing_2() -> Maybe<u32> { Maybe::<u32>::new() }
 
 #[inline]
-pub unsafe fn nothing_3<T: Copy>() -> Maybe<T> { Maybe::<T>::new_3() }
+pub unsafe fn nothing_3<T: Copy>() -> Maybe<T> { Maybe::new_3() }
 
-pub trait ConstructWithTFormattable<T>: Sized {
+pub trait ConstructWithFormattable<T>: Sized {
     unsafe fn construct(this: *mut Self, t: *const T);
 }
 
 #[inline]
-pub unsafe fn just_copy<T: Copy>(t: T) -> Maybe<T> { Maybe::<T>::with_t_copy(t) }
+pub unsafe fn just_copy<T: Copy>(t: T) -> Maybe<T> { Maybe::with_value(t) }
 
 #[inline]
 pub unsafe fn just_copy_2<T: Copy>(ret: *mut Maybe<T>, t: *const T)
 where
-    Maybe<T>: ConstructWithTFormattable<T>,
+    Maybe<T>: ConstructWithFormattable<T>,
 {
-    <Maybe<T> as ConstructWithTFormattable<T>>::construct(ret, t);
+    <Maybe<T> as ConstructWithFormattable<T>>::construct(ret, t);
 }
 
 #[inline]
-pub unsafe fn just_copy_3<T: Copy>(ret: *mut Maybe<T>, t: *const T)
+pub unsafe fn just_copy_4<T: Copy>(ret: *mut Maybe<T>, t: *const T)
 where
     T: NewWithZone<*const T, (), false, (), (), false>,
 {
-    *ret = Maybe::<T>::with_t_copy_3(t);
+    *ret = Maybe::<T>::with_value_3(t);
 }
 
 #[inline]
-pub unsafe fn just_copy_4<T: Copy>(t: *const T) -> Maybe<T> { Maybe::<T>::with_t_copy_2(t) }
+pub unsafe fn just_copy_3<T: Copy>(t: *const T) -> Maybe<T> { Maybe::with_value_2(t) }
 
 #[inline]
 pub unsafe fn just_copy_5<T: Copy>(t: *const T) -> Maybe<T> {
-    rt::local!(v = Maybe::<T>::construct_with_t_copy(t));
+    rt::local!(v = Maybe::<T>::construct_with_value(t));
     *v
 }
 
-pub trait ConstructWithT<T>: Sized {
+pub trait ConstructWithResolvedLocale<T>: Sized {
     unsafe fn construct(this: *mut Self, t: *mut T);
 }
 
@@ -505,14 +494,14 @@ pub trait ConstructWithT<T>: Sized {
 /// Forwarding references only work when type deduction takes place, which is not
 /// the case for callsites such as Just<Type>(t).
 #[inline]
-pub unsafe fn just<T: Copy>(t: T) -> Maybe<T> { Maybe::<T>::with_t_move(t) }
+pub unsafe fn just<T: Copy>(t: T) -> Maybe<T> { Maybe::with_move_move(t) }
 
 #[inline]
 pub unsafe fn just_3<T: Copy>(ret: *mut Maybe<T>, t: *mut T)
 where
-    Maybe<T>: ConstructWithT<T>,
+    Maybe<T>: ConstructWithResolvedLocale<T>,
 {
-    <Maybe<T> as ConstructWithT<T>>::construct(ret, t);
+    <Maybe<T> as ConstructWithResolvedLocale<T>>::construct(ret, t);
 }
 
 #[inline]
@@ -520,7 +509,7 @@ pub unsafe fn just_5<T: Copy>(ret: *mut Maybe<T>, t: *mut T)
 where
     T: NewWithZone<*mut T, (), false, (), (), false>,
 {
-    *ret = Maybe::<T>::with_t(t);
+    *ret = Maybe::<T>::with_move(t);
 }
 
 #[inline]
@@ -528,11 +517,11 @@ pub unsafe fn just_2<T: Copy>(t: *mut T) -> Maybe<T>
 where
     T: NewWithZone<*mut T, (), false, (), (), false>,
 {
-    Maybe::<T>::with_t(t)
+    Maybe::<T>::with_move(t)
 }
 
 #[inline]
-pub unsafe fn just_4<T: Copy>(t: *mut T) -> Maybe<T> { Maybe::<T>::with_t_move_2(t) }
+pub unsafe fn just_4<T: Copy>(t: *mut T) -> Maybe<T> { Maybe::with_move_move_2(t) }
 
 /// A template specialization of Maybe<T> for the case of T = void.
 #[repr(C)]

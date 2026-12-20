@@ -7,6 +7,8 @@
 //
 // From src/base/numerics/safe_conversions_impl.h
 
+use std::marker::PhantomData;
+
 // Slightly adapted for inclusion in V8.
 // Copyright 2025 the V8 project authors. All rights reserved.
 
@@ -84,22 +86,22 @@ pub unsafe fn safe_unsigned_abs_i8(value: i8) -> u8 {
 
 #[inline]
 pub unsafe fn safe_unsigned_abs_u8(value: u8) -> u8 {
-    if is_value_negative::<u8>(value) { 0u32.wrapping_sub(value as u32) as u8 } else { value }
+    if is_value_negative(value) { 0u32.wrapping_sub(value as u32) as u8 } else { value }
 }
 
 #[inline]
 pub unsafe fn safe_unsigned_abs_u32(value: u32) -> u32 {
-    if is_value_negative::<u32>(value) { 0u32.wrapping_sub(value) } else { value }
+    if is_value_negative(value) { 0u32.wrapping_sub(value) } else { value }
 }
 
 #[inline]
 pub unsafe fn safe_unsigned_abs_usize(value: usize) -> usize {
-    if is_value_negative::<usize>(value) { 0usize.wrapping_sub(value) } else { value }
+    if is_value_negative(value) { 0usize.wrapping_sub(value) } else { value }
 }
 
 #[inline]
 pub unsafe fn safe_unsigned_abs_u16(value: u16) -> u16 {
-    if is_value_negative::<u16>(value) { 0u32.wrapping_sub(value as u32) as u16 } else { value }
+    if is_value_negative(value) { 0u32.wrapping_sub(value as u32) as u16 } else { value }
 }
 
 /// Forces a crash, like a NOTREACHED(). Used for numeric boundary errors.
@@ -175,7 +177,7 @@ impl RangeCheck {
 #[derive(Clone, Copy)]
 pub struct NarrowingRange<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 /// Computes the mask required to make an accurate comparison between types.
@@ -269,7 +271,7 @@ impl<Src: Copy> NarrowingRange<u8, Src> {
     pub unsafe fn adjust_u8(value: u8) -> u8 {
         conditional_negate_i32(
             safe_unsigned_abs_u8(value) as i32 & !((1 << NARROWING_RANGE_SHIFT) - 1),
-            is_value_negative::<u8>(value),
+            is_value_negative(value),
         ) as u8
     }
 
@@ -283,7 +285,7 @@ impl<Src: Copy> NarrowingRange<u8, Src> {
 impl<Src: Copy> NarrowingRange<u32, Src> {
     #[inline]
     pub unsafe fn adjust_u32<const N: i32>(value: u32) -> u32 {
-        conditional_negate_u32(safe_unsigned_abs_u32(value) & !((1 << N) - 1), is_value_negative::<u32>(value)) as u32
+        conditional_negate_u32(safe_unsigned_abs_u32(value) & !((1 << N) - 1), is_value_negative(value)) as u32
     }
 
     #[inline]
@@ -296,8 +298,7 @@ impl<Src: Copy> NarrowingRange<u32, Src> {
 impl<Src: Copy> NarrowingRange<usize, Src> {
     #[inline]
     pub unsafe fn adjust_usize<const N: i32>(value: usize) -> usize {
-        conditional_negate_usize(safe_unsigned_abs_usize(value) & !((1 << N) - 1), is_value_negative::<usize>(value))
-            as usize
+        conditional_negate_usize(safe_unsigned_abs_usize(value) & !((1 << N) - 1), is_value_negative(value)) as usize
     }
 
     #[inline]
@@ -312,7 +313,7 @@ impl<Src: Copy> NarrowingRange<u16, Src> {
     pub unsafe fn adjust_u16(value: u16) -> u16 {
         conditional_negate_i32(
             safe_unsigned_abs_u16(value) as i32 & !((1 << NARROWING_RANGE_SHIFT) - 1),
-            is_value_negative::<u16>(value),
+            is_value_negative(value),
         ) as u16
     }
 
@@ -349,7 +350,7 @@ impl NarrowingRange<f32, f64> {
 #[derive(Clone, Copy)]
 pub struct DstRangeRelationToSrcRangeImpl_2<Dst, const DST_SIGN: i32> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Dst>,
+    pub _of: PhantomData<Dst>,
 }
 
 impl DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i32 }> {
@@ -398,8 +399,8 @@ impl DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned a
     }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i32 }> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl_2::<f64, { IntegerRepresentation::Signed as i32 }>::check);
-rt::forward!(DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImpl_2::<i32, { IntegerRepresentation::Signed as i32 }>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i32 }> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }> as Check<i32>: check(value: i32) -> RangeCheck = Self::check);
 
 impl Check<u32> for DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }> {
     #[inline(always)]
@@ -421,7 +422,7 @@ impl Check<usize> for DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresent
 #[derive(Clone, Copy)]
 pub struct DstRangeRelationToSrcRangeImpl<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 impl DstRangeRelationToSrcRangeImpl<f32, f64> {
@@ -524,7 +525,7 @@ impl DstRangeRelationToSrcRangeImpl<i8, i16> {
     }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImpl<f32, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<f32, f64>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<f32, f64> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImpl<i32, f64> {
     #[inline(always)]
@@ -532,16 +533,16 @@ impl Check<f64> for DstRangeRelationToSrcRangeImpl<i32, f64> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DstRangeRelationToSrcRangeImpl<i32, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i32, f32>::check);
-rt::forward!(DstRangeRelationToSrcRangeImpl<i32, isize> as Check<isize>: check(value: isize) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i32, isize>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i32, f32> as Check<f32>: check(value: f32) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i32, isize> as Check<isize>: check(value: isize) -> RangeCheck = Self::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImpl<isize, f64> {
     #[inline(always)]
     unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<isize, f64>::check(value) }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImpl<isize, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<isize, f32>::check);
-rt::forward!(DstRangeRelationToSrcRangeImpl<i16, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i16, f64>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<isize, f32> as Check<f32>: check(value: f32) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i16, f64> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImpl<i16, i32> {
     #[inline(always)]
@@ -553,7 +554,7 @@ impl Check<isize> for DstRangeRelationToSrcRangeImpl<i16, isize> {
     unsafe fn check(value: isize) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i16, isize>::check(value) }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImpl<i8, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i8, f64>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i8, f64> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
 
 impl Check<i16> for DstRangeRelationToSrcRangeImpl<i8, i16> {
     #[inline(always)]
@@ -566,7 +567,7 @@ impl Check<i16> for DstRangeRelationToSrcRangeImpl<i8, i16> {
 #[derive(Clone, Copy)]
 pub struct DstRangeRelationToSrcRangeImplUnsignedUsize<Dst> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<Dst>,
+    pub _of: PhantomData<Dst>,
 }
 
 impl DstRangeRelationToSrcRangeImplUnsignedUsize<u8> {
@@ -590,15 +591,15 @@ impl DstRangeRelationToSrcRangeImplUnsignedUsize<u32> {
     }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u8> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsignedUsize::<u8>::check);
-rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u32> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsignedUsize::<u32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u8> as Check<usize>: check(value: usize) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u32> as Check<usize>: check(value: usize) -> RangeCheck = Self::check);
 
 /// Unsigned to signed: Only the upper bound can be exceeded for standard limits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DstRangeRelationToSrcRangeImplSigned<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 impl DstRangeRelationToSrcRangeImplSigned<i32, u32> {
@@ -644,7 +645,7 @@ impl Check<usize> for DstRangeRelationToSrcRangeImplSigned<i32, usize> {
     unsafe fn check(value: usize) -> RangeCheck { DstRangeRelationToSrcRangeImplSigned::<i32, usize>::check(value) }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImplSigned<isize, usize> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplSigned::<isize, usize>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplSigned<isize, usize> as Check<usize>: check(value: usize) -> RangeCheck = Self::check);
 
 /// Signed to unsigned: The upper boundary may be exceeded for a narrower Dst,
 /// and any negative value exceeds the lower boundary for standard limits.
@@ -652,7 +653,7 @@ rt::forward!(DstRangeRelationToSrcRangeImplSigned<isize, usize> as Check<usize>:
 #[derive(Clone, Copy)]
 pub struct DstRangeRelationToSrcRangeImplUnsigned<Dst, Src> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Dst, Src)>,
+    pub _of: PhantomData<(Dst, Src)>,
 }
 
 impl DstRangeRelationToSrcRangeImplUnsigned<u8, f64> {
@@ -824,14 +825,14 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u16, i32> {
     }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u8, f64>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, f64> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<u8, i32> {
     #[inline(always)]
     unsafe fn check(value: i32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u8, i32>::check(value) }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, isize> as Check<isize>: check(value: isize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u8, isize>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, isize> as Check<isize>: check(value: isize) -> RangeCheck = Self::check);
 
 impl Check<i16> for DstRangeRelationToSrcRangeImplUnsigned<u8, i16> {
     #[inline(always)]
@@ -844,17 +845,17 @@ impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<u32, f64> {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u32, f32>::check);
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, i32> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u32, i32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, f32> as Check<f32>: check(value: f32) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, i32> as Check<i32>: check(value: i32) -> RangeCheck = Self::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<usize, f64> {
     #[inline(always)]
     unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<usize, f64>::check(value) }
 }
 
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<usize, f32>::check);
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, i32> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<usize, i32>::check);
-rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u16, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u16, f64>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, f32> as Check<f32>: check(value: f32) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, i32> as Check<i32>: check(value: i32) -> RangeCheck = Self::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u16, f64> as Check<f64>: check(value: f64) -> RangeCheck = Self::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<u16, i32> {
     #[inline(always)]

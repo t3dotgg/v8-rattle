@@ -13,8 +13,11 @@ use crate::src::base::macros::{is_aligned, round_down_usize};
 use crate::src::common::globals::CONTIGUOUS_READ_ONLY_RESERVATION_SIZE;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::utils::allocation::{ReservationParams, VirtualMemoryCage, get_platform_page_allocator};
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PageAllocator;
+#[cfg(feature = "dchecks")]
+use crate::{src::common::globals::MAXIMAL_TRUSTED_RANGE_SIZE};
 
 /// When the sandbox is enabled, the heap's trusted spaces are located outside
 /// of the sandbox so that an attacker cannot corrupt their contents. This
@@ -47,7 +50,7 @@ pub struct TrustedRangeVtable {
 
 pub static TRUSTED_RANGE_VTABLE: rt::Const<(rt::VTable<TrustedRangeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TrustedRangeVtable {
         destroy: TrustedRange::destroy,
         delete: |p0| unsafe {
@@ -60,6 +63,8 @@ pub static TRUSTED_RANGE_VTABLE: rt::Const<(rt::VTable<TrustedRangeVtable>,)> = 
 #[cfg(not(feature = "libv8.so"))]
 impl TrustedRange {
     pub unsafe fn init_reservation(this: *mut Self, requested: usize) -> bool {
+        rt::dcheck!(requested <= MAXIMAL_TRUSTED_RANGE_SIZE);
+        // DCHECK_GE(requested, kMinimumTrustedRangeSize);
         let page_allocator = get_platform_page_allocator();
         let page_size = NormalPage::PAGE_SIZE as usize;
         check!(
@@ -107,6 +112,7 @@ impl TrustedRange {
             // guaranteed to crash safely.
             let mut guard_region_size = (1 * MB) as usize;
             guard_region_size = guard_region_size.max(CONTIGUOUS_READ_ONLY_RESERVATION_SIZE);
+            // DCHECK(is_aligned(guard_region_size, page_allocator->allocate_page_size()));
             check!(
                 BoundedPageAllocator::allocate_pages_at(
                     (*this).base.page_allocator.arrow(),

@@ -4,6 +4,7 @@
 //
 // From src/objects/js-number-format-inl.h, src/objects/js-number-format.cc, src/objects/js-number-format.h
 
+use std::ptr;
 use crate::imports;
 use crate::imports::{
     adopt_symbols_2, assign_measure_unit, assign_move_formatted_number, assign_move_measure_unit,
@@ -27,12 +28,9 @@ use crate::lib::ctype::toupper;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, cmp_ptr, eq_wrap_iter};
-use crate::lib::map::{
-    LazySynthThreeWayComparatorStringBasicStringI8, MapIteratorMeasureUnit, MapIteratorStringConst, MapMeasureUnit,
-    MapStringBasicStringString, ne,
-};
+use crate::lib::map::{MapIteratorMeasureUnit, MapIteratorStringConst, MapMeasureUnit, MapStringBasicStringString, ne};
 use crate::lib::math::{isfinite_f64, isnan_f64};
-use crate::lib::memory::{allocator, make_shared};
+use crate::lib::memory::{allocator, make_shared_with_arg};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
 use crate::lib::span::span;
@@ -75,7 +73,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::{
     UNUM_ROUND_DOWN, UNUM_ROUND_FLOOR, UNUM_ROUND_HALFDOWN, UNUM_ROUND_HALFEVEN, UNUM_ROUND_HALFUP,
     UNUM_ROUND_HALF_CEILING, UNUM_ROUND_HALF_FLOOR, UNUM_ROUND_UP, UNumberFormatRoundingMode, UNumberGroupingStrategy,
 };
-use crate::lib::tree::{TreeNodeMeasureUnit, TreeNodeStringConst};
 use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::vector;
 use crate::src::base::bounds::is_in_range_i32_i8;
@@ -88,8 +85,10 @@ use crate::src::builtins::builtins_intl::MakeWithInputOptions;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, MAX_SAFE_INTEGER, NewJSObjectType, ShouldThrow, ToPrimitiveHint};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::isolate::{Isolate, maybe_return, throw_new_error_4};
-use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::isolate::{
+    Isolate, assign_return_on_exception, assign_return_on_exception_2, assign_return_on_exception_3, maybe_return,
+    maybe_return_2, throw_new_error, throw_new_error_2,
+};
 use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
@@ -97,23 +96,21 @@ use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
 use crate::src::numbers::conversions::{ConversionFlag, string_to_bigint, string_to_double_isolate};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::foreign::Foreign;
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     is_bigint, is_js_number_format, is_js_number_format_heap_object, is_js_receiver, is_oddball, is_string,
 };
 use crate::src::objects::intl_objects::{
     AvailableLocales, CompactDisplay, FormatRangeSourceTracker, Intl, IntlNotation, IntlRoundingMode, Key,
-    MatcherOption, NumberFormatDigitOptions, NumberFormatSpan, Path, ResolvedLocale, RoundingType, TrailingZeroDisplay,
+    NumberFormatDigitOptions, NumberFormatSpan, Path, ResolvedLocale, RoundingType, TrailingZeroDisplay,
 };
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::{Managed, ManagedPtr};
 use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_nan};
 use crate::src::objects::oddball::{Oddball, Undefined};
@@ -124,7 +121,7 @@ use crate::src::objects::option_utils::{
     get_string_option_string_view_style, get_string_option_string_view_unit_display, get_string_or_boolean_option,
 };
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{FlatContent, String};
+use crate::src::objects::string::{ConsString, FlatContent, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::{Number, Union};
@@ -158,7 +155,7 @@ pub struct IntlMathematicalValue {
 
 impl IntlMathematicalValue {
     #[inline]
-    pub unsafe fn new() -> Self { Self { approx: 0.0, value: Handle::<Object>::new() } }
+    pub unsafe fn new() -> Self { Self { approx: 0.0, value: Handle::new() } }
 }
 
 rt::forward!(IntlMathematicalValue as New: new() -> Self = Self::new);
@@ -173,14 +170,12 @@ impl JSNumberFormat {
 
     #[inline]
     pub unsafe fn set_locale(this: *mut Self, value: Tagged<String>, mode: WriteBarrierMode) {
-        <TaggedMember<String>>::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember::store(&raw mut (*this).locale, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn icu_number_formatter(this: *const Self) -> Tagged<Managed<LocalizedNumberFormatter>> {
-        cast::<Tagged<Foreign>, Tagged<Managed<LocalizedNumberFormatter>>, Managed<LocalizedNumberFormatter>, Foreign>(
-            (*this).icu_number_formatter.load(),
-        )
+        cast::<Managed<LocalizedNumberFormatter>, Foreign, _, _>((*this).icu_number_formatter.load())
     }
 
     #[inline]
@@ -189,10 +184,10 @@ impl JSNumberFormat {
         value: Tagged<Managed<LocalizedNumberFormatter>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Foreign>>::store(
+        TaggedMember::store(
             &raw mut (*this).icu_number_formatter,
             &raw mut (*this).base.base.base,
-            <Tagged<Foreign>>::from_tagged::<Managed<LocalizedNumberFormatter>>(value),
+            <Tagged<Foreign>>::from_tagged(value),
             mode,
         );
     }
@@ -208,7 +203,7 @@ impl JSNumberFormat {
         value: TaggedUnion<Union<JSFunction, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<Union<JSFunction, Undefined>>>::store_heap_object_ptr(
+        TaggedMember::store_heap_object_ptr(
             &raw mut (*this).bound_format,
             &raw mut (*this).base.base.base,
             value,
@@ -312,6 +307,7 @@ pub unsafe fn to_u_number_sign_display(sign_display: SignDisplay, currency_sign:
             if matches!(currency_sign, CurrencySign::ACCOUNTING) {
                 return UNUM_SIGN_ACCOUNTING;
             }
+            rt::dcheck!(matches!(currency_sign, CurrencySign::STANDARD));
             UNUM_SIGN_AUTO
         }
         SignDisplay::NEVER => UNUM_SIGN_NEVER,
@@ -319,18 +315,21 @@ pub unsafe fn to_u_number_sign_display(sign_display: SignDisplay, currency_sign:
             if matches!(currency_sign, CurrencySign::ACCOUNTING) {
                 return UNUM_SIGN_ACCOUNTING_ALWAYS;
             }
+            rt::dcheck!(matches!(currency_sign, CurrencySign::STANDARD));
             UNUM_SIGN_ALWAYS
         }
         SignDisplay::EXCEPT_ZERO => {
             if matches!(currency_sign, CurrencySign::ACCOUNTING) {
                 return UNUM_SIGN_ACCOUNTING_EXCEPT_ZERO;
             }
+            rt::dcheck!(matches!(currency_sign, CurrencySign::STANDARD));
             UNUM_SIGN_EXCEPT_ZERO
         }
         SignDisplay::NEGATIVE => {
             if matches!(currency_sign, CurrencySign::ACCOUNTING) {
                 return UNUM_SIGN_ACCOUNTING_NEGATIVE;
             }
+            rt::dcheck!(matches!(currency_sign, CurrencySign::STANDARD));
             UNUM_SIGN_NEGATIVE
         }
     }
@@ -348,6 +347,7 @@ impl Intl {
                 if matches!(compact_display, CompactDisplay::SHORT) {
                     return compact_short();
                 }
+                rt::dcheck!(matches!(compact_display, CompactDisplay::LONG));
                 compact_long()
             }
         }
@@ -379,28 +379,29 @@ pub unsafe fn to_u_number_grouping_strategy(use_grouping: UseGrouping) -> UNumbe
 
 pub unsafe fn create_unit_map(ret: *mut MapMeasureUnit) {
     let mut status = U_ZERO_ERROR;
-    let mut total = get_available(std::ptr::null_mut::<MeasureUnit>(), 0, &raw mut status);
+    let mut total = get_available(ptr::null_mut(), 0, &raw mut status);
+    rt::dcheck!(u_failure(status) != 0);
     status = U_ZERO_ERROR;
     rt::scoped!(vector<MeasureUnit, allocator<MeasureUnit>>, units = vector::<MeasureUnit, allocator<MeasureUnit>>::with_n(total as usize));
-    total =
-        get_available(vector::<MeasureUnit, allocator<MeasureUnit>>::data_mut(&raw mut units), total, &raw mut status);
+    total = get_available(vector::data_mut(&raw mut units), total, &raw mut status);
+    rt::dcheck!(u_success(status) != 0);
     MapMeasureUnit::construct(ret);
     let _map = rt::guard(ret);
     rt::object!(SetStringString, sanctioned = Intl::sanctioned_simple_units());
-    let mut it = vector::<MeasureUnit, allocator<MeasureUnit>>::begin_mut(&raw mut units);
-    while !eq_wrap_iter::<MeasureUnit>(it, vector::<MeasureUnit, allocator<MeasureUnit>>::end_mut(&raw mut units)) {
+    let mut it = vector::begin_mut(&raw mut units);
+    while !eq_wrap_iter(it, vector::end_mut(&raw mut units)) {
         // Need to skip none/percent
         if {
             rt::temp!(t, string);
-            *t.p() = string::with_s(get_subtype(it.arrow()), rt::zeroed!(allocator<i8>));
+            *t.p() = string::with_value(get_subtype(it.arrow()), rt::zeroed!(allocator<i8>));
             SetStringString::count_string(sanctioned, t.live()) > 0
                 && strcmp(c"none".as_ptr(), get_type(it.arrow())) != 0
         } {
             let a = it.deref() as *const MeasureUnit;
             assign_measure_unit(
-                MapMeasureUnit::index(
+                MapMeasureUnit::index_measure_unit(
                     ret,
-                    &rt::scoped(string::with_s(get_subtype(it.arrow()), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_value(get_subtype(it.arrow()), rt::zeroed!(allocator<i8>))).0,
                 ),
                 a,
             );
@@ -436,8 +437,8 @@ impl UnitFactory {
     #[inline]
     pub unsafe fn create(ret: *mut MeasureUnit, this: *mut Self, unit_identifier: string_view) {
         // 1. If unitIdentifier is in the following list, return true.
-        let found = MapMeasureUnit::find_mut_less::<string_view, ()>(&raw mut (*this).map, &raw const unit_identifier);
-        if ne::<string, MeasureUnit, TreeNodeMeasureUnit>(found, MapMeasureUnit::end_mut(&raw mut (*this).map)) {
+        let found = MapMeasureUnit::find_mut_less(&raw mut (*this).map, &raw const unit_identifier);
+        if ne(found, MapMeasureUnit::end_mut(&raw mut (*this).map)) {
             construct_copy_measure_unit(ret, &raw const (*MapIteratorMeasureUnit::arrow(&raw const found)).second);
             return;
         }
@@ -455,7 +456,7 @@ pub struct UnitFactoryVtable {
 
 pub static UNIT_FACTORY_VTABLE: rt::Const<(rt::VTable<UnitFactoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UnitFactoryVtable {
         destroy: UnitFactory::destroy,
         delete: |p0| unsafe {
@@ -495,7 +496,7 @@ pub unsafe fn is_well_formed_unit_identifier(
     if MeasureUnit::ne(result, none as *const UObject) {
         // a. Return true.
         rt::object!(pair = pair::<MeasureUnit, MeasureUnit>::construct_with_u1_measure_unit(result, none));
-        just_copy_2::<pair<MeasureUnit, MeasureUnit>>(ret, pair);
+        just_copy_2(ret, pair);
         return;
     }
     // 2. If the substring "-per-" does not occur exactly once in unitIdentifier,
@@ -503,7 +504,7 @@ pub unsafe fn is_well_formed_unit_identifier(
     let first_per = unit.find_str_2(c"-per-".as_ptr(), 0);
     if first_per == usize::MAX || unit.find_str_2(c"-per-".as_ptr(), first_per.wrapping_add(5)) != usize::MAX {
         // a. Return false.
-        nothing_5::<pair<MeasureUnit, MeasureUnit>>(ret);
+        nothing_5(ret);
         return;
     }
     // 3. Let numerator be the substring of unitIdentifier from the beginning to
@@ -517,7 +518,7 @@ pub unsafe fn is_well_formed_unit_identifier(
     }
     if eq_u_object(result, none as *const UObject) {
         // a. Return false.
-        nothing_5::<pair<MeasureUnit, MeasureUnit>>(ret);
+        nothing_5(ret);
         return;
     }
     // 5. Let denominator be the substring of unitIdentifier from just after
@@ -527,12 +528,12 @@ pub unsafe fn is_well_formed_unit_identifier(
     rt::object!(MeasureUnit, den_result = is_sanctioned_unit_identifier(denominator));
     if eq_u_object(den_result, none as *const UObject) {
         // a. Return false.
-        nothing_5::<pair<MeasureUnit, MeasureUnit>>(ret);
+        nothing_5(ret);
         return;
     }
     // 7. Return true.
     rt::object!(pair = pair::<MeasureUnit, MeasureUnit>::construct_with_u1_measure_unit(result, den_result));
-    just_copy_2::<pair<MeasureUnit, MeasureUnit>>(ret, pair);
+    just_copy_2(ret, pair);
 }
 
 /// ecma-402/#sec-currencydigits
@@ -573,16 +574,18 @@ pub unsafe fn is_well_formed_currency_code(currency: *const string) -> bool {
 pub unsafe fn style_as_string(isolate: *mut Isolate, style: Style) -> DirectHandle<String> {
     match style {
         Style::PERCENT => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::percent_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::percent_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
-        Style::CURRENCY => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::currency_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        ),
+        Style::CURRENCY => {
+            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::currency_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            ))
+        }
         Style::UNIT => DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
         Style::DECIMAL => DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::decimal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::decimal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
     }
 }
@@ -596,9 +599,10 @@ pub unsafe fn currency_display_string(isolate: *mut Isolate, skeleton: *const Un
         construct_from_str_2(t.p(), c"unit-width-iso-code".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::code_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        return DirectHandle::from_handle_internalized_string(FactoryBase::code_string::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
     }
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up unit-width-full-name;"
@@ -619,15 +623,14 @@ pub unsafe fn currency_display_string(isolate: *mut Isolate, skeleton: *const Un
         construct_from_str_2(t.p(), c"unit-width-narrow".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::narrow_symbol_string::<Isolate>(
+        return DirectHandle::from_handle_internalized_string(FactoryBase::narrow_symbol_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
     }
     // Ex: skeleton as "currency/TWD .00 rounding-mode-half-up"
-    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::symbol_string_2::<Isolate>(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>))
+    DirectHandle::from_handle_internalized_string(FactoryBase::symbol_string_2::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ))
 }
 
 pub unsafe fn use_grouping_from_skeleton(
@@ -641,6 +644,7 @@ pub unsafe fn use_grouping_from_skeleton(
         UnicodeString::index_of(skeleton, t.live())
     };
     if start >= 0 {
+        rt::dcheck!(6 == rt::strlen(*USE_GROUPING_FROM_SKELETON_GROUP.p()));
         rt::object!(UnicodeString, check = temp_sub_string(skeleton, start.wrapping_add(6), i32::MAX));
         // Ex: skeleton as
         // .### rounding-mode-half-up group-off
@@ -660,7 +664,7 @@ pub unsafe fn use_grouping_from_skeleton(
             construct_from_str_2(t.p(), c"min2".as_ptr());
             UnicodeString::starts_with(check, t.live()) != 0
         } {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::min2_string::<Isolate>(
+            return DirectHandle::from_handle_internalized_string(FactoryBase::min2_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
@@ -671,17 +675,16 @@ pub unsafe fn use_grouping_from_skeleton(
             construct_from_str_2(t.p(), c"on-aligned".as_ptr());
             UnicodeString::starts_with(check, t.live()) != 0
         } {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::always_string::<Isolate>(
+            return DirectHandle::from_handle_internalized_string(FactoryBase::always_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
     }
     // Ex: skeleton as
     // .###
-    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::auto_string::<Isolate>(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>))
+    DirectHandle::from_handle_internalized_string(FactoryBase::auto_string::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ))
 }
 
 pub static USE_GROUPING_FROM_SKELETON_GROUP: rt::Global<*const i8> = rt::Global::new(c"group-".as_ptr());
@@ -741,14 +744,13 @@ pub unsafe fn currency_sign_string(isolate: *mut Isolate, skeleton: *const Unico
         construct_from_str_2(t.p(), c"sign-accounting".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::accounting_string::<Isolate>(
+        return DirectHandle::from_handle_internalized_string(FactoryBase::accounting_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
     }
-    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::standard_string::<Isolate>(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>))
+    DirectHandle::from_handle_internalized_string(FactoryBase::standard_string::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ))
 }
 
 /// Return UnitDisplay as string based on skeleton.
@@ -760,9 +762,10 @@ pub unsafe fn unit_display_string(isolate: *mut Isolate, skeleton: *const Unicod
         construct_from_str_2(t.p(), c"unit-width-full-name".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::long_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        return DirectHandle::from_handle_internalized_string(FactoryBase::long_string::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
     }
     // Ex: skeleton as
     // "unit/length-meter .### rounding-mode-half-up unit-width-narrow".
@@ -771,16 +774,16 @@ pub unsafe fn unit_display_string(isolate: *mut Isolate, skeleton: *const Unicod
         construct_from_str_2(t.p(), c"unit-width-narrow".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::narrow_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        return DirectHandle::from_handle_internalized_string(FactoryBase::narrow_string::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
     }
     // Ex: skeleton as
     // "unit/length-foot .### rounding-mode-half-up"
-    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::short_string::<Isolate>(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>))
+    DirectHandle::from_handle_internalized_string(FactoryBase::short_string::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ))
 }
 
 impl Intl {
@@ -821,32 +824,18 @@ impl Intl {
 
     pub unsafe fn notation_as_string(isolate: *mut Isolate, notation: IntlNotation) -> DirectHandle<String> {
         match notation {
-            IntlNotation::SCIENTIFIC => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::scientific_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
-            IntlNotation::ENGINEERING => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::engineering_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
-            IntlNotation::COMPACT => DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::compact_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
+            IntlNotation::SCIENTIFIC => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::scientific_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
             ),
-            IntlNotation::STANDARD => {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::standard_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ))
-            }
+            IntlNotation::ENGINEERING => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::engineering_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            IntlNotation::COMPACT => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::compact_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
+            IntlNotation::STANDARD => DirectHandle::<String>::from_handle_internalized_string(
+                FactoryBase::standard_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            ),
         }
     }
 
@@ -862,14 +851,15 @@ impl Intl {
             construct_from_str_2(t.p(), c"compact-long".as_ptr());
             UnicodeString::index_of(skeleton, t.live()) >= 0
         } {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::long_string::<Isolate>(
+            return DirectHandle::from_handle_internalized_string(FactoryBase::long_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
         // Ex: skeleton as
         // "compact-short .### rounding-mode-half-up"
-        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::short_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        // DCHECK_GE(skeleton.indexOf("compact-short"), 0);
+        DirectHandle::from_handle_internalized_string(FactoryBase::short_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
         ))
     }
 }
@@ -883,9 +873,10 @@ pub unsafe fn sign_display_string(isolate: *mut Isolate, skeleton: *const Unicod
         construct_from_str_2(t.p(), c"sign-never".as_ptr());
         UnicodeString::index_of(skeleton, t.live()) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::never_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        return DirectHandle::from_handle_internalized_string(FactoryBase::never_string::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
     }
     // Ex: skeleton as
     // ".### rounding-mode-half-up sign-always" or
@@ -900,9 +891,10 @@ pub unsafe fn sign_display_string(isolate: *mut Isolate, skeleton: *const Unicod
                 t_2.live()
             }) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::always_string::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        return DirectHandle::from_handle_internalized_string(FactoryBase::always_string::<Isolate>(Isolate::factory(
+            isolate,
+        )
+            as *mut FactoryBase<Factory>));
     }
     // Ex: skeleton as
     // "currency/TWD .00 rounding-mode-half-up sign-accounting-except-zero" or
@@ -917,7 +909,7 @@ pub unsafe fn sign_display_string(isolate: *mut Isolate, skeleton: *const Unicod
                 t_2.live()
             }) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::except_zero_string::<Isolate>(
+        return DirectHandle::from_handle_internalized_string(FactoryBase::except_zero_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
     }
@@ -934,14 +926,13 @@ pub unsafe fn sign_display_string(isolate: *mut Isolate, skeleton: *const Unicod
                 t_2.live()
             }) >= 0
     } {
-        return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::negative_string::<Isolate>(
+        return DirectHandle::from_handle_internalized_string(FactoryBase::negative_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
     }
-    DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::auto_string::<Isolate>(Isolate::factory(
-        isolate,
-    )
-        as *mut FactoryBase<Factory>))
+    DirectHandle::from_handle_internalized_string(FactoryBase::auto_string::<Isolate>(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    ))
 }
 
 impl JSNumberFormat {
@@ -953,6 +944,7 @@ impl JSNumberFormat {
             UnicodeString::index_of(skeleton, t.live())
         };
         if start >= 0 {
+            rt::dcheck!(14 == rt::strlen(*ROUNDING_MODE.p()));
             rt::object!(UnicodeString, check = temp_sub_string(skeleton, start.wrapping_add(14), i32::MAX));
             // Ex: skeleton as
             // .### rounding-mode-ceiling
@@ -961,7 +953,7 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"ceiling".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::ceil_string::<Isolate>(
+                return DirectHandle::from_handle_internalized_string(FactoryBase::ceil_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
@@ -972,7 +964,7 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"down".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::trunc_string::<Isolate>(
+                return DirectHandle::from_handle_internalized_string(FactoryBase::trunc_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
@@ -983,7 +975,7 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"floor".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::floor_string::<Isolate>(
+                return DirectHandle::from_handle_internalized_string(FactoryBase::floor_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
@@ -994,10 +986,8 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"half-ceiling".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::half_ceil_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::half_ceil_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             // Ex: skeleton as
@@ -1007,10 +997,8 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"half-down".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::half_trunc_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::half_trunc_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             // Ex: skeleton as
@@ -1020,10 +1008,8 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"half-floor".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::half_floor_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::half_floor_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             // Ex: skeleton as
@@ -1033,10 +1019,8 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"half-up".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::half_expand_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::half_expand_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             // Ex: skeleton as
@@ -1046,16 +1030,14 @@ impl JSNumberFormat {
                 construct_from_str_2(t.p(), c"up".as_ptr());
                 UnicodeString::starts_with(check, t.live()) != 0
             } {
-                return DirectHandle::from_handle_internalized_string(
-                    FactoryBase::<Factory>::expand_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
+                return DirectHandle::from_handle_internalized_string(FactoryBase::expand_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ));
             }
         }
         // Ex: skeleton as
         // .###
-        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::half_even_string::<Isolate>(
+        DirectHandle::from_handle_internalized_string(FactoryBase::half_even_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ))
     }
@@ -1119,10 +1101,8 @@ impl JSNumberFormat {
             if found.wrapping_add(2) == UnicodeString::length(skeleton)
                 || UnicodeString::index(skeleton, found.wrapping_add(2)) == b' ' as u16
             {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::more_precision_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::more_precision_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
         }
@@ -1141,17 +1121,14 @@ impl JSNumberFormat {
             if found.wrapping_add(2) == UnicodeString::length(skeleton)
                 || UnicodeString::index(skeleton, found.wrapping_add(2)) == b' ' as u16
             {
-                return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::less_precision_string::<
-                    Isolate,
-                >(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                return DirectHandle::from_handle_internalized_string(FactoryBase::less_precision_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
         }
-        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::auto_string::<Isolate>(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>))
+        DirectHandle::from_handle_internalized_string(FactoryBase::auto_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ))
     }
 
     /// Return trailingZeroDisplay as string based on skeleton.
@@ -1169,17 +1146,14 @@ impl JSNumberFormat {
             if found.wrapping_add(2) == UnicodeString::length(skeleton)
                 || UnicodeString::index(skeleton, found.wrapping_add(2)) == b' ' as u16
             {
-                return DirectHandle::from_handle_internalized_string(
-                    FactoryBase::<Factory>::strip_if_integer_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                );
+                return DirectHandle::from_handle_internalized_string(FactoryBase::strip_if_integer_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                ));
             }
         }
-        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::auto_string::<Isolate>(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>))
+        DirectHandle::from_handle_internalized_string(FactoryBase::auto_string::<Isolate>(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+        ))
     }
 
     /// Helper functions shared with JSPluralRules.
@@ -1204,6 +1178,7 @@ impl JSNumberFormat {
             matched = matched.wrapping_add(1);
             index += 1;
         }
+        rt::dcheck!(matched > 0);
         matched
     }
 
@@ -1318,10 +1293,10 @@ pub unsafe fn unit_from_skeleton(ret: *mut string, skeleton: *const UnicodeStrin
     if begin == usize::MAX {
         // Special case for "percent".
         if string::find_str(&raw const str_, c"percent".as_ptr(), 0) != usize::MAX {
-            *ret = string::with_s(c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_value(c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // Ex:
@@ -1332,7 +1307,7 @@ pub unsafe fn unit_from_skeleton(ret: *mut string, skeleton: *const UnicodeStrin
     //       b
     begin = begin.wrapping_add(5);
     if begin == usize::MAX {
-        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     // Find the end of the subtype.
@@ -1463,26 +1438,26 @@ impl JSNumberFormat {
         let mut status = U_ZERO_ERROR;
         rt::scoped!(
             ManagedPtr<LocalizedNumberFormatter>,
-            fmt = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+            fmt = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 Self::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
             )
         );
         rt::object!(
             UnicodeString,
             skeleton = to_skeleton(
-                ManagedPtr::<LocalizedNumberFormatter>::arrow(&raw mut fmt)
-                    as *const NumberFormatterSettings<LocalizedNumberFormatter>,
+                ManagedPtr::arrow(&raw mut fmt) as *const NumberFormatterSettings<LocalizedNumberFormatter>,
                 &raw mut status
             )
         );
+        rt::dcheck!(u_success(status) != 0);
         // 4. Let options be ! ObjectCreate(%ObjectPrototype%).
-        let options = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
+        let options = DirectHandle::from_handle(Factory::new_js_object(
             factory,
-            DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
+            DirectHandle::from_handle(Isolate::object_function(isolate)),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let locale = DirectHandle::<String>::with_object(Self::locale(number_format.arrow().arrow().arrow()), isolate);
+        let locale = DirectHandle::with_object(Self::locale(number_format.arrow().arrow().arrow()), isolate);
         rt::object!(UnicodeString, numbering_system_ustr = Self::numbering_system_from_skeleton(skeleton));
         // 5. For each row of Table 4, except the header row, in table order, do
         // Table 4: Resolved Options of NumberFormat Instances
@@ -1509,15 +1484,15 @@ impl JSNumberFormat {
         //    [[ComputedRoundingPriority]]    "roundingPriority"
         //    [[TrailingZeroDisplay]]         "trailingZeroDisplay"
 
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::locale_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(locale), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->locale_string(), locale, Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::locale_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(locale), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->locale_string(), locale, Just(kDontThrow)) .FromJust()");
         let mut numbering_system_string = DirectHandle::<String>::new();
         check!(
             Intl::to_string(isolate, numbering_system_ustr).to_handle_direct_handle(&raw mut numbering_system_string),
             c"Intl::ToString(isolate, numberingSystem_ustr) .ToHandle(&numberingSystem_string)"
         );
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(numbering_system_string), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->numberingSystem_string(), numberingSystem_string, Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::numbering_system_string(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(numbering_system_string), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->numberingSystem_string(), numberingSystem_string, Just(kDontThrow)) .FromJust()");
         let style = style_from_skeleton(skeleton);
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::style_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(style_as_string(isolate, style)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->style_string(), StyleAsString(isolate, style), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(style_as_string(isolate, style)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->style_string(), StyleAsString(isolate, style), Just(kDontThrow)) .FromJust()");
         rt::object!(UnicodeString, currency_ustr = currency_from_skeleton(skeleton));
         if UnicodeString::is_empty(currency_ustr) == 0 {
             let mut currency_string = DirectHandle::<String>::new();
@@ -1525,42 +1500,42 @@ impl JSNumberFormat {
                 Intl::to_string(isolate, currency_ustr).to_handle_direct_handle(&raw mut currency_string),
                 c"Intl::ToString(isolate, currency_ustr).ToHandle(&currency_string)"
             );
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::currency_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(currency_string), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->currency_string(), currency_string, Just(kDontThrow)) .FromJust()");
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::currency_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(currency_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->currencyDisplay_string(), CurrencyDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::currency_sign_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(currency_sign_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->currencySign_string(), CurrencySignString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::currency_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(currency_string), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty(isolate, options, factory->currency_string(), currency_string, Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::currency_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(currency_display_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->currencyDisplay_string(), CurrencyDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::currency_sign_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(currency_sign_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->currencySign_string(), CurrencySignString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         }
         if matches!(style, Style::UNIT) {
             rt::object!(string, unit = unit_from_skeleton(skeleton));
             if !string::empty(unit) {
-                check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(Isolate::factory(isolate) as *mut FactoryBase<Factory>, string::c_str(unit), AllocationType::Young)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->unit_string(), isolate->factory()->NewStringFromAsciiChecked(unit.c_str()), Just(kDontThrow)) .FromJust()");
+                check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(Isolate::factory(isolate) as *mut FactoryBase<Factory>, string::c_str_i8(unit), AllocationType::Young)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->unit_string(), isolate->factory()->NewStringFromAsciiChecked(unit.c_str()), Just(kDontThrow)) .FromJust()");
             }
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::unit_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(unit_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->unitDisplay_string(), UnitDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::unit_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(unit_display_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->unitDisplay_string(), UnitDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         }
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::minimum_integer_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, Self::minimum_integer_digits_from_skeleton(skeleton))), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumIntegerDigits_string(), factory->NewNumberFromInt(MinimumIntegerDigitsFromSkeleton(skeleton)), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::minimum_integer_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, Self::minimum_integer_digits_from_skeleton(skeleton))), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumIntegerDigits_string(), factory->NewNumberFromInt(MinimumIntegerDigitsFromSkeleton(skeleton)), Just(kDontThrow)) .FromJust()");
         let mut mnsd: i32 = 0;
         let mut mxsd: i32 = 0;
         let mut mnfd: i32 = 0;
         let mut mxfd: i32 = 0;
         if Self::fraction_digits_from_skeleton(skeleton, &raw mut mnfd, &raw mut mxfd) {
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::minimum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mnfd)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumFractionDigits_string(), factory->NewNumberFromInt(mnfd), Just(kDontThrow)) .FromJust()");
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::maximum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mxfd)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->maximumFractionDigits_string(), factory->NewNumberFromInt(mxfd), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::minimum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mnfd)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumFractionDigits_string(), factory->NewNumberFromInt(mnfd), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::maximum_fraction_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mxfd)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->maximumFractionDigits_string(), factory->NewNumberFromInt(mxfd), Just(kDontThrow)) .FromJust()");
         }
         if Self::significant_digits_from_skeleton(skeleton, &raw mut mnsd, &raw mut mxsd) {
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::minimum_significant_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mnsd)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumSignificantDigits_string(), factory->NewNumberFromInt(mnsd), Just(kDontThrow)) .FromJust()");
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::maximum_significant_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mxsd)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->maximumSignificantDigits_string(), factory->NewNumberFromInt(mxsd), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::minimum_significant_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mnsd)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->minimumSignificantDigits_string(), factory->NewNumberFromInt(mnsd), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::maximum_significant_digits_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(factory as *mut FactoryBase<Factory>, mxsd)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->maximumSignificantDigits_string(), factory->NewNumberFromInt(mxsd), Just(kDontThrow)) .FromJust()");
         }
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::use_grouping_string::<Isolate>(factory as *mut FactoryBase<Factory>)), use_grouping_from_skeleton(isolate, skeleton), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->useGrouping_string(), UseGroupingFromSkeleton(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::use_grouping_string::<Isolate>(factory as *mut FactoryBase<Factory>)), use_grouping_from_skeleton(isolate, skeleton), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->useGrouping_string(), UseGroupingFromSkeleton(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         let notation = Intl::notation_from_skeleton(skeleton);
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::notation_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::notation_as_string(isolate, notation)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->notation_string(), Intl::NotationAsString(isolate, notation), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::notation_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(Intl::notation_as_string(isolate, notation)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->notation_string(), Intl::NotationAsString(isolate, notation), Just(kDontThrow)) .FromJust()");
         // Only output compactDisplay when notation is compact.
         if matches!(notation, IntlNotation::COMPACT) {
-            check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::compact_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::compact_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->compactDisplay_string(), Intl::CompactDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+            check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::compact_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(Intl::compact_display_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->compactDisplay_string(), Intl::CompactDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         }
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::sign_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(sign_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->signDisplay_string(), SignDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>)), Self::rounding_increment(isolate, skeleton), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingIncrement_string(), RoundingIncrement(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_mode_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Self::rounding_mode_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingMode_string(), RoundingModeString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_priority_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Self::rounding_priority_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingPriority_string(), RoundingPriorityString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::trailing_zero_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Self::trailing_zero_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->trailingZeroDisplay_string(), TrailingZeroDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::sign_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(sign_display_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->signDisplay_string(), SignDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>)), Self::rounding_increment(isolate, skeleton), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingIncrement_string(), RoundingIncrement(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::rounding_mode_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(Self::rounding_mode_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingMode_string(), RoundingModeString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::rounding_priority_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(Self::rounding_priority_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingPriority_string(), RoundingPriorityString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::from_direct_handle_js_object(options), DirectHandle::from_handle_internalized_string(FactoryBase::trailing_zero_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::from_direct_handle(Self::trailing_zero_display_string(isolate, skeleton)), just(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->trailingZeroDisplay_string(), TrailingZeroDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
         options
     }
 
@@ -1571,55 +1546,45 @@ impl JSNumberFormat {
     ) -> MaybeDirectHandle<Self> {
         // old code copy from NumberFormat::Unwrap that has no spec comment and
         // compiled but fail unit tests.
-        let native_context = DirectHandle::<Context>::with_object(
-            <Tagged<Context>>::from_tagged::<NativeContext>(Context::native_context(Isolate::context(isolate).arrow())),
+        let native_context = DirectHandle::with_object(
+            <Tagged<Context>>::from_tagged(Context::native_context(Isolate::context(isolate).arrow())),
             isolate,
         );
-        let constructor = DirectHandle::<JSFunction>::with_object(
-            cast::<Tagged<JSFunction>, Tagged<JSFunction>, JSFunction, JSFunction>(
-                Context::intl_number_format_function(native_context.arrow().arrow().arrow()),
-            ),
+        let constructor = DirectHandle::with_object(
+            cast::<JSFunction, JSFunction, _, Tagged<JSFunction>>(Context::intl_number_format_function(
+                native_context.arrow().arrow().arrow(),
+            )),
             isolate,
         );
         let mut object = DirectHandle::<Object>::new();
-        if !Intl::legacy_unwrap_receiver(
-            isolate,
-            format_holder,
-            constructor,
-            is_js_number_format_heap_object(format_holder.deref().base),
-        )
-        .to(&raw mut object)
-        {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(
+            &raw mut object,
+            Intl::legacy_unwrap_receiver(
+                isolate,
+                format_holder,
+                constructor,
+                is_js_number_format_heap_object(format_holder.deref().base)
+            )
+        );
         // 4. If ... or nf does not have an [[InitializedNumberFormat]] internal slot,
         // then
         if !is_js_number_format(object.deref_object()) {
             // a. Throw a TypeError exception.
-            Isolate::throw(
+            throw_new_error!(
                 isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_2_args_string::<DirectHandle<JSReceiver>, JSReceiver>(
-                        Isolate::factory(isolate),
-                        MessageTemplate::IncompatibleMethodReceiver,
-                        FactoryBase::<Factory>::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            c"UnwrapNumberFormat".as_ptr(),
-                            AllocationType::Young,
-                        ),
-                        format_holder,
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
+                new_type_error_with_2_args_js_receiver_direct_handle(
+                    MessageTemplate::IncompatibleMethodReceiver,
+                    FactoryBase::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"UnwrapNumberFormat".as_ptr(),
+                        AllocationType::Young
+                    ),
+                    format_holder
+                )
             );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 5. Return nf.
-        MaybeDirectHandle::from_direct_handle(cast::<DirectHandle<Object>, DirectHandle<Self>, Self, Object>(object))
+        MaybeDirectHandle::from_direct_handle(cast::<Self, Object, _, DirectHandle<Self>>(object))
     }
 
     /// https://tc39.es/ecma402/#sec-initializenumberformat
@@ -1636,24 +1601,23 @@ impl JSNumberFormat {
             Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
-            return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
-        }
+        maybe_return_2!(MaybeDirectHandle::from_direct_handle(DirectHandle::<Self>::new()), maybe_requested_locales);
         let mut requested_locales = rt::room!(vector<string, allocator<string>>);
-        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        Maybe::<vector<string, allocator<string>>>::from_just_string_vector(
+            &raw mut requested_locales,
+            maybe_requested_locales,
+        );
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle::<JSReceiver>::new();
-        if !coerce_options_to_object(isolate, options_obj, service).to(&raw mut options) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+        assign_return_on_exception!(&raw mut options, coerce_options_to_object(isolate, options_obj, service));
         // 3. Let opt be a new Record.
         // 4. Let matcher be ? GetOption(options, "localeMatcher", "string", «
         // "lookup", "best fit" », "best fit").
         // 5. Set opt.[[localeMatcher]] to matcher.
         let maybe_locale_matcher = Intl::get_locale_matcher(isolate, options, service);
         maybe_return!(maybe_locale_matcher, MaybeDirectHandle::<Self>::new());
-        let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
+        let matcher = Maybe::from_just(&raw const maybe_locale_matcher);
         rt::scoped!(string, numbering_system_str = string::new());
         // 6. Let _numberingSystem_ be ? GetOption(_options_, `"numberingSystem"`,
         //    `"string"`, *undefined*, *undefined*).
@@ -1680,10 +1644,10 @@ impl JSNumberFormat {
                 &raw const requested_locales,
                 matcher,
                 {
-                    SetStringString::construct_with_il(
+                    SetStringString::construct_with_il_string_2(
                         t_2.p(),
                         initializer_list::<string>::of({
-                            *t.p() = [string::with_s(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            *t.p() = [string::with_value(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
                             t.live()
                         }),
                         rt::zeroed!(less<string>),
@@ -1691,32 +1655,21 @@ impl JSNumberFormat {
                     t_2.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr_2(t_3.live(), r)
+            !Maybe::to_ptr_2(t_3.live(), r)
         } {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_range_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            throw_new_error!(isolate, new_range_error(MessageTemplate::IcuError));
         }
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
         let mut status = U_ZERO_ERROR;
-        if Maybe::<bool>::from_just(&raw const maybe_numbering_system) {
-            let nu_extension_it = MapStringBasicStringString::find_mut_less::<
-                [i8; 3],
-                LazySynthThreeWayComparatorStringBasicStringI8,
-            >(&raw mut (*r).extensions, rt::literal(b"nu\0"));
-            if ne::<string, string, TreeNodeStringConst>(
-                nu_extension_it,
-                MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions),
-            ) && !eq(
-                &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
-                &raw const numbering_system_str,
-            ) && Intl::is_valid_numbering_system(&raw const numbering_system_str)
+        if Maybe::from_just(&raw const maybe_numbering_system) {
+            let nu_extension_it =
+                MapStringBasicStringString::find_mut_less(&raw mut (*r).extensions, rt::literal(b"nu\0"));
+            if ne(nu_extension_it, MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions))
+                && !eq(
+                    &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
+                    &raw const numbering_system_str,
+                )
+                && Intl::is_valid_numbering_system(&raw const numbering_system_str)
             {
                 set_unicode_keyword_value(
                     icu_locale,
@@ -1724,28 +1677,29 @@ impl JSNumberFormat {
                         rt::local!(StringPiece, v = construct_from_str(c"nu".as_ptr()));
                         *v
                     },
-                    StringPiece::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                    StringPiece::from_mutrtcvoid(ptr::null_mut()),
                     &raw mut status,
                 );
+                rt::dcheck!(u_success(status) != 0);
             }
         }
         // 9. Set numberFormat.[[Locale]] to r.[[locale]].
         rt::object!(Maybe<string>, maybe_locale_str = Intl::to_language_tag(icu_locale));
-        if Maybe::<string>::is_empty_2(maybe_locale_str) {
+        if Maybe::is_empty_2(maybe_locale_str) {
             return MaybeDirectHandle::<Self>::new();
         }
         let locale_str: DirectHandle<String> = {
             rt::temp!(t, string);
-            DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
+            DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::c_str({
-                    Maybe::<string>::from_just_2(t.p(), maybe_locale_str);
+                string::c_str_i8({
+                    Maybe::<string>::from_just_string_basic_string(t.p(), maybe_locale_str);
                     t.live()
                 }),
                 AllocationType::Young,
             ))
         };
-        if Maybe::<bool>::from_just(&raw const maybe_numbering_system)
+        if Maybe::from_just(&raw const maybe_numbering_system)
             && Intl::is_valid_numbering_system(&raw const numbering_system_str)
         {
             set_unicode_keyword_value(
@@ -1757,6 +1711,7 @@ impl JSNumberFormat {
                 StringPiece::from_string(&raw const numbering_system_str),
                 &raw mut status,
             );
+            rt::dcheck!(u_success(status) != 0);
         }
         rt::object!(string, numbering_system = Intl::get_numbering_system(icu_locale));
         // 11. Let dataLocale be r.[[dataLocale]].
@@ -1783,10 +1738,11 @@ impl JSNumberFormat {
                 adopt_symbols_2(
                     t.p(),
                     settings as *const NumberFormatterSettings<UnlocalizedNumberFormatter>,
-                    create_instance_by_name(string::c_str(numbering_system), &raw mut status),
+                    create_instance_by_name(string::c_str_i8(numbering_system), &raw mut status),
                 );
                 assign_move_unlocalized_number_formatter(settings, t.live());
             }
+            rt::dcheck!(u_success(status) != 0);
         }
         // ==== Start SetNumberFormatUnitOptions ====
         // 3. Let style be ? GetOption(options, "style", "string",  « "decimal",
@@ -1795,25 +1751,23 @@ impl JSNumberFormat {
         let maybe_style = get_string_option_string_view_style(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::style_string::<Isolate>(
+            DirectHandle::from_handle_internalized_string(FactoryBase::style_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<4>(
-                &to_array_4::<*const [string_view; 4], string_view>(&[
-                    string_view::of(c"decimal"),
-                    string_view::of(c"percent"),
-                    string_view::of(c"currency"),
-                    string_view::of(c"unit"),
-                ]),
-            ),
-            span::<Style, *const Style>::from_array::<4>(&array::<Style, 4> {
+            span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
+                string_view::of(c"decimal"),
+                string_view::of(c"percent"),
+                string_view::of(c"currency"),
+                string_view::of(c"unit"),
+            ])),
+            span::from_array(&array::<Style, 4> {
                 __elems: [Style::DECIMAL, Style::PERCENT, Style::CURRENCY, Style::UNIT],
             }),
-            optional::<Style>::from_v(Style::DECIMAL),
+            optional::from_value(Style::DECIMAL),
         );
         maybe_return!(maybe_style, MaybeDirectHandle::<Self>::new());
-        let style = Maybe::<Style>::from_just(&raw const maybe_style);
+        let style = Maybe::from_just(&raw const maybe_style);
         // 4. Set intlObj.[[Style]] to style.
 
         // 5. Let currency be ? GetOption(options, "currency", "string", undefined,
@@ -1822,18 +1776,17 @@ impl JSNumberFormat {
         let found_currency = get_string_option(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::<Factory>::currency_string::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ),
-            ),
+            DirectHandle::from_handle_internalized_string(FactoryBase::currency_string::<Isolate>(Isolate::factory(
+                isolate,
+            )
+                as *mut FactoryBase<Factory>)),
             service,
             &raw mut currency_str,
         );
         maybe_return!(found_currency, MaybeDirectHandle::<Self>::new());
         rt::scoped!(string, currency = string::new());
         // 6. If currency is not undefined, then
-        if Maybe::<bool>::from_just(&raw const found_currency) {
+        if Maybe::from_just(&raw const found_currency) {
             {
                 rt::temp!(t, string);
                 String::to_std_string(t.p(), currency_str.arrow().arrow().arrow());
@@ -1842,44 +1795,24 @@ impl JSNumberFormat {
             // 6. a. If the result of IsWellFormedCurrencyCode(currency) is false,
             // throw a range_error exception.
             if !is_well_formed_currency_code(&raw const currency) {
-                Isolate::throw(
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_range_error_with_2_args::<DirectHandle<String>, String>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::Invalid,
-                            Factory::new_string_from_static_chars::<14>(
-                                factory,
-                                rt::literal(b"currency code\0"),
-                                AllocationType::Young,
-                            ),
-                            currency_str,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_range_error_with_2_args_string_direct_handle_string(
+                        MessageTemplate::Invalid,
+                        Factory::new_string_from_static_chars(
+                            factory,
+                            rt::literal(b"currency code\0"),
+                            AllocationType::Young
+                        ),
+                        currency_str
+                    )
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         } else {
             // 7. If style is "currency" and currency is undefined, throw a TypeError
             // exception.
             if matches!(style, Style::CURRENCY) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::CurrencyCode)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+                throw_new_error!(isolate, new_type_error(MessageTemplate::CurrencyCode));
             }
         }
         // 8. Let currencyDisplay be ? GetOption(options, "currencyDisplay",
@@ -1887,21 +1820,17 @@ impl JSNumberFormat {
         let maybe_currency_display = get_string_option_string_view_currency_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::currency_display_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::currency_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<4>(
-                &to_array_4::<*const [string_view; 4], string_view>(&[
-                    string_view::of(c"code"),
-                    string_view::of(c"symbol"),
-                    string_view::of(c"name"),
-                    string_view::of(c"narrowSymbol"),
-                ]),
-            ),
-            span::<CurrencyDisplay, *const CurrencyDisplay>::from_array::<4>(&array::<CurrencyDisplay, 4> {
+            span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
+                string_view::of(c"code"),
+                string_view::of(c"symbol"),
+                string_view::of(c"name"),
+                string_view::of(c"narrowSymbol"),
+            ])),
+            span::from_array(&array::<CurrencyDisplay, 4> {
                 __elems: [
                     CurrencyDisplay::CODE,
                     CurrencyDisplay::SYMBOL,
@@ -1909,41 +1838,35 @@ impl JSNumberFormat {
                     CurrencyDisplay::NARROW_SYMBOL,
                 ],
             }),
-            optional::<CurrencyDisplay>::from_v(CurrencyDisplay::SYMBOL),
+            optional::from_value(CurrencyDisplay::SYMBOL),
         );
         maybe_return!(maybe_currency_display, MaybeDirectHandle::<Self>::new());
-        let currency_display = Maybe::<CurrencyDisplay>::from_just(&raw const maybe_currency_display);
+        let currency_display = Maybe::from_just(&raw const maybe_currency_display);
         // 9. Let currencySign be ? GetOption(options, "currencySign", "string", «
         // "standard",  "accounting" », "standard").
         let maybe_currency_sign = get_string_option_string_view_currency_sign(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::currency_sign_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::currency_sign_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"standard"),
-                    string_view::of(c"accounting"),
-                ]),
-            ),
-            span::<CurrencySign, *const CurrencySign>::from_array::<2>(&array::<CurrencySign, 2> {
-                __elems: [CurrencySign::STANDARD, CurrencySign::ACCOUNTING],
-            }),
-            optional::<CurrencySign>::from_v(CurrencySign::STANDARD),
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"standard"),
+                string_view::of(c"accounting"),
+            ])),
+            span::from_array(&array::<CurrencySign, 2> { __elems: [CurrencySign::STANDARD, CurrencySign::ACCOUNTING] }),
+            optional::from_value(CurrencySign::STANDARD),
         );
         maybe_return!(maybe_currency_sign, MaybeDirectHandle::<Self>::new());
-        let currency_sign = Maybe::<CurrencySign>::from_just(&raw const maybe_currency_sign);
+        let currency_sign = Maybe::from_just(&raw const maybe_currency_sign);
         // 10. Let unit be ? GetOption(options, "unit", "string", undefined,
         // undefined).
         let mut unit_str = DirectHandle::<String>::new();
         let found_unit = get_string_option(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(
+            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
@@ -1952,36 +1875,28 @@ impl JSNumberFormat {
         maybe_return!(found_unit, MaybeDirectHandle::<Self>::new());
         rt::object!(unit_pair = pair::<MeasureUnit, MeasureUnit>::construct());
         // 11. If unit is not undefined, then
-        if Maybe::<bool>::from_just(&raw const found_unit) {
+        if Maybe::from_just(&raw const found_unit) {
             rt::object!(string, unit_stdstr = String::to_std_string(unit_str.arrow().arrow().arrow()));
             // 11.a If the result of is_well_formed_unit_identifier(unit) is false, throw a
             // range_error exception.
             rt::object!(
                 Maybe<pair<MeasureUnit, MeasureUnit>>,
-                maybe_wellformed_unit = is_well_formed_unit_identifier(isolate, string::to_string_view(unit_stdstr))
+                maybe_wellformed_unit =
+                    is_well_formed_unit_identifier(isolate, string::to_basic_string_view(unit_stdstr))
             );
-            if Maybe::<pair<MeasureUnit, MeasureUnit>>::is_nothing_2(maybe_wellformed_unit) {
-                Isolate::throw(
+            if Maybe::is_nothing_2(maybe_wellformed_unit) {
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_range_error_with_2_args::<DirectHandle<String>, String>(
-                            Isolate::factory(isolate),
-                            MessageTemplate::InvalidUnit,
-                            FactoryBase::<Factory>::new_string_from_ascii_checked(
-                                factory as *mut FactoryBase<Factory>,
-                                service,
-                                AllocationType::Young,
-                            ),
-                            unit_str,
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_range_error_with_2_args_string_direct_handle_string(
+                        MessageTemplate::InvalidUnit,
+                        FactoryBase::new_string_from_ascii_checked(
+                            factory as *mut FactoryBase<Factory>,
+                            service,
+                            AllocationType::Young
+                        ),
+                        unit_str
+                    )
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             {
                 rt::temp!(t, pair<MeasureUnit, MeasureUnit>);
@@ -1992,27 +1907,18 @@ impl JSNumberFormat {
             // 12. If style is "unit" and unit is undefined, throw a TypeError
             // exception.
             if matches!(style, Style::UNIT) {
-                Isolate::throw(
+                throw_new_error!(
                     isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_2_args_internalized_string_string(
-                            Isolate::factory(isolate),
-                            MessageTemplate::InvalidUnit,
-                            FactoryBase::<Factory>::new_string_from_ascii_checked(
-                                factory as *mut FactoryBase<Factory>,
-                                service,
-                                AllocationType::Young,
-                            ),
-                            FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>),
-                        )
-                        .deref()
-                        .base
-                        .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
+                    new_type_error_with_2_args_internalized_string_string(
+                        MessageTemplate::InvalidUnit,
+                        FactoryBase::new_string_from_ascii_checked(
+                            factory as *mut FactoryBase<Factory>,
+                            service,
+                            AllocationType::Young
+                        ),
+                        FactoryBase::<Factory>::empty_string(factory as *mut FactoryBase<Factory>)
+                    )
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
         // 13. Let unitDisplay be ? GetOption(options, "unitDisplay", "string", «
@@ -2020,43 +1926,28 @@ impl JSNumberFormat {
         let maybe_unit_display = get_string_option_string_view_unit_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::unit_display_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::unit_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<3>(
-                &to_array_3::<*const [string_view; 3], string_view>(&[
-                    string_view::of(c"short"),
-                    string_view::of(c"narrow"),
-                    string_view::of(c"long"),
-                ]),
-            ),
-            span::<UnitDisplay, *const UnitDisplay>::from_array::<3>(&array::<UnitDisplay, 3> {
+            span::from_array::<3>(&to_array_3::<_, *const [string_view; 3]>(&[
+                string_view::of(c"short"),
+                string_view::of(c"narrow"),
+                string_view::of(c"long"),
+            ])),
+            span::from_array(&array::<UnitDisplay, 3> {
                 __elems: [UnitDisplay::SHORT, UnitDisplay::NARROW, UnitDisplay::LONG],
             }),
-            optional::<UnitDisplay>::from_v(UnitDisplay::SHORT),
+            optional::from_value(UnitDisplay::SHORT),
         );
         maybe_return!(maybe_unit_display, MaybeDirectHandle::<Self>::new());
-        let unit_display = Maybe::<UnitDisplay>::from_just(&raw const maybe_unit_display);
+        let unit_display = Maybe::from_just(&raw const maybe_unit_display);
         // 14. If style is "currency", then
         rt::object!(currency_ustr = UnicodeString::construct());
         if matches!(style, Style::CURRENCY) {
             // 14.a. If currency is undefined, throw a type_error exception.
-            if !Maybe::<bool>::from_just(&raw const found_currency) {
-                Isolate::throw(
-                    isolate,
-                    TaggedObject::from_tagged_impl(
-                        Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::CurrencyCode)
-                            .deref()
-                            .base
-                            .base,
-                    ),
-                    std::ptr::null_mut::<MessageLocation>(),
-                    false,
-                );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            if !Maybe::from_just(&raw const found_currency) {
+                throw_new_error!(isolate, new_type_error(MessageTemplate::CurrencyCode));
             }
             // 14.a. Let currency be the result of converting currency to upper case as
             //    specified in 6.1
@@ -2068,15 +1959,13 @@ impl JSNumberFormat {
             );
             {
                 rt::temp!(t, UnicodeString);
-                construct_from_str_2(t.p(), string::c_str(&raw const currency));
+                construct_from_str_2(t.p(), string::c_str_i8(&raw const currency));
                 assign_move_unicode_string(currency_ustr, t.live());
             }
             // 14.b. Set numberFormat.[[Currency]] to currency.
             if UnicodeString::is_empty(currency_ustr) == 0 {
                 let mut currency_string = DirectHandle::<String>::new();
-                if !Intl::to_string(isolate, currency_ustr).to_direct_handle(&raw mut currency_string) {
-                    return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-                }
+                assign_return_on_exception_3!(&raw mut currency_string, Intl::to_string(isolate, currency_ustr));
                 {
                     rt::temp!(t, ConstChar16Ptr);
                     rt::temp!(t_2, CurrencyUnit);
@@ -2095,6 +1984,7 @@ impl JSNumberFormat {
                         as *const MeasureUnit);
                     assign_move_unlocalized_number_formatter(settings, t_3.live());
                 }
+                rt::dcheck!(u_success(status) != 0);
                 // 14.c Set intlObj.[[CurrencyDisplay]] to currencyDisplay.
                 // The default unitWidth is SHORT in ICU and that mapped from
                 // Symbol so we can skip the setting for optimization.
@@ -2109,6 +1999,7 @@ impl JSNumberFormat {
                         assign_move_unlocalized_number_formatter(settings, t.live());
                     }
                 }
+                rt::dcheck!(u_success(status) != 0);
             }
         }
         // 15. If style is "unit", then
@@ -2181,39 +2072,32 @@ impl JSNumberFormat {
         let mut notation = IntlNotation::STANDARD;
         // xx. Let notation be ? GetOption(options, "notation", "string", «
         // "standard", "scientific",  "engineering", "compact" », "standard").
-        if !Maybe::<IntlNotation>::to(
-            &get_string_option_string_view_intl_notation(
+        assign_return_on_exception_2!(
+            &raw mut notation,
+            get_string_option_string_view_intl_notation(
                 isolate,
                 options,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::notation_string::<
-                    Isolate,
-                >(
+                DirectHandle::from_handle_internalized_string(FactoryBase::notation_string::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 service,
-                span::<string_view, *const string_view>::from_array::<4>(&to_array_4::<
-                    *const [string_view; 4],
-                    string_view,
-                >(&[
+                span::from_array::<4>(&to_array_4::<_, *const [string_view; 4]>(&[
                     string_view::of(c"standard"),
                     string_view::of(c"scientific"),
                     string_view::of(c"engineering"),
-                    string_view::of(c"compact"),
+                    string_view::of(c"compact")
                 ])),
-                span::<IntlNotation, *const IntlNotation>::from_array::<4>(&array::<IntlNotation, 4> {
+                span::from_array(&array::<IntlNotation, 4> {
                     __elems: [
                         IntlNotation::STANDARD,
                         IntlNotation::SCIENTIFIC,
                         IntlNotation::ENGINEERING,
-                        IntlNotation::COMPACT,
-                    ],
+                        IntlNotation::COMPACT
+                    ]
                 }),
-                optional::<IntlNotation>::from_v(IntlNotation::STANDARD),
-            ),
-            &raw mut notation,
-        ) {
-            return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-        }
+                optional::from_value(IntlNotation::STANDARD)
+            )
+        );
         // xx. Set numberFormat.[[Notation]] to notation.
 
         // xx. If style is *"currency"* and *"notation"* is *"standard"*, then
@@ -2250,10 +2134,10 @@ impl JSNumberFormat {
             matches!(notation, IntlNotation::COMPACT),
             service,
         );
-        if Maybe::<NumberFormatDigitOptions>::is_empty_2(&raw const maybe_digit_options) {
-            return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
+        if Maybe::is_empty_2(&raw const maybe_digit_options) {
+            return MaybeDirectHandle::from_direct_handle(DirectHandle::<Self>::new());
         }
-        let digit_options = Maybe::<NumberFormatDigitOptions>::from_just_3(&raw const maybe_digit_options);
+        let digit_options = Maybe::from_just_2(&raw const maybe_digit_options);
         // 13. If roundingIncrement is not 1, set mxfdDefault to mnfdDefault.
         if digit_options.rounding_increment != 1 {
             mxfd_default = mnfd_default;
@@ -2273,25 +2157,19 @@ impl JSNumberFormat {
         let maybe_compact_display = get_string_option_string_view_compact_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::compact_display_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::compact_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<2>(
-                &to_array_2::<*const [string_view; 2], string_view>(&[
-                    string_view::of(c"short"),
-                    string_view::of(c"long"),
-                ]),
-            ),
-            span::<CompactDisplay, *const CompactDisplay>::from_array::<2>(&array::<CompactDisplay, 2> {
-                __elems: [CompactDisplay::SHORT, CompactDisplay::LONG],
-            }),
-            optional::<CompactDisplay>::from_v(CompactDisplay::SHORT),
+            span::from_array::<2>(&to_array_2::<_, *const [string_view; 2]>(&[
+                string_view::of(c"short"),
+                string_view::of(c"long"),
+            ])),
+            span::from_array(&array::<CompactDisplay, 2> { __elems: [CompactDisplay::SHORT, CompactDisplay::LONG] }),
+            optional::from_value(CompactDisplay::SHORT),
         );
         maybe_return!(maybe_compact_display, MaybeDirectHandle::<Self>::new());
-        let compact_display = Maybe::<CompactDisplay>::from_just(&raw const maybe_compact_display);
+        let compact_display = Maybe::from_just(&raw const maybe_compact_display);
         // The default notation in ICU is Simple, which mapped from STANDARD
         // so we can skip setting it.
         if !matches!(notation, IntlNotation::STANDARD) {
@@ -2321,14 +2199,12 @@ impl JSNumberFormat {
             options,
             c"useGrouping".as_ptr(),
             service,
-            span::<string_view, *const string_view>::from_array::<3>(
-                &to_array_3::<*const [string_view; 3], string_view>(&[
-                    string_view::of(c"min2"),
-                    string_view::of(c"auto"),
-                    string_view::of(c"always"),
-                ]),
-            ),
-            span::<UseGrouping, *const UseGrouping>::from_array::<3>(&array::<UseGrouping, 3> {
+            span::from_array::<3>(&to_array_3::<_, *const [string_view; 3]>(&[
+                string_view::of(c"min2"),
+                string_view::of(c"auto"),
+                string_view::of(c"always"),
+            ])),
+            span::from_array(&array::<UseGrouping, 3> {
                 __elems: [UseGrouping::MIN2, UseGrouping::AUTO, UseGrouping::ALWAYS],
             }),
             /* trueValue */ UseGrouping::ALWAYS,
@@ -2336,7 +2212,7 @@ impl JSNumberFormat {
             default_use_grouping,
         ); // fallbackValue
         maybe_return!(maybe_use_grouping, MaybeDirectHandle::<Self>::new());
-        let use_grouping = Maybe::<UseGrouping>::from_just(&raw const maybe_use_grouping);
+        let use_grouping = Maybe::from_just(&raw const maybe_use_grouping);
         // 31. Set numberFormat.[[UseGrouping]] to useGrouping.
         if !matches!(use_grouping, UseGrouping::AUTO) {
             {
@@ -2354,22 +2230,18 @@ impl JSNumberFormat {
         let maybe_sign_display = get_string_option_string_view_sign_display(
             isolate,
             options,
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::sign_display_string::<
-                Isolate,
-            >(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            DirectHandle::from_handle_internalized_string(FactoryBase::sign_display_string::<Isolate>(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            span::<string_view, *const string_view>::from_array::<5>(
-                &to_array_5::<*const [string_view; 5], string_view>(&[
-                    string_view::of(c"auto"),
-                    string_view::of(c"never"),
-                    string_view::of(c"always"),
-                    string_view::of(c"exceptZero"),
-                    string_view::of(c"negative"),
-                ]),
-            ),
-            span::<SignDisplay, *const SignDisplay>::from_array::<5>(&array::<SignDisplay, 5> {
+            span::from_array::<5>(&to_array_5::<_, *const [string_view; 5]>(&[
+                string_view::of(c"auto"),
+                string_view::of(c"never"),
+                string_view::of(c"always"),
+                string_view::of(c"exceptZero"),
+                string_view::of(c"negative"),
+            ])),
+            span::from_array(&array::<SignDisplay, 5> {
                 __elems: [
                     SignDisplay::AUTO,
                     SignDisplay::NEVER,
@@ -2378,10 +2250,10 @@ impl JSNumberFormat {
                     SignDisplay::NEGATIVE,
                 ],
             }),
-            optional::<SignDisplay>::from_v(SignDisplay::AUTO),
+            optional::from_value(SignDisplay::AUTO),
         );
         maybe_return!(maybe_sign_display, MaybeDirectHandle::<Self>::new());
-        let sign_display = Maybe::<SignDisplay>::from_just(&raw const maybe_sign_display);
+        let sign_display = Maybe::from_just(&raw const maybe_sign_display);
         // 33. Set numberFormat.[[SignDisplay]] to signDisplay.
         // The default sign in ICU is UNUM_SIGN_AUTO which is mapped from
         // SignDisplay::AUTO and CurrencySign::STANDARD so we can skip setting
@@ -2412,14 +2284,10 @@ impl JSNumberFormat {
         // stylePatterns.[[negativePattern]].
         //
         rt::object!(LocalizedNumberFormatter, fmt = locale(settings, icu_locale));
-        let managed_number_formatter = Managed::<LocalizedNumberFormatter>::from(
-            isolate,
-            0,
-            make_shared::<*mut LocalizedNumberFormatter, LocalizedNumberFormatter, *mut LocalizedNumberFormatter>(fmt),
-            AllocationType::Young,
-        );
+        let managed_number_formatter =
+            Managed::<LocalizedNumberFormatter>::from(isolate, 0, make_shared_with_arg(fmt), AllocationType::Young);
         // Now all properties are ready, so we can allocate the result object.
-        let number_format = DirectHandle::<Self>::from_handle(cast::<Handle<JSObject>, Handle<Self>, Self, JSObject>(
+        let number_format = DirectHandle::from_handle(cast::<Self, JSObject, _, Handle<Self>>(
             Factory::new_fast_or_slow_js_object_from_map(Isolate::factory(isolate), map),
         ));
         Self::set_locale(
@@ -2434,7 +2302,7 @@ impl JSNumberFormat {
         );
         Self::set_bound_format(
             number_format.arrow().arrow().arrow(),
-            <TaggedUnion<Union<JSFunction, Undefined>>>::from_tagged::<Undefined>(
+            TaggedUnion::from_tagged(
                 FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>).deref(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2472,8 +2340,8 @@ pub unsafe fn format_decimal_string(
     mut string: Handle<String>,
     status: *mut UErrorCode,
 ) {
-    string = String::flatten_isolate_string_handle(isolate, string, AllocationType::Young);
-    if exceeds_max_icu_formatted_digits(DirectHandle::<String>::from_handle(string)) {
+    string = String::flatten_isolate::<_, Handle<ConsString>>(isolate, string, AllocationType::Young);
+    if exceeds_max_icu_formatted_digits(DirectHandle::from_handle(string)) {
         *status = U_ILLEGAL_ARGUMENT_ERROR;
         *ret = FormattedNumber::new();
         return;
@@ -2496,23 +2364,22 @@ impl IntlMathematicalValue {
 
     pub unsafe fn to_string(this: *const Self, isolate: *mut Isolate) -> MaybeHandle<String> {
         if is_number((*this).value.deref_object()) {
-            return MaybeHandle::from_handle::<String>(FactoryBase::<Factory>::number_to_string_with_number(
+            return MaybeHandle::from_handle(FactoryBase::number_to_string_with_number(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                DirectHandle::<Object>::from_handle((*this).value),
+                DirectHandle::from_handle((*this).value),
                 NumberCacheMode::Both,
             ));
         }
         if is_bigint((*this).value.deref_object()) {
             return BigInt::to_string(
                 isolate,
-                DirectHandle::<BigInt>::from_handle(cast::<Handle<Object>, Handle<BigInt>, BigInt, Object>(
-                    (*this).value,
-                )),
+                DirectHandle::from_handle(cast::<BigInt, Object, _, Handle<BigInt>>((*this).value)),
                 10,
                 ShouldThrow::ThrowOnError,
             );
         }
-        MaybeHandle::from_handle::<String>(cast::<Handle<Object>, Handle<String>, String, Object>((*this).value))
+        rt::dcheck!(is_string((*this).value.deref_object()));
+        MaybeHandle::from_handle(cast::<String, Object, _, Handle<String>>((*this).value))
     }
 }
 
@@ -2526,22 +2393,23 @@ pub unsafe fn icu_format_number(
     // If it is BigInt, handle it differently.
     let mut status = U_ZERO_ERROR;
     if is_bigint(numeric_obj.deref_object()) {
-        let big_int = cast::<Handle<Object>, Handle<BigInt>, BigInt, Object>(numeric_obj);
+        let big_int = cast::<BigInt, Object, _, Handle<BigInt>>(numeric_obj);
         let mut big_int_string = Handle::<String>::new();
-        if !BigInt::to_string(isolate, DirectHandle::<BigInt>::from_handle(big_int), 10, ShouldThrow::ThrowOnError)
-            .to(&raw mut big_int_string)
-        {
-            *ret = Maybe::<FormattedNumber>::from_null_maybe_type(NULL_MAYBE);
-            return;
+        assign_return_on_exception!(
+            &raw mut big_int_string,
+            BigInt::to_string(isolate, DirectHandle::from_handle(big_int), 10, ShouldThrow::ThrowOnError),
+            ret
+        );
+        if exceeds_max_icu_formatted_digits(DirectHandle::from_handle(big_int_string)) {
+            throw_new_error_2!(isolate, new_type_error(MessageTemplate::IcuError), ret);
         }
-        if exceeds_max_icu_formatted_digits(DirectHandle::<String>::from_handle(big_int_string)) {
-            throw_new_error_4!(isolate, ret);
-        }
-        big_int_string = String::flatten_isolate_string_handle(isolate, big_int_string, AllocationType::Young);
+        big_int_string =
+            String::flatten_isolate::<_, Handle<ConsString>>(isolate, big_int_string, AllocationType::Young);
         let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         String::get_flat_content(&raw mut flat, big_int_string.arrow().arrow(), &raw const no_gc);
         let length = signed_string_length_handle(big_int_string);
+        rt::dcheck!(FlatContent::is_one_byte(&raw const flat));
         let char_buffer = FlatContent::to_one_byte_vector(&raw const flat).begin() as *const i8;
         {
             rt::temp!(t, FormattedNumber);
@@ -2551,13 +2419,13 @@ pub unsafe fn icu_format_number(
     } else if is_string(numeric_obj.deref_object()) {
         // TODO(ftang) Correct the handling of string after the resolution of
         // https://github.com/tc39/proposal-intl-numberformat-v3/pull/82
-        let string = DirectHandle::<String>::from_handle(String::flatten_isolate_string_handle(
+        let string = DirectHandle::from_handle(String::flatten_isolate::<_, Handle<ConsString>>(
             isolate,
-            cast::<Handle<Object>, Handle<String>, String, Object>(numeric_obj),
+            cast::<String, Object, _, Handle<String>>(numeric_obj),
             AllocationType::Young,
         ));
         if exceeds_max_icu_formatted_digits(string) {
-            throw_new_error_4!(isolate, ret);
+            throw_new_error_2!(isolate, new_type_error(MessageTemplate::IcuError), ret);
         }
         let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
@@ -2598,9 +2466,9 @@ pub unsafe fn icu_format_number(
     if u_failure(status) != 0 {
         // This happen because of icu data trimming trim out "unit".
         // See https://bugs.chromium.org/p/v8/issues/detail?id=8641
-        throw_new_error_4!(isolate, ret);
+        throw_new_error_2!(isolate, new_type_error(MessageTemplate::IcuError), ret);
     }
-    just_3::<FormattedNumber>(ret, &raw mut formatted);
+    just_3(ret, &raw mut formatted);
 }
 
 impl IntlMathematicalValue {
@@ -2612,16 +2480,13 @@ impl IntlMathematicalValue {
     ) {
         if is_string((*x).value.deref_object()) {
             let mut string = Handle::<String>::new();
-            if !Self::to_string(x, isolate).to(&raw mut string) {
-                *ret = Maybe::<FormattedNumber>::from_null_maybe_type(NULL_MAYBE);
-                return;
-            }
+            assign_return_on_exception!(&raw mut string, Self::to_string(x, isolate), ret);
             let mut status = U_ZERO_ERROR;
             rt::object!(FormattedNumber, result = format_decimal_string(isolate, lfmt, string, &raw mut status));
             if u_failure(status) != 0 {
-                throw_new_error_4!(isolate, ret);
+                throw_new_error_2!(isolate, new_type_error(MessageTemplate::IcuError), ret);
             }
-            just_3::<FormattedNumber>(ret, result);
+            just_3(ret, result);
             return;
         }
         check!(
@@ -2644,7 +2509,8 @@ impl IntlMathematicalValue {
             Self::to_formattable(t.p(), x, isolate);
             !Maybe::<Formattable>::to_formattable(t.live(), x_formatable)
         } {
-            *ret = Maybe::<FormattedNumberRange>::from_null_maybe_type(NULL_MAYBE);
+            rt::dcheck!(Isolate::has_exception(isolate));
+            *ret = Maybe::from_null_maybe_type(NULL_MAYBE);
             return;
         }
         rt::object!(Formattable, y_formatable = construct_5());
@@ -2653,7 +2519,8 @@ impl IntlMathematicalValue {
             Self::to_formattable(t.p(), y, isolate);
             !Maybe::<Formattable>::to_formattable(t.live(), y_formatable)
         } {
-            *ret = Maybe::<FormattedNumberRange>::from_null_maybe_type(NULL_MAYBE);
+            rt::dcheck!(Isolate::has_exception(isolate));
+            *ret = Maybe::from_null_maybe_type(NULL_MAYBE);
             return;
         }
         let mut status = U_ZERO_ERROR;
@@ -2662,18 +2529,9 @@ impl IntlMathematicalValue {
             result = format_formattable_range(number_range_format, x_formatable, y_formatable, &raw mut status)
         );
         if u_failure(status) != 0 {
-            Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            *ret = Maybe::<FormattedNumberRange>::from_null_maybe_type(NULL_MAYBE);
-            return;
+            throw_new_error_2!(isolate, new_type_error(MessageTemplate::IcuError), ret);
         }
-        just_3::<FormattedNumberRange>(ret, result);
+        just_3(ret, result);
     }
 }
 
@@ -2692,7 +2550,7 @@ pub unsafe fn find_leading_and_trailing_white_space_or_line_terminator_u8(src: C
     {
         trailing_start = trailing_start.wrapping_sub(1);
     }
-    pair::<i32, i32>::from_pair_usize(make_pair::<usize, usize>(leading_end, trailing_start))
+    pair::<i32, i32>::from_pair_usize(make_pair(leading_end, trailing_start))
 }
 
 pub unsafe fn find_leading_and_trailing_white_space_or_line_terminator_u16(src: ConstVector<u16>) -> pair<i32, i32> {
@@ -2708,11 +2566,11 @@ pub unsafe fn find_leading_and_trailing_white_space_or_line_terminator_u16(src: 
     {
         trailing_start = trailing_start.wrapping_sub(1);
     }
-    pair::<i32, i32>::from_pair_usize(make_pair::<usize, usize>(leading_end, trailing_start))
+    pair::<i32, i32>::from_pair_usize(make_pair(leading_end, trailing_start))
 }
 
 pub unsafe fn trim_white_space_or_line_terminator(isolate: *mut Isolate, mut string: Handle<String>) -> Handle<String> {
-    string = String::flatten_isolate_string_handle(isolate, string, AllocationType::Young);
+    string = String::flatten_isolate::<_, Handle<ConsString>>(isolate, string, AllocationType::Young);
     let mut whitespace_offsets = pair::<i32, u32>::new_i32();
     {
         let no_gc = DisallowGarbageCollection::new();
@@ -2754,12 +2612,13 @@ impl IntlMathematicalValue {
         if is_js_receiver(value.deref_object()) {
             if !JSReceiver::to_primitive_handle(
                 isolate,
-                cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(value),
+                cast::<JSReceiver, Object, _, _>(value),
                 ToPrimitiveHint::Number,
             )
             .to(&raw mut prim_value)
             {
-                return Maybe::<Self>::from_null_maybe_type(NULL_MAYBE);
+                rt::dcheck!(Isolate::has_exception(isolate));
+                return Maybe::from_null_maybe_type(NULL_MAYBE);
             }
         } else {
             prim_value = value;
@@ -2770,38 +2629,39 @@ impl IntlMathematicalValue {
         if is_bigint(prim_value.deref_object()) {
             result.value = prim_value;
             result.approx = BigInt::as_int64(
-                cast::<Handle<Object>, Handle<BigInt>, BigInt, Object>(prim_value).arrow().arrow(),
-                std::ptr::null_mut::<bool>(),
+                cast::<BigInt, Object, _, Handle<BigInt>>(prim_value).arrow().arrow(),
+                ptr::null_mut(),
             ) as f64;
-            return just_copy::<Self>(result);
+            return just_copy(result);
         }
         if is_oddball(prim_value.deref_object()) {
-            prim_value = Handle::<Object>::from_handle::<Number>(Oddball::to_number_with_isolate(
+            prim_value = Handle::<Object>::from_handle(Oddball::to_number_with_isolate(
                 isolate,
-                DirectHandle::<Oddball>::from_handle(cast::<Handle<Object>, Handle<Oddball>, Oddball, Object>(
-                    prim_value,
-                )),
+                DirectHandle::from_handle(cast::<Oddball, Object, _, Handle<Oddball>>(prim_value)),
             ));
         }
         if is_number(prim_value.deref_object()) {
             result.value = prim_value;
             result.approx = Object::number_value_object(prim_value.deref_object());
-            return just_copy::<Self>(result);
+            return just_copy(result);
         }
         if !is_string(prim_value.deref_object()) {
             // No need to convert from Number to String, just call ToNumber.
-            if !Object::to_number_object_handle(isolate, prim_value).to_object(&raw mut result.value) {
-                return Maybe::<Self>::from_null_maybe_type(NULL_MAYBE);
+            if !Object::to_number::<_, MaybeHandle<Number>, Handle<Number>>(isolate, prim_value)
+                .to_object(&raw mut result.value)
+            {
+                rt::dcheck!(Isolate::has_exception(isolate));
+                return Maybe::from_null_maybe_type(NULL_MAYBE);
             }
             result.approx = Object::number_value_object(result.value.deref_object());
-            return just_copy::<Self>(result);
+            return just_copy(result);
         }
-        let mut string = cast::<Handle<Object>, Handle<String>, String, Object>(prim_value);
+        let mut string = cast::<String, Object, _, Handle<String>>(prim_value);
         string = trim_white_space_or_line_terminator(isolate, string);
         if String::length(string.arrow().arrow()) == 0 {
-            result.value = Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::zero(), isolate));
+            result.value = Handle::<Object>::from_handle(handle::<Smi, TaggedSmi>(Smi::zero(), isolate));
             result.approx = 0.0;
-            return just_copy::<Self>(result);
+            return just_copy(result);
         }
         // We may have a NonDecimalIntegerLiteral:
         if 2 < String::length(string.arrow().arrow()) && String::get(string.arrow().arrow(), 0) == b'0' as u16 {
@@ -2815,64 +2675,62 @@ impl IntlMathematicalValue {
             {
                 result.approx = string_to_double_isolate(
                     isolate,
-                    DirectHandle::<String>::from_handle(string),
+                    DirectHandle::from_handle(string),
                     ConversionFlag::ALLOW_NON_DECIMAL_PREFIX,
                     0.0,
                 );
                 // If approx is within the precision, just return as Number.
                 if result.approx < MAX_SAFE_INTEGER {
-                    result.value = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                    result.value = Handle::<Object>::from_handle(FactoryBase::<Factory>::new_number_young(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         result.approx,
                     ));
-                    return just_copy::<Self>(result);
+                    return just_copy(result);
                 }
                 // Otherwise return the BigInt
-                let maybe_bigint = string_to_bigint(isolate, DirectHandle::<String>::from_handle(string));
+                let maybe_bigint = string_to_bigint(isolate, DirectHandle::from_handle(string));
                 // If the parsing of BigInt fail, return nan
-                if !maybe_bigint.to_handle_2::<Object>(&raw mut result.value) {
+                if !maybe_bigint.to_handle_2(&raw mut result.value) {
                     if Isolate::has_exception(isolate) {
-                        return nothing::<Self>();
+                        return nothing();
                     }
-                    result.value = Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::nan_value(
+                    result.value = Handle::<Object>::from_handle(FactoryBase::<Factory>::nan_value(
                         factory as *mut FactoryBase<Factory>,
                     ));
                 }
-                return just_copy::<Self>(result);
+                return just_copy(result);
             }
         }
         // If it does not fit StrDecimalLiteral StrWhiteSpace_opt, string_to_double will
         // parse it as NaN, in that case, return NaN.
         result.approx = string_to_double_isolate(
             isolate,
-            DirectHandle::<String>::from_handle(string),
+            DirectHandle::from_handle(string),
             ConversionFlag::NO_CONVERSION_FLAG,
             0.0,
         );
         if isnan_f64(result.approx) {
-            result.value = Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::nan_value(
-                factory as *mut FactoryBase<Factory>,
-            ));
-            return just_copy::<Self>(result);
+            result.value =
+                Handle::<Object>::from_handle(FactoryBase::<Factory>::nan_value(factory as *mut FactoryBase<Factory>));
+            return just_copy(result);
         }
         // Handle Infinity / +Infinity / -Infinity
         if !isfinite_f64(result.approx) {
             if result.approx < 0.0 {
-                result.value = Handle::<Object>::from_handle::<HeapNumber>(
-                    FactoryBase::<Factory>::minus_infinity_value::<Isolate>(factory as *mut FactoryBase<Factory>),
-                );
+                result.value = Handle::<Object>::from_handle(FactoryBase::minus_infinity_value::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                ));
             } else {
-                result.value =
-                    Handle::<Object>::from_handle::<HeapNumber>(FactoryBase::<Factory>::infinity_value::<Isolate>(
-                        factory as *mut FactoryBase<Factory>,
-                    ));
+                result.value = Handle::<Object>::from_handle(FactoryBase::infinity_value::<Isolate>(
+                    factory as *mut FactoryBase<Factory>,
+                ));
             }
-            return just_copy::<Self>(result);
+            return just_copy(result);
         }
         // At this point, str is for sure fit
         // "StrNumericLiteral StrWhiteSpace_opt" excluding "(+|-)?Infinity"
-        result.value = Handle::<Object>::from_handle::<String>(string);
-        just_copy::<Self>(result)
+        result.value = Handle::<Object>::from_handle(string);
+        just_copy(result)
     }
 
     pub unsafe fn to_formattable(ret: *mut Maybe<Formattable>, this: *const Self, isolate: *mut Isolate) {
@@ -2880,12 +2738,13 @@ impl IntlMathematicalValue {
             {
                 rt::temp!(t, Formattable);
                 construct_from_f64(t.p(), (*this).approx);
-                just_3::<Formattable>(ret, t.live());
+                just_3(ret, t.live());
             }
             return;
         }
         let mut string = DirectHandle::<String>::new();
         if !Self::to_string(this, isolate).to_direct_handle(&raw mut string) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             Maybe::<Formattable>::construct_from_null_maybe_type_formattable(ret, NULL_MAYBE);
             return;
         }
@@ -2895,7 +2754,7 @@ impl IntlMathematicalValue {
                 TaggedObject::from_tagged_impl(
                     Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
             Maybe::<Formattable>::construct_from_null_maybe_type_formattable(ret, NULL_MAYBE);
@@ -2919,7 +2778,7 @@ impl IntlMathematicalValue {
                     )
                 );
                 if u_success(status) != 0 {
-                    just_copy_2::<Formattable>(ret, result);
+                    just_copy_2(ret, result);
                     return;
                 }
             } else {
@@ -2929,7 +2788,7 @@ impl IntlMathematicalValue {
                     result = construct_with_number(StringPiece::from_string(converted), &raw mut status)
                 );
                 if u_success(status) != 0 {
-                    just_copy_2::<Formattable>(ret, result);
+                    just_copy_2(ret, result);
                     return;
                 }
             }
@@ -2939,7 +2798,7 @@ impl IntlMathematicalValue {
             TaggedObject::from_tagged_impl(
                 Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         Maybe::<Formattable>::construct_from_null_maybe_type_formattable(ret, NULL_MAYBE);
@@ -3014,74 +2873,58 @@ pub unsafe fn flatten_regions_to_parts(
     // view of the mountains, so that smaller regions take priority over larger
     // regions.
     sort_with_comp::<
-        __wrap_iter<*mut NumberFormatSpan>,
+        _,
         Option<unsafe fn(*const NumberFormatSpan, *const NumberFormatSpan) -> bool>,
         *mut NumberFormatSpan,
-        (),
+        _,
+        _,
         __unwrap_iter_impl<__wrap_iter<*mut NumberFormatSpan>>,
-    >(
-        vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::begin_mut(regions),
-        vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::end_mut(regions),
-        Some(cmp_number_format_span_plain),
-    );
+    >(vector::begin_mut(regions), vector::end_mut(regions), Some(cmp_number_format_span_plain));
     rt::scoped!(vector<usize, allocator<usize>>, overlapping_region_index_stack = vector::<usize, allocator<usize>>::new());
     // At least one item in regions must be a region spanning the entire string.
     // Due to the sorting above, the first item in the vector will be one of them.
     vector::<usize, allocator<usize>>::push_back_usize(&raw mut overlapping_region_index_stack, 0);
-    let mut top_region = *vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::at_mut(regions, 0);
+    let mut top_region = *vector::at_mut(regions, 0);
     let mut region_iterator: usize = 1;
     let entire_size = top_region.end_pos;
-    *ret = vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::new();
+    *ret = vector::new();
     let _out_parts = rt::guard(ret);
     // The "climber" is a cursor that advances from left to right climbing "up"
     // and "down" the mountains. Whenever the climber moves to the right, that
     // represents an item of output.
     let mut climber: i32 = 0;
     while climber < entire_size {
-        let next_region_begin_pos: i32 =
-            if region_iterator < vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::size(regions) {
-                (*vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::at_mut(regions, region_iterator)).begin_pos
-            } else {
-                // finish off the rest of the input by proceeding to the end.
-                entire_size
-            };
+        let next_region_begin_pos: i32 = if region_iterator < vector::size(regions) {
+            (*vector::at_mut(regions, region_iterator)).begin_pos
+        } else {
+            // finish off the rest of the input by proceeding to the end.
+            entire_size
+        };
         if climber < next_region_begin_pos {
             while top_region.end_pos < next_region_begin_pos {
                 if climber < top_region.end_pos {
                     // step down
-                    vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::push_back_move(
-                        ret,
-                        NumberFormatSpan::new(top_region.field_id, climber, top_region.end_pos),
-                    );
+                    vector::push_back(ret, NumberFormatSpan::new(top_region.field_id, climber, top_region.end_pos));
                     climber = top_region.end_pos;
                 } else {
                     // drop down
                 }
-                vector::<usize, allocator<usize>>::pop_back(&raw mut overlapping_region_index_stack);
-                top_region = *vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::at_mut(
-                    regions,
-                    *vector::<usize, allocator<usize>>::back_mut(&raw mut overlapping_region_index_stack),
-                );
+                vector::pop_back(&raw mut overlapping_region_index_stack);
+                top_region = *vector::at_mut(regions, *vector::back_mut(&raw mut overlapping_region_index_stack));
             }
             if climber < next_region_begin_pos {
                 // cross a plateau/mesa/valley
-                vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::push_back_move(
-                    ret,
-                    NumberFormatSpan::new(top_region.field_id, climber, next_region_begin_pos),
-                );
+                vector::push_back(ret, NumberFormatSpan::new(top_region.field_id, climber, next_region_begin_pos));
                 climber = next_region_begin_pos;
             }
         }
-        if region_iterator < vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::size(regions) {
+        if region_iterator < vector::size(regions) {
             vector::<usize, allocator<usize>>::push_back_usize(
                 &raw mut overlapping_region_index_stack,
                 region_iterator,
             );
             region_iterator += 1;
-            top_region = *vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::at_mut(
-                regions,
-                *vector::<usize, allocator<usize>>::back_mut(&raw mut overlapping_region_index_stack),
-            );
+            top_region = *vector::at_mut(regions, *vector::back_mut(&raw mut overlapping_region_index_stack));
         }
     }
     core::mem::forget(_out_parts);
@@ -3108,7 +2951,7 @@ pub unsafe fn construct_parts(
             TaggedObject::from_tagged_impl(
                 Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
             ),
-            std::ptr::null_mut::<MessageLocation>(),
+            ptr::null_mut(),
             false,
         );
         return Maybe::<i32>::from_null_maybe_type_i32(NULL_MAYBE);
@@ -3116,17 +2959,14 @@ pub unsafe fn construct_parts(
     let length = UnicodeString::length(formatted_text);
     let mut index = start_index;
     if length == 0 {
-        return just_copy::<i32>(index);
+        return just_copy(index);
     }
     rt::scoped!(vector<NumberFormatSpan, allocator<NumberFormatSpan>>, regions = vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::new());
     // Add a "literal" backdrop for the entire string. This will be used if no
     // other region covers some part of the formatted string. It's possible
     // there's another field with exactly the same begin and end as this backdrop,
     // in which case the backdrop's field_id of -1 will give it lower priority.
-    vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::push_back_move(
-        &raw mut regions,
-        NumberFormatSpan::new(-1, 0, UnicodeString::length(formatted_text)),
-    );
+    vector::push_back(&raw mut regions, NumberFormatSpan::new(-1, 0, UnicodeString::length(formatted_text)));
     rt::local!(tracker = FormatRangeSourceTracker::construct());
     {
         rt::object!(ConstrainedFieldPosition, cfpos = construct_6());
@@ -3138,24 +2978,19 @@ pub unsafe fn construct_parts(
             let start = ConstrainedFieldPosition::get_start(cfpos);
             let limit = ConstrainedFieldPosition::get_limit(cfpos);
             if category == UFIELD_CATEGORY_NUMBER_RANGE_SPAN as i32 {
+                rt::dcheck!(field <= 2);
                 FormatRangeSourceTracker::add(tracker, field, start, limit);
             } else {
-                vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::push_back_move(
-                    &raw mut regions,
-                    NumberFormatSpan::new(field, start, limit),
-                );
+                vector::push_back(&raw mut regions, NumberFormatSpan::new(field, start, limit));
             }
         }
     }
     rt::object!(vector<NumberFormatSpan, allocator<NumberFormatSpan>>, parts = flatten_regions_to_parts(&raw mut regions));
-    let mut it = vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::begin_mut(parts);
-    while lt_strong_ordering_2(
-        cmp_ptr::<NumberFormatSpan>(it, vector::<NumberFormatSpan, allocator<NumberFormatSpan>>::end_mut(parts)),
-        CmpUnspecifiedParam { _empty: 0 },
-    ) {
+    let mut it = vector::begin_mut(parts);
+    while lt_strong_ordering_2(cmp_ptr(it, vector::end_mut(parts)), CmpUnspecifiedParam { _empty: 0 }) {
         let part = *it.deref();
         let mut field_type_string = DirectHandle::<String>::from_handle_internalized_string(
-            FactoryBase::<Factory>::literal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+            FactoryBase::literal_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         );
         if part.field_id != -1 {
             if style_is_unit && part.field_id == UNUM_PERCENT_FIELD as i32 {
@@ -3169,6 +3004,7 @@ pub unsafe fn construct_parts(
         }
         let mut substring = DirectHandle::<String>::new();
         if !Intl::to_string_with_begin(isolate, formatted_text, part.begin_pos, part.end_pos).to(&raw mut substring) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return Maybe::<i32>::from_null_maybe_type_i32(NULL_MAYBE);
         }
         if output_source {
@@ -3178,11 +3014,10 @@ pub unsafe fn construct_parts(
                 index as u32,
                 field_type_string,
                 substring,
-                DirectHandle::<String>::from_handle_internalized_string(
-                    FactoryBase::<Factory>::source_string::<Isolate>(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                    ),
-                ),
+                DirectHandle::from_handle_internalized_string(FactoryBase::source_string::<Isolate>(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
                 Intl::source_string(
                     isolate,
                     FormatRangeSourceTracker::get_source(tracker, part.begin_pos, part.end_pos),
@@ -3195,19 +3030,20 @@ pub unsafe fn construct_parts(
                 index as u32,
                 field_type_string,
                 substring,
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                )),
+                DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::unit_string(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>)),
                 unit,
             );
         } else {
             Intl::add_element(isolate, result, index as u32, field_type_string, substring);
         }
         index = index.wrapping_add(1);
-        __wrap_iter::<*mut NumberFormatSpan>::post_inc(&raw mut it, 0);
+        __wrap_iter::post_inc(&raw mut it, 0);
     }
-    JSObject::validate_elements(isolate, <Tagged<JSObject>>::from_tagged::<JSArray>(result.deref()));
-    just_copy::<i32>(index)
+    JSObject::validate_elements(isolate, Tagged::from_tagged(result.deref()));
+    just_copy(index)
 }
 
 impl Intl {
@@ -3234,56 +3070,40 @@ pub unsafe fn partition_number_range_pattern_js_array(
     let factory = Isolate::factory(isolate);
     // 4. Let x be ? ToIntlMathematicalValue(start).
     let mut x = IntlMathematicalValue::new();
-    if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, start), &raw mut x) {
+    if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, start), &raw mut x) {
+        // DCHECK((isolate)->has_exception());
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     // 5. Let y be ? ToIntlMathematicalValue(end).
     let mut y = IntlMathematicalValue::new();
-    if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, end), &raw mut y) {
+    if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, end), &raw mut y) {
+        // DCHECK((isolate)->has_exception());
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     // 1. If x is not-a-number or y is not-a-number, throw a RangeError exception.
     if IntlMathematicalValue::is_nan(&raw const x) {
-        Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::Invalid,
-                    Factory::new_string_from_static_chars::<6>(factory, rt::literal(b"start\0"), AllocationType::Young),
-                    start,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_range_error_with_2_args_object_handle(
+                MessageTemplate::Invalid,
+                Factory::new_string_from_static_chars(factory, rt::literal(b"start\0"), AllocationType::Young),
+                start
+            )
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     if IntlMathematicalValue::is_nan(&raw const y) {
-        Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::Invalid,
-                    Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"end\0"), AllocationType::Young),
-                    end,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_range_error_with_2_args_object_handle(
+                MessageTemplate::Invalid,
+                Factory::new_string_from_static_chars(factory, rt::literal(b"end\0"), AllocationType::Young),
+                end
+            )
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::scoped!(
         ManagedPtr<LocalizedNumberFormatter>,
-        icu_number_formatter = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+        icu_number_formatter = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
             JSNumberFormat::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
         )
     );
@@ -3292,10 +3112,10 @@ pub unsafe fn partition_number_range_pattern_js_array(
         maybe_range_formatter = JSNumberFormat::get_range_formatter(
             isolate,
             JSNumberFormat::locale(number_format.arrow().arrow().arrow()),
-            ManagedPtr::<LocalizedNumberFormatter>::deref(&raw mut icu_number_formatter)
+            ManagedPtr::deref(&raw mut icu_number_formatter)
         )
     );
-    if Maybe::<LocalizedNumberRangeFormatter>::is_empty_2(maybe_range_formatter) {
+    if Maybe::is_empty_2(maybe_range_formatter) {
         return MaybeDirectHandle::<JSArray>::new();
     }
     rt::object!(
@@ -3307,19 +3127,14 @@ pub unsafe fn partition_number_range_pattern_js_array(
         Maybe<FormattedNumberRange>,
         maybe_formatted = IntlMathematicalValue::format_range(isolate, nrfmt, &raw const x, &raw const y)
     );
-    if Maybe::<FormattedNumberRange>::is_empty_2(maybe_formatted) {
-        return MaybeDirectHandle::<JSArray>::from_direct_handle(DirectHandle::<JSArray>::new());
+    if Maybe::is_empty_2(maybe_formatted) {
+        return MaybeDirectHandle::from_direct_handle(DirectHandle::<JSArray>::new());
     }
     let mut formatted = rt::room!(FormattedNumberRange);
     Maybe::<FormattedNumberRange>::from_just_move_formatted_number_range(&raw mut formatted, maybe_formatted);
     let _formatted = rt::guard(&raw mut formatted);
     // is_nan
-    format_range_to_js_array(
-        isolate,
-        &raw const formatted.base,
-        ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut icu_number_formatter),
-        false,
-    )
+    format_range_to_js_array(isolate, &raw const formatted.base, ManagedPtr::raw(&raw mut icu_number_formatter), false)
 }
 
 pub unsafe fn partition_number_range_pattern_string(
@@ -3332,56 +3147,40 @@ pub unsafe fn partition_number_range_pattern_string(
     let factory = Isolate::factory(isolate);
     // 4. Let x be ? ToIntlMathematicalValue(start).
     let mut x = IntlMathematicalValue::new();
-    if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, start), &raw mut x) {
+    if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, start), &raw mut x) {
+        // DCHECK((isolate)->has_exception());
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     // 5. Let y be ? ToIntlMathematicalValue(end).
     let mut y = IntlMathematicalValue::new();
-    if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, end), &raw mut y) {
+    if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, end), &raw mut y) {
+        // DCHECK((isolate)->has_exception());
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     // 1. If x is not-a-number or y is not-a-number, throw a RangeError exception.
     if IntlMathematicalValue::is_nan(&raw const x) {
-        Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::Invalid,
-                    Factory::new_string_from_static_chars::<6>(factory, rt::literal(b"start\0"), AllocationType::Young),
-                    start,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_range_error_with_2_args_object_handle(
+                MessageTemplate::Invalid,
+                Factory::new_string_from_static_chars(factory, rt::literal(b"start\0"), AllocationType::Young),
+                start
+            )
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     if IntlMathematicalValue::is_nan(&raw const y) {
-        Isolate::throw(
+        throw_new_error!(
             isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_2_args::<Handle<Object>, Object>(
-                    Isolate::factory(isolate),
-                    MessageTemplate::Invalid,
-                    Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"end\0"), AllocationType::Young),
-                    end,
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
+            new_range_error_with_2_args_object_handle(
+                MessageTemplate::Invalid,
+                Factory::new_string_from_static_chars(factory, rt::literal(b"end\0"), AllocationType::Young),
+                end
+            )
         );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     rt::scoped!(
         ManagedPtr<LocalizedNumberFormatter>,
-        icu_number_formatter = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+        icu_number_formatter = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
             JSNumberFormat::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
         )
     );
@@ -3390,10 +3189,10 @@ pub unsafe fn partition_number_range_pattern_string(
         maybe_range_formatter = JSNumberFormat::get_range_formatter(
             isolate,
             JSNumberFormat::locale(number_format.arrow().arrow().arrow()),
-            ManagedPtr::<LocalizedNumberFormatter>::deref(&raw mut icu_number_formatter)
+            ManagedPtr::deref(&raw mut icu_number_formatter)
         )
     );
-    if Maybe::<LocalizedNumberRangeFormatter>::is_empty_2(maybe_range_formatter) {
+    if Maybe::is_empty_2(maybe_range_formatter) {
         return MaybeDirectHandle::<String>::new();
     }
     rt::object!(
@@ -3405,8 +3204,8 @@ pub unsafe fn partition_number_range_pattern_string(
         Maybe<FormattedNumberRange>,
         maybe_formatted = IntlMathematicalValue::format_range(isolate, nrfmt, &raw const x, &raw const y)
     );
-    if Maybe::<FormattedNumberRange>::is_empty_2(maybe_formatted) {
-        return MaybeDirectHandle::<String>::from_direct_handle(DirectHandle::<String>::new());
+    if Maybe::is_empty_2(maybe_formatted) {
+        return MaybeDirectHandle::from_direct_handle(DirectHandle::<String>::new());
     }
     let mut formatted = rt::room!(FormattedNumberRange);
     Maybe::<FormattedNumberRange>::from_just_move_formatted_number_range(&raw mut formatted, maybe_formatted);
@@ -3415,7 +3214,7 @@ pub unsafe fn partition_number_range_pattern_string(
     format_to_string_with_localized_number_formatter(
         isolate,
         &raw const formatted.base,
-        ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut icu_number_formatter),
+        ManagedPtr::raw(&raw mut icu_number_formatter),
         false,
     )
 }
@@ -3426,15 +3225,7 @@ pub unsafe fn format_to_string(isolate: *mut Isolate, formatted: *const Formatte
     ((**(formatted as *const *const FormattedValueVtable)).to_string)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if u_failure(status) != 0 {
-        Isolate::throw(
-            isolate,
-            TaggedObject::from_tagged_impl(
-                Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+        throw_new_error!(isolate, new_type_error(MessageTemplate::IcuError));
     }
     MaybeDirectHandle::from_maybe_handle(Intl::to_string(isolate, result))
 }
@@ -3463,27 +3254,18 @@ pub unsafe fn format_to_js_array(
     };
     check_4!(u_success(status), c"U_SUCCESS(status)");
     let factory = Isolate::factory(isolate);
-    let result = DirectHandle::<JSArray>::from_handle(Factory::new_js_array(
+    let result = DirectHandle::from_handle(Factory::new_js_array(
         factory,
         0,
         ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
         AllocationType::Young,
     ));
     let mut format_to_parts: i32 = 0;
-    if !Maybe::<i32>::to(
-        &construct_parts(
-            isolate,
-            formatted,
-            result,
-            0,
-            is_unit,
-            is_nan,
-            output_source,
-            false,
-            DirectHandle::<String>::new(),
-        ),
+    if !Maybe::<i32>::to_i32(
+        &construct_parts(isolate, formatted, result, 0, is_unit, is_nan, output_source, false, DirectHandle::new()),
         &raw mut format_to_parts,
     ) {
+        rt::dcheck!(Isolate::has_exception(isolate));
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     }
     MaybeDirectHandle::from_direct_handle(result)
@@ -3551,13 +3333,13 @@ impl JSNumberFormat {
                 TaggedObject::from_tagged_impl(
                     Factory::new_type_error(Isolate::factory(isolate), MessageTemplate::IcuError).deref().base.base,
                 ),
-                std::ptr::null_mut::<MessageLocation>(),
+                ptr::null_mut(),
                 false,
             );
-            Maybe::<LocalizedNumberRangeFormatter>::construct_from_null_maybe_type(ret, NULL_MAYBE);
+            Maybe::construct_from_null_maybe_type(ret, NULL_MAYBE);
             return;
         }
-        just_copy_2::<LocalizedNumberRangeFormatter>(ret, range_formatter);
+        just_copy_2(ret, range_formatter);
     }
 
     pub unsafe fn format_numeric(
@@ -3566,8 +3348,8 @@ impl JSNumberFormat {
         numeric_obj: Handle<Object>,
     ) -> MaybeDirectHandle<String> {
         rt::object!(Maybe<FormattedNumber>, maybe_format = icu_format_number(isolate, lfmt, numeric_obj));
-        if Maybe::<FormattedNumber>::is_empty_2(maybe_format) {
-            return MaybeDirectHandle::<String>::from_direct_handle(DirectHandle::<String>::new());
+        if Maybe::is_empty_2(maybe_format) {
+            return MaybeDirectHandle::from_direct_handle(DirectHandle::<String>::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
         Maybe::<FormattedNumber>::from_just_move_formatted_number(&raw mut formatted, maybe_format);
@@ -3583,26 +3365,24 @@ impl JSNumberFormat {
     ) -> MaybeDirectHandle<String> {
         // 4. Let x be ? ToIntlMathematicalValue(value).
         let mut x = IntlMathematicalValue::new();
-        if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, value), &raw mut x) {
+        if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, value), &raw mut x) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         // 5. Return FormatNumeric(nf, x).
         rt::scoped!(
             ManagedPtr<LocalizedNumberFormatter>,
-            lfmt = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+            lfmt = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 Self::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
             )
         );
         rt::object!(
             Maybe<FormattedNumber>,
-            maybe_formatted = IntlMathematicalValue::format_numeric(
-                isolate,
-                ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut lfmt),
-                &raw const x
-            )
+            maybe_formatted =
+                IntlMathematicalValue::format_numeric(isolate, ManagedPtr::raw(&raw mut lfmt), &raw const x)
         );
-        if Maybe::<FormattedNumber>::is_empty_2(maybe_formatted) {
-            return MaybeDirectHandle::<String>::from_direct_handle(DirectHandle::<String>::new());
+        if Maybe::is_empty_2(maybe_formatted) {
+            return MaybeDirectHandle::from_direct_handle(DirectHandle::<String>::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
         Maybe::<FormattedNumber>::from_just_move_formatted_number(&raw mut formatted, maybe_formatted);
@@ -3616,25 +3396,23 @@ impl JSNumberFormat {
         numeric_obj: Handle<Object>,
     ) -> MaybeDirectHandle<JSArray> {
         let mut value = IntlMathematicalValue::new();
-        if !Maybe::<IntlMathematicalValue>::to_ptr(&IntlMathematicalValue::from(isolate, numeric_obj), &raw mut value) {
+        if !Maybe::to_ptr(&IntlMathematicalValue::from(isolate, numeric_obj), &raw mut value) {
+            rt::dcheck!(Isolate::has_exception(isolate));
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         rt::scoped!(
             ManagedPtr<LocalizedNumberFormatter>,
-            lfmt = Managed::<LocalizedNumberFormatter>::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
+            lfmt = Managed::ptr::<{ ICU_LOCALIZED_NUMBER_FORMATTER_TAG }>(
                 Self::icu_number_formatter(number_format.arrow().arrow().arrow()).arrow()
             )
         );
         rt::object!(
             Maybe<FormattedNumber>,
-            maybe_formatted = IntlMathematicalValue::format_numeric(
-                isolate,
-                ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut lfmt),
-                &raw const value
-            )
+            maybe_formatted =
+                IntlMathematicalValue::format_numeric(isolate, ManagedPtr::raw(&raw mut lfmt), &raw const value)
         );
-        if Maybe::<FormattedNumber>::is_empty_2(maybe_formatted) {
-            return MaybeDirectHandle::<JSArray>::from_direct_handle(DirectHandle::<JSArray>::new());
+        if Maybe::is_empty_2(maybe_formatted) {
+            return MaybeDirectHandle::from_direct_handle(DirectHandle::<JSArray>::new());
         }
         let mut formatted = rt::room!(FormattedNumber);
         Maybe::<FormattedNumber>::from_just_move_formatted_number(&raw mut formatted, maybe_formatted);
@@ -3642,7 +3420,7 @@ impl JSNumberFormat {
         format_to_js_array(
             isolate,
             &raw const formatted.base,
-            ManagedPtr::<LocalizedNumberFormatter>::raw(&raw mut lfmt),
+            ManagedPtr::raw(&raw mut lfmt),
             IntlMathematicalValue::is_nan(&raw const value),
             false,
         )
@@ -3694,7 +3472,7 @@ impl CheckNumberElements {
     pub unsafe fn key() -> *const i8 { c"NumberElements".as_ptr() }
 
     #[inline]
-    pub unsafe fn path() -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn path() -> *const i8 { ptr::null() }
 }
 
 rt::forward!(CheckNumberElements as Key: key() -> *const i8 = Self::key);
@@ -3702,9 +3480,7 @@ rt::forward!(CheckNumberElements as Path: path() -> *const i8 = Self::path);
 
 impl JSNumberFormat {
     pub unsafe fn get_available_locales() -> *const SetStringString {
-        AvailableLocales::<CheckNumberElements>::get(LazyInstanceImplCheckNumberElements::pointer::<24>(
-            AVAILABLE_LOCALES.p(),
-        ))
+        AvailableLocales::get(LazyInstanceImplCheckNumberElements::pointer::<24>(AVAILABLE_LOCALES.p()))
     }
 }
 

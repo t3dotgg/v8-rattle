@@ -62,7 +62,7 @@ pub unsafe fn karatsuba_subtraction_helper(mut result: RWDigits, mut x: Digits, 
     let mut i: u32 = 0;
     if !greater_than_or_equal(x, y) {
         *sign = (*sign).wrapping_neg();
-        swap_mut_3::<Digits>(&raw mut x, &raw mut y);
+        swap_mut_3(&raw mut x, &raw mut y);
     }
     while i < Digits::len(&raw mut y) {
         let a = digit_sub2(Digits::index(&raw mut x, i), Digits::index(&raw mut y, i), borrow, &raw mut borrow);
@@ -146,7 +146,7 @@ impl ProcessorImpl {
             return;
         }
         if Digits::len(&raw mut x) < Digits::len(&raw mut y) {
-            swap_mut_3::<Digits>(&raw mut x, &raw mut y);
+            swap_mut_3(&raw mut x, &raw mut y);
         }
         if Digits::len(&raw mut y) == 1 {
             multiply_single(z, x, Digits::index(&raw mut y, 0));

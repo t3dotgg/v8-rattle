@@ -263,9 +263,9 @@ rt::forward!(AllocationTrackerForDebugging as ConstructWithHeap_2<Heap>: constru
 
 impl Heap {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).external_memory_total = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).external_memory_total = atomic::from_value(0);
         (*this).isolate = Self::isolate(this);
-        (*this).heap_allocator = std::ptr::null_mut::<HeapAllocator>();
+        (*this).heap_allocator = ptr::null_mut();
         (*this).code_range_size = 0;
         (*this).max_semi_space_size = 0;
         (*this).min_semi_space_size = 0;
@@ -276,27 +276,27 @@ impl Heap {
         (*this).high_young_generation_survival_rate = false;
         (*this).old_generation_capacity_after_bootstrap = 0;
         (*this).survived_since_last_expansion = 0;
-        (*this).always_allocate_scope_count = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
-        (*this).memory_pressure_level = AtomicMemoryPressureLevel::from_d(MemoryPressureLevel::None);
-        (*this).near_heap_limit_callbacks = vector::<PairFn, allocator<PairFn>>::new();
+        (*this).always_allocate_scope_count = atomic::from_value(0);
+        (*this).memory_pressure_level = AtomicMemoryPressureLevel::from_value(MemoryPressureLevel::None);
+        (*this).near_heap_limit_callbacks = vector::new();
         (*this).contexts_disposed = 0;
-        (*this).new_space = std::ptr::null_mut::<NewSpace>();
-        (*this).old_space = std::ptr::null_mut::<OldSpace>();
-        (*this).code_space = std::ptr::null_mut::<CodeSpace>();
-        (*this).shared_space = std::ptr::null_mut::<SharedSpace>();
-        (*this).lo_space = std::ptr::null_mut::<OldLargeObjectSpace>();
-        (*this).code_lo_space = std::ptr::null_mut::<CodeLargeObjectSpace>();
-        (*this).new_lo_space = std::ptr::null_mut::<NewLargeObjectSpace>();
-        (*this).shared_lo_space = std::ptr::null_mut::<SharedLargeObjectSpace>();
-        (*this).read_only_space = std::ptr::null_mut::<ReadOnlySpace>();
-        (*this).trusted_space = std::ptr::null_mut::<TrustedSpace>();
-        (*this).shared_trusted_space = std::ptr::null_mut::<SharedTrustedSpace>();
-        (*this).trusted_lo_space = std::ptr::null_mut::<TrustedLargeObjectSpace>();
-        (*this).shared_trusted_lo_space = std::ptr::null_mut::<SharedTrustedLargeObjectSpace>();
-        (*this).shared_allocation_space = std::ptr::null_mut::<PagedSpace>();
-        (*this).shared_lo_allocation_space = std::ptr::null_mut::<OldLargeObjectSpace>();
-        (*this).shared_trusted_allocation_space = std::ptr::null_mut::<SharedTrustedSpace>();
-        (*this).shared_trusted_lo_allocation_space = std::ptr::null_mut::<SharedTrustedLargeObjectSpace>();
+        (*this).new_space = ptr::null_mut();
+        (*this).old_space = ptr::null_mut();
+        (*this).code_space = ptr::null_mut();
+        (*this).shared_space = ptr::null_mut();
+        (*this).lo_space = ptr::null_mut();
+        (*this).code_lo_space = ptr::null_mut();
+        (*this).new_lo_space = ptr::null_mut();
+        (*this).shared_lo_space = ptr::null_mut();
+        (*this).read_only_space = ptr::null_mut();
+        (*this).trusted_space = ptr::null_mut();
+        (*this).shared_trusted_space = ptr::null_mut();
+        (*this).trusted_lo_space = ptr::null_mut();
+        (*this).shared_trusted_lo_space = ptr::null_mut();
+        (*this).shared_allocation_space = ptr::null_mut();
+        (*this).shared_lo_allocation_space = ptr::null_mut();
+        (*this).shared_trusted_allocation_space = ptr::null_mut();
+        (*this).shared_trusted_lo_allocation_space = ptr::null_mut();
         rt::construct_array(
             &raw mut (*this).space as *mut unique_ptr<Space, default_delete<Space>>,
             rt::len(&raw const (*this).space),
@@ -306,36 +306,28 @@ impl Heap {
         ExternalPointerTableSpace::construct(&raw mut (*this).old_external_pointer_space);
         ExternalPointerTableSpace::construct(&raw mut (*this).read_only_external_pointer_space);
         CppHeapPointerTableSpace::construct(&raw mut (*this).cpp_heap_pointer_space);
-        ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::construct(
-            &raw mut (*this).trusted_pointer_space,
-        );
-        ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::construct(
-            &raw mut (*this).read_only_trusted_pointer_space,
-        );
-        ExternalEntityTableSpace::<JSDispatchEntry, 536870912>::construct(&raw mut (*this).js_dispatch_table_space);
-        ExternalEntityTableSpace::<JSDispatchEntry, 536870912>::construct(
-            &raw mut (*this).read_only_js_dispatch_table_space,
-        );
-        (*this).main_thread_local_heap = std::ptr::null_mut::<LocalHeap>();
-        (*this).gc_state = AtomicHeapState::from_d(HeapState::NOT_IN_GC);
+        ExternalEntityTableSpace::construct(&raw mut (*this).trusted_pointer_space);
+        ExternalEntityTableSpace::construct(&raw mut (*this).read_only_trusted_pointer_space);
+        ExternalEntityTableSpace::construct(&raw mut (*this).js_dispatch_table_space);
+        ExternalEntityTableSpace::construct(&raw mut (*this).read_only_js_dispatch_table_space);
+        (*this).main_thread_local_heap = ptr::null_mut();
+        (*this).gc_state = AtomicHeapState::from_value(HeapState::NOT_IN_GC);
         (*this).stress_marking_percentage = 0;
-        (*this).stress_scavenge_observer = std::ptr::null_mut::<StressScavengeObserver>();
+        (*this).stress_scavenge_observer = ptr::null_mut();
         (*this).max_marking_limit_reached = atomic_2::<f64>::new(0.0);
         (*this).ms_count = 0;
         (*this).gc_count = INITIAL_GC_EPOCH;
-        (*this).consecutive_ineffective_mark_compacts = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
+        (*this).consecutive_ineffective_mark_compacts = atomic::from_value(0);
         (*this).mmap_region_base = 0;
         (*this).remembered_unmapped_pages_index = 0;
-        (*this).native_contexts_list = atomic::<usize, AtomicBaseTrue<usize>>::new();
+        (*this).native_contexts_list = atomic::new();
         (*this).dirty_js_finalization_registries_list = TaggedObject::from_tagged_impl(Smi::zero().base);
         (*this).dirty_js_finalization_registries_list_tail = TaggedObject::from_tagged_impl(Smi::zero().base);
         (*this).gc_prologue_callbacks = GCCallbacks::new();
         (*this).gc_epilogue_callbacks = GCCallbacks::new();
         Mutex::construct(&raw mut (*this).global_gc_roots_providers_mutex);
-        <SmallVector<*mut GCRootsProvider, 4>>::construct::<{ INLINE_SIZE_4 }>(
-            &raw mut (*this).global_gc_roots_providers,
-        );
-        <SmallVector<UseCounterFeature, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).deferred_counters);
+        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).global_gc_roots_providers);
+        SmallVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).deferred_counters);
         (*this).promoted_objects_size = 0;
         (*this).promotion_ratio = 0.0;
         (*this).promotion_rate = 0.0;
@@ -347,41 +339,35 @@ impl Heap {
         (*this).nodes_promoted = 0;
         (*this).total_gc_time_ms = TimeDelta::new();
         (*this).last_gc_time = 0.0;
-        (*this).tracer = unique_ptr::<GCTracer, default_delete<GCTracer>>::new();
-        (*this).sweeper = unique_ptr::<Sweeper, default_delete<Sweeper>>::new();
-        (*this).mark_compact_collector =
-            unique_ptr::<MarkCompactCollector, default_delete<MarkCompactCollector>>::new();
-        (*this).minor_mark_sweep_collector =
-            unique_ptr::<MinorMarkSweepCollector, default_delete<MinorMarkSweepCollector>>::new();
-        (*this).scavenger_collector = unique_ptr::<ScavengerCollector, default_delete<ScavengerCollector>>::new();
-        (*this).array_buffer_sweeper = unique_ptr::<ArrayBufferSweeper, default_delete<ArrayBufferSweeper>>::new();
-        (*this).memory_allocator = unique_ptr::<MemoryAllocator, default_delete<MemoryAllocator>>::new();
-        (*this).limits = unique_ptr::<HeapLimits, default_delete<HeapLimits>>::new();
-        (*this).incremental_marking = unique_ptr::<IncrementalMarking, default_delete<IncrementalMarking>>::new();
-        (*this).concurrent_marking = unique_ptr::<ConcurrentMarking, default_delete<ConcurrentMarking>>::new();
-        (*this).memory_measurement = unique_ptr::<MemoryMeasurement, default_delete<MemoryMeasurement>>::new();
-        (*this).memory_reducer = unique_ptr::<MemoryReducerBase, default_delete<MemoryReducerBase>>::new();
-        (*this).live_object_stats = unique_ptr::<ObjectStats, default_delete<ObjectStats>>::new();
-        (*this).dead_object_stats = unique_ptr::<ObjectStats, default_delete<ObjectStats>>::new();
-        (*this).minor_gc_job = unique_ptr::<MinorGCJob, default_delete<MinorGCJob>>::new();
-        (*this).stress_concurrent_allocation_observer =
-            unique_ptr::<AllocationObserver, default_delete<AllocationObserver>>::new();
-        (*this).allocation_tracker_for_debugging =
-            unique_ptr::<AllocationTrackerForDebugging, default_delete<AllocationTrackerForDebugging>>::new();
-        (*this).ephemeron_remembered_set =
-            unique_ptr::<EphemeronRememberedSet, default_delete<EphemeronRememberedSet>>::new();
-        (*this).heap_profiler = unique_ptr::<HeapProfiler, default_delete<HeapProfiler>>::new();
+        (*this).tracer = unique_ptr::new();
+        (*this).sweeper = unique_ptr::new();
+        (*this).mark_compact_collector = unique_ptr::new();
+        (*this).minor_mark_sweep_collector = unique_ptr::new();
+        (*this).scavenger_collector = unique_ptr::new();
+        (*this).array_buffer_sweeper = unique_ptr::new();
+        (*this).memory_allocator = unique_ptr::new();
+        (*this).limits = unique_ptr::new();
+        (*this).incremental_marking = unique_ptr::new();
+        (*this).concurrent_marking = unique_ptr::new();
+        (*this).memory_measurement = unique_ptr::new();
+        (*this).memory_reducer = unique_ptr::new();
+        (*this).live_object_stats = unique_ptr::new();
+        (*this).dead_object_stats = unique_ptr::new();
+        (*this).minor_gc_job = unique_ptr::new();
+        (*this).stress_concurrent_allocation_observer = unique_ptr::new();
+        (*this).allocation_tracker_for_debugging = unique_ptr::new();
+        (*this).ephemeron_remembered_set = unique_ptr::new();
+        (*this).heap_profiler = unique_ptr::new();
         (*this).task_runner = <shared_ptr<TaskRunner>>::new();
-        (*this).young_pending_allocations =
-            unique_ptr::<YoungPendingAllocations, default_delete<YoungPendingAllocations>>::new();
-        (*this).code_range = std::ptr::null_mut::<CodeRange>();
-        (*this).owning_cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::new();
-        (*this).cpp_heap = std::ptr::null_mut::<v8_cppgc::CppHeap>();
-        (*this).embedder_roots_handler = std::ptr::null_mut::<EmbedderRootsHandler>();
+        (*this).young_pending_allocations = unique_ptr::new();
+        (*this).code_range = ptr::null_mut();
+        (*this).owning_cpp_heap = unique_ptr::new();
+        (*this).cpp_heap = ptr::null_mut();
+        (*this).embedder_roots_handler = ptr::null_mut();
         (*this).embedder_stack_state = EmbedderStackState::MayContainHeapPointers;
         (*this).embedder_stack_state_origin = optional::<EmbedderStackStateOrigin>::new_embedder_stack_state_origin();
-        (*this).stack_start_marker = std::ptr::null::<rt::c_void>();
-        (*this).strong_roots_head = std::ptr::null_mut::<StrongRootsEntry>();
+        (*this).stack_start_marker = ptr::null();
+        (*this).strong_roots_head = ptr::null_mut();
         Mutex::construct(&raw mut (*this).strong_roots_mutex);
         Mutex::construct(&raw mut (*this).heap_expansion_mutex);
         (*this).need_to_remove_stress_concurrent_allocation_observer = false;
@@ -393,14 +379,14 @@ impl Heap {
         (*this).configured = false;
         (*this).current_gc_flags = GCFlags::from_flag_gc_flag(GCFlag::NoFlags);
         (*this).current_gc_callback_flags = NO_GC_CALLBACK_FLAGS;
-        (*this).safepoint = make_unique_5::<Self, IsolateSafepoint>(this);
+        (*this).safepoint = make_unique_5(this);
         (*this).is_current_gc_forced = false;
         (*this).is_current_gc_for_heap_profiler = false;
         (*this).current_or_last_garbage_collector = GarbageCollector::SCAVENGER;
         ExternalStringTable::construct(&raw mut (*this).external_string_table, this);
         (*this).allocation_type_for_in_place_internalizable_strings =
-            if FlagValues::SHARED_STRING_TABLE.to_bool() { AllocationType::SharedOld } else { AllocationType::Old };
-        (*this).collection_barrier = unique_ptr::<CollectionBarrier, default_delete<CollectionBarrier>>::new();
+            if FlagValues::SHARED_STRING_TABLE.to_value() { AllocationType::SharedOld } else { AllocationType::Old };
+        (*this).collection_barrier = unique_ptr::new();
         (*this).ignore_local_gc_requests_depth = 0;
         (*this).gc_callbacks_depth = 0;
         (*this).deserialization_complete = false;
@@ -410,20 +396,17 @@ impl Heap {
         (*this).force_gc_on_next_allocation = false;
         (*this).delay_sweeper_tasks_for_testing = false;
         (*this).dispatch_table_allocations = 0;
-        (*this).dispatch_table_gc_interval = V8_FLAGS.dispatch_table_gc_interval.to_i32();
-        (*this).allocation_trackers =
-            vector::<*mut HeapObjectAllocationTracker, allocator<*mut HeapObjectAllocationTracker>>::new();
+        (*this).dispatch_table_gc_interval = V8_FLAGS.dispatch_table_gc_interval.to_value();
+        (*this).allocation_trackers = vector::new();
         (*this).is_finalization_registry_cleanup_task_posted = false;
         (*this).marking_state = MarkingState::new((*this).isolate);
         (*this).non_atomic_marking_state = NonAtomicMarkingState::new((*this).isolate);
         (*this).resize_new_space_mode = ResizeNewSpaceMode::None;
-        (*this).mb = unique_ptr::<MemoryBalancer, default_delete<MemoryBalancer>>::new();
-        (*this).tracing_track = make_unique::<NamedTrack, unique_ptr<NamedTrack, default_delete<NamedTrack>>>(
-            NamedTrack::disable_sibling_merge(&mut NamedTrack::from_pointer(
-                c"v8::Heap".as_ptr(),
-                this as *const rt::c_void,
-            )),
-        );
+        (*this).mb = unique_ptr::new();
+        (*this).tracing_track = make_unique(NamedTrack::disable_sibling_merge(&mut NamedTrack::from_pointer(
+            c"v8::Heap".as_ptr(),
+            this as *const rt::c_void,
+        )));
         GCHintState::construct(
             &raw mut (*this).loading_state,
             Self::MAX_LOAD_TIME_MS as f64,
@@ -439,7 +422,7 @@ impl Heap {
             (*this).tracing_track.deref(),
         );
         (*this).selective_stack_scan_start_address = optional::<*const rt::c_void>::new_2();
-        (*this).total_allocated_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).total_allocated_bytes = atomic::from_value(0);
         let object = TraceEventHelper::get_tracing_controller();
         (*this).gc_tracing_category_enabled = ((**(object as *const *const TracingControllerVtable))
             .get_category_group_enabled)(
@@ -506,7 +489,7 @@ pub static TASK_ON_CONTEXT_DISPOSE_VTABLE: rt::Const<(rt::VTable<TaskOnContextDi
     rt::Const::new((
         rt::VTable {
             offset_to_top: 0,
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskOnContextDisposeVtable {
                 destroy: TaskOnContextDispose::destroy,
                 delete: |p0| unsafe {
@@ -519,7 +502,7 @@ pub static TASK_ON_CONTEXT_DISPOSE_VTABLE: rt::Const<(rt::VTable<TaskOnContextDi
         },
         rt::VTable {
             offset_to_top: -(offset_of!(TaskOnContextDispose, base.base_task) as isize),
-            type_info: std::ptr::null(),
+            type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: task_on_context_dispose_vtable_destroy,
                 delete: task_on_context_dispose_vtable_delete,
@@ -537,7 +520,7 @@ impl Heap {
         let object = Isolate::array_buffer_allocator(Self::isolate(this)) as *const ArrayBufferAllocator;
         let max: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
         if byte_length > max {
-            return std::ptr::null_mut::<rt::c_void>();
+            return ptr::null_mut();
         }
         if !Self::always_allocate(this) && !Self::new_space(this).is_null() {
             let new_space_backing_store_bytes = Self::young_external_memory_bytes(this);
@@ -558,21 +541,19 @@ impl Heap {
                 );
             }
         }
-        let mut result = function_3::<usize, *mut rt::c_void>::call(allocate, byte_length);
+        let mut result = function_3::call(allocate, byte_length);
         if !result.is_null() || Self::always_allocate(this) {
             return result;
         }
-        __ignore_type::assign::<bool>(
+        __ignore_type::assign(
             IGNORE_STATIC.p(),
             &HeapAllocator::retry_custom_allocate(
                 Self::allocator(this),
-                function_ref::FunctionRef::<unsafe fn(usize) -> bool>::new::<AllocateExternalBackingStoreClosure>(
-                    &AllocateExternalBackingStoreClosure {
-                        result: &raw mut result,
-                        allocate,
-                        byte_length: &raw mut byte_length,
-                    },
-                ),
+                function_ref::FunctionRef::new(&AllocateExternalBackingStoreClosure {
+                    result: &raw mut result,
+                    allocate,
+                    byte_length: &raw mut byte_length,
+                }),
                 AllocationType::Old,
                 GarbageCollectionReason::AllocationFailure,
             ),
@@ -604,7 +585,7 @@ pub static ACTIVATE_MEMORY_REDUCER_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: ActivateMemoryReducerTaskVtable {
             destroy: ActivateMemoryReducerTask::destroy,
             delete: |p0| unsafe {
@@ -617,7 +598,7 @@ pub static ACTIVATE_MEMORY_REDUCER_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(ActivateMemoryReducerTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: activate_memory_reducer_task_vtable_destroy,
             delete: activate_memory_reducer_task_vtable_delete,
@@ -657,7 +638,7 @@ pub static MEMORY_PRESSURE_INTERRUPT_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: MemoryPressureInterruptTaskVtable {
             destroy: MemoryPressureInterruptTask::destroy,
             delete: |p0| unsafe {
@@ -670,7 +651,7 @@ pub static MEMORY_PRESSURE_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(MemoryPressureInterruptTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: memory_pressure_interrupt_task_vtable_destroy,
             delete: memory_pressure_interrupt_task_vtable_delete,
@@ -689,18 +670,18 @@ impl Heap {
     ) {
         let max_callbacks: usize = 100;
         check_lt_3!(
-            vector::<PairFn, allocator<PairFn>>::size(&raw const (*this).near_heap_limit_callbacks),
+            vector::size(&raw const (*this).near_heap_limit_callbacks),
             max_callbacks,
             c"near_heap_limit_callbacks_.size() < kMaxCallbacks"
         );
         for callback_data in rt::values(
-            vector::<PairFn, allocator<PairFn>>::begin_mut(&raw mut (*this).near_heap_limit_callbacks).__i,
-            vector::<PairFn, allocator<PairFn>>::end_mut(&raw mut (*this).near_heap_limit_callbacks).__i,
+            vector::begin_mut(&raw mut (*this).near_heap_limit_callbacks).__i,
+            vector::end_mut(&raw mut (*this).near_heap_limit_callbacks).__i,
         ) {
             let _cmp = cmp_ne_impl_fn(callback_data.first, callback);
             rt::check!(_cmp, v8_fatal, c"callback_data.first != callback");
         }
-        vector::<PairFn, allocator<PairFn>>::push_back_move(
+        vector::push_back(
             &raw mut (*this).near_heap_limit_callbacks,
             make_pair_fn::<unsafe extern "C" fn(*mut rt::c_void, usize, usize) -> usize>(callback, data),
         );
@@ -712,16 +693,14 @@ impl Heap {
         heap_limit: usize,
     ) {
         let mut i: usize = 0;
-        while i < vector::<PairFn, allocator<PairFn>>::size(&raw const (*this).near_heap_limit_callbacks) {
-            if rt::fn_address(
-                (*vector::<PairFn, allocator<PairFn>>::index_mut(&raw mut (*this).near_heap_limit_callbacks, i)).first,
-            ) == rt::fn_address(callback)
+        while i < vector::size(&raw const (*this).near_heap_limit_callbacks) {
+            if rt::fn_address((*vector::index_mut(&raw mut (*this).near_heap_limit_callbacks, i)).first)
+                == rt::fn_address(callback)
             {
-                vector::<PairFn, allocator<PairFn>>::erase_pair(
+                vector::erase_pair(
                     &raw mut (*this).near_heap_limit_callbacks,
-                    __wrap_iter::<*const PairFn>::from_ptr(
-                        vector::<PairFn, allocator<PairFn>>::begin_mut(&raw mut (*this).near_heap_limit_callbacks)
-                            .add(i as isize),
+                    __wrap_iter::from_ptr(
+                        vector::begin_mut(&raw mut (*this).near_heap_limit_callbacks).add(i as isize),
                     ),
                 );
                 if heap_limit != 0 {
@@ -749,14 +728,14 @@ impl Heap {
             let object = delegate.arrow();
             if ((**(object as *const *const MeasureMemoryDelegateVtable)).should_measure)(
                 object,
-                rt::same_bytes(Utils::to_local::<NativeContext, v8_context::Context>(*current)),
+                rt::same_bytes(Utils::to_local::<_, v8_context::Context>(*current)),
             ) {
                 VectorNativeContext::push_back_copy(&raw mut to_measure, *current);
             }
         }
         MemoryMeasurement::enqueue_request(
             (*this).memory_measurement.arrow(),
-            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::new_move(&raw mut delegate),
+            unique_ptr::new_move(&raw mut delegate),
             execution,
             &raw const to_measure,
         )
@@ -768,9 +747,9 @@ impl Heap {
     pub unsafe fn set_up(this: *mut Self, main_thread_local_heap: *mut LocalHeap) {
         (*this).main_thread_local_heap = main_thread_local_heap;
         (*this).heap_allocator = &raw mut (*main_thread_local_heap).heap_allocator;
-        unique_ptr::<YoungPendingAllocations, default_delete<YoungPendingAllocations>>::assign_move_unique_ptr(
+        unique_ptr::assign_move_unique_ptr(
             &raw mut (*this).young_pending_allocations,
-            &mut rt::scoped(make_unique_5::<Self, YoungPendingAllocations>(this)).0,
+            &mut rt::scoped(make_unique_5::<YoungPendingAllocations, _>(this)).0,
         );
         // Set the stack start for the main thread that sets up the heap.
         Self::set_stack_start(this);
@@ -798,7 +777,7 @@ impl Heap {
             // same CodeRange, owned by the IsolateGroup.
             (*this).code_range =
                 IsolateGroup::ensure_code_range(Isolate::isolate_group((*this).isolate), requested_size);
-            if V8_FLAGS.log.to_bool() {
+            if V8_FLAGS.log.to_value() {
                 V8FileLogger::new_event(
                     Isolate::v8_file_logger((*this).isolate),
                     c"CodeRange".as_ptr(),
@@ -821,7 +800,7 @@ impl Heap {
         let trusted_page_allocator = VirtualMemoryCage::page_allocator(IsolateGroup::get_trusted_ptr_compr_cage(
             Isolate::isolate_group((*this).isolate),
         )) as *mut PageAllocator;
-        <shared_ptr<TaskRunner>>::assign_move(
+        shared_ptr::assign_move(
             &raw mut (*this).task_runner,
             &mut rt::scoped(Platform::get_foreground_task_runner(
                 V8::get_current_platform(),
@@ -830,7 +809,7 @@ impl Heap {
             .0,
         );
         let p = rt::operator_new(size_of::<CollectionBarrier>()) as *mut CollectionBarrier;
-        CollectionBarrier::construct(p, this, <shared_ptr<TaskRunner>>::new_copy((*this).task_runner));
+        CollectionBarrier::construct(p, this, shared_ptr::new_copy((*this).task_runner));
         unique_ptr::<CollectionBarrier, default_delete<CollectionBarrier>>::reset::<()>(
             &raw mut (*this).collection_barrier,
             p,
@@ -887,7 +866,7 @@ impl Heap {
             &raw mut (*this).incremental_marking,
             p_8,
         );
-        if V8_FLAGS.concurrent_marking.to_bool() || V8_FLAGS.parallel_marking.to_bool() {
+        if V8_FLAGS.concurrent_marking.to_value() || V8_FLAGS.parallel_marking.to_value() {
             let p_9 = rt::operator_new(size_of::<ConcurrentMarking>()) as *mut ConcurrentMarking;
             ConcurrentMarking::construct(
                 p_9,
@@ -900,29 +879,29 @@ impl Heap {
             );
         } else {
             let p_9 = rt::operator_new(size_of::<ConcurrentMarking>()) as *mut ConcurrentMarking;
-            ConcurrentMarking::construct(p_9, this, std::ptr::null_mut::<WeakObjects>());
+            ConcurrentMarking::construct(p_9, this, ptr::null_mut());
             unique_ptr::<ConcurrentMarking, default_delete<ConcurrentMarking>>::reset::<()>(
                 &raw mut (*this).concurrent_marking,
                 p_9,
             );
         }
         // Set up layout tracing callback.
-        if V8_FLAGS.trace_gc_heap_layout.to_bool() {
+        if V8_FLAGS.trace_gc_heap_layout.to_value() {
             let mut gc_type = GC_TYPE_MARK_SWEEP_COMPACT;
-            if !V8_FLAGS.trace_gc_heap_layout_ignore_minor_gc.to_bool() {
+            if !V8_FLAGS.trace_gc_heap_layout_ignore_minor_gc.to_value() {
                 gc_type = gc_type | GC_TYPE_SCAVENGE | GC_TYPE_MINOR_MARK_SWEEP;
             }
             Self::add_gc_prologue_callback(
                 this,
                 Some(HeapLayoutTracer::gc_prologue_print_heap_layout_c),
                 gc_type,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
             Self::add_gc_epilogue_callback(
                 this,
                 Some(HeapLayoutTracer::gc_epilogue_print_heap_layout_c),
                 gc_type,
-                std::ptr::null_mut::<rt::c_void>(),
+                ptr::null_mut(),
             );
         }
     }
@@ -955,7 +934,7 @@ pub static STRESS_CONCURRENT_ALLOCATION_TASK_VTABLE: rt::Const<(
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: StressConcurrentAllocationTaskVtable {
             destroy: StressConcurrentAllocationTask::destroy,
             delete: |p0| unsafe {
@@ -968,7 +947,7 @@ pub static STRESS_CONCURRENT_ALLOCATION_TASK_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(StressConcurrentAllocationTask, base.base_task) as isize),
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TaskVtable {
             destroy: stress_concurrent_allocation_task_vtable_destroy,
             delete: stress_concurrent_allocation_task_vtable_delete,
@@ -983,23 +962,23 @@ impl Heap {
     /// Sets up the heap memory without creating any objects.
     pub unsafe fn set_up_spaces(this: *mut Self) {
         // Ensure SetUpFromReadOnlySpace has been ran.
-        if FlagValues::STICKY_MARK_BITS.to_bool() {
-            unique_ptr::<Space, default_delete<Space>>::assign::<StickySpace, default_delete<StickySpace>>(
+        if FlagValues::STICKY_MARK_BITS.to_value() {
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::OLD_SPACE as usize],
                 &mut rt::scoped(make_unique_sticky_space(this)).0,
             );
             (*this).old_space = (*this).space[AllocationSpace::OLD_SPACE as usize].get() as *mut OldSpace;
         } else {
-            unique_ptr::<Space, default_delete<Space>>::assign::<OldSpace, default_delete<OldSpace>>(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::OLD_SPACE as usize],
                 &mut rt::scoped(make_unique_heap::<OldSpace>(this)).0,
             );
             (*this).old_space = (*this).space[AllocationSpace::OLD_SPACE as usize].get() as *mut OldSpace;
         }
-        if !FlagValues::SINGLE_GENERATION.to_bool() {
-            if !FlagValues::STICKY_MARK_BITS.to_bool() {
-                if V8_FLAGS.minor_ms.to_bool() {
-                    unique_ptr::<Space, default_delete<Space>>::assign::<PagedNewSpace, default_delete<PagedNewSpace>>(
+        if !FlagValues::SINGLE_GENERATION.to_value() {
+            if !FlagValues::STICKY_MARK_BITS.to_value() {
+                if V8_FLAGS.minor_ms.to_value() {
+                    unique_ptr::assign(
                         &raw mut (*this).space[AllocationSpace::NEW_SPACE as usize],
                         &mut rt::scoped(make_unique_paged_new_space(
                             this,
@@ -1010,10 +989,7 @@ impl Heap {
                         .0,
                     );
                 } else {
-                    unique_ptr::<Space, default_delete<Space>>::assign::<
-                        SemiSpaceNewSpace,
-                        default_delete<SemiSpaceNewSpace>,
-                    >(
+                    unique_ptr::assign(
                         &raw mut (*this).space[AllocationSpace::NEW_SPACE as usize],
                         &mut rt::scoped(make_unique_semi_space_new_space(
                             this,
@@ -1026,71 +1002,59 @@ impl Heap {
                 }
                 (*this).new_space = (*this).space[AllocationSpace::NEW_SPACE as usize].get() as *mut NewSpace;
             }
-            unique_ptr::<Space, default_delete<Space>>::assign::<
-                NewLargeObjectSpace,
-                default_delete<NewLargeObjectSpace>,
-            >(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::NEW_LO_SPACE as usize],
                 &mut rt::scoped(make_unique_new_large_object_space(this, Self::new_space_capacity(this))).0,
             );
             (*this).new_lo_space =
                 (*this).space[AllocationSpace::NEW_LO_SPACE as usize].get() as *mut NewLargeObjectSpace;
         }
-        unique_ptr::<Space, default_delete<Space>>::assign::<CodeSpace, default_delete<CodeSpace>>(
+        unique_ptr::assign(
             &raw mut (*this).space[AllocationSpace::CODE_SPACE as usize],
             &mut rt::scoped(make_unique_heap::<CodeSpace>(this)).0,
         );
         (*this).code_space = (*this).space[AllocationSpace::CODE_SPACE as usize].get() as *mut CodeSpace;
-        unique_ptr::<Space, default_delete<Space>>::assign::<OldLargeObjectSpace, default_delete<OldLargeObjectSpace>>(
+        unique_ptr::assign(
             &raw mut (*this).space[AllocationSpace::LO_SPACE as usize],
             &mut rt::scoped(make_unique_heap::<OldLargeObjectSpace>(this)).0,
         );
         (*this).lo_space = (*this).space[AllocationSpace::LO_SPACE as usize].get() as *mut OldLargeObjectSpace;
-        unique_ptr::<Space, default_delete<Space>>::assign::<CodeLargeObjectSpace, default_delete<CodeLargeObjectSpace>>(
+        unique_ptr::assign(
             &raw mut (*this).space[AllocationSpace::CODE_LO_SPACE as usize],
             &mut rt::scoped(make_unique_heap::<CodeLargeObjectSpace>(this)).0,
         );
         (*this).code_lo_space =
             (*this).space[AllocationSpace::CODE_LO_SPACE as usize].get() as *mut CodeLargeObjectSpace;
-        unique_ptr::<Space, default_delete<Space>>::assign::<TrustedSpace, default_delete<TrustedSpace>>(
+        unique_ptr::assign(
             &raw mut (*this).space[AllocationSpace::TRUSTED_SPACE as usize],
             &mut rt::scoped(make_unique_heap::<TrustedSpace>(this)).0,
         );
         (*this).trusted_space = (*this).space[AllocationSpace::TRUSTED_SPACE as usize].get() as *mut TrustedSpace;
-        unique_ptr::<Space, default_delete<Space>>::assign::<
-            TrustedLargeObjectSpace,
-            default_delete<TrustedLargeObjectSpace>,
-        >(
+        unique_ptr::assign(
             &raw mut (*this).space[AllocationSpace::TRUSTED_LO_SPACE as usize],
             &mut rt::scoped(make_unique_heap::<TrustedLargeObjectSpace>(this)).0,
         );
         (*this).trusted_lo_space =
             (*this).space[AllocationSpace::TRUSTED_LO_SPACE as usize].get() as *mut TrustedLargeObjectSpace;
         if Isolate::is_shared_space_isolate(Self::isolate(this)) {
-            unique_ptr::<Space, default_delete<Space>>::assign::<SharedSpace, default_delete<SharedSpace>>(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::SHARED_SPACE as usize],
                 &mut rt::scoped(make_unique_heap::<SharedSpace>(this)).0,
             );
             (*this).shared_space = (*this).space[AllocationSpace::SHARED_SPACE as usize].get() as *mut SharedSpace;
-            unique_ptr::<Space, default_delete<Space>>::assign::<
-                SharedLargeObjectSpace,
-                default_delete<SharedLargeObjectSpace>,
-            >(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::SHARED_LO_SPACE as usize],
                 &mut rt::scoped(make_unique_heap::<SharedLargeObjectSpace>(this)).0,
             );
             (*this).shared_lo_space =
                 (*this).space[AllocationSpace::SHARED_LO_SPACE as usize].get() as *mut SharedLargeObjectSpace;
-            unique_ptr::<Space, default_delete<Space>>::assign::<SharedTrustedSpace, default_delete<SharedTrustedSpace>>(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::SHARED_TRUSTED_SPACE as usize],
                 &mut rt::scoped(make_unique_heap::<SharedTrustedSpace>(this)).0,
             );
             (*this).shared_trusted_space =
                 (*this).space[AllocationSpace::SHARED_TRUSTED_SPACE as usize].get() as *mut SharedTrustedSpace;
-            unique_ptr::<Space, default_delete<Space>>::assign::<
-                SharedTrustedLargeObjectSpace,
-                default_delete<SharedTrustedLargeObjectSpace>,
-            >(
+            unique_ptr::assign(
                 &raw mut (*this).space[AllocationSpace::SHARED_TRUSTED_LO_SPACE as usize],
                 &mut rt::scoped(make_unique_heap::<SharedTrustedLargeObjectSpace>(this)).0,
             );
@@ -1121,8 +1085,8 @@ impl Heap {
             &raw mut (*this).memory_measurement,
             p_3,
         );
-        if V8_FLAGS.memory_reducer.to_bool() {
-            unique_ptr::<MemoryReducerBase, default_delete<MemoryReducerBase>>::assign_move::<(), (), ()>(
+        if V8_FLAGS.memory_reducer.to_value() {
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).memory_reducer,
                 &mut rt::scoped(MemoryReducerBase::create(this)).0,
             );
@@ -1142,36 +1106,20 @@ impl Heap {
             );
         }
         if AllocationTrackerForDebugging::is_needed() {
-            unique_ptr::<AllocationTrackerForDebugging, default_delete<AllocationTrackerForDebugging>>::assign_move::<
-                (),
-                (),
-                (),
-            >(
+            unique_ptr::assign_move::<(), (), ()>(
                 &raw mut (*this).allocation_tracker_for_debugging,
-                &mut rt::scoped(make_unique_5::<Self, AllocationTrackerForDebugging>(this)).0,
+                &mut rt::scoped(make_unique_5::<AllocationTrackerForDebugging, _>(this)).0,
             );
         }
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::int_ptr_t_event(
-                Isolate::v8_file_logger((*this).isolate),
-                c"heap-capacity".as_ptr(),
-                Self::capacity(this) as isize,
-            );
-        }
-        if V8_FLAGS.log.to_bool() {
-            V8FileLogger::int_ptr_t_event(
-                Isolate::v8_file_logger((*this).isolate),
-                c"heap-available".as_ptr(),
-                Self::available(this) as isize,
-            );
-        }
+        log!((*this).isolate, int_ptr_t_event(c"heap-capacity".as_ptr(), Self::capacity(this) as isize));
+        log!((*this).isolate, int_ptr_t_event(c"heap-available".as_ptr(), Self::available(this) as isize));
         Self::set_get_externally_allocated_memory_in_bytes_callback(this, Some(return_null_c));
-        if !Self::new_space(this).is_null() || FlagValues::STICKY_MARK_BITS.to_bool() {
+        if !Self::new_space(this).is_null() || FlagValues::STICKY_MARK_BITS.to_value() {
             let p_4 = rt::operator_new(size_of::<MinorGCJob>()) as *mut MinorGCJob;
             MinorGCJob::construct(p_4, this);
             unique_ptr::<MinorGCJob, default_delete<MinorGCJob>>::reset::<()>(&raw mut (*this).minor_gc_job, p_4);
         }
-        if V8_FLAGS.stress_marking.to_u32() > 0 {
+        if V8_FLAGS.stress_marking.to_value() > 0 {
             (*this).stress_marking_percentage = Self::next_stress_marking_limit(this);
         }
         if Self::is_stressing_scavenge(this) {
@@ -1183,10 +1131,10 @@ impl Heap {
                 (*this).stress_scavenge_observer as *mut AllocationObserver,
             );
         }
-        if V8_FLAGS.memory_balancer.to_bool() {
+        if V8_FLAGS.memory_balancer.to_value() {
             let p_4 = rt::operator_new(size_of::<MemoryBalancer>()) as *mut MemoryBalancer;
             MemoryBalancer::construct(p_4, this, startup_time);
-            unique_ptr::<MemoryBalancer, default_delete<MemoryBalancer>>::reset_ptr_2(&raw mut (*this).mb, p_4);
+            unique_ptr::reset_ptr_2(&raw mut (*this).mb, p_4);
         }
     }
 

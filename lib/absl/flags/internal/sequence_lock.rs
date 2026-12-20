@@ -49,7 +49,7 @@ pub struct SequenceLock {
 
 impl SequenceLock {
     #[inline]
-    pub unsafe fn new() -> Self { Self { lock: atomic::<isize, AtomicBaseTrue<isize>>::from_d(Self::UNINITIALIZED) } }
+    pub unsafe fn new() -> Self { Self { lock: atomic::from_value(Self::UNINITIALIZED) } }
 
     /// Copy "size" bytes of data from "src" to "dst", protected as a read-side
     /// critical section of the sequence lock.
@@ -72,10 +72,7 @@ impl SequenceLock {
     ) -> bool {
         // Acquire barrier ensures that no loads done by f() are reordered
         // above the first load of the sequence counter.
-        let seq_before = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
-            &raw const (*this).lock.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        );
+        let seq_before = __atomic_base::load(&raw const (*this).lock.base.base, MEMORY_ORDER_ACQUIRE);
         if ((seq_before & 1) != 0) as isize == 1 {
             return false;
         }
@@ -83,10 +80,7 @@ impl SequenceLock {
         // Another acquire fence ensures that the load of 'lock_' below is
         // strictly ordered after the RelaxedCopyToAtomic call above.
         atomic_thread_fence(MEMORY_ORDER_ACQUIRE);
-        let seq_after = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
-            &raw const (*this).lock.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let seq_after = __atomic_base::load(&raw const (*this).lock.base.base, MEMORY_ORDER_RELAXED);
         seq_before == seq_after
     }
 
@@ -100,7 +94,7 @@ impl SequenceLock {
     ) {
         let mut dst_byte = dst as *mut i8;
         while size >= size_of::<usize>() {
-            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*src).base.base,
                 MEMORY_ORDER_RELAXED,
             );
@@ -110,7 +104,7 @@ impl SequenceLock {
             size -= size_of::<usize>();
         }
         if size > 0 {
-            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            let mut word = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
                 &raw const (*src).base.base,
                 MEMORY_ORDER_RELAXED,
             );

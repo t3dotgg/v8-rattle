@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/machine-optimization-reducer.h
 
+use std::ptr;
 use crate::lib::array::array;
 use crate::lib::math::{
     abs, abs_f64, ceil_2, floor, isfinite, isfinite_f64, isnan, isnan_f64, isnormal, isnormal_f64, nearbyint, sqrt,
@@ -32,9 +33,9 @@ use crate::src::base::vector::Vector;
 use crate::src::common::globals::{BranchHint, SIMD256_SIZE, has_smi_tag};
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId, negate_branch_hint};
 use crate::src::compiler::globals::MAX_DOUBLE_REPRESENTABLE_INT64;
-use crate::src::compiler::heap_refs::{ArrowOperatorHelper, HeapObjectRef, MapRef, ObjectRef, StringRef};
+use crate::src::compiler::heap_refs::{ArrowOperatorHelper, MapRef, ObjectRef, StringRef};
 use crate::src::compiler::js_heap_broker::{UnparkedScopeIfNeeded, try_make_ref, try_make_ref_handle_heap_object};
-use crate::src::compiler::turboshaft::utils;
+use crate::src::compiler::turboshaft::{index, utils};
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
     AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor, ConditionWithHint,
@@ -44,8 +45,8 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{
-    Any, AnyOrNone, ConstOrV, EagerFrameState, Float, Float32, Float64, None_, OpIndex, OptionalOpIndex, OptionalV,
-    Simd128, Simd256, Tuple, Untagged, V, Word, Word32, Word32Pair, Word64, Word64Pair,
+    Any, ConstOrV, EagerFrameState, Float, None_, OpIndex, OptionalOpIndex, OptionalV, Simd128, Simd256, Tuple,
+    Untagged, V, Word, Word32, Word64, Word64Pair,
 };
 use crate::src::compiler::turboshaft::machine_optimization_reducer::{
     BitfieldCheck, MachineOptimizationReducer, SIGNALLING_NAN_POSSIBLE,
@@ -75,16 +76,14 @@ use crate::src::copies::base::bits::{
     count_trailing_zeros_isize, count_trailing_zeros_u32, is_power_of_two_isize, reverse_bytes_u32,
     reverse_bytes_usize, unsigned, which_power_of_two_isize,
 };
-use crate::src::copies::lib::optional::ne_v_bool;
+use crate::src::copies::lib::optional::ne_value_bool;
 use crate::src::numbers::conversions::{double_to_float32_no_inline, double_to_int32_no_inline};
 use crate::src::numbers::ieee754::pow;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::map::Map;
-use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
-use crate::src::utils::boxed_float;
+use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::{abs_isize, js_max_f32, js_max_f64, js_min_f32, js_min_f64, modulo};
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerBranchEliminationReducerMachineOptimizationReducer, AssemblerMachineOptimizationReducer,
@@ -111,7 +110,12 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_change_3::<V<Untagged>, RegisterRepresentation, RegisterRepresentation>(
+            >::reduce_change_3::<
+                V<Untagged>,
+                RegisterRepresentation,
+                RegisterRepresentation,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -123,32 +127,32 @@ impl
             ));
         }
         if eq(from.base, WordRepresentation::word32().base.base) {
-            input = V::<Untagged>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
+            input = V::<Untagged>::from_v(Self::try_remove_word32_to_word64_conversion(
                 this,
-                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Untagged>(input)),
+                V::from_v(V::<Word64>::cast(input)),
             ));
         }
         let mut value: usize = 0;
         if from.base.is_word()
             && (*(*this).matcher).match_integral_word_constant_usize(
-                V::<Any>::from_v::<Untagged>(input),
+                V::from_v(input),
                 WordRepresentation::with_rep(from),
                 &raw mut value,
-                std::ptr::null_mut::<isize>(),
+                ptr::null_mut(),
             )
         {
             match multi_2::<
-                ChangeOpKind,
-                RegisterRepresentation,
-                RegisterRepresentation,
+                _,
+                _,
+                _,
                 MultiSwitch<RegisterRepresentation>,
                 { MultiSwitchIntegral::<ChangeOpKind, 16>::MAX_VALUE },
                 MultiSwitchIntegral<ChangeOpKind, 16>,
             >(kind, from, to)
             {
                 139 => {
-                    return V::<Untagged>::from_v::<Word64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -157,7 +161,7 @@ impl
                     );
                 }
                 138 => {
-                    return V::<Untagged>::from_v::<Word64>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -167,28 +171,34 @@ impl
                     );
                 }
                 269 => {
-                    return V::<Untagged>::from_v::<Float32>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
-                            boxed_float::Float32::from_bits(value as u32),
+                            Float32::from_bits(value as u32),
                         ),
                     );
                 }
                 413 => {
-                    return V::<Untagged>::from_v::<Float64>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
-                            boxed_float::Float64::from_bits(value),
+                            Float64::from_bits(value),
                         ),
                     );
                 }
                 390 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -197,8 +207,14 @@ impl
                     );
                 }
                 406 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -207,8 +223,14 @@ impl
                     );
                 }
                 391 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -217,8 +239,8 @@ impl
                     );
                 }
                 28 => {
-                    return V::<Untagged>::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -229,23 +251,29 @@ impl
                 _ => {}
             }
         }
-        let mut value = boxed_float::Float32::new();
+        let mut value = Float32::new();
         if eq(from.base, RegisterRepresentation::float32().base)
-            && (*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float32_constant_float32(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float64().base) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        boxed_float::Float32::get_scalar(&raw const value) as f64,
+                        Float32::get_scalar(&raw const value) as f64,
                     ),
                 );
             }
             if matches!(kind, ChangeOpKind::Bitcast) && eq(to.base, WordRepresentation::word32().base.base) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -254,39 +282,39 @@ impl
                 );
             }
         }
-        let mut value = boxed_float::Float64::new();
+        let mut value = Float64::new();
         if eq(from.base, RegisterRepresentation::float64().base)
-            && (*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float64_constant_float64(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float32().base) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        double_to_float32_no_inline(boxed_float::Float64::get_scalar(&raw const value)),
+                        double_to_float32_no_inline(Float64::get_scalar(&raw const value)),
                     ),
                 );
             }
             if matches!(kind, ChangeOpKind::Bitcast) && eq(to.base, WordRepresentation::word64().base.base) {
-                return V::from_v::<Word64>(
+                return V::from_v(
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        bit_cast::<boxed_float::Float64, usize>(&raw const value),
+                        bit_cast::<usize, _>(&raw const value),
                     ),
                 );
             }
             if matches!(kind, ChangeOpKind::SignedFloatTruncateOverflowToMin) {
-                let truncated: f64 = rt::math::trunc(boxed_float::Float64::get_scalar(&raw const value));
+                let truncated: f64 = rt::math::trunc(Float64::get_scalar(&raw const value));
                 if eq(to.base, WordRepresentation::word64().base.base) {
                     let mut result: isize = isize::MIN;
                     if truncated >= isize::MIN as f64 && truncated <= MAX_DOUBLE_REPRESENTABLE_INT64 {
                         result = rt::f64_to_isize(truncated);
                     }
-                    return V::from_v::<Word64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -299,7 +327,7 @@ impl
                     if truncated >= i32::MIN as f64 && truncated <= i32::MAX as f64 {
                         result = rt::f64_to_i32(truncated);
                     }
-                    return V::from_v::<Word32>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -310,18 +338,19 @@ impl
                 }
             }
             if matches!(kind, ChangeOpKind::JSFloatTruncate) && eq(to.base, WordRepresentation::word32().base.base) {
-                return V::from_v::<Word32>(
+                return V::from_v(
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        double_to_int32_no_inline(boxed_float::Float64::get_scalar(&raw const value)),
+                        double_to_int32_no_inline(Float64::get_scalar(&raw const value)),
                     ),
                 );
             }
             if matches!(kind, ChangeOpKind::ExtractHighHalf) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                // DCHECK_EQ(to, RegisterRepresentation::word32());
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -330,8 +359,9 @@ impl
                 );
             }
             if matches!(kind, ChangeOpKind::ExtractLowHalf) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                // DCHECK_EQ(to, RegisterRepresentation::word32());
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -342,11 +372,17 @@ impl
         }
         let mut value = 0.0f32;
         if eq(from.base, RegisterRepresentation::float32().base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float32_constant(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float64().base) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -355,7 +391,7 @@ impl
                 );
             }
         }
-        let input_op = (*(*this).matcher).get(V::<AnyOrNone>::from_v::<Untagged>(input));
+        let input_op = (*(*this).matcher).get(V::from_v(input));
         let change_op = Operation::try_cast::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(input_op);
         if !change_op.is_null() {
             if eq((*change_op).from.base, to.base)
@@ -365,7 +401,7 @@ impl
                 return ChangeOp::input::<Untagged>(change_op);
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_change_3::<V<Untagged>, RegisterRepresentation, RegisterRepresentation>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, assumption, from, to))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_change_3::<V<Untagged>, RegisterRepresentation, RegisterRepresentation, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, assumption, from, to))
     }
 
     #[inline]
@@ -373,11 +409,14 @@ impl
         this: *mut Self,
         hi_word32: V<Word32>,
         lo_word32: V<Word32>,
-    ) -> V<Float64> {
+    ) -> V<index::Float64> {
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>>(
+            >::reduce_bitcast_word32_pair_to_float64_2::<
+                V<Word32>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -387,17 +426,23 @@ impl
         }
         let mut lo: u32 = 0;
         let mut hi: u32 = 0;
-        if (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(hi_word32), &raw mut hi)
-            && (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(lo_word32), &raw mut lo)
+        if (*(*this).matcher).match_integral_word32_constant(V::from_v(hi_word32), &raw mut hi)
+            && (*(*this).matcher).match_integral_word32_constant(V::from_v(lo_word32), &raw mut lo)
         {
-            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 >(this)),
-                bit_cast::<usize, f64>(&(((hi as usize) << 32) | lo as usize)),
+                bit_cast::<f64, _>(&(((hi as usize) << 32) | lo as usize)),
             );
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, hi_word32, lo_word32))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, hi_word32, lo_word32))
     }
 
     #[inline]
@@ -411,7 +456,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_tagged_bitcast_2::<V<Any>>(
+            >::reduce_tagged_bitcast_2::<
+                V<Any>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -425,9 +473,7 @@ impl
         // An Untagged -> Tagged -> Untagged sequence however cannot be removed,
         // because the GC might have modified the pointer.
         let input_bitcast = (*(*this).matcher)
-            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(
-                V::<AnyOrNone>::from_v::<Any>(input),
-            );
+            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(V::from_v(input));
         if !input_bitcast.is_null() {
             if eq_register_representation(
                 all_of::new(&raw const (*input_bitcast).to, &raw const from),
@@ -441,9 +487,7 @@ impl
         }
         // An Untagged -> Smi -> Untagged sequence can be short-cut.
         let input_bitcast = (*(*this).matcher)
-            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(
-                V::<AnyOrNone>::from_v::<Any>(input),
-            );
+            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(V::from_v(input));
         if !input_bitcast.is_null()
             && to.base.is_word()
             && (matches!(kind, TaggedBitcastOpKind::Smi) || matches!((*input_bitcast).kind, TaggedBitcastOpKind::Smi))
@@ -452,7 +496,8 @@ impl
                 return V::from_op_index(TaggedBitcastOp::input(input_bitcast));
             }
             if eq((*input_bitcast).from.base, RegisterRepresentation::word32().base) {
-                return V::from_v::<Word64>(
+                // DCHECK_EQ(to, RegisterRepresentation::word64());
+                return V::from_v(
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::change_uint32_to_uint64(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -461,7 +506,8 @@ impl
                     ),
                 );
             }
-            return V::from_v::<Word32>(
+            // DCHECK(input_bitcast->from == RegisterRepresentation::word64() && to == RegisterRepresentation::word32());
+            return V::from_v(
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::truncate_word64_to_word32(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -472,12 +518,11 @@ impl
         }
         // Try to constant-fold tagged_bitcast from Word Constant to Word.
         if to.base.is_word() {
-            let cst = (*(*this).matcher)
-                .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(input));
+            let cst = (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(input));
             if !cst.is_null() {
                 if matches!((*cst).kind, ConstantOpKind::Word32 | ConstantOpKind::Word64) {
                     if eq(to.base, RegisterRepresentation::word64().base) {
-                        return V::from_v::<Word64>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -486,8 +531,9 @@ impl
                             ),
                         );
                     } else {
-                        return V::from_v::<Word32>(
-                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                        // DCHECK_EQ(to, RegisterRepresentation::word32());
+                        return V::from_v(
+                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                 >(this)),
@@ -498,15 +544,14 @@ impl
                 }
             }
         }
-        let cst = (*(*this).matcher)
-            .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(input));
+        let cst = (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(input));
         if !cst.is_null() {
             // Try to constant-fold Word constant -> Tagged (Smi).
             if ConstantOp::is_integral(cst) && eq(to.base, RegisterRepresentation::tagged().base) {
                 // Any Tagged value that has the Smi Tag is a Smi, regardless of its
                 // value, so there is no need to check that {cst} is in Smi range.
                 if has_smi_tag!(ConstantOp::integral(cst) as u32) {
-                    return V::from_v::<Smi>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::smi_constant_3(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -519,8 +564,8 @@ impl
             // Try to constant-fold Smi -> Untagged.
             if matches!((*cst).kind, ConstantOpKind::Smi) {
                 if eq(to.base, RegisterRepresentation::word32().base) {
-                    return V::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -528,7 +573,7 @@ impl
                         ),
                     );
                 } else if eq(to.base, RegisterRepresentation::word64().base) {
-                    return V::from_v::<Word64>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -539,7 +584,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_tagged_bitcast_2::<V<Any>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, from, to, kind))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_tagged_bitcast_2::<V<Any>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, from, to, kind))
     }
 
     #[inline]
@@ -552,7 +597,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_float_unary_2::<V<Float>>(
+            >::reduce_float_unary_2::<
+                V<Float>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -563,7 +611,7 @@ impl
         }
         let mut f32_k = 0.0f32;
         if eq(rep.base.base, FloatRepresentation::float32().base.base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(input), &raw mut f32_k)
+            && (*(*this).matcher).match_float32_constant(V::from_v(input), &raw mut f32_k)
         {
             let result: f32 = match kind {
                 FloatUnaryOpKind::Abs => abs(f32_k),
@@ -594,9 +642,10 @@ impl
                 FloatUnaryOpKind::Atan => atan(f32_k as f64) as f32,
                 FloatUnaryOpKind::Atanh => atanh(f32_k as f64) as f32,
             };
+            // DCHECK_IMPLIES(std::isnan(f32_k), std::isnan(result));
             if !isnan(result) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -605,8 +654,8 @@ impl
                 );
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -617,7 +666,7 @@ impl
         } else {
             let mut f64_k = 0.0f64;
             if eq(rep.base.base, FloatRepresentation::float64().base.base)
-                && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(input), &raw mut f64_k)
+                && (*(*this).matcher).match_float64_constant(V::from_v(input), &raw mut f64_k)
             {
                 let result: f64 = match kind {
                     FloatUnaryOpKind::Abs => abs_f64(f64_k),
@@ -648,9 +697,16 @@ impl
                     FloatUnaryOpKind::Atan => atan(f64_k),
                     FloatUnaryOpKind::Atanh => atanh(f64_k),
                 };
+                // DCHECK_IMPLIES(std::isnan(f64_k), std::isnan(result));
                 if !isnan_f64(result) {
-                    return V::from_v::<Float64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -659,8 +715,14 @@ impl
                     );
                 }
                 if !(*this).ensure_deterministic_nan {
-                    return V::from_v::<Float64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -670,7 +732,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_float_unary_2::<V<Float>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_float_unary_2::<V<Float>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, rep))
     }
 
     #[inline]
@@ -683,7 +745,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_word_unary_2::<V<Word>>(
+            >::reduce_word_unary_2::<
+                V<Word>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -697,12 +762,12 @@ impl
         }
         let mut w32_k: u32 = 0;
         if eq(rep.base.base, WordRepresentation::word32().base.base)
-            && (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word>(input), &raw mut w32_k)
+            && (*(*this).matcher).match_integral_word32_constant(V::from_v(input), &raw mut w32_k)
         {
             match kind {
                 WordUnaryOpKind::ReverseBytes => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -711,8 +776,8 @@ impl
                     );
                 }
                 WordUnaryOpKind::CountLeadingZeros => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -721,8 +786,8 @@ impl
                     );
                 }
                 WordUnaryOpKind::CountTrailingZeros => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -731,8 +796,8 @@ impl
                     );
                 }
                 WordUnaryOpKind::PopCount => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -741,7 +806,7 @@ impl
                     );
                 }
                 WordUnaryOpKind::SignExtend8 => {
-                    return V::<Word>::from_v::<Word32>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -751,7 +816,7 @@ impl
                     );
                 }
                 WordUnaryOpKind::SignExtend16 => {
-                    return V::<Word>::from_v::<Word32>(
+                    return V::from_v(
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -764,11 +829,11 @@ impl
         } else {
             let mut w64_k: usize = 0;
             if eq(rep.base.base, WordRepresentation::word64().base.base)
-                && (*(*this).matcher).match_integral_word64_constant(V::<Any>::from_v::<Word>(input), &raw mut w64_k)
+                && (*(*this).matcher).match_integral_word64_constant(V::from_v(input), &raw mut w64_k)
             {
                 match kind {
                     WordUnaryOpKind::ReverseBytes => {
-                        return V::<Word>::from_v::<Word64>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -778,7 +843,7 @@ impl
                         );
                     }
                     WordUnaryOpKind::CountLeadingZeros => {
-                        return V::<Word>::from_v::<Word64>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -788,7 +853,7 @@ impl
                         );
                     }
                     WordUnaryOpKind::CountTrailingZeros => {
-                        return V::<Word>::from_v::<Word64>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -798,7 +863,7 @@ impl
                         );
                     }
                     WordUnaryOpKind::PopCount => {
-                        return V::<Word>::from_v::<Word64>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -807,16 +872,16 @@ impl
                             ),
                         );
                     }
-                    WordUnaryOpKind::SignExtend8 => return V::<Word>::from_v::<Word64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(
+                    WordUnaryOpKind::SignExtend8 => return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
                             w64_k as i8 as isize,
                         ),
                     ),
-                    WordUnaryOpKind::SignExtend16 => return V::<Word>::from_v::<Word64>(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(
+                    WordUnaryOpKind::SignExtend16 => return V::from_v(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -826,11 +891,11 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word_unary_2::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word_unary_2::<V<Word>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, kind, rep))
     }
 
     #[inline]
-    pub unsafe fn reduce_float_binop_2(
+    pub unsafe fn reduce_float_binop(
         this: *mut Self,
         lhs: V<Float>,
         rhs: V<Float>,
@@ -840,7 +905,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_float_binop_2::<V<Float>>(
+            >::reduce_float_binop_2::<
+                V<Float>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -852,18 +920,18 @@ impl
         }
         // Place constant on the right for commutative operators.
         if FloatBinopOp::is_commutative(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(lhs))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(rhs))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(lhs))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(rhs))
             && !(*this).ensure_deterministic_nan
         {
-            return Self::reduce_float_binop_2(this, rhs, lhs, kind, rep);
+            return Self::reduce_float_binop(this, rhs, lhs, kind, rep);
         }
         // constant folding
         let mut _1 = 0.0f32;
         let mut _2 = 0.0f32;
         if eq(rep.base.base, FloatRepresentation::float32().base.base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(lhs), &raw mut _1)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(rhs), &raw mut _2)
+            && (*(*this).matcher).match_float32_constant(V::from_v(lhs), &raw mut _1)
+            && (*(*this).matcher).match_float32_constant(V::from_v(rhs), &raw mut _2)
         {
             let result: f32 = match kind {
                 FloatBinopOpKind::Add => _1 + _2,
@@ -876,9 +944,10 @@ impl
                 FloatBinopOpKind::Atan2 => atan2(_1 as f64, _2 as f64) as f32,
                 FloatBinopOpKind::Mod => unreachable!(),
             };
+            // DCHECK_IMPLIES(std::isnan(k1) || std::isnan(k2), std::isnan(result));
             if !isnan(result) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -887,8 +956,8 @@ impl
                 );
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -900,8 +969,8 @@ impl
         let mut _1 = 0.0f64;
         let mut _2 = 0.0f64;
         if eq(rep.base.base, FloatRepresentation::float64().base.base)
-            && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(lhs), &raw mut _1)
-            && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(rhs), &raw mut _2)
+            && (*(*this).matcher).match_float64_constant(V::from_v(lhs), &raw mut _1)
+            && (*(*this).matcher).match_float64_constant(V::from_v(rhs), &raw mut _2)
         {
             let result: f64 = match kind {
                 FloatBinopOpKind::Add => _1 + _2,
@@ -914,9 +983,17 @@ impl
                 FloatBinopOpKind::Power => pow(_1, _2),
                 FloatBinopOpKind::Atan2 => atan2(_1, _2),
             };
+            // DCHECK_IMPLIES(std::isnan(k1) || std::isnan(k2), std::isnan(result) || (kind == Kind::Power && k2 == 0) /*
+            //     Special case: NaN^0 == 1 */);
             if !isnan_f64(result) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -925,8 +1002,14 @@ impl
                 );
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -943,17 +1026,17 @@ impl
         if !(*this).ensure_deterministic_nan {
             // NaN <op> rhs  =>  NaN (except for Kind::Power).
             // lhs <op> NaN  =>  NaN.
-            let mut nan = boxed_float::Float32::new();
-            if ((*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Float>(lhs), &raw mut nan)
-                && boxed_float::Float32::is_nan(&raw const nan)
+            let mut nan = Float32::new();
+            if ((*(*this).matcher).match_float32_constant_float32(V::from_v(lhs), &raw mut nan)
+                && Float32::is_nan(&raw const nan)
                 && !matches!(kind, FloatBinopOpKind::Power))
-                || ((*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Float>(rhs), &raw mut nan)
-                    && boxed_float::Float32::is_nan(&raw const nan))
+                || ((*(*this).matcher).match_float32_constant_float32(V::from_v(rhs), &raw mut nan)
+                    && Float32::is_nan(&raw const nan))
             {
                 // Return a quiet NaN since Wasm operations could have signalling NaN as
                 // input but not as output.
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float32_constant_f32_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -962,17 +1045,23 @@ impl
                 );
             }
             // Same for float64.
-            let mut nan = boxed_float::Float64::new();
-            if ((*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Float>(lhs), &raw mut nan)
-                && boxed_float::Float64::is_nan(&raw const nan)
+            let mut nan = Float64::new();
+            if ((*(*this).matcher).match_float64_constant_float64(V::from_v(lhs), &raw mut nan)
+                && Float64::is_nan(&raw const nan)
                 && !matches!(kind, FloatBinopOpKind::Power))
-                || ((*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Float>(rhs), &raw mut nan)
-                    && boxed_float::Float64::is_nan(&raw const nan))
+                || ((*(*this).matcher).match_float64_constant_float64(V::from_v(rhs), &raw mut nan)
+                    && Float64::is_nan(&raw const nan))
             {
                 // Return a quiet NaN since Wasm operations could have signalling NaN as
                 // input but not as output.
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float64_constant_f64::<
+                        (),
+                        (),
+                        (),
+                        (),
+                        (),
+                    >(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -981,15 +1070,15 @@ impl
                 );
             }
         }
-        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(rhs)) {
+        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(rhs)) {
             if matches!(kind, FloatBinopOpKind::Mul) {
                 // lhs * 1  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 1.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 1.0) {
                     return lhs;
                 }
                 // lhs * 2  =>  lhs + lhs
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 2.0) {
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_add(
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 2.0) {
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_add_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -1001,9 +1090,8 @@ impl
                 // lhs * -1  =>  -lhs
                 // Note: float_negate does not set the quiet bit so we cannot use this if
                 // signalling nans can happen.
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -1.0)
-                {
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate(
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -1.0) {
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -1014,15 +1102,14 @@ impl
             }
             if matches!(kind, FloatBinopOpKind::Div) {
                 // lhs / 1  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 1.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 1.0) {
                     return lhs;
                 }
                 // lhs / -1  =>  -lhs
                 // Note: float_negate does not set the quiet bit so we cannot use this if
                 // signalling nans can happen.
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -1.0)
-                {
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate(
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -1.0) {
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -1036,7 +1123,7 @@ impl
                 // x / k  =>  x * (1 / k)
                 if eq(rep.base.base, FloatRepresentation::float32().base.base) {
                     let mut k = 0.0f32;
-                    if (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(rhs), &raw mut k)
+                    if (*(*this).matcher).match_float32_constant(V::from_v(rhs), &raw mut k)
                         && isnormal(k)
                         && k != 0.0
                         && isfinite(k)
@@ -1044,12 +1131,13 @@ impl
                     {
                         let recip: f32 = 1.0 / k;
                         if isnormal(recip) {
-                            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::<Float>::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), recip as f64, rep)), rep);
+                            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), recip as f64, rep)), rep);
                         }
                     }
                 } else {
+                    // DCHECK_EQ(rep, FloatRepresentation::Float64());
                     let mut k = 0.0f64;
-                    if (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(rhs), &raw mut k)
+                    if (*(*this).matcher).match_float64_constant(V::from_v(rhs), &raw mut k)
                         && isnormal_f64(k)
                         && k != 0.0
                         && isfinite_f64(k)
@@ -1057,16 +1145,16 @@ impl
                     {
                         let recip: f64 = 1.0 / k;
                         if isnormal_f64(recip) {
-                            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::<Float>::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), recip, rep)), rep);
+                            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), recip, rep)), rep);
                         }
                     }
                 }
             }
             if matches!(kind, FloatBinopOpKind::Mod) {
                 // x % 0  =>  NaN
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0) {
                     return V::from_op_index(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -1078,24 +1166,23 @@ impl
             }
             if matches!(kind, FloatBinopOpKind::Sub) {
                 // lhs - +0.0  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0) {
                     return lhs;
                 }
             }
             if matches!(kind, FloatBinopOpKind::Add) {
                 // lhs + -0.0  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -0.0)
-                {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -0.0) {
                     return lhs;
                 }
             }
             if matches!(kind, FloatBinopOpKind::Power) {
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0)
-                    || (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -0.0)
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0)
+                    || (*(*this).matcher).match_float_f64(V::from_v(rhs), -0.0)
                 {
                     // lhs ** 0  ==>  1
                     return V::from_op_index(
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -1104,9 +1191,9 @@ impl
                         ),
                     );
                 }
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 2.0) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 2.0) {
                     // lhs ** 2  ==>  lhs * lhs
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul(
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_mul_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -1115,7 +1202,7 @@ impl
                         rep,
                     );
                 }
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.5) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.5) {
                     // lhs ** 0.5  ==>  sqrt(lhs)
                     // (unless if lhs is -infinity)
                     let result = VariableReducer::<
@@ -1134,32 +1221,15 @@ impl
                     );
                     {
                         let mut state = rt::room!(ControlFlowHelperIfStateBranchEliminationReducer);
-                        let mut iteration: i32 = 0;
-                        let mut bound = false as i32;
-                        while iteration < 3 {
-                            if iteration == 2 {
-                                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_end_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state);
-                            } else if iteration == 0
-                                && {
-                                    bound = AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConditionWithHint::new_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_less_than_or_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs.base, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), -f64::INFINITY, rep), rep.base), BranchHint::False), &raw mut state) as i32;
-                                    bound
-                                } != 0
-                            {
-                                VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>::set_variable::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), f64::INFINITY, rep));
-                            } else if iteration == 1
-                                && {
-                                    bound = AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_bind_else(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state) as i32;
-                                    bound
-                                } != 0
-                            {
-                                VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>::set_variable::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_sqrt(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::<Float>::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), 0.0, rep)), rep), rep).base);
-                            }
-                            if bound != 0 {
-                                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state);
-                            }
-                            bound = false as i32;
-                            iteration += 1;
+                        if AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConditionWithHint::new_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_less_than_or_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs.base, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_by_pointer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), -f64::INFINITY, rep), rep.base), BranchHint::False), &raw mut state) {
+                            VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>::set_variable::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), f64::INFINITY, rep));
+                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state);
                         }
+                        if AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_bind_else(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state) {
+                            VariableReducer::<BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>>::set_variable::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_sqrt_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_add_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), lhs, V::from_op_index(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), 0.0, rep)), rep), rep).base);
+                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state);
+                        }
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::control_flow_helper_end_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), &raw mut state);
                     }
                     return V::from_op_index(VariableReducer::<
                         BranchEliminationReducer<
@@ -1180,18 +1250,18 @@ impl
         }
         if !SIGNALLING_NAN_POSSIBLE
             && matches!(kind, FloatBinopOpKind::Sub)
-            && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(lhs), -0.0)
+            && (*(*this).matcher).match_float_f64(V::from_v(lhs), -0.0)
         {
             // -0.0 - round_down(-0.0 - y) => round_up(y)
             let mut a = V::<Float>::new();
             let mut b = V::<Float>::new();
             let mut c = V::<Float>::new();
             if FloatUnaryOp::is_supported(FloatUnaryOpKind::RoundUp, rep)
-                && (*(*this).matcher).match_float_round_down(V::<Any>::from_v::<Float>(rhs), &raw mut a, rep)
-                && (*(*this).matcher).match_float_sub(V::<Any>::from_v::<Float>(a), &raw mut b, &raw mut c, rep)
-                && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(b), -0.0)
+                && (*(*this).matcher).match_float_round_down(V::from_v(rhs), &raw mut a, rep)
+                && (*(*this).matcher).match_float_sub(V::from_v(a), &raw mut b, &raw mut c, rep)
+                && (*(*this).matcher).match_float_f64(V::from_v(b), -0.0)
             {
-                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_round_up(
+                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_round_up_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                     >(this)),
@@ -1200,7 +1270,7 @@ impl
                 );
             }
             // -0.0 - rhs  =>  -rhs
-            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate(
+            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::float_negate_2(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 >(this)),
@@ -1208,7 +1278,7 @@ impl
                 rep,
             );
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_float_binop_2::<V<Float>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, lhs, rhs, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_float_binop_2::<V<Float>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, lhs, rhs, kind, rep))
     }
 
     #[inline]
@@ -1222,7 +1292,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_word_binop_3::<V<Word>>(
+            >::reduce_word_binop_3::<
+                V<Word>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -1232,6 +1305,7 @@ impl
                 rep,
             ));
         }
+        // DCHECK_EQ(rep, any_of(WordRepresentation::word32(), WordRepresentation::word64()));
         let is_64 = eq(rep.base.base, WordRepresentation::word64().base.base);
         if !is_64 {
             left = Self::try_remove_word32_to_word64_conversion(this, left);
@@ -1239,25 +1313,22 @@ impl
         }
         // Place constant on the right for commutative operators.
         if WordBinopOp::is_commutative_with_kind(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(left))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
         {
             return Self::reduce_word_binop_2(this, right, left, kind, rep);
         }
         // constant folding
         let mut _1: usize = 0;
         let mut _2: usize = 0;
-        if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(left),
-            rep,
-            &raw mut _1,
-            std::ptr::null_mut::<isize>(),
-        ) && (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(right),
-            rep,
-            &raw mut _2,
-            std::ptr::null_mut::<isize>(),
-        ) {
+        if (*(*this).matcher).match_integral_word_constant_usize(V::from_v(left), rep, &raw mut _1, ptr::null_mut())
+            && (*(*this).matcher).match_integral_word_constant_usize(
+                V::from_v(right),
+                rep,
+                &raw mut _2,
+                ptr::null_mut(),
+            )
+        {
             match kind {
                 WordBinopOpKind::Add => {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(
@@ -1411,19 +1482,19 @@ impl
                     if OptionalBitfieldCheck_2::to_bool(&raw const combined_bitfield) {
                         let mut source = (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).source;
                         if (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).truncate_from_64_bit {
-                            source = V::<Word>::from_v::<Word32>(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::truncate_word64_to_word32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(V::<Word64>::cast::<Word>(source))));
+                            source = V::<Word>::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::truncate_word64_to_word32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(V::cast(source))));
                         }
-                        return V::from_v::<Word32>(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(V::<Word32>::cast::<Word>(source)), ConstOrV::<Word32, u32>::new((*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).mask))), ConstOrV::<Word32, u32>::new((*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).masked_value)));
+                        return V::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(V::cast(source)), ConstOrV::new((*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).mask))), ConstOrV::new((*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).masked_value)));
                     }
                 }
             }
         }
         let mut right_value: usize = 0;
         if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(right),
+            V::from_v(right),
             rep,
             &raw mut right_value,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) {
             // TODO(jkummerow): computing {right_value_signed} could probably be
             // handled by the 4th argument to {match_integral_word_constant}.
@@ -1432,15 +1503,15 @@ impl
             let mut a = V::<Word>::new();
             let mut _1 = V::<Word>::new();
             if WordBinopOp::is_associative(kind)
-                && OperationMatcher::match_word_binop::<ValueMatchWord>(
+                && OperationMatcher::match_word_binop(
                     (*this).matcher,
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     ValueMatchWord::new(&raw mut a),
                     ValueMatchWord::new(&raw mut _1),
-                    OptionMatch::<WordBinopOpKind>::from_value(kind),
-                    OptionMatch::<WordRepresentation>::from_value(rep),
+                    OptionMatch::from_value(kind),
+                    OptionMatch::from_value(rep),
                 )
-                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(_1))
+                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(_1))
             {
                 let mut _2 = right;
                 // This optimization allows to do constant folding of `k1` and `k2`.
@@ -1449,7 +1520,7 @@ impl
                 // increase register pressure because it extends the lifetime of `a`.
                 // Therefore we do the optimization only when `left = (a <op k1)` has no
                 // other uses.
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Word>(left))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(left))).saturated_use_count.is(0) {
                     return Self::reduce_word_binop_2(
                         this,
                         a,
@@ -1489,13 +1560,13 @@ impl
                     }
                     // left ^ 1  =>  left == 0  if left is 0 or 1
                     if right_value == 1 && Self::is_bit(this, left) {
-                        return V::from_v::<Word32>(
+                        return V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_equal(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                 >(this)),
-                                ConstOrV::<Word32, u32>::from_v(V::<Word32>::cast::<Word>(left)),
-                                ConstOrV::<Word32, u32>::new(0),
+                                ConstOrV::<Word32, u32>::from_v(V::cast(left)),
+                                ConstOrV::new(0),
                             ),
                         );
                     }
@@ -1506,12 +1577,12 @@ impl
                     if right_value_signed == -1
                         && OperationMatcher::match_bitwise_xor(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
                         )
-                        && (*(*this).matcher).match_integral_word_constant(V::<Any>::from_v::<Word>(y), rep, &raw mut k)
+                        && (*(*this).matcher).match_integral_word_constant(V::from_v(y), rep, &raw mut k)
                         && k == -1
                     {
                         return x;
@@ -1532,17 +1603,17 @@ impl
                     let mut y = V::<Word>::new();
                     let mut _1: usize = 0;
                     let mut _2 = right_value;
-                    if OperationMatcher::match_bitwise_and::<Word, ValueMatchWord>(
+                    if OperationMatcher::match_bitwise_and::<_, ValueMatchWord>(
                         (*this).matcher,
-                        V::<Any>::from_v::<Word>(left),
+                        V::from_v(left),
                         &raw mut x,
                         &raw mut y,
                         rep,
                     ) && (*(*this).matcher).match_integral_word_constant_usize(
-                        V::<Any>::from_v::<Word>(y),
+                        V::from_v(y),
                         rep,
                         &raw mut _1,
-                        std::ptr::null_mut::<isize>(),
+                        ptr::null_mut(),
                     ) && (_1 | _2) == rep.max_unsigned_value()
                     {
                         return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_or(
@@ -1594,7 +1665,7 @@ impl
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
                             left,
-                            ConstOrV::<Word32, u32>::new(which_power_of_two(right_value) as u32),
+                            ConstOrV::new(which_power_of_two(right_value) as u32),
                             rep,
                         );
                     }
@@ -1610,20 +1681,20 @@ impl
                     }
                     if right_value == 1 {
                         // (x + x) & 1  =>  0
-                        let left_ignore_extensions: V<Word> = if Self::is_word32_converted_to_word64(
-                            this,
-                            V::<Any>::from_v::<Word>(left),
-                            std::ptr::null_mut::<optional<bool>>(),
-                        ) {
-                            V::<Word>::from_v::<Word32>(Self::undo_word32_to_word64_conversion(this, left))
-                        } else {
-                            left
-                        };
+                        let left_ignore_extensions: V<Word> =
+                            if Self::is_word32_converted_to_word64(this, V::from_v(left), ptr::null_mut()) {
+                                V::<Word>::from_v(Self::undo_word32_to_word64_conversion::<
+                                    AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                    List1ReducerBase,
+                                >(this, left))
+                            } else {
+                                left
+                            };
                         let mut a = V::<Word>::new();
                         let mut b = V::<Word>::new();
-                        if OperationMatcher::match_word_add::<Word, ValueMatchWord>(
+                        if OperationMatcher::match_word_add::<_, ValueMatchWord>(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left_ignore_extensions),
+                            V::from_v(left_ignore_extensions),
                             &raw mut a,
                             &raw mut b,
                             WordRepresentation::word32(),
@@ -1636,7 +1707,7 @@ impl
                             return left;
                         }
                         // HeapObject & 1 => 1  ("& 1" is a Smi-check)
-                        if Self::try_match_heap_object(this, V::<Any>::from_v::<Word>(left), 0) {
+                        if Self::try_match_heap_object(this, V::from_v(left), 0) {
                             return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), 1, rep);
                         } else if Operation::is_op_mask_t::<
                             { OP_MASK_T_MASK_1095216660735 },
@@ -1664,18 +1735,14 @@ impl
                         let mut l: i32 = 0;
                         //   (x << L) & (-1 << K)
                         // => x << L               iff L >= K
-                        if (*(*this).matcher).match_constant_left_shift(
-                            V::<Any>::from_v::<Word>(left),
-                            &raw mut x,
-                            rep,
-                            &raw mut l,
-                        ) && l >= k_2
+                        if (*(*this).matcher).match_constant_left_shift(V::from_v(left), &raw mut x, rep, &raw mut l)
+                            && l >= k_2
                         {
                             return left;
                         }
-                        if OperationMatcher::match_word_add::<Word, ValueMatchWord>(
+                        if OperationMatcher::match_word_add::<_, ValueMatchWord>(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
@@ -1684,10 +1751,10 @@ impl
                             //    (x              + (M << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (M << K)
                             if (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, right, rep), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), l, rep), rep);
@@ -1700,15 +1767,15 @@ impl
                             let mut y2 = V::<Word>::new();
                             if OperationMatcher::match_word_mul(
                                 (*this).matcher,
-                                V::<Any>::from_v::<Word>(x),
+                                V::from_v(x),
                                 &raw mut x1,
                                 &raw mut x2,
                                 rep,
                             ) && (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(x2),
+                                V::from_v(x2),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), y, right, rep), rep);
@@ -1718,15 +1785,15 @@ impl
                             // => (x & (-1 << K)) + y1 * (M << K)
                             if OperationMatcher::match_word_mul(
                                 (*this).matcher,
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 &raw mut y1,
                                 &raw mut y2,
                                 rep,
                             ) && (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y2),
+                                V::from_v(y2),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, right, rep), y, rep);
@@ -1734,30 +1801,22 @@ impl
                             //   ((x1 << K) + y) & (-1 << K)
                             // => (x1 << K) + (y & (-1 << K))
                             let mut k2: i32 = 0;
-                            if (*(*this).matcher).match_constant_left_shift(
-                                V::<Any>::from_v::<Word>(x),
-                                &raw mut x1,
-                                rep,
-                                &raw mut k2,
-                            ) && k2 == k_2
+                            if (*(*this).matcher).match_constant_left_shift(V::from_v(x), &raw mut x1, rep, &raw mut k2)
+                                && k2 == k_2
                             {
                                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), y, right, rep), rep);
                             }
                             // Same as above with swapped order:
                             //    (x +              (y1 << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (y1 << K)
-                            if (*(*this).matcher).match_constant_left_shift(
-                                V::<Any>::from_v::<Word>(y),
-                                &raw mut y1,
-                                rep,
-                                &raw mut k2,
-                            ) && k2 == k_2
+                            if (*(*this).matcher).match_constant_left_shift(V::from_v(y), &raw mut y1, rep, &raw mut k2)
+                                && k2 == k_2
                             {
                                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, right, rep), y, rep);
                             }
                         } else if OperationMatcher::match_word_mul(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
@@ -1765,10 +1824,10 @@ impl
                             // (x * (M << K)) & (-1 << K) => x * (M << K)
                             let mut l: usize = 0; // L == (M << K) iff (L & mask) == L.
                             if (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return left;
@@ -1784,6 +1843,7 @@ impl
                         (),
                         (),
                         (),
+                        (),
                     >(this, left, right_value_signed, rep);
                 }
                 WordBinopOpKind::UnsignedDiv => {
@@ -1794,16 +1854,14 @@ impl
                         (),
                         (),
                         (),
+                        (),
                     >(this, left, right_value, rep);
                 }
                 WordBinopOpKind::SignedMod => {
                     // left % 0  =>  0
                     // left % 1  =>  0
                     // left % -1  =>  0
-                    if eq_4::<isize, i32>(
-                        right_value_signed,
-                        any_of::<tuple<*const i32, *const i32, *const i32>>::new(&0, &1, &-1),
-                    ) {
+                    if eq_4(right_value_signed, any_of::<tuple<*const i32, *const i32, *const i32>>::new(&0, &1, &-1)) {
                         return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -1826,7 +1884,7 @@ impl
                     if is_power_of_two_isize(right_value_signed) {
                         let bits = rep.base.base.bit_width() as u32;
                         let n = which_power_of_two_isize(right_value_signed) as u32;
-                        let m = AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_logical(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_arithmetic(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), left, ConstOrV::<Word32, u32>::new(bits.wrapping_sub(1)), rep), ConstOrV::<Word32, u32>::new(bits.wrapping_sub(n)), rep);
+                        let m = AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_logical(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_arithmetic(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), left, ConstOrV::new(bits.wrapping_sub(1)), rep), ConstOrV::new(bits.wrapping_sub(n)), rep);
                         return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_sub(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -1930,13 +1988,13 @@ impl
             let mut y = V::<Word>::new();
             let mut zero = V::<Word>::new();
             // (0 - x) + y => y - x
-            if OperationMatcher::match_word_sub::<Word, ValueMatchWord>(
+            if OperationMatcher::match_word_sub::<_, ValueMatchWord>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
                 &raw mut zero,
                 &raw mut x,
                 rep,
-            ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(zero))
+            ) && (*(*this).matcher).match_zero(V::from_v(zero))
             {
                 y = right;
                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_sub(
@@ -1949,13 +2007,13 @@ impl
                 );
             }
             // x + (0 - y) => x - y
-            if OperationMatcher::match_word_sub::<Word, ValueMatchWord>(
+            if OperationMatcher::match_word_sub::<_, ValueMatchWord>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(right),
+                V::from_v(right),
                 &raw mut zero,
                 &raw mut y,
                 rep,
-            ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(zero))
+            ) && (*(*this).matcher).match_zero(V::from_v(zero))
             {
                 x = left;
                 return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_sub(
@@ -1970,8 +2028,8 @@ impl
         }
         // 0 / right  =>  0
         // 0 % right  =>  0
-        if (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(left))
-            && eq_3::<WordBinopOpKind>(
+        if (*(*this).matcher).match_zero(V::from_v(left))
+            && eq_3(
                 kind,
                 AnyOfWordBinopOpKind::new(
                     &WordBinopOpKind::SignedDiv,
@@ -2029,12 +2087,12 @@ impl
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                 >(this)),
-                                V::<Any>::from_v::<Word>(left),
-                                V::<Any>::from_v::<Word>(zero),
+                                V::from_v(left),
+                                V::from_v(zero),
                                 rep.base,
                             ),
                         ),
-                        ConstOrV::<Word32, u32>::new(0),
+                        ConstOrV::new(0),
                     );
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::zero_extend_word32_to_rep(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), result, rep);
                 }
@@ -2051,11 +2109,12 @@ impl
             (),
             (),
             (),
+            (),
         >(this, left, right, kind, rep);
         if ror.to_bool() {
-            return *optional::<V<Word>>::deref_mut(&raw mut ror);
+            return *optional::deref_mut(&raw mut ror);
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word_binop_3::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word_binop_3::<V<Word>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
     }
 
     #[inline]
@@ -2069,7 +2128,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_overflow_checked_binop_2::<V<Word>>(
+            >::reduce_overflow_checked_binop_2::<
+                V<Word>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -2080,8 +2142,8 @@ impl
             ));
         }
         if OverflowCheckedBinopOp::is_commutative(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(left))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
         {
             return Self::reduce_overflow_checked_binop_2(this, right, left, kind, rep);
         }
@@ -2093,8 +2155,8 @@ impl
         if eq(rep.base.base, WordRepresentation::word32().base.base) {
             let mut _1: i32 = 0;
             let mut _2: i32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word>(left), &raw mut _1)
-                && (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word>(right), &raw mut _2)
+            if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(left), &raw mut _1)
+                && (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut _2)
             {
                 let mut res: i32 = 0;
                 let overflow: bool = match kind {
@@ -2102,8 +2164,8 @@ impl
                     OverflowCheckedBinopOpKind::SignedMul => signed_mul_overflow32(_1, _2, &raw mut res),
                     OverflowCheckedBinopOpKind::SignedSub => signed_sub_overflow32(_1, _2, &raw mut res),
                 };
-                return V::from_v::<Word32Pair>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<Word32>(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -2123,10 +2185,11 @@ impl
                 );
             }
         } else {
+            // DCHECK_EQ(rep, WordRepresentation::word64());
             let mut _1: isize = 0;
             let mut _2: isize = 0;
-            if (*(*this).matcher).match_integral_word64_constant_isize(V::<Any>::from_v::<Word>(left), &raw mut _1)
-                && (*(*this).matcher).match_integral_word64_constant_isize(V::<Any>::from_v::<Word>(right), &raw mut _2)
+            if (*(*this).matcher).match_integral_word64_constant_isize(V::from_v(left), &raw mut _1)
+                && (*(*this).matcher).match_integral_word64_constant_isize(V::from_v(right), &raw mut _2)
             {
                 let mut res: isize = 0;
                 let overflow: bool = match kind {
@@ -2134,12 +2197,12 @@ impl
                     OverflowCheckedBinopOpKind::SignedMul => signed_mul_overflow64(_1, _2, &raw mut res),
                     OverflowCheckedBinopOpKind::SignedSub => signed_sub_overflow64(_1, _2, &raw mut res),
                 };
-                return V::from_v::<Tuple<Word64, Word32>>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<Word64>(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(
+                        AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
@@ -2157,15 +2220,15 @@ impl
         }
         // left + 0  =>  (left, false)
         // left - 0  =>  (left, false)
-        if utils::eq::<OverflowCheckedBinopOpKind>(
+        if utils::eq(
             kind,
             any_of::<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>>::new(
                 &OverflowCheckedBinopOpKind::SignedAdd,
                 &OverflowCheckedBinopOpKind::SignedSub,
             ),
-        ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(right))
+        ) && (*(*this).matcher).match_zero(V::from_v(right))
         {
-            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<Word>(
+            return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 >(this)),
@@ -2180,12 +2243,10 @@ impl
         }
         if matches!(kind, OverflowCheckedBinopOpKind::SignedMul) {
             let mut k: isize = 0;
-            if (*(*this).matcher).match_integral_word_constant(V::<Any>::from_v::<Word>(right), rep, &raw mut k) {
+            if (*(*this).matcher).match_integral_word_constant(V::from_v(right), rep, &raw mut k) {
                 // left * 0  =>  (0, false)
                 if k == 0 {
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<
-                        Word,
-                    >(
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -2206,9 +2267,7 @@ impl
                 }
                 // left * 1  =>  (left, false)
                 if k == 1 {
-                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<
-                        Word,
-                    >(
+                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -2236,15 +2295,15 @@ impl
             // untag_smi(x) + untag_smi(x)  =>  (x, false)
             // (where untag_smi(x) = x >> 1   with a ShiftOutZeros shift)
             let mut x = V::<Word32>::new();
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word32>(
-                V::<Any>::from_v::<Word>(left),
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
+                V::from_v(left),
                 &raw mut x,
                 WordRepresentation::word32(),
                 &raw mut amount,
             ) && amount == 1
             {
-                return V::from_v::<Word32Pair>(
-                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<Word32>(
+                return V::from_v(
+                    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
@@ -2266,32 +2325,31 @@ impl
             let mut bitwise_op_kind = WordBinopOpKind::Add;
             let mut t1 = V::<Word32>::new();
             let mut tk = V::<Word32>::new();
-            if OperationMatcher::match_word_binop::<ValueMatch<Word32, u32>>(
+            if OperationMatcher::match_word_binop(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
                 ValueMatch::<Word32, u32>::new(&raw mut t1),
                 ValueMatch::<Word32, u32>::new(&raw mut tk),
-                OptionMatch::<WordBinopOpKind>::from_ptr(&raw mut bitwise_op_kind),
-                OptionMatch::<WordRepresentation>::from_value(WordRepresentation::word32()),
+                OptionMatch::from_ptr(&raw mut bitwise_op_kind),
+                OptionMatch::from_value(WordRepresentation::word32()),
             ) {
                 let mut x = V::<Word32>::new();
-                if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word32>(
-                    V::<Any>::from_v::<Word32>(t1),
+                if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
+                    V::from_v(t1),
                     &raw mut x,
                     WordRepresentation::word32(),
                     &raw mut amount,
                 ) && amount == 1
                 {
                     let mut k: i32 = 0;
-                    if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(tk), &raw mut k)
-                    {
+                    if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(tk), &raw mut k) {
                         match bitwise_op_kind {
                             WordBinopOpKind::BitwiseAnd | WordBinopOpKind::BitwiseOr | WordBinopOpKind::BitwiseXor => {
                                 // If the topmost two bits are not identical then retagging
                                 // the smi could cause an overflow, so we do not optimize that
                                 // here.
                                 if ((k >> 31) & 1) == ((k >> 30) & 1) {
-                                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices::<Word>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_binop(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), V::<Word>::from_v::<Word32>(x), V::<Word>::from_v::<Word32>(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), k << 1)), bitwise_op_kind, WordRepresentation::word32()), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), 0));
+                                    return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::make_tuple_indices(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_binop(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), V::from_v(x), V::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), k << 1)), bitwise_op_kind, WordRepresentation::word32()), AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), 0));
                                 }
                             }
                             _ => {}
@@ -2300,7 +2358,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_overflow_checked_binop_2::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_overflow_checked_binop_2::<V<Word>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
     }
 
     #[inline]
@@ -2315,7 +2373,10 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_word64_add_sub128_binop_2::<V<Word64>>(
+            >::reduce_word64_add_sub128_binop_2::<
+                V<Word64>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -2354,7 +2415,7 @@ impl
         }
         // TODO(ryandiaz): sub128(sub128(x, 0, y, 0), z, 0) -> sub2(x, y, z)
         // TODO(ryandiaz): sub128(x, 0, add128(y, 0, z, 0)) -> sub2(x, y, z)
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word64_add_sub128_binop_2::<V<Word64>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, al, ah, bl, bh, kind))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_word64_add_sub128_binop_2::<V<Word64>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, al, ah, bl, bh, kind))
     }
 
     #[inline]
@@ -2368,7 +2429,11 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_comparison_3::<V<Any>, RegisterRepresentation>(
+            >::reduce_comparison_3::<
+                V<Any>,
+                RegisterRepresentation,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -2382,24 +2447,18 @@ impl
             return Self::reduce_compare_equal_2(this, left, right, rep);
         }
         if eq(rep.base, WordRepresentation::word32().base.base) {
-            left = V::<Any>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
-                this,
-                V::<Word>::cast::<Any>(left),
-            ));
-            right = V::<Any>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
-                this,
-                V::<Word>::cast::<Any>(right),
-            ));
+            left = V::<Any>::from_v(Self::try_remove_word32_to_word64_conversion(this, V::cast(left)));
+            right = V::<Any>::from_v(Self::try_remove_word32_to_word64_conversion(this, V::cast(right)));
         }
         if left.base.eq(right.base)
-            && !utils::eq::<RegisterRepresentation>(
+            && !utils::eq(
                 rep,
                 any_of::<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>>::new(
                     &RegisterRepresentation::float32(),
                     &RegisterRepresentation::float64(),
                 ),
             )
-            && eq_3::<ComparisonOpKind>(
+            && eq_3(
                 kind,
                 AnyOfComparisonOpKind::new(
                     &ComparisonOpKind::UnsignedLessThanOrEqual,
@@ -2432,12 +2491,12 @@ impl
             }
         }
         // constant folding
-        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(right))
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(left))
+        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
         {
             match rep.value() {
                 RegisterRepresentationEnum::Word32 | RegisterRepresentationEnum::Word64 => {
-                    if utils::eq::<ComparisonOpKind>(
+                    if utils::eq(
                         kind,
                         any_of::<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>>::new(
                             &ComparisonOpKind::SignedLessThan,
@@ -2470,12 +2529,12 @@ impl
                             left,
                             WordRepresentation::with_rep(rep),
                             &raw mut _1,
-                            std::ptr::null_mut::<isize>(),
+                            ptr::null_mut(),
                         ) && (*(*this).matcher).match_integral_word_constant_usize(
                             right,
                             WordRepresentation::with_rep(rep),
                             &raw mut _2,
-                            std::ptr::null_mut::<isize>(),
+                            ptr::null_mut(),
                         ) {
                             match kind {
                                 ComparisonOpKind::UnsignedLessThan => return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), (_1 < _2) as i32),
@@ -2530,8 +2589,8 @@ impl
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 >(this)),
-                Self::undo_float32_to_float64_conversion_2(this, V::<Float64>::cast::<Any>(left)).base,
-                Self::undo_float32_to_float64_conversion_2(this, V::<Float64>::cast::<Any>(right)).base,
+                Self::undo_float32_to_float64_conversion_2(this, V::cast(left)).base,
+                Self::undo_float32_to_float64_conversion_2(this, V::cast(right)).base,
                 kind,
                 RegisterRepresentation::float32(),
             );
@@ -2541,12 +2600,8 @@ impl
             if matches!(kind, ComparisonOpKind::UnsignedLessThanOrEqual) {
                 // 0 <= x  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    left,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(left, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2557,12 +2612,8 @@ impl
                 }
                 // x <= MaxUint  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == rep.base.max_unsigned_value()
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == rep.base.max_unsigned_value()
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2573,19 +2624,15 @@ impl
                 }
                 // x <= 0  =>  x == 0
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::equal(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
                         left,
-                        V::<Any>::from_v::<Word>(
+                        V::from_v(
                             AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(
                                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -2601,12 +2648,8 @@ impl
             if matches!(kind, ComparisonOpKind::UnsignedLessThan) {
                 // x < 0  =>  false
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2617,12 +2660,8 @@ impl
                 }
                 // MaxUint < x  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    left,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == rep.base.max_unsigned_value()
+                if (*(*this).matcher).match_integral_word_constant_usize(left, rep_w, &raw mut k, ptr::null_mut())
+                    && k == rep.base.max_unsigned_value()
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2637,12 +2676,12 @@ impl
             let mut y = V::<Word>::new();
             let mut _1: u16 = 0;
             let mut _2: u16 = 0;
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 left,
                 &raw mut x,
                 rep_w,
                 &raw mut _1,
-            ) && (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            ) && (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 right,
                 &raw mut y,
                 rep_w,
@@ -2665,7 +2704,7 @@ impl
             let mut x = V::<Word>::new();
             let mut _1: u16 = 0;
             let mut _2: isize = 0;
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 left,
                 &raw mut x,
                 rep_w,
@@ -2673,7 +2712,7 @@ impl
             ) && (*(*this).matcher).match_integral_word_constant(right, rep_w, &raw mut _2)
                 && Self::count_leading_sign_bits(_2, rep_w) > _1
             {
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Any>(left))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(left))).saturated_use_count.is(0) {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::comparison(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -2695,7 +2734,7 @@ impl
             // k2 </<= (x >> k1)  =>  (k2 << k1) </<= x  if shifts reversible
             // Only perform the transformation if the shift is not used yet, to
             // avoid keeping both the shift and x alive.
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 right,
                 &raw mut x,
                 rep_w,
@@ -2703,7 +2742,7 @@ impl
             ) && (*(*this).matcher).match_integral_word_constant(left, rep_w, &raw mut _2)
                 && Self::count_leading_sign_bits(_2, rep_w) > _1
             {
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Any>(right))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(right))).saturated_use_count.is(0) {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::comparison(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -2729,8 +2768,8 @@ impl
                 if Self::is_word32_converted_to_word64(this, left, &raw mut left_sign_extended)
                     && Self::is_word32_converted_to_word64(this, right, &raw mut right_sign_extended)
                 {
-                    if ne_v_bool(&raw const left_sign_extended, &true)
-                        && ne_v_bool(&raw const right_sign_extended, &true)
+                    if ne_value_bool(&raw const left_sign_extended, &true)
+                        && ne_value_bool(&raw const right_sign_extended, &true)
                     {
                         // Both sides were zero-extended, so the resulting comparison always
                         // behaves unsigned even if it was a signed 64bit comparison.
@@ -2755,21 +2794,21 @@ impl
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(left)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                List1ReducerBase,
+                            >(this, V::from_v(V::<Word64>::cast(left)))
                             .base,
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(right)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                List1ReducerBase,
+                            >(this, V::from_v(V::<Word64>::cast(right)))
                             .base,
                             set_signed(kind, false),
                             WordRepresentation::word32().base,
                         );
-                    } else if ne_v_bool(&raw const left_sign_extended, &false)
-                        && ne_v_bool(&raw const right_sign_extended, &false)
+                    } else if ne_value_bool(&raw const left_sign_extended, &false)
+                        && ne_value_bool(&raw const right_sign_extended, &false)
                     {
                         // Both sides were sign-extended, this preserves both signed and
                         // unsigned comparisons.
@@ -2777,15 +2816,15 @@ impl
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(left)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                List1ReducerBase,
+                            >(this, V::from_v(V::<Word64>::cast(left)))
                             .base,
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(right)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                List1ReducerBase,
+                            >(this, V::from_v(V::<Word64>::cast(right)))
                             .base,
                             kind,
                             WordRepresentation::word32().base,
@@ -2794,7 +2833,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_comparison_3::<V<Any>, RegisterRepresentation>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_comparison_3::<V<Any>, RegisterRepresentation, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
     }
 
     #[inline]
@@ -2808,7 +2847,11 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_shift_3::<V<Word>, V<Word32>>(
+            >::reduce_shift_3::<
+                V<Word>,
+                V<Word32>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -2824,13 +2867,13 @@ impl
         let mut c_unsigned: usize = 0;
         let mut c_signed: isize = 0;
         if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(left),
+            V::from_v(left),
             rep,
             &raw mut c_unsigned,
             &raw mut c_signed,
         ) {
             let mut amount: u32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(right), &raw mut amount) {
+            if (*(*this).matcher).match_integral_word32_constant(V::from_v(right), &raw mut amount) {
                 amount = amount & (rep.base.base.bit_width() as u32).wrapping_sub(1);
                 match kind {
                     ShiftOpKind::ShiftRightArithmeticShiftOutZeros | ShiftOpKind::ShiftRightArithmetic => {
@@ -2847,30 +2890,30 @@ impl
                             }
                         }
                         match rep.value() {
-                            WordRepresentationEnum::Word32 => return V::<Word>::from_v::<Word32>(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), (c_signed as i32).wrapping_shr(amount))),
-                            WordRepresentationEnum::Word64 => return V::<Word>::from_v::<Word64>(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), c_signed.wrapping_shr(amount))),
+                            WordRepresentationEnum::Word32 => return V::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), (c_signed as i32).wrapping_shr(amount))),
+                            WordRepresentationEnum::Word64 => return V::from_v(AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant_isize(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), c_signed.wrapping_shr(amount))),
                         }
                     }
-                    ShiftOpKind::ShiftRightLogical => match rep.value() {
-                        WordRepresentationEnum::Word32 => return V::<Word>::from_v::<Word32>(
-                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerBranchEliminationReducerMachineOptimizationReducer,
-                                >(this)),
-                                (c_unsigned as u32).wrapping_shr(amount),
+                    ShiftOpKind::ShiftRightLogical => {
+                        match rep.value() {
+                            WordRepresentationEnum::Word32 => return V::from_v(
+                                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                        AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                    >(this)),
+                                    (c_unsigned as u32).wrapping_shr(amount),
+                                ),
                             ),
-                        ),
-                        WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                            WordRepresentationEnum::Word64 => return V::from_v(
                                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                     >(this)),
                                     c_unsigned.wrapping_shr(amount),
                                 ),
-                            );
+                            ),
                         }
-                    },
+                    }
                     ShiftOpKind::ShiftLeft => {
                         return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2880,51 +2923,51 @@ impl
                             rep,
                         );
                     }
-                    ShiftOpKind::RotateRight => match rep.value() {
-                        WordRepresentationEnum::Word32 => return V::<Word>::from_v::<Word32>(
-                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerBranchEliminationReducerMachineOptimizationReducer,
-                                >(this)),
-                                rotate_right32(c_unsigned as u32, amount),
+                    ShiftOpKind::RotateRight => {
+                        match rep.value() {
+                            WordRepresentationEnum::Word32 => return V::from_v(
+                                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                        AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                    >(this)),
+                                    rotate_right32(c_unsigned as u32, amount),
+                                ),
                             ),
-                        ),
-                        WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                            WordRepresentationEnum::Word64 => return V::from_v(
                                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                     >(this)),
                                     rotate_right64(c_unsigned, amount as usize),
                                 ),
-                            );
-                        }
-                    },
-                    ShiftOpKind::RotateLeft => match rep.value() {
-                        WordRepresentationEnum::Word32 => return V::<Word>::from_v::<Word32>(
-                            AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerBranchEliminationReducerMachineOptimizationReducer,
-                                >(this)),
-                                rotate_left32(c_unsigned as u32, amount),
                             ),
-                        ),
-                        WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                        }
+                    }
+                    ShiftOpKind::RotateLeft => {
+                        match rep.value() {
+                            WordRepresentationEnum::Word32 => return V::from_v(
+                                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                        AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                                    >(this)),
+                                    rotate_left32(c_unsigned as u32, amount),
+                                ),
+                            ),
+                            WordRepresentationEnum::Word64 => return V::from_v(
                                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                                     >(this)),
                                     rotate_left64(c_unsigned, amount as usize),
                                 ),
-                            );
+                            ),
                         }
-                    },
+                    }
                 }
             }
         }
         let mut amount: i32 = 0;
-        if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(right), &raw mut amount)
+        if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut amount)
             && 0 <= amount
             && amount < rep.base.base.bit_width() as i32
         {
@@ -2941,7 +2984,7 @@ impl
                 let mut k: i32 = 0;
                 let mut x = V::<Word>::new();
                 if (*(*this).matcher).match_constant_shift_shift_op_kind(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     ShiftOpKind::ShiftRightArithmeticShiftOutZeros,
                     rep,
@@ -2951,26 +2994,22 @@ impl
                     if k == l {
                         return x;
                     } else if k > l {
-                        return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_arithmetic_shift_out_zeros(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, ConstOrV::<Word32, u32>::new(k.wrapping_sub(l) as u32), rep);
+                        return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_right_arithmetic_shift_out_zeros(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), x, ConstOrV::new(k.wrapping_sub(l) as u32), rep);
                     } else if k < l {
                         return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::shift_left(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
                             x,
-                            ConstOrV::<Word32, u32>::new(l.wrapping_sub(k) as u32),
+                            ConstOrV::new(l.wrapping_sub(k) as u32),
                             rep,
                         );
                     }
                 }
                 // (x >>> K) << K => x & ~(2^K - 1)
                 // (x >> K) << K => x & ~(2^K - 1)
-                if (*(*this).matcher).match_constant_right_shift::<Word>(
-                    V::<Any>::from_v::<Word>(left),
-                    &raw mut x,
-                    rep,
-                    &raw mut k,
-                ) && k == amount
+                if (*(*this).matcher).match_constant_right_shift(V::from_v(left), &raw mut x, rep, &raw mut k)
+                    && k == amount
                 {
                     return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -2988,7 +3027,7 @@ impl
                     );
                 }
             }
-            if utils::eq::<ShiftOpKind>(
+            if utils::eq(
                 kind,
                 any_of::<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>>::new(
                     &ShiftOpKind::ShiftRightArithmetic,
@@ -2999,7 +3038,7 @@ impl
                 let mut left_shift_amount: i32 = 0;
                 // (x << k) >> k
                 if (*(*this).matcher).match_constant_shift_shift_op_kind(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     ShiftOpKind::ShiftLeft,
                     rep,
@@ -3044,7 +3083,7 @@ impl
             // Mixing logical and arithmetic shifts is unsafe (different sign
             // behaviour for the bits between `a` and `a+b`), so we only fold
             // logical+logical and arithmetic+arithmetic.
-            if eq_4::<ShiftOpKind, ShiftOpKind>(
+            if eq_4(
                 kind,
                 any_of::<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>>::new(
                     &ShiftOpKind::ShiftRightArithmetic,
@@ -3057,7 +3096,7 @@ impl
                 let mut inner_rep = WordRepresentation::new();
                 let mut inner_amount: i32 = 0;
                 if (*(*this).matcher).match_constant_shift(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     &raw mut inner_kind,
                     &raw mut inner_rep,
@@ -3087,7 +3126,7 @@ impl
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
                             x,
-                            ConstOrV::<Word32, u32>::new(inner_amount.wrapping_add(amount) as u32),
+                            ConstOrV::new(inner_amount.wrapping_add(amount) as u32),
                             combined_kind,
                             rep,
                         );
@@ -3100,7 +3139,7 @@ impl
                                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
                             >(this)),
                             x,
-                            ConstOrV::<Word32, u32>::new(inner_amount.wrapping_add(amount) as u32),
+                            ConstOrV::new(inner_amount.wrapping_add(amount) as u32),
                             ShiftOpKind::ShiftRightLogical,
                             rep,
                         );
@@ -3117,9 +3156,9 @@ impl
             let shift_mask: usize = 31;
             let mut amount = V::<Word32>::new();
             let mut mask: usize = 0;
-            if OperationMatcher::match_bitwise_and_with_constant::<32, u32>(
+            if OperationMatcher::match_bitwise_and_with_constant::<_, u32>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word32>(right),
+                V::from_v(right),
                 &raw mut amount,
                 &raw mut mask,
                 WordRepresentation::word32(),
@@ -3136,7 +3175,7 @@ impl
                 );
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_shift_3::<V<Word>, V<Word32>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_shift_3::<V<Word>, V<Word32>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, left, right, kind, rep))
     }
 
     #[inline]
@@ -3152,25 +3191,24 @@ impl
                 break 'no_change;
             }
             // Try to replace the Branch by a Goto.
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_op_index(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_op_index(condition));
             if decision.to_bool() {
-                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::goto_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), if *optional::<bool>::deref_mut(&raw mut decision) { if_true } else { if_false });
+                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::goto_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), if *optional::deref_mut(&raw mut decision) { if_true } else { if_false });
                 return V::invalid();
             }
             // Try to simplify the Branch's condition (eg, `if (x == 0) A else B` can
             // become `if (x) B else A`).
             let mut negated = false;
-            let mut new_condition = optional::<OpIndex>::from_optional(&mut Self::reduce_branch_condition::<
-                AssemblerBranchEliminationReducerMachineOptimizationReducer,
-                List1ReducerBase,
-            >(
-                this,
-                V::<Word32>::from_op_index(condition),
-                &raw mut negated,
-            ));
+            let mut new_condition =
+                optional::<OpIndex>::from_optional(&mut Self::reduce_branch_condition::<
+                    AssemblerBranchEliminationReducerMachineOptimizationReducer,
+                    List1ReducerBase,
+                >(
+                    this, V::from_op_index(condition), &raw mut negated
+                ));
             if new_condition.to_bool() {
                 if negated {
-                    swap_mut::<*mut Block>(&raw mut if_true, &raw mut if_false);
+                    swap_mut(&raw mut if_true, &raw mut if_false);
                     hint = negate_branch_hint(hint);
                 }
                 return BranchEliminationReducer::<
@@ -3181,14 +3219,20 @@ impl
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                     >(this)),
-                    V::<Word32>::from_op_index(*optional::<OpIndex>::value_mut(&raw mut new_condition)),
+                    V::from_op_index(*optional::value_mut(&raw mut new_condition)),
                     if_true,
                     if_false,
                     hint,
                 );
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_branch_2::<OpIndex>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, condition, if_true, if_false, hint))
+        V::from_op_index(UniformReducerAdapter::reduce_branch_3(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            condition,
+            if_true,
+            if_false,
+            hint,
+        ))
     }
 
     #[inline]
@@ -3202,7 +3246,11 @@ impl
         if should_skip_optimization_step() {
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>>(
+            >::reduce_deoptimize_if_2::<
+                V<Word32>,
+                V<EagerFrameState>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -3212,9 +3260,9 @@ impl
                 parameters,
             ));
         }
-        let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+        let mut decision = Self::match_bool_constant(this, V::from_v(condition));
         if decision.to_bool() {
-            if *optional::<bool>::deref_mut(&raw mut decision) != negated {
+            if *optional::deref_mut(&raw mut decision) != negated {
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::deoptimize_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -3239,7 +3287,7 @@ impl
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<
                     AssemblerBranchEliminationReducerMachineOptimizationReducer,
                 >(this)),
-                *optional::<V<Word32>>::value_mut(&raw mut new_condition),
+                *optional::value_mut(&raw mut new_condition),
                 frame_state,
                 negated,
                 parameters,
@@ -3247,7 +3295,11 @@ impl
         } else {
             V::<None_>::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>>(
+            >::reduce_deoptimize_if_2::<
+                V<Word32>,
+                V<EagerFrameState>,
+                AssemblerBranchEliminationReducerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -3271,9 +3323,9 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_v(condition));
             if decision.to_bool() {
-                if *optional::<bool>::deref_mut(&raw mut decision) != negated {
+                if *optional::deref_mut(&raw mut decision) != negated {
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::wasm_trap_eager_frame_state_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), frame_state, trap_id);
                 }
                 // `trap_if` doesn't produce a value.
@@ -3292,14 +3344,14 @@ impl
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                     >(this)),
-                    *optional::<V<Word32>>::value_mut(&raw mut new_condition),
+                    *optional::value_mut(&raw mut new_condition),
                     frame_state,
                     negated,
                     trap_id,
                 );
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_trap_if_2::<V<Word32>, OptionalV<EagerFrameState>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, condition, frame_state, negated, trap_id))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_trap_if_2::<V<Word32>, OptionalV<EagerFrameState>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, condition, frame_state, negated, trap_id))
     }
 
     #[inline]
@@ -3317,20 +3369,20 @@ impl
                 break 'no_change;
             }
             // Try to remove the Select.
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(cond));
+            let mut decision = Self::match_bool_constant(this, V::from_v(cond));
             if decision.to_bool() {
-                return *if *optional::<bool>::deref_mut(&raw mut decision) { &raw mut vtrue } else { &raw mut vfalse };
+                return *if *optional::deref_mut(&raw mut decision) { &raw mut vtrue } else { &raw mut vfalse };
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_select_3::<V<Word32>, V<Any>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, cond, vtrue, vfalse, rep, hint, implem))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_select_3::<V<Word32>, V<Any>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, cond, vtrue, vfalse, rep, hint, implem))
     }
 
     #[inline]
     pub unsafe fn reduce_static_assert_2(this: *mut Self, condition: V<Word32>, source: *const i8) -> V<None_> {
         'no_change: {
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_v(condition));
             if decision.to_bool() {
-                if *optional::<bool>::deref_mut(&raw mut decision) {
+                if *optional::deref_mut(&raw mut decision) {
                     // Drop the assert, the condition holds true.
                     return V::invalid();
                 } else {
@@ -3339,7 +3391,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_static_assert_2::<V<Word32>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, condition, source))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_static_assert_2::<V<Word32>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, condition, source))
     }
 
     #[inline]
@@ -3355,8 +3407,7 @@ impl
                 break 'no_change;
             }
             let mut value: i32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(input), &raw mut value)
-            {
+            if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(input), &raw mut value) {
                 for if_value in rt::each(cases.begin(), cases.end()) {
                     if (*if_value).value == value {
                         AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::goto_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), (*if_value).destination);
@@ -3367,7 +3418,13 @@ impl
                 return V::new();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_switch_word32_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, cases, default_case, default_hint))
+        V::from_op_index(UniformReducerAdapter::reduce_switch_word32_3(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            input,
+            cases,
+            default_case,
+            default_hint,
+        ))
     }
 
     #[inline]
@@ -3390,7 +3447,7 @@ impl
                 break 'no_change;
             }
             if stored_rep.size_in_bytes() <= 4 {
-                value = Self::try_remove_word32_to_word64_conversion(this, V::<Word>::from_op_index(value)).base;
+                value = Self::try_remove_word32_to_word64_conversion(this, V::from_op_index(value)).base;
             }
             index = OptionalOpIndex::from_op_index(Self::reduce_memory_index::<
                 AssemblerBranchEliminationReducerMachineOptimizationReducer,
@@ -3407,7 +3464,7 @@ impl
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         List1ReducerBase,
                     >(
-                        this, V::<Word>::from_op_index(value), u8::MAX as usize, WordRepresentation::word32()
+                        this, V::from_op_index(value), u8::MAX as usize, WordRepresentation::word32()
                     )
                     .base;
                 }
@@ -3416,7 +3473,7 @@ impl
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         List1ReducerBase,
                     >(
-                        this, V::<Word>::from_op_index(value), u16::MAX as usize, WordRepresentation::word32()
+                        this, V::from_op_index(value), u16::MAX as usize, WordRepresentation::word32()
                     )
                     .base;
                 }
@@ -3425,7 +3482,7 @@ impl
                         AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         List1ReducerBase,
                     >(
-                        this, V::<Word>::from_op_index(value), u32::MAX as usize, WordRepresentation::word32()
+                        this, V::from_op_index(value), u32::MAX as usize, WordRepresentation::word32()
                     )
                     .base;
                 }
@@ -3433,18 +3490,19 @@ impl
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
             // `right` as index.
-            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::<AnyOrNone>::from_op_index(base_idx)) {
-                let base = (*(*this).matcher).cast::<WordBinopOp>(V::<AnyOrNone>::from_op_index(base_idx));
+            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::from_op_index(base_idx)) {
+    // DCHECK_EQ(element_scale, 0);
+                let base = (*(*this).matcher).cast::<WordBinopOp>(V::from_op_index(base_idx));
                 base_idx = WordBinopOp::left(base).base;
                 index = OptionalOpIndex::from_op_index(WordBinopOp::right(base).base);
                 // We go through the Store stack again, which might merge {index} into
                 // {offset}, or just do other optimizations on this Store.
-                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind_3(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
+                AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::store_optional_op_index_atomic_memory_order_op_index_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
                 return V::invalid();
             }
             return V::from_op_index(UniformReducerAdapter::<
                 AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
-            >::reduce_store_4(
+            >::reduce_store_3::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(
                 this as *mut UniformReducerAdapter<
                     AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
                 >,
@@ -3461,7 +3519,7 @@ impl
                 maybe_trusted_pointer_tag,
             ));
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_store_4(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_store_3::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag))
     }
 
     #[inline]
@@ -3492,16 +3550,16 @@ impl
                 if !kind.tagged_base_bit() && !index.base.valid() {
                     let mut left = V::<Word64>::new();
                     let mut right = V::<Word64>::new();
-                    if OperationMatcher::match_word_add::<Word64, ValueMatch<Word64, usize>>(
+                    if OperationMatcher::match_word_add::<_, ValueMatch<Word64, usize>>(
                         (*this).matcher,
-                        V::<Any>::from_op_index(base_idx),
+                        V::from_op_index(base_idx),
                         &raw mut left,
                         &raw mut right,
                         WordRepresentation::word_ptr(),
                     ) && Self::try_adjust_offset(
                         this,
                         &raw mut offset,
-                        (*(*this).matcher).get(V::<AnyOrNone>::from_v::<Word64>(right)),
+                        (*(*this).matcher).get(V::from_v(right)),
                         element_scale,
                     ) {
                         base_idx = left.base;
@@ -3511,10 +3569,10 @@ impl
                 break;
             }
             if kind.tagged_base_bit() && !kind.is_atomic() && !index.base.valid() {
-                let base = (*(*this).matcher)
-                    .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(base_idx));
+                let base =
+                    (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(base_idx));
                 if !base.is_null()
-                    && utils::eq::<ConstantOpKind>(
+                    && utils::eq(
                         (*base).kind,
                         any_of::<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>>::new(
                             &ConstantOpKind::HeapObject,
@@ -3523,7 +3581,7 @@ impl
                     )
                 {
                     if offset as usize == offset_of!(HeapObject, map)
-                        && utils::eq::<MemoryRepresentation>(
+                        && utils::eq(
                             loaded_rep,
                             any_of::<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>>::new(
                                 &MemoryRepresentation::tagged_pointer(),
@@ -3531,25 +3589,31 @@ impl
                             ),
                         )
                     {
+                        // DCHECK_EQ(result_rep, RegisterRepresentation::Tagged());
                         // Only few loads should be loading the map from a ConstantOp
                         // HeapObject, so unparking the JSHeapBroker here rather than before
                         // the optimization pass itself it probably more efficient.
 
+                        // DCHECK_IMPLIES(pkind != TurboshaftPipelineKind::CSA && pkind != TurboshaftPipelineKind::TSABuiltin, broker
+                        //     != nullptr);
                         if !(*this).broker.is_null() {
                             rt::object!(scope = UnparkedScopeIfNeeded::construct((*this).broker, true));
-                            let map = try_make_ref::<Map, MapRef>(
+                            let map = try_make_ref::<_, MapRef>(
                                 (*this).broker,
                                 HeapObject::map(ConstantOp::handle(base).arrow_heap_object().arrow()),
                                 Flags::<u32, u32, u32>::new(),
                             );
                             if Self::map_load_can_be_constant_folded(this, map) {
-                                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::heap_constant_handle::<Map>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), MapRef::object(ArrowOperatorHelper::<MapRef>::arrow(&mut map.arrow()))).base;
+                                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::heap_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), MapRef::object(ArrowOperatorHelper::arrow(&mut map.arrow()))).base;
                             }
                         }
                     }
                     if offset as usize == offset_of!(String, length)
                         && eq_memory_representation(loaded_rep, MemoryRepresentation::uint32())
                     {
+                        // DCHECK_EQ(result_rep, RegisterRepresentation::word32());
+                        // DCHECK_IMPLIES(pkind != TurboshaftPipelineKind::CSA && pkind != TurboshaftPipelineKind::TSABuiltin, broker
+                        //     != nullptr);
                         if !(*this).broker.is_null() {
                             rt::object!(scope = UnparkedScopeIfNeeded::construct((*this).broker, true));
                             let ref_ = try_make_ref_handle_heap_object(
@@ -3559,10 +3623,10 @@ impl
                             );
                             if ref_.has_value()
                                 && ObjectRef::is_string(
-                                    ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut ref_.arrow()) as *const ObjectRef
+                                    ArrowOperatorHelper::arrow(&mut ref_.arrow()) as *const ObjectRef
                                 )
                             {
-                                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), StringRef::length(&ObjectRef::as_string(ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut ref_.arrow()) as *const ObjectRef))).base;
+                                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::word32_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), StringRef::length(&ObjectRef::as_string(ArrowOperatorHelper::arrow(&mut ref_.arrow()) as *const ObjectRef))).base;
                             }
                         }
                     }
@@ -3577,17 +3641,20 @@ impl
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
             // `right` as index.
-            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::<AnyOrNone>::from_op_index(base_idx)) {
-                let base = (*(*this).matcher).cast::<WordBinopOp>(V::<AnyOrNone>::from_op_index(base_idx));
+            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::from_op_index(base_idx)) {
+    // DCHECK_EQ(element_scale, 0);
+                let base = (*(*this).matcher).cast::<WordBinopOp>(V::from_op_index(base_idx));
                 base_idx = WordBinopOp::left(base).base;
                 index = OptionalOpIndex::from_op_index(WordBinopOp::right(base).base);
                 // We go through the Load stack again, which might merge {index} into
                 // {offset}, or just do other optimizations on this Load.
-                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::load_optional_op_index_register_representation_i32_3::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
+                return AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer::load_optional_op_index_register_representation_op_index_3::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this)), base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
             }
-            return UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_load_4(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
+            return UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_load_3::<AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_load_4(
+        UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_load_3::<
+            AssemblerBranchEliminationReducerMachineOptimizationReducer,
+        >(
             this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
             base_idx,
             index,
@@ -3621,7 +3688,7 @@ impl
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        array::<u8, 32>::data(&raw const (*constant_input).value),
+                        array::data(&raw const (*constant_input).value),
                     );
                 }
                 1 => {
@@ -3629,7 +3696,7 @@ impl
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                             AssemblerBranchEliminationReducerMachineOptimizationReducer,
                         >(this)),
-                        array::<u8, 32>::index(&raw const (*constant_input).value, (SIMD256_SIZE / 2) as usize),
+                        array::index(&raw const (*constant_input).value, (SIMD256_SIZE / 2) as usize),
                     );
                 }
                 _ => {
@@ -3637,7 +3704,7 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_simd256_extract128_lane_3::<V<Simd256>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, lane))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>::reduce_simd256_extract128_lane_3::<V<Simd256>, AssemblerBranchEliminationReducerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>, input, lane))
     }
 }
 
@@ -3657,6 +3724,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     V<Untagged>,
                     RegisterRepresentation,
                     RegisterRepresentation,
+                    AssemblerMachineOptimizationReducer,
                 >(
                     this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                     input,
@@ -3668,32 +3736,32 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             );
         }
         if eq(from.base, WordRepresentation::word32().base.base) {
-            input = V::<Untagged>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
+            input = V::<Untagged>::from_v(Self::try_remove_word32_to_word64_conversion(
                 this,
-                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Untagged>(input)),
+                V::from_v(V::<Word64>::cast(input)),
             ));
         }
         let mut value: usize = 0;
         if from.base.is_word()
             && (*(*this).matcher).match_integral_word_constant_usize(
-                V::<Any>::from_v::<Untagged>(input),
+                V::from_v(input),
                 WordRepresentation::with_rep(from),
                 &raw mut value,
-                std::ptr::null_mut::<isize>(),
+                ptr::null_mut(),
             )
         {
             match multi_2::<
-                ChangeOpKind,
-                RegisterRepresentation,
-                RegisterRepresentation,
+                _,
+                _,
+                _,
                 MultiSwitch<RegisterRepresentation>,
                 { MultiSwitchIntegral::<ChangeOpKind, 16>::MAX_VALUE },
                 MultiSwitchIntegral<ChangeOpKind, 16>,
             >(kind, from, to)
             {
                 139 => {
-                    return V::<Untagged>::from_v::<Word64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -3702,38 +3770,32 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
                 138 => {
-                    return V::<Untagged>::from_v::<Word64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            value as u32 as usize,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        value as u32 as usize,
+                    ));
                 }
                 269 => {
-                    return V::<Untagged>::from_v::<Float32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            boxed_float::Float32::from_bits(value as u32),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        Float32::from_bits(value as u32),
+                    ));
                 }
                 413 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            boxed_float::Float64::from_bits(value),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_2(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        Float64::from_bits(value),
+                    ));
                 }
                 390 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -3742,8 +3804,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
                 406 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -3752,8 +3820,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
                 391 => {
-                    return V::<Untagged>::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -3762,68 +3836,62 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
                 28 => {
-                    return V::<Untagged>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            value as u32,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        value as u32,
+                    ));
                 }
                 _ => {}
             }
         }
-        let mut value = boxed_float::Float32::new();
+        let mut value = Float32::new();
         if eq(from.base, RegisterRepresentation::float32().base)
-            && (*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float32_constant_float32(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float64().base) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        boxed_float::Float32::get_scalar(&raw const value) as f64,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    Float32::get_scalar(&raw const value) as f64,
+                ));
             }
             if matches!(kind, ChangeOpKind::Bitcast) && eq(to.base, WordRepresentation::word32().base.base) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        value.get_bits(),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    value.get_bits(),
+                ));
             }
         }
-        let mut value = boxed_float::Float64::new();
+        let mut value = Float64::new();
         if eq(from.base, RegisterRepresentation::float64().base)
-            && (*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float64_constant_float64(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float32().base) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        double_to_float32_no_inline(boxed_float::Float64::get_scalar(&raw const value)),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    double_to_float32_no_inline(Float64::get_scalar(&raw const value)),
+                ));
             }
             if matches!(kind, ChangeOpKind::Bitcast) && eq(to.base, WordRepresentation::word64().base.base) {
-                return V::from_v::<Word64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        bit_cast::<boxed_float::Float64, usize>(&raw const value),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    bit_cast::<usize, _>(&raw const value),
+                ));
             }
             if matches!(kind, ChangeOpKind::SignedFloatTruncateOverflowToMin) {
-                let truncated: f64 = rt::math::trunc(boxed_float::Float64::get_scalar(&raw const value));
+                let truncated: f64 = rt::math::trunc(Float64::get_scalar(&raw const value));
                 if eq(to.base, WordRepresentation::word64().base.base) {
                     let mut result: isize = isize::MIN;
                     if truncated >= isize::MIN as f64 && truncated <= MAX_DOUBLE_REPRESENTABLE_INT64 {
                         result = rt::f64_to_isize(truncated);
                     }
-                    return V::from_v::<Word64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -3836,55 +3904,51 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     if truncated >= i32::MIN as f64 && truncated <= i32::MAX as f64 {
                         result = rt::f64_to_i32(truncated);
                     }
-                    return V::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            result,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        result,
+                    ));
                 }
             }
             if matches!(kind, ChangeOpKind::JSFloatTruncate) && eq(to.base, WordRepresentation::word32().base.base) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        double_to_int32_no_inline(boxed_float::Float64::get_scalar(&raw const value)),
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    double_to_int32_no_inline(Float64::get_scalar(&raw const value)),
+                ));
             }
             if matches!(kind, ChangeOpKind::ExtractHighHalf) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        (value.get_bits() >> 32) as u32,
-                    ),
-                );
+                // DCHECK_EQ(to, RegisterRepresentation::word32());
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    (value.get_bits() >> 32) as u32,
+                ));
             }
             if matches!(kind, ChangeOpKind::ExtractLowHalf) {
-                return V::from_v::<Word32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        value.get_bits() as u32,
-                    ),
-                );
+                // DCHECK_EQ(to, RegisterRepresentation::word32());
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    value.get_bits() as u32,
+                ));
             }
         }
         let mut value = 0.0f32;
         if eq(from.base, RegisterRepresentation::float32().base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Untagged>(input), &raw mut value)
+            && (*(*this).matcher).match_float32_constant(V::from_v(input), &raw mut value)
         {
             if matches!(kind, ChangeOpKind::FloatConversion) && eq(to.base, RegisterRepresentation::float64().base) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        value as f64,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    value as f64,
+                ));
             }
         }
-        let input_op = (*(*this).matcher).get(V::<AnyOrNone>::from_v::<Untagged>(input));
+        let input_op = (*(*this).matcher).get(V::from_v(input));
         let change_op = Operation::try_cast::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(input_op);
         if !change_op.is_null() {
             if eq((*change_op).from.base, to.base)
@@ -3899,6 +3963,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 V<Untagged>,
                 RegisterRepresentation,
                 RegisterRepresentation,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 input,
@@ -3915,21 +3980,27 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         this: *mut Self,
         hi_word32: V<Word32>,
         lo_word32: V<Word32>,
-    ) -> V<Float64> {
+    ) -> V<index::Float64> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, hi_word32, lo_word32));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, hi_word32, lo_word32));
         }
         let mut lo: u32 = 0;
         let mut hi: u32 = 0;
-        if (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(hi_word32), &raw mut hi)
-            && (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(lo_word32), &raw mut lo)
+        if (*(*this).matcher).match_integral_word32_constant(V::from_v(hi_word32), &raw mut hi)
+            && (*(*this).matcher).match_integral_word32_constant(V::from_v(lo_word32), &raw mut lo)
         {
-            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                (),
+                (),
+                (),
+                (),
+                (),
+            >(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                bit_cast::<usize, f64>(&(((hi as usize) << 32) | lo as usize)),
+                bit_cast::<f64, _>(&(((hi as usize) << 32) | lo as usize)),
             );
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, hi_word32, lo_word32))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_bitcast_word32_pair_to_float64_2::<V<Word32>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, hi_word32, lo_word32))
     }
 
     #[inline]
@@ -3941,15 +4012,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         kind: TaggedBitcastOpKind,
     ) -> V<Any> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_tagged_bitcast_2::<V<Any>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, from, to, kind));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_tagged_bitcast_2::<V<Any>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, from, to, kind));
         }
         // A Tagged -> Untagged -> Tagged sequence can be short-cut.
         // An Untagged -> Tagged -> Untagged sequence however cannot be removed,
         // because the GC might have modified the pointer.
         let input_bitcast = (*(*this).matcher)
-            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(
-                V::<AnyOrNone>::from_v::<Any>(input),
-            );
+            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(V::from_v(input));
         if !input_bitcast.is_null() {
             if eq_register_representation(
                 all_of::new(&raw const (*input_bitcast).to, &raw const from),
@@ -3963,9 +4032,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         // An Untagged -> Smi -> Untagged sequence can be short-cut.
         let input_bitcast = (*(*this).matcher)
-            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(
-                V::<AnyOrNone>::from_v::<Any>(input),
-            );
+            .try_cast::<TaggedBitcastOp, { OperationT::<TaggedBitcastOp>::OPCODE as u8 }>(V::from_v(input));
         if !input_bitcast.is_null()
             && to.base.is_word()
             && (matches!(kind, TaggedBitcastOpKind::Smi) || matches!((*input_bitcast).kind, TaggedBitcastOpKind::Smi))
@@ -3974,90 +4041,71 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 return V::from_op_index(TaggedBitcastOp::input(input_bitcast));
             }
             if eq((*input_bitcast).from.base, RegisterRepresentation::word32().base) {
-                return V::from_v::<Word64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::change_uint32_to_uint64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        ConstOrV::<Word32, u32>::from_op_index(TaggedBitcastOp::input(input_bitcast)),
-                    ),
-                );
-            }
-            return V::from_v::<Word32>(
-                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::truncate_word64_to_word32(
+                // DCHECK_EQ(to, RegisterRepresentation::word64());
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::change_uint32_to_uint64(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                    ConstOrV::<Word64, usize>::from_op_index(TaggedBitcastOp::input(input_bitcast)),
-                ),
-            );
+                    ConstOrV::<Word32, u32>::from_op_index(TaggedBitcastOp::input(input_bitcast)),
+                ));
+            }
+            // DCHECK(input_bitcast->from == RegisterRepresentation::word64() && to == RegisterRepresentation::word32());
+            return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::truncate_word64_to_word32(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                ConstOrV::<Word64, usize>::from_op_index(TaggedBitcastOp::input(input_bitcast)),
+            ));
         }
         // Try to constant-fold tagged_bitcast from Word Constant to Word.
         if to.base.is_word() {
-            let cst = (*(*this).matcher)
-                .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(input));
+            let cst = (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(input));
             if !cst.is_null() {
                 if matches!((*cst).kind, ConstantOpKind::Word32 | ConstantOpKind::Word64) {
                     if eq(to.base, RegisterRepresentation::word64().base) {
-                        return V::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                ConstantOp::integral(cst),
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            ConstantOp::integral(cst),
+                        ));
                     } else {
-                        return V::from_v::<Word32>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                ConstantOp::integral(cst) as u32,
-                            ),
-                        );
+                        // DCHECK_EQ(to, RegisterRepresentation::word32());
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            ConstantOp::integral(cst) as u32,
+                        ));
                     }
                 }
             }
         }
-        let cst = (*(*this).matcher)
-            .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(input));
+        let cst = (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_v(input));
         if !cst.is_null() {
             // Try to constant-fold Word constant -> Tagged (Smi).
             if ConstantOp::is_integral(cst) && eq(to.base, RegisterRepresentation::tagged().base) {
                 // Any Tagged value that has the Smi Tag is a Smi, regardless of its
                 // value, so there is no need to check that {cst} is in Smi range.
                 if has_smi_tag!(ConstantOp::integral(cst) as u32) {
-                    return V::from_v::<Smi>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::smi_constant_3(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            TaggedSmi::with_ptr(ConstantOp::integral(cst)),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::smi_constant_3(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        TaggedSmi::with_ptr(ConstantOp::integral(cst)),
+                    ));
                 }
             }
             // Try to constant-fold Smi -> Untagged.
             if matches!((*cst).kind, ConstantOpKind::Smi) {
                 if eq(to.base, RegisterRepresentation::word32().base) {
-                    return V::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            ConstantOp::smi(cst).base.ptr() as u32,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        ConstantOp::smi(cst).base.ptr() as u32,
+                    ));
                 } else if eq(to.base, RegisterRepresentation::word64().base) {
-                    return V::from_v::<Word64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            ConstantOp::smi(cst).base.ptr(),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        ConstantOp::smi(cst).base.ptr(),
+                    ));
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_tagged_bitcast_2::<V<Any>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, from, to, kind))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_tagged_bitcast_2::<V<Any>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, from, to, kind))
     }
 
     #[inline]
@@ -4068,11 +4116,11 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: FloatRepresentation,
     ) -> V<Float> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_unary_2::<V<Float>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_unary_2::<V<Float>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, kind, rep));
         }
         let mut f32_k = 0.0f32;
         if eq(rep.base.base, FloatRepresentation::float32().base.base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(input), &raw mut f32_k)
+            && (*(*this).matcher).match_float32_constant(V::from_v(input), &raw mut f32_k)
         {
             let result: f32 = match kind {
                 FloatUnaryOpKind::Abs => abs(f32_k),
@@ -4103,26 +4151,23 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 FloatUnaryOpKind::Atan => atan(f32_k as f64) as f32,
                 FloatUnaryOpKind::Atanh => atanh(f32_k as f64) as f32,
             };
+            // DCHECK_IMPLIES(std::isnan(f32_k), std::isnan(result));
             if !isnan(result) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        result,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    result,
+                ));
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        f32::NAN,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    f32::NAN,
+                ));
             }
         } else {
             let mut f64_k = 0.0f64;
             if eq(rep.base.base, FloatRepresentation::float64().base.base)
-                && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(input), &raw mut f64_k)
+                && (*(*this).matcher).match_float64_constant(V::from_v(input), &raw mut f64_k)
             {
                 let result: f64 = match kind {
                     FloatUnaryOpKind::Abs => abs_f64(f64_k),
@@ -4153,9 +4198,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     FloatUnaryOpKind::Atan => atan(f64_k),
                     FloatUnaryOpKind::Atanh => atanh(f64_k),
                 };
+                // DCHECK_IMPLIES(std::isnan(f64_k), std::isnan(result));
                 if !isnan_f64(result) {
-                    return V::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -4164,8 +4216,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
                 if !(*this).ensure_deterministic_nan {
-                    return V::from_v::<Float64>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
+                    return V::from_v(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                            (),
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -4178,6 +4236,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_unary_2::<
                 V<Float>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 input,
@@ -4195,126 +4254,94 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: WordRepresentation,
     ) -> V<Word> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_unary_2::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_unary_2::<V<Word>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, kind, rep));
         }
         if eq(rep.base.base, WordRepresentation::word32().base.base) {
             input = Self::try_remove_word32_to_word64_conversion(this, input);
         }
         let mut w32_k: u32 = 0;
         if eq(rep.base.base, WordRepresentation::word32().base.base)
-            && (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word>(input), &raw mut w32_k)
+            && (*(*this).matcher).match_integral_word32_constant(V::from_v(input), &raw mut w32_k)
         {
             match kind {
                 WordUnaryOpKind::ReverseBytes => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            reverse_bytes_u32(w32_k),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        reverse_bytes_u32(w32_k),
+                    ));
                 }
                 WordUnaryOpKind::CountLeadingZeros => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            count_leading_zeros_u32(w32_k),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        count_leading_zeros_u32(w32_k),
+                    ));
                 }
                 WordUnaryOpKind::CountTrailingZeros => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            count_trailing_zeros_u32(w32_k),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        count_trailing_zeros_u32(w32_k),
+                    ));
                 }
                 WordUnaryOpKind::PopCount => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            count_population_u32(w32_k),
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        count_population_u32(w32_k),
+                    ));
                 }
                 WordUnaryOpKind::SignExtend8 => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            w32_k as i8 as i32,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        w32_k as i8 as i32,
+                    ));
                 }
                 WordUnaryOpKind::SignExtend16 => {
-                    return V::<Word>::from_v::<Word32>(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            w32_k as i16 as i32,
-                        ),
-                    );
+                    return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        w32_k as i16 as i32,
+                    ));
                 }
             }
         } else {
             let mut w64_k: usize = 0;
             if eq(rep.base.base, WordRepresentation::word64().base.base)
-                && (*(*this).matcher).match_integral_word64_constant(V::<Any>::from_v::<Word>(input), &raw mut w64_k)
+                && (*(*this).matcher).match_integral_word64_constant(V::from_v(input), &raw mut w64_k)
             {
                 match kind {
                     WordUnaryOpKind::ReverseBytes => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                reverse_bytes_usize(w64_k),
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            reverse_bytes_usize(w64_k),
+                        ));
                     }
                     WordUnaryOpKind::CountLeadingZeros => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                count_leading_zeros_usize(w64_k) as usize,
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            count_leading_zeros_usize(w64_k) as usize,
+                        ));
                     }
                     WordUnaryOpKind::CountTrailingZeros => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                count_trailing_zeros(w64_k) as usize,
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            count_trailing_zeros(w64_k) as usize,
+                        ));
                     }
                     WordUnaryOpKind::PopCount => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                count_population_usize(w64_k) as usize,
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            count_population_usize(w64_k) as usize,
+                        ));
                     }
                     WordUnaryOpKind::SignExtend8 => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
+                        return V::from_v(
+                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
@@ -4323,8 +4350,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         );
                     }
                     WordUnaryOpKind::SignExtend16 => {
-                        return V::<Word>::from_v::<Word64>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
+                        return V::from_v(
+                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
@@ -4338,6 +4365,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_unary_2::<
                 V<Word>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 input,
@@ -4348,7 +4376,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
     }
 
     #[inline]
-    pub unsafe fn reduce_float_binop_2(
+    pub unsafe fn reduce_float_binop(
         this: *mut Self,
         lhs: V<Float>,
         rhs: V<Float>,
@@ -4356,22 +4384,22 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: FloatRepresentation,
     ) -> V<Float> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_binop_2::<V<Float>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, lhs, rhs, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_binop_2::<V<Float>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, lhs, rhs, kind, rep));
         }
         // Place constant on the right for commutative operators.
         if FloatBinopOp::is_commutative(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(lhs))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(rhs))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(lhs))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(rhs))
             && !(*this).ensure_deterministic_nan
         {
-            return Self::reduce_float_binop_2(this, rhs, lhs, kind, rep);
+            return Self::reduce_float_binop(this, rhs, lhs, kind, rep);
         }
         // constant folding
         let mut _1 = 0.0f32;
         let mut _2 = 0.0f32;
         if eq(rep.base.base, FloatRepresentation::float32().base.base)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(lhs), &raw mut _1)
-            && (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(rhs), &raw mut _2)
+            && (*(*this).matcher).match_float32_constant(V::from_v(lhs), &raw mut _1)
+            && (*(*this).matcher).match_float32_constant(V::from_v(rhs), &raw mut _2)
         {
             let result: f32 = match kind {
                 FloatBinopOpKind::Add => _1 + _2,
@@ -4384,28 +4412,25 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 FloatBinopOpKind::Atan2 => atan2(_1 as f64, _2 as f64) as f32,
                 FloatBinopOpKind::Mod => unreachable!(),
             };
+            // DCHECK_IMPLIES(std::isnan(k1) || std::isnan(k2), std::isnan(result));
             if !isnan(result) {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        result,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    result,
+                ));
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        f32::NAN,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    f32::NAN,
+                ));
             }
         }
         let mut _1 = 0.0f64;
         let mut _2 = 0.0f64;
         if eq(rep.base.base, FloatRepresentation::float64().base.base)
-            && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(lhs), &raw mut _1)
-            && (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(rhs), &raw mut _2)
+            && (*(*this).matcher).match_float64_constant(V::from_v(lhs), &raw mut _1)
+            && (*(*this).matcher).match_float64_constant(V::from_v(rhs), &raw mut _2)
         {
             let result: f64 = match kind {
                 FloatBinopOpKind::Add => _1 + _2,
@@ -4418,21 +4443,31 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 FloatBinopOpKind::Power => pow(_1, _2),
                 FloatBinopOpKind::Atan2 => atan2(_1, _2),
             };
+            // DCHECK_IMPLIES(std::isnan(k1) || std::isnan(k2), std::isnan(result) || (kind == Kind::Power && k2 == 0) /*
+            //     Special case: NaN^0 == 1 */);
             if !isnan_f64(result) {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        result,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    result,
+                ));
             }
             if !(*this).ensure_deterministic_nan {
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        f64::NAN,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    f64::NAN,
+                ));
             }
         }
         // All NaN folding is disabled for Wasm; architectures disagree on which
@@ -4443,49 +4478,51 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         if !(*this).ensure_deterministic_nan {
             // NaN <op> rhs  =>  NaN (except for Kind::Power).
             // lhs <op> NaN  =>  NaN.
-            let mut nan = boxed_float::Float32::new();
-            if ((*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Float>(lhs), &raw mut nan)
-                && boxed_float::Float32::is_nan(&raw const nan)
+            let mut nan = Float32::new();
+            if ((*(*this).matcher).match_float32_constant_float32(V::from_v(lhs), &raw mut nan)
+                && Float32::is_nan(&raw const nan)
                 && !matches!(kind, FloatBinopOpKind::Power))
-                || ((*(*this).matcher).match_float32_constant_float32(V::<Any>::from_v::<Float>(rhs), &raw mut nan)
-                    && boxed_float::Float32::is_nan(&raw const nan))
+                || ((*(*this).matcher).match_float32_constant_float32(V::from_v(rhs), &raw mut nan)
+                    && Float32::is_nan(&raw const nan))
             {
                 // Return a quiet NaN since Wasm operations could have signalling NaN as
                 // input but not as output.
-                return V::from_v::<Float32>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        f32::NAN,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float32_constant_f32_2(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    f32::NAN,
+                ));
             }
             // Same for float64.
-            let mut nan = boxed_float::Float64::new();
-            if ((*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Float>(lhs), &raw mut nan)
-                && boxed_float::Float64::is_nan(&raw const nan)
+            let mut nan = Float64::new();
+            if ((*(*this).matcher).match_float64_constant_float64(V::from_v(lhs), &raw mut nan)
+                && Float64::is_nan(&raw const nan)
                 && !matches!(kind, FloatBinopOpKind::Power))
-                || ((*(*this).matcher).match_float64_constant_float64(V::<Any>::from_v::<Float>(rhs), &raw mut nan)
-                    && boxed_float::Float64::is_nan(&raw const nan))
+                || ((*(*this).matcher).match_float64_constant_float64(V::from_v(rhs), &raw mut nan)
+                    && Float64::is_nan(&raw const nan))
             {
                 // Return a quiet NaN since Wasm operations could have signalling NaN as
                 // input but not as output.
-                return V::from_v::<Float64>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        f64::NAN,
-                    ),
-                );
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float64_constant_f64::<
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    f64::NAN,
+                ));
             }
         }
-        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Float>(rhs)) {
+        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(rhs)) {
             if matches!(kind, FloatBinopOpKind::Mul) {
                 // lhs * 1  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 1.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 1.0) {
                     return lhs;
                 }
                 // lhs * 2  =>  lhs + lhs
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 2.0) {
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_add(
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 2.0) {
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_add_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         lhs,
                         lhs,
@@ -4495,9 +4532,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 // lhs * -1  =>  -lhs
                 // Note: float_negate does not set the quiet bit so we cannot use this if
                 // signalling nans can happen.
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -1.0)
-                {
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate(
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -1.0) {
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         lhs,
                         rep,
@@ -4506,15 +4542,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
             if matches!(kind, FloatBinopOpKind::Div) {
                 // lhs / 1  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 1.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 1.0) {
                     return lhs;
                 }
                 // lhs / -1  =>  -lhs
                 // Note: float_negate does not set the quiet bit so we cannot use this if
                 // signalling nans can happen.
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -1.0)
-                {
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate(
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -1.0) {
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         lhs,
                         rep,
@@ -4526,7 +4561,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 // x / k  =>  x * (1 / k)
                 if eq(rep.base.base, FloatRepresentation::float32().base.base) {
                     let mut k = 0.0f32;
-                    if (*(*this).matcher).match_float32_constant(V::<Any>::from_v::<Float>(rhs), &raw mut k)
+                    if (*(*this).matcher).match_float32_constant(V::from_v(rhs), &raw mut k)
                         && isnormal(k)
                         && k != 0.0
                         && isfinite(k)
@@ -4534,13 +4569,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     {
                         let recip: f32 = 1.0 / k;
                         if isnormal(recip) {
-                            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul(
+                            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul_2(
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
                                 lhs,
-                                V::<Float>::from_op_index(
-                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(
+                                V::from_op_index(
+                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(
                                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                             AssemblerMachineOptimizationReducer,
                                         >(
@@ -4555,8 +4590,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         }
                     }
                 } else {
+                    // DCHECK_EQ(rep, FloatRepresentation::Float64());
                     let mut k = 0.0f64;
-                    if (*(*this).matcher).match_float64_constant(V::<Any>::from_v::<Float>(rhs), &raw mut k)
+                    if (*(*this).matcher).match_float64_constant(V::from_v(rhs), &raw mut k)
                         && isnormal_f64(k)
                         && k != 0.0
                         && isfinite_f64(k)
@@ -4564,13 +4600,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     {
                         let recip: f64 = 1.0 / k;
                         if isnormal_f64(recip) {
-                            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul(
+                            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul_2(
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
                                 lhs,
-                                V::<Float>::from_op_index(
-                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(
+                                V::from_op_index(
+                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(
                                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                             AssemblerMachineOptimizationReducer,
                                         >(
@@ -4588,9 +4624,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
             if matches!(kind, FloatBinopOpKind::Mod) {
                 // x % 0  =>  NaN
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0) {
                     return V::from_op_index(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -4602,24 +4638,23 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
             if matches!(kind, FloatBinopOpKind::Sub) {
                 // lhs - +0.0  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0) {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0) {
                     return lhs;
                 }
             }
             if matches!(kind, FloatBinopOpKind::Add) {
                 // lhs + -0.0  =>  lhs
-                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -0.0)
-                {
+                if !SIGNALLING_NAN_POSSIBLE && (*(*this).matcher).match_float_f64(V::from_v(rhs), -0.0) {
                     return lhs;
                 }
             }
             if matches!(kind, FloatBinopOpKind::Power) {
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.0)
-                    || (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), -0.0)
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.0)
+                    || (*(*this).matcher).match_float_f64(V::from_v(rhs), -0.0)
                 {
                     // lhs ** 0  ==>  1
                     return V::from_op_index(
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
@@ -4628,16 +4663,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         ),
                     );
                 }
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 2.0) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 2.0) {
                     // lhs ** 2  ==>  lhs * lhs
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul(
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_mul_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         lhs,
                         lhs,
                         rep,
                     );
                 }
-                if (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(rhs), 0.5) {
+                if (*(*this).matcher).match_float_f64(V::from_v(rhs), 0.5) {
                     // lhs ** 0.5  ==>  sqrt(lhs)
                     // (unless if lhs is -infinity)
                     let result = VariableReducer::<
@@ -4650,57 +4685,25 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                     {
                         let mut state = rt::room!(ControlFlowHelperIfStateMachineOptimizationReducerGraphVisitor);
-                        let mut iteration: i32 = 0;
-                        let mut bound = false as i32;
-                        while iteration < 3 {
-                            if iteration == 2 {
-                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_end_if(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerMachineOptimizationReducer,
-                                    >(this)),
-                                    &raw mut state,
-                                );
-                            } else if iteration == 0
-                                && {
-                                    bound = AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), ConditionWithHint::new_op_index(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_less_than_or_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), lhs.base, AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), -f64::INFINITY, rep), rep.base), BranchHint::False), &raw mut state) as i32;
-                                    bound
-                                } != 0
-                            {
-                                VariableReducer::<
-                                    MachineOptimizationReducer<
-                                        EmitProjectionReducer<
-                                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor,
-                                        >,
-                                    >,
-                                >::set_variable::<AssemblerMachineOptimizationReducer>(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerMachineOptimizationReducer,
-                                    >(this)),
-                                    result,
-                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerMachineOptimizationReducer,
-                                        >(
-                                            this
-                                        )),
-                                        f64::INFINITY,
-                                        rep,
-                                    ),
-                                );
-                            } else if iteration == 1
-                                && {
-                                    bound = AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_bind_else(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), &raw mut state) as i32;
-                                    bound
-                                } != 0
-                            {
-                                VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>::set_variable::<AssemblerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_sqrt(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), lhs, V::<Float>::from_op_index(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), 0.0, rep)), rep), rep).base);
-                            }
-                            if bound != 0 {
-                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), &raw mut state);
-                            }
-                            bound = false as i32;
-                            iteration += 1;
+                        if AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), ConditionWithHint::new_op_index(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_less_than_or_equal(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), lhs.base, AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_by_pointer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), -f64::INFINITY, rep), rep.base), BranchHint::False), &raw mut state) {
+                            VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>::set_variable::<AssemblerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), f64::INFINITY, rep));
+                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), &raw mut state);
                         }
+                        if AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_bind_else(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            &raw mut state,
+                        ) {
+                            VariableReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>::set_variable::<AssemblerMachineOptimizationReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), result, AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_sqrt_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_add_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), lhs, V::from_op_index(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_constant_2(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), 0.0, rep)), rep), rep).base);
+                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), &raw mut state);
+                        }
+                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::control_flow_helper_end_if(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            &raw mut state,
+                        );
                     }
                     return V::from_op_index(VariableReducer::<
                         MachineOptimizationReducer<
@@ -4715,25 +4718,25 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         if !SIGNALLING_NAN_POSSIBLE
             && matches!(kind, FloatBinopOpKind::Sub)
-            && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(lhs), -0.0)
+            && (*(*this).matcher).match_float_f64(V::from_v(lhs), -0.0)
         {
             // -0.0 - round_down(-0.0 - y) => round_up(y)
             let mut a = V::<Float>::new();
             let mut b = V::<Float>::new();
             let mut c = V::<Float>::new();
             if FloatUnaryOp::is_supported(FloatUnaryOpKind::RoundUp, rep)
-                && (*(*this).matcher).match_float_round_down(V::<Any>::from_v::<Float>(rhs), &raw mut a, rep)
-                && (*(*this).matcher).match_float_sub(V::<Any>::from_v::<Float>(a), &raw mut b, &raw mut c, rep)
-                && (*(*this).matcher).match_float_f64(V::<Any>::from_v::<Float>(b), -0.0)
+                && (*(*this).matcher).match_float_round_down(V::from_v(rhs), &raw mut a, rep)
+                && (*(*this).matcher).match_float_sub(V::from_v(a), &raw mut b, &raw mut c, rep)
+                && (*(*this).matcher).match_float_f64(V::from_v(b), -0.0)
             {
-                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_round_up(
+                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_round_up_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                     c,
                     rep,
                 );
             }
             // -0.0 - rhs  =>  -rhs
-            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate(
+            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::float_negate_2(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                 rhs,
                 rep,
@@ -4742,6 +4745,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_float_binop_2::<
                 V<Float>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 lhs,
@@ -4761,8 +4765,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: WordRepresentation,
     ) -> V<Word> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_binop_3::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_binop_3::<V<Word>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
         }
+        // DCHECK_EQ(rep, any_of(WordRepresentation::word32(), WordRepresentation::word64()));
         let is_64 = eq(rep.base.base, WordRepresentation::word64().base.base);
         if !is_64 {
             left = Self::try_remove_word32_to_word64_conversion(this, left);
@@ -4770,25 +4775,22 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         // Place constant on the right for commutative operators.
         if WordBinopOp::is_commutative_with_kind(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(left))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
         {
             return Self::reduce_word_binop_2(this, right, left, kind, rep);
         }
         // constant folding
         let mut _1: usize = 0;
         let mut _2: usize = 0;
-        if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(left),
-            rep,
-            &raw mut _1,
-            std::ptr::null_mut::<isize>(),
-        ) && (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(right),
-            rep,
-            &raw mut _2,
-            std::ptr::null_mut::<isize>(),
-        ) {
+        if (*(*this).matcher).match_integral_word_constant_usize(V::from_v(left), rep, &raw mut _1, ptr::null_mut())
+            && (*(*this).matcher).match_integral_word_constant_usize(
+                V::from_v(right),
+                rep,
+                &raw mut _2,
+                ptr::null_mut(),
+            )
+        {
             match kind {
                 WordBinopOpKind::Add => {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
@@ -4916,48 +4918,44 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     if OptionalBitfieldCheck_2::to_bool(&raw const combined_bitfield) {
                         let mut source = (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).source;
                         if (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).truncate_from_64_bit {
-                            source = V::<Word>::from_v::<Word32>(
+                            source = V::<Word>::from_v(
                                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::truncate_word64_to_word32(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
                                     >(this)),
-                                    ConstOrV::<Word64, usize>::from_v(V::<Word64>::cast::<Word>(source)),
+                                    ConstOrV::<Word64, usize>::from_v(V::cast(source)),
                                 ),
                             );
                         }
-                        return V::from_v::<Word32>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_equal(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                ConstOrV::<Word32, u32>::from_v(
-                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_bitwise_and(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerMachineOptimizationReducer,
-                                        >(
-                                            this
-                                        )),
-                                        ConstOrV::<Word32, u32>::from_v(V::<Word32>::cast::<Word>(source)),
-                                        ConstOrV::<Word32, u32>::new(
-                                            (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).mask,
-                                        ),
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_equal(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            ConstOrV::<Word32, u32>::from_v(
+                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_bitwise_and(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                        AssemblerMachineOptimizationReducer,
+                                    >(this)),
+                                    ConstOrV::<Word32, u32>::from_v(V::cast(source)),
+                                    ConstOrV::new(
+                                        (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).mask,
                                     ),
                                 ),
-                                ConstOrV::<Word32, u32>::new(
-                                    (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).masked_value,
-                                ),
                             ),
-                        );
+                            ConstOrV::new(
+                                (*OptionalBitfieldCheck_2::arrow_mut(&raw mut combined_bitfield)).masked_value,
+                            ),
+                        ));
                     }
                 }
             }
         }
         let mut right_value: usize = 0;
         if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(right),
+            V::from_v(right),
             rep,
             &raw mut right_value,
-            std::ptr::null_mut::<isize>(),
+            ptr::null_mut(),
         ) {
             // TODO(jkummerow): computing {right_value_signed} could probably be
             // handled by the 4th argument to {match_integral_word_constant}.
@@ -4966,15 +4964,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let mut a = V::<Word>::new();
             let mut _1 = V::<Word>::new();
             if WordBinopOp::is_associative(kind)
-                && OperationMatcher::match_word_binop::<ValueMatchWord>(
+                && OperationMatcher::match_word_binop(
                     (*this).matcher,
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     ValueMatchWord::new(&raw mut a),
                     ValueMatchWord::new(&raw mut _1),
-                    OptionMatch::<WordBinopOpKind>::from_value(kind),
-                    OptionMatch::<WordRepresentation>::from_value(rep),
+                    OptionMatch::from_value(kind),
+                    OptionMatch::from_value(rep),
                 )
-                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(_1))
+                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(_1))
             {
                 let mut _2 = right;
                 // This optimization allows to do constant folding of `k1` and `k2`.
@@ -4983,7 +4981,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 // increase register pressure because it extends the lifetime of `a`.
                 // Therefore we do the optimization only when `left = (a <op k1)` has no
                 // other uses.
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Word>(left))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(left))).saturated_use_count.is(0) {
                     return Self::reduce_word_binop_2(
                         this,
                         a,
@@ -5023,15 +5021,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     }
                     // left ^ 1  =>  left == 0  if left is 0 or 1
                     if right_value == 1 && Self::is_bit(this, left) {
-                        return V::from_v::<Word32>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_equal(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                ConstOrV::<Word32, u32>::from_v(V::<Word32>::cast::<Word>(left)),
-                                ConstOrV::<Word32, u32>::new(0),
-                            ),
-                        );
+                        return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_equal(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            ConstOrV::<Word32, u32>::from_v(V::cast(left)),
+                            ConstOrV::new(0),
+                        ));
                     }
                     // (x ^ -1) ^ -1  =>  x
                     let mut x = V::<Word>::new();
@@ -5040,12 +5036,12 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     if right_value_signed == -1
                         && OperationMatcher::match_bitwise_xor(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
                         )
-                        && (*(*this).matcher).match_integral_word_constant(V::<Any>::from_v::<Word>(y), rep, &raw mut k)
+                        && (*(*this).matcher).match_integral_word_constant(V::from_v(y), rep, &raw mut k)
                         && k == -1
                     {
                         return x;
@@ -5066,17 +5062,17 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     let mut y = V::<Word>::new();
                     let mut _1: usize = 0;
                     let mut _2 = right_value;
-                    if OperationMatcher::match_bitwise_and::<Word, ValueMatchWord>(
+                    if OperationMatcher::match_bitwise_and::<_, ValueMatchWord>(
                         (*this).matcher,
-                        V::<Any>::from_v::<Word>(left),
+                        V::from_v(left),
                         &raw mut x,
                         &raw mut y,
                         rep,
                     ) && (*(*this).matcher).match_integral_word_constant_usize(
-                        V::<Any>::from_v::<Word>(y),
+                        V::from_v(y),
                         rep,
                         &raw mut _1,
-                        std::ptr::null_mut::<isize>(),
+                        ptr::null_mut(),
                     ) && (_1 | _2) == rep.max_unsigned_value()
                     {
                         return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_bitwise_or(
@@ -5128,7 +5124,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                 this,
                             )),
                             left,
-                            ConstOrV::<Word32, u32>::new(which_power_of_two(right_value) as u32),
+                            ConstOrV::new(which_power_of_two(right_value) as u32),
                             rep,
                         );
                     }
@@ -5144,20 +5140,20 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     }
                     if right_value == 1 {
                         // (x + x) & 1  =>  0
-                        let left_ignore_extensions: V<Word> = if Self::is_word32_converted_to_word64(
-                            this,
-                            V::<Any>::from_v::<Word>(left),
-                            std::ptr::null_mut::<optional<bool>>(),
-                        ) {
-                            V::<Word>::from_v::<Word32>(Self::undo_word32_to_word64_conversion(this, left))
-                        } else {
-                            left
-                        };
+                        let left_ignore_extensions: V<Word> =
+                            if Self::is_word32_converted_to_word64(this, V::from_v(left), ptr::null_mut()) {
+                                V::<Word>::from_v(Self::undo_word32_to_word64_conversion::<
+                                    AssemblerMachineOptimizationReducer,
+                                    List1GraphEmitter,
+                                >(this, left))
+                            } else {
+                                left
+                            };
                         let mut a = V::<Word>::new();
                         let mut b = V::<Word>::new();
-                        if OperationMatcher::match_word_add::<Word, ValueMatchWord>(
+                        if OperationMatcher::match_word_add::<_, ValueMatchWord>(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left_ignore_extensions),
+                            V::from_v(left_ignore_extensions),
                             &raw mut a,
                             &raw mut b,
                             WordRepresentation::word32(),
@@ -5176,7 +5172,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             return left;
                         }
                         // HeapObject & 1 => 1  ("& 1" is a Smi-check)
-                        if Self::try_match_heap_object(this, V::<Any>::from_v::<Word>(left), 0) {
+                        if Self::try_match_heap_object(this, V::from_v(left), 0) {
                             return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
@@ -5214,18 +5210,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         let mut l: i32 = 0;
                         //   (x << L) & (-1 << K)
                         // => x << L               iff L >= K
-                        if (*(*this).matcher).match_constant_left_shift(
-                            V::<Any>::from_v::<Word>(left),
-                            &raw mut x,
-                            rep,
-                            &raw mut l,
-                        ) && l >= k_2
+                        if (*(*this).matcher).match_constant_left_shift(V::from_v(left), &raw mut x, rep, &raw mut l)
+                            && l >= k_2
                         {
                             return left;
                         }
-                        if OperationMatcher::match_word_add::<Word, ValueMatchWord>(
+                        if OperationMatcher::match_word_add::<_, ValueMatchWord>(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
@@ -5234,10 +5226,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             //    (x              + (M << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (M << K)
                             if (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_add(
@@ -5274,15 +5266,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             let mut y2 = V::<Word>::new();
                             if OperationMatcher::match_word_mul(
                                 (*this).matcher,
-                                V::<Any>::from_v::<Word>(x),
+                                V::from_v(x),
                                 &raw mut x1,
                                 &raw mut x2,
                                 rep,
                             ) && (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(x2),
+                                V::from_v(x2),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_add(
@@ -5308,15 +5300,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             // => (x & (-1 << K)) + y1 * (M << K)
                             if OperationMatcher::match_word_mul(
                                 (*this).matcher,
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 &raw mut y1,
                                 &raw mut y2,
                                 rep,
                             ) && (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y2),
+                                V::from_v(y2),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_add(
@@ -5340,12 +5332,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             //   ((x1 << K) + y) & (-1 << K)
                             // => (x1 << K) + (y & (-1 << K))
                             let mut k2: i32 = 0;
-                            if (*(*this).matcher).match_constant_left_shift(
-                                V::<Any>::from_v::<Word>(x),
-                                &raw mut x1,
-                                rep,
-                                &raw mut k2,
-                            ) && k2 == k_2
+                            if (*(*this).matcher).match_constant_left_shift(V::from_v(x), &raw mut x1, rep, &raw mut k2)
+                                && k2 == k_2
                             {
                                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_add(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -5368,12 +5356,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             // Same as above with swapped order:
                             //    (x +              (y1 << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (y1 << K)
-                            if (*(*this).matcher).match_constant_left_shift(
-                                V::<Any>::from_v::<Word>(y),
-                                &raw mut y1,
-                                rep,
-                                &raw mut k2,
-                            ) && k2 == k_2
+                            if (*(*this).matcher).match_constant_left_shift(V::from_v(y), &raw mut y1, rep, &raw mut k2)
+                                && k2 == k_2
                             {
                                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_add(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
@@ -5395,7 +5379,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             }
                         } else if OperationMatcher::match_word_mul(
                             (*this).matcher,
-                            V::<Any>::from_v::<Word>(left),
+                            V::from_v(left),
                             &raw mut x,
                             &raw mut y,
                             rep,
@@ -5403,10 +5387,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             // (x * (M << K)) & (-1 << K) => x * (M << K)
                             let mut l: usize = 0; // L == (M << K) iff (L & mask) == L.
                             if (*(*this).matcher).match_integral_word_constant_usize(
-                                V::<Any>::from_v::<Word>(y),
+                                V::from_v(y),
                                 rep,
                                 &raw mut l,
-                                std::ptr::null_mut::<isize>(),
+                                ptr::null_mut(),
                             ) && (l & mask) == l
                             {
                                 return left;
@@ -5422,6 +5406,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         (),
                         (),
                         (),
+                        (),
                     >(this, left, right_value_signed, rep);
                 }
                 WordBinopOpKind::UnsignedDiv => {
@@ -5432,16 +5417,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         (),
                         (),
                         (),
+                        (),
                     >(this, left, right_value, rep);
                 }
                 WordBinopOpKind::SignedMod => {
                     // left % 0  =>  0
                     // left % 1  =>  0
                     // left % -1  =>  0
-                    if eq_4::<isize, i32>(
-                        right_value_signed,
-                        any_of::<tuple<*const i32, *const i32, *const i32>>::new(&0, &1, &-1),
-                    ) {
+                    if eq_4(right_value_signed, any_of::<tuple<*const i32, *const i32, *const i32>>::new(&0, &1, &-1)) {
                         return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
@@ -5473,10 +5456,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
                                 left,
-                                ConstOrV::<Word32, u32>::new(bits.wrapping_sub(1)),
+                                ConstOrV::new(bits.wrapping_sub(1)),
                                 rep,
                             ),
-                            ConstOrV::<Word32, u32>::new(bits.wrapping_sub(n)),
+                            ConstOrV::new(bits.wrapping_sub(n)),
                             rep,
                         );
                         return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_sub(
@@ -5591,13 +5574,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let mut y = V::<Word>::new();
             let mut zero = V::<Word>::new();
             // (0 - x) + y => y - x
-            if OperationMatcher::match_word_sub::<Word, ValueMatchWord>(
+            if OperationMatcher::match_word_sub::<_, ValueMatchWord>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
                 &raw mut zero,
                 &raw mut x,
                 rep,
-            ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(zero))
+            ) && (*(*this).matcher).match_zero(V::from_v(zero))
             {
                 y = right;
                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_sub(
@@ -5608,13 +5591,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 );
             }
             // x + (0 - y) => x - y
-            if OperationMatcher::match_word_sub::<Word, ValueMatchWord>(
+            if OperationMatcher::match_word_sub::<_, ValueMatchWord>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(right),
+                V::from_v(right),
                 &raw mut zero,
                 &raw mut y,
                 rep,
-            ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(zero))
+            ) && (*(*this).matcher).match_zero(V::from_v(zero))
             {
                 x = left;
                 return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_sub(
@@ -5627,8 +5610,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         // 0 / right  =>  0
         // 0 % right  =>  0
-        if (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(left))
-            && eq_3::<WordBinopOpKind>(
+        if (*(*this).matcher).match_zero(V::from_v(left))
+            && eq_3(
                 kind,
                 AnyOfWordBinopOpKind::new(
                     &WordBinopOpKind::SignedDiv,
@@ -5677,12 +5660,12 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                 rt::base_after::<AssemblerData, _, _>(
                                     Self::asm::<AssemblerMachineOptimizationReducer>(this),
                                 ),
-                                V::<Any>::from_v::<Word>(left),
-                                V::<Any>::from_v::<Word>(zero),
+                                V::from_v(left),
+                                V::from_v(zero),
                                 rep.base,
                             ),
                         ),
-                        ConstOrV::<Word32, u32>::new(0),
+                        ConstOrV::new(0),
                     );
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::zero_extend_word32_to_rep(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -5696,15 +5679,17 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 | WordBinopOpKind::UnsignedMulOverflownBits => {}
             }
         }
-        let mut ror = Self::try_reduce_to_ror::<AssemblerMachineOptimizationReducer, List1GraphEmitter, (), (), (), ()>(
-            this, left, right, kind, rep,
-        );
+        let mut ror =
+            Self::try_reduce_to_ror::<AssemblerMachineOptimizationReducer, List1GraphEmitter, (), (), (), (), ()>(
+                this, left, right, kind, rep,
+            );
         if ror.to_bool() {
-            return *optional::<V<Word>>::deref_mut(&raw mut ror);
+            return *optional::deref_mut(&raw mut ror);
         }
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word_binop_3::<
                 V<Word>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 left,
@@ -5724,11 +5709,11 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: WordRepresentation,
     ) -> V<Tuple<Word, Word32>> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_overflow_checked_binop_2::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_overflow_checked_binop_2::<V<Word>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
         }
         if OverflowCheckedBinopOp::is_commutative(kind)
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(left))
-            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word>(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+            && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
         {
             return Self::reduce_overflow_checked_binop_2(this, right, left, kind, rep);
         }
@@ -5740,8 +5725,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         if eq(rep.base.base, WordRepresentation::word32().base.base) {
             let mut _1: i32 = 0;
             let mut _2: i32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word>(left), &raw mut _1)
-                && (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word>(right), &raw mut _2)
+            if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(left), &raw mut _1)
+                && (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut _2)
             {
                 let mut res: i32 = 0;
                 let overflow: bool = match kind {
@@ -5749,29 +5734,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     OverflowCheckedBinopOpKind::SignedMul => signed_mul_overflow32(_1, _2, &raw mut res),
                     OverflowCheckedBinopOpKind::SignedSub => signed_sub_overflow32(_1, _2, &raw mut res),
                 };
-                return V::from_v::<Word32Pair>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word32>(
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            res,
-                        ),
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            overflow as i32,
-                        ),
+                        res,
                     ),
-                );
+                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        overflow as i32,
+                    ),
+                ));
             }
         } else {
+            // DCHECK_EQ(rep, WordRepresentation::word64());
             let mut _1: isize = 0;
             let mut _2: isize = 0;
-            if (*(*this).matcher).match_integral_word64_constant_isize(V::<Any>::from_v::<Word>(left), &raw mut _1)
-                && (*(*this).matcher).match_integral_word64_constant_isize(V::<Any>::from_v::<Word>(right), &raw mut _2)
+            if (*(*this).matcher).match_integral_word64_constant_isize(V::from_v(left), &raw mut _1)
+                && (*(*this).matcher).match_integral_word64_constant_isize(V::from_v(right), &raw mut _2)
             {
                 let mut res: isize = 0;
                 let overflow: bool = match kind {
@@ -5779,36 +5759,30 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     OverflowCheckedBinopOpKind::SignedMul => signed_mul_overflow64(_1, _2, &raw mut res),
                     OverflowCheckedBinopOpKind::SignedSub => signed_sub_overflow64(_1, _2, &raw mut res),
                 };
-                return V::from_v::<Tuple<Word64, Word32>>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word64>(
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            res,
-                        ),
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            overflow as i32,
-                        ),
+                        res,
                     ),
-                );
+                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                        overflow as i32,
+                    ),
+                ));
             }
         }
         // left + 0  =>  (left, false)
         // left - 0  =>  (left, false)
-        if utils::eq::<OverflowCheckedBinopOpKind>(
+        if utils::eq(
             kind,
             any_of::<tuple_2_2<*const OverflowCheckedBinopOpKind, *const OverflowCheckedBinopOpKind>>::new(
                 &OverflowCheckedBinopOpKind::SignedAdd,
                 &OverflowCheckedBinopOpKind::SignedSub,
             ),
-        ) && (*(*this).matcher).match_zero(V::<Any>::from_v::<Word>(right))
+        ) && (*(*this).matcher).match_zero(V::from_v(right))
         {
-            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word>(
+            return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                 left,
                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
@@ -5819,10 +5793,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         if matches!(kind, OverflowCheckedBinopOpKind::SignedMul) {
             let mut k: isize = 0;
-            if (*(*this).matcher).match_integral_word_constant(V::<Any>::from_v::<Word>(right), rep, &raw mut k) {
+            if (*(*this).matcher).match_integral_word_constant(V::from_v(right), rep, &raw mut k) {
                 // left * 0  =>  (0, false)
                 if k == 0 {
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word>(
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
@@ -5841,7 +5815,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
                 // left * 1  =>  (left, false)
                 if k == 1 {
-                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word>(
+                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         left,
                         AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
@@ -5883,25 +5857,21 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             // untag_smi(x) + untag_smi(x)  =>  (x, false)
             // (where untag_smi(x) = x >> 1   with a ShiftOutZeros shift)
             let mut x = V::<Word32>::new();
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word32>(
-                V::<Any>::from_v::<Word>(left),
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
+                V::from_v(left),
                 &raw mut x,
                 WordRepresentation::word32(),
                 &raw mut amount,
             ) && amount == 1
             {
-                return V::from_v::<Word32Pair>(
-                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word32>(
+                return V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
+                    x,
+                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        x,
-                        AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
-                                this,
-                            )),
-                            0,
-                        ),
+                        0,
                     ),
-                );
+                ));
             }
             // t1 = untag_smi(x)
             // t2 = t1 bitwise_op k
@@ -5911,32 +5881,31 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let mut bitwise_op_kind = WordBinopOpKind::Add;
             let mut t1 = V::<Word32>::new();
             let mut tk = V::<Word32>::new();
-            if OperationMatcher::match_word_binop::<ValueMatch<Word32, u32>>(
+            if OperationMatcher::match_word_binop(
                 (*this).matcher,
-                V::<Any>::from_v::<Word>(left),
+                V::from_v(left),
                 ValueMatch::<Word32, u32>::new(&raw mut t1),
                 ValueMatch::<Word32, u32>::new(&raw mut tk),
-                OptionMatch::<WordBinopOpKind>::from_ptr(&raw mut bitwise_op_kind),
-                OptionMatch::<WordRepresentation>::from_value(WordRepresentation::word32()),
+                OptionMatch::from_ptr(&raw mut bitwise_op_kind),
+                OptionMatch::from_value(WordRepresentation::word32()),
             ) {
                 let mut x = V::<Word32>::new();
-                if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word32>(
-                    V::<Any>::from_v::<Word32>(t1),
+                if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
+                    V::from_v(t1),
                     &raw mut x,
                     WordRepresentation::word32(),
                     &raw mut amount,
                 ) && amount == 1
                 {
                     let mut k: i32 = 0;
-                    if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(tk), &raw mut k)
-                    {
+                    if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(tk), &raw mut k) {
                         match bitwise_op_kind {
                             WordBinopOpKind::BitwiseAnd | WordBinopOpKind::BitwiseOr | WordBinopOpKind::BitwiseXor => {
                                 // If the topmost two bits are not identical then retagging
                                 // the smi could cause an overflow, so we do not optimize that
                                 // here.
                                 if ((k >> 31) & 1) == ((k >> 30) & 1) {
-                                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices::<Word>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_binop(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), V::<Word>::from_v::<Word32>(x), V::<Word>::from_v::<Word32>(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), k << 1)), bitwise_op_kind, WordRepresentation::word32()), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), 0));
+                                    return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::make_tuple_indices(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_binop(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), V::from_v(x), V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), k << 1)), bitwise_op_kind, WordRepresentation::word32()), AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), 0));
                                 }
                             }
                             _ => {}
@@ -5945,7 +5914,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_overflow_checked_binop_2::<V<Word>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_overflow_checked_binop_2::<V<Word>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep))
     }
 
     #[inline]
@@ -5958,7 +5927,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         kind: Word64AddSub128BinopOpKind,
     ) -> V<Word64Pair> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word64_add_sub128_binop_2::<V<Word64>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, al, ah, bl, bh, kind));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word64_add_sub128_binop_2::<V<Word64>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, al, ah, bl, bh, kind));
         }
         if matches!(kind, Word64AddSub128BinopOpKind::Add) {
             // add128(add128(x, 0, y, 0), z, 0) -> add3(x, y, z)
@@ -5984,7 +5953,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         }
         // TODO(ryandiaz): sub128(sub128(x, 0, y, 0), z, 0) -> sub2(x, y, z)
         // TODO(ryandiaz): sub128(x, 0, add128(y, 0, z, 0)) -> sub2(x, y, z)
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word64_add_sub128_binop_2::<V<Word64>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, al, ah, bl, bh, kind))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_word64_add_sub128_binop_2::<V<Word64>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, al, ah, bl, bh, kind))
     }
 
     #[inline]
@@ -5996,30 +5965,24 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         rep: RegisterRepresentation,
     ) -> V<Word32> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_comparison_3::<V<Any>, RegisterRepresentation>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_comparison_3::<V<Any>, RegisterRepresentation, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, left, right, kind, rep));
         }
         if matches!(kind, ComparisonOpKind::Equal) {
             return Self::reduce_compare_equal_2(this, left, right, rep);
         }
         if eq(rep.base, WordRepresentation::word32().base.base) {
-            left = V::<Any>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
-                this,
-                V::<Word>::cast::<Any>(left),
-            ));
-            right = V::<Any>::from_v::<Word>(Self::try_remove_word32_to_word64_conversion(
-                this,
-                V::<Word>::cast::<Any>(right),
-            ));
+            left = V::<Any>::from_v(Self::try_remove_word32_to_word64_conversion(this, V::cast(left)));
+            right = V::<Any>::from_v(Self::try_remove_word32_to_word64_conversion(this, V::cast(right)));
         }
         if left.base.eq(right.base)
-            && !utils::eq::<RegisterRepresentation>(
+            && !utils::eq(
                 rep,
                 any_of::<tuple_2_2<*const RegisterRepresentation, *const RegisterRepresentation>>::new(
                     &RegisterRepresentation::float32(),
                     &RegisterRepresentation::float64(),
                 ),
             )
-            && eq_3::<ComparisonOpKind>(
+            && eq_3(
                 kind,
                 AnyOfComparisonOpKind::new(
                     &ComparisonOpKind::UnsignedLessThanOrEqual,
@@ -6048,12 +6011,12 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
         }
         // constant folding
-        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(right))
-            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Any>(left))
+        if (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
+            && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
         {
             match rep.value() {
                 RegisterRepresentationEnum::Word32 | RegisterRepresentationEnum::Word64 => {
-                    if utils::eq::<ComparisonOpKind>(
+                    if utils::eq(
                         kind,
                         any_of::<tuple_2_2<*const ComparisonOpKind, *const ComparisonOpKind>>::new(
                             &ComparisonOpKind::SignedLessThan,
@@ -6086,12 +6049,12 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             left,
                             WordRepresentation::with_rep(rep),
                             &raw mut _1,
-                            std::ptr::null_mut::<isize>(),
+                            ptr::null_mut(),
                         ) && (*(*this).matcher).match_integral_word_constant_usize(
                             right,
                             WordRepresentation::with_rep(rep),
                             &raw mut _2,
-                            std::ptr::null_mut::<isize>(),
+                            ptr::null_mut(),
                         ) {
                             match kind {
                                 ComparisonOpKind::UnsignedLessThan => return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), (_1 < _2) as i32),
@@ -6176,8 +6139,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         {
             return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::comparison(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                Self::undo_float32_to_float64_conversion_2(this, V::<Float64>::cast::<Any>(left)).base,
-                Self::undo_float32_to_float64_conversion_2(this, V::<Float64>::cast::<Any>(right)).base,
+                Self::undo_float32_to_float64_conversion_2(this, V::cast(left)).base,
+                Self::undo_float32_to_float64_conversion_2(this, V::cast(right)).base,
                 kind,
                 RegisterRepresentation::float32(),
             );
@@ -6187,12 +6150,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             if matches!(kind, ComparisonOpKind::UnsignedLessThanOrEqual) {
                 // 0 <= x  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    left,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(left, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -6201,12 +6160,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
                 // x <= MaxUint  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == rep.base.max_unsigned_value()
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == rep.base.max_unsigned_value()
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -6215,25 +6170,19 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
                 // x <= 0  =>  x == 0
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::equal(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         left,
-                        V::<Any>::from_v::<Word>(
-                            AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerMachineOptimizationReducer>(this),
-                                ),
-                                0,
-                                rep_w,
-                            ),
-                        ),
+                        V::from_v(AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
+                                this,
+                            )),
+                            0,
+                            rep_w,
+                        )),
                         rep_w.base,
                     );
                 }
@@ -6241,12 +6190,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             if matches!(kind, ComparisonOpKind::UnsignedLessThan) {
                 // x < 0  =>  false
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    right,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == 0
+                if (*(*this).matcher).match_integral_word_constant_usize(right, rep_w, &raw mut k, ptr::null_mut())
+                    && k == 0
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -6255,12 +6200,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
                 // MaxUint < x  =>  true
                 let mut k: usize = 0;
-                if (*(*this).matcher).match_integral_word_constant_usize(
-                    left,
-                    rep_w,
-                    &raw mut k,
-                    std::ptr::null_mut::<isize>(),
-                ) && k == rep.base.max_unsigned_value()
+                if (*(*this).matcher).match_integral_word_constant_usize(left, rep_w, &raw mut k, ptr::null_mut())
+                    && k == rep.base.max_unsigned_value()
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -6273,12 +6214,12 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let mut y = V::<Word>::new();
             let mut _1: u16 = 0;
             let mut _2: u16 = 0;
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 left,
                 &raw mut x,
                 rep_w,
                 &raw mut _1,
-            ) && (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            ) && (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 right,
                 &raw mut y,
                 rep_w,
@@ -6299,7 +6240,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let mut x = V::<Word>::new();
             let mut _1: u16 = 0;
             let mut _2: isize = 0;
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 left,
                 &raw mut x,
                 rep_w,
@@ -6307,7 +6248,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             ) && (*(*this).matcher).match_integral_word_constant(right, rep_w, &raw mut _2)
                 && Self::count_leading_sign_bits(_2, rep_w) > _1
             {
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Any>(left))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(left))).saturated_use_count.is(0) {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::comparison(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         x.base,
@@ -6327,7 +6268,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             // k2 </<= (x >> k1)  =>  (k2 << k1) </<= x  if shifts reversible
             // Only perform the transformation if the shift is not used yet, to
             // avoid keeping both the shift and x alive.
-            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros::<Word>(
+            if (*(*this).matcher).match_constant_shift_right_arithmetic_shift_out_zeros(
                 right,
                 &raw mut x,
                 rep_w,
@@ -6335,7 +6276,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             ) && (*(*this).matcher).match_integral_word_constant(left, rep_w, &raw mut _2)
                 && Self::count_leading_sign_bits(_2, rep_w) > _1
             {
-                if (*(*(*this).matcher).get(V::<AnyOrNone>::from_v::<Any>(right))).saturated_use_count.is(0) {
+                if (*(*(*this).matcher).get(V::from_v(right))).saturated_use_count.is(0) {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::comparison(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_constant(
@@ -6359,8 +6300,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 if Self::is_word32_converted_to_word64(this, left, &raw mut left_sign_extended)
                     && Self::is_word32_converted_to_word64(this, right, &raw mut right_sign_extended)
                 {
-                    if ne_v_bool(&raw const left_sign_extended, &true)
-                        && ne_v_bool(&raw const right_sign_extended, &true)
+                    if ne_value_bool(&raw const left_sign_extended, &true)
+                        && ne_value_bool(&raw const right_sign_extended, &true)
                     {
                         // Both sides were zero-extended, so the resulting comparison always
                         // behaves unsigned even if it was a signed 64bit comparison.
@@ -6385,21 +6326,21 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(left)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerMachineOptimizationReducer,
+                                List1GraphEmitter,
+                            >(this, V::from_v(V::<Word64>::cast(left)))
                             .base,
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(right)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerMachineOptimizationReducer,
+                                List1GraphEmitter,
+                            >(this, V::from_v(V::<Word64>::cast(right)))
                             .base,
                             set_signed(kind, false),
                             WordRepresentation::word32().base,
                         );
-                    } else if ne_v_bool(&raw const left_sign_extended, &false)
-                        && ne_v_bool(&raw const right_sign_extended, &false)
+                    } else if ne_value_bool(&raw const left_sign_extended, &false)
+                        && ne_value_bool(&raw const right_sign_extended, &false)
                     {
                         // Both sides were sign-extended, this preserves both signed and
                         // unsigned comparisons.
@@ -6407,15 +6348,15 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(left)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerMachineOptimizationReducer,
+                                List1GraphEmitter,
+                            >(this, V::from_v(V::<Word64>::cast(left)))
                             .base,
-                            Self::undo_word32_to_word64_conversion(
-                                this,
-                                V::<Word>::from_v::<Word64>(V::<Word64>::cast::<Any>(right)),
-                            )
+                            Self::undo_word32_to_word64_conversion::<
+                                AssemblerMachineOptimizationReducer,
+                                List1GraphEmitter,
+                            >(this, V::from_v(V::<Word64>::cast(right)))
                             .base,
                             kind,
                             WordRepresentation::word32().base,
@@ -6428,6 +6369,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_comparison_3::<
                 V<Any>,
                 RegisterRepresentation,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 left,
@@ -6451,6 +6393,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_shift_3::<
                     V<Word>,
                     V<Word32>,
+                    AssemblerMachineOptimizationReducer,
                 >(
                     this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                     left,
@@ -6466,13 +6409,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         let mut c_unsigned: usize = 0;
         let mut c_signed: isize = 0;
         if (*(*this).matcher).match_integral_word_constant_usize(
-            V::<Any>::from_v::<Word>(left),
+            V::from_v(left),
             rep,
             &raw mut c_unsigned,
             &raw mut c_signed,
         ) {
             let mut amount: u32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant(V::<Any>::from_v::<Word32>(right), &raw mut amount) {
+            if (*(*this).matcher).match_integral_word32_constant(V::from_v(right), &raw mut amount) {
                 amount = amount & (rep.base.base.bit_width() as u32).wrapping_sub(1);
                 match kind {
                     ShiftOpKind::ShiftRightArithmeticShiftOutZeros | ShiftOpKind::ShiftRightArithmetic => {
@@ -6490,7 +6433,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                         }
                         match rep.value() {
                             WordRepresentationEnum::Word32 => {
-                                return V::<Word>::from_v::<Word32>(
+                                return V::from_v(
                                     AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_i32(
                                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                             AssemblerMachineOptimizationReducer,
@@ -6502,8 +6445,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                 );
                             }
                             WordRepresentationEnum::Word64 => {
-                                return V::<Word>::from_v::<Word64>(
-                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize_2(
+                                return V::from_v(
+                                    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant_isize(
                                         rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                             AssemblerMachineOptimizationReducer,
                                         >(
@@ -6517,8 +6460,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     }
                     ShiftOpKind::ShiftRightLogical => match rep.value() {
                         WordRepresentationEnum::Word32 => {
-                            return V::<Word>::from_v::<Word32>(
-                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
+                            return V::from_v(
+                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
                                     >(this)),
@@ -6527,7 +6470,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             );
                         }
                         WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                            return V::from_v(
                                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
@@ -6548,8 +6491,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     }
                     ShiftOpKind::RotateRight => match rep.value() {
                         WordRepresentationEnum::Word32 => {
-                            return V::<Word>::from_v::<Word32>(
-                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
+                            return V::from_v(
+                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
                                     >(this)),
@@ -6558,7 +6501,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             );
                         }
                         WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                            return V::from_v(
                                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
@@ -6570,8 +6513,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     },
                     ShiftOpKind::RotateLeft => match rep.value() {
                         WordRepresentationEnum::Word32 => {
-                            return V::<Word>::from_v::<Word32>(
-                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
+                            return V::from_v(
+                                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
                                     >(this)),
@@ -6580,7 +6523,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             );
                         }
                         WordRepresentationEnum::Word64 => {
-                            return V::<Word>::from_v::<Word64>(
+                            return V::from_v(
                                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word64_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
@@ -6594,7 +6537,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
         }
         let mut amount: i32 = 0;
-        if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(right), &raw mut amount)
+        if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut amount)
             && 0 <= amount
             && amount < rep.base.base.bit_width() as i32
         {
@@ -6611,7 +6554,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 let mut k: i32 = 0;
                 let mut x = V::<Word>::new();
                 if (*(*this).matcher).match_constant_shift_shift_op_kind(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     ShiftOpKind::ShiftRightArithmeticShiftOutZeros,
                     rep,
@@ -6621,26 +6564,22 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     if k == l {
                         return x;
                     } else if k > l {
-                        return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::shift_right_arithmetic_shift_out_zeros(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), x, ConstOrV::<Word32, u32>::new(k.wrapping_sub(l) as u32), rep);
+                        return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::shift_right_arithmetic_shift_out_zeros(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), x, ConstOrV::new(k.wrapping_sub(l) as u32), rep);
                     } else if k < l {
                         return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::shift_left(
                             rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(
                                 this,
                             )),
                             x,
-                            ConstOrV::<Word32, u32>::new(l.wrapping_sub(k) as u32),
+                            ConstOrV::new(l.wrapping_sub(k) as u32),
                             rep,
                         );
                     }
                 }
                 // (x >>> K) << K => x & ~(2^K - 1)
                 // (x >> K) << K => x & ~(2^K - 1)
-                if (*(*this).matcher).match_constant_right_shift::<Word>(
-                    V::<Any>::from_v::<Word>(left),
-                    &raw mut x,
-                    rep,
-                    &raw mut k,
-                ) && k == amount
+                if (*(*this).matcher).match_constant_right_shift(V::from_v(left), &raw mut x, rep, &raw mut k)
+                    && k == amount
                 {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word_bitwise_and(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
@@ -6656,7 +6595,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     );
                 }
             }
-            if utils::eq::<ShiftOpKind>(
+            if utils::eq(
                 kind,
                 any_of::<tuple_2_2<*const ShiftOpKind, *const ShiftOpKind>>::new(
                     &ShiftOpKind::ShiftRightArithmetic,
@@ -6667,7 +6606,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 let mut left_shift_amount: i32 = 0;
                 // (x << k) >> k
                 if (*(*this).matcher).match_constant_shift_shift_op_kind(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     ShiftOpKind::ShiftLeft,
                     rep,
@@ -6712,7 +6651,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             // Mixing logical and arithmetic shifts is unsafe (different sign
             // behaviour for the bits between `a` and `a+b`), so we only fold
             // logical+logical and arithmetic+arithmetic.
-            if eq_4::<ShiftOpKind, ShiftOpKind>(
+            if eq_4(
                 kind,
                 any_of::<tuple<*const ShiftOpKind, *const ShiftOpKind, *const ShiftOpKind>>::new(
                     &ShiftOpKind::ShiftRightArithmetic,
@@ -6725,7 +6664,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 let mut inner_rep = WordRepresentation::new();
                 let mut inner_amount: i32 = 0;
                 if (*(*this).matcher).match_constant_shift(
-                    V::<Any>::from_v::<Word>(left),
+                    V::from_v(left),
                     &raw mut x,
                     &raw mut inner_kind,
                     &raw mut inner_rep,
@@ -6755,7 +6694,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                 this,
                             )),
                             x,
-                            ConstOrV::<Word32, u32>::new(inner_amount.wrapping_add(amount) as u32),
+                            ConstOrV::new(inner_amount.wrapping_add(amount) as u32),
                             combined_kind,
                             rep,
                         );
@@ -6768,7 +6707,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                                 this,
                             )),
                             x,
-                            ConstOrV::<Word32, u32>::new(inner_amount.wrapping_add(amount) as u32),
+                            ConstOrV::new(inner_amount.wrapping_add(amount) as u32),
                             ShiftOpKind::ShiftRightLogical,
                             rep,
                         );
@@ -6785,9 +6724,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             let shift_mask: usize = 31;
             let mut amount = V::<Word32>::new();
             let mut mask: usize = 0;
-            if OperationMatcher::match_bitwise_and_with_constant::<32, u32>(
+            if OperationMatcher::match_bitwise_and_with_constant::<_, u32>(
                 (*this).matcher,
-                V::<Any>::from_v::<Word32>(right),
+                V::from_v(right),
                 &raw mut amount,
                 &raw mut mask,
                 WordRepresentation::word32(),
@@ -6806,6 +6745,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_shift_3::<
                 V<Word>,
                 V<Word32>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 left,
@@ -6829,7 +6769,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 break 'no_change;
             }
             // Try to replace the Branch by a Goto.
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_op_index(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_op_index(condition));
             if decision.to_bool() {
                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::goto_2::<
                     MachineOptimizationReducer<
@@ -6838,46 +6778,41 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor,
                 >(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                    if *optional::<bool>::deref_mut(&raw mut decision) { if_true } else { if_false },
+                    if *optional::deref_mut(&raw mut decision) { if_true } else { if_false },
                 );
                 return V::invalid();
             }
             // Try to simplify the Branch's condition (eg, `if (x == 0) A else B` can
             // become `if (x) B else A`).
             let mut negated = false;
-            let mut new_condition = optional::<OpIndex>::from_optional(&mut Self::reduce_branch_condition::<
-                AssemblerMachineOptimizationReducer,
-                List1GraphEmitter,
-            >(
-                this,
-                V::<Word32>::from_op_index(condition),
-                &raw mut negated,
-            ));
+            let mut new_condition =
+                optional::<OpIndex>::from_optional(&mut Self::reduce_branch_condition::<
+                    AssemblerMachineOptimizationReducer,
+                    List1GraphEmitter,
+                >(
+                    this, V::from_op_index(condition), &raw mut negated
+                ));
             if new_condition.to_bool() {
                 if negated {
-                    swap_mut::<*mut Block>(&raw mut if_true, &raw mut if_false);
+                    swap_mut(&raw mut if_true, &raw mut if_false);
                     hint = negate_branch_hint(hint);
                 }
                 return Self::reduce_branch_3(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                    *optional::<OpIndex>::value_mut(&raw mut new_condition),
+                    *optional::value_mut(&raw mut new_condition),
                     if_true,
                     if_false,
                     hint,
                 );
             }
         }
-        V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_branch_2::<
-                OpIndex,
-            >(
-                this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
-                condition,
-                if_true,
-                if_false,
-                hint,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::reduce_branch_3(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
+            condition,
+            if_true,
+            if_false,
+            hint,
+        ))
     }
 
     #[inline]
@@ -6889,11 +6824,11 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         parameters: *const DeoptimizeParameters,
     ) -> V<None_> {
         if should_skip_optimization_step() {
-            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, condition, frame_state, negated, parameters));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, condition, frame_state, negated, parameters));
         }
-        let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+        let mut decision = Self::match_bool_constant(this, V::from_v(condition));
         if decision.to_bool() {
-            if *optional::<bool>::deref_mut(&raw mut decision) != negated {
+            if *optional::deref_mut(&raw mut decision) != negated {
                 AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::deoptimize_2(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                     frame_state,
@@ -6911,13 +6846,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         if new_condition.to_bool() {
             Self::reduce_deoptimize_if_2(
                 rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                *optional::<V<Word32>>::value_mut(&raw mut new_condition),
+                *optional::value_mut(&raw mut new_condition),
                 frame_state,
                 negated,
                 parameters,
             )
         } else {
-            V::<None_>::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, condition, frame_state, negated, parameters))
+            V::<None_>::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_deoptimize_if_2::<V<Word32>, V<EagerFrameState>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, condition, frame_state, negated, parameters))
         }
     }
 
@@ -6933,9 +6868,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_v(condition));
             if decision.to_bool() {
-                if *optional::<bool>::deref_mut(&raw mut decision) != negated {
+                if *optional::deref_mut(&raw mut decision) != negated {
                     AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::wasm_trap_eager_frame_state_2(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
                         frame_state,
@@ -6952,7 +6887,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             if new_condition.to_bool() {
                 return Self::reduce_trap_if_3(
                     rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                    *optional::<V<Word32>>::value_mut(&raw mut new_condition),
+                    *optional::value_mut(&raw mut new_condition),
                     frame_state,
                     negated,
                     trap_id,
@@ -6963,6 +6898,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_trap_if_2::<
                 V<Word32>,
                 OptionalV<EagerFrameState>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 condition,
@@ -6988,15 +6924,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 break 'no_change;
             }
             // Try to remove the Select.
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(cond));
+            let mut decision = Self::match_bool_constant(this, V::from_v(cond));
             if decision.to_bool() {
-                return *if *optional::<bool>::deref_mut(&raw mut decision) { &raw mut vtrue } else { &raw mut vfalse };
+                return *if *optional::deref_mut(&raw mut decision) { &raw mut vtrue } else { &raw mut vfalse };
             }
         }
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_select_3::<
                 V<Word32>,
                 V<Any>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 cond,
@@ -7012,9 +6949,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
     #[inline]
     pub unsafe fn reduce_static_assert_2(this: *mut Self, condition: V<Word32>, source: *const i8) -> V<None_> {
         'no_change: {
-            let mut decision = Self::match_bool_constant(this, V::<Any>::from_v::<Word32>(condition));
+            let mut decision = Self::match_bool_constant(this, V::from_v(condition));
             if decision.to_bool() {
-                if *optional::<bool>::deref_mut(&raw mut decision) {
+                if *optional::deref_mut(&raw mut decision) {
                     // Drop the assert, the condition holds true.
                     return V::invalid();
                 } else {
@@ -7026,6 +6963,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
         V::from_op_index(
             UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_static_assert_2::<
                 V<Word32>,
+                AssemblerMachineOptimizationReducer,
             >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 condition,
@@ -7047,8 +6985,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 break 'no_change;
             }
             let mut value: i32 = 0;
-            if (*(*this).matcher).match_integral_word32_constant_i32(V::<Any>::from_v::<Word32>(input), &raw mut value)
-            {
+            if (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(input), &raw mut value) {
                 for if_value in rt::each(cases.begin(), cases.end()) {
                     if (*if_value).value == value {
                         AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::goto_2::<
@@ -7077,15 +7014,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 return V::new();
             }
         }
-        V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_switch_word32_2(
-                this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
-                input,
-                cases,
-                default_case,
-                default_hint,
-            ),
-        )
+        V::from_op_index(UniformReducerAdapter::reduce_switch_word32_3(
+            this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
+            input,
+            cases,
+            default_case,
+            default_hint,
+        ))
     }
 
     #[inline]
@@ -7108,7 +7043,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 break 'no_change;
             }
             if stored_rep.size_in_bytes() <= 4 {
-                value = Self::try_remove_word32_to_word64_conversion(this, V::<Word>::from_op_index(value)).base;
+                value = Self::try_remove_word32_to_word64_conversion(this, V::from_op_index(value)).base;
             }
             index = OptionalOpIndex::from_op_index(Self::reduce_memory_index::<
                 AssemblerMachineOptimizationReducer,
@@ -7123,7 +7058,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 1 | 0 => {
                     value = Self::reduce_with_truncation::<AssemblerMachineOptimizationReducer, List1GraphEmitter>(
                         this,
-                        V::<Word>::from_op_index(value),
+                        V::from_op_index(value),
                         u8::MAX as usize,
                         WordRepresentation::word32(),
                     )
@@ -7132,7 +7067,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 3 | 2 => {
                     value = Self::reduce_with_truncation::<AssemblerMachineOptimizationReducer, List1GraphEmitter>(
                         this,
-                        V::<Word>::from_op_index(value),
+                        V::from_op_index(value),
                         u16::MAX as usize,
                         WordRepresentation::word32(),
                     )
@@ -7141,7 +7076,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 5 | 4 => {
                     value = Self::reduce_with_truncation::<AssemblerMachineOptimizationReducer, List1GraphEmitter>(
                         this,
-                        V::<Word>::from_op_index(value),
+                        V::from_op_index(value),
                         u32::MAX as usize,
                         WordRepresentation::word32(),
                     )
@@ -7151,17 +7086,20 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
             // `right` as index.
-            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::<AnyOrNone>::from_op_index(base_idx)) {
-                let base = (*(*this).matcher).cast::<WordBinopOp>(V::<AnyOrNone>::from_op_index(base_idx));
+            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::from_op_index(base_idx)) {
+    // DCHECK_EQ(element_scale, 0);
+                let base = (*(*this).matcher).cast::<WordBinopOp>(V::from_op_index(base_idx));
                 base_idx = WordBinopOp::left(base).base;
                 index = OptionalOpIndex::from_op_index(WordBinopOp::right(base).base);
                 // We go through the Store stack again, which might merge {index} into
                 // {offset}, or just do other optimizations on this Store.
-                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::store_optional_op_index_atomic_memory_order_write_barrier_kind_3(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
+                AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::store_optional_op_index_atomic_memory_order_op_index_4(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
                 return V::invalid();
             }
             return V::from_op_index(
-                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_store_4(
+                UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_store_3::<
+                    AssemblerMachineOptimizationReducer,
+                >(
                     this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                     base_idx,
                     index,
@@ -7178,7 +7116,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             );
         }
         V::from_op_index(
-            UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_store_4(
+            UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_store_3::<
+                AssemblerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 base_idx,
                 index,
@@ -7223,16 +7163,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 if !kind.tagged_base_bit() && !index.base.valid() {
                     let mut left = V::<Word64>::new();
                     let mut right = V::<Word64>::new();
-                    if OperationMatcher::match_word_add::<Word64, ValueMatch<Word64, usize>>(
+                    if OperationMatcher::match_word_add::<_, ValueMatch<Word64, usize>>(
                         (*this).matcher,
-                        V::<Any>::from_op_index(base_idx),
+                        V::from_op_index(base_idx),
                         &raw mut left,
                         &raw mut right,
                         WordRepresentation::word_ptr(),
                     ) && Self::try_adjust_offset(
                         this,
                         &raw mut offset,
-                        (*(*this).matcher).get(V::<AnyOrNone>::from_v::<Word64>(right)),
+                        (*(*this).matcher).get(V::from_v(right)),
                         element_scale,
                     ) {
                         base_idx = left.base;
@@ -7242,10 +7182,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 break;
             }
             if kind.tagged_base_bit() && !kind.is_atomic() && !index.base.valid() {
-                let base = (*(*this).matcher)
-                    .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(base_idx));
+                let base =
+                    (*(*this).matcher).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(base_idx));
                 if !base.is_null()
-                    && utils::eq::<ConstantOpKind>(
+                    && utils::eq(
                         (*base).kind,
                         any_of::<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>>::new(
                             &ConstantOpKind::HeapObject,
@@ -7254,7 +7194,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                     )
                 {
                     if offset as usize == offset_of!(HeapObject, map)
-                        && utils::eq::<MemoryRepresentation>(
+                        && utils::eq(
                             loaded_rep,
                             any_of::<tuple_2_2<*const MemoryRepresentation, *const MemoryRepresentation>>::new(
                                 &MemoryRepresentation::tagged_pointer(),
@@ -7262,25 +7202,37 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             ),
                         )
                     {
+                        // DCHECK_EQ(result_rep, RegisterRepresentation::Tagged());
                         // Only few loads should be loading the map from a ConstantOp
                         // HeapObject, so unparking the JSHeapBroker here rather than before
                         // the optimization pass itself it probably more efficient.
 
+                        // DCHECK_IMPLIES(pkind != TurboshaftPipelineKind::CSA && pkind != TurboshaftPipelineKind::TSABuiltin, broker
+                        //     != nullptr);
                         if !(*this).broker.is_null() {
                             rt::object!(scope = UnparkedScopeIfNeeded::construct((*this).broker, true));
-                            let map = try_make_ref::<Map, MapRef>(
+                            let map = try_make_ref::<_, MapRef>(
                                 (*this).broker,
                                 HeapObject::map(ConstantOp::handle(base).arrow_heap_object().arrow()),
                                 Flags::<u32, u32, u32>::new(),
                             );
                             if Self::map_load_can_be_constant_folded(this, map) {
-                                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::heap_constant_handle::<Map>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), MapRef::object(ArrowOperatorHelper::<MapRef>::arrow(&mut map.arrow()))).base;
+                                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::heap_constant_2(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                        AssemblerMachineOptimizationReducer,
+                                    >(this)),
+                                    MapRef::object(ArrowOperatorHelper::arrow(&mut map.arrow())),
+                                )
+                                .base;
                             }
                         }
                     }
                     if offset as usize == offset_of!(String, length)
                         && eq_memory_representation(loaded_rep, MemoryRepresentation::uint32())
                     {
+                        // DCHECK_EQ(result_rep, RegisterRepresentation::word32());
+                        // DCHECK_IMPLIES(pkind != TurboshaftPipelineKind::CSA && pkind != TurboshaftPipelineKind::TSABuiltin, broker
+                        //     != nullptr);
                         if !(*this).broker.is_null() {
                             rt::object!(scope = UnparkedScopeIfNeeded::construct((*this).broker, true));
                             let ref_ = try_make_ref_handle_heap_object(
@@ -7290,17 +7242,17 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                             );
                             if ref_.has_value()
                                 && ObjectRef::is_string(
-                                    ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut ref_.arrow()) as *const ObjectRef
+                                    ArrowOperatorHelper::arrow(&mut ref_.arrow()) as *const ObjectRef
                                 )
                             {
-                                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant_2(
+                                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::word32_constant(
                                     rt::base_after::<AssemblerData, _, _>(Self::asm::<
                                         AssemblerMachineOptimizationReducer,
                                     >(this)),
-                                    StringRef::length(&ObjectRef::as_string(
-                                        ArrowOperatorHelper::<HeapObjectRef>::arrow(&mut ref_.arrow())
-                                            as *const ObjectRef,
-                                    )),
+                                    StringRef::length(&ObjectRef::as_string(ArrowOperatorHelper::arrow(
+                                        &mut ref_.arrow(),
+                                    )
+                                        as *const ObjectRef)),
                                 )
                                 .base;
                             }
@@ -7317,15 +7269,18 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
             // `right` as index.
-            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::<AnyOrNone>::from_op_index(base_idx)) {
-                let base = (*(*this).matcher).cast::<WordBinopOp>(V::<AnyOrNone>::from_op_index(base_idx));
+            if !index.base.valid() && (*(*this).matcher).is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT::<WordBinopOp, 0xffff000000ff, 1099511627840>::VALUE }>(V::from_op_index(base_idx)) {
+    // DCHECK_EQ(element_scale, 0);
+                let base = (*(*this).matcher).cast::<WordBinopOp>(V::from_op_index(base_idx));
                 base_idx = WordBinopOp::left(base).base;
                 index = OptionalOpIndex::from_op_index(WordBinopOp::right(base).base);
                 // We go through the Load stack again, which might merge {index} into
                 // {offset}, or just do other optimizations on this Load.
-                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::load_optional_op_index_register_representation_i32_3::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
+                return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::load_optional_op_index_register_representation_op_index_3::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)), base_idx, index, kind, loaded_rep, result_rep, offset, element_scale);
             }
-            return UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_load_4(
+            return UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_load_3::<
+                AssemblerMachineOptimizationReducer,
+            >(
                 this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
                 base_idx,
                 index,
@@ -7336,7 +7291,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 element_scale,
             );
         }
-        UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_load_4(
+        UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_load_3::<
+            AssemblerMachineOptimizationReducer,
+        >(
             this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>,
             base_idx,
             index,
@@ -7368,13 +7325,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 0 => {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::simd128_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        array::<u8, 32>::data(&raw const (*constant_input).value),
+                        array::data(&raw const (*constant_input).value),
                     );
                 }
                 1 => {
                     return AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor::simd128_constant(
                         rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMachineOptimizationReducer>(this)),
-                        array::<u8, 32>::index(&raw const (*constant_input).value, (SIMD256_SIZE / 2) as usize),
+                        array::index(&raw const (*constant_input).value, (SIMD256_SIZE / 2) as usize),
                     );
                 }
                 _ => {
@@ -7382,6 +7339,6 @@ impl MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachin
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_simd256_extract128_lane_3::<V<Simd256>>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, lane))
+        V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>::reduce_simd256_extract128_lane_3::<V<Simd256>, AssemblerMachineOptimizationReducer>(this as *mut UniformReducerAdapter<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>, input, lane))
     }
 }

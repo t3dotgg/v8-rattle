@@ -4,7 +4,9 @@
 //
 // From src/wasm/wasm-stack-wrapper-cache.cc, src/wasm/wasm-stack-wrapper-cache.h
 
+use std::ptr;
 use crate::lib::utility::pair;
+use crate::src::base::flags::Eq;
 use crate::src::base::hashing::COLLIDING_HASH;
 use crate::src::compiler::wasm_compiler::compile_wasm_stack_entry_wrapper;
 use crate::src::execution::isolate::Isolate;
@@ -29,7 +31,7 @@ pub struct StackEntryWrapperCacheKeyHash {
 impl StackEntryWrapperCacheKeyHash {
     #[inline]
     pub unsafe fn call(self, key: *const StackEntryWrapperCacheKey) -> usize {
-        if V8_FLAGS.hashes_collide.to_bool() {
+        if V8_FLAGS.hashes_collide.to_value() {
             return COLLIDING_HASH as usize;
         }
         CanonicalSig::index((*key).sig).base.index as usize
@@ -43,6 +45,8 @@ impl StackEntryWrapperCacheKey {
     #[inline]
     pub unsafe fn eq(self, rhs: Self) -> bool { self.sig == rhs.sig }
 }
+
+rt::forward!(StackEntryWrapperCacheKey as Eq<StackEntryWrapperCacheKey>: eq(this: Self, rhs: Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -81,7 +85,7 @@ pub struct WasmStackEntryWrapperCacheVtable {
 pub static WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE: rt::Const<(rt::VTable<WasmStackEntryWrapperCacheVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: WasmStackEntryWrapperCacheVtable { compile_wrapper: WasmStackEntryWrapperCache::compile_wrapper },
     },));
 
@@ -93,10 +97,6 @@ impl WasmStackEntryWrapperCache {
         cache_key: *const StackEntryWrapperCacheKey,
     ) {
         rt::object!(WasmCompilationResult, result = compile_wasm_stack_entry_wrapper((*cache_key).sig));
-        pair::<WasmCompilationResult, WasmCodeKind>::construct_with_u1_move(
-            ret,
-            result,
-            &mut WasmCodeKind::WasmStackEntryWrapper,
-        );
+        pair::construct_with_u1_move(ret, result, &mut WasmCodeKind::WasmStackEntryWrapper);
     }
 }

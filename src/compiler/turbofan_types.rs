@@ -4,6 +4,7 @@
 //
 // From src/compiler/turbofan-types.cc, src/compiler/turbofan-types.h
 
+use std::ptr;
 use crate::instance_types;
 use crate::include::v8_internal::smi_values_are31_bits;
 use crate::lib::ios::ios_base;
@@ -11,6 +12,7 @@ use crate::lib::math::isnan_f64;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
 use crate::src::base::bits::signed_add_overflow32;
+use crate::src::base::flags::Eq;
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::common::globals::AllocationType;
@@ -18,17 +20,14 @@ use crate::src::compiler::heap_refs::{
     HeapObjectRef, HeapObjectType, HoleType, JSPrimitiveWrapperRef, MapRef, ObjectRef, OddballType, print_object_ref,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_assume_memory_fence_handle_object};
-use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::operator::OpShl;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::{is_int32_double, is_minus_zero, is_uint32_double};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::turbofan_types::{
-    TurbofanBitsetType, TurbofanHeapConstantType, TurbofanOtherNumberConstantType, TurbofanRangeType, TurbofanType,
-    TurbofanUnionType,
-};
+use crate::src::objects::turbofan_types::TurbofanType;
 use crate::src::wasm::value_type::{ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_subtyping::{TypeInModule, is_subtype_of_value_type_with_super_module};
@@ -267,8 +266,10 @@ impl RangeType {
 
     #[inline]
     pub unsafe fn make(lim: RangeTypeLimits, zone: *mut Zone) -> *mut Self {
+        rt::dcheck!(Self::is_integer(lim.min) && Self::is_integer(lim.max));
+        rt::dcheck!(lim.min <= lim.max);
         let bits = BitsetType::lub_with_max(lim.min, lim.max);
-        Zone::make::<Self>(zone, Self::new(bits, lim))
+        Zone::make(zone, Self::new(bits, lim))
     }
 
     #[inline]
@@ -291,7 +292,7 @@ pub struct WasmType {
 impl WasmType {
     #[inline]
     pub unsafe fn make(value_type: ValueType, module: *const WasmModule, zone: *mut Zone) -> *mut Self {
-        Zone::make::<Self>(zone, Self::new(value_type, module))
+        Zone::make(zone, Self::new(value_type, module))
     }
 
     #[inline]
@@ -750,11 +751,14 @@ impl Type {
     pub unsafe fn is_union(self) -> bool { self.is_kind(TypeBaseKind::Union) }
 
     #[inline]
+    // DCHECK(is_bitset());
     pub unsafe fn as_bitset(self) -> usize { self.payload ^ 1 }
 
     #[inline]
     pub unsafe fn new_bitset(bits: usize) -> Self { Self::with_bits(bits) }
 }
+
+rt::forward!(Type as Eq<Type>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 #[inline]
 pub unsafe fn hash_value(type_: Type) -> usize { type_.payload }
@@ -776,7 +780,7 @@ impl OtherNumberConstantType {
     pub unsafe fn value(self) -> f64 { self.value }
 
     #[inline]
-    pub unsafe fn make(value: f64, zone: *mut Zone) -> *mut Self { Zone::make::<Self>(zone, Self::new(value)) }
+    pub unsafe fn make(value: f64, zone: *mut Zone) -> *mut Self { Zone::make(zone, Self::new(value)) }
 
     #[inline]
     pub unsafe fn new(value: f64) -> Self {
@@ -828,13 +832,20 @@ impl StructuralType {
     pub unsafe fn length(self) -> i32 { self.length }
 
     #[inline]
+    // DCHECK(0 <= i && i < this->Length());
     pub unsafe fn get(self, i: i32) -> Type { *self.elements.offset(i as isize) }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, i: i32, type_: Type) { *(*this).elements.offset(i as isize) = type_; }
+    pub unsafe fn set(this: *mut Self, i: i32, type_: Type) {
+        rt::dcheck!(0 <= i && i < (*this).length());
+        *(*this).elements.offset(i as isize) = type_;
+    }
 
     #[inline]
-    pub unsafe fn shrink(this: *mut Self, length: i32) { (*this).length = length; }
+    pub unsafe fn shrink(this: *mut Self, length: i32) {
+        rt::dcheck!(2 <= length && length <= (*this).length());
+        (*this).length = length;
+    }
 
     #[inline]
     pub unsafe fn new(kind: TypeBaseKind, length: i32, zone: *mut Zone) -> Self {
@@ -869,7 +880,7 @@ impl TupleType {
     }
 
     #[inline]
-    pub unsafe fn make(length: i32, zone: *mut Zone) -> *mut Self { Zone::make::<Self>(zone, Self::new(length, zone)) }
+    pub unsafe fn make(length: i32, zone: *mut Zone) -> *mut Self { Zone::make(zone, Self::new(length, zone)) }
 }
 
 /// -----------------------------------------------------------------------------
@@ -892,7 +903,7 @@ impl UnionType {
     }
 
     #[inline]
-    pub unsafe fn make(length: i32, zone: *mut Zone) -> *mut Self { Zone::make::<Self>(zone, Self::new(length, zone)) }
+    pub unsafe fn make(length: i32, zone: *mut Zone) -> *mut Self { Zone::make(zone, Self::new(length, zone)) }
 }
 
 impl RangeTypeLimits {
@@ -950,6 +961,8 @@ impl Type {
     /// Only call them on subtypes of Number whose intersection with OrderedNumber
     /// is not empty.
     pub unsafe fn min(this: *const Self) -> f64 {
+        rt::dcheck!(Self::is(this, Self::number()));
+        rt::dcheck!(!Self::is(this, Self::nan()));
         if (*this).is_bitset() {
             return BitsetType::min((*this).as_bitset());
         }
@@ -970,10 +983,13 @@ impl Type {
         if (*this).is_range() {
             return RangeType::min(Self::as_range(this));
         }
+        rt::dcheck!((*this).is_other_number_constant());
         (*Self::as_other_number_constant(this)).value()
     }
 
     pub unsafe fn max(this: *const Self) -> f64 {
+        rt::dcheck!(Self::is(this, Self::number()));
+        rt::dcheck!(!Self::is(this, Self::nan()));
         if (*this).is_bitset() {
             return BitsetType::max((*this).as_bitset());
         }
@@ -994,6 +1010,7 @@ impl Type {
         if (*this).is_range() {
             return RangeType::max(Self::as_range(this));
         }
+        rt::dcheck!((*this).is_other_number_constant());
         (*Self::as_other_number_constant(this)).value()
     }
 
@@ -1129,6 +1146,7 @@ impl BitsetType {
                     // callable, which is what we need to support document.all.  We
                     // could add another Type bit to support other use cases in the
                     // future if necessary.
+                    // DCHECK(map.is_callable());
                     return Self::OTHER_UNDETECTABLE;
                 }
                 if HeapObjectType::is_callable(&raw const map) {
@@ -1138,6 +1156,8 @@ impl BitsetType {
             }
             instance_types::JS_ARRAY_TYPE => Self::ARRAY,
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
+                // DCHECK(!map.is_callable());
+                // DCHECK(!map.is_undetectable());
                 let elements_kind = map.elements_kind();
                 if matches!(
                     elements_kind,
@@ -1147,6 +1167,8 @@ impl BitsetType {
                 }
                 Self::OTHER_OBJECT
             }
+            // DCHECK(!map.is_callable());
+            // DCHECK(!map.is_undetectable());
             instance_types::JS_MESSAGE_OBJECT_TYPE
             | instance_types::JS_DATE_TYPE
             | instance_types::JS_V8_BREAK_ITERATOR_TYPE
@@ -1247,6 +1269,7 @@ impl BitsetType {
             instance_types::JS_DETACHED_TYPED_ARRAY_TYPE | instance_types::JS_TYPED_ARRAY_TYPE => Self::TYPED_ARRAY,
             instance_types::JS_CLASS_CONSTRUCTOR_TYPE => Self::CLASS_CONSTRUCTOR,
             instance_types::JS_PROXY_TYPE => {
+                // DCHECK(!map.is_undetectable());
                 if HeapObjectType::is_callable(&raw const map) {
                     return Self::CALLABLE_PROXY;
                 }
@@ -1393,6 +1416,7 @@ impl BitsetType {
                     // callable, which is what we need to support document.all.  We
                     // could add another Type bit to support other use cases in the
                     // future if necessary.
+                    // DCHECK(map.is_callable());
                     return Self::OTHER_UNDETECTABLE;
                 }
                 if MapRef::is_callable(&raw const map) {
@@ -1402,6 +1426,8 @@ impl BitsetType {
             }
             instance_types::JS_ARRAY_TYPE => Self::ARRAY,
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
+                // DCHECK(!map.is_callable());
+                // DCHECK(!map.is_undetectable());
                 let elements_kind = MapRef::elements_kind(&raw const map);
                 if matches!(
                     elements_kind,
@@ -1411,6 +1437,8 @@ impl BitsetType {
                 }
                 Self::OTHER_OBJECT
             }
+            // DCHECK(!map.is_callable());
+            // DCHECK(!map.is_undetectable());
             instance_types::JS_MESSAGE_OBJECT_TYPE
             | instance_types::JS_DATE_TYPE
             | instance_types::JS_V8_BREAK_ITERATOR_TYPE
@@ -1511,6 +1539,7 @@ impl BitsetType {
             instance_types::JS_DETACHED_TYPED_ARRAY_TYPE | instance_types::JS_TYPED_ARRAY_TYPE => Self::TYPED_ARRAY,
             instance_types::JS_CLASS_CONSTRUCTOR_TYPE => Self::CLASS_CONSTRUCTOR,
             instance_types::JS_PROXY_TYPE => {
+                // DCHECK(!map.is_undetectable());
                 if MapRef::is_callable(&raw const map) {
                     return Self::CALLABLE_PROXY;
                 }
@@ -1628,6 +1657,7 @@ impl BitsetType {
     }
 
     pub unsafe fn expand_internals(mut bits: usize) -> usize {
+        rt::dcheck!((bits & Self::OTHER_STRING) == 0 || (bits & Self::STRING) == Self::STRING);
         if (bits & Self::PLAIN_NUMBER) == 0 {
             // Shortcut.
             return bits;
@@ -1635,6 +1665,7 @@ impl BitsetType {
         let boundaries = Self::boundaries();
         let mut i: usize = 0;
         while i < Self::boundaries_size() {
+            rt::dcheck!(Self::is((*boundaries.add(i)).internal, (*boundaries.add(i)).external));
             if (bits & (*boundaries.add(i)).internal) != 0 {
                 bits |= (*boundaries.add(i)).external;
             }
@@ -1684,6 +1715,8 @@ impl BitsetType {
     }
 
     pub unsafe fn min(bits: usize) -> f64 {
+        rt::dcheck!(Self::is(bits, Self::NUMBER));
+        rt::dcheck!(!Self::is(bits, Self::NAN));
         let mins = Self::boundaries();
         let mz = (bits & Self::MINUS_ZERO) != 0;
         let mut i: usize = 0;
@@ -1693,10 +1726,13 @@ impl BitsetType {
             }
             i += 1;
         }
+        rt::dcheck!(mz);
         0.0
     }
 
     pub unsafe fn max(bits: usize) -> f64 {
+        rt::dcheck!(Self::is(bits, Self::NUMBER));
+        rt::dcheck!(!Self::is(bits, Self::NAN));
         let mins = Self::boundaries();
         let mz = (bits & Self::MINUS_ZERO) != 0;
         if Self::is((*mins.add(Self::boundaries_size().wrapping_sub(1))).internal, bits) {
@@ -1717,6 +1753,7 @@ impl BitsetType {
                 };
             }
         }
+        rt::dcheck!(mz);
         0.0
     }
 }
@@ -1905,7 +1942,7 @@ impl Type {
         if (*this).is_union() && (*Self::as_union(this)).base.get(1).is_range() {
             return (*Self::as_union(this)).base.get(1);
         }
-        Self::from_type_base_(std::ptr::null_mut::<TypeBase>())
+        Self::from_type_base_(ptr::null_mut())
     }
 }
 
@@ -1919,6 +1956,12 @@ impl UnionType {
         // 5. No element (except the bitset) is a subtype of any other.
         // 6. If there is a range, then the bitset type does not contain
         //    plain number bits.
+        rt::dcheck!(2 <= (*this).base.length()); // (1)
+        rt::dcheck!((*this).base.get(0).is_bitset()); // (2a)
+        rt::dcheck!(
+            !(*this).base.get(1).is_range()
+                || BitsetType::number_bits((*this).base.get(0).as_bitset()) == BitsetType::NONE
+        ); // (6)
         true
     }
 }
@@ -2134,6 +2177,7 @@ impl Type {
         } else if isnan_f64(value) {
             return Self::nan();
         }
+        rt::dcheck!(OtherNumberConstantType::is_other_number_constant(value));
         Self::other_number_constant(value, zone)
     }
 
@@ -2215,18 +2259,16 @@ impl Type {
         let mut range = Self::none();
         let range1 = Self::get_range(&raw const type1);
         let range2 = Self::get_range(&raw const type2);
-        if range1.ne(Self::from_type_base_(std::ptr::null_mut::<TypeBase>()))
-            && range2.ne(Self::from_type_base_(std::ptr::null_mut::<TypeBase>()))
-        {
+        if range1.ne(Self::from_type_base_(ptr::null_mut())) && range2.ne(Self::from_type_base_(ptr::null_mut())) {
             let lims = RangeTypeLimits::union_(
                 RangeTypeLimits::new(Self::as_range(&raw const range1)),
                 RangeTypeLimits::new(Self::as_range(&raw const range2)),
             );
             let union_range = Self::range(lims, zone);
             range = Self::normalize_range_and_bitset(union_range, &raw mut new_bitset, zone);
-        } else if range1.ne(Self::from_type_base_(std::ptr::null_mut::<TypeBase>())) {
+        } else if range1.ne(Self::from_type_base_(ptr::null_mut())) {
             range = Self::normalize_range_and_bitset(range1, &raw mut new_bitset, zone);
-        } else if range2.ne(Self::from_type_base_(std::ptr::null_mut::<TypeBase>())) {
+        } else if range2.ne(Self::from_type_base_(ptr::null_mut())) {
             range = Self::normalize_range_and_bitset(range2, &raw mut new_bitset, zone);
         }
         let bits = Self::new_bitset(new_bitset);
@@ -2269,6 +2311,8 @@ impl Type {
     }
 
     pub unsafe fn normalize_union(unioned: *mut UnionType, size: i32, zone: *mut Zone) -> Self {
+        rt::dcheck!(1 <= size);
+        rt::dcheck!((*unioned).base.get(0).is_bitset());
         // If the union has just one element, return it.
         if size == 1 {
             return (*unioned).base.get(0);
@@ -2417,7 +2461,7 @@ impl BitsetType {
             Self::OTHER_SIGNED32 => c"OtherSigned32".as_ptr(),
             Self::OTHER_NUMBER => c"OtherNumber".as_ptr(),
             Self::OTHER_STRING => c"OtherString".as_ptr(),
-            _ => std::ptr::null::<i8>(),
+            _ => ptr::null(),
         }
     }
 
@@ -2445,6 +2489,7 @@ impl BitsetType {
             }
             i -= 1;
         }
+        rt::dcheck!(0 == bits);
         print_str(os, c")".as_ptr());
     }
 }
@@ -2666,6 +2711,10 @@ impl Type {
     }
 
     pub unsafe fn heap_constant(value: HeapObjectRef, broker: *mut JSHeapBroker, zone: *mut Zone) -> Self {
+        rt::dcheck!(matches!(ObjectRef::hole_type(&raw const value.base), HoleType::None));
+        rt::dcheck!(
+            !ObjectRef::is_string(&raw const value.base) || ObjectRef::is_internalized_string(&raw const value.base)
+        );
         let bitset =
             BitsetType::lub_heap_object_type(HeapObjectRef::get_heap_object_type(&raw const value, broker), broker);
         if Self::is_singleton(&Self::with_bits(bitset)) {
@@ -2682,18 +2731,23 @@ impl Type {
         Self::from_type_base(RangeType::make(lims, zone) as *mut TypeBase)
     }
 
+    // DCHECK(is_kind(TypeBase::HeapConstant));
     pub unsafe fn as_heap_constant(this: *const Self) -> *const HeapConstantType {
         (*this).to_type_base() as *const HeapConstantType
     }
 
+    // DCHECK(is_kind(TypeBase::OtherNumberConstant));
     pub unsafe fn as_other_number_constant(this: *const Self) -> *const OtherNumberConstantType {
         (*this).to_type_base() as *const OtherNumberConstantType
     }
 
+    // DCHECK(is_kind(TypeBase::Range));
     pub unsafe fn as_range(this: *const Self) -> *const RangeType { (*this).to_type_base() as *const RangeType }
 
+    // DCHECK(is_kind(TypeBase::Tuple));
     pub unsafe fn as_tuple(this: *const Self) -> *const TupleType { (*this).to_type_base() as *const TupleType }
 
+    // DCHECK(is_kind(TypeBase::Union));
     pub unsafe fn as_union(this: *const Self) -> *const UnionType { (*this).to_type_base() as *const UnionType }
 
     pub unsafe fn wasm_value_type(value_type: ValueType, module: *const WasmModule, zone: *mut Zone) -> Self {
@@ -2705,6 +2759,7 @@ impl Type {
     }
 
     pub unsafe fn as_wasm(this: *const Self) -> TypeInModule {
+        rt::dcheck!((*this).is_kind(TypeBaseKind::Wasm));
         let wasm_type = (*this).to_type_base() as *const WasmType;
         TypeInModule::with_type((*wasm_type).value_type(), (*wasm_type).module())
     }
@@ -2715,15 +2770,16 @@ pub unsafe fn print_type(os: *mut ostream, type_: Type) -> *mut ostream {
     os
 }
 
-rt::forward!(*mut ostream as PrintOpcode<Type>: print_opcode(os: Self, type_: Type) -> Self = print_type);
+rt::forward!(*mut ostream as OpShl<Type>: op_shl(os: Self, type_: Type) -> Self = print_type);
 
 impl Type {
     pub unsafe fn allocate_on_heap(this: *mut Self, factory: *mut Factory) -> Handle<TurbofanType> {
+        rt::dcheck!(Self::can_be_asserted(this));
         if (*this).is_bitset() {
             let bits = (*this).as_bitset();
             let low = (bits & 0xffffffff) as u32;
             let high = ((bits >> 32) & 0xffffffff) as u32;
-            Handle::<TurbofanType>::from_handle::<TurbofanBitsetType>(Factory::new_turbofan_bitset_type(
+            Handle::<TurbofanType>::from_handle(Factory::new_turbofan_bitset_type(
                 factory,
                 low,
                 high,
@@ -2734,34 +2790,29 @@ impl Type {
             let mut result = Self::allocate_on_heap(&mut (*union_type).base.get(0), factory);
             let mut i: i32 = 1;
             while i < (*union_type).base.length() {
-                result = Handle::<TurbofanType>::from_handle::<TurbofanUnionType>(Factory::new_turbofan_union_type(
+                result = Handle::<TurbofanType>::from_handle(Factory::new_turbofan_union_type(
                     factory,
-                    DirectHandle::<TurbofanType>::from_handle(result),
-                    DirectHandle::<TurbofanType>::from_handle(Self::allocate_on_heap(
-                        &mut (*union_type).base.get(i),
-                        factory,
-                    )),
+                    DirectHandle::from_handle(result),
+                    DirectHandle::from_handle(Self::allocate_on_heap(&mut (*union_type).base.get(i), factory)),
                     AllocationType::Young,
                 ));
                 i += 1;
             }
             result
         } else if (*this).is_heap_constant() {
-            Handle::<TurbofanType>::from_handle::<TurbofanHeapConstantType>(Factory::new_turbofan_heap_constant_type(
+            Handle::<TurbofanType>::from_handle(Factory::new_turbofan_heap_constant_type(
                 factory,
-                DirectHandle::<HeapObject>::from_handle(HeapConstantType::value(Self::as_heap_constant(this))),
+                DirectHandle::from_handle(HeapConstantType::value(Self::as_heap_constant(this))),
                 AllocationType::Young,
             ))
         } else if (*this).is_other_number_constant() {
-            Handle::<TurbofanType>::from_handle::<TurbofanOtherNumberConstantType>(
-                Factory::new_turbofan_other_number_constant_type(
-                    factory,
-                    (*Self::as_other_number_constant(this)).value(),
-                    AllocationType::Young,
-                ),
-            )
+            Handle::<TurbofanType>::from_handle(Factory::new_turbofan_other_number_constant_type(
+                factory,
+                (*Self::as_other_number_constant(this)).value(),
+                AllocationType::Young,
+            ))
         } else if (*this).is_range() {
-            Handle::<TurbofanType>::from_handle::<TurbofanRangeType>(Factory::new_turbofan_range_type(
+            Handle::<TurbofanType>::from_handle(Factory::new_turbofan_range_type(
                 factory,
                 RangeType::min(Self::as_range(this)),
                 RangeType::max(Self::as_range(this)),

@@ -27,7 +27,7 @@ impl CodeStubAssembler {
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
             Self::logical_or(this, first_node, {
-                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosureTestBodyClosure>(
+                function_2::<TNode<BoolT>>::construct(
                     t.p(),
                     LogicalAnyClosureTestBodyClosure { second, rest_1: rest, rest_2, this_: this },
                 );
@@ -47,10 +47,7 @@ impl CodeStubAssembler {
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
             Self::logical_or(this, first_node, {
-                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosureBoolT>(
-                    t.p(),
-                    LogicalAnyClosureBoolT { second, rest, this_: this },
-                );
+                function_2::<TNode<BoolT>>::construct(t.p(), LogicalAnyClosureBoolT { second, rest, this_: this });
                 t.live()
             })
         }
@@ -66,7 +63,7 @@ impl CodeStubAssembler {
         {
             rt::temp!(t, function_2<TNode<BoolT>>);
             Self::logical_or(this, first_node, {
-                function_2::<TNode<BoolT>>::construct::<LogicalAnyClosure>(t.p(), LogicalAnyClosure { second });
+                function_2::<TNode<BoolT>>::construct(t.p(), LogicalAnyClosure { second });
                 t.live()
             })
         }

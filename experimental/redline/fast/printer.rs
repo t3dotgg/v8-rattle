@@ -4,6 +4,7 @@
 //
 // From experimental/redline/fast/printer.cc, experimental/redline/fast/printer.h
 
+use std::ptr;
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrayPattern, ArrowFunctionExpression, AssignmentExpression, AssignmentPattern, AwaitExpression,
@@ -132,7 +133,7 @@ impl SpanScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*(*this).printer).spans.is_null() {
-            vector::<NodeSpan, allocator<NodeSpan>>::push_back_move(
+            vector::push_back(
                 (*(*this).printer).spans,
                 NodeSpan {
                     node_id: (*(*this).node).id,
@@ -266,7 +267,7 @@ impl Printer {
             {
                 rt::temp!(t, string);
                 string_printf(t.p(), c"/*n%u*/ ".as_ptr(), rt::va!((*node).id));
-                Self::emit(this, string::to_string_view(t.live()));
+                Self::emit(this, string::to_basic_string_view(t.live()));
             }
         }
     }
@@ -277,7 +278,7 @@ impl Printer {
             {
                 rt::temp!(t, string);
                 string_printf(t.p(), c"  // n%u".as_ptr(), rt::va!((*node).id));
-                Self::emit(this, string::to_string_view(t.live()));
+                Self::emit(this, string::to_basic_string_view(t.live()));
             }
         }
     }
@@ -288,19 +289,14 @@ impl Printer {
     pub unsafe fn print_program(this: *mut Self, program: *const Program) {
         let _span = rt::scoped(SpanScope::new(this, program as *const Node));
         let mut i: usize = 0;
-        while i < vector::<*mut Statement, allocator<*mut Statement>>::size(&raw const (*program).body) {
+        while i < vector::size(&raw const (*program).body) {
             if i > 0 {
                 Self::newline(this);
             }
-            Self::print_statement(
-                this,
-                *vector::<*mut Statement, allocator<*mut Statement>>::index(&raw const (*program).body, i),
-            );
+            Self::print_statement(this, *vector::index(&raw const (*program).body, i));
             i += 1;
         }
-        if (*(*this).options).pretty
-            && !vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const (*program).body)
-        {
+        if (*(*this).options).pretty && !vector::empty(&raw const (*program).body) {
             Self::emit_i8(this, b'\n' as i8);
         }
     }
@@ -311,9 +307,9 @@ impl Printer {
         statements: *const vector<*mut Statement, allocator<*mut Statement>>,
     ) {
         (*this).indent = (*this).indent.wrapping_add(1);
-        let mut begin = vector::<*mut Statement, allocator<*mut Statement>>::begin(statements);
-        let end = vector::<*mut Statement, allocator<*mut Statement>>::end(statements);
-        while !eq_wrap_iter_wrap_iter::<*mut Statement>(begin, end) {
+        let mut begin = vector::begin(statements);
+        let end = vector::end(statements);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let statement = *begin.deref() as *const Statement;
             Self::newline(this);
             Self::print_statement(this, statement);
@@ -327,7 +323,7 @@ impl Printer {
         let _span = rt::scoped(SpanScope::new(this, &raw const (*block).base.base));
         let _allow_in = rt::scoped(AllowIn::new(this));
         Self::emit_i8(this, b'{' as i8);
-        if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const (*block).body) {
+        if vector::empty(&raw const (*block).body) {
             Self::emit_i8(this, b'}' as i8);
             return;
         }
@@ -510,9 +506,9 @@ impl Printer {
                 Self::print_expression(this, (*s).discriminant, Precedence::PrecSequence as i32);
                 Self::emit(this, string_view::of(c") {"));
                 (*this).indent = (*this).indent.wrapping_add(1);
-                let mut begin = vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::begin(&raw const (*s).cases);
-                let end = vector::<*mut SwitchCase, allocator<*mut SwitchCase>>::end(&raw const (*s).cases);
-                while !eq_wrap_iter_wrap_iter::<*mut SwitchCase>(begin, end) {
+                let mut begin = vector::begin(&raw const (*s).cases);
+                let end = vector::end(&raw const (*s).cases);
+                while !eq_wrap_iter_wrap_iter(begin, end) {
                     let switch_case = *begin.deref() as *const SwitchCase;
                     Self::newline(this);
                     Self::print_switch_case(this, switch_case);
@@ -617,7 +613,7 @@ impl Printer {
                 Self::print_function(
                     this,
                     if p_.is_null() {
-                        std::ptr::null::<FunctionData>()
+                        ptr::null()
                     } else {
                         (p_ as *const u8).add(size_of::<Statement>()) as *const FunctionData
                     },
@@ -636,7 +632,7 @@ impl Printer {
                 Self::print_class(
                     this,
                     if p_.is_null() {
-                        std::ptr::null::<ClassData>()
+                        ptr::null()
                     } else {
                         (p_ as *const u8).add(size_of::<Statement>()) as *const ClassData
                     },
@@ -706,22 +702,14 @@ impl Printer {
         with_semicolon: bool,
     ) {
         let _span = rt::scoped(SpanScope::new(this, &raw const (*declaration).base.base));
-        Self::emit(this, string_view::from_s(variable_kind_text((*declaration).declaration_kind)));
+        Self::emit(this, string_view::from_value(variable_kind_text((*declaration).declaration_kind)));
         Self::emit_i8(this, b' ' as i8);
         let mut i: usize = 0;
-        while i < vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::size(
-            &raw const (*declaration).declarations,
-        ) {
+        while i < vector::size(&raw const (*declaration).declarations) {
             if i > 0 {
                 Self::emit(this, string_view::of(c", "));
             }
-            Self::print_declarator(
-                this,
-                *vector::<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>::index(
-                    &raw const (*declaration).declarations,
-                    i,
-                ),
-            );
+            Self::print_declarator(this, *vector::index(&raw const (*declaration).declarations, i));
             i += 1;
         }
         if with_semicolon {
@@ -746,11 +734,11 @@ impl Printer {
         let _allow_in = rt::scoped(AllowIn::new(this));
         Self::emit_i8(this, b'(' as i8);
         let mut i: usize = 0;
-        while i < vector::<*mut Expression, allocator<*mut Expression>>::size(params) {
+        while i < vector::size(params) {
             if i > 0 {
                 Self::emit(this, string_view::of(c", "));
             }
-            Self::print_pattern(this, *vector::<*mut Expression, allocator<*mut Expression>>::index(params, i));
+            Self::print_pattern(this, *vector::index(params, i));
             i += 1;
         }
         Self::emit_i8(this, b')' as i8);
@@ -824,14 +812,14 @@ impl Printer {
     pub unsafe fn print_class_body(this: *mut Self, body: *const ClassBody) {
         let _span = rt::scoped(SpanScope::new(this, body as *const Node));
         Self::emit_i8(this, b'{' as i8);
-        if vector::<*mut Node, allocator<*mut Node>>::empty(&raw const (*body).members) {
+        if vector::empty(&raw const (*body).members) {
             Self::emit_i8(this, b'}' as i8);
             return;
         }
         (*this).indent = (*this).indent.wrapping_add(1);
-        let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(&raw const (*body).members);
-        let end = vector::<*mut Node, allocator<*mut Node>>::end(&raw const (*body).members);
-        while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
+        let mut begin = vector::begin(&raw const (*body).members);
+        let end = vector::end(&raw const (*body).members);
+        while !eq_wrap_iter_wrap_iter(begin, end) {
             let member = *begin.deref() as *const Node;
             Self::newline(this);
             Self::print_class_member(this, member);
@@ -1000,15 +988,14 @@ impl Printer {
                 let p = Node::cast::<ObjectPattern>(pattern as *const Node);
                 Self::emit_i8(this, b'{' as i8);
                 let mut i: usize = 0;
-                while i < vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*p).properties) {
+                while i < vector::size(&raw const (*p).properties) {
                     if i > 0 {
                         Self::emit(this, string_view::of(c", "));
                     }
-                    let entry =
-                        *vector::<*mut Node, allocator<*mut Node>>::index(&raw const (*p).properties, i) as *const Node;
+                    let entry = *vector::index(&raw const (*p).properties, i) as *const Node;
                     let rest = Node::as_::<RestElement, { RestElement::KIND as u8 }>(entry);
                     if !rest.is_null() {
-                        let _rest_span = rt::scoped(SpanScope::new(this, &raw const (*rest).base.base));
+                        let _rest_span = rt::scoped(SpanScope::new(this, rest as *const Node));
                         Self::emit(this, string_view::of(c"..."));
                         Self::print_pattern(this, (*rest).argument);
                     } else {
@@ -1024,18 +1011,14 @@ impl Printer {
                 let p = Node::cast::<ArrayPattern>(pattern as *const Node);
                 Self::emit_i8(this, b'[' as i8);
                 let mut i: usize = 0;
-                while i < vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*p).elements) {
+                while i < vector::size(&raw const (*p).elements) {
                     'next: {
                         if i > 0 {
                             Self::emit(this, string_view::of(c", "));
                         }
-                        let element =
-                            *vector::<*mut Expression, allocator<*mut Expression>>::index(&raw const (*p).elements, i)
-                                as *const Expression;
+                        let element = *vector::index(&raw const (*p).elements, i) as *const Expression;
                         if element.is_null() {
-                            if i + 1
-                                == vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*p).elements)
-                            {
+                            if i + 1 == vector::size(&raw const (*p).elements) {
                                 Self::emit_i8(this, b',' as i8);
                             }
                             break 'next;
@@ -1108,7 +1091,7 @@ impl Printer {
     /// `async function` or `let [`.
     #[inline]
     pub unsafe fn starts_with_forbidden_token(mut e: *const Expression) -> bool {
-        let mut parent: *const Expression = std::ptr::null::<Expression>();
+        let mut parent: *const Expression = ptr::null();
         loop {
             match (*e).base.kind {
                 NodeKind::ObjectExpression
@@ -1123,9 +1106,7 @@ impl Printer {
                 }
                 NodeKind::SequenceExpression => {
                     parent = e;
-                    e = *vector::<*mut Expression, allocator<*mut Expression>>::front(
-                        &raw const (*Node::cast::<SequenceExpression>(e as *const Node)).expressions,
-                    );
+                    e = *vector::front(&raw const (*Node::cast::<SequenceExpression>(e as *const Node)).expressions);
                 }
                 NodeKind::AssignmentExpression => {
                     parent = e;
@@ -1177,9 +1158,7 @@ impl Printer {
             match (*e).base.kind {
                 NodeKind::ObjectExpression | NodeKind::ObjectPattern => return true,
                 NodeKind::SequenceExpression => {
-                    e = *vector::<*mut Expression, allocator<*mut Expression>>::front(
-                        &raw const (*Node::cast::<SequenceExpression>(e as *const Node)).expressions,
-                    );
+                    e = *vector::front(&raw const (*Node::cast::<SequenceExpression>(e as *const Node)).expressions);
                 }
                 NodeKind::AssignmentExpression => {
                     e = (*Node::cast::<AssignmentExpression>(e as *const Node)).left;
@@ -1297,18 +1276,14 @@ impl Printer {
                 let _allow_in = rt::scoped(AllowIn::new(this));
                 Self::emit_i8(this, b'[' as i8);
                 let mut i: usize = 0;
-                while i < vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*a).elements) {
+                while i < vector::size(&raw const (*a).elements) {
                     'next: {
                         if i > 0 {
                             Self::emit(this, string_view::of(c", "));
                         }
-                        let element =
-                            *vector::<*mut Expression, allocator<*mut Expression>>::index(&raw const (*a).elements, i)
-                                as *const Expression;
+                        let element = *vector::index(&raw const (*a).elements, i) as *const Expression;
                         if element.is_null() {
-                            if i + 1
-                                == vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*a).elements)
-                            {
+                            if i + 1 == vector::size(&raw const (*a).elements) {
                                 Self::emit_i8(this, b',' as i8);
                             }
                             break 'next;
@@ -1324,15 +1299,14 @@ impl Printer {
                 let _allow_in = rt::scoped(AllowIn::new(this));
                 Self::emit_i8(this, b'{' as i8);
                 let mut i: usize = 0;
-                while i < vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*o).properties) {
+                while i < vector::size(&raw const (*o).properties) {
                     if i > 0 {
                         Self::emit(this, string_view::of(c", "));
                     }
-                    let entry =
-                        *vector::<*mut Node, allocator<*mut Node>>::index(&raw const (*o).properties, i) as *const Node;
+                    let entry = *vector::index(&raw const (*o).properties, i) as *const Node;
                     let spread = Node::as_::<SpreadElement, { SpreadElement::KIND as u8 }>(entry);
                     if !spread.is_null() {
-                        let _spread_span = rt::scoped(SpanScope::new(this, &raw const (*spread).base.base));
+                        let _spread_span = rt::scoped(SpanScope::new(this, spread as *const Node));
                         Self::emit(this, string_view::of(c"..."));
                         Self::print_expression(this, (*spread).argument, Precedence::PrecAssign as i32);
                     } else {
@@ -1347,7 +1321,7 @@ impl Printer {
                 Self::print_function(
                     this,
                     if p_.is_null() {
-                        std::ptr::null::<FunctionData>()
+                        ptr::null()
                     } else {
                         (p_ as *const u8).add(size_of::<Expression>()) as *const FunctionData
                     },
@@ -1362,7 +1336,7 @@ impl Printer {
                 Self::print_class(
                     this,
                     if p_.is_null() {
-                        std::ptr::null::<ClassData>()
+                        ptr::null()
                     } else {
                         (p_ as *const u8).add(size_of::<Expression>()) as *const ClassData
                     },
@@ -1372,7 +1346,7 @@ impl Printer {
             NodeKind::UnaryExpression => {
                 let u = Node::cast::<UnaryExpression>(e as *const Node);
                 let op = operator_text((*u).op);
-                Self::emit(this, string_view::from_s(op));
+                Self::emit(this, string_view::from_value(op));
                 let keyword = matches!((*u).op, UnaryOp::Typeof | UnaryOp::Void | UnaryOp::Delete);
                 let mut same_sign = false;
                 let inner =
@@ -1403,11 +1377,11 @@ impl Printer {
             NodeKind::UpdateExpression => {
                 let u = Node::cast::<UpdateExpression>(e as *const Node);
                 if (*u).prefix {
-                    Self::emit(this, string_view::from_s(operator_text_update_op((*u).op)));
+                    Self::emit(this, string_view::from_value(operator_text_update_op((*u).op)));
                     Self::print_expression(this, (*u).argument, Precedence::PrecUnary as i32);
                 } else {
                     Self::print_expression(this, (*u).argument, Precedence::PrecPostfix as i32);
-                    Self::emit(this, string_view::from_s(operator_text_update_op((*u).op)));
+                    Self::emit(this, string_view::from_value(operator_text_update_op((*u).op)));
                 }
             }
             NodeKind::BinaryExpression => 'switch: {
@@ -1432,7 +1406,7 @@ impl Printer {
                 } else {
                     Self::print_expression(this, (*b).left, prec);
                     Self::emit_i8(this, b' ' as i8);
-                    Self::emit(this, string_view::from_s(operator_text_binary_op((*b).op)));
+                    Self::emit(this, string_view::from_value(operator_text_binary_op((*b).op)));
                     Self::emit_i8(this, b' ' as i8);
                     Self::print_expression(this, (*b).right, prec.wrapping_add(1));
                 }
@@ -1455,7 +1429,7 @@ impl Printer {
                     Self::print_expression(this, (*l).left, prec);
                 }
                 Self::emit_i8(this, b' ' as i8);
-                Self::emit(this, string_view::from_s(operator_text_logical_op((*l).op)));
+                Self::emit(this, string_view::from_value(operator_text_logical_op((*l).op)));
                 Self::emit_i8(this, b' ' as i8);
                 if needs_mixing_parens((*l).right) {
                     Self::print_parenthesized(this, (*l).right);
@@ -1467,7 +1441,7 @@ impl Printer {
                 let a = Node::cast::<AssignmentExpression>(e as *const Node);
                 Self::print_pattern(this, (*a).left);
                 Self::emit_i8(this, b' ' as i8);
-                Self::emit(this, string_view::from_s(operator_text_assign_op((*a).op)));
+                Self::emit(this, string_view::from_value(operator_text_assign_op((*a).op)));
                 Self::emit_i8(this, b' ' as i8);
                 Self::print_expression(this, (*a).right, Precedence::PrecAssign as i32);
             }
@@ -1528,13 +1502,13 @@ impl Printer {
             NodeKind::SequenceExpression => {
                 let s = Node::cast::<SequenceExpression>(e as *const Node);
                 let mut i: usize = 0;
-                while i < vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*s).expressions) {
+                while i < vector::size(&raw const (*s).expressions) {
                     if i > 0 {
                         Self::emit(this, string_view::of(c", "));
                     }
                     Self::print_expression(
                         this,
-                        *vector::<*mut Expression, allocator<*mut Expression>>::index(&raw const (*s).expressions, i),
+                        *vector::index(&raw const (*s).expressions, i),
                         Precedence::PrecAssign as i32,
                     );
                     i += 1;
@@ -1648,15 +1622,11 @@ impl Printer {
         let _allow_in = rt::scoped(AllowIn::new(this));
         Self::emit_i8(this, b'(' as i8);
         let mut i: usize = 0;
-        while i < vector::<*mut Expression, allocator<*mut Expression>>::size(arguments) {
+        while i < vector::size(arguments) {
             if i > 0 {
                 Self::emit(this, string_view::of(c", "));
             }
-            Self::print_expression(
-                this,
-                *vector::<*mut Expression, allocator<*mut Expression>>::index(arguments, i),
-                Precedence::PrecAssign as i32,
-            );
+            Self::print_expression(this, *vector::index(arguments, i), Precedence::PrecAssign as i32);
             i += 1;
         }
         Self::emit_i8(this, b')' as i8);
@@ -1668,17 +1638,13 @@ impl Printer {
         let _allow_in = rt::scoped(AllowIn::new(this));
         Self::emit_i8(this, b'`' as i8);
         let mut i: usize = 0;
-        while i < vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::size(&raw const (*t).quasis) {
-            Self::emit(
-                this,
-                (**vector::<*mut TemplateElement, allocator<*mut TemplateElement>>::index(&raw const (*t).quasis, i))
-                    .raw,
-            );
-            if i < vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*t).expressions) {
+        while i < vector::size(&raw const (*t).quasis) {
+            Self::emit(this, (**vector::index(&raw const (*t).quasis, i)).raw);
+            if i < vector::size(&raw const (*t).expressions) {
                 Self::emit(this, string_view::of(c"${"));
                 Self::print_expression(
                     this,
-                    *vector::<*mut Expression, allocator<*mut Expression>>::index(&raw const (*t).expressions, i),
+                    *vector::index(&raw const (*t).expressions, i),
                     Precedence::PrecSequence as i32,
                 );
                 Self::emit_i8(this, b'}' as i8);
@@ -1695,8 +1661,8 @@ impl Printer {
         } else {
             {
                 rt::temp!(t, string);
-                quote_js_string(t.p(), string::to_string_view(&raw const (*s).value));
-                Self::emit(this, string::to_string_view(t.live()));
+                quote_js_string(t.p(), string::to_basic_string_view(&raw const (*s).value));
+                Self::emit(this, string::to_basic_string_view(t.live()));
             }
         }
     }
@@ -1710,10 +1676,10 @@ impl Printer {
         rt::object!(string, text = number_to_js((*n).value));
         if *string::index_mut(text, 0) as u8 == b'-' && allow_parens {
             Self::emit_i8(this, b'(' as i8);
-            Self::emit(this, string::to_string_view(text));
+            Self::emit(this, string::to_basic_string_view(text));
             Self::emit_i8(this, b')' as i8);
         } else {
-            Self::emit(this, string::to_string_view(text));
+            Self::emit(this, string::to_basic_string_view(text));
         }
     }
 }
@@ -1805,34 +1771,36 @@ pub unsafe fn quote_js_string(ret: *mut string, value: string_view) {
 /// (negative values get a leading '-').
 pub unsafe fn number_to_js(ret: *mut string, value: f64) {
     if isnan_f64(value) {
-        *ret = string::with_s(c"NaN".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(c"NaN".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if isinf_f64(value) {
-        *ret = string::with_s(
+        *ret = string::with_value(
             if value < 0.0 { c"-Infinity".as_ptr() } else { c"Infinity".as_ptr() },
             rt::zeroed!(allocator<i8>),
         );
         return;
     }
     if value == 0.0 {
-        *ret =
-            string::with_s(if signbit_f64(value) { c"-0".as_ptr() } else { c"0".as_ptr() }, rt::zeroed!(allocator<i8>));
+        *ret = string::with_value(
+            if signbit_f64(value) { c"-0".as_ptr() } else { c"0".as_ptr() },
+            rt::zeroed!(allocator<i8>),
+        );
         return;
     }
     rt::local!(buffer, [i8; DOUBLE_TO_STRING_MIN_BUFFER_SIZE as usize]);
     let text = double_to_string_view(
         value,
-        Vector::<i8>::with_data(buffer as *mut i8, size_of::<[i8; DOUBLE_TO_STRING_MIN_BUFFER_SIZE as usize]>()),
+        Vector::with_data(buffer as *mut i8, size_of::<[i8; DOUBLE_TO_STRING_MIN_BUFFER_SIZE as usize]>()),
     );
-    *ret = string::with_t(text, rt::zeroed!(allocator<i8>));
+    *ret = string::with_string_view(text, rt::zeroed!(allocator<i8>));
 }
 
 /// Prints a FAST subtree as JavaScript source. The output re-parses to a tree
 /// with identical semantics (parentheses are derived from precedence, ASI
 /// hazards are avoided by always emitting semicolons).
 pub unsafe fn print(ret: *mut string, node: *const Node, options: *const PrintOptions) {
-    print_with_spans(ret, node, options, std::ptr::null_mut::<vector<NodeSpan, allocator<NodeSpan>>>());
+    print_with_spans(ret, node, options, ptr::null_mut());
 }
 
 pub unsafe fn print_with_spans(

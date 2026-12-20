@@ -8,6 +8,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, String};
 use crate::include::v8_template::FunctionTemplate;
+use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::Delete;
 
@@ -55,7 +56,7 @@ impl Extension {
         isolate: *mut Isolate,
         name: Local<String>,
     ) -> Local<FunctionTemplate> {
-        Local::<FunctionTemplate>::new()
+        Local::new()
     }
 
     #[inline]
@@ -89,7 +90,7 @@ pub struct ExtensionVtable {
 #[cfg(not(feature = "libv8.so"))]
 pub static EXTENSION_VTABLE: rt::Const<(rt::VTable<ExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: ExtensionVtable {
         destroy: Extension::destroy,
         delete: |p0| unsafe {

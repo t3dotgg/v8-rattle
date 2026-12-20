@@ -54,7 +54,7 @@ unsafe extern "C" fn name_provider_vtable_get_human_readable_name(p0: *const Nam
 
 pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NameProviderVtable {
         destroy: name_provider_vtable_destroy,
         delete: name_provider_vtable_delete,

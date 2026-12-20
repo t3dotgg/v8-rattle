@@ -26,10 +26,10 @@ impl BytecodeOffsetIterator {
             (*this).mapping_table.arrow().arrow() as *const TrustedFixedArrayBase,
         ));
         (*this).current_index = 0;
-        (*this).bytecode_handle_storage = <Tagged<BytecodeArray>>::new();
+        (*this).bytecode_handle_storage = Tagged::new();
         BytecodeArrayIterator::construct(&raw mut (*this).bytecode_iterator, bytecodes, 0);
         (*this).local_heap = LocalHeap::current();
-        (*this).no_gc = optional::<DisallowGarbageCollection>::new();
+        (*this).no_gc = optional::new();
         LocalHeap::add_gc_epilogue_callback(
             (*this).local_heap,
             Some(Self::update_pointers_callback_c),

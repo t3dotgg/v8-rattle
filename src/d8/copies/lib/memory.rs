@@ -9,6 +9,8 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::imports::__get_deleter;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_function::Function;
@@ -247,7 +249,7 @@ pub unsafe fn construct_at_string_move(
     __u1: *mut Global<String>,
     __u2: *mut Global<Module>,
 ) -> *mut pair<Global<String>, Global<Module>> {
-    pair::<Global<String>, Global<Module>>::construct_with_u1_global(__location, __u1, __u2);
+    pair::construct_with_u1_global(__location, __u1, __u2);
     __location
 }
 
@@ -256,7 +258,7 @@ pub unsafe fn construct_at_string_pair(
     __location: *mut pair<Global<String>, Global<Module>>,
     p1: *mut pair<Global<String>, Global<Module>>,
 ) -> *mut pair<Global<String>, Global<Module>> {
-    pair::<Global<String>, Global<Module>>::construct_move_global_pair_move(__location, p1);
+    pair::construct_move_global_pair_move(__location, p1);
     __location
 }
 
@@ -267,7 +269,7 @@ pub unsafe fn construct_at_promise(
     __u_2: *mut Global<Message>,
     __u_3: *mut Global<Value>,
 ) -> *mut TuplePromise {
-    TuplePromise::construct_with_3_u_promise(__location, __u, __u_2, __u_3);
+    TuplePromise::construct_with_3_values_promise(__location, __u, __u_2, __u_3);
     __location
 }
 
@@ -283,7 +285,7 @@ pub unsafe fn construct_at_delayed_task_runner(
     __args: shared_ptr<TaskRunner>,
     __args_2: *mut *mut DelayedTasksPlatform,
 ) -> *mut DelayedTaskRunner {
-    rt::new_at(__location, DelayedTaskRunner::new(<shared_ptr<TaskRunner>>::new_copy(__args), *__args_2))
+    rt::new_at(__location, DelayedTaskRunner::new(shared_ptr::new_copy(__args), *__args_2))
 }
 
 #[inline]
@@ -364,7 +366,7 @@ pub unsafe fn __construct_at_piecewise_construct_t_string(
     __args_2: tuple_1_2<*mut string>,
     __args_3: tuple_0,
 ) -> *mut pair<string, f64> {
-    construct_at::<pair<string, f64>>(__location, pair::<string, f64>::with_pc_f64(__args, __args_2, __args_3))
+    construct_at(__location, pair::<string, f64>::with_pc_f64(__args, __args_2, __args_3))
 }
 
 #[inline]
@@ -372,7 +374,7 @@ pub unsafe fn __construct_at_string_2(
     __location: *mut pair<string, *mut Counter>,
     __args: *mut pair<string, *mut Counter>,
 ) -> *mut pair<string, *mut Counter> {
-    construct_at::<pair<string, *mut Counter>>(__location, pair::<string, *mut Counter>::from_pair_copy(__args))
+    construct_at(__location, pair::<string, *mut Counter>::from_pair_copy(__args))
 }
 
 #[inline]
@@ -399,10 +401,7 @@ pub unsafe fn __construct_at_piecewise_construct_t_isolate(
     __args_2: tuple_1<*const *mut Isolate>,
     __args_3: tuple_0,
 ) -> *mut PairIsolateConstFunction {
-    construct_at::<PairIsolateConstFunction>(
-        __location,
-        PairIsolateConstFunction::with_pc_function(__args, __args_2, __args_3),
-    )
+    construct_at(__location, PairIsolateConstFunction::with_pc_function(__args, __args_2, __args_3))
 }
 
 #[inline]
@@ -426,7 +425,7 @@ pub unsafe fn __construct_at_isolate_ref_utf8_value(
     __args: *mut Isolate,
     __args_2: Local<String>,
 ) -> *mut Utf8Value {
-    construct_at_utf8_value(__location, __args, Local::<Value>::from_local(__args_2))
+    construct_at_utf8_value(__location, __args, Local::from_local(__args_2))
 }
 
 #[inline]
@@ -461,8 +460,8 @@ impl __shared_ptr_emplace<ModuleEmbedderData> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<ModuleEmbedderData>, __args: *mut Isolate) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_MODULE_EMBEDDER_DATA_VTABLE);
-        allocator_traits::<allocator<ModuleEmbedderData>>::construct_allocator_15::<Isolate>(
-            allocator::<ModuleEmbedderData> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_with_arg_allocator_10(
+            allocator::<ModuleEmbedderData> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -474,16 +473,10 @@ impl __shared_ptr_emplace<AsyncHooksWrap> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<AsyncHooksWrap>, __args: *mut Isolate) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_ASYNC_HOOKS_WRAP_VTABLE);
-        allocator_traits::<allocator<AsyncHooksWrap>>::construct::<
-            AsyncHooksWrap,
-            *mut Isolate,
-            (),
-            false,
-            (),
-            (),
-            false,
-        >(
-            allocator::<AsyncHooksWrap> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args
+        allocator_traits::construct_with_arg(
+            allocator::<AsyncHooksWrap> { _empty: 0, _of: PhantomData },
+            Self::__get_elem(this),
+            __args,
         );
     }
 }
@@ -498,16 +491,13 @@ impl __shared_ptr_emplace<DelayedTaskRunner> {
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_DELAYED_TASK_RUNNER_VTABLE);
-        allocator_traits::<allocator<DelayedTaskRunner>>::construct_ptr_allocator::<
-            shared_ptr<TaskRunner>,
-            *mut DelayedTasksPlatform,
+        allocator_traits::construct_with_2_args_allocator_ref::<
             *mut shared_ptr<TaskRunner>,
             *mut DelayedTasksPlatform,
+            _,
+            _,
         >(
-            allocator::<DelayedTaskRunner> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_2,
+            allocator::<DelayedTaskRunner> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2
         );
     }
 }
@@ -517,8 +507,8 @@ impl __shared_ptr_emplace<PAInSandboxAllocator> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<PAInSandboxAllocator>, __args: *mut Sandbox) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_PA_IN_SANDBOX_ALLOCATOR_VTABLE);
-        allocator_traits::<allocator<PAInSandboxAllocator>>::construct_sandbox(
-            allocator::<PAInSandboxAllocator> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits::construct_sandbox(
+            allocator::<PAInSandboxAllocator> { _empty: 0, _of: PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -530,34 +520,32 @@ impl __shared_ptr_emplace<Worker> {
     pub unsafe fn construct(this: *mut Self, __a: allocator<Worker>, __args: *mut Isolate, __args_2: *mut i8) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_WORKER_VTABLE);
-        allocator_traits::<allocator<Worker>>::construct_ptr_ref::<
-            allocator<Worker>,
+        allocator_traits::<allocator<Worker>>::construct_with_2_args::<
             Worker,
-            *mut Isolate,
-            *mut i8,
             *mut *mut Isolate,
             *mut i8,
-        >(
-            allocator::<Worker> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args, __args_2
-        );
+            allocator<Worker>,
+            *mut Isolate,
+            *mut i8,
+        >(allocator::<Worker> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2);
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable_destroy(
     p0: *mut __shared_ptr_emplace<ModuleEmbedderData>,
 ) {
-    __shared_ptr_emplace::<ModuleEmbedderData>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable_delete(
     p0: *mut __shared_ptr_emplace<ModuleEmbedderData>,
 ) {
-    __shared_ptr_emplace::<ModuleEmbedderData>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<ModuleEmbedderData>,
 ) {
-    __shared_ptr_emplace::<ModuleEmbedderData>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<ModuleEmbedderData>,
@@ -568,13 +556,13 @@ unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable___get_delete
 unsafe extern "C" fn shared_ptr_emplace_module_embedder_data_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<ModuleEmbedderData>,
 ) {
-    __shared_ptr_emplace::<ModuleEmbedderData>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_MODULE_EMBEDDER_DATA_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<ModuleEmbedderData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<ModuleEmbedderData> {
         destroy: shared_ptr_emplace_module_embedder_data_vtable_destroy,
         delete: shared_ptr_emplace_module_embedder_data_vtable_delete,
@@ -585,16 +573,16 @@ pub static SHARED_PTR_EMPLACE_MODULE_EMBEDDER_DATA_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable_destroy(p0: *mut __shared_ptr_emplace<AsyncHooksWrap>) {
-    __shared_ptr_emplace::<AsyncHooksWrap>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable_delete(p0: *mut __shared_ptr_emplace<AsyncHooksWrap>) {
-    __shared_ptr_emplace::<AsyncHooksWrap>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<AsyncHooksWrap>,
 ) {
-    __shared_ptr_emplace::<AsyncHooksWrap>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<AsyncHooksWrap>,
@@ -605,13 +593,13 @@ unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_async_hooks_wrap_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<AsyncHooksWrap>,
 ) {
-    __shared_ptr_emplace::<AsyncHooksWrap>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_ASYNC_HOOKS_WRAP_VTABLE: rt::Const<
     (rt::VTable<SharedPtrEmplaceVtable<AsyncHooksWrap>>,),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<AsyncHooksWrap> {
         destroy: shared_ptr_emplace_async_hooks_wrap_vtable_destroy,
         delete: shared_ptr_emplace_async_hooks_wrap_vtable_delete,
@@ -624,18 +612,18 @@ pub static SHARED_PTR_EMPLACE_ASYNC_HOOKS_WRAP_VTABLE: rt::Const<
 unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable_destroy(
     p0: *mut __shared_ptr_emplace<DelayedTaskRunner>,
 ) {
-    __shared_ptr_emplace::<DelayedTaskRunner>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable_delete(
     p0: *mut __shared_ptr_emplace<DelayedTaskRunner>,
 ) {
-    __shared_ptr_emplace::<DelayedTaskRunner>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<DelayedTaskRunner>,
 ) {
-    __shared_ptr_emplace::<DelayedTaskRunner>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DelayedTaskRunner>,
@@ -646,13 +634,13 @@ unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable___get_deleter
 unsafe extern "C" fn shared_ptr_emplace_delayed_task_runner_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<DelayedTaskRunner>,
 ) {
-    __shared_ptr_emplace::<DelayedTaskRunner>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_DELAYED_TASK_RUNNER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<DelayedTaskRunner>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<DelayedTaskRunner> {
         destroy: shared_ptr_emplace_delayed_task_runner_vtable_destroy,
         delete: shared_ptr_emplace_delayed_task_runner_vtable_delete,
@@ -665,18 +653,18 @@ pub static SHARED_PTR_EMPLACE_DELAYED_TASK_RUNNER_VTABLE: rt::Const<(
 unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable_destroy(
     p0: *mut __shared_ptr_emplace<PAInSandboxAllocator>,
 ) {
-    __shared_ptr_emplace::<PAInSandboxAllocator>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable_delete(
     p0: *mut __shared_ptr_emplace<PAInSandboxAllocator>,
 ) {
-    __shared_ptr_emplace::<PAInSandboxAllocator>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete_aligned(p0 as *mut rt::c_void, 64usize);
 }
 unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<PAInSandboxAllocator>,
 ) {
-    __shared_ptr_emplace::<PAInSandboxAllocator>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<PAInSandboxAllocator>,
@@ -687,13 +675,13 @@ unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable___get_del
 unsafe extern "C" fn shared_ptr_emplace_pa_in_sandbox_allocator_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<PAInSandboxAllocator>,
 ) {
-    __shared_ptr_emplace::<PAInSandboxAllocator>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_PA_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<PAInSandboxAllocator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: SharedPtrEmplaceVtable::<PAInSandboxAllocator> {
         destroy: shared_ptr_emplace_pa_in_sandbox_allocator_vtable_destroy,
         delete: shared_ptr_emplace_pa_in_sandbox_allocator_vtable_delete,
@@ -704,14 +692,14 @@ pub static SHARED_PTR_EMPLACE_PA_IN_SANDBOX_ALLOCATOR_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_worker_vtable_destroy(p0: *mut __shared_ptr_emplace<Worker>) {
-    __shared_ptr_emplace::<Worker>::destroy(p0)
+    __shared_ptr_emplace::destroy(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_worker_vtable_delete(p0: *mut __shared_ptr_emplace<Worker>) {
-    __shared_ptr_emplace::<Worker>::destroy(p0);
+    __shared_ptr_emplace::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_emplace_worker_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<Worker>) {
-    __shared_ptr_emplace::<Worker>::__on_zero_shared(p0)
+    __shared_ptr_emplace::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_emplace_worker_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<Worker>,
@@ -720,12 +708,12 @@ unsafe extern "C" fn shared_ptr_emplace_worker_vtable___get_deleter(
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_worker_vtable___on_zero_shared_weak(p0: *mut __shared_ptr_emplace<Worker>) {
-    __shared_ptr_emplace::<Worker>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::__on_zero_shared_weak(p0)
 }
 pub static SHARED_PTR_EMPLACE_WORKER_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<Worker>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: SharedPtrEmplaceVtable::<Worker> {
             destroy: shared_ptr_emplace_worker_vtable_destroy,
             delete: shared_ptr_emplace_worker_vtable_delete,
@@ -746,10 +734,7 @@ pub unsafe fn __allocate_shared_impl(
     rt::object!(guard = AllocationGuardWorker::construct_allocator_2(__alloc, 1));
     __shared_ptr_emplace::<Worker>::construct(AllocationGuardWorker::__get(guard), __alloc, __args, __args_2);
     let control_block = AllocationGuardWorker::__release_ptr(guard);
-    <shared_ptr<Worker>>::__create_with_control_block_2(
-        __shared_ptr_emplace::<Worker>::__get_elem(control_block),
-        control_block,
-    )
+    shared_ptr::__create_with_control_block_2(__shared_ptr_emplace::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn allocate_shared(__a: allocator<Worker>, __args: *mut Isolate, __args_2: *mut i8) -> shared_ptr<Worker> {
@@ -773,23 +758,20 @@ pub unsafe fn __uninitialized_allocator_copy_impl(
 ) -> *mut pair<string, *mut Counter> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseStringPairCounter>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReverseStringPairCounter>,
-        AllocatorDestroyRangeReverseStringPairCounter,
-    >(
+    __make_exception_guard(
         &raw mut guard,
         AllocatorDestroyRangeReverseStringPairCounter::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    while !eq::<string, *mut Counter>(__first1, __last1) {
+    while !eq(__first1, __last1) {
         allocator_traits::<allocator<pair<string, *mut Counter>>>::construct_string_basic_string(
             *__alloc,
             __first2,
             __first1.deref(),
         );
-        __hash_map_iterator::<__hash_iterator<*mut HashNodeCounter>>::inc(&raw mut __first1);
+        __hash_map_iterator::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReverseStringPairCounter>::__complete(&raw mut guard);
+    __exception_guard_noexceptions::__complete(&raw mut guard);
     __first2
 }
 
@@ -815,10 +797,7 @@ pub unsafe fn __uninitialized_allocator_relocate_string(
     {
         let mut destruct_first = __result;
         let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverseStringGlobal>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverseStringGlobal>,
-            AllocatorDestroyRangeReverseStringGlobal,
-        >(
+        __make_exception_guard(
             &raw mut guard,
             AllocatorDestroyRangeReverseStringGlobal::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
@@ -828,8 +807,8 @@ pub unsafe fn __uninitialized_allocator_relocate_string(
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverseStringGlobal>::__complete(&raw mut guard);
-        __allocator_destroy_pair::<Global<String>, Global<Module>>(__alloc, __first, __last);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
+        __allocator_destroy_pair(__alloc, __first, __last);
     }
 }
 
@@ -845,41 +824,26 @@ pub unsafe fn __uninitialized_allocator_relocate_promise(
         let mut guard = rt::room!(
             __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<TuplePromise>, *mut TuplePromise>>
         );
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<TuplePromise>, *mut TuplePromise>>,
-            AllocatorDestroyRangeReverse<allocator<TuplePromise>, *mut TuplePromise>,
-        >(
+        __make_exception_guard(
             &raw mut guard,
-            AllocatorDestroyRangeReverse::<allocator<TuplePromise>, *mut TuplePromise>::new(
-                __alloc,
-                &raw mut destruct_first,
-                &raw mut __result,
-            ),
+            AllocatorDestroyRangeReverse::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator<TuplePromise>>::construct_ref_5::<
-                allocator<TuplePromise>,
-                TuplePromise,
-                *mut TuplePromise,
-                0,
-            >(*__alloc, __result, iter);
+            allocator_traits::<allocator<TuplePromise>>::construct_with_arg_ref_3::<_, _, _, 0>(
+                *__alloc, __result, iter,
+            );
             iter = iter.add(1);
             __result = __result.add(1);
         }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<TuplePromise>, *mut TuplePromise>>::__complete(&raw mut guard);
-        __allocator_destroy_tuple::<Global<Promise>, Global<Message>, Global<Value>>(__alloc, __first, __last);
+        __exception_guard_noexceptions::__complete(&raw mut guard);
+        __allocator_destroy_tuple(__alloc, __first, __last);
     }
 }
 
 impl UniquePtrStringPairValueTypeCachedData {
     #[inline]
-    pub unsafe fn destroy_cached_data(this: *mut Self) {
-        Self::reset_string_value_type_pair(
-            this,
-            std::ptr::null_mut::<__tree_node<ValueTypeCachedData, PairStringPairConstCachedData>>(),
-        );
-    }
+    pub unsafe fn destroy_cached_data(this: *mut Self) { Self::reset_string_value_type_pair(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_string_value_type_pair(
@@ -899,9 +863,7 @@ impl UniquePtrStringPairValueTypeCachedData {
 
 impl UniquePtrWorkerValueType {
     #[inline]
-    pub unsafe fn destroy_context(this: *mut Self) {
-        Self::reset_worker(this, std::ptr::null_mut::<__tree_node<ValueTypeContext, PairWorkerConst>>());
-    }
+    pub unsafe fn destroy_context(this: *mut Self) { Self::reset_worker(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_worker(this: *mut Self, __p: *mut __tree_node<ValueTypeContext, PairWorkerConst>) {
@@ -918,9 +880,7 @@ impl UniquePtrWorkerValueType {
 
 impl UniquePtrIsolateValueType {
     #[inline]
-    pub unsafe fn destroy_function(this: *mut Self) {
-        Self::reset_isolate(this, std::ptr::null_mut::<__tree_node<ValueTypeFunction, PairIsolateConstFunction>>());
-    }
+    pub unsafe fn destroy_function(this: *mut Self) { Self::reset_isolate(this, ptr::null_mut()); }
 
     #[inline]
     pub unsafe fn reset_isolate(this: *mut Self, __p: *mut __tree_node<ValueTypeFunction, PairIsolateConstFunction>) {
@@ -997,7 +957,7 @@ impl rt::Destroy
 impl rt::Destroy for unique_ptr_2<HashNodeVoidVoid, __hash_node_destructor<allocator<HashNodeVoidVoid>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_2<HashNodeVoidVoid, __hash_node_destructor<allocator<HashNodeVoidVoid>>>) {
-        <unique_ptr_2<HashNodeVoidVoid, __hash_node_destructor<allocator<HashNodeVoidVoid>>>>::destroy::<()>(this)
+        unique_ptr_2::destroy::<()>(this)
     }
 }
 
@@ -1061,9 +1021,7 @@ impl rt::Destroy for unique_ptr<D8WasmAsyncResolvePromiseTask, default_delete<D8
     unsafe fn destroy(
         this: *mut unique_ptr<D8WasmAsyncResolvePromiseTask, default_delete<D8WasmAsyncResolvePromiseTask>>,
     ) {
-        unique_ptr::<D8WasmAsyncResolvePromiseTask, default_delete<D8WasmAsyncResolvePromiseTask>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -1075,79 +1033,77 @@ impl rt::Destroy for UniquePtrAsyncContext {
 impl rt::Destroy for unique_ptr<CheckMessageFromWorkerTask, default_delete<CheckMessageFromWorkerTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CheckMessageFromWorkerTask, default_delete<CheckMessageFromWorkerTask>>) {
-        unique_ptr::<CheckMessageFromWorkerTask, default_delete<CheckMessageFromWorkerTask>>::destroy::<(), (), ()>(
-            this,
-        )
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CleanUpWorkerTask, default_delete<CleanUpWorkerTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CleanUpWorkerTask, default_delete<CleanUpWorkerTask>>) {
-        unique_ptr::<CleanUpWorkerTask, default_delete<CleanUpWorkerTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<CompileSourceStream, default_delete<CompileSourceStream>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<CompileSourceStream, default_delete<CompileSourceStream>>) {
-        unique_ptr::<CompileSourceStream, default_delete<CompileSourceStream>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DelayedTasksPlatform, default_delete<DelayedTasksPlatform>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DelayedTasksPlatform, default_delete<DelayedTasksPlatform>>) {
-        unique_ptr::<DelayedTasksPlatform, default_delete<DelayedTasksPlatform>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DelayedIdleTask, default_delete<DelayedIdleTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DelayedIdleTask, default_delete<DelayedIdleTask>>) {
-        unique_ptr::<DelayedIdleTask, default_delete<DelayedIdleTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DelayedJob, default_delete<DelayedJob>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DelayedJob, default_delete<DelayedJob>>) {
-        unique_ptr::<DelayedJob, default_delete<DelayedJob>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DelayedTask, default_delete<DelayedTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DelayedTask, default_delete<DelayedTask>>) {
-        unique_ptr::<DelayedTask, default_delete<DelayedTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<DummySourceStream, default_delete<DummySourceStream>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<DummySourceStream, default_delete<DummySourceStream>>) {
-        unique_ptr::<DummySourceStream, default_delete<DummySourceStream>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<FileSourceStream, default_delete<FileSourceStream>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<FileSourceStream, default_delete<FileSourceStream>>) {
-        unique_ptr::<FileSourceStream, default_delete<FileSourceStream>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>>) {
-        unique_ptr::<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<PredictablePlatform, default_delete<PredictablePlatform>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<PredictablePlatform, default_delete<PredictablePlatform>>) {
-        unique_ptr::<PredictablePlatform, default_delete<PredictablePlatform>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
@@ -1161,14 +1117,14 @@ impl rt::Destroy for unique_ptr<SerializationData, default_delete<SerializationD
 impl rt::Destroy for unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>) {
-        unique_ptr::<SetTimeoutTask, default_delete<SetTimeoutTask>>::destroy::<(), (), ()>(this)
+        unique_ptr::destroy::<(), (), ()>(this)
     }
 }
 
 impl rt::Destroy for unique_ptr<RandomNumberGenerator, default_delete<RandomNumberGenerator>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr<RandomNumberGenerator, default_delete<RandomNumberGenerator>>) {
-        unique_ptr::<RandomNumberGenerator, default_delete<RandomNumberGenerator>>::destroy_3(this)
+        unique_ptr::destroy_3(this)
     }
 }
 
@@ -1178,12 +1134,8 @@ pub unsafe fn make_unique_args_delayed_tasks_platform(
     __args_2: *mut isize,
 ) -> unique_ptr<DelayedTasksPlatform, default_delete<DelayedTasksPlatform>> {
     let p = rt::operator_new(size_of::<DelayedTasksPlatform>()) as *mut DelayedTasksPlatform;
-    DelayedTasksPlatform::construct_with_random_seed(
-        p,
-        unique_ptr::<Platform, default_delete<Platform>>::new_move(__args),
-        *__args_2,
-    );
-    unique_ptr::with_p(p)
+    DelayedTasksPlatform::construct_with_random_seed(p, unique_ptr::new_move(__args), *__args_2);
+    unique_ptr::with_ptr(p)
 }
 
 #[inline]
@@ -1193,13 +1145,13 @@ pub unsafe fn make_unique_args_on_message_from_worker_task(
     __args_3: Local<Function>,
     __args_4: *mut unique_ptr<SerializationData, default_delete<SerializationData>>,
 ) -> unique_ptr<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>> {
-    unique_ptr::<OnMessageFromWorkerTask, default_delete<OnMessageFromWorkerTask>>::with_p(rt::new_at(
+    unique_ptr::with_ptr(rt::new_at(
         rt::operator_new(size_of::<OnMessageFromWorkerTask>()) as *mut OnMessageFromWorkerTask,
         OnMessageFromWorkerTask::new(
             __args,
             __args_2,
-            Local::<Value>::from_local_function(__args_3),
-            unique_ptr::<SerializationData, default_delete<SerializationData>>::new_move(__args_4),
+            Local::from_local_function(__args_3),
+            unique_ptr::new_move(__args_4),
         ),
     ))
 }
@@ -1208,5 +1160,5 @@ pub unsafe fn make_unique_args_on_message_from_worker_task(
 pub unsafe fn make_unique(seed: isize) -> unique_ptr<RandomNumberGenerator, default_delete<RandomNumberGenerator>> {
     let p = rt::operator_new(size_of::<RandomNumberGenerator>()) as *mut RandomNumberGenerator;
     RandomNumberGenerator::construct_with_seed(p, seed);
-    unique_ptr::with_p(p)
+    unique_ptr::with_ptr(p)
 }

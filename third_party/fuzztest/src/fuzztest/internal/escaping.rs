@@ -14,7 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/escaping.cc
 
-use crate::imports::{str_cat_with_c, str_replace_all};
+use crate::imports::{str_cat_with_alpha_num, str_replace_all};
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
@@ -26,7 +26,7 @@ pub unsafe fn shell_escape(ret: *mut string, s: string_view) {
     {
         let mut t = rt::room!([pair<string_view, string_view>; 1]);
         rt::temp!(t_2, string);
-        str_cat_with_c(
+        str_cat_with_alpha_num(
             ret,
             &AlphaNum::new(c"'".as_ptr()),
             &AlphaNum::from_string({
@@ -34,7 +34,7 @@ pub unsafe fn shell_escape(ret: *mut string, s: string_view) {
                     t_2.p(),
                     s,
                     initializer_list::<pair<string_view, string_view>>::of({
-                        t = [pair::<string_view, string_view>::with_u1_i8_array_i8::<2, 5>(
+                        t = [pair::<string_view, string_view>::with_u1_i8_array_i8(
                             rt::literal(b"'\0"),
                             rt::literal(b"'\\''\0"),
                         )];

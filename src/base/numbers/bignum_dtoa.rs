@@ -25,6 +25,7 @@ pub enum BignumDtoaMode {
 }
 
 pub unsafe fn normalized_exponent(mut significand: usize, mut exponent: i32) -> i32 {
+    rt::dcheck!(significand != 0);
     while (significand & Double::HIDDEN_BIT) == 0 {
         significand = significand << 1;
         exponent = exponent.wrapping_sub(1);
@@ -40,6 +41,8 @@ pub unsafe fn bignum_dtoa(
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
+    rt::dcheck!(v > 0.0);
+    rt::dcheck!(!Double::new(v).is_special());
     let significand = Double::new(v).significand();
     let is_even = (significand & 1) == 0;
     let exponent = Double::new(v).exponent();
@@ -69,6 +72,7 @@ pub unsafe fn bignum_dtoa(
     // 4e-324. In this case the denominator needs fewer than 324*4 binary digits.
     // The maximum double is 1.7976931348623157e308 which needs fewer than
     // 308*4 binary digits.
+    rt::dcheck!(Bignum::MAX_SIGNIFICANT_BITS >= 324 * 4);
     let need_boundary_deltas = matches!(mode, BignumDtoaMode::BIGNUM_DTOA_SHORTEST);
     initial_scaled_start_values(
         v,
@@ -129,6 +133,7 @@ pub unsafe fn generate_shortest_digits(
     *length = 0;
     loop {
         let digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
+        rt::dcheck!(digit <= 9); // digit is a uint16_t and therefore always positive.
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
         let v = *length;
@@ -168,6 +173,7 @@ pub unsafe fn generate_shortest_digits(
                 // loop would have stopped earlier.
                 // We still have an assert here in case the preconditions were not
                 // satisfied.
+                // DCHECK_NE(buffer[(*length) - 1], '9');
                 let p = buffer.index((*length).wrapping_sub(1) as usize);
                 *p = (*p).wrapping_add(1);
             } else {
@@ -179,6 +185,7 @@ pub unsafe fn generate_shortest_digits(
                 if (*buffer.index((*length).wrapping_sub(1) as usize) as i32 - b'0' as i32) % 2 == 0 {
                     // Round down => Do nothing.
                 } else {
+                    // DCHECK_NE(buffer[(*length) - 1], '9');
                     let p = buffer.index((*length).wrapping_sub(1) as usize);
                     *p = (*p).wrapping_add(1);
                 }
@@ -194,6 +201,7 @@ pub unsafe fn generate_shortest_digits(
             // stopped the loop earlier.
             // We still have an DCHECK here, in case the preconditions were not
             // satisfied.
+            // DCHECK_NE(buffer[(*length) - 1], '9');
             let p = buffer.index((*length).wrapping_sub(1) as usize);
             *p = (*p).wrapping_add(1);
             return;
@@ -219,8 +227,10 @@ pub unsafe fn generate_counted_digits(
     buffer: span<i8>,
     length: *mut i32,
 ) {
+    rt::dcheck!(count >= 0);
     for i in 0..count.wrapping_sub(1) {
         let mut digit = Bignum::divide_modulo_int_bignum(numerator, denominator);
+        rt::dcheck!(digit <= 9); // digit is a uint16_t and therefore always positive.
         // digit = numerator / denominator (integer division).
         // numerator = numerator % denominator.
         *buffer.index(i as usize) = (digit as i8).wrapping_add(b'0' as i8);
@@ -281,6 +291,7 @@ pub unsafe fn bignum_to_fixed(
     } else if (*decimal_point).wrapping_neg() == requested_digits {
         // We only need to verify if the number rounds down or up.
         // Ex: 0.04 and 0.06 with requested_digits == 1.
+        rt::dcheck!(*decimal_point == requested_digits.wrapping_neg());
         // Initially the fraction lies in range (1, 10]. Multiply the denominator
         // by 10 so that we can compare more easily.
         Bignum::times10(denominator);
@@ -361,6 +372,7 @@ pub unsafe fn initial_scaled_start_values_positive_exponent(
     delta_plus: *mut Bignum,
 ) {
     // A positive exponent implies a positive power.
+    rt::dcheck!(estimated_power >= 0);
     // Since the estimated_power is positive we simply multiply the denominator
     // by 10^estimated_power.
 
@@ -480,6 +492,7 @@ pub unsafe fn initial_scaled_start_values_negative_exponent_negative_power(
     // numerator = v * 10^-estimated_power * 2 * 2^-exponent.
     // Remember: numerator has been abused as power_ten. So no need to assign it
     //  to itself.
+    rt::dcheck!(numerator == power_ten);
     Bignum::multiply_by_uint64(numerator, significand);
     // denominator = 2 * 2^-exponent with exponent < 0.
     Bignum::assign_uint16(denominator, 1);

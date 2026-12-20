@@ -4,6 +4,7 @@
 //
 // From experimental/redline/commands/fuzz_command.cc
 
+use std::ptr;
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::json::json_pretty;
 use crate::experimental::redline::base::log::{redline_error, redline_warn};
@@ -31,12 +32,12 @@ pub static G_FUZZER: rt::Global<AtomicPtr<*mut Fuzzer>> = rt::Global::zeroed();
 pub static G_INTERRUPTS: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> = rt::Global::zeroed();
 
 pub unsafe fn handle_interrupt(p1: i32) {
-    let count = AtomicBaseTrue::<i32>::fetch_add(G_INTERRUPTS.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST)
+    let count = AtomicBaseTrue::fetch_add(G_INTERRUPTS.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST)
         .wrapping_add(1);
     if count >= 2 {
         _exit_2(130);
     }
-    let fuzzer = __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::load(
+    let fuzzer = __atomic_base::load(
         G_FUZZER.p() as *const __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
         MEMORY_ORDER_SEQ_CST,
     );
@@ -54,7 +55,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t, string);
             FuzzConfig::json_help(t.p());
-            fputs(string::c_str(t.live()), *stdout.p());
+            fputs(string::c_str_i8(t.live()), *stdout.p());
         }
         return EXIT_OK;
     }
@@ -66,7 +67,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         {
             rt::temp!(t, string);
             TunableRegistry::help(t.p(), TunableRegistry::instance());
-            fputs(string::c_str(t.live()), *stdout.p());
+            fputs(string::c_str_i8(t.live()), *stdout.p());
         }
         return EXIT_OK;
     }
@@ -74,7 +75,7 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     rt::scoped!(string, error = string::new());
     let dump = Flags::get_bool(flags, string_view::of(c"dump-config"), false);
     if !FuzzConfig::load(flags, config, &raw mut error, /* for_run= */ !dump) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_USAGE;
     }
     if dump {
@@ -83,10 +84,10 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             rt::temp!(t_2, string);
             rt::printf(
                 c"%s\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::c_str_i8({
                     json_pretty(
                         t_2.p(),
-                        string::to_string_view({
+                        string::to_basic_string_view({
                             FuzzConfig::to_json(t.p(), config, FuzzConfigDetail::Full);
                             t.live()
                         }),
@@ -99,14 +100,11 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         return EXIT_OK;
     }
     rt::object!(vector<string, allocator<string>>, unused = Flags::unused_flags(flags));
-    for flag in rt::each(
-        vector::<string, allocator<string>>::begin_mut(unused).__i,
-        vector::<string, allocator<string>>::end_mut(unused).__i,
-    ) {
+    for flag in rt::each(vector::begin_mut(unused).__i, vector::end_mut(unused).__i) {
         if eq_str(flag, c"log-level".as_ptr()) || eq_str(flag, c"verbose".as_ptr()) {
             continue;
         }
-        redline_warn!(LOG.p() as *const i8, c"unknown flag --%s (ignored)".as_ptr(), string::c_str(flag));
+        redline_warn!(LOG.p() as *const i8, c"unknown flag --%s (ignored)".as_ptr(), string::c_str_i8(flag));
     }
     rt::local!(fuzzer, Fuzzer);
     {
@@ -116,10 +114,10 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
     }
     let _fuzzer = rt::guard(fuzzer);
     if !Fuzzer::initialize(fuzzer, &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str(&raw const error));
+        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
         return EXIT_FAILURE;
     }
-    __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::store(
+    __atomic_base::store(
         G_FUZZER.p() as *mut __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
         fuzzer,
         MEMORY_ORDER_SEQ_CST,
@@ -131,12 +129,12 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
         sa_restorer: None,
     };
     action.__sigaction_handler.sa_handler = rt::c_callback(Some(handle_interrupt as unsafe fn(i32)));
-    rt::sigaction(2i32, &raw const action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
-    rt::sigaction(15i32, &raw const action as *const rt::c_void, std::ptr::null_mut::<rt::c_void>());
+    rt::sigaction(2i32, &raw const action as *const rt::c_void, ptr::null_mut::<rt::c_void>());
+    rt::sigaction(15i32, &raw const action as *const rt::c_void, ptr::null_mut::<rt::c_void>());
     let result = Fuzzer::run(fuzzer);
     __atomic_base::<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>::store(
         G_FUZZER.p() as *mut __atomic_base<*mut Fuzzer, __cxx_atomic_base_impl<*mut Fuzzer>>,
-        std::ptr::null_mut::<Fuzzer>(),
+        ptr::null_mut(),
         MEMORY_ORDER_SEQ_CST,
     );
     if result == 0 { EXIT_OK } else { EXIT_FAILURE }

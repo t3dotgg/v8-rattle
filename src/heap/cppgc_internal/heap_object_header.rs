@@ -17,6 +17,8 @@ use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, FREE_LIST_GC_INFO_INDEX};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
+#[cfg(feature = "dchecks")]
+use crate::{include::cppgc::internal::gc_info::MAX_GC_INFO_INDEX};
 
 /// HeapObjectHeader contains meta data per object and is prepended to each
 /// object.
@@ -109,9 +111,13 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn construct(this: *mut Self, size: usize, gc_info_index: u16) {
         (*this).next_unfinalized = 0;
+        rt::dcheck!(gc_info_index < MAX_GC_INFO_INDEX);
+        rt::dcheck!(0 == (size & (size_of::<Self>() - 1)));
+        // DCHECK_GE(MAX_SIZE, size);
         let header_word = ((BitField::<u16, 0, 14, u16>::encode(gc_info_index) as usize) << 32)
             | ((Self::encode_size(size) as usize) << 48);
-        atomic_ref::<usize>::new::<8>(this as *mut usize).base.store(header_word, MEMORY_ORDER_RELAXED);
+        atomic_ref::new::<8>(this as *mut usize).base.store(header_word, MEMORY_ORDER_RELAXED);
+        // DCHECK(is_in_construction());
     }
 
     /// The object starts directly after the HeapObjectHeader.
@@ -119,6 +125,7 @@ impl HeapObjectHeader {
     pub unsafe fn object_start(this: *const Self) -> *mut u8 { (this as *mut u8).add(size_of::<Self>()) }
 
     #[inline]
+    // DCHECK(!is_large_object<mode>());
     pub unsafe fn object_end(this: *const Self) -> *mut u8 {
         (this as *mut u8).add(Self::allocated_size::<{ AccessMode::NonAtomic as u8 }>(this))
     }
@@ -152,6 +159,7 @@ impl HeapObjectHeader {
         Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         // The following DCHECK also fails for large objects.
+        // DCHECK_GT(allocated_size<mode>(), sizeof(HeapObjectHeader));
         Self::allocated_size::<MODE>(this).wrapping_sub(size_of::<Self>())
     }
 
@@ -187,6 +195,7 @@ impl HeapObjectHeader {
     where
         Self: StoreEncoded<MODE>,
     {
+        // DCHECK(IsMarked<mode>());
         <Self as StoreEncoded<MODE>>::store_encoded(
             this,
             BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(false),
@@ -217,7 +226,7 @@ impl HeapObjectHeader {
         } else {
             &raw const (*this).encoded_high
         };
-        atomic_ref::<u16>::new::<2>(half as *mut u16).base.load(MEMORY_ORDER)
+        atomic_ref::new::<2>(half as *mut u16).base.load(MEMORY_ORDER)
     }
 
     #[inline]
@@ -252,7 +261,7 @@ pub trait StoreEncoded<const MODE: u8>: Sized {
 impl HeapObjectHeader {
     #[inline]
     pub unsafe fn try_mark_atomic(this: *mut Self) -> bool {
-        let atomic_encoded = atomic_ref::<u16>::new::<2>(&raw mut (*this).encoded_low);
+        let atomic_encoded = atomic_ref::new::<2>(&raw mut (*this).encoded_low);
         let mut old_value = atomic_encoded.base.load(MEMORY_ORDER_RELAXED);
         let new_value = old_value | BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(true);
         if new_value == old_value {
@@ -263,6 +272,7 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn mark_non_atomic(this: *mut Self) {
+        // DCHECK(!IsMarked<AccessMode::NonAtomic>());
         (*this).encoded_low |= BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(true);
     }
 
@@ -281,6 +291,9 @@ impl HeapObjectHeader {
     }
 
     #[inline]
+    // DCHECK(cage_base_or_mask);
+    // DCHECK_EQ(api_constants::CAGED_HEAP_RESERVATION_ALIGNMENT - 1,
+    //     CagedHeap::offset_from_address(reinterpret_cast<void*>(cage_base_or_mask)));
     pub unsafe fn get_next_unfinalized(self, cage_base_or_mask: usize) -> *mut Self {
         CompressedPointer::decompress_with_base(self.next_unfinalized, cage_base_or_mask) as *mut Self
     }
@@ -306,6 +319,7 @@ impl HeapObjectHeader {
         // kept in sync:
         // - HeapObjectHeader::try_mark_atomic
         // - mark_object_as_fully_constructed (API)
+        // DCHECK_EQ(0u, bits & ~mask);
         let half: *mut u16 = if EncodedHalf::Low == EncodedHalf::Low {
             &raw mut (*this).encoded_low
         } else {
@@ -313,7 +327,7 @@ impl HeapObjectHeader {
         };
         // We don't perform CAS loop here assuming that only none of the info that
         // shares the same encoded halfs change at the same time.
-        let atomic_encoded = atomic_ref::<u16>::new::<2>(half);
+        let atomic_encoded = atomic_ref::new::<2>(half);
         let mut value = atomic_encoded.base.load(MEMORY_ORDER_RELAXED);
         value = (value & !mask) | bits;
         atomic_encoded.base.store(value, memory_order_::RELAXED);
@@ -326,6 +340,7 @@ impl HeapObjectHeader {
         // kept in sync:
         // - HeapObjectHeader::try_mark_atomic
         // - mark_object_as_fully_constructed (API)
+        // DCHECK_EQ(0u, bits & ~mask);
         let half: *mut u16 = if EncodedHalf::Low == EncodedHalf::Low {
             &raw mut (*this).encoded_low
         } else {

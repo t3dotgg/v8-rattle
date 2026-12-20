@@ -32,14 +32,14 @@
 //
 // From third_party/abseil-cpp/absl/functional/any_invocable.h
 
-use crate::include::v8_maybe;
+use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::functional::internal::any_invocable::{
     ConstructMove, ConversionConstruct, CoreImpl, Impl_2, TypeErasedState,
 };
 use crate::lib::absl::types::span::Span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::heap::memory_pool;
+use crate::src::heap::memory_pool::Ctor;
 
 /// absl::AnyInvocable
 ///
@@ -214,15 +214,12 @@ where
     unsafe fn destroy(this: *mut AnyInvocable<T>) { AnyInvocable::<T>::destroy(this) }
 }
 
-impl<T: Copy> memory_pool::ConstructMove<*mut AnyInvocable<Impl_2<T>>, 0, (), (), (), (), (), (), (), (), (), ()>
-    for AnyInvocable<Impl_2<T>>
+impl<T: Copy> Ctor<*mut AnyInvocable<Impl_2<T>>, 0, (), (), (), (), (), (), (), (), (), ()> for AnyInvocable<Impl_2<T>>
 where
     CoreImpl<T>: ConstructMove,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        AnyInvocable::<Impl_2<T>>::construct_move(this, other)
-    }
+    unsafe fn ctor(this: *mut Self, other: *mut Self) { AnyInvocable::<Impl_2<T>>::construct_move(this, other) }
 }
 
 pub trait New<F>: Sized {
@@ -237,10 +234,10 @@ pub trait Destroy: Sized {
     unsafe fn destroy(this: *mut Self);
 }
 
-impl<T: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for AnyInvocable<T>
+impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for AnyInvocable<T>
 where
     T: Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AnyInvocable::<T>::destroy(this) }
+    unsafe fn dtor(this: *mut Self) { AnyInvocable::<T>::destroy(this) }
 }

@@ -10,61 +10,66 @@
 // From third_party/libc++/src/include/__iterator/access.h, third_party/libc++/src/include/__iterator/advance.h, third_party/libc++/src/include/__iterator/back_insert_iterator.h, third_party/libc++/src/include/__iterator/data.h, third_party/libc++/src/include/__iterator/distance.h, third_party/libc++/src/include/__iterator/erase_if_container.h, third_party/libc++/src/include/__iterator/insert_iterator.h, third_party/libc++/src/include/__iterator/istreambuf_iterator.h, third_party/libc++/src/include/__iterator/iter_move.h, third_party/libc++/src/include/__iterator/iter_swap.h, third_party/libc++/src/include/__iterator/iterator_traits.h, third_party/libc++/src/include/__iterator/move_iterator.h, third_party/libc++/src/include/__iterator/next.h, third_party/libc++/src/include/__iterator/ostreambuf_iterator.h, third_party/libc++/src/include/__iterator/prev.h, third_party/libc++/src/include/__iterator/reverse_access.h, third_party/libc++/src/include/__iterator/reverse_iterator.h, third_party/libc++/src/include/__iterator/size.h, third_party/libc++/src/include/__iterator/wrap_iter.h
 
 use crate::copies::lib::istream::istream;
-use crate::include::v8_maybe::{Destroy, New};
+use crate::include::v8_maybe::New;
 use crate::include::v8_platform::Task;
 use crate::lib::{algorithm, format, split_buffer};
-use crate::lib::absl::types::internal::span::Data;
-use crate::lib::algorithm::{CallWithFirst, __in_out_result};
-use crate::lib::array::{array, array_0};
+use crate::lib::absl::types::internal::span;
+use crate::lib::algorithm::{Add, Assign, CallWithFirstBitset, EqWithValueI8, __in_out_result};
+use crate::lib::array::array;
 use crate::lib::compare::strong_ordering;
 use crate::lib::deque::__deque_iterator;
 use crate::lib::format::Cmp;
 use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
-use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios;
 use crate::lib::list::__list_iterator;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::ostream::ostream;
-use crate::lib::span::span;
 use crate::lib::split_buffer::__split_buffer;
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::{BasicStringShortI8, CharTraitsI8, basic_string, string};
-use crate::lib::string_view::string_view;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, __tree_node_2, ne_tree_const_iterator};
 use crate::lib::type_traits::CallWithSeed;
 use crate::lib::unordered_set::UnorderedSetString;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::src::base::{hashing, small_map, small_vector, unique_array};
+use crate::src::base::{logging, small_map, small_vector};
+use crate::src::base::hashing::{Begin, End};
 use crate::src::base::iterator::{Dec, DerefPtrIterator, iterator_range};
-use crate::src::base::logging::{EqString, NeWithX};
+use crate::src::base::logging::EqString;
 use crate::src::base::small_map::Inc_2;
-use crate::src::handles::handles::Handle;
-use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::compiler::graph_assembler;
+use crate::src::maglev::maglev_known_node_aspects;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::Inc;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+use std::ptr;
 #[cfg(feature = "testing")]
 use crate::lib::variant::UnionWasmValuePrintSymbol;
 #[cfg(feature = "testing")]
 use crate::test_::common::wasm::fuzzer_common::PrintSymbol;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteInfoTestInfo;
-#[cfg(feature = "unittests")]
-use crate::src::maglev::maglev_kna_map::KnaMap_2;
+#[cfg(feature = "tests")]
+use crate::test_::shared::copies::lib::format::__output_buffer;
+#[cfg(feature = "torque_base")]
+use crate::lib::map::MapIteratorSymbol;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::backend::turboshaft_instruction_selector_unittest::TurboshaftInstructionSelectorTestWithParam;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::base::small_vector_unittest::NonTrivial;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::iterator::{begin_string_view, begin_u8, end_string_view, end_u8, size_i32};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::maglev::maglev_kna_map_unittest::KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
 use crate::include::v8_primitive::String;
 #[cfg(feature = "v8")]
 use crate::include::v8_profiler::EmbedderGraph;
+#[cfg(feature = "v8")]
+use crate::include::v8_unwinder::MemoryRange;
+#[cfg(feature = "v8")]
+use crate::lib::concepts;
 #[cfg(feature = "v8")]
 use crate::lib::concepts::SWAP;
 #[cfg(feature = "v8")]
@@ -78,23 +83,23 @@ use crate::lib::utility::PairDefaultForegroundTaskRunnerNestability;
 #[cfg(feature = "v8")]
 use crate::src::base::small_vector::SmallVectorZoneAllocator;
 #[cfg(feature = "v8")]
-use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::base::vector::ConstVector;
 #[cfg(feature = "v8")]
 use crate::src::codegen::handler_table::LookupReturnIterator;
 #[cfg(feature = "v8")]
-use crate::src::codegen::reglist_base::{RegListBase, RegListBaseReverseIterator};
+use crate::src::codegen::x64::register_x64::Register;
+#[cfg(feature = "v8")]
+use crate::src::compiler::backend::instruction_scheduler::ScheduleGraphNode;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::simd_shuffle::CanonicalShuffle;
 #[cfg(feature = "v8")]
-use crate::src::compiler::bytecode_analysis::LoopInfo;
+use crate::src::compiler::turboshaft::graph::{OpIndexIterator, OperationIterator};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::graph::OperationIterator;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::LogEntry;
+use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::iterator;
 #[cfg(feature = "v8")]
-use crate::src::copies::lib::iterator::{data_string_view, rbegin_register_repeat_iterator, rend_register_repeat_iterator};
+use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
@@ -118,27 +123,25 @@ use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
 use crate::src::profiler::profile_generator::CpuProfile;
 #[cfg(feature = "v8")]
+use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
+#[cfg(feature = "v8")]
 use crate::src::sandbox::segmented_table::{SegmentedTableSegment, WriteIterator};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::SmallZoneVector;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_iterator_2;
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::map;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::Assign;
+use crate::lib::algorithm::AssignString;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::array::{array_0_2, array_0_3};
+use crate::lib::initializer_list::initializer_list;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::map::{MapI32I32Allocator, MapIteratorI32I32};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::shared_ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::tree::TreeNodeI32I32ValueType;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::DirectHandle;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_persistent_handle::Global;
@@ -150,28 +153,25 @@ use crate::include::v8_script::Module;
 use crate::lib::bit_reference::__bit_iterator;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::variant::{UnionGenericKind, __traits_2, variant_2};
+use crate::lib::variant::{UnionGenericKind, __traits, variant_2};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::machine_type::MachineType;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::x64::register_x64::Register;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTableEntryNoKeyData};
+use crate::src::compiler::turboshaft::snapshot_table::{LogEntry, NoKeyData, SnapshotTableEntryNoKeyData};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::copies::lib::vector::VectorBool;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::maglev::maglev_kna_map::KnaMap_2;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::value_type::GenericKind;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_value::WasmValue;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 #[inline]
 pub unsafe fn begin_const<_Tp: Copy, const NP: usize>(__array: *const [_Tp; NP]) -> *const _Tp { __array as *const _Tp }
@@ -188,214 +188,110 @@ pub unsafe fn end_const<_Tp: Copy, const NP: usize>(__array: *const [_Tp; NP]) -
 pub unsafe fn end<_Tp: Copy, const NP: usize>(__array: *mut [_Tp; NP]) -> *mut _Tp { (__array as *mut _Tp).add(NP) }
 
 #[inline]
-pub unsafe fn begin_mut_u8<T: Copy>(__c: span<u8, T>) -> __wrap_iter<T> {
-    // --------
-    __c.begin()
-}
-
-#[inline]
-pub unsafe fn begin_mut<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> T
+pub unsafe fn begin_mut<_Cp: Copy, T: Copy>(__c: _Cp) -> T
 where
-    _Cp: Begin<*mut _Cp, T>,
+    _Cp: Begin<T>,
 {
     // --------
-    <_Cp as Begin<*mut _Cp, T>>::begin(__c)
+    <_Cp as Begin<T>>::begin(__c)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn begin_mut_vector<T: Copy>(__c: ConstVector<T>) -> *const T {
+pub unsafe fn begin_mut_2<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> T
+where
+    _Cp: maglev_known_node_aspects::Begin<*mut _Cp, T>,
+{
     // --------
-    __c.begin()
+    <_Cp as maglev_known_node_aspects::Begin<*mut _Cp, T>>::begin(__c)
 }
 
 #[inline]
 pub unsafe fn begin_mut_iterator_range<T: Copy>(__c: *mut iterator_range<T>) -> T {
     // --------
-    iterator_range::<T>::begin_2(__c)
+    iterator_range::begin_2(__c)
 }
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hashing::Begin<T> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn begin(__c: Self) -> *const T { begin_mut_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(iterator_range<*const bool> as hashing::Begin<bool>: begin(__c: Self) -> *const bool = iterator::begin);
 
 #[inline]
-pub unsafe fn begin_2<_Cp: Copy, T: Copy>(__c: *const _Cp) -> T
+pub unsafe fn begin_3<_Cp: Copy, T: Copy>(__c: *const _Cp) -> T
 where
-    _Cp: Begin<*const _Cp, T>,
+    _Cp: maglev_known_node_aspects::Begin<*const _Cp, T>,
 {
     // --------
-    <_Cp as Begin<*const _Cp, T>>::begin(__c)
+    <_Cp as maglev_known_node_aspects::Begin<*const _Cp, T>>::begin(__c)
 }
 
 #[inline]
-pub unsafe fn begin_initializer_list<T: Copy>(__c: initializer_list<T>) -> *const T {
+pub unsafe fn begin_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
+where
+    _Cp: Begin<T>,
+{
     // --------
-    __c.begin()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn begin_vector<T: Copy>(__c: ConstVector<T>) -> *const T {
-    // --------
-    __c.begin()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn begin_vector_2<T: Copy>(__c: Vector<T>) -> *mut T {
-    // --------
-    __c.begin()
+    <_Cp as Begin<T>>::begin(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn begin_small_zone_vector<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> *const T {
     // --------
-    SmallVectorZoneAllocator::<T, N>::begin(__c as *const SmallVectorZoneAllocator<T, N>)
+    SmallVectorZoneAllocator::begin(__c as *const SmallVectorZoneAllocator<T, N>)
 }
 
-impl<T: Copy, _Cp: Copy> small_vector::Begin<T, _Cp> for *const _Cp
+#[inline]
+pub unsafe fn end_mut_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
 where
-    _Cp: Begin<Self, T>,
+    _Cp: End<T>,
 {
-    #[inline(always)]
-    unsafe fn begin(__c: Self) -> T { begin_2::<_Cp, T>(__c) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(array_0<u8, 1> as small_vector::Begin<__wrap_iter<*const u8>, array_0<u8, 1>>: begin(__c: Self) -> __wrap_iter<*const u8> = begin_u8);
-
-impl<T: Copy> small_vector::Begin<*const T, initializer_list<T>> for initializer_list<T> {
-    #[inline(always)]
-    unsafe fn begin(__c: Self) -> *const T { begin_initializer_list::<T>(__c) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(string_view as small_vector::Begin<__wrap_iter<*const i8>, string_view>: begin(__c: Self) -> __wrap_iter<*const i8> = begin_string_view);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> small_vector::Begin<*const T, ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn begin(__c: Self) -> *const T { begin_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> small_vector::Begin<*mut T, Vector<T>> for Vector<T> {
-    #[inline(always)]
-    unsafe fn begin(__c: Self) -> *mut T { begin_vector_2::<T>(__c) }
+    // --------
+    <_Cp as End<T>>::end(__c)
 }
 
 #[inline]
 pub unsafe fn end_mut<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> T
 where
-    _Cp: End<*mut _Cp, T>,
+    _Cp: maglev_known_node_aspects::End<*mut _Cp, T>,
 {
     // --------
-    <_Cp as End<*mut _Cp, T>>::end(__c)
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn end_mut_vector<T: Copy>(__c: ConstVector<T>) -> *const T {
-    // --------
-    __c.end()
+    <_Cp as maglev_known_node_aspects::End<*mut _Cp, T>>::end(__c)
 }
 
 #[inline]
 pub unsafe fn end_mut_iterator_range<T: Copy>(__c: *mut iterator_range<T>) -> T {
     // --------
-    iterator_range::<T>::end_2(__c)
+    iterator_range::end_2(__c)
 }
-
-#[cfg(feature = "v8")]
-impl<T: Copy> hashing::End<T> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn end(__c: Self) -> *const T { end_mut_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(iterator_range<*const bool> as hashing::End<bool>: end(__c: Self) -> *const bool = iterator::end);
 
 #[inline]
-pub unsafe fn end_2<_Cp: Copy, T: Copy>(__c: *const _Cp) -> T
+pub unsafe fn end_3<_Cp: Copy, T: Copy>(__c: *const _Cp) -> T
 where
-    _Cp: End<*const _Cp, T>,
+    _Cp: maglev_known_node_aspects::End<*const _Cp, T>,
 {
     // --------
-    <_Cp as End<*const _Cp, T>>::end(__c)
+    <_Cp as maglev_known_node_aspects::End<*const _Cp, T>>::end(__c)
 }
 
 #[inline]
-pub unsafe fn end_initializer_list<T: Copy>(__c: initializer_list<T>) -> *const T {
+pub unsafe fn end_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
+where
+    _Cp: End<T>,
+{
     // --------
-    __c.end()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn end_vector<T: Copy>(__c: ConstVector<T>) -> *const T {
-    // --------
-    __c.end()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn end_vector_2<T: Copy>(__c: Vector<T>) -> *mut T {
-    // --------
-    __c.end()
+    <_Cp as End<T>>::end(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn end_small_zone_vector<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> *const T {
     // --------
-    SmallVectorZoneAllocator::<T, N>::end(__c as *const SmallVectorZoneAllocator<T, N>)
-}
-
-impl<T: Copy, _Cp: Copy> small_vector::End<T, _Cp> for *const _Cp
-where
-    _Cp: End<Self, T>,
-{
-    #[inline(always)]
-    unsafe fn end(__c: Self) -> T { end_2::<_Cp, T>(__c) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(array_0<u8, 1> as small_vector::End<__wrap_iter<*const u8>, array_0<u8, 1>>: end(__c: Self) -> __wrap_iter<*const u8> = end_u8);
-
-impl<T: Copy> small_vector::End<*const T, initializer_list<T>> for initializer_list<T> {
-    #[inline(always)]
-    unsafe fn end(__c: Self) -> *const T { end_initializer_list::<T>(__c) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(string_view as small_vector::End<__wrap_iter<*const i8>, string_view>: end(__c: Self) -> __wrap_iter<*const i8> = end_string_view);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> small_vector::End<*const T, ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn end(__c: Self) -> *const T { end_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> small_vector::End<*mut T, Vector<T>> for Vector<T> {
-    #[inline(always)]
-    unsafe fn end(__c: Self) -> *mut T { end_vector_2::<T>(__c) }
+    SmallVectorZoneAllocator::end(__c as *const SmallVectorZoneAllocator<T, N>)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn cbegin<T: Copy>(__c: ConstVector<T>) -> *const T { begin_vector::<T>(__c) }
+pub unsafe fn cbegin<T: Copy>(__c: ConstVector<T>) -> *const T { begin_2(__c) }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn cend<T: Copy>(__c: ConstVector<T>) -> *const T { end_vector::<T>(__c) }
+pub unsafe fn cend<T: Copy>(__c: ConstVector<T>) -> *const T { end_2(__c) }
 
 #[inline]
 pub unsafe fn __advance<_InputIter: Copy>(__i: *mut _InputIter, mut __n: isize, p3: input_iterator_tag)
@@ -498,13 +394,13 @@ where
 #[inline]
 pub unsafe fn advance_ptr<T: Copy>(__i: *mut *mut T, __orig_n: isize) {
     let n = __orig_n;
-    __advance_random_access_iterator_tag_ptr::<T>(__i, n, rt::zeroed!(random_access_iterator_tag));
+    __advance_random_access_iterator_tag_ptr(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[inline]
 pub unsafe fn advance_2<T: Copy>(__i: *mut *const T, __orig_n: isize) {
     let n = __orig_n;
-    __advance_random_access_iterator_tag_2::<T>(__i, n, rt::zeroed!(random_access_iterator_tag));
+    __advance_random_access_iterator_tag_2(__i, n, rt::zeroed!(random_access_iterator_tag));
 }
 
 #[cfg(feature = "v8")]
@@ -626,24 +522,15 @@ impl<_Container: Copy> back_insert_iterator<_Container> {
     pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self { *this }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> back_insert_iterator<vector<T, allocator<T>>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn assign_copy_3(this: *mut Self, __value: T) -> *mut Self
-    where
-        __split_buffer<T>: rt::Destroy,
-    {
-        vector::<T, allocator<T>>::push_back_copy_4((*this).container, __value);
-        this
-    }
-
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn assign_copy_2(this: *mut Self, __value: T) -> *mut Self
     where
         __split_buffer<T>: rt::Destroy,
     {
-        vector::<T, allocator<T>>::push_back_copy((*this).container, __value);
+        vector::push_back_copy((*this).container, __value);
         this
     }
 
@@ -652,9 +539,9 @@ impl<T: Copy> back_insert_iterator<vector<T, allocator<T>>> {
     pub unsafe fn assign(this: *mut Self, __value: *mut T) -> *mut Self
     where
         __split_buffer<T>: rt::Destroy,
-        T: NewWithZone<*mut T, (), false, (), (), false> + Destroy<(), (), (), 0, 0, 0>,
+        T: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut T, (), false, (), (), false>,
     {
-        vector::<T, allocator<T>>::push_back_move_6((*this).container, __value);
+        vector::<T, allocator<T>>::push_back_move_5((*this).container, __value);
         this
     }
 }
@@ -663,93 +550,91 @@ pub trait PushBack<T, const N: usize>: Sized {
     unsafe fn push_back(this: *mut Self, __x: T);
 }
 
+#[cfg(feature = "tests")]
+rt::forward!(back_insert_iterator<__output_buffer> as Assign<i8>: assign(this: *mut Self, __value: i8) -> *mut Self = Self::assign_copy::<i8>);
+
+impl Assign<i8> for back_insert_iterator<string> {
+    #[inline(always)]
+    unsafe fn assign(this: *mut Self, __value: i8) -> *mut Self {
+        back_insert_iterator::<string>::assign_copy::<i8>(this, __value)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(back_insert_iterator<SmallVector<*mut ScheduleGraphNode, 8>> as Assign<*mut ScheduleGraphNode>: assign(this: *mut Self, __value: *mut ScheduleGraphNode) -> *mut Self = Self::assign_copy::<*mut ScheduleGraphNode>);
+#[cfg(feature = "unittests")]
+rt::forward!(back_insert_iterator<vector<i8, allocator<i8>>> as Assign<i8>: assign(this: *mut Self, __value: i8) -> *mut Self = Self::assign_copy_2);
+#[cfg(feature = "unittests")]
+rt::forward!(back_insert_iterator<vector<i32, allocator<i32>>> as Assign<i32>: assign(this: *mut Self, __value: i32) -> *mut Self = Self::assign_copy_2);
+#[cfg(feature = "unittests")]
+rt::forward!(back_insert_iterator<vector<u8, allocator<u8>>> as Assign<u8>: assign(this: *mut Self, __value: u8) -> *mut Self = Self::assign_copy_2);
+#[cfg(feature = "unittests")]
+rt::forward!(back_insert_iterator<vector<u16, allocator<u16>>> as Assign<u16>: assign(this: *mut Self, __value: u16) -> *mut Self = Self::assign_copy_2);
+#[cfg(feature = "v8")]
+rt::forward!(back_insert_iterator<vector<MemoryRange, allocator<MemoryRange>>> as Assign<MemoryRange>: assign(this: *mut Self, __value: MemoryRange) -> *mut Self = Self::assign_copy_2);
+#[cfg(feature = "v8")]
+rt::forward!(back_insert_iterator<vector<u32, allocator<u32>>> as Assign<u32>: assign(this: *mut Self, __value: u32) -> *mut Self = Self::assign_copy_u32);
+
 #[inline]
 pub unsafe fn back_inserter<_Container: Copy>(__x: *mut _Container) -> back_insert_iterator<_Container> {
-    back_insert_iterator::<_Container>::new(__x)
+    back_insert_iterator::new(__x)
+}
+
+pub trait Data<T>: Sized {
+    unsafe fn data(this: Self) -> T;
 }
 
 #[inline]
 pub unsafe fn data_mut<_Cont: Copy, T: Copy>(__c: *mut _Cont) -> *mut T
 where
-    _Cont: Data<*mut _Cont, *mut T>,
+    _Cont: span::Data<*mut _Cont, *mut T>,
 {
-    <_Cont as Data<*mut _Cont, *mut T>>::data(__c)
+    <_Cont as span::Data<*mut _Cont, *mut T>>::data(__c)
+}
+
+#[inline]
+pub unsafe fn data_mut_3<_Cont: Copy, T: Copy>(__c: _Cont) -> T
+where
+    _Cont: Data<T>,
+{
+    <_Cont as Data<T>>::data(__c)
 }
 
 #[inline]
 pub unsafe fn data_mut_2<_Cont: Copy, T: Copy>(__c: *mut _Cont) -> T
 where
-    _Cont: Data<*const _Cont, T>,
+    _Cont: span::Data<*const _Cont, T>,
 {
-    <_Cont as Data<*const _Cont, T>>::data(__c)
+    <_Cont as span::Data<*const _Cont, T>>::data(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn data_mut_small_zone_vector<T: Copy, const N: usize>(__c: *mut SmallZoneVector<T, N>) -> *mut T {
-    SmallVectorZoneAllocator::<T, N>::data(__c as *mut SmallVectorZoneAllocator<T, N>)
+    SmallVectorZoneAllocator::data(__c as *mut SmallVectorZoneAllocator<T, N>)
 }
 
 #[inline]
-pub unsafe fn data_array<T: Copy>(__c: array_0<T, 1>) -> *const T { __c.data() }
+pub unsafe fn data_2<_Cont: Copy, T: Copy>(__c: _Cont) -> T
+where
+    _Cont: Data<T>,
+{
+    <_Cont as Data<T>>::data(__c)
+}
 
 #[inline]
 pub unsafe fn data<_Cont: Copy, T: Copy>(__c: *const _Cont) -> T
 where
-    _Cont: Data<*const _Cont, T>,
+    _Cont: span::Data<*const _Cont, T>,
 {
-    <_Cont as Data<*const _Cont, T>>::data(__c)
-}
-
-#[inline]
-pub unsafe fn data_span<T: Copy>(__c: span<T, *const T>) -> *const T { __c.data() }
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn data_vector<T: Copy>(__c: ConstVector<T>) -> *const T { __c.data() }
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn data_vector_2<T: Copy>(__c: Vector<T>) -> *mut T { __c.data() }
-
-impl<T: Copy> unique_array::Data<*const T, array_0<T, 1>> for array_0<T, 1> {
-    #[inline(always)]
-    unsafe fn data(__c: Self) -> *const T { data_array::<T>(__c) }
-}
-
-impl<T: Copy, _Cont: Copy> unique_array::Data<T, _Cont> for *const _Cont
-where
-    _Cont: Data<Self, T>,
-{
-    #[inline(always)]
-    unsafe fn data(__c: Self) -> T { data::<_Cont, T>(__c) }
-}
-
-impl<T: Copy> unique_array::Data<*const T, span<T, *const T>> for span<T, *const T> {
-    #[inline(always)]
-    unsafe fn data(__c: Self) -> *const T { data_span::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(string_view as unique_array::Data<*const i8, string_view>: data(__c: Self) -> *const i8 = data_string_view);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> unique_array::Data<*const T, ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn data(__c: Self) -> *const T { data_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> unique_array::Data<*mut T, Vector<T>> for Vector<T> {
-    #[inline(always)]
-    unsafe fn data(__c: Self) -> *mut T { data_vector_2::<T>(__c) }
+    <_Cont as span::Data<*const _Cont, T>>::data(__c)
 }
 
 #[inline]
 pub unsafe fn data_const<_Tp: Copy, const SZ: usize>(__array: *const [_Tp; SZ]) -> *const _Tp { __array as *const _Tp }
 
 #[inline]
-pub unsafe fn data_2<_Tp: Copy, const SZ: usize>(__array: *mut [_Tp; SZ]) -> *mut _Tp { __array as *mut _Tp }
+pub unsafe fn data_3<_Tp: Copy, const SZ: usize>(__array: *mut [_Tp; SZ]) -> *mut _Tp { __array as *mut _Tp }
 
 #[inline]
 pub unsafe fn __distance_ptr<T: Copy>(__first: *mut T, __last: *mut T) -> isize { rt::ptr_diff(__last, __first) }
@@ -803,18 +688,18 @@ where
     unsafe fn __distance(__first: Self, __last: Self) -> isize { __distance::<T>(__first, __last) }
 }
 
-pub trait Ne: Sized {
+pub trait NeWithValue: Sized {
     unsafe fn ne(a: Self, b: Self) -> bool;
 }
 
 #[inline]
 pub unsafe fn __distance_4<_InputIter: Copy>(mut __first: _InputIter, __last: _InputIter) -> isize
 where
-    *const _InputIter: Ne,
+    *const _InputIter: NeWithValue,
     _InputIter: Inc,
 {
     let mut r: isize = 0;
-    while <*const _InputIter as Ne>::ne(&raw const __first, &raw const __last) {
+    while <*const _InputIter as NeWithValue>::ne(&raw const __first, &raw const __last) {
         r = r.wrapping_add(1);
         <_InputIter as Inc>::inc(&raw mut __first);
     }
@@ -824,10 +709,10 @@ where
 #[inline]
 pub unsafe fn __distance_5<_InputIter: Copy, T: Copy>(mut __first: _InputIter, __last: _InputIter) -> isize
 where
-    _InputIter: NeWithX<T> + Inc_2,
+    _InputIter: logging::NeWithValue<T> + Inc_2,
 {
     let mut r: isize = 0;
-    while <_InputIter as NeWithX<T>>::ne(__first, __last) {
+    while <_InputIter as logging::NeWithValue<T>>::ne(__first, __last) {
         r = r.wrapping_add(1);
         <_InputIter as Inc_2>::inc(&raw mut __first);
     }
@@ -840,9 +725,9 @@ pub unsafe fn __distance_tree_const_iterator<T: Copy, U: Copy>(
     __last: __tree_const_iterator<T, *mut U>,
 ) -> isize {
     let mut r: isize = 0;
-    while ne_tree_const_iterator::<T, U>(__first, __last) {
+    while ne_tree_const_iterator(__first, __last) {
         r = r.wrapping_add(1);
-        __tree_const_iterator::<T, *mut U>::inc(&raw mut __first);
+        __tree_const_iterator::inc(&raw mut __first);
     }
     r
 }
@@ -862,18 +747,18 @@ where
 #[inline]
 pub unsafe fn distance_3<_InputIter: Copy>(__first: _InputIter, __last: _InputIter) -> isize
 where
-    *const _InputIter: Ne,
+    *const _InputIter: NeWithValue,
     _InputIter: Inc,
 {
-    __distance_4::<_InputIter>(__first, __last)
+    __distance_4(__first, __last)
 }
 
 #[inline]
 pub unsafe fn distance_4<_InputIter: Copy, T: Copy>(__first: _InputIter, __last: _InputIter) -> isize
 where
-    _InputIter: NeWithX<T> + Inc_2,
+    _InputIter: logging::NeWithValue<T> + Inc_2,
 {
-    __distance_5::<_InputIter, T>(__first, __last)
+    __distance_5::<_, T>(__first, __last)
 }
 
 #[inline]
@@ -881,7 +766,7 @@ pub unsafe fn distance_tree_const_iterator<T: Copy, U: Copy>(
     __first: __tree_const_iterator<T, *mut U>,
     __last: __tree_const_iterator<T, *mut U>,
 ) -> isize {
-    __distance_tree_const_iterator::<T, U>(__first, __last)
+    __distance_tree_const_iterator(__first, __last)
 }
 
 #[inline]
@@ -889,7 +774,7 @@ pub unsafe fn distance_2<_InputIter: Copy, T: Copy>(__first: _InputIter, __last:
 where
     _InputIter: format::Sub<T>,
 {
-    __distance_2::<_InputIter, T>(__first, __last)
+    __distance_2::<_, T>(__first, __last)
 }
 
 #[cfg(feature = "v8")]
@@ -947,12 +832,12 @@ pub unsafe fn __libcpp_erase_if_container<const N: usize, const M: usize>(
     let old_size = MapI32I32Allocator::size(__c);
     let last = MapI32I32Allocator::end_mut_3(__c);
     let mut iter = MapI32I32Allocator::begin_mut_2(__c);
-    while map::ne::<i32, i32, TreeNodeI32I32ValueType>(iter, last) {
-        if KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5::<KnaMap_2<i32, i32, N, M>>::call(
+    while map::ne(iter, last) {
+        if KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5::call(
             __pred,
             MapIteratorI32I32::deref(&raw const iter),
         ) {
-            iter = MapI32I32Allocator::erase_tree_iterator::<TreeNodeI32I32ValueType>(__c, iter);
+            iter = MapI32I32Allocator::erase_tree_iterator(__c, iter);
         } else {
             MapIteratorI32I32::inc(&raw mut iter);
         }
@@ -985,13 +870,13 @@ impl<_Container: Copy, T: Copy> insert_iterator<_Container, T> {
 }
 
 #[cfg(feature = "testing")]
-rt::forward!(InsertIteratorString as Assign: assign(this: *mut Self, __value: *mut string) -> *mut Self = Self::assign_string);
+rt::forward!(InsertIteratorString as AssignString: assign(this: *mut Self, __value: *mut string) -> *mut Self = Self::assign_string);
 #[cfg(feature = "testing")]
-rt::forward!(insert_iterator<vector<string, allocator<string>>> as Assign: assign(this: *mut Self, __value: *mut string) -> *mut Self = <insert_iterator<vector<string, allocator<string>>>>::assign_string);
+rt::forward!(insert_iterator<vector<string, allocator<string>>> as AssignString: assign(this: *mut Self, __value: *mut string) -> *mut Self = Self::assign_string);
 
 #[inline]
 pub unsafe fn inserter<_Container: Copy, T: Copy>(__x: *mut _Container, __i: T) -> insert_iterator<_Container, T> {
-    insert_iterator::<_Container, T>::new(__x, __i)
+    insert_iterator::new(__x, __i)
 }
 
 #[repr(C)]
@@ -1006,13 +891,13 @@ impl istreambuf_iterator {
         if !(*(this as *mut Self)).__sbuf.is_null()
             && CharTraitsI8::eq_int_type(streambuf::sgetc((*(this as *mut Self)).__sbuf), CharTraitsI8::eof())
         {
-            (*(this as *mut Self)).__sbuf = std::ptr::null_mut::<streambuf>();
+            (*(this as *mut Self)).__sbuf = ptr::null_mut();
         }
         (*(this as *mut Self)).__sbuf.is_null()
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { __sbuf: std::ptr::null_mut::<streambuf>() } }
+    pub unsafe fn new() -> Self { Self { __sbuf: ptr::null_mut() } }
 
     #[inline]
     pub unsafe fn from_istream(__s: *mut istream) -> Self {
@@ -1057,6 +942,16 @@ impl __fn {
     pub unsafe fn call_ptr___wrap_iter<T: Copy>(self, __i: __wrap_iter<*mut T>) -> *mut T { __i.deref() }
 }
 
+impl<T: Copy, U: Copy> Call<*mut T, T, U> for __fn {
+    #[inline(always)]
+    unsafe fn call(this: Self, __i: *mut T) -> *mut T { __fn::call::<T>(this, __i) }
+}
+
+impl<T: Copy> Call<__wrap_iter<*mut T>, T, *const __wrap_iter<*mut T>> for __fn {
+    #[inline(always)]
+    unsafe fn call(this: Self, __i: __wrap_iter<*mut T>) -> *mut T { __fn::call_ptr___wrap_iter::<T>(this, __i) }
+}
+
 pub const ITER_MOVE: __fn = __fn { _empty: 0 };
 
 #[repr(C)]
@@ -1070,11 +965,17 @@ impl IterSwapFn {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn call(self, __x: *mut i32, __y: *mut i32) { SWAP.call_i32(__x, __y); }
+    pub unsafe fn call<T: Copy>(self, __x: *mut T, __y: *mut T)
+    where
+        concepts::__fn: CallWithValue<T>,
+    {
+        <concepts::__fn as CallWithValue<T>>::call(SWAP, __x, __y);
+    }
+}
 
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_loop_info(self, __x: *mut LoopInfo, __y: *mut LoopInfo) { SWAP.call_loop_info(__x, __y); }
+#[cfg(feature = "v8")]
+pub trait CallWithValue<_Tp>: Sized {
+    unsafe fn call(this: concepts::__fn, __x: *mut _Tp, __y: *mut _Tp);
 }
 
 pub const ITER_SWAP: IterSwapFn = IterSwapFn { _empty: 0 };
@@ -1124,6 +1025,14 @@ impl<_Iter: Copy> move_iterator<_Iter> {
 
     #[inline]
     pub unsafe fn base(this: *const Self) -> *const _Iter { &raw const (*this).__current }
+
+    #[inline]
+    pub unsafe fn deref<T: Copy>(this: *const Self) -> *mut T
+    where
+        __fn: Call<_Iter, T, *const _Iter>,
+    {
+        <__fn as Call<_Iter, T, *const _Iter>>::call(ITER_MOVE, (*this).__current)
+    }
 }
 
 impl<T: Copy> move_iterator<*mut T> {
@@ -1132,9 +1041,6 @@ impl<T: Copy> move_iterator<*mut T> {
         (*this).__current = (*this).__current.add(1);
         this
     }
-
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut T { ITER_MOVE.call::<T>((*this).__current) }
 }
 
 impl<T: Copy> move_iterator<__wrap_iter<*mut T>> {
@@ -1143,9 +1049,6 @@ impl<T: Copy> move_iterator<__wrap_iter<*mut T>> {
         __wrap_iter::<*mut T>::inc(&raw mut (*this).__current);
         this
     }
-
-    #[inline]
-    pub unsafe fn deref(this: *const Self) -> *mut T { ITER_MOVE.call_ptr___wrap_iter::<T>((*this).__current) }
 
     #[inline]
     pub unsafe fn add(self, __n: isize) -> Self { Self::new(self.__current.add(__n)) }
@@ -1167,14 +1070,13 @@ impl<T: Copy> split_buffer::Inc for move_iterator<__wrap_iter<*mut T>> {
     unsafe fn inc(this: *mut Self) -> *mut Self { move_iterator::<__wrap_iter<*mut T>>::inc(this) }
 }
 
-impl<T: Copy> split_buffer::Deref<T> for move_iterator<*mut T> {
-    #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *mut T { move_iterator::<*mut T>::deref(this) }
+pub trait Call<T, U, _Ip>: Sized {
+    unsafe fn call(this: __fn, __i: T) -> *mut U;
 }
 
-impl<T: Copy> split_buffer::Deref<T> for move_iterator<__wrap_iter<*mut T>> {
+impl<T: Copy> Add for move_iterator<__wrap_iter<*mut T>> {
     #[inline(always)]
-    unsafe fn deref(this: *const Self) -> *mut T { move_iterator::<__wrap_iter<*mut T>>::deref(this) }
+    unsafe fn add(this: Self, __n: isize) -> Self { move_iterator::<__wrap_iter<*mut T>>::add(this, __n) }
 }
 
 impl<T: Copy> AddAssign<0> for move_iterator<__wrap_iter<*mut T>> {
@@ -1189,15 +1091,12 @@ pub unsafe fn eq_ptr<T: Copy>(
     __x: *const move_iterator<__wrap_iter<*mut T>>,
     __y: *const move_iterator<__wrap_iter<*mut T>>,
 ) -> bool {
-    eq_wrap_iter::<T>(
-        *move_iterator::<__wrap_iter<*mut T>>::base(__x),
-        *move_iterator::<__wrap_iter<*mut T>>::base(__y),
-    )
+    eq_wrap_iter(*move_iterator::base(__x), *move_iterator::base(__y))
 }
 
 #[inline]
 pub unsafe fn sub<T: Copy>(__x: *const move_iterator<*mut T>, __y: *const move_iterator<*mut T>) -> isize {
-    rt::ptr_diff(*move_iterator::<*mut T>::base(__x), *move_iterator::<*mut T>::base(__y))
+    rt::ptr_diff(*move_iterator::base(__x), *move_iterator::base(__y))
 }
 
 #[inline]
@@ -1205,10 +1104,7 @@ pub unsafe fn sub_ptr___wrap_iter<T: Copy>(
     __x: *const move_iterator<__wrap_iter<*mut T>>,
     __y: *const move_iterator<__wrap_iter<*mut T>>,
 ) -> isize {
-    sub_wrap_iter_ptr_ptr::<T>(
-        *move_iterator::<__wrap_iter<*mut T>>::base(__x),
-        *move_iterator::<__wrap_iter<*mut T>>::base(__y),
-    )
+    sub_wrap_iter_ptr_ptr(*move_iterator::base(__x), *move_iterator::base(__y))
 }
 
 impl<T: Copy> Sub for *const move_iterator<*mut T> {
@@ -1223,7 +1119,7 @@ impl<T: Copy> Sub for *const move_iterator<__wrap_iter<*mut T>> {
 
 #[inline]
 pub unsafe fn make_move_iterator<T: Copy>(__i: __wrap_iter<*mut T>) -> move_iterator<__wrap_iter<*mut T>> {
-    move_iterator::<__wrap_iter<*mut T>>::new(__i)
+    move_iterator::new(__i)
 }
 
 #[inline]
@@ -1246,7 +1142,7 @@ pub struct __next {
 impl __next {
     #[inline]
     pub unsafe fn call<T: Copy>(self, mut __x: *mut T, __bound_sentinel: *mut T) -> *mut T {
-        ADVANCE.call_ptr::<T>(&raw mut __x, __bound_sentinel);
+        ADVANCE.call_ptr(&raw mut __x, __bound_sentinel);
         __x
     }
 }
@@ -1285,14 +1181,14 @@ impl SpecializedAlgorithmStr {
         let size: isize = rt::ptr_diff(__last, __first);
         if !__result.__sbuf.is_null() && size > 0 {
             if streambuf::sputn(__result.__sbuf, __first, rt::ptr_diff(__last, __first)) != size {
-                __result.__sbuf = std::ptr::null_mut::<streambuf>();
+                __result.__sbuf = ptr::null_mut();
             }
         }
         __in_out_result::<*const i8, ostreambuf_iterator> { __in: __last, __out: __result }
     }
 }
 
-impl CallWithFirst<*const i8, ostreambuf_iterator> for SpecializedAlgorithmStr {
+impl CallWithFirstBitset<*const i8, ostreambuf_iterator> for SpecializedAlgorithmStr {
     #[inline(always)]
     unsafe fn call(
         __first: *const i8,
@@ -1325,29 +1221,51 @@ where
 
 #[inline]
 pub unsafe fn rbegin<_Tp: Copy>(__array: *const [_Tp; 6]) -> reverse_iterator<*const _Tp> {
-    reverse_iterator::<*const _Tp>::new((__array as *const _Tp).add(6))
+    reverse_iterator::new((__array as *const _Tp).add(6))
 }
 
 #[inline]
 pub unsafe fn rend<_Tp: Copy>(__array: *const [_Tp; 6]) -> reverse_iterator<*const _Tp> {
-    reverse_iterator::<*const _Tp>::new(__array as *const _Tp)
+    reverse_iterator::new(__array as *const _Tp)
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(initializer_list<Register> as crate::src::base::iterator::Rbegin<reverse_iterator<*const Register>, Register>: rbegin(__il: Self) -> reverse_iterator<*const Register> = crate::src::builtins::copies::lib::iterator::rbegin);
+rt::forward!(initializer_list<Register> as crate::src::base::iterator::Rbegin<*const Register, Register>: rbegin(__il: Self) -> reverse_iterator<*const Register> = crate::src::builtins::copies::lib::iterator::rbegin);
 #[cfg(feature = "builtins")]
-rt::forward!(initializer_list<Register> as crate::src::base::iterator::Rend<reverse_iterator<*const Register>, Register>: rend(__il: Self) -> reverse_iterator<*const Register> = crate::src::builtins::copies::lib::iterator::rend);
+rt::forward!(initializer_list<Register> as crate::src::base::iterator::Rend<*const Register, Register>: rend(__il: Self) -> reverse_iterator<*const Register> = crate::src::builtins::copies::lib::iterator::rend);
 
 pub trait Rbegin<T>: Sized {
     unsafe fn rbegin(this: *const Self) -> reverse_iterator<T>;
 }
 
 pub trait Rbegin_2<T>: Sized {
+    unsafe fn rbegin(this: Self) -> T;
+}
+
+pub trait Rbegin_3<T>: Sized {
     unsafe fn rbegin(this: *mut Self) -> reverse_iterator<T>;
 }
 
 #[inline]
 pub unsafe fn rbegin_mut<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+where
+    _Cp: Rbegin_3<T>,
+{
+    // --------
+    <_Cp as Rbegin_3<T>>::rbegin(__c)
+}
+
+#[inline]
+pub unsafe fn rbegin_mut_3<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+where
+    _Cp: Rbegin<T>,
+{
+    // --------
+    <_Cp as Rbegin<T>>::rbegin(__c)
+}
+
+#[inline]
+pub unsafe fn rbegin_mut_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
 where
     _Cp: Rbegin_2<T>,
 {
@@ -1355,59 +1273,16 @@ where
     <_Cp as Rbegin_2<T>>::rbegin(__c)
 }
 
-#[inline]
-pub unsafe fn rbegin_mut_2<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rbegin<T, _Cp> for *mut _Cp
 where
-    _Cp: Rbegin<T>,
-{
-    // --------
-    <_Cp as Rbegin<T>>::rbegin(__c)
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rbegin_mut_vector<T: Copy>(__c: ConstVector<T>) -> reverse_iterator<*const T> {
-    // --------
-    __c.rbegin()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rbegin_mut_log_entry<T: Copy, U: Copy, V: Copy>(
-    __c: Vector<LogEntry<T, U, V>>,
-) -> reverse_iterator<*mut LogEntry<T, U, V>> {
-    // --------
-    __c.rbegin()
-}
-
-impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rbegin<reverse_iterator<T>, _Cp> for *mut _Cp
-where
-    _Cp: Rbegin_2<T>,
+    _Cp: Rbegin_3<T>,
 {
     #[inline(always)]
     unsafe fn rbegin(__c: Self) -> reverse_iterator<T> { rbegin_mut::<_Cp, T>(__c) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> crate::src::base::iterator::Rbegin<reverse_iterator<*const T>, ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn rbegin(__c: Self) -> reverse_iterator<*const T> { rbegin_mut_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy>
-    crate::src::base::iterator::Rbegin<reverse_iterator<*mut LogEntry<T, U, V>>, Vector<LogEntry<T, U, V>>>
-    for Vector<LogEntry<T, U, V>>
-{
-    #[inline(always)]
-    unsafe fn rbegin(__c: Self) -> reverse_iterator<*mut LogEntry<T, U, V>> { rbegin_mut_log_entry::<T, U, V>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(iterator_range<RepeatIterator> as crate::src::base::iterator::Rbegin<reverse_iterator<RepeatIterator>, iterator_range<RepeatIterator>>: rbegin(__c: Self) -> reverse_iterator<RepeatIterator> = rbegin_register_repeat_iterator);
-
 #[inline]
-pub unsafe fn rbegin_c<_Cp: Copy, T: Copy>(__c: *const _Cp) -> reverse_iterator<T>
+pub unsafe fn rbegin_value<_Cp: Copy, T: Copy>(__c: *const _Cp) -> reverse_iterator<T>
 where
     _Cp: Rbegin<T>,
 {
@@ -1416,40 +1291,20 @@ where
 }
 
 #[inline]
-pub unsafe fn rbegin_c_block<T: Copy>(
-    __c: iterator_range<DerefPtrIterator<T>>,
-) -> reverse_iterator<DerefPtrIterator<T>> {
+pub unsafe fn rbegin_value_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
+where
+    _Cp: Rbegin_2<T>,
+{
     // --------
-    __c.rbegin_2()
+    <_Cp as Rbegin_2<T>>::rbegin(__c)
 }
 
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rbegin_c_reg_list_base<T: Copy>(__c: RegListBase<T>) -> RegListBaseReverseIterator<T> {
-    // --------
-    __c.rbegin()
-}
-
-impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rbegin<reverse_iterator<T>, _Cp> for *const _Cp
+impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rbegin<T, _Cp> for *const _Cp
 where
     _Cp: Rbegin<T>,
 {
     #[inline(always)]
-    unsafe fn rbegin(__c: Self) -> reverse_iterator<T> { rbegin_c::<_Cp, T>(__c) }
-}
-
-impl<T: Copy>
-    crate::src::base::iterator::Rbegin<reverse_iterator<DerefPtrIterator<T>>, iterator_range<DerefPtrIterator<T>>>
-    for iterator_range<DerefPtrIterator<T>>
-{
-    #[inline(always)]
-    unsafe fn rbegin(__c: Self) -> reverse_iterator<DerefPtrIterator<T>> { rbegin_c_block::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> crate::src::base::iterator::Rbegin<RegListBaseReverseIterator<T>, RegListBase<T>> for RegListBase<T> {
-    #[inline(always)]
-    unsafe fn rbegin(__c: Self) -> RegListBaseReverseIterator<T> { rbegin_c_reg_list_base::<T>(__c) }
+    unsafe fn rbegin(__c: Self) -> reverse_iterator<T> { rbegin_value::<_Cp, T>(__c) }
 }
 
 pub trait Rend<T>: Sized {
@@ -1457,11 +1312,33 @@ pub trait Rend<T>: Sized {
 }
 
 pub trait Rend_2<T>: Sized {
+    unsafe fn rend(this: Self) -> T;
+}
+
+pub trait Rend_3<T>: Sized {
     unsafe fn rend(this: *mut Self) -> reverse_iterator<T>;
 }
 
 #[inline]
 pub unsafe fn rend_mut<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+where
+    _Cp: Rend_3<T>,
+{
+    // --------
+    <_Cp as Rend_3<T>>::rend(__c)
+}
+
+#[inline]
+pub unsafe fn rend_mut_3<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+where
+    _Cp: Rend<T>,
+{
+    // --------
+    <_Cp as Rend<T>>::rend(__c)
+}
+
+#[inline]
+pub unsafe fn rend_mut_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
 where
     _Cp: Rend_2<T>,
 {
@@ -1469,59 +1346,16 @@ where
     <_Cp as Rend_2<T>>::rend(__c)
 }
 
-#[inline]
-pub unsafe fn rend_mut_2<_Cp: Copy, T: Copy>(__c: *mut _Cp) -> reverse_iterator<T>
+impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rend<T, _Cp> for *mut _Cp
 where
-    _Cp: Rend<T>,
-{
-    // --------
-    <_Cp as Rend<T>>::rend(__c)
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rend_mut_vector<T: Copy>(__c: ConstVector<T>) -> reverse_iterator<*const T> {
-    // --------
-    __c.rend()
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rend_mut_log_entry<T: Copy, U: Copy, V: Copy>(
-    __c: Vector<LogEntry<T, U, V>>,
-) -> reverse_iterator<*mut LogEntry<T, U, V>> {
-    // --------
-    __c.rend()
-}
-
-impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rend<reverse_iterator<T>, _Cp> for *mut _Cp
-where
-    _Cp: Rend_2<T>,
+    _Cp: Rend_3<T>,
 {
     #[inline(always)]
     unsafe fn rend(__c: Self) -> reverse_iterator<T> { rend_mut::<_Cp, T>(__c) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> crate::src::base::iterator::Rend<reverse_iterator<*const T>, ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn rend(__c: Self) -> reverse_iterator<*const T> { rend_mut_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy>
-    crate::src::base::iterator::Rend<reverse_iterator<*mut LogEntry<T, U, V>>, Vector<LogEntry<T, U, V>>>
-    for Vector<LogEntry<T, U, V>>
-{
-    #[inline(always)]
-    unsafe fn rend(__c: Self) -> reverse_iterator<*mut LogEntry<T, U, V>> { rend_mut_log_entry::<T, U, V>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(iterator_range<RepeatIterator> as crate::src::base::iterator::Rend<reverse_iterator<RepeatIterator>, iterator_range<RepeatIterator>>: rend(__c: Self) -> reverse_iterator<RepeatIterator> = rend_register_repeat_iterator);
-
 #[inline]
-pub unsafe fn rend_c<_Cp: Copy, T: Copy>(__c: *const _Cp) -> reverse_iterator<T>
+pub unsafe fn rend_value<_Cp: Copy, T: Copy>(__c: *const _Cp) -> reverse_iterator<T>
 where
     _Cp: Rend<T>,
 {
@@ -1530,38 +1364,20 @@ where
 }
 
 #[inline]
-pub unsafe fn rend_c_block<T: Copy>(__c: iterator_range<DerefPtrIterator<T>>) -> reverse_iterator<DerefPtrIterator<T>> {
+pub unsafe fn rend_value_2<_Cp: Copy, T: Copy>(__c: _Cp) -> T
+where
+    _Cp: Rend_2<T>,
+{
     // --------
-    __c.rend()
+    <_Cp as Rend_2<T>>::rend(__c)
 }
 
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn rend_c_reg_list_base<T: Copy>(__c: RegListBase<T>) -> RegListBaseReverseIterator<T> {
-    // --------
-    __c.rend()
-}
-
-impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rend<reverse_iterator<T>, _Cp> for *const _Cp
+impl<T: Copy, _Cp: Copy> crate::src::base::iterator::Rend<T, _Cp> for *const _Cp
 where
     _Cp: Rend<T>,
 {
     #[inline(always)]
-    unsafe fn rend(__c: Self) -> reverse_iterator<T> { rend_c::<_Cp, T>(__c) }
-}
-
-impl<T: Copy>
-    crate::src::base::iterator::Rend<reverse_iterator<DerefPtrIterator<T>>, iterator_range<DerefPtrIterator<T>>>
-    for iterator_range<DerefPtrIterator<T>>
-{
-    #[inline(always)]
-    unsafe fn rend(__c: Self) -> reverse_iterator<DerefPtrIterator<T>> { rend_c_block::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> crate::src::base::iterator::Rend<RegListBaseReverseIterator<T>, RegListBase<T>> for RegListBase<T> {
-    #[inline(always)]
-    unsafe fn rend(__c: Self) -> RegListBaseReverseIterator<T> { rend_c_reg_list_base::<T>(__c) }
+    unsafe fn rend(__c: Self) -> reverse_iterator<T> { rend_value::<_Cp, T>(__c) }
 }
 
 #[repr(C)]
@@ -1587,12 +1403,21 @@ impl<_Iter: Copy> reverse_iterator<_Iter> {
     pub unsafe fn base(self) -> _Iter { self.current }
 
     #[inline]
-    pub unsafe fn deref_2<T: Copy>(self) -> T
+    pub unsafe fn deref_3<T: Copy>(self) -> T
     where
         _Iter: Deref<T> + Dec,
     {
         let mut tmp = self.current;
         <_Iter as Deref<T>>::deref(<_Iter as Dec>::dec(&raw mut tmp))
+    }
+
+    #[inline]
+    pub unsafe fn deref_2<T: Copy, const N: usize>(self) -> T
+    where
+        _Iter: Dec + container_of_impl::Deref<T, N>,
+    {
+        let mut tmp = self.current;
+        <_Iter as container_of_impl::Deref<T, N>>::deref(*<_Iter as Dec>::dec(&raw mut tmp))
     }
 
     #[inline]
@@ -1606,7 +1431,17 @@ impl<_Iter: Copy> reverse_iterator<_Iter> {
     }
 
     #[inline]
-    pub unsafe fn inc_2(this: *mut Self) -> *mut Self
+    pub unsafe fn arrow<T: Copy>(self) -> T
+    where
+        _Iter: Dec + Arrow_2<T>,
+    {
+        let mut tmp = self.current;
+        <_Iter as Dec>::dec(&raw mut tmp);
+        <_Iter as Arrow_2<T>>::arrow(tmp)
+    }
+
+    #[inline]
+    pub unsafe fn inc(this: *mut Self) -> *mut Self
     where
         _Iter: Dec,
     {
@@ -1634,7 +1469,7 @@ impl<T: Copy> reverse_iterator<*const T> {
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc_2(this: *mut Self) -> *mut Self {
         (*this).current = (*this).current.sub(1);
         this
     }
@@ -1649,7 +1484,7 @@ impl<T: Copy> reverse_iterator<*mut T> {
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc_2(this: *mut Self) -> *mut Self {
         (*this).current = (*this).current.sub(1);
         this
     }
@@ -1658,47 +1493,6 @@ impl<T: Copy> reverse_iterator<*mut T> {
     pub unsafe fn dec(this: *mut Self) -> *mut Self {
         (*this).current = (*this).current.add(1);
         this
-    }
-}
-
-impl<T: Copy> reverse_iterator<__wrap_iter<T>> {
-    #[inline]
-    pub unsafe fn deref(self) -> T
-    where
-        __wrap_iter<T>: Dec,
-    {
-        let mut tmp = self.current;
-        (*<__wrap_iter<T> as Dec>::dec(&raw mut tmp)).deref()
-    }
-
-    #[inline]
-    pub unsafe fn arrow(self) -> T
-    where
-        __wrap_iter<T>: Dec,
-    {
-        let mut tmp = self.current;
-        <__wrap_iter<T> as Dec>::dec(&raw mut tmp);
-        tmp.arrow()
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> reverse_iterator<transform_view_iterator<T>> {
-    #[inline]
-    pub unsafe fn deref<const N: usize>(self) -> Input
-    where
-        T: CallWithSeed<i32, Input, N, 0>,
-    {
-        let mut tmp = self.current;
-        (*transform_view_iterator::<T>::dec(&raw mut tmp)).deref::<Input, N>()
-    }
-}
-
-impl<T: Copy> reverse_iterator<DerefPtrIterator<T>> {
-    #[inline]
-    pub unsafe fn deref(self) -> T {
-        let mut tmp = self.current;
-        (*DerefPtrIterator::<T>::dec(&raw mut tmp)).deref()
     }
 }
 
@@ -1714,16 +1508,6 @@ impl<T: Copy> reverse_iterator<OperationIterator<T>> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize> reverse_iterator<WriteIterator<T, N>> {
-    #[inline]
-    pub unsafe fn arrow(self) -> *mut T {
-        let mut tmp = self.current;
-        WriteIterator::<T, N>::dec(&raw mut tmp);
-        tmp.arrow()
-    }
-}
-
 pub trait Deref_2<T>: Sized {
     unsafe fn deref(this: *mut Self) -> T;
 }
@@ -1732,12 +1516,113 @@ pub trait Deref<T>: Sized {
     unsafe fn deref(this: *const Self) -> T;
 }
 
+impl<T: Copy> container_of_impl::Deref<*mut T, 0> for reverse_iterator<*mut T> {
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> *mut T { reverse_iterator::<*mut T>::deref(this) }
+}
+
+impl<T: Copy> container_of_impl::Deref<T, 0> for reverse_iterator<__wrap_iter<T>>
+where
+    __wrap_iter<T>: Dec,
+{
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> T { reverse_iterator::<__wrap_iter<T>>::deref_2::<T, 0>(this) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, const N: usize> container_of_impl::Deref<Input, N> for reverse_iterator<transform_view_iterator<T>>
+where
+    T: CallWithSeed<i32, Input, N, 0>,
+{
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> Input { reverse_iterator::<transform_view_iterator<T>>::deref_2::<Input, N>(this) }
+}
+
+impl<T: Copy> container_of_impl::Deref<T, 0> for reverse_iterator<DerefPtrIterator<T>> {
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> T { reverse_iterator::<DerefPtrIterator<T>>::deref_2::<T, 0>(this) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(reverse_iterator<WriteIterator<JSDispatchEntry, 536870912>> as container_of_impl::Deref<*mut JSDispatchEntry, 0>: deref(this: Self) -> *mut JSDispatchEntry = Self::deref_2::<*mut JSDispatchEntry, 0>);
+#[cfg(feature = "v8")]
+rt::forward!(reverse_iterator<OpIndexIterator> as container_of_impl::Deref<OpIndex, 0>: deref(this: Self) -> OpIndex = Self::deref_2::<OpIndex, 0>);
+#[cfg(feature = "v8")]
+rt::forward!(reverse_iterator<RepeatIterator> as container_of_impl::Deref<Register, 0>: deref(this: Self) -> Register = Self::deref_2::<Register, 0>);
+
+pub trait Arrow_2<T>: Sized {
+    unsafe fn arrow(this: Self) -> T;
+}
+
 pub trait Arrow<T>: Sized {
     unsafe fn arrow(this: *const Self) -> T;
 }
 
+impl<T: Copy> algorithm::Inc for reverse_iterator<*mut T> {
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<*mut T>::inc_2(this) }
+}
+
 #[cfg(feature = "torque_base")]
-rt::forward!(reverse_iterator<__wrap_iter<*mut string>> as AddAssign<0>: add_assign(this: *mut Self, __n: isize) -> *mut Self = reverse_iterator::<__wrap_iter<*mut string>>::add_assign);
+rt::forward!(reverse_iterator<MapIteratorSymbol> as algorithm::Inc: inc(this: *mut Self) -> *mut Self = Self::inc);
+
+#[cfg(feature = "v8")]
+impl<T: Copy, const N: usize> algorithm::Inc
+    for reverse_iterator<
+        __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+    >
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self {
+        reverse_iterator::<
+            __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
+        >::inc(this)
+    }
+}
+
+impl<T: Copy> algorithm::Inc for reverse_iterator<__wrap_iter<T>>
+where
+    __wrap_iter<T>: Dec,
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<__wrap_iter<T>>::inc(this) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> algorithm::Inc for reverse_iterator<transform_view_iterator<T>> {
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<transform_view_iterator<T>>::inc(this) }
+}
+
+impl<T: Copy> algorithm::Inc for reverse_iterator<DerefPtrIterator<T>> {
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<DerefPtrIterator<T>>::inc(this) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, const N: usize> algorithm::Inc for reverse_iterator<WriteIterator<T, N>> {
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<WriteIterator<T, N>>::inc(this) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(reverse_iterator<OpIndexIterator> as algorithm::Inc: inc(this: *mut Self) -> *mut Self = Self::inc);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> algorithm::Inc for reverse_iterator<OperationIterator<T>>
+where
+    OperationIterator<T>: Dec,
+{
+    #[inline(always)]
+    unsafe fn inc(this: *mut Self) -> *mut Self { reverse_iterator::<OperationIterator<T>>::inc(this) }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(reverse_iterator<RepeatIterator> as algorithm::Inc: inc(this: *mut Self) -> *mut Self = Self::inc);
+#[cfg(feature = "torque_base")]
+rt::forward!(reverse_iterator<__wrap_iter<*mut string>> as Add: add(this: Self, __n: isize) -> Self = Self::add);
+#[cfg(feature = "torque_base")]
+rt::forward!(reverse_iterator<__wrap_iter<*mut string>> as AddAssign<0>: add_assign(this: *mut Self, __n: isize) -> *mut Self = Self::add_assign);
 
 #[inline]
 pub unsafe fn eq_reverse_iterator_ptr<T: Copy>(__x: reverse_iterator<*mut T>, __y: reverse_iterator<*mut T>) -> bool {
@@ -1752,13 +1637,27 @@ pub unsafe fn eq_reverse_iterator<T: Copy>(
     eq_wrap_iter::<T>(__x.base(), __y.base())
 }
 
+impl<T: Copy> EqWithValueI8 for reverse_iterator<*mut T> {
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: Self) -> bool { eq_reverse_iterator_ptr::<T>(__x, __y) }
+}
+
+impl<T: Copy> EqWithValueI8 for reverse_iterator<__wrap_iter<*mut T>> {
+    #[inline(always)]
+    unsafe fn eq(__x: Self, __y: Self) -> bool { eq_reverse_iterator::<T>(__x, __y) }
+}
+
+pub trait Ne: Sized {
+    unsafe fn ne(this: Self, other: Self) -> bool;
+}
+
 #[inline]
-pub unsafe fn ne_2<T: Copy>(__x: reverse_iterator<*const T>, __y: reverse_iterator<*const T>) -> bool {
+pub unsafe fn ne_3<T: Copy>(__x: reverse_iterator<*const T>, __y: reverse_iterator<*const T>) -> bool {
     __x.base() != __y.base()
 }
 
 #[inline]
-pub unsafe fn ne<T: Copy>(__x: reverse_iterator<*mut T>, __y: reverse_iterator<*mut T>) -> bool {
+pub unsafe fn ne_2<T: Copy>(__x: reverse_iterator<*mut T>, __y: reverse_iterator<*mut T>) -> bool {
     __x.base() != __y.base()
 }
 
@@ -1772,10 +1671,7 @@ pub unsafe fn ne_segmented_table_segment<T: Copy, const N: usize>(
         __tree_const_iterator<SegmentedTableSegment<T, N>, *mut __tree_node_2<SegmentedTableSegment<T, N>>>,
     >,
 ) -> bool {
-    ne_tree_const_iterator::<SegmentedTableSegment<T, N>, __tree_node_2<SegmentedTableSegment<T, N>>>(
-        __x.base(),
-        __y.base(),
-    )
+    ne_tree_const_iterator(__x.base(), __y.base())
 }
 
 #[inline]
@@ -1795,7 +1691,7 @@ pub unsafe fn ne_iterator<T: Copy>(
     __x: reverse_iterator<transform_view_iterator<T>>,
     __y: reverse_iterator<transform_view_iterator<T>>,
 ) -> bool {
-    !eq_iterator::<T>(__x.base(), __y.base())
+    !eq_iterator(__x.base(), __y.base())
 }
 
 #[inline]
@@ -1806,34 +1702,22 @@ pub unsafe fn ne_block<T: Copy>(
     !__x.base().eq(__y.base())
 }
 
-#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn ne_write_iterator<T: Copy, const N: usize>(
-    __x: reverse_iterator<WriteIterator<T, N>>,
-    __y: reverse_iterator<WriteIterator<T, N>>,
-) -> bool {
-    __x.base().ne(__y.base())
-}
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn ne_operation<T: Copy>(
-    __x: reverse_iterator<OperationIterator<T>>,
-    __y: reverse_iterator<OperationIterator<T>>,
-) -> bool {
-    __x.base().ne(__y.base())
+pub unsafe fn ne<_Iter1: Copy>(__x: reverse_iterator<_Iter1>, __y: reverse_iterator<_Iter1>) -> bool
+where
+    _Iter1: Ne,
+{
+    <_Iter1 as Ne>::ne(__x.base(), __y.base())
 }
 
 #[cfg(feature = "torque_base")]
 rt::forward!(reverse_iterator<__wrap_iter<*mut string>> as format::Sub<__wrap_iter<*mut string>>: sub(__x: Self, __y: Self) -> isize = crate::src::torque::copies::lib::iterator::sub);
 
 #[inline]
-pub unsafe fn make_reverse_iterator<_Iter: Copy>(__i: _Iter) -> reverse_iterator<_Iter> {
-    reverse_iterator::<_Iter>::new(__i)
-}
+pub unsafe fn make_reverse_iterator<_Iter: Copy>(__i: _Iter) -> reverse_iterator<_Iter> { reverse_iterator::new(__i) }
 
 #[inline]
-pub unsafe fn size<_Cont: Copy>(__c: *const _Cont) -> usize
+pub unsafe fn size_2<_Cont: Copy>(__c: *const _Cont) -> usize
 where
     _Cont: Size,
 {
@@ -1841,74 +1725,21 @@ where
 }
 
 #[inline]
-pub unsafe fn size_array<T: Copy, const N: usize>(__c: array<T, N>) -> usize { __c.size() }
-
-#[inline]
-pub unsafe fn size_array_2<T: Copy>(__c: array_0<T, 1>) -> usize { __c.size() }
-
-#[inline]
-pub unsafe fn size_span<T: Copy>(__c: span<T, *const T>) -> usize { __c.size() }
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn size_vector<T: Copy>(__c: ConstVector<T>) -> usize { __c.size() }
-
-#[cfg(feature = "v8")]
-#[inline]
-pub unsafe fn size_vector_2<T: Copy>(__c: Vector<T>) -> usize { __c.size() }
+pub unsafe fn size<_Cont: Copy>(__c: _Cont) -> usize
+where
+    _Cont: graph_assembler::Size,
+{
+    <_Cont as graph_assembler::Size>::size(__c)
+}
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn size_small_zone_vector<T: Copy, const N: usize>(__c: *const SmallZoneVector<T, N>) -> usize {
-    SmallVectorZoneAllocator::<T, N>::size(__c as *const SmallVectorZoneAllocator<T, N>)
-}
-
-impl<_Cont: Copy> unique_array::Size<_Cont> for *const _Cont
-where
-    _Cont: Size,
-{
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size::<_Cont>(__c) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(array_0_3<NonTrivial, 8> as crate::src::base::vector::Size: size(__c: Self) -> usize = size_i32);
-#[cfg(feature = "tests")]
-rt::forward!(array_0_2<DirectHandle<Object>> as crate::src::base::vector::Size: size(__c: Self) -> usize = crate::test_::shared::copies::lib::iterator::size);
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize> crate::src::base::vector::Size for array<T, N> {
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size_array::<T, N>(__c) }
-}
-
-impl<T: Copy> unique_array::Size<array_0<T, 1>> for array_0<T, 1> {
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size_array_2::<T>(__c) }
-}
-
-impl<T: Copy> unique_array::Size<span<T, *const T>> for span<T, *const T> {
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size_span::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(string_view as unique_array::Size<string_view>: size(__c: Self) -> usize = iterator::size);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> unique_array::Size<ConstVector<T>> for ConstVector<T> {
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size_vector::<T>(__c) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> unique_array::Size<Vector<T>> for Vector<T> {
-    #[inline(always)]
-    unsafe fn size(__c: Self) -> usize { size_vector_2::<T>(__c) }
+    SmallVectorZoneAllocator::size(__c as *const SmallVectorZoneAllocator<T, N>)
 }
 
 #[inline]
-pub unsafe fn size_array_3<_Tp: Copy, const SZ: usize>(p1: *const [_Tp; SZ]) -> usize { SZ }
+pub unsafe fn size_array<_Tp: Copy, const SZ: usize>(p1: *const [_Tp; SZ]) -> usize { SZ }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1928,7 +1759,7 @@ pub type WrapIterU16 = __wrap_iter<*const DictionaryEntry<vector<u16, allocator<
 #[cfg(feature = "v8")]
 pub type WrapIterU8Array = __wrap_iter<*const pair<array<u8, 16>, CanonicalShuffle>>;
 
-pub type WrapIterU8Span = __wrap_iter<*const pair<span<u8, *const u8>, rt::MemberFn>>;
+pub type WrapIterU8Span = __wrap_iter<*const pair<crate::lib::span::span<u8, *const u8>, rt::MemberFn>>;
 
 #[cfg(feature = "unittests")]
 pub type WrapIterCanonicalShuffle = __wrap_iter<*const pair<CanonicalShuffle, array<u8, 16>>>;
@@ -1942,7 +1773,7 @@ pub type WrapIterFn =
     __wrap_iter<*const pair<Option<unsafe fn(*mut Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>>;
 
 #[cfg(feature = "unittests")]
-pub type WrapIterGenericKind = __wrap_iter<*const variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>>;
+pub type WrapIterGenericKind = __wrap_iter<*const variant_2<__traits<GenericKind, u32>, UnionGenericKind>>;
 
 #[cfg(feature = "unittests")]
 pub type WrapIterI32_2 = __wrap_iter<*mut DictionaryEntry<vector<i32, allocator<i32>>>>;
@@ -1981,7 +1812,7 @@ pub type WrapIterTestInfo = __wrap_iter<
 >;
 
 #[cfg(feature = "testing")]
-pub type WrapIterWasmValue = __wrap_iter<*mut variant_2<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
+pub type WrapIterWasmValue = __wrap_iter<*mut variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>>;
 
 impl<T: Copy> __wrap_iter<*const T> {
     #[inline]
@@ -2019,10 +1850,10 @@ impl<_Iter: Copy> __wrap_iter<_Iter> {
     #[inline]
     pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self
     where
-        Self: algorithm::Inc_2,
+        Self: algorithm::Inc,
     {
         let tmp = *this;
-        <Self as algorithm::Inc_2>::inc(this);
+        <Self as algorithm::Inc>::inc(this);
         tmp
     }
 
@@ -2045,7 +1876,7 @@ impl<_Iter: Copy> __wrap_iter<_Iter> {
     }
 
     #[inline]
-    pub unsafe fn with_x(__x: _Iter) -> Self { Self { __i: __x } }
+    pub unsafe fn with_value(__x: _Iter) -> Self { Self { __i: __x } }
 }
 
 impl<T: Copy> __wrap_iter<*mut T> {
@@ -2122,14 +1953,24 @@ pub unsafe fn sub_wrap_iter<T: Copy>(__x: __wrap_iter<*const T>, __y: __wrap_ite
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(__wrap_iter<*const i8> as New: new() -> Self = __wrap_iter::<*const i8>::new);
+rt::forward!(__wrap_iter<*const i8> as New: new() -> Self = Self::new);
 
-impl<T: Copy> algorithm::Inc_2 for __wrap_iter<*mut T> {
+impl<_Iter: Copy> container_of_impl::Deref<_Iter, 0> for __wrap_iter<_Iter> {
+    #[inline(always)]
+    unsafe fn deref(this: Self) -> _Iter { __wrap_iter::<_Iter>::deref(this) }
+}
+
+impl<_Iter: Copy> Arrow_2<_Iter> for __wrap_iter<_Iter> {
+    #[inline(always)]
+    unsafe fn arrow(this: Self) -> _Iter { __wrap_iter::<_Iter>::arrow(this) }
+}
+
+impl<T: Copy> algorithm::Inc for __wrap_iter<*mut T> {
     #[inline(always)]
     unsafe fn inc(this: *mut Self) -> *mut Self { __wrap_iter::<*mut T>::inc(this) }
 }
 
-impl<T: Copy> algorithm::Inc_2 for __wrap_iter<*const T> {
+impl<T: Copy> algorithm::Inc for __wrap_iter<*const T> {
     #[inline(always)]
     unsafe fn inc(this: *mut Self) -> *mut Self { __wrap_iter::<*const T>::inc(this) }
 }
@@ -2142,6 +1983,14 @@ impl<T: Copy> Dec for __wrap_iter<*mut T> {
 impl<T: Copy> Dec for __wrap_iter<*const T> {
     #[inline(always)]
     unsafe fn dec(this: *mut Self) -> *mut Self { __wrap_iter::<*const T>::dec(this) }
+}
+
+impl<_Iter: Copy> Add for __wrap_iter<_Iter>
+where
+    Self: AddAssign<0>,
+{
+    #[inline(always)]
+    unsafe fn add(this: Self, __n: isize) -> Self { __wrap_iter::<_Iter>::add(this, __n) }
 }
 
 impl<T: Copy> AddAssign<0> for __wrap_iter<*mut T> {

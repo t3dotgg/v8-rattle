@@ -29,39 +29,42 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest.h
 
-use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_maybe::{Dtor, NewWithZone};
 use crate::lib::memory::allocator;
+use crate::lib::optional::optional;
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
-#[cfg(feature = "testing")]
-use crate::test_::common::copies::lib::memory::eq_string;
+use crate::src::base::flags;
+use std::ptr;
+use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest;
 #[cfg(feature = "testing")]
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_eq_bool, cmp_helper_eq_f32, cmp_helper_eq_f64_f64, cmp_helper_eq_f64_usize, cmp_helper_eq_i32_f64,
     cmp_helper_eq_i32_i32, cmp_helper_eq_i32_isize, cmp_helper_eq_i8, cmp_helper_eq_isize_i32,
-    cmp_helper_eq_isize_isize, cmp_helper_eq_time_delta, cmp_helper_eq_usize_f64, cmp_helper_eq_usize_u32,
-    cmp_helper_eq_usize_usize,
+    cmp_helper_eq_isize_isize, cmp_helper_eq_usize_f64, cmp_helper_eq_usize_u32, cmp_helper_eq_usize_usize,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::format_for_comparison_failure_message_mutrtcvoid;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
+    format_for_comparison_failure_message_5, format_for_comparison_failure_message_mutrtcvoid,
+};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{TestPartResult, TestPartResultType};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, get_type_id_failure_test,
+    CodeLocation, FloatingPoint, SuiteApiResolver, TestFactoryBase, get_type_id_failure_test,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::Mutex;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CheckForInstantiationsClosure, FailureTest, InsertSyntheticTestCaseClosure, TestEventRepeater, eq_failure,
-    make_and_register_test_info,
+    make_and_register_test_info, string_stream_to_string,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{assertion_failure, assertion_success};
@@ -69,8 +72,6 @@ use crate::third_party::googletest::src::googletest::src::gtest_assertion_result
 use crate::third_party::googletest::src::googletest::src::gtest_internal::{GTestFlagSaver, UnitTestImpl};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ls::message::DiagnosticSeverity;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::source_positions::LineAndColumn;
 #[cfg(feature = "unittests")]
 use crate::include::cppgc::member::{BasicMemberCompactableGCed, MemberWithCustomBarrier};
 #[cfg(feature = "unittests")]
@@ -78,13 +79,9 @@ use crate::include::cppgc::persistent::eq_g_ced;
 #[cfg(feature = "unittests")]
 use crate::include::v8_traced_handle::ne;
 #[cfg(feature = "unittests")]
-use crate::src::maglev::maglev_kna_map::{KnaMapConstIteratorI32KnaMap, KnaMapIteratorI32};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::machine_operator_unittest::GetParam;
 #[cfg(feature = "unittests")]
@@ -95,45 +92,36 @@ use crate::test_::unittests::copies::lib::tuple::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_eq_address_region, cmp_helper_eq_addressing_mode, cmp_helper_eq_age_table_age,
-    cmp_helper_eq_allocation_space, cmp_helper_eq_arch_opcode, cmp_helper_eq_block_index, cmp_helper_eq_bool_i32,
-    cmp_helper_eq_bool_source_location, cmp_helper_eq_branch_hint, cmp_helper_eq_bytecode, cmp_helper_eq_call_target,
-    cmp_helper_eq_canonical_shuffle, cmp_helper_eq_canonical_type_index, cmp_helper_eq_cbor_token_tag,
+    cmp_helper_eq_addressing_mode, cmp_helper_eq_age_table_age, cmp_helper_eq_allocation_space,
+    cmp_helper_eq_arch_opcode, cmp_helper_eq_bool_i32, cmp_helper_eq_bool_source_location, cmp_helper_eq_branch_hint,
+    cmp_helper_eq_bytecode, cmp_helper_eq_canonical_shuffle, cmp_helper_eq_cbor_token_tag,
     cmp_helper_eq_compactable_g_ced_basic_member, cmp_helper_eq_compactable_g_ced_ptr,
-    cmp_helper_eq_comparison_op_kind, cmp_helper_eq_compilation_kind, cmp_helper_eq_const_iterator,
-    cmp_helper_eq_const_iterator_2, cmp_helper_eq_constant_op_kind, cmp_helper_eq_crash_key_size,
-    cmp_helper_eq_detail_level, cmp_helper_eq_displacement_mode, cmp_helper_eq_dwarf_opcodes,
-    cmp_helper_eq_elements_kind, cmp_helper_eq_extended_map_kind, cmp_helper_eq_failure_usize_optional,
-    cmp_helper_eq_flag1, cmp_helper_eq_flags_condition, cmp_helper_eq_flags_mode, cmp_helper_eq_function_id,
-    cmp_helper_eq_function_syntax_kind, cmp_helper_eq_heap_entry_type, cmp_helper_eq_heap_graph_edge_type,
-    cmp_helper_eq_heap_object, cmp_helper_eq_heap_type, cmp_helper_eq_i16_i16, cmp_helper_eq_i16_i32,
+    cmp_helper_eq_comparison_op_kind, cmp_helper_eq_compilation_kind, cmp_helper_eq_constant_op_kind,
+    cmp_helper_eq_crash_key_size, cmp_helper_eq_detail_level, cmp_helper_eq_displacement_mode,
+    cmp_helper_eq_dwarf_opcodes, cmp_helper_eq_elements_kind, cmp_helper_eq_extended_map_kind,
+    cmp_helper_eq_failure_usize_optional, cmp_helper_eq_flag1, cmp_helper_eq_flags_condition, cmp_helper_eq_flags_mode,
+    cmp_helper_eq_function_id, cmp_helper_eq_function_syntax_kind, cmp_helper_eq_heap_entry_type,
+    cmp_helper_eq_heap_graph_edge_type, cmp_helper_eq_heap_object, cmp_helper_eq_i16_i16, cmp_helper_eq_i16_i32,
     cmp_helper_eq_i32_diagnostic_severity, cmp_helper_eq_i32_i16, cmp_helper_eq_i32_map,
-    cmp_helper_eq_i32_memory_reducer_id, cmp_helper_eq_i32_ptr, cmp_helper_eq_i32_ptr_2,
-    cmp_helper_eq_i32_snapshot_table_key, cmp_helper_eq_i32_span, cmp_helper_eq_i32_u16, cmp_helper_eq_i32_u8,
-    cmp_helper_eq_i32_vector, cmp_helper_eq_i32_vector_2, cmp_helper_eq_i64, cmp_helper_eq_i8_array,
-    cmp_helper_eq_i8_i32, cmp_helper_eq_i8_i8, cmp_helper_eq_independent_heap_type,
-    cmp_helper_eq_independent_value_type, cmp_helper_eq_inline_cache_state, cmp_helper_eq_instruction_operand_kind,
-    cmp_helper_eq_ir_opcode_value_ir_opcode_value, cmp_helper_eq_ir_opcode_value_u16, cmp_helper_eq_isize,
-    cmp_helper_eq_job_state, cmp_helper_eq_kna_map_iterator, cmp_helper_eq_lane_size, cmp_helper_eq_language_mode,
-    cmp_helper_eq_liftoff_reg_list, cmp_helper_eq_line_and_column, cmp_helper_eq_load_op_kind,
-    cmp_helper_eq_machine_representation, cmp_helper_eq_machine_type, cmp_helper_eq_map, cmp_helper_eq_maybe_object,
+    cmp_helper_eq_i32_memory_reducer_id, cmp_helper_eq_i32_ptr, cmp_helper_eq_i32_ptr_2, cmp_helper_eq_i32_span,
+    cmp_helper_eq_i32_u16, cmp_helper_eq_i32_u8, cmp_helper_eq_i32_vector, cmp_helper_eq_i64, cmp_helper_eq_i8_array,
+    cmp_helper_eq_i8_i32, cmp_helper_eq_i8_i8, cmp_helper_eq_independent_heap_type, cmp_helper_eq_inline_cache_state,
+    cmp_helper_eq_instruction_operand_kind, cmp_helper_eq_ir_opcode_value_ir_opcode_value,
+    cmp_helper_eq_ir_opcode_value_u16, cmp_helper_eq_isize, cmp_helper_eq_job_state, cmp_helper_eq_lane_size,
+    cmp_helper_eq_language_mode, cmp_helper_eq_machine_representation, cmp_helper_eq_map, cmp_helper_eq_maybe_object,
     cmp_helper_eq_memory_reducer_id, cmp_helper_eq_microtasks_policy, cmp_helper_eq_number_operation_hint,
-    cmp_helper_eq_object_object, cmp_helper_eq_object_smi, cmp_helper_eq_op_index, cmp_helper_eq_operator_property,
-    cmp_helper_eq_operator_property_flags, cmp_helper_eq_option, cmp_helper_eq_page_permissions,
-    cmp_helper_eq_parse_restriction, cmp_helper_eq_promise_state, cmp_helper_eq_record_write_mode,
-    cmp_helper_eq_register_representation, cmp_helper_eq_rounding_mode, cmp_helper_eq_scope_info_flags,
-    cmp_helper_eq_scope_type_i32, cmp_helper_eq_scope_type_scope_type, cmp_helper_eq_segment_base,
-    cmp_helper_eq_small_map_iterator, cmp_helper_eq_smi_number, cmp_helper_eq_smi_smi,
-    cmp_helper_eq_snapshot_table_snapshot, cmp_helper_eq_stack_slot, cmp_helper_eq_str_string,
-    cmp_helper_eq_str_string_view, cmp_helper_eq_string_basic_string_i8, cmp_helper_eq_string_basic_string_str,
-    cmp_helper_eq_string_optional, cmp_helper_eq_string_view, cmp_helper_eq_test_flag,
-    cmp_helper_eq_threaded_list_base_iterator, cmp_helper_eq_time, cmp_helper_eq_traced_reference_base,
-    cmp_helper_eq_try_abort_result, cmp_helper_eq_u16_i32, cmp_helper_eq_u16_u16, cmp_helper_eq_u16_u32,
-    cmp_helper_eq_u32_f64, cmp_helper_eq_u32_flag_value, cmp_helper_eq_u32_isize,
-    cmp_helper_eq_u32_magic_numbers_for_division, cmp_helper_eq_u32_u8, cmp_helper_eq_u32_usize, cmp_helper_eq_u64,
-    cmp_helper_eq_u8_array, cmp_helper_eq_u8_i32, cmp_helper_eq_u8_u32, cmp_helper_eq_u8_u8, cmp_helper_eq_u8_usize,
-    cmp_helper_eq_u8_vector, cmp_helper_eq_usize, cmp_helper_eq_usize_magic_numbers_for_division,
-    cmp_helper_eq_value_type_independent_heap_type, cmp_helper_eq_value_type_value_type,
+    cmp_helper_eq_object_object, cmp_helper_eq_object_smi, cmp_helper_eq_operator_property, cmp_helper_eq_option,
+    cmp_helper_eq_page_permissions, cmp_helper_eq_parse_restriction, cmp_helper_eq_promise_state,
+    cmp_helper_eq_record_write_mode, cmp_helper_eq_register_representation, cmp_helper_eq_rounding_mode,
+    cmp_helper_eq_scope_info_flags, cmp_helper_eq_scope_type_i32, cmp_helper_eq_scope_type_scope_type,
+    cmp_helper_eq_small_map_iterator, cmp_helper_eq_smi_number, cmp_helper_eq_smi_smi, cmp_helper_eq_stack_slot,
+    cmp_helper_eq_str_string, cmp_helper_eq_str_string_view, cmp_helper_eq_string_basic_string_i8,
+    cmp_helper_eq_string_basic_string_str, cmp_helper_eq_string_optional, cmp_helper_eq_string_view,
+    cmp_helper_eq_test_flag, cmp_helper_eq_time, cmp_helper_eq_traced_reference_base, cmp_helper_eq_try_abort_result,
+    cmp_helper_eq_u16_i32, cmp_helper_eq_u16_u16, cmp_helper_eq_u16_u32, cmp_helper_eq_u32_f64,
+    cmp_helper_eq_u32_flag_value, cmp_helper_eq_u32_isize, cmp_helper_eq_u32_u8, cmp_helper_eq_u32_usize,
+    cmp_helper_eq_u64, cmp_helper_eq_u8_array, cmp_helper_eq_u8_i32, cmp_helper_eq_u8_u32, cmp_helper_eq_u8_u8,
+    cmp_helper_eq_u8_usize, cmp_helper_eq_u8_vector, cmp_helper_eq_usize, cmp_helper_eq_value_type,
     cmp_helper_eq_variable_allocation_info, cmp_helper_eq_variable_location, cmp_helper_eq_variable_mode,
     cmp_helper_eq_vector_length, cmp_helper_eq_wasm_debug_symbols_type, cmp_helper_eq_weak_array_list,
     cmp_helper_eq_write_barrier_kind, cmp_helper_eq_write_barrier_type, register_test_2,
@@ -152,7 +140,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
     format_for_comparison_failure_message_u8_array,
 };
 #[cfg(feature = "v8")]
-use crate::include::cppgc::persistent::BasicPersistent;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::format_for_comparison_failure_message;
 #[cfg(feature = "wasm_api_tests")]
 use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_eq_extern_kind, cmp_helper_eq_mutability, cmp_helper_eq_val_kind,
@@ -160,13 +148,13 @@ use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googlete
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_platform::PagePermissions;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::{Equal, EqualImpl, InvokeI32, __equal_to};
+use crate::lib::algorithm::{CallWithLhs, Equal, __equal_to};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::array::array;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::{AtomicBaseTrue, atomic};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::__identity;
+use crate::lib::ios::ios_base;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::iterator::{__wrap_iter, eq_reverse_iterator_ptr, reverse_iterator};
 #[cfg(not(feature = "libv8.so"))]
@@ -174,17 +162,17 @@ use crate::lib::map::MapI32I32Allocator;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::{UniquePtrDefaultDelete, default_delete, eq_unique_ptr, unique_ptr};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::optional::{OptionalStringBasicString, eq_x_2, nullopt_t, optional};
+use crate::lib::optional::{OptionalStringBasicString, eq_optional_2, nullopt_t};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::span::{span, span_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::sstream::stringstream;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::eq_str;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::{eq_2, vector};
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::address_region::AddressRegion;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::division_by_constant::MagicNumbersForDivision;
+use crate::src::base::string_format;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::flags::Flags;
 #[cfg(not(feature = "libv8.so"))]
@@ -192,7 +180,7 @@ use crate::src::base::logging::{EqString, Shl};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::platform::platform::StackSlot;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::platform::time::{Time, TimeDelta};
+use crate::src::base::platform::time::Time;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::small_map::SmallMapIteratorI8;
 #[cfg(not(feature = "libv8.so"))]
@@ -204,6 +192,8 @@ use crate::src::common::globals::{
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::interpreter::bytecodes::Bytecode;
+#[cfg(not(feature = "libv8.so"))]
+use rt::offset_of;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
@@ -219,6 +209,9 @@ use crate::include::cppgc::internal::write_barrier::WriteBarrierType;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::member::BasicMember;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
@@ -254,13 +247,10 @@ use crate::src::base::strong_alias;
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::threaded_list::ThreadedListBaseIterator;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::base::vector::{ConstVector, Vector};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+use crate::src::codegen::machine_type::MachineRepresentation;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::x64::assembler_x64::RoundingMode;
@@ -277,9 +267,6 @@ use crate::src::compiler::backend::instruction_codes::{
 use crate::src::compiler::backend::simd_shuffle::CanonicalShuffle;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::node::{InputsConstIterator, UsesConstIterator};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::node_matchers::DisplacementMode;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -292,18 +279,10 @@ use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::simplified_operator::NumberOperationHint;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::operations::{ComparisonOpKind, ConstantOpKind, LoadOpKind};
+use crate::src::compiler::turboshaft::operations::{ComparisonOpKind, ConstantOpKind};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTableEntryNoKeyData, SnapshotTableKey, SnapshotTableSnapshot,
-};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType};
@@ -362,33 +341,26 @@ use crate::src::profiler::heap_snapshot_generator::{HeapEntryType, HeapGraphEdge
 use crate::src::runtime::runtime::FunctionId;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::sandbox::segmented_table::SegmentedTableBaseSegmentBase;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::tasks::cancelable_task::TryAbortResult;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::utils::bit_vector::IteratorBase;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::wasm::baseline::liftoff_register::LiftoffRegList;
+use crate::src::wasm::value_type::{IndependentHeapType, ValueType};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::wasm::value_type::{CanonicalTypeIndex, HeapType, IndependentHeapType, IndependentValueType, ValueType};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::wasm::wasm_module::{CallTarget, WasmDebugSymbolsType};
+use crate::src::wasm::wasm_module::WasmDebugSymbolsType;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::test_::unittests::compiler::turboshaft::turboshaft_typer_unittest::{IsSubtypeOf, Slices, le, le_slices};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    Format, FormatForComparison, FormatForComparisonPtr, FormatForComparisonStr, FunctionPointerPrinter,
-    PointerPrinter, PrintTo, PrintToString, PrintToWithPtr, PrintValue, PrintValueTestBodyElem, ToGCedPtr,
-    UniversalPrinterNulloptT, format_for_comparison_failure_message, format_for_comparison_failure_message_2,
-    format_for_comparison_failure_message_3, format_for_comparison_failure_message_4,
-    format_for_comparison_failure_message_5, format_for_comparison_failure_message_6,
+    Format, FormatForComparison, FormatForComparisonPtr, FormatForComparisonStr, FunctionPointerPrinter, OpShl,
+    PointerPrinter, PrintTo, PrintToString, PrintToWithPtr, PrintValue, PrintValueTestBodyElem, ToPtr,
+    UniversalPrinterNulloptT, format_for_comparison_failure_message_2, format_for_comparison_failure_message_3,
+    format_for_comparison_failure_message_4, format_for_comparison_failure_message_6,
     format_for_comparison_failure_message_i8_array, format_for_comparison_failure_message_optional,
 };
 #[cfg(feature = "v8")]
@@ -397,8 +369,6 @@ use crate::third_party::inspector_protocol::crdtp::cbor::CBORTokenTag;
 #[cfg(feature = "wasm_api")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::wasm_api::wasm::{ExternKind, Mutability, ValKind, destroyer};
-#[cfg(feature = "libv8.so")]
-use crate::lib::set::set;
 
 /// The upper limit for valid stack trace depths.
 pub const MAX_STACK_TRACE_DEPTH: i32 = 100;
@@ -501,9 +471,7 @@ impl Test {
     }
 
     #[inline]
-    pub unsafe fn setup(this: *mut Self) -> *mut TestSetupShouldBeSpelledSetUp {
-        std::ptr::null_mut::<TestSetupShouldBeSpelledSetUp>()
-    }
+    pub unsafe fn setup(this: *mut Self) -> *mut TestSetupShouldBeSpelledSetUp { ptr::null_mut() }
 }
 
 #[cfg(feature = "testing")]
@@ -521,7 +489,7 @@ pub struct TestVtable {
 #[cfg(feature = "testing")]
 pub static TEST_VTABLE: rt::Const<(rt::VTable<TestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestVtable {
         destroy: Test::destroy,
         delete: |p0| unsafe {
@@ -568,7 +536,7 @@ impl TestProperty {
 
 rt::forward!(TestProperty as NewWithZone<*const TestProperty, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 rt::forward!(TestProperty as NewWithZone<*mut TestProperty, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TestProperty as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(TestProperty as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl TestProperty {
     /// C'tor.  TestProperty does NOT have a default constructor.
@@ -577,18 +545,18 @@ impl TestProperty {
     #[inline]
     pub unsafe fn new(a_key: string_view, a_value: string_view) -> Self {
         Self {
-            key: string::with_t(a_key, rt::zeroed!(allocator<i8>)),
-            value: string::with_t(a_value, rt::zeroed!(allocator<i8>)),
+            key: string::with_string_view(a_key, rt::zeroed!(allocator<i8>)),
+            value: string::with_string_view(a_value, rt::zeroed!(allocator<i8>)),
         }
     }
 
     /// Gets the user supplied key.
     #[inline]
-    pub unsafe fn key(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).key) }
+    pub unsafe fn key(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).key) }
 
     /// Gets the user supplied value.
     #[inline]
-    pub unsafe fn value(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).value) }
+    pub unsafe fn value(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).value) }
 
     /// Sets a new value, overriding the one supplied in the constructor.
     #[cfg(feature = "testing")]
@@ -714,35 +682,37 @@ pub struct TestInfo {
 impl TestInfo {
     /// Returns the test suite name.
     #[inline]
-    pub unsafe fn test_suite_name(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).test_suite_name) }
+    pub unsafe fn test_suite_name(this: *const Self) -> *const i8 {
+        string::c_str_i8(&raw const (*this).test_suite_name)
+    }
 
     /// Returns the test name.
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).name) }
+    pub unsafe fn name(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).name) }
 
     /// Returns the name of the parameter type, or NULL if this is not a typed
     /// or a type-parameterized test.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
-        if !eq_string((*this).type_param, std::ptr::null_mut::<rt::c_void>()) {
-            return string::c_str((*this).type_param.arrow());
+        if !eq_unique_ptr((*this).type_param, ptr::null_mut()) {
+            return string::c_str_i8((*this).type_param.arrow());
         }
-        std::ptr::null::<i8>()
+        ptr::null()
     }
 
     /// Returns the text representation of the value parameter, or NULL if this
     /// is not a value-parameterized test.
     #[inline]
     pub unsafe fn value_param(this: *const Self) -> *const i8 {
-        if !eq_string((*this).value_param, std::ptr::null_mut::<rt::c_void>()) {
-            return string::c_str((*this).value_param.arrow());
+        if !eq_unique_ptr((*this).value_param, ptr::null_mut()) {
+            return string::c_str_i8((*this).value_param.arrow());
         }
-        std::ptr::null::<i8>()
+        ptr::null()
     }
 
     /// Returns the file name where this test is defined.
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).location.file) }
+    pub unsafe fn file(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).location.file) }
 
     /// Returns the line where this test is defined.
     #[inline]
@@ -833,16 +803,16 @@ pub struct TestSuite {
 impl TestSuite {
     /// Gets the name of the TestSuite.
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).name) }
+    pub unsafe fn name(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).name) }
 
     /// Returns the name of the parameter type, or NULL if this is not a
     /// type-parameterized test suite.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
-        if !eq_string((*this).type_param, std::ptr::null_mut::<rt::c_void>()) {
-            return string::c_str((*this).type_param.arrow());
+        if !eq_unique_ptr((*this).type_param, ptr::null_mut()) {
+            return string::c_str_i8((*this).type_param.arrow());
         }
-        std::ptr::null::<i8>()
+        ptr::null()
     }
 
     /// Returns true if any test in this test suite should run.
@@ -960,7 +930,7 @@ pub struct TestSuiteVtable {
 #[cfg(feature = "testing")]
 pub static TEST_SUITE_VTABLE: rt::Const<(rt::VTable<TestSuiteVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: TestSuiteVtable {
         destroy: TestSuite::destroy,
         delete: |p0| unsafe {
@@ -1026,9 +996,7 @@ impl Environment {
     pub unsafe fn tear_down(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn setup(this: *mut Self) -> *mut EnvironmentSetupShouldBeSpelledSetUp {
-        std::ptr::null_mut::<EnvironmentSetupShouldBeSpelledSetUp>()
-    }
+    pub unsafe fn setup(this: *mut Self) -> *mut EnvironmentSetupShouldBeSpelledSetUp { ptr::null_mut() }
 }
 
 #[repr(C)]
@@ -1043,7 +1011,7 @@ pub struct EnvironmentVtable {
 
 pub static ENVIRONMENT_VTABLE: rt::Const<(rt::VTable<EnvironmentVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: EnvironmentVtable {
         destroy: Environment::destroy,
         delete: |p0| unsafe {
@@ -1243,7 +1211,7 @@ pub struct TestEventListenerVtable {
 pub static TEST_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<TestEventListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: TestEventListenerVtable {
             destroy: TestEventListener::destroy,
             delete: |p0| unsafe {
@@ -1387,7 +1355,7 @@ pub struct EmptyTestEventListenerVtable {
 pub static EMPTY_TEST_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<EmptyTestEventListenerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: EmptyTestEventListenerVtable {
             destroy: EmptyTestEventListener::destroy,
             delete: |p0| unsafe {
@@ -1478,7 +1446,7 @@ impl rt::Destroy for UnitTest {
 #[cfg(feature = "testing")]
 pub static UNIT_TEST_VTABLE: rt::Const<(rt::VTable<UnitTestVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: UnitTestVtable {
         destroy: UnitTest::destroy,
         delete: |p0| unsafe {
@@ -1517,7 +1485,6 @@ pub trait FormatForComparisonFailureMessage<T, U, V>: Sized {
     unsafe fn format_for_comparison_failure_message(ret: *mut string, value: T, p2: U);
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub trait FormatForComparisonFailureMessageI8<T, const N: usize, T2, T1, U>: Sized {
     unsafe fn format_for_comparison_failure_message(ret: *mut string, value: *const T1, p2: *const T2);
 }
@@ -1574,7 +1541,7 @@ pub unsafe fn cmp_helper_eq_failure_mutrtcvoid_ptr<T1: Copy>(
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_mutrtcvoid::<T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_mutrtcvoid(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1593,14 +1560,14 @@ pub unsafe fn cmp_helper_eq_failure_2<T1: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_5::<T1, T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_5(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_5::<T2, T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_5(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1629,7 +1596,7 @@ pub unsafe fn cmp_helper_eq_failure_5<T1: Copy, T2: Copy>(
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_4::<T2, T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_4(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1650,14 +1617,14 @@ pub unsafe fn cmp_helper_eq_failure_9<T1: Copy, T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message::<T1, *const T1, T, ()>(t.p(), *lhs, rhs);
+        format_for_comparison_failure_message::<_, _, T, ()>(t.p(), *lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message::<T1, *const T1, T, ()>(t_2.p(), *rhs, lhs);
+                format_for_comparison_failure_message::<_, _, T, ()>(t_2.p(), *rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1676,14 +1643,14 @@ pub unsafe fn cmp_helper_eq_failure_string_2<const N: usize>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_i8_array::<N, string, FormatForComparisonStr>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_i8_array::<_, _, FormatForComparisonStr>(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_3::<*const string, *const [i8; N]>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1692,7 +1659,7 @@ pub unsafe fn cmp_helper_eq_failure_string_2<const N: usize>(
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_failure_array<T: Copy, const N: usize, T2: Copy, U: Copy>(
+pub unsafe fn cmp_helper_eq_failure_array<T2: Copy, T: Copy, const N: usize, U: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1750,7 +1717,7 @@ pub unsafe fn cmp_helper_eq_failure_array_2<T1: Copy, T: Copy, const N: usize, U
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_failure_7<T: Copy, T2: Copy>(
+pub unsafe fn cmp_helper_eq_failure_7<T2: Copy, T: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -1762,7 +1729,7 @@ pub unsafe fn cmp_helper_eq_failure_7<T: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<T, *const T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_3::<T, _>(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
@@ -1790,14 +1757,14 @@ pub unsafe fn cmp_helper_eq_failure_3<T1: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<*const T1, *const T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_3(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_3::<*const T2, *const T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1816,18 +1783,14 @@ pub unsafe fn cmp_helper_eq_failure_g_ced_ptr<T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_5::<SentinelPointer, *mut T>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_5(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message::<*const *mut T, SentinelPointer, FormatForComparison, T>(
-                    t_2.p(),
-                    rhs,
-                    *lhs,
-                );
+                format_for_comparison_failure_message::<_, _, FormatForComparison, T>(t_2.p(), rhs, *lhs);
                 t_2.live()
             },
             false,
@@ -1848,14 +1811,14 @@ pub unsafe fn cmp_helper_eq_failure_sentinel_pointer<T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_5::<SentinelPointer, T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_5(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_3::<*const T2, SentinelPointer>(t_2.p(), rhs, *lhs);
+                format_for_comparison_failure_message_3(t_2.p(), rhs, *lhs);
                 t_2.live()
             },
             false,
@@ -1877,7 +1840,7 @@ pub unsafe fn cmp_helper_eq_failure_6<T1: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4::<T1, T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
@@ -1905,14 +1868,14 @@ pub unsafe fn cmp_helper_eq_failure_4<T1: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4::<T1, T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_4::<T2, T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_4(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1933,14 +1896,14 @@ pub unsafe fn cmp_helper_eq_failure_optional<T1: Copy, T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4::<T1, optional<T>>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_optional::<T, *const T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_optional(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1961,14 +1924,14 @@ pub unsafe fn cmp_helper_eq_failure_u8_2<T1: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4::<T1, u8>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_u8::<T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_u8(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -1987,18 +1950,14 @@ pub unsafe fn cmp_helper_eq_failure_g_ced_basic_persistent<T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_mutrtcvoid::<BasicPersistent<GCed, T>>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_mutrtcvoid(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_3::<*const BasicPersistent<GCed, T>, *const *mut rt::c_void>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
+                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2017,18 +1976,14 @@ pub unsafe fn cmp_helper_eq_failure_unique_ptr<T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_mutrtcvoid::<unique_ptr<T, destroyer>>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_mutrtcvoid(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_6::<unique_ptr<T, destroyer>, *mut rt::c_void, T, destroyer>(
-                    t_2.p(),
-                    rhs,
-                    lhs,
-                );
+                format_for_comparison_failure_message_6(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2049,14 +2004,14 @@ pub unsafe fn cmp_helper_eq_failure_nullopt_t<T1: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<*const T1, nullopt_t>(t.p(), lhs, *rhs);
+        format_for_comparison_failure_message_3(t.p(), lhs, *rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_2::<nullopt_t, T1, UniversalPrinterNulloptT>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_2::<_, _, UniversalPrinterNulloptT>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2077,14 +2032,14 @@ pub unsafe fn cmp_helper_eq_failure_8<T1: Copy, T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<*const T1, *const T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_3(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_5::<T2, T1>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_5(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2105,14 +2060,14 @@ pub unsafe fn cmp_helper_eq_failure_pair<T: Copy, U: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_6::<pair<T, U>, pair<T, U>, T, U>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_6::<_, _, T, U>(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_6::<pair<T, U>, pair<T, U>, T, U>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_6::<_, _, T, U>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2133,14 +2088,14 @@ pub unsafe fn cmp_helper_eq_failure_string<T2: Copy, T: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<*const string, *const T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_3(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message::<T2, *const string, T, ()>(t_2.p(), *rhs, lhs);
+                format_for_comparison_failure_message::<_, _, T, ()>(t_2.p(), *rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2159,14 +2114,14 @@ pub unsafe fn cmp_helper_eq_failure_i8<const N: usize>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_3::<*const string, *const [i8; N]>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_3(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_i8_array::<N, string, FormatForComparisonStr>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_i8_array::<_, _, FormatForComparisonStr>(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2185,14 +2140,14 @@ pub unsafe fn cmp_helper_eq_failure_mutrtcvoid_unique_ptr<T: Copy, U: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_6::<unique_ptr<T, U>, *mut rt::c_void, T, U>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_6(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_mutrtcvoid::<unique_ptr<T, U>>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_mutrtcvoid(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2213,14 +2168,14 @@ pub unsafe fn cmp_helper_eq_failure_u8<T2: Copy>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_u8::<T2>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_u8(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_4::<T2, u8>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_4(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2239,14 +2194,14 @@ pub unsafe fn cmp_helper_eq_failure_str<const N: usize>(
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        format_for_comparison_failure_message_u8_array::<N, *const u8>(t.p(), lhs, rhs);
+        format_for_comparison_failure_message_u8_array(t.p(), lhs, rhs);
         eq_failure(
             ret,
             lhs_expression,
             rhs_expression,
             t.live(),
             {
-                format_for_comparison_failure_message_str::<[u8; N]>(t_2.p(), rhs, lhs);
+                format_for_comparison_failure_message_str(t_2.p(), rhs, lhs);
                 t_2.live()
             },
             false,
@@ -2272,6 +2227,10 @@ pub trait EqWithP1<T2, WeaknessPolicy2>: Sized {
 
 pub trait Eq: Sized {
     unsafe fn eq(this: *const Self, other: *const Self) -> bool;
+}
+
+pub trait Eq_2<T>: Sized {
+    unsafe fn eq(this: Self, other: *const T) -> bool;
 }
 
 #[cfg(feature = "testing")]
@@ -2311,7 +2270,7 @@ pub unsafe fn cmp_helper_eq_ptr_ptr<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<*mut T, *mut T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2328,11 +2287,11 @@ pub unsafe fn cmp_helper_eq_ptr_mutrtcvoid<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_mutrtcvoid_ptr::<*mut T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_mutrtcvoid_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq<T1: Copy>(
+pub unsafe fn cmp_helper_eq_3<T1: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -2345,7 +2304,7 @@ pub unsafe fn cmp_helper_eq<T1: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<T1, T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2363,7 +2322,7 @@ pub unsafe fn cmp_helper_eq_ptr_ptr_4<T: Copy, U: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<*mut T, *mut U>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2378,7 +2337,7 @@ pub unsafe fn cmp_helper_eq_i8_string<const N: usize>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_string_2::<N>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2389,11 +2348,11 @@ pub unsafe fn cmp_helper_eq_i8_string_view<const N: usize>(
     lhs: *const [i8; N],
     rhs: *const string_view,
 ) {
-    if eq(*rhs, string_view::from_s(lhs as *const i8)) {
+    if eq(*rhs, string_view::from_value(lhs as *const i8)) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_array::<i8, N, string_view, FormatForComparisonPtr<string_view>>(
+    cmp_helper_eq_failure_array::<_, _, _, FormatForComparisonPtr<string_view>>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -2416,7 +2375,7 @@ pub unsafe fn cmp_helper_eq_ptr_ptr_2<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<*const T, *const T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2434,7 +2393,7 @@ pub unsafe fn cmp_helper_eq_ptr_ptr_5<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<*const T, *mut T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2451,7 +2410,7 @@ pub unsafe fn cmp_helper_eq_ptr_mutrtcvoid_2<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_mutrtcvoid_ptr::<*const T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_mutrtcvoid_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2469,7 +2428,7 @@ pub unsafe fn cmp_helper_eq_ptr_ptr_3<T: Copy, U: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<*mut T, *const U>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2480,19 +2439,11 @@ pub unsafe fn cmp_helper_eq_derived_g_ced<T: Copy>(
     lhs: *const BasicCrossThreadPersistent<DerivedGCed, T>,
     rhs: *const BasicCrossThreadPersistent<GCed, T>,
 ) {
-    if BasicCrossThreadPersistent::<DerivedGCed, T>::to_derived_g_ced_ptr(lhs) as *mut GCed
-        == BasicCrossThreadPersistent::<GCed, T>::to_g_ced_ptr(rhs)
-    {
+    if BasicCrossThreadPersistent::to_ptr(lhs) as *mut GCed == BasicCrossThreadPersistent::to_ptr(rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<BasicCrossThreadPersistent<DerivedGCed, T>, BasicCrossThreadPersistent<GCed, T>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2503,10 +2454,10 @@ pub unsafe fn cmp_helper_eq_g_ced<T1: Copy, T: Copy>(
     lhs: *const T1,
     rhs: *const BasicCrossThreadPersistent<GCed, T>,
 ) where
-    T1: ToGCedPtr<GCed>,
+    T1: ToPtr<GCed>,
     *mut string: PrintToString<*const T1>,
 {
-    if <T1 as ToGCedPtr<GCed>>::to_g_ced_ptr(lhs) == BasicCrossThreadPersistent::<GCed, T>::to_g_ced_ptr(rhs) {
+    if <T1 as ToPtr<GCed>>::to_ptr(lhs) == BasicCrossThreadPersistent::to_ptr(rhs) {
         assertion_success(ret);
         return;
     }
@@ -2521,17 +2472,11 @@ pub unsafe fn cmp_helper_eq_g_ced_2<T: Copy, U: Copy, V: Copy>(
     lhs: *const BasicMember<GCed, T, U>,
     rhs: *const BasicPersistent<GCed, V>,
 ) {
-    if eq_g_ced::<T, U, V>(lhs, rhs) {
+    if eq_g_ced(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<BasicMember<GCed, T, U>, BasicPersistent<GCed, V>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2542,20 +2487,13 @@ pub unsafe fn cmp_helper_eq_basic_persistent<T: Copy, U: Copy, V: Copy>(
     lhs: *const BasicPersistent<T, U>,
     rhs: *const BasicPersistent<V, U>,
 ) where
-    *const BasicPersistent<T, U>: EqWithP1<V, U> + PrintTo,
-    *const BasicPersistent<V, U>: PrintTo,
+    *const BasicPersistent<T, U>: EqWithP1<V, U>,
 {
     if <*const BasicPersistent<T, U> as EqWithP1<V, U>>::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<BasicPersistent<T, U>, BasicPersistent<V, U>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2566,11 +2504,11 @@ pub unsafe fn cmp_helper_eq_sentinel_pointer_g_ced<T: Copy>(
     lhs: *const SentinelPointer,
     rhs: *const *mut T,
 ) {
-    if (*lhs).to_g_ced_ptr::<T>() == *rhs {
+    if (*lhs).to_ptr::<T>() == *rhs {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_g_ced_ptr::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_g_ced_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2581,14 +2519,14 @@ pub unsafe fn cmp_helper_eq_sentinel_pointer<T2: Copy>(
     lhs: *const SentinelPointer,
     rhs: *const T2,
 ) where
-    T2: ToGCedPtr<GCed>,
+    T2: ToPtr<GCed>,
     *mut string: PrintToString<*const T2>,
 {
-    if (*lhs).to_g_ced_ptr::<GCed>() == <T2 as ToGCedPtr<GCed>>::to_g_ced_ptr(rhs) {
+    if (*lhs).to_ptr::<GCed>() == <T2 as ToPtr<GCed>>::to_ptr(rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_sentinel_pointer::<T2>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_sentinel_pointer(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2599,14 +2537,14 @@ pub unsafe fn cmp_helper_eq_optional<T1: Copy, T: Copy>(
     lhs: *const T1,
     rhs: *const optional<T>,
 ) where
-    *const T1: EqWithV<T>,
+    *const T1: EqWithValueAndValue<T>,
     ostream: Shl<T1> + Shl<T>,
 {
-    if <*const T1 as EqWithV<T>>::eq(lhs, rhs) {
+    if <*const T1 as EqWithValueAndValue<T>>::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_optional::<T1, T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_optional(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2623,7 +2561,7 @@ pub unsafe fn cmp_helper_eq_wrap_iter<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<__wrap_iter<T>, __wrap_iter<T>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2636,11 +2574,11 @@ pub unsafe fn cmp_helper_eq_array<T: Copy, const N: usize>(
 ) where
     *const array<T, N>: PrintTo,
 {
-    if crate::lib::array::eq::<T, N>(lhs, rhs) {
+    if crate::lib::array::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<array<T, N>, array<T, N>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "testing")]
@@ -2653,7 +2591,7 @@ pub unsafe fn cmp_helper_eq_nullopt_t<T: Copy>(
 ) where
     *mut AssertionResult: CmpHelperEqFailureNulloptT<T, optional<T>>,
 {
-    if eq_x_2::<T>(*rhs, *lhs) {
+    if eq_optional_2(*rhs, *lhs) {
         assertion_success(ret);
         return;
     }
@@ -2674,11 +2612,11 @@ pub unsafe fn cmp_helper_eq_mutrtcvoid_g_ced<T: Copy>(
     lhs: *const *mut rt::c_void,
     rhs: *const BasicPersistent<GCed, T>,
 ) {
-    if BasicPersistent::<GCed, T>::to_g_ced_ptr(rhs).is_null() {
+    if BasicPersistent::to_ptr(rhs).is_null() {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_g_ced_basic_persistent::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_g_ced_basic_persistent(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "wasm_api_tests")]
@@ -2689,11 +2627,11 @@ pub unsafe fn cmp_helper_eq_mutrtcvoid_unique_ptr<T: Copy>(
     lhs: *const *mut rt::c_void,
     rhs: *const unique_ptr<T, destroyer>,
 ) {
-    if eq_unique_ptr::<T, destroyer>(*rhs, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_unique_ptr(*rhs, ptr::null_mut()) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_unique_ptr::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_unique_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2706,7 +2644,7 @@ pub unsafe fn cmp_helper_eq_optional_nullopt_t<T: Copy>(
 ) where
     *mut AssertionResult: CmpHelperEqFailure<optional<T>>,
 {
-    if eq_x_2::<T>(*lhs, *rhs) {
+    if eq_optional_2(*lhs, *rhs) {
         assertion_success(ret);
         return;
     }
@@ -2727,13 +2665,13 @@ pub unsafe fn cmp_helper_eq_optional_2<T2: Copy>(
     lhs: *const optional<T2>,
     rhs: *const T2,
 ) where
-    *const optional<T2>: EqWithXAtomicMemoryOrder<T2>,
+    *const optional<T2>: EqWithValueAtomicMemoryOrder<T2>,
 {
-    if <*const optional<T2> as EqWithXAtomicMemoryOrder<T2>>::eq(lhs, rhs) {
+    if <*const optional<T2> as EqWithValueAtomicMemoryOrder<T2>>::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_8::<optional<T2>, T2>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2744,14 +2682,14 @@ pub unsafe fn cmp_helper_eq_pair<T: Copy, U: Copy>(
     lhs: *const pair<T, U>,
     rhs: *const pair<T, U>,
 ) where
-    pair<T, U>: EqWithXU32,
+    pair<T, U>: EqWithValueU32,
     *const pair<T, U>: PrintToWithPtr<T, U>,
 {
-    if <pair<T, U> as EqWithXU32>::eq(*lhs, *rhs) {
+    if <pair<T, U> as EqWithValueU32>::eq(*lhs, *rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_pair::<T, U>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_pair(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2762,35 +2700,29 @@ pub unsafe fn cmp_helper_eq_reverse_iterator<T: Copy>(
     lhs: *const reverse_iterator<*mut T>,
     rhs: *const reverse_iterator<*mut T>,
 ) {
-    if eq_reverse_iterator_ptr::<T>(*lhs, *rhs) {
+    if eq_reverse_iterator_ptr(*lhs, *rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<reverse_iterator<*mut T>, reverse_iterator<*mut T>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_2<T1: Copy, T: Copy, U: Copy, V: Copy>(
+pub unsafe fn cmp_helper_eq_5<T1: Copy, T: Copy, U: Copy, V: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const T1,
     rhs: *const T1,
 ) where
-    *const T1: EqWithX<T1, T, U, allocator<T>, V>,
+    *const T1: EqWithValue<T1, T, U, allocator<T>, V>,
     *mut string: PrintToString<*const T1>,
 {
-    if <*const T1 as EqWithX<T1, T, U, allocator<T>, V>>::eq(lhs, rhs) {
+    if <*const T1 as EqWithValue<T1, T, U, allocator<T>, V>>::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<T1, T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2805,7 +2737,7 @@ pub unsafe fn cmp_helper_eq_string<const N: usize>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_i8::<N>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "testing")]
@@ -2816,35 +2748,11 @@ pub unsafe fn cmp_helper_eq_unique_ptr<T: Copy, U: Copy>(
     lhs: *const unique_ptr<T, U>,
     rhs: *const *mut rt::c_void,
 ) {
-    if eq_unique_ptr::<T, U>(*lhs, std::ptr::null_mut::<rt::c_void>()) {
+    if eq_unique_ptr(*lhs, ptr::null_mut()) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_mutrtcvoid_unique_ptr::<T, U>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-#[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_vector_3<T: Copy>(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector<T, allocator<T>>,
-    rhs: *const vector<T, allocator<T>>,
-) where
-    __equal_to: InvokeI32<T, T, *const T, *const T>,
-    *const vector<T, allocator<T>>: PrintTo,
-{
-    if eq_2::<T>(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3::<vector<T, allocator<T>>, vector<T, allocator<T>>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_mutrtcvoid_unique_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2855,19 +2763,31 @@ pub unsafe fn cmp_helper_eq_vector_2<T: Copy>(
     lhs: *const vector<T, allocator<T>>,
     rhs: *const vector<T, allocator<T>>,
 ) where
+    __equal_to: CallWithLhs<T, T, bool, T, T>,
     *const vector<T, allocator<T>>: PrintTo,
 {
-    if crate::lib::vector::eq::<T>(lhs, rhs) {
+    if eq_2(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<vector<T, allocator<T>>, vector<T, allocator<T>>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+#[cfg(feature = "unittests")]
+pub unsafe fn cmp_helper_eq_vector<T: Copy>(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const vector<T, allocator<T>>,
+    rhs: *const vector<T, allocator<T>>,
+) where
+    *const vector<T, allocator<T>>: PrintTo,
+{
+    if crate::lib::vector::eq(lhs, rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2882,7 +2802,7 @@ pub unsafe fn cmp_helper_eq_u8<const N: usize>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_str::<N>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2893,11 +2813,11 @@ pub unsafe fn cmp_helper_eq_local<T: Copy, U: Copy>(
     lhs: *const Local<T>,
     rhs: *const Local<U>,
 ) {
-    if Local::<T>::eq::<U>(lhs, rhs) {
+    if Local::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<Local<T>, Local<U>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2912,7 +2832,7 @@ pub unsafe fn cmp_helper_eq_traced_reference_object<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<TracedReference<T>, Local<Object>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2927,11 +2847,11 @@ pub unsafe fn cmp_helper_eq_traced_reference_traced_reference<T: Copy, U: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<TracedReference<T>, TracedReference<U>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_3<T1: Copy>(
+pub unsafe fn cmp_helper_eq_6<T1: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -2944,22 +2864,44 @@ pub unsafe fn cmp_helper_eq_3<T1: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<T1, T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_flags<T: Copy>(
+pub unsafe fn cmp_helper_eq<T1: Copy, T2: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Flags<T, u32, u32>,
-    rhs: *const Flags<T, u32, u32>,
-) {
-    if (*lhs).eq(*rhs) {
+    lhs: *const T1,
+    rhs: *const T2,
+) where
+    T1: flags::Eq<T2>,
+    *mut string: FormatForComparisonFailureMessage<*const T1, *const T2, ()>
+        + FormatForComparisonFailureMessage<*const T2, *const T1, ()>,
+{
+    if <T1 as flags::Eq<T2>>::eq(*lhs, *rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<Flags<T, u32, u32>, Flags<T, u32, u32>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+#[cfg(feature = "unittests")]
+pub unsafe fn cmp_helper_eq_4<T1: Copy>(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const T1,
+    rhs: *const T1,
+) where
+    T1: flags::Eq<T1>,
+    *mut string: PrintToString<*const T1>,
+{
+    if <T1 as flags::Eq<T1>>::eq(*lhs, *rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2969,12 +2911,31 @@ pub unsafe fn cmp_helper_eq_strong_alias<T: Copy>(
     rhs_expression: *const i8,
     lhs: *const StrongAlias<T, u32>,
     rhs: *const StrongAlias<T, u32>,
-) {
-    if strong_alias::eq_2::<T>(*lhs, *rhs) {
+) where
+    *mut ostream: OpShl<StrongAlias<T, u32>, T, u32>,
+{
+    if strong_alias::eq_2(*lhs, *rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_3::<StrongAlias<T, u32>, StrongAlias<T, u32>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+#[cfg(feature = "testing")]
+pub unsafe fn cmp_helper_eq_2<T1: Copy>(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const T1,
+    rhs: *const T1,
+) where
+    T1: flags::Eq<T1>,
+{
+    if <T1 as flags::Eq<T1>>::eq(*lhs, *rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -2988,39 +2949,15 @@ pub unsafe fn cmp_helper_eq_i32<T: Copy>(
     T: Equal<__wrap_iter<*const i32>>,
     UniqueArray<i32, T>: End<T>,
 {
-    if eq_span::<i32, T>(lhs, span::<i32, *const i32>::from_span_3(*rhs)) {
+    if eq_span(lhs, span::from_span_3(*rhs)) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<UniqueArray<i32, T>, span_2<i32, 3, *const i32>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_vector<T: Copy>(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ConstVector<T>,
-    rhs: *const ConstVector<T>,
-) where
-    *const T: EqualImpl<*const T, __equal_to, __identity>,
-    *const ConstVector<T>: PrintTo,
-{
-    if (*lhs).eq(*rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3::<ConstVector<T>, ConstVector<T>>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-#[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_4<T1: Copy>(
+pub unsafe fn cmp_helper_eq_7<T1: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3031,7 +2968,7 @@ pub unsafe fn cmp_helper_eq_4<T1: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_2::<T1, T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -3046,7 +2983,7 @@ pub unsafe fn cmp_helper_eq_tagged<T: Copy, U: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<Tagged<T>, Tagged<U>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -3061,11 +2998,28 @@ pub unsafe fn cmp_helper_eq_object<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<TaggedObject, Tagged<T>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_eq_5(
+pub unsafe fn cmp_helper_eq_8<T1: Copy, T2: Copy>(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs: *const T1,
+    rhs: *const T2,
+) where
+    T1: Eq_2<T2>,
+{
+    if <T1 as Eq_2<T2>>::eq(*lhs, rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+#[cfg(feature = "unittests")]
+pub unsafe fn cmp_helper_eq_9(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
@@ -3076,7 +3030,7 @@ pub unsafe fn cmp_helper_eq_5(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<u32, u32>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -3093,7 +3047,7 @@ pub unsafe fn cmp_helper_eq_fn<T: Copy>(
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure::<Option<T>, Option<T>>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 #[cfg(feature = "unittests")]
@@ -3113,21 +3067,19 @@ pub unsafe fn cmp_helper_eq_void<T: Copy>(
     cmp_helper_eq_failure::<*mut rt::c_void, *mut T>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub trait EqWithXAtomicMemoryOrder<_Tp>: Sized {
+pub trait EqWithValueAtomicMemoryOrder<_Tp>: Sized {
     unsafe fn eq(__x: Self, __v: *const _Tp) -> bool;
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub trait EqWithV<_Up>: Sized {
+pub trait EqWithValueAndValue<_Up>: Sized {
     unsafe fn eq(__v: Self, __x: *const optional<_Up>) -> bool;
 }
 
-pub trait EqWithXU32: Sized {
+pub trait EqWithValueU32: Sized {
     unsafe fn eq(__x: Self, __y: Self) -> bool;
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub trait EqWithX<T, _Key, _Compare, _Allocator, U>: Sized {
+pub trait EqWithValue<T, _Key, _Compare, _Allocator, U>: Sized {
     unsafe fn eq(__x: Self, __y: *const T) -> bool;
 }
 
@@ -3261,7 +3213,7 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<AgeTableAge, AgeTableAge>: cmp_
 #[cfg(feature = "unittests")]
 impl<T1: Copy, T: Copy> CmpHelperEq<T1, BasicCrossThreadPersistent<GCed, T>> for *mut AssertionResult
 where
-    T1: ToGCedPtr<GCed>,
+    T1: ToPtr<GCed>,
     *mut string: PrintToString<*const T1>,
 {
     #[inline(always)]
@@ -3298,8 +3250,7 @@ impl<T: Copy, U: Copy, V: Copy> CmpHelperEq<BasicMember<GCed, T, U>, BasicPersis
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> CmpHelperEq<BasicPersistent<T, U>, BasicPersistent<V, U>> for *mut AssertionResult
 where
-    *const BasicPersistent<T, U>: EqWithP1<V, U> + PrintTo,
-    *const BasicPersistent<V, U>: PrintTo,
+    *const BasicPersistent<T, U>: EqWithP1<V, U>,
 {
     #[inline(always)]
     unsafe fn cmp_helper_eq(
@@ -3479,7 +3430,7 @@ where
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> CmpHelperEq<pair<T, U>, pair<T, U>> for *mut AssertionResult
 where
-    pair<T, U>: EqWithXU32,
+    pair<T, U>: EqWithValueU32,
     *const pair<T, U>: PrintToWithPtr<T, U>,
 {
     #[inline(always)]
@@ -3545,7 +3496,7 @@ where
         lhs: *const vector<T, allocator<T>>,
         rhs: *const vector<T, allocator<T>>,
     ) {
-        cmp_helper_eq_vector_2::<T>(ret, lhs_expression, rhs_expression, lhs, rhs)
+        cmp_helper_eq_vector::<T>(ret, lhs_expression, rhs_expression, lhs, rhs)
     }
 }
 
@@ -3661,38 +3612,11 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<TestFlag, TestFlag>: cmp_helper
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<Option_, i32>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Option_, rhs: *const i32) = cmp_helper_eq_option);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<AddressRegion, AddressRegion>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const AddressRegion, rhs: *const AddressRegion) = cmp_helper_eq_address_region);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CmpHelperEq<Flags<T, u32, u32>, Flags<T, u32, u32>> for *mut AssertionResult {
-    #[inline(always)]
-    unsafe fn cmp_helper_eq(
-        ret: Self,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const Flags<T, u32, u32>,
-        rhs: *const Flags<T, u32, u32>,
-    ) {
-        cmp_helper_eq_flags::<T>(ret, lhs_expression, rhs_expression, lhs, rhs)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<Flags<OperatorProperty, u8>, Flags<OperatorProperty, u8>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Flags<OperatorProperty, u8>, rhs: *const Flags<OperatorProperty, u8>) = cmp_helper_eq_operator_property_flags);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<MagicNumbersForDivision<u32>, MagicNumbersForDivision<u32>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const MagicNumbersForDivision<u32>, rhs: *const MagicNumbersForDivision<u32>) = cmp_helper_eq_u32_magic_numbers_for_division);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<MagicNumbersForDivision<usize>, MagicNumbersForDivision<usize>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const MagicNumbersForDivision<usize>, rhs: *const MagicNumbersForDivision<usize>) = cmp_helper_eq_usize_magic_numbers_for_division);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<SmallMapIteratorI8, SmallMapIteratorI8>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const SmallMapIteratorI8, rhs: *const SmallMapIteratorI8) = cmp_helper_eq_small_map_iterator);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<StackSlot, *const rt::c_void>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const StackSlot, rhs: *const *const rt::c_void) = cmp_helper_eq_stack_slot);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>, ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>, rhs: *const ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>) = cmp_helper_eq_threaded_list_base_iterator);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<Time, Time>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Time, rhs: *const Time) = cmp_helper_eq_time);
-#[cfg(feature = "testing")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<TimeDelta, TimeDelta>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const TimeDelta, rhs: *const TimeDelta) = cmp_helper_eq_time_delta);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> CmpHelperEq<UniqueArray<i32, T>, span_2<i32, 3, *const i32>> for *mut AssertionResult
@@ -3713,29 +3637,9 @@ where
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> CmpHelperEq<ConstVector<T>, ConstVector<T>> for *mut AssertionResult
-where
-    *const T: EqualImpl<*const T, __equal_to, __identity>,
-    *const ConstVector<T>: PrintTo,
-{
-    #[inline(always)]
-    unsafe fn cmp_helper_eq(
-        ret: Self,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ConstVector<T>,
-        rhs: *const ConstVector<T>,
-    ) {
-        cmp_helper_eq_vector::<T>(ret, lhs_expression, rhs_expression, lhs, rhs)
-    }
-}
-
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<ConstVector<u8>, UniqueArray<u8, *const u8>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ConstVector<u8>, rhs: *const UniqueArray<u8, *const u8>) = cmp_helper_eq_u8_vector);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<Vector<i32>, ConstVector<i32>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Vector<i32>, rhs: *const ConstVector<i32>) = cmp_helper_eq_i32_vector);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<Vector<i32>, Vector<i32>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Vector<i32>, rhs: *const Vector<i32>) = cmp_helper_eq_i32_vector_2);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<AllocationSpace, AllocationSpace>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const AllocationSpace, rhs: *const AllocationSpace) = cmp_helper_eq_allocation_space);
 #[cfg(feature = "unittests")]
@@ -3761,8 +3665,6 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<LanguageMode, LanguageMode>: cm
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<MachineRepresentation, MachineRepresentation>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const MachineRepresentation, rhs: *const MachineRepresentation) = cmp_helper_eq_machine_representation);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<MachineType, MachineType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const MachineType, rhs: *const MachineType) = cmp_helper_eq_machine_type);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<MemoryReducerId, MemoryReducerId>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const MemoryReducerId, rhs: *const MemoryReducerId) = cmp_helper_eq_memory_reducer_id);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<ParseRestriction, ParseRestriction>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ParseRestriction, rhs: *const ParseRestriction) = cmp_helper_eq_parse_restriction);
@@ -3778,8 +3680,6 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<ScopeType, i32>: cmp_helper_eq(
 rt::forward!(*mut AssertionResult as CmpHelperEq<ScopeType, ScopeType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ScopeType, rhs: *const ScopeType) = cmp_helper_eq_scope_type_scope_type);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<CompilationKind, CompilationKind>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const CompilationKind, rhs: *const CompilationKind) = cmp_helper_eq_compilation_kind);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<SegmentedTableBaseSegmentBase, SegmentedTableBaseSegmentBase>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const SegmentedTableBaseSegmentBase, rhs: *const SegmentedTableBaseSegmentBase) = cmp_helper_eq_segment_base);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> CmpHelperEq<Tagged<T>, Tagged<U>> for *mut AssertionResult {
@@ -3853,10 +3753,6 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<IrOpcodeValue, IrOpcodeValue>: 
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<LaneSize, LaneSize>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const LaneSize, rhs: *const LaneSize) = cmp_helper_eq_lane_size);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<InputsConstIterator, InputsConstIterator>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const InputsConstIterator, rhs: *const InputsConstIterator) = cmp_helper_eq_const_iterator);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<UsesConstIterator, UsesConstIterator>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const UsesConstIterator, rhs: *const UsesConstIterator) = cmp_helper_eq_const_iterator_2);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<NumberOperationHint, NumberOperationHint>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const NumberOperationHint, rhs: *const NumberOperationHint) = cmp_helper_eq_number_operation_hint);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<OperatorProperty, Flags<OperatorProperty, u8>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const OperatorProperty, rhs: *const Flags<OperatorProperty, u8>) = cmp_helper_eq_operator_property);
@@ -3869,27 +3765,13 @@ rt::forward!(*mut AssertionResult as CmpHelperEq<VectorLength, VectorLength>: cm
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<WriteBarrierKind, WriteBarrierKind>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const WriteBarrierKind, rhs: *const WriteBarrierKind) = cmp_helper_eq_write_barrier_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<BlockIndex, BlockIndex>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const BlockIndex, rhs: *const BlockIndex) = cmp_helper_eq_block_index);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<ComparisonOpKind, ComparisonOpKind>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ComparisonOpKind, rhs: *const ComparisonOpKind) = cmp_helper_eq_comparison_op_kind);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<ConstantOpKind, ConstantOpKind>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ConstantOpKind, rhs: *const ConstantOpKind) = cmp_helper_eq_constant_op_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<LoadOpKind, LoadOpKind>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const LoadOpKind, rhs: *const LoadOpKind) = cmp_helper_eq_load_op_kind);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<OpIndex, OpIndex>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const OpIndex, rhs: *const OpIndex) = cmp_helper_eq_op_index);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<RegisterRepresentation, RegisterRepresentation>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const RegisterRepresentation, rhs: *const RegisterRepresentation) = cmp_helper_eq_register_representation);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<SnapshotTableSnapshot<i32>, SnapshotTableSnapshot<i32>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const SnapshotTableSnapshot<i32>, rhs: *const SnapshotTableSnapshot<i32>) = cmp_helper_eq_snapshot_table_snapshot);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, rhs: *const SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>) = cmp_helper_eq_i32_snapshot_table_key);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<Bytecode, Bytecode>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const Bytecode, rhs: *const Bytecode) = cmp_helper_eq_bytecode);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<KnaMapIteratorI32, KnaMapConstIteratorI32KnaMap>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const KnaMapIteratorI32, rhs: *const KnaMapConstIteratorI32KnaMap) = cmp_helper_eq_kna_map_iterator);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<LineAndColumn, LineAndColumn>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const LineAndColumn, rhs: *const LineAndColumn) = cmp_helper_eq_line_and_column);
 
 #[cfg(feature = "unittests")]
 impl CmpHelperEq<u32, u32> for *mut AssertionResult {
@@ -3901,26 +3783,14 @@ impl CmpHelperEq<u32, u32> for *mut AssertionResult {
         lhs: *const u32,
         rhs: *const u32,
     ) {
-        cmp_helper_eq_5(ret, lhs_expression, rhs_expression, lhs, rhs)
+        cmp_helper_eq_9(ret, lhs_expression, rhs_expression, lhs, rhs)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<CallTarget, CallTarget>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const CallTarget, rhs: *const CallTarget) = cmp_helper_eq_call_target);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<CanonicalTypeIndex, CanonicalTypeIndex>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const CanonicalTypeIndex, rhs: *const CanonicalTypeIndex) = cmp_helper_eq_canonical_type_index);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<HeapType, HeapType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const HeapType, rhs: *const HeapType) = cmp_helper_eq_heap_type);
-#[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<IndependentHeapType, ValueType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const IndependentHeapType, rhs: *const ValueType) = cmp_helper_eq_independent_heap_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<IndependentValueType, ValueType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const IndependentValueType, rhs: *const ValueType) = cmp_helper_eq_independent_value_type);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<LiftoffRegList, LiftoffRegList>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const LiftoffRegList, rhs: *const LiftoffRegList) = cmp_helper_eq_liftoff_reg_list);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<ValueType, IndependentHeapType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ValueType, rhs: *const IndependentHeapType) = cmp_helper_eq_value_type_independent_heap_type);
-#[cfg(feature = "unittests")]
-rt::forward!(*mut AssertionResult as CmpHelperEq<ValueType, ValueType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ValueType, rhs: *const ValueType) = cmp_helper_eq_value_type_value_type);
+rt::forward!(*mut AssertionResult as CmpHelperEq<ValueType, IndependentHeapType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const ValueType, rhs: *const IndependentHeapType) = cmp_helper_eq_value_type);
 #[cfg(feature = "unittests")]
 rt::forward!(*mut AssertionResult as CmpHelperEq<WasmDebugSymbolsType, WasmDebugSymbolsType>: cmp_helper_eq(ret: Self, lhs_expression: *const i8, rhs_expression: *const i8, lhs: *const WasmDebugSymbolsType, rhs: *const WasmDebugSymbolsType) = cmp_helper_eq_wasm_debug_symbols_type);
 #[cfg(feature = "unittests")]
@@ -3984,12 +3854,12 @@ impl EqHelper {
     ) where
         *mut string: FormatForComparisonFailureMessage<*const *mut T, *const *mut rt::c_void, ()>,
     {
-        cmp_helper_eq_ptr_mutrtcvoid::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_ptr_mutrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn compare_4<T1: Copy>(
+    pub unsafe fn compare_7<T1: Copy>(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
@@ -3998,7 +3868,7 @@ impl EqHelper {
     ) where
         T1: Eq,
     {
-        cmp_helper_eq::<T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_3(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4013,7 +3883,7 @@ impl EqHelper {
         *mut string: FormatForComparisonFailureMessage<*const *mut T, *const *mut U, ()>
             + FormatForComparisonFailureMessage<*const *mut U, *const *mut T, ()>,
     {
-        cmp_helper_eq_ptr_ptr_4::<T, U>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_ptr_ptr_4(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4027,7 +3897,7 @@ impl EqHelper {
     ) where
         *mut string: FormatForComparisonFailureMessage<*const *const T, *const *mut rt::c_void, ()>,
     {
-        cmp_helper_eq_ptr_mutrtcvoid_2::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_ptr_mutrtcvoid_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4039,7 +3909,7 @@ impl EqHelper {
         lhs: *const BasicCrossThreadPersistent<DerivedGCed, T>,
         rhs: *const BasicCrossThreadPersistent<GCed, T>,
     ) {
-        cmp_helper_eq_derived_g_ced::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_derived_g_ced(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4051,10 +3921,10 @@ impl EqHelper {
         lhs: *const SentinelPointer,
         rhs: *const T2,
     ) where
-        T2: ToGCedPtr<GCed>,
+        T2: ToPtr<GCed>,
         *mut string: PrintToString<*const T2>,
     {
-        cmp_helper_eq_sentinel_pointer::<T2>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_sentinel_pointer(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4066,10 +3936,10 @@ impl EqHelper {
         lhs: *const T1,
         rhs: *const optional<T>,
     ) where
-        *const T1: EqWithV<T>,
+        *const T1: EqWithValueAndValue<T>,
         ostream: Shl<T1> + Shl<T>,
     {
-        cmp_helper_eq_optional::<T1, T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_optional(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4081,9 +3951,9 @@ impl EqHelper {
         lhs: *const optional<T2>,
         rhs: *const T2,
     ) where
-        *const optional<T2>: EqWithXAtomicMemoryOrder<T2>,
+        *const optional<T2>: EqWithValueAtomicMemoryOrder<T2>,
     {
-        cmp_helper_eq_optional_2::<T2>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_optional_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4095,22 +3965,22 @@ impl EqHelper {
         lhs: *const reverse_iterator<*mut T>,
         rhs: *const reverse_iterator<*mut T>,
     ) {
-        cmp_helper_eq_reverse_iterator::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_reverse_iterator(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn compare_3<T1: Copy, T: Copy, U: Copy, V: Copy>(
+    pub unsafe fn compare_6<T1: Copy, T: Copy, U: Copy, V: Copy>(
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const T1,
         rhs: *const T1,
     ) where
-        *const T1: EqWithX<T1, T, U, allocator<T>, V>,
+        *const T1: EqWithValue<T1, T, U, allocator<T>, V>,
         *mut string: PrintToString<*const T1>,
     {
-        cmp_helper_eq_2::<T1, T, U, V>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_5::<_, T, U, V>(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4122,36 +3992,10 @@ impl EqHelper {
         lhs: *const vector<T, allocator<T>>,
         rhs: *const vector<T, allocator<T>>,
     ) where
-        __equal_to: InvokeI32<T, T, *const T, *const T>,
+        __equal_to: CallWithLhs<T, T, bool, T, T>,
         *const vector<T, allocator<T>>: PrintTo,
     {
-        cmp_helper_eq_vector_3::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn compare_2<T1: Copy>(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const T1,
-        rhs: *const T1,
-    ) where
-        *const T1: EqString<i32>,
-    {
-        cmp_helper_eq_3::<T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn compare_strong_alias<T: Copy>(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const StrongAlias<T, u32>,
-        rhs: *const StrongAlias<T, u32>,
-    ) {
-        cmp_helper_eq_strong_alias::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_vector_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4162,8 +4006,95 @@ impl EqHelper {
         rhs_expression: *const i8,
         lhs: *const T1,
         rhs: *const T1,
+    ) where
+        *const T1: EqString<i32>,
+    {
+        cmp_helper_eq_6(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn compare_2<T1: Copy, T2: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const T1,
+        rhs: *const T2,
+    ) where
+        T1: flags::Eq<T2>,
+        *mut string: FormatForComparisonFailureMessage<*const T1, *const T2, ()>
+            + FormatForComparisonFailureMessage<*const T2, *const T1, ()>,
+    {
+        cmp_helper_eq(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn compare_4<T1: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const T1,
+        rhs: *const T1,
+    ) where
+        T1: flags::Eq<T1>,
+        *mut string: PrintToString<*const T1>,
+    {
+        cmp_helper_eq_4(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn compare_strong_alias<T: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const StrongAlias<T, u32>,
+        rhs: *const StrongAlias<T, u32>,
+    ) where
+        *mut ostream: OpShl<StrongAlias<T, u32>, T, u32>,
+    {
+        cmp_helper_eq_strong_alias(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "testing")]
+    #[inline]
+    pub unsafe fn compare_3<T1: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const T1,
+        rhs: *const T1,
+    ) where
+        T1: flags::Eq<T1>,
+    {
+        cmp_helper_eq_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn compare_8<T1: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const T1,
+        rhs: *const T1,
     ) {
-        cmp_helper_eq_4::<T1>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_7(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn compare_9<T1: Copy, T2: Copy>(
+        ret: *mut AssertionResult,
+        lhs_expression: *const i8,
+        rhs_expression: *const i8,
+        lhs: *const T1,
+        rhs: *const T2,
+    ) where
+        T1: Eq_2<T2>,
+    {
+        cmp_helper_eq_8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4177,7 +4108,7 @@ impl EqHelper {
     ) where
         *mut string: FormatForComparisonFailureMessage<*const *mut T, *const *mut rt::c_void, ()>,
     {
-        cmp_helper_eq_void::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_void(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[cfg(feature = "unittests")]
@@ -4192,7 +4123,7 @@ impl EqHelper {
         *mut string: FormatForComparisonFailureMessage<*const *const T, *const *const T, ()>,
     {
         // We already know that 'lhs' is a null pointer.
-        cmp_helper_eq_ptr_ptr_2::<T>(ret, lhs_expression, rhs_expression, &std::ptr::null::<T>(), &raw const rhs);
+        cmp_helper_eq_ptr_ptr_2(ret, lhs_expression, rhs_expression, &ptr::null::<T>(), &raw const rhs);
     }
 
     #[cfg(feature = "testing")]
@@ -4207,7 +4138,7 @@ impl EqHelper {
         *mut string: FormatForComparisonFailureMessage<*const *mut T, *const *mut T, ()>,
     {
         // We already know that 'lhs' is a null pointer.
-        cmp_helper_eq_ptr_ptr::<T>(ret, lhs_expression, rhs_expression, &std::ptr::null_mut::<T>(), &raw const rhs);
+        cmp_helper_eq_ptr_ptr(ret, lhs_expression, rhs_expression, &ptr::null_mut::<T>(), &raw const rhs);
     }
 
     /// With this overloaded version, we allow anonymous enums to be used
@@ -4263,18 +4194,15 @@ pub unsafe fn cmp_helper_op_failure_2<T1: Copy, T2: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4322,18 +4250,15 @@ pub unsafe fn cmp_helper_op_failure_5<T1: Copy, T: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4347,14 +4272,14 @@ pub unsafe fn cmp_helper_op_failure_5<T1: Copy, T: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message::<T1, *const T1, T, ()>(t_2.p(), *val1, val2);
+                            format_for_comparison_failure_message::<_, _, T, ()>(t_2.p(), *val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message::<T1, *const T1, T, ()>(t_3.p(), *val2, val1);
+                    format_for_comparison_failure_message::<_, _, T, ()>(t_3.p(), *val2, val1);
                     t_3.live()
                 },
             ),
@@ -4381,18 +4306,15 @@ pub unsafe fn cmp_helper_op_failure_ptr<T1: Copy, T: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4406,19 +4328,14 @@ pub unsafe fn cmp_helper_op_failure_ptr<T1: Copy, T: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message::<
-                                *const T1,
-                                *const *mut rt::c_void,
-                                FormatForComparison,
-                                T,
-                            >(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message::<_, _, FormatForComparison, T>(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_mutrtcvoid::<T1>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_mutrtcvoid(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4443,18 +4360,15 @@ pub unsafe fn cmp_helper_op_failure_3<T1: Copy, T2: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4468,14 +4382,14 @@ pub unsafe fn cmp_helper_op_failure_3<T1: Copy, T2: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_5::<T1, T2>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_5(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_5::<T2, T1>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_5(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4502,18 +4416,15 @@ pub unsafe fn cmp_helper_op_failure_4<T1: Copy, T2: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4527,14 +4438,14 @@ pub unsafe fn cmp_helper_op_failure_4<T1: Copy, T2: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_3::<*const T1, *const T2>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_3(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_3::<*const T2, *const T1>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_3(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4561,18 +4472,15 @@ pub unsafe fn cmp_helper_op_failure<T1: Copy, T2: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4586,14 +4494,14 @@ pub unsafe fn cmp_helper_op_failure<T1: Copy, T2: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_4::<T1, T2>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_4(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_4::<T2, T1>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_4(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4620,18 +4528,15 @@ pub unsafe fn cmp_helper_op_failure_mutrtcvoid<T2: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4645,7 +4550,7 @@ pub unsafe fn cmp_helper_op_failure_mutrtcvoid<T2: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_mutrtcvoid::<T2>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
@@ -4677,18 +4582,15 @@ pub unsafe fn cmp_helper_op_failure_mutrtcvoid_unique_ptr<T: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4702,22 +4604,14 @@ pub unsafe fn cmp_helper_op_failure_mutrtcvoid_unique_ptr<T: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_mutrtcvoid::<unique_ptr<T, destroyer>>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_6::<unique_ptr<T, destroyer>, *mut rt::c_void, T, destroyer>(
-                        t_3.p(),
-                        val2,
-                        val1,
-                    );
+                    format_for_comparison_failure_message_6(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4742,18 +4636,15 @@ pub unsafe fn cmp_helper_op_failure_unique_ptr<T: Copy, U: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4767,18 +4658,14 @@ pub unsafe fn cmp_helper_op_failure_unique_ptr<T: Copy, U: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_6::<unique_ptr<T, U>, *mut rt::c_void, T, U>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
+                            format_for_comparison_failure_message_6(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_mutrtcvoid::<unique_ptr<T, U>>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_mutrtcvoid(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
@@ -4806,18 +4693,15 @@ pub unsafe fn cmp_helper_op_failure_6<T1: Copy>(
         AssertionResult::construct_copy(
             ret,
             AssertionResult::shl::<string>(
-                AssertionResult::shl::<[i8; 5]>(
+                AssertionResult::shl(
                     AssertionResult::shl::<string>(
-                        AssertionResult::shl::<[i8; 12]>(
+                        AssertionResult::shl(
                             AssertionResult::shl_str(
-                                AssertionResult::shl::<[i8; 3]>(
+                                AssertionResult::shl(
                                     AssertionResult::shl_str(
-                                        AssertionResult::shl::<[i8; 3]>(
+                                        AssertionResult::shl(
                                             AssertionResult::shl_str(
-                                                AssertionResult::shl::<[i8; 12]>(
-                                                    t.live(),
-                                                    rt::literal(b"Expected: (\0"),
-                                                ),
+                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
                                                 &raw const expr1,
                                             ),
                                             rt::literal(b") \0"),
@@ -4831,19 +4715,23 @@ pub unsafe fn cmp_helper_op_failure_6<T1: Copy>(
                             rt::literal(b"), actual: \0"),
                         ),
                         {
-                            format_for_comparison_failure_message_4::<T1, T1>(t_2.p(), val1, val2);
+                            format_for_comparison_failure_message_4(t_2.p(), val1, val2);
                             t_2.live()
                         },
                     ),
                     rt::literal(b" vs \0"),
                 ),
                 {
-                    format_for_comparison_failure_message_3::<*const T1, *const T1>(t_3.p(), val2, val1);
+                    format_for_comparison_failure_message_3(t_3.p(), val2, val1);
                     t_3.live()
                 },
             ),
         );
     }
+}
+
+pub trait Ne: Sized {
+    unsafe fn ne(this: Self, flags: Self) -> bool;
 }
 
 // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
@@ -4863,12 +4751,12 @@ pub unsafe fn cmp_helper_ne_ptr_mutrtcvoid<T: Copy>(
     if !(*val1).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_ptr::<*const T, T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_ne_4<T: Copy>(
+pub unsafe fn cmp_helper_ne_5<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -4883,7 +4771,7 @@ pub unsafe fn cmp_helper_ne_4<T: Copy>(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2::<*mut T, *mut T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -4903,12 +4791,12 @@ pub unsafe fn cmp_helper_ne_wrap_iter<T: Copy>(
     if !<__wrap_iter<T> as EqString<T>>::eq(*val1, *val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3::<__wrap_iter<T>, __wrap_iter<T>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn cmp_helper_ne_3<T: Copy>(
+pub unsafe fn cmp_helper_ne_4<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -4923,7 +4811,7 @@ pub unsafe fn cmp_helper_ne_3<T: Copy>(
     if !(*val2).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid::<*mut T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -4943,7 +4831,7 @@ pub unsafe fn cmp_helper_ne<T: Copy>(
     if !(*val2).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid::<*const T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -4963,7 +4851,7 @@ pub unsafe fn cmp_helper_ne_mutrtcvoid<T: Copy>(
     if !(*val2).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid::<*mut T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -4978,15 +4866,15 @@ pub unsafe fn cmp_helper_ne_unique_ptr<T: Copy>(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_unique_ptr::<T, destroyer>(*val2, std::ptr::null_mut::<rt::c_void>()) {
+    if !eq_unique_ptr(*val2, ptr::null_mut()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid_unique_ptr::<T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_mutrtcvoid_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
 #[cfg(feature = "wasm_api_tests")]
-pub unsafe fn cmp_helper_ne_5<T: Copy>(
+pub unsafe fn cmp_helper_ne_6<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
@@ -5001,7 +4889,7 @@ pub unsafe fn cmp_helper_ne_5<T: Copy>(
     if !(*val2).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid::<*mut T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5016,10 +4904,10 @@ pub unsafe fn cmp_helper_ne_mutrtcvoid_2<T: Copy>(
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_unique_ptr::<T, destroyer>(*val1, std::ptr::null_mut::<rt::c_void>()) {
+    if !eq_unique_ptr(*val1, ptr::null_mut()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_unique_ptr::<T, destroyer>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5037,14 +4925,28 @@ pub unsafe fn cmp_helper_ne_traced_reference<T: Copy, U: Copy>(
     if ne((*val1).base.base, val2 as *const TracedReferenceBase) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3::<TracedReference<T>, TracedReference<U>>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+    }
+}
+
+#[cfg(feature = "unittests")]
+pub unsafe fn cmp_helper_ne_3<T1: Copy>(
+    ret: *mut AssertionResult,
+    expr1: *const i8,
+    expr2: *const i8,
+    val1: *const T1,
+    val2: *const T1,
+) where
+    T1: Ne,
+    *mut string: FormatForComparisonFailureMessage<*const T1, *const T1, ()>,
+{
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if <T1 as Ne>::ne(*val1, *val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5062,7 +4964,7 @@ pub unsafe fn cmp_helper_ne_2<T1: Copy>(
     if !IteratorBase::eq(val1 as *const IteratorBase, val2 as *const IteratorBase) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3::<T1, T1>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5082,7 +4984,7 @@ pub unsafe fn cmp_helper_ne_ptr_ptr<T: Copy>(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2::<*mut T, *mut T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5100,7 +5002,7 @@ pub unsafe fn cmp_helper_ne_tagged<T: Copy>(
     if (*val1).base.base.ne((*val2).base.base) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2::<Tagged<T>, Tagged<T>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5118,7 +5020,7 @@ pub unsafe fn cmp_helper_ne_ptr_mutrtcvoid_2<T: Copy>(
     if !(*val1).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_ptr::<*mut T, T>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5133,17 +5035,10 @@ pub unsafe fn cmp_helper_ne_const_iterator<T: Copy, const N: usize, U: Copy, con
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if KnaMapConstIterator::<i32, T, N, U, M>::ne(val1, val2) {
+    if KnaMapConstIterator::ne(val1, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3::<KnaMapConstIterator<i32, T, N, U, M>, KnaMapConstIterator<i32, T, N, U, M>>(
-            ret,
-            expr1,
-            expr2,
-            val1,
-            val2,
-            c"!=".as_ptr(),
-        );
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
     }
 }
 
@@ -5180,7 +5075,7 @@ pub unsafe fn cmp_helper_le_float_type<const N: usize>(
     if le(val1 as *const Type, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4::<FloatType<N>, Type>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
@@ -5193,12 +5088,13 @@ pub unsafe fn cmp_helper_le_slices<const N: usize>(
     val2: *const WordType<N>,
 ) where
     WordType<N>: IsSubtypeOf,
+    *mut ostream: string_format::OpShl<*const Slices<WordType<N>>, WordType<N>>,
 {
     // Implements the helper function for {ASSERT|EXPECT}_LE
-    if le_slices::<N>(val1, val2) {
+    if le_slices(val1, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4::<Slices<WordType<N>>, WordType<N>>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
 }
 
@@ -5214,8 +5110,66 @@ pub unsafe fn cmp_helper_le<const N: usize>(
     if le(val1 as *const Type, val2 as *const Type) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4::<WordType<N>, WordType<N>>(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
     }
+}
+
+/// Helper template function for comparing floating-points.
+///
+/// Template parameter:
+///
+///   RawType: the raw floating-point type (either float or double)
+///
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+#[cfg(feature = "testing")]
+pub unsafe fn cmp_helper_floating_point_eq<RawType: Copy, T: Copy, const N: i32>(
+    ret: *mut AssertionResult,
+    lhs_expression: *const i8,
+    rhs_expression: *const i8,
+    lhs_value: RawType,
+    rhs_value: RawType,
+) where
+    FloatingPoint<RawType, T>: AlmostEquals,
+    ostream: Shl<RawType>,
+{
+    let lhs = FloatingPoint::<RawType, T>::new(lhs_value);
+    let rhs = FloatingPoint::<RawType, T>::new(rhs_value);
+    if <FloatingPoint<RawType, T> as AlmostEquals>::almost_equals(lhs, &raw const rhs) {
+        assertion_success(ret);
+        return;
+    }
+    rt::object!(lhs_ss = stringstream::construct());
+    ios_base::precision_with_prec(rt::virtual_base::<stringstream, ios_base>(lhs_ss, -3), (N + 2) as isize);
+    <ostream as Shl<RawType>>::shl(
+        (lhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        lhs_value,
+    );
+    rt::object!(rhs_ss = stringstream::construct());
+    ios_base::precision_with_prec(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (N + 2) as isize);
+    <ostream as Shl<RawType>>::shl(
+        (rhs_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        rhs_value,
+    );
+    {
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        string_stream_to_string(t.p(), lhs_ss);
+        eq_failure(
+            ret,
+            lhs_expression,
+            rhs_expression,
+            t.live(),
+            {
+                string_stream_to_string(t_2.p(), rhs_ss);
+                t_2.live()
+            },
+            false,
+        );
+    }
+}
+
+pub trait AlmostEquals: Sized {
+    unsafe fn almost_equals(this: Self, rhs: *const Self) -> bool;
 }
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
@@ -5245,7 +5199,12 @@ pub struct AssertHelperData {
 impl AssertHelperData {
     #[inline]
     pub unsafe fn new(t: TestPartResultType, srcfile: string_view, line_num: i32, msg: string_view) -> Self {
-        Self { type_: t, file: srcfile, line: line_num, message: string::with_t(msg, rt::zeroed!(allocator<i8>)) }
+        Self {
+            type_: t,
+            file: srcfile,
+            line: line_num,
+            message: string::with_string_view(msg, rt::zeroed!(allocator<i8>)),
+        }
     }
 
     #[inline]
@@ -5268,7 +5227,7 @@ impl rt::Destroy for AssertHelper {
 // the GetParam() method.
 //
 // Use it with one of the parameter generator defining functions, like Range(),
-// Values(), values_in(), bool(), Combine(), and ConvertGenerator<T>().
+// Values(), ValuesIn(), bool(), Combine(), and ConvertGenerator<T>().
 //
 // class FooTest : public ::testing::TestWithParam<int> {
 //  protected:
@@ -5296,7 +5255,7 @@ impl rt::Destroy for AssertHelper {
 #[derive(Clone, Copy)]
 pub struct WithParamInterface<T> {
     pub vptr: *const rt::Table,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[repr(C)]
@@ -5304,13 +5263,13 @@ pub struct WithParamInterface<T> {
 pub struct WithParamInterfaceVtable<T> {
     pub destroy: unsafe fn(*mut WithParamInterface<T>),
     pub delete: unsafe fn(*mut WithParamInterface<T>),
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(WithParamInterface<TupleMachineRepresentationMachineRepresentation> as GetParam<TupleMachineRepresentationMachineRepresentation>: get_param() -> *const TupleMachineRepresentationMachineRepresentation = WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::get_param);
+rt::forward!(WithParamInterface<TupleMachineRepresentationMachineRepresentation> as GetParam<TupleMachineRepresentationMachineRepresentation>: get_param() -> *const TupleMachineRepresentationMachineRepresentation = Self::get_param);
 #[cfg(feature = "unittests")]
-rt::forward!(WithParamInterface<TupleMachineRepresentationMachineType> as GetParam<TupleMachineRepresentationMachineType>: get_param() -> *const TupleMachineRepresentationMachineType = WithParamInterface::<TupleMachineRepresentationMachineType>::get_param);
+rt::forward!(WithParamInterface<TupleMachineRepresentationMachineType> as GetParam<TupleMachineRepresentationMachineType>: get_param() -> *const TupleMachineRepresentationMachineType = Self::get_param);
 
 // Most value-parameterized classes can ignore the existence of
 // WithParamInterface, and can just inherit from ::testing::TestWithParam.
@@ -5321,7 +5280,7 @@ rt::forward!(WithParamInterface<TupleMachineRepresentationMachineType> as GetPar
 pub struct TestWithParam<T> {
     pub base_test: Test,
     pub base_with_param_interface: WithParamInterface<T>,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
@@ -5334,14 +5293,14 @@ pub struct TestWithParamVtable<T> {
     pub tear_down: unsafe fn(*mut TestWithParam<T>),
     pub test_body: unsafe fn(*mut TestWithParam<T>),
     pub setup: unsafe fn(*mut TestWithParam<T>) -> *mut TestSetupShouldBeSpelledSetUp,
-    pub _of: std::marker::PhantomData<T>,
+    pub _of: PhantomData<T>,
 }
 
 #[cfg(feature = "testing")]
 macro_rules! expect_true {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5349,7 +5308,7 @@ macro_rules! expect_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 698, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 698, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5360,7 +5319,7 @@ macro_rules! expect_true {
     };
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5368,7 +5327,7 @@ macro_rules! expect_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 701, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 701, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"persistent1 == persistent2".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5379,7 +5338,7 @@ macro_rules! expect_true {
     };
     ($t:ident, $a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5387,7 +5346,7 @@ macro_rules! expect_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 121, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 121, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5398,7 +5357,7 @@ macro_rules! expect_true {
     };
     ($t:ident, $condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::new_2::<crate::test_::unittests::heap::cppgc::heap_unittest::Cloner>($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::new_3($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5406,7 +5365,7 @@ macro_rules! expect_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"), 391, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"), 391, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"cloner.Get()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5417,7 +5376,7 @@ macro_rules! expect_true {
     };
     ($t:ident, $t_2:ident, $a:ident, $condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5425,7 +5384,7 @@ macro_rules! expect_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 499, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 499, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message($t_2.p(), &raw const gtest_are_.assertion_result, c"v.empty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 $t_2.live()
                     }));
@@ -5442,7 +5401,7 @@ pub(crate) use expect_true;
 macro_rules! expect_true_2 {
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5450,7 +5409,7 @@ macro_rules! expect_true_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 709, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 709, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"persistent1 != persistent2".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5461,7 +5420,7 @@ macro_rules! expect_true_2 {
     };
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5469,7 +5428,7 @@ macro_rules! expect_true_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 135, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 135, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5480,7 +5439,7 @@ macro_rules! expect_true_2 {
     };
     ($t:ident, $a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5488,7 +5447,7 @@ macro_rules! expect_true_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 123, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 123, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5499,7 +5458,7 @@ macro_rules! expect_true_2 {
     };
     ($t:ident, $t_2:ident, $a:ident, $condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5507,7 +5466,7 @@ macro_rules! expect_true_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 548, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 548, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message($t_2.p(), &raw const gtest_are_.assertion_result, c"v.empty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 $t_2.live()
                     }));
@@ -5524,7 +5483,7 @@ pub(crate) use expect_true_2;
 macro_rules! expect_true_3 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5532,7 +5491,7 @@ macro_rules! expect_true_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 207, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 52, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5543,7 +5502,7 @@ macro_rules! expect_true_3 {
     };
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5551,7 +5510,7 @@ macro_rules! expect_true_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 1376, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 1376, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(src_size == 0) == src.empty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5562,7 +5521,7 @@ macro_rules! expect_true_3 {
     };
     ($t:ident, $a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5570,7 +5529,7 @@ macro_rules! expect_true_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 106, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 106, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5581,7 +5540,7 @@ macro_rules! expect_true_3 {
     };
     ($t:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5589,7 +5548,7 @@ macro_rules! expect_true_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 299, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 299, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5602,11 +5561,11 @@ macro_rules! expect_true_3 {
 #[cfg(feature = "unittests")]
 pub(crate) use expect_true_3;
 
-#[cfg(feature = "unittests")]
+#[cfg(feature = "testing")]
 macro_rules! expect_true_4 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5614,7 +5573,7 @@ macro_rules! expect_true_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 52, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 106, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5625,7 +5584,7 @@ macro_rules! expect_true_4 {
     };
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5633,7 +5592,7 @@ macro_rules! expect_true_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 1380, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/base/small-vector-unittest.cc"), 1380, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(src_isize == 0) == trg.empty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5644,7 +5603,7 @@ macro_rules! expect_true_4 {
     };
     ($t:ident, $a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5652,7 +5611,7 @@ macro_rules! expect_true_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 122, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 122, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5663,7 +5622,7 @@ macro_rules! expect_true_4 {
     };
     ($t:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5671,7 +5630,7 @@ macro_rules! expect_true_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 548, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 548, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5681,14 +5640,14 @@ macro_rules! expect_true_4 {
         }
     };
 }
-#[cfg(feature = "unittests")]
+#[cfg(feature = "testing")]
 pub(crate) use expect_true_4;
 
 #[cfg(feature = "unittests")]
 macro_rules! expect_false {
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5696,7 +5655,7 @@ macro_rules! expect_false {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 699, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 699, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"persistent1 != persistent2".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5707,7 +5666,7 @@ macro_rules! expect_false {
     };
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5715,7 +5674,7 @@ macro_rules! expect_false {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 25, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 25, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5726,7 +5685,7 @@ macro_rules! expect_false {
     };
     ($t:ident, $condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::new_2::<crate::test_::unittests::heap::cppgc::heap_unittest::Cloner>($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::new_3($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5734,7 +5693,7 @@ macro_rules! expect_false {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"), 393, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"), 393, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"cloner.Get()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5745,7 +5704,7 @@ macro_rules! expect_false {
     };
     ($t:ident, $a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5753,7 +5712,7 @@ macro_rules! expect_false {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 117, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 117, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5770,7 +5729,7 @@ pub(crate) use expect_false;
 macro_rules! expect_false_2 {
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5778,7 +5737,7 @@ macro_rules! expect_false_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 702, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 702, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"persistent1 != persistent2".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5789,7 +5748,7 @@ macro_rules! expect_false_2 {
     };
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5797,7 +5756,7 @@ macro_rules! expect_false_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 114, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 114, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5814,7 +5773,7 @@ pub(crate) use expect_false_2;
 macro_rules! expect_false_3 {
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5822,7 +5781,7 @@ macro_rules! expect_false_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 710, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"), 710, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"persistent1 == persistent2".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5833,7 +5792,7 @@ macro_rules! expect_false_3 {
     };
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5841,7 +5800,7 @@ macro_rules! expect_false_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 128, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 128, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5858,7 +5817,7 @@ pub(crate) use expect_false_3;
 macro_rules! expect_false_4 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5866,7 +5825,7 @@ macro_rules! expect_false_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 112, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of($text), 112, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5877,7 +5836,7 @@ macro_rules! expect_false_4 {
     };
     ($condition:expr) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5885,7 +5844,7 @@ macro_rules! expect_false_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"), 712, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, crate::lib::string_view::string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"), 712, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"decoder.ok()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -5902,7 +5861,7 @@ pub(crate) use expect_false_4;
 macro_rules! assert_true {
     ($condition:expr, $text:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5910,7 +5869,7 @@ macro_rules! assert_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 118, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 118, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5922,7 +5881,7 @@ macro_rules! assert_true {
     };
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5930,7 +5889,7 @@ macro_rules! assert_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 284, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 284, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5942,7 +5901,7 @@ macro_rules! assert_true {
     };
     ($a:ident, $condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5950,7 +5909,7 @@ macro_rules! assert_true {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let $a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 113, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 113, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5968,7 +5927,7 @@ pub(crate) use assert_true;
 macro_rules! assert_true_2 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -5976,7 +5935,7 @@ macro_rules! assert_true_2 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 476, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 476, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -5994,7 +5953,7 @@ pub(crate) use assert_true_2;
 macro_rules! assert_true_3 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -6002,7 +5961,7 @@ macro_rules! assert_true_3 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 116, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 116, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -6020,7 +5979,7 @@ pub(crate) use assert_true_3;
 macro_rules! assert_true_4 {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: true });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: true });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -6028,7 +5987,7 @@ macro_rules! assert_true_4 {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 137, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 137, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                     }));
@@ -6046,7 +6005,7 @@ pub(crate) use assert_true_4;
 macro_rules! assert_false {
     ($condition:expr, $text:literal, $text_2:literal) => {
         {
-            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($condition), expected_result: false });
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool_2($condition), expected_result: false });
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
@@ -6054,7 +6013,7 @@ macro_rules! assert_false {
                     rt::temp!(t_3, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 121, crate::lib::string::string::to_string_view({
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(t_3.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, crate::lib::string_view::string_view::of($text), 121, crate::lib::string::string::to_basic_string_view({
                                 crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, $text_2.as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_2.live()
                     }));
@@ -6073,7 +6032,7 @@ macro_rules! expect_eq {
     ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6081,24 +6040,7 @@ macro_rules! expect_eq {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 39, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $val2:expr) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"expected".as_ptr(), c"Is<To>(value)".as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 30, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 30, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6107,115 +6049,7 @@ macro_rules! expect_eq {
     ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"1u".as_ptr(), $text.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 301, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($t:ident, $val1:expr, $val2:expr) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"h(v1)".as_ptr(), c"h(v2)".as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
-                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 191, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $val2:expr) => {
-        {
-            let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<*mut i32, *mut i32>(&raw mut $gtest_ar, c"v.begin()".as_ptr(), c"v.end()".as_ptr(), $val1, $val2);
-            let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
-                {
-                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!($t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
-                    let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 500, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign($t_2.live(), $a);
-                }
-            }
-        }
-    };
-    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
-                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 60, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-}
-#[cfg(feature = "testing")]
-pub(crate) use expect_eq;
-
-#[cfg(feature = "testing")]
-macro_rules! expect_eq_2 {
-    ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 35, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $val2:expr) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"expected".as_ptr(), c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 31, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6229,10 +6063,27 @@ macro_rules! expect_eq_2 {
             }
         }
     };
-    ($t:ident, $val1:expr, $val2:expr) => {
+    ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"h(v1)".as_ptr(), c"h(v2)".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"m.Get()".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 299, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6240,7 +6091,24 @@ macro_rules! expect_eq_2 {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 77, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 103, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"SaturateAdd<TypeParam>(max, max)".as_ptr(), c"max".as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 101, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6249,7 +6117,115 @@ macro_rules! expect_eq_2 {
     ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $val2:expr) => {
         {
             let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<*mut i32, *mut i32>(&raw mut $gtest_ar, c"v.begin()".as_ptr(), c"v.end()".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut $gtest_ar, c"v.begin()".as_ptr(), c"v.end()".as_ptr(), $val1, $val2);
+            let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!($t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 500, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign($t_2.live(), $a);
+                }
+            }
+        }
+    };
+}
+#[cfg(feature = "testing")]
+pub(crate) use expect_eq;
+
+#[cfg(feature = "unittests")]
+macro_rules! expect_eq_2 {
+    ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 35, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($m:expr, $p:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), $m, $p);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 300, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 124, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"SaturateAdd<TypeParam>(min, min / 3)".as_ptr(), c"min".as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 102, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 324, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut $gtest_ar, c"v.begin()".as_ptr(), c"v.end()".as_ptr(), $val1, $val2);
             let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
                 {
@@ -6263,25 +6239,8 @@ macro_rules! expect_eq_2 {
             }
         }
     };
-    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
-                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 63, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
 }
-#[cfg(feature = "testing")]
+#[cfg(feature = "unittests")]
 pub(crate) use expect_eq_2;
 
 #[cfg(feature = "unittests")]
@@ -6289,7 +6248,7 @@ macro_rules! expect_eq_3 {
     ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6306,115 +6265,7 @@ macro_rules! expect_eq_3 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<*mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>(&raw mut gtest_ar, c"m.Get()".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 299, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $v:expr, $i:expr) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"i + 1".as_ptr(), c"v[i]".as_ptr(), $val1, <crate::src::base::small_vector::SmallVector<i32, 10>>::index_mut($v, $i as usize));
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 651, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 121, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $v:expr) => {
-        {
-            let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut $gtest_ar, c"1000 + iadded - 1".as_ptr(), c"v.back()".as_ptr(), $val1, <crate::src::base::small_vector::SmallVector<i32, 10>>::back_mut($v));
-            let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
-                {
-                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!($t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
-                    let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 483, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign($t_2.live(), $a);
-                }
-            }
-        }
-    };
-    ($a:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let $a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 185, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), $a);
-                }
-            }
-        }
-    };
-}
-#[cfg(feature = "unittests")]
-pub(crate) use expect_eq_3;
-
-#[cfg(feature = "unittests")]
-macro_rules! expect_eq_4 {
-    ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 37, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    };
-    ($val1:expr, $val2:expr) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<*mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>(&raw mut gtest_ar, c"m.Get()".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"m.Get()".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6428,18 +6279,35 @@ macro_rules! expect_eq_4 {
             }
         }
     };
-    ($val1:expr, $v:expr, $i:expr) => {
+    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"1000 + i - ipos".as_ptr(), c"v[i]".as_ptr(), $val1, <crate::src::base::small_vector::SmallVector<i32, 10>>::index_mut($v, $i as usize));
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 652, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 100, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"SaturateAdd<TypeParam>(min / 3 * 2, min / 8 * 7)".as_ptr(), c"min".as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 104, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6448,7 +6316,7 @@ macro_rules! expect_eq_4 {
     ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), $text.as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6456,16 +6324,16 @@ macro_rules! expect_eq_4 {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 202, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 348, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
         }
     };
-    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $v:expr) => {
+    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $val2:expr) => {
         {
             let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut $gtest_ar, c"1000 + iadded - 2".as_ptr(), c"v.back()".as_ptr(), $val1, <crate::src::base::small_vector::SmallVector<i32, 10>>::back_mut($v));
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, _>(&raw mut $gtest_ar, c"size + i + 1".as_ptr(), c"v.size()".as_ptr(), $val1, $val2);
             let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
                 {
@@ -6473,31 +6341,122 @@ macro_rules! expect_eq_4 {
                     rt::temp!($t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
                     let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 487, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 477, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign($t_2.live(), $a);
-                }
-            }
-        }
-    };
-    ($a:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
-        {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<i32, i32>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let $a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 206, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), $a);
                 }
             }
         }
     };
 }
 #[cfg(feature = "unittests")]
+pub(crate) use expect_eq_3;
+
+#[cfg(feature = "testing")]
+macro_rules! expect_eq_4 {
+    ($val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 37, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($val2:expr, $m:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), $m, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 526, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_3.as_ptr(), 105, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($t:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"SaturateAdd<TypeParam>(max - 1, 2)".as_ptr(), c"max".as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 107, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($val1:expr, $val2:expr, $text:literal, $text_2:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare_mutrtcvoid(&raw mut gtest_ar, c"nullptr".as_ptr(), $text.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_2.as_ptr(), 130, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    };
+    ($gtest_ar:ident, $_gtest_ar:ident, $t:ident, $t_2:ident, $a:ident, $val1:expr, $val2:expr) => {
+        {
+            let mut $gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, _>(&raw mut $gtest_ar, c"size + added - 1".as_ptr(), c"v.size()".as_ptr(), $val1, $val2);
+            let $_gtest_ar = rt::guard(&raw mut $gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const $gtest_ar) {
+                {
+                    rt::temp!($t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!($t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct($t.p());
+                    let $a = $t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct($t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 485, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const $gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign($t_2.live(), $a);
+                }
+            }
+        }
+    };
+}
+#[cfg(feature = "testing")]
 pub(crate) use expect_eq_4;
 
 #[cfg(feature = "unittests")]
@@ -6505,7 +6464,7 @@ macro_rules! expect_ne {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_3::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>(&raw mut gtest_ar, c"nullptr".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_4(&raw mut gtest_ar, c"nullptr".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6528,7 +6487,7 @@ macro_rules! expect_ne_2 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_3::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>(&raw mut gtest_ar, c"nullptr".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_4(&raw mut gtest_ar, c"nullptr".as_ptr(), c"p.Get()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6591,7 +6550,7 @@ macro_rules! expect_le_2 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"size + added".as_ptr(), c"v.capacity()".as_ptr(), $val1, $val2);
+            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"capacity".as_ptr(), c"src.capacity()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6599,7 +6558,7 @@ macro_rules! expect_le_2 {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 650, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 1375, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6631,7 +6590,7 @@ macro_rules! expect_le_3 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"size + added".as_ptr(), c"v.capacity()".as_ptr(), $val1, $val2);
+            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"src_size".as_ptr(), c"trg.capacity()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6639,7 +6598,7 @@ macro_rules! expect_le_3 {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 693, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 1378, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6671,7 +6630,7 @@ macro_rules! expect_le_4 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"size + added".as_ptr(), c"v.capacity()".as_ptr(), $val1, $val2);
+            crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize(&raw mut gtest_ar, c"capacity".as_ptr(), c"trg.capacity()".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6679,7 +6638,7 @@ macro_rules! expect_le_4 {
                     rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 608, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(), 1379, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
             }
@@ -6711,7 +6670,7 @@ macro_rules! assert_eq {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"expected".as_ptr(), c"TryCast<To>(value, &result)".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare(&raw mut gtest_ar, c"expected".as_ptr(), c"TryCast<To>(value, &result)".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6720,6 +6679,24 @@ macro_rules! assert_eq {
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
                     let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 33, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
+                }
+                return;
+            }
+        }
+    };
+    ($val1:expr, $val2:expr, $t:ty, $text:literal, $text_2:literal, $text_3:literal) => {
+        {
+            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<$t, _>(&raw mut gtest_ar, $text.as_ptr(), $text_2.as_ptr(), $val1, $val2);
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
+                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
+                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::FatalFailure, $text_3.as_ptr(), 56, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
                     crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
                 }
                 return;
@@ -6735,7 +6712,7 @@ macro_rules! assert_eq_2 {
     ($val1:expr, $val2:expr) => {
         {
             let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<bool, bool>(&raw mut gtest_ar, c"op.template Is<Head>()".as_ptr(), c"(std::is_same_v<Expected, Head>)".as_ptr(), $val1, $val2);
+            crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<_, bool>(&raw mut gtest_ar, c"op.template Is<Head>()".as_ptr(), c"(std::is_same_v<Expected, Head>)".as_ptr(), $val1, $val2);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6779,7 +6756,7 @@ impl ScopedTrace {
             this,
             file,
             line,
-            &mut rt::scoped(string::with_s(
+            &mut rt::scoped(string::with_value(
                 if !message.is_null() { message } else { c"(null)".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             ))
@@ -6872,11 +6849,15 @@ where
     FactoryImpl<Factory>: New<Factory>,
 {
     make_and_register_test_info(
-        &mut rt::scoped(string::with_s(test_suite_name, rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_value(test_suite_name, rt::zeroed!(allocator<i8>))).0,
         test_name,
         type_param,
         value_param,
-        &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(file, rt::zeroed!(allocator<i8>))).0, line)).0,
+        &mut rt::scoped(CodeLocation::new(
+            &mut rt::scoped(string::with_value(file, rt::zeroed!(allocator<i8>))).0,
+            line,
+        ))
+        .0,
         get_type_id_failure_test(),
         SuiteApiResolver::<FailureTest>::get_set_up_case_or_suite(file, line),
         SuiteApiResolver::<FailureTest>::get_tear_down_case_or_suite(file, line),
@@ -6918,9 +6899,9 @@ pub struct FactoryImplVtable<Factory> {
 }
 
 #[cfg(feature = "testing")]
-rt::forward!(FactoryImpl<InsertSyntheticTestCaseClosure> as New<InsertSyntheticTestCaseClosure>: new(f: *mut InsertSyntheticTestCaseClosure) -> Self = FactoryImpl::<InsertSyntheticTestCaseClosure>::new);
+rt::forward!(FactoryImpl<InsertSyntheticTestCaseClosure> as New<InsertSyntheticTestCaseClosure>: new(f: *mut InsertSyntheticTestCaseClosure) -> Self = Self::new);
 #[cfg(feature = "testing")]
-rt::forward!(FactoryImpl<CheckForInstantiationsClosure> as New<CheckForInstantiationsClosure>: new(f: *mut CheckForInstantiationsClosure) -> Self = FactoryImpl::<CheckForInstantiationsClosure>::new);
+rt::forward!(FactoryImpl<CheckForInstantiationsClosure> as New<CheckForInstantiationsClosure>: new(f: *mut CheckForInstantiationsClosure) -> Self = Self::new);
 
 #[cfg(feature = "testing")]
 #[inline]

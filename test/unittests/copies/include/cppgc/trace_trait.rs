@@ -282,21 +282,21 @@ impl TraceTraitBase<custom_spaces_unittest::CompactableGCed> {
 impl TraceTraitBase<CompactableHolder<10, 10>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder::<10, 10>::trace(self_ as *const CompactableHolder<10, 10>, visitor);
+        CompactableHolder::trace(self_ as *const CompactableHolder<10, 10>, visitor);
     }
 }
 
 impl TraceTraitBase<CompactableHolder<1, 1>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder::<1, 1>::trace(self_ as *const CompactableHolder<1, 1>, visitor);
+        CompactableHolder::trace(self_ as *const CompactableHolder<1, 1>, visitor);
     }
 }
 
 impl TraceTraitBase<CompactableHolder<3, 3>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        CompactableHolder::<3, 3>::trace(self_ as *const CompactableHolder<3, 3>, visitor);
+        CompactableHolder::trace(self_ as *const CompactableHolder<3, 3>, visitor);
     }
 }
 
@@ -671,24 +671,21 @@ impl TraceTraitBase<GCedExpectSweepingOnOwningThread> {
 impl TraceTraitBase<GCedHolder<ConcurrentlyTraceable>> {
     #[inline]
     pub unsafe fn trace_concurrently_traceable_g_ced_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder::<ConcurrentlyTraceable>::trace(self_ as *const GCedHolder<ConcurrentlyTraceable>, visitor);
+        GCedHolder::trace(self_ as *const GCedHolder<ConcurrentlyTraceable>, visitor);
     }
 }
 
 impl TraceTraitBase<GCedHolder<concurrent_marking_unittest::GCed>> {
     #[inline]
     pub unsafe fn trace_g_ced_g_ced_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder::<concurrent_marking_unittest::GCed>::trace(
-            self_ as *const GCedHolder<concurrent_marking_unittest::GCed>,
-            visitor,
-        );
+        GCedHolder::trace(self_ as *const GCedHolder<concurrent_marking_unittest::GCed>, visitor);
     }
 }
 
 impl TraceTraitBase<GCedHolder<GCedWithCallback>> {
     #[inline]
     pub unsafe fn trace_g_ced_with_callback_g_ced_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder::<GCedWithCallback>::trace(self_ as *const GCedHolder<GCedWithCallback>, visitor);
+        GCedHolder::trace(self_ as *const GCedHolder<GCedWithCallback>, visitor);
     }
 }
 
@@ -702,7 +699,7 @@ impl TraceTraitBase<GCedHolder<Mixin>> {
 impl TraceTraitBase<GCedHolder<NotConcurrentlyTraceable>> {
     #[inline]
     pub unsafe fn trace_not_concurrently_traceable_g_ced_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedHolder::<NotConcurrentlyTraceable>::trace(self_ as *const GCedHolder<NotConcurrentlyTraceable>, visitor);
+        GCedHolder::trace(self_ as *const GCedHolder<NotConcurrentlyTraceable>, visitor);
     }
 }
 
@@ -807,14 +804,14 @@ impl TraceTraitBase<GCedWithInConstructionCallbackWithMember> {
 impl TraceTraitBase<GCedWithInlinedArray<Large>> {
     #[inline]
     pub unsafe fn trace_large_g_ced_with_inlined_array(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray::<Large>::trace(self_ as *const GCedWithInlinedArray<Large>, visitor);
+        GCedWithInlinedArray::trace(self_ as *const GCedWithInlinedArray<Large>, visitor);
     }
 }
 
 impl TraceTraitBase<GCedWithInlinedArray<Small>> {
     #[inline]
     pub unsafe fn trace_small_g_ced_with_inlined_array(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray::<Small>::trace(self_ as *const GCedWithInlinedArray<Small>, visitor);
+        GCedWithInlinedArray::trace(self_ as *const GCedWithInlinedArray<Small>, visitor);
     }
 }
 
@@ -980,7 +977,7 @@ impl TraceTraitBase<sweeper_unittest::Holder> {
 impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
     #[inline]
     pub unsafe fn trace_in_construction_with_young_ref_major(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InConstructionWithYoungRef::<{ GCType::Major as i32 }>::trace(
+        InConstructionWithYoungRef::trace(
             self_ as *const InConstructionWithYoungRef<{ GCType::Major as i32 }>,
             visitor,
         );
@@ -990,7 +987,7 @@ impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
 impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
     #[inline]
     pub unsafe fn trace_in_construction_with_young_ref_minor(visitor: *mut Visitor, self_: *const rt::c_void) {
-        InConstructionWithYoungRef::<{ GCType::Minor as i32 }>::trace(
+        InConstructionWithYoungRef::trace(
             self_ as *const InConstructionWithYoungRef<{ GCType::Minor as i32 }>,
             visitor,
         );

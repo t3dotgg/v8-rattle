@@ -4,6 +4,7 @@
 //
 // From src/compiler/load-elimination.cc, src/compiler/load-elimination.h
 
+use std::ptr;
 use crate::imports::cout;
 use crate::include::v8_maybe::New;
 use crate::lib::tree;
@@ -20,19 +21,19 @@ use crate::lib::optional::optional;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::queue::queue;
 use crate::lib::set::SetNodeZoneAllocator;
-use crate::lib::tree::{TreeConstIteratorNodeValueType, TreeNodeFieldInfo_2, TreeNodeMapRefZoneCompactSet, __tree_node};
+use crate::lib::tree::__tree_node;
 use crate::lib::utility::{__lazy_synth_three_way_comparator_2, make_pair, make_pair_4, pair};
-use crate::src::base::flags::bitand;
+use crate::src::base::flags::bitand_3;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{
     MachineRepresentation, element_size_in_bytes, is_any_tagged, machine_repr_to_string,
 };
-use crate::src::common::globals::{HeapObjectReferenceType, TAGGED_SIZE};
+use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{MapRef, ObjectRef, OptionalMapRef, ne};
+use crate::src::compiler::heap_refs::{MapRef, ObjectData, ObjectRef, OptionalMapRef, ZoneCompactSetTraitsMapRef, ne};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::machine_graph::MachineGraph;
@@ -59,16 +60,17 @@ use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::is_simple_map_change_transition;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Brief, print_brief};
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::utils::utils::print_f;
+use crate::src::utils::utils::printf;
 use crate::src::zone::zone_compact_set;
 use crate::src::zone::zone::{Construct, ConstructCopy, ConstructWithZone, Zone};
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use crate::src::zone::zone_containers::{NodeDeque, NodeSet, ZoneMap, ZoneMapMapRefZoneCompactSet, ZoneQueue, ZoneVector};
 use rt::offset_of;
+#[cfg(feature = "dchecks")]
+use crate::{src::copies::base::macros::is_aligned_i32_i32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -101,9 +103,9 @@ impl AbstractElementsElement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            object: std::ptr::null_mut::<Node>(),
-            index: std::ptr::null_mut::<Node>(),
-            value: std::ptr::null_mut::<Node>(),
+            object: ptr::null_mut(),
+            index: ptr::null_mut(),
+            value: ptr::null_mut(),
             representation: MachineRepresentation::None,
         }
     }
@@ -161,7 +163,7 @@ impl AbstractElements {
         representation: MachineRepresentation,
         zone: *mut Zone,
     ) -> *const Self {
-        let that = Zone::make_with_args::<Self>(zone, this);
+        let that = Zone::make_with_args(zone, this);
         *(&raw mut (*that).elements as *mut AbstractElementsElement).add((*that).next_index) =
             AbstractElementsElement::with_object(object, index, value, representation);
         (*that).next_index = (*that).next_index.wrapping_add(1) % arraysize!((*this).elements);
@@ -182,9 +184,9 @@ impl LoadEliminationFieldInfo {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            value: std::ptr::null_mut::<Node>(),
+            value: ptr::null_mut(),
             representation: MachineRepresentation::None,
-            name: MaybeHandle::<Name>::new(),
+            name: MaybeHandle::new(),
             const_field_info: ConstFieldInfo::new(),
         }
     }
@@ -222,10 +224,7 @@ pub struct AbstractField {
 impl AbstractField {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneMap::<*mut Node, LoadEliminationFieldInfo, less<*mut Node>>::construct(
-            &raw mut (*this).info_for_node,
-            zone,
-        );
+        ZoneMap::construct(&raw mut (*this).info_for_node, zone);
     }
 
     #[inline]
@@ -235,14 +234,13 @@ impl AbstractField {
         mut info: LoadEliminationFieldInfo,
         zone: *mut Zone,
     ) {
-        ZoneMap::<*mut Node, LoadEliminationFieldInfo, less<*mut Node>>::construct(
-            &raw mut (*this).info_for_node,
-            zone,
-        );
-        MapFieldInfo_2::insert::<LoadEliminationFieldInfo, pair<*mut Node, LoadEliminationFieldInfo>>(
-            &raw mut (*this).info_for_node.base,
-            &mut make_pair_4::<*mut Node, LoadEliminationFieldInfo>(object, &raw mut info),
-        );
+        ZoneMap::construct(&raw mut (*this).info_for_node, zone);
+        MapFieldInfo_2::insert::<
+            pair<*mut Node, LoadEliminationFieldInfo>,
+            MapValueCompareFieldInfoVoid_2,
+            LazySynthThreeWayComparatorFieldInfo_2,
+            (),
+        >(&raw mut (*this).info_for_node.base, &mut make_pair_4(object, &raw mut info));
     }
 
     #[inline]
@@ -253,7 +251,7 @@ impl AbstractField {
         zone: *mut Zone,
         current_field_count: i32,
     ) -> *const Self {
-        let that = Zone::make_3::<Self>(zone, this);
+        let that = Zone::make_3(zone, this);
         if (current_field_count >= LoadElimination::MAX_TRACKED_FIELDS
             && MapFieldInfo_2::size(&raw const (*that).info_for_node.base) > 0)
             || MapFieldInfo_2::size(&raw const (*that).info_for_node.base) >= LoadElimination::MAX_TRACKED_OBJECTS
@@ -264,14 +262,14 @@ impl AbstractField {
                 &raw mut (*that).info_for_node.base,
                 MapFieldInfo_2::begin_mut(&raw mut (*that).info_for_node.base),
             );
-            if V8_FLAGS.trace_turbo_bailouts.to_bool() {
+            if V8_FLAGS.trace_turbo_bailouts.to_value() {
                 print_str(
                     cout.p(),
                     c"Bailing out in Load Elimination because of kMaxTrackedFields or kMaxTrackedObjects\n".as_ptr(),
                 );
             }
         }
-        *MapFieldInfo_2::index_copy(&raw mut (*that).info_for_node.base, &raw const object) = info;
+        *MapFieldInfo_2::index_copy_node(&raw mut (*that).info_for_node.base, &raw const object) = info;
         that
     }
 
@@ -288,7 +286,7 @@ impl AbstractField {
         let copy = Zone::make_zone::<Self>(zone, zone);
         let mut begin = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
         let end = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
                 let mut this_it = *MapConstIteratorFieldInfo_2::deref(&raw const begin);
                 let this_object = this_it.first;
@@ -300,17 +298,18 @@ impl AbstractField {
                     MapValueCompareFieldInfoVoid_2,
                     LazySynthThreeWayComparatorFieldInfo_2,
                 >(&raw const (*that).info_for_node.base, &raw const this_object);
-                if ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(
-                    that_it,
-                    MapFieldInfo_2::end(&raw const (*that).info_for_node.base),
-                ) && LoadEliminationFieldInfo::eq(
-                    &raw const (*MapConstIteratorFieldInfo_2::arrow(&raw const that_it)).second,
-                    &raw const this_second,
-                ) {
-                    MapFieldInfo_2::insert::<LoadEliminationFieldInfo, *mut pair<*mut Node, LoadEliminationFieldInfo>>(
-                        &raw mut (*copy).info_for_node.base,
-                        &raw mut this_it,
-                    );
+                if ne_tree_const_iterator(that_it, MapFieldInfo_2::end(&raw const (*that).info_for_node.base))
+                    && LoadEliminationFieldInfo::eq(
+                        &raw const (*MapConstIteratorFieldInfo_2::arrow(&raw const that_it)).second,
+                        &raw const this_second,
+                    )
+                {
+                    MapFieldInfo_2::insert::<
+                        *mut pair<*mut Node, LoadEliminationFieldInfo>,
+                        MapValueCompareFieldInfoVoid_2,
+                        LazySynthThreeWayComparatorFieldInfo_2,
+                        (),
+                    >(&raw mut (*copy).info_for_node.base, &raw mut this_it);
                     *count = (*count).wrapping_add(1);
                 }
             }
@@ -334,11 +333,7 @@ pub struct AbstractMaps {
 impl AbstractMaps {
     #[inline]
     pub unsafe fn equals(this: *const Self, that: *const Self) -> bool {
-        this == that
-            || eq_map::<MapMapRefZoneCompactSet, *mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(
-                &raw const (*this).info_for_node.base,
-                &raw const (*that).info_for_node.base,
-            )
+        this == that || eq_map(&raw const (*this).info_for_node.base, &raw const (*that).info_for_node.base)
     }
 }
 
@@ -370,8 +365,10 @@ impl IndexRange {
     #[inline]
     pub unsafe fn with_begin(begin: i32, size: i32) -> Self {
         let mut this = Self { begin, end: begin.wrapping_add(size) };
+        rt::dcheck!(0 <= begin);
+        rt::dcheck!(1 <= size);
         if this.end > LoadElimination::MAX_TRACKED_FIELDS_PER_OBJECT as i32 {
-            if V8_FLAGS.trace_turbo_bailouts.to_bool() {
+            if V8_FLAGS.trace_turbo_bailouts.to_value() {
                 print_str(
                     cout.p(),
                     c"Bailing out in Load Elimination because of kMaxTrackedFieldsPerObject\n".as_ptr(),
@@ -428,14 +425,10 @@ pub struct AbstractStateForEffectNodes {
 
 impl AbstractStateForEffectNodes {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { info_for_node: ZoneVector::<*const LoadEliminationAbstractState>::new(zone) }
-    }
+    pub unsafe fn new(zone: *mut Zone) -> Self { Self { info_for_node: ZoneVector::new(zone) } }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone {
-        ZoneVector::<*const LoadEliminationAbstractState>::zone(&raw const (*this).info_for_node)
-    }
+    pub unsafe fn zone(this: *const Self) -> *mut Zone { ZoneVector::zone(&raw const (*this).info_for_node) }
 }
 
 impl LoadElimination {
@@ -468,10 +461,7 @@ impl LoadElimination {
 impl AbstractField {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        ZoneMap::<*mut Node, LoadEliminationFieldInfo, less<*mut Node>>::construct_copy(
-            &raw mut (*this).info_for_node,
-            &raw const (*other).info_for_node,
-        );
+        ZoneMap::construct_copy(&raw mut (*this).info_for_node, &raw const (*other).info_for_node);
     }
 }
 
@@ -493,10 +483,10 @@ impl AbstractMaps {
 impl LoadEliminationAbstractState {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).elements = std::ptr::null::<AbstractElements>();
-        (*this).fields = array::<*const AbstractField, 32> { __elems: [std::ptr::null::<AbstractField>(); 32] };
-        (*this).const_fields = array::<*const AbstractField, 32> { __elems: [std::ptr::null::<AbstractField>(); 32] };
-        (*this).maps = std::ptr::null::<AbstractMaps>();
+        (*this).elements = ptr::null();
+        (*this).fields = array::<*const AbstractField, 32> { __elems: [ptr::null(); 32] };
+        (*this).const_fields = array::<*const AbstractField, 32> { __elems: [ptr::null(); 32] };
+        (*this).maps = ptr::null();
         (*this).const_fields_count = 0;
         (*this).fields_count = 0;
     }
@@ -535,7 +525,7 @@ impl rt::Destroy for LoadElimination {
 
 pub static LOAD_ELIMINATION_VTABLE: rt::Const<(rt::VTable<LoadEliminationVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: LoadEliminationVtable {
         destroy: LoadElimination::destroy,
         delete: |p0| unsafe {
@@ -597,35 +587,35 @@ pub unsafe fn must_alias(a: *mut Node, b: *mut Node) -> bool { resolve_renames(a
 
 impl LoadElimination {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if V8_FLAGS.trace_turbo_load_elimination.to_bool() {
+        if V8_FLAGS.trace_turbo_load_elimination.to_value() {
             if Operator::effect_input_count(Node::op(node)) > 0 {
-                print_f(c" visit #%d:%s".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
+                printf(c" visit #%d:%s".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
                 if Operator::value_input_count(Node::op(node)) > 0 {
-                    print_f(c"(".as_ptr(), rt::va!());
+                    printf(c"(".as_ptr(), rt::va!());
                     let mut i: i32 = 0;
                     while i < Operator::value_input_count(Node::op(node)) {
                         if i > 0 {
-                            print_f(c", ".as_ptr(), rt::va!());
+                            printf(c", ".as_ptr(), rt::va!());
                         }
                         let value = NodeProperties::get_value_input(node, i);
-                        print_f(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
+                        printf(c"#%d:%s".as_ptr(), rt::va!(Node::id(value), Operator::mnemonic(Node::op(value))));
                         i += 1;
                     }
-                    print_f(c")".as_ptr(), rt::va!());
+                    printf(c")".as_ptr(), rt::va!());
                 }
-                print_f(c"\n".as_ptr(), rt::va!());
+                printf(c"\n".as_ptr(), rt::va!());
                 let mut i: i32 = 0;
                 while i < Operator::effect_input_count(Node::op(node)) {
                     let effect = NodeProperties::get_effect_input(node, i);
                     let state = AbstractStateForEffectNodes::get(&raw const (*this).node_states, effect);
                     if !state.is_null() {
-                        print_f(
+                        printf(
                             c"  state[%i]: #%d:%s\n".as_ptr(),
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
                         LoadEliminationAbstractState::print(state);
                     } else {
-                        print_f(
+                        printf(
                             c"  no state[%i]: #%d:%s\n".as_ptr(),
                             rt::va!(i, Node::id(effect), Operator::mnemonic(Node::op(effect))),
                         );
@@ -679,6 +669,8 @@ impl AbstractElements {
             if element.object.is_null() {
                 continue;
             }
+            rt::dcheck!(!element.index.is_null());
+            rt::dcheck!(!element.value.is_null());
             if must_alias(object, element.object)
                 && must_alias(index, element.index)
                 && is_compatible(representation, element.representation)
@@ -686,7 +678,7 @@ impl AbstractElements {
                 return element.value;
             }
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     pub unsafe fn kill(this: *const Self, object: *mut Node, index: *mut Node, zone: *mut Zone) -> *const Self {
@@ -700,6 +692,8 @@ impl AbstractElements {
                     if element2.object.is_null() {
                         continue;
                     }
+                    rt::dcheck!(!element2.index.is_null());
+                    rt::dcheck!(!element2.value.is_null());
                     if !may_alias(object, element2.object)
                         || !Type::maybe(&NodeProperties::get_type(index), NodeProperties::get_type(element2.index))
                     {
@@ -790,7 +784,7 @@ impl AbstractElements {
     pub unsafe fn print(this: *const Self) {
         for element in rt::each_in(&raw const (*this).elements) {
             if !(*element).object.is_null() {
-                print_f(
+                printf(
                     c"    #%d:%s @ #%d:%s -> #%d:%s\n".as_ptr(),
                     rt::va!(
                         Node::id((*element).object),
@@ -810,7 +804,7 @@ impl AbstractField {
     pub unsafe fn lookup(this: *const Self, object: *mut Node) -> *const LoadEliminationFieldInfo {
         let mut begin = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
         let end = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
                 let pair = MapConstIteratorFieldInfo_2::deref(&raw const begin);
                 if Node::is_dead((*pair).first) {
@@ -822,7 +816,7 @@ impl AbstractField {
             }
             MapConstIteratorFieldInfo_2::inc(&raw mut begin);
         }
-        std::ptr::null::<LoadEliminationFieldInfo>()
+        ptr::null()
     }
 }
 
@@ -863,7 +857,7 @@ impl AbstractField {
     pub unsafe fn kill_const(this: *const Self, object: *mut Node, zone: *mut Zone) -> *const Self {
         let mut begin = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
         let end = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
                 let info1 = *MapConstIteratorFieldInfo_2::deref(&raw const begin);
                 if Node::is_dead(info1.first) {
@@ -878,14 +872,14 @@ impl AbstractField {
                     let that = Zone::make_zone::<Self>(zone, zone);
                     let mut begin_2 = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
                     let end_2 = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-                    while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(
-                        begin_2, end_2,
-                    ) {
+                    while ne_tree_const_iterator(begin_2, end_2) {
                         let mut info2 = *MapConstIteratorFieldInfo_2::deref(&raw const begin_2);
                         if !must_alias(object, info2.first) {
                             MapFieldInfo_2::insert::<
-                                LoadEliminationFieldInfo,
                                 *mut pair<*mut Node, LoadEliminationFieldInfo>,
+                                MapValueCompareFieldInfoVoid_2,
+                                LazySynthThreeWayComparatorFieldInfo_2,
+                                (),
                             >(&raw mut (*that).info_for_node.base, &raw mut info2);
                         }
                         MapConstIteratorFieldInfo_2::inc(&raw mut begin_2);
@@ -906,7 +900,7 @@ impl AbstractField {
     ) -> *const Self {
         let mut begin = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
         let end = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             'next: {
                 let info1 = *MapConstIteratorFieldInfo_2::deref(&raw const begin);
                 if Node::is_dead(info1.first) {
@@ -916,16 +910,16 @@ impl AbstractField {
                     let that = Zone::make_zone::<Self>(zone, zone);
                     let mut begin_2 = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
                     let end_2 = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-                    while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(
-                        begin_2, end_2,
-                    ) {
+                    while ne_tree_const_iterator(begin_2, end_2) {
                         let mut info2 = *MapConstIteratorFieldInfo_2::deref(&raw const begin_2);
                         if !AliasStateInfo::may_alias(alias_info, info2.first)
                             || !may_alias_name(name, info2.second.name)
                         {
                             MapFieldInfo_2::insert::<
-                                LoadEliminationFieldInfo,
                                 *mut pair<*mut Node, LoadEliminationFieldInfo>,
+                                MapValueCompareFieldInfoVoid_2,
+                                LazySynthThreeWayComparatorFieldInfo_2,
+                                (),
                             >(&raw mut (*that).info_for_node.base, &raw mut info2);
                         }
                         MapConstIteratorFieldInfo_2::inc(&raw mut begin_2);
@@ -941,9 +935,9 @@ impl AbstractField {
     pub unsafe fn print(this: *const Self) {
         let mut begin = MapFieldInfo_2::begin(&raw const (*this).info_for_node.base);
         let end = MapFieldInfo_2::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, LoadEliminationFieldInfo, TreeNodeFieldInfo_2>(begin, end) {
+        while ne_tree_const_iterator(begin, end) {
             let pair = *MapConstIteratorFieldInfo_2::deref(&raw const begin);
-            print_f(
+            printf(
                 c"    #%d:%s -> #%d:%s [repr=%s]\n".as_ptr(),
                 rt::va!(
                     Node::id(pair.first),
@@ -975,10 +969,10 @@ impl AbstractMaps {
     ) {
         ZoneMapMapRefZoneCompactSet::construct(&raw mut (*this).info_for_node, zone);
         object = resolve_renames(object);
-        MapMapRefZoneCompactSet::insert::<ZoneCompactSet<MapRef>, pair<*mut Node, ZoneCompactSet<MapRef>>>(
-            &raw mut (*this).info_for_node.base,
-            &mut make_pair::<*mut Node, ZoneCompactSet<MapRef>>(object, maps),
-        );
+        MapMapRefZoneCompactSet::insert_pair::<
+            MapValueCompareMapRefZoneCompactSetVoid,
+            LazySynthThreeWayComparatorMapRefZoneCompactSet,
+        >(&raw mut (*this).info_for_node.base, &mut make_pair(object, maps));
     }
 
     pub unsafe fn lookup(this: *const Self, object: *mut Node, object_maps: *mut ZoneCompactSet<MapRef>) -> bool {
@@ -986,40 +980,32 @@ impl AbstractMaps {
             MapValueCompareMapRefZoneCompactSetVoid,
             LazySynthThreeWayComparatorMapRefZoneCompactSet,
         >(&raw const (*this).info_for_node.base, &resolve_renames(object));
-        if eq_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(
-            it,
-            MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base),
-        ) {
+        if eq_tree_const_iterator(it, MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base)) {
             return false;
         }
-        *object_maps = (*__map_const_iterator::<TreeConstIteratorNodeValueType>::arrow(&raw const it)).second;
+        *object_maps = (*__map_const_iterator::arrow(&raw const it)).second;
         true
     }
 
     pub unsafe fn kill(this: *const Self, alias_info: *const AliasStateInfo, zone: *mut Zone) -> *const Self {
         let mut begin = MapMapRefZoneCompactSet::begin(&raw const (*this).info_for_node.base);
         let end = MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(begin, end) {
-            let info1 = *__map_const_iterator::<TreeConstIteratorNodeValueType>::deref(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let info1 = *__map_const_iterator::deref(&raw const begin);
             if AliasStateInfo::may_alias(alias_info, info1.first) {
                 let that = Zone::make_zone::<Self>(zone, zone);
                 let mut begin_2 = MapMapRefZoneCompactSet::begin(&raw const (*this).info_for_node.base);
                 let end_2 = MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base);
-                while ne_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(
-                    begin_2, end_2,
-                ) {
-                    let mut info2 = *__map_const_iterator::<TreeConstIteratorNodeValueType>::deref(&raw const begin_2);
+                while ne_tree_const_iterator(begin_2, end_2) {
+                    let mut info2 = *__map_const_iterator::deref(&raw const begin_2);
                     if !AliasStateInfo::may_alias(alias_info, info2.first) {
-                        MapMapRefZoneCompactSet::insert::<
-                            ZoneCompactSet<MapRef>,
-                            *mut pair<*mut Node, ZoneCompactSet<MapRef>>,
-                        >(&raw mut (*that).info_for_node.base, &raw mut info2);
+                        MapMapRefZoneCompactSet::insert_node(&raw mut (*that).info_for_node.base, &raw mut info2);
                     }
-                    __map_const_iterator::<TreeConstIteratorNodeValueType>::inc(&raw mut begin_2);
+                    __map_const_iterator::inc(&raw mut begin_2);
                 }
                 return that;
             }
-            __map_const_iterator::<TreeConstIteratorNodeValueType>::inc(&raw mut begin);
+            __map_const_iterator::inc(&raw mut begin);
         }
         this
     }
@@ -1031,27 +1017,20 @@ impl AbstractMaps {
         let copy = Zone::make_zone::<Self>(zone, zone);
         let mut begin = MapMapRefZoneCompactSet::begin(&raw const (*this).info_for_node.base);
         let end = MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(begin, end) {
-            let mut this_it = *__map_const_iterator::<TreeConstIteratorNodeValueType>::deref(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let mut this_it = *__map_const_iterator::deref(&raw const begin);
             let this_object = this_it.first;
             let this_maps = this_it.second;
             let that_it = MapMapRefZoneCompactSet::find::<
                 MapValueCompareMapRefZoneCompactSetVoid,
                 LazySynthThreeWayComparatorMapRefZoneCompactSet,
             >(&raw const (*that).info_for_node.base, &raw const this_object);
-            if ne_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(
-                that_it,
-                MapMapRefZoneCompactSet::end(&raw const (*that).info_for_node.base),
-            ) && zone_compact_set::eq(
-                (*__map_const_iterator::<TreeConstIteratorNodeValueType>::arrow(&raw const that_it)).second,
-                this_maps,
-            ) {
-                MapMapRefZoneCompactSet::insert::<ZoneCompactSet<MapRef>, *mut pair<*mut Node, ZoneCompactSet<MapRef>>>(
-                    &raw mut (*copy).info_for_node.base,
-                    &raw mut this_it,
-                );
+            if ne_tree_const_iterator(that_it, MapMapRefZoneCompactSet::end(&raw const (*that).info_for_node.base))
+                && zone_compact_set::eq((*__map_const_iterator::arrow(&raw const that_it)).second, this_maps)
+            {
+                MapMapRefZoneCompactSet::insert_node(&raw mut (*copy).info_for_node.base, &raw mut this_it);
             }
-            __map_const_iterator::<TreeConstIteratorNodeValueType>::inc(&raw mut begin);
+            __map_const_iterator::inc(&raw mut begin);
         }
         copy
     }
@@ -1062,7 +1041,7 @@ impl AbstractMaps {
         maps: ZoneCompactSet<MapRef>,
         zone: *mut Zone,
     ) -> *const Self {
-        let that = Zone::make_3::<Self>(zone, this);
+        let that = Zone::make_3(zone, this);
         if MapMapRefZoneCompactSet::size(&raw const (*that).info_for_node.base) >= LoadElimination::MAX_TRACKED_OBJECTS
         {
             // We are tracking too many objects, which leads to bad performance.
@@ -1071,12 +1050,12 @@ impl AbstractMaps {
                 &raw mut (*that).info_for_node.base,
                 MapMapRefZoneCompactSet::begin_mut(&raw mut (*that).info_for_node.base),
             );
-            if V8_FLAGS.trace_turbo_bailouts.to_bool() {
+            if V8_FLAGS.trace_turbo_bailouts.to_value() {
                 print_str(cout.p(), c"Bailing out in Load Elimination because of kMaxTrackedObjects\n".as_ptr());
             }
         }
         object = resolve_renames(object);
-        *MapMapRefZoneCompactSet::index_copy(&raw mut (*that).info_for_node.base, &raw const object) = maps;
+        *MapMapRefZoneCompactSet::index_copy_node(&raw mut (*that).info_for_node.base, &raw const object) = maps;
         that
     }
 
@@ -1084,8 +1063,8 @@ impl AbstractMaps {
         rt::object!(os = StdoutStream::construct());
         let mut begin = MapMapRefZoneCompactSet::begin(&raw const (*this).info_for_node.base);
         let end = MapMapRefZoneCompactSet::end(&raw const (*this).info_for_node.base);
-        while ne_tree_const_iterator::<*mut Node, ZoneCompactSet<MapRef>, TreeNodeMapRefZoneCompactSet>(begin, end) {
-            let pair = *__map_const_iterator::<TreeConstIteratorNodeValueType>::deref(&raw const begin);
+        while ne_tree_const_iterator(begin, end) {
+            let pair = *__map_const_iterator::deref(&raw const begin);
             ostream::shl(
                 print_str(
                     print_str(
@@ -1102,15 +1081,13 @@ impl AbstractMaps {
                 ostream::shl(
                     print_brief(
                         print_str(os as *mut ostream, c"     - ".as_ptr()),
-                        &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
-                            MapRef::object(&(*maps).index(i)).deref().base.base,
-                        ),
+                        &Brief::new(MapRef::object(&(*maps).index(i)).deref().base.base),
                     ),
                     Some(endl),
                 );
                 i += 1;
             }
-            __map_const_iterator::<TreeConstIteratorNodeValueType>::inc(&raw mut begin);
+            __map_const_iterator::inc(&raw mut begin);
         }
     }
 }
@@ -1122,9 +1099,9 @@ impl LoadEliminationAbstractState {
         that_fields: *const array<*const AbstractField, 32>,
     ) -> bool {
         let mut i: usize = 0;
-        while i < array::<*const AbstractField, 32>::size_2(this_fields) {
-            let this_field = *array::<*const AbstractField, 32>::index(this_fields, i);
-            let that_field = *array::<*const AbstractField, 32>::index(that_fields, i);
+        while i < array::size_2(this_fields) {
+            let this_field = *array::index(this_fields, i);
+            let that_field = *array::index(that_fields, i);
             if !this_field.is_null() {
                 if that_field.is_null() || !AbstractField::equals(that_field, this_field) {
                     return false;
@@ -1167,18 +1144,18 @@ impl LoadEliminationAbstractState {
         zone: *mut Zone,
     ) {
         let mut i: usize = 0;
-        while i < array::<*const AbstractField, 32>::size_2(this_fields) {
-            let this_field = array::<*const AbstractField, 32>::index_mut(this_fields, i);
+        while i < array::size_2(this_fields) {
+            let this_field = array::index_mut(this_fields, i);
             if !(*this_field).is_null() {
-                if !(*array::<*const AbstractField, 32>::index(that_fields, i)).is_null() {
+                if !(*array::index(that_fields, i)).is_null() {
                     *this_field = AbstractField::merge(
                         *this_field,
-                        *array::<*const AbstractField, 32>::index(that_fields, i),
+                        *array::index(that_fields, i),
                         zone,
                         &raw mut (*this).fields_count,
                     );
                 } else {
-                    *this_field = std::ptr::null::<AbstractField>();
+                    *this_field = ptr::null();
                 }
             }
             i += 1;
@@ -1191,7 +1168,7 @@ impl LoadEliminationAbstractState {
             (*this).elements = if !(*that).elements.is_null() {
                 AbstractElements::merge((*that).elements, (*this).elements, zone)
             } else {
-                std::ptr::null::<AbstractElements>()
+                ptr::null()
             };
         }
         // Merge the information we have about the fields.
@@ -1204,7 +1181,7 @@ impl LoadEliminationAbstractState {
             (*this).maps = if !(*that).maps.is_null() {
                 AbstractMaps::merge((*that).maps, (*this).maps, zone)
             } else {
-                std::ptr::null::<AbstractMaps>()
+                ptr::null()
             };
         }
     }
@@ -1219,7 +1196,7 @@ impl LoadEliminationAbstractState {
         maps: ZoneCompactSet<MapRef>,
         zone: *mut Zone,
     ) -> *const Self {
-        let that = Zone::make_with_args::<Self>(zone, this);
+        let that = Zone::make_with_args(zone, this);
         if !(*that).maps.is_null() {
             (*that).maps = AbstractMaps::extend((*that).maps, object, maps, zone);
         } else {
@@ -1232,7 +1209,7 @@ impl LoadEliminationAbstractState {
         if !(*this).maps.is_null() {
             let that_maps = AbstractMaps::kill((*this).maps, alias_info, zone);
             if (*this).maps != that_maps {
-                let that = Zone::make_with_args::<Self>(zone, this);
+                let that = Zone::make_with_args(zone, this);
                 (*that).maps = that_maps;
                 return that;
             }
@@ -1254,7 +1231,7 @@ impl LoadEliminationAbstractState {
         if !(*this).elements.is_null() {
             return AbstractElements::lookup((*this).elements, object, index, representation);
         }
-        std::ptr::null_mut::<Node>()
+        ptr::null_mut()
     }
 
     pub unsafe fn add_element(
@@ -1265,7 +1242,7 @@ impl LoadEliminationAbstractState {
         representation: MachineRepresentation,
         zone: *mut Zone,
     ) -> *const Self {
-        let that = Zone::make_with_args::<Self>(zone, this);
+        let that = Zone::make_with_args(zone, this);
         if !(*that).elements.is_null() {
             (*that).elements = AbstractElements::extend((*that).elements, object, index, value, representation, zone);
         } else {
@@ -1278,7 +1255,7 @@ impl LoadEliminationAbstractState {
         if !(*this).elements.is_null() {
             let that_elements = AbstractElements::kill((*this).elements, object, index, zone);
             if (*this).elements != that_elements {
-                let that = Zone::make_with_args::<Self>(zone, this);
+                let that = Zone::make_with_args(zone, this);
                 (*that).elements = that_elements;
                 return that;
             }
@@ -1293,7 +1270,7 @@ impl LoadEliminationAbstractState {
         info: LoadEliminationFieldInfo,
         zone: *mut Zone,
     ) -> *const Self {
-        let that = Zone::make_with_args::<Self>(zone, this);
+        let that = Zone::make_with_args(zone, this);
         let is_const = info.const_field_info.is_const();
         let fields: *mut array<*const AbstractField, 32> =
             if is_const { &raw mut (*that).const_fields } else { &raw mut (*that).fields };
@@ -1301,26 +1278,23 @@ impl LoadEliminationAbstractState {
         let end = IndexRange::end(&raw mut index_range);
         while IndexRangeIterator::ne(&raw mut begin, end) {
             let index = IndexRangeIterator::deref(&raw mut begin);
-            let count_before: i32 =
-                if !(*array::<*const AbstractField, 32>::index_mut(fields, index as usize)).is_null() {
-                    AbstractField::count(*array::<*const AbstractField, 32>::index_mut(fields, index as usize))
-                } else {
-                    0
-                };
-            if !(*array::<*const AbstractField, 32>::index_mut(fields, index as usize)).is_null() {
-                *array::<*const AbstractField, 32>::index_mut(fields, index as usize) = AbstractField::extend(
-                    *array::<*const AbstractField, 32>::index_mut(fields, index as usize),
+            let count_before: i32 = if !(*array::index_mut(fields, index as usize)).is_null() {
+                AbstractField::count(*array::index_mut(fields, index as usize))
+            } else {
+                0
+            };
+            if !(*array::index_mut(fields, index as usize)).is_null() {
+                *array::index_mut(fields, index as usize) = AbstractField::extend(
+                    *array::index_mut(fields, index as usize),
                     object,
                     info,
                     zone,
                     (*that).fields_count,
                 );
             } else {
-                *array::<*const AbstractField, 32>::index_mut(fields, index as usize) =
-                    Zone::make_abstract_field(zone, object, info, zone);
+                *array::index_mut(fields, index as usize) = Zone::make_abstract_field(zone, object, info, zone);
             }
-            let added = AbstractField::count(*array::<*const AbstractField, 32>::index_mut(fields, index as usize))
-                .wrapping_sub(count_before);
+            let added = AbstractField::count(*array::index_mut(fields, index as usize)).wrapping_sub(count_before);
             if is_const {
                 (*that).const_fields_count = (*that).const_fields_count.wrapping_add(added);
             }
@@ -1336,30 +1310,24 @@ impl LoadEliminationAbstractState {
         mut index_range: IndexRange,
         zone: *mut Zone,
     ) -> *const Self {
-        let mut that: *mut Self = std::ptr::null_mut::<Self>();
+        let mut that: *mut Self = ptr::null_mut();
         let mut begin = IndexRange::begin(&raw mut index_range);
         let end = IndexRange::end(&raw mut index_range);
         while IndexRangeIterator::ne(&raw mut begin, end) {
             let index = IndexRangeIterator::deref(&raw mut begin);
-            let mut this_field =
-                *array::<*const AbstractField, 32>::index(&raw const (*this).const_fields, index as usize);
+            let mut this_field = *array::index(&raw const (*this).const_fields, index as usize);
             if !this_field.is_null() {
                 this_field = AbstractField::kill_const(this_field, object, zone);
-                if *array::<*const AbstractField, 32>::index(&raw const (*this).const_fields, index as usize)
-                    != this_field
-                {
+                if *array::index(&raw const (*this).const_fields, index as usize) != this_field {
                     if that.is_null() {
-                        that = Zone::make_with_args::<Self>(zone, this);
+                        that = Zone::make_with_args(zone, this);
                     }
-                    *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).const_fields, index as usize) =
-                        this_field;
-                    let removed = AbstractField::count(*array::<*const AbstractField, 32>::index(
-                        &raw const (*this).const_fields,
-                        index as usize,
-                    ))
-                    .wrapping_sub(AbstractField::count(
-                        *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).const_fields, index as usize),
-                    ));
+                    *array::index_mut(&raw mut (*that).const_fields, index as usize) = this_field;
+                    let removed = AbstractField::count(*array::index(&raw const (*this).const_fields, index as usize))
+                        .wrapping_sub(AbstractField::count(*array::index_mut(
+                            &raw mut (*that).const_fields,
+                            index as usize,
+                        )));
                     (*that).const_fields_count = (*that).const_fields_count.wrapping_sub(removed);
                     (*that).fields_count = (*that).fields_count.wrapping_sub(removed);
                 }
@@ -1387,26 +1355,21 @@ impl LoadEliminationAbstractState {
         name: MaybeHandle<Name>,
         zone: *mut Zone,
     ) -> *const Self {
-        let mut that: *mut Self = std::ptr::null_mut::<Self>();
+        let mut that: *mut Self = ptr::null_mut();
         let mut begin = IndexRange::begin(&raw mut index_range);
         let end = IndexRange::end(&raw mut index_range);
         while IndexRangeIterator::ne(&raw mut begin, end) {
             let index = IndexRangeIterator::deref(&raw mut begin);
-            let mut this_field = *array::<*const AbstractField, 32>::index(&raw const (*this).fields, index as usize);
+            let mut this_field = *array::index(&raw const (*this).fields, index as usize);
             if !this_field.is_null() {
                 this_field = AbstractField::kill(this_field, alias_info, name, zone);
-                if *array::<*const AbstractField, 32>::index(&raw const (*this).fields, index as usize) != this_field {
+                if *array::index(&raw const (*this).fields, index as usize) != this_field {
                     if that.is_null() {
-                        that = Zone::make_with_args::<Self>(zone, this);
+                        that = Zone::make_with_args(zone, this);
                     }
-                    *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).fields, index as usize) = this_field;
-                    let removed = AbstractField::count(*array::<*const AbstractField, 32>::index(
-                        &raw const (*this).fields,
-                        index as usize,
-                    ))
-                    .wrapping_sub(AbstractField::count(
-                        *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).fields, index as usize),
-                    ));
+                    *array::index_mut(&raw mut (*that).fields, index as usize) = this_field;
+                    let removed = AbstractField::count(*array::index(&raw const (*this).fields, index as usize))
+                        .wrapping_sub(AbstractField::count(*array::index_mut(&raw mut (*that).fields, index as usize)));
                     (*that).fields_count = (*that).fields_count.wrapping_sub(removed);
                 }
             }
@@ -1424,39 +1387,29 @@ impl LoadEliminationAbstractState {
         let alias_info = AliasStateInfo::new(this, object);
         let mut i: usize = 0;
         loop {
-            if i == array::<*const AbstractField, 32>::size_2(&raw const (*this).fields) {
+            if i == array::size_2(&raw const (*this).fields) {
                 return this;
             }
-            let this_field = *array::<*const AbstractField, 32>::index(&raw const (*this).fields, i);
+            let this_field = *array::index(&raw const (*this).fields, i);
             if !this_field.is_null() {
                 let that_field = AbstractField::kill(this_field, &raw const alias_info, name, zone);
                 if that_field != this_field {
-                    let that = Zone::make_with_args::<Self>(zone, this);
-                    *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).fields, i) = that_field;
+                    let that = Zone::make_with_args(zone, this);
+                    *array::index_mut(&raw mut (*that).fields, i) = that_field;
                     while {
                         i = i.wrapping_add(1);
                         i
-                    } < array::<*const AbstractField, 32>::size_2(&raw const (*this).fields)
+                    } < array::size_2(&raw const (*this).fields)
                     {
-                        if !(*array::<*const AbstractField, 32>::index(&raw const (*this).fields, i)).is_null() {
-                            *array::<*const AbstractField, 32>::index_mut(&raw mut (*that).fields, i) =
-                                AbstractField::kill(
-                                    *array::<*const AbstractField, 32>::index(&raw const (*this).fields, i),
-                                    &raw const alias_info,
-                                    name,
-                                    zone,
-                                );
-                            let removed = AbstractField::count(*array::<*const AbstractField, 32>::index(
-                                &raw const (*this).fields,
-                                i,
-                            ))
-                            .wrapping_sub(AbstractField::count(*array::<
-                                *const AbstractField,
-                                32,
-                            >::index_mut(
-                                &raw mut (*that).fields,
-                                i,
-                            )));
+                        if !(*array::index(&raw const (*this).fields, i)).is_null() {
+                            *array::index_mut(&raw mut (*that).fields, i) = AbstractField::kill(
+                                *array::index(&raw const (*this).fields, i),
+                                &raw const alias_info,
+                                name,
+                                zone,
+                            );
+                            let removed = AbstractField::count(*array::index(&raw const (*this).fields, i))
+                                .wrapping_sub(AbstractField::count(*array::index_mut(&raw mut (*that).fields, i)));
                             (*that).fields_count = (*that).fields_count.wrapping_sub(removed);
                         }
                     }
@@ -1470,8 +1423,8 @@ impl LoadEliminationAbstractState {
     pub unsafe fn kill_all(this: *const Self, zone: *mut Zone) -> *const Self {
         // Kill everything except for const fields
         let mut i: usize = 0;
-        while i < array::<*const AbstractField, 32>::size_2(&raw const (*this).const_fields) {
-            if !(*array::<*const AbstractField, 32>::index(&raw const (*this).const_fields, i)).is_null() {
+        while i < array::size_2(&raw const (*this).const_fields) {
+            if !(*array::index(&raw const (*this).const_fields, i)).is_null() {
                 let that = Zone::make_2::<Self>(zone);
                 (*that).const_fields = (*this).const_fields;
                 (*that).const_fields_count = (*this).const_fields_count;
@@ -1496,41 +1449,37 @@ impl LoadEliminationAbstractState {
         let end = IndexRange::end(&raw mut index_range);
         while IndexRangeIterator::ne(&raw mut begin, end) {
             let index = IndexRangeIterator::deref(&raw mut begin);
-            let mut info: *const LoadEliminationFieldInfo = std::ptr::null::<LoadEliminationFieldInfo>();
+            let mut info: *const LoadEliminationFieldInfo = ptr::null();
             if const_field_info.is_const() {
-                let this_field =
-                    *array::<*const AbstractField, 32>::index(&raw const (*this).const_fields, index as usize);
+                let this_field = *array::index(&raw const (*this).const_fields, index as usize);
                 if !this_field.is_null() {
                     info = AbstractField::lookup(this_field, object);
                 }
                 if !(!info.is_null() && eq(&raw const (*info).const_field_info, &raw const const_field_info)) {
-                    return std::ptr::null::<LoadEliminationFieldInfo>();
+                    return ptr::null();
                 }
             } else {
-                let this_field = *array::<*const AbstractField, 32>::index(&raw const (*this).fields, index as usize);
+                let this_field = *array::index(&raw const (*this).fields, index as usize);
                 if !this_field.is_null() {
                     info = AbstractField::lookup(this_field, object);
                 }
                 if info.is_null() {
-                    return std::ptr::null::<LoadEliminationFieldInfo>();
+                    return ptr::null();
                 }
             }
             if !result.base.base.base.base.base.has_value() {
-                result = optional::<*const LoadEliminationFieldInfo>::from_v_ref(info);
-            } else if LoadEliminationFieldInfo::ne(
-                *optional::<*const LoadEliminationFieldInfo>::deref_mut(&raw mut result),
-                info,
-            ) {
+                result = optional::from_value_ref(info);
+            } else if LoadEliminationFieldInfo::ne(*optional::deref_mut(&raw mut result), info) {
                 // We detected inconsistent information for a field here.
                 // This can happen when incomplete alias information makes an unrelated
                 // write invalidate part of a field and then we re-combine this partial
                 // information.
                 // This is probably OK, but since it's rare, we better bail out here.
-                return std::ptr::null::<LoadEliminationFieldInfo>();
+                return ptr::null();
             }
             IndexRangeIterator::inc(&raw mut begin);
         }
-        *optional::<*const LoadEliminationFieldInfo>::deref_mut(&raw mut result)
+        *optional::deref_mut(&raw mut result)
     }
 }
 
@@ -1553,7 +1502,7 @@ impl AliasStateInfo {
             if LoadEliminationAbstractState::lookup_maps((*this).state, other, &raw mut other_maps)
                 && other_maps.size() == 1
             {
-                if ne(map.base.base, other_maps.at(0).base.base) {
+                if ne(map.base.base, other_maps.at::<ZoneCompactSetTraitsMapRef, ObjectData>(0).base.base) {
                     return false;
                 }
             }
@@ -1565,27 +1514,27 @@ impl AliasStateInfo {
 impl LoadEliminationAbstractState {
     pub unsafe fn print(this: *const Self) {
         if !(*this).maps.is_null() {
-            print_f(c"   maps:\n".as_ptr(), rt::va!());
+            printf(c"   maps:\n".as_ptr(), rt::va!());
             AbstractMaps::print((*this).maps);
         }
         if !(*this).elements.is_null() {
-            print_f(c"   elements:\n".as_ptr(), rt::va!());
+            printf(c"   elements:\n".as_ptr(), rt::va!());
             AbstractElements::print((*this).elements);
         }
         let mut i: usize = 0;
-        while i < array::<*const AbstractField, 32>::size_2(&raw const (*this).fields) {
-            let field = *array::<*const AbstractField, 32>::index(&raw const (*this).fields, i);
+        while i < array::size_2(&raw const (*this).fields) {
+            let field = *array::index(&raw const (*this).fields, i);
             if !field.is_null() {
-                print_f(c"   field %zu:\n".as_ptr(), rt::va!(i));
+                printf(c"   field %zu:\n".as_ptr(), rt::va!(i));
                 AbstractField::print(field);
             }
             i += 1;
         }
         let mut i: usize = 0;
-        while i < array::<*const AbstractField, 32>::size_2(&raw const (*this).const_fields) {
-            let const_field = *array::<*const AbstractField, 32>::index(&raw const (*this).const_fields, i);
+        while i < array::size_2(&raw const (*this).const_fields) {
+            let const_field = *array::index(&raw const (*this).const_fields, i);
             if !const_field.is_null() {
-                print_f(c"   const field %zu:\n".as_ptr(), rt::va!(i));
+                printf(c"   const field %zu:\n".as_ptr(), rt::va!(i));
                 AbstractField::print(const_field);
             }
             i += 1;
@@ -1596,22 +1545,22 @@ impl LoadEliminationAbstractState {
 impl AbstractStateForEffectNodes {
     pub unsafe fn get(this: *const Self, node: *mut Node) -> *const LoadEliminationAbstractState {
         let id = Node::id(node) as usize;
-        if id < ZoneVector::<*const LoadEliminationAbstractState>::size(&raw const (*this).info_for_node) {
-            return *ZoneVector::<*const LoadEliminationAbstractState>::index(&raw const (*this).info_for_node, id);
+        if id < ZoneVector::size(&raw const (*this).info_for_node) {
+            return *ZoneVector::index(&raw const (*this).info_for_node, id);
         }
-        std::ptr::null::<LoadEliminationAbstractState>()
+        ptr::null()
     }
 
     pub unsafe fn set(this: *mut Self, node: *mut Node, state: *const LoadEliminationAbstractState) {
         let id = Node::id(node) as usize;
-        if id >= ZoneVector::<*const LoadEliminationAbstractState>::size(&raw const (*this).info_for_node) {
-            ZoneVector::<*const LoadEliminationAbstractState>::resize_with_value(
+        if id >= ZoneVector::size(&raw const (*this).info_for_node) {
+            ZoneVector::resize_with_value(
                 &raw mut (*this).info_for_node,
                 id + 1,
-                &std::ptr::null::<LoadEliminationAbstractState>(),
+                &ptr::null::<LoadEliminationAbstractState>(),
             );
         }
-        *ZoneVector::<*const LoadEliminationAbstractState>::index_mut(&raw mut (*this).info_for_node, id) = state;
+        *ZoneVector::index_mut(&raw mut (*this).info_for_node, id) = state;
     }
 }
 
@@ -1626,7 +1575,7 @@ impl LoadElimination {
         }
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            if (*maps).contains(object_maps) {
+            if (*maps).contains::<ObjectData>(object_maps) {
                 return AdvancedReducer::replace(effect);
             }
             // TODO(turbofan): Compute the intersection.
@@ -1646,20 +1595,19 @@ impl LoadElimination {
         }
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            if (*maps).contains(object_maps) {
+            if (*maps).contains::<ObjectData>(object_maps) {
                 return AdvancedReducer::replace(effect);
             }
             // TODO(turbofan): Compute the intersection.
         }
-        if bitand::<CheckMapsFlag>(
+        if bitand_3(
             CheckMapsParameters::flags(p),
             bitor_check_maps_flag(CheckMapsFlag::TryMigrateInstance, CheckMapsFlag::TryMigrateInstanceAndDeopt),
         )
-        .to_u8()
+        .to_mask_type()
             != 0
         {
-            state =
-                LoadEliminationAbstractState::kill_fields(state, object, MaybeHandle::<Name>::new(), Self::zone(this));
+            state = LoadEliminationAbstractState::kill_fields(state, object, MaybeHandle::new(), Self::zone(this));
             state = LoadEliminationAbstractState::kill_const_field(
                 state,
                 object,
@@ -1681,15 +1629,9 @@ impl LoadElimination {
         }
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            if (*maps).contains(object_maps) {
+            if (*maps).contains::<ObjectData>(object_maps) {
                 let value = JSGraph::true_constant(Self::jsgraph(this)).to_node_ptr();
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    value,
-                    effect,
-                    std::ptr::null_mut::<Node>(),
-                );
+                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, value, effect, ptr::null_mut());
                 return AdvancedReducer::replace(value);
             }
             // TODO(turbofan): Compute the intersection.
@@ -1709,15 +1651,9 @@ impl LoadElimination {
         let mut elements_maps = ZoneCompactSet::<MapRef>::new();
         let fixed_array_maps = ZoneCompactSet::<MapRef>::with_handle(JSHeapBroker::fixed_array_map(Self::broker(this)));
         if LoadEliminationAbstractState::lookup_maps(state, elements, &raw mut elements_maps)
-            && fixed_array_maps.contains(elements_maps)
+            && fixed_array_maps.contains::<ObjectData>(elements_maps)
         {
-            AdvancedReducer::replace_with_value(
-                this as *mut AdvancedReducer,
-                node,
-                elements,
-                effect,
-                std::ptr::null_mut::<Node>(),
-            );
+            AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, elements, effect, ptr::null_mut());
             return AdvancedReducer::replace(elements);
         }
         // We know that the resulting elements have the fixed array map.
@@ -1727,7 +1663,7 @@ impl LoadElimination {
             state,
             object,
             Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-            MaybeHandle::<Name>::new(),
+            MaybeHandle::new(),
             Self::zone(this),
         );
         // Add the new elements on {object}.
@@ -1738,7 +1674,7 @@ impl LoadElimination {
             LoadEliminationFieldInfo::with_value(
                 node,
                 MachineRepresentation::TaggedPointer,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 ConstFieldInfo::none(),
             ),
             Self::zone(this),
@@ -1779,7 +1715,7 @@ impl LoadElimination {
             state,
             object,
             Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-            MaybeHandle::<Name>::new(),
+            MaybeHandle::new(),
             Self::zone(this),
         );
         // Add the new elements on {object}.
@@ -1790,7 +1726,7 @@ impl LoadElimination {
             LoadEliminationFieldInfo::with_value(
                 node,
                 MachineRepresentation::TaggedPointer,
-                MaybeHandle::<Name>::new(),
+                MaybeHandle::new(),
                 ConstFieldInfo::none(),
             ),
             Self::zone(this),
@@ -1817,22 +1753,30 @@ impl LoadElimination {
                     state,
                     &raw const alias_info,
                     Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                    MaybeHandle::<Name>::new(),
+                    MaybeHandle::new(),
                     Self::zone(this),
                 );
             }
         }
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            if ZoneCompactSet::<MapRef>::with_handle(target_map).contains(object_maps) {
+            if ZoneCompactSet::<MapRef>::with_handle(target_map).contains::<ObjectData>(object_maps) {
                 // The {object} already has the {target_map}, so this TransitionElements
                 // {node} is fully redundant (independent of what {source_map} is).
                 return AdvancedReducer::replace(effect);
             }
             let a = ZoneCompactSet::<MapRef>::with_handle(source_map);
-            if object_maps.contains(a) {
-                ZoneCompactSet::<MapRef>::remove(&raw mut object_maps, source_map, Self::zone(this));
-                ZoneCompactSet::<MapRef>::insert(&raw mut object_maps, target_map, Self::zone(this));
+            if object_maps.contains::<ObjectData>(a) {
+                ZoneCompactSet::remove::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                    &raw mut object_maps,
+                    source_map,
+                    Self::zone(this),
+                );
+                ZoneCompactSet::insert::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                    &raw mut object_maps,
+                    target_map,
+                    Self::zone(this),
+                );
                 let alias_info = AliasStateInfo::with_map(state, object, source_map);
                 state = LoadEliminationAbstractState::kill_maps(state, &raw const alias_info, Self::zone(this));
                 state = LoadEliminationAbstractState::set_maps(state, object, object_maps, Self::zone(this));
@@ -1868,7 +1812,7 @@ impl LoadElimination {
                     state,
                     &raw const alias_info,
                     Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                    MaybeHandle::<Name>::new(),
+                    MaybeHandle::new(),
                     Self::zone(this),
                 );
             }
@@ -1876,7 +1820,7 @@ impl LoadElimination {
         }
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            if ZoneCompactSet::<MapRef>::with_handle(target_map).contains(object_maps) {
+            if ZoneCompactSet::<MapRef>::with_handle(target_map).contains::<ObjectData>(object_maps) {
                 // The {object} already has the {target_map}, so this TransitionElements
                 // {node} is fully redundant (independent of what {source_map} is).
                 return AdvancedReducer::replace(effect);
@@ -1886,9 +1830,17 @@ impl LoadElimination {
             while begin_2.ne(end_2) {
                 let source_map = begin_2.deref();
                 let a = ZoneCompactSet::<MapRef>::with_handle(source_map);
-                if object_maps.contains(a) {
-                    ZoneCompactSet::<MapRef>::remove(&raw mut object_maps, source_map, Self::zone(this));
-                    ZoneCompactSet::<MapRef>::insert(&raw mut object_maps, target_map, Self::zone(this));
+                if object_maps.contains::<ObjectData>(a) {
+                    ZoneCompactSet::remove::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                        &raw mut object_maps,
+                        source_map,
+                        Self::zone(this),
+                    );
+                    ZoneCompactSet::insert::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                        &raw mut object_maps,
+                        target_map,
+                        Self::zone(this),
+                    );
                     let alias_info = AliasStateInfo::with_map(state, object, source_map);
                     state = LoadEliminationAbstractState::kill_maps(state, &raw const alias_info, Self::zone(this));
                     state = LoadEliminationAbstractState::set_maps(state, object, object_maps, Self::zone(this));
@@ -1928,8 +1880,16 @@ impl LoadElimination {
         // Additionally, we should kill all alias information.
         let mut object_maps = ZoneCompactSet::<MapRef>::new();
         if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) {
-            ZoneCompactSet::<MapRef>::insert(&raw mut object_maps, double_map, Self::zone(this));
-            ZoneCompactSet::<MapRef>::insert(&raw mut object_maps, fast_map, Self::zone(this));
+            ZoneCompactSet::insert::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                &raw mut object_maps,
+                double_map,
+                Self::zone(this),
+            );
+            ZoneCompactSet::insert::<ZoneCompactSetTraitsMapRef, ObjectData>(
+                &raw mut object_maps,
+                fast_map,
+                Self::zone(this),
+            );
             state = LoadEliminationAbstractState::kill_maps_node(state, object, Self::zone(this));
             state = LoadEliminationAbstractState::set_maps(state, object, object_maps, Self::zone(this));
         }
@@ -1938,7 +1898,7 @@ impl LoadElimination {
             state,
             object,
             Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-            MaybeHandle::<Name>::new(),
+            MaybeHandle::new(),
             Self::zone(this),
         );
         Self::update_state(this, node, state)
@@ -1955,21 +1915,16 @@ impl LoadElimination {
         if (*access).offset as usize == offset_of!(HeapObject, map)
             && matches!((*access).base_is_tagged, BaseTaggedness::TaggedBase)
         {
+            rt::dcheck!(is_any_tagged((*access).machine_type.representation()));
             let mut object_maps = ZoneCompactSet::<MapRef>::new();
             if LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps) && object_maps.size() == 1
             {
                 let value = JSGraph::heap_constant_no_hole(
                     Self::jsgraph(this),
-                    Handle::<HeapObject>::from_handle::<Map>(MapRef::object(&object_maps.index(0))),
+                    Handle::from_handle(MapRef::object(&object_maps.index(0))),
                 );
                 NodeProperties::set_type(value, Type::other_internal());
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    value,
-                    effect,
-                    std::ptr::null_mut::<Node>(),
-                );
+                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, value, effect, ptr::null_mut());
                 return AdvancedReducer::replace(value);
             }
         } else {
@@ -1997,7 +1952,7 @@ impl LoadElimination {
                                 NodeProperties::get_type(replacement),
                                 TFGraph::zone(Self::graph(this)),
                             );
-                            effect = TFGraph::new_node_node_node_operator_3(
+                            effect = TFGraph::new_node_with_3_nodes(
                                 Self::graph(this),
                                 CommonOperatorBuilder::type_guard(Self::common(this), replacement_type),
                                 replacement,
@@ -2012,7 +1967,7 @@ impl LoadElimination {
                             node,
                             replacement,
                             effect,
-                            std::ptr::null_mut::<Node>(),
+                            ptr::null_mut(),
                         );
                         return AdvancedReducer::replace(replacement);
                     }
@@ -2048,6 +2003,7 @@ impl LoadElimination {
         if (*access).offset as usize == offset_of!(HeapObject, map)
             && matches!((*access).base_is_tagged, BaseTaggedness::TaggedBase)
         {
+            rt::dcheck!(is_any_tagged((*access).machine_type.representation()));
             // Kill all potential knowledge about the {object}s map.
             state = LoadEliminationAbstractState::kill_maps_node(state, object, Self::zone(this));
             let new_value_type = NodeProperties::get_type(new_value);
@@ -2082,7 +2038,7 @@ impl LoadElimination {
                     let illegal_double_const_store = is_const_store && !(*access).is_store_in_literal;
                     if incompatible_representation || illegal_double_const_store {
                         let control = NodeProperties::get_control_input(node, 0);
-                        let unreachable = TFGraph::new_node_node_operator_node(
+                        let unreachable = TFGraph::new_node_with_2_nodes(
                             Self::graph(this),
                             CommonOperatorBuilder::unreachable(Self::common(this)),
                             effect,
@@ -2188,7 +2144,7 @@ impl LoadElimination {
                             node,
                             replacement,
                             effect,
-                            std::ptr::null_mut::<Node>(),
+                            ptr::null_mut(),
                         );
                         return AdvancedReducer::replace(replacement);
                     }
@@ -2321,6 +2277,7 @@ impl LoadElimination {
             let state = Self::compute_loop_state(this, node, state0);
             return Self::update_state(this, node, state);
         }
+        rt::dcheck!(matches!(Node::opcode(control), IrOpcodeValue::Merge));
         // Shortcut for the case when we do not know anything about some input.
         let input_count = Operator::effect_input_count(Node::op(node));
         for i in 1..input_count {
@@ -2331,7 +2288,7 @@ impl LoadElimination {
         }
         // Make a copy of the first input's state and merge with the state
         // from other inputs.
-        let state = Zone::make_with_args::<LoadEliminationAbstractState>(Self::zone(this), state0);
+        let state = Zone::make_with_args(Self::zone(this), state0);
         for i in 1..input_count {
             let input = NodeProperties::get_effect_input(node, i);
             LoadEliminationAbstractState::merge(
@@ -2381,6 +2338,8 @@ impl LoadElimination {
                 return Reducer::no_change();
             }
         }
+        rt::dcheck!(0 == Operator::effect_input_count(Node::op(node)));
+        rt::dcheck!(0 == Operator::effect_output_count(Node::op(node)));
         Reducer::no_change()
     }
 
@@ -2440,7 +2399,12 @@ impl LoadElimination {
         let mut element_transitions_ = ZoneVector::<TransitionElementsKindInfo>::new(temp_zone);
         rt::scoped!(ZoneQueue<*mut Node>, queue = ZoneQueue::<*mut Node>::new(temp_zone));
         rt::object!(visited = NodeSet::construct(temp_zone));
-        SetNodeZoneAllocator::insert_copy(visited as *mut SetNodeZoneAllocator, &raw const node);
+        SetNodeZoneAllocator::insert_copy::<
+            __tree_node<*mut Node, *mut Node>,
+            LessVoid,
+            __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
+            LessVoid,
+        >(visited as *mut SetNodeZoneAllocator, &raw const node);
         {
             let mut i: i32 = 1;
             while i < Node::input_count(control) {
@@ -2451,16 +2415,20 @@ impl LoadElimination {
         while !queue::<*mut Node, NodeDeque>::empty(&raw const queue.base) {
             let current = *queue::<*mut Node, NodeDeque>::front(&raw mut queue.base);
             queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut queue.base);
-            if tree::eq_tree_const_iterator::<*mut Node, __tree_node<*mut Node, *mut Node>>(
+            if tree::eq_tree_const_iterator(
                 SetNodeZoneAllocator::find_mut::<
                     __tree_node<*mut Node, *mut Node>,
                     LessVoid,
-                    *mut Node,
                     __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
                 >(visited as *mut SetNodeZoneAllocator, &raw const current),
                 SetNodeZoneAllocator::end_mut(visited as *mut SetNodeZoneAllocator),
             ) {
-                SetNodeZoneAllocator::insert_copy(visited as *mut SetNodeZoneAllocator, &raw const current);
+                SetNodeZoneAllocator::insert_copy::<
+                    __tree_node<*mut Node, *mut Node>,
+                    LessVoid,
+                    __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
+                    LessVoid,
+                >(visited as *mut SetNodeZoneAllocator, &raw const current);
                 if !Operator::has_property(Node::op(current), OperatorProperty::NoWrite) {
                     match Node::opcode(current) {
                         IrOpcodeValue::EnsureWritableFastElements => {
@@ -2469,7 +2437,7 @@ impl LoadElimination {
                                 state,
                                 object,
                                 Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                                MaybeHandle::<Name>::new(),
+                                MaybeHandle::new(),
                                 Self::zone(this),
                             );
                         }
@@ -2479,7 +2447,7 @@ impl LoadElimination {
                                 state,
                                 object,
                                 Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                                MaybeHandle::<Name>::new(),
+                                MaybeHandle::new(),
                                 Self::zone(this),
                             );
                         }
@@ -2491,9 +2459,9 @@ impl LoadElimination {
                                 || !ZoneCompactSet::<MapRef>::with_handle(ElementsTransition::target(
                                     &raw const transition,
                                 ))
-                                .contains(object_maps)
+                                .contains::<ObjectData>(object_maps)
                             {
-                                ZoneVector::<TransitionElementsKindInfo>::push_back(
+                                ZoneVector::push_back(
                                     &raw mut element_transitions_,
                                     &mut TransitionElementsKindInfo { transition, object },
                                 );
@@ -2505,7 +2473,7 @@ impl LoadElimination {
                             let mut object_maps = ZoneCompactSet::<MapRef>::new();
                             let target = ElementsTransitionWithMultipleSources::target(&raw const transition);
                             if !LoadEliminationAbstractState::lookup_maps(state, object, &raw mut object_maps)
-                                || !ZoneCompactSet::<MapRef>::with_handle(target).contains(object_maps)
+                                || !ZoneCompactSet::<MapRef>::with_handle(target).contains::<ObjectData>(object_maps)
                             {
                                 let range = ElementsTransitionWithMultipleSources::sources(&raw const transition);
                                 let mut begin = ZoneCompactSet::<MapRef>::begin(range);
@@ -2520,7 +2488,7 @@ impl LoadElimination {
                                     } else {
                                         ElementsTransitionMode::SlowTransition
                                     };
-                                    ZoneVector::<TransitionElementsKindInfo>::push_back(
+                                    ZoneVector::push_back(
                                         &raw mut element_transitions_,
                                         &mut TransitionElementsKindInfo {
                                             transition: ElementsTransition::new(mode, source, target),
@@ -2540,7 +2508,7 @@ impl LoadElimination {
                                 state,
                                 object,
                                 Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                                MaybeHandle::<Name>::new(),
+                                MaybeHandle::new(),
                                 Self::zone(this),
                             );
                         }
@@ -2555,21 +2523,21 @@ impl LoadElimination {
                         }
                         IrOpcodeValue::CheckMaps => {
                             let p = check_maps_parameters_of(Node::op(current));
-                            if bitand::<CheckMapsFlag>(
+                            if bitand_3(
                                 CheckMapsParameters::flags(p),
                                 bitor_check_maps_flag(
                                     CheckMapsFlag::TryMigrateInstance,
                                     CheckMapsFlag::TryMigrateInstanceAndDeopt,
                                 ),
                             )
-                            .to_u8()
+                            .to_mask_type()
                                 != 0
                             {
                                 let object = NodeProperties::get_value_input(current, 0);
                                 state = LoadEliminationAbstractState::kill_fields(
                                     state,
                                     object,
-                                    MaybeHandle::<Name>::new(),
+                                    MaybeHandle::new(),
                                     Self::zone(this),
                                 );
                                 state = LoadEliminationAbstractState::kill_const_field(
@@ -2622,8 +2590,8 @@ impl LoadElimination {
 
         {
             for t in rt::each(
-                ZoneVector::<TransitionElementsKindInfo>::begin_mut(&raw mut element_transitions_),
-                ZoneVector::<TransitionElementsKindInfo>::end_mut(&raw mut element_transitions_),
+                ZoneVector::begin_mut(&raw mut element_transitions_),
+                ZoneVector::end_mut(&raw mut element_transitions_),
             ) {
                 let alias_info = AliasStateInfo::with_map(
                     state,
@@ -2634,8 +2602,8 @@ impl LoadElimination {
             }
         }
         for t in rt::each(
-            ZoneVector::<TransitionElementsKindInfo>::begin_mut(&raw mut element_transitions_),
-            ZoneVector::<TransitionElementsKindInfo>::end_mut(&raw mut element_transitions_),
+            ZoneVector::begin_mut(&raw mut element_transitions_),
+            ZoneVector::end_mut(&raw mut element_transitions_),
         ) {
             match ElementsTransition::mode(&raw const (*t).transition) {
                 ElementsTransitionMode::FastTransition => {}
@@ -2649,7 +2617,7 @@ impl LoadElimination {
                         state,
                         &raw const alias_info,
                         Self::field_index_of_i32(offset_of!(JSObject, elements) as i32, TAGGED_SIZE),
-                        MaybeHandle::<Name>::new(),
+                        MaybeHandle::new(),
                         Self::zone(this),
                     );
                 }
@@ -2668,7 +2636,9 @@ pub struct TransitionElementsKindInfo {
 
 impl LoadElimination {
     pub unsafe fn field_index_of_i32(offset: i32, representation_size: i32) -> IndexRange {
+        rt::dcheck!(is_aligned_i32_i32(offset, TAGGED_SIZE));
         let field_index = offset / TAGGED_SIZE - 1;
+        rt::dcheck!(0 == representation_size % TAGGED_SIZE);
         IndexRange::with_begin(field_index, representation_size / TAGGED_SIZE)
     }
 
@@ -2707,9 +2677,11 @@ impl LoadElimination {
         // We assume that indirect pointers are tagged pointer sized if we see them
         // here since they should only ever be used in pointer compression
         // configurations.
+        rt::dcheck!(!matches!(rep, MachineRepresentation::TrustedPointer) || representation_size == TAGGED_SIZE);
         if representation_size < TAGGED_SIZE {
             return IndexRange::invalid();
         }
+        rt::dcheck!(0 == representation_size % TAGGED_SIZE);
         if !matches!((*access).base_is_tagged, BaseTaggedness::TaggedBase) {
             // We currently only track tagged objects.
             return IndexRange::invalid();

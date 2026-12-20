@@ -21,7 +21,7 @@ pub unsafe fn vlq_encode(process_byte: impl Fn(u8) + Copy, value: i32) {
 pub unsafe fn vlq_encode_u8(data: *mut vector<u8, allocator<u8>>, value: i32) {
     vlq_encode(
         move |value: u8| {
-            vector::<u8, allocator<u8>>::push_back_copy_4(data, value);
+            vector::push_back_copy(data, value);
         },
         value,
     );

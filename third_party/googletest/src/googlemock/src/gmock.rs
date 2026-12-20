@@ -29,9 +29,10 @@
 //
 // From third_party/googletest/src/googlemock/src/gmock.cc
 
+use std::ptr;
 use crate::imports::strncmp;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_str_string, string};
+use crate::lib::string::{add_string, string};
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WARNING_VERBOSITY;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::src::gtest_port::parse_int32;
@@ -41,7 +42,7 @@ pub static FLAGS_GMOCK_CATCH_LEAKED_MOCKS: rt::Global<bool> = rt::Global::new(tr
 pub static FLAGS_GMOCK_VERBOSE: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_gmock_verbose() {
-    *FLAGS_GMOCK_VERBOSE.p() = string::with_s(WARNING_VERBOSITY.p() as *const i8, rt::zeroed!(allocator<i8>));
+    *FLAGS_GMOCK_VERBOSE.p() = string::with_value(WARNING_VERBOSITY.p() as *const i8, rt::zeroed!(allocator<i8>));
     rt::at_exit!(FLAGS_GMOCK_VERBOSE.p());
 }
 
@@ -55,19 +56,19 @@ pub static FLAGS_GMOCK_DEFAULT_MOCK_BEHAVIOR: rt::Global<i32> = rt::Global::new(
 pub unsafe fn parse_google_mock_flag_value(str_: *const i8, flag_name: *const i8, def_optional: bool) -> *const i8 {
     // str and flag must not be NULL.
     if str_.is_null() || flag_name.is_null() {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     // The flag must start with "--gmock_".
     let mut flag_name_str = rt::room!(string);
-    add_str_string(
+    add_string(
         &raw mut flag_name_str,
-        &mut rt::scoped(string::with_s(c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &mut rt::scoped(string::with_value(c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>))).0,
         flag_name,
     );
     let _flag_name_str = rt::guard(&raw mut flag_name_str);
     let flag_name_len = string::length(&raw const flag_name_str);
-    if strncmp(str_, string::c_str(&raw const flag_name_str), flag_name_len) != 0 {
-        return std::ptr::null::<i8>();
+    if strncmp(str_, string::c_str_i8(&raw const flag_name_str), flag_name_len) != 0 {
+        return ptr::null();
     }
     // Skips the flag name.
     let flag_end = str_.add(flag_name_len);
@@ -79,7 +80,7 @@ pub unsafe fn parse_google_mock_flag_value(str_: *const i8, flag_name: *const i8
     // flag name, or if def_optional is false, there must be a '=' after
     // the flag name.
     if *flag_end.add(0) as u8 != b'=' {
-        return std::ptr::null::<i8>();
+        return ptr::null();
     }
     // Returns the string after "=".
     flag_end.add(1)
@@ -131,10 +132,7 @@ pub unsafe fn parse_google_mock_flag_i32(str_: *const i8, flag_name: *const i8, 
         rt::temp!(t, Message);
         Message::construct(t.p());
         parse_int32(
-            Message::shl_i8_const(
-                Message::shl_i8_array::<21>(t.live(), rt::literal(b"The value of flag --\0")),
-                flag_name,
-            ),
+            Message::shl_i8_const(Message::shl_i8_array(t.live(), rt::literal(b"The value of flag --\0")), flag_name),
             value_str,
             value,
         )
@@ -165,7 +163,7 @@ where
                 argv.offset(i as isize),
             );
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = string::c_str(&raw const arg_string);
+            let arg = string::c_str_i8(&raw const arg_string);
             // Do we see a Google Mock flag?
             let mut found_gmock_flag = false;
             if !found_gmock_flag {
@@ -218,13 +216,9 @@ pub trait InitGoogleTest<T>: Sized {
     unsafe fn init_google_test(argc: *mut i32, argv: *mut *mut T);
 }
 
-pub unsafe fn init_google_mock_with_argc(argc: *mut i32, argv: *mut *mut i8) {
-    init_google_mock_impl::<i8>(argc, argv);
-}
+pub unsafe fn init_google_mock_with_argc(argc: *mut i32, argv: *mut *mut i8) { init_google_mock_impl(argc, argv); }
 
-pub unsafe fn init_google_mock_with_argc_i32(argc: *mut i32, argv: *mut *mut i32) {
-    init_google_mock_impl::<i32>(argc, argv);
-}
+pub unsafe fn init_google_mock_with_argc_i32(argc: *mut i32, argv: *mut *mut i32) { init_google_mock_impl(argc, argv); }
 
 pub unsafe fn init_google_mock() {
     // Since Arduino doesn't have a command line, fake out the argc/argv arguments
@@ -232,5 +226,5 @@ pub unsafe fn init_google_mock() {
     let arg0: *const i8 = c"dummy".as_ptr();
     let mut argv0 = arg0 as *mut i8;
     let argv = &raw mut argv0;
-    init_google_mock_impl::<i8>(&raw mut argc, argv);
+    init_google_mock_impl(&raw mut argc, argv);
 }

@@ -14,7 +14,7 @@ use crate::lib::string::string;
 
 impl stringbuf {
     #[inline]
-    pub unsafe fn str_with_s(this: *mut Self, __s: *mut string) {
+    pub unsafe fn str_with_string(this: *mut Self, __s: *mut string) {
         string::assign_move(&raw mut (*this).__str, __s);
         Self::__init_buf_ptrs(this);
     }
@@ -22,5 +22,7 @@ impl stringbuf {
 
 impl stringstream {
     #[inline]
-    pub unsafe fn str_with_s(this: *mut Self, __s: *mut string) { stringbuf::str_with_s(&raw mut (*this).__sb, __s); }
+    pub unsafe fn str_with_string(this: *mut Self, __s: *mut string) {
+        stringbuf::str_with_string(&raw mut (*this).__sb, __s);
+    }
 }

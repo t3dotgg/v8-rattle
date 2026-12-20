@@ -4,6 +4,7 @@
 //
 // From src/zone/zone-containers.h
 
+use std::ptr;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilderRecGroup;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashSetU32, ZoneVector};
@@ -16,6 +17,7 @@ impl ZoneVector<CopyAssignable> {
     pub unsafe fn assign_other_copy_assignable(this: *mut Self, other: *const Self) -> *mut Self {
         // Self-assignment would cause undefined behavior in the !copy_assignable
         // branch, but likely indicates a bug in calling code anyway.
+        // DCHECK_NE(this, &other);
         let mut src = (*other).data;
         if Self::capacity(this) >= Self::size(other) && (*this).zone == (*other).zone {
             let mut dst = (*this).data;
@@ -48,7 +50,7 @@ impl ZoneVector<CopyAssignable> {
                 (*this).data = Zone::allocate_array::<CopyAssignable>((*this).zone, new_cap);
                 Self::copy_to_new_storage_src(this, (*this).data, (*other).data, (*other).end);
             } else {
-                (*this).data = std::ptr::null_mut::<CopyAssignable>();
+                (*this).data = ptr::null_mut();
             }
             (*this).capacity = (*this).data.add(new_cap);
             (*this).end = (*this).data.add(Self::size(other));
@@ -59,7 +61,7 @@ impl ZoneVector<CopyAssignable> {
 
 impl ZoneVector<usize> {
     #[inline]
-    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+    pub unsafe fn resize_usize_usize(this: *mut Self, new_size: usize) {
         Self::ensure_capacity(this, new_size);
         let new_end = (*this).data.add(new_size);
         let mut p = (*this).end;

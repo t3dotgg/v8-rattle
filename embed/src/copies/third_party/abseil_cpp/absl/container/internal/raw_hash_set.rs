@@ -147,36 +147,15 @@
 
 use super::*;
 
-impl InsertSlot {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, key: *const i32, p2: *mut i32) -> PairRawHashSetIteratorBool_8 {
-        let res = raw_hash_set_2::<FlatHashSetPolicy<i32>>::find_or_prepare_insert::<
-            i32,
-            i32,
-            i32,
-            Hash<i32>,
-            FlatHashSetPolicy<i32>,
-            (),
-            (),
-        >((*this).s, key);
-        if res.second {
-            raw_hash_set_2::<FlatHashSetPolicy<i32>>::transfer((*this).s, res.first, (*this).slot);
-        }
-        PairRawHashSetIteratorBool_8::with_u1(
-            raw_hash_set_2::<FlatHashSetPolicy<i32>>::non_iterable_iterator_at_slot::<i32>((*this).s, res.first),
-            res.second,
-        )
-    }
+/// Allocates `n` bytes for a backing array.
+pub unsafe fn allocate_backing_array_4_allocator(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
+    allocate::<_, allocator<AlignedType4>, _, AlignedType4>(alloc_ as *mut allocator<i8>, n)
 }
 
-impl RawHashSetHeapObject {
-    #[inline]
-    pub unsafe fn transfer(
-        this: *mut Self,
-        to: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-        from: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-    ) {
-        let mut alloc_ = AllocatorHeapObjectTagged::new::<i8>(*Self::char_alloc_ref(this));
-        CommonPolicyTraitsHeapObject::transfer_allocator(&raw mut alloc_, to, from);
-    }
+pub unsafe fn allocate_backing_array_4_zone_allocator(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
+    allocate::<_, ZoneAllocator<AlignedType4>, _, AlignedType4>(alloc_ as *mut ZoneAllocator<i8>, n)
+}
+
+pub unsafe fn allocate_backing_array_8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
+    allocate::<_, ZoneAllocator<AlignedType<8>>, _, AlignedType<8>>(alloc_ as *mut ZoneAllocator<i8>, n)
 }

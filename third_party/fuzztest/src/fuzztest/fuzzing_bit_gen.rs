@@ -22,11 +22,11 @@ use crate::lib::absl::types::span::Span;
 use crate::lib::bit::rotr_usize;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::baseline::baseline_compiler::Call;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapFn, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapFn;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetFastTypeIdType, RawHashSetIteratorFastTypeIdType, eq_const_iterator_2, raw_hash_set_const_iterator,
+    RawHashSetFastTypeIdType, eq_const_iterator_2, raw_hash_set_const_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
@@ -99,7 +99,7 @@ pub unsafe fn get_seed_from_data_stream(data_stream: *mut Span<u8>) -> usize {
 impl FuzzingBitGen {
     pub unsafe fn construct(this: *mut Self, data_stream: Span<u8>) {
         (*this).urbg_state = Uint128::new(0);
-        (*this).control_stream = <Span<u8>>::from_initializer_list(initializer_list::<u8>::new());
+        (*this).control_stream = Span::from_initializer_list(initializer_list::<u8>::new());
         (*this).data_stream = data_stream;
         Self::seed(this, get_seed_from_data_stream(&raw mut (*this).data_stream));
     }
@@ -187,14 +187,14 @@ impl FuzzingBitGen {
         if FUZZING_MAP_GUARD.begin() {
             {
                 rt::temp!(t, FlatHashMapFn);
-                NoDestructor::<FlatHashMapFn>::construct_with_x(FUZZING_MAP.start(), {
+                NoDestructor::<FlatHashMapFn>::construct_with_fast_type_id_type(FUZZING_MAP.start(), {
                     (|ret: *mut FlatHashMapFn| {
                         *ret = FlatHashMapFn::new();
                         let _map = rt::guard(ret);
-                        let mut register_fn = FuzzingBitGenInvokeMockClosure { map: ret };
+                        let mut register_fn = FuzzingBitGenInvokeMockClosure_2 { map: ret };
                         register_absl_random_fuzzing_mocks(FunctionRef_5::new::<
-                            *mut FuzzingBitGenInvokeMockClosure,
-                            *mut FuzzingBitGenInvokeMockClosure,
+                            *mut FuzzingBitGenInvokeMockClosure_2,
+                            _,
                         >(&raw mut register_fn));
                         core::mem::forget(_map);
                     })(t.p());
@@ -204,8 +204,9 @@ impl FuzzingBitGen {
             FUZZING_MAP_GUARD.end();
         }
         let it = RawHashSetFastTypeIdType::find::<
-            FastTypeIdType,
+            _,
             map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+            (),
             (),
             (),
             Hash<FastTypeIdType>,
@@ -213,10 +214,7 @@ impl FuzzingBitGen {
             NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const RawHashSetFastTypeIdType,
             &raw const key_id,
         );
-        if eq_const_iterator_2::<
-            FlatHashMapPolicy<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-            map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-        >(
+        if eq_const_iterator_2(
             &raw const it,
             &RawHashSetFastTypeIdType::end::<
                 map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
@@ -227,17 +225,16 @@ impl FuzzingBitGen {
         let instruction = FuzzingMockStream::get_next_instruction(&raw mut (*this).control_stream);
         let use_lcg = matches!(instruction, FuzzingMockStreamInstruction::LCGVariate);
         rt::known(
-            (*raw_hash_set_const_iterator::<RawHashSetIteratorFastTypeIdType>::arrow::<
+            (*raw_hash_set_const_iterator::arrow::<
                 FastTypeIdType,
                 Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
             >(&raw const it))
             .second,
         )(
             FuzzingMockStream::new(
-                FunctionRef::<unsafe fn(usize, *mut rt::c_void, usize)>::new::<
-                    *mut FuzzingBitGenInvokeMockClosure_2,
-                    FuzzingBitGenInvokeMockClosure_2,
-                >(&mut FuzzingBitGenInvokeMockClosure_2 { this_: this, use_lcg }),
+                FunctionRef::new::<FuzzingBitGenInvokeMockClosure, *mut FuzzingBitGenInvokeMockClosure>(
+                    &mut FuzzingBitGenInvokeMockClosure { this_: this, use_lcg },
+                ),
                 instruction,
             ),
             args_tuple,
@@ -253,11 +250,11 @@ pub static FUZZING_MAP_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FuzzingBitGenInvokeMockClosure {
+pub struct FuzzingBitGenInvokeMockClosure_2 {
     pub map: *mut FlatHashMapFn,
 }
 
-impl FuzzingBitGenInvokeMockClosure {
+impl FuzzingBitGenInvokeMockClosure_2 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -273,16 +270,16 @@ impl FuzzingBitGenInvokeMockClosure {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FuzzingBitGenInvokeMockClosure_2 {
+pub struct FuzzingBitGenInvokeMockClosure {
     pub this_: *mut FuzzingBitGen,
     pub use_lcg: bool,
 }
 
-impl FuzzingBitGenInvokeMockClosure_2 {
+impl FuzzingBitGenInvokeMockClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, result: *mut rt::c_void, n: usize) {
         FuzzingBitGen::data_stream_fn((*this).this_, (*this).use_lcg, result, n);
     }
 }
 
-rt::forward!(FuzzingBitGenInvokeMockClosure_2 as Call<*mut rt::c_void, usize>: call(this: *const Self, result: *mut rt::c_void, n: usize) = Self::call);
+rt::forward!(FuzzingBitGenInvokeMockClosure as Call<*mut rt::c_void, usize>: call(this: *const Self, result: *mut rt::c_void, n: usize) = Self::call);

@@ -78,6 +78,7 @@ impl ExternalReferenceEncoder {
                     ExternalReferenceEncoderValue::encode(i, false),
                 );
             }
+            // DCHECK(map->Get(addr).is_just());
         }
         // Add external references provided by the embedder.
         let api_references = Isolate::api_external_references(isolate);
@@ -98,6 +99,7 @@ impl ExternalReferenceEncoder {
                     ExternalReferenceEncoderValue::encode(i, true),
                 );
             }
+            // DCHECK(map->Get(addr).is_just());
             i = i.wrapping_add(1);
         }
     }
@@ -106,10 +108,10 @@ impl ExternalReferenceEncoder {
         let maybe_index =
             PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, address);
         if maybe_index.is_nothing() {
-            return nothing::<ExternalReferenceEncoderValue>();
+            return nothing();
         }
-        let result = ExternalReferenceEncoderValue::with_raw(Maybe::<u32>::from_just(&raw const maybe_index));
-        just_copy::<ExternalReferenceEncoderValue>(result)
+        let result = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
+        just_copy(result)
     }
 
     pub unsafe fn encode(this: *const Self, address: usize) -> ExternalReferenceEncoderValue {
@@ -121,7 +123,7 @@ impl ExternalReferenceEncoder {
             OS::print_error(c"%s\n".as_ptr(), rt::va!(ExternalReferenceTable::resolve_symbol(addr)));
             OS::abort();
         }
-        let result = ExternalReferenceEncoderValue::with_raw(Maybe::<u32>::from_just(&raw const maybe_index));
+        let result = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
         result
     }
 
@@ -137,7 +139,7 @@ impl ExternalReferenceEncoder {
         if maybe_index.is_nothing() {
             return c"<unknown>".as_ptr();
         }
-        let value = ExternalReferenceEncoderValue::with_raw(Maybe::<u32>::from_just(&raw const maybe_index));
+        let value = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
         if value.is_from_api() {
             return c"<from api>".as_ptr();
         }

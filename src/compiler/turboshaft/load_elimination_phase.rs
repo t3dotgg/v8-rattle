@@ -43,7 +43,7 @@ impl LoadEliminationPhase {
         rt::object!(
             unparked_scope = UnparkedScopeIfNeeded::construct(
                 PipelineData::broker(data),
-                FlagValues::TURBOSHAFT_TRACE_LOAD_ELIMINATION.to_bool()
+                FlagValues::TURBOSHAFT_TRACE_LOAD_ELIMINATION.to_value()
             )
         );
         CopyingPhaseValueNumberingReducer::run::<

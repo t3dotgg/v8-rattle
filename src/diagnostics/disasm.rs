@@ -4,6 +4,7 @@
 //
 // From src/diagnostics/disasm.h
 
+use std::ptr;
 use crate::lib::array::array;
 
 /// Interface and default implementation for converting addresses and
@@ -28,7 +29,7 @@ impl NameConverter {
     /// TODO(jgruber,v8:7989): This is a temporary solution until we can preserve
     /// code comments through snapshotting.
     #[inline]
-    pub unsafe fn root_relative_name(this: *const Self, offset: i32) -> *const i8 { std::ptr::null::<i8>() }
+    pub unsafe fn root_relative_name(this: *const Self, offset: i32) -> *const i8 { ptr::null() }
 }
 
 #[repr(C)]
@@ -47,7 +48,7 @@ pub struct NameConverterVtable {
 
 pub static NAME_CONVERTER_VTABLE: rt::Const<(rt::VTable<NameConverterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: NameConverterVtable {
         destroy: NameConverter::destroy,
         delete: |p0| unsafe {

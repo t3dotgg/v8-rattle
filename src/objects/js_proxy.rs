@@ -92,12 +92,7 @@ impl JSProxy {
 
     #[inline]
     pub unsafe fn set_target(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
-        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
-            &raw mut (*this).target,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).target, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
@@ -105,12 +100,7 @@ impl JSProxy {
 
     #[inline]
     pub unsafe fn set_handler(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
-        <TaggedMember<JSPrototype>>::store_heap_object_ptr(
-            &raw mut (*this).handler,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        TaggedMember::store_heap_object_ptr(&raw mut (*this).handler, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]

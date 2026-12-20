@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/base/incremental-marking-schedule-unittest.cc
 
+use std::ptr;
 use crate::lib::memory::{
     UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest,
     UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest,
@@ -80,7 +81,7 @@ pub struct IncrementalMarkingScheduleTestVtable {
 pub static INCREMENTAL_MARKING_SCHEDULE_TEST_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingScheduleTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingScheduleTestVtable {
             destroy: IncrementalMarkingScheduleTest::destroy,
             delete: |p0| unsafe {
@@ -114,7 +115,7 @@ impl IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), TimeDelta::from_milliseconds(0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"kMinimumMarkedBytesPerIncrementalStep".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -149,7 +150,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FirstStepReturnsDefaultDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 34), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 34), UniquePtrIncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>, UniquePtrIncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::new_incremental_marking_schedule_test_first_step_returns_default_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FirstStepReturnsDefaultDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 34), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 34), UniquePtrIncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest>::new_incremental_marking_schedule_test_first_step_returns_default_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -184,7 +185,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_FIRST_STEP_RETURNS_DEFAULT_DURATION
     rt::VTable<IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTestVtable {
         destroy: IncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest::destroy,
         delete: |p0| unsafe {
@@ -217,7 +218,7 @@ impl IncrementalMarkingScheduleTestEmptyStepDurationTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"kZeroBytesStep".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -253,40 +254,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_EMPTY_STEP_DURATION_TEST_TEST_INFO:
 
 pub unsafe fn start_incremental_marking_schedule_test_empty_step_duration_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_EMPTY_STEP_DURATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EmptyStepDuration".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                44,
-            ))
-            .0,
-            get_type_id_incremental_marking_schedule_test(),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                44,
-            ),
-            UniquePtrIncrementalMarkingScheduleTestEmptyStepDurationTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IncrementalMarkingScheduleTestEmptyStepDurationTest>,
-                    UniquePtrIncrementalMarkingScheduleTestEmptyStepDurationTest,
-                >(TestFactoryImpl::<
-                    IncrementalMarkingScheduleTestEmptyStepDurationTest,
-                >::new_incremental_marking_schedule_test_empty_step_duration_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyStepDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 44), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 44), UniquePtrIncrementalMarkingScheduleTestEmptyStepDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestEmptyStepDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestEmptyStepDurationTest>::new_incremental_marking_schedule_test_empty_step_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -319,7 +287,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_EMPTY_STEP_DURATION_TEST_VTABLE: rt
     rt::VTable<IncrementalMarkingScheduleTestEmptyStepDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestEmptyStepDurationTestVtable {
         destroy: IncrementalMarkingScheduleTestEmptyStepDurationTest::destroy,
         delete: |p0| unsafe {
@@ -353,7 +321,7 @@ impl IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), TimeDelta::from_milliseconds(0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"kMinimumMarkedBytesPerIncrementalStep".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -390,7 +358,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_NO_TIME_PASSED_RETURNS_MINIMUM_DURA
 
 pub unsafe fn start_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_NO_TIME_PASSED_RETURNS_MINIMUM_DURATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTimePassedReturnsMinimumDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 58), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 58), UniquePtrIncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>, UniquePtrIncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::new_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTimePassedReturnsMinimumDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 58), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 58), UniquePtrIncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest>::new_incremental_marking_schedule_test_no_time_passed_returns_minimum_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -427,7 +395,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_NO_TIME_PASSED_RETURNS_MINIMUM_DURA
     rt::VTable<IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTestVtable {
         destroy: IncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest::destroy,
         delete: |p0| unsafe {
@@ -461,7 +429,7 @@ impl IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare(
                 &raw mut gtest_ar,
                 c"kEstimatedLiveSize - kMarkedBytes".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -499,7 +467,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_ORACLE_DOESNT_EXCCED_MAXIMUM_STEP_D
 
 pub unsafe fn start_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_ORACLE_DOESNT_EXCCED_MAXIMUM_STEP_DURATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OracleDoesntExccedMaximumStepDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 70), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 70), UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>, UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::new_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OracleDoesntExccedMaximumStepDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 70), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 70), UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest>::new_incremental_marking_schedule_test_oracle_doesnt_excced_maximum_step_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -539,7 +507,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_ORACLE_DOESNT_EXCCED_MAXIMUM_STEP_D
     rt::VTable<IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTestVtable {
         destroy: IncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest::destroy,
         delete: |p0| unsafe {
@@ -575,7 +543,7 @@ impl IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), *HALF_ESTIMATED_MARKING_TIME.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"kMinimumMarkedBytesPerIncrementalStep".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -612,7 +580,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_D
 
 pub unsafe fn start_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AheadOfScheduleReturnsMinimumDuration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 87), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 87), UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>, UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AheadOfScheduleReturnsMinimumDuration".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 87), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 87), UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest>::new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -647,7 +615,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_D
     rt::VTable<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTestVtable {
         destroy: IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest::destroy,
         delete: |p0| unsafe {
@@ -683,7 +651,7 @@ impl IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStep
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), *HALF_ESTIMATED_MARKING_TIME.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<usize, _>(
                 &raw mut gtest_ar,
                 c"kZeroBytesStep".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -720,7 +688,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_D
 pub unsafe fn start_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test_test_info()
  {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_DURATION_ZERO_STEP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AheadOfScheduleReturnsMinimumDurationZeroStep".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 101), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 101), UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>, UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test())).0) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AheadOfScheduleReturnsMinimumDurationZeroStep".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 101), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 101), UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest>::new_incremental_marking_schedule_test_ahead_of_schedule_returns_minimum_duration_zero_step_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -756,7 +724,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_AHEAD_OF_SCHEDULE_RETURNS_MINIMUM_D
     rt::Const<(rt::VTable<IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: std::ptr::null(),
+        type_info: ptr::null(),
         slots: IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTestVtable {
             destroy: IncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest::destroy,
             delete: |p0| unsafe {
@@ -791,7 +759,7 @@ impl IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), *HALF_ESTIMATED_MARKING_TIME.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, usize>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.15 * kEstimatedLiveSize".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -826,7 +794,7 @@ impl IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), *HALF_ESTIMATED_MARKING_TIME.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, usize>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.1 * kEstimatedLiveSize".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -861,7 +829,7 @@ impl IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest {
         IncrementalMarkingSchedule::set_elapsed_time_for_testing(schedule.arrow(), *HALF_ESTIMATED_MARKING_TIME.p());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, usize>(
+            EqHelper::compare::<f64, _>(
                 &raw mut gtest_ar,
                 c"0.05 * kEstimatedLiveSize".as_ptr(),
                 c"schedule->GetNextIncrementalStepDuration(kEstimatedLiveSize)".as_ptr(),
@@ -897,42 +865,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_BEHIND_SCHEDULE_RETURNS_DELTA_TEST_
 
 pub unsafe fn start_incremental_marking_schedule_test_behind_schedule_returns_delta_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_BEHIND_SCHEDULE_RETURNS_DELTA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BehindScheduleReturnsDelta".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                112,
-            ))
-            .0,
-            get_type_id_incremental_marking_schedule_test(),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                112,
-            ),
-            UniquePtrIncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest::release(
-                &mut rt::scoped(
-                    make_unique::<
-                        TestFactoryImpl<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>,
-                        UniquePtrIncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest,
-                    >(TestFactoryImpl::<
-                        IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest,
-                    >::new_incremental_marking_schedule_test_behind_schedule_returns_delta_test(
-                    )),
-                )
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BehindScheduleReturnsDelta".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 112), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 112), UniquePtrIncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest>::new_incremental_marking_schedule_test_behind_schedule_returns_delta_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -967,7 +900,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_BEHIND_SCHEDULE_RETURNS_DELTA_TEST_
     rt::VTable<IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTestVtable {
         destroy: IncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest::destroy,
         delete: |p0| unsafe {
@@ -1007,7 +940,7 @@ impl IncrementalMarkingScheduleTestGetCurrentStepInfoTest {
         let step_info = IncrementalMarkingSchedule::get_current_step_info(schedule.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<TimeDelta, TimeDelta>(
+            EqHelper::compare_3(
                 &raw mut gtest_ar,
                 c"step_info.elapsed_time".as_ptr(),
                 c"kHalfEstimatedMarkingTime".as_ptr(),
@@ -1034,7 +967,7 @@ impl IncrementalMarkingScheduleTestGetCurrentStepInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"step_info.mutator_marked_bytes".as_ptr(),
                 c"0.3 * kEstimatedLiveSize".as_ptr(),
@@ -1061,7 +994,7 @@ impl IncrementalMarkingScheduleTestGetCurrentStepInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"step_info.concurrent_marked_bytes".as_ptr(),
                 c"0.4 * kEstimatedLiveSize".as_ptr(),
@@ -1088,7 +1021,7 @@ impl IncrementalMarkingScheduleTestGetCurrentStepInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, f64>(
+            EqHelper::compare::<_, f64>(
                 &raw mut gtest_ar,
                 c"step_info.marked_bytes()".as_ptr(),
                 c"0.7 * kEstimatedLiveSize".as_ptr(),
@@ -1115,7 +1048,7 @@ impl IncrementalMarkingScheduleTestGetCurrentStepInfoTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
+            EqHelper::compare::<_, usize>(
                 &raw mut gtest_ar,
                 c"step_info.estimated_live_bytes".as_ptr(),
                 c"kEstimatedLiveSize".as_ptr(),
@@ -1175,40 +1108,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_GET_CURRENT_STEP_INFO_TEST_TEST_INF
 
 pub unsafe fn start_incremental_marking_schedule_test_get_current_step_info_test_test_info() {
     *INCREMENTAL_MARKING_SCHEDULE_TEST_GET_CURRENT_STEP_INFO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(
-            &mut rt::scoped(string::with_s(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetCurrentStepInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_s(
-                    c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                132,
-            ))
-            .0,
-            get_type_id_incremental_marking_schedule_test(),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                132,
-            ),
-            SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
-                132,
-            ),
-            UniquePtrIncrementalMarkingScheduleTestGetCurrentStepInfoTest::release(
-                &mut rt::scoped(make_unique::<
-                    TestFactoryImpl<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>,
-                    UniquePtrIncrementalMarkingScheduleTestGetCurrentStepInfoTest,
-                >(TestFactoryImpl::<
-                    IncrementalMarkingScheduleTestGetCurrentStepInfoTest,
-                >::new_incremental_marking_schedule_test_get_current_step_info_test(
-                )))
-                .0,
-            ) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCurrentStepInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 132)).0, get_type_id_incremental_marking_schedule_test(), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 132), SuiteApiResolver::<IncrementalMarkingScheduleTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(), 132), UniquePtrIncrementalMarkingScheduleTestGetCurrentStepInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIncrementalMarkingScheduleTestGetCurrentStepInfoTest>(TestFactoryImpl::<IncrementalMarkingScheduleTestGetCurrentStepInfoTest>::new_incremental_marking_schedule_test_get_current_step_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1241,7 +1141,7 @@ pub static INCREMENTAL_MARKING_SCHEDULE_TEST_GET_CURRENT_STEP_INFO_TEST_VTABLE: 
     rt::VTable<IncrementalMarkingScheduleTestGetCurrentStepInfoTestVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: std::ptr::null(),
+    type_info: ptr::null(),
     slots: IncrementalMarkingScheduleTestGetCurrentStepInfoTestVtable {
         destroy: IncrementalMarkingScheduleTestGetCurrentStepInfoTest::destroy,
         delete: |p0| unsafe {

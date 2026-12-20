@@ -673,7 +673,7 @@ impl FunctionRef_5 {
     #[inline]
     pub unsafe fn new_in_place_t_invoke_mock_closure_ref(
         p1: in_place_t,
-        f: *mut FuzzingBitGenInvokeMockClosure,
+        f: *mut FuzzingBitGenInvokeMockClosure_2,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_invoke_mock_closure_fast_type_id_type) };
@@ -1226,7 +1226,7 @@ impl function_ref::FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTes
 
 impl function_ref::FunctionRef<unsafe fn(usize, *mut rt::c_void, usize)> {
     #[inline]
-    pub unsafe fn new_in_place_t_invoke_mock_closure(p1: in_place_t, f: *mut FuzzingBitGenInvokeMockClosure_2) -> Self {
+    pub unsafe fn new_in_place_t_invoke_mock_closure(p1: in_place_t, f: *mut FuzzingBitGenInvokeMockClosure) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_invoke_mock_closure_void) };
         this.ptr.obj = f as *const rt::c_void;
         this

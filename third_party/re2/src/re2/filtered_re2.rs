@@ -29,25 +29,25 @@ pub struct FilteredRE2 {
 
 impl FilteredRE2 {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).re2_vec = vector::<*mut RE2, allocator<*mut RE2>>::new();
+        (*this).re2_vec = vector::new();
         (*this).compiled = false;
         let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
         PrefilterTree::construct(p);
-        (*this).prefilter_tree = unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::with_p(p);
+        (*this).prefilter_tree = unique_ptr::with_ptr(p);
     }
 
     pub unsafe fn construct_with_min_atom_len(this: *mut Self, min_atom_len: i32) {
-        (*this).re2_vec = vector::<*mut RE2, allocator<*mut RE2>>::new();
+        (*this).re2_vec = vector::new();
         (*this).compiled = false;
         let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
         PrefilterTree::construct_with_min_atom_len(p, min_atom_len);
-        (*this).prefilter_tree = unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::with_p(p);
+        (*this).prefilter_tree = unique_ptr::with_ptr(p);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         let mut i: usize = 0;
-        while i < vector::<*mut RE2, allocator<*mut RE2>>::size(&raw const (*this).re2_vec) {
-            let p = *vector::<*mut RE2, allocator<*mut RE2>>::index_mut(&raw mut (*this).re2_vec, i);
+        while i < vector::size(&raw const (*this).re2_vec) {
+            let p = *vector::index_mut(&raw mut (*this).re2_vec, i);
             if !p.is_null() {
                 RE2::destroy(p);
                 rt::operator_delete(p as *mut rt::c_void);
@@ -55,17 +55,16 @@ impl FilteredRE2 {
             i += 1;
         }
         unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::destroy_2::<()>(&raw mut (*this).prefilter_tree);
-        vector::<*mut RE2, allocator<*mut RE2>>::destroy(&raw mut (*this).re2_vec);
+        vector::destroy(&raw mut (*this).re2_vec);
     }
 
     /// Movable.
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).re2_vec = vector::<*mut RE2, allocator<*mut RE2>>::new_move(&raw mut (*other).re2_vec);
+        (*this).re2_vec = vector::new_move(&raw mut (*other).re2_vec);
         (*this).compiled = (*other).compiled;
-        (*this).prefilter_tree =
-            unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::new_move(&raw mut (*other).prefilter_tree);
-        vector::<*mut RE2, allocator<*mut RE2>>::clear(&raw mut (*other).re2_vec);
-        vector::<*mut RE2, allocator<*mut RE2>>::shrink_to_fit(&raw mut (*other).re2_vec);
+        (*this).prefilter_tree = unique_ptr::new_move(&raw mut (*other).prefilter_tree);
+        vector::clear(&raw mut (*other).re2_vec);
+        vector::shrink_to_fit(&raw mut (*other).re2_vec);
         (*other).compiled = false;
         let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
         PrefilterTree::construct(p);
@@ -95,9 +94,9 @@ impl FilteredRE2 {
                         58,
                     );
                     rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8::<15>(
+                        LogMessage::shl_i8(
                             shl_string_view(
-                                LogMessage::shl_i8::<48>(
+                                LogMessage::shl_i8(
                                     LogMessage::internal_stream(t.live()),
                                     rt::literal(b"Couldn't compile regular expression, skipping: \0"),
                                 ),
@@ -114,8 +113,8 @@ impl FilteredRE2 {
                 rt::operator_delete(re as *mut rt::c_void);
             }
         } else {
-            *id = vector::<*mut RE2, allocator<*mut RE2>>::size(&raw const (*this).re2_vec) as i32;
-            vector::<*mut RE2, allocator<*mut RE2>>::push_back_copy(&raw mut (*this).re2_vec, re);
+            *id = vector::size(&raw const (*this).re2_vec) as i32;
+            vector::push_back_copy(&raw mut (*this).re2_vec, re);
         }
         code
     }
@@ -131,7 +130,7 @@ impl FilteredRE2 {
             {
                 rt::temp!(t, LogMessage);
                 construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(), 72);
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<24>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"Compile called already.\0"),
                 ));
@@ -140,17 +139,16 @@ impl FilteredRE2 {
         }
         // Similarly to PrefilterTree::Compile(), make compiling
         // a no-op if it's attempted before adding any patterns.
-        if vector::<*mut RE2, allocator<*mut RE2>>::empty(&raw const (*this).re2_vec) {
+        if vector::empty(&raw const (*this).re2_vec) {
             return;
         }
         let mut i: usize = 0;
-        while i < vector::<*mut RE2, allocator<*mut RE2>>::size(&raw const (*this).re2_vec) {
-            let prefilter =
-                Prefilter::from_re2(*vector::<*mut RE2, allocator<*mut RE2>>::index_mut(&raw mut (*this).re2_vec, i));
+        while i < vector::size(&raw const (*this).re2_vec) {
+            let prefilter = Prefilter::from_re2(*vector::index_mut(&raw mut (*this).re2_vec, i));
             PrefilterTree::add((*this).prefilter_tree.arrow(), prefilter);
             i += 1;
         }
-        vector::<string, allocator<string>>::clear_2(atoms);
+        vector::clear_2(atoms);
         PrefilterTree::compile((*this).prefilter_tree.arrow(), atoms);
         (*this).compiled = true;
     }
@@ -161,9 +159,8 @@ impl FilteredRE2 {
     /// regexps in a loop.
     pub unsafe fn slow_first_match(this: *const Self, text: string_view) -> i32 {
         let mut i: usize = 0;
-        while i < vector::<*mut RE2, allocator<*mut RE2>>::size(&raw const (*this).re2_vec) {
-            if RE2::partial_match(text, *vector::<*mut RE2, allocator<*mut RE2>>::index(&raw const (*this).re2_vec, i))
-            {
+        while i < vector::size(&raw const (*this).re2_vec) {
+            if RE2::partial_match(text, *vector::index(&raw const (*this).re2_vec, i)) {
                 return i as i32;
             }
             i += 1;
@@ -184,7 +181,7 @@ impl FilteredRE2 {
                     101,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8::<34>(
+                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
                     LogMessage::internal_stream(t.live()),
                     rt::literal(b"FirstMatch called before Compile.\0"),
                 ));
@@ -194,15 +191,12 @@ impl FilteredRE2 {
         rt::scoped!(vector<i32, allocator<i32>>, regexps = vector::<i32, allocator<i32>>::new());
         PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), atoms, &raw mut regexps);
         let mut i: usize = 0;
-        while i < vector::<i32, allocator<i32>>::size(&raw const regexps) {
+        while i < vector::size(&raw const regexps) {
             if RE2::partial_match(
                 text,
-                *vector::<*mut RE2, allocator<*mut RE2>>::index(
-                    &raw const (*this).re2_vec,
-                    *vector::<i32, allocator<i32>>::index_mut(&raw mut regexps, i) as usize,
-                ),
+                *vector::index(&raw const (*this).re2_vec, *vector::index_mut(&raw mut regexps, i) as usize),
             ) {
-                return *vector::<i32, allocator<i32>>::index_mut(&raw mut regexps, i);
+                return *vector::index_mut(&raw mut regexps, i);
             }
             i += 1;
         }
@@ -217,26 +211,20 @@ impl FilteredRE2 {
         atoms: *const vector<i32, allocator<i32>>,
         matching_regexps: *mut vector<i32, allocator<i32>>,
     ) -> bool {
-        vector::<i32, allocator<i32>>::clear(matching_regexps);
+        vector::clear(matching_regexps);
         rt::scoped!(vector<i32, allocator<i32>>, regexps = vector::<i32, allocator<i32>>::new());
         PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), atoms, &raw mut regexps);
         let mut i: usize = 0;
-        while i < vector::<i32, allocator<i32>>::size(&raw const regexps) {
+        while i < vector::size(&raw const regexps) {
             if RE2::partial_match(
                 text,
-                *vector::<*mut RE2, allocator<*mut RE2>>::index(
-                    &raw const (*this).re2_vec,
-                    *vector::<i32, allocator<i32>>::index_mut(&raw mut regexps, i) as usize,
-                ),
+                *vector::index(&raw const (*this).re2_vec, *vector::index_mut(&raw mut regexps, i) as usize),
             ) {
-                vector::<i32, allocator<i32>>::push_back_copy(
-                    matching_regexps,
-                    *vector::<i32, allocator<i32>>::index_mut(&raw mut regexps, i),
-                );
+                vector::push_back_copy(matching_regexps, *vector::index_mut(&raw mut regexps, i));
             }
             i += 1;
         }
-        !vector::<i32, allocator<i32>>::empty(matching_regexps)
+        !vector::empty(matching_regexps)
     }
 
     /// Returns the indices of all potentially matching regexps after first

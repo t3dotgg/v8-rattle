@@ -21,7 +21,6 @@ use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::js_regexp::{JSRegExp, JSRegExpFlag};
-use crate::src::objects::objects::Object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::string::String;
 use crate::src::regexp::regexp::RegExp;
@@ -36,13 +35,7 @@ pub unsafe fn test(
     rt::object!(try_catch = TryCatch::construct(isolate));
     let i_isolate = isolate as *mut isolate::Isolate;
     // Exceptions will be swallowed by the try/catch above.
-    use_2!(Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::exec_single(
-        i_isolate,
-        regexp,
-        subject,
-        0,
-        results_array
-    )));
+    use_2!(Use::new(&mut RegExp::exec_single(i_isolate, regexp, subject, 0, results_array)));
 }
 
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
@@ -65,12 +58,11 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     if size > 2147483647 {
         return 0;
     }
-    let maybe_source =
-        MaybeDirectHandle::<String>::from_maybe_handle(FactoryBase::<Factory>::new_string_from_one_byte(
-            factory as *mut FactoryBase<Factory>,
-            vector_of_with_size::<*const u8, ConstVector<u8>>(data, size),
-            AllocationType::Young,
-        ));
+    let maybe_source = MaybeDirectHandle::from_maybe_handle(FactoryBase::<Factory>::new_string_from_one_byte(
+        factory as *mut FactoryBase<Factory>,
+        vector_of_with_size(data, size),
+        AllocationType::Young,
+    ));
     let mut source = DirectHandle::<String>::new();
     if !maybe_source.to_handle(&raw mut source) {
         isolate::Isolate::clear_exception(i_isolate);
@@ -78,18 +70,18 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     }
     check!(!isolate::Isolate::has_exception(i_isolate), c"!i_isolate->has_exception()");
     let results_array = RegExpMatchInfo::make(i_isolate, 2, AllocationType::Young);
-    let one_byte = DirectHandle::<String>::from_handle(
+    let one_byte = DirectHandle::from_handle(
         FactoryBase::<Factory>::new_string_from_one_byte(
             factory as *mut FactoryBase<Factory>,
-            ConstVector::<u8>::with_data(ONE_BYTE_ARRAY.p() as *const u8, 6),
+            ConstVector::with_data(ONE_BYTE_ARRAY.p() as *const u8, 6),
             AllocationType::Young,
         )
         .to_handle_checked(),
     );
-    let two_byte = DirectHandle::<String>::from_handle(
+    let two_byte = DirectHandle::from_handle(
         Factory::new_string_from_two_byte(
             factory,
-            ConstVector::<u16>::with_data(TWO_BYTE_ARRAY.p() as *const u16, 6),
+            ConstVector::with_data(TWO_BYTE_ARRAY.p() as *const u16, 6),
             AllocationType::Young,
         )
         .to_handle_checked(),
@@ -99,7 +91,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         check!(!isolate::Isolate::has_exception(i_isolate), c"!i_isolate->has_exception()");
         rt::object!(try_catch_inner = TryCatch::construct(isolate));
         // Create a string so that we can calculate a hash from the input data.
-        rt::scoped!(string, str_ = string::with_s_and_n(data as *const i8, size, rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, str_ = string::with_value_and_n(data as *const i8, size, rt::zeroed!(allocator<i8>)));
         let flag = <Flags<JSRegExpFlag, u32>>::with_mask(
             (__string_hash { _empty: 0 }.call(&raw const str_) % (ALL_FLAGS + 1) as usize) as u32,
         );
@@ -114,7 +106,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     test(
         isolate,
         regexp,
-        DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
             factory as *mut FactoryBase<Factory>,
         )),
         results_array,

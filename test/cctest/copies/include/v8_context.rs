@@ -38,7 +38,7 @@ impl Context {
         index: i32,
         tag: CppHeapPointerTag,
     ) -> *mut TestGarbagedCollectedData {
-        let ctx = ValueHelper::value_as_address::<Self>(this);
+        let ctx = ValueHelper::value_as_address(this);
         let embedder_data = Internals::read_tagged_pointer_field(ctx, Internals::NATIVE_CONTEXT_EMBEDDER_DATA_OFFSET);
         let value_offset = Internals::EMBEDDER_DATA_ARRAY_HEADER_SIZE
             .wrapping_add(Internals::EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(index))
